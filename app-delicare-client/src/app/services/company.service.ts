@@ -1,14 +1,45 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { URL_API } from '../helpers/constant-helper';
+import { QUESTION_MARK, URL_API } from '../helpers/constant-helper';
 
-// FE-1 only needs the company dropdown (OrganizationUnit.CompanyId is NOT NULL); adm-company screen later.
+// api/Company/* (legacy CRUD, P0-P2.md). Used by the adm-company screen and the company dropdowns
+// (OrganizationUnit / Position: CompanyId).
 @Injectable({
   providedIn: 'root',
 })
 export class CompanyService {
   constructor(private httpClient: HttpClient) {}
+
+  // Query: page, pageSize, sortField, sortOrder, searchText + column filters. Empty filters are not sent.
+  public getAll(request: any): Observable<any> {
+    let params = new HttpParams();
+    Object.keys(request).forEach((key) => {
+      const value = request[key];
+      if (value !== null && value !== undefined && value !== '') {
+        params = params.set(key, value);
+      }
+    });
+    return this.httpClient.get<any>(`${URL_API}Company/GetAll`, { params });
+  }
+
+  public insert(params: any): Observable<any> {
+    return this.httpClient.post<any>(`${URL_API}Company/Insert`, params);
+  }
+
+  public update(params: any): Observable<any> {
+    return this.httpClient.put<any>(`${URL_API}Company/Update`, params);
+  }
+
+  public delete(id: any): Observable<any> {
+    const param = QUESTION_MARK.concat(`id=${id}`);
+    return this.httpClient.delete<any>(`${URL_API}Company/Delete${param}`);
+  }
+
+  public getById(id: any): Observable<any> {
+    const param = QUESTION_MARK.concat(`id=${id}`);
+    return this.httpClient.get<any>(`${URL_API}Company/GetById${param}`);
+  }
 
   public getAllData(): Observable<any> {
     return this.httpClient.get<any>(`${URL_API}Company/GetAllData`);

@@ -48,6 +48,11 @@ export const mainRoutes: Routes = [
           import('./employee/employee.module').then((m) => m.EmployeeModule),
       },
       {
+        path: 'adm-company',
+        loadChildren: () =>
+          import('./company/company.module').then((m) => m.CompanyModule),
+      },
+      {
         path: 'adm-position',
         loadChildren: () =>
           import('./position/position.module').then((m) => m.PositionModule),
