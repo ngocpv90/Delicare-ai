@@ -23,7 +23,7 @@ questions:
     hien_thi:
       kieu: bang
       tieu_de: "Đối chiếu AMIS"
-      tom_tat: "{dem.khop=true}/{so_dong} chỉ tiêu khớp"
+      tom_tat: "{ket_qua}"
       cot: ["Chỉ tiêu", "Delicare", "AMIS", "Chênh lệch"]
       sap_xep: "Lệch trước"
     mo_man: "#/acc-amis-recon"

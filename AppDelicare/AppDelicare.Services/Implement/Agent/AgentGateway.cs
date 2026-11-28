@@ -27,6 +27,8 @@ namespace AppDelicare.Services.Implement.Agent
         public Guid? CustomerId { get; init; }
         public string CorrelationId { get; init; } = string.Empty;
         public IServiceProvider Services { get; init; } = null!;
+        /// <summary>Hỏi nhanh (không gửi AI): số dòng tối đa công cụ được trả thay cho Agent:MaxRows – để đếm / tổng đúng.</summary>
+        public int? RowLimit { get; init; }
     }
 
     /// <summary>
@@ -102,7 +104,7 @@ namespace AppDelicare.Services.Implement.Agent
         // ---- tham số công cụ (JSON Schema đơn giản) ----
         public static string? Str(JsonElement a, string k) => a.ValueKind == JsonValueKind.Object && a.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { Length: > 0 } s ? s.Trim() : null;
         public static bool? Bool(JsonElement a, string k) => a.ValueKind == JsonValueKind.Object && a.TryGetProperty(k, out var v) ? v.ValueKind == JsonValueKind.True ? true : v.ValueKind == JsonValueKind.False ? false : null : null;
-        public static int MaxRows(AgentToolContext ctx) => Math.Clamp(Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<IOptions<AgentOptions>>(ctx.Services)?.Value.MaxRows ?? 50, 1, 500);
+        public static int MaxRows(AgentToolContext ctx) => ctx.RowLimit ?? Math.Clamp(Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetService<IOptions<AgentOptions>>(ctx.Services)?.Value.MaxRows ?? 50, 1, 500);
 
         public static AgentToolDef? Find(string? name) => All.FirstOrDefault(t => string.Equals(t.Name, name?.Trim(), StringComparison.OrdinalIgnoreCase));
 

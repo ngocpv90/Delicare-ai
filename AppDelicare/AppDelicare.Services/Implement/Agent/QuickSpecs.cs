@@ -98,7 +98,9 @@ namespace AppDelicare.Services.Implement.Agent
         private static RowFn F(string path) => (r, _) => At(r, path)?.DeepClone();
         private static RowFn Tag => (r, _) => r["_tag"]?.GetValue<string>();
         private static RootFn R(string path) => (root, _) => At(root, path)?.DeepClone();
-        private static decimal? D(JsonNode? n) => n is JsonValue v && v.TryGetValue(out decimal d) ? d : n is JsonValue s && s.TryGetValue(out string? t) && decimal.TryParse(t, NumberStyles.Any, CultureInfo.InvariantCulture, out var x) ? x : null;
+        private static decimal? D(JsonNode? n) => n is JsonValue v && v.TryGetValue(out decimal d) ? d
+            : n is JsonValue k && k.GetValueKind() == System.Text.Json.JsonValueKind.Number && decimal.TryParse(k.ToJsonString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var kd) ? kd // số int / double dựng sẵn
+            :n is JsonValue s && s.TryGetValue(out string? t) && decimal.TryParse(t, NumberStyles.Any, CultureInfo.InvariantCulture, out var x) ? x : null;
         public static decimal? Num(object? o) => o switch { null => null, decimal d => d, int i => i, double db => (decimal)db, JsonNode n => D(n), _ => null };
         private static bool Truthy(JsonNode? n) => n is JsonValue v && (v.TryGetValue(out bool b) ? b : v.TryGetValue(out decimal d) ? d != 0 : v.TryGetValue(out string? s) && !string.IsNullOrWhiteSpace(s) && s != "false");
         private static Dictionary<string, RowFn> M(params (string Label, RowFn Fn)[] x) => x.ToDictionary(a => a.Label, a => a.Fn, StringComparer.Ordinal);
@@ -142,6 +144,8 @@ namespace AppDelicare.Services.Implement.Agent
                 Rows = (r, _) => Arr(r, "listRow"),
                 Cols = M(("Chỉ tiêu", F("title")), ("Delicare", F("delicare")), ("AMIS", F("amis")), ("Chênh lệch", F("difference"))),
                 Fields = M(("khop", (r, _) => Fold(r["resultName"]?.ToString()) is var s && s.Contains("khop") && !s.Contains("khong"))),
+                Root = MR(("ket_qua", (_, rows) => rows.All(r => Num(r["amis"]) is null) ? "Chưa có số liệu AMIS kỳ này – nhập sổ AMIS ở màn Đối chiếu AMIS"
+                    : $"{rows.Count(r => Fold(r["resultName"]?.ToString()) is var s && s.Contains("khop") && !s.Contains("khong"))}/{rows.Count} chỉ tiêu khớp")),
             },
             ["gia_von_lai_gop"] = new()
             {
@@ -211,8 +215,8 @@ namespace AppDelicare.Services.Implement.Agent
             {
                 Rows = (r, _) => Arr(r, "listZone"),
                 Cols = M(("Giờ", F("lastAt")), ("Điểm đo", F("zoneName")), ("Loại", F("measurementType")), ("Nhiệt độ", F("lastTemperature")),
-                    ("Ngưỡng", (r, _) => $"{r["temperatureMin"]} – {r["temperatureMax"]} °C"), ("Kết quả", (r, _) => r["lastWithin"] is null ? "Chưa đo" : Truthy(r["lastWithin"]) ? "Đạt" : "Vượt ngưỡng")),
-                Fields = M(("vuot", (r, _) => r["lastWithin"] is JsonValue v && v.TryGetValue(out bool b) && !b)),
+                    ("Ngưỡng", (r, _) => $"{QuickEngine.Cell(Num(r["temperatureMin"]))} – {QuickEngine.Cell(Num(r["temperatureMax"]))} °C"), ("Kết quả", (r, _) => r["lastWithin"] is null ? "Chưa đo" : Truthy(r["lastWithin"]) ? "Đạt" : "Vượt ngưỡng")),
+                Fields = M(("vuot", (r, _) => r["lastWithin"] is JsonValue v && v.TryGetValue(out bool b) && !b), ("da_do", (r, _) => r["lastWithin"] is not null)),
                 Root = MR(("thieu_lan_do", R("dueNotMeasured"))),
             },
             ["hao_hut_khoang"] = new()
@@ -226,7 +230,7 @@ namespace AppDelicare.Services.Implement.Agent
             ["tim_tri_thuc"] = new()
             {
                 Rows = (r, _) => Arr(r, "ghi_chu"),
-                Cols = M(("Tiêu đề", F("tieu_de")), ("Thư mục", F("thu_muc")), ("Hiệu lực từ", F("hieu_luc_tu")), ("Đoạn trích", F("doan_trich")), ("Mục", F("tieu_de")), ("Cập nhật", F("hieu_luc_tu"))),
+                Cols = M(("Tiêu đề", F("tieu_de")), ("Thư mục", F("thu_muc")), ("Hiệu lực từ", F("hieu_luc_tu")), ("Đoạn trích", (r, _) => Snip(r["doan_trich"]?.ToString(), r["tieu_de"]?.ToString())), ("Mục", F("tieu_de")), ("Cập nhật", F("hieu_luc_tu"))),
             },
             ["chuyen_giao_ngay"] = new()
             {
@@ -266,7 +270,7 @@ namespace AppDelicare.Services.Implement.Agent
             ["ke_hoach_mua"] = new()
             {
                 Rows = (r, _) => Arr(r, "viecCanLam"),
-                Cols = M(("Nguyên liệu", F("ingredientName")), ("Ngày cần", F("date")), ("Số lượng", (r, _) => $"{r["quantity"]} {r["unitName"]}".Trim()), ("NCC gợi ý", F("sub")), ("NCC", F("sub")), ("Trạng thái", F("statusName"))),
+                Cols = M(("Nguyên liệu", F("ingredientName")), ("Ngày cần", F("date")), ("Số lượng", (r, _) => $"{QuickEngine.Cell(Num(r["quantity"]))} {r["unitName"]}".Trim()), ("NCC gợi ý", F("sub")), ("NCC", F("sub")), ("Trạng thái", F("statusName"))),
                 Fields = M(("nhom", F("statusName"))),
                 Root = MR(("phai_dat", R("kpi.dueToday")), ("qua_han", R("kpi.late")), ("cho_duyet", R("kpi.pendingApproval")), ("chua_gui", R("kpi.unsentPurchaseOrder"))),
             },
@@ -293,7 +297,8 @@ namespace AppDelicare.Services.Implement.Agent
             {
                 Rows = (r, _) => r is JsonArray ? Arr(r, string.Empty) : Arr(r, "items"),
                 Cols = M(("Nguyên liệu", F("ingredientName")), ("Số lô", (r, _) => At(r, "lot.lotNumber")?.DeepClone() ?? At(r, "lot.lotNo")?.DeepClone()), ("Hạn dùng", (r, _) => At(r, "lot.expiryDate")?.DeepClone()),
-                    ("Trạng thái QC", (r, _) => Truthy(r["isBlocked"]) ? "Tạm giữ" : Truthy(r["isExpired"]) ? "Hết hạn" : At(r, "lot.qcStatus")?.DeepClone() ?? "Đạt"), ("Còn (ngày)", F("daysToExpiry")), ("Tồn", F("onHandQuantity"))),
+                    ("Trạng thái QC", (r, _) => (Expired(r) ? "Đã hết hạn" : null) is { } h ? (Truthy(r["isBlocked"]) ? h + " · tạm giữ" : h) : Truthy(r["isBlocked"]) ? "Tạm giữ" : At(r, "lot.qcStatus")?.DeepClone() ?? "Đạt"), ("Còn (ngày)", F("daysToExpiry")), ("Tồn", F("onHandQuantity"))),
+                Fields = M(("het_han", (r, _) => Expired(r))),
             },
             ["phan_anh_khach"] = new()
             {
@@ -304,7 +309,7 @@ namespace AppDelicare.Services.Implement.Agent
             ["don_hang_ngay"] = new()
             {
                 Rows = (r, _) => Flat(r, "listCustomer", "listRow"),
-                Cols = M(("Khách", F("^customerName")), ("Điểm giao", F("locationName")), ("Loại suất", (r, _) => r["listMeal"] is JsonArray a ? string.Join(", ", a.OfType<JsonObject>().Where(m => (Num(m["quantity"]) ?? 0) > 0).Select(m => $"{m["mealType"]} {m["quantity"]}")) : null),
+                Cols = M(("Khách", F("^customerName")), ("Điểm giao", F("locationName")), ("Loại suất", (r, _) => r["listMeal"] is JsonArray a ? string.Join(", ", a.OfType<JsonObject>().Where(m => (Num(m["quantity"]) ?? 0) > 0).Select(m => $"{MealName(m["mealType"])} {QuickEngine.Cell(m["quantity"])}")) : null),
                     ("Số suất", F("total")), ("Số suất dự kiến", F("forecast")), ("Trạng thái", (r, _) => r["statusName"]?.DeepClone() ?? "Chưa chốt")),
                 Fields = M(("suat", F("total")), ("trang_thai", (r, _) => r["orderId"] is null ? "Chưa chốt" : r["statusName"]?.ToString())),
                 Root = MR(("khach", R("customerCount")), ("suat", R("totalQuantity"))),
@@ -352,6 +357,26 @@ namespace AppDelicare.Services.Implement.Agent
             Fields = M(("buoc", Tag)),
             Root = MR(("nha_cung_cap", (root, _) => Arr(root, "listSupplier").FirstOrDefault()?["name"]?.DeepClone())),
         };
+
+        /// <summary>Mã buổi → tên (SANG / TRUA / TOI / DEM).</summary>
+        private static string MealName(JsonNode? code) => (code?.ToString() ?? string.Empty).ToUpperInvariant() switch
+        {
+            "SANG" => "Sáng", "TRUA" => "Trưa", "TOI" => "Tối", "DEM" => "Đêm", "" => "–", var x => x,
+        };
+
+        private static bool Expired(JsonObject r) => Truthy(r["isExpired"]) || Num(r["daysToExpiry"]) is < 0;
+
+        /// <summary>Đoạn trích ghi chú: bỏ ký hiệu markdown (#, >, **, `), bỏ dòng trùng tiêu đề, gộp khoảng trắng, tối đa 160 ký tự.</summary>
+        public static string? Snip(string? text, string? title)
+        {
+            if (string.IsNullOrWhiteSpace(text)) return null;
+            var lines = text.Replace("\r", string.Empty).Split('\n')
+                .Select(l => Regex.Replace(l, @"^\s*(?:(?:#{1,6}|>|[-*+]|\d+\.)\s*)+", string.Empty))
+                .Select(l => Regex.Replace(l, @"(\*\*|__|`|\[\[|\]\])", string.Empty).Trim())
+                .Where(l => l.Length > 0 && !string.Equals(Fold(l), Fold(title), StringComparison.Ordinal));
+            string t = Regex.Replace(string.Join(" · ", lines), @"\s+", " ").Trim();
+            return t.Length > 160 ? t[..157].TrimEnd() + "…" : t;
+        }
 
         private static RootFn StagePct(string keyword) => (root, _) =>
         {

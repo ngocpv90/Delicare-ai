@@ -253,7 +253,7 @@ namespace AppDelicare.Services.Implement
                 var stock = (await _services.GetRequiredService<ICleaningBatchService>().GetCleanStock(today)).Data;
                 var shortTypes = stock?.ListType.Where(t => t.Shortage > 0).ToList() ?? [];
                 add(AlertCode.CleanTraysShort, SeverityMedium, shortTypes.Count, "Khay sạch thiếu cho ngày mai",
-                    string.Join("; ", shortTypes.Select(t => $"{t.Label ?? t.PackagingType}: thiếu {t.Shortage:#,##0}")));
+                    string.Join("; ", shortTypes.Select(t => $"{t.Label ?? t.PackagingType}: thiếu {t.Shortage.ToString("#,##0", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))}"))); // 13.432 (không 13,432)
             });
             await Safe(AlertCode.RouteNotReady, async () =>
             {

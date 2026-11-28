@@ -77,12 +77,12 @@ questions:
   - id: kit-truy-xuat-me
     hoi: "Truy xuất mẻ (nhập số mẻ)"
     tool: truy_xuat_me
-    nhap: { tu_khoa: "Số mẻ" }
+    nhap: { so_me: "Số mẻ" }
     hien_thi:
       kieu: danh_sach
-      tieu_de: "Truy xuất mẻ {args.tu_khoa}"
+      tieu_de: "Truy xuất mẻ {args.so_me}"
       tom_tat: "{dem.buoc=Lô} lô nguyên liệu · {dem.buoc=Khách} khách nhận"
       cot: ["Bước", "Chứng từ", "Đối tượng", "Số lượng"]
-      rong: "Không tìm thấy mẻ {args.tu_khoa}."
+      rong: "Không tìm thấy mẻ {args.so_me}."
     mo_man: "#/prod-batch"
     kenh: ["web", "VH"]
