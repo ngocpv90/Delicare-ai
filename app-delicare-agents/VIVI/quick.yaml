@@ -22,7 +22,7 @@ questions:
       kieu: bang
       tieu_de: "Cảnh báo đang mở"
       tom_tat: "{so_dong} cảnh báo – {dem.muc=Cao} mức cao"
-      cot: ["Mức", "Loại", "Nội dung", "Từ lúc", "Bộ phận"]
+      cot: ["Mức", "Nội dung", "Từ lúc", "Bộ phận"]
       sap_xep: "Mức cao trước, mới nhất trước"
       rong: "Không có cảnh báo nào đang mở."
     mo_man: "#/dash-exec"
@@ -88,7 +88,7 @@ questions:
     phan_tich: "Xu hướng, ngày bất thường và nguyên nhân có thể."
     kenh: ["web", "DH"]
   - id: vivi-lai-gop
-    hoi: "Giá vốn và lãi gộp tuần này"
+    hoi: "Giá vốn và lãi gộp tháng này"
     tool: gia_von_lai_gop
     hien_thi:
       kieu: bang

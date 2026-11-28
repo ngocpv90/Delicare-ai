@@ -218,7 +218,7 @@ namespace AppDelicare.Services.Implement.Agent
                     ("tu_ngay", "string", "Từ ngày (trống = 30 ngày trước)"), ("den_ngay", "string", "Đến ngày (trống = hôm nay)")),
                 RunAsync = async (ctx, a) => Data(await Svc<ICustomerComplaintService>(ctx).GetList(new ComplaintListRequest
                 {
-                    Status = Str(a, "trang_thai"), Overdue = Bool(a, "qua_han"), From = Date(ctx, a, "tu_ngay", -30), To = Date(ctx, a, "den_ngay"), Page = 1, PageSize = 100,
+                    Status = Str(a, "trang_thai"), Overdue = Bool(a, "qua_han"), From = Date(ctx, a, "tu_ngay", -30), To = Date(ctx, a, "den_ngay"), Page = 1, PageSize = ctx.RowLimit ?? 100,
                 })),
             },
             // ---------------- AI-4 – nguồn sự kiện (Hermes cron 5 phút)

@@ -10,7 +10,7 @@ questions:
     hien_thi:
       kieu: bang
       tieu_de: "Nhật ký nhiệt độ hôm nay"
-      tom_tat: "{so_dong} lần đo · {dem.vuot=true} vượt ngưỡng · thiếu {tong.thieu_lan_do} lần đo"
+      tom_tat: "{so_dong} điểm đo · {dem.da_do=true} đã đo · {dem.vuot=true} vượt ngưỡng · thiếu {tong.thieu_lan_do} lần đo đến hạn"
       cot: ["Giờ", "Điểm đo", "Loại", "Nhiệt độ", "Ngưỡng", "Kết quả"]
       sap_xep: "Vượt ngưỡng trước"
     mo_man: "#/qc-temperature"
@@ -47,7 +47,7 @@ questions:
     hien_thi:
       kieu: bang
       tieu_de: "Lô hết hạn trong 3 ngày"
-      tom_tat: "{so_dong} lô"
+      tom_tat: "{so_dong} lô · {dem.het_han=true} đã quá hạn"
       cot: ["Nguyên liệu", "Số lô", "Hạn dùng", "Trạng thái QC"]
       rong: "Không có lô hết hạn trong 3 ngày."
     mo_man: "#/scm-inv-balance?tab=lot"
@@ -79,13 +79,13 @@ questions:
   - id: qa-truy-xuat
     hoi: "Truy xuất lô (nhập số lô)"
     tool: truy_xuat_lo
-    nhap: { tu_khoa: "Số lô" }
+    nhap: { so_lo: "Số lô" }
     hien_thi:
       kieu: danh_sach
-      tieu_de: "Truy xuất lô {args.tu_khoa}"
+      tieu_de: "Truy xuất lô {args.so_lo}"
       tom_tat: "{dem.buoc=Mẻ nấu} mẻ · {dem.buoc=Khách} khách đã nhận"
       cot: ["Bước", "Chứng từ", "Ngày", "Đối tượng"]
-      rong: "Không tìm thấy lô {args.tu_khoa}."
+      rong: "Không tìm thấy lô {args.so_lo}."
     mo_man: "#/scm-inv-balance?tab=lot"
     phan_tich: "Phạm vi thu hồi nếu lô không đạt."
     kenh: ["web", "VH"]

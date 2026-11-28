@@ -24,7 +24,7 @@ questions:
     hien_thi:
       kieu: bang
       tieu_de: "Lô hết hạn trong {args.so_ngay} ngày"
-      tom_tat: "{so_dong} lô – xuất trước theo FEFO hoặc báo QA"
+      tom_tat: "{so_dong} lô · {dem.het_han=true} đã quá hạn – xuất trước theo FEFO, lô quá hạn báo QA"
       cot: ["Nguyên liệu", "Số lô", "Hạn dùng", "Còn (ngày)", "Tồn", "Trạng thái QC"]
       sap_xep: "Hạn dùng tăng dần"
       rong: "Không có lô hết hạn trong {args.so_ngay} ngày tới."
@@ -38,7 +38,7 @@ questions:
     hien_thi:
       kieu: bang
       tieu_de: "Lô hết hạn trong {args.so_ngay} ngày"
-      tom_tat: "{so_dong} lô"
+      tom_tat: "{so_dong} lô · {dem.het_han=true} đã quá hạn"
       cot: ["Nguyên liệu", "Số lô", "Hạn dùng", "Còn (ngày)", "Tồn", "Trạng thái QC"]
       sap_xep: "Hạn dùng tăng dần"
       rong: "Không có lô hết hạn trong {args.so_ngay} ngày tới."
@@ -69,13 +69,13 @@ questions:
   - id: wh-truy-xuat
     hoi: "Truy xuất lô (nhập số lô)"
     tool: truy_xuat_lo
-    nhap: { tu_khoa: "Số lô hoặc mã nguyên liệu" }
+    nhap: { so_lo: "Số lô" }
     hien_thi:
       kieu: danh_sach
-      tieu_de: "Truy xuất lô {args.tu_khoa}"
+      tieu_de: "Truy xuất lô {args.so_lo}"
       tom_tat: "NCC {nha_cung_cap} → {dem.buoc=Phiếu xuất} phiếu xuất → {dem.buoc=Mẻ nấu} mẻ → {dem.buoc=Khách} khách"
       cot: ["Bước", "Chứng từ", "Ngày", "Số lượng", "Đối tượng"]
-      rong: "Không tìm thấy lô {args.tu_khoa}."
+      rong: "Không tìm thấy lô {args.so_lo}."
     mo_man: "#/scm-inv-balance?tab=lot"
     phan_tich: "Phạm vi ảnh hưởng nếu lô có vấn đề."
     kenh: ["web", "VH"]

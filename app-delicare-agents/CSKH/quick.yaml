@@ -7,10 +7,10 @@ questions:
   - id: kh-don-mai
     hoi: "Đơn của tôi ngày mai"
     tool: khach_don_hang
-    args: { ngay: "ngay_mai" }
+    args: { tu_ngay: "ngay_mai", so_ngay: "1" }
     hien_thi:
       kieu: bang
-      tieu_de: "Đơn ngày {args.ngay}"
+      tieu_de: "Đơn ngày {args.tu_ngay}"
       tom_tat: "{tong.suat} suất · trạng thái {trang_thai}"
       cot: ["Điểm giao", "Loại suất", "Số suất", "Trạng thái"]
       rong: "Chưa có đơn ngày mai."
@@ -18,7 +18,7 @@ questions:
   - id: kh-don-nay
     hoi: "Đơn của tôi hôm nay"
     tool: khach_don_hang
-    args: { ngay: "hom_nay" }
+    args: { tu_ngay: "hom_nay", so_ngay: "1" }
     hien_thi:
       kieu: bang
       tieu_de: "Đơn hôm nay"
@@ -37,7 +37,7 @@ questions:
   - id: kh-thuc-don-sau
     hoi: "Thực đơn tuần sau"
     tool: khach_thuc_don
-    args: { tuan: "{ngay+7}" }
+    args: { tu_ngay: "{ngay+7}", so_ngay: "7" }
     hien_thi:
       kieu: danh_sach
       tieu_de: "Thực đơn tuần sau"

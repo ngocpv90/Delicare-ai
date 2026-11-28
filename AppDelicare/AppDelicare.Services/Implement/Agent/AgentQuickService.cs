@@ -132,9 +132,9 @@ namespace AppDelicare.Services.Implement.Agent
             JsonNode? root;
             try
             {
-                var ctx = new AgentToolContext { AgentCode = q.Agent, AgentUserId = agentUser, AskingUserId = userId, CorrelationId = "quick:" + q.Id, Services = services };
+                var ctx = new AgentToolContext { AgentCode = q.Agent, AgentUserId = agentUser, AskingUserId = userId, CorrelationId = "quick:" + q.Id, Services = services, RowLimit = QuickEngine.ScanRows };
                 var data = await tool.RunAsync(ctx, args);
-                root = AgentMask.Apply(data, AgentToolRegistry.MaxRows(ctx), AgentToolRegistry.WebJson).Node;
+                root = AgentMask.Apply(data, QuickEngine.ScanRows, AgentToolRegistry.WebJson).Node; // Hỏi nhanh không gửi AI → lọc / đếm trên toàn bộ dòng (Agent:MaxRows chỉ cho AI), hiện tối đa ShowRows
             }
             catch (AgentToolException ex)
             {
@@ -196,6 +196,10 @@ namespace AppDelicare.Services.Implement.Agent
     public static class QuickEngine
     {
         private static readonly CultureInfo Vi = CultureInfo.GetCultureInfo("vi-VN");
+        /// <summary>Số dòng tối đa đọc từ công cụ để lọc / đếm / tóm tắt (đúng tổng, không dừng ở 50).</summary>
+        public const int ScanRows = 2000;
+        /// <summary>Số dòng tối đa trả về để hiện (TongDong vẫn là tổng thật – "Hiện 50 / 131 dòng").</summary>
+        public const int ShowRows = 50;
         private static readonly Regex Ph = new(@"\{([a-z_]+)(?:\.([a-z_]+))?(?:=([^}]+))?\}", RegexOptions.Compiled);
 
         public static QuickResultModel Render(QuickQuestion q, JsonNode? root, JsonElement args, DateTime today)
@@ -215,7 +219,9 @@ namespace AppDelicare.Services.Implement.Agent
             if (q.View.SapXep is { } sx && Regex.Match(sx, @"^(.+?)\s+(tăng|giảm) dần$") is { Success: true } sm && spec.Cols.TryGetValue(sm.Groups[1].Value.Trim(), out var key))
             {
                 IComparable K(JsonObject r) => key(r, root) is var v && QuickSpecs.Num(v) is { } n ? n : (IComparable)(v?.ToString() ?? string.Empty);
-                rows = sm.Groups[2].Value == "tăng" ? [.. rows.OrderBy(K)] : [.. rows.OrderByDescending(K)];
+                bool Empty(JsonObject r) => key(r, root) is var v && (v == null || (QuickSpecs.Num(v) == null && string.IsNullOrWhiteSpace(v.ToString())));
+                // ô trống (–) luôn xuống cuối dù tăng hay giảm dần
+                rows = sm.Groups[2].Value == "tăng" ? [.. rows.OrderBy(Empty).ThenBy(K)] : [.. rows.OrderBy(Empty).ThenByDescending(K)];
             }
             var argObj = JsonNode.Parse(args.GetRawText()) as JsonObject;
             string Fill(string? t) => t == null ? string.Empty : Ph.Replace(t, m => Value(m, spec, rows, root, argObj, today));
@@ -223,7 +229,7 @@ namespace AppDelicare.Services.Implement.Agent
             {
                 Id = q.Id, Agent = q.Agent, Hoi = q.Hoi, Kieu = q.View.Kieu, TieuDe = Fill(q.View.TieuDe), TomTat = rows.Count == 0 && q.View.Rong != null ? null : Fill(q.View.TomTat),
                 Rong = rows.Count == 0 ? Fill(q.View.Rong ?? "Không có dữ liệu.") : null, Cot = cols, TongDong = rows.Count,
-                Dong = [.. rows.Select(r => cols.Select(c => Cell(spec.Cols[c](r, root))).ToList())], MoMan = q.MoMan, PhanTich = q.PhanTich,
+                Dong = [.. rows.Take(ShowRows).Select(r => cols.Select(c => Cell(spec.Cols[c](r, root))).ToList())], MoMan = q.MoMan, PhanTich = q.PhanTich,
             };
         }
 
