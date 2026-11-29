@@ -44,16 +44,17 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Đóng gói & Giao hàng › Theo dõi giao hàng | `log-execution` | X | X | X | X |
 | Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | X | X | X | — |
 | Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X | X | X | — |
-| Tri thức › Kho tri thức | `knowledge` | X | X | X | X |
-| Tri thức › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | X | X | S | X |
-| Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | — | — | X | — |
-| Tri thức › 55 Giao vận | `knowledge?folder=55` | — | — | X | X |
-| Tri thức › 70 Nhân sự | `knowledge?folder=70` | X | X | X | X |
-| Tri thức › 80 Đào tạo | `knowledge?folder=80` | X | X | X | X |
-| Tri thức › 99 Mẫu | `knowledge?folder=99` | X | X | X | X |
-| Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | — | — | S (IX) | — |
-| Tri thức › 20 › Hợp đồng khách hàng | `knowledge?folder=20-hd` | — | S (IX) | S (IX) | — |
-| Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X | X | X |
+| Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X | X | X |
+| Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X | X | X | X |
+| Tài liệu & Tri thức › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | X | X | S | X |
+| Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | — | — | X | — |
+| Tài liệu & Tri thức › 55 Giao vận | `knowledge?folder=55` | — | — | X | X |
+| Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | X | X | X | X |
+| Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X | X | X | X |
+| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | X | X | X | X |
+| Tài liệu & Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | — | — | S (IX) | — |
+| Tài liệu & Tri thức › 20 › Hợp đồng khách hàng | `knowledge?folder=20-hd` | — | S (IX) | S (IX) | — |
+| Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X | X | X |
 <!-- MENU5:END -->
 
 Mặc định nhóm KD **không có quyền duyệt** (lệch suất, sửa đơn sau giờ chốt, hợp đồng do Ban điều hành duyệt – xem `12_QUAN_LY_DUYET.md`).

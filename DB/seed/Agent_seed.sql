@@ -173,6 +173,7 @@ INSERT INTO @R VALUES
     (N'AGENT_VIVI', N'#/scm-uom-conversion'),
     (N'AGENT_VIVI', N'#/scm-warehouse'),
     (N'AGENT_VIVI', N'#/scm-zone'),
+    (N'AGENT_VIVI', N'#/user-guide'),
     (N'AGENT_SALES', N'#/ai-tasks'),
     (N'AGENT_SALES', N'#/cost-meal'),
     (N'AGENT_SALES', N'#/cost-standard'),
@@ -211,6 +212,7 @@ INSERT INTO @R VALUES
     (N'AGENT_SALES', N'#/menu-menu'),
     (N'AGENT_SALES', N'#/sal-retail-order'),
     (N'AGENT_SALES', N'#/sal-retail-product'),
+    (N'AGENT_SALES', N'#/user-guide'),
     (N'AGENT_PLAN', N'#/cost-actual'),
     (N'AGENT_PLAN', N'#/cost-meal'),
     (N'AGENT_PLAN', N'#/cost-standard'),
@@ -258,6 +260,7 @@ INSERT INTO @R VALUES
     (N'AGENT_PLAN', N'#/scm-lot'),
     (N'AGENT_PLAN', N'#/scm-pr'),
     (N'AGENT_PLAN', N'#/scm-requirement'),
+    (N'AGENT_PLAN', N'#/user-guide'),
     (N'AGENT_PROC', N'#/ai-tasks'),
     (N'AGENT_PROC', N'#/knowledge'),
     (N'AGENT_PROC', N'#/knowledge?folder=30'),
@@ -289,6 +292,7 @@ INSERT INTO @R VALUES
     (N'AGENT_PROC', N'#/scm-uom'),
     (N'AGENT_PROC', N'#/scm-uom-conversion'),
     (N'AGENT_PROC', N'#/scm-warehouse'),
+    (N'AGENT_PROC', N'#/user-guide'),
     (N'AGENT_WH', N'#/ai-tasks'),
     (N'AGENT_WH', N'#/knowledge'),
     (N'AGENT_WH', N'#/knowledge?folder=15'),
@@ -317,6 +321,7 @@ INSERT INTO @R VALUES
     (N'AGENT_WH', N'#/scm-supplier-return'),
     (N'AGENT_WH', N'#/scm-warehouse'),
     (N'AGENT_WH', N'#/scm-zone'),
+    (N'AGENT_WH', N'#/user-guide'),
     (N'AGENT_KITCHEN', N'#/ai-tasks'),
     (N'AGENT_KITCHEN', N'#/hr-attendance'),
     (N'AGENT_KITCHEN', N'#/hr-leave'),
@@ -355,6 +360,7 @@ INSERT INTO @R VALUES
     (N'AGENT_KITCHEN', N'#/sal-retail-order'),
     (N'AGENT_KITCHEN', N'#/scm-inv-balance'),
     (N'AGENT_KITCHEN', N'#/scm-issue'),
+    (N'AGENT_KITCHEN', N'#/user-guide'),
     (N'AGENT_QA', N'#/ai-tasks'),
     (N'AGENT_QA', N'#/dash-exec'),
     (N'AGENT_QA', N'#/knowledge'),
@@ -393,6 +399,7 @@ INSERT INTO @R VALUES
     (N'AGENT_QA', N'#/scm-inv-balance'),
     (N'AGENT_QA', N'#/scm-lot'),
     (N'AGENT_QA', N'#/scm-supplier'),
+    (N'AGENT_QA', N'#/user-guide'),
     (N'AGENT_LOG', N'#/ai-tasks'),
     (N'AGENT_LOG', N'#/crm-customer'),
     (N'AGENT_LOG', N'#/crm-location'),
@@ -422,6 +429,7 @@ INSERT INTO @R VALUES
     (N'AGENT_LOG', N'#/prod-plan'),
     (N'AGENT_LOG', N'#/qc-temperature'),
     (N'AGENT_LOG', N'#/sal-retail-order'),
+    (N'AGENT_LOG', N'#/user-guide'),
     (N'AGENT_PKG', N'#/ai-tasks'),
     (N'AGENT_PKG', N'#/hr-attendance'),
     (N'AGENT_PKG', N'#/hr-leave'),
@@ -451,7 +459,8 @@ INSERT INTO @R VALUES
     (N'AGENT_PKG', N'#/prod-output'),
     (N'AGENT_PKG', N'#/prod-plan'),
     (N'AGENT_PKG', N'#/prod-waste'),
-    (N'AGENT_PKG', N'#/prod-workstation'),
+    (N'AGENT_PKG', N'#/prod-workstation');
+INSERT INTO @R VALUES
     (N'AGENT_PKG', N'#/qc-checklist'),
     (N'AGENT_PKG', N'#/qc-checklist-result'),
     (N'AGENT_PKG', N'#/qc-cleaning'),
@@ -459,8 +468,8 @@ INSERT INTO @R VALUES
     (N'AGENT_PKG', N'#/qc-temperature'),
     (N'AGENT_PKG', N'#/sal-retail-order'),
     (N'AGENT_PKG', N'#/scm-inv-balance'),
-    (N'AGENT_PKG', N'#/scm-issue');
-INSERT INTO @R VALUES
+    (N'AGENT_PKG', N'#/scm-issue'),
+    (N'AGENT_PKG', N'#/user-guide'),
     (N'AGENT_PKG', N'#/log-packaging-ledger'),
     (N'AGENT_HR', N'#/ai-tasks'),
     (N'AGENT_HR', N'#/hr-attendance'),
@@ -476,6 +485,7 @@ INSERT INTO @R VALUES
     (N'AGENT_HR', N'#/knowledge?folder=80'),
     (N'AGENT_HR', N'#/knowledge?folder=80-hdsd'),
     (N'AGENT_HR', N'#/knowledge?folder=99'),
+    (N'AGENT_HR', N'#/user-guide'),
     (N'AGENT_ACC', N'#/acc-amis-code'),
     (N'AGENT_ACC', N'#/acc-amis-recon'),
     (N'AGENT_ACC', N'#/acc-period'),
@@ -524,6 +534,7 @@ INSERT INTO @R VALUES
     (N'AGENT_ACC', N'#/scm-supplier'),
     (N'AGENT_ACC', N'#/scm-supplier-material'),
     (N'AGENT_ACC', N'#/scm-supplier-return'),
+    (N'AGENT_ACC', N'#/user-guide'),
     (N'AGENT_CSKH', N'#/crm-customer'),
     (N'AGENT_CSKH', N'#/crm-location'),
     (N'AGENT_CSKH', N'#/crm-order'),
@@ -542,7 +553,8 @@ INSERT INTO @R VALUES
     (N'AGENT_CSKH', N'#/menu-dish'),
     (N'AGENT_CSKH', N'#/menu-menu'),
     (N'AGENT_CSKH', N'#/sal-retail-order'),
-    (N'AGENT_CSKH', N'#/sal-retail-product');
+    (N'AGENT_CSKH', N'#/sal-retail-product'),
+    (N'AGENT_CSKH', N'#/user-guide');
 
 INSERT INTO [dbo].[UserRole] (Id, UserGroupId, ObjectMenuId, AllowAccess, AllowAdd, AllowEdit, AllowDelete, AllowPrint, AllowExport, AllowImport, CreatedDate, CreatedBy, IsDeleted)
 SELECT NEWID(), g.Id, m.Id, 1, 0, 0, 0, 0, 0, 0, @Now, @SeedBy, 0

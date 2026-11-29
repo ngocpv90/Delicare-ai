@@ -176,5 +176,5 @@ Hệ thống tự sinh số, dạng `<tiền tố>-<YYMMDD>-<số>`:
   - **Câu hỏi thường gặp** – bấm câu hỏi để xem trả lời.
   - **Hỏi Vivi** – hỏi trợ lý AI về màn đang mở (trả lời theo hướng dẫn, có nêu nguồn; trợ lý tắt thì 2 tab kia vẫn dùng được).
 - Cuối ngăn: **Hướng dẫn có giúp được không? Có / Chưa** (góp ý để bổ sung) và **Mở toàn bộ hướng dẫn**.
-- **Thư viện**: Tri thức › Kho tri thức › **80 › Hướng dẫn sử dụng** – mục lục theo nhóm, **Màn tôi dùng | Tất cả**, nhãn **Mới**, ô tìm (gõ không dấu được), dải **Có gì mới**; trong trang có **Mở màn**, **In / tải PDF**, **Hỏi Vivi**, mục lục.
+- **Thư viện**: menu **Tài liệu & Tri thức › Hướng dẫn sử dụng** (màn riêng, ngang Kho tri thức – mọi tài khoản nội bộ) – mục lục theo nhóm, **Màn tôi dùng | Tất cả**, nhãn **Mới**, ô tìm (gõ không dấu được), dải **Có gì mới**; trong trang có **Mở màn**, **In / tải PDF**, **Hỏi Vivi**, mục lục.
 - Hướng dẫn tự cập nhật theo mỗi bản phát hành (người dùng không sửa được trực tiếp).

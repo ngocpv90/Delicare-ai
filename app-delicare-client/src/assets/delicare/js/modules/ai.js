@@ -11,7 +11,7 @@
   // AI-22.1: vùng con "20 Kinh doanh & Hợp đồng/Hợp đồng khách hàng" → "20 › Hợp đồng khách hàng" (quyền riêng từng vùng).
   const kfName = nm => String(nm || '').replace(/^(\d+)[^/]*\//, '$1 › ');
   const def = (id, name, grp) => { if (!FN[id]) FN[id] = { extra: true, ph: 'AI', grp, fn: name, id, name, types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' }; };
-  def('ai-agents', 'Trung tâm Agent', 'Điều hành'); def('knowledge', 'Kho tri thức', 'Tri thức');
+  def('ai-agents', 'Trung tâm Agent', 'Điều hành'); def('knowledge', 'Kho tri thức', 'Tài liệu & Tri thức'); // HDSD-1: đổi tên nhóm
   ['ai-agent-log', 'ai-flow', 'ai-tasks', 'ai-schedule', 'ai-cost'].forEach(id => def(id, id, 'Điều hành'));
 
   const TABS = [['overview', 'Tổng quan', 'ai-agents'], ['chat', 'Chat với agent', null], ['tasks', 'Giao việc', 'ai-tasks'], ['flow', 'Luồng liên phòng', 'ai-flow'],
@@ -489,6 +489,8 @@
 
   APP.register('knowledge', (el, f, p) => {
     p = p || {};
+    // HDSD-1 (anh 2026-11-29): Hướng dẫn sử dụng là màn riêng – link cũ (thư mục 80-HDSD / ghi chú HDSD) chuyển sang #/user-guide.
+    if (/^80-hdsd$/i.test(p.folder || '') || /^80 [^/]*\/Hướng dẫn sử dụng\//.test(p.path || '')) { APP.go('user-guide' + (p.path ? '?path=' + encodeURIComponent(p.path) + (p.anchor ? '&anchor=' + encodeURIComponent(p.anchor) : '') : '')); return; }
     const st = { tree: [], folder: p.folder || '', path: p.path || '', q: p.q || '' };
     el.innerHTML = APP.header(f || FN.knowledge, `<a class="btn" href="#/knowledge?view=my-tasks">${I('check')} Việc tôi được giao</a>`, { noNote: true }) // AI-22.4
       + `<div class="notice info mb">${I('help')}<div>Kho chứa tri thức: cách làm, quy định, bài học, bản chụp báo cáo có ngày. Số liệu hiện tại luôn xem trên màn nghiệp vụ. Ghi chú tự sinh (lõi xuất) chỉ đọc; SOP / quyết định có hiệu lực sau khi duyệt.</div></div>
@@ -610,7 +612,7 @@
     Store.query('Knowledge/GetTree').then(x => {
       if (!el.isConnected) return;
       if (!x.ok) { el.querySelector('#knTree').innerHTML = `<div class="notice warn">${esc(x.message || 'Không tải được kho')}</div>`; return; }
-      st.tree = x.list || [];
+      st.tree = (x.list || []).filter(fd => fd.code !== '80-HDSD'); // HDSD-1: HDSD ở màn riêng
       if (st.path) { const fd = st.tree.find(t => (t.listNote || []).some(n => n.path === st.path)); if (fd) st.folder = fd.code; }
       tree();
       if (p.view === 'my-tasks' && APP.kbMyTasks) APP.kbMyTasks(main); else if (st.path) noteView(); else if (st.q) search(); else folderView();

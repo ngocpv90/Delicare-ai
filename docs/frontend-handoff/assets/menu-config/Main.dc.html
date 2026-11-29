@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Cấu hình menu – cây menu</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F8F4}
+a{color:#4F6B1F}a:hover{color:#3A5115}
+button,input,select{font-family:inherit}
+</style>
+</helmet>
+<div style="font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: #263238; font-size: 14px; display: flex; flex-wrap: wrap; min-height: 1640px">
+<nav aria-label="Menu chính" style="flex: 1 1 232px; max-width: 256px; background: #fff; border-right: 1px solid #E8ECE5; padding: 18px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 16px"><span style="width: 32px; height: 32px; border-radius: 8px; background: #91AF42; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center">D</span><b style="font-size: 17px">DELI-CARE</b></div>
+<sc-for list="{{side}}" as="m" hint-placeholder-count="12"><a href="#" style="{{m.st}}">{{m.t}}</a></sc-for>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 22px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap">
+<div><div style="color: #607D6B; font-size: 13px">Quản trị hệ thống › Cấu hình menu</div>
+<h1 style="margin: 4px 0 0; font-size: 20px">Cấu hình menu</h1>
+<div style="color: #546E7A; margin-top: 4px">Sắp xếp nhóm và mục trên thanh menu, đổi tên, bật / tắt hiển thị. Người dùng thấy thay đổi từ lần mở trang sau.</div></div>
+<div style="display: flex; gap: 8px"><button onClick="{{undo}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #D9E0D4; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: #263238; cursor: pointer">Hoàn tác</button><button style="height: 36px; padding: 0 16px; border-radius: 8px; border: 0; background: #4F6B1F; color: #fff; font-weight: 600; font-size: 13px">Lưu thay đổi ({{pending}})</button></div>
+</div>
+<nav aria-label="Các tab" style="display: flex; gap: 4px; border-bottom: 1px solid #E8ECE5">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="3"><button onClick="{{t.pick}}" aria-current="{{t.cur}}" style="{{t.st}}">{{t.t}}</button></sc-for>
+</nav>
+
+<sc-if value="{{tTree}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center">
+<label style="display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #D9E0D4; border-radius: 8px; padding: 0 12px; height: 38px; flex: 1 1 260px; max-width: 360px"><span style="color: #607D6B; font-size: 13px">Tìm</span><input onInput="{{onSearch}}" placeholder="Tên mục, gõ không dấu được" style="border: 0; outline: 0; font-size: 14px; flex: 1; min-width: 0"></label>
+<div role="group" aria-label="Lọc" style="display: flex; gap: 6px; flex-wrap: wrap"><sc-for list="{{chips}}" as="c" hint-placeholder-count="4"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.st}}">{{c.t}} <b>{{c.n}}</b></button></sc-for></div>
+<span style="flex: 1"></span>
+<button onClick="{{openAll}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #D9E0D4; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: #263238; cursor: pointer">Mở hết</button><button onClick="{{closeAll}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #D9E0D4; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: #263238; cursor: pointer">Thu gọn hết</button>
+</div>
+
+<div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start">
+<section aria-label="Cây menu" style="flex: 999 1 520px; min-width: 0; background: #fff; border: 1px solid #E8ECE5; border-radius: 12px; overflow: hidden">
+<div style="display: flex; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid #E8ECE5; font-size: 12px; color: #607D6B"><span>Kéo ⋮⋮ để đổi thứ tự hoặc thả sang nhóm khác · bấm ▸ để mở / thu nhóm</span><span>{{total}} mục · {{groupCount}} nhóm</span></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="14">
+<div onClick="{{r.sel}}" style="{{r.st}}">
+<span aria-hidden="true" style="color: #A7B3AB; cursor: grab; letter-spacing: -2px; flex: none">⋮⋮</span>
+<sc-if value="{{r.isGroup}}" hint-placeholder-val="{{ false }}"><button onClick="{{r.tog}}" aria-expanded="{{r.open}}" aria-label="Mở hoặc thu nhóm" style="flex: none; width: 28px; height: 28px; border: 0; border-radius: 6px; background: #EFF5E5; color: #3A5115; font-size: 12px; cursor: pointer">{{r.arrow}}</button></sc-if>
+<sc-if value="{{r.hasTabs}}" hint-placeholder-val="{{ false }}"><button onClick="{{r.tog}}" aria-expanded="{{r.open}}" aria-label="Mở hoặc thu tab của màn" style="flex: none; width: 24px; height: 24px; border: 0; border-radius: 6px; background: #F0F3EE; color: #546E7A; font-size: 11px; cursor: pointer">{{r.arrow}}</button></sc-if>
+<span style="{{r.nameSt}}">{{r.name}}</span>
+<sc-if value="{{r.isGroup}}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #607D6B">{{r.count}} mục</span></sc-if>
+<sc-for list="{{r.tags}}" as="g" hint-placeholder-count="1"><span style="{{g.st}}">{{g.t}}</span></sc-for>
+<span style="flex: 1"></span>
+<span style="font-size: 12px; color: #78909C; font-family: ui-monospace, monospace">{{r.link}}</span>
+<button aria-label="Lên trên" style="flex: none; width: 28px; height: 28px; border: 1px solid #E8ECE5; border-radius: 6px; background: #fff; color: #546E7A; cursor: pointer">▲</button><button aria-label="Xuống dưới" style="flex: none; width: 28px; height: 28px; border: 1px solid #E8ECE5; border-radius: 6px; background: #fff; color: #546E7A; cursor: pointer">▼</button>
+</div>
+</sc-for>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div style="padding: 24px; text-align: center; color: #607D6B">Không có mục nào khớp bộ lọc.</div></sc-if>
+</section>
+
+<aside aria-label="Chi tiết mục" style="flex: 1 1 320px; max-width: 380px; display: flex; flex-direction: column; gap: 12px">
+<section style="background: #fff; border: 1px solid #E8ECE5; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div><div style="font-size: 12px; color: #607D6B">{{d.kind}}</div><h2 style="margin: 2px 0 0; font-size: 17px">{{d.name}}</h2></div>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #455A64">Tên hiển thị<input value="{{d.name}}" style="height: 36px; border: 1px solid #D9E0D4; border-radius: 8px; padding: 0 10px; font: inherit; font-size: 14px; box-sizing: border-box; width: 100%"></label>
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #455A64">Tên ngắn (thanh menu thu gọn)<input value="{{d.short}}" style="height: 36px; border: 1px solid #D9E0D4; border-radius: 8px; padding: 0 10px; font: inherit; font-size: 14px; box-sizing: border-box; width: 100%"></label>
+<sc-if value="{{d.notGroup}}" hint-placeholder-val="{{ true }}"><label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #455A64">Thuộc nhóm<select style="height: 36px; border: 1px solid #D9E0D4; border-radius: 8px; padding: 0 10px; font: inherit; font-size: 14px; box-sizing: border-box; width: 100%"><sc-for list="{{groupNames}}" as="o" hint-placeholder-count="5"><option>{{o}}</option></sc-for></select></label></sc-if>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<label style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #455A64">Biểu tượng<select style="height: 36px; border: 1px solid #D9E0D4; border-radius: 8px; padding: 0 10px; font: inherit; font-size: 14px; box-sizing: border-box; width: 100%"><option>{{d.icon}}</option><option>kho</option><option>bếp</option></select></label>
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #455A64">Vị trí<div style="height: 36px; display: flex; align-items: center; gap: 6px; font-size: 14px; color: #263238">{{d.pos}}</div></div>
+</div>
+<label style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; background: #F6F8F4; border-radius: 8px; font-size: 14px">Hiện trên thanh menu<input type="checkbox" checked="{{d.active}}" style="width: 20px; height: 20px; accent-color: #4F6B1F"></label>
+<div style="font-size: 13px; color: #455A64; display: flex; flex-direction: column; gap: 4px">Đường dẫn<div style="display: flex; gap: 8px; align-items: center"><code style="flex: 1; background: #F0F3EE; border-radius: 6px; padding: 7px 10px; font-size: 13px; color: #37474F">{{d.link}}</code><a href="#" style="font-size: 13px; font-weight: 600">Mở màn</a></div><span style="font-size: 12px; color: #78909C">Chỉ đọc – đường dẫn gắn với quyền, không đổi ở đây.</span></div>
+<div style="border-top: 1px solid #E8ECE5; padding-top: 10px; font-size: 13px; color: #455A64; display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap"><span><b>{{d.groups}}</b> nhóm quyền đang được xem</span><a href="#" style="font-weight: 600">Mở ma trận quyền ›</a></div>
+<sc-if value="{{d.hasNote}}" hint-placeholder-val="{{ false }}"><div style="background: #FFF6EE; border: 1px solid #F6D2B4; border-radius: 8px; padding: 10px 12px; font-size: 13px; color: #8A3E0B; line-height: 1.5">{{d.note}}</div></sc-if>
+</section>
+<section style="background: #fff; border: 1px solid #E8ECE5; border-radius: 12px; padding: 14px 16px">
+<div style="font-size: 12px; color: #607D6B; margin-bottom: 8px">Xem trước nhóm trên thanh menu</div>
+<div style="font-weight: 600; font-size: 13px; padding: 0 10px 6px">{{preview.name}}</div>
+<sc-for list="{{preview.items}}" as="p" hint-placeholder-count="4"><div style="{{p.st}}">{{p.t}}</div></sc-for>
+</section>
+</aside>
+</div>
+<div style="background: #fff; border: 1px solid #E8ECE5; border-radius: 12px; padding: 10px 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 13px; background: #FFFDF6; border-color: #EBDDB5"><b>{{pending}} thay đổi chưa lưu</b><span style="color: #546E7A">{{pendingText}}</span><span style="flex: 1"></span><button onClick="{{undo}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #D9E0D4; background: #fff; font: inherit; font-size: 13px; font-weight: 600; color: #263238; cursor: pointer">Hoàn tác</button><button style="height: 36px; padding: 0 16px; border-radius: 8px; border: 0; background: #4F6B1F; color: #fff; font-weight: 600; font-size: 13px">Lưu thay đổi</button></div>
+</sc-if>
+
+<sc-if value="{{tList}}" hint-placeholder-val="{{ false }}"><div style="background: #fff; border: 1px solid #E8ECE5; border-radius: 12px; padding: 24px; color: #546E7A">Danh sách dạng bảng như hiện tại (tìm, lọc, sửa hàng loạt tên / trạng thái) – giữ màn danh sách cũ trong tab này.</div></sc-if>
+<sc-if value="{{tHist}}" hint-placeholder-val="{{ false }}"><div style="background: #fff; border: 1px solid #E8ECE5; border-radius: 12px; padding: 24px; color: #546E7A">Lịch sử thay đổi menu (ai đổi gì, lúc nào) lấy từ nhật ký thay đổi.</div></sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1640}}'>
+const G = [
+ ['Việc của tôi', [['Việc của tôi', 'hr-my']]],
+ ['Điều hành', [['Bảng điều hành', 'dash-exec', [['Chỉ số theo ngày', 'kpi-daily'], ['Chỉ số tháng', 'kpi-monthly'], ['Giá vốn suất ăn', 'cost-meal'], ['Lãi lỗ', 'dash-pl']]], ['Phê duyệt', 'wf-inbox'],
+   ['Trung tâm Agent', 'ai-agents', [['Nhật ký agent', 'ai-agent-log'], ['Luồng liên phòng', 'ai-flow'], ['Giao việc', 'ai-tasks'], ['Lịch chạy', 'ai-schedule'], ['Sử dụng & chi phí', 'ai-cost'], ['Bản tin sáng – Ban GĐ', 'ai-ban-tin-sang'], ['Dùng bot Trợ lý', 'ai-bot-tro-ly']]]]],
+ ['Kinh doanh', [['Khách hàng', 'crm-customer'], ['Hợp đồng', 'crm-contract'], ['Đơn hàng theo ngày', 'crm-order'], ['Đăng ký suất tuần', 'crm-order-week'], ['Phản ánh khách hàng', 'log-complaint']]],
+ ['Thực đơn & Món ăn', [['Thực đơn tuần', 'menu-menu'], ['Món ăn & công thức', 'menu-dish']]],
+ ['Mua hàng', [['Kế hoạch mua 7 ngày', 'scm-requirement'], ['Đề nghị mua', 'scm-pr'], ['Đơn mua', 'scm-po'], ['Nhà cung cấp', 'scm-supplier'], ['Bảng giá NCC', 'scm-supplier-price']]],
+ ['Kho', [['Nhận hàng & kiểm tra', 'scm-receive'], ['Xuất kho', 'scm-issue'], ['Tồn kho', 'scm-inv-balance'], ['Kiểm kê', 'scm-stockcount'], ['Trả hàng NCC', 'scm-return'], ['Chuyển kho', 'scm-transfer', null, 0]]],
+ ['Sản xuất', [['Kế hoạch 7 ngày tới', 'prod-plan'], ['Bảng sản xuất ngày', 'prod-board'], ['Mẻ nấu', 'prod-batch'], ['Hao hụt', 'prod-waste']]],
+ ['Chất lượng & ATTP', [['Nhiệt độ', 'qc-temperature'], ['Kiểm tra hàng nhập', 'qc-inspection'], ['Vệ sinh khay hộp', 'qc-clean'], ['Danh mục kiểm tra', 'qc-checklist', null, 0]]],
+ ['Đóng gói & Giao hàng', [['Điều phối giao vận', 'log-route'], ['Theo dõi chuyến', 'log-track'], ['Khay hộp', 'log-container']]],
+ ['Nhân sự', [['Nhân viên', 'hr-employee'], ['Phân ca', 'hr-shift'], ['Chấm công', 'hr-attendance'], ['Nghỉ & đổi ca', 'hr-request']]],
+ ['Kế toán', [['Chứng từ kế toán', 'acc-voucher'], ['Bảng kê thanh toán', 'acc-statement'], ['Khóa kỳ', 'acc-period']]],
+ ['Tri thức', [['Kho tri thức', 'knowledge']]],
+ ['Quản trị hệ thống', [['Người dùng', 'adm-user'], ['Nhóm quyền', 'adm-usergroup'], ['Phân quyền', 'adm-permission'], ['Cấu hình menu', 'adm-objectmenu']]]];
+const CHIP = 'height:34px;padding:0 12px;border-radius:17px;font-size:13px;cursor:pointer;border:1px solid ';
+const fold = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+const TAG = { off: ['Đang tắt', 'background:#F0F3EE;color:#546E7A'], tab: ['Tab của màn · không lên menu', 'background:#EEF3FA;color:#2F5B8A'] };
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { tab: 0, open: { 'Điều hành': 1, 'Kho': 1, 'ai-agents': 1 }, sel: 'ai-agents', f: 'all', q: '' }; }
+  renderVals() {
+    const s = this.state, q = fold(s.q), rows = [];
+    const tg = k => ({ t: TAG[k][0], st: 'flex:none;font-size:11px;font-weight:600;border-radius:10px;padding:2px 8px;' + TAG[k][1] });
+    const pass = (name, kind, active) => (s.f === 'all' || (s.f === 'on' && kind !== 'tab' && active) || (s.f === 'off' && !active) || (s.f === 'tab' && kind === 'tab')) && (!q || fold(name).includes(q));
+    let total = 0, nOn = 0, nOff = 0, nTab = 0, meta = {};
+    G.forEach(([gn, items]) => {
+      const gOpen = !!s.open[gn] || !!q || s.f !== 'all';
+      const sub = [];
+      items.forEach(([n, id, tabs, act]) => {
+        const active = act !== 0; total++; active ? nOn++ : nOff++;
+        meta[id] = { name: n, kind: 'Màn hình', group: gn, active, pos: (items.findIndex(x => x[1] === id) + 1) + ' / ' + items.length + ' trong nhóm', link: '#/' + id, tabs };
+        const tabRows = (tabs || []).filter(t => { total++; nTab++; meta[t[1]] = { name: t[0], kind: 'Tab của màn · mục quyền', group: gn, active: true, pos: 'trong màn ' + n, link: '#/' + t[1], parent: n }; return pass(t[0], 'tab', true); });
+        const selfOk = pass(n, 'item', active);
+        if (!selfOk && !tabRows.length) return;
+        const tOpen = !!s.open[id] || !!q || s.f === 'tab';
+        sub.push({ lvl: 1, id, name: n, link: '#/' + id, tags: active ? [] : [tg('off')], hasTabs: !!(tabs && tabs.length), open: tOpen, tog: () => this.setState({ open: { ...s.open, [id]: !s.open[id] } }) });
+        if (tOpen) tabRows.forEach(t => sub.push({ lvl: 2, id: t[1], name: t[0], link: '#/' + t[1], tags: [tg('tab')] }));
+      });
+      if (!sub.length && (q || s.f !== 'all')) return;
+      meta['g:' + gn] = { name: gn, kind: 'Nhóm menu (cấp 1)', group: gn, active: true, pos: (G.findIndex(x => x[0] === gn) + 1) + ' / ' + G.length + ' nhóm', link: '#/group/' + String(G.findIndex(x => x[0] === gn) + 1).padStart(2, '0'), isGroup: true };
+      rows.push({ lvl: 0, id: 'g:' + gn, name: gn, isGroup: true, count: items.length, open: gOpen, link: '', tags: [], tog: () => this.setState({ open: { ...s.open, [gn]: !s.open[gn] } }) });
+      if (gOpen) rows.push(...sub);
+    });
+    const out = rows.map(r => ({ ...r, arrow: r.open ? '▾' : '▸', isGroup: !!r.isGroup, hasTabs: !!r.hasTabs, sel: () => this.setState({ sel: r.id }),
+      nameSt: r.lvl === 0 ? 'font-weight:700' : r.lvl === 2 ? 'color:#546E7A;font-size:13px' : 'font-weight:500',
+      st: 'display:flex;align-items:center;gap:8px;min-height:' + (r.lvl === 2 ? 38 : 44) + 'px;padding:0 12px 0 ' + (12 + (r.lvl === 0 ? 0 : r.lvl === 1 ? 36 : 72) + (r.lvl === 1 && !r.hasTabs ? 32 : 0)) + 'px;border-bottom:1px solid #F0F3EE;cursor:pointer;' + (s.sel === r.id ? 'background:#EFF5E5;box-shadow:inset 3px 0 0 #4F6B1F' : r.lvl === 0 ? 'background:#FAFBF8' : 'background:#fff') }));
+    const m = meta[s.sel] || meta['ai-agents'];
+    const g = G.find(x => x[0] === m.group) || G[1];
+    const chip = (k, t, n) => ({ t, n, on: s.f === k, pick: () => this.setState({ f: k }), st: CHIP + (s.f === k ? '#4F6B1F;background:#EFF5E5;color:#3A5115;font-weight:600' : '#D9E0D4;background:#fff;color:#455A64') });
+    return {
+      side: ['Việc của tôi', 'Điều hành', 'Kinh doanh', 'Thực đơn & Món ăn', 'Mua hàng', 'Kho', 'Sản xuất', 'Chất lượng & ATTP', 'Đóng gói & Giao hàng', 'Nhân sự', 'Kế toán', 'Quản trị hệ thống'].map(t => ({ t, st: 'text-decoration:none;padding:0 12px;height:40px;display:flex;align-items:center;border-radius:8px;' + (t === 'Quản trị hệ thống' ? 'background:#EFF5E5;color:#3A5115;font-weight:600' : 'color:#455A64') })),
+      tabs: ['Cây menu', 'Danh sách', 'Lịch sử thay đổi'].map((t, i) => ({ t, cur: s.tab === i ? 'page' : 'false', pick: () => this.setState({ tab: i }), st: 'height:42px;padding:0 14px;border:0;background:none;font-size:14px;cursor:pointer;border-bottom:2px solid ' + (s.tab === i ? '#4F6B1F;color:#3A5115;font-weight:700' : 'transparent;color:#546E7A;font-weight:500') })),
+      tTree: s.tab === 0, tList: s.tab === 1, tHist: s.tab === 2,
+      onSearch: e => this.setState({ q: e.target.value }),
+      chips: [chip('all', 'Tất cả', total), chip('on', 'Đang hiện', nOn), chip('off', 'Đang tắt', nOff), chip('tab', 'Tab / mục quyền', nTab)],
+      openAll: () => { const o = {}; G.forEach(([gn, it]) => { o[gn] = 1; it.forEach(x => { if (x[2]) o[x[1]] = 1; }); }); this.setState({ open: o }); },
+      closeAll: () => this.setState({ open: {} }),
+      rows: out, empty: !out.length, total, groupCount: G.length,
+      d: { name: m.name, kind: m.kind, short: m.isGroup ? m.name.split(' ')[0] : '', icon: m.isGroup ? 'nhóm' : 'màn hình', pos: m.pos, active: m.active, link: m.link, groups: m.kind.startsWith('Tab') ? 3 : m.isGroup ? 14 : 9, notGroup: !m.isGroup,
+        hasNote: !!m.parent || !m.active, note: m.parent ? 'Mục này là một tab bên trong màn "' + m.parent + '" – chỉ dùng để phân quyền, không bao giờ lên thanh menu. Tắt "Hiện trên thanh menu" ở đây sẽ thu quyền tab, không ẩn tab.' : 'Mục đang tắt: không lên thanh menu và người dùng không mở được màn này.' },
+      groupNames: G.map(x => x[0]),
+      preview: { name: g[0], items: g[1].filter(x => x[3] !== 0).map(x => ({ t: x[0], st: 'height:34px;display:flex;align-items:center;padding:0 10px;border-radius:8px;font-size:13px;' + (x[1] === s.sel ? 'background:#EFF5E5;color:#3A5115;font-weight:600' : 'color:#455A64') })) },
+      pending: 2, pendingText: 'Chuyển "Phản ánh khách hàng" sang nhóm Kinh doanh · Đổi thứ tự "Tồn kho" lên vị trí 1',
+      undo: () => this.setState({ open: { 'Điều hành': 1, 'Kho': 1, 'ai-agents': 1 } })
+    };
+  }
+}
+</script>
+</body>
+</html>

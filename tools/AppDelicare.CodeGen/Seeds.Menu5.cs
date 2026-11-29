@@ -98,7 +98,7 @@ public static partial class Seeds
             "prod-line", "prod-workstation", "log-vehicle", "adm-reference", "adm-admin-unit", "kpi-definition",
         ]),
         // AI-6 (D-133): nhóm "Tri thức" – Kho tri thức + mục quyền từng thư mục (knowledge?folder=<mã>: Xem = đọc, Sửa = soạn; không lên sidebar – điều hướng trong màn).
-        new("#/group/13", "Tri thức", [], 980, "knowledge", ["knowledge", "knowledge?folder=10", "knowledge?folder=20", "knowledge?folder=30", "knowledge?folder=40", "knowledge?folder=45", "knowledge?folder=50", "knowledge?folder=55", "knowledge?folder=60", "knowledge?folder=70", "knowledge?folder=80", "knowledge?folder=95", "knowledge?folder=96", "knowledge?folder=97", "knowledge?folder=98", "knowledge?folder=99", "knowledge?folder=bod",
+        new("#/group/13", "Tài liệu & Tri thức", ["Tri thức"], 980, "knowledge", ["knowledge", "user-guide", "knowledge?folder=10", "knowledge?folder=20", "knowledge?folder=30", "knowledge?folder=40", "knowledge?folder=45", "knowledge?folder=50", "knowledge?folder=55", "knowledge?folder=60", "knowledge?folder=70", "knowledge?folder=80", "knowledge?folder=95", "knowledge?folder=96", "knowledge?folder=97", "knowledge?folder=98", "knowledge?folder=99", "knowledge?folder=bod",
             "knowledge?folder=05", "knowledge?folder=15", "knowledge?folder=20-hd", "knowledge?folder=40-hd", "knowledge?folder=60-ct", "knowledge?folder=70-hs", "knowledge?folder=80-hdsd"]), // AI-22.1 (D-141, §7.9): vùng tài liệu doanh nghiệp
         new("#/group/10", "Quản trị hệ thống", [], 1000, "admin",
             ["adm-user", "adm-usergroup", "adm-permission", "adm-objectmenu", "sys-import", "adm-document"]),
@@ -202,6 +202,7 @@ public static partial class Seeds
         ["ai-flow"] = ("Luồng liên phòng", "AI"), // AI-11 (D-133)
         ["ai-schedule"] = ("Lịch chạy", "AI"),
         ["knowledge"] = ("Kho tri thức", "AI"),
+        ["user-guide"] = ("Hướng dẫn sử dụng", "AI"), // HDSD-1 (anh 2026-11-29): màn riêng, ngang hàng Kho tri thức
         ["knowledge?folder=10"] = ("10 Ban GĐ", "AI"),
         ["knowledge?folder=20"] = ("20 Kinh doanh & Hợp đồng", "AI"),
         ["knowledge?folder=30"] = ("30 Thực đơn & Công thức", "AI"),
@@ -437,7 +438,7 @@ public static partial class Seeds
         static string K(string folder) => "knowledge?folder=" + folder;
         foreach (string role in StandardRoles)
         {
-            G(role, ViewR, ["knowledge", K("80"), K("99"), K("70"), K("80-hdsd")]); // AI-22.1: HDSD + Đào tạo + Nội quy – mọi nhóm nội bộ
+            G(role, ViewR, ["knowledge", "user-guide", K("80"), K("99"), K("70"), K("80-hdsd")]); // AI-22.1: HDSD + Đào tạo + Nội quy – mọi nhóm nội bộ; HDSD-1: màn Hướng dẫn sử dụng
         }
         foreach (string role in new[] { "CEO", "CEO-PMO", "COO" })
         {

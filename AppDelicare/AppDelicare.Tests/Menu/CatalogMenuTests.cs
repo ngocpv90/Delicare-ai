@@ -69,6 +69,25 @@ namespace AppDelicare.Tests.Menu
             }
         }
 
+        /// <summary>HDSD-1 (anh 2026-11-29): nhóm "Tri thức" đổi tên "Tài liệu & Tri thức"; "Hướng dẫn sử dụng" (user-guide) là màn riêng ngay sau Kho tri thức, mọi nhóm nội bộ được Xem.</summary>
+        [Fact]
+        public void Knowledge_group_is_renamed_and_user_guide_is_its_own_screen()
+        {
+            var cat = Catalog();
+            var order = cat.GetProperty("menuOrder").EnumerateArray().Select(x => x.GetString()!).ToList();
+            order.Should().Contain("Tài liệu & Tri thức").And.NotContain("Tri thức");
+            var items = cat.GetProperty("menuGroups").EnumerateArray().Single(g => g.GetProperty("name").GetString() == "Tài liệu & Tri thức")
+                .GetProperty("items").EnumerateArray().Select(i => i.GetString()!).ToList();
+            items.Should().StartWith(["knowledge", "user-guide"], "Hướng dẫn sử dụng ngang hàng, ngay sau Kho tri thức");
+            string seed = File.ReadAllText(RepoPath("DB", "seed", "UserRole_seed.sql"));
+            foreach (string role in AppDelicareCodeGenRoles)
+            {
+                seed.Should().Contain($"(N'{role}', N'#/user-guide', 1,", $"nhóm {role} xem được Hướng dẫn sử dụng");
+            }
+        }
+
+        private static readonly string[] AppDelicareCodeGenRoles = ["CEO", "CEO-PMO", "COO", "OPS-PLAN", "OPS-SCM", "OPS-WH", "OPS-SCM-HEAD", "OPS-KIT", "OPS-LOG", "OPS-POS", "OPS-MNT", "SAL-SALES", "SAL-CON", "SAL-HEAD", "SAL-CS", "FIN-ACC", "FIN-HR", "FIN-IT", "QA"];
+
         [Fact]
         public void Catalog_has_no_legacy_groups_and_approval_sits_under_dashboard()
         {

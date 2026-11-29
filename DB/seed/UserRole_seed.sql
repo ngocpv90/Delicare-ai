@@ -186,6 +186,7 @@ INSERT INTO @R VALUES
     (N'CEO', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/knowledge', 1, 0, 0, 0, 0, 0, 0),
+    (N'CEO', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/knowledge?folder=10', 1, 1, 1, 0, 0, 0, 0),
     (N'CEO', N'#/knowledge?folder=20', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/knowledge?folder=30', 1, 0, 0, 0, 0, 0, 0),
@@ -360,6 +361,7 @@ INSERT INTO @R VALUES
     (N'CEO-PMO', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/knowledge', 1, 0, 0, 0, 0, 0, 0),
+    (N'CEO-PMO', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/knowledge?folder=10', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/knowledge?folder=20', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/knowledge?folder=30', 1, 0, 0, 0, 0, 0, 0),
@@ -534,6 +536,7 @@ INSERT INTO @R VALUES
     (N'COO', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/knowledge', 1, 0, 0, 0, 0, 0, 0),
+    (N'COO', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/knowledge?folder=10', 1, 1, 1, 0, 0, 0, 0),
     (N'COO', N'#/knowledge?folder=20', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/knowledge?folder=30', 1, 0, 0, 0, 0, 0, 0),
@@ -548,11 +551,11 @@ INSERT INTO @R VALUES
     (N'COO', N'#/knowledge?folder=96', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/knowledge?folder=97', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/knowledge?folder=98', 1, 0, 0, 0, 0, 0, 0),
-    (N'COO', N'#/knowledge?folder=99', 1, 0, 0, 0, 0, 0, 0),
+    (N'COO', N'#/knowledge?folder=99', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'COO', N'#/knowledge?folder=bod', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/knowledge?folder=05', 1, 0, 0, 0, 1, 1, 0),
-    (N'COO', N'#/knowledge?folder=15', 1, 1, 1, 1, 1, 1, 0);
-INSERT INTO @R VALUES
+    (N'COO', N'#/knowledge?folder=15', 1, 1, 1, 1, 1, 1, 0),
     (N'COO', N'#/knowledge?folder=20-hd', 1, 0, 0, 0, 1, 1, 0),
     (N'COO', N'#/knowledge?folder=40-hd', 1, 0, 0, 0, 1, 1, 0),
     (N'COO', N'#/knowledge?folder=60-ct', 1, 0, 0, 0, 1, 1, 0),
@@ -709,6 +712,7 @@ INSERT INTO @R VALUES
     (N'OPS-PLAN', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/knowledge', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-PLAN', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/knowledge?folder=10', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/knowledge?folder=20', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/knowledge?folder=30', 1, 0, 0, 0, 0, 0, 0),
@@ -883,6 +887,7 @@ INSERT INTO @R VALUES
     (N'OPS-SCM', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/knowledge', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-SCM', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/knowledge?folder=10', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/knowledge?folder=20', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/knowledge?folder=30', 1, 0, 0, 0, 0, 0, 0),
@@ -1047,17 +1052,18 @@ INSERT INTO @R VALUES
     (N'OPS-WH', N'#/hr-shift', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/scm-uom', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/scm-uom-conversion', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/scm-warehouse', 1, 1, 1, 1, 0, 0, 1),
+    (N'OPS-WH', N'#/scm-warehouse', 1, 1, 1, 1, 0, 0, 1);
+INSERT INTO @R VALUES
     (N'OPS-WH', N'#/scm-zone', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-WH', N'#/scm-location', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-WH', N'#/prod-line', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/prod-workstation', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/log-vehicle', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-WH', N'#/log-vehicle', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/adm-reference', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/knowledge', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-WH', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/knowledge?folder=10', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/knowledge?folder=20', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/knowledge?folder=30', 0, 0, 0, 0, 0, 0, 0),
@@ -1232,6 +1238,7 @@ INSERT INTO @R VALUES
     (N'OPS-SCM-HEAD', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/knowledge', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-SCM-HEAD', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/knowledge?folder=10', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/knowledge?folder=20', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/knowledge?folder=30', 1, 0, 0, 0, 0, 0, 0),
@@ -1406,6 +1413,7 @@ INSERT INTO @R VALUES
     (N'OPS-KIT', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/knowledge', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KIT', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/knowledge?folder=10', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/knowledge?folder=20', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/knowledge?folder=30', 1, 1, 1, 0, 0, 0, 0),
@@ -1545,7 +1553,8 @@ INSERT INTO @R VALUES
     (N'OPS-LOG', N'#/qc-cleaning-result', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/qc-supplier-issue', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/qc-checklist', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-LOG', N'#/log-packing-order', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-LOG', N'#/log-packing-order', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'OPS-LOG', N'#/log-packing-result', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/log-delivery-order', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/log-route', 1, 1, 1, 0, 0, 0, 0),
@@ -1553,8 +1562,7 @@ INSERT INTO @R VALUES
     (N'OPS-LOG', N'#/log-execution', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/log-gps', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/log-pod', 1, 1, 1, 0, 0, 0, 0),
-    (N'OPS-LOG', N'#/log-container-return', 1, 1, 1, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-LOG', N'#/log-container-return', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/log-return-inspection', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/log-packaging-ledger', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/log-packaging-type', 1, 1, 1, 0, 0, 0, 0),
@@ -1581,6 +1589,7 @@ INSERT INTO @R VALUES
     (N'OPS-LOG', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/knowledge', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-LOG', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/knowledge?folder=10', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/knowledge?folder=20', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/knowledge?folder=30', 0, 0, 0, 0, 0, 0, 0),
@@ -1755,6 +1764,7 @@ INSERT INTO @R VALUES
     (N'OPS-POS', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/knowledge', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-POS', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/knowledge?folder=10', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/knowledge?folder=20', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/knowledge?folder=30', 0, 0, 0, 0, 0, 0, 0),
@@ -1929,6 +1939,7 @@ INSERT INTO @R VALUES
     (N'OPS-MNT', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/knowledge', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-MNT', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/knowledge?folder=10', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/knowledge?folder=20', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/knowledge?folder=30', 0, 0, 0, 0, 0, 0, 0),
@@ -2043,7 +2054,8 @@ INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/scm-supplier', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/scm-supplier-material', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/scm-ingredient', 0, 0, 0, 0, 0, 0, 0),
-    (N'SAL-SALES', N'#/scm-ingredient-cat', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-SALES', N'#/scm-ingredient-cat', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/scm-gr', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/scm-supplier-return', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/scm-issue', 0, 0, 0, 0, 0, 0, 0),
@@ -2054,8 +2066,7 @@ INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/scm-stockcount', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/scm-consumption-var', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/scm-inv-policy', 0, 0, 0, 0, 0, 0, 0),
-    (N'SAL-SALES', N'#/prod-plan', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'SAL-SALES', N'#/prod-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/prod-order', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/prod-batch', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/prod-output', 0, 0, 0, 0, 0, 0, 0),
@@ -2104,6 +2115,7 @@ INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/knowledge', 1, 0, 0, 0, 0, 0, 0),
+    (N'SAL-SALES', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/knowledge?folder=10', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/knowledge?folder=20', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/knowledge?folder=30', 0, 0, 0, 0, 0, 0, 0),
@@ -2278,6 +2290,7 @@ INSERT INTO @R VALUES
     (N'SAL-CON', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/knowledge', 1, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CON', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/knowledge?folder=10', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/knowledge?folder=20', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/knowledge?folder=30', 0, 0, 0, 0, 0, 0, 0),
@@ -2452,6 +2465,7 @@ INSERT INTO @R VALUES
     (N'SAL-HEAD', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/knowledge', 1, 0, 0, 0, 0, 0, 0),
+    (N'SAL-HEAD', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/knowledge?folder=10', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/knowledge?folder=20', 1, 1, 1, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/knowledge?folder=30', 1, 0, 0, 0, 0, 0, 0),
@@ -2541,7 +2555,8 @@ INSERT INTO @R VALUES
     (N'SAL-CS', N'#/crm-contract', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/crm-order-week', 0, 0, 0, 0, 0, 0, 0),
-    (N'SAL-CS', N'#/crm-order', 1, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CS', N'#/crm-order', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'SAL-CS', N'#/crm-forecast', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/crm-reconciliation', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/log-complaint', 1, 1, 1, 0, 0, 0, 0),
@@ -2555,8 +2570,7 @@ INSERT INTO @R VALUES
     (N'SAL-CS', N'#/sal-retail-order', 1, 1, 1, 0, 1, 1, 0),
     (N'SAL-CS', N'#/sal-retail-product', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
-    (N'SAL-CS', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'SAL-CS', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/menu-change-request', 1, 1, 1, 0, 0, 0, 0),
     (N'SAL-CS', N'#/menu-recipe', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
@@ -2627,6 +2641,7 @@ INSERT INTO @R VALUES
     (N'SAL-CS', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/knowledge', 1, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CS', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/knowledge?folder=10', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/knowledge?folder=20', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/knowledge?folder=30', 0, 0, 0, 0, 0, 0, 0),
@@ -2801,6 +2816,7 @@ INSERT INTO @R VALUES
     (N'FIN-ACC', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/knowledge', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-ACC', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/knowledge?folder=10', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/knowledge?folder=20', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/knowledge?folder=30', 0, 0, 0, 0, 0, 0, 0),
@@ -2975,6 +2991,7 @@ INSERT INTO @R VALUES
     (N'FIN-HR', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/knowledge', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-HR', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/knowledge?folder=10', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/knowledge?folder=20', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/knowledge?folder=30', 0, 0, 0, 0, 0, 0, 0),
@@ -3039,7 +3056,8 @@ INSERT INTO @R VALUES
     (N'FIN-IT', N'#/wf-inbox?type=scm-pr', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=adm-user', 1, 0, 1, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=log-load-short', 0, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'FIN-IT', N'#/wf-inbox?type=acc-period-unlock', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=kb-sop', 0, 0, 0, 0, 0, 0, 0),
@@ -3056,8 +3074,7 @@ INSERT INTO @R VALUES
     (N'FIN-IT', N'#/ai-cost', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/ai-ban-tin-sang', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/ai-ban-tin-chieu', 0, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/ai-ban-tin-kho', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'FIN-IT', N'#/ai-ban-tin-kho', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/ai-ban-tin-bep', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/ai-ban-tin-kd', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
@@ -3150,6 +3167,7 @@ INSERT INTO @R VALUES
     (N'FIN-IT', N'#/adm-admin-unit', 1, 1, 1, 1, 1, 1, 1),
     (N'FIN-IT', N'#/kpi-definition', 1, 1, 1, 0, 1, 1, 0),
     (N'FIN-IT', N'#/knowledge', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/knowledge?folder=10', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/knowledge?folder=20', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/knowledge?folder=30', 0, 0, 0, 0, 0, 0, 0),
@@ -3324,6 +3342,7 @@ INSERT INTO @R VALUES
     (N'QA', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/knowledge', 1, 0, 0, 0, 0, 0, 0),
+    (N'QA', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/knowledge?folder=10', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/knowledge?folder=20', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/knowledge?folder=30', 1, 0, 0, 0, 0, 0, 0),

@@ -29,8 +29,8 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Danh mục hệ thống › Danh mục dùng chung | `adm-reference` | Q (IX) |
 | Danh mục hệ thống › Địa giới hành chính | `adm-admin-unit` | Q (IX) |
 | Danh mục hệ thống › Danh mục chỉ số | `kpi-definition` | S (IX) |
-| Tri thức › 95 Nguồn BOT | `knowledge?folder=95` | S |
-| Tri thức › 99 Mẫu | `knowledge?folder=99` | S |
+| Tài liệu & Tri thức › 95 Nguồn BOT | `knowledge?folder=95` | S |
+| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | S |
 | Quản trị hệ thống › Tài khoản | `adm-user` | Q (IX) |
 | Quản trị hệ thống › Nhóm quyền | `adm-usergroup` | Q (IX) |
 | Quản trị hệ thống › Cấu hình menu | `adm-objectmenu` | Q (IX) |
