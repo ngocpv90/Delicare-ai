@@ -9,7 +9,7 @@
             <p class="mb-1"><b>{{ shortName }}</b> – hệ thống quản lý suất ăn</p>
             <p class="dc-login-legal">{{ projectName }}</p>
           </div>
-          <form [formGroup]="signinForm" (ngSubmit)="submitForm()" novalidate>
+          <form [formGroup]="signinForm" (ngSubmit)="submitForm()" novalidate [attr.data-login-options]="optionsLoaded ? (captchaRequired ? 'captcha' : 'no-captcha') : null">
             <div class="mb-4">
               <label class="mb-1 text-dark" for="userName">Tên đăng nhập</label>
               <input
@@ -46,7 +46,7 @@
                 <div class="invalid-feedback">Vui lòng nhập mật khẩu</div>
               </div>
             </div>
-            <div class="row mb-4">
+            <div class="row mb-4" *ngIf="captchaRequired">
               <div class="col-7">
                 <label class="mb-1 text-dark" for="captch">Mã xác nhận</label>
                 <input

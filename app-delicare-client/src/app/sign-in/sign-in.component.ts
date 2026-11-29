@@ -38,6 +38,9 @@ export class SignInComponent implements OnInit {
   public shortName = PROJECT_SHORT_NAME;
   public logoName = LOGO_LOGIN_NAME;
   public showPassword = false;
+  /** UAT-PREP-1: false → ẩn ô Mã xác nhận (máy chủ cho phép – chỉ localhost dev). */
+  public captchaRequired = true;
+  public optionsLoaded = false;
 
   constructor(
     private router: Router,
@@ -65,6 +68,13 @@ export class SignInComponent implements OnInit {
       captch: [STRING_EMPTY, [Validators.required]],
       code: [{ value: this.captch, disabled: true }],
     });
+    this.authenticationService.loginOptions().subscribe((o) => {
+      this.captchaRequired = o.captchaRequired;
+      this.optionsLoaded = true;
+      if (!o.captchaRequired) {
+        this.signinForm.removeControl('captch');
+      }
+    });
     this.returnUrl =
       this.route.snapshot.queryParams['returnUrl'] ||
       SOURCE.concat(DOMAIN_ROUTER, SOURCE, HOME_ROUTE);
@@ -85,7 +95,7 @@ export class SignInComponent implements OnInit {
       });
       return;
     }
-    if (this.signinForm.controls['captch'].value !== this.captch) {
+    if (this.captchaRequired && this.signinForm.controls['captch'].value !== this.captch) {
       this.captch = randomCode(4);
       this.signinForm.reset();
       this.signinForm.controls['code'].setValue(this.captch);
