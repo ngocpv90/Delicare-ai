@@ -239,6 +239,27 @@ namespace AppDelicare.Services.Implement.Knowledge
             return Result<FileContentModel>.Success(new FileContentModel { Content = await File.ReadAllBytesAsync(full), ContentType = kind.Mime, FileName = shown }, "OK");
         }
 
+        private static readonly Dictionary<string, string> ImageMime = new(StringComparer.OrdinalIgnoreCase) { [".png"] = "image/png", [".jpg"] = "image/jpeg", [".jpeg"] = "image/jpeg", [".gif"] = "image/gif", [".webp"] = "image/webp" };
+
+        public async Task<IResult<FileContentModel>> GetImage(string? note, string? src)
+        {
+            var caller = WebCaller();
+            var rights = await RightsAsync(caller);
+            var n = All().FirstOrDefault(x => string.Equals(x.Path, (note ?? string.Empty).Replace('\\', '/').Trim(), StringComparison.OrdinalIgnoreCase));
+            string s = (src ?? string.Empty).Replace('\\', '/').Trim();
+            if (n == null || !rights.NoteVisible(n) || s.Length == 0 || s.Contains("..") || s.Contains(':') || s.StartsWith('/') || !ImageMime.TryGetValue(Path.GetExtension(s), out var mime))
+            {
+                return Status<FileContentModel>(404, "Không có ảnh này hoặc không có quyền xem");
+            }
+            string root = Path.GetFullPath(Root);
+            string full = Path.GetFullPath(Path.Combine(root, Path.GetDirectoryName(n.Path) ?? string.Empty, s));
+            if (!full.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !File.Exists(full))
+            {
+                return Status<FileContentModel>(404, "Không tìm thấy ảnh trên máy chủ");
+            }
+            return Result<FileContentModel>.Success(new FileContentModel { Content = await File.ReadAllBytesAsync(full), ContentType = mime, FileName = Path.GetFileName(full) }, "OK");
+        }
+
         /// <summary>Xóa = chuyển trạng thái Lưu trữ (luật 1: AllowDelete); file gốc giữ nguyên.</summary>
         public async Task<IResult<KnowledgeSaveResultModel>> Archive(KnowledgePathRequest request)
         {

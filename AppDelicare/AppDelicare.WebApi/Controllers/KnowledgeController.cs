@@ -97,6 +97,22 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>AI-22.3 (D-141 l): hướng dẫn của 1 màn cho nút "?" – các bước (kèm data-help cho "Chỉ cho tôi"), ghi chú, câu hỏi thường gặp. HDSD công khai nội bộ.</summary>
+        /// <summary>KB-VIEW-1: ảnh nhúng trong ghi chú – quyền Xem ghi chú (kiểm trong service).</summary>
+        [HttpGet("GetImage")]
+        public async Task<IActionResult> GetImage([FromQuery] string? note, [FromQuery] string? src)
+        {
+            try
+            {
+                var r = await _service.GetImage(note, src);
+                return r.ResponseCode == 200 && r.Data != null ? File(r.Data.Content, r.Data.ContentType) : Ok(r);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "] GetImage: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         [HttpGet("GetHelp")]
         public Task<IActionResult> GetHelp([FromQuery] string? screen) => Run(nameof(GetHelp), () => _service.GetHelp(screen));
 

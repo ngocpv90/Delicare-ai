@@ -35,6 +35,8 @@ export interface DelicareHost {
   send(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: FormData | object): Promise<any>;
   /** Tải tệp (in phiếu PDF, xuất Excel…) kèm token. Server trả JSON (từ chối) thì resolve { ok: false, message }. */
   download(path: string, body?: object): Promise<{ ok: boolean; message?: string; fileName?: string }>;
+  /** KB-VIEW-1: đọc tệp kèm token (ảnh trong tài liệu kho) – trả Blob, không lưu xuống máy; từ chối / lỗi → null. */
+  blob(path: string): Promise<Blob | null>;
   perm(screenId: string): ScreenPermission;
   errorText(error: any): string;
   logout(): void;
@@ -82,6 +84,14 @@ export function createDelicareHost(http: HttpClient, user: User | null, logout: 
           return firstValueFrom(http.put<any>(url(path), body ?? null));
         default:
           return firstValueFrom(http.delete<any>(url(path)));
+      }
+    },
+    blob: async (path) => {
+      try {
+        const res: any = await firstValueFrom(http.get(url(path), { responseType: 'blob' }));
+        return res instanceof Blob && !(res.type || '').includes('json') ? res : null;
+      } catch {
+        return null;
       }
     },
     download: async (path, body) => {
