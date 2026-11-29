@@ -127,6 +127,15 @@ Có ba luồng: đọc, ghi 2 pha và sự kiện. Cả ba đều đi qua `ToolG
 5. Agent gửi tin qua `OutboundMessage`, để bot Vận hành / Điều hành chuyển tới đúng người. Tin chỉ gửi một lần nhờ `IdempotencyKey`.
 
 
+### 5.4 Hai đường trả lời: không AI và có AI (D-143, anh chốt 2026-11-28)
+
+| Đường | Khi nào | Cơ chế | Chi phí |
+|---|---|---|---|
+| **Hỏi nhanh** | Câu dựng sẵn (`app-delicare-agents/<MÃ>/quick.yaml` – 72 câu / 13 agent), nút trên web, bot Vận hành / Điều hành | API `Agent/RunQuick` → công cụ trong `AgentToolRegistry` bằng quyền người hỏi → mẫu trình bày (`QUICK_FORMAT.md`) | **0 token**, trả ngay |
+| **Bản tin / cảnh báo theo giờ** | `ban-tin.yaml`, sự kiện mỗi 5′ | `AppDelicare.Job` ghép câu nhanh theo mẫu → `OutboundMessage` | **0 token** (nhận xét AI tắt mặc định) |
+| **Chat AI** | Câu gõ tự do, "Phân tích thêm", bot Trợ lý | Hermes + mô hình AI → MCP → ToolGateway (quyền agent ∩ người hỏi) | Tính token |
+| **Việc AI theo lịch** | Chỉ việc cần suy luận (`schedules.json` `mode: ai`) | Hermes cron | Tính token |
+
 ## 6. Tính năng phát sinh thêm
 
 Có 23 tính năng mới chia 5 nhóm. Người dùng sẽ thấy 4 màn mới:
@@ -398,7 +407,7 @@ Mỗi dòng dưới đây là **một mục `ObjectMenu` cấp 2** trong nhóm "
 
 1. **Quyền theo mục menu:** `AllowAccess` = xem danh sách, phiếu mô tả, nội dung; `AllowEdit` = tải lên / soạn / sửa phiếu; `AllowExport` = tải file gốc; `AllowPrint` = in; `AllowDelete` = chuyển **Lưu trữ** (không xóa cứng). Quyền cộng dồn theo nhóm như cũ; `IsAdmin` có mọi quyền **trừ** BOD và vùng cá nhân (chỉ người được cấp đích danh trên ma trận). *(PROPOSED – BA/PO CONFIRM: admin IT không tự xem hồ sơ cá nhân.)*
 2. **Tìm kiếm lọc theo quyền** trước khi trả kết quả: không lộ cả tiêu đề / số hiệu của tài liệu người dùng không có quyền.
-3. **Agent:** quyền agent ∩ quyền người hỏi (§5) + chặn cứng vùng cá nhân, BOD, `confidentiality: BOD | ca-nhan`. Agent không đọc nội dung file gốc nhị phân; chỉ đọc phiếu mô tả và ghi chú tri thức (HDSD là markdown nên đọc được).
+3. **Agent đọc nội dung (sửa 2026-11-28, D-141 k):** agent dùng **cả hai tầng** làm kho tri thức – đọc nội dung tài liệu (bản chữ trích từ file gốc, §7.10) chứ không chỉ phiếu mô tả. Quyền = quyền agent ∩ quyền người hỏi (§5); việc theo lịch (không người hỏi) chỉ đọc mục công khai nội bộ. **Vùng cá nhân:** chỉ agent HR, và chỉ khi người hỏi có quyền mục `kb-70-hs`. **BOD:** chặn mặc định, công tắc `Knowledge:AgentCanReadBod` (mặc định `false`) – lý do: nội dung agent đọc được gửi tới nhà cung cấp mô hình AI.
 4. **Nhật ký truy cập:** mọi lần xem / tải file ở 20 › Hợp đồng, 40 › Hợp đồng, 60 › Chứng từ, 70 › Hồ sơ cá nhân, BOD ghi một dòng (ai, lúc nào, file nào, xem hay tải) – Claude Code chọn bảng nhật ký có sẵn phù hợp (`AuditChange` hoặc `IntegrationLog`), ghi "Quyết định tự chọn"; không thêm bảng.
 5. **Đồng bộ Obsidian máy cá nhân (AI-18) không bao giờ** gồm vùng cá nhân, BOD, chứng từ gốc, hợp đồng (file gốc).
 6. **Hạn lưu trữ:** `retain_until` trên phiếu mô tả (chứng từ kế toán theo quy định lưu trữ kế toán – kế toán trưởng xác nhận số năm; HĐLĐ theo Nhân sự). Hết hạn → KNOW báo chủ thư mục; **không tự xóa**.
@@ -412,6 +421,40 @@ Mỗi dòng dưới đây là **một mục `ObjectMenu` cấp 2** trong nhóm "
 - **Nhắc hết hạn hợp đồng** (khách, NCC, lao động) trước `Knowledge:ContractExpiryNoticeDays` (30) ngày.
 - **Nút "?" trên mỗi màn** mở đúng mục HDSD của màn đó (HDSD gắn `screens: [screen-id…]`).
 
+
+### 7.10 Agent dùng Kho tài liệu làm kho tri thức (D-141 k, anh chốt 2026-11-28)
+
+**Mục tiêu:** mọi câu hỏi về cách làm, quy định, nội dung hợp đồng / công văn / biên bản họp / chứng từ, hướng dẫn sử dụng – agent trả lời **từ kho**, có trích nguồn. Số liệu và trạng thái hiện tại vẫn **chỉ từ lõi**.
+
+- **Trích chữ khi tải lên:** máy chủ tạo bản chữ `<file>.txt` cạnh file gốc (ẩn, chỉ máy đọc), đưa vào chỉ mục tìm kiếm chung với tri thức, chia đoạn theo trang / mục để trả đoạn trích.
+  - Word / Excel: `DocumentFormat.OpenXml` (đã có trong solution).
+  - PDF có lớp chữ: **PdfPig** (thư viện mới, Apache 2.0 – anh duyệt 2026-11-28; ghim phiên bản).
+  - Bản scan / ảnh: mô hình AI đọc ảnh **một lần lúc tải lên** (qua Hermes, KNOW ghi kết quả vào bản chữ, gắn `ocr: ai`). **Không** gửi scan thuộc vùng cá nhân / BOD cho AI – người tải lên nhập tóm tắt.
+- **KNOW tóm tắt** mỗi tài liệu mới vào phiếu mô tả (`tom_tat`, nhãn "tóm tắt do agent") theo đúng quyền đọc ở trên.
+- **`tim_tri_thuc`** tìm trên cả hai tầng (tri thức + bản chữ tài liệu), lọc quyền trước khi xếp hạng, trả tối đa `Knowledge:MaxNotesPerQuery` đoạn trích kèm nguồn: tên tài liệu, số hiệu, ngày, trang / mục, đường dẫn mở tài liệu (người hỏi bấm vẫn bị kiểm quyền). **`doc_tai_lieu(id, trang?)`** đọc phần dài hơn của một tài liệu.
+- **Khi nào tra kho** (bổ sung §7.8):
+
+| Câu hỏi | Tra ở đâu |
+|---|---|
+| "Hợp đồng khách A phạt giao trễ thế nào?" | Kho › Hợp đồng KH (nội dung) + lõi (hợp đồng còn hiệu lực?) |
+| "Công văn số … yêu cầu gì, hạn khi nào?" | Kho › Công văn |
+| "Họp giao ban tuần trước giao tôi việc gì?" | Kho › Họp & giao ban + việc theo dõi 98 |
+| "Màn nhận hàng dùng thế nào?" | Kho › Hướng dẫn sử dụng (trả kèm đường dẫn màn) |
+| "Chứng từ tháng 10 còn thiếu bản ký nào?" | Kho › Chứng từ gốc (ACC) đối chiếu lõi / AMIS |
+| Số liệu, tồn kho, trạng thái hiện tại | **Chỉ lõi** |
+
+- **Bắt buộc trích nguồn**; kho không có thì nói rõ "kho chưa có tài liệu này", không đoán.
+
+### 7.11 Hướng dẫn sử dụng trên giao diện (mockup `Help`, `Guides`, `HelpMobile`)
+
+- **Nút "?" cạnh tiêu đề mọi màn** (page-header dùng chung) → ngăn bên phải **cao bằng màn hình, nổi đè lên trang**, 3 tab:
+  - **Các bước:** bước đánh số, mỗi bước có nút **"Chỉ cho tôi"** tô viền vùng tương ứng trên màn (HDSD khai `target:` = bộ chọn phần tử ổn định, vd `data-help="ncc-cards"`; FE gắn `data-help` cho phần tử). Không có `target` thì ẩn nút.
+  - **Câu hỏi thường gặp:** câu hỏi xổ / gập (mục `## Câu hỏi thường gặp` trong file HDSD).
+  - **Hỏi Vivi:** gọi chat agent (AI-14) với ngữ cảnh screen-id, trả lời có nguồn; Hermes tắt → báo tiếng Việt, 2 tab kia vẫn dùng được.
+  - Chân: "Hướng dẫn có giúp được không? Có / Chưa" (ghi nhận để KNOW báo mục cần sửa) + "Mở toàn bộ hướng dẫn".
+- **Thư viện Hướng dẫn sử dụng** (Kho tài liệu › 80 › Hướng dẫn sử dụng): mục lục theo nhóm menu, công tắc **"Màn tôi dùng | Tất cả"** (mặc định màn người dùng có quyền Xem; "Tất cả" vẫn xem được – HDSD công khai nội bộ), nhãn "Mới", tìm không dấu, dải "Có gì mới" theo phiên bản, trang hướng dẫn có: người dùng, màn áp dụng, ngày cập nhật, nút Mở màn / In – tải PDF / Hỏi Vivi, mục lục trong trang, ảnh màn hình.
+- **Điện thoại (390px):** "?" mở tấm trượt từ dưới, bước xổ / gập, nút Hỏi Vivi / Đã hiểu.
+- **Nguồn HDSD:** `docs/user-guide/*.md`, mỗi file thêm frontmatter `screens:`, `roles:`, `updated:`; mỗi mục bước có `target:` tùy chọn. Ảnh màn hình lấy từ ảnh DoD (`docs/claude/shots/` hoặc thư mục task) khi có.
 
 ## 8. Triển khai
 
@@ -442,6 +485,8 @@ Giữ nguyên `docker-compose.yml` hiện tại, chỉ thêm container `toolgate
 - Nội dung khách gửi (phản ánh, tin Zalo) được đánh dấu là dữ liệu, không phải lệnh. Agent làm theo chỉ dẫn lạ thì cũng chỉ tạo được đề xuất.
 - Mô hình: Sonnet cho Vivi và các phân tích, Haiku cho việc theo lịch. Đặt giới hạn chi tiêu cứng ở nhà cung cấp; `AgentService` cảnh báo khi dùng tới 80%.
 
+
+**Bổ sung D-142 (2026-11-28):** người được hỏi bot Trợ lý = quyền Xem mục `ai-bot-tro-ly` trên ma trận quyền cũ (bỏ `Agent:AskingGroups`); tab "Bot Trợ lý" trong Trung tâm Agent; một liên kết Telegram dùng chung 3 bot; compose staging / production có `toolgateway` (không mở ra ngoài), volume `knowledge`, 3 container Hermes (profile `hermes`) – ROADMAP AI-23, AI-24.
 
 ## 9. Lộ trình và việc cần anh chốt
 
@@ -495,3 +540,6 @@ Các file `*.dc.html` là mockup dạng canvas: đọc phần markup (style inli
 | `BotOps.dc.html` | Bot Vận hành 390px nhận tin chủ động của agent qua `OutboundMessage` | – (`messaging`) | AI-11 |
 | `Zalo.dc.html` | Zalo OA cho khách (CSKH) | – | AI-19 |
 | `Icons.dc.html` | Bộ icon 13 agent (màu chữ / nền, path SVG 24×24) → xuất thành `src/assets/delicare/img/agents/<MÃ>.svg`, dùng chung web + bot | – | AI-6 |
+| `Help.dc.html` | Nút "?" tại màn (ví dụ Nhận hàng): ngăn hướng dẫn 3 tab, "Chỉ cho tôi", phản hồi | mọi màn (page-header) | AI-22.3 |
+| `Guides.dc.html` | Thư viện Hướng dẫn sử dụng | `kb-80-hdsd` | AI-22.3 |
+| `HelpMobile.dc.html` | Hướng dẫn tại màn trên điện thoại | – | AI-22.3 |

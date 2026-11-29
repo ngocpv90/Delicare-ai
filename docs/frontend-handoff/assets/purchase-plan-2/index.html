@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mockup – Kế hoạch mua (đề xuất)</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1C2414;--mut:#5E6853;--line:#E4E9DC;--brand:#4F6B1F;--bg:#F6F8F4}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:'Be Vietnam Pro',system-ui,sans-serif;color:var(--ink);font-size:14px}
+button{font-family:inherit;cursor:pointer}
+.wrap{max-width:1440px;margin:0 auto;padding:22px 28px 60px;display:flex;flex-direction:column;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px}
+.btn{height:38px;padding:0 14px;border-radius:10px;border:1px solid #DCE2D3;background:#fff;font-weight:600;color:var(--ink)}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.sm{height:32px;padding:0 10px;font-size:13px;border-radius:8px}
+.muted{color:var(--mut)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.c-todo{--c:#C8372A;--bgc:#FDECEA;--tx:#A12B1F}
+.c-doing{--c:#D69A12;--bgc:#FFF4DA;--tx:#8A5A00}
+.c-done{--c:#3F8A1C;--bgc:#E9F3DF;--tx:#2E6B12}
+.c-plan{--c:#B9C0B0;--bgc:#F4F5F1;--tx:#5E6853}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c);display:inline-block;flex:none}
+.tl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;position:relative}
+.tl .st{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-right:1px solid #F0F3EB}
+.tl .st:last-child{border-right:0}
+.tl .ic{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);padding:0 12px}
+.tabs button{padding:12px 14px;border:0;background:none;font-size:14px;color:var(--mut);border-bottom:2px solid transparent}
+.tabs button.on{color:#3A5115;font-weight:600;border-bottom-color:var(--brand)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px 12px;border-bottom:1px solid #F0F3EB;text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--mut);font-weight:600;background:#FAFBF7}
+tr.grp td{background:#F7FAF1;font-weight:600;color:#3A5115;font-size:13px}
+.cell{width:100%;min-height:48px;border:1px solid transparent;border-radius:10px;background:var(--bgc);color:var(--tx);display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:5px 8px;text-align:left}
+.cell b{font-size:14px;color:var(--ink)}
+.cell span{font-size:11px}
+.cell:hover{border-color:var(--c)}
+.thd{border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit}
+.thd:hover b{text-decoration:underline}
+.src{font-size:11px;color:var(--mut)}
+.ov{position:fixed;inset:0;background:rgba(28,36,20,.35);display:flex;justify-content:center;align-items:flex-start;padding:40px 16px;z-index:20;overflow:auto}
+.modal{background:#fff;border-radius:16px;max-width:860px;width:100%;box-shadow:0 20px 50px rgba(0,0,0,.2)}
+.modal h3{margin:0;font-size:18px}
+.mh{display:flex;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid #EEF1E9}
+.mb{padding:16px 20px;display:flex;flex-direction:column;gap:14px}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(620px,100%);background:#fff;box-shadow:-12px 0 40px rgba(0,0,0,.15);z-index:21;overflow:auto}
+.step{display:flex;gap:12px}
+.step .n{width:26px;height:26px;border-radius:50%;background:#EEF4E4;color:#3A5115;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+.calc td{padding:6px 10px}
+.menu{position:absolute;right:0;top:44px;z-index:5;width:240px;background:#fff;border:1px solid #DCE2D3;border-radius:12px;box-shadow:0 8px 24px rgba(28,36,20,.12);overflow:hidden}
+.menu div{padding:10px 14px}.menu div:hover{background:#F4F8EC}
+@media (max-width:900px){.tl{grid-template-columns:1fr}.tl .st{border-right:0;border-bottom:1px solid #F0F3EB}.wrap{padding:14px}.hide-m{display:none}}
+</style></head><body><div id="app"></div>
+<script>
+const TODAY='2026-11-29', NOW='16:40';
+const DAYS=['2026-11-29','2026-11-30','2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05'];
+const WD=['CN','T2','T3','T4','T5','T6','T7'];
+const d5=s=>s.slice(8,10)+'/'+s.slice(5,7), wd=s=>WD[new Date(s+'T00:00').getDay()];
+const addD=(s,n)=>{const d=new Date(s+'T00:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+const fmt=(v,n=1)=>v.toLocaleString('vi-VN',{maximumFractionDigits:n});
+const money=v=>v>=1e6?fmt(v/1e6,1)+' tr':fmt(v,0)+' đ';
+// trạng thái: todo (phải đặt hôm nay / quá hạn), doing (chờ duyệt / chờ gửi NCC), done (đã đặt), plan (chưa tới hạn)
+const ST={todo:['Cần làm','c-todo'],doing:['Đang xử lý','c-doing'],done:['Đã đặt','c-done'],plan:['Chưa tới hạn','c-plan']};
+const SRC={c:'● đơn chốt',x:'◐ đơn xác nhận',f:'○ dự báo'};
+// [nhóm, tên, ĐVT, lead (ngày), giá/đvt, NCC, [qty theo 7 ngày], thay thế]
+const ING=[
+ ['Thịt','Thịt heo vai','kg',1,118000,'Hưng Phát 60% · Minh Long 40%',[0,62,58,64,60,55,40],'⇄ thịt mông ≤ 50%'],
+ ['Thịt','Thịt gà công nghiệp','kg',1,72000,'CP Việt Nam',[0,48,0,52,0,50,0],''],
+ ['Thịt','Cá basa phi lê','kg',2,65000,'Thủy sản An Giang',[0,0,35,0,38,0,30],''],
+ ['Rau củ','Cải ngọt','kg',1,18000,'HTX Rau sạch Gia Lâm',[0,40,42,38,40,36,30],''],
+ ['Rau củ','Bí xanh','kg',1,14000,'NCC Mầu Rau củ 2',[0,0,50,0,48,0,0],''],
+ ['Rau củ','Khoai tây','kg',2,22000,'NCC Mầu Rau củ 2',[0,30,0,35,0,32,0],''],
+ ['Khô','Gạo tám thơm','kg',4,21000,'Lương thực Hà Nội',[0,0,0,0,420,0,0],''],
+ ['Khô','Dầu ăn Neptune','lít',3,48000,'Kho Đại lý Minh Châu',[0,0,0,0,0,60,0],''],
+ ['Trứng – sữa','Trứng gà','quả',1,3200,'Ba Huân',[0,600,0,620,0,580,0],''],
+ ['Trứng – sữa','Sữa chua Vinamilk','hộp',2,6500,'Vinamilk NPP Bắc Ninh',[0,0,320,0,0,320,0],''],
+];
+// trạng thái theo hạn đặt = ngày cần − lead: < hôm nay → quá hạn (todo); = hôm nay → phải đặt (todo); > hôm nay → plan; một số đã đặt / đang xử lý
+const OVR={'Thịt heo vai|2026-11-30':'done','Trứng gà|2026-11-30':'doing','Khoai tây|2026-11-30':'todo-late','Cá basa phi lê|2026-12-01':'doing','Sữa chua Vinamilk|2026-12-01':'doing','Khoai tây|2026-12-02':'done'};
+const SUP={
+ 'Thịt heo vai':[['Hưng Phát',118000,60,30,true],['Minh Long',121000,40,20,false],['Ba Lan Food',115000,0,50,false]],
+ 'Thịt gà công nghiệp':[['CP Việt Nam',72000,100,20,true],['Dabaco',70500,0,30,false]],
+ 'Cá basa phi lê':[['Thủy sản An Giang',65000,100,20,true],['Vĩnh Hoàn',66500,0,30,false]],
+ 'Cải ngọt':[['HTX Rau sạch Gia Lâm',18000,100,10,true],['NCC Mầu Rau củ 2',17000,0,20,false]],
+ 'Bí xanh':[['NCC Mầu Rau củ 2',14000,100,10,true],['HTX Rau sạch Gia Lâm',15000,0,10,false]],
+ 'Khoai tây':[['NCC Mầu Rau củ 2',22000,100,10,true],['Đà Lạt Farm',21000,0,30,false]],
+ 'Gạo tám thơm':[['Lương thực Hà Nội',21000,100,100,true],['Gạo Hải Hậu',20500,0,200,false]],
+ 'Dầu ăn Neptune':[['Kho Đại lý Minh Châu',48000,100,20,true]],
+ 'Trứng gà':[['Ba Huân',3200,100,300,true],['Trứng Gà Đồng Tháp',3100,0,500,false]],
+ 'Sữa chua Vinamilk':[['Vinamilk NPP Bắc Ninh',6500,100,48,true]]};
+const cells={};
+ING.forEach(r=>DAYS.forEach((day,i)=>{const q=r[6][i];if(!q)return;const due=addD(day,-r[3]);let s=OVR[r[1]+'|'+day];let late=false;
+ if(s==='todo-late'){s='todo';late=true} if(!s){s=due<TODAY?'todo':due===TODAY?'todo':'plan';late=due<TODAY}
+ const src=i<=2?'c':i<=4?'x':'f';cells[r[1]+'|'+day]={q,due,s,late,src,amt:q*r[4]};}));
+const st={sp:null,scope:'once',tab:'today',modal:null,drawer:null,menu:false,help:false,filter:'all'};
+function set(o){Object.assign(st,o);draw()}
+const H=[];const on=f=>{H.push(f);return 'data-a="'+(H.length-1)+'"'};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t){e.stopPropagation();H[+t.dataset.a]()}});
+function counts(){const c={todo:0,doing:0,done:0,plan:0,amt:0};Object.values(cells).forEach(x=>{c[x.s]++;if(x.s==='todo')c.amt+=x.amt});return c}
+
+function timeline(){
+ const S=[['14:00','Tính nhu cầu 7 ngày & lập đề nghị cho phần đến hạn','done','Đã chạy 14:00 · 6 đề nghị, 4 tự duyệt'],
+  ['15:00','Gửi đơn mua đã duyệt cho NCC (Zalo / email)','warn','Đã gửi 3/4 · 1 đơn lỗi Zalo – gửi tay'],
+  ['20:00','Khóa đơn ngày mai','next','Còn 3 giờ 20 phút'],
+  ['20:15','Tính lại theo đơn đã khóa','wait','Chờ'],
+  ['20:30','Bù phần thiếu cho ngày mai','wait','Chờ']];
+ const ic={done:['✓','#E9F3DF','#2E6B12'],warn:['!','#FFF4DA','#8A5A00'],next:['›','#E6F0FA','#1E4E8C'],wait:['','#F1F3EE','#9AA391']};
+ return `<section class="card"><div style="display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #EEF1E9;flex-wrap:wrap;gap:8px"><b>Hôm nay hệ thống đã làm gì</b><span class="muted" style="font-size:12px">Chủ nhật 29/11 · bây giờ ${NOW} · hệ thống tự chạy, anh / chị chỉ xử lý phần "Cần làm"</span></div>
+ <div class="tl">${S.map(([t,n,s,x])=>`<div class="st"><div style="display:flex;gap:8px;align-items:center"><span class="ic" style="background:${ic[s][1]};color:${ic[s][2]}">${ic[s][0]}</span><b>${t}</b></div><div style="font-size:13px">${n}</div><div style="font-size:12px;color:${ic[s][2]}">${x}</div></div>`).join('')}</div></section>`;
+}
+function kpis(){const c=counts();
+ const K=[['todo','Cần làm',c.todo,'phải đặt hôm nay / quá hạn · '+money(c.amt)],['doing','Đang xử lý',c.doing,'chờ duyệt / chờ gửi NCC'],['done','Đã đặt',c.done,'trong 7 ngày tới'],['plan','Chưa tới hạn',c.plan,'hệ thống tự đặt khi đến hạn']];
+ return `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px">${K.map(([k,l,v,n])=>`<button ${on(()=>set({tab:k==='plan'||k==='done'?'week':'today',filter:k}))} class="card ${ST[k][1]}" style="text-align:left;padding:14px 16px;display:flex;gap:12px;align-items:center;border-left:4px solid var(--c)"><div style="flex:1"><div class="muted" style="font-size:12px">${l}</div><b style="font-size:26px">${v}</b><div class="muted" style="font-size:12px">${n}</div></div></button>`).join('')}
+ <div class="card" style="padding:14px 16px"><div class="muted" style="font-size:12px">Tiết kiệm nhờ thay thế · tháng 11</div><b style="font-size:26px">4,8 tr</b><div class="muted" style="font-size:12px">thịt mông thay thịt vai, giá dùng được rẻ hơn 9 %</div></div></div>`;
+}
+function todayTab(){
+ const rows=[];ING.forEach(r=>DAYS.forEach(day=>{const c=cells[r[1]+'|'+day];if(c&&(c.s==='todo'||c.s==='doing'))rows.push({r,day,c})}));
+ const groups=[['Quá hạn đặt – đặt ngay',x=>x.c.s==='todo'&&x.c.late,'c-todo'],['Phải đặt hôm nay',x=>x.c.s==='todo'&&!x.c.late,'c-todo'],['Đang xử lý – chờ người khác',x=>x.c.s==='doing','c-doing']];
+ return `<div style="overflow-x:auto"><table><thead><tr><th>Nguyên liệu</th><th class="num">Số lượng</th><th>Cần hàng</th><th>Hạn đặt</th><th class="hide-m">Nhà cung cấp</th><th class="hide-m">Nguồn số liệu</th><th class="num">Ước tính</th><th style="width:230px"></th></tr></thead><tbody>
+ ${groups.map(([t,f,cls])=>{const g=rows.filter(f);if(!g.length)return'';return `<tr class="grp"><td colspan="8"><span class="dot ${cls}" style="margin-right:8px"></span>${t} (${g.length})</td></tr>`+g.map(({r,day,c})=>`<tr><td><b>${r[1]}</b> ${r[7]?`<span class="tag" style="background:#EEF4E4;color:#3A5115">${r[7]}</span>`:''}</td><td class="num"><b>${fmt(c.q)}</b> ${r[2]}</td><td>${wd(day)} ${d5(day)}</td><td><span class="tag ${c.late?'c-todo':'c-doing'}" style="background:var(--bgc);color:var(--tx)">${c.late?'quá hạn '+d5(c.due):'hôm nay'}</span></td><td class="hide-m" style="font-size:13px"><button class="thd" style="color:#3A5115" ${on(()=>openSplit(r,day))}>${r[5]} ✎</button></td><td class="hide-m src">${SRC[c.src]}</td><td class="num">${money(c.amt)}</td><td style="text-align:right;white-space:nowrap">${c.s==='todo'?`<button class="btn sm pri" ${on(()=>{c.s='doing';draw()})}>Đặt ngay</button> `:`<span class="muted" style="font-size:12px;margin-right:6px">${r[1].startsWith('Cá')?'chờ Trưởng mua hàng duyệt':'chờ gửi NCC'}</span>`}<button class="btn sm" ${on(()=>set({modal:{r,day},sp:null}))}>Cách tính</button></td></tr>`).join('')}).join('')||'<tr><td colspan="8" class="muted">Không có việc cần làm hôm nay 🎉</td></tr>'}
+ </tbody></table></div>`;
+}
+function weekTab(){
+ let last=null;
+ const body=ING.map(r=>{let g='';if(r[0]!==last){last=r[0];g=`<tr class="grp"><td colspan="8">${r[0]}</td></tr>`}
+  return g+`<tr><td><b>${r[1]}</b> <span class="muted" style="font-size:12px">${r[2]}</span>${r[7]?`<div style="font-size:11px;color:#3A5115">${r[7]}</div>`:''}<div class="muted" style="font-size:11px">NCC giao trước ${r[3]} ngày</div></td>${DAYS.map(day=>{const c=cells[r[1]+'|'+day];if(!c)return '<td class="muted" style="text-align:center">–</td>';
+   const dim=st.filter!=='all'&&st.filter!==c.s;const lab=c.s==='todo'?(c.late?'Quá hạn – đặt ngay':'Đặt hôm nay'):c.s==='plan'?'đặt trước '+d5(c.due):ST[c.s][0];
+   return `<td style="min-width:118px"><button class="cell ${ST[c.s][1]}" style="${dim?'opacity:.3':''}" ${on(()=>set({modal:{r,day},sp:null}))}><b>${fmt(c.q)}</b><span>${lab}</span><span class="src">${SRC[c.src]}</span></button></td>`}).join('')}</tr>`}).join('');
+ return `<div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;padding:12px 16px;font-size:12px">${['todo','doing','done','plan'].map(k=>`<button ${on(()=>set({filter:st.filter===k?'all':k}))} class="${ST[k][1]}" style="display:inline-flex;gap:6px;align-items:center;border:1px solid ${st.filter===k?'var(--c)':'#E4E9DC'};background:#fff;border-radius:999px;padding:4px 10px"><span class="dot"></span>${ST[k][0]}</button>`).join('')}<span class="muted">· ● đơn chốt · ◐ đơn xác nhận · ○ dự báo · bấm tiêu đề ngày để xem theo ngày sản xuất</span></div>
+ <div style="overflow-x:auto"><table><thead><tr><th>Nguyên liệu</th>${DAYS.map(day=>`<th><button class="thd" ${on(()=>set({drawer:day}))}><b>${wd(day)} ${d5(day)}</b>${day===TODAY?' <span class="tag c-doing" style="background:var(--bgc);color:var(--tx)">hôm nay</span>':''}<div style="font-weight:400;font-size:11px">ngày cần hàng ›</div></button></th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function modal(){const {r,day}=st.modal,c=cells[r[1]+'|'+day];const need=c.q,safe=Math.round(need*.1),stock=Math.round(need*.25),inc=r[1]==='Thịt heo vai'?10:0,open=0,buy=need+safe-stock-inc-open;
+ return `<div class="ov" ${on(()=>set({modal:null,sp:null}))}><div class="modal" onclick="event.stopPropagation()"><div class="mh"><div><h3>${r[1]} · cần ${wd(day)} ${d5(day)}</h3><div class="muted" style="font-size:13px">Hạn đặt ${d5(c.due)} (NCC giao trước ${r[3]} ngày) · <span class="tag ${ST[c.s][1]}" style="background:var(--bgc);color:var(--tx)">${ST[c.s][0]}</span></div></div><button class="btn sm" ${on(()=>set({modal:null,sp:null}))}>Đóng</button></div>
+ <div class="mb">
+ <div class="step"><span class="n">1</span><div style="flex:1"><b>Nhu cầu theo công thức</b><div class="muted" style="font-size:13px">${SRC[c.src]} – ${c.src==='f'?'số suất dự báo, sẽ chính xác hơn khi khách chốt đơn':'số suất từ đơn của khách'}</div>
+  <table class="calc" style="margin-top:6px"><tr><th>Món</th><th class="num">Suất</th><th class="num">Định mức</th><th class="num">Cần</th></tr><tr><td>${r[1].includes('heo')?'Thịt kho tàu':'Món chính'}</td><td class="num">520</td><td class="num">${fmt(need*.6/520*1000,0)} g</td><td class="num">${fmt(need*.6)} ${r[2]}</td></tr><tr><td>${r[1].includes('heo')?'Canh bí thịt bằm':'Món phụ'}</td><td class="num">480</td><td class="num">${fmt(need*.4/480*1000,0)} g</td><td class="num">${fmt(need*.4)} ${r[2]}</td></tr></table></div></div>
+ ${r[7]?`<div class="step"><span class="n">2</span><div><b>Nguyên liệu thay thế theo giá</b><div style="font-size:13px">Thịt mông rẻ hơn 9 % trên 1 kg dùng được → dùng 50 % (mức tối đa công thức cho phép). <button class="btn sm" style="margin-left:6px">Giữ 100 % thịt vai</button></div></div></div>`:''}
+ <div class="step"><span class="n">${r[7]?3:2}</span><div style="flex:1"><b>Trừ hàng đã có</b><table class="calc" style="margin-top:6px;max-width:420px">
+  <tr><td>Cần (sau thay thế)</td><td class="num">${fmt(need)}</td></tr><tr><td>+ Tồn an toàn</td><td class="num">${fmt(safe)}</td></tr><tr><td>− Tồn kho dùng được</td><td class="num">${fmt(stock)}</td></tr><tr><td>− Đơn mua sắp về</td><td class="num">${fmt(inc)}</td></tr><tr><td>− Đề nghị mua đang mở</td><td class="num">${fmt(open)}</td></tr><tr style="font-weight:700"><td>= Phải mua</td><td class="num">${fmt(buy)} ${r[2]}</td></tr></table></div></div>
+ <div class="step"><span class="n">${r[7]?4:3}</span><div style="flex:1">${splitBox(r,day,buy)}</div></div>
+ <div class="step"><span class="n">${r[7]?5:4}</span><div><b>Kết quả</b><div style="font-size:13px">${c.s==='done'?'Đã có đơn mua PO-261129-014 – đã gửi NCC 15:02.':c.s==='doing'?'Đề nghị đang chờ duyệt / chờ gửi NCC.':c.s==='todo'?'Chưa đặt – bấm "Đặt ngay": đúng định mức sẽ tự duyệt và gửi NCC.':'Chưa tới hạn đặt – hệ thống tự lập đề nghị lúc 14:00 ngày '+d5(c.due)+'.'}</div></div></div>
+ ${c.s==='todo'?`<div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" ${on(()=>set({modal:null,sp:null}))}>Đóng</button><button class="btn pri" ${on(()=>{c.s='doing';set({modal:null,sp:null})})}>Đặt ngay</button></div>`:''}
+ </div></div></div>`;}
+function openSplit(r,day){const cur={};SUP[r[1]].forEach(x=>cur[x[0]]=x[2]);set({modal:{r,day},sp:{pct:cur,edit:true,why:''},scope:'once'})}
+function splitBox(r,day,buy){const L=SUP[r[1]]||[],sp=st.sp&&st.sp.edit?st.sp:null,pct=sp?sp.pct:Object.fromEntries(L.map(x=>[x[0],x[2]]));
+ const tot=Object.values(pct).reduce((a,v)=>a+(+v||0),0),COL=['#4F6B1F','#2B6CB0','#D08A3A'];
+ const bar=`<div style="display:flex;height:22px;border-radius:8px;overflow:hidden;margin:8px 0;font-size:11px;color:#fff">${L.filter(x=>pct[x[0]]>0).map((x,i)=>`<div style="flex:${pct[x[0]]};background:${COL[L.indexOf(x)%3]};display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden">${x[0]} ${pct[x[0]]}%</div>`).join('')}</div>`;
+ const rows=L.map((x,i)=>{const q=Math.round(buy*(pct[x[0]]||0)/100*10)/10,low=q>0&&q<x[3];return `<tr><td><span class="dot" style="background:${COL[i%3]};margin-right:6px"></span><b>${x[0]}</b>${x[4]?' <span class="tag" style="background:#EEF4E4;color:#3A5115">ưu tiên</span>':''}${x[2]===0&&!sp?' <span class="muted" style="font-size:11px">có giá, chưa chia</span>':''}</td><td class="num">${fmt(x[1],0)} đ</td><td class="num" style="font-size:12px">tối thiểu ${fmt(x[3],0)}</td><td class="num">${sp?`<input type="number" min="0" max="100" step="5" value="${pct[x[0]]||0}" data-sup="${x[0]}" style="width:64px;height:30px;border:1px solid #DCE2D3;border-radius:7px;text-align:right;padding:0 6px"> %`:(pct[x[0]]||0)+' %'}</td><td class="num"><b>${fmt(q)}</b> ${r[2]}${low?'<div style="font-size:11px;color:#A12B1F">dưới mức tối thiểu</div>':''}</td><td class="num">${money(q*x[1])}</td></tr>`}).join('');
+ if(!sp) return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>Nhà cung cấp</b><button class="btn sm" ${on(()=>openSplit(r,day))}>✎ Đổi / chia nhà cung cấp</button></div>${bar}<table class="calc"><tr><th>NCC</th><th class="num">Giá</th><th></th><th class="num">Tỷ lệ</th><th class="num">Số lượng</th><th class="num">Tiền</th></tr>${rows}</table><div class="muted" style="font-size:12px;margin-top:6px">Tỷ lệ cố định lấy từ Bảng giá NCC; lũy kế tháng tự bù lệch ±15 điểm.</div>`;
+ const one=n=>{const o={};L.forEach(x=>o[x[0]]=x[0]===n?100:0);st.sp.pct=o;draw()};
+ const half=()=>{const o={};L.forEach((x,i)=>o[x[0]]=i<2?50:0);st.sp.pct=o;draw()};
+ return `<div style="border:1px solid #B9CB9A;background:#FAFCF6;border-radius:12px;padding:12px 14px"><b>Đổi / chia nhà cung cấp · ${r[1]} ${fmt(buy)} ${r[2]} · cần ${d5(day)}</b>
+ <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><span class="muted" style="font-size:12px;align-self:center">Nhanh:</span>${L.map(x=>`<button class="btn sm" ${on(()=>one(x[0]))}>Chỉ ${x[0]}</button>`).join('')}${L.length>1?`<button class="btn sm" ${on(half)}>Chia đôi ${L[0][0]} / ${L[1][0]}</button>`:''}</div>
+ ${bar}<table class="calc"><tr><th>NCC</th><th class="num">Giá</th><th></th><th class="num">Tỷ lệ</th><th class="num">Số lượng</th><th class="num">Tiền</th></tr>${rows}</table>
+ <div style="font-size:12px;margin-top:6px;color:${tot===100?'#2E6B12':'#A12B1F'}">Tổng ${tot} %${tot===100?' ✓':' – phải bằng 100 %'}</div>
+ <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px"><label><input type="radio" name="sc" ${st.scope==='once'?'checked':''} ${on(()=>set({scope:'once'}))}> Chỉ lần này (ngày ${d5(day)})</label><label><input type="radio" name="sc" ${st.scope==='always'?'checked':''} ${on(()=>set({scope:'always'}))}> Từ nay về sau (lưu tỷ lệ cố định vào Bảng giá NCC)</label></div>
+ <input placeholder="Lý do (bắt buộc) – vd: NCC Minh Long báo thiếu hàng" style="width:100%;height:36px;border:1px solid #DCE2D3;border-radius:8px;padding:0 10px;margin-top:10px;font-family:inherit">
+ <div class="notice" style="font-size:12px;margin-top:8px;color:#8A5A00;background:#FFF4DA;border-radius:8px;padding:8px 10px">${st.scope==='once'?'Đề nghị có phần chia sửa tay cần <b>Trưởng mua hàng</b> duyệt. Nếu đã có đơn mua chưa gửi NCC, hệ thống hủy và lập lại; đã gửi NCC thì phải hủy đơn ở màn Đơn mua.':'Lưu vào Bảng giá NCC (người có quyền sửa bảng giá) – áp dụng cho các lần tính sau, các đơn đã lập không đổi.'}</div>
+ <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button class="btn sm" ${on(()=>set({sp:null}))}>Hủy</button><button class="btn sm pri" ${tot===100?'':'disabled style="opacity:.5"'} ${on(()=>{SUP[r[1]].forEach(x=>x[2]=+st.sp.pct[x[0]]||0);r[5]=SUP[r[1]].filter(x=>x[2]>0).map(x=>x[0]+(x[2]<100?' '+x[2]+'%':'')).join(' · ');set({sp:null})})}>${st.scope==='once'?'Lưu và gửi duyệt':'Lưu tỷ lệ cố định'}</button></div></div>`;}
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.sup&&st.sp){st.sp.pct[t.dataset.sup]=+t.value||0;draw();}});
+function drawer(){const day=st.drawer;const items=ING.filter(r=>cells[r[1]+'|'+day]);
+ return `<div class="ov" ${on(()=>set({drawer:null}))}></div><aside class="drawer"><div class="mh"><div><h3>Ngày sản xuất ${wd(day)} ${d5(day)}</h3><div class="muted" style="font-size:13px">${day<=addD(TODAY,2)?'Đơn đã chốt':'Đơn xác nhận + dự báo – chưa chốt'} · 1.240 suất · 14 món</div></div><button class="btn sm" ${on(()=>set({drawer:null}))}>Đóng</button></div>
+ <div class="mb"><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm">🖨 In phiếu trước sản xuất</button><button class="btn sm">Xem món & số suất</button></div>
+ <table><thead><tr><th>Nguyên liệu</th><th class="num">Cần</th><th>Trạng thái</th></tr></thead><tbody>${items.map(r=>{const c=cells[r[1]+'|'+day];return `<tr><td>${r[1]}</td><td class="num">${fmt(c.q)} ${r[2]}</td><td><span class="tag" style="background:var(--bgc);color:var(--tx)" class="${ST[c.s][1]}"><span class="${ST[c.s][1]}" style="display:inline-flex;gap:6px;align-items:center"><span class="dot"></span>${ST[c.s][0]}</span></span></td></tr>`}).join('')}</tbody></table>
+ <div class="muted" style="font-size:12px">Thay cho tab cũ "Tính nhu cầu theo ngày sản xuất": không cần bấm Tính nhu cầu – số đã được hệ thống tính sẵn; 20:30 tự bù phần thiếu cho ngày mai.</div></div></aside>`;}
+function help(){return `<div class="ov" ${on(()=>set({help:false}))}><div class="modal" onclick="event.stopPropagation()" style="max-width:720px"><div class="mh"><h3>Kế hoạch mua tính thế nào?</h3><button class="btn sm" ${on(()=>set({help:false}))}>Đóng</button></div><div class="mb" style="font-size:14px;line-height:1.6">
+ <div><b>1. Nhu cầu</b> = số suất (đơn chốt → đơn xác nhận → dự báo) × định mức công thức của từng món.</div>
+ <div><b>2. Thay thế</b>: nếu nguyên liệu thay thế rẻ hơn ≥ 5 % trên 1 kg dùng được, hệ thống dùng tới mức tối đa bếp trưởng cho phép.</div>
+ <div><b>3. Phải mua</b> = nhu cầu + tồn an toàn − tồn kho − đơn mua sắp về − đề nghị đang mở (không bao giờ mua trùng).</div>
+ <div><b>4. Hạn đặt</b> = ngày cần hàng − số ngày NCC cần để giao. Đến hạn, 14:00 hệ thống tự lập đề nghị; đúng định mức thì tự duyệt và 15:00 tự gửi NCC.</div>
+ <div><b>Đổi / chia nhà cung cấp</b>: bấm tên NCC (Việc hôm nay) hoặc mở Cách tính › ✎ Đổi / chia nhà cung cấp – chọn nhanh 1 NCC, chia đôi, hoặc nhập %; chọn <i>Chỉ lần này</i> (Trưởng mua hàng duyệt) hay <i>Từ nay về sau</i> (lưu vào Bảng giá NCC).</div><div><b>5. Buổi tối</b>: 20:00 khóa đơn ngày mai → 20:15 tính lại → 20:30 bù phần còn thiếu.</div>
+ <div class="muted">Anh / chị chỉ cần xử lý mục <b>Cần làm</b> (quá hạn, phải đặt hôm nay) và theo dõi <b>Đang xử lý</b>.</div></div></div></div>`;}
+function draw(){H.length=0;const c=counts();
+ document.getElementById('app').innerHTML=`<div class="wrap">
+ <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><div><div class="muted" style="font-size:13px">Mua hàng & Kho › Kế hoạch mua <span class="tag c-doing" style="background:var(--bgc);color:var(--tx);margin-left:8px">MOCKUP ĐỀ XUẤT · số mẫu</span></div><h1 style="margin:2px 0 0;font-size:24px">Kế hoạch mua</h1><div class="muted" style="margin-top:4px">Nhu cầu nguyên liệu 7 ngày tới · hệ thống tự tính và tự đặt khi đến hạn</div></div>
+ <div style="display:flex;gap:8px;align-items:center;position:relative"><button class="btn" ${on(()=>set({help:true}))}>? Cách tính</button><button class="btn pri" ${on(()=>{Object.values(cells).forEach(x=>{if(x.s==='todo')x.s='doing'});draw()})} ${c.todo?'':'disabled style="opacity:.5"'}>Đặt phần hôm nay (${c.todo})</button><button class="btn" ${on(()=>set({menu:!st.menu}))}>⋯</button>${st.menu?`<div class="menu"><div>↻ Tính lại ngay</div><div>⚙ Thời gian NCC giao hàng</div><div>📄 Đề nghị mua</div><div>📦 Đơn mua hàng</div></div>`:''}</div></div>
+ ${timeline()}${kpis()}
+ <section class="card" style="overflow:hidden"><div class="tabs"><button class="${st.tab==='today'?'on':''}" ${on(()=>set({tab:'today',filter:'all'}))}>Việc hôm nay (${c.todo+c.doing})</button><button class="${st.tab==='week'?'on':''}" ${on(()=>set({tab:'week'}))}>Toàn cảnh 7 ngày</button></div>${st.tab==='today'?todayTab():weekTab()}</section>
+ </div>${st.modal?modal():''}${st.drawer?drawer():''}${st.help?help():''}`;}
+draw();
+</script></body></html>

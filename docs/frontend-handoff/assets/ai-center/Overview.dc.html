@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Trung tâm Agent – Tổng quan</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F8F4}
+a{color:#4F6B1F}a:hover{color:#3A5115}
+button{font-family:inherit;cursor:pointer}
+.tile:hover,.row:hover{border-color:#B9CB9A;background:#FAFCF6}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+</style>
+</helmet>
+<div style="font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: #1C2414; font-size: 14px; max-width: 1440px; margin: 0 auto; padding: 22px 28px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+<div><div style="font-size: 13px; color: #5E6853">Điều hành › Trung tâm Agent</div><h1 style="margin: 2px 0 0; font-size: 24px">Tổng quan</h1><div style="color: #5E6853; margin-top: 4px">13 agent vận hành bếp ăn · đợt 1 chỉ đọc · lệnh ghi phải có người xác nhận</div></div>
+<div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap">
+<span style="display: inline-flex; align-items: center; gap: 8px; border: 1px solid #DCE6CF; background: #fff; border-radius: 999px; padding: 8px 14px; font-size: 13px"><span style="width: 8px; height: 8px; border-radius: 50%; background: #3F8A1C"></span>5 đang chạy · 13 agent · cập nhật 17:21</span>
+<button style="height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #DCE2D3; background: #fff; font-weight: 600">Làm mới</button>
+<a href="Chat.dc.html" style="height: 40px; padding: 0 16px; border-radius: 10px; background: #4F6B1F; color: #fff; font-weight: 600; display: inline-flex; align-items: center; text-decoration: none">Hỏi Vivi</a>
+</div>
+</div>
+
+<nav aria-label="Trung tâm Agent" style="display: flex; gap: 4px; border-bottom: 1px solid #E4E9DC; flex-wrap: wrap">
+<a href="Overview.dc.html" aria-current="page" style="padding: 10px 14px; text-decoration: none; color: #3A5115; font-weight: 600; border-bottom: 2px solid #4F6B1F">Tổng quan</a>
+<a href="Chat.dc.html" style="padding: 10px 14px; text-decoration: none; color: #5E6853">Chat với agent</a>
+<a href="Tasks.dc.html" style="padding: 10px 14px; text-decoration: none; color: #5E6853">Giao việc <span style="background: #FDECEA; color: #A12B1F; border-radius: 999px; padding: 1px 7px; font-size: 12px; font-weight: 600">5</span></a>
+<a href="Flow.dc.html" style="padding: 10px 14px; text-decoration: none; color: #5E6853">Luồng liên phòng</a>
+<a href="#" style="padding: 10px 14px; text-decoration: none; color: #5E6853">Lịch chạy</a>
+<a href="#" style="padding: 10px 14px; text-decoration: none; color: #5E6853">Nhật ký agent</a>
+<a href="#" style="padding: 10px 14px; text-decoration: none; color: #5E6853">Sử dụng &amp; chi phí</a>
+</nav>
+
+<div style="display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{agents}}" as="a" hint-placeholder-count="13">
+<button class="tile" onClick="{{a.pick}}" style="{{a.tileStyle}}">
+<span style="{{a.ringStyle}}"><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><line x1="20" y1="3" x2="20" y2="9" stroke="{{a.color}}" stroke-width="2"></line><circle cx="20" cy="3" r="2.5" fill="{{a.color}}"></circle><rect x="7" y="9" width="26" height="22" rx="9" fill="#fff" stroke="{{a.color}}" stroke-width="1.5"></rect><rect x="11" y="14" width="18" height="10" rx="5" fill="#1F2A1A"></rect><path d="M14 19.5q2-2.5 4 0M22 19.5q2-2.5 4 0" stroke="{{a.eye}}" stroke-width="1.8" fill="none" stroke-linecap="round"></path><circle cx="20" cy="28" r="1.8" fill="{{a.color}}"></circle></svg></span>
+<span class="ell" style="font-weight: 600; font-size: 13px; max-width: 100%">{{a.short}}</span>
+<span style="display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: #5E6853"><span style="{{a.dot}}"></span>{{a.calls}} lượt</span>
+</button>
+</sc-for>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="2">
+<section style="{{g.box}}">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 13px; font-weight: 600; color: {{g.head}}">{{g.title}}</h2><a href="{{g.href}}" style="font-size: 12px; text-decoration: none; white-space: nowrap">{{g.link}} ›</a></div>
+<div style="{{g.grid}}">
+<sc-for list="{{g.items}}" as="k" hint-placeholder-count="2">
+<a href="{{k.href}}" style="text-decoration: none; color: inherit; min-width: 0; display: block; padding: 2px 0">
+<div style="font-size: 12px; color: #5E6853; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{k.label}}</div>
+<div style="font-size: 24px; font-weight: 700; line-height: 1.25; color: {{k.color}}">{{k.v}}<span style="font-size: 13px; color: #5E6853; font-weight: 500">{{k.sub}}</span></div>
+<div style="font-size: 12px; color: #5E6853; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{k.note}}</div>
+</a>
+</sc-for>
+</div>
+</section>
+</sc-for>
+<a href="#chi-phi" style="flex: 1 1 260px; min-width: 0; text-decoration: none; color: inherit; border: 1px solid #F2DCA6; background: #FFFCF3; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><h2 style="margin: 0; font-size: 13px; font-weight: 600; color: #8A5A00">Chi phí AI · tháng 11/2026</h2><span style="font-size: 12px; color: #4F6B1F; white-space: nowrap">Chi tiết ›</span></div>
+<div style="display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap"><b style="font-size: 24px; color: #8A5A00">1,86 tr đ</b><span style="font-size: 13px; color: #5E6853">/ 3 tr đ</span></div>
+<div style="position: relative; background: #F3E9CF; border-radius: 999px; height: 8px"><div style="height: 8px; border-radius: 999px; background: #C08A1A; width: 62%"></div><span title="Mốc ngày 28/30" style="position: absolute; top: -3px; left: 93%; width: 2px; height: 14px; background: #5E6853"></span></div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: #5E6853; gap: 8px"><span>62 % ngân sách</span><span>+32 % so T10</span></div>
+</a>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 16px; align-items: start">
+<section style="border: 1px solid #E4E9DC; background: #fff; border-radius: 16px; overflow: hidden">
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; border-bottom: 1px solid #EEF1E9"><h2 style="margin: 0; font-size: 15px">Agent</h2><span style="font-size: 12px; color: #5E6853">Bấm để xem nhanh · lần gần nhất lấy từ nhật ký</span></div>
+<sc-for list="{{agents}}" as="a" hint-placeholder-count="8">
+<button class="row" onClick="{{a.pick}}" style="{{a.rowStyle}}">
+<span style="{{a.miniRing}}"><svg width="20" height="20" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="9" width="26" height="22" rx="9" fill="#fff" stroke="{{a.color}}" stroke-width="2"></rect><rect x="11" y="14" width="18" height="10" rx="5" fill="#1F2A1A"></rect></svg></span>
+<span style="min-width: 0; flex: 1; text-align: left"><span class="ell" style="display: block"><b>{{a.name}}</b> <span style="color: #5E6853; font-size: 12px">{{a.tools}} chức năng · {{a.sched}} lịch</span></span><span class="ell" style="display: block; color: #5E6853; font-size: 12px; margin-top: 2px">{{a.lastLine}}</span></span>
+<span style="font-size: 12px; color: #5E6853; white-space: nowrap">{{a.calls}} lượt</span>
+<span style="{{a.chip}}">{{a.stText}}</span>
+</button>
+</sc-for>
+</section>
+
+<div style="display: flex; flex-direction: column; gap: 16px">
+<section style="border: 1px solid #DCE6CF; background: #fff; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 12px; align-items: center">
+<span style="{{cur.bigRing}}"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><line x1="20" y1="3" x2="20" y2="9" stroke="{{cur.color}}" stroke-width="2"></line><circle cx="20" cy="3" r="2.5" fill="{{cur.color}}"></circle><rect x="7" y="9" width="26" height="22" rx="9" fill="#fff" stroke="{{cur.color}}" stroke-width="1.5"></rect><rect x="11" y="14" width="18" height="10" rx="5" fill="#1F2A1A"></rect><path d="M14 19.5q2-2.5 4 0M22 19.5q2-2.5 4 0" stroke="{{cur.eye}}" stroke-width="1.8" fill="none" stroke-linecap="round"></path></svg></span>
+<div style="min-width: 0; flex: 1"><b style="font-size: 16px">{{cur.name}}</b><div style="font-size: 12px; color: #5E6853">Phục vụ: {{cur.who}}</div></div>
+<span style="{{cur.chip}}">{{cur.stText}}</span>
+</div>
+<div style="color: #36402B; line-height: 1.5">{{cur.desc}}</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="background: #F6F8F2; border-radius: 10px; padding: 8px 10px"><div style="font-size: 11px; color: #5E6853">Lượt hôm nay</div><b>{{cur.calls}}</b></div>
+<div style="background: #F6F8F2; border-radius: 10px; padding: 8px 10px"><div style="font-size: 11px; color: #5E6853">Chức năng</div><b>{{cur.tools}}</b></div>
+<div style="background: #F6F8F2; border-radius: 10px; padding: 8px 10px"><div style="font-size: 11px; color: #5E6853">Việc đang theo</div><b>{{cur.tasks}}</b></div>
+</div>
+<div style="font-size: 12px; color: #5E6853">Hỏi nhanh</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{cur.asks}}" as="q" hint-placeholder-count="2"><a href="Chat.dc.html" style="padding: 7px 12px; border-radius: 999px; border: 1px solid #DCE6CF; background: #F6F8F2; color: #36402B; font-size: 12px; text-decoration: none">{{q}}</a></sc-for></div>
+<div style="display: flex; gap: 8px"><a href="Chat.dc.html" style="flex: 1; height: 42px; border-radius: 10px; background: #4F6B1F; color: #fff; font-weight: 600; display: flex; align-items: center; justify-content: center; text-decoration: none">Chat với agent</a><button style="height: 42px; padding: 0 14px; border-radius: 10px; border: 1px solid #DCE2D3; background: #fff">Chi tiết</button></div>
+</section>
+
+<section id="chi-phi" style="border: 1px solid #E4E9DC; background: #fff; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px"><h2 style="margin: 0; font-size: 15px">Chi phí Trợ lý AI · tháng 11/2026</h2><span style="font-size: 12px; color: #5E6853">đến 28/11</span></div>
+<div style="display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap"><b style="font-size: 26px">{{cost.spent}}</b><span style="color: #5E6853">/ ngân sách {{cost.budget}}</span></div>
+<div style="position: relative; background: #EEF1E9; border-radius: 999px; height: 10px"><div style="{{cost.bar}}"></div><span title="Mốc ngày 28/11 trên 30 ngày" style="{{cost.mark}}"></span></div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: #5E6853"><span>Đã dùng {{cost.pct}} %</span><span>Mốc thời gian 93 % tháng</span></div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<div style="background: #F6F8F2; border-radius: 10px; padding: 8px 10px"><div style="font-size: 11px; color: #5E6853">Dự báo cuối tháng</div><b>{{cost.forecast}}</b></div>
+<div style="background: #F6F8F2; border-radius: 10px; padding: 8px 10px"><div style="font-size: 11px; color: #5E6853">Tháng 10</div><b>{{cost.prev}}</b></div>
+<div style="background: #F6F8F2; border-radius: 10px; padding: 8px 10px"><div style="font-size: 11px; color: #5E6853">Bình quân</div><b>{{cost.perCall}}</b></div>
+</div>
+<div style="font-size: 12px; color: #5E6853">Theo agent · {{cost.calls}}</div>
+<sc-for list="{{cost.byAgent}}" as="c" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 120px minmax(0, 1fr) 82px; gap: 8px; align-items: center; font-size: 13px"><span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{c.n}}</span><span style="background: #F1F4EC; border-radius: 999px; height: 6px"><span style="{{c.bar}}; display: block"></span></span><span style="text-align: right; white-space: nowrap">{{c.v}}</span></div>
+</sc-for>
+<div style="font-size: 12px; color: #5E6853; border-top: 1px solid #F1F4EC; padding-top: 10px">Tính từ số token trong nhật ký agent × đơn giá model · cảnh báo khi vượt 80 % ngân sách · <a href="#">Xem Sử dụng &amp; chi phí</a></div>
+</section>
+
+<section style="border: 1px solid #E4E9DC; background: #fff; border-radius: 16px; overflow: hidden">
+<div style="padding: 14px 16px; border-bottom: 1px solid #EEF1E9"><h2 style="margin: 0; font-size: 15px">Hoạt động gần đây</h2></div>
+<sc-for list="{{feed}}" as="f" hint-placeholder-count="6">
+<div style="display: flex; gap: 10px; padding: 10px 16px; border-bottom: 1px solid #F1F4EC">
+<span style="{{f.dot}}"></span>
+<div style="flex: 1; min-width: 0"><div class="ell"><b>{{f.a}}</b> · {{f.x}}</div><div style="font-size: 12px; color: #5E6853">{{f.who}}</div></div>
+<span style="font-size: 12px; color: #5E6853; white-space: nowrap">{{f.t}}</span>
+</div>
+</sc-for>
+</section>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1800}}'>
+const A = [
+ ['VI','Trợ lý điều hành','Điều phối trung tâm (Vivi)','Ban giám đốc, mọi người','Bản tin sáng / cuối ngày, KPI, sự cố, việc chờ duyệt; trả lời tự nhiên trên toàn bộ số liệu, chuyển câu hỏi cho agent phòng ban.',20,2,64,'17:14 · Phạm Văn Ngọc · Web · "Tóm tắt tình hình hôm nay"','ok','#B7791F',['Tóm tắt tình hình hôm nay','Xe nào đang trễ?'],2],
+ ['KH','Kho','Kho','Thủ kho, trưởng kho','Tồn kho, lô cận hạn, truy xuất lô, nhu cầu nguyên liệu.',11,2,18,'17:02 · Thủ kho · Bot Kho · "Lô nào hết hạn trong 3 ngày?"','key','#2B6CB0',['Lô cận hạn','Nguyên liệu dưới định mức'],2],
+ ['BE','Bếp & tiến độ','Bếp','Trưởng ca, tổ trưởng','Tiến độ bếp theo mẻ / công đoạn, kế hoạch, thực đơn, hao hụt.',16,1,22,'17:17 · Phạm Văn Ngọc · Bot Vận hành · /menu','key','#C05621',['Tiến độ ca trưa','Mẻ nào đang trễ?'],0],
+ ['QA','Chất lượng & ATTP','ATTP và Truy xuất','QA, trưởng bếp','Truy xuất lô / mẻ, nhiệt độ, phản ánh, lô tạm giữ.',14,1,27,'17:20 · QA · Web · "Truy xuất lô L-2611-04"','ok','#2F855A',['Nhiệt độ kho lạnh','Lô đang tạm giữ'],1],
+ ['TT','Thủ thư tri thức','Thủ thư tri thức','Mọi agent, mọi người','Tìm quy trình, SOP và tiền lệ trong kho tri thức; không đọc tài liệu của Ban giám đốc.',5,1,11,'16:20 · Bếp · "SOP làm lạnh nhanh"','ok','#6B46C1',['SOP làm lạnh nhanh','Sự cố tương tự tháng trước'],0],
+ ['KD','Kinh doanh','Đơn hàng / Kinh doanh','Kinh doanh, trưởng KD','Đơn hàng ngày, khách chưa chốt, khóa đơn 20:00.',4,2,0,'Đợt 2 – chưa bật','off','#C53030',['Khách chưa chốt đơn'],1],
+ ['KS','Kế hoạch SX','Kế hoạch sản xuất & thực đơn','TP vận hành, trưởng bếp','Kế hoạch mẻ nấu theo đơn đã khóa, nhu cầu nguyên liệu, thực đơn tuần.',5,1,0,'Đợt 2 – chưa bật','off','#2B6CB0',['Kế hoạch ngày mai'],0],
+ ['TM','Mua hàng','Thu mua','Mua hàng','Đơn mua NCC, đối chiếu nhận hàng, dự báo thiếu.',5,1,0,'Đợt 2 – chưa bật','off','#B7791F',['Thiếu gì cho ngày mai?'],0],
+ ['NS','Nhân sự','Nhân sự','Nhân sự, trưởng bộ phận','Chấm công ngày, người chưa vào ca, công tháng.',4,1,0,'Đợt 2 – chưa bật','off','#5A67D8',['Ai chưa vào ca?'],0],
+ ['GV','Giao vận','Giao vận','Điều phối, tài xế','Chuyến xe, giao đúng giờ, cảnh báo trễ.',4,1,0,'Đợt 3 – chưa bật','off','#2B6CB0',['Xe nào đang trễ?'],0],
+ ['HK','Hộp khay & vệ sinh','Hộp / khay và Vệ sinh','Tổ vệ sinh, kế toán','Hộp xuất / thu hồi, thất thoát theo khách, lô vệ sinh.',4,1,0,'Đợt 3 – chưa bật','off','#2F855A',['Khay thất thoát tuần này'],0],
+ ['KT','Kế toán','Kế toán','Kế toán','Doanh thu, chi phí nguyên liệu, giá thành suất.',4,1,0,'Đợt 3 – chưa bật','off','#B7791F',['Giá thành suất tuần'],0],
+ ['CS','CSKH – Zalo','CSKH – Zalo','Khách hàng','Đơn và thực đơn của chính khách đang hỏi.',4,0,0,'Đợt 4 – chưa bật','off','#C53030',['Thực đơn tuần sau'],0]
+];
+const ST = { ok: ['Đang chạy','#2E6B12','#E9F3DF','#BFDCA8'], key: ['Thiếu khóa','#8A5A00','#FFF4DA','#F2DCA6'], off: ['Chưa bật','#5E6853','#F1F3EE','#DCE2D3'] };
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { cur: 'VI' }; }
+  renderVals() {
+    const s = this.state;
+    const chip = st => 'font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px;white-space:nowrap;color:' + ST[st][1] + ';background:' + ST[st][2] + ';border:1px solid ' + ST[st][3];
+    const ring = (c, on, sz) => 'width:' + sz + 'px;height:' + sz + 'px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:' + c + '14;border:2px solid ' + (on ? c : '#D5DACD') + (on ? ';box-shadow:0 0 0 4px ' + c + '14' : ';filter:grayscale(1);opacity:.75');
+    const agents = A.map(r => { const on = r[9] !== 'off'; const sel = s.cur === r[0];
+      return { id: r[0], short: r[1], name: r[2], who: r[3], desc: r[4], tools: r[5], sched: r[6], calls: r[7], lastLine: r[8], st: r[9], color: r[10], asks: r[11], tasks: r[12], eye: on ? '#7CE0A8' : '#9AA391', stText: ST[r[9]][0], chip: chip(r[9]),
+        pick: () => this.setState({ cur: r[0] }),
+        ringStyle: ring(r[10], on, 62), miniRing: ring(r[10], on, 30), bigRing: ring(r[10], on, 52),
+        dot: 'width:7px;height:7px;border-radius:50%;background:' + ST[r[9]][1],
+        tileStyle: 'display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 8px 12px;border-radius:16px;color:#1C2414;min-width:0;box-sizing:border-box;border:1px solid ' + (sel ? '#4F6B1F' : '#E4E9DC') + ';background:' + (sel ? '#F4F8EC' : '#fff') + (sel ? ';box-shadow:0 0 0 3px #4F6B1F22' : ''),
+        rowStyle: 'width:100%;display:flex;gap:12px;align-items:center;padding:10px 16px;border:0;border-bottom:1px solid #F1F4EC;color:#1C2414;font-size:14px;background:' + (sel ? '#F4F8EC' : '#fff') + (sel ? ';box-shadow:inset 3px 0 0 #4F6B1F' : '') };
+    });
+    const cur = agents.find(a => a.id === s.cur);
+    const dot = c => 'width:8px;height:8px;margin-top:6px;flex:none;border-radius:50%;background:' + c;
+    return {
+      agents, cur,
+      groups: [
+        { title: 'Cần xử lý hôm nay', link: 'Giao việc', href: 'Tasks.dc.html', head: '#A12B1F',
+          box: 'flex:1 1 300px;min-width:0;border:1px solid #F3C2BC;background:#FFF9F8;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px',
+          grid: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px',
+          items: [
+            { label: 'Việc đang mở', v: '5', sub: '', note: '1 cần xử lý ngay', color: '#A12B1F', href: 'Tasks.dc.html' },
+            { label: 'Luồng liên phòng', v: '2', sub: ' / 12 bước', note: 'cần chú ý', color: '#8A5A00', href: 'Flow.dc.html' }
+          ] },
+        { title: 'Hoạt động agent', link: 'Nhật ký agent', href: '#', head: '#3A5115',
+          box: 'flex:2 1 460px;min-width:0;border:1px solid #E4E9DC;background:#fff;border-radius:14px;padding:14px 16px;display:flex;flex-direction:column;gap:8px',
+          grid: 'display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:12px',
+          items: [
+            { label: 'Agent đang chạy', v: '5', sub: ' / 13', note: '8 chờ đợt 2–4', color: '#1C2414', href: '#' },
+            { label: 'Lượt hỏi hôm nay', v: '142', sub: '', note: '9 người · 0 lỗi', color: '#1C2414', href: '#' },
+            { label: 'Lịch tự động', v: '14', sub: ' / 14', note: '23 % hạn mức', color: '#1C2414', href: '#' },
+            { label: 'Kho tri thức', v: '18', sub: '', note: 'ghi chú, SOP', color: '#1C2414', href: '#' }
+          ] }
+      ],
+      cost: {
+        spent: '1.862.000 đ', budget: '3.000.000 đ', pct: 62, forecast: '≈ 2.000.000 đ', prev: '1.410.000 đ', perCall: '≈ 470 đ / lượt', calls: '3.960 lượt',
+        bar: 'height:10px;border-radius:999px;background:linear-gradient(90deg,#4F6B1F,#7A9A3A);width:62%',
+        mark: 'position:absolute;top:-3px;width:2px;height:16px;background:#8A5A00;left:93.3%',
+        byAgent: [['Vivi – Điều hành', 46, '856.000 đ', '#B7791F'], ['ATTP & Truy xuất', 19, '354.000 đ', '#2F855A'], ['Bếp', 15, '279.000 đ', '#C05621'], ['Kho', 12, '223.000 đ', '#2B6CB0'], ['Thủ thư tri thức', 8, '150.000 đ', '#6B46C1']]
+          .map(r => ({ n: r[0], p: r[1] + ' %', v: r[2], bar: 'height:6px;border-radius:999px;background:' + r[3] + ';width:' + (r[1] * 2) + '%' }))
+      },
+      feed: [
+        { a: 'ATTP', x: 'truy xuất lô thịt heo L-2611-04', who: 'QA · Web', t: '17:20', dot: dot('#3F8A1C') },
+        { a: 'Bếp', x: 'tiến độ ca trưa 22 / 26 mẻ đạt', who: 'Phạm Văn Ngọc · Bot Vận hành', t: '17:17', dot: dot('#3F8A1C') },
+        { a: 'Vivi', x: 'tóm tắt tình hình hôm nay cho COO', who: 'Phạm Văn Ngọc · Web', t: '17:14', dot: dot('#3F8A1C') },
+        { a: 'Kho', x: 'hỏi giá vốn nguyên liệu – ngoài quyền', who: 'Thủ kho · Bot Kho', t: '17:02', dot: dot('#D69A12') },
+        { a: 'Hệ thống', x: 'xuất báo cáo ngày vào kho tri thức', who: 'Lịch 17:00', t: '17:00', dot: dot('#2B6CB0') },
+        { a: 'Vivi', x: 'bản tin sáng gửi Ban giám đốc', who: 'Lịch 07:00', t: '07:00', dot: dot('#2B6CB0') }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

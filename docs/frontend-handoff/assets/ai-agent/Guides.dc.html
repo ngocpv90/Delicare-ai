@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Hướng dẫn sử dụng</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F8F4}
+a{color:#4F6B1F}a:hover{color:#3A5115}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: #263238; font-size: 14px; display: flex; flex-wrap: wrap; min-height: 1000px">
+<nav aria-label="Menu chính" style="flex: 1 1 232px; max-width: 256px; background: #fff; border-right: 1px solid #E8ECE5; padding: 18px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 16px"><span style="width: 32px; height: 32px; border-radius: 8px; background: #91AF42; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center">D</span><b style="font-size: 17px">DELI-CARE</b></div>
+<sc-for list="{{menu}}" as="m" hint-placeholder-count="10"><a href="#" style="color: #455A64; text-decoration: none; padding: 0 12px; height: 40px; display: flex; align-items: center; border-radius: 8px">{{m}}</a></sc-for>
+<div style="margin-top: 8px; padding: 0 12px; font-size: 12px; color: #607D6B; font-weight: 600">Trợ lý AI</div>
+<sc-for list="{{ai}}" as="m" hint-placeholder-count="7"><a href="{{m.href}}" style="{{m.st}}">{{m.t}}</a></sc-for>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 22px 28px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 12px">
+<div><div style="color: #607D6B; font-size: 13px">Kho tài liệu › Đào tạo › Hướng dẫn sử dụng</div><h1 style="margin: 4px 0 0; font-size: 20px">Hướng dẫn sử dụng</h1>
+<div style="color: #546E7A; margin-top: 4px">Mọi tài khoản nội bộ xem được · tự cập nhật theo phiên bản phần mềm 2026.11.28</div></div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center">
+<label style="display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #D9E0D4; border-radius: 8px; padding: 0 12px; height: 40px; min-width: 320px"><span style="color: #607D6B">Tìm</span><input value="{{q}}" placeholder="vd: nhan hang, khoa ky, doi ca" style="border: 0; outline: 0; font: inherit; flex: 1"></label>
+<div role="group" aria-label="Phạm vi" style="display: flex; border: 1px solid #D9E0D4; border-radius: 8px; overflow: hidden"><sc-for list="{{scopes}}" as="c" hint-placeholder-count="2"><button onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="{{c.st}}">{{c.t}}</button></sc-for></div>
+</div></div>
+
+<div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: flex-start">
+<section aria-label="Mục lục theo menu" style="flex: 1 1 230px; max-width: 260px; background: #fff; border: 1px solid #E8ECE5; border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 2px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="8"><div>
+<button onClick="{{g.tog}}" aria-expanded="{{g.on}}" style="width: 100%; display: flex; justify-content: space-between; align-items: center; height: 38px; padding: 0 10px; border: 0; border-radius: 8px; background: none; font-weight: 600; font-size: 13px; color: #263238; cursor: pointer; text-align: left"><span>{{g.name}}</span><span style="color: #607D6B; font-weight: 400">{{g.n}}</span></button>
+<sc-if value="{{g.on}}" hint-placeholder-val="{{ false }}"><sc-for list="{{g.items}}" as="it" hint-placeholder-count="4"><button onClick="{{it.pick}}" style="{{it.st}}">{{it.t}}<span style="{{it.newSt}}">{{it.tag}}</span></button></sc-for></sc-if>
+</div></sc-for>
+</section>
+
+<section style="flex: 999 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<div style="background: #fff; border: 1px solid #E8ECE5; border-radius: 12px; padding: 12px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap"><b style="font-size: 13px">Có gì mới</b>
+<sc-for list="{{news}}" as="w" hint-placeholder-count="3"><span style="font-size: 13px; color: #455A64; background: #FFF6EE; border: 1px solid #F6D2B4; border-radius: 14px; padding: 3px 10px">{{w}}</span></sc-for></div>
+
+<article style="background: #fff; border: 1px solid #E8ECE5; border-radius: 12px; padding: 22px 26px; display: flex; gap: 24px; flex-wrap: wrap">
+<div style="flex: 999 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<div><div style="color: #607D6B; font-size: 12px">{{doc.path}}</div><h2 style="margin: 4px 0 0; font-size: 20px">{{doc.title}}</h2></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 12px"><sc-for list="{{doc.chips}}" as="c" hint-placeholder-count="3"><span style="background: #F0F3EE; color: #455A64; border-radius: 12px; padding: 3px 10px">{{c}}</span></sc-for></div>
+<div style="display: flex; gap: 10px; flex-wrap: wrap"><a href="Help.dc.html" style="display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 8px; background: #4F6B1F; color: #fff; font-weight: 600; text-decoration: none">Mở màn này</a><button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #D9E0D4; background: #fff; font-weight: 600">In / tải PDF</button><button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #D9E0D4; background: #fff; font-weight: 600">Hỏi Vivi về màn này</button></div>
+<sc-for list="{{doc.secs}}" as="x" hint-placeholder-count="4"><div id="{{x.id}}" style="display: flex; flex-direction: column; gap: 6px">
+<h3 style="margin: 8px 0 0; font-size: 16px">{{x.h}}</h3>
+<sc-for list="{{x.p}}" as="p" hint-placeholder-count="2"><div style="line-height: 1.6; color: #37474F">{{p}}</div></sc-for>
+<sc-if value="{{x.shot}}" hint-placeholder-val="{{ false }}"><div style="height: 150px; border-radius: 10px; background: repeating-linear-gradient(135deg, #F0F3EE 0 12px, #F6F8F4 12px 24px); border: 1px solid #E8ECE5; display: flex; align-items: center; justify-content: center; color: #607D6B; font-size: 13px">Ảnh màn hình: {{x.shot}}</div></sc-if>
+</div></sc-for>
+<div style="border-top: 1px solid #E8ECE5; padding-top: 10px; font-size: 13px; color: #546E7A; display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap"><span>Nguồn: <code>docs/user-guide/06_KHO.md</code> · tự sinh, chỉ đọc · bản 2026.11.28</span><span>Hướng dẫn có hữu ích? <a href="#">Có</a> · <a href="#">Chưa</a> · <a href="#">Báo sai</a></span></div>
+</div>
+<nav aria-label="Trong trang" style="flex: 1 1 180px; max-width: 220px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; position: sticky; top: 16px">
+<b style="font-size: 12px; color: #607D6B">Trong trang</b>
+<sc-for list="{{doc.secs}}" as="x" hint-placeholder-count="4"><a href="#{{x.id}}" style="text-decoration: none; color: #455A64">{{x.h}}</a></sc-for>
+<div style="margin-top: 10px; background: #F7FAF2; border: 1px solid #DCE8C6; border-radius: 8px; padding: 10px; color: #3A5115; line-height: 1.5">Agent dùng hướng dẫn này để trả lời câu hỏi "làm thế nào" – luôn kèm đường dẫn mục.</div>
+</nav>
+</article>
+</section></div>
+</main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+const IC = {VIVI:['#3A5115','#E4EFD2','M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M3 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M17 5a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M10 20a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M6.5 6.5l3.4 3.4M17.5 6.5l-3.4 3.4M12 15v3'],SALES:['#B4413F','#FCE4E3','M5 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2zM8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18'],PLAN:['#2F6DB5','#E1ECFA','M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2zM8 3v4M16 3v4M3 10h18M8 14h3M8 17h6'],PROC:['#8C6D00','#F8EDC2','M3 4h2l2.4 11h11L21 8H6.2M7.5 19a1.5 1.5 0 1 0 3.0 0a1.5 1.5 0 1 0 -3.0 0M15.5 19a1.5 1.5 0 1 0 3.0 0a1.5 1.5 0 1 0 -3.0 0'],WH:['#2E7D32','#E3F3E2','M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8'],KITCHEN:['#B4570F','#FDE8D6','M4 10h16v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM2 10h20M9 7c0-1 1-1.5 1-3M14 7c0-1 1-1.5 1-3'],QA:['#0F7B6C','#D9F2EE','M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5'],LOG:['#1A6FA0','#DCEFFA','M2 6h11v10H2zM13 10h4l4 3v3h-8M4 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0M15 18a2 2 0 1 0 4 0a2 2 0 1 0 -4 0'],PKG:['#4E7F75','#E2EFEC','M4 9h16l-1.5 9h-13zM8 9V6h8v3M9 13h6'],HR:['#5B4BB0','#E9E6F8','M6 8a3 3 0 1 0 6 0a3 3 0 1 0 -6 0M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M14.5 9a2.5 2.5 0 1 0 5.0 0a2.5 2.5 0 1 0 -5.0 0M16 14c3 0 5 2 5 5'],ACC:['#8A4B22','#F5E5DA','M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2'],CSKH:['#A63366','#FAE1EC','M4 5h16v11H9l-5 4zM8 9h8M8 12h5'],KNOW:['#5E6B12','#EEF1D6','M4 4h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4zM20 4h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6z']};
+const ico = (k, s) => { const c = IC[k] || IC.VIVI, z = s || 36; return { d: c[2], fg: c[0], box: 'flex:none;width:' + z + 'px;height:' + z + 'px;border-radius:' + Math.round(z * .28) + 'px;background:' + c[1] + ';color:' + c[0] + ';display:flex;align-items:center;justify-content:center', sz: Math.round(z * .58) }; };
+const NAV = cur => ({ menu: ['Điều hành', 'Kinh doanh', 'Thực đơn & Món ăn', 'Mua hàng', 'Kho', 'Sản xuất', 'Chất lượng & ATTP', 'Đóng gói & Giao hàng', 'Nhân sự', 'Kế toán'],
+  ai: [['Main', 'Trung tâm agent'], ['AgentLog', 'Nhật ký & chi phí'], ['Tasks', 'Việc của tôi'], ['Flow', 'Luồng liên phòng'], ['Schedule', 'Lịch tự động'], ['Knowledge', 'Kho tri thức'], ['Approval', 'Phê duyệt']].map(m => ({ t: m[1], href: m[0] + '.dc.html',
+    st: 'text-decoration:none;padding:0 12px;height:40px;display:flex;align-items:center;border-radius:8px;' + (m[0] === cur ? 'background:#EFF5E5;color:#3A5115;font-weight:600' : 'color:#455A64') })) });
+
+const G = [
+ ['Điều hành', [['Bảng điều hành'], ['Phê duyệt'], ['Trung tâm Agent', 1]]],
+ ['Kinh doanh', [['Khách hàng'], ['Hợp đồng'], ['Đơn hàng theo ngày'], ['Đăng ký suất tuần']]],
+ ['Kế toán', [['Chứng từ kế toán', 1], ['Bảng kê thanh toán'], ['Khóa kỳ']]],
+ ['Thực đơn & Món ăn', [['Thực đơn tuần'], ['Món ăn & công thức']]],
+ ['Mua hàng', [['Đề nghị mua'], ['Đơn mua'], ['Bảng giá NCC']]],
+ ['Kho', [['Nhận hàng & kiểm tra', 1], ['Xuất kho'], ['Kiểm kê'], ['Trả hàng NCC', 1]]],
+ ['Sản xuất', [['Kế hoạch 7 ngày tới'], ['Bảng sản xuất ngày'], ['Mẻ nấu']]],
+ ['Nhân sự', [['Phân ca'], ['Chấm công'], ['Nghỉ & đổi ca']]]];
+const MINE = { 'Kho': 1, 'Mua hàng': 1, 'Điều hành': 1 };
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { scope: 0, open: { 'Kho': 1 }, cur: 'Nhận hàng & kiểm tra' }; }
+  renderVals() {
+    const s = this.state, list = G.filter(g => s.scope === 1 || MINE[g[0]]);
+    return {
+      ...NAV('Knowledge'), q: '',
+      scopes: ['Màn tôi dùng', 'Tất cả'].map((t, i) => ({ t, on: s.scope === i, pick: () => this.setState({ scope: i }),
+        st: 'height:38px;padding:0 14px;border:0;font-size:13px;font-weight:600;cursor:pointer;' + (s.scope === i ? 'background:#EFF5E5;color:#3A5115' : 'background:#fff;color:#546E7A') })),
+      groups: list.map(g => ({ name: g[0], n: g[1].length, on: !!s.open[g[0]], tog: () => this.setState({ open: { ...s.open, [g[0]]: !s.open[g[0]] } }),
+        items: g[1].map(it => ({ t: it[0], tag: it[1] ? 'Mới' : '', pick: () => this.setState({ cur: it[0] }),
+          newSt: it[1] ? 'margin-left:6px;font-size:11px;font-weight:700;color:#8A3E0B;background:#FFF6EE;border-radius:8px;padding:1px 6px' : 'display:none',
+          st: 'width:100%;display:flex;align-items:center;height:36px;padding:0 10px 0 22px;border:0;border-radius:8px;text-align:left;font-size:13px;cursor:pointer;' + (s.cur === it[0] ? 'background:#EFF5E5;color:#3A5115;font-weight:600' : 'background:none;color:#455A64') })) })),
+      news: ['Nhận hàng gộp theo NCC (28/11)', 'Trả hàng NCC (26/11)', 'Trung tâm Agent 7 tab (28/11)'],
+      doc: { title: s.cur === 'Nhận hàng & kiểm tra' ? 'Nhận hàng theo nhà cung cấp' : s.cur, path: 'Hướng dẫn sử dụng › Kho › ' + s.cur,
+        chips: ['Dành cho: Thủ kho, QA', 'Màn: Kho › Nhận hàng & kiểm tra', 'Cập nhật 28/11/2026', 'Đọc trong 4 phút'],
+        secs: [
+          { id: 's1', h: '1. Màn này dùng để làm gì', p: ['Nhận toàn bộ hàng của một nhà cung cấp trong một lần lưu, kể cả khi NCC giao cho nhiều đơn mua. Máy chủ tự chia số về từng đơn mua và lập phiếu nhập.'], shot: '' },
+          { id: 's2', h: '2. Các bước nhận hàng', p: ['Bấm thẻ NCC → kiểm cột Thực giao (đã điền sẵn số đặt) → nhập lô / hạn dùng khi được hỏi → ghi nhiệt độ thùng xe một lần → "Nhận đủ – Đạt tất cả" hoặc đánh dấu dòng không đạt → Lưu & ghi sổ.'], shot: 'form nhận hàng gộp theo NCC' },
+          { id: 's3', h: '3. Khi hàng không đạt', p: ['Chọn "Không đạt" và lý do ở dòng lỗi – sự cố NCC tự lập, Mua hàng nhận thông báo qua bot. Dòng "Cần QA" chờ QA kết luận mới vào sổ kho.'], shot: '' },
+          { id: 's4', h: '4. Quyền cần có', p: ['Xem và Sửa trên mục Kho › Nhận hàng & kiểm tra. Không thấy màn này: báo trưởng bộ phận đề nghị IT cấp quyền.'], shot: '' }] }
+    };
+  }
+}
+</script>
+</body>
+</html>

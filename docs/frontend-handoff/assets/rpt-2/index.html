@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bảng điều hành – Kết quả kinh doanh (mockup đề xuất)</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F8F4}
+a{color:#4F6B1F}
+button{font-family:inherit;cursor:pointer}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pl td,.pl th{padding:8px 12px;border-bottom:1px solid #F0F3EB}
+.pl th{font-size:12px;color:#5E6853;font-weight:600;background:#FAFBF7;position:sticky;top:0}
+.pl tr.sub td{color:#36402B;font-size:13px}
+.pl tr.sub td:first-child{padding-left:34px}
+.pl tr.tot td{font-weight:700;background:#F7FAF1}
+.pl tr.key td{font-weight:700;background:#EEF4E4;color:#2E4410}
+.pl tr.exp{cursor:pointer}
+.pl tr.exp:hover td{background:#FAFCF6}
+.dt td,.dt th{padding:8px 10px;border-bottom:1px solid #F0F3EB;font-size:13px}
+.dt th{font-size:12px;color:#5E6853;font-weight:600;text-align:left}
+.menu-i:hover{background:#F4F8EC}
+
+.wrap{font-family:'Be Vietnam Pro',system-ui,sans-serif;color:#1C2414;font-size:14px;max-width:1440px;margin:0 auto;padding:22px 28px 40px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px}
+.card{background:#fff;border:1px solid #E4E9DC;border-radius:14px}
+.segw{display:inline-flex;border:1px solid #DCE2D3;border-radius:10px;overflow:hidden}
+.btn{height:36px;padding:0 12px;border-radius:9px;border:1px solid #DCE2D3;background:#fff}
+@media (max-width:980px){.two{grid-template-columns:1fr!important}.wrap{padding:14px}}
+</style></head><body><div id="app"></div>
+<script>
+class DCLogic{constructor(p){this.state={}}setState(o){Object.assign(this.state,o);draw()}}
+
+const MON = ['09/25','10/25','11/25','12/25','01/26','02/26','03/26','04/26','05/26','06/26','07/26','08/26'];
+const REV = [9800,10150,10600,10900,9700,8900,10200,10800,11050,11400,11198.9,13873.1];
+const COGS = [8180,8420,8870,9150,8200,7560,8560,9020,9230,9560,9248.0,11606.9];
+const SGA = [860,880,900,930,870,840,900,950,980,1010,1000.4,1091.6];
+const OTH = [-40,-35,-60,-90,-30,-25,-45,-50,-55,-60,-70.2,-131.9];
+const GP = REV.map((v,i)=>v-COGS[i]), NO = GP.map((v,i)=>v-SGA[i]), PBT = NO.map((v,i)=>v+OTH[i]);
+const YTD = a => a.slice(4).reduce((s,v)=>s+v,0);
+const f1 = v => (Math.round(v*10)/10).toLocaleString('vi-VN',{minimumFractionDigits:1,maximumFractionDigits:1});
+const pc = v => (Math.round(v*10)/10).toLocaleString('vi-VN',{minimumFractionDigits:1,maximumFractionDigits:1}) + ' %';
+const sg = v => (v>0?'+':'') + pc(v);
+const up = (good) => 'font-weight:600;color:' + (good ? '#2E6B12' : '#A12B1F');
+const L = 11, P = 10, Y = 0;
+const DET = {
+ COGS: [['NVL trực tiếp','621',9300],['Nhân công trực tiếp','622',1150],['Bao bì (hộp, đũa, thìa)','627',420],['Điện, nước, gas','627',310],['Khấu hao','627',180],['Sản xuất chung khác','627',246.9]],
+ SGA: [['Lương bộ phận văn phòng','642',520],['Thuê xưởng','642',230],['Xăng & giao hàng','641',190],['Khác','641/642',151.6]],
+ OTH: [['Thu nhập khác','711',12.4],['Chi phí khác','811',-144.3]]
+};
+const MIXC = ['#4F6B1F','#8FB04A','#E3B04B','#2B6CB0','#9AA391','#C9D4B5'];
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = { layer:'AMIS', menu:false, open:{COGS:true}, mode:'val', per:'m', tab:'rev' }; }
+  renderVals(){
+    const s = this.state, rev = REV[L], tot = YTD(REV);
+    const seg = on => 'height:36px;padding:0 14px;border:0;font-size:13px;font-weight:600;' + (on ? 'background:#1C2414;color:#fff' : 'background:#fff;color:#36402B');
+    const spark = (a) => { const mn=Math.min(...a), mx=Math.max(...a); return a.map((v,i)=>[(i*160/11).toFixed(1),(30-(v-mn)/(mx-mn||1)*26).toFixed(1)]); };
+    const K = [['Doanh thu',REV,'#4F6B1F',true],['Giá vốn hàng bán',COGS,'#C05621',false],['Lợi nhuận gộp',GP,'#2F855A',true],['CP bán hàng & quản lý',SGA,'#B7791F',false],['Lợi nhuận trước thuế',PBT,'#2B6CB0',true],['Biên LN trước thuế',PBT.map((v,i)=>v/REV[i]*100),'#6B46C1',true]];
+    const kpis = K.map(([label,a,color,goodUp],idx)=>{ const pts=spark(a), m1=(a[L]-a[P])/Math.abs(a[P])*100, y1=(a[L]-a[Y])/Math.abs(a[Y])*100, isPct=idx===5;
+      const m1v = isPct ? (a[L]-a[P]) : m1, y1v = isPct ? (a[L]-a[Y]) : y1;
+      return { label, color, v: isPct ? pc(a[L]) : f1(a[L]), unit: isPct ? '' : 'trđ', spark: pts.map(p=>p.join(',')).join(' '), lx: pts[11][0], ly: pts[11][1],
+        m1: isPct ? (m1v>0?'+':'')+f1(m1v)+' điểm' : sg(m1v), y1: isPct ? (y1v>0?'+':'')+f1(y1v)+' điểm' : sg(y1v), m1s: up((m1v>0)===goodUp), y1s: up((y1v>0)===goodUp) }; });
+    const line = (name, m, p, y, cls, key) => ({ name, cls, m: f1(m), p: f1(p), y: f1(y), mp: pc(m/rev*100), yp: pc(y/tot*100), ch: p ? sg((m-p)/Math.abs(p)*100) : '–', chs: up(((m-p)>0) === !['COGS','SGA'].includes(key)) + ';font-weight:500', caret: '', toggle: () => {} });
+    const rows = [];
+    const add = (key, name, a, cls) => { const r = line(name, a[L], a[P], YTD(a), cls, key);
+      if (DET[key]) { const o = !!s.open[key]; r.caret = o ? '▾ ' : '▸ '; r.cls = cls + ' exp'; r.toggle = () => this.setState({ open: Object.assign({}, s.open, { [key]: !o }) }); rows.push(r);
+        if (o) DET[key].forEach(([n,acc,v]) => { const ratio = v / a[L]; rows.push(Object.assign(line(n + '  · ' + acc, v, a[P]*ratio, YTD(a)*ratio, 'sub', key), { mp: pc(v/rev*100) })); });
+      } else rows.push(r); };
+    add('REV','Doanh thu bán hàng',REV,'tot'); add('COGS','Giá vốn hàng bán',COGS,''); add('GP','Lợi nhuận gộp',GP,'tot'); add('SGA','Chi phí bán hàng & quản lý',SGA,'');
+    add('NO','Lợi nhuận thuần từ hoạt động kinh doanh',NO,'tot'); add('OTH','Thu nhập khác − chi phí khác',OTH,''); add('PBT','Lợi nhuận trước thuế',PBT,'key');
+    const allOpen = Object.keys(DET).every(k => s.open[k]);
+    const dot = c => 'width:8px;height:8px;margin-top:6px;flex:none;border-radius:50%;background:' + c;
+    const mixT = DET.COGS.reduce((x,r)=>x+r[2],0);
+    const mix = DET.COGS.map(([n,acc,v],i)=>({ n, acc, v: f1(v), p: pc(v/mixT*100), pd: pc(v/rev*100), bar:'flex:' + v + ';background:' + MIXC[i], dot:'width:10px;height:10px;border-radius:3px;flex:none;background:' + MIXC[i], wide:'height:10px;border-radius:999px;background:' + MIXC[i] + ';width:' + (v/mixT*100).toFixed(1) + '%' }));
+    // ---- biểu đồ xu hướng
+    const X0=60, X1=1260, H0=20, H1=245;
+    let bars=[], lines=[], dots=[], grid=[], xl=[], legend=[], labels, desc;
+    if (s.per === 'm') labels = MON; else labels = ['Q4/25','Q1/26','Q2/26','Q3/26 (2 th)'];
+    const agg = a => s.per==='m' ? a : [a.slice(1,4),a.slice(4,7),a.slice(7,10),a.slice(10,12)].map(g=>g.reduce((x,v)=>x+v,0));
+    const n = labels.length, step=(X1-X0)/n;
+    labels.forEach((t,i)=>xl.push({ x:(X0+step*(i+.5)).toFixed(1), t, c: i===n-1 ? '#1C2414' : '#8A9480' }));
+    if (s.mode==='val') {
+      const R=agg(REV), C=agg(COGS), B=agg(PBT), mx=Math.max(...R)*1.1, mb=Math.max(...B)*1.25;
+      for(let k=0;k<5;k++){ const y=H1-(H1-H0)*k/4; grid.push({ y:y.toFixed(1), ty:(y+4).toFixed(1), l: f1(mx*k/4/1000)+' tỷ', r: f1(mb*k/4/1000)+' tỷ' }); }
+      const bw=Math.min(28,step*.3);
+      R.forEach((v,i)=>{ const cx=X0+step*(i+.5); const h1=(H1-H0)*v/mx, h2=(H1-H0)*C[i]/mx;
+        bars.push({ x:(cx-bw-2).toFixed(1), y:(H1-h1).toFixed(1), w:bw.toFixed(1), h:h1.toFixed(1), c: i===n-1?'#4F6B1F':'#A9C27A', tip:'Doanh thu ' + labels[i] + ': ' + f1(v) + ' trđ' });
+        bars.push({ x:(cx+2).toFixed(1), y:(H1-h2).toFixed(1), w:bw.toFixed(1), h:h2.toFixed(1), c: i===n-1?'#C05621':'#EBC1A0', tip:'Giá vốn ' + labels[i] + ': ' + f1(C[i]) + ' trđ' }); });
+      const pts = B.map((v,i)=>[X0+step*(i+.5), H1-(H1-H0)*v/mb]);
+      lines.push({ pts: pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '), c:'#2B6CB0' });
+      pts.forEach((p,i)=>dots.push({ x:p[0].toFixed(1), y:p[1].toFixed(1), c:'#2B6CB0', tip:'LN trước thuế ' + labels[i] + ': ' + f1(B[i]) + ' trđ' }));
+      legend=[{t:'Doanh thu (cột, trục trái)',sw:'width:12px;height:12px;border-radius:3px;background:#4F6B1F'},{t:'Giá vốn hàng bán (cột, trục trái)',sw:'width:12px;height:12px;border-radius:3px;background:#C05621'},{t:'Lợi nhuận trước thuế (đường, trục phải)',sw:'width:16px;height:3px;background:#2B6CB0'}];
+      desc = 'Doanh thu, giá vốn và lợi nhuận trước thuế ' + (s.per==='m' ? '12 tháng gần nhất' : 'theo quý') + ' · rê chuột xem số';
+    } else {
+      const R=agg(REV), G=agg(GP), S=agg(SGA), B=agg(PBT), mx=25;
+      for(let k=0;k<6;k++){ const y=H1-(H1-H0)*k/5; grid.push({ y:y.toFixed(1), ty:(y+4).toFixed(1), l: (mx*k/5)+' %', r:'' }); }
+      [[G,'Biên lợi nhuận gộp','#2F855A'],[S,'% CP bán hàng & quản lý / DT','#B7791F'],[B,'Biên lợi nhuận trước thuế','#2B6CB0']].forEach(([a,t,c])=>{
+        const pts=a.map((v,i)=>[X0+step*(i+.5), H1-(H1-H0)*(v/R[i]*100)/mx]);
+        lines.push({ pts: pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '), c });
+        pts.forEach((p,i)=>dots.push({ x:p[0].toFixed(1), y:p[1].toFixed(1), c, tip: t + ' ' + labels[i] + ': ' + pc(a[i]/R[i]*100) }));
+        legend.push({ t, sw:'width:16px;height:3px;background:' + c }); });
+      desc = 'Tỷ lệ trên doanh thu ' + (s.per==='m' ? '12 tháng' : 'theo quý') + ' · %GVHB / DT = 100 % − biên lợi nhuận gộp';
+    }
+    // ---- doanh thu theo khách
+    const CU = [['SGC','3 điểm giao',3420,1.02,[.15,.6,.25,0]],['Vinalpha','3 điểm giao',2860,1.31,[.1,.55,.25,.1]],['Vin Ocean Park','',2150,1.18,[0,.7,.3,0]],['Hanel','',1610,1.12,[.2,.5,.3,0]],['Khu CN Tân Trường','',1280,1.05,[0,.65,.35,0]],['Bệnh viện Đa khoa Phố Nối','chưa xác nhận',1025,1.4,[.25,.45,.3,0]],['Trường Quốc tế Lê Quý Đôn','',890,1.0,[0,1,0,0]],['Khách khác (6)','',638.1,0.95,[.1,.6,.3,0]]];
+    const MC=['#E3B04B','#4F6B1F','#8FB04A','#2B6CB0'], MN=['Sáng','Trưa','Tối','Đêm'];
+    const cust = CU.map(([n,tag,v,g,sp])=>({ n, tag, tagS: tag ? (tag==='chưa xác nhận' ? 'font-size:11px;font-weight:600;color:#8A5A00;background:#FFF4DA;border-radius:999px;padding:2px 8px' : 'font-size:11px;color:#5E6853;background:#F1F3EE;border-radius:999px;padding:2px 8px') : 'display:none',
+      v: f1(v), p: pc(v/rev*100), meals: Math.round(v*1000/32.5).toLocaleString('vi-VN'), ch: sg((g-1)*100), chs: up(g>=1),
+      split: sp.map((x,i)=>({ t: MN[i] + ' ' + Math.round(x*100) + ' %', s: 'flex:' + x + ';background:' + MC[i] })).filter(x=>!/ 0 %$/.test(x.t)) }));
+    // ---- NVL
+    const NV = [['Thịt heo',2150,1558],['Rau củ',1640,1420],['Gạo',1120,980],['Thịt gà',980,860],['Hải sản',860,700],['Đồ ăn sáng mua sẵn',720,610],['Gia vị',540,470],['Trứng',380,330],['Dầu ăn',310,290],['Đậu phụ',240,210],['5 nhóm khác',360,320]];
+    const nmx = Math.max(...NV.map(x=>Math.max(x[1],x[2]))), ntot = NV.reduce((a,x)=>a+x[1],0); let cum=0;
+    const nvl = NV.map(([n,v,p])=>{ cum+=v; const cp=cum/ntot*100, ch=(v-p)/p*100;
+      return { n, v:f1(v), pv:f1(p), ch: sg(ch), chs: up(ch<=0) + ';font-weight:500', cum: pc(cp), rs: (cp>80.5 ? 'opacity:.55' : ''),
+        barP:'position:absolute;left:0;top:9px;height:5px;border-radius:3px;background:#D5DECA;width:' + (p/nmx*100).toFixed(1) + '%',
+        barC:'position:absolute;left:0;top:1px;height:7px;border-radius:3px;background:#4F6B1F;width:' + (v/nmx*100).toFixed(1) + '%' }; });
+    const tabS = on => 'padding:12px 14px;border:0;background:none;font-size:14px;' + (on ? 'color:#3A5115;font-weight:600;border-bottom:2px solid #4F6B1F' : 'color:#5E6853;border-bottom:2px solid transparent');
+    const show = k => s.tab===k ? '' : 'display:none';
+    return {
+      segA: seg(s.layer==='AMIS'), segE: seg(s.layer==='EST'), setAmis: ()=>this.setState({layer:'AMIS'}), setEst: ()=>this.setState({layer:'EST'}),
+      toggleMenu: ()=>this.setState({menu:!s.menu}),
+      menuStyle: s.menu ? 'position:absolute;right:0;top:44px;z-index:5;width:220px;background:#fff;border:1px solid #DCE2D3;border-radius:12px;box-shadow:0 8px 24px rgba(28,36,20,.12);overflow:hidden;font-size:14px' : 'display:none',
+      kpis, rows, allText: allOpen ? 'Thu gọn chi tiết' : 'Mở tất cả chi tiết',
+      toggleAll: ()=>this.setState({ open: allOpen ? {} : { COGS:true, SGA:true, OTH:true } }),
+      notes: [
+        { t:'Doanh thu 13.873,1 trđ, +23,9 % so tháng 07 – cao nhất 12 tháng (Vinalpha +31 %, Bệnh viện Phố Nối +40 %).', dot: dot('#3F8A1C') },
+        { t:'Giá vốn tăng 25,5 %, nhanh hơn doanh thu → %GVHB / DT 83,7 % (+1,1 điểm).', dot: dot('#D69A12') },
+        { t:'Thịt heo +38 % so tháng 07, chiếm 23 % chi phí nguyên vật liệu – nên rà giá NCC.', dot: dot('#C8372A') },
+        { t:'Chi phí khác 144,3 trđ cao bất thường (tháng 07: 82 trđ) – xem sổ 811.', dot: dot('#D69A12') }
+      ],
+      checks: [
+        { t:'Doanh thu AMIS lệch bảng kê Delicare 55,2 trđ (0,4 %) – trong ngưỡng 1 %.', dot: dot('#3F8A1C') },
+        { t:'3 dòng sổ 627 chưa phân loại (18,6 trđ) đang tính vào "Sản xuất chung khác".', dot: dot('#D69A12') },
+        { t:'NVL xuất kho Delicare 9.284 trđ / sổ 621 9.300 trđ – lệch 0,2 %.', dot: dot('#3F8A1C') }
+      ],
+      mix,
+      trendDesc: desc, legend, grid, bars, lines, dots, xl,
+      sV: seg(s.mode==='val'), sR: seg(s.mode==='rat'), sM: seg(s.per==='m'), sQ: seg(s.per==='q'),
+      tVal: ()=>this.setState({mode:'val'}), tRat: ()=>this.setState({mode:'rat'}), tM: ()=>this.setState({per:'m'}), tQ: ()=>this.setState({per:'q'}),
+      dtabs: [['rev','Doanh thu theo khách'],['nvl','Nguyên vật liệu theo nhóm'],['cogs','Cơ cấu giá vốn']].map(([k,t])=>({ t, s: tabS(s.tab===k), pick: ()=>this.setState({tab:k}) })),
+      showRev: show('rev'), showNvl: show('nvl'), showCogs: show('cogs'), cust, nvl
+    };
+  }
+}
+
+const C=new Component({});
+const e=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let H=[];const on=f=>{H.push(f);return 'data-a="'+(H.length-1)+'"'};
+function draw(){H=[];const v=C.renderVals();
+document.getElementById('app').innerHTML=`<div class="wrap">
+<div><div style="font-size:13px;color:#5E6853">Điều hành › Bảng điều hành <span style="margin-left:10px;font-size:11px;font-weight:600;color:#8A5A00;background:#FFF4DA;border-radius:999px;padding:2px 8px">MOCKUP ĐỀ XUẤT · số mẫu</span></div><h1 style="margin:2px 0 0;font-size:24px">Bảng điều hành</h1></div>
+<nav style="display:flex;gap:4px;border-bottom:1px solid #E4E9DC;flex-wrap:wrap"><span style="padding:10px 14px;color:#5E6853">Tổng quan</span><span style="padding:10px 14px;color:#5E6853">Chỉ số kinh doanh</span><span style="padding:10px 14px;color:#5E6853">Giá vốn &amp; lãi gộp</span><span style="padding:10px 14px;color:#3A5115;font-weight:600;border-bottom:2px solid #4F6B1F">Kết quả kinh doanh</span></nav>
+<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" style="width:36px;padding:0">‹</button><span class="btn" style="display:inline-flex;align-items:center">📅 31/08/2026</span><button class="btn" style="width:36px;padding:0">›</button><button class="btn">Hôm nay</button><span class="btn" style="display:inline-flex;align-items:center;border-style:dashed;background:#F4F5F1;color:#9AA391">Ca: không chia theo ca</span><span class="btn" style="display:inline-flex;align-items:center">Chi nhánh: Tất cả</span></div>
+<section class="card" style="padding:12px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+<div style="flex:1;min-width:240px"><b style="font-size:17px">Kết quả kinh doanh · tháng 08/2026</b><div style="font-size:12px;color:#5E6853">Đơn vị triệu đồng · rê chuột xem số · so tháng 07/2026 và cùng kỳ 08/2025</div></div>
+<div class="segw"><button ${on(v.setAmis)} style="${v.segA}">Chính thức · AMIS</button><button ${on(v.setEst)} style="${v.segE}">Tạm tính</button></div>
+<span style="font-size:12px;font-weight:600;color:#2E6B12;background:#E9F3DF;border-radius:999px;padding:5px 10px">✓ Kỳ đã khóa · sổ AMIS nhập 05/09</span>
+<div style="position:relative"><button ${on(v.toggleMenu)} style="height:38px;padding:0 14px;border-radius:10px;border:1px solid #DCE2D3;background:#fff;font-weight:600">Thao tác ▾</button>
+<div style="${v.menuStyle}"><div class="menu-i" style="padding:9px 14px;font-weight:600;color:#3A5115">⬆ Nhập sổ AMIS</div><div class="menu-i" style="padding:9px 14px">🗂 Xem số AMIS tháng</div><div class="menu-i" style="padding:9px 14px">⚙ Quy tắc phân loại</div><div style="border-top:1px solid #EEF1E9"></div><div class="menu-i" style="padding:9px 14px">⬇ Xuất Excel</div><div class="menu-i" style="padding:9px 14px">🖨 In PDF</div></div></div>
+</section>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px">${v.kpis.map(k=>`<div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0"><div style="font-size:12px;color:#5E6853">${e(k.label)}</div><div style="display:flex;align-items:baseline;gap:6px"><b style="font-size:24px">${e(k.v)}</b><span style="font-size:12px;color:#5E6853">${e(k.unit)}</span></div><svg width="100%" height="34" viewBox="0 0 160 34" preserveAspectRatio="none"><polyline points="${k.spark}" fill="none" stroke="${k.color}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><div style="display:flex;gap:10px;font-size:12px;flex-wrap:wrap"><span style="${k.m1s}">${e(k.m1)} so T07</span><span style="${k.y1s}">${e(k.y1)} cùng kỳ</span></div></div>`).join('')}</div>
+<div class="two" style="display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start">
+<section class="card" style="overflow:hidden"><div style="display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid #EEF1E9;gap:8px;flex-wrap:wrap"><div><b style="font-size:15px">Báo cáo kết quả kinh doanh</b><div style="font-size:12px;color:#5E6853">Tháng, tháng trước và lũy kế trên cùng một bảng · bấm ▸ để xem chi tiết khoản mục</div></div><button ${on(v.toggleAll)} class="btn" style="height:32px;font-size:13px">${e(v.allText)}</button></div>
+<div style="overflow-x:auto"><table class="pl" style="width:100%;border-collapse:collapse"><thead><tr><th style="text-align:left">Chỉ tiêu</th><th class="num">Tháng 08/2026</th><th class="num">% DT</th><th class="num">Tháng 07</th><th class="num">± so T07</th><th class="num">Lũy kế 2026</th><th class="num">% DT</th></tr></thead><tbody>
+${v.rows.map(r=>`<tr class="${r.cls}" ${on(r.toggle)}><td>${e(r.caret)}${e(r.name)}</td><td class="num">${r.m}</td><td class="num" style="color:#5E6853">${r.mp}</td><td class="num" style="color:#5E6853">${r.p}</td><td class="num" style="${r.chs}">${r.ch}</td><td class="num">${r.y}</td><td class="num" style="color:#5E6853">${r.yp}</td></tr>`).join('')}</tbody></table></div>
+<div style="display:flex;gap:24px;padding:12px 16px;font-size:13px;color:#36402B;background:#FAFBF7;flex-wrap:wrap"><span>ROA tháng <b>1,2 %</b> (quy năm ≈ 14,4 %)</span><span>ROE tháng <b>4,7 %</b> (quy năm ≈ 56 %)</span><span style="color:#5E6853">Theo quý: xem biểu đồ Xu hướng › Theo quý</span></div></section>
+<aside style="display:flex;flex-direction:column;gap:14px">
+<section class="card" style="padding:14px 16px"><b style="font-size:15px">Nhận xét tháng</b>${v.notes.map(n=>`<div style="display:flex;gap:8px;margin-top:10px;font-size:13px;line-height:1.45"><span style="${n.dot}"></span><span>${e(n.t)}</span></div>`).join('')}</section>
+<section class="card" style="padding:14px 16px"><b style="font-size:15px">Đối chiếu số liệu</b>${v.checks.map(n=>`<div style="display:flex;gap:8px;margin-top:10px;font-size:13px;line-height:1.45"><span style="${n.dot}"></span><span>${e(n.t)}</span></div>`).join('')}</section>
+<section class="card" style="padding:14px 16px"><b style="font-size:15px">Cơ cấu giá vốn</b><div style="font-size:12px;color:#5E6853">11.606,9 trđ = 83,7 % doanh thu</div><div style="display:flex;height:14px;border-radius:999px;overflow:hidden;margin:10px 0">${v.mix.map(x=>`<span title="${e(x.n)}" style="${x.bar}"></span>`).join('')}</div>${v.mix.map(x=>`<div style="display:flex;gap:8px;align-items:center;font-size:13px;padding:3px 0"><span style="${x.dot}"></span><span style="flex:1">${e(x.n)}</span><span class="num">${x.v}</span><span class="num" style="width:52px;color:#5E6853">${x.p}</span></div>`).join('')}</section>
+</aside></div>
+<section class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b style="font-size:15px">Xu hướng</b><div style="font-size:12px;color:#5E6853">${e(v.trendDesc)}</div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><div class="segw"><button ${on(v.tVal)} style="${v.sV}">Giá trị</button><button ${on(v.tRat)} style="${v.sR}">Tỷ lệ</button></div><div class="segw"><button ${on(v.tM)} style="${v.sM}">12 tháng</button><button ${on(v.tQ)} style="${v.sQ}">Theo quý</button></div></div></div>
+<div style="display:flex;gap:16px;font-size:12px;color:#36402B;flex-wrap:wrap">${v.legend.map(l=>`<span style="display:inline-flex;gap:6px;align-items:center"><span style="${l.sw}"></span>${e(l.t)}</span>`).join('')}</div>
+<svg width="100%" height="280" viewBox="0 0 1320 280" preserveAspectRatio="none">${v.grid.map(g=>`<line x1="60" x2="1260" y1="${g.y}" y2="${g.y}" stroke="#EEF1E9"/><text x="52" y="${g.ty}" text-anchor="end" font-size="11" fill="#8A9480">${e(g.l)}</text><text x="1268" y="${g.ty}" font-size="11" fill="#8A9480">${e(g.r)}</text>`).join('')}${v.bars.map(b=>`<rect x="${b.x}" y="${b.y}" width="${b.w}" height="${b.h}" rx="3" fill="${b.c}"><title>${e(b.tip)}</title></rect>`).join('')}${v.lines.map(l=>`<polyline points="${l.pts}" fill="none" stroke="${l.c}" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`).join('')}${v.dots.map(d=>`<circle cx="${d.x}" cy="${d.y}" r="3.5" fill="#fff" stroke="${d.c}" stroke-width="2"><title>${e(d.tip)}</title></circle>`).join('')}${v.xl.map(x=>`<text x="${x.x}" y="270" text-anchor="middle" font-size="11" fill="${x.c}">${e(x.t)}</text>`).join('')}</svg></section>
+<section class="card" style="overflow:hidden"><div style="display:flex;gap:4px;padding:0 12px;border-bottom:1px solid #EEF1E9;flex-wrap:wrap">${v.dtabs.map(t=>`<button ${on(t.pick)} style="${t.s}">${e(t.t)}</button>`).join('')}</div>
+<div style="${v.showRev};overflow-x:auto"><table class="dt" style="width:100%;border-collapse:collapse"><thead><tr><th>Khách hàng (gộp nhóm)</th><th style="width:34%">Cơ cấu bữa</th><th class="num">Suất</th><th class="num">Doanh thu</th><th class="num">% tổng</th><th class="num">± so T07</th></tr></thead><tbody>${v.cust.map(c=>`<tr><td><b>${e(c.n)}</b> <span style="${c.tagS}">${e(c.tag)}</span></td><td><div style="display:flex;height:10px;border-radius:999px;overflow:hidden">${c.split.map(s=>`<span title="${e(s.t)}" style="${s.s}"></span>`).join('')}</div></td><td class="num">${c.meals}</td><td class="num"><b>${c.v}</b></td><td class="num" style="color:#5E6853">${c.p}</td><td class="num" style="${c.chs}">${c.ch}</td></tr>`).join('')}</tbody></table>
+<div style="display:flex;gap:16px;padding:10px 14px;font-size:12px;color:#5E6853">${[['Sáng','#E3B04B'],['Trưa','#4F6B1F'],['Tối','#8FB04A'],['Đêm','#2B6CB0']].map(([t,c])=>`<span style="display:inline-flex;gap:6px;align-items:center"><span style="width:10px;height:10px;border-radius:3px;background:${c}"></span>${t}</span>`).join('')}</div></div>
+<div style="${v.showNvl};overflow-x:auto"><table class="dt" style="width:100%;border-collapse:collapse"><thead><tr><th>Nhóm nguyên liệu</th><th style="width:38%">Tháng 08 so tháng 07</th><th class="num">Tháng 08</th><th class="num">Tháng 07</th><th class="num">±</th><th class="num">% lũy kế</th></tr></thead><tbody>${v.nvl.map(g=>`<tr style="${g.rs}"><td>${e(g.n)}</td><td><div style="position:relative;height:16px"><span style="${g.barP}"></span><span style="${g.barC}"></span></div></td><td class="num"><b>${g.v}</b></td><td class="num" style="color:#5E6853">${g.pv}</td><td class="num" style="${g.chs}">${g.ch}</td><td class="num">${g.cum}</td></tr>`).join('')}</tbody></table><div style="padding:10px 14px;font-size:12px;color:#5E6853">Thanh đậm = tháng 08, thanh nhạt = tháng 07 · dòng mờ = ngoài 80 % chi phí · bảng 12 tháng theo nhóm mở bằng nút "Xem 12 tháng"</div></div>
+<div style="${v.showCogs};overflow-x:auto"><table class="dt" style="width:100%;border-collapse:collapse"><thead><tr><th>Khoản mục giá vốn</th><th>Tài khoản</th><th style="width:34%"></th><th class="num">Tháng 08</th><th class="num">% GVHB</th><th class="num">% DT</th></tr></thead><tbody>${v.mix.map(x=>`<tr><td>${e(x.n)}</td><td style="color:#5E6853">${x.acc}</td><td><div style="height:10px;background:#F1F4EC;border-radius:999px"><div style="${x.wide}"></div></div></td><td class="num"><b>${x.v}</b></td><td class="num">${x.p}</td><td class="num" style="color:#5E6853">${x.pd}</td></tr>`).join('')}</tbody></table></div>
+</section></div>`;}
+document.addEventListener('click',ev=>{const t=ev.target.closest('[data-a]');if(t){const f=H[+t.dataset.a];if(f)f();}});
+C.state.menu=false;draw();
+</script></body></html>

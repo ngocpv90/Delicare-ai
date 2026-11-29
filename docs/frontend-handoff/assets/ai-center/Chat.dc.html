@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Trung tâm Agent – Chat với agent</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F8F4}
+a{color:#4F6B1F}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+.ag:hover{background:#FAFCF6}
+</style>
+</helmet>
+<div style="font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: #1C2414; font-size: 14px; max-width: 1440px; margin: 0 auto; padding: 22px 28px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+
+<div><div style="font-size: 13px; color: #5E6853">Điều hành › Trung tâm Agent</div><h1 style="margin: 2px 0 0; font-size: 24px">Chat với agent</h1><div style="color: #5E6853; margin-top: 4px">Agent chỉ trả lời trong phạm vi quyền của anh / chị · mỗi câu trả lời ghi rõ nguồn dữ liệu</div></div>
+
+<nav aria-label="Trung tâm Agent" style="display: flex; gap: 4px; border-bottom: 1px solid #E4E9DC; flex-wrap: wrap">
+<a href="Overview.dc.html" style="padding: 10px 14px; text-decoration: none; color: #5E6853">Tổng quan</a>
+<a href="Chat.dc.html" aria-current="page" style="padding: 10px 14px; text-decoration: none; color: #3A5115; font-weight: 600; border-bottom: 2px solid #4F6B1F">Chat với agent</a>
+<a href="Tasks.dc.html" style="padding: 10px 14px; text-decoration: none; color: #5E6853">Giao việc <span style="background: #FDECEA; color: #A12B1F; border-radius: 999px; padding: 1px 7px; font-size: 12px; font-weight: 600">5</span></a>
+<a href="Flow.dc.html" style="padding: 10px 14px; text-decoration: none; color: #5E6853">Luồng liên phòng</a>
+<a href="#" style="padding: 10px 14px; text-decoration: none; color: #5E6853">Lịch chạy</a>
+<a href="#" style="padding: 10px 14px; text-decoration: none; color: #5E6853">Nhật ký agent</a>
+<a href="#" style="padding: 10px 14px; text-decoration: none; color: #5E6853">Sử dụng &amp; chi phí</a>
+</nav>
+
+<div style="display: grid; grid-template-columns: 300px minmax(0, 1fr) 280px; gap: 16px; align-items: stretch; height: 740px">
+<aside style="background: #fff; border: 1px solid #E4E9DC; border-radius: 16px; overflow: auto">
+<div style="padding: 12px 14px; border-bottom: 1px solid #EEF1E9; font-weight: 600">Agent của tôi</div>
+<sc-for list="{{agents}}" as="a" hint-placeholder-count="8">
+<button class="ag" onClick="{{a.pick}}" style="{{a.row}}">
+<span style="{{a.ring}}"><svg width="22" height="22" viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="9" width="26" height="22" rx="9" fill="#fff" stroke="{{a.color}}" stroke-width="2"></rect><rect x="11" y="14" width="18" height="10" rx="5" fill="#1F2A1A"></rect><path d="M14 19.5q2-2.5 4 0M22 19.5q2-2.5 4 0" stroke="{{a.eye}}" stroke-width="2" fill="none"></path></svg></span>
+<span style="flex: 1; min-width: 0; text-align: left"><b style="display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{a.name}}</b><span style="display: block; font-size: 12px; color: #5E6853; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{a.sub}}</span></span>
+<span style="{{a.dot}}"></span>
+</button>
+</sc-for>
+</aside>
+
+<section style="background: #fff; border: 1px solid #E4E9DC; border-radius: 16px; display: flex; flex-direction: column; min-width: 0">
+<div style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #EEF1E9">
+<b style="font-size: 15px">{{cur.name}}</b><span style="font-size: 12px; color: #5E6853">{{cur.sub}}</span><span style="flex: 1"></span>
+<span style="font-size: 12px; color: #2E6B12; background: #E9F3DF; border-radius: 999px; padding: 3px 10px; font-weight: 600">Chỉ đọc</span>
+</div>
+<div style="flex: 1; overflow: auto; padding: 16px; display: flex; flex-direction: column; gap: 14px; background: #FBFCF9">
+<sc-for list="{{msgs}}" as="m" hint-placeholder-count="4">
+<div style="{{m.wrap}}"><div style="{{m.bubble}}">{{m.t}}<sc-for list="{{m.src}}" as="s" hint-placeholder-count="0"><span style="display: inline-block; margin: 8px 6px 0 0; font-size: 12px; background: #EEF4E4; color: #3A5115; border-radius: 6px; padding: 2px 8px">{{s}}</span></sc-for></div></div>
+</sc-for>
+</div>
+<div style="padding: 10px 16px 0; display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{cur.asks}}" as="q" hint-placeholder-count="3"><button onClick="{{q.go}}" style="padding: 7px 12px; border-radius: 999px; border: 1px solid #DCE6CF; background: #F6F8F2; color: #36402B; font-size: 12px">{{q.t}}</button></sc-for></div>
+<div style="display: flex; gap: 8px; padding: 12px 16px 16px">
+<input aria-label="Câu hỏi" value="{{draft}}" onInput="{{typed}}" placeholder="Hỏi {{cur.name}}…" style="flex: 1; height: 44px; border: 1px solid #DCE2D3; border-radius: 10px; padding: 0 14px; font-size: 14px">
+<button onClick="{{send}}" style="height: 44px; padding: 0 18px; border-radius: 10px; border: 0; background: #4F6B1F; color: #fff; font-weight: 600">Gửi</button>
+</div>
+</section>
+
+<aside style="display: flex; flex-direction: column; gap: 14px">
+<section style="background: #fff; border: 1px solid #E4E9DC; border-radius: 14px; padding: 14px 16px">
+<h2 style="margin: 0 0 8px; font-size: 15px">Agent này làm được</h2>
+<sc-for list="{{cur.can}}" as="c" hint-placeholder-count="4"><div style="padding: 5px 0; color: #36402B; font-size: 13px">✓ {{c}}</div></sc-for>
+</section>
+<section style="background: #fff; border: 1px solid #E4E9DC; border-radius: 14px; padding: 14px 16px; font-size: 13px; color: #36402B; line-height: 1.5">
+<h2 style="margin: 0 0 8px; font-size: 15px; color: #1C2414">Giới hạn</h2>
+Không xem số liệu ngoài quyền (giá vốn, lương…). Lệnh ghi (tạo phiếu, đổi trạng thái) đợt 1 chưa mở – agent chỉ đề xuất và dẫn link màn hình.
+</section>
+<section style="background: #fff; border: 1px solid #E4E9DC; border-radius: 14px; padding: 14px 16px; font-size: 13px">
+<h2 style="margin: 0 0 8px; font-size: 15px">Cũng có trên bot</h2>
+<div style="color: #36402B">Telegram / Zalo · lịch sử chat đồng bộ với web</div>
+</section>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+const A = [
+ ['VI','Vivi – Điều hành','Ban giám đốc, mọi người','ok','#B7791F',['Tóm tắt tình hình hôm nay','Bước nào trong luồng đang kẹt?','Việc nào quá hạn?'],['Bản tin sáng / cuối ngày','KPI toàn công ty','Chuyển câu hỏi cho agent phòng ban','Tóm tắt việc chờ duyệt']],
+ ['KH','Kho','Thủ kho, trưởng kho','key','#2B6CB0',['Lô nào hết hạn trong 3 ngày?','Nguyên liệu dưới định mức'],['Tồn kho theo kho / lô','Lô cận hạn, hết hạn','Truy xuất lô','Nhu cầu nguyên liệu']],
+ ['BE','Bếp','Trưởng ca, tổ trưởng','key','#C05621',['Tiến độ ca trưa','Mẻ nào đang trễ?'],['Tiến độ mẻ / công đoạn','Thực đơn ngày','Hao hụt']],
+ ['QA','ATTP & Truy xuất','QA, trưởng bếp','ok','#2F855A',['Nhiệt độ kho lạnh','Lô đang tạm giữ'],['Truy xuất lô / mẻ','Nhật ký nhiệt độ','Phản ánh, lô tạm giữ']],
+ ['TT','Thủ thư tri thức','Mọi người','ok','#6B46C1',['SOP làm lạnh nhanh','Sự cố tương tự tháng trước'],['Tìm SOP, quy trình','Tìm tiền lệ sự cố','Không mở tài liệu Ban giám đốc']],
+ ['KD','Kinh doanh','Đợt 2 – chưa bật','off','#C53030',[],['Đơn hàng ngày','Khách chưa chốt']],
+ ['TM','Mua hàng','Đợt 2 – chưa bật','off','#B7791F',[],['Đơn mua NCC']],
+ ['NS','Nhân sự','Đợt 2 – chưa bật','off','#5A67D8',[],['Chấm công ngày']]
+];
+const SEED = [
+ { me: true, t: 'Tóm tắt tình hình hôm nay' },
+ { me: false, t: 'Hôm nay 28/11: bếp đạt 22 / 26 mẻ ca trưa, 0 sự cố ATTP. Cần chú ý: 18 lô hết hạn còn trong kho (đã giao Thủ kho), 7 nguyên liệu dưới định mức, chưa có đơn giao 29/11 – cần chốt trước 20:00. 2 phiếu chờ anh duyệt.', src: ['Mẻ nấu', 'Tồn kho', 'Đơn đặt suất', 'Phê duyệt'] },
+ { me: true, t: 'Bước nào trong luồng đang kẹt?' },
+ { me: false, t: 'Luồng QT-SX-01 ngày 29/11 có 2 bước "Có vấn đề": (1) Nhận & chốt đơn – chưa có đơn; (2) Thực đơn – chưa lập. Bước 5 Nguyên liệu "Cần chú ý". Em đã giao việc cho Kinh doanh và Kho.', src: ['Luồng liên phòng', 'Giao việc'] }
+];
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { cur: 'VI', draft: '', msgs: SEED }; }
+  ask(t) { if (!t) return; this.setState({ draft: '', msgs: this.state.msgs.concat({ me: true, t }, { me: false, t: '(Bản mẫu) Agent sẽ trả lời từ dữ liệu trong quyền của anh / chị và ghi nguồn bên dưới.', src: ['Nhật ký agent'] }) }); }
+  renderVals() {
+    const s = this.state;
+    const agents = A.map(r => { const on = r[3] !== 'off'; const sel = s.cur === r[0];
+      return { id: r[0], name: r[1], sub: r[2], color: r[4], eye: on ? '#7CE0A8' : '#9AA391',
+        asks: r[5].map(t => ({ t, go: () => this.ask(t) })), can: r[6],
+        pick: () => on && this.setState({ cur: r[0], msgs: r[0] === 'VI' ? SEED : [] }),
+        ring: 'width:36px;height:36px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;background:' + r[4] + '14;border:2px solid ' + (on ? r[4] : '#D5DACD') + (on ? '' : ';filter:grayscale(1);opacity:.7'),
+        dot: 'width:8px;height:8px;flex:none;border-radius:50%;background:' + (r[3] === 'ok' ? '#3F8A1C' : r[3] === 'key' ? '#D69A12' : '#C9CFC0'),
+        row: 'width:100%;display:flex;align-items:center;gap:10px;padding:10px 14px;border:0;border-bottom:1px solid #F1F4EC;font-size:14px;color:#1C2414;' + (sel ? 'background:#F4F8EC;box-shadow:inset 3px 0 0 #4F6B1F' : 'background:#fff') + (on ? '' : ';cursor:not-allowed;opacity:.75') };
+    });
+    return {
+      agents, cur: agents.find(a => a.id === s.cur), draft: s.draft,
+      typed: e => this.setState({ draft: e.target.value }),
+      send: () => this.ask(s.draft.trim()),
+      msgs: s.msgs.map(m => ({ t: m.t, src: m.src || [],
+        wrap: 'display:flex;justify-content:' + (m.me ? 'flex-end' : 'flex-start'),
+        bubble: 'max-width:78%;padding:10px 14px;border-radius:14px;line-height:1.5;' + (m.me ? 'background:#4F6B1F;color:#fff;border-bottom-right-radius:4px' : 'background:#fff;border:1px solid #E4E9DC;color:#1C2414;border-bottom-left-radius:4px') }))
+    };
+  }
+}
+</script>
+</body>
+</html>

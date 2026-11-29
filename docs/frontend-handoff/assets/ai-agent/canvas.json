@@ -109,6 +109,32 @@
       "w": 390,
       "h": 844,
       "title": "Zalo OA – khách hàng (đợt 4)"
+    },
+    "Help.dc.html": {
+      "x": 0,
+      "y": 3700,
+      "w": 1440,
+      "h": 1000,
+      "title": "Web – Nút ? hướng dẫn ngay tại màn (Nhận hàng)",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Guides.dc.html": {
+      "x": 1520,
+      "y": 3700,
+      "w": 1440,
+      "h": 1060,
+      "title": "Web – Thư viện hướng dẫn sử dụng",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "HelpMobile.dc.html": {
+      "x": 3040,
+      "y": 3700,
+      "w": 390,
+      "h": 844,
+      "title": "Điện thoại – hướng dẫn tại màn",
+      "is_interactive": true
     }
   },
   "order": [
@@ -123,7 +149,10 @@
     "AgentDetail.dc.html",
     "AgentLog.dc.html",
     "BotOps.dc.html",
-    "Zalo.dc.html"
+    "Zalo.dc.html",
+    "Help.dc.html",
+    "Guides.dc.html",
+    "HelpMobile.dc.html"
   ],
   "notes": {
     "t1": {

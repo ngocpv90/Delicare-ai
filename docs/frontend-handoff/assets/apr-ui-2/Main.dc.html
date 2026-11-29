@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Phê duyệt – danh sách mở rộng tại chỗ</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F8F4}
+a{color:#4F6B1F}a:hover{color:#3A5115}
+button,input,textarea{font-family:inherit}
+</style>
+</helmet>
+<div style="font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: #263238; font-size: 14px; display: flex; flex-wrap: wrap; min-height: 1500px">
+<nav aria-label="Menu chính" style="flex: 1 1 232px; max-width: 256px; background: #fff; border-right: 1px solid #E8ECE5; padding: 18px 12px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 4px 10px 16px"><span style="width: 32px; height: 32px; border-radius: 8px; background: #91AF42; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center">D</span><b style="font-size: 17px">DELI-CARE</b></div>
+<sc-for list="{{side}}" as="m" hint-placeholder-count="11"><a href="#" style="{{m.st}}">{{m.t}}</a></sc-for>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 22px 28px 90px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; max-width: 1180px">
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap">
+<div><div style="color: #607D6B; font-size: 13px">Điều hành › Phê duyệt</div><h1 style="margin: 4px 0 0; font-size: 20px">Phê duyệt</h1>
+<div style="color: #546E7A; margin-top: 4px">Duyệt ngay trên dòng, chọn nhiều để duyệt một lần. Bấm "Xem chi tiết" khi cần đọc kỹ.</div></div>
+<label style="display: flex; align-items: center; gap: 8px; background: #fff; border: 1px solid #D9E0D4; border-radius: 8px; padding: 0 12px; height: 38px; min-width: 300px"><span style="color: #607D6B; font-size: 13px">Tìm</span><input placeholder="Số chứng từ, khách, NCC, người gửi" style="border: 0; outline: 0; font-size: 14px; flex: 1"></label>
+</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4"><div style="background: #fff; border: 1px solid #E8ECE5; border-radius: 12px; padding: 14px 16px"><div style="color: #607D6B; font-size: 13px">{{k.t}}</div><div style="font-size: 22px; font-weight: 700; margin-top: 4px; {{k.st}}">{{k.v}}</div></div></sc-for>
+</div>
+<section style="background: #fff; border: 1px solid #E8ECE5; border-radius: 12px; overflow: hidden">
+<nav aria-label="Các tab" style="display: flex; gap: 4px; border-bottom: 1px solid #E8ECE5; padding: 0 12px">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="4"><button aria-current="{{t.cur}}" style="{{t.st}}">{{t.t}}</button></sc-for>
+</nav>
+<div style="display: flex; gap: 6px; flex-wrap: wrap; padding: 12px 14px; border-bottom: 1px solid #F0F3EE"><sc-for list="{{chips}}" as="c" hint-placeholder-count="6"><button onClick="{{c.pick}}" style="{{c.st}}">{{c.t}} <b>{{c.n}}</b></button></sc-for></div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #FAFBF8; border-bottom: 1px solid #E8ECE5; font-size: 13px; color: #455A64">
+<label style="display: flex; align-items: center; gap: 10px; cursor: pointer"><input type="checkbox" checked="{{allOn}}" onChange="{{toggleAll}}" style="width: 18px; height: 18px; accent-color: #4F6B1F">Chọn tất cả {{count}} yêu cầu đang lọc</label>
+<span style="flex: 1"></span><span style="color: #607D6B">Xếp: quá hạn → sắp hết hạn → cũ nhất</span></div>
+
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="7">
+<article style="{{r.box}}">
+<div style="display: flex; align-items: center; gap: 12px; padding: 12px 16px; flex-wrap: wrap">
+<input type="checkbox" checked="{{r.on}}" onChange="{{r.pick}}" aria-label="Chọn yêu cầu {{r.no}}" style="width: 18px; height: 18px; accent-color: #4F6B1F; flex: none">
+<div style="flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<div style="display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap"><b>{{r.type}}</b><span style="font-size: 12px; color: #607D6B">{{r.no}}</span><span style="{{r.flagSt}}">{{r.flag}}</span></div>
+<div style="color: #37474F">{{r.title}}</div>
+<div style="font-size: 12px; color: #607D6B">{{r.by}} · gửi {{r.at}} · cấp {{r.step}}</div>
+</div>
+<span style="{{r.dueSt}}">{{r.due}}</span>
+<div style="display: flex; gap: 6px; flex: none">
+<button onClick="{{r.tog}}" aria-expanded="{{r.open}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #D9E0D4; background: #fff; font-size: 13px; font-weight: 600; color: #263238; cursor: pointer; white-space: nowrap">{{r.more}}</button>
+<button onClick="{{r.rej}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #E7B4AE; background: #fff; color: #A5281B; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap">Từ chối</button>
+<button onClick="{{r.ok}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: #4F6B1F; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap">{{r.okText}}</button>
+</div>
+</div>
+<sc-if value="{{r.open}}" hint-placeholder-val="{{ false }}">
+<div style="margin: 0 16px 14px 46px; padding: 14px 16px; background: #F9FAF7; border: 1px solid #E8ECE5; border-radius: 10px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; gap: 16px"><div style="flex: 1 1 300px"><div style="font-size: 12px; color: #607D6B">Vì sao cần duyệt</div><div>{{r.why}}</div></div>
+<sc-if value="{{r.warn}}" hint-placeholder-val="{{ false }}"><div style="flex: 1 1 300px; background: #FFF6EE; border: 1px solid #F6D2B4; border-radius: 8px; padding: 8px 12px; color: #8A3E0B"><div style="font-size: 12px; font-weight: 600">Cảnh báo</div><sc-for list="{{r.warns}}" as="w" hint-placeholder-count="1"><div>• {{w}}</div></sc-for></div></sc-if></div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px 16px; font-size: 13px"><sc-for list="{{r.info}}" as="x" hint-placeholder-count="4"><div><div style="color: #607D6B; font-size: 12px">{{x.l}}</div><div style="font-weight: 500">{{x.v}}</div></div></sc-for></div>
+<sc-if value="{{r.hasLines}}" hint-placeholder-val="{{ false }}"><div style="overflow-x: auto; border: 1px solid #E8ECE5; border-radius: 8px; background: #fff"><table style="width: 100%; border-collapse: collapse; font-size: 13px"><thead><tr><sc-for list="{{r.heads}}" as="h" hint-placeholder-count="4"><th style="text-align: left; font-weight: 600; color: #546E7A; font-size: 12px; padding: 8px 10px; border-bottom: 1px solid #E8ECE5">{{h}}</th></sc-for></tr></thead><tbody><sc-for list="{{r.lines}}" as="ln" hint-placeholder-count="3"><tr><sc-for list="{{ln}}" as="c" hint-placeholder-count="4"><td style="padding: 8px 10px; border-bottom: 1px solid #F0F3EE">{{c}}</td></sc-for></tr></sc-for></tbody></table></div></sc-if>
+<div style="display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap"><label style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #455A64">Ý kiến (bắt buộc khi từ chối)<textarea rows="2" style="border: 1px solid #D9E0D4; border-radius: 8px; padding: 8px 10px; font-size: 14px; resize: vertical"></textarea></label>
+<sc-if value="{{r.warn}}" hint-placeholder-val="{{ false }}"><label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #8A3E0B; height: 36px"><input type="checkbox" checked="{{r.seen}}" onChange="{{r.see}}" style="width: 18px; height: 18px; accent-color: #F07825">Tôi đã xem cảnh báo</label></sc-if>
+<a href="#" style="font-size: 13px; font-weight: 600; height: 36px; display: flex; align-items: center">Mở chứng từ ↗</a></div>
+</div>
+</sc-if>
+</article>
+</sc-for>
+<sc-if value="{{empty}}" hint-placeholder-val="{{ false }}"><div style="padding: 40px; text-align: center; color: #3A5115; font-weight: 600">Không còn yêu cầu nào chờ anh / chị duyệt.</div></sc-if>
+</section>
+<sc-if value="{{toast}}" hint-placeholder-val="{{ false }}"><div role="status" style="align-self: center; background: #263238; color: #fff; border-radius: 8px; padding: 10px 16px; font-size: 13px">{{toastText}}</div></sc-if>
+</main>
+<sc-if value="{{hasPick}}" hint-placeholder-val="{{ true }}">
+<div style="position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: center; padding: 12px; pointer-events: none">
+<div style="pointer-events: auto; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: #fff; border: 1px solid #D9E0D4; border-radius: 12px; box-shadow: 0 10px 28px rgba(38,50,56,.18); padding: 10px 14px; max-width: 920px; width: 100%; box-sizing: border-box">
+<b>Đã chọn {{picked}} yêu cầu</b><span style="{{pickWarnSt}}">{{pickWarn}}</span><span style="flex: 1"></span>
+<button onClick="{{clear}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #D9E0D4; background: #fff; font-size: 13px; font-weight: 600; color: #263238; cursor: pointer; white-space: nowrap">Bỏ chọn</button><button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #E7B4AE; background: #fff; color: #A5281B; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap">Từ chối {{picked}}…</button><button onClick="{{bulkOk}}" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 0; background: #4F6B1F; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap">Duyệt {{picked}}</button>
+</div></div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+const DATA = [
+ { id: 1, type: 'Tài khoản mới', mod: 'Quản trị hệ thống', no: 'TK-261129-0004', title: 'Cấp tài khoản cho Nguyễn Thị Lan – Thủ kho ca sáng', by: 'Trần Minh Huy (Nhân sự)', at: '07:02 hôm nay', step: '1/1', due: 'Còn 20 giờ', dueC: 'ok', why: 'Nhân viên mới được duyệt hồ sơ, cần tài khoản để chấm công và dùng bot Vận hành.', info: [['Nhân viên', 'Nguyễn Thị Lan'], ['Bộ phận', 'Kho'], ['Nhóm quyền', 'Thủ kho'], ['Tên đăng nhập', 'lan.nt']] },
+ { id: 2, type: 'Tài khoản mới', mod: 'Quản trị hệ thống', no: 'TK-261129-0005', title: 'Cấp tài khoản cho Lê Văn Phúc – Phụ bếp', by: 'Trần Minh Huy (Nhân sự)', at: '07:03 hôm nay', step: '1/1', due: 'Còn 20 giờ', dueC: 'ok', why: 'Nhân viên mới, cần tài khoản chấm công.', info: [['Nhân viên', 'Lê Văn Phúc'], ['Bộ phận', 'Bếp'], ['Nhóm quyền', 'Nhân viên bếp'], ['Tên đăng nhập', 'phuc.lv']] },
+ { id: 3, type: 'Đơn mua hàng', mod: 'Mua hàng', no: 'PO-261128-0007', title: 'Rau Củ Đà Lạt Xanh – 9 nguyên liệu, giao 30/11', by: 'Phạm Thu Hà (Mua hàng)', at: '28/11 16:40', step: '2/2', due: 'Quá hạn 3 giờ', dueC: 'over', why: 'Giá trị ≥ ngưỡng duyệt Giám đốc.', warns: ['Giá cà rốt cao hơn bảng giá NCC 12%', 'Giá trị 58,4 triệu ≥ ngưỡng Giám đốc'], info: [['NCC', 'Rau Củ Đà Lạt Xanh'], ['Giá trị', '58.400.000 ₫'], ['Ngày cần', '30/11/2026'], ['Số dòng', '9']], heads: ['Nguyên liệu', 'Số lượng', 'Đơn giá', 'So bảng giá'], lines: [['Cải thìa', '60 kg', '18.000 ₫', '0%'], ['Cà rốt', '45 kg', '24.600 ₫', '+12%'], ['Nấm đông cô', '12 kg', '165.000 ₫', '0%']] },
+ { id: 4, type: 'Đơn xin nghỉ', mod: 'Nhân sự', no: 'NP-261128-0012', title: 'Võ Thị Mai – nghỉ phép 02/12 (1 ngày)', by: 'Võ Thị Mai', at: '28/11 19:15', step: '1/1', due: 'Còn 2 ngày', dueC: 'ok', why: 'Nghỉ phép năm, còn 6 ngày phép.', info: [['Ngày nghỉ', '02/12/2026'], ['Loại', 'Phép năm'], ['Ca', 'Sáng'], ['Người thay', 'Đinh Văn Toàn']] },
+ { id: 5, type: 'Đổi ca', mod: 'Nhân sự', no: 'DC-261128-0003', title: 'Đinh Văn Toàn đổi ca sáng 01/12 với Hồ Văn Nam', by: 'Đinh Văn Toàn', at: '28/11 20:01', step: '1/1', due: 'Còn 1 ngày', dueC: 'soon', why: 'Hai người cùng tổ, đủ định biên.', info: [['Ngày', '01/12/2026'], ['Ca', 'Sáng ↔ Chiều'], ['Tổ', 'Sơ chế'], ['Định biên', 'Đủ']] },
+ { id: 6, type: 'Kiểm kê', mod: 'Kho', no: 'KK-261128-0002', title: 'Kiểm kê kho lạnh cuối tuần – chênh lệch 14 mặt hàng', by: 'Nguyễn Văn Bình (Kho)', at: '28/11 17:30', step: '1/2', due: 'Còn 5 giờ', dueC: 'soon', why: 'Phiếu kiểm kê có chênh lệch cần duyệt điều chỉnh tồn.', warns: ['Chênh lệch giá trị 3,2 triệu ₫ (vượt ngưỡng 2 triệu)'], info: [['Kho', 'Kho lạnh'], ['Mặt hàng lệch', '14'], ['Giá trị lệch', '−3.200.000 ₫'], ['Người kiểm', '2 người']], heads: ['Nguyên liệu', 'Sổ', 'Thực tế', 'Lệch'], lines: [['Thịt heo nạc', '42 kg', '40,5 kg', '−1,5 kg'], ['Cá basa phi lê', '30 kg', '28 kg', '−2 kg']] },
+ { id: 7, type: 'Sửa đơn sau chốt', mod: 'Kinh doanh', no: 'DH-261129-0031', title: 'Công ty May Hòa Thọ – tăng 25 suất trưa 30/11', by: 'Lý Gia Bảo (Kinh doanh)', at: '06:55 hôm nay', step: '1/1', due: 'Còn 8 giờ', dueC: 'ok', why: 'Sửa đơn sau giờ chốt 20:00.', info: [['Khách', 'May Hòa Thọ'], ['Ngày ăn', '30/11/2026'], ['Thay đổi', '320 → 345 suất'], ['Ảnh hưởng', 'Đủ nguyên liệu']] }];
+const DUE = { over: 'background:#FDECEA;color:#A5281B', soon: 'background:#FFF6EE;color:#8A3E0B', ok: 'background:#F0F3EE;color:#455A64' };
+const CHIP = 'height:32px;padding:0 12px;border-radius:16px;font-size:13px;cursor:pointer;border:1px solid ';
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { done: [], pick: [2], open: 3, seen: [], g: '', toast: '' }; }
+  renderVals() {
+    const s = this.state, live = DATA.filter(d => !s.done.includes(d.id)), list = live.filter(d => !s.g || d.mod === s.g);
+    const set = (k, id, on) => (on ? [...new Set([...s[k], id])] : s[k].filter(x => x !== id));
+    const approve = ids => this.setState({ done: [...s.done, ...ids], pick: s.pick.filter(x => !ids.includes(x)), open: ids.includes(s.open) ? 0 : s.open, toast: 'Đã duyệt ' + ids.length + ' yêu cầu' });
+    const mods = [...new Set(live.map(d => d.mod))];
+    const pickedRows = live.filter(d => s.pick.includes(d.id)), pw = pickedRows.filter(d => d.warns).length;
+    return {
+      side: ['Việc của tôi', 'Điều hành', 'Kinh doanh', 'Thực đơn & Món ăn', 'Mua hàng', 'Kho', 'Sản xuất', 'Chất lượng & ATTP', 'Đóng gói & Giao hàng', 'Nhân sự', 'Kế toán'].map(t => ({ t, st: 'text-decoration:none;padding:0 12px;height:40px;display:flex;align-items:center;border-radius:8px;' + (t === 'Điều hành' ? 'background:#EFF5E5;color:#3A5115;font-weight:600' : 'color:#455A64') })),
+      kpis: [['Chờ tôi duyệt', live.length, ''], ['Quá hạn', live.filter(d => d.dueC === 'over').length, 'color:#A5281B'], ['Có cảnh báo', live.filter(d => d.warns).length, 'color:#8A3E0B'], ['Đã duyệt hôm nay', 12 + s.done.length, 'color:#3A5115']].map(k => ({ t: k[0], v: k[1], st: k[2] })),
+      tabs: [['Chờ tôi duyệt (' + live.length + ')', 1], ['Tôi đã gửi', 0], ['Tôi đã duyệt', 0], ['Tất cả', 0]].map(t => ({ t: t[0], cur: t[1] ? 'page' : 'false', st: 'height:44px;padding:0 14px;border:0;background:none;font-size:14px;cursor:pointer;border-bottom:2px solid ' + (t[1] ? '#4F6B1F;color:#3A5115;font-weight:700' : 'transparent;color:#546E7A') })),
+      chips: [['', 'Tất cả', live.length], ...mods.map(m => [m, m, live.filter(d => d.mod === m).length])].map(c => ({ t: c[1], n: c[2], pick: () => this.setState({ g: c[0] }), st: CHIP + (s.g === c[0] ? '#4F6B1F;background:#EFF5E5;color:#3A5115;font-weight:600' : '#D9E0D4;background:#fff;color:#455A64') })),
+      count: list.length, allOn: list.length > 0 && list.every(d => s.pick.includes(d.id)),
+      toggleAll: e => this.setState({ pick: e.target.checked ? list.map(d => d.id) : [] }),
+      rows: list.map(d => {
+        const open = s.open === d.id, warn = !!d.warns, seen = s.seen.includes(d.id);
+        return { ...d, open, warn, seen, on: s.pick.includes(d.id), hasLines: !!d.lines, warns: d.warns || [], heads: d.heads || [], lines: d.lines || [],
+          info: d.info.map(x => ({ l: x[0], v: x[1] })), more: open ? 'Ẩn chi tiết ▴' : 'Xem chi tiết ▾',
+          flag: warn ? '⚠ ' + d.warns.length + ' cảnh báo' : '✓ Bình thường', flagSt: 'font-size:12px;font-weight:600;border-radius:10px;padding:2px 8px;' + (warn ? 'background:#FFF6EE;color:#8A3E0B' : 'background:#EFF5E5;color:#3A5115'),
+          dueSt: 'flex:none;font-size:12px;font-weight:600;border-radius:10px;padding:4px 10px;' + DUE[d.dueC],
+          box: 'border-bottom:1px solid #EEF1EC;' + (open ? 'background:#FCFDFB;box-shadow:inset 3px 0 0 #4F6B1F' : 'background:#fff'),
+          okText: warn && !(open && seen) ? 'Xem & duyệt' : 'Duyệt',
+          pick: e => this.setState({ pick: set('pick', d.id, e.target.checked) }),
+          see: e => this.setState({ seen: set('seen', d.id, e.target.checked) }),
+          tog: () => this.setState({ open: open ? 0 : d.id }),
+          rej: () => this.setState({ open: d.id }),
+          ok: () => (warn && !(open && seen) ? this.setState({ open: d.id }) : approve([d.id])) };
+      }),
+      empty: !list.length, picked: s.pick.filter(id => live.some(d => d.id === id)).length, hasPick: pickedRows.length > 0,
+      pickWarn: pw ? pw + ' yêu cầu có cảnh báo – sẽ hỏi xác nhận đã xem' : 'Không có cảnh báo', pickWarnSt: 'font-size:13px;' + (pw ? 'color:#8A3E0B' : 'color:#607D6B'),
+      clear: () => this.setState({ pick: [] }), bulkOk: () => approve(pickedRows.filter(d => !d.warns).map(d => d.id)),
+      toast: !!s.toast, toastText: s.toast
+    };
+  }
+}
+</script>
+</body>
+</html>

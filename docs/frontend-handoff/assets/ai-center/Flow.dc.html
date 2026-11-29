@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Trung tâm Agent – Luồng liên phòng</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F8F4}
+a{color:#4F6B1F}a:hover{color:#3A5115}
+button{font-family:inherit;cursor:pointer}
+.step:hover{border-color:#B9CB9A}
+</style>
+</helmet>
+<div style="font-family: 'Be Vietnam Pro', system-ui, sans-serif; color: #1C2414; font-size: 14px; max-width: 1440px; margin: 0 auto; padding: 22px 28px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+<div><div style="font-size: 13px; color: #5E6853">Điều hành › Trung tâm Agent</div><h1 style="margin: 2px 0 0; font-size: 24px">Luồng liên phòng</h1><div style="color: #5E6853; margin-top: 4px">Quy trình QT-SX-01 từ đơn hàng đến báo cáo · trạng thái từng bước tính từ dữ liệu · bước kẹt tự sinh việc cho agent phòng đó</div></div>
+<div style="display: flex; gap: 8px; align-items: center">
+<button aria-label="Ngày trước" style="width: 40px; height: 40px; border-radius: 10px; border: 1px solid #DCE2D3; background: #fff">‹</button>
+<span style="height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #DCE2D3; background: #fff; display: inline-flex; align-items: center; font-weight: 600">Thứ Bảy, 29/11/2026</span>
+<button aria-label="Ngày sau" style="width: 40px; height: 40px; border-radius: 10px; border: 1px solid #DCE2D3; background: #fff">›</button>
+</div>
+</div>
+
+<nav aria-label="Trung tâm Agent" style="display: flex; gap: 4px; border-bottom: 1px solid #E4E9DC; flex-wrap: wrap">
+<a href="Overview.dc.html" style="padding: 10px 14px; text-decoration: none; color: #5E6853">Tổng quan</a>
+<a href="Chat.dc.html" style="padding: 10px 14px; text-decoration: none; color: #5E6853">Chat với agent</a>
+<a href="Tasks.dc.html" style="padding: 10px 14px; text-decoration: none; color: #5E6853">Giao việc <span style="background: #FDECEA; color: #A12B1F; border-radius: 999px; padding: 1px 7px; font-size: 12px; font-weight: 600">5</span></a>
+<a href="Flow.dc.html" aria-current="page" style="padding: 10px 14px; text-decoration: none; color: #3A5115; font-weight: 600; border-bottom: 2px solid #4F6B1F">Luồng liên phòng</a>
+<a href="#" style="padding: 10px 14px; text-decoration: none; color: #5E6853">Lịch chạy</a>
+<a href="#" style="padding: 10px 14px; text-decoration: none; color: #5E6853">Nhật ký agent</a>
+<a href="#" style="padding: 10px 14px; text-decoration: none; color: #5E6853">Sử dụng &amp; chi phí</a>
+</nav>
+
+<div style="display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: #36402B; align-items: center">
+<sc-for list="{{legend}}" as="l" hint-placeholder-count="5"><span style="display: inline-flex; align-items: center; gap: 6px"><span style="{{l.dot}}"></span>{{l.t}} <b>{{l.n}}</b></span></sc-for>
+<span style="flex: 1"></span><span style="color: #5E6853">Cập nhật 17:23</span>
+</div>
+
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 16px; align-items: start">
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="12">
+<button class="step" onClick="{{s.pick}}" style="{{s.card}}">
+<span style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><span style="font-size: 12px; color: #5E6853">Bước {{s.n}}</span><span style="{{s.chip}}">{{s.stText}}</span></span>
+<b style="font-size: 15px">{{s.name}}</b>
+<span style="font-size: 12px; color: #5E6853">{{s.dept}} · agent {{s.agent}}</span>
+<span style="{{s.noteStyle}}">{{s.note}}</span>
+</button>
+</sc-for>
+</div>
+
+<aside style="background: #fff; border: 1px solid #DCE6CF; border-radius: 16px; padding: 16px 18px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px"><div><div style="font-size: 12px; color: #5E6853">Bước {{cur.n}} · {{cur.dept}}</div><b style="font-size: 17px">{{cur.name}}</b></div><span style="{{cur.chip}}">{{cur.stText}}</span></div>
+<div style="background: #F6F8F2; border-radius: 10px; padding: 10px 12px; color: #36402B">{{cur.note}}</div>
+<div style="font-size: 13px; font-weight: 600">Chuỗi xử lý hôm nay</div>
+<div style="display: flex; flex-direction: column">
+<sc-for list="{{cur.chain}}" as="c" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: 46px 16px minmax(0, 1fr); gap: 8px; align-items: start; padding-bottom: 12px">
+<span style="font-size: 12px; color: #5E6853">{{c.t}}</span>
+<span style="{{c.dot}}"></span>
+<span><b>{{c.k}}</b> · <span style="color: #36402B">{{c.x}}</span></span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button style="height: 38px; padding: 0 14px; border-radius: 9px; border: 1px solid #DCE2D3; background: #fff; font-weight: 600">Mở màn {{cur.screen}} ↗</button>
+<a href="Chat.dc.html" style="height: 38px; padding: 0 14px; border-radius: 9px; background: #EEF4E4; color: #3A5115; font-weight: 600; display: inline-flex; align-items: center; text-decoration: none">Hỏi agent {{cur.agent}}</a>
+<a href="Tasks.dc.html" style="{{cur.taskBtn}}">Xem việc đã sinh</a>
+</div>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+const S = [
+ [1,'Nhận & chốt đơn','Kinh doanh','Kinh doanh','bad','Chưa có đơn giao 29/11 – sắp khóa đơn 20:00','Đơn đặt suất'],
+ [2,'Thực đơn','Bếp / Kinh doanh','Kế hoạch SX','bad','Chưa lập thực đơn ngày 29/11','Thực đơn tuần'],
+ [3,'Đổi món chờ khách','Kinh doanh','Kinh doanh','ok','Không có đề xuất chờ','Thực đơn riêng'],
+ [4,'Kế hoạch sản xuất','Bếp','Kế hoạch SX','run','Tự lập lúc 20:00 sau khi khóa đơn','Kế hoạch sản xuất'],
+ [5,'Nguyên liệu & thiếu hụt','Kho','Kho','warn','7 nguyên liệu dưới định mức · 18 lô hết hạn','Tồn kho'],
+ [6,'Mua hàng (PO)','Mua hàng','Mua hàng','ok','0 PO đang mở · NCC Mầu Rau củ 3 hết chứng nhận','Đơn mua hàng'],
+ [7,'Sản xuất','Bếp','Bếp','ok','Không có mẻ nấu hôm nay','Mẻ nấu'],
+ [8,'An toàn thực phẩm','Chất lượng','ATTP','ok','Nhiệt độ đạt, lưu mẫu đạt','Nhật ký nhiệt độ'],
+ [9,'Giao vận','Giao vận','Giao vận','ok','Không có chuyến trong 12 giờ tới','Chuyến giao hàng'],
+ [10,'Thu hồi hộp khay','Hộp khay','Hộp khay','wait','Chưa có số hộp xuất / thu hồi hôm nay','Thu hồi khay hộp'],
+ [11,'Phản ánh khách','CSKH','CSKH','ok','Không có phản ánh tồn','Phản ánh khách hàng'],
+ [12,'Báo cáo cuối ngày','Ban giám đốc','Trợ lý điều hành','ok','Đã gửi lúc 17:00','Kho tri thức']
+];
+const ST = { ok: ['Đạt','#2E6B12','#E9F3DF','#3F8A1C'], run: ['Đang chạy','#1E4E8C','#E6F0FA','#2B6CB0'], warn: ['Cần chú ý','#8A5A00','#FFF4DA','#D69A12'], bad: ['Có vấn đề','#A12B1F','#FDECEA','#C8372A'], wait: ['Chờ dữ liệu','#5E6853','#F1F3EE','#9AA391'] };
+const CHAIN = {
+ 1: [['16:00','Sự kiện','chưa có đơn giao 29/11 (lịch nhắc 16:00)','#D69A12'],['16:01','Agent Kinh doanh','phân tích: 3 khách thường đặt thứ Bảy chưa chốt','#2B6CB0'],['16:01','Giao việc','"Liên hệ khách chốt số suất trước 20:00" → Kinh doanh','#2B6CB0'],['—','Chờ','khóa đơn 20:00','#9AA391']],
+ 5: [['06:30','Sự kiện','quét tồn kho sáng: 18 lô hết hạn, 7 mục dưới định mức','#C8372A'],['06:31','Agent Kho','đề xuất cách ly + phiếu xuất hủy; bổ sung tồn','#2B6CB0'],['06:31','Giao việc','2 việc → Thủ kho, Mua hàng','#2B6CB0'],['09:40','Kết quả','đã xuất hủy 6 / 18 lô','#3F8A1C']]
+};
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { cur: 1 }; }
+  renderVals() {
+    const s = this.state;
+    const steps = S.map(r => { const T = ST[r[4]]; const sel = s.cur === r[0];
+      return { n: r[0], name: r[1], dept: r[2], agent: r[3], st: r[4], note: r[5], screen: r[6], stText: T[0],
+        chip: 'font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;white-space:nowrap;color:' + T[1] + ';background:' + T[2],
+        noteStyle: 'font-size:13px;line-height:1.4;color:' + (r[4] === 'bad' ? '#A12B1F' : r[4] === 'warn' ? '#8A5A00' : '#36402B'),
+        card: 'text-align:left;display:flex;flex-direction:column;gap:6px;padding:14px 16px;border-radius:14px;min-height:132px;box-sizing:border-box;color:#1C2414;font-size:14px;background:#fff;border:1px solid ' + (sel ? '#4F6B1F' : (r[4] === 'bad' ? '#F3C2BC' : '#E4E9DC')) + (sel ? ';box-shadow:0 0 0 3px #4F6B1F22' : ''),
+        pick: () => this.setState({ cur: r[0] }) }; });
+    const cur = steps.find(x => x.n === s.cur);
+    const ch = CHAIN[s.cur] || [['17:00','Kiểm tra','trạng thái bước tính lúc 17:00 – ' + cur.note.toLowerCase(),'#3F8A1C']];
+    const cnt = k => S.filter(r => r[4] === k).length;
+    return {
+      steps,
+      cur: Object.assign({}, cur, { chain: ch.map(c => ({ t: c[0], k: c[1], x: c[2], dot: 'width:10px;height:10px;margin-top:4px;border-radius:50%;background:' + c[3] })),
+        taskBtn: (cur.st === 'bad' || cur.st === 'warn') ? 'height:38px;padding:0 14px;border-radius:9px;background:#4F6B1F;color:#fff;font-weight:600;display:inline-flex;align-items:center;text-decoration:none' : 'display:none' }),
+      legend: ['ok','run','warn','bad','wait'].map(k => ({ t: ST[k][0], n: cnt(k), dot: 'width:9px;height:9px;border-radius:50%;background:' + ST[k][3] }))
+    };
+  }
+}
+</script>
+</body>
+</html>

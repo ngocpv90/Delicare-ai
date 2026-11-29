@@ -181,6 +181,7 @@ PROPOSED (T17.1, chờ anh xác nhận): (a) số phần món theo ca = dòng k�
 | GAP-INT-02 | Không có unique index cho `InboundMessage` / `OutboundMessage.IdempotencyKey` | Chống trùng trong code (`UPDLOCK, HOLDLOCK`); script đề xuất ở `DB/proposed/` (D-62 p1) | PROPOSED – BA/PO CONFIRM |
 | GAP-INT-03 | `OutboundMessage` không có cột hẹn giờ gửi | `PayloadJson.notBefore` (D-62 p3) | PROPOSED – BA/PO CONFIRM |
 | GAP-INT-04 | Không có chỗ lưu bền dòng thời gian sự việc liên phòng (không phải phản ánh khách) | `PayloadJson` tin gốc theo `CorrelationId`; Obsidian khi có T50 (D-62 p4) | PROPOSED – BA/PO CONFIRM |
+| GAP-INT-05 | Phần còn thiếu của kênh Zalo khách / NCC **sau AI-19, UI-6.51**: tin chủ động ngoài khung 48 giờ (ZBS) + nhắc 19:00, nút bấm thay cú pháp số, gửi kèm file (danh sách suất, PO), nhóm Zalo cá nhân đang dùng, chống e ngại lừa đảo, Viber | Chưa làm – ghi chú ở mục **GAP-INT-05** cuối file | PROPOSED – CHỜ THẢO LUẬN (anh, 2026-11-28) |
 | GAP-HR-06 | Không có chỗ lưu **số ngày phép được hưởng / phép năm còn lại** của nhân viên | Màn chi tiết nhân viên (D-68) hiện "đã nghỉ trong năm theo loại", không tính phép còn lại | PROPOSED – BA/PO CONFIRM (2026-11-19) |
 | GAP-HR-07 | Không có chỗ lưu **giấy khám sức khỏe định kỳ** của nhân viên (bắt buộc người làm bếp – ATTP); `MedicalExamination` thuộc phần bệnh nhân cũ, không dùng cho nhân viên | Tải giấy khám lên tab Tài liệu của nhân viên (`DocumentFile`, loại "Giấy khám sức khỏe", ngày hết hạn ghi trong ghi chú); chưa tự cảnh báo hết hạn | PROPOSED – BA/PO CONFIRM (2026-11-19) |
 | GAP-REF-01 | (UAT 2026-11-21) Cột mã danh mục tham chiếu (loại suất, loại kho, kiểu bảo quản, loại NCC, loại bao bì, loại nghỉ, kênh / phân loại phản ánh…) trước đây gõ chữ tự do – màn hình và máy chủ không kiểm | Một nguồn `ReferenceCatalogs` (Thực thể.Cột → danh mục `ReferenceLists`): máy chủ kiểm Insert / Update chung (`ReferenceListFilter`) + nghiệp vụ riêng (Contract/Create, PackingOrder/RecordResult, PackagingLedger/Record, ContainerReturn/Record, CustomerComplaint/Create · Update); nhận mã hoặc nhãn → lưu mã; giá trị cũ ngoài danh mục giữ được khi không đổi. Giao diện: `MetaData/GetReferenceLists` trả `listColumn` → ô chọn. Thêm giá trị = sửa `appsettings.json` | ✅ Anh chốt 2026-11-22 |
@@ -1495,6 +1496,7 @@ Thứ tự làm: 1 → 3 → 6 → 2.
 | (h) | Mô hình | Sonnet cho VIVI và phân tích, Haiku cho việc theo lịch (biến môi trường, đổi được). Giới hạn chi tiêu cứng đặt ở nhà cung cấp; app cảnh báo khi dùng tới 80 % `Agent:MonthlyBudget`. |
 | (i) | Người dùng bot Trợ lý đợt 1 | Ban GĐ + trưởng bộ phận (danh sách nhóm trong cấu hình). Người xác nhận từng loại đề xuất theo bảng §4 của tài liệu kiến trúc, cấp trên ma trận quyền cũ. |
 | (j) | Thời điểm | Làm sau các mục đang có trong "THỨ TỰ LÀM TIẾP" của ROADMAP; đợt 1 chỉ đọc nên làm được trên DB dev / server test trước khi lõi chạy thật. |
+| (k) | Thư mục agent (anh chốt 2026-11-28) | Giữ nguyên kiến trúc source: `AppDelicare.ToolGateway` (cổng mỏng MCP + REST, trong `AppDelicare/`) + nghiệp vụ agent ở `AppDelicare.Services/Implement/Agent/` + cấu hình Hermes riêng. **Đổi tên thư mục `agents/` → `app-delicare-agents/`** cho đồng nhất với `AppDelicare` (BE) / `app-delicare-client` (FE); làm sau đợt 2 – ROADMAP **AI-20**. Không tách project `AppDelicare.Agent`, không đổi tên ToolGateway. |
 
 **PROPOSED – anh điền / xác nhận khi qua cửa đợt 1:** `Agent:MonthlyBudget` (ngân sách AI mỗi tháng – em chưa đặt số); tỉ lệ "đề xuất được duyệt không sửa" để qua cửa đợt 2 (đề xuất ≥ 80 %).
 
@@ -1543,3 +1545,225 @@ Thứ tự làm: 1 → 3 → 6 → 2.
 | (h) | Người thao tác | Ghi của khách (đăng ký, sửa hồ sơ, đổi mật khẩu, gắn đơn) dưới `SystemUsers:JobUserId`; khách thật ghi ở log. |
 | (i) | Tra cứu công khai | Vẫn chỉ cần số đơn + SĐT, có thêm tiến độ + chuyến; **không** trả địa chỉ / ghi chú (test giữ). Địa chỉ chỉ hiện ở "Đơn của tôi" khi đã đăng nhập. |
 | (j) | Loại tài khoản (anh chốt 2026-11-27) | **Cá nhân** bắt buộc SĐT (đăng nhập); **Doanh nghiệp** bắt buộc thêm tên doanh nghiệp + mã số thuế (10 số hoặc 10-3 số, không trùng) + email; mọi loại đăng nhập bằng SĐT. Migration `20261127_03_retail_customer_type.sql` thêm `RetailCustomer.AccountType / CompanyName / TaxCode` (anh duyệt, đã chạy DB dev). Loại tài khoản không đổi sau khi tạo; tài khoản cũ (NULL) coi là cá nhân. |
+
+## D-137 – Kế hoạch mua tự động: job lập đề nghị theo hạn đặt, duyệt theo rủi ro, tự gửi NCC; nguyên liệu thay thế theo giá; chia đơn nhiều NCC (anh chốt 2026-11-28)
+
+| Mục | Nội dung | Quyết định |
+|---|---|---|
+| (a) | Nguồn lập đề nghị | Kế hoạch mua 7 ngày chạy bằng job 14:00 + 20:15, tự lập / cập nhật đề nghị theo ngày cần khi đến hạn đặt; MrpJob 20:30 chỉ bù phần thiếu D+1. |
+| (b) | Chống mua trùng | Mọi chỗ tính trừ tồn khả dụng + PO sắp về + dòng đề nghị đang mở. |
+| (c) | Duyệt | Đề nghị do hệ thống lập: đúng định mức → tự duyệt + tự lập / duyệt PO; vượt → 1 cấp Trưởng mua hàng; ≥ ngưỡng GĐ → thêm COO. Đề nghị lập tay giữ 2 cấp. |
+| (d) | Gửi NCC | PO đã duyệt tự gửi PDF (QR UI-6.50) qua email / Zalo lúc 15:00; không kênh / lỗi → chờ gửi tay + bot. |
+| (e) | Nguyên liệu thay thế – GAP-PUR-SUB **APPROVED** | `RecipeLine.SubstituteGroup nvarchar(30)`, `RecipeLine.MaxSharePct decimal(5,2)`. So giá trên 1 kg dùng được (sau hao sơ chế); rẻ hơn ≥ 5% (cấu hình) → dùng tới mức tối đa; bếp trưởng khai trong công thức. Ví dụ thịt kho tàu: chuẩn thịt vai, thịt mông ≤ 50%. |
+| (f) | Khách chỉ dùng chuẩn – GAP-PUR-STD **APPROVED** | `Contract.StandardIngredientOnly bit DEFAULT 0`. |
+| (g) | Chia đơn nhiều NCC – GAP-PUR-SPLIT **APPROVED** | `SupplierMaterial.AllocationPct decimal(5,2)`; tổng = 100; chia theo tỷ lệ bù lệch lũy kế tháng ±15 điểm; tôn trọng mức mua tối thiểu; NCC bị loại chia lại. Để trống = chọn 1 NCC như cũ. |
+| (h) | Màn | "Kế hoạch mua" ma trận nguyên liệu × 7 ngày (D-84 g) + chi tiết 5 bước, thay màn Kế hoạch mua 7 ngày; mockup `docs/frontend-handoff/assets/purchase-plan/`. |
+| (i) | Phạm vi dữ liệu | Chỉ 4 cột trên (migration `20261128_01_purchase_plan.sql`), không thêm bảng. AMIS / truy vết lô không đổi. |
+
+ROADMAP: UI-6.51.
+
+## D-138 – Trung tâm Agent: một màn nhiều tab trong nhóm Điều hành, nền sáng theo luồng "Trung tâm điều hành" (Apps Script) (anh chốt 2026-11-28)
+
+| Mục | Nội dung | Quyết định |
+|---|---|---|
+| (a) | Tên + vị trí menu | **"Trung tâm Agent"**, nằm trong nhóm **Điều hành**, dưới Phê duyệt: Bảng điều hành · Chỉ số kinh doanh · Giá vốn & lãi gộp · Phê duyệt · **Trung tâm Agent** (bổ sung D-109 / D-93). Bỏ nhóm sidebar "Trợ lý AI" (#/group/14) của AI-6; nhóm "Tri thức" giữ nguyên. |
+| (b) | Một màn, 7 tab | `#/ai-agents?tab=` Tổng quan · Chat với agent · Giao việc · Luồng liên phòng · Lịch chạy · Nhật ký agent · Sử dụng & chi phí. Các mục `ai-agent-log`, `ai-schedule`, `ai-flow` thành tab: ẩn khỏi sidebar, **giữ dòng ObjectMenu làm quyền** (cách D-102). Tab hiện theo quyền Xem của mục tương ứng. |
+| (c) | Giao diện | Nền sáng chung ứng dụng (D-88 / UI-1), robot theo màu từng agent, chỉ số gom **3 nhóm** tự xuống hàng (Cần xử lý hôm nay · Hoạt động agent · Chi phí AI), không vỡ ở 390 px. Mockup chuẩn: `docs/frontend-handoff/assets/ai-center/` (canvas `8sh6emCv38cCGohARWqH2n`, trang "Nền sáng – 4 màn chính"). Thay giao diện AI-6. |
+| (d) | Giao việc ≠ Phê duyệt | Giao việc = sự cố agent phát hiện + việc nên làm + phụ trách theo vai trò + hạn + **điều kiện tự đóng**; yêu cầu duyệt (kể cả `AGENT_WRITE`) chỉ ở Phê duyệt, Giao việc chỉ dẫn link. Không thêm bảng: nguồn = `lay_su_kien` (AI-4) + ghi chú việc trong kho tri thức thư mục 98; "Đã xử lý" ghi chú vào ghi chú đó. Chỉ hiện việc người xem có quyền Xem màn nguồn. |
+| (e) | Luồng liên phòng | Bảng 12 bước QT-SX-01 theo ngày, trạng thái Đạt / Đang chạy / Cần chú ý / Có vấn đề / Chờ dữ liệu **tính từ bảng sẵn có**; bước "Có vấn đề" / "Cần chú ý" tự sinh việc (d) cho agent phòng đó; chuỗi xử lý theo `CorrelationId` (AI-11). |
+| (f) | Chat | Tab Chat toàn màn (danh sách agent · khung chat có nhãn nguồn · gợi ý · giới hạn quyền) **thay ngăn chat nổi** của AI-14; nút "Chat với agent" ở mọi nơi mở tab này đúng agent. |
+| (g) | Chi phí AI tháng | Nhóm "Chi phí AI · tháng MM/yyyy" trên Tổng quan + khung chi tiết (đã dùng / ngân sách, mốc ngày, dự báo cuối tháng, so tháng trước, bình quân / lượt, theo agent). Nguồn: token trong payload `IntegrationLog` (AI-3 / AI-13, **không thêm cột**) × đơn giá model; đơn giá, tỷ giá USD → VND, ngân sách `Agent:MonthlyBudget` ở cấu hình (anh điền ngân sách; mockup mẫu 3.000.000 đ). Chỉ **CEO, COO, FIN-IT** thấy (mục quyền ẩn `ai-cost`). Cảnh báo 80 % như AI-13. |
+| (h) | Thứ tự | AI-21 làm sau UI-6.51, **trước AI-9**; gộp phần màn của AI-11 (Luồng), AI-13 (thẻ chi phí), AI-14 (giao diện chat) vào khuôn AI-21. |
+
+ROADMAP: AI-21 (+ ghi chú D-138 ở AI-11, AI-13, AI-14).
+
+## D-139 – Bảng điều hành 3 tab (Tổng quan · Chỉ số kinh doanh · Giá vốn & lãi gộp) dùng chung bộ lọc; chọn ngày bằng lịch, mặc định hôm nay (anh chốt 2026-11-28)
+
+| Mục | Nội dung | Quyết định |
+|---|---|---|
+| (a) | Gộp màn | "Chỉ số kinh doanh" (`kpi-daily`, D-109) và "Giá vốn & lãi gộp" (`cost-meal`, D-108) thành **tab** trong "Bảng điều hành" (`dash-exec?tab=overview|kpi|cost`). Hai mục ẩn khỏi sidebar, **giữ dòng ObjectMenu làm quyền** (cách D-102); tab chỉ hiện khi có quyền Xem mục tương ứng (API vẫn kiểm quyền). Link cũ `#/kpi-daily`, `#/kpi-daily?view=month`, `#/kpi-monthly`, `#/cost-meal` tự chuyển sang tab. |
+| (b) | Menu Điều hành | **Bảng điều hành · Phê duyệt · Trung tâm Agent** – thay thứ tự D-109 và D-138 (a). |
+| (c) | Bộ lọc chung | Một thanh lọc cho cả 3 tab: **ô ngày mở lịch** (bỏ combobox 10 ngày) + nút ◀ ▶ một ngày + nút "Hôm nay" · Ca · Chi nhánh (ngữ cảnh chung). Chọn được mọi ngày đã qua, tối đa **hôm nay + 7**. |
+| (d) | Mặc định | **Mỗi lần mở từ menu = hôm nay** (không giữ ngày lần trước). Chuyển tab giữ ngày / ca đang chọn. Link có `?date=` (cảnh báo, bot) mở đúng ngày đó. |
+| (e) | Tab Chỉ số kinh doanh | Giữ công tắc Theo ngày / Theo tháng; mốc = ngày đang chọn: 30 ngày kết thúc tại ngày chọn / 12 tháng kết thúc tại tháng của ngày chọn; áp chi nhánh. |
+| (f) | Tab Giá vốn & lãi gộp | Tháng = tháng của ngày đang chọn (bỏ nút ◀ ▶ tháng riêng); giữ 3 tab con; "Xu hướng theo ngày" tô đậm ngày chọn. API `MealCost/GetMargin` / `GetList` thêm tham số chi nhánh (chỉ API, không đổi bảng). |
+| (g) | Ca | 2 tab Chỉ số và Giá vốn không chia theo ca → ô Ca **mờ đi** + ghi chú "Không chia theo ca"; tab Tổng quan áp ca như hiện nay. |
+
+ROADMAP: UI-6.52 (làm trước AI-21).
+
+## D-140 – Tab "Kết quả kinh doanh" trong Bảng điều hành thay file Report_YYYYMM (2 lớp số Tạm tính Delicare / Chính thức AMIS) (anh chốt 2026-11-28)
+
+Nguồn: `Delicare-Share\DB\Report_202608_sent.xlsx` (báo cáo KQKD quản trị tháng do kế toán dựng từ sổ MISA; **không đưa file vào repo** – số liệu tài chính thật, như D-129). Chat đã rà: 8 thẻ chỉ số so tháng trước, nhận xét, bảng quý, 12 biểu đồ 12 tháng, NVL 16 nhóm + Pareto, cơ cấu GVHB, KQKD chi tiết tháng / lũy kế, doanh thu theo bữa / khách.
+
+| Mục | Nội dung | Quyết định |
+|---|---|---|
+| (a) | Vị trí | **Tab thứ 4 "Kết quả kinh doanh"** trong Bảng điều hành (`dash-exec?tab=pl`, bổ sung D-139); tháng = tháng của ngày đang chọn; so tháng trước + cùng kỳ; ô Ca mờ như D-139 g. Mục quyền ẩn `dash-pl`: Xem **CEO, COO, FIN-IT, FIN-ACC** (tab + API theo quyền). |
+| (b) | Hai lớp số | **Tạm tính (Delicare)** cho tháng chưa khóa kỳ, cập nhật hằng ngày; **Chính thức (AMIS)** khi đã nhập sổ AMIS của tháng (thường sau khóa kỳ ACC-4). Mỗi thẻ / bảng ghi rõ lớp đang hiện; có công tắc xem lớp kia để so. Số chính thức là số AMIS (D-131 l). |
+| (c) | Phần Delicare tự tính | Doanh thu theo khách × bữa (bảng kê đã xác nhận, chưa xác nhận thì từ đơn × đơn giá hợp đồng, ghi "chưa xác nhận"); số suất; NVL theo **nhóm nguyên liệu** (xuất kho × giá lô) + Pareto + so tháng trước; bao bì (ACC-6); %NVL / DT; lãi gộp theo NVL (dùng chung tính toán tab Giá vốn – không viết logic thứ hai). |
+| (d) | Phần lấy từ AMIS | Nhân công trực tiếp, điện, nước, gas, khấu hao, chi phí bán hàng (641), QLDN (642), thu nhập / chi phí khác (711 / 811), bảng cân đối (ROA / ROE). Nhập **Excel sổ AMIS** hằng tháng (sổ chi tiết 511, 621, 622, 627, 641, 642, 711, 811 + BCĐKT – đúng mẫu anh đang xuất), dùng lại cơ chế nhập của Đối chiếu AMIS (ACC-8); API khi ACC-7 xong. Phân loại khoản mục theo **bảng quy tắc cấu hình** (tài khoản + từ khóa diễn giải → khoản mục, như sheet Ref), sửa được trên màn, dòng chưa phân loại hiện riêng để kế toán gán. |
+| (e) | Lưu số | **Không thêm bảng / cột:** mỗi dòng KQKD là một chỉ tiêu `KpiMetricDefinition` (mã `PL_*`) lưu `KpiMonthlySnapshot` theo tháng; lớp tạm tính / chính thức phân biệt bằng mã (vd `PL_EST_*` / `PL_AMIS_*`) nếu bảng không có cột nguồn. Bảng quy tắc phân loại lưu cấu hình sẵn có (`BusinessRules` / file cấu hình). Không đủ chỗ lưu → ghi GAP PROPOSED chờ anh, không tự đổi cấu trúc. |
+| (f) | Sửa tên / cách tính so với file | "Lợi nhuận ròng" → **Lợi nhuận trước thuế**; "Chi phí cố định" → **Chi phí bán hàng & quản lý**; "Bữa sáng" trong NVL → nhóm **Đồ ăn sáng mua sẵn**; ROA / ROE ghi rõ "theo tháng" (kèm số quy năm); một đơn vị hiển thị (trđ, 1 chữ số thập phân), số đầy đủ khi rê chuột. |
+| (g) | Gộp khách | Hiện theo khách; gộp nhóm (SGC, Vinalpha, Vin) bằng cơ chế sẵn có nếu có (nhóm khách / điểm giao / ParentId). Nếu `Customer` chưa có cách gộp → **GAP-RPT-01 PROPOSED** (`Customer.ParentCustomerId`) chờ anh duyệt, không tự thêm. |
+| (h) | Nhận xét | Tự sinh theo quy tắc (tăng / giảm so tháng trước, giá vốn tăng nhanh hơn DT, 3 nhóm chi phí tăng mạnh nhất); để Vivi viết sau (AI). |
+| (i) | Lịch sử | Nhập lại 01 – 08/2026 từ dữ liệu sổ trong các sheet ẩn của file (DTKH, GVHB, DTBH, CP, TNK, Raw BCD) bằng công cụ nhập một lần, để có ngay xu hướng 12 tháng. |
+| (j) | Thứ tự | Đợt 1 (c) → Đợt 2 (d, e, i) → Đợt 3 (h). Làm sau UI-6.52, **trước AI-21**. |
+
+ROADMAP: RPT-1 (RPT-1.1 … 1.4).
+
+## GAP-INT-05 – Kênh Zalo khách / NCC: phần còn thiếu sau AI-19, UI-6.51 – ghi chú thảo luận (PROPOSED – CHỜ THẢO LUẬN, 2026-11-28)
+
+> Anh yêu cầu ghi lại để thảo luận sau, **chưa chốt**. Mọi đề xuất dựa trên kiến trúc đang có, không thêm bảng / cột (thiếu chỗ lưu thì ghi rõ để anh duyệt). Giá / gói Zalo, Viber là số tra cứu 11/2026 – kiểm lại khi làm.
+
+**Đã có (không làm lại):**
+- **AI-19 (D-133 đợt 4, D-06 / QĐ-149):** kênh `ZALO_OA` (bot `ZALO_KH`, **mặc định tắt tới khi có OA thật**) trong `AppDelicare.Messaging/Channels/Zalo` – webhook `/zalo/` kiểm chữ ký, gửi tin tư vấn (CS) trong khung tương tác, token OA mã hóa trong `ConfigJson`. Liên kết: `CustomerContact.UserId` → tài khoản `CUSTOMER`; KD cấp **mã liên kết** ở Khách 360 (72 giờ), khách gửi mã cho OA → `UserExternalIdentity` kênh ZALO. Hội thoại cú pháp số 0–6 (không lưu trạng thái, QĐ-151), câu tự do → Hermes CSKH. Ghi của khách = `propose_portion_confirm` / `propose_shortage_report` / `propose_complaint` → `AGENT_WRITE`, nhân viên có quyền xác nhận (QĐ-150). Khách chỉ thấy dữ liệu của chính mình.
+- **UI-6.51 (D-137 d):** PO đã duyệt tự gửi 15:00 qua kênh `SUPPLIER_EMAIL` / `SUPPLIER_ZALO` (bản PDF, QR UI-6.50); không kênh / lỗi → "Chờ gửi NCC" + bot báo Mua hàng.
+- **Chưa làm (PROGRESS AI-19):** tin chủ động ngoài khung tương tác (mẫu ZBS) → **nhắc khách chưa chốt 19:00** (AGENTS §2) chưa có; chưa thử với OA thật.
+
+| # | Chủ đề | Ghi nhận | Đề xuất của chat (chưa chốt) – theo kiến trúc hiện tại | Phương án khác |
+|---|---|---|---|---|
+| (1) | Tin chủ động ngoài 48 giờ + nhắc 19:00 | Zalo: tin tư vấn trong 48 giờ kể từ tương tác cuối miễn phí; từ 01/01/2026 ZNS + tin UID gộp thành **ZBS Template** (gửi theo SĐT, mẫu Zalo duyệt, tính phí). API OA chỉ mở từ gói **Tăng trưởng** (4 gói từ 01/06/2026). | Thêm vào `ZaloChannel` chính sách gửi đã nêu ở BOT_SOURCE §8 (khung 48 giờ / mẫu ZBS): còn khung → tin CS; hết khung → mẫu ZBS ngắn mở lại hội thoại. Nhắc 19:00 = job sẵn có + `OutboundMessage` mẫu trung tính (D-62 c), lọc khách chưa chốt. Khách chốt hằng ngày → khung gần như luôn mở. | Chỉ gửi khi còn khung (khách im lặng > 48 giờ không được nhắc). |
+| (2) | Nút bấm thay cú pháp số | Khách / NCC e ngại thao tác lạ; cú pháp số dễ gõ nhầm. | Formatter kênh Zalo vẽ cùng mẫu tin thành **nút tương tác của OA** (vd. "Mai 29/11 ca Trưa dự kiến 450 suất" [Đúng 450] [Sửa số] [Nghỉ]) + **menu cố định OA**; nút gửi về đúng lệnh số 0–6 đang có → không đổi `CustomerChannelService`, vẫn không lưu trạng thái. | Giữ cú pháp số. |
+| (3) | Khách / NCC sợ link lừa đảo | Anh: gửi link qua Zalo khách / NCC rất cảnh giác. | **Không gửi link** trong tin cho khách / NCC: thao tác bằng nút trong chat OA; OA **xác thực doanh nghiệp**, tên trùng hợp đồng; hợp đồng + chân PDF ghi quy ước *"Delicare không gửi link, không xin OTP, không yêu cầu chuyển tiền qua Zalo"*. Mã liên kết KD cấp (AI-19) giữ nguyên, KD đưa **trực tiếp / qua điện thoại**. QR OA in trên hợp đồng / phiếu giao để khách tự tìm đúng OA. QR trên PDF PO (UI-6.50) ghi rõ "dành cho nhân viên nhận hàng Delicare". | Link thao tác + OTP (khách e ngại; D-136 c chưa có OTP). |
+| (4) | Ai được chốt phía khách | AI-19: mọi người liên hệ đã liên kết đều đề xuất được (nhân viên vẫn xác nhận). | Giữ; nếu cần giới hạn "người chốt suất" → cờ ở `CustomerContact` – **chưa có cột** (anh duyệt) hoặc tạm JSON `Customer.ExternalData` (danh sách Id người liên hệ được chốt). | Không giới hạn (nhân viên xác nhận là đủ). |
+| (5) | Nhóm Zalo cá nhân đang dùng (mỗi khách / NCC một nhóm) | Hệ thống không đọc / ghi nhóm của tài khoản cá nhân một cách chính thức; thư viện không chính thức đăng nhập Zalo cá nhân: **không dùng** (vi phạm điều khoản, dễ bị khóa). Zalo có GMF (nhóm do OA lập) – chưa rõ đưa OA vào nhóm có sẵn, đọc tin nhóm, chi phí. | Giữ nhóm để trao đổi. Khách vẫn nhắn trong nhóm → KD chuyển tiếp nội dung cho agent SALES (bot Trợ lý / Chat với agent – D-138 f) → `propose_order_change` (AI-10) → Phê duyệt › Lệnh của agent; không cần kênh mới. Nhóm nên do **tài khoản Zalo công ty** lập (hoặc trưởng KD làm phó nhóm). GMF: hỏi Zalo, thử 2–3 khách lớn sau go-live. | Bắt buộc chuyển sang OA / nhóm GMF. |
+| (6) | Gửi kèm file (anh: phải có file PO / danh sách suất, không chỉ tin) | NCC đã có PDF PO (UI-6.50 / 6.51). Khách: chưa có file gửi qua Zalo. Zalo OA có API tải file + gửi tin file. | Mỗi lần gửi = **tin tóm tắt + file + nút**. `ZaloChannel` thêm gửi tin file (tải lên Zalo rồi gửi); `OutboundMessage.PayloadJson` mang mã tài liệu + mã băm (không thêm cột); file lưu tab **Tài liệu** của chứng từ (`CommonRegistry` đính kèm). Loại: PO (NCC – có sẵn), **danh sách suất ngày mai** theo điểm giao → ca → món / lựa chọn (D-74) – Claude Code kiểm đã có mẫu in chưa, chưa có thì dùng khuôn in sẵn có; biên bản giao / đối soát; thực đơn tuần. **PDF mặc định**; Excel danh sách suất khi khách yêu cầu (đánh dấu ở hồ sơ khách – `Customer.ExternalData`). | Chỉ tin, không file; hoặc gửi cả PDF + Excel cho mọi khách. |
+| (7) | Gửi lại khi thay đổi | – | Đánh **số bản** ("thay bản 1"), số bản trong `PayloadJson` + AuditChange; nút của bản cũ hết hiệu lực (lệnh nhận kèm số bản, khác bản hiện tại → "đã có bản mới"). | Chỉ báo thay đổi bằng tin. |
+| (8) | File có giá / tên nhân viên của khách | – | Chỉ gửi **1:1** cho người liên hệ đã liên kết (đúng mô hình AI-19), không vào nhóm; người đó tự chuyển tiếp. Bot của KD có nút **📎 Lấy file** cho khách làm việc qua nhóm. | Cho gửi vào nhóm. |
+| (9) | Viber | Bot mới phải xin Viber duyệt (không cam kết), phí duy trì ~100 EUR / bot / tháng + phí tin chủ động ngoài phiên 24 giờ; ít người dùng ở VN. | **Không làm**; nếu có khách lớn yêu cầu: thêm `Channels/Viber` cùng giao diện `IChannelSender` (kiến trúc đã cho phép). Nội bộ giữ Telegram. | Làm luôn. |
+
+**Cần kiểm khi làm (Claude Code / anh):** kiểu nút / số nút tối đa của tin OA và mẫu ZBS (có nút mở lại hội thoại không); dung lượng / định dạng file OA nhận (PDF chắc chắn, Excel cần kiểm); bảng giá gói OA + ZBS hiện hành; **anh**: OA thật, xác thực doanh nghiệp, gói Tăng trưởng trở lên, đăng ký mẫu ZBS (cần thời gian duyệt) → bật kênh `ZALO_OA` đã làm ở AI-19.
+
+**Điểm anh cần chốt khi thảo luận:** (1) chính sách ZBS + nhắc 19:00 · (2) nút + menu OA thay cú pháp số · (3) không gửi link, quy ước chống lừa đảo · (4) có giới hạn "người chốt suất" không (nếu có: cột mới hay JSON tạm) · (5) nhóm cũ qua KD → agent SALES · (6) file PDF mặc định + Excel theo yêu cầu · (7) đánh số bản · (9) không làm Viber.
+
+## D-141 – Kho tài liệu & tri thức: lưu toàn bộ tài liệu doanh nghiệp, phân quyền theo từng thư mục; HDSD cho mọi người dùng (anh chốt 2026-11-28)
+
+✅ **Anh chốt 2026-11-28** (chat tài liệu: "đồng ý thiết kế và phải có phân quyền rõ ràng, hướng dẫn sử dụng có thể cho all user nhưng các mục khác chỉ có những ai có quyền"). Mở rộng D-133 (f). Chi tiết: `AI_AGENT_ARCHITECTURE.md` §7.9. Task ROADMAP **AI-22**.
+
+| # | Điểm | Đã chốt |
+|---|---|---|
+| (a) | Phạm vi | Kho lưu toàn bộ tài liệu doanh nghiệp: công văn đến / đi, biên bản họp giao ban, báo cáo, hợp đồng khách hàng / NCC / lao động, hồ sơ nhân viên, chứng từ kế toán gốc, hướng dẫn sử dụng, cùng tri thức (SOP, bài học, quyết định, đào tạo). |
+| (b) | Hai tầng | **Lưu trữ** (file gốc + phiếu mô tả frontmatter) và **Tri thức**, chung thư mục `knowledge` (phương án B). Không bảng / cột mới; file không lưu trong DB. |
+| (c) | Nguồn chuẩn | Số liệu luôn từ lõi / AMIS; kho giữ bản gốc và tri thức, không nhập lại số liệu (chứng từ kế toán: hạch toán ở AMIS – D-131). |
+| (d) | Phân quyền | Mỗi thư mục / vùng = một mục `ObjectMenu` cấp 2 nhóm "Tri thức", cấp trên ma trận quyền cũ (D-31); **mặc định từ chối**; tìm kiếm lọc theo quyền (không lộ tiêu đề); tải file gốc cần `AllowExport`; xóa = chuyển Lưu trữ. |
+| (e) | Ai xem | **Hướng dẫn sử dụng, Đào tạo, Nội quy nhân sự: mọi tài khoản nội bộ.** Các mục khác chỉ nhóm được cấp (gợi ý mặc định ở bảng §7.9, admin chỉnh trên màn phân quyền). |
+| (f) | Vùng cá nhân | Hồ sơ nhân viên + hợp đồng lao động: chỉ Nhân sự (+ CEO). **PROPOSED – BA/PO CONFIRM:** quản trị IT (`IsAdmin`) cũng không tự thấy vùng cá nhân / BOD nếu chưa được cấp đích danh. |
+| (g) | Agent | **Sửa 2026-11-28 → xem (k).** Quyền agent ∩ người hỏi; vùng cá nhân chỉ agent HR khi người hỏi có quyền; BOD chặn mặc định (`Knowledge:AgentCanReadBod = false`). |
+| (h) | Nhật ký truy cập | Mọi lần xem / tải hợp đồng, chứng từ gốc, hồ sơ cá nhân, BOD đều ghi nhật ký (bảng có sẵn). |
+| (i) | Đi kèm | Sổ công văn (số tự cấp D-63, giao người xử lý + hạn); biên bản họp → việc giao thành việc theo dõi; tab "Tài liệu" trên trang chi tiết khách / hợp đồng / NCC / nhân viên; nhắc hết hạn hợp đồng 30 ngày; nút "?" mở HDSD đúng màn. |
+| (j) | Lưu giữ | `retain_until` trên phiếu mô tả (chứng từ kế toán: kế toán trưởng xác nhận số năm theo quy định); hết hạn chỉ nhắc, không tự xóa. Đồng bộ Obsidian máy cá nhân không gồm vùng cá nhân, BOD, chứng từ, hợp đồng. |
+| (k) | Agent dùng kho làm kho tri thức (anh chốt 2026-11-28) | Agent đọc **nội dung** tài liệu ở cả hai tầng (bản chữ trích từ file gốc), không chỉ phiếu mô tả; trích nguồn bắt buộc; số liệu vẫn chỉ từ lõi. Trích chữ: Word / Excel bằng OpenXml (có sẵn); **PdfPig** cho PDF có lớp chữ (**anh duyệt thư viện mới**, ghim phiên bản); scan / ảnh do mô hình AI đọc một lần lúc tải lên (không áp cho vùng cá nhân / BOD). KNOW tóm tắt tài liệu mới vào phiếu mô tả. Chi tiết `AI_AGENT_ARCHITECTURE.md` §7.10. |
+| (l) | Hướng dẫn sử dụng trên giao diện (anh duyệt mockup 2026-11-28) | Nút "?" mọi màn → ngăn bên phải cao bằng màn hình, nổi đè, 3 tab Các bước (có "Chỉ cho tôi") · Câu hỏi thường gặp · Hỏi Vivi; thư viện HDSD "Màn tôi dùng / Tất cả"; bản điện thoại tấm trượt. Mockup `docs/frontend-handoff/assets/ai-agent/Help`, `Guides`, `HelpMobile` – §7.11. |
+
+## D-142 – Bot Trợ lý trên giao diện, quyền "Dùng bot Trợ lý" theo ma trận cũ thay `Agent:AskingGroups`; đưa Trợ lý AI lên staging / production (anh chốt 2026-11-28)
+
+✅ **Anh chốt 2026-11-28** (chat tài liệu: "đồng ý theo đề xuất. tạo task cho claude code thực hiện"). Task ROADMAP **AI-23**, **AI-24**.
+
+| # | Điểm | Đã chốt |
+|---|---|---|
+| (a) | Ai được hỏi bot Trợ lý | Mục quyền **"Dùng bot Trợ lý"** (`ai-bot-tro-ly`) trên ma trận quyền cũ (Xem = được hỏi, cả Telegram và chat web); **bỏ** cấu hình `Agent:AskingGroups` (gán quyền theo mã nhóm trong cấu hình – trái D-31). Seed mặc định Ban GĐ + trưởng bộ phận. |
+| (b) | Giao diện | Tab **"Bot Trợ lý"** trong Trung tâm Agent: trạng thái, link + QR, bật / tắt, chỉ số lượt hỏi / bị từ chối, token chỉ hiện đã / chưa cấu hình. Trang tài khoản: khối "Bot Trợ lý" (Mở bot, QR, hướng dẫn liên kết). Nhật ký agent lọc theo kênh. |
+| (c) | Liên kết | Một liên kết Telegram dùng chung cho bot VH, DH, Trợ lý (liên kết qua bot Vận hành – code đã tra mọi kênh TELEGRAM). |
+| (d) | Bị từ chối | Mã lỗi rõ + câu tiếng Việt: chưa liên kết · chưa được cấp quyền · bot đang tạm dừng. |
+| (e) | Triển khai | ToolGateway, volume `knowledge`, 3 container Hermes vào compose staging / production theo mẫu `messaging`; ToolGateway không mở ra ngoài; bộ bot Trợ lý TEST / PROD riêng; khóa sinh trên server, không commit. Máy dev: messaging cổng 5140 (5130 là ToolGateway). |
+
+## D-143 – Câu hỏi nhanh và bản tin không qua AI (0 token); AI chỉ cho câu hỏi tự do / "Phân tích thêm" / việc cần suy luận (anh chốt 2026-11-28)
+
+✅ **Anh chốt 2026-11-28** (chat tài liệu: "đây chính là cơ chế tôi cần để tối ưu chi phí … dựng sẵn các câu hỏi và kịch bản trả lời cho từng agent"). Task ROADMAP **AI-25**. Nguồn dựng sẵn: `app-delicare-agents/QUICK_FORMAT.md`, `app-delicare-agents/<MÃ>/quick.yaml` (72 câu / 13 agent), `app-delicare-agents/ban-tin.yaml` (5 bản tin).
+
+| # | Điểm | Đã chốt |
+|---|---|---|
+| (a) | Hai đường | **Câu hỏi nhanh** (biết trước cách lấy câu trả lời): máy chủ chạy thẳng công cụ + mẫu trình bày, **0 token**, trả ngay, quyền của chính người hỏi. **Chat tự do**: qua Hermes + mô hình AI (quyền agent ∩ người hỏi). |
+| (b) | Phân tích thêm | Dưới kết quả hỏi nhanh có nút "Phân tích thêm" – chỉ khi người dùng bấm mới gửi kết quả cho AI (tính token). |
+| (c) | Bản tin | Bản tin sáng / chiều Ban GĐ, kho 05:30, bếp đầu ca, nhắc chốt suất 19:00 do `AppDelicare.Job` dựng từ câu nhanh theo mẫu, gửi qua bot; người nhận theo mục quyền `ai-ban-tin-*` trên ma trận cũ. Nhận xét AI cuối tin tắt mặc định (`Agent:BriefingAiComment = false`). |
+| (d) | Lịch Hermes | Mọi việc báo cáo / nhắc theo giờ chuyển sang Job (mẫu, 0 token); sự kiện mỗi 5′ do Job gửi cảnh báo theo mẫu, AI chỉ khi bật `Agent:EventAiAnalysis`. Hermes chỉ còn việc cần suy luận (KNOW gộp nhật ký, rà SOP, tóm tắt tài liệu). |
+| (e) | Bot Telegram | Câu nhanh có trên bot Vận hành / Điều hành (vốn không dùng AI) ở mục "Hỏi nhanh"; bot Trợ lý dành cho câu hỏi tự do. |
+| (f) | Đo lường | Tab Sử dụng & chi phí tách Hỏi nhanh / Chat AI / Theo lịch + ước tính tiết kiệm. |
+| (g) | Bảo trì | Thêm / sửa câu nhanh = sửa `quick.yaml` (review PR), không sửa code; test chặn công cụ sai, id trùng, lệnh ghi, màn không tồn tại. |
+
+## D-144 – Màn Cấu hình menu dạng cây thư mục thu gọn theo nhóm; gom thay đổi lưu một lần; sửa lỗi tab Trung tâm Agent hiện ngoài menu (anh chốt 2026-11-29)
+
+✅ **Anh chốt 2026-11-29** (chat tài liệu: duyệt mockup "Cấu hình menu (thiết kế lại)", "đồng ý. tạo task cho claude code thực hiện"). Mockup: `docs/frontend-handoff/assets/menu-config/Main.dc.html`. Task ROADMAP **UI-6.53**.
+
+| # | Điểm | Đã chốt |
+|---|---|---|
+| (a) | Bố cục | Màn `adm-objectmenu` 3 tab: **Cây menu** (mặc định) · Danh sách (bảng cũ) · Lịch sử thay đổi (`AuditChange`). |
+| (b) | Cây | 3 cấp nhóm › màn › tab của màn; mở / thu từng nhóm và từng màn có tab, Mở hết / Thu gọn hết; tìm không dấu; lọc Tất cả / Đang hiện / Đang tắt / Tab – mục quyền; tab hiện nhãn "Tab của màn · không lên menu". |
+| (c) | Thao tác | Kéo thả trong nhóm / sang nhóm khác + ▲▼; bỏ popup Chuyển nhóm; khung chi tiết bên phải (tên, tên ngắn, nhóm, biểu tượng, hiện / tắt, đường dẫn chỉ đọc, số nhóm quyền, xem trước nhóm). |
+| (d) | Lưu | Gom mọi thay đổi thành bản nháp, thanh "N thay đổi chưa lưu", Hoàn tác / Lưu một lần trong một giao dịch. |
+| (e) | Dữ liệu | Chỉ cột có sẵn của `ObjectMenu`; không đổi `MetaLink`; seed không ghi đè thứ tự admin đã chỉnh. |
+| (f) | Lỗi kèm | `core/app.js` vòng dự phòng thêm màn `extra` vào sidebar admin phải bỏ mục thuộc `CHILD` – 5 tab Trung tâm Agent không còn hiện ngoài menu (UI-6.53.0, làm ngay). |
+
+## D-145 – Màn Phê duyệt: duyệt ngay trên dòng, chi tiết mở tại chỗ (mặc định ẩn), duyệt hàng loạt mọi loại; sửa lỗi 500 duyệt tài khoản (anh chốt 2026-11-29)
+
+✅ **Anh chốt 2026-11-29** (chat tài liệu: "bỏ mục nội dung hiển thị bên trái … có tùy chọn xem chi tiết … show thêm nội dung ngay bên dưới … mặc định thì ẩn đi"; duyệt mockup "Phê duyệt (thiết kế lại)"). Mockup `docs/frontend-handoff/assets/apr-ui-2/`. Task ROADMAP **APR-UI-2**. **Thay một phần D-81** (APR-UI-1: ngăn xem nhanh bên phải, duyệt hàng loạt chỉ dòng `canBulk`).
+
+| # | Điểm | Đã chốt |
+|---|---|---|
+| (a) | Bố cục | Bỏ ngăn xem nhanh bên cạnh; danh sách toàn chiều rộng; mỗi dòng có Xem chi tiết ▾ · Từ chối · Duyệt. |
+| (b) | Chi tiết | Mở ngay dưới yêu cầu, mặc định ẩn: lý do, cảnh báo, thông tin chính, dòng chi tiết, thay đổi, ý kiến, mở chứng từ. |
+| (c) | Ô chọn | Chỉ để duyệt / từ chối nhiều một lần; có Chọn tất cả theo bộ lọc; thanh cố định đáy màn khi đã chọn. |
+| (d) | Hàng loạt | Mọi loại (thay giới hạn `canBulk`); yêu cầu có cảnh báo phải xác nhận "đã xem"; máy chủ kiểm lại quyền + quy tắc từng yêu cầu, báo kết quả từng dòng; loại bị cấm hàng loạt vì lý do nghiệp vụ khai cờ trên handler. |
+| (e) | Lỗi 500 | Duyệt tài khoản lỗi do `FK_Employee_Person` (khóa ngoại di sản trên DB dev, không có trong DDL chuẩn) + thứ tự lưu của EF → sửa code: lưu Person trước trong cùng giao dịch; không xóa khóa ngoại; liệt kê khóa ngoại di sản thành GAP để anh quyết. |
+
+## D-146 – Bộ tài khoản UAT theo vai trò: 19 nhóm chuẩn, mỗi nhóm 1 tài khoản gắn 1 nhân viên [UAT] + khách lẻ, dữ liệu chờ xử lý cho 5 luồng liên phòng (anh chốt 2026-11-29)
+
+| Mục | Nội dung | Quyết định |
+|---|---|---|
+| (a) | Nhóm quyền | Dùng **19 nhóm chuẩn** MENU-5 (`MENU5_MATRIX.md`): CEO, CEO-PMO, COO, OPS-PLAN, OPS-SCM, OPS-WH, OPS-SCM-HEAD, OPS-KIT, OPS-LOG, OPS-POS, OPS-MNT, SAL-SALES, SAL-CON, SAL-HEAD, SAL-CS, FIN-ACC, FIN-HR, FIN-IT, QA. Không tạo nhóm mới; thiếu trên DB nào thì chạy seed / quy trình D-134. Không đổi cấu trúc bảng. |
+| (b) | Tài khoản | Mỗi nhóm đúng **1 tài khoản `uat.<mã nhóm viết thường>`** (vd `uat.ops-wh`), chỉ thuộc nhóm đó. **Dùng lại** 17 tài khoản `uat.*` đang có (không tạo trùng), thêm `uat.ops-mnt`, `uat.sal-con`. Tài khoản lạ `uat.*` khác (vd `uat.kit`, `uat.sal`) → khóa, không xóa. |
+| (c) | Nhân viên giả lập | 19 nhân viên nhãn **[UAT]**, mã `NV-UAT-01…19`, tên tiếng Việt giả, đúng `OrganizationUnit` + chức vụ theo ORG_STRUCTURE §1 (vd OPS-WH → OPS-SCM / Thủ kho, QA → QA-PROC); SĐT giả không trùng (`PhoneMatcher` khớp duy nhất), email `uat.<mã>@delicare.test`; gắn **Person + Employee + User (`AccountType` nhân viên)** theo D-82; không liên kết Telegram sẵn. |
+| (d) | Trưởng đơn vị + duyệt | Gán trưởng: `uat.ceo` (công ty), `uat.coo` (khối Vận hành), `uat.sal-head` (khối Kinh doanh), `uat.ops-scm-head` (Mua hàng & Kho), `uat.fin-acc` (Kế toán), `uat.fin-hr` (HC-NS), `uat.qa` (khối QA) – không ghi đè trưởng thật đã có của đơn vị (chỉ gán khi trống, còn lại ghi trong UAT_ROLES). Mọi loại duyệt trong Approvers5 phải ra được ít nhất 1 tài khoản UAT; người gửi ≠ người duyệt (D-79 a5). |
+| (e) | Ca làm | Xếp ca tuần hiện tại + tuần sau cho 19 nhân viên UAT (ca hành chính; OPS-KIT, OPS-WH, QA, OPS-LOG theo ca bếp) để thử chấm công, nghỉ, đổi ca. |
+| (f) | Khách lẻ | Thêm `uat.khachle` – tài khoản khách lẻ (RETAIL-2), có 1 địa chỉ giao giả; không gắn nhân viên. |
+| (g) | Dữ liệu chờ xử lý | Trên nền REAL-1, tạo sẵn chứng từ **đang chờ đúng vai trò** cho 5 luồng: (1) đơn → chốt → sửa sau chốt chờ SAL-HEAD; (2) kế hoạch SX chờ COO; (3) đề nghị mua chờ OPS-SCM-HEAD → PO chờ COO / CEO (≥ 50 tr); (4) phiếu nhận hàng chờ thủ kho + kiểm tra hàng nhập chờ QA; (5) mẻ nấu → đóng gói → chuyến giao chờ OPS-LOG; thêm đơn nghỉ chờ FIN-HR, tài khoản chờ FIN-IT, đơn khách lẻ chờ xác nhận. Tạo **qua API** (đủ bước duyệt như REAL-1), nhãn [UAT]. |
+| (h) | Mật khẩu | **Không ghi vào repo / tài liệu.** Script đọc mật khẩu từ biến môi trường `UAT_PASSWORD` lúc chạy; bắt đổi mật khẩu lần đầu = tắt cho tài khoản UAT. Claude Code báo anh mật khẩu ngoài repo. |
+| (i) | Cách chạy | `tools/uat/` (Node như `tools/real1`): `--dry-run` mặc định, `--yes` chạy thật, chạy lại = 0 thay đổi; DB dev + server test (biến `UAT_API`); **tự chặn nếu môi trường Production**. |
+| (j) | Tài liệu | `docs/claude/UAT_ROLES.md`: mỗi vai trò – tài khoản, nhân viên, đơn vị, menu phải thấy / không được thấy (từ MENU5_MATRIX), việc duyệt, chứng từ chờ sẵn, luồng cần thử (link mục `UAT_CHECKLIST.md`). |
+
+ROADMAP: UAT-ROLE-1.
+
+## D-147 – Chat test UAT qua trình duyệt: tắt mã xác nhận chỉ ở Development + localhost; mật khẩu UAT để trong tệp cục bộ không commit cho chat đọc (anh chốt 2026-11-29)
+
+Bối cảnh: chat (Claude) test toàn bộ thao tác người dùng bằng trình duyệt với 20 tài khoản UAT (UAT-RUN-1). Hai cản trở: (1) trang đăng nhập có **mã xác nhận** 4 ký tự – chat không được phép tự nhập mã xác nhận; (2) mật khẩu UAT do Claude Code tự sinh (`UAT_PASSWORD`), anh không giữ.
+
+| Mục | Nội dung | Quyết định |
+|---|---|---|
+| (a) | Mã xác nhận | Thêm cấu hình `Auth:CaptchaEnabled` (mặc định **true**). Chỉ được tắt khi **đồng thời**: môi trường `Development` + yêu cầu đến từ localhost (127.0.0.1 / ::1). Staging / Production / máy khác: luôn bật dù cấu hình ghi false (kiểm ở máy chủ, không chỉ ẩn ô trên FE). Tắt bằng `appsettings.Development.local.json` (đã trong `.gitignore`), không sửa `appsettings.json` / `appsettings.Development.json` dùng chung. FE: API trả cờ `captchaRequired`; false thì ẩn ô Mã xác nhận. |
+| (b) | Mật khẩu UAT | Giữ mật khẩu UAT hiện tại (hoặc đặt lại bằng `setup-roles`), ghi vào **`tools/uat/uat.local.env`** (mẫu `*.local.env` đã trong `.gitignore`) dạng `UAT_PASSWORD=…`; script `tools/uat/*` đọc tệp này nếu biến môi trường trống. **Không commit, không ghi vào tài liệu / PROGRESS / tin nhắn.** Chat đọc tệp này để đăng nhập, không lặp lại mật khẩu ở bất kỳ đâu. Chỉ dùng cho tài khoản `uat.*` trên DB dev. |
+| (c) | Phạm vi test của chat | Chỉ `http://localhost:4200` (DB dev); dữ liệu chat tạo gắn nhãn [UAT]; thao tác gửi / duyệt / xóa chỉ trên dữ liệu [UAT]; kết quả là báo cáo lỗi + đề xuất, anh duyệt mới thành task. |
+| (d) | Chạy song song | Claude Code tiếp tục task còn lại trên nhánh riêng; **khởi động lại ứng dụng UAT (`start-uat.ps1`) chỉ sau khi gộp `main`**, cập nhật commit đang chạy trong `UAT_ENV.local.md` (chat ghi commit vào từng lỗi). |
+
+ROADMAP: UAT-PREP-1.
+
+## D-148 – Bố cục lại tab "Kết quả kinh doanh" (Bảng điều hành): 5 khối gọn thay 9 khối xếp chồng (anh chốt 2026-11-29)
+
+Mockup chuẩn: `docs/frontend-handoff/assets/rpt-2/index.html` (mở trực tiếp bằng trình duyệt, số mẫu tháng 08/2026). Chỉ đổi **giao diện** `modules/rpt.js` + CSS; API `Dashboard/GetPl`, `GetPlReport`, nhập sổ AMIS, quy tắc, xuất Excel / PDF giữ nguyên (thêm trường nếu thiếu, không đổi bảng).
+
+| Mục | Quyết định |
+|---|---|
+| (a) Thanh điều khiển | Một hàng duy nhất: tiêu đề "Kết quả kinh doanh · tháng MM/yyyy" + mô tả so sánh · chuyển **Chính thức · AMIS / Tạm tính áp cho cả tab** (thẻ, bảng, xu hướng, chi tiết) · nhãn trạng thái kỳ / sổ AMIS · nút **"Thao tác ▾"** gom Nhập sổ AMIS (chỉ quyền Nhập), Xem số AMIS tháng, Quy tắc phân loại, Xuất Excel, In PDF (theo quyền). |
+| (b) 6 thẻ chỉ số | Doanh thu · Giá vốn hàng bán · Lợi nhuận gộp · CP bán hàng & quản lý · Lợi nhuận trước thuế · Biên LN trước thuế; mỗi thẻ: giá trị (trđ), **đường 12 tháng thu nhỏ**, ± so tháng trước và cùng kỳ (màu theo tốt / xấu: chi phí tăng = đỏ; biên tính theo điểm %). Lớp Tạm tính: DT · NVL · Lãi gộp theo NVL · % NVL / DT · Bao bì · Số suất. **Bỏ 12 biểu đồ nhỏ.** |
+| (c) Báo cáo KQKD một bảng | Cột: Chỉ tiêu · Tháng · % DT · Tháng trước · ± so tháng trước · Lũy kế năm · % DT (**bỏ nút Tháng / Lũy kế**). Dòng tổng đậm, LN trước thuế tô nổi; ▸ mở chi tiết khoản mục (kèm số tài khoản) ở Giá vốn, CP bán hàng & quản lý, Thu nhập / chi phí khác; nút "Mở tất cả / Thu gọn". ROA / ROE ở chân bảng (theo tháng + quy năm). Lớp Tạm tính: bảng rút gọn các chỉ tiêu Delicare có. |
+| (d) Cột phải | 3 khung: **Nhận xét tháng** (comments RPT-1.4) · **Đối chiếu số liệu** (checks) · **Cơ cấu giá vốn** (thanh 100 % + 6 khoản lớn). |
+| (e) Xu hướng | **Một biểu đồ Chart.js**: cột Doanh thu + cột GVHB (trục trái) + đường LN trước thuế (trục phải); nút **Giá trị / Tỷ lệ** (3 đường: biên LN gộp, % CP BH&QL / DT, biên LNTT) và **12 tháng / Theo quý** (**thay bảng theo quý**; quý thiếu tháng ghi "(n th)"). Tooltip số đầy đủ. |
+| (f) Phân tích chi tiết dạng tab | **Doanh thu theo khách** (gộp nhóm; thanh cơ cấu bữa trong dòng, suất, doanh thu, % tổng, ± tháng trước, nhãn "chưa xác nhận") · **Nguyên vật liệu theo nhóm** (thanh tháng này / tháng trước, ±, % lũy kế Pareto, ngoài 80 % làm mờ; nút "Xem 12 tháng" mở bảng 12 tháng dạng màu nhiệt trong hộp thoại) · **Cơ cấu giá vốn** (bảng khoản mục + thanh %). Bỏ biểu đồ tròn doanh thu theo bữa và khối ghi chú AMIS cuối trang (đưa thành gợi ý trong thẻ "Chờ số AMIS"). |
+| (g) Hiển thị | Màn 1440 thấy trọn khối a–c không cuộn; 390 px: thẻ 2 cột, bảng cuộn ngang, cột phải xuống dưới. Giữ quy ước D-140 f (tên chỉ tiêu, đơn vị trđ 1 chữ số, số đủ khi rê chuột). |
+
+ROADMAP: RPT-2.
+
+## D-149 – Màn "Kế hoạch mua" gộp màn Tính nhu cầu nguyên liệu: việc hôm nay trước, toàn cảnh 7 ngày sau, giải thích lịch tự động; đổi / chia nhà cung cấp ngay trên màn (anh chốt 2026-11-29)
+
+Bối cảnh: anh thấy màn `scm-requirement` khó dùng – 2 tab cùng tính nhu cầu (Kế hoạch mua 7 ngày D-137 và Tính nhu cầu theo ngày sản xuất – MRP cũ) khác mốc ngày / nguồn đơn / cách lập đề nghị; 5 nút hành động; lịch tự động không hiện; hạn đặt không hiện; 6 trạng thái. Mockup chuẩn: `docs/frontend-handoff/assets/purchase-plan-2/index.html` (mở bằng trình duyệt, số mẫu). **Lõi tính (PurchasePlan, MrpJob, job 14:00 / 15:00 / 20:15 / 20:30) giữ nguyên.**
+
+| Mục | Quyết định |
+|---|---|
+| (a) Một màn | Tên menu / tiêu đề "Kế hoạch mua" (giữ route + quyền `scm-requirement`). **Bỏ tab "Tính nhu cầu theo ngày sản xuất"** khỏi giao diện; chức năng còn cần (xem món / suất / nguyên liệu theo ngày sản xuất, **In phiếu trước sản xuất**, Tính bổ sung) chuyển vào **khung bên phải mở khi bấm tiêu đề cột ngày**. Nút "Tính nhu cầu" tay bỏ (job đã tính); API MaterialRequirement giữ cho job / bot. |
+| (b) Dải lịch tự động | Đầu màn: 14:00 tính + lập đề nghị phần đến hạn · 15:00 gửi NCC · 20:00 khóa đơn · 20:15 tính lại · 20:30 bù thiếu ngày mai – mỗi mốc: đã chạy ✓ (kết quả ngắn) / lỗi ! (vd 1 PO gửi Zalo lỗi) / sắp tới / chờ; lấy từ nhật ký job sẵn có. |
+| (c) 4 trạng thái | 🔴 **Cần làm** (phải đặt hôm nay + quá hạn) · 🟡 **Đang xử lý** (chờ duyệt + tự duyệt chờ gửi NCC) · 🟢 **Đã đặt** · ⚪ **Chưa tới hạn**; 4 thẻ đếm bấm để lọc + thẻ tiết kiệm thay thế. |
+| (d) Tab "Việc hôm nay" (mặc định) | Nhóm Quá hạn / Phải đặt hôm nay / Đang xử lý; dòng: nguyên liệu (nhãn thay thế), số lượng, ngày cần, **hạn đặt**, NCC (bấm để đổi / chia), **nguồn số liệu** (● đơn chốt · ◐ đơn xác nhận · ○ dự báo), ước tính tiền, nút **Đặt ngay** / **Cách tính**. Điện thoại: chỉ tab này. |
+| (e) Tab "Toàn cảnh 7 ngày" | Ma trận nguyên liệu × ngày cần hàng; ô: số lượng + "đặt trước dd/mm" hoặc trạng thái + nguồn số liệu; cột nguyên liệu ghi "NCC giao trước n ngày"; lọc theo trạng thái. |
+| (f) Cách tính | Hộp thoại các bước (công thức → thay thế → trừ hàng đã có → nhà cung cấp → kết quả), nút **"? Cách tính"** đầu màn giải thích 5 dòng. Nút đầu màn chỉ còn: ? Cách tính · Đặt phần hôm nay · ⋯ (Tính lại ngay, Thời gian NCC giao, link Đề nghị mua / Đơn mua). |
+| (g) Đổi / chia NCC | Mở từ tên NCC (✎) ở Việc hôm nay hoặc bước Nhà cung cấp trong Cách tính. Danh sách **mọi NCC có giá còn hiệu lực trong Bảng giá NCC** cho nguyên liệu (kể cả chưa chia; giá, mức mua tối thiểu, ưu tiên); chọn nhanh "Chỉ NCC X" / "Chia đôi" / nhập %; hiện số lượng + tiền từng NCC, cảnh báo **dưới mức tối thiểu**, tổng phải 100 %; lý do bắt buộc. Phạm vi: **Chỉ lần này** = `PurchasePlan/OverrideSplit` cho ngày cần (đề nghị cần Trưởng mua hàng duyệt như D-137; PO chưa gửi NCC → hủy và lập lại; đã gửi → báo hủy ở màn Đơn mua) · **Từ nay về sau** = ghi `SupplierMaterial.AllocationPct` (quyền sửa Bảng giá NCC; ghi `AuditChange`; đơn đã lập không đổi). |
+| (h) Dữ liệu | Không thêm bảng / cột (`AllocationPct` có từ D-137 g). `OverrideSplit` mở rộng nhận NCC chưa có tỷ lệ + tham số `scope once | always`. |
+
+ROADMAP: UI-6.54.
