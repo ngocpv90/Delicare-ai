@@ -2,8 +2,9 @@
 // Biến môi trường:
 //   UAT_API       – mặc định http://localhost:5125 (gốc server, không có /api)
 //   DC_USER / DC_PASS – tài khoản quản trị (mặc định DC_USER=admin)
-//   UAT_PASSWORD  – mật khẩu chung các tài khoản uat.* (chỉ đọc lúc chạy, KHÔNG ghi file, KHÔNG in ra)
+//   UAT_PASSWORD  – mật khẩu chung các tài khoản uat.* (đọc lúc chạy, KHÔNG in ra); trống → lấy từ tools/uat/uat.local.env (D-147 b, không commit)
 // Tham số: --yes = chạy thật (mặc định chỉ thử – in việc sẽ làm). Tự chặn khi /health báo môi trường Production.
+import './local-env.mjs';
 export const ROOT = (process.env.UAT_API || 'http://localhost:5125').replace(/\/+$/, '').replace(/\/api$/, '');
 export const API = ROOT + '/api';
 export const APPLY = process.argv.includes('--yes');

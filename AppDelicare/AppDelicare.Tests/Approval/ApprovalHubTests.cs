@@ -275,5 +275,68 @@ namespace AppDelicare.Tests.Approval
             (await StatusAsync(n2)).Should().Be("Approved");
             (await StatusAsync(f)).Should().Be("Approved");
         }
+
+        /// <summary>
+        /// APR-UI-2.3 (D-145 d): một lần duyệt hàng loạt gồm NHIỀU LOẠI (đơn nghỉ bình thường + đơn nghỉ cảnh báo + đơn mua hàng) và loại bị cấm hàng loạt
+        /// (kế hoạch SX giữ Nháp) + id lạ → máy chủ duyệt từng cái, báo kết quả từng dòng; loại bị cấm và id lạ báo riêng, không chặn các cái khác.
+        /// </summary>
+        [Fact]
+        public async Task Bulk_approves_mixed_types_and_reports_blocked_type_per_row()
+        {
+            var w = await WorldAsync("AH10", "AH10-E1", "AH10-E2");
+            using var admin = _factory.CreateAuthorizedClient();
+            using var e1 = _factory.CreateAuthorizedClient(await UserAsync("AH10-E1"));
+            using var e2 = _factory.CreateAuthorizedClient(await UserAsync("AH10-E2"));
+            using var boss = _factory.CreateAuthorizedClient(await UserAsync("ah10-boss", ["hr-leave", "scm-po", "prod-plan"]));
+            (await admin.PostFormAsync("/api/ShiftAssignment/BulkAssign", ("EmployeeIds", w.Employees[1]), ("ShiftId", w.Shift), ("FromDate", Monday), ("ToDate", Monday.AddDays(4)))).Ok();
+            async Task<Guid> LeaveAsync(HttpClient c, DateTime d)
+            {
+                Guid leave = (await c.PostFormAsync("/api/LeaveRequest/Create", ("FromDate", d), ("ToDate", d), ("LeaveTypeCode", "ANNUAL"), ("Reason", "AH10")))
+                    .Ok().GetProperty("request").GetProperty("id").GetGuid();
+                return await _factory.QueryAsync(db => db.ApprovalRequest.Where(a => a.BusinessId == leave).Select(a => a.Id).SingleAsync());
+            }
+            Guid normal = await LeaveAsync(e1, Monday.AddDays(8));
+            Guid flagged = await LeaveAsync(e2, Monday.AddDays(1));
+
+            Guid sup = Guid.NewGuid(), kg = Guid.NewGuid(), meat = Guid.NewGuid(), po = Guid.NewGuid(), plan = Guid.NewGuid(), dish = Guid.NewGuid();
+            await _factory.SeedAsync(db =>
+            {
+                db.UnitMeasure.Add(new UnitMeasure { Id = kg, Code = "KG-AH10", Name = "kg" });
+                db.Ingredient.Add(new Ingredient { Id = meat, Code = "THIT-AH10", Name = "Thịt AH10", BaseUnitId = kg });
+                db.Supplier.Add(new Supplier { Id = sup, Code = "S-AH10", Name = "NCC AH10", Status = "Active" });
+                db.PurchaseOrder.Add(new PurchaseOrder { Id = po, PurchaseOrderNumber = "PO-AH10", SupplierId = sup, OrderDate = Today, Status = "Draft", TotalAmount = 1_000_000 });
+                db.PurchaseOrderLine.Add(new PurchaseOrderLine { Id = Guid.NewGuid(), PurchaseOrderId = po, IngredientId = meat, Quantity = 10, UnitId = kg, UomId = kg, UnitPrice = 100000, LineAmount = 1_000_000, Amount = 1_000_000 });
+                db.Dish.Add(new Dish { Id = dish, Code = "MON-AH10", Name = "Món AH10" });
+                db.ProductionPlan.Add(new ProductionPlan
+                {
+                    Id = plan, PlanNumber = "KH-AH10", ProductionDate = Today.AddDays(2), PlanDate = Today.AddDays(2), Status = ProductionPlanStatus.Draft,
+                    Note = "{\"Source\":\"GENERATE\",\"AutoRun\":\"20:02 Hệ thống KHÔNG tự phát hành – chờ COO duyệt: thiếu nguyên liệu\"}",
+                });
+                db.ProductionPlanLine.Add(new ProductionPlanLine { Id = Guid.NewGuid(), ProductionPlanId = plan, DishId = dish, PlannedQuantity = 50, PlannedQty = 50 });
+                return Task.CompletedTask;
+            });
+            (await admin.PostFormAsync("/api/PurchaseOrder/Submit", ("Id", po))).Ok();
+            Guid poReq = await _factory.QueryAsync(db => db.ApprovalRequest.Where(a => a.BusinessId == po).Select(a => a.Id).SingleAsync());
+
+            var pending = (await boss.GetResultAsync("/api/ApprovalRequest/GetMyPending")).ListData.EnumerateArray().ToList();
+            pending.Select(x => x.GetProperty("businessType").GetString()).Should().Contain(["LEAVE_REQUEST", "PURCHASE_ORDER"]);
+            var planRow = pending.Single(x => x.GetProperty("id").GetGuid() == plan);
+            planRow.GetProperty("canBulk").GetBoolean().Should().BeFalse();
+            planRow.GetProperty("bulkBlockReason").GetString().Should().Be(ConstantHelper.Message.ApprovalBulkPlanBlocked);
+            pending.Single(x => x.GetProperty("id").GetGuid() == poReq).GetProperty("canBulk").GetBoolean().Should().BeTrue("đơn mua hàng cũng duyệt hàng loạt được (thay giới hạn D-81 d)");
+
+            Guid stranger = Guid.NewGuid();
+            var res = await LegacyResult.ReadAsync(await boss.PostAsync("/api/ApprovalRequest/DecideBulk",
+                System.Net.Http.Json.JsonContent.Create(new { listId = new[] { normal, flagged, poReq, plan, stranger }, acknowledgeWarnings = true })));
+            res.Message.Should().Be(string.Format(ConstantHelper.Message.ApprovalBulkDone, 3, 5));
+            var rows = res.ListData.EnumerateArray().ToDictionary(x => x.GetProperty("id").GetGuid());
+            rows[normal].GetProperty("ok").GetBoolean().Should().BeTrue();
+            rows[flagged].GetProperty("ok").GetBoolean().Should().BeTrue();
+            rows[poReq].GetProperty("ok").GetBoolean().Should().BeTrue();
+            rows[plan].GetProperty("message").GetString().Should().Be(ConstantHelper.Message.ApprovalBulkPlanBlocked);
+            rows[stranger].GetProperty("message").GetString().Should().Be(ConstantHelper.Message.ApprovalBulkNotPending);
+            (await _factory.QueryAsync(db => db.PurchaseOrder.AsNoTracking().SingleAsync(p => p.Id == po))).Status.Should().Be("Approved");
+            (await _factory.QueryAsync(db => db.ProductionPlan.AsNoTracking().SingleAsync(p => p.Id == plan))).Status.Should().Be(ProductionPlanStatus.Draft, "loại bị cấm hàng loạt không bị đụng");
+        }
     }
 }

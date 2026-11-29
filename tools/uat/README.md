@@ -1,7 +1,9 @@
 # tools/uat – bộ tài khoản UAT theo vai trò (UAT-ROLE-1, D-146) + chạy ứng dụng cho UAT (UAT-RUN-1)
 
 Mọi script đi **qua API** (không chèn SQL), **chỉ thử** nếu không có `--yes`, **chạy lại = 0 thay đổi**, **tự chặn môi trường Production** (đọc `/health`).
-Mật khẩu chỉ lấy từ biến môi trường lúc chạy – không ghi file, không in ra.
+Mật khẩu lấy từ biến môi trường lúc chạy; nếu trống thì đọc **`tools/uat/uat.local.env`** (`UAT_PASSWORD=…` – mẫu `*.local.env` đã trong .gitignore, **không commit**, không chép đi nơi khác – UAT-PREP-1, D-147 b). Không in mật khẩu ra màn hình.
+
+**Mã xác nhận đăng nhập (UAT-PREP-1, D-147 a):** máy chủ chỉ cho bỏ mã khi đồng thời môi trường Development + gọi từ localhost + `Auth:CaptchaEnabled = false` trong `AppDelicare.WebApi/appsettings.Development.local.json` (không commit). Trang đăng nhập hỏi `Authentication/GetLoginOptions` và ẩn ô Mã xác nhận khi `captchaRequired = false`; `login-check.mjs` tự gõ mã nếu ô còn hiện.
 
 | Biến | Ý nghĩa |
 |---|---|

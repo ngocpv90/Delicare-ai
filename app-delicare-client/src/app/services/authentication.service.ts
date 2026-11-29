@@ -48,6 +48,14 @@ export class AuthenticationService {
     }
   }
 
+  /** UAT-PREP-1 (D-147 a): máy chủ quyết có cần mã xác nhận (chỉ tắt ở Development + localhost + cấu hình). Lỗi → coi như cần. */
+  public loginOptions(): Observable<{ captchaRequired: boolean }> {
+    return this.http.get<{ captchaRequired: boolean }>(`${URL_API}Authentication/GetLoginOptions`).pipe(
+      map((x) => ({ captchaRequired: x?.captchaRequired !== false })),
+      catchError(() => of({ captchaRequired: true }))
+    );
+  }
+
   public signIn(userName: string, passWord: string): any {
     return this.http
       .post<any>(`${URL_API}Authentication/Login`, { userName, passWord })

@@ -1,5 +1,5 @@
 // UAT-RUN-1.2: đăng nhập THẬT qua giao diện (Chrome headless, không thư viện ngoài) từng tài khoản UAT như người dùng:
-//   nhân viên: /#/dang-nhap (router dùng hash) → gõ tài khoản, mật khẩu, mã xác nhận (đọc ô #code) → bấm Đăng nhập → phải vào /quan-tri, sidebar có mục, KHÔNG lỗi JS;
+//   nhân viên: /#/dang-nhap (router dùng hash) → gõ tài khoản, mật khẩu, mã xác nhận nếu máy chủ bật (UAT-PREP-1: localhost dev có thể tắt) → bấm Đăng nhập → phải vào /quan-tri, sidebar có mục, KHÔNG lỗi JS;
 //   khách lẻ:  /#/tai-khoan/dang-nhap → SĐT + mật khẩu → rời trang đăng nhập, có phiên khách lẻ, KHÔNG lỗi JS.
 //   UAT_PASSWORD=… node tools/uat/login-check.mjs [--fe http://localhost:4200] [--json <tệp kết quả>]
 // Lỗi JS = Runtime.exceptionThrown + console.error. Thoát 1 nếu có tài khoản không đạt. Không in / không ghi mật khẩu.
@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import './local-env.mjs';
 import { ROLES, RETAIL } from './roles.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
@@ -42,12 +43,13 @@ try {
     await send('Network.clearBrowserCookies').catch(() => { });
     await go(FE + '/#/dang-nhap'); await js('localStorage.clear(); sessionStorage.clear()'); await go(FE + '/?r=' + Date.now() + '#/dang-nhap'); // đổi query → tải lại cả trang (đổi hash không tải lại)
     const t0 = Date.now();
-    const form = await waitFor(`!!document.querySelector('input[formControlName=userName]') && !!document.querySelector('#code')`, 15000);
-    let ok = false, note = '';
+    const form = await waitFor(`!!document.querySelector('input[formControlName=userName]') && !!document.querySelector('form[data-login-options]')`, 15000);
+    let ok = false, note = '', captcha = '';
     if (!form) note = 'không thấy form đăng nhập';
     else {
-      const code = await js(`document.querySelector('#code').value`);
-      await fill('input[formControlName=userName]', r.user); await fill('input[formControlName=passWord]', PASS); await fill('input[formControlName=captch]', code);
+      captcha = await js(`document.querySelector('form[data-login-options]').dataset.loginOptions`);
+      await fill('input[formControlName=userName]', r.user); await fill('input[formControlName=passWord]', PASS);
+      if (captcha === 'captcha') await fill('input[formControlName=captch]', await js(`document.querySelector('#code').value`));
       await js(`document.querySelector('button[type=submit]').click()`);
       const inApp = await waitFor(`location.hash.startsWith('#/quan-tri') && document.querySelectorAll('#navGroups a[data-nav]').length > 0`, 25000);
       if (!inApp) note = 'không vào được trang chủ (' + (await js('location.hash')) + ') ' + ((await js(`(document.querySelector('.toast-message,.alert-danger,.invalid-feedback:not(:empty)')||{}).textContent||''`)) || '').trim().slice(0, 120);
@@ -57,8 +59,8 @@ try {
     const title = await js(`(document.querySelector('#content h1, #content .page-title')||{}).textContent||''`);
     const jsErr = [...new Set(errs)];
     const pass = ok && jsErr.length === 0;
-    results.push({ user: r.user, group: r.group, pass, ms: Date.now() - t0, nav, home: (title || '').replace(/\s*\?$/, '').trim(), jsErrors: jsErr, note });
-    console.log(`${pass ? 'ĐẠT' : 'LỖI'}  ${r.user.padEnd(18)} ${String(nav).padStart(3)} mục menu · trang chủ "${(title || '').replace(/\s*\?$/, '').trim()}" · ${((Date.now() - t0) / 1000).toFixed(1)}s${jsErr.length ? ' · lỗi JS: ' + jsErr.slice(0, 2).join(' | ') : ''}${note ? ' · ' + note : ''}`);
+    results.push({ user: r.user, group: r.group, pass, ms: Date.now() - t0, nav, home: (title || '').replace(/\s*\?$/, '').trim(), jsErrors: jsErr, note, captcha });
+    console.log(`${pass ? 'ĐẠT' : 'LỖI'}  ${r.user.padEnd(18)} ${String(nav).padStart(3)} mục menu · trang chủ "${(title || '').replace(/\s*\?$/, '').trim()}" · ${((Date.now() - t0) / 1000).toFixed(1)}s · ${captcha === 'no-captcha' ? 'không mã xác nhận' : 'có mã xác nhận'}${jsErr.length ? ' · lỗi JS: ' + jsErr.slice(0, 2).join(' | ') : ''}${note ? ' · ' + note : ''}`);
   }
 
   // khách lẻ
