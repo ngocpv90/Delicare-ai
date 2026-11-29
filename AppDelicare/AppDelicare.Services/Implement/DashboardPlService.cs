@@ -37,6 +37,8 @@ namespace AppDelicare.Services.Implement
         public decimal Total { get; set; }
         /// <summary>Bảng kê tháng chưa được khách xác nhận (ACC-3) – số lấy từ đơn × đơn giá hợp đồng.</summary>
         public bool Unconfirmed { get; set; }
+        /// <summary>RPT-2 (D-148 f): doanh thu tháng trước của khách (0 = tháng trước không có).</summary>
+        public decimal Prev { get; set; }
     }
 
     public sealed class PlGroupModel
@@ -164,8 +166,11 @@ namespace AppDelicare.Services.Implement
                              join o in db.Order.AsNoTracking() on c.OrderId equals o.Id
                              join l in db.OrderLine.AsNoTracking() on c.OrderLineId equals l.Id into ll
                              from l in ll.DefaultIfEmpty()
-                             where !c.IsDeleted && !o.IsDeleted && o.MealDate >= m0 && o.MealDate < end && (branchCustomers == null || branchCustomers.Contains(o.CustomerId))
-                             select new { o.CustomerId, MealType = l != null ? l.MealType : null, c.Revenue, Meals = c.AcceptedMealQuantity != 0 ? c.AcceptedMealQuantity : (c.MealQty ?? 0m) }).ToListAsync();
+                             where !c.IsDeleted && !o.IsDeleted && o.MealDate >= prev && o.MealDate < end && (branchCustomers == null || branchCustomers.Contains(o.CustomerId))
+                             select new { o.CustomerId, o.MealDate, MealType = l != null ? l.MealType : null, c.Revenue, Meals = c.AcceptedMealQuantity != 0 ? c.AcceptedMealQuantity : (c.MealQty ?? 0m) }).ToListAsync();
+            // RPT-2 (D-148 f): lấy thêm tháng trước cho cột ± so tháng trước của bảng doanh thu theo khách.
+            var prevRev = rev.Where(r => r.MealDate < m0).GroupBy(r => r.CustomerId).ToDictionary(g => g.Key, g => g.Sum(x => x.Revenue ?? 0m));
+            rev = [.. rev.Where(r => r.MealDate >= m0)];
             string MealOf(string? t) => (t ?? string.Empty).Trim().ToUpperInvariant() is var u && MealOrder.Contains(u) && u != "KHAC" ? u : "KHAC";
             var custIds = rev.Select(r => r.CustomerId).Distinct().ToList();
             var names = await db.Customer.AsNoTracking().Where(c => custIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.DisplayName ?? c.Name ?? c.Code);
@@ -174,7 +179,7 @@ namespace AppDelicare.Services.Implement
             model.ListRevenue = [.. rev.GroupBy(r => r.CustomerId).Select(g => new PlRevenueRowModel
             {
                 CustomerId = g.Key, CustomerName = names.GetValueOrDefault(g.Key), ByMeal = g.GroupBy(x => MealOf(x.MealType)).ToDictionary(x => x.Key, x => x.Sum(y => y.Revenue ?? 0m)),
-                Meals = g.Sum(x => x.Meals), Total = g.Sum(x => x.Revenue ?? 0m), Unconfirmed = !confirmed.Contains(g.Key),
+                Meals = g.Sum(x => x.Meals), Total = g.Sum(x => x.Revenue ?? 0m), Prev = prevRev.GetValueOrDefault(g.Key), Unconfirmed = !confirmed.Contains(g.Key),
             }).Where(r => r.Total != 0 || r.Meals != 0).OrderByDescending(r => r.Total)];
             model.RevenueByMeal = MealOrder.ToDictionary(k => k, k => model.ListRevenue.Sum(r => r.ByMeal.GetValueOrDefault(k)));
             model.Meals = [.. MealOrder.Where(k => model.RevenueByMeal[k] != 0)];

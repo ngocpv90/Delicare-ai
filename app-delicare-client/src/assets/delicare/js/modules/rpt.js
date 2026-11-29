@@ -1,123 +1,306 @@
-/* RPT-1 (D-140): tab "Kết quả kinh doanh" trong Bảng điều hành (#/dash-exec?tab=pl&date=…) – mục quyền ẩn dash-pl (CEO, COO, FIN-IT, FIN-ACC).
- * Tháng = tháng của ngày đang chọn ở bộ lọc chung (D-139); ô Ca mờ. Lớp số: Tạm tính (Delicare – cập nhật hằng ngày) / Chính thức (AMIS – sau khi nhập sổ).
- * Một đơn vị hiển thị: triệu đồng (trđ, 1 chữ số thập phân) – rê chuột xem số đầy đủ (D-140 f). API: Dashboard/GetPl(month, branchId). */
+/* RPT-1 (D-140) + RPT-2 (D-148): tab "Kết quả kinh doanh" trong Bảng điều hành (#/dash-exec?tab=pl&date=…) – mục quyền ẩn dash-pl (CEO, COO, FIN-IT, FIN-ACC).
+ * Tháng = tháng của ngày đang chọn ở bộ lọc chung (D-139). RPT-2 – 5 khối theo mockup docs/frontend-handoff/assets/rpt-2/index.html:
+ *  (a) thanh điều khiển: lớp Chính thức · AMIS / Tạm tính áp cho CẢ tab (lưu theo phiên), nhãn kỳ / sổ AMIS, menu "Thao tác ▾" (Nhập sổ AMIS chỉ quyền Nhập; Xuất Excel / In PDF theo quyền Xuất);
+ *  (b) 6 thẻ + đường 12 tháng + ± tháng trước / cùng kỳ (màu theo tốt / xấu); (c) báo cáo KQKD một bảng (Tháng · % DT · Tháng trước · ± · Lũy kế · % DT, ▸ chi tiết khoản mục, ROA / ROE chân bảng);
+ *  (d) cột phải Nhận xét · Đối chiếu · Cơ cấu giá vốn; (e) một biểu đồ xu hướng Chart.js (Giá trị / Tỷ lệ · 12 tháng / Theo quý); (f) phân tích dạng tab (khách · NVL theo nhóm · cơ cấu giá vốn).
+ * Đơn vị triệu đồng 1 chữ số, rê chuột xem số đủ (D-140 f). API Dashboard/GetPl + Dashboard/GetPlReport tải song song MỘT lần; đổi lớp / mở dòng / đổi tab vẽ lại tại chỗ. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
-  const nil = v => v === null || v === undefined;
-  const trd = v => (nil(v) ? '–' : U.num(v / 1e6, 1));
+  const nil = v => v === null || v === undefined || (typeof v === 'number' && isNaN(v));
+  const f1 = v => (+v).toLocaleString('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 }); // luôn 1 chữ số – cột số thẳng hàng (D-140 f)
+  const trd = v => (nil(v) ? '–' : f1(v / 1e6));
   const full = v => (nil(v) ? '' : U.num(Math.round(v)) + ' đ');
+  const pct = v => (nil(v) ? '–' : f1(v) + '%');
+  const pctOf = (a, b) => (nil(a) || nil(b) || !b ? null : a / b * 100);
+  const sum = a => { const v = a.filter(x => !nil(x)); return v.length ? v.reduce((s, x) => s + x, 0) : null; };
   const MEAL = { SANG: 'Sáng', TRUA: 'Trưa', TOI: 'Tối', DEM: 'Đêm', KHAC: 'Khác' };
-  const monthName = m => `${+m.slice(5)}/${m.slice(0, 4)}`;
-  const valTxt = c => (nil(c.value) ? '' : c.unit === 'PCT' ? U.num(c.value, 1) + '%' : c.unit === 'MEAL' ? U.num(c.value) : trd(c.value));
-  /** So sánh: ▲ / ▼ % (đổi màu theo tốt / xấu); % chỉ tiêu tỷ lệ thì so điểm %. */
-  function delta(c, base, label) {
-    if (nil(c.value) || nil(base)) return `<span class="muted">${esc(label)}: –</span>`;
-    const d = c.unit === 'PCT' ? c.value - base : base === 0 ? null : (c.value - base) / Math.abs(base) * 100;
-    if (nil(d)) return `<span class="muted">${esc(label)}: –</span>`;
-    const good = c.lowerIsBetter ? d < 0 : d > 0, cls = Math.abs(d) < 0.05 ? 'muted' : good ? 'up' : 'warn';
-    return `<span class="${cls}" title="${esc(label)}: ${esc(c.unit === 'PCT' ? U.num(base, 1) + '%' : c.unit === 'MEAL' ? U.num(base) + ' suất' : full(base))}">${d > 0 ? '▲' : d < 0 ? '▼' : '='} ${U.num(Math.abs(d), 1)}${c.unit === 'PCT' ? ' điểm' : '%'} ${esc(label)}</span>`;
+  const MEAL_C = { SANG: '#E3B04B', TRUA: '#4F6B1F', TOI: '#8FB04A', DEM: '#2B6CB0', KHAC: '#9AA391' };
+  const MIX_C = ['#4F6B1F', '#8FB04A', '#E3B04B', '#2B6CB0', '#C05621', '#6B46C1', '#C9D4B5'];
+  const DOT = { good: '#3F8A1C', warn: '#D69A12', bad: '#C8372A', err: '#C8372A', info: '#9AA391' };
+  const mm = m => m.slice(5) + '/' + m.slice(0, 4);   // 08/2026
+  const mT = m => 'T' + m.slice(5);                   // T07
+  const mLab = m => m.slice(5) + '/' + m.slice(2, 4); // 08/26
+  const monthName = mm; // hộp thoại nhập / xem sổ AMIS (RPT-1.2) dùng tên cũ
+
+  // Trạng thái tab (lưu theo phiên – D-148 a): lớp số, dòng đang mở, kiểu xu hướng, tab phân tích.
+  const KEY = 'dc.rpt2';
+  const DEF = () => ({ layer: 'AMIS', mode: 'val', per: 'm', tab: 'rev', open: {} });
+  const rs = (() => { try { return Object.assign(DEF(), JSON.parse(sessionStorage.getItem(KEY) || '{}')); } catch (e) { return DEF(); } })();
+  const save = () => { try { sessionStorage.setItem(KEY, JSON.stringify(rs)); } catch (e) { /* trình duyệt chặn lưu – bỏ qua */ } };
+
+  /** ± so kỳ: % thay đổi (chỉ tiêu tỷ lệ: điểm %); màu theo tốt / xấu – lower = số tăng là xấu (chi phí). */
+  function chg(cur, base, opt = {}) {
+    if (nil(cur) || nil(base)) return { t: '–', c: 'muted' };
+    const d = opt.pts ? cur - base : base === 0 ? null : (cur - base) / Math.abs(base) * 100;
+    if (nil(d)) return { t: '–', c: 'muted' };
+    const c = Math.abs(d) < 0.05 ? 'muted' : (opt.lower ? d < 0 : d > 0) ? 'rp-good' : 'rp-bad';
+    return { t: (d > 0 ? '+' : d < 0 ? '−' : '') + f1(Math.abs(d)) + (opt.pts ? ' điểm' : '%'), c };
   }
-  function card(c) {
-    const amis = c.source === 'AMIS';
-    return `<div class="card rp-card ${amis ? 'amis' : ''}"><div class="spread"><span class="rp-n">${esc(c.name)}</span><span class="rp-src ${amis ? 'amis' : ''}">${amis ? 'Chính thức · AMIS' : 'Tạm tính'}</span></div>
-      ${nil(c.value) ? `<div class="rp-v muted">${amis ? 'Chờ số AMIS' : '–'}</div>` : `<div class="rp-v" title="${esc(c.unit === 'VND' ? full(c.value) : valTxt(c))}">${esc(valTxt(c))}${c.unit === 'VND' ? '<small> trđ</small>' : c.unit === 'MEAL' ? '<small> suất</small>' : ''}</div>`}
-      <div class="rp-d small">${delta(c, c.prev, 'so tháng trước')}<br>${delta(c, c.yearAgo, 'cùng kỳ')}</div>${c.note ? `<div class="small muted">${esc(c.note)}</div>` : ''}</div>`;
+  /** Đường 12 tháng thu nhỏ (SVG nhẹ – không trục); tháng chưa có số = đứt đoạn. */
+  function spark(vals, color) {
+    const ys = vals.filter(v => !nil(v));
+    if (ys.length < 2) return '<div class="rp-spk"></div>';
+    const mn = Math.min(...ys), mx = Math.max(...ys), n = vals.length - 1 || 1, segs = [];
+    let cur = [];
+    vals.forEach((v, i) => { if (nil(v)) { if (cur.length) segs.push(cur); cur = []; } else cur.push(`${(i * 160 / n).toFixed(1)},${(31 - (v - mn) / (mx - mn || 1) * 27).toFixed(1)}`); });
+    if (cur.length) segs.push(cur);
+    return `<svg class="rp-spk" viewBox="0 0 160 34" preserveAspectRatio="none" aria-hidden="true">${segs.map(s => s.length > 1 ? `<polyline points="${s.join(' ')}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` : `<circle cx="${s[0].split(',')[0]}" cy="${s[0].split(',')[1]}" r="2" fill="${color}"/>`).join('')}</svg>`;
   }
+
+  /** Truy cập số: S = chuỗi 12 tháng GetPlReport; E = chuỗi Tạm tính (tháng đang xem lấy từ thẻ GetPl – tính trực tiếp, mới nhất); ya = cùng kỳ. */
+  function model(pl, rp) {
+    const ser = rp.series || {}, ya = rp.yearAgo || {}, blank = () => (rp.months || []).map(() => null);
+    const card = code => (pl.listCard || []).find(c => c.code === code) || {};
+    const S = k => (ser[k] || blank()).slice();
+    const E = code => { const a = S('EST_' + code), c = card(code); if (a.length && !nil(c.value)) a[a.length - 1] = c.value; return a; };
+    return { S, E, card, ya: k => (nil(ya[k]) ? null : ya[k]) };
+  }
+
+  // ---------- (a) thanh điều khiển ----------
+  function secBar(D) {
+    const { pl } = D, P = Store.perm('dash-pl') || {}, amis = rs.layer === 'AMIS';
+    const acts = [P.imp ? ['imp', 'upload', 'Nhập sổ AMIS', 'pri'] : null, ['amis', 'database', 'Xem số AMIS tháng'], ['rules', 'settings', 'Quy tắc phân loại'],
+      P.exp ? '-' : null, P.exp ? ['xls', 'export', 'Xuất Excel'] : null, P.exp ? ['pdf', 'print', 'In PDF'] : null].filter(Boolean);
+    return `<div class="rp-ttl"><b>Kết quả kinh doanh · tháng ${esc(mm(pl.month))}</b><div class="rp-desc">Đơn vị triệu đồng · rê chuột xem số đủ · so tháng ${esc(mm(pl.prevMonth))} và cùng kỳ ${esc(mm(pl.yearAgoMonth))}</div></div>
+      <div class="seg" role="group" aria-label="Lớp số"><button class="seg-b ${amis ? 'on' : ''}" data-ly="AMIS" aria-pressed="${amis}">Chính thức · AMIS</button><button class="seg-b ${amis ? '' : 'on'}" data-ly="EST" aria-pressed="${!amis}">Tạm tính</button></div>
+      <span class="rp-state ${pl.hasAmis ? 'ok' : 'wait'}">${pl.periodLocked ? '✓ Kỳ đã khóa' : 'Kỳ đang mở'} · ${pl.hasAmis ? 'đã nhập sổ AMIS' : 'chưa nhập sổ AMIS'}</span>
+      <div class="rp-act"><button class="btn" data-menu aria-haspopup="menu" aria-expanded="false">Thao tác ▾</button><div class="rp-menu" role="menu">${acts.map(a => a === '-' ? '<div class="rp-sep" role="separator"></div>' : `<button role="menuitem" class="${a[3] || ''}" data-act="${a[0]}">${I(a[1])}<span>${a[2]}</span></button>`).join('')}</div></div>`;
+  }
+
+  // ---------- (b) 6 thẻ chỉ số ----------
+  function kpis(D) {
+    const { pl } = D, M = D.M, amis = rs.layer === 'AMIS', prevLab = 'so ' + mT(pl.prevMonth);
+    let list;
+    if (amis) {
+      const it = (name, key, color, lower) => { const a = M.S('AMIS_' + key); return { name, color, lower, unit: 'VND', a, v: a[a.length - 1], p: a[a.length - 2], y: M.ya('AMIS_' + key) }; };
+      const R = M.S('AMIS_REVENUE'), mg = M.S('AMIS_PROFIT_BEFORE_TAX').map((v, i) => pctOf(v, R[i]));
+      list = [it('Doanh thu', 'REVENUE', '#4F6B1F'), it('Giá vốn hàng bán', 'COGS', '#C05621', true), it('Lợi nhuận gộp', 'GROSS_PROFIT', '#2F855A'),
+        it('CP bán hàng & quản lý', 'SELLING_ADMIN', '#B7791F', true), it('Lợi nhuận trước thuế', 'PROFIT_BEFORE_TAX', '#2B6CB0'),
+        { name: 'Biên LN trước thuế', color: '#6B46C1', unit: 'PCT', a: mg, v: mg[mg.length - 1], p: mg[mg.length - 2], y: pctOf(M.ya('AMIS_PROFIT_BEFORE_TAX'), M.ya('AMIS_REVENUE')) }];
+    } else {
+      const it = (name, code, color, lower, unit = 'VND') => { const c = M.card(code); return { name, color, lower, unit, a: M.E(code), v: c.value, p: c.prev, y: c.yearAgo, note: c.note }; };
+      list = [it('Doanh thu', 'PL_EST_REVENUE', '#4F6B1F'), it('Nguyên vật liệu', 'PL_EST_FOOD_COST', '#C05621', true), it('Lãi gộp theo NVL', 'PL_EST_FOOD_MARGIN', '#2F855A'),
+        it('% NVL / doanh thu', 'PL_EST_FOOD_PCT', '#B7791F', true, 'PCT'), it('Bao bì', 'PL_EST_PACKAGING', '#2B6CB0', true), it('Số suất', 'PL_EST_MEALS', '#6B46C1', false, 'MEAL')];
+    }
+    return list.map(k => {
+      const pts = k.unit === 'PCT', fmt = v => (nil(v) ? '–' : pts ? f1(v) + '%' : k.unit === 'MEAL' ? U.num(v) : trd(v));
+      const tipOf = v => (nil(v) ? '' : k.unit === 'VND' ? full(v) : k.unit === 'MEAL' ? U.num(v) + ' suất' : fmt(v));
+      const d1 = chg(k.v, k.p, { pts, lower: k.lower }), d2 = chg(k.v, k.y, { pts, lower: k.lower });
+      return `<div class="card rp-k"${k.note ? ` title="${esc(k.note)}"` : ''}><div class="rp-kl">${esc(k.name)}</div>
+        ${nil(k.v) ? `<div class="rp-kv none">${amis ? 'Chờ số AMIS' : '–'}</div>${amis ? '<div class="rp-kh">Có sau khi Kế toán nhập sổ AMIS tháng này (Thao tác ▾ › Nhập sổ AMIS)</div>' : ''}`
+          : `<div class="rp-kv" title="${esc(tipOf(k.v))}">${esc(fmt(k.v))}${k.unit === 'VND' ? '<small>trđ</small>' : k.unit === 'MEAL' ? '<small>suất</small>' : ''}</div>`}
+        ${spark(k.a, k.color)}
+        ${nil(k.v) ? '' : `<div class="rp-kd"><span class="${d1.c}" title="${esc(mm(pl.prevMonth) + ': ' + tipOf(k.p))}">${d1.t} ${esc(prevLab)}</span><span class="${d2.c}" title="${esc(mm(pl.yearAgoMonth) + ': ' + (tipOf(k.y) || 'chưa có số'))}">${d2.t} cùng kỳ</span></div>`}</div>`;
+    }).join('');
+  }
+
+  // ---------- (c) báo cáo KQKD một bảng ----------
+  function plRows(D) {
+    const st = D.rp.statement || [], by = c => st.find(l => l.code === c) || { code: c, name: c };
+    const items = acc => st.filter(l => l.code.startsWith('PL_AMIS_I' + acc + '_') && (!nil(l.month) || !nil(l.prevMonth) || !nil(l.ytd)));
+    const sub = (code, acc, lower) => { const l = by(code); return { key: code, name: l.name, acc, lower, m: l.month, p: l.prevMonth, y: l.ytd, kids: items(acc).map(i => ({ name: i.name, lower, m: i.month, p: i.prevMonth, y: i.ytd })) }; };
+    const top = (code, name, cls, lower, kids) => { const l = by(code); return { key: code, name, cls, lower, m: l.month, p: l.prevMonth, y: l.ytd, kids }; };
+    const oi = by('OTHER_INCOME'), oe = by('OTHER_EXPENSE'), net = (a, b) => (nil(a) && nil(b) ? null : (a || 0) - (b || 0));
+    return [
+      top('REVENUE', 'Doanh thu bán hàng', 'tot'),
+      top('COGS', 'Giá vốn hàng bán', '', true, [sub('ACC_621', '621', true), sub('ACC_622', '622', true), sub('ACC_627', '627', true)]),
+      top('GROSS_PROFIT', 'Lợi nhuận gộp', 'tot'),
+      top('SELLING_ADMIN', 'Chi phí bán hàng & quản lý', '', true, [sub('ACC_641', '641', true), sub('ACC_642', '642', true)]),
+      Object.assign(top('NET_OPERATING', 'Lợi nhuận thuần', 'tot'), { tip: 'Lợi nhuận thuần từ hoạt động kinh doanh' }),
+      { key: 'OTH', name: 'Thu nhập − chi phí khác', tip: 'Thu nhập khác (TK 711) − chi phí khác (TK 811)', cls: '', m: net(oi.month, oe.month), p: net(oi.prevMonth, oe.prevMonth), y: net(oi.ytd, oe.ytd), kids: [sub('OTHER_INCOME', '711', false), sub('OTHER_EXPENSE', '811', true)] },
+      top('PROFIT_BEFORE_TAX', 'Lợi nhuận trước thuế', 'key'),
+    ];
+  }
+  const keysOf = rows => rows.flatMap(r => ((r.kids || []).length ? [r.key].concat(keysOf(r.kids)) : []));
+  function flat(rows) {
+    const out = [];
+    const walk = (r, depth) => { const has = (r.kids || []).length > 0, o = has && !!rs.open[r.key]; out.push(Object.assign({}, r, { has, o, depth })); if (o) r.kids.forEach(k => walk(k, depth + 1)); };
+    rows.forEach(r => walk(r, 0));
+    return out;
+  }
+  function rowHtml(r, rev, revY) {
+    const u = r.unit || 'VND', pts = u === 'PCT', c = chg(r.m, r.p, { lower: r.lower, pts });
+    const f = v => (u === 'PCT' ? pct(v) : u === 'MEAL' ? (nil(v) ? '–' : U.num(v)) : trd(v)), t = v => (u === 'VND' ? full(v) : '');
+    const share = v => (u === 'VND' ? pct(pctOf(v, rev)) : ''), shareY = v => (u === 'VND' ? pct(pctOf(v, revY)) : '');
+    return `<tr class="lv${r.depth || 0} ${r.cls || ''} ${r.has ? 'exp' : ''}"${r.has ? ` data-tg="${esc(r.key)}" tabindex="0" aria-expanded="${r.o}"` : ''}><td${r.tip ? ` title="${esc(r.tip)}"` : ""}>${r.has ? `<span class="rp-car">${r.o ? '▾' : '▸'}</span>` : ''}${esc(r.name)}${r.acc ? `<span class="rp-acc">TK ${esc(r.acc)}</span>` : ''}</td>
+      <td class="num" title="${esc(t(r.m))}">${f(r.m)}</td><td class="num mut">${share(r.m)}</td><td class="num mut" title="${esc(t(r.p))}">${f(r.p)}</td><td class="num ${c.c}">${c.t}</td><td class="num" title="${esc(t(r.y))}">${f(r.y)}</td><td class="num mut">${shareY(r.y)}</td></tr>`;
+  }
+  function secTable(D) {
+    const { pl, rp } = D, amis = rs.layer === 'AMIS';
+    const head = `<thead><tr><th>Chỉ tiêu</th><th class="num">Tháng ${esc(mm(pl.month))}</th><th class="num">% DT</th><th class="num">Tháng ${esc(pl.prevMonth.slice(5))}</th><th class="num">± so ${esc(mT(pl.prevMonth))}</th><th class="num">Lũy kế ${esc(String(rp.year))}</th><th class="num">% DT</th></tr></thead>`;
+    if (amis) {
+      const st = rp.statement || [], tree = plRows(D), keys = keysOf(tree), allOpen = keys.length && keys.every(k => rs.open[k]);
+      const g = c => (st.find(l => l.code === c) || {}).month, rev = tree[0];
+      const has = rp.hasAmis || st.some(l => !nil(l.ytd));
+      return `<div class="rp-hd"><div><b>Báo cáo kết quả kinh doanh</b><div class="rp-desc">Tháng · tháng trước · lũy kế năm trên một bảng · bấm ▸ xem chi tiết khoản mục</div></div>${has ? `<button class="btn sm" data-all>${allOpen ? 'Thu gọn chi tiết' : 'Mở tất cả chi tiết'}</button>` : ''}</div>
+        ${D.rpErr ? `<div class="notice warn m">${esc(D.rpErr)}</div>` : !has ? `<div class="notice info m">${I('help')}<div>Tháng ${esc(mm(pl.month))} chưa nhập sổ AMIS – Kế toán bấm <b>Thao tác ▾ › Nhập sổ AMIS</b>. Trong lúc chờ, chuyển sang lớp <b>Tạm tính</b> để xem số Delicare tự tính.</div></div>` : `<div class="rp-tw"><table class="rp-tb">${head}<tbody>${flat(tree).map(r => rowHtml(r, rev.m, rev.y)).join('')}</tbody></table></div>
+        <div class="rp-foot"><span>ROA tháng <b>${pct(g('ROA'))}</b> (quy năm ≈ ${pct(g('ROA_Y'))})</span><span>ROE tháng <b>${pct(g('ROE'))}</b> (quy năm ≈ ${pct(g('ROE_Y'))})</span><span class="muted">Theo quý: Xu hướng › Theo quý</span></div>`}`;
+    }
+    // Lớp Tạm tính: bảng rút gọn các chỉ tiêu Delicare có (D-148 c).
+    const c = D.M.card, ytd = code => { const a = D.M.E(code); return sum((rp.months || []).map((m, i) => (m.slice(0, 4) === String(rp.year) ? a[i] : null))); };
+    const r = (code, name, cls, lower, unit = 'VND') => { const k = c(code); return { name, cls, lower, unit, m: k.value, p: k.prev, y: unit === 'PCT' ? pctOf(ytd('PL_EST_FOOD_COST'), ytd('PL_EST_REVENUE')) : ytd(code) }; };
+    const rows = [r('PL_EST_REVENUE', 'Doanh thu (tạm tính)', 'tot'), r('PL_EST_FOOD_COST', 'Nguyên vật liệu', '', true), r('PL_EST_FOOD_MARGIN', 'Lãi gộp theo nguyên vật liệu', 'key'),
+      r('PL_EST_PACKAGING', 'Bao bì', '', true), r('PL_EST_FOOD_PCT', '% nguyên vật liệu / doanh thu', '', true, 'PCT'), r('PL_EST_MEALS', 'Số suất', '', false, 'MEAL')];
+    return `<div class="rp-hd"><div><b>Kết quả tạm tính (Delicare)</b><div class="rp-desc">Doanh thu theo bảng kê / đơn, nguyên vật liệu xuất kho, bao bì – cập nhật hằng ngày · báo cáo đầy đủ ở lớp Chính thức · AMIS</div></div></div>
+      <div class="rp-tw"><table class="rp-tb">${head}<tbody>${rows.map(x => rowHtml(x, rows[0].m, rows[0].y)).join('')}</tbody></table></div>`;
+  }
+
+  // ---------- (d) cột phải ----------
+  const noteBox = (title, list, empty) => `<section class="card rp-box"><b>${title}</b>${list.length ? list.map(c => `<div class="rp-note"><span class="rp-dot" style="background:${DOT[c.level] || DOT.info}"></span><span>${esc(c.text)}</span></div>`).join('') : `<div class="small muted mt">${empty}</div>`}</section>`;
+  const topN = (list, n, label) => { const rest = list.slice(n); return rest.length ? list.slice(0, n).concat([{ item: rest.length + ' ' + label, account: '', value: rest.reduce((s, x) => s + (x.value || 0), 0), other: true }]) : list; };
+  function secSide(D) {
+    const { pl, rp } = D, amis = rs.layer === 'AMIS', mon = esc(mm(pl.month));
+    let mix, title, subTxt;
+    if (amis) {
+      const cogs = (D.M.S('AMIS_COGS'))[11], rev = (D.M.S('AMIS_REVENUE'))[11];
+      // Khung tóm tắt: NVL trực tiếp (621) gộp một khoản + nhân công (622) + từng khoản 627 – như mockup; chi tiết nhóm NVL ở tab Cơ cấu giá vốn.
+      const cm = (rp.cogsMix || []).filter(x => x.value > 0), nvl = cm.filter(x => x.account === '621');
+      const grouped = (nvl.length ? [{ item: 'Nguyên vật liệu trực tiếp', account: '621', value: U.sum(nvl, 'value') }] : []).concat(cm.filter(x => x.account !== '621')).sort((x, y) => y.value - x.value);
+      mix = topN(grouped, 6, 'khoản khác'); title = 'Cơ cấu giá vốn';
+      subTxt = nil(cogs) ? 'Có sau khi nhập sổ AMIS tháng ' + mon : `${trd(cogs)} trđ = ${pct(pctOf(cogs, rev))} doanh thu`;
+    } else {
+      mix = topN((pl.listGroup || []).filter(g => g.value > 0).map(g => ({ item: g.group, value: g.value })), 6, 'nhóm khác'); title = 'Cơ cấu nguyên vật liệu';
+      subTxt = mix.length ? `${trd(U.sum(mix, 'value'))} trđ xuất kho tháng ${mon} (tạm tính)` : 'Chưa có phiếu xuất kho tháng ' + mon;
+    }
+    const tot = U.sum(mix, 'value') || 1;
+    return noteBox('Nhận xét tháng', rp.comments || [], 'Chưa có nhận xét cho tháng này.')
+      + noteBox('Đối chiếu số liệu', rp.checks || [], rp.hasAmis ? 'Không có điểm cần soát.' : 'Có sau khi nhập sổ AMIS tháng ' + mon + '.')
+      + `<section class="card rp-box"><b>${title}</b><div class="rp-desc">${subTxt}</div>${mix.length ? `<div class="rp-bar100">${mix.map((x, i) => `<span title="${esc(x.item)} · ${trd(x.value)} trđ · ${pct(x.value / tot * 100)}" style="flex:${x.value};background:${MIX_C[i % MIX_C.length]}"></span>`).join('')}</div>
+        ${mix.map((x, i) => `<div class="rp-mix"><span class="sw" style="background:${MIX_C[i % MIX_C.length]}"></span><span class="nm" title="${esc(x.item)}">${esc(x.item)}</span><span class="num" title="${esc(full(x.value))}">${trd(x.value)}</span><span class="pc">${pct(x.value / tot * 100)}</span></div>`).join('')}` : ''}</section>`;
+  }
+
+  // ---------- (e) xu hướng – một biểu đồ Chart.js kết hợp ----------
+  function secTrend(D) {
+    const { rp } = D, amis = rs.layer === 'AMIS', ms = rp.months || [], M = D.M;
+    const src = amis ? { R: M.S('AMIS_REVENUE'), C: M.S('AMIS_COGS'), G: M.S('AMIS_GROSS_PROFIT'), X: M.S('AMIS_SELLING_ADMIN'), B: M.S('AMIS_PROFIT_BEFORE_TAX') }
+      : { R: M.E('PL_EST_REVENUE'), C: M.E('PL_EST_FOOD_COST'), G: M.E('PL_EST_FOOD_MARGIN'), X: M.E('PL_EST_PACKAGING'), B: M.E('PL_EST_FOOD_MARGIN') };
+    let labels = ms.map(mLab), agg = a => a;
+    if (rs.per === 'q') {
+      const qk = m => 'Q' + Math.ceil(+m.slice(5) / 3) + '/' + m.slice(2, 4), keys = [...new Set(ms.map(qk))];
+      const idx = keys.map(k => ms.map((m, i) => (qk(m) === k ? i : -1)).filter(i => i >= 0));
+      const n = idx.map(ix => ix.filter(i => !nil(src.R[i]) && src.R[i] !== 0).length), keep = idx.map((ix, j) => j).filter(j => n[j] > 0);
+      agg = a => keep.map(j => sum(idx[j].map(i => a[i])));
+      labels = keep.map(j => (n[j] < 3 ? `${keys[j]} (${n[j]} th)` : keys[j]));
+    }
+    const A = { R: agg(src.R), C: agg(src.C), G: agg(src.G), X: agg(src.X), B: agg(src.B) }, ratio = (a, b) => a.map((v, i) => { const p = pctOf(v, b[i]); return nil(p) ? null : Math.round(p * 10) / 10; });
+    const val = rs.mode === 'val', per = rs.per === 'm' ? '12 tháng gần nhất' : 'theo quý';
+    const series = val
+      ? [{ name: 'Doanh thu', type: 'bar', color: '#4F6B1F', values: A.R }, { name: amis ? 'Giá vốn hàng bán' : 'Nguyên vật liệu', type: 'bar', color: '#C05621', values: A.C },
+        { name: (amis ? 'Lợi nhuận trước thuế' : 'Lãi gộp theo NVL') + ' (trục phải)', type: 'line', axis: 'right', color: '#2B6CB0', values: A.B }]
+      : amis ? [{ name: 'Biên lợi nhuận gộp', color: '#2F855A', values: ratio(A.G, A.R) }, { name: '% CP bán hàng & quản lý / DT', color: '#B7791F', values: ratio(A.X, A.R) }, { name: 'Biên lợi nhuận trước thuế', color: '#2B6CB0', values: ratio(A.B, A.R) }]
+        : [{ name: '% NVL / doanh thu', color: '#C05621', values: ratio(A.C, A.R) }, { name: 'Biên lãi gộp theo NVL', color: '#2F855A', values: ratio(A.G, A.R) }, { name: '% bao bì / doanh thu', color: '#2B6CB0', values: ratio(A.X, A.R) }];
+    const desc = val ? `${amis ? 'Doanh thu, giá vốn (cột, trục trái) và lợi nhuận trước thuế (đường, trục phải)' : 'Doanh thu, nguyên vật liệu (cột) và lãi gộp theo NVL (đường, trục phải) – tạm tính'} ${per} · rê chuột xem số đủ`
+      : `Tỷ lệ trên doanh thu ${per}${amis ? ' · % GVHB / DT = 100% − biên lợi nhuận gộp' : ' – tạm tính'}`;
+    return `<div class="rp-hd0"><div><b>Xu hướng</b><div class="rp-desc">${esc(desc)}</div></div>
+      <div class="rp-tg"><div class="seg" role="group" aria-label="Giá trị hay tỷ lệ"><button class="seg-b ${val ? 'on' : ''}" data-mode="val">Giá trị</button><button class="seg-b ${val ? '' : 'on'}" data-mode="rat">Tỷ lệ</button></div>
+      <div class="seg" role="group" aria-label="Theo tháng hay quý"><button class="seg-b ${rs.per === 'm' ? 'on' : ''}" data-per="m">12 tháng</button><button class="seg-b ${rs.per === 'q' ? 'on' : ''}" data-per="q">Theo quý</button></div></div></div>
+      ${UI.chart({ type: val ? 'combo' : 'line', title: 'Xu hướng kết quả kinh doanh', labels, series, unit: val ? 'đ' : '', pct: !val, h: 280 })}`;
+  }
+
+  // ---------- (f) phân tích chi tiết dạng tab ----------
+  function tabRev(D) {
+    const { pl } = D, rows = pl.listRevenue || [], tot = U.sum(rows, 'total'), prevTot = U.sum(rows, 'prev'), unconf = rows.filter(r => r.unconfirmed).length;
+    if (!rows.length) return '<div class="muted small m">Tháng này chưa có doanh thu suất (đơn chưa đối soát / chưa có giá vốn suất).</div>';
+    const order = ['SANG', 'TRUA', 'TOI', 'DEM', 'KHAC'], used = order.filter(k => rows.some(r => (r.byMeal || {})[k] > 0));
+    const ch = r => (r.prev ? chg(r.total, r.prev) : { t: 'mới', c: 'muted' });
+    return `<div class="rp-tw"><table class="rp-tb"><thead><tr><th>Khách hàng</th><th style="width:30%">Cơ cấu bữa</th><th class="num">Suất</th><th class="num">Doanh thu</th><th class="num">% tổng</th><th class="num">± so ${esc(mT(pl.prevMonth))}</th></tr></thead><tbody>
+      ${rows.map(r => { const c = ch(r), bm = r.byMeal || {}; return `<tr><td><b>${esc(r.customerName || '')}</b>${r.unconfirmed ? '<span class="rp-pill">chưa xác nhận</span>' : ''}</td>
+        <td><div class="rp-split">${order.filter(k => bm[k] > 0).map(k => `<span title="${esc(MEAL[k])} ${U.num(bm[k] / (r.total || 1) * 100, 0)}% · ${trd(bm[k])} trđ" style="flex:${bm[k]};background:${MEAL_C[k]}"></span>`).join('')}</div></td>
+        <td class="num">${U.num(r.meals)}</td><td class="num" title="${esc(full(r.total))}"><b>${trd(r.total)}</b></td><td class="num mut">${pct(pctOf(r.total, tot))}</td><td class="num ${c.c}" title="${esc(mm(pl.prevMonth) + ': ' + full(r.prev || 0))}">${c.t}</td></tr>`; }).join('')}</tbody>
+      <tfoot><tr class="tot"><td>Cả tháng${unconf ? ` <span class="small muted">(${unconf} khách chưa xác nhận)</span>` : ''}</td><td></td><td class="num">${U.num(U.sum(rows, 'meals'))}</td><td class="num" title="${esc(full(tot))}">${trd(tot)}</td><td class="num">100%</td><td class="num ${chg(tot, prevTot).c}">${prevTot ? chg(tot, prevTot).t : '–'}</td></tr></tfoot></table></div>
+      <div class="rp-leg">${used.map(k => `<span><i style="background:${MEAL_C[k]}"></i>${MEAL[k]}</span>`).join('')}${pl.customerGroupNote ? `<span class="muted">${esc(pl.customerGroupNote)}</span>` : ''}</div>`;
+  }
+  function groupsTop(pl) {
+    const TOP = 12, all = pl.listGroup || [], rest = all.slice(TOP);
+    return rest.length ? all.slice(0, TOP).concat([{ group: rest.length + ' nhóm khác', value: U.sum(rest, 'value'), prev: U.sum(rest, 'prev'), cumPct: 100, other: true }]) : all;
+  }
+  function tabNvl(D) {
+    const { pl } = D, gs = groupsTop(pl), mx = Math.max(1, ...gs.map(g => Math.max(g.value || 0, g.prev || 0)));
+    if (!gs.length) return '<div class="muted small m">Chưa có phiếu xuất kho nguyên vật liệu trong 2 tháng.</div>';
+    const m = pl.month.slice(5), p = pl.prevMonth.slice(5);
+    return `<div class="rp-tw"><table class="rp-tb"><thead><tr><th>Nhóm nguyên liệu</th><th style="width:34%">Tháng ${m} so tháng ${p}</th><th class="num">Tháng ${m}</th><th class="num">Tháng ${p}</th><th class="num">±</th><th class="num">% lũy kế</th></tr></thead><tbody>
+      ${gs.map(g => { const c = g.prev ? chg(g.value, g.prev, { lower: true }) : { t: '–', c: 'muted' }; return `<tr class="${g.cumPct > 80.5 || g.other ? 'dim' : ''}"><td>${esc(g.group)}</td>
+        <td><div class="rp-pair"><span class="p" style="width:${(g.prev / mx * 100).toFixed(1)}%"></span><span class="c" style="width:${(g.value / mx * 100).toFixed(1)}%"></span></div></td>
+        <td class="num" title="${esc(full(g.value))}"><b>${trd(g.value)}</b></td><td class="num mut" title="${esc(full(g.prev))}">${trd(g.prev)}</td><td class="num ${c.c}">${c.t}</td><td class="num">${pct(g.cumPct)}</td></tr>`; }).join('')}</tbody></table></div>
+      <div class="rp-leg"><span>Thanh đậm = tháng ${m}, thanh nhạt = tháng ${p} · dòng mờ = ngoài 80% chi phí · xuất kho × giá lô (không gồm bao bì)</span><button class="btn sm" data-heat>${I('chart')} Xem 12 tháng</button></div>`;
+  }
+  function tabCogs(D) {
+    const { rp } = D, list = (rp.cogsMix || []).filter(x => x.value !== 0), tot = U.sum(list, 'value'), rev = D.M.S('AMIS_REVENUE')[11];
+    if (!list.length) return `<div class="muted small m">Cơ cấu giá vốn có sau khi Kế toán nhập sổ AMIS tháng ${esc(mm(rp.month))} (sổ 621, 622, 627).</div>`;
+    const rows = topN(list, 15, 'khoản khác'), mx = Math.max(...rows.map(x => x.value));
+    return `<div class="rp-tw"><table class="rp-tb"><thead><tr><th>Khoản mục giá vốn</th><th>Tài khoản</th><th style="width:30%"></th><th class="num">Tháng ${esc(rp.month.slice(5))}</th><th class="num">% GVHB</th><th class="num">% DT</th></tr></thead><tbody>
+      ${rows.map((x, i) => `<tr class="${x.other ? 'dim' : ''}"><td>${esc(x.item)}</td><td class="mut">${esc(x.account || '')}</td><td><div class="rp-wide"><div style="width:${(x.value / mx * 100).toFixed(1)}%;background:${MIX_C[Math.min(i, MIX_C.length - 1)]}"></div></div></td>
+        <td class="num" title="${esc(full(x.value))}"><b>${trd(x.value)}</b></td><td class="num">${pct(pctOf(x.value, tot))}</td><td class="num mut">${pct(pctOf(x.value, rev))}</td></tr>`).join('')}</tbody>
+      <tfoot><tr class="tot"><td>Giá vốn hàng bán</td><td></td><td></td><td class="num" title="${esc(full(tot))}">${trd(tot)}</td><td class="num">100%</td><td class="num">${pct(pctOf(tot, rev))}</td></tr></tfoot></table></div>`;
+  }
+  function secTabs(D) {
+    const tabs = [['rev', 'Doanh thu theo khách'], ['nvl', 'Nguyên vật liệu theo nhóm'], ['cogs', 'Cơ cấu giá vốn']];
+    const body = rs.tab === 'nvl' ? tabNvl(D) : rs.tab === 'cogs' ? tabCogs(D) : tabRev(D);
+    return `<div class="rp-tabs" role="tablist">${tabs.map(([k, t]) => `<button role="tab" aria-selected="${rs.tab === k}" class="${rs.tab === k ? 'on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div><div role="tabpanel">${body}</div>`;
+  }
+  /** Hộp thoại NVL theo nhóm 12 tháng – màu nhiệt theo giá trị (thay bảng 12 tháng cũ cuối trang). */
+  function heat(pl) {
+    const all = pl.listGroupMonth || [], rest = all.slice(15), ms = pl.months || [];
+    const gm = rest.length ? all.slice(0, 15).concat([{ group: rest.length + ' nhóm khác', values: ms.map((m, i) => rest.reduce((s, g) => s + (g.values[i] || 0), 0)), other: true }]) : all;
+    const mx = Math.max(1, ...gm.filter(g => !g.other).flatMap(g => g.values));
+    const cell = v => { if (!v) return '<td class="num mut">–</td>'; const a = Math.min(1, v / mx); return `<td class="num" title="${esc(full(v))}" style="background:rgba(79,107,31,${(0.06 + 0.6 * a).toFixed(2)});${a > 0.55 ? 'color:#fff' : ''}">${trd(v)}</td>`; };
+    UI.modal({ title: 'Nguyên vật liệu theo nhóm – 12 tháng (triệu đồng)', size: 'lg', foot: '<button class="btn" data-close>Đóng</button>',
+      body: gm.length ? `<p class="small muted">Xuất kho × giá lô, không gồm bao bì · màu càng đậm = chi phí càng lớn · rê chuột xem số đủ.</p><div class="rp-tw"><table class="rp-tb rp-heat"><thead><tr><th>Nhóm</th>${ms.map(m => `<th class="num">${esc(mLab(m))}</th>`).join('')}</tr></thead><tbody>
+        ${gm.map(g => `<tr class="${g.other ? 'dim' : ''}"><td>${esc(g.group)}</td>${g.values.map(cell).join('')}</tr>`).join('')}</tbody>
+        <tfoot><tr class="tot"><td>Tổng</td>${ms.map((m, i) => `<td class="num">${trd(all.reduce((s, g) => s + (g.values[i] || 0), 0))}</td>`).join('')}</tr></tfoot></table></div>` : '<div class="muted">Chưa có dữ liệu 12 tháng.</div>' });
+  }
+
+  // ---------- vẽ + sự kiện ----------
+  function draw(el, D) {
+    el.innerHTML = `<div class="rp2">
+      <section class="card rp-bar">${secBar(D)}</section>
+      <div class="rp-kpis">${kpis(D)}</div>
+      <div class="rp-main"><section class="card rp-pl" data-sec="pl">${secTable(D)}</section><aside class="rp-side" data-sec="side">${secSide(D)}</aside></div>
+      <section class="card rp-trend" data-sec="trend">${secTrend(D)}</section>
+      <section class="card rp-ana" data-sec="ana">${secTabs(D)}</section></div>`;
+    const sec = (k, html) => { const h = el.querySelector(`[data-sec="${k}"]`); if (h) h.innerHTML = html; };
+    const menu = (open) => { const m = el.querySelector('.rp-menu'), b = el.querySelector('[data-menu]'); if (!m) return; m.classList.toggle('open', open); b.setAttribute('aria-expanded', String(open)); if (open) { const f = m.querySelector('button'); if (f) f.focus(); } };
+    const toggleRow = k => { rs.open[k] = !rs.open[k]; save(); sec('pl', secTable(D)); const r = el.querySelector(`[data-tg="${k}"]`); if (r) r.focus(); };
+    el.onclick = e => {
+      const t = e.target.closest('[data-ly],[data-menu],[data-act],[data-tg],[data-all],[data-mode],[data-per],[data-tab],[data-heat]');
+      if (!t || !el.contains(t)) return;
+      const ds = t.dataset;
+      if (ds.ly) { if (rs.layer !== ds.ly) { rs.layer = ds.ly; save(); draw(el, D); } }
+      else if (t.hasAttribute('data-menu')) menu(!el.querySelector('.rp-menu').classList.contains('open'));
+      else if (ds.act) {
+        menu(false);
+        if (ds.act === 'imp') importAmis(D.pl.month, D.reload);
+        else if (ds.act === 'amis') amisView(D.pl.month);
+        else if (ds.act === 'rules') rulesEdit();
+        else if (ds.act === 'xls' || ds.act === 'pdf') Store.download('Dashboard/ExportPl', { month: D.pl.month, format: ds.act === 'xls' ? 'xlsx' : 'pdf' }); // RPT-1.4: xuất tab
+      }
+      else if (ds.tg) toggleRow(ds.tg);
+      else if (t.hasAttribute('data-all')) { const keys = keysOf(plRows(D)), all = keys.every(k => rs.open[k]); rs.open = {}; if (!all) keys.forEach(k => { rs.open[k] = true; }); save(); sec('pl', secTable(D)); }
+      else if (ds.mode) { rs.mode = ds.mode; save(); sec('trend', secTrend(D)); }
+      else if (ds.per) { rs.per = ds.per; save(); sec('trend', secTrend(D)); }
+      else if (ds.tab) { rs.tab = ds.tab; save(); sec('ana', secTabs(D)); const b = el.querySelector(`[data-tab="${ds.tab}"]`); if (b) b.focus(); }
+      else if (t.hasAttribute('data-heat')) heat(D.pl);
+    };
+    el.onkeydown = e => {
+      const r = e.target.closest && e.target.closest('[data-tg]');
+      if (r && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggleRow(r.dataset.tg); }
+      else if (e.key === 'Escape' && el.querySelector('.rp-menu.open')) { menu(false); el.querySelector('[data-menu]').focus(); }
+    };
+  }
+  // Bấm ra ngoài menu "Thao tác ▾" → đóng.
+  document.addEventListener('click', e => { document.querySelectorAll('.rp-menu.open').forEach(m => { const box = m.parentElement; if (!box.contains(e.target)) { m.classList.remove('open'); const b = box.querySelector('[data-menu]'); if (b) b.setAttribute('aria-expanded', 'false'); } }); });
 
   function render(el, p) {
     const date = (p && p._date) || U.day(U.iso(new Date())), month = date.slice(0, 7);
-    el.innerHTML = `<div class="card panel empty">${I('chart')}<h2 class="mt">Đang tính kết quả kinh doanh tháng ${esc(monthName(month))}…</h2></div>`;
-    Store.query('Dashboard/GetPl', { month, branchId: Store.ctx.branch || null }).then(x => {
+    el.innerHTML = `<div class="card panel empty">${I('chart')}<h2 class="mt">Đang tính kết quả kinh doanh tháng ${esc(mm(month))}…</h2></div>`;
+    Promise.all([Store.query('Dashboard/GetPl', { month, branchId: Store.ctx.branch || null }), Store.query('Dashboard/GetPlReport', { month })]).then(([x, y]) => {
       if (!el.isConnected) return;
       if (!x.ok || !x.data) { el.innerHTML = `<div class="notice warn">${I('alert')}<div>${esc(x.message || 'Không tải được kết quả kinh doanh')}</div></div>`; return; }
-      const d = x.data, rows = d.listRevenue || [], meals = d.meals || [];
-      // Gọn: 12 nhóm lớn nhất + 1 dòng "N nhóm khác" (Pareto vẫn tính trên toàn bộ nhóm).
-      const TOP = 12, allG = d.listGroup || [], rest = allG.slice(TOP);
-      const groups = rest.length ? allG.slice(0, TOP).concat([{ group: rest.length + ' nhóm khác', value: U.sum(rest, 'value'), prev: U.sum(rest, 'prev'), cumPct: 100, other: true }]) : allG;
-      const allM = d.listGroupMonth || [], restM = allM.slice(15);
-      const gm = restM.length ? allM.slice(0, 15).concat([{ group: restM.length + ' nhóm khác', values: (d.months || []).map((m, i) => U.sum(restM.map(g => ({ v: g.values[i] })), 'v')) }]) : allM;
-      const totRev = U.sum(rows, 'total'), unconf = rows.filter(r => r.unconfirmed);
-      el.innerHTML = `<div class="spread mb" style="flex-wrap:wrap;gap:8px"><div><b>Kết quả kinh doanh tháng ${esc(monthName(d.month))}</b> <span class="small muted">· so tháng ${esc(monthName(d.prevMonth))} và cùng kỳ ${esc(monthName(d.yearAgoMonth))} · đơn vị triệu đồng (rê chuột xem số đủ)</span></div>
-          <div class="row-flex" style="gap:6px;flex-wrap:wrap">${d.periodLocked ? UI.tag('Kỳ đã khóa', 'green') : UI.tag('Kỳ đang mở – số tạm tính cập nhật hằng ngày', 'orange')}${d.hasAmis ? UI.tag('Đã có số AMIS', 'green') : UI.tag('Chưa nhập sổ AMIS', '')}
-            <button class="btn sm" id="rpAmis">${I('database')} Số AMIS tháng</button>${Store.perm('dash-pl').imp ? `<button class="btn sm primary" id="rpImp">${I('upload')} Nhập sổ AMIS</button>` : ''}<button class="btn sm" id="rpRules">${I('settings')} Quy tắc phân loại</button>${Store.perm('dash-pl').exp ? `<button class="btn sm" id="rpXls">${I('export')} Xuất Excel</button><button class="btn sm" id="rpPdf">${I('print')} In PDF</button>` : ''}</div></div>
-        <div class="rp-cards">${(d.listCard || []).map(card).join('')}</div>
-        <div id="rpRep" class="mt"></div>
-        <div class="rp-grid mt">
-          <div class="card panel"><div class="panel-head"><div><div class="panel-title">Doanh thu theo khách × bữa</div><div class="panel-desc">Giá trị suất đã giao (đơn × đơn giá hợp đồng); khách chưa xác nhận bảng kê tháng ghi "chưa xác nhận"</div></div><b title="${esc(full(totRev))}">${trd(totRev)} trđ</b></div>
-            ${rows.length ? `<div class="table-wrap"><table class="table dc-table rp-t"><thead><tr><th>Khách hàng</th>${meals.map(m => `<th class="num">${esc(MEAL[m] || m)}</th>`).join('')}<th class="num">Suất</th><th class="num">Tổng</th></tr></thead><tbody>
-              ${rows.map(r => `<tr><td><b>${esc(r.customerName || '')}</b>${r.unconfirmed ? ' ' + UI.tag('chưa xác nhận', 'orange') : ''}</td>${meals.map(m => `<td class="num" title="${esc(full(r.byMeal[m] || 0))}">${r.byMeal[m] ? trd(r.byMeal[m]) : '–'}</td>`).join('')}<td class="num">${U.num(r.meals)}</td><td class="num" title="${esc(full(r.total))}"><b>${trd(r.total)}</b></td></tr>`).join('')}</tbody>
-              <tfoot><tr><td>Cả tháng${unconf.length ? ` <span class="small muted">(${unconf.length} khách chưa xác nhận)</span>` : ''}</td>${meals.map(m => `<td class="num">${trd(d.revenueByMeal[m] || 0)}</td>`).join('')}<td class="num">${U.num(U.sum(rows, 'meals'))}</td><td class="num"><b>${trd(totRev)}</b></td></tr></tfoot></table></div>
-              <div class="small muted mt">${esc(d.customerGroupNote || '')}</div>` : '<div class="muted small">Tháng này chưa có doanh thu suất (đơn chưa đối soát / chưa có giá vốn suất).</div>'}</div>
-          <div class="card panel"><div class="panel-head"><div><div class="panel-title">Doanh thu theo bữa</div><div class="panel-desc">Tỷ trọng các bữa trong tháng</div></div></div>
-            ${UI.chart({ type: 'donut', title: 'Doanh thu theo bữa', unit: 'đ', series: meals.map(m => ({ l: MEAL[m] || m, v: d.revenueByMeal[m] || 0 })), h: 220 })}</div>
-        </div>
-        <div class="rp-grid eq mt">
-          <div class="card panel"><div class="panel-head"><div><div class="panel-title">Nguyên vật liệu theo nhóm</div><div class="panel-desc">Xuất kho × giá lô (không gồm bao bì) – tháng ${esc(monthName(d.month))} so tháng ${esc(monthName(d.prevMonth))}</div></div></div>
-            ${groups.length ? UI.chart({ type: 'hbar', title: 'NVL theo nhóm', unit: 'đ', labels: groups.map(g => g.group), series: [{ name: 'Tháng ' + monthName(d.month), values: groups.map(g => g.value), role: 'actual' }, { name: 'Tháng ' + monthName(d.prevMonth), values: groups.map(g => g.prev), role: 'plan' }], h: Math.max(200, groups.length * 30) }) : '<div class="muted small">Chưa có phiếu xuất kho trong 2 tháng.</div>'}</div>
-          <div class="card panel"><div class="panel-head"><div><div class="panel-title">Pareto nhóm NVL</div><div class="panel-desc">Nhóm nào chiếm phần lớn chi phí tháng ${esc(monthName(d.month))}</div></div></div>
-            ${groups.length ? `<div class="table-wrap"><table class="table dc-table rp-t"><thead><tr><th>Nhóm</th><th class="num">Tháng này</th><th class="num">Tháng trước</th><th class="num">± %</th><th class="num">% lũy kế</th></tr></thead><tbody>
-              ${groups.map(g => { const ch = g.prev ? (g.value - g.prev) / g.prev * 100 : null; return `<tr class="${g.cumPct <= 80 && !g.other ? '' : 'muted'}"><td>${esc(g.group)}</td><td class="num" title="${esc(full(g.value))}">${trd(g.value)}</td><td class="num" title="${esc(full(g.prev))}">${trd(g.prev)}</td><td class="num ${nil(ch) ? '' : ch > 0 ? 'warn' : 'up'}">${nil(ch) ? '–' : (ch > 0 ? '+' : '') + U.num(ch, 1)}</td><td class="num">${U.num(g.cumPct, 1)}%</td></tr>`; }).join('')}</tbody></table></div><div class="small muted mt">Dòng đậm = nhóm nằm trong 80% chi phí.</div>` : '<div class="muted small">–</div>'}</div>
-        </div>
-        <div class="card panel mt"><div class="panel-head"><div><div class="panel-title">Nguyên vật liệu theo nhóm – 12 tháng</div><div class="panel-desc">Triệu đồng · xuất kho × giá lô</div></div></div>
-          ${gm.length ? `<div class="table-wrap"><table class="table dc-table rp-t rp-12"><thead><tr><th>Nhóm</th>${d.months.map(m => `<th class="num">${esc(m.slice(5))}/${esc(m.slice(2, 4))}</th>`).join('')}</tr></thead><tbody>
-            ${gm.map(g => `<tr><td>${esc(g.group)}</td>${g.values.map(v => `<td class="num" title="${esc(full(v))}">${v ? trd(v) : '–'}</td>`).join('')}</tr>`).join('')}</tbody>
-            <tfoot><tr><td>Tổng</td>${d.months.map((m, i) => `<td class="num">${trd(U.sum(allM.map(g => ({ v: g.values[i] })), 'v'))}</td>`).join('')}</tr></tfoot></table></div>` : '<div class="muted small">Chưa có dữ liệu 12 tháng.</div>'}</div>
-        <div class="notice info mt">${I('help')}<div><b>Phần AMIS</b> (nhân công, điện / nước / gas, khấu hao, chi phí bán hàng & quản lý, thu nhập / chi phí khác, lợi nhuận trước thuế, ROA / ROE) có khi Kế toán nhập sổ AMIS của tháng; trước đó các thẻ ghi "Chờ số AMIS".</div></div>`;
-      report(el.querySelector('#rpRep'), d.month);
-      el.querySelector('#rpAmis').onclick = () => amisView(d.month);
-      el.querySelector('#rpRules').onclick = () => rulesEdit();
-      // RPT-1.4: xuất tab (thẻ chỉ số, nhận xét, KQKD tháng + lũy kế, theo quý).
-      const xb = el.querySelector('#rpXls'), pb = el.querySelector('#rpPdf');
-      if (xb) xb.onclick = () => Store.download('Dashboard/ExportPl', { month: d.month, format: 'xlsx' });
-      if (pb) pb.onclick = () => Store.download('Dashboard/ExportPl', { month: d.month, format: 'pdf' });
-      const ib = el.querySelector('#rpImp'); if (ib) ib.onclick = () => importAmis(d.month, () => render(el, p));
-    });
-  }
-
-  // ---------- RPT-1.3 (D-140 f, i): báo cáo KQKD chi tiết Tháng | Lũy kế năm, theo quý, 12 biểu đồ xu hướng, cơ cấu giá vốn ----------
-  const rs = { ytd: false, layer: 'AMIS' };
-  const pctOf = (a, b) => (nil(a) || nil(b) || !b ? null : a / b * 100);
-  function report(host, month) {
-    host.innerHTML = '<div class="card panel"><div class="muted small">Đang tải báo cáo kết quả kinh doanh…</div></div>';
-    Store.query('Dashboard/GetPlReport', { month }).then(x => {
-      if (!host.isConnected) return;
-      if (!x.ok || !x.data) { host.innerHTML = `<div class="notice warn">${esc(x.message || 'Không tải được báo cáo')}</div>`; return; }
-      const d = x.data, ser = d.series || {}, mlab = d.months.map(m => m.slice(5) + '/' + m.slice(2, 4));
-      const S = k => ser[k] || d.months.map(() => null);
-      const div = (a, b) => a.map((v, i) => pctOf(v, b[i]));
-      const amis = rs.layer === 'AMIS';
-      const rev = S(amis ? 'AMIS_REVENUE' : 'EST_PL_EST_REVENUE');
-      const charts = amis ? [
-        ['Doanh thu', S('AMIS_REVENUE'), 'đ', 'deliver'], ['Giá vốn hàng bán', S('AMIS_COGS'), 'đ', 'actual'], ['Lợi nhuận gộp', S('AMIS_GROSS_PROFIT'), 'đ', 'ok'],
-        ['Chi phí bán hàng & quản lý', S('AMIS_SELLING_ADMIN'), 'đ', 'actual'], ['Lợi nhuận thuần', S('AMIS_NET_OPERATING'), 'đ', 'ok'], ['Lợi nhuận trước thuế', S('AMIS_PROFIT_BEFORE_TAX'), 'đ', 'ok'],
-        ['% GVHB / doanh thu', div(S('AMIS_COGS'), rev), '%', 'over'], ['Biên lợi nhuận gộp', div(S('AMIS_GROSS_PROFIT'), rev), '%', 'ok'], ['% CP bán hàng & quản lý / DT', div(S('AMIS_SELLING_ADMIN'), rev), '%', 'actual'],
-        ['Biên lợi nhuận trước thuế', div(S('AMIS_PROFIT_BEFORE_TAX'), rev), '%', 'ok'], ['ROA (theo tháng)', S('AMIS_ROA'), '%', 'deliver'], ['ROE (theo tháng)', S('AMIS_ROE'), '%', 'deliver'],
-      ] : [
-        ['Doanh thu (tạm tính)', S('EST_PL_EST_REVENUE'), 'đ', 'deliver'], ['Nguyên vật liệu (tạm tính)', S('EST_PL_EST_FOOD_COST'), 'đ', 'actual'], ['Lãi gộp theo NVL', S('EST_PL_EST_FOOD_MARGIN'), 'đ', 'ok'],
-        ['% NVL / doanh thu', S('EST_PL_EST_FOOD_PCT'), '%', 'over'], ['Bao bì', S('EST_PL_EST_PACKAGING'), 'đ', 'actual'], ['Số suất', S('EST_PL_EST_MEALS'), 'suất', 'deliver'],
-      ];
-      const has = arr => arr.some(v => !nil(v));
-      const fmtPct = v => (nil(v) ? '–' : U.num(v, 1) + '%');
-      const st = d.statement || [], col = rs.ytd ? 'ytd' : 'month', revRow = st.find(l => l.code === 'REVENUE');
-      const qs = d.quarters || [];
-      host.innerHTML = `<div class="card panel"><div class="panel-head" style="flex-wrap:wrap;gap:8px"><div><div class="panel-title">Báo cáo kết quả kinh doanh</div><div class="panel-desc">Tháng ${esc(monthName(d.month))} · lũy kế năm ${d.year} · triệu đồng</div></div>
-          <div class="row-flex" style="gap:8px;flex-wrap:wrap"><div class="seg"><button class="seg-b ${rs.ytd ? '' : 'on'}" data-ytd="0">Tháng</button><button class="seg-b ${rs.ytd ? 'on' : ''}" data-ytd="1">Lũy kế năm</button></div>
-            <div class="seg"><button class="seg-b ${amis ? 'on' : ''}" data-ly="AMIS">Chính thức · AMIS</button><button class="seg-b ${amis ? '' : 'on'}" data-ly="EST">Tạm tính</button></div></div></div>
-        ${(d.comments || []).length ? `<div class="rp-cm mb"><div class="small muted">Nhận xét tự động ${d.hasAmis ? '(số chính thức)' : '(số tạm tính)'}</div>${d.comments.map(c => `<div class="rp-c ${esc(c.level)}">${c.level === 'warn' ? '⚠' : c.level === 'good' ? '✓' : '•'} ${esc(c.text)}</div>`).join('')}</div>` : ''}
-        ${amis && (d.checks || []).length ? `<div class="rp-cm mb"><div class="small muted">Đối chiếu số liệu tháng ${esc(monthName(d.month))}${d.checks.some(c => c.level === 'warn') ? ' – cần soát' : ''}</div>${d.checks.map(c => `<div class="rp-c ${esc(c.level)}">${c.level === 'warn' ? '⚠' : c.level === 'good' ? '✓' : '•'} ${esc(c.text)}</div>`).join('')}</div>` : ''}
-        ${amis ? (d.hasAmis || st.some(l => !nil(l.ytd)) ? `<div class="table-wrap"><table class="table dc-table rp-t rp-st"><thead><tr><th>Chỉ tiêu</th><th class="num">${rs.ytd ? 'Lũy kế ' + d.year : 'Tháng ' + esc(monthName(d.month))}</th><th class="num">% doanh thu</th>${rs.ytd ? '' : '<th class="num">Tháng trước</th>'}</tr></thead><tbody>
-          ${st.filter(l => l.level < 2 || !nil(l[col])).map(l => { const v = l[col], ratio = ['ROA', 'ROE', 'ROA_Y', 'ROE_Y'].includes(l.code); return `<tr class="lv${l.level}"><td>${esc(l.name)}</td><td class="num" title="${esc(ratio ? '' : full(v))}">${ratio ? (rs.ytd ? '–' : fmtPct(v)) : trd(v)}</td><td class="num">${ratio || nil(v) ? '' : fmtPct(pctOf(v, revRow && revRow[col]))}</td>${rs.ytd ? '' : `<td class="num">${ratio ? fmtPct(l.prevMonth) : trd(l.prevMonth)}</td>`}</tr>`; }).join('')}</tbody></table></div>`
-          : '<div class="notice info">Tháng này chưa nhập sổ AMIS – bấm <b>Nhập sổ AMIS</b> (Kế toán).</div>') : '<div class="notice info small">Lớp Tạm tính: số Delicare tự tính (doanh thu theo bảng kê / đơn, nguyên vật liệu, bao bì), chụp hằng đêm – xem biểu đồ bên dưới; báo cáo KQKD đầy đủ chỉ có ở lớp Chính thức.</div>'}
-        ${amis ? `<div class="panel-title mt">Theo quý – năm ${d.year}</div><div class="table-wrap"><table class="table dc-table rp-t"><thead><tr><th>Chỉ tiêu</th>${qs.map(q => `<th class="num">${q.quarter}${q.monthsWithData && q.monthsWithData < 3 ? ` <span class="muted small">(${q.monthsWithData} th)</span>` : ''}</th>`).join('')}</tr></thead><tbody>
-          ${[['revenue', 'Doanh thu'], ['cogs', 'Giá vốn hàng bán'], ['grossProfit', 'Lợi nhuận gộp'], ['sellingAdmin', 'Chi phí bán hàng & quản lý'], ['netOperating', 'Lợi nhuận thuần'], ['profitBeforeTax', 'Lợi nhuận trước thuế']]
-            .map(([k, n]) => `<tr class="${k === 'revenue' || k === 'profitBeforeTax' ? 'lv0' : ''}"><td>${n}</td>${qs.map(q => `<td class="num" title="${esc(full(q[k]))}">${trd(q[k])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : ''}
-        <div class="panel-title mt">Xu hướng 12 tháng ${amis ? '(Chính thức · AMIS)' : '(Tạm tính)'}</div>
-        <div class="rp-charts">${charts.map(([t, vals, unit, role]) => `<div class="rp-ch"><div class="small"><b>${esc(t)}</b></div>${has(vals) ? UI.chart({ type: 'line', title: t, labels: mlab, unit, series: [{ name: t, values: unit === 'đ' ? vals.map(v => nil(v) ? null : Math.round(v / 1e5) / 10) : vals.map(v => nil(v) ? null : Math.round(v * 10) / 10), role }], h: 150, legend: false }) : '<div class="muted small rp-empty">Chưa có số</div>'}</div>`).join('')}</div>
-        <div class="small muted">Đơn vị biểu đồ tiền: triệu đồng.</div>
-        ${amis && (d.cogsMix || []).length ? `<div class="rp-grid eq mt"><div><div class="panel-title">Cơ cấu giá vốn tháng ${esc(monthName(d.month))}</div>${UI.chart({ type: 'donut', title: 'Cơ cấu giá vốn', unit: 'đ', series: d.cogsMix.slice(0, 10).map(i => ({ l: i.item, v: i.value })).concat(d.cogsMix.length > 10 ? [{ l: (d.cogsMix.length - 10) + ' khoản khác', v: U.sum(d.cogsMix.slice(10), 'value') }] : []), h: 240 })}</div>
-          <div class="table-wrap"><table class="table dc-table rp-t"><thead><tr><th>Khoản mục</th><th class="num">trđ</th><th class="num">% GVHB</th></tr></thead><tbody>${d.cogsMix.slice(0, 15).map(i => `<tr><td>${esc(i.item)} <span class="muted small">${esc(i.account)}</span></td><td class="num" title="${esc(full(i.value))}">${trd(i.value)}</td><td class="num">${fmtPct(pctOf(i.value, U.sum(d.cogsMix, 'value')))}</td></tr>`).join('')}</tbody></table></div></div>` : ''}</div>`;
-      host.querySelectorAll('[data-ytd]').forEach(b => b.onclick = () => { rs.ytd = b.dataset.ytd === '1'; report(host, month); });
-      host.querySelectorAll('[data-ly]').forEach(b => b.onclick = () => { rs.layer = b.dataset.ly; report(host, month); });
+      const okRp = y && y.ok && y.data;
+      const rp = okRp ? y.data : { month: x.data.month, year: +x.data.month.slice(0, 4), months: x.data.months || [], series: {}, yearAgo: {}, statement: [], quarters: [], cogsMix: [], comments: [], checks: [], hasAmis: false };
+      const D = { pl: x.data, rp, rpErr: okRp ? '' : ((y && y.message) || 'Không tải được báo cáo kết quả kinh doanh'), reload: () => render(el, p) };
+      D.M = model(D.pl, D.rp);
+      draw(el, D);
     });
   }
 

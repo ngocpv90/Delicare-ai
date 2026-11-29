@@ -40,6 +40,8 @@ namespace AppDelicare.Services.Implement
         public List<string> Months { get; set; } = [];
         /// <summary>Chuỗi 12 tháng theo mã (không tiền tố): AMIS_REVENUE, AMIS_COGS, … EST_PL_EST_REVENUE …; null = chưa có số.</summary>
         public Dictionary<string, List<decimal?>> Series { get; set; } = [];
+        /// <summary>RPT-2 (D-148 b): số cùng kỳ năm trước (tháng đang xem − 12) theo cùng mã với <see cref="Series"/> – cho ± cùng kỳ trên 6 thẻ chỉ số; null = chưa có số.</summary>
+        public Dictionary<string, decimal?> YearAgo { get; set; } = [];
         public List<PlStatementLine> Statement { get; set; } = [];
         public List<PlQuarterModel> Quarters { get; set; } = [];
         /// <summary>Cơ cấu giá vốn hàng bán tháng đang xem (khoản mục → số).</summary>
@@ -87,7 +89,8 @@ namespace AppDelicare.Services.Implement
         public async Task<IResult<PlReportModel>> GetReport(string? month)
         {
             DateTime m0 = DateTime.TryParseExact(month, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var mm) ? mm : new DateTime(clock.Today.Year, clock.Today.Month, 1);
-            DateTime from = new[] { m0.AddMonths(-11), new DateTime(m0.Year, 1, 1) }.Min(), y0 = new DateTime(m0.Year, 1, 1);
+            // RPT-2: lấy thêm tháng cùng kỳ năm trước (m0 − 12) cho ± cùng kỳ của thẻ chỉ số.
+            DateTime from = m0.AddMonths(-12), y0 = new DateTime(m0.Year, 1, 1);
             var rows = await unitOfWork.DbContext.KpiMonthlySnapshot.AsNoTracking()
                 .Where(k => k.BranchId == null && !k.IsDeleted && k.SnapshotMonth >= from && k.SnapshotMonth <= m0 && (k.MetricCode.StartsWith(AmisPlService.Prefix) || k.MetricCode.StartsWith(AmisPlService.EstPrefix)))
                 .Select(k => new { k.SnapshotMonth, k.MetricCode, k.MetricValue, k.MetricVersion }).ToListAsync();
@@ -104,6 +107,10 @@ namespace AppDelicare.Services.Implement
             foreach (string code in rows.Where(r => r.MetricCode.StartsWith(AmisPlService.EstPrefix)).Select(r => r.MetricCode).Distinct())
             {
                 model.Series["EST_" + code] = [.. months.Select(m => Get(m, code))];
+            }
+            foreach (string key in model.Series.Keys.ToList())
+            {
+                model.YearAgo[key] = Get(m0.AddMonths(-12), key.StartsWith("AMIS_", StringComparison.Ordinal) ? A(key[5..]) : key[4..]);
             }
 
             // Báo cáo tháng + lũy kế năm (tháng có số AMIS).
