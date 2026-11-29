@@ -139,12 +139,23 @@ Mục menu "Phân quyền" đã bỏ (link cũ `#/adm-permission` mở trang Nh�
 
 Quyền dùng bot: mục **Bot Telegram – Vận hành** (`#/bot-van-hanh`) và **Bot Telegram – Điều hành** (`#/bot-dieu-hanh`). Chức năng trong bot đi theo quyền của màn web tương ứng.
 
-### 4.6 Menu chức năng – `adm-objectmenu`
-1. Khối **Cây menu chức năng** hiện menu 2 cấp.
-2. Nút ↑ / ↓ trên mỗi mục để đổi thứ tự trong cùng nhóm.
-3. **Chuyển nhóm** (mục cấp 2) → chọn nhóm đích → **Chuyển**.
-4. Thay đổi có hiệu lực với người dùng **từ lần đăng nhập sau**.
-- Lỗi: *Menu chỉ có 2 cấp…*, *Mục menu đang có mục con nên phải là mục cấp 1*, *Sắp xếp tạo vòng lặp cha – con*.
+### 4.6 Cấu hình menu – `adm-objectmenu` (UI-6.53)
+Màn có 3 tab: **Cây menu** (mặc định) · **Danh sách** (bảng cũ: tìm, lọc, sửa) · **Lịch sử thay đổi**.
+
+**Tab Cây menu**
+1. Cây 3 cấp: **nhóm** › **màn** › **tab của màn**. Các mục là tab / mục quyền của một màn (vd. 11 tab dưới *Trung tâm Agent*, 4 tab dưới *Bảng điều hành*, các mục *Phê duyệt › …*) có nhãn xanh **"Tab của màn · không lên menu"** – chỉ dùng để phân quyền, không bao giờ lên thanh menu. Mục đang tắt có nhãn xám **"Đang tắt"**.
+2. Bấm **▸ / ▾** để mở / thu từng nhóm và từng màn có tab; **Mở hết** / **Thu gọn hết**. Trạng thái mở giữ trong phiên.
+3. Ô **Tìm** gõ không dấu được (vd. `nhat ky`) – nhóm chứa kết quả tự mở. Chip lọc **Tất cả · Đang hiện · Đang tắt · Tab / mục quyền** kèm số mục.
+4. Đổi thứ tự: **kéo tay nắm ⋮⋮** lên / xuống trong nhóm, hoặc thả lên một mục của nhóm khác (đặt trước / sau mục đó) hay thả vào dòng nhóm (xuống cuối nhóm). Trên máy tính bảng / bàn phím dùng nút **▲ ▼**. Tab chỉ đổi thứ tự trong màn cha; nhóm chỉ đổi thứ tự với nhóm.
+5. Bấm một dòng → **khung chi tiết** bên phải (máy tính bảng / điện thoại: dưới cây): Tên hiển thị · Tên ngắn · **Thuộc nhóm** (chuyển nhóm cho màn) · **Biểu tượng** (chỉ nhóm – biểu tượng trên thanh menu; *Mặc định* = theo tên nhóm) · Vị trí · công tắc **Hiện trên thanh menu** (với tab: tắt = thu quyền tab, không phải ẩn tab) · Đường dẫn (chỉ đọc) + **Mở màn** · số **nhóm quyền đang được xem** (bấm tên nhóm hoặc **Mở ma trận quyền ›** để mở trang phân quyền của nhóm, lọc sẵn theo mục) · **Xem trước nhóm trên thanh menu** (đúng thứ tự, bỏ mục tắt / tab).
+6. **Mọi thao tác chỉ là bản nháp**: thanh vàng **"N thay đổi chưa lưu"** ghi từng thay đổi bằng lời (*Chuyển … sang nhóm …*, *Đổi thứ tự …*, *Đổi tên …*, *Tắt …*). **Hoàn tác** = bỏ hết; **Lưu thay đổi** = lưu tất cả **một lần** – lỗi thì **không lưu mục nào** và báo lý do. Rời màn khi còn thay đổi → hệ thống hỏi xác nhận.
+7. Lưu xong: thanh menu của chính bạn cập nhật ngay; người khác thấy từ lần mở trang sau.
+- Kéo một mục chỉ đổi số thứ tự của **chính mục đó** (các mục khác giữ nguyên); ▲ ▼ đổi chỗ 2 mục (2 mục đổi).
+- Không có quyền **Sửa** màn này → cây chỉ xem (không tay nắm, không ▲ ▼, không nút Lưu).
+- Đường dẫn (MetaLink) không đổi ở màn này (gắn với quyền).
+- Lỗi: *Menu chỉ có 2 cấp…*, *Mục menu đang có mục con nên phải là mục cấp 1*, *"…" là nhóm menu cấp 1 – không đặt vào nhóm khác được*, *Tên hiển thị không được để trống*.
+
+**Tab Lịch sử thay đổi**: chọn **Từ ngày – Đến ngày** (mặc định 30 ngày gần nhất) → **Xem**: mỗi dòng = một mục đã đổi – lúc nào, ai đổi, mục nào, trường nào *cũ → mới* (Tên hiển thị, Tên ngắn, Nhóm, Thứ tự, Biểu tượng, Hiện trên menu). Tối đa 500 lần đổi gần nhất.
 
 ### 4.6b Nhóm "Danh mục hệ thống" (UI-6.40)
 Các danh mục ít thay đổi gom vào một nhóm menu ngay trên **Quản trị hệ thống** (mã màn, link cũ và quyền từng mục giữ nguyên; nhóm chỉ hiện khi bạn được xem ít nhất một mục):

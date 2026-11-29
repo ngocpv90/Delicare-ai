@@ -79,6 +79,7 @@
     print: '<path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7"/>',
     file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>', play: '<path d="M6 4l14 8-14 8z"/>', layers: '<path d="m12 2 10 6-10 6L2 8z"/><path d="m2 16 10 6 10-6M2 12l10 6 10-6"/>', key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3"/>'
   };
+  UTIL.hasIcon = n => !!(n && Object.prototype.hasOwnProperty.call(P, n)); // UI-6.53.2: biểu tượng chọn ở Cấu hình menu phải có trong bộ biểu tượng
   UTIL.icon = (n, cls) => `<svg class="i ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || P.clipboard}</svg>`;
   // MENU-5 (D-79): 14 nhóm theo vai trò – Việc của tôi, Phê duyệt, Mua hàng, Kho, Sản xuất, Giá thành, Nhật ký & Tích hợp (tên cũ giữ để DB chưa chạy script vẫn có biểu tượng).
   UTIL.GROUP_ICON = { 'Việc của tôi': 'user', 'Phê duyệt': 'approve', 'Mua hàng': 'down', 'Kho': 'warehouse', 'Sản xuất': 'factory', 'Giá thành': 'calc', 'Nhật ký & Tích hợp': 'history', 'Điều hành': 'home', 'Kinh doanh': 'building', 'Kế toán': 'calc', 'Thực đơn & Món ăn': 'utensils', 'Mua hàng & Kho': 'warehouse', 'Sản xuất & Giá thành': 'factory', 'Chất lượng & ATTP': 'shield', 'Đóng gói & Giao hàng': 'truck', 'Nhân sự': 'users', 'Tích hợp & Chỉ số': 'bot', 'Quản trị hệ thống': 'settings', 'Danh mục hệ thống': 'layers', 'Tài liệu & Tri thức': 'file', 'Database Architecture': 'database' };

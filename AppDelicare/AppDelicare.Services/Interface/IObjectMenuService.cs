@@ -19,5 +19,9 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<List<ObjectMenuTreeModel>>> GetTree(bool includeInactive);
         /// <summary>T45R: đổi cha / thứ tự nhiều menu (LevelShow = 1 nếu không có cha, 2 nếu có); chặn vòng lặp.</summary>
         public Task<IResult<bool>> UpdateOrder(List<ObjectMenuOrderRequest> request);
+        /// <summary>UI-6.53.3 (D-144): lưu MỘT lần mọi thay đổi của màn Cấu hình menu (một giao dịch – lỗi thì không lưu mục nào); trả số mục đã đổi.</summary>
+        public Task<IResult<int>> SaveBatch(List<ObjectMenuBatchItem> request);
+        /// <summary>UI-6.53.4: lịch sử đổi menu (AuditChange ObjectMenu) trong khoảng ngày (mặc định 31 ngày gần nhất, tối đa 500 lần đổi).</summary>
+        public Task<IResult<List<ObjectMenuHistoryModel>>> GetHistory(DateTime? fromDate, DateTime? toDate);
     }
 }
