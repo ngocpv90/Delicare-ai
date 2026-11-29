@@ -220,6 +220,9 @@ namespace AppDelicare.Model.Model
         public string? PurchaseRequestNumber { get; set; }
         public Guid? PurchaseRequestLineId { get; set; }
         public List<SupplierPickCardModel> ListCard { get; set; } = [];
+        /// <summary>UI-6.54 (D-149 g): mọi NCC có dòng bảng giá cho nguyên liệu (ListCard chỉ 3 thẻ đầu).</summary>
+        [System.Text.Json.Serialization.JsonIgnore]
+        public List<SupplierPickCardModel> ListAllCard { get; set; } = [];
         /// <summary>UI-6.51 (D-137 g, GAP-PUR-SPLIT): chia số lượng cho nhiều NCC theo tỷ lệ + bù lệch lũy kế tháng; trống = 1 NCC như cũ.</summary>
         public List<SupplierSplitModel> ListSplit { get; set; } = [];
         /// <summary>UI-6.51: người mua đã sửa phần chia (không còn đúng định mức để tự duyệt).</summary>
@@ -263,6 +266,9 @@ namespace AppDelicare.Model.Model
         public bool Suggested { get; set; }
         public string? Reason { get; set; }
         public string? Note { get; set; }
+        /// <summary>UI-6.54: mức mua tối thiểu quy về đơn vị của dòng; tỷ lệ chia cố định trong bảng giá (AllocationPct).</summary>
+        public decimal? MinQuantity { get; set; }
+        public decimal? AllocationPct { get; set; }
     }
 }
 

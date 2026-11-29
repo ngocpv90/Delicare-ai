@@ -17,6 +17,21 @@ namespace AppDelicare.Model.Model
         public string? SendTime { get; set; }
         /// <summary>Số nguyên liệu đến hạn đặt (hôm nay + quá hạn) chưa có đề nghị / đơn mua – nút "Đặt phần hôm nay (N)".</summary>
         public int DueCount { get; set; }
+        /// <summary>UI-6.54 (D-149 b): dải lịch tự động hôm nay – 14:00 tính + lập đề nghị · 15:00 gửi NCC · 20:00 khóa đơn · 20:15 tính lại · 20:30 bù thiếu (nhật ký job AnalyticsRefreshLog).</summary>
+        public List<PurchasePlanRunStepModel> ListRun { get; set; } = [];
+    }
+
+    /// <summary>UI-6.54: một mốc của dải lịch tự động.</summary>
+    public class PurchasePlanRunStepModel
+    {
+        public string? JobCode { get; set; }
+        /// <summary>Giờ chạy "HH:mm" (cấu hình Jobs:{mã}:At, trống = giờ mặc định của job).</summary>
+        public string? Time { get; set; }
+        public string? Name { get; set; }
+        /// <summary>done (đã chạy hôm nay) / error (lỗi, gửi NCC lỗi, lỡ giờ chưa chạy) / next (mốc kế tiếp) / wait (chờ) / off (job tắt).</summary>
+        public string Status { get; set; } = "wait";
+        public string? Summary { get; set; }
+        public DateTime? RanAt { get; set; }
     }
 
     public class PurchasePlanDayModel
@@ -52,6 +67,8 @@ namespace AppDelicare.Model.Model
         public bool IsSubstitute { get; set; }
         public Guid? SubstituteOfId { get; set; }
         public string? Note { get; set; }
+        /// <summary>UI-6.54 (D-149 e): số ngày NCC cần để giao (lớn nhất trong các ô) – "NCC giao trước n ngày".</summary>
+        public int? LeadTimeDays { get; set; }
         public List<PurchasePlanCellModel> ListCell { get; set; } = [];
     }
 
@@ -66,6 +83,14 @@ namespace AppDelicare.Model.Model
         public string? StatusName { get; set; }
         public string? Sub { get; set; }
         public DateTime? OrderByDate { get; set; }
+        /// <summary>UI-6.54 (D-149 d): hạn đặt = ngày cần − số ngày NCC giao − dự phòng (cùng <see cref="OrderByDate"/>).</summary>
+        public DateTime? DueDate => OrderByDate;
+        /// <summary>UI-6.54: nguồn số suất của ngày cần – CONFIRMED_ORDER (đơn chốt) / ACCEPTED_ORDER (đơn xác nhận) / FORECAST (dự báo).</summary>
+        public string? Source { get; set; }
+        public string? SourceName { get; set; }
+        /// <summary>UI-6.54: NCC của ô (gợi ý / chia tỷ lệ cho phần phải đặt; NCC của đơn mua đã lập) + ước tính tiền (phần phải đặt: theo giá gợi ý; đơn mua: thành tiền dòng).</summary>
+        public string? SupplierText { get; set; }
+        public decimal? Amount { get; set; }
         public Guid? PurchaseRequestId { get; set; }
         public List<Guid> ListPurchaseOrderId { get; set; } = [];
     }
@@ -122,6 +147,31 @@ namespace AppDelicare.Model.Model
         public bool Manual { get; set; }
         public string? Note { get; set; }
         public List<SupplierSplitModel> ListPart { get; set; } = [];
+        /// <summary>UI-6.54 (D-149 g): mọi NCC có giá còn hiệu lực trong Bảng giá NCC cho nguyên liệu (kể cả chưa chia) – hộp Đổi / chia NCC.</summary>
+        public List<PurchasePlanSupplierOptionModel> ListOption { get; set; } = [];
+        /// <summary>Đơn mua của kế hoạch đã gửi NCC cho ngày này → không đổi "Chỉ lần này" (hủy ở màn Đơn mua trước).</summary>
+        public string? LockedMessage { get; set; }
+        /// <summary>Đơn mua của kế hoạch chưa gửi NCC – "Chỉ lần này" sẽ hủy và lập lại.</summary>
+        public string? UnsentOrderText { get; set; }
+    }
+
+    /// <summary>UI-6.54: một NCC có giá hiệu lực cho nguyên liệu (giá / đơn vị cơ sở, mức tối thiểu, ưu tiên, tỷ lệ cố định, tỷ lệ lần này).</summary>
+    public class PurchasePlanSupplierOptionModel
+    {
+        public Guid SupplierId { get; set; }
+        public string? SupplierName { get; set; }
+        public Guid? PriceId { get; set; }
+        /// <summary>Giá quy về đơn vị cơ sở của nguyên liệu.</summary>
+        public decimal? UnitPrice { get; set; }
+        public decimal? MinQuantity { get; set; }
+        public int? LeadTimeDays { get; set; }
+        public bool IsPreferred { get; set; }
+        /// <summary>Tỷ lệ cố định trong Bảng giá NCC (AllocationPct); null = chưa chia.</summary>
+        public decimal? AllocationPct { get; set; }
+        /// <summary>Tỷ lệ lần này (phần chia đang áp cho ngày cần).</summary>
+        public decimal Pct { get; set; }
+        public bool Eligible { get; set; }
+        public string? Reason { get; set; }
     }
 
     public class PurchasePlanOrderModel
@@ -193,9 +243,12 @@ namespace AppDelicare.Model.Request.Custom
     {
         public DateTime NeedDate { get; set; }
         public Guid IngredientId { get; set; }
-        /// <summary>NCC → %, tổng 100. Trống = bỏ sửa tay (về tỷ lệ tính).</summary>
+        /// <summary>NCC → %, tổng 100 (NCC có giá hiệu lực, kể cả chưa có tỷ lệ cố định). Trống = bỏ sửa tay (về tỷ lệ tính).</summary>
         public Dictionary<Guid, decimal>? Pct { get; set; }
         public string? Reason { get; set; }
+        /// <summary>UI-6.54 (D-149 g): <c>once</c> (mặc định) = chỉ ngày cần này (Trưởng mua hàng duyệt; đơn mua chưa gửi NCC → hủy + lập lại; đã gửi → chặn) ·
+        /// <c>always</c> = lưu tỷ lệ cố định vào Bảng giá NCC (<c>SupplierMaterial.AllocationPct</c>, quyền Sửa Bảng giá NCC; đơn đã lập không đổi).</summary>
+        public string? Scope { get; set; }
     }
 
     /// <summary>Bảng giá NCC: lưu tỷ lệ chia của các NCC một nguyên liệu (tổng các NCC có tỷ lệ = 100).</summary>

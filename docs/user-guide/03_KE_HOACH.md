@@ -33,7 +33,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | Q |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | Q |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | Q |
-| Mua hàng › Tính nhu cầu nguyên liệu | `scm-requirement` | X |
+| Mua hàng › Kế hoạch mua | `scm-requirement` | X |
 | Mua hàng › Đề nghị mua hàng | `scm-pr` | X |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | S |
 | Kho › Tồn kho | `scm-inv-balance` | X |
@@ -270,7 +270,7 @@ Không còn mục menu riêng: mở lệnh từ **Bảng sản xuất ngày** (b
 |---|---|
 | Không có đơn Đã xác nhận / Đã chốt nào của ngày … có thực đơn cho ngày đó | KD chưa xác nhận đơn hoặc khách chưa được gán thực đơn |
 | Kế hoạch … đang … – không sinh lại được | Kế hoạch đã duyệt – không lập lại |
-| Kế hoạch … đã tính nhu cầu nguyên liệu – tính lại bằng MaterialRequirement/Calculate | Nhờ Mua hàng bấm **Tính nhu cầu** lại |
+| Kế hoạch … đã tính nhu cầu nguyên liệu – tính lại bằng MaterialRequirement/Calculate | Kế hoạch mua tự tính lại (job 20:15 / 20:30); cần ngay → Mua hàng bấm **⋯ › Tính lại ngay** hoặc **Tính bổ sung** ở khung ngày sản xuất (màn Kế hoạch mua) |
 | Kế hoạch chưa có dòng món có số phần lớn hơn 0 | Không có suất – không duyệt được |
 | Món chưa có công thức đã khóa / đã duyệt – không phát hành được: … | Hoàn tất công thức cho món |
 | Cảnh báo: món … dùng công thức Đã duyệt chưa khóa | Nên khóa công thức trước khi ra lệnh |

@@ -25,7 +25,8 @@ namespace AppDelicare.Services.Implement.PurchasePlan
 
         public static List<SupplierSplitModel> Split(decimal quantity, IReadOnlyList<Input> rows, decimal maxCorrectionPct, IReadOnlyDictionary<Guid, decimal>? manual = null)
         {
-            var active = rows.Where(r => r.TargetPct > 0).ToList();
+            // UI-6.54 (D-149 h): phần sửa tay có thể gồm NCC chưa có tỷ lệ cố định (mục tiêu 0%).
+            var active = rows.Where(r => r.TargetPct > 0 || manual?.GetValueOrDefault(r.SupplierId) > 0).ToList();
             if (active.Count == 0 || quantity <= 0)
             {
                 return [];
@@ -39,7 +40,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             decimal cumTotal = eligible.Sum(r => Math.Max(0m, r.CumQuantity));
             var parts = eligible.Select(r =>
             {
-                decimal t = r.TargetPct / targetSum * 100m;
+                decimal t = targetSum > 0 ? r.TargetPct / targetSum * 100m : 0m;
                 decimal? cum = cumTotal > 0 ? Math.Round(Math.Max(0m, r.CumQuantity) / cumTotal * 100m, 1) : null;
                 decimal p = t;
                 if (manual != null)
@@ -60,7 +61,18 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             {
                 return [];
             }
-            var notes = active.Where(r => !r.Eligible).Select(r => $"{r.SupplierName} bị loại ({r.Reason}) – phần {r.TargetPct:0.#}% chia lại").ToList();
+            var notes = active.Where(r => !r.Eligible).Select(r => $"{r.SupplierName} bị loại ({r.Reason}) – phần {(manual?.GetValueOrDefault(r.SupplierId) is > 0 and var mp ? mp : r.TargetPct):0.#}% chia lại").ToList();
+            if (manual != null)
+            {
+                // UI-6.54 (D-149 g): người mua chọn tỷ lệ → giữ đúng phần chia, chỉ ghi chú NCC dưới mức mua tối thiểu (không dồn).
+                Normalize(parts, quantity);
+                notes.AddRange(parts.Where(p => p.MinQuantity is > 0 && p.Quantity < p.MinQuantity).Select(p => $"{p.SupplierName}: phần {p.Quantity:0.##} dưới mức tối thiểu {p.MinQuantity:0.##}"));
+                if (notes.Count > 0)
+                {
+                    parts[0].Note = string.Join(" · ", notes);
+                }
+                return parts;
+            }
             // Dưới mức mua tối thiểu → bỏ NCC đó, dồn cho NCC còn lại (lặp tới khi ổn định; còn 1 NCC → lấy hết).
             while (true)
             {
@@ -115,6 +127,36 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             {
                 return null;
             }
+        }
+
+        /// <summary>UI-6.54: phần chia sửa tay của nhiều (ngày cần, nguyên liệu) trong 1 truy vấn – bản ghi mới nhất mỗi khóa; "Reset" / rỗng = không có.</summary>
+        public static async Task<Dictionary<(DateTime Date, Guid IngredientId), Dictionary<Guid, decimal>>> ManualMapAsync(DatabaseContext db, IReadOnlyCollection<(DateTime Date, Guid IngredientId)> keys)
+        {
+            var result = new Dictionary<(DateTime, Guid), Dictionary<Guid, decimal>>();
+            var byKey = keys.Distinct().ToDictionary(k => KeyOf(k.Date.Date, k.IngredientId), k => (k.Date.Date, k.IngredientId));
+            foreach (var chunk in byKey.Keys.Chunk(500))
+            {
+                var ids = chunk.ToList();
+                var nullable = ids.Select(i => (Guid?)i).ToList();
+                var rows = await db.AuditChange.AsNoTracking().Where(a => a.EntityName == EntityName && !a.IsDeleted && nullable.Contains(a.IdChange))
+                    .Select(a => new { IdChange = a.IdChange!.Value, a.CreatedDate, a.Changes }).ToListAsync();
+                foreach (var g in rows.GroupBy(r => r.IdChange))
+                {
+                    try
+                    {
+                        var m = JsonConvert.DeserializeObject<ManualSplit>(g.OrderByDescending(r => r.CreatedDate).First().Changes ?? string.Empty);
+                        if (m?.Pct is { Count: > 0 } p)
+                        {
+                            result[byKey[g.Key]] = p;
+                        }
+                    }
+                    catch (JsonException)
+                    {
+                        // bản ghi hỏng → coi như không sửa tay
+                    }
+                }
+            }
+            return result;
         }
 
         public sealed class ManualSplit

@@ -41,6 +41,8 @@ namespace AppDelicare.Services.Implement
             // UI-6.51 (D-137 g): chia NCC – chỉ khi nguyên liệu có NCC khai tỷ lệ; lũy kế tháng theo số lượng PO không hủy.
             var splitIngs = prices.Where(p => p.AllocationPct > 0).Select(p => p.IngredientId).Distinct().ToList();
             var monthQty = splitIngs.Count == 0 ? [] : await PurchasePlan.SupplierSplit.MonthQuantitiesAsync(db, splitIngs, today);
+            // UI-6.54 (D-149 g): phần chia người mua sửa "Chỉ lần này" – đọc 1 lần cho mọi dòng (kể cả nguyên liệu chưa khai tỷ lệ).
+            var manuals = await PurchasePlan.SupplierSplit.ManualMapAsync(db, needs.Select(n => (n.NeedDate.Date, n.IngredientId)).ToList());
             foreach (var n in needs)
             {
                 var line = new SupplierPickLineModel { Key = n.Key, IngredientId = n.IngredientId, IngredientName = ings.GetValueOrDefault(n.IngredientId)?.Name, Quantity = n.Quantity, UnitId = n.UnitId,
@@ -65,10 +67,12 @@ namespace AppDelicare.Services.Implement
                         card.PriceUnitName = cur.PurchaseUomId is { } pu ? unitNames.GetValueOrDefault(pu) : line.UnitName;
                         // Giá quy về đơn vị của dòng: 1 đơn vị dòng = f đơn vị giá.
                         decimal? f = cur.PurchaseUomId is { } pu2 && pu2 != n.UnitId ? await uom.ConvertAsync(1m, n.UnitId, pu2, n.NeedDate) : 1m;
+                        decimal? moqAlloc = cur.MinimumOrderQuantity ?? cur.MinimumOrderQty;
+                        card.AllocationPct = cur.AllocationPct is > 0 ? cur.AllocationPct : null;
+                        card.MinQuantity = f is > 0 && moqAlloc is > 0 ? Math.Round(moqAlloc.Value / f.Value, 4) : null;
                         if (f is > 0 && cur.AllocationPct is { } ap && ap > 0)
                         {
-                            decimal? moqAlloc = cur.MinimumOrderQuantity ?? cur.MinimumOrderQty;
-                            allocation[g.Key] = (ap, moqAlloc is > 0 ? Math.Round(moqAlloc.Value / f.Value, 4) : null);
+                            allocation[g.Key] = (ap, card.MinQuantity);
                         }
                         if (f == null) reason ??= "Không quy đổi được đơn vị";
                         else if (cur.UnitPrice is { } up)
@@ -125,7 +129,8 @@ namespace AppDelicare.Services.Implement
                     line.Reason = cards.Count == 0 ? "Chưa có NCC" : string.Join(" · ", cards.Where(c => c.Reason != null).Select(c => c.Reason).Distinct());
                     if (string.IsNullOrEmpty(line.Reason)) line.Reason = "NCC chưa đạt chuẩn đúng hẹn";
                 }
-                if (allocation.Count > 0)
+                var manual = manuals.GetValueOrDefault((n.NeedDate.Date, n.IngredientId));
+                if (allocation.Count > 0 || manual != null)
                 {
                     // Lũy kế tháng quy về đơn vị của dòng (thiếu quy đổi → bỏ dòng PO đó khỏi lũy kế).
                     var cum = new Dictionary<Guid, decimal>();
@@ -134,9 +139,10 @@ namespace AppDelicare.Services.Implement
                         decimal? q = mq.UnitId == n.UnitId ? mq.Quantity : await uom.ConvertAsync(mq.Quantity, mq.UnitId, n.UnitId, n.NeedDate);
                         cum[mq.SupplierId] = cum.GetValueOrDefault(mq.SupplierId) + (q ?? 0m);
                     }
-                    var manual = await PurchasePlan.SupplierSplit.ManualAsync(db, n.NeedDate, n.IngredientId);
-                    var inputs = cards.Where(c => allocation.ContainsKey(c.SupplierId)).Select(c => new PurchasePlan.SupplierSplit.Input(c.SupplierId, c.SupplierName, c.PriceId, c.PricePerLineUnit,
-                        c.LeadTimeDays, c.IsPreferred, allocation[c.SupplierId].Pct, cum.GetValueOrDefault(c.SupplierId), allocation[c.SupplierId].MinQty, c.Eligible && c.PricePerLineUnit != null, c.Reason)).ToList();
+                    // UI-6.54 (D-149 h): sửa tay nhận cả NCC có giá nhưng chưa có tỷ lệ cố định (mục tiêu 0%).
+                    var inputs = cards.Where(c => allocation.ContainsKey(c.SupplierId) || manual?.GetValueOrDefault(c.SupplierId) > 0).Select(c => new PurchasePlan.SupplierSplit.Input(c.SupplierId, c.SupplierName,
+                        c.PriceId, c.PricePerLineUnit, c.LeadTimeDays, c.IsPreferred, allocation.TryGetValue(c.SupplierId, out var al) ? al.Pct : 0m, cum.GetValueOrDefault(c.SupplierId), c.MinQuantity,
+                        c.Eligible && c.PricePerLineUnit != null, c.Reason)).ToList();
                     line.ListSplit = PurchasePlan.SupplierSplit.Split(n.Quantity, inputs, splitMaxCorrectionPct, manual);
                     line.SplitManual = manual != null && line.ListSplit.Count > 0;
                     if (line.ListSplit.Count > 0)
@@ -154,7 +160,8 @@ namespace AppDelicare.Services.Implement
                         line.Reason = line.SplitManual ? "Người mua sửa phần chia NCC" : line.Reason;
                     }
                 }
-                line.ListCard = [.. cards.OrderByDescending(c => c.Suggested).ThenByDescending(c => c.Eligible).ThenBy(c => c.PricePerLineUnit ?? decimal.MaxValue).Take(3)];
+                line.ListAllCard = [.. cards.OrderByDescending(c => c.Suggested).ThenByDescending(c => c.Eligible).ThenBy(c => c.PricePerLineUnit ?? decimal.MaxValue)];
+                line.ListCard = [.. line.ListAllCard.Take(3)];
                 result[n.Key] = line;
             }
             return result;

@@ -35,7 +35,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | — | X |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | — | X |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | — | X |
-| Mua hàng › Tính nhu cầu nguyên liệu | `scm-requirement` | — | S (IX) |
+| Mua hàng › Kế hoạch mua | `scm-requirement` | — | S (IX) |
 | Mua hàng › Đề nghị mua hàng | `scm-pr` | — | S (IX) |
 | Mua hàng › Đơn mua hàng | `scm-po` | X | S (IX) |
 | Mua hàng › Nhà cung cấp | `scm-supplier` | X | Q |
