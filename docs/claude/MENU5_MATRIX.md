@@ -107,30 +107,31 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Danh mục hệ thống › Danh mục dùng chung | `adm-reference` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — |
 | Danh mục hệ thống › Địa giới hành chính | `adm-admin-unit` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — |
 | Danh mục hệ thống › Danh mục chỉ số | `kpi-definition` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — |
-| Tri thức › Kho tri thức | `knowledge` | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
-| Tri thức › 10 Ban GĐ | `knowledge?folder=10` | S | X | S | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Tri thức › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | X | X | X | — | — | — | — | — | X | — | — | X | X | S | X | X | — | — | — |
-| Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | X | X | X | X | X | — | X | S | — | — | — | — | — | X | — | — | — | — | X |
-| Tri thức › 40 Kho & Truy xuất | `knowledge?folder=40` | X | X | X | X | X | S | S | — | — | — | — | — | — | — | — | X | — | — | X |
-| Tri thức › 45 ATTP | `knowledge?folder=45` | X | X | X | — | — | X | — | X | X | — | — | — | — | — | — | — | — | — | S |
-| Tri thức › 50 Sản xuất | `knowledge?folder=50` | X | X | X | X | — | — | — | S | — | — | — | — | — | — | — | — | — | — | X |
-| Tri thức › 55 Giao vận | `knowledge?folder=55` | X | X | X | — | — | — | — | — | S | — | — | — | — | X | X | — | — | — | X |
-| Tri thức › 60 Kế toán | `knowledge?folder=60` | X | X | X | — | — | — | X | — | — | — | — | — | — | — | — | S | — | — | — |
-| Tri thức › 70 Nhân sự | `knowledge?folder=70` | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | S | X | X |
-| Tri thức › 80 Đào tạo | `knowledge?folder=80` | X | X | S | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
-| Tri thức › 95 Nguồn BOT | `knowledge?folder=95` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S | — |
-| Tri thức › 96 Nhật ký | `knowledge?folder=96` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — |
-| Tri thức › 97 Tương tác | `knowledge?folder=97` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — |
-| Tri thức › 98 Công việc | `knowledge?folder=98` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — |
-| Tri thức › 99 Mẫu | `knowledge?folder=99` | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | S | X |
-| Tri thức › BOD Bảo mật | `knowledge?folder=bod` | S | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Tri thức › 05 Công văn đến / đi | `knowledge?folder=05` | X (IX) | S (IX) | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | S (IX) | X (IX) | S (IX) | — | — | X (IX) | S (IX) | S (IX) | X (IX) | — | — | — | — | S (IX) | — | S (IX) | S (IX) | — | S (IX) |
-| Tri thức › 20 › Hợp đồng khách hàng | `knowledge?folder=20-hd` | X (IX) | X (IX) | X (IX) | — | — | — | — | — | — | — | — | — | S (IX) | S (IX) | — | X (IX) | — | — | — |
-| Tri thức › 40 › Hợp đồng nhà cung cấp | `knowledge?folder=40-hd` | X (IX) | X (IX) | X (IX) | — | X (IX) | — | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | — | — |
-| Tri thức › 60 › Chứng từ gốc | `knowledge?folder=60-ct` | X (IX) | X (IX) | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — | — | — |
-| Tri thức › 70 › Hồ sơ cá nhân | `knowledge?folder=70-hs` | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — | — |
-| Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
+| Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
+| Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
+| Tài liệu & Tri thức › 10 Ban GĐ | `knowledge?folder=10` | S | X | S | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Tài liệu & Tri thức › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | X | X | X | — | — | — | — | — | X | — | — | X | X | S | X | X | — | — | — |
+| Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | X | X | X | X | X | — | X | S | — | — | — | — | — | X | — | — | — | — | X |
+| Tài liệu & Tri thức › 40 Kho & Truy xuất | `knowledge?folder=40` | X | X | X | X | X | S | S | — | — | — | — | — | — | — | — | X | — | — | X |
+| Tài liệu & Tri thức › 45 ATTP | `knowledge?folder=45` | X | X | X | — | — | X | — | X | X | — | — | — | — | — | — | — | — | — | S |
+| Tài liệu & Tri thức › 50 Sản xuất | `knowledge?folder=50` | X | X | X | X | — | — | — | S | — | — | — | — | — | — | — | — | — | — | X |
+| Tài liệu & Tri thức › 55 Giao vận | `knowledge?folder=55` | X | X | X | — | — | — | — | — | S | — | — | — | — | X | X | — | — | — | X |
+| Tài liệu & Tri thức › 60 Kế toán | `knowledge?folder=60` | X | X | X | — | — | — | X | — | — | — | — | — | — | — | — | S | — | — | — |
+| Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | S | X | X |
+| Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X | X | S | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
+| Tài liệu & Tri thức › 95 Nguồn BOT | `knowledge?folder=95` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S | — |
+| Tài liệu & Tri thức › 96 Nhật ký | `knowledge?folder=96` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — |
+| Tài liệu & Tri thức › 97 Tương tác | `knowledge?folder=97` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — |
+| Tài liệu & Tri thức › 98 Công việc | `knowledge?folder=98` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — |
+| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | S | X |
+| Tài liệu & Tri thức › BOD Bảo mật | `knowledge?folder=bod` | S | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Tài liệu & Tri thức › 05 Công văn đến / đi | `knowledge?folder=05` | X (IX) | S (IX) | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Tài liệu & Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | S (IX) | X (IX) | S (IX) | — | — | X (IX) | S (IX) | S (IX) | X (IX) | — | — | — | — | S (IX) | — | S (IX) | S (IX) | — | S (IX) |
+| Tài liệu & Tri thức › 20 › Hợp đồng khách hàng | `knowledge?folder=20-hd` | X (IX) | X (IX) | X (IX) | — | — | — | — | — | — | — | — | — | S (IX) | S (IX) | — | X (IX) | — | — | — |
+| Tài liệu & Tri thức › 40 › Hợp đồng nhà cung cấp | `knowledge?folder=40-hd` | X (IX) | X (IX) | X (IX) | — | X (IX) | — | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | — | — |
+| Tài liệu & Tri thức › 60 › Chứng từ gốc | `knowledge?folder=60-ct` | X (IX) | X (IX) | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — | — | — |
+| Tài liệu & Tri thức › 70 › Hồ sơ cá nhân | `knowledge?folder=70-hs` | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — | — |
+| Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
 | Quản trị hệ thống › Tài khoản | `adm-user` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — |
 | Quản trị hệ thống › Nhóm quyền | `adm-usergroup` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — |
 | Quản trị hệ thống › Cấu hình menu | `adm-objectmenu` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — |
@@ -151,24 +152,24 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 ## Số mục được vào / số ô quyền
 
 ```
-  CEO           vào 129 mục · ô quyền  182
-  CEO-PMO       vào 115 mục · ô quyền  134
-  COO           vào 138 mục · ô quyền  199
-  OPS-PLAN      vào  51 mục · ô quyền   99
-  OPS-SCM       vào  33 mục · ô quyền   75
-  OPS-WH        vào  32 mục · ô quyền   88
-  OPS-SCM-HEAD  vào  50 mục · ô quyền  153
-  OPS-KIT       vào  43 mục · ô quyền   75
-  OPS-LOG       vào  33 mục · ô quyền   63
-  OPS-POS       vào  21 mục · ô quyền   38
-  OPS-MNT       vào  10 mục · ô quyền   14
-  SAL-SALES     vào  31 mục · ô quyền   54
-  SAL-CON       vào  29 mục · ô quyền   83
-  SAL-HEAD      vào  44 mục · ô quyền  127
-  SAL-CS        vào  21 mục · ô quyền   30
-  FIN-ACC       vào  53 mục · ô quyền  165
-  FIN-HR        vào  23 mục · ô quyền   69
-  FIN-IT        vào 127 mục · ô quyền  252
-  QA            vào  45 mục · ô quyền   95
+  CEO           vào 130 mục · ô quyền  183
+  CEO-PMO       vào 116 mục · ô quyền  135
+  COO           vào 139 mục · ô quyền  200
+  OPS-PLAN      vào  52 mục · ô quyền  100
+  OPS-SCM       vào  34 mục · ô quyền   76
+  OPS-WH        vào  33 mục · ô quyền   89
+  OPS-SCM-HEAD  vào  51 mục · ô quyền  154
+  OPS-KIT       vào  44 mục · ô quyền   76
+  OPS-LOG       vào  34 mục · ô quyền   64
+  OPS-POS       vào  22 mục · ô quyền   39
+  OPS-MNT       vào  11 mục · ô quyền   15
+  SAL-SALES     vào  32 mục · ô quyền   55
+  SAL-CON       vào  30 mục · ô quyền   84
+  SAL-HEAD      vào  45 mục · ô quyền  128
+  SAL-CS        vào  22 mục · ô quyền   31
+  FIN-ACC       vào  54 mục · ô quyền  166
+  FIN-HR        vào  24 mục · ô quyền   70
+  FIN-IT        vào 128 mục · ô quyền  253
+  QA            vào  46 mục · ô quyền   96
   Duyệt: crm-contract = CEO; crm-price-policy = CEO; scm-po-director = CEO; crm-order = SAL-HEAD, COO; menu-recipe = COO; menu-menu = COO; menu-change-request = COO; prod-plan = COO; scm-adjustment = COO; scm-po = COO; scm-pr-l1 = OPS-SCM-HEAD; scm-pr-l2 = COO; scm-stockcount = OPS-SCM-HEAD, COO; scm-stockcount-l2 = FIN-ACC; hr-leave = FIN-HR, COO; hr-swap = FIN-HR, COO; qc-inspection = QA; prod-batch = QA; scm-lot = QA; adm-user = FIN-IT; crm-recon-reopen = COO; acc-period-unlock = COO; ai-agent-cmd = OPS-WH, OPS-KIT, QA, OPS-SCM, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-HR, COO, OPS-PLAN, OPS-POS, SAL-SALES, SAL-CON, SAL-CS; kb-sop = CEO, COO, OPS-KIT, QA, OPS-WH, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-ACC, FIN-HR; log-load-short = COO, OPS-SCM-HEAD
 ```

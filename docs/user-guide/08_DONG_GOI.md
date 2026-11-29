@@ -52,17 +52,18 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Danh mục hệ thống › Ca làm việc | `hr-shift` | X | — |
 | Danh mục hệ thống › Dây chuyền & trạm bếp | `prod-line` | X | — |
 | Danh mục hệ thống › Xe giao hàng | `log-vehicle` | — | Q |
-| Tri thức › Kho tri thức | `knowledge` | X | X |
-| Tri thức › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | — | X |
-| Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | S | — |
-| Tri thức › 45 ATTP | `knowledge?folder=45` | X | X |
-| Tri thức › 50 Sản xuất | `knowledge?folder=50` | S | — |
-| Tri thức › 55 Giao vận | `knowledge?folder=55` | — | S |
-| Tri thức › 70 Nhân sự | `knowledge?folder=70` | X | X |
-| Tri thức › 80 Đào tạo | `knowledge?folder=80` | X | X |
-| Tri thức › 99 Mẫu | `knowledge?folder=99` | X | X |
-| Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | S (IX) | X (IX) |
-| Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X |
+| Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X |
+| Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X | X |
+| Tài liệu & Tri thức › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | — | X |
+| Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | S | — |
+| Tài liệu & Tri thức › 45 ATTP | `knowledge?folder=45` | X | X |
+| Tài liệu & Tri thức › 50 Sản xuất | `knowledge?folder=50` | S | — |
+| Tài liệu & Tri thức › 55 Giao vận | `knowledge?folder=55` | — | S |
+| Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | X | X |
+| Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X | X |
+| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | X | X |
+| Tài liệu & Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | S (IX) | X (IX) |
+| Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X |
 <!-- MENU5:END -->
 
 ## 3. Việc trong ca

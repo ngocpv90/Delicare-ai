@@ -31,13 +31,14 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Danh mục hệ thống › Công ty & đơn vị | `adm-orgunit` | X |
 | Danh mục hệ thống › Chức vụ | `adm-position` | Q |
 | Danh mục hệ thống › Ca làm việc | `hr-shift` | Q |
-| Tri thức › Kho tri thức | `knowledge` | X |
-| Tri thức › 70 Nhân sự | `knowledge?folder=70` | S |
-| Tri thức › 80 Đào tạo | `knowledge?folder=80` | X |
-| Tri thức › 99 Mẫu | `knowledge?folder=99` | X |
-| Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | S (IX) |
-| Tri thức › 70 › Hồ sơ cá nhân | `knowledge?folder=70-hs` | S (IX) |
-| Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X |
+| Tài liệu & Tri thức › Kho tri thức | `knowledge` | X |
+| Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X |
+| Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | S |
+| Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X |
+| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | X |
+| Tài liệu & Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | S (IX) |
+| Tài liệu & Tri thức › 70 › Hồ sơ cá nhân | `knowledge?folder=70-hs` | S (IX) |
+| Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X |
 | Nhật ký & Tích hợp › Liên kết tài khoản chat | `int-identity` | X |
 <!-- MENU5:END -->
 

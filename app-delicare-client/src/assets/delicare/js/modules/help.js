@@ -81,20 +81,20 @@
           <h3>${esc(h.section || f.name || 'Hướng dẫn')}</h3><div class="small muted">Dành cho: ${esc(String(h.roles || '').replace(/[[\]]/g, '') || 'mọi người dùng')}${h.updated ? ' · Cập nhật ' + esc(U.date(h.updated)) : ''}</div></div>
         <div class="hp-tabs">${h.found ? `<button data-t="steps">Các bước</button><button data-t="faq">Câu hỏi thường gặp</button>` : '<button data-t="toc">Mục lục</button>'}<button data-t="ask">Hỏi Vivi</button></div>
         <div class="hp-body" id="hpBody"></div>
-        <div class="hp-foot">${h.found ? `<span class="small">Hướng dẫn có giúp được không?</span><button class="btn sm" data-fb="1">Có</button><button class="btn sm" data-fb="0">Chưa</button>` : ''}<a href="#/knowledge?folder=80-HDSD${h.path ? '&path=' + encodeURIComponent(h.path) + '&anchor=' + esc(h.anchor || '') : ''}" class="small" id="hpAll" style="margin-left:auto">Mở toàn bộ hướng dẫn ›</a></div>`;
+        <div class="hp-foot">${h.found ? `<span class="small">Hướng dẫn có giúp được không?</span><button class="btn sm" data-fb="1">Có</button><button class="btn sm" data-fb="0">Chưa</button>` : ''}<a href="#/user-guide${h.path ? '?path=' + encodeURIComponent(h.path) + '&anchor=' + esc(h.anchor || '') : ''}" class="small" id="hpAll" style="margin-left:auto">Mở toàn bộ hướng dẫn ›</a></div>`;
       const body = box.querySelector('#hpBody');
       const render = t => {
         box.querySelectorAll('.hp-tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
         if (t === 'steps') {
           body.innerHTML = `${h.intro ? `<p class="small">${esc(h.intro)}</p>` : ''}${h.steps.length ? h.steps.map(s => `<div class="hp-step"><span class="hp-no">${s.no}</span><div style="flex:1"><b>${fmt(s.title)}</b>${s.text ? `<div class="small muted">${fmt(s.text)}</div>` : ''}${s.target ? `<button class="btn xs mt" data-show="${esc(s.target)}">Chỉ cho tôi</button>` : ''}</div></div>`).join('') : '<p class="muted small">Mục này chưa chia bước – mở toàn bộ hướng dẫn.</p>'}
             ${(h.notes || []).map(n => `<div class="notice info mt small"><div>${esc(n)}</div></div>`).join('')}
-            ${(h.related || []).length ? `<div class="small mt">Xem thêm: ${h.related.map(r => `<a href="#/knowledge?folder=80-HDSD&path=${encodeURIComponent(r.path)}">${esc(r.title)}</a>`).join(' · ')}</div>` : ''}`;
+            ${(h.related || []).length ? `<div class="small mt">Xem thêm: ${h.related.map(r => `<a href="#/user-guide?path=${encodeURIComponent(r.path)}">${esc(r.title)}</a>`).join(' · ')}</div>` : ''}`;
           body.querySelectorAll('[data-show]').forEach(b => b.onclick = () => showMe(b.dataset.show));
         } else if (t === 'faq') {
           body.innerHTML = (h.faq || []).length ? h.faq.map(q => `<details class="hp-faq"><summary>${fmt(q.q)}</summary><div class="small">${fmt(q.a)}</div></details>`).join('') : '<p class="muted small">Chưa có câu hỏi thường gặp cho hướng dẫn này – thử Hỏi Vivi.</p>';
         } else if (t === 'toc') {
           body.innerHTML = '<p class="small muted">Màn này chưa có hướng dẫn riêng. Mục lục Hướng dẫn sử dụng:</p><div id="hpToc" class="muted small">Đang tải…</div>';
-          Store.query('Knowledge/GetGuides').then(g => { const el = body.querySelector('#hpToc'); if (el) el.innerHTML = (g.list || []).map(x => `<a class="kn-note" href="#/knowledge?folder=80-HDSD&path=${encodeURIComponent(x.path)}">${esc(x.title)}</a>`).join('') || 'Chưa có hướng dẫn nào.'; });
+          Store.query('Knowledge/GetGuides').then(g => { const el = body.querySelector('#hpToc'); if (el) el.innerHTML = (g.list || []).map(x => `<a class="kn-note" href="#/user-guide?path=${encodeURIComponent(x.path)}">${esc(x.title)}</a>`).join('') || 'Chưa có hướng dẫn nào.'; });
         } else chat(body, screen, history);
       };
       box.querySelectorAll('.hp-tabs button').forEach(b => b.onclick = () => render(b.dataset.t));
@@ -113,7 +113,7 @@
   const GROUPS = [[/^0[01]_/, 'Chung & quản trị'], [/^0[2-3]_/, 'Kinh doanh & kế hoạch'], [/^0[4-5]_/, 'Mua hàng & kho'], [/^0[6-8]_/, 'Chất lượng, bếp, đóng gói'], [/^(09|10)_/, 'Giao vận & điểm phát'], [/^1[1-2]_/, 'Nhân sự & duyệt'], [/^1[3-6]_/, 'Điều hành, kế toán, AI, kho tài liệu'], [/./, 'Khác']];
   const groupOf = p => (GROUPS.find(([rx]) => rx.test(p.split('/').pop())) || [, 'Khác'])[1];
   const lib = { mine: true, q: '' };
-  APP.helpLibrary = main => {
+  APP.helpLibrary = (main, opt = {}) => {
     main.innerHTML = '<div class="muted small">Đang tải thư viện hướng dẫn…</div>';
     Store.query('Knowledge/GetGuides').then(x => {
       if (!main.isConnected) return;
@@ -123,10 +123,10 @@
         const q = fold(lib.q), list = all.filter(g => (!lib.mine || mineOk(g)) && (!q || fold(g.title + ' ' + (g.sections || []).join(' ')).includes(q)));
         const news = all.filter(g => isNew(g.updated)).sort((a, b) => String(b.updated).localeCompare(String(a.updated))).slice(0, 5);
         const groups = [...new Set(list.map(g => groupOf(g.path)))];
-        main.innerHTML = `<div class="spread" style="flex-wrap:wrap;gap:8px"><div><h2 style="margin:0">Hướng dẫn sử dụng</h2><div class="small muted">${U.num(all.length)} hướng dẫn · tự cập nhật theo bản phát hành</div></div>
+        main.innerHTML = `<div class="spread" style="flex-wrap:wrap;gap:8px"><div>${opt.noTitle ? '' : '<h2 style="margin:0">Hướng dẫn sử dụng</h2>'}<div class="small muted">${U.num(all.length)} hướng dẫn · tự cập nhật theo bản phát hành</div></div>
             <div class="row-flex" style="gap:8px"><div class="hl-tog"><button data-m="1" class="${lib.mine ? 'on' : ''}">Màn tôi dùng</button><button data-m="0" class="${lib.mine ? '' : 'on'}">Tất cả</button></div><input class="input" id="hlQ" placeholder="Tìm (gõ không dấu được)…" value="${esc(lib.q)}" style="width:220px"></div></div>
-          ${news.length ? `<div class="notice info mt"><div><b>Có gì mới:</b> ${news.map(g => `<a href="#/knowledge?folder=80-HDSD&path=${encodeURIComponent(g.path)}">${esc(g.title)}</a> <span class="small muted">(${esc(U.date(g.updated))})</span>`).join(' · ')}</div></div>` : ''}
-          ${groups.map(gr => `<div class="panel-title mt">${esc(gr)}</div>${list.filter(g => groupOf(g.path) === gr).map(g => `<div class="hl-card"><a href="#/knowledge?folder=80-HDSD&path=${encodeURIComponent(g.path)}"><b>${esc(g.title)}</b></a>${isNew(g.updated) ? '<span class="hl-new">Mới</span>' : ''}
+          ${news.length ? `<div class="notice info mt"><div><b>Có gì mới:</b> ${news.map(g => `<a href="#/user-guide?path=${encodeURIComponent(g.path)}">${esc(g.title)}</a> <span class="small muted">(${esc(U.date(g.updated))})</span>`).join(' · ')}</div></div>` : ''}
+          ${groups.map(gr => `<div class="panel-title mt">${esc(gr)}</div>${list.filter(g => groupOf(g.path) === gr).map(g => `<div class="hl-card"><a href="#/user-guide?path=${encodeURIComponent(g.path)}"><b>${esc(g.title)}</b></a>${isNew(g.updated) ? '<span class="hl-new">Mới</span>' : ''}
             <div class="small muted">${(g.sections || []).slice(0, 6).map(esc).join(' · ')}${(g.sections || []).length > 6 ? ' …' : ''}</div><div class="small muted">Cập nhật ${esc(U.date(g.updated))}${g.roles && g.roles !== '[]' ? ' · ' + esc(g.roles.replace(/[[\]]/g, '')) : ''}</div></div>`).join('')}`).join('') || `<p class="muted mt">${lib.mine ? 'Chưa có hướng dẫn cho các màn anh/chị dùng – bấm "Tất cả".' : 'Không có hướng dẫn phù hợp.'}</p>`}`;
         main.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { lib.mine = b.dataset.m === '1'; draw(); });
         const qi = main.querySelector('#hlQ'); let t; qi.oninput = () => { clearTimeout(t); t = setTimeout(() => { lib.q = qi.value.trim(); draw(); const n = main.querySelector('#hlQ'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); };
@@ -134,6 +134,26 @@
       draw();
     });
   };
+  // ---------- HDSD-1 (anh 2026-11-29): màn riêng "Hướng dẫn sử dụng" (nhóm Tài liệu & Tri thức, ngang Kho tri thức) ----------
+  // Không có path → thư viện (mục lục); có path → trang hướng dẫn. Nguồn vẫn là kho (80 › Hướng dẫn sử dụng, quyền thư mục 80-hdsd – mọi nhóm nội bộ).
+  const FNS = APP.FN || {};
+  if (!FNS['user-guide']) FNS['user-guide'] = { extra: true, ph: 'AI', grp: 'Tài liệu & Tri thức', fn: 'Hướng dẫn sử dụng', id: 'user-guide', name: 'Hướng dẫn sử dụng', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
+  APP.register('user-guide', (el, f, p) => {
+    p = p || {};
+    el.innerHTML = APP.header(f || FNS['user-guide'], p.path ? `<a class="btn" href="#/user-guide">${I('menu')} Mục lục hướng dẫn</a>` : '', { noNote: true })
+      + '<section class="card" id="ugMain" style="padding:18px 20px"><div class="muted small">Đang tải…</div></section>';
+    const main = el.querySelector('#ugMain');
+    if (!p.path) { APP.helpLibrary(main, { noTitle: true }); return; }
+    Store.query('Knowledge/GetNote', { path: p.path }).then(x => {
+      if (!main.isConnected) return;
+      if (!x.ok || !x.data) { main.innerHTML = `<div class="notice warn">${esc(x.message || 'Không mở được hướng dẫn')}</div><a href="#/user-guide">‹ Về mục lục</a>`; return; }
+      const n = x.data;
+      // bỏ chú thích máy (<!-- MENU5:BEGIN … -->) và tiêu đề # trùng tên hướng dẫn (đã có ở đầu trang)
+      const body = String(n.body || '').replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*#\s+(.+)\r?\n/, (m0, t) => t.trim() === String(n.title || '').trim() ? '' : m0);
+      main.innerHTML = `<h2 style="margin:0 0 10px">${esc(n.title)}</h2><article class="kn-body">${APP.knowledgeMd ? APP.knowledgeMd(body, []) : esc(body)}</article>`;
+      APP.helpGuidePage(main, n);
+    });
+  });
   // Trang 1 hướng dẫn: thanh Mở màn / In / Hỏi Vivi + mục lục trong trang (gọi sau khi vẽ ghi chú type hdsd).
   APP.helpGuidePage = (main, n) => {
     const art = main.querySelector('.kn-body'); if (!art) return;
@@ -146,7 +166,7 @@
       ${heads.length > 3 ? `<details class="mb" open><summary class="small"><b>Mục lục</b></summary><div class="hl-toc">${heads.filter(h => h.tagName !== 'H4').map(h => `<a href="javascript:void 0" data-go="${h.id}" style="padding-left:${h.tagName === 'H3' ? 0 : 14}px">${esc(h.textContent)}</a>`).join('')}</div></details>` : ''}`);
     main.querySelectorAll('[data-go]').forEach(a => a.onclick = () => document.getElementById(a.dataset.go).scrollIntoView({ behavior: 'smooth' }));
     main.querySelector('#hlPrint').onclick = () => { document.body.classList.add('hl-printing'); setTimeout(() => { window.print(); document.body.classList.remove('hl-printing'); }, 50); };
-    main.querySelector('#hlAsk').onclick = () => APP.help(open || 'knowledge', { tab: 'ask' });
+    main.querySelector('#hlAsk').onclick = () => APP.help(open || 'user-guide', { tab: 'ask' });
     const anchor = new URLSearchParams(location.hash.split('?')[1] || '').get('anchor') || '';
     if (anchor) { const key = h => { const c = h.cloneNode(true); c.querySelectorAll('code').forEach(x => x.remove()); return 'h-' + fold(c.textContent).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, ''); }; const t = heads.find(h => key(h) === anchor); if (t) setTimeout(() => t.scrollIntoView({ behavior: 'smooth' }), 200); }
   };

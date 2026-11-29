@@ -9,7 +9,7 @@ Viết theo code AI-5 / AI-6 (D-133, 27/11/2026). Kho chứa **tri thức**: cá
 
 ## 1. Bạn là ai
 
-- **Mọi nhóm nội bộ**: xem **Tri thức › Kho tri thức**, thư mục **80 Đào tạo** và **99 Mẫu**.
+- **Mọi nhóm nội bộ**: xem **Tài liệu & Tri thức › Kho tri thức**, thư mục **80 Đào tạo** và **99 Mẫu**; **Hướng dẫn sử dụng** là màn riêng **Tài liệu & Tri thức › Hướng dẫn sử dụng** (không còn trong cây thư mục Kho – link cũ tự chuyển sang).
 - Thư mục theo bộ phận (Xem): 20 Kinh doanh (KD, CSKH, Kế toán, Giao vận), 30 Thực đơn & Công thức (Kế hoạch, Mua hàng, Bếp, TP KD, QA), 40 Kho (Mua hàng, Kho, Kế hoạch, QA, Kế toán), 45 ATTP (QA, Bếp, Kho, Giao vận), 50 Sản xuất (Bếp, Kế hoạch, QA), 55 Giao vận (Giao vận, CSKH, TP KD, QA), 60 Kế toán, 70 Nhân sự, 95 / 96–98 (IT).
 - **Chủ thư mục (Sửa – soạn ghi chú)**: 10 CEO / COO · 20 TP KD · 30, 50 Bếp · 40 Kho + TP Mua hàng · 45 QA · 55 Giao vận · 60 Kế toán · 70 Nhân sự · 80 COO · 95, 99 IT · BOD CEO.
 - **Ban GĐ** (CEO, CEO-PMO, COO) xem mọi thư mục, kể cả **BOD Bảo mật**. Quản trị hệ thống **không** tự thấy BOD.
