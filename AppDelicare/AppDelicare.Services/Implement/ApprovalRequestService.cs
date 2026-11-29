@@ -513,7 +513,7 @@ namespace AppDelicare.Services.Implement
                     var summary = await BuildSummaryAsync(h, r, stepNo, stepCount, screen);
                     list.Add(new ApprovalPendingModel
                     {
-                        Summary = summary, DueSoon = DueSoon(due), CanBulk = await CanBulkAsync(r.BusinessType, r.BusinessId, summary),
+                        Summary = summary, DueSoon = DueSoon(due), CanBulk = h.BulkBlockReason == null, BulkBlockReason = h.BulkBlockReason,
                         Id = r.Id, RequestNo = r.RequestNo, BusinessType = r.BusinessType, BusinessId = r.BusinessId, ScreenId = screen,
                         Title = r.BusinessId is { } bid ? await h.DescribeAsync(bid) : null,
                         RequestedAt = r.RequestedAt, RequestedBy = r.RequestedBy,

@@ -8,7 +8,7 @@ namespace AppDelicare.Services.Implement.Approval
     /// CEO / COO / FIN-HR). Mặc định 1 cấp (đổi bằng <c>BusinessRules:ApprovalSteps:LEAVE_REQUEST</c>). Duyệt → Đã duyệt + bỏ các ca chưa chấm công trong khoảng nghỉ;
     /// từ chối → Từ chối; người gửi hủy → Đã hủy.
     /// </summary>
-    public class LeaveRequestApprovalHandler(ILeaveRequestService leaveRequestService, AppDelicare.Data.Interface.IUnitOfWork unitOfWork) : IApprovalHandler
+    public class LeaveRequestApprovalHandler(ILeaveRequestService leaveRequestService, AppDelicare.Data.Interface.IUnitOfWork unitOfWork, Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.ReferenceListsOptions> referenceLists) : IApprovalHandler
     {
         private readonly ILeaveRequestService _service = leaveRequestService;
 
@@ -26,8 +26,17 @@ namespace AppDelicare.Services.Implement.Approval
 
         public Task<string?> CancelAsync(Guid businessId, Guid actorUserId, string reason) => _service.ApplyDecisionAsync(businessId, LeaveRequestStatus.Cancelled);
 
-        /// <summary>APR-1.2 (D-81 e): khuôn tóm tắt chung – ApprovalSummaries.</summary>
-        public Task<AppDelicare.Model.Model.ApprovalSummaryModel?> GetSummaryAsync(Guid businessId, ApprovalSummaryContext ctx) => ApprovalSummaries.LeaveAsync(businessId, ctx);
+        /// <summary>APR-1.2 (D-81 e): khuôn tóm tắt chung – ApprovalSummaries. APR-UI-2 (quét UI-6.10): "Loại nghỉ" hiện tên tiếng Việt theo ReferenceLists:LeaveType thay vì mã.</summary>
+        public async Task<AppDelicare.Model.Model.ApprovalSummaryModel?> GetSummaryAsync(Guid businessId, ApprovalSummaryContext ctx)
+        {
+            var s = await ApprovalSummaries.LeaveAsync(businessId, ctx);
+            var kind = s?.Info.FirstOrDefault(i => i.Label == "Loại nghỉ");
+            if (kind != null && referenceLists.Value.Lists.TryGetValue("LeaveType", out var items))
+            {
+                kind.Value = items.FirstOrDefault(i => string.Equals(i.Code, kind.Value, StringComparison.OrdinalIgnoreCase))?.Label ?? kind.Value;
+            }
+            return s;
+        }
 
         /// <summary>HR-ACC-1.3 (D-82 i): nhân viên xin nghỉ – người duyệt là chính người đó thì bị chặn.</summary>
         public async Task<Guid?> SubjectEmployeeIdAsync(Guid businessId)

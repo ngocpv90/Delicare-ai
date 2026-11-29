@@ -71,7 +71,7 @@ namespace AppDelicare.Tests.Approval
         }
 
         [Fact]
-        public async Task Leave_summary_flags_assigned_shifts_and_bulk_only_accepts_normal_rows()
+        public async Task Leave_summary_flags_assigned_shifts_and_bulk_requires_warning_acknowledgement()
         {
             var w = await WorldAsync("AH1", "AH1-E1", "AH1-E2");
             using var admin = _factory.CreateAuthorizedClient();
@@ -95,17 +95,17 @@ namespace AppDelicare.Tests.Approval
             s.GetProperty("title").GetString().Should().Contain("NV AH1-E1").And.Contain("2 ngày");
             s.GetProperty("reason").GetString().Should().Be("Về quê");
             s.GetProperty("flags").GetArrayLength().Should().Be(0, "không có ca đã phân → Bình thường");
-            a.GetProperty("canBulk").GetBoolean().Should().BeTrue("đơn nghỉ là loại rủi ro thấp (ApprovalBulkTypes) và Bình thường");
+            a.GetProperty("canBulk").GetBoolean().Should().BeTrue("APR-UI-2.3 (D-145): mọi loại chọn được để duyệt hàng loạt");
             var b = list.Single(x => x.GetProperty("id").GetGuid() == rFlagged);
             b.GetProperty("summary").GetProperty("flags")[0].GetProperty("text").GetString().Should().Contain("ca đã phân");
             b.GetProperty("summary").GetProperty("lines").GetArrayLength().Should().Be(1);
-            b.GetProperty("canBulk").GetBoolean().Should().BeFalse("có cảnh báo → phải mở từng yêu cầu");
+            b.GetProperty("canBulk").GetBoolean().Should().BeTrue("có cảnh báo vẫn chọn được – duyệt phải xác nhận đã xem");
 
             var bulk = await hr.PostAsync("/api/ApprovalRequest/DecideBulk", System.Net.Http.Json.JsonContent.Create(new { listId = new[] { rNormal, rFlagged, Guid.NewGuid() } }));
             var results = (await LegacyResult.ReadAsync(bulk)).ListData.EnumerateArray().ToList();
             results.Single(x => x.GetProperty("id").GetGuid() == rNormal).GetProperty("ok").GetBoolean().Should().BeTrue();
-            results.Single(x => x.GetProperty("id").GetGuid() == rFlagged).GetProperty("message").GetString().Should().Be(ConstantHelper.Message.ApprovalBulkNotAllowed);
-            results.Count(x => !x.GetProperty("ok").GetBoolean()).Should().Be(2, "yêu cầu có cảnh báo và id lạ bị máy chủ từ chối");
+            results.Single(x => x.GetProperty("id").GetGuid() == rFlagged).GetProperty("message").GetString().Should().Be(ConstantHelper.Message.ApprovalBulkWarnNotSeen);
+            results.Count(x => !x.GetProperty("ok").GetBoolean()).Should().Be(2, "yêu cầu có cảnh báo chưa xác nhận đã xem và id lạ bị máy chủ từ chối");
             (await _factory.QueryAsync(db => db.LeaveRequest.AsNoTracking().SingleAsync(l => l.Id == normal))).RequestStatus.Should().Be(LeaveRequestStatus.Approved);
             (await _factory.QueryAsync(db => db.LeaveRequest.AsNoTracking().SingleAsync(l => l.Id == flagged))).RequestStatus.Should().Be(LeaveRequestStatus.Pending);
 
@@ -225,6 +225,55 @@ namespace AppDelicare.Tests.Approval
             (await admin.GetResultAsync($"/api/ApprovalRequest/GetDetail?id={request.Id}")).Ok().GetProperty("summary").GetProperty("flags")[0].GetProperty("text").GetString()
                 .Should().Contain("đang nghỉ");
             cooUser.Should().NotBeEmpty();
+        }
+
+        /// <summary>
+        /// APR-UI-2.3 (D-145 d): từ chối hàng loạt bắt lý do chung; duyệt hàng loạt có yêu cầu cảnh báo khi đã xác nhận đã xem → duyệt hết;
+        /// một id không còn chờ không chặn các id khác (kết quả từng dòng).
+        /// </summary>
+        [Fact]
+        public async Task Bulk_reject_requires_reason_and_acknowledged_bulk_approves_flagged_rows()
+        {
+            var w = await WorldAsync("AH9", "AH9-E1", "AH9-E2");
+            using var admin = _factory.CreateAuthorizedClient();
+            using var e1 = _factory.CreateAuthorizedClient(await UserAsync("AH9-E1"));
+            using var e2 = _factory.CreateAuthorizedClient(await UserAsync("AH9-E2"));
+            using var hr = _factory.CreateAuthorizedClient(await UserAsync("ah9-hr", ["hr-leave"]));
+            (await admin.PostFormAsync("/api/ShiftAssignment/BulkAssign", ("EmployeeIds", w.Employees[1]), ("ShiftId", w.Shift), ("FromDate", Monday), ("ToDate", Monday.AddDays(4)))).Ok();
+            async Task<Guid> LeaveAsync(HttpClient c, DateTime from, DateTime to)
+            {
+                Guid leave = (await c.PostFormAsync("/api/LeaveRequest/Create", ("FromDate", from), ("ToDate", to), ("LeaveTypeCode", "ANNUAL"), ("Reason", "Việc riêng")))
+                    .Ok().GetProperty("request").GetProperty("id").GetGuid();
+                return await _factory.QueryAsync(db => db.ApprovalRequest.Where(a => a.BusinessId == leave).Select(a => a.Id).SingleAsync());
+            }
+            Guid n1 = await LeaveAsync(e1, Monday.AddDays(7), Monday.AddDays(7));
+            Guid n2 = await LeaveAsync(e1, Monday.AddDays(9), Monday.AddDays(9));
+            Guid f = await LeaveAsync(e2, Monday.AddDays(2), Monday.AddDays(2));
+            async Task<(LegacyResult Res, List<System.Text.Json.JsonElement> Rows)> BulkAsync(object body)
+            {
+                var res = await LegacyResult.ReadAsync(await hr.PostAsync("/api/ApprovalRequest/DecideBulk", System.Net.Http.Json.JsonContent.Create(body)));
+                return (res, res.ListData.ValueKind == System.Text.Json.JsonValueKind.Array ? res.ListData.EnumerateArray().ToList() : []);
+            }
+            async Task<string?> StatusAsync(Guid id) => await _factory.QueryAsync(db => db.ApprovalRequest.Where(a => a.Id == id).Select(a => a.RequestStatus).SingleAsync());
+
+            // Từ chối không lý do → máy chủ chặn cả lần (không yêu cầu nào đổi).
+            var noReason = await BulkAsync(new { listId = new[] { n1 }, approve = false, note = "  " });
+            noReason.Res.Code.Should().Be(400);
+            noReason.Res.Message.Should().Be(ConstantHelper.Message.ApprovalBulkRejectNote);
+            (await StatusAsync(n1)).Should().Be("Pending");
+
+            // Từ chối có lý do chung + 1 id lạ → n1 bị từ chối, id lạ báo riêng.
+            var rej = await BulkAsync(new { listId = new[] { n1, Guid.NewGuid() }, approve = false, note = "Trùng lịch kiểm kê" });
+            rej.Res.Message.Should().Be(string.Format(ConstantHelper.Message.ApprovalBulkRejected, 1, 2));
+            rej.Rows.Single(x => x.GetProperty("id").GetGuid() == n1).GetProperty("ok").GetBoolean().Should().BeTrue();
+            (await StatusAsync(n1)).Should().Be("Rejected");
+
+            // Duyệt hàng loạt gồm 1 yêu cầu cảnh báo – đã xác nhận đã xem → duyệt cả hai.
+            var ok = await BulkAsync(new { listId = new[] { n2, f }, acknowledgeWarnings = true });
+            ok.Res.Message.Should().Be(string.Format(ConstantHelper.Message.ApprovalBulkDone, 2, 2));
+            ok.Rows.Should().OnlyContain(x => x.GetProperty("ok").GetBoolean());
+            (await StatusAsync(n2)).Should().Be("Approved");
+            (await StatusAsync(f)).Should().Be("Approved");
         }
     }
 }

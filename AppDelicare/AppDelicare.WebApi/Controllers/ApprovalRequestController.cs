@@ -217,7 +217,7 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
-        /// <summary>APR-1.3 (D-81 d): duyệt nhiều yêu cầu Bình thường – JSON body (danh sách id); máy chủ kiểm lại canBulk + quyền từng id, trả kết quả từng id. Không từ chối hàng loạt.</summary>
+        /// <summary>APR-1.3 / APR-UI-2.3 (D-145 d): duyệt / từ chối nhiều yêu cầu mọi loại – JSON body { listId, approve, note, acknowledgeWarnings }; máy chủ kiểm lại quyền + quy tắc từng id (giao dịch riêng), trả kết quả từng id.</summary>
         [Security.SkipPermission]
         [HttpPost("DecideBulk")]
         public async Task<IActionResult> DecideBulk([FromBody] ApprovalBulkRequest request)

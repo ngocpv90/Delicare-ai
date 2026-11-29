@@ -1,9 +1,9 @@
 ---
 screens: [wf-inbox]
 roles: []
-updated: 2026-11-28
+updated: 2026-11-29
 ---
-# 12 – Quản lý duyệt (màn Phê duyệt tổng – D-81)
+# 12 – Quản lý duyệt (màn Phê duyệt tổng – D-81, bố cục APR-UI-2 / D-145)
 
 ## 1. Bạn là ai
 
@@ -62,11 +62,12 @@ updated: 2026-11-28
 ## 4. Thao tác từng bước – màn Phê duyệt (`wf-inbox`)
 
 1. Bấm **Phê duyệt** trên sidebar. Đầu màn: 4 thẻ **Chờ tôi duyệt** (số có cảnh báo / bình thường) · **Quá hạn** · **Hết hạn trong 8 giờ** · **Tôi gửi đang chờ** (lâu nhất bao lâu). Ô **Tìm** (số chứng từ, khách, NCC, người gửi) lọc ngay tại chỗ. Danh sách tự làm mới 30 giây.
-2. Tab **Chờ tôi duyệt**: lọc nhanh theo phân hệ (Kinh doanh · Thực đơn · Mua hàng · Kho · Sản xuất · Nhân sự – có số). Xếp sẵn: **quá hạn → sắp hết hạn → cũ nhất**. Mỗi dòng: loại + số chứng từ, tóm tắt (vd. "NCC Rau sạch · 38.450.000 đ · 12 dòng"), **Vì sao cần duyệt**, nhãn **⚠ N cảnh báo: …** hoặc **✓ Bình thường**, người gửi + cấp, hạn (đỏ = quá hạn, cam = còn dưới 8 giờ).
-3. Bấm dòng → **Xem nhanh** (màn rộng: ngăn bên phải; máy tính bảng: lớp phủ; điện thoại: toàn màn, nút cố định cuối): vì sao cần duyệt, cảnh báo, thông tin chính, các dòng chứng từ (ô bất thường tô màu), tiến trình các cấp, link **chứng từ gốc ↗**, **‹ Trước / Tiếp theo ›**.
-4. **Duyệt & sang việc tiếp**: ý kiến không bắt buộc; duyệt xong tự mở việc kế tiếp. Yêu cầu bình thường = **≤ 2 lần bấm** (bấm dòng → Duyệt).
-5. **Từ chối**: ô **Ý kiến** bắt buộc (bỏ trống → báo "Nhập lý do từ chối"). Kế hoạch sản xuất giữ Nháp không có Từ chối – bấm **Sửa kế hoạch**.
-6. **Duyệt nhiều**: chỉ tick được dòng **Bình thường** thuộc loại rủi ro thấp (`BusinessRules:ApprovalBulkTypes` – mặc định đơn nghỉ, đổi ca) → **Duyệt các mục đã chọn**. Máy chủ kiểm lại từng yêu cầu: có cảnh báo / không còn chờ bạn → bỏ qua và báo lý do. **Không từ chối hàng loạt.** Hợp đồng, chính sách giá, PO ≥ 50 triệu, kiểm kê, sửa đơn sau chốt luôn mở từng yêu cầu.
+2. Tab **Chờ tôi duyệt** (APR-UI-2 – D-145): danh sách **toàn chiều rộng**, lọc nhanh theo phân hệ (Kinh doanh · Thực đơn · Mua hàng · Kho · Sản xuất · Chất lượng · Nhân sự · Quản trị hệ thống – có số). Xếp sẵn: **quá hạn → sắp hết hạn → cũ nhất**. Mỗi dòng: ô chọn · loại + số chứng từ + nhãn **✓ Bình thường** / **⚠ N cảnh báo** · tóm tắt · người gửi, giờ gửi, cấp · hạn (đỏ = quá hạn, cam = còn dưới 8 giờ) · 3 nút luôn thấy: **Xem chi tiết ▾ · Từ chối · Duyệt**.
+3. **Duyệt ngay trên dòng**: yêu cầu bình thường bấm **Duyệt** là xong (1 lần bấm, không cần mở chi tiết). Dòng mờ dần rồi biến khỏi danh sách, hiện "Đã duyệt …", số trên tab / thẻ / sidebar giảm ngay.
+4. **Xem chi tiết ▾**: khối chi tiết mở **ngay dưới dòng** (mặc định ẩn; bấm **Ẩn chi tiết ▴** để đóng): vì sao cần duyệt, cảnh báo, thông tin chính, các dòng chứng từ (ô bất thường tô màu, bảng dài cuộn ngang riêng), thay đổi trước → sau, tiến trình các cấp, ô **Ý kiến**, link **Mở chứng từ ↗**. Mở nhiều dòng cùng lúc được để so sánh. Nút **Duyệt & mở việc tiếp** (hoặc **Ctrl + Enter** trong ô ý kiến) duyệt xong tự mở chi tiết dòng kế.
+5. **Yêu cầu có cảnh báo**: nút chính là **Xem & duyệt** → mở chi tiết; đọc cảnh báo, tích **Tôi đã xem cảnh báo** thì nút đổi thành **Duyệt**.
+6. **Từ chối**: bấm **Từ chối** trên dòng → chi tiết mở, con trỏ ở ô **Ý kiến** – nhập lý do (bắt buộc; bỏ trống → báo "Nhập lý do từ chối") rồi bấm **Xác nhận từ chối** ngay cạnh ô. Kế hoạch sản xuất giữ Nháp không có Từ chối – bấm **Sửa kế hoạch**.
+6a. **Duyệt / từ chối hàng loạt (mọi loại)**: tích ô chọn từng dòng hoặc **Chọn tất cả N yêu cầu đang lọc** (theo phân hệ / tìm kiếm đang áp) → thanh cố định ở đáy màn: **Đã chọn N yêu cầu · có M cảnh báo** · **Bỏ chọn** · **Từ chối N…** (một lý do chung, bắt buộc) · **Duyệt N**. Trong nhóm chọn có yêu cầu cảnh báo → hộp xác nhận liệt kê từng yêu cầu + cảnh báo, phải tích **Tôi đã xem các cảnh báo trên** mới bấm được **Duyệt**. Máy chủ kiểm lại quyền + quy tắc **từng yêu cầu** (mỗi yêu cầu xử lý riêng – một cái lỗi không chặn cái khác) và báo kết quả, vd. "Đã duyệt 7 / 8 – 1 không duyệt được: DN-… : Không còn chờ bạn duyệt"; dòng lỗi được giữ lại. Ô chọn bị tắt (di chuột xem lý do) ở loại phải xử lý từng cái – hiện có **Kế hoạch sản xuất** giữ Nháp chờ COO. Không có yêu cầu nào chờ bạn → không có ô chọn / nút.
 7. Tab **Tôi đã gửi**: yêu cầu của bạn còn mở – đang chờ ai (tên người có quyền duyệt cấp đó), đã chờ bao lâu, cấp; nút **Nhắc qua bot** (mỗi yêu cầu tối đa **1 lần / 4 giờ** – `ApprovalRemindHours`; bấm sớm hơn báo "Đã nhắc lúc … – nhắc lại được sau …") và **Hủy** (lý do bắt buộc).
 8. Tab **Tôi đã duyệt**: 50 quyết định gần nhất (đã duyệt / từ chối, ý kiến). Tab **Tất cả** (CEO / CEO-PMO / COO / FIN-IT): mọi yêu cầu – chỉ xem.
 
@@ -89,6 +90,10 @@ updated: 2026-11-28
 | Không thấy yêu cầu trong "Chờ tôi duyệt" | Chưa tới cấp của bạn, hoặc bạn không có quyền mục "Phê duyệt › …" tương ứng – xem tab "Đang chờ" |
 | Bản ghi nghiệp vụ hiện "–" ở yêu cầu điều chỉnh tồn | Điều chỉnh tồn chỉ tạo bút toán sau khi duyệt – xem chi tiết đề xuất trong yêu cầu. Đơn mua / đơn lệch / sửa đơn sau chốt mở được chứng từ; sửa đơn sau chốt hiện bảng **Đề xuất sửa đơn** (đang đặt → đề xuất) |
 | Bạn không có quyền duyệt loại yêu cầu này | Xin quản trị cấp mục "Phê duyệt › …" |
+| Yêu cầu có cảnh báo – cần xác nhận đã xem cảnh báo trước khi duyệt | Duyệt hàng loạt có yêu cầu cảnh báo: tích **Tôi đã xem các cảnh báo trên** trong hộp xác nhận |
+| Nhập lý do từ chối (dùng chung cho các yêu cầu đã chọn) | Từ chối hàng loạt bắt buộc lý do |
+| Đã duyệt x / y – … không duyệt được: … | Các dòng lỗi vẫn ở lại danh sách (đã xử lý bởi người khác / hết quyền / chứng từ đổi) – đọc lý do từng dòng |
+| Kế hoạch sản xuất phải mở xem và phát hành từng kế hoạch | Ô chọn của kế hoạch SX bị tắt – bấm **Sửa kế hoạch** / **Duyệt** trên dòng |
 | Bạn đã quyết định cấp … của yêu cầu này – cấp sau phải do người khác duyệt | Chuyển người khác duyệt |
 | Bước duyệt cấp … đã quá hạn (…) – người gửi hủy yêu cầu và gửi duyệt lại | Báo người gửi hủy và gửi lại |
 | Nội dung chứng từ đã thay đổi sau khi gửi duyệt – gửi duyệt lại | Người gửi gửi duyệt lại |

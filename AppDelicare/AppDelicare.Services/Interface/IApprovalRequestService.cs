@@ -48,7 +48,7 @@ namespace AppDelicare.Services.Interface
         public Task<IResults<ApprovalSentModel>> GetMySent();
         /// <summary>APR-1.3: yêu cầu tôi đã duyệt / từ chối (mới nhất trước, phân trang).</summary>
         public Task<IResults<ApprovalDecidedModel>> GetMyDecided(int page, int pageSize);
-        /// <summary>APR-1.3 (D-81 d): duyệt nhiều – mỗi id kiểm lại canBulk + quyền ở máy chủ; trả kết quả từng id. Không từ chối hàng loạt.</summary>
+        /// <summary>APR-UI-2.3 (D-145 d): duyệt / từ chối nhiều – mọi loại (trừ loại khai BulkBlockReason); từ chối bắt lý do chung; cảnh báo phải xác nhận đã xem; kết quả từng id.</summary>
         public Task<IResults<ApprovalBulkResultModel>> DecideBulk(ApprovalBulkRequest request);
         /// <summary>APR-1.3 (D-81 h): người gửi nhắc người duyệt cấp hiện tại qua bot – tối đa 1 lần / BusinessRules:ApprovalRemindHours.</summary>
         public Task<IResult<bool>> Remind(ApprovalRemindRequest request);

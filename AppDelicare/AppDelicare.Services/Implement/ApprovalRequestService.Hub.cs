@@ -81,21 +81,6 @@ namespace AppDelicare.Services.Implement
             return s;
         }
 
-        /// <summary>D-81 (d): duyệt nhiều – Bình thường + loại trong ApprovalBulkTypes; PO chỉ khi &lt; ngưỡng tự duyệt (PurchaseOrderAutoApproveMaxAmount &gt; 0).</summary>
-        private async Task<bool> CanBulkAsync(string? businessType, Guid? businessId, ApprovalSummaryModel s)
-        {
-            if (s.Flags.Count > 0 || businessType == null || !_rules.ApprovalBulkTypes.Contains(businessType, StringComparer.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-            if (businessType == PurchaseOrderStatus.BusinessType)
-            {
-                decimal? amount = businessId is { } id ? await _unitOfWork.DbContext.PurchaseOrder.AsNoTracking().Where(p => p.Id == id).Select(p => p.TotalAmount).FirstOrDefaultAsync() : null;
-                return _rules.PurchaseOrderAutoApproveMaxAmount > 0 && amount != null && amount < _rules.PurchaseOrderAutoApproveMaxAmount;
-            }
-            return true;
-        }
-
         /// <summary>Hạn "sắp hết" (&lt; ApprovalDueSoonHours giờ, chưa quá hạn).</summary>
         private bool DueSoon(DateTime? due) => due != null && due >= _clock.Now && due < _clock.Now.AddHours(Math.Max(0, _rules.ApprovalDueSoonHours));
 
@@ -138,7 +123,7 @@ namespace AppDelicare.Services.Implement
             {
                 Id = plan.Id, RequestNo = plan.PlanNumber ?? plan.PlanNo, BusinessType = ApprovalSummaries.PlanBusinessType, BusinessId = plan.Id, ScreenId = "prod-plan",
                 Title = s.Title, RequestedAt = at, RequestedByName = "Hệ thống (sau chốt đơn)", RequestStatus = Pending, StepNo = 1, StepCount = 1, StepName = "Kế hoạch sản xuất",
-                DueAt = due, IsOverdue = due < _clock.Now, DueSoon = DueSoon(due), Summary = s, CanBulk = false, Source = "PLAN",
+                DueAt = due, IsOverdue = due < _clock.Now, DueSoon = DueSoon(due), Summary = s, CanBulk = false, BulkBlockReason = ConstantHelper.Message.ApprovalBulkPlanBlocked, Source = "PLAN",
             };
         }
 
@@ -291,6 +276,12 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
+                // APR-UI-2.3 (D-145 d): mọi loại; từ chối bắt buộc một lý do chung; yêu cầu có cảnh báo phải xác nhận đã xem.
+                string? note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
+                if (!request.Approve && note == null)
+                {
+                    return new Results<ApprovalBulkResultModel> { ResponseCode = Convert.ToInt32(HttpStatusCode.BadRequest), ResponseMessage = ConstantHelper.Message.ApprovalBulkRejectNote, ListData = [], TotalRecords = 0 };
+                }
                 var pending = (await GetMyPending(null)).ListData?.ToDictionary(p => p.Id) ?? [];
                 var list = new List<ApprovalBulkResultModel>();
                 foreach (Guid id in request.ListId.Distinct())
@@ -300,18 +291,45 @@ namespace AppDelicare.Services.Implement
                         list.Add(new ApprovalBulkResultModel { Id = id, Ok = false, Message = ConstantHelper.Message.ApprovalBulkNotPending });
                         continue;
                     }
+                    string no = p.Summary?.DocumentNo ?? p.RequestNo ?? string.Empty;
                     if (!p.CanBulk)
                     {
-                        list.Add(new ApprovalBulkResultModel { Id = id, RequestNo = p.RequestNo, Ok = false, Message = ConstantHelper.Message.ApprovalBulkNotAllowed });
+                        list.Add(new ApprovalBulkResultModel { Id = id, RequestNo = no, Ok = false, Message = p.BulkBlockReason ?? ConstantHelper.Message.ApprovalBulkNotAllowed });
                         continue;
                     }
-                    var r = await Decide(new ApprovalDecideRequest { Id = id, Approve = true, Note = request.Note });
-                    list.Add(new ApprovalBulkResultModel { Id = id, RequestNo = p.RequestNo, Ok = r.ResponseCode == Convert.ToInt32(HttpStatusCode.OK), Message = r.ResponseMessage });
+                    if (request.Approve && (p.Summary?.Flags.Count ?? 0) > 0 && !request.AcknowledgeWarnings)
+                    {
+                        list.Add(new ApprovalBulkResultModel { Id = id, RequestNo = no, Ok = false, Message = ConstantHelper.Message.ApprovalBulkWarnNotSeen });
+                        continue;
+                    }
+                    // Mỗi yêu cầu một giao dịch riêng (Decide) – lỗi / ngoại lệ của một cái không chặn cái khác; Decide kiểm lại quyền + quy tắc của từng yêu cầu.
+                    bool ok;
+                    string? msg;
+                    try
+                    {
+                        var r = await Decide(new ApprovalDecideRequest { Id = id, Approve = request.Approve, Note = note });
+                        ok = r.ResponseCode == Convert.ToInt32(HttpStatusCode.OK);
+                        msg = r.ResponseMessage;
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Error(ex, "[ApprovalRequestService] DecideBulk {Id}", id);
+                        ok = false;
+                        msg = ConstantHelper.Message.InternalServer;
+                    }
+                    if (!ok)
+                    {
+                        // Bỏ thay đổi còn treo của yêu cầu lỗi để không lẫn vào lần lưu của yêu cầu sau.
+                        _unitOfWork.DbContext.ChangeTracker.Clear();
+                    }
+                    list.Add(new ApprovalBulkResultModel { Id = id, RequestNo = no, Ok = ok, Message = msg });
                 }
-                int ok = list.Count(x => x.Ok);
+                int done = list.Count(x => x.Ok);
                 return new Results<ApprovalBulkResultModel>
                 {
-                    ResponseCode = Convert.ToInt32(HttpStatusCode.OK), ResponseMessage = $"Đã duyệt {ok}/{list.Count} yêu cầu", ListData = list, TotalRecords = list.Count,
+                    ResponseCode = Convert.ToInt32(HttpStatusCode.OK),
+                    ResponseMessage = string.Format(request.Approve ? ConstantHelper.Message.ApprovalBulkDone : ConstantHelper.Message.ApprovalBulkRejected, done, list.Count),
+                    ListData = list, TotalRecords = list.Count,
                 };
             }
             catch (Exception ex)
