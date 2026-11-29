@@ -39,55 +39,11 @@
     return tbl;
   }
 
-  // ---------- Nhu cầu nguyên liệu: kết quả do máy chủ tính theo ngày sản xuất ----------
-  // UI-6.51 (D-137 h): tab mặc định "Kế hoạch mua" (modules/purchase-plan.js – thay khối Kế hoạch mua 7 ngày); tab "Tính nhu cầu theo ngày" giữ MRP chính thức.
-  const rq = { date: null, data: {}, busy: {}, tab: 'plan' };
-  const reqTabs = () => `<div class="tabs mb" id="rqTabs"><button class="tab ${rq.tab === 'plan' ? 'active' : ''}" data-tab="plan">Kế hoạch mua 7 ngày</button><button class="tab ${rq.tab === 'day' ? 'active' : ''}" data-tab="day">Tính nhu cầu theo ngày sản xuất</button></div>`;
-  const wireReqTabs = el => el.querySelectorAll('#rqTabs [data-tab]').forEach(b => b.onclick = () => { rq.tab = b.dataset.tab; APP.refresh(); });
+  // ---------- Kế hoạch mua (UI-6.54, D-149 a): MỘT màn – modules/purchase-plan.js (bỏ tab "Tính nhu cầu theo ngày sản xuất" + nút Tính nhu cầu;
+  // xem món / suất / nguyên liệu theo ngày sản xuất, In phiếu trước sản xuất, Tính bổ sung ở khung ngày bên phải). Link ?date=yyyy-mm-dd mở khung ngày đó.
   function reqLive(el, f) {
-    if (rq.tab === 'plan' && APP.purchasePlan) {
-      el.innerHTML = reqTabs() + '<div id="ppBody"></div>';
-      wireReqTabs(el);
-      return APP.purchasePlan(el.querySelector('#ppBody'));
-    }
-    if (!rq.date) rq.date = U.addDays(Store.ctx.date, 1);
-    const date = rq.date;
-    el.innerHTML = APP.header(f, `<input type="date" class="input" id="rqDate" value="${date}" style="width:auto"><button class="btn primary" id="rqCalc">${I('calc')} Tính nhu cầu</button><button class="btn" id="rqTop" style="display:none">${I('plus')} Tính bổ sung</button><button class="btn" id="rqPrint" style="display:none">${I('export')} In phiếu trước sản xuất</button>`,
-      { noNote: true, sub: 'Chọn ngày sản xuất rồi bấm Tính nhu cầu. Hệ thống lấy các đơn đã chốt của ngày, tính nguyên liệu theo công thức, so với tồn kho (trừ đề nghị mua đang mở của kế hoạch mua) và lập đề nghị mua nháp cho phần còn thiếu.' }) + reqTabs() + `<div id="rqBody"><div class="card panel empty">${I('calc')}<h2 class="mt">Đang tải…</h2></div></div>`;
-    wireReqTabs(el);
-    const body = el.querySelector('#rqBody');
-    const draw = x => {
-      if (!body.isConnected) return;
-      if (!x.ok) { body.innerHTML = `<div class="notice gap">${I('alert')}<div><b>Không tải được nhu cầu nguyên liệu</b>${esc(x.message || '')}</div></div>`; return; }
-      const d = x.data;
-      if (!d) { body.innerHTML = `<div class="card panel empty">${I('calc')}<h2 class="mt">Chưa tính nhu cầu cho ngày ${U.date(date)}</h2><p class="muted">${esc((x.res && x.res.responseMessage) || 'Bấm "Tính nhu cầu" để tính từ các đơn đã chốt của ngày này.')}</p></div>`; return; }
-      const pr = d.purchaseRequest, tops = d.listTopUpPurchaseRequest || [];
-      const locked = [pr].concat(tops).filter(Boolean).some(p => ['PendingApproval', 'InProgress', 'Approved', 'Converted'].includes(p.status));
-      const bt = el.querySelector('#rqTop'), bp = el.querySelector('#rqPrint');
-      if (bt) bt.style.display = locked ? '' : 'none';
-      if (bp) { bp.style.display = d.productionPlanId ? '' : 'none'; bp.onclick = () => Store.download('MaterialRequirement/ExportPreProduction', { id: d.productionPlanId }).then(r => { if (r.ok) UI.toast('Đã tải ' + esc(r.fileName || 'phiếu trước sản xuất'), 'ok'); }); }
-      const prRow = p => `<div class="spread" style="padding:6px 0;border-bottom:1px solid #F0F2ED"><span><b>${esc(p.requestNumber || '')}</b> · ${p.lineCount || 0} dòng · ước tính ${U.money(p.estimatedAmount || 0)}</span><span>${UI.badge(p.status, 'PurchaseRequest', 'Status')}</span></div>`;
-      const itemRow = r => {
-        const p = Math.min(100, r.coveragePercent === null || r.coveragePercent === undefined ? 100 : r.coveragePercent);
-        return `<tr${r.incomplete ? ' style="background:#FFF8E6"' : ''}><td><b>${esc(r.ingredientName || '')}</b><span class="sub">${esc(r.ingredientCode || '')}${r.warning ? ' · ' + esc(r.warning) : ''}</span></td><td class="num">${U.num(r.requiredQuantity, 2)}</td><td class="num">${r.safetyStock ? U.num(r.safetyStock, 2) : '<span class="muted">0</span>'}</td><td class="num">${U.num(r.availableQuantity, 2)}${r.blockedQuantity ? `<span class="sub">bị chặn ${U.num(r.blockedQuantity, 2)}</span>` : ''}</td><td class="num">${U.num(r.expectedIncomingQuantity || 0, 2)}</td><td class="num">${r.purchaseQuantity > 0 ? `<b class="bad">${U.num(r.purchaseQuantity, 2)}</b>` : '<span class="up">0</span>'}</td><td>${esc(r.unitName || '')}</td><td><div class="track" style="width:110px"><div class="fill ${p >= 100 ? '' : p > 50 ? 'orange' : 'red'}" style="width:${p}%"></div></div></td><td>${r.supplier ? esc(r.supplier.supplierName || '') : '<span class="muted">Chưa có NCC</span>'}</td><td><span class="badge ${r.status === 'Sufficient' ? 'green' : r.status === 'Shortage' ? 'red' : 'orange'}">${esc(r.statusName || r.status || '')}</span></td></tr>`;
-      };
-      const dishRow = m => `<tr><td><b>${esc(m.dishName || '')}</b><span class="sub">${esc(m.dishCode || '')}</span></td><td class="num">${U.num(m.portions, 1)}${m.bufferPortions ? `<span class="sub">+${U.num(m.bufferPortions, 1)} dự phòng</span>` : ''}</td><td>${m.recipeVersion ? 'Phiên bản ' + esc(m.recipeVersion) : '<span class="muted">–</span>'}</td><td>${m.warning ? `<span class="warn">${esc(m.warning)}</span>` : ''}</td></tr>`;
-      body.innerHTML = `
-        <div class="kpis">${UI.kpi('Đơn đã chốt', U.num(d.orderCount || 0), `Kế hoạch ${esc(d.planNumber || '–')} · ${esc(d.planStatusName || '')}`, 'clipboard', 'green')}${UI.kpi('Tổng suất', U.num(d.totalMeals || 0), `${d.dishCount || 0} món`, 'utensils', 'blue')}${UI.kpi('Nguyên liệu cần mua', U.num(d.shortageCount || 0), d.shortageCount ? '<span class="bad">Thiếu hàng</span>' : 'Đủ hàng', 'alert', d.shortageCount ? 'red' : 'green')}${UI.kpi('Giá trị mua ước tính', U.money(d.estimatedAmount || 0), d.calculatedAt ? 'Tính lúc ' + U.dt(String(d.calculatedAt).replace(/\.\d+$/, '')) : '', 'calc', 'orange')}</div>
-        ${(d.listWarning || []).length ? `<div class="notice warn">${I('alert')}<div><b>Lưu ý</b>${d.listWarning.map(w => esc(w)).join('<br>')}</div></div>` : ''}
-        <div class="card panel mb"><div class="panel-head"><div><div class="panel-title">Đề nghị mua của kế hoạch</div><div class="panel-desc">Đề nghị nháp được lập tự động cho phần thiếu. Gửi duyệt và lập PO ở màn Đề nghị mua.</div></div><div class="row-flex">${d.productionPlanId && !locked && (d.listItem || []).some(r => r.purchaseQuantity > 0) ? `<button class="btn" id="rqPR">${I('plus')} Lập đề nghị mua theo dòng chọn</button>` : ''}<a class="btn" href="#/scm-pr">Mở Đề nghị mua →</a></div></div>${pr ? prRow(pr) : '<div class="muted small">Không thiếu nguyên liệu – không có đề nghị mua.</div>'}${tops.map(prRow).join('')}</div>
-        <div class="card panel mb"><div class="panel-title mb">Nguyên liệu</div><div class="table-wrap"><table class="table dc-table dt"><thead><tr><th>Nguyên liệu</th><th class="num">Nhu cầu thuần</th><th class="num">Tồn an toàn</th><th class="num">Tồn xuất được</th><th class="num">Hàng sắp về</th><th class="num">Cần mua</th><th>ĐVT</th><th>Độ phủ</th><th>NCC gợi ý</th><th>Trạng thái</th></tr></thead><tbody>${(d.listItem || []).map(itemRow).join('') || '<tr><td colspan="10" class="empty">Không có nguyên liệu</td></tr>'}</tbody></table></div></div>
-        <div class="card panel"><div class="panel-title mb">Món và số suất</div><div class="table-wrap"><table class="table dc-table dt"><thead><tr><th>Món</th><th class="num">Số suất</th><th>Công thức</th><th>Ghi chú</th></tr></thead><tbody>${(d.listDish || []).map(dishRow).join('') || '<tr><td colspan="4" class="empty">Không có món</td></tr>'}</tbody></table></div></div>`;
-      const bq = body.querySelector('#rqPR'); if (bq) bq.onclick = () => prFromShortage(d, () => { delete rq.data[date]; APP.refresh(); });
-    };
-    el.querySelector('#rqDate').onchange = e => { if (e.target.value) { rq.date = e.target.value; APP.refresh(); } };
-    const calc = path => Store.act(path, { form: { ProductionDate: date, OrganizationUnitId: Store.ctx.branch }, tables: PUR_TABLES }).then(r => { if (!r.ok) return; delete rq.data[date]; UI.toast(esc((r.res && r.res.responseMessage) || 'Đã tính nhu cầu nguyên liệu'), 'ok'); APP.refresh(); });
-    el.querySelector('#rqCalc').onclick = () => calc('MaterialRequirement/Calculate');
-    el.querySelector('#rqTop').onclick = () => calc('MaterialRequirement/CalculateTopUp');
-    if (rq.data[date]) return draw(rq.data[date]);
-    if (rq.busy[date]) return;
-    rq.busy[date] = true;
-    Store.query('MaterialRequirement/GetByDate', { productionDate: date, organizationUnitId: Store.ctx.branch }).then(x => { rq.busy[date] = false; rq.data[date] = x; if (rq.date === date && APP.current === 'scm-requirement') { const b = document.getElementById('rqBody'); if (b) APP.refresh(); } });
+    if (APP.purchasePlan) return APP.purchasePlan(el, f, APP.params || {});
+    el.innerHTML = APP.header(f, '', { noNote: true }) + '<div class="card panel empty">Đang tải…</div>';
   }
 
   // ---------- Đề nghị mua ----------
@@ -479,30 +435,6 @@
         title: 'Sơ đồ kho – ' + esc(w.name || ''), sub: `${zones.length} khu bảo quản · ${U.sum(zones, z => (z.listLocation || []).length)} vị trí`, size: 'lg',
         body: zones.map(z => { const zn = z.zone || {}, ls = z.listLocation || []; return `<div class="card panel mb"><div class="spread"><div><b>${esc(zn.name || zn.code || '')}</b> <span class="muted small">${esc(zn.code || '')}</span></div><span class="small">${temp(zn)}</span></div><div class="row-flex mt">${ls.map(l => `<span class="chip" title="${esc(l.locationType || '')}">${esc(l.code || '')}${l.name && l.name !== l.code ? ' · ' + esc(l.name) : ''}</span>`).join('') || '<span class="muted small">Chưa có vị trí</span>'}</div></div>`; }).join('') || '<div class="empty">Kho chưa khai báo khu bảo quản</div>'
       });
-    });
-  }
-
-  // ---------- Nhu cầu nguyên liệu: lập đề nghị mua từ các dòng thiếu được chọn + % dự phòng ----------
-  function prFromShortage(d, done) {
-    const items = (d.listItem || []).filter(r => r.purchaseQuantity > 0);
-    UI.modal({
-      title: 'Lập đề nghị mua từ nguyên liệu thiếu', sub: 'Kế hoạch ' + esc(d.planNumber || ''), size: 'lg',
-      body: `<div class="form-grid mb">${fld('Dự phòng thêm (%)', '<input class="input" type="number" min="0" max="100" step="1" id="prBuf" value="0">')}${fld('Ghi chú', '<input class="input" id="prNote">')}</div>
-        ${tbl([['<input type="checkbox" id="prAll" checked>'], ['Nguyên liệu'], ['Cần mua', 1], ['ĐVT'], ['NCC gợi ý']], items.map(r => `<tr><td><input type="checkbox" data-rid="${r.id}" checked></td><td><b>${esc(r.ingredientName || '')}</b><span class="sub">${esc(r.ingredientCode || '')}</span></td><td class="num">${U.num(r.purchaseQuantity, 2)}</td><td>${esc(r.unitName || '')}</td><td>${r.supplier ? esc(r.supplier.supplierName || '') : '<span class="muted">Chưa có NCC</span>'}</td></tr>`))}
-        <div class="small muted mt">Số cần mua đã gồm tồn an toàn của nguyên liệu – mặc định không cộng thêm dự phòng (BIZ-1.2). Chỉ nhập % dự phòng khi thật cần; số đề nghị = số cần mua × (1 + % dự phòng). Đề nghị mua nháp của kế hoạch được cập nhật lại theo các dòng đã chọn.</div>`,
-      foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="prGo">Lập đề nghị mua</button>',
-      onMount: (m, close) => {
-        const boxes = () => [...m.querySelectorAll('[data-rid]')];
-        m.querySelector('#prAll').onchange = e => boxes().forEach(b => { b.checked = e.target.checked; });
-        m.querySelector('#prGo').onclick = () => {
-          const ids = boxes().filter(b => b.checked).map(b => b.dataset.rid), buf = Number(m.querySelector('#prBuf').value) || 0;
-          if (!ids.length) return UI.toast('Chọn ít nhất một nguyên liệu', 'err');
-          if (buf < 0 || buf > 100) return UI.toast('Dự phòng trong khoảng 0–100%', 'err');
-          Store.act('MaterialRequirement/CreatePurchaseRequest', { json: { productionPlanId: d.productionPlanId, listRequirementId: ids, bufferPercent: buf, note: m.querySelector('#prNote').value.trim() || null }, tables: PUR_TABLES }).then(r => {
-            if (!r.ok) return; close(); UI.toast(okText(r, 'Đã lập đề nghị mua nháp'), 'ok'); done();
-          });
-        };
-      }
     });
   }
 

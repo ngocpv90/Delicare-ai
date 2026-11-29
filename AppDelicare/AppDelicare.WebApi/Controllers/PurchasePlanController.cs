@@ -56,9 +56,25 @@ namespace AppDelicare.WebApi.Controllers
         [Permission(Screen, PermissionAction.Edit)]
         public Task<IActionResult> OverrideSubstitute([FromBody] PurchasePlanOverrideSubstituteRequest request) => Call(nameof(OverrideSubstitute), () => _service.OverrideSubstitute(request));
 
-        /// <summary>Sửa phần chia NCC của (nguyên liệu, ngày cần) – tổng 100%; trống = về tỷ lệ tính. Đề nghị có phần chia sửa tay cần Trưởng mua hàng duyệt.</summary>
+        /// <summary>
+        /// UI-6.54 (D-149 g): đổi / chia NCC của (nguyên liệu, ngày cần) – tổng 100%, lý do bắt buộc, NCC có giá hiệu lực (kể cả chưa có tỷ lệ).
+        /// Scope <c>once</c> (mặc định): chỉ ngày này – Trưởng mua hàng duyệt; đơn mua chưa gửi NCC → hủy + lập lại, đã gửi → chặn. Trống = về tỷ lệ tính.
+        /// Scope <c>always</c>: lưu tỷ lệ cố định vào Bảng giá NCC – thêm quyền Sửa <c>scm-supplier-material</c> (không có → HTTP 403).
+        /// </summary>
         [HttpPost("OverrideSplit")]
         [Permission(Screen, PermissionAction.Edit)]
-        public Task<IActionResult> OverrideSplit([FromBody] PurchasePlanOverrideSplitRequest request) => Call(nameof(OverrideSplit), () => _service.OverrideSplit(request));
+        public async Task<IActionResult> OverrideSplit([FromBody] PurchasePlanOverrideSplitRequest request)
+        {
+            try
+            {
+                var result = await _service.OverrideSplit(request ?? new PurchasePlanOverrideSplitRequest());
+                return result.ResponseCode == (int)HttpStatusCode.Forbidden ? StatusCode((int)HttpStatusCode.Forbidden, result) : Ok(result);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "] OverrideSplit: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
     }
 }

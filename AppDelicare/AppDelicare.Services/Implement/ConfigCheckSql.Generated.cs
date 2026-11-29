@@ -89,7 +89,7 @@ INSERT INTO @T VALUES
     (N'#/menu-dish', 2, N'#/group/03', 305, N'Món ăn', N'', 1),
     (N'#/menu-dish-cat', 2, N'#/group/03', 306, N'Nhóm món ăn', N'', 0),
     (N'#/group/04', 1, NULL, 400, N'Mua hàng', N'scm', 1),
-    (N'#/scm-requirement', 2, N'#/group/04', 401, N'Tính nhu cầu nguyên liệu', N'', 1),
+    (N'#/scm-requirement', 2, N'#/group/04', 401, N'Kế hoạch mua', N'', 1),
     (N'#/scm-pr', 2, N'#/group/04', 402, N'Đề nghị mua hàng', N'', 1),
     (N'#/scm-po', 2, N'#/group/04', 403, N'Đơn mua hàng', N'', 1),
     (N'#/scm-supplier', 2, N'#/group/04', 404, N'Nhà cung cấp', N'', 1),

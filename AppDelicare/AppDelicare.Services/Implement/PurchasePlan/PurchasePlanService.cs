@@ -29,7 +29,8 @@ namespace AppDelicare.Services.Implement.PurchasePlan
     /// </summary>
     public sealed partial class PurchasePlanService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IOptions<BusinessRulesOptions> rules, IOptions<PurchasePlanOptions> plan,
         IMaterialRequirementService materialRequirementService, IPurchaseRequestService purchaseRequestService, IPurchaseOrderService purchaseOrderService,
-        IDocumentNumberService documentNumberService, IUomConversionService uomConversionService, ISupplierOrderSendService sender, INotificationService notifications) : IPurchasePlanService
+        IDocumentNumberService documentNumberService, IUomConversionService uomConversionService, ISupplierOrderSendService sender, INotificationService notifications,
+        Microsoft.Extensions.Configuration.IConfiguration configuration, IPermissionService permissions, ISupplierMaterialService supplierMaterialService) : IPurchasePlanService
     {
         private readonly BusinessRulesOptions _rules = rules.Value;
         private readonly PurchasePlanOptions _plan = plan.Value;
@@ -69,7 +70,8 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             return result!;
         }
 
-        private async Task<(PurchasePlanRunResultModel? Result, string? Error)> RunCoreAsync(PurchasePlanRunRequest request, string trigger)
+        /// <param name="only">UI-6.54: chỉ lập cho các ô thỏa điều kiện (nguyên liệu, ô kế hoạch) – như "Đặt ngay" nhiều ô (không xóa dòng khác của đề nghị Nháp).</param>
+        private async Task<(PurchasePlanRunResultModel? Result, string? Error)> RunCoreAsync(PurchasePlanRunRequest request, string trigger, Func<Guid, MaterialHorizonCellModel, bool>? only = null)
         {
             var db = unitOfWork.DbContext;
             DateTime today = clock.Today;
@@ -80,14 +82,15 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             {
                 return (null, error);
             }
-            bool single = request.IngredientId != null;
+            bool single = request.IngredientId != null || only != null;
             var targets = new Dictionary<DateTime, Dictionary<Guid, (decimal Qty, MaterialHorizonItemModel Item, MaterialHorizonCellModel Cell)>>();
             foreach (var item in model.ListItem)
             {
                 foreach (var cell in item.ListDay.Where(c => c.Shortage > 0))
                 {
                     bool due = (cell.OrderByDate ?? cell.Date) <= today;
-                    bool take = single ? item.IngredientId == request.IngredientId && (request.NeedDate == null || request.NeedDate.Value.Date == cell.Date.Date)
+                    bool take = only != null ? only(item.IngredientId, cell)
+                        : single ? item.IngredientId == request.IngredientId && (request.NeedDate == null || request.NeedDate.Value.Date == cell.Date.Date)
                         : !request.OnlyDue || due;
                     if (take)
                     {
@@ -462,28 +465,6 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             await SubstitutionRules.SaveAsync(db, d, SubstitutionRules.ActionOverride, currentActor.Actor?.UserId, clock.Now);
             await db.SaveChangesAsync(AppDelicare.Model.Helper.ConstantHelper.TypeSave.Update);
             return Result<bool>.Success(true, request.SharePct == 0 ? $"Đã giữ 100% {s.StdIngredientName} ngày {request.NeedDate:dd/MM} – bấm Tính lại ngay để cập nhật đề nghị" : $"Đã đổi tỷ lệ {s.SubIngredientName} {request.SharePct:0.#}% ngày {request.NeedDate:dd/MM}");
-        }
-
-        public async Task<IResult<bool>> OverrideSplit(PurchasePlanOverrideSplitRequest request)
-        {
-            var db = unitOfWork.DbContext;
-            var pct = (request.Pct ?? []).Where(kv => kv.Value > 0).ToDictionary(kv => kv.Key, kv => kv.Value);
-            if (pct.Count > 0 && Math.Abs(pct.Values.Sum() - 100m) > 0.01m)
-            {
-                return Result<bool>.Fail($"Tổng tỷ lệ chia phải bằng 100% (đang {pct.Values.Sum():0.##}%)", false);
-            }
-            if (pct.Count > 0 && string.IsNullOrWhiteSpace(request.Reason))
-            {
-                return Result<bool>.Fail("Nhập lý do sửa phần chia NCC", false);
-            }
-            db.AuditChange.Add(new AuditChange
-            {
-                Id = Guid.NewGuid(), IdChange = SupplierSplit.KeyOf(request.NeedDate.Date, request.IngredientId), EntityName = SupplierSplit.EntityName, Action = pct.Count > 0 ? "Override" : "Reset",
-                Changes = JsonConvert.SerializeObject(new SupplierSplit.ManualSplit { Date = request.NeedDate.Date, IngredientId = request.IngredientId, Pct = pct, Reason = request.Reason?.Trim() }),
-                CreatedDate = clock.Now, CreatedBy = currentActor.Actor?.UserId, IsDeleted = false,
-            });
-            await db.SaveChangesAsync(AppDelicare.Model.Helper.ConstantHelper.TypeSave.Update);
-            return Result<bool>.Success(true, pct.Count > 0 ? "Đã lưu phần chia NCC (đề nghị sẽ cần Trưởng mua hàng duyệt)" : "Đã bỏ phần chia sửa tay – về tỷ lệ tính");
         }
     }
 }

@@ -80,10 +80,16 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 hz = model;
                 board.ListWarning.AddRange(model?.ListWarning ?? []);
             }
+            var cellSource = new Dictionary<DateTime, (string Code, string Name)>();
             for (DateTime d = from; d <= to; d = d.AddDays(1))
             {
                 var hd = hz?.ListDay.FirstOrDefault(x => x.Date.Date == d);
                 board.ListDay.Add(new PurchasePlanDayModel { Date = d, IsToday = d == today, Source = hd?.Source, SourceName = hd?.SourceName });
+                // UI-6.54 (D-149 d): nguồn số liệu của ô = nguồn kém chắc chắn nhất có trong ngày (có dự báo → ○ dự báo; có đơn xác nhận → ◐; chỉ đơn chốt → ●).
+                if (hd != null && hd.Source != "NONE")
+                {
+                    cellSource[d] = hd.ForecastMeals > 0 ? ("FORECAST", "Dự báo") : hd.ConfirmedMeals > 0 ? ("ACCEPTED_ORDER", "Đơn đã xác nhận") : ("CONFIRMED_ORDER", "Đơn đã chốt");
+                }
             }
             var (pos, prs) = await OrdersAsync(from, to);
             var ingIds = (hz?.ListItem.Select(i => i.IngredientId) ?? []).Concat(pos.Select(p => p.IngredientId)).Concat(prs.Select(p => p.IngredientId)).Distinct().ToList();
@@ -142,6 +148,14 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                     var myPos = pos.Where(p => p.IngredientId == id && p.Date.Date == d).ToList();
                     var myPrs = prs.Where(p => p.IngredientId == id && p.Date.Date == d).ToList();
                     var cell = new PurchasePlanCellModel { Date = d, Required = cellHz?.Required ?? 0m, OrderByDate = cellHz?.OrderByDate };
+                    if (cellSource.TryGetValue(d, out var src))
+                    {
+                        (cell.Source, cell.SourceName) = src;
+                    }
+                    if (cellHz?.LeadTimeDays is { } ltd && ltd > (row.LeadTimeDays ?? 0))
+                    {
+                        row.LeadTimeDays = ltd;
+                    }
                     decimal qPo = 0m, qPr = 0m;
                     foreach (var p in myPos) qPo += await ToBase(p.Quantity, p.UnitId, baseUnit, d);
                     foreach (var p in myPrs) qPr += await ToBase(p.Quantity, p.UnitId, baseUnit, d);
@@ -150,6 +164,11 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                     cell.ListPurchaseOrderId = [.. myPos.Select(p => p.PoId).Distinct()];
                     cell.PurchaseRequestId = myPrs.Select(p => (Guid?)p.PrId).FirstOrDefault() ?? myPos.Select(p => p.PrId).FirstOrDefault(x => x != null);
                     string bySupplier = string.Join(" · ", myPos.GroupBy(p => p.SupplierId).Select(g => $"{Short(sups.GetValueOrDefault(g.Key))} {Qty(g.Sum(x => x.Quantity))}"));
+                    if (myPos.Count > 0)
+                    {
+                        cell.SupplierText = string.Join(" · ", myPos.GroupBy(p => p.SupplierId).Select(g => Short(sups.GetValueOrDefault(g.Key))));
+                        cell.Amount = Math.Round(myPos.Sum(p => p.Amount), 0);
+                    }
                     if (shortage > 0)
                     {
                         DateTime by = cellHz!.OrderByDate ?? d;
@@ -229,8 +248,96 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             if (withKpi)
             {
                 await KpiAsync(board, pos);
+                board.ListRun = await RunStepsAsync();
             }
             return board;
+        }
+
+        // ------------------------------------------------------------------ dải lịch tự động (UI-6.54, D-149 b)
+
+        private sealed record RunStep(string Code, string DefaultAt, string Name, bool PlanEnabledFlag);
+
+        /// <summary>5 mốc trong ngày + kết quả lần chạy hôm nay từ nhật ký job (AnalyticsRefreshLog – cùng nguồn màn Job). Không thêm bảng.</summary>
+        private async Task<List<PurchasePlanRunStepModel>> RunStepsAsync()
+        {
+            var db = unitOfWork.DbContext;
+            DateTime now = clock.Now, today = clock.Today;
+            RunStep[] steps =
+            [
+                new("PurchasePlan", _plan.RunTime(0), "Tính nhu cầu 7 ngày & lập đề nghị cho phần đến hạn", true),
+                new("PurchasePlanSend", _plan.SendTime, "Gửi đơn mua đã duyệt cho NCC (Zalo / email)", false),
+                new("LockOrders", "20:00", "Khóa đơn ngày mai", false),
+                new("PurchasePlanEvening", _plan.RunTime(1), "Tính lại theo đơn đã khóa", true),
+                new("Mrp", "20:30", "Bù phần thiếu cho ngày mai", false),
+            ];
+            var codes = steps.Select(s => s.Code).ToList();
+            var logs = (await db.AnalyticsRefreshLog.AsNoTracking().Where(l => !l.IsDeleted && l.JobCode != null && codes.Contains(l.JobCode) && l.StartedAt >= today)
+                .Select(l => new { l.JobCode, l.StartedAt, l.CompletedAt, l.RunStatus, l.ErrorMessage }).ToListAsync())
+                .GroupBy(l => l.JobCode!).ToDictionary(g => g.Key, g => g.OrderByDescending(l => l.StartedAt).First());
+            var result = new List<PurchasePlanRunStepModel>();
+            bool nextSet = false;
+            foreach (var s in steps.Select(s => (Step: s, At: Jobs.JobSchedule.ParseAt(configuration[$"Jobs:{s.Code}:At"], s.DefaultAt))).OrderBy(x => x.At))
+            {
+                var m = new PurchasePlanRunStepModel { JobCode = s.Step.Code, Time = s.At.ToString(@"hh\:mm"), Name = s.Step.Name };
+                bool enabled = (configuration.GetSection($"Jobs:{s.Step.Code}:Enabled").Value is not { } en || !bool.TryParse(en, out var b) || b) && (!s.Step.PlanEnabledFlag || _plan.Enabled);
+                if (logs.TryGetValue(s.Step.Code, out var log))
+                {
+                    m.RanAt = log.CompletedAt ?? log.StartedAt;
+                    string msg = log.ErrorMessage ?? string.Empty;
+                    m.Status = log.RunStatus switch
+                    {
+                        Jobs.JobRunStatus.Failed => "error",
+                        Jobs.JobRunStatus.Running => "next",
+                        Jobs.JobRunStatus.Skipped when !enabled => "off",
+                        _ => s.Step.Code == "PurchasePlanSend" && ManualSendCount(msg) > 0 ? "error" : "done",
+                    };
+                    m.Summary = log.RunStatus == Jobs.JobRunStatus.Running ? "Đang chạy…"
+                        : $"Đã chạy {m.RanAt:HH:mm}" + (string.IsNullOrWhiteSpace(msg) ? string.Empty : " · " + Trim(msg, 120));
+                }
+                else if (!enabled)
+                {
+                    m.Status = "off";
+                    m.Summary = "Job đang tắt – làm tay ở màn này";
+                }
+                else if (now.TimeOfDay >= s.At)
+                {
+                    m.Status = "error";
+                    m.Summary = "Hôm nay chưa chạy – kiểm tra màn Job tự động";
+                }
+                else if (!nextSet)
+                {
+                    nextSet = true;
+                    m.Status = "next";
+                    var left = s.At - now.TimeOfDay;
+                    m.Summary = left.TotalHours >= 1 ? $"Còn {(int)left.TotalHours} giờ {left.Minutes} phút" : $"Còn {Math.Max(1, (int)Math.Ceiling(left.TotalMinutes))} phút";
+                }
+                else
+                {
+                    m.Status = "wait";
+                    m.Summary = "Chờ";
+                }
+                result.Add(m);
+            }
+            return result;
+        }
+
+        /// <summary>"Đã gửi 3 đơn · chờ gửi tay 1 · …" (kết quả job PurchasePlanSend) → 1.</summary>
+        private static int ManualSendCount(string message)
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(message, @"chờ gửi tay (\d+)");
+            return m.Success && int.TryParse(m.Groups[1].Value, out int n) ? n : 0;
+        }
+
+        /// <summary>Trong các đề nghị đã cho, đề nghị do kế hoạch mua lập (ghi chú bắt đầu <see cref="PurchasePlanRules.Marker"/>).</summary>
+        private async Task<HashSet<Guid>> SystemRequestIdsAsync(IEnumerable<Guid> ids)
+        {
+            var list = ids.Distinct().ToList();
+            if (list.Count == 0)
+            {
+                return [];
+            }
+            var rows = await unitOfWork.DbContext.PurchaseRequest.AsNoTracking().Where(p => list.Contains(p.Id)).Select(p => new { p.Id, p.Note }).ToListAsync();
+            return [.. rows.Where(p => p.Note?.StartsWith(PurchasePlanRules.Marker, StringComparison.Ordinal) == true).Select(p => p.Id)];
         }
 
         private static string? Short(string? name) => name?.Replace("Công ty ", string.Empty, StringComparison.OrdinalIgnoreCase).Replace("TNHH ", string.Empty, StringComparison.OrdinalIgnoreCase).Trim();
@@ -246,15 +353,23 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             k.DueToday = due.Count;
             k.Late = late.Count;
             k.LateNote = late.Count == 0 ? "không có" : string.Join(", ", late.Take(2).Select(r => r.IngredientName)) + " – cần NCC giao gấp";
-            if (due.Count > 0)
+            // UI-6.54: ô phải đặt (hôm nay + quá hạn) – NCC gợi ý / chia tỷ lệ + ước tính tiền theo quy tắc gợi ý chung (Việc hôm nay). Thẻ "Phải đặt hôm nay" giữ tổng của ô hôm nay.
+            var todo = board.ListRow.SelectMany(r => r.ListCell.Where(c => c.Status is "DUE_TODAY" or "LATE").Select(c => (Row: r, Cell: c, Key: Guid.NewGuid()))).ToList();
+            if (todo.Count > 0)
             {
-                var needs = due.SelectMany(r => r.ListCell.Where(c => c.Status == "DUE_TODAY").Select(c => new SupplierPick.Need(Guid.NewGuid(), r.IngredientId, c.Quantity,
-                    board.ListRow.First(x => x.IngredientId == r.IngredientId).ListCell.Count > 0 ? Guid.Empty : Guid.Empty, c.Date))).ToList();
-                var ingIds = due.Select(r => r.IngredientId).ToList();
+                var ingIds = todo.Select(x => x.Row.IngredientId).Distinct().ToList();
                 var ings = await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
-                needs = [.. needs.Select(n => n with { UnitId = ings.GetValueOrDefault(n.IngredientId) is { } i ? (i.BaseUnitId is { } b && b != Guid.Empty ? b : i.BaseUomId ?? Guid.Empty) : Guid.Empty })];
+                var needs = todo.Select(x => new SupplierPick.Need(x.Key, x.Row.IngredientId, x.Cell.Quantity,
+                    ings.GetValueOrDefault(x.Row.IngredientId) is { } i ? (i.BaseUnitId is { } b && b != Guid.Empty ? b : i.BaseUomId ?? Guid.Empty) : Guid.Empty, x.Cell.Date)).ToList();
                 var picks = await SupplierPick.SuggestAsync(db, uomConversionService, _rules, clock.Today, needs, _plan.SplitMaxCorrectionPct);
-                k.DueTodayAmount = Math.Round(picks.Values.Sum(p => (p.OrderQuantity ?? p.Quantity) * (p.UnitPrice ?? 0m)), 0);
+                decimal Amount(SupplierPickLineModel p) => p.ListSplit.Count > 0 ? p.ListSplit.Sum(s => s.Quantity * (s.UnitPrice ?? 0m)) : (p.OrderQuantity ?? p.Quantity) * (p.UnitPrice ?? 0m);
+                foreach (var x in todo)
+                {
+                    var p = picks[x.Key];
+                    x.Cell.Amount = Math.Round(Amount(p), 0);
+                    x.Cell.SupplierText = p.ListSplit.Count > 0 ? string.Join(" · ", p.ListSplit.Select(s => $"{Short(s.SupplierName)} {s.Pct:0.#}%")) : p.SupplierName != null ? Short(p.SupplierName) : null;
+                }
+                k.DueTodayAmount = Math.Round(todo.Where(x => x.Cell.Status == "DUE_TODAY").Sum(x => { var p = picks[x.Key]; return (p.OrderQuantity ?? p.Quantity) * (p.UnitPrice ?? 0m); }), 0);
             }
             var pending = await db.PurchaseRequest.AsNoTracking().Where(p => !p.IsDeleted && p.Status == PurchaseRequestStatus.PendingApproval && p.Note != null && p.Note.StartsWith(PurchasePlanRules.Marker))
                 .Select(p => p.Note).ToListAsync();
@@ -353,15 +468,23 @@ namespace AppDelicare.Services.Implement.PurchasePlan
 
                 // Bước 4 – chia NCC (theo quy tắc gợi ý chung: tỷ lệ + lũy kế tháng / 1 NCC).
                 var (pos, prs) = await OrdersAsync(date, date);
+                var planPrIds = await SystemRequestIdsAsync(pos.Where(p => p.PrId != null).Select(p => p.PrId!.Value));
                 foreach (var n in m.ListNet)
                 {
-                    decimal qty = n.ToBuy > 0 ? n.ToBuy : prs.Where(p => p.IngredientId == n.IngredientId).Sum(p => p.Quantity);
+                    var i = ings.GetValueOrDefault(n.IngredientId);
+                    Guid unit = i?.BaseUnitId is { } b && b != Guid.Empty ? b : i?.BaseUomId ?? Guid.Empty;
+                    // UI-6.54: đã có đơn mua của kế hoạch (chưa / đã gửi) → số của đơn đó (quy về đơn vị cơ sở) để đổi / chia NCC "Chỉ lần này".
+                    var planPos = pos.Where(p => p.IngredientId == n.IngredientId && p.PrId is { } pr && planPrIds.Contains(pr)).ToList();
+                    decimal qPo = 0m;
+                    foreach (var p in planPos)
+                    {
+                        qPo += p.UnitId == unit || unit == Guid.Empty ? p.Quantity : await uomConversionService.ConvertAsync(p.Quantity, p.UnitId, unit, date) ?? p.Quantity;
+                    }
+                    decimal qty = n.ToBuy > 0 ? n.ToBuy : prs.Where(p => p.IngredientId == n.IngredientId).Sum(p => p.Quantity) is > 0 and var qPr ? qPr : Math.Round(qPo, 4);
                     if (qty <= 0)
                     {
                         continue;
                     }
-                    var i = ings.GetValueOrDefault(n.IngredientId);
-                    Guid unit = i?.BaseUnitId is { } b && b != Guid.Empty ? b : i?.BaseUomId ?? Guid.Empty;
                     var key = Guid.NewGuid();
                     var pick = (await SupplierPick.SuggestAsync(db, uomConversionService, _rules, today, [new SupplierPick.Need(key, n.IngredientId, qty, unit, date)], _plan.SplitMaxCorrectionPct))[key];
                     var split = new PurchasePlanSplitModel { IngredientId = n.IngredientId, IngredientName = n.IngredientName, UnitName = n.UnitName, Quantity = qty, Manual = pick.SplitManual };
@@ -370,6 +493,18 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                         : [new SupplierSplitModel { SupplierId = pick.SupplierId.Value, SupplierName = pick.SupplierName, PriceId = pick.PriceId, UnitPrice = pick.UnitPrice, TargetPct = 100m, Pct = 100m, Quantity = pick.OrderQuantity ?? qty,
                             IsPreferred = pick.ListCard.Any(c => c.Suggested && c.IsPreferred), LeadTimeDays = pick.ListCard.FirstOrDefault(c => c.Suggested)?.LeadTimeDays }];
                     split.Note = pick.ListSplit.FirstOrDefault()?.Note ?? (pick.SupplierId == null ? "Cần chọn NCC – " + pick.Reason : pick.ListSplit.Count == 0 ? "1 NCC (chưa khai tỷ lệ chia)" : null);
+                    // UI-6.54 (D-149 g): mọi NCC có giá còn hiệu lực (kể cả chưa chia) – giá / đơn vị cơ sở, mức tối thiểu, ưu tiên, tỷ lệ cố định, tỷ lệ lần này.
+                    split.ListOption = [.. pick.ListAllCard.Where(c => c.PriceId != null && c.Reason is not ("Hết hiệu lực giá" or "Chưa có đơn giá" or "NCC ngừng hoạt động")).Select(c => new PurchasePlanSupplierOptionModel
+                    {
+                        SupplierId = c.SupplierId, SupplierName = c.SupplierName, PriceId = c.PriceId, UnitPrice = c.PricePerLineUnit, MinQuantity = c.MinQuantity, LeadTimeDays = c.LeadTimeDays,
+                        IsPreferred = c.IsPreferred, AllocationPct = c.AllocationPct, Pct = split.ListPart.FirstOrDefault(x => x.SupplierId == c.SupplierId)?.Pct ?? 0m, Eligible = c.Eligible, Reason = c.Reason,
+                    }).OrderByDescending(o => o.Pct).ThenByDescending(o => o.IsPreferred).ThenBy(o => o.UnitPrice ?? decimal.MaxValue)];
+                    var sentPo = planPos.Where(p => p.Status is not (PurchaseOrderStatus.Draft or PurchaseOrderStatus.Approved or PurchaseOrderStatus.PendingApproval)).Select(p => p.Number).Distinct().ToList();
+                    var waitPo = planPos.Where(p => p.Status == PurchaseOrderStatus.PendingApproval).Select(p => p.Number).Distinct().ToList();
+                    var openPo = planPos.Where(p => p.Status is PurchaseOrderStatus.Draft or PurchaseOrderStatus.Approved).Select(p => p.Number).Distinct().ToList();
+                    split.LockedMessage = sentPo.Count > 0 ? $"Đơn mua {string.Join(", ", sentPo)} đã gửi NCC – muốn đổi phải hủy đơn ở màn Đơn mua trước"
+                        : waitPo.Count > 0 ? $"Đơn mua {string.Join(", ", waitPo)} đang chờ duyệt – từ chối ở Phê duyệt trước khi đổi" : null;
+                    split.UnsentOrderText = openPo.Count > 0 ? string.Join(", ", openPo) : null;
                     m.ListSplit.Add(split);
                 }
 
