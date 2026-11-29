@@ -1,0 +1,30 @@
+// UAT-ROLE-1 (D-146 a–e): 19 vai trò chuẩn MENU-5 → tài khoản uat.<mã>, nhân viên [UAT] NV-UAT-01…19 (tên giả), đơn vị theo ORG_STRUCTURE §1,
+// chức vụ = mã chức vụ CÓ SẴN trên danh mục (không tạo chức vụ giả – vai trò không có chức vụ tương ứng để trống), ca (HC = hành chính, BEP = ca bếp),
+// đơn vị mà tài khoản làm trưởng (chỉ gán khi đơn vị chưa có trưởng). SĐT giả 08990000NN – không trùng (PhoneMatcher khớp duy nhất).
+export const ROLES = [
+  { group: 'CEO', name: 'Nguyễn Văn An', unit: 'CEO', position: 'CV-GIAM-DOC', shift: 'HC', head: ['DLC'] },
+  { group: 'CEO-PMO', name: 'Trần Thị Bình', unit: 'CEO-PMO', position: 'CV-TRO-LY-PHIEN-DICH', shift: 'HC' },
+  { group: 'COO', name: 'Lê Văn Cường', unit: 'OPS', position: 'CV-GIAM-DOC-VAN-HANH-NHA-MAY', shift: 'HC', head: ['OPS'] },
+  { group: 'OPS-PLAN', name: 'Phạm Thị Dung', unit: 'OPS-PLAN', position: null, shift: 'HC' },
+  { group: 'OPS-SCM', name: 'Hoàng Văn Em', unit: 'OPS-SCM', position: 'CV-NHAN-VIEN-THU-MUA', shift: 'HC' },
+  { group: 'OPS-WH', name: 'Vũ Thị Giang', unit: 'OPS-SCM', position: 'CV-QUAN-LY-KHO', shift: 'BEP' },
+  { group: 'OPS-SCM-HEAD', name: 'Đặng Văn Hải', unit: 'OPS-SCM', position: 'CV-PHU-TRACH-THU-MUA', shift: 'HC', head: ['OPS-SCM'] },
+  { group: 'OPS-KIT', name: 'Bùi Thị Hoa', unit: 'OPS-KIT', position: 'CV-QUAN-LY-BEP', shift: 'BEP' },
+  { group: 'OPS-LOG', name: 'Đỗ Văn Khánh', unit: 'OPS-LOG', position: null, shift: 'BEP' },
+  { group: 'OPS-POS', name: 'Ngô Thị Lan', unit: 'OPS-POS', position: null, shift: 'HC' },
+  { group: 'OPS-MNT', name: 'Dương Văn Minh', unit: 'OPS-MNT', position: 'CV-NHAN-VIEN-KY-THUAT', shift: 'HC' },
+  { group: 'SAL-SALES', name: 'Lý Thị Ngọc', unit: 'SAL-SALES', position: null, shift: 'HC' },
+  { group: 'SAL-CON', name: 'Trịnh Văn Phúc', unit: 'SAL-CON', position: null, shift: 'HC' },
+  { group: 'SAL-HEAD', name: 'Mai Thị Quỳnh', unit: 'SAL', position: null, shift: 'HC', head: ['SAL'] },
+  { group: 'SAL-CS', name: 'Phan Văn Sơn', unit: 'SAL-CS', position: null, shift: 'HC' },
+  { group: 'FIN-ACC', name: 'Cao Thị Thảo', unit: 'FIN-ACC', position: 'CV-KE-TOAN-TRUONG', shift: 'HC', head: ['FIN-ACC'] },
+  { group: 'FIN-HR', name: 'Hồ Văn Tuấn', unit: 'FIN-HR', position: 'CV-TRUONG-PHONG-NHAN-SU', shift: 'HC', head: ['FIN-HR'] },
+  { group: 'FIN-IT', name: 'Tạ Thị Uyên', unit: 'FIN-IT', position: 'CV-QUAN-LY-DU-LIEU-HE-THONG', shift: 'HC' },
+  { group: 'QA', name: 'Lương Văn Việt', unit: 'QA-PROC', position: null, shift: 'BEP', head: ['QA'] },
+].map((r, i) => {
+  const no = String(i + 1).padStart(2, '0');
+  return { ...r, no, user: 'uat.' + r.group.toLowerCase(), code: 'NV-UAT-' + no, fullName: '[UAT] ' + r.name, phone: '08990000' + no, email: 'uat.' + r.group.toLowerCase() + '@delicare.test' };
+});
+
+/** Khách lẻ (D-146 f) – tài khoản RETAIL-2, không gắn nhân viên. */
+export const RETAIL = { user: 'uat.khachle', name: '[UAT] Khách lẻ thử', phone: '0899000020', address: '[UAT] Số 1 phố Thử Nghiệm, P. Dịch Vọng, Q. Cầu Giấy, Hà Nội' };

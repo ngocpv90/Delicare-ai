@@ -360,6 +360,9 @@ namespace AppDelicare.Services.Implement
                     Db.Person.Add(p);
                     user.PersonId = p.Id;
                     personId = p.Id;
+                    // UAT-ROLE-1: lưu Person TRƯỚC – EF không biết Employee.PersonId là khóa ngoại nên có thể UPDATE Employee trước INSERT Person
+                    // (SQL Server báo FK_Employee_Person, lỗi 500 khi gắn tài khoản chưa có Person; DB InMemory của test không có khóa ngoại nên không thấy).
+                    await Db.SaveChangesAsync(ConstantHelper.TypeSave.Insert);
                 }
             }
             else
@@ -801,6 +804,7 @@ namespace AppDelicare.Services.Implement
             {
                 person = NewPersonFrom(e);
                 Db.Person.Add(person);
+                await Db.SaveChangesAsync(ConstantHelper.TypeSave.Insert); // UAT-ROLE-1: INSERT Person trước UPDATE Employee (FK_Employee_Person – EF không biết thứ tự)
                 e.PersonId = person.Id;
             }
             if (await Db.User.AsNoTracking().AnyAsync(u => u.PersonId == person.Id && !u.IsDeleted && (u.AccountType == null || u.AccountType == PersonLink.Internal)))
