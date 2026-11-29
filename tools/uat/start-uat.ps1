@@ -27,7 +27,7 @@ Start-Sleep -Seconds 1
 
 if (-not $NoBuild) {
     Write-Host '== Build API'
-    & dotnet build (Join-Path $root 'AppDelicare\AppDelicare.WebApi') -v q -nologo
+    & dotnet build (Join-Path $root 'AppDelicare\AppDelicare.WebApi') -v q -nologo -clp:ErrorsOnly
     if ($LASTEXITCODE -ne 0) { throw 'Build API lỗi – xem thông báo trên' }
 }
 
