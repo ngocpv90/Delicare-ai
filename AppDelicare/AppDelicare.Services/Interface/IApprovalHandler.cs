@@ -85,6 +85,11 @@ namespace AppDelicare.Services.Interface
         /// (PersonLink) thì không được duyệt, kể cả khi người khác gửi hộ. Mặc định null = không kiểm.
         /// </summary>
         Task<Guid?> SubjectEmployeeIdAsync(Guid businessId) => Task.FromResult<Guid?>(null);
+
+        /// <summary>
+        /// APR-UI-2.3 (D-145 d): loại bị cấm duyệt / từ chối hàng loạt vì lý do nghiệp vụ – trả lý do (hiện ở tooltip ô chọn). Mặc định null = mọi loại chọn được.
+        /// </summary>
+        string? BulkBlockReason => null;
     }
 
     /// <summary>

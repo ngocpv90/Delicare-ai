@@ -1,10 +1,12 @@
-/* APR-UI-1 (D-81, anh chốt 2026-11-23) – màn PHÊ DUYỆT TỔNG (wf-inbox, chế độ dữ liệu thật).
- * Mockup: docs/frontend-handoff/assets/apr-ui-1/Main.dc.html (web), Mobile.dc.html (≤ 768px). Một bộ vẽ cho mọi loại theo khuôn tóm tắt chung của máy chủ
- * (summary: title, typeName, moduleName, documentNo, mainValue, reason, flags ≤ 3, info, lineHeaders, lines, changes, openLink).
+/* APR-UI-2 (D-145, anh chốt 2026-11-29; thay một phần APR-UI-1 / D-81) – màn PHÊ DUYỆT TỔNG (wf-inbox, chế độ dữ liệu thật).
+ * Mockup: docs/frontend-handoff/assets/apr-ui-2/Main.dc.html. Một bộ vẽ cho mọi loại theo khuôn tóm tắt chung của máy chủ
+ * (summary: title, typeName, moduleName, documentNo, mainValue, reason, flags ≤ 3, info, lineHeaders, lines, changes, openLink, edit).
+ * Danh sách toàn chiều rộng (bỏ ngăn xem nhanh / lớp phủ): mỗi dòng có Xem chi tiết ▾ · Từ chối · Duyệt (luôn thấy). Chi tiết mở NGAY DƯỚI dòng, mặc định ẩn,
+ * mở nhiều dòng cùng lúc được (so sánh); "Duyệt & mở việc tiếp" trong chi tiết đóng dòng hiện tại và mở dòng kế. Dòng có cảnh báo: "Xem & duyệt" → phải tích
+ * "Tôi đã xem cảnh báo". Ô chọn ở mọi dòng (trừ loại máy chủ khai bulkBlockReason) + Chọn tất cả theo bộ lọc → thanh cố định đáy: Bỏ chọn · Từ chối N… · Duyệt N
+ * (ApprovalRequest/DecideBulk – máy chủ kiểm lại từng yêu cầu, báo kết quả từng dòng, giữ lại dòng lỗi).
  * Tab: Chờ tôi duyệt (GetMyPending – gồm kế hoạch SX giữ Nháp chờ COO) · Tôi đã gửi (GetMySent + Nhắc qua bot) · Tôi đã duyệt (GetMyDecided) ·
- * Tất cả (chỉ người có Xem #/wf-inbox – CEO / CEO-PMO / COO / FIN-IT). Lọc nhanh theo phân hệ có số, tìm tại chỗ, ?type= cũ áp làm bộ lọc.
- * Xem nhanh: ≥ 1200px ngăn bên phải; < 1200px lớp phủ (điện thoại: toàn màn, nút cố định cuối). Duyệt & sang việc tiếp, ‹ Trước / Tiếp theo ›,
- * từ chối bắt buộc lý do; duyệt nhiều chỉ dòng canBulk (máy chủ kiểm lại). Chế độ DEMO giữ màn cũ (modules/hr.js). */
+ * Tất cả (chỉ người có Xem #/wf-inbox). Lọc nhanh theo phân hệ có số, tìm tại chỗ, ?type= cũ áp làm bộ lọc. Chế độ DEMO giữ màn cũ (modules/hr.js). */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
   const legacy = APP.SCREENS['wf-inbox'];
@@ -14,7 +16,8 @@
   const TYPE_VI = { PURCHASE_ORDER: 'Đơn mua hàng', PURCHASE_REQUEST: 'Đề nghị mua', ORDER_CHANGE_AFTER_CUTOFF: 'Sửa đơn sau chốt', ORDER_DEVIATION: 'Lệch suất đơn đặt', CONTRACT: 'Hợp đồng',
     RECIPE_VERSION: 'Công thức chế biến', MENU_CHANGE: 'Yêu cầu đổi món', STOCK_COUNT: 'Kiểm kê', STOCK_ADJUSTMENT: 'Điều chỉnh tồn', LEAVE_REQUEST: 'Đơn xin nghỉ', SHIFT_SWAP: 'Đơn đổi ca', RECON_REOPEN: 'Mở lại đối soát', PERIOD_UNLOCK: 'Mở khóa kỳ kế toán' };
   const STATUS_VI = { Pending: 'Chờ duyệt', InProgress: 'Đang duyệt', Approved: 'Đã duyệt', Rejected: 'Từ chối', Cancelled: 'Đã hủy' };
-  const H = { tab: 'mine', g: '', q: '', cur: null, picked: new Set(), mine: null, mineAt: 0, sent: null, done: null, all: null, busy: false, note: '' };
+  // open: dòng đang mở chi tiết · seen: đã tích "Tôi đã xem cảnh báo" · notes: ý kiến theo dòng · picked: ô chọn hàng loạt.
+  const H = { tab: 'mine', g: '', q: '', open: new Set(), seen: new Set(), notes: {}, picked: new Set(), mine: null, mineAt: 0, sent: null, done: null, all: null, busy: false, gone: new Set() };
   APP.aprState = H;
 
   const live = () => Store.isLive;
@@ -25,17 +28,22 @@
   const sum = i => i.summary || {};
   const flags = i => (sum(i).flags || []).filter(f => f && f.text);
   const typeOf = i => sum(i).typeName || i.stepName || TYPE_VI[i.businessType] || 'Yêu cầu duyệt';
+  const noOf = i => sum(i).documentNo || i.requestNo || '';
+  const isPlan = i => i.source === 'PLAN';
+  const byId = id => (H.mine || []).find(x => x.id === id);
 
   // ---------- dữ liệu ----------
   function loadMine(force) {
-    if (!live() || H.busy || (!force && H.mine && Date.now() - H.mineAt < 30000)) return Promise.resolve();
-    H.busy = true;
-    return Store.query('ApprovalRequest/GetMyPending').then(x => {
+    // Đang tải dở → dùng chung lần tải đó (trả Promise rỗng ngay sẽ làm màn vẽ lại khi H.mine còn null → vòng lặp vô hạn).
+    if (H.busy) return H.busy;
+    if (!live() || (!force && H.mine && Date.now() - H.mineAt < 30000)) return Promise.resolve();
+    return H.busy = Store.query('ApprovalRequest/GetMyPending').then(x => {
       H.busy = false; H.mineAt = Date.now();
       const before = H.mine ? H.mine.map(i => i.id).join() : null;
       H.mine = x.ok ? x.list : [];
       APP.aprCount = H.mine.length; if (APP.updateCounts) APP.updateCounts();
-      const keep = new Set(H.mine.map(i => i.id)); H.picked.forEach(id => { if (!keep.has(id)) H.picked.delete(id); });
+      const keep = new Set(H.mine.map(i => i.id));
+      [H.picked, H.open, H.seen].forEach(s => s.forEach(id => { if (!keep.has(id)) s.delete(id); }));
       return before !== H.mine.map(i => i.id).join();
     });
   }
@@ -43,12 +51,14 @@
   const loadDone = () => Store.query('ApprovalRequest/GetMyDecided', { page: 1, pageSize: 50 }).then(x => { H.done = x.ok ? x.list : []; });
   const loadAll = () => Store.query('ApprovalRequest/GetAll', { Page: 1, PageSize: 200, SortField: 'RequestedAt', SortOrder: 'desc' }).then(x => { H.all = x.ok ? x.list : []; });
 
+  // Đang gõ ý kiến / đang mở hộp xác nhận → không vẽ lại khi làm mới nền.
+  const busyUi = () => { const a = document.activeElement; return !!(a && a.closest && a.closest('.apr-item textarea, .apr-item input')) || !!document.querySelector('.modal-backdrop, .modal.show, .dc-modal'); };
   // Số "chờ tôi duyệt" trên sidebar + quyền vào màn của người chỉ gửi yêu cầu: làm mới 30 giây (D-81 a).
   function tick() {
     if (!live() || !window.DC_HOST) return;
     const wasSent = window.DC_APR_SENT;
     const access = Store.perm('wf-inbox').access !== false;
-    (access ? loadMine(true) : Promise.resolve(false)).then(changed => { if (changed && APP.current === 'wf-inbox' && H.tab === 'mine' && !document.querySelector('.apr-full')) APP.refresh(); });
+    (access ? loadMine(true) : Promise.resolve(false)).then(changed => { if (changed && APP.current === 'wf-inbox' && H.tab === 'mine' && !busyUi()) APP.refresh(); });
     if (H.sent === null || !access) loadSent().then(() => { if (!wasSent && window.DC_APR_SENT && APP._buildNav) APP._buildNav(); });
   }
   setTimeout(tick, 2500); setInterval(tick, 30000);
@@ -67,72 +77,93 @@
   // ---------- vẽ ----------
   APP.register('wf-inbox', (el, f, p) => {
     if (!live()) return legacy && legacy(el, f, p);
+    document.querySelectorAll('.apr-bulkbar').forEach(x => x.remove());
     // D-81 (a): 1 mục "Phê duyệt" (tên menu cũ "Hộp phê duyệt" thuộc nhóm Nhân sự không còn dùng ở giao diện).
     f.fn = f.name = 'Phê duyệt'; f.grp = 'Điều hành'; /* D-93: mục Phê duyệt thuộc nhóm Điều hành */ document.title = 'Phê duyệt | DELI-CARE';
     if (p && p.type && p.type !== 'wf-inbox' && H.lastType !== p.type) { H.lastType = p.type; H.tab = 'mine'; H.g = ''; }
     if (H.mine === null) { el.innerHTML = APP.header(f, '', { noNote: true }) + `<div class="card panel">${LOADING}</div>`; loadMine(true).then(() => APP.current === 'wf-inbox' && APP.refresh()); if (H.sent === null) loadSent(); return; }
     if (H.sent === null) { loadSent().then(() => APP.current === 'wf-inbox' && APP.refresh()); }
-    const mine = H.mine, list = filtered(p), sent = H.sent || [];
-    if (!H.cur || !list.some(i => i.id === H.cur)) H.cur = list[0] ? list[0].id : null;
+    const mine = H.mine, sent = H.sent || [];
     const flagged = mine.filter(i => flags(i).length).length, over = mine.filter(i => i.isOverdue).length, soon = mine.filter(i => i.dueSoon);
     const maxWait = sent.reduce((m, s) => Math.max(m, s.waitingHours || 0), 0);
     const user = (window.DC_HOST && window.DC_HOST.user) || {};
-    const typ = p && p.type && p.type !== 'wf-inbox' ? String(p.type) : '';
     const tabs = [['mine', `Chờ tôi duyệt (${mine.length})`], ['sent', `Tôi đã gửi (${sent.length})`], ['done', 'Tôi đã duyệt']].concat(canAll() ? [['all', 'Tất cả']] : []);
     if (!tabs.some(t => t[0] === H.tab)) H.tab = 'mine';
-    const counts = {}; mine.forEach(i => { const m = sum(i).moduleName || 'Khác'; counts[m] = (counts[m] || 0) + 1; });
     el.innerHTML = APP.header(f, `<label class="apr-search">${I('search')}<input type="search" id="aprQ" placeholder="Số chứng từ, khách, NCC, người gửi" value="${esc(H.q)}" aria-label="Tìm yêu cầu duyệt"></label>`,
-      { noNote: true, sub: `${esc(user.fullName || user.userName || '')}${user.fullName || user.userName ? ' · ' : ''}cập nhật ${new Date(H.mineAt || Date.now()).toTimeString().slice(0, 5)} · tự làm mới 30 giây` })
+      { noNote: true, sub: `Duyệt ngay trên dòng, chọn nhiều để duyệt một lần. Bấm "Xem chi tiết" khi cần đọc kỹ · ${esc(user.fullName || user.userName || '')}${user.fullName || user.userName ? ' · ' : ''}cập nhật ${new Date(H.mineAt || Date.now()).toTimeString().slice(0, 5)}` })
       + `<div class="kpis apr-kpis">${UI.kpi('Chờ tôi duyệt', U.num(mine.length), `${flagged} cảnh báo · ${mine.length - flagged} bình thường`, 'approve', 'orange')}${UI.kpi('Quá hạn', U.num(over), over ? 'đã leo thang theo hạn' : '', 'alert', over ? 'red' : 'green')}${UI.kpi('Hết hạn trong 8 giờ', U.num(soon.length), soon[0] ? typeOf(soon[0]) : '', 'clock', soon.length ? 'orange' : 'green')}${UI.kpi('Tôi gửi đang chờ', U.num(sent.length), sent.length ? 'lâu nhất ' + hrs(maxWait) : '', 'export', 'blue')}</div>`
-      + `<div class="apr-layout"><section class="card apr-main"><div class="apr-tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${H.tab === k}" class="${H.tab === k ? 'on' : ''}" data-tab="${k}">${esc(l)}</button>`).join('')}</div><div id="aprBody"></div></section>`
-      + `<aside class="card apr-side" id="aprSide" aria-label="Xem nhanh yêu cầu"></aside></div>`;
+      + `<section class="card apr-main"><div class="apr-tabs" role="tablist">${tabs.map(([k, l]) => `<button role="tab" aria-selected="${H.tab === k}" class="${H.tab === k ? 'on' : ''}" data-tab="${k}">${esc(l)}</button>`).join('')}</div><div id="aprBody"></div></section>`;
     const body = el.querySelector('#aprBody');
-    if (H.tab === 'mine') {
-      body.innerHTML = `<div class="apr-chips">${typ ? `<span class="tag orange">Đang lọc: ${esc((document.querySelector(`#navGroups [data-nav="wf-inbox?type=${typ}"]`) || {}).title || (APP.FN[typ] && APP.FN[typ].fn) || typ)}</span><a class="btn xs" href="${APP.href('wf-inbox')}">Bỏ lọc</a>` : ''}
-          <button class="chip ${H.g ? '' : 'active'}" data-g="" aria-pressed="${!H.g}">Tất cả <b>${mine.length}</b></button>${MODULES.filter(m => counts[m]).map(m => `<button class="chip ${H.g === m ? 'active' : ''}" data-g="${esc(m)}" aria-pressed="${H.g === m}">${esc(m)} <b>${counts[m]}</b></button>`).join('')}
-          <span class="grow"></span><span class="small muted apr-sortnote">Xếp: quá hạn → sắp hết hạn → cũ nhất</span></div>
-        ${H.picked.size ? `<div class="apr-bulk"><b>Đã chọn ${H.picked.size} yêu cầu bình thường</b><span class="small muted">Chỉ chọn được dòng không có cảnh báo, loại rủi ro thấp</span><span class="grow"></span><button class="btn primary" id="aprBulk">${I('approve')} Duyệt các mục đã chọn</button></div>` : ''}
-        <div class="apr-rows">${list.length ? list.map(rowHtml).join('') : `<div class="empty">${I('ok')}<div class="mt">${mine.length ? 'Không có yêu cầu khớp bộ lọc' : 'Không có yêu cầu nào chờ bạn duyệt'}</div></div>`}</div>`;
-      body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { H.g = b.dataset.g; APP.refresh(); });
-      body.querySelectorAll('[data-apr-open]').forEach(b => b.onclick = () => open(b.dataset.aprOpen, list));
-      body.querySelectorAll('input[data-pick]').forEach(c => c.onchange = () => { if (c.checked) H.picked.add(c.dataset.pick); else H.picked.delete(c.dataset.pick); APP.refresh(); });
-      const bulk = body.querySelector('#aprBulk'); if (bulk) bulk.onclick = bulkApprove;
-      side(el.querySelector('#aprSide'), list);
-    } else if (H.tab === 'sent') { sentTab(body); el.querySelector('#aprSide').remove(); }
-    else if (H.tab === 'done') { doneTab(body); el.querySelector('#aprSide').remove(); }
-    else { allTab(body); el.querySelector('#aprSide').remove(); }
+    if (H.tab === 'mine') mineTab(el, body, p);
+    else if (H.tab === 'sent') sentTab(body);
+    else if (H.tab === 'done') doneTab(body);
+    else allTab(body);
     el.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { H.tab = b.dataset.tab; APP.refresh(); });
     const q = el.querySelector('#aprQ'); if (q) q.oninput = () => { H.q = q.value; clearTimeout(H.qt); H.qt = setTimeout(() => { APP.refresh(); const n = document.getElementById('aprQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 250); };
   });
 
-  function rowHtml(i) {
-    const fl = flags(i), d = dueLabel(i), s = sum(i);
-    return `<div class="apr-row ${H.cur === i.id ? 'cur' : ''}">
-      <label class="apr-pick">${i.canBulk ? `<input type="checkbox" data-pick="${i.id}" ${H.picked.has(i.id) ? 'checked' : ''} aria-label="Chọn ${esc(s.documentNo || i.requestNo)} để duyệt nhanh">` : `<input type="checkbox" disabled aria-label="Không duyệt nhanh được – mở từng yêu cầu" title="Có cảnh báo hoặc loại phải mở từng yêu cầu">`}</label>
-      <button type="button" class="apr-open" data-apr-open="${i.id}">
-        <span class="apr-what"><span class="apr-type"><b>${esc(typeOf(i))}</b> <span class="small muted">${esc(s.documentNo || i.requestNo || '')}</span></span><span class="apr-title">${esc(s.title || i.title || '')}</span><span class="small muted">Vì sao cần duyệt: ${esc(s.reason || '')}</span>
-          ${fl.length ? `<span class="apr-flag warn">⚠ ${fl.length} cảnh báo: ${esc(fl[0].text)}</span>` : '<span class="apr-flag okf">✓ Bình thường</span>'}</span>
-        <span class="apr-by small muted">${esc(i.requestedByName || '–')}<br>gửi ${esc(U.dt(i.requestedAt))} · cấp ${i.stepNo}/${i.stepCount}</span>
-        <span class="apr-due ${d.c}">${d.t}</span>
-      </button></div>`;
+  // ---------- tab Chờ tôi duyệt ----------
+  function mineTab(el, body, p) {
+    const mine = H.mine, list = filtered(p);
+    const typ = p && p.type && p.type !== 'wf-inbox' ? String(p.type) : '';
+    const counts = {}; mine.forEach(i => { const m = sum(i).moduleName || 'Khác'; counts[m] = (counts[m] || 0) + 1; });
+    const pickable = list.filter(i => i.canBulk);
+    const allOn = pickable.length > 0 && pickable.every(i => H.picked.has(i.id));
+    body.innerHTML = `<div class="apr-chips">${typ ? `<span class="tag orange">Đang lọc: ${esc((document.querySelector(`#navGroups [data-nav="wf-inbox?type=${typ}"]`) || {}).title || (APP.FN[typ] && APP.FN[typ].fn) || typ)}</span><a class="btn xs" href="${APP.href('wf-inbox')}">Bỏ lọc</a>` : ''}
+        <button class="chip ${H.g ? '' : 'active'}" data-g="" aria-pressed="${!H.g}">Tất cả <b>${mine.length}</b></button>${MODULES.filter(m => counts[m]).map(m => `<button class="chip ${H.g === m ? 'active' : ''}" data-g="${esc(m)}" aria-pressed="${H.g === m}">${esc(m)} <b>${counts[m]}</b></button>`).join('')}</div>
+      ${list.length ? `<div class="apr-allbar">${pickable.length ? `<label class="apr-all"><input type="checkbox" id="aprAll" ${allOn ? 'checked' : ''}> Chọn tất cả ${pickable.length} yêu cầu đang lọc</label>` : '<span></span>'}<span class="grow"></span><span class="apr-sortnote">Xếp: quá hạn → sắp hết hạn → cũ nhất</span></div>` : ''}
+      <div class="apr-rows" id="aprRows">${list.length ? list.map(rowHtml).join('') : `<div class="empty apr-empty">${I('ok')}<div class="mt">${mine.length ? 'Không có yêu cầu khớp bộ lọc' : 'Không còn yêu cầu nào chờ bạn duyệt'}</div></div>`}</div>`;
+    body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { H.g = b.dataset.g; APP.refresh(); });
+    const all = body.querySelector('#aprAll');
+    if (all) all.onchange = () => { pickable.forEach(i => all.checked ? H.picked.add(i.id) : H.picked.delete(i.id)); APP.refresh(); };
+    body.querySelectorAll('.apr-item').forEach(row => bindRow(row, list));
+    bulkBar(list);
   }
 
-  // ---------- xem nhanh ----------
-  function detailHtml(i, list, mobile) {
-    const s = sum(i), fl = flags(i), idx = list.findIndex(x => x.id === i.id), d = dueLabel(i);
-    const plan = i.source === 'PLAN';
-    const lines = s.lines || [], heads = s.lineHeaders || [];
-    return `${mobile ? '' : `<div class="apr-nav"><span class="small muted">Xem nhanh · ${idx + 1} / ${list.length}</span><span class="grow"></span><button class="btn sm" data-nav="-1" ${list.length < 2 ? 'disabled' : ''}>‹ Trước</button><button class="btn sm" data-nav="1" ${list.length < 2 ? 'disabled' : ''}><b>Tiếp theo ›</b></button></div>`}
-      <div><div class="small muted">${esc(typeOf(i))} · ${s.openLink ? `<a href="${APP.href(s.openLink)}">${esc(s.documentNo || i.requestNo || '')} ↗</a>` : esc(s.documentNo || i.requestNo || '')}${mobile ? '' : ` · <span class="apr-due ${d.c}">${d.t}</span>`}</div><h2 class="apr-h">${esc(s.title || i.title || '')}</h2>${s.mainValue ? `<div class="apr-main-v">${esc(s.mainValue)}</div>` : ''}</div>
-      <div class="apr-why"><div class="apr-cap">Vì sao cần duyệt</div><div>${esc(s.reason || '')}</div></div>
-      <div class="apr-box ${fl.length ? 'warn' : 'okb'}"><div class="apr-cap">${fl.length ? `Cảnh báo (${fl.length})` : 'Bình thường'}</div>${fl.length ? fl.map(x => `<div>• ${esc(x.text)}</div>`).join('') : '<div>Không có điểm bất thường so với dữ liệu hiện có</div>'}</div>
-      ${(s.info || []).length ? `<div class="apr-info">${s.info.map(x => `<span class="muted">${esc(x.label)}</span><span>${esc(x.value == null ? '–' : x.value)}</span>`).join('')}</div>` : ''}
-      ${lines.length ? `<div class="apr-lines"><table><thead><tr>${heads.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${lines.map(l => `<tr class="${l.highlight ? 'hl' : ''}">${(l.cells || []).map(c => `<td>${esc(c == null ? '–' : c)}</td>`).join('')}</tr>`).join('')}</tbody></table>${s.lineCount > lines.length ? `<div class="small muted apr-more">${s.openLink ? `<a href="${APP.href(s.openLink)}">Xem đủ ${s.lineCount} dòng và chứng từ gốc ↗</a>` : `Còn ${s.lineCount - lines.length} dòng`}</div>` : ''}</div>` : ''}
-      ${(s.changes || []).length && !lines.length ? `<div class="apr-info">${s.changes.map(c => `<span class="muted">${esc(c.label)}</span><span>${esc(c.before || '–')} → <b>${esc(c.after || '–')}</b></span>`).join('')}</div>` : ''}
-      <div class="small muted" data-progress>Tiến trình: ${esc(i.stepName || '')} – cấp ${i.stepNo}/${i.stepCount}, đang chờ bạn${i.requestedByName ? ' · người gửi ' + esc(i.requestedByName) : ''}</div>
+  function rowHtml(i) {
+    const fl = flags(i), d = dueLabel(i), s = sum(i), open = H.open.has(i.id), warn = fl.length > 0;
+    const okText = warn && !(open && H.seen.has(i.id)) ? 'Xem &amp; duyệt' : 'Duyệt';
+    const pick = i.canBulk
+      ? `<input type="checkbox" data-pick ${H.picked.has(i.id) ? 'checked' : ''} aria-label="Chọn ${esc(noOf(i))} để duyệt / từ chối nhiều">`
+      : `<input type="checkbox" disabled aria-label="Không chọn hàng loạt được" title="${esc(i.bulkBlockReason || 'Loại này phải duyệt từng yêu cầu')}">`;
+    return `<article class="apr-item ${open ? 'open' : ''} ${H.gone.has(i.id) ? 'gone' : ''}" data-id="${esc(i.id)}">
+      <div class="apr-line">
+        <label class="apr-pick">${pick}</label>
+        <div class="apr-what">
+          <div class="apr-type"><b>${esc(typeOf(i))}</b><span class="small muted">${esc(noOf(i))}</span><span class="apr-flag ${warn ? 'warn' : 'okf'}">${warn ? `⚠ ${fl.length} cảnh báo` : '✓ Bình thường'}</span></div>
+          <div class="apr-title">${esc(s.title || i.title || '')}</div>
+          <div class="small muted">${esc(i.requestedByName || '–')} · gửi ${esc(U.dt(i.requestedAt))} · cấp ${i.stepNo}/${i.stepCount}</div>
+        </div>
+        <span class="apr-due ${d.c}">${d.t}</span>
+        <div class="apr-btns">
+          <button type="button" class="btn apr-more" data-tog aria-expanded="${open}">${open ? 'Ẩn chi tiết ▴' : 'Xem chi tiết ▾'}</button>
+          ${isPlan(i) ? `<a class="btn" href="${APP.href(s.openLink || 'prod-plan')}">Sửa kế hoạch</a>` : '<button type="button" class="btn danger" data-rej>Từ chối</button>'}
+          <button type="button" class="btn primary" data-ok>${okText}</button>
+        </div>
+      </div>
+      ${open ? detailHtml(i) : ''}
+    </article>`;
+  }
+
+  // ---------- chi tiết tại chỗ ----------
+  function detailHtml(i) {
+    const s = sum(i), fl = flags(i), plan = isPlan(i);
+    const lines = s.lines || [], heads = s.lineHeaders || [], changes = s.changes || [];
+    return `<div class="apr-detail">
+      <div class="apr-drow"><div class="apr-why"><div class="apr-cap">Vì sao cần duyệt</div><div>${esc(s.reason || '')}</div>${s.mainValue ? `<div class="apr-main-v">${esc(s.mainValue)}</div>` : ''}</div>
+        ${fl.length ? `<div class="apr-box warn"><div class="apr-cap">Cảnh báo (${fl.length})</div>${fl.map(x => `<div>• ${esc(x.text)}</div>`).join('')}</div>` : ''}</div>
+      ${(s.info || []).length ? `<div class="apr-info">${s.info.map(x => `<div><div class="muted small">${esc(x.label)}</div><div class="apr-iv">${esc(x.value == null ? '–' : x.value)}</div></div>`).join('')}</div>` : ''}
+      ${lines.length ? `<div class="apr-lines"><table><thead><tr>${heads.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${lines.map(l => `<tr class="${l.highlight ? 'hl' : ''}">${(l.cells || []).map(c => `<td>${esc(c == null ? '–' : c)}</td>`).join('')}</tr>`).join('')}</tbody></table>${s.lineCount > lines.length ? `<div class="small muted apr-lmore">${s.openLink ? `<a href="${APP.href(s.openLink)}">Xem đủ ${s.lineCount} dòng ở chứng từ gốc ↗</a>` : `Còn ${s.lineCount - lines.length} dòng`}</div>` : ''}</div>` : ''}
+      ${changes.length ? `<div class="apr-changes"><div class="apr-cap">Thay đổi</div>${changes.map(c => `<div><span class="muted">${esc(c.label)}:</span> ${esc(c.before || '–')} → <b>${esc(c.after || '–')}</b></div>`).join('')}</div>` : ''}
       ${editHtml(i, s)}
-      <label class="apr-note">Ý kiến ${plan ? '' : '(bắt buộc khi từ chối)'}<textarea rows="2" id="aprNote" maxlength="1000">${esc(H.note)}</textarea></label>
-      <div class="apr-acts">${plan ? `<a class="btn" href="${APP.href(s.openLink || 'prod-plan')}">Sửa kế hoạch</a>` : `<button class="btn danger" data-act="no">Từ chối</button>`}<button class="btn primary" data-act="ok">${I('approve')} ${mobile ? 'Duyệt · việc tiếp ›' : 'Duyệt &amp; sang việc tiếp'}</button></div>`;
+      <div class="small muted" data-progress>Tiến trình: ${esc(i.stepName || '')} – cấp ${i.stepNo}/${i.stepCount}, đang chờ bạn</div>
+      <div class="apr-decide">
+        <label class="apr-note">Ý kiến ${plan ? '' : '(bắt buộc khi từ chối)'}<textarea rows="2" data-note maxlength="1000" placeholder="Ctrl + Enter = Duyệt &amp; mở việc tiếp">${esc(H.notes[i.id] || '')}</textarea></label>
+        ${fl.length ? `<label class="apr-seen"><input type="checkbox" data-seen ${H.seen.has(i.id) ? 'checked' : ''}> Tôi đã xem cảnh báo</label>` : ''}
+        ${s.openLink ? `<a class="apr-doc" href="${APP.href(s.openLink)}">Mở chứng từ ↗</a>` : ''}
+      </div>
+      <div class="apr-dacts">${plan ? '' : '<button type="button" class="btn danger" data-rej-confirm>Xác nhận từ chối</button>'}<span class="grow"></span><button type="button" class="btn primary" data-ok-next>${I('approve')} Duyệt &amp; mở việc tiếp</button></div>
+    </div>`;
   }
   // HR-ACC-1.8 (D-82 f): người duyệt sửa đề xuất trước khi Duyệt – hiện tại: nhóm quyền của tài khoản (summary.edit.kind = groups).
   H.edit = H.edit || {};
@@ -154,78 +185,133 @@
     Store.query('User/TakeCreatedAccount', { employeeId: i.businessId }).then(x => {
       if (!x.ok || !x.data) return;
       const a = x.data;
-      UI.modal({ title: 'Đã cấp tài khoản ' + (a.userName || ''), size: 'md', body: `<div class="apr-info"><span class="muted">Tên đăng nhập</span><span><b>${esc(a.userName || '')}</b></span>
+      UI.modal({ title: 'Đã cấp tài khoản ' + (a.userName || ''), size: 'md', body: `<div class="apr-kv"><span class="muted">Tên đăng nhập</span><span><b>${esc(a.userName || '')}</b></span>
         <span class="muted">Nhóm quyền</span><span>${esc((a.groups || []).join(', '))}</span>${a.temporaryPassword ? `<span class="muted">Mật khẩu tạm</span><span><b class="mono">${esc(a.temporaryPassword)}</b></span>` : ''}</div>
         <div class="small muted mt">${a.temporaryPassword ? 'Nhân viên chưa liên kết bot – báo trực tiếp mật khẩu tạm (chỉ hiện 1 lần, hạn 24 giờ, bắt đổi khi đăng nhập lần đầu).' : 'Đã gửi mật khẩu tạm cho nhân viên qua bot Telegram.'}</div>` });
     });
   };
-  function bindDetail(box, i, list, close) {
-    const note = box.querySelector('#aprNote'); if (note) note.oninput = () => { H.note = note.value; };
-    box.querySelectorAll('[data-eg]').forEach(c => c.onchange = () => { H.edit[i.id] = [...box.querySelectorAll('[data-eg]:checked')].map(x => x.dataset.eg); });
-    box.querySelectorAll('[data-nav]').forEach(b => b.onclick = () => { const idx = list.findIndex(x => x.id === i.id), n = list[(idx + +b.dataset.nav + list.length) % list.length]; H.cur = n.id; H.note = ''; APP.refresh(); });
-    box.querySelectorAll('[data-act]').forEach(b => b.onclick = () => decide(i, b.dataset.act === 'ok', list, close));
+
+  // Vẽ lại 1 dòng tại chỗ (mở / đóng chi tiết, tích đã xem) – không vẽ lại cả màn.
+  function redrawRow(id, list, focus) {
+    const old = document.querySelector(`.apr-item[data-id="${CSS.escape(id)}"]`), i = byId(id);
+    if (!old || !i) return null;
+    const tmp = document.createElement('div'); tmp.innerHTML = rowHtml(i).trim();
+    const row = tmp.firstElementChild; old.replaceWith(row); bindRow(row, list);
+    if (focus) { const n = row.querySelector(focus); if (n) { n.focus(); if (n.tagName === 'TEXTAREA') n.setSelectionRange(n.value.length, n.value.length); } }
+    return row;
+  }
+  function openRow(id, list, focus) {
+    H.open.add(id);
+    const row = redrawRow(id, list, focus);
+    if (row && (row.getBoundingClientRect().top < 70 || row.getBoundingClientRect().top > innerHeight - 160)) row.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }
+  function bindRow(row, list) {
+    const id = row.dataset.id, i = byId(id); if (!i) return;
+    const q = s => row.querySelector(s);
+    const pick = q('[data-pick]'); if (pick) pick.onchange = () => { pick.checked ? H.picked.add(id) : H.picked.delete(id); syncPicks(list); };
+    q('[data-tog]').onclick = () => { if (H.open.has(id)) { H.open.delete(id); redrawRow(id, list); } else openRow(id, list); };
+    const warn = flags(i).length > 0;
+    const rej = q('[data-rej]'); if (rej) rej.onclick = () => openRow(id, list, '[data-note]');
+    q('[data-ok]').onclick = () => {
+      if (warn && !(H.open.has(id) && H.seen.has(id))) { openRow(id, list, '[data-seen]'); UI.toast('Yêu cầu có cảnh báo – đọc và tích "Tôi đã xem cảnh báo" rồi bấm Duyệt', 'warn'); return; }
+      decide(i, true, list, false);
+    };
+    if (!H.open.has(id)) return;
     // Tiến trình các cấp + người quyết định (GetDetail) – nạp sau, không chặn duyệt.
-    Store.query('ApprovalRequest/GetDetail', { id: i.id }).then(x => {
-      const pg = box.querySelector('[data-progress]'); if (!pg || !x.ok || !x.data) return;
+    Store.query('ApprovalRequest/GetDetail', { id }).then(x => {
+      const pg = row.querySelector('[data-progress]'); if (!pg || !x.ok || !x.data) return;
       const steps = x.data.listStepInfo || [];
-      if (steps.length) pg.innerHTML = 'Tiến trình: ' + steps.map(st => `${st.stepNo}. ${esc(st.stepName || '')} – ${esc(st.decisionStatusName || '')}${st.approverName ? ' (' + esc(st.approverName) + ')' : ''}${st.isCurrent ? ' <b>← đang chờ</b>' : ''}`).join(' → ');
+      if (steps.length) pg.innerHTML = 'Tiến trình: ' + steps.map(st => `${st.stepNo}. ${esc(st.stepName || '')} – ${esc(st.decisionStatusName || '')}${st.approverName ? ' (' + esc(st.approverName) + ')' : ''}${st.isCurrent ? ' <b>← đang chờ bạn</b>' : ''}`).join(' → ');
     });
-  }
-  function side(box, list) {
-    if (!box) return;
-    const i = list.find(x => x.id === H.cur);
-    if (!i) { box.innerHTML = `<div class="empty">${I('approve')}<div class="mt">Chọn một yêu cầu để xem nhanh</div></div>`; return; }
-    box.innerHTML = detailHtml(i, list, false); bindDetail(box, i, list, null);
-  }
-  // < 1200px: lớp phủ (điện thoại toàn màn – nút Duyệt / Từ chối cố định cuối, vùng bấm ≥ 44px).
-  function open(id, list) {
-    H.cur = id; H.note = '';
-    if (innerWidth >= 1200) { APP.refresh(); return; }
-    const i = list.find(x => x.id === id); if (!i) return;
-    document.querySelectorAll('.apr-full').forEach(x => x.remove());
-    const wrap = document.createElement('div'); wrap.className = 'apr-full'; wrap.setAttribute('role', 'dialog'); wrap.setAttribute('aria-modal', 'true');
-    const d = dueLabel(i), idx = list.findIndex(x => x.id === id);
-    const close = () => { wrap.remove(); APP.refresh(); };
-    wrap.innerHTML = `<div class="apr-full-in"><div class="apr-full-head"><button class="btn apr-back" aria-label="Quay lại danh sách">‹</button><div class="grow"><div class="small muted">${esc(typeOf(i))} · ${idx + 1} / ${list.length}</div><b>${esc(sum(i).documentNo || i.requestNo || '')}</b></div><span class="apr-due ${d.c}">${d.t}</span></div><div class="apr-full-body">${detailHtml(i, list, true)}</div></div>`;
-    document.body.appendChild(wrap);
-    wrap.querySelector('.apr-back').onclick = close;
-    wrap.onclick = e => { if (e.target === wrap) close(); };
-    bindDetail(wrap, i, list, () => wrap.remove());
-    const next = () => { const n = filtered(APP.params)[0]; if (n) open(n.id, filtered(APP.params)); else close(); };
-    wrap._next = next;
+    const note = q('[data-note]');
+    note.oninput = () => { H.notes[id] = note.value; };
+    note.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); q('[data-ok-next]').click(); } };
+    const seen = q('[data-seen]'); if (seen) seen.onchange = () => { seen.checked ? H.seen.add(id) : H.seen.delete(id); q('[data-ok]').innerHTML = seen.checked ? 'Duyệt' : 'Xem &amp; duyệt'; };
+    row.querySelectorAll('[data-eg]').forEach(c => c.onchange = () => { H.edit[id] = [...row.querySelectorAll('[data-eg]:checked')].map(x => x.dataset.eg); });
+    const rc = q('[data-rej-confirm]'); if (rc) rc.onclick = () => decide(i, false, list, false);
+    q('[data-ok-next]').onclick = () => {
+      if (warn && !H.seen.has(id)) { UI.toast('Tích "Tôi đã xem cảnh báo" trước khi duyệt', 'err'); const s2 = q('[data-seen]'); if (s2) s2.focus(); return; }
+      decide(i, true, list, true);
+    };
   }
 
-  // ---------- duyệt ----------
-  function decide(i, ok, list, close) {
-    const note = (H.note || '').trim();
-    if (!ok && !note) { UI.toast('Nhập lý do từ chối', 'err'); const n = document.getElementById('aprNote'); if (n) n.focus(); return; }
+  // ---------- duyệt / từ chối 1 yêu cầu ----------
+  function decide(i, ok, list, next) {
+    const note = (H.notes[i.id] || '').trim();
+    if (!ok && !note) { UI.toast('Nhập lý do từ chối', 'err'); openRow(i.id, list, '[data-note]'); return; }
     const proposal = ok ? editedProposal(i) : null;
     if (ok && proposal && !(H.edit[i.id] || []).length) { UI.toast('Chọn ít nhất 1 nhóm quyền', 'err'); return; }
+    const row = document.querySelector(`.apr-item[data-id="${CSS.escape(i.id)}"]`);
+    if (row) row.querySelectorAll('button').forEach(b => { b.disabled = true; });
     Store.act('ApprovalRequest/Decide', { form: Object.assign({ Id: i.id, Approve: ok, Note: note || null }, proposal ? { Proposal: proposal } : {}), tables: [] }).then(x => {
-      if (!x.ok) return;
-      delete H.edit[i.id];
+      if (!x.ok) { if (row) row.querySelectorAll('button').forEach(b => { b.disabled = false; }); return; }
+      delete H.edit[i.id]; delete H.notes[i.id]; H.done = null;
       if (ok) afterAccount(i);
-      UI.toast(ok ? `Đã duyệt ${esc(sum(i).documentNo || i.requestNo || '')}` : 'Đã từ chối', ok ? 'ok' : 'warn');
-      const idx = list.findIndex(y => y.id === i.id);
-      H.mine = (H.mine || []).filter(y => y.id !== i.id); H.picked.delete(i.id); H.note = '';
-      APP.aprCount = H.mine.length; if (APP.updateCounts) APP.updateCounts();
-      const rest = list.filter(y => y.id !== i.id), nx = rest[Math.min(idx, rest.length - 1)];
-      H.cur = nx ? nx.id : null;
-      // "Duyệt & sang việc tiếp": mở ngay việc tiếp (lớp phủ) hoặc tô dòng tiếp (ngăn bên phải).
-      if (close) { close(); if (nx && innerWidth < 1200) open(nx.id, rest); else APP.refresh(); } else APP.refresh();
+      UI.toast(ok ? `Đã duyệt ${esc(noOf(i))}` : `Đã từ chối ${esc(noOf(i))}`, ok ? 'ok' : 'warn');
+      // "Duyệt & mở việc tiếp": mở dòng kế (theo danh sách đang lọc) – dòng vừa duyệt biến khỏi danh sách (hiệu ứng ngắn).
+      const idx = list.findIndex(y => y.id === i.id), nx = next ? list.slice(idx + 1).concat(list.slice(0, idx)).find(y => y.id !== i.id) : null;
+      if (nx) H.open.add(nx.id);
+      removeRows([i.id], nx ? nx.id : null);
       setTimeout(() => loadMine(true), 1500);
     });
   }
-  function bulkApprove() {
-    const ids = [...H.picked];
-    UI.confirm(`Duyệt <b>${ids.length}</b> yêu cầu bình thường đã chọn?<div class="small muted mt">Máy chủ kiểm lại từng yêu cầu – yêu cầu có cảnh báo hoặc không còn chờ bạn sẽ bị bỏ qua.</div>`, () =>
-      Store.act('ApprovalRequest/DecideBulk', { json: { listId: ids, note: null }, tables: [] }).then(x => {
-        if (!x.ok) return;
-        const res = (x.res && (x.res.listData || x.res.ListData)) || [];
-        const bad = res.filter(r => !r.ok);
-        UI.toast(esc((x.res && x.res.responseMessage) || 'Đã duyệt') + (bad.length ? '<br>' + bad.map(r => esc((r.requestNo || '') + ': ' + (r.message || ''))).join('<br>') : ''), bad.length ? 'warn' : 'ok');
-        H.picked.clear(); loadMine(true).then(() => APP.refresh());
-      }), { ok: 'Duyệt ' + ids.length + ' mục' });
+  // Dòng đã xử lý: mờ dần rồi bỏ khỏi danh sách; số trên tab / thẻ / chuông cập nhật.
+  function removeRows(ids, focusId) {
+    ids.forEach(id => { H.open.delete(id); H.seen.delete(id); H.picked.delete(id); const r = document.querySelector(`.apr-item[data-id="${CSS.escape(id)}"]`); if (r) r.classList.add('gone'); });
+    setTimeout(() => {
+      H.mine = (H.mine || []).filter(y => !ids.includes(y.id));
+      APP.aprCount = H.mine.length; if (APP.updateCounts) APP.updateCounts();
+      if (APP.current !== 'wf-inbox') return;
+      APP.refresh();
+      if (focusId) { const r = document.querySelector(`.apr-item[data-id="${CSS.escape(focusId)}"]`); if (r) { r.scrollIntoView({ block: 'start', behavior: 'smooth' }); const b = r.querySelector('[data-ok-next]'); if (b) b.focus({ preventScroll: true }); } }
+    }, 260);
+  }
+
+  // ---------- hàng loạt ----------
+  function syncPicks(list) {
+    const pickable = list.filter(i => i.canBulk), all = document.getElementById('aprAll');
+    if (all) all.checked = pickable.length > 0 && pickable.every(i => H.picked.has(i.id));
+    bulkBar(list);
+  }
+  function bulkBar(list) {
+    document.querySelectorAll('.apr-bulkbar').forEach(x => x.remove());
+    const rows = list.filter(i => H.picked.has(i.id));
+    document.body.classList.toggle('apr-has-bulk', rows.length > 0);
+    if (!rows.length || APP.current !== 'wf-inbox') return;
+    const warn = rows.filter(i => flags(i).length);
+    const bar = document.createElement('div'); bar.className = 'apr-bulkbar'; bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', 'Duyệt hàng loạt');
+    bar.innerHTML = `<div class="apr-bulkin"><b>Đã chọn ${rows.length} yêu cầu</b><span class="${warn.length ? 'warnc' : 'muted'}">${warn.length ? `có ${warn.length} cảnh báo – sẽ hỏi xác nhận đã xem` : 'không có cảnh báo'}</span><span class="grow"></span>
+      <button type="button" class="btn" data-b="clear">Bỏ chọn</button><button type="button" class="btn danger" data-b="no">Từ chối ${rows.length}…</button><button type="button" class="btn primary" data-b="ok">${I('approve')} Duyệt ${rows.length}</button></div>`;
+    document.body.appendChild(bar);
+    bar.querySelector('[data-b="clear"]').onclick = () => { H.picked.clear(); APP.refresh(); };
+    bar.querySelector('[data-b="no"]').onclick = () => UI.confirm(`Từ chối <b>${rows.length}</b> yêu cầu đã chọn với một lý do chung?<div class="apr-blist">${rows.map(i => `<div>• ${esc(typeOf(i))} <b>${esc(noOf(i))}</b> – ${esc(sum(i).title || '')}</div>`).join('')}</div>`,
+      note => runBulk(rows, false, note, false), { title: 'Từ chối hàng loạt', input: 'Lý do từ chối (gửi cho từng người gửi)', required: true, danger: true, ok: 'Từ chối ' + rows.length });
+    bar.querySelector('[data-b="ok"]').onclick = () => {
+      if (!warn.length) { UI.confirm(`Duyệt <b>${rows.length}</b> yêu cầu đã chọn?<div class="small muted mt">Máy chủ kiểm lại quyền và quy tắc của từng yêu cầu – cái nào không duyệt được sẽ báo riêng và giữ lại.</div>`, () => runBulk(rows, true, null, false), { title: 'Duyệt hàng loạt', ok: 'Duyệt ' + rows.length }); return; }
+      UI.modal({ title: 'Duyệt hàng loạt – có yêu cầu cảnh báo', size: 'md',
+        body: `<p style="margin-top:0">Trong <b>${rows.length}</b> yêu cầu đã chọn có <b>${warn.length}</b> yêu cầu có cảnh báo:</p>
+          <div class="apr-blist">${warn.map(i => `<div class="apr-bwarn"><b>${esc(typeOf(i))} ${esc(noOf(i))}</b> – ${esc(sum(i).title || '')}${flags(i).map(x => `<div>⚠ ${esc(x.text)}</div>`).join('')}</div>`).join('')}</div>
+          <label class="apr-seen mt"><input type="checkbox" id="aprAck"> Tôi đã xem các cảnh báo trên</label>`,
+        foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" id="aprAckOk" disabled>Duyệt ${rows.length}</button>`,
+        onMount: (m, close) => { const c = m.querySelector('#aprAck'), b = m.querySelector('#aprAckOk'); c.onchange = () => { b.disabled = !c.checked; }; b.onclick = () => { if (!c.checked) return; close(); runBulk(rows, true, null, true); }; } });
+    };
+  }
+  function runBulk(rows, ok, note, ack) {
+    const ids = rows.map(i => i.id);
+    document.querySelectorAll('.apr-bulkbar button').forEach(b => { b.disabled = true; });
+    Store.act('ApprovalRequest/DecideBulk', { json: { listId: ids, approve: ok, note: note || null, acknowledgeWarnings: !!ack }, tables: [] }).then(x => {
+      document.querySelectorAll('.apr-bulkbar button').forEach(b => { b.disabled = false; });
+      if (!x.ok) return;
+      H.done = null;
+      const res = (x.res && (x.res.listData || x.res.ListData)) || [];
+      const good = res.filter(r => r.ok).map(r => r.id), bad = res.filter(r => !r.ok);
+      const head = `${ok ? 'Đã duyệt' : 'Đã từ chối'} ${good.length} / ${ids.length}`;
+      UI.toast(esc(head) + (bad.length ? ` – ${bad.length} không ${ok ? 'duyệt' : 'từ chối'} được:<br>` + bad.map(r => { const i = rows.find(y => y.id === r.id); return esc((r.requestNo || (i && noOf(i)) || '') + ': ' + (r.message || '')); }).join('<br>') : ''), bad.length ? 'warn' : 'ok');
+      if (ok) rows.filter(i => good.includes(i.id)).forEach(afterAccount);
+      // Giữ lại (và vẫn chọn) dòng lỗi để xử lý tiếp.
+      removeRows(good, null);
+      setTimeout(() => loadMine(true).then(() => APP.current === 'wf-inbox' && !busyUi() && APP.refresh()), 1500);
+    });
   }
 
   // ---------- tab khác ----------
@@ -258,4 +344,7 @@
         <span class="apr-res ${a.requestStatus === 'Approved' ? 'okf' : a.requestStatus === 'Rejected' ? 'nof' : ''}">${esc(STATUS_VI[a.requestStatus] || a.requestStatus || '')}</span></div>`).join('') : '<div class="empty">Không có yêu cầu</div>'}</div>
       <div class="small muted apr-foot">Tab Tất cả chỉ xem (CEO / CEO-PMO / COO / FIN-IT) – có quyền xem không làm người có nó duyệt được mọi loại.</div>`;
   }
+
+  // Rời màn Phê duyệt → bỏ thanh hàng loạt cố định.
+  window.addEventListener('hashchange', () => { if (!/wf-inbox/.test(location.hash)) { document.querySelectorAll('.apr-bulkbar').forEach(x => x.remove()); document.body.classList.remove('apr-has-bulk'); } });
 })();

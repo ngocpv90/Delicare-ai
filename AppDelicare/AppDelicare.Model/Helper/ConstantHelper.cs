@@ -942,6 +942,12 @@
             public static readonly string ApprovalSelfBlocked = "Bạn là người gửi yêu cầu này – cần người khác duyệt";
             /// <summary>APR-UI-1 (D-81).</summary>
             public static readonly string ApprovalBulkNotAllowed = "Không duyệt nhiều được: yêu cầu có cảnh báo hoặc thuộc loại phải mở từng yêu cầu";
+            /// <summary>APR-UI-2.3 (D-145 d).</summary>
+            public static readonly string ApprovalBulkWarnNotSeen = "Yêu cầu có cảnh báo – cần xác nhận đã xem cảnh báo trước khi duyệt";
+            public static readonly string ApprovalBulkRejectNote = "Nhập lý do từ chối (dùng chung cho các yêu cầu đã chọn)";
+            public static readonly string ApprovalBulkPlanBlocked = "Kế hoạch sản xuất phải mở xem và phát hành từng kế hoạch (không duyệt / từ chối hàng loạt)";
+            public static readonly string ApprovalBulkDone = "Đã duyệt {0}/{1} yêu cầu";
+            public static readonly string ApprovalBulkRejected = "Đã từ chối {0}/{1} yêu cầu";
             public static readonly string ApprovalBulkNotPending = "Không còn chờ bạn duyệt (đã xử lý hoặc không có quyền cấp này)";
             public static readonly string ApprovalRemindOnlyRequester = "Chỉ người gửi được nhắc người duyệt";
             public static readonly string ApprovalRemindTooSoon = "Đã nhắc lúc {0:HH:mm dd/MM} – nhắc lại được sau {1:HH:mm dd/MM}";

@@ -253,7 +253,7 @@ namespace AppDelicare.Model.Option
         /// <summary>APR-1.2 (D-81 f): cảnh báo khi người gửi bị từ chối loại này ≥ N lần trong <see cref="ApprovalFlagRejectDays"/> ngày.</summary>
         public int ApprovalFlagRejectCount { get; set; } = 2;
         public int ApprovalFlagRejectDays { get; set; } = 30;
-        /// <summary>APR-1.3 (D-81 d): loại được duyệt nhiều khi Bình thường (PO chỉ khi &lt; PurchaseOrderAutoApproveMaxAmount &gt; 0).</summary>
+        /// <summary>APR-1.3 (D-81 d) – KHÔNG CÒN DÙNG từ APR-UI-2.3 (D-145 d: duyệt hàng loạt mọi loại); giữ để cấu hình cũ không lỗi.</summary>
         public string[] ApprovalBulkTypes { get; set; } = ["LEAVE_REQUEST", "SHIFT_SWAP"];
         /// <summary>APR-1.3: "Hết hạn trong N giờ" (thẻ chỉ số, nhãn sắp hết hạn).</summary>
         public int ApprovalDueSoonHours { get; set; } = 8;

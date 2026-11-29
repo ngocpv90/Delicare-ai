@@ -27,8 +27,10 @@ namespace AppDelicare.Model.Model
         public bool DueSoon { get; set; }
         /// <summary>APR-1.2 (D-81 e): khuôn tóm tắt chung.</summary>
         public ApprovalSummaryModel? Summary { get; set; }
-        /// <summary>APR-1.3 (D-81 d): duyệt nhiều được (Bình thường + loại trong BusinessRules:ApprovalBulkTypes).</summary>
+        /// <summary>APR-UI-2.3 (D-145 d, thay D-81 d): chọn được để duyệt / từ chối hàng loạt – mọi loại, trừ loại handler khai <c>BulkBlockReason</c> (và kế hoạch SX giữ Nháp).</summary>
         public bool CanBulk { get; set; }
+        /// <summary>APR-UI-2.3: lý do không chọn hàng loạt được (tooltip ô chọn); null = chọn được.</summary>
+        public string? BulkBlockReason { get; set; }
         /// <summary>APR-1.3 (D-81 g): ENGINE = yêu cầu duyệt; PLAN = kế hoạch SX giữ Nháp chờ COO (duyệt bằng ProductionPlan/Approve, Id = Id kế hoạch).</summary>
         public string Source { get; set; } = "ENGINE";
     }
