@@ -49,6 +49,38 @@ namespace AppDelicare.Tests.Knowledge
             => s.UploadFile(new KnowledgeUploadRequest { Folder = folder, Type = "chung-tu", Title = "Hóa đơn đầu vào T10 – NCC Hải Nam", SoHieu = "HD-0001234", Ngay = "2026-10-31", DoiTuong = "NCC00012", RetainUntil = retain, Summary = "Hóa đơn GTGT thịt lợn tháng 10." },
                 name, new MemoryStream(bytes), bytes.Length);
 
+        /// <summary>KB-VIEW-1: ảnh nhúng trong ghi chú – người Xem ghi chú tải được ảnh cạnh ghi chú; chặn ra ngoài kho, đường dẫn tuyệt đối / có ':', đuôi không phải ảnh, người không thấy ghi chú.</summary>
+        [Fact]
+        public async Task Embedded_image_needs_note_view_and_stays_inside_vault()
+        {
+            string vault = Path.Combine(Path.GetTempPath(), "dc-knowledge-" + Guid.NewGuid().ToString("N"));
+            using var f = await AgentToolsAi3Tests.FactoryAsync(("Knowledge:VaultPath", vault), ("Knowledge:MaxFileMb", "1"));
+            f.Clock.FixedNow = new DateTime(2026, 11, 29, 9, 0, 0);
+            f.CreateAuthorizedClient().Dispose();
+            Guid acc = await UserAsync(f, "kt-kbv1", "60-CT", edit: true, export: true, delete: false);
+            Guid viewer = await UserAsync(f, "gd-kbv1", "60-CT", edit: false, export: false, delete: false);
+            Guid other = await UserAsync(f, "kd-kbv1", "20-HD", edit: false, export: false, delete: false);
+            var up = await As(f, acc, s => Upload(s, "hd.pdf", Pdf));
+            up.ResponseCode.Should().Be(200, up.ResponseMessage);
+            string note = up.Data!.Path, dir = Path.Combine(vault, Path.GetDirectoryName(note)!);
+            byte[] png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
+            Directory.CreateDirectory(Path.Combine(dir, "anh"));
+            File.WriteAllBytes(Path.Combine(dir, "anh", "so-do.png"), png);
+            File.WriteAllText(Path.Combine(dir, "anh", "ghi-chu.txt"), "x");
+            File.WriteAllBytes(Path.Combine(vault, "ngoai.png"), png);
+
+            var ok = await As(f, viewer, s => s.GetImage(note, "anh/so-do.png"));
+            ok.ResponseCode.Should().Be(200, ok.ResponseMessage);
+            ok.Data!.ContentType.Should().Be("image/png");
+            ok.Data.Content.Should().Equal(png);
+            (await As(f, viewer, s => s.GetImage(note, "anh\\so-do.png"))).ResponseCode.Should().Be(200, "dấu \\ kiểu Windows");
+            foreach (string bad in new[] { "../../ngoai.png", "/ngoai.png", "C:/Windows/x.png", "anh/ghi-chu.txt", "anh/khong-co.png", "" })
+            {
+                (await As(f, viewer, s => s.GetImage(note, bad))).ResponseCode.Should().Be(404, $"src «{bad}»");
+            }
+            (await As(f, other, s => s.GetImage(note, "anh/so-do.png"))).ResponseCode.Should().Be(404, "không thấy ghi chú → không thấy ảnh");
+        }
+
         [Fact]
         public async Task Upload_download_archive_follow_rights_and_restricted_access_is_logged()
         {

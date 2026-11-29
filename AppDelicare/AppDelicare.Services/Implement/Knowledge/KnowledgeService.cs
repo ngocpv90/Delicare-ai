@@ -142,6 +142,8 @@ namespace AppDelicare.Services.Implement.Knowledge
         // AI-22.2 (D-141): tầng Lưu trữ – file gốc + phiếu mô tả, tải qua API có kiểm quyền Xuất, Lưu trữ thay xóa, nhật ký truy cập vùng hạn chế.
         Task<IResult<KnowledgeSaveResultModel>> UploadFile(KnowledgeUploadRequest request, string fileName, Stream stream, long length);
         Task<IResult<AppDelicare.Model.Model.FileContentModel>> DownloadFile(string? path);
+        /// <summary>KB-VIEW-1: ảnh nhúng trong ghi chú (![…](đường dẫn tương đối)) – quyền Xem ghi chú, chỉ ảnh png / jpg / gif / webp trong thư mục kho, không ra ngoài kho.</summary>
+        Task<IResult<AppDelicare.Model.Model.FileContentModel>> GetImage(string? note, string? src);
         Task<IResult<KnowledgeSaveResultModel>> Archive(KnowledgePathRequest request);
         Task<IResults<KnowledgeAccessModel>> GetAccessLog(string? path);
         // AI-22.3 (D-141 l, §7.11): Hướng dẫn sử dụng trên giao diện.

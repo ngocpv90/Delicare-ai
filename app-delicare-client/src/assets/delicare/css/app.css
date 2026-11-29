@@ -1176,3 +1176,31 @@ tr.bb-late td{background:#FFF5F4}
 .rp-c.warn { color: #8A5A00; } .rp-c.good { color: #2E6B12; }
 /* RETAIL-1 §8: ảnh nhỏ sản phẩm bán lẻ */
 .rp-thumb { width: 40px; height: 40px; object-fit: cover; border-radius: 8px; vertical-align: middle; margin-right: 8px; border: 1px solid #E4E9DC; }
+
+/* KB-VIEW-1 (anh 2026-11-29): trang đọc tài liệu kho tri thức – bản đề xuất docs/frontend-handoff/assets/kb-view/kn-reading.css.
+   Áp cho mọi nơi dùng APP.knowledgeMd (ghi chú, kết quả tìm, Hướng dẫn sử dụng #/user-guide, khung chat agent). */
+.kn-wrap { grid-template-columns: 300px minmax(0, 1fr); }
+.kn-main { min-width: 0; padding: 24px 32px !important; }
+.kn-side { padding: 12px !important; }
+#ugMain { min-width: 0; padding: 24px 32px !important; }
+.kn-main > .spread, #ugMain > .spread { flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+.kn-main .kn-path { overflow-wrap: anywhere; }
+.hl-bar { flex-wrap: wrap; }
+.kn-body { max-width: 860px; font-size: 15px; line-height: 1.7; color: #263238; overflow-wrap: anywhere; }
+.kn-body > * + * { margin-top: 0; }
+.kn-body p { margin: 0 0 12px; }
+.kn-body h2 { font-size: 20px; margin: 28px 0 10px; padding-bottom: 6px; border-bottom: 1px solid #E8ECE5; }
+.kn-body h3 { font-size: 17px; margin: 22px 0 8px; }
+.kn-body h4 { font-size: 15px; margin: 18px 0 6px; }
+.kn-body code { background: #F0F3EE; border-radius: 4px; padding: 1px 5px; font-size: .9em; word-break: break-word; }
+.kn-body pre { background: #F6F8F4; border: 1px solid #E8ECE5; border-radius: 8px; padding: 12px 14px; overflow-x: auto; white-space: pre-wrap; font-size: 13px; line-height: 1.55; }
+.kn-body pre code { background: none; padding: 0; }
+.kn-body .table-wrap { max-width: 100%; overflow-x: auto; margin: 8px 0 16px; border: 1px solid #E8ECE5; border-radius: 8px; }
+.kn-body table { width: 100%; }
+.kn-body th, .kn-body td { white-space: normal; vertical-align: top; min-width: 90px; }
+.kn-body img { max-width: 100%; height: auto; }
+.kn-body hr { border: 0; border-top: 1px solid #E8ECE5; margin: 20px 0; }
+.kn-body blockquote { background: #F7FAF2; border-left-color: #91AF42; border-radius: 0 6px 6px 0; color: #37474F; }
+.kn-body ul ul, .kn-body ol ul, .kn-body ul ol, .kn-body ol ol { margin: 2px 0 4px; }
+.kn-img-miss { color: #78909C; font-size: .92em; }
+@media (max-width: 760px) { .kn-wrap { grid-template-columns: minmax(0, 1fr); } .kn-side { position: static; max-height: 46vh; } .kn-main, #ugMain { padding: 16px !important; } .kn-body { font-size: 14px; } }

@@ -442,19 +442,28 @@
   const DOC = { PO: 'scm-po', PR: 'scm-pr', GR: 'scm-gr', PN: 'scm-gr', PX: 'scm-issue', PA: 'log-complaint', ME: 'prod-batch', LO: 'scm-lot', KK: 'scm-stockcount', KH: 'crm-customer', KHB: 'crm-customer', NCC: 'scm-supplier', HD: 'crm-contract', TD: 'menu-menu' };
   const docRx = /\b(PO|PR|GR|PN|PX|PA|ME|LO|KK|KHB|KH|NCC|HD|TD)-[0-9A-Z]{2,}(?:-[0-9A-Z]+)*\b/g;
 
-  /** Markdown → HTML an toàn (thoát trước, dựng sau): tiêu đề, danh sách, bảng, đậm / nghiêng / code, [[liên kết]], mã chứng từ → link. */
+  /** Markdown → HTML an toàn (thoát trước, dựng sau): tiêu đề, danh sách (lồng 2 cấp), bảng, khối code ```, đường kẻ ---, ảnh nội bộ, đậm / nghiêng / code, [[liên kết]], mã chứng từ → link.
+   *  KB-VIEW-1: ảnh chỉ nhận đường dẫn tương đối trong kho (tải qua Knowledge/GetImage có kiểm quyền – APP.knImages); ảnh ngoài / tuyệt đối → chỉ hiện chú thích. */
   function md(src, notes) {
     const inline = s => esc(s)
+      .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m0, alt, url) => /^(https?:|data:|\/\/|\/)/i.test(url) || url.includes('..') ? `<span class="kn-img-miss">[ảnh${alt ? ': ' + alt : ''}]</span>` : `<img class="kn-img" data-kn-img="${url}" alt="${alt}">`)
       .replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<i>$2</i>')
       .replace(/\[\[([^\]|#]+)(?:[#|]([^\]]*))?\]\]/g, (m0, target, label) => {
         const t = target.trim(), n = (notes || []).find(x => x.title === t || x.path === t || x.path === t + '.md' || x.path.endsWith('/' + t + '.md') || x.id === t);
         return n ? `<a href="#/knowledge?path=${encodeURIComponent(n.path)}" class="kn-link">${esc(label || t)}</a>` : `<span class="kn-link missing" title="Chưa có ghi chú này">${esc(label || t)}</span>`;
       })
       .replace(docRx, code => { const scr = DOC[code.split('-')[0]]; return scr ? `<a href="#/${scr}?q=${encodeURIComponent(code)}" class="kn-doc" title="Mở chứng từ">${code}</a>` : code; });
+    const LIST = /^\s*([-*+]|\d+\.)\s+/, HR = /^\s*(-{3,}|\*{3,}|_{3,})\s*$/, FENCE = /^\s*```/;
     const lines = String(src || '').replace(/\r/g, '').split('\n'); let out = '', i = 0;
     while (i < lines.length) {
       const l = lines[i];
       if (/^\s*$/.test(l)) { i++; continue; }
+      if (FENCE.test(l)) { // khối code: giữ nguyên xuống dòng, chỉ thoát HTML
+        const code = []; i++;
+        while (i < lines.length && !FENCE.test(lines[i])) code.push(lines[i++]);
+        i++; out += `<pre><code>${esc(code.join('\n'))}</code></pre>`; continue;
+      }
+      if (HR.test(l)) { out += '<hr>'; i++; continue; }
       let m = l.match(/^(#{1,4})\s+(.*)$/);
       if (m) { const h = Math.min(6, m[1].length + 1); out += `<h${h}>${inline(m[2])}</h${h}>`; i++; continue; }
       if (/^\|/.test(l)) {
@@ -464,18 +473,35 @@
         out += `<div class="table-wrap"><table class="table dc-table"><thead><tr>${cells(body[0]).map(c => `<th>${inline(c)}</th>`).join('')}</tr></thead><tbody>${body.slice(1).map(r => `<tr>${cells(r).map(c => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
         continue;
       }
-      if (/^\s*([-*]|\d+\.)\s+/.test(l)) {
-        const ordered = /^\s*\d+\./.test(l); const items = [];
-        while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*([-*]|\d+\.)\s+/, ''));
-        out += `<${ordered ? 'ol' : 'ul'}>${items.map(x => `<li>${inline(x)}</li>`).join('')}</${ordered ? 'ol' : 'ul'}>`; continue;
+      if (LIST.test(l)) { // danh sách – lồng theo thụt đầu dòng (2 cấp; sâu hơn gộp vào cấp 2)
+        const ind = x => x.match(/^\s*/)[0].length, tag = x => (/^\s*\d+\./.test(x) ? 'ol' : 'ul'), text = x => inline(x.replace(LIST, ''));
+        const block = [lines[i++]]; // gạch đầu dòng ↔ đánh số ở cùng cấp → danh sách mới
+        while (i < lines.length && LIST.test(lines[i]) && !(ind(lines[i]) <= ind(block[0]) && tag(lines[i]) !== tag(block[0]))) block.push(lines[i++]);
+        const base = ind(block[0]); let html = `<${tag(block[0])}>`, open = false, sub = null;
+        for (const x of block) {
+          if (open && ind(x) >= base + 2) { if (!sub) { sub = tag(x); html += `<${sub}>`; } html += `<li>${text(x)}</li>`; continue; }
+          if (sub) { html += `</${sub}>`; sub = null; }
+          if (open) html += '</li>';
+          html += `<li>${text(x)}`; open = true;
+        }
+        if (sub) html += `</${sub}>`;
+        out += html + (open ? '</li>' : '') + `</${tag(block[0])}>`; continue;
       }
       if (/^>\s?/.test(l)) { const q = []; while (i < lines.length && /^>\s?/.test(lines[i])) q.push(lines[i++].replace(/^>\s?/, '')); out += `<blockquote>${inline(q.join(' '))}</blockquote>`; continue; }
-      const para = []; while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|\||\s*([-*]|\d+\.)\s|>)/.test(lines[i])) para.push(lines[i++]);
+      const para = []; while (i < lines.length && lines[i].trim() && !/^(#{1,4}\s|\||>)/.test(lines[i]) && !LIST.test(lines[i]) && !HR.test(lines[i]) && !FENCE.test(lines[i])) para.push(lines[i++]);
       out += `<p>${inline(para.join(' '))}</p>`;
     }
     return out;
   }
   APP.knowledgeMd = md;
+  /** KB-VIEW-1: nạp ảnh nhúng của 1 ghi chú (img[data-kn-img]) qua Knowledge/GetImage – không có quyền / không thấy → chú thích. */
+  APP.knImages = (box, notePath) => box.querySelectorAll('img[data-kn-img]').forEach(img => {
+    const src = img.getAttribute('data-kn-img'); img.removeAttribute('data-kn-img');
+    Store.blob('Knowledge/GetImage', { note: notePath, src }).then(b => {
+      if (b) img.src = URL.createObjectURL(b);
+      else img.replaceWith(Object.assign(document.createElement('span'), { className: 'kn-img-miss', textContent: '[ảnh' + (img.alt ? ': ' + img.alt : '') + ' – không mở được]' }));
+    });
+  });
 
   const TYPE = { sop: 'SOP', 'su-co': 'Sự cố', 'bai-hoc': 'Bài học', 'bao-cao': 'Báo cáo', 'quyet-dinh': 'Quyết định', 'ho-so': 'Hồ sơ', 'nhat-ky': 'Nhật ký', 'huong-dan': 'Hướng dẫn',
     // AI-22.2 (D-141): loại tài liệu gốc (tầng Lưu trữ).
@@ -554,13 +580,14 @@
       if (!main.isConnected) return;
       if (!x.ok || !x.data) { main.innerHTML = `<div class="notice warn">${esc(x.message || 'Không mở được ghi chú')}</div>`; return; }
       const n = x.data;
-      main.innerHTML = `<div class="spread"><div><div class="muted small">${esc(n.path)}</div><h2 style="margin:4px 0">${esc(n.title)}</h2></div>
+      main.innerHTML = `<div class="spread"><div style="min-width:0"><div class="muted small kn-path">${esc(n.path)}</div><h2 style="margin:4px 0">${esc(n.title)}</h2></div>
           <div class="row-flex" style="gap:6px">${n.canEdit && SOPT.includes(n.type) && /^nh[aá]p$/i.test(n.status || '') ? `<button class="btn sm orange" id="knSubmit">Gửi duyệt</button>` : ''}${n.canEdit && SOPT.includes(n.type) && /hi[eệ]u l[uự]c/i.test(n.status || '') ? `<button class="btn sm" id="knVer">${I('plus')} Phiên bản mới</button>` : ''}${n.canEdit && !/ch[oờ] duy[eệ]t/i.test(n.status || '') && !(SOPT.includes(n.type) && /hi[eệ]u l[uự]c/i.test(n.status || '')) ? `<button class="btn sm" id="knEdit">${I('edit')} Sửa</button>` : ''}${n.canDownload ? `<button class="btn sm primary" id="knDl">${I('down')} Tải file gốc</button>` : ''}${n.canArchive ? `<button class="btn sm" id="knArc">Lưu trữ</button>` : ''}${n.fileName && n.canEdit ? `<button class="btn sm" id="knAcc">Nhật ký truy cập</button>` : ''}<button class="btn sm" id="knHist">${I('history')} Lịch sử</button></div></div>
         <div class="row-flex mb" style="gap:6px;flex-wrap:wrap">${chip(typeName(n.type))}${chip(n.status || '', /hi[eệ]u l[uự]c/i.test(n.status || '') ? 'green' : '')}${chip('Hiệu lực từ ' + U.date(n.validFrom))}${n.needsReview ? chip('Quá hạn rà soát ' + U.date(n.reviewBy), 'orange') : chip('Rà soát trước ' + U.date(n.reviewBy))}${chip(n.confidentiality || '')}${n.readOnly ? chip('Tự sinh – chỉ đọc', 'blue') : ''}</div>
         ${n.fileName ? `<div class="notice ${n.canDownload ? 'info' : 'warn'} mb">${I('file')}<div><b>Tệp gốc:</b> ${esc(n.fileName)}${n.meta && n.meta.so_hieu ? ' · số hiệu ' + esc(n.meta.so_hieu) : ''}${n.meta && n.meta.retain_until ? ' · lưu giữ đến ' + esc(U.date(n.meta.retain_until)) : ''}${n.canDownload ? '' : ' – cần quyền Xuất của vùng để tải file gốc'}</div></div>` : ''}
         ${n.refs && n.refs.length ? `<div class="small mb">Liên quan: ${md(n.refs.join(', '), allNotes()).replace(/^<p>|<\/p>$/g, '')}</div>` : ''}
         <article class="kn-body">${md(n.body, allNotes())}</article>
         <div class="kn-back mt"><h4>Liên kết ngược</h4>${(n.listBacklink || []).length ? n.listBacklink.map(b => `<a href="#/knowledge?path=${encodeURIComponent(b.path)}" class="kn-link">${esc(b.title)}</a>`).join(' · ') : '<span class="muted small">Chưa có ghi chú nào liên kết tới đây.</span>'}</div>`;
+      APP.knImages(main, n.path); // KB-VIEW-1: ảnh nhúng qua API có kiểm quyền
       if (/^hdsd$/i.test(n.type || '') && APP.helpGuidePage) APP.helpGuidePage(main, n); // AI-22.3: Mở màn / In / Hỏi Vivi + mục lục
       const e = main.querySelector('#knEdit'); if (e) e.onclick = () => editor(st.tree.find(t => t.code === n.folder) || { code: n.folder, name: n.folder }, n);
       // AI-12 (D-133): SOP / hướng dẫn / quyết định – Nháp → Gửi duyệt (Phê duyệt › Duyệt SOP); Hiệu lực → Phiên bản mới (bản cũ giữ tới khi bản mới được duyệt, rồi Lưu trữ).

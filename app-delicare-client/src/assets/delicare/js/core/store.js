@@ -370,6 +370,8 @@
       return HOST.download(path + (q ? '?' + q : ''), json).then(r => { if (!r.ok) toast(`<b>${UTIL.esc(path)}</b>: ${UTIL.esc(r.message || 'Lỗi API')}`, 'err'); return r; })
         .catch(e => { const m = HOST.errorText(e); toast(`<b>${UTIL.esc(path)}</b>: ${UTIL.esc(m)}`, 'err'); return { ok: false, message: m }; });
     },
+    /** KB-VIEW-1: tệp → Blob kèm token (ảnh trong tài liệu kho); DEMO / lỗi / từ chối → null (không báo lỗi). */
+    blob(path, params) { if (mode !== 'api' || !HOST || !HOST.blob) return Promise.resolve(null); const q = qs(params); return HOST.blob(path + (q ? '?' + q : '')); },
     get isLive() { return mode === 'api' && !!HOST; },
     // ---- MA-1 (D-63): quy tắc mã ----
     loadCodeRules,

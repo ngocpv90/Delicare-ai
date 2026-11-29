@@ -151,6 +151,7 @@
       // bỏ chú thích máy (<!-- MENU5:BEGIN … -->) và tiêu đề # trùng tên hướng dẫn (đã có ở đầu trang)
       const body = String(n.body || '').replace(/<!--[\s\S]*?-->/g, '').replace(/^\s*#\s+(.+)\r?\n/, (m0, t) => t.trim() === String(n.title || '').trim() ? '' : m0);
       main.innerHTML = `<h2 style="margin:0 0 10px">${esc(n.title)}</h2><article class="kn-body">${APP.knowledgeMd ? APP.knowledgeMd(body, []) : esc(body)}</article>`;
+      if (APP.knImages) APP.knImages(main, n.path);
       APP.helpGuidePage(main, n);
     });
   });
