@@ -175,16 +175,28 @@ Nhóm **Điều hành** nay gồm: **Bảng điều hành · Chỉ số kinh doa
 
 Tab thứ 4 của **Bảng điều hành**, chỉ **CEO, COO, FIN-IT, Kế toán (FIN-ACC)** thấy (mục quyền ẩn `dash-pl`; người khác không có tab, API bị từ chối). Tháng = **tháng của ngày đang chọn** ở bộ lọc chung; ô Ca mờ.
 
-- **Hai lớp số:** **Tạm tính** (Delicare tự tính, cập nhật hằng ngày khi kỳ còn mở) và **Chính thức · AMIS** (có sau khi Kế toán nhập sổ AMIS của tháng – RPT-1.2). Mỗi thẻ ghi rõ lớp; thẻ AMIS chưa có số ghi **"Chờ số AMIS"**.
-- **Thẻ chỉ số** (so tháng trước + cùng kỳ năm trước, ▲ / ▼ màu theo tốt / xấu): Doanh thu · Số suất · Nguyên vật liệu · Bao bì · % NVL / doanh thu · Lãi gộp theo NVL (Tạm tính) · Lợi nhuận gộp · Chi phí bán hàng & quản lý · Lợi nhuận trước thuế (Chính thức). Doanh thu, NVL, % NVL **trùng số tab Giá vốn & lãi gộp**. Bao bì = phiếu xuất bao bì theo định mức (ACC-6).
-- **Doanh thu theo khách × bữa** (Sáng / Trưa / Tối / Đêm): khách chưa xác nhận bảng kê tháng gắn nhãn **"chưa xác nhận"** (số từ đơn × đơn giá hợp đồng). Hiện theo khách – chưa gộp nhóm khách (SGC, Vinalpha, Vin) vì dữ liệu khách chưa có quan hệ cha – con (GAP-RPT-01 chờ duyệt).
-- **Nguyên vật liệu theo nhóm**: xuất kho × giá lô theo nhóm nguyên liệu (không gồm bao bì), tháng này so tháng trước; **Pareto** (% lũy kế – dòng đậm là nhóm trong 80 % chi phí); bảng **12 tháng**. Hiện 12 nhóm lớn nhất + dòng "N nhóm khác".
-- Đơn vị **triệu đồng (trđ, 1 chữ số thập phân)** – rê chuột lên số xem số đầy đủ.
+#### Bố cục tab (RPT-2, D-148 – 29/11/2026)
+
+Tab gồm 5 khối; màn 1440 thấy trọn 3 khối đầu không cần cuộn:
+
+1. **Thanh điều khiển** (một hàng): tiêu đề *Kết quả kinh doanh · tháng MM/yyyy* + mô tả so sánh · công tắc **Chính thức · AMIS / Tạm tính** – **áp cho cả tab** (thẻ, bảng, cột phải, xu hướng) và **giữ nguyên khi mở lại tab trong cùng phiên đăng nhập** · nhãn *Kỳ đã khóa / đang mở · đã / chưa nhập sổ AMIS* · nút **Thao tác ▾**: *Nhập sổ AMIS* (chỉ người có quyền Nhập – Kế toán), *Xem số AMIS tháng*, *Quy tắc phân loại*, *Xuất Excel*, *In PDF* (người có quyền Xuất). Bấm ra ngoài hoặc Esc để đóng menu.
+2. **6 thẻ chỉ số**, mỗi thẻ có giá trị (trđ), **đường 12 tháng thu nhỏ**, **± so tháng trước** và **± cùng kỳ** năm trước (xanh = tốt, đỏ = xấu; chi phí tăng = đỏ; biên lợi nhuận so theo **điểm %**).
+   - Lớp **Chính thức**: Doanh thu · Giá vốn hàng bán · Lợi nhuận gộp · CP bán hàng & quản lý · Lợi nhuận trước thuế · Biên LN trước thuế. Chưa nhập sổ tháng → thẻ ghi **"Chờ số AMIS"** kèm gợi ý *Thao tác ▾ › Nhập sổ AMIS*.
+   - Lớp **Tạm tính**: Doanh thu · Nguyên vật liệu · Lãi gộp theo NVL · % NVL / doanh thu · Bao bì · Số suất (Doanh thu, NVL, % NVL **trùng số tab Giá vốn & lãi gộp**; bao bì = phiếu xuất bao bì theo định mức ACC-6).
+3. **Báo cáo kết quả kinh doanh – một bảng**: cột *Chỉ tiêu · Tháng · % DT · Tháng trước · ± so tháng trước · Lũy kế năm · % DT*. Dòng tổng in đậm, **Lợi nhuận trước thuế** tô nổi. Bấm **▸** (hoặc Enter) ở *Giá vốn hàng bán* → 621 / 622 / 627, bấm tiếp ▸ ở 621 / 627 → khoản mục; tương tự *Chi phí bán hàng & quản lý* (641 / 642) và *Thu nhập − chi phí khác* (711 / 811). Nút **Mở tất cả chi tiết / Thu gọn chi tiết**. Chân bảng: **ROA / ROE tháng** và **quy năm**. Lớp Tạm tính: bảng rút gọn (doanh thu, NVL, lãi gộp theo NVL, bao bì, % NVL / DT, số suất).
+   - **Cột phải**: *Nhận xét tháng* · *Đối chiếu số liệu* · *Cơ cấu giá vốn* (thanh 100 % + 6 khoản lớn: NVL trực tiếp, nhân công, các khoản 627 …; lớp Tạm tính: cơ cấu nguyên vật liệu theo nhóm). Màn hẹp: cột phải xuống dưới bảng.
+4. **Xu hướng** – một biểu đồ: cột Doanh thu + Giá vốn (trục trái), đường Lợi nhuận trước thuế (trục phải). Nút **Giá trị / Tỷ lệ** (Tỷ lệ: biên lợi nhuận gộp, % CP bán hàng & quản lý / DT, biên LN trước thuế) và **12 tháng / Theo quý** (quý chưa đủ 3 tháng ghi "(n th)" – thay bảng theo quý cũ). Rê chuột xem số đủ; **Xem bảng số** dưới biểu đồ.
+5. **Phân tích chi tiết** dạng tab:
+   - **Doanh thu theo khách**: thanh cơ cấu bữa (Sáng / Trưa / Tối / Đêm) trong dòng, suất, doanh thu, % tổng, ± so tháng trước ("mới" = tháng trước chưa có); khách chưa xác nhận bảng kê gắn nhãn **"chưa xác nhận"**. Hiện theo khách – chưa gộp nhóm (GAP-RPT-01 chờ duyệt).
+   - **Nguyên vật liệu theo nhóm**: thanh đậm = tháng này, nhạt = tháng trước, ±, **% lũy kế** (Pareto – dòng mờ là ngoài 80 % chi phí); 12 nhóm lớn + "N nhóm khác". Nút **Xem 12 tháng** mở bảng 12 tháng **màu nhiệt** (càng đậm càng tốn).
+   - **Cơ cấu giá vốn**: từng khoản mục (tài khoản, thanh %, % giá vốn, % doanh thu) – có sau khi nhập sổ AMIS.
+
+Đơn vị **triệu đồng (trđ, 1 chữ số thập phân)** – rê chuột lên số xem số đầy đủ. Bỏ so với bản cũ: 12 biểu đồ nhỏ, nút Tháng / Lũy kế, bảng theo quý, biểu đồ tròn doanh thu theo bữa, ghi chú AMIS cuối trang.
 
 ### Nhập sổ AMIS – số Chính thức (RPT-1.2)
 
 - **Ai:** Kế toán (FIN-ACC – quyền Nhập + Sửa mục Kết quả kinh doanh). CEO / COO / FIN-IT chỉ xem.
-- Tab **Kết quả kinh doanh** → **Nhập sổ AMIS** → chọn **cùng lúc** các tệp Excel xuất từ AMIS: *Sổ chi tiết các tài khoản* 511, 621, 622, 627, 641, 642, 711, 811 (mỗi tài khoản 1 tệp, giữ nguyên mẫu AMIS) + *Báo cáo tài chính* (sheet **B01-DN**) → **Nhập**. Tháng lấy từ dòng "Tháng 8 năm 2026" trong sổ; chứng từ khác tháng → báo lỗi, không ghi.
+- Tab **Kết quả kinh doanh** → **Thao tác ▾ › Nhập sổ AMIS** → chọn **cùng lúc** các tệp Excel xuất từ AMIS: *Sổ chi tiết các tài khoản* 511, 621, 622, 627, 641, 642, 711, 811 (mỗi tài khoản 1 tệp, giữ nguyên mẫu AMIS) + *Báo cáo tài chính* (sheet **B01-DN**) → **Nhập**. Tháng lấy từ dòng "Tháng 8 năm 2026" trong sổ; chứng từ khác tháng → báo lỗi, không ghi.
 - Cách tính (khớp báo cáo kế toán): Doanh thu = PS Có 511 · Giá vốn hàng bán = PS Nợ 621 + 622 + 627 · CP bán hàng & quản lý = PS Nợ 641 + 642 · Thu nhập / chi phí khác = 711 / 811 · bỏ bút toán kết chuyển (911, 154). Lợi nhuận gộp = DT − GVHB; Lợi nhuận thuần = LN gộp − CP bán hàng & quản lý; **Lợi nhuận trước thuế** = LN thuần + TN khác − CP khác. ROA / ROE **theo tháng** = LN trước thuế ÷ bình quân (đầu + cuối kỳ) tổng tài sản (mã 280) / vốn chủ sở hữu (mã 400).
 - **Nhập lại** cùng tháng = ghi đè số của các tài khoản có trong lần nhập (không nhân đôi); có thể nhập riêng 1 sổ để sửa.
 - **Số AMIS tháng**: xem các chỉ tiêu, chi tiết khoản mục từng tài khoản, **dòng chưa phân loại** (đang tính vào "khác").
@@ -193,20 +205,20 @@ Tab thứ 4 của **Bảng điều hành**, chỉ **CEO, COO, FIN-IT, Kế toán
 
 ### Báo cáo kết quả kinh doanh đầy đủ (RPT-1.3)
 
-- Ngay dưới các thẻ chỉ số: khung **Báo cáo kết quả kinh doanh** – công tắc **Tháng | Lũy kế năm** và **Chính thức · AMIS | Tạm tính**.
+- *(Từ RPT-2 bố cục đổi như mục "Bố cục tab" ở trên: tháng + lũy kế trên một bảng, xu hướng một biểu đồ, cơ cấu giá vốn ở cột phải + tab. Nội dung số liệu dưới đây giữ nguyên.)*
 - **Chính thức**: bảng KQKD theo bố cục báo cáo kế toán – Doanh thu bán hàng (theo bữa) · Giá vốn hàng bán (Nguyên vật liệu trực tiếp theo nhóm, Nhân công trực tiếp, Chi phí sản xuất chung theo khoản mục) · **Lợi nhuận gộp** · **Chi phí bán hàng & quản lý** (bán hàng, quản lý doanh nghiệp) · **Lợi nhuận thuần** · Thu nhập / chi phí khác · **Lợi nhuận trước thuế** · ROA / ROE theo tháng; cột % doanh thu, tháng trước. Bảng **theo quý** (quý chưa đủ 3 tháng ghi số tháng). **12 biểu đồ xu hướng** 12 tháng (doanh thu, giá vốn, lợi nhuận gộp, chi phí, lợi nhuận thuần / trước thuế, % giá vốn / doanh thu, các biên lợi nhuận, ROA, ROE). **Cơ cấu giá vốn** tháng (biểu đồ tròn + bảng).
 - **Tạm tính**: biểu đồ 12 tháng các số Delicare tự tính (doanh thu, nguyên vật liệu, lãi gộp theo NVL, % NVL / DT, bao bì, số suất) – chụp hằng đêm.
 - Lịch sử 01 – 08/2026 đã nạp sẵn từ báo cáo kế toán (công cụ `tools/rpt1`, IT chạy một lần); từ tháng 9 Kế toán **Nhập sổ AMIS** mỗi tháng.
 
 ### Nhận xét tự động + xuất file (RPT-1.4)
 
-- Đầu khung **Báo cáo kết quả kinh doanh**: **Nhận xét tự động** (✓ tốt · ⚠ cần chú ý · • thông tin): doanh thu tăng / giảm so tháng trước và cùng kỳ, giá vốn tăng nhanh hơn doanh thu, % giá vốn / doanh thu, lợi nhuận trước thuế và biên lợi nhuận, **3 khoản chi phí tăng mạnh nhất**. Chưa có số AMIS → nhận xét theo số tạm tính (doanh thu, % NVL / doanh thu, nhóm NVL tăng mạnh).
+- Khung **Nhận xét tháng** (cột phải): **Nhận xét tự động** (✓ tốt · ⚠ cần chú ý · • thông tin): doanh thu tăng / giảm so tháng trước và cùng kỳ, giá vốn tăng nhanh hơn doanh thu, % giá vốn / doanh thu, lợi nhuận trước thuế và biên lợi nhuận, **3 khoản chi phí tăng mạnh nhất**. Chưa có số AMIS → nhận xét theo số tạm tính (doanh thu, % NVL / doanh thu, nhóm NVL tăng mạnh).
 - Ngưỡng ở cấu hình `BusinessRules:Pl` (IT / Kế toán đề xuất chỉnh): doanh thu đổi ≥ 5 % mới nêu; giá vốn nhanh hơn doanh thu ≥ 2 điểm %; khoản chi phí tăng ≥ 20 % và ≥ 10 triệu; biên lợi nhuận trước thuế < 5 %; % NVL / doanh thu (tạm tính) > 55 %.
 - **Xuất Excel** / **In PDF** (người có quyền Xuất – CEO, COO, FIN-IT, Kế toán): báo cáo KQKD tháng + lũy kế (% doanh thu), nhận xét, thẻ chỉ số, trang 2 theo quý; tên tệp `Ket-qua-kinh-doanh-<yyyy-MM>`.
 
 ### Đối chiếu số liệu + ROA / ROE quy năm (RPT-1.5, 28/11/2026)
 
-- Dưới khung Nhận xét: **Đối chiếu số liệu tháng** (có khi đã nhập sổ AMIS) – hệ thống tự soát thay các kiểm tay trên file Excel:
+- Khung **Đối chiếu số liệu** (cột phải, dưới Nhận xét) (có khi đã nhập sổ AMIS) – hệ thống tự soát thay các kiểm tay trên file Excel:
   - **Thiếu sổ** 511 / 621 / 622 / 627 / 641 / 642 → chưa đủ để tính giá vốn / lợi nhuận.
   - **Doanh thu (TK 511) chưa xếp được vào bữa** (vd diễn giải lạ "Doanh thu 817 suất cơm…") – vẫn tính vào tổng doanh thu, nhưng cần thêm quy tắc phân loại.
   - Phần **"khác / chưa phân loại"** của 621 / 627 / 641 / 642 từ **15 %** số của tài khoản → thêm quy tắc phân loại.
