@@ -23,6 +23,7 @@
     if (!Store.isLive) return base(el, f, p);
     // Mở từ menu / link: theo ?id= (link cũ #/adm-permission?g= cũng về đây); vẽ lại trong trang (re) giữ trạng thái.
     if (!p || !p._re) { const id = (p && p.id) || null; if (id !== st.id) { st.id = id; st.tab = (p && p.tab) || 'role'; st.draft.clear(); } }
+    if (p && !p._re && p.rq !== undefined) { st.rq = p.rq; st.tab = p.tab || 'role'; } // UI-6.53.2: Cấu hình menu › Mở ma trận quyền – lọc theo mục
     const re = () => APP.SCREENS['adm-usergroup'](el, f, { _re: 1 });
     const perm = Store.perm('adm-usergroup'), canEdit = perm.edit !== false, canAdd = perm.add !== false, canDel = perm.delete !== false;
     Promise.all([Store.ensure('UserGroup'), Store.loadRefLists()]).then(() => st.id ? detail(el, f, re, canEdit, canDel) : list(el, f, re, canAdd));

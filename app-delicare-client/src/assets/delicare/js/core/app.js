@@ -55,7 +55,8 @@
     APP._navIds = db ? new Set(db.flatMap(g => g.items.map(i => i.f.id))) : null;
     // MENU-5 (D-79): nhóm 1 mục cùng tên ("Việc của tôi") hiện thành 1 dòng bấm thẳng, không mở / đóng.
     const single = (g, items) => items.length === 1 && items[0].label === g;
-    nav.innerHTML = list.map(({ name: g, items }) => single(g, items) ? `<li class="dc-group dc-single" data-g="${esc(g)}"><a class="ai-icon" href="${APP.href(items[0].link || items[0].f.id)}" data-nav="${esc(items[0].link || items[0].f.id)}" title="${esc(g)}"><div class="menu-icon">${I(U.GROUP_ICON[g] || 'clipboard')}</div><span class="nav-text ms-2 me-1">${esc(g)}</span>${(items[0].link || items[0].f.id) === 'wf-inbox' ? '<span class="badge badge-sm badge-secondary ms-auto" id="inboxCount"></span>' : ''}</a></li>` : `<li class="dc-group" data-g="${esc(g)}"><a class="has-arrow ai-icon" href="javascript:void(0)" aria-expanded="false"><div class="menu-icon">${I(U.GROUP_ICON[g] || 'clipboard')}</div><span class="nav-text ms-2 me-1">${esc(g)}</span></a><ul class="mm-collapse" aria-expanded="false">${items.map(({ f, label, link }) => `<li><a href="${APP.href(link || f.id)}" data-nav="${esc(link || f.id)}" title="${esc(label)}">${esc(label)}${f.st === 'GAP' && !Store.isLive ? '<i class="gap-dot">GAP</i>' : ''}${(link || f.id) === 'wf-inbox' ? `<span class="badge badge-sm badge-secondary ms-2" id="inboxCount"></span>` : ''}</a></li>`).join('')}</ul></li>`).join('');
+    const gIcon = (g, icon) => (icon && U.hasIcon(icon) ? icon : U.GROUP_ICON[g] || 'clipboard'); // UI-6.53.2: biểu tượng nhóm chọn ở Cấu hình menu (ObjectMenu.IconName)
+    nav.innerHTML = list.map(({ name: g, items, icon }) => single(g, items) ? `<li class="dc-group dc-single" data-g="${esc(g)}"><a class="ai-icon" href="${APP.href(items[0].link || items[0].f.id)}" data-nav="${esc(items[0].link || items[0].f.id)}" title="${esc(g)}"><div class="menu-icon">${I(gIcon(g, icon))}</div><span class="nav-text ms-2 me-1">${esc(g)}</span>${(items[0].link || items[0].f.id) === 'wf-inbox' ? '<span class="badge badge-sm badge-secondary ms-auto" id="inboxCount"></span>' : ''}</a></li>` : `<li class="dc-group" data-g="${esc(g)}"><a class="has-arrow ai-icon" href="javascript:void(0)" aria-expanded="false"><div class="menu-icon">${I(gIcon(g, icon))}</div><span class="nav-text ms-2 me-1">${esc(g)}</span></a><ul class="mm-collapse" aria-expanded="false">${items.map(({ f, label, link }) => `<li><a href="${APP.href(link || f.id)}" data-nav="${esc(link || f.id)}" title="${esc(label)}">${esc(label)}${f.st === 'GAP' && !Store.isLive ? '<i class="gap-dot">GAP</i>' : ''}${(link || f.id) === 'wf-inbox' ? `<span class="badge badge-sm badge-secondary ms-2" id="inboxCount"></span>` : ''}</a></li>`).join('')}</ul></li>`).join('');
     nav.querySelectorAll('li.dc-group:not(.dc-single) > a').forEach(a => a.onclick = () => openGroup(a.parentElement, !a.nextElementSibling.classList.contains('mm-show')));
     markNav(APP.current);
     updateCounts();
@@ -110,7 +111,7 @@
     // APR-1.1 (D-81 a): mọi mục "Phê duyệt › …" (wf-inbox?type=…) và "Hộp phê duyệt" cũ KHÔNG lên sidebar / tìm kiếm (DB giữ – là quyền duyệt);
     // thay bằng 1 mục "Phê duyệt" (màn tổng) trong nhóm Điều hành dưới Bảng điều hành (D-93) cho người có quyền duyệt / xem hộp chung / đã gửi yêu cầu.
     const skip = link => { const id = link.split('?')[0]; return (link === id && (CHILD.has(id) || HIDDEN_LIVE.has(id))) || id === 'wf-inbox' || /^bot-/.test(id) || (id === 'knowledge' && link !== id); }; // AI-6: mục quyền thư mục kho (knowledge?folder=…) không lên sidebar
-    const out = menu.map(g => ({ name: g.name, items: g.items.filter(i => !skip(i.link)).filter(i => !used.has(i.link)).map(i => {
+    const out = menu.map(g => ({ name: g.name, icon: g.icon, items: g.items.filter(i => !skip(i.link)).filter(i => !used.has(i.link)).map(i => {
       used.add(i.link); const id = i.link.split('?')[0]; used.add(id);
       // Mục DB có mà FE chưa có màn: đăng ký màn giữ chỗ để bấm vào không rơi về trang tổng quan.
       if (!FN[id]) { FN[id] = { id, fn: i.name, name: i.name, grp: g.name, ph: '', types: [], table: null, rel: [], st: 'MAPPED', note: '' }; SCREENS[id] = (el, f) => { el.innerHTML = APP.header(f, '', { noNote: true }) + `<div class="card panel empty">${I('clipboard')}<h2 class="mt">Mục này chưa có màn hình trên giao diện</h2><p class="muted">Mục menu được cấu hình trong hệ thống nhưng giao diện chưa có màn hình tương ứng.</p></div>`; }; }
@@ -632,6 +633,21 @@
     }), 300);
   }
   APP._buildNav = () => buildNav(); APP._setUserUi = () => setUserUi();
+  // UI-6.53.3: sau khi lưu Cấu hình menu – tải lại menu của chính người lưu (User/GetCurrent) rồi dựng lại sidebar, không cần tải lại trang.
+  APP.reloadNav = () => (Store.isLive && window.DC_HOST && typeof DC_HOST.reloadMenu === 'function' ? DC_HOST.reloadMenu() : Promise.resolve(false)).then(ok => { buildNav(); return ok; }, () => false);
+  // UI-6.53.1: mục là tab / bảng con của màn khác (không lên sidebar) – màn Cấu hình menu lồng dưới màn cha.
+  APP.isChild = id => CHILD.has(id); APP.isHiddenLive = id => HIDDEN_LIVE.has(id);
+  // UI-6.53.3: màn có thay đổi chưa lưu đặt APP.leaveGuard = () => 'lời nhắc' (hoặc null) – đổi màn / đóng trang sẽ hỏi xác nhận.
+  APP.leaveGuard = null;
+  let guardHash = null, guardSkip = false;
+  function guardedRoute() {
+    if (guardSkip) { guardSkip = false; return; }
+    const msg = typeof APP.leaveGuard === 'function' ? APP.leaveGuard() : null, cur = APP.current, next = location.hash;
+    const nextId = (next.startsWith(APP.base()) ? next.slice(APP.base().length) : next.replace(/^#\/?/, '')).split('?')[0];
+    if (!msg || !guardHash || nextId === cur) { if (!msg) { APP.leaveGuard = null; APP.leaveDiscard = null; } guardHash = next; route(); return; }
+    guardSkip = true; location.hash = guardHash; // ở lại màn, hỏi
+    UI.confirm(msg, () => { if (typeof APP.leaveDiscard === 'function') APP.leaveDiscard(); APP.leaveGuard = null; APP.leaveDiscard = null; guardHash = next; location.hash = next; }, { ok: 'Rời màn, bỏ thay đổi', danger: true });
+  }
   // Gỡ toàn bộ sự kiện gắn vào document/window – Angular gọi khi rời màn hình chính (đăng xuất).
   const docHandlers = [];
   const onDoc = (target, ev, fn, cap) => { target.addEventListener(ev, fn, !!cap); docHandlers.push([target, ev, fn, !!cap]); };
@@ -669,7 +685,8 @@
     if (Store.isLive && (window.DC_HOST.user || {}).mustChangePassword) { changePassword(true); return; }
     // Chuông cảnh báo: hỏi lại mỗi 60 giây khi người dùng đứng yên trên một màn hình.
     if (Store.isLive) alertTimer = setInterval(() => { if (!document.hidden) pullAlerts(); }, ALERT_TTL);
-    onDoc(window, 'hashchange', route);
+    onDoc(window, 'hashchange', guardedRoute); guardHash = location.hash;
+    onDoc(window, 'beforeunload', e => { if (typeof APP.leaveGuard === 'function' && APP.leaveGuard()) { e.preventDefault(); e.returnValue = ''; } });
     // Dò API của mọi màn hình trước khi vẽ màn đầu tiên: backend đang nối thiếu controller nào thì ẩn menu của nó.
     // Vẽ màn hình đầu tiên NGAY; dò API chạy nền, xong thì dựng lại menu (và vẽ lại nếu màn đang xem thuộc bảng vừa bị ẩn).
     route();

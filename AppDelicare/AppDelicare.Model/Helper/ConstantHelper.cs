@@ -269,6 +269,13 @@
             public static readonly string MenuMaxTwoLevels = "Menu chỉ có 2 cấp: không thể đặt mục này dưới một mục cấp 2";
             public static readonly string MenuHasChildren = "Mục menu đang có mục con nên phải là mục cấp 1 (không chọn mục cha)";
             public static readonly string MenuParentNotFound = "Không tìm thấy mục menu cha";
+            // UI-6.53.3 (D-144): Cấu hình menu – lưu một lần.
+            public static readonly string MenuBatchEmpty = "Không có thay đổi nào để lưu";
+            public static readonly string MenuBatchDuplicate = "Một mục menu xuất hiện 2 lần trong cùng lần lưu";
+            public static readonly string MenuNameRequired = "Tên hiển thị không được để trống (mục {0})";
+            public static readonly string MenuGroupNoParent = "\"{0}\" là nhóm menu cấp 1 – không đặt vào nhóm khác được";
+            public static readonly string MenuIconInvalid = "Biểu tượng \"{0}\" không hợp lệ (chỉ chữ thường, số, dấu -)";
+            public static readonly string MenuBatchSaved = "Đã lưu {0} mục menu";
             public static readonly string ParentCycle = "Đơn vị cha không được là chính nó hoặc đơn vị con của nó";
             public static readonly string AlreadyResolved = "Xung đột này đã được xử lý";
             public static readonly string ResolutionNoteRequired = "Ghi chú xử lý là bắt buộc (tối đa 1000 ký tự)";

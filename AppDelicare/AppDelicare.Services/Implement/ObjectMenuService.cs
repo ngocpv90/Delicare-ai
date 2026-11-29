@@ -16,7 +16,7 @@ using System.Net;
 
 namespace AppDelicare.Services.Implement
 {
-    public class ObjectMenuService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
+    public partial class ObjectMenuService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
         , IPermissionService permissionService) : IObjectMenuService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
@@ -335,6 +335,7 @@ namespace AppDelicare.Services.Implement
                         roots.Add(m);
                     }
                 }
+                await FillViewGroupsAsync(menus);
                 return Result<List<ObjectMenuTreeModel>>.Success(roots, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)

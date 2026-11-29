@@ -21,6 +21,8 @@ export interface HostMenuItem {
 }
 export interface HostMenuGroup {
   name: string;
+  /** UI-6.53.2: biểu tượng nhóm chọn ở Cấu hình menu (ObjectMenu.IconName); trống = biểu tượng mặc định theo tên nhóm. */
+  icon?: string | null;
   items: HostMenuItem[];
 }
 
@@ -38,6 +40,8 @@ export interface DelicareHost {
   /** KB-VIEW-1: đọc tệp kèm token (ảnh trong tài liệu kho) – trả Blob, không lưu xuống máy; từ chối / lỗi → null. */
   blob(path: string): Promise<Blob | null>;
   perm(screenId: string): ScreenPermission;
+  /** UI-6.53.3: tải lại menu + quyền của người đang đăng nhập (User/GetCurrent) sau khi lưu Cấu hình menu – true nếu đã cập nhật. */
+  reloadMenu(): Promise<boolean>;
   errorText(error: any): string;
   logout(): void;
 }
@@ -49,31 +53,41 @@ const FULL: ScreenPermission = { access: true, add: true, edit: true, del: true,
 
 export function createDelicareHost(http: HttpClient, user: User | null, logout: () => void): DelicareHost {
   // listMenu (UserRole × ObjectMenu của nhóm): cấp 1 + cấp 2. MetaLink theo spec = '#/<screen-id>'.
-  const menus: any[] = (user?.listMenu ?? []).flatMap((x: any) => [x, ...(x.children ?? [])]);
   const byLink = new Map<string, any>();
-  menus.forEach((m) => {
-    const link = String(m.metaLink ?? '').trim();
-    if (link) {
-      byLink.set(link.replace(/^#\//, ''), m);
-    }
-  });
+  const indexLinks = (listMenu: any[]) => {
+    byLink.clear();
+    listMenu.flatMap((x: any) => [x, ...(x.children ?? [])]).forEach((m) => {
+      const link = String(m.metaLink ?? '').trim();
+      if (link) {
+        byLink.set(link.replace(/^#\//, ''), m);
+      }
+    });
+  };
+  indexLinks(user?.listMenu ?? []);
   const url = (path: string) => URL_API + path;
-  const byOrder = (a: any, b: any) => (a.orderShow ?? 0) - (b.orderShow ?? 0);
-  const menu: HostMenuGroup[] = [...(user?.listMenu ?? [])]
-    .sort(byOrder)
-    .map((g: any) => ({
-      name: String(g.objectMenuName ?? ''),
-      items: [...(g.children ?? [])]
-        .filter((c: any) => !!c.allowAccess)
-        .sort(byOrder)
-        .map((c: any) => ({ name: String(c.objectMenuName ?? ''), link: String(c.metaLink ?? '').trim().replace(/^#\//, '') }))
-        .filter((i: HostMenuItem) => !!i.link),
-    }))
-    .filter((g) => g.items.length > 0);
+  const menu = buildHostMenu(user?.listMenu ?? []);
 
   return {
     user,
     menu,
+    // Hàm thường (không phải arrow): window.DC_HOST là bản sao trải ({ ...host, cache }) – `this` là chính DC_HOST engine đang đọc.
+    async reloadMenu(this: DelicareHost): Promise<boolean> {
+      try {
+        const res = await firstValueFrom(http.get<any>(url('User/GetCurrent')));
+        const list = res?.data?.listMenu;
+        if (!Array.isArray(list)) {
+          return false;
+        }
+        indexLinks(list);
+        this.menu = buildHostMenu(list);
+        if (this.user) {
+          (this.user as any).listMenu = list;
+        }
+        return true;
+      } catch {
+        return false;
+      }
+    },
     hashBase: `#/${DOMAIN_ROUTER}/`,
     get: (path) => firstValueFrom(http.get<any>(url(path))),
     send: (method, path, body) => {
@@ -165,4 +179,21 @@ export function createDelicareHost(http: HttpClient, user: User | null, logout: 
     },
     logout,
   };
+}
+
+/** listMenu (UserRole × ObjectMenu của nhóm, cấp 1 + cấp 2) → nhóm sidebar theo OrderShow, chỉ mục được Xem. */
+export function buildHostMenu(listMenu: any[]): HostMenuGroup[] {
+  const byOrder = (a: any, b: any) => (a.orderShow ?? 0) - (b.orderShow ?? 0);
+  return [...listMenu]
+    .sort(byOrder)
+    .map((g: any) => ({
+      name: String(g.objectMenuName ?? ''),
+      icon: g.iconName ? String(g.iconName) : null,
+      items: [...(g.children ?? [])]
+        .filter((c: any) => !!c.allowAccess)
+        .sort(byOrder)
+        .map((c: any) => ({ name: String(c.objectMenuName ?? ''), link: String(c.metaLink ?? '').trim().replace(/^#\//, '') }))
+        .filter((i: HostMenuItem) => !!i.link),
+    }))
+    .filter((g) => g.items.length > 0);
 }

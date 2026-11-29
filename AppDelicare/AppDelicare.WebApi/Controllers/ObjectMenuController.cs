@@ -160,5 +160,42 @@ namespace AppDelicare.WebApi.Controllers
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
+
+        /// <summary>
+        /// UI-6.53.3 (D-144): "Lưu thay đổi" của màn Cấu hình menu – danh sách trạng thái mới của các mục đã đổi
+        /// [{ id, parentId, orderShow, name, shortName, iconName, isActive }] trong body JSON; một giao dịch (lỗi → không lưu mục nào). Quyền Sửa adm-objectmenu.
+        /// </summary>
+        [HttpPut("SaveBatch")]
+        public async Task<IActionResult> SaveBatch([FromBody] List<ObjectMenuBatchItem> request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.SaveBatch(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SaveBatch: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>UI-6.53.4: lịch sử đổi menu (ai, lúc nào, mục nào, trường nào: cũ → mới) trong khoảng ngày. Quyền Xem adm-objectmenu.</summary>
+        [HttpGet("GetHistory")]
+        public async Task<IActionResult> GetHistory(DateTime? fromDate, DateTime? toDate)
+        {
+            try
+            {
+                return Ok(await _service.GetHistory(fromDate, toDate));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetHistory: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
     }
 }
