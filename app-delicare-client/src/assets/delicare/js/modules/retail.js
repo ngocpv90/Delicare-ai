@@ -72,6 +72,8 @@
     el.innerHTML = APP.header(f, `<button class="btn" id="roRev">${I('chart')} Doanh thu</button><button class="btn" id="roPrep">${I('file')} Tổng hợp cho bếp</button>${perm.exp !== false ? `<button class="btn" id="roExp">${I('export')} Xuất Excel</button>` : ''}${perm.add !== false ? `<button class="btn primary" id="roNew">${I('plus')} Lập đơn</button>` : ''}`, { noNote: true, sub: 'Đơn khách lẻ đặt trên trang web hoặc qua điện thoại / Zalo – tách riêng đơn suất ăn doanh nghiệp.' })
       + '<div id="roBody"><div class="card panel small muted">Đang tải…</div></div>';
     st.sel.clear();
+    // RETAIL-2: mở từ thông báo "Có đơn khách lẻ mới" (?status=New) → lọc sẵn đơn Mới chờ gọi xác nhận.
+    if (p && p.status && STATUS.some(s => s[0] === p.status)) { st.status = p.status; st.period = 'all'; st.q = ''; st.channel = ''; }
     const re = () => draw(el);
     const nb = el.querySelector('#roNew'); if (nb) nb.onclick = () => orderForm(re);
     el.querySelector('#roPrep').onclick = () => prepSummary();

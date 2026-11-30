@@ -186,22 +186,61 @@
     const nc = document.getElementById('notifyCount'); if (nc) nc.textContent = live.alerts ? list.reduce((s, a) => s + (a.n || 0), 0) : list.length;
   }
   APP.updateCounts = updateCounts;
+  // ---------- RETAIL-2: đơn khách lẻ mới (anh báo 2026-11-27: đặt đơn xong trang quản trị không có thông báo, không biết xem ở đâu) ----------
+  // Nguồn: cảnh báo RETAIL_ORDER_NEW của Common/GetAlerts (chỉ người có quyền Xem màn Đơn khách lẻ). Có đơn mới → khung báo nổi giữ tới khi bấm,
+  // số đếm cạnh menu Bán lẻ › Đơn khách lẻ; đang mở màn đó thì tự tải lại danh sách.
+  const RETAIL_SCREEN = 'sal-retail-order';
+  function retailCount() { const a = live.alerts && live.alerts.find(x => x.code === 'RETAIL_ORDER_NEW'); return a ? a.n : 0; }
+  function retailBadge() {
+    const n = retailCount();
+    const link = document.querySelector('#navGroups [data-nav="' + RETAIL_SCREEN + '"]');
+    const targets = link ? [link, link.closest('li.dc-group') && link.closest('li.dc-group').querySelector(':scope > a')].filter(Boolean) : [];
+    targets.forEach(a => {
+      let b = a.querySelector(':scope > .dc-nav-count');
+      if (!b) { b = document.createElement('span'); b.className = 'badge badge-sm badge-danger ms-auto dc-nav-count'; b.title = 'Đơn khách lẻ mới chờ xác nhận'; a.appendChild(b); }
+      b.textContent = n; b.style.display = n ? '' : 'none';
+    });
+  }
+  function retailNotice(added, total) {
+    let el = document.getElementById('dcRetailNotice');
+    if (!el) { el = document.createElement('div'); el.id = 'dcRetailNotice'; el.className = 'dc-toast warn dc-retail-notice'; el.setAttribute('role', 'status'); (document.getElementById('toasts') || document.body).appendChild(el); }
+    el.innerHTML = I('bell') + '<div><b>' + (added > 0 ? 'Có ' + added + ' đơn khách lẻ mới' : 'Có đơn khách lẻ chờ xác nhận') + '</b>'
+      + '<div class="small">' + total + ' đơn đặt trên web đang chờ gọi khách xác nhận</div>'
+      + '<div class="mt-1"><button type="button" class="btn xs primary" data-rgo>Xem đơn</button> <button type="button" class="btn xs" data-rx>Để sau</button></div></div>';
+    el.querySelector('[data-rgo]').onclick = () => { el.remove(); APP.go(RETAIL_SCREEN + '?status=New'); };
+    el.querySelector('[data-rx]').onclick = () => el.remove();
+  }
+  function retailWatch() {
+    if (!live.alerts) return;
+    const n = retailCount();
+    let seen = null; try { seen = sessionStorage.getItem('dcRetailNew'); } catch (e) { /* trình duyệt chặn lưu trữ */ }
+    const prev = live.retailN != null ? live.retailN : seen != null ? +seen : null;
+    if (n > 0 && (prev == null || n > prev)) {
+      retailNotice(prev == null ? 0 : n - prev, n);
+      if (APP.current === RETAIL_SCREEN && !overlayOpen()) APP.refresh();
+    }
+    live.retailN = n; try { sessionStorage.setItem('dcRetailNew', String(n)); } catch (e) { /* bỏ qua */ }
+    retailBadge();
+  }
+  APP.retailBadge = retailBadge;
   // ---------- Cảnh báo ----------
-  // Chế độ API (BE3.3): Common/GetAlerts – server tính theo quyền Xem + chi nhánh đang chọn, cache 60 giây; giao diện hỏi lại mỗi 60 giây.
+  // Chế độ API (BE3.3): Common/GetAlerts – server tính theo quyền Xem + chi nhánh đang chọn, cache 60 giây; giao diện hỏi lại mỗi 30 giây.
   // Chưa có kết quả → danh sách rỗng (không kéo 7 bảng về trình duyệt). API lỗi / backend cũ chưa có → tính cục bộ như mockup.
   const SEV_COLOR = { HIGH: 'red', MEDIUM: 'orange', LOW: 'blue' };
-  const ALERT_ICON = { STOCK_BELOW_MIN: 'alert', APPROVAL_PENDING: 'approve', QC_INCOMING_PENDING: 'shield', LOT_ON_HOLD: 'shield', TEMPERATURE_OUT_OF_RANGE: 'thermo', COMPLAINT_OVERDUE: 'msg', COMPLAINT_OPEN: 'msg', OUTBOUND_FAILED: 'bot', LOT_EXPIRING: 'lot', ACCOUNT_RESIGNED_OPEN: 'key', SHIFT_SHORT: 'users', CLEAN_TRAYS_SHORT: 'recycle', ROUTE_NOT_READY: 'truck' }; // UI-6.46
+  const ALERT_ICON = { RETAIL_ORDER_NEW: 'bell', STOCK_BELOW_MIN: 'alert', APPROVAL_PENDING: 'approve', QC_INCOMING_PENDING: 'shield', LOT_ON_HOLD: 'shield', TEMPERATURE_OUT_OF_RANGE: 'thermo', COMPLAINT_OVERDUE: 'msg', COMPLAINT_OPEN: 'msg', OUTBOUND_FAILED: 'bot', LOT_EXPIRING: 'lot', ACCOUNT_RESIGNED_OPEN: 'key', SHIFT_SHORT: 'users', CLEAN_TRAYS_SHORT: 'recycle', ROUTE_NOT_READY: 'truck' }; // UI-6.46
   const live = { alerts: null, at: 0, busy: false, branch: null, failed: false };
-  const ALERT_TTL = 60000;
+  // RETAIL-2: hỏi chuông mỗi 30 giây (máy chủ vẫn đệm 60 giây, đơn khách lẻ mới làm mới đệm ngay) – đơn mới hiện trong ≤ 30 giây.
+  const ALERT_TTL = 30000;
   function pullAlerts() {
     if (!Store.isLive || live.busy) return;
     const br = Store.ctx.branch || '';
-    if (live.branch === br && Date.now() - live.at < ALERT_TTL) return;
+    if (live.branch === br && Date.now() - live.at < ALERT_TTL - 3000) return; // chừa 3 giây: hẹn giờ lệch vài ms không làm mất trọn một lượt hỏi
     live.busy = true;
     Store.query('Common/GetAlerts', { branchId: br }).then(x => {
       live.busy = false; live.at = Date.now(); live.branch = br; live.failed = !x.ok;
       live.alerts = x.ok ? x.list.map(a => ({ code: a.code, c: SEV_COLOR[a.severity] || 'orange', i: ALERT_ICON[a.code] || 'alert', t: a.title || a.code, s: a.detail || '', go: String(a.route || '').replace(/^#\//, ''), n: a.count || 0 })) : null;
       updateCounts();
+      retailWatch();
       if (APP.current === 'dash-exec' && !overlayOpen() && !cycleActive) APP.refresh();
     });
   }
@@ -580,7 +619,7 @@
   }
   function notifications() {
     const a = APP.alerts();
-    UI.drawer({ title: 'Cảnh báo & công việc', sub: a.length + (live.alerts ? ' loại cảnh báo · cập nhật mỗi 60 giây' : ' mục · tính từ dữ liệu DEMO'), width: 480, tabs: [{ label: 'Tất cả', html: `<div class="alert-list">${a.map((x, i) => `<div class="alert"><div class="alert-ico ${x.c}">${I(x.i)}</div><div class="alert-copy"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></div><button class="btn sm" data-go2="${x.go}">Xử lý →</button></div>`).join('') || '<div class="empty">Không có cảnh báo</div>'}</div>` }],
+    UI.drawer({ title: 'Cảnh báo & công việc', sub: a.length + (live.alerts ? ' loại cảnh báo · cập nhật mỗi 30 giây' : ' mục · tính từ dữ liệu DEMO'), width: 480, tabs: [{ label: 'Tất cả', html: `<div class="alert-list">${a.map((x, i) => `<div class="alert"><div class="alert-ico ${x.c}">${I(x.i)}</div><div class="alert-copy"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></div><button class="btn sm" data-go2="${x.go}">Xử lý →</button></div>`).join('') || '<div class="empty">Không có cảnh báo</div>'}</div>` }],
       onMount: (d, close) => d.querySelectorAll('[data-go2]').forEach(b => b.onclick = () => { close(); APP.go(b.dataset.go2); }) });
   }
   function help() {
@@ -632,7 +671,7 @@
       showResults(screens.concat(recs));
     }), 300);
   }
-  APP._buildNav = () => buildNav(); APP._setUserUi = () => setUserUi();
+  APP._buildNav = () => { buildNav(); retailBadge(); }; APP._setUserUi = () => setUserUi();
   // UI-6.53.3: sau khi lưu Cấu hình menu – tải lại menu của chính người lưu (User/GetCurrent) rồi dựng lại sidebar, không cần tải lại trang.
   APP.reloadNav = () => (Store.isLive && window.DC_HOST && typeof DC_HOST.reloadMenu === 'function' ? DC_HOST.reloadMenu() : Promise.resolve(false)).then(ok => { buildNav(); return ok; }, () => false);
   // UI-6.53.1: mục là tab / bảng con của màn khác (không lên sidebar) – màn Cấu hình menu lồng dưới màn cha.

@@ -258,6 +258,41 @@ namespace AppDelicare.Tests.Sales
         }
 
         [Fact]
+        public async Task Bell_shows_new_web_orders_waiting_for_confirmation_only_to_users_with_the_screen()
+        {
+            using var f = await FactoryAsync(s => s["BusinessRules:Alerts:CacheSeconds"] = "0");
+            var anon = f.CreateClient();
+            await PostAsync(anon, "/api/RetailPortal/SubmitOrder", Order(phone: "0912000011"));
+            await PostAsync(anon, "/api/RetailPortal/SubmitOrder", Order(phone: "0912000012"));
+
+            using var admin = f.CreateAuthorizedClient();
+            var res = await admin.GetResultAsync("/api/Common/GetAlerts");
+            res.Code.Should().Be(200, res.Message);
+            var alert = res.ListData.EnumerateArray().Single(a => a.GetProperty("code").GetString() == "RETAIL_ORDER_NEW");
+            alert.GetProperty("count").GetInt32().Should().Be(2);
+            alert.GetProperty("route").GetString().Should().Be("#/sal-retail-order");
+            alert.GetProperty("severity").GetString().Should().Be("HIGH");
+
+            // Xác nhận 1 đơn → còn 1 đơn chờ.
+            Guid first = await f.QueryAsync(db => db.RetailOrder.Where(o => o.PhoneNumber == "0912000011").Select(o => o.Id).SingleAsync());
+            var ok = await admin.PostAsync("/api/RetailOrder/Transition", new FormUrlEncodedContent(new Dictionary<string, string> { ["Id"] = first.ToString(), ["To"] = "Confirmed" }));
+            ok.StatusCode.Should().Be(HttpStatusCode.OK);
+            (await admin.GetResultAsync("/api/Common/GetAlerts")).ListData.EnumerateArray()
+                .Single(a => a.GetProperty("code").GetString() == "RETAIL_ORDER_NEW").GetProperty("count").GetInt32().Should().Be(1);
+
+            // Người không có quyền xem màn Đơn khách lẻ không thấy cảnh báo này.
+            var plain = Guid.NewGuid();
+            await f.SeedAsync(db =>
+            {
+                db.User.Add(new User { Id = plain, UserName = "retail-no-bell", IsAdmin = false, IsActive = true });
+                return Task.CompletedTask;
+            });
+            using var other = f.CreateAuthorizedClient(plain);
+            var mine = await other.GetResultAsync("/api/Common/GetAlerts");
+            mine.ListData.EnumerateArray().Should().NotContain(a => a.GetProperty("code").GetString() == "RETAIL_ORDER_NEW");
+        }
+
+        [Fact]
         public async Task Internal_api_needs_login_and_screen_permission()
         {
             using var f = await FactoryAsync();
