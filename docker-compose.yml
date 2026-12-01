@@ -130,10 +130,39 @@ services:
       - knowledge:/app/App_Data/Knowledge          # AI-1 (D-133): kho tri thức (exporter AI-5)
       - ./app-delicare-agents:/app/app-delicare-agents:ro   # AI-25: quick.yaml, ban-tin.yaml, schedules.json – chỉ đọc
 
+  # SQL Server 2022 (D-61) chạy cùng server – CHỈ khi bật profile "db": đặt COMPOSE_PROFILES=db trong .env, DB_SERVER=db, DB_USER=sa,
+  # DB_PASSWORD = mật khẩu sa (chỉ có hiệu lực ở lần tạo volume đầu tiên). Dữ liệu ở volume delicare-sql – KHÔNG chạy "down -v".
+  # Cổng chỉ mở cho chính server (127.0.0.1), không ra internet. Sao lưu: deploy/docker/backup-db.sh <tên project>.
+  db:
+    profiles: ["db"]
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: delicare-sql
+    restart: unless-stopped
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${DB_PASSWORD:-}
+      MSSQL_PID: ${MSSQL_PID:-Express}             # Express: miễn phí, 10 GB / DB. Developer không dùng cho vận hành thật.
+      MSSQL_MEMORY_LIMIT_MB: ${MSSQL_MEMORY_LIMIT_MB:-2048}
+      TZ: Asia/Ho_Chi_Minh
+    ports:
+      - "127.0.0.1:${DB_HOST_PORT:-14333}:1433"
+    volumes:
+      - delicare-sql:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    stop_grace_period: 60s
+
   # Đồng bộ database trước khi api chạy (xem đầu file). Tài khoản SQL trong .env cần quyền tạo stored procedure
   # (và quyền ALTER / BACKUP nếu bật DB_AUTO_MIGRATE).
   db-sync:
     image: mcr.microsoft.com/mssql/server:2025-latest
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false                            # không bật profile "db" (SQL Server bên ngoài) thì bỏ qua
     environment:
       DB_AUTO_SYNC: ${DB_AUTO_SYNC:-1}
       DB_AUTO_MIGRATE: ${DB_AUTO_MIGRATE:-0}
@@ -274,6 +303,7 @@ services:
       - ./app-delicare-agents:/opt/app-delicare-agents:ro
 
 volumes:
+  delicare-sql:       # dữ liệu SQL Server (service db, profile "db") – "down -v" sẽ xóa
   api-import:
   api-docs:
   hermes-data:        # hermes-vivi (giữ tên cũ)
