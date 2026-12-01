@@ -35,6 +35,22 @@ done
 if [ -z "$(get_env HERMES_API_KEY)" ]; then set_env HERMES_API_KEY "$(openssl rand -hex 32)"; NEW=$((NEW + 1)); fi
 echo "== Khóa agent / Hermes: sinh mới $NEW khóa (khóa đã có giữ nguyên)."
 
+# Khóa / token truyền qua biến môi trường của chính lệnh chạy (không phải gõ từng cái):
+#   ANTHROPIC_API_KEY='...' TELEGRAM_BOT_TOKEN_TRO_LY='...' TELEGRAM_VH_TOKEN='...' TELEGRAM_VH_USERNAME='...' TELEGRAM_DH_TOKEN='...' TELEGRAM_DH_USERNAME='...' bash setup-hermes.sh
+for K in ANTHROPIC_API_KEY TELEGRAM_BOT_TOKEN_TRO_LY TELEGRAM_VH_TOKEN TELEGRAM_VH_USERNAME TELEGRAM_DH_TOKEN TELEGRAM_DH_USERNAME; do
+  V="${!K:-}"
+  if [ -n "$V" ]; then set_env "$K" "$V"; echo "== .env: đã ghi $K"; fi
+done
+# Bot Vận hành / Điều hành (container messaging): có token thì cần khóa client + mã băm + khóa ký mã liên kết – tự sinh nếu còn trống.
+if [ -n "$(get_env TELEGRAM_VH_TOKEN)$(get_env TELEGRAM_DH_TOKEN)" ]; then
+  if [ -z "$(get_env MESSAGING_CLIENT_KEY)" ]; then
+    MK="$(openssl rand -hex 32)"
+    set_env MESSAGING_CLIENT_KEY "$MK"
+    set_env MESSAGING_CLIENT_KEY_HASH "$(printf %s "$MK" | sha256sum | cut -d' ' -f1)"
+  fi
+  [ -n "$(get_env MESSAGING_LINK_SIGNING_KEY)" ] || set_env MESSAGING_LINK_SIGNING_KEY "$(openssl rand -hex 32)"
+fi
+
 if [ -z "$(get_env ANTHROPIC_API_KEY)" ]; then
   read -rsp "Dán khóa API Anthropic (sk-ant-..., không hiện khi gõ) rồi Enter: " AK; echo
   [ -n "$AK" ] || die "cần khóa API Anthropic – Hermes không chạy được nếu thiếu."
