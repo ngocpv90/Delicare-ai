@@ -1,10 +1,12 @@
-# DELICARE – PRODUCTION trên Linux + Docker (T48.4, D-60). KHÔNG kèm SQL Server (SQL Server riêng: server / container có ổ dữ liệu + backup).
+# DELICARE – PRODUCTION trên Linux + Docker (T48.4, D-60).
+# SQL Server: 2 cách – (1) chạy cùng server trong Docker: service "db" (profile "db", DB_SERVER=db,1433); (2) SQL Server riêng: không bật profile "db", DB_SERVER=<host,1433>.
 # Chuẩn bị trên server (thư mục chứa repo):
 #   cp deploy/docker/production.env.example deploy/docker/production.env   (điền – file này KHÔNG commit)
 #   đặt chứng chỉ HTTPS: deploy/docker/certs/fullchain.pem + privkey.pem (KHÔNG commit)
+#   docker compose -f deploy/docker/docker-compose.production.yml --env-file deploy/docker/production.env --profile db up -d --wait db   (chỉ cách 1 – chờ SQL Server sẵn sàng)
 #   docker compose -f deploy/docker/docker-compose.production.yml --env-file deploy/docker/production.env run --rm db-init   (lần đầu / sau mỗi bản mới)
 #   docker compose -f deploy/docker/docker-compose.production.yml --env-file deploy/docker/production.env up -d --build
-# Thành phần: nginx (Angular build + HTTPS + /api → api, /tg/ → messaging), api (scale được), job (ĐÚNG 1 bản), messaging (bot – ĐÚNG 1 bản), db-init (chạy tay, dùng tài khoản quản trị SQL).
+# Thành phần: db (SQL Server 2022 – tùy chọn, profile "db"), nginx (Angular build + HTTPS + /api → api, /tg/ → messaging), api (scale được), job (ĐÚNG 1 bản), messaging (bot – ĐÚNG 1 bản), db-init (chạy tay, dùng tài khoản quản trị SQL).
 # Bí mật chỉ nằm trong production.env trên server. api / job dùng tài khoản SQL riêng (APP_DB_USER – đọc / ghi / EXECUTE, không DDL), không dùng sa.
 name: delicare-prod
 
@@ -79,6 +81,32 @@ x-agent-api-env: &agent-api-env
   AGENT_KEY_CSKH: ${AGENT_KEY_CSKH:-}
 
 services:
+  # SQL Server 2022 (D-61) chạy cùng server – CHỈ khi bật profile "db" (lệnh "up" / "down" thường không đụng tới container này).
+  # Dữ liệu ở volume delicare-sql (giữ qua mọi lần build lại ứng dụng); sao lưu hằng đêm: deploy/docker/backup-db.sh.
+  # Cổng chỉ mở cho chính server (127.0.0.1) – quản trị từ xa qua đường hầm SSH, KHÔNG mở 1433 ra internet.
+  # Mật khẩu sa = DB_ADMIN_PASSWORD (chỉ có hiệu lực ở lần tạo volume đầu tiên; DB_ADMIN_USER phải là sa).
+  db:
+    profiles: ["db"]
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${DB_ADMIN_PASSWORD:?Đặt DB_ADMIN_PASSWORD}
+      MSSQL_PID: ${MSSQL_PID:-Express}             # Express: miễn phí, 10 GB / DB. Developer KHÔNG dùng cho production. Standard: cần bản quyền.
+      MSSQL_MEMORY_LIMIT_MB: ${MSSQL_MEMORY_LIMIT_MB:-2048}
+      TZ: Asia/Ho_Chi_Minh                         # giờ DB phải trùng giờ VN của ứng dụng (/health dbclock)
+    ports:
+      - "127.0.0.1:${DB_HOST_PORT:-14333}:1433"
+    volumes:
+      - delicare-sql:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    stop_grace_period: 60s                         # cho SQL Server kịp ghi xong trước khi dừng
+    restart: unless-stopped
+    logging: *logging
+
   # Chạy tay khi cài lần đầu / cập nhật bản mới (SP + seed theo deploy/db/scripts.order; tạo tài khoản SQL ứng dụng).
   # Dùng tài khoản quản trị SQL (DB_ADMIN_USER / DB_ADMIN_PASSWORD) – CHỈ ở đây.
   db-init:
@@ -259,8 +287,9 @@ services:
       - ../../app-delicare-agents:/opt/app-delicare-agents:ro
 
 volumes:
+  delicare-sql:                                # dữ liệu SQL Server (service db) – KHÔNG xóa; "down -v" sẽ xóa volume này
   delicare-docs:
-  knowledge:                                   # AI-24: kho tri thức (api / job / toolgateway) – sao lưu hằng đêm cùng delicare-docs
+  knowledge:                                 # AI-24: kho tri thức (api / job / toolgateway) – sao lưu hằng đêm cùng delicare-docs
   hermes-vivi-data:
   hermes-van-hanh-data:
   hermes-van-phong-data:
