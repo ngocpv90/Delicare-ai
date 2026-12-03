@@ -1,11 +1,11 @@
 ---
-screens: [ai-agents?tab=overview, ai-agents?tab=tasks, ai-agents?tab=flow, ai-agents?tab=schedule, ai-agents?tab=log, ai-agents?tab=usage]
+screens: [ai-agents?tab=overview, ai-agents?tab=chat, ai-agents?tab=tasks, ai-agents?tab=flow, ai-agents?tab=schedule, ai-agents?tab=log, ai-agents?tab=usage]
 roles: []
-updated: 2026-11-29
+updated: 2026-12-03
 ---
 # 15 – Trợ lý AI (agent)
 
-Viết theo code AI-1 … AI-21 (D-133, D-138, cập nhật 28/11/2026). Trợ lý AI gồm 13 agent; **đợt 1 bật 5 agent chỉ đọc**: VIVI (điều phối), WH (kho), KITCHEN (bếp), QA (ATTP), KNOW (thủ thư tri thức). Agent trả lời bằng số liệu lấy thẳng từ DELI-CARE (cùng cách tính với màn hình) và kho tri thức; **đợt 1 agent không ghi gì vào nghiệp vụ** (chỉ ghi nhật ký vào kho tri thức 96 / 97 / 98).
+Viết theo code AI-1 … AI-26 (D-133, D-138, D-153, cập nhật 03/12/2026). Trợ lý AI gồm 13 agent; **đợt 1 bật 5 agent chỉ đọc**: Trợ lý điều hành (mã VIVI – trước đây gọi "Vivi"), WH (kho), KITCHEN (bếp), QA (ATTP), KNOW (thủ thư tri thức). Agent trả lời bằng số liệu lấy thẳng từ DELI-CARE (cùng cách tính với màn hình) và kho tri thức; **đợt 1 agent không ghi gì vào nghiệp vụ** (chỉ ghi nhật ký vào kho tri thức 96 / 97 / 98).
 
 ## 1. Bạn là ai
 
@@ -20,8 +20,8 @@ Menu: **Điều hành › Trung tâm Agent** (ngay dưới Phê duyệt). Nhóm 
 
 | Tab | Đường dẫn | Quyền (mục) | Dùng để |
 |---|---|---|---|
-| Tổng quan | `ai-agents?tab=overview` | `ai-agents` (CEO, COO, FIN-IT) | Hàng robot 13 agent (màu theo agent, xám = chưa bật, số lượt hôm nay); 3 nhóm chỉ số: **Cần xử lý hôm nay** (việc đang mở, bước luồng cần chú ý), **Hoạt động agent** (agent đang chạy, lượt hỏi, lịch tự động, kho tri thức), **Chi phí AI · tháng**; danh sách agent (lần gọi gần nhất), thẻ agent đang chọn (hỏi nhanh, Chat, Chi tiết, công tắc Bật / Tắt), chi phí chi tiết, hoạt động gần đây |
-| Chat với agent | `ai-agents?tab=chat&agent=WH` | ai vào được màn | Danh sách agent · khung chat (nguồn ghi dưới câu trả lời) · câu hỏi gợi ý · "Agent này làm được" / "Giới hạn" |
+| Tổng quan | `ai-agents?tab=overview` | `ai-agents` (CEO, COO, FIN-IT) | Hàng robot 13 agent (**nhấp: khung chi tiết · nhấp đúp: trò chuyện**); 3 nhóm chỉ số **Cần xử lý hôm nay**, **Hoạt động agent**, **Chi phí AI · tháng**; **giám sát hỏi đáp** (dải sức khỏe, 6 chỉ số, bảng agent, Câu hỏi cần cải thiện, Hỏi nhiều nhất) – mục 2a |
+| Chat với agent | `ai-agents?tab=chat&agent=WH` · `…&conv=<mã>` | ai vào được màn | **+ Cuộc trò chuyện mới**, danh sách cuộc trò chuyện (HÔM NAY), danh sách agent · câu trả lời dạng thẻ (mục 2c) · Hỏi nhanh |
 | Giao việc | `ai-agents?tab=tasks` | `ai-tasks` | Việc agent phát hiện + việc nên làm + phụ trách + hạn + **điều kiện tự đóng** (mục 4d) |
 | Luồng liên phòng | `ai-agents?tab=flow` | `ai-flow` (CEO, COO, FIN-IT) | 12 bước QT-SX-01 của 1 ngày (mục 4b) |
 | Lịch chạy | `ai-agents?tab=schedule` | `ai-schedule` | Việc theo giờ của từng agent, lần chạy gần nhất, công tắc bật / tắt (quyền Sửa) |
@@ -29,13 +29,55 @@ Menu: **Điều hành › Trung tâm Agent** (ngay dưới Phê duyệt). Nhóm 
 | Sử dụng & chi phí | `ai-agents?tab=usage` | `ai-cost` – **chỉ CEO, COO, FIN-IT** (đổi ngân sách: quyền **Sửa** – CEO, FIN-IT) | Khung **Ngân sách AI** (đang áp dụng, ngưỡng cảnh báo / chặn, nút **Đổi ngân sách**, lịch sử đổi); chi phí tháng (chọn tháng): % ngân sách, dự báo cuối tháng, tháng trước, bình quân / lượt, token; biểu đồ theo ngày + theo agent; bảng theo agent, **theo kênh**, **theo mô hình**, **theo người hỏi** |
 | Chi tiết agent | `ai-agents?code=WH` | `ai-agents` | Mục đích, công cụ (màn kiểm quyền), thư mục tri thức, lịch chạy, hoạt động gần đây |
 
+**Trợ lý nổi:** nút robot góc phải dưới có trên **mọi màn** cho người có quyền "Dùng bot Trợ lý" – mục 2b.
+
 Người không thuộc CEO / COO / FIN-IT **không thấy** nhóm Chi phí AI và tab Sử dụng & chi phí; gọi API chi phí bị từ chối (403). Màn hẹp (điện thoại): hàng robot vuốt ngang, các khung xếp dọc, thanh tab vuốt ngang.
+
+## 2a. Tổng quan – giám sát hỏi đáp (AI-26, D-153)
+
+- **Chọn kỳ** ở góc phải: **Hôm nay / 7 ngày / 30 ngày** (áp cho 6 chỉ số, bảng agent, Câu hỏi cần cải thiện, Hỏi nhiều nhất).
+- **13 ô robot:** **nhấp 1 lần** → khung chi tiết agent bên phải; **nhấp đúp** → tab Chat với **đúng agent đó**. Rê chuột hiện "Nhấp: xem chi tiết · Nhấp đúp: trò chuyện". Điện thoại: chạm = khung chi tiết, trong khung có nút **💬 Chat**. Chấm màu: xanh = hoạt động tốt, vàng = phản hồi chậm, đỏ = có lỗi công cụ, xám = chưa bật.
+- **Dải sức khỏe:** tình trạng chung · máy chủ agent (trực tuyến / chưa có lượt 24 giờ / mất kết nối) · cổng dữ liệu · số lượt lỗi 24 giờ theo agent · lịch tự động hôm nay. Có lỗi → nút **Xem lỗi <agent> ›** mở thẳng tab Lỗi & cảnh báo.
+- **6 chỉ số hỏi đáp:** số câu hỏi (+ % so kỳ trước, số người hỏi) · **Trả lời được** · **Thiếu dữ liệu** · **Ngoài quyền** · **Hài lòng** (% 👍 trên số đánh giá) · **Phản hồi trung bình** (giây, agent chậm nhất). Cách tính kết quả từng câu: BUSINESS_RULES › AI-26.
+- **Bảng Agent đang chạy:** tình trạng (Hoạt động tốt / Phản hồi chậm – trung bình > `Agent:MonitorSlowSeconds` giây / Có lỗi công cụ – lỗi 24 giờ ≥ `Agent:AlertErrorCount`), câu hỏi, đường 7 ngày, % trả lời được, % 👍, phản hồi, lần gần nhất. Nhấp / nhấp đúp như ô robot. Agent chưa bật gộp ở dòng "N agent chưa bật".
+- **Câu hỏi cần cải thiện:** câu bị chê 👎, thiếu dữ liệu hoặc lỗi + lý do. **Giao xử lý** (quyền Sửa Giao việc) → tạo việc "Cải thiện câu trả lời: …" hạn 7 ngày ở tab **Giao việc** (kho tri thức 98 Công việc) cho phụ trách agent / IT.
+- **Hỏi nhiều nhất:** 5 câu hỏi lặp nhiều nhất trong kỳ (gộp câu giống nhau bỏ dấu câu / hoa thường).
+- **Ai thấy câu hỏi của ai:** người có quyền **Nhật ký agent** thấy câu hỏi của mọi người; người khác chỉ thấy **câu của chính mình** (màn ghi rõ). Câu hỏi qua bot Telegram / theo lịch không lưu nội dung – hiện "Câu hỏi qua bot – không lưu nội dung".
+
+**Khung chi tiết agent** (mở thẳng: `#/ai-agents?tab=overview&agent=WH&dtab=err`): đầu khung có tình trạng, lần gần nhất, công tắc **Bật / Tắt** (quyền Sửa Trung tâm Agent), nút **💬 Chat**, **✕**. 4 tab:
+
+| Tab | Nội dung |
+|---|---|
+| Lịch sử hỏi đáp | 30 ngày: giờ, câu hỏi, kết quả (Trả lời được / Thiếu dữ liệu / Ngoài quyền / Lỗi), 👍 / 👎, người hỏi · kênh (Web / Khung trợ lý / Bot / Theo lịch) · số giây. Lọc **Tất cả · 👎 · Thiếu dữ liệu · Lỗi · Ngoài quyền**, ô tìm câu hỏi / người hỏi, 20 dòng / trang. Bấm 1 dòng → trích câu trả lời, chức năng đã gọi (tên nghiệp vụ), **Mở cuộc trò chuyện** (câu của chính mình), **Giao xử lý** |
+| Tình hình | Chỉ số hôm nay, biểu đồ lượt hỏi 7 ngày, chức năng được gọi nhiều + số lỗi |
+| Lỗi & cảnh báo | Lượt lỗi 24 giờ, giờ + câu hỏi + lý do |
+| Cấu hình | Chỉ xem: mô hình, ai được hỏi, việc làm, dữ liệu được xem (tên màn), lệnh ghi, lịch tự động, kênh |
+
+**Cảnh báo IT:** một agent lỗi **≥ 3 lượt trong 60 phút** hoặc phản hồi trung bình **> 15 giây trong 30 phút** (≥ 3 lượt) → bot **Điều hành** gửi tin "🩺 Agent cần kiểm tra" tới người có quyền **Thêm Nhật ký tích hợp** (FIN-IT), **1 lần / sự cố**, kèm đường dẫn khung chi tiết (nút mở khi IT đặt `Agent:WebBaseUrl`). Ngưỡng: `Agent:AlertErrorCount`, `AlertErrorWindowMinutes`, `AlertSlowSeconds`, `AlertSlowWindowMinutes`, `AlertSlowMinTurns` (0 = tắt). Kiểm mỗi 5 phút cùng vòng cảnh báo AgentEventPump (AppDelicare.Job).
+
+## 2b. Trợ lý nổi trên mọi màn (AI-26, D-153 e)
+
+- **Ai thấy:** người có quyền **"Dùng bot Trợ lý"** (Phân quyền › Trung tâm Agent › Dùng bot Trợ lý). Không có quyền → không có nút robot.
+- **Nút robot** góc phải dưới: rê chuột sáng lên + chú thích "Hỏi trợ lý · N việc cần chú ý"; **chấm đỏ** = số việc cần chú ý ở Giao việc (việc gấp, không có thì việc đang mở – người có quyền Giao việc).
+- **Bấm** → khung chat bên phải (đè lên nội dung, không chuyển màn). Agent **chọn sẵn theo màn đang xem** (vd Tồn kho → Kho, Mẻ nấu → Bếp, QC → ATTP; bảng ở cấu hình `Agent:RouteAgents`; màn khác → **Trợ lý điều hành**); đổi được ở ô chọn. Dòng **📍 Đang xem: <màn>** – câu hỏi gửi kèm màn + bản ghi đang mở để agent hiểu ngữ cảnh.
+- **Kéo mép trái** khung: rộng **420 px ↔ 50 % màn hình**; độ rộng được nhớ cho lần sau (trên trình duyệt này).
+- **⤢ Mở rộng** → sang Trung tâm Agent › Chat, **tiếp tục đúng cuộc trò chuyện**. **✕** hoặc **Esc** đóng khung – cuộc trò chuyện **giữ nguyên** (mở lại vẫn còn). **＋** = cuộc trò chuyện mới.
+- Khung **không che nút Lưu**: mở hộp thoại / ngăn chi tiết thì khung và nút robot tạm ẩn, đóng hộp thoại thì hiện lại. **Điện thoại:** khung chiếm toàn màn hình.
+- Cuộc trò chuyện giữ trong phiên trình duyệt (đóng tab trình duyệt là hết); máy chủ lưu câu hỏi + trích câu trả lời cho giám sát (mục 2a).
+
+## 2c. Câu trả lời dạng thẻ, 👍 / 👎 (AI-26, D-153 a, f, g)
+
+- Agent xưng **"em"**, gọi người hỏi **"anh / chị"**.
+- Câu trả lời trên web là **thẻ**: tiêu đề có icon + nhãn kết luận (**✅** ổn / **⚠** cần chú ý / **❌ Chưa đủ dữ liệu để kết luận**), ô chỉ số, danh sách có icon, bảng nhỏ, ô gợi ý / cảnh báo, **nút câu hỏi tiếp theo** (bấm là hỏi luôn). Chân thẻ: **📎 nguồn · giờ cập nhật**, **👍 / 👎**, **⧉ sao chép**.
+- **An toàn:** nội dung chỉ hiện chữ / định dạng – mọi HTML / mã (`<script>`…) trong câu trả lời hiện thành chữ, không chạy. Chi tiết kỹ thuật (tên chức năng, tên trường dữ liệu, mã lượt) **không hiện**; người có quyền Sửa Trung tâm Agent có thêm mục **Chi tiết kỹ thuật** (mã lượt, thời gian, kết quả) để IT tra.
+- **👍 / 👎:** chỉ người hỏi đánh giá câu của mình; 👎 hỏi **lý do ngắn (không bắt buộc, ≤ 200 ký tự, không ghi số điện thoại hay thông tin cá nhân)**; bấm lại để bỏ / đổi. Câu bị 👎 vào **Câu hỏi cần cải thiện**.
+- **Bot Telegram / Zalo** nhận bản rút gọn: ≤ 6 dòng chữ + emoji, dòng cuối "📎 nguồn · giờ".
 
 ## 3. Agent làm gì (đợt 1 – 4)
 
 | Agent | Hỏi được gì | Theo lịch |
 |---|---|---|
-| VIVI | Bảng điều hành trong ngày, KPI 7 ngày, sự cố hôm nay, việc **bạn** đang chờ duyệt, cảnh báo, tiến độ bếp, kế hoạch, phản ánh | 07:00 bản tin sáng, 17:00 báo cáo cuối ngày (đồng thời ghi kho thư mục 10), mỗi 5 phút lấy sự kiện mới |
+| Trợ lý điều hành (VIVI) | Bảng điều hành trong ngày, KPI 7 ngày, sự cố hôm nay, việc **bạn** đang chờ duyệt, cảnh báo, tiến độ bếp, kế hoạch, phản ánh | 07:00 bản tin sáng, 17:00 báo cáo cuối ngày (đồng thời ghi kho thư mục 10), mỗi 5 phút lấy sự kiện mới |
 | WH | Tồn kho, dưới tối thiểu, lô sắp hết hạn, nhu cầu nguyên liệu 7 ngày, truy xuất lô | 05:30 báo cáo kho |
 | KITCHEN | Tiến độ bếp theo mẻ / công đoạn, kế hoạch, thực đơn tuần, hao hụt, nhiệt độ | 10:00 tiến độ trước giờ giao trưa |
 | QA | Truy xuất lô / mẻ, nhiệt độ ngoài ngưỡng, phản ánh, lô tạm giữ | 08:30 rà nhiệt độ, cảnh báo, phản ánh quá hạn |
@@ -59,7 +101,7 @@ Người xác nhận lệnh đợt 3: tính lại kế hoạch – quyền Sửa
 
 ## 4. Bật / tắt agent
 
-1. **Điều hành › Trung tâm Agent** (tab Tổng quan) → bấm robot / dòng agent → công tắc **Bật / Tắt** trên thẻ agent bên phải.
+1. **Điều hành › Trung tâm Agent** (tab Tổng quan) → nhấp ô robot / dòng agent → khung chi tiết → công tắc **Bật / Tắt** ở đầu khung.
 2. Tắt: hộp xác nhận → **Tắt agent**. Có hiệu lực **ngay** từ lời gọi sau (bot không trả lời bằng agent đó, lịch của agent dừng). Job lõi (khóa đơn, MRP, bản tin bot Điều hành…) vẫn chạy đúng giờ.
 3. Bật lại: gạt công tắc – không cần xác nhận.
 4. Thẻ ghi "máy chủ chưa có khóa agent": IT cần đặt biến môi trường `AGENT_KEY_<MÃ>` trên server (`app-delicare-agents/README.md`).
@@ -84,7 +126,7 @@ Người xác nhận lệnh đợt 3: tính lại kế hoạch – quyền Sửa
 
 - **Chi phí Trợ lý AI tháng** (chỉ CEO / COO / FIN-IT): nhóm **Chi phí AI · tháng MM/yyyy** trên Tổng quan (đã dùng / ngân sách, thanh % có vạch mốc ngày, so tháng trước) + khung chi tiết (dự báo cuối tháng, tháng trước, bình quân / lượt, theo agent) + tab **Sử dụng & chi phí**. Chưa có lượt nào báo chi phí → "Chưa có dữ liệu chi phí" (không phải lỗi). Mỗi lượt trả lời Hermes báo token + chi phí (USD quy VND theo `Agent:UsdToVnd`); cùng một lượt báo 2 lần chỉ tính 1.
 - **Ngân sách** `Agent:MonthlyBudget` (VND / tháng, IT đặt). Chạm **`Agent:CostAlertPct` % (mặc định 80 %)** và **100 %** → bot Điều hành gửi 1 tin "💰 Chi phí Trợ lý AI" tới người có quyền Thêm Trung tâm Agent (CEO, COO, FIN-IT) – mỗi ngưỡng mỗi tháng 1 lần. Chưa đặt ngân sách → thẻ ghi "Chưa đặt ngân sách", không cảnh báo.
-- **Chat trên web (tab Chat với agent):** chọn agent ở cột trái (agent chưa bật bị mờ, không chọn được), bấm câu hỏi gợi ý hoặc gõ câu hỏi (Enter gửi, Shift+Enter xuống dòng). Nút **Chat với agent / Hỏi agent** ở Tổng quan, Giao việc, Luồng mở đúng agent. Máy chủ Hermes tắt → câu trả lời báo "⚠ …" bằng tiếng Việt. Lịch sử hiển thị giữ trong phiên trình duyệt. Agent dùng **quyền của bạn ∩ quyền agent** như bot; đề xuất ghi vẫn chờ người có quyền xác nhận ở Phê duyệt › Lệnh của agent.
+- **Chat trên web (tab Chat với agent):** **+ Cuộc trò chuyện mới** hoặc chọn cuộc ở danh sách HÔM NAY / chọn agent (agent chưa bật bị mờ), bấm câu hỏi gợi ý hoặc gõ câu hỏi (Enter gửi, Shift+Enter xuống dòng). Nhấp đúp ô robot ở Tổng quan, nút **💬 Chat**, **Hỏi agent** ở Giao việc / Luồng mở đúng agent; **⤢** ở khung trợ lý nổi mở đúng cuộc trò chuyện. Máy chủ Hermes tắt → câu trả lời báo "⚠ …" bằng tiếng Việt. Cuộc trò chuyện giữ trong phiên trình duyệt. Agent dùng **quyền của bạn ∩ quyền agent** như bot; đề xuất ghi vẫn chờ người có quyền xác nhận ở Phê duyệt › Lệnh của agent.
 ## 4c.1 Giới hạn chi phí AI – dừng chat khi hết ngân sách (AI-25.7, D-151)
 
 - **Chi phí thật theo mô hình:** mỗi lượt Hermes báo số token; máy chủ nhân với **đơn giá của mô hình** trong cấu hình `Agent:Pricing` (USD / 1 triệu token, vd Sonnet 5.5: 2 / 10, Haiku 5.5: 0,10 / 0,50) rồi quy VND. Mô hình chưa có đơn giá → dùng chi phí Hermes báo. Khung Ngân sách AI ghi số lượt tính theo mỗi cách.

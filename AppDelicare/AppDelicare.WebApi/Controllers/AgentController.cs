@@ -11,8 +11,9 @@ namespace AppDelicare.WebApi.Controllers
     /// AI-6 (D-133) – Trợ lý AI: Trung tâm agent (<c>ai-agents</c>), Nhật ký agent (<c>ai-agent-log</c>), Lịch chạy (<c>ai-schedule</c>).
     /// Bật / tắt agent = Sửa Trung tâm agent (CEO / COO / FIN-IT) – đổi BotConfiguration.BotStatus, ToolGateway kiểm mỗi lời gọi nên có hiệu lực ngay.
     /// </summary>
-    public class AgentController(IAgentAdminService service, IAgentFlowService flows, AppDelicare.Services.Implement.Knowledge.IKnowledgeService knowledge, IAgentCostService cost, IAgentChatService chat, IAgentCenterService center, AppDelicare.Services.Implement.Agent.IAgentQuickService quick, AppDelicare.Services.Implement.Agent.IAgentAssistantBotService assistant) : BaseController
+    public class AgentController(IAgentAdminService service, IAgentFlowService flows, AppDelicare.Services.Implement.Knowledge.IKnowledgeService knowledge, IAgentCostService cost, IAgentChatService chat, IAgentCenterService center, AppDelicare.Services.Implement.Agent.IAgentQuickService quick, AppDelicare.Services.Implement.Agent.IAgentAssistantBotService assistant, IAgentMonitorService monitor) : BaseController
     {
+        private readonly IAgentMonitorService _monitor = monitor;
         private readonly AppDelicare.Services.Implement.Agent.IAgentAssistantBotService _assistant = assistant;
         private readonly IAgentCenterService _center = center;
         private readonly AppDelicare.Services.Implement.Agent.IAgentQuickService _quick = quick;
@@ -113,6 +114,37 @@ namespace AppDelicare.WebApi.Controllers
         [HttpPost("RunQuick")]
         [Security.SkipPermission]
         public Task<IActionResult> RunQuick([FromBody] AppDelicare.Services.Implement.Agent.QuickRunRequest request, [FromQuery] string? kenh) => Run(nameof(RunQuick), () => _quick.RunQuick(request ?? new AppDelicare.Services.Implement.Agent.QuickRunRequest(), kenh ?? "web"));
+
+        /// <summary>AI-26 (D-153 c): giám sát hỏi đáp – dải sức khỏe, 6 KPI (today / 7d / 30d), bảng agent, câu cần cải thiện, hỏi nhiều nhất.
+        /// Không có quyền Nhật ký agent → chỉ câu của chính mình.</summary>
+        [HttpGet("GetMonitor")]
+        [Security.Permission("ai-agents", PermissionAction.View)]
+        public Task<IActionResult> GetMonitor([FromQuery] string? period) => Run(nameof(GetMonitor), () => _monitor.GetMonitor(period));
+
+        /// <summary>AI-26 (D-153 d): lịch sử hỏi đáp 30 ngày (lọc + tìm, 20 dòng / trang).</summary>
+        [HttpGet("GetHistory")]
+        [Security.Permission("ai-agents", PermissionAction.View)]
+        public Task<IActionResult> GetHistory([FromQuery] AgentHistoryRequest request) => Run(nameof(GetHistory), () => _monitor.GetHistory(request ?? new AgentHistoryRequest()));
+
+        /// <summary>AI-26 (D-153 d): khung chi tiết 1 agent – tình hình, chức năng gọi nhiều, lỗi, cấu hình (chỉ xem).</summary>
+        [HttpGet("GetAgentDetail")]
+        [Security.Permission("ai-agents", PermissionAction.View)]
+        public Task<IActionResult> GetAgentDetail([FromQuery] string? agent) => Run(nameof(GetAgentDetail), () => _monitor.GetAgentDetail(agent));
+
+        /// <summary>AI-26 (D-153 c): "Giao xử lý" câu hỏi cần cải thiện → việc ở Giao việc (98 Công việc).</summary>
+        [HttpPost("AssignQa")]
+        [Security.Permission("ai-tasks", PermissionAction.Edit)]
+        public Task<IActionResult> AssignQa([FromBody] AgentAssignRequest request) => Run(nameof(AssignQa), () => _monitor.Assign(request ?? new AgentAssignRequest()));
+
+        /// <summary>AI-26 (D-153 g): 👍 / 👎 câu trả lời – chỉ người hỏi (kiểm trong service).</summary>
+        [HttpPost("Feedback")]
+        [Security.SkipPermission]
+        public Task<IActionResult> Feedback([FromBody] AgentFeedbackRequest request) => Run(nameof(Feedback), () => _monitor.Feedback(request ?? new AgentFeedbackRequest()));
+
+        /// <summary>AI-26 (D-153 e): khung trợ lý nổi – có quyền ai-bot-tro-ly không, bảng màn → agent, số việc cần chú ý, agent chọn được.</summary>
+        [HttpGet("GetAssistantPanel")]
+        [Security.SkipPermission]
+        public Task<IActionResult> GetAssistantPanel() => Run(nameof(GetAssistantPanel), _monitor.GetAssistantPanel);
 
         [HttpGet("GetChatAgents")]
         [Security.Permission("ai-agents", PermissionAction.View, OrScreens = ["ai-tasks", "ai-flow", "ai-agent-log", "ai-schedule", "ai-cost"])]

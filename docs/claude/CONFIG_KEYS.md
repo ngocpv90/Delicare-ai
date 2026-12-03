@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **305 khóa** trong 14 section.
+Tổng: **313 khóa** trong 14 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -58,6 +58,14 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `Agent:ScheduleModel` | string | "claude-haiku-5-5" | AI-25.7 (D-151 d): mô hình mặc định cho việc theo lịch mode: ai (cron Hermes – gen-cron.mjs ghim --model; mục lịch có "model" riêng thì theo mục). | D-151 |
 | `Agent:ModelAccess` | string | AgentModelAccess.ApiKey | AGENT-SUB-1: cách gọi mô hình – ApiKey (mặc định – Hermes + API key Claude Console, mọi máy chủ test / production) hoặc Subscription (CHỈ máy dev của người dùng: cầu nối Claude Agent SDK trên máy, đăng nhập gói subscr… | – |
 | `Agent:LocalSdkUrl` | string | "http://127.0.0.1:8650/v1" | AGENT-SUB-1: địa chỉ cầu nối SDK trên máy (tools/agent-sdk-bridge, kiểu OpenAI, gồm /v1) – dùng thay Hermes khi ModelAccess = Subscription. | – |
+| `Agent:RouteAgents` | Dictionary<string, string> | new(StringComparer.OrdinalIgnoreCase) | AI-26 (D-153 e): tiền tố mã màn → agent khung trợ lý nổi chọn sẵn (khớp tiền tố dài nhất; không khớp → VIVI – Trợ lý điều hành). | D-153 |
+| `Agent:MonitorSlowSeconds` | double | 8 | AI-26 (D-153 c): phản hồi trung bình (giây) quá ngưỡng này → bảng giám sát báo agent "Chậm". | D-153 |
+| `Agent:AlertErrorCount` | int | 3 | AI-26 (D-153 h): số lượt lỗi của 1 agent trong → bot báo FIN-IT; 0 = tắt cảnh báo lỗi. | D-153 |
+| `Agent:AlertErrorWindowMinutes` | int | 60 | – | – |
+| `Agent:AlertSlowSeconds` | double | 15 | AI-26 (D-153 h): phản hồi trung bình &gt; số giây này trong (≥ lượt) → bot báo FIN-IT; 0 = tắt. | D-153 |
+| `Agent:AlertSlowWindowMinutes` | int | 30 | – | – |
+| `Agent:AlertSlowMinTurns` | int | 3 | – | – |
+| `Agent:WebBaseUrl` | string? | – | AI-26: địa chỉ web (vd https://erp.delicare.vn) – cảnh báo bot kèm nút mở khung chi tiết agent; trống = không có nút. | – |
 
 ## BusinessRules
 

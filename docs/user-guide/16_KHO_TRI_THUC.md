@@ -123,7 +123,7 @@ Kho lưu cả **tài liệu doanh nghiệp** (công văn, biên bản họp, h�
 - Khi tải lên, hệ thống **đọc chữ trong tệp** (PDF có chữ, Word, Excel) – ô tìm trong kho tìm được cả **nội dung** hợp đồng / công văn / biên bản họp, kết quả ghi **trang** chứa đoạn trích.
 - **Bản scan / ảnh**: trợ lý KNOW đọc chữ một lần (trừ vùng **hồ sơ cá nhân / BOD** – không gửi AI; khi tải scan vào các vùng này **bắt buộc nhập tóm tắt**).
 - KNOW tự ghi **tóm tắt** cho tài liệu mới (nhãn "tóm tắt do agent").
-- Hỏi trợ lý (Vivi, agent phòng ban) về nội dung văn bản: trả lời kèm **nguồn** (tên, số hiệu, ngày, trang); chỉ đọc được tài liệu **cả agent và người hỏi** đều được xem. Kế toán (ACC) chỉ đọc phiếu mô tả của chứng từ gốc. Số liệu hiện tại luôn lấy từ hệ thống, không từ tài liệu.
+- Hỏi trợ lý (Trợ lý điều hành, agent phòng ban) về nội dung văn bản: trả lời kèm **nguồn** (tên, số hiệu, ngày, trang); chỉ đọc được tài liệu **cả agent và người hỏi** đều được xem. Kế toán (ACC) chỉ đọc phiếu mô tả của chứng từ gốc. Số liệu hiện tại luôn lấy từ hệ thống, không từ tài liệu.
 
 ## Dùng màn Kho tài liệu & tri thức – `knowledge`
 

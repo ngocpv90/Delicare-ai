@@ -90,6 +90,27 @@ namespace AppDelicare.Model.Option
 
         /// <summary>AGENT-SUB-1: địa chỉ cầu nối SDK trên máy (tools/agent-sdk-bridge, kiểu OpenAI, gồm /v1) – dùng thay Hermes khi ModelAccess = Subscription.</summary>
         public string LocalSdkUrl { get; set; } = "http://127.0.0.1:8650/v1";
+
+        /// <summary>AI-26 (D-153 e): tiền tố mã màn → agent khung trợ lý nổi chọn sẵn (khớp tiền tố dài nhất; không khớp → VIVI – Trợ lý điều hành).</summary>
+        public Dictionary<string, string> RouteAgents { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>AI-26 (D-153 c): phản hồi trung bình (giây) quá ngưỡng này → bảng giám sát báo agent "Chậm".</summary>
+        public double MonitorSlowSeconds { get; set; } = 8;
+
+        /// <summary>AI-26 (D-153 h): số lượt lỗi của 1 agent trong <see cref="AlertErrorWindowMinutes"/> → bot báo FIN-IT; 0 = tắt cảnh báo lỗi.</summary>
+        public int AlertErrorCount { get; set; } = 3;
+
+        public int AlertErrorWindowMinutes { get; set; } = 60;
+
+        /// <summary>AI-26 (D-153 h): phản hồi trung bình &gt; số giây này trong <see cref="AlertSlowWindowMinutes"/> (≥ <see cref="AlertSlowMinTurns"/> lượt) → bot báo FIN-IT; 0 = tắt.</summary>
+        public double AlertSlowSeconds { get; set; } = 15;
+
+        public int AlertSlowWindowMinutes { get; set; } = 30;
+
+        public int AlertSlowMinTurns { get; set; } = 3;
+
+        /// <summary>AI-26: địa chỉ web (vd https://erp.delicare.vn) – cảnh báo bot kèm nút mở khung chi tiết agent; trống = không có nút.</summary>
+        public string? WebBaseUrl { get; set; }
     }
 
     /// <summary>AGENT-SUB-1: giá trị Agent:ModelAccess.</summary>

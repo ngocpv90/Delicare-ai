@@ -16,7 +16,7 @@ namespace AppDelicare.Services.Implement.Agent
     {
         public static readonly IReadOnlyList<AgentInfo> All =
         [
-            new("VIVI", "Điều phối trung tâm", "Ban GĐ, mọi người", "Bản tin sáng / cuối ngày, KPI, sự cố, việc chờ duyệt; định tuyến câu hỏi cho agent phòng ban", "Không ghi trực tiếp – chuyển cho agent phòng ban", 1, "#7c3aed"),
+            new("VIVI", "Trợ lý điều hành", "Ban GĐ, mọi người", "Bản tin sáng / cuối ngày, KPI, sự cố, việc chờ duyệt; định tuyến câu hỏi cho agent phòng ban", "Không ghi trực tiếp – chuyển cho agent phòng ban", 1, "#7c3aed"),
             new("SALES", "Đơn hàng / Kinh doanh", "KD, TP KD", "Đơn hàng ngày, hợp đồng, danh mục; nhắc đơn chưa chốt", "propose_order_change → TP KD", 2, "#2563eb"),
             new("PLAN", "Kế hoạch sản xuất & thực đơn", "TP vận hành, trưởng bếp", "Kế hoạch ngày, nhu cầu nguyên liệu, thực đơn tuần, giá vốn", "propose_production_plan / menu_change → TP kế hoạch", 3, "#0891b2"),
             new("PROC", "Thu mua", "Mua hàng", "Dự báo thiếu hụt, NCC, giá; đề xuất đơn mua", "propose_purchase_order → TP vận hành / GĐ", 2, "#ca8a04"),

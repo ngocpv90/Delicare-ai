@@ -181,7 +181,7 @@ namespace AppDelicare.Services.Implement.Agent
         // ---------------------------------------------------------------- danh mục hiển thị (không phải cấu hình)
         public static readonly IReadOnlyDictionary<string, string> ShortName = new Dictionary<string, string>
         {
-            ["VIVI"] = "Vivi – Điều hành", ["WH"] = "Kho", ["KITCHEN"] = "Bếp", ["QA"] = "ATTP & Truy xuất", ["KNOW"] = "Thủ thư tri thức", ["SALES"] = "Kinh doanh",
+            ["VIVI"] = "Trợ lý điều hành", ["WH"] = "Kho", ["KITCHEN"] = "Bếp", ["QA"] = "ATTP & Truy xuất", ["KNOW"] = "Thủ thư tri thức", ["SALES"] = "Kinh doanh",
             ["PLAN"] = "Kế hoạch SX", ["PROC"] = "Mua hàng", ["HR"] = "Nhân sự", ["LOG"] = "Giao vận", ["PKG"] = "Hộp khay & VS", ["ACC"] = "Kế toán", ["CSKH"] = "CSKH – Zalo",
         };
 

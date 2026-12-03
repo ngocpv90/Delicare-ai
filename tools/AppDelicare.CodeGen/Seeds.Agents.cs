@@ -14,7 +14,7 @@ public static partial class Seeds
     /// <summary>Mã · tên · phòng ban (TargetAudience) · vai trò người soi quyền Xem · bật ở Đợt 1.</summary>
     public static readonly (string Code, string Name, string Audience, string? Mirror, bool Wave1)[] Agents = // Wave1 = bật sẵn (đợt 1 + đợt 2 AI-10 + đợt 3 AI-16 + đợt 4 AI-19)
     [
-        ("VIVI", "Vivi – Điều phối trung tâm", "Ban điều hành", "CEO", true),
+        ("VIVI", "Trợ lý điều hành", "Ban điều hành", "CEO", true),
         ("SALES", "Agent Kinh doanh & hợp đồng", "Kinh doanh", "SAL-HEAD", true),
         ("PLAN", "Agent Kế hoạch & thực đơn", "Kế hoạch", "OPS-PLAN", true),
         ("PROC", "Agent Thu mua", "Mua hàng", "OPS-SCM", true),

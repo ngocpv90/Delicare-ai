@@ -19,7 +19,7 @@ DECLARE @Ch UNIQUEIDENTIFIER = (SELECT TOP (1) Id FROM [dbo].[IntegrationChannel
 
 DECLARE @A TABLE (Code NVARCHAR(50), Name NVARCHAR(255), Audience NVARCHAR(100), Status NVARCHAR(30), UserId UNIQUEIDENTIFIER);
 INSERT INTO @A VALUES
-    (N'VIVI', N'Vivi – Điều phối trung tâm', N'Ban điều hành', N'Active', 'ad14c304-d549-4811-0df3-234208cc0694'),
+    (N'VIVI', N'Trợ lý điều hành', N'Ban điều hành', N'Active', 'ad14c304-d549-4811-0df3-234208cc0694'),
     (N'SALES', N'Agent Kinh doanh & hợp đồng', N'Kinh doanh', N'Active', 'ec7567ee-2439-4b97-3624-9d41f6f1fd92'),
     (N'PLAN', N'Agent Kế hoạch & thực đơn', N'Kế hoạch', N'Active', 'c716b172-35d9-089a-2d42-908fabc87e52'),
     (N'PROC', N'Agent Thu mua', N'Mua hàng', N'Active', '1e95a413-e30a-3e39-56db-3b1996fe859e'),
