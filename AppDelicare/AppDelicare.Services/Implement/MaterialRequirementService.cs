@@ -699,11 +699,14 @@ namespace AppDelicare.Services.Implement
             if (_rules.MrpIncludeIncomingPurchaseOrders)
             {
                 var receivable = PurchaseOrderStatus.Receivable.ToList();
-                var pos = (await db.PurchaseOrder.AsNoTracking().Where(p => !p.IsDeleted && p.Status != null && receivable.Contains(p.Status)).ToListAsync())
-                    .Where(p => excludePurchaseRequestIds == null || p.PurchaseRequestId == null || !excludePurchaseRequestIds.Contains(p.PurchaseRequestId.Value)).ToList();
+                var pos = await db.PurchaseOrder.AsNoTracking().Where(p => !p.IsDeleted && p.Status != null && receivable.Contains(p.Status)).ToListAsync();
                 var poIds = pos.Select(p => p.Id).ToList();
                 var itemIds = items.Keys.ToList();
-                var poLines = await db.PurchaseOrderLine.AsNoTracking().Where(l => poIds.Contains(l.PurchaseOrderId) && !l.IsDeleted && itemIds.Contains(l.IngredientId)).ToListAsync();
+                // PUR-MERGE-1 (D-152 b): bỏ dòng thuộc đề nghị của chính kế hoạch theo đề nghị nguồn của DÒNG (PO gộp nhiều đề nghị), dòng cũ theo đầu PO.
+                var headerOf = pos.ToDictionary(p => p.Id, p => p.PurchaseRequestId);
+                var exclude = excludePurchaseRequestIds?.ToHashSet() ?? [];
+                var poLines = (await db.PurchaseOrderLine.AsNoTracking().Where(l => poIds.Contains(l.PurchaseOrderId) && !l.IsDeleted && itemIds.Contains(l.IngredientId)).ToListAsync())
+                    .Where(l => exclude.Count == 0 || !PurchaseOrderMerge.SourcesOf(l.Note, headerOf[l.PurchaseOrderId]).Any(exclude.Contains)).ToList();
                 var incomingPos = new List<string>();
                 foreach (var po in pos.Where(p => poLines.Any(l => l.PurchaseOrderId == p.Id)).OrderBy(p => p.PurchaseOrderNumber ?? p.PONo))
                 {
@@ -1207,8 +1210,8 @@ namespace AppDelicare.Services.Implement
                 // 2) Đã đề nghị (chưa hủy / từ chối) và đã nhận đạt qua phiếu nhập đã ghi sổ.
                 var activeIds = activePrs.Select(p => p.Id).ToList();
                 var prLines = await db.PurchaseRequestLine.AsNoTracking().Where(l => activeIds.Contains(l.PurchaseRequestId) && !l.IsDeleted).ToListAsync();
-                var poIds = await db.PurchaseOrder.AsNoTracking()
-                    .Where(p => p.PurchaseRequestId != null && activeIds.Contains(p.PurchaseRequestId.Value) && !p.IsDeleted).Select(p => p.Id).ToListAsync();
+                // PUR-MERGE-1: PO chứa dòng của các đề nghị (thẻ nguồn trên dòng PO gộp hoặc đầu PO).
+                var poIds = (await PurchaseOrderMerge.LinksAsync(db, activeIds, includeCancelled: true)).Select(l => l.PurchaseOrderId).Distinct().ToList();
                 var grIds = await db.GoodsReceipt.AsNoTracking()
                     .Where(g => g.PurchaseOrderId != null && poIds.Contains(g.PurchaseOrderId.Value) && !g.IsDeleted && g.Status == GoodsReceiptStatus.Posted).Select(g => g.Id).ToListAsync();
                 var grLines = await db.GoodsReceiptLine.AsNoTracking().Where(l => grIds.Contains(l.GoodsReceiptId) && !l.IsDeleted && l.AcceptedQuantity > 0).ToListAsync();

@@ -77,6 +77,8 @@ namespace AppDelicare.Model.Option
         public decimal PurchaseOrderDirectorApprovalAmount { get; set; } = 50_000_000m;
         /// <summary>BIZ-2.2 (D-77 – B3, C2): PO lập từ đề nghị mua Đã duyệt tự Đã duyệt khi đúng NCC gợi ý, đơn giá = bảng giá, số ≤ đề nghị, tổng &lt; ngưỡng Giám đốc.</summary>
         public bool PurchaseOrderAutoApproveFromRequest { get; set; } = true;
+        /// <summary>PUR-MERGE-1 (D-152 a): lập PO (tự động / từ đề nghị / màn Chọn NCC) gộp vào PO đang mở chưa gửi NCC cùng NCC + ngày giao; PO đã gửi → "Đơn bổ sung". false = mỗi lần lập 1 PO như cũ.</summary>
+        public bool PurchaseOrderMergeBySupplierDay { get; set; } = true;
         /// <summary>UI-6.18 B (D-99): duyệt cấp cuối đề nghị mua → hệ thống tự lập đơn mua (NCC theo quy tắc gợi ý chung).</summary>
         public bool PurchaseAutoCreatePoOnApprove { get; set; } = true;
         /// <summary>UI-6.18 B (D-99): đơn mua tự lập từ đề nghị đã duyệt được tự duyệt khi mọi dòng NCC ưu tiên + giá không cao hơn ước tính + tổng &lt; ngưỡng Giám đốc.</summary>

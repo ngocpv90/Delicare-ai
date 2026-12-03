@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **293 khóa** trong 14 section.
+Tổng: **294 khóa** trong 14 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -160,6 +160,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:PurchaseOrderAutoApproveMaxAmount` | decimal | – | T15: PO có tổng tiền ≤ ngưỡng này được tự duyệt khi gửi (0 = mọi PO phải duyệt) – PROPOSED – BA/PO CONFIRM (GAP-PUR-03). | T15 |
 | `BusinessRules:PurchaseOrderDirectorApprovalAmount` | decimal | 50_000_000m | T15.1 / D-11 (anh chốt 2026-11-16): PO có tổng tiền ≥ ngưỡng này phải do Giám đốc duyệt – quyền Duyệt trên mục menu #/wf-inbox?type=scm-po-director; dưới ngưỡng duyệt trên #/wf-inbox?type=scm-po. Vẫn duyệt 1 cấp. | T15.1 |
 | `BusinessRules:PurchaseOrderAutoApproveFromRequest` | bool | true | BIZ-2.2 (D-77 – B3, C2): PO lập từ đề nghị mua Đã duyệt tự Đã duyệt khi đúng NCC gợi ý, đơn giá = bảng giá, số ≤ đề nghị, tổng &lt; ngưỡng Giám đốc. | BIZ-2.2 |
+| `BusinessRules:PurchaseOrderMergeBySupplierDay` | bool | true | PUR-MERGE-1 (D-152 a): lập PO (tự động / từ đề nghị / màn Chọn NCC) gộp vào PO đang mở chưa gửi NCC cùng NCC + ngày giao; PO đã gửi → "Đơn bổ sung". false = mỗi lần lập 1 PO như cũ. | D-152 |
 | `BusinessRules:PurchaseAutoCreatePoOnApprove` | bool | true | UI-6.18 B (D-99): duyệt cấp cuối đề nghị mua → hệ thống tự lập đơn mua (NCC theo quy tắc gợi ý chung). | UI-6.18 |
 | `BusinessRules:PurchaseOrderAutoApproveFromApprovedRequest` | bool | true | UI-6.18 B (D-99): đơn mua tự lập từ đề nghị đã duyệt được tự duyệt khi mọi dòng NCC ưu tiên + giá không cao hơn ước tính + tổng &lt; ngưỡng Giám đốc. | UI-6.18 |
 | `BusinessRules:ProductionAutoReleaseAfterLock` | bool | true | BIZ-2.4 (D-77 – B5, C3): sau chốt đơn theo ngày → tự lập kế hoạch SX, tự duyệt + phát hành (trừ trường hợp phải chờ COO). | BIZ-2.4 |
@@ -235,7 +236,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:ApprovalFlagStockCountLinePct` | decimal | 5m | APR-1.2 (D-81 f): cảnh báo kiểm kê khi dòng lệch &gt; N %. | APR-1.2 |
 | `BusinessRules:ApprovalFlagRejectCount` | int | 2 | APR-1.2 (D-81 f): cảnh báo khi người gửi bị từ chối loại này ≥ N lần trong ngày. | APR-1.2 |
 | `BusinessRules:ApprovalFlagRejectDays` | int | 30 | – | – |
-| `BusinessRules:ApprovalBulkTypes` | string[] | ["LEAVE_REQUEST", "SHIFT_SWAP"] | APR-1.3 (D-81 d): loại được duyệt nhiều khi Bình thường (PO chỉ khi &lt; PurchaseOrderAutoApproveMaxAmount &gt; 0). | APR-1.3 |
+| `BusinessRules:ApprovalBulkTypes` | string[] | ["LEAVE_REQUEST", "SHIFT_SWAP"] | APR-1.3 (D-81 d) – KHÔNG CÒN DÙNG từ APR-UI-2.3 (D-145 d: duyệt hàng loạt mọi loại); giữ để cấu hình cũ không lỗi. | APR-1.3 |
 | `BusinessRules:ApprovalDueSoonHours` | int | 8 | APR-1.3: "Hết hạn trong N giờ" (thẻ chỉ số, nhãn sắp hết hạn). | APR-1.3 |
 | `BusinessRules:ApprovalRemindHours` | int | 4 | APR-1.3 (D-81 h): mỗi yêu cầu nhắc qua bot tối đa 1 lần / N giờ. | APR-1.3 |
 | `BusinessRules:PurchaseOrderDirectorTwoLevel` | bool | – | BE2.3 (PO nhiều cấp theo ngưỡng): true = PO ≥ duyệt 2 cấp (scm-po → scm-po-director). Mặc định false = 1 cấp Giám đốc như D-11 (anh chốt 2026-11-16). | BE2.3 |

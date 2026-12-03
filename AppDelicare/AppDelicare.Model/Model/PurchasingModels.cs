@@ -47,6 +47,11 @@ namespace AppDelicare.Model.Model
         public string? StatusName { get; set; }
         public decimal TotalAmount { get; set; }
         public int LineCount { get; set; }
+        /// <summary>PUR-MERGE-1 (D-152 a): dòng mới gộp vào PO đang mở cùng NCC + ngày giao (không lập PO mới).</summary>
+        public bool Merged { get; set; }
+        /// <summary>PUR-MERGE-1: đơn bổ sung cho PO gốc đã gửi NCC (số PO gốc).</summary>
+        public string? SupplementOf { get; set; }
+        public DateTime? ExpectedDeliveryDate { get; set; }
     }
 
     /// <summary>T15 (spec 7.2 convert-to-po): kết quả lập PO từ đề nghị mua.</summary>
@@ -71,6 +76,10 @@ namespace AppDelicare.Model.Model
         public string? SupplierAddress { get; set; }
         public string? SupplierPhone { get; set; }
         public string? PurchaseRequestNumber { get; set; }
+        /// <summary>PUR-MERGE-1 (D-152): mọi đề nghị mua có dòng trong đơn (đơn gộp nhiều đề nghị cùng NCC + ngày giao).</summary>
+        public List<string> ListSourceRequestNumber { get; set; } = [];
+        /// <summary>PUR-MERGE-1: đơn bổ sung cho PO gốc đã gửi NCC (số PO gốc), null = đơn thường.</summary>
+        public string? SupplementOf { get; set; }
         public Guid? PendingApprovalId { get; set; }
         public string? PendingApprovalNo { get; set; }
         /// <summary>T15.1 (D-11): tổng tiền ≥ ngưỡng GĐ duyệt → chỉ người có quyền mục "Phê duyệt › Đơn mua hàng (Giám đốc)" duyệt được.</summary>
