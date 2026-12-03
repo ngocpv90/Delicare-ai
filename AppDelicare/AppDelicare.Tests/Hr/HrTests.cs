@@ -221,7 +221,7 @@ namespace AppDelicare.Tests.Hr
             (await u1.PostFormAsync("/api/AttendanceEvent/CheckIn", ("EmployeeId", e3), ("SourceChannel", "PROXY"), ("Note", "Quên điện thoại"))).Fail("Không có quyền");
             (await admin.PostFormAsync("/api/AttendanceEvent/CheckIn", ("EmployeeId", e3))).Fail("ghi rõ hình thức");
             (await admin.PostFormAsync("/api/AttendanceEvent/CheckIn", ("EmployeeId", e3), ("SourceChannel", "PROXY"))).Fail("lý do");
-            (await admin.PostFormAsync("/api/AttendanceEvent/CheckIn", ("EmployeeId", e3), ("SourceChannel", "QR"), ("WorkstationCode", "KHONG-CO"))).Fail("Không tìm thấy trạm bếp");
+            (await admin.PostFormAsync("/api/AttendanceEvent/CheckIn", ("EmployeeId", e3), ("SourceChannel", "QR"), ("WorkstationCode", "KHONG-CO"))).Fail("mã có chữ ký"); // ATT-QR-1: mã trạm trần bị từ chối
             var proxy = (await admin.PostFormAsync("/api/AttendanceEvent/CheckIn", ("EmployeeId", e3), ("SourceChannel", "PROXY"), ("Note", "Quên điện thoại"))).Ok();
             proxy.GetProperty("sourceChannel").GetString().Should().Be("PROXY");
             proxy.GetProperty("isValid").GetBoolean().Should().BeTrue();
@@ -268,7 +268,7 @@ namespace AppDelicare.Tests.Hr
         }
 
         [Fact]
-        public async Task Outside_radius_can_be_blocked_and_qr_needs_workstation()
+        public async Task Outside_radius_can_be_blocked_and_qr_needs_signed_code()
         {
             await using var factory = new InMemoryApiFactory();
             factory.Settings["BusinessRules:Hr:RejectOutsideRadius"] = "true";
@@ -287,9 +287,14 @@ namespace AppDelicare.Tests.Hr
             // Trạm chưa nhập bán kính → mặc định 150 m; cách ~ 330 m → chặn, không ghi.
             (await user.PostFormAsync("/api/AttendanceEvent/CheckIn", ("Latitude", 21.0315m), ("Longitude", 105.8542m))).Fail("cho phép 150 m");
             (await factory.QueryAsync(db => db.AttendanceEvent.CountAsync())).Should().Be(0);
-            (await user.PostFormAsync("/api/AttendanceEvent/CheckIn", ("SourceChannel", "QR"))).Fail("WorkstationCode");
-            var qr = (await user.PostFormAsync("/api/AttendanceEvent/CheckIn", ("SourceChannel", "QR"), ("WorkstationCode", "r1-kw"))).Ok();
-            qr.GetProperty("isValid").GetBoolean().Should().BeTrue();
+            // ATT-QR-1 (D-158 f, g): QR cần mã có chữ ký; ngoài bán kính + RejectOutsideRadius → chặn như GPS; thiếu vị trí → ghi, chờ xác nhận.
+            (await user.PostFormAsync("/api/AttendanceEvent/CheckIn", ("SourceChannel", "QR"))).Fail("mã có chữ ký");
+            (await user.PostFormAsync("/api/AttendanceEvent/CheckIn", ("SourceChannel", "QR"), ("WorkstationCode", "r1-kw"))).Fail("mã có chữ ký");
+            string token = await AttendanceQrAtt1Tests.TokenAsync(factory, "R1-KW");
+            (await user.PostFormAsync("/api/AttendanceEvent/CheckIn", ("SourceChannel", "QR"), ("QrCode", token), ("Latitude", 21.0315m), ("Longitude", 105.8542m))).Fail("cho phép 150 m");
+            var qr = (await user.PostFormAsync("/api/AttendanceEvent/CheckIn", ("SourceChannel", "QR"), ("QrCode", token))).Ok();
+            qr.GetProperty("isValid").GetBoolean().Should().BeFalse();
+            qr.GetProperty("note").GetString().Should().Contain("Thiếu vị trí");
             qr.GetProperty("workstationCode").GetString().Should().Be("R1-KW");
         }
 
@@ -437,7 +442,7 @@ namespace AppDelicare.Tests.Hr
 
             // Ca đã chấm công không đổi được; hủy đơn bởi người tạo.
             _factory.Clock.FixedNow = Monday.AddDays(1).AddHours(16).AddMinutes(30);
-            (await staff1.PostFormAsync("/api/AttendanceEvent/CheckIn", ("SourceChannel", "QR"), ("WorkstationCode", "S1-KHONG"))).Fail("Không tìm thấy trạm");
+            (await staff1.PostFormAsync("/api/AttendanceEvent/CheckIn", ("SourceChannel", "QR"), ("WorkstationCode", "S1-KHONG"))).Fail("mã có chữ ký");
             await _factory.SeedAsync(db =>
             {
                 db.AttendanceEvent.Add(new AttendanceEvent { Id = Guid.NewGuid(), EmployeeId = e1, ShiftAssignmentId = b, EventType = "CHECK_IN", EventAt = Monday.AddDays(1).AddHours(16.5), SourceChannel = "MACHINE", IsValid = true });

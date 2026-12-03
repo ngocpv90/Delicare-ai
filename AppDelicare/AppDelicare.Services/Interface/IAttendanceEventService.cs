@@ -22,6 +22,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AttendanceResultModel>> CheckIn(AttendanceCheckRequest request);
         /// <summary>Ra ca.</summary>
         public Task<IResult<AttendanceResultModel>> CheckOut(AttendanceCheckRequest request);
+        /// <summary>ATT-QR-1 (D-158 c, d): quét tờ QR → trạm, thẻ người, việc dự kiến Vào / Ra ca.</summary>
+        public Task<IResult<AppDelicare.Model.Model.AttendanceQrResolveModel>> ResolveQr(string? code);
         /// <summary>Bảng công theo nhân viên (danh sách, phân trang).</summary>
         public Task<IResults<TimesheetRowModel>> GetTimesheet(TimesheetRequest request);
         /// <summary>Bảng công chi tiết theo ca.</summary>

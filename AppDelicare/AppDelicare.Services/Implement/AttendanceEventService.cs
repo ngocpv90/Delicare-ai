@@ -15,6 +15,7 @@ using AppDelicare.Model.SearchRequest;
 using AppDelicare.Model.ViewModels;
 using AppDelicare.Services.Interface;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Serilog;
 using System.Globalization;
@@ -193,7 +194,8 @@ namespace AppDelicare.Services.Implement
         /// gần giờ bắt đầu nhất; ra ca = ca Đã vào ca gần nhất. Không có → 400.</item>
         /// <item>Vị trí: <c>DistanceMeters</c> = khoảng cách tới trạm bếp (<c>KitchenWorkstation</c> Hoạt động có tọa độ) gần nhất – hoặc trạm theo <c>WorkstationCode</c>;
         /// GPS: <c>IsValid</c> = khoảng cách ≤ <c>RadiusMeters</c> (trống → <c>Hr:DefaultRadiusMeters</c>), ngoài bán kính vẫn ghi với IsValid = false + cảnh báo
-        /// (<c>Hr:RejectOutsideRadius</c> = true → chặn). QR (mã trạm bắt buộc) / máy / chấm hộ: IsValid = true.</item>
+        /// (<c>Hr:RejectOutsideRadius</c> = true → chặn). QR (ATT-QR-1, D-158): bắt buộc mã có chữ ký đúng lần in hiện tại, so bán kính của đúng trạm trên tờ,
+        /// thiếu vị trí → ghi IsValid = false + "Thiếu vị trí" (chờ xác nhận). Máy / chấm hộ: IsValid = true.</item>
         /// <item>Đi muộn / về sớm so với giờ kế hoạch của ca (ân hạn <c>LateGraceMinutes</c> / <c>EarlyLeaveGraceMinutes</c>) ghi vào Note. Ca → Đã vào ca / Hoàn thành.</item>
         /// </list>
         /// Tọa độ chỉ lưu ở AttendanceEvent (không ghi log, AuditChange che giá trị, không trả lại trong kết quả) – dữ liệu cá nhân.
@@ -308,7 +310,25 @@ namespace AppDelicare.Services.Implement
                 var warnings = new List<string>();
                 var stations = await db.KitchenWorkstation.AsNoTracking().Where(w => !w.IsDeleted && w.Status == "Active").ToListAsync();
                 KitchenWorkstation? station = null;
-                if (!string.IsNullOrWhiteSpace(request.WorkstationCode))
+                if (channel == AttendanceSource.Qr)
+                {
+                    // ATT-QR-1 (D-158 g): QR chỉ hợp lệ khi có chữ ký đúng theo lần in hiện tại – gửi mã trạm trần bị từ chối (web, bot, API).
+                    if (string.IsNullOrWhiteSpace(request.QrCode))
+                    {
+                        return Fail(AttendanceQrMessages.SignatureRequired);
+                    }
+                    var (signed, qrError) = await _services.GetRequiredService<IAttendanceQrService>().VerifyAsync(request.QrCode);
+                    if (signed == null)
+                    {
+                        return Fail(qrError ?? AttendanceQr.InvalidMessage);
+                    }
+                    if (!string.IsNullOrWhiteSpace(request.WorkstationCode) && !string.Equals(request.WorkstationCode.Trim(), signed.Code, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return Fail(AttendanceQr.InvalidMessage);
+                    }
+                    station = stations.FirstOrDefault(w => w.Id == signed.Id) ?? signed;
+                }
+                else if (!string.IsNullOrWhiteSpace(request.WorkstationCode))
                 {
                     string code = request.WorkstationCode.Trim();
                     station = stations.FirstOrDefault(w => string.Equals(w.Code, code, StringComparison.OrdinalIgnoreCase));
@@ -320,7 +340,7 @@ namespace AppDelicare.Services.Implement
                 decimal? lat = request.Latitude is { } la ? Math.Round(la, 7) : null;
                 decimal? lon = request.Longitude is { } lo ? Math.Round(lo, 7) : null;
                 decimal? distance = null, radius = null;
-                if (lat != null && lon != null)
+                if (lat != null && lon != null && channel != AttendanceSource.Qr) // QR: so với đúng trạm trên tờ (ATT-QR-1)
                 {
                     var withGps = stations.Where(w => w.Latitude != null && w.Longitude != null).ToList();
                     var pick = station != null && station.Latitude != null && station.Longitude != null
@@ -334,6 +354,7 @@ namespace AppDelicare.Services.Implement
                     }
                 }
                 bool? valid;
+                bool missingLocation = false;
                 switch (channel)
                 {
                     case AttendanceSource.Gps:
@@ -361,11 +382,34 @@ namespace AppDelicare.Services.Implement
                         }
                         break;
                     case AttendanceSource.Qr:
-                        if (string.IsNullOrWhiteSpace(request.WorkstationCode))
+                        // ATT-QR-1 (D-158 f): vị trí so bán kính của ĐÚNG trạm in trên tờ QR. Thiếu vị trí → vẫn ghi, IsValid = false + "Thiếu vị trí"
+                        // (chờ quản lý xác nhận – luồng ngoài bán kính D-119); ngoài bán kính như GPS (RejectOutsideRadius = true → chặn).
+                        if (lat == null || lon == null)
                         {
-                            return Fail(ConstantHelper.Message.HrQrWorkstationRequired);
+                            valid = false;
+                            missingLocation = true;
+                            warnings.Add(AttendanceQrMessages.MissingLocationWarning);
                         }
-                        valid = true;
+                        else if (station!.Latitude == null || station.Longitude == null)
+                        {
+                            valid = false;
+                            warnings.Add(ConstantHelper.Message.HrNoWorkstationGps);
+                        }
+                        else
+                        {
+                            distance = HrRules.DistanceMeters(lat.Value, lon.Value, station.Latitude.Value, station.Longitude.Value);
+                            radius = station.RadiusMeters is > 0 ? station.RadiusMeters : _hr.DefaultRadiusMeters;
+                            valid = distance <= radius;
+                            if (valid == false)
+                            {
+                                string outside = string.Format(ConstantHelper.Message.HrOutsideRadius, station.Code, distance.Value.ToString("0", CultureInfo.InvariantCulture), radius!.Value.ToString("0", CultureInfo.InvariantCulture));
+                                if (_hr.RejectOutsideRadius)
+                                {
+                                    return Fail(outside);
+                                }
+                                warnings.Add(outside);
+                            }
+                        }
                         break;
                     default:
                         valid = true;
@@ -397,7 +441,11 @@ namespace AppDelicare.Services.Implement
                 {
                     notes.Add($"Về sớm {early} phút");
                 }
-                if (valid == false)
+                if (missingLocation)
+                {
+                    notes.Add(AttendanceQrMessages.MissingLocationNote);
+                }
+                else if (valid == false)
                 {
                     notes.Add("Ngoài bán kính / chưa xác minh vị trí");
                 }
