@@ -164,6 +164,27 @@ Bấm một dòng ở **Nhận hàng** hoặc tab **Theo lô & hạn dùng** →
 - **Phiếu nhập:** phần đầu số phiếu + trạng thái + nhãn kết luận QC, NCC, kho, ngày nhận, PO (bấm mở trang đơn mua); tiến trình **Chờ QC → QC kết luận (Đạt / Đạt một phần / Từ chối) → Đã ghi sổ** (Hủy = đỏ). Nút **Ghi sổ nhập kho**, **Mở phiếu QC** (khi Chờ QC), **In phiếu**; ⋯ **Hủy phiếu nhập**. 4 thẻ: Số dòng (số lô đã tạo) · Dòng bị loại · **Lệch nhiệt độ** (vùng có điều kiện / loại / thiếu số đo) · Giá trị đạt (giá trị nhận). Tab: Tổng quan (thông tin + dòng + **lô đã tạo** – bấm số lô mở trang lô) · Dòng & QC (nhiệt độ, lô NCC, HSD, kết quả, "Dùng trước") · Kiểm tra cảm quan · Tài liệu · Lịch sử.
 - **Lô:** phần đầu số lô + trạng thái + QC + nhãn hạn (Đã hết hạn / Còn N ngày), nguyên liệu (bấm mở hồ sơ nguyên liệu), NCC, ngày nhận, HSD; khung vàng **Không xuất được** + lý do khi lô bị chặn. Nút **Truy xuất** (hộp truy xuất như ở danh sách), **Tạm giữ** / **Mở tạm giữ** (chỉ người có quyền Duyệt "Giữ / thả lô"). 4 thẻ: Tồn thực · Khả dụng (đã giữ) · Đã xuất (số nhập) · Hạn dùng còn bao nhiêu ngày. Tab: Tổng quan (nguồn: phiếu nhập, đơn mua, NSX, đơn giá nhập, số nhận / đạt; tồn theo kho; giao dịch gần nhất) · Giao dịch kho · **Truy xuất** (chuỗi NCC → … → khách hàng ngay trên trang) · Chứng từ liên quan · Lịch sử.
 
+### 4.13 Tem lô QR – in tem, quét khi xuất / kiểm kê / chuyển kho (LOT-TAG-1, D-152 c–g)
+Mỗi lô có **một mã** (số lô `LO-…`, in cả bằng chữ dưới QR); mọi kiện của lô dán cùng một tem. QR chứa đường dẫn `<địa chỉ web>/l/<mã lô>` – quét bằng điện thoại mở thẳng **trang chi tiết lô**.
+
+**In tem** (cần quyền **In** ở Lô / Nhận hàng / Tồn kho):
+1. Sau khi nhận hàng tạo lô (ghi sổ / kết luận QC), hệ thống hỏi **In tem lô?** → **In tem lô**.
+2. Hoặc: trang phiếu nhập → **In tem lô**; trang lô → **In tem**; tab **Theo lô & hạn dùng** → nút **In tem** trên dòng (in lại khi tem mất / rách).
+3. Hộp **In tem lô**: mỗi lô một dòng, ô **Số tem (số kiện)** (mặc định 1, tối đa 500 tem / lần) → **Tải PDF tem** → mở PDF, in bằng máy in tem nhiệt khổ **50 × 30 mm**.
+4. Trên tem: QR (≥ 15 mm) + mã lô, tên + mã nguyên liệu, NCC, ngày nhận, **HSD chữ lớn**, khối lượng / kiện (số đạt ÷ số kiện), khung màu theo vùng bảo quản (**Mát** xanh · **Đông** tím · **Khô** cam), kệ (nếu lô đã cất vào vị trí), **ƯU TIÊN DÙNG TRƯỚC** (lô nhận có điều kiện), "Kiện k/n".
+
+**Quét tem khi xuất kho** (`scm-issue`, quyền **Sửa** phiếu xuất):
+1. Phiếu **Nháp** → nút **Quét lô** → hộp **Quét tem lô – phiếu …**; ô quét luôn sẵn con trỏ – bấm cò máy quét (hoặc gõ mã lô + Enter).
+2. Đúng lô gợi ý → dòng **Đã quét**. Quét lại kiện khác cùng lô → "đã xác nhận trước đó".
+3. Lô khác lô gợi ý trong khi còn lô hạn sớm hơn → khung vàng *"Lô X hạn dd/MM đang ở <kệ / kho> – nên xuất trước"* → chọn **Lô gợi ý hỏng / hư bao bì**, **Không tìm thấy lô gợi ý**, **Lý do khác** (ghi rõ) – hoặc **Quét lại lô đúng**. Chọn lý do → dòng đổi sang lô vừa quét, nhãn **Lệch FEFO: <lý do>** (lô quét không đủ → tách dòng, phần còn lại chờ quét).
+4. Bị chặn ngay: lô **hết hạn / tạm giữ / QC không đạt**, lô **khác nguyên liệu** trên phiếu ("lấy nhầm hàng?"), mã không tồn tại.
+5. **Ghi sổ xuất kho** ngay trong hộp. Còn dòng chưa quét vẫn ghi sổ được (theo lô gợi ý) nhưng có cảnh báo *"n dòng chưa xác nhận lô"*; đầu màn Xuất kho có dòng thống kê 30 ngày: số dòng đã quét / chưa xác nhận / lệch FEFO.
+6. Soạn hàng bằng **điện thoại**: mở hộp Quét lô của phiếu (máy nhớ phiếu đang quét 2 giờ) → dùng camera quét QR trên kiện → trang lô có nút **Quét vào phiếu PX-…** → bấm để xác nhận.
+
+**Quét khi kiểm kê** (hộp **Kiểm đếm**): ô quét ở đầu hộp – quét tem → nhảy tới dòng của lô, tô xanh "đã thấy", con trỏ ở ô **Số đếm thực tế** (Enter → quay lại ô quét). Dòng dưới ô quét: *Đã thấy x / y lô · chưa thấy: …* (lô chưa thấy = thiếu / để sai chỗ). Lô không có trong phiếu → báo "hàng thừa" để ghi chú khi xử lý chênh lệch.
+
+**Quét khi chuyển kho** (hộp **Chuyển kho / vị trí**): quét tem → tự điền nguyên liệu, lô, kho + vị trí đang chứa lô; chỉ còn nhập số lượng, nơi đến, lý do.
+
 ## 5. Trạng thái
 
 | Chứng từ | Luồng |
@@ -175,6 +196,9 @@ Bấm một dòng ở **Nhận hàng** hoặc tab **Theo lô & hạn dùng** →
 | Phiếu kiểm kê | Nháp → Đang kiểm → Chờ duyệt → Đã ghi sổ |
 
 ## 6. Lỗi / cảnh báo thường gặp
+- *Lô … không thuộc nguyên liệu nào trên phiếu – lấy nhầm hàng?* (quét tem): kiện đang cầm không phải nguyên liệu của phiếu xuất – lấy lại đúng hàng.
+- *Lô … hạn dd/MM đang ở … – nên xuất trước* (quét tem): chọn lý do hoặc lấy đúng lô gợi ý.
+- *Số tem mỗi lần in từ 1 đến 500*: chia nhiều lần in.
 
 | Thông báo | Cách xử lý |
 |---|---|

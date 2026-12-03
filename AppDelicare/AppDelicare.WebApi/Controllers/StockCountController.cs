@@ -279,5 +279,19 @@ namespace AppDelicare.WebApi.Controllers
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
+        /// <summary>LOT-TAG-1 (D-152 g): quét tem lô khi kiểm kê – trả dòng kiểm của lô (chỉ đọc, quyền Xem scm-stockcount).</summary>
+        [HttpGet("ScanLot")]
+        public async Task<IActionResult> ScanLot(Guid id, string? code)
+        {
+            try
+            {
+                return Ok(await _service.ScanLot(id, code));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ScanLot: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
     }
 }

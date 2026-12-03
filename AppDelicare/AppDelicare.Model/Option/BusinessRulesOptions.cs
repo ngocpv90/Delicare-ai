@@ -164,6 +164,8 @@ namespace AppDelicare.Model.Option
         /// ≤ AcceptMax: nhận; ≤ ConditionalMax: nhận có điều kiện (bắt buộc lý do, lô "ưu tiên dùng trước", sự cố NCC; FROZEN còn phải xác nhận
         /// "không có dấu hiệu rã đông"); &gt; ConditionalMax: loại (chỉ KHONG_DAT). Kiểu bảo quản không có trong bảng (DRY / AMBIENT) → không kiểm.
         /// </summary>
+        /// <summary>LOT-TAG-1 (D-152 c, d): tem QR theo lô – khổ tem máy in nhiệt, cỡ QR, địa chỉ web trong link QR.</summary>
+        public LotLabelOptions LotLabel { get; set; } = new();
         public Dictionary<string, ReceivingTempRule> ReceivingTemp { get; set; } = new(StringComparer.OrdinalIgnoreCase)
         {
             ["CHILLED"] = new ReceivingTempRule { AcceptMax = 5m, ConditionalMax = 8m },
@@ -332,5 +334,19 @@ namespace AppDelicare.Model.Option
     {
         public decimal DefaultPct { get; set; } = 8m;
         public Dictionary<string, decimal> ByIngredientCategoryCode { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// LOT-TAG-1 (D-152 c, d): tem lô in máy in nhiệt – mặc định 50 × 30 mm, QR ≥ 15 mm, đen trắng (màu chỉ ở viền vùng bảo quản).
+    /// <see cref="BaseUrl"/> trống → dùng địa chỉ web người in đang mở (gửi kèm từ trình duyệt). Link QR = <c>&lt;BaseUrl&gt;/l/&lt;mã lô&gt;</c>.
+    /// </summary>
+    public sealed class LotLabelOptions
+    {
+        public double WidthMm { get; set; } = 50;
+        public double HeightMm { get; set; } = 30;
+        public double QrMm { get; set; } = 17;
+        public string? BaseUrl { get; set; }
+        /// <summary>Tối đa số tem một lần in (chống in nhầm hàng nghìn tem).</summary>
+        public int MaxLabels { get; set; } = 500;
     }
 }

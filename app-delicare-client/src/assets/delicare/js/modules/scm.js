@@ -288,6 +288,8 @@
       td.insertAdjacentHTML('afterbegin', `<button class="btn xs primary" data-tr="${tr.dataset.row}">Truy xuất</button> `); td.querySelector('[data-tr]').onclick = () => trace(tr.dataset.row);
       const r = live && Store.get('MaterialLot', tr.dataset.row); if (!r) return;
       const no = esc(r.LotNumber || '');
+      // LOT-TAG-1 (D-152 d): in lại tem lô (mất / rách tem).
+      if (APP.lotLabels && (Store.perm('scm-lot').print || Store.perm('scm-gr').print)) rowBtn(td, '', 'In tem', () => APP.lotLabels([{ id: r.Id, lotNumber: r.LotNumber, ingredientName: Store.label('Ingredient', r.IngredientId), expiryDate: r.ExpiryDate }]));
       // MENU-5.2 (D-79): Giữ / thả lô = quyền Duyệt "Phê duyệt › Giữ / thả lô" (#/wf-inbox?type=scm-lot – QA); kho chỉ xem.
       if (!Store.canApprove('scm-lot')) return;
       if (r.Status === 'Available') rowBtn(td, 'orange', 'Tạm giữ', () => lotAct.hold(r));
@@ -556,7 +558,7 @@
       const wh0 = p.warehouseId || inv.wh || APP.rawWarehouseId() || '';
       UI.modal({
         title: isTransfer ? 'Chuyển kho / vị trí' : 'Điều chỉnh tồn kho', sub: isTransfer ? 'Chuyển một nguyên liệu (theo lô) sang kho hoặc vị trí khác.' : 'Số dương = tăng tồn, số âm = giảm tồn. Điều chỉnh có thể phải được duyệt trước khi ghi sổ.',
-        body: `<div class="form-grid">${fld('Nguyên liệu', `<select class="select" id="sfIng"><option value="">Chọn nguyên liệu</option>${opts('Ingredient', p.ingredientId)}</select>`, true)}${fld('Lô', `<select class="select" id="sfLot">${lotOpts(p.ingredientId, p.materialLotId)}</select>`)}
+        body: (isTransfer && APP.lotScanBox ? '<div class="card panel mb" id="sfScan"></div>' : '') + `<div class="form-grid">${fld('Nguyên liệu', `<select class="select" id="sfIng"><option value="">Chọn nguyên liệu</option>${opts('Ingredient', p.ingredientId)}</select>`, true)}${fld('Lô', `<select class="select" id="sfLot">${lotOpts(p.ingredientId, p.materialLotId)}</select>`)}
           ${fld(isTransfer ? 'Từ kho' : 'Kho', `<select class="select" id="sfWh">${opts('Warehouse', wh0)}</select>`, true)}${fld(isTransfer ? 'Từ vị trí' : 'Vị trí', `<select class="select" id="sfLoc">${locOpts(wh0, p.storageLocationId)}</select>`)}
           ${isTransfer ? fld('Đến kho', `<select class="select" id="sfWh2">${opts('Warehouse', wh0)}</select>`, true) + fld('Đến vị trí', `<select class="select" id="sfLoc2">${locOpts(wh0)}</select>`) : ''}
           ${fld(isTransfer ? 'Số lượng chuyển' : 'Số lượng điều chỉnh (+ tăng / − giảm)', '<input class="input" type="number" step="0.001" id="sfQty">', true)}${isTransfer ? '' : fld('Đơn giá (khi nhập thêm)', '<input class="input" type="number" step="1" min="0" id="sfCost">')}
@@ -567,6 +569,20 @@
           m.querySelector('#sfIng').onchange = () => { m.querySelector('#sfLot').innerHTML = lotOpts(v('sfIng')); };
           m.querySelector('#sfWh').onchange = () => { m.querySelector('#sfLoc').innerHTML = locOpts(v('sfWh')); };
           if (isTransfer) m.querySelector('#sfWh2').onchange = () => { m.querySelector('#sfLoc2').innerHTML = locOpts(v('sfWh2')); };
+          // LOT-TAG-1 (D-152 e): quét tem → điền nguyên liệu, lô, kho / vị trí đang chứa lô.
+          const ss = m.querySelector('#sfScan');
+          if (ss) {
+            const box = APP.lotScanBox(ss, code => Store.query('MaterialLot/GetByCode', { code }).then(r => {
+              if (!r.ok || !r.data) return box.say(I('alert') + ' ' + esc(r.message || 'Không tìm thấy lô'), 'err');
+              const s = r.data, bal = (s.listBalance || []).filter(b => b.onHandQuantity > 0);
+              m.querySelector('#sfIng').value = s.ingredientId;
+              const lotSel = m.querySelector('#sfLot'); lotSel.innerHTML = lotOpts(s.ingredientId, s.id);
+              if (lotSel.value !== s.id) { lotSel.insertAdjacentHTML('beforeend', `<option value="${s.id}">${esc(s.lotNumber || '')}</option>`); lotSel.value = s.id; }
+              if (bal.length) { m.querySelector('#sfWh').value = bal[0].warehouseId; m.querySelector('#sfLoc').innerHTML = locOpts(bal[0].warehouseId, bal[0].storageLocationId); }
+              box.say(`${I('check')} Lô <b>${esc(s.lotNumber || '')}</b> – ${esc(s.ingredientName || '')}${bal.length ? ' · đang ở ' + bal.map(b => esc([b.warehouseName, b.storageLocationName].filter(Boolean).join(' › ')) + ': ' + U.num(b.onHandQuantity, 3)).join('; ') : ' · <span class="warn">không còn tồn</span>'}${s.blockReason ? ` · <span class="warn">${esc(s.blockReason)}</span>` : ''}`, bal.length ? 'ok' : 'warn');
+              const qi = m.querySelector('#sfQty'); if (qi) qi.focus();
+            }), { keepFocus: false, placeholder: 'Quét tem lô cần chuyển (điền sẵn nguyên liệu, lô, nơi đang chứa)' });
+          }
           m.querySelector('#sfGo').onclick = () => {
             const q = Number(v('sfQty')), reason = v('sfReason');
             if (!v('sfIng') || !v('sfWh') || (isTransfer && !v('sfWh2'))) return UI.toast('Chọn nguyên liệu và kho', 'err');
@@ -659,8 +675,17 @@
       const no = esc(r.IssueNumber || '');
       if (r.Status === 'Issued') rowBtn(td, '', 'In', () => printDoc('MaterialIssue/Print', r.Id, 'phiếu xuất kho'));
       if (['Draft', 'Issued'].includes(r.Status)) rowBtn(td, 'danger', 'Hủy', () => askReason(r.Status === 'Issued' ? `Hủy phiếu xuất <b>${no}</b>? Phiếu đã xuất sẽ được ghi bút toán đảo, tồn kho trở lại.` : `Hủy phiếu xuất nháp <b>${no}</b>?`, note => actInv('MaterialIssue/Cancel', { form: { Id: r.Id, Reason: note } }, 'Đã hủy phiếu xuất')));
+      if (r.Status === 'Draft' && APP.issueScan && Store.perm('scm-issue').edit) rowBtn(td, 'orange', 'Quét lô', () => APP.issueScan(r.Id)); // LOT-TAG-1 (D-152 e)
       if (r.Status === 'Draft') rowBtn(td, 'primary', 'Ghi sổ', () => postIssue(r.Id, no));
     });
+    // LOT-TAG-1: kỷ luật quét tem 30 ngày (dòng xuất chưa xác nhận lô / lệch FEFO).
+    if (top && !el.querySelector('#isLotStat')) {
+      top.insertAdjacentHTML('beforebegin', '<div class="small muted mb" id="isLotStat"></div>');
+      Store.query('MaterialIssue/GetLotScanStats', { days: 30 }).then(x => {
+        const b = el.querySelector('#isLotStat'), s = x.ok && x.data; if (!b || !s) return;
+        b.innerHTML = `${I('lot')} Quét tem lô 30 ngày: ${U.num(s.issuedLines - s.unconfirmedLines)} / ${U.num(s.issuedLines)} dòng xuất đã quét${s.unconfirmedLines ? ` · <span class="warn">${U.num(s.unconfirmedLines)} dòng chưa xác nhận lô</span>` : ''}${s.deviationLines ? ` · <span class="warn">${U.num(s.deviationLines)} dòng lệch FEFO</span>` : ''}${s.draftUnconfirmedLines ? ` · phiếu Nháp còn ${U.num(s.draftUnconfirmedLines)} dòng chờ quét` : ''}`;
+      });
+    }
   }
   const postIssue = (id, no) => UI.confirm(`Ghi sổ phiếu xuất <b>${no}</b>? Tồn kho bị trừ theo từng lô, không sửa được sau khi ghi.`, () => actInv('MaterialIssue/Post', { form: { Id: id } }, 'Đã ghi sổ xuất kho'), { ok: 'Ghi sổ xuất kho' });
   // Sau khi tạo phiếu nháp: báo cảnh báo (nếu có) và hỏi ghi sổ ngay.
@@ -738,6 +763,7 @@
   }
   // UI-6 (D-80): trang chi tiết phiếu kiểm kê (modules/detail-stockcount.js) gọi lại đúng các thao tác này.
   APP.scmStockCount = { countModal: id => countModal(id), postCountAsk: (r, after) => postCountAsk(r, after) };
+  const countSeen = {};
   function countModal(id) {
     Store.query('StockCount/GetDetail', { id }).then(x => {
       if (!x.ok || !x.data) return UI.toast(esc(x.message || 'Không tải được phiếu kiểm kê'), 'err');
@@ -746,6 +772,7 @@
       UI.modal({
         title: 'Kiểm đếm – phiếu ' + no, sub: `${esc(d.warehouseName || '')} · ${esc(d.statusName || '')} · lệch lớn nhất ${U.num(d.maxVariancePercent || 0, 1)}% (ngưỡng duyệt ${U.num(d.varianceThresholdPercent || 0, 1)}%)`, size: 'lg',
         body: (d.isApproved ? `<div class="notice info">${I('check')}<div><b>Phiếu đã được duyệt</b>Bấm Ghi sổ để điều chỉnh tồn theo số đếm.</div></div>` : d.needsApproval ? `<div class="notice warn">${I('alert')}<div><b>Có dòng lệch vượt ngưỡng</b>Phiếu phải gửi duyệt và được duyệt xong mới ghi sổ được.</div></div>` : '')
+          + (edit && APP.lotScanBox ? '<div class="card panel mb"><div id="cmScan"></div><div class="small mt" id="cmMiss"></div></div>' : '')
           + tbl([['Nguyên liệu'], ['Lô'], ['Tồn hệ thống', 1], ['Số đếm thực tế'], ['Chênh lệch', 1], ['Lý do chênh lệch']], lines.map(l => `<tr data-l="${l.id}" data-sys="${l.systemQuantity}"><td><b>${esc(l.ingredientName || '')}</b><span class="sub">${esc(l.unitName || '')}</span></td><td class="small">${esc(l.lotNumber || '–')}${l.expiryDate ? `<span class="sub">HSD ${U.date(l.expiryDate)}</span>` : ''}</td><td class="num">${U.num(l.systemQuantity, 3)}</td><td><input class="input" type="number" min="0" step="0.001" data-f="q" value="${l.physicalQuantity}" style="width:120px" ${edit ? '' : 'disabled'}></td><td class="num" data-v>${vr(l)}</td><td><input class="input" data-f="r" value="${esc(l.varianceReason || '')}" placeholder="Bắt buộc khi có chênh lệch" ${edit ? '' : 'disabled'}></td></tr>`), 'Phiếu không có dòng kiểm kê')
           + `<div class="small muted mt">Tổng giá trị chênh lệch: <b>${U.money(d.totalVarianceValue || 0)}</b>.${edit ? ' Lưu số đếm trước khi gửi duyệt hoặc ghi sổ.' : ''}</div>`,
         foot: `<button class="btn" data-close>Đóng</button><button class="btn" id="cmPrint">${I('export')} In</button>${edit ? '<button class="btn primary" id="cmSave">Lưu số đếm</button>' : ''}${acts.includes('submit') && d.needsApproval ? '<button class="btn orange" id="cmSubmit">Gửi duyệt</button>' : ''}${acts.includes('post') ? '<button class="btn primary" id="cmPost">Ghi sổ</button>' : ''}`,
@@ -757,6 +784,24 @@
             tr.querySelector('[data-v]').textContent = U.num(dv, 3);
           }));
           m.querySelector('#cmPrint').onclick = () => printDoc('StockCount/Print', id, 'biên bản kiểm kê');
+          // LOT-TAG-1 (D-152 g): quét tem lô đang đếm → nhảy tới dòng, đánh dấu "đã thấy"; còn lại = lô chưa thấy (thiếu / để sai chỗ).
+          const scanHost = m.querySelector('#cmScan');
+          if (scanHost) {
+            const seen = countSeen[id] || (countSeen[id] = new Set()), lotLines = lines.filter(l => l.lotNumber);
+            const mark = () => {
+              m.querySelectorAll('tr[data-l]').forEach(tr => { if (seen.has(tr.dataset.l)) tr.querySelectorAll('td').forEach(td => { td.style.background = '#EFF5E5'; }); });
+              const miss = lotLines.filter(l => !seen.has(l.id));
+              m.querySelector('#cmMiss').innerHTML = `Đã thấy <b>${lotLines.length - miss.length}</b> / ${lotLines.length} lô${miss.length ? ` · <span class="warn">chưa thấy:</span> ${miss.slice(0, 10).map(l => esc(l.lotNumber)).join(', ')}${miss.length > 10 ? ` … +${miss.length - 10}` : ''}` : ' · <span class="good">đủ</span>'}`;
+            };
+            const box = APP.lotScanBox(scanHost, code => Store.query('StockCount/ScanLot', { id, code }).then(r => {
+              if (!r.ok || !r.data) return box.say(I('alert') + ' ' + esc(r.message || 'Không tìm thấy lô'), 'err');
+              const s = r.data; seen.add(s.lineId); mark();
+              box.say(`${I('check')} Lô <b>${esc(s.lotNumber || '')}</b> – ${esc(s.ingredientName || '')} · sổ ${U.num(s.systemQuantity, 3)} ${esc(s.unitName || '')} → nhập số đếm`, 'ok');
+              const tr = m.querySelector(`tr[data-l="${s.lineId}"]`), qi = tr && tr.querySelector('[data-f="q"]');
+              if (qi) { tr.scrollIntoView({ block: 'center' }); qi.focus(); qi.select(); qi.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); box.input.focus(); } }; }
+            }), { keepFocus: false, placeholder: 'Quét tem lô đang đếm → nhảy tới dòng của lô (Enter ở ô số đếm để quét tiếp)' });
+            mark();
+          }
           const bs = m.querySelector('#cmSave');
           if (bs) bs.onclick = () => {
             const listLine = [...m.querySelectorAll('tr[data-l]')].map(tr => ({ id: tr.dataset.l, q: tr.querySelector('[data-f="q"]').value, sys: Number(tr.dataset.sys), r: tr.querySelector('[data-f="r"]').value.trim() }));

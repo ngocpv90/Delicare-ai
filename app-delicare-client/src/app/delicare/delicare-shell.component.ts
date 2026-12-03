@@ -70,6 +70,7 @@ const SCRIPTS = [
   'modules/admin-account.js', // UI-6.42 (D-123): Tài khoản – danh sách, Chờ IT xử lý, tạo tài khoản 3 lựa chọn – sau admin.js
   'modules/admin-group.js', // UI-6.43 (D-124): Nhóm quyền – danh sách theo khối, trang nhóm (phân quyền theo mức, tài khoản, xem trước, so sánh, lịch sử) – sau admin.js
   'modules/menu-config.js', // UI-6.53 (D-144): Cấu hình menu dạng cây – nháp, lưu một lần, lịch sử – sau admin.js (giữ màn cũ cho DEMO)
+  'modules/lot-tag.js', // LOT-TAG-1 (D-152 c–g): tem lô QR, ô quét, quét tem trên phiếu xuất – trước kho.js, receive.js (mời in tem sau nhận hàng)
   'modules/kho.js', // UI-6.29 (D-110): Kho 12 → 5 mục, Nhận hàng & kiểm tra, Sổ kiểm tra hàng nhập – sau scm.js, qc.js, approval.js, ghep.js
   'modules/receive.js', // UI-6.50 (D-132): Nhận hàng theo NCC – thẻ NCC, ô tìm, form gộp nhiều đơn mua – sau kho.js
   'modules/acc.js', // ACC-1 (D-131): nhóm Kế toán – thanh chuyển nhanh, Khớp mã AMIS, bọc Bảng kê (crm-billing)
