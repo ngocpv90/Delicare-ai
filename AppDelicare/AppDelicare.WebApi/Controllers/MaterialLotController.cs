@@ -220,5 +220,57 @@ namespace AppDelicare.WebApi.Controllers
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
+        /// <summary>LOT-TAG-1 (D-152 e): tra lô theo mã / link QR (route /l/&lt;mã lô&gt;, ô quét Xuất / Kiểm kê / Chuyển kho). Quyền Xem lô hoặc màn kho liên quan.</summary>
+        [Security.Permission("scm-inv-balance", PermissionAction.View, OrScreens = ["scm-issue", "scm-stockcount", "scm-gr", "scm-transfer"])]
+        [HttpGet("GetByCode")]
+        public async Task<IActionResult> GetByCode(string? code)
+        {
+            try
+            {
+                return Ok(await _service.GetByCode(code));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetByCode: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>LOT-TAG-1: xem trước nội dung tem (JSON { listItem:[{ materialLotId, copies }], baseUrl }). Quyền In lô / Nhận hàng / Tồn kho.</summary>
+        [Security.Permission("scm-inv-balance", PermissionAction.Print, OrScreens = ["scm-gr"])]
+        [HttpPost("GetLabels")]
+        public async Task<IActionResult> GetLabels([FromBody] AppDelicare.Model.Model.LotLabelRequest request)
+        {
+            try
+            {
+                return Ok(await _service.GetLabels(request ?? new()));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetLabels: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>LOT-TAG-1 (D-152 c, d): PDF tem lô 50 × 30 mm (mỗi tem 1 trang, máy in nhiệt). Lỗi → JSON { responseCode, responseMessage }.</summary>
+        [Security.Permission("scm-inv-balance", PermissionAction.Print, OrScreens = ["scm-gr"])]
+        [HttpPost("PrintLabels")]
+        public async Task<IActionResult> PrintLabels([FromBody] AppDelicare.Model.Model.LotLabelRequest request)
+        {
+            try
+            {
+                var result = await _service.PrintLabels(request ?? new());
+                if (result.ResponseCode != 200 || result.Data == null)
+                {
+                    return Ok(result);
+                }
+                return File(result.Data.Content, result.Data.ContentType, result.Data.FileName);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " PrintLabels: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
     }
 }

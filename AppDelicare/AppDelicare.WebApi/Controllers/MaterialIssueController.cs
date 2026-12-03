@@ -167,6 +167,40 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>LOT-TAG-1 (D-152 e, f): quét tem lô (mã / link QR) trên phiếu Nháp. Quyền Sửa scm-issue (PermissionConvention).</summary>
+        [HttpPost("ScanLot")]
+        public async Task<IActionResult> ScanLot([FromForm] AppDelicare.Model.Model.MaterialIssueScanRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.ScanLot(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ScanLot: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>LOT-TAG-1: số dòng xuất chưa quét tem / lệch FEFO trong N ngày (mặc định 30).</summary>
+        [HttpGet("GetLotScanStats")]
+        public async Task<IActionResult> GetLotScanStats(int? days)
+        {
+            try
+            {
+                return Ok(await _service.GetLotScanStats(days));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetLotScanStats: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>T16: ghi sổ phiếu xuất (Draft → Issued), mỗi dòng 1 bút toán ISSUE.</summary>
         [HttpPost("Post")]
         public async Task<IActionResult> Post([FromForm] InventoryDocumentActionRequest request)

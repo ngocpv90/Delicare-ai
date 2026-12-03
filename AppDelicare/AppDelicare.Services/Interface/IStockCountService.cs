@@ -20,6 +20,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<StockCountDetailModel>> Create(StockCountCreateRequest request);
         /// <summary>T16: ghi số đếm thực tế, tính chênh lệch.</summary>
         public Task<IResult<StockCountDetailModel>> RecordCounts(StockCountRecordRequest request);
+        /// <summary>LOT-TAG-1 (D-152 g): quét tem lô khi kiểm kê – dòng kiểm của lô.</summary>
+        public Task<IResult<AppDelicare.Model.Model.StockCountScanModel>> ScanLot(Guid id, string? code);
         /// <summary>T16: ghi sổ điều chỉnh (ADJUSTMENT); lệch vượt ngưỡng chỉ admin (Pilot).</summary>
         public Task<IResult<StockCountDetailModel>> Post(InventoryDocumentActionRequest request);
         // BE2.3 (spec 7.8 submit / post, 2.3) – duyệt kiểm kê lệch > ngưỡng qua engine (STOCK_COUNT, 2 cấp).

@@ -17,7 +17,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AppDelicare.Services.Implement
 {
-    public class MaterialLotService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
+    public partial class MaterialLotService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
         , IAuditChangeService auditChangeService, IDocumentNumberService documentNumberService, IClock clock
         , Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.BusinessRulesOptions> rules, IInventoryLedgerService inventoryLedgerService
         , ICurrentActor currentActor) : IMaterialLotService

@@ -113,6 +113,7 @@
             const msg = g.status === 'Posted' || g.Status === 'Posted' ? 'Đã nhập kho – lập lô, cập nhật đơn mua' : sentToQa ? 'Đã gửi QA – phiếu chờ kết luận ở Phê duyệt › Kiểm tra hàng nhập' : 'Đã kết luận kiểm tra';
             UI.toast(msg + (rej ? '<br>Dòng không đạt → đã lập sự cố nhà cung cấp' : '') + (w.length ? '<br><span class="small">' + w.map(esc).join('<br>') + '</span>' : ''), w.length || rej ? 'warn' : 'ok');
             close(); if (done) done(); else APP.refresh();
+            if (APP.lotLabelsAfterReceive) APP.lotLabelsAfterReceive([data]); // LOT-TAG-1 (D-152 d): lô vừa tạo → in tem
           };
           m.querySelector('#rfGo').onclick = () => {
             let rows; try { rows = collect(); } catch (e) { return UI.toast(esc(e.message), 'err'); }

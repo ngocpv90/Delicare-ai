@@ -133,6 +133,10 @@ namespace AppDelicare.Model.Model
         public Guid UnitId { get; set; }
         public string? UnitName { get; set; }
         public string? Note { get; set; }
+        /// <summary>LOT-TAG-1 (D-152 e): kho đã quét tem đúng lô của dòng.</summary>
+        public bool LotConfirmed { get; set; }
+        /// <summary>LOT-TAG-1 (D-152 f): lý do xuất lệch FEFO khi quét lô khác lô gợi ý (null = không lệch).</summary>
+        public string? LotDeviation { get; set; }
     }
 
     /// <summary>T16: chi tiết phiếu kiểm kê + dòng + % chênh lệch (GAP-C-06: không có cột % – tính khi trả về).</summary>

@@ -19,7 +19,7 @@ using Microsoft.Extensions.Options;
 
 namespace AppDelicare.Services.Implement
 {
-    public class StockCountService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
+    public partial class StockCountService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
         , IAuditChangeService auditChangeService, IInventoryLedgerService inventoryLedgerService, IDocumentNumberService documentNumberService
         , IPermissionService permissionService, ICurrentActor currentActor, IClock clock, IOptions<BusinessRulesOptions> rules
         , IApprovalRequestService approvalRequestService) : IStockCountService
