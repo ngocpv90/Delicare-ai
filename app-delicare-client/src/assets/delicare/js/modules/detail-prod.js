@@ -80,7 +80,8 @@
           <h3 class="mt">Lưu mẫu</h3>${D.table(d.listSample || [], [{ label: 'Thời điểm', html: x => esc(U.dt(x.checkedAt)) }, { label: 'Mô tả mẫu', html: x => esc(x.actualValue || '') }])}`;
       } },
       { label: 'Công đoạn', render: (box, o, id) => { if (APP.prodBatch) APP.prodBatch.stagePane(box, id); else box.innerHTML = D.none; } },
-      { label: 'Nguyên liệu & xuất kho', render: (box, o) => { box.innerHTML = APP.prodBatch ? APP.prodBatch.detailHtml(o.detail || {}) : D.none; } },
+      // UI-6.56 (D-154): tab mới theo mockup batch-material (modules/batch-material.js); DEMO giữ bảng cũ.
+      { label: 'Nguyên liệu & xuất kho', render: (box, o, id) => { if (Store.isLive && APP.batchMaterial) APP.batchMaterial(box, id); else box.innerHTML = APP.prodBatch ? APP.prodBatch.detailHtml(o.detail || {}) : D.none; } },
     ],
     onAct: (act, o, id) => {
       const b = (o.detail || {}).batch || {};

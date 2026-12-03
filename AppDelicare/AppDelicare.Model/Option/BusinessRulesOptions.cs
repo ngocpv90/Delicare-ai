@@ -30,6 +30,8 @@ namespace AppDelicare.Model.Option
         public decimal PortionDeviationPctNeedApproval { get; set; } = 30.0m;
         public int TransportMinutesBeforeCutoff { get; set; } = 60;
         public decimal CoreTempMinC { get; set; } = 70.0m;
+        /// <summary>UI-6.56 (D-154 d): dung sai % khi đối chiếu Cần / Đã xuất của mẻ (trong dung sai = Đủ; vượt trên = Dư). Đơn vị đếm so số nguyên.</summary>
+        public decimal MaterialIssueTolerancePercent { get; set; } = 2.0m;
         public decimal DeliveryTempMinC { get; set; } = 60.0m;
         public decimal KpiOnTimeDeliveryTargetPct { get; set; } = 95.0m;
         public decimal KpiIngredientToRevenueMaxPct { get; set; } = 55.0m;

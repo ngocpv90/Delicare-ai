@@ -19,6 +19,8 @@ namespace AppDelicare.WebApi.Security
         public string[] OrScreens { get; init; } = [];
         /// <summary>MENU-5.2 (D-79): CẦN THÊM cùng thao tác trên mọi màn này (vd. tạo đơn bù = Thêm Phản ánh và Thêm Đơn đặt suất).</summary>
         public string[] AndScreens { get; init; } = [];
+        /// <summary>UI-6.56 (D-154 c): quyền thay thế khác màn VÀ khác thao tác – "màn:Thao tác" (vd. "scm-issue:Add" cho thao tác cần Sửa mẻ hoặc Thêm phiếu xuất).</summary>
+        public string[] OrGrants { get; init; } = [];
     }
 
     /// <summary>Chỉ admin (vd. xóa vật lý dữ liệu, cấp quyền admin).</summary>

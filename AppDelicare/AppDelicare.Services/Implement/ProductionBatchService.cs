@@ -26,7 +26,7 @@ namespace AppDelicare.Services.Implement
     /// T17 (Pilot P7) – mẻ nấu: Planned → Cooking (Start) → QCPending (Finish) → Passed (Release) / Failed (Reject) → Packed (Pack).
     /// Nhiệt độ lõi (TemperatureLog CORE, sổ chỉ ghi thêm) ≥ CoreTempMinC và lưu mẫu (SAMPLE_RETAINED) là điều kiện bắt buộc để đạt QC / đóng gói.
     /// </summary>
-    public class ProductionBatchService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
+    public partial class ProductionBatchService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
         , IAuditChangeService auditChangeService, IMaterialIssueService materialIssueService, IUomConversionService uomConversionService
         , IClock clock, ICurrentActor currentActor, IOptions<BusinessRulesOptions> rules, INotificationService notifications
         , IDocumentNumberService documentNumberService, IServiceProvider services) : IProductionBatchService
