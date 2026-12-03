@@ -1,0 +1,265 @@
+// RESP-1.1 (D-156 j, k): quét giao diện trên điện thoại / máy tính bảng / máy tính theo từng tài khoản UAT.
+// Chrome headless qua CDP (không thư viện ngoài – Node ≥ 22 có WebSocket). Mật khẩu uat.* đọc từ UAT_PASSWORD hoặc
+// tools/uat/uat.local.env (không in ra, không nằm trên dòng lệnh).
+//
+//   node tools/ui-check/responsive-audit.mjs                       # 20 tài khoản, mọi màn trong menu, 4 cỡ
+//   node tools/ui-check/responsive-audit.mjs --user uat.ops-kit    # một (vài) vai trò, cách nhau dấu phẩy
+//   node tools/ui-check/responsive-audit.mjs --screen prod-batch   # một (vài) màn
+//   tùy chọn: --sizes 390,820,1180,1440 · --fe http://localhost:4200 · --out docs/claude/RESP_AUDIT.md
+//             --shots docs/frontend-handoff/assets/resp-1 · --json <tệp> · --all-users (mỗi màn quét với MỌI vai trò có màn đó;
+//             mặc định chỉ vai trò đầu tiên) · --no-tabs · --no-detail · --no-dialog · --max <số màn>
+//
+// Mỗi màn quét các biến thể: màn gốc · từng tab (≤ 8) · trang / ngăn chi tiết của dòng đầu tiên · hộp thoại Thêm chính
+// (chỉ mở rồi đóng – KHÔNG lưu gì). Ở mỗi cỡ: lỗi JS, API 4xx / 5xx, tràn ngang cấp trang, phần tử ra ngoài màn,
+// chữ bị cắt, nút chồng nhau, vùng chạm < 44 px (cảm ứng), ô nhập < 16 px (cảm ứng), chức năng chỉ hiện khi rê chuột,
+// hộp thoại vượt màn, lớp nổi che nút Lưu / Duyệt, hàng tab xuống dòng. Ảnh chụp chỉ lưu cho (màn, cỡ) có lỗi.
+// Thoát mã 1 nếu còn lỗi (dùng làm bước kiểm của task FE – D-156 l).
+import '../uat/local-env.mjs';
+import { ROLES, RETAIL } from '../uat/roles.mjs';
+import { spawn, execSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const argv = process.argv.slice(2);
+const arg = (k, d) => { const i = argv.indexOf(k); return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith('--') ? argv[i + 1] : d; };
+const flag = k => argv.includes(k);
+const FE = arg('--fe', 'http://localhost:4200').replace(/\/+$/, '');
+const OUT = path.resolve(REPO, arg('--out', 'docs/claude/RESP_AUDIT.md'));
+const SHOTS = path.resolve(REPO, arg('--shots', 'docs/frontend-handoff/assets/resp-1'));
+const JSON_OUT = arg('--json', '');
+const MAX = +arg('--max', '0') || Infinity;
+const SIZES_ALL = { 390: { w: 390, h: 844, touch: true, label: 'điện thoại 390' }, 820: { w: 820, h: 1180, touch: true, label: 'iPad dọc 820' }, 1180: { w: 1180, h: 820, touch: true, label: 'iPad ngang 1180' }, 1440: { w: 1440, h: 900, touch: false, label: 'máy tính 1440' } };
+const SIZES = arg('--sizes', '390,820,1180,1440').split(',').map(s => SIZES_ALL[s.trim()]).filter(Boolean);
+const ONLY_SCREENS = arg('--screen', '') ? arg('--screen').split(',').map(s => s.trim()) : null;
+const PASS = process.env.UAT_PASSWORD;
+if (!PASS) { console.error('Thiếu UAT_PASSWORD (hoặc tools/uat/uat.local.env)'); process.exit(2); }
+const ALL_USERS = [...ROLES.map(r => ({ user: r.user, group: r.group })), { user: RETAIL.user, group: 'RETAIL' }];
+const USERS = arg('--user', '') ? ALL_USERS.filter(u => arg('--user').split(',').map(s => s.trim()).includes(u.user)) : ALL_USERS;
+
+/** Nhóm ưu tiên D-156 (i): 1 = hiện trường, 2 = quản lý trên máy tính bảng, 3 = còn lại. */
+const GROUP_OF = id => {
+  if (/^(prod-|scm-(receipt|issue|lot|count|stock|inv-count|reserve)|l\/|qc-|log-(pack|deliver|trip|driver|track|pod|container|loading)|hr-(my|att|leave|swap|shift-swap|checkin)|wf-|apr-|approval)/.test(id)) return 1;
+  if (/^(dash-|kpi-|scm-(purchase-plan|pp|mrp|requirement)|sal-order|crm-order|ord-|order-|menu-week|menu-plan|ai-agents)/.test(id)) return 2;
+  return 3;
+};
+const GROUP_NAME = { 1: 'Nhóm 1 – hiện trường', 2: 'Nhóm 2 – quản lý trên máy tính bảng', 3: 'Nhóm 3 – còn lại' };
+
+// ---------------- Chrome + CDP ----------------
+const CHROME = process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const port = 9300 + Math.floor(Math.random() * 600);
+const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'dc-resp-'));
+const chrome = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${prof}`, '--no-first-run', '--disable-gpu', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let ws, seq = 0; const pending = new Map();
+const events = { js: [], api: [] };
+async function connect() { for (let i = 0; i < 80; i++) { try { const t = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); const p = t.find(x => x.type === 'page'); if (p) return p.webSocketDebuggerUrl; } catch { } await sleep(250); } throw new Error('Không mở được Chrome'); }
+const send = (method, params = {}) => new Promise(res => { const id = ++seq; pending.set(id, res); ws.send(JSON.stringify({ id, method, params })); });
+const js = async (e, timeout = 20000) => {
+  const r = await Promise.race([send('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }), sleep(timeout).then(() => ({ timeout: true }))]);
+  return r.timeout ? undefined : r.result?.result?.value;
+};
+function onEvent(x) {
+  if (x.method === 'Runtime.exceptionThrown') { const d = x.params.exceptionDetails; events.js.push(((d.exception && d.exception.description) || d.text || 'lỗi JS').split('\n')[0].slice(0, 160)); }
+  else if (x.method === 'Runtime.consoleAPICalled' && x.params.type === 'error') events.js.push(('console.error: ' + (x.params.args || []).map(a => a.value ?? a.description ?? '').join(' ')).split('\n')[0].slice(0, 160));
+  else if (x.method === 'Network.responseReceived') { const r = x.params.response; if (r.status >= 400 && /\/api\//.test(r.url)) events.api.push(`${r.status} ${r.url.replace(/^.*\/api\//, '').split('?')[0]}`); }
+}
+
+async function setSize(s) {
+  await send('Emulation.setDeviceMetricsOverride', { width: s.w, height: s.h, deviceScaleFactor: 1, mobile: s.touch, screenWidth: s.w, screenHeight: s.h });
+  await send('Emulation.setTouchEmulationEnabled', { enabled: s.touch, maxTouchPoints: s.touch ? 5 : 0 });
+}
+
+/** Chờ màn vẽ xong: #content có nội dung, không còn chữ "Đang tải", 2 lần đo liên tiếp giống nhau. */
+async function settle(max = 9000) {
+  const t0 = Date.now(); let last = '';
+  while (Date.now() - t0 < max) {
+    await sleep(350);
+    const sig = await js(`(()=>{const c=document.getElementById('content');if(!c)return'';const t=c.innerText||'';if(/Đang tải|đang tải…/.test(t.slice(0,400))||document.querySelector('.spinner-border,.loading-row,.dc-loading'))return'';return c.children.length+':'+t.length})()`, 4000);
+    if (sig && sig === last) return true;
+    last = sig || '';
+  }
+  return false;
+}
+
+// ---------------- Kiểm trong trang ----------------
+const CHECK = touch => `(()=>{
+  const W = document.documentElement.clientWidth, H = innerHeight, TOUCH = ${touch};
+  const vis = e => { const r = e.getBoundingClientRect(); if (r.width < 1 || r.height < 1) return false; const s = getComputedStyle(e); return s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.05; };
+  const fixedAnc = e => { for (let p = e; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (s.position === 'fixed' || s.position === 'sticky') return p; } return null; };
+  const inScroll = (e, axis) => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); const o = axis === 'x' ? s.overflowX : s.overflowY; if (/(auto|scroll|hidden|clip)/.test(o)) return true; } return false; };
+  const nm = e => { const t = (e.innerText || e.value || e.getAttribute('aria-label') || e.getAttribute('title') || e.getAttribute('placeholder') || '').replace(/\\s+/g, ' ').trim().slice(0, 28); const c = typeof e.className === 'string' ? e.className.trim().split(/\\s+/).filter(Boolean).slice(0, 2).join('.') : ''; return e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (c ? '.' + c : '') + (t ? ' «' + t + '»' : ''); };
+  const roots = [...document.querySelectorAll('#content, .header, .modal.overlay, .drawer-wrap, #dcAssist, .toasts')].filter(vis);
+  const all = roots.flatMap(r => [r, ...r.querySelectorAll('*')]);
+  const out = { vw: Math.round(innerWidth), pageW: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) };
+  out.overflow = out.vw > W + 1 || out.pageW > W + 1 ? ['trang rộng ' + out.pageW + ' px > màn ' + W + ' px'] : [];
+  // phần tử ra ngoài màn (không nằm trong khung cuộn / cắt)
+  out.offscreen = all.filter(e => e.children.length === 0 || /^(BUTTON|A|INPUT|SELECT|TEXTAREA|IMG|SVG|CANVAS|TABLE)$/i.test(e.tagName)).filter(e => { if (!vis(e)) return false; const r = e.getBoundingClientRect(); return (r.right > W + 2 || r.left < -2) && !inScroll(e, 'x'); }).slice(0, 400).map(nm);
+  // chữ bị cắt (không phải "…" chủ ý)
+  out.clipped = all.filter(e => { if (!vis(e) || !e.childNodes.length || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return false; const s = getComputedStyle(e); if (s.textOverflow === 'ellipsis' || !/(hidden|clip)/.test(s.overflowX + s.overflowY)) return false; return e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 3; }).map(nm);
+  // nút / ô chồng nhau
+  const ctl = all.filter(e => e.matches('button, a[href], [role=button], input:not([type=hidden]), select, textarea, .btn') && vis(e));
+  const rects = ctl.map(e => e.getBoundingClientRect());
+  out.overlap = [];
+  for (let i = 0; i < ctl.length && out.overlap.length < 30; i++) for (let j = i + 1; j < ctl.length; j++) {
+    const a = rects[i], b = rects[j]; if (ctl[i].contains(ctl[j]) || ctl[j].contains(ctl[i])) continue;
+    const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+    if (w > 4 && h > 4 && w * h > 0.3 * Math.min(a.width * a.height, b.width * b.height)) { out.overlap.push(nm(ctl[i]) + ' ↔ ' + nm(ctl[j])); break; }
+  }
+  // vùng chạm < 44 px + ô nhập < 16 px (chỉ cỡ cảm ứng)
+  out.small = []; out.font = [];
+  if (TOUCH) {
+    out.small = ctl.filter(e => !e.matches('input:not([type=checkbox]):not([type=radio]), textarea') && !(e.tagName === 'A' && e.closest('p, li.small, .small, td') && !e.matches('.btn'))).filter(e => { const r = e.getBoundingClientRect(); return (r.height < 43.5 || r.width < 43.5) && r.bottom > 0 && r.top < H * 3; }).map(e => { const r = e.getBoundingClientRect(); return nm(e) + ' ' + Math.round(r.width) + '×' + Math.round(r.height); });
+    out.font = all.filter(e => e.matches('input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=color]):not([type=file]), select, textarea') && vis(e) && parseFloat(getComputedStyle(e).fontSize) < 15.9).map(e => nm(e) + ' ' + getComputedStyle(e).fontSize);
+  }
+  // chức năng chỉ hiện khi rê chuột (luật CSS :hover đổi display / visibility / opacity của phần tử con đang có trên màn)
+  out.hover = [];
+  if (TOUCH) {
+    const seen = new Set();
+    for (const sh of document.styleSheets) { let rules; try { rules = sh.cssRules; } catch (e) { continue; } const walk = list => { for (const r of list) { if (r.cssRules && !r.selectorText) { if (r.media && !window.matchMedia(r.media.mediaText).matches) continue; walk(r.cssRules); continue; } if (!r.selectorText || !/:hover/.test(r.selectorText) || !/(display|visibility|opacity)\\s*:/.test(r.style.cssText)) continue; for (const sel of r.selectorText.split(',')) { if (!/:hover\\s*\\S/.test(sel)) continue; const base = sel.replace(/:hover/g, '').trim(); let els = []; try { els = [...document.querySelectorAll(base)]; } catch (e) { } els = els.filter(e => roots.some(x => x.contains(e))); if (!els.length) continue; const hid = els.filter(e => { const s = getComputedStyle(e); return s.display === 'none' || s.visibility === 'hidden' || +s.opacity < 0.2; }); if (hid.length && !seen.has(sel.trim())) { seen.add(sel.trim()); out.hover.push(sel.trim().slice(0, 80) + ' (' + hid.length + ')'); } } } }; walk(rules); }
+  }
+  // hộp thoại vượt màn
+  out.dialog = [...document.querySelectorAll('.modal.overlay > *, .drawer-wrap > .drawer, .drawer-wrap > aside, .drawer-wrap > div')].filter(vis).filter(e => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > W + 1 || (r.bottom > H + 1 && getComputedStyle(e).overflowY === 'visible' && !inScroll(e, 'y')); }).map(e => { const r = e.getBoundingClientRect(); return nm(e) + ' ' + Math.round(r.width) + '×' + Math.round(r.height); });
+  // lớp nổi che nút Lưu / Duyệt
+  const top = [...document.querySelectorAll('.modal.overlay, .drawer-wrap')].filter(vis).pop(); // có hộp thoại → chỉ xét nút trong hộp thoại trên cùng
+  out.covered = ctl.filter(e => !top || top.contains(e)).filter(e => /^(Lưu|Duyệt|Gửi|Xác nhận|Đồng ý|Tạo)/.test((e.innerText || '').trim())).filter(e => { const r = e.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; if (x < 0 || y < 0 || x > W || y > H) return false; const t = document.elementFromPoint(x, y); if (!t || e.contains(t) || t.contains(e)) return false; const f = fixedAnc(t); return f && !f.contains(e); }).map(e => { const r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return nm(e) + ' bị che bởi ' + nm(t); });
+  // hàng tab xuống dòng
+  out.tabwrap = [...document.querySelectorAll('.tabs, .ac-tabs, [class*="-tabs"]')].filter(vis).filter(t => { const s = getComputedStyle(t); if (/(auto|scroll)/.test(s.overflowX)) return false; const kids = [...t.children].filter(vis); if (kids.length < 2) return false; const top = kids[0].getBoundingClientRect().top; return kids.some(k => Math.abs(k.getBoundingClientRect().top - top) > 6); }).map(nm);
+  return out;
+})()`;
+
+const CHECKS = [
+  ['js', 'Lỗi JS'], ['api', 'API 4xx/5xx'], ['overflow', 'Tràn ngang trang'], ['offscreen', 'Ra ngoài màn'], ['clipped', 'Chữ bị cắt'], ['overlap', 'Chồng nhau'],
+  ['small', 'Vùng chạm < 44'], ['font', 'Ô nhập < 16 px'], ['hover', 'Chỉ khi rê chuột'], ['dialog', 'Hộp thoại vượt màn'], ['covered', 'Lớp nổi che nút'], ['tabwrap', 'Tab xuống dòng'],
+];
+
+// ---------------- Biến thể của 1 màn ----------------
+const ROUTE = id => FE + '/#/quan-tri/' + id;
+async function open(route) {
+  await js(`(document.querySelectorAll('.modal.overlay, .drawer-wrap').forEach(x => x.remove()), true)`);
+  const cur = await js('location.href');
+  if (cur === route) await js('(window.APP && APP.refresh ? APP.refresh() : location.reload(), true)');
+  else await js(`(location.href = ${JSON.stringify(route)}, true)`);
+  await settle();
+}
+const ACT_DETAIL = `(()=>{const tr=document.querySelector('#content tr.clickable[data-row], #content [data-open][data-id], #content .clickable[data-id]');if(!tr)return false;tr.click();return true})()`;
+const ACT_ADD = `(()=>{const b=document.querySelector('#content [data-act="add"]')||[...document.querySelectorAll('#content .page-titles button, #content .dc-head button, #content button.primary, #content .btn.primary')].find(b=>/^\\s*(\\+\\s*)?(Thêm|Tạo)/.test(b.innerText||''));if(!b)return false;b.click();return true})()`;
+
+async function discover(id) {
+  // ở 1440: tab (liên kết có tab=), dòng chi tiết, nút Thêm
+  await setSize(SIZES_ALL[1440]); await open(ROUTE(id));
+  return js(`(()=>{const tabs=[...new Set([...document.querySelectorAll('#content .tabs a[href], #content .ac-tabs a[href], #content [class*="-tabs"] a[href]')].map(a=>a.getAttribute('href')).filter(h=>/[?&]tab=/.test(h||'')).map(h=>h.replace(/^.*#\\/(quan-tri\\/)?/,'')))].slice(0,8);
+    const detail=!!document.querySelector('#content tr.clickable[data-row], #content [data-open][data-id], #content .clickable[data-id]');
+    const add=!!(document.querySelector('#content [data-act="add"]')||[...document.querySelectorAll('#content .page-titles button, #content .dc-head button, #content button.primary, #content .btn.primary')].find(b=>/^\\s*(\\+\\s*)?(Thêm|Tạo)/.test(b.innerText||'')));
+    return {tabs,detail,add}})()`);
+}
+
+async function auditVariant(v, s) {
+  await setSize(s); events.js = []; events.api = [];
+  await open(v.route);
+  if (v.act) {
+    const ok = await js(v.act); if (!ok) return null;
+    await sleep(500); await settle(6000);
+  }
+  await sleep(250);
+  const r = (await js(CHECK(s.touch), 30000)) || { overflow: ['không đo được (trang treo)'] };
+  r.js = [...new Set(events.js)]; r.api = [...new Set(events.api)];
+  const n = CHECKS.reduce((a, [k]) => a + ((r[k] || []).length ? 1 : 0), 0);
+  let shot = '';
+  if (n) {
+    fs.mkdirSync(SHOTS, { recursive: true });
+    const f = `${v.slug}-${s.w}.png`;
+    const p = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+    if (p.result?.data) { fs.writeFileSync(path.join(SHOTS, f), Buffer.from(p.result.data, 'base64')); shot = f; }
+  }
+  return { ...r, shot };
+}
+
+// ---------------- Chạy ----------------
+const results = []; // { user, group, id, name, variant, size, ...checks }
+const done = new Set();
+const t0 = Date.now();
+try {
+  ws = new WebSocket(await connect()); await new Promise(r => ws.onopen = r);
+  ws.onmessage = e => { const x = JSON.parse(e.data); if (x.id && pending.has(x.id)) { pending.get(x.id)(x); pending.delete(x.id); } else if (x.method) onEvent(x); };
+  await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
+  let screens = 0;
+  for (const u of USERS) {
+    await setSize(SIZES_ALL[1440]);
+    await send('Page.navigate', { url: FE + '/?r=' + Date.now() }); await sleep(3000);
+    const ok = await js(`(localStorage.clear(),sessionStorage.clear(),fetch('/api/Authentication/Login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userName:${JSON.stringify(u.user)},passWord:${JSON.stringify(PASS)}})}).then(r=>r.json()).then(x=>{if(!x.data||!x.data.token)return false;localStorage.setItem('authen',JSON.stringify({...x.data,expireTime:Date.now()+x.data.expireTime*1000}));return true}))`);
+    if (!ok) { console.log(`${u.user}: đăng nhập không được – bỏ qua`); results.push({ user: u.user, id: '(đăng nhập)', name: 'Đăng nhập', variant: '', size: '', js: ['đăng nhập không được'], group: 3 }); continue; }
+    await send('Page.navigate', { url: FE + '/?r=' + Date.now() + '#/quan-tri' });
+    let nav = [];
+    for (let i = 0; i < 30 && !nav.length; i++) { await sleep(500); nav = await js(`[...document.querySelectorAll('#navGroups a[data-nav]')].map(a=>({id:a.dataset.nav,t:(a.getAttribute('title')||a.textContent||'').trim()}))`) || []; }
+    if (!nav.length) {
+      // khách lẻ / tài khoản không có menu nội bộ: quét trang đang mở
+      const href = await js('location.href');
+      nav = [{ id: null, t: 'Trang sau đăng nhập', href }];
+    }
+    nav.push({ id: '__assist', t: 'Trợ lý nổi (mở khung)' });
+    console.log(`== ${u.user}: ${nav.length} mục`);
+    for (const it of nav) {
+      if (screens >= MAX) break;
+      const id = it.id;
+      if (id === '__assist') {
+        if (!(await js(`!!document.querySelector('#asFab')`)) || done.has('__assist')) continue;
+      }
+      if (ONLY_SCREENS && !ONLY_SCREENS.includes(id)) continue;
+      if (!flag('--all-users') && done.has(id || it.href)) continue;
+      done.add(id || it.href); screens++;
+      const base = id === '__assist' ? 'scm-inv-balance' : id;
+      const slug0 = (id === '__assist' ? 'tro-ly-noi' : id || 'khach-le').replace(/[^a-z0-9-]+/gi, '-').toLowerCase();
+      const variants = [{ label: 'màn', route: id ? ROUTE(base) : it.href, slug: slug0, act: id === '__assist' ? `(()=>{const b=document.querySelector('#asFab');if(!b)return false;b.click();return true})()` : null }];
+      if (id && id !== '__assist') {
+        const d = await discover(id) || { tabs: [] };
+        if (!flag('--no-tabs')) for (const t of d.tabs) if (t.split('?')[0] === id.split('?')[0] && t !== id) variants.push({ label: 'tab ' + (t.match(/tab=([^&]+)/) || [])[1], route: ROUTE(t), slug: (t).replace(/[^a-z0-9-]+/gi, '-').toLowerCase() });
+        if (d.detail && !flag('--no-detail')) variants.push({ label: 'chi tiết dòng đầu', route: ROUTE(id), slug: slug0 + '-chi-tiet', act: ACT_DETAIL });
+        if (d.add && !flag('--no-dialog')) variants.push({ label: 'hộp thoại Thêm', route: ROUTE(id), slug: slug0 + '-them', act: ACT_ADD });
+      }
+      for (const v of variants) for (const s of SIZES) {
+        const r = await auditVariant(v, s);
+        if (!r) continue;
+        results.push({ user: u.user, id: id === '__assist' ? 'tro-ly-noi' : id || 'khach-le', name: it.t, group: id === '__assist' ? 1 : GROUP_OF(id || ''), variant: v.label, size: s.w, ...r });
+        const bad = CHECKS.filter(([k]) => (r[k] || []).length).map(([k]) => k);
+        process.stdout.write(`  ${it.t} · ${v.label} · ${s.w}: ${bad.length ? bad.join(',') : 'đạt'}\n`);
+      }
+    }
+  }
+} finally {
+  try { ws && ws.close(); } catch { }
+  chrome.kill();
+  try { fs.rmSync(prof, { recursive: true, force: true }); } catch { }
+}
+
+// ---------------- Báo cáo ----------------
+const commit = (() => { try { return execSync('git rev-parse --short HEAD', { cwd: REPO }).toString().trim(); } catch { return '?'; } })();
+const now = new Date(Date.now() + 7 * 3600e3).toISOString().replace('T', ' ').slice(0, 16);
+const cnt = (rows, k) => rows.filter(r => (r[k] || []).length).length;
+const rel = p => path.relative(path.dirname(OUT), p).replace(/\\/g, '/');
+let md = `# RESP_AUDIT – quét giao diện điện thoại / máy tính bảng (D-156, RESP-1)\n\n`;
+md += `> Sinh tự động bởi \`node tools/ui-check/responsive-audit.mjs\` – **không sửa tay** (chạy lại để cập nhật).\n\n`;
+md += `- Lúc chạy: ${now} (giờ VN) · commit \`${commit}\` · FE ${FE} · ${Math.round((Date.now() - t0) / 60000)} phút\n`;
+md += `- Tài khoản: ${USERS.map(u => u.user).join(', ')}${flag('--all-users') ? ' (mỗi màn × mọi vai trò)' : ' (mỗi màn quét với vai trò đầu tiên có màn đó)'}\n`;
+md += `- Cỡ: ${SIZES.map(s => `${s.label} (${s.w}×${s.h}${s.touch ? ', cảm ứng' : ''})`).join(' · ')}\n`;
+md += `- Số màn: ${new Set(results.map(r => r.id)).size} · số lượt đo (màn × biến thể × cỡ): ${results.length} · lượt có lỗi: ${results.filter(r => CHECKS.some(([k]) => (r[k] || []).length)).length}\n\n`;
+md += `## Tổng hợp theo loại lỗi × cỡ (số lượt đo có lỗi)\n\n| Loại lỗi | ${SIZES.map(s => s.w).join(' | ')} | Tổng |\n|---|${SIZES.map(() => '---:').join('|')}|---:|\n`;
+for (const [k, n] of CHECKS) md += `| ${n} | ${SIZES.map(s => cnt(results.filter(r => r.size === s.w), k)).join(' | ')} | ${cnt(results, k)} |\n`;
+const esc = s => String(s).replace(/\|/g, '\\|').replace(/\n/g, ' ');
+for (const g of [1, 2, 3]) {
+  const rows = results.filter(r => r.group === g);
+  if (!rows.length) continue;
+  md += `\n## ${GROUP_NAME[g]}\n\n| Màn | Biến thể | Cỡ | Lỗi (số lượng · ví dụ) | Ảnh |\n|---|---|---:|---|---|\n`;
+  for (const r of rows) {
+    const bad = CHECKS.filter(([k]) => (r[k] || []).length);
+    md += `| ${esc(r.name)} \`${esc(r.id)}\` | ${esc(r.variant)} | ${r.size} | ${bad.length ? bad.map(([k, n]) => `**${n}** ${r[k].length}: ${esc(r[k].slice(0, 2).join(' · ').slice(0, 160))}`).join('<br>') : 'đạt'} | ${r.shot ? `[ảnh](${rel(path.join(SHOTS, r.shot))})` : ''} |\n`;
+  }
+}
+fs.mkdirSync(path.dirname(OUT), { recursive: true });
+fs.writeFileSync(OUT, md);
+if (JSON_OUT) fs.writeFileSync(path.resolve(JSON_OUT), JSON.stringify(results, null, 1));
+const badRuns = results.filter(r => CHECKS.some(([k]) => (r[k] || []).length)).length;
+console.log(`\nXong: ${results.length} lượt đo · ${badRuns} lượt có lỗi → ${path.relative(REPO, OUT)}`);
+process.exit(badRuns ? 1 : 0);
