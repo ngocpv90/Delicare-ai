@@ -8,6 +8,9 @@ model:
 auxiliary:
   compression:
     model: ${HERMES_MODEL_SCHEDULED:-claude-haiku-5-5}   # việc theo lịch / nén ngữ cảnh
+# AI-25.7 (D-151 d): việc theo lịch (cron) chạy mô hình rẻ – gen-cron.mjs cũng ghim --model từng việc; chat giữ model.default.
+cron:
+  model: ${HERMES_MODEL_SCHEDULED:-claude-haiku-5-5}
 
 agent:
   # D-133: Hermes KHÔNG có terminal / file / code / browser / web – chỉ MCP trỏ ToolGateway.

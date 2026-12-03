@@ -51,6 +51,9 @@ x-agent-api-env: &agent-api-env
   Knowledge__VaultPath: /app/App_Data/Knowledge
   Agent__SchedulesFile: /app/app-delicare-agents/schedules.json
   Agent__MonthlyBudget: ${AGENT_MONTHLY_BUDGET:-}
+  Agent__BudgetHardStopPct: ${AGENT_BUDGET_HARD_STOP_PCT:-100}   # AI-25.7: ≥ % ngân sách → chặn chat AI
+  Agent__ChatModel: ${HERMES_MODEL_DEFAULT:-claude-sonnet-5-5}
+  Agent__ScheduleModel: ${HERMES_MODEL_SCHEDULED:-claude-haiku-5-5}
   HERMES_API_KEY: ${HERMES_API_KEY:-}
   Agent__HermesApiUrl: http://hermes-vivi:8642/v1
   Agent__HermesApiUrlByAgent__KITCHEN: http://hermes-van-hanh:8642/v1
@@ -189,6 +192,8 @@ services:
       <<: *app-env
       ASPNETCORE_ENVIRONMENT: Production
       Knowledge__VaultPath: /app/App_Data/Knowledge
+      Agent__MonthlyBudget: ${AGENT_MONTHLY_BUDGET:-}            # AI-25.7: ToolGateway chặn chat AI khi hết ngân sách
+      Agent__BudgetHardStopPct: ${AGENT_BUDGET_HARD_STOP_PCT:-100}
       AGENT_KEY_VIVI: ${AGENT_KEY_VIVI:-}
       AGENT_KEY_KNOW: ${AGENT_KEY_KNOW:-}
       AGENT_KEY_KITCHEN: ${AGENT_KEY_KITCHEN:-}

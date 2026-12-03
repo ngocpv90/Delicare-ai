@@ -89,7 +89,7 @@ namespace AppDelicare.Services.Implement.Agent
         }
     }
 
-    public sealed partial class AgentChatService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IOptionsMonitor<AgentOptions> options, IConfiguration configuration) : IAgentChatService
+    public sealed partial class AgentChatService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IOptionsMonitor<AgentOptions> options, IConfiguration configuration, IAgentCostService cost) : IAgentChatService
     {
         private static readonly HttpClient Http = new();
 
@@ -135,6 +135,11 @@ namespace AppDelicare.Services.Implement.Agent
             {
                 return Result<AgentChatReplyModel>.Fail("Trợ lý AI đang tắt (Agent:Enabled = false)");
             }
+            if ((await cost.BudgetStateAsync()).Blocked)
+            {
+                // AI-25.7 (D-151 a): hết ngân sách tháng – Hỏi nhanh / bản tin mẫu / job không qua đây nên vẫn chạy.
+                return Result<AgentChatReplyModel>.Fail(AgentCostService.BlockedMessage);
+            }
             var db = unitOfWork.DbContext;
             var bot = await (from b in db.BotConfiguration.AsNoTracking() join c in db.IntegrationChannel.AsNoTracking() on b.IntegrationChannelId equals c.Id
                              where c.ChannelCode == "HERMES" && !b.IsDeleted && b.BotCode == agent select new { b.BotStatus, b.BotName, ChannelId = c.Id }).FirstOrDefaultAsync();
@@ -166,6 +171,10 @@ namespace AppDelicare.Services.Implement.Agent
                 };
                 msg.Headers.Add("X-On-Behalf-Of", ticket);
                 msg.Headers.Add("X-Agent-Code", agent);
+                if (!string.IsNullOrWhiteSpace(o.ChatModel))
+                {
+                    msg.Headers.Add("X-Delicare-Model", o.ChatModel.Trim()); // AI-25.7 (D-151 d): mô hình chat – Hermes đặt model.default cùng giá trị (HERMES_MODEL_DEFAULT)
+                }
                 if (Environment.GetEnvironmentVariable(o.HermesApiKeyEnv) is { Length: > 0 } key)
                 {
                     msg.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", key);

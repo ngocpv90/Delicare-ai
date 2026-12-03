@@ -44,6 +44,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Điều hành › Trung tâm Agent | `ai-agents` | S | — | S | — |
 | Điều hành › Giao việc | `ai-tasks` | S | — | S | — |
 | Điều hành › Lịch chạy | `ai-schedule` | S | — | S | — |
+| Điều hành › Sử dụng & chi phí | `ai-cost` | S | — | X | — |
 | Kinh doanh › Khách hàng | `crm-customer` | X | X | X | X (IX) |
 | Kinh doanh › Hợp đồng | `crm-contract` | X | X | X | X (IX) |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | X | X | X | X (IX) |

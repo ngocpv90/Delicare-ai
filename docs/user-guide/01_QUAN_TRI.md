@@ -25,6 +25,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Điều hành › Trung tâm Agent | `ai-agents` | S |
 | Điều hành › Giao việc | `ai-tasks` | S |
 | Điều hành › Lịch chạy | `ai-schedule` | S |
+| Điều hành › Sử dụng & chi phí | `ai-cost` | S |
 | Danh mục hệ thống › Công ty & đơn vị | `adm-orgunit` | Q (IX) |
 | Danh mục hệ thống › Danh mục dùng chung | `adm-reference` | Q (IX) |
 | Danh mục hệ thống › Địa giới hành chính | `adm-admin-unit` | Q (IX) |
