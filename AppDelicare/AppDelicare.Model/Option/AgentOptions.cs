@@ -82,6 +82,41 @@ namespace AppDelicare.Model.Option
 
         /// <summary>AI-25.7 (D-151 d): mô hình mặc định cho việc theo lịch mode: ai (cron Hermes – gen-cron.mjs ghim --model; mục lịch có "model" riêng thì theo mục).</summary>
         public string ScheduleModel { get; set; } = "claude-haiku-5-5";
+
+        /// <summary>AGENT-SUB-1: cách gọi mô hình – <c>ApiKey</c> (mặc định – Hermes + API key Claude Console, mọi máy chủ test / production)
+        /// hoặc <c>Subscription</c> (CHỈ máy dev của người dùng: cầu nối Claude Agent SDK trên máy, đăng nhập gói subscription của chính người đó).
+        /// Subscription chỉ có hiệu lực khi môi trường Development và <see cref="LocalSdkUrl"/> là localhost – còn lại tự về ApiKey + ghi log cảnh báo.</summary>
+        public string ModelAccess { get; set; } = AgentModelAccess.ApiKey;
+
+        /// <summary>AGENT-SUB-1: địa chỉ cầu nối SDK trên máy (tools/agent-sdk-bridge, kiểu OpenAI, gồm /v1) – dùng thay Hermes khi ModelAccess = Subscription.</summary>
+        public string LocalSdkUrl { get; set; } = "http://127.0.0.1:8650/v1";
+    }
+
+    /// <summary>AGENT-SUB-1: giá trị Agent:ModelAccess.</summary>
+    public static class AgentModelAccess
+    {
+        public const string ApiKey = "ApiKey";
+        public const string Subscription = "Subscription";
+
+        public static bool IsSubscription(AgentOptions o) => string.Equals(o.ModelAccess, Subscription, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Chuẩn hóa <see cref="AgentOptions.ModelAccess"/>: Subscription chỉ giữ khi môi trường Development VÀ LocalSdkUrl là localhost;
+        /// ngược lại đặt ApiKey và trả lý do (để ghi log). Giá trị lạ → ApiKey.</summary>
+        public static string? Normalize(AgentOptions o, string? environmentName)
+        {
+            if (!IsSubscription(o))
+            {
+                o.ModelAccess = ApiKey;
+                return null;
+            }
+            string? why = !string.Equals(environmentName, "Development", StringComparison.OrdinalIgnoreCase) ? $"môi trường {environmentName} không phải Development"
+                : !IsLoopback(o.LocalSdkUrl) ? $"Agent:LocalSdkUrl {o.LocalSdkUrl} không phải localhost" : null;
+            o.ModelAccess = why == null ? Subscription : ApiKey;
+            return why;
+        }
+
+        /// <summary>Địa chỉ chỉ trên máy (127.0.0.1 / localhost / ::1).</summary>
+        public static bool IsLoopback(string? url) => Uri.TryCreate(url, UriKind.Absolute, out var u) && (u.IsLoopback || string.Equals(u.Host, "localhost", StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>AI-25.7: đơn giá 1 mô hình (USD / 1 triệu token).</summary>

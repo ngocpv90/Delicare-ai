@@ -94,8 +94,9 @@ namespace AppDelicare.Services.Implement.Agent
         private static readonly HttpClient Http = new();
 
         /// <summary>AI-15: URL API server Hermes của container chứa agent (Agent:HermesApiUrlByAgent:&lt;MÃ&gt;), không có → Agent:HermesApiUrl (hermes-vivi).</summary>
+        /// AGENT-SUB-1: Agent:ModelAccess = Subscription (đã kiểm Development + localhost khi nạp cấu hình) → mọi agent đi cầu nối SDK trên máy (Agent:LocalSdkUrl).
         public static string? ChatUrl(AgentOptions o, string agent)
-            => o.HermesApiUrlByAgent.TryGetValue(agent, out var u) && !string.IsNullOrWhiteSpace(u) ? u : o.HermesApiUrl;
+            => AgentModelAccess.IsSubscription(o) ? o.LocalSdkUrl : o.HermesApiUrlByAgent.TryGetValue(agent, out var u) && !string.IsNullOrWhiteSpace(u) ? u : o.HermesApiUrl;
 
         /// <summary>choices[0].message.content (chuẩn OpenAI); content dạng mảng phần → nối các phần text.</summary>
         public static string ReadReply(JsonElement root)

@@ -67,6 +67,8 @@ cd C:\Deploy\delicare-staging
 dotnet AppDelicare.WebApi.dll --urls http://localhost:5200
 ```
 
+**Agent AI trên máy dev bằng subscription (AGENT-SUB-1)** – chỉ máy của người phát triển, để thử / UAT chat agent không tốn khóa API: đăng nhập Claude Code bằng tài khoản subscription của mình → `powershell -ExecutionPolicy Bypass -File tools/agent-sdk-bridge/start-agent-local.ps1` (ToolGateway 5130 + cầu nối Agent SDK 127.0.0.1:8650) → thêm `"Agent": { "ModelAccess": "Subscription" }` vào `AppDelicare.WebApi/appsettings.Development.local.json` (không commit) → chạy lại API. Chi tiết, cách tắt: `tools/agent-sdk-bridge/README.md`. Staging / production / máy khác **không** làm bước này (xem §13).
+
 Xóa staging khi không dùng nữa:
 ```powershell
 sqlcmd -S "(localdb)\MSSQLLocalDB" -E -Q "DROP DATABASE AppDelicare_Staging"
@@ -288,6 +290,8 @@ for i in 1 2; do REPO_ROOT=. DB_SERVER=localhost,14339 DB_NAME=AppDelicare_Check
 **Thử không cần Telegram thật** (`tools/bot-smoke/`): `node tools/bot-smoke/fake-telegram.mjs 18081` (Telegram giả) → chạy messaging với `Telegram__ApiBaseUrl=http://localhost:18081`, `Telegram__Bots__VH__Token=FAKE`, `Messaging__Mode=Polling` → `node tools/bot-smoke/flow.mjs <số điện thoại không trùng>` (BOT-1.3) / `node tools/bot-smoke/flow-experience.mjs` (BOT-1.4 – menu, /cho, chấm công, tra mã; không ghi quyết định duyệt) / `node tools/bot-smoke/flow-vanhanh.mjs` (BOT-1.5a – Bếp, ATTP, lịch ca, xin nghỉ; không ghi dữ liệu) / `node tools/bot-smoke/flow-giaovan.mjs [<Id chuyến mẫu> <ngày>]` (BOT-1.5b – giao vận, điểm phát; không ghi dữ liệu) / `node tools/bot-smoke/flow-15c.mjs` (BOT-1.5c – đổi ca, phản ánh, nhân sự, 17 lệnh xem; không ghi dữ liệu) / `node tools/bot-smoke/flow-dieuhanh.mjs` (BOT-1.6 – bot DH: chạy messaging với `Telegram__Bots__DH__Token=FAKE`, `Telegram__Bots__VH__Enabled=false`): QR cổng → chia sẻ số (của người khác bị từ chối, số trùng bị từ chối) → chào → ⚡ Ca của tôi → web gửi tay qua outbox → bot gửi → `/huylienket`. **AI-25.3 💬 Hỏi nhanh (không AI):** `DC_USER=<tài khoản thường> DC_PASS=<mật khẩu> BOT=VH|DH [DC_AGENT=VIVI] [EXPECT_WEB=1] node tools/bot-smoke/flow-quick.mjs` (messaging thêm `Messaging__WebUrl=https://…` để có nút 🌐 Mở trên web; chỉ bật 1 bot mỗi lần chạy vì Telegram giả dùng chung hàng đợi): liên kết → `/hoinhanh` → chọn mảng → chạy câu (câu cần số lô / từ khóa hỏi 1 bước) → `/huylienket`.
 
 ## 13. Trợ lý AI – ToolGateway + Hermes trên staging / production (AI-24, D-142 b)
+
+**Cách gọi mô hình (AGENT-SUB-1):** server test / staging / production luôn `Agent:ModelAccess = ApiKey` (mặc định, không cần đặt) – Hermes gọi mô hình bằng `ANTHROPIC_API_KEY` của workspace môi trường. Chế độ `Subscription` (cầu nối Agent SDK bằng đăng nhập subscription cá nhân) chỉ dành cho máy dev; API tự bỏ qua nếu môi trường không phải Development hoặc `Agent:LocalSdkUrl` không phải localhost (log cảnh báo `[Agent] Agent:ModelAccess = Subscription bị bỏ qua`). Không đặt `Agent__ModelAccess` trong `.env` máy chủ.
 
 **Thành phần** (cả `docker-compose.staging.yml` và `docker-compose.production.yml`, cùng mẫu với compose gốc):
 - `toolgateway` (AppDelicare.ToolGateway – MCP `/mcp` + REST `/tools/{name}`): **chỉ `expose` 8080, không `ports`, nginx không chuyển ra ngoài**; healthcheck `/health`; không giữ quyền trong bộ nhớ (đổi quyền trên ma trận có hiệu lực ngay).

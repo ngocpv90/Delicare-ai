@@ -123,6 +123,15 @@ Phần lớn câu hỏi hằng ngày (tồn kho, lô cận hạn, tiến độ b
 - **Tab Bot Trợ lý** (`ai-agents?tab=bot`, người xem Tổng quan – CEO, COO, FIN-IT): trạng thái bật / tạm dừng, tên bot + link + mã QR, câu hỏi hôm nay / người hỏi, số câu bị từ chối (chưa liên kết · thiếu quyền · bot tắt), số người được dùng, lần trả lời gần nhất. Người có quyền Sửa Trung tâm Agent: **bật / tạm dừng** (tạm dừng → mọi câu hỏi qua Telegram bị từ chối ngay; chat web và việc theo lịch vẫn chạy) và sửa **tên bot Telegram**. Token bot chỉ hiện "đã / chưa cấu hình".
 - **Nhật ký agent** có bộ lọc **Kênh**: Telegram / Web / Theo lịch.
 
+## 4f. Máy dev: chat agent bằng subscription (AGENT-SUB-1 – chỉ người phát triển)
+
+- **Dùng khi:** thử / UAT chat agent trên máy dev của chính mình mà không dùng khóa API. Server test / production **luôn** dùng khóa API (`Agent:ModelAccess = ApiKey` – mặc định).
+- **Bật:** đăng nhập Claude Code bằng tài khoản subscription của mình → chạy `tools/agent-sdk-bridge/start-agent-local.ps1` → thêm `"Agent": { "ModelAccess": "Subscription" }` vào `appsettings.Development.local.json` → chạy lại API (`tools/uat/start-uat.ps1`). Chi tiết: `tools/agent-sdk-bridge/README.md`.
+- **Nhận biết:** tab **Sử dụng & chi phí** › khung Ngân sách AI hiện dòng "Máy dev này gọi AI bằng subscription Claude của người dùng máy…"; lượt chat ghi **0 đ**, đếm riêng "qua subscription (máy dev, 0 đ)"; bảng Theo mô hình ghi `subscription:<mô hình>`.
+- **Quyền giữ nguyên:** câu trả lời vẫn lọc theo quyền người hỏi (vé người hỏi chuyển qua ToolGateway); người chưa có quyền "Dùng bot Trợ lý" nhận "Tài khoản chưa được cấp quyền dùng Trợ lý – liên hệ quản trị" (không gọi mô hình).
+- **Không áp dụng:** bot Trợ lý Telegram và việc theo lịch chế độ AI (chạy trong Hermes). Gói subscription chỉ để chính chủ tài khoản thử nghiệm trên máy mình – không dùng phục vụ người dùng khác.
+- **Tắt:** bỏ dòng `"Agent"` (hoặc đặt `"ApiKey"`) rồi chạy lại API; `start-agent-local.ps1 -Stop`.
+
 ## 5. Đọc nhật ký agent
 
 - Lọc theo agent, kết quả, công cụ, khoảng ngày → **Lọc**; **Xem thêm** để tải trang sau.

@@ -109,6 +109,9 @@ namespace AppDelicare.Services.Implement.Agent
         /// <summary>AI-25.7 (D-151 b/d): lượt tính theo đơn giá cấu hình / theo chi phí Hermes báo; mô hình chat / theo lịch đang đặt.</summary>
         public int PricedTurns { get; set; }
         public int ReportedTurns { get; set; }
+        /// <summary>AGENT-SUB-1: lượt chạy bằng subscription (máy dev, 0 đ) + cách gọi mô hình đang bật ở API này (ApiKey / Subscription).</summary>
+        public int SubscriptionTurns { get; set; }
+        public string? ModelAccess { get; set; }
         public string? ChatModel { get; set; }
         public string? ScheduleModel { get; set; }
         public List<AgentCostAgentModel> ListAgent { get; set; } = [];
@@ -165,6 +168,9 @@ namespace AppDelicare.Services.Implement.Agent
         };
 
         /// <summary>Đơn giá mô hình: đúng tên, không có → khóa dài nhất là tiền tố tên (vd "claude-haiku-5-5" khớp "claude-haiku-5-5-2026…").</summary>
+        /// <summary>AGENT-SUB-1: tiền tố mo_hinh của lượt chạy bằng subscription (cầu nối tools/agent-sdk-bridge) – ghi 0 đ.</summary>
+        public const string SubscriptionPrefix = "subscription:";
+
         public static AgentModelPrice? PriceOf(AgentOptions o, string? model)
         {
             if (string.IsNullOrWhiteSpace(model) || o.Pricing.Count == 0)
@@ -208,7 +214,13 @@ namespace AppDelicare.Services.Implement.Agent
             string? model = Cut(AgentToolRegistry.Str(a, "mo_hinh"), 60);
             decimal vnd;
             string src;
-            if (PriceOf(o, model) is { } price && tin + tout > 0)
+            if (model != null && model.StartsWith(SubscriptionPrefix, StringComparison.OrdinalIgnoreCase))
+            {
+                // AGENT-SUB-1: lượt chạy bằng subscription trên máy dev (cầu nối Agent SDK) – không tốn tiền API, chỉ ghi token / lượt.
+                vnd = 0;
+                src = "SUB";
+            }
+            else if (PriceOf(o, model) is { } price && tin + tout > 0)
             {
                 vnd = Math.Round((tin * price.InputPerMTok + tout * price.OutputPerMTok) / 1_000_000m * o.UsdToVnd, 0);
                 src = "PRICE";
@@ -240,7 +252,7 @@ namespace AppDelicare.Services.Implement.Agent
             await db.SaveChangesAsync();
             cache.Remove(StateKey);
             await AlertAsync(now);
-            return new { daGhi = true, chiPhiVnd = vnd, nguon = src == "PRICE" ? "don_gia_cau_hinh" : "hermes_bao" };
+            return new { daGhi = true, chiPhiVnd = vnd, nguon = src switch { "PRICE" => "don_gia_cau_hinh", "SUB" => "subscription", _ => "hermes_bao" } };
         }
 
         private static string? Cut(string? s, int n) => s == null ? null : s.Length <= n ? s : s[..n];
@@ -338,9 +350,9 @@ namespace AppDelicare.Services.Implement.Agent
                 ListAgent = [.. rows.GroupBy(r => r.Row.Agent).Select(g => new AgentCostAgentModel { Agent = g.Key, CostVnd = g.Sum(x => x.Row.Vnd), TokensIn = g.Sum(x => x.Row.In), TokensOut = g.Sum(x => x.Row.Out), Turns = g.Count() })
                     .OrderByDescending(x => x.CostVnd)],
                 ListDay = [.. Enumerable.Range(0, (m1 - m0).Days).Select(i => m0.AddDays(i)).Select(d => new AgentCostDayModel { Date = d, CostVnd = rows.Where(r => r.At.Date == d).Sum(r => r.Row.Vnd) })],
-                PricedTurns = rows.Count(r => r.Row.Src == "PRICE"),
+                PricedTurns = rows.Count(r => r.Row.Src == "PRICE"), SubscriptionTurns = rows.Count(r => r.Row.Src == "SUB"), ModelAccess = AgentModelAccess.IsSubscription(o) ? AgentModelAccess.Subscription : AgentModelAccess.ApiKey,
             };
-            m.ReportedTurns = rows.Count - m.PricedTurns;
+            m.ReportedTurns = rows.Count - m.PricedTurns - m.SubscriptionTurns;
             m.Pct = m.Budget is { } b ? Math.Round(total / b * 100m, 1) : null;
             bool thisMonth = m0.Year == clock.Today.Year && m0.Month == clock.Today.Month;
             m.Blocked = thisMonth && IsBlocked(o, m.Pct);
