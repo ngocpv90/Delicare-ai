@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 using AppDelicare.Model.Helper;
+using AppDelicare.Model.Model;
 using AppDelicare.Model.Request;
 using AppDelicare.Model.Request.Custom;
 using AppDelicare.Model.SearchRequest;
@@ -177,6 +178,57 @@ namespace AppDelicare.WebApi.Controllers
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " CreateMaterialIssue: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>UI-6.56 (D-154): tab "Nguyên liệu &amp; xuất kho" – Cần / Đã xuất cùng đơn vị kho, lô theo dòng, phiếu xuất của mẻ (quyền Xem prod-batch).</summary>
+        [HttpGet("GetMaterialBoard")]
+        public async Task<IActionResult> GetMaterialBoard(Guid id)
+        {
+            try
+            {
+                return Ok(await _service.GetMaterialBoard(id));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetMaterialBoard: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>UI-6.56 (D-154 h): chi phí nguyên liệu của mẻ – chỉ người xem được Giá vốn.</summary>
+        [HttpGet("GetMaterialCost")]
+        [Security.Permission("cost-meal", Services.Interface.PermissionAction.View)]
+        public async Task<IActionResult> GetMaterialCost(Guid id)
+        {
+            try
+            {
+                return Ok(await _service.GetMaterialCost(id));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetMaterialCost: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>UI-6.56 (D-154 g): Xuất phần còn thiếu – mỗi kho 1 phiếu nháp (quyền Sửa mẻ hoặc Thêm phiếu xuất kho).</summary>
+        [HttpPost("IssueShortage")]
+        [Security.Permission("prod-batch", Services.Interface.PermissionAction.Edit, OrGrants = ["scm-issue:Add"])]
+        public async Task<IActionResult> IssueShortage([FromBody] BatchIssueShortageRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.IssueShortage(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " IssueShortage: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }

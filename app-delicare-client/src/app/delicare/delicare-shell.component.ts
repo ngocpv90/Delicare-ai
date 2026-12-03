@@ -49,6 +49,7 @@ const SCRIPTS = [
   'modules/detail-scm.js', // UI-6B
   'modules/detail-sales.js', // UI-6A: đơn đặt suất, hợp đồng, phản ánh, điểm giao
   'modules/detail-prod.js', // UI-6C
+  'modules/batch-material.js', // UI-6.56 (D-154): tab Nguyên liệu & xuất kho của mẻ (APP.batchMaterial)
   'modules/prod-board.js', // UI-6.24 (D-105): Bảng sản xuất ngày trên trang kế hoạch (APP.prodBoard)
   'modules/admin.js',
   'modules/integration.js',
