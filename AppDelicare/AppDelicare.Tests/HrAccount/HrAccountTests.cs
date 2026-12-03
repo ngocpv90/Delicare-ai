@@ -199,7 +199,10 @@ namespace AppDelicare.Tests.HrAccount
             (await it.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", requestId), ("Approve", true), ("Proposal", "{\"groups\":[\"KHONG-CO\"]}"))).Fail("Không có nhóm quyền");
             (await it.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", requestId), ("Approve", true), ("Proposal", "{\"groups\":[\"HA3-QA\"]}"))).Ok();
 
-            var user = await _factory.QueryAsync(db => db.User.AsNoTracking().SingleAsync(u => u.UserName == "ha3-001"));
+            // UI-6.55 (D-150 c): tên đăng nhập = tên + chữ đầu họ / đệm ("NV HA3-001" → 001nh…), không còn = mã NV.
+            Guid personId = await _factory.QueryAsync(db => db.Employee.AsNoTracking().Where(x => x.Id == emp).Select(x => x.PersonId!.Value).SingleAsync());
+            var user = await _factory.QueryAsync(db => db.User.AsNoTracking().SingleAsync(u => u.PersonId == personId));
+            user.UserName.Should().MatchRegex("^001nh[0-9]*$");
             user.AccountType.Should().Be(PersonLink.Internal);
             user.IsActive.Should().BeTrue();
             EncriptFunctionsHelper.IsTemporary(user.PassWord).Should().BeTrue("mật khẩu tạm, bắt đổi lần đầu (T45R.8)");
@@ -216,7 +219,7 @@ namespace AppDelicare.Tests.HrAccount
             temp.Should().NotBeNullOrEmpty("nhân viên chưa liên kết bot → IT xem 1 lần");
             (await it.GetResultAsync($"/api/User/TakeCreatedAccount?employeeId={emp}")).Fail("Không còn mật khẩu tạm");
             using var anon = _factory.CreateClient();
-            (await LoginAsync(anon, "ha3-001", temp)).Should().Match<(int Code, bool HasToken, string? Message)>(r => r.Code == 200 && r.HasToken);
+            (await LoginAsync(anon, user.UserName!, temp)).Should().Match<(int Code, bool HasToken, string? Message)>(r => r.Code == 200 && r.HasToken);
 
             (await admin.GetResultAsync($"/api/Employee/GetAccount?id={emp}")).Ok().GetProperty("status").GetString().Should().Be(AccountLifecycleCodes.StatusActive);
             (await LegacyResult.ReadAsync(await admin.PostAsync("/api/Employee/RequestAccount", JsonContent.Create(new { employeeId = emp })))).Fail("đã có tài khoản");
@@ -229,7 +232,7 @@ namespace AppDelicare.Tests.HrAccount
             Guid emp = await EmployeeAsync("HA7-001", "0907777001");
             using var it = _factory.CreateAuthorizedClient(await UserAsync("ha7.it", ["#/adm-user", "#/adm-employee"]));
             var created = (await LegacyResult.ReadAsync(await it.PostAsync("/api/User/CreateForEmployee", JsonContent.Create(new { employeeId = emp, groups = "HA7-KIT" })))).Ok();
-            created.GetProperty("userName").GetString().Should().Be("ha7-001");
+            created.GetProperty("userName").GetString().Should().MatchRegex("^001nh[0-9]*$", "UI-6.55 (D-150 c): gợi ý tên + chữ đầu họ / đệm");
             created.GetProperty("temporaryPassword").GetString().Should().NotBeNullOrEmpty();
             Guid user = created.GetProperty("userId").GetGuid();
 

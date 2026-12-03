@@ -1,5 +1,14 @@
 namespace AppDelicare.Model.Helper
 {
+    /// <summary>UI-6.55 (D-150 e): khối nhóm quyền đặc biệt (UserGroup.GroupBlock) – SYSTEM = quản trị / tài khoản máy (agent, bot, tích hợp); LEGACY = nhóm cũ, ẩn khỏi mọi bộ chọn.</summary>
+    public static class UserGroupBlocks
+    {
+        public const string System = "SYSTEM";
+        public const string Legacy = "LEGACY";
+        /// <summary>Thứ tự khối trong bộ chọn / danh sách nhóm.</summary>
+        public static readonly string[] Order = ["BOARD", "OPS", "SAL", "FIN", "QA", System, Legacy];
+    }
+
     /// <summary>
     /// HR-ACC-1 (D-82 f–h): vòng đời tài khoản web của nhân viên qua engine duyệt. Người duyệt FIN-IT – mục quyền <c>#/wf-inbox?type=adm-user</c> "Phê duyệt › Tài khoản".
     /// BusinessId của cả 3 loại = Employee.Id; nội dung đề xuất (nhóm quyền, lý do) ở PayloadJson.proposal.

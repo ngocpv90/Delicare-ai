@@ -24,6 +24,13 @@ namespace AppDelicare.Services.Interface
         Task<IResult<MyEmployeeLinkModel>> GetMyEmployee();
         /// <summary>Màn Chức vụ: nhóm quyền gợi ý theo mã chức danh (BusinessRules:PositionDefaultGroups).</summary>
         IResult<Dictionary<string, List<string>>> GetPositionGroups();
+        /// <summary>UI-6.55 (D-150 c): tên đăng nhập gợi ý "tenhodem" + số nhỏ nhất còn trống; kiểm tên (định dạng, dành riêng, trùng mọi tài khoản / yêu cầu chờ).</summary>
+        Task<IResult<UserNameSuggestModel>> SuggestUserName(UserNameSuggestRequest request);
+        Task<IResult<UserNameCheckModel>> CheckUserName(string? userName, Guid? employeeId);
+        /// <summary>UI-6.55 (D-150 a): tạo tài khoản cho nhiều nhân viên – kiểm hết, lỗi từng dòng, tạo cả lô một giao dịch.</summary>
+        Task<IResult<AccountCreateManyModel>> CreateForEmployees(UserCreateForEmployeesRequest request);
+        /// <summary>UI-6.55 (D-150 d–f): nhóm cho bộ chọn theo khối (không nhóm cũ; nhóm hệ thống chỉ quản trị).</summary>
+        Task<IResults<UserGroupOptionModel>> GetGroupOptions(bool system);
 
         // ---- dùng trong transaction của nghiệp vụ khác (EmployeeService, handler duyệt, job)
         Task<string?> ApplyCreateAsync(Guid employeeId, string? proposalJson, Guid actorUserId);

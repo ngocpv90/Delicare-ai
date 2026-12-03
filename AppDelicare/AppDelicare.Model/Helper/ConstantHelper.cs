@@ -249,7 +249,11 @@
             public static readonly string AccountNotInternal = "Tài khoản này không dùng được hệ thống nội bộ (chỉ tài khoản nội bộ)";
             public static readonly string AccountTypeInvalid = "Loại tài khoản không hợp lệ (INTERNAL / CUSTOMER / SUPPLIER)";
             public static readonly string AccountAlreadyExists = "Nhân viên đã có tài khoản {0}";
-            public static readonly string AccountUserNameTaken = "Tên đăng nhập {0} đã có người dùng – đổi mã nhân viên hoặc tạo tay ở màn Tài khoản";
+            public static readonly string AccountUserNameTaken = "Tên đăng nhập {0} đã có tài khoản dùng (kể cả tài khoản đã khóa) – chọn tên khác";
+            /// <summary>UI-6.55 (D-150 c): trùng lúc lưu → kèm gợi ý mới.</summary>
+            public static readonly string AccountUserNameTakenSuggest = "Tên đăng nhập {0} vừa có người dùng – gợi ý {1}";
+            /// <summary>UI-6.55 (D-150 e): nhóm hệ thống / nhóm cũ không cấp cho tài khoản nhân viên.</summary>
+            public static readonly string AccountGroupNotForEmployee = "Nhóm {0} là nhóm hệ thống / nhóm cũ – không cấp cho tài khoản nhân viên (quản trị gán qua Đổi nhóm quyền)";
             public static readonly string AccountEmployeeNoCode = "Nhân viên chưa có mã – không đặt được tên đăng nhập";
             public static readonly string AccountEmployeeNotWorking = "Nhân viên không còn làm việc – không cấp / mở lại tài khoản";
             public static readonly string AccountNoGroup = "Chưa chọn nhóm quyền cho tài khoản";

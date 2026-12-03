@@ -27,6 +27,26 @@ namespace AppDelicare.WebApi.Controllers
         public Task<IActionResult> CreateForEmployee([FromBody] AppDelicare.Model.Model.UserCreateForEmployeeRequest request) => RunAccount(nameof(CreateForEmployee), () => accounts.CreateForEmployee(request));
 
         /// <summary>HR-ACC-1.6: mật khẩu tạm của tài khoản vừa duyệt cấp khi nhân viên chưa liên kết bot – xem 1 lần (30′). Người duyệt tài khoản hoặc Sửa adm-user.</summary>
+/// <summary>UI-6.55 (D-150 c): tên đăng nhập gợi ý theo nhân viên / họ tên (trừ tên đang giữ ở dòng khác khi tạo hàng loạt).</summary>
+        [HttpPost("SuggestUserName")]
+        [Security.Permission("adm-user", PermissionAction.Add, OrScreens = ["adm-employee"], OrActions = [PermissionAction.Edit])]
+        public Task<IActionResult> SuggestUserName([FromBody] AppDelicare.Model.Model.UserNameSuggestRequest request) => RunAccount(nameof(SuggestUserName), () => accounts.SuggestUserName(request ?? new()));
+
+        /// <summary>UI-6.55: kiểm tên đăng nhập (định dạng, dành riêng, trùng mọi tài khoản kể cả đã khóa / yêu cầu chờ) – kèm gợi ý khi trùng.</summary>
+        [HttpGet("CheckUserName")]
+        [Security.Permission("adm-user", PermissionAction.Add, OrScreens = ["adm-employee"], OrActions = [PermissionAction.Edit])]
+        public Task<IActionResult> CheckUserName(string? userName, Guid? employeeId) => RunAccount(nameof(CheckUserName), () => accounts.CheckUserName(userName, employeeId));
+
+        /// <summary>UI-6.55 (D-150 a): tạo tài khoản cho nhiều nhân viên (IT / quản trị – Thêm adm-user).</summary>
+        [HttpPost("CreateForEmployees")]
+        [Security.Permission("adm-user", PermissionAction.Add)]
+        public Task<IActionResult> CreateForEmployees([FromBody] AppDelicare.Model.Model.UserCreateForEmployeesRequest request) => RunAccount(nameof(CreateForEmployees), () => accounts.CreateForEmployees(request ?? new()));
+
+        /// <summary>UI-6.55 (D-150 d–f): nhóm quyền cho bộ chọn theo khối; system=true (chỉ quản trị) gồm nhóm hệ thống.</summary>
+        [HttpGet("GetGroupOptions")]
+        [Security.Permission("adm-user", PermissionAction.View, OrScreens = ["adm-employee"])]
+        public Task<IActionResult> GetGroupOptions(bool system = false) => RunAccount(nameof(GetGroupOptions), () => accounts.GetGroupOptions(system));
+
         [HttpGet("TakeCreatedAccount")]
         [Security.Permission("adm-user", PermissionAction.Approve, OrActions = [PermissionAction.Edit])]
         public Task<IActionResult> TakeCreatedAccount(Guid employeeId) => RunAccount(nameof(TakeCreatedAccount), () => accounts.TakeCreated(employeeId));

@@ -179,3 +179,4 @@ DB/seed/ObjectMenu_retail_seed.sql
 DB/seed/Z_Menu_sync.sql
 DB/scripts/D79_permission_matrix.sql
 DB/seed/Agent_seed.sql
+DB/scripts/UI655_usergroup_block.sql                     # UI-6.55 (D-150 e): khối SYSTEM (agent / bot / tích hợp) + LEGACY (nhóm số cũ, Administrator cũ) cho nhóm chưa có khối – hội tụ, chạy lại 0

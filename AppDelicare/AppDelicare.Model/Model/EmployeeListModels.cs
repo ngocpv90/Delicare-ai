@@ -11,6 +11,8 @@ namespace AppDelicare.Model.Model
         public string? Keyword { get; set; }
         /// <summary>NEW_MONTH | NO_ACCOUNT | NO_BOT.</summary>
         public string? Flag { get; set; }
+        /// <summary>UI-6.55 (D-150 a): lọc nhanh tài khoản – NONE (chưa có, gồm đang chờ IT) | HAS (đã có) | trống = tất cả.</summary>
+        public string? Account { get; set; }
         public int Page { get; set; } = 1;
         public int PageSize { get; set; } = 500;
     }
@@ -25,6 +27,10 @@ namespace AppDelicare.Model.Model
         public int NoAccountCount { get; set; }
         public int PendingAccountCount { get; set; }
         public int NoBotCount { get; set; }
+        /// <summary>UI-6.55: số đếm 3 chip tài khoản theo bộ lọc đang chọn (trạng thái, đơn vị, chức vụ, tìm, thẻ).</summary>
+        public int AccountAllCount { get; set; }
+        public int AccountNoneCount { get; set; }
+        public int AccountHasCount { get; set; }
         public Dictionary<string, int> StatusCounts { get; set; } = [];
         /// <summary>Nhân viên đang làm chưa gắn con người (tab Đối chiếu tài khoản).</summary>
         public int UnlinkedCount { get; set; }
@@ -46,6 +52,8 @@ namespace AppDelicare.Model.Model
         /// <summary>ACTIVE | LOCKED | PENDING | NONE.</summary>
         public string AccountStatus { get; set; } = "NONE";
         public string? AccountStatusName { get; set; }
+        /// <summary>UI-6.55: tài khoản của nhân viên (nút "Xem tài khoản ›").</summary>
+        public Guid? UserId { get; set; }
         public string? UserName { get; set; }
         public bool BotLinked { get; set; }
         /// <summary>Đã hẹn nghỉ việc (ngày tương lai).</summary>
