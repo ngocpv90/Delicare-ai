@@ -137,7 +137,7 @@
       <div class="spread small muted"><span>${pct == null ? 'Chưa đặt ngân sách' : 'Đã dùng ' + U.num(pct, 1) + ' %'}</span><span>Mốc thời gian ${U.num(dayPct, 0)} % tháng</span></div>
       <div class="ac-mini"><div><div class="l">Dự báo cuối tháng</div><b>≈ ${esc(shortMoney(d.forecastVnd))}</b></div><div><div class="l">Tháng ${esc(d.prevMonth.slice(5))}</div><b>${esc(shortMoney(d.prevTotalVnd))}</b></div><div><div class="l">Bình quân</div><b>${d.perTurnVnd == null ? '–' : '≈ ' + esc(money(d.perTurnVnd)) + ' / lượt'}</b></div></div>
       <div class="small muted">Theo agent · ${U.num(d.turns)} lượt</div>${d.listAgent.slice(0, 6).map(a => `<div class="ac-cost-r"><span class="ell">${esc(name(a.agent))}</span><span class="ac-cost-t"><span style="width:${Math.round(a.costVnd / max * 100)}%;background:${esc(color(a.agent))}"></span></span><span class="num nowrap">${esc(money(a.costVnd))}</span></div>`).join('')}`}
-      <div class="small muted ac-foot">Tính từ số token trong nhật ký agent × đơn giá model · cảnh báo khi vượt ${U.num(d.alertPct)} % ngân sách · <a href="#/ai-agents?tab=usage">Xem Sử dụng &amp; chi phí</a></div></section>`;
+      ${d.blocked ? `<div class="notice danger small mt">Đang dừng chat AI – đã dùng ${U.num(d.pct, 1)} % ngân sách (ngưỡng ${U.num(d.hardStopPct)} %). Hỏi nhanh, bản tin, job vẫn chạy.</div>` : ""}<div class="small muted ac-foot">Tính từ số token trong nhật ký agent × đơn giá model · cảnh báo khi vượt ${U.num(d.alertPct)} % ngân sách · <a href="#/ai-agents?tab=usage">Xem Sử dụng &amp; chi phí</a></div></section>`;
   }
 
   function toggle(code, active, after) {
@@ -414,6 +414,43 @@
 
   // ================= Sử dụng & chi phí (D-138 g – CEO / COO / FIN-IT) =================
   const us = { month: null };
+  /** AI-25.7 (D-151 a): khung ngân sách – đang chặn chat AI / nguồn ngân sách / nút Đổi ngân sách (quyền Sửa ai-cost) + lịch sử đổi. */
+  function budgetCard(d) {
+    const canSet = Store.perm('ai-cost').edit === true;
+    const src = d.budget == null ? 'Chưa đặt ngân sách (Agent:MonthlyBudget) – không cảnh báo, không chặn.'
+      : d.budgetSource === 'CHANGED' ? `Ngân sách <b>${esc(money(d.budget))}</b> / tháng – đã đổi trên web${d.configBudget ? ' (cấu hình: ' + esc(money(d.configBudget)) + ')' : ''}.`
+      : `Ngân sách <b>${esc(money(d.budget))}</b> / tháng – theo cấu hình Agent:MonthlyBudget.`;
+    const stop = d.hardStopPct > 0 ? `Cảnh báo từ ${U.num(d.alertPct)} % · chặn chat AI từ ${U.num(d.hardStopPct)} %.` : `Cảnh báo từ ${U.num(d.alertPct)} % · không chặn chat AI (Agent:BudgetHardStopPct = 0).`;
+    const hist = (d.listBudgetChange || []).slice(0, 5).map(c => `<li>${esc(U.date(c.at))} · ${c.from != null ? esc(money(c.from)) + ' → ' : ''}<b>${esc(money(c.to))}</b>${c.by ? ' · ' + esc(c.by) : ''}${c.note ? ' · <i>' + esc(c.note) + '</i>' : ''}</li>`).join('');
+    return (d.blocked ? `<div class="notice danger" id="usBlocked">${I('shield')}<div><b>Đang dừng chat AI</b>Đã dùng ${U.num(d.pct, 1)} % ngân sách tháng (ngưỡng ${U.num(d.hardStopPct)} %). Người hỏi nhận "Đã dùng hết ngân sách AI tháng này – liên hệ quản trị". Hỏi nhanh, bản tin, việc theo lịch và job vẫn chạy.${canSet ? ' Mở lại: bấm nút «Đổi ngân sách» bên dưới.' : ' Liên hệ CEO / FIN-IT để đổi ngân sách.'}</div></div>` : '')
+      + `<div class="card mt ac-budget ac-pad"><div class="row-flex" style="gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><h3 style="margin:0 0 4px">Ngân sách AI</h3><div class="small">${src}</div><div class="small muted">${stop}</div>
+        <div class="small muted">Tính theo đơn giá mô hình (Agent:Pricing): ${U.num(d.pricedTurns || 0)} lượt · theo chi phí Hermes báo: ${U.num(d.reportedTurns || 0)} lượt · mô hình chat ${esc(d.chatModel || '–')} · theo lịch ${esc(d.scheduleModel || '–')}</div></div>
+        ${canSet ? '<button class="btn' + (d.blocked ? ' primary' : '') + '" id="usSetBudget">' + I('edit') + ' Đổi ngân sách</button>' : ''}</div>
+        ${hist ? '<details class="mt"><summary class="small">Lịch sử đổi ngân sách</summary><ul class="small">' + hist + '</ul></details>' : ''}</div>`;
+  }
+  function wireBudget(b, d) {
+    const btn = b.querySelector('#usSetBudget'); if (!btn) return;
+    btn.onclick = () => UI.modal({
+      title: 'Đổi ngân sách AI / tháng', size: 'sm', sub: 'Áp dụng ngay (thay Agent:MonthlyBudget) cho tháng này và các tháng sau. Ghi nhật ký thay đổi.',
+      body: `<label class="field"><span>Ngân sách (đ / tháng)</span><input type="number" class="input" id="usBud" min="1" step="100000" value="${d.budget || ''}"></label>
+        <div class="small muted">Đã dùng tháng này: <b>${esc(money(d.totalVnd || 0))}</b>${d.hardStopPct > 0 ? ' · chặn khi ≥ ' + U.num(d.hardStopPct) + ' % ngân sách' : ''}</div>
+        <label class="field mt"><span>Lý do</span><input class="input" id="usNote" maxlength="300" placeholder="Vd. tháng cao điểm, mở thêm agent"></label>`,
+      foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="usSave">Lưu</button>',
+      onMount: (m, close) => { m.querySelector('#usSave').onclick = () => {
+        const budget = Number(m.querySelector('#usBud').value), note = m.querySelector('#usNote').value.trim();
+        if (!(budget > 0)) return UI.toast('Nhập ngân sách lớn hơn 0', 'warn');
+        if (note.length < 3) return UI.toast('Nhập lý do (tối thiểu 3 ký tự)', 'warn');
+        Store.act('Agent/SetBudget', { json: { budget, note } }).then(r => { if (!r.ok) return; close(); UI.toast(esc((r.res && r.res.responseMessage) || 'Đã lưu'), 'ok'); APP.refresh(); });
+      }; },
+    });
+  }
+  /** AI-25.7 (D-151 b): bảng nhóm chi phí (người hỏi / kênh / mô hình). */
+  function groupTable(title, head, list, total) {
+    if (!list || !list.length) return '';
+    return `<div class="card ac-pad"><h3>${esc(title)}</h3><div class="table-wrap"><table class="table dc-table"><thead><tr><th>${esc(head)}</th><th class="num">Lượt</th><th class="num">Token</th><th class="num">Chi phí (đ)</th><th class="num">%</th></tr></thead><tbody>`
+      + list.map(g => `<tr><td>${esc(g.name)}</td><td class="num">${U.num(g.turns)}</td><td class="num">${U.num(g.tokensIn + g.tokensOut)}</td><td class="num">${U.num(Math.round(g.costVnd))}</td><td class="num">${total ? U.num(g.costVnd / total * 100, 1) : '–'}</td></tr>`).join('')
+      + '</tbody></table></div></div>';
+  }
   function usage(el, f, p) {
     if (p.month) us.month = p.month; if (!us.month) us.month = TODAY().slice(0, 7);
     const b = frame(el, f, 'usage', `<label class="field" style="margin:0"><span class="sr-only">Tháng</span><input type="month" class="input" id="usM" value="${esc(us.month)}"></label>`);
@@ -423,18 +460,21 @@
       if (!x.ok || !x.data) { b.innerHTML = `<div class="notice warn">${esc(x.message || 'Không tải được chi phí')}</div>`; return; }
       const d = x.data, mm = d.month.slice(5) + '/' + d.month.slice(0, 4), name = c => (agents.find(a => a.code === c) || {}).short || c;
       // AI-25.2 (D-143): lượt theo nguồn – Hỏi nhanh (không dùng AI, 0 đ) · Chat AI · Theo lịch; ước tiết kiệm = lượt Hỏi nhanh × bình quân 1 lượt Chat AI.
-      const src = `<div class="card mt"><h3>Theo nguồn · tháng ${esc(mm)}</h3><div class="table-wrap"><table class="table dc-table"><thead><tr><th>Nguồn</th><th class="num">Lượt</th><th class="num">Chi phí (đ)</th></tr></thead><tbody>`
+      const src = `<div class="card mt ac-pad"><h3>Theo nguồn · tháng ${esc(mm)}</h3><div class="table-wrap"><table class="table dc-table"><thead><tr><th>Nguồn</th><th class="num">Lượt</th><th class="num">Chi phí (đ)</th></tr></thead><tbody>`
         + [['Hỏi nhanh · không dùng AI', d.quickRuns, 0], ['Chat AI', d.chatTurns, d.chatVnd], ['Theo lịch', d.scheduleTurns, d.scheduleVnd]].map(([l, n, v]) => `<tr><td>${esc(l)}</td><td class="num">${U.num(n || 0)}</td><td class="num">${U.num(Math.round(v || 0))}</td></tr>`).join('')
         + `</tbody></table></div><div class="small muted mt">${d.savedVnd == null ? 'Chưa đủ dữ liệu để ước số tiền tiết kiệm (cần ít nhất 1 lượt AI có báo chi phí).' : `Ước tiết kiệm nhờ Hỏi nhanh: <b>≈ ${esc(money(d.savedVnd))}</b> (${U.num(d.quickRuns || 0)} lượt × bình quân 1 lượt Chat AI).`}</div></div>`;
-      if (!d.turns) { b.innerHTML = (d.quickRuns ? src : '') + `<div class="card panel empty">${I('chart')}<h2 class="mt">Chưa có dữ liệu chi phí tháng ${esc(mm)}</h2><p class="muted">Số liệu có khi Hermes báo token / chi phí mỗi lượt trả lời (công cụ bao_chi_phi – AI-13). Ngân sách: ${d.budget ? esc(money(d.budget)) : 'chưa đặt (Agent:MonthlyBudget)'}.</p></div>`; return; }
+      if (!d.turns) { b.innerHTML = budgetCard(d) + (d.quickRuns ? src : '') + `<div class="card panel empty">${I('chart')}<h2 class="mt">Chưa có dữ liệu chi phí tháng ${esc(mm)}</h2><p class="muted">Số liệu có khi Hermes báo token / chi phí mỗi lượt trả lời (công cụ bao_chi_phi – AI-13). Ngân sách: ${d.budget ? esc(money(d.budget)) : 'chưa đặt (Agent:MonthlyBudget)'}.</p></div>`; wireBudget(b, d); return; }
       const color = d.pct == null ? 'blue' : d.pct >= 100 ? 'red' : d.pct >= d.alertPct ? 'orange' : 'green';
-      b.innerHTML = UI.kpis([UI.kpi('Đã dùng', shortMoney(d.totalVnd), d.budget ? 'ngân sách ' + money(d.budget) : 'chưa đặt ngân sách', 'chart', color), UI.kpi('% ngân sách', d.pct == null ? '–' : U.num(d.pct, 1) + ' %', `cảnh báo từ ${U.num(d.alertPct)} %`, 'shield', color),
+      b.innerHTML = budgetCard(d) + UI.kpis([UI.kpi('Đã dùng', shortMoney(d.totalVnd), d.budget ? 'ngân sách ' + money(d.budget) : 'chưa đặt ngân sách', 'chart', color), UI.kpi('% ngân sách', d.pct == null ? '–' : U.num(d.pct, 1) + ' %', d.blocked ? 'đang dừng chat AI' : `cảnh báo từ ${U.num(d.alertPct)} %`, 'shield', color),
         UI.kpi('Dự báo cuối tháng', shortMoney(d.forecastVnd), 'theo bình quân ngày', 'trend', d.budget && d.forecastVnd > d.budget ? 'red' : 'blue'), UI.kpi('Tháng ' + d.prevMonth.slice(5), shortMoney(d.prevTotalVnd), 'tháng trước', 'history', 'blue'),
         UI.kpi('Bình quân / lượt', d.perTurnVnd == null ? '–' : money(d.perTurnVnd), U.num(d.turns) + ' lượt', 'clock', 'blue'), UI.kpi('Token', U.num((d.tokensIn + d.tokensOut) / 1000, 1) + 'k', 'vào ' + U.num(d.tokensIn / 1000, 1) + 'k · ra ' + U.num(d.tokensOut / 1000, 1) + 'k', 'layers', 'blue')]) + src
         + `<div class="ac-usage mt"><div class="card"><h3>Chi phí theo ngày · tháng ${esc(mm)}</h3>${UI.chart({ type: 'bar', title: 'Chi phí AI theo ngày', unit: 'đ', labels: d.listDay.map(z => String(z.date).slice(8, 10)), fullLabels: d.listDay.map(z => U.date(z.date)), series: [{ name: 'Chi phí (đ)', values: d.listDay.map(z => z.costVnd), role: 'deliver' }], h: 260 })}</div>
           <div class="card"><h3>Theo agent</h3>${UI.chart({ type: 'hbar', title: 'Chi phí theo agent', unit: 'đ', labels: d.listAgent.map(a => name(a.agent)), series: [{ name: 'Chi phí (đ)', values: d.listAgent.map(a => a.costVnd) }], h: Math.max(160, d.listAgent.length * 34) })}</div></div>
-        <div class="card mt"><h3>Chi tiết theo agent</h3><div class="table-wrap"><table class="table dc-table"><thead><tr><th>Agent</th><th class="num">Lượt</th><th class="num">Token vào</th><th class="num">Token ra</th><th class="num">Chi phí (đ)</th><th class="num">%</th></tr></thead><tbody>
-          ${d.listAgent.map(a => `<tr><td>${esc(name(a.agent))}</td><td class="num">${U.num(a.turns)}</td><td class="num">${U.num(a.tokensIn)}</td><td class="num">${U.num(a.tokensOut)}</td><td class="num">${U.num(Math.round(a.costVnd))}</td><td class="num">${d.totalVnd ? U.num(a.costVnd / d.totalVnd * 100, 1) : '–'}</td></tr>`).join('')}</tbody></table></div></div>`;
+        <div class="card mt ac-pad"><h3>Chi tiết theo agent</h3><div class="table-wrap"><table class="table dc-table"><thead><tr><th>Agent</th><th class="num">Lượt</th><th class="num">Token vào</th><th class="num">Token ra</th><th class="num">Chi phí (đ)</th><th class="num">%</th></tr></thead><tbody>
+          ${d.listAgent.map(a => `<tr><td>${esc(name(a.agent))}</td><td class="num">${U.num(a.turns)}</td><td class="num">${U.num(a.tokensIn)}</td><td class="num">${U.num(a.tokensOut)}</td><td class="num">${U.num(Math.round(a.costVnd))}</td><td class="num">${d.totalVnd ? U.num(a.costVnd / d.totalVnd * 100, 1) : '–'}</td></tr>`).join('')}</tbody></table></div></div>`
+        + `<div class="ac-usage mt">${groupTable('Theo kênh', 'Kênh', d.listChannel, d.totalVnd)}${groupTable('Theo mô hình', 'Mô hình', d.listModel, d.totalVnd)}</div>`
+        + `<div class="mt">${groupTable('Theo người hỏi (20 người dùng nhiều nhất)', 'Người hỏi', d.listAsker, d.totalVnd)}</div>`;
+      wireBudget(b, d);
     });
   }
 

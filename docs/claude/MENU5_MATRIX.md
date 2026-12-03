@@ -42,7 +42,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Điều hành › Luồng liên phòng | `ai-flow` | X | — | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — |
 | Điều hành › Giao việc | `ai-tasks` | S | — | S | — | S | S | S | S | S | — | — | — | — | S | — | — | S | S | S |
 | Điều hành › Lịch chạy | `ai-schedule` | S | — | S | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S | — |
-| Điều hành › Sử dụng & chi phí | `ai-cost` | X | — | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — |
+| Điều hành › Sử dụng & chi phí | `ai-cost` | S | — | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S | — |
 | Điều hành › Bản tin sáng – Ban GĐ | `ai-ban-tin-sang` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Điều hành › Báo cáo cuối ngày – Ban GĐ | `ai-ban-tin-chieu` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | — | — | — | X | — | X | — | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -152,7 +152,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 ## Số mục được vào / số ô quyền
 
 ```
-  CEO           vào 130 mục · ô quyền  183
+  CEO           vào 130 mục · ô quyền  185
   CEO-PMO       vào 116 mục · ô quyền  135
   COO           vào 139 mục · ô quyền  200
   OPS-PLAN      vào  52 mục · ô quyền  100
@@ -169,7 +169,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
   SAL-CS        vào  22 mục · ô quyền   31
   FIN-ACC       vào  54 mục · ô quyền  166
   FIN-HR        vào  24 mục · ô quyền   70
-  FIN-IT        vào 128 mục · ô quyền  253
+  FIN-IT        vào 128 mục · ô quyền  255
   QA            vào  46 mục · ô quyền   96
   Duyệt: crm-contract = CEO; crm-price-policy = CEO; scm-po-director = CEO; crm-order = SAL-HEAD, COO; menu-recipe = COO; menu-menu = COO; menu-change-request = COO; prod-plan = COO; scm-adjustment = COO; scm-po = COO; scm-pr-l1 = OPS-SCM-HEAD; scm-pr-l2 = COO; scm-stockcount = OPS-SCM-HEAD, COO; scm-stockcount-l2 = FIN-ACC; hr-leave = FIN-HR, COO; hr-swap = FIN-HR, COO; qc-inspection = QA; prod-batch = QA; scm-lot = QA; adm-user = FIN-IT; crm-recon-reopen = COO; acc-period-unlock = COO; ai-agent-cmd = OPS-WH, OPS-KIT, QA, OPS-SCM, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-HR, COO, OPS-PLAN, OPS-POS, SAL-SALES, SAL-CON, SAL-CS; kb-sop = CEO, COO, OPS-KIT, QA, OPS-WH, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-ACC, FIN-HR; log-load-short = COO, OPS-SCM-HEAD
 ```

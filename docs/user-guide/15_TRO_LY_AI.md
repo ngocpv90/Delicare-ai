@@ -26,7 +26,7 @@ Menu: **Điều hành › Trung tâm Agent** (ngay dưới Phê duyệt). Nhóm 
 | Luồng liên phòng | `ai-agents?tab=flow` | `ai-flow` (CEO, COO, FIN-IT) | 12 bước QT-SX-01 của 1 ngày (mục 4b) |
 | Lịch chạy | `ai-agents?tab=schedule` | `ai-schedule` | Việc theo giờ của từng agent, lần chạy gần nhất, công tắc bật / tắt (quyền Sửa) |
 | Nhật ký agent | `ai-agents?tab=log` | `ai-agent-log` | Mọi lời gọi công cụ: lúc, agent, công cụ, người hỏi, kết quả, thời gian xử lý, số dòng |
-| Sử dụng & chi phí | `ai-agents?tab=usage` | `ai-cost` – **chỉ CEO, COO, FIN-IT** | Chi phí tháng (chọn tháng): % ngân sách, dự báo cuối tháng, tháng trước, bình quân / lượt, token; biểu đồ theo ngày + theo agent; bảng theo agent |
+| Sử dụng & chi phí | `ai-agents?tab=usage` | `ai-cost` – **chỉ CEO, COO, FIN-IT** (đổi ngân sách: quyền **Sửa** – CEO, FIN-IT) | Khung **Ngân sách AI** (đang áp dụng, ngưỡng cảnh báo / chặn, nút **Đổi ngân sách**, lịch sử đổi); chi phí tháng (chọn tháng): % ngân sách, dự báo cuối tháng, tháng trước, bình quân / lượt, token; biểu đồ theo ngày + theo agent; bảng theo agent, **theo kênh**, **theo mô hình**, **theo người hỏi** |
 | Chi tiết agent | `ai-agents?code=WH` | `ai-agents` | Mục đích, công cụ (màn kiểm quyền), thư mục tri thức, lịch chạy, hoạt động gần đây |
 
 Người không thuộc CEO / COO / FIN-IT **không thấy** nhóm Chi phí AI và tab Sử dụng & chi phí; gọi API chi phí bị từ chối (403). Màn hẹp (điện thoại): hàng robot vuốt ngang, các khung xếp dọc, thanh tab vuốt ngang.
@@ -85,6 +85,15 @@ Người xác nhận lệnh đợt 3: tính lại kế hoạch – quyền Sửa
 - **Chi phí Trợ lý AI tháng** (chỉ CEO / COO / FIN-IT): nhóm **Chi phí AI · tháng MM/yyyy** trên Tổng quan (đã dùng / ngân sách, thanh % có vạch mốc ngày, so tháng trước) + khung chi tiết (dự báo cuối tháng, tháng trước, bình quân / lượt, theo agent) + tab **Sử dụng & chi phí**. Chưa có lượt nào báo chi phí → "Chưa có dữ liệu chi phí" (không phải lỗi). Mỗi lượt trả lời Hermes báo token + chi phí (USD quy VND theo `Agent:UsdToVnd`); cùng một lượt báo 2 lần chỉ tính 1.
 - **Ngân sách** `Agent:MonthlyBudget` (VND / tháng, IT đặt). Chạm **`Agent:CostAlertPct` % (mặc định 80 %)** và **100 %** → bot Điều hành gửi 1 tin "💰 Chi phí Trợ lý AI" tới người có quyền Thêm Trung tâm Agent (CEO, COO, FIN-IT) – mỗi ngưỡng mỗi tháng 1 lần. Chưa đặt ngân sách → thẻ ghi "Chưa đặt ngân sách", không cảnh báo.
 - **Chat trên web (tab Chat với agent):** chọn agent ở cột trái (agent chưa bật bị mờ, không chọn được), bấm câu hỏi gợi ý hoặc gõ câu hỏi (Enter gửi, Shift+Enter xuống dòng). Nút **Chat với agent / Hỏi agent** ở Tổng quan, Giao việc, Luồng mở đúng agent. Máy chủ Hermes tắt → câu trả lời báo "⚠ …" bằng tiếng Việt. Lịch sử hiển thị giữ trong phiên trình duyệt. Agent dùng **quyền của bạn ∩ quyền agent** như bot; đề xuất ghi vẫn chờ người có quyền xác nhận ở Phê duyệt › Lệnh của agent.
+## 4c.1 Giới hạn chi phí AI – dừng chat khi hết ngân sách (AI-25.7, D-151)
+
+- **Chi phí thật theo mô hình:** mỗi lượt Hermes báo số token; máy chủ nhân với **đơn giá của mô hình** trong cấu hình `Agent:Pricing` (USD / 1 triệu token, vd Sonnet 5.5: 2 / 10, Haiku 5.5: 0,10 / 0,50) rồi quy VND. Mô hình chưa có đơn giá → dùng chi phí Hermes báo. Khung Ngân sách AI ghi số lượt tính theo mỗi cách.
+- **Mô hình theo loại việc:** chat (web, bot Trợ lý) dùng mô hình mạnh (mặc định Claude Sonnet 5.5 – `Agent:ChatModel` / `HERMES_MODEL_DEFAULT`); việc theo lịch chế độ AI dùng mô hình rẻ (mặc định Claude Haiku 5.5 – `Agent:ScheduleModel` / `HERMES_MODEL_SCHEDULED`).
+- **Ngưỡng:** chạm **80 %** ngân sách → bot Điều hành báo CEO / FIN-IT 1 lần / tháng. Chạm **`Agent:BudgetHardStopPct` % (mặc định 100 %)** → **dừng chat AI**: chat trên web, bot Trợ lý (Telegram), bot Zalo trả "Đã dùng hết ngân sách AI tháng này – liên hệ quản trị"; bot Điều hành gửi tin "… – ĐÃ DỪNG chat AI".
+- **Vẫn chạy khi dừng chat AI:** Hỏi nhanh (không dùng AI), bản tin theo mẫu, cảnh báo theo mẫu, việc theo lịch, mọi job nghiệp vụ. Bản tin / cảnh báo bật "nhận xét AI" chỉ bỏ phần nhận xét.
+- **Mở lại:** Trung tâm Agent › **Sử dụng & chi phí** › **Đổi ngân sách** (quyền Sửa mục Sử dụng & chi phí – CEO, FIN-IT) → nhập ngân sách mới + lý do → **Lưu**. Có hiệu lực ngay (chậm tối đa ~20 giây), áp dụng cho các tháng sau đến khi đổi lại; mỗi lần đổi ghi nhật ký thay đổi (ai, lúc nào, từ → đến, lý do). Ngân sách mới vẫn thấp hơn số đã dùng → vẫn dừng, màn báo rõ.
+- **Theo dõi:** tab Sử dụng & chi phí có bảng **theo kênh** (Chat trên web / Bot Telegram / Zalo khách hàng / Việc theo lịch), **theo mô hình**, **theo người hỏi** (20 người dùng nhiều nhất); các lượt trước AI-25.7 ghi "Chưa rõ".
+
 - Máy chủ Hermes chạy 3 container (AI-15): **hermes-vivi** (VIVI, KNOW – bot Trợ lý), **hermes-van-hanh** (KITCHEN, QA, LOG, PKG, WH), **hermes-van-phong** (SALES, PLAN, PROC, HR, ACC, CSKH). Một nhóm lỗi không làm dừng nhóm khác; IT xem `app-delicare-agents/README.md`.
 
 ## 4e. Hỏi nhanh – không dùng AI, bản tin theo mẫu (AI-25, D-143)
@@ -138,6 +147,9 @@ Phần lớn câu hỏi hằng ngày (tồn kho, lô cận hạn, tiến độ b
 | Chat web báo "đang bận / không phản hồi" | Container Hermes của agent đó dừng / quá `Agent:ChatTimeoutSeconds` | Thử lại sau ít phút; IT xem `docker compose logs hermes-<nhóm>` |
 | Agent trả lời "Phiên chat trên web hết hạn" | Vé người hỏi quá 10 phút (câu trả lời dài, gọi nhiều công cụ) | Đóng ngăn chat, mở lại rồi hỏi lại |
 | Không có tin cảnh báo chi phí | Chưa đặt `Agent:MonthlyBudget` hoặc người nhận chưa liên kết bot Điều hành | IT đặt ngân sách; CEO / FIN-IT liên kết bot |
+| Chat / bot báo "Đã dùng hết ngân sách AI tháng này – liên hệ quản trị" | Chi phí tháng đã chạm ngưỡng chặn (`Agent:BudgetHardStopPct`) | Dùng **Hỏi nhanh** (vẫn chạy); CEO / FIN-IT vào Sử dụng & chi phí › **Đổi ngân sách** nếu cần mở lại |
+| Không thấy nút Đổi ngân sách | Thiếu quyền Sửa mục Sử dụng & chi phí (COO chỉ xem) | Xin CEO / FIN-IT đổi, hoặc Quản trị cấp quyền |
+| Thêm mô hình mới nhưng chi phí theo "Hermes báo" | Mô hình chưa có đơn giá trong `Agent:Pricing` | IT thêm `Agent:Pricing:<tên mô hình>` (InputPerMTok, OutputPerMTok – USD / 1 triệu token) |
 
 ## 8. Bot Zalo cho khách hàng (AI-19)
 

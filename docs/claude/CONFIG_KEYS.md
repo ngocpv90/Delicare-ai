@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **299 khóa** trong 14 section.
+Tổng: **303 khóa** trong 14 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -52,6 +52,10 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `Agent:TemplateBriefings` | bool | true | AI-25.4: bật bản tin dựng bằng mẫu (ban-tin.yaml – 5 job Briefing*) thay bản tin bot cũ MorningBrief / DailyReport / KnowledgeBrief*; false = quay về bản tin cũ. | – |
 | `Agent:EventAiAnalysis` | bool | – | AI-25.5 (D-143): cảnh báo mức cao do AgentEventPump gửi (mỗi 5′) thêm 2–3 dòng nhận xét AI (Vivi) – mặc định false (0 token). | D-143 |
 | `Agent:EventPumpMinutes` | int | 5 | AI-25.5: chu kỳ AgentEventPump trong AppDelicare.Job (phút, 1–60). | – |
+| `Agent:BudgetHardStopPct` | decimal | 100m | AI-25.7 (D-151 a): tổng chi phí tháng ≥ % này của ngân sách (Agent:MonthlyBudget hoặc mức đã nâng ở tab Sử dụng &amp; chi phí) → ToolGateway + Agent/Chat từ chối chat AI; Hỏi nhanh, bản tin mẫu, Job vẫn chạy. 0 = khôn… | D-151 |
+| `Agent:Pricing` | Dictionary<string, AgentModelPrice> | new(StringComparer.OrdinalIgnoreCase) | AI-25.7 (D-151 b): đơn giá theo mô hình (USD / 1 triệu token) – Hermes báo token → chi phí = token × đơn giá (khóa so khớp đúng tên hoặc tiền tố tên mô hình); mô hình không có trong bảng → dùng chi_phi Hermes báo. | D-151 |
+| `Agent:ChatModel` | string | "claude-sonnet-5-5" | AI-25.7 (D-151 d): mô hình cho chat (web + bot Trợ lý) – gửi Hermes header X-Delicare-Model; Hermes đặt model.default theo HERMES_MODEL_DEFAULT. | D-151 |
+| `Agent:ScheduleModel` | string | "claude-haiku-5-5" | AI-25.7 (D-151 d): mô hình mặc định cho việc theo lịch mode: ai (cron Hermes – gen-cron.mjs ghim --model; mục lịch có "model" riêng thì theo mục). | D-151 |
 
 ## BusinessRules
 

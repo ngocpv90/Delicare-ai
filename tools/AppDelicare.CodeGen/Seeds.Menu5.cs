@@ -414,6 +414,11 @@ public static partial class Seeds
             G(role, EditR, ["ai-agents", "ai-schedule"]); // AI-11: bật / tắt việc theo lịch = Sửa Lịch chạy
             G(role, ViewR, ["ai-agent-log", "ai-flow", "ai-cost"]); // AI-21 (D-138 g): chi phí AI chỉ CEO / COO / FIN-IT
         }
+        // AI-25.7 (D-151 a): đổi ngân sách AI (mở lại chat AI khi hết ngân sách) = Sửa mục ai-cost – CEO + FIN-IT (COO chỉ xem).
+        foreach (string role in new[] { "CEO", "FIN-IT" })
+        {
+            G(role, EditR, ["ai-cost"]);
+        }
         // AI-25.4 (D-143): người nhận bản tin mặc định (Xem mục bản tin) – Ban GĐ: sáng + chiều; kho: Thủ kho + TP Vận hành; bếp: Trưởng bếp / trưởng ca; KD: Kinh doanh.
         foreach (string role in new[] { "CEO", "CEO-PMO", "COO" })
         {

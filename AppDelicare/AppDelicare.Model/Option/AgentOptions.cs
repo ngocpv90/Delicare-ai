@@ -68,5 +68,26 @@ namespace AppDelicare.Model.Option
 
         /// <summary>AI-25.5: chu kỳ AgentEventPump trong AppDelicare.Job (phút, 1–60).</summary>
         public int EventPumpMinutes { get; set; } = 5;
+
+        /// <summary>AI-25.7 (D-151 a): tổng chi phí tháng ≥ % này của ngân sách (Agent:MonthlyBudget hoặc mức đã nâng ở tab Sử dụng &amp; chi phí) → ToolGateway + Agent/Chat từ chối chat AI;
+        /// Hỏi nhanh, bản tin mẫu, Job vẫn chạy. 0 = không chặn.</summary>
+        public decimal BudgetHardStopPct { get; set; } = 100m;
+
+        /// <summary>AI-25.7 (D-151 b): đơn giá theo mô hình (USD / 1 triệu token) – Hermes báo token → chi phí = token × đơn giá (khóa so khớp đúng tên hoặc tiền tố tên mô hình);
+        /// mô hình không có trong bảng → dùng chi_phi Hermes báo.</summary>
+        public Dictionary<string, AgentModelPrice> Pricing { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>AI-25.7 (D-151 d): mô hình cho chat (web + bot Trợ lý) – gửi Hermes header X-Delicare-Model; Hermes đặt model.default theo HERMES_MODEL_DEFAULT.</summary>
+        public string ChatModel { get; set; } = "claude-sonnet-5-5";
+
+        /// <summary>AI-25.7 (D-151 d): mô hình mặc định cho việc theo lịch mode: ai (cron Hermes – gen-cron.mjs ghim --model; mục lịch có "model" riêng thì theo mục).</summary>
+        public string ScheduleModel { get; set; } = "claude-haiku-5-5";
+    }
+
+    /// <summary>AI-25.7: đơn giá 1 mô hình (USD / 1 triệu token).</summary>
+    public sealed class AgentModelPrice
+    {
+        public decimal InputPerMTok { get; set; }
+        public decimal OutputPerMTok { get; set; }
     }
 }

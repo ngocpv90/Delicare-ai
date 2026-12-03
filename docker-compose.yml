@@ -83,6 +83,9 @@ services:
       Agent__HermesApiUrlByAgent__CSKH: http://hermes-van-phong:8642/v1
       HERMES_API_KEY: ${HERMES_API_KEY:-}
       Agent__MonthlyBudget: ${AGENT_MONTHLY_BUDGET:-}   # AI-24: ngân sách AI / tháng (VND) – trống = không cảnh báo
+      Agent__BudgetHardStopPct: ${AGENT_BUDGET_HARD_STOP_PCT:-100}   # AI-25.7: ≥ % ngân sách → chặn chat AI
+      Agent__ChatModel: ${HERMES_MODEL_DEFAULT:-claude-sonnet-5-5}
+      Agent__ScheduleModel: ${HERMES_MODEL_SCHEDULED:-claude-haiku-5-5}
     volumes:
       - api-import:/app/wwwroot/Import            # ảnh đại diện / tệp nhập Excel
       - api-docs:/app/App_Data/DocumentFiles      # tệp đính kèm (DocumentFile)
@@ -196,6 +199,8 @@ services:
       ConnectionStrings__MainConnectionString: "Server=${DB_SERVER:?Đặt DB_SERVER trong .env};Database=${DB_NAME:?Đặt DB_NAME trong .env};User Id=${DB_USER:?Đặt DB_USER trong .env};Password=${DB_PASSWORD:?Đặt DB_PASSWORD trong .env};Encrypt=${DB_ENCRYPT:-False};TrustServerCertificate=True;MultipleActiveResultSets=true;"
       DocumentStorage__RootPath: /app/App_Data/DocumentFiles
       Knowledge__VaultPath: /app/App_Data/Knowledge
+      Agent__MonthlyBudget: ${AGENT_MONTHLY_BUDGET:-}            # AI-25.7: ToolGateway chặn chat AI khi hết ngân sách
+      Agent__BudgetHardStopPct: ${AGENT_BUDGET_HARD_STOP_PCT:-100}
       # AI-2 / AI-7 / AI-15 (D-133): khóa từng agent (đủ 13) – tên biến ghi ở BotConfiguration.SecretReference; giá trị chỉ ở .env của server.
       AGENT_KEY_VIVI: ${AGENT_KEY_VIVI:-}
       AGENT_KEY_KNOW: ${AGENT_KEY_KNOW:-}

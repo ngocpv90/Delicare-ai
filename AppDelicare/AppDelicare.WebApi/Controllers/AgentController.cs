@@ -84,6 +84,11 @@ namespace AppDelicare.WebApi.Controllers
         [Security.Permission("ai-cost", PermissionAction.View)]
         public Task<IActionResult> GetCost([FromQuery] string? month) => Run(nameof(GetCost), () => _cost.GetCost(month));
 
+        /// <summary>AI-25.7 (D-151 a): đổi ngân sách AI / tháng (mở lại chat AI khi đã chặn vì hết ngân sách) – quyền Sửa mục ai-cost (CEO, FIN-IT), ghi AuditChange.</summary>
+        [HttpPost("SetBudget")]
+        [Security.Permission("ai-cost", PermissionAction.Edit)]
+        public Task<IActionResult> SetBudget([FromBody] AgentBudgetRequest request) => Run(nameof(SetBudget), () => _cost.SetBudget(request ?? new AgentBudgetRequest()));
+
         [HttpGet("GetTasks")]
         [Security.Permission("ai-tasks", PermissionAction.View)]
         public Task<IActionResult> GetTasks([FromQuery] bool includeDone = false) => Run(nameof(GetTasks), () => _center.GetTasks(includeDone));

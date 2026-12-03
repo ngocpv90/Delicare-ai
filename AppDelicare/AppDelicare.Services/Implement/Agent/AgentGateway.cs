@@ -29,6 +29,8 @@ namespace AppDelicare.Services.Implement.Agent
         public IServiceProvider Services { get; init; } = null!;
         /// <summary>Hỏi nhanh (không gửi AI): số dòng tối đa công cụ được trả thay cho Agent:MaxRows – để đếm / tổng đúng.</summary>
         public int? RowLimit { get; init; }
+        /// <summary>AI-25.7: kênh của lượt (WEB / TELEGRAM / ZALO / LICH / KHAC – AgentCostService.ChannelOf) – ghi kèm chi phí.</summary>
+        public string? Channel { get; init; }
     }
 
     /// <summary>
@@ -365,12 +367,18 @@ namespace AppDelicare.Services.Implement.Agent
                 {
                     result = AgentCallResult.Fail(403, deny);
                 }
+                else if (tool.Name != "bao_chi_phi" && !correlation.StartsWith("sched:", StringComparison.Ordinal)
+                         && (await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<IAgentCostService>(_services).BudgetStateAsync()).Blocked)
+                {
+                    // AI-25.7 (D-151 a): hết ngân sách → từ chối chat AI (web / Telegram / Zalo); việc theo lịch (sched:) và báo chi phí vẫn chạy.
+                    result = AgentCallResult.Fail(429, AgentCostService.BlockedMessage, AgentCostService.BlockedCode);
+                }
                 else
                 {
                     try
                     {
                         using var scope = _currentActor.BeginScope(ActorInfo.ForAgent(id.AgentUserId, id.AgentCode), correlation);
-                        var ctx = new AgentToolContext { AgentCode = id.AgentCode, AgentUserId = id.AgentUserId, AskingUserId = id.AskingUserId, CustomerId = id.CustomerId, CorrelationId = correlation, Services = _services };
+                        var ctx = new AgentToolContext { AgentCode = id.AgentCode, AgentUserId = id.AgentUserId, AskingUserId = id.AskingUserId, CustomerId = id.CustomerId, CorrelationId = correlation, Services = _services, Channel = AgentCostService.ChannelOf(request.OnBehalfOf, correlation) };
                         var data = await tool.RunAsync(ctx, request.Arguments);
                         // AI-3: che dữ liệu cá nhân + cắt Agent:MaxRows TẬP TRUNG – mọi công cụ (kể cả thêm sau) đều đi qua.
                         var (masked, n) = AgentMask.Apply(data, AgentToolRegistry.MaxRows(ctx), AgentToolRegistry.WebJson);
