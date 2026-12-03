@@ -60,6 +60,10 @@ namespace AppDelicare.Model.Model
         /// <summary>ACTIVE | MUST_CHANGE | LOCKED | RESIGNED_OPEN.</summary>
         public string Status { get; set; } = "ACTIVE";
         public string? StatusName { get; set; }
+        /// <summary>ACC-PW-1 (D-157 a): đang dùng mật khẩu tạm CÒN HẠN → FE hiện mục "Đổi mật khẩu hộ".</summary>
+        public bool TempPasswordActive { get; set; }
+        /// <summary>Hạn mật khẩu tạm (giờ VN) – chỉ khi <see cref="TempPasswordActive"/>.</summary>
+        public DateTime? TempPasswordExpires { get; set; }
     }
 
     public class AccountIdsRequest
@@ -183,6 +187,8 @@ namespace AppDelicare.Services.Implement
                         ListGroup = [.. claims.Where(c => c.UserId == u.Id).Select(c => c.Name ?? string.Empty).OrderBy(x => x)],
                         LastAccess = last, InactiveDays = last is { } l ? (int)(now - l).TotalDays : null, BotLinked = bots.Contains(u.Id),
                         Status = status, StatusName = StatusName(status),
+                        TempPasswordActive = EncriptFunctionsHelper.IsTemporary(u.PassWord) && !EncriptFunctionsHelper.IsTemporaryExpired(u.PassWord, _clock.UtcNow),
+                        TempPasswordExpires = EncriptFunctionsHelper.TryGetTemporaryExpiry(u.PassWord, out var tx) && tx > _clock.UtcNow ? tx + (now - _clock.UtcNow) : null,
                     };
                 }).ToList();
                 var m = new AccountListModel { InactiveWarnDays = warnDays };

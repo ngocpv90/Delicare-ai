@@ -18,6 +18,10 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<UserModel>> GetById(Guid id);
         /// <summary>T45R.8 (D-39): Data = mật khẩu tạm 12 ký tự (hạn 24 giờ), trả một lần.</summary>
         public Task<IResult<string>> ResetPassword(Guid id);
+        /// <summary>ACC-PW-1 (D-157 d): đổi mật khẩu hộ dựa trên mật khẩu tạm vừa đặt lại – chỉ quản trị.</summary>
+        public Task<IResult<AppDelicare.Services.Implement.ChangePasswordOnBehalfResult>> ChangePasswordOnBehalf(AppDelicare.Services.Implement.ChangePasswordOnBehalfRequest request);
+        /// <summary>ACC-PW-1 (D-157 b): gửi mật khẩu tạm vừa đặt lại qua bot riêng cho người đó – chỉ quản trị.</summary>
+        public Task<IResult<bool>> SendTempPassword(AppDelicare.Services.Implement.SendTempPasswordRequest request);
         public Task<IResult<bool>> SaveIsActive(Guid id);
         public Task<IResult<bool>> SaveIsAdmin(Guid id);
         public Task<IResult<bool>> ChangePassword(ChangePasswordRequest request);
