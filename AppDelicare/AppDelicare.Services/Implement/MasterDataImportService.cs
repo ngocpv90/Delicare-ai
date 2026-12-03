@@ -519,8 +519,10 @@ namespace AppDelicare.Services.Implement
         {
             string code = r["Mã nhân viên"]!.Trim();
             string raw = r["Thời điểm"]!.Trim();
-            if (!DateTime.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.None, out var at)
-                && !DateTime.TryParseExact(raw, ["dd/MM/yyyy HH:mm", "d/M/yyyy H:mm", "dd/MM/yyyy HH:mm:ss"], CultureInfo.InvariantCulture, DateTimeStyles.None, out at))
+            // Đọc dạng Việt Nam dd/MM trước: TryParse (Invariant) hiểu "03/12/2026" là 12/03 khi ngày ≤ 12 → sai ca / báo không có ca (lỗi đầu tháng).
+            if (!DateTime.TryParseExact(raw, ["dd/MM/yyyy HH:mm", "d/M/yyyy H:mm", "dd/MM/yyyy HH:mm:ss", "d/M/yyyy H:mm:ss", "yyyy-MM-dd HH:mm", "yyyy-MM-dd HH:mm:ss", "yyyy-MM-ddTHH:mm:ss", "yyyy-MM-ddTHH:mm"],
+                    CultureInfo.InvariantCulture, DateTimeStyles.None, out var at)
+                && (raw.Contains('/') || !DateTime.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.None, out at)))
             {
                 return "Thời điểm phải dạng yyyy-MM-dd HH:mm hoặc dd/MM/yyyy HH:mm.";
             }
@@ -1103,8 +1105,10 @@ namespace AppDelicare.Services.Implement
         {
             value = null;
             if (string.IsNullOrWhiteSpace(raw)) return true;
-            if (DateTime.TryParse(raw.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
-                || DateTime.TryParseExact(raw.Trim(), ["dd/MM/yyyy", "d/M/yyyy"], CultureInfo.InvariantCulture, DateTimeStyles.None, out d))
+            string s = raw.Trim();
+            // dd/MM trước (TryParse Invariant đọc "03/12/2026" thành 12/03); dạng có "/" chỉ nhận dd/MM.
+            if (DateTime.TryParseExact(s, ["dd/MM/yyyy", "d/M/yyyy", "dd/MM/yyyy HH:mm", "dd/MM/yyyy HH:mm:ss", "d/M/yyyy H:mm:ss"], CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
+                || (!s.Contains('/') && DateTime.TryParse(s, CultureInfo.InvariantCulture, DateTimeStyles.None, out d)))
             {
                 value = d.Date;
                 return true;

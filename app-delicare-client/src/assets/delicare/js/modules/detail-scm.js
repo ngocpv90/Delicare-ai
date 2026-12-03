@@ -56,9 +56,10 @@
       const d = o.detail || {}, po = d.purchaseOrder || {}, acts = d.allowedActions || [], edit = D.can('scm-po', 'edit');
       return {
         title: 'Đơn mua ' + (po.purchaseOrderNumber || ''), no: po.purchaseOrderNumber, avatar: 'PO', avatarCls: 'biz',
-        tags: [badge('PurchaseOrder', po.status), d.needsDirectorApproval ? UI.tag('Giám đốc duyệt', 'orange') : ''],
+        tags: [badge('PurchaseOrder', po.status), d.needsDirectorApproval ? UI.tag('Giám đốc duyệt', 'orange') : '', d.supplementOf ? UI.tag('Đơn bổ sung cho ' + esc(d.supplementOf), 'orange') : '',
+          (d.listSourceRequestNumber || []).length > 1 ? UI.tag('Gộp ' + d.listSourceRequestNumber.length + ' đề nghị', 'blue') : ''],
         meta: [esc(d.supplierName || ''), po.orderDate && 'Đặt ' + D.dmy(po.orderDate), (po.expectedDeliveryDate || po.expectedDate) && 'Giao dự kiến ' + esc(U.dt(po.expectedDeliveryDate || po.expectedDate)),
-          d.purchaseRequestNumber && 'Từ đề nghị ' + link('PurchaseRequest', po.purchaseRequestId, d.purchaseRequestNumber)],
+          (d.listSourceRequestNumber || []).length > 1 ? 'Từ đề nghị ' + esc(d.listSourceRequestNumber.join(', ')) : d.purchaseRequestNumber && 'Từ đề nghị ' + link('PurchaseRequest', po.purchaseRequestId, d.purchaseRequestNumber)],
         steps: D.stepsOf(PO_FLOW, po.status, ['Cancelled'], s => st('PurchaseOrder', s)),
         buttons: [
           { act: 'receive', icon: 'package', label: 'Nhận hàng', ok: edit && acts.includes('receive'), primary: true },
@@ -83,7 +84,8 @@
       box.innerHTML = warns(d.listWarning) + D.split(
         D.block('Thông tin đơn', D.kv([['Số PO', esc(po.purchaseOrderNumber || '')], ['Nhà cung cấp', esc([d.supplierCode, d.supplierName].filter(Boolean).join(' – '))],
           ['Điện thoại', esc(d.supplierPhone || '')], ['Địa chỉ', esc(d.supplierAddress || '')], ['Ngày đặt', D.dmy(po.orderDate)],
-          ['Giao dự kiến', esc(U.dt(po.expectedDeliveryDate || po.expectedDate) || '')], ['Đề nghị mua', d.purchaseRequestNumber ? link('PurchaseRequest', po.purchaseRequestId, d.purchaseRequestNumber) : ''],
+          ['Giao dự kiến', esc(U.dt(po.expectedDeliveryDate || po.expectedDate) || '')], ['Đề nghị mua', (d.listSourceRequestNumber || []).length > 1 ? esc(d.listSourceRequestNumber.join(', ')) + ' <span class="small muted">(gộp cùng NCC + ngày giao)</span>' : d.purchaseRequestNumber ? link('PurchaseRequest', po.purchaseRequestId, d.purchaseRequestNumber) : ''],
+          ...(d.supplementOf ? [['Đơn bổ sung cho', esc(d.supplementOf) + ' <span class="small muted">(đơn gốc đã gửi NCC – gửi riêng)</span>']] : []),
           ['Trạng thái', esc(d.statusName || st('PurchaseOrder', po.status))], ['Mức duyệt', d.needsDirectorApproval ? 'Giám đốc (vượt ngưỡng)' : 'Quản lý mua hàng'],
           ['Tổng chưa VAT', U.money(d.subtotalAmount || 0)], ['Tiền VAT', U.money(d.vatAmount || 0)], ['Tổng gồm VAT', `<b>${U.money(d.totalAmountInclVat || 0)}</b>`], ['Ghi chú', esc(po.note || '')]])),
         D.block('Dòng hàng', (d.listLine || []).length ? poLines(d.listLine.slice(0, 8)) + (d.listLine.length > 8 ? `<div class="small muted mt">… và ${d.listLine.length - 8} dòng khác – xem tab Dòng hàng.</div>` : '') : D.none)

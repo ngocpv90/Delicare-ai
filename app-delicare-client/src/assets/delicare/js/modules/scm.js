@@ -58,9 +58,9 @@
   // UI-6 (D-80) nhóm B: thao tác dùng chung danh sách + trang chi tiết (modules/detail-scm.js) – r = { Id, RequestNumber }.
   const prAct = {
     cancel: r => askReason(`Hủy đề nghị mua <b>${esc(r.RequestNumber || '')}</b>?`, note => run('PurchaseRequest/Cancel', { Id: r.Id, Reason: note }, 'Đã hủy đề nghị mua')),
-    convert: r => UI.confirm(`Lập đơn mua (PO) từ đề nghị <b>${esc(r.RequestNumber || '')}</b>? Mỗi nhà cung cấp gợi ý sẽ có một PO nháp.`, () => Store.act('PurchaseRequest/ConvertToPurchaseOrder', { form: { Id: r.Id }, tables: PUR_TABLES }).then(x => {
+    convert: r => UI.confirm(`Lập đơn mua (PO) từ đề nghị <b>${esc(r.RequestNumber || '')}</b>? Mỗi nhà cung cấp + ngày giao một PO; đã có PO chưa gửi NCC cùng ngày giao thì gộp vào.`, () => Store.act('PurchaseRequest/ConvertToPurchaseOrder', { form: { Id: r.Id }, tables: PUR_TABLES }).then(x => {
       if (!x.ok) return; const d = x.data || {}, pos = d.listPurchaseOrder || [], w = d.listWarning || [];
-      UI.toast('Đã lập ' + pos.length + ' PO: ' + pos.map(p => esc(p.purchaseOrderNumber)).join(', ') + (w.length ? '<br><span class="small">' + w.map(s => esc(s)).join('<br>') + '</span>' : ''), w.length ? 'warn' : 'ok'); APP.go('scm-po');
+      UI.toast('Đã lập / gộp ' + pos.length + ' PO: ' + pos.map(p => esc(p.purchaseOrderNumber) + (p.merged ? ' (gộp vào đơn có sẵn)' : '') + (p.supplementOf ? ' (bổ sung cho ' + esc(p.supplementOf) + ')' : '')).join(', ') + (w.length ? '<br><span class="small">' + w.map(s => esc(s)).join('<br>') + '</span>' : ''), w.length ? 'warn' : 'ok'); APP.go('scm-po');
     }), { ok: 'Lập PO' }),
     submit: r => UI.confirm(`Gửi duyệt đề nghị mua <b>${esc(r.RequestNumber || '')}</b>?`, () => run('PurchaseRequest/Submit', { Id: r.Id }, 'Đã gửi duyệt đề nghị mua'), { ok: 'Gửi duyệt' }),
   };
@@ -70,6 +70,9 @@
   function poLive(el) {
     APP.rowExtra(el, tr => {
       const r = Store.get('PurchaseOrder', tr.dataset.row), td = tr.querySelector('.actions'); if (!r || !td || td.dataset.live) return; td.dataset.live = '1';
+      // PUR-MERGE-1 (D-152 a): nhãn Đơn bổ sung (PO gốc cùng NCC + ngày giao đã gửi) / Gộp (nhiều đề nghị cùng NCC + ngày giao).
+      const no = [...tr.children].find(c => c.textContent.trim() === (r.PurchaseOrderNumber || '-')), sup = APP.poSupplementOf(r.Note);
+      if (no && (sup || /Gộp thêm/.test(r.Note || ''))) no.insertAdjacentHTML('beforeend', (sup ? ' ' + UI.tag('Bổ sung cho ' + esc(sup), 'orange') : '') + (/Gộp thêm/.test(r.Note || '') ? ' ' + UI.tag('Gộp', 'blue') : ''));
       rowBtn(td, '', 'In', () => poAct.print(r));
       if (['Draft', 'Approved', 'Sent'].includes(r.Status)) rowBtn(td, 'danger', 'Hủy', () => poAct.cancel(r));
       if (['PartiallyReceived', 'Received'].includes(r.Status)) rowBtn(td, '', 'Đóng', () => poAct.close(r));
@@ -92,6 +95,7 @@
     submit: r => UI.confirm(`Gửi duyệt đơn mua <b>${poNo(r)}</b>?`, () => run('PurchaseOrder/Submit', { Id: r.Id }, 'Đã gửi duyệt đơn mua'), { ok: 'Gửi duyệt' }),
   };
   APP.scmPo = poAct;
+  APP.poSupplementOf = note => { const m = /\[BO_SUNG:([^\]]+)\]/.exec(note || ''); return m ? m[1] : null; };
   // Nhận hàng theo PO: số nhận, số lô NCC, hạn dùng, nhiệt độ từng dòng → GoodsReceipt/Create (JSON) → sinh phiếu QC.
   function receiveLive(po) {
     Promise.all([Store.query('PurchaseOrder/GetDetail', { id: po.Id }), Store.ensure('Warehouse')]).then(([x]) => {

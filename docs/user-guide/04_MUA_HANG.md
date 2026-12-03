@@ -147,6 +147,15 @@ Danh sách: Số PO, NCC, Đề nghị mua, Ngày đặt, Giao dự kiến, Giá
 | **Đóng** | Nhận một phần / Đã nhận đủ | → Đóng (không nhận thêm) |
 | **Hủy** | Nháp / Đã duyệt / Đã gửi NCC | Bắt buộc lý do; PO đã có phiếu nhập không hủy được |
 
+**Gộp đơn theo nhà cung cấp + ngày giao (PUR-MERGE-1, D-152 – 03/12/2026):** mỗi NCC nhận **một đơn / ngày giao**, dù đề nghị đến từ nhiều lần chạy (14:00, 20:15, 20:30, "Đặt phần hôm nay", duyệt tay, màn Chọn nhà cung cấp).
+- Khi hệ thống lập đơn từ đề nghị đã duyệt: đã có đơn **Nháp / Đã duyệt chưa gửi NCC** cùng NCC + cùng ngày giao → **thêm vào đơn đó** (cùng nguyên liệu thì cộng vào dòng sẵn có); chưa có thì lập đơn mới. Khác ngày giao → đơn khác.
+- Đơn gộp có nhãn **Gộp** ở danh sách, **Gộp n đề nghị** ở trang chi tiết; mục *Đề nghị mua* liệt kê đủ các đề nghị; ghi chú đơn ghi từng lần gộp (tổng cũ → tổng mới).
+- **Duyệt theo tổng sau gộp:** đơn Đã duyệt giữ Đã duyệt khi phần thêm đủ điều kiện tự duyệt (NCC ưu tiên, giá bảng giá) và tổng mới **dưới 50 triệu**; tổng mới ≥ 50 triệu, giá đổi hoặc phần thêm cần duyệt → đơn **về Nháp**, ghi "Về Nháp để duyệt lại", cần **Gửi duyệt** lại (≥ 50 triệu → Giám đốc duyệt). Không tách đơn để né ngưỡng, cũng không gộp để né.
+- Đơn **đã gửi NCC** (hoặc đã bắt đầu nhận hàng) không bị sửa: phần phát sinh sau (vd bù thiếu 20:30) thành **Đơn bổ sung** – nhãn *Bổ sung cho PO-…* ở danh sách / chi tiết, bản in ghi **ĐƠN ĐẶT HÀNG BỔ SUNG – bổ sung cho đơn …**, gửi NCC riêng. Lần bù sau cùng ngày gộp tiếp vào đơn bổ sung chưa gửi.
+- Đơn đang **Chờ duyệt** không nhận thêm dòng (phần mới vào đơn khác cùng ngày) – duyệt / từ chối xong lần sau mới gộp tiếp.
+- Lập PO bằng nút **Tạo mới** (đặt tay hoàn toàn) không tự gộp.
+- Quản trị tắt gộp bằng cấu hình `BusinessRules:PurchaseOrderMergeBySupplierDay = false` (quay về mỗi lần lập một đơn).
+
 Sửa dòng PO Nháp: mở PO → **Sửa dòng hàng** (nguyên liệu, số lượng, đơn giá – trống = theo bảng giá NCC, ngày giao dự kiến).
 
 ### 4.4 Nhà cung cấp – `scm-supplier`, bảng giá – `scm-supplier-material`
