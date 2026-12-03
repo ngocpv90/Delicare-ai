@@ -56,6 +56,8 @@ namespace AppDelicare.Tests.Integration
                     ["Messaging:QuietHours:Enabled"] = "false",
                     // AI-5: kho tri thức của test ở thư mục tạm riêng (không ghi vào App_Data của repo).
                     ["Knowledge:VaultPath"] = Path.Combine(Path.GetTempPath(), "dc-knowledge-" + _databaseName),
+                    // AGENT-SUB-1: test luôn ApiKey (không theo appsettings.Development.local.json của máy dev) – test subscription bật qua Settings.
+                    ["Agent:ModelAccess"] = "ApiKey",
                 });
                 // BE2.3: cấu hình riêng của 1 test (vd. BusinessRules:ApprovalSteps:CONTRACT:0) – đặt trước lần gọi CreateClient đầu tiên.
                 if (Settings.Count > 0)

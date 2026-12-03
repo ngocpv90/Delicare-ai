@@ -31,7 +31,18 @@ namespace AppDelicare.Services.Ioc
             services.Configure<PermissionOptions>(configuration.GetSection(PermissionOptions.Section));
             services.Configure<ReferenceListsOptions>(configuration.GetSection(ReferenceListsOptions.Section)); // T45B.5
             services.Configure<MisaOptions>(configuration.GetSection(MisaOptions.Section)); // ACC-1 (D-131 c): Integration:Misa
-            services.Configure<AgentOptions>(configuration.GetSection(AgentOptions.Section)); // AI-2 (D-133): Trợ lý AI – công tắc, giới hạn
+            services.AddOptions<AgentOptions>().Bind(configuration.GetSection(AgentOptions.Section)) // AI-2 (D-133): Trợ lý AI – công tắc, giới hạn
+                .PostConfigure<IServiceProvider>((o, sp) =>
+                {
+                    // AGENT-SUB-1: gói subscription chỉ dùng trên máy dev (Development + cầu nối localhost); máy chủ test / production luôn API key.
+                    // Host không có IHostEnvironment (job host) → biến môi trường; không xác định → coi như Production (ApiKey).
+                    string envName = (sp.GetService(typeof(Microsoft.Extensions.Hosting.IHostEnvironment)) as Microsoft.Extensions.Hosting.IHostEnvironment)?.EnvironmentName
+                        ?? Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
+                    if (AgentModelAccess.Normalize(o, envName) is { } why)
+                    {
+                        Serilog.Log.Warning("[Agent] Agent:ModelAccess = Subscription bị bỏ qua ({Why}) – dùng ApiKey", why);
+                    }
+                });
             services.Configure<PurchasePlanOptions>(configuration.GetSection(PurchasePlanOptions.Section)); // UI-6.51 (D-137): kế hoạch mua tự động
             // BE2.7: tệp đính kèm lưu NGOÀI wwwroot; đường dẫn tương đối tính từ ContentRoot (Docker / IIS: gắn volume / thư mục có quyền ghi – deploy/README.md).
             services.AddOptions<DocumentStorageOptions>()
