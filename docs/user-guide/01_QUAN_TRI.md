@@ -1,7 +1,7 @@
 ---
 screens: [dash-pl, ai-agents, ai-tasks, ai-schedule, adm-orgunit, adm-reference, adm-admin-unit, kpi-definition, knowledge?folder=95, knowledge?folder=99, adm-user, adm-usergroup, adm-objectmenu, sys-import, adm-document, adm-job, adm-audit, adm-access-log, adm-merge-conflict, int-channel, int-bot, int-identity, int-inbound, int-outbound, int-log, kpi-refresh, scm-uom]
 roles: [FIN-IT]
-updated: 2026-11-28
+updated: 2026-12-03
 ---
 # 01 – Quản trị hệ thống (IT / quản trị)
 
@@ -79,7 +79,7 @@ Chỉ xem (bỏ Thêm / Sửa tay – dữ liệu do nghiệp vụ ghi): **Sản
 | Trước go-live | Cây tổ chức → nhóm quyền → ma trận quyền → tài khoản → kiểm quyền hiệu lực từng vai |
 | Nhân viên mới | Tạo tài khoản, lấy mật khẩu tạm, gửi cho người dùng |
 | Nhân viên nghỉ / mất máy | Khóa tài khoản |
-| Quên mật khẩu | Đặt lại mật khẩu |
+| Quên mật khẩu | Đặt lại mật khẩu → gửi mật khẩu tạm qua bot, hoặc **Đổi mật khẩu hộ** ngay khi người dùng đang ở cạnh (mục 4.1a) |
 | Hằng ngày | Xem bot 🖥 Tình trạng hệ thống (job lỗi, tin gửi lỗi); xử lý xung đột dữ liệu |
 | Khi cần | Làm mới KPI (màn Chỉ số theo ngày / tháng – xem `13_BAN_DIEU_HANH.md`) |
 
@@ -87,7 +87,15 @@ Chỉ xem (bỏ Thêm / Sửa tay – dữ liệu do nghiệp vụ ghi): **Sản
 
 ### 4.1 Tài khoản – `adm-user` (UI-6.42)
 - **4 thẻ:** Đang hoạt động (nhân viên · hệ thống) · **Chờ IT xử lý** (bấm mở tab) · **Nghỉ việc nhưng còn mở** (bấm → **Khóa ngay** tất cả) · **Không đăng nhập 60 ngày** (bấm lọc).
-- **Tab Tài khoản:** chip Tất cả · Nhân viên · Hệ thống; lọc trạng thái, nhóm quyền, đơn vị; tìm tên đăng nhập / họ tên / mã NV. Cột: Tên đăng nhập · **Người dùng** (họ tên, mã · chức vụ · đơn vị; "đã nghỉ việc" đỏ / "tạm nghỉ" cam; tài khoản hệ thống ghi rõ, kèm "quản trị") · **Nhóm quyền** · **Truy cập gần nhất** (+ số ngày khi lâu không đăng nhập) · Bot · **Trạng thái** (Hoạt động · Phải đổi mật khẩu · Đã khóa · Nghỉ việc – còn mở) · **Thao tác ▾**: Xem quyền hiệu lực · Đổi nhóm quyền · Đặt lại mật khẩu (quản trị) · Lịch sử truy cập · Khóa / Mở khóa. **Không còn Sửa / Xóa** – tài khoản là dấu vết người thao tác, không dùng nữa thì **Khóa**. Chọn nhiều → **Thêm nhóm quyền · Bỏ nhóm quyền · Khóa** (tài khoản sẽ hết nhóm thì giữ nguyên và báo; không khóa chính mình / quản trị cuối cùng). Bấm dòng → **trang chi tiết tài khoản** toàn màn (UI-6.49): Tổng quan · Nhóm & quyền hiệu lực · Truy cập (30 lần gần nhất) · Bot · Lịch sử; nút Đổi nhóm quyền, Khóa / Mở khóa, Đặt lại mật khẩu (quản trị). Ctrl + bấm → tab mới.
+- **Tab Tài khoản:** chip Tất cả · Nhân viên · Hệ thống; lọc trạng thái, nhóm quyền, đơn vị; tìm tên đăng nhập / họ tên / mã NV. Cột: Tên đăng nhập · **Người dùng** (họ tên, mã · chức vụ · đơn vị; "đã nghỉ việc" đỏ / "tạm nghỉ" cam; tài khoản hệ thống ghi rõ, kèm "quản trị") · **Nhóm quyền** · **Truy cập gần nhất** (+ số ngày khi lâu không đăng nhập) · Bot · **Trạng thái** (Hoạt động · Phải đổi mật khẩu · Đã khóa · Nghỉ việc – còn mở) · **Thao tác ▾**: Xem quyền hiệu lực · Đổi nhóm quyền · Đặt lại mật khẩu (quản trị) · **Đổi mật khẩu hộ** (quản trị, chỉ khi tài khoản đang dùng mật khẩu tạm còn hạn) · Lịch sử truy cập · Khóa / Mở khóa. **Không còn Sửa / Xóa** – tài khoản là dấu vết người thao tác, không dùng nữa thì **Khóa**. Chọn nhiều → **Thêm nhóm quyền · Bỏ nhóm quyền · Khóa** (tài khoản sẽ hết nhóm thì giữ nguyên và báo; không khóa chính mình / quản trị cuối cùng). Bấm dòng → **trang chi tiết tài khoản** toàn màn (UI-6.49): Tổng quan · Nhóm & quyền hiệu lực · Truy cập (30 lần gần nhất) · Bot · Lịch sử; nút Đổi nhóm quyền, Khóa / Mở khóa, Đặt lại mật khẩu (quản trị). Ctrl + bấm → tab mới.
+- **4.1a Đặt lại mật khẩu + Đổi mật khẩu hộ (ACC-PW-1, D-157 – 03/12/2026, chỉ tài khoản quản trị; không áp cho chính mình – đổi của mình dùng "Đổi mật khẩu" ở menu cá nhân):**
+  1. **Thao tác ▾ → Đặt lại mật khẩu** (dòng mô tả "Cấp mật khẩu tạm 24 giờ") → xác nhận. Hộp kết quả hiện **mật khẩu tạm một lần duy nhất** + **Sao chép**, giờ hết hạn (24 giờ); mật khẩu cũ không còn dùng được.
+  2. Chọn một trong hai: **Đổi mật khẩu hộ ngay** (người dùng đang ở cạnh, không tự đổi được) hoặc **Gửi qua bot** (gửi riêng người đó; chưa liên kết bot thì nút mờ – đưa mật khẩu tạm trực tiếp).
+  3. **Đổi mật khẩu hộ:** mật khẩu tạm vừa đặt lại **đã tự điền** (chỉ giữ trong hộp đang mở, đóng hộp là mất). Mở từ menu sau đó (dòng "Tài khoản đang dùng mật khẩu tạm") thì phải **nhập mật khẩu tạm**. Gõ **Mật khẩu mới** (nút Hiện / **Tạo ngẫu nhiên**) + **Nhập lại**; 3 điều kiện sáng xanh khi đạt: **từ 8 ký tự · khác tên đăng nhập · khác mật khẩu tạm**, hai ô phải khớp.
+  4. Ô **"Bắt đổi lại khi đăng nhập lần đầu" bật sẵn** – người dùng vào bằng mật khẩu mới rồi bị yêu cầu tự đổi (hạn 7 ngày, cấu hình `Auth:OnBehalfPasswordDays`). Chỉ tắt khi người dùng không tự đổi được – khi đó quản trị biết mật khẩu này.
+  5. **Lưu mật khẩu mới** → hộp Xong: mật khẩu tạm đã hủy; trạng thái dòng thành **Phải đổi mật khẩu** (bật) hoặc **Hoạt động** (tắt).
+  - Nhập sai mật khẩu tạm **5 lần trong 15 phút** → thao tác đổi hộ cho tài khoản đó tạm khóa 15 phút. Mỗi lần đổi hộ ghi **Nhật ký thay đổi** (ai đổi cho ai, lúc nào, có bắt đổi lại không – không ghi mật khẩu); người dùng đã liên kết bot nhận tin "Mật khẩu của bạn được … đổi hộ lúc … Không phải bạn yêu cầu → báo IT ngay".
+  - Trên điện thoại hộp mở toàn màn, hai lựa chọn xếp dọc.
 - **Tab Chờ IT xử lý:** thẻ yêu cầu từ Nhân sự – **Tuyển mới** (cấp tài khoản) · **Đổi chức vụ** (nhóm mới / cũ) · **Quay lại làm** (mở lại); nhân viên, chức vụ, đơn vị, người gửi, ngày, nhóm gợi ý; chưa liên kết bot thì IT xem mật khẩu tạm 1 lần. Nút **Đổi nhóm & duyệt · Từ chối · Duyệt & tạo / Duyệt** – cùng quy trình với Phê duyệt › Tài khoản (người không có quyền duyệt chỉ xem).
 - **Tạo tài khoản (UI-6.55, D-150 – 03/12/2026)** – hộp gồm 3 phần:
   - **Nhân viên:** ô tìm theo tên / mã (tối đa 6 gợi ý, chỉ nhân viên **đang làm chưa có tài khoản**; ↑ ↓ Enter để chọn). Chọn xong thành thẻ gọn (tên · mã · chức vụ · đơn vị) có nút **Đổi**.

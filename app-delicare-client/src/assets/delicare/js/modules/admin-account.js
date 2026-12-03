@@ -98,16 +98,81 @@
   }
   function ops(r, canEdit, admin, re) {
     const me = Store.user && Store.user.id === r.id;
-    const acts = [['eff', 'Xem quyền hiệu lực', true], ['grp', 'Đổi nhóm quyền', canEdit], ['reset', 'Đặt lại mật khẩu', admin], ['log', 'Lịch sử truy cập', true], ['lock', r.isActive ? 'Khóa' : 'Mở khóa', canEdit && !me]].filter(a => a[2]);
-    UI.modal({ title: esc(r.userName || ''), sub: esc(r.fullName || ''), size: 'sm', body: `<div class="grid">${acts.map(([k, l]) => `<button class="btn ${k === 'lock' && r.isActive ? 'danger' : ''}" data-a="${k}">${l}</button>`).join('')}</div>`,
+    // ACC-PW-1 (D-157 a): Đặt lại / Đổi mật khẩu hộ chỉ quản trị, không áp cho tài khoản đang đăng nhập; Đổi hộ chỉ khi đang dùng mật khẩu tạm còn hạn.
+    const acts = [['eff', 'Xem quyền hiệu lực', true], ['grp', 'Đổi nhóm quyền', canEdit], ['reset', 'Đặt lại mật khẩu', admin && !me, 'Cấp mật khẩu tạm 24 giờ'], ['onbehalf', 'Đổi mật khẩu hộ', admin && !me && r.tempPasswordActive, 'Tài khoản đang dùng mật khẩu tạm'], ['log', 'Lịch sử truy cập', true], ['lock', r.isActive ? 'Khóa' : 'Mở khóa', canEdit && !me]].filter(a => a[2]);
+    UI.modal({ title: esc(r.userName || ''), sub: esc(r.fullName || ''), size: 'sm', body: `<div class="grid">${acts.map(([k, l, , d]) => `<button class="btn ${k === 'lock' && r.isActive ? 'danger' : ''} ${d ? 'pw-act' : ''}" data-a="${k}">${l}${d ? `<small>${d}</small>` : ''}</button>`).join('')}</div>`,
       onMount: (m, close) => m.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { close(); run(b.dataset.a, r, re); }) });
+  }
+  // ---------------- ACC-PW-1 (D-157): Đặt lại mật khẩu → Đổi mật khẩu hộ ----------------
+  // Mật khẩu tạm chỉ giữ trong biến của hộp thoại đang mở (không lưu localStorage / sessionStorage), đóng hộp là mất.
+  const who = r => `<div class="pw-who"><span class="pw-av">${esc(((r.fullName || r.userName || '?').trim().split(/\s+/).slice(-2).map(w => w[0]).join('') || '?').toUpperCase())}</span><div style="min-width:0"><b class="ell">${esc(r.fullName || r.userName || '')}</b><div class="small muted ell">${esc([r.userName, r.positionName].filter(Boolean).join(' · '))} · ${r.botLinked ? 'bot đã liên kết' : 'chưa liên kết bot'}</div></div></div>`;
+  const hm = d => { const x = d instanceof Date ? d : new Date(d); return isNaN(x) ? '' : String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0'); };
+  const dmhm = d => { const x = new Date(d); return isNaN(x) ? '' : String(x.getDate()).padStart(2, '0') + '/' + String(x.getMonth() + 1).padStart(2, '0') + ' ' + hm(x); };
+  const randomPw = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', c = crypto.getRandomValues(new Uint32Array(12)); return [...c].map((v, i) => (i === 4 || i === 8 ? '-' : '') + a[v % a.length]).join(''); };
+  function pwReset(r, re) {
+    UI.confirm(`Đặt lại mật khẩu của <b>${esc(r.userName || '')}</b>? Mật khẩu hiện tại sẽ không dùng được nữa.`, () => A().getAct('User/ResetPassword', { id: r.id }).then(x => {
+      if (!x.ok) return;
+      const temp = typeof x.data === 'string' ? x.data : '', at = new Date(), exp = new Date(at.getTime() + 24 * 3600e3);
+      re && re();
+      if (!temp) { UI.toast('Đã đặt lại mật khẩu', 'ok'); return; }
+      UI.modal({ title: 'Đã đặt lại mật khẩu', size: 'sm', foot: false, body: `${who(r)}
+        <div class="pw-temp"><div class="small muted">Mật khẩu tạm – chỉ hiện một lần</div><div class="row-flex" style="gap:8px;align-items:center"><code class="pw-code" id="pwTemp">${esc(temp)}</code><button type="button" class="btn sm" id="pwCopy">Sao chép</button></div>
+        <div class="small muted mt">Hết hạn sau 24 giờ (${esc(dmhm(exp))}). Mật khẩu cũ không còn dùng được.</div></div>
+        <div class="pw-choice"><button type="button" class="pw-opt primary" id="pwNow"><b>Đổi mật khẩu hộ ngay</b><small>Người dùng đang ở đây, không tự đổi được</small></button>
+        <button type="button" class="pw-opt" id="pwBot" ${r.botLinked ? '' : 'disabled'}><b>Gửi qua bot</b><small>${r.botLinked ? 'Người dùng tự đăng nhập và đổi' : 'Chưa liên kết bot – đưa trực tiếp cho người dùng'}</small></button></div>`,
+        onMount: (m, close) => {
+          m.closest('.modal').classList.add('pw-modal');
+          m.querySelector('#pwCopy').onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(temp) : Promise.reject()).then(() => UI.toast('Đã sao chép mật khẩu tạm', 'ok'), () => UI.toast('Trình duyệt không cho sao chép – chọn và chép tay', 'warn'));
+          m.querySelector('#pwNow').onclick = () => { close(); pwOnBehalf(r, re, temp, at); };
+          m.querySelector('#pwBot').onclick = () => Store.act('User/SendTempPassword', { json: { id: r.id, tempPassword: temp } }).then(s => { if (s.ok) { UI.toast(esc((s.res && s.res.responseMessage) || 'Đã gửi qua bot'), 'ok'); close(); } });
+        },
+      });
+    }), { danger: true, ok: 'Đặt lại mật khẩu' });
+  }
+  /** temp có sẵn (vừa đặt lại) → tự điền; mở từ menu → admin phải nhập mật khẩu tạm. */
+  function pwOnBehalf(r, re, temp, at) {
+    UI.modal({ title: 'Đổi mật khẩu hộ', size: 'sm', foot: `<button class="btn" data-close>Quay lại</button><button class="btn primary" id="pwSave" disabled>Lưu mật khẩu mới</button>`, body: `${who(r)}
+      ${temp ? `<div class="notice ok small">Dùng mật khẩu tạm vừa đặt lại lúc ${esc(hm(at))} – đã tự điền.</div>` : `<div class="field"><label>Mật khẩu tạm <span class="req">*</span></label><input class="input" id="pwTmp" type="text" autocomplete="off" spellcheck="false" placeholder="Mật khẩu tạm đã cấp cho người dùng"><span class="small muted">Nhập sai 5 lần trong 15 phút → tạm khóa thao tác đổi hộ 15 phút.</span></div>`}
+      <div class="field"><label>Mật khẩu mới <span class="req">*</span></label><div class="row-flex" style="gap:6px;flex-wrap:nowrap"><input class="input" id="pwNew" type="password" autocomplete="new-password" style="flex:1;min-width:0"><button type="button" class="btn sm" id="pwShow">Hiện</button><button type="button" class="btn sm" id="pwGen">Tạo ngẫu nhiên</button></div>
+        <div class="pw-rules"><span data-rule="len">Từ 8 ký tự</span><span data-rule="user">Khác tên đăng nhập</span><span data-rule="temp">Khác mật khẩu tạm</span></div></div>
+      <div class="field"><label>Nhập lại mật khẩu mới <span class="req">*</span></label><input class="input" id="pwNew2" type="password" autocomplete="new-password"><span class="err hide" id="pwMis">Hai ô mật khẩu chưa khớp</span></div>
+      <label class="pw-force"><input type="checkbox" id="pwForce" checked><span><b>Bắt đổi lại khi đăng nhập lần đầu</b><small>Nên bật. Chỉ tắt khi người dùng không tự đổi được – quản trị sẽ biết mật khẩu này.</small></span></label>
+      <div class="small muted mt">Thao tác được ghi nhật ký.${r.botLinked ? ' Người dùng nhận tin báo qua bot.' : ''}</div>`,
+      onMount: (m, close) => {
+        m.closest('.modal').classList.add('pw-modal');
+        const $ = s => m.querySelector(s), tmp = () => temp || ($('#pwTmp') ? $('#pwTmp').value : '');
+        const check = () => {
+          const v = $('#pwNew').value, ok = { len: v.length >= 8, user: !!v && v.toLowerCase() !== String(r.userName || '').toLowerCase(), temp: !!v && v !== tmp() };
+          Object.entries(ok).forEach(([k, g]) => $(`[data-rule="${k}"]`).classList.toggle('ok', g));
+          const same = v === $('#pwNew2').value; $('#pwMis').classList.toggle('hide', same || !$('#pwNew2').value);
+          $('#pwSave').disabled = !(ok.len && ok.user && ok.temp && same && tmp());
+        };
+        m.querySelectorAll('input').forEach(i => i.oninput = check);
+        $('#pwShow').onclick = () => { const t = $('#pwNew').type === 'password' ? 'text' : 'password'; $('#pwNew').type = t; $('#pwNew2').type = t; $('#pwShow').textContent = t === 'text' ? 'Ẩn' : 'Hiện'; };
+        $('#pwGen').onclick = () => { const p = randomPw(); $('#pwNew').value = p; $('#pwNew2').value = p; $('#pwNew').type = $('#pwNew2').type = 'text'; $('#pwShow').textContent = 'Ẩn'; check(); };
+        $('#pwSave').onclick = () => {
+          const force = $('#pwForce').checked; $('#pwSave').disabled = true;
+          Store.act('User/ChangePasswordOnBehalf', { json: { id: r.id, tempPassword: tmp(), newPassword: $('#pwNew').value, requireChangeAtLogin: force } }).then(x => {
+            if (!x.ok) { check(); return; }
+            close(); temp = null; re && re();
+            const d = x.data || {};
+            UI.modal({ title: 'Đã đổi mật khẩu hộ', size: 'sm', foot: '<button class="btn primary" data-close>Xong</button>', body: `${who(r)}
+              <p>${esc(r.fullName || r.userName || '')} đăng nhập bằng mật khẩu mới.${d.requireChangeAtLogin ? ` Lần đăng nhập đầu sẽ được yêu cầu đổi lại${d.expires ? ' (hạn ' + esc(dmhm(d.expires)) + ')' : ''}.` : ''}</p>
+              <div class="small muted">Mật khẩu tạm đã hủy. Nhật ký: ${esc((Store.user && (Store.user.fullName || Store.user.userName)) || 'quản trị')} · ${esc(dmhm(new Date()))} · đổi hộ · bắt đổi lại: ${d.requireChangeAtLogin ? 'có' : 'không'}${d.notifiedByBot ? ' · đã báo người dùng qua bot' : ''}.</div>`,
+              onMount: mm => mm.closest('.modal').classList.add('pw-modal') });
+          });
+        };
+        check();
+      },
+    });
   }
   function run(k, r, re) {
     const name = esc(r.userName || ''), row = { Id: r.id, UserName: r.userName };
     if (k === 'eff' && A().openUserPermission) return A().openUserPermission(row);
     if (k === 'grp' && A().assignGroups) return Store.reload(['UserGroup']).then(() => A().assignGroups(row));
     if (k === 'log') return APP.go('adm-access-log?user=' + r.id);
-    if (k === 'reset') return UI.confirm(`Đặt lại mật khẩu của <b>${name}</b>? Mật khẩu hiện tại sẽ không dùng được nữa.`, () => A().getAct('User/ResetPassword', { id: r.id }).then(x => { if (!x.ok) return; const pw = typeof x.data === 'string' ? x.data : ''; if (pw && A().showTempPassword) A().showTempPassword(name, pw); else UI.toast('Đã đặt lại mật khẩu', 'ok'); }), { danger: true, ok: 'Đặt lại mật khẩu' });
+    if (k === 'reset') return pwReset(r, re);
+    if (k === 'onbehalf') return pwOnBehalf(r, re, null, null);
     if (k === 'lock') return UI.confirm(r.isActive ? `Khóa tài khoản <b>${name}</b>?` : `Mở khóa tài khoản <b>${name}</b>?`, () => A().getAct('User/SaveIsActive', { id: r.id }, { tables: ['User'] }).then(x => { if (x.ok) { UI.toast(r.isActive ? 'Đã khóa' : 'Đã mở khóa', 'ok'); re(); } }), { danger: r.isActive, ok: r.isActive ? 'Khóa' : 'Mở khóa' });
   }
   function detail(r, canEdit, admin, re) {
@@ -158,7 +223,8 @@
           buttons: [
             { act: 'grp', icon: 'users', label: 'Đổi nhóm quyền', ok: canEdit, primary: true },
             { act: 'lock', icon: 'lock', label: a.isActive ? 'Khóa' : 'Mở khóa', ok: canEdit },
-            { act: 'reset', icon: 'key', label: 'Đặt lại mật khẩu', ok: !!admin },
+            { act: 'reset', icon: 'key', label: 'Đặt lại mật khẩu', ok: !!admin && !(Store.user && Store.user.id === a.id) },
+            { act: 'onbehalf', icon: 'key', label: 'Đổi mật khẩu hộ', ok: !!admin && !!a.tempPasswordActive && !(Store.user && Store.user.id === a.id) },
           ],
           more: [x.employeeId && D.can('adm-employee') ? '<button data-h="emp">Hồ sơ nhân viên</button>' : ''],
         };
@@ -195,7 +261,7 @@
       onAct: (act, x, id, reload) => {
         const a = x.account || {}, row = Object.assign({}, a, { id: a.id });
         if (act === 'emp' && x.employeeId) return APP.go('adm-employee-360?id=' + encodeURIComponent(x.employeeId));
-        if (act === 'grp' || act === 'lock' || act === 'reset') run(act, row, reload);
+        if (act === 'grp' || act === 'lock' || act === 'reset' || act === 'onbehalf') run(act, row, reload);
       },
     });
   }

@@ -125,7 +125,7 @@ namespace AppDelicare.WebApi.Security
         private static readonly HashSet<string> SelfService = new(StringComparer.OrdinalIgnoreCase) { "GetProfile", "UpdateProfile", "ChangePassword", "GetCurrent" };
 
         /// <summary>Nguy hiểm / leo thang quyền: chỉ admin (D-26; ResetPassword, GetPreview – spec 3.2 / 3.3: nhóm Quản trị hệ thống).</summary>
-        private static readonly HashSet<string> AdminActions = new(StringComparer.OrdinalIgnoreCase) { "DeleteData", "SaveIsAdmin", "ResetPassword", "GetPreview" };
+        private static readonly HashSet<string> AdminActions = new(StringComparer.OrdinalIgnoreCase) { "DeleteData", "SaveIsAdmin", "ResetPassword", "GetPreview", "ChangePasswordOnBehalf", "SendTempPassword" }; // ACC-PW-1 (D-157): đổi mật khẩu hộ + gửi mật khẩu tạm qua bot
 
         /// <summary>
         /// D-78 (6): màn kỹ thuật chỉ admin / FIN-IT nhưng dữ liệu đọc ở màn khác – thao tác XEM được thêm bằng quyền xem các màn này
