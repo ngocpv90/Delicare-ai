@@ -157,6 +157,8 @@ namespace AppDelicare.Model.Model
         /// <summary>GPS (mặc định) / QR.</summary>
         public string? SourceChannel { get; set; }
         public string? WorkstationCode { get; set; }
+        /// <summary>ATT-QR-1 (D-158 e): mã QR đã quét "MÃ.CHỮKÝ" (SourceChannel = QR).</summary>
+        public string? QrCode { get; set; }
         /// <summary>Khóa chống trùng (vd. TG:{bot}:{update_id}).</summary>
         public string? ExternalEventId { get; set; }
     }

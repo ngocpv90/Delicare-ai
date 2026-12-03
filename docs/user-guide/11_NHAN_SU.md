@@ -1,7 +1,7 @@
 ---
-screens: [hr-my, ai-tasks, adm-employee, hr-shift-assign, hr-attendance, hr-leave, adm-orgunit, adm-position, hr-shift, knowledge, knowledge?folder=70, knowledge?folder=80, knowledge?folder=99, knowledge?folder=15, knowledge?folder=70-hs, knowledge?folder=80-hdsd, int-identity]
+screens: [hr-my, prod-line, ai-tasks, adm-employee, hr-shift-assign, hr-attendance, hr-leave, adm-orgunit, adm-position, hr-shift, knowledge, knowledge?folder=70, knowledge?folder=80, knowledge?folder=99, knowledge?folder=15, knowledge?folder=70-hs, knowledge?folder=80-hdsd, int-identity]
 roles: [FIN-HR]
-updated: 2026-11-28
+updated: 2026-12-04
 ---
 # 11 – Nhân sự: phân ca, chấm công, nghỉ phép, đổi ca
 
@@ -121,6 +121,20 @@ Mở **hồ sơ nhân viên** cả trang (← về danh sách). Ai xem được 
 - Vị trí phải trong **150 m** quanh trạm bếp; ngoài bán kính vẫn ghi nhưng đánh dấu chưa hợp lệ.
 - *Tài khoản chưa gắn với nhân viên…* → NS / IT gắn ở tab **Đối chiếu tài khoản** (tài khoản tạo từ màn Nhân viên tự gắn sẵn).
 
+### 4.3a Chấm công bằng mã QR dán ở trạm (ATT-QR-1, D-158)
+Mỗi trạm (cổng, bếp, kho… – danh mục **Trạm bếp**) có **1 tờ A5 "Quét để chấm công"** dán tường. Không cần cài app.
+1. Mở **camera** điện thoại, hướng vào mã → chạm vào đường link hiện ra.
+2. **Đã đăng nhập web trên máy** → vào thẳng màn chấm công: thẻ tên của bạn, thẻ trạm (ca, giờ ca, **Trong khu vực · x m** / **Ngoài khu vực** / **Chưa lấy được vị trí**) và **1 nút lớn** – tự là **Vào ca** hoặc **Ra ca** theo ca của bạn.
+3. **Chưa đăng nhập** → chọn **Chấm bằng Telegram** (mở bot Vận hành, không cần mật khẩu: bot chào "📍 Chấm Vào ca … tại <trạm>" → bấm phím **📍 Chấm công** gửi vị trí trong 10 phút) hoặc **Đăng nhập web**. Ô **Nhớ lựa chọn trên máy này** bật sẵn – lần sau quét là chuyển thẳng. Đổi lại: link **Chấm bằng Telegram / đổi cách chấm** dưới màn chấm công.
+4. Kết quả hiện màn màu lớn: **xanh "Đã vào ca hh:mm"** (Đúng giờ / Đi muộn x phút) hoặc **cam "Đã ghi – chờ quản lý xác nhận"**. Bấm 2 lần / quét lại ngay không bị ghi trùng.
+- **Vị trí**: điện thoại lấy vị trí ngay khi mở (chờ tối đa 10 giây). Trong bán kính trạm → hợp lệ; ngoài bán kính → như chấm GPS (đánh dấu / chặn theo cấu hình). **Không lấy được vị trí** (tắt định vị / từ chối) → bấm **Thử lấy vị trí lại**, hoặc vẫn bấm nút – lần chấm ghi **Thiếu vị trí**, chờ quản lý xác nhận ở màn Chấm công.
+- Chỉ tờ QR có **chữ ký** mới chấm được; gõ tay mã trạm không được nhận.
+
+**Quản lý in tờ QR** – màn **Trạm bếp** (`prod-line?tab=ws`) › nút **QR chấm công** (quyền theo màn Dây chuyền & bàn nấu: Xem = danh sách, Sửa = In tờ QR + In lại mã mới):
+- Bảng trạm: Mã · Tên · Khu vực · **Tọa độ** (Có · bán kính / **Chưa có tọa độ**) · **Lần in**. Trạm chưa có tọa độ không in được – mở trạm nhập Vĩ độ / Kinh độ / Bán kính trước.
+- Tích trạm → **In tờ QR (n)** → tệp PDF, mỗi trạm 1 trang A5 (tên + mã trạm, QR lớn, 3 bước, "Bật định vị khi chấm", ngày in + lần in).
+- Tờ **mất / rách / bị chụp lại** → **In lại mã mới** → tờ cũ **hết hiệu lực ngay**, in và dán tờ mới (nhật ký ghi ai đổi lúc nào).
+
 ### 4.4 Chấm công – `hr-attendance` (UI-6.38)
 Đầu màn: lọc **tổ / đơn vị** (gõ để tìm), nút **Xuất bảng công** (Excel tháng đang xem). 3 tab – nhân viên tự chấm ở **Việc của tôi** hoặc bot (không còn khối "Ca hôm nay của tôi" ở đây).
 - **Hôm nay** (mặc định): chọn ca (nút ca ghi giờ, *đang diễn ra / bắt đầu sau x giờ / đã xong*, có mặt / được phân). 4 thẻ: Có mặt / được phân · **Chưa vào ca (quá giờ)** · Đi muộn (tổng phút) · **Cần xử lý**. 4 cột:
@@ -166,6 +180,9 @@ Mục "Đơn đổi ca" đã gộp vào đây (link cũ mở màn này, lọc Đ
 | Ca … đang có đơn đổi ca chờ duyệt – xử lý đơn trước | Duyệt / từ chối đơn trước |
 | Khoảng ngày không hợp lệ … tối đa N ngày | Phân ca ≤ 31 ngày; bảng công ≤ 62 ngày |
 | Ngoài bán kính bếp: cách trạm … m (cho phép 150 m) | Đến đúng bếp rồi chấm; hoặc nhờ chấm hộ |
+| Mã QR không hợp lệ hoặc đã được thay – báo quản lý | Tờ đã được in lại / bị sửa – báo quản lý dán tờ mới |
+| Chấm công bằng QR cần quét tờ QR tại trạm (mã có chữ ký) | Quét đúng tờ dán ở trạm |
+| Trạm chưa có tọa độ – nhập vĩ độ / kinh độ + bán kính trước khi in mã QR | Sửa trạm, nhập tọa độ rồi in |
 | Không có ca được phân để vào ca lúc này … – ca gần nhất …, vào ca được từ … | Chờ tới giờ, hoặc nhờ NS phân ca |
 | … đang ở ca … (đã vào ca, chưa ra ca) | Ra ca trước |
 | … chưa vào ca nào – không ra ca được | Vào ca trước |

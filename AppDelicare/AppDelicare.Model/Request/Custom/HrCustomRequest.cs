@@ -92,6 +92,9 @@ namespace AppDelicare.Model.Request.Custom
         public string? SourceChannel { get; set; }
         [MaxLength(50)]
         public string? WorkstationCode { get; set; }
+        /// <summary>ATT-QR-1 (D-158 g): mã quét từ tờ QR "MÃ_TRẠM.CHỮ_KÝ" – BẮT BUỘC khi SourceChannel = QR (mã trạm trần bị từ chối).</summary>
+        [MaxLength(120)]
+        public string? QrCode { get; set; }
         /// <summary>Chống trùng (gửi lại cùng mã → trả sự kiện đã ghi).</summary>
         [MaxLength(200)]
         public string? ExternalEventId { get; set; }

@@ -1474,3 +1474,19 @@ body:has(.as-fab) .toasts { bottom: 92px; } /* thông báo nổi không che nút
   .pw-modal .btn.sm { min-height: 44px; }
   .pw-choice { grid-template-columns: 1fr; }
 }
+
+/* ATT-QR-1.4 (D-158 a, b): hộp QR chấm công theo trạm (màn Trạm bếp › Bàn nấu) */
+[data-pmtabs] .attqr-open { margin-left: auto; align-self: center; }
+.attqr-modal .attqr-t td, .attqr-modal .attqr-t th { vertical-align: middle; }
+.attqr-modal .attqr-t input[type=checkbox] { width: 18px; height: 18px; }
+.attqr-modal .modal-footer [data-qrn] { margin-right: auto; }
+@media (max-width: 767px) {
+  .attqr-modal .attqr-t input[type=checkbox] { width: 24px; height: 24px; }
+  .attqr-modal .btn, .attqr-open { min-height: 44px; }
+  .attqr-modal .attqr-t thead { display: none; }
+  .attqr-modal .attqr-t tr { display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 4px 10px; padding: 10px 0; border-bottom: 1px solid var(--line, #E4E9DC); }
+  .attqr-modal .attqr-t td { display: block; border: 0; padding: 0; white-space: normal; }
+  .attqr-modal .attqr-t td:first-child { grid-row: span 6; }
+  .attqr-modal .attqr-t td.hide-m { display: none; }
+  .attqr-modal .attqr-t td.t-right { text-align: left; display: flex; gap: 8px; flex-wrap: wrap; }
+}

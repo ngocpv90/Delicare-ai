@@ -101,6 +101,22 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>ATT-QR-1 (D-158 c, d): mã quét từ tờ QR ("MÃ_TRẠM.CHỮ_KÝ") → trạm, người, Vào / Ra ca dự kiến. Tự phục vụ như CheckIn.</summary>
+        [Security.SkipPermission]
+        [HttpGet("ResolveQr")]
+        public async Task<IActionResult> ResolveQr(string? code)
+        {
+            try
+            {
+                return Ok(await _service.ResolveQr(code));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ResolveQr: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>BE2.6 (Catalog 205): ra ca.</summary>
         [Security.SkipPermission] // BE2.6: tự phục vụ – service kiểm (chính nhân viên của tài khoản, hoặc quyền Thêm của màn khi làm cho người khác)
         [HttpPost("CheckOut")]

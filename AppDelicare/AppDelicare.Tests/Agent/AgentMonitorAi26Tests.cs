@@ -141,6 +141,7 @@ namespace AppDelicare.Tests.Agent
             Guid a = await UserAsync(f, "nv-a26-a", ("#/ai-agents", false));
             Guid b = await UserAsync(f, "nv-a26-b", ("#/ai-agents", false));
             Guid boss = await UserAsync(f, "nv-a26-log", ("#/ai-agents", false), ("#/ai-agent-log", false));
+            f.Clock.FixedNow = f.Clock.Today.AddHours(12); // giữa trưa – "Hôm nay" không bị lệch khi chạy sát nửa đêm
             DateTime now = f.Clock.Now;
             await SeedChatAsync(f, a, "WH", "chat:a000000000000001", now.AddMinutes(-30), "Tồn kho gạo?", "ok", 4);
             await SeedChatAsync(f, b, "WH", "chat:b000000000000001", now.AddMinutes(-20), "Lô cận hạn?", "nodata", 6);

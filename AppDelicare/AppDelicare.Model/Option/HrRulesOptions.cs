@@ -17,6 +17,11 @@ namespace AppDelicare.Model.Option
         public bool RejectOutsideRadius { get; set; }
         /// <summary>Bán kính mặc định (m) khi trạm bếp có tọa độ nhưng chưa nhập RadiusMeters.</summary>
         public decimal DefaultRadiusMeters { get; set; } = 150m;
+        /// <summary>ATT-QR-1 (D-158 b): khóa ký mã QR chấm công (HMAC) – CHỈ đặt bằng biến môi trường <c>BusinessRules__Hr__AttendanceQrKey</c> / user-secrets, không ghi vào appsettings;
+        /// trống → suy ra từ <c>Jwt:SigningKey</c>. Đổi khóa = mọi tờ QR đang dán hết hiệu lực.</summary>
+        public string? AttendanceQrKey { get; set; }
+        /// <summary>ATT-QR-1: địa chỉ web in trong QR (<c>&lt;địa chỉ&gt;/cc/&lt;mã&gt;</c>); trống → địa chỉ trang người in đang mở.</summary>
+        public string? AttendanceQrBaseUrl { get; set; }
         /// <summary>Phân ca hàng loạt tối đa N ngày / lần.</summary>
         public int BulkAssignMaxDays { get; set; } = 31;
         /// <summary>Bảng công tối đa N ngày / lần.</summary>
