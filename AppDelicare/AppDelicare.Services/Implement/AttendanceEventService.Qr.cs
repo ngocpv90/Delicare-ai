@@ -28,6 +28,7 @@ namespace AppDelicare.Services.Implement
                 {
                     StationCode = station.Code, StationName = station.Name, AreaName = station.AreaName, StationHasGps = station.Latitude != null && station.Longitude != null,
                     RadiusMeters = station.RadiusMeters is > 0 ? station.RadiusMeters : _hr.DefaultRadiusMeters,
+                    StationLatitude = station.Latitude, StationLongitude = station.Longitude,
                 };
                 var mine = await GetMineCore(null);
                 if (mine.ResponseCode != 200 || mine.Data == null)

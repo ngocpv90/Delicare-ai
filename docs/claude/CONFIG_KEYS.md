@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **313 khóa** trong 14 section.
+Tổng: **315 khóa** trong 14 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -78,6 +78,8 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Hr:EarlyLeaveGraceMinutes` | int | 5 | Về sớm hơn giờ kết thúc ca quá N phút mới ghi "Về sớm". | – |
 | `BusinessRules:Hr:RejectOutsideRadius` | bool | – | true = chấm GPS ngoài bán kính bếp bị chặn (không ghi); false = vẫn ghi với IsValid = false + cảnh báo (HR xem lại trên bảng công). | – |
 | `BusinessRules:Hr:DefaultRadiusMeters` | decimal | 150m | Bán kính mặc định (m) khi trạm bếp có tọa độ nhưng chưa nhập RadiusMeters. | – |
+| `BusinessRules:Hr:AttendanceQrKey` | string? | – | ATT-QR-1 (D-158 b): khóa ký mã QR chấm công (HMAC) – CHỈ đặt bằng biến môi trường BusinessRules__Hr__AttendanceQrKey / user-secrets, không ghi vào appsettings; trống → suy ra từ Jwt:SigningKey. Đổi khóa = mọi tờ QR đa… | D-158 |
+| `BusinessRules:Hr:AttendanceQrBaseUrl` | string? | – | ATT-QR-1: địa chỉ web in trong QR (&lt;địa chỉ&gt;/cc/&lt;mã&gt;); trống → địa chỉ trang người in đang mở. | – |
 | `BusinessRules:Hr:BulkAssignMaxDays` | int | 31 | Phân ca hàng loạt tối đa N ngày / lần. | – |
 | `BusinessRules:Hr:TimesheetMaxDays` | int | 62 | Bảng công tối đa N ngày / lần. | – |
 | `BusinessRules:Hr:LeaveMaxBackdateDays` | int | 7 | Đơn nghỉ được lập lùi tối đa N ngày (nghỉ ốm đột xuất). | – |

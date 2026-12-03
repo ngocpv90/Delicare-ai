@@ -121,6 +121,22 @@ namespace AppDelicare.Tests.Hr
         }
 
         [Fact]
+        public async Task Public_endpoint_works_without_login_and_returns_no_personal_or_gps_data()
+        {
+            var (f, _, _, _) = await WorldAsync("Q4");
+            await using var _f = f;
+            using var anon = f.CreateClient();
+            string token = await TokenAsync(f, "Q4-CONG");
+            var p = (await anon.GetResultAsync("/api/AttendanceQr/Public?code=" + Uri.EscapeDataString(token))).Ok();
+            p.GetProperty("stationName").GetString().Should().Be("Cổng Q4");
+            p.GetProperty("botLink").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null, "chưa cấu hình bot Vận hành");
+            p.TryGetProperty("stationLatitude", out _).Should().BeFalse();
+            (await anon.GetResultAsync("/api/AttendanceQr/Public?code=Q4-CONG")).Fail("không hợp lệ");
+            ((int)(await anon.GetAsync("/api/AttendanceEvent/ResolveQr?code=" + Uri.EscapeDataString(token))).StatusCode).Should().Be(401, "ResolveQr cần đăng nhập");
+            AttendanceQr.BotPayload("Q4-CONG", token[(token.LastIndexOf('.') + 1)..]).Should().MatchRegex("^CC_[A-Za-z0-9_-]{16}Q4-CONG$").And.HaveLength(3 + 16 + 7);
+        }
+
+        [Fact]
         public async Task Print_returns_a5_pdf_and_refuses_station_without_gps_and_user_without_rights()
         {
             var (f, station, _, user) = await WorldAsync("Q3");
@@ -133,7 +149,12 @@ namespace AppDelicare.Tests.Hr
             Guid noGps = await f.QueryAsync(db => db.KitchenWorkstation.Where(w => w.Code == "Q3-NOGPS").Select(w => w.Id).SingleAsync());
             (await LegacyResult.ReadAsync(await admin.PostAsJsonAsync("/api/AttendanceQr/Print", new { ids = new[] { noGps }, baseUrl = "https://delicare.test" }))).Fail("tọa độ");
 
+            string link = (await admin.GetResultAsync($"/api/AttendanceQr/GetLink?id={station}&baseUrl=https://delicare.test/abc")).Ok().GetString()!;
+            link.Should().Be("https://delicare.test/cc/" + await TokenAsync(f, "Q3-CONG"));
+            (await admin.GetResultAsync($"/api/AttendanceQr/GetLink?id={noGps}&baseUrl=https://delicare.test")).Fail("tọa độ");
+
             using var c = f.CreateAuthorizedClient(user);
+            ((int)(await c.GetAsync($"/api/AttendanceQr/GetLink?id={station}&baseUrl=https://delicare.test")).StatusCode).Should().Be(403);
             ((int)(await c.PostAsJsonAsync("/api/AttendanceQr/Print", new { ids = new[] { station }, baseUrl = "https://delicare.test" })).StatusCode).Should().Be(403);
             ((int)(await c.PostAsync($"/api/AttendanceQr/Rotate?id={station}", null)).StatusCode).Should().Be(403);
         }

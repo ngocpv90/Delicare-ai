@@ -113,6 +113,8 @@ services:
       <<: [*app-env, *agent-api-env]
       ASPNETCORE_ENVIRONMENT: Production
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Đặt JWT_SIGNING_KEY (>= 32 ký tự)}
+      # ATT-QR-1 (D-158 b): khóa ký QR chấm công – trống = suy từ Jwt__SigningKey (đổi JWT_SIGNING_KEY là mọi tờ QR phải in lại).
+      BusinessRules__Hr__AttendanceQrKey: ${ATTENDANCE_QR_KEY:-}
       Cors__AllowedOrigins__0: ${PUBLIC_ORIGIN:-}
     volumes:
       - delicare-docs:/app/App_Data/DocumentFiles

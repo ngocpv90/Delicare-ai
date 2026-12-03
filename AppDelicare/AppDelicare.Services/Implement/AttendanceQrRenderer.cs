@@ -85,7 +85,7 @@ namespace AppDelicare.Services.Implement
             P(s, "2. Chạm vào đường link hiện ra (web hoặc Telegram)", 11, align: ParagraphAlignment.Left, after: 1);
             P(s, "3. Bấm nút lớn Vào ca / Ra ca", 11, align: ParagraphAlignment.Left, after: 3);
             P(s, "Bật định vị khi chấm – thiếu vị trí sẽ chờ quản lý xác nhận", 10, true, new Color(0x8A, 0x5A, 0x00), after: 3);
-            P(s, $"In ngày {sheet.PrintedAt.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} · lần in {sheet.Version} · tờ mất / rách → báo quản lý in mã mới", 8, false, Muted, after: 0);
+            P(s, $"In ngày {sheet.PrintedAt.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)} · lần in {sheet.Version} · tờ mất / rách: báo quản lý in mã mới", 8, false, Muted, after: 0);
         }
     }
 }

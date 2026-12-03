@@ -24,6 +24,11 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./not-found/not-found.module').then((m) => m.NotFoundModule),
   },
+  // ATT-QR-1 (D-158 c, d): tờ QR chấm công dán ở trạm → /cc/<mã trạm>.<chữ ký> (index.html đổi sang #/cc/…). Công khai: chưa đăng nhập → chọn Telegram / đăng nhập web.
+  {
+    path: 'cc/:token',
+    loadComponent: () => import('./attendance-qr/attendance-qr.component').then((m) => m.AttendanceQrComponent),
+  },
   // Trang khách lẻ công khai (trang chủ, thực đơn tuần, sản phẩm, chính sách, giới thiệu, liên hệ, giỏ hàng) – không cần đăng nhập.
   // Đặt trước ':screenId' để '/thuc-don', '/san-pham'… không bị chuyển vào /quan-tri.
   {

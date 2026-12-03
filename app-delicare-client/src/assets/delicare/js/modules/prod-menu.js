@@ -97,6 +97,54 @@
     load();
   }
 
+  // ---------------- ATT-QR-1.4 (D-158 a, b): QR chấm công theo trạm – In tờ A5 / In lại mã mới ----------------
+  // Quyền theo màn cha prod-line (prod-workstation là màn ẩn – máy chủ cũng kiểm prod-line): Xem = danh sách, Sửa = In tờ QR + In lại mã mới.
+  const qrPerm = () => { try { return Store.perm('prod-line') || {}; } catch (e) { return {}; } };
+  const qrDate = v => { const d = v ? new Date(v) : null; return d && !isNaN(d) ? String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear() : ''; };
+  // Nút mở hộp QR chấm công – cạnh hàng tab Dây chuyền / Bàn nấu (chỉ khi có quyền Xem màn Trạm bếp).
+  const qrButton = el => { const t = el.querySelector('[data-pmtabs]'); if (!t || el.querySelector('[data-attqr]') || !qrPerm().access) return; t.insertAdjacentHTML('beforeend', '<button class="btn sm attqr-open" data-attqr>QR chấm công</button>'); el.querySelector('[data-attqr]').onclick = attendanceQr; };
+  function attendanceQr() {
+    const pm = qrPerm(), esc = UTIL.esc, sel = new Set();
+    UI.modal({
+      title: 'QR chấm công theo trạm', sub: 'In tờ A5 dán tại cổng / bếp – nhân viên quét bằng camera để Vào ca / Ra ca', size: 'lg',
+      body: '<div data-qrbody><div class="muted">Đang tải…</div></div>',
+      foot: `<span class="small muted" data-qrn></span><button class="btn" data-close>Đóng</button>${pm.edit ? '<button class="btn primary" data-qrprint disabled>In tờ QR</button>' : ''}`,
+      onMount: (m) => {
+        m.closest('.modal').classList.add('attqr-modal');
+        const body = m.querySelector('[data-qrbody]'), pb = m.closest('.modal').querySelector('[data-qrprint]'), cnt = m.closest('.modal').querySelector('[data-qrn]');
+        const sync = () => { if (pb) { pb.disabled = !sel.size; pb.textContent = 'In tờ QR' + (sel.size ? ` (${sel.size})` : ''); } if (cnt) cnt.textContent = sel.size ? `Đã chọn ${sel.size} trạm` : 'Chọn trạm có tọa độ để in'; };
+        const load = () => Store.query('AttendanceQr/GetList').then(x => {
+          if (!body.isConnected) return;
+          if (!x.ok) { body.innerHTML = `<div class="muted">${esc(x.message || 'Không tải được')}</div>`; return; }
+          const rows = (x.list && x.list.length ? x.list : x.data) || [];
+          [...sel].forEach(id => { if (!rows.some(r => r.id === id && r.hasGps)) sel.delete(id); });
+          body.innerHTML = rows.length ? `<div class="table-wrap"><table class="table attqr-t"><thead><tr><th class="w-chk"><input type="checkbox" data-qall aria-label="Chọn tất cả"></th><th>Mã trạm</th><th>Tên</th><th class="hide-m">Khu vực</th><th>Tọa độ</th><th>Lần in</th>${pm.edit ? '<th></th>' : ''}</tr></thead><tbody>${rows.map(r => `<tr>
+              <td><input type="checkbox" data-qid="${esc(r.id)}" ${r.hasGps ? '' : 'disabled'} ${sel.has(r.id) ? 'checked' : ''} aria-label="Chọn ${esc(r.code || '')}"></td>
+              <td class="mono">${esc(r.code || '')}</td><td>${esc(r.name || '')}</td><td class="hide-m">${esc(r.areaName || '')}</td>
+              <td>${r.hasGps ? UI.tag('Có · ' + Math.round(r.radiusMeters || 0) + ' m', 'green') : UI.tag('Chưa có tọa độ', 'orange')}</td>
+              <td>lần ${esc(String(r.version || 1))}${r.rotatedAt ? `<div class="small muted">đổi ${esc(qrDate(r.rotatedAt))}</div>` : ''}</td>
+              ${pm.edit ? `<td class="t-right nowrap">${r.hasGps ? `<button class="btn sm" data-qlink="${esc(r.id)}">Sao chép link</button> ` : ''}<button class="btn sm" data-qrot="${esc(r.id)}" data-qcode="${esc(r.code || '')}">In lại mã mới</button></td>` : ''}</tr>`).join('')}</tbody></table></div>
+              <div class="small muted mt">Trạm chưa có tọa độ: mở trạm → nhập Vĩ độ / Kinh độ + Bán kính rồi mới in. "In lại mã mới" khi tờ mất / rách / bị chụp lại – tờ cũ hết hiệu lực ngay.</div>`
+            : '<div class="muted">Chưa có trạm nào.</div>';
+          body.querySelectorAll('[data-qid]').forEach(c => c.onchange = () => { c.checked ? sel.add(c.dataset.qid) : sel.delete(c.dataset.qid); sync(); });
+          const all = body.querySelector('[data-qall]');
+          if (all) all.onchange = () => { body.querySelectorAll('[data-qid]:not(:disabled)').forEach(c => { c.checked = all.checked; all.checked ? sel.add(c.dataset.qid) : sel.delete(c.dataset.qid); }); sync(); };
+          body.querySelectorAll('[data-qlink]').forEach(b => b.onclick = () => Store.query('AttendanceQr/GetLink', { id: b.dataset.qlink, baseUrl: location.origin }).then(x => {
+            if (!x.ok) { UI.toast(esc(x.message || 'Không lấy được link'), 'err'); return; }
+            const link = String(x.data || '');
+            const done = () => UI.toast('Đã sao chép link tờ QR', 'ok');
+            (navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(link).then(done) : Promise.reject()).catch(() => UI.modal({ title: 'Link tờ QR', size: 'sm', body: `<input class="input mono" readonly value="${esc(link)}" onfocus="this.select()">`, foot: '<button class="btn" data-close>Đóng</button>' }));
+          }));
+          body.querySelectorAll('[data-qrot]').forEach(b => b.onclick = () => UI.confirm(`In lại mã mới cho trạm <b>${esc(b.dataset.qcode)}</b>? Tờ QR đang dán <b>hết hiệu lực ngay</b> – cần in và dán tờ mới.`, () =>
+            Store.act('AttendanceQr/Rotate?id=' + encodeURIComponent(b.dataset.qrot)).then(r => { if (!r.ok) return; UI.toast('Đã đổi mã – in tờ mới để dán', 'ok'); sel.add(b.dataset.qrot); load(); })));
+          sync();
+        });
+        if (pb) pb.onclick = () => { pb.disabled = true; Store.download('AttendanceQr/Print', null, { ids: [...sel], baseUrl: location.origin }).then(() => sync()); };
+        load();
+      },
+    });
+  }
+
   const baseLine = APP.SCREENS['prod-line'];
   APP.register('prod-line', (el, f, p) => {
     if (!Store.isLive) return baseLine ? baseLine(el, f, p) : APP.genericList(el, f);
@@ -105,7 +153,7 @@
     const rerender = () => APP.SCREENS['prod-line'](el, f, {});
     if (st.line === 'ws') {
       const meta = Object.assign({}, APP.FN['prod-workstation'], { name: f.name });
-      const draw = () => { APP.genericList(el, meta, { cols: [{ k: 'Code', label: 'Mã' }, { k: 'Name', label: 'Tên bàn nấu' }, { k: 'AreaName', label: 'Khu vực' }, { k: 'Note', label: 'Ghi chú' }, { k: 'Status', label: 'Trạng thái' }] }); placeTabs(el, tabs); bind(el, 'line', rerender); if (APP.afterRender) APP.afterRender(el, 'prod-workstation'); };
+      const draw = () => { APP.genericList(el, meta, { cols: [{ k: 'Code', label: 'Mã' }, { k: 'Name', label: 'Tên bàn nấu' }, { k: 'AreaName', label: 'Khu vực' }, { k: 'Note', label: 'Ghi chú' }, { k: 'Status', label: 'Trạng thái' }] }); placeTabs(el, tabs); bind(el, 'line', rerender); qrButton(el); if (APP.afterRender) APP.afterRender(el, 'prod-workstation'); };
       return Store.ensure('KitchenWorkstation').then(draw, draw);
     }
     lineTab(el, f, tabs); bind(el, 'line', rerender);

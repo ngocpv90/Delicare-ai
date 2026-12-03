@@ -155,7 +155,7 @@ namespace AppDelicare.Services.Implement.Identity
                 return await attendance.CheckForEmployee(employee.Id, new AttendanceCheckRequest
                 {
                     Latitude = request.Latitude, Longitude = request.Longitude, SourceChannel = request.SourceChannel,
-                    WorkstationCode = request.WorkstationCode, ExternalEventId = request.ExternalEventId,
+                    WorkstationCode = request.WorkstationCode, QrCode = request.QrCode, ExternalEventId = request.ExternalEventId,
                 }, checkIn, MessagingRules.Truncate("Nguồn: Telegram – " + who, 200)!);
             }
         }

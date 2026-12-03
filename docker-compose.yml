@@ -42,6 +42,8 @@ services:
       # Bí mật lấy từ .env (không nằm trong image, không nằm trong repo).
       ConnectionStrings__MainConnectionString: "Server=${DB_SERVER:?Đặt DB_SERVER trong .env};Database=${DB_NAME:?Đặt DB_NAME trong .env};User Id=${DB_USER:?Đặt DB_USER trong .env};Password=${DB_PASSWORD:?Đặt DB_PASSWORD trong .env};Encrypt=${DB_ENCRYPT:-False};TrustServerCertificate=True;MultipleActiveResultSets=true;"
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?Đặt JWT_SIGNING_KEY (>= 32 ký tự) trong .env}
+      # ATT-QR-1 (D-158 b): khóa ký QR chấm công – trống = suy từ Jwt__SigningKey (đổi JWT_SIGNING_KEY là mọi tờ QR phải in lại).
+      BusinessRules__Hr__AttendanceQrKey: ${ATTENDANCE_QR_KEY:-}
       Licenses__GemBox: ${GEMBOX_LICENSE:-}
       DocumentStorage__RootPath: /app/App_Data/DocumentFiles
       Knowledge__VaultPath: /app/App_Data/Knowledge

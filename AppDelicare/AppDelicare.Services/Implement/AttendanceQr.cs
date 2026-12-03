@@ -72,6 +72,12 @@ namespace AppDelicare.Services.Implement
         }
 
         public static string Link(string baseUrl, string code, string signature) => baseUrl.TrimEnd('/') + "/cc/" + code + "." + signature;
+
+        /// <summary>Tiền tố tham số /start bot Vận hành (D-158 e).</summary>
+        public const string BotPrefix = "CC_";
+
+        /// <summary>Tham số /start Telegram chỉ nhận [A-Za-z0-9_-] (không có dấu chấm) → "CC_" + chữ ký (16 ký tự cố định) + mã trạm; ≤ 64 ký tự.</summary>
+        public static string BotPayload(string code, string signature) => BotPrefix + signature + code.Trim();
     }
 
     public static class AttendanceQrMessages
@@ -94,6 +100,10 @@ namespace AppDelicare.Services.Implement
         Task<IResult<AttendanceQrStationModel>> Rotate(Guid id);
         Task<IResult<List<AttendanceQrStationModel>>> GetList();
         Task<IResult<FileContentModel>> Print(AttendanceQrPrintRequest request);
+        /// <summary>Link đầy đủ trong tờ QR hiện tại (quyền như In tờ) – "Sao chép link" để gửi nhà in / thử trên điện thoại.</summary>
+        Task<IResult<string>> GetLink(Guid id, string? baseUrl);
+        /// <summary>Trang /cc công khai (chưa đăng nhập): mã đúng → tên trạm + link bot Vận hành (start=CC_…); sai / cũ → lỗi.</summary>
+        Task<IResult<AttendanceQrPublicModel>> Public(string? code);
     }
 
     /// <summary>ATT-QR-1: dịch vụ mã QR chấm công theo trạm (Autofac tự đăng ký – tên kết thúc "Service").</summary>
@@ -136,6 +146,22 @@ namespace AppDelicare.Services.Implement
             }
             int v = (await VersionsAsync([station.Id]))[station.Id].Version;
             return AttendanceQr.FixedEquals(AttendanceQr.Sign(KeyBytes, station.Code!, v), sig) ? (station, null) : (null, AttendanceQr.InvalidMessage);
+        }
+
+        public async Task<IResult<AttendanceQrPublicModel>> Public(string? code)
+        {
+            var (station, error) = await VerifyAsync(code);
+            if (station == null)
+            {
+                return Result<AttendanceQrPublicModel>.Fail(error ?? AttendanceQr.InvalidMessage);
+            }
+            AttendanceQr.TryParse(code, out _, out string sig);
+            string? bot = await QrCodeRenderer.VanHanhBotAsync(unitOfWork.DbContext);
+            return Result<AttendanceQrPublicModel>.Success(new AttendanceQrPublicModel
+            {
+                StationCode = station.Code, StationName = station.Name, AreaName = station.AreaName,
+                BotLink = bot == null ? null : QrCodeRenderer.StartLink(bot, AttendanceQr.BotPayload(station.Code!, sig)),
+            }, ConstantHelper.Message.GetAllSuccessfully);
         }
 
         private static string? MissingGps(KitchenWorkstation w)
@@ -186,6 +212,33 @@ namespace AppDelicare.Services.Implement
             return Result<AttendanceQrStationModel>.Success((await ModelsAsync([w]))[0], $"Đã tạo mã mới cho trạm {w.Code} (lần in {next}) – tờ cũ hết hiệu lực, in và dán tờ mới");
         }
 
+        public async Task<IResult<string>> GetLink(Guid id, string? baseUrl)
+        {
+            var u = BaseUri(baseUrl);
+            if (u == null)
+            {
+                return Result<string>.Fail("Thiếu địa chỉ web để tạo link QR (BusinessRules:Hr:AttendanceQrBaseUrl)");
+            }
+            var w = await unitOfWork.DbContext.KitchenWorkstation.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
+            if (w == null)
+            {
+                return Result<string>.Fail(ConstantHelper.Message.RecordNotFoundMessage);
+            }
+            if (MissingGps(w) != null || w.Status != "Active" || string.IsNullOrWhiteSpace(w.Code))
+            {
+                return Result<string>.Fail(w.Status != "Active" ? $"Trạm {w.Code} đang ngừng – không có mã chấm công" : $"Trạm {w.Code}: {MissingGps(w) ?? "thiếu mã trạm"}");
+            }
+            string token = await TokenAsync(w);
+            int dot = token.LastIndexOf('.');
+            return Result<string>.Success(AttendanceQr.Link(u.GetLeftPart(UriPartial.Authority), token[..dot], token[(dot + 1)..]), ConstantHelper.Message.GetAllSuccessfully);
+        }
+
+        private Uri? BaseUri(string? requestBase)
+        {
+            string? b = string.IsNullOrWhiteSpace(_hr.AttendanceQrBaseUrl) ? requestBase : _hr.AttendanceQrBaseUrl;
+            return !string.IsNullOrWhiteSpace(b) && Uri.TryCreate(b.Trim(), UriKind.Absolute, out var u) && (u.Scheme == "https" || u.Scheme == "http") ? u : null;
+        }
+
         public async Task<IResult<FileContentModel>> Print(AttendanceQrPrintRequest request)
         {
             var ids = (request.Ids ?? []).Distinct().ToList();
@@ -193,8 +246,8 @@ namespace AppDelicare.Services.Implement
             {
                 return Result<FileContentModel>.Fail("Chọn 1–50 trạm để in mã QR chấm công");
             }
-            string? baseUrl = string.IsNullOrWhiteSpace(_hr.AttendanceQrBaseUrl) ? request.BaseUrl : _hr.AttendanceQrBaseUrl;
-            if (string.IsNullOrWhiteSpace(baseUrl) || !Uri.TryCreate(baseUrl.Trim(), UriKind.Absolute, out var u) || (u.Scheme != "https" && u.Scheme != "http"))
+            var u = BaseUri(request.BaseUrl);
+            if (u == null)
             {
                 return Result<FileContentModel>.Fail("Thiếu địa chỉ web để tạo link QR (BusinessRules:Hr:AttendanceQrBaseUrl)");
             }

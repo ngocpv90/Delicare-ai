@@ -68,6 +68,7 @@ namespace AppDelicare.Messaging
             builder.Services.AddSingleton<UndoWindow>();
             builder.Services.AddSingleton<TaskCard>();
             builder.Services.AddSingleton<SelfServiceActions>();
+            builder.Services.AddSingleton<AppDelicare.Messaging.Audiences.Internal.Chung.AttendanceQrPending>(); // ATT-QR-1
             builder.Services.AddSingleton<ApprovalActions>();
             builder.Services.AddSingleton<IBotActionProvider, ChungActionProvider>();
             // BOT-1.5a: luồng nhiều bước + phân hệ Bếp, ATTP (mỗi lớp vừa là provider chức năng vừa xử lý nút của mình – 1 instance).

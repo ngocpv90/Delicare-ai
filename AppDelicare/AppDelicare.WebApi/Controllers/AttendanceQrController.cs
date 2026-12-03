@@ -2,6 +2,7 @@ using AppDelicare.Model.Helper;
 using AppDelicare.Model.Model;
 using AppDelicare.Services.Implement;
 using AppDelicare.Services.Interface;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Serilog;
 using System.Net;
@@ -9,8 +10,8 @@ using System.Net;
 namespace AppDelicare.WebApi.Controllers
 {
     /// <summary>
-    /// ATT-QR-1 (D-158 a, b): mã QR chấm công in giấy theo trạm (<c>KitchenWorkstation</c>, màn Trạm bếp <c>prod-workstation</c>).
-    /// Danh sách = Xem trạm · In = In trạm · In lại mã mới (tờ cũ hết hiệu lực) = Sửa trạm. Controller riêng vì KitchenWorkstationController sinh tự động.
+    /// ATT-QR-1 (D-158 a, b): mã QR chấm công in giấy theo trạm (<c>KitchenWorkstation</c>, tab Bàn nấu của màn <c>prod-line</c> – prod-workstation là màn ẩn, quyền theo màn cha).
+    /// Danh sách = Xem · In tờ + In lại mã mới (tờ cũ hết hiệu lực) = Sửa. Controller riêng vì KitchenWorkstationController sinh tự động.
     /// </summary>
     public class AttendanceQrController(IAttendanceQrService service) : BaseController
     {
@@ -29,16 +30,25 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
-        [Security.Permission("prod-workstation", PermissionAction.View)]
+        /// <summary>D-158 c: trang /cc khi chưa đăng nhập – kiểm mã (chữ ký + lần in) → tên trạm + link bot. Không trả tọa độ / dữ liệu người.</summary>
+        [AllowAnonymous]
+        [HttpGet("Public")]
+        public Task<IActionResult> Public(string? code) => Run(nameof(Public), () => _service.Public(code));
+
+        [Security.Permission("prod-line", PermissionAction.View)]
         [HttpGet("GetList")]
         public Task<IActionResult> GetList() => Run(nameof(GetList), () => _service.GetList());
 
-        [Security.Permission("prod-workstation", PermissionAction.Edit)]
+        [Security.Permission("prod-line", PermissionAction.Edit)]
         [HttpPost("Rotate")]
         public Task<IActionResult> Rotate(Guid id) => Run(nameof(Rotate), () => _service.Rotate(id));
 
+        [Security.Permission("prod-line", PermissionAction.Edit)]
+        [HttpGet("GetLink")]
+        public Task<IActionResult> GetLink(Guid id, string? baseUrl) => Run(nameof(GetLink), () => _service.GetLink(id, baseUrl));
+
         /// <summary>PDF tờ A5 (mỗi trạm 1 trang). Lỗi → JSON { responseCode, responseMessage }.</summary>
-        [Security.Permission("prod-workstation", PermissionAction.Print)]
+        [Security.Permission("prod-line", PermissionAction.Edit)] // quyền In của prod-line chưa cấp cho vai trò nào – in tờ QR là việc quản lý trạm (Sửa)
         [HttpPost("Print")]
         public async Task<IActionResult> Print([FromBody] AttendanceQrPrintRequest request)
         {
