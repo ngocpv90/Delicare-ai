@@ -21,3 +21,4 @@ DB/scripts/UI651_purchase_plan.sql                # UI-6.51 (D-137): hủy đề
 DB/scripts/AI10_activate_agents.sql               # AI-10 (D-133): bật agent đợt 2 SALES / PROC / LOG / HR (BotStatus Active) trên DB đã có seed đợt 1
 DB/scripts/AI16_activate_agents.sql               # AI-16 (D-133): bật agent đợt 3 PLAN / PKG / ACC (BotStatus Active) trên DB đã có seed đợt 1 + 2
 DB/scripts/AI19_activate_cskh.sql                 # AI-19 (D-133): bật agent đợt 4 CSKH (BotStatus Active) trên DB đã có seed đợt 1 – 3
+DB/scripts/AI26_rename_vivi.sql                   # AI-26.1 (D-153 a): đổi tên hiển thị agent VIVI "Vivi …" → "Trợ lý điều hành" (chỉ khi tên còn là tên cũ) – mã VIVI giữ nguyên

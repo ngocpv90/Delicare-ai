@@ -35,6 +35,12 @@ namespace AppDelicare.Job
                         {
                             Log.Information("[AgentEventPump] {Alerts} cảnh báo, gửi {Sent} tin, {Ai} nhận xét AI", r.Alerts, r.Sent, r.AiComments);
                         }
+                        // AI-26 (D-153 h): agent lỗi / chậm vượt ngưỡng → báo FIN-IT (1 lần / sự cố).
+                        int mon = await scope.ServiceProvider.GetRequiredService<IAgentMonitorService>().CheckAlertsAsync(scope.ServiceProvider.GetRequiredService<IClock>().Now);
+                        if (mon > 0)
+                        {
+                            Log.Information("[AgentMonitor] gửi {Sent} cảnh báo agent lỗi / chậm", mon);
+                        }
                     }
                 }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)

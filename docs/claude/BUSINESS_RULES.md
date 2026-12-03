@@ -326,3 +326,23 @@ Mọi chữ người dùng thấy (giao diện, chip lọc, thẻ chỉ số, fi
 | true / false | Có / Không | | | | |
 
 Giữ tiếng Anh chỉ cho: mã chứng từ / mã định danh (DH-…, KHB-…), đơn vị chuẩn (kg, °C), tên riêng (Zalo, Telegram, Excel, PDF). Tiêu đề cột CSV chỉ có nhãn tiếng Việt (không kèm tên cột kỹ thuật); tên file xuất = tên màn không dấu + ngày (vd `Diem-giao-hang_2026-11-24.csv`).
+
+## 14. Trợ lý AI – kết quả 1 lượt hỏi đáp, đánh giá, cảnh báo IT (AI-26, D-153)
+
+Không bảng mới – dựng từ `IntegrationLog` (`AppDelicare.Services/Implement/Agent/AgentMonitor.cs`, `AgentQa.Classify`).
+
+| Kết quả | Khi nào (xét theo thứ tự) |
+|---|---|
+| **Lỗi** (`err`) | Máy chủ agent không trả lời (hết giờ / không kết nối / trả lỗi), hoặc 1 chức năng dữ liệu lỗi, hoặc bị chặn giới hạn (429) / agent tắt (503) |
+| **Ngoài quyền** (`deny`) | 1 chức năng bị từ chối theo quyền người hỏi (401 / 403), hoặc câu trả lời báo "chưa được cấp quyền / ngoài quyền / không có quyền xem" |
+| **Thiếu dữ liệu** (`nodata`) | Câu trả lời có nhãn ❌ hoặc báo "chưa đủ / chưa có số liệu / dữ liệu", "thiếu số liệu", "chưa lấy được số", "kho chưa có"; hoặc **mọi** chức năng dạng danh sách trả 0 dòng |
+| **Trả lời được** (`ok`) | Còn lại |
+
+- Lời gọi `ping`, `bao_chi_phi` (kiểm kết nối, báo token) không tính là chức năng của câu trả lời.
+- **Lượt web / khung nổi** (`agent_chat`): lưu câu hỏi ≤ 300 ký tự, trích trả lời ≤ 700 ký tự **đã bỏ chi tiết kỹ thuật**, kết quả, số ms, mã cuộc trò chuyện, màn đang xem, kênh (WEB / PANEL) – cả dòng ≤ 2.000 ký tự (thiếu chỗ → cắt trích trả lời). **Lượt bot / Zalo / theo lịch**: dựng từ nhóm lời gọi chức năng cùng mã tương quan, **không lưu nội dung câu hỏi**; lượt theo lịch không tính vào 6 chỉ số hỏi đáp.
+- **% Trả lời được / Thiếu dữ liệu / Ngoài quyền** = số câu kết quả đó / số câu trong kỳ (làm tròn %). **Hài lòng** = 👍 / số câu có đánh giá. **Phản hồi trung bình** = trung bình giây (máy chủ đo từ lúc gửi đến lúc nhận trả lời).
+- **👍 / 👎:** chỉ người hỏi; mỗi lần bấm 1 dòng `agent_feedback` (sổ chỉ ghi thêm), dòng mới nhất có hiệu lực; tối đa 10 lần / câu; lý do ≤ 200 ký tự, chặn thông tin nhạy cảm (SĐT…) theo cùng bộ quét của kho tri thức (`KnowledgeVault.ScanSensitive`).
+- **Người xem:** quyền Xem Nhật ký agent → câu của mọi người; không có → chỉ câu của mình (kể cả Hỏi nhiều nhất, Câu hỏi cần cải thiện).
+- **Tình trạng agent:** Chưa bật (BotStatus) › **Có lỗi công cụ** (lỗi 24 giờ ≥ `Agent:AlertErrorCount`) › **Phản hồi chậm** (trung bình kỳ > `Agent:MonitorSlowSeconds`) › Hoạt động tốt.
+- **Cảnh báo IT:** lỗi ≥ `AlertErrorCount` (3) lượt trong `AlertErrorWindowMinutes` (60′) hoặc trung bình > `AlertSlowSeconds` (15 s) trong `AlertSlowWindowMinutes` (30′) với ≥ `AlertSlowMinTurns` (3) lượt → 1 tin bot Điều hành "🩺 Agent cần kiểm tra" (`AGENT_MONITOR_ALERT`) tới người có quyền **Thêm** `#/int-log` (FIN-IT). **1 lần / sự cố**: khóa agent + loại + cửa sổ thời gian; cửa sổ liền trước đã báo thì không báo lại (dòng `agent_monitor_alert`).
+- **Giao xử lý:** tạo ghi chú việc `98 Công việc/<agent>/` (hạn +7 ngày) – hiện ở Giao việc; quyền Sửa Giao việc; chỉ với câu người giao được xem.

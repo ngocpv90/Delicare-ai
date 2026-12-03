@@ -84,6 +84,8 @@ namespace AppDelicare.Services.Implement.Messaging
         public const string AgentAlert = "AGENT_ALERT";
         /// <summary>AI-13 (D-133): chi phí Trợ lý AI chạm ngưỡng % ngân sách tháng – CEO / COO / FIN-IT.</summary>
         public const string AgentCostAlert = "AGENT_COST_ALERT";
+        /// <summary>AI-26 (D-153 h): agent lỗi / phản hồi chậm vượt ngưỡng – người có quyền Thêm Nhật ký tích hợp (FIN-IT); 1 lần / sự cố.</summary>
+        public const string AgentMonitorAlert = "AGENT_MONITOR_ALERT";
         /// <summary>AI-25.4 (D-143): bản tin dựng bằng mẫu (ban-tin.yaml) – người có quyền mục ai-ban-tin-*.</summary>
         public const string AgentBriefing = "AGENT_BRIEFING";
         /// <summary>AI-12 (D-133): ghi chú kho tri thức quá hạn rà soát – chủ thư mục.</summary>
@@ -119,6 +121,7 @@ namespace AppDelicare.Services.Implement.Messaging
             new(KnowledgeTaskDue, P, Normal, "Việc được giao (sổ công văn, biên bản họp) sắp / quá hạn – người được giao, 07:00"),
             new(AgentBriefing, P, Normal, "Bản tin dựng bằng mẫu từ câu hỏi nhanh (không AI) – sáng / chiều Ban GĐ, kho, bếp, nhắc chốt suất; người có quyền mục ai-ban-tin-*"),
             new(AgentCostAlert, X, Urgent, "Chi phí Trợ lý AI chạm ngưỡng % ngân sách tháng (Agent:MonthlyBudget) – CEO, COO, FIN-IT"),
+            new(AgentMonitorAlert, X, Urgent, "Agent lỗi ≥ Agent:AlertErrorCount lượt / Agent:AlertErrorWindowMinutes hoặc phản hồi chậm > Agent:AlertSlowSeconds – FIN-IT (quyền Thêm Nhật ký tích hợp), 1 lần / sự cố"),
             new(AgentAlert, D, Normal, "Trợ lý AI cảnh báo chủ động (nhận xét + phương án) – người phụ trách màn liên quan; mỗi sự kiện 1 tin"),
             new(PurchaseDueNoOrder, D, Normal, "Kế hoạch mua: nguyên liệu tới hạn / quá hạn đặt chưa có đơn mua sau lần chạy 14:00 – Mua hàng"),
             new(PurchaseSendFailed, D, Normal, "Đơn mua chưa gửi được cho NCC (không kênh / lỗi) – Mua hàng gửi tay"),
