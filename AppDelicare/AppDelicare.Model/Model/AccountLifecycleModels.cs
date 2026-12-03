@@ -8,6 +8,8 @@ namespace AppDelicare.Model.Model
     {
         /// <summary>Tên nhóm quyền (UserGroup.Name) sẽ cấp – ghi đè toàn bộ nhóm hiện tại khi duyệt.</summary>
         public List<string> Groups { get; set; } = [];
+        /// <summary>UI-6.55 (D-150 c): tên đăng nhập sẽ tạo (yêu cầu cấp tài khoản) – gợi ý tên + chữ đầu họ / đệm, IT sửa được khi duyệt.</summary>
+        public string? UserName { get; set; }
         /// <summary>Nhóm hiện tại lúc gửi (Đổi nhóm quyền) – chỉ để hiển thị.</summary>
         public List<string> PreviousGroups { get; set; } = [];
         public string? PositionCode { get; set; }
@@ -116,6 +118,9 @@ namespace AppDelicare.Model.Model
         public string? Groups { get; set; }
         [MaxLength(500)]
         public string? Reason { get; set; }
+        /// <summary>UI-6.55: tên đăng nhập đề xuất (Cấp tài khoản) – trống = hệ thống gợi ý.</summary>
+        [MaxLength(30)]
+        public string? UserName { get; set; }
     }
 
     /// <summary>Employee/LinkPerson – gắn nhân viên với 1 Person (hoặc với Person của 1 tài khoản). Cả 2 trống = gỡ liên kết.</summary>
@@ -135,6 +140,65 @@ namespace AppDelicare.Model.Model
         public Guid EmployeeId { get; set; }
         [MaxLength(1000)]
         public string? Groups { get; set; }
+        /// <summary>UI-6.55 (D-150 c): tên đăng nhập – trống = gợi ý "tenhodem" (không còn mặc định = mã NV).</summary>
+        [MaxLength(30)]
+        public string? UserName { get; set; }
+    }
+
+    /// <summary>UI-6.55 (D-150 a): tạo tài khoản cho nhiều nhân viên – kiểm hết trước (trùng giữa các dòng), lỗi dòng nào báo dòng đó, không lỗi mới tạo cả lô trong một giao dịch.</summary>
+    public class UserCreateForEmployeesRequest
+    {
+        public List<UserCreateForEmployeeRequest> ListItem { get; set; } = [];
+    }
+
+    public class AccountCreateManyModel
+    {
+        public List<AccountCreatedModel> ListCreated { get; set; } = [];
+        public List<AccountRowErrorModel> ListError { get; set; } = [];
+    }
+
+    public class AccountRowErrorModel
+    {
+        public Guid EmployeeId { get; set; }
+        public string? Field { get; set; }
+        public string? Message { get; set; }
+        /// <summary>Tên gợi ý mới khi tên bị trùng.</summary>
+        public string? Suggestion { get; set; }
+    }
+
+    /// <summary>UI-6.55 (D-150 c): User/SuggestUserName – theo nhân viên hoặc họ tên, trừ các tên đang giữ ở dòng khác (tạo hàng loạt).</summary>
+    public class UserNameSuggestRequest
+    {
+        public Guid? EmployeeId { get; set; }
+        public string? FullName { get; set; }
+        public List<string> Exclude { get; set; } = [];
+    }
+
+    public class UserNameSuggestModel
+    {
+        public string? UserName { get; set; }
+        /// <summary>Phần gốc (chưa thêm số).</summary>
+        public string? Base { get; set; }
+    }
+
+    public class UserNameCheckModel
+    {
+        public string? UserName { get; set; }
+        public bool Ok { get; set; }
+        public string? Message { get; set; }
+        /// <summary>Gợi ý thay thế khi trùng.</summary>
+        public string? Suggestion { get; set; }
+    }
+
+    /// <summary>UI-6.55 (D-150 d, e, f): nhóm quyền cho bộ chọn theo khối – không có nhóm cũ (LEGACY); nhóm hệ thống (SYSTEM) chỉ khi xin và là quản trị.</summary>
+    public class UserGroupOptionModel
+    {
+        public Guid Id { get; set; }
+        public string? Code { get; set; }
+        public string? Name { get; set; }
+        public string? Description { get; set; }
+        public string? Block { get; set; }
+        public string? BlockName { get; set; }
     }
 
     /// <summary>Kết quả tạo tài khoản: mật khẩu tạm trả 1 lần khi không gửi được qua bot.</summary>
@@ -146,6 +210,9 @@ namespace AppDelicare.Model.Model
         /// <summary>Có = IT xem 1 lần trên màn (nhân viên chưa liên kết bot). null = đã gửi qua bot.</summary>
         public string? TemporaryPassword { get; set; }
         public bool SentByBot { get; set; }
+        /// <summary>UI-6.55: tạo hàng loạt – nhân viên của dòng.</summary>
+        public Guid? EmployeeId { get; set; }
+        public string? FullName { get; set; }
     }
 
     /// <summary>HR-ACC-1.8 (D-82 j): "Việc của tôi" – tài khoản đang đăng nhập đã gắn nhân viên chưa.</summary>

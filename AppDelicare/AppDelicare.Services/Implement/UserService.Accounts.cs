@@ -118,6 +118,8 @@ namespace AppDelicare.Model.Model
         public DateTime RequestedAt { get; set; }
         public List<string> ListGroup { get; set; } = [];
         public List<string> ListPreviousGroup { get; set; } = [];
+        /// <summary>UI-6.55: tên đăng nhập đề xuất (yêu cầu cấp tài khoản).</summary>
+        public string? UserName { get; set; }
         public bool BotLinked { get; set; }
         public bool CanApprove { get; set; }
     }
@@ -382,7 +384,7 @@ namespace AppDelicare.Services.Implement
                         },
                         EmployeeId = e?.Id, EmployeeName = e?.FullName, EmployeeCode = e?.Code ?? e?.EmployeeCode,
                         PositionName = e?.PositionId is { } po ? positions.GetValueOrDefault(po) : null, UnitName = e?.OrganizationUnitId is { } ou ? units.GetValueOrDefault(ou) : null,
-                        RequestedByName = names.NameOf(r.RequestedBy), RequestedAt = r.RequestedAt, ListGroup = p?.Groups ?? [], ListPreviousGroup = p?.PreviousGroups ?? [],
+                        RequestedByName = names.NameOf(r.RequestedBy), RequestedAt = r.RequestedAt, ListGroup = p?.Groups ?? [], ListPreviousGroup = p?.PreviousGroups ?? [], UserName = p?.UserName,
                         BotLinked = e != null && bots.Contains(e.Id), CanApprove = canApprove,
                     };
                 }).ToList();

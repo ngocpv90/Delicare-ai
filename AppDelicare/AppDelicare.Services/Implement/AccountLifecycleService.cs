@@ -29,8 +29,8 @@ namespace AppDelicare.Services.Implement
     /// <item>Sửa nhân viên → Person (họ tên, SĐT, ngày sinh, giới tính, địa chỉ) ghi cùng transaction (D-82 e).</item>
     /// </list>
     /// </summary>
-    public class AccountLifecycleService(IUnitOfWork unitOfWork, IApprovalRequestService approvals, IPermissionService permissions, ICurrentActor currentActor,
-        IClock clock, INotificationService notifications, IMemoryCache cache, IOptions<BusinessRulesOptions> rules) : IAccountLifecycleService
+    public partial class AccountLifecycleService(IUnitOfWork unitOfWork, IApprovalRequestService approvals, IPermissionService permissions, ICurrentActor currentActor,
+        IClock clock, INotificationService notifications, IMemoryCache cache, IOptions<BusinessRulesOptions> rules, IOptions<ReferenceListsOptions> refs) : IAccountLifecycleService
     {
         private readonly BusinessRulesOptions _rules = rules.Value;
         private Data.Connection.DatabaseContext Db => unitOfWork.DbContext;
@@ -48,7 +48,7 @@ namespace AppDelicare.Services.Implement
             using var tran = await unitOfWork.OpenTransaction();
             try
             {
-                var (id, error) = await CreateRequestAsync(type, request.EmployeeId, ParseGroups(request.Groups), request.Reason);
+                var (id, error) = await CreateRequestAsync(type, request.EmployeeId, ParseGroups(request.Groups), request.Reason, request.UserName);
                 if (error != null)
                 {
                     unitOfWork.RollbackTransaction();
@@ -81,7 +81,8 @@ namespace AppDelicare.Services.Implement
                 {
                     groups = await SuggestedGroupsAsync(employee.PositionId);
                 }
-                string? error = await CreateAccountAsync(request.EmployeeId, groups);
+                await LockUserNamesAsync();
+                string? error = await CreateAccountAsync(request.EmployeeId, groups, request.UserName);
                 if (error != null)
                 {
                     unitOfWork.RollbackTransaction();
@@ -531,7 +532,8 @@ namespace AppDelicare.Services.Implement
         public async Task<string?> ApplyCreateAsync(Guid employeeId, string? proposalJson, Guid actorUserId)
         {
             var proposal = ParseProposal(proposalJson);
-            return await CreateAccountAsync(employeeId, proposal.Groups);
+            await LockUserNamesAsync();
+            return await CreateAccountAsync(employeeId, proposal.Groups, proposal.UserName);
         }
 
         public async Task<string?> ApplyGroupAsync(Guid employeeId, string? proposalJson)
@@ -615,7 +617,9 @@ namespace AppDelicare.Services.Implement
             var suggested = await SuggestedGroupsAsync(e.PositionId);
             var user = await PersonLink.UserOfEmployeeAsync(ctx.Db, e);
             string code = (e.Code ?? e.EmployeeCode ?? string.Empty).Trim();
-            string login = code.ToLowerInvariant();
+            // UI-6.55 (D-150 c): tên lấy từ đề xuất (gợi ý "tenhodem"); yêu cầu cũ chưa có tên → gợi ý theo họ tên.
+            string login = !string.IsNullOrWhiteSpace(proposal.UserName) ? proposal.UserName.Trim().ToLowerInvariant()
+                : businessType == AccountLifecycleCodes.CreateBusinessType ? await SuggestForAsync(e.FullName, [], includePending: false) : code.ToLowerInvariant();
             var s = new ApprovalSummaryModel
             {
                 DocumentNo = code,
@@ -637,8 +641,8 @@ namespace AppDelicare.Services.Implement
             s.Info.Add(new() { Label = "Nhóm gợi ý theo chức danh", Value = suggested.Count == 0 ? "Chưa cấu hình cho chức danh này – IT chọn nhóm bên dưới" : string.Join(", ", suggested) });
             if (businessType == AccountLifecycleCodes.CreateBusinessType)
             {
-                s.Info.Add(new() { Label = "Tên đăng nhập sẽ tạo", Value = login.Length == 0 ? "–" : login });
-                if (login.Length > 0 && await ctx.Db.User.AsNoTracking().AnyAsync(u => !u.IsDeleted && u.UserName != null && u.UserName.ToLower() == login))
+                s.Info.Add(new() { Label = "Tên đăng nhập sẽ tạo", Value = login.Length == 0 ? "–" : login + " (IT sửa được khi Đổi nhóm & duyệt)" });
+                if (login.Length > 0 && await UserNameExistsAsync(login))
                 {
                     s.Flags.Add(new() { Text = string.Format(ConstantHelper.Message.AccountUserNameTaken, login) });
                 }
@@ -661,7 +665,7 @@ namespace AppDelicare.Services.Implement
                 {
                     s.Flags.Add(new() { Text = "Chưa có nhóm quyền – chọn nhóm trước khi duyệt" });
                 }
-                var options = await ctx.Db.UserGroup.AsNoTracking().Where(g => !g.IsDeleted && (g.Code != null || g.Name != null)).OrderBy(g => g.Code ?? g.Name).Select(g => (g.Code ?? g.Name)!).ToListAsync(); // UI-6.43: theo mã
+                var options = await ctx.Db.UserGroup.AsNoTracking().Where(g => !g.IsDeleted && (g.Code != null || g.Name != null) && g.GroupBlock != UserGroupBlocks.System && g.GroupBlock != UserGroupBlocks.Legacy).OrderBy(g => g.Code ?? g.Name).Select(g => (g.Code ?? g.Name)!).ToListAsync(); // UI-6.43: theo mã
                 s.Edit = new ApprovalEditModel
                 {
                     Kind = "groups", Label = "Nhóm quyền sẽ cấp (IT đổi được trước khi Duyệt)", Selected = proposal.Groups, Options = options,
@@ -694,18 +698,28 @@ namespace AppDelicare.Services.Implement
                 next = new AccountProposalModel { Groups = ParseGroups(revised) };
             }
             var old = ParseProposal(submitted);
+            if (!string.IsNullOrWhiteSpace(next.UserName) && !string.Equals(next.UserName.Trim(), old.UserName, StringComparison.OrdinalIgnoreCase))
+            {
+                string un = next.UserName.Trim().ToLowerInvariant();
+                string? unError = UserNameRules.FormatError(un) ?? (await TakenUserNameAsync(un, old.UserName) ? string.Format(ConstantHelper.Message.AccountUserNameTaken, un) : null);
+                if (unError != null)
+                {
+                    return (null, unError);
+                }
+                old.UserName = un;
+            }
             old.Groups = next.Groups.Select(g => g.Trim()).Where(g => g.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             if (old.Groups.Count == 0)
             {
                 return (null, ConstantHelper.Message.AccountNoGroup);
             }
-            var (_, error) = await GroupIdsAsync(old.Groups);
+            var (_, error) = await GroupIdsAsync(old.Groups, employeeOnly: true);
             return error != null ? (null, error) : (JsonConvert.SerializeObject(old), null);
         }
 
         // ================================================================ nội bộ
 
-        private async Task<(Guid? Id, string? Error)> CreateRequestAsync(string type, Guid employeeId, List<string> groups, string? reason)
+        private async Task<(Guid? Id, string? Error)> CreateRequestAsync(string type, Guid employeeId, List<string> groups, string? reason, string? userName = null)
         {
             var e = await Db.Employee.AsNoTracking().FirstOrDefaultAsync(x => x.Id == employeeId && !x.IsDeleted);
             if (e == null)
@@ -722,10 +736,6 @@ namespace AppDelicare.Services.Implement
                 if (user != null)
                 {
                     return (null, string.Format(ConstantHelper.Message.AccountAlreadyExists, user.UserName));
-                }
-                if (string.IsNullOrWhiteSpace(e.Code ?? e.EmployeeCode))
-                {
-                    return (null, ConstantHelper.Message.AccountEmployeeNoCode);
                 }
             }
             else if (user == null)
@@ -749,15 +759,42 @@ namespace AppDelicare.Services.Implement
             }
             if (groups.Count > 0)
             {
-                var (_, groupError) = await GroupIdsAsync(groups);
+                var (_, groupError) = await GroupIdsAsync(groups, employeeOnly: type != AccountLifecycleCodes.ReopenBusinessType);
                 if (groupError != null)
                 {
                     return (null, groupError);
                 }
             }
+            // UI-6.55 (D-150 c): yêu cầu cấp tài khoản mang tên đăng nhập gợi ý (Nhân sự sửa được; trùng tài khoản / yêu cầu khác đang chờ → báo).
+            string? proposedUser = null;
+            if (type == AccountLifecycleCodes.CreateBusinessType)
+            {
+                await LockUserNamesAsync();
+                if (string.IsNullOrWhiteSpace(userName))
+                {
+                    proposedUser = await SuggestForAsync(e.FullName, []);
+                }
+                else
+                {
+                    proposedUser = userName.Trim().ToLowerInvariant();
+                    string? unError = UserNameRules.FormatError(proposedUser);
+                    if (unError == null && await TakenUserNameAsync(proposedUser, null))
+                    {
+                        unError = string.Format(ConstantHelper.Message.AccountUserNameTakenSuggest, proposedUser, await SuggestForAsync(e.FullName, []));
+                    }
+                    if (unError != null)
+                    {
+                        return (null, unError);
+                    }
+                }
+                if (string.IsNullOrEmpty(proposedUser))
+                {
+                    return (null, ConstantHelper.Message.AccountEmployeeNoCode);
+                }
+            }
             var proposal = new AccountProposalModel
             {
-                Groups = groups, PreviousGroups = user == null ? [] : await GroupsOfAsync(user.Id), PositionCode = position?.Code, PositionName = position?.Name,
+                Groups = groups, UserName = proposedUser, PreviousGroups = user == null ? [] : await GroupsOfAsync(user.Id), PositionCode = position?.Code, PositionName = position?.Name,
                 Reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(),
             };
             var (request, error) = await approvals.CreateAsync(type, employeeId, JsonConvert.SerializeObject(proposal));
@@ -765,7 +802,7 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>Tạo Person (nếu chưa) + User INTERNAL + nhóm + liên kết; mật khẩu tạm gửi bot hoặc giữ 30′ cho IT xem 1 lần.</summary>
-        private async Task<string?> CreateAccountAsync(Guid employeeId, List<string> groups)
+        private async Task<string?> CreateAccountAsync(Guid employeeId, List<string> groups, string? requestedUserName = null)
         {
             var e = await Db.Employee.FirstOrDefaultAsync(x => x.Id == employeeId && !x.IsDeleted);
             if (e == null)
@@ -780,21 +817,25 @@ namespace AppDelicare.Services.Implement
             {
                 return string.Format(ConstantHelper.Message.AccountAlreadyExists, existing.UserName);
             }
-            // Tên đăng nhập = mã NV, chữ thường như màn Tài khoản (UserService.ValidateNewAccount) – đăng nhập không phân biệt hoa thường.
-            string userName = (e.Code ?? e.EmployeeCode ?? string.Empty).Trim().ToLowerInvariant();
+            // UI-6.55 (D-150 c): tên đăng nhập = tên người dùng chọn / gợi ý "tenhodem" (thay mã NV – D-123 a); so trùng với MỌI tài khoản (kể cả đã khóa / xóa mềm), không dấu.
+            string userName = string.IsNullOrWhiteSpace(requestedUserName) ? await SuggestForAsync(e.FullName, [], includePending: false) : requestedUserName.Trim().ToLowerInvariant();
             if (userName.Length == 0)
             {
                 return ConstantHelper.Message.AccountEmployeeNoCode;
             }
-            if (await Db.User.AsNoTracking().AnyAsync(u => !u.IsDeleted && u.UserName != null && u.UserName.ToLower() == userName))
+            if (UserNameRules.FormatError(userName) is { } formatError)
             {
-                return string.Format(ConstantHelper.Message.AccountUserNameTaken, userName);
+                return formatError;
+            }
+            if (await UserNameExistsAsync(userName))
+            {
+                return string.Format(ConstantHelper.Message.AccountUserNameTakenSuggest, userName, await SuggestForAsync(e.FullName, [], includePending: false));
             }
             if (groups.Count == 0)
             {
                 return ConstantHelper.Message.AccountNoGroup;
             }
-            var (groupIds, groupError) = await GroupIdsAsync(groups);
+            var (groupIds, groupError) = await GroupIdsAsync(groups, employeeOnly: true);
             if (groupError != null)
             {
                 return groupError;
@@ -866,14 +907,20 @@ namespace AppDelicare.Services.Implement
             await Db.SaveChangesAsync(ConstantHelper.TypeSave.Update);
         }
 
-        private async Task<(List<Guid> Ids, string? Error)> GroupIdsAsync(IReadOnlyCollection<string> names)
+        /// <param name="employeeOnly">UI-6.55 (D-150 e): tài khoản nhân viên (tạo / yêu cầu / duyệt) không nhận nhóm khối SYSTEM (chỉ quản trị gán qua Đổi nhóm quyền) và nhóm cũ LEGACY.</param>
+        private async Task<(List<Guid> Ids, string? Error)> GroupIdsAsync(IReadOnlyCollection<string> names, bool employeeOnly = false)
         {
             var wanted = names.Select(n => n.Trim()).Where(n => n.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
             // UI-6.43 (D-124): khớp theo mã nhóm (nhóm chưa có mã → theo tên).
-            var found = (await Db.UserGroup.AsNoTracking().Where(g => !g.IsDeleted).Select(g => new { g.Id, g.Code, g.Name }).ToListAsync())
+            var found = (await Db.UserGroup.AsNoTracking().Where(g => !g.IsDeleted).Select(g => new { g.Id, g.Code, g.Name, g.GroupBlock }).ToListAsync())
                 .Where(g => wanted.Any(w => string.Equals(w, g.Code, StringComparison.OrdinalIgnoreCase) || (g.Code == null && string.Equals(w, g.Name, StringComparison.OrdinalIgnoreCase)))).ToList();
             var missing = wanted.Where(w => !found.Any(f => string.Equals(f.Code, w, StringComparison.OrdinalIgnoreCase) || (f.Code == null && string.Equals(f.Name, w, StringComparison.OrdinalIgnoreCase)))).ToList();
-            return missing.Count > 0 ? ([], string.Format(ConstantHelper.Message.AccountGroupUnknown, string.Join(", ", missing))) : (found.Select(f => f.Id).ToList(), null);
+            if (missing.Count > 0)
+            {
+                return ([], string.Format(ConstantHelper.Message.AccountGroupUnknown, string.Join(", ", missing)));
+            }
+            var blocked = employeeOnly ? found.Where(f => f.GroupBlock is UserGroupBlocks.System or UserGroupBlocks.Legacy).Select(f => f.Name ?? f.Code).ToList() : [];
+            return blocked.Count > 0 ? ([], string.Format(ConstantHelper.Message.AccountGroupNotForEmployee, string.Join(", ", blocked))) : (found.Select(f => f.Id).ToList(), null);
         }
 
         private async Task<List<string>> GroupsOfAsync(Guid userId)

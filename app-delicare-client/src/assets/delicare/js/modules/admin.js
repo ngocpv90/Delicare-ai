@@ -190,10 +190,11 @@
       if (!x.ok || !x.data) { UI.toast(esc(x.message || 'Không đọc được tài khoản'), 'err'); return; }
       const u = x.data, cur = String(u.listUserGroupId || '').split(',').filter(Boolean);
       UI.modal({
-        title: 'Gán nhóm – ' + esc(r.UserName || ''), size: 'md', body: groupPicker(cur) + '<div id="agErr" class="notice warn hide"></div>',
+        // UI-6.55 (D-150 f): bộ chọn nhóm theo khối dùng chung (ẩn nhóm cũ; nhóm hệ thống chỉ quản trị).
+        title: 'Gán nhóm – ' + esc(r.UserName || ''), size: 'md', body: (APP.groupPick ? '<div class="field full"><label>Nhóm quyền</label><div id="agP"></div></div>' : groupPicker(cur)) + '<div id="agErr" class="notice warn hide"></div>',
         foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="agOk">Lưu nhóm</button>',
-        onMount: (m, close) => m.querySelector('#agOk').onclick = () => {
-          const ids = pickedGroups(m), err = m.querySelector('#agErr');
+        onMount: (m, close) => { const gp = APP.groupPick ? APP.groupPick.mount(m.querySelector('#agP'), { value: 'id', selected: cur, open: true, withSystem: isAdmin() }) : null; m.querySelector('#agOk').onclick = () => {
+          const ids = gp ? gp.ids().join(',') : pickedGroups(m), err = m.querySelector('#agErr');
           if (!ids) { err.textContent = 'Chọn ít nhất 1 nhóm (muốn chặn đăng nhập thì dùng Khóa).'; err.classList.remove('hide'); return; }
           const fd = new FormData();
           [['Id', r.Id], ['UserName', u.userName || r.UserName], ['PersonId', u.personId || ''], ['IsActive', u.isActive ? 'true' : 'false'], ['ListUserGroupId', ids]].forEach(([k, v]) => { if (v !== '' && v !== null && v !== undefined) fd.append(k, v); });
@@ -201,7 +202,7 @@
             if (!res.ok) { err.textContent = res.message || 'Không lưu được'; err.classList.remove('hide'); return; }
             close(); UI.toast('Đã cập nhật nhóm quyền của ' + esc(r.UserName || ''), 'ok'); APP.refresh();
           });
-        }
+        }; }
       });
     });
   }

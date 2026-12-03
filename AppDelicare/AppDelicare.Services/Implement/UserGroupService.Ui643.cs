@@ -191,7 +191,7 @@ namespace AppDelicare.Services.Implement
                 {
                     q = q.Where(i => i.Accounts == 0);
                 }
-                string[] order = ["BOARD", "OPS", "SAL", "FIN", "QA"];
+                string[] order = UserGroupBlocks.Order; // UI-6.55: SYSTEM, LEGACY cuối
                 m.ListItem = [.. q.OrderBy(i => i.GroupBlock == null ? 99 : Array.IndexOf(order, i.GroupBlock) is var x && x >= 0 ? x : 50).ThenBy(i => i.Name)];
                 return Result<UserGroupListModel>.Success(m, ConstantHelper.Message.GetAllSuccessfully);
             }
