@@ -347,3 +347,10 @@ Không bảng mới – dựng từ `IntegrationLog` (`AppDelicare.Services/Impl
 - **Tình trạng agent:** Chưa bật (BotStatus) › **Có lỗi công cụ** (lỗi 24 giờ ≥ `Agent:AlertErrorCount`) › **Phản hồi chậm** (trung bình kỳ > `Agent:MonitorSlowSeconds`) › Hoạt động tốt.
 - **Cảnh báo IT:** lỗi ≥ `AlertErrorCount` (3) lượt trong `AlertErrorWindowMinutes` (60′) hoặc trung bình > `AlertSlowSeconds` (15 s) trong `AlertSlowWindowMinutes` (30′) với ≥ `AlertSlowMinTurns` (3) lượt → 1 tin bot Điều hành "🩺 Agent cần kiểm tra" (`AGENT_MONITOR_ALERT`) tới người có quyền **Thêm** `#/int-log` (FIN-IT). **1 lần / sự cố**: khóa agent + loại + cửa sổ thời gian; cửa sổ liền trước đã báo thì không báo lại (dòng `agent_monitor_alert`).
 - **Giao xử lý:** tạo ghi chú việc `98 Công việc/<agent>/` (hạn +7 ngày) – hiện ở Giao việc; quyền Sửa Giao việc; chỉ với câu người giao được xem.
+
+## 15. Trợ lý AI – hỏi bằng giọng nói + đọc to (AI-27, D-160)
+
+- Nhận giọng nói = Web Speech API của trình duyệt (vi-VN), chỉ chạy trên https / localhost; không thư viện, không máy chủ riêng. Hệ thống không ghi âm, không lưu âm thanh.
+- Chữ nói ra KHÔNG tự gửi (trừ tùy chọn cá nhân "Tự gửi khi nói xong", localStorage dc-voice-auto). Tự dừng khi im ~2 giây hoặc 60 giây.
+- Câu gửi có phần nói → Agent/Chat nhận inputMode = VOICE → chỉ thêm "in":"VOICE" vào JSON nhật ký lượt chat (IntegrationLog agent_chat) để thống kê; câu gõ chữ giữ nguyên dạng nhật ký cũ. Không thêm bảng / cột.
+- Đọc to = speechSynthesis giọng vi-VN của máy, mặc định tắt (localStorage dc-voice-read); chỉ đọc phần chữ chính (bỏ khối kpi / callout / sources / followups, bảng, link, Markdown, emoji); dừng khi bấm 🎤 / gửi câu mới / đóng khung. Máy không có giọng vi-VN → không có nút, hiện chú thích.

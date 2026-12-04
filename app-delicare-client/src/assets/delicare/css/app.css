@@ -1912,3 +1912,30 @@ body.dc-kb .as-fab,body.dc-kb .apr-bulkbar,body:has(.modal.overlay) .as-fab,body
   .gp-rad .chip{min-height:44px}
 }
 .gp #gpPaste{width:100%}
+/* AI-27 (D-160): 🎤 hỏi bằng giọng nói + 🔈 đọc to – trợ lý nổi + tab Chat (mockup assistant-voice) */
+.vc-mic{width:44px;height:44px;min-height:44px;flex:none;padding:0;border-radius:50%;border:0;background:#EEF3E4;color:#4F6B1F;font-size:18px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;align-self:flex-end}
+.vc-mic:hover{background:#E2EBD3}.vc-mic:focus-visible{outline:2px solid #4F6B1F;outline-offset:2px}
+.vc-mic.rec{background:#B3261E;color:#fff;font-size:16px;animation:vcPulse 1.4s ease-out infinite}
+.vc-mic:disabled{opacity:.4;cursor:not-allowed}
+@keyframes vcPulse{0%{box-shadow:0 0 0 0 rgba(179,38,30,.45)}100%{box-shadow:0 0 0 14px rgba(179,38,30,0)}}
+.vc-on textarea{border-color:#E7A39C;box-shadow:0 0 0 3px #FCEDEA}
+textarea.vc-int{font-style:italic;color:#5E6853}
+.vc-hint{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:#5E6853;padding:0 12px 8px}
+.ac-input+.vc-hint{padding:6px 0 0}
+.vc-hint .vc-ok{color:#3D7A1F;font-weight:500}.vc-hint .vc-red{color:#B3261E;font-weight:600}.vc-hint .vc-warnt{color:#7A3D08}
+.vc-l{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.vc-warn{flex-basis:100%;background:#FDF1E4;color:#7A3D08;border-radius:10px;padding:8px 10px}
+.vc-auto{display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap}.vc-auto input{width:16px;height:16px;margin:0}
+.vc-wave{display:inline-flex;gap:3px;align-items:center;height:16px}.vc-wave i{width:3px;height:4px;border-radius:2px;background:#B3261E;animation:vcWave .9s ease-in-out infinite}
+.vc-wave i:nth-child(2){animation-delay:.1s}.vc-wave i:nth-child(3){animation-delay:.2s}.vc-wave i:nth-child(4){animation-delay:.3s}.vc-wave i:nth-child(5){animation-delay:.15s}
+@keyframes vcWave{0%,100%{height:4px}50%{height:16px}}
+@media (prefers-reduced-motion:reduce){.vc-mic.rec,.vc-wave i{animation:none}.vc-wave i{height:10px}}
+.vc-tag{display:block;font-size:11px;opacity:.85;margin-top:2px}
+.vc-spk{border-radius:20px;white-space:nowrap;flex:none}.vc-spk.on{background:#EEF3E4;border-color:#C9D7B0;color:#4F6B1F;font-weight:600}
+.vc-spk-na{white-space:nowrap;flex:none}
+.vc-play{display:inline-flex;align-items:center;margin-top:6px;min-height:32px;font-size:12px;border-radius:20px;padding:0 12px;border:1px solid #C9D7B0;background:#EEF3E4;color:#4F6B1F;cursor:pointer}
+@media (max-width:520px){.vc-spk-t{display:none}}
+@media (pointer:coarse){.vc-auto{min-height:44px}.vc-auto input{width:20px;height:20px}.vc-play{min-height:44px}}
+.as-h .vc-spk-t{display:none}.as-h .vc-spk{padding:0 10px}.as-h .vc-spk-na{padding:0 4px;cursor:help}
+.vc-play{align-self:flex-start;width:auto;max-width:100%}
+.as-h .as-sel{flex:1 1 70px;min-width:70px}.as-h>.btn,.as-h>.vc-spk-na{flex:none}

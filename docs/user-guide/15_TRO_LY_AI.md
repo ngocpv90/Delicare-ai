@@ -65,6 +65,15 @@ Người không thuộc CEO / COO / FIN-IT **không thấy** nhóm Chi phí AI v
 - Khung **không che nút Lưu**: mở hộp thoại / ngăn chi tiết thì khung và nút robot tạm ẩn, đóng hộp thoại thì hiện lại. **Điện thoại:** khung chiếm toàn màn hình.
 - Cuộc trò chuyện giữ trong phiên trình duyệt (đóng tab trình duyệt là hết); máy chủ lưu câu hỏi + trích câu trả lời cho giám sát (mục 2a).
 
+## 2d. Hỏi bằng giọng nói 🎤 và Đọc to 🔈 (AI-27, D-160)
+Có ở **trợ lý nổi** và tab **Chat với agent**. Dùng nhận / đọc giọng nói có sẵn của trình duyệt – không cài thêm gì, không tốn phí.
+- **Hỏi bằng giọng nói:** bấm nút tròn **🎤** cạnh nút Gửi (máy tính: **Ctrl + Space** khi đang ở ô hỏi) → nút chuyển đỏ, dưới ô hiện **Đang nghe… m:ss**. Nói câu hỏi bằng tiếng Việt – chữ hiện ngay trong ô (nghiêng mờ khi đang nghe), chữ đã gõ trước đó được giữ nguyên. **Nói xong tự dừng** (im khoảng 2 giây, tối đa 60 giây) hoặc bấm **■** để dừng.
+- Nói xong **không tự gửi**: dòng **✓ Đã chuyển giọng nói thành chữ – sửa nếu cần rồi Gửi**. Sửa chữ nếu nhận sai rồi bấm **Gửi** (Enter). Muốn gửi luôn: tích **Tự gửi khi nói xong** (nhớ trên máy này). Tin đã gửi bằng giọng nói có nhãn nhỏ **🎤 nói**.
+- **Đọc to:** nút **🔈 Đọc to** ở đầu khung (trợ lý nổi: chỉ biểu tượng 🔈) – mặc định tắt, bật một lần thì nhớ trên máy. Khi bật, câu trả lời mới được đọc bằng giọng tiếng Việt của máy, **chỉ phần chữ chính** (không đọc bảng, khối số liệu, nguồn, câu gợi ý). Trong thẻ trả lời có nút **⏸ Đang đọc… bấm để dừng**; bấm 🎤, gửi câu mới hoặc đóng khung cũng dừng đọc. Máy không có giọng tiếng Việt → thay bằng **🔇 Chưa có giọng Việt** (cài giọng tiếng Việt cho Windows / điện thoại hoặc dùng Chrome / Edge).
+- **Không thấy nút 🎤:** trình duyệt không hỗ trợ nhận giọng nói (vd Firefox) – dùng Chrome / Edge / Safari; vẫn gõ chữ bình thường.
+- **Chưa được dùng micro** (nút 🎤 mờ + dòng cam): bấm biểu tượng **🔒** cạnh địa chỉ trang → **Micro** → **Cho phép**, rồi thử lại. Micro chỉ chạy khi mở hệ thống bằng **https** (hoặc localhost) – máy UAT trong mạng nội bộ: **https://<IP máy UAT>:4443** (cài chứng chỉ gốc theo HDSD Nhân sự 4.3b).
+- **Riêng tư:** Chrome / Edge gửi âm thanh lên dịch vụ nhận giọng nói của trình duyệt (Google / Microsoft) để chuyển thành chữ. **Hệ thống DeliCare không ghi âm, không lưu âm thanh** – chỉ lưu chữ câu hỏi như khi gõ (và đánh dấu "nói" để thống kê). Không nói thông tin nhạy cảm (mật khẩu, số tài khoản) vào micro.
+
 ## 2c. Câu trả lời dạng thẻ, 👍 / 👎 (AI-26, D-153 a, f, g)
 
 - Agent xưng **"em"**, gọi người hỏi **"anh / chị"**.
@@ -191,6 +200,10 @@ Phần lớn câu hỏi hằng ngày (tồn kho, lô cận hạn, tiến độ b
 
 | Hiện tượng | Nguyên nhân | Cách xử lý |
 |---|---|---|
+| Không thấy nút 🎤 | Trình duyệt không hỗ trợ nhận giọng nói (Firefox…) | Dùng Chrome / Edge / Safari, hoặc gõ chữ |
+| "Chưa được dùng micro…" | Đã từ chối quyền micro / không có micro / mở bằng http | 🔒 cạnh địa chỉ trang → Micro → Cho phép; mở bằng https |
+| "Mất kết nối dịch vụ nhận giọng nói" | Mạng chập chờn | Chữ đã nhận được giữ lại – bấm 🎤 nói tiếp hoặc gõ |
+| Bật Đọc to mà không nghe | Máy tắt tiếng / chưa có giọng tiếng Việt (🔇) | Bật loa; cài giọng tiếng Việt |
 | Bot Trợ lý không trả lời số liệu | "chưa liên kết tài khoản" / "chưa được cấp quyền dùng Trợ lý" / "đang tạm dừng" | Liên kết như bot Vận hành; xin Quản trị cấp quyền "Dùng bot Trợ lý"; người có quyền Sửa Trung tâm Agent bật lại ở tab Bot Trợ lý |
 | Agent nói "không có quyền xem màn …" | Bạn hoặc agent chưa được cấp màn đó | Xin quyền Xem màn tương ứng |
 | Lịch chạy "chưa chạy" | Hermes chưa chạy / chưa nạp lịch | IT chạy `tools/agent-eval/gen-cron.mjs --group <nhóm>` trong từng container (app-delicare-agents/README.md) |
