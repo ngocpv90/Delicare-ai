@@ -239,7 +239,7 @@ Ngày 2026-11-14 (theo yêu cầu của anh) 4 thư mục `ClinicManagement.Mode
 ### 4.6 DEFINITION OF DONE – chuẩn "Hoàn thành" bắt buộc (D-92 b, anh chốt 2026-11-24)
 Task chỉ được ghi **DONE** trong ROADMAP / PROGRESS khi đủ **cả 7 điểm**; thiếu điểm nào → trạng thái **`PARTIAL`** + ghi rõ trong mục "Chưa làm / còn rủi ro".
 1. **DB dev:** mọi migration / seed / script dữ liệu của task **đã chạy thật** (`DryRun=0`) trên DB dev, chạy lại lần 2 = 0 việc; số liệu ghi PROGRESS. Không ghi "chờ anh backup / chờ anh chạy" cho DB dev (D-92 a – backup chỉ bắt buộc khi có staging / production, anh sẽ báo).
-2. **Giao diện thật:** API + FE chạy trên DB dev, kiểm bằng trình duyệt / Chrome headless, có ảnh (1440 + 390 với màn có giao diện).
+2. **Giao diện thật:** API + FE chạy trên DB dev, kiểm bằng trình duyệt / Chrome headless, có ảnh (1440 + 390 với màn có giao diện). **Màn đã sửa giao diện** phải chạy `node tools/ui-check/responsive-audit.mjs --screen <màn> --user <vai trò>` (4 cỡ 390 / 820 / 1180 / 1440, có kiểm chữ tiếng Anh / mã + thẻ chỉ số UI-6.10) → **0 lượt lỗi**, ghi số lượt vào PROGRESS (D-156 k, l – RESP-1.6).
 3. **Đối chiếu từng dòng** AC / bảng anh chốt, mỗi dòng có bằng chứng (ảnh, test, truy vấn).
 4. **Nguồn trùng đồng bộ:** seed, script, `catalog.js`, CodeGen, HDSD… cùng cập nhật; nguồn sinh từ CodeGen phải có test so khớp (vd `Tests/Menu/CatalogMenuTests`).
 5. **Không chỉ admin:** kiểm bằng tài khoản **không phải admin** cho các vai trò liên quan (tài khoản thử `uat.<vai trò>` trên DB dev) + trường hợp biên / lỗi / không có quyền.

@@ -693,3 +693,15 @@ a.pt-contact-tile:hover { border-color: var(--pt-green); }
 .pt-product-img { position: relative; overflow: hidden; }
 .pt-product-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pt-product-img .pt-tags { position: relative; z-index: 1; }
+
+/* RESP-1.6 (D-156 e): cổng khách lẻ trên màn cảm ứng (điện thoại / máy tính bảng) – vùng chạm ≥ 44 px, chữ ô nhập 16 px (iPhone không tự phóng to).
+   Chỉ thêm kích thước tối thiểu – KHÔNG đổi display (nút ☰, liên kết Đăng nhập / Tài khoản trong menu ẩn / hiện theo cỡ màn). */
+@media (pointer: coarse) {
+  .pt-root button, .pt-root .pt-btn, .pt-root .pt-chip, .pt-root .pt-link, .pt-root .pt-logo, .pt-root .pt-account-btn, .pt-root .pt-cart-btn, .pt-root .pt-burger,
+  .pt-root .pt-nav a, .pt-root .pt-topbar a, .pt-root .pt-footer a { min-height: 44px; }
+  .pt-root .pt-account-btn, .pt-root .pt-cart-btn, .pt-root .pt-burger { min-width: 44px; }
+  .pt-root .pt-nav a, .pt-root .pt-footer a { align-content: center; }
+  .pt-root .pt-link { display: inline-flex; align-items: center; }
+  .pt-root .pt-crumb a { display: inline-flex; align-items: center; min-height: 44px; }
+  .pt-root input, .pt-root select, .pt-root textarea { font-size: 16px; }
+}

@@ -144,6 +144,10 @@
     if (root && root.isConnected) return root;
     root = document.createElement('div'); root.id = 'dcAssist'; root.className = 'as-root';
     document.body.appendChild(root);
+    // RESP-1.6: khung Trợ lý nội bộ chỉ thuộc trang quản trị – sang cổng khách lẻ / trang khác (cùng tài liệu, đổi #) thì ẩn, quay lại thì hiện.
+    const inAdmin = () => location.hash === '#/quan-tri' || location.hash.startsWith('#/quan-tri/');
+    const sync = () => { root.style.display = inAdmin() ? '' : 'none'; };
+    window.addEventListener('hashchange', sync); sync();
     // Hộp thoại / ngăn chi tiết mở → tạm ẩn khung (không che nút Lưu); đóng → hiện lại.
     new MutationObserver(() => { const dlg = !!document.querySelector('.modal.overlay, .drawer-wrap'); if (dlg !== S.hidden) { S.hidden = dlg; root.classList.toggle('as-dlg', dlg); } }).observe(document.body, { childList: true });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.open && !document.querySelector('.modal.overlay, .drawer-wrap')) { e.stopPropagation(); close(); } });
