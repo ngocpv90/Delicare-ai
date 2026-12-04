@@ -106,26 +106,26 @@
   function attendanceQr() {
     const pm = qrPerm(), esc = UTIL.esc, sel = new Set();
     UI.modal({
-      title: 'QR chấm công theo trạm', sub: 'In tờ A5 dán tại cổng / bếp – nhân viên quét bằng camera để Vào ca / Ra ca', size: 'lg',
+      title: 'QR chấm công theo điểm', sub: 'In tờ A5 dán tại cổng / bếp – nhân viên quét bằng camera để Vào ca / Ra ca', size: 'lg',
       body: '<div data-qrbody><div class="muted">Đang tải…</div></div>',
       foot: `<span class="small muted" data-qrn></span><button class="btn" data-close>Đóng</button>${pm.edit ? '<button class="btn primary" data-qrprint disabled>In tờ QR</button>' : ''}`,
       onMount: (m) => {
         m.closest('.modal').classList.add('attqr-modal');
         const body = m.querySelector('[data-qrbody]'), pb = m.closest('.modal').querySelector('[data-qrprint]'), cnt = m.closest('.modal').querySelector('[data-qrn]');
-        const sync = () => { if (pb) { pb.disabled = !sel.size; pb.textContent = 'In tờ QR' + (sel.size ? ` (${sel.size})` : ''); } if (cnt) cnt.textContent = sel.size ? `Đã chọn ${sel.size} trạm` : 'Chọn trạm có tọa độ để in'; };
+        const sync = () => { if (pb) { pb.disabled = !sel.size; pb.textContent = 'In tờ QR' + (sel.size ? ` (${sel.size})` : ''); } if (cnt) cnt.textContent = sel.size ? `Đã chọn ${sel.size} điểm` : 'Chọn điểm đã có vị trí để in'; };
         const load = () => Store.query('AttendanceQr/GetList').then(x => {
           if (!body.isConnected) return;
           if (!x.ok) { body.innerHTML = `<div class="muted">${esc(x.message || 'Không tải được')}</div>`; return; }
           const rows = (x.list && x.list.length ? x.list : x.data) || [];
           [...sel].forEach(id => { if (!rows.some(r => r.id === id && r.hasGps)) sel.delete(id); });
-          body.innerHTML = rows.length ? `<div class="table-wrap"><table class="table attqr-t"><thead><tr><th class="w-chk"><input type="checkbox" data-qall aria-label="Chọn tất cả"></th><th>Mã trạm</th><th>Tên</th><th class="hide-m">Khu vực</th><th>Tọa độ</th><th>Lần in</th>${pm.edit ? '<th></th>' : ''}</tr></thead><tbody>${rows.map(r => `<tr>
+          body.innerHTML = rows.length ? `<div class="table-wrap"><table class="table attqr-t"><thead><tr><th class="w-chk"><input type="checkbox" data-qall aria-label="Chọn tất cả"></th><th>Mã điểm</th><th>Tên</th><th class="hide-m">Khu vực</th><th>Vị trí</th><th>Lần in</th>${pm.edit ? '<th></th>' : ''}</tr></thead><tbody>${rows.map(r => `<tr>
               <td><input type="checkbox" data-qid="${esc(r.id)}" ${r.hasGps ? '' : 'disabled'} ${sel.has(r.id) ? 'checked' : ''} aria-label="Chọn ${esc(r.code || '')}"></td>
               <td class="mono">${esc(r.code || '')}</td><td>${esc(r.name || '')}</td><td class="hide-m">${esc(r.areaName || '')}</td>
-              <td>${r.hasGps ? UI.tag('Có · ' + Math.round(r.radiusMeters || 0) + ' m', 'green') : UI.tag('Chưa có tọa độ', 'orange')}</td>
+              <td>${r.hasGps ? UI.tag('Có · ' + Math.round(r.radiusMeters || 0) + ' m', 'green') : UI.tag('Chưa có vị trí', 'orange')}</td>
               <td>lần ${esc(String(r.version || 1))}${r.rotatedAt ? `<div class="small muted">đổi ${esc(qrDate(r.rotatedAt))}</div>` : ''}</td>
               ${pm.edit ? `<td class="t-right nowrap">${r.hasGps ? `<button class="btn sm" data-qlink="${esc(r.id)}">Sao chép link</button> ` : ''}<button class="btn sm" data-qrot="${esc(r.id)}" data-qcode="${esc(r.code || '')}">In lại mã mới</button></td>` : ''}</tr>`).join('')}</tbody></table></div>
-              <div class="small muted mt">Trạm chưa có tọa độ: mở trạm → nhập Vĩ độ / Kinh độ + Bán kính rồi mới in. "In lại mã mới" khi tờ mất / rách / bị chụp lại – tờ cũ hết hiệu lực ngay.</div>`
-            : '<div class="muted">Chưa có trạm nào.</div>';
+              <div class="small muted mt">Điểm chưa có vị trí: đặt ở <a href="#/adm-orgunit?tab=loc">Công ty &amp; đơn vị › Địa điểm chấm công</a> (lấy vị trí bằng điện thoại hoặc dán link Google Maps) rồi mới in. "In lại mã mới" khi tờ mất / rách / bị chụp lại – tờ cũ hết hiệu lực ngay.</div>`
+            : '<div class="muted">Chưa có điểm chấm công nào – thêm ở <a href="#/adm-orgunit?tab=loc">Công ty &amp; đơn vị › Địa điểm chấm công</a>.</div>';
           body.querySelectorAll('[data-qid]').forEach(c => c.onchange = () => { c.checked ? sel.add(c.dataset.qid) : sel.delete(c.dataset.qid); sync(); });
           const all = body.querySelector('[data-qall]');
           if (all) all.onchange = () => { body.querySelectorAll('[data-qid]:not(:disabled)').forEach(c => { c.checked = all.checked; all.checked ? sel.add(c.dataset.qid) : sel.delete(c.dataset.qid); }); sync(); };
@@ -153,7 +153,9 @@
     const rerender = () => APP.SCREENS['prod-line'](el, f, {});
     if (st.line === 'ws') {
       const meta = Object.assign({}, APP.FN['prod-workstation'], { name: f.name });
-      const draw = () => { APP.genericList(el, meta, { cols: [{ k: 'Code', label: 'Mã' }, { k: 'Name', label: 'Tên bàn nấu' }, { k: 'AreaName', label: 'Khu vực' }, { k: 'Note', label: 'Ghi chú' }, { k: 'Status', label: 'Trạng thái' }] }); placeTabs(el, tabs); bind(el, 'line', rerender); qrButton(el); if (APP.afterRender) APP.afterRender(el, 'prod-workstation'); };
+      // ORG-LOC-1 (D-159 f): Bàn nấu chỉ hiện trạm COOKING – Điểm chấm công (ATTENDANCE) ở Công ty & đơn vị › Địa điểm chấm công.
+      const cooking = () => Store.rows('KitchenWorkstation').filter(w => (w.WorkstationKind || 'COOKING') === 'COOKING');
+      const draw = () => { APP.genericList(el, meta, { rows: cooking, cols: [{ k: 'Code', label: 'Mã' }, { k: 'Name', label: 'Tên bàn nấu' }, { k: 'AreaName', label: 'Khu vực' }, { k: 'Note', label: 'Ghi chú' }, { k: 'Status', label: 'Trạng thái' }] }); placeTabs(el, tabs); bind(el, 'line', rerender); qrButton(el); if (APP.afterRender) APP.afterRender(el, 'prod-workstation'); };
       return Store.ensure('KitchenWorkstation').then(draw, draw);
     }
     lineTab(el, f, tabs); bind(el, 'line', rerender);

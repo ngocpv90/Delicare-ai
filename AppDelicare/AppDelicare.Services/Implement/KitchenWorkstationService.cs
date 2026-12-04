@@ -32,6 +32,7 @@ namespace AppDelicare.Services.Implement
                 dynamicParameters.Add("@Status", request.Status);
                 dynamicParameters.Add("@CompanyId", request.CompanyId);
                 dynamicParameters.Add("@OrganizationUnitId", request.OrganizationUnitId);
+                dynamicParameters.Add("@WorkstationKind", string.IsNullOrWhiteSpace(request.WorkstationKind) ? null : request.WorkstationKind.Trim().ToUpperInvariant());
                 dynamicParameters.Add(ConstantHelper.Page, request.Page);
                 dynamicParameters.Add(ConstantHelper.PageSize, request.PageSize);
                 dynamicParameters.Add(ConstantHelper.SortField, request.SortField);
@@ -136,8 +137,14 @@ namespace AppDelicare.Services.Implement
             {
                 return string.Format(ConstantHelper.Message.CodeExist, request.Code);
             }
+            string? kind = WorkstationKinds.Normalize(request.WorkstationKind);
+            if (kind == "")
+            {
+                return WorkstationKinds.Invalid;
+            }
             var insert = _mapper.Map<KitchenWorkstation>(request);
             if (request.Status == null) insert.Status = "Active";
+            insert.WorkstationKind = kind ?? WorkstationKinds.Cooking; // GAP-HR-ATTLOC (D-159 f): thêm ở Bàn nấu = COOKING
             var entity = insert;
             _unitOfWork.KitchenWorkstationRepository.Add(insert);
             await _unitOfWork.KitchenWorkstationRepository.CommitAsync(typeSave);
@@ -166,7 +173,24 @@ namespace AppDelicare.Services.Implement
             {
                 return string.Format(ConstantHelper.Message.CodeExist, request.Code);
             }
+            string? kind = WorkstationKinds.Normalize(request.WorkstationKind);
+            if (kind == "")
+            {
+                return WorkstationKinds.Invalid;
+            }
+            // ORG-LOC-1 (D-159): form Bàn nấu không còn ô tọa độ (UI-6.26) – sửa không gửi tọa độ / loại thì GIỮ giá trị cũ (trước đây bị ghi đè trống).
+            // Tọa độ điểm chấm công đặt / sửa ở AttendanceQr/SavePoint (kiểm bán kính, nguồn vị trí, ghi AuditChange).
+            decimal? oldLat = exist.Latitude, oldLon = exist.Longitude, oldRadius = exist.RadiusMeters;
+            string? oldKind = exist.WorkstationKind;
+            bool keepGps = request.Latitude == null && request.Longitude == null;
             var entity = _mapper.Map(request, exist);
+            entity.WorkstationKind = kind ?? oldKind ?? WorkstationKinds.Cooking;
+            if (keepGps)
+            {
+                entity.Latitude = oldLat;
+                entity.Longitude = oldLon;
+                entity.RadiusMeters = request.RadiusMeters ?? oldRadius;
+            }
             _unitOfWork.KitchenWorkstationRepository.Update(entity);
             await _unitOfWork.KitchenWorkstationRepository.CommitAsync(typeSave);
             return string.Empty;

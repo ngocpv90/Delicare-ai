@@ -7,5 +7,7 @@ namespace AppDelicare.Model.SearchRequest
 		public string? Status { get; set; }
 		public Guid? CompanyId { get; set; }
 		public Guid? OrganizationUnitId { get; set; }
+		/// <summary>GAP-HR-ATTLOC (D-159 f): lọc COOKING / ATTENDANCE (trống = tất cả).</summary>
+		public string? WorkstationKind { get; set; }
 	}
 }

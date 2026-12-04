@@ -196,15 +196,29 @@ Trang **Danh mục hệ thống** (bấm tên nhóm trên menu) → nút **Xuấ
 | Nhóm món chưa gán dây chuyền | Bếp trưởng | Dây chuyền & bàn nấu → gán nhóm món |
 | Món / Nguyên liệu chưa phân nhóm | Bếp trưởng / Mua hàng | Món ăn, Nguyên liệu → cột trái nhóm |
 
-### 4.7 Công ty & đơn vị – `adm-orgunit` (UI-6.41 – gộp Công ty + Sơ đồ tổ chức)
-Mục "Công ty" đã gộp vào đây (link cũ mở màn này, chọn sẵn công ty). Sửa thông tin công ty vẫn theo quyền của mục Công ty.
-- **Đầu màn:** ô **Tìm đơn vị** (mở nhánh chứa kết quả) · **Thêm đơn vị**. 4 thẻ: Đơn vị đang hoạt động (số công ty · bếp · tổ / phòng) · Nhân viên (đã gắn đơn vị) · **Chưa có trưởng đơn vị** (bấm để lọc cây) · **Nhân viên chưa gắn đơn vị** (bấm mở màn Nhân viên).
-- **Cây bên trái:** gốc là **công ty**, dưới là ban / khối / bếp / phòng / tổ; mỗi nút có biểu tượng theo loại, nhãn đỏ **chưa có trưởng**, số nhân viên (gồm đơn vị con). Điện thoại: cây trên, chi tiết dưới.
-- **Chọn công ty:** Mã · Mã số thuế · Địa chỉ · Điện thoại · Email (nút **Sửa** – tên, mã số thuế 10 / 13 số, địa chỉ, điện thoại, email, ghi chú; **không xóa công ty**) – các thông tin này **in ở đầu mọi phiếu in và tệp Excel**; bảng **Đơn vị trực thuộc**.
-- **Chọn đơn vị:** đường dẫn cha, tên + **loại** (tiếng Việt: Công ty con · Ban điều hành · Khối · Chi nhánh · Bếp · Phòng ban · Tổ · Kho) + trạng thái; Mã · **Trưởng đơn vị** (chưa có → **chọn ngay**) · Nhân viên · Kho. Nút **＋ Đơn vị con · Sửa · Chuyển sang đơn vị khác** (chuyển sang công ty khác thì cả nhánh đổi công ty; không chuyển vào chính nhánh con) **· Ngừng hoạt động / Hoạt động lại** (chặn khi còn nhân viên đang làm hoặc đơn vị con đang hoạt động; hoạt động lại khi đơn vị cha đang hoạt động). Tab **Nhân viên** (gồm đơn vị con; bấm mở hồ sơ) · **Đơn vị con** · **Kho** · **Lịch sử**.
+### 4.7 Công ty & đơn vị – `adm-orgunit` (UI-6.41 – gộp Công ty + Sơ đồ tổ chức; ORG-LOC-1 / D-159 – tách 3 tab)
+Mục "Công ty" đã gộp vào đây (link cũ mở màn này, chọn sẵn công ty). Đầu màn là **dải công ty** (chữ viết tắt, tên, MST, trạng thái; nhiều công ty thì có ô chọn công ty). Dưới là **3 tab**: **Thông tin công ty · Cơ cấu tổ chức (số đơn vị) · Địa điểm chấm công (số điểm)**. Link `adm-orgunit?tab=info|org|loc` mở thẳng tab.
+
+**Tab Thông tin công ty** (sửa theo quyền của mục Công ty):
+- **Hồ sơ pháp nhân:** Tên đầy đủ · Mã · Mã số thuế · Địa chỉ đăng ký · Điện thoại · Email · Ghi chú – nút **Sửa** (tên, mã số thuế 10 / 13 số, địa chỉ, điện thoại, email, ghi chú; **không xóa công ty**). Các thông tin này **in ở đầu mọi phiếu in, hóa đơn và tệp Excel**.
+- **Xem trước đầu phiếu in:** đúng mẫu đầu Phiếu xuất kho đang in (tên, địa chỉ, điện thoại, MST). Thiếu địa chỉ / MST → dòng đỏ **Còn thiếu …** – bổ sung trước khi in chứng từ thật.
+- **Tóm tắt:** số đơn vị · số nhân viên (bấm → tab Cơ cấu) · số điểm chấm công, số điểm **chưa có vị trí** (bấm → tab Địa điểm).
+
+**Tab Cơ cấu tổ chức** (bộ máy – không có thông tin pháp nhân):
+- **Đầu tab:** ô **Tìm đơn vị** (mở nhánh chứa kết quả) · **Thêm đơn vị**. 4 thẻ: Đơn vị đang hoạt động (số công ty · bếp · tổ / phòng) · Nhân viên (đã gắn đơn vị) · **Chưa có trưởng đơn vị** (bấm để lọc cây) · **Nhân viên chưa gắn đơn vị** (bấm mở màn Nhân viên).
+- **Cây bên trái:** gốc là **công ty** (công ty chỉ có 1 đơn vị gốc cùng tên thì hiện 1 dòng), dưới là ban / khối / bếp / phòng / tổ; mỗi nút có biểu tượng theo loại, nhãn đỏ **chưa có trưởng**, số nhân viên (gồm đơn vị con). Bấm dòng công ty → sang tab Thông tin công ty. Điện thoại: cây trên, chi tiết dưới.
+- **Chọn đơn vị:** đường dẫn cha, tên + **loại** (tiếng Việt: Công ty con · Ban điều hành · Khối · Chi nhánh · Bếp · Phòng ban · Tổ · Kho) + trạng thái; Mã · **Trưởng đơn vị** (chưa có → **chọn ngay**) · Nhân viên · Kho · **Điểm chấm công** của đơn vị (bấm → tab Địa điểm; chưa có → **＋ Thêm**). Nút **＋ Đơn vị con · Sửa · Chuyển sang đơn vị khác** (chuyển sang công ty khác thì cả nhánh đổi công ty; không chuyển vào chính nhánh con) **· Ngừng hoạt động / Hoạt động lại** (chặn khi còn nhân viên đang làm hoặc đơn vị con đang hoạt động; hoạt động lại khi đơn vị cha đang hoạt động). Tab **Nhân viên** (gồm đơn vị con; bấm mở hồ sơ) · **Đơn vị con** · **Kho** · **Lịch sử**.
 - **Thêm / Sửa đơn vị:** **Thuộc\*** (điền sẵn nút đang chọn) · Tên\* · Mã\* (chữ hoa không dấu; khóa khi đã dùng) · **Loại\*** · Trưởng đơn vị (chỉ nhân viên đang làm) · Điện thoại · Địa chỉ · Ghi chú. Công ty lấy theo đơn vị cha.
 - Trưởng đơn vị nhận bot nhắc lịch ca tuần sau và báo người chưa vào ca – đơn vị chưa có trưởng sẽ không ai nhận.
 - Đơn vị loại **Chi nhánh** xuất hiện trong hộp **Đơn vị làm việc** ở đầu trang.
+
+**Tab Địa điểm chấm công** (quyền theo màn Dây chuyền & bàn nấu: Xem = xem bảng, Sửa = thêm / đặt vị trí / in QR – như ATT-QR-1):
+- Chỉ gồm **điểm chấm công** (cổng bếp, cổng kho…). **Bàn nấu** của màn Dây chuyền bếp là thứ khác – không dùng để chấm công, không hiện ở đây.
+- **Bảng điểm:** Điểm (tên + mã) · Đơn vị · Vị trí (**Đã đặt** + **Xem bản đồ** mở Google Maps / **Chưa có vị trí**) · Bán kính · Lần in QR · nút **Đặt vị trí / Sửa vị trí · In QR** (mờ khi chưa có vị trí) **· Sửa**.
+- **＋ Thêm điểm:** Tên\* (vd "Cổng bếp Mỹ Đình") · Đơn vị · Trạng thái · Ghi chú. **Mã tự sinh** CC-001, CC-002… và **không sửa được** sau khi tạo (mã in trên tờ QR). Lưu xong mở luôn hộp **Đặt vị trí**.
+- **Đặt vị trí** – cách làm chi tiết ở HDSD Nhân sự mục 4.3b. Bán kính 20 – 1.000 m.
+- **In QR (n điểm)** ở đầu tab in một lần mọi điểm đã có vị trí đang hoạt động. Trong **Sửa** có **Sao chép link** và **In lại mã mới** (tờ cũ hết hiệu lực ngay).
+- **Sơ đồ bán kính** (bên phải): vẽ minh họa vòng bán kính của điểm đang chọn và các điểm trong 3 km quanh đó (không phải bản đồ thật). Nhiều điểm trùng vị trí gộp thành 1 vòng, ghi "(+n)". Chọn dòng khác để xem khu khác.
 
 ### 4.8 Kho tài liệu – `adm-document`
 1. **Tải tệp lên** → chọn tệp (pdf, jpg, jpeg, png, xlsx, docx; tối đa 20 MB).

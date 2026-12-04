@@ -47,6 +47,11 @@ namespace AppDelicare.WebApi.Controllers
         [HttpGet("GetLink")]
         public Task<IActionResult> GetLink(Guid id, string? baseUrl) => Run(nameof(GetLink), () => _service.GetLink(id, baseUrl));
 
+        /// <summary>ORG-LOC-1 (D-159 d, e): thêm / sửa Điểm chấm công + đặt vị trí – quyền như In tờ QR (Sửa màn trạm prod-line).</summary>
+        [Security.Permission("prod-line", PermissionAction.Edit)]
+        [HttpPost("SavePoint")]
+        public Task<IActionResult> SavePoint([FromBody] AttendancePointSaveRequest request) => Run(nameof(SavePoint), () => _service.SavePoint(request));
+
         /// <summary>PDF tờ A5 (mỗi trạm 1 trang). Lỗi → JSON { responseCode, responseMessage }.</summary>
         [Security.Permission("prod-line", PermissionAction.Edit)] // quyền In của prod-line chưa cấp cho vai trò nào – in tờ QR là việc quản lý trạm (Sửa)
         [HttpPost("Print")]

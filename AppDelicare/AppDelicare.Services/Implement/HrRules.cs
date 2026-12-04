@@ -27,6 +27,18 @@ namespace AppDelicare.Services.Implement
             return (s, e);
         }
 
+        /// <summary>
+        /// ORG-LOC-1 (D-159 f): trạm dùng để so vị trí chấm công GPS = Điểm chấm công (ATTENDANCE) có tọa độ; chưa có điểm nào như vậy
+        /// → dùng tạm MỌI trạm có tọa độ như trước (<paramref name="fallback"/> = true để cảnh báo).
+        /// </summary>
+        public static List<KitchenWorkstation> AttendancePoints(IEnumerable<KitchenWorkstation> stations, out bool fallback)
+        {
+            var withGps = stations.Where(w => w.Latitude != null && w.Longitude != null).ToList();
+            var points = withGps.Where(w => w.WorkstationKind == WorkstationKinds.Attendance).ToList();
+            fallback = points.Count == 0 && withGps.Count > 0;
+            return fallback ? withGps : points;
+        }
+
         /// <summary>Khoảng cách (m) giữa 2 tọa độ – công thức haversine, bán kính Trái Đất 6 371 km.</summary>
         public static decimal DistanceMeters(decimal lat1, decimal lon1, decimal lat2, decimal lon2)
         {

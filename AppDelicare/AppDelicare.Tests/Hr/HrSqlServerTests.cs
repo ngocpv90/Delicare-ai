@@ -48,7 +48,7 @@ namespace AppDelicare.Tests.Hr
                     new Employee { Id = e2, Code = tag + "-2", EmployeeCode = tag + "-2", FullName = "[DEMO] NV 2 B26", Status = "Active" },
                     new Employee { Id = e3, Code = tag + "-3", EmployeeCode = tag + "-3", FullName = "[DEMO] NV 3 B26", Status = "Active" });
                 // Tọa độ riêng của test (không trùng trạm thật) – bán kính 80 m.
-                db.KitchenWorkstation.Add(new KitchenWorkstation { Id = Guid.NewGuid(), Code = tag[..Math.Min(tag.Length, 50)], Name = "[DEMO] Trạm GPS B26", Latitude = -45.1234567m, Longitude = -120.7654321m, RadiusMeters = 80, Status = "Active" });
+                db.KitchenWorkstation.Add(new KitchenWorkstation { WorkstationKind = "ATTENDANCE", Id = Guid.NewGuid(), Code = tag[..Math.Min(tag.Length, 50)], Name = "[DEMO] Trạm GPS B26", Latitude = -45.1234567m, Longitude = -120.7654321m, RadiusMeters = 80, Status = "Active" });
                 await db.SaveChangesAsync("Insert");
 
                 var shifts = scope.ServiceProvider.GetRequiredService<IShiftAssignmentService>();
