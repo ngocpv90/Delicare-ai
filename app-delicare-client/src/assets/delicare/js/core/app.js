@@ -425,6 +425,19 @@
     });
   }
   function renderScreen(id, params) {
+    // LOT-TAG-1 (D-152 e): QR trên tem lô = <web>/l/<mã lô> (index.html chuyển thành #/quan-tri/l/<mã>) → tra lô → trang chi tiết lô.
+    if (/^l\/./.test(id)) {
+      const code = (() => { try { return decodeURIComponent(id.slice(2)); } catch (e) { return id.slice(2); } })();
+      const box = document.getElementById('content');
+      if (box) box.innerHTML = `<div class="card panel"><div class="muted">Đang tìm lô <b>${UTIL.esc(code)}</b>…</div></div>`;
+      if (!Store.isLive) { if (box) box.innerHTML = '<div class="notice warn">Tra lô theo mã cần dữ liệu API.</div>'; return; }
+      Store.query('MaterialLot/GetByCode', { code }).then(x => {
+        if (x.ok && x.data && x.data.id) { location.replace(APP.href('scm-lot-detail?id=' + encodeURIComponent(x.data.id))); return; }
+        const b = document.getElementById('content');
+        if (b) b.innerHTML = `<div class="notice warn">${UTIL.icon('alert')}<div><b>Không mở được lô ${UTIL.esc(code)}</b>${UTIL.esc(x.message || 'Không tìm thấy lô hoặc chưa có quyền xem lô')}</div></div>`;
+      });
+      return;
+    }
     // MENU-4.2: link cũ tới màn đã ẩn (tìm kiếm, thông báo, đánh dấu trang) → màn cha; có ?id= của dòng con thì mở bản ghi cha.
     if (Store.isLive && (id === 'scm-ingredient-cat' || id === 'menu-dish-cat') && params.id && APP.setGroup) APP.setGroup(PARENT_OF[id][0], params.id);
     if (Store.isLive && id === 'crm-location' && params.id) { location.replace(APP.href('crm-location-detail?id=' + encodeURIComponent(params.id))); return; }

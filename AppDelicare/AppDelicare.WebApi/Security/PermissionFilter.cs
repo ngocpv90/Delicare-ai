@@ -87,7 +87,8 @@ namespace AppDelicare.WebApi.Security
                 ? userPermissions.IsAdmin
                 : permissions.IsAllowed(userPermissions, required.ScreenId, required.Action)
                   || required.OrActions.Any(a => permissions.IsAllowed(userPermissions, required.ScreenId, a))
-                  || required.OrScreens.Any(s => permissions.IsAllowed(userPermissions, s, required.Action));
+                  || required.OrScreens.Any(s => permissions.IsAllowed(userPermissions, s, required.Action))
+                  || required.OrGrants.Any(g => g.Split(':') is [var gs, var ga] && Enum.TryParse(ga, true, out PermissionAction pa) && permissions.IsAllowed(userPermissions, gs, pa));
             if (allowed && required != null && required.AndScreens.Length != 0)
             {
                 allowed = required.AndScreens.All(s => permissions.IsAllowed(userPermissions, s, required.Action));
@@ -125,7 +126,7 @@ namespace AppDelicare.WebApi.Security
         private static readonly HashSet<string> SelfService = new(StringComparer.OrdinalIgnoreCase) { "GetProfile", "UpdateProfile", "ChangePassword", "GetCurrent" };
 
         /// <summary>Nguy hiểm / leo thang quyền: chỉ admin (D-26; ResetPassword, GetPreview – spec 3.2 / 3.3: nhóm Quản trị hệ thống).</summary>
-        private static readonly HashSet<string> AdminActions = new(StringComparer.OrdinalIgnoreCase) { "DeleteData", "SaveIsAdmin", "ResetPassword", "GetPreview" };
+        private static readonly HashSet<string> AdminActions = new(StringComparer.OrdinalIgnoreCase) { "DeleteData", "SaveIsAdmin", "ResetPassword", "GetPreview", "ChangePasswordOnBehalf", "SendTempPassword" }; // ACC-PW-1 (D-157): đổi mật khẩu hộ + gửi mật khẩu tạm qua bot
 
         /// <summary>
         /// D-78 (6): màn kỹ thuật chỉ admin / FIN-IT nhưng dữ liệu đọc ở màn khác – thao tác XEM được thêm bằng quyền xem các màn này
@@ -273,7 +274,7 @@ namespace AppDelicare.WebApi.Security
         private static PermissionAttribute WithLookup(PermissionAttribute p, string[] screens)
         {
             return screens.Length == 0 || p.Action != PermissionAction.View ? p
-                : new PermissionAttribute(p.ScreenId, p.Action) { OrActions = p.OrActions, OrScreens = [.. p.OrScreens, .. screens], AndScreens = p.AndScreens };
+                : new PermissionAttribute(p.ScreenId, p.Action) { OrActions = p.OrActions, OrScreens = [.. p.OrScreens, .. screens], AndScreens = p.AndScreens, OrGrants = p.OrGrants };
         }
 
         /// <summary>MENU-4.3: ghi dòng con = sửa chứng từ cha (Thêm dòng: Sửa hoặc Thêm; Xóa dòng: Sửa hoặc Xóa).</summary>

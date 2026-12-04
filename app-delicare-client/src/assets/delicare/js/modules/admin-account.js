@@ -3,7 +3,8 @@
  * - Tab Tài khoản: chip loại + lọc trạng thái / nhóm / đơn vị + tìm; cột Tên đăng nhập · Người dùng · Nhóm quyền · Truy cập gần nhất · Bot · Trạng thái · "Thao tác ▾"
  *   (Xem quyền hiệu lực · Đổi nhóm quyền · Đặt lại mật khẩu · Khóa / Mở khóa); chọn nhiều → Thêm nhóm · Bỏ nhóm · Khóa (SetGroupsMany / LockMany). Không Sửa / Xóa.
  * - Tab Chờ IT xử lý (User/GetPendingRequests): thẻ yêu cầu cấp / đổi nhóm / mở lại – Đổi nhóm & duyệt · Từ chối · Duyệt (ApprovalRequest/Decide – cùng engine).
- * - Tạo tài khoản: Cho nhân viên (User/CreateForEmployee – tên = mã NV) · Tài khoản hệ thống (quản trị) · Khách hàng (giai đoạn sau).
+ * - Tạo tài khoản (UI-6.55, D-150): hộp dùng chung APP.accountCreate (modules/account-create.js) – Cho nhân viên (ô tìm, tên gợi ý "tenhodem", nhóm theo khối) ·
+ *   Tài khoản hệ thống (quản trị, nhóm khối SYSTEM). Mọi hộp chọn nhóm dùng APP.groupPick (ẩn nhóm cũ LEGACY; nhóm SYSTEM chỉ quản trị).
  * Chế độ DEMO giữ màn cũ. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
@@ -24,7 +25,7 @@
       el.innerHTML = APP.header(f, canAdd ? `<button class="btn primary" id="acNew">${I('plus')} Tạo tài khoản</button>` : '', { noNote: true })
         + `<div id="acKpi" class="kpis"></div><div class="tabs c360-tabs mb"><button class="tab ${st.tab === 'list' ? 'active' : ''}" data-at="list">Tài khoản</button><button class="tab ${st.tab === 'pending' ? 'active' : ''}" data-at="pending">Chờ IT xử lý <span id="acPend"></span></button></div><div id="acBody"><div class="card panel small muted">Đang tải…</div></div>`;
       el.querySelectorAll('[data-at]').forEach(b => b.onclick = () => { st.tab = b.dataset.at; re(); });
-      const nb = el.querySelector('#acNew'); if (nb) nb.onclick = () => createDlg(admin, re);
+      const nb = el.querySelector('#acNew'); if (nb) nb.onclick = () => APP.accountCreate({ mode: 'create', onDone: re });
       Store.query('User/GetList', { type: st.type || null, status: st.status || null, groupId: st.group || null, organizationUnitId: st.unit || null, keyword: st.q || null, flag: st.flag || null }).then(x => {
         if (!el.isConnected) return;
         const d = (x.ok && x.data) || {};
@@ -49,7 +50,7 @@
   });
 
   function list(body, d, re, canEdit, admin) {
-    const rows = d.listItem || [], groups = Store.rows('UserGroup').filter(g => !g.IsDeleted).sort((a, b) => String(a.Name).localeCompare(String(b.Name)));
+    const rows = d.listItem || [], groups = Store.rows('UserGroup').filter(g => !g.IsDeleted && g.GroupBlock !== 'LEGACY').sort((a, b) => String(a.Name).localeCompare(String(b.Name)));
     const chip = (k, l) => `<button class="chip ${st.type === k ? 'active' : ''}" data-ty="${k}">${l}</button>`;
     body.innerHTML = `<div class="card panel"><div class="row-flex mb" style="gap:8px;flex-wrap:wrap">${chip('', 'Tất cả')}${chip('EMPLOYEE', 'Nhân viên')}${chip('SYSTEM', 'Hệ thống')}
       <select class="select" id="acSt" style="width:auto"><option value="">Mọi trạng thái</option>${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${st.status === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
@@ -75,11 +76,12 @@
       const ids = [...st.sel];
       if (k === 'clr') { st.sel.clear(); body.querySelectorAll('[data-ck]').forEach(c => { c.checked = false; }); return bar(); }
       if (k === 'lock') return UI.confirm(`Khóa <b>${U.num(ids.length)}</b> tài khoản? (bỏ qua tài khoản của bạn và quản trị cuối cùng)`, () => Store.act('User/LockMany', { json: { userIds: ids }, tables: ['User'] }).then(r => { if (r.ok) { done(r); } }), { ok: 'Khóa', danger: true });
+      let gp = null;
       UI.modal({ title: k === 'add' ? 'Thêm nhóm quyền' : 'Bỏ nhóm quyền', sub: `${U.num(ids.length)} tài khoản`, size: 'md',
-        body: `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px">${groups.map(g => `<label class="small"><input type="checkbox" data-g="${g.Id}"> ${esc(g.Name || '')}</label>`).join('')}</div>${k === 'rm' ? '<div class="small muted mt">Tài khoản sẽ hết nhóm nếu bỏ thì được giữ nguyên và liệt kê.</div>' : ''}`,
+        body: `<div id="bgP"></div>${k === 'rm' ? '<div class="small muted mt">Tài khoản sẽ hết nhóm nếu bỏ thì được giữ nguyên và liệt kê.</div>' : ''}`,
         foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="bgGo">Lưu</button>',
-        onMount: (m, close) => m.querySelector('#bgGo').onclick = () => { const g = [...m.querySelectorAll('[data-g]:checked')].map(x => x.dataset.g); if (!g.length) return UI.toast('Chọn nhóm quyền', 'err');
-          Store.act('User/SetGroupsMany', { json: k === 'add' ? { userIds: ids, addGroupIds: g } : { userIds: ids, removeGroupIds: g }, tables: ['UserClaim'] }).then(r => { if (r.ok) { close(); done(r); } }); } });
+        onMount: (m, close) => { gp = APP.groupPick.mount(m.querySelector('#bgP'), { value: 'id', open: true, withSystem: admin }); m.querySelector('#bgGo').onclick = () => { const g = gp.ids(); if (!g.length) return UI.toast('Chọn nhóm quyền', 'err');
+          Store.act('User/SetGroupsMany', { json: k === 'add' ? { userIds: ids, addGroupIds: g } : { userIds: ids, removeGroupIds: g }, tables: ['UserClaim'] }).then(r => { if (r.ok) { close(); done(r); } }); }; } });
     };
     const done = r => { const sk = (r.data && r.data.listSkipped) || []; UI.toast(esc(r.res && r.res.responseMessage || 'Đã cập nhật') + (sk.length ? '<br><span class="small">' + sk.slice(0, 4).map(esc).join('<br>') + '</span>' : ''), sk.length ? 'warn' : 'ok'); st.sel.clear(); re(); };
     body.querySelectorAll('[data-ck]').forEach(c => { c.onclick = e => e.stopPropagation(); c.onchange = () => { c.checked ? st.sel.add(c.dataset.ck) : st.sel.delete(c.dataset.ck); bar(); }; });
@@ -96,16 +98,81 @@
   }
   function ops(r, canEdit, admin, re) {
     const me = Store.user && Store.user.id === r.id;
-    const acts = [['eff', 'Xem quyền hiệu lực', true], ['grp', 'Đổi nhóm quyền', canEdit], ['reset', 'Đặt lại mật khẩu', admin], ['log', 'Lịch sử truy cập', true], ['lock', r.isActive ? 'Khóa' : 'Mở khóa', canEdit && !me]].filter(a => a[2]);
-    UI.modal({ title: esc(r.userName || ''), sub: esc(r.fullName || ''), size: 'sm', body: `<div class="grid">${acts.map(([k, l]) => `<button class="btn ${k === 'lock' && r.isActive ? 'danger' : ''}" data-a="${k}">${l}</button>`).join('')}</div>`,
+    // ACC-PW-1 (D-157 a): Đặt lại / Đổi mật khẩu hộ chỉ quản trị, không áp cho tài khoản đang đăng nhập; Đổi hộ chỉ khi đang dùng mật khẩu tạm còn hạn.
+    const acts = [['eff', 'Xem quyền hiệu lực', true], ['grp', 'Đổi nhóm quyền', canEdit], ['reset', 'Đặt lại mật khẩu', admin && !me, 'Cấp mật khẩu tạm 24 giờ'], ['onbehalf', 'Đổi mật khẩu hộ', admin && !me && r.tempPasswordActive, 'Tài khoản đang dùng mật khẩu tạm'], ['log', 'Lịch sử truy cập', true], ['lock', r.isActive ? 'Khóa' : 'Mở khóa', canEdit && !me]].filter(a => a[2]);
+    UI.modal({ title: esc(r.userName || ''), sub: esc(r.fullName || ''), size: 'sm', body: `<div class="grid">${acts.map(([k, l, , d]) => `<button class="btn ${k === 'lock' && r.isActive ? 'danger' : ''} ${d ? 'pw-act' : ''}" data-a="${k}">${l}${d ? `<small>${d}</small>` : ''}</button>`).join('')}</div>`,
       onMount: (m, close) => m.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { close(); run(b.dataset.a, r, re); }) });
+  }
+  // ---------------- ACC-PW-1 (D-157): Đặt lại mật khẩu → Đổi mật khẩu hộ ----------------
+  // Mật khẩu tạm chỉ giữ trong biến của hộp thoại đang mở (không lưu localStorage / sessionStorage), đóng hộp là mất.
+  const who = r => `<div class="pw-who"><span class="pw-av">${esc(((r.fullName || r.userName || '?').trim().split(/\s+/).slice(-2).map(w => w[0]).join('') || '?').toUpperCase())}</span><div style="min-width:0"><b class="ell">${esc(r.fullName || r.userName || '')}</b><div class="small muted ell">${esc([r.userName, r.positionName].filter(Boolean).join(' · '))} · ${r.botLinked ? 'bot đã liên kết' : 'chưa liên kết bot'}</div></div></div>`;
+  const hm = d => { const x = d instanceof Date ? d : new Date(d); return isNaN(x) ? '' : String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0'); };
+  const dmhm = d => { const x = new Date(d); return isNaN(x) ? '' : String(x.getDate()).padStart(2, '0') + '/' + String(x.getMonth() + 1).padStart(2, '0') + ' ' + hm(x); };
+  const randomPw = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', c = crypto.getRandomValues(new Uint32Array(12)); return [...c].map((v, i) => (i === 4 || i === 8 ? '-' : '') + a[v % a.length]).join(''); };
+  function pwReset(r, re) {
+    UI.confirm(`Đặt lại mật khẩu của <b>${esc(r.userName || '')}</b>? Mật khẩu hiện tại sẽ không dùng được nữa.`, () => A().getAct('User/ResetPassword', { id: r.id }).then(x => {
+      if (!x.ok) return;
+      const temp = typeof x.data === 'string' ? x.data : '', at = new Date(), exp = new Date(at.getTime() + 24 * 3600e3);
+      re && re();
+      if (!temp) { UI.toast('Đã đặt lại mật khẩu', 'ok'); return; }
+      UI.modal({ title: 'Đã đặt lại mật khẩu', size: 'sm', foot: false, body: `${who(r)}
+        <div class="pw-temp"><div class="small muted">Mật khẩu tạm – chỉ hiện một lần</div><div class="row-flex" style="gap:8px;align-items:center"><code class="pw-code" id="pwTemp">${esc(temp)}</code><button type="button" class="btn sm" id="pwCopy">Sao chép</button></div>
+        <div class="small muted mt">Hết hạn sau 24 giờ (${esc(dmhm(exp))}). Mật khẩu cũ không còn dùng được.</div></div>
+        <div class="pw-choice"><button type="button" class="pw-opt primary" id="pwNow"><b>Đổi mật khẩu hộ ngay</b><small>Người dùng đang ở đây, không tự đổi được</small></button>
+        <button type="button" class="pw-opt" id="pwBot" ${r.botLinked ? '' : 'disabled'}><b>Gửi qua bot</b><small>${r.botLinked ? 'Người dùng tự đăng nhập và đổi' : 'Chưa liên kết bot – đưa trực tiếp cho người dùng'}</small></button></div>`,
+        onMount: (m, close) => {
+          m.closest('.modal').classList.add('pw-modal');
+          m.querySelector('#pwCopy').onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(temp) : Promise.reject()).then(() => UI.toast('Đã sao chép mật khẩu tạm', 'ok'), () => UI.toast('Trình duyệt không cho sao chép – chọn và chép tay', 'warn'));
+          m.querySelector('#pwNow').onclick = () => { close(); pwOnBehalf(r, re, temp, at); };
+          m.querySelector('#pwBot').onclick = () => Store.act('User/SendTempPassword', { json: { id: r.id, tempPassword: temp } }).then(s => { if (s.ok) { UI.toast(esc((s.res && s.res.responseMessage) || 'Đã gửi qua bot'), 'ok'); close(); } });
+        },
+      });
+    }), { danger: true, ok: 'Đặt lại mật khẩu' });
+  }
+  /** temp có sẵn (vừa đặt lại) → tự điền; mở từ menu → admin phải nhập mật khẩu tạm. */
+  function pwOnBehalf(r, re, temp, at) {
+    UI.modal({ title: 'Đổi mật khẩu hộ', size: 'sm', foot: `<button class="btn" data-close>Quay lại</button><button class="btn primary" id="pwSave" disabled>Lưu mật khẩu mới</button>`, body: `${who(r)}
+      ${temp ? `<div class="notice ok small">Dùng mật khẩu tạm vừa đặt lại lúc ${esc(hm(at))} – đã tự điền.</div>` : `<div class="field"><label>Mật khẩu tạm <span class="req">*</span></label><input class="input" id="pwTmp" type="text" autocomplete="off" spellcheck="false" placeholder="Mật khẩu tạm đã cấp cho người dùng"><span class="small muted">Nhập sai 5 lần trong 15 phút → tạm khóa thao tác đổi hộ 15 phút.</span></div>`}
+      <div class="field"><label>Mật khẩu mới <span class="req">*</span></label><div class="row-flex" style="gap:6px;flex-wrap:nowrap"><input class="input" id="pwNew" type="password" autocomplete="new-password" style="flex:1;min-width:0"><button type="button" class="btn sm" id="pwShow">Hiện</button><button type="button" class="btn sm" id="pwGen">Tạo ngẫu nhiên</button></div>
+        <div class="pw-rules"><span data-rule="len">Từ 8 ký tự</span><span data-rule="user">Khác tên đăng nhập</span><span data-rule="temp">Khác mật khẩu tạm</span></div></div>
+      <div class="field"><label>Nhập lại mật khẩu mới <span class="req">*</span></label><input class="input" id="pwNew2" type="password" autocomplete="new-password"><span class="err hide" id="pwMis">Hai ô mật khẩu chưa khớp</span></div>
+      <label class="pw-force"><input type="checkbox" id="pwForce" checked><span><b>Bắt đổi lại khi đăng nhập lần đầu</b><small>Nên bật. Chỉ tắt khi người dùng không tự đổi được – quản trị sẽ biết mật khẩu này.</small></span></label>
+      <div class="small muted mt">Thao tác được ghi nhật ký.${r.botLinked ? ' Người dùng nhận tin báo qua bot.' : ''}</div>`,
+      onMount: (m, close) => {
+        m.closest('.modal').classList.add('pw-modal');
+        const $ = s => m.querySelector(s), tmp = () => temp || ($('#pwTmp') ? $('#pwTmp').value : '');
+        const check = () => {
+          const v = $('#pwNew').value, ok = { len: v.length >= 8, user: !!v && v.toLowerCase() !== String(r.userName || '').toLowerCase(), temp: !!v && v !== tmp() };
+          Object.entries(ok).forEach(([k, g]) => $(`[data-rule="${k}"]`).classList.toggle('ok', g));
+          const same = v === $('#pwNew2').value; $('#pwMis').classList.toggle('hide', same || !$('#pwNew2').value);
+          $('#pwSave').disabled = !(ok.len && ok.user && ok.temp && same && tmp());
+        };
+        m.querySelectorAll('input').forEach(i => i.oninput = check);
+        $('#pwShow').onclick = () => { const t = $('#pwNew').type === 'password' ? 'text' : 'password'; $('#pwNew').type = t; $('#pwNew2').type = t; $('#pwShow').textContent = t === 'text' ? 'Ẩn' : 'Hiện'; };
+        $('#pwGen').onclick = () => { const p = randomPw(); $('#pwNew').value = p; $('#pwNew2').value = p; $('#pwNew').type = $('#pwNew2').type = 'text'; $('#pwShow').textContent = 'Ẩn'; check(); };
+        $('#pwSave').onclick = () => {
+          const force = $('#pwForce').checked; $('#pwSave').disabled = true;
+          Store.act('User/ChangePasswordOnBehalf', { json: { id: r.id, tempPassword: tmp(), newPassword: $('#pwNew').value, requireChangeAtLogin: force } }).then(x => {
+            if (!x.ok) { check(); return; }
+            close(); temp = null; re && re();
+            const d = x.data || {};
+            UI.modal({ title: 'Đã đổi mật khẩu hộ', size: 'sm', foot: '<button class="btn primary" data-close>Xong</button>', body: `${who(r)}
+              <p>${esc(r.fullName || r.userName || '')} đăng nhập bằng mật khẩu mới.${d.requireChangeAtLogin ? ` Lần đăng nhập đầu sẽ được yêu cầu đổi lại${d.expires ? ' (hạn ' + esc(dmhm(d.expires)) + ')' : ''}.` : ''}</p>
+              <div class="small muted">Mật khẩu tạm đã hủy. Nhật ký: ${esc((Store.user && (Store.user.fullName || Store.user.userName)) || 'quản trị')} · ${esc(dmhm(new Date()))} · đổi hộ · bắt đổi lại: ${d.requireChangeAtLogin ? 'có' : 'không'}${d.notifiedByBot ? ' · đã báo người dùng qua bot' : ''}.</div>`,
+              onMount: mm => mm.closest('.modal').classList.add('pw-modal') });
+          });
+        };
+        check();
+      },
+    });
   }
   function run(k, r, re) {
     const name = esc(r.userName || ''), row = { Id: r.id, UserName: r.userName };
     if (k === 'eff' && A().openUserPermission) return A().openUserPermission(row);
     if (k === 'grp' && A().assignGroups) return Store.reload(['UserGroup']).then(() => A().assignGroups(row));
     if (k === 'log') return APP.go('adm-access-log?user=' + r.id);
-    if (k === 'reset') return UI.confirm(`Đặt lại mật khẩu của <b>${name}</b>? Mật khẩu hiện tại sẽ không dùng được nữa.`, () => A().getAct('User/ResetPassword', { id: r.id }).then(x => { if (!x.ok) return; const pw = typeof x.data === 'string' ? x.data : ''; if (pw && A().showTempPassword) A().showTempPassword(name, pw); else UI.toast('Đã đặt lại mật khẩu', 'ok'); }), { danger: true, ok: 'Đặt lại mật khẩu' });
+    if (k === 'reset') return pwReset(r, re);
+    if (k === 'onbehalf') return pwOnBehalf(r, re, null, null);
     if (k === 'lock') return UI.confirm(r.isActive ? `Khóa tài khoản <b>${name}</b>?` : `Mở khóa tài khoản <b>${name}</b>?`, () => A().getAct('User/SaveIsActive', { id: r.id }, { tables: ['User'] }).then(x => { if (x.ok) { UI.toast(r.isActive ? 'Đã khóa' : 'Đã mở khóa', 'ok'); re(); } }), { danger: r.isActive, ok: r.isActive ? 'Khóa' : 'Mở khóa' });
   }
   function detail(r, canEdit, admin, re) {
@@ -121,7 +188,7 @@
       if (!x.ok) { body.innerHTML = `<div class="card panel muted">${esc(x.message || 'Không tải được')}</div>`; return; }
       const rows = x.list || [];
       body.innerHTML = rows.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px">${rows.map(r => `<div class="card panel" style="margin:0"><div class="spread"><b>${esc(r.employeeName || '')}</b>${UI.tag(r.typeName || '', r.businessType === 'USER_ACCOUNT_CREATE' ? 'blue' : r.businessType === 'USER_ACCOUNT_REOPEN' ? 'green' : 'orange')}</div>
-        <div class="small muted">${esc([r.employeeCode, r.positionName, r.unitName].filter(Boolean).join(' · '))}</div><div class="small mt">Người gửi ${esc(r.requestedByName || '')} · ${U.dt(r.requestedAt)} · ${esc(r.requestNo || '')}</div>
+        <div class="small muted">${esc([r.employeeCode, r.positionName, r.unitName].filter(Boolean).join(' · '))}</div>${r.userName ? `<div class="small mt">Tên đăng nhập: <b class="mono">${esc(r.userName)}</b></div>` : ''}<div class="small mt">Người gửi ${esc(r.requestedByName || '')} · ${U.dt(r.requestedAt)} · ${esc(r.requestNo || '')}</div>
         <div class="small mt">${r.businessType === 'USER_ACCOUNT_GROUP' ? `Nhóm mới: ${(r.listGroup || []).map(g => UI.tag(gName(g), 'blue')).join(' ')}<br>Nhóm cũ: ${(r.listPreviousGroup || []).map(g => UI.tag(gName(g), '')).join(' ') || '–'}` : `Nhóm gợi ý: ${(r.listGroup || []).map(g => UI.tag(gName(g), 'blue')).join(' ') || '<span class="muted">chưa cấu hình</span>'}`}</div>
         ${r.businessType === 'USER_ACCOUNT_CREATE' && !r.botLinked ? '<div class="small warn mt">Chưa liên kết bot – IT xem mật khẩu tạm 1 lần sau khi duyệt.</div>' : ''}
         ${r.canApprove ? `<div class="row-flex mt" style="gap:6px"><button class="btn sm" data-chg="${r.approvalId}">Đổi nhóm & duyệt</button><button class="btn sm danger" data-rj="${r.approvalId}">Từ chối</button><button class="btn sm primary" data-ok="${r.approvalId}">${r.businessType === 'USER_ACCOUNT_CREATE' ? 'Duyệt & tạo' : 'Duyệt'}</button></div>` : '<div class="small muted mt">Bạn chỉ xem – không có quyền duyệt tài khoản.</div>'}</div>`).join('')}</div>` : '<div class="card panel empty">Không có yêu cầu tài khoản nào đang chờ.</div>';
@@ -130,46 +197,16 @@
         const pw = d.temporaryPassword || (d.result && d.result.temporaryPassword); if (pw && A().showTempPassword) A().showTempPassword(esc(d.userName || ''), pw); re(); });
       body.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => decide(b.dataset.ok, true));
       body.querySelectorAll('[data-rj]').forEach(b => b.onclick = () => UI.confirm('Từ chối yêu cầu tài khoản?', note => decide(b.dataset.rj, false, note), { ok: 'Từ chối', danger: true, input: 'Lý do', required: true }));
-      body.querySelectorAll('[data-chg]').forEach(b => b.onclick = () => { const r = rows.find(z => z.approvalId === b.dataset.chg), sel = new Set(r.listGroup || []), groups = Store.rows('UserGroup').filter(g => !g.IsDeleted);
-        UI.modal({ title: 'Đổi nhóm & duyệt – ' + esc(r.employeeName || ''), size: 'md', body: `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px">${groups.map(g => `<label class="small"><input type="checkbox" data-g="${esc(g.Code || g.Name || '')}" ${sel.has(g.Code || g.Name) || sel.has(g.Name) ? 'checked' : ''}> ${esc(g.Name || '')}</label>`).join('')}</div>`,
-          foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="cgGo">Duyệt với nhóm đã chọn</button>',
-          onMount: (m, close) => m.querySelector('#cgGo').onclick = () => { const g = [...m.querySelectorAll('[data-g]:checked')].map(x => x.dataset.g); if (!g.length) return UI.toast('Chọn ít nhất 1 nhóm', 'err'); close(); decide(r.approvalId, true, '', JSON.stringify({ Groups: g })); } }); });
+      // UI-6.55 (D-150 c, f): đổi tên đăng nhập (yêu cầu cấp tài khoản) + nhóm theo khối trước khi duyệt.
+      body.querySelectorAll('[data-chg]').forEach(b => b.onclick = () => { const r = rows.find(z => z.approvalId === b.dataset.chg), create = r.businessType === 'USER_ACCOUNT_CREATE'; let gp = null;
+        UI.modal({ title: 'Đổi nhóm & duyệt – ' + esc(r.employeeName || ''), size: 'md', body: `${create ? `<div class="field mb"><label for="cgU">Tên đăng nhập</label><input class="input mono" id="cgU" value="${esc(r.userName || '')}" style="max-width:240px"><span class="small" id="cgUm"></span></div>` : ''}<div class="field"><label>Nhóm quyền</label><div id="cgP"></div></div>`,
+          foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="cgGo">Duyệt với thay đổi</button>',
+          onMount: (m, close) => { gp = APP.groupPick.mount(m.querySelector('#cgP'), { selected: r.listGroup || [] });
+            const u = m.querySelector('#cgU'), um = m.querySelector('#cgUm'); let t;
+            if (u) u.oninput = () => { clearTimeout(t); t = setTimeout(() => Store.query('User/CheckUserName', { userName: u.value.trim().toLowerCase(), employeeId: r.employeeId }).then(x => { const c = x.data || {}; const same = u.value.trim().toLowerCase() === (r.userName || ''); um.className = 'small ' + (same || c.ok ? 'up' : 'bad'); um.textContent = same ? 'Giữ tên đề xuất' : c.message || ''; }), 300); };
+            m.querySelector('#cgGo').onclick = () => { const g = gp.codes(); if (!g.length) return UI.toast('Chọn ít nhất 1 nhóm', 'err'); const un = u ? u.value.trim().toLowerCase() : null; close(); decide(r.approvalId, true, '', JSON.stringify(un ? { Groups: g, UserName: un } : { Groups: g })); }; } }); });
     });
   }
-  function createDlg(admin, re) {
-    let kind = 'EMP';
-    UI.modal({ title: 'Tạo tài khoản', size: 'md', body: `<div class="seg mb" style="display:inline-flex">${[['EMP', 'Cho nhân viên'], ['SYS', 'Tài khoản hệ thống'], ['CUS', 'Khách hàng']].map(([k, l]) => `<button class="seg-b ${k === kind ? 'on' : ''}" data-k="${k}">${l}</button>`).join('')}</div><div id="cdB"></div>`,
-      foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="cdGo">Tạo & gửi mật khẩu</button>',
-      onMount: (m, close) => {
-        const body = m.querySelector('#cdB'), go = m.querySelector('#cdGo'); let submit = null;
-        const groups = Store.rows('UserGroup').filter(g => !g.IsDeleted).sort((a, b) => String(a.Name).localeCompare(String(b.Name)));
-        const chips = sel => `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:6px;max-height:220px;overflow:auto">${groups.map(g => `<label class="small"><input type="checkbox" data-g="${esc(g.Code || g.Name || '')}" ${sel.includes(g.Code || g.Name) ? 'checked' : ''}> ${esc(g.Name || '')}</label>`).join('')}</div>`;
-        const picked = () => [...body.querySelectorAll('[data-g]:checked')].map(x => x.dataset.g);
-        const draw = () => {
-          m.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === kind)); go.disabled = false;
-          if (kind === 'CUS') { body.innerHTML = '<div class="notice info">Tài khoản cho khách hàng (cổng khách hàng) – giai đoạn sau.</div>'; go.disabled = true; return; }
-          if (kind === 'SYS') {
-            if (!admin) { body.innerHTML = '<div class="notice warn">Chỉ quản trị tạo được tài khoản hệ thống.</div>'; go.disabled = true; return; }
-            body.innerHTML = `<div class="field"><label>Tên đăng nhập *</label><input class="input" id="sysU" placeholder="chữ thường, số, . _ -"></div><div class="field mt"><label>Mục đích *</label><input class="input" id="sysP" placeholder="vd. tích hợp máy chấm công"></div><div class="field mt"><label>Nhóm quyền *</label>${chips([])}</div>`;
-            submit = () => { const u = body.querySelector('#sysU').value.trim(), pp = body.querySelector('#sysP').value.trim(), g = picked(); if (!u) return UI.toast('Nhập tên đăng nhập', 'err'); if (pp.length < 3) return UI.toast('Nhập mục đích', 'err'); if (!g.length) return UI.toast('Chọn nhóm quyền', 'err');
-              const ids = groups.filter(x => g.includes(x.Name)).map(x => x.Id).join(',');
-              Store.act('Person/Insert', { form: { FullName: pp, UserName: u, ListUserGroupId: ids, IsActive: true }, tables: ['User', 'Person'], quiet: true }).then(r => { if (!r.ok) return UI.toast(esc(r.message || 'Không tạo được'), 'err'); close(); const pw = r.data && (r.data.tempPassword || r.data.temporaryPassword); if (pw && A().showTempPassword) A().showTempPassword(esc(u), pw); else UI.toast('Đã tạo tài khoản', 'ok'); re(); }); };
-            return;
-          }
-          const emps = Store.rows('Employee').filter(e => !e.IsDeleted && (e.Status || 'Active') === 'Active');
-          body.innerHTML = `<div class="field"><label>Nhân viên đang làm, chưa có tài khoản *</label><input class="input mb" id="emQ" placeholder="Gõ tên / mã để lọc"><select class="select" id="emS" size="6">${emps.map(e => `<option value="${e.Id}" data-code="${esc(e.Code || '')}" data-pos="${e.PositionId || ''}">${esc((e.FullName || '') + ' · ' + (e.Code || ''))}</option>`).join('')}</select></div><div class="field mt"><label>Tên đăng nhập</label><input class="input mono" id="emU" readonly placeholder="= mã nhân viên"></div><div class="field mt"><label>Nhóm quyền (gợi ý theo chức vụ)</label><div id="emG">${chips([])}</div></div><div class="small muted mt">Mật khẩu tạm gửi qua bot nếu nhân viên đã liên kết; chưa liên kết thì hiện cho bạn xem một lần.</div>`;
-          body.querySelector('#emQ').oninput = e => { const k = e.target.value.toLowerCase(); body.querySelectorAll('#emS option').forEach(o => { o.hidden = !o.textContent.toLowerCase().includes(k); }); };
-          body.querySelector('#emS').onchange = e => { const o = e.target.selectedOptions[0]; body.querySelector('#emU').value = (o.dataset.code || '').toLowerCase();
-            Store.query('Employee/GetPositionGroups').then(x => { const pos = Store.get('Position', o.dataset.pos), map = (x.ok && x.data) || {}, sug = pos ? (map[pos.Code] || map[String(pos.Code || '').toUpperCase()] || []) : []; body.querySelector('#emG').innerHTML = chips(sug); }); };
-          submit = () => { const id = body.querySelector('#emS').value; if (!id) return UI.toast('Chọn nhân viên', 'err'); const g = picked();
-            Store.act('User/CreateForEmployee', { json: { employeeId: id, groups: g.join(',') }, tables: ['User', 'Employee'], quiet: true }).then(r => { if (!r.ok) return UI.toast(esc(r.message || 'Không tạo được'), 'err'); close(); const d = r.data || {}; if (d.temporaryPassword && A().showTempPassword) A().showTempPassword(esc(d.userName || ''), d.temporaryPassword); else UI.toast(esc(r.res && r.res.responseMessage || 'Đã tạo tài khoản'), 'ok'); re(); }); };
-        };
-        m.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { kind = b.dataset.k; draw(); });
-        go.onclick = () => submit && submit();
-        draw();
-      } });
-  }
-
   // ---------- UI-6.49 (7): trang chi tiết tài khoản toàn màn (#/adm-user-detail?id=) – User/GetOverview, quyền theo adm-user ----------
   const D = APP.D360;
   if (D && D.page) {
@@ -186,7 +223,8 @@
           buttons: [
             { act: 'grp', icon: 'users', label: 'Đổi nhóm quyền', ok: canEdit, primary: true },
             { act: 'lock', icon: 'lock', label: a.isActive ? 'Khóa' : 'Mở khóa', ok: canEdit },
-            { act: 'reset', icon: 'key', label: 'Đặt lại mật khẩu', ok: !!admin },
+            { act: 'reset', icon: 'key', label: 'Đặt lại mật khẩu', ok: !!admin && !(Store.user && Store.user.id === a.id) },
+            { act: 'onbehalf', icon: 'key', label: 'Đổi mật khẩu hộ', ok: !!admin && !!a.tempPasswordActive && !(Store.user && Store.user.id === a.id) },
           ],
           more: [x.employeeId && D.can('adm-employee') ? '<button data-h="emp">Hồ sơ nhân viên</button>' : ''],
         };
@@ -223,7 +261,7 @@
       onAct: (act, x, id, reload) => {
         const a = x.account || {}, row = Object.assign({}, a, { id: a.id });
         if (act === 'emp' && x.employeeId) return APP.go('adm-employee-360?id=' + encodeURIComponent(x.employeeId));
-        if (act === 'grp' || act === 'lock' || act === 'reset') run(act, row, reload);
+        if (act === 'grp' || act === 'lock' || act === 'reset' || act === 'onbehalf') run(act, row, reload);
       },
     });
   }

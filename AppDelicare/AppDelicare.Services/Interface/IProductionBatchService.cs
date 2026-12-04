@@ -28,6 +28,10 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<ProductionBatchDetailModel>> FinishStage(AppDelicare.Model.Request.Custom.ProductionStageRequest request);
         public Task<IResult<ProductionStageBoardModel>> GetStageBoard(AppDelicare.Model.Request.Custom.ProductionStageBoardRequest request);
         public Task<IResult<MaterialIssueDetailModel>> CreateMaterialIssue(ProductionBatchIssueRequest request);
+        /// <summary>UI-6.56 (D-154): tab Nguyên liệu &amp; xuất kho.</summary>
+        public Task<IResult<BatchMaterialBoardModel>> GetMaterialBoard(Guid id);
+        public Task<IResult<BatchMaterialCostModel>> GetMaterialCost(Guid id);
+        public Task<IResult<BatchIssueShortageResult>> IssueShortage(BatchIssueShortageRequest request);
         public Task<IResult<ProductionBatchDetailModel>> Start(ProductionBatchStartRequest request);
         public Task<IResult<ProductionBatchDetailModel>> Finish(ProductionBatchFinishRequest request);
         public Task<IResult<ProductionBatchDetailModel>> Complete(AppDelicare.Model.Model.ProductionBatchCompleteRequest request);

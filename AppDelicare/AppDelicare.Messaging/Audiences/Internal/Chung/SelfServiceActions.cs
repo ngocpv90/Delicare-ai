@@ -14,9 +14,55 @@ namespace AppDelicare.Messaging.Audiences.Internal.Chung
     /// <c>BotChannel/EmployeeCheckIn|CheckOut</c>. Quy tắc ca / bán kính / chống trùng (ExternalEventId = update) nằm ở api. 📝 Đơn của tôi: danh sách đơn nghỉ / đổi ca.
     /// Lịch ca 7 ngày, xin nghỉ / đổi ca từng bước: BOT-1.5.
     /// </summary>
-    public sealed class SelfServiceActions(IBotChannelApi api, IDelicareApiClient web, UserTokenCache tokens, IChannelSender sender, TimeProvider time)
+    public sealed class SelfServiceActions(IBotChannelApi api, IDelicareApiClient web, UserTokenCache tokens, IChannelSender sender, TimeProvider time, AttendanceQrPending qrPending)
     {
         public const int MaxLocationAgeSeconds = 120;
+
+        /// <summary>
+        /// ATT-QR-1 (D-158 e): quét tờ QR chấm công → bot chào "Chấm Vào / Ra ca … tại &lt;trạm&gt;" + nhắc phím 📍 gửi vị trí; mã giữ 10 phút cho lần gửi vị trí kế tiếp
+        /// (chấm hình thức QR, cùng luật vị trí với web). Có tài khoản web → kiểm mã ngay (ResolveQr: sai / cũ → báo luôn); chỉ có EmployeeId → máy chủ kiểm khi chấm.
+        /// </summary>
+        public async Task QrStartAsync(BotActionContext ctx, string payload, CancellationToken ct)
+        {
+            string? token = AttendanceQrPending.TokenOf(payload);
+            if (token == null)
+            {
+                await SayAsync(ctx, "Mã QR không hợp lệ hoặc đã được thay – báo quản lý", ct);
+                return;
+            }
+            string station = token[..token.LastIndexOf('.')], what = "Chấm công";
+            if (ctx.Identity.HasWebAccount)
+            {
+                var (jwt, error) = await tokens.GetAsync(ctx.Bot, ctx.Event.FromId, ct);
+                if (jwt == null)
+                {
+                    await SayAsync(ctx, error ?? "Không lấy được quyền truy cập.", ct);
+                    return;
+                }
+                var r = await web.GetAsUserAsync<JsonElement>("api/AttendanceEvent/ResolveQr?code=" + Uri.EscapeDataString(token), jwt.Token, ct);
+                if (!r.IsOk)
+                {
+                    await SayAsync(ctx, r.ResponseMessage ?? "Mã QR không hợp lệ hoặc đã được thay – báo quản lý", ct);
+                    return;
+                }
+                station = Str(r.Data, null, "stationName") ?? station;
+                string? next = Str(r.Data, null, "nextAction");
+                if (next == null)
+                {
+                    await SayAsync(ctx, Str(r.Data, null, "message") ?? "Hiện không có ca để vào / ra.", ct);
+                    return;
+                }
+                string shift = Str(r.Data, null, "shiftName") ?? Str(r.Data, null, "shiftCode") ?? "";
+                what = (next == "checkOut" ? "Chấm Ra ca" : "Chấm Vào ca") + (shift.Length > 0 ? " " + shift : "")
+                    + (Str(r.Data, null, "plannedStart") != null ? $" ({Time(r.Data, "plannedStart")}–{Time(r.Data, "plannedEnd")})" : "");
+            }
+            qrPending.Set(ctx.Bot, ctx.Event.FromId, token, station);
+            await BotReply.SendAsync(sender, ctx.Bot, ctx.Event.ChatId, new NeutralMessage
+            {
+                Title = "📍 " + what + " tại " + station,
+                Lines = ["Bấm phím \"" + KeyboardBuilder.CheckIn + "\" ở bàn phím dưới để gửi vị trí hiện tại (trong 10 phút).", "Bật định vị – thiếu vị trí sẽ chờ quản lý xác nhận."],
+            }, AppDelicare.Messaging.Experience.PanelSession.Current != null ? null : KeyboardBuilder.MainMenu(), ct);
+        }
 
         public Task PromptLocationAsync(BotActionContext ctx, CancellationToken ct)
             => AppDelicare.Messaging.Experience.PanelSession.Current != null
@@ -40,6 +86,9 @@ namespace AppDelicare.Messaging.Audiences.Internal.Chung
             }
             string lat = e.Location.Latitude.ToString(CultureInfo.InvariantCulture), lng = e.Location.Longitude.ToString(CultureInfo.InvariantCulture);
             string eventId = $"TG:{ctx.Bot}:{e.UpdateId}";
+            // ATT-QR-1: vừa quét tờ QR (≤ 10 phút) → chấm hình thức QR kèm mã có chữ ký; không thì GPS như cũ.
+            var qr = qrPending.Take(ctx.Bot, e.FromId);
+            string channel = qr == null ? "GPS" : "QR";
             ApiResult<JsonElement> result;
             List<string> allowed;
             if (ctx.Identity.HasWebAccount)
@@ -63,7 +112,7 @@ namespace AppDelicare.Messaging.Audiences.Internal.Chung
                     await SayAsync(ctx, "Hiện không có ca để vào / ra.", ct);
                     return;
                 }
-                result = await web.PostFormAsUserAsync<JsonElement>(path, [new("Latitude", lat), new("Longitude", lng), new("SourceChannel", "GPS"), new("ExternalEventId", eventId)], token.Token, ct);
+                result = await web.PostFormAsUserAsync<JsonElement>(path, [new("Latitude", lat), new("Longitude", lng), new("SourceChannel", channel), new("QrCode", qr?.Token ?? ""), new("ExternalEventId", eventId)], token.Token, ct);
             }
             else
             {
@@ -84,13 +133,13 @@ namespace AppDelicare.Messaging.Audiences.Internal.Chung
                 result = await api.EmployeeCallAsync(action, new
                 {
                     botCode = ctx.Bot, externalUserId = e.FromId, displayName = e.DisplayName, latitude = e.Location.Latitude, longitude = e.Location.Longitude,
-                    sourceChannel = "GPS", externalEventId = eventId,
+                    sourceChannel = channel, qrCode = qr?.Token, externalEventId = eventId,
                 }, ct);
             }
             string verb = allowed.Contains("checkOut") ? "Ra ca" : "Vào ca";
             await BotReply.SendAsync(sender, ctx.Bot, e.ChatId, new NeutralMessage
             {
-                Title = result.IsOk ? "✅ " + verb : "⚠️ " + verb + " chưa được",
+                Title = (result.IsOk ? "✅ " + verb : "⚠️ " + verb + " chưa được") + (qr == null ? "" : " · " + qr.Value.Station),
                 Lines = [result.ResponseMessage ?? ""],
             }, ct: ct);
         }

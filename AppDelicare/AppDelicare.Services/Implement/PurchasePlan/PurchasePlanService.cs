@@ -344,7 +344,8 @@ namespace AppDelicare.Services.Implement.PurchasePlan
         public async Task<int> SendForRequestAsync(Guid purchaseRequestId)
         {
             var db = unitOfWork.DbContext;
-            var ids = await db.PurchaseOrder.AsNoTracking().Where(o => o.PurchaseRequestId == purchaseRequestId && !o.IsDeleted && o.Status == PurchaseOrderStatus.Approved).Select(o => o.Id).ToListAsync();
+            // PUR-MERGE-1: PO chứa dòng của đề nghị (kể cả PO gộp nhiều đề nghị cùng NCC + ngày giao).
+            var ids = (await PurchaseOrderMerge.LinksAsync(db, [purchaseRequestId])).Where(l => l.Status == PurchaseOrderStatus.Approved).Select(l => l.PurchaseOrderId).Distinct().ToList();
             int sent = 0;
             foreach (Guid id in ids)
             {

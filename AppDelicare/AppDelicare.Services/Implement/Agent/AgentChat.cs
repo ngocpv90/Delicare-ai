@@ -29,6 +29,14 @@ namespace AppDelicare.Services.Implement.Agent
         /// <summary>AI-22.3: màn người hỏi đang mở (nút "?" › Hỏi Vivi) – gửi kèm làm ngữ cảnh.</summary>
         public string? Screen { get; set; }
         public List<AgentChatTurn>? History { get; set; }
+        /// <summary>AI-26 (D-153 e): mã cuộc trò chuyện (khung nổi ↔ tab Chat dùng chung) – lưu kèm lượt để mở lại.</summary>
+        public string? Conv { get; set; }
+        /// <summary>AI-26: mã màn người hỏi đang xem (khung trợ lý nổi) + bản ghi đang mở + tên màn hiển thị.</summary>
+        public string? Route { get; set; }
+        public string? RecordId { get; set; }
+        public string? ScreenName { get; set; }
+        /// <summary>WEB (tab Chat) / PANEL (khung trợ lý nổi).</summary>
+        public string? Channel { get; set; }
     }
 
     public sealed class AgentChatReplyModel
@@ -36,6 +44,10 @@ namespace AppDelicare.Services.Implement.Agent
         public string Agent { get; set; } = string.Empty;
         public string Reply { get; set; } = string.Empty;
         public string CorrelationId { get; set; } = string.Empty;
+        /// <summary>AI-26: ok / nodata / deny / err (BUSINESS_RULES AI-26).</summary>
+        public string Result { get; set; } = "ok";
+        public string? Conv { get; set; }
+        public long Ms { get; set; }
     }
 
     /// <summary>
@@ -43,7 +55,7 @@ namespace AppDelicare.Services.Implement.Agent
     /// <c>Agent:HermesApiUrlByAgent:&lt;MÃ&gt;</c>; khóa Bearer ở biến môi trường <c>Agent:HermesApiKeyEnv</c>) kèm header <b>vé người hỏi</b> <c>X-On-Behalf-Of: web:&lt;userId&gt;:&lt;hạn unix&gt;:&lt;HMAC&gt;</c>
     /// (ký bằng khóa JWT của hệ thống, hạn 10 phút) – Hermes chuyển vé vào <c>X-On-Behalf-Of</c> khi gọi ToolGateway, cổng xác minh chữ ký + hạn rồi áp quyền agent ∩ người hỏi như bot.
     /// <c>user = user:&lt;id&gt;</c> để Hermes giữ lịch sử theo người dùng.
-    /// Hermes tắt / chưa cấu hình → thông báo tiếng Việt, không lỗi. Mỗi câu ghi 1 dòng IntegrationLog (OUT, agent_chat – không lưu nội dung câu hỏi).
+    /// Hermes tắt / chưa cấu hình → thông báo tiếng Việt, không lỗi. Mỗi câu ghi 1 dòng IntegrationLog (OUT, agent_chat) – AI-26 (D-153 d): kèm câu hỏi ≤ 300 ký tự, trích trả lời ≤ 700 (đã bỏ chi tiết kỹ thuật), kết quả, mã hội thoại, màn đang xem.
     /// </summary>
     public interface IAgentChatService
     {
@@ -89,13 +101,26 @@ namespace AppDelicare.Services.Implement.Agent
         }
     }
 
-    public sealed partial class AgentChatService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IOptionsMonitor<AgentOptions> options, IConfiguration configuration) : IAgentChatService
+    public sealed partial class AgentChatService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IOptionsMonitor<AgentOptions> options, IConfiguration configuration, IAgentCostService cost) : IAgentChatService
     {
         private static readonly HttpClient Http = new();
 
         /// <summary>AI-15: URL API server Hermes của container chứa agent (Agent:HermesApiUrlByAgent:&lt;MÃ&gt;), không có → Agent:HermesApiUrl (hermes-vivi).</summary>
+        /// AGENT-SUB-1: Agent:ModelAccess = Subscription (đã kiểm Development + localhost khi nạp cấu hình) → mọi agent đi cầu nối SDK trên máy (Agent:LocalSdkUrl).
         public static string? ChatUrl(AgentOptions o, string agent)
-            => o.HermesApiUrlByAgent.TryGetValue(agent, out var u) && !string.IsNullOrWhiteSpace(u) ? u : o.HermesApiUrl;
+            => AgentModelAccess.IsSubscription(o) ? o.LocalSdkUrl : o.HermesApiUrlByAgent.TryGetValue(agent, out var u) && !string.IsNullOrWhiteSpace(u) ? u : o.HermesApiUrl;
+
+        private static int? RowsOf(string? json)
+        {
+            try
+            {
+                return json != null && JsonDocument.Parse(json).RootElement is { ValueKind: JsonValueKind.Object } r && r.TryGetProperty("rows", out var v) && v.TryGetInt32(out int n) ? n : null;
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
 
         /// <summary>choices[0].message.content (chuẩn OpenAI); content dạng mảng phần → nối các phần text.</summary>
         public static string ReadReply(JsonElement root)
@@ -123,6 +148,16 @@ namespace AppDelicare.Services.Implement.Agent
             {
                 return Result<AgentChatReplyModel>.Fail("Nhập câu hỏi");
             }
+            string question = message;
+            string channel = request.Channel is "PANEL" ? "PANEL" : "WEB";
+            string? conv = request.Conv is { Length: > 0 and <= 40 } cv && cv.All(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_') ? cv : null;
+            string? route = request.Route is { Length: > 0 and <= 60 } rt ? rt.Trim() : null;
+            if (request.ScreenName is { Length: > 0 and <= 80 } sn && message.Length <= 1850)
+            {
+                // AI-26 (D-153 e): khung trợ lý nổi gửi kèm màn + bản ghi đang xem.
+                string rec = request.RecordId is { Length: > 0 and <= 60 } ri ? $" · bản ghi {ri.Trim()}" : string.Empty;
+                message = $"[Người hỏi đang xem màn {sn.Trim()}{rec}] " + message;
+            }
             if (request.Screen is { Length: > 0 and <= 80 } scr && message.Length <= 1900)
             {
                 message = $"[Người hỏi đang ở màn {scr} – trả lời theo Hướng dẫn sử dụng trong kho, nêu nguồn] " + message;
@@ -134,6 +169,11 @@ namespace AppDelicare.Services.Implement.Agent
             if (!o.Enabled)
             {
                 return Result<AgentChatReplyModel>.Fail("Trợ lý AI đang tắt (Agent:Enabled = false)");
+            }
+            if ((await cost.BudgetStateAsync()).Blocked)
+            {
+                // AI-25.7 (D-151 a): hết ngân sách tháng – Hỏi nhanh / bản tin mẫu / job không qua đây nên vẫn chạy.
+                return Result<AgentChatReplyModel>.Fail(AgentCostService.BlockedMessage);
             }
             var db = unitOfWork.DbContext;
             var bot = await (from b in db.BotConfiguration.AsNoTracking() join c in db.IntegrationChannel.AsNoTracking() on b.IntegrationChannelId equals c.Id
@@ -166,6 +206,10 @@ namespace AppDelicare.Services.Implement.Agent
                 };
                 msg.Headers.Add("X-On-Behalf-Of", ticket);
                 msg.Headers.Add("X-Agent-Code", agent);
+                if (!string.IsNullOrWhiteSpace(o.ChatModel))
+                {
+                    msg.Headers.Add("X-Delicare-Model", o.ChatModel.Trim()); // AI-25.7 (D-151 d): mô hình chat – Hermes đặt model.default cùng giá trị (HERMES_MODEL_DEFAULT)
+                }
                 if (Environment.GetEnvironmentVariable(o.HermesApiKeyEnv) is { Length: > 0 } key)
                 {
                     msg.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", key);
@@ -194,15 +238,23 @@ namespace AppDelicare.Services.Implement.Agent
                 error = ex is TaskCanceledException or OperationCanceledException ? "Hermes không phản hồi kịp" : "Không kết nối được Hermes";
                 Log.Warning(ex, "[AgentChat] {Agent}", agent);
             }
+            long ms = (long)(clock.Now - started).TotalMilliseconds;
+            // AI-26: lời gọi công cụ của lượt (ToolGateway ghi cùng CorrelationId) → phân loại kết quả + danh sách chức năng đã gọi.
+            var calls = await db.IntegrationLog.AsNoTracking().Where(l => !l.IsDeleted && l.DirectionCode == "IN" && l.CorrelationId == correlation)
+                .Select(l => new { l.OperationCode, l.LogStatus, l.HttpStatus, l.ErrorMessage }).ToListAsync();
+            var tools = calls.Select(c => (Tool: c.OperationCode ?? string.Empty, Status: c.LogStatus, Http: c.HttpStatus, Rows: RowsOf(c.ErrorMessage))).ToList();
+            string result = AgentQa.Classify(error != null, tools, error == null ? reply : null);
             db.IntegrationLog.Add(new IntegrationLog
             {
-                Id = Guid.NewGuid(), IntegrationChannelId = bot.ChannelId, DirectionCode = "OUT", OperationCode = "agent_chat", CorrelationId = correlation, RequestAt = started, ResponseAt = clock.Now,
+                Id = Guid.NewGuid(), IntegrationChannelId = bot.ChannelId, DirectionCode = "OUT", OperationCode = AgentQa.ChatOperation, CorrelationId = correlation, RequestAt = started, ResponseAt = clock.Now,
                 HttpStatus = status == 0 ? null : status, LogStatus = error == null ? "Succeeded" : "Failed", ErrorCode = "CHAT:" + agent,
-                ErrorMessage = JsonSerializer.Serialize(new { user = actor.UserId, chars = message.Length, error }), CreatedDate = clock.Now, CreatedBy = actor.UserId, IsDeleted = false,
+                ErrorMessage = AgentQa.ChatJson(actor.UserId, message.Length, error, question, error == null ? reply : null, conv, ms, result,
+                    tools.Select(t => t.Tool).Where(t => t is not ("ping" or "bao_chi_phi")), route, channel),
+                CreatedDate = clock.Now, CreatedBy = actor.UserId, IsDeleted = false,
             });
             await db.SaveChangesAsync();
             return error == null
-                ? Result<AgentChatReplyModel>.Success(new AgentChatReplyModel { Agent = agent, Reply = reply, CorrelationId = correlation }, "OK")
+                ? Result<AgentChatReplyModel>.Success(new AgentChatReplyModel { Agent = agent, Reply = reply, CorrelationId = correlation, Result = result, Conv = conv, Ms = ms }, "OK")
                 : Result<AgentChatReplyModel>.Fail($"Trợ lý {agent} đang bận / không phản hồi ({error}) – thử lại sau ít phút");
         }
     }

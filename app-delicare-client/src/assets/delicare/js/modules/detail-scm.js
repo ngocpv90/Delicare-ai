@@ -56,9 +56,10 @@
       const d = o.detail || {}, po = d.purchaseOrder || {}, acts = d.allowedActions || [], edit = D.can('scm-po', 'edit');
       return {
         title: 'Đơn mua ' + (po.purchaseOrderNumber || ''), no: po.purchaseOrderNumber, avatar: 'PO', avatarCls: 'biz',
-        tags: [badge('PurchaseOrder', po.status), d.needsDirectorApproval ? UI.tag('Giám đốc duyệt', 'orange') : ''],
+        tags: [badge('PurchaseOrder', po.status), d.needsDirectorApproval ? UI.tag('Giám đốc duyệt', 'orange') : '', d.supplementOf ? UI.tag('Đơn bổ sung cho ' + esc(d.supplementOf), 'orange') : '',
+          (d.listSourceRequestNumber || []).length > 1 ? UI.tag('Gộp ' + d.listSourceRequestNumber.length + ' đề nghị', 'blue') : ''],
         meta: [esc(d.supplierName || ''), po.orderDate && 'Đặt ' + D.dmy(po.orderDate), (po.expectedDeliveryDate || po.expectedDate) && 'Giao dự kiến ' + esc(U.dt(po.expectedDeliveryDate || po.expectedDate)),
-          d.purchaseRequestNumber && 'Từ đề nghị ' + link('PurchaseRequest', po.purchaseRequestId, d.purchaseRequestNumber)],
+          (d.listSourceRequestNumber || []).length > 1 ? 'Từ đề nghị ' + esc(d.listSourceRequestNumber.join(', ')) : d.purchaseRequestNumber && 'Từ đề nghị ' + link('PurchaseRequest', po.purchaseRequestId, d.purchaseRequestNumber)],
         steps: D.stepsOf(PO_FLOW, po.status, ['Cancelled'], s => st('PurchaseOrder', s)),
         buttons: [
           { act: 'receive', icon: 'package', label: 'Nhận hàng', ok: edit && acts.includes('receive'), primary: true },
@@ -83,7 +84,8 @@
       box.innerHTML = warns(d.listWarning) + D.split(
         D.block('Thông tin đơn', D.kv([['Số PO', esc(po.purchaseOrderNumber || '')], ['Nhà cung cấp', esc([d.supplierCode, d.supplierName].filter(Boolean).join(' – '))],
           ['Điện thoại', esc(d.supplierPhone || '')], ['Địa chỉ', esc(d.supplierAddress || '')], ['Ngày đặt', D.dmy(po.orderDate)],
-          ['Giao dự kiến', esc(U.dt(po.expectedDeliveryDate || po.expectedDate) || '')], ['Đề nghị mua', d.purchaseRequestNumber ? link('PurchaseRequest', po.purchaseRequestId, d.purchaseRequestNumber) : ''],
+          ['Giao dự kiến', esc(U.dt(po.expectedDeliveryDate || po.expectedDate) || '')], ['Đề nghị mua', (d.listSourceRequestNumber || []).length > 1 ? esc(d.listSourceRequestNumber.join(', ')) + ' <span class="small muted">(gộp cùng NCC + ngày giao)</span>' : d.purchaseRequestNumber ? link('PurchaseRequest', po.purchaseRequestId, d.purchaseRequestNumber) : ''],
+          ...(d.supplementOf ? [['Đơn bổ sung cho', esc(d.supplementOf) + ' <span class="small muted">(đơn gốc đã gửi NCC – gửi riêng)</span>']] : []),
           ['Trạng thái', esc(d.statusName || st('PurchaseOrder', po.status))], ['Mức duyệt', d.needsDirectorApproval ? 'Giám đốc (vượt ngưỡng)' : 'Quản lý mua hàng'],
           ['Tổng chưa VAT', U.money(d.subtotalAmount || 0)], ['Tiền VAT', U.money(d.vatAmount || 0)], ['Tổng gồm VAT', `<b>${U.money(d.totalAmountInclVat || 0)}</b>`], ['Ghi chú', esc(po.note || '')]])),
         D.block('Dòng hàng', (d.listLine || []).length ? poLines(d.listLine.slice(0, 8)) + (d.listLine.length > 8 ? `<div class="small muted mt">… và ${d.listLine.length - 8} dòng khác – xem tab Dòng hàng.</div>` : '') : D.none)
@@ -146,6 +148,7 @@
           { act: 'post', icon: 'check', label: 'Ghi sổ nhập kho', ok: edit && acts.includes('post'), primary: true },
           { act: 'qc', icon: 'shield', label: 'Mở phiếu QC', ok: gr.status === 'QCPending' && D.can('qc-inspection'), primary: true },
           { act: 'print', icon: 'export', label: 'In phiếu', ok: ['Accepted', 'PartiallyAccepted', 'Rejected', 'Posted'].includes(gr.status) },
+          { act: 'labels', icon: 'lot', label: 'In tem lô', ok: !!APP.lotLabels && (d.listLine || []).some(l => l.materialLotId) && (D.can('scm-gr', 'print') || D.can('scm-lot', 'print')) }, // LOT-TAG-1 (D-152 d)
           { act: 'supplierReturn', icon: 'down', label: 'Trả hàng NCC', ok: gr.status === 'Posted' && D.can('scm-supplier-return', 'add') }, // ACC-5
         ],
         more: [edit && acts.includes('cancel') ? `<button data-h="cancel">Hủy phiếu nhập</button>` : ''],
@@ -180,7 +183,9 @@
         ]);
       } },
     ],
-    onAct: (act, o) => { if (act === 'supplierReturn') { const g = (o.detail || {}).goodsReceipt || {}; APP.go('scm-supplier-return?find=' + encodeURIComponent(g.receiptNumber || '')); return; } const A = APP.scmGr; if (A && A[act]) A[act](grRef(o.detail || {})); },
+    onAct: (act, o) => {
+      if (act === 'labels') { const seen = {}; return APP.lotLabels(((o.detail || {}).listLine || []).filter(l => l.materialLotId && !seen[l.materialLotId] && (seen[l.materialLotId] = 1)).map(l => ({ id: l.materialLotId, lotNumber: l.lotNumber, ingredientName: l.ingredientName, expiryDate: l.expiryDate }))); }
+      if (act === 'supplierReturn') { const g = (o.detail || {}).goodsReceipt || {}; APP.go('scm-supplier-return?find=' + encodeURIComponent(g.receiptNumber || '')); return; } const A = APP.scmGr; if (A && A[act]) A[act](grRef(o.detail || {})); },
   });
 
   // ================= Đề nghị mua =================
@@ -259,6 +264,9 @@
         meta: [link('Ingredient', l.ingredientId, o.ingredientName), esc(o.supplierName || ''), l.receivedDate && 'Nhận ' + D.dmy(l.receivedDate), l.expiryDate && 'HSD ' + D.dmy(l.expiryDate)],
         buttons: [
           { act: 'trace', icon: 'link', label: 'Truy xuất', ok: true, primary: true },
+          // LOT-TAG-1 (D-152 d, e): in lại tem; mở từ QR trên điện thoại khi đang soạn phiếu xuất → quét lô vào phiếu.
+          { act: 'scanIssue', icon: 'check', label: 'Quét vào phiếu ' + ((APP.lotActiveIssue && APP.lotActiveIssue()) || {}).no, ok: !!(APP.lotActiveIssue && APP.lotActiveIssue()) && D.can('scm-issue', 'edit') && l.status === 'Available', primary: true },
+          { act: 'labels', icon: 'lot', label: 'In tem', ok: !!APP.lotLabels && (D.can('scm-lot', 'print') || D.can('scm-gr', 'print')) },
           { act: 'hold', icon: 'alert', label: 'Tạm giữ', ok: canQa && l.status === 'Available' },
           { act: 'release', icon: 'check', label: 'Mở tạm giữ', ok: canQa && l.status === 'OnHold' },
           { act: 'supplierReturn', icon: 'down', label: 'Trả hàng NCC', ok: (o.onHandQuantity || 0) > 0 && !!l.supplierId && D.can('scm-supplier-return', 'add') }, // ACC-5
@@ -291,6 +299,8 @@
     onAct: (act, o, id) => {
       const l = o.lot || {}, A = APP.scmLot; if (!A) return;
       if (act === 'trace') A.trace(id);
+      else if (act === 'labels') APP.lotLabels([{ id, lotNumber: l.lotNumber || l.lotNo, ingredientName: o.ingredientName, expiryDate: l.expiryDate }]);
+      else if (act === 'scanIssue') APP.lotScanToActive(l.lotNumber || l.lotNo || id, () => APP.refresh());
       else if (act === 'supplierReturn') APP.go('scm-supplier-return?find=' + encodeURIComponent(l.lotNumber || l.lotNo || ''));
       else if (A[act]) A[act]({ Id: id, LotNumber: l.lotNumber || l.lotNo });
     },

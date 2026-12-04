@@ -176,6 +176,7 @@
               const d = (r.res && r.res.data) || r.data || {}, w = d.listWarning || [];
               UI.toast(esc((r.res && r.res.responseMessage) || 'Đã nhận hàng') + (d.issueCount ? '<br>Dòng thiếu / không đạt → đã lập sự cố nhà cung cấp' : '') + (w.length ? '<br><span class="small">' + w.slice(0, 6).map(esc).join('<br>') + '</span>' : ''), w.length || d.issueCount ? 'warn' : 'ok');
               close(); APP.refresh();
+              if (APP.lotLabelsAfterReceive) APP.lotLabelsAfterReceive(d.listReceipt || []); // LOT-TAG-1 (D-152 d)
             });
           };
         },

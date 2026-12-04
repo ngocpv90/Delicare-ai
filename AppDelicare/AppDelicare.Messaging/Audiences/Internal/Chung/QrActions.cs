@@ -9,10 +9,13 @@ namespace AppDelicare.Messaging.Audiences.Internal.Chung
     /// <c>LOC_&lt;mã&gt;</c> kệ / vị trí kho → tồn theo lô, lô cận date; <c>CLEAN</c> khu vệ sinh hộp khay → lô vệ sinh hôm nay.
     /// Mã: <c>[A-Za-z0-9_-]</c>, ≤ 50 ký tự (tham số start ≤ 64). Người chưa liên kết quét → đăng ký trước (OnboardingActions).
     /// </summary>
-    public sealed class QrActions(BepActions bep, GiaoVanActions giaoVan, XemNhanhActions xem, ThaoTacActions thaoTac)
+    public sealed class QrActions(BepActions bep, GiaoVanActions giaoVan, XemNhanhActions xem, ThaoTacActions thaoTac, SelfServiceActions self)
     {
         public const string Clean = "CLEAN";
-        private static readonly string[] Prefixes = ["LINE_", "VEH_", "LOC_", Doc];
+        /// <summary>ATT-QR-1 (D-158 e): tờ QR chấm công – <c>CC_&lt;chữ ký 16&gt;&lt;mã trạm&gt;</c> (máy chủ kiểm chữ ký + lần in khi chấm).</summary>
+        public const string Cc = "CC_";
+        public const int CcSignatureLength = 16;
+        private static readonly string[] Prefixes = ["LINE_", "VEH_", "LOC_", Doc, Cc];
         /// <summary>BOT-1.7d: QR in trên phiếu – <c>DOC_&lt;GR | MI | SC | DO | POD | RC&gt;_&lt;Id N&gt;</c> (mã loại = PrintService.QrCodes).</summary>
         public const string Doc = "DOC_";
         private static readonly string[] DocTypes = ["GR", "MI", "SC", "DO", "POD", "RC", "PO" /* UI-6.50 (D-132 h): đơn mua → nhận hàng theo NCC */];
@@ -34,7 +37,8 @@ namespace AppDelicare.Messaging.Audiences.Internal.Chung
                 if (arg.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
                 {
                     string code = arg[prefix.Length..];
-                    bool ok = code.Length is > 0 and <= 50 && code.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_') && (prefix != Doc || DocOf(code) != null);
+                    int max = prefix == Cc ? CcSignatureLength + 45 : 50, min = prefix == Cc ? CcSignatureLength + 1 : 1;
+                    bool ok = code.Length >= min && code.Length <= max && code.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_') && (prefix != Doc || DocOf(code) != null);
                     return ok ? (prefix, code) : null;
                 }
             }
@@ -67,6 +71,7 @@ namespace AppDelicare.Messaging.Audiences.Internal.Chung
             (Doc, var code) when DocOf(code) is { Type: "PO" } po => ReceiveOrViewAsync(ctx, po.Id, ct),
             (Doc, var code) when DocOf(code) is { } doc => xem.DocumentAsync(ctx, doc.Type, doc.Id, ct),
             (Clean, _) => xem.CleaningTodayAsync(ctx, ct),
+            (Cc, var code) => self.QrStartAsync(ctx, code, ct),
             _ => Task.CompletedTask,
         };
     }

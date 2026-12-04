@@ -1,7 +1,7 @@
 ---
-screens: [hr-my, ai-tasks, sal-retail-order, menu-menu, menu-recipe, menu-dish, scm-issue, scm-inv-balance, prod-plan, prod-batch, prod-waste, qc-checklist-result, qc-temperature, qc-cleaning, qc-checklist, log-packing-order, log-packaging-type, log-packaging-norm, hr-shift-assign, hr-attendance, hr-leave, hr-shift, prod-line, knowledge, knowledge?folder=30, knowledge?folder=45, knowledge?folder=50, knowledge?folder=70, knowledge?folder=80, knowledge?folder=99, knowledge?folder=15, knowledge?folder=80-hdsd]
+screens: [cost-meal, hr-my, ai-tasks, sal-retail-order, menu-menu, menu-recipe, menu-dish, scm-issue, scm-inv-balance, prod-plan, prod-batch, prod-waste, qc-checklist-result, qc-temperature, qc-cleaning, qc-checklist, log-packing-order, log-packaging-type, log-packaging-norm, hr-shift-assign, hr-attendance, hr-leave, hr-shift, prod-line, knowledge, knowledge?folder=30, knowledge?folder=45, knowledge?folder=50, knowledge?folder=70, knowledge?folder=80, knowledge?folder=99, knowledge?folder=15, knowledge?folder=80-hdsd]
 roles: [OPS-KIT, OPS-MNT]
-updated: 2026-11-28
+updated: 2026-12-04
 ---
 # 07 – Bếp trung tâm / sản xuất
 
@@ -91,6 +91,22 @@ Màn **Mẻ nấu** xem **một ngày** (◀ ngày ▶ hoặc chọn ngày) và 
 
 **Trang chi tiết mẻ (UI-6):** chế độ dữ liệu thật, bấm thẻ mẻ → trang `#/prod-batch-detail?id=…` thay ngăn chi tiết: thanh bước Kế hoạch → Đang nấu → Chờ QC → Đạt → Đã đóng gói (Không đạt: đỏ); nút theo trạng thái như bảng 4.2 (**Bắt đầu nấu**, **Kết thúc nấu → Chờ QC**, **Ghi sản lượng**, **Ghi lưu mẫu**, **QC: Đạt / Tạm giữ / Loại mẻ**, **Tạo lệnh đóng gói**; ⋯ → Ghi hao hụt, In phiếu sản xuất, Mở lệnh sản xuất); 4 chỉ số Sản lượng, Nhiệt độ lõi (so ngưỡng), Công đoạn (xong / tổng), Hao hụt. Tổng quan: thông tin mẻ (lệnh, kế hoạch, ngày, ca, dây chuyền, công thức khóa, giờ), điều kiện còn thiếu, an toàn thực phẩm, nguyên liệu theo định lượng. Tab **QC & an toàn** (nhiệt độ lõi từng lần đo + khắc phục, lưu mẫu), **Công đoạn** (Bắt đầu / Xong), **Nguyên liệu & xuất kho**. "← Danh sách" quay lại đúng bộ lọc / trang / vị trí cuộn; Ctrl + bấm hoặc chuột giữa → mở tab mới; tab chung **Chứng từ liên quan / Tài liệu / Lịch sử**. Quyền = quyền xem màn danh sách. Chế độ DEMO vẫn mở ngăn chi tiết.
 
+**Tab Nguyên liệu & xuất kho của mẻ (UI-6.56):**
+- **Đầu tab:** dòng tóm tắt "Đã nhận đủ n / N nguyên liệu – còn … thiếu, … chờ ghi sổ", thanh tiến độ (xanh lá = đủ, xanh dương = trong phiếu nháp, đỏ = thiếu) và chip lọc **Tất cả / Cần xử lý / Lệch FEFO / Đủ**.
+- **Bảng nguyên liệu:** **Cần** và **Đã xuất** cùng tính theo **đơn vị kho** của nguyên liệu (tự quy đổi từ đơn vị công thức). Cần đã cộng hao hụt sơ chế.
+  - Dòng có vấn đề nằm trên cùng, theo thứ tự Thiếu → Chưa xuất → Thiếu quy đổi → Phiếu nháp → Lệch FEFO → Dư → Đủ.
+  - **Đủ** nghĩa là đã xuất trong khoảng ± 2 % so với Cần (cấu hình `BusinessRules:MaterialIssueTolerancePercent`).
+  - Nguyên liệu tính theo cái / quả được làm tròn lên số nguyên và không bao giờ báo Dư.
+- **Xem lô:** bấm một dòng để xem lô đã xuất: mã lô (bấm để mở trang lô), nhà cung cấp, ngày nhận, HSD, số lượng, phiếu xuất và kết quả quét tem (✓ Đúng lô / ⚠ Lệch FEFO kèm lý do / Chưa quét). Nguyên liệu chưa xuất thì hiện lô gợi ý theo hạn dùng sớm nhất.
+- **Xuất phần còn thiếu:** dùng được khi mẻ ở trạng thái Kế hoạch hoặc Đang nấu.
+  - Hộp thoại liệt kê các nguyên liệu Thiếu / Chưa xuất, kèm số đề xuất mà bạn sửa được.
+  - Hệ thống tạo **mỗi kho 1 phiếu xuất nháp** và tự chọn lô theo hạn dùng. Phiếu **không tự ghi sổ**: thủ kho quét tem rồi ghi sổ.
+  - Nguyên liệu đã nằm trong một phiếu nháp thì không tạo trùng; khi đó dùng **Ghi sổ phiếu nháp**, nút này mở phiếu.
+  - Cần quyền **Sửa** ở Mẻ nấu, hoặc quyền **Thêm** ở Xuất kho.
+- **In phiếu lĩnh:** in danh sách nguyên liệu (kho, cần, đã xuất, còn thiếu, lô) kèm chỗ ký của bếp và thủ kho.
+- **Cột phải:** liệt kê các phiếu xuất của mẻ (người ghi sổ, hoặc "chờ thủ kho"). Khối **Chi phí nguyên liệu** gồm: đã xuất = số xuất × đơn giá lô, theo suất, so với giá thành chuẩn, kèm lý do chênh. Mẻ chưa xuất thì hiện số **dự kiến**. Khối này chỉ hiện với người có quyền xem **Giá vốn**.
+- **Trên điện thoại:** mỗi nguyên liệu là một thẻ dọc; bấm thẻ để xem lô.
+
 ### 4.2 Chạy một mẻ
 | Trạng thái mẻ | Nút | Thao tác |
 |---|---|---|
@@ -146,6 +162,10 @@ Xem `06_QC_ATTP.md` mục 4.3, 4.4, 4.6.
 | Mẻ có tiêu chí ATTP trọng yếu chưa đạt | QA kiểm lại tiêu chí sau khắc phục |
 | Cảnh báo: mẻ … chưa có phiếu xuất nguyên liệu đã ghi sổ | Báo kho xuất nguyên liệu |
 | Đang tải dữ liệu mẻ – thử lại sau giây lát | Bấm lại sau vài giây |
+| Thiếu quy đổi đơn vị … → … – khai báo ở Đơn vị tính | Danh mục **Đơn vị tính** → thêm quy đổi giữa đơn vị công thức và đơn vị kho của nguyên liệu |
+| …: đã có trong phiếu nháp PX-… – ghi sổ phiếu đó | Mở phiếu nháp (**Ghi sổ phiếu nháp**) – thủ kho quét tem, ghi sổ |
+| Mẻ … đang … – không xuất thêm nguyên liệu | Mẻ đã qua Đang nấu (Chờ QC / Đạt / Hủy…) – chỉ xem |
+| …: chưa xác định kho xuất – chọn kho | Nguyên liệu không còn tồn ở kho nào – nhập kho / chuyển kho trước |
 
 ## 7. Trên bot Telegram
 

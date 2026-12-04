@@ -264,11 +264,8 @@ namespace AppDelicare.Services.Implement
                               select new { l.IngredientId, l.Quantity, Unit = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, Date = l.RequiredDate ?? p.RequiredDate ?? p.RequestDate, PrId = p.Id, p.Status })
                 .ToListAsync();
             var approvedIds = rows.Where(r => r.Status == PurchaseRequestStatus.Approved).Select(r => r.PrId).Distinct().ToList();
-            var onPo = approvedIds.Count == 0 ? [] : await (from ol in db.PurchaseOrderLine.AsNoTracking()
-                                                            join o in db.PurchaseOrder.AsNoTracking() on ol.PurchaseOrderId equals o.Id
-                                                            where !ol.IsDeleted && !o.IsDeleted && o.PurchaseRequestId != null && approvedIds.Contains(o.PurchaseRequestId.Value) && o.Status != PurchaseOrderStatus.Cancelled
-                                                            select new { PrId = o.PurchaseRequestId!.Value, ol.IngredientId }).Distinct().ToListAsync();
-            var covered = onPo.Select(x => (x.PrId, x.IngredientId)).ToHashSet();
+            // PUR-MERGE-1 (D-152 b): dòng PO thuộc đề nghị theo thẻ nguồn trên dòng (PO gộp) hoặc đầu PO.
+            var covered = (await PurchaseOrderMerge.LinksAsync(db, approvedIds)).Select(x => (x.PurchaseRequestId, x.IngredientId)).ToHashSet();
             return [.. rows.Where(r => !covered.Contains((r.PrId, r.IngredientId))).Select(r => (r.IngredientId, r.Quantity, r.Unit, r.Date, r.PrId))];
         }
 

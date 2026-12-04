@@ -26,6 +26,12 @@
 	<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
 
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // LOT-TAG-1 (D-152 e): QR trên tem lô chứa <web>/l/<mã lô> → mở trang lô trong ứng dụng (định tuyến bằng #).
+    (function () { var m = /^\/l\/([^\/?#]+)\/?$/.exec(location.pathname); if (m) location.replace('/#/quan-tri/l/' + m[1]); })();
+    // ATT-QR-1 (D-158 b): QR chấm công <web>/cc/<mã trạm>.<chữ ký> → trang chấm công công khai.
+    (function () { var m = /^\/cc\/([A-Za-z0-9_.-]+)\/?$/.exec(location.pathname); if (m) location.replace('/#/cc/' + m[1]); })();
+  </script>
 </head>
 <body data-typography="poppins" data-theme-version="light" data-layout="vertical" data-nav-headerbg="color_1" data-headerbg="color_1" data-sidebar-style="full" data-sidebarbg="color_1" data-sidebar-position="fixed" data-header-position="fixed" data-container="wide" data-primary="color_9" data-secondary="color_1">
   <app-root></app-root>

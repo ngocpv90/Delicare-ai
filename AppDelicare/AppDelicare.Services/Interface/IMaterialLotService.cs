@@ -27,5 +27,11 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<MaterialLot>> Release(MaterialLotHoldRequest request);
         /// <summary>BE2.4 (spec 7.5 LotExpiryJob – D-45 thao tác tay): lô hết hạn → Hết hạn + bút toán WASTE toàn bộ tồn; lô sắp hết hạn → cảnh báo.</summary>
         public Task<IResult<AppDelicare.Model.Model.LotExpiryResultModel>> ProcessExpired(MaterialLotExpireRequest request);
+        /// <summary>LOT-TAG-1 (D-152 e): tra lô theo mã / link QR.</summary>
+        public Task<IResult<AppDelicare.Model.Model.LotCodeModel>> GetByCode(string? code);
+        /// <summary>LOT-TAG-1 (D-152 c, d): nội dung tem lô (xem trước).</summary>
+        public Task<IResult<List<AppDelicare.Model.Model.LotLabelModel>>> GetLabels(AppDelicare.Model.Model.LotLabelRequest request);
+        /// <summary>LOT-TAG-1 (D-152 c, d): PDF tem lô 50 × 30 mm.</summary>
+        public Task<IResult<AppDelicare.Model.Model.FileContentModel>> PrintLabels(AppDelicare.Model.Model.LotLabelRequest request);
     }
 }

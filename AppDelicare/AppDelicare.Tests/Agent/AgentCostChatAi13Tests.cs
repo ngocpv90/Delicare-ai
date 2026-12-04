@@ -79,7 +79,7 @@ namespace AppDelicare.Tests.Agent
         }
 
         /// <summary>Hermes giả (API server kiểu OpenAI): nhận 1 yêu cầu HTTP, ghi lại nguyên yêu cầu (header + thân), trả choices[0].message.content.</summary>
-        private static (int Port, Task<string> Body) FakeHermes(string reply)
+        internal static (int Port, Task<string> Body) FakeHermes(string reply)
         {
             var listener = new TcpListener(IPAddress.Loopback, 0);
             listener.Start();

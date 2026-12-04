@@ -49,6 +49,7 @@ const SCRIPTS = [
   'modules/detail-scm.js', // UI-6B
   'modules/detail-sales.js', // UI-6A: đơn đặt suất, hợp đồng, phản ánh, điểm giao
   'modules/detail-prod.js', // UI-6C
+  'modules/batch-material.js', // UI-6.56 (D-154): tab Nguyên liệu & xuất kho của mẻ (APP.batchMaterial)
   'modules/prod-board.js', // UI-6.24 (D-105): Bảng sản xuất ngày trên trang kế hoạch (APP.prodBoard)
   'modules/admin.js',
   'modules/integration.js',
@@ -60,6 +61,7 @@ const SCRIPTS = [
   'modules/qc-temp.js', // UI-6.31 (D-112): Nhật ký nhiệt độ 3 tab – sau be3.js (thay biểu đồ trùng)
   'modules/log-dispatch.js', // UI-6.34 (D-115): Chia suất & đóng gói + Điều phối giao hàng – sau logistics.js
   'modules/log-track.js', // UI-6.35 (D-116): Theo dõi giao hàng + Khay hộp theo khách – sau logistics.js
+  'modules/account-create.js', // UI-6.55 (D-150): tạo tài khoản – bộ chọn nhóm theo khối, hộp tạo 1 người, tạo hàng loạt – sau admin.js, trước hr-employee.js
   'modules/hr-employee.js', // UI-6.36 (D-117): Nhân viên – danh sách nghiệp vụ, form Thêm nhân viên, nghỉ việc – sau ghep.js, employee360.js
   'modules/hr-shift.js', // UI-6.37 (D-118): Phân ca tuần Thứ 2 – CN, tô ca, sao chép tuần, thiếu người – sau hr.js, hr-employee.js (unitPicker)
   'modules/hr-attendance.js', // UI-6.38 (D-119): Chấm công – Hôm nay / Bảng công tháng / Sổ, bổ sung giờ, xác nhận ngoài bán kính – sau hr.js, hr-employee.js
@@ -69,6 +71,7 @@ const SCRIPTS = [
   'modules/admin-account.js', // UI-6.42 (D-123): Tài khoản – danh sách, Chờ IT xử lý, tạo tài khoản 3 lựa chọn – sau admin.js
   'modules/admin-group.js', // UI-6.43 (D-124): Nhóm quyền – danh sách theo khối, trang nhóm (phân quyền theo mức, tài khoản, xem trước, so sánh, lịch sử) – sau admin.js
   'modules/menu-config.js', // UI-6.53 (D-144): Cấu hình menu dạng cây – nháp, lưu một lần, lịch sử – sau admin.js (giữ màn cũ cho DEMO)
+  'modules/lot-tag.js', // LOT-TAG-1 (D-152 c–g): tem lô QR, ô quét, quét tem trên phiếu xuất – trước kho.js, receive.js (mời in tem sau nhận hàng)
   'modules/kho.js', // UI-6.29 (D-110): Kho 12 → 5 mục, Nhận hàng & kiểm tra, Sổ kiểm tra hàng nhập – sau scm.js, qc.js, approval.js, ghep.js
   'modules/receive.js', // UI-6.50 (D-132): Nhận hàng theo NCC – thẻ NCC, ô tìm, form gộp nhiều đơn mua – sau kho.js
   'modules/acc.js', // ACC-1 (D-131): nhóm Kế toán – thanh chuyển nhanh, Khớp mã AMIS, bọc Bảng kê (crm-billing)
@@ -76,6 +79,7 @@ const SCRIPTS = [
   'modules/dash-tabs.js', // UI-6.52 (D-139): Bảng điều hành 3 tab – sau dashboard / be3 / cost-margin
   'modules/rpt.js', // RPT-1 (D-140): tab Kết quả kinh doanh – sau dash-tabs.js
   'modules/ai.js', // AI-6 (D-133): Trợ lý AI (Trung tâm agent, Nhật ký agent, Lịch chạy) + Kho tri thức
+  'modules/ai-assist.js', // AI-26 (D-153 e, f): bộ vẽ câu trả lời an toàn + cuộc trò chuyện + nút robot / khung trợ lý nổi mọi màn – sau ai.js (APP.knowledgeMd, APP.agentRobot)
   'modules/kb-register.js', // AI-22.4 (D-141 i): sổ công văn, biên bản họp, việc tôi được giao – sau ai.js
   'modules/help.js', // AI-22.3 (D-141 l): nút "?" mọi màn + thư viện Hướng dẫn sử dụng – CUỐI danh sách
 ];

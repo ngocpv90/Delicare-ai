@@ -32,11 +32,9 @@ namespace AppDelicare.Services.Implement
                                     && (fromDay == null || (l.RequiredDate ?? p.RequiredDate) >= fromDay) && (toDay == null || (l.RequiredDate ?? p.RequiredDate) <= toDay)
                               select new { l, p }).ToListAsync();
             var prIds = rows.Select(r => r.p.Id).Distinct().ToList();
-            var covered = await (from po in db.PurchaseOrder.AsNoTracking()
-                                 join pl in db.PurchaseOrderLine.AsNoTracking() on po.Id equals pl.PurchaseOrderId
-                                 where !po.IsDeleted && !pl.IsDeleted && po.PurchaseRequestId != null && prIds.Contains(po.PurchaseRequestId.Value) && po.Status != PurchaseOrderStatus.Cancelled
-                                 select new { Pr = po.PurchaseRequestId!.Value, pl.IngredientId }).ToListAsync();
-            return [.. rows.Where(r => !covered.Any(c => c.Pr == r.p.Id && c.IngredientId == r.l.IngredientId)).Select(r => (r.l, r.p))];
+            // PUR-MERGE-1 (D-152 b): dòng PO thuộc đề nghị theo thẻ nguồn trên dòng (PO gộp nhiều đề nghị) hoặc đầu PO (PO cũ).
+            var covered = (await PurchaseOrderMerge.LinksAsync(db, prIds)).Select(c => (c.PurchaseRequestId, c.IngredientId)).ToHashSet();
+            return [.. rows.Where(r => !covered.Contains((r.p.Id, r.l.IngredientId))).Select(r => (r.l, r.p))];
         }
 
         public async Task<IResult<SupplierPickBoardModel>> GetSupplierPickBoard(SupplierPickBoardRequest request)
@@ -91,6 +89,7 @@ namespace AppDelicare.Services.Implement
         public async Task<IResult<PurchaseRequestConvertResultModel>> CreateFromPick(PurchasePickCreateRequest request)
         {
             var created = new List<Guid>();
+            var toSubmit = new HashSet<Guid>();
             var result = new PurchaseRequestConvertResultModel();
             using (var tran = await _unitOfWork.OpenTransaction())
             {
@@ -107,20 +106,15 @@ namespace AppDelicare.Services.Implement
                     }
                     var picks = await SupplierPick.SuggestAsync(db, uom, _rules, _clock.Today,
                         need.Select(x => new SupplierPick.Need(x.Line.Id, x.Line.IngredientId, x.Line.Quantity, x.Line.UnitId != Guid.Empty ? x.Line.UnitId : x.Line.UomId, (x.Line.RequiredDate ?? x.Pr.RequiredDate ?? _clock.Today).Date)).ToList());
-                    foreach (var bySupplier in need.GroupBy(x => input.First(i => i.PurchaseRequestLineId == x.Line.Id).SupplierId))
+                    // PUR-MERGE-1 (D-152 a): mỗi NCC + ngày giao 1 PO – gộp vào PO đang mở chưa gửi NCC, PO cùng ngày đã gửi → "Đơn bổ sung".
+                    foreach (var bySupplier in need.GroupBy(x => (SupplierId: input.First(i => i.PurchaseRequestLineId == x.Line.Id).SupplierId, Day: (x.Line.RequiredDate ?? x.Pr.RequiredDate)?.Date)))
                     {
-                        var supplier = await db.Supplier.AsNoTracking().FirstAsync(s => s.Id == bySupplier.Key);
+                        var supplier = await db.Supplier.AsNoTracking().FirstAsync(s => s.Id == bySupplier.Key.SupplierId);
                         var first = bySupplier.First();
-                        string number = await _documentNumberService.NextAsync(DocumentKind.PurchaseOrder, _clock.Today);
-                        var po = new PurchaseOrder
-                        {
-                            Id = Guid.NewGuid(), PurchaseOrderNumber = number, PONo = number, SupplierId = supplier.Id, PurchaseRequestId = first.Pr.Id, OrderDate = _clock.Today,
-                            ExpectedDeliveryDate = bySupplier.Min(x => x.Line.RequiredDate ?? x.Pr.RequiredDate), ExpectedDate = bySupplier.Min(x => x.Line.RequiredDate ?? x.Pr.RequiredDate),
-                            Status = PurchaseOrderStatus.Draft,
-                            Note = "Lập từ màn Chọn nhà cung cấp – đề nghị " + string.Join(", ", bySupplier.Select(x => x.Pr.RequestNumber ?? x.Pr.RequestNo).Distinct()),
-                        };
-                        decimal total = 0m;
+                        DateTime? day = bySupplier.Key.Day;
+                        string prNos = string.Join(", ", bySupplier.Select(x => x.Pr.RequestNumber ?? x.Pr.RequestNo).Distinct());
                         bool allPreferred = true, priced = true;
+                        var newLines = new List<PurchaseOrderMerge.MergeLine>();
                         foreach (var x in bySupplier)
                         {
                             var card = picks[x.Line.Id].ListCard.FirstOrDefault(c => c.SupplierId == supplier.Id);
@@ -133,26 +127,51 @@ namespace AppDelicare.Services.Implement
                             decimal qty = card?.OrderQuantity > 0 ? card.OrderQuantity : x.Line.Quantity;
                             priced &= price > 0;
                             allPreferred &= card is { IsPreferred: true, Eligible: true };
-                            decimal amount = Math.Round(qty * price, 0, MidpointRounding.AwayFromZero);
                             Guid unit = x.Line.UnitId != Guid.Empty ? x.Line.UnitId : x.Line.UomId;
-                            _unitOfWork.PurchaseOrderLineRepository.Add(new PurchaseOrderLine
-                            {
-                                Id = Guid.NewGuid(), PurchaseOrderId = po.Id, IngredientId = x.Line.IngredientId, Quantity = qty, UnitId = unit, UomId = unit, UnitPrice = price, LineAmount = amount, Amount = amount,
-                                Note = card?.Note,
-                            });
-                            total += amount;
+                            newLines.Add(new PurchaseOrderMerge.MergeLine(x.Pr.Id, x.Line.IngredientId, picks[x.Line.Id].IngredientName, qty, unit, Math.Round(price, 2, MidpointRounding.AwayFromZero), card?.Note));
                         }
-                        po.TotalAmount = total;
-                        if (_rules.PurchaseOrderAutoApproveFromApprovedRequest && allPreferred && priced && total > 0 && total < _rules.PurchaseOrderDirectorApprovalAmount)
+                        var merge = await PurchaseOrderMerge.AddAsync(db, uom, _rules, supplier.Id, day, async () =>
                         {
-                            po.Status = PurchaseOrderStatus.Approved;
-                            po.Note = PurchasingRules.AppendNote(po.Note, "Hệ thống tự duyệt – từ đề nghị đã duyệt 2 cấp, NCC ưu tiên, dưới ngưỡng Giám đốc");
+                            string number = await _documentNumberService.NextAsync(DocumentKind.PurchaseOrder, _clock.Today);
+                            return new PurchaseOrder
+                            {
+                                Id = Guid.NewGuid(), PurchaseOrderNumber = number, PONo = number, SupplierId = supplier.Id, PurchaseRequestId = first.Pr.Id, OrderDate = _clock.Today,
+                                ExpectedDeliveryDate = day ?? bySupplier.Min(x => x.Line.RequiredDate ?? x.Pr.RequiredDate), ExpectedDate = day ?? bySupplier.Min(x => x.Line.RequiredDate ?? x.Pr.RequiredDate),
+                                Status = PurchaseOrderStatus.Draft,
+                                Note = "Lập từ màn Chọn nhà cung cấp – đề nghị " + prNos,
+                            };
+                        }, newLines, _clock.Today);
+                        var po = merge.Po;
+                        decimal total = po.TotalAmount ?? 0m;
+                        result.ListWarning.AddRange(merge.ListWarning);
+                        bool autoOk = _rules.PurchaseOrderAutoApproveFromApprovedRequest && allPreferred && priced && total > 0 && total < _rules.PurchaseOrderDirectorApprovalAmount;
+                        if (merge.Created)
+                        {
+                            if (autoOk)
+                            {
+                                po.Status = PurchaseOrderStatus.Approved;
+                                po.Note = PurchasingRules.AppendNote(po.Note, "Hệ thống tự duyệt – từ đề nghị đã duyệt 2 cấp, NCC ưu tiên, dưới ngưỡng Giám đốc");
+                            }
+                            toSubmit.Add(po.Id);
                         }
-                        _unitOfWork.PurchaseOrderRepository.Add(po);
+                        else
+                        {
+                            po.Note = PurchasingRules.AppendNote(po.Note, PurchaseOrderMerge.MergedNote("đề nghị " + prNos + " (màn Chọn nhà cung cấp)", merge.PreviousTotal, total));
+                            if (merge.PreviousStatus == PurchaseOrderStatus.Approved && !(autoOk && !merge.PriceChanged))
+                            {
+                                po.Status = PurchaseOrderStatus.Draft;
+                                po.Note = PurchasingRules.AppendNote(po.Note, "Về Nháp để duyệt lại theo tổng mới " + PurchasingRules.Money(total));
+                                toSubmit.Add(po.Id);
+                            }
+                        }
                         created.Add(po.Id);
-                        result.ListPurchaseOrder.Add(new PurchaseOrderBriefModel { Id = po.Id, PurchaseOrderNumber = number, SupplierId = supplier.Id, SupplierName = supplier.Name, Status = po.Status, StatusName = PurchaseOrderStatus.Label(po.Status), TotalAmount = total, LineCount = bySupplier.Count() });
+                        result.ListPurchaseOrder.Add(new PurchaseOrderBriefModel
+                        {
+                            Id = po.Id, PurchaseOrderNumber = po.PurchaseOrderNumber ?? po.PONo, SupplierId = supplier.Id, SupplierName = supplier.Name, Status = po.Status, StatusName = PurchaseOrderStatus.Label(po.Status),
+                            TotalAmount = total, LineCount = merge.LineCount, Merged = !merge.Created, SupplementOf = merge.SupplementOf, ExpectedDeliveryDate = po.ExpectedDeliveryDate,
+                        });
                     }
-                    await _unitOfWork.PurchaseOrderRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
+                    await _unitOfWork.PurchaseOrderRepository.CommitAsync(ConstantHelper.TypeSave.Update);
                     // Đề nghị không còn dòng chờ chọn NCC → Đã lập đơn mua.
                     foreach (var prId in need.Select(x => x.Pr.Id).Distinct())
                     {
@@ -174,7 +193,7 @@ namespace AppDelicare.Services.Implement
                 }
             }
             // PO chưa tự duyệt → gửi duyệt (cấp duyệt PO hiện có; ≥ 50 tr Giám đốc).
-            foreach (var po in result.ListPurchaseOrder.Where(p => p.Status == PurchaseOrderStatus.Draft))
+            foreach (var po in result.ListPurchaseOrder.Where(p => p.Status == PurchaseOrderStatus.Draft && toSubmit.Contains(p.Id)))
             {
                 var sub = await Submit(new PurchaseActionRequest { Id = po.Id, Note = "Gửi duyệt từ màn Chọn nhà cung cấp" });
                 if (sub.ResponseCode == 200 && sub.Data?.PurchaseOrder != null)

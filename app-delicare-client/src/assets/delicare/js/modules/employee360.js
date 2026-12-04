@@ -267,14 +267,6 @@
   const tempModal = (title, a) => UI.modal({ title, size: 'md', body: `<div class="c360-rows"><div class="r"><label>Tên đăng nhập</label><span><b>${esc(a.userName || '')}</b></span></div>
       ${a.temporaryPassword ? `<div class="r"><label>Mật khẩu tạm</label><span><b class="mono">${esc(a.temporaryPassword)}</b></span></div>` : ''}</div>
       <div class="small muted mt">${a.temporaryPassword ? 'Chỉ hiện 1 lần – báo trực tiếp cho nhân viên. Hạn 24 giờ, nhân viên phải đổi mật khẩu khi đăng nhập lần đầu.' : 'Mật khẩu tạm đã gửi cho nhân viên qua bot Telegram.'}</div>` });
-  const groupsModal = (title, okLabel, groups, send) => UI.modal({
-    title, size: 'md',
-    body: `<div class="field"><label for="accGroups">Nhóm quyền đề xuất (tên nhóm, cách nhau dấu phẩy)</label><input class="input" id="accGroups" value="${esc(groups.join(', '))}" placeholder="vd. OPS-KIT"></div>
-      <div class="field mt"><label for="accReason">Lý do (tùy chọn)</label><input class="input" id="accReason" maxlength="500"></div>
-      <div class="small muted mt">Trống = nhóm gợi ý theo chức danh. IT đổi được nhóm trước khi duyệt.</div>
-      <div class="row-flex mt"><button class="btn primary" data-ok>${okLabel}</button></div>`,
-    onMount: (m, close) => { m.querySelector('[data-ok]').onclick = () => send(m.querySelector('#accGroups').value.trim(), m.querySelector('#accReason').value.trim(), close); },
-  });
   function accountTab(box, d, id) {
     if (!live()) { box.innerHTML = demoNote; return; }
     const r = list => `<div class="c360-rows">${list.map(([l, v]) => `<div class="r"><label>${esc(l)}</label><span>${v || '<span class="muted">–</span>'}</span></div>`).join('')}</div>`;
@@ -300,10 +292,10 @@
       bindGo(box);
       const tg = box.querySelector('[data-tg]'); if (tg) tg.onclick = () => tgCode(id);
       const on = (k, fn) => { const el = box.querySelector(`[data-acc="${k}"]`); if (el) el.onclick = fn; };
-      on('request', () => groupsModal('Đề nghị cấp tài khoản web', 'Gửi IT duyệt', a.suggestedGroups || [], (groups, reason, close) =>
-        Store.act('Employee/RequestAccount', { json: { employeeId: id, groups, reason } }).then(z => { if (!z.ok) return; close(); UI.toast(esc((z.res && z.res.message) || 'Đã gửi yêu cầu cho IT duyệt'), 'ok'); reload(); })));
-      on('create', () => groupsModal('Tạo tài khoản ngay (không qua duyệt)', 'Tạo tài khoản', a.suggestedGroups || [], (groups, _r, close) =>
-        Store.act('User/CreateForEmployee', { json: { employeeId: id, groups } }).then(z => { if (!z.ok) return; close(); tempModal('Đã tạo tài khoản', z.data || {}); reload(); })));
+      // UI-6.55 (D-150 a): cùng hộp tạo tài khoản của màn Nhân viên – tên đăng nhập gợi ý + nhóm theo khối; Nhân sự gửi yêu cầu, IT tạo thẳng.
+      const empArg = () => { const e = emp(d); return { id, fullName: e.FullName, code: e.Code || e.EmployeeCode, positionId: e.PositionId, positionName: d.positionName, unitName: d.organizationUnitName, botLinked: !!d.botLinked }; };
+      on('request', () => APP.accountCreate ? APP.accountCreate({ employee: empArg(), mode: 'request', onDone: reload }) : null);
+      on('create', () => APP.accountCreate ? APP.accountCreate({ employee: empArg(), mode: 'create', onDone: reload }) : null);
       on('reopen', () => UI.confirm('Gửi IT yêu cầu mở lại tài khoản của nhân viên này?', () => Store.act('Employee/RequestReopen', { json: { employeeId: id } }).then(z => { if (z.ok) { UI.toast('Đã gửi yêu cầu mở lại tài khoản', 'ok'); reload(); } }), { ok: 'Gửi yêu cầu' }));
       on('approve', () => APP.go('wf-inbox'));
       on('reset', () => UI.confirm(`Đặt lại mật khẩu tạm cho <b>${esc(a.userName)}</b>?`, () => Store.query('User/ResetPassword', { id: a.userId }).then(z => { if (z.ok) tempModal('Mật khẩu tạm mới', { userName: a.userName, temporaryPassword: z.data }); else UI.toast(esc(z.message || 'Không đặt lại được'), 'err'); }), { ok: 'Đặt lại' }));

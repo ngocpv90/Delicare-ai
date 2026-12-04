@@ -1,9 +1,9 @@
 /* AI-22.3 (D-141 l, §7.11 – mockup docs/frontend-handoff/assets/ai-agent/Help, Guides, HelpMobile): Hướng dẫn sử dụng trên giao diện.
  * - Nút "?" cạnh tiêu đề MỌI màn (APP._header) → ngăn bên phải cao bằng màn hình, nổi đè lên trang (không làm trang hẹp); điện thoại (≤ 768px): tấm trượt từ dưới.
- *   3 tab: Các bước (nút "Chỉ cho tôi" tô viền phần tử [data-help=…] của màn) · Câu hỏi thường gặp · Hỏi Vivi (Agent/Chat kèm screen-id; Hermes tắt → báo tiếng Việt).
+ *   3 tab: Các bước (nút "Chỉ cho tôi" tô viền phần tử [data-help=…] của màn) · Câu hỏi thường gặp · Hỏi Trợ lý điều hành (Agent/Chat kèm screen-id; Hermes tắt → báo tiếng Việt).
  *   Chân: "Hướng dẫn có giúp được không? Có / Chưa" (Knowledge/HelpFeedback) + "Mở toàn bộ hướng dẫn". Màn chưa có HDSD → mở mục lục.
  * - Thư viện HDSD (Kho tài liệu › 80 › Hướng dẫn sử dụng): mục lục theo nhóm, "Màn tôi dùng | Tất cả", nhãn Mới, tìm không dấu, "Có gì mới";
- *   trang hướng dẫn: Mở màn / In – tải PDF / Hỏi Vivi + mục lục trong trang.
+ *   trang hướng dẫn: Mở màn / In – tải PDF / Hỏi Trợ lý điều hành + mục lục trong trang.
  * API: Knowledge/GetHelp · GetGuides · HelpFeedback · Agent/Chat. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
@@ -50,16 +50,16 @@
   let pane = null;
   const close = () => { if (pane) { pane.remove(); pane = null; } };
   const chat = (box, screen, history) => {
-    box.innerHTML = `<div class="small muted mb">Vivi trả lời theo Hướng dẫn sử dụng và SOP trong Kho tài liệu, có nêu nguồn. Số liệu hiện tại xem trên màn nghiệp vụ.</div><div id="hpLog"></div>
+    box.innerHTML = `<div class="small muted mb">Trợ lý điều hành trả lời theo Hướng dẫn sử dụng và SOP trong Kho tài liệu, có nêu nguồn. Số liệu hiện tại xem trên màn nghiệp vụ.</div><div id="hpLog"></div>
       <div class="row-flex mt" style="gap:6px"><input class="input" id="hpQ" placeholder="Câu hỏi về màn này…"><button class="btn primary" id="hpSend">Gửi</button></div>`;
     const log = box.querySelector('#hpLog'), q = box.querySelector('#hpQ');
-    const draw = () => { log.innerHTML = history.map(m => `<div class="hp-msg ${m.role === 'user' ? 'me' : 'ai'}">${m.role === 'user' ? esc(m.content) : (APP.knowledgeMd ? APP.knowledgeMd(m.content, []) : esc(m.content))}</div>`).join(''); };
+    const draw = () => { log.innerHTML = history.map(m => `<div class="hp-msg ${m.role === 'user' ? 'me' : 'ai'}">${m.role === 'user' ? esc(m.content) : (APP.agentAnswer ? APP.agentAnswer(m, { name: 'Trợ lý điều hành' }) : esc(m.content))}</div>`).join(''); if (APP.agentWire) APP.agentWire(log, { onFollow: t => { q.value = t; send(); }, find: corr => history.find(m => m.corr === corr), onVote: (corr, vote) => { const m = history.find(x => x.corr === corr); if (m) m.vote = vote; draw(); } }); }; // AI-26: cùng bộ vẽ an toàn + 👍 / 👎 với Trung tâm Agent
     const send = () => {
       const text = q.value.trim(); if (!text) return; q.value = ''; history.push({ role: 'user', content: text }); draw();
-      log.insertAdjacentHTML('beforeend', '<div class="hp-msg ai muted" id="hpWait">Vivi đang trả lời…</div>');
-      Store.act('Agent/Chat', { json: { agent: 'VIVI', message: text, screen, history: history.slice(-8, -1) }, quiet: true }).then(r => {
+      log.insertAdjacentHTML('beforeend', '<div class="hp-msg ai muted" id="hpWait">Trợ lý điều hành đang trả lời…</div>');
+      Store.act('Agent/Chat', { json: { agent: 'VIVI', message: text, screen, history: history.slice(-8, -1).filter(m => !m.err).map(m => ({ role: m.role, content: m.content })) }, quiet: true }).then(r => {
         const w = log.querySelector('#hpWait'); if (w) w.remove();
-        history.push({ role: 'assistant', content: r.ok && r.data && r.data.reply ? r.data.reply : 'Trợ lý AI chưa trả lời được' + (r.message ? ` – ${r.message}` : '') + '. Hai tab Các bước / Câu hỏi thường gặp vẫn dùng được.' }); draw();
+        history.push(r.ok && r.data && r.data.reply ? { role: 'assistant', content: r.data.reply, corr: r.data.correlationId, res: r.data.result, ms: r.data.ms } : { role: 'assistant', err: true, content: 'Trợ lý AI chưa trả lời được' + (r.message ? ` – ${r.message}` : '') + '. Hai tab Các bước / Câu hỏi thường gặp vẫn dùng được.' }); draw();
       });
     };
     box.querySelector('#hpSend').onclick = send; q.onkeydown = e => { if (e.key === 'Enter') send(); }; draw(); q.focus();
@@ -79,7 +79,7 @@
       const tab = opt.tab || (h.found ? 'steps' : 'toc');
       box.innerHTML = `<div class="hp-head"><div class="spread"><div class="small muted">Hướng dẫn sử dụng${h.guide ? ' · ' + esc(h.guide.replace(/^\d+\s*[–-]\s*/, '')) : ''}</div><button class="btn sm" id="hpX" aria-label="Đóng">×</button></div>
           <h3>${esc(h.section || f.name || 'Hướng dẫn')}</h3><div class="small muted">Dành cho: ${esc(String(h.roles || '').replace(/[[\]]/g, '') || 'mọi người dùng')}${h.updated ? ' · Cập nhật ' + esc(U.date(h.updated)) : ''}</div></div>
-        <div class="hp-tabs">${h.found ? `<button data-t="steps">Các bước</button><button data-t="faq">Câu hỏi thường gặp</button>` : '<button data-t="toc">Mục lục</button>'}<button data-t="ask">Hỏi Vivi</button></div>
+        <div class="hp-tabs">${h.found ? `<button data-t="steps">Các bước</button><button data-t="faq">Câu hỏi thường gặp</button>` : '<button data-t="toc">Mục lục</button>'}<button data-t="ask">Hỏi Trợ lý điều hành</button></div>
         <div class="hp-body" id="hpBody"></div>
         <div class="hp-foot">${h.found ? `<span class="small">Hướng dẫn có giúp được không?</span><button class="btn sm" data-fb="1">Có</button><button class="btn sm" data-fb="0">Chưa</button>` : ''}<a href="#/user-guide${h.path ? '?path=' + encodeURIComponent(h.path) + '&anchor=' + esc(h.anchor || '') : ''}" class="small" id="hpAll" style="margin-left:auto">Mở toàn bộ hướng dẫn ›</a></div>`;
       const body = box.querySelector('#hpBody');
@@ -91,7 +91,7 @@
             ${(h.related || []).length ? `<div class="small mt">Xem thêm: ${h.related.map(r => `<a href="#/user-guide?path=${encodeURIComponent(r.path)}">${esc(r.title)}</a>`).join(' · ')}</div>` : ''}`;
           body.querySelectorAll('[data-show]').forEach(b => b.onclick = () => showMe(b.dataset.show));
         } else if (t === 'faq') {
-          body.innerHTML = (h.faq || []).length ? h.faq.map(q => `<details class="hp-faq"><summary>${fmt(q.q)}</summary><div class="small">${fmt(q.a)}</div></details>`).join('') : '<p class="muted small">Chưa có câu hỏi thường gặp cho hướng dẫn này – thử Hỏi Vivi.</p>';
+          body.innerHTML = (h.faq || []).length ? h.faq.map(q => `<details class="hp-faq"><summary>${fmt(q.q)}</summary><div class="small">${fmt(q.a)}</div></details>`).join('') : '<p class="muted small">Chưa có câu hỏi thường gặp cho hướng dẫn này – thử Hỏi Trợ lý điều hành.</p>';
         } else if (t === 'toc') {
           body.innerHTML = '<p class="small muted">Màn này chưa có hướng dẫn riêng. Mục lục Hướng dẫn sử dụng:</p><div id="hpToc" class="muted small">Đang tải…</div>';
           Store.query('Knowledge/GetGuides').then(g => { const el = body.querySelector('#hpToc'); if (el) el.innerHTML = (g.list || []).map(x => `<a class="kn-note" href="#/user-guide?path=${encodeURIComponent(x.path)}">${esc(x.title)}</a>`).join('') || 'Chưa có hướng dẫn nào.'; });
@@ -155,14 +155,14 @@
       APP.helpGuidePage(main, n);
     });
   });
-  // Trang 1 hướng dẫn: thanh Mở màn / In / Hỏi Vivi + mục lục trong trang (gọi sau khi vẽ ghi chú type hdsd).
+  // Trang 1 hướng dẫn: thanh Mở màn / In / Hỏi Trợ lý điều hành + mục lục trong trang (gọi sau khi vẽ ghi chú type hdsd).
   APP.helpGuidePage = (main, n) => {
     const art = main.querySelector('.kn-body'); if (!art) return;
     const heads = [...art.querySelectorAll('h2,h3,h4')];
     heads.forEach((h, i) => { h.id = 'h-' + i; });
     const screens = String((n.meta || {}).screens || '').replace(/[[\]]/g, '').split(',').map(s => s.trim()).filter(Boolean);
     const open = screens.find(s => (APP.FN || {})[s.split('?')[0]] && Store.perm(s.split('?')[0]).access !== false);
-    art.insertAdjacentHTML('beforebegin', `<div class="row-flex hl-bar mb" style="gap:6px;flex-wrap:wrap">${open ? `<a class="btn sm" href="#/${esc(open)}">${I('external')} Mở màn</a>` : ''}<button class="btn sm" id="hlPrint">${I('print')} In / tải PDF</button><button class="btn sm" id="hlAsk">Hỏi Vivi</button>
+    art.insertAdjacentHTML('beforebegin', `<div class="row-flex hl-bar mb" style="gap:6px;flex-wrap:wrap">${open ? `<a class="btn sm" href="#/${esc(open)}">${I('external')} Mở màn</a>` : ''}<button class="btn sm" id="hlPrint">${I('print')} In / tải PDF</button><button class="btn sm" id="hlAsk">Hỏi Trợ lý điều hành</button>
         <span class="small muted" style="margin-left:auto">Dành cho: ${esc(String((n.meta || {}).roles || '').replace(/[[\]]/g, '') || 'mọi người dùng')} · cập nhật ${esc(U.date((n.meta || {}).updated))}</span></div>
       ${heads.length > 3 ? `<details class="mb" open><summary class="small"><b>Mục lục</b></summary><div class="hl-toc">${heads.filter(h => h.tagName !== 'H4').map(h => `<a href="javascript:void 0" data-go="${h.id}" style="padding-left:${h.tagName === 'H3' ? 0 : 14}px">${esc(h.textContent)}</a>`).join('')}</div></details>` : ''}`);
     main.querySelectorAll('[data-go]').forEach(a => a.onclick = () => document.getElementById(a.dataset.go).scrollIntoView({ behavior: 'smooth' }));

@@ -21,6 +21,8 @@ if (gi > 0) {
 // AI-25.5 (D-143): chỉ mục mode = "ai" chạy trên Hermes; mục template chạy ở AppDelicare.Job (templateJob) – 0 token.
 for (const s of spec.items.filter(x => x.enabled && (x.mode || 'template') === 'ai' && (!only || only.includes(x.agent)))) {
   const prompt = `[sched:${s.id}] ${s.title}. Dùng công cụ: ${s.tools.join(', ')}. Gắn X-Correlation-Id sched:${s.id}:<thời điểm>. Trả lời theo SOUL của ${s.agent}.`;
-  out.push(`hermes cron add --name ${q('delicare-' + s.id)} --schedule ${q(s.cron)} --timezone ${q(spec.timezone)} --grace-minutes 10 --skills ${q('delicare-' + s.agent.toLowerCase())} --prompt ${q(prompt)}`);
+  // AI-25.7 (D-151 d): ghim mô hình từng việc – mục có "model" riêng thì theo mục, còn lại HERMES_MODEL_SCHEDULED (mặc định Haiku) – chat giữ model.default (Sonnet).
+  const model = s.model ? q(s.model) : '"${HERMES_MODEL_SCHEDULED:-claude-haiku-5-5}"';
+  out.push(`hermes cron add --name ${q('delicare-' + s.id)} --schedule ${q(s.cron)} --timezone ${q(spec.timezone)} --grace-minutes 10 --skills ${q('delicare-' + s.agent.toLowerCase())} --model ${model} --prompt ${q(prompt)}`);
 }
 console.log(out.join('\n'));

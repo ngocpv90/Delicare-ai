@@ -318,15 +318,20 @@ namespace AppDelicare.Services.Implement
             var codes = (await db.SupplierMaterial.AsNoTracking().Where(m => !m.IsDeleted && m.SupplierId == po.SupplierId && ingIds.Contains(m.IngredientId) && m.SupplierMaterialCode != null)
                 .Select(m => new { m.IngredientId, m.SupplierMaterialCode }).ToListAsync()).GroupBy(m => m.IngredientId).ToDictionary(g => g.Key, g => g.First().SupplierMaterialCode);
             string no = po.PurchaseOrderNumber ?? po.PONo ?? id.ToString("N")[..8];
-            var doc = await NewDocAsync(PurchaseOrder, id, "ĐƠN ĐẶT HÀNG", "Bản gửi nhà cung cấp", no, po.OrderDate);
+            string? supplementOf = PurchaseOrderMerge.SupplementOf(po.Note); // PUR-MERGE-1 (D-152 a): đơn bổ sung gửi riêng, có nhãn
+            var doc = await NewDocAsync(PurchaseOrder, id, supplementOf == null ? "ĐƠN ĐẶT HÀNG" : "ĐƠN ĐẶT HÀNG BỔ SUNG", supplementOf == null ? "Bản gửi nhà cung cấp" : $"Bổ sung cho đơn {supplementOf} – bản gửi nhà cung cấp", no, po.OrderDate);
             doc.IsDraft = !PurchaseOrderStatus.Receivable.Contains(po.Status ?? string.Empty) && po.Status != PurchaseOrderStatus.Received && po.Status != PurchaseOrderStatus.Closed;
             doc.ListInfo.AddRange([
                 I("Nhà cung cấp", Join(sup?.Code, sup?.Name)),
                 I("Điện thoại / địa chỉ NCC", Join(sup?.Phone, sup?.Address)),
                 I("Ngày giao dự kiến", DT(po.ExpectedDeliveryDate ?? po.ExpectedDate)),
                 I("Trạng thái", PurchaseOrderStatus.Label(po.Status)),
-                I("Ghi chú", po.Note),
+                I("Ghi chú", PurchaseOrderMerge.CleanHeaderNote(po.Note)),
             ]);
+            if (supplementOf != null)
+            {
+                doc.ListInfo.Insert(0, I("Đơn bổ sung cho", supplementOf));
+            }
             doc.ListHeader.AddRange(["STT", "Mã hàng NCC", "Mã NL", "Tên nguyên liệu", "ĐVT", "Số lượng", "Đơn giá", "Thành tiền"]);
             int i = 0;
             foreach (var l in lines)

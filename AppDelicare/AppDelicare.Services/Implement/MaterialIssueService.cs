@@ -541,7 +541,7 @@ namespace AppDelicare.Services.Implement
                             UnitCost = lot?.UnitCost,
                             ReferenceType = InventoryReferenceType.MaterialIssue,
                             ReferenceId = issue.Id,
-                            Note = string.IsNullOrWhiteSpace(line.Note) ? $"Xuất kho {number}" : line.Note,
+                            Note = LotScanTags.Clean(line.Note) is { } lineNote ? lineNote : $"Xuất kho {number}",
                         });
                     }
                 }
@@ -560,7 +560,14 @@ namespace AppDelicare.Services.Implement
                     await ReservationRules.ReallocateAsync(db, consumed, today);
                 }
                 _unitOfWork.CommitTransaction();
-                return Result<MaterialIssueDetailModel>.Success(await DetailAsync(issue.Id), ConstantHelper.Message.SaveSuccess);
+                var posted = await DetailAsync(issue.Id);
+                // LOT-TAG-1 (D-152 e): không chặn ghi sổ – báo dòng chưa quét tem (thống kê ở MaterialIssue/GetLotScanStats).
+                int unconfirmed = lines.Count(l => l.MaterialLotId != null && !LotScanTags.IsConfirmed(l.Note));
+                if (posted != null && unconfirmed > 0)
+                {
+                    posted.ListWarning.Add($"{unconfirmed} dòng chưa xác nhận lô (chưa quét tem) – đã ghi sổ theo lô gợi ý");
+                }
+                return Result<MaterialIssueDetailModel>.Success(posted, ConstantHelper.Message.SaveSuccess);
             }
             catch (BusinessRuleException ex)
             {
@@ -696,7 +703,9 @@ namespace AppDelicare.Services.Implement
                         Quantity = l.Quantity,
                         UnitId = l.UnitId,
                         UnitName = units.GetValueOrDefault(l.UnitId),
-                        Note = l.Note,
+                        Note = LotScanTags.Clean(l.Note),
+                        LotConfirmed = LotScanTags.IsConfirmed(l.Note),
+                        LotDeviation = LotScanTags.Deviation(l.Note),
                     };
                 })],
                 AllowedActions = issue.Status switch

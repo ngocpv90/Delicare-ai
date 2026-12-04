@@ -38,7 +38,7 @@ namespace AppDelicare.Tests.Messaging
             {
                 new { id = "wh-can-han-7", agent = "WH", agentName = "Kho", hoi = "Lô nào sắp hết hạn trong 7 ngày?", nhap = new { } },
                 new { id = "wh-truy-xuat", agent = "WH", agentName = "Kho", hoi = "Truy xuất lô", nhap = new { tu_khoa = "Số lô" } },
-                new { id = "vivi-kpi-7", agent = "VIVI", agentName = "Vivi – Điều hành", hoi = "KPI 7 ngày qua", nhap = new { } },
+                new { id = "vivi-kpi-7", agent = "VIVI", agentName = "Trợ lý điều hành", hoi = "KPI 7 ngày qua", nhap = new { } },
             }));
             h.Web.Routes["api/Agent/RunQuick"] = (_, _) => (200, "OK", JsonSerializer.Serialize(new
             {

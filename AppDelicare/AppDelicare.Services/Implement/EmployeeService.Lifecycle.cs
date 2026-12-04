@@ -175,7 +175,7 @@ namespace AppDelicare.Services.Implement
                         OrganizationUnitName = units.FirstOrDefault(o => o.Id == e.OrganizationUnitId)?.Name, PositionId = e.PositionId,
                         PositionName = e.PositionId is { } po && positions.TryGetValue(po, out var pn) ? pn : null, HireDate = e.HireDate,
                         Status = string.IsNullOrEmpty(e.Status) ? EmployeeStatus.Active : e.Status, StatusName = EmployeeRules.StatusLabel(e.Status),
-                        AccountStatus = acc, AccountStatusName = AccountLifecycleCodes.StatusLabel(acc), UserName = u?.UserName,
+                        AccountStatus = acc, AccountStatusName = AccountLifecycleCodes.StatusLabel(acc), UserName = u?.UserName, UserId = u?.Id,
                         BotLinked = botEmp.Contains(e.Id) || (u != null && botUser.Contains(u.Id)),
                         ScheduledResignDate = scheduled.TryGetValue(e.Id, out var sd) ? sd : null,
                     };
@@ -225,6 +225,17 @@ namespace AppDelicare.Services.Implement
                     "NO_ACCOUNT" => q.Where(i => i.AccountStatus is AccountLifecycleCodes.StatusNone or AccountLifecycleCodes.StatusPending),
                     "NO_BOT" => q.Where(i => !i.BotLinked),
                     _ => q,
+                };
+                var pre = q.ToList();
+                bool None(EmployeeListItemModel i) => i.AccountStatus is AccountLifecycleCodes.StatusNone or AccountLifecycleCodes.StatusPending;
+                model.AccountAllCount = pre.Count;
+                model.AccountNoneCount = pre.Count(None);
+                model.AccountHasCount = pre.Count - model.AccountNoneCount;
+                q = request.Account?.Trim().ToUpperInvariant() switch
+                {
+                    "NONE" => pre.Where(None),
+                    "HAS" => pre.Where(i => !None(i)),
+                    _ => pre,
                 };
                 var list = q.OrderBy(i => i.OrganizationUnitName).ThenBy(i => i.FullName).ToList();
                 model.TotalRecords = list.Count;

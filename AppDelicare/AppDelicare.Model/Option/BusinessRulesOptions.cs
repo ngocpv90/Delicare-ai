@@ -30,6 +30,8 @@ namespace AppDelicare.Model.Option
         public decimal PortionDeviationPctNeedApproval { get; set; } = 30.0m;
         public int TransportMinutesBeforeCutoff { get; set; } = 60;
         public decimal CoreTempMinC { get; set; } = 70.0m;
+        /// <summary>UI-6.56 (D-154 d): dung sai % khi đối chiếu Cần / Đã xuất của mẻ (trong dung sai = Đủ; vượt trên = Dư). Đơn vị đếm so số nguyên.</summary>
+        public decimal MaterialIssueTolerancePercent { get; set; } = 2.0m;
         public decimal DeliveryTempMinC { get; set; } = 60.0m;
         public decimal KpiOnTimeDeliveryTargetPct { get; set; } = 95.0m;
         public decimal KpiIngredientToRevenueMaxPct { get; set; } = 55.0m;
@@ -77,6 +79,8 @@ namespace AppDelicare.Model.Option
         public decimal PurchaseOrderDirectorApprovalAmount { get; set; } = 50_000_000m;
         /// <summary>BIZ-2.2 (D-77 – B3, C2): PO lập từ đề nghị mua Đã duyệt tự Đã duyệt khi đúng NCC gợi ý, đơn giá = bảng giá, số ≤ đề nghị, tổng &lt; ngưỡng Giám đốc.</summary>
         public bool PurchaseOrderAutoApproveFromRequest { get; set; } = true;
+        /// <summary>PUR-MERGE-1 (D-152 a): lập PO (tự động / từ đề nghị / màn Chọn NCC) gộp vào PO đang mở chưa gửi NCC cùng NCC + ngày giao; PO đã gửi → "Đơn bổ sung". false = mỗi lần lập 1 PO như cũ.</summary>
+        public bool PurchaseOrderMergeBySupplierDay { get; set; } = true;
         /// <summary>UI-6.18 B (D-99): duyệt cấp cuối đề nghị mua → hệ thống tự lập đơn mua (NCC theo quy tắc gợi ý chung).</summary>
         public bool PurchaseAutoCreatePoOnApprove { get; set; } = true;
         /// <summary>UI-6.18 B (D-99): đơn mua tự lập từ đề nghị đã duyệt được tự duyệt khi mọi dòng NCC ưu tiên + giá không cao hơn ước tính + tổng &lt; ngưỡng Giám đốc.</summary>
@@ -162,6 +166,8 @@ namespace AppDelicare.Model.Option
         /// ≤ AcceptMax: nhận; ≤ ConditionalMax: nhận có điều kiện (bắt buộc lý do, lô "ưu tiên dùng trước", sự cố NCC; FROZEN còn phải xác nhận
         /// "không có dấu hiệu rã đông"); &gt; ConditionalMax: loại (chỉ KHONG_DAT). Kiểu bảo quản không có trong bảng (DRY / AMBIENT) → không kiểm.
         /// </summary>
+        /// <summary>LOT-TAG-1 (D-152 c, d): tem QR theo lô – khổ tem máy in nhiệt, cỡ QR, địa chỉ web trong link QR.</summary>
+        public LotLabelOptions LotLabel { get; set; } = new();
         public Dictionary<string, ReceivingTempRule> ReceivingTemp { get; set; } = new(StringComparer.OrdinalIgnoreCase)
         {
             ["CHILLED"] = new ReceivingTempRule { AcceptMax = 5m, ConditionalMax = 8m },
@@ -330,5 +336,19 @@ namespace AppDelicare.Model.Option
     {
         public decimal DefaultPct { get; set; } = 8m;
         public Dictionary<string, decimal> ByIngredientCategoryCode { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// LOT-TAG-1 (D-152 c, d): tem lô in máy in nhiệt – mặc định 50 × 30 mm, QR ≥ 15 mm, đen trắng (màu chỉ ở viền vùng bảo quản).
+    /// <see cref="BaseUrl"/> trống → dùng địa chỉ web người in đang mở (gửi kèm từ trình duyệt). Link QR = <c>&lt;BaseUrl&gt;/l/&lt;mã lô&gt;</c>.
+    /// </summary>
+    public sealed class LotLabelOptions
+    {
+        public double WidthMm { get; set; } = 50;
+        public double HeightMm { get; set; } = 30;
+        public double QrMm { get; set; } = 17;
+        public string? BaseUrl { get; set; }
+        /// <summary>Tối đa số tem một lần in (chống in nhầm hàng nghìn tem).</summary>
+        public int MaxLabels { get; set; } = 500;
     }
 }

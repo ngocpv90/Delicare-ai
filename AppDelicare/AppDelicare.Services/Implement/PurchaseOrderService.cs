@@ -379,7 +379,7 @@ namespace AppDelicare.Services.Implement
                     line.UnitPrice = price;
                     line.LineAmount = amount;
                     line.Amount = amount;
-                    line.Note = input.Note;
+                    line.Note = PurchaseOrderMerge.KeepSources(line.Note, input.Note); // PUR-MERGE-1: giữ thẻ đề nghị nguồn khi sửa dòng
                     total += amount;
                 }
                 po.TotalAmount = total;
@@ -771,11 +771,16 @@ namespace AppDelicare.Services.Implement
                 detail.ListLine.Add(new PurchaseOrderLineDetailModel
                 {
                     Id = l.Id, IngredientId = l.IngredientId, IngredientCode = ingredient?.Code, IngredientName = ingredient?.Name,
-                    Quantity = l.Quantity, UnitId = l.UnitId, UnitName = units.GetValueOrDefault(l.UnitId), UnitPrice = l.UnitPrice, LineAmount = l.LineAmount, Note = l.Note,
+                    Quantity = l.Quantity, UnitId = l.UnitId, UnitName = units.GetValueOrDefault(l.UnitId), UnitPrice = l.UnitPrice, LineAmount = l.LineAmount, Note = PurchaseOrderMerge.Clean(l.Note),
                     VatPct = pct, VatAmount = vat, AmountInclVat = l.LineAmount + vat,
                     ReceivedQuantity = received, PendingQuantity = pendingQty, RemainingQuantity = Math.Max(0m, l.Quantity - received - pendingQty),
                 });
             }
+            // PUR-MERGE-1 (D-152 a, b): đề nghị nguồn của từng dòng (thẻ [PR:…] / đầu PO) + nhãn đơn bổ sung.
+            var srcIds = lines.SelectMany(l => PurchaseOrderMerge.SourcesOf(l.Note, po.PurchaseRequestId)).Distinct().ToList();
+            detail.ListSourceRequestNumber = srcIds.Count == 0 ? [] : await db.PurchaseRequest.AsNoTracking().Where(p => srcIds.Contains(p.Id))
+                .OrderBy(p => p.CreatedDate).Select(p => p.RequestNumber ?? p.RequestNo ?? string.Empty).ToListAsync();
+            detail.SupplementOf = PurchaseOrderMerge.SupplementOf(po.Note);
             detail.SubtotalAmount = detail.ListLine.Sum(l => l.LineAmount);
             detail.VatAmount = detail.ListLine.Sum(l => l.VatAmount);
             detail.TotalAmountInclVat = detail.SubtotalAmount + detail.VatAmount;

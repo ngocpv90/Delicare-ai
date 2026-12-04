@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **293 khóa** trong 14 section.
+Tổng: **316 khóa** trong 14 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -52,6 +52,20 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `Agent:TemplateBriefings` | bool | true | AI-25.4: bật bản tin dựng bằng mẫu (ban-tin.yaml – 5 job Briefing*) thay bản tin bot cũ MorningBrief / DailyReport / KnowledgeBrief*; false = quay về bản tin cũ. | – |
 | `Agent:EventAiAnalysis` | bool | – | AI-25.5 (D-143): cảnh báo mức cao do AgentEventPump gửi (mỗi 5′) thêm 2–3 dòng nhận xét AI (Vivi) – mặc định false (0 token). | D-143 |
 | `Agent:EventPumpMinutes` | int | 5 | AI-25.5: chu kỳ AgentEventPump trong AppDelicare.Job (phút, 1–60). | – |
+| `Agent:BudgetHardStopPct` | decimal | 100m | AI-25.7 (D-151 a): tổng chi phí tháng ≥ % này của ngân sách (Agent:MonthlyBudget hoặc mức đã nâng ở tab Sử dụng &amp; chi phí) → ToolGateway + Agent/Chat từ chối chat AI; Hỏi nhanh, bản tin mẫu, Job vẫn chạy. 0 = khôn… | D-151 |
+| `Agent:Pricing` | Dictionary<string, AgentModelPrice> | new(StringComparer.OrdinalIgnoreCase) | AI-25.7 (D-151 b): đơn giá theo mô hình (USD / 1 triệu token) – Hermes báo token → chi phí = token × đơn giá (khóa so khớp đúng tên hoặc tiền tố tên mô hình); mô hình không có trong bảng → dùng chi_phi Hermes báo. | D-151 |
+| `Agent:ChatModel` | string | "claude-sonnet-5-5" | AI-25.7 (D-151 d): mô hình cho chat (web + bot Trợ lý) – gửi Hermes header X-Delicare-Model; Hermes đặt model.default theo HERMES_MODEL_DEFAULT. | D-151 |
+| `Agent:ScheduleModel` | string | "claude-haiku-5-5" | AI-25.7 (D-151 d): mô hình mặc định cho việc theo lịch mode: ai (cron Hermes – gen-cron.mjs ghim --model; mục lịch có "model" riêng thì theo mục). | D-151 |
+| `Agent:ModelAccess` | string | AgentModelAccess.ApiKey | AGENT-SUB-1: cách gọi mô hình – ApiKey (mặc định – Hermes + API key Claude Console, mọi máy chủ test / production) hoặc Subscription (CHỈ máy dev của người dùng: cầu nối Claude Agent SDK trên máy, đăng nhập gói subscr… | – |
+| `Agent:LocalSdkUrl` | string | "http://127.0.0.1:8650/v1" | AGENT-SUB-1: địa chỉ cầu nối SDK trên máy (tools/agent-sdk-bridge, kiểu OpenAI, gồm /v1) – dùng thay Hermes khi ModelAccess = Subscription. | – |
+| `Agent:RouteAgents` | Dictionary<string, string> | new(StringComparer.OrdinalIgnoreCase) | AI-26 (D-153 e): tiền tố mã màn → agent khung trợ lý nổi chọn sẵn (khớp tiền tố dài nhất; không khớp → VIVI – Trợ lý điều hành). | D-153 |
+| `Agent:MonitorSlowSeconds` | double | 8 | AI-26 (D-153 c): phản hồi trung bình (giây) quá ngưỡng này → bảng giám sát báo agent "Chậm". | D-153 |
+| `Agent:AlertErrorCount` | int | 3 | AI-26 (D-153 h): số lượt lỗi của 1 agent trong → bot báo FIN-IT; 0 = tắt cảnh báo lỗi. | D-153 |
+| `Agent:AlertErrorWindowMinutes` | int | 60 | – | – |
+| `Agent:AlertSlowSeconds` | double | 15 | AI-26 (D-153 h): phản hồi trung bình &gt; số giây này trong (≥ lượt) → bot báo FIN-IT; 0 = tắt. | D-153 |
+| `Agent:AlertSlowWindowMinutes` | int | 30 | – | – |
+| `Agent:AlertSlowMinTurns` | int | 3 | – | – |
+| `Agent:WebBaseUrl` | string? | – | AI-26: địa chỉ web (vd https://erp.delicare.vn) – cảnh báo bot kèm nút mở khung chi tiết agent; trống = không có nút. | – |
 
 ## BusinessRules
 
@@ -64,6 +78,8 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Hr:EarlyLeaveGraceMinutes` | int | 5 | Về sớm hơn giờ kết thúc ca quá N phút mới ghi "Về sớm". | – |
 | `BusinessRules:Hr:RejectOutsideRadius` | bool | – | true = chấm GPS ngoài bán kính bếp bị chặn (không ghi); false = vẫn ghi với IsValid = false + cảnh báo (HR xem lại trên bảng công). | – |
 | `BusinessRules:Hr:DefaultRadiusMeters` | decimal | 150m | Bán kính mặc định (m) khi trạm bếp có tọa độ nhưng chưa nhập RadiusMeters. | – |
+| `BusinessRules:Hr:AttendanceQrKey` | string? | – | ATT-QR-1 (D-158 b): khóa ký mã QR chấm công (HMAC) – CHỈ đặt bằng biến môi trường BusinessRules__Hr__AttendanceQrKey / user-secrets, không ghi vào appsettings; trống → suy ra từ Jwt:SigningKey. Đổi khóa = mọi tờ QR đa… | D-158 |
+| `BusinessRules:Hr:AttendanceQrBaseUrl` | string? | – | ATT-QR-1: địa chỉ web in trong QR (&lt;địa chỉ&gt;/cc/&lt;mã&gt;); trống → địa chỉ trang người in đang mở. | – |
 | `BusinessRules:Hr:BulkAssignMaxDays` | int | 31 | Phân ca hàng loạt tối đa N ngày / lần. | – |
 | `BusinessRules:Hr:TimesheetMaxDays` | int | 62 | Bảng công tối đa N ngày / lần. | – |
 | `BusinessRules:Hr:LeaveMaxBackdateDays` | int | 7 | Đơn nghỉ được lập lùi tối đa N ngày (nghỉ ốm đột xuất). | – |
@@ -140,6 +156,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:PortionDeviationPctNeedApproval` | decimal | 30.0m | – | – |
 | `BusinessRules:TransportMinutesBeforeCutoff` | int | 60 | – | – |
 | `BusinessRules:CoreTempMinC` | decimal | 70.0m | – | – |
+| `BusinessRules:MaterialIssueTolerancePercent` | decimal | 2.0m | UI-6.56 (D-154 d): dung sai % khi đối chiếu Cần / Đã xuất của mẻ (trong dung sai = Đủ; vượt trên = Dư). Đơn vị đếm so số nguyên. | UI-6.56 |
 | `BusinessRules:DeliveryTempMinC` | decimal | 60.0m | – | – |
 | `BusinessRules:KpiOnTimeDeliveryTargetPct` | decimal | 95.0m | – | – |
 | `BusinessRules:KpiIngredientToRevenueMaxPct` | decimal | 55.0m | – | – |
@@ -160,6 +177,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:PurchaseOrderAutoApproveMaxAmount` | decimal | – | T15: PO có tổng tiền ≤ ngưỡng này được tự duyệt khi gửi (0 = mọi PO phải duyệt) – PROPOSED – BA/PO CONFIRM (GAP-PUR-03). | T15 |
 | `BusinessRules:PurchaseOrderDirectorApprovalAmount` | decimal | 50_000_000m | T15.1 / D-11 (anh chốt 2026-11-16): PO có tổng tiền ≥ ngưỡng này phải do Giám đốc duyệt – quyền Duyệt trên mục menu #/wf-inbox?type=scm-po-director; dưới ngưỡng duyệt trên #/wf-inbox?type=scm-po. Vẫn duyệt 1 cấp. | T15.1 |
 | `BusinessRules:PurchaseOrderAutoApproveFromRequest` | bool | true | BIZ-2.2 (D-77 – B3, C2): PO lập từ đề nghị mua Đã duyệt tự Đã duyệt khi đúng NCC gợi ý, đơn giá = bảng giá, số ≤ đề nghị, tổng &lt; ngưỡng Giám đốc. | BIZ-2.2 |
+| `BusinessRules:PurchaseOrderMergeBySupplierDay` | bool | true | PUR-MERGE-1 (D-152 a): lập PO (tự động / từ đề nghị / màn Chọn NCC) gộp vào PO đang mở chưa gửi NCC cùng NCC + ngày giao; PO đã gửi → "Đơn bổ sung". false = mỗi lần lập 1 PO như cũ. | D-152 |
 | `BusinessRules:PurchaseAutoCreatePoOnApprove` | bool | true | UI-6.18 B (D-99): duyệt cấp cuối đề nghị mua → hệ thống tự lập đơn mua (NCC theo quy tắc gợi ý chung). | UI-6.18 |
 | `BusinessRules:PurchaseOrderAutoApproveFromApprovedRequest` | bool | true | UI-6.18 B (D-99): đơn mua tự lập từ đề nghị đã duyệt được tự duyệt khi mọi dòng NCC ưu tiên + giá không cao hơn ước tính + tổng &lt; ngưỡng Giám đốc. | UI-6.18 |
 | `BusinessRules:ProductionAutoReleaseAfterLock` | bool | true | BIZ-2.4 (D-77 – B5, C3): sau chốt đơn theo ngày → tự lập kế hoạch SX, tự duyệt + phát hành (trừ trường hợp phải chờ COO). | BIZ-2.4 |
@@ -199,7 +217,12 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:BillingMonthNoticeDay` | int | 1 | UI-6.9: ngày trong tháng bot báo bảng kê tháng trước (1 = ngày 1). | UI-6.9 |
 | `BusinessRules:ContainerLossFee` | Dictionary<string, decimal> | new(StringComparer.OrdinalIgnoreCase) | BIZ-3.2: phí / khay thất thoát vượt ngưỡng theo loại khay – CŨ: từ PKG-FEE phí đặt ở danh mục Loại hộp / khay (bảng PackagingType); mục này chỉ dùng cho loại không có trong danh mục. | BIZ-3.2 |
 | `BusinessRules:GoodsReceiptOverReceivePct` | decimal | 10m | T15 (anh chốt 2026-11-16): được nhận vượt số đặt tối đa bao nhiêu % mỗi dòng PO (GAP-PUR-04). | T15 |
-| `BusinessRules:ReceivingTemp` | Dictionary<string, ReceivingTempRule> | – | T15.1 (anh chốt 2026-11-16, thay ReceivingTempMaxC của T15): nhiệt độ nhận hàng theo Ingredient.StorageType, 3 vùng – ≤ AcceptMax: nhận; ≤ ConditionalMax: nhận có điều kiện (bắt buộc lý do, lô "ưu tiên dùng trước", sự… | T15.1 |
+| `BusinessRules:LotLabel:WidthMm` | double | 50 | – | – |
+| `BusinessRules:LotLabel:HeightMm` | double | 30 | – | – |
+| `BusinessRules:LotLabel:QrMm` | double | 17 | – | – |
+| `BusinessRules:LotLabel:BaseUrl` | string? | – | – | – |
+| `BusinessRules:LotLabel:MaxLabels` | int | 500 | Tối đa số tem một lần in (chống in nhầm hàng nghìn tem). | – |
+| `BusinessRules:ReceivingTemp` | Dictionary<string, ReceivingTempRule> | – | – | – |
 | `BusinessRules:SupplierIssueDueDays` | int | 2 | T15: hạn xử lý sự cố NCC (SupplierIssue.DueAt) = lúc ghi sổ + số ngày này – PROPOSED (spec 9.1: +2 ngày). | T15 |
 | `BusinessRules:PurchaseVat:DefaultPct` | decimal | 8m | – | – |
 | `BusinessRules:PurchaseVat:ByIngredientCategoryCode` | Dictionary<string, decimal> | new(StringComparer.OrdinalIgnoreCase) | – | – |
@@ -235,7 +258,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:ApprovalFlagStockCountLinePct` | decimal | 5m | APR-1.2 (D-81 f): cảnh báo kiểm kê khi dòng lệch &gt; N %. | APR-1.2 |
 | `BusinessRules:ApprovalFlagRejectCount` | int | 2 | APR-1.2 (D-81 f): cảnh báo khi người gửi bị từ chối loại này ≥ N lần trong ngày. | APR-1.2 |
 | `BusinessRules:ApprovalFlagRejectDays` | int | 30 | – | – |
-| `BusinessRules:ApprovalBulkTypes` | string[] | ["LEAVE_REQUEST", "SHIFT_SWAP"] | APR-1.3 (D-81 d): loại được duyệt nhiều khi Bình thường (PO chỉ khi &lt; PurchaseOrderAutoApproveMaxAmount &gt; 0). | APR-1.3 |
+| `BusinessRules:ApprovalBulkTypes` | string[] | ["LEAVE_REQUEST", "SHIFT_SWAP"] | APR-1.3 (D-81 d) – KHÔNG CÒN DÙNG từ APR-UI-2.3 (D-145 d: duyệt hàng loạt mọi loại); giữ để cấu hình cũ không lỗi. | APR-1.3 |
 | `BusinessRules:ApprovalDueSoonHours` | int | 8 | APR-1.3: "Hết hạn trong N giờ" (thẻ chỉ số, nhãn sắp hết hạn). | APR-1.3 |
 | `BusinessRules:ApprovalRemindHours` | int | 4 | APR-1.3 (D-81 h): mỗi yêu cầu nhắc qua bot tối đa 1 lần / N giờ. | APR-1.3 |
 | `BusinessRules:PurchaseOrderDirectorTwoLevel` | bool | – | BE2.3 (PO nhiều cấp theo ngưỡng): true = PO ≥ duyệt 2 cấp (scm-po → scm-po-director). Mặc định false = 1 cấp Giám đốc như D-11 (anh chốt 2026-11-16). | BE2.3 |
