@@ -1851,3 +1851,19 @@ body.dc-kb .as-fab,body.dc-kb .apr-bulkbar,body:has(.modal.overlay) .as-fab,body
   .page-heading .heading-actions{max-width:100%;min-width:0}
   .page-heading .heading-actions>.btn{white-space:normal;max-width:100%;height:auto;text-align:left;line-height:1.3}
 }
+
+/* ===================== RESP-1.5 – MÀN QUẢN LÝ TRÊN MÁY TÍNH BẢNG ===================== */
+/* Cấu hình menu: màn cảm ứng không kéo thả được (HTML5 drag không chạy bằng chạm) → ẩn tay nắm ⋮⋮, đổi thứ tự bằng ▲▼ (44 px), đổi nhóm bằng ô Nhóm cha. */
+@media (hover:none){
+  .mc-grip{display:none}
+  .mc-step{width:44px;height:44px;font-size:13px}
+}
+/* Phân ca: đang chọn nút Tô ca → vuốt trên ô lưới là tô (không cuộn); cuộn lưới bằng tiêu đề / cột tên hoặc bỏ chọn nút tô. */
+#sfBody.sf-painting [data-c]{touch-action:none}
+/* Khung Đổi món (Thực đơn tuần): nút Hủy / Gửi ghim đáy khung khi danh sách món dài phải cuộn. */
+.mw-pop .mw-pop-acts{position:sticky;bottom:-10px;background:#fff;padding:8px 0 2px;margin-bottom:-2px;border-top:1px solid var(--line)}
+/* Ma trận ghim cột đầu (dt-pin): dòng nhóm là 1 ô gộp cả hàng – ô không trượt được nên ghim phần chữ bên trong để tên nhóm luôn thấy khi vuốt ngang. */
+@media (max-width:1199.98px){
+  table.dt-pin tr>td[colspan]:first-child{position:static;box-shadow:none}
+  table.dt-pin tr>td[colspan]:first-child>:first-child{position:sticky;left:12px;display:inline-block;max-width:calc(100vw - 80px)}
+}

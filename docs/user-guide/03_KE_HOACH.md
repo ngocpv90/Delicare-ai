@@ -160,7 +160,7 @@ Mỗi tuần **một thực đơn chung** cho mọi khách (D-90). **Vòng tuầ
 ### 4.6 Đổi món – trên màn Thực đơn tuần (UI-6.13, D-91)
 Mục menu "Yêu cầu đổi món" **đã ẩn**; link cũ mở màn **Thực đơn tuần**, tab **Đổi món**.
 
-**Đổi cho mọi khách (3 thao tác):** thực đơn **Đã công bố / Đã duyệt** → bấm ô món → hộp **Đổi món ngày này** ngay dưới ô:
+**Đổi cho mọi khách (3 thao tác):** thực đơn **Đã công bố / Đã duyệt** → bấm ô món → hộp **Đổi món ngày này** ngay dưới ô (ô ở cuối màn thì hộp mở lên trên; hộp luôn nằm trong màn, danh sách dài cuộn trong hộp, nút Hủy / Gửi ghim đáy hộp; chạm mở hộp không tự bật bàn phím – chạm ô tìm khi cần gõ; RESP-1.5):
 1. **Chọn món thay:** 5 gợi ý (cùng nhóm → có công thức khóa → chưa dùng 14 ngày → giữ FC; hiện giá vốn + FC% mới), gõ để tìm món khác.
 2. **Lý do*:** Thiếu nguyên liệu / Giá tăng / NCC giao lỗi / Chất lượng nguyên liệu / Khác + ghi chú.
 3. **Gửi.**

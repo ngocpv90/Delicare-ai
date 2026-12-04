@@ -771,6 +771,7 @@
   // 3) Phần đầu trang (.heading-actions): ≥ 2 nút phụ → điện thoại giữ nút chính, nút phụ vào ⋯ (D-80 d).
   // 4) Thanh lọc (.toolbar của UI.table, .c360-filter của D.filterBar): ≥ 2 ô lọc → điện thoại thành nút "Lọc (n)" mở tấm trượt đáy.
   // 5) Hàng tab cuộn ngang (CSS) + tab đang chọn tự cuộn vào giữa.
+  const RESP_MATRIX = '.mw-table, .fw-table, .pp2-tbl, #sfBody table';
   const RESP_NO_CARD = '.no-card, .matrix, .dc-chart-table, .pp-table, .fw-table, .ow-grid, .cm-table, .qs-m, .ac-mon-t, .bb-tl';
   const ACT_NAME = { view: 'Xem', edit: 'Sửa', del: 'Xóa', next: 'Chuyển trạng thái', print: 'In', copy: 'Sao chép', open: 'Mở' };
   const cellLabel = th => [...th.childNodes].filter(n => n.nodeType === 3 || (n.nodeType === 1 && !n.matches('small, input, .sr-only'))).map(n => n.textContent).join('').replace(/[▲▼]/g, '').replace(/\s+/g, ' ').trim();
@@ -779,6 +780,8 @@
     t.dataset.rc = '1';
     // ô chỉ có 1 ô chọn (đầu dòng / chọn tất cả) → cả ô là vùng chạm – mọi bảng, kể cả bảng số / ma trận
     t.querySelectorAll(':scope > thead > tr > th, :scope > tbody > tr > td').forEach(c => { if (onlyCheck(c)) c.classList.add('dt-sel'); });
+    // RESP-1.5: ma trận ngày × dòng của màn quản lý (Thực đơn tuần, Đăng ký suất tuần, Kế hoạch mua 7 ngày, Phân ca) – < 1200 vuốt ngang trong khung, cột đầu (tên dòng) đứng yên
+    if (t.matches(RESP_MATRIX)) { t.classList.add('dt-pin'); return; }
     if (!t.matches('.dt, .dc-table')) return;
     if (t.closest(RESP_NO_CARD) || t.matches(RESP_NO_CARD)) { if (t.matches('.matrix') || t.closest('.matrix')) t.classList.add('dt-pin'); return; }
     const head = t.tHead, body = t.tBodies[0];

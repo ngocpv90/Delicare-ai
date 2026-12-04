@@ -35,7 +35,7 @@
       el.querySelector('#sfPos').onchange = e => { st.pos = e.target.value; load(); };
       let tq; el.querySelector('#sfQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { st.q = e.target.value; load(); }, 300); };
       const ex = el.querySelector('#sfEmpX'); if (ex) ex.onclick = () => { st.emp = ''; re(); };
-      let m = null, pending = new Map(), timer = null, down = false;
+      let m = null, pending = new Map(), timer = null, down = false, tdown = false;
       const cellOf = (eid, d) => { const e = m && m.employees.find(x => x.id === eid); return e ? e.cells[d] || {} : {}; };
       const locked = (c, d) => d < t0 || c.hasAttendance || ['CheckedIn', 'Completed', 'Absent'].includes(c.status) || c.pendingSwap;
       const cellHtml = (e, d) => {
@@ -77,6 +77,13 @@
           c.onmouseenter = () => { if (down && st.paint !== null) paintCell(eid, d); };
           c.onclick = () => { if (st.paint !== null) return; const cell = cellOf(eid, d); if (d < t0) return UI.toast('Ngày đã qua – không phân ca', 'warn'); if (locked(cell, d)) return UI.toast('Ca đã chấm công / đang đổi ca – dùng Đơn đổi ca', 'warn'); detail(eid, d); };
         });
+        // RESP-1.5: máy tính bảng – tô ca bằng ngón tay: chạm rồi vuốt qua các ô (chạm không sinh mouseenter → dùng pointer + elementFromPoint);
+        // khi đang chọn nút tô, ô lưới tắt cuộn bằng chạm (touch-action:none) để vuốt là tô, không cuộn trang.
+        body.classList.toggle('sf-painting', st.paint !== null);
+        const cellAt = ev => { const t = document.elementFromPoint(ev.clientX, ev.clientY); const c = t && t.closest('[data-c]'); return c && body.contains(c) ? c.dataset.c.split('|') : null; };
+        body.onpointerdown = ev => { if (ev.pointerType === 'mouse' || st.paint === null) return; const k = cellAt(ev); if (!k) return; tdown = true; try { ev.target.releasePointerCapture(ev.pointerId); } catch (e) { } paintCell(k[0], k[1]); };
+        body.onpointermove = ev => { if (!tdown || ev.pointerType === 'mouse') return; const k = cellAt(ev); if (k) paintCell(k[0], k[1]); };
+        body.onpointerup = body.onpointercancel = ev => { if (ev.pointerType === 'mouse' || !tdown) return; tdown = false; flush(); };
       };
       const paintCell = (eid, d) => {
         const c = cellOf(eid, d); if (d < t0 || locked(c, d) || c.onLeave) return;
@@ -104,7 +111,7 @@
       const paintBar = () => {
         const bar = el.querySelector('#sfPaint'); if (!canEdit || !m) { bar.innerHTML = ''; return; }
         bar.innerHTML = `<div class="row-flex" style="gap:6px;flex-wrap:wrap;align-items:center"><span class="small muted">Tô ca:</span>${m.shifts.map(s => `<button class="chip ${st.paint === s.id ? 'active' : ''}" data-p="${s.id}"><b>${esc(s.code)}</b> ${tm(s.startTime)}–${tm(s.endTime)}</button>`).join('')}<button class="chip ${st.paint === '' ? 'active' : ''}" data-p="">Bỏ ca</button>${st.paint !== null ? '<button class="chip" data-p="off">Thôi tô</button><span class="small muted">Bấm hoặc kéo qua các ô</span>' : '<span class="small muted">Chọn một ca rồi bấm / kéo qua nhiều ô; không chọn thì bấm ô để mở hộp chọn ca</span>'}</div>`;
-        bar.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { st.paint = b.dataset.p === 'off' ? null : b.dataset.p; paintBar(); });
+        bar.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { st.paint = b.dataset.p === 'off' ? null : b.dataset.p; paintBar(); const sb = el.querySelector('#sfBody'); if (sb) sb.classList.toggle('sf-painting', st.paint !== null); });
       };
       const load = () => Store.query('ShiftAssignment/GetGrid', { WeekStart: wk, OrganizationUnitId: st.unit || null, PositionId: st.pos || null, SearchText: st.q || null }).then(x => {
         if (!el.isConnected) return;
