@@ -236,6 +236,7 @@ services:
       <<: *hermes-env
       HERMES_GROUP: vivi                       # app-delicare-agents/hermes/vivi.config.example.yaml + node tools/agent-eval/gen-cron.mjs --group vivi
       TELEGRAM_BOT_TOKEN_TRO_LY: ${TELEGRAM_BOT_TOKEN_TRO_LY:-}       # bot Trợ lý TEST / PROD riêng (@BotFather)
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN_TRO_LY:-}              # Hermes đọc token Telegram ở biến này (bot_token trong config.yaml không đủ)
       AGENT_KEY_VIVI: ${AGENT_KEY_VIVI:-}
       AGENT_KEY_KNOW: ${AGENT_KEY_KNOW:-}
     volumes:
