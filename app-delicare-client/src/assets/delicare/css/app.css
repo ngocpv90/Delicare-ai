@@ -1873,3 +1873,42 @@ body.dc-kb .as-fab,body.dc-kb .apr-bulkbar,body:has(.modal.overlay) .as-fab,body
 [style*="-webkit-line-clamp"]{white-space:normal}
 /* Dưới 1200 không có rê chuột để xem title → hiện đủ chữ thay vì cắt 2 dòng (RESP-1.6). */
 @media (max-width:1199.98px){td [style*="-webkit-line-clamp"]{-webkit-line-clamp:unset!important;display:block!important;overflow:visible!important;max-width:none!important}}
+/* ORG-LOC-1 (D-159): Công ty & đơn vị – 3 tab (đầu màn công ty, Thông tin công ty, Cơ cấu tổ chức, Địa điểm chấm công) + hộp Đặt vị trí. */
+.og-co{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:0}
+.og-logo{width:44px;height:44px;border-radius:12px;background:#4F6B1F;color:#fff;display:grid;place-items:center;font-weight:700;flex:none}
+.og-co-name{font-size:18px;margin:0;line-height:1.3}
+.og-co-pick{width:auto;max-width:100%}
+.og-tabs{margin-top:12px}
+.og-cnt{display:inline-block;font-size:12px;font-weight:600;background:#eef0ec;border-radius:10px;padding:0 7px;margin-left:4px;color:#5b6152}
+.og-g2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:14px;align-items:start}
+.og-g2.og-loc{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr)}
+.og-col{display:flex;flex-direction:column;gap:14px}.og-col>.card{margin:0}
+.og-kv{grid-template-columns:1fr}
+.og-slip{border:1px dashed #C9D3B8;border-radius:10px;padding:12px 14px;font-size:12px;background:#FCFDFA}
+.og-slip-h{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #eef0ec;padding-bottom:8px;margin-bottom:8px}
+.og-slip-co{color:#91AF42;font-size:13px}.og-slip-form{font-size:11px;white-space:nowrap}
+.og-slip-t{text-align:center;font-weight:700;font-size:15px}.og-slip-d{text-align:center;font-style:italic;color:#6b7262}
+.og-wrap{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:14px;align-items:start}
+.og-node{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:8px;cursor:pointer;min-height:36px}
+.og-node:hover{background:#f4f6f2}.og-node.on{background:#eef6e8;font-weight:700}.og-node.og-root{font-weight:700}
+.og-pt-t tr.og-pt-on>td{background:#f4f8ee}
+.og-map{position:relative;background:#E9EFE1;border-radius:10px;overflow:hidden;margin-top:8px}.og-map svg{display:block;width:100%;height:auto}
+.og-map>.small{padding:6px 10px;background:#fff}
+.og-pf-qr{border-top:1px solid #eef0ec;padding-top:10px}
+.gp-l{display:block;font-size:13px;font-weight:600;margin:12px 0 6px}.gp-l:first-child{margin-top:0}
+.gp-box{border:1px solid #e3e7dc;border-radius:12px;padding:12px}
+.gp-big{width:100%;min-height:50px;font-size:15px;font-weight:600}
+.gp-acc{margin-top:10px;font-size:13px;padding:9px 12px;border-radius:10px;background:#f4f6f2}
+.gp-acc.ok{background:#E8F3DD;color:#2C5A16}.gp-acc.warn{background:#FDF0E1;color:#7A3D08}
+.gp-mini{border-radius:10px;margin-top:10px;overflow:hidden;background:#E9EFE1}.gp-mini:empty{display:none}.gp-mini svg{display:block;width:100%;height:auto}
+.gp-or{display:flex;align-items:center;gap:10px;color:#6b7262;font-size:12px;margin:14px 0 4px}.gp-or::before,.gp-or::after{content:"";flex:1;height:1px;background:#e3e7dc}
+.gp-rad{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.gp-rx{width:130px}
+@media (max-width:1199.98px){.og-g2,.og-g2.og-loc{grid-template-columns:1fr}}
+@media (max-width:767.98px){
+  .og-wrap{grid-template-columns:1fr}
+  .og-co-pick{width:100%}
+  .gp-modal .modal-dialog{margin:0;max-width:none;width:100%;min-height:100%;height:100%}
+  .gp-modal .modal-content{border-radius:0;min-height:100%}
+  .gp-rad .chip{min-height:44px}
+}
+.gp #gpPaste{width:100%}

@@ -23,5 +23,8 @@ namespace AppDelicare.Model.Request
 		public string? Note { get; set; }
 		public Guid? CompanyId { get; set; }
 		public Guid? OrganizationUnitId { get; set; }
+		/// <summary>GAP-HR-ATTLOC (D-159 f): COOKING (mặc định khi thêm) · ATTENDANCE; trống khi sửa = giữ loại cũ.</summary>
+		[MaxLength(20, ErrorMessage = "WorkstationKind tối đa 20 ký tự.")]
+		public string? WorkstationKind { get; set; }
 	}
 }

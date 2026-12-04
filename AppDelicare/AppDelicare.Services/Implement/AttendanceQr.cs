@@ -85,6 +85,19 @@ namespace AppDelicare.Services.Implement
         public const string SignatureRequired = "Chấm công bằng QR cần quét tờ QR tại trạm (mã có chữ ký) – mã trạm gõ tay không được chấp nhận";
         public const string MissingLocationNote = "Thiếu vị trí";
         public const string MissingLocationWarning = "Chưa lấy được vị trí – đã ghi, chờ quản lý xác nhận";
+        public const string NoAttendancePoint = "Chưa có Điểm chấm công nào có vị trí – tạm so với trạm gần nhất (đặt vị trí ở Công ty & đơn vị › Địa điểm chấm công)";
+        public const string NotAttendancePoint = "chỉ in mã QR cho Điểm chấm công (Công ty & đơn vị › Địa điểm chấm công)";
+        // ORG-LOC-1 (D-159 e): giới hạn khi đặt vị trí điểm chấm công.
+        public const decimal MinRadius = 20m, MaxRadius = 1000m, MaxAccuracy = 50m;
+        public const string RadiusOutOfRange = "Bán kính cho phép phải từ 20 đến 1.000 m";
+        public const string LatLonPair = "Nhập đủ vĩ độ và kinh độ";
+        public const string OutsideVietnam = "Tọa độ nằm ngoài lãnh thổ Việt Nam – kiểm tra lại (vĩ độ trước, kinh độ sau, vd 21.0285, 105.8542)";
+        public const string WeakAccuracy = "Vị trí lấy từ thiết bị sai số ± {0} m (> 50 m) – máy tính lấy vị trí theo mạng, không chính xác. Mở màn này trên điện thoại đứng tại cổng rồi lấy lại, hoặc dán tọa độ từ Google Maps";
+        public const string CodeLocked = "Mã điểm {0} đã in trên tờ QR – không đổi được (tạo điểm mới nếu cần mã khác)";
+        public const string NameRequired = "Nhập tên điểm chấm công";
+
+        /// <summary>Khung lãnh thổ VN gồm Hoàng Sa, Trường Sa (vĩ độ 8 – 23,5; kinh độ 102 – 117,5).</summary>
+        public static bool InVietnam(decimal lat, decimal lon) => lat >= 8m && lat <= 23.5m && lon >= 102m && lon <= 117.5m;
     }
 
     public sealed record AttendanceQrVersion(int Version, DateTime? At);
@@ -104,6 +117,8 @@ namespace AppDelicare.Services.Implement
         Task<IResult<string>> GetLink(Guid id, string? baseUrl);
         /// <summary>Trang /cc công khai (chưa đăng nhập): mã đúng → tên trạm + link bot Vận hành (start=CC_…); sai / cũ → lỗi.</summary>
         Task<IResult<AttendanceQrPublicModel>> Public(string? code);
+        /// <summary>ORG-LOC-1 (D-159 d, e): thêm / sửa Điểm chấm công + đặt vị trí (ghi AuditChange: nguồn vị trí, sai số).</summary>
+        Task<IResult<AttendanceQrStationModel>> SavePoint(AttendancePointSaveRequest request);
     }
 
     /// <summary>ATT-QR-1: dịch vụ mã QR chấm công theo trạm (Autofac tự đăng ký – tên kết thúc "Service").</summary>
@@ -165,13 +180,18 @@ namespace AppDelicare.Services.Implement
         }
 
         private static string? MissingGps(KitchenWorkstation w)
-            => w.Latitude == null || w.Longitude == null ? "Trạm chưa có tọa độ – nhập vĩ độ / kinh độ + bán kính trước khi in mã QR chấm công" : null;
+            => w.Latitude == null || w.Longitude == null ? "Điểm chưa có vị trí – mở Công ty & đơn vị › Địa điểm chấm công → Đặt vị trí trước khi in mã QR" : null;
 
         private async Task<List<AttendanceQrStationModel>> ModelsAsync(List<KitchenWorkstation> list)
         {
             var versions = await VersionsAsync(list.Select(w => w.Id).ToList());
+            var unitIds = list.Where(w => w.OrganizationUnitId != null).Select(w => w.OrganizationUnitId!.Value).Distinct().ToList();
+            var units = unitIds.Count == 0 ? new Dictionary<Guid, string?>() : await unitOfWork.DbContext.OrganizationUnit.AsNoTracking()
+                .Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name);
             return list.Select(w => new AttendanceQrStationModel
             {
+                OrganizationUnitId = w.OrganizationUnitId, OrganizationUnitName = w.OrganizationUnitId is { } uid && units.TryGetValue(uid, out var un) ? un : null,
+                CompanyId = w.CompanyId, Latitude = w.Latitude, Longitude = w.Longitude, RadiusSet = w.RadiusMeters, Status = w.Status, Note = w.Note,
                 Id = w.Id, Code = w.Code, Name = w.Name, AreaName = w.AreaName, HasGps = MissingGps(w) == null,
                 RadiusMeters = w.RadiusMeters is > 0 ? w.RadiusMeters : _hr.DefaultRadiusMeters,
                 Version = versions[w.Id].Version, RotatedAt = versions[w.Id].At,
@@ -180,7 +200,8 @@ namespace AppDelicare.Services.Implement
 
         public async Task<IResult<List<AttendanceQrStationModel>>> GetList()
         {
-            var list = await unitOfWork.DbContext.KitchenWorkstation.AsNoTracking().Where(w => !w.IsDeleted).OrderBy(w => w.Code).ToListAsync();
+            // ORG-LOC-1 (D-159 d, f): chỉ Điểm chấm công (ATTENDANCE) – Bàn nấu không in mã chấm công.
+            var list = await unitOfWork.DbContext.KitchenWorkstation.AsNoTracking().Where(w => !w.IsDeleted && w.WorkstationKind == WorkstationKinds.Attendance).OrderBy(w => w.Code).ToListAsync();
             return Result<List<AttendanceQrStationModel>>.Success(await ModelsAsync(list), ConstantHelper.Message.GetAllSuccessfully);
         }
 
@@ -224,6 +245,10 @@ namespace AppDelicare.Services.Implement
             {
                 return Result<string>.Fail(ConstantHelper.Message.RecordNotFoundMessage);
             }
+            if (w.WorkstationKind != WorkstationKinds.Attendance)
+            {
+                return Result<string>.Fail($"Trạm {w.Code}: {AttendanceQrMessages.NotAttendancePoint}");
+            }
             if (MissingGps(w) != null || w.Status != "Active" || string.IsNullOrWhiteSpace(w.Code))
             {
                 return Result<string>.Fail(w.Status != "Active" ? $"Trạm {w.Code} đang ngừng – không có mã chấm công" : $"Trạm {w.Code}: {MissingGps(w) ?? "thiếu mã trạm"}");
@@ -256,6 +281,10 @@ namespace AppDelicare.Services.Implement
             {
                 return Result<FileContentModel>.Fail(ConstantHelper.Message.RecordNotFoundMessage);
             }
+            if (list.FirstOrDefault(w => w.WorkstationKind != WorkstationKinds.Attendance) is { } cook)
+            {
+                return Result<FileContentModel>.Fail($"Trạm {cook.Code}: {AttendanceQrMessages.NotAttendancePoint}");
+            }
             if (list.FirstOrDefault(w => MissingGps(w) != null || w.Status != "Active" || string.IsNullOrWhiteSpace(w.Code)) is { } bad)
             {
                 return Result<FileContentModel>.Fail(bad.Status != "Active" ? $"Trạm {bad.Code} đang ngừng – không in mã chấm công" : $"Trạm {bad.Code}: {MissingGps(bad) ?? "thiếu mã trạm"}");
@@ -272,6 +301,151 @@ namespace AppDelicare.Services.Implement
             byte[] pdf = AttendanceQrRenderer.ToPdf(sheets);
             string file = list.Count == 1 ? $"QR_cham_cong_{list[0].Code}.pdf" : $"QR_cham_cong_{list.Count}_tram.pdf";
             return Result<FileContentModel>.Success(new FileContentModel { Content = pdf, ContentType = "application/pdf", FileName = file }, "Đã tạo tờ QR chấm công");
+        }
+
+        /// <summary>
+        /// ORG-LOC-1 (D-159 d, e): thêm / sửa Điểm chấm công (KitchenWorkstation loại ATTENDANCE) + đặt vị trí.
+        /// Thêm: tên bắt buộc, mã trống → tự sinh CC-001…; sửa: không đổi mã (mã in trên tờ QR), tọa độ trống = giữ vị trí cũ.
+        /// Vị trí: đủ cặp vĩ độ / kinh độ, trong lãnh thổ VN; nguồn DEVICE phải có sai số ≤ 50 m; bán kính 20 – 1.000 m. Ghi AuditChange (nguồn, sai số).
+        /// </summary>
+        public async Task<IResult<AttendanceQrStationModel>> SavePoint(AttendancePointSaveRequest request)
+        {
+            static IResult<AttendanceQrStationModel> Fail(string m) => Result<AttendanceQrStationModel>.Fail(m);
+            request ??= new();
+            var db = unitOfWork.DbContext;
+            string? name = string.IsNullOrWhiteSpace(request.Name) ? null : request.Name.Trim();
+            KitchenWorkstation? w = null;
+            if (request.Id is { } id)
+            {
+                w = await db.KitchenWorkstation.FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
+                if (w == null || w.WorkstationKind != WorkstationKinds.Attendance)
+                {
+                    return Fail(ConstantHelper.Message.RecordNotFoundMessage);
+                }
+            }
+            else if (name == null)
+            {
+                return Fail(AttendanceQrMessages.NameRequired);
+            }
+            if (name != null && name.Length > 255)
+            {
+                return Fail("Tên điểm tối đa 255 ký tự");
+            }
+            string? code = null;
+            if (!string.IsNullOrWhiteSpace(request.Code))
+            {
+                var (c, err) = CodeRules.NormalizeUserCode(request.Code);
+                if (err != null)
+                {
+                    return Fail(err);
+                }
+                code = c;
+            }
+            if (w != null && code != null && !string.Equals(code, w.Code, StringComparison.Ordinal))
+            {
+                return Fail(string.Format(AttendanceQrMessages.CodeLocked, w.Code));
+            }
+            if (w == null)
+            {
+                code ??= await NextPointCodeAsync();
+                if (await db.KitchenWorkstation.AnyAsync(x => !x.IsDeleted && x.Code == code))
+                {
+                    return Fail(string.Format(ConstantHelper.Message.CodeExist, code));
+                }
+            }
+            // Vị trí
+            if ((request.Latitude == null) != (request.Longitude == null))
+            {
+                return Fail(AttendanceQrMessages.LatLonPair);
+            }
+            decimal? lat = request.Latitude is { } la ? Math.Round(la, 7) : null;
+            decimal? lon = request.Longitude is { } lo ? Math.Round(lo, 7) : null;
+            if (lat != null && !AttendanceQrMessages.InVietnam(lat.Value, lon!.Value))
+            {
+                return Fail(AttendanceQrMessages.OutsideVietnam);
+            }
+            bool device = string.Equals(request.LocationSource?.Trim(), "DEVICE", StringComparison.OrdinalIgnoreCase);
+            decimal? acc = request.AccuracyMeters is { } a0 && a0 >= 0 ? Math.Round(a0, 0) : null;
+            if (lat != null && device && (acc == null || acc > AttendanceQrMessages.MaxAccuracy))
+            {
+                return Fail(string.Format(AttendanceQrMessages.WeakAccuracy, acc?.ToString("0", CultureInfo.InvariantCulture) ?? "?"));
+            }
+            if (request.RadiusMeters is { } rr && (rr < AttendanceQrMessages.MinRadius || rr > AttendanceQrMessages.MaxRadius))
+            {
+                return Fail(AttendanceQrMessages.RadiusOutOfRange);
+            }
+            string? status = string.IsNullOrWhiteSpace(request.Status) ? null : request.Status.Trim();
+            if (status != null && status != "Active" && status != "Inactive")
+            {
+                return Fail("Trạng thái không hợp lệ (Active / Inactive)");
+            }
+            Guid? companyId = w?.CompanyId;
+            Guid? unitId = w?.OrganizationUnitId;
+            string? unitName = null;
+            if (request.OrganizationUnitId is { } uid)
+            {
+                var unit = await db.OrganizationUnit.AsNoTracking().FirstOrDefaultAsync(x => x.Id == uid && !x.IsDeleted);
+                if (unit == null)
+                {
+                    return Fail("Không tìm thấy đơn vị");
+                }
+                unitId = unit.Id;
+                unitName = unit.Name;
+                companyId = unit.CompanyId;
+            }
+            companyId ??= await db.Company.AsNoTracking().Where(c => !c.IsDeleted).OrderBy(c => c.CreatedDate).Select(c => (Guid?)c.Id).FirstOrDefaultAsync();
+
+            var actor = currentActor.RequireActor();
+            DateTime now = clock.Now;
+            var changes = new List<string>();
+            static string F(decimal? v) => v?.ToString("0.#######", CultureInfo.InvariantCulture) ?? "–";
+            if (w == null)
+            {
+                w = new KitchenWorkstation
+                {
+                    Id = Guid.NewGuid(), Code = code, Name = name, WorkstationKind = WorkstationKinds.Attendance, Status = status ?? "Active",
+                    CompanyId = companyId, OrganizationUnitId = unitId, Note = request.Note?.Trim(), RadiusMeters = request.RadiusMeters,
+                    CreatedDate = now, CreatedBy = actor.UserId, IsDeleted = false,
+                };
+                db.KitchenWorkstation.Add(w);
+                changes.Add($"- Thêm điểm chấm công {code} – {name}" + (unitName != null ? $" (đơn vị {unitName})" : string.Empty));
+            }
+            else
+            {
+                if (name != null && name != w.Name) { changes.Add($"- Tên: {w.Name} → {name}"); w.Name = name; }
+                if (unitId != w.OrganizationUnitId) { changes.Add($"- Đơn vị: → {unitName ?? "–"}"); w.OrganizationUnitId = unitId; w.CompanyId = companyId; }
+                if (status != null && status != w.Status) { changes.Add($"- Trạng thái: {w.Status} → {status}"); w.Status = status; }
+                if (request.Note != null && request.Note.Trim() != (w.Note ?? string.Empty)) { changes.Add("- Ghi chú"); w.Note = request.Note.Trim(); }
+                if (request.RadiusMeters != null && request.RadiusMeters != w.RadiusMeters) { changes.Add($"- Bán kính: {F(w.RadiusMeters)} → {F(request.RadiusMeters)} m"); w.RadiusMeters = request.RadiusMeters; }
+                w.ModifiedDate = now;
+                w.ModifiedBy = actor.UserId;
+            }
+            if (lat != null && (lat != w.Latitude || lon != w.Longitude))
+            {
+                changes.Add($"- Vị trí: {F(w.Latitude)}, {F(w.Longitude)} → {F(lat)}, {F(lon)} · nguồn: " + (device ? $"thiết bị ± {F(acc)} m" : "dán tọa độ / link Google Maps"));
+                w.Latitude = lat;
+                w.Longitude = lon;
+            }
+            if (changes.Count == 0)
+            {
+                return Result<AttendanceQrStationModel>.Success((await ModelsAsync([w]))[0], "Không có thay đổi");
+            }
+            db.AuditChange.Add(new AuditChange
+            {
+                Id = Guid.NewGuid(), IdChange = w.Id, EntityName = nameof(KitchenWorkstation), Action = "AttendancePointSave",
+                Changes = string.Join("\n", changes), CreatedDate = now, CreatedBy = actor.UserId, IsDeleted = false,
+            });
+            await db.SaveChangesAsync();
+            Log.Information("[ORG-LOC] Lưu điểm chấm công {Code} bởi {Actor}: {Changes}", w.Code, actor.UserId, string.Join(" | ", changes));
+            return Result<AttendanceQrStationModel>.Success((await ModelsAsync([w]))[0], w.Latitude == null ? $"Đã lưu điểm {w.Code} – đặt vị trí để in mã QR" : $"Đã lưu điểm chấm công {w.Code}");
+        }
+
+        /// <summary>Mã điểm tự sinh CC-001, CC-002… (lớn nhất hiện có + 1, kể cả bản ghi đã xóa mềm để không dùng lại mã cũ).</summary>
+        private async Task<string> NextPointCodeAsync()
+        {
+            var codes = await unitOfWork.DbContext.KitchenWorkstation.AsNoTracking().Where(x => x.Code!.StartsWith("CC-")).Select(x => x.Code!).ToListAsync();
+            int max = codes.Select(c => int.TryParse(c[3..], NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : 0).DefaultIfEmpty(0).Max();
+            return "CC-" + (max + 1).ToString("000", CultureInfo.InvariantCulture);
         }
     }
 }

@@ -17,5 +17,7 @@ namespace AppDelicare.Model.ViewModels
 		public Guid? OrganizationUnitId { get; set; }
 		public string? OrganizationUnitName { get; set; }
 		public DateTime? CreatedDate { get; set; }
+		/// <summary>GAP-HR-ATTLOC (D-159 f): COOKING · ATTENDANCE.</summary>
+		public string? WorkstationKind { get; set; }
 	}
 }

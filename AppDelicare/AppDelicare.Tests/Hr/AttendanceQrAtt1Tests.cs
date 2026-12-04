@@ -35,8 +35,8 @@ namespace AppDelicare.Tests.Hr
                 db.Shift.Add(new Shift { Id = shift, Code = key + "-TRUA", Name = "Trưa", StartTime = new TimeSpan(10, 30, 0), EndTime = new TimeSpan(13, 30, 0), Status = "Active" });
                 db.Employee.Add(new Employee { Id = emp, Code = key + "-NV", FullName = "NV " + key, Status = "Active" });
                 db.User.Add(new User { Id = user, UserName = (key + "-NV").ToLowerInvariant(), IsActive = true });
-                db.KitchenWorkstation.Add(new KitchenWorkstation { Id = station, Code = key + "-CONG", Name = "Cổng " + key, Latitude = 21.0285m, Longitude = 105.8542m, RadiusMeters = 100, Status = "Active" });
-                db.KitchenWorkstation.Add(new KitchenWorkstation { Id = Guid.NewGuid(), Code = key + "-NOGPS", Name = "Kho " + key, Status = "Active" });
+                db.KitchenWorkstation.Add(new KitchenWorkstation { Id = station, Code = key + "-CONG", Name = "Cổng " + key, Latitude = 21.0285m, Longitude = 105.8542m, RadiusMeters = 100, Status = "Active", WorkstationKind = "ATTENDANCE" });
+                db.KitchenWorkstation.Add(new KitchenWorkstation { Id = Guid.NewGuid(), Code = key + "-NOGPS", Name = "Kho " + key, Status = "Active", WorkstationKind = "ATTENDANCE" });
                 return Task.CompletedTask;
             });
             using var admin = f.CreateAuthorizedClient();
@@ -147,11 +147,11 @@ namespace AppDelicare.Tests.Hr
             (await pdf.Content.ReadAsByteArrayAsync()).Take(4).Should().Equal("%PDF"u8.ToArray());
 
             Guid noGps = await f.QueryAsync(db => db.KitchenWorkstation.Where(w => w.Code == "Q3-NOGPS").Select(w => w.Id).SingleAsync());
-            (await LegacyResult.ReadAsync(await admin.PostAsJsonAsync("/api/AttendanceQr/Print", new { ids = new[] { noGps }, baseUrl = "https://delicare.test" }))).Fail("tọa độ");
+            (await LegacyResult.ReadAsync(await admin.PostAsJsonAsync("/api/AttendanceQr/Print", new { ids = new[] { noGps }, baseUrl = "https://delicare.test" }))).Fail("chưa có vị trí");
 
             string link = (await admin.GetResultAsync($"/api/AttendanceQr/GetLink?id={station}&baseUrl=https://delicare.test/abc")).Ok().GetString()!;
             link.Should().Be("https://delicare.test/cc/" + await TokenAsync(f, "Q3-CONG"));
-            (await admin.GetResultAsync($"/api/AttendanceQr/GetLink?id={noGps}&baseUrl=https://delicare.test")).Fail("tọa độ");
+            (await admin.GetResultAsync($"/api/AttendanceQr/GetLink?id={noGps}&baseUrl=https://delicare.test")).Fail("chưa có vị trí");
 
             using var c = f.CreateAuthorizedClient(user);
             ((int)(await c.GetAsync($"/api/AttendanceQr/GetLink?id={station}&baseUrl=https://delicare.test")).StatusCode).Should().Be(403);

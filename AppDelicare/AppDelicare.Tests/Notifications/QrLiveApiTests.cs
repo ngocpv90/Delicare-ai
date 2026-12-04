@@ -29,7 +29,7 @@ namespace AppDelicare.Tests.Notifications
                 db.Employee.Add(new Employee { Id = employee, Code = "tx-24", FullName = "Tài xế 24", Status = "Active" });
                 db.Customer.Add(new Customer { Id = customer, Code = "KH-Q24", Name = "Khách Q24", CIF = "KH-Q24", DisplayName = "Khách Q24", CustomerType = "FACTORY", Status = "Active" });
                 db.CustomerDeliveryLocation.Add(new CustomerDeliveryLocation { Id = location, CustomerId = customer, Code = "D1", Name = "Cổng 1", Latitude = 21.03m, Longitude = 105.83m, Status = "Active" });
-                db.KitchenWorkstation.Add(new KitchenWorkstation { Id = Guid.NewGuid(), Code = "BEP-Q24", Name = "Bếp", Latitude = 21m, Longitude = 105.8m, RadiusMeters = 120m, Status = "Active" });
+                db.KitchenWorkstation.Add(new KitchenWorkstation { WorkstationKind = "ATTENDANCE", Id = Guid.NewGuid(), Code = "BEP-Q24", Name = "Bếp", Latitude = 21m, Longitude = 105.8m, RadiusMeters = 120m, Status = "Active" });
                 db.DeliveryRoute.Add(new DeliveryRoute { Id = route, RouteNo = "CX-Q24", DeliveryDate = Day, DriverId = employee, PlannedStart = Day.AddHours(9), Status = DeliveryRouteStatus.Planned });
                 db.DeliveryStop.Add(new DeliveryStop { Id = Guid.NewGuid(), DeliveryRouteId = route, CustomerId = customer, DeliveryLocationId = location, SequenceNo = 1, PlannedArrival = Day.AddHours(10), StopStatus = DeliveryStopStatus.Planned });
                 return Task.CompletedTask;

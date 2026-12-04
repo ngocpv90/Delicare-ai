@@ -14,6 +14,35 @@ namespace AppDelicare.Model.Model
         public int Version { get; set; }
         /// <summary>Lần "In lại mã mới" gần nhất.</summary>
         public DateTime? RotatedAt { get; set; }
+        // ORG-LOC-1 (D-159 d): tab Địa điểm chấm công – đơn vị, tọa độ (Xem bản đồ / sơ đồ bán kính), trạng thái.
+        public Guid? OrganizationUnitId { get; set; }
+        public string? OrganizationUnitName { get; set; }
+        public Guid? CompanyId { get; set; }
+        public decimal? Latitude { get; set; }
+        public decimal? Longitude { get; set; }
+        /// <summary>Bán kính đã khai (null = dùng mặc định Hr:DefaultRadiusMeters).</summary>
+        public decimal? RadiusSet { get; set; }
+        public string? Status { get; set; }
+        public string? Note { get; set; }
+    }
+
+    /// <summary>
+    /// ORG-LOC-1 (D-159 d, e): thêm / sửa Điểm chấm công (KitchenWorkstation loại ATTENDANCE) + đặt vị trí.
+    /// Tọa độ trống khi sửa = giữ vị trí cũ. Nguồn vị trí: DEVICE (định vị trình duyệt, kèm sai số ± m – > 50 m bị chặn) · PASTE (dán tọa độ / link Google Maps).
+    /// </summary>
+    public class AttendancePointSaveRequest
+    {
+        public Guid? Id { get; set; }
+        public string? Code { get; set; }
+        public string? Name { get; set; }
+        public Guid? OrganizationUnitId { get; set; }
+        public decimal? Latitude { get; set; }
+        public decimal? Longitude { get; set; }
+        public decimal? RadiusMeters { get; set; }
+        public string? LocationSource { get; set; }
+        public decimal? AccuracyMeters { get; set; }
+        public string? Status { get; set; }
+        public string? Note { get; set; }
     }
 
     public class AttendanceQrPrintRequest
