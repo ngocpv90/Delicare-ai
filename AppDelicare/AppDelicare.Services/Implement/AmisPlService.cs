@@ -47,6 +47,10 @@ namespace AppDelicare.Services.Implement
         public List<AmisLedgerLine> Lines { get; set; } = [];
         public AmisBalance? Balance { get; set; }
         public string? Source { get; set; }
+        /// <summary>RPT-3 (D-155 b): sổ TK được nhập dù không có dòng nào (tệp có "Tài khoản: 711" nhưng tháng không phát sinh → số 0, ghi đè bản cũ).</summary>
+        public List<string>? Accounts { get; set; }
+        /// <summary>RPT-3: tên tệp nguồn theo sổ (TK / B01) – ghi nhật ký nhập để bảng 9 sổ hiện "Tệp / nguồn".</summary>
+        public Dictionary<string, string>? BookFiles { get; set; }
     }
 
     /// <summary>Quy tắc phân loại: TK (621, 627, 641, 642, 511…) + từ khóa trong diễn giải (không dấu) HOẶC TK đối ứng → khoản mục. Thứ tự = ưu tiên.</summary>
@@ -87,6 +91,8 @@ namespace AppDelicare.Services.Implement
         public string? ImportedBy { get; set; }
         public string? Source { get; set; }
         public List<string> Messages { get; set; } = [];
+        /// <summary>RPT-3 (D-155 c): kết quả theo từng sổ của lần nhập Excel (đã nhập / bỏ qua + lý do).</summary>
+        public List<AmisBookResultModel> ListResult { get; set; } = [];
     }
 
     /// <summary>
@@ -101,7 +107,14 @@ namespace AppDelicare.Services.Implement
     public interface IAmisPlService
     {
         Task<IResult<AmisPlMonthModel>> Import(AmisPlImportRequest request);
-        Task<IResult<AmisPlMonthModel>> ImportExcel(string? month, IReadOnlyList<(string FileName, Stream Stream)> files);
+        /// <summary>RPT-3 (D-155 c, g): nhập các sổ hợp lệ; tệp lỗi / khác tháng bỏ qua; <paramref name="pick"/> = "sổ:chỉ số tệp" (chọn 1 tệp cho sổ trùng) – rỗng = mọi sổ hợp lệ không trùng.</summary>
+        Task<IResult<AmisPlMonthModel>> ImportExcel(string? month, IReadOnlyList<(string FileName, Stream Stream)> files, IReadOnlyList<string>? pick = null);
+        /// <summary>RPT-3 (D-155 c): đọc thử nhiều tệp, không lưu.</summary>
+        Task<IResult<AmisCheckModel>> CheckExcel(string? month, IReadOnlyList<(string FileName, Stream Stream)> files);
+        /// <summary>RPT-3 (D-155 b): 9 sổ của tháng + trạng thái nhập.</summary>
+        Task<IResult<AmisBooksModel>> GetBooks(string? month);
+        /// <summary>RPT-3 (D-155 d): tệp mẫu LEDGER / B01, số giả [MẪU].</summary>
+        IResult<AppDelicare.Model.Model.FileContentModel> Template(string? kind, string? month);
         Task<IResult<AmisPlMonthModel>> GetMonth(string? month);
         Task<IResults<AmisPlRule>> GetRules();
         Task<IResult<bool>> SaveRules(List<AmisPlRule> rules);
@@ -109,7 +122,7 @@ namespace AppDelicare.Services.Implement
         Task<int> SnapshotEstimateAsync(DateTime month);
     }
 
-    public sealed class AmisPlService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IDashboardPlService pl) : IAmisPlService
+    public sealed partial class AmisPlService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IDashboardPlService pl, Microsoft.Extensions.Configuration.IConfiguration configuration) : IAmisPlService
     {
         public const string Prefix = "PL_AMIS_";
         public const string EstPrefix = "PL_EST_";
@@ -275,6 +288,16 @@ namespace AppDelicare.Services.Implement
             public string? Source { get; set; }
             public DateTime? ImportedAt { get; set; }
             public string? ImportedBy { get; set; }
+            /// <summary>RPT-3 (D-155 j): lần nhập gần nhất theo từng sổ (TK / B01) – ngày, người, số dòng, tệp. Bản ghi cũ (trước RPT-3) không có → suy từ Accounts.</summary>
+            public Dictionary<string, AmisBookLog>? Books { get; set; }
+        }
+
+        public sealed class AmisBookLog
+        {
+            public DateTime? ImportedAt { get; set; }
+            public string? ImportedBy { get; set; }
+            public int? Rows { get; set; }
+            public string? File { get; set; }
         }
 
         public async Task<IResult<AmisPlMonthModel>> Import(AmisPlImportRequest request)
@@ -285,7 +308,8 @@ namespace AppDelicare.Services.Implement
                 return Result<AmisPlMonthModel>.Fail("Thiếu tháng (yyyy-MM)");
             }
             var lines = request.Lines.Where(l => Accounts.Contains((l.Account ?? string.Empty).Trim())).ToList();
-            if (lines.Count == 0 && request.Balance == null)
+            var explicitAcc = (request.Accounts ?? []).Select(a => (a ?? string.Empty).Trim()).Where(a => Accounts.Contains(a)).ToList();
+            if (lines.Count == 0 && request.Balance == null && explicitAcc.Count == 0)
             {
                 return Result<AmisPlMonthModel>.Fail("Không có dòng sổ nào của các tài khoản " + string.Join(", ", Accounts));
             }
@@ -298,7 +322,7 @@ namespace AppDelicare.Services.Implement
             DateTime now = clock.Now;
             var values = new Dictionary<string, decimal>();
             var unclassified = new List<AmisPlUnclassifiedModel>();
-            var accounts = lines.Select(l => l.Account.Trim()).Distinct().OrderBy(a => a).ToList();
+            var accounts = lines.Select(l => l.Account.Trim()).Union(explicitAcc).Distinct().OrderBy(a => a).ToList();
             foreach (string acc in accounts)
             {
                 var mine = lines.Where(l => l.Account.Trim() == acc).ToList();
@@ -328,8 +352,15 @@ namespace AppDelicare.Services.Implement
                 Put("ST_ASSETS_END", b.ShortTermAssetsEnd); Put("LT_ASSETS_END", b.LongTermAssetsEnd); Put("TOTAL_SOURCES_END", b.TotalSourcesEnd);
             }
 
+            // RPT-3 (D-155 h): khóa theo tháng trong giao dịch – 2 lần nhập cùng tháng chạy lần lượt (ghi số + cấp Seq nhật ký).
+            using var tran = await unitOfWork.OpenTransaction();
+            try
+            {
+            await DbLocks.AcquireAsync(db, LockKey(m0));
             // Ghi đè số của các tài khoản / bảng cân đối có trong lần nhập (mã cũ của tài khoản đó không còn → xóa mềm).
             var existing = await db.KpiMonthlySnapshot.Where(k => k.SnapshotMonth == m0 && k.BranchId == null && k.MetricCode.StartsWith(Prefix) && !k.IsDeleted).ToListAsync();
+            // RPT-3 (D-155 f, i): mỗi mã chỉ tiêu đúng 1 dòng hiệu lực – dòng trùng cũ (nếu có) giữ bản mới nhất, xóa mềm bản còn lại.
+            DedupeLive(existing, now, actor.UserId);
             bool Owned(string code) => accounts.Any(a => code == $"{Prefix}ACC_{a}" || code.StartsWith($"{Prefix}I{a}_", StringComparison.Ordinal))
                 || (request.Balance != null && BalanceCodes.Any(b => code.StartsWith(Prefix + b, StringComparison.Ordinal)));
             foreach (var k in existing.Where(k => Owned(k.MetricCode) && !values.ContainsKey(k.MetricCode)))
@@ -354,7 +385,7 @@ namespace AppDelicare.Services.Implement
             await EnsureDefinitionsAsync(values.Keys, names, now);
             foreach (var kv in values)
             {
-                var row = existing.FirstOrDefault(k => k.MetricCode == kv.Key);
+                var row = existing.FirstOrDefault(k => k.MetricCode == kv.Key && !k.IsDeleted);
                 if (row == null)
                 {
                     row = await db.KpiMonthlySnapshot.FirstOrDefaultAsync(k => k.SnapshotMonth == m0 && k.BranchId == null && k.MetricCode == kv.Key && k.MetricVersion == 1);
@@ -374,12 +405,23 @@ namespace AppDelicare.Services.Implement
                 }
             }
             var prevLog = await LastLogAsync(m0);
+            string? userName = await db.User.AsNoTracking().Where(x => x.Id == actor.UserId).Select(x => x.UserName).FirstOrDefaultAsync();
+            var books = BooksOf(prevLog);
+            foreach (string acc in accounts)
+            {
+                books[acc] = new AmisBookLog { ImportedAt = now, ImportedBy = userName, Rows = lines.Count(l => l.Account.Trim() == acc), File = request.BookFiles?.GetValueOrDefault(acc) ?? request.Source };
+            }
+            if (request.Balance != null)
+            {
+                books["B01"] = new AmisBookLog { ImportedAt = now, ImportedBy = userName, File = request.BookFiles?.GetValueOrDefault("B01") ?? request.Source };
+            }
             var log = new ImportLog
             {
-                Seq = (prevLog?.Seq ?? 0) + 1, Month = m0.ToString("yyyy-MM"), Source = request.Source, ImportedAt = now,
-                ImportedBy = await db.User.AsNoTracking().Where(x => x.Id == actor.UserId).Select(x => x.UserName).FirstOrDefaultAsync(),
+                Seq = (prevLog?.Seq ?? 0) + 1, Month = m0.ToString("yyyy-MM"), Source = request.Source, ImportedAt = now, ImportedBy = userName,
                 Accounts = [.. (prevLog?.Accounts ?? []).Union(accounts).Union(request.Balance != null ? ["B01"] : []).Distinct().OrderBy(x => x)],
+                // D-155 f: danh sách chưa phân loại của sổ nhập lại được THAY (không nối thêm).
                 Unclassified = [.. (prevLog?.Unclassified ?? []).Where(u => !accounts.Contains(u.Account)).Concat(unclassified).OrderBy(u => u.Account).ThenByDescending(u => Math.Abs(u.Amount))],
+                Books = books,
             };
             db.AuditChange.Add(new AuditChange
             {
@@ -387,6 +429,14 @@ namespace AppDelicare.Services.Implement
                 CreatedDate = now, CreatedBy = actor.UserId, IsDeleted = false,
             });
             await db.SaveChangesAsync();
+            unitOfWork.CommitTransaction();
+            }
+            catch
+            {
+                unitOfWork.RollbackTransaction();
+                db.ChangeTracker.Clear();
+                throw;
+            }
             var res = (await GetMonth(m0.ToString("yyyy-MM"))).Data!;
             res.Messages.Add($"Đã nhập {lines.Count} dòng sổ ({string.Join(", ", accounts)}){(request.Balance != null ? " + bảng cân đối" : string.Empty)} tháng {m0:MM/yyyy}"
                 + (unclassified.Count > 0 ? $" · {unclassified.Count} nhóm dòng chưa phân loại (tính vào Khác) – thêm quy tắc rồi nhập lại" : string.Empty));
@@ -475,43 +525,6 @@ namespace AppDelicare.Services.Implement
         }
 
         // ---------------------------------------------------------------- đọc Excel AMIS
-        public async Task<IResult<AmisPlMonthModel>> ImportExcel(string? month, IReadOnlyList<(string FileName, Stream Stream)> files)
-        {
-            if (files.Count == 0)
-            {
-                return Result<AmisPlMonthModel>.Fail("Chưa chọn tệp sổ AMIS");
-            }
-            var lines = new List<AmisLedgerLine>();
-            AmisBalance? balance = null;
-            var detected = new HashSet<string>();
-            foreach (var (name, stream) in files)
-            {
-                try
-                {
-                    using var wb = new XLWorkbook(stream);
-                    var bs = wb.Worksheets.FirstOrDefault(w => w.Name.Trim().Equals("B01-DN", StringComparison.OrdinalIgnoreCase));
-                    if (bs != null)
-                    {
-                        balance = ReadBalance(bs);
-                        continue;
-                    }
-                    var (acc, mon, rows) = ReadLedger(wb.Worksheets.First());
-                    if (acc == null)
-                    {
-                        return Result<AmisPlMonthModel>.Fail($"Tệp «{name}» không đúng mẫu sổ chi tiết các tài khoản AMIS (cần dòng \"Tài khoản: …\" và cột Ngày hạch toán / TK đối ứng / Phát sinh Nợ / Phát sinh Có) hoặc bảng cân đối B01-DN");
-                    }
-                    month ??= mon;
-                    detected.Add(acc);
-                    lines.AddRange(rows);
-                }
-                catch (Exception ex) when (ex is not OutOfMemoryException)
-                {
-                    return Result<AmisPlMonthModel>.Fail($"Không đọc được tệp «{name}»: {ex.Message}");
-                }
-            }
-            return await Import(new AmisPlImportRequest { Month = month, Lines = lines, Balance = balance, Source = "Excel AMIS: " + string.Join(", ", files.Select(f => f.FileName)) });
-        }
-
         private static decimal Num(IXLCell c)
         {
             if (c.TryGetValue<decimal>(out var d)) return d;
@@ -522,7 +535,7 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>Sổ chi tiết các tài khoản AMIS: dòng "Tài khoản: 627, Tháng 8 năm 2026", tiêu đề "Ngày hạch toán … Phát sinh Nợ | Phát sinh Có".</summary>
-        public static (string? Account, string? Month, List<AmisLedgerLine> Lines) ReadLedger(IXLWorksheet ws)
+        public static (string? Account, string? Month, List<AmisLedgerLine> Lines) ReadLedger(IXLWorksheet ws, ISet<string>? seen = null)
         {
             var used = ws.RangeUsed();
             if (used == null) return (null, null, []);
@@ -538,7 +551,7 @@ namespace AppDelicare.Services.Implement
                 for (int c = 1; c <= 15; c++)
                 {
                     string v = ws.Cell(r, c).GetString().Trim();
-                    if (acc == null && accRx.Match(v) is { Success: true } ma) acc = ma.Groups[1].Value[..3];
+                    if (acc == null && accRx.Match(v) is { Success: true } ma) { acc = ma.Groups[1].Value[..3]; seen?.Add(acc); }
                     if (month == null && monRx.Match(v) is { Success: true } mm) month = $"{mm.Groups[2].Value}-{int.Parse(mm.Groups[1].Value):00}";
                     if (v.Equals("Ngày hạch toán", StringComparison.OrdinalIgnoreCase)) head = r;
                 }
@@ -563,6 +576,7 @@ namespace AppDelicare.Services.Implement
                     {
                         acc = ma.Groups[1].Value[..3];
                         first ??= acc;
+                        seen?.Add(acc);
                     }
                     continue;
                 }
@@ -659,10 +673,16 @@ namespace AppDelicare.Services.Implement
                     EffectiveFrom = new DateTime(2026, 1, 1), IsActive = false, CreatedDate = now, IsDeleted = false,
                 });
             }
+            // RPT-3 (D-155 f, h): cùng luật cập nhật / thêm như nhập AMIS – khóa theo tháng, mỗi mã 1 dòng hiệu lực (dòng trùng cũ xóa mềm, không hồi sinh dòng đã xóa khi còn dòng sống).
+            using var tran = await unitOfWork.OpenTransaction();
+            try
+            {
+            await DbLocks.AcquireAsync(db, LockKey(m0));
             var rows = await db.KpiMonthlySnapshot.Where(k => k.SnapshotMonth == m0 && k.BranchId == null && k.MetricCode.StartsWith(EstPrefix)).ToListAsync();
+            DedupeLive(rows.Where(r => !r.IsDeleted).ToList(), now, by);
             foreach (var kv in est)
             {
-                var row = rows.FirstOrDefault(r => r.MetricCode == kv.Key && r.MetricVersion == 1);
+                var row = rows.Where(r => r.MetricCode == kv.Key && r.MetricVersion == 1).OrderBy(r => r.IsDeleted).ThenByDescending(r => r.ModifiedDate ?? r.CreatedDate).FirstOrDefault();
                 if (row == null)
                 {
                     db.KpiMonthlySnapshot.Add(new KpiMonthlySnapshot
@@ -677,6 +697,14 @@ namespace AppDelicare.Services.Implement
                 }
             }
             await db.SaveChangesAsync();
+            unitOfWork.CommitTransaction();
+            }
+            catch
+            {
+                unitOfWork.RollbackTransaction();
+                db.ChangeTracker.Clear();
+                throw;
+            }
             return est.Count;
         }
     }
