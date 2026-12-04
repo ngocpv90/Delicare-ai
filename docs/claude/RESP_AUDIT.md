@@ -2,591 +2,629 @@
 
 > Sinh tự động bởi `node tools/ui-check/responsive-audit.mjs` – **không sửa tay** (chạy lại để cập nhật).
 
-- Lúc chạy: 2026-12-03 23:34 (giờ VN) · commit `d3ca835e` · FE http://localhost:4200 · 17 phút
+- Lúc chạy: 2026-12-04 21:29 (giờ VN) · commit `aa2ceebd` · FE http://localhost:4200 · 17 phút
 - Tài khoản: uat.ceo, uat.ceo-pmo, uat.coo, uat.ops-plan, uat.ops-scm, uat.ops-wh, uat.ops-scm-head, uat.ops-kit, uat.ops-log, uat.ops-pos, uat.ops-mnt, uat.sal-sales, uat.sal-con, uat.sal-head, uat.sal-cs, uat.fin-acc, uat.fin-hr, uat.fin-it, uat.qa, uat.khachle (mỗi màn quét với vai trò đầu tiên có màn đó)
 - Cỡ: điện thoại 390 (390×844, cảm ứng) · iPad dọc 820 (820×1180, cảm ứng) · iPad ngang 1180 (1180×820, cảm ứng) · máy tính 1440 (1440×900)
-- Số màn: 81 · số lượt đo (màn × biến thể × cỡ): 552 · lượt có lỗi: 434
+- Số màn: 90 · số lượt đo (màn × biến thể × cỡ): 588 · lượt có lỗi: 6
 
 ## Tổng hợp theo loại lỗi × cỡ (số lượt đo có lỗi)
 
 | Loại lỗi | 390 | 820 | 1180 | 1440 | Tổng |
 |---|---:|---:|---:|---:|---:|
-| Lỗi JS | 0 | 0 | 0 | 0 | 1 |
-| API 4xx/5xx | 1 | 0 | 0 | 0 | 1 |
-| Tràn ngang trang | 10 | 0 | 0 | 2 | 12 |
-| Ra ngoài màn | 10 | 0 | 0 | 2 | 12 |
-| Chữ bị cắt | 2 | 2 | 2 | 2 | 8 |
-| Chồng nhau | 19 | 18 | 29 | 28 | 94 |
-| Vùng chạm < 44 | 125 | 126 | 150 | 0 | 401 |
-| Ô nhập < 16 px | 65 | 67 | 118 | 0 | 250 |
+| Lỗi JS | 0 | 0 | 0 | 0 | 0 |
+| API 4xx/5xx | 0 | 0 | 0 | 0 | 0 |
+| Tràn ngang trang | 0 | 0 | 0 | 0 | 0 |
+| Ra ngoài màn | 0 | 0 | 0 | 0 | 0 |
+| Chữ bị cắt | 0 | 0 | 0 | 0 | 0 |
+| Chồng nhau | 0 | 0 | 0 | 0 | 0 |
+| Vùng chạm < 44 | 0 | 0 | 0 | 0 | 0 |
+| Ô nhập < 16 px | 0 | 0 | 0 | 0 | 0 |
 | Chỉ khi rê chuột | 0 | 0 | 0 | 0 | 0 |
-| Hộp thoại vượt màn | 1 | 0 | 0 | 0 | 1 |
+| Hộp thoại vượt màn | 0 | 0 | 0 | 0 | 0 |
 | Lớp nổi che nút | 0 | 0 | 0 | 0 | 0 |
 | Tab xuống dòng | 0 | 0 | 0 | 0 | 0 |
+| Chữ tiếng Anh / mã (D-88) | 1 | 1 | 2 | 2 | 6 |
+| Thẻ chỉ số (UI-6.10) | 0 | 0 | 0 | 0 | 0 |
 
 ## Nhóm 1 – hiện trường
 
 | Màn | Biến thể | Cỡ | Lỗi (số lượng · ví dụ) | Ảnh |
 |---|---|---:|---|---|
-| Việc của tôi `hr-my` | màn | 390 | **API 4xx/5xx** 6: 403 IntegrationChannel/GetById · 403 BotConfiguration/GetById<br>**Vùng chạm < 44** 11: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/hr-my-390.png) |
-| Việc của tôi `hr-my` | màn | 820 | **Vùng chạm < 44** 11: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/hr-my-820.png) |
-| Việc của tôi `hr-my` | màn | 1180 | **Vùng chạm < 44** 11: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/hr-my-1180.png) |
+| Việc của tôi `hr-my` | màn | 390 | đạt |  |
+| Việc của tôi `hr-my` | màn | 820 | đạt |  |
+| Việc của tôi `hr-my` | màn | 1180 | đạt |  |
 | Việc của tôi `hr-my` | màn | 1440 | đạt |  |
-| Việc của tôi `hr-my` | hộp thoại Thêm | 390 | **Vùng chạm < 44** 15: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: input#f_FromDate.input 14px · input#f_ToDate.input 14px | [ảnh](../frontend-handoff/assets/resp-1/hr-my-them-390.png) |
-| Việc của tôi `hr-my` | hộp thoại Thêm | 820 | **Vùng chạm < 44** 15: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: input#f_FromDate.input 14px · input#f_ToDate.input 14px | [ảnh](../frontend-handoff/assets/resp-1/hr-my-them-820.png) |
-| Việc của tôi `hr-my` | hộp thoại Thêm | 1180 | **Vùng chạm < 44** 15: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: input#f_FromDate.input 14px · input#f_ToDate.input 14px | [ảnh](../frontend-handoff/assets/resp-1/hr-my-them-1180.png) |
+| Việc của tôi `hr-my` | hộp thoại Thêm | 390 | đạt |  |
+| Việc của tôi `hr-my` | hộp thoại Thêm | 820 | đạt |  |
+| Việc của tôi `hr-my` | hộp thoại Thêm | 1180 | đạt |  |
 | Việc của tôi `hr-my` | hộp thoại Thêm | 1440 | đạt |  |
-| Phê duyệt `wf-inbox` | màn | 390 | **Vùng chạm < 44** 4: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#aprQ «Tìm yêu cầu duyệt» 13px | [ảnh](../frontend-handoff/assets/resp-1/wf-inbox-390.png) |
-| Phê duyệt `wf-inbox` | màn | 820 | **Vùng chạm < 44** 4: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#aprQ «Tìm yêu cầu duyệt» 13px | [ảnh](../frontend-handoff/assets/resp-1/wf-inbox-820.png) |
-| Phê duyệt `wf-inbox` | màn | 1180 | **Vùng chạm < 44** 4: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#aprQ «Tìm yêu cầu duyệt» 13px | [ảnh](../frontend-handoff/assets/resp-1/wf-inbox-1180.png) |
+| Phê duyệt `wf-inbox` | màn | 390 | đạt |  |
+| Phê duyệt `wf-inbox` | màn | 820 | đạt |  |
+| Phê duyệt `wf-inbox` | màn | 1180 | đạt |  |
 | Phê duyệt `wf-inbox` | màn | 1440 | đạt |  |
-| Xuất kho sản xuất `scm-issue` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-issue-390.png) |
-| Xuất kho sản xuất `scm-issue` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-issue-820.png) |
-| Xuất kho sản xuất `scm-issue` | màn | 1180 | **Vùng chạm < 44** 68: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: select.select «Tất cả nguyên liệu Bánh Bao » 14px · input.input.search-in «Tìm trong 500 dòng…» 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-issue-1180.png) |
+| Xuất kho sản xuất `scm-issue` | màn | 390 | đạt |  |
+| Xuất kho sản xuất `scm-issue` | màn | 820 | đạt |  |
+| Xuất kho sản xuất `scm-issue` | màn | 1180 | đạt |  |
 | Xuất kho sản xuất `scm-issue` | màn | 1440 | đạt |  |
-| Xuất kho sản xuất `scm-issue` | chi tiết dòng đầu | 820 | **Chồng nhau** 3: a.nav-link «VA» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 77: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: select.select «Tất cả nguyên liệu Bánh Bao » 14px · input.input.search-in «Tìm trong 500 dòng…» 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-issue-chi-tiet-820.png) |
-| Xuất kho sản xuất `scm-issue` | chi tiết dòng đầu | 1180 | **Chồng nhau** 1: a.nav-link «VA» ↔ button.btn-close «Đóng»<br>**Vùng chạm < 44** 77: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: select.select «Tất cả nguyên liệu Bánh Bao » 14px · input.input.search-in «Tìm trong 500 dòng…» 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-issue-chi-tiet-1180.png) |
-| Xuất kho sản xuất `scm-issue` | chi tiết dòng đầu | 1440 | **Chồng nhau** 1: a.nav-link «VA [UAT] Nguyễn Văn An Tổng » ↔ button.btn-close «Đóng» | [ảnh](../frontend-handoff/assets/resp-1/scm-issue-chi-tiet-1440.png) |
-| Xuất kho sản xuất `scm-issue` | hộp thoại Thêm | 820 | **Chồng nhau** 4: button.btn.sm «LS-261129-0024 · Canh bí xan» ↔ select#isWh.select «Kho khô Kho mát Kho đông» · button.btn.sm «LS-261129-0032 · Canh mồng t» ↔ input#isNote.input<br>**Vùng chạm < 44** 75: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 8: select.select «Tất cả nguyên liệu Bánh Bao » 14px · input.input.search-in «Tìm trong 500 dòng…» 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-issue-them-820.png) |
-| Xuất kho sản xuất `scm-issue` | hộp thoại Thêm | 1180 | **Chồng nhau** 4: button.btn.sm «LS-261129-0027 · Cơm trắng» ↔ select.select «Chọn nguyên liệu Tôm tẩm bột» · button.btn.sm «LS-261129-0036 · Thịt kho dừ» ↔ select.select «Chọn n<br>**Vùng chạm < 44** 75: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 8: select.select «Tất cả nguyên liệu Bánh Bao » 14px · input.input.search-in «Tìm trong 500 dòng…» 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-issue-them-1180.png) |
-| Xuất kho sản xuất `scm-issue` | hộp thoại Thêm | 1440 | **Chồng nhau** 2: button.btn.sm «LS-261129-0021 · Sữa Fami» ↔ select.select «Chọn nguyên liệu Tôm tẩm bột» · button.btn.sm «LS-261129-0024 · Canh bí xan» ↔ input.input | [ảnh](../frontend-handoff/assets/resp-1/scm-issue-them-1440.png) |
-| Kiểm kê `scm-stockcount` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-stockcount-390.png) |
-| Kiểm kê `scm-stockcount` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-stockcount-820.png) |
-| Kiểm kê `scm-stockcount` | màn | 1180 | **Vùng chạm < 44** 34: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 7 dòng…» 14px · select.select «Kho: Tất cả (không tìm thấy)» 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-stockcount-1180.png) |
+| Xuất kho sản xuất `scm-issue` | chi tiết dòng đầu | 1180 | đạt |  |
+| Xuất kho sản xuất `scm-issue` | chi tiết dòng đầu | 1440 | đạt |  |
+| Xuất kho sản xuất `scm-issue` | hộp thoại Thêm | 1180 | đạt |  |
+| Xuất kho sản xuất `scm-issue` | hộp thoại Thêm | 1440 | đạt |  |
+| Kiểm kê `scm-stockcount` | màn | 390 | đạt |  |
+| Kiểm kê `scm-stockcount` | màn | 820 | đạt |  |
+| Kiểm kê `scm-stockcount` | màn | 1180 | đạt |  |
 | Kiểm kê `scm-stockcount` | màn | 1440 | đạt |  |
-| Kiểm kê `scm-stockcount` | chi tiết dòng đầu | 390 | **Vùng chạm < 44** 8: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · button.btn.more «⋯» 43×38 | [ảnh](../frontend-handoff/assets/resp-1/scm-stockcount-chi-tiet-390.png) |
-| Kiểm kê `scm-stockcount` | chi tiết dòng đầu | 1180 | **Vùng chạm < 44** 9: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · button.btn.sec «In biên bản» 124×38 | [ảnh](../frontend-handoff/assets/resp-1/scm-stockcount-chi-tiet-1180.png) |
+| Kiểm kê `scm-stockcount` | chi tiết dòng đầu | 1180 | đạt |  |
 | Kiểm kê `scm-stockcount` | chi tiết dòng đầu | 1440 | đạt |  |
-| Kiểm kê `scm-stockcount` | hộp thoại Thêm | 1180 | **Chồng nhau** 5: button.chip.active «Tất cả · 7» ↔ select#scIng.select «Mọi nguyên liệu có tồn Tôm t» · button.chip «Đã ghi sổ · 6» ↔ select#scIng.select «Mọi nguyên liệu có tồn<br>**Vùng chạm < 44** 41: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 9: input.input.search-in «Tìm trong 7 dòng…» 14px · select.select «Kho: Tất cả (không tìm thấy)» 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-stockcount-them-1180.png) |
-| Kiểm kê `scm-stockcount` | hộp thoại Thêm | 1440 | **Chồng nhau** 3: button.chip.active «Tất cả · 7» ↔ select#scWh.select «Kho khô Kho mát Kho đông» · button.chip «Đã ghi sổ · 6» ↔ select#scWh.select «Kho khô Kho mát Kho đông» | [ảnh](../frontend-handoff/assets/resp-1/scm-stockcount-them-1440.png) |
-| Kế hoạch sản xuất `prod-plan` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/prod-plan-390.png) |
-| Kế hoạch sản xuất `prod-plan` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/prod-plan-820.png) |
-| Kế hoạch sản xuất `prod-plan` | màn | 1180 | **Vùng chạm < 44** 8: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/prod-plan-1180.png) |
+| Kiểm kê `scm-stockcount` | hộp thoại Thêm | 1180 | đạt |  |
+| Kiểm kê `scm-stockcount` | hộp thoại Thêm | 1440 | đạt |  |
+| Kế hoạch sản xuất `prod-plan` | màn | 390 | đạt |  |
+| Kế hoạch sản xuất `prod-plan` | màn | 820 | đạt |  |
+| Kế hoạch sản xuất `prod-plan` | màn | 1180 | đạt |  |
 | Kế hoạch sản xuất `prod-plan` | màn | 1440 | đạt |  |
-| Mẻ nấu `prod-batch` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/prod-batch-390.png) |
-| Mẻ nấu `prod-batch` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/prod-batch-820.png) |
-| Mẻ nấu `prod-batch` | màn | 1180 | **Vùng chạm < 44** 11: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#bbDate.input «2026-12-03» 14px | [ảnh](../frontend-handoff/assets/resp-1/prod-batch-1180.png) |
+| Mẻ nấu `prod-batch` | màn | 390 | đạt |  |
+| Mẻ nấu `prod-batch` | màn | 820 | đạt |  |
+| Mẻ nấu `prod-batch` | màn | 1180 | đạt |  |
 | Mẻ nấu `prod-batch` | màn | 1440 | đạt |  |
-| Hao hụt `prod-waste` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/prod-waste-390.png) |
-| Hao hụt `prod-waste` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/prod-waste-820.png) |
-| Hao hụt `prod-waste` | màn | 1180 | **Vùng chạm < 44** 37: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 6: input.input «2026-11-03» 14px · input.input «2026-12-03» 14px | [ảnh](../frontend-handoff/assets/resp-1/prod-waste-1180.png) |
+| Hao hụt `prod-waste` | màn | 390 | đạt |  |
+| Hao hụt `prod-waste` | màn | 820 | đạt |  |
+| Hao hụt `prod-waste` | màn | 1180 | đạt |  |
 | Hao hụt `prod-waste` | màn | 1440 | đạt |  |
-| Hao hụt `prod-waste` | chi tiết dòng đầu | 1180 | **Chồng nhau** 2: a.nav-link «VA» ↔ button.btn-close «Đóng» · button.chip «Theo món» ↔ a «Trứng luộc»<br>**Vùng chạm < 44** 46: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 6: input.input «2026-11-03» 14px · input.input «2026-12-03» 14px | [ảnh](../frontend-handoff/assets/resp-1/prod-waste-chi-tiet-1180.png) |
-| Hao hụt `prod-waste` | chi tiết dòng đầu | 1440 | **Chồng nhau** 4: a.nav-link «VA [UAT] Nguyễn Văn An Tổng » ↔ button.btn-close «Đóng» · button.chip «Theo món» ↔ a «Trứng luộc» | [ảnh](../frontend-handoff/assets/resp-1/prod-waste-chi-tiet-1440.png) |
-| Hao hụt `prod-waste` | hộp thoại Thêm | 1180 | **Vùng chạm < 44** 37: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 6: input.input «2026-11-03» 14px · input.input «2026-12-03» 14px | [ảnh](../frontend-handoff/assets/resp-1/prod-waste-them-1180.png) |
+| Hao hụt `prod-waste` | chi tiết dòng đầu | 1180 | đạt |  |
+| Hao hụt `prod-waste` | chi tiết dòng đầu | 1440 | đạt |  |
+| Hao hụt `prod-waste` | hộp thoại Thêm | 1180 | đạt |  |
 | Hao hụt `prod-waste` | hộp thoại Thêm | 1440 | đạt |  |
-| Sổ kiểm tra hàng nhập `qc-inspection` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/qc-inspection-390.png) |
-| Sổ kiểm tra hàng nhập `qc-inspection` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/qc-inspection-820.png) |
-| Sổ kiểm tra hàng nhập `qc-inspection` | màn | 1180 | **Vùng chạm < 44** 44: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: input#qbQ.input «Tìm nguyên liệu, NCC, số lô,» 14px · select#qbRes.select «Mọi kết quả Đạt Đạt một phần» 14px | [ảnh](../frontend-handoff/assets/resp-1/qc-inspection-1180.png) |
+| Sổ kiểm tra hàng nhập `qc-inspection` | màn | 390 | đạt |  |
+| Sổ kiểm tra hàng nhập `qc-inspection` | màn | 820 | đạt |  |
+| Sổ kiểm tra hàng nhập `qc-inspection` | màn | 1180 | đạt |  |
 | Sổ kiểm tra hàng nhập `qc-inspection` | màn | 1440 | đạt |  |
-| Kiểm tra theo ca / mẻ `qc-checklist-result` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/qc-checklist-result-390.png) |
-| Kiểm tra theo ca / mẻ `qc-checklist-result` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/qc-checklist-result-820.png) |
-| Kiểm tra theo ca / mẻ `qc-checklist-result` | màn | 1180 | **Vùng chạm < 44** 9: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#qsDay.input «2026-12-03» 14px | [ảnh](../frontend-handoff/assets/resp-1/qc-checklist-result-1180.png) |
+| Kiểm tra theo ca / mẻ `qc-checklist-result` | màn | 390 | đạt |  |
+| Kiểm tra theo ca / mẻ `qc-checklist-result` | màn | 820 | đạt |  |
+| Kiểm tra theo ca / mẻ `qc-checklist-result` | màn | 1180 | đạt |  |
 | Kiểm tra theo ca / mẻ `qc-checklist-result` | màn | 1440 | đạt |  |
-| Nhật ký nhiệt độ `qc-temperature` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/qc-temperature-390.png) |
-| Nhật ký nhiệt độ `qc-temperature` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/qc-temperature-820.png) |
-| Nhật ký nhiệt độ `qc-temperature` | màn | 1180 | **Vùng chạm < 44** 8: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#qtDay.input «2026-12-03» 14px | [ảnh](../frontend-handoff/assets/resp-1/qc-temperature-1180.png) |
+| Nhật ký nhiệt độ `qc-temperature` | màn | 390 | đạt |  |
+| Nhật ký nhiệt độ `qc-temperature` | màn | 820 | đạt |  |
+| Nhật ký nhiệt độ `qc-temperature` | màn | 1180 | đạt |  |
 | Nhật ký nhiệt độ `qc-temperature` | màn | 1440 | đạt |  |
-| Vệ sinh khay hộp `qc-cleaning` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/qc-cleaning-390.png) |
-| Vệ sinh khay hộp `qc-cleaning` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/qc-cleaning-820.png) |
-| Vệ sinh khay hộp `qc-cleaning` | màn | 1180 | **Vùng chạm < 44** 7: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#qcDay.input «2026-12-03» 14px | [ảnh](../frontend-handoff/assets/resp-1/qc-cleaning-1180.png) |
+| Vệ sinh khay hộp `qc-cleaning` | màn | 390 | đạt |  |
+| Vệ sinh khay hộp `qc-cleaning` | màn | 820 | đạt |  |
+| Vệ sinh khay hộp `qc-cleaning` | màn | 1180 | đạt |  |
 | Vệ sinh khay hộp `qc-cleaning` | màn | 1440 | đạt |  |
-| Sự cố nhà cung cấp `qc-supplier-issue` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/qc-supplier-issue-390.png) |
-| Sự cố nhà cung cấp `qc-supplier-issue` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/qc-supplier-issue-820.png) |
-| Sự cố nhà cung cấp `qc-supplier-issue` | màn | 1180 | **Vùng chạm < 44** 15: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: input#siQ.input «Tìm mô tả, loại» 14px · select#siSup.select «Mọi nhà cung cấp HTX DV TỔNG» 14px | [ảnh](../frontend-handoff/assets/resp-1/qc-supplier-issue-1180.png) |
-| Sự cố nhà cung cấp `qc-supplier-issue` | màn | 1440 | **Tràn ngang trang** 1: trang rộng 1478 px > màn 1440 px<br>**Ra ngoài màn** 1: div.kpi-label «NCC nhiều sự cố nhất (30 ngà» | [ảnh](../frontend-handoff/assets/resp-1/qc-supplier-issue-1440.png) |
-| Chia suất & đóng gói `log-packing-order` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/log-packing-order-390.png) |
-| Chia suất & đóng gói `log-packing-order` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/log-packing-order-820.png) |
-| Chia suất & đóng gói `log-packing-order` | màn | 1180 | **Vùng chạm < 44** 8: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#ldDay.input «2026-12-03» 14px | [ảnh](../frontend-handoff/assets/resp-1/log-packing-order-1180.png) |
+| Sự cố nhà cung cấp `qc-supplier-issue` | màn | 390 | đạt |  |
+| Sự cố nhà cung cấp `qc-supplier-issue` | màn | 820 | đạt |  |
+| Sự cố nhà cung cấp `qc-supplier-issue` | màn | 1180 | đạt |  |
+| Sự cố nhà cung cấp `qc-supplier-issue` | màn | 1440 | đạt |  |
+| Chia suất & đóng gói `log-packing-order` | màn | 390 | đạt |  |
+| Chia suất & đóng gói `log-packing-order` | màn | 820 | đạt |  |
+| Chia suất & đóng gói `log-packing-order` | màn | 1180 | đạt |  |
 | Chia suất & đóng gói `log-packing-order` | màn | 1440 | đạt |  |
-| Khay hộp theo khách `log-packaging-ledger` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/log-packaging-ledger-390.png) |
-| Khay hộp theo khách `log-packaging-ledger` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/log-packaging-ledger-820.png) |
-| Khay hộp theo khách `log-packaging-ledger` | màn | 1180 | **Vùng chạm < 44** 6: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/log-packaging-ledger-1180.png) |
+| Khay hộp theo khách `log-packaging-ledger` | màn | 390 | đạt |  |
+| Khay hộp theo khách `log-packaging-ledger` | màn | 820 | đạt |  |
+| Khay hộp theo khách `log-packaging-ledger` | màn | 1180 | đạt |  |
 | Khay hộp theo khách `log-packaging-ledger` | màn | 1440 | đạt |  |
-| Loại hộp / khay `log-packaging-type` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/log-packaging-type-390.png) |
-| Loại hộp / khay `log-packaging-type` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/log-packaging-type-820.png) |
-| Loại hộp / khay `log-packaging-type` | màn | 1180 | **Vùng chạm < 44** 3: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/log-packaging-type-1180.png) |
-| Loại hộp / khay `log-packaging-type` | màn | 1440 | đạt |  |
-| Định mức bao bì `log-packaging-norm` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/log-packaging-norm-390.png) |
-| Định mức bao bì `log-packaging-norm` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/log-packaging-norm-820.png) |
-| Định mức bao bì `log-packaging-norm` | màn | 1180 | **Vùng chạm < 44** 3: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/log-packaging-norm-1180.png) |
+| Loại hộp / khay `log-packaging-type` | màn | 390 | đạt |  |
+| Loại hộp / khay `log-packaging-type` | màn | 820 | đạt |  |
+| Loại hộp / khay `log-packaging-type` | màn | 1180 | **Chữ tiếng Anh / mã (D-88)** 1: «PackagingType» trong «PKG-FEE seed – từ ReferenceLists:Packagi» | [ảnh](../frontend-handoff/assets/resp-1/log-packaging-type-1180.png) |
+| Loại hộp / khay `log-packaging-type` | màn | 1440 | **Chữ tiếng Anh / mã (D-88)** 1: «PackagingType» trong «PKG-FEE seed – từ ReferenceLists:Packagi» | [ảnh](../frontend-handoff/assets/resp-1/log-packaging-type-1440.png) |
+| Định mức bao bì `log-packaging-norm` | màn | 390 | đạt |  |
+| Định mức bao bì `log-packaging-norm` | màn | 820 | đạt |  |
+| Định mức bao bì `log-packaging-norm` | màn | 1180 | đạt |  |
 | Định mức bao bì `log-packaging-norm` | màn | 1440 | đạt |  |
-| Chấm công `hr-attendance` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/hr-attendance-390.png) |
-| Chấm công `hr-attendance` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/hr-attendance-820.png) |
-| Chấm công `hr-attendance` | màn | 1180 | **Vùng chạm < 44** 9: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#upk.input «Mọi tổ / đơn vị» 14px | [ảnh](../frontend-handoff/assets/resp-1/hr-attendance-1180.png) |
+| Chấm công `hr-attendance` | màn | 390 | đạt |  |
+| Chấm công `hr-attendance` | màn | 820 | đạt |  |
+| Chấm công `hr-attendance` | màn | 1180 | đạt |  |
 | Chấm công `hr-attendance` | màn | 1440 | đạt |  |
-| Nghỉ & đổi ca `hr-leave` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/hr-leave-390.png) |
-| Nghỉ & đổi ca `hr-leave` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/hr-leave-820.png) |
-| Nghỉ & đổi ca `hr-leave` | màn | 1180 | **Vùng chạm < 44** 14: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#rqQ.input «Tìm người, số đơn» 14px | [ảnh](../frontend-handoff/assets/resp-1/hr-leave-1180.png) |
+| Nghỉ & đổi ca `hr-leave` | màn | 390 | đạt |  |
+| Nghỉ & đổi ca `hr-leave` | màn | 820 | đạt |  |
+| Nghỉ & đổi ca `hr-leave` | màn | 1180 | đạt |  |
 | Nghỉ & đổi ca `hr-leave` | màn | 1440 | đạt |  |
-| Nghỉ & đổi ca `hr-leave` | hộp thoại Thêm | 1180 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 5: input#rqQ.input «Tìm người, số đơn» 14px · select#lfT.select «Nghỉ phép năm Nghỉ ốm Việc r» 14px | [ảnh](../frontend-handoff/assets/resp-1/hr-leave-them-1180.png) |
-| Nghỉ & đổi ca `hr-leave` | hộp thoại Thêm | 1440 | **Chồng nhau** 7: button.seg-b.on «Đơn» ↔ select#lfT.select «Nghỉ phép năm Nghỉ ốm Việc r» · button.seg-b «Lịch nghỉ» ↔ select#lfT.select «Nghỉ phép năm Nghỉ ốm Việc r» | [ảnh](../frontend-handoff/assets/resp-1/hr-leave-them-1440.png) |
-| Dây chuyền & trạm bếp `prod-line` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/prod-line-390.png) |
-| Dây chuyền & trạm bếp `prod-line` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/prod-line-820.png) |
-| Dây chuyền & trạm bếp `prod-line` | màn | 1180 | **Vùng chạm < 44** 5: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/prod-line-1180.png) |
+| Nghỉ & đổi ca `hr-leave` | hộp thoại Thêm | 1180 | đạt |  |
+| Nghỉ & đổi ca `hr-leave` | hộp thoại Thêm | 1440 | đạt |  |
+| Dây chuyền & trạm bếp `prod-line` | màn | 390 | đạt |  |
+| Dây chuyền & trạm bếp `prod-line` | màn | 820 | đạt |  |
+| Dây chuyền & trạm bếp `prod-line` | màn | 1180 | đạt |  |
 | Dây chuyền & trạm bếp `prod-line` | màn | 1440 | đạt |  |
-| Trợ lý nổi (mở khung) `tro-ly-noi` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/tro-ly-noi-390.png) |
-| Trợ lý nổi (mở khung) `tro-ly-noi` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/tro-ly-noi-820.png) |
-| Trợ lý nổi (mở khung) `tro-ly-noi` | màn | 1180 | **Vùng chạm < 44** 18: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: select#ivWh.select «Tất cả kho Kho khô Kho mát K» 14px · input.input.search-in «Tìm trong 32 dòng…» 14px | [ảnh](../frontend-handoff/assets/resp-1/tro-ly-noi-1180.png) |
+| Trợ lý nổi (mở khung) `tro-ly-noi` | màn | 390 | đạt |  |
+| Trợ lý nổi (mở khung) `tro-ly-noi` | màn | 820 | đạt |  |
+| Trợ lý nổi (mở khung) `tro-ly-noi` | màn | 1180 | đạt |  |
 | Trợ lý nổi (mở khung) `tro-ly-noi` | màn | 1440 | đạt |  |
 
 ## Nhóm 2 – quản lý trên máy tính bảng
 
 | Màn | Biến thể | Cỡ | Lỗi (số lượng · ví dụ) | Ảnh |
 |---|---|---:|---|---|
-| Bảng điều hành `dash-exec` | màn | 390 | **Vùng chạm < 44** 20: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: select#dxShift.select «Tất cả ca Hành chính Trưa Đê» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/dash-exec-390.png) |
-| Bảng điều hành `dash-exec` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: select#dxShift.select «Tất cả ca Hành chính Trưa Đê» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/dash-exec-820.png) |
-| Bảng điều hành `dash-exec` | màn | 1180 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: select#dxShift.select «Tất cả ca Hành chính Trưa Đê» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/dash-exec-1180.png) |
+| Bảng điều hành `dash-exec` | màn | 390 | đạt |  |
+| Bảng điều hành `dash-exec` | màn | 820 | đạt |  |
+| Bảng điều hành `dash-exec` | màn | 1180 | đạt |  |
 | Bảng điều hành `dash-exec` | màn | 1440 | đạt |  |
-| Bảng điều hành `dash-exec` | tab overview | 390 | **Vùng chạm < 44** 20: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: select#dxShift.select «Tất cả ca Hành chính Trưa Đê» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/dash-exec-tab-overview-date-2026-12-03-390.png) |
-| Bảng điều hành `dash-exec` | tab overview | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: select#dxShift.select «Tất cả ca Hành chính Trưa Đê» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/dash-exec-tab-overview-date-2026-12-03-820.png) |
-| Bảng điều hành `dash-exec` | tab overview | 1180 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: select#dxShift.select «Tất cả ca Hành chính Trưa Đê» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/dash-exec-tab-overview-date-2026-12-03-1180.png) |
+| Bảng điều hành `dash-exec` | tab overview | 390 | đạt |  |
+| Bảng điều hành `dash-exec` | tab overview | 820 | đạt |  |
+| Bảng điều hành `dash-exec` | tab overview | 1180 | đạt |  |
 | Bảng điều hành `dash-exec` | tab overview | 1440 | đạt |  |
-| Bảng điều hành `dash-exec` | tab kpi | 390 | **Vùng chạm < 44** 26: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: select#dxShift.select «Tất cả ca Hành chính Trưa Đê» 14px | [ảnh](../frontend-handoff/assets/resp-1/dash-exec-tab-kpi-date-2026-12-03-390.png) |
-| Bảng điều hành `dash-exec` | tab kpi | 820 | **Vùng chạm < 44** 30: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: select#dxShift.select «Tất cả ca Hành chính Trưa Đê» 14px | [ảnh](../frontend-handoff/assets/resp-1/dash-exec-tab-kpi-date-2026-12-03-820.png) |
-| Bảng điều hành `dash-exec` | tab kpi | 1180 | **Vùng chạm < 44** 27: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: select#dxShift.select «Tất cả ca Hành chính Trưa Đê» 14px | [ảnh](../frontend-handoff/assets/resp-1/dash-exec-tab-kpi-date-2026-12-03-1180.png) |
+| Bảng điều hành `dash-exec` | tab kpi | 390 | đạt |  |
+| Bảng điều hành `dash-exec` | tab kpi | 820 | đạt |  |
+| Bảng điều hành `dash-exec` | tab kpi | 1180 | đạt |  |
 | Bảng điều hành `dash-exec` | tab kpi | 1440 | đạt |  |
-| Bảng điều hành `dash-exec` | tab cost | 390 | **Tràn ngang trang** 1: trang rộng 427 px > màn 390 px<br>**Ra ngoài màn** 3: a.nav-link «VA» · span.dc-avatar.js-avatar «VA»<br>**Vùng chạm < 44** 15: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: select#dxShift.select «Tất cả ca Hành chính Trưa Đê» 14px | [ảnh](../frontend-handoff/assets/resp-1/dash-exec-tab-cost-date-2026-12-03-390.png) |
-| Bảng điều hành `dash-exec` | tab cost | 820 | **Vùng chạm < 44** 15: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: select#dxShift.select «Tất cả ca Hành chính Trưa Đê» 14px | [ảnh](../frontend-handoff/assets/resp-1/dash-exec-tab-cost-date-2026-12-03-820.png) |
-| Bảng điều hành `dash-exec` | tab cost | 1180 | **Vùng chạm < 44** 15: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: select#dxShift.select «Tất cả ca Hành chính Trưa Đê» 14px | [ảnh](../frontend-handoff/assets/resp-1/dash-exec-tab-cost-date-2026-12-03-1180.png) |
+| Bảng điều hành `dash-exec` | tab cost | 390 | đạt |  |
+| Bảng điều hành `dash-exec` | tab cost | 820 | đạt |  |
+| Bảng điều hành `dash-exec` | tab cost | 1180 | đạt |  |
 | Bảng điều hành `dash-exec` | tab cost | 1440 | đạt |  |
-| Bảng điều hành `dash-exec` | tab pl | 390 | **Vùng chạm < 44** 19: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: select#dxShift.select «Tất cả ca Hành chính Trưa Đê» 14px | [ảnh](../frontend-handoff/assets/resp-1/dash-exec-tab-pl-date-2026-12-03-390.png) |
-| Bảng điều hành `dash-exec` | tab pl | 820 | **Vùng chạm < 44** 20: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: select#dxShift.select «Tất cả ca Hành chính Trưa Đê» 14px | [ảnh](../frontend-handoff/assets/resp-1/dash-exec-tab-pl-date-2026-12-03-820.png) |
-| Bảng điều hành `dash-exec` | tab pl | 1180 | **Vùng chạm < 44** 20: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: select#dxShift.select «Tất cả ca Hành chính Trưa Đê» 14px | [ảnh](../frontend-handoff/assets/resp-1/dash-exec-tab-pl-date-2026-12-03-1180.png) |
+| Bảng điều hành `dash-exec` | tab pl | 390 | đạt |  |
+| Bảng điều hành `dash-exec` | tab pl | 820 | đạt |  |
+| Bảng điều hành `dash-exec` | tab pl | 1180 | đạt |  |
 | Bảng điều hành `dash-exec` | tab pl | 1440 | đạt |  |
-| Bảng điều hành `dash-exec` | chi tiết dòng đầu | 390 | **Vùng chạm < 44** 12: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · button.btn.more «⋯» 43×38 | [ảnh](../frontend-handoff/assets/resp-1/dash-exec-chi-tiet-390.png) |
-| Bảng điều hành `dash-exec` | chi tiết dòng đầu | 820 | **Vùng chạm < 44** 12: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · button.btn.more «⋯» 43×38 | [ảnh](../frontend-handoff/assets/resp-1/dash-exec-chi-tiet-820.png) |
-| Bảng điều hành `dash-exec` | chi tiết dòng đầu | 1180 | **Vùng chạm < 44** 12: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · button.btn.more «⋯» 43×38 | [ảnh](../frontend-handoff/assets/resp-1/dash-exec-chi-tiet-1180.png) |
+| Bảng điều hành `dash-exec` | chi tiết dòng đầu | 390 | đạt |  |
+| Bảng điều hành `dash-exec` | chi tiết dòng đầu | 820 | đạt |  |
+| Bảng điều hành `dash-exec` | chi tiết dòng đầu | 1180 | đạt |  |
 | Bảng điều hành `dash-exec` | chi tiết dòng đầu | 1440 | đạt |  |
-| Trung tâm Agent `ai-agents` | màn | 390 | **Vùng chạm < 44** 19: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-390.png) |
-| Trung tâm Agent `ai-agents` | màn | 820 | **Vùng chạm < 44** 19: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-820.png) |
-| Trung tâm Agent `ai-agents` | màn | 1180 | **Vùng chạm < 44** 19: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-1180.png) |
+| Trung tâm Agent `ai-agents` | màn | 390 | đạt |  |
+| Trung tâm Agent `ai-agents` | màn | 820 | đạt |  |
+| Trung tâm Agent `ai-agents` | màn | 1180 | đạt |  |
 | Trung tâm Agent `ai-agents` | màn | 1440 | đạt |  |
-| Trung tâm Agent `ai-agents` | tab overview | 390 | **Vùng chạm < 44** 19: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-overview-390.png) |
-| Trung tâm Agent `ai-agents` | tab overview | 820 | **Vùng chạm < 44** 19: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-overview-820.png) |
-| Trung tâm Agent `ai-agents` | tab overview | 1180 | **Vùng chạm < 44** 19: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-overview-1180.png) |
+| Trung tâm Agent `ai-agents` | tab overview | 390 | đạt |  |
+| Trung tâm Agent `ai-agents` | tab overview | 820 | đạt |  |
+| Trung tâm Agent `ai-agents` | tab overview | 1180 | đạt |  |
 | Trung tâm Agent `ai-agents` | tab overview | 1440 | đạt |  |
-| Trung tâm Agent `ai-agents` | tab chat | 390 | **Tràn ngang trang** 1: trang rộng 431 px > màn 390 px<br>**Ra ngoài màn** 3: a.nav-link «VA» · span.dc-avatar.js-avatar «VA»<br>**Vùng chạm < 44** 20: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: textarea#acText.input «Câu hỏi» 14px | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-chat-390.png) |
-| Trung tâm Agent `ai-agents` | tab chat | 820 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: textarea#acText.input «Câu hỏi» 14px | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-chat-820.png) |
-| Trung tâm Agent `ai-agents` | tab chat | 1180 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: textarea#acText.input «Câu hỏi» 14px | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-chat-1180.png) |
+| Trung tâm Agent `ai-agents` | tab chat | 390 | đạt |  |
+| Trung tâm Agent `ai-agents` | tab chat | 820 | đạt |  |
+| Trung tâm Agent `ai-agents` | tab chat | 1180 | đạt |  |
 | Trung tâm Agent `ai-agents` | tab chat | 1440 | đạt |  |
-| Trung tâm Agent `ai-agents` | tab tasks | 390 | **Vùng chạm < 44** 35: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-tasks-390.png) |
-| Trung tâm Agent `ai-agents` | tab tasks | 820 | **Vùng chạm < 44** 47: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-tasks-820.png) |
-| Trung tâm Agent `ai-agents` | tab tasks | 1180 | **Vùng chạm < 44** 44: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-tasks-1180.png) |
+| Trung tâm Agent `ai-agents` | tab tasks | 390 | đạt |  |
+| Trung tâm Agent `ai-agents` | tab tasks | 820 | đạt |  |
+| Trung tâm Agent `ai-agents` | tab tasks | 1180 | đạt |  |
 | Trung tâm Agent `ai-agents` | tab tasks | 1440 | đạt |  |
-| Trung tâm Agent `ai-agents` | tab flow | 390 | **Vùng chạm < 44** 15: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-flow-390.png) |
-| Trung tâm Agent `ai-agents` | tab flow | 820 | **Vùng chạm < 44** 15: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-flow-820.png) |
-| Trung tâm Agent `ai-agents` | tab flow | 1180 | **Vùng chạm < 44** 15: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-flow-1180.png) |
+| Trung tâm Agent `ai-agents` | tab flow | 390 | đạt |  |
+| Trung tâm Agent `ai-agents` | tab flow | 820 | đạt |  |
+| Trung tâm Agent `ai-agents` | tab flow | 1180 | đạt |  |
 | Trung tâm Agent `ai-agents` | tab flow | 1440 | đạt |  |
-| Trung tâm Agent `ai-agents` | tab schedule | 390 | **Vùng chạm < 44** 28: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-schedule-390.png) |
-| Trung tâm Agent `ai-agents` | tab schedule | 820 | **Vùng chạm < 44** 28: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-schedule-820.png) |
-| Trung tâm Agent `ai-agents` | tab schedule | 1180 | **Vùng chạm < 44** 28: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-schedule-1180.png) |
+| Trung tâm Agent `ai-agents` | tab schedule | 390 | đạt |  |
+| Trung tâm Agent `ai-agents` | tab schedule | 820 | đạt |  |
+| Trung tâm Agent `ai-agents` | tab schedule | 1180 | đạt |  |
 | Trung tâm Agent `ai-agents` | tab schedule | 1440 | đạt |  |
-| Trung tâm Agent `ai-agents` | tab log | 390 | **Vùng chạm < 44** 15: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 6: select#lgA.input «Mọi agent VIVI WH KITCHEN QA» 14px · select#lgS.input «Mọi kết quả Thành công Bị từ» 14px | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-log-390.png) |
-| Trung tâm Agent `ai-agents` | tab log | 820 | **Vùng chạm < 44** 16: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 6: select#lgA.input «Mọi agent VIVI WH KITCHEN QA» 14px · select#lgS.input «Mọi kết quả Thành công Bị từ» 14px | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-log-820.png) |
-| Trung tâm Agent `ai-agents` | tab log | 1180 | **Vùng chạm < 44** 15: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 6: select#lgA.input «Mọi agent VIVI WH KITCHEN QA» 14px · select#lgS.input «Mọi kết quả Thành công Bị từ» 14px | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-log-1180.png) |
+| Trung tâm Agent `ai-agents` | tab log | 390 | đạt |  |
+| Trung tâm Agent `ai-agents` | tab log | 820 | đạt |  |
+| Trung tâm Agent `ai-agents` | tab log | 1180 | đạt |  |
 | Trung tâm Agent `ai-agents` | tab log | 1440 | đạt |  |
-| Trung tâm Agent `ai-agents` | tab usage | 390 | **Chữ bị cắt** 1: span.sr-only «Tháng»<br>**Vùng chạm < 44** 14: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#usM.input «2026-12» 14px | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-usage-390.png) |
-| Trung tâm Agent `ai-agents` | tab usage | 820 | **Chữ bị cắt** 1: span.sr-only «Tháng»<br>**Vùng chạm < 44** 14: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#usM.input «2026-12» 14px | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-usage-820.png) |
-| Trung tâm Agent `ai-agents` | tab usage | 1180 | **Chữ bị cắt** 1: span.sr-only «Tháng»<br>**Vùng chạm < 44** 14: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#usM.input «2026-12» 14px | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-usage-1180.png) |
-| Trung tâm Agent `ai-agents` | tab usage | 1440 | **Chữ bị cắt** 1: span.sr-only «Tháng» | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-usage-1440.png) |
-| Trung tâm Agent `ai-agents` | tab bot | 390 | **Vùng chạm < 44** 13: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input.input «vd delicare_tro_ly_bot» 14px | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-bot-390.png) |
-| Trung tâm Agent `ai-agents` | tab bot | 820 | **Vùng chạm < 44** 13: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input.input «vd delicare_tro_ly_bot» 14px | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-bot-820.png) |
-| Trung tâm Agent `ai-agents` | tab bot | 1180 | **Vùng chạm < 44** 13: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input.input «vd delicare_tro_ly_bot» 14px | [ảnh](../frontend-handoff/assets/resp-1/ai-agents-tab-bot-1180.png) |
+| Trung tâm Agent `ai-agents` | tab usage | 390 | đạt |  |
+| Trung tâm Agent `ai-agents` | tab usage | 820 | đạt |  |
+| Trung tâm Agent `ai-agents` | tab usage | 1180 | đạt |  |
+| Trung tâm Agent `ai-agents` | tab usage | 1440 | đạt |  |
+| Trung tâm Agent `ai-agents` | tab bot | 390 | đạt |  |
+| Trung tâm Agent `ai-agents` | tab bot | 820 | đạt |  |
+| Trung tâm Agent `ai-agents` | tab bot | 1180 | đạt |  |
 | Trung tâm Agent `ai-agents` | tab bot | 1440 | đạt |  |
-| Đăng ký suất tuần `crm-order-week` | màn | 390 | **Vùng chạm < 44** 14: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#owQ.input «Lọc khách hàng / điểm giao…» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-order-week-390.png) |
-| Đăng ký suất tuần `crm-order-week` | màn | 820 | **Vùng chạm < 44** 14: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#owQ.input «Lọc khách hàng / điểm giao…» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-order-week-820.png) |
-| Đăng ký suất tuần `crm-order-week` | màn | 1180 | **Vùng chạm < 44** 14: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#owQ.input «Lọc khách hàng / điểm giao…» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-order-week-1180.png) |
+| Đăng ký suất tuần `crm-order-week` | màn | 390 | đạt |  |
+| Đăng ký suất tuần `crm-order-week` | màn | 820 | đạt |  |
+| Đăng ký suất tuần `crm-order-week` | màn | 1180 | đạt |  |
 | Đăng ký suất tuần `crm-order-week` | màn | 1440 | đạt |  |
-| Đơn hàng theo ngày `crm-order` | màn | 390 | **Vùng chạm < 44** 16: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#odQ.input «Tìm khách / điểm giao / số đ» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-order-390.png) |
-| Đơn hàng theo ngày `crm-order` | màn | 820 | **Vùng chạm < 44** 16: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#odQ.input «Tìm khách / điểm giao / số đ» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-order-820.png) |
-| Đơn hàng theo ngày `crm-order` | màn | 1180 | **Vùng chạm < 44** 16: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#odQ.input «Tìm khách / điểm giao / số đ» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-order-1180.png) |
+| Đơn hàng theo ngày `crm-order` | màn | 390 | đạt |  |
+| Đơn hàng theo ngày `crm-order` | màn | 820 | đạt |  |
+| Đơn hàng theo ngày `crm-order` | màn | 1180 | đạt |  |
 | Đơn hàng theo ngày `crm-order` | màn | 1440 | đạt |  |
-| Đơn hàng theo ngày `crm-order` | hộp thoại Thêm | 390 | **Vùng chạm < 44** 16: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#odQ.input «Tìm khách / điểm giao / số đ» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-order-them-390.png) |
-| Đơn hàng theo ngày `crm-order` | hộp thoại Thêm | 820 | **Vùng chạm < 44** 16: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#odQ.input «Tìm khách / điểm giao / số đ» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-order-them-820.png) |
-| Đơn hàng theo ngày `crm-order` | hộp thoại Thêm | 1180 | **Vùng chạm < 44** 16: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#odQ.input «Tìm khách / điểm giao / số đ» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-order-them-1180.png) |
+| Đơn hàng theo ngày `crm-order` | hộp thoại Thêm | 390 | đạt |  |
+| Đơn hàng theo ngày `crm-order` | hộp thoại Thêm | 820 | đạt |  |
+| Đơn hàng theo ngày `crm-order` | hộp thoại Thêm | 1180 | đạt |  |
 | Đơn hàng theo ngày `crm-order` | hộp thoại Thêm | 1440 | đạt |  |
-| Kế hoạch mua `scm-requirement` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-requirement-390.png) |
-| Kế hoạch mua `scm-requirement` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-requirement-820.png) |
-| Kế hoạch mua `scm-requirement` | màn | 1180 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-requirement-1180.png) |
+| Kế hoạch mua `scm-requirement` | màn | 390 | đạt |  |
+| Kế hoạch mua `scm-requirement` | màn | 820 | đạt |  |
+| Kế hoạch mua `scm-requirement` | màn | 1180 | đạt |  |
 | Kế hoạch mua `scm-requirement` | màn | 1440 | đạt |  |
-| Danh mục chỉ số `kpi-definition` | màn | 390 | **Vùng chạm < 44** 31: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 104 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/kpi-definition-390.png) |
-| Danh mục chỉ số `kpi-definition` | màn | 820 | **Vùng chạm < 44** 31: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 104 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/kpi-definition-820.png) |
-| Danh mục chỉ số `kpi-definition` | màn | 1180 | **Vùng chạm < 44** 31: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 104 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/kpi-definition-1180.png) |
+| Danh mục chỉ số `kpi-definition` | màn | 390 | đạt |  |
+| Danh mục chỉ số `kpi-definition` | màn | 820 | đạt |  |
+| Danh mục chỉ số `kpi-definition` | màn | 1180 | đạt |  |
 | Danh mục chỉ số `kpi-definition` | màn | 1440 | đạt |  |
-| Danh mục chỉ số `kpi-definition` | chi tiết dòng đầu | 390 | **Chồng nhau** 2: a.nav-link «TU» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 37: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 104 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/kpi-definition-chi-tiet-390.png) |
-| Danh mục chỉ số `kpi-definition` | chi tiết dòng đầu | 820 | **Chồng nhau** 3: a.nav-link «TU» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 37: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 104 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/kpi-definition-chi-tiet-820.png) |
-| Danh mục chỉ số `kpi-definition` | chi tiết dòng đầu | 1180 | **Chồng nhau** 1: a.nav-link «TU» ↔ button.btn-close «Đóng»<br>**Vùng chạm < 44** 37: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 104 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/kpi-definition-chi-tiet-1180.png) |
-| Danh mục chỉ số `kpi-definition` | chi tiết dòng đầu | 1440 | **Chồng nhau** 2: a.nav-link «TU [UAT] Tạ Thị Uyên Quản tr» ↔ button.btn-close «Đóng» · button.btn.xs ↔ button.btn.primary «Đóng» | [ảnh](../frontend-handoff/assets/resp-1/kpi-definition-chi-tiet-1440.png) |
-| Danh mục chỉ số `kpi-definition` | hộp thoại Thêm | 390 | **Chồng nhau** 5: a.nav-link «TU» ↔ button.btn-close «Đóng» · button.help-q «?» ↔ input#f_MetricCode.input<br>**Vùng chạm < 44** 35: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 12: input.input.search-in «Tìm trong 104 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/kpi-definition-them-390.png) |
-| Danh mục chỉ số `kpi-definition` | hộp thoại Thêm | 820 | **Vùng chạm < 44** 35: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 12: input.input.search-in «Tìm trong 104 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/kpi-definition-them-820.png) |
-| Danh mục chỉ số `kpi-definition` | hộp thoại Thêm | 1180 | **Chồng nhau** 1: input.input.search-in «Tìm trong 104 dòng…» ↔ input#f_DomainCode.input<br>**Vùng chạm < 44** 35: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 12: input.input.search-in «Tìm trong 104 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/kpi-definition-them-1180.png) |
+| Danh mục chỉ số `kpi-definition` | chi tiết dòng đầu | 390 | đạt |  |
+| Danh mục chỉ số `kpi-definition` | chi tiết dòng đầu | 820 | đạt |  |
+| Danh mục chỉ số `kpi-definition` | chi tiết dòng đầu | 1180 | đạt |  |
+| Danh mục chỉ số `kpi-definition` | chi tiết dòng đầu | 1440 | đạt |  |
+| Danh mục chỉ số `kpi-definition` | hộp thoại Thêm | 390 | đạt |  |
+| Danh mục chỉ số `kpi-definition` | hộp thoại Thêm | 820 | đạt |  |
+| Danh mục chỉ số `kpi-definition` | hộp thoại Thêm | 1180 | đạt |  |
 | Danh mục chỉ số `kpi-definition` | hộp thoại Thêm | 1440 | đạt |  |
-| Nhật ký tính chỉ số `kpi-refresh` | màn | 390 | **Vùng chạm < 44** 35: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 1239 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/kpi-refresh-390.png) |
-| Nhật ký tính chỉ số `kpi-refresh` | màn | 820 | **Vùng chạm < 44** 35: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 1239 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/kpi-refresh-820.png) |
-| Nhật ký tính chỉ số `kpi-refresh` | màn | 1180 | **Vùng chạm < 44** 35: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 1239 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/kpi-refresh-1180.png) |
+| Nhật ký tính chỉ số `kpi-refresh` | màn | 390 | đạt |  |
+| Nhật ký tính chỉ số `kpi-refresh` | màn | 820 | đạt |  |
+| Nhật ký tính chỉ số `kpi-refresh` | màn | 1180 | đạt |  |
 | Nhật ký tính chỉ số `kpi-refresh` | màn | 1440 | đạt |  |
-| Nhật ký tính chỉ số `kpi-refresh` | chi tiết dòng đầu | 390 | **Chồng nhau** 3: a.nav-link «TU» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 41: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 1239 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/kpi-refresh-chi-tiet-390.png) |
-| Nhật ký tính chỉ số `kpi-refresh` | chi tiết dòng đầu | 820 | **Chồng nhau** 2: a.nav-link «TU» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 41: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 1239 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/kpi-refresh-chi-tiet-820.png) |
-| Nhật ký tính chỉ số `kpi-refresh` | chi tiết dòng đầu | 1180 | **Chồng nhau** 1: a.nav-link «TU» ↔ button.btn-close «Đóng»<br>**Vùng chạm < 44** 41: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 1239 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/kpi-refresh-chi-tiet-1180.png) |
-| Nhật ký tính chỉ số `kpi-refresh` | chi tiết dòng đầu | 1440 | **Chồng nhau** 1: a.nav-link «TU [UAT] Tạ Thị Uyên Quản tr» ↔ button.btn-close «Đóng» | [ảnh](../frontend-handoff/assets/resp-1/kpi-refresh-chi-tiet-1440.png) |
-| Nhật ký tính chỉ số `kpi-refresh` | hộp thoại Thêm | 390 | **Vùng chạm < 44** 39: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 9: input.input.search-in «Tìm trong 1239 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/kpi-refresh-them-390.png) |
-| Nhật ký tính chỉ số `kpi-refresh` | hộp thoại Thêm | 820 | **Vùng chạm < 44** 39: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 9: input.input.search-in «Tìm trong 1239 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/kpi-refresh-them-820.png) |
-| Nhật ký tính chỉ số `kpi-refresh` | hộp thoại Thêm | 1180 | **Vùng chạm < 44** 39: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 9: input.input.search-in «Tìm trong 1239 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/kpi-refresh-them-1180.png) |
+| Nhật ký tính chỉ số `kpi-refresh` | chi tiết dòng đầu | 390 | đạt |  |
+| Nhật ký tính chỉ số `kpi-refresh` | chi tiết dòng đầu | 820 | đạt |  |
+| Nhật ký tính chỉ số `kpi-refresh` | chi tiết dòng đầu | 1180 | đạt |  |
+| Nhật ký tính chỉ số `kpi-refresh` | chi tiết dòng đầu | 1440 | đạt |  |
+| Nhật ký tính chỉ số `kpi-refresh` | hộp thoại Thêm | 390 | đạt |  |
+| Nhật ký tính chỉ số `kpi-refresh` | hộp thoại Thêm | 820 | đạt |  |
+| Nhật ký tính chỉ số `kpi-refresh` | hộp thoại Thêm | 1180 | đạt |  |
 | Nhật ký tính chỉ số `kpi-refresh` | hộp thoại Thêm | 1440 | đạt |  |
 
 ## Nhóm 3 – còn lại
 
 | Màn | Biến thể | Cỡ | Lỗi (số lượng · ví dụ) | Ảnh |
 |---|---|---:|---|---|
-| Khách hàng `crm-customer` | màn | 390 | **Tràn ngang trang** 1: trang rộng 394 px > màn 390 px<br>**Ra ngoài màn** 1: div.kpi-label «Suất TB/ngày (7 ngày)»<br>**Vùng chạm < 44** 34: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 23 dòng…» 14px · select.select «Chi nhánh phục vụ: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-customer-390.png) |
-| Khách hàng `crm-customer` | màn | 820 | **Vùng chạm < 44** 34: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 23 dòng…» 14px · select.select «Chi nhánh phục vụ: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-customer-820.png) |
-| Khách hàng `crm-customer` | màn | 1180 | **Vùng chạm < 44** 34: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 23 dòng…» 14px · select.select «Chi nhánh phục vụ: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-customer-1180.png) |
+| Khách hàng `crm-customer` | màn | 390 | đạt |  |
+| Khách hàng `crm-customer` | màn | 820 | đạt |  |
+| Khách hàng `crm-customer` | màn | 1180 | đạt |  |
 | Khách hàng `crm-customer` | màn | 1440 | đạt |  |
-| Khách hàng `crm-customer` | chi tiết dòng đầu | 390 | **Vùng chạm < 44** 18: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · button.btn.more «⋯» 43×38<br>**Ô nhập < 16 px** 1: select.select «Mọi trạng thái Nháp Đã gửi Đ» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-customer-chi-tiet-390.png) |
-| Khách hàng `crm-customer` | chi tiết dòng đầu | 820 | **Vùng chạm < 44** 18: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · button.btn.more «⋯» 43×38<br>**Ô nhập < 16 px** 1: select.select «Mọi trạng thái Nháp Đã gửi Đ» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-customer-chi-tiet-820.png) |
-| Khách hàng `crm-customer` | chi tiết dòng đầu | 1180 | **Vùng chạm < 44** 18: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · button.btn.more «⋯» 43×38<br>**Ô nhập < 16 px** 1: select.select «Mọi trạng thái Nháp Đã gửi Đ» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-customer-chi-tiet-1180.png) |
+| Khách hàng `crm-customer` | chi tiết dòng đầu | 390 | đạt |  |
+| Khách hàng `crm-customer` | chi tiết dòng đầu | 820 | đạt |  |
+| Khách hàng `crm-customer` | chi tiết dòng đầu | 1180 | đạt |  |
 | Khách hàng `crm-customer` | chi tiết dòng đầu | 1440 | đạt |  |
-| Khách hàng `crm-customer` | hộp thoại Thêm | 390 | **Tràn ngang trang** 1: trang rộng 394 px > màn 390 px<br>**Ra ngoài màn** 1: div.kpi-label «Suất TB/ngày (7 ngày)»<br>**Vùng chạm < 44** 34: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 23 dòng…» 14px · select.select «Chi nhánh phục vụ: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-customer-them-390.png) |
-| Khách hàng `crm-customer` | hộp thoại Thêm | 820 | **Vùng chạm < 44** 34: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 23 dòng…» 14px · select.select «Chi nhánh phục vụ: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-customer-them-820.png) |
-| Khách hàng `crm-customer` | hộp thoại Thêm | 1180 | **Vùng chạm < 44** 34: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 23 dòng…» 14px · select.select «Chi nhánh phục vụ: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-customer-them-1180.png) |
+| Khách hàng `crm-customer` | hộp thoại Thêm | 390 | đạt |  |
+| Khách hàng `crm-customer` | hộp thoại Thêm | 820 | đạt |  |
+| Khách hàng `crm-customer` | hộp thoại Thêm | 1180 | đạt |  |
 | Khách hàng `crm-customer` | hộp thoại Thêm | 1440 | đạt |  |
-| Hợp đồng `crm-contract` | màn | 390 | **Vùng chạm < 44** 35: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 250 dòng…» 14px · select.select «Khách hàng: Tất cả (không tì» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-contract-390.png) |
-| Hợp đồng `crm-contract` | màn | 820 | **Vùng chạm < 44** 35: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 250 dòng…» 14px · select.select «Khách hàng: Tất cả (không tì» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-contract-820.png) |
-| Hợp đồng `crm-contract` | màn | 1180 | **Vùng chạm < 44** 35: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 250 dòng…» 14px · select.select «Khách hàng: Tất cả (không tì» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-contract-1180.png) |
+| Hợp đồng `crm-contract` | màn | 390 | đạt |  |
+| Hợp đồng `crm-contract` | màn | 820 | đạt |  |
+| Hợp đồng `crm-contract` | màn | 1180 | đạt |  |
 | Hợp đồng `crm-contract` | màn | 1440 | đạt |  |
-| Hợp đồng `crm-contract` | chi tiết dòng đầu | 390 | **Vùng chạm < 44** 10: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · button.btn.more «⋯» 43×38 | [ảnh](../frontend-handoff/assets/resp-1/crm-contract-chi-tiet-390.png) |
-| Hợp đồng `crm-contract` | chi tiết dòng đầu | 820 | **Vùng chạm < 44** 10: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · button.btn.more «⋯» 43×38 | [ảnh](../frontend-handoff/assets/resp-1/crm-contract-chi-tiet-820.png) |
-| Hợp đồng `crm-contract` | chi tiết dòng đầu | 1180 | **Vùng chạm < 44** 10: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · button.btn.more «⋯» 43×38 | [ảnh](../frontend-handoff/assets/resp-1/crm-contract-chi-tiet-1180.png) |
+| Hợp đồng `crm-contract` | chi tiết dòng đầu | 390 | đạt |  |
+| Hợp đồng `crm-contract` | chi tiết dòng đầu | 820 | đạt |  |
+| Hợp đồng `crm-contract` | chi tiết dòng đầu | 1180 | đạt |  |
 | Hợp đồng `crm-contract` | chi tiết dòng đầu | 1440 | đạt |  |
-| Hợp đồng `crm-contract` | hộp thoại Thêm | 390 | **Vùng chạm < 44** 35: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 250 dòng…» 14px · select.select «Khách hàng: Tất cả (không tì» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-contract-them-390.png) |
-| Hợp đồng `crm-contract` | hộp thoại Thêm | 820 | **Vùng chạm < 44** 35: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 250 dòng…» 14px · select.select «Khách hàng: Tất cả (không tì» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-contract-them-820.png) |
-| Hợp đồng `crm-contract` | hộp thoại Thêm | 1180 | **Vùng chạm < 44** 35: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 250 dòng…» 14px · select.select «Khách hàng: Tất cả (không tì» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-contract-them-1180.png) |
+| Hợp đồng `crm-contract` | hộp thoại Thêm | 390 | đạt |  |
+| Hợp đồng `crm-contract` | hộp thoại Thêm | 820 | đạt |  |
+| Hợp đồng `crm-contract` | hộp thoại Thêm | 1180 | đạt |  |
 | Hợp đồng `crm-contract` | hộp thoại Thêm | 1440 | đạt |  |
-| Dự báo suất ăn `crm-forecast` | màn | 390 | **Vùng chạm < 44** 13: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#fwQ.input «Lọc khách hàng…» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-forecast-390.png) |
-| Dự báo suất ăn `crm-forecast` | màn | 820 | **Vùng chạm < 44** 13: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#fwQ.input «Lọc khách hàng…» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-forecast-820.png) |
-| Dự báo suất ăn `crm-forecast` | màn | 1180 | **Vùng chạm < 44** 13: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#fwQ.input «Lọc khách hàng…» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-forecast-1180.png) |
+| Dự báo suất ăn `crm-forecast` | màn | 390 | đạt |  |
+| Dự báo suất ăn `crm-forecast` | màn | 820 | đạt |  |
+| Dự báo suất ăn `crm-forecast` | màn | 1180 | đạt |  |
 | Dự báo suất ăn `crm-forecast` | màn | 1440 | đạt |  |
-| Đối soát suất ăn `crm-reconciliation` | màn | 390 | **Vùng chạm < 44** 19: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: select#rcCus.select «Tất cả khách hàng Cong ty AB» 14px · select#rcDay.select «Mọi ngày ăn» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-reconciliation-390.png) |
-| Đối soát suất ăn `crm-reconciliation` | màn | 820 | **Vùng chạm < 44** 19: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: select#rcCus.select «Tất cả khách hàng Cong ty AB» 14px · select#rcDay.select «Mọi ngày ăn» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-reconciliation-820.png) |
-| Đối soát suất ăn `crm-reconciliation` | màn | 1180 | **Vùng chạm < 44** 19: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: select#rcCus.select «Tất cả khách hàng Cong ty AB» 14px · select#rcDay.select «Mọi ngày ăn» 14px | [ảnh](../frontend-handoff/assets/resp-1/crm-reconciliation-1180.png) |
+| Đối soát suất ăn `crm-reconciliation` | màn | 390 | đạt |  |
+| Đối soát suất ăn `crm-reconciliation` | màn | 820 | đạt |  |
+| Đối soát suất ăn `crm-reconciliation` | màn | 1180 | đạt |  |
 | Đối soát suất ăn `crm-reconciliation` | màn | 1440 | đạt |  |
-| Phản ánh khách hàng `log-complaint` | màn | 390 | **Vùng chạm < 44** 40: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 358 dòng…» 14px · select.select «Khách hàng: Tất cả (không tì» 14px | [ảnh](../frontend-handoff/assets/resp-1/log-complaint-390.png) |
-| Phản ánh khách hàng `log-complaint` | màn | 820 | **Vùng chạm < 44** 40: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 358 dòng…» 14px · select.select «Khách hàng: Tất cả (không tì» 14px | [ảnh](../frontend-handoff/assets/resp-1/log-complaint-820.png) |
-| Phản ánh khách hàng `log-complaint` | màn | 1180 | **Vùng chạm < 44** 40: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 358 dòng…» 14px · select.select «Khách hàng: Tất cả (không tì» 14px | [ảnh](../frontend-handoff/assets/resp-1/log-complaint-1180.png) |
+| Phản ánh khách hàng `log-complaint` | màn | 390 | đạt |  |
+| Phản ánh khách hàng `log-complaint` | màn | 820 | đạt |  |
+| Phản ánh khách hàng `log-complaint` | màn | 1180 | đạt |  |
 | Phản ánh khách hàng `log-complaint` | màn | 1440 | đạt |  |
-| Phản ánh khách hàng `log-complaint` | chi tiết dòng đầu | 390 | **Vùng chạm < 44** 8: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · button.btn.more «⋯» 43×38 | [ảnh](../frontend-handoff/assets/resp-1/log-complaint-chi-tiet-390.png) |
-| Phản ánh khách hàng `log-complaint` | chi tiết dòng đầu | 820 | **Vùng chạm < 44** 8: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · button.btn.more «⋯» 43×38 | [ảnh](../frontend-handoff/assets/resp-1/log-complaint-chi-tiet-820.png) |
-| Phản ánh khách hàng `log-complaint` | chi tiết dòng đầu | 1180 | **Vùng chạm < 44** 8: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · button.btn.more «⋯» 43×38 | [ảnh](../frontend-handoff/assets/resp-1/log-complaint-chi-tiet-1180.png) |
+| Phản ánh khách hàng `log-complaint` | chi tiết dòng đầu | 390 | đạt |  |
+| Phản ánh khách hàng `log-complaint` | chi tiết dòng đầu | 820 | đạt |  |
+| Phản ánh khách hàng `log-complaint` | chi tiết dòng đầu | 1180 | đạt |  |
 | Phản ánh khách hàng `log-complaint` | chi tiết dòng đầu | 1440 | đạt |  |
-| Chứng từ kế toán `acc-voucher` | màn | 390 | **Tràn ngang trang** 1: trang rộng 394 px > màn 390 px<br>**Ra ngoài màn** 1: div.kpi-label «Xuất NVL cho sản xuất»<br>**Vùng chạm < 44** 38: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/acc-voucher-390.png) |
-| Chứng từ kế toán `acc-voucher` | màn | 820 | **Vùng chạm < 44** 38: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/acc-voucher-820.png) |
-| Chứng từ kế toán `acc-voucher` | màn | 1180 | **Vùng chạm < 44** 38: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/acc-voucher-1180.png) |
+| Chứng từ kế toán `acc-voucher` | màn | 390 | đạt |  |
+| Chứng từ kế toán `acc-voucher` | màn | 820 | đạt |  |
+| Chứng từ kế toán `acc-voucher` | màn | 1180 | đạt |  |
 | Chứng từ kế toán `acc-voucher` | màn | 1440 | đạt |  |
-| Bảng kê thanh toán `crm-billing` | màn | 390 | **Vùng chạm < 44** 60: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/crm-billing-390.png) |
-| Bảng kê thanh toán `crm-billing` | màn | 820 | **Vùng chạm < 44** 60: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/crm-billing-820.png) |
-| Bảng kê thanh toán `crm-billing` | màn | 1180 | **Vùng chạm < 44** 60: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/crm-billing-1180.png) |
+| Bảng kê thanh toán `crm-billing` | màn | 390 | đạt |  |
+| Bảng kê thanh toán `crm-billing` | màn | 820 | đạt |  |
+| Bảng kê thanh toán `crm-billing` | màn | 1180 | đạt |  |
 | Bảng kê thanh toán `crm-billing` | màn | 1440 | đạt |  |
-| Khớp mã AMIS `acc-amis-code` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#acQ.input «Tìm mã / tên…» 14px | [ảnh](../frontend-handoff/assets/resp-1/acc-amis-code-390.png) |
-| Khớp mã AMIS `acc-amis-code` | màn | 820 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#acQ.input «Tìm mã / tên…» 14px | [ảnh](../frontend-handoff/assets/resp-1/acc-amis-code-820.png) |
-| Khớp mã AMIS `acc-amis-code` | màn | 1180 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#acQ.input «Tìm mã / tên…» 14px | [ảnh](../frontend-handoff/assets/resp-1/acc-amis-code-1180.png) |
+| Khớp mã AMIS `acc-amis-code` | màn | 390 | đạt |  |
+| Khớp mã AMIS `acc-amis-code` | màn | 820 | đạt |  |
+| Khớp mã AMIS `acc-amis-code` | màn | 1180 | đạt |  |
 | Khớp mã AMIS `acc-amis-code` | màn | 1440 | đạt |  |
-| Đối chiếu với AMIS `acc-amis-recon` | màn | 390 | **Vùng chạm < 44** 12: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/acc-amis-recon-390.png) |
-| Đối chiếu với AMIS `acc-amis-recon` | màn | 820 | **Vùng chạm < 44** 12: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/acc-amis-recon-820.png) |
-| Đối chiếu với AMIS `acc-amis-recon` | màn | 1180 | **Vùng chạm < 44** 12: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/acc-amis-recon-1180.png) |
+| Đối chiếu với AMIS `acc-amis-recon` | màn | 390 | đạt |  |
+| Đối chiếu với AMIS `acc-amis-recon` | màn | 820 | đạt |  |
+| Đối chiếu với AMIS `acc-amis-recon` | màn | 1180 | đạt |  |
 | Đối chiếu với AMIS `acc-amis-recon` | màn | 1440 | đạt |  |
-| Khóa kỳ `acc-period` | màn | 390 | **Vùng chạm < 44** 12: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/acc-period-390.png) |
-| Khóa kỳ `acc-period` | màn | 820 | **Vùng chạm < 44** 12: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/acc-period-820.png) |
-| Khóa kỳ `acc-period` | màn | 1180 | **Vùng chạm < 44** 12: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/acc-period-1180.png) |
+| Khóa kỳ `acc-period` | màn | 390 | đạt |  |
+| Khóa kỳ `acc-period` | màn | 820 | đạt |  |
+| Khóa kỳ `acc-period` | màn | 1180 | đạt |  |
 | Khóa kỳ `acc-period` | màn | 1440 | đạt |  |
-| Đơn khách lẻ `sal-retail-order` | màn | 390 | **Tràn ngang trang** 1: trang rộng 417 px > màn 390 px<br>**Ra ngoài màn** 3: a.nav-link «VA» · span.dc-avatar.js-avatar «VA»<br>**Chữ bị cắt** 1: span «[UAT] Số 1 phố Thử Nghiệm, P»<br>**Vùng chạm < 44** 18: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input#roQ.input «Tìm số đơn, tên, số điện tho» 14px · select#roCh.select «Mọi kênh Trang web Điện thoạ» 14px | [ảnh](../frontend-handoff/assets/resp-1/sal-retail-order-390.png) |
-| Đơn khách lẻ `sal-retail-order` | màn | 820 | **Chữ bị cắt** 1: span «[UAT] Số 1 phố Thử Nghiệm, P»<br>**Vùng chạm < 44** 18: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input#roQ.input «Tìm số đơn, tên, số điện tho» 14px · select#roCh.select «Mọi kênh Trang web Điện thoạ» 14px | [ảnh](../frontend-handoff/assets/resp-1/sal-retail-order-820.png) |
-| Đơn khách lẻ `sal-retail-order` | màn | 1180 | **Chữ bị cắt** 1: span «[UAT] Số 1 phố Thử Nghiệm, P»<br>**Vùng chạm < 44** 18: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input#roQ.input «Tìm số đơn, tên, số điện tho» 14px · select#roCh.select «Mọi kênh Trang web Điện thoạ» 14px | [ảnh](../frontend-handoff/assets/resp-1/sal-retail-order-1180.png) |
-| Đơn khách lẻ `sal-retail-order` | màn | 1440 | **Chữ bị cắt** 1: span «[UAT] Số 1 phố Thử Nghiệm, P» | [ảnh](../frontend-handoff/assets/resp-1/sal-retail-order-1440.png) |
-| Sản phẩm bán lẻ `sal-retail-product` | màn | 390 | **Vùng chạm < 44** 7: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input#rpQ.input «Tìm mã, tên món» 14px · select#rpCat.select «Mọi nhóm Cơm văn phòng Món ă» 14px | [ảnh](../frontend-handoff/assets/resp-1/sal-retail-product-390.png) |
-| Sản phẩm bán lẻ `sal-retail-product` | màn | 820 | **Vùng chạm < 44** 7: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input#rpQ.input «Tìm mã, tên món» 14px · select#rpCat.select «Mọi nhóm Cơm văn phòng Món ă» 14px | [ảnh](../frontend-handoff/assets/resp-1/sal-retail-product-820.png) |
-| Sản phẩm bán lẻ `sal-retail-product` | màn | 1180 | **Vùng chạm < 44** 7: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input#rpQ.input «Tìm mã, tên món» 14px · select#rpCat.select «Mọi nhóm Cơm văn phòng Món ă» 14px | [ảnh](../frontend-handoff/assets/resp-1/sal-retail-product-1180.png) |
+| Đơn khách lẻ `sal-retail-order` | màn | 390 | đạt |  |
+| Đơn khách lẻ `sal-retail-order` | màn | 820 | đạt |  |
+| Đơn khách lẻ `sal-retail-order` | màn | 1180 | đạt |  |
+| Đơn khách lẻ `sal-retail-order` | màn | 1440 | đạt |  |
+| Sản phẩm bán lẻ `sal-retail-product` | màn | 390 | đạt |  |
+| Sản phẩm bán lẻ `sal-retail-product` | màn | 820 | đạt |  |
+| Sản phẩm bán lẻ `sal-retail-product` | màn | 1180 | đạt |  |
 | Sản phẩm bán lẻ `sal-retail-product` | màn | 1440 | đạt |  |
-| Thực đơn tuần `menu-menu` | màn | 390 | **Vùng chạm < 44** 130: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/menu-menu-390.png) |
-| Thực đơn tuần `menu-menu` | màn | 820 | **Vùng chạm < 44** 207: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/menu-menu-820.png) |
-| Thực đơn tuần `menu-menu` | màn | 1180 | **Vùng chạm < 44** 199: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/menu-menu-1180.png) |
+| Thực đơn tuần `menu-menu` | màn | 390 | đạt |  |
+| Thực đơn tuần `menu-menu` | màn | 820 | đạt |  |
+| Thực đơn tuần `menu-menu` | màn | 1180 | đạt |  |
 | Thực đơn tuần `menu-menu` | màn | 1440 | đạt |  |
-| Công thức chế biến `menu-recipe` | màn | 390 | **Vùng chạm < 44** 4: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#rQ.input «Tìm món…» 14px | [ảnh](../frontend-handoff/assets/resp-1/menu-recipe-390.png) |
-| Công thức chế biến `menu-recipe` | màn | 820 | **Vùng chạm < 44** 4: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#rQ.input «Tìm món…» 14px | [ảnh](../frontend-handoff/assets/resp-1/menu-recipe-820.png) |
-| Công thức chế biến `menu-recipe` | màn | 1180 | **Vùng chạm < 44** 4: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#rQ.input «Tìm món…» 14px | [ảnh](../frontend-handoff/assets/resp-1/menu-recipe-1180.png) |
+| Công thức chế biến `menu-recipe` | màn | 390 | đạt |  |
+| Công thức chế biến `menu-recipe` | màn | 820 | đạt |  |
+| Công thức chế biến `menu-recipe` | màn | 1180 | đạt |  |
 | Công thức chế biến `menu-recipe` | màn | 1440 | đạt |  |
-| Công thức chế biến `menu-recipe` | hộp thoại Thêm | 390 | **Vùng chạm < 44** 4: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#rQ.input «Tìm món…» 14px | [ảnh](../frontend-handoff/assets/resp-1/menu-recipe-them-390.png) |
-| Công thức chế biến `menu-recipe` | hộp thoại Thêm | 820 | **Vùng chạm < 44** 4: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#rQ.input «Tìm món…» 14px | [ảnh](../frontend-handoff/assets/resp-1/menu-recipe-them-820.png) |
-| Công thức chế biến `menu-recipe` | hộp thoại Thêm | 1180 | **Vùng chạm < 44** 4: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#rQ.input «Tìm món…» 14px | [ảnh](../frontend-handoff/assets/resp-1/menu-recipe-them-1180.png) |
+| Công thức chế biến `menu-recipe` | hộp thoại Thêm | 390 | đạt |  |
+| Công thức chế biến `menu-recipe` | hộp thoại Thêm | 820 | đạt |  |
+| Công thức chế biến `menu-recipe` | hộp thoại Thêm | 1180 | đạt |  |
 | Công thức chế biến `menu-recipe` | hộp thoại Thêm | 1440 | đạt |  |
-| Món ăn `menu-dish` | màn | 390 | **Tràn ngang trang** 1: trang rộng 418 px > màn 390 px<br>**Ra ngoài màn** 3: a.nav-link «VA» · span.dc-avatar.js-avatar «VA»<br>**Vùng chạm < 44** 33: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 575 dòng…» 14px · select.select «Nhóm món: Tất cả Món ăn đêm » 14px | [ảnh](../frontend-handoff/assets/resp-1/menu-dish-390.png) |
-| Món ăn `menu-dish` | màn | 820 | **Vùng chạm < 44** 33: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 575 dòng…» 14px · select.select «Nhóm món: Tất cả Món ăn đêm » 14px | [ảnh](../frontend-handoff/assets/resp-1/menu-dish-820.png) |
-| Món ăn `menu-dish` | màn | 1180 | **Vùng chạm < 44** 33: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 575 dòng…» 14px · select.select «Nhóm món: Tất cả Món ăn đêm » 14px | [ảnh](../frontend-handoff/assets/resp-1/menu-dish-1180.png) |
+| Món ăn `menu-dish` | màn | 390 | đạt |  |
+| Món ăn `menu-dish` | màn | 820 | đạt |  |
+| Món ăn `menu-dish` | màn | 1180 | đạt |  |
 | Món ăn `menu-dish` | màn | 1440 | đạt |  |
-| Món ăn `menu-dish` | chi tiết dòng đầu | 390 | **Vùng chạm < 44** 11: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · button.btn.more «⋯» 43×38 | [ảnh](../frontend-handoff/assets/resp-1/menu-dish-chi-tiet-390.png) |
-| Món ăn `menu-dish` | chi tiết dòng đầu | 820 | **Vùng chạm < 44** 12: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · button.btn.sec «Công thức» 121×38 | [ảnh](../frontend-handoff/assets/resp-1/menu-dish-chi-tiet-820.png) |
-| Món ăn `menu-dish` | chi tiết dòng đầu | 1180 | **Vùng chạm < 44** 12: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · button.btn.sec «Công thức» 121×38 | [ảnh](../frontend-handoff/assets/resp-1/menu-dish-chi-tiet-1180.png) |
+| Món ăn `menu-dish` | chi tiết dòng đầu | 390 | đạt |  |
+| Món ăn `menu-dish` | chi tiết dòng đầu | 820 | đạt |  |
+| Món ăn `menu-dish` | chi tiết dòng đầu | 1180 | đạt |  |
 | Món ăn `menu-dish` | chi tiết dòng đầu | 1440 | đạt |  |
-| Món ăn `menu-dish` | hộp thoại Thêm | 390 | **Tràn ngang trang** 1: trang rộng 418 px > màn 390 px<br>**Ra ngoài màn** 3: a.nav-link «VA» · span.dc-avatar.js-avatar «VA»<br>**Vùng chạm < 44** 33: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 575 dòng…» 14px · select.select «Nhóm món: Tất cả Món ăn đêm » 14px | [ảnh](../frontend-handoff/assets/resp-1/menu-dish-them-390.png) |
-| Món ăn `menu-dish` | hộp thoại Thêm | 820 | **Vùng chạm < 44** 33: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 575 dòng…» 14px · select.select «Nhóm món: Tất cả Món ăn đêm » 14px | [ảnh](../frontend-handoff/assets/resp-1/menu-dish-them-820.png) |
-| Món ăn `menu-dish` | hộp thoại Thêm | 1180 | **Vùng chạm < 44** 33: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 575 dòng…» 14px · select.select «Nhóm món: Tất cả Món ăn đêm » 14px | [ảnh](../frontend-handoff/assets/resp-1/menu-dish-them-1180.png) |
+| Món ăn `menu-dish` | hộp thoại Thêm | 390 | đạt |  |
+| Món ăn `menu-dish` | hộp thoại Thêm | 820 | đạt |  |
+| Món ăn `menu-dish` | hộp thoại Thêm | 1180 | đạt |  |
 | Món ăn `menu-dish` | hộp thoại Thêm | 1440 | đạt |  |
-| Đề nghị mua hàng `scm-pr` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-pr-390.png) |
-| Đề nghị mua hàng `scm-pr` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-pr-820.png) |
-| Đề nghị mua hàng `scm-pr` | màn | 1180 | **Vùng chạm < 44** 37: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: select.select «Tất cả nguyên liệu Bánh Bao » 14px · input.input.search-in «Tìm trong 379 dòng…» 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-pr-1180.png) |
+| Đề nghị mua hàng `scm-pr` | màn | 390 | đạt |  |
+| Đề nghị mua hàng `scm-pr` | màn | 820 | đạt |  |
+| Đề nghị mua hàng `scm-pr` | màn | 1180 | đạt |  |
 | Đề nghị mua hàng `scm-pr` | màn | 1440 | đạt |  |
-| Đề nghị mua hàng `scm-pr` | chi tiết dòng đầu | 1180 | **Vùng chạm < 44** 9: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · button.btn.more «⋯» 43×38 | [ảnh](../frontend-handoff/assets/resp-1/scm-pr-chi-tiet-1180.png) |
+| Đề nghị mua hàng `scm-pr` | chi tiết dòng đầu | 1180 | đạt |  |
 | Đề nghị mua hàng `scm-pr` | chi tiết dòng đầu | 1440 | đạt |  |
-| Đề nghị mua hàng `scm-pr` | hộp thoại Thêm | 1180 | **Vùng chạm < 44** 37: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: select.select «Tất cả nguyên liệu Bánh Bao » 14px · input.input.search-in «Tìm trong 379 dòng…» 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-pr-them-1180.png) |
+| Đề nghị mua hàng `scm-pr` | hộp thoại Thêm | 1180 | đạt |  |
 | Đề nghị mua hàng `scm-pr` | hộp thoại Thêm | 1440 | đạt |  |
-| Đơn mua hàng `scm-po` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-po-390.png) |
-| Đơn mua hàng `scm-po` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-po-820.png) |
-| Đơn mua hàng `scm-po` | màn | 1180 | **Vùng chạm < 44** 62: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: select.select «Tất cả nguyên liệu Bánh Bao » 14px · input.input.search-in «Tìm trong 367 dòng…» 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-po-1180.png) |
+| Đơn mua hàng `scm-po` | màn | 390 | đạt |  |
+| Đơn mua hàng `scm-po` | màn | 820 | đạt |  |
+| Đơn mua hàng `scm-po` | màn | 1180 | đạt |  |
 | Đơn mua hàng `scm-po` | màn | 1440 | đạt |  |
-| Đơn mua hàng `scm-po` | chi tiết dòng đầu | 1180 | **Chồng nhau** 1: a «MH-261125-0101» ↔ button.btn.sec «In đơn (PDF, có QR)»<br>**Vùng chạm < 44** 13: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «MH-261125-0101» 108×16 | [ảnh](../frontend-handoff/assets/resp-1/scm-po-chi-tiet-1180.png) |
-| Đơn mua hàng `scm-po` | chi tiết dòng đầu | 1440 | **Chồng nhau** 1: a «MH-261125-0101» ↔ button.btn.sec «In đơn (PDF, có QR)» | [ảnh](../frontend-handoff/assets/resp-1/scm-po-chi-tiet-1440.png) |
-| Đơn mua hàng `scm-po` | hộp thoại Thêm | 1180 | **Vùng chạm < 44** 62: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: select.select «Tất cả nguyên liệu Bánh Bao » 14px · input.input.search-in «Tìm trong 367 dòng…» 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-po-them-1180.png) |
+| Đơn mua hàng `scm-po` | chi tiết dòng đầu | 1180 | đạt |  |
+| Đơn mua hàng `scm-po` | chi tiết dòng đầu | 1440 | đạt |  |
+| Đơn mua hàng `scm-po` | hộp thoại Thêm | 1180 | đạt |  |
 | Đơn mua hàng `scm-po` | hộp thoại Thêm | 1440 | đạt |  |
-| Nhà cung cấp `scm-supplier` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-supplier-390.png) |
-| Nhà cung cấp `scm-supplier` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-supplier-820.png) |
-| Nhà cung cấp `scm-supplier` | màn | 1180 | **Vùng chạm < 44** 42: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 28 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-supplier-1180.png) |
+| Nhà cung cấp `scm-supplier` | màn | 390 | đạt |  |
+| Nhà cung cấp `scm-supplier` | màn | 820 | đạt |  |
+| Nhà cung cấp `scm-supplier` | màn | 1180 | đạt |  |
 | Nhà cung cấp `scm-supplier` | màn | 1440 | đạt |  |
-| Nhà cung cấp `scm-supplier` | chi tiết dòng đầu | 1180 | **Vùng chạm < 44** 14: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · button.btn.more «⋯» 43×38 | [ảnh](../frontend-handoff/assets/resp-1/scm-supplier-chi-tiet-1180.png) |
+| Nhà cung cấp `scm-supplier` | chi tiết dòng đầu | 1180 | đạt |  |
 | Nhà cung cấp `scm-supplier` | chi tiết dòng đầu | 1440 | đạt |  |
-| Nhà cung cấp `scm-supplier` | hộp thoại Thêm | 1180 | **Vùng chạm < 44** 42: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 28 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-supplier-them-1180.png) |
+| Nhà cung cấp `scm-supplier` | hộp thoại Thêm | 1180 | đạt |  |
 | Nhà cung cấp `scm-supplier` | hộp thoại Thêm | 1440 | đạt |  |
-| Bảng giá nhà cung cấp `scm-supplier-material` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-supplier-material-390.png) |
-| Bảng giá nhà cung cấp `scm-supplier-material` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-supplier-material-820.png) |
-| Bảng giá nhà cung cấp `scm-supplier-material` | màn | 1180 | **Vùng chạm < 44** 50: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#smQ.input «Tìm nguyên liệu» 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-supplier-material-1180.png) |
+| Bảng giá nhà cung cấp `scm-supplier-material` | màn | 390 | đạt |  |
+| Bảng giá nhà cung cấp `scm-supplier-material` | màn | 820 | đạt |  |
+| Bảng giá nhà cung cấp `scm-supplier-material` | màn | 1180 | đạt |  |
 | Bảng giá nhà cung cấp `scm-supplier-material` | màn | 1440 | đạt |  |
-| Nguyên liệu `scm-ingredient` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-ingredient-390.png) |
-| Nguyên liệu `scm-ingredient` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-ingredient-820.png) |
-| Nguyên liệu `scm-ingredient` | màn | 1180 | **Vùng chạm < 44** 33: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 370 dòng…» 14px · select.select «Nhóm: Tất cả Bún, phở, mì & » 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-ingredient-1180.png) |
+| Nguyên liệu `scm-ingredient` | màn | 390 | đạt |  |
+| Nguyên liệu `scm-ingredient` | màn | 820 | đạt |  |
+| Nguyên liệu `scm-ingredient` | màn | 1180 | đạt |  |
 | Nguyên liệu `scm-ingredient` | màn | 1440 | đạt |  |
-| Nguyên liệu `scm-ingredient` | chi tiết dòng đầu | 1180 | **Vùng chạm < 44** 10: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · button.btn.sec «Danh sách lô» 137×38 | [ảnh](../frontend-handoff/assets/resp-1/scm-ingredient-chi-tiet-1180.png) |
+| Nguyên liệu `scm-ingredient` | chi tiết dòng đầu | 1180 | đạt |  |
 | Nguyên liệu `scm-ingredient` | chi tiết dòng đầu | 1440 | đạt |  |
-| Nguyên liệu `scm-ingredient` | hộp thoại Thêm | 1180 | **Vùng chạm < 44** 33: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 370 dòng…» 14px · select.select «Nhóm: Tất cả Bún, phở, mì & » 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-ingredient-them-1180.png) |
+| Nguyên liệu `scm-ingredient` | hộp thoại Thêm | 1180 | đạt |  |
 | Nguyên liệu `scm-ingredient` | hộp thoại Thêm | 1440 | đạt |  |
-| Nhận hàng `scm-gr` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-gr-390.png) |
-| Nhận hàng `scm-gr` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-gr-820.png) |
-| Nhận hàng `scm-gr` | màn | 1180 | **Vùng chạm < 44** 55: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 5: input#rcvQ.input «Tìm NCC, số đơn mua, số hóa » 14px · select.select «Tất cả nguyên liệu Bánh Bao » 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-gr-1180.png) |
+| Nhận hàng `scm-gr` | màn | 390 | đạt |  |
+| Nhận hàng `scm-gr` | màn | 820 | đạt |  |
+| Nhận hàng `scm-gr` | màn | 1180 | đạt |  |
 | Nhận hàng `scm-gr` | màn | 1440 | đạt |  |
-| Nhận hàng `scm-gr` | chi tiết dòng đầu | 1180 | **Vùng chạm < 44** 13: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «PO-261126-0022» 114×16 | [ảnh](../frontend-handoff/assets/resp-1/scm-gr-chi-tiet-1180.png) |
+| Nhận hàng `scm-gr` | chi tiết dòng đầu | 1180 | đạt |  |
 | Nhận hàng `scm-gr` | chi tiết dòng đầu | 1440 | đạt |  |
-| Trả hàng NCC `scm-supplier-return` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-supplier-return-390.png) |
-| Trả hàng NCC `scm-supplier-return` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-supplier-return-820.png) |
-| Trả hàng NCC `scm-supplier-return` | màn | 1180 | **Vùng chạm < 44** 8: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#srSearch.input «Tìm số phiếu, NCC, nguyên li» 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-supplier-return-1180.png) |
+| Trả hàng NCC `scm-supplier-return` | màn | 390 | đạt |  |
+| Trả hàng NCC `scm-supplier-return` | màn | 820 | đạt |  |
+| Trả hàng NCC `scm-supplier-return` | màn | 1180 | đạt |  |
 | Trả hàng NCC `scm-supplier-return` | màn | 1440 | đạt |  |
-| Tồn kho `scm-inv-balance` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-inv-balance-390.png) |
-| Tồn kho `scm-inv-balance` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-inv-balance-820.png) |
-| Tồn kho `scm-inv-balance` | màn | 1180 | **Vùng chạm < 44** 18: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: select#ivWh.select «Tất cả kho Kho khô Kho mát K» 14px · input.input.search-in «Tìm trong 32 dòng…» 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-inv-balance-1180.png) |
+| Tồn kho `scm-inv-balance` | màn | 390 | đạt |  |
+| Tồn kho `scm-inv-balance` | màn | 820 | đạt |  |
+| Tồn kho `scm-inv-balance` | màn | 1180 | đạt |  |
 | Tồn kho `scm-inv-balance` | màn | 1440 | đạt |  |
-| Tồn kho `scm-inv-balance` | chi tiết dòng đầu | 1180 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: select#ivWh.select «Tất cả kho Kho khô Kho mát K» 14px · input.input.search-in «Tìm trong 32 dòng…» 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-inv-balance-chi-tiet-1180.png) |
+| Tồn kho `scm-inv-balance` | chi tiết dòng đầu | 1180 | đạt |  |
 | Tồn kho `scm-inv-balance` | chi tiết dòng đầu | 1440 | đạt |  |
-| Điều phối giao hàng `log-route` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/log-route-390.png) |
-| Điều phối giao hàng `log-route` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/log-route-820.png) |
-| Điều phối giao hàng `log-route` | màn | 1180 | **Vùng chạm < 44** 8: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#ldDay.input «2026-12-03» 14px | [ảnh](../frontend-handoff/assets/resp-1/log-route-1180.png) |
+| Điều phối giao hàng `log-route` | màn | 390 | đạt |  |
+| Điều phối giao hàng `log-route` | màn | 820 | đạt |  |
+| Điều phối giao hàng `log-route` | màn | 1180 | đạt |  |
 | Điều phối giao hàng `log-route` | màn | 1440 | đạt |  |
-| Theo dõi giao hàng `log-execution` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/log-execution-390.png) |
-| Theo dõi giao hàng `log-execution` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/log-execution-820.png) |
-| Theo dõi giao hàng `log-execution` | màn | 1180 | **Vùng chạm < 44** 10: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#ltDay.input «2026-12-03» 14px | [ảnh](../frontend-handoff/assets/resp-1/log-execution-1180.png) |
+| Theo dõi giao hàng `log-execution` | màn | 390 | đạt |  |
+| Theo dõi giao hàng `log-execution` | màn | 820 | đạt |  |
+| Theo dõi giao hàng `log-execution` | màn | 1180 | đạt |  |
 | Theo dõi giao hàng `log-execution` | màn | 1440 | đạt |  |
-| Nhân viên `adm-employee` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/adm-employee-390.png) |
-| Nhân viên `adm-employee` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/adm-employee-820.png) |
-| Nhân viên `adm-employee` | màn | 1180 | **Vùng chạm < 44** 33: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input#upk.input «Mọi đơn vị» 14px · select#emPos.select «Mọi chức vụ Giám đốc Quản lý» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-employee-1180.png) |
+| Nhân viên `adm-employee` | màn | 390 | đạt |  |
+| Nhân viên `adm-employee` | màn | 820 | đạt |  |
+| Nhân viên `adm-employee` | màn | 1180 | đạt |  |
 | Nhân viên `adm-employee` | màn | 1440 | đạt |  |
-| Phân ca `hr-shift-assign` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/hr-shift-assign-390.png) |
-| Phân ca `hr-shift-assign` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/hr-shift-assign-820.png) |
-| Phân ca `hr-shift-assign` | màn | 1180 | **Vùng chạm < 44** 7: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input#upk.input «Mọi tổ / đơn vị» 14px · select#sfPos.select «Mọi chức vụ Giám đốc Quản lý» 14px | [ảnh](../frontend-handoff/assets/resp-1/hr-shift-assign-1180.png) |
+| Phân ca `hr-shift-assign` | màn | 390 | đạt |  |
+| Phân ca `hr-shift-assign` | màn | 820 | đạt |  |
+| Phân ca `hr-shift-assign` | màn | 1180 | đạt |  |
 | Phân ca `hr-shift-assign` | màn | 1440 | đạt |  |
-| Tổng quan danh mục `sys-catalog` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/sys-catalog-390.png) |
-| Tổng quan danh mục `sys-catalog` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/sys-catalog-820.png) |
-| Tổng quan danh mục `sys-catalog` | màn | 1180 | **Vùng chạm < 44** 4: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/sys-catalog-1180.png) |
+| Tổng quan danh mục `sys-catalog` | màn | 390 | đạt |  |
+| Tổng quan danh mục `sys-catalog` | màn | 820 | đạt |  |
+| Tổng quan danh mục `sys-catalog` | màn | 1180 | đạt |  |
 | Tổng quan danh mục `sys-catalog` | màn | 1440 | đạt |  |
-| Công ty & đơn vị `adm-orgunit` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/adm-orgunit-390.png) |
-| Công ty & đơn vị `adm-orgunit` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/adm-orgunit-820.png) |
-| Công ty & đơn vị `adm-orgunit` | màn | 1180 | **Vùng chạm < 44** 3: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#ogQ.input «Tìm đơn vị» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-orgunit-1180.png) |
+| Công ty & đơn vị `adm-orgunit` | màn | 390 | đạt |  |
+| Công ty & đơn vị `adm-orgunit` | màn | 820 | đạt |  |
+| Công ty & đơn vị `adm-orgunit` | màn | 1180 | đạt |  |
 | Công ty & đơn vị `adm-orgunit` | màn | 1440 | đạt |  |
-| Chức vụ `adm-position` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/adm-position-390.png) |
-| Chức vụ `adm-position` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/adm-position-820.png) |
-| Chức vụ `adm-position` | màn | 1180 | **Vùng chạm < 44** 32: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 53 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-position-1180.png) |
+| Chức vụ `adm-position` | màn | 390 | đạt |  |
+| Chức vụ `adm-position` | màn | 820 | đạt |  |
+| Chức vụ `adm-position` | màn | 1180 | đạt |  |
 | Chức vụ `adm-position` | màn | 1440 | đạt |  |
-| Chức vụ `adm-position` | chi tiết dòng đầu | 1180 | **Chồng nhau** 3: a.nav-link «VA» ↔ button.btn-close «Đóng» · button.btn.xs ↔ button.btn «Chỉnh sửa»<br>**Vùng chạm < 44** 38: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 53 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-position-chi-tiet-1180.png) |
-| Chức vụ `adm-position` | chi tiết dòng đầu | 1440 | **Chồng nhau** 3: a.nav-link «VA [UAT] Nguyễn Văn An Tổng » ↔ button.btn-close «Đóng» · button.btn.xs ↔ button.btn «Chỉnh sửa» | [ảnh](../frontend-handoff/assets/resp-1/adm-position-chi-tiet-1440.png) |
-| Chức vụ `adm-position` | hộp thoại Thêm | 1180 | **Vùng chạm < 44** 32: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 53 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-position-them-1180.png) |
+| Chức vụ `adm-position` | chi tiết dòng đầu | 1180 | đạt |  |
+| Chức vụ `adm-position` | chi tiết dòng đầu | 1440 | đạt |  |
+| Chức vụ `adm-position` | hộp thoại Thêm | 1180 | đạt |  |
 | Chức vụ `adm-position` | hộp thoại Thêm | 1440 | đạt |  |
-| Ca làm việc `hr-shift` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/hr-shift-390.png) |
-| Ca làm việc `hr-shift` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/hr-shift-820.png) |
-| Ca làm việc `hr-shift` | màn | 1180 | **Vùng chạm < 44** 20: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 5 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/hr-shift-1180.png) |
+| Ca làm việc `hr-shift` | màn | 390 | đạt |  |
+| Ca làm việc `hr-shift` | màn | 820 | đạt |  |
+| Ca làm việc `hr-shift` | màn | 1180 | đạt |  |
 | Ca làm việc `hr-shift` | màn | 1440 | đạt |  |
-| Ca làm việc `hr-shift` | chi tiết dòng đầu | 1180 | **Chồng nhau** 3: a.nav-link «VA» ↔ button.btn-close «Đóng» · button.btn.xs ↔ button.btn «Chỉnh sửa»<br>**Vùng chạm < 44** 27: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 5 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/hr-shift-chi-tiet-1180.png) |
-| Ca làm việc `hr-shift` | chi tiết dòng đầu | 1440 | **Chồng nhau** 1: a.nav-link «VA [UAT] Nguyễn Văn An Tổng » ↔ button.btn-close «Đóng» | [ảnh](../frontend-handoff/assets/resp-1/hr-shift-chi-tiet-1440.png) |
-| Ca làm việc `hr-shift` | hộp thoại Thêm | 1180 | **Vùng chạm < 44** 20: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 5 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/hr-shift-them-1180.png) |
+| Ca làm việc `hr-shift` | chi tiết dòng đầu | 1180 | đạt |  |
+| Ca làm việc `hr-shift` | chi tiết dòng đầu | 1440 | đạt |  |
+| Ca làm việc `hr-shift` | hộp thoại Thêm | 1180 | đạt |  |
 | Ca làm việc `hr-shift` | hộp thoại Thêm | 1440 | đạt |  |
-| Đơn vị tính `scm-uom` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-uom-390.png) |
-| Đơn vị tính `scm-uom` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-uom-820.png) |
-| Đơn vị tính `scm-uom` | màn | 1180 | **Vùng chạm < 44** 7: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-uom-1180.png) |
+| Đơn vị tính `scm-uom` | màn | 390 | đạt |  |
+| Đơn vị tính `scm-uom` | màn | 820 | đạt |  |
+| Đơn vị tính `scm-uom` | màn | 1180 | đạt |  |
 | Đơn vị tính `scm-uom` | màn | 1440 | đạt |  |
-| Kho & vị trí `scm-warehouse` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-warehouse-390.png) |
-| Kho & vị trí `scm-warehouse` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/scm-warehouse-820.png) |
-| Kho & vị trí `scm-warehouse` | màn | 1180 | **Vùng chạm < 44** 23: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 3 dòng…» 14px · select.select «Đơn vị: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-warehouse-1180.png) |
+| Kho & vị trí `scm-warehouse` | màn | 390 | đạt |  |
+| Kho & vị trí `scm-warehouse` | màn | 820 | đạt |  |
+| Kho & vị trí `scm-warehouse` | màn | 1180 | đạt |  |
 | Kho & vị trí `scm-warehouse` | màn | 1440 | đạt |  |
-| Kho & vị trí `scm-warehouse` | chi tiết dòng đầu | 1180 | **Chồng nhau** 3: a.nav-link «VA» ↔ button.btn-close «Đóng» · button.btn.xs «Sơ đồ» ↔ button.btn «Chỉnh sửa»<br>**Vùng chạm < 44** 30: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 3 dòng…» 14px · select.select «Đơn vị: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-warehouse-chi-tiet-1180.png) |
-| Kho & vị trí `scm-warehouse` | chi tiết dòng đầu | 1440 | **Chồng nhau** 1: a.nav-link «VA [UAT] Nguyễn Văn An Tổng » ↔ button.btn-close «Đóng» | [ảnh](../frontend-handoff/assets/resp-1/scm-warehouse-chi-tiet-1440.png) |
-| Kho & vị trí `scm-warehouse` | hộp thoại Thêm | 1180 | **Vùng chạm < 44** 23: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 3 dòng…» 14px · select.select «Đơn vị: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/scm-warehouse-them-1180.png) |
+| Kho & vị trí `scm-warehouse` | chi tiết dòng đầu | 1180 | đạt |  |
+| Kho & vị trí `scm-warehouse` | chi tiết dòng đầu | 1440 | đạt |  |
+| Kho & vị trí `scm-warehouse` | hộp thoại Thêm | 1180 | đạt |  |
 | Kho & vị trí `scm-warehouse` | hộp thoại Thêm | 1440 | đạt |  |
-| Xe giao hàng `log-vehicle` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/log-vehicle-390.png) |
-| Xe giao hàng `log-vehicle` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/log-vehicle-820.png) |
-| Xe giao hàng `log-vehicle` | màn | 1180 | **Vùng chạm < 44** 29: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 9 dòng…» 14px · select.select «Tài xế mặc định: Tất cả Chu » 14px | [ảnh](../frontend-handoff/assets/resp-1/log-vehicle-1180.png) |
+| Xe giao hàng `log-vehicle` | màn | 390 | đạt |  |
+| Xe giao hàng `log-vehicle` | màn | 820 | đạt |  |
+| Xe giao hàng `log-vehicle` | màn | 1180 | đạt |  |
 | Xe giao hàng `log-vehicle` | màn | 1440 | đạt |  |
-| Xe giao hàng `log-vehicle` | chi tiết dòng đầu | 1180 | **Chồng nhau** 3: a.nav-link «VA» ↔ button.btn-close «Đóng» · button.btn.xs ↔ button.btn «Chỉnh sửa»<br>**Vùng chạm < 44** 36: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 9 dòng…» 14px · select.select «Tài xế mặc định: Tất cả Chu » 14px | [ảnh](../frontend-handoff/assets/resp-1/log-vehicle-chi-tiet-1180.png) |
-| Xe giao hàng `log-vehicle` | chi tiết dòng đầu | 1440 | **Chồng nhau** 3: a.nav-link «VA [UAT] Nguyễn Văn An Tổng » ↔ button.btn-close «Đóng» · button.btn.xs ↔ button.btn «Chỉnh sửa» | [ảnh](../frontend-handoff/assets/resp-1/log-vehicle-chi-tiet-1440.png) |
-| Xe giao hàng `log-vehicle` | hộp thoại Thêm | 1180 | **Vùng chạm < 44** 29: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 9 dòng…» 14px · select.select «Tài xế mặc định: Tất cả Chu » 14px | [ảnh](../frontend-handoff/assets/resp-1/log-vehicle-them-1180.png) |
+| Xe giao hàng `log-vehicle` | chi tiết dòng đầu | 1180 | đạt |  |
+| Xe giao hàng `log-vehicle` | chi tiết dòng đầu | 1440 | đạt |  |
+| Xe giao hàng `log-vehicle` | hộp thoại Thêm | 1180 | đạt |  |
 | Xe giao hàng `log-vehicle` | hộp thoại Thêm | 1440 | đạt |  |
-| Kho tri thức `knowledge` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/knowledge-390.png) |
-| Kho tri thức `knowledge` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/knowledge-820.png) |
-| Kho tri thức `knowledge` | màn | 1180 | **Vùng chạm < 44** 27: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#knQ.input «Tìm trong kho (gõ không dấu » 14px | [ảnh](../frontend-handoff/assets/resp-1/knowledge-1180.png) |
-| Kho tri thức `knowledge` | màn | 1440 | **Tràn ngang trang** 1: trang rộng 1502 px > màn 1440 px<br>**Ra ngoài màn** 1: div.kpi-label «20 Kinh doanh & Hợp đồng» | [ảnh](../frontend-handoff/assets/resp-1/knowledge-1440.png) |
-| Hướng dẫn sử dụng `user-guide` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/user-guide-390.png) |
-| Hướng dẫn sử dụng `user-guide` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/user-guide-820.png) |
-| Hướng dẫn sử dụng `user-guide` | màn | 1180 | **Chồng nhau** 1: a «03 – Kế hoạch vận hành & Cos» ↔ a «04 – Mua hàng (nhu cầu nguyê»<br>**Vùng chạm < 44** 26: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#hlQ.input «Tìm (gõ không dấu được)…» 14px | [ảnh](../frontend-handoff/assets/resp-1/user-guide-1180.png) |
-| Hướng dẫn sử dụng `user-guide` | màn | 1440 | **Chồng nhau** 4: a «00 – Thao tác chung trên web» ↔ a «03 – Kế hoạch vận hành & Cos» · a «01 – Quản trị hệ thống (IT /» ↔ a «03 – Kế hoạch vận hành & Cos» | [ảnh](../frontend-handoff/assets/resp-1/user-guide-1440.png) |
-| Tin nhắn đi `int-outbound` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/int-outbound-390.png) |
-| Tin nhắn đi `int-outbound` | màn | 820 | **Vùng chạm < 44** 22: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/int-outbound-820.png) |
-| Tin nhắn đi `int-outbound` | màn | 1180 | **Vùng chạm < 44** 35: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 1836 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Telegr» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-outbound-1180.png) |
+| Kho tri thức `knowledge` | màn | 390 | đạt |  |
+| Kho tri thức `knowledge` | màn | 820 | đạt |  |
+| Kho tri thức `knowledge` | màn | 1180 | đạt |  |
+| Kho tri thức `knowledge` | màn | 1440 | đạt |  |
+| Hướng dẫn sử dụng `user-guide` | màn | 390 | đạt |  |
+| Hướng dẫn sử dụng `user-guide` | màn | 820 | đạt |  |
+| Hướng dẫn sử dụng `user-guide` | màn | 1180 | đạt |  |
+| Hướng dẫn sử dụng `user-guide` | màn | 1440 | đạt |  |
+| Tin nhắn đi `int-outbound` | màn | 390 | đạt |  |
+| Tin nhắn đi `int-outbound` | màn | 820 | đạt |  |
+| Tin nhắn đi `int-outbound` | màn | 1180 | đạt |  |
 | Tin nhắn đi `int-outbound` | màn | 1440 | đạt |  |
-| Tin nhắn đi `int-outbound` | chi tiết dòng đầu | 1180 | **Chồng nhau** 3: a.nav-link «VA» ↔ button.btn-close «Đóng» · button.btn.xs ↔ button.btn «Chỉnh sửa»<br>**Vùng chạm < 44** 42: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 1836 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Telegr» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-outbound-chi-tiet-1180.png) |
-| Tin nhắn đi `int-outbound` | chi tiết dòng đầu | 1440 | **Chồng nhau** 3: a.nav-link «VA [UAT] Nguyễn Văn An Tổng » ↔ button.btn-close «Đóng» · button.btn.xs ↔ button.btn «Chỉnh sửa» | [ảnh](../frontend-handoff/assets/resp-1/int-outbound-chi-tiet-1440.png) |
-| Liên kết tài khoản chat `int-identity` | màn | 390 | **Vùng chạm < 44** 23: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 49 dòng…» 14px · select.select «Tài khoản: Tất cả [UAT] Bùi » 14px | [ảnh](../frontend-handoff/assets/resp-1/int-identity-390.png) |
-| Liên kết tài khoản chat `int-identity` | màn | 820 | **Vùng chạm < 44** 23: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 49 dòng…» 14px · select.select «Tài khoản: Tất cả [UAT] Bùi » 14px | [ảnh](../frontend-handoff/assets/resp-1/int-identity-820.png) |
-| Liên kết tài khoản chat `int-identity` | màn | 1180 | **Vùng chạm < 44** 23: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 49 dòng…» 14px · select.select «Tài khoản: Tất cả [UAT] Bùi » 14px | [ảnh](../frontend-handoff/assets/resp-1/int-identity-1180.png) |
+| Tin nhắn đi `int-outbound` | chi tiết dòng đầu | 1180 | đạt |  |
+| Tin nhắn đi `int-outbound` | chi tiết dòng đầu | 1440 | đạt |  |
+| Liên kết tài khoản chat `int-identity` | màn | 390 | đạt |  |
+| Liên kết tài khoản chat `int-identity` | màn | 820 | đạt |  |
+| Liên kết tài khoản chat `int-identity` | màn | 1180 | đạt |  |
 | Liên kết tài khoản chat `int-identity` | màn | 1440 | đạt |  |
-| Liên kết tài khoản chat `int-identity` | chi tiết dòng đầu | 390 | **Chồng nhau** 4: a.nav-link «VT» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 31: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 49 dòng…» 14px · select.select «Tài khoản: Tất cả [UAT] Bùi » 14px | [ảnh](../frontend-handoff/assets/resp-1/int-identity-chi-tiet-390.png) |
-| Liên kết tài khoản chat `int-identity` | chi tiết dòng đầu | 820 | **Chồng nhau** 3: a.nav-link «VT» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 31: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 49 dòng…» 14px · select.select «Tài khoản: Tất cả [UAT] Bùi » 14px | [ảnh](../frontend-handoff/assets/resp-1/int-identity-chi-tiet-820.png) |
-| Liên kết tài khoản chat `int-identity` | chi tiết dòng đầu | 1180 | **Chồng nhau** 1: a.nav-link «VT» ↔ button.btn-close «Đóng»<br>**Vùng chạm < 44** 31: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 49 dòng…» 14px · select.select «Tài khoản: Tất cả [UAT] Bùi » 14px | [ảnh](../frontend-handoff/assets/resp-1/int-identity-chi-tiet-1180.png) |
-| Liên kết tài khoản chat `int-identity` | chi tiết dòng đầu | 1440 | **Chồng nhau** 1: a.nav-link «VT [UAT] Hồ Văn Tuấn Nhân sự» ↔ button.btn-close «Đóng» | [ảnh](../frontend-handoff/assets/resp-1/int-identity-chi-tiet-1440.png) |
-| Danh mục dùng chung `adm-reference` | màn | 390 | **Vùng chạm < 44** 3: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/adm-reference-390.png) |
-| Danh mục dùng chung `adm-reference` | màn | 820 | **Vùng chạm < 44** 3: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/adm-reference-820.png) |
-| Danh mục dùng chung `adm-reference` | màn | 1180 | **Vùng chạm < 44** 3: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/adm-reference-1180.png) |
+| Liên kết tài khoản chat `int-identity` | chi tiết dòng đầu | 390 | đạt |  |
+| Liên kết tài khoản chat `int-identity` | chi tiết dòng đầu | 820 | đạt |  |
+| Liên kết tài khoản chat `int-identity` | chi tiết dòng đầu | 1180 | đạt |  |
+| Liên kết tài khoản chat `int-identity` | chi tiết dòng đầu | 1440 | đạt |  |
+| Danh mục dùng chung `adm-reference` | màn | 390 | đạt |  |
+| Danh mục dùng chung `adm-reference` | màn | 820 | đạt |  |
+| Danh mục dùng chung `adm-reference` | màn | 1180 | đạt |  |
 | Danh mục dùng chung `adm-reference` | màn | 1440 | đạt |  |
-| Địa giới hành chính `adm-admin-unit` | màn | 390 | **Vùng chạm < 44** 42: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 63 dòng…» 14px · select.select «Cấp hành chính: Tất cả #4e8b» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-admin-unit-390.png) |
-| Địa giới hành chính `adm-admin-unit` | màn | 820 | **Vùng chạm < 44** 42: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 63 dòng…» 14px · select.select «Cấp hành chính: Tất cả #4e8b» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-admin-unit-820.png) |
-| Địa giới hành chính `adm-admin-unit` | màn | 1180 | **Vùng chạm < 44** 42: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 63 dòng…» 14px · select.select «Cấp hành chính: Tất cả #4e8b» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-admin-unit-1180.png) |
+| Địa giới hành chính `adm-admin-unit` | màn | 390 | đạt |  |
+| Địa giới hành chính `adm-admin-unit` | màn | 820 | đạt |  |
+| Địa giới hành chính `adm-admin-unit` | màn | 1180 | đạt |  |
 | Địa giới hành chính `adm-admin-unit` | màn | 1440 | đạt |  |
-| Địa giới hành chính `adm-admin-unit` | chi tiết dòng đầu | 390 | **Chồng nhau** 5: a.nav-link «TU» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 50: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 63 dòng…» 14px · select.select «Cấp hành chính: Tất cả #4e8b» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-admin-unit-chi-tiet-390.png) |
-| Địa giới hành chính `adm-admin-unit` | chi tiết dòng đầu | 820 | **Chồng nhau** 3: a.nav-link «TU» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 50: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 63 dòng…» 14px · select.select «Cấp hành chính: Tất cả #4e8b» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-admin-unit-chi-tiet-820.png) |
-| Địa giới hành chính `adm-admin-unit` | chi tiết dòng đầu | 1180 | **Chồng nhau** 2: a.nav-link «TU» ↔ button.btn-close «Đóng» · button.btn.xs ↔ button.btn.primary «Đóng»<br>**Vùng chạm < 44** 50: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 63 dòng…» 14px · select.select «Cấp hành chính: Tất cả #4e8b» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-admin-unit-chi-tiet-1180.png) |
-| Địa giới hành chính `adm-admin-unit` | chi tiết dòng đầu | 1440 | **Chồng nhau** 4: a.nav-link «TU [UAT] Tạ Thị Uyên Quản tr» ↔ button.btn-close «Đóng» · button.btn.xs ↔ button.btn «Chỉnh sửa» | [ảnh](../frontend-handoff/assets/resp-1/adm-admin-unit-chi-tiet-1440.png) |
-| Địa giới hành chính `adm-admin-unit` | hộp thoại Thêm | 390 | **Chồng nhau** 11: a.nav-link «TU» ↔ button.btn-close «Đóng» · input.input.search-in «Tìm trong 63 dòng…» ↔ input#f_NameEN.input<br>**Vùng chạm < 44** 48: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 12: input.input.search-in «Tìm trong 63 dòng…» 14px · select.select «Cấp hành chính: Tất cả #4e8b» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-admin-unit-them-390.png) |
-| Địa giới hành chính `adm-admin-unit` | hộp thoại Thêm | 820 | **Chồng nhau** 5: a «#4f0fe49e» ↔ input#f_NameVN.input · a «Đồng bằng sông Cửu Long» ↔ input#f_NameEN.input<br>**Vùng chạm < 44** 48: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 12: input.input.search-in «Tìm trong 63 dòng…» 14px · select.select «Cấp hành chính: Tất cả #4e8b» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-admin-unit-them-820.png) |
-| Địa giới hành chính `adm-admin-unit` | hộp thoại Thêm | 1180 | **Chồng nhau** 8: input.input.search-in «Tìm trong 63 dòng…» ↔ input#f_NameVN.input · select.select «Cấp hành chính: Tất cả #4e8b» ↔ input#f_NameVN.input<br>**Vùng chạm < 44** 48: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 12: input.input.search-in «Tìm trong 63 dòng…» 14px · select.select «Cấp hành chính: Tất cả #4e8b» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-admin-unit-them-1180.png) |
-| Địa giới hành chính `adm-admin-unit` | hộp thoại Thêm | 1440 | **Chồng nhau** 4: a «#4f0fe49e» ↔ select#f_AdministrativeUnitId.select «— Chọn giá trị — #c9371a25 #» · a «Đồng bằng sông Cửu Long» ↔ select#f_AdministrativeUnitId.select «— Chọn | [ảnh](../frontend-handoff/assets/resp-1/adm-admin-unit-them-1440.png) |
-| Tài khoản `adm-user` | màn | 390 | **Tràn ngang trang** 1: trang rộng 414 px > màn 390 px<br>**Ra ngoài màn** 2: a.nav-link «TU» · div.kpi-label «Không đăng nhập 60 ngày»<br>**Vùng chạm < 44** 28: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: select#acSt.select «Mọi trạng thái Hoạt động Phả» 14px · select#acGr.select «Mọi nhóm quyền AGENT_ACC AGE» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-user-390.png) |
-| Tài khoản `adm-user` | màn | 820 | **Vùng chạm < 44** 103: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: select#acSt.select «Mọi trạng thái Hoạt động Phả» 14px · select#acGr.select «Mọi nhóm quyền AGENT_ACC AGE» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-user-820.png) |
-| Tài khoản `adm-user` | màn | 1180 | **Vùng chạm < 44** 79: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: select#acSt.select «Mọi trạng thái Hoạt động Phả» 14px · select#acGr.select «Mọi nhóm quyền AGENT_ACC AGE» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-user-1180.png) |
+| Địa giới hành chính `adm-admin-unit` | chi tiết dòng đầu | 390 | đạt |  |
+| Địa giới hành chính `adm-admin-unit` | chi tiết dòng đầu | 820 | đạt |  |
+| Địa giới hành chính `adm-admin-unit` | chi tiết dòng đầu | 1180 | đạt |  |
+| Địa giới hành chính `adm-admin-unit` | chi tiết dòng đầu | 1440 | đạt |  |
+| Địa giới hành chính `adm-admin-unit` | hộp thoại Thêm | 390 | đạt |  |
+| Địa giới hành chính `adm-admin-unit` | hộp thoại Thêm | 820 | đạt |  |
+| Địa giới hành chính `adm-admin-unit` | hộp thoại Thêm | 1180 | đạt |  |
+| Địa giới hành chính `adm-admin-unit` | hộp thoại Thêm | 1440 | đạt |  |
+| Tài khoản `adm-user` | màn | 390 | đạt |  |
+| Tài khoản `adm-user` | màn | 820 | đạt |  |
+| Tài khoản `adm-user` | màn | 1180 | đạt |  |
 | Tài khoản `adm-user` | màn | 1440 | đạt |  |
-| Tài khoản `adm-user` | hộp thoại Thêm | 390 | **Tràn ngang trang** 1: trang rộng 414 px > màn 390 px<br>**Ra ngoài màn** 2: a.nav-link «TU» · div.kpi-label «Không đăng nhập 60 ngày»<br>**Chồng nhau** 3: button.chip.active «Tất cả» ↔ input#acQ.input «Tìm nhân viên chưa có tài kh» · button.chip «Nhân viên» ↔ input#acQ.input «Tìm nhân viên chưa có tài kh»<br>**Vùng chạm < 44** 33: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 5: select#acSt.select «Mọi trạng thái Hoạt động Phả» 14px · select#acGr.select «Mọi nhóm quyền AGENT_ACC AGE» 14px<br>**Hộp thoại vượt màn** 1: div.modal-dialog.modal-dialog-centered «Tạo tài khoản Từ màn Tài kho» 398×880 | [ảnh](../frontend-handoff/assets/resp-1/adm-user-them-390.png) |
-| Tài khoản `adm-user` | hộp thoại Thêm | 820 | **Chồng nhau** 3: button.chip «Nhân viên» ↔ button.seg-b.on «Cho nhân viên» · button.chip «Hệ thống» ↔ button.seg-b «Tài khoản hệ thống»<br>**Vùng chạm < 44** 108: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 5: select#acSt.select «Mọi trạng thái Hoạt động Phả» 14px · select#acGr.select «Mọi nhóm quyền AGENT_ACC AGE» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-user-them-820.png) |
-| Tài khoản `adm-user` | hộp thoại Thêm | 1180 | **Chồng nhau** 2: button.tab «Chờ IT xử lý · 1» ↔ input#acQ.input «Tìm nhân viên chưa có tài kh» · input#upk.input «Mọi đơn vị» ↔ button.btn «Hủy»<br>**Vùng chạm < 44** 84: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 5: select#acSt.select «Mọi trạng thái Hoạt động Phả» 14px · select#acGr.select «Mọi nhóm quyền AGENT_ACC AGE» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-user-them-1180.png) |
-| Tài khoản `adm-user` | hộp thoại Thêm | 1440 | **Chồng nhau** 3: button.chip «Nhân viên» ↔ button.seg-b.on «Cho nhân viên» · button.chip «Hệ thống» ↔ button.seg-b «Tài khoản hệ thống» | [ảnh](../frontend-handoff/assets/resp-1/adm-user-them-1440.png) |
-| Nhóm quyền `adm-usergroup` | màn | 390 | **Vùng chạm < 44** 4: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#ugQ.input «Tìm theo tên hoặc mã nhóm» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-usergroup-390.png) |
-| Nhóm quyền `adm-usergroup` | màn | 820 | **Vùng chạm < 44** 4: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#ugQ.input «Tìm theo tên hoặc mã nhóm» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-usergroup-820.png) |
-| Nhóm quyền `adm-usergroup` | màn | 1180 | **Vùng chạm < 44** 4: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 1: input#ugQ.input «Tìm theo tên hoặc mã nhóm» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-usergroup-1180.png) |
+| Tài khoản `adm-user` | hộp thoại Thêm | 390 | đạt |  |
+| Tài khoản `adm-user` | hộp thoại Thêm | 820 | đạt |  |
+| Tài khoản `adm-user` | hộp thoại Thêm | 1180 | đạt |  |
+| Tài khoản `adm-user` | hộp thoại Thêm | 1440 | đạt |  |
+| Nhóm quyền `adm-usergroup` | màn | 390 | đạt |  |
+| Nhóm quyền `adm-usergroup` | màn | 820 | đạt |  |
+| Nhóm quyền `adm-usergroup` | màn | 1180 | đạt |  |
 | Nhóm quyền `adm-usergroup` | màn | 1440 | đạt |  |
-| Nhóm quyền `adm-usergroup` | hộp thoại Thêm | 390 | **Chồng nhau** 1: input#ugQ.input «Tìm theo tên hoặc mã nhóm» ↔ select#gfB.select «– Chọn khối – Ban điều hành »<br>**Vùng chạm < 44** 8: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 5: input#ugQ.input «Tìm theo tên hoặc mã nhóm» 14px · input#gfN.input «Ví dụ: Thủ kho» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-usergroup-them-390.png) |
-| Nhóm quyền `adm-usergroup` | hộp thoại Thêm | 820 | **Vùng chạm < 44** 8: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 5: input#ugQ.input «Tìm theo tên hoặc mã nhóm» 14px · input#gfN.input «Ví dụ: Thủ kho» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-usergroup-them-820.png) |
-| Nhóm quyền `adm-usergroup` | hộp thoại Thêm | 1180 | **Chồng nhau** 1: input#ugQ.input «Tìm theo tên hoặc mã nhóm» ↔ textarea#gfD.input<br>**Vùng chạm < 44** 8: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 5: input#ugQ.input «Tìm theo tên hoặc mã nhóm» 14px · input#gfN.input «Ví dụ: Thủ kho» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-usergroup-them-1180.png) |
+| Nhóm quyền `adm-usergroup` | hộp thoại Thêm | 390 | đạt |  |
+| Nhóm quyền `adm-usergroup` | hộp thoại Thêm | 820 | đạt |  |
+| Nhóm quyền `adm-usergroup` | hộp thoại Thêm | 1180 | đạt |  |
 | Nhóm quyền `adm-usergroup` | hộp thoại Thêm | 1440 | đạt |  |
-| Cấu hình menu `adm-objectmenu` | màn | 390 | **Vùng chạm < 44** 88: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: input#mcQ «Tên mục, gõ không dấu được» 14px · input.input «Cấu hình menu» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-objectmenu-390.png) |
-| Cấu hình menu `adm-objectmenu` | màn | 820 | **Vùng chạm < 44** 108: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: input#mcQ «Tên mục, gõ không dấu được» 14px · input.input «Cấu hình menu» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-objectmenu-820.png) |
-| Cấu hình menu `adm-objectmenu` | màn | 1180 | **Vùng chạm < 44** 108: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: input#mcQ «Tên mục, gõ không dấu được» 14px · input.input «Cấu hình menu» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-objectmenu-1180.png) |
+| Cấu hình menu `adm-objectmenu` | màn | 390 | đạt |  |
+| Cấu hình menu `adm-objectmenu` | màn | 820 | đạt |  |
+| Cấu hình menu `adm-objectmenu` | màn | 1180 | đạt |  |
 | Cấu hình menu `adm-objectmenu` | màn | 1440 | đạt |  |
-| Nhập dữ liệu gốc (Excel) `sys-import` | màn | 390 | **Vùng chạm < 44** 3: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/sys-import-390.png) |
-| Nhập dữ liệu gốc (Excel) `sys-import` | màn | 820 | **Vùng chạm < 44** 3: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/sys-import-820.png) |
-| Nhập dữ liệu gốc (Excel) `sys-import` | màn | 1180 | **Vùng chạm < 44** 3: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/sys-import-1180.png) |
+| Nhập dữ liệu gốc (Excel) `sys-import` | màn | 390 | đạt |  |
+| Nhập dữ liệu gốc (Excel) `sys-import` | màn | 820 | đạt |  |
+| Nhập dữ liệu gốc (Excel) `sys-import` | màn | 1180 | đạt |  |
 | Nhập dữ liệu gốc (Excel) `sys-import` | màn | 1440 | đạt |  |
-| Tài liệu đính kèm `adm-document` | màn | 390 | **Vùng chạm < 44** 52: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 172 dòng…» 14px · select.select «Bản ghi thử: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-document-390.png) |
-| Tài liệu đính kèm `adm-document` | màn | 820 | **Vùng chạm < 44** 52: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 172 dòng…» 14px · select.select «Bản ghi thử: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-document-820.png) |
-| Tài liệu đính kèm `adm-document` | màn | 1180 | **Vùng chạm < 44** 52: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 172 dòng…» 14px · select.select «Bản ghi thử: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-document-1180.png) |
+| Tài liệu đính kèm `adm-document` | màn | 390 | đạt |  |
+| Tài liệu đính kèm `adm-document` | màn | 820 | đạt |  |
+| Tài liệu đính kèm `adm-document` | màn | 1180 | đạt |  |
 | Tài liệu đính kèm `adm-document` | màn | 1440 | đạt |  |
-| Tài liệu đính kèm `adm-document` | chi tiết dòng đầu | 390 | **Chồng nhau** 2: a.nav-link «TU» ↔ button.btn-close «Đóng» · button.help-q «?» ↔ button.tab «Lịch sử xử lý»<br>**Vùng chạm < 44** 58: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 172 dòng…» 14px · select.select «Bản ghi thử: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-document-chi-tiet-390.png) |
-| Tài liệu đính kèm `adm-document` | chi tiết dòng đầu | 820 | **Chồng nhau** 3: a.nav-link «TU» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 58: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 172 dòng…» 14px · select.select «Bản ghi thử: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-document-chi-tiet-820.png) |
-| Tài liệu đính kèm `adm-document` | chi tiết dòng đầu | 1180 | **Chồng nhau** 5: a.nav-link «TU» ↔ button.btn-close «Đóng» · button.btn.xs «Tải xuống» ↔ button.btn «Chỉnh sửa»<br>**Vùng chạm < 44** 58: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 172 dòng…» 14px · select.select «Bản ghi thử: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-document-chi-tiet-1180.png) |
-| Tài liệu đính kèm `adm-document` | chi tiết dòng đầu | 1440 | **Chồng nhau** 5: a.nav-link «TU [UAT] Tạ Thị Uyên Quản tr» ↔ button.btn-close «Đóng» · button.btn.xs «Tải xuống» ↔ button.btn «Chỉnh sửa» | [ảnh](../frontend-handoff/assets/resp-1/adm-document-chi-tiet-1440.png) |
-| Job tự động `adm-job` | màn | 390 | **Vùng chạm < 44** 28: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/adm-job-390.png) |
-| Job tự động `adm-job` | màn | 820 | **Vùng chạm < 44** 40: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/adm-job-820.png) |
-| Job tự động `adm-job` | màn | 1180 | **Vùng chạm < 44** 29: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18 | [ảnh](../frontend-handoff/assets/resp-1/adm-job-1180.png) |
+| Tài liệu đính kèm `adm-document` | chi tiết dòng đầu | 390 | đạt |  |
+| Tài liệu đính kèm `adm-document` | chi tiết dòng đầu | 820 | đạt |  |
+| Tài liệu đính kèm `adm-document` | chi tiết dòng đầu | 1180 | đạt |  |
+| Tài liệu đính kèm `adm-document` | chi tiết dòng đầu | 1440 | đạt |  |
+| Job tự động `adm-job` | màn | 390 | đạt |  |
+| Job tự động `adm-job` | màn | 820 | đạt |  |
+| Job tự động `adm-job` | màn | 1180 | đạt |  |
 | Job tự động `adm-job` | màn | 1440 | đạt |  |
-| Nhật ký thay đổi dữ liệu `adm-audit` | màn | 390 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 1000 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-audit-390.png) |
-| Nhật ký thay đổi dữ liệu `adm-audit` | màn | 820 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 1000 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-audit-820.png) |
-| Nhật ký thay đổi dữ liệu `adm-audit` | màn | 1180 | **Vùng chạm < 44** 21: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 1000 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-audit-1180.png) |
+| Nhật ký thay đổi dữ liệu `adm-audit` | màn | 390 | đạt |  |
+| Nhật ký thay đổi dữ liệu `adm-audit` | màn | 820 | đạt |  |
+| Nhật ký thay đổi dữ liệu `adm-audit` | màn | 1180 | đạt |  |
 | Nhật ký thay đổi dữ liệu `adm-audit` | màn | 1440 | đạt |  |
-| Nhật ký thay đổi dữ liệu `adm-audit` | chi tiết dòng đầu | 390 | **Chồng nhau** 3: a.nav-link «TU» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 26: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 1000 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-audit-chi-tiet-390.png) |
-| Nhật ký thay đổi dữ liệu `adm-audit` | chi tiết dòng đầu | 820 | **Chồng nhau** 3: a.nav-link «TU» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 26: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 1000 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-audit-chi-tiet-820.png) |
-| Nhật ký thay đổi dữ liệu `adm-audit` | chi tiết dòng đầu | 1180 | **Chồng nhau** 2: a.nav-link «TU» ↔ button.btn-close «Đóng» · button.btn.xs ↔ button.btn.primary «Đóng»<br>**Vùng chạm < 44** 26: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 1000 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-audit-chi-tiet-1180.png) |
-| Nhật ký thay đổi dữ liệu `adm-audit` | chi tiết dòng đầu | 1440 | **Chồng nhau** 2: a.nav-link «TU [UAT] Tạ Thị Uyên Quản tr» ↔ button.btn-close «Đóng» · button.btn.xs ↔ button.btn.primary «Đóng» | [ảnh](../frontend-handoff/assets/resp-1/adm-audit-chi-tiet-1440.png) |
-| Nhật ký thay đổi dữ liệu `adm-audit` | hộp thoại Thêm | 390 | **Vùng chạm < 44** 24: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 6: input.input.search-in «Tìm trong 1000 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-audit-them-390.png) |
-| Nhật ký thay đổi dữ liệu `adm-audit` | hộp thoại Thêm | 820 | **Vùng chạm < 44** 24: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 6: input.input.search-in «Tìm trong 1000 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-audit-them-820.png) |
-| Nhật ký thay đổi dữ liệu `adm-audit` | hộp thoại Thêm | 1180 | **Vùng chạm < 44** 24: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 6: input.input.search-in «Tìm trong 1000 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-audit-them-1180.png) |
+| Nhật ký thay đổi dữ liệu `adm-audit` | chi tiết dòng đầu | 390 | **Chữ tiếng Anh / mã (D-88)** 1: «CorrelationId» trong «- Actor: SYSTEM:061877ad-396c-4386-8868-» | [ảnh](../frontend-handoff/assets/resp-1/adm-audit-chi-tiet-390.png) |
+| Nhật ký thay đổi dữ liệu `adm-audit` | chi tiết dòng đầu | 820 | **Chữ tiếng Anh / mã (D-88)** 1: «CorrelationId» trong «- Actor: SYSTEM:061877ad-396c-4386-8868-» | [ảnh](../frontend-handoff/assets/resp-1/adm-audit-chi-tiet-820.png) |
+| Nhật ký thay đổi dữ liệu `adm-audit` | chi tiết dòng đầu | 1180 | **Chữ tiếng Anh / mã (D-88)** 1: «CorrelationId» trong «- Actor: SYSTEM:061877ad-396c-4386-8868-» | [ảnh](../frontend-handoff/assets/resp-1/adm-audit-chi-tiet-1180.png) |
+| Nhật ký thay đổi dữ liệu `adm-audit` | chi tiết dòng đầu | 1440 | **Chữ tiếng Anh / mã (D-88)** 1: «CorrelationId» trong «- Actor: SYSTEM:061877ad-396c-4386-8868-» | [ảnh](../frontend-handoff/assets/resp-1/adm-audit-chi-tiet-1440.png) |
+| Nhật ký thay đổi dữ liệu `adm-audit` | hộp thoại Thêm | 390 | đạt |  |
+| Nhật ký thay đổi dữ liệu `adm-audit` | hộp thoại Thêm | 820 | đạt |  |
+| Nhật ký thay đổi dữ liệu `adm-audit` | hộp thoại Thêm | 1180 | đạt |  |
 | Nhật ký thay đổi dữ liệu `adm-audit` | hộp thoại Thêm | 1440 | đạt |  |
-| Nhật ký truy cập `adm-access-log` | màn | 390 | **Vùng chạm < 44** 41: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 1000 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-access-log-390.png) |
-| Nhật ký truy cập `adm-access-log` | màn | 820 | **Vùng chạm < 44** 41: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 1000 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-access-log-820.png) |
-| Nhật ký truy cập `adm-access-log` | màn | 1180 | **Vùng chạm < 44** 41: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 1000 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-access-log-1180.png) |
+| Nhật ký truy cập `adm-access-log` | màn | 390 | đạt |  |
+| Nhật ký truy cập `adm-access-log` | màn | 820 | đạt |  |
+| Nhật ký truy cập `adm-access-log` | màn | 1180 | đạt |  |
 | Nhật ký truy cập `adm-access-log` | màn | 1440 | đạt |  |
-| Nhật ký truy cập `adm-access-log` | chi tiết dòng đầu | 390 | **Chồng nhau** 6: a.nav-link «TU» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 47: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 1000 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-access-log-chi-tiet-390.png) |
-| Nhật ký truy cập `adm-access-log` | chi tiết dòng đầu | 820 | **Chồng nhau** 3: a.nav-link «TU» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 47: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 1000 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-access-log-chi-tiet-820.png) |
-| Nhật ký truy cập `adm-access-log` | chi tiết dòng đầu | 1180 | **Chồng nhau** 4: a.nav-link «TU» ↔ button.btn-close «Đóng» · button.btn.xs ↔ button.btn «Chỉnh sửa»<br>**Vùng chạm < 44** 47: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 1000 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-access-log-chi-tiet-1180.png) |
-| Nhật ký truy cập `adm-access-log` | chi tiết dòng đầu | 1440 | **Chồng nhau** 4: a.nav-link «TU [UAT] Tạ Thị Uyên Quản tr» ↔ button.btn-close «Đóng» · button.btn.xs ↔ button.btn «Chỉnh sửa» | [ảnh](../frontend-handoff/assets/resp-1/adm-access-log-chi-tiet-1440.png) |
-| Nhật ký truy cập `adm-access-log` | hộp thoại Thêm | 390 | **Chồng nhau** 4: button.btn.xs ↔ input#f_PcName.input · button.btn.xs ↔ input#f_PcName.input<br>**Vùng chạm < 44** 44: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: input.input.search-in «Tìm trong 1000 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-access-log-them-390.png) |
-| Nhật ký truy cập `adm-access-log` | hộp thoại Thêm | 820 | **Vùng chạm < 44** 44: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: input.input.search-in «Tìm trong 1000 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-access-log-them-820.png) |
-| Nhật ký truy cập `adm-access-log` | hộp thoại Thêm | 1180 | **Vùng chạm < 44** 44: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 4: input.input.search-in «Tìm trong 1000 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-access-log-them-1180.png) |
+| Nhật ký truy cập `adm-access-log` | chi tiết dòng đầu | 390 | đạt |  |
+| Nhật ký truy cập `adm-access-log` | chi tiết dòng đầu | 820 | đạt |  |
+| Nhật ký truy cập `adm-access-log` | chi tiết dòng đầu | 1180 | đạt |  |
+| Nhật ký truy cập `adm-access-log` | chi tiết dòng đầu | 1440 | đạt |  |
+| Nhật ký truy cập `adm-access-log` | hộp thoại Thêm | 390 | đạt |  |
+| Nhật ký truy cập `adm-access-log` | hộp thoại Thêm | 820 | đạt |  |
+| Nhật ký truy cập `adm-access-log` | hộp thoại Thêm | 1180 | đạt |  |
 | Nhật ký truy cập `adm-access-log` | hộp thoại Thêm | 1440 | đạt |  |
-| Dữ liệu trùng cần gộp `adm-merge-conflict` | màn | 390 | **Vùng chạm < 44** 8: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 0 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-merge-conflict-390.png) |
-| Dữ liệu trùng cần gộp `adm-merge-conflict` | màn | 820 | **Vùng chạm < 44** 8: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 0 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-merge-conflict-820.png) |
-| Dữ liệu trùng cần gộp `adm-merge-conflict` | màn | 1180 | **Vùng chạm < 44** 8: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 2: input.input.search-in «Tìm trong 0 dòng…» 14px · select.select «5 10 20 50» 14px | [ảnh](../frontend-handoff/assets/resp-1/adm-merge-conflict-1180.png) |
+| Dữ liệu trùng cần gộp `adm-merge-conflict` | màn | 390 | đạt |  |
+| Dữ liệu trùng cần gộp `adm-merge-conflict` | màn | 820 | đạt |  |
+| Dữ liệu trùng cần gộp `adm-merge-conflict` | màn | 1180 | đạt |  |
 | Dữ liệu trùng cần gộp `adm-merge-conflict` | màn | 1440 | đạt |  |
-| Kênh nhắn tin `int-channel` | màn | 390 | **Vùng chạm < 44** 23: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 5 dòng…» 14px · select.select «Người phụ trách: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-channel-390.png) |
-| Kênh nhắn tin `int-channel` | màn | 820 | **Vùng chạm < 44** 23: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 5 dòng…» 14px · select.select «Người phụ trách: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-channel-820.png) |
-| Kênh nhắn tin `int-channel` | màn | 1180 | **Vùng chạm < 44** 23: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 5 dòng…» 14px · select.select «Người phụ trách: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-channel-1180.png) |
+| Kênh nhắn tin `int-channel` | màn | 390 | đạt |  |
+| Kênh nhắn tin `int-channel` | màn | 820 | đạt |  |
+| Kênh nhắn tin `int-channel` | màn | 1180 | đạt |  |
 | Kênh nhắn tin `int-channel` | màn | 1440 | đạt |  |
-| Kênh nhắn tin `int-channel` | chi tiết dòng đầu | 390 | **Chồng nhau** 2: a.nav-link «TU» ↔ button.btn-close «Đóng» · button.help-q «?» ↔ button.tab «Liên quan»<br>**Vùng chạm < 44** 29: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 5 dòng…» 14px · select.select «Người phụ trách: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-channel-chi-tiet-390.png) |
-| Kênh nhắn tin `int-channel` | chi tiết dòng đầu | 820 | **Chồng nhau** 3: a.nav-link «TU» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 29: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 5 dòng…» 14px · select.select «Người phụ trách: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-channel-chi-tiet-820.png) |
-| Kênh nhắn tin `int-channel` | chi tiết dòng đầu | 1180 | **Chồng nhau** 3: a.nav-link «TU» ↔ button.btn-close «Đóng» · button.btn.xs ↔ button.btn «Chỉnh sửa»<br>**Vùng chạm < 44** 29: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 5 dòng…» 14px · select.select «Người phụ trách: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-channel-chi-tiet-1180.png) |
-| Kênh nhắn tin `int-channel` | chi tiết dòng đầu | 1440 | **Chồng nhau** 1: a.nav-link «TU [UAT] Tạ Thị Uyên Quản tr» ↔ button.btn-close «Đóng» | [ảnh](../frontend-handoff/assets/resp-1/int-channel-chi-tiet-1440.png) |
-| Kênh nhắn tin `int-channel` | hộp thoại Thêm | 390 | **Chồng nhau** 4: button.btn «Xuất CSV» ↔ input#f_ChannelCode.input · button.btn.primary «Tạo mới» ↔ input#f_ChannelCode.input<br>**Vùng chạm < 44** 28: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 11: input.input.search-in «Tìm trong 5 dòng…» 14px · select.select «Người phụ trách: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-channel-them-390.png) |
-| Kênh nhắn tin `int-channel` | hộp thoại Thêm | 820 | **Chồng nhau** 3: button.chip.active «Tất cả» ↔ input#f_ChannelCode.input · button.chip «Đang hoạt động · 3» ↔ input#f_ChannelCode.input<br>**Vùng chạm < 44** 28: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 11: input.input.search-in «Tìm trong 5 dòng…» 14px · select.select «Người phụ trách: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-channel-them-820.png) |
-| Kênh nhắn tin `int-channel` | hộp thoại Thêm | 1180 | **Chồng nhau** 4: button.chip «Đang hoạt động · 3» ↔ select#f_ChannelStatus.select «Đang hoạt động Ngừng hoạt độ» · button.chip «Ngừng hoạt động · 2» ↔ select#f_ChannelStatus.sel<br>**Vùng chạm < 44** 28: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 11: input.input.search-in «Tìm trong 5 dòng…» 14px · select.select «Người phụ trách: Tất cả» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-channel-them-1180.png) |
-| Kênh nhắn tin `int-channel` | hộp thoại Thêm | 1440 | **Chồng nhau** 3: button.chip.active «Tất cả» ↔ input#f_ChannelCode.input · button.chip «Đang hoạt động · 3» ↔ input#f_ChannelCode.input | [ảnh](../frontend-handoff/assets/resp-1/int-channel-them-1440.png) |
-| Bot `int-bot` | màn | 390 | **Vùng chạm < 44** 34: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 17 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Hermes» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-bot-390.png) |
-| Bot `int-bot` | màn | 820 | **Vùng chạm < 44** 34: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 17 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Hermes» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-bot-820.png) |
-| Bot `int-bot` | màn | 1180 | **Vùng chạm < 44** 34: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 17 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Hermes» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-bot-1180.png) |
+| Kênh nhắn tin `int-channel` | chi tiết dòng đầu | 390 | đạt |  |
+| Kênh nhắn tin `int-channel` | chi tiết dòng đầu | 820 | đạt |  |
+| Kênh nhắn tin `int-channel` | chi tiết dòng đầu | 1180 | đạt |  |
+| Kênh nhắn tin `int-channel` | chi tiết dòng đầu | 1440 | đạt |  |
+| Kênh nhắn tin `int-channel` | hộp thoại Thêm | 390 | đạt |  |
+| Kênh nhắn tin `int-channel` | hộp thoại Thêm | 820 | đạt |  |
+| Kênh nhắn tin `int-channel` | hộp thoại Thêm | 1180 | đạt |  |
+| Kênh nhắn tin `int-channel` | hộp thoại Thêm | 1440 | đạt |  |
+| Bot `int-bot` | màn | 390 | đạt |  |
+| Bot `int-bot` | màn | 820 | đạt |  |
+| Bot `int-bot` | màn | 1180 | đạt |  |
 | Bot `int-bot` | màn | 1440 | đạt |  |
-| Bot `int-bot` | chi tiết dòng đầu | 390 | **Chồng nhau** 3: a.nav-link «TU» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 41: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 17 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Hermes» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-bot-chi-tiet-390.png) |
-| Bot `int-bot` | chi tiết dòng đầu | 820 | **Chồng nhau** 3: a.nav-link «TU» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 41: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 17 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Hermes» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-bot-chi-tiet-820.png) |
-| Bot `int-bot` | chi tiết dòng đầu | 1180 | **Chồng nhau** 1: a.nav-link «TU» ↔ button.btn-close «Đóng»<br>**Vùng chạm < 44** 41: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 17 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Hermes» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-bot-chi-tiet-1180.png) |
-| Bot `int-bot` | chi tiết dòng đầu | 1440 | **Chồng nhau** 1: a.nav-link «TU [UAT] Tạ Thị Uyên Quản tr» ↔ button.btn-close «Đóng» | [ảnh](../frontend-handoff/assets/resp-1/int-bot-chi-tiet-1440.png) |
-| Bot `int-bot` | hộp thoại Thêm | 390 | **Chồng nhau** 8: a.nav-link «TU» ↔ button.btn-close «Đóng» · button.help-q «?» ↔ select#f_IntegrationChannelId.select «— Chọn kênh nhắn tin — Teleg»<br>**Vùng chạm < 44** 39: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 13: input.input.search-in «Tìm trong 17 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Hermes» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-bot-them-390.png) |
-| Bot `int-bot` | hộp thoại Thêm | 820 | **Chồng nhau** 9: button.chip.active «Tất cả» ↔ select#f_IntegrationChannelId.select «— Chọn kênh nhắn tin — Teleg» · button.chip «Đang hoạt động · 15» ↔ select#f_IntegrationChan<br>**Vùng chạm < 44** 39: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 13: input.input.search-in «Tìm trong 17 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Hermes» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-bot-them-820.png) |
-| Bot `int-bot` | hộp thoại Thêm | 1180 | **Chồng nhau** 2: button.chip «Đang hoạt động · 15» ↔ select#f_BotStatus.select «Đang hoạt động Ngừng hoạt độ» · button.chip «Ngừng hoạt động · 2» ↔ select#f_BotStatus.select «Đa<br>**Vùng chạm < 44** 39: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 13: input.input.search-in «Tìm trong 17 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Hermes» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-bot-them-1180.png) |
-| Bot `int-bot` | hộp thoại Thêm | 1440 | **Chồng nhau** 3: input.input.search-in «Tìm trong 17 dòng…» ↔ input#f_BotName.input · select.select «Kênh nhắn tin: Tất cả Hermes» ↔ input#f_BotName.input | [ảnh](../frontend-handoff/assets/resp-1/int-bot-them-1440.png) |
-| Tin nhắn đến `int-inbound` | màn | 390 | **Vùng chạm < 44** 33: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 331 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Telegr» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-inbound-390.png) |
-| Tin nhắn đến `int-inbound` | màn | 820 | **Vùng chạm < 44** 33: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 331 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Telegr» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-inbound-820.png) |
-| Tin nhắn đến `int-inbound` | màn | 1180 | **Vùng chạm < 44** 33: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 331 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Telegr» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-inbound-1180.png) |
+| Bot `int-bot` | chi tiết dòng đầu | 390 | đạt |  |
+| Bot `int-bot` | chi tiết dòng đầu | 820 | đạt |  |
+| Bot `int-bot` | chi tiết dòng đầu | 1180 | đạt |  |
+| Bot `int-bot` | chi tiết dòng đầu | 1440 | đạt |  |
+| Bot `int-bot` | hộp thoại Thêm | 390 | đạt |  |
+| Bot `int-bot` | hộp thoại Thêm | 820 | đạt |  |
+| Bot `int-bot` | hộp thoại Thêm | 1180 | đạt |  |
+| Bot `int-bot` | hộp thoại Thêm | 1440 | đạt |  |
+| Tin nhắn đến `int-inbound` | màn | 390 | đạt |  |
+| Tin nhắn đến `int-inbound` | màn | 820 | đạt |  |
+| Tin nhắn đến `int-inbound` | màn | 1180 | đạt |  |
 | Tin nhắn đến `int-inbound` | màn | 1440 | đạt |  |
-| Tin nhắn đến `int-inbound` | chi tiết dòng đầu | 390 | **Chồng nhau** 3: a.nav-link «TU» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 40: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 331 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Telegr» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-inbound-chi-tiet-390.png) |
-| Tin nhắn đến `int-inbound` | chi tiết dòng đầu | 820 | **Chồng nhau** 3: a.nav-link «TU» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 40: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 331 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Telegr» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-inbound-chi-tiet-820.png) |
-| Tin nhắn đến `int-inbound` | chi tiết dòng đầu | 1180 | **Chồng nhau** 3: a.nav-link «TU» ↔ button.btn-close «Đóng» · button.btn.xs ↔ button.btn «Chỉnh sửa»<br>**Vùng chạm < 44** 40: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 331 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Telegr» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-inbound-chi-tiet-1180.png) |
-| Tin nhắn đến `int-inbound` | chi tiết dòng đầu | 1440 | **Chồng nhau** 2: a.nav-link «TU [UAT] Tạ Thị Uyên Quản tr» ↔ button.btn-close «Đóng» · button.btn.xs ↔ button.btn «Chỉnh sửa» | [ảnh](../frontend-handoff/assets/resp-1/int-inbound-chi-tiet-1440.png) |
-| Nhật ký tích hợp `int-log` | màn | 390 | **Vùng chạm < 44** 29: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 2864 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Hermes» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-log-390.png) |
-| Nhật ký tích hợp `int-log` | màn | 820 | **Vùng chạm < 44** 29: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 2864 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Hermes» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-log-820.png) |
-| Nhật ký tích hợp `int-log` | màn | 1180 | **Vùng chạm < 44** 29: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 2864 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Hermes» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-log-1180.png) |
+| Tin nhắn đến `int-inbound` | chi tiết dòng đầu | 390 | đạt |  |
+| Tin nhắn đến `int-inbound` | chi tiết dòng đầu | 820 | đạt |  |
+| Tin nhắn đến `int-inbound` | chi tiết dòng đầu | 1180 | đạt |  |
+| Tin nhắn đến `int-inbound` | chi tiết dòng đầu | 1440 | đạt |  |
+| Nhật ký tích hợp `int-log` | màn | 390 | đạt |  |
+| Nhật ký tích hợp `int-log` | màn | 820 | đạt |  |
+| Nhật ký tích hợp `int-log` | màn | 1180 | đạt |  |
 | Nhật ký tích hợp `int-log` | màn | 1440 | đạt |  |
-| Nhật ký tích hợp `int-log` | chi tiết dòng đầu | 390 | **Chồng nhau** 3: a.nav-link «TU» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 35: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 2864 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Hermes» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-log-chi-tiet-390.png) |
-| Nhật ký tích hợp `int-log` | chi tiết dòng đầu | 820 | **Chồng nhau** 4: a.nav-link «TU» ↔ button.btn-close «Đóng» · a «Trang chủ» ↔ button.tab.active «Thông tin»<br>**Vùng chạm < 44** 35: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 2864 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Hermes» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-log-chi-tiet-820.png) |
-| Nhật ký tích hợp `int-log` | chi tiết dòng đầu | 1180 | **Chồng nhau** 2: a.nav-link «TU» ↔ button.btn-close «Đóng» · button.btn.xs ↔ button.btn.primary «Đóng»<br>**Vùng chạm < 44** 35: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 3: input.input.search-in «Tìm trong 2864 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Hermes» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-log-chi-tiet-1180.png) |
-| Nhật ký tích hợp `int-log` | chi tiết dòng đầu | 1440 | **Chồng nhau** 2: a.nav-link «TU [UAT] Tạ Thị Uyên Quản tr» ↔ button.btn-close «Đóng» · button.btn.xs ↔ button.btn.primary «Đóng» | [ảnh](../frontend-handoff/assets/resp-1/int-log-chi-tiet-1440.png) |
-| Nhật ký tích hợp `int-log` | hộp thoại Thêm | 390 | **Chồng nhau** 14: a.nav-link «TU» ↔ button.btn-close «Đóng» · button.help-q «?» ↔ select#f_IntegrationChannelId.select «— Chọn kênh nhắn tin — Teleg»<br>**Vùng chạm < 44** 35: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 14: input.input.search-in «Tìm trong 2864 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Hermes» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-log-them-390.png) |
-| Nhật ký tích hợp `int-log` | hộp thoại Thêm | 820 | **Chồng nhau** 8: button.chip.active «Tất cả» ↔ input#f_OperationCode.input · button.chip «Thành công · 1483» ↔ input#f_OperationCode.input<br>**Vùng chạm < 44** 35: button#branchSelect.dc-branch-select «Tất cả đơn vị» 125×30 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 14: input.input.search-in «Tìm trong 2864 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Hermes» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-log-them-820.png) |
-| Nhật ký tích hợp `int-log` | hộp thoại Thêm | 1180 | **Chồng nhau** 7: button.btn «Xuất CSV» ↔ button.btn-close «Đóng» · button.chip «Thành công · 1483» ↔ input#f_ResponseAt.input<br>**Vùng chạm < 44** 35: button#branchSelect.dc-branch-select «ĐƠN VỊ LÀM VIỆC Tất cả đơn v» 190×42 · a «Trang chủ» 58×18<br>**Ô nhập < 16 px** 14: input.input.search-in «Tìm trong 2864 dòng…» 14px · select.select «Kênh nhắn tin: Tất cả Hermes» 14px | [ảnh](../frontend-handoff/assets/resp-1/int-log-them-1180.png) |
-| Nhật ký tích hợp `int-log` | hộp thoại Thêm | 1440 | **Chồng nhau** 10: button.chip.active «Tất cả» ↔ input#f_OperationCode.input · button.chip «Thành công · 1483» ↔ input#f_OperationCode.input | [ảnh](../frontend-handoff/assets/resp-1/int-log-them-1440.png) |
-| Đăng nhập `(đăng nhập)` |  |  | **Lỗi JS** 1: đăng nhập không được |  |
+| Nhật ký tích hợp `int-log` | chi tiết dòng đầu | 390 | đạt |  |
+| Nhật ký tích hợp `int-log` | chi tiết dòng đầu | 820 | đạt |  |
+| Nhật ký tích hợp `int-log` | chi tiết dòng đầu | 1180 | đạt |  |
+| Nhật ký tích hợp `int-log` | chi tiết dòng đầu | 1440 | đạt |  |
+| Nhật ký tích hợp `int-log` | hộp thoại Thêm | 390 | đạt |  |
+| Nhật ký tích hợp `int-log` | hộp thoại Thêm | 820 | đạt |  |
+| Nhật ký tích hợp `int-log` | hộp thoại Thêm | 1180 | đạt |  |
+| Nhật ký tích hợp `int-log` | hộp thoại Thêm | 1440 | đạt |  |
+| Cổng khách lẻ › Trang chủ `khach-le-trang-chu` | màn | 390 | đạt |  |
+| Cổng khách lẻ › Trang chủ `khach-le-trang-chu` | màn | 820 | đạt |  |
+| Cổng khách lẻ › Trang chủ `khach-le-trang-chu` | màn | 1180 | đạt |  |
+| Cổng khách lẻ › Trang chủ `khach-le-trang-chu` | màn | 1440 | đạt |  |
+| Cổng khách lẻ › Thực đơn tuần `khach-le-thuc-don` | màn | 390 | đạt |  |
+| Cổng khách lẻ › Thực đơn tuần `khach-le-thuc-don` | màn | 820 | đạt |  |
+| Cổng khách lẻ › Thực đơn tuần `khach-le-thuc-don` | màn | 1180 | đạt |  |
+| Cổng khách lẻ › Thực đơn tuần `khach-le-thuc-don` | màn | 1440 | đạt |  |
+| Cổng khách lẻ › Sản phẩm `khach-le-san-pham` | màn | 390 | đạt |  |
+| Cổng khách lẻ › Sản phẩm `khach-le-san-pham` | màn | 820 | đạt |  |
+| Cổng khách lẻ › Sản phẩm `khach-le-san-pham` | màn | 1180 | đạt |  |
+| Cổng khách lẻ › Sản phẩm `khach-le-san-pham` | màn | 1440 | đạt |  |
+| Cổng khách lẻ › Giỏ hàng `khach-le-gio-hang` | màn | 390 | đạt |  |
+| Cổng khách lẻ › Giỏ hàng `khach-le-gio-hang` | màn | 820 | đạt |  |
+| Cổng khách lẻ › Giỏ hàng `khach-le-gio-hang` | màn | 1180 | đạt |  |
+| Cổng khách lẻ › Giỏ hàng `khach-le-gio-hang` | màn | 1440 | đạt |  |
+| Cổng khách lẻ › Tài khoản `khach-le-tai-khoan` | màn | 390 | đạt |  |
+| Cổng khách lẻ › Tài khoản `khach-le-tai-khoan` | màn | 820 | đạt |  |
+| Cổng khách lẻ › Tài khoản `khach-le-tai-khoan` | màn | 1180 | đạt |  |
+| Cổng khách lẻ › Tài khoản `khach-le-tai-khoan` | màn | 1440 | đạt |  |
+| Cổng khách lẻ › Đơn của tôi `khach-le-don-cua-toi` | màn | 390 | đạt |  |
+| Cổng khách lẻ › Đơn của tôi `khach-le-don-cua-toi` | màn | 820 | đạt |  |
+| Cổng khách lẻ › Đơn của tôi `khach-le-don-cua-toi` | màn | 1180 | đạt |  |
+| Cổng khách lẻ › Đơn của tôi `khach-le-don-cua-toi` | màn | 1440 | đạt |  |
+| Cổng khách lẻ › Tra cứu đơn `khach-le-tra-cuu-don` | màn | 390 | đạt |  |
+| Cổng khách lẻ › Tra cứu đơn `khach-le-tra-cuu-don` | màn | 820 | đạt |  |
+| Cổng khách lẻ › Tra cứu đơn `khach-le-tra-cuu-don` | màn | 1180 | đạt |  |
+| Cổng khách lẻ › Tra cứu đơn `khach-le-tra-cuu-don` | màn | 1440 | đạt |  |
+| Cổng khách lẻ › Chính sách `khach-le-chinh-sach` | màn | 390 | đạt |  |
+| Cổng khách lẻ › Chính sách `khach-le-chinh-sach` | màn | 820 | đạt |  |
+| Cổng khách lẻ › Chính sách `khach-le-chinh-sach` | màn | 1180 | đạt |  |
+| Cổng khách lẻ › Chính sách `khach-le-chinh-sach` | màn | 1440 | đạt |  |
+| Cổng khách lẻ › Giới thiệu `khach-le-gioi-thieu` | màn | 390 | đạt |  |
+| Cổng khách lẻ › Giới thiệu `khach-le-gioi-thieu` | màn | 820 | đạt |  |
+| Cổng khách lẻ › Giới thiệu `khach-le-gioi-thieu` | màn | 1180 | đạt |  |
+| Cổng khách lẻ › Giới thiệu `khach-le-gioi-thieu` | màn | 1440 | đạt |  |
+| Cổng khách lẻ › Liên hệ `khach-le-lien-he` | màn | 390 | đạt |  |
+| Cổng khách lẻ › Liên hệ `khach-le-lien-he` | màn | 820 | đạt |  |
+| Cổng khách lẻ › Liên hệ `khach-le-lien-he` | màn | 1180 | đạt |  |
+| Cổng khách lẻ › Liên hệ `khach-le-lien-he` | màn | 1440 | đạt |  |

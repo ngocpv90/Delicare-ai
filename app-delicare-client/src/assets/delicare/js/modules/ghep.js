@@ -578,6 +578,6 @@
     fill(el, 'impList', 'ImportExcel/GetTemplateList', null, x => {
       const list = (x.list || []).filter(t => Store.perm(t.screen).imp);
       return list.length ? `<div class="table-wrap"><table class="table dc-table dt"><thead><tr><th>Danh mục</th><th>Cột trong file (* bắt buộc)</th><th></th></tr></thead><tbody>${list.map(t => `<tr><td><b>${esc(t.title)}</b><span class="sub">${esc(t.hasTemplate ? 'Theo file mẫu' : 'File vận hành' + (t.sheetName ? ' – sheet ' + t.sheetName : ''))}</span></td><td style="white-space:normal">${(t.listColumn || []).map(c => `<span class="tag" title="${esc(c.note || '')}">${esc(c.header)}${c.required ? ' *' : ''}</span>`).join(' ')}</td><td class="actions" style="white-space:nowrap">${t.hasTemplate ? `<button class="btn xs" data-tpl="${esc(t.tableName)}">${I('download')} File mẫu</button> ` : ''}<button class="btn xs primary" data-imp="${esc(t.tableName)}">${I('plus')} Nạp file</button></td></tr>`).join('')}</tbody></table></div>` : '';
-    }, 'Tài khoản chưa có quyền Nhập (Import) ở danh mục nào');
+    }, 'Tài khoản chưa có quyền Nhập ở danh mục nào');
   });
 })();

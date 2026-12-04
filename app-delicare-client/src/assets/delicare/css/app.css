@@ -1867,3 +1867,9 @@ body.dc-kb .as-fab,body.dc-kb .apr-bulkbar,body:has(.modal.overlay) .as-fab,body
   table.dt-pin tr>td[colspan]:first-child{position:static;box-shadow:none}
   table.dt-pin tr>td[colspan]:first-child>:first-child{position:sticky;left:12px;display:inline-block;max-width:calc(100vw - 80px)}
 }
+
+/* ===================== RESP-1.6 – NHÓM 3 + CHỐT ===================== */
+/* Chữ cắt N dòng (-webkit-line-clamp) nằm trong ô bảng nowrap → chỉ còn 1 dòng bị cắt cụt (Đơn khách lẻ › Giao đến): cho xuống dòng trong khối cắt. */
+[style*="-webkit-line-clamp"]{white-space:normal}
+/* Dưới 1200 không có rê chuột để xem title → hiện đủ chữ thay vì cắt 2 dòng (RESP-1.6). */
+@media (max-width:1199.98px){td [style*="-webkit-line-clamp"]{-webkit-line-clamp:unset!important;display:block!important;overflow:visible!important;max-width:none!important}}

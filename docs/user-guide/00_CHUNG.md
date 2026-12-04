@@ -59,6 +59,15 @@ updated: 2026-12-04
 - **Ma trận ngày × dòng** (Thực đơn tuần, Đăng ký suất tuần, Kế hoạch mua › Toàn cảnh 7 ngày, Phân ca) trên máy tính bảng vuốt ngang trong khung, **cột tên dòng và tên nhóm đứng yên** (RESP-1.5). Mẹo: xoay ngang iPad để thấy nhiều ngày hơn. Các thao tác cần nhấp đúp / kéo thả bằng chuột có cách chạm thay thế: Trung tâm Agent chạm ô robot → nút 💬 Chat; Cấu hình menu nút ▲ ▼; Phân ca chạm – vuốt để tô nhiều ô.
 - Các thao tác hiện trường đã kiểm bằng chạm trên điện thoại / máy tính bảng (04/12/2026): Ghi hao hụt, Tạo đơn nghỉ / Xin đổi ca / Hủy đơn, Nhận hàng (Nhận đủ – Đạt tất cả), Tạo phiếu xuất, Tạo phiếu kiểm kê, trang lô (quét QR tem lô), Kiểm tra theo bộ (Đạt tất cả), Đo tay nhiệt độ / Ghi một lượt, Chuyến của tôi (tài xế), Hộp phê duyệt (Từ chối → ô lý do, tìm kiếm), nút Trợ lý nổi.
 
+**Dùng trên điện thoại / máy tính bảng – mẹo (RESP-1.6, 04/12/2026):**
+- **Thêm vào màn hình chính** để mở nhanh như ứng dụng: iPhone / iPad (Safari) → nút **Chia sẻ** ⬆ → **Thêm vào MH chính**; Android (Chrome) → **⋮** → **Thêm vào màn hình chính**. Biểu tượng DeliCare hiện trên màn hình chính, chạm là mở thẳng trang đăng nhập / trang đang dùng (vẫn chạy trong trình duyệt, cần mạng).
+- **Xoay ngang** máy tính bảng / điện thoại khi xem **ma trận** (Thực đơn tuần, Đăng ký suất tuần, Phân ca, Kế hoạch mua › Toàn cảnh 7 ngày, Bảng công, bảng kê): thấy nhiều ngày / cột hơn; cột tên dòng luôn đứng yên khi vuốt ngang. Màn tự vẽ lại khi xoay, không cần tải lại.
+- Gõ số / chữ: chạm vào ô nhập, khung nhập tự cuộn lên trên bàn phím; nút **Lưu / Hủy** của hộp thoại luôn ghim ở đáy (trên bàn phím).
+- Chức năng cần **nhấp đúp / kéo thả** bằng chuột đều có cách chạm thay thế (xem từng màn): Trung tâm Agent chạm ô robot → **💬 Chat**; Cấu hình menu nút **▲ ▼**; Phân ca chọn nút ca rồi **vuốt** qua các ô.
+- Chữ dài trong bảng (địa chỉ giao, tóm tắt món, mô tả lỗi) trên máy tính bị cắt 2 dòng – rê chuột để xem đủ; trên điện thoại / máy tính bảng hiện **đủ chữ** (không có rê chuột). Danh sách Nhân viên trên điện thoại: chạm vùng quanh ô ☐ để chọn, chạm phần còn lại của thẻ để mở hồ sơ.
+- **Trang khách lẻ** (đặt món, giỏ hàng, đơn của tôi) dùng tốt trên điện thoại: nút và liên kết to ≥ 44 px, ô nhập chữ 16 px nên iPhone không tự phóng to.
+- Mỗi đợt sửa giao diện được kiểm bằng công cụ quét tự động ở 4 cỡ màn (điện thoại 390, iPad dọc 820, iPad ngang 1180, máy tính 1440) cho từng vai trò – kết quả mới nhất ở `docs/claude/RESP_AUDIT.md`.
+
 Mỗi màn có địa chỉ riêng `…/#/quan-tri/<screen-id>` (vd. `#/quan-tri/crm-order`). Có thể đánh dấu trang để mở nhanh. Màn bạn không có quyền sẽ báo *"Vai trò … không có quyền truy cập màn hình này"*.
 
 ## 3. Màn danh sách chung (dùng cho mọi danh mục và nhiều chứng từ)
