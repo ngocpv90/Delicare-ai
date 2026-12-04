@@ -50,6 +50,11 @@ updated: 2026-12-04
 - Nút, thẻ lọc, ô nhập được làm to hơn (tối thiểu 44 px) để chạm bằng ngón tay; chữ trong ô nhập 16 px nên iPhone / iPad không tự phóng to khi chạm vào ô.
 - Hộp thoại (Thêm / Sửa / Xác nhận…) trên điện thoại mở **toàn màn hình**: tiêu đề và nút **✕** ở trên, nội dung cuộn ở giữa, các nút Hủy / Lưu luôn ghim ở đáy (kể cả khi bàn phím bật lên). Nút robot Trợ lý tạm ẩn khi hộp thoại hoặc bàn phím đang mở.
 - Các nút trước đây chỉ hiện khi rê chuột (vd. ⋯ của từng nhóm người dùng, gợi ý ca trong ô phân ca) nay luôn hiện trên màn cảm ứng.
+- **Bảng danh sách trên điện thoại** hiện thành **thẻ** (RESP-1.3): dòng đậm là mã / tên chính, dòng mờ bên dưới là thông tin phụ, trạng thái ở góc phải, các cột khác hiện dạng "Tên cột: giá trị". Chạm vào thẻ để mở chi tiết; chạm vào ô vuông đầu thẻ để chọn dòng.
+- **Bảng số / ma trận** (bảng kê, kết quả kinh doanh, ma trận suất…) giữ dạng bảng: vuốt ngang trong khung bảng, cột đầu (tên dòng) đứng yên. Trên máy tính bảng một số cột phụ được ẩn bớt – xem đủ ở trang chi tiết.
+- **Nút trên từng dòng** (Xem, Sửa, Xóa…) trên máy tính bảng / điện thoại gom vào nút **⋯** ở cuối dòng / thẻ: chạm ⋯ để mở danh sách thao tác, chạm ra ngoài để đóng. Trên điện thoại, các nút phụ ở đầu trang (Xuất CSV, Xuất Excel…) cũng gom vào **⋯** cạnh nút chính.
+- **Bộ lọc** trên điện thoại (từ 2 ô lọc trở lên) gom vào nút **Lọc**: chạm để mở tấm lọc từ dưới lên, chọn điều kiện (bảng lọc ngay), bấm **Xong** để đóng. Nút hiện **Lọc (n)** khi đang có n điều kiện khác mặc định.
+- Hàng tab dài vuốt ngang được, tab đang mở tự cuộn vào giữa. Thẻ số liệu: điện thoại 2 thẻ / hàng, máy tính bảng 3 – 4 thẻ / hàng. Biểu đồ trên điện thoại đưa chú giải xuống dưới và bớt nhãn trục; xoay màn thì tự vẽ lại.
 
 Mỗi màn có địa chỉ riêng `…/#/quan-tri/<screen-id>` (vd. `#/quan-tri/crm-order`). Có thể đánh dấu trang để mở nhanh. Màn bạn không có quyền sẽ báo *"Vai trò … không có quyền truy cập màn hình này"*.
 

@@ -12,10 +12,10 @@
   D.initials = name => String(name || '?').replace(/\[DEMO\]\s*/i, '').trim().split(/\s+/).filter(Boolean).slice(-2).map(w => w[0]).join('').toUpperCase() || '?';
   D.dmy = v => (v ? U.date(v) : '');
   D.pct = v => (v === null || v === undefined ? '–' : U.num(v, 1) + '%');
-  // Bảng gọn: cols = [{ label, html(row), num }]; clickable → dòng bấm được (bindRows gắn hành động).
+  // Bảng gọn: cols = [{ label, html(row), num, minor }] (minor = cột phụ, ẩn ở máy tính bảng / điện thoại – RESP-1.3); clickable → dòng bấm được (bindRows gắn hành động).
   D.table = (rows, cols, clickable) => {
     if (!rows.length) return D.none;
-    return `<div class="table-wrap"><table class="table dc-table dt"><thead><tr>${cols.map(c => `<th class="${c.num ? 'num' : ''}">${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr ${clickable ? `data-r="${i}" style="cursor:pointer"` : ''}>${cols.map(c => `<td class="${c.num ? 'num' : ''}">${c.html(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+    return `<div class="table-wrap"><table class="table dc-table dt"><thead><tr>${cols.map(c => `<th class="${c.num ? 'num' : ''}${c.minor ? ' dt-minor' : ''}">${esc(c.label)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, i) => `<tr ${clickable ? `data-r="${i}" style="cursor:pointer"` : ''}>${cols.map(c => `<td class="${c.num ? 'num' : ''}${c.minor ? ' dt-minor' : ''}">${c.html(r)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   };
   D.bindRows = (box, rows, onRow) => { if (onRow) box.querySelectorAll('tr[data-r]').forEach(tr => tr.onclick = e => { if (e.target.closest('button,a,input,select')) return; onRow(rows[+tr.dataset.r]); }); };
   D.run = (body, q, draw) => q.then(x => { if (!body.isConnected) return; if (!x.ok) { body.innerHTML = D.failBox(x.message); return; } draw(x); });

@@ -251,7 +251,8 @@
     cand.filter(m => /decimal|int/.test(m.type) && !m.name.endsWith('Id')).slice(0, 2).forEach(push);
     cand.filter(m => !m.usage.startsWith('Trạng thái')).forEach(push);
     const s = cand.find(m => m.usage.startsWith('Trạng thái')); if (s) { if (out.length >= max) out.pop(); out.push(s); }
-    return out.map(m => ({ k: m.name, label: U.colLabel(m.name), num: /decimal|int/.test(m.type) && !m.name.endsWith('Id') && m.usage !== 'Trạng thái (badge + lọc)' }));
+    // RESP-1.3 (D-156 c): từ cột thứ 6 (trừ trạng thái) là cột phụ – ẩn ở máy tính bảng / điện thoại, xem đủ ở trang chi tiết.
+    return out.map((m, i) => ({ k: m.name, label: U.colLabel(m.name), num: /decimal|int/.test(m.type) && !m.name.endsWith('Id') && m.usage !== 'Trạng thái (badge + lọc)', minor: i >= 5 && !m.usage.startsWith('Trạng thái') }));
   };
   APP.nextStatus = (t, col, v) => { const d = Store.statusDef(t, col); if (!d || !d.flow) return null; /* FIX-1.5: định nghĩa trạng thái từ máy chủ có thể không có flow */ const flow = d.flow.split(';')[0]; const main = flow.split('→').map(s => s.trim().split('/')[0].trim()); const i = main.indexOf(v); return i >= 0 && i < main.length - 1 ? main[i + 1] : null; };
   // UI-6.10 (D-88 b): chỉ số mặc định của màn danh sách chung – Tổng bản ghi, trạng thái (tối đa 2 nhóm nhiều nhất), Thêm mới 30 ngày (CreatedDate),
@@ -278,7 +279,7 @@
     const ref = {}; APP._lastTbl = ref;
     const tbl = UI.table(el.querySelector('#gt'), {
       table: t, cols, rows: rowsFn, filters: fks, pageSize: 10, onRow: id => (opt.onRow ? opt.onRow(id) : APP.openDetail(t, id, f)),
-      actions: r => { const nx = sc && !LIVE() && APP.nextStatus(t, sc, r[sc]); return `<button class="btn xs" data-view="${r.Id}">${I('eye')}</button>${UI.readOnly(t) ? '' : ` <button class="btn xs" data-edit="${r.Id}" ${perm.edit === false ? 'disabled' : ''}>${I('edit')}</button>`}${nx && !opt.noTransit && !LIVE() ? ` <button class="btn xs" data-next="${r.Id}" data-to="${nx}" ${perm.edit === false ? 'disabled' : ''} title="${sc}: ${r[sc]} → ${nx}">→ ${esc(UI.statusVi(t, sc, nx))}</button>` : ''}${perm.del && !UI.readOnly(t) ? ` <button class="btn xs danger" data-del="${r.Id}">${I('trash')}</button>` : ''}`; },
+      actions: r => { const nx = sc && !LIVE() && APP.nextStatus(t, sc, r[sc]); return `<button class="btn xs" data-view="${r.Id}" title="Xem chi tiết">${I('eye')}</button>${UI.readOnly(t) ? '' : ` <button class="btn xs" data-edit="${r.Id}" title="Sửa" ${perm.edit === false ? 'disabled' : ''}>${I('edit')}</button>`}${nx && !opt.noTransit && !LIVE() ? ` <button class="btn xs" data-next="${r.Id}" data-to="${nx}" ${perm.edit === false ? 'disabled' : ''} title="${sc}: ${r[sc]} → ${nx}">→ ${esc(UI.statusVi(t, sc, nx))}</button>` : ''}${perm.del && !UI.readOnly(t) ? ` <button class="btn xs danger" data-del="${r.Id}" title="Xóa">${I('trash')}</button>` : ''}`; },
       after: tb => {
         tb.querySelectorAll('[data-view]').forEach(b => b.onclick = () => APP.openDetail(t, b.dataset.view, f));
         tb.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => UI.form(t, Store.get(t, b.dataset.edit), { title: f.name, onSave: () => APP.refresh() }));

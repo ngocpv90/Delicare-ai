@@ -1703,3 +1703,110 @@ body.dc-kb .as-fab,body.dc-kb .apr-bulkbar,body:has(.modal.overlay) .as-fab,body
 @media (hover:none){
   .grp-it .grp-more,.sp-cell .sp-pref{visibility:visible}
 }
+
+/* ===================== RESP-1.3 – THÀNH PHẦN DÙNG CHUNG (D-156 c, e, f, h) – core/ui.js respScan ===================== */
+/* (c) cột phụ: ẩn ở máy tính bảng + điện thoại (xem đủ ở trang chi tiết) */
+@media(max-width:1199.98px){ table .dt-minor{display:none!important} }
+/* (c) bảng số / ma trận: cuộn ngang TRONG khung, cột đầu ghim */
+@media(max-width:1199.98px){
+  .table-wrap:has(> table.dt-pin),.table-responsive:has(> table.dt-pin){overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table.dt-pin tr>:first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:1px 0 0 var(--line)}
+  table.dt-pin thead tr>:first-child{background:#FBFCFA;z-index:2}
+}
+/* (c) điện thoại: bảng danh sách thành THẺ – tiêu đề (cột chính) · dòng phụ · trạng thái góc phải · "nhãn: giá trị" · nút ⋯ */
+@media(max-width:767.98px){
+  .table-wrap:has(> table.dt-card),.table-responsive:has(> table.dt-card){overflow:visible;border:0;max-height:none}
+  table.dt-card{display:block;width:100%!important;min-width:0!important;border:0;background:transparent}
+  table.dt-card thead{display:none}
+  table.dt-card tbody{display:flex;flex-direction:column;gap:10px}
+  table.dt-card tr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:4px 10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;position:relative}
+  table.dt-card tr.dt-hassel{padding-left:52px}
+  table.dt-card tr>td{display:flex;align-items:baseline;gap:8px;grid-column:1 / -1;border:0!important;padding:0!important;min-width:0;height:auto!important;min-height:0!important;line-height:1.45;text-align:left!important;font-size:13px;background:transparent!important;white-space:normal!important;overflow-wrap:anywhere}
+  table.dt-card tr>td[data-label]::before{content:attr(data-label);flex:0 0 38%;max-width:38%;color:var(--muted);font-size:12px;font-weight:500}
+  table.dt-card tr>td.dt-ti{grid-column:1;font-weight:700;font-size:14.5px;color:var(--ink)}
+  table.dt-card tr:not(:has(>td.dt-st))>td.dt-ti{grid-column:1 / -1}
+  table.dt-card tr>td.dt-sub{color:var(--muted)}
+  table.dt-card tr>td.dt-st{grid-column:2;grid-row:1;justify-self:end}
+  table.dt-card tr>td.dt-act{justify-content:flex-end;margin-top:4px}
+  table.dt-card tr>td.dt-ti::before,table.dt-card tr>td.dt-sub::before,table.dt-card tr>td.dt-st::before,table.dt-card tr>td.dt-act::before,table.dt-card tr>td.dt-sel::before{display:none}
+  table.dt-card tr>td.dt-sel{position:absolute;left:4px;top:4px;width:44px;height:44px;align-items:center;justify-content:center}
+  table.dt-card tr>td:empty{display:none}
+  table.dt-card tr>td.empty,table.dt-card tr>td.dt-full{justify-content:center;text-align:center!important}
+  table.dt-card tr>td.dt-full::before{display:none}
+  table.dt-card.dt-form tr>td{align-items:center}
+  table.dt-card.dt-form tr>td>.input,table.dt-card.dt-form tr>td>.select,table.dt-card.dt-form tr>td>select,table.dt-card.dt-form tr>td>input{flex:1;min-width:0;width:auto!important}
+  table.dt-card tr.clickable:active{background:#F7FAF2}
+  table.dt-card tr.sel,table.dt-card tr.selected{border-color:var(--green)}
+}
+/* (c, e) nút trên dòng gom ⋯ ở < 1200; máy tính giữ hàng nút như cũ */
+.acts-more{display:none}
+.acts-menu{display:contents}
+.acts-lb{display:none}
+@media(max-width:1199.98px){
+  .row-fold>.acts-more{display:inline-flex;align-items:center;justify-content:center;font-size:18px;line-height:1;padding:0 10px}
+  .row-fold>.acts-menu{display:none}
+}
+@media(max-width:767.98px){
+  .hdr-fold>.acts-more{display:inline-flex;align-items:center;justify-content:center;font-size:18px;line-height:1;padding:0 12px}
+  .hdr-fold>.acts-menu{display:none}
+}
+.acts-open>.acts-menu{display:flex!important;flex-direction:column;align-items:stretch;gap:2px;position:fixed;z-index:var(--z-menu);min-width:200px;max-width:calc(100vw - 16px);background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px rgba(23,37,28,.18);padding:6px}
+.acts-open>.acts-menu>*{justify-content:flex-start!important;width:100%;border:0!important;background:transparent!important;color:var(--ink)!important;text-align:left;min-height:44px;margin:0!important;border-radius:8px}
+.acts-open>.acts-menu>*:hover,.acts-open>.acts-menu>*:focus-visible{background:#F4F7EF!important}
+.acts-open>.acts-menu>.danger,.acts-open>.acts-menu>.btn.danger{color:var(--red)!important}
+.acts-open>.acts-menu .acts-lb{display:inline}
+.acts-open>.acts-menu>[disabled]{opacity:.45}
+/* (f) bộ lọc điện thoại: nút "Lọc (n)" + tấm trượt đáy; máy tính bảng / máy tính giữ ô lọc như cũ */
+.f-btn,.f-sheet-h{display:none}
+.f-sheet,.f-sheet-b{display:contents}
+@media(max-width:767.98px){
+  .f-btn{display:inline-flex;align-items:center;gap:6px;flex:none}
+  .f-btn.on{border-color:var(--green)!important;color:var(--green-dark)!important;font-weight:700}
+  .toolbar:has(>.f-btn)>.search-in,.toolbar:has(>.f-btn)>[data-q]{flex:1 1 0;min-width:0}
+  .f-sheet{display:none}
+  .f-open>.f-sheet{display:block;position:fixed;left:0;right:0;bottom:0;z-index:var(--z-dialog);background:#fff;border-radius:16px 16px 0 0;box-shadow:0 -12px 32px rgba(23,37,28,.2);padding:8px 16px calc(16px + var(--safe-b));max-height:80vh;overflow:auto;animation:fsheet .2s ease}
+  .f-open::before{content:"";position:fixed;inset:0;background:rgba(23,37,28,.33);z-index:calc(var(--z-dialog) - 1)}
+  .f-open>.f-sheet>.f-sheet-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0 10px;border-bottom:1px solid var(--line);margin-bottom:12px;font-size:15px}
+  .f-open>.f-sheet>.f-sheet-b{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+  .f-open>.f-sheet>.f-sheet-b>*{width:100%!important;max-width:none!important;min-width:0!important}
+  .f-open>.f-sheet>.f-sheet-b>label{margin-bottom:-6px}
+}
+@keyframes fsheet{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+/* (f) hàng tab: một hàng cuộn ngang, không xuống dòng chồng chữ (máy tính bảng + điện thoại) */
+@media(max-width:1199.98px){
+  .tabs,.c360-tabs,.ac-tabs,.apr-tabs,.mc-tabs,.rp-tabs,.acc-nav{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .tabs::-webkit-scrollbar,.c360-tabs::-webkit-scrollbar,.ac-tabs::-webkit-scrollbar,.apr-tabs::-webkit-scrollbar,.mc-tabs::-webkit-scrollbar,.rp-tabs::-webkit-scrollbar,.acc-nav::-webkit-scrollbar{display:none}
+  .tabs>*,.c360-tabs>*,.ac-tabs>*,.apr-tabs>*,.mc-tabs>*,.rp-tabs>*,.acc-nav>*{flex:none;white-space:nowrap}
+}
+/* (f) thẻ chỉ số: máy tính bảng 3 – 4 / hàng theo bề rộng thật (≥ 190 px / thẻ: iPad dọc 3, ngang 4), điện thoại 2 / hàng (UI-6.10 sẵn) */
+@media(min-width:768px) and (max-width:1199.98px){
+  .kpis[data-n="3"]{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  .kpis[data-n]:not([data-n="0"]):not([data-n="1"]):not([data-n="2"]):not([data-n="3"]){grid-template-columns:repeat(auto-fill,minmax(max(190px,calc((100% - 42px) / 4)),1fr))!important}
+  .kpis .kpi-label{white-space:normal;overflow-wrap:anywhere}
+  .drawer .kpis[data-n]:not([data-n="0"]):not([data-n="1"]),.modal-dialog .kpis[data-n]:not([data-n="0"]):not([data-n="1"]){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .kpis[data-n]:not([data-n="2"]) .card.kpi{padding:14px;gap:10px;min-width:0}
+  .kpis[data-n]:not([data-n="2"]) .kpi-icon{width:40px;height:40px;border-radius:11px}
+  .kpis[data-n]:not([data-n="2"]) .kpi .kpi-value{font-size:24px;letter-spacing:-.4px}
+  .kpis[data-n]:not([data-n="2"]) .kpi-label,.kpis[data-n]:not([data-n="2"]) .kpi-sub{font-size:12.5px}
+  .kpis{gap:14px}
+}
+/* (f) thẻ chỉ số trong lưới không bị nhãn dài (nowrap + …) đẩy rộng ra ngoài cột – mọi cỡ (1440: 5 – 8 thẻ) */
+.kpis>.card.kpi,.kpis>.kpi{min-width:0}
+.kpi-body>.kpi-label,.kpi-body>.kpi-sub{max-width:100%}
+/* (e) ô chọn đầu thẻ / đầu dòng: cả ô là vùng chạm (ui.js chuyển chạm ô → ô chọn) */
+@media (pointer:coarse){ td.dt-sel,th.dt-sel{min-width:44px;height:44px;text-align:center;cursor:pointer} }
+/* (e) liên kết đứng riêng (mã chứng từ, số điện thoại, "Khớp mã …", "Giao việc ›") cao ≥ 44 px trên cảm ứng; liên kết trong câu văn / ô bảng giữ nguyên */
+@media (pointer:coarse){
+  #content a[href]:not(.btn):not(.nav-link):not(p a):not(td a):not(li a):not(.small a):not(small a):not(.muted a):not(h1 a),
+  .drawer a[href]:not(.btn):not(p a):not(td a):not(li a):not(.small a):not(small a):not(.muted a),
+  .modal-content a[href]:not(.btn):not(p a):not(td a):not(li a):not(.small a):not(small a):not(.muted a){display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+}
+/* thanh công cụ của bảng ở điện thoại: ô chọn dài (tên NCC…) không làm tràn ngang trang */
+@media(max-width:767.98px){
+  .toolbar{flex-wrap:wrap}
+  .toolbar>.select,.toolbar>select,.toolbar>.input:not(.search-in){flex:1 1 100%;max-width:100%;min-width:0}
+  .card.kpi,.kpi-body{min-width:0}
+  .kpis .kpi-label{white-space:normal;overflow-wrap:anywhere}
+  /* ô chọn có lựa chọn dài (tên NCC / khách) ở mọi khung: không rộng quá khung chứa */
+  #content select,#content .select,.modal-content select,.drawer select{max-width:100%;min-width:0}
+}
