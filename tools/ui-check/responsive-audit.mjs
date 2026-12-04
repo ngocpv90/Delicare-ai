@@ -98,14 +98,16 @@ const CHECK = touch => `(()=>{
   // phần tử ra ngoài màn (không nằm trong khung cuộn / cắt)
   out.offscreen = all.filter(e => e.children.length === 0 || /^(BUTTON|A|INPUT|SELECT|TEXTAREA|IMG|SVG|CANVAS|TABLE)$/i.test(e.tagName)).filter(e => { if (!vis(e)) return false; const r = e.getBoundingClientRect(); return (r.right > W + 2 || r.left < -2) && !inScroll(e, 'x'); }).slice(0, 400).map(nm);
   // chữ bị cắt (không phải "…" chủ ý)
-  out.clipped = all.filter(e => { if (!vis(e) || !e.childNodes.length || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return false; const s = getComputedStyle(e); if (s.textOverflow === 'ellipsis' || !/(hidden|clip)/.test(s.overflowX + s.overflowY)) return false; return e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 3; }).map(nm);
+  out.clipped = all.filter(e => { if (!vis(e) || e.matches('.sr-only, .visually-hidden') || !e.childNodes.length || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return false; const s = getComputedStyle(e); if (s.textOverflow === 'ellipsis' || !/(hidden|clip)/.test(s.overflowX + s.overflowY)) return false; return e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 3; }).map(nm);
   // nút / ô chồng nhau
   // Có hộp thoại / ngăn chi tiết đang mở → chỉ xét phần tử của lớp trên cùng (phần dưới lớp phủ không bấm được, không tính chồng / nhỏ).
   const topLayer = [...document.querySelectorAll('.modal.overlay, .drawer-wrap')].filter(vis).pop();
   const ctl = all.filter(e => e.matches('button, a[href], [role=button], input:not([type=hidden]), select, textarea, .btn') && vis(e) && (!topLayer || topLayer.contains(e)));
-  // vùng chạm thật của ô chọn = nhãn bọc ngoài (bấm nhãn cũng chọn)
-  const hit = e => (e.matches('input[type=checkbox], input[type=radio]') && e.closest('label')) || e;
-  const rects = ctl.map(e => hit(e).getBoundingClientRect());
+  // vùng chạm thật của ô chọn = nhãn bọc ngoài / ô bảng dt-sel (bấm nhãn / ô cũng chọn – RESP-1.3)
+  const hit = e => (e.matches('input[type=checkbox], input[type=radio]') && (e.closest('label') || e.closest('td.dt-sel, th.dt-sel'))) || e;
+  // khung NHÌN THẤY: cắt theo cha có overflow ẩn / cuộn (liên kết trong dòng chữ bị "…" không tính phần đã bị cắt)
+  const seen = e => { const r = e.getBoundingClientRect(); let l = r.left, t = r.top, rt = r.right, b = r.bottom; for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const st = getComputedStyle(p); if (/(hidden|clip|auto|scroll)/.test(st.overflowX + st.overflowY)) { const q = p.getBoundingClientRect(); l = Math.max(l, q.left); t = Math.max(t, q.top); rt = Math.min(rt, q.right); b = Math.min(b, q.bottom); } } return { left: l, top: t, right: rt, bottom: b, width: Math.max(0, rt - l), height: Math.max(0, b - t) }; };
+  const rects = ctl.map(e => seen(hit(e)));
   out.overlap = [];
   for (let i = 0; i < ctl.length && out.overlap.length < 30; i++) for (let j = i + 1; j < ctl.length; j++) {
     const a = rects[i], b = rects[j]; if (ctl[i].contains(ctl[j]) || ctl[j].contains(ctl[i]) || hit(ctl[i]).contains(ctl[j]) || hit(ctl[j]).contains(ctl[i])) continue;
