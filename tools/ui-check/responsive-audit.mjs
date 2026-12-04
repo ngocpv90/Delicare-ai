@@ -100,19 +100,23 @@ const CHECK = touch => `(()=>{
   // chữ bị cắt (không phải "…" chủ ý)
   out.clipped = all.filter(e => { if (!vis(e) || !e.childNodes.length || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return false; const s = getComputedStyle(e); if (s.textOverflow === 'ellipsis' || !/(hidden|clip)/.test(s.overflowX + s.overflowY)) return false; return e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 3; }).map(nm);
   // nút / ô chồng nhau
-  const ctl = all.filter(e => e.matches('button, a[href], [role=button], input:not([type=hidden]), select, textarea, .btn') && vis(e));
-  const rects = ctl.map(e => e.getBoundingClientRect());
+  // Có hộp thoại / ngăn chi tiết đang mở → chỉ xét phần tử của lớp trên cùng (phần dưới lớp phủ không bấm được, không tính chồng / nhỏ).
+  const topLayer = [...document.querySelectorAll('.modal.overlay, .drawer-wrap')].filter(vis).pop();
+  const ctl = all.filter(e => e.matches('button, a[href], [role=button], input:not([type=hidden]), select, textarea, .btn') && vis(e) && (!topLayer || topLayer.contains(e)));
+  // vùng chạm thật của ô chọn = nhãn bọc ngoài (bấm nhãn cũng chọn)
+  const hit = e => (e.matches('input[type=checkbox], input[type=radio]') && e.closest('label')) || e;
+  const rects = ctl.map(e => hit(e).getBoundingClientRect());
   out.overlap = [];
   for (let i = 0; i < ctl.length && out.overlap.length < 30; i++) for (let j = i + 1; j < ctl.length; j++) {
-    const a = rects[i], b = rects[j]; if (ctl[i].contains(ctl[j]) || ctl[j].contains(ctl[i])) continue;
+    const a = rects[i], b = rects[j]; if (ctl[i].contains(ctl[j]) || ctl[j].contains(ctl[i]) || hit(ctl[i]).contains(ctl[j]) || hit(ctl[j]).contains(ctl[i])) continue;
     const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
     if (w > 4 && h > 4 && w * h > 0.3 * Math.min(a.width * a.height, b.width * b.height)) { out.overlap.push(nm(ctl[i]) + ' ↔ ' + nm(ctl[j])); break; }
   }
   // vùng chạm < 44 px + ô nhập < 16 px (chỉ cỡ cảm ứng)
   out.small = []; out.font = [];
   if (TOUCH) {
-    out.small = ctl.filter(e => !e.matches('input:not([type=checkbox]):not([type=radio]), textarea') && !(e.tagName === 'A' && e.closest('p, li.small, .small, td') && !e.matches('.btn'))).filter(e => { const r = e.getBoundingClientRect(); return (r.height < 43.5 || r.width < 43.5) && r.bottom > 0 && r.top < H * 3; }).map(e => { const r = e.getBoundingClientRect(); return nm(e) + ' ' + Math.round(r.width) + '×' + Math.round(r.height); });
-    out.font = all.filter(e => e.matches('input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=color]):not([type=file]), select, textarea') && vis(e) && parseFloat(getComputedStyle(e).fontSize) < 15.9).map(e => nm(e) + ' ' + getComputedStyle(e).fontSize);
+    out.small = ctl.filter(e => !e.matches('input:not([type=checkbox]):not([type=radio]), textarea') && !(e.tagName === 'A' && e.closest('p, li.small, .small, td') && !e.matches('.btn'))).filter(e => { const r = hit(e).getBoundingClientRect(); return (r.height < 43.5 || r.width < 43.5) && r.bottom > 0 && r.top < H * 3; }).map(e => { const r = hit(e).getBoundingClientRect(); return nm(e) + ' ' + Math.round(r.width) + '×' + Math.round(r.height); });
+    out.font = all.filter(e => e.matches('input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=color]):not([type=file]), select, textarea') && vis(e) && (!topLayer || topLayer.contains(e)) && parseFloat(getComputedStyle(e).fontSize) < 15.9).map(e => nm(e) + ' ' + getComputedStyle(e).fontSize);
   }
   // chức năng chỉ hiện khi rê chuột (luật CSS :hover đổi display / visibility / opacity của phần tử con đang có trên màn)
   out.hover = [];
@@ -123,8 +127,7 @@ const CHECK = touch => `(()=>{
   // hộp thoại vượt màn
   out.dialog = [...document.querySelectorAll('.modal.overlay > *, .drawer-wrap > .drawer, .drawer-wrap > aside, .drawer-wrap > div')].filter(vis).filter(e => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > W + 1 || (r.bottom > H + 1 && getComputedStyle(e).overflowY === 'visible' && !inScroll(e, 'y')); }).map(e => { const r = e.getBoundingClientRect(); return nm(e) + ' ' + Math.round(r.width) + '×' + Math.round(r.height); });
   // lớp nổi che nút Lưu / Duyệt
-  const top = [...document.querySelectorAll('.modal.overlay, .drawer-wrap')].filter(vis).pop(); // có hộp thoại → chỉ xét nút trong hộp thoại trên cùng
-  out.covered = ctl.filter(e => !top || top.contains(e)).filter(e => /^(Lưu|Duyệt|Gửi|Xác nhận|Đồng ý|Tạo)/.test((e.innerText || '').trim())).filter(e => { const r = e.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; if (x < 0 || y < 0 || x > W || y > H) return false; const t = document.elementFromPoint(x, y); if (!t || e.contains(t) || t.contains(e)) return false; const f = fixedAnc(t); return f && !f.contains(e); }).map(e => { const r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return nm(e) + ' bị che bởi ' + nm(t); });
+  out.covered = ctl.filter(e => /^(Lưu|Duyệt|Gửi|Xác nhận|Đồng ý|Tạo)/.test((e.innerText || '').trim())).filter(e => { const r = e.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; if (x < 0 || y < 0 || x > W || y > H) return false; const t = document.elementFromPoint(x, y); if (!t || e.contains(t) || t.contains(e)) return false; const f = fixedAnc(t); return f && !f.contains(e); }).map(e => { const r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return nm(e) + ' bị che bởi ' + nm(t); });
   // hàng tab xuống dòng
   out.tabwrap = [...document.querySelectorAll('.tabs, .ac-tabs, [class*="-tabs"]')].filter(vis).filter(t => { const s = getComputedStyle(t); if (/(auto|scroll)/.test(s.overflowX)) return false; const kids = [...t.children].filter(vis); if (kids.length < 2) return false; const top = kids[0].getBoundingClientRect().top; return kids.some(k => Math.abs(k.getBoundingClientRect().top - top) > 6); }).map(nm);
   return out;

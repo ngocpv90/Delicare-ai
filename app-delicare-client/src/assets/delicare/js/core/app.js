@@ -167,13 +167,21 @@
     links.forEach(a => { const on = a.dataset.nav === key; a.classList.toggle('mm-active', on); a.parentElement.classList.toggle('mm-active', on); if (on) act = a; });
     document.querySelectorAll('#navGroups > li.dc-group').forEach(li => { const on = !!act && li.contains(act); li.classList.toggle('mm-active', on); if (on) openGroup(li, true); });
   }
-  // Kiểu sidebar theo bề rộng (giống main.component): đầy đủ / thu nhỏ (máy tính bảng) / phủ (điện thoại).
+  // RESP-1.2 (D-156 a, b): 2 mốc chung – máy tính ≥ 1200 menu trái đầy đủ; máy tính bảng + điện thoại (< 1200) menu thành
+  // NGĂN KÉO (nút ☰, phủ lên nội dung, chạm nền / chọn mục / Esc để đóng – body.dc-navdrawer, CSS app.css "Khung app").
+  // Chỉ đổi kiểu khi vượt mốc: bàn phím điện thoại bật lên (resize) không đóng ngăn kéo đang mở.
   const wrapEl = () => document.getElementById('main-wrapper');
+  let sideStyle = null;
   function syncSidebar() {
     const w = innerWidth, el = wrapEl(); if (!el) return;
-    const style = w <= 768 ? 'overlay' : w < 1200 ? 'mini' : 'full';
-    document.body.setAttribute('data-sidebar-style', style);
-    el.classList.toggle('menu-toggle', style === 'mini');
+    const style = w < 1200 ? 'overlay' : 'full';
+    if (style !== sideStyle) {
+      sideStyle = style;
+      document.body.setAttribute('data-sidebar-style', style);
+      document.body.classList.toggle('dc-navdrawer', style === 'overlay');
+      el.classList.remove('menu-toggle', 'iconhover-toggle');
+      const hb = el.querySelector('.nav-header .hamburger'); if (hb) hb.classList.remove('is-active');
+    }
     const cb = document.querySelector('.content-body'); if (cb) cb.style.minHeight = (innerHeight - 75) + 'px';
   }
   function updateCounts() {
@@ -512,7 +520,7 @@
     lateTimer = setTimeout(() => { if (!cycleActive && !Store.pendingCount() && !overlayOpen()) APP.refresh(); else updateCounts(); }, 120);
   });
   // ---------- Header controls ----------
-  function closeMobile() { if (document.body.getAttribute('data-sidebar-style') === 'overlay') { const el = wrapEl(); if (el) el.classList.remove('menu-toggle'); } }
+  function closeMobile() { if (document.body.getAttribute('data-sidebar-style') === 'overlay') { const el = wrapEl(); if (el) { el.classList.remove('menu-toggle'); const hb = el.querySelector('.nav-header .hamburger'); if (hb) hb.classList.remove('is-active'); } } }
   function setUserUi() {
     if (Store.hasHost) {
       const u = window.DC_HOST.user || {};
@@ -676,11 +684,15 @@
     const roleOrAccount = () => (Store.hasHost ? accountMenu() : chooseRole());
     document.body.classList.toggle('dc-live', Store.isLive);
     buildNav(); setUserUi();
-    // Khung W3CRM: nút hamburger thu gọn / mở menu (class menu-toggle), rê chuột vào menu thu nhỏ thì bung ra (iconhover-toggle).
+    // Khung W3CRM: nút hamburger thu gọn / mở menu (class menu-toggle; < 1200 = mở ngăn kéo), rê chuột vào menu thu nhỏ thì bung ra (iconhover-toggle, chỉ máy tính).
     syncSidebar(); onDoc(window, 'resize', syncSidebar);
     document.getElementById('collapseBtn').onclick = () => { const el = wrapEl(); el.classList.toggle('menu-toggle'); el.querySelector('.hamburger').classList.toggle('is-active', el.classList.contains('menu-toggle')); };
     const side = document.getElementById('sidebar');
-    side.onmouseover = () => wrapEl().classList.add('iconhover-toggle'); side.onmouseout = () => wrapEl().classList.remove('iconhover-toggle');
+    // Rê chuột bung menu thu nhỏ chỉ ở máy tính (menu đầy đủ đang thu gọn); ngăn kéo < 1200 không dùng rê chuột (D-156 e).
+    side.onmouseover = () => { if (sideStyle === 'full' && matchMedia('(hover:hover)').matches) wrapEl().classList.add('iconhover-toggle'); }; side.onmouseout = () => wrapEl().classList.remove('iconhover-toggle');
+    // Lớp nền của ngăn kéo: chạm ra ngoài để đóng.
+    const bd = document.createElement('div'); bd.className = 'dc-nav-backdrop'; bd.setAttribute('aria-hidden', 'true'); bd.onclick = closeMobile; wrapEl().appendChild(bd);
+    onDoc(document, 'keydown', ev => { if (ev.key === 'Escape' && sideStyle === 'overlay' && wrapEl().classList.contains('menu-toggle') && !document.querySelector('.modal.overlay, .drawer-wrap')) closeMobile(); });
     document.getElementById('brandLink').onclick = () => APP.go(APP.home());
     document.getElementById('branchSelect').onclick = chooseBranch;
     document.getElementById('notificationBtn').onclick = notifications; document.getElementById('helpBtn').onclick = help;
