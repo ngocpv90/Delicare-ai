@@ -51,6 +51,8 @@ namespace AppDelicare.Tests.Agent
             j.GetProperty("q").GetString()!.Length.Should().BeLessThanOrEqualTo(AgentQa.QuestionMax + 1);
             j.GetProperty("conv").GetString().Should().Be("c-1");
             j.GetProperty("ch").GetString().Should().Be("PANEL");
+            j.TryGetProperty("in", out _).Should().BeFalse("gõ chữ giữ dạng nhật ký cũ");
+            JsonDocument.Parse(AgentQa.ChatJson(Guid.NewGuid(), 5, "lỗi", "q", null, null, 1, "err", [], null, "WEB", AgentQa.VoiceInput)).RootElement.GetProperty("in").GetString().Should().Be("VOICE");
         }
 
         private static async Task<Guid> UserAsync(InMemoryApiFactory f, string name, params (string Link, bool Add)[] menus)
@@ -107,7 +109,7 @@ namespace AppDelicare.Tests.Agent
             {
                 var r = await scope.ServiceProvider.GetRequiredService<IAgentChatService>().Chat(new AgentChatRequest
                 {
-                    Agent = "WH", Message = "Tồn kho gạo hôm nay?", Conv = "cv-a26", Channel = "PANEL", Route = "scm-inv-balance", RecordId = "LO-1", ScreenName = "Tồn kho",
+                    Agent = "WH", Message = "Tồn kho gạo hôm nay?", Conv = "cv-a26", Channel = "PANEL", Route = "scm-inv-balance", RecordId = "LO-1", ScreenName = "Tồn kho", InputMode = "voice",
                 });
                 r.ResponseCode.Should().Be(200, r.ResponseMessage);
                 r.Data!.Result.Should().Be("nodata");
@@ -122,6 +124,7 @@ namespace AppDelicare.Tests.Agent
             j.GetProperty("res").GetString().Should().Be("nodata");
             j.GetProperty("ch").GetString().Should().Be("PANEL");
             j.GetProperty("route").GetString().Should().Be("scm-inv-balance");
+            j.GetProperty("in").GetString().Should().Be(AgentQa.VoiceInput, "AI-27: câu hỏi nói bằng giọng – chỉ ghi cờ thống kê");
             j.GetProperty("a").GetString().Should().NotContain("laborIncluded");
 
             var h = await AsAsync(f, u, s => s.GetHistory(new AgentHistoryRequest { Agent = "WH" }));
