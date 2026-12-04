@@ -805,6 +805,8 @@
       if (st >= 0) role[st] = 'st';
     }
     t.classList.add('dt-card'); if (form) t.classList.add('dt-form');
+    // RESP-1.4: bảng nhập liệu nhiều cột (≥ 6) trong hộp thoại / ngăn chi tiết – máy tính bảng cũng thành thẻ 2 cột (vd. Nhận hàng: cột QC / ghi chú không bị đẩy khuất phải)
+    if (form && ths.length >= 6 && t.closest('.modal-content, .drawer')) t.classList.add('dt-tcard');
     [...body.rows].forEach(r => {
       if (r.cells.length !== ths.length) { [...r.cells].forEach(c => c.classList.add('dt-full')); return; }
       [...r.cells].forEach((c, i) => {

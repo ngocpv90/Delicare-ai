@@ -363,6 +363,25 @@
   // ---------- Màn hình mới ----------
   const onlyLive = (el, f) => { el.innerHTML = APP.header(f, '', { noNote: true }) + `<div class="card panel empty"><h2>Màn hình này chỉ có ở chế độ dữ liệu thật</h2><p class="muted">Chuyển sang dữ liệu API để dùng.</p></div>`; };
   const box = (id, title, desc, tools) => `<div class="card panel mb"><div class="panel-head"><div><div class="panel-title">${title}</div>${desc ? `<div class="panel-desc">${desc}</div>` : ''}</div><div class="row-flex">${tools || ''}</div></div><div id="${id}">${LOADING}</div></div>`;
+  // RESP-1.4: nhân viên hiện trường (không có quyền màn Nghỉ & đổi ca) tự hủy đơn đang chờ của chính mình ngay ở "Việc của tôi" –
+  // LeaveRequest / ShiftSwapRequest Cancel tự phục vụ (máy chủ chỉ cho người tạo, allowedActions có 'cancel').
+  const myCancel = (el, id, kind, reload) => {
+    const o = el.querySelector('#' + id); if (!o) return;
+    o._bind = x => {
+      const list = (x && x.list) || [], head = o.querySelector('thead tr'), trs = o.querySelectorAll('tbody tr');
+      if (!head || !list.some(r => (r.allowedActions || []).includes('cancel'))) return;
+      head.insertAdjacentHTML('beforeend', '<th>Thao tác</th>');
+      list.forEach((r, i) => {
+        const tr = trs[i], rq = r.request || r; if (!tr) return;
+        const can = (r.allowedActions || []).includes('cancel');
+        tr.insertAdjacentHTML('beforeend', `<td class="actions">${can ? `<button class="btn xs danger" data-mycx>Hủy đơn</button>` : ''}</td>`);
+        const btn = tr.querySelector('[data-mycx]'); if (!btn) return;
+        btn.onclick = () => UI.confirm('Hủy đơn <b>' + esc(rq.requestNo || r.requestNo || '') + '</b>?<div class="small muted mt">Đơn đã hủy không khôi phục được.</div>',
+          note => Store.act(kind + '/Cancel', { form: { Id: rq.id, Reason: note }, tables: [kind, 'ApprovalRequest', 'ApprovalStep', 'ApprovalDecision', 'ApprovalItem', 'ShiftAssignment'] })
+            .then(y => { if (y.ok) { UI.toast('Đã hủy đơn', 'ok'); reload(); } }), { input: 'Lý do', required: true, danger: true, ok: 'Hủy đơn' });
+      });
+    };
+  };
   const fill = (el, id, path, params, render, empty) => Store.query(path, params).then(x => { const o = el.querySelector('#' + id); if (!o || !o.isConnected) return; o.innerHTML = x.ok ? (render(x) || `<div class="muted small">${empty}</div>`) : `<div class="muted small">${esc(failText(x))}</div>`; if (o._bind) o._bind(x); });
 
   // Việc của tôi: ca, đơn nghỉ, đổi ca, chuyến giao của chính người đăng nhập + liên kết Telegram.
@@ -495,6 +514,7 @@
     const shiftsAndSwaps = () => { shifts(); swaps(); consents(); };
     shiftsAndSwaps();
     const leaves = () => fill(el, 'myLeave', 'LeaveRequest/GetMine', null, x => (x.list.length ? listHtml(x.list, 6) : ''), 'Chưa có đơn nghỉ');
+    myCancel(el, 'myLeave', 'LeaveRequest', () => leaves()); myCancel(el, 'mySwap', 'ShiftSwapRequest', () => swaps());
     leaves();
     // UG-1 C-18: tự lập đơn nghỉ cho chính mình (LeaveRequest/Create không gửi EmployeeId – máy chủ lấy nhân viên của tài khoản; không cần quyền màn hr-leave).
     el.querySelector('#myLeaveNew').onclick = () => UI.form('LeaveRequest', null, { title: 'Tạo đơn nghỉ', fields: ['FromDate', 'ToDate', 'LeaveTypeCode', 'Reason'],
