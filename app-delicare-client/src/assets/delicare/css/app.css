@@ -1810,3 +1810,44 @@ body.dc-kb .as-fab,body.dc-kb .apr-bulkbar,body:has(.modal.overlay) .as-fab,body
   /* ô chọn có lựa chọn dài (tên NCC / khách) ở mọi khung: không rộng quá khung chứa */
   #content select,#content .select,.modal-content select,.drawer select{max-width:100%;min-width:0}
 }
+
+/* ===================== RESP-1.4 – MÀN HIỆN TRƯỜNG (thao tác chạm thật theo vai trò) ===================== */
+/* Máy tính bảng 768 – 1199: Bootstrap chỉ nới modal-lg / xl từ 992 / 1200 px → ở iPad dọc hộp thoại mặc định (modal-lg) chỉ rộng 500 px,
+   bảng trong hộp thoại (Nhận hàng, Ghi một lượt nhiệt độ…) phải cuộn ngang. Nới theo bề rộng màn, chừa lề 24 px mỗi bên. */
+@media (min-width:768px) and (max-width:1199.98px){
+  .modal-dialog.modal-lg{max-width:min(800px,calc(100vw - 48px))}
+  .modal-dialog.modal-xl{max-width:calc(100vw - 48px)}
+}
+/* Bảng nhập liệu ≥ 6 cột trong hộp thoại (ui.js gắn dt-tcard): máy tính bảng dùng chung kiểu thẻ của điện thoại, mỗi thẻ chia 2 cột nhãn: ô. */
+@media (min-width:768px) and (max-width:1199.98px){
+  .table-wrap:has(> table.dt-card.dt-tcard),.table-responsive:has(> table.dt-card.dt-tcard){overflow:visible;border:0;max-height:none}
+  table.dt-card.dt-tcard{display:block;width:100%!important;min-width:0!important;border:0;background:transparent}
+  table.dt-card.dt-tcard thead{display:none}
+  table.dt-card.dt-tcard tbody{display:flex;flex-direction:column;gap:10px}
+  table.dt-card.dt-tcard tr{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:4px 10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;position:relative}
+  table.dt-card.dt-tcard tr.dt-hassel{padding-left:52px}
+  table.dt-card.dt-tcard tr>td{display:flex;align-items:baseline;gap:8px;grid-column:1 / -1;border:0!important;padding:0!important;min-width:0;height:auto!important;min-height:0!important;line-height:1.45;text-align:left!important;font-size:13px;background:transparent!important;white-space:normal!important;overflow-wrap:anywhere}
+  table.dt-card.dt-tcard tr>td[data-label]::before{content:attr(data-label);flex:0 0 38%;max-width:38%;color:var(--muted);font-size:12px;font-weight:500}
+  table.dt-card.dt-tcard tr>td.dt-ti{grid-column:1;font-weight:700;font-size:14.5px;color:var(--ink)}
+  table.dt-card.dt-tcard tr:not(:has(>td.dt-st))>td.dt-ti{grid-column:1 / -1}
+  table.dt-card.dt-tcard tr>td.dt-sub{color:var(--muted)}
+  table.dt-card.dt-tcard tr>td.dt-st{grid-column:2;grid-row:1;justify-self:end}
+  table.dt-card.dt-tcard tr>td.dt-act{justify-content:flex-end;margin-top:4px}
+  table.dt-card.dt-tcard tr>td.dt-ti::before,table.dt-card.dt-tcard tr>td.dt-sub::before,table.dt-card.dt-tcard tr>td.dt-st::before,table.dt-card.dt-tcard tr>td.dt-act::before,table.dt-card.dt-tcard tr>td.dt-sel::before{display:none}
+  table.dt-card.dt-tcard tr>td.dt-sel{position:absolute;left:4px;top:4px;width:44px;height:44px;align-items:center;justify-content:center}
+  table.dt-card.dt-tcard tr>td:empty{display:none}
+  table.dt-card.dt-tcard tr>td.empty,table.dt-card.dt-tcard tr>td.dt-full{justify-content:center;text-align:center!important}
+  table.dt-card.dt-tcard tr>td.dt-full::before{display:none}
+  table.dt-card.dt-tcard.dt-form tr>td{align-items:center}
+  table.dt-card.dt-tcard.dt-form tr>td>.input,table.dt-card.dt-tcard.dt-form tr>td>.select,table.dt-card.dt-tcard.dt-form tr>td>select,table.dt-card.dt-tcard.dt-form tr>td>input{flex:1;min-width:0;width:auto!important}
+  table.dt-card.dt-tcard tr.clickable:active{background:#F7FAF2}
+  table.dt-card.dt-tcard tr.sel,table.dt-card.dt-tcard tr.selected{border-color:var(--green)}
+  table.dt-card.dt-tcard tr{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px}
+  table.dt-card.dt-tcard tr>td{grid-column:auto}
+  table.dt-card.dt-tcard tr>td.dt-act,table.dt-card.dt-tcard tr>td.dt-full{grid-column:1 / -1}
+}
+/* Điện thoại: nút đầu trang chữ dài (vd. Điều phối giao hàng «Danh sách chuyến (thêm chuyến, lập theo khu vực)») xuống dòng trong bề rộng màn thay vì đẩy trang tràn ngang. */
+@media (max-width:767.98px){
+  .page-heading .heading-actions{max-width:100%;min-width:0}
+  .page-heading .heading-actions>.btn{white-space:normal;max-width:100%;height:auto;text-align:left;line-height:1.3}
+}

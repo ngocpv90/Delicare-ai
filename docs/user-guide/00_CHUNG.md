@@ -55,6 +55,8 @@ updated: 2026-12-04
 - **Nút trên từng dòng** (Xem, Sửa, Xóa…) trên máy tính bảng / điện thoại gom vào nút **⋯** ở cuối dòng / thẻ: chạm ⋯ để mở danh sách thao tác, chạm ra ngoài để đóng. Trên điện thoại, các nút phụ ở đầu trang (Xuất CSV, Xuất Excel…) cũng gom vào **⋯** cạnh nút chính.
 - **Bộ lọc** trên điện thoại (từ 2 ô lọc trở lên) gom vào nút **Lọc**: chạm để mở tấm lọc từ dưới lên, chọn điều kiện (bảng lọc ngay), bấm **Xong** để đóng. Nút hiện **Lọc (n)** khi đang có n điều kiện khác mặc định.
 - Hàng tab dài vuốt ngang được, tab đang mở tự cuộn vào giữa. Thẻ số liệu: điện thoại 2 thẻ / hàng, máy tính bảng 3 – 4 thẻ / hàng. Biểu đồ trên điện thoại đưa chú giải xuống dưới và bớt nhãn trục; xoay màn thì tự vẽ lại.
+- **Hộp thoại trên máy tính bảng** (RESP-1.4) rộng gần hết màn (chừa lề 2 bên) thay vì khung hẹp 500 px; bảng nhập liệu nhiều cột trong hộp thoại (vd. Nhận hàng: Số nhận, Lô NCC, Hạn dùng, Kết quả, Nhận xét) hiện thành **thẻ 2 cột** "tên cột: ô nhập" để không phải vuốt ngang. Nút đầu trang có chữ dài tự xuống dòng trên điện thoại.
+- Các thao tác hiện trường đã kiểm bằng chạm trên điện thoại / máy tính bảng (04/12/2026): Ghi hao hụt, Tạo đơn nghỉ / Xin đổi ca / Hủy đơn, Nhận hàng (Nhận đủ – Đạt tất cả), Tạo phiếu xuất, Tạo phiếu kiểm kê, trang lô (quét QR tem lô), Kiểm tra theo bộ (Đạt tất cả), Đo tay nhiệt độ / Ghi một lượt, Chuyến của tôi (tài xế), Hộp phê duyệt (Từ chối → ô lý do, tìm kiếm), nút Trợ lý nổi.
 
 Mỗi màn có địa chỉ riêng `…/#/quan-tri/<screen-id>` (vd. `#/quan-tri/crm-order`). Có thể đánh dấu trang để mở nhanh. Màn bạn không có quyền sẽ báo *"Vai trò … không có quyền truy cập màn hình này"*.
 
