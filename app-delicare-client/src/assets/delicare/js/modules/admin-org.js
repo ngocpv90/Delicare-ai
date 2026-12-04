@@ -17,7 +17,7 @@
     const re = () => APP.SCREENS['adm-orgunit'](el, f, {});
     const canEdit = Store.perm('adm-orgunit').edit !== false, canAdd = Store.perm('adm-orgunit').add !== false;
     el.innerHTML = APP.header(f, `<input class="input" id="ogQ" placeholder="Tìm đơn vị" value="${esc(st.q)}" style="width:220px">${canAdd ? `<button class="btn primary" id="ogNew">${I('plus')} Thêm đơn vị</button>` : ''}`, { noNote: true })
-      + `<div id="ogKpi" class="kpis"></div><style>.og-wrap{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:14px;align-items:start}@media (max-width:900px){.og-wrap{grid-template-columns:1fr}}.og-node{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:8px;cursor:pointer}.og-node:hover{background:#f4f6f2}.og-node.on{background:#eef6e8;font-weight:700}</style>
+      + `<div id="ogKpi" class="kpis"></div><style>.og-wrap{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:14px;align-items:start}@media(max-width:767.98px){.og-wrap{grid-template-columns:1fr}}.og-node{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:8px;cursor:pointer}.og-node:hover{background:#f4f6f2}.og-node.on{background:#eef6e8;font-weight:700}</style>
         <div class="og-wrap"><div class="card panel" id="ogTree"><div class="small muted">Đang tải…</div></div><div id="ogDetail"><div class="card panel small muted">Chọn công ty hoặc đơn vị bên trái.</div></div></div>`;
     let tree = [], flat = [];
     Promise.all([Store.query('OrganizationUnit/GetOrgTree'), Store.query('OrganizationUnit/GetSummary'), Store.ensure('Employee'), Store.ensure('Company')]).then(([t, s]) => {

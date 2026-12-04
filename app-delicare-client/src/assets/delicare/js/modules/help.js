@@ -28,7 +28,7 @@
   .hl-tog button:first-child{border-radius:8px 0 0 8px}.hl-tog button:last-child{border-radius:0 8px 8px 0}
   .hl-card{border:1px solid #EEF1EA;border-radius:12px;padding:12px 14px;margin-bottom:10px}.hl-new{background:#FFF3DC;color:#8A5A00;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:700;margin-left:6px}
   .hl-toc{position:sticky;top:8px}.hl-toc a{display:block;padding:3px 0;font-size:13px}
-  @media (max-width:768px){.hp-pane{top:auto;left:0;width:100vw;height:82vh;border-radius:16px 16px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.18)}}
+  @media(max-width:767.98px){.hp-pane{top:auto;left:0;width:100vw;height:82vh;border-radius:16px 16px 0 0;box-shadow:0 -8px 28px rgba(0,0,0,.18)}}
   @media print{body.hl-printing .sidebar,body.hl-printing header,body.hl-printing .kn-side,body.hl-printing .hl-bar{display:none!important}}`;
   if (!document.getElementById('hp-style')) { const st = document.createElement('style'); st.id = 'hp-style'; st.textContent = css; document.head.appendChild(st); }
 

@@ -1,7 +1,7 @@
 ---
 screens: []
 roles: []
-updated: 2026-11-28
+updated: 2026-12-04
 ---
 # 00 – Thao tác chung trên web DELICARE
 
@@ -43,6 +43,13 @@ updated: 2026-11-28
 | Chuông 🔔 | Cảnh báo & công việc (mục 5) |
 | ❓ / **Hướng dẫn sử dụng** | Hộp trợ giúp ngắn. Nút **Chuyển sang dữ liệu DEMO** (dữ liệu mẫu trong trình duyệt, chỉ để trình diễn) chỉ hiện với tài khoản quản trị; lỡ bấm thì mở lại hộp và bấm **Chuyển về dữ liệu thật (API)** |
 | Tên tài khoản (góc phải) | Thông tin, Đổi mật khẩu, Đăng xuất |
+
+**Trên máy tính bảng và điện thoại** (màn hình hẹp hơn 1.200 px – iPad dọc / ngang, điện thoại; RESP-1.2, 04/12/2026):
+- Menu trái ẩn đi để nhường chỗ cho nội dung. Bấm nút **☰** cạnh logo để mở menu (trượt từ trái, phủ lên màn); chọn một mục, chạm vùng tối bên ngoài hoặc bấm Esc để đóng.
+- Ô tìm kiếm trên cùng ẩn trên màn hẹp – mở chức năng bằng menu ☰.
+- Nút, thẻ lọc, ô nhập được làm to hơn (tối thiểu 44 px) để chạm bằng ngón tay; chữ trong ô nhập 16 px nên iPhone / iPad không tự phóng to khi chạm vào ô.
+- Hộp thoại (Thêm / Sửa / Xác nhận…) trên điện thoại mở **toàn màn hình**: tiêu đề và nút **✕** ở trên, nội dung cuộn ở giữa, các nút Hủy / Lưu luôn ghim ở đáy (kể cả khi bàn phím bật lên). Nút robot Trợ lý tạm ẩn khi hộp thoại hoặc bàn phím đang mở.
+- Các nút trước đây chỉ hiện khi rê chuột (vd. ⋯ của từng nhóm người dùng, gợi ý ca trong ô phân ca) nay luôn hiện trên màn cảm ứng.
 
 Mỗi màn có địa chỉ riêng `…/#/quan-tri/<screen-id>` (vd. `#/quan-tri/crm-order`). Có thể đánh dấu trang để mở nhanh. Màn bạn không có quyền sẽ báo *"Vai trò … không có quyền truy cập màn hình này"*.
 

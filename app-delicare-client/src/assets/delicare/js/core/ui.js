@@ -10,6 +10,19 @@
   };
   const CMAP = {}; Object.entries(COLOR).forEach(([c, s]) => s.split(' ').forEach(k => CMAP[k] = c));
   const UI = {};
+  // RESP-1.2 (D-156 d, g): bàn phím ảo trên điện thoại / máy tính bảng. --dc-vvh = chiều cao phần nhìn thấy (hộp thoại toàn màn co theo,
+  // chân nút Lưu luôn trên bàn phím); body.dc-kb khi bàn phím đang mở (CSS thu nút robot / thanh hàng loạt); ô đang nhập trong
+  // hộp thoại / ngăn chi tiết tự cuộn ra giữa.
+  if (window.visualViewport) {
+    const vv = window.visualViewport;
+    const sync = () => { document.documentElement.style.setProperty('--dc-vvh', Math.round(vv.height) + 'px'); document.body && document.body.classList.toggle('dc-kb', innerHeight - vv.height > 120); };
+    vv.addEventListener('resize', sync); sync();
+  }
+  document.addEventListener('focusin', e => {
+    const t = e.target;
+    if (!t || !t.matches || !t.matches('input, select, textarea') || !matchMedia('(pointer:coarse)').matches || !t.closest('.modal-body, .drawer-body')) return;
+    setTimeout(() => { try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) { /* trình duyệt cũ */ } }, 300);
+  });
   // D-88 (FIX-1.5 – bản đầu, UI-6.10 rà đủ): từ điển trạng thái dùng chung khi bảng / cột chưa có định nghĩa riêng – không in mã tiếng Anh.
   UI.STATUS_VI = {
     Active: 'Đang hoạt động', Inactive: 'Ngừng hoạt động', Draft: 'Nháp', Submitted: 'Đã gửi', Pending: 'Chờ xử lý', Approved: 'Đã duyệt', Rejected: 'Từ chối',
