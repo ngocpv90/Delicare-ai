@@ -160,6 +160,7 @@ namespace AppDelicare.Services.Implement
             _createdCode = insert.Code;
             _unitOfWork.IngredientRepository.Add(insert);
             await _unitOfWork.IngredientRepository.CommitAsync(typeSave);
+            await EnsurePreppedOnSave(insert);
             return string.Empty;
         }
 
@@ -186,8 +187,10 @@ namespace AppDelicare.Services.Implement
             update.CategoryId = update.IngredientCategoryId;
             update.BaseUomId = update.BaseUnitId;
             if (request.KitchenHoldHours <= 0) update.KitchenHoldHours = null;
+            if (update.ProcessState != ProcessStates.Raw) update.RequiresPrep = false; // cờ Cần sơ chế chỉ có nghĩa ở mã thô
             _unitOfWork.IngredientRepository.Update(update);
             await _unitOfWork.IngredientRepository.CommitAsync(typeSave);
+            await EnsurePreppedOnSave(update);
             return string.Empty;
         }
 

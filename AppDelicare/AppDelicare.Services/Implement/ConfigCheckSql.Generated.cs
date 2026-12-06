@@ -1339,7 +1339,8 @@ INSERT INTO @Once VALUES
     (N'AI19_activate_cskh.sql'),
     (N'AI26_rename_vivi.sql'),
     (N'RPT3_kpi_snapshot_dedupe.sql'),
-    (N'ORGLOC1_workstation_kind.sql');
+    (N'ORGLOC1_workstation_kind.sql'),
+    (N'SCB1_requires_prep.sql');
 INSERT INTO @Out
 SELECT N'Chuyển đổi – chưa chạy', o.FileName, N'chưa ghi nhận DelicareOnce (chạy Deploy-Database / db-init)' FROM @Once o
 WHERE NOT EXISTS (SELECT 1 FROM sys.extended_properties p WHERE p.class = 0 AND p.name = N'DelicareOnce:' + o.FileName);

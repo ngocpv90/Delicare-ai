@@ -25,6 +25,15 @@
       const storage = String(r.StorageType || '').toUpperCase() === 'AMBIENT' ? 'DRY' : String(r.StorageType || '').toUpperCase();
       const expiry = !!(r.IsExpiryManaged || r.ExpiryControl);
       const st = (o.listStorageType || []);
+      // SCB-1.2 (D-161 a, h): khối Sơ chế & kho bếp – mã thô: cờ Cần sơ chế + giờ giữ; mã Đã sơ chế / Đã nấu (mã con): chỉ giờ giữ, dạng chỉ đọc.
+      const ps = String(r.ProcessState || 'RAW').toUpperCase(), child = ps !== 'RAW';
+      const defH = ps === 'COOKED' ? o.defaultHoldHoursCooked : o.defaultHoldHoursPrepped;
+      const src = child && r.SourceIngredientId ? Store.get('Ingredient', r.SourceIngredientId) : null;
+      const prepOff = !o.prepMode || o.prepMode === 'OFF';
+      const prepSec = `<div class="if-sec"><h3>5. Sơ chế &amp; kho bếp</h3>${prepOff ? '<div class="small muted mb">Bản cài chưa bật quản lý sơ chế – cài đặt ở đây sẽ áp dụng khi bật.</div>' : ''}<div class="form-grid">
+            ${child ? `<div class="field"><label>Dạng nguyên liệu</label><input class="input" value="${esc(UI.statusVi('Ingredient', 'ProcessState', ps) || ps)}${src ? ' – từ ' + esc(src.Name || src.Code || '') : ''}" disabled></div>`
+              : `<div class="field"><label class="row-flex"><input type="checkbox" id="ifPrep" ${r.RequiresPrep ? 'checked' : ''}> Cần sơ chế trước khi nấu</label><div class="small muted">Hàng thô giao bếp sơ chế, cân lại rồi nhập kho dạng Đã sơ chế; công thức dùng dạng sơ chế.</div></div>`}
+            <div class="field"><label>Giờ giữ tối đa ở kho bếp${child ? '' : ' (dạng sơ chế)'}</label><input type="number" min="1" max="720" step="1" class="input" id="ifHold" value="${nil(r.KitchenHoldHours) ? '' : r.KitchenHoldHours}" placeholder="Mặc định ${esc(String(defH || 24))} giờ"><div class="small muted">Để trống = mặc định ${esc(String(defH || 24))} giờ. Quá hạn giữ → cảnh báo, không cho xuất dùng.</div></div></div></div>`;
       UI.modal({ title: isNew ? 'Thêm nguyên liệu' : 'Sửa nguyên liệu', sub: isNew ? 'Mã nguyên liệu hệ thống tự sinh khi lưu' : esc(r.Code || ''), size: 'lg',
         body: `<div class="if-sec"><h3>1. Thông tin chung</h3><div class="form-grid">
             <div class="field"><label>Tên nguyên liệu <span class="req">*</span></label><input class="input" id="ifName" value="${esc(r.Name || '')}"></div>
@@ -34,9 +43,9 @@
             <div class="field"><label>Mã nguyên liệu</label><input class="input" value="${esc(r.Code || 'Tự sinh khi lưu')}" disabled></div></div></div>
           <div class="if-sec"><h3>2. Đơn vị</h3><div class="form-grid">
             <div class="field"><label>Đơn vị kho <span class="req">*</span></label><select class="select" id="ifBase"><option value="">— Chọn —</option>${units.map(u => `<option value="${esc(u.Id)}" ${u.Id === (r.BaseUnitId || r.BaseUomId) ? 'selected' : ''}>${esc(u.Code || u.Name || '')}${u.Name && u.Code && u.Name !== u.Code ? ' – ' + esc(u.Name) : ''}</option>`).join('')}</select></div>
-            <div class="field"><label>Đơn vị mua</label><select class="select" id="ifPur"></select></div>
+            <div class="field"><label>Đơn vị mua${typeof APP.packUnitForm === 'function' && can('scm-uom', 'add') ? ' <a href="javascript:void 0" class="small" id="ifPack">+ Tạo đơn vị đóng gói</a>' : ''}</label><select class="select" id="ifPur"></select></div>
             <div class="field"><label>Đơn vị xuất</label><select class="select" id="ifIss"></select></div>
-            <div class="field"><label>&nbsp;</label>${typeof APP.packUnitForm === 'function' && can('scm-uom', 'add') ? `<button class="btn sm" id="ifPack">${I('plus')} Tạo đơn vị đóng gói</button>` : ''}<div class="small muted">Chỉ hiện đơn vị quy đổi được về đơn vị kho.</div></div></div></div>
+            <div class="field"><label>&nbsp;</label><div class="small muted">Đơn vị mua / xuất chỉ hiện đơn vị quy đổi được về đơn vị kho.</div></div></div></div>
           <div class="if-sec"><h3>3. Bảo quản &amp; an toàn thực phẩm</h3>
             <div class="field"><label>Loại bảo quản <span class="req">*</span></label><div class="if-st">${st.map(x => `<label class="if-st-opt"><input type="radio" name="ifSt" value="${x.code}" ${x.code === storage ? 'checked' : ''}> <b>${esc(x.label)}</b><span class="small muted">${esc(x.note || '')}</span></label>`).join('')}</div></div>
             <div class="form-grid mt">
@@ -49,7 +58,8 @@
             <div class="field"><label>Tồn tối thiểu <span class="small muted" data-bu></span></label><input type="number" min="0" step="any" class="input" id="ifMin" value="${nil(r.MinimumStock) ? '' : r.MinimumStock}"></div>
             <div class="field"><label>Tồn an toàn <span class="small muted" data-bu></span></label><input type="number" min="0" step="any" class="input" id="ifSafe" value="${nil(r.SafetyStock) ? '' : r.SafetyStock}"></div>
             <div class="field"><div class="small muted">Kho có định mức riêng thì dùng định mức kho.</div>${(o.listWarehousePolicy || []).length ? `<div class="small">${o.listWarehousePolicy.map(p => `${esc(p.warehouseName || '')}: tối thiểu ${U.num(p.minStock)} · an toàn ${U.num(p.safetyStock)}`).join('<br>')}</div>${can('scm-inv-policy', 'access') !== false && Store.perm('scm-inv-policy').access !== false ? '<a href="javascript:void 0" class="small" data-go="scm-inv-policy">Màn Định mức tồn kho</a>' : ''}` : '<div class="small muted">Chưa có kho nào có định mức riêng.</div>'}</div></div></div>
-          <div class="if-sec"><h3>5. Ghi chú &amp; trạng thái</h3><div class="form-grid">
+          ${prepSec}
+          <div class="if-sec"><h3>${prepSec ? 6 : 5}. Ghi chú &amp; trạng thái</h3><div class="form-grid">
             <div class="field"><label>Ghi chú</label><textarea class="input" rows="2" id="ifNote">${esc(r.Note || '')}</textarea></div>
             <div class="field"><label>Trạng thái</label><select class="select" id="ifStatus"><option value="Active" ${r.Status !== 'Inactive' ? 'selected' : ''}>Đang dùng</option><option value="Inactive" ${r.Status === 'Inactive' ? 'selected' : ''}>Ngừng dùng</option></select></div></div></div>`,
         foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="ifOk">Lưu</button>',
@@ -103,11 +113,13 @@
             if (!base) return UI.toast('Chọn đơn vị kho', 'err');
             if (!sto) return UI.toast('Chọn loại bảo quản', 'err');
             if (ex && !(+days > 0)) return UI.toast('Nhập hạn dùng (số ngày lớn hơn 0)', 'err');
+            const hold = g('#ifHold').value; if (hold !== '' && !(+hold >= 1 && +hold <= 720 && Number.isInteger(+hold))) return UI.toast('Giờ giữ tối đa ở kho bếp phải là số nguyên từ 1 đến 720', 'err');
             const w = g('#ifWaste').value; if (w !== '' && (+w < 0 || +w >= 100)) return UI.toast('Hao hụt sơ chế phải từ 0 đến dưới 100%', 'err');
             const form = { Name: name, IngredientCategoryId: cat, Specification: g('#ifSpec').value.trim() || null, BaseUnitId: base, PurchaseUomId: g('#ifPur').value || base, IssueUomId: g('#ifIss').value || base,
               StorageType: sto, IsExpiryManaged: ex, ExpiryControl: ex, ShelfLifeDays: ex ? +days : (nil(r.ShelfLifeDays) ? null : r.ShelfLifeDays), LotControl: g('#ifLot').checked, QcRequired: g('#ifQc').checked,
               StorageCondition: g('#ifCond').value.trim() || null, StandardWastePercent: w === '' ? null : +w, MinimumStock: g('#ifMin').value === '' ? null : +g('#ifMin').value, SafetyStock: g('#ifSafe').value === '' ? null : +g('#ifSafe').value,
-              Note: g('#ifNote').value.trim() || null, Status: g('#ifStatus').value };
+              Note: g('#ifNote').value.trim() || null, Status: g('#ifStatus').value,
+              KitchenHoldHours: hold === '' ? 0 : +hold, RequiresPrep: g('#ifPrep') ? g('#ifPrep').checked : false };
             const call = isNew ? Store.act('Ingredient/Insert', { form, tables: ['Ingredient'] }) : Store.act('Ingredient/Update', { method: 'PUT', form: Object.assign({ Id: r.Id, Code: r.Code }, form), tables: ['Ingredient'] });
             call.then(x => { if (!x.ok) return; close(); const msg = (x.res && x.res.responseMessage) || 'Đã lưu nguyên liệu'; UI.toast(esc(msg), /Lưu ý/.test(msg) ? 'warn' : 'ok'); if (opt && opt.onSave) opt.onSave(x); });
           };

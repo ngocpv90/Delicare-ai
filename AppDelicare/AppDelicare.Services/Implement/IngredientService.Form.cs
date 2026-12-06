@@ -41,7 +41,16 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var db = _unitOfWork.DbContext;
-                var model = new IngredientFormOptionsModel();
+                var model = new IngredientFormOptionsModel
+                {
+                    PrepMode = _rules.Prep.Mode, DefaultHoldHoursPrepped = _rules.Prep.DefaultHoldHoursPrepped, DefaultHoldHoursCooked = _rules.Prep.DefaultHoldHoursCooked,
+                };
+                if (_rules.Prep.Enabled)
+                {
+                    var pdb = _unitOfWork.DbContext;
+                    model.MissingPreppedCount = await pdb.Ingredient.CountAsync(i => !i.IsDeleted && i.RequiresPrep && i.ProcessState == ProcessStates.Raw && i.SourceIngredientId == null
+                        && !pdb.Ingredient.Any(c => !c.IsDeleted && c.SourceIngredientId == i.Id && c.ProcessState == ProcessStates.Prepped));
+                }
                 foreach (var (code, label) in new[] { ("DRY", "Khô / thường"), ("CHILLED", "Mát 0–5 °C"), ("FROZEN", "Đông lạnh ≤ −18 °C") })
                 {
                     var rule = _rules.ReceivingTemp.GetValueOrDefault(code);
