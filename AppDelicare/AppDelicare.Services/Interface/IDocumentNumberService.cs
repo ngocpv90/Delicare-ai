@@ -61,6 +61,8 @@ namespace AppDelicare.Services.Interface
         MaterialRequirement,
         /// <summary>Đơn khách lẻ – <c>BL-YYMMDD-NNNN</c> (RetailOrder.OrderNumber, RETAIL-1).</summary>
         RetailOrder,
+        /// <summary>Phiếu sơ chế – <c>SC-YYMMDD-NNNN</c> (PrepOrder.PrepOrderNumber, SCB-1 / D-161).</summary>
+        PrepOrder,
 
         // ---------- Danh mục (dạng A) ----------
         /// <summary>Khách hàng doanh nghiệp – <c>KHB-NNNNN</c> (Customer.Code, CIF = Code).</summary>

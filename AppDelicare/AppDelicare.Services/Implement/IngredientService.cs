@@ -40,6 +40,7 @@ namespace AppDelicare.Services.Implement
             {
                 DynamicParameters dynamicParameters = new();
                 dynamicParameters.Add("@SearchText", request.SearchText);
+                dynamicParameters.Add("@ProcessState", string.IsNullOrWhiteSpace(request.ProcessState) ? null : request.ProcessState.Trim().ToUpperInvariant());
                 dynamicParameters.Add(ConstantHelper.Page, request.Page);
                 dynamicParameters.Add(ConstantHelper.PageSize, request.PageSize);
                 dynamicParameters.Add(ConstantHelper.SortField, request.SortField);
@@ -150,6 +151,10 @@ namespace AppDelicare.Services.Implement
             // UI-6.20: cột cũ (deprecated) ghi song song.
             insert.CategoryId = insert.IngredientCategoryId;
             insert.BaseUomId = insert.BaseUnitId;
+            if (insert.KitchenHoldHours <= 0) insert.KitchenHoldHours = null;
+            // SCB-1 (D-161 a): tạo tay luôn là mã thô; mã Đã sơ chế / Đã nấu tạo qua lệnh riêng (SCB-1.2).
+            insert.ProcessState = "RAW";
+            insert.SourceIngredientId = null;
             // MA-1.3 (D-63): mã danh mục máy chủ tự sinh (…), bỏ qua giá trị gửi lên; không đổi sau khi cấp.
             insert.Code = await _documentNumberService.NextCodeAsync(DocumentKind.Ingredient);
             _createdCode = insert.Code;
@@ -180,6 +185,7 @@ namespace AppDelicare.Services.Implement
             var update = _mapper.Map(request, exist);
             update.CategoryId = update.IngredientCategoryId;
             update.BaseUomId = update.BaseUnitId;
+            if (request.KitchenHoldHours <= 0) update.KitchenHoldHours = null;
             _unitOfWork.IngredientRepository.Update(update);
             await _unitOfWork.IngredientRepository.CommitAsync(typeSave);
             return string.Empty;
@@ -247,6 +253,11 @@ namespace AppDelicare.Services.Implement
                 return string.Format(ConstantHelper.Message.NotExist, "Tên nguyên liệu").Trim();
             }
             request.Name = request.Name.Trim();
+            // SCB-1 (D-161 h, GAP-SCB-02): giờ giữ tối đa ở kho bếp – 1…720 giờ; gửi ≤ 0 = bỏ (dùng mặc định BusinessRules:Prep).
+            if (request.KitchenHoldHours > 720)
+            {
+                return ConstantHelper.Message.KitchenHoldHoursInvalid;
+            }
             request.IngredientCategoryId ??= exist?.IngredientCategoryId ?? exist?.CategoryId;
             if (request.IngredientCategoryId == null)
             {

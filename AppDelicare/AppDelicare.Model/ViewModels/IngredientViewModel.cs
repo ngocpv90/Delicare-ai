@@ -18,6 +18,10 @@ namespace AppDelicare.Model.ViewModels
 		public int? ShelfLifeDays { get; set; }
 		public decimal? MinimumStock { get; set; }
 		public decimal? SafetyStock { get; set; }
+		public string? ProcessState { get; set; }
+		public Guid? SourceIngredientId { get; set; }
+		public bool RequiresPrep { get; set; }
+		public int? KitchenHoldHours { get; set; }
 		public string? Status { get; set; }
 		public string? Note { get; set; }
 		// T45R: cột bổ sung theo DDL 124 bảng (tools/AppDelicare.CodeGen --merge).

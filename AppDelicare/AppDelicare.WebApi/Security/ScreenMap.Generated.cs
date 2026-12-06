@@ -96,6 +96,8 @@ namespace AppDelicare.WebApi.Security
             ["PatientDetail"] = "dbx-explorer",
             ["Person"] = "adm-person",
             ["Position"] = "adm-position",
+            ["PrepOrder"] = "dbx-explorer",
+            ["PrepOrderLine"] = "dbx-explorer",
             ["PricePolicy"] = "crm-price-policy",
             ["ProductionBatch"] = "prod-batch",
             ["ProductionLine"] = "prod-line",

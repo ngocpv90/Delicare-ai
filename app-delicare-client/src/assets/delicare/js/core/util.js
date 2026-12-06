@@ -158,6 +158,7 @@
   }).forEach(([k, v]) => { if (!UTIL.LABEL[k]) UTIL.LABEL[k] = v; });
   UTIL.LABEL.FormulaDescription = 'Diễn giải công thức'; // RESP-1.6 (D-88): trước hiện "Formula Description"
   UTIL.LABEL.WorkstationKind = 'Loại trạm'; // ORG-LOC-1 (D-159 f): COOKING = Bàn nấu · ATTENDANCE = Điểm chấm công
+  Object.assign(UTIL.LABEL, { ProcessState: 'Dạng nguyên liệu', SourceIngredientId: 'Nguyên liệu gốc', RequiresPrep: 'Cần sơ chế', KitchenHoldHours: 'Giờ giữ tối đa ở kho bếp', SupplierDeclaredQuantity: 'Số lượng trên phiếu NCC', PrepOrderNumber: 'Số phiếu sơ chế', PrepDate: 'Ngày sơ chế', PreppedIngredientId: 'Nguyên liệu đã sơ chế', WastePercent: 'Hao hụt (%)', IsControl: 'Đo đối chứng', ControlNote: 'Lý do bỏ đo đối chứng', OutputLotId: 'Lô đã sơ chế' }); // SCB-1 (D-161)
   UTIL.LABEL.Icon = 'Biểu tượng'; // UI-6.10: ghi đè nhãn cũ "Icon"
   UTIL.colLabel = c => UTIL.LABEL[c] || c.replace(/([a-z])([A-Z])/g, '$1 $2');
   window.UTIL = UTIL;

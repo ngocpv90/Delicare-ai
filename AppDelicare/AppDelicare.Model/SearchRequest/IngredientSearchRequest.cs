@@ -11,5 +11,7 @@ namespace AppDelicare.Model.SearchRequest
 		public string? Name { get; set; }
 		public bool IsExpiryManaged { get; set; }
 		public string? Status { get; set; }
+		/// <summary>SCB-1.2: lọc theo dạng RAW / PREPPED / COOKED (trống = mọi dạng).</summary>
+		public string? ProcessState { get; set; }
 	}
 }

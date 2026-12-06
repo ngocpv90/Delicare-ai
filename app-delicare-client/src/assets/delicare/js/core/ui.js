@@ -37,7 +37,8 @@
     Added: 'Thêm', Modified: 'Sửa', Deleted: 'Xóa', Download: 'Tải xuống', Login: 'Đăng nhập', Logout: 'Đăng xuất',
     RoleSaveMany: 'Đổi quyền', ResignScheduled: 'Hẹn nghỉ việc', ResignCancelled: 'Hủy hẹn nghỉ việc', Resign: 'Nghỉ việc', ConfirmValid: 'Xác nhận hợp lệ', StatusChange: 'Đổi trạng thái', // UI-6.48 (hồi quy UI-6.49): mã hành động nhật ký mới
     Inbound: 'Đến', Outbound: 'Đi', IN: 'Đến', OUT: 'Đi', true: 'Có', false: 'Không',
-    Denied: 'Bị từ chối', Recorded: 'Đã ghi nhận', // AI-2 / AI-4 (D-133): nhật ký agent – bị từ chối quyền / sự cố gấp đã ghi (chưa đẩy Hermes)
+    Denied: 'Bị từ chối', Recorded: 'Đã ghi nhận', RAW: 'Thô', PREPPED: 'Đã sơ chế', COOKED: 'Đã nấu', MEASURE: 'Chỉ đo hao hụt', FULL: 'Đầy đủ', // SCB-1 (D-161): dạng nguyên liệu / chế độ phiếu sơ chế
+    // AI-2 / AI-4 (D-133): nhật ký agent – bị từ chối quyền / sự cố gấp đã ghi (chưa đẩy Hermes)
   };
   // UI-6.10 (D-88): Active / Inactive một cách gọi duy nhất – bỏ biến thể cũ của danh mục (Hoạt động, Đang áp dụng, Ngừng, Không hoạt động).
   const UNIFY = { Active: ['Hoạt động', 'Đang áp dụng', 'Active'], Inactive: ['Ngừng', 'Không hoạt động', 'Ngừng áp dụng', 'Inactive'] };

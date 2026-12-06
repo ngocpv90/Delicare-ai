@@ -12,6 +12,7 @@ CREATE OR ALTER PROCEDURE [dbo].[uspIngredient_GetAll] (
 	, @CompanyId UNIQUEIDENTIFIER = NULL
 	, @IngredientCategoryId UNIQUEIDENTIFIER = NULL
 	, @BaseUnitId UNIQUEIDENTIFIER = NULL
+	, @ProcessState VARCHAR(20) = NULL -- SCB-1.2 (GAP-SCB-01): RAW / PREPPED / COOKED; CodeGen chạy lại phải giữ
 	, @Page INT = 1
 	, @PageSize INT = 10
 	, @SortField NVARCHAR(100) = NULL
@@ -51,6 +52,10 @@ BEGIN
 			, t.[IsExpiryManaged]
 			, t.[MinimumStock]
 			, t.[SafetyStock]
+			, t.[ProcessState]
+			, t.[SourceIngredientId]
+			, t.[RequiresPrep]
+			, t.[KitchenHoldHours]
 			, t.[CreatedDate]
 		FROM [dbo].[Ingredient] AS t
 		LEFT JOIN [dbo].[Company] AS j1 ON j1.[Id] = t.[CompanyId]
@@ -64,6 +69,7 @@ BEGIN
 			AND (@CompanyId IS NULL OR t.[CompanyId] = @CompanyId)
 			AND (@IngredientCategoryId IS NULL OR t.[IngredientCategoryId] = @IngredientCategoryId)
 			AND (@BaseUnitId IS NULL OR t.[BaseUnitId] = @BaseUnitId)
+			AND (ISNULL(@ProcessState, '') = '' OR t.[ProcessState] = @ProcessState)
 			AND t.IsDeleted = 0
 	),
 	TempCount (TotalRow) AS (SELECT COUNT(*) FROM TempResult)

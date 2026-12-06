@@ -176,6 +176,10 @@ namespace AppDelicare.Data.Repositories
         public IPersonRepository PersonRepository => _PersonRepository ??= new PersonRepository(this);
         private IPositionRepository? _PositionRepository;
         public IPositionRepository PositionRepository => _PositionRepository ??= new PositionRepository(this);
+        private IPrepOrderRepository? _PrepOrderRepository;
+        public IPrepOrderRepository PrepOrderRepository => _PrepOrderRepository ??= new PrepOrderRepository(this);
+        private IPrepOrderLineRepository? _PrepOrderLineRepository;
+        public IPrepOrderLineRepository PrepOrderLineRepository => _PrepOrderLineRepository ??= new PrepOrderLineRepository(this);
         private IPricePolicyRepository? _PricePolicyRepository;
         public IPricePolicyRepository PricePolicyRepository => _PricePolicyRepository ??= new PricePolicyRepository(this);
         private IProductionBatchRepository? _ProductionBatchRepository;

@@ -54,7 +54,7 @@ namespace AppDelicare.Messaging.Options
 
         public static readonly IReadOnlyList<string> DefaultCodePrefixes = [
             // Chứng từ (dạng B) – D-63.
-            "DH", "HD", "NU", "DM", "MH", "PO", "PN", "PX", "KK", "GD", "LO", "KS", "LS", "ME", "DG", "GH", "CX", "VS", "PA", "XN", "DN", "DC", "QC", "MR",
+            "DH", "HD", "NU", "DM", "MH", "PO", "PN", "PX", "KK", "GD", "LO", "KS", "LS", "ME", "DG", "GH", "CX", "VS", "PA", "XN", "DN", "DC", "QC", "MR", "BL", "SC",
             // Danh mục (dạng A) – D-63.
             "KHB", "KHC", "NC", "NL", "MA", "KO", "XE", "NV", "DP", "BG",
             // Trước D-63 (chứng từ cũ giữ số).
