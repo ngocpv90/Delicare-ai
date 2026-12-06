@@ -29,5 +29,8 @@ namespace AppDelicare.Model.Entity
         public DateTime? ManufactureDate { get; set; }
         public DateTime? ExpiryDate { get; set; }
         public string? QualityStatus { get; set; }
+        /// <summary>GAP-SCB-07 (D-161 h – anh duyệt, migration 20261206_01): số trên phiếu giao NCC (điểm cân A). CodeGen chạy lại từ DDL chuẩn phải giữ.</summary>
+        [Column(TypeName = "decimal(18,4)")]
+        public decimal? SupplierDeclaredQuantity { get; set; }
     }
 }

@@ -223,6 +223,12 @@ namespace AppDelicare.Model.Model
         public List<IngredientStorageOptionModel> ListStorageType { get; set; } = [];
         public List<UomEdgeModel> ListConversion { get; set; } = [];
         public List<IngredientWarehousePolicyModel> ListWarehousePolicy { get; set; } = [];
+        /// <summary>SCB-1.2 (D-161 k): chế độ sơ chế của bản cài (OFF / MEASURE / FULL) + giờ giữ kho bếp mặc định – form hiện khối "Sơ chế & kho bếp".</summary>
+        public string PrepMode { get; set; } = "OFF";
+        public int DefaultHoldHoursPrepped { get; set; }
+        public int DefaultHoldHoursCooked { get; set; }
+        /// <summary>Số nguyên liệu thô Cần sơ chế chưa có mã Đã sơ chế (nút "Tạo mã sơ chế").</summary>
+        public int MissingPreppedCount { get; set; }
     }
 
     public class IngredientStorageOptionModel

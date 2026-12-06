@@ -103,6 +103,14 @@
     const pref = {}; Store.rows('SupplierMaterial').filter(m => m.IsPreferred && m.Status !== 'Inactive').forEach(m => { pref[m.IngredientId] = m.SupplierId; });
     const priced = new Set(Store.rows('SupplierMaterial').filter(m => m.Status !== 'Inactive' && +m.UnitPrice > 0).map(m => m.IngredientId));
     const all = Store.rows('Ingredient'), act = all.filter(r => r.Status !== 'Inactive');
+    // SCB-1.2 (D-161 a): lọc theo dạng Thô / Đã sơ chế / Đã nấu (chỉ hiện khi đã có mã dạng con) + cột Dạng; nút Tạo mã sơ chế khi bản cài bật sơ chế.
+    const psOf = r => String(r.ProcessState || 'RAW').toUpperCase();
+    const psCount = {}; all.forEach(r => { psCount[psOf(r)] = (psCount[psOf(r)] || 0) + 1; });
+    const multi = Object.keys(psCount).some(k => k !== 'RAW'), anyPrep = multi || all.some(r => r.RequiresPrep);
+    if (!multi) APP._ingPs = '';
+    const ps = APP._ingPs || '';
+    const psChips = multi ? '<div class="row-flex mb" data-psrow><span class="small muted">Dạng nguyên liệu:</span>' + [['', 'Tất cả', all.length], ['RAW', 'Thô'], ['PREPPED', 'Đã sơ chế'], ['COOKED', 'Đã nấu']]
+      .filter(c => c[0] === '' || psCount[c[0]]).map(c => `<button class="chip${ps === c[0] ? ' active' : ''}" data-ps="${c[0]}">${esc(c[1])} · ${U.num(c[2] !== undefined ? c[2] : psCount[c[0]])}</button>`).join('') + '</div>' : '';
     const kpis = UI.kpis([
       UI.kpi('Nguyên liệu đang dùng', U.num(act.length), '', 'package', 'green'),
       UI.kpi('Chưa có giá NCC', U.num(act.filter(r => !priced.has(r.Id)).length), 'bảng giá nhà cung cấp', 'calc', 'orange'),
@@ -110,14 +118,23 @@
       UI.kpi('Nhóm nguyên liệu', U.num(Store.rows('IngredientCategorie').filter(c => c.Status !== 'Inactive').length), 'đang dùng', 'clipboard', 'blue'),
     ]);
     APP.groupList(el, f, {
-      top: '<div class="notice info mb">' + I('help') + '<div>Danh mục nguyên liệu theo nhóm. Nhóm quản lý ngay ở cột trái – không còn mục menu "Nhóm nguyên liệu" riêng.</div></div>' + kpis,
+      top: '<div class="notice info mb">' + I('help') + '<div>Danh mục nguyên liệu theo nhóm. Nhóm quản lý ngay ở cột trái – không còn mục menu "Nhóm nguyên liệu" riêng.</div></div>' + kpis + psChips + '<div data-prepbtn></div>',
+      rows: ps ? () => Store.rows('Ingredient').filter(r => psOf(r) === ps) : undefined,
       kpis: '',
       cols: [{ k: 'Code', label: 'Mã' }, { k: 'Name', label: 'Nguyên liệu' }, { k: 'IngredientCategoryId', label: 'Nhóm' }, { k: 'BaseUnitId', label: 'ĐVT kho' },
         { k: 'StorageType', label: 'Bảo quản', render: r => { const t = ST_TAG[String(r.StorageType || '').toUpperCase()]; return t ? UI.tag(t[0], t[1]) : '<span class="muted">–</span>'; } },
+        ...(anyPrep ? [{ k: 'ProcessState', label: 'Dạng', render: r => (psOf(r) !== 'RAW' ? UI.tag(UI.statusVi('Ingredient', 'ProcessState', psOf(r)) || psOf(r), 'purple') : r.RequiresPrep ? UI.tag('Thô · cần sơ chế', 'blue') : '<span class="muted">Thô</span>') }] : []),
         { k: 'ShelfLifeDays', label: 'Hạn dùng', num: true, render: r => (r.ShelfLifeDays ? U.num(r.ShelfLifeDays) + ' ngày' : '–') },
         { k: 'x', label: 'NCC ưu tiên', col: false, nosort: true, render: r => (pref[r.Id] ? esc(Store.label('Supplier', pref[r.Id])) : '<span class="muted">–</span>') }, { k: 'Status', label: 'Trạng thái' }],
     }, { fields: ['IngredientCategoryId', 'CategoryId'], api: 'IngredientCategory/GetWithCount', ctl: 'IngredientCategory', table: 'IngredientCategorie', screen: 'scm-ingredient', label: 'Nhóm nguyên liệu', itemLabel: 'nguyên liệu',
       title: id => Store.query('Ingredient/GetCategoryDefaults', { categoryId: id }).then(x => { const d = x.ok && x.data; if (!d || !d.sampleCount) return ''; const t = ST_TAG[d.storageType]; return 'thường bảo quản ' + (t ? t[0] : '–') + (d.baseUnitId ? ', đơn vị ' + Store.label('UnitMeasure', d.baseUnitId) : ''); }) });
+    el.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => { APP._ingPs = b.dataset.ps; APP.refresh(); });
+    if (Store.perm(f.id).add !== false) Store.query('Ingredient/GetFormOptions', {}).then(x => {
+      const d = x && x.ok && x.data, box = el.querySelector('[data-prepbtn]');
+      if (!d || !box || !box.isConnected || !d.prepMode || d.prepMode === 'OFF' || !d.missingPreppedCount) return;
+      box.innerHTML = `<div class="notice warn mb">${I('alert')}<div>${U.num(d.missingPreppedCount)} nguyên liệu thô cần sơ chế chưa có mã dạng Đã sơ chế. <button class="btn sm primary" data-mkprep>${I('plus')} Tạo mã sơ chế (${U.num(d.missingPreppedCount)})</button></div></div>`;
+      box.querySelector('[data-mkprep]').onclick = ev => { ev.target.disabled = true; Store.act('Ingredient/CreatePreppedForms', { form: {}, tables: ['Ingredient'] }).then(r => { if (r.ok) UI.toast(esc((r.res && r.res.responseMessage) || 'Đã tạo mã sơ chế'), 'ok'); APP.refresh(); }); };
+    });
     if (!APP._smLoaded) { APP._smLoaded = true; Promise.all(['SupplierMaterial', 'Supplier', 'IngredientCategorie'].map(t => Store.ensure(t))).then(() => { if (APP.current === 'scm-ingredient') APP.refresh(); }); }
   });
 

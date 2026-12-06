@@ -323,6 +323,12 @@
             public static readonly string YieldPercentRange = "Tỷ lệ thu hồi phải trong (0, 100]";
             public static readonly string StandardWasteRange = "Tỷ lệ hao hụt chuẩn phải trong [0, 100)";
             public static readonly string IngredientCategoryRequired = "Chọn nhóm nguyên liệu trong danh mục";
+            public static readonly string IngredientFormCreated = "Đã tạo mã {0}";
+            public static readonly string IngredientFormExists = "Nguyên liệu đã có dạng này – mở mã đang có";
+            public static readonly string IngredientFormStateInvalid = "Chọn dạng cần tạo: Đã sơ chế hoặc Đã nấu";
+            public static readonly string IngredientFormRootInvalid = "Chỉ tạo dạng sơ chế / đã nấu từ nguyên liệu thô (mã gốc)";
+            public static readonly string IngredientPreppedFormsCreated = "Đã tạo {0} mã nguyên liệu dạng sơ chế";
+            public static readonly string KitchenHoldHoursInvalid = "Giờ giữ tối đa ở kho bếp phải từ 1 đến 720 giờ";
             public static readonly string IngredientBaseUnitRequired = "Chọn đơn vị kho của nguyên liệu";
             public static readonly string IngredientStorageTypeInvalid = "Loại bảo quản phải là Khô / thường, Mát 0–5 °C hoặc Đông lạnh ≤ −18 °C";
             public static readonly string IngredientUnitNotConvertible = "Đơn vị {0} chưa quy đổi được về đơn vị kho – chọn đơn vị khác hoặc tạo đơn vị đóng gói";

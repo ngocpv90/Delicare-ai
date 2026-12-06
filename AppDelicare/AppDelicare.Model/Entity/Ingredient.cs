@@ -41,5 +41,15 @@ namespace AppDelicare.Model.Entity
         public decimal? MinimumStock { get; set; }
         [Column(TypeName = "decimal(18,4)")]
         public decimal? SafetyStock { get; set; }
+        /// <summary>GAP-SCB-01 (D-161 a – anh duyệt, migration 20261206_01): RAW = Thô · PREPPED = Đã sơ chế · COOKED = Đã nấu. CodeGen chạy lại từ DDL chuẩn phải giữ.</summary>
+        [Required]
+        [MaxLength(20)]
+        public string? ProcessState { get; set; } = "RAW";
+        /// <summary>GAP-SCB-01: mã gốc (RAW) của dạng sơ chế / đã nấu; null = mã gốc.</summary>
+        public Guid? SourceIngredientId { get; set; }
+        /// <summary>GAP-SCB-02: nguyên liệu cần qua phiếu sơ chế trước khi dùng cho mẻ.</summary>
+        public bool RequiresPrep { get; set; }
+        /// <summary>GAP-SCB-02: số giờ giữ tối đa ở kho bảo quản bếp (null = không giới hạn).</summary>
+        public int? KitchenHoldHours { get; set; }
     }
 }

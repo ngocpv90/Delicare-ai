@@ -60,6 +60,8 @@ namespace AppDelicare.Services.Implement
             [DocumentKind.MaterialRequirement] = new("MR", 3, false, [new(typeof(MaterialRequirement), ["RequirementNo"])]),
             // RETAIL-1: đơn khách lẻ (trang web / điện thoại / Zalo) – tách đơn doanh nghiệp DH-.
             [DocumentKind.RetailOrder] = new("BL", 4, false, [new(typeof(RetailOrder), ["OrderNumber"])]),
+            // SCB-1 (D-161 a, GAP-SCB-03): phiếu sơ chế (bếp sơ chế – kg trước / sau, hao hụt).
+            [DocumentKind.PrepOrder] = new("SC", 4, false, [new(typeof(PrepOrder), ["PrepOrderNumber"])]),
 
             // ---------- Danh mục (dạng A) ----------
             // KHB / KHC dùng chung cột Customer.Code nhưng đếm riêng theo tiền tố (mã gốc khác nhau).

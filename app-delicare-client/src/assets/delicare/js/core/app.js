@@ -189,7 +189,8 @@
     // Chế độ API có kết quả chuông: số chờ duyệt = cảnh báo APPROVAL_PENDING (đúng hộp duyệt của người đăng nhập), không cần tải bảng ApprovalRequest.
     const pendAlert = live.alerts && list.find(a => a.code === 'APPROVAL_PENDING');
     // APR-1.1: số trên mục "Phê duyệt" = số Chờ tôi duyệt (ApprovalRequest/GetMyPending – modules/hr.js, làm mới 30 giây) khi đã có.
-    const n = APP.aprCount != null ? APP.aprCount : live.alerts ? (pendAlert ? pendAlert.n : 0) : Store.rows('ApprovalRequest').filter(a => ['Pending', 'InProgress'].includes(a.RequestStatus)).length;
+    // SCB-1.2: chế độ API chưa có kết quả chuông → 0 (không tải bảng ApprovalRequest – vai trò không có quyền duyệt bị 403 ở lượt vẽ đầu).
+    const n = APP.aprCount != null ? APP.aprCount : live.alerts ? (pendAlert ? pendAlert.n : 0) : Store.isLive ? 0 : Store.rows('ApprovalRequest').filter(a => ['Pending', 'InProgress'].includes(a.RequestStatus)).length;
     const c = document.getElementById('inboxCount'); if (c) { c.textContent = n; c.style.display = n ? '' : 'none'; }
     const nc = document.getElementById('notifyCount'); if (nc) nc.textContent = live.alerts ? list.reduce((s, a) => s + (a.n || 0), 0) : list.length;
   }

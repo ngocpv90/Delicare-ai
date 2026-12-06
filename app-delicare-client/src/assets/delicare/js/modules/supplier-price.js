@@ -20,7 +20,7 @@
       clearTimeout(t); const q = inp.value.trim();
       if (map[q]) return onPick(map[q]);
       if (q.length < 2) return;
-      t = setTimeout(() => Store.query(api, { SearchText: q, Page: 1, PageSize: 20 }).then(x => { map = {}; (x.list || []).forEach(r => { map[label(r)] = r; }); dl.innerHTML = Object.keys(map).map(k => `<option value="${esc(k)}">`).join(''); }), 250);
+      t = setTimeout(() => Store.query(api, Object.assign({ SearchText: q, Page: 1, PageSize: 20 }, api === 'Ingredient/GetAll' ? { ProcessState: 'RAW' } : {}) /* SCB-1.2: chỉ mã thô có giá NCC */).then(x => { map = {}; (x.list || []).forEach(r => { map[label(r)] = r; }); dl.innerHTML = Object.keys(map).map(k => `<option value="${esc(k)}">`).join(''); }), 250);
     };
   };
   function priceForm(row, opt = {}) {

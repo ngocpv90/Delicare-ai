@@ -24,5 +24,11 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AppDelicare.Model.Model.IngredientFormOptionsModel>> GetFormOptions(Guid? id);
         /// <summary>UI-6.21 (D-102): gợi ý loại bảo quản + đơn vị kho theo nhóm.</summary>
         public Task<IResult<AppDelicare.Model.Model.IngredientCategoryDefaultsModel>> GetCategoryDefaults(Guid categoryId);
+        /// <summary>SCB-1.2 (D-161 a): chuỗi dạng Thô → Đã sơ chế → Đã nấu.</summary>
+        public Task<IResult<IngredientFormsModel>> GetForms(Guid id);
+        /// <summary>SCB-1.2: tạo mã dạng Đã sơ chế / Đã nấu (đã có thì trả mã đang có).</summary>
+        public Task<IResult<Guid>> CreateForm(IngredientCreateFormRequest request);
+        /// <summary>SCB-1.2: tạo mã Đã sơ chế cho mọi nguyên liệu Cần sơ chế chưa có (chạy lại = 0).</summary>
+        public Task<IResult<int>> CreatePreppedForms();
     }
 }

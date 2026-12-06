@@ -313,7 +313,7 @@
       const g = o.ingredient || {};
       return {
         title: g.name || '', no: g.code, avatarCls: 'ind',
-        tags: [g.status ? UI.badge(g.status, 'Ingredient', 'Status') : '', o.belowMinimum ? UI.tag('Dưới tồn tối thiểu', 'red') : '', o.expiringLotCount ? UI.tag(`${o.expiringLotCount} lô sắp hết hạn`, 'orange') : ''],
+        tags: [g.status ? UI.badge(g.status, 'Ingredient', 'Status') : '', g.processState && g.processState !== 'RAW' ? UI.tag(UI.statusVi('Ingredient', 'ProcessState', g.processState) || g.processState, 'purple') : '', g.requiresPrep ? UI.tag('Cần sơ chế', 'blue') : '', o.belowMinimum ? UI.tag('Dưới tồn tối thiểu', 'red') : '', o.expiringLotCount ? UI.tag(`${o.expiringLotCount} lô sắp hết hạn`, 'orange') : ''],
         meta: [esc(g.code || ''), esc(o.categoryName || ''), o.baseUnitName && esc('ĐVT ' + o.baseUnitName), g.storageType && esc(UI.statusVi('Ingredient', 'StorageType', g.storageType) || g.storageType), o.preferredSupplierName && esc('NCC ưu tiên: ' + o.preferredSupplierName)],
         buttons: [
           { act: 'edit', icon: 'edit', label: 'Sửa', ok: D.can('scm-ingredient', 'edit'), primary: true },
@@ -337,6 +337,8 @@
         + D.block('Lô còn tồn (FEFO)', lots.length ? lotTable(lots) : '<div class="muted small">Không còn lô tồn kho.</div>'));
     },
     tabs: [
+      // SCB-1.2 (D-161 a – mockup M1): chuỗi dạng Thô → Đã sơ chế → Đã nấu + cài đặt sơ chế / kho bếp + công thức dùng dạng sơ chế.
+      { label: 'Dạng & sơ chế', render: (box, o) => formsTab(box, (o.ingredient || {}).id) },
       { label: 'Lô', screen: 'scm-lot', render: (box, o) => { box.innerHTML = lotTable(o.listLot || []); } },
       { label: 'Giao dịch kho', screen: 'scm-inv-txn', render: (box, o) => { const t = o.listTransaction || []; box.innerHTML = t.length ? txTable(t) : '<div class="muted small">Chưa có giao dịch kho.</div>'; } },
       { label: 'Giá & nhà cung cấp', render: (box, o) => {
@@ -363,6 +365,42 @@
       else if (act === 'lots') APP.go('scm-lot');
     },
   });
+  const FORM_HEAD = { RAW: 'Thô – mua vào', PREPPED: 'Đã sơ chế – công thức dùng', COOKED: 'Đã nấu – chỉ khi dư' };
+  function formsTab(box, id) {
+    box.innerHTML = '<div class="muted small">Đang tải…</div>';
+    Store.query('Ingredient/GetForms', { id }).then(x => {
+      if (!box.isConnected) return;
+      if (!x.ok || !x.data) { box.innerHTML = '<div class="muted small">' + esc(x.message || 'Không tải được dạng nguyên liệu') + '</div>'; return; }
+      const d = x.data, canAdd = D.can('scm-ingredient', 'add'), hours = h => (has(h) ? U.num(h) + ' giờ' : '');
+      const card = f => {
+        const cur = f.id && f.id === d.currentId;
+        const body = f.id
+          ? `<div class="if-fc-name">${f.id === d.currentId ? esc(f.name || '') : link('Ingredient', f.id, f.name)}</div><div class="small muted">${esc(f.code || '')}${f.status === 'Inactive' ? ' · ' + esc(UI.statusVi('Ingredient', 'Status', 'Inactive')) : ''}</div>
+            <div class="if-fc-kv"><span>Tồn (mọi kho)</span><b>${q3(f.onHandQuantity)} ${esc(f.unitName || '')}</b></div>
+            ${f.processState === 'PREPPED' ? `<div class="if-fc-kv"><span>Hao hụt sơ chế TB 30 ngày</span><b>${has(f.avgWastePercent30) ? U.num(f.avgWastePercent30, 1) + ' %' : '–'}</b></div><div class="small muted">${f.prepCount30 ? U.num(f.prepCount30) + ' phiếu sơ chế' : 'Chưa có phiếu sơ chế trong 30 ngày'}</div>${has(f.realUnitCost30) ? `<div class="if-fc-kv"><span>Giá thực sau sơ chế</span><b>${U.money(f.realUnitCost30)}/${esc(f.unitName || 'kg')}</b></div>` : ''}` : ''}
+            ${f.processState !== 'RAW' ? `<div class="if-fc-kv"><span>Giờ giữ ở kho bếp</span><b>${hours(f.kitchenHoldHours) || 'Mặc định ' + hours(f.processState === 'COOKED' ? d.defaultHoldHoursCooked : d.defaultHoldHoursPrepped)}</b></div>` : ''}`
+          : `<div class="muted small mb">Chưa có mã ${esc((f.processStateName || '').toLowerCase())}.</div>${canAdd ? `<button class="btn sm" data-mkform="${esc(f.processState)}">${I('plus')} Tạo mã ${esc((f.processStateName || '').toLowerCase())}</button>` : ''}`;
+        return `<div class="if-fc${cur ? ' cur' : ''}${f.id ? '' : ' none'}"><div class="if-fc-h">${esc(FORM_HEAD[f.processState] || f.processStateName || '')}</div>${body}</div>`;
+      };
+      const mode = { OFF: 'Chưa bật (chỉ cài đặt trước)', MEASURE: 'Chỉ đo hao hụt (chưa tách tồn)', FULL: 'Đầy đủ (tách tồn thô / sơ chế)' }[d.prepMode] || d.prepMode;
+      const rec = d.listRecipe || [];
+      box.innerHTML = D.block('Chuỗi dạng nguyên liệu', `<div class="if-forms">${(d.listForm || []).map(card).join('<div class="if-fa" aria-hidden="true">→</div>')}</div>`)
+        + D.split(
+          D.block('Cài đặt sơ chế & kho bếp', D.kv([['Cần sơ chế trước khi nấu', d.requiresPrep ? 'Có' : 'Không'], ['Giờ giữ kho bếp – dạng sơ chế', hours(d.preppedHoldHours) || 'Mặc định ' + hours(d.defaultHoldHoursPrepped)],
+            ['Giờ giữ kho bếp – dạng đã nấu', hours(d.cookedHoldHours) || 'Mặc định ' + hours(d.defaultHoldHoursCooked)], ['Quản lý sơ chế của hệ thống', esc(mode)]])),
+          D.block('Công thức dùng dạng sơ chế', rec.length ? D.table(rec, [
+            { label: 'Món', html: r => link('Dishe', r.dishId, r.dishName) },
+            { label: 'Định mức', num: true, html: r => q3(r.quantity) + ' ' + esc(r.unitName || '') },
+            { label: 'Phiên bản', html: r => esc(r.versionCode || '') },
+          ]) : '<div class="muted small">Chưa có công thức đang dùng dạng sơ chế – bếp trưởng rà định mức theo hàng đã sơ chế (R1).</div>'));
+      box.querySelectorAll('[data-mkform]').forEach(b => b.onclick = () => {
+        b.disabled = true; APP._wantTab = 'Dạng & sơ chế'; APP._wantTabAt = Date.now(); // trang vẽ lại sau khi tải lại bảng Ingredient → mở lại đúng tab
+        Store.act('Ingredient/CreateForm', { form: { Id: d.rootId, ProcessState: b.dataset.mkform }, tables: ['Ingredient'] }).then(r => {
+          b.disabled = false; if (!r.ok) return; UI.toast(esc((r.res && r.res.responseMessage) || 'Đã tạo mã'), 'ok'); formsTab(box, id);
+        });
+      });
+    });
+  }
   function lotTable(rows) {
     return D.table(rows, [
       { label: 'Số lô', html: l => `<b>${link('MaterialLot', l.id, l.lotNumber)}</b>` },

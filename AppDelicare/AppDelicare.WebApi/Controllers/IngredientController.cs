@@ -142,6 +142,51 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>SCB-1.2 (D-161 a): chuỗi dạng nguyên liệu Thô → Đã sơ chế → Đã nấu (tồn, hao hụt sơ chế TB 30 ngày, công thức dùng dạng sơ chế). Quyền Xem.</summary>
+        [HttpGet("GetForms")]
+        public async Task<IActionResult> GetForms(Guid id)
+        {
+            try
+            {
+                return Ok(await _service.GetForms(id));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetForms: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>SCB-1.2: tạo mã dạng Đã sơ chế / Đã nấu từ mã gốc (đã có thì trả mã đang có). Quyền Thêm (Create* → Add).</summary>
+        [HttpPost("CreateForm")]
+        public async Task<IActionResult> CreateForm([FromForm] AppDelicare.Model.Request.Custom.IngredientCreateFormRequest request)
+        {
+            try
+            {
+                return Ok(await _service.CreateForm(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " CreateForm: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>SCB-1.2: tạo mã Đã sơ chế cho mọi nguyên liệu Cần sơ chế chưa có (chạy lại = 0). Quyền Thêm.</summary>
+        [HttpPost("CreatePreppedForms")]
+        public async Task<IActionResult> CreatePreppedForms()
+        {
+            try
+            {
+                return Ok(await _service.CreatePreppedForms());
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " CreatePreppedForms: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>UI-6 (D-80): trang chi tiết toàn màn – quyền Xem scm-ingredient (PermissionConvention: Get* = Xem).</summary>
         [HttpGet("GetOverview")]
         public async Task<IActionResult> GetOverview(Guid id)
