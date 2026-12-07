@@ -69,6 +69,12 @@ namespace AppDelicare.Model.Model
         public decimal? TempConditionalMax { get; set; }
         public decimal Ordered { get; set; }
         public decimal Remaining { get; set; }
+        /// <summary>SCB-1.3: phần còn phải nhận của các đơn đã đến hẹn (ngày hẹn ≤ hôm nay hoặc chưa hẹn) – nhận ít hơn số này = giao thiếu.</summary>
+        public decimal DueRemaining { get; set; }
+        /// <summary>SCB-1.3 (D-163 c #6): kho nhận mặc định theo kiểu bảo quản (BusinessRules:ReceivingWarehouseByStorage → loại / tên kho).</summary>
+        public Guid? DefaultWarehouseId { get; set; }
+        /// <summary>SCB-1.3: nguyên liệu thô có đánh dấu Cần sơ chế (nút Giao sơ chế sau khi nhập kho – khi bật Prep:Mode).</summary>
+        public bool RequiresPrep { get; set; }
         /// <summary>Dòng đơn mua – đơn cũ trước.</summary>
         public List<ReceivingPartModel> ListPart { get; set; } = [];
     }
@@ -93,7 +99,28 @@ namespace AppDelicare.Model.Model
         public int PostedCount { get; set; }
         public int QcPendingCount { get; set; }
         public int IssueCount { get; set; }
+        /// <summary>SCB-1.3: sự cố NCC đã lập trong lần nhận (chất lượng / nhiệt độ / giao thiếu) – FE chỉ báo "đã lập sự cố" theo danh sách này.</summary>
+        public List<ReceivingIssueModel> ListIssue { get; set; } = [];
+        /// <summary>SCB-1.3: bản cài bật sơ chế (Prep:Mode ≠ OFF) và có dòng Cần sơ chế đã nhập kho → FE gợi ý "Giao sơ chế".</summary>
+        public bool PrepSuggested { get; set; }
         public List<string> ListWarning { get; set; } = [];
+    }
+
+    public sealed class ReceivingIssueModel
+    {
+        public Guid Id { get; set; }
+        public string? IssueType { get; set; }
+        public string? IssueTypeName { get; set; }
+        public Guid? GoodsReceiptId { get; set; }
+        public string? PurchaseOrderNumber { get; set; }
+    }
+
+    /// <summary>SCB-1.3: kết quả giao sơ chế từ phiếu nhập.</summary>
+    public sealed class PrepSendResultModel
+    {
+        public int LineCount { get; set; }
+        public List<Guid> ListPrepOrderId { get; set; } = [];
+        public List<string> ListPrepOrderNumber { get; set; } = [];
     }
 
     /// <summary>Excel "Phiếu giao hàng" NCC tải lên → dòng điền form (không lưu tệp).</summary>
@@ -132,6 +159,10 @@ namespace AppDelicare.Model.Request.Custom
         public string? Packaging { get; set; }
         public string? Remark { get; set; }
         public bool? NoThawConfirmed { get; set; }
+        /// <summary>SCB-1.3 (D-161 h – điểm A): số trên phiếu giao NCC (tùy chọn) – chia về từng đơn theo tỷ lệ số nhận.</summary>
+        public decimal? SupplierDeclaredQuantity { get; set; }
+        /// <summary>SCB-1.3 (D-163 c #6): kho nhận của dòng (trống = kho chung của form). Mặc định FE = kho theo kiểu bảo quản (ReceivingLineModel.DefaultWarehouseId).</summary>
+        public Guid? WarehouseId { get; set; }
     }
 
     public sealed class GoodsReceiptCreateManyRequest
@@ -145,6 +176,11 @@ namespace AppDelicare.Model.Request.Custom
         public string? Note { get; set; }
         /// <summary>true = kết luận kiểm tra ngay (QA tại cửa kho – quyền Duyệt qc-inspection); false = gửi QA như UI-6.29.</summary>
         public bool Conclude { get; set; }
+        /// <summary>
+        /// SCB-1.3 (D-163 c #24): nhận ít hơn số còn phải nhận của đơn đã đến hẹn → <c>TOP_UP</c> (chờ NCC giao bù – đơn còn mở) hoặc <c>CLOSE</c> (đóng phần thiếu:
+        /// đơn mua tự Đóng khi các phiếu của đơn đã ghi sổ). Cả hai đều lập sự cố NCC "Giao thiếu". Trống = TOP_UP.
+        /// </summary>
+        public string? ShortDecision { get; set; }
         public List<ReceivingLineInput> ListLine { get; set; } = [];
     }
 }

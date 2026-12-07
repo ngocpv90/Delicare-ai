@@ -109,9 +109,10 @@
           };
           const conclude = (inspectionId, rows, grlOf) => Store.act('QcInspection/Conclude', { json: { id: inspectionId, note: null, listLine: rows.map(x => ({ goodsReceiptLineId: grlOf(x), result: x.res, temperature: x.temp, appearance: x.app, packaging: x.pack, remark: x.rm || null, acceptedQuantity: x.res === 'DAT_MOT_PHAN' ? x.aq : null, noThawConfirmed: x.nt || null })) }, tables: PUR_TABLES });
           const report = (r, sentToQa) => {
-            const data = r.data || {}, g = data.goodsReceipt || {}, w = data.listWarning || [], rej = (data.listLine || []).some(l => l.qualityStatus === 'KHONG_DAT');
+            // SCB-1.3 (D-163 d #7): chỉ báo "đã lập sự cố" khi máy chủ trả sự cố (listIssue / supplierIssueId), không đoán theo dòng Không đạt.
+            const data = r.data || {}, g = data.goodsReceipt || {}, w = data.listWarning || [], iss = data.listIssue || [], rej = iss.length > 0 || !!data.supplierIssueId;
             const msg = g.status === 'Posted' || g.Status === 'Posted' ? 'Đã nhập kho – lập lô, cập nhật đơn mua' : sentToQa ? 'Đã gửi QA – phiếu chờ kết luận ở Phê duyệt › Kiểm tra hàng nhập' : 'Đã kết luận kiểm tra';
-            UI.toast(msg + (rej ? '<br>Dòng không đạt → đã lập sự cố nhà cung cấp' : '') + (w.length ? '<br><span class="small">' + w.map(esc).join('<br>') + '</span>' : ''), w.length || rej ? 'warn' : 'ok');
+            UI.toast(msg + (rej ? '<br>Đã lập sự cố nhà cung cấp' + (iss.length ? ': ' + iss.map(i => esc(i.issueTypeName || i.issueType || '')).join(', ') : '') : '') + (w.length ? '<br><span class="small">' + w.map(esc).join('<br>') + '</span>' : ''), w.length || rej ? 'warn' : 'ok');
             close(); if (done) done(); else APP.refresh();
             if (APP.lotLabelsAfterReceive) APP.lotLabelsAfterReceive([data]); // LOT-TAG-1 (D-152 d): lô vừa tạo → in tem
           };

@@ -128,7 +128,7 @@ namespace AppDelicare.Tests.Purchasing
                                                             select new { r.PurchaseOrderId, l.AcceptedQuantity, l.QualityStatus, r.Status }).ToListAsync());
             vegLines.Single(x => x.PurchaseOrderId == poA).Should().BeEquivalentTo(new { PurchaseOrderId = (Guid?)poA, AcceptedQuantity = 5m, QualityStatus = "DAT", Status = "Posted" });
             vegLines.Single(x => x.PurchaseOrderId == poB).Should().BeEquivalentTo(new { PurchaseOrderId = (Guid?)poB, AcceptedQuantity = 2m, QualityStatus = "DAT_MOT_PHAN", Status = "Posted" });
-            (await _factory.QueryAsync(db => db.SupplierIssue.CountAsync(i => i.SupplierId == sup))).Should().Be(1);
+            (await _factory.QueryAsync(db => db.SupplierIssue.CountAsync(i => i.SupplierId == sup && i.IssueType != "SHORTAGE"))).Should().Be(1);
 
             // AMIS (D-131): mỗi phiếu nhập đã ghi sổ = 1 chứng từ nhập mua gắn đúng 1 đơn mua.
             _factory.Clock.FixedNow = Today.AddDays(20);

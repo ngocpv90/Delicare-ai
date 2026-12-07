@@ -20,7 +20,13 @@ namespace AppDelicare.Services.Implement
             public decimal Qty { get; set; }
             public string? Result { get; set; }
             public decimal? Accepted { get; set; }
+            /// <summary>SCB-1.3: đơn đã đến hẹn (ngày hẹn ≤ ngày nhận hoặc chưa hẹn) – chỉ đơn đến hẹn mới tính giao thiếu.</summary>
+            public bool Due { get; set; }
+            public decimal? Declared { get; set; }
+            public Guid WarehouseId { get; set; }
         }
+
+        public const string ShortTopUp = "TOP_UP", ShortClose = "CLOSE";
 
         /// <summary>
         /// UI-6.50 (D-132): nhận gộp nhiều đơn mua của 1 NCC. Mỗi dòng gộp (nguyên liệu) chia số nhận về từng dòng đơn mua – <b>đơn cũ trước</b>, không vượt "còn phải nhận";
@@ -33,6 +39,8 @@ namespace AppDelicare.Services.Implement
         {
             var created = new List<(Guid ReceiptId, bool AllAuto, List<Part> Parts)>();
             var warnings = new List<string>();
+            var receiptByPo = new Dictionary<Guid, Guid>();
+            var shortIssueIds = new List<Guid>();
             using (var tran = await _unitOfWork.OpenTransaction())
             {
                 try
@@ -64,7 +72,17 @@ namespace AppDelicare.Services.Implement
                     var ingIds = inputs.Select(i => i.IngredientId).Distinct().ToList();
                     var ings = await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
                     DateTime receiptDate = request.ReceiptDate ?? _clock.Now;
-                    var perPo = new Dictionary<Guid, List<(Part Part, ReceivingLineInput Input)>>();
+                    // SCB-1.3 (#6): kho nhận theo dòng (trống = kho chung) – kiểm kho còn hoạt động.
+                    var whIds = inputs.Select(i => i.WarehouseId ?? request.WarehouseId).Append(request.WarehouseId).Distinct().ToList();
+                    var activeWh = await db.Warehouse.AsNoTracking().Where(w => whIds.Contains(w.Id) && !w.IsDeleted && (w.Status == null || w.Status == "Active")).Select(w => w.Id).ToListAsync();
+                    var badWh = inputs.FirstOrDefault(i => i.WarehouseId is { } w && !activeWh.Contains(w));
+                    if (badWh != null)
+                    {
+                        return Fail(string.Format(ConstantHelper.Message.ReceivingWarehouseInvalid, ings.GetValueOrDefault(badWh.IngredientId)?.Name));
+                    }
+                    DateTime dueEnd = receiptDate.Date.AddDays(1);
+                    var perPo = new Dictionary<(Guid Po, Guid Wh), List<(Part Part, ReceivingLineInput Input)>>();
+                    var shortParts = new List<(Part Part, ReceivingLineInput Input)>();
                     foreach (var input in inputs)
                     {
                         var ing = ings.GetValueOrDefault(input.IngredientId);
@@ -73,8 +91,12 @@ namespace AppDelicare.Services.Implement
                         {
                             return Fail(string.Format(Msg.WrongIngredient, name));
                         }
+                        Guid wh = input.WarehouseId ?? request.WarehouseId;
                         var parts = input.ListPurchaseOrderLineId.Select(id => poLines[id])
-                            .Select(l => new Part(l.PurchaseOrderId, pos[l.PurchaseOrderId].PurchaseOrderNumber ?? pos[l.PurchaseOrderId].PONo, orderIdx[l.PurchaseOrderId], l, remaining.GetValueOrDefault(l.Id)))
+                            .Select(l => new Part(l.PurchaseOrderId, pos[l.PurchaseOrderId].PurchaseOrderNumber ?? pos[l.PurchaseOrderId].PONo, orderIdx[l.PurchaseOrderId], l, remaining.GetValueOrDefault(l.Id))
+                            {
+                                Due = (pos[l.PurchaseOrderId].ExpectedDeliveryDate ?? pos[l.PurchaseOrderId].ExpectedDate) is not { } exp || exp < dueEnd, WarehouseId = wh,
+                            })
                             .OrderBy(p => p.PoOrder).ToList();
                         // Chia số nhận: đơn cũ trước, không vượt còn phải nhận; dư → đơn mới nhất (Create kiểm nhận vượt).
                         decimal left = input.ReceivedQuantity;
@@ -87,6 +109,19 @@ namespace AppDelicare.Services.Implement
                         {
                             parts[^1].Qty += left;
                         }
+                        // SCB-1.3 (điểm A): số trên phiếu giao NCC chia theo tỷ lệ số nhận từng đơn (phần lẻ dồn đơn cuối có hàng).
+                        if (input.SupplierDeclaredQuantity is { } declared)
+                        {
+                            var withQty = parts.Where(p => p.Qty > 0).ToList();
+                            decimal given = 0m;
+                            for (int k = 0; k < withQty.Count; k++)
+                            {
+                                withQty[k].Declared = k == withQty.Count - 1 ? declared - given : Math.Round(declared * withQty[k].Qty / input.ReceivedQuantity, 3);
+                                given += withQty[k].Declared!.Value;
+                            }
+                        }
+                        // SCB-1.3 (#24): đơn đã đến hẹn còn thiếu sau khi chia → giao thiếu.
+                        shortParts.AddRange(parts.Where(p => p.Due && p.Remaining - p.Qty > 0.0005m).Select(p => (p, input)));
                         // Kết luận: Không đạt cả dòng / Đạt một phần – số không đạt trừ đơn mới nhất trước.
                         string result = IncomingQcResult.Normalize(input.Result) ?? IncomingQcResult.Dat;
                         if (request.Conclude && result == IncomingQcResult.DatMotPhan)
@@ -109,7 +144,7 @@ namespace AppDelicare.Services.Implement
                         }
                         foreach (var p in parts.Where(p => p.Qty > 0))
                         {
-                            (perPo.TryGetValue(p.PoId, out var l) ? l : perPo[p.PoId] = []).Add((p, input));
+                            (perPo.TryGetValue((p.PoId, p.WarehouseId), out var l) ? l : perPo[(p.PoId, p.WarehouseId)] = []).Add((p, input));
                         }
                         if ((ing?.ExpiryControl == true || ing?.IsExpiryManaged == true) && input.ExpiryDate == null)
                         {
@@ -117,13 +152,14 @@ namespace AppDelicare.Services.Implement
                         }
                     }
                     string invoice = string.IsNullOrWhiteSpace(request.SupplierInvoiceNo) ? string.Empty : $"{ReceivingService.InvoiceTag} {request.SupplierInvoiceNo.Trim()}";
-                    string merged = perPo.Count > 1 ? "Nhận gộp " + perPo.Count + " đơn: " + string.Join(", ", perPo.Keys.OrderBy(k => orderIdx[k]).Select(k => pos[k].PurchaseOrderNumber ?? pos[k].PONo)) : string.Empty;
+                    int poCount = perPo.Keys.Select(k => k.Po).Distinct().Count();
+                    string merged = poCount > 1 ? "Nhận gộp " + poCount + " đơn: " + string.Join(", ", perPo.Keys.Select(k => k.Po).Distinct().OrderBy(k => orderIdx[k]).Select(k => pos[k].PurchaseOrderNumber ?? pos[k].PONo)) : string.Empty;
                     var requests = new List<(Guid PoId, GoodsReceiptCreateRequest Req, List<(Part Part, ReceivingLineInput Input)> Rows)>();
-                    foreach (var (poId, rows) in perPo.OrderBy(k => orderIdx[k.Key]))
+                    foreach (var (key, rows) in perPo.OrderBy(k => orderIdx[k.Key.Po]).ThenBy(k => k.Key.Wh == request.WarehouseId ? 0 : 1))
                     {
                         var req = new GoodsReceiptCreateRequest
                         {
-                            PurchaseOrderId = poId, WarehouseId = request.WarehouseId, ReceiptDate = receiptDate,
+                            PurchaseOrderId = key.Po, WarehouseId = key.Wh, ReceiptDate = receiptDate,
                             Note = string.Join(" · ", new[] { invoice, merged, request.Note?.Trim() }.Where(x => !string.IsNullOrEmpty(x))),
                             ListLine = [.. rows.Select(x =>
                             {
@@ -135,6 +171,7 @@ namespace AppDelicare.Services.Implement
                                     PurchaseOrderLineId = x.Part.Line.Id, ReceivedQuantity = x.Part.Qty,
                                     SupplierLotNumber = lot ? x.Input.SupplierLotNumber : null, ManufactureDate = lot || exp ? x.Input.ManufactureDate : null, ExpiryDate = exp ? x.Input.ExpiryDate : null,
                                     TemperatureC = x.Input.TemperatureC ?? (cold ? request.VehicleTemperatureC : null),
+                                    SupplierDeclaredQuantity = x.Part.Declared, Remark = x.Input.Remark,
                                 };
                             })],
                         };
@@ -142,26 +179,54 @@ namespace AppDelicare.Services.Implement
                         {
                             req.Note = null;
                         }
-                        requests.Add((poId, req, rows));
+                        requests.Add((key.Po, req, rows));
                     }
                     // Kiểm MỌI đơn trước khi ghi đơn nào (lỗi bất kỳ → không lập phiếu nào), rồi mới lập.
                     foreach (var (poId, req, _) in requests)
                     {
-                        var (_, _, check) = await CreateCoreAsync(req, [], validateOnly: true);
+                        var (_, _, check) = await CreateCoreAsync(req, [], validateOnly: true, counter: true);
                         if (check != null)
                         {
-                            return Fail((perPo.Count > 1 ? $"Đơn mua {pos[poId].PurchaseOrderNumber ?? pos[poId].PONo}: " : string.Empty) + check);
+                            return Fail((poCount > 1 ? $"Đơn mua {pos[poId].PurchaseOrderNumber ?? pos[poId].PONo}: " : string.Empty) + check);
                         }
                     }
                     foreach (var (poId, req, rows) in requests)
                     {
-                        var (id, allAuto, error) = await CreateCoreAsync(req, warnings);
+                        var (id, allAuto, error) = await CreateCoreAsync(req, warnings, counter: true);
                         if (error != null)
                         {
-                            return Fail((perPo.Count > 1 ? $"Đơn mua {pos[poId].PurchaseOrderNumber ?? pos[poId].PONo}: " : string.Empty) + error);
+                            return Fail((poCount > 1 ? $"Đơn mua {pos[poId].PurchaseOrderNumber ?? pos[poId].PONo}: " : string.Empty) + error);
                         }
                         created.Add((id, allAuto, [.. rows.Select(r => r.Part)]));
+                        receiptByPo.TryAdd(poId, id);
                     }
+                    // SCB-1.3 (D-163 c #24): giao thiếu so với đơn đã đến hẹn → sự cố NCC "Giao thiếu" mỗi đơn (không trùng); CLOSE → đánh dấu đóng phần thiếu
+                    // vào PurchaseOrder.Note (không có cột đóng theo dòng) – PurchaseOrderService.RefreshReceiptStatusAsync đóng đơn khi các phiếu đã ghi sổ.
+                    bool close = string.Equals(request.ShortDecision?.Trim(), ShortClose, StringComparison.OrdinalIgnoreCase);
+                    foreach (var g in shortParts.GroupBy(x => x.Part.PoId).OrderBy(g => orderIdx[g.Key]))
+                    {
+                        var po = pos[g.Key];
+                        string items = string.Join("; ", g.Select(x =>
+                        {
+                            var ing = ings.GetValueOrDefault(x.Input.IngredientId);
+                            return $"{ing?.Name}: còn phải nhận {PurchasingRules.Qty(x.Part.Remaining)}, nhận {PurchasingRules.Qty(x.Part.Qty)}, thiếu {PurchasingRules.Qty(x.Part.Remaining - x.Part.Qty)}";
+                        }));
+                        string description = string.Format(ConstantHelper.Message.ReceivingShortIssue, po.PurchaseOrderNumber ?? po.PONo, items, string.Empty,
+                            close ? ConstantHelper.Message.ReceivingShortClose : ConstantHelper.Message.ReceivingShortTopUp);
+                        Guid? rid = receiptByPo.TryGetValue(g.Key, out var r0) ? r0 : null;
+                        var (issueId, _) = await SupplierIssueRules.EnsureAsync(_unitOfWork, po.SupplierId, po.Id, rid, SupplierIssueRules.IssueTypeShortage,
+                            ReceivingCode.SeverityMedium, description, _clock.Now, _rules.SupplierIssueDueDays);
+                        shortIssueIds.Add(issueId);
+                        if (close)
+                        {
+                            var tracked = await db.PurchaseOrder.FirstAsync(p => p.Id == po.Id);
+                            if (tracked.Note?.Contains(ReceivingCode.ShortCloseMarker) != true)
+                            {
+                                tracked.Note = string.IsNullOrWhiteSpace(tracked.Note) ? ReceivingCode.ShortCloseMarker : tracked.Note + " " + ReceivingCode.ShortCloseMarker;
+                            }
+                        }
+                    }
+                    await _unitOfWork.SupplierIssueRepository.CommitAsync(ConstantHelper.TypeSave.Update);
                     _unitOfWork.CommitTransaction();
                 }
                 catch (Exception ex)
@@ -200,9 +265,11 @@ namespace AppDelicare.Services.Implement
                         var p = parts.First(x => !used.Contains(x) && x.Line.IngredientId == gl.IngredientId);
                         used.Add(p);
                         var input = inputsByIng[gl.IngredientId];
+                        // SCB-1.3 (#6): dòng hệ thống đã tự Không đạt (nhiệt độ vùng loại) giữ Không đạt – QA không ghi đè thành Đạt.
+                        bool autoRejected = gl.QualityStatus == IncomingQcResult.KhongDat;
                         concludeLines.Add(new QcInspectionLineInput
                         {
-                            GoodsReceiptLineId = gl.Id, Result = p.Result ?? IncomingQcResult.Dat, AcceptedQuantity = p.Accepted, Temperature = qcTemps.GetValueOrDefault(gl.Id),
+                            GoodsReceiptLineId = gl.Id, Result = autoRejected ? IncomingQcResult.KhongDat : p.Result ?? IncomingQcResult.Dat, AcceptedQuantity = autoRejected ? null : p.Accepted, Temperature = qcTemps.GetValueOrDefault(gl.Id),
                             Appearance = input.Appearance, Packaging = input.Packaging, Remark = input.Remark, NoThawConfirmed = input.NoThawConfirmed,
                         });
                     }
@@ -221,7 +288,30 @@ namespace AppDelicare.Services.Implement
             }
             model.PostedCount = model.ListReceipt.Count(x => x.GoodsReceipt.Status == GoodsReceiptStatus.Posted);
             model.QcPendingCount = model.ListReceipt.Count(x => x.GoodsReceipt.Status == GoodsReceiptStatus.QcPending);
-            model.IssueCount = model.ListReceipt.Count(x => x.SupplierIssueId != null);
+            // SCB-1.3 (D-163 d): FE chỉ báo "đã lập sự cố" theo danh sách sự cố máy chủ trả (chất lượng / nhiệt độ của các phiếu + giao thiếu).
+            {
+                var db = _unitOfWork.DbContext;
+                var receiptIds = created.Select(c => c.ReceiptId).ToList();
+                var rows = await db.SupplierIssue.AsNoTracking()
+                    .Where(s => !s.IsDeleted && ((s.GoodsReceiptId != null && receiptIds.Contains(s.GoodsReceiptId.Value)) || shortIssueIds.Contains(s.Id)))
+                    .Select(s => new { s.Id, s.IssueType, s.GoodsReceiptId, s.PurchaseOrderId }).ToListAsync();
+                var issuePoIds = rows.Where(r => r.PurchaseOrderId != null).Select(r => r.PurchaseOrderId!.Value).Distinct().ToList();
+                var poNos = await db.PurchaseOrder.AsNoTracking().Where(p => issuePoIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.PurchaseOrderNumber ?? p.PONo);
+                model.ListIssue = [.. rows.Select(r => new ReceivingIssueModel
+                {
+                    Id = r.Id, IssueType = r.IssueType, IssueTypeName = SupplierIssueRules.TypeName(r.IssueType), GoodsReceiptId = r.GoodsReceiptId,
+                    PurchaseOrderNumber = r.PurchaseOrderId is { } po ? poNos.GetValueOrDefault(po) : null,
+                })];
+                model.IssueCount = model.ListIssue.Count;
+                if (_rules.Prep.Enabled)
+                {
+                    var postedIds = model.ListReceipt.Where(x => x.GoodsReceipt.Status == GoodsReceiptStatus.Posted).Select(x => x.GoodsReceipt.Id).ToList();
+                    model.PrepSuggested = postedIds.Count > 0 && await (from l in db.GoodsReceiptLine.AsNoTracking()
+                                                                        join i in db.Ingredient.AsNoTracking() on l.IngredientId equals i.Id
+                                                                        where postedIds.Contains(l.GoodsReceiptId) && !l.IsDeleted && l.AcceptedQuantity > 0 && i.RequiresPrep && i.ProcessState == "RAW"
+                                                                        select l.Id).AnyAsync();
+                }
+            }
             model.ListWarning = [.. warnings.Distinct()];
             string msg = string.Format(Msg.Saved, model.ListReceipt.Count, model.PostedCount, model.QcPendingCount);
             return Result<ReceivingManyResultModel>.Success(model, msg);

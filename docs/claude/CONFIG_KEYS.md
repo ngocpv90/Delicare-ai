@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **333 khóa** trong 14 section.
+Tổng: **334 khóa** trong 14 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -241,6 +241,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:LotLabel:MaxLabels` | int | 500 | Tối đa số tem một lần in (chống in nhầm hàng nghìn tem). | – |
 | `BusinessRules:ReceivingTemp` | Dictionary<string, ReceivingTempRule> | – | – | – |
 | `BusinessRules:SupplierIssueDueDays` | int | 2 | T15: hạn xử lý sự cố NCC (SupplierIssue.DueAt) = lúc ghi sổ + số ngày này – PROPOSED (spec 9.1: +2 ngày). | T15 |
+| `BusinessRules:ReceivingWarehouseByStorage` | Dictionary<string, string> | new(StringComparer.OrdinalIgnoreCase) | SCB-1.3 (D-163 c #6): kho nhận mặc định theo kiểu bảo quản nguyên liệu (FROZEN / CHILLED / DRY / AMBIENT → mã kho Warehouse.Code). Trống / mã không còn → tự đoán: FROZEN = kho lạnh tên có "đông", CHILLED = kho lạnh tê… | D-163 |
 | `BusinessRules:PurchaseVat:DefaultPct` | decimal | 8m | – | – |
 | `BusinessRules:PurchaseVat:ByIngredientCategoryCode` | Dictionary<string, decimal> | new(StringComparer.OrdinalIgnoreCase) | – | – |
 | `BusinessRules:ProductionDefaultShiftCode` | string | "TRUA" | T17.1 (anh chốt 2026-11-16 – Pilot 4 ca / ngày, phát hành tách theo ca của đơn): chỉ còn là ca (Shift.Code) cho dòng đơn chưa gán ca và món không có trong đơn khi chia kế hoạch theo ca (GAP-PRD-01). | T17.1 |
