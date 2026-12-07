@@ -40,17 +40,24 @@ async function login() {
   return token;
 }
 
-/** Ngày ăn hợp lệ: từ hôm nay + 2 (chưa qua giờ chốt 20:00 hôm trước) tới hôm nay + 20 (hạn lô gạo định kỳ trong luồng), CHƯA có kế hoạch sản xuất. */
+/** Ngày ăn hợp lệ: từ hôm nay + 2 (chưa qua giờ chốt 20:00 hôm trước) tới hôm nay + 20 (hạn lô gạo định kỳ trong luồng), CHƯA có kế hoạch sản xuất
+ *  và CHƯA có đơn hàng nào (FIX-E2E-1.1: luồng tính MRP + phát hành kế hoạch cho CẢ NGÀY → ngày đã có đơn UAT / đơn nhập sẽ bị kéo vào kế hoạch [DEMO]). */
 async function freeDays(token, count) {
-  const r = await fetch(base + '/api/ProductionPlan/GetAllData', { headers: { Authorization: 'Bearer ' + token } });
+  const h = { headers: { Authorization: 'Bearer ' + token } };
+  const r = await fetch(base + '/api/ProductionPlan/GetAllData', h);
   const j = await r.json().catch(() => ({}));
   const used = new Set((j.listData ?? []).map(p => String(p.productionDate ?? p.planDate ?? '').slice(0, 10)));
+  const q = new URLSearchParams({ FromMealDate: addDays(vnToday(), 2), ToMealDate: addDays(vnToday(), 20), Page: '1', PageSize: '5000' });
+  const ro = await fetch(base + '/api/Order/GetAll?' + q, h);
+  const jo = await ro.json().catch(() => ({}));
+  if (!ro.ok || !Array.isArray(jo.listData)) throw new Error(`Không đọc được đơn hàng để chọn ngày ăn trống (HTTP ${ro.status}) – dùng --day`);
+  for (const o of jo.listData) if (o.status !== 'Cancelled') used.add(String(o.mealDate ?? '').slice(0, 10));
   const out = [];
   for (let i = 2; i <= 20 && out.length < count; i++) { const d = addDays(vnToday(), i); if (!used.has(d)) out.push(d); }
   return out;
 }
 
-const keyOf = i => 'S' + (Math.floor(Date.now() / 60000) + i).toString(36).toUpperCase().slice(-4); // vd. S7K2 → mã DEMOS7K2
+const keyOf = i => 'S' + (Math.floor(Date.now() / 1000) + i).toString(36).toUpperCase().slice(-5); // vd. S7K2Q → mã DEMOS7K2Q (theo giây – 2 lượt liền nhau không trùng mã)
 
 const token = await login();
 const days = args.day ? [args.day] : await freeDays(token, rounds);

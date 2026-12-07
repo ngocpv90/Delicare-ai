@@ -28,6 +28,8 @@ node tools/seed-demo/seed-demo.mjs --base https://<địa chỉ server test>
 node tools/seed-demo/seed-demo.mjs --base http://localhost:5125 --password admin --rounds 3
 ```
 
+Ngày ăn tự chọn = ngày **chưa có kế hoạch và chưa có đơn hàng nào** (luồng tính MRP và phát hành kế hoạch cho cả ngày – không được kéo đơn UAT / đơn thật vào). API đang bật sơ chế (`BusinessRules:Prep:Mode` FULL / MEASURE) thì mẻ bỏ công đoạn Sơ chế → 5 bước mục 10 lỗi: chạy trên API chế độ OFF (vd. API phụ `BusinessRules__Prep__Mode=OFF dotnet run --no-build --urls http://localhost:5299`).
+
 Tùy chọn: `--user` (mặc định `admin`), `--key` (mã bộ dữ liệu, vd. `F01`), `--day` (ngày ăn `YYYY-MM-DD`, phải chưa có kế hoạch sản xuất), `--file` (file `.http` khác), `--out` (thư mục kết quả).
 
 Kết quả: in `217/217 đạt` (hoặc liệt kê bước lỗi) và lưu chi tiết từng request vào `tools/seed-demo/out/` (thư mục không commit). Mã thoát 0 = tất cả đạt.
