@@ -19,7 +19,7 @@ using Microsoft.Extensions.Options;
 
 namespace AppDelicare.Services.Implement
 {
-    public class InventoryBalanceService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
+    public partial class InventoryBalanceService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
         , IAuditChangeService auditChangeService, IInventoryLedgerService inventoryLedgerService, IClock clock, IOptions<BusinessRulesOptions> rules) : IInventoryBalanceService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;

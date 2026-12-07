@@ -132,6 +132,30 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>SCB-1.4b (D-162 j): Excel nguyên liệu dưới tồn tối thiểu / cần đặt hàng (quyền Xuất màn Tồn kho – PermissionConvention Export*).</summary>
+        [HttpGet("ExportBelowMin")]
+        public async Task<IActionResult> ExportBelowMin([FromQuery] InventorySummaryRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                var result = await _service.ExportBelowMin(request);
+                if (result.ResponseCode != Convert.ToInt32(HttpStatusCode.OK) || result.Data == null)
+                {
+                    return Ok(result);
+                }
+                return File(result.Data.Content, result.Data.ContentType, result.Data.FileName);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ExportBelowMin: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>T16: tồn theo lô / vị trí, sắp FEFO / FIFO, lý do chặn xuất.</summary>
         [HttpGet("GetByLot")]
         public async Task<IActionResult> GetByLot([FromQuery] InventoryByLotRequest request)

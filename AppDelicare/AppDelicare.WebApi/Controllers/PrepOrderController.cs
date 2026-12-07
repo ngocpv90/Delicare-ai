@@ -1,6 +1,7 @@
 using AppDelicare.Model.Helper;
 using AppDelicare.Model.Request.Custom;
 using AppDelicare.Services.Interface;
+using AppDelicare.WebApi.Security;
 using Microsoft.AspNetCore.Mvc;
 using Serilog;
 using System.Net;
@@ -125,6 +126,26 @@ namespace AppDelicare.WebApi.Controllers
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " Cancel: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>SCB-1.4b (D-162 e): quét tem lô thô → thêm vào phiếu Nháp hôm nay (cùng nguyên liệu + kho) hoặc lập phiếu mới. Lập phiếu = quyền Thêm.</summary>
+        [HttpPost("ScanLot")]
+        [Permission("scm-prep", PermissionAction.Add)]
+        public async Task<IActionResult> ScanLot([FromForm] PrepOrderScanLotRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.ScanLot(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ScanLot: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }

@@ -21,7 +21,20 @@ namespace AppDelicare.Model.Request.Custom
         public decimal? OutputQuantity { get; set; }
         public bool IsControl { get; set; }
         public string? ControlNote { get; set; }
+        /// <summary>D-162 b: ngày đo đối chứng mà không cân riêng từng NCC → bắt buộc lý do.</summary>
+        public string? SkipControlReason { get; set; }
         public List<PrepOrderLineOutputRequest> ListLine { get; set; } = [];
+    }
+
+    /// <summary>D-162 e: quét tem lô thô (LOT-TAG-1) để giao sơ chế – thêm vào phiếu Nháp hôm nay của nguyên liệu (cùng kho) hoặc lập phiếu mới (form).</summary>
+    public class PrepOrderScanLotRequest
+    {
+        [Required]
+        public string Code { get; set; } = string.Empty;
+        /// <summary>Kho giao (trống = kho đang chứa lô; lô ở nhiều kho → kho nhiều tồn nhất).</summary>
+        public Guid? WarehouseId { get; set; }
+        /// <summary>Số giao (trống / 0 = toàn bộ tồn của lô ở kho).</summary>
+        public decimal InputQuantity { get; set; }
     }
 
     /// <summary>SCB-1.4: thêm lô thô vào phiếu sơ chế Nháp (form) – lô cùng nguyên liệu, còn tồn ở kho của phiếu.</summary>

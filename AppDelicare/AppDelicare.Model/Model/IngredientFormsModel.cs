@@ -40,6 +40,13 @@ namespace AppDelicare.Model.Model
         public decimal? AvgWastePercent30 { get; set; }
         public int PrepCount30 { get; set; }
         public decimal? RealUnitCost30 { get; set; }
+        /// <summary>D-162 f (mã Đã sơ chế): giá NCC thấp nhất đang hiệu lực khi mua thẳng mã sơ chế sẵn.</summary>
+        public decimal? DirectPrice { get; set; }
+        public string? DirectSupplierName { get; set; }
+        /// <summary>D-162 f: giá NCC thấp nhất đang hiệu lực của mã thô ÷ (1 − hao hụt sơ chế TB 30 ngày) – giá thực nếu mua thô rồi tự sơ chế.</summary>
+        public decimal? RawRealPrice { get; set; }
+        /// <summary>D-162 f: cách rẻ hơn – RAW (mua thô tự sơ chế) / PREPPED (mua sơ chế sẵn); null = chưa đủ số để so.</summary>
+        public string? CheaperWay { get; set; }
     }
 
     public class IngredientFormRecipe

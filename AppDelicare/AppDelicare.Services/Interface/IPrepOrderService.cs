@@ -15,6 +15,8 @@ namespace AppDelicare.Services.Interface
         Task<IResult<PrepOrderModel>> Post(PrepOrderOutputRequest request);
         Task<IResult<PrepOrderModel>> Cancel(PrepOrderCancelRequest request);
         Task<IResult<PrepOrderModel>> AddLine(PrepOrderAddLineRequest request);
+        /// <summary>SCB-1.4b (D-162 e): quét tem lô thô để giao sơ chế.</summary>
+        Task<IResult<PrepOrderModel>> ScanLot(PrepOrderScanLotRequest request);
         Task<IResult<PrepOrderModel>> RemoveLine(PrepOrderRemoveLineRequest request);
     }
 }

@@ -495,7 +495,7 @@ INSERT INTO @Allow VALUES
     (N'OPS-SCM', N'#/scm-prep', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/scm-supplier-return', 1, 0, 1, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/scm-issue', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM', N'#/scm-inv-balance', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-SCM', N'#/scm-inv-balance', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-SCM', N'#/scm-lot', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/scm-inv-txn', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/prod-plan', 1, 0, 0, 0, 0, 0, 0),

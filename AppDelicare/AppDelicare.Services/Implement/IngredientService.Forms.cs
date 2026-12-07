@@ -79,6 +79,31 @@ namespace AppDelicare.Services.Implement
                     model.ListForm.Add(item);
                 }
 
+                // D-162 f: so giá thực mua thô tự sơ chế (giá thô ÷ (1 − hao hụt TB)) với mua thẳng mã sơ chế sẵn (giá NCC của mã Đã sơ chế).
+                var preppedItem = model.ListForm.FirstOrDefault(f => f.ProcessState == ProcessStates.Prepped && f.Id != null);
+                if (preppedItem != null)
+                {
+                    DateTime today = _clock.Today;
+                    Guid pid = preppedItem.Id!.Value;
+                    var prices = await (from sm in db.SupplierMaterial.AsNoTracking()
+                                        join s in db.Supplier.AsNoTracking() on sm.SupplierId equals s.Id
+                                        where !sm.IsDeleted && (sm.IngredientId == rootId || sm.IngredientId == pid) && sm.UnitPrice > 0
+                                            && (sm.Status == null || sm.Status == "Active") && (sm.EffectiveFrom == null || sm.EffectiveFrom <= today) && (sm.EffectiveTo == null || sm.EffectiveTo >= today)
+                                        select new { sm.IngredientId, sm.UnitPrice, s.Name }).ToListAsync();
+                    var direct = prices.Where(p => p.IngredientId == pid).MinBy(p => p.UnitPrice);
+                    var raw = prices.Where(p => p.IngredientId == rootId).MinBy(p => p.UnitPrice);
+                    preppedItem.DirectPrice = direct?.UnitPrice;
+                    preppedItem.DirectSupplierName = direct?.Name;
+                    if (raw != null && preppedItem.AvgWastePercent30 is { } w && w < 100m)
+                    {
+                        preppedItem.RawRealPrice = Math.Round(raw.UnitPrice!.Value / (1m - w / 100m), 0);
+                    }
+                    if (preppedItem.DirectPrice != null && preppedItem.RawRealPrice != null)
+                    {
+                        preppedItem.CheaperWay = preppedItem.DirectPrice < preppedItem.RawRealPrice ? ProcessStates.Prepped : ProcessStates.Raw;
+                    }
+                }
+
                 Guid? preppedId = chain.FirstOrDefault(i => i.ProcessState == ProcessStates.Prepped)?.Id;
                 if (preppedId != null)
                 {

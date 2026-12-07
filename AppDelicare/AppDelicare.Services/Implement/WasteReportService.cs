@@ -25,7 +25,7 @@ namespace AppDelicare.Services.Implement
         private readonly IClock _clock = clock;
         private readonly BusinessRulesOptions _rules = rules.Value;
 
-        private sealed record PrepRow(Guid Id, string? Number, DateTime Date, Guid IngredientId, decimal In, decimal Out, decimal Amount);
+        private sealed record PrepRow(Guid Id, string? Number, DateTime Date, Guid IngredientId, decimal In, decimal Out, decimal Amount, bool IsControl = false);
         private sealed record PrepLineRow(Guid OrderId, DateTime Date, Guid IngredientId, Guid? SupplierId, decimal In, decimal? Out, decimal? Amount);
 
         public async Task<IResult<WasteDashboardModel>> GetDashboard(DateTime? month, Guid? ingredientId)
@@ -67,7 +67,7 @@ namespace AppDelicare.Services.Implement
 
                 Sheet(wb, "So NCC", ["Nguyên liệu", "Nhà cung cấp", "Kg trước", "Kg sau", "Giá mua (đ)", "Hao hụt (%)", "Giá thực sau sơ chế (đ)", "Số phiếu", "Ghi chú"],
                     m.ListSupplier.Select(r => new object?[] { r.IngredientName, r.SupplierName, r.InputQuantity, r.OutputQuantity, r.PurchasePrice, Rd(r.WastePercent), r.RealPrice, r.SampleCount,
-                        (r.IsBest ? "Rẻ nhất sau sơ chế" : string.Empty) + (r.FewSamples ? (r.IsBest ? " · " : string.Empty) + "Ít mẫu" : string.Empty) }));
+                        string.Join(" · ", new[] { r.IsPreppedPurchase ? "Mua sơ chế sẵn" : null, r.IsBest ? "Rẻ nhất sau sơ chế" : null, r.FewSamples ? "Ít mẫu" : null }.Where(x => x != null)) }));
                 Sheet(wb, "Canh bao", ["Khâu", "Ngày", "Nguyên liệu", "Nhà cung cấp", "Chứng từ", "Giá trị (%)", "TB 30 ngày (%)", "Chi tiết"],
                     m.ListAlert.Select(a => new object?[] { a.StageName, a.Date.ToString("dd/MM/yyyy"), a.IngredientName, a.SupplierName, a.DocumentNumber, Rd(a.Value), Rd(a.Average), a.Detail }));
                 Sheet(wb, "Phieu so che", ["Số phiếu", "Ngày", "Nguyên liệu", "Kg trước", "Kg sau", "Hao hụt (%)", "Tiền mua (đ)", "Tiền hao hụt (đ)"],
@@ -141,12 +141,27 @@ namespace AppDelicare.Services.Implement
             var lines = (await db.PrepOrderLine.AsNoTracking().Where(l => !l.IsDeleted && orderIds.Contains(l.PrepOrderId))
                     .Select(l => new { l.PrepOrderId, l.SupplierId, l.InputQuantity, l.OutputQuantity, l.InputAmount }).ToListAsync())
                 .Join(orders, l => l.PrepOrderId, o => o.Id, (l, o) => new PrepLineRow(o.Id, o.Date, o.IngredientId, l.SupplierId, l.InputQuantity, l.OutputQuantity, l.InputAmount)).ToList();
-            var supNames = await db.Supplier.AsNoTracking().Where(s => lines.Select(l => l.SupplierId).Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name ?? s.Code);
+            // D-162 c: so NCC (biểu đồ theo NCC, bảng giá thực) chỉ trên phiếu 1 NCC hoặc đo đối chứng – phiếu gộp chia theo khối lượng làm mọi NCC cùng một %,
+            // vẫn tính vào hao hụt tổng nguyên liệu (thẻ, TB chung) nhưng không vào so NCC.
+            var controlIds = orders.Where(o => o.IsControl).Select(o => o.Id).ToHashSet();
+            var unmixed = lines.GroupBy(l => l.OrderId).Where(g => controlIds.Contains(g.Key) || g.Select(l => l.SupplierId).Distinct().Count() <= 1).Select(g => g.Key).ToHashSet();
+            var compare = lines.Where(l => unmixed.Contains(l.OrderId)).ToList();
+            model.MixedOrderCount = inMonth.Count(o => !unmixed.Contains(o.Id));
+            // D-162 f: mua thẳng mã Đã sơ chế (phiếu nhập trong tháng) – hao hụt sơ chế 0, giá thực = giá mua, so cùng bảng với mã gốc.
+            var direct = await (from l in db.GoodsReceiptLine.AsNoTracking()
+                                join r in db.GoodsReceipt.AsNoTracking() on l.GoodsReceiptId equals r.Id
+                                join i in db.Ingredient.AsNoTracking() on l.IngredientId equals i.Id
+                                where !l.IsDeleted && !r.IsDeleted && r.Status == GoodsReceiptStatus.Posted && r.ReceiptDate >= @from && r.ReceiptDate < to
+                                    && l.AcceptedQuantity > 0 && i.ProcessState == IngredientService.ProcessStates.Prepped && i.SourceIngredientId != null
+                                select new { r.Id, r.SupplierId, Source = i.SourceIngredientId!.Value, l.AcceptedQuantity, l.UnitCost }).ToListAsync();
+            var supIds = lines.Where(l => l.SupplierId != null).Select(l => l.SupplierId!.Value).Concat(direct.Select(d => d.SupplierId)).Distinct().ToList();
+            var supNames = await db.Supplier.AsNoTracking().Where(s => supIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name ?? s.Code);
             var chartIngs = orders.Where(o => o.Date >= chartFrom).GroupBy(o => o.IngredientId).OrderByDescending(g => g.Count()).Select(g => g.Key).ToList();
-            var names = await IngredientNamesAsync(orders.Select(o => o.IngredientId));
+            var names = await IngredientNamesAsync(orders.Select(o => o.IngredientId).Concat(direct.Select(d => d.Source)));
+            var unitIngs = chartIngs.Concat(lines.Select(l => l.IngredientId)).Concat(direct.Select(d => d.Source)).Distinct().ToList();
             var units = await (from i in db.Ingredient.AsNoTracking()
                                join u in db.UnitMeasure.AsNoTracking() on i.BaseUnitId equals u.Id
-                               where chartIngs.Contains(i.Id)
+                               where unitIngs.Contains(i.Id)
                                select new { i.Id, u.Name }).ToDictionaryAsync(x => x.Id, x => x.Name);
             model.ListIngredient = [.. chartIngs.Select(id => new IdNameModel { Id = id, Name = names.GetValueOrDefault(id) }).OrderBy(x => x.Name)];
 
@@ -158,7 +173,7 @@ namespace AppDelicare.Services.Implement
             model.ListMonth = [.. months.Select(x => "T" + x.Month)];
             if (ing != null)
             {
-                var ingLines = lines.Where(l => l.IngredientId == ing && l.Date >= chartFrom && l.Out != null).ToList();
+                var ingLines = compare.Where(l => l.IngredientId == ing && l.Date >= chartFrom && l.Out != null).ToList();
                 model.ListSeries = [.. ingLines.GroupBy(l => l.SupplierId).Select(g => new WasteSeriesModel
                 {
                     SupplierId = g.Key, Name = g.Key is { } sid ? supNames.GetValueOrDefault(sid) : "Không rõ NCC",
@@ -170,7 +185,7 @@ namespace AppDelicare.Services.Implement
 
             // So NCC theo giá thực sau sơ chế – tháng đang xem.
             int few = Math.Max(_rules.Waste.FewSamplesPerMonth, 1);
-            model.ListSupplier = [.. lines.Where(l => l.Date >= from && l.Date < to && l.Out is > 0m)
+            model.ListSupplier = [.. compare.Where(l => l.Date >= from && l.Date < to && l.Out is > 0m)
                 .GroupBy(l => (l.IngredientId, l.SupplierId))
                 .Select(g =>
                 {
@@ -184,6 +199,18 @@ namespace AppDelicare.Services.Implement
                         SampleCount = g.Select(l => l.OrderId).Distinct().Count(), FewSamples = g.Select(l => l.OrderId).Distinct().Count() < few,
                     };
                 })
+                .Concat(direct.GroupBy(d => (d.Source, d.SupplierId)).Select(g =>
+                {
+                    decimal qty = g.Sum(d => d.AcceptedQuantity), amount = g.Sum(d => d.AcceptedQuantity * (d.UnitCost ?? 0m));
+                    decimal? price = qty > 0 && amount > 0 ? Math.Round(amount / qty, 0) : null;
+                    int n = g.Select(d => d.Id).Distinct().Count();
+                    return new WasteSupplierRowModel
+                    {
+                        IngredientId = g.Key.Source, IngredientName = names.GetValueOrDefault(g.Key.Source), UnitName = units.GetValueOrDefault(g.Key.Source),
+                        SupplierId = g.Key.SupplierId, SupplierName = supNames.GetValueOrDefault(g.Key.SupplierId), IsPreppedPurchase = true,
+                        InputQuantity = qty, OutputQuantity = qty, PurchasePrice = price, WastePercent = 0m, RealPrice = price, SampleCount = n, FewSamples = n < few,
+                    };
+                }))
                 .OrderBy(r => r.IngredientName).ThenBy(r => r.RealPrice ?? decimal.MaxValue)];
             foreach (var g in model.ListSupplier.GroupBy(r => r.IngredientId).Where(g => g.Count() > 1))
             {
@@ -250,8 +277,8 @@ namespace AppDelicare.Services.Implement
             => (await _unitOfWork.DbContext.PrepOrder.AsNoTracking()
                     .Where(p => !p.IsDeleted && p.Status == PrepOrderStatus.Posted && p.PrepDate >= from && p.PrepDate < to && p.InputQuantity > 0 && p.OutputQuantity != null
                         && (ingredientId == null || p.IngredientId == ingredientId))
-                    .Select(p => new { p.Id, p.PrepOrderNumber, p.PrepDate, p.IngredientId, p.InputQuantity, p.OutputQuantity, p.InputAmount }).ToListAsync())
-                .Select(p => new PrepRow(p.Id, p.PrepOrderNumber, p.PrepDate.Date, p.IngredientId, p.InputQuantity!.Value, p.OutputQuantity!.Value, p.InputAmount ?? 0m)).ToList();
+                    .Select(p => new { p.Id, p.PrepOrderNumber, p.PrepDate, p.IngredientId, p.InputQuantity, p.OutputQuantity, p.InputAmount, p.IsControl }).ToListAsync())
+                .Select(p => new PrepRow(p.Id, p.PrepOrderNumber, p.PrepDate.Date, p.IngredientId, p.InputQuantity!.Value, p.OutputQuantity!.Value, p.InputAmount ?? 0m, p.IsControl)).ToList();
 
         private async Task<Dictionary<Guid, string?>> IngredientNamesAsync(IEnumerable<Guid> ids)
         {

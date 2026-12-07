@@ -28,6 +28,8 @@ namespace AppDelicare.Model.Model
         public bool IsBest { get; set; }
         /// <summary>Ít hơn <c>Waste:FewSamplesPerMonth</c> phiếu – số chưa đủ tin cậy.</summary>
         public bool FewSamples { get; set; }
+        /// <summary>D-162 f: dòng mua thẳng mã Đã sơ chế (NCC giao sơ chế sẵn) – hao hụt sơ chế 0, giá thực = giá mua.</summary>
+        public bool IsPreppedPurchase { get; set; }
     }
 
     /// <summary>SCB-1.5: cảnh báo bất thường – sơ chế lệch TB 30 ngày &gt; ngưỡng, giao thiếu so phiếu giao NCC (khâu A → B).</summary>
@@ -62,6 +64,8 @@ namespace AppDelicare.Model.Model
         public decimal? DeliveryShortPercent { get; set; }
         public int PrepOrderCount { get; set; }
         public int MissingWeighCount { get; set; }
+        /// <summary>D-162 c: phiếu gộp nhiều NCC (không đo đối chứng) trong tháng – vào hao hụt tổng, không vào so NCC.</summary>
+        public int MixedOrderCount { get; set; }
         public List<IdNameModel> ListIngredient { get; set; } = [];
         public Guid? IngredientId { get; set; }
         public string? IngredientName { get; set; }

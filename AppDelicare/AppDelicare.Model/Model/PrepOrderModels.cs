@@ -60,6 +60,8 @@ namespace AppDelicare.Model.Model
         public DateTime? PostedAt { get; set; }
         public string? PostedByName { get; set; }
         public string? Note { get; set; }
+        /// <summary>D-162 b: hôm nay là ngày đo đối chứng của nguyên liệu và phiếu có ≥ 2 NCC – nhập kho phải cân riêng từng NCC hoặc ghi lý do bỏ qua.</summary>
+        public bool ControlRequired { get; set; }
         public bool CanPost { get; set; }
         public bool CanCancel { get; set; }
         public List<PrepOrderLineModel> ListLine { get; set; } = [];
@@ -83,5 +85,21 @@ namespace AppDelicare.Model.Model
         public List<PrepOrderModel> ListMissing { get; set; } = [];
         /// <summary>Phiếu đã nhập kho trong ngày.</summary>
         public List<PrepOrderModel> ListPosted { get; set; } = [];
+        /// <summary>D-162 b: nguyên liệu đo đối chứng hôm nay (≥ 2 NCC giao trong 30 ngày, lịch <c>Waste:ControlDaysPerWeek</c> ngày / tuần).</summary>
+        public List<PrepControlModel> ListControl { get; set; } = [];
+    }
+
+    /// <summary>D-162 b: 1 nguyên liệu phải sơ chế riêng từng NCC hôm nay.</summary>
+    public sealed class PrepControlModel
+    {
+        public Guid IngredientId { get; set; }
+        public string? IngredientName { get; set; }
+        public List<string> ListSupplierName { get; set; } = [];
+        /// <summary>Đã có phiếu đo đối chứng đã nhập kho / ghi số hôm nay.</summary>
+        public bool Done { get; set; }
+        /// <summary>Lý do bỏ qua (phiếu hôm nay nhập kho không đối chứng).</summary>
+        public string? SkipReason { get; set; }
+        /// <summary>Phiếu Nháp hôm nay của nguyên liệu (nếu có).</summary>
+        public Guid? PrepOrderId { get; set; }
     }
 }
