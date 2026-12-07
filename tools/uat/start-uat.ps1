@@ -7,8 +7,9 @@
 #   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -NoBuild   # chạy lại, không build
 #   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -Stop      # chỉ tắt
 #   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -NoHttps   # không chạy cổng https LAN
+#   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -PrepMode FULL   # SCB-1.6: bật sơ chế cho API (OFF / MEASURE / FULL; trống = theo appsettings)
 # Log: %TEMP%\delicare-uat\api.log, fe.log (ngoài repo). Không chứa / không in mật khẩu.
-param([switch] $NoBuild, [switch] $Stop, [switch] $NoHttps)
+param([switch] $NoBuild, [switch] $Stop, [switch] $NoHttps, [ValidateSet('', 'OFF', 'MEASURE', 'FULL')] [string] $PrepMode = '')
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $logDir = Join-Path $env:TEMP 'delicare-uat'
@@ -77,6 +78,8 @@ if (-not $NoBuild) {
 }
 
 Write-Host '== Chạy API → http://localhost:5125'
+# SCB-1.6 (D-161 k, D-162 a): công tắc sơ chế cho phiên UAT – biến môi trường ghi đè BusinessRules:Prep:Mode (tiến trình con kế thừa).
+if ($PrepMode) { $env:BusinessRules__Prep__Mode = $PrepMode; Write-Host "   Sơ chế: $PrepMode" } else { Remove-Item Env:BusinessRules__Prep__Mode -ErrorAction SilentlyContinue }
 Start-Process -FilePath 'dotnet' -ArgumentList @('run', '--no-build', '--project', 'AppDelicare.WebApi', '--launch-profile', 'http') `
     -WorkingDirectory (Join-Path $root 'AppDelicare') -WindowStyle Hidden `
     -RedirectStandardOutput (Join-Path $logDir 'api.log') -RedirectStandardError (Join-Path $logDir 'api.err.log')

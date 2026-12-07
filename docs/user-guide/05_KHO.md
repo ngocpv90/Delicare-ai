@@ -279,6 +279,13 @@ Chỉ có khi bản cài bật sơ chế (cấu hình **Chỉ đo** hoặc **Đ�
 - **Đo đối chứng tự lên lịch:** nguyên liệu có từ 2 NCC giao trong 30 ngày, mỗi tuần hệ thống chọn `Waste:ControlDaysPerWeek` ngày (mặc định 1, Thứ 2 – Thứ 7, cố định theo nguyên liệu × tuần). Ngày đó màn báo từ sáng **"Hôm nay đo đối chứng: Gà ta – sơ chế riêng NCC A / NCC B"**, thẻ phiếu có khung cam và ô **Đo đối chứng** được tick sẵn. Muốn nhập kho mà không cân riêng → hệ thống hỏi **lý do bỏ qua** (bắt buộc), lý do hiện cạnh tên nguyên liệu trên khung báo. Đã đo xong → ✓ đã đo.
 - Vì sao: phiếu gộp nhiều NCC chia hao hụt theo khối lượng nên mọi NCC cùng một % – **chỉ phiếu 1 NCC hoặc phiếu đo đối chứng mới dùng để so NCC** trên màn Hao hụt & nhà cung cấp.
 
+**Bật sơ chế từng bước (SCB-1.6 – đã chạy thử 07/12/2026):**
+- **Bước 1 – Chỉ đo (1–2 tuần):** quản trị đặt chế độ **Chỉ đo**. Kho vẫn bấm Giao sơ chế / quét tem, bếp vẫn cân số sau, nút là **Ghi số**: màn Hao hụt & nhà cung cấp có số ngay nhưng **tồn kho, giá vốn không đổi** (hàng xuất sản xuất vẫn là mã thô). Dùng để tập thói quen cân và lấy TB hao hụt 30 ngày.
+- **Bước 2 – Đầy đủ:** đổi sang **Đầy đủ**. Từ phiếu sơ chế kế tiếp: lô thô về 0, lô dạng sơ chế tăng đúng số cân sau, **đơn giá lô sơ chế = tiền mua ÷ kg sau** (tổng tiền không đổi). Ví dụ chạy thử: gà 37 kg (Quốc Khánh 25 kg × 64.000 + Sơn Lâm 12 kg × 48.000 = 2.176.000 ₫) → cân sau 30,7 kg → lô sơ chế 30,7 kg × 70.879 ₫ = 2.176.000 ₫, hao hụt 17 % chia 4,3 kg / 2 kg theo khối lượng.
+- Lô thô **đã ghi số ở chế độ Chỉ đo** không quét / giao sơ chế lại được (tránh đo hai lần) – sau khi bật Đầy đủ, lô đó dùng như hàng thô (xuất sản xuất mã thô).
+- **Tắt** (về **Tắt**): màn Sơ chế hôm nay báo "Chưa bật sơ chế", phiếu nhận không còn nút Giao sơ chế, luồng nhận → xuất sản xuất chạy như cũ; phiếu và số đo cũ vẫn giữ trên màn Hao hụt.
+- Chạy thử trên máy UAT: `tools/uat/start-uat.ps1 -PrepMode MEASURE` (hoặc `FULL`, `OFF`).
+
 ## 12. Báo cáo Dưới tồn tối thiểu (SCB-1.4b, D-162 j)
 - **Kho › Tồn kho** (`scm-inv-balance`): tick **Chỉ nguyên liệu dưới mức tồn** để xem trên màn; nút **Excel dưới tối thiểu** tải file `Duoi_ton_toi_thieu_yyyy_MM_dd.xlsx` (theo kho đang chọn): xuất được, tối thiểu, **thiếu so tối thiểu**, an toàn, điểm đặt hàng, **gợi ý mua tới mức an toàn**, **NCC ưu tiên**, mức tồn (Dưới tối thiểu / Cần đặt hàng).
 - Ai có nút: người có quyền Xuất màn Tồn kho – Thủ kho, Trưởng mua hàng, Mua hàng, Kế toán.
