@@ -47,7 +47,8 @@ namespace AppDelicare.Services.Implement
         public static string WritePayload(StagePayload payload) => JsonConvert.SerializeObject(payload);
 
         /// <summary>Bộ checklist PRD_STAGE đang dùng (không Inactive, phiên bản lớn nhất) + mục theo thứ tự.</summary>
-        public static async Task<(FoodSafetyChecklist? Checklist, List<FoodSafetyChecklistItem> Items)> StageItemsAsync(DatabaseContext db)
+        /// <param name="rules">SCB-1.4 (D-53): có và <c>Prep:Mode</c> ≠ OFF → bỏ mục Sơ chế (SO_CHE) – sơ chế đã làm ở phiếu sơ chế, mẻ bắt đầu ở Nấu.</param>
+        public static async Task<(FoodSafetyChecklist? Checklist, List<FoodSafetyChecklistItem> Items)> StageItemsAsync(DatabaseContext db, BusinessRulesOptions? rules = null)
         {
             var checklist = (await db.FoodSafetyChecklist.AsNoTracking().Where(c => !c.IsDeleted && c.Code == ProductionCode.StageChecklist).ToListAsync())
                 .OrderByDescending(c => c.Status != "Inactive").ThenByDescending(c => c.VersionNo).FirstOrDefault();
@@ -57,6 +58,10 @@ namespace AppDelicare.Services.Implement
             }
             var items = await db.FoodSafetyChecklistItem.AsNoTracking().Where(i => !i.IsDeleted && i.ChecklistId == checklist.Id)
                 .OrderBy(i => i.SortOrder).ThenBy(i => i.ItemCode).ToListAsync();
+            if (rules?.Prep.Enabled == true)
+            {
+                items = [.. items.Where(i => !string.Equals(i.ItemCode, ProductionCode.StagePrep, StringComparison.OrdinalIgnoreCase))];
+            }
             return (checklist, items);
         }
 
@@ -71,7 +76,7 @@ namespace AppDelicare.Services.Implement
         public static async Task<Dictionary<Guid, List<ProductionStageModel>>> StagesAsync(DatabaseContext db, IReadOnlyCollection<Guid> batchIds, BusinessRulesOptions rules)
         {
             var result = batchIds.Distinct().ToDictionary(id => id, _ => new List<ProductionStageModel>());
-            var (_, items) = await StageItemsAsync(db);
+            var (_, items) = await StageItemsAsync(db, rules);
             if (items.Count == 0 || batchIds.Count == 0)
             {
                 return result;

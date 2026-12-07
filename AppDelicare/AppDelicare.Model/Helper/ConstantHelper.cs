@@ -647,6 +647,25 @@
             public static readonly string PrepLineAlreadySent = "{0}: dòng phiếu nhập này đã giao sơ chế (phiếu {1})";
             public static readonly string PrepNoPreppedForm = "{0}: chưa có mã dạng Đã sơ chế – tạo ở trang nguyên liệu (tab Dạng & sơ chế)";
             public static readonly string PrepSent = "Đã giao sơ chế {0} dòng → {1}";
+            // SCB-1.4 (D-161 c): phiếu sơ chế – cân sau / nhập kho / hủy.
+            public static readonly string PrepNotDraft = "Phiếu sơ chế {0} đang {1} – chỉ sửa / nhập kho / hủy phiếu Nháp";
+            public static readonly string PrepNoInput = "Phiếu sơ chế {0} chưa có dòng nguyên liệu trước sơ chế";
+            public static readonly string PrepOutputMissing = "Nhập số cân sau sơ chế trước khi nhập kho (phiếu {0})";
+            public static readonly string PrepOutputInvalid = "Số cân sau sơ chế phải lớn hơn 0 và không vượt số trước sơ chế ({0} kg)";
+            public static readonly string PrepControlLineMissing = "Đo đối chứng: nhập số cân sau cho từng nhà cung cấp / lô";
+            public static readonly string PrepControlLineInvalid = "{0}: số cân sau phải lớn hơn 0 và không vượt số trước sơ chế ({1} kg)";
+            public static readonly string PrepOutputSaved = "Đã ghi số cân sau sơ chế – hao hụt {0} %";
+            public static readonly string PrepPostedFull = "Đã nhập kho {0} kg {1} – lô {2}, hao hụt {3} %";
+            public static readonly string PrepPostedMeasure = "Đã ghi số sơ chế {0} kg {1} – hao hụt {2} % (chế độ Chỉ đo: tồn kho không đổi)";
+            public static readonly string PrepCancelled = "Đã hủy phiếu sơ chế {0}";
+            public static readonly string PrepCancelReason = "Nhập lý do hủy phiếu sơ chế";
+            public static readonly string PrepLotInvalid = "Lô không thuộc nguyên liệu {0} hoặc đã bị xóa";
+            public static readonly string PrepLotInUse = "Lô {0} đã nằm trong phiếu sơ chế {1}";
+            public static readonly string PrepLotNoStock = "Lô {0} không còn tồn ở kho của phiếu";
+            public static readonly string PrepLotQuantityInvalid = "Số lượng của lô {0} phải lớn hơn 0 và không vượt tồn ({1} kg)";
+            public static readonly string PrepLineAdded = "Đã thêm lô {0} ({1} kg) vào phiếu {2}";
+            public static readonly string PrepLineRemoved = "Đã bỏ dòng khỏi phiếu {0}";
+            public static readonly string PrepNoPreppedIngredient = "Phiếu {0}: nguyên liệu chưa có mã dạng Đã sơ chế";
             public static readonly string StandardCostManualBlocked = "Giá thành chuẩn do hệ thống tự tính từ công thức và giá nhà cung cấp – sửa công thức hoặc bảng giá NCC.";
             public static readonly string SampleAlreadyForDishShift = "Món này trong ca đã lưu mẫu lúc {0} (mẻ {1}) – không cần lưu lại";
             public static readonly string BatchNextNotPlanned = "Mẻ kế tiếp không còn ở trạng thái Chờ nấu";

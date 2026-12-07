@@ -17,12 +17,15 @@ namespace AppDelicare.Services.Implement
     /// SCB-1 (D-161 c, D-162 a): phiếu sơ chế. Chỉ chạy khi <c>BusinessRules:Prep:Mode</c> ≠ OFF. SCB-1.3: <see cref="CreateFromReceipt"/> (nút Giao sơ chế trên phiếu nhập);
     /// SCB-1.4 bổ sung cân sau / nhập kho / hủy / danh sách / chi tiết.
     /// </summary>
-    public class PrepOrderService(IUnitOfWork unitOfWork, IDocumentNumberService documentNumberService, IClock clock, IOptions<BusinessRulesOptions> rules) : IPrepOrderService
+    public partial class PrepOrderService(IUnitOfWork unitOfWork, IDocumentNumberService documentNumberService, IClock clock, IOptions<BusinessRulesOptions> rules,
+        IInventoryLedgerService ledger, ICurrentActor currentActor) : IPrepOrderService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IDocumentNumberService _documentNumberService = documentNumberService;
         private readonly IClock _clock = clock;
         private readonly BusinessRulesOptions _rules = rules.Value;
+        private readonly IInventoryLedgerService _ledger = ledger;
+        private readonly ICurrentActor _currentActor = currentActor;
 
         /// <summary>
         /// Giao sơ chế từ phiếu nhập đã nhập kho: dòng nguyên liệu Thô có đánh dấu Cần sơ chế, có lô, số đạt &gt; 0, chưa giao (phiếu sơ chế chưa hủy). Mỗi nguyên liệu
