@@ -273,3 +273,13 @@ Chỉ có khi bản cài bật sơ chế (cấu hình **Chỉ đo** hoặc **Đ�
 - **Hủy phiếu** (chỉ phiếu chờ cân, bắt buộc lý do): dòng phiếu nhận trở lại chưa giao, kho bấm Giao sơ chế lại được.
 - Phiếu đã nhập kho không sửa được; bấm Nhập kho 2 lần không nhập trùng.
 - Quyền: Thủ kho, Bếp, Trưởng bộ phận Mua hàng – Thêm / Sửa / In; Mua hàng, QA, Ban điều hành – Xem.
+
+**Bổ sung SCB-1.4b (D-162):**
+- **Quét tem lô để giao sơ chế:** ô **Quét tem lô hàng thô** đầu màn – quét tem QR của lô thô (hoặc gõ mã lô, Enter). Hệ thống tự điền nguyên liệu, NCC, lô, số kg tồn của lô và thêm vào phiếu sơ chế Nháp hôm nay của nguyên liệu (cùng kho) – chưa có thì lập phiếu mới. Lô đã nằm trong phiếu sơ chế khác, lô không phải hàng thô cần sơ chế, lô hết tồn → báo lỗi ngay dưới ô quét. Vẫn giao được bằng nút **Giao sơ chế** trên phiếu nhận như cũ.
+- **Đo đối chứng tự lên lịch:** nguyên liệu có từ 2 NCC giao trong 30 ngày, mỗi tuần hệ thống chọn `Waste:ControlDaysPerWeek` ngày (mặc định 1, Thứ 2 – Thứ 7, cố định theo nguyên liệu × tuần). Ngày đó màn báo từ sáng **"Hôm nay đo đối chứng: Gà ta – sơ chế riêng NCC A / NCC B"**, thẻ phiếu có khung cam và ô **Đo đối chứng** được tick sẵn. Muốn nhập kho mà không cân riêng → hệ thống hỏi **lý do bỏ qua** (bắt buộc), lý do hiện cạnh tên nguyên liệu trên khung báo. Đã đo xong → ✓ đã đo.
+- Vì sao: phiếu gộp nhiều NCC chia hao hụt theo khối lượng nên mọi NCC cùng một % – **chỉ phiếu 1 NCC hoặc phiếu đo đối chứng mới dùng để so NCC** trên màn Hao hụt & nhà cung cấp.
+
+## 12. Báo cáo Dưới tồn tối thiểu (SCB-1.4b, D-162 j)
+- **Kho › Tồn kho** (`scm-inv-balance`): tick **Chỉ nguyên liệu dưới mức tồn** để xem trên màn; nút **Excel dưới tối thiểu** tải file `Duoi_ton_toi_thieu_yyyy_MM_dd.xlsx` (theo kho đang chọn): xuất được, tối thiểu, **thiếu so tối thiểu**, an toàn, điểm đặt hàng, **gợi ý mua tới mức an toàn**, **NCC ưu tiên**, mức tồn (Dưới tối thiểu / Cần đặt hàng).
+- Ai có nút: người có quyền Xuất màn Tồn kho – Thủ kho, Trưởng mua hàng, Mua hàng, Kế toán.
+- **Bot sáng:** bản tin kho 05:30 (mục "Bản tin kho buổi sáng") có khối nguyên liệu dưới tồn tối thiểu – cùng quy tắc với màn.

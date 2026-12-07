@@ -47,11 +47,11 @@
       const sup = d.listSupplier || [];
       const supRows = sup.map((r, i) => {
         const first = i === 0 || sup[i - 1].ingredientId !== r.ingredientId;
-        const tags = (r.isBest ? ' <span class="tag green">rẻ nhất</span>' : '') + (r.fewSamples ? ' <span class="tag gray" title="Ít phiếu trong tháng – số chưa đủ tin cậy">ít mẫu</span>' : '');
+        const tags = (r.isPreppedPurchase ? ' <span class="tag blue" title="NCC giao sẵn mã đã sơ chế – không qua phiếu sơ chế">mua sơ chế sẵn</span>' : '') + (r.isBest ? ' <span class="tag green">rẻ nhất</span>' : '') + (r.fewSamples ? ' <span class="tag gray" title="Ít phiếu trong tháng – số chưa đủ tin cậy">ít mẫu</span>' : '');
         return `<tr><td>${first ? `<b>${esc(r.ingredientName || '')}</b>` : ''}</td><td>${esc(r.supplierName || '')}${tags}</td><td class="num">${U.num(r.purchasePrice, 0)}</td><td class="num">${pct(r.wastePercent)}</td><td class="num"><b class="${r.isBest ? 'good' : ''}">${U.num(r.realPrice, 0)}</b></td><td class="num">${U.num(r.sampleCount)}</td></tr>`;
       }).join('');
       // Bảng so NCC đặt trước, rộng hết trang (tên NCC dài, 6 cột); biểu đồ bên dưới.
-      html += `<div class="card panel mt"><b>So NCC theo giá thực sau sơ chế</b><div class="small muted mb">giá mua ÷ (1 − hao hụt) = tiền mua ÷ kg sau sơ chế · đ / ${esc((sup[0] && sup[0].unitName) || 'kg')}</div>`
+      html += `<div class="card panel mt"><b>So NCC theo giá thực sau sơ chế</b><div class="small muted mb">giá mua ÷ (1 − hao hụt) = tiền mua ÷ kg sau sơ chế · đ / ${esc((sup[0] && sup[0].unitName) || 'kg')} · chỉ phiếu 1 NCC hoặc đo đối chứng${d.mixedOrderCount ? ` (${U.num(d.mixedOrderCount)} phiếu gộp nhiều NCC không dùng để so)` : ''}</div>`
         + (sup.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Nguyên liệu</th><th>Nhà cung cấp</th><th class="num">Giá mua</th><th class="num">Hao hụt</th><th class="num">Giá thực</th><th class="num">Số phiếu</th></tr></thead><tbody>${supRows}</tbody></table></div>`
           : '<div class="muted small">Chưa có phiếu sơ chế đã nhập kho trong tháng.</div>') + '</div>'
         + `<div class="card panel mt"><div class="spread mb" style="gap:8px;flex-wrap:wrap"><b>Hao hụt sơ chế theo nhà cung cấp – 6 tháng</b>${opts ? `<select class="input" id="wsIng" style="max-width:240px" aria-label="Chọn nguyên liệu">${opts}</select>` : ''}</div>${chart}</div>`;

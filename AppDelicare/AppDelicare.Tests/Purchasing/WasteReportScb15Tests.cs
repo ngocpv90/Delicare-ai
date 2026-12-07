@@ -36,7 +36,7 @@ namespace AppDelicare.Tests.Purchasing
                 db.Ingredient.Add(new Ingredient { Id = chicken, Code = "GA15", Name = "Gà ta 15", BaseUnitId = kg, Status = "Active", RequiresPrep = true });
                 db.PrepOrder.AddRange(
                     new PrepOrder { Id = p0, PrepOrderNumber = "SC-15-0", PrepDate = Today.AddDays(-10), IngredientId = chicken, Mode = "MEASURE", Status = PrepOrderStatus.Posted, InputQuantity = 100m, OutputQuantity = 90m, InputAmount = 7_000_000m },
-                    new PrepOrder { Id = p1, PrepOrderNumber = "SC-15-1", PrepDate = Today.AddDays(-1), IngredientId = chicken, Mode = "MEASURE", Status = PrepOrderStatus.Posted, InputQuantity = 80m, OutputQuantity = 56m, InputAmount = 5_780_000m },
+                    new PrepOrder { Id = p1, PrepOrderNumber = "SC-15-1", PrepDate = Today.AddDays(-1), IngredientId = chicken, Mode = "MEASURE", Status = PrepOrderStatus.Posted, IsControl = true /* D-162 c: phiếu 2 NCC chỉ vào so NCC khi đo đối chứng */, InputQuantity = 80m, OutputQuantity = 56m, InputAmount = 5_780_000m },
                     new PrepOrder { Id = Guid.NewGuid(), PrepOrderNumber = "SC-15-2", PrepDate = Today.AddDays(-2), IngredientId = chicken, Mode = "MEASURE", Status = PrepOrderStatus.Draft, InputQuantity = 20m });
                 db.PrepOrderLine.AddRange(
                     new PrepOrderLine { Id = Guid.NewGuid(), PrepOrderId = p0, SupplierId = a, InputQuantity = 100m, InputAmount = 7_000_000m, OutputQuantity = 90m },

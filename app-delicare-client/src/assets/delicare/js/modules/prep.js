@@ -2,7 +2,8 @@
  * Kho giao hàng thô (nút Giao sơ chế trên phiếu nhận) → bếp sơ chế → cân 1 số sau sơ chế → máy chủ tính hao hụt, chia theo NCC theo tỷ lệ khối lượng (R4),
  * nhập kho dạng sơ chế (chế độ Đầy đủ: xuất lô thô + nhập lô sơ chế giữ tổng tiền) hoặc chỉ ghi số (chế độ Chỉ đo – tồn không đổi).
  * Chip Chờ cân sau / Đã nhập kho / Thiếu số cân (phiếu ngày trước chưa cân). Đo đối chứng: cân riêng từng NCC / lô.
- * API: PrepOrder/GetBoard · GetDetail · SetOutput · Post · Cancel. */
+ * SCB-1.4b (D-162 b, e): lịch đo đối chứng (cảnh báo đầu màn + trên phiếu, bỏ qua phải ghi lý do), ô quét tem lô thô để giao sơ chế.
+ * API: PrepOrder/GetBoard · GetDetail · SetOutput · Post · Cancel · ScanLot. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc, FN = APP.FN || (APP.FN = {});
   const ID = 'scm-prep', TABLES = ['PrepOrder', 'PrepOrderLine', 'MaterialLot', 'InventoryBalance', 'InventoryTransaction'];
@@ -37,6 +38,7 @@
       <div class="row-flex" style="gap:10px;align-items:center"><input class="input" id="ppOut" inputmode="decimal" aria-label="Khối lượng sau sơ chế" value="${o.outputQuantity != null ? U.num(o.outputQuantity, 3) : ''}" placeholder="0,0"
         style="font-size:28px;font-weight:700;height:60px;max-width:220px;text-align:right" ${canEdit && !st.control ? '' : 'disabled'}><span style="font-size:18px;font-weight:700">${unit}</span></div>
       <div id="ppCalc" class="mt" style="padding:12px;border-radius:10px;background:#FFF3E8"></div>
+      ${o.controlRequired ? `<div class="notice warn mt" style="margin-bottom:0">${I('alert')}<div><b>Hôm nay đo đối chứng nguyên liệu này</b>Sơ chế riêng và cân riêng từng nhà cung cấp; bỏ qua phải ghi lý do.</div></div>` : ''}
       <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="ppCtl" style="width:18px;height:18px" ${st.control ? 'checked' : ''} ${canEdit && lines.length > 1 ? '' : 'disabled'}> Đo đối chứng (sơ chế riêng từng NCC)</label>
       ${canEdit ? `<button class="btn primary" id="ppGo" style="width:100%;margin-top:14px;height:52px;font-size:16px">${I('check')} <span id="ppGoTxt"></span></button>
         <div class="row-flex mt" style="gap:8px;justify-content:space-between;flex-wrap:wrap"><span class="small muted">${full ? 'Nhập kho: xuất lô thô và nhập lô dạng sơ chế, giữ nguyên tổng tiền.' : 'Chế độ Chỉ đo: chỉ ghi số và hao hụt, tồn kho không đổi.'}</span><button class="btn sm" id="ppCancel">Hủy phiếu</button></div>` : ''}
@@ -78,6 +80,24 @@
       const c = current();
       if (c.total === null) return UI.toast(st.control ? 'Nhập số cân sau cho từng NCC / lô' : 'Nhập số cân sau sơ chế', 'warn');
       const json = { id: o.id, isControl: st.control, outputQuantity: st.control ? null : c.total, listLine: st.control ? lines.map((l, i) => ({ id: l.id, outputQuantity: c.per[i] })) : [] };
+      // D-162 b: ngày đo đối chứng mà không cân riêng từng NCC → hỏi lý do bỏ qua trước khi gửi.
+      if (o.controlRequired && !st.control && !json.skipControlReason) {
+        return UI.modal({
+          title: 'Bỏ đo đối chứng hôm nay?', sub: esc(o.ingredientName || '') + ' – hôm nay theo lịch phải sơ chế riêng từng nhà cung cấp.',
+          body: '<label class="small">Lý do bỏ qua</label><textarea class="input" id="ppSkip" rows="3" style="width:100%" placeholder="Hàng về trễ, thiếu người, đã trộn trước khi cân…"></textarea>',
+          foot: `<button class="btn" data-close>Quay lại cân riêng</button><button class="btn primary" id="ppSkipGo">Ghi lý do và tiếp tục</button>`,
+          onMount: (m, close) => {
+            m.querySelector('#ppSkipGo').onclick = () => {
+              const why = m.querySelector('#ppSkip').value.trim();
+              if (why.length < 3) return UI.toast('Nhập lý do bỏ đo đối chứng', 'warn');
+              close(); json.skipControlReason = why; send(json);
+            };
+          },
+        });
+      }
+      send(json);
+    };
+    const send = json => {
       go.disabled = true;
       Store.act('PrepOrder/Post', { json, tables: TABLES }).then(r => {
         go.disabled = false;
@@ -128,7 +148,12 @@
       const b = x.data;
       if (!b.enabled) { body.innerHTML = '<div class="card panel"><b>Chưa bật sơ chế trên bản cài này.</b><div class="small muted mt">Phiếu sơ chế dùng khi bếp cân hàng sau sơ chế để tính hao hụt theo nhà cung cấp. Liên hệ quản trị viên để bật.</div></div>'; return; }
       const chip = (k, l, n) => `<button class="chip ${st.tab === k ? 'active' : ''}" data-tab="${k}" style="font-size:13px;padding:8px 14px;min-height:40px">${l} <b>${U.num(n)}</b></button>`;
-      let html = `<div class="row-flex mb" style="gap:8px;flex-wrap:wrap">${chip('waiting', 'Chờ cân sau', b.countWaiting)}${chip('posted', b.mode === 'FULL' ? 'Đã nhập kho' : 'Đã ghi số', b.countPosted)}${chip('missing', 'Thiếu số cân', b.countMissing)}<span class="small muted" style="margin-left:auto">${U.date(b.date)} · chế độ ${esc(b.modeName || '')}</span></div>`;
+      // D-162 e: quét tem lô thô để giao sơ chế (kho / bếp có quyền Thêm).
+      let html = perm.add !== false && APP.lotScanBox ? '<div class="card panel mb" id="ppScan"></div>' : '';
+      // D-162 b: lịch đo đối chứng hôm nay.
+      const ctl = b.listControl || [];
+      if (ctl.length) html += `<div class="notice warn mb">${I('alert')}<div><b>Hôm nay đo đối chứng</b>${ctl.map(c => `${esc(c.ingredientName || '')} – sơ chế riêng ${esc((c.listSupplierName || []).join(' / '))}${c.done ? ' <span class="good">✓ đã đo</span>' : c.skipReason ? ` <span class="small muted">(bỏ qua: ${esc(c.skipReason)})</span>` : ''}`).join('<br>')}</div></div>`;
+      html += `<div class="row-flex mb" style="gap:8px;flex-wrap:wrap">${chip('waiting', 'Chờ cân sau', b.countWaiting)}${chip('posted', b.mode === 'FULL' ? 'Đã nhập kho' : 'Đã ghi số', b.countPosted)}${chip('missing', 'Thiếu số cân', b.countMissing)}<span class="small muted" style="margin-left:auto">${U.date(b.date)} · chế độ ${esc(b.modeName || '')}</span></div>`;
       const pool = st.tab === 'missing' ? b.listMissing : b.listWaiting;
       const posted = `<div class="card panel"><b>${b.mode === 'FULL' ? 'Đã nhập kho hôm nay' : 'Đã ghi số hôm nay'}</b>${b.listPosted.length ? b.listPosted.map(postedRow).join('') : '<div class="small muted mt">Chưa có phiếu nào.</div>'}</div>`;
       if (st.tab === 'posted') {
@@ -138,11 +163,20 @@
       } else {
         const sel = pool.find(o => o.id === st.sel) || pool[0];
         st.sel = sel.id;
+        if (st.ctlFor !== sel.id) { st.ctlFor = sel.id; st.control = !!sel.controlRequired && (sel.listLine || []).length > 1 && perm.edit !== false; }
         const others = pool.filter(o => o.id !== sel.id);
         html += `<div class="grid g-main"><div id="ppCard" style="min-width:0">${card(sel, b, perm, rerender)}</div><div style="display:flex;flex-direction:column;gap:12px;min-width:0">`
           + `<div class="card panel"><b>${st.tab === 'missing' ? 'Phiếu ngày trước chưa cân' : 'Còn chờ'}</b>${others.length ? others.map(o => sideRow(o, false)).join('') : '<div class="small muted mt">Không còn phiếu khác.</div>'}</div>${posted}</div></div>`;
       }
       body.innerHTML = html;
+      const scan = body.querySelector('#ppScan');
+      if (scan) {
+        const box = APP.lotScanBox(scan, code => Store.act('PrepOrder/ScanLot', { form: { Code: code }, tables: TABLES, quiet: true }).then(r => {
+          if (!r.ok) return box.say(I('alert') + ' ' + esc(r.message || 'Không giao sơ chế được lô này'), 'err');
+          UI.toast(esc(r.res.responseMessage || 'Đã giao sơ chế'), 'ok');
+          st.tab = 'waiting'; st.sel = r.res.data && r.res.data.id; st.ctlFor = null; rerender();
+        }), { focus: false, keepFocus: false, placeholder: 'Quét tem lô hàng thô để giao sơ chế (hoặc gõ mã lô) rồi Enter' });
+      }
       body.querySelectorAll('[data-tab]').forEach(c => c.onclick = () => { st.tab = c.dataset.tab; st.sel = null; st.control = false; rerender(); });
       body.querySelectorAll('[data-tag]').forEach(c => c.onclick = () => { const o = b.listPosted.find(v => v.id === c.dataset.tag); if (o) APP.lotLabels([{ id: o.outputLotId, lotNumber: o.outputLotNumber, ingredientName: o.preppedIngredientName }]); });
       body.querySelectorAll('[data-sel]').forEach(c => c.onclick = () => { st.sel = c.dataset.sel; st.control = false; rerender(); });

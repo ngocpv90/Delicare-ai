@@ -525,10 +525,12 @@
   }
   function invLive(el, f) {
     const admin = !!(window.DC_HOST && window.DC_HOST.user && window.DC_HOST.user.isAdmin);
-    el.innerHTML = APP.header(f, `${admin ? `<button class="btn" id="ivRb">${I('calc')} Tính lại tồn</button>` : ''}<button class="btn" id="ivTr">${I('route')} Chuyển kho</button><button class="btn" id="ivAdj">${I('edit')} Điều chỉnh tồn</button><a class="btn" href="#/scm-inv-txn">${I('history')} Sổ cái giao dịch</a><a class="btn" href="#/scm-stockcount">${I('check')} Kiểm kê</a>`, { noNote: true }) + `
+    el.innerHTML = APP.header(f, `${admin ? `<button class="btn" id="ivRb">${I('calc')} Tính lại tồn</button>` : ''}${Store.perm('scm-inv-balance').exp !== false ? `<button class="btn" id="ivLowX" title="Nguyên liệu dưới tối thiểu / cần đặt hàng, gợi ý mua tới mức an toàn, NCC ưu tiên">${I('export')} Excel dưới tối thiểu</button>` : ''}<button class="btn" id="ivTr">${I('route')} Chuyển kho</button><button class="btn" id="ivAdj">${I('edit')} Điều chỉnh tồn</button><a class="btn" href="#/scm-inv-txn">${I('history')} Sổ cái giao dịch</a><a class="btn" href="#/scm-stockcount">${I('check')} Kiểm kê</a>`, { noNote: true }) + `
     <div class="card panel mb"><div class="row-flex"><select class="select" id="ivWh" style="width:auto"><option value="">Tất cả kho</option>${opts('Warehouse', inv.wh)}</select><label class="small"><input type="checkbox" id="ivLow" ${inv.low ? 'checked' : ''}> Chỉ nguyên liệu dưới mức tồn</label><span class="small muted">Tồn kho tính từ sổ cái giao dịch, không sửa trực tiếp. Bấm một dòng để xem tồn theo lô.</span></div></div><div id="ivBody"></div>`;
     el.querySelector('#ivWh').onchange = e => { inv.wh = e.target.value; APP.refresh(); };
     el.querySelector('#ivLow').onchange = e => { inv.low = e.target.checked; APP.refresh(); };
+    const lowX = el.querySelector('#ivLowX'); // SCB-1.4b (D-162 j): báo cáo Dưới tồn tối thiểu
+    if (lowX) lowX.onclick = () => Store.download('InventoryBalance/ExportBelowMin', inv.wh ? { warehouseId: inv.wh } : {}).then(x => { if (x.ok) UI.toast('Đã tải file Excel dưới tồn tối thiểu', 'ok'); });
     el.querySelector('#ivTr').onclick = () => stockForm(true);
     el.querySelector('#ivAdj').onclick = () => stockForm(false);
     const rb = el.querySelector('#ivRb');

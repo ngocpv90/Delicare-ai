@@ -318,6 +318,7 @@ public static partial class Seeds
         G("OPS-SCM", OwnR, L("scm-supplier scm-supplier-material scm-ingredient scm-ingredient-cat scm-uom scm-uom-conversion"));
         G("OPS-SCM", EditR.Or(ix), L("scm-requirement scm-pr scm-po"));
         G("OPS-SCM", ViewR, L("scm-gr scm-inv-balance scm-lot scm-inv-txn scm-issue scm-warehouse qc-supplier-issue qc-inspection prod-plan menu-recipe menu-menu"));
+        G("OPS-SCM", ViewR.Or(ix), ["scm-inv-balance"]); // SCB-1.4b (D-162 j): Mua hàng xuất Excel Dưới tồn tối thiểu để lên đề nghị mua bổ sung
 
         G("OPS-WH", OwnR, L("scm-warehouse scm-zone scm-location scm-inv-policy"));
         G("OPS-WH", EditR.Or(ix), L("scm-gr scm-issue scm-reservation scm-inv-txn scm-stockcount"));

@@ -666,6 +666,10 @@
             public static readonly string PrepLineAdded = "Đã thêm lô {0} ({1} kg) vào phiếu {2}";
             public static readonly string PrepLineRemoved = "Đã bỏ dòng khỏi phiếu {0}";
             public static readonly string PrepNoPreppedIngredient = "Phiếu {0}: nguyên liệu chưa có mã dạng Đã sơ chế";
+            public static readonly string PrepControlRequired = "Hôm nay đo đối chứng {0}: bật \"Đo đối chứng\" và cân riêng từng nhà cung cấp, hoặc nhập lý do bỏ qua";
+            public static readonly string PrepScanNotPrep = "Lô {0} ({1}) không phải nguyên liệu thô cần sơ chế – không giao sơ chế được";
+            public static readonly string PrepScanNoWarehouse = "Lô {0} không còn tồn ở kho nào – không giao sơ chế được";
+            public static readonly string PrepScanAdded = "Đã giao sơ chế lô {0} ({1} kg {2}) vào phiếu {3}";
             public static readonly string StandardCostManualBlocked = "Giá thành chuẩn do hệ thống tự tính từ công thức và giá nhà cung cấp – sửa công thức hoặc bảng giá NCC.";
             public static readonly string SampleAlreadyForDishShift = "Món này trong ca đã lưu mẫu lúc {0} (mẻ {1}) – không cần lưu lại";
             public static readonly string BatchNextNotPlanned = "Mẻ kế tiếp không còn ở trạng thái Chờ nấu";

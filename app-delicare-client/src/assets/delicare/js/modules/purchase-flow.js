@@ -12,7 +12,7 @@
     const dl = document.createElement('datalist'); dl.id = 'pr' + Math.random().toString(36).slice(2); inp.setAttribute('list', dl.id); inp.after(dl);
     let map = {}, t;
     inp.oninput = () => { clearTimeout(t); const q = inp.value.trim(); if (map[q]) { onPick(map[q]); return; } if (q.length < 2) return;
-      t = setTimeout(() => Store.query('Ingredient/GetAll', { SearchText: q, Page: 1, PageSize: 20, ProcessState: 'RAW' /* SCB-1.2 (D-161 a): chỉ mã thô mua được */ }).then(x => { map = {}; (x.list || []).forEach(r => { map[(r.name || '') + ' · ' + (r.code || '')] = r; }); dl.innerHTML = Object.keys(map).map(k => `<option value="${esc(k)}">`).join(''); }), 250); };
+      t = setTimeout(() => Store.query('Ingredient/GetAll', { SearchText: q, Page: 1, PageSize: 20, ProcessState: 'RAW,PREPPED' /* SCB-1.4b (D-162 f): mã thô + mã sơ chế mua sẵn – không mã đã nấu */ }).then(x => { map = {}; (x.list || []).forEach(r => { map[(r.name || '') + ' · ' + (r.code || '')] = r; }); dl.innerHTML = Object.keys(map).map(k => `<option value="${esc(k)}">`).join(''); }), 250); };
   };
   // ---------- A. Form đề nghị mua ----------
   function prForm(row, opt = {}) {

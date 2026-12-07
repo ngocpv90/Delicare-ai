@@ -44,7 +44,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kho › Sơ chế hôm nay | `scm-prep` | X | S (IX) |
 | Kho › Trả hàng NCC | `scm-supplier-return` | Sửa | S (IX) |
 | Kho › Xuất kho sản xuất | `scm-issue` | X | S (IX) |
-| Kho › Tồn kho | `scm-inv-balance` | X | Q (IX) |
+| Kho › Tồn kho | `scm-inv-balance` | X (IX) | Q (IX) |
 | Kho › Kiểm kê | `scm-stockcount` | — | S (IX) |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X |
 | Chất lượng & ATTP › Sổ kiểm tra hàng nhập | `qc-inspection` | X | X |
@@ -199,6 +199,10 @@ Bấm một dòng ở **Đề nghị mua**, **Đơn mua** hoặc **Nguyên liệ
 
 ### 4.7 Chọn nhà cung cấp theo giá thực sau sơ chế (SCB-1.5)
 Điều hành › **Hao hụt & nhà cung cấp** (`dash-waste`): so các NCC của cùng một nguyên liệu theo **giá thực = giá mua ÷ (1 − hao hụt sơ chế)**, nhãn **rẻ nhất** / **ít mẫu**, biểu đồ hao hụt 6 tháng theo NCC, cảnh báo giao thiếu so phiếu giao NCC. Mua hàng / Trưởng mua hàng có nút **Xuất Excel** để gửi kèm khi đàm phán giá. Cách tính chi tiết: HDSD Ban điều hành mục *Hao hụt & nhà cung cấp*.
+
+**Mua thẳng mã sơ chế sẵn (SCB-1.4b, D-162 f):** NCC giao hàng đã sơ chế → ô chọn nguyên liệu ở **Bảng giá NCC**, **Đề nghị mua**, **Đơn mua** cho chọn cả mã **… (sơ chế)** (không cho mã đã nấu). Nhận hàng mã sơ chế nhập kho thẳng, không qua phiếu sơ chế. So sánh: hồ sơ nguyên liệu tab **Dạng & sơ chế** – thẻ mã sơ chế hiện **Mua sơ chế sẵn** (giá NCC thấp nhất đang hiệu lực) và **Mua thô ÷ (1 − hao hụt)** (giá thô thấp nhất ÷ (1 − hao hụt TB 30 ngày)), kèm dòng "… đang rẻ hơn". Màn Hao hụt & nhà cung cấp có dòng nhãn **mua sơ chế sẵn** (hao hụt 0, giá thực = giá mua) cạnh các NCC hàng thô.
+
+**Excel dưới tồn tối thiểu (SCB-1.4b, D-162 j):** Kho › Tồn kho → nút **Excel dưới tối thiểu** (gợi ý mua tới mức an toàn, NCC ưu tiên) – dùng để lên đề nghị mua bổ sung. Chi tiết: HDSD Kho mục 12.
 
 ## 5. Trạng thái
 

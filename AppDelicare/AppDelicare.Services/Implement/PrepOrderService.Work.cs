@@ -44,6 +44,7 @@ namespace AppDelicare.Services.Implement
                 model.CountWaiting = model.ListWaiting.Count;
                 model.CountMissing = model.ListMissing.Count;
                 model.CountPosted = model.ListPosted.Count;
+                model.ListControl = await ControlPlanAsync(day, [.. models.Where(m => m.PrepDate >= day && m.PrepDate < next)]);
                 return Result<PrepBoardModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
@@ -136,6 +137,16 @@ namespace AppDelicare.Services.Implement
                 var actor = _currentActor.RequireActor().UserId;
                 DateTime now = _clock.Now;
                 var ing = await db.Ingredient.AsNoTracking().FirstAsync(i => i.Id == order.IngredientId);
+                // D-162 b: ngày đo đối chứng, phiếu ≥ 2 NCC → cân riêng từng NCC hoặc ghi lý do bỏ qua.
+                if (!order.IsControl && ControlRequiredFor(order, lines))
+                {
+                    if (string.IsNullOrWhiteSpace(request.SkipControlReason))
+                    {
+                        string m = string.Format(ConstantHelper.Message.PrepControlRequired, ing.Name);
+                        return (m, m);
+                    }
+                    order.ControlNote = Trim(ControlSkipPrefix + request.SkipControlReason.Trim(), 500);
+                }
                 // Chế độ lúc nhập kho quyết định (phiếu Nháp chưa đổi tồn – chuyển MEASURE → FULL thì phiếu Nháp cũ nhập kho đầy đủ, phiếu đã ghi giữ nguyên).
                 string mode = _rules.Prep.IsFull ? PrepRulesOptions.Full : PrepRulesOptions.Measure;
                 string? lotNumber = null;
@@ -232,50 +243,55 @@ namespace AppDelicare.Services.Implement
 
         /// <summary>Thêm 1 lô thô (cùng nguyên liệu, còn tồn ở kho của phiếu, chưa nằm trong phiếu sơ chế khác chưa hủy). Số lượng trống = toàn bộ tồn của lô.</summary>
         public Task<IResult<PrepOrderModel>> AddLine(PrepOrderAddLineRequest request)
-            => RunAsync(request.Id, "AddLine", async (order, lines) =>
+            => RunAsync(request.Id, "AddLine", (order, lines) => AddLotLineAsync(order, lines, request.LotId, request.InputQuantity, "Thêm tay từ lô "));
+
+        /// <summary>Thêm 1 lô thô vào phiếu Nháp: lô cùng nguyên liệu, chưa nằm trong phiếu sơ chế khác (chưa hủy), còn tồn ở kho của phiếu; số trống = toàn bộ tồn.</summary>
+        private async Task<(string Error, string Message)> AddLotLineAsync(PrepOrder order, List<PrepOrderLine> lines, Guid lotId, decimal inputQuantity, string note)
+        {
+            var db = _unitOfWork.DbContext;
+            var lot = await db.MaterialLot.AsNoTracking().FirstOrDefaultAsync(m => m.Id == lotId && !m.IsDeleted && m.IngredientId == order.IngredientId);
+            var ingName = await db.Ingredient.AsNoTracking().Where(i => i.Id == order.IngredientId).Select(i => i.Name).FirstOrDefaultAsync();
+            if (lot == null)
             {
-                var db = _unitOfWork.DbContext;
-                var lot = await db.MaterialLot.AsNoTracking().FirstOrDefaultAsync(m => m.Id == request.LotId && !m.IsDeleted && m.IngredientId == order.IngredientId);
-                var ingName = await db.Ingredient.AsNoTracking().Where(i => i.Id == order.IngredientId).Select(i => i.Name).FirstOrDefaultAsync();
-                if (lot == null)
-                {
-                    string m = string.Format(ConstantHelper.Message.PrepLotInvalid, ingName);
-                    return (m, m);
-                }
-                string lotNo = lot.LotNumber ?? lot.LotNo ?? string.Empty;
-                var used = await (from pl in db.PrepOrderLine.AsNoTracking()
-                                  join po in db.PrepOrder.AsNoTracking() on pl.PrepOrderId equals po.Id
-                                  where !pl.IsDeleted && !po.IsDeleted && po.Status != PrepOrderStatus.Cancelled && pl.LotId == lot.Id
-                                  select po.PrepOrderNumber).FirstOrDefaultAsync();
-                if (used != null)
-                {
-                    string m = string.Format(ConstantHelper.Message.PrepLotInUse, lotNo, used);
-                    return (m, m);
-                }
-                decimal onHand = await db.InventoryBalance.AsNoTracking()
-                    .Where(b => !b.IsDeleted && b.WarehouseId == order.WarehouseId && b.MaterialLotId == lot.Id).SumAsync(b => (decimal?)b.OnHandQuantity) ?? 0m;
-                if (onHand <= 0)
-                {
-                    string m = string.Format(ConstantHelper.Message.PrepLotNoStock, lotNo);
-                    return (m, m);
-                }
-                decimal qty = request.InputQuantity > 0 ? request.InputQuantity : onHand;
-                if (qty > onHand)
-                {
-                    string m = string.Format(ConstantHelper.Message.PrepLotQuantityInvalid, lotNo, Fmt(onHand, 3));
-                    return (m, m);
-                }
-                decimal amount = Math.Round(qty * (lot.UnitCost ?? 0m), 2);
-                _unitOfWork.PrepOrderLineRepository.Add(new PrepOrderLine
-                {
-                    Id = Guid.NewGuid(), PrepOrderId = order.Id, GoodsReceiptLineId = lot.GoodsReceiptLineId, LotId = lot.Id, SupplierId = lot.SupplierId,
-                    InputQuantity = qty, UnitCost = lot.UnitCost, InputAmount = amount, Note = "Thêm tay từ lô " + lotNo,
-                });
-                order.InputQuantity = (order.InputQuantity ?? 0m) + qty;
-                order.InputAmount = (order.InputAmount ?? 0m) + amount;
-                ResetOutput(order, lines);
-                return (string.Empty, string.Format(ConstantHelper.Message.PrepLineAdded, lotNo, Fmt(qty, 3), order.PrepOrderNumber));
-            });
+                string m = string.Format(ConstantHelper.Message.PrepLotInvalid, ingName);
+                return (m, m);
+            }
+            string lotNo = lot.LotNumber ?? lot.LotNo ?? string.Empty;
+            var used = await (from pl in db.PrepOrderLine.AsNoTracking()
+                              join po in db.PrepOrder.AsNoTracking() on pl.PrepOrderId equals po.Id
+                              where !pl.IsDeleted && !po.IsDeleted && po.Status != PrepOrderStatus.Cancelled && pl.LotId == lot.Id
+                              select po.PrepOrderNumber).FirstOrDefaultAsync();
+            if (used != null)
+            {
+                string m = string.Format(ConstantHelper.Message.PrepLotInUse, lotNo, used);
+                return (m, m);
+            }
+            decimal onHand = await db.InventoryBalance.AsNoTracking()
+                .Where(b => !b.IsDeleted && b.WarehouseId == order.WarehouseId && b.MaterialLotId == lot.Id).SumAsync(b => (decimal?)b.OnHandQuantity) ?? 0m;
+            if (onHand <= 0)
+            {
+                string m = string.Format(ConstantHelper.Message.PrepLotNoStock, lotNo);
+                return (m, m);
+            }
+            decimal qty = inputQuantity > 0 ? inputQuantity : onHand;
+            if (qty > onHand)
+            {
+                string m = string.Format(ConstantHelper.Message.PrepLotQuantityInvalid, lotNo, Fmt(onHand, 3));
+                return (m, m);
+            }
+            decimal amount = Math.Round(qty * (lot.UnitCost ?? 0m), 2);
+            var added = new PrepOrderLine
+            {
+                Id = Guid.NewGuid(), PrepOrderId = order.Id, GoodsReceiptLineId = lot.GoodsReceiptLineId, LotId = lot.Id, SupplierId = lot.SupplierId,
+                InputQuantity = qty, UnitCost = lot.UnitCost, InputAmount = amount, Note = note + lotNo,
+            };
+            _unitOfWork.PrepOrderLineRepository.Add(added);
+            lines.Add(added);
+            order.InputQuantity = (order.InputQuantity ?? 0m) + qty;
+            order.InputAmount = (order.InputAmount ?? 0m) + amount;
+            ResetOutput(order, lines);
+            return (string.Empty, string.Format(ConstantHelper.Message.PrepLineAdded, lotNo, Fmt(qty, 3), order.PrepOrderNumber));
+        }
 
         public Task<IResult<PrepOrderModel>> RemoveLine(PrepOrderRemoveLineRequest request)
             => RunAsync(request.Id, "RemoveLine", async (order, lines) =>
@@ -474,6 +490,7 @@ namespace AppDelicare.Services.Implement
                     WasteAlert = avg != null && o.WastePercent != null && Math.Abs(o.WastePercent.Value - avg.Value) > _rules.Waste.AlertDeltaPct,
                     IsControl = o.IsControl, ControlNote = o.ControlNote, OutputLotId = o.OutputLotId, OutputLotNumber = o.OutputLotId is { } ol ? lots.GetValueOrDefault(ol) : null,
                     PostedAt = o.PostedAt, PostedByName = o.PostedBy is { } pb ? names.GetValueOrDefault(pb) : null, Note = o.Note,
+                    ControlRequired = ControlRequiredFor(o, lines.Where(l => l.PrepOrderId == o.Id)),
                     CanPost = _rules.Prep.Enabled && o.Status == PrepOrderStatus.Draft, CanCancel = _rules.Prep.Enabled && o.Status == PrepOrderStatus.Draft,
                 };
                 m.ListLine = [.. lines.Where(l => l.PrepOrderId == o.Id).Select(l => new PrepOrderLineModel
