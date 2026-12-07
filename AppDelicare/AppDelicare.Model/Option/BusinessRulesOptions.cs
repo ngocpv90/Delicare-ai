@@ -187,6 +187,11 @@ namespace AppDelicare.Model.Option
         };
         /// <summary>T15: hạn xử lý sự cố NCC (SupplierIssue.DueAt) = lúc ghi sổ + số ngày này – PROPOSED (spec 9.1: +2 ngày).</summary>
         public int SupplierIssueDueDays { get; set; } = 2;
+        /// <summary>
+        /// SCB-1.3 (D-163 c #6): kho nhận mặc định theo kiểu bảo quản nguyên liệu (FROZEN / CHILLED / DRY / AMBIENT → mã kho <c>Warehouse.Code</c>). Trống / mã không còn
+        /// → tự đoán: FROZEN = kho lạnh tên có "đông", CHILLED = kho lạnh tên có "mát" / "lạnh", còn lại = kho nguyên liệu (RAW). Kho vẫn sửa được từng dòng trên form nhận.
+        /// </summary>
+        public Dictionary<string, string> ReceivingWarehouseByStorage { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>T15.1 (anh chốt 2026-11-16, phương án A – không lưu DB, GAP-PUR-09): % VAT in trên Đơn đặt hàng NCC và trả trong PurchaseOrder/GetDetail.</summary>
         public PurchaseVatOptions PurchaseVat { get; set; } = new();
         /// <summary>

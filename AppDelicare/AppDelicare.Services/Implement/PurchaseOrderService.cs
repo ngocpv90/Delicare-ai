@@ -647,6 +647,12 @@ namespace AppDelicare.Services.Implement
             string status = lines.Count != 0 && lines.All(l => Received(l.IngredientId) >= l.Quantity) ? PurchaseOrderStatus.Received
                 : lines.Any(l => Received(l.IngredientId) > 0) ? PurchaseOrderStatus.PartiallyReceived
                 : po.Status!;
+            // SCB-1.3 (D-163 c #24): kho đã chọn "Đóng phần thiếu" khi nhận thiếu (dấu trong Note) → Nhận một phần tự Đóng khi không còn phiếu nhập đang chờ.
+            if (status == PurchaseOrderStatus.PartiallyReceived && po.Note?.Contains(ReceivingCode.ShortCloseMarker) == true
+                && !(await ReceiptsAsync(id)).Any(r => r.Status != GoodsReceiptStatus.Posted && r.Status != GoodsReceiptStatus.Cancelled && r.Status != GoodsReceiptStatus.Rejected))
+            {
+                status = PurchaseOrderStatus.Closed;
+            }
             if (status != po.Status)
             {
                 po.Status = status;

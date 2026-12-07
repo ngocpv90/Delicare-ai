@@ -127,14 +127,33 @@
   const grLines = lines => D.table(lines, [
     { label: 'Nguyên liệu', html: l => `<b>${link('Ingredient', l.ingredientId, l.ingredientName)}</b><span class="sub">${esc(l.ingredientCode || '')}</span>` },
     { label: 'Đặt', num: true, html: l => (has(l.orderedQuantity) ? q3(l.orderedQuantity) : '–') },
-    { label: 'Nhận', num: true, html: l => q3(l.receivedQuantity) + ' ' + esc(l.unitName || '') },
+    { label: 'Nhận', num: true, html: l => q3(l.receivedQuantity) + ' ' + esc(l.unitName || '') + (has(l.supplierDeclaredQuantity) ? `<span class="sub ${l.declaredDifference ? 'warn' : ''}">phiếu giao NCC ${q3(l.supplierDeclaredQuantity)}${l.declaredDifference ? ' · chênh ' + (l.declaredDifference > 0 ? '+' : '') + q3(l.declaredDifference) : ''}</span>` : '') }, // SCB-1.3 (D-161 h – điểm A)
     { label: 'Đạt', num: true, html: l => q3(l.acceptedQuantity) },
     { label: 'Loại', num: true, html: l => (l.rejectedQuantity ? `<span class="bad">${q3(l.rejectedQuantity)}</span>` : '0') },
     { label: 'Nhiệt độ', html: tempCell },
     { label: 'Lô NCC / HSD', html: l => esc(l.supplierLotNumber || '–') + (l.expiryDate ? `<span class="sub">HSD ${D.dmy(l.expiryDate)}</span>` : '') },
     { label: 'QC', html: l => (l.qualityStatus ? esc(l.qualityStatusName || l.qualityStatus) : '<span class="muted">–</span>') + (l.useFirst ? ' <span class="tag orange">Dùng trước</span>' : '') },
-    { label: 'Lô nội bộ', html: l => (l.materialLotId ? link('MaterialLot', l.materialLotId, l.lotNumber) : '–') },
+    { label: 'Lô nội bộ', html: l => (l.materialLotId ? link('MaterialLot', l.materialLotId, l.lotNumber) : '–') + (l.prepOrderNumber ? `<span class="sub">Sơ chế ${esc(l.prepOrderNumber)}</span>` : l.requiresPrep ? '<span class="sub">Cần sơ chế</span>' : '') },
   ]);
+  // SCB-1.3 (D-161 h): Giao sơ chế – chọn dòng Cần sơ chế đã nhập kho → tạo / thêm vào phiếu sơ chế Nháp trong ngày theo nguyên liệu.
+  const grPrep = d => {
+    const gr = d.goodsReceipt || {}, ok = (d.listLine || []).filter(l => l.requiresPrep && !l.prepOrderNumber && l.materialLotId && l.acceptedQuantity > 0);
+    if (!ok.length) return UI.toast('Không còn dòng cần sơ chế chưa giao', 'warn');
+    UI.modal({
+      title: 'Giao sơ chế – phiếu ' + esc(gr.receiptNumber || ''), size: 'sm',
+      body: `<p class="small muted" style="margin-top:0">Chọn dòng giao khu sơ chế. Hệ thống gom vào phiếu sơ chế trong ngày theo nguyên liệu (giữ lô, nhà cung cấp, đơn giá để tính hao hụt).</p>`
+        + ok.map(l => `<label class="row-flex" style="gap:8px;min-height:40px${l.hasPreppedForm ? '' : ';opacity:.6'}"><input type="checkbox" data-pl="${l.id}" ${l.hasPreppedForm ? 'checked' : 'disabled'}> <b>${esc(l.ingredientName || '')}</b><span class="muted small">${q3(l.acceptedQuantity)} ${esc(l.unitName || '')} · lô ${esc(l.lotNumber || '')}${l.hasPreppedForm ? '' : ' · chưa có mã sơ chế (tạo ở trang nguyên liệu, tab Dạng & sơ chế)'}</span></label>`).join(''),
+      foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" id="prepGo">${UTIL.icon('package')} Giao sơ chế</button>`,
+      onMount: (m, close) => m.querySelector('#prepGo').onclick = () => {
+        const ids = [...m.querySelectorAll('[data-pl]:checked')].map(c => c.dataset.pl);
+        if (!ids.length) return UI.toast('Chọn ít nhất một dòng', 'warn');
+        Store.act('GoodsReceipt/SendToPrep', { json: { id: gr.id, listGoodsReceiptLineId: ids }, tables: ['GoodsReceipt', 'GoodsReceiptLine'] }).then(r => {
+          if (!r.ok) return;
+          UI.toast(esc((r.res && r.res.responseMessage) || 'Đã giao sơ chế'), 'ok'); close(); APP.refresh();
+        });
+      },
+    });
+  };
   D.page({
     id: 'scm-gr-detail', screen: 'scm-gr', table: 'GoodsReceipt', kind: 'doc', api: 'GoodsReceipt/GetOverview', resource: 'GoodsReceipt',
     head: o => {
@@ -146,6 +165,7 @@
         steps: grSteps(gr.status),
         buttons: [
           { act: 'post', icon: 'check', label: 'Ghi sổ nhập kho', ok: edit && acts.includes('post'), primary: true },
+          { act: 'prep', icon: 'package', label: 'Giao sơ chế', ok: edit && !!d.canSendToPrep, primary: true }, // SCB-1.3
           { act: 'qc', icon: 'shield', label: 'Mở phiếu QC', ok: gr.status === 'QCPending' && D.can('qc-inspection'), primary: true },
           { act: 'print', icon: 'export', label: 'In phiếu', ok: ['Accepted', 'PartiallyAccepted', 'Rejected', 'Posted'].includes(gr.status) },
           { act: 'labels', icon: 'lot', label: 'In tem lô', ok: !!APP.lotLabels && (d.listLine || []).some(l => l.materialLotId) && (D.can('scm-gr', 'print') || D.can('scm-lot', 'print')) }, // LOT-TAG-1 (D-152 d)
@@ -165,7 +185,7 @@
         D.block('Thông tin phiếu', D.kv([['Số phiếu', esc(gr.receiptNumber || '')], ['Nhà cung cấp', esc([d.supplierCode, d.supplierName].filter(Boolean).join(' – '))],
           ['Kho nhận', esc(d.warehouseName || '')], ['Ngày nhận', D.dmy(gr.receiptDate)], ['Đơn mua', d.purchaseOrderNumber ? link('PurchaseOrder', gr.purchaseOrderId, d.purchaseOrderNumber) : ''],
           ['Phiếu QC', esc(d.inspectionNumber || '')], ['Kết luận QC', esc(d.qcResultName || (d.qcInspectionId ? 'Chưa kết luận' : ''))],
-          ['Sự cố NCC', d.supplierIssueId ? 'Đã ghi nhận sự cố' : ''], ['Trạng thái', esc(d.statusName || st('GoodsReceipt', gr.status))], ['Ghi chú', esc(gr.note || '')]])),
+          ['Sự cố NCC', (d.listIssue || []).length ? esc(d.listIssue.map(i => i.issueTypeName || i.issueType).join(', ')) : d.supplierIssueId ? 'Đã ghi nhận sự cố' : ''], ['Trạng thái', esc(d.statusName || st('GoodsReceipt', gr.status))], ['Ghi chú', esc(gr.note || '')]])),
         D.block('Dòng nhận hàng', lines.length ? grLines(lines.slice(0, 8)) : D.none)
         + (lots.length ? D.block('Lô đã tạo', lots.map(l => `${link('MaterialLot', l.materialLotId, l.lotNumber)} · ${esc(l.ingredientName || '')} · ${q3(l.acceptedQuantity)} ${esc(l.unitName || '')}${l.lotStatus ? ' ' + badge('MaterialLot', l.lotStatus) : ''}`).join('<br>')) : ''));
     },
@@ -185,6 +205,7 @@
     ],
     onAct: (act, o) => {
       if (act === 'labels') { const seen = {}; return APP.lotLabels(((o.detail || {}).listLine || []).filter(l => l.materialLotId && !seen[l.materialLotId] && (seen[l.materialLotId] = 1)).map(l => ({ id: l.materialLotId, lotNumber: l.lotNumber, ingredientName: l.ingredientName, expiryDate: l.expiryDate }))); }
+      if (act === 'prep') return grPrep(o.detail || {});
       if (act === 'supplierReturn') { const g = (o.detail || {}).goodsReceipt || {}; APP.go('scm-supplier-return?find=' + encodeURIComponent(g.receiptNumber || '')); return; } const A = APP.scmGr; if (A && A[act]) A[act](grRef(o.detail || {})); },
   });
 

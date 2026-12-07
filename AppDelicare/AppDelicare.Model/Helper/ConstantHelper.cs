@@ -553,7 +553,7 @@
             public static readonly string QcTemperatureRejectZone = "{0}: nhiệt độ nhận {1} °C > {2} °C (vùng loại) – chỉ được kết luận KHONG_DAT, không nhận kể cả khi có lý do";
             public static readonly string QcTemperatureMissing = "{0}: chưa có nhiệt độ nhận – hàng {1} bắt buộc đo nhiệt độ trước khi kết luận đạt";
             public static readonly string QcNoThawConfirmRequired = "{0}: hàng đông lạnh {1} °C (nhận có điều kiện) – phải xác nhận \"không có dấu hiệu rã đông\" (noThawConfirmed)";
-            public static readonly string ReceivingTempOutOfRange = "Cảnh báo: {0} nhiệt độ nhận {1} °C vượt ngưỡng {2} °C – vùng loại, chỉ kết luận KHONG_DAT";
+            public static readonly string ReceivingTempOutOfRange = "{0}: nhiệt độ nhận {1} °C vượt ngưỡng {2} °C (vùng loại) – hệ thống ghi Không đạt, không nhập kho";
             public static readonly string ReceivingTempConditional = "Cảnh báo: {0} nhiệt độ nhận {1} °C vượt ngưỡng {2} °C (≤ {3} °C: nhận có điều kiện – cần lý do, lô ưu tiên dùng trước)";
             public static readonly string ReceivingTempMissingWarning = "Cảnh báo: {0} ({1}) chưa có nhiệt độ nhận – bắt buộc đo trước khi kết luận QC";
             public static readonly string PurchaseOrderDirectorRequired = "PO tổng {0} đ ≥ {1} đ – cần Giám đốc duyệt (mục \"Phê duyệt › Đơn mua hàng (Giám đốc)\")";
@@ -632,6 +632,21 @@
             public static readonly string ProductionCrudBlocked = "{0} {1}";
             public static readonly string QcInspectionUpdateBlocked = "Hồ sơ kiểm tra hàng nhập không sửa được sau khi kết luận – ghi bổ sung ở lô hoặc sự cố nhà cung cấp.";
             public static readonly string GoodsReceiptAutoPosted = "Mọi dòng tự đạt – hệ thống đã nhập kho (ghi sổ, lập lô, cập nhật đơn mua)";
+            // SCB-1.3 (D-161 h, D-163 c / d – #6, #7, #24): nhận hàng điểm A.
+            public static readonly string QcConcludedIssueCreated = "Đã kết luận kiểm tra – đã lập sự cố nhà cung cấp";
+            public static readonly string ReceivingRejectRemarkRequired = "{0}: nhiệt độ {1} °C vượt ngưỡng {2} °C (vùng loại) – hàng tự Không đạt, ghi nhận xét (tình trạng hàng, đã báo NCC…)";
+            public static readonly string ReceivingAutoRejectRemark = "Hệ thống: nhiệt độ {0} °C vượt ngưỡng {1} °C (vùng loại) – tự Không đạt";
+            public static readonly string ReceivingShortIssue = "Giao thiếu {0} – {1}{2}. Kho chọn: {3}";
+            public static readonly string ReceivingShortTopUp = "chờ NCC giao bù";
+            public static readonly string ReceivingShortClose = "đóng phần thiếu (không nhận thêm)";
+            public static readonly string ReceivingWarehouseInvalid = "Kho nhận của dòng {0} không còn hoạt động";
+            public static readonly string PrepModeOff = "Bản cài chưa bật sơ chế (BusinessRules:Prep:Mode = OFF)";
+            public static readonly string PrepReceiptNotPosted = "Chỉ giao sơ chế từ phiếu nhập đã nhập kho (phiếu {0} đang {1})";
+            public static readonly string PrepNoLine = "Chọn ít nhất một dòng cần sơ chế đã nhập kho (có số đạt, có lô)";
+            public static readonly string PrepLineNotEligible = "{0}: không thuộc diện sơ chế (chỉ nguyên liệu thô có đánh dấu Cần sơ chế)";
+            public static readonly string PrepLineAlreadySent = "{0}: dòng phiếu nhập này đã giao sơ chế (phiếu {1})";
+            public static readonly string PrepNoPreppedForm = "{0}: chưa có mã dạng Đã sơ chế – tạo ở trang nguyên liệu (tab Dạng & sơ chế)";
+            public static readonly string PrepSent = "Đã giao sơ chế {0} dòng → {1}";
             public static readonly string StandardCostManualBlocked = "Giá thành chuẩn do hệ thống tự tính từ công thức và giá nhà cung cấp – sửa công thức hoặc bảng giá NCC.";
             public static readonly string SampleAlreadyForDishShift = "Món này trong ca đã lưu mẫu lúc {0} (mẻ {1}) – không cần lưu lại";
             public static readonly string BatchNextNotPlanned = "Mẻ kế tiếp không còn ở trạng thái Chờ nấu";

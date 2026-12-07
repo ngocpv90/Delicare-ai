@@ -202,6 +202,8 @@ namespace AppDelicare.Services.Implement
                     })],
                 };
                 var poNo2 = pos.ToDictionary(p => p.Id, p => p.PurchaseOrderNumber ?? p.PONo);
+                var duePo = pos.Where(p => Expected(p) == null || Expected(p) < end).Select(p => p.Id).ToHashSet();
+                var whByStorage = await StorageWarehousesAsync(db, _rules);
                 foreach (var g in open.GroupBy(l => (l.IngredientId, l.UnitId)))
                 {
                     var ing = ings.GetValueOrDefault(g.Key.IngredientId);
@@ -212,7 +214,8 @@ namespace AppDelicare.Services.Implement
                         SupplierMaterialCode = codes.GetValueOrDefault(g.Key.IngredientId), UnitId = g.Key.UnitId, UnitName = units.GetValueOrDefault(g.Key.UnitId), StorageType = ing?.StorageType,
                         LotControl = ing?.LotControl == true, ExpiryControl = ing?.ExpiryControl == true || ing?.IsExpiryManaged == true, QcRequired = ing?.QcRequired != false,
                         ShelfLifeDays = ing?.ShelfLifeDays, TempAcceptMax = rule?.AcceptMax, TempConditionalMax = rule?.ConditionalMax,
-                        Ordered = g.Sum(l => l.Ordered), Remaining = g.Sum(l => l.Remaining),
+                        Ordered = g.Sum(l => l.Ordered), Remaining = g.Sum(l => l.Remaining), DueRemaining = g.Where(l => duePo.Contains(l.PurchaseOrderId)).Sum(l => l.Remaining),
+                        DefaultWarehouseId = WarehouseFor(whByStorage, ing?.StorageType), RequiresPrep = _rules.Prep.Enabled && ing?.RequiresPrep == true && ing.ProcessState == "RAW",
                         ListPart = [.. g.OrderBy(l => order[l.PurchaseOrderId]).Select(l => new ReceivingPartModel
                         {
                             PurchaseOrderId = l.PurchaseOrderId, PurchaseOrderNumber = poNo2[l.PurchaseOrderId], PurchaseOrderLineId = l.LineId, Ordered = l.Ordered, Remaining = l.Remaining,
@@ -229,6 +232,46 @@ namespace AppDelicare.Services.Implement
                 throw;
             }
         }
+
+        /// <summary>
+        /// SCB-1.3 (D-163 c #6): kho nhận mặc định theo kiểu bảo quản – <c>BusinessRules:ReceivingWarehouseByStorage</c> (kiểu → mã kho), thiếu thì đoán theo loại / tên kho:
+        /// FROZEN → kho lạnh (COLD) tên có "đông"; CHILLED → kho lạnh tên có "mát" / "lạnh"; DRY / AMBIENT / khác → kho nguyên liệu (RAW). Khóa "" = kho mặc định chung.
+        /// </summary>
+        public static async Task<Dictionary<string, Guid>> StorageWarehousesAsync(AppDelicare.Data.Connection.DatabaseContext db, BusinessRulesOptions rules)
+        {
+            var whs = await db.Warehouse.AsNoTracking().Where(w => !w.IsDeleted && (w.Status == null || w.Status == "Active"))
+                .Select(w => new { w.Id, w.Code, w.Name, w.WarehouseType }).OrderBy(w => w.Code).ToListAsync();
+            var map = new Dictionary<string, Guid>(StringComparer.OrdinalIgnoreCase);
+            foreach (var (storage, code) in rules.ReceivingWarehouseByStorage)
+            {
+                var w = whs.FirstOrDefault(x => string.Equals(x.Code, code, StringComparison.OrdinalIgnoreCase));
+                if (w != null)
+                {
+                    map[storage] = w.Id;
+                }
+            }
+            bool Has(string? name, params string[] keys) => name != null && keys.Any(k => name.Contains(k, StringComparison.OrdinalIgnoreCase));
+            var cold = whs.Where(w => w.WarehouseType == "COLD").ToList();
+            var raw = whs.FirstOrDefault(w => w.WarehouseType == "RAW");
+            if (!map.ContainsKey("FROZEN") && (cold.FirstOrDefault(w => Has(w.Name, "đông", "dong", "frozen")) ?? cold.FirstOrDefault()) is { } fz)
+            {
+                map["FROZEN"] = fz.Id;
+            }
+            if (!map.ContainsKey("CHILLED") && (cold.FirstOrDefault(w => Has(w.Name, "mát", "mat", "chill")) ?? cold.FirstOrDefault(w => Has(w.Name, "lạnh") && !Has(w.Name, "đông")) ?? cold.FirstOrDefault()) is { } ch)
+            {
+                map["CHILLED"] = ch.Id;
+            }
+            if (raw != null)
+            {
+                map.TryAdd("DRY", raw.Id);
+                map.TryAdd("AMBIENT", raw.Id);
+                map.TryAdd(string.Empty, raw.Id);
+            }
+            return map;
+        }
+
+        public static Guid? WarehouseFor(Dictionary<string, Guid> map, string? storageType)
+            => map.TryGetValue(storageType ?? string.Empty, out var id) ? id : map.TryGetValue(string.Empty, out var d) ? d : null;
 
         private static readonly string[] NoteHead = ["Số đơn mua", "Mã hàng NCC", "Tên nguyên liệu", "ĐVT", "Số đặt", "Số giao", "Lô NCC", "NSX (dd/MM/yyyy)", "Hạn dùng (dd/MM/yyyy)"];
 
