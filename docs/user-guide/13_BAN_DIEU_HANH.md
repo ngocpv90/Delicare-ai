@@ -185,6 +185,7 @@ Nhóm **Điều hành** nay gồm: **Bảng điều hành · Chỉ số kinh doa
 - **Cảnh báo bất thường:** phiếu sơ chế lệch TB `Waste:AvgDays` ngày trước đó quá `Waste:AlertDeltaPct` điểm (mặc định 30 ngày, 5 điểm); dòng phiếu nhập có số giao thiếu so phiếu giao NCC quá ngưỡng. Nút **Xem phiếu** mở phiếu nhập / màn Sơ chế.
 - **Xuất Excel** (người có quyền Xuất: Mua hàng, Trưởng mua hàng, Kế toán, Giám đốc): file `Hao_hut_NCC_yyyy_MM.xlsx` 4 trang – Tổng hợp, So NCC, Cảnh báo, Phiếu sơ chế. Kho, Bếp, QA, Kế hoạch chỉ xem.
 - Số lấy từ phiếu sơ chế **đã nhập kho / đã ghi số** (Kho › Sơ chế hôm nay – SCB-1.4) và số trên phiếu giao NCC lúc nhận hàng (SCB-1.3). Hao hụt rã đông / hủy ở bếp bổ sung khi làm SCB-2 / SCB-3. Trợ lý AI đọc cùng số qua công cụ `hao_hut_so_che`.
+- **Khi bật sơ chế (SCB-1.6):** giai đoạn **Chỉ đo** màn đã có số hao hụt / giá thực theo NCC nhưng tồn kho và giá vốn chưa đổi; sang **Đầy đủ** giá vốn món dùng đơn giá lô sơ chế (tiền mua ÷ kg sau). Đọc số NCC chỉ khi không còn nhãn **ít mẫu** (đủ phiếu 1 NCC / đối chứng trong tháng).
 
 ## Kết quả kinh doanh (RPT-1, D-140) – `dash-exec?tab=pl`
 

@@ -640,7 +640,7 @@
             public static readonly string ReceivingShortTopUp = "chờ NCC giao bù";
             public static readonly string ReceivingShortClose = "đóng phần thiếu (không nhận thêm)";
             public static readonly string ReceivingWarehouseInvalid = "Kho nhận của dòng {0} không còn hoạt động";
-            public static readonly string PrepModeOff = "Bản cài chưa bật sơ chế (BusinessRules:Prep:Mode = OFF)";
+            public static readonly string PrepModeOff = "Bản cài chưa bật sơ chế. Vui lòng liên hệ quản trị viên.";
             public static readonly string PrepReceiptNotPosted = "Chỉ giao sơ chế từ phiếu nhập đã nhập kho (phiếu {0} đang {1})";
             public static readonly string PrepNoLine = "Chọn ít nhất một dòng cần sơ chế đã nhập kho (có số đạt, có lô)";
             public static readonly string PrepLineNotEligible = "{0}: không thuộc diện sơ chế (chỉ nguyên liệu thô có đánh dấu Cần sơ chế)";
