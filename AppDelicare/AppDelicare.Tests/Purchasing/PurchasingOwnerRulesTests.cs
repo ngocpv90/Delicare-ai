@@ -128,7 +128,7 @@ namespace AppDelicare.Tests.Purchasing
             created.GetProperty("listWarning").EnumerateArray().Select(x => x.GetString()).Should()
                 .Contain(w => w!.Contains("C7 TMP1") && w.Contains("có điều kiện"))
                 .And.Contain(w => w!.Contains("C9 TMP1") && w.Contains("vùng loại"))
-                .And.Contain(w => w!.Contains("CMISS TMP1") && w.Contains("chưa có nhiệt độ"));
+                .And.NotContain(w => w!.Contains("CMISS TMP1")); // GAP-MAP-01: nhiệt độ nhận không bắt buộc – chưa đo không cảnh báo
 
             Guid inspection = created.GetProperty("qcInspectionId").GetGuid();
             Guid receiptId = created.GetProperty("goodsReceipt").GetProperty("id").GetGuid();
@@ -142,7 +142,7 @@ namespace AppDelicare.Tests.Purchasing
                 ["F16"] = new { goodsReceiptLineId = LineId("F16"), result = "DAT", remark = "−16 °C, đá cứng", noThawConfirmed = true },
                 ["F12"] = new { goodsReceiptLineId = LineId("F12"), result = "KHONG_DAT", remark = "Rã đông" },
                 ["DRY"] = new { goodsReceiptLineId = LineId("DRY"), result = "DAT" },
-                ["CMISS"] = new { goodsReceiptLineId = LineId("CMISS"), result = "DAT", temperature = 3m },
+                ["CMISS"] = new { goodsReceiptLineId = LineId("CMISS"), result = "DAT" },
             };
             Task<LegacyResult> Conclude(string key, object replacement)
                 => PostJson(admin, "/api/QcInspection/Conclude", new { id = inspection, listLine = ok.Select(kv => kv.Key == key ? replacement : kv.Value).ToArray() });
@@ -156,14 +156,13 @@ namespace AppDelicare.Tests.Purchasing
             (await Conclude("F16", new { goodsReceiptLineId = LineId("F16"), result = "DAT", remark = "−16 °C" })).Fail("rã đông");
             // Đông lạnh −12 °C: vùng loại.
             (await Conclude("F12", new { goodsReceiptLineId = LineId("F12"), result = "DAT", remark = "Vẫn nhận" })).Fail("vùng loại");
-            // Hàng mát chưa đo nhiệt độ → lỗi khi kết luận đạt.
-            (await Conclude("CMISS", new { goodsReceiptLineId = LineId("CMISS"), result = "DAT" })).Fail("chưa có nhiệt độ");
+            // GAP-MAP-01 (anh chốt 07/12/2026): nhiệt độ nhận không bắt buộc – hàng mát chưa đo vẫn kết luận đạt được (lô CMISS kết luận ở lần chốt chung, không đo).
 
             var concluded = (await PostJson(admin, "/api/QcInspection/Conclude", new { id = inspection, listLine = ok.Values.ToArray() })).Ok();
             concluded.GetProperty("goodsReceipt").GetProperty("status").GetString().Should().Be("PartiallyAccepted");
             LineOf(concluded, s.Ingredients["C7"]).GetProperty("useFirst").GetBoolean().Should().BeTrue();
             LineOf(concluded, s.Ingredients["C4"]).GetProperty("useFirst").GetBoolean().Should().BeFalse();
-            LineOf(concluded, s.Ingredients["CMISS"]).GetProperty("temperatureZone").GetString().Should().Be("ACCEPT");
+            LineOf(concluded, s.Ingredients["CMISS"]).GetProperty("temperatureZone").GetString().Should().Be("MISSING");
             var qcNotes = await _factory.QueryAsync(db => db.QcInspectionLine.AsNoTracking().Where(q => q.QCInspectionId == inspection).ToListAsync());
             qcNotes.Single(q => q.IngredientId == s.Ingredients["F16"]).Note.Should().Contain("[UU_TIEN_DUNG_TRUOC]").And.Contain("không có dấu hiệu rã đông");
 
@@ -188,7 +187,7 @@ namespace AppDelicare.Tests.Purchasing
             issue.Severity.Should().Be("High");
             issue.Description.Should().Contain(Lot("C7").LotNumber).And.Contain(Lot("C9").LotNumber).And.Contain(Lot("F16").LotNumber).And.NotContain(Lot("C4").LotNumber!);
             var temps = await _factory.QueryAsync(db => db.TemperatureLog.AsNoTracking().Where(t => lots.Select(l => l.Id).Contains(t.MaterialLotId!.Value)).ToListAsync());
-            temps.Should().HaveCount(7, "DRY không có nhiệt độ");
+            temps.Should().HaveCount(6, "DRY không kiểm, CMISS chưa đo (GAP-MAP-01: không bắt buộc)");
             temps.Single(t => t.MaterialLotId == Lot("C7").Id).IsWithinRange.Should().BeFalse();
             temps.Single(t => t.MaterialLotId == Lot("C7").Id).MaxAllowedC.Should().Be(5);
 

@@ -264,8 +264,7 @@ namespace AppDelicare.Services.Implement
                         : result != IncomingQcResult.KhongDat && line.ExpiryDate != null && line.ExpiryDate.Value.Date < receipt!.ReceiptDate.Date
                             ? string.Format(ConstantHelper.Message.QcExpiredLot, name, line.ExpiryDate.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))
                         // T15.1 (anh chốt 2026-11-16): nhiệt độ nhận 3 vùng – chỉ áp khi kết luận nhận (DAT / DAT_MOT_PHAN); KHONG_DAT luôn được.
-                        : accepting && zone == ReceivingTempZone.Missing
-                            ? string.Format(ConstantHelper.Message.QcTemperatureMissing, name, ingredient?.StorageType)
+                        // GAP-MAP-01 (anh chốt 07/12/2026): nhiệt độ nhận không bắt buộc – chưa đo vẫn kết luận được; đã đo thì áp 3 vùng.
                         : accepting && zone == ReceivingTempZone.Reject
                             ? string.Format(ConstantHelper.Message.QcTemperatureRejectZone, name, PurchasingRules.Qty(temperature!.Value), PurchasingRules.Qty(tempRule!.ConditionalMax))
                         : accepting && zone == ReceivingTempZone.Conditional && string.IsNullOrEmpty(remark)

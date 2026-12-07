@@ -176,7 +176,6 @@
               const q = num(r.q) || 0; if (q <= 0) continue;
               const name = r.l.ingredientName || '';
               if (q > remainOf(r) * 1.5) return UI.toast(`${esc(name)}: số nhận ${U.num(q, 2)} vượt xa số còn phải nhận (${U.num(remainOf(r), 2)})`, 'err');
-              if (cold(r) && !has(r.tempOwn ? r.temp : vt)) return UI.toast(`${esc(name)}: hàng ${STORAGE[String(r.l.storageType).toUpperCase()] || 'mát'} – nhập nhiệt độ thùng xe hoặc đo riêng dòng này`, 'err');
               const res = resOf(r);
               if (zoneOf(r) === 'REJECT' && String(r.rm || '').trim().length < 3) return UI.toast(`${esc(name)}: nhiệt độ vượt ngưỡng loại – hàng tự Không đạt, ghi nhận xét (tình trạng hàng, đã báo NCC…)`, 'err');
               if (res !== 'DAT' && String(r.rm || '').trim().length < 3) return UI.toast(`${esc(name)}: nhập nhận xét khi kết quả không phải Đạt`, 'err');

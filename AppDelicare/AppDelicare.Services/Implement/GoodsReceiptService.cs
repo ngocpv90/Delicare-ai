@@ -340,8 +340,9 @@ namespace AppDelicare.Services.Implement
                     DateTime? expiry = input.ExpiryDate ?? (ingredient?.ShelfLifeDays is > 0 ? receiptDate.Date.AddDays(ingredient.ShelfLifeDays.Value) : null);
                     var tempRule = PurchasingRules.ReceivingTempRuleOf(_rules, ingredient?.StorageType);
                     string zone = PurchasingRules.TempZone(tempRule, input.TemperatureC);
-                    // spec 7.3: không yêu cầu QC → tự đạt (PROPOSED); T15.1: hàng mát / đông lạnh chỉ tự đạt khi nhiệt độ đã đo và trong vùng đạt.
-                    bool autoPass = ingredient?.QcRequired == false && zone is ReceivingTempZone.Accept or ReceivingTempZone.NotChecked;
+                    // spec 7.3: không yêu cầu QC → tự đạt (PROPOSED); GAP-MAP-01 (anh chốt 07/12/2026): nhiệt độ nhận không bắt buộc – chưa đo vẫn tự đạt,
+                    // đã đo thì phải trong vùng đạt.
+                    bool autoPass = ingredient?.QcRequired == false && zone is ReceivingTempZone.Accept or ReceivingTempZone.NotChecked or ReceivingTempZone.Missing;
                     // SCB-1.3 (#6): nhận tại quầy – vùng loại → tự Không đạt (không nhập kho), kho đã ghi nhận xét.
                     bool autoReject = counter && zone == ReceivingTempZone.Reject;
                     allAuto &= autoPass;
@@ -376,9 +377,6 @@ namespace AppDelicare.Services.Implement
                     });
                     switch (zone)
                     {
-                        case ReceivingTempZone.Missing:
-                            warnings.Add(string.Format(ConstantHelper.Message.ReceivingTempMissingWarning, ingredient?.Name, ingredient?.StorageType));
-                            break;
                         case ReceivingTempZone.Conditional:
                             warnings.Add(string.Format(ConstantHelper.Message.ReceivingTempConditional, ingredient?.Name, PurchasingRules.Qty(input.TemperatureC!.Value),
                                 PurchasingRules.Qty(tempRule!.AcceptMax), PurchasingRules.Qty(tempRule.ConditionalMax)));
@@ -672,7 +670,7 @@ namespace AppDelicare.Services.Implement
                 {
                     Detail = detail, LineCount = lines.Count,
                     RejectedLineCount = lines.Count(l => l.RejectedQuantity > 0 || string.Equals(l.QualityStatus, IncomingQcResult.KhongDat, StringComparison.OrdinalIgnoreCase)),
-                    TemperatureIssueCount = lines.Count(l => l.TemperatureZone is ReceivingTempZone.Conditional or ReceivingTempZone.Reject or ReceivingTempZone.Missing),
+                    TemperatureIssueCount = lines.Count(l => l.TemperatureZone is ReceivingTempZone.Conditional or ReceivingTempZone.Reject),
                     LotCount = lines.Count(l => l.MaterialLotId != null),
                     ReceivedValue = lines.Sum(l => l.ReceivedQuantity * (l.UnitCost ?? 0m)),
                     AcceptedValue = lines.Sum(l => l.AcceptedQuantity * (l.UnitCost ?? 0m)),
