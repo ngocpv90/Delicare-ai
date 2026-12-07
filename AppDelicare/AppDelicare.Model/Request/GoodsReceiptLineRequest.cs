@@ -14,6 +14,8 @@ namespace AppDelicare.Model.Request
 		public DateTime? ManufactureDate { get; set; }
 		public DateTime? ExpiryDate { get; set; }
 		public string? QualityStatus { get; set; }
+		/// <summary>SCB-1.3 (GAP-SCB-07): số trên phiếu giao NCC – tùy chọn.</summary>
+		public decimal? SupplierDeclaredQuantity { get; set; }
 		// T45R: cột bổ sung theo DDL 124 bảng (tools/AppDelicare.CodeGen --merge).
 		public decimal? Quantity { get; set; }
 		public decimal? UnitCost { get; set; }

@@ -1237,7 +1237,7 @@ namespace AppDelicare.Services.Implement
                 async (batch, order, actor, warnings) =>
                 {
                     var db = _unitOfWork.DbContext;
-                    var (checklist, items) = await ProductionStageRules.StageItemsAsync(db);
+                    var (checklist, items) = await ProductionStageRules.StageItemsAsync(db, _rules);
                     if (checklist == null || items.Count == 0)
                     {
                         return ConstantHelper.Message.StageChecklistMissing;
@@ -1329,7 +1329,7 @@ namespace AppDelicare.Services.Implement
                 async (batch, order, actor, warnings) =>
                 {
                     var db = _unitOfWork.DbContext;
-                    var (checklist, items) = await ProductionStageRules.StageItemsAsync(db);
+                    var (checklist, items) = await ProductionStageRules.StageItemsAsync(db, _rules);
                     if (checklist == null || items.Count == 0)
                     {
                         return ConstantHelper.Message.StageChecklistMissing;

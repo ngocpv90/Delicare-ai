@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **316 khóa** trong 14 section.
+Tổng: **334 khóa** trong 14 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -148,6 +148,23 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Pl:FoodCostWarnPct` | decimal | 55m | % NVL / doanh thu (lớp tạm tính) trên bao nhiêu thì cảnh báo. | – |
 | `BusinessRules:Pl:UnclassifiedWarnPct` | decimal | 15m | RPT-1.5 đối chiếu: phần "khác / chưa phân loại" của 1 tài khoản (621, 627, 641, 642) từ bao nhiêu % số của tài khoản thì cảnh báo. | – |
 | `BusinessRules:Pl:EstRevenueGapPct` | decimal | 5m | RPT-1.5 đối chiếu: doanh thu sổ AMIS lệch doanh thu Delicare (tạm tính) từ bao nhiêu % thì cảnh báo. | – |
+| `BusinessRules:Prep:Mode` | string | Off | – | – |
+| `BusinessRules:Prep:KitchenReceiveWeigh` | bool | – | D-162 g: bếp xác nhận kg nhận (+ kg sau rã đông hàng đông lạnh) từ phiếu xuất cho mẻ – điểm cân D. | D-162 |
+| `BusinessRules:Prep:DefaultHoldHoursPrepped` | int | 24 | Hạn giữ kho bếp mặc định (giờ) khi tạo mã PREPPED / COOKED mà nguyên liệu gốc chưa cài. | – |
+| `BusinessRules:Prep:DefaultHoldHoursCooked` | int | 24 | – | – |
+| `BusinessRules:KitchenStore:Enabled` | bool | – | – | – |
+| `BusinessRules:Leftover:Enabled` | bool | – | – | – |
+| `BusinessRules:Purchase:WeeklyOrder` | bool | – | D-161 f: bật đơn mua tuần (job hằng ngày chỉ tạo đơn phát sinh). | D-161 |
+| `BusinessRules:Purchase:WeeklyCutoff` | string | "Saturday 17:00" | Giờ chốt đơn tuần: "&lt;thứ&gt; HH:mm" – mặc định Thứ 7 17:00. | – |
+| `BusinessRules:Purchase:MonthlyQuoteReminderDay` | int | 25 | D-161 g: nhắc báo giá tháng trước ngày này của tháng. | D-161 |
+| `BusinessRules:Waste:AlertDeltaPct` | decimal | 5m | D-161 i: cảnh báo khi hao hụt lệch TB &gt; số điểm % này (chưa đủ mẫu / chưa có chuẩn). | D-161 |
+| `BusinessRules:Waste:AvgDays` | int | 30 | D-161 b: số ngày lấy trung bình hao hụt đo. | D-161 |
+| `BusinessRules:Waste:ControlDaysPerWeek` | int | 1 | D-162 b: số ngày / tuần đo đối chứng cho nguyên liệu ≥ 2 NCC. | D-162 |
+| `BusinessRules:Waste:AlertK` | decimal | 3m | D-162 d: dải bình thường = trung vị ± K × độ lệch tuyệt đối trung vị. | D-162 |
+| `BusinessRules:Waste:MinSamples` | int | 8 | D-162 d: số phiếu tối thiểu để dùng dải theo dao động. | D-162 |
+| `BusinessRules:Waste:FewSamplesPerMonth` | int | 3 | D-162 c: dưới số phiếu / tháng này → cảnh báo "ít mẫu" khi so NCC. | D-162 |
+| `BusinessRules:Menu:WeeklyLockTime` | string | "Friday 17:00" | D-162 h: "&lt;thứ&gt; HH:mm" – khóa thực đơn tuần sau (mặc định Thứ 6 17:00); trống = không khóa. | D-162 |
+| `BusinessRules:Menu:WeeklyLockEnabled` | bool | – | Tắt (mặc định) = không khóa / không nhắc – chạy như trước D-162. | D-162 |
 | `BusinessRules:OrderCutoffHourPreviousDay` | int | 20 | – | – |
 | `BusinessRules:OrderLockJobTime` | string | "20:00" | – | – |
 | `BusinessRules:MrpJobTime` | string | "20:30" | – | – |
@@ -224,6 +241,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:LotLabel:MaxLabels` | int | 500 | Tối đa số tem một lần in (chống in nhầm hàng nghìn tem). | – |
 | `BusinessRules:ReceivingTemp` | Dictionary<string, ReceivingTempRule> | – | – | – |
 | `BusinessRules:SupplierIssueDueDays` | int | 2 | T15: hạn xử lý sự cố NCC (SupplierIssue.DueAt) = lúc ghi sổ + số ngày này – PROPOSED (spec 9.1: +2 ngày). | T15 |
+| `BusinessRules:ReceivingWarehouseByStorage` | Dictionary<string, string> | new(StringComparer.OrdinalIgnoreCase) | SCB-1.3 (D-163 c #6): kho nhận mặc định theo kiểu bảo quản nguyên liệu (FROZEN / CHILLED / DRY / AMBIENT → mã kho Warehouse.Code). Trống / mã không còn → tự đoán: FROZEN = kho lạnh tên có "đông", CHILLED = kho lạnh tê… | D-163 |
 | `BusinessRules:PurchaseVat:DefaultPct` | decimal | 8m | – | – |
 | `BusinessRules:PurchaseVat:ByIngredientCategoryCode` | Dictionary<string, decimal> | new(StringComparer.OrdinalIgnoreCase) | – | – |
 | `BusinessRules:ProductionDefaultShiftCode` | string | "TRUA" | T17.1 (anh chốt 2026-11-16 – Pilot 4 ca / ngày, phát hành tách theo ca của đơn): chỉ còn là ca (Shift.Code) cho dòng đơn chưa gán ca và món không có trong đơn khi chia kế hoạch theo ca (GAP-PRD-01). | T17.1 |

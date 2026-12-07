@@ -44,7 +44,10 @@ namespace AppDelicare.Services.Mapping
             CreateMap<SupplierRequest, Supplier>();
             CreateMap<IngredientCategoryRequest, IngredientCategory>();
             CreateMap<UomConversionRequest, UomConversion>();
-            CreateMap<IngredientRequest, Ingredient>();
+            // SCB-1.2 (GAP-SCB-02): form / nhập Excel cũ không gửi cần sơ chế / hạn giữ → giữ giá trị đang có (0 giờ = bỏ hạn giữ – xử lý ở service).
+            CreateMap<IngredientRequest, Ingredient>()
+                .ForMember(d => d.RequiresPrep, o => o.Condition(s => s.RequiresPrep.HasValue))
+                .ForMember(d => d.KitchenHoldHours, o => o.Condition(s => s.KitchenHoldHours.HasValue));
             CreateMap<SupplierMaterialRequest, SupplierMaterial>();
             CreateMap<MaterialLotRequest, MaterialLot>();
             CreateMap<DishCategoryRequest, DishCategory>();

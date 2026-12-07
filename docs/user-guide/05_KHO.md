@@ -30,6 +30,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | Duyệt |
 | Điều hành › Bảng điều hành | `dash-exec` | — | X |
 | Điều hành › Chỉ số kinh doanh | `kpi-daily` | — | X |
+| Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | X (IX) |
 | Điều hành › Giao việc | `ai-tasks` | S | S |
 | Điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | X | — |
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | — | X |
@@ -42,6 +43,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Mua hàng › Bảng giá nhà cung cấp | `scm-supplier-material` | — | Q |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X | Q |
 | Kho › Nhận hàng | `scm-gr` | S (IX) | S (IX) |
+| Kho › Sơ chế hôm nay | `scm-prep` | S (IX) | S (IX) |
 | Kho › Trả hàng NCC | `scm-supplier-return` | S (IX) | S (IX) |
 | Kho › Xuất kho sản xuất | `scm-issue` | S (IX) | S (IX) |
 | Kho › Tồn kho | `scm-inv-balance` | Q (IX) | Q (IX) |
@@ -84,7 +86,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 ### 4.1 Nhận hàng & kiểm tra – `scm-gr` (UI-6.29)
 1. Đầu màn **Nhận hàng**: khối **Đơn mua hẹn giao hôm nay + quá hẹn chưa nhận đủ** (◀ ▶ hoặc chọn ngày; nhãn đỏ **Quá hẹn**). Đơn khác: gõ số đơn mua ở ô **Đơn mua khác** → **Nhận hàng**. Nút **Nhận hàng** ở màn Đơn mua mở **cùng form**. Màn không còn nút "Tạo mới" chung.
-2. Form **Nhận hàng & kiểm tra – PO…**: chọn **Kho nhận**; mỗi dòng còn chờ nhận: **Số nhận** (mặc định = còn lại; 0 = không nhận lần này), **Lô NCC**, **Hạn dùng** (trống = ngày nhận + hạn bảo quản), **Nhiệt độ °C** (bắt buộc với hàng Mát / Đông lạnh – dưới ô hiện vùng *Đạt nhiệt độ / Nhận có điều kiện / Vượt ngưỡng – loại* và ngưỡng), **Cảm quan**, **Bao bì** (mặc định Đạt – chỉ đổi khi có vấn đề), **Kết quả** (tự điền theo gợi ý: vùng loại / quá hạn dùng / cảm quan, bao bì không đạt → Không đạt), **Số đạt** (khi Đạt một phần), **Nhận xét** (bắt buộc khi không Đạt). Hàng đông lạnh nhận có điều kiện → tick **Không có dấu hiệu rã đông**.
+2. Form **Nhận hàng & kiểm tra – PO…**: chọn **Kho nhận**; mỗi dòng còn chờ nhận: **Số nhận** (mặc định = còn lại; 0 = không nhận lần này), **Lô NCC**, **Hạn dùng** (trống = ngày nhận + hạn bảo quản), **Nhiệt độ °C** (không bắt buộc – có đo thì nhập; hàng Mát / Đông lạnh có số đo thì dưới ô hiện vùng *Đạt nhiệt độ / Nhận có điều kiện / Vượt ngưỡng – loại* và ngưỡng), **Cảm quan**, **Bao bì** (mặc định Đạt – chỉ đổi khi có vấn đề), **Kết quả** (tự điền theo gợi ý: vùng loại / quá hạn dùng / cảm quan, bao bì không đạt → Không đạt), **Số đạt** (khi Đạt một phần), **Nhận xét** (bắt buộc khi không Đạt). Hàng đông lạnh nhận có điều kiện → tick **Không có dấu hiệu rã đông**.
 3. Nút cuối form:
    - Người có quyền Duyệt "Kiểm tra hàng nhập" (QA): **Kết luận & nhập kho** – tạo phiếu, kết luận và tự ghi sổ (lập lô, nhập phần đạt, cập nhật đơn mua) một lần.
    - Thủ kho: **Gửi QA** – phiếu ở **Chờ QC**, vào **Phê duyệt › Kiểm tra hàng nhập** để QA xác nhận (QA mở cùng form đã điền sẵn, không nhập lại).
@@ -255,3 +257,36 @@ Trả lại NCC hàng **đã nhập kho** bị hỏng, sai quy cách, gần / qu
 - **Điện thoại:** dòng hiện dạng thẻ, nút to "Nhận đủ – Đạt tất cả". Web không dùng camera.
 - **QR trên đơn mua in:** Mua hàng in đơn (PDF – nút "In đơn (PDF, có QR)" ở trang đơn mua) gửi NCC, đề nghị NCC in kèm khi giao. Thủ kho mở camera điện thoại quét QR → bot Vận hành mở nhận hàng của NCC đó → **✓ Nhận đủ – Đạt tất cả** (bot hỏi nhiệt độ thùng xe nếu có hàng mát / đông). Lệch số / lô → làm trên web. Hoặc trên bot: 📦 Nhận hàng theo NCC (`/nhanhang`).
 - Nút **Phiếu giao NCC (Excel)** ở trang đơn mua: tải mẫu để thu mua gửi NCC.
+
+## 11. Sơ chế hôm nay (SCB-1.4, D-161 c) – `scm-prep`
+
+Chỉ có khi bản cài bật sơ chế (cấu hình **Chỉ đo** hoặc **Đầy đủ**); tắt thì màn báo "Chưa bật sơ chế". Dùng trên máy tính bảng ở khu sơ chế.
+
+1. **Kho giao:** trên phiếu nhận đã nhập kho bấm **Giao sơ chế** (nguyên liệu thô có đánh dấu Cần sơ chế và đã có mã dạng sơ chế). Hàng cùng nguyên liệu, cùng kho, cùng ngày gom vào **một phiếu sơ chế SC-YYMMDD-NNNN**, mỗi nhà cung cấp / lô một dòng.
+2. **Bếp cân:** mở **Kho › Sơ chế hôm nay** → chip **Chờ cân sau** → chọn thẻ nguyên liệu (cột phải **Còn chờ**). Bảng trên thẻ là số kho đã cân theo NCC · lô. Gõ **một số** khối lượng sau sơ chế vào ô lớn (gõ "34,5" hoặc "34.5").
+3. Hệ thống hiện ngay **hao hụt %** = (trước − sau) ÷ trước, so với **TB 30 ngày** của nguyên liệu (lệch quá ngưỡng thì tô đỏ), **phần hao hụt chia cho từng NCC theo tỷ lệ khối lượng** và **giá trị chuyển nguyên** (tiền mua ÷ kg sau = đơn giá dạng sơ chế).
+4. **Đo đối chứng** (phiếu có từ 2 NCC): tick ô → nhập số sau riêng từng NCC / lô (khi sơ chế tách riêng để so NCC).
+5. Bấm **Nhập kho … (sơ chế)**:
+   - Chế độ **Đầy đủ**: xuất các lô thô, nhập **một lô dạng sơ chế** (số lô `…-SC-NN`, hạn giữ theo mã sơ chế), **giữ nguyên tổng tiền**; hệ thống hỏi **In tem lô** – dán tem lên thùng hàng sơ chế.
+   - Chế độ **Chỉ đo**: nút là **Ghi số** – chỉ lưu số và hao hụt, **tồn kho không đổi**.
+6. Chip **Đã nhập kho** (Chỉ đo: **Đã ghi số**) – phiếu trong ngày: trước → sau, lô, hao hụt %, nút **Tem** in lại tem. Chip **Thiếu số cân** – phiếu ngày trước chưa cân, cân và nhập kho như trên.
+- **Hủy phiếu** (chỉ phiếu chờ cân, bắt buộc lý do): dòng phiếu nhận trở lại chưa giao, kho bấm Giao sơ chế lại được.
+- Phiếu đã nhập kho không sửa được; bấm Nhập kho 2 lần không nhập trùng.
+- Quyền: Thủ kho, Bếp, Trưởng bộ phận Mua hàng – Thêm / Sửa / In; Mua hàng, QA, Ban điều hành – Xem.
+
+**Bổ sung SCB-1.4b (D-162):**
+- **Quét tem lô để giao sơ chế:** ô **Quét tem lô hàng thô** đầu màn – quét tem QR của lô thô (hoặc gõ mã lô, Enter). Hệ thống tự điền nguyên liệu, NCC, lô, số kg tồn của lô và thêm vào phiếu sơ chế Nháp hôm nay của nguyên liệu (cùng kho) – chưa có thì lập phiếu mới. Lô đã nằm trong phiếu sơ chế khác, lô không phải hàng thô cần sơ chế, lô hết tồn → báo lỗi ngay dưới ô quét. Vẫn giao được bằng nút **Giao sơ chế** trên phiếu nhận như cũ.
+- **Đo đối chứng tự lên lịch:** nguyên liệu có từ 2 NCC giao trong 30 ngày, mỗi tuần hệ thống chọn `Waste:ControlDaysPerWeek` ngày (mặc định 1, Thứ 2 – Thứ 7, cố định theo nguyên liệu × tuần). Ngày đó màn báo từ sáng **"Hôm nay đo đối chứng: Gà ta – sơ chế riêng NCC A / NCC B"**, thẻ phiếu có khung cam và ô **Đo đối chứng** được tick sẵn. Muốn nhập kho mà không cân riêng → hệ thống hỏi **lý do bỏ qua** (bắt buộc), lý do hiện cạnh tên nguyên liệu trên khung báo. Đã đo xong → ✓ đã đo.
+- Vì sao: phiếu gộp nhiều NCC chia hao hụt theo khối lượng nên mọi NCC cùng một % – **chỉ phiếu 1 NCC hoặc phiếu đo đối chứng mới dùng để so NCC** trên màn Hao hụt & nhà cung cấp.
+
+**Bật sơ chế từng bước (SCB-1.6 – đã chạy thử 07/12/2026):**
+- **Bước 1 – Chỉ đo (1–2 tuần):** quản trị đặt chế độ **Chỉ đo**. Kho vẫn bấm Giao sơ chế / quét tem, bếp vẫn cân số sau, nút là **Ghi số**: màn Hao hụt & nhà cung cấp có số ngay nhưng **tồn kho, giá vốn không đổi** (hàng xuất sản xuất vẫn là mã thô). Dùng để tập thói quen cân và lấy TB hao hụt 30 ngày.
+- **Bước 2 – Đầy đủ:** đổi sang **Đầy đủ**. Từ phiếu sơ chế kế tiếp: lô thô về 0, lô dạng sơ chế tăng đúng số cân sau, **đơn giá lô sơ chế = tiền mua ÷ kg sau** (tổng tiền không đổi). Ví dụ chạy thử: gà 37 kg (Quốc Khánh 25 kg × 64.000 + Sơn Lâm 12 kg × 48.000 = 2.176.000 ₫) → cân sau 30,7 kg → lô sơ chế 30,7 kg × 70.879 ₫ = 2.176.000 ₫, hao hụt 17 % chia 4,3 kg / 2 kg theo khối lượng.
+- Lô thô **đã ghi số ở chế độ Chỉ đo** không quét / giao sơ chế lại được (tránh đo hai lần) – sau khi bật Đầy đủ, lô đó dùng như hàng thô (xuất sản xuất mã thô).
+- **Tắt** (về **Tắt**): màn Sơ chế hôm nay báo "Chưa bật sơ chế", phiếu nhận không còn nút Giao sơ chế, luồng nhận → xuất sản xuất chạy như cũ; phiếu và số đo cũ vẫn giữ trên màn Hao hụt.
+- Chạy thử trên máy UAT: `tools/uat/start-uat.ps1 -PrepMode MEASURE` (hoặc `FULL`, `OFF`).
+
+## 12. Báo cáo Dưới tồn tối thiểu (SCB-1.4b, D-162 j)
+- **Kho › Tồn kho** (`scm-inv-balance`): tick **Chỉ nguyên liệu dưới mức tồn** để xem trên màn; nút **Excel dưới tối thiểu** tải file `Duoi_ton_toi_thieu_yyyy_MM_dd.xlsx` (theo kho đang chọn): xuất được, tối thiểu, **thiếu so tối thiểu**, an toàn, điểm đặt hàng, **gợi ý mua tới mức an toàn**, **NCC ưu tiên**, mức tồn (Dưới tối thiểu / Cần đặt hàng).
+- Ai có nút: người có quyền Xuất màn Tồn kho – Thủ kho, Trưởng mua hàng, Mua hàng, Kế toán.
+- **Bot sáng:** bản tin kho 05:30 (mục "Bản tin kho buổi sáng") có khối nguyên liệu dưới tồn tối thiểu – cùng quy tắc với màn.

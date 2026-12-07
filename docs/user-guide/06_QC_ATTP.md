@@ -26,6 +26,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt |
 | Điều hành › Bảng điều hành | `dash-exec` | X |
 | Điều hành › Chỉ số kinh doanh | `kpi-daily` | X |
+| Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X |
 | Điều hành › Giao việc | `ai-tasks` | S |
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X |
 | Kinh doanh › Phản ánh khách hàng | `log-complaint` | S (IX) |
@@ -35,6 +36,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Mua hàng › Nhà cung cấp | `scm-supplier` | X |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X |
 | Kho › Nhận hàng | `scm-gr` | X |
+| Kho › Sơ chế hôm nay | `scm-prep` | X |
 | Kho › Tồn kho | `scm-inv-balance` | X |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X |
 | Sản xuất › Mẻ nấu | `prod-batch` | X |
@@ -185,7 +187,6 @@ Một màn cho cả việc kiểm tra khay thu hồi và vệ sinh 6 bước (m�
 | Chưa kết luận đủ các dòng / Nhập lý do cho dòng HOLD/REJECT | Chọn kết quả mọi dòng, ghi lý do |
 | {NL}: nhiệt độ nhận … > … °C (vùng loại) – chỉ được kết luận KHONG_DAT | Chọn REJECT |
 | {NL}: nhiệt độ nhận … vượt ngưỡng … – kết luận KHONG_DAT hoặc ghi lý do chấp nhận | Ghi lý do / hành động khắc phục |
-| {NL}: chưa có nhiệt độ nhận – hàng … bắt buộc đo nhiệt độ… | Nhập nhiệt độ |
 | {NL}: hạn dùng … trước ngày nhận – chỉ kết luận KHONG_DAT | Chọn REJECT |
 | {NL}: DAT_MOT_PHAN cần số lượng đạt > 0 và < số nhận | Dòng HOLD: nhập Số lượng đạt nhỏ hơn số nhận |
 | Không chuyển sự cố từ … sang … | Bước chuyển không hợp lệ |

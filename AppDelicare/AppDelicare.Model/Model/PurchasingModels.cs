@@ -152,6 +152,10 @@ namespace AppDelicare.Model.Model
         public List<GoodsReceiptLineDetailModel> ListLine { get; set; } = [];
         /// <summary>Sự cố NCC đã ghi khi ghi sổ (dòng DAT_MOT_PHAN / KHONG_DAT).</summary>
         public Guid? SupplierIssueId { get; set; }
+        /// <summary>SCB-1.3: mọi sự cố NCC gắn phiếu (chất lượng / nhiệt độ / giao thiếu).</summary>
+        public List<ReceivingIssueModel> ListIssue { get; set; } = [];
+        /// <summary>SCB-1.3: bản cài bật sơ chế + phiếu đã nhập kho có dòng Cần sơ chế chưa giao → hiện nút "Giao sơ chế".</summary>
+        public bool CanSendToPrep { get; set; }
         public List<string> ListWarning { get; set; } = [];
     }
 
@@ -199,6 +203,14 @@ namespace AppDelicare.Model.Model
         public Guid? MaterialLotId { get; set; }
         public string? LotNumber { get; set; }
         public string? LotStatus { get; set; }
+        /// <summary>SCB-1.3 (điểm A): số trên phiếu giao NCC + chênh (nhận − phiếu giao).</summary>
+        public decimal? SupplierDeclaredQuantity { get; set; }
+        public decimal? DeclaredDifference { get; set; }
+        /// <summary>SCB-1.3: nguyên liệu thô Cần sơ chế; phiếu sơ chế đã giao (nếu có).</summary>
+        public bool RequiresPrep { get; set; }
+        /// <summary>SCB-1.3: nguyên liệu đã có mã dạng Đã sơ chế (PREPPED) – chưa có thì không giao sơ chế được (tạo ở tab Dạng &amp; sơ chế).</summary>
+        public bool HasPreppedForm { get; set; }
+        public string? PrepOrderNumber { get; set; }
     }
 }
 

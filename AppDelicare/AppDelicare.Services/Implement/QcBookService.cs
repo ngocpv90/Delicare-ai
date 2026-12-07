@@ -47,7 +47,7 @@ namespace AppDelicare.Services.Implement
             return (dFrom, dTo);
         }
 
-        private static bool IsTempOut(string zone) => zone is ReceivingTempZone.Conditional or ReceivingTempZone.Reject or ReceivingTempZone.Missing;
+        private static bool IsTempOut(string zone) => zone is ReceivingTempZone.Conditional or ReceivingTempZone.Reject; // GAP-MAP-01: chưa đo không tính là lỗi
 
         private async Task<List<QcBookRowModel>> RowsAsync(QcBookRequest request, DateTime dFrom, DateTime dTo)
         {

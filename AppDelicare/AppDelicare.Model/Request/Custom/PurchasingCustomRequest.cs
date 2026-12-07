@@ -87,6 +87,22 @@ namespace AppDelicare.Model.Request.Custom
         public DateTime? ExpiryDate { get; set; }
         /// <summary>Nhiệt độ đo khi nhận (°C).</summary>
         public decimal? TemperatureC { get; set; }
+        /// <summary>SCB-1.3 (D-161 h – điểm A, GAP-SCB-07): số trên phiếu giao NCC (tùy chọn) – chênh với số cân nhận = hao hụt khâu giao.</summary>
+        public decimal? SupplierDeclaredQuantity { get; set; }
+        /// <summary>SCB-1.3 (D-163 c #6): nhận xét của kho – bắt buộc khi nhiệt độ vùng loại (nhận tại quầy – GoodsReceipt/CreateMany).</summary>
+        [MaxLength(1000)]
+        public string? Remark { get; set; }
+    }
+
+    /// <summary>
+    /// SCB-1.3 (D-161 h): nút "Giao sơ chế" trên phiếu nhập đã nhập kho – JSON (danh sách). Dòng trống = mọi dòng Cần sơ chế đã nhập kho (có lô, có số đạt) chưa giao.
+    /// Gom vào phiếu sơ chế Nháp cùng ngày / nguyên liệu / kho, không có thì lập phiếu SC- mới.
+    /// </summary>
+    public class GoodsReceiptSendToPrepRequest
+    {
+        [Required]
+        public Guid Id { get; set; }
+        public List<Guid> ListGoodsReceiptLineId { get; set; } = [];
     }
 
     /// <summary>T15 (spec 7.4 post): ghi sổ phiếu nhập đã kết luận QC (form). StorageLocationId trống = không gắn vị trí.</summary>

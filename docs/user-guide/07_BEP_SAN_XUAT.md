@@ -23,6 +23,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Việc của tôi › Việc của tôi | `hr-my` | X | X |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — |
+| Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | — |
 | Điều hành › Giao việc | `ai-tasks` | S | — |
 | Điều hành › Bản tin bếp đầu ca | `ai-ban-tin-bep` | X | — |
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X | — |
@@ -30,6 +31,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | — |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | — |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | — |
+| Kho › Sơ chế hôm nay | `scm-prep` | S (IX) | — |
 | Kho › Xuất kho sản xuất | `scm-issue` | X | — |
 | Kho › Tồn kho | `scm-inv-balance` | X | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | — |
@@ -175,3 +177,10 @@ Phân hệ **🍳 Bếp** (bot Vận hành):
 - **QR dây chuyền / bàn nấu** (`?start=LINE_<mã>`): mở mẻ đang nấu / chờ nấu tại đó.
 - **✅ Xong mẻ** trên bot ghi luôn **sản lượng** (số suất trên màn số) → mẻ sang Chờ QC, QA cho Đạt được ngay. Mẻ Chờ QC chưa có sản lượng (kết thúc từ bản cũ): ngăn chi tiết mẻ trên web có nút **Ghi sản lượng**.
 - Thông báo: 🔴 mẻ trễ > 15′, 🔴 nhiệt độ lõi < 70 °C, 🔴 lỗi trọng yếu checklist, 🟡 checklist sắp hạn, 🟡 người tổ chưa vào ca, 🟡 kế hoạch đã duyệt.
+
+## 8. Sơ chế trước khi nấu (SCB-1.4, D-161 c)
+
+- Khi bản cài bật sơ chế, bếp cân hàng sau sơ chế ở **Kho › Sơ chế hôm nay** (xem HDSD 05 – Kho, mục 11): một số kg sau sơ chế → hao hụt, chia NCC, nhập kho dạng sơ chế.
+- Khi đó **mẻ nấu bỏ công đoạn Sơ chế** – mẻ bắt đầu ở **Nấu** (trên web và bot, dòng công đoạn không còn "Sơ chế").
+- **Ngày đo đối chứng (SCB-1.4b):** màn Sơ chế hôm nay báo "Hôm nay đo đối chứng: … – sơ chế riêng NCC A / NCC B" → sơ chế riêng hàng từng NCC, cân riêng, nhập số sau từng dòng. Không làm được → bấm Nhập kho, nhập lý do bỏ qua.
+- Có thể **quét tem lô** hàng thô ngay tại khu sơ chế để đưa lô vào phiếu (ô quét đầu màn).

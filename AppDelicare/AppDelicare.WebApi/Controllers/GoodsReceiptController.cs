@@ -9,10 +9,11 @@ using System.Net;
 
 namespace AppDelicare.WebApi.Controllers
 {
-    public class GoodsReceiptController(IGoodsReceiptService service, IPrintService printService) : BaseController
+    public class GoodsReceiptController(IGoodsReceiptService service, IPrintService printService, IPrepOrderService prepOrderService) : BaseController
     {
         private readonly IGoodsReceiptService _service = service;
         private readonly IPrintService _printService = printService;
+        private readonly IPrepOrderService _prepOrderService = prepOrderService;
 
         [HttpGet("GetAll")]
         public async Task<IActionResult> GetAll([FromQuery] GoodsReceiptSearchRequest request)
@@ -156,6 +157,29 @@ namespace AppDelicare.WebApi.Controllers
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " CreateMany: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>
+        /// SCB-1.3 (D-161 h): nút "Giao sơ chế" trên phiếu nhập đã nhập kho → tạo / thêm vào phiếu sơ chế Nháp trong ngày theo nguyên liệu (chỉ khi Prep:Mode ≠ OFF).
+        /// JSON body vì có danh sách dòng. Quyền Sửa phiếu nhập (scm-gr).
+        /// </summary>
+        [Security.Permission("scm-gr", AppDelicare.Services.Interface.PermissionAction.Edit)]
+        [HttpPost("SendToPrep")]
+        public async Task<IActionResult> SendToPrep([FromBody] GoodsReceiptSendToPrepRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _prepOrderService.CreateFromReceipt(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SendToPrep: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }

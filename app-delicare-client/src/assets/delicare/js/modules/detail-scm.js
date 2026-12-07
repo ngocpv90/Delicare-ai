@@ -123,18 +123,37 @@
       { label: qcDone && s !== 'Posted' ? st('GoodsReceipt', s) : 'QC kết luận', state: s === 'Posted' ? 'done' : qcDone ? (s === 'Rejected' ? 'bad' : 'cur') : '' },
       { label: st('GoodsReceipt', 'Posted'), state: s === 'Posted' ? 'cur' : '' }];
   };
-  const tempCell = l => (has(l.temperature) ? `<span class="${l.temperatureZone === 'REJECT' ? 'bad' : l.temperatureZone === 'CONDITIONAL' ? 'warn' : ''}">${U.num(l.temperature, 1)} °C</span>${l.temperatureZoneName ? `<span class="sub">${esc(l.temperatureZoneName)}</span>` : ''}` : (l.temperatureZone === 'MISSING' ? '<span class="warn">Thiếu số đo</span>' : '–'));
+  const tempCell = l => (has(l.temperature) ? `<span class="${l.temperatureZone === 'REJECT' ? 'bad' : l.temperatureZone === 'CONDITIONAL' ? 'warn' : ''}">${U.num(l.temperature, 1)} °C</span>${l.temperatureZoneName ? `<span class="sub">${esc(l.temperatureZoneName)}</span>` : ''}` : (l.temperatureZone === 'MISSING' ? '<span class="muted">Chưa đo</span>' : '–'));
   const grLines = lines => D.table(lines, [
     { label: 'Nguyên liệu', html: l => `<b>${link('Ingredient', l.ingredientId, l.ingredientName)}</b><span class="sub">${esc(l.ingredientCode || '')}</span>` },
     { label: 'Đặt', num: true, html: l => (has(l.orderedQuantity) ? q3(l.orderedQuantity) : '–') },
-    { label: 'Nhận', num: true, html: l => q3(l.receivedQuantity) + ' ' + esc(l.unitName || '') },
+    { label: 'Nhận', num: true, html: l => q3(l.receivedQuantity) + ' ' + esc(l.unitName || '') + (has(l.supplierDeclaredQuantity) ? `<span class="sub ${l.declaredDifference ? 'warn' : ''}">phiếu giao NCC ${q3(l.supplierDeclaredQuantity)}${l.declaredDifference ? ' · chênh ' + (l.declaredDifference > 0 ? '+' : '') + q3(l.declaredDifference) : ''}</span>` : '') }, // SCB-1.3 (D-161 h – điểm A)
     { label: 'Đạt', num: true, html: l => q3(l.acceptedQuantity) },
     { label: 'Loại', num: true, html: l => (l.rejectedQuantity ? `<span class="bad">${q3(l.rejectedQuantity)}</span>` : '0') },
     { label: 'Nhiệt độ', html: tempCell },
     { label: 'Lô NCC / HSD', html: l => esc(l.supplierLotNumber || '–') + (l.expiryDate ? `<span class="sub">HSD ${D.dmy(l.expiryDate)}</span>` : '') },
     { label: 'QC', html: l => (l.qualityStatus ? esc(l.qualityStatusName || l.qualityStatus) : '<span class="muted">–</span>') + (l.useFirst ? ' <span class="tag orange">Dùng trước</span>' : '') },
-    { label: 'Lô nội bộ', html: l => (l.materialLotId ? link('MaterialLot', l.materialLotId, l.lotNumber) : '–') },
+    { label: 'Lô nội bộ', html: l => (l.materialLotId ? link('MaterialLot', l.materialLotId, l.lotNumber) : '–') + (l.prepOrderNumber ? `<span class="sub">Sơ chế ${esc(l.prepOrderNumber)}</span>` : l.requiresPrep ? '<span class="sub">Cần sơ chế</span>' : '') },
   ]);
+  // SCB-1.3 (D-161 h): Giao sơ chế – chọn dòng Cần sơ chế đã nhập kho → tạo / thêm vào phiếu sơ chế Nháp trong ngày theo nguyên liệu.
+  const grPrep = d => {
+    const gr = d.goodsReceipt || {}, ok = (d.listLine || []).filter(l => l.requiresPrep && !l.prepOrderNumber && l.materialLotId && l.acceptedQuantity > 0);
+    if (!ok.length) return UI.toast('Không còn dòng cần sơ chế chưa giao', 'warn');
+    UI.modal({
+      title: 'Giao sơ chế – phiếu ' + esc(gr.receiptNumber || ''), size: 'sm',
+      body: `<p class="small muted" style="margin-top:0">Chọn dòng giao khu sơ chế. Hệ thống gom vào phiếu sơ chế trong ngày theo nguyên liệu (giữ lô, nhà cung cấp, đơn giá để tính hao hụt).</p>`
+        + ok.map(l => `<label class="row-flex" style="gap:8px;min-height:40px${l.hasPreppedForm ? '' : ';opacity:.6'}"><input type="checkbox" data-pl="${l.id}" ${l.hasPreppedForm ? 'checked' : 'disabled'}> <b>${esc(l.ingredientName || '')}</b><span class="muted small">${q3(l.acceptedQuantity)} ${esc(l.unitName || '')} · lô ${esc(l.lotNumber || '')}${l.hasPreppedForm ? '' : ' · chưa có mã sơ chế (tạo ở trang nguyên liệu, tab Dạng & sơ chế)'}</span></label>`).join(''),
+      foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" id="prepGo">${UTIL.icon('package')} Giao sơ chế</button>`,
+      onMount: (m, close) => m.querySelector('#prepGo').onclick = () => {
+        const ids = [...m.querySelectorAll('[data-pl]:checked')].map(c => c.dataset.pl);
+        if (!ids.length) return UI.toast('Chọn ít nhất một dòng', 'warn');
+        Store.act('GoodsReceipt/SendToPrep', { json: { id: gr.id, listGoodsReceiptLineId: ids }, tables: ['GoodsReceipt', 'GoodsReceiptLine'] }).then(r => {
+          if (!r.ok) return;
+          UI.toast(esc((r.res && r.res.responseMessage) || 'Đã giao sơ chế'), 'ok'); close(); APP.refresh();
+        });
+      },
+    });
+  };
   D.page({
     id: 'scm-gr-detail', screen: 'scm-gr', table: 'GoodsReceipt', kind: 'doc', api: 'GoodsReceipt/GetOverview', resource: 'GoodsReceipt',
     head: o => {
@@ -146,6 +165,7 @@
         steps: grSteps(gr.status),
         buttons: [
           { act: 'post', icon: 'check', label: 'Ghi sổ nhập kho', ok: edit && acts.includes('post'), primary: true },
+          { act: 'prep', icon: 'package', label: 'Giao sơ chế', ok: edit && !!d.canSendToPrep, primary: true }, // SCB-1.3
           { act: 'qc', icon: 'shield', label: 'Mở phiếu QC', ok: gr.status === 'QCPending' && D.can('qc-inspection'), primary: true },
           { act: 'print', icon: 'export', label: 'In phiếu', ok: ['Accepted', 'PartiallyAccepted', 'Rejected', 'Posted'].includes(gr.status) },
           { act: 'labels', icon: 'lot', label: 'In tem lô', ok: !!APP.lotLabels && (d.listLine || []).some(l => l.materialLotId) && (D.can('scm-gr', 'print') || D.can('scm-lot', 'print')) }, // LOT-TAG-1 (D-152 d)
@@ -165,7 +185,7 @@
         D.block('Thông tin phiếu', D.kv([['Số phiếu', esc(gr.receiptNumber || '')], ['Nhà cung cấp', esc([d.supplierCode, d.supplierName].filter(Boolean).join(' – '))],
           ['Kho nhận', esc(d.warehouseName || '')], ['Ngày nhận', D.dmy(gr.receiptDate)], ['Đơn mua', d.purchaseOrderNumber ? link('PurchaseOrder', gr.purchaseOrderId, d.purchaseOrderNumber) : ''],
           ['Phiếu QC', esc(d.inspectionNumber || '')], ['Kết luận QC', esc(d.qcResultName || (d.qcInspectionId ? 'Chưa kết luận' : ''))],
-          ['Sự cố NCC', d.supplierIssueId ? 'Đã ghi nhận sự cố' : ''], ['Trạng thái', esc(d.statusName || st('GoodsReceipt', gr.status))], ['Ghi chú', esc(gr.note || '')]])),
+          ['Sự cố NCC', (d.listIssue || []).length ? esc(d.listIssue.map(i => i.issueTypeName || i.issueType).join(', ')) : d.supplierIssueId ? 'Đã ghi nhận sự cố' : ''], ['Trạng thái', esc(d.statusName || st('GoodsReceipt', gr.status))], ['Ghi chú', esc(gr.note || '')]])),
         D.block('Dòng nhận hàng', lines.length ? grLines(lines.slice(0, 8)) : D.none)
         + (lots.length ? D.block('Lô đã tạo', lots.map(l => `${link('MaterialLot', l.materialLotId, l.lotNumber)} · ${esc(l.ingredientName || '')} · ${q3(l.acceptedQuantity)} ${esc(l.unitName || '')}${l.lotStatus ? ' ' + badge('MaterialLot', l.lotStatus) : ''}`).join('<br>')) : ''));
     },
@@ -185,6 +205,7 @@
     ],
     onAct: (act, o) => {
       if (act === 'labels') { const seen = {}; return APP.lotLabels(((o.detail || {}).listLine || []).filter(l => l.materialLotId && !seen[l.materialLotId] && (seen[l.materialLotId] = 1)).map(l => ({ id: l.materialLotId, lotNumber: l.lotNumber, ingredientName: l.ingredientName, expiryDate: l.expiryDate }))); }
+      if (act === 'prep') return grPrep(o.detail || {});
       if (act === 'supplierReturn') { const g = (o.detail || {}).goodsReceipt || {}; APP.go('scm-supplier-return?find=' + encodeURIComponent(g.receiptNumber || '')); return; } const A = APP.scmGr; if (A && A[act]) A[act](grRef(o.detail || {})); },
   });
 
@@ -313,7 +334,7 @@
       const g = o.ingredient || {};
       return {
         title: g.name || '', no: g.code, avatarCls: 'ind',
-        tags: [g.status ? UI.badge(g.status, 'Ingredient', 'Status') : '', o.belowMinimum ? UI.tag('Dưới tồn tối thiểu', 'red') : '', o.expiringLotCount ? UI.tag(`${o.expiringLotCount} lô sắp hết hạn`, 'orange') : ''],
+        tags: [g.status ? UI.badge(g.status, 'Ingredient', 'Status') : '', g.processState && g.processState !== 'RAW' ? UI.tag(UI.statusVi('Ingredient', 'ProcessState', g.processState) || g.processState, 'purple') : '', g.requiresPrep ? UI.tag('Cần sơ chế', 'blue') : '', o.belowMinimum ? UI.tag('Dưới tồn tối thiểu', 'red') : '', o.expiringLotCount ? UI.tag(`${o.expiringLotCount} lô sắp hết hạn`, 'orange') : ''],
         meta: [esc(g.code || ''), esc(o.categoryName || ''), o.baseUnitName && esc('ĐVT ' + o.baseUnitName), g.storageType && esc(UI.statusVi('Ingredient', 'StorageType', g.storageType) || g.storageType), o.preferredSupplierName && esc('NCC ưu tiên: ' + o.preferredSupplierName)],
         buttons: [
           { act: 'edit', icon: 'edit', label: 'Sửa', ok: D.can('scm-ingredient', 'edit'), primary: true },
@@ -337,6 +358,8 @@
         + D.block('Lô còn tồn (FEFO)', lots.length ? lotTable(lots) : '<div class="muted small">Không còn lô tồn kho.</div>'));
     },
     tabs: [
+      // SCB-1.2 (D-161 a – mockup M1): chuỗi dạng Thô → Đã sơ chế → Đã nấu + cài đặt sơ chế / kho bếp + công thức dùng dạng sơ chế.
+      { label: 'Dạng & sơ chế', render: (box, o) => formsTab(box, (o.ingredient || {}).id) },
       { label: 'Lô', screen: 'scm-lot', render: (box, o) => { box.innerHTML = lotTable(o.listLot || []); } },
       { label: 'Giao dịch kho', screen: 'scm-inv-txn', render: (box, o) => { const t = o.listTransaction || []; box.innerHTML = t.length ? txTable(t) : '<div class="muted small">Chưa có giao dịch kho.</div>'; } },
       { label: 'Giá & nhà cung cấp', render: (box, o) => {
@@ -363,6 +386,42 @@
       else if (act === 'lots') APP.go('scm-lot');
     },
   });
+  const FORM_HEAD = { RAW: 'Thô – mua vào', PREPPED: 'Đã sơ chế – công thức dùng', COOKED: 'Đã nấu – chỉ khi dư' };
+  function formsTab(box, id) {
+    box.innerHTML = '<div class="muted small">Đang tải…</div>';
+    Store.query('Ingredient/GetForms', { id }).then(x => {
+      if (!box.isConnected) return;
+      if (!x.ok || !x.data) { box.innerHTML = '<div class="muted small">' + esc(x.message || 'Không tải được dạng nguyên liệu') + '</div>'; return; }
+      const d = x.data, canAdd = D.can('scm-ingredient', 'add'), hours = h => (has(h) ? U.num(h) + ' giờ' : '');
+      const card = f => {
+        const cur = f.id && f.id === d.currentId;
+        const body = f.id
+          ? `<div class="if-fc-name">${f.id === d.currentId ? esc(f.name || '') : link('Ingredient', f.id, f.name)}</div><div class="small muted">${esc(f.code || '')}${f.status === 'Inactive' ? ' · ' + esc(UI.statusVi('Ingredient', 'Status', 'Inactive')) : ''}</div>
+            <div class="if-fc-kv"><span>Tồn (mọi kho)</span><b>${q3(f.onHandQuantity)} ${esc(f.unitName || '')}</b></div>
+            ${f.processState === 'PREPPED' ? `<div class="if-fc-kv"><span>Hao hụt sơ chế TB 30 ngày</span><b>${has(f.avgWastePercent30) ? U.num(f.avgWastePercent30, 1) + ' %' : '–'}</b></div><div class="small muted">${f.prepCount30 ? U.num(f.prepCount30) + ' phiếu sơ chế' : 'Chưa có phiếu sơ chế trong 30 ngày'}</div>${has(f.realUnitCost30) ? `<div class="if-fc-kv"><span>Giá thực sau sơ chế</span><b>${U.money(f.realUnitCost30)}/${esc(f.unitName || 'kg')}</b></div>` : ''}${has(f.directPrice) ? `<div class="if-fc-kv"><span>Mua sơ chế sẵn${f.directSupplierName ? ' · ' + esc(f.directSupplierName) : ''}</span><b>${U.money(f.directPrice)}/${esc(f.unitName || 'kg')}</b></div>` : ''}${has(f.rawRealPrice) ? `<div class="if-fc-kv"><span>Mua thô ÷ (1 − hao hụt)</span><b>${U.money(f.rawRealPrice)}/${esc(f.unitName || 'kg')}</b></div>` : ''}${f.cheaperWay ? `<div class="small ${f.cheaperWay === 'PREPPED' ? 'warn' : 'good'}">${f.cheaperWay === 'PREPPED' ? 'Mua sơ chế sẵn đang rẻ hơn tự sơ chế' : 'Mua thô rồi tự sơ chế đang rẻ hơn'}</div>` : ''}` : ''}
+            ${f.processState !== 'RAW' ? `<div class="if-fc-kv"><span>Giờ giữ ở kho bếp</span><b>${hours(f.kitchenHoldHours) || 'Mặc định ' + hours(f.processState === 'COOKED' ? d.defaultHoldHoursCooked : d.defaultHoldHoursPrepped)}</b></div>` : ''}`
+          : `<div class="muted small mb">Chưa có mã ${esc((f.processStateName || '').toLowerCase())}.</div>${canAdd ? `<button class="btn sm" data-mkform="${esc(f.processState)}">${I('plus')} Tạo mã ${esc((f.processStateName || '').toLowerCase())}</button>` : ''}`;
+        return `<div class="if-fc${cur ? ' cur' : ''}${f.id ? '' : ' none'}"><div class="if-fc-h">${esc(FORM_HEAD[f.processState] || f.processStateName || '')}</div>${body}</div>`;
+      };
+      const mode = { OFF: 'Chưa bật (chỉ cài đặt trước)', MEASURE: 'Chỉ đo hao hụt (chưa tách tồn)', FULL: 'Đầy đủ (tách tồn thô / sơ chế)' }[d.prepMode] || d.prepMode;
+      const rec = d.listRecipe || [];
+      box.innerHTML = D.block('Chuỗi dạng nguyên liệu', `<div class="if-forms">${(d.listForm || []).map(card).join('<div class="if-fa" aria-hidden="true">→</div>')}</div>`)
+        + D.split(
+          D.block('Cài đặt sơ chế & kho bếp', D.kv([['Cần sơ chế trước khi nấu', d.requiresPrep ? 'Có' : 'Không'], ['Giờ giữ kho bếp – dạng sơ chế', hours(d.preppedHoldHours) || 'Mặc định ' + hours(d.defaultHoldHoursPrepped)],
+            ['Giờ giữ kho bếp – dạng đã nấu', hours(d.cookedHoldHours) || 'Mặc định ' + hours(d.defaultHoldHoursCooked)], ['Quản lý sơ chế của hệ thống', esc(mode)]])),
+          D.block('Công thức dùng dạng sơ chế', rec.length ? D.table(rec, [
+            { label: 'Món', html: r => link('Dishe', r.dishId, r.dishName) },
+            { label: 'Định mức', num: true, html: r => q3(r.quantity) + ' ' + esc(r.unitName || '') },
+            { label: 'Phiên bản', html: r => esc(r.versionCode || '') },
+          ]) : '<div class="muted small">Chưa có công thức đang dùng dạng sơ chế – bếp trưởng rà định mức theo hàng đã sơ chế (R1).</div>'));
+      box.querySelectorAll('[data-mkform]').forEach(b => b.onclick = () => {
+        b.disabled = true; APP._wantTab = 'Dạng & sơ chế'; APP._wantTabAt = Date.now(); // trang vẽ lại sau khi tải lại bảng Ingredient → mở lại đúng tab
+        Store.act('Ingredient/CreateForm', { form: { Id: d.rootId, ProcessState: b.dataset.mkform }, tables: ['Ingredient'] }).then(r => {
+          b.disabled = false; if (!r.ok) return; UI.toast(esc((r.res && r.res.responseMessage) || 'Đã tạo mã'), 'ok'); formsTab(box, id);
+        });
+      });
+    });
+  }
   function lotTable(rows) {
     return D.table(rows, [
       { label: 'Số lô', html: l => `<b>${link('MaterialLot', l.id, l.lotNumber)}</b>` },

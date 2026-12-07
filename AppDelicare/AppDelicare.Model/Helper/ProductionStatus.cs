@@ -89,6 +89,8 @@ namespace AppDelicare.Model.Helper
         public const string StageChecklist = "PRD_STAGE";
         /// <summary>Công đoạn Nấu – bắt đầu Nấu thì mẻ Kế hoạch tự chuyển Đang nấu; nấu xong mẻ (Finish) cần công đoạn này đã xong (nếu mẻ ghi công đoạn).</summary>
         public const string StageCook = "NAU";
+        /// <summary>SCB-1.4 (D-161 c, D-53): công đoạn Sơ chế – khi <c>BusinessRules:Prep:Mode</c> ≠ OFF, sơ chế làm ở phiếu sơ chế (màn Sơ chế hôm nay) nên mẻ bỏ công đoạn này, bắt đầu ở Nấu.</summary>
+        public const string StagePrep = "SO_CHE";
         /// <summary>Công đoạn Chia suất – chỉ bắt đầu khi mẻ Đạt QC (nhiệt độ lõi ≥ 70 °C); đóng gói mẻ cần công đoạn này đã xong (nếu mẻ ghi công đoạn).</summary>
         public const string StagePortion = "CHIA_SUAT";
         /// <summary>FoodSafetyChecklistResult.ResultCode của sự kiện công đoạn (sổ ghi thêm: 1 dòng bắt đầu + 1 dòng xong).</summary>

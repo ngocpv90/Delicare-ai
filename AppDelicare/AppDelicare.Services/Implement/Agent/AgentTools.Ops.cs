@@ -34,6 +34,22 @@ namespace AppDelicare.Services.Implement.Agent
             },
             new AgentToolDef
             {
+                // SCB-1.5 (D-161 i): chỉ đọc – cùng số với màn Điều hành › Hao hụt & nhà cung cấp.
+                Name = "hao_hut_so_che", ScreenId = "dash-waste", Agents = ["VIVI", "PROC", "KITCHEN", "WH"],
+                Description = "Hao hụt sơ chế & nhà cung cấp 1 tháng (mặc định tháng này): hao hụt TB (so tháng trước), tiền hao hụt, giao thiếu so phiếu giao NCC, so NCC theo giá thực sau sơ chế (giá mua ÷ (1 − hao hụt)), cảnh báo lệch TB 30 ngày – như màn Hao hụt & nhà cung cấp.",
+                InputSchemaJson = Schema(("thang", "string", "Ngày bất kỳ trong tháng yyyy-MM-dd (trống = tháng này)")),
+                RunAsync = async (ctx, a) =>
+                {
+                    var d = Data(await Svc<IWasteReportService>(ctx).GetDashboard(Date(ctx, a, "thang"), null)) as WasteDashboardModel;
+                    return d == null ? null : new
+                    {
+                        Thang = d.Month.ToString("MM/yyyy"), DenNgay = d.ToDate, d.PrepWastePercent, d.PrevPrepWastePercent, d.PrepWasteAmount, d.DeliveryShortAmount, d.DeliveryShortPercent,
+                        d.PrepOrderCount, d.MissingWeighCount, SoNcc = d.ListSupplier.Take(MaxRows(ctx)).ToList(), CanhBao = d.ListAlert.Take(MaxRows(ctx)).ToList(),
+                    };
+                },
+            },
+            new AgentToolDef
+            {
                 Name = "chuyen_giao_ngay", ScreenId = "log-route", Agents = ["VIVI", "LOG"],
                 Description = "Bảng điều phối giao hàng 1 ngày (mặc định hôm nay): chuyến, xe, tài xế, điểm giao, đơn chưa xếp chuyến – như màn Điều phối giao vận.",
                 InputSchemaJson = Schema(("ngay", "string", "Ngày giao yyyy-MM-dd (trống = hôm nay)")),

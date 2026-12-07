@@ -14,7 +14,7 @@
   const st = { inv: 'ing', wh: 'wh', iss: 'doc', dueDay: null, book: { tab: 'book', period: '7d', from: null, to: null, q: '', result: '', storage: '', supplier: '', out: false } };
   const STORAGE = { CHILLED: 'Mát', FROZEN: 'Đông lạnh', DRY: 'Khô', AMBIENT: 'Khô' };
   const RESULT = { DAT: ['green', 'Đạt'], DAT_MOT_PHAN: ['orange', 'Đạt một phần'], KHONG_DAT: ['red', 'Không đạt'] };
-  const ZONE = { ACCEPT: ['green', 'Đạt nhiệt độ'], CONDITIONAL: ['orange', 'Nhận có điều kiện'], REJECT: ['red', 'Vượt ngưỡng – loại'], MISSING: ['orange', 'Chưa đo'], NOT_CHECKED: ['', 'Không kiểm'] };
+  const ZONE = { ACCEPT: ['green', 'Đạt nhiệt độ'], CONDITIONAL: ['orange', 'Nhận có điều kiện'], REJECT: ['red', 'Vượt ngưỡng – loại'], MISSING: ['', 'Chưa đo'], NOT_CHECKED: ['', 'Không kiểm'] };
   const APPEAR = ['Đạt', 'Bẩn / lẫn tạp chất', 'Biến màu / mùi lạ', 'Dập / hư hỏng', 'Khác'];
   const PACK = ['Đạt', 'Rách / thủng', 'Phồng / hở', 'Sai / thiếu nhãn', 'Khác'];
   const PUR_TABLES = ['GoodsReceipt', 'GoodsReceiptLine', 'QCInspection', 'QCInspectionLine', 'PurchaseOrder', 'PurchaseOrderLine', 'MaterialLot', 'InventoryBalance', 'InventoryTransaction', 'SupplierIssue'];
@@ -68,7 +68,7 @@
         <td>${isQa ? `<b>${U.num(l.qty, 2)}</b>` : `<input class="input" type="number" step="0.01" min="0" data-f="q" value="${l.qty}" style="width:90px"><br><span class="small muted">còn ${U.num(l.remain, 2)}</span>`}</td>
         <td>${isQa ? esc(l.lot || '–') : '<input class="input" data-f="lot" placeholder="Lô NCC" style="width:110px">'}</td>
         <td>${isQa ? U.date(l.exp) : '<input class="input" type="date" data-f="exp" style="width:140px">'}</td>
-        <td><input class="input" type="number" step="0.1" data-f="t" value="${has(l.t) ? l.t : ''}" style="width:80px" ${needsTemp(l.storage) ? 'placeholder="bắt buộc"' : ''}><br><span class="small" data-z></span></td>
+        <td><input class="input" type="number" step="0.1" data-f="t" value="${has(l.t) ? l.t : ''}" style="width:80px" ${needsTemp(l.storage) ? 'placeholder="°C"' : ''}><br><span class="small" data-z></span></td>
         <td>${sel(APPEAR, l.app, 'app')}</td><td>${sel(PACK, l.pack, 'pack')}</td>
         <td><select class="select" data-f="res" style="width:130px">${Object.keys(RESULT).map(k => `<option value="${k}" ${l.res === k ? 'selected' : ''}>${RESULT[k][1]}</option>`).join('')}</select>
           <input class="input mt" type="number" min="0" step="any" data-f="aq" placeholder="Số đạt" style="display:none;width:110px">
@@ -79,7 +79,7 @@
         title, sub: esc(d.supplierName || '') + (isQa ? ' · số liệu kho đã nhập sẵn – chỉ sửa dòng có vấn đề' : ''), size: 'xl',
         body: `${isQa ? '' : `<div class="field mb" style="max-width:320px"><label>Kho nhận</label><select class="select" id="rfWh">${whs.map(w => `<option value="${w.Id}" ${w.Id === defWh ? 'selected' : ''}>${esc(Store.label('Warehouse', w))}</option>`).join('')}</select></div>`}
           <div class="table-wrap"><table class="table dc-table"><thead><tr><th>Nguyên liệu</th><th>Số nhận</th><th>Lô NCC</th><th>Hạn dùng</th><th>Nhiệt độ °C</th><th>Cảm quan</th><th>Bao bì</th><th>Kết quả</th><th>Nhận xét</th></tr></thead><tbody>${lines.map(row).join('')}</tbody></table></div>
-          <div class="small muted mt">${isQa ? 'Kết luận xong hệ thống ghi sổ phần đạt, lập lô; dòng không đạt tự lập sự cố nhà cung cấp.' : 'Dòng không nhận lần này: số nhận = 0. Hạn dùng để trống = ngày nhận + hạn bảo quản. Hàng mát / đông lạnh bắt buộc đo nhiệt độ. Nguyên liệu không yêu cầu kiểm tra + nhiệt độ đạt → tự đạt, hệ thống nhập kho ngay.'}</div>`,
+          <div class="small muted mt">${isQa ? 'Kết luận xong hệ thống ghi sổ phần đạt, lập lô; dòng không đạt tự lập sự cố nhà cung cấp.' : 'Dòng không nhận lần này: số nhận = 0. Hạn dùng để trống = ngày nhận + hạn bảo quản. Nhiệt độ hàng mát / đông lạnh nhập nếu có đo (không bắt buộc). Nguyên liệu không yêu cầu kiểm tra + nhiệt độ đạt → tự đạt, hệ thống nhập kho ngay.'}</div>`,
         foot: `<button class="btn" data-close>Hủy</button>${isQa || qa ? '<button class="btn primary" id="rfGo">Kết luận & nhập kho</button>' : '<button class="btn primary" id="rfGo">Gửi QA</button>'}`,
         onMount: (m, close) => {
           const tr = k => m.querySelector(`tr[data-k="${k}"]`), fv = (t, f) => { const e = t.querySelector(`[data-f="${f}"]`); return e ? (e.type === 'checkbox' ? e.checked : e.value.trim()) : ''; };
@@ -88,7 +88,7 @@
             t.querySelector('[data-z]').innerHTML = zoneTag(z) + (ruleOf(l.storage) ? `<br><span class="muted">đạt ≤ ${U.num(ruleOf(l.storage).acceptMax, 1)} · có điều kiện ≤ ${U.num(ruleOf(l.storage).conditionalMax, 1)}</span>` : '');
             const res = t.querySelector('[data-f="res"]');
             if (!res.dataset.touched) res.value = sug;
-            t.querySelector('[data-sug]').textContent = 'Gợi ý: ' + RESULT[sug][1] + (!isQa && l.qcRequired === false && sug === 'DAT' && z !== 'MISSING' ? ' (tự đạt)' : '');
+            t.querySelector('[data-sug]').textContent = 'Gợi ý: ' + RESULT[sug][1] + (!isQa && l.qcRequired === false && sug === 'DAT' ? ' (tự đạt)' : '');
             t.querySelector('[data-f="aq"]').style.display = res.value === 'DAT_MOT_PHAN' ? 'block' : 'none';
             const nt = t.querySelector('[data-nt]'); if (nt) nt.style.display = z === 'CONDITIONAL' ? 'flex' : 'none';
           };
@@ -98,7 +98,6 @@
             for (const l of lines) {
               const t = tr(l.key), q = isQa ? Number(l.qty) : Number(fv(t, 'q')) || 0; if (q <= 0) continue;
               const temp = fv(t, 't'), res = fv(t, 'res'), rm = fv(t, 'rm'), aq = Number(fv(t, 'aq'));
-              if (needsTemp(l.storage) && !has(temp)) throw new Error(`${l.name}: hàng ${STORAGE[String(l.storage).toUpperCase()] || ''} bắt buộc đo nhiệt độ`);
               if (res !== 'DAT' && rm.length < 3) throw new Error(`${l.name}: nhập nhận xét khi kết quả không phải Đạt`);
               if (res === 'DAT_MOT_PHAN' && !(aq > 0 && aq < q)) throw new Error(`${l.name}: số đạt phải lớn hơn 0 và nhỏ hơn số nhận (${U.num(q, 2)})`);
               const nt = t.querySelector('[data-nt]'); if (nt && nt.style.display !== 'none' && res !== 'KHONG_DAT' && !fv(t, 'nt')) throw new Error(`${l.name}: hàng đông lạnh nhận có điều kiện – xác nhận không có dấu hiệu rã đông`);
@@ -109,9 +108,10 @@
           };
           const conclude = (inspectionId, rows, grlOf) => Store.act('QcInspection/Conclude', { json: { id: inspectionId, note: null, listLine: rows.map(x => ({ goodsReceiptLineId: grlOf(x), result: x.res, temperature: x.temp, appearance: x.app, packaging: x.pack, remark: x.rm || null, acceptedQuantity: x.res === 'DAT_MOT_PHAN' ? x.aq : null, noThawConfirmed: x.nt || null })) }, tables: PUR_TABLES });
           const report = (r, sentToQa) => {
-            const data = r.data || {}, g = data.goodsReceipt || {}, w = data.listWarning || [], rej = (data.listLine || []).some(l => l.qualityStatus === 'KHONG_DAT');
+            // SCB-1.3 (D-163 d #7): chỉ báo "đã lập sự cố" khi máy chủ trả sự cố (listIssue / supplierIssueId), không đoán theo dòng Không đạt.
+            const data = r.data || {}, g = data.goodsReceipt || {}, w = data.listWarning || [], iss = data.listIssue || [], rej = iss.length > 0 || !!data.supplierIssueId;
             const msg = g.status === 'Posted' || g.Status === 'Posted' ? 'Đã nhập kho – lập lô, cập nhật đơn mua' : sentToQa ? 'Đã gửi QA – phiếu chờ kết luận ở Phê duyệt › Kiểm tra hàng nhập' : 'Đã kết luận kiểm tra';
-            UI.toast(msg + (rej ? '<br>Dòng không đạt → đã lập sự cố nhà cung cấp' : '') + (w.length ? '<br><span class="small">' + w.map(esc).join('<br>') + '</span>' : ''), w.length || rej ? 'warn' : 'ok');
+            UI.toast(msg + (rej ? '<br>Đã lập sự cố nhà cung cấp' + (iss.length ? ': ' + iss.map(i => esc(i.issueTypeName || i.issueType || '')).join(', ') : '') : '') + (w.length ? '<br><span class="small">' + w.map(esc).join('<br>') + '</span>' : ''), w.length || rej ? 'warn' : 'ok');
             close(); if (done) done(); else APP.refresh();
             if (APP.lotLabelsAfterReceive) APP.lotLabelsAfterReceive([data]); // LOT-TAG-1 (D-152 d): lô vừa tạo → in tem
           };
@@ -257,7 +257,7 @@
   };
   const bookParams = () => { const [a, b] = range(); return { From: a, To: b, Keyword: bk.q || null, Result: bk.result || null, StorageType: bk.storage || null, SupplierId: bk.supplier || null, OnlyTempOut: bk.out ? true : null }; };
   const hhmm = v => String(v || '').slice(11, 16);
-  const tempCell = r => (has(r.temperature) ? `<b class="${r.tempZone === 'REJECT' ? 'bad' : r.tempZone === 'CONDITIONAL' ? 'warn' : ''}">${U.num(r.temperature, 1)} °C</b>` : r.tempZone === 'MISSING' ? '<span class="bad">Chưa đo</span>' : '<span class="muted">–</span>')
+  const tempCell = r => (has(r.temperature) ? `<b class="${r.tempZone === 'REJECT' ? 'bad' : r.tempZone === 'CONDITIONAL' ? 'warn' : ''}">${U.num(r.temperature, 1)} °C</b>` : r.tempZone === 'MISSING' ? '<span class="muted">Chưa đo</span>' : '<span class="muted">–</span>')
     + (ruleOf(r.storageType) ? `<br><span class="small muted">≤ ${U.num(ruleOf(r.storageType).acceptMax, 1)} / ≤ ${U.num(ruleOf(r.storageType).conditionalMax, 1)}</span>` : '');
   const resCell = r => resultTag(r.result) + (r.conditional ? '<br>' + UI.tag('Có điều kiện', 'orange') : '');
   const who = r => (r.autoPass ? '<span class="muted">Tự đạt</span>' : esc(r.inspector || (r.result ? '–' : '')));

@@ -250,7 +250,12 @@ namespace AppDelicare.Services.Implement
         /// Lõi lập 1 phiếu nhập Chờ QC (kiểm + ghi, KHÔNG mở / đóng giao dịch, không tự ghi sổ) – dùng chung cho Create (1 đơn) và CreateMany (UI-6.50, nhiều đơn
         /// trong 1 giao dịch). Lỗi → (Guid.Empty, false, câu báo); người gọi hoàn tác.
         /// </summary>
-        private async Task<(Guid ReceiptId, bool AllAuto, string? Error)> CreateCoreAsync(GoodsReceiptCreateRequest request, List<string> warnings, bool validateOnly = false)
+        /// <param name="counter">
+        /// SCB-1.3 (D-163 c #6 – nhận tại quầy, GoodsReceipt/CreateMany): kho chỉ ghi số đo; nhiệt độ vùng loại → dòng <b>tự Không đạt</b> (nhận xét bắt buộc, không nhập kho).
+        /// Mọi dòng đã có kết quả tự động (tự đạt / tự Không đạt) → phiếu tự kết luận (Đạt / Đạt một phần / Không đạt); Không đạt cả phiếu → lập sự cố NCC ngay.
+        /// GoodsReceipt/Create (API cũ T15) giữ hành vi cũ (vùng loại chỉ cảnh báo, QA kết luận).
+        /// </param>
+        private async Task<(Guid ReceiptId, bool AllAuto, string? Error)> CreateCoreAsync(GoodsReceiptCreateRequest request, List<string> warnings, bool validateOnly = false, bool counter = false)
         {
             {
                 var db = _unitOfWork.DbContext;
@@ -296,6 +301,17 @@ namespace AppDelicare.Services.Implement
                             error = string.Format(ConstantHelper.Message.GoodsReceiptDateInvalid, name);
                             break;
                         }
+                        if (input.SupplierDeclaredQuantity is < 0)
+                        {
+                            error = ConstantHelper.Message.GoodsReceiptNeedsLine;
+                            break;
+                        }
+                        var rule = PurchasingRules.ReceivingTempRuleOf(_rules, ingredients.GetValueOrDefault(poLine.IngredientId)?.StorageType);
+                        if (counter && PurchasingRules.TempZone(rule, input.TemperatureC) == ReceivingTempZone.Reject && (input.Remark?.Trim().Length ?? 0) < 3)
+                        {
+                            error = string.Format(ConstantHelper.Message.ReceivingRejectRemarkRequired, name, PurchasingRules.Qty(input.TemperatureC!.Value), PurchasingRules.Qty(rule!.ConditionalMax));
+                            break;
+                        }
                     }
                 }
                 if (error != null || validateOnly)
@@ -315,7 +331,8 @@ namespace AppDelicare.Services.Implement
                 var inspection = new QcInspection { Id = Guid.NewGuid(), GoodsReceiptId = receipt.Id, InspectionDate = receiptDate, InspectionNumber = inspectionNumber };
                 _unitOfWork.GoodsReceiptRepository.Add(receipt);
                 _unitOfWork.QcInspectionRepository.Add(inspection);
-                bool allAuto = true;
+                bool allAuto = true, allDecided = true, anyRejected = false;
+                var rejectNotes = new List<string>();
                 foreach (var input in inputs)
                 {
                     var poLine = poLines[input.PurchaseOrderLineId];
@@ -323,16 +340,29 @@ namespace AppDelicare.Services.Implement
                     DateTime? expiry = input.ExpiryDate ?? (ingredient?.ShelfLifeDays is > 0 ? receiptDate.Date.AddDays(ingredient.ShelfLifeDays.Value) : null);
                     var tempRule = PurchasingRules.ReceivingTempRuleOf(_rules, ingredient?.StorageType);
                     string zone = PurchasingRules.TempZone(tempRule, input.TemperatureC);
-                    // spec 7.3: không yêu cầu QC → tự đạt (PROPOSED); T15.1: hàng mát / đông lạnh chỉ tự đạt khi nhiệt độ đã đo và trong vùng đạt.
-                    bool autoPass = ingredient?.QcRequired == false && zone is ReceivingTempZone.Accept or ReceivingTempZone.NotChecked;
+                    // spec 7.3: không yêu cầu QC → tự đạt (PROPOSED); GAP-MAP-01 (anh chốt 07/12/2026): nhiệt độ nhận không bắt buộc – chưa đo vẫn tự đạt,
+                    // đã đo thì phải trong vùng đạt.
+                    bool autoPass = ingredient?.QcRequired == false && zone is ReceivingTempZone.Accept or ReceivingTempZone.NotChecked or ReceivingTempZone.Missing;
+                    // SCB-1.3 (#6): nhận tại quầy – vùng loại → tự Không đạt (không nhập kho), kho đã ghi nhận xét.
+                    bool autoReject = counter && zone == ReceivingTempZone.Reject;
                     allAuto &= autoPass;
+                    allDecided &= autoPass || autoReject;
+                    anyRejected |= autoReject;
+                    string? remark = autoReject
+                        ? string.Format(ConstantHelper.Message.ReceivingAutoRejectRemark, PurchasingRules.Qty(input.TemperatureC!.Value), PurchasingRules.Qty(tempRule!.ConditionalMax)) + " – " + input.Remark!.Trim()
+                        : null;
+                    if (autoReject)
+                    {
+                        rejectNotes.Add($"{ingredient?.Name}: nhận {PurchasingRules.Qty(input.ReceivedQuantity)}, nhiệt độ {PurchasingRules.Qty(input.TemperatureC!.Value)} °C > {PurchasingRules.Qty(tempRule!.ConditionalMax)} °C ({input.Remark!.Trim()})");
+                    }
                     var line = new GoodsReceiptLine
                     {
                         Id = Guid.NewGuid(), GoodsReceiptId = receipt.Id, IngredientId = poLine.IngredientId, Quantity = input.ReceivedQuantity,
-                        ReceivedQuantity = input.ReceivedQuantity, AcceptedQuantity = autoPass ? input.ReceivedQuantity : 0m, RejectedQuantity = 0m,
+                        ReceivedQuantity = input.ReceivedQuantity, AcceptedQuantity = autoPass ? input.ReceivedQuantity : 0m, RejectedQuantity = autoReject ? input.ReceivedQuantity : 0m,
                         UnitId = poLine.UnitId, UomId = poLine.UnitId, UnitCost = poLine.UnitPrice,
                         LotNumber = string.IsNullOrWhiteSpace(input.SupplierLotNumber) ? null : input.SupplierLotNumber.Trim(),
-                        ManufactureDate = input.ManufactureDate, ExpiryDate = expiry, QualityStatus = autoPass ? IncomingQcResult.Dat : null,
+                        ManufactureDate = input.ManufactureDate, ExpiryDate = expiry, QualityStatus = autoPass ? IncomingQcResult.Dat : autoReject ? IncomingQcResult.KhongDat : null,
+                        SupplierDeclaredQuantity = input.SupplierDeclaredQuantity,
                     };
                     _unitOfWork.GoodsReceiptLineRepository.Add(line);
                     _unitOfWork.QcInspectionLineRepository.Add(new QcInspectionLine
@@ -342,13 +372,11 @@ namespace AppDelicare.Services.Implement
                         Criterion = tempRule != null
                             ? $"Nhiệt độ nhận ({ingredient?.StorageType}): đạt ≤ {PurchasingRules.Qty(tempRule.AcceptMax)} °C, có điều kiện ≤ {PurchasingRules.Qty(tempRule.ConditionalMax)} °C, lớn hơn → loại"
                             : null,
-                        Result = autoPass ? IncomingQcResult.Dat : null, Remark = autoPass ? "Nguyên liệu không yêu cầu QC – tự đạt" : null,
+                        Result = autoPass ? IncomingQcResult.Dat : autoReject ? IncomingQcResult.KhongDat : null,
+                        Remark = autoPass ? "Nguyên liệu không yêu cầu QC – tự đạt" : remark,
                     });
                     switch (zone)
                     {
-                        case ReceivingTempZone.Missing:
-                            warnings.Add(string.Format(ConstantHelper.Message.ReceivingTempMissingWarning, ingredient?.Name, ingredient?.StorageType));
-                            break;
                         case ReceivingTempZone.Conditional:
                             warnings.Add(string.Format(ConstantHelper.Message.ReceivingTempConditional, ingredient?.Name, PurchasingRules.Qty(input.TemperatureC!.Value),
                                 PurchasingRules.Qty(tempRule!.AcceptMax), PurchasingRules.Qty(tempRule.ConditionalMax)));
@@ -364,8 +392,21 @@ namespace AppDelicare.Services.Implement
                     receipt.Status = GoodsReceiptStatus.Accepted;
                     inspection.Result = IncomingQcResult.Dat;
                 }
+                else if (allDecided)
+                {
+                    // SCB-1.3: mọi dòng có kết quả tự động, có dòng tự Không đạt → phiếu tự kết luận (không cần QA quyết định chất lượng).
+                    bool allRejected = inputs.All(i => PurchasingRules.TempZone(PurchasingRules.ReceivingTempRuleOf(_rules, ingredients.GetValueOrDefault(poLines[i.PurchaseOrderLineId].IngredientId)?.StorageType), i.TemperatureC) == ReceivingTempZone.Reject);
+                    receipt.Status = allRejected ? GoodsReceiptStatus.Rejected : GoodsReceiptStatus.PartiallyAccepted;
+                    inspection.Result = allRejected ? IncomingQcResult.KhongDat : IncomingQcResult.DatMotPhan;
+                }
+                if (anyRejected && (receipt.Status == GoodsReceiptStatus.Rejected || receipt.Status == GoodsReceiptStatus.QcPending || !_rules.GoodsReceiptAutoPostAfterQc))
+                {
+                    // Không ghi sổ ngay (Không đạt cả phiếu / còn chờ QA dòng khác) → lập sự cố NCC ngay (hàm dùng chung; Post sau đó không lập trùng).
+                    await SupplierIssueRules.EnsureAsync(_unitOfWork, po.SupplierId, po.Id, receipt.Id, ReceivingCode.IssueTypeTemperature, ReceivingCode.SeverityHigh,
+                        $"Phiếu nhập {number} (PO {po.PurchaseOrderNumber ?? po.PONo}) – hàng tự Không đạt theo nhiệt độ nhận: " + string.Join("; ", rejectNotes), _clock.Now, _rules.SupplierIssueDueDays);
+                }
                 await _unitOfWork.GoodsReceiptRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
-                return (receipt.Id, allAuto, null);
+                return (receipt.Id, allAuto || allDecided, null);
             }
         }
 
@@ -375,9 +416,11 @@ namespace AppDelicare.Services.Implement
             {
                 // UI-6.29 (D-110): mọi dòng tự đạt (không yêu cầu QC + nhiệt độ đạt) → tự ghi sổ ngay như sau kết luận QC (GoodsReceiptAutoPostAfterQc);
                 // ghi sổ lỗi → giữ phiếu Đạt + cảnh báo, kho bấm Ghi sổ tay.
-                if (allAuto && _rules.GoodsReceiptAutoPostAfterQc)
+                // SCB-1.3: phiếu tự kết luận Không đạt cả phiếu → không tự ghi sổ (như QA kết luận Không đạt – sự cố NCC đã lập, trả hàng / ghi sổ tay).
+                bool rejected = allAuto && await _unitOfWork.DbContext.GoodsReceipt.AsNoTracking().AnyAsync(r => r.Id == receiptId && r.Status == GoodsReceiptStatus.Rejected);
+                if (allAuto && !rejected && _rules.GoodsReceiptAutoPostAfterQc)
                 {
-                    var posted = await Post(new GoodsReceiptPostRequest { Id = receiptId, Note = "Hệ thống tự ghi sổ – mọi dòng tự đạt" });
+                    var posted = await Post(new GoodsReceiptPostRequest { Id = receiptId, Note = "Hệ thống tự ghi sổ – mọi dòng đã có kết quả tự động" });
                     if (posted.ResponseCode == 200 && posted.Data != null)
                     {
                         posted.Data.ListWarning.InsertRange(0, warnings);
@@ -525,17 +568,11 @@ namespace AppDelicare.Services.Implement
                 Guid? issueId = null;
                 if (issueLines.Count != 0)
                 {
+                    // SCB-1.3 / D-163 d: hàm dùng chung – QA kết luận Không đạt có thể đã lập sự cố cùng phiếu → không lập trùng.
                     string description = $"Phiếu nhập {number} (PO {po!.PurchaseOrderNumber ?? po.PONo}): " + string.Join("; ", issueLines);
-                    var issue = new SupplierIssue
-                    {
-                        Id = Guid.NewGuid(), SupplierId = receipt.SupplierId, PurchaseOrderId = po.Id, GoodsReceiptId = receipt.Id,
-                        IssueType = temperatureIssue ? ReceivingCode.IssueTypeTemperature : ReceivingCode.IssueTypeQuality,
-                        Severity = anyRejected ? ReceivingCode.SeverityHigh : ReceivingCode.SeverityMedium,
-                        Description = description.Length > 2000 ? description[..2000] : description,
-                        ReportedAt = now, DueAt = now.AddDays(_rules.SupplierIssueDueDays), IssueStatus = ReceivingCode.IssueOpen,
-                    };
-                    _unitOfWork.SupplierIssueRepository.Add(issue);
-                    issueId = issue.Id;
+                    (issueId, _) = await SupplierIssueRules.EnsureAsync(_unitOfWork, receipt.SupplierId, po.Id, receipt.Id,
+                        temperatureIssue ? ReceivingCode.IssueTypeTemperature : ReceivingCode.IssueTypeQuality,
+                        anyRejected ? ReceivingCode.SeverityHigh : ReceivingCode.SeverityMedium, description, now, _rules.SupplierIssueDueDays);
                 }
 
                 receipt.Status = GoodsReceiptStatus.Posted;
@@ -545,7 +582,7 @@ namespace AppDelicare.Services.Implement
                 await _purchaseOrderService.RefreshReceiptStatusAsync(po!.Id);
                 _unitOfWork.CommitTransaction();
                 var detail = await DetailAsync(receipt.Id);
-                detail!.SupplierIssueId = issueId;
+                detail!.SupplierIssueId = issueId ?? detail.SupplierIssueId;
                 return Result<GoodsReceiptDetailModel>.Success(detail, ConstantHelper.Message.SaveSuccess);
             }
             catch (BusinessRuleException ex)
@@ -633,7 +670,7 @@ namespace AppDelicare.Services.Implement
                 {
                     Detail = detail, LineCount = lines.Count,
                     RejectedLineCount = lines.Count(l => l.RejectedQuantity > 0 || string.Equals(l.QualityStatus, IncomingQcResult.KhongDat, StringComparison.OrdinalIgnoreCase)),
-                    TemperatureIssueCount = lines.Count(l => l.TemperatureZone is ReceivingTempZone.Conditional or ReceivingTempZone.Reject or ReceivingTempZone.Missing),
+                    TemperatureIssueCount = lines.Count(l => l.TemperatureZone is ReceivingTempZone.Conditional or ReceivingTempZone.Reject),
                     LotCount = lines.Count(l => l.MaterialLotId != null),
                     ReceivedValue = lines.Sum(l => l.ReceivedQuantity * (l.UnitCost ?? 0m)),
                     AcceptedValue = lines.Sum(l => l.AcceptedQuantity * (l.UnitCost ?? 0m)),
@@ -667,12 +704,28 @@ namespace AppDelicare.Services.Implement
             var lots = await db.MaterialLot.AsNoTracking().Where(l => lotIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id);
             var supplier = await db.Supplier.AsNoTracking().FirstOrDefaultAsync(s => s.Id == receipt.SupplierId);
             var warehouse = await db.Warehouse.AsNoTracking().Where(w => w.Id == receipt.WarehouseId).Select(w => w.Name).FirstOrDefaultAsync();
+            // SCB-1.3: sự cố NCC của phiếu (FE chỉ báo theo danh sách này) + dòng đã giao sơ chế.
+            var issues = await db.SupplierIssue.AsNoTracking().Where(s => s.GoodsReceiptId == id && !s.IsDeleted).OrderBy(s => s.CreatedDate)
+                .Select(s => new { s.Id, s.IssueType }).ToListAsync();
+            var lineIdList = lines.Select(l => l.Id).ToList();
+            var prepByLine = (await (from pl in db.PrepOrderLine.AsNoTracking()
+                                     join p in db.PrepOrder.AsNoTracking() on pl.PrepOrderId equals p.Id
+                                     where !pl.IsDeleted && !p.IsDeleted && p.Status != PrepOrderStatus.Cancelled && pl.GoodsReceiptLineId != null && lineIdList.Contains(pl.GoodsReceiptLineId.Value)
+                                     select new { LineId = pl.GoodsReceiptLineId!.Value, p.PrepOrderNumber }).ToListAsync())
+                .GroupBy(x => x.LineId).ToDictionary(g => g.Key, g => g.First().PrepOrderNumber);
+            var withPrepped = (await db.Ingredient.AsNoTracking()
+                .Where(i => !i.IsDeleted && i.SourceIngredientId != null && ingredientIds.Contains(i.SourceIngredientId.Value) && i.ProcessState == IngredientService.ProcessStates.Prepped)
+                .Select(i => i.SourceIngredientId!.Value).ToListAsync()).ToHashSet();
             var detail = new GoodsReceiptDetailModel
             {
                 GoodsReceipt = receipt, StatusName = GoodsReceiptStatus.Label(receipt.Status), PurchaseOrderNumber = po?.PurchaseOrderNumber ?? po?.PONo,
                 SupplierCode = supplier?.Code, SupplierName = supplier?.Name, WarehouseName = warehouse,
                 QcInspectionId = inspection?.Id, InspectionNumber = inspection?.InspectionNumber, QcResult = inspection?.Result, QcResultName = IncomingQcResult.Label(inspection?.Result),
-                SupplierIssueId = await db.SupplierIssue.AsNoTracking().Where(s => s.GoodsReceiptId == id && !s.IsDeleted).Select(s => (Guid?)s.Id).FirstOrDefaultAsync(),
+                SupplierIssueId = issues.Select(s => (Guid?)s.Id).FirstOrDefault(),
+                ListIssue = [.. issues.Select(s => new ReceivingIssueModel
+                {
+                    Id = s.Id, IssueType = s.IssueType, IssueTypeName = SupplierIssueRules.TypeName(s.IssueType), GoodsReceiptId = id, PurchaseOrderNumber = po?.PurchaseOrderNumber ?? po?.PONo,
+                })],
             };
             foreach (var l in lines)
             {
@@ -698,7 +751,15 @@ namespace AppDelicare.Services.Implement
                     SuggestedResult = PurchasingRules.SuggestResult(zone, l.ExpiryDate, receipt.ReceiptDate),
                     Weight = qc?.Weight, Appearance = qc?.Appearance, Packaging = qc?.Packaging, Remark = qc?.Remark,
                     MaterialLotId = lot?.Id, LotNumber = lot?.LotNumber ?? lot?.LotNo, LotStatus = lot?.Status,
+                    SupplierDeclaredQuantity = l.SupplierDeclaredQuantity, DeclaredDifference = l.SupplierDeclaredQuantity is { } dq ? l.ReceivedQuantity - dq : null,
+                    RequiresPrep = ingredient?.RequiresPrep == true && ingredient.ProcessState == IngredientService.ProcessStates.Raw, PrepOrderNumber = prepByLine.GetValueOrDefault(l.Id), HasPreppedForm = withPrepped.Contains(l.IngredientId),
                 });
+            }
+            detail.CanSendToPrep = _rules.Prep.Enabled && receipt.Status == GoodsReceiptStatus.Posted
+                && detail.ListLine.Any(l => l.RequiresPrep && l.HasPreppedForm && l.PrepOrderNumber == null && l.MaterialLotId != null && l.AcceptedQuantity > 0);
+            if (detail.CanSendToPrep)
+            {
+                detail.AllowedActions.Add("prep");
             }
             switch (receipt.Status)
             {

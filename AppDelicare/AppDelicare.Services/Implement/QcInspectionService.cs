@@ -264,8 +264,7 @@ namespace AppDelicare.Services.Implement
                         : result != IncomingQcResult.KhongDat && line.ExpiryDate != null && line.ExpiryDate.Value.Date < receipt!.ReceiptDate.Date
                             ? string.Format(ConstantHelper.Message.QcExpiredLot, name, line.ExpiryDate.Value.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture))
                         // T15.1 (anh chốt 2026-11-16): nhiệt độ nhận 3 vùng – chỉ áp khi kết luận nhận (DAT / DAT_MOT_PHAN); KHONG_DAT luôn được.
-                        : accepting && zone == ReceivingTempZone.Missing
-                            ? string.Format(ConstantHelper.Message.QcTemperatureMissing, name, ingredient?.StorageType)
+                        // GAP-MAP-01 (anh chốt 07/12/2026): nhiệt độ nhận không bắt buộc – chưa đo vẫn kết luận được; đã đo thì áp 3 vùng.
                         : accepting && zone == ReceivingTempZone.Reject
                             ? string.Format(ConstantHelper.Message.QcTemperatureRejectZone, name, PurchasingRules.Qty(temperature!.Value), PurchasingRules.Qty(tempRule!.ConditionalMax))
                         : accepting && zone == ReceivingTempZone.Conditional && string.IsNullOrEmpty(remark)
@@ -333,6 +332,25 @@ namespace AppDelicare.Services.Implement
                     _ => GoodsReceiptStatus.PartiallyAccepted,
                 };
                 _unitOfWork.GoodsReceiptRepository.Update(receipt);
+                // SCB-1.3 / D-163 d (#7): Không đạt cả phiếu không tự ghi sổ → lập sự cố NCC ngay khi kết luận (hàm dùng chung; Post sau đó không lập trùng).
+                // Đạt một phần: sự cố lập lúc ghi sổ (tự ghi sổ hoặc kho bấm Ghi sổ) – kèm số lô nội bộ.
+                Guid? issueId = null;
+                if (overall == IncomingQcResult.KhongDat)
+                {
+                    var po = receipt.PurchaseOrderId is { } poId ? await db.PurchaseOrder.AsNoTracking().FirstOrDefaultAsync(p => p.Id == poId) : null;
+                    var bad = decided.Where(d => d.Result != IncomingQcResult.Dat).ToList();
+                    bool temperatureIssue = bad.Any(d =>
+                    {
+                        var zone = PurchasingRules.TempZone(PurchasingRules.ReceivingTempRuleOf(_rules, ingredients.GetValueOrDefault(d.Line.IngredientId)?.StorageType), d.Temperature);
+                        return zone is ReceivingTempZone.Reject or ReceivingTempZone.Conditional;
+                    });
+                    string description = $"Phiếu nhập {receipt.ReceiptNumber ?? receipt.ReceiptNo} (PO {po?.PurchaseOrderNumber ?? po?.PONo}) – QA kết luận {IncomingQcResult.Label(overall)}: "
+                        + string.Join("; ", bad.Select(d => $"{ingredients.GetValueOrDefault(d.Line.IngredientId)?.Name}: {IncomingQcResult.Label(d.Result)}, nhận {PurchasingRules.Qty(d.Line.ReceivedQuantity)}, đạt {PurchasingRules.Qty(d.Accepted)}"
+                            + (d.Temperature is { } t ? $", nhiệt độ {PurchasingRules.Qty(t)} °C" : string.Empty) + (string.IsNullOrWhiteSpace(d.Input.Remark) ? string.Empty : $" ({d.Input.Remark.Trim()})")));
+                    (issueId, _) = await SupplierIssueRules.EnsureAsync(_unitOfWork, receipt.SupplierId, receipt.PurchaseOrderId, receipt.Id,
+                        temperatureIssue ? ReceivingCode.IssueTypeTemperature : ReceivingCode.IssueTypeQuality,
+                        bad.Any(d => d.Result == IncomingQcResult.KhongDat) ? ReceivingCode.SeverityHigh : ReceivingCode.SeverityMedium, description, _clock.Now, _rules.SupplierIssueDueDays);
+                }
                 await _unitOfWork.QcInspectionRepository.CommitAsync(ConstantHelper.TypeSave.Update);
                 if (overall != IncomingQcResult.Dat)
                 {
@@ -355,7 +373,9 @@ namespace AppDelicare.Services.Implement
                     kept!.ListWarning.Add(string.Format(ConstantHelper.Message.QcAutoPostFailed, posted.ResponseMessage));
                     return Result<GoodsReceiptDetailModel>.Success(kept, string.Format(ConstantHelper.Message.QcAutoPostFailed, posted.ResponseMessage));
                 }
-                return Result<GoodsReceiptDetailModel>.Success(await _goodsReceiptService.DetailAsync(receipt.Id), ConstantHelper.Message.SaveSuccess);
+                var detailModel = await _goodsReceiptService.DetailAsync(receipt.Id);
+                detailModel!.SupplierIssueId = issueId ?? detailModel.SupplierIssueId;
+                return Result<GoodsReceiptDetailModel>.Success(detailModel, issueId != null ? ConstantHelper.Message.QcConcludedIssueCreated : ConstantHelper.Message.SaveSuccess);
             }
             catch (Exception ex)
             {

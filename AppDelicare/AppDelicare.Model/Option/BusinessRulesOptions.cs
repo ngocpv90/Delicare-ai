@@ -22,6 +22,18 @@ namespace AppDelicare.Model.Option
         public RetailRulesOptions Retail { get; set; } = new();
         /// <summary>RPT-1.4 (D-140 h): ngưỡng nhận xét tự động tab Kết quả kinh doanh – section <c>BusinessRules:Pl</c> (PROPOSED).</summary>
         public PlRulesOptions Pl { get; set; } = new();
+        /// <summary>SCB (D-161 k, D-162 a, g): sơ chế – <c>BusinessRules:Prep</c>. Mode OFF (mặc định) = chạy như trước D-161.</summary>
+        public PrepRulesOptions Prep { get; set; } = new();
+        /// <summary>SCB-2 (D-161 d): kho bảo quản bếp – <c>BusinessRules:KitchenStore</c> (mặc định tắt).</summary>
+        public SwitchOptions KitchenStore { get; set; } = new();
+        /// <summary>SCB-2 (D-161 d, e): thành phẩm dư – <c>BusinessRules:Leftover</c> (mặc định tắt).</summary>
+        public SwitchOptions Leftover { get; set; } = new();
+        /// <summary>SCB-3 (D-161 f, g): đơn mua tuần + báo giá tháng – <c>BusinessRules:Purchase</c> (mặc định tắt = cuốn chiếu D-137 / D-149).</summary>
+        public WeeklyPurchaseOptions Purchase { get; set; } = new();
+        /// <summary>SCB (D-161 i, j; D-162 b, c, d): hao hụt – <c>BusinessRules:Waste</c>.</summary>
+        public WasteRulesOptions Waste { get; set; } = new();
+        /// <summary>SCB-3.3b (D-162 h): khóa thực đơn tuần sau – <c>BusinessRules:Menu</c>.</summary>
+        public MenuLockOptions Menu { get; set; } = new();
         public int OrderCutoffHourPreviousDay { get; set; } = 20;
         public string OrderLockJobTime { get; set; } = "20:00";
         public string MrpJobTime { get; set; } = "20:30";
@@ -175,6 +187,11 @@ namespace AppDelicare.Model.Option
         };
         /// <summary>T15: hạn xử lý sự cố NCC (SupplierIssue.DueAt) = lúc ghi sổ + số ngày này – PROPOSED (spec 9.1: +2 ngày).</summary>
         public int SupplierIssueDueDays { get; set; } = 2;
+        /// <summary>
+        /// SCB-1.3 (D-163 c #6): kho nhận mặc định theo kiểu bảo quản nguyên liệu (FROZEN / CHILLED / DRY / AMBIENT → mã kho <c>Warehouse.Code</c>). Trống / mã không còn
+        /// → tự đoán: FROZEN = kho lạnh tên có "đông", CHILLED = kho lạnh tên có "mát" / "lạnh", còn lại = kho nguyên liệu (RAW). Kho vẫn sửa được từng dòng trên form nhận.
+        /// </summary>
+        public Dictionary<string, string> ReceivingWarehouseByStorage { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>T15.1 (anh chốt 2026-11-16, phương án A – không lưu DB, GAP-PUR-09): % VAT in trên Đơn đặt hàng NCC và trả trong PurchaseOrder/GetDetail.</summary>
         public PurchaseVatOptions PurchaseVat { get; set; } = new();
         /// <summary>
@@ -350,5 +367,58 @@ namespace AppDelicare.Model.Option
         public string? BaseUrl { get; set; }
         /// <summary>Tối đa số tem một lần in (chống in nhầm hàng nghìn tem).</summary>
         public int MaxLabels { get; set; } = 500;
+    }
+
+    /// <summary>D-162 a: OFF = như cũ · MEASURE = phiếu sơ chế chỉ ghi số (không đổi tồn) · FULL = xuất thô / nhập đã sơ chế (D-161 c).</summary>
+    public sealed class PrepRulesOptions
+    {
+        public const string Off = "OFF", Measure = "MEASURE", Full = "FULL";
+        public string Mode { get; set; } = Off;
+        /// <summary>D-162 g: bếp xác nhận kg nhận (+ kg sau rã đông hàng đông lạnh) từ phiếu xuất cho mẻ – điểm cân D.</summary>
+        public bool KitchenReceiveWeigh { get; set; }
+        /// <summary>Hạn giữ kho bếp mặc định (giờ) khi tạo mã PREPPED / COOKED mà nguyên liệu gốc chưa cài.</summary>
+        public int DefaultHoldHoursPrepped { get; set; } = 24;
+        public int DefaultHoldHoursCooked { get; set; } = 24;
+        public bool Enabled => Mode is Measure or Full;
+        public bool IsFull => Mode == Full;
+    }
+
+    public sealed class SwitchOptions
+    {
+        public bool Enabled { get; set; }
+    }
+
+    public sealed class WeeklyPurchaseOptions
+    {
+        /// <summary>D-161 f: bật đơn mua tuần (job hằng ngày chỉ tạo đơn phát sinh).</summary>
+        public bool WeeklyOrder { get; set; }
+        /// <summary>Giờ chốt đơn tuần: "&lt;thứ&gt; HH:mm" – mặc định Thứ 7 17:00.</summary>
+        public string WeeklyCutoff { get; set; } = "Saturday 17:00";
+        /// <summary>D-161 g: nhắc báo giá tháng trước ngày này của tháng.</summary>
+        public int MonthlyQuoteReminderDay { get; set; } = 25;
+    }
+
+    public sealed class WasteRulesOptions
+    {
+        /// <summary>D-161 i: cảnh báo khi hao hụt lệch TB &gt; số điểm % này (chưa đủ mẫu / chưa có chuẩn).</summary>
+        public decimal AlertDeltaPct { get; set; } = 5m;
+        /// <summary>D-161 b: số ngày lấy trung bình hao hụt đo.</summary>
+        public int AvgDays { get; set; } = 30;
+        /// <summary>D-162 b: số ngày / tuần đo đối chứng cho nguyên liệu ≥ 2 NCC.</summary>
+        public int ControlDaysPerWeek { get; set; } = 1;
+        /// <summary>D-162 d: dải bình thường = trung vị ± K × độ lệch tuyệt đối trung vị.</summary>
+        public decimal AlertK { get; set; } = 3m;
+        /// <summary>D-162 d: số phiếu tối thiểu để dùng dải theo dao động.</summary>
+        public int MinSamples { get; set; } = 8;
+        /// <summary>D-162 c: dưới số phiếu / tháng này → cảnh báo "ít mẫu" khi so NCC.</summary>
+        public int FewSamplesPerMonth { get; set; } = 3;
+    }
+
+    public sealed class MenuLockOptions
+    {
+        /// <summary>D-162 h: "&lt;thứ&gt; HH:mm" – khóa thực đơn tuần sau (mặc định Thứ 6 17:00); trống = không khóa.</summary>
+        public string WeeklyLockTime { get; set; } = "Friday 17:00";
+        /// <summary>Tắt (mặc định) = không khóa / không nhắc – chạy như trước D-162.</summary>
+        public bool WeeklyLockEnabled { get; set; }
     }
 }

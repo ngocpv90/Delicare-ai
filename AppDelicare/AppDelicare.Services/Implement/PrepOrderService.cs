@@ -1,0 +1,154 @@
+using AppDelicare.Data.Interface;
+using AppDelicare.Data.Repositories;
+using AppDelicare.Data.Share;
+using AppDelicare.Model.Entity;
+using AppDelicare.Model.Helper;
+using AppDelicare.Model.Model;
+using AppDelicare.Model.Option;
+using AppDelicare.Model.Request.Custom;
+using AppDelicare.Services.Interface;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Serilog;
+
+namespace AppDelicare.Services.Implement
+{
+    /// <summary>
+    /// SCB-1 (D-161 c, D-162 a): phiếu sơ chế. Chỉ chạy khi <c>BusinessRules:Prep:Mode</c> ≠ OFF. SCB-1.3: <see cref="CreateFromReceipt"/> (nút Giao sơ chế trên phiếu nhập);
+    /// SCB-1.4 bổ sung cân sau / nhập kho / hủy / danh sách / chi tiết.
+    /// </summary>
+    public partial class PrepOrderService(IUnitOfWork unitOfWork, IDocumentNumberService documentNumberService, IClock clock, IOptions<BusinessRulesOptions> rules,
+        IInventoryLedgerService ledger, ICurrentActor currentActor) : IPrepOrderService
+    {
+        private readonly IUnitOfWork _unitOfWork = unitOfWork;
+        private readonly IDocumentNumberService _documentNumberService = documentNumberService;
+        private readonly IClock _clock = clock;
+        private readonly BusinessRulesOptions _rules = rules.Value;
+        private readonly IInventoryLedgerService _ledger = ledger;
+        private readonly ICurrentActor _currentActor = currentActor;
+
+        /// <summary>
+        /// Giao sơ chế từ phiếu nhập đã nhập kho: dòng nguyên liệu Thô có đánh dấu Cần sơ chế, có lô, số đạt &gt; 0, chưa giao (phiếu sơ chế chưa hủy). Mỗi nguyên liệu
+        /// gom vào phiếu sơ chế <b>Nháp</b> cùng ngày + kho (đã có thì thêm dòng), không có thì lập phiếu SC-YYMMDD-NNNN mới. Dòng phiếu sơ chế giữ lô / NCC / đơn giá để
+        /// SCB-1.4 tính hao hụt và chia NCC. Gọi lại với dòng đã giao → báo lỗi (không nhân đôi).
+        /// </summary>
+        public async Task<IResult<PrepSendResultModel>> CreateFromReceipt(GoodsReceiptSendToPrepRequest request)
+        {
+            if (!_rules.Prep.Enabled)
+            {
+                return Result<PrepSendResultModel>.Fail(ConstantHelper.Message.PrepModeOff);
+            }
+            using var tran = await _unitOfWork.OpenTransaction();
+            try
+            {
+                var db = _unitOfWork.DbContext;
+                var receipt = await db.GoodsReceipt.AsNoTracking().FirstOrDefaultAsync(r => r.Id == request.Id && !r.IsDeleted);
+                if (receipt == null)
+                {
+                    return Fail(ConstantHelper.Message.RecordNotFoundMessage);
+                }
+                if (receipt.Status != GoodsReceiptStatus.Posted)
+                {
+                    return Fail(string.Format(ConstantHelper.Message.PrepReceiptNotPosted, receipt.ReceiptNumber ?? receipt.ReceiptNo, GoodsReceiptStatus.Label(receipt.Status)));
+                }
+                var asked = (request.ListGoodsReceiptLineId ?? []).Distinct().ToList();
+                var lines = await db.GoodsReceiptLine.AsNoTracking().Where(l => l.GoodsReceiptId == receipt.Id && !l.IsDeleted && (asked.Count == 0 || asked.Contains(l.Id)))
+                    .OrderBy(l => l.CreatedDate).ToListAsync();
+                var ingIds = lines.Select(l => l.IngredientId).Distinct().ToList();
+                var ings = await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
+                var lineIds = lines.Select(l => l.Id).ToList();
+                var sent = await (from pl in db.PrepOrderLine.AsNoTracking()
+                                  join po in db.PrepOrder.AsNoTracking() on pl.PrepOrderId equals po.Id
+                                  where !pl.IsDeleted && !po.IsDeleted && po.Status != PrepOrderStatus.Cancelled && pl.GoodsReceiptLineId != null && lineIds.Contains(pl.GoodsReceiptLineId.Value)
+                                  select new { LineId = pl.GoodsReceiptLineId!.Value, po.PrepOrderNumber }).ToListAsync();
+                var picked = new List<GoodsReceiptLine>();
+                foreach (var l in lines)
+                {
+                    var ing = ings.GetValueOrDefault(l.IngredientId);
+                    string name = ing?.Name ?? l.IngredientId.ToString();
+                    bool eligible = ing != null && ing.RequiresPrep && ing.ProcessState == IngredientService.ProcessStates.Raw && l.LotId != null && l.AcceptedQuantity > 0;
+                    var already = sent.FirstOrDefault(s => s.LineId == l.Id);
+                    if (asked.Count > 0 && !eligible)
+                    {
+                        return Fail(string.Format(ConstantHelper.Message.PrepLineNotEligible, name));
+                    }
+                    if (asked.Count > 0 && already != null)
+                    {
+                        return Fail(string.Format(ConstantHelper.Message.PrepLineAlreadySent, name, already.PrepOrderNumber));
+                    }
+                    if (eligible && already == null)
+                    {
+                        picked.Add(l);
+                    }
+                }
+                if (picked.Count == 0)
+                {
+                    return Fail(ConstantHelper.Message.PrepNoLine);
+                }
+                var srcIds = picked.Select(l => l.IngredientId).Distinct().ToList();
+                var prepped = (await db.Ingredient.AsNoTracking()
+                        .Where(i => !i.IsDeleted && i.SourceIngredientId != null && srcIds.Contains(i.SourceIngredientId.Value) && i.ProcessState == IngredientService.ProcessStates.Prepped)
+                        .Select(i => new { i.Id, Src = i.SourceIngredientId!.Value }).ToListAsync())
+                    .GroupBy(x => x.Src).ToDictionary(g => g.Key, g => g.First().Id);
+                var missing = srcIds.FirstOrDefault(id => !prepped.ContainsKey(id));
+                if (missing != Guid.Empty && (asked.Count > 0 || srcIds.All(id => !prepped.ContainsKey(id))))
+                {
+                    return Fail(string.Format(ConstantHelper.Message.PrepNoPreppedForm, ings[missing].Name));
+                }
+                // Giao "tất cả" (không chọn dòng): bỏ qua nguyên liệu chưa có mã sơ chế – chỉ báo lỗi khi chọn đích danh hoặc không còn dòng nào giao được.
+                picked = [.. picked.Where(l => prepped.ContainsKey(l.IngredientId))];
+                DateTime now = _clock.Now, day = now.Date, nextDay = day.AddDays(1);
+                var model = new PrepSendResultModel();
+                foreach (var g in picked.GroupBy(l => l.IngredientId))
+                {
+                    var order = await db.PrepOrder.FirstOrDefaultAsync(p => !p.IsDeleted && p.Status == PrepOrderStatus.Draft && p.IngredientId == g.Key
+                        && p.WarehouseId == receipt.WarehouseId && p.PrepDate >= day && p.PrepDate < nextDay);
+                    if (order == null)
+                    {
+                        var wh = await db.Warehouse.AsNoTracking().Where(w => w.Id == receipt.WarehouseId).Select(w => w.OrganizationUnitId).FirstOrDefaultAsync();
+                        order = new PrepOrder
+                        {
+                            Id = Guid.NewGuid(), PrepOrderNumber = await _documentNumberService.NextAsync(DocumentKind.PrepOrder, day), PrepDate = day, WarehouseId = receipt.WarehouseId,
+                            OrganizationUnitId = wh, IngredientId = g.Key, PreppedIngredientId = prepped[g.Key], Mode = _rules.Prep.Mode, Status = PrepOrderStatus.Draft,
+                            InputQuantity = 0m, InputAmount = 0m,
+                        };
+                        _unitOfWork.PrepOrderRepository.Add(order);
+                    }
+                    foreach (var l in g)
+                    {
+                        decimal amount = Math.Round(l.AcceptedQuantity * (l.UnitCost ?? 0m), 2);
+                        _unitOfWork.PrepOrderLineRepository.Add(new PrepOrderLine
+                        {
+                            Id = Guid.NewGuid(), PrepOrderId = order.Id, GoodsReceiptLineId = l.Id, LotId = l.LotId, SupplierId = receipt.SupplierId,
+                            InputQuantity = l.AcceptedQuantity, UnitCost = l.UnitCost, InputAmount = amount,
+                            Note = "Từ phiếu nhập " + (receipt.ReceiptNumber ?? receipt.ReceiptNo),
+                        });
+                        order.InputQuantity = (order.InputQuantity ?? 0m) + l.AcceptedQuantity;
+                        order.InputAmount = (order.InputAmount ?? 0m) + amount;
+                        model.LineCount++;
+                    }
+                    if (!model.ListPrepOrderId.Contains(order.Id))
+                    {
+                        model.ListPrepOrderId.Add(order.Id);
+                        model.ListPrepOrderNumber.Add(order.PrepOrderNumber!);
+                    }
+                }
+                await _unitOfWork.PrepOrderRepository.CommitAsync(ConstantHelper.TypeSave.Update);
+                _unitOfWork.CommitTransaction();
+                return Result<PrepSendResultModel>.Success(model, string.Format(ConstantHelper.Message.PrepSent, model.LineCount, string.Join(", ", model.ListPrepOrderNumber)));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " CreateFromReceipt: ", ex.ToString()));
+                _unitOfWork.RollbackTransaction();
+                throw;
+            }
+
+            Result<PrepSendResultModel> Fail(string m)
+            {
+                _unitOfWork.RollbackTransaction();
+                return Result<PrepSendResultModel>.Fail(m);
+            }
+        }
+    }
+}

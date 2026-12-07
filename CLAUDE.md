@@ -237,7 +237,7 @@ Ngày 2026-11-14 (theo yêu cầu của anh) 4 thư mục `ClinicManagement.Mode
 12. **Ô ngày (D-100 e):** hiệu lực, ngày áp dụng, ngày cần hàng, ngày ăn, ngày chứng từ… **chỉ chọn ngày** (hiển thị / nhập dd/MM/yyyy, không giờ phút giây; gửi máy chủ dạng ngày). Chỉ trường là **thời điểm thật** (giờ chốt, giờ giao / nhận hàng, giờ đo nhiệt độ, chấm công, thời điểm duyệt) mới có giờ (HH:mm). Rà `UI.isDateOnly` / mọi form khi sửa màn.
 
 ### 4.6 DEFINITION OF DONE – chuẩn "Hoàn thành" bắt buộc (D-92 b, anh chốt 2026-11-24)
-Task chỉ được ghi **DONE** trong ROADMAP / PROGRESS khi đủ **cả 7 điểm**; thiếu điểm nào → trạng thái **`PARTIAL`** + ghi rõ trong mục "Chưa làm / còn rủi ro".
+Task chỉ được ghi **DONE** trong ROADMAP / PROGRESS khi đủ **cả 9 điểm**; thiếu điểm nào → trạng thái **`PARTIAL`** + ghi rõ trong mục "Chưa làm / còn rủi ro".
 1. **DB dev:** mọi migration / seed / script dữ liệu của task **đã chạy thật** (`DryRun=0`) trên DB dev, chạy lại lần 2 = 0 việc; số liệu ghi PROGRESS. Không ghi "chờ anh backup / chờ anh chạy" cho DB dev (D-92 a – backup chỉ bắt buộc khi có staging / production, anh sẽ báo).
 2. **Giao diện thật:** API + FE chạy trên DB dev, kiểm bằng trình duyệt / Chrome headless, có ảnh (1440 + 390 với màn có giao diện). **Màn đã sửa giao diện** phải chạy `node tools/ui-check/responsive-audit.mjs --screen <màn> --user <vai trò>` (4 cỡ 390 / 820 / 1180 / 1440, có kiểm chữ tiếng Anh / mã + thẻ chỉ số UI-6.10) → **0 lượt lỗi**, ghi số lượt vào PROGRESS (D-156 k, l – RESP-1.6).
 3. **Đối chiếu từng dòng** AC / bảng anh chốt, mỗi dòng có bằng chứng (ảnh, test, truy vấn).
@@ -246,6 +246,7 @@ Task chỉ được ghi **DONE** trong ROADMAP / PROGRESS khi đủ **cả 7 đi
 6. **Xanh toàn bộ:** `dotnet test`, `full-flow.http` (`tools/seed-demo`), build FE; mở mọi màn liên quan không lỗi JS / 500 / trang trắng.
 7. **PROGRESS trung thực:** có mục **"Chưa làm / còn rủi ro"**; còn mục nào thì không ghi DONE.
 8. **Script DB khai báo (D-134):** script DB mới phải khai báo trong `deploy/db/scripts.order` (cấu hình hội tụ) hoặc `deploy/db/once.order` (chuyển đổi 1 lần) – hoặc `scripts.merged` kèm lý do – **cùng commit**; menu / quyền mới sửa ở nguồn CodeGen `Seeds.Menu5.cs` (không viết script menu lẻ); `CHECK_menu_permission.sql` = 0 trên DB thử trạng thái cũ và DB dev.
+9. **Hồi quy UAT-E2E (D-163 a):** đối chiếu `docs/claude/BUSINESS_FLOW_MAP.md` (đổi nghiệp vụ → sửa bản đồ cùng lúc, ghi "Ảnh hưởng chéo"); trước khi merge **chạy lại kịch bản UAT-E2E theo vai trò của các luồng bị chạm** (`docs/uat-e2e/` – tài khoản `uat.*`, ghi bước / kết quả) + `responsive-audit.mjs` (gồm luật chữ kỹ thuật) trên màn đã sửa → 0 lượt lỗi.
 
 ## 5. Tra cứu nhanh
 
