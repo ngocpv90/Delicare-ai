@@ -7,9 +7,11 @@
 #   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -NoBuild   # chạy lại, không build
 #   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -Stop      # chỉ tắt
 #   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -NoHttps   # không chạy cổng https LAN
-#   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -PrepMode FULL   # SCB-1.6: bật sơ chế cho API (OFF / MEASURE / FULL; trống = theo appsettings)
+#   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -PrepMode FULL   # SCB-1.6: bật sơ chế cho API + Job (OFF / MEASURE / FULL; trống = theo appsettings)
+#   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -NoJob     # FIX-E2E-1.1 (D-163 h): không chạy AppDelicare.Job (mặc định CÓ chạy – job hẹn giờ 20:00 khóa đơn, 21:00 nguyên liệu…)
+# Job dùng DB dev qua user-secrets (Development). Bot / Zalo chỉ gửi qua container messaging – máy dev không chạy messaging nên tin nằm trong hàng đợi, không tới người thật.
 # Log: %TEMP%\delicare-uat\api.log, fe.log (ngoài repo). Không chứa / không in mật khẩu.
-param([switch] $NoBuild, [switch] $Stop, [switch] $NoHttps, [ValidateSet('', 'OFF', 'MEASURE', 'FULL')] [string] $PrepMode = '')
+param([switch] $NoBuild, [switch] $Stop, [switch] $NoHttps, [switch] $NoJob, [ValidateSet('', 'OFF', 'MEASURE', 'FULL')] [string] $PrepMode = '')
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $logDir = Join-Path $env:TEMP 'delicare-uat'
@@ -68,6 +70,9 @@ function Initialize-UatCert([string] $dir) {
 Write-Host '== Tắt bản đang chạy (cổng 5125, 4200, 4443, 4480)'
 Stop-Port 5125; Stop-Port 4200; Stop-Port 4443; Stop-Port 4480
 Get-Process -Name 'AppDelicare.WebApi' -ErrorAction SilentlyContinue | Stop-Process -Force -Confirm:$false -ErrorAction SilentlyContinue
+# FIX-E2E-1.1: tắt Job đang chạy (dotnet run --project AppDelicare.Job hoặc AppDelicare.Job.exe)
+Get-Process -Name 'AppDelicare.Job' -ErrorAction SilentlyContinue | Stop-Process -Force -Confirm:$false -ErrorAction SilentlyContinue
+Get-CimInstance Win32_Process -Filter "Name = 'dotnet.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*AppDelicare.Job*' } | ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force -Confirm:$false -ErrorAction Stop; Write-Host "  tắt Job $($_.ProcessId)" } catch {} }
 if ($Stop) { Write-Host '== Đã tắt.'; return }
 Start-Sleep -Seconds 1
 
@@ -75,6 +80,11 @@ if (-not $NoBuild) {
     Write-Host '== Build API'
     & dotnet build (Join-Path $root 'AppDelicare\AppDelicare.WebApi') -v q -nologo -clp:ErrorsOnly
     if ($LASTEXITCODE -ne 0) { throw 'Build API lỗi – xem thông báo trên' }
+    if (-not $NoJob) {
+        Write-Host '== Build Job'
+        & dotnet build (Join-Path $root 'AppDelicare\AppDelicare.Job') -v q -nologo -clp:ErrorsOnly
+        if ($LASTEXITCODE -ne 0) { throw 'Build Job lỗi – xem thông báo trên' }
+    }
 }
 
 Write-Host '== Chạy API → http://localhost:5125'
@@ -83,6 +93,14 @@ if ($PrepMode) { $env:BusinessRules__Prep__Mode = $PrepMode; Write-Host "   Sơ 
 Start-Process -FilePath 'dotnet' -ArgumentList @('run', '--no-build', '--project', 'AppDelicare.WebApi', '--launch-profile', 'http') `
     -WorkingDirectory (Join-Path $root 'AppDelicare') -WindowStyle Hidden `
     -RedirectStandardOutput (Join-Path $logDir 'api.log') -RedirectStandardError (Join-Path $logDir 'api.err.log')
+
+if (-not $NoJob) {
+    Write-Host '== Chạy Job (AppDelicare.Job – hẹn giờ theo appsettings Jobs, giờ VN)'
+    $env:DOTNET_ENVIRONMENT = 'Development'
+    Start-Process -FilePath 'dotnet' -ArgumentList @('run', '--no-build', '--project', 'AppDelicare.Job') `
+        -WorkingDirectory (Join-Path $root 'AppDelicare') -WindowStyle Hidden `
+        -RedirectStandardOutput (Join-Path $logDir 'job.log') -RedirectStandardError (Join-Path $logDir 'job.err.log')
+}
 
 Write-Host '== Chạy FE → http://localhost:4200'
 Start-Process -FilePath 'cmd.exe' -ArgumentList @('/c', 'npx ng serve --port 4200') `
@@ -109,6 +127,10 @@ for ($i = 0; $i -lt 120 -and -not ($ok.api -and $ok.fe); $i++) {
     try { if ((Invoke-WebRequest 'http://localhost:4200/' -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200) { $ok.fe = $true } } catch {}
 }
 Write-Host ("API: " + ($(if ($ok.api) { 'SẴN SÀNG' } else { 'CHƯA lên – xem ' + (Join-Path $logDir 'api.log') })))
+if (-not $NoJob) {
+    $jobUp = @(Get-CimInstance Win32_Process -Filter "Name = 'dotnet.exe'" -ErrorAction SilentlyContinue | Where-Object { $_.CommandLine -like '*AppDelicare.Job*' }).Count -gt 0
+    Write-Host ("Job: " + ($(if ($jobUp) { 'ĐANG CHẠY (danh sách giờ: dotnet run --project AppDelicare\AppDelicare.Job -- --list)' } else { 'CHƯA lên – xem ' + (Join-Path $logDir 'job.log') })))
+}
 Write-Host ("FE : " + ($(if ($ok.fe) { 'SẴN SÀNG' } else { 'CHƯA lên – xem ' + (Join-Path $logDir 'fe.log') })))
 if ($https) {
     Start-Sleep -Seconds 1

@@ -178,14 +178,15 @@
     const d = od.data, g = s => el.querySelector(s);
     if (!d) return;
     const cut = new Date(d.cutoffAt), now = new Date(), left = cut - now;
-    const stTxt = d.dayState === 'DELIVERED' ? 'đã giao xong' : d.dayState === 'LOCKED' ? 'đã chốt' : `chưa chốt · tự chốt lúc ${String(cut.getHours()).padStart(2, '0')}:${String(cut.getMinutes()).padStart(2, '0')} ${U.date(U.day(d.cutoffAt))}`;
-    g('#odState').textContent = '(' + stTxt + ')';
+    // FIX-E2E-1.1 (#15): "đã chốt" chỉ khi mọi đơn đã chốt thật; quá giờ mà còn đơn chưa chốt → OVERDUE, báo đỏ.
+    const stTxt = d.dayState === 'DELIVERED' ? 'đã giao xong' : d.dayState === 'LOCKED' ? 'đã chốt' : d.dayState === 'OVERDUE' ? `quá giờ chốt – còn ${U.num(d.unlockedCount || 0)} đơn chưa chốt` : `chưa chốt · tự chốt lúc ${String(cut.getHours()).padStart(2, '0')}:${String(cut.getMinutes()).padStart(2, '0')} ${U.date(U.day(d.cutoffAt))}`;
+    g('#odState').textContent = '(' + stTxt + ')'; g('#odState').classList.toggle('bad', d.dayState === 'OVERDUE'); g('#odState').classList.toggle('muted', d.dayState !== 'OVERDUE');
     const pts = d.pointCount, withNo = d.pointsWithOrder;
     const hh = Math.max(0, Math.floor(left / 3600e3)), mm = Math.max(0, Math.floor(left % 3600e3 / 60e3));
     g('#odSteps').innerHTML = `
       <div class="fw-step"><span class="n s1">1</span><div><b>Nhận số từ đăng ký tuần</b><span class="small muted">${U.num(withNo)} / ${U.num(pts)} điểm giao đã có số</span></div><button class="btn sm" id="odWeek">${I('calendar')} Mở Đăng ký suất tuần</button></div>
       <div class="fw-step"><span class="n s2">2</span><div><b>Xử lý việc cần chú ý</b><span class="small muted">Chưa có số · chưa xác nhận · lệch dự báo · chờ duyệt</span></div><button class="btn sm ${d.attentionCount ? 'orange' : ''}" id="odNeed">${U.num(d.attentionCount)} việc cần xử lý</button></div>
-      <div class="fw-step"><span class="n s3">3</span><div><b>Hệ thống tự chốt ${String(cut.getHours()).padStart(2, '0')}:${String(cut.getMinutes()).padStart(2, '0')}</b><span class="small muted">${d.dayState === 'OPEN' ? `Còn ${hh} giờ ${mm} phút. Chốt xong tự lập kế hoạch sản xuất.` : 'Đã chốt – kế hoạch sản xuất tự lập sau chốt.'}</span></div></div>
+      <div class="fw-step"><span class="n s3">3</span><div><b>Hệ thống tự chốt ${String(cut.getHours()).padStart(2, '0')}:${String(cut.getMinutes()).padStart(2, '0')}</b><span class="small muted">${d.dayState === 'OPEN' ? `Còn ${hh} giờ ${mm} phút. Chốt xong tự lập kế hoạch sản xuất.` : d.dayState === 'OVERDUE' ? `<span class="bad">Đã quá giờ chốt nhưng còn ${U.num(d.unlockedCount || 0)} đơn chưa chốt – bấm Chốt đơn (hoặc chờ hệ thống chốt) rồi kiểm tra kế hoạch sản xuất.</span>` : 'Đã chốt – kế hoạch sản xuất tự lập sau chốt.'}</span></div></div>
       <div class="fw-step"><span class="n s4">4</span><div><b>Nấu → giao → đối soát</b><span class="small muted">Hệ thống tự cập nhật theo từng khâu, không cần thao tác</span></div></div>`;
     g('#odWeek').onclick = () => APP.go('crm-order-week?week=' + mondayOf(od.day));
     g('#odNeed').onclick = () => { od.tab = 'need'; od.q = ''; const q = g('#odQ'); if (q) q.value = ''; odDraw(el, f); const t = g('#odTabs'); if (t) t.closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' }); };

@@ -275,7 +275,9 @@
       if (!isCustomer) return (opt.fields ? opt.fields.map(f => Store.colmeta[t][f]).filter(Boolean) : UI.formFields(t));
       if (!typeChosen) return [];
       const d = CUSTOMER_FIELDS[cusType];
-      return ['Code', 'CustomerType'].concat(d.req, d.opt).map(f => Store.colmeta[t][f]).filter(Boolean);
+      // FIX-E2E-1.1 (D-163 h, #2): 0 – 1 chi nhánh → ẩn ô "Chi nhánh phục vụ" (1 chi nhánh: máy khách tự điền – dòng rec.BranchId bên dưới).
+      const hideBranch = (cusOpt.listBranch || []).length <= 1;
+      return ['Code', 'CustomerType'].concat(d.req, d.opt).filter(f => !(hideBranch && f === 'BranchId')).map(f => Store.colmeta[t][f]).filter(Boolean);
     };
     // opt.optional: cột NOT NULL nhưng máy chủ tự điền khi trống (vd. MENU-4.5 mã / thứ tự tiêu chí ATTP).
     const isReq = m => isCustomer ? CUSTOMER_FIELDS[cusType].req.includes(m.name) || m.name === 'CustomerType' || (m.name === 'BranchId' && !!cusOpt.branchRequired) : (!m.nullable && !m.def && !(opt.optional || []).includes(m.name));
