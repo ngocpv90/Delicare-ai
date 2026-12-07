@@ -216,7 +216,12 @@ namespace AppDelicare.Services.Implement
                 decimal weekQty = model.ListCustomer.SelectMany(c => c.ListRow).Where(r => r.Source == "WEEK" && r.Status != OrderStatus.Cancelled).Sum(r => r.Total);
                 model.ForecastDeviationPct = fcTotal > 0 ? Math.Round((weekQty - fcTotal) / fcTotal * 100m, 1) : null;
                 var live = orders.Where(o => o.Status != OrderStatus.Cancelled).ToList();
-                model.DayState = live.Count > 0 && live.All(o => o.Status is OrderStatus.Delivered or OrderStatus.Reconciled) ? "DELIVERED" : locked ? "LOCKED" : "OPEN";
+                // FIX-E2E-1.1 (D-163 h, #15): "Đã chốt" theo trạng thái đơn thật (job 20:00 / chốt tay), không theo giờ – quá giờ mà còn đơn chưa chốt → OVERDUE (báo đỏ).
+                model.UnlockedCount = live.Count(o => o.Status is not (OrderStatus.Locked or OrderStatus.InProduction or OrderStatus.Delivered or OrderStatus.Reconciled));
+                model.DayState = live.Count > 0 && live.All(o => o.Status is OrderStatus.Delivered or OrderStatus.Reconciled) ? "DELIVERED"
+                    : (live.Count > 0 && model.UnlockedCount == 0) || (live.Count == 0 && locked) ? "LOCKED"
+                    : locked && model.UnlockedCount > 0 ? "OVERDUE"
+                    : "OPEN";
                 return Result<OrderDayModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)

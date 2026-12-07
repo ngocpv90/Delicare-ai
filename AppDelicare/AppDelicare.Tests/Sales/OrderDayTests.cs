@@ -111,8 +111,18 @@ namespace AppDelicare.Tests.Sales
             _factory.Clock.FixedNow = new DateTime(2026, 12, 28, 21, 0, 0);
             try
             {
+                // FIX-E2E-1.1 (#15): quá giờ chốt nhưng đơn chưa chốt (job 20:00 chưa chạy) → OVERDUE, không ghi "đã chốt".
+                var overdue = (await c.GetResultAsync($"/api/Order/GetDay?MealDate={Day:yyyy-MM-dd}")).Ok();
+                overdue.GetProperty("dayState").GetString().Should().Be("OVERDUE");
+                int before = overdue.GetProperty("unlockedCount").GetInt32();
+                before.Should().BeGreaterThan(0);
+                (await c.PostFormAsync("/api/Order/LockByMealDate", ("MealDate", Day.ToString("yyyy-MM-dd")))).Ok();
                 var day = (await c.GetResultAsync($"/api/Order/GetDay?MealDate={Day:yyyy-MM-dd}")).Ok();
-                day.GetProperty("dayState").GetString().Should().Be("LOCKED");
+                // Cùng ngày có thể còn đơn chưa xác nhận của test khác (không chốt được) → LOCKED khi hết, OVERDUE khi còn; đơn của test này phải đã chốt.
+                day.GetProperty("unlockedCount").GetInt32().Should().BeLessThan(before);
+                day.GetProperty("dayState").GetString().Should().Be(day.GetProperty("unlockedCount").GetInt32() == 0 ? "LOCKED" : "OVERDUE");
+                (await _factory.QueryAsync(db => db.Order.AsNoTracking().Where(o => o.CustomerId == s.Customer && o.MealDate == Day && o.Status != "Cancelled").Select(o => o.Status).ToListAsync()))
+                    .Should().OnlyContain(st => st == "Locked");
                 var cust = day.GetProperty("listCustomer").EnumerateArray().Single(x => x.GetProperty("customerId").GetGuid() == s.Customer);
                 var b = cust.GetProperty("listRow").EnumerateArray().Single(r => r.GetProperty("deliveryLocationId").GetGuid() == s.LocB);
                 b.GetProperty("listAttention")[0].GetProperty("tone").GetString().Should().Be("info", "đã chốt – không còn việc nhập số");
