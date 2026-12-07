@@ -123,7 +123,7 @@
       { label: qcDone && s !== 'Posted' ? st('GoodsReceipt', s) : 'QC kết luận', state: s === 'Posted' ? 'done' : qcDone ? (s === 'Rejected' ? 'bad' : 'cur') : '' },
       { label: st('GoodsReceipt', 'Posted'), state: s === 'Posted' ? 'cur' : '' }];
   };
-  const tempCell = l => (has(l.temperature) ? `<span class="${l.temperatureZone === 'REJECT' ? 'bad' : l.temperatureZone === 'CONDITIONAL' ? 'warn' : ''}">${U.num(l.temperature, 1)} °C</span>${l.temperatureZoneName ? `<span class="sub">${esc(l.temperatureZoneName)}</span>` : ''}` : (l.temperatureZone === 'MISSING' ? '<span class="warn">Thiếu số đo</span>' : '–'));
+  const tempCell = l => (has(l.temperature) ? `<span class="${l.temperatureZone === 'REJECT' ? 'bad' : l.temperatureZone === 'CONDITIONAL' ? 'warn' : ''}">${U.num(l.temperature, 1)} °C</span>${l.temperatureZoneName ? `<span class="sub">${esc(l.temperatureZoneName)}</span>` : ''}` : (l.temperatureZone === 'MISSING' ? '<span class="muted">Chưa đo</span>' : '–'));
   const grLines = lines => D.table(lines, [
     { label: 'Nguyên liệu', html: l => `<b>${link('Ingredient', l.ingredientId, l.ingredientName)}</b><span class="sub">${esc(l.ingredientCode || '')}</span>` },
     { label: 'Đặt', num: true, html: l => (has(l.orderedQuantity) ? q3(l.orderedQuantity) : '–') },

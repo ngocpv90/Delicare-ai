@@ -187,7 +187,6 @@ Một màn cho cả việc kiểm tra khay thu hồi và vệ sinh 6 bước (m�
 | Chưa kết luận đủ các dòng / Nhập lý do cho dòng HOLD/REJECT | Chọn kết quả mọi dòng, ghi lý do |
 | {NL}: nhiệt độ nhận … > … °C (vùng loại) – chỉ được kết luận KHONG_DAT | Chọn REJECT |
 | {NL}: nhiệt độ nhận … vượt ngưỡng … – kết luận KHONG_DAT hoặc ghi lý do chấp nhận | Ghi lý do / hành động khắc phục |
-| {NL}: chưa có nhiệt độ nhận – hàng … bắt buộc đo nhiệt độ… | Nhập nhiệt độ |
 | {NL}: hạn dùng … trước ngày nhận – chỉ kết luận KHONG_DAT | Chọn REJECT |
 | {NL}: DAT_MOT_PHAN cần số lượng đạt > 0 và < số nhận | Dòng HOLD: nhập Số lượng đạt nhỏ hơn số nhận |
 | Không chuyển sự cố từ … sang … | Bước chuyển không hợp lệ |
