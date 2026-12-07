@@ -22,6 +22,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Việc của tôi › Việc của tôi | `hr-my` | X | X |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | Duyệt |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | Duyệt |
+| Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | — |
 | Điều hành › Giao việc | `ai-tasks` | S | S |
 | Điều hành › Bản tin bếp đầu ca | `ai-ban-tin-bep` | X | — |
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X | X |

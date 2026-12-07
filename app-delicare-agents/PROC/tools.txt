@@ -8,6 +8,7 @@ du_bao_thieu_hut
 get_ton_kho
 ghi_nhat_ky
 gui_canh_bao
+hao_hut_so_che
 ke_hoach_mua
 lay_su_kien
 ping

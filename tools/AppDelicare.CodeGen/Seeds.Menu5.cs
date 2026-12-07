@@ -68,7 +68,7 @@ public static partial class Seeds
             "wf-inbox?type=ai-agent-cmd", // AI-9 (D-133): lệnh ghi của agent (ghi 2 pha)
             "wf-inbox?type=kb-sop", // AI-12 (D-133): duyệt SOP / hướng dẫn / quyết định của kho tri thức
         ]),
-        new("#/group/01", "Điều hành", ["Tổng quan điều hành"], 100, "kpi", ["dash-exec", "kpi-daily", "kpi-monthly", "cost-meal", "dash-pl", "ai-agents", "ai-agent-log", "ai-flow", "ai-tasks", "ai-schedule", "ai-cost", "ai-ban-tin-sang", "ai-ban-tin-chieu", "ai-ban-tin-kho", "ai-ban-tin-bep", "ai-ban-tin-kd", "ai-bot-tro-ly"]), // AI-23.1 (D-142): Dùng bot Trợ lý (mục quyền ẩn) · AI-25.4 (D-143): 5 mục quyền nhận bản tin (ẩn khỏi sidebar – tab quyền của Trung tâm Agent) // AI-21 (D-138 a, b): Trung tâm Agent dưới Phê duyệt; 5 mục tab ẩn khỏi sidebar (FE), giữ dòng quyền IsActive = 1 // UI-6.27 (D-108) Giá vốn & lãi gộp; UI-6.28 (D-109): kpi-monthly ẩn (gộp vào Chỉ số kinh doanh), Phê duyệt cuối nhóm
+        new("#/group/01", "Điều hành", ["Tổng quan điều hành"], 100, "kpi", ["dash-exec", "kpi-daily", "kpi-monthly", "cost-meal", "dash-waste", "dash-pl", "ai-agents", "ai-agent-log", "ai-flow", "ai-tasks", "ai-schedule", "ai-cost", "ai-ban-tin-sang", "ai-ban-tin-chieu", "ai-ban-tin-kho", "ai-ban-tin-bep", "ai-ban-tin-kd", "ai-bot-tro-ly"]), // AI-23.1 (D-142): Dùng bot Trợ lý (mục quyền ẩn) · AI-25.4 (D-143): 5 mục quyền nhận bản tin (ẩn khỏi sidebar – tab quyền của Trung tâm Agent) // AI-21 (D-138 a, b): Trung tâm Agent dưới Phê duyệt; 5 mục tab ẩn khỏi sidebar (FE), giữ dòng quyền IsActive = 1 // UI-6.27 (D-108) Giá vốn & lãi gộp; UI-6.28 (D-109): kpi-monthly ẩn (gộp vào Chỉ số kinh doanh), Phê duyệt cuối nhóm
         new("#/group/02", "Kinh doanh", ["Kinh doanh & Đơn hàng"], 200, "sales",
             ["crm-customer", "crm-contract", "crm-price-policy", "crm-order-week", "crm-order", "crm-forecast", "crm-reconciliation", "log-complaint", "crm-location", "crm-contact"]),
         // ACC-1 (D-131 b – anh chốt 2026-11-26): nhóm "Kế toán" sau Kinh doanh – Bảng kê thanh toán CHUYỂN từ Kinh doanh (giữ screen-id crm-billing, không mất quyền).
@@ -186,6 +186,7 @@ public static partial class Seeds
         ["acc-period"] = ("Khóa kỳ", "ACC"),
         ["scm-supplier-return"] = ("Trả hàng NCC", "ACC"),
         ["scm-prep"] = ("Sơ chế hôm nay", "SCB"), // SCB-1.4 (D-161 c): phiếu sơ chế – máy tính bảng khu sơ chế (Kho › Sơ chế hôm nay)
+        ["dash-waste"] = ("Hao hụt & nhà cung cấp", "SCB"), // SCB-1.5 (D-161 i): Điều hành › Hao hụt & nhà cung cấp (mockup M6)
         ["log-packaging-type"] = ("Loại hộp / khay", "ACC"), // PKG-FEE (anh duyệt 2026-11-28): danh mục loại hộp / khay + phí thất thoát / cái
         ["log-packaging-norm"] = ("Định mức bao bì", "ACC"), // ACC-6 (D-131 j): Đóng gói & Giao hàng › Định mức bao bì // ACC-5 (D-131 i): Kho › Trả hàng NCC
         ["wf-inbox?type=prod-batch"] = ("Mẻ nấu", "P5"),
@@ -331,6 +332,14 @@ public static partial class Seeds
         // SCB-1.4 (D-161 c): Sơ chế hôm nay – thủ kho + bếp cân sau / nhập kho (Thêm + Sửa); Mua hàng, QA xem.
         G("OPS-WH", EditR.Or(new Right(true, false, false, false, true, false, false)), ["scm-prep"]); // + In: tem lô sơ chế (LOT-TAG-1)
         G("OPS-SCM", ViewR, ["scm-prep"]);
+        // SCB-1.5 (D-161 i): Hao hụt & NCC – Mua hàng / Trưởng Mua hàng / Kế toán / CEO xem + Excel (đàm phán NCC); kho, bếp, QA, kế hoạch xem.
+        G("OPS-SCM", ix, ["dash-waste"]);
+        G("OPS-WH", ViewR, ["dash-waste"]);
+        G("OPS-KIT", ViewR, ["dash-waste"]);
+        G("QA", ViewR, ["dash-waste"]);
+        G("OPS-PLAN", ViewR, ["dash-waste"]);
+        G("FIN-ACC", ix, ["dash-waste"]);
+        G("CEO", ix, ["dash-waste"]);
         G("OPS-WH", ViewR, L("scm-po scm-supplier scm-ingredient scm-inv-balance scm-consumption-var prod-plan prod-order"));
 
         foreach (string src in new[] { "OPS-SCM", "OPS-WH" })

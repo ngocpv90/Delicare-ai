@@ -29,6 +29,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | — | Duyệt |
 | Điều hành › Bảng điều hành | `dash-exec` | — | X |
 | Điều hành › Chỉ số kinh doanh | `kpi-daily` | — | X |
+| Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X (IX) | X (IX) |
 | Điều hành › Giao việc | `ai-tasks` | S | S |
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | — | X |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | X |
@@ -195,6 +196,9 @@ Bấm một dòng ở **Đề nghị mua**, **Đơn mua** hoặc **Nguyên liệ
 - **Đơn mua:** phần đầu số PO + trạng thái + nhãn "Giám đốc duyệt" (PO vượt ngưỡng), NCC, ngày đặt / giao dự kiến, đề nghị mua gốc (bấm để mở); **thanh tiến trình** Nháp → Chờ duyệt → Đã duyệt → Đã gửi NCC → Nhận một phần → Đã nhận đủ → Đóng (Hủy = đỏ). Nút **Nhận hàng**, **Gửi duyệt**, **Gửi NCC**, **Đóng PO**, **In đơn**; ⋯ **Hủy đơn mua**, **Mở màn Phê duyệt**. 4 thẻ: Giá trị gồm VAT (chưa VAT) · Đã nhận % (số dòng còn chờ) · Phiếu nhập · Bị loại QC. Tab: Tổng quan · Dòng hàng (đặt / đơn giá / VAT / đã nhận / chờ QC / còn lại) · **Phiếu nhập & QC** (mỗi phiếu: kho, phiếu QC, kết quả, nhận / đạt / loại – bấm số phiếu mở trang phiếu nhập) · Duyệt (khi đã gửi duyệt) · Chứng từ liên quan · Tài liệu · Lịch sử.
 - **Đề nghị mua:** tiến trình Nháp → Chờ duyệt → Đã duyệt → Đã lập PO (Từ chối / Hủy = đỏ); nút **Lập PO**, **Gửi duyệt**; ⋯ **Hủy**, **Mở màn Phê duyệt**. 4 thẻ: Số dòng · Giá trị ước tính · NCC gợi ý (số dòng chưa có giá) · PO đã lập. Tab: Tổng quan · Dòng đề nghị (NCC gợi ý, đơn giá, ước tính) · Đơn mua đã lập · Duyệt · Tài liệu · Lịch sử.
 - **Nguyên liệu (hồ sơ):** phần đầu tên, mã, nhóm, ĐVT, kiểu bảo quản, NCC ưu tiên; nhãn **Dưới tồn tối thiểu** / **N lô sắp hết hạn**. Nút **Sửa** (mở hộp sửa như cũ), **Danh sách lô**. 4 thẻ: Tồn khả dụng (tối thiểu) · Lô còn tồn (số lô hết hạn trong số ngày cảnh báo của chính sách tồn, mặc định 3) · **Giá mua gần nhất** (= đơn giá dòng PO đã duyệt mới nhất, không tính PO Nháp / Hủy) · Nhà cung cấp có bảng giá đang hiệu lực. Nhãn **Đã sơ chế / Đã nấu** (mã con) và **Cần sơ chế**. Tab: Tổng quan (thông tin + tồn theo kho + lô còn tồn theo thứ tự nên xuất trước) · **Dạng & sơ chế** (SCB-1.2) · Lô · Giao dịch kho (100 dòng mới nhất) · **Giá & nhà cung cấp** (bảng giá NCC + lịch sử giá 30 dòng PO gần nhất) · Chứng từ liên quan · Lịch sử.
+
+### 4.7 Chọn nhà cung cấp theo giá thực sau sơ chế (SCB-1.5)
+Điều hành › **Hao hụt & nhà cung cấp** (`dash-waste`): so các NCC của cùng một nguyên liệu theo **giá thực = giá mua ÷ (1 − hao hụt sơ chế)**, nhãn **rẻ nhất** / **ít mẫu**, biểu đồ hao hụt 6 tháng theo NCC, cảnh báo giao thiếu so phiếu giao NCC. Mua hàng / Trưởng mua hàng có nút **Xuất Excel** để gửi kèm khi đàm phán giá. Cách tính chi tiết: HDSD Ban điều hành mục *Hao hụt & nhà cung cấp*.
 
 ## 5. Trạng thái
 

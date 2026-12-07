@@ -15,6 +15,7 @@ ghi_nhat_ky
 gia_von_lai_gop
 gui_canh_bao
 hao_hut_khoang
+hao_hut_so_che
 hop_khay
 ke_hoach_mua
 ke_hoach_ngay
