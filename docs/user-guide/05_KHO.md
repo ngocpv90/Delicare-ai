@@ -42,6 +42,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Mua hàng › Bảng giá nhà cung cấp | `scm-supplier-material` | — | Q |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X | Q |
 | Kho › Nhận hàng | `scm-gr` | S (IX) | S (IX) |
+| Kho › Sơ chế hôm nay | `scm-prep` | S (IX) | S (IX) |
 | Kho › Trả hàng NCC | `scm-supplier-return` | S (IX) | S (IX) |
 | Kho › Xuất kho sản xuất | `scm-issue` | S (IX) | S (IX) |
 | Kho › Tồn kho | `scm-inv-balance` | Q (IX) | Q (IX) |
@@ -255,3 +256,19 @@ Trả lại NCC hàng **đã nhập kho** bị hỏng, sai quy cách, gần / qu
 - **Điện thoại:** dòng hiện dạng thẻ, nút to "Nhận đủ – Đạt tất cả". Web không dùng camera.
 - **QR trên đơn mua in:** Mua hàng in đơn (PDF – nút "In đơn (PDF, có QR)" ở trang đơn mua) gửi NCC, đề nghị NCC in kèm khi giao. Thủ kho mở camera điện thoại quét QR → bot Vận hành mở nhận hàng của NCC đó → **✓ Nhận đủ – Đạt tất cả** (bot hỏi nhiệt độ thùng xe nếu có hàng mát / đông). Lệch số / lô → làm trên web. Hoặc trên bot: 📦 Nhận hàng theo NCC (`/nhanhang`).
 - Nút **Phiếu giao NCC (Excel)** ở trang đơn mua: tải mẫu để thu mua gửi NCC.
+
+## 11. Sơ chế hôm nay (SCB-1.4, D-161 c) – `scm-prep`
+
+Chỉ có khi bản cài bật sơ chế (cấu hình **Chỉ đo** hoặc **Đầy đủ**); tắt thì màn báo "Chưa bật sơ chế". Dùng trên máy tính bảng ở khu sơ chế.
+
+1. **Kho giao:** trên phiếu nhận đã nhập kho bấm **Giao sơ chế** (nguyên liệu thô có đánh dấu Cần sơ chế và đã có mã dạng sơ chế). Hàng cùng nguyên liệu, cùng kho, cùng ngày gom vào **một phiếu sơ chế SC-YYMMDD-NNNN**, mỗi nhà cung cấp / lô một dòng.
+2. **Bếp cân:** mở **Kho › Sơ chế hôm nay** → chip **Chờ cân sau** → chọn thẻ nguyên liệu (cột phải **Còn chờ**). Bảng trên thẻ là số kho đã cân theo NCC · lô. Gõ **một số** khối lượng sau sơ chế vào ô lớn (gõ "34,5" hoặc "34.5").
+3. Hệ thống hiện ngay **hao hụt %** = (trước − sau) ÷ trước, so với **TB 30 ngày** của nguyên liệu (lệch quá ngưỡng thì tô đỏ), **phần hao hụt chia cho từng NCC theo tỷ lệ khối lượng** và **giá trị chuyển nguyên** (tiền mua ÷ kg sau = đơn giá dạng sơ chế).
+4. **Đo đối chứng** (phiếu có từ 2 NCC): tick ô → nhập số sau riêng từng NCC / lô (khi sơ chế tách riêng để so NCC).
+5. Bấm **Nhập kho … (sơ chế)**:
+   - Chế độ **Đầy đủ**: xuất các lô thô, nhập **một lô dạng sơ chế** (số lô `…-SC-NN`, hạn giữ theo mã sơ chế), **giữ nguyên tổng tiền**; hệ thống hỏi **In tem lô** – dán tem lên thùng hàng sơ chế.
+   - Chế độ **Chỉ đo**: nút là **Ghi số** – chỉ lưu số và hao hụt, **tồn kho không đổi**.
+6. Chip **Đã nhập kho** (Chỉ đo: **Đã ghi số**) – phiếu trong ngày: trước → sau, lô, hao hụt %, nút **Tem** in lại tem. Chip **Thiếu số cân** – phiếu ngày trước chưa cân, cân và nhập kho như trên.
+- **Hủy phiếu** (chỉ phiếu chờ cân, bắt buộc lý do): dòng phiếu nhận trở lại chưa giao, kho bấm Giao sơ chế lại được.
+- Phiếu đã nhập kho không sửa được; bấm Nhập kho 2 lần không nhập trùng.
+- Quyền: Thủ kho, Bếp, Trưởng bộ phận Mua hàng – Thêm / Sửa / In; Mua hàng, QA, Ban điều hành – Xem.

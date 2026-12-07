@@ -30,6 +30,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | — |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | — |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | — |
+| Kho › Sơ chế hôm nay | `scm-prep` | S (IX) | — |
 | Kho › Xuất kho sản xuất | `scm-issue` | X | — |
 | Kho › Tồn kho | `scm-inv-balance` | X | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | — |
@@ -175,3 +176,8 @@ Phân hệ **🍳 Bếp** (bot Vận hành):
 - **QR dây chuyền / bàn nấu** (`?start=LINE_<mã>`): mở mẻ đang nấu / chờ nấu tại đó.
 - **✅ Xong mẻ** trên bot ghi luôn **sản lượng** (số suất trên màn số) → mẻ sang Chờ QC, QA cho Đạt được ngay. Mẻ Chờ QC chưa có sản lượng (kết thúc từ bản cũ): ngăn chi tiết mẻ trên web có nút **Ghi sản lượng**.
 - Thông báo: 🔴 mẻ trễ > 15′, 🔴 nhiệt độ lõi < 70 °C, 🔴 lỗi trọng yếu checklist, 🟡 checklist sắp hạn, 🟡 người tổ chưa vào ca, 🟡 kế hoạch đã duyệt.
+
+## 8. Sơ chế trước khi nấu (SCB-1.4, D-161 c)
+
+- Khi bản cài bật sơ chế, bếp cân hàng sau sơ chế ở **Kho › Sơ chế hôm nay** (xem HDSD 05 – Kho, mục 11): một số kg sau sơ chế → hao hụt, chia NCC, nhập kho dạng sơ chế.
+- Khi đó **mẻ nấu bỏ công đoạn Sơ chế** – mẻ bắt đầu ở **Nấu** (trên web và bot, dòng công đoạn không còn "Sơ chế").

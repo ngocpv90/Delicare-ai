@@ -175,6 +175,26 @@ namespace AppDelicare.Model.Helper
         public const string Draft = "Draft";
         public const string Posted = "Posted";
         public const string Cancelled = "Cancelled";
+        /// <summary>SCB-1.4: <c>InventoryTransaction.ReferenceType</c> của bút toán xuất lô thô / nhập lô sơ chế.</summary>
+        public const string Reference = "PrepOrder";
+
+        /// <param name="status">Trạng thái phiếu sơ chế.</param>
+        /// <param name="mode">Chế độ ghi trên phiếu: MEASURE → "Đã ghi số" (không đổi tồn), FULL → "Đã nhập kho".</param>
+        public static string Label(string? status, string? mode = null) => status switch
+        {
+            Draft => "Chờ cân sau",
+            Posted => mode == "MEASURE" ? "Đã ghi số" : "Đã nhập kho",
+            Cancelled => "Hủy",
+            _ => status ?? string.Empty,
+        };
+
+        public static string ModeLabel(string? mode) => mode switch
+        {
+            "OFF" => "Tắt",
+            "MEASURE" => "Chỉ đo",
+            "FULL" => "Đầy đủ",
+            _ => mode ?? string.Empty,
+        };
     }
 
     /// <summary>T15 – loại chứng từ nguồn / sự cố NCC dùng khi nhập hàng (PROPOSED – BA/PO CONFIRM).</summary>

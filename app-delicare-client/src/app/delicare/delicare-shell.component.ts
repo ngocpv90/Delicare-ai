@@ -75,6 +75,7 @@ const SCRIPTS = [
   'modules/lot-tag.js', // LOT-TAG-1 (D-152 c–g): tem lô QR, ô quét, quét tem trên phiếu xuất – trước kho.js, receive.js (mời in tem sau nhận hàng)
   'modules/kho.js', // UI-6.29 (D-110): Kho 12 → 5 mục, Nhận hàng & kiểm tra, Sổ kiểm tra hàng nhập – sau scm.js, qc.js, approval.js, ghep.js
   'modules/receive.js', // UI-6.50 (D-132): Nhận hàng theo NCC – thẻ NCC, ô tìm, form gộp nhiều đơn mua – sau kho.js
+  'modules/prep.js', // SCB-1.4 (D-161 c): Kho › Sơ chế hôm nay – cân sau sơ chế, hao hụt, chia NCC, nhập kho dạng sơ chế
   'modules/acc.js', // ACC-1 (D-131): nhóm Kế toán – thanh chuyển nhanh, Khớp mã AMIS, bọc Bảng kê (crm-billing)
   'modules/retail.js', // RETAIL-1: nhóm Bán lẻ – Đơn khách lẻ, Sản phẩm bán lẻ (tách khỏi đơn doanh nghiệp) – sau acc.js
   'modules/dash-tabs.js', // UI-6.52 (D-139): Bảng điều hành 3 tab – sau dashboard / be3 / cost-margin

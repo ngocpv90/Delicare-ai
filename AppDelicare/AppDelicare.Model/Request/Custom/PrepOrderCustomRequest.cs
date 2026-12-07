@@ -1,0 +1,60 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace AppDelicare.Model.Request.Custom
+{
+    /// <summary>SCB-1.4: số cân sau sơ chế của 1 dòng (đo đối chứng – sơ chế riêng từng NCC / lô).</summary>
+    public class PrepOrderLineOutputRequest
+    {
+        [Required]
+        public Guid Id { get; set; }
+        public decimal? OutputQuantity { get; set; }
+    }
+
+    /// <summary>
+    /// SCB-1.4 (D-161 c): ghi số cân sau sơ chế (SetOutput) / nhập kho (Post) – JSON vì có danh sách dòng khi đo đối chứng. Không đo đối chứng: chỉ gửi
+    /// <see cref="OutputQuantity"/> – máy chủ chia cho từng NCC theo tỷ lệ khối lượng (R4). Đo đối chứng: gửi số từng dòng, tổng = tổng các dòng.
+    /// </summary>
+    public class PrepOrderOutputRequest
+    {
+        [Required]
+        public Guid Id { get; set; }
+        public decimal? OutputQuantity { get; set; }
+        public bool IsControl { get; set; }
+        public string? ControlNote { get; set; }
+        public List<PrepOrderLineOutputRequest> ListLine { get; set; } = [];
+    }
+
+    /// <summary>SCB-1.4: thêm lô thô vào phiếu sơ chế Nháp (form) – lô cùng nguyên liệu, còn tồn ở kho của phiếu.</summary>
+    public class PrepOrderAddLineRequest
+    {
+        [Required]
+        public Guid Id { get; set; }
+        [Required]
+        public Guid LotId { get; set; }
+        public decimal InputQuantity { get; set; }
+    }
+
+    /// <summary>SCB-1.4: bỏ 1 dòng khỏi phiếu sơ chế Nháp (form).</summary>
+    public class PrepOrderRemoveLineRequest
+    {
+        [Required]
+        public Guid Id { get; set; }
+        [Required]
+        public Guid LineId { get; set; }
+    }
+
+    /// <summary>SCB-1.4: hủy phiếu sơ chế Nháp (form) – lý do bắt buộc.</summary>
+    public class PrepOrderCancelRequest
+    {
+        [Required]
+        public Guid Id { get; set; }
+        public string? Reason { get; set; }
+    }
+
+    /// <summary>SCB-1.4: danh sách phiếu sơ chế (lọc kho / nguyên liệu / trạng thái / khoảng ngày).</summary>
+    public class PrepOrderListRequest : AppDelicare.Model.SearchRequest.PrepOrderSearchRequest
+    {
+        public DateTime? FromDate { get; set; }
+        public DateTime? ToDate { get; set; }
+    }
+}

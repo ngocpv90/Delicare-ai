@@ -79,7 +79,7 @@ public static partial class Seeds
         new("#/group/04", "Mua hàng", ["Mua hàng & Kho"], 400, "scm",
             ["scm-requirement", "scm-pr", "scm-po", "scm-supplier", "scm-supplier-material", "scm-ingredient", "scm-ingredient-cat"]),
         new("#/group/04b", "Kho", [], 450, "wh",
-            ["scm-gr", "scm-supplier-return", "scm-issue", "scm-inv-balance", "scm-lot", "scm-inv-txn", "scm-reservation", "scm-stockcount", "scm-consumption-var", "scm-inv-policy"]),
+            ["scm-gr", "scm-prep", "scm-supplier-return", "scm-issue", "scm-inv-balance", "scm-lot", "scm-inv-txn", "scm-reservation", "scm-stockcount", "scm-consumption-var", "scm-inv-policy"]),
         new("#/group/05", "Sản xuất", ["Sản xuất & Giá thành"], 500, "production", ["prod-plan", "prod-order", "prod-batch", "prod-output", "prod-waste"]),
         new("#/group/05b", "Giá thành", [], 550, "cost", ["cost-standard", "cost-actual"]), // UI-6.27 (D-108): nhóm ẩn – 2 mục ẩn, quyền theo cost-meal
         new("#/group/06", "Chất lượng & ATTP", ["QC & An toàn thực phẩm"], 600, "qc",
@@ -185,6 +185,7 @@ public static partial class Seeds
         ["acc-amis-recon"] = ("Đối chiếu với AMIS", "ACC"),
         ["acc-period"] = ("Khóa kỳ", "ACC"),
         ["scm-supplier-return"] = ("Trả hàng NCC", "ACC"),
+        ["scm-prep"] = ("Sơ chế hôm nay", "SCB"), // SCB-1.4 (D-161 c): phiếu sơ chế – máy tính bảng khu sơ chế (Kho › Sơ chế hôm nay)
         ["log-packaging-type"] = ("Loại hộp / khay", "ACC"), // PKG-FEE (anh duyệt 2026-11-28): danh mục loại hộp / khay + phí thất thoát / cái
         ["log-packaging-norm"] = ("Định mức bao bì", "ACC"), // ACC-6 (D-131 j): Đóng gói & Giao hàng › Định mức bao bì // ACC-5 (D-131 i): Kho › Trả hàng NCC
         ["wf-inbox?type=prod-batch"] = ("Mẻ nấu", "P5"),
@@ -327,6 +328,9 @@ public static partial class Seeds
         G("OPS-WH", ViewR, ["log-packaging-norm"]);
         G("OPS-SCM", ViewR, ["log-packaging-norm"]);
         G("OPS-SCM", new Right(true, false, true, false, false, false, false), ["scm-supplier-return"]);
+        // SCB-1.4 (D-161 c): Sơ chế hôm nay – thủ kho + bếp cân sau / nhập kho (Thêm + Sửa); Mua hàng, QA xem.
+        G("OPS-WH", EditR.Or(new Right(true, false, false, false, true, false, false)), ["scm-prep"]); // + In: tem lô sơ chế (LOT-TAG-1)
+        G("OPS-SCM", ViewR, ["scm-prep"]);
         G("OPS-WH", ViewR, L("scm-po scm-supplier scm-ingredient scm-inv-balance scm-consumption-var prod-plan prod-order"));
 
         foreach (string src in new[] { "OPS-SCM", "OPS-WH" })
@@ -339,6 +343,7 @@ public static partial class Seeds
         G("OPS-SCM-HEAD", ViewR, Kpi);
 
         G("OPS-KIT", ViewR, ["log-packaging-norm"]); // ACC-6
+        G("OPS-KIT", EditR.Or(new Right(true, false, false, false, true, false, false)), ["scm-prep"]); // SCB-1.4: bếp cân sau sơ chế + nhập kho
         G("OPS-KIT", EditR, L("prod-batch prod-waste log-packing-order log-packing-result qc-checklist-result qc-temperature qc-cleaning qc-cleaning-result log-return-inspection"));
         G("OPS-KIT", ViewR, L("prod-plan prod-order prod-output prod-line prod-workstation menu-dish menu-recipe menu-menu scm-issue scm-inv-balance qc-checklist hr-shift hr-shift-assign hr-attendance hr-leave hr-swap"));
 
@@ -401,7 +406,7 @@ public static partial class Seeds
 
         G("QA", OwnR, L("qc-checklist qc-supplier-issue"));
         G("QA", EditR.Or(ix), L("qc-inspection qc-checklist-result qc-temperature qc-cleaning qc-cleaning-result log-return-inspection log-complaint"));
-        G("QA", ViewR, [.. L("scm-supplier scm-ingredient scm-gr scm-lot scm-inv-balance prod-batch prod-output prod-plan menu-dish menu-recipe menu-menu log-delivery-order log-execution"), .. Kpi]);
+        G("QA", ViewR, [.. L("scm-supplier scm-ingredient scm-gr scm-prep scm-lot scm-inv-balance prod-batch prod-output prod-plan menu-dish menu-recipe menu-menu log-delivery-order log-execution"), .. Kpi]);
 
         // RETAIL-1 (D-135, PROPOSED – BA/PO CONFIRM): quyền Bán lẻ đúng như DB/seed/ObjectMenu_retail_seed.sql (cờ A Ad E D P X I).
         foreach (var (role, link, flags) in RetailRights)

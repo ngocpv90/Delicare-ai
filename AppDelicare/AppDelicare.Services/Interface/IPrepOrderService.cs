@@ -8,5 +8,13 @@ namespace AppDelicare.Services.Interface
     public interface IPrepOrderService
     {
         Task<IResult<PrepSendResultModel>> CreateFromReceipt(GoodsReceiptSendToPrepRequest request);
+        Task<IResult<PrepBoardModel>> GetBoard(DateTime? date, Guid? warehouseId);
+        Task<IResult<PrepOrderModel>> GetDetail(Guid id);
+        Task<IResults<PrepOrderModel>> GetList(PrepOrderListRequest request);
+        Task<IResult<PrepOrderModel>> SetOutput(PrepOrderOutputRequest request);
+        Task<IResult<PrepOrderModel>> Post(PrepOrderOutputRequest request);
+        Task<IResult<PrepOrderModel>> Cancel(PrepOrderCancelRequest request);
+        Task<IResult<PrepOrderModel>> AddLine(PrepOrderAddLineRequest request);
+        Task<IResult<PrepOrderModel>> RemoveLine(PrepOrderRemoveLineRequest request);
     }
 }
