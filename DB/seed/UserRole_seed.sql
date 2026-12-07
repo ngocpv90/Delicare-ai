@@ -84,6 +84,7 @@ INSERT INTO @R VALUES
     (N'CEO', N'#/kpi-daily', 1, 0, 0, 0, 1, 1, 0),
     (N'CEO', N'#/kpi-monthly', 1, 0, 0, 0, 1, 1, 0),
     (N'CEO', N'#/cost-meal', 1, 0, 0, 0, 1, 1, 0),
+    (N'CEO', N'#/dash-waste', 1, 0, 0, 0, 1, 1, 0),
     (N'CEO', N'#/dash-pl', 1, 0, 0, 0, 1, 1, 0),
     (N'CEO', N'#/ai-agents', 1, 1, 1, 0, 0, 0, 0),
     (N'CEO', N'#/ai-agent-log', 1, 0, 0, 0, 0, 0, 0),
@@ -260,6 +261,7 @@ INSERT INTO @R VALUES
     (N'CEO-PMO', N'#/kpi-daily', 1, 0, 0, 0, 1, 1, 0),
     (N'CEO-PMO', N'#/kpi-monthly', 1, 0, 0, 0, 1, 1, 0),
     (N'CEO-PMO', N'#/cost-meal', 1, 0, 0, 0, 0, 0, 0),
+    (N'CEO-PMO', N'#/dash-waste', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/dash-pl', 0, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/ai-agents', 0, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/ai-agent-log', 0, 0, 0, 0, 0, 0, 0),
@@ -436,6 +438,7 @@ INSERT INTO @R VALUES
     (N'COO', N'#/kpi-daily', 1, 0, 0, 0, 1, 1, 0),
     (N'COO', N'#/kpi-monthly', 1, 0, 0, 0, 1, 1, 0),
     (N'COO', N'#/cost-meal', 1, 0, 0, 0, 0, 0, 0),
+    (N'COO', N'#/dash-waste', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/dash-pl', 1, 0, 0, 0, 1, 1, 0),
     (N'COO', N'#/ai-agents', 1, 1, 1, 0, 0, 0, 0),
     (N'COO', N'#/ai-agent-log', 1, 0, 0, 0, 0, 0, 0),
@@ -548,11 +551,11 @@ INSERT INTO @R VALUES
     (N'COO', N'#/knowledge?folder=50', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/knowledge?folder=55', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/knowledge?folder=60', 1, 0, 0, 0, 0, 0, 0),
-    (N'COO', N'#/knowledge?folder=70', 1, 0, 0, 0, 0, 0, 0),
+    (N'COO', N'#/knowledge?folder=70', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'COO', N'#/knowledge?folder=80', 1, 1, 1, 0, 0, 0, 0),
     (N'COO', N'#/knowledge?folder=95', 1, 0, 0, 0, 0, 0, 0),
-    (N'COO', N'#/knowledge?folder=96', 1, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'COO', N'#/knowledge?folder=96', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/knowledge?folder=97', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/knowledge?folder=98', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/knowledge?folder=99', 1, 0, 0, 0, 0, 0, 0),
@@ -613,6 +616,7 @@ INSERT INTO @R VALUES
     (N'OPS-PLAN', N'#/kpi-daily', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/kpi-monthly', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/cost-meal', 1, 0, 0, 0, 1, 1, 0),
+    (N'OPS-PLAN', N'#/dash-waste', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/dash-pl', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/ai-agents', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/ai-agent-log', 0, 0, 0, 0, 0, 0, 0),
@@ -789,6 +793,7 @@ INSERT INTO @R VALUES
     (N'OPS-SCM', N'#/kpi-daily', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/kpi-monthly', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/cost-meal', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-SCM', N'#/dash-waste', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-SCM', N'#/dash-pl', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/ai-agents', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/ai-agent-log', 0, 0, 0, 0, 0, 0, 0),
@@ -965,6 +970,7 @@ INSERT INTO @R VALUES
     (N'OPS-WH', N'#/kpi-daily', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/kpi-monthly', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/cost-meal', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-WH', N'#/dash-waste', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/dash-pl', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/ai-agents', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/ai-agent-log', 0, 0, 0, 0, 0, 0, 0),
@@ -1046,14 +1052,14 @@ INSERT INTO @R VALUES
     (N'OPS-WH', N'#/log-packaging-ledger', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/log-packaging-type', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/log-packaging-norm', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/adm-employee', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-WH', N'#/adm-employee', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'OPS-WH', N'#/hr-shift-assign', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/hr-attendance', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/hr-leave', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/hr-swap', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/wf-inbox', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/adm-orgunit', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-WH', N'#/adm-orgunit', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/adm-company', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/adm-position', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/hr-shift', 0, 0, 0, 0, 0, 0, 0),
@@ -1142,6 +1148,7 @@ INSERT INTO @R VALUES
     (N'OPS-SCM-HEAD', N'#/kpi-daily', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/kpi-monthly', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/cost-meal', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-SCM-HEAD', N'#/dash-waste', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-SCM-HEAD', N'#/dash-pl', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/ai-agents', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/ai-agent-log', 0, 0, 0, 0, 0, 0, 0),
@@ -1318,6 +1325,7 @@ INSERT INTO @R VALUES
     (N'OPS-KIT', N'#/kpi-daily', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/kpi-monthly', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/cost-meal', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KIT', N'#/dash-waste', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/dash-pl', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/ai-agents', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/ai-agent-log', 0, 0, 0, 0, 0, 0, 0),
@@ -1494,6 +1502,7 @@ INSERT INTO @R VALUES
     (N'OPS-LOG', N'#/kpi-daily', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/kpi-monthly', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/cost-meal', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-LOG', N'#/dash-waste', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/dash-pl', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/ai-agents', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/ai-agent-log', 0, 0, 0, 0, 0, 0, 0),
@@ -1544,7 +1553,8 @@ INSERT INTO @R VALUES
     (N'OPS-LOG', N'#/scm-inv-balance', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/scm-lot', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/scm-inv-txn', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-LOG', N'#/scm-reservation', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-LOG', N'#/scm-reservation', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'OPS-LOG', N'#/scm-stockcount', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/scm-consumption-var', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/scm-inv-policy', 0, 0, 0, 0, 0, 0, 0),
@@ -1553,8 +1563,7 @@ INSERT INTO @R VALUES
     (N'OPS-LOG', N'#/prod-batch', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/prod-output', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/prod-waste', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-LOG', N'#/cost-standard', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-LOG', N'#/cost-standard', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/cost-actual', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/qc-inspection', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/qc-checklist-result', 0, 0, 0, 0, 0, 0, 0),
@@ -1671,6 +1680,7 @@ INSERT INTO @R VALUES
     (N'OPS-POS', N'#/kpi-daily', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/kpi-monthly', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/cost-meal', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-POS', N'#/dash-waste', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/dash-pl', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/ai-agents', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/ai-agent-log', 0, 0, 0, 0, 0, 0, 0),
@@ -1847,6 +1857,7 @@ INSERT INTO @R VALUES
     (N'OPS-MNT', N'#/kpi-daily', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/kpi-monthly', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/cost-meal', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-MNT', N'#/dash-waste', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/dash-pl', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/ai-agents', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/ai-agent-log', 0, 0, 0, 0, 0, 0, 0),
@@ -2023,6 +2034,7 @@ INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/kpi-daily', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/kpi-monthly', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/cost-meal', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-SALES', N'#/dash-waste', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/dash-pl', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/ai-agents', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/ai-agent-log', 0, 0, 0, 0, 0, 0, 0),
@@ -2042,7 +2054,8 @@ INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/crm-order-week', 1, 1, 1, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/crm-order', 1, 1, 1, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/crm-forecast', 1, 1, 1, 0, 0, 0, 0),
-    (N'SAL-SALES', N'#/crm-reconciliation', 1, 0, 0, 0, 0, 0, 0),
+    (N'SAL-SALES', N'#/crm-reconciliation', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/log-complaint', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/crm-location', 1, 1, 1, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/crm-contact', 0, 0, 0, 0, 0, 0, 0),
@@ -2054,8 +2067,7 @@ INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/sal-retail-order', 1, 1, 1, 0, 1, 1, 0),
     (N'SAL-SALES', N'#/sal-retail-product', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
-    (N'SAL-SALES', N'#/menu-assignment', 1, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'SAL-SALES', N'#/menu-assignment', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/menu-change-request', 1, 1, 1, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/menu-recipe', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
@@ -2200,6 +2212,7 @@ INSERT INTO @R VALUES
     (N'SAL-CON', N'#/kpi-daily', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/kpi-monthly', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/cost-meal', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CON', N'#/dash-waste', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/dash-pl', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/ai-agents', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/ai-agent-log', 0, 0, 0, 0, 0, 0, 0),
@@ -2376,6 +2389,7 @@ INSERT INTO @R VALUES
     (N'SAL-HEAD', N'#/kpi-daily', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/kpi-monthly', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/cost-meal', 1, 0, 0, 0, 0, 0, 0),
+    (N'SAL-HEAD', N'#/dash-waste', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/dash-pl', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/ai-agents', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/ai-agent-log', 0, 0, 0, 0, 0, 0, 0),
@@ -2541,7 +2555,8 @@ INSERT INTO @R VALUES
     (N'SAL-CS', N'#/wf-inbox?type=scm-lot', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=hr-leave', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=hr-swap', 0, 0, 0, 0, 0, 0, 0),
-    (N'SAL-CS', N'#/wf-inbox?type=scm-pr', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CS', N'#/wf-inbox?type=scm-pr', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'SAL-CS', N'#/wf-inbox?type=adm-user', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=log-load-short', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
@@ -2552,11 +2567,11 @@ INSERT INTO @R VALUES
     (N'SAL-CS', N'#/kpi-daily', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/kpi-monthly', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/cost-meal', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CS', N'#/dash-waste', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/dash-pl', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/ai-agents', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/ai-agent-log', 0, 0, 0, 0, 0, 0, 0),
-    (N'SAL-CS', N'#/ai-flow', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'SAL-CS', N'#/ai-flow', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/ai-tasks', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/ai-schedule', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/ai-cost', 0, 0, 0, 0, 0, 0, 0),
@@ -2729,6 +2744,7 @@ INSERT INTO @R VALUES
     (N'FIN-ACC', N'#/kpi-daily', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/kpi-monthly', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/cost-meal', 1, 0, 0, 0, 1, 1, 0),
+    (N'FIN-ACC', N'#/dash-waste', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/dash-pl', 1, 0, 1, 0, 1, 1, 1),
     (N'FIN-ACC', N'#/ai-agents', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/ai-agent-log', 0, 0, 0, 0, 0, 0, 0),
@@ -2905,6 +2921,7 @@ INSERT INTO @R VALUES
     (N'FIN-HR', N'#/kpi-daily', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/kpi-monthly', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/cost-meal', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-HR', N'#/dash-waste', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/dash-pl', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/ai-agents', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/ai-agent-log', 0, 0, 0, 0, 0, 0, 0),
@@ -3039,7 +3056,8 @@ INSERT INTO @R VALUES
     (N'FIN-HR', N'#/sys-import', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/adm-document', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/adm-job', 0, 0, 0, 0, 0, 0, 0),
-    (N'FIN-HR', N'#/adm-audit', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-HR', N'#/adm-audit', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'FIN-HR', N'#/adm-access-log', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/adm-merge-conflict', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/int-channel', 0, 0, 0, 0, 0, 0, 0),
@@ -3056,8 +3074,7 @@ INSERT INTO @R VALUES
     (N'FIN-IT', N'#/wf-inbox?type=crm-order', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=menu-recipe', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=menu-menu', 0, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/wf-inbox?type=menu-change-request', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'FIN-IT', N'#/wf-inbox?type=menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=scm-pr-l1', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=scm-pr-l2', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox?type=scm-po', 0, 0, 0, 0, 0, 0, 0),
@@ -3082,6 +3099,7 @@ INSERT INTO @R VALUES
     (N'FIN-IT', N'#/kpi-daily', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/kpi-monthly', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/cost-meal', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/dash-waste', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/dash-pl', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-IT', N'#/ai-agents', 1, 1, 1, 0, 0, 0, 0),
     (N'FIN-IT', N'#/ai-agent-log', 1, 0, 0, 0, 0, 0, 0),
@@ -3258,6 +3276,7 @@ INSERT INTO @R VALUES
     (N'QA', N'#/kpi-daily', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/kpi-monthly', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/cost-meal', 0, 0, 0, 0, 0, 0, 0),
+    (N'QA', N'#/dash-waste', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/dash-pl', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/ai-agents', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/ai-agent-log', 0, 0, 0, 0, 0, 0, 0),

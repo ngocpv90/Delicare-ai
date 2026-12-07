@@ -30,6 +30,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | Duyệt |
 | Điều hành › Bảng điều hành | `dash-exec` | — | X |
 | Điều hành › Chỉ số kinh doanh | `kpi-daily` | — | X |
+| Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | X (IX) |
 | Điều hành › Giao việc | `ai-tasks` | S | S |
 | Điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | X | — |
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | — | X |

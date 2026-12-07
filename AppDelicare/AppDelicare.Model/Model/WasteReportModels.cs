@@ -1,0 +1,81 @@
+namespace AppDelicare.Model.Model
+{
+    /// <summary>SCB-1.5 (D-161 i): 1 đường trên biểu đồ hao hụt sơ chế theo tháng (1 NCC hoặc TB chung).</summary>
+    public sealed class WasteSeriesModel
+    {
+        public Guid? SupplierId { get; set; }
+        public string? Name { get; set; }
+        /// <summary>Hao hụt % theo từng tháng của <see cref="WasteDashboardModel.ListMonth"/>; null = tháng đó không có phiếu.</summary>
+        public List<decimal?> ListValue { get; set; } = [];
+    }
+
+    /// <summary>SCB-1.5 (R13): so NCC theo giá thực sau sơ chế = tiền mua ÷ kg sau = giá mua ÷ (1 − hao hụt).</summary>
+    public sealed class WasteSupplierRowModel
+    {
+        public Guid IngredientId { get; set; }
+        public string? IngredientName { get; set; }
+        public string? UnitName { get; set; }
+        public Guid? SupplierId { get; set; }
+        public string? SupplierName { get; set; }
+        public decimal InputQuantity { get; set; }
+        public decimal OutputQuantity { get; set; }
+        /// <summary>Giá mua bình quân theo khối lượng (đ / đơn vị thô).</summary>
+        public decimal? PurchasePrice { get; set; }
+        public decimal? WastePercent { get; set; }
+        public decimal? RealPrice { get; set; }
+        public int SampleCount { get; set; }
+        /// <summary>Giá thực thấp nhất của nguyên liệu trong kỳ.</summary>
+        public bool IsBest { get; set; }
+        /// <summary>Ít hơn <c>Waste:FewSamplesPerMonth</c> phiếu – số chưa đủ tin cậy.</summary>
+        public bool FewSamples { get; set; }
+    }
+
+    /// <summary>SCB-1.5: cảnh báo bất thường – sơ chế lệch TB 30 ngày &gt; ngưỡng, giao thiếu so phiếu giao NCC (khâu A → B).</summary>
+    public sealed class WasteAlertModel
+    {
+        /// <summary>PREP / DELIVERY.</summary>
+        public string Stage { get; set; } = string.Empty;
+        public string? StageName { get; set; }
+        public DateTime Date { get; set; }
+        public string? IngredientName { get; set; }
+        public string? SupplierName { get; set; }
+        public string? DocumentNumber { get; set; }
+        /// <summary>Phiếu sơ chế (PREP) hoặc phiếu nhập (DELIVERY) – để mở chi tiết.</summary>
+        public Guid DocumentId { get; set; }
+        public decimal? Value { get; set; }
+        public decimal? Average { get; set; }
+        public string? Detail { get; set; }
+    }
+
+    /// <summary>SCB-1.5 (D-161 i – mockup M6): Điều hành › Hao hụt &amp; nhà cung cấp.</summary>
+    public sealed class WasteDashboardModel
+    {
+        public DateTime Month { get; set; }
+        public DateTime ToDate { get; set; }
+        public decimal AlertDeltaPct { get; set; }
+        public string? PrepMode { get; set; }
+        /// <summary>Hao hụt sơ chế TB kỳ (bình quân theo khối lượng).</summary>
+        public decimal? PrepWastePercent { get; set; }
+        public decimal? PrevPrepWastePercent { get; set; }
+        public decimal PrepWasteAmount { get; set; }
+        public decimal DeliveryShortAmount { get; set; }
+        public decimal? DeliveryShortPercent { get; set; }
+        public int PrepOrderCount { get; set; }
+        public int MissingWeighCount { get; set; }
+        public List<IdNameModel> ListIngredient { get; set; } = [];
+        public Guid? IngredientId { get; set; }
+        public string? IngredientName { get; set; }
+        /// <summary>Nhãn tháng của biểu đồ (6 tháng tới tháng đang xem): "T7" … "T12".</summary>
+        public List<string> ListMonth { get; set; } = [];
+        public List<WasteSeriesModel> ListSeries { get; set; } = [];
+        public WasteSeriesModel? Overall { get; set; }
+        public List<WasteSupplierRowModel> ListSupplier { get; set; } = [];
+        public List<WasteAlertModel> ListAlert { get; set; } = [];
+    }
+
+    public sealed class IdNameModel
+    {
+        public Guid Id { get; set; }
+        public string? Name { get; set; }
+    }
+}

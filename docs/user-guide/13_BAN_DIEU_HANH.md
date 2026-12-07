@@ -40,6 +40,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Điều hành › Bảng điều hành | `dash-exec` | X (IX) | X (IX) | X (IX) | X (IX) |
 | Điều hành › Chỉ số kinh doanh | `kpi-daily` | X (IX) | X (IX) | X (IX) | X (IX) |
 | Điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) | X | X | X (IX) |
+| Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X (IX) | X | X | X (IX) |
 | Điều hành › Kết quả kinh doanh | `dash-pl` | X (IX) | — | X (IX) | Sửa (IX) |
 | Điều hành › Trung tâm Agent | `ai-agents` | S | — | S | — |
 | Điều hành › Giao việc | `ai-tasks` | S | — | S | — |
@@ -175,6 +176,15 @@ Mục **Điều hành › Giá vốn & lãi gộp** thay 3 màn cũ (Giá thành
 
 ## Chỉ số kinh doanh (UI-6.28, D-109) – `kpi-daily`
 Nhóm **Điều hành** nay gồm: **Bảng điều hành · Chỉ số kinh doanh · Giá vốn & lãi gộp · Phê duyệt** (Phê duyệt cuối nhóm, vẫn hiện số việc chờ duyệt). "Chỉ số theo ngày" và "Chỉ số theo tháng" gộp thành **Chỉ số kinh doanh** với công tắc **Theo ngày | Theo tháng** ở đầu màn (máy nhớ lựa chọn): Theo ngày = 30 ngày gần nhất, Theo tháng = 12 tháng (tháng đang chạy tính đến hôm nay). Chip lọc mảng, thẻ từng chỉ tiêu (số mới nhất, Đạt / Chưa đạt / Thiếu dữ liệu, biểu đồ nhỏ có vạch mục tiêu) giữ nguyên; nút **Làm mới số liệu** (admin) chạy đúng job theo chế độ đang xem. Chỉ tiêu tài chính hiện "Tỷ lệ nguyên liệu / doanh thu", "Giá vốn nguyên liệu / suất" (chưa có định mức nhân công / chung). Link cũ `#/kpi-monthly` mở chế độ tháng.
+
+## Hao hụt & nhà cung cấp (SCB-1.5, D-161 i) – `dash-waste`
+Điều hành › **Hao hụt & nhà cung cấp** (chỉ đọc). Chọn tháng bằng ◀ ▶ (mặc định tháng này, tính đến hôm nay).
+- **4 thẻ:** Hao hụt sơ chế TB (bình quân theo khối lượng: (tổng kg trước − tổng kg sau) ÷ tổng kg trước, ▲ / ▼ so tháng trước) · Tiền hao hụt sơ chế (tiền mua × tỷ lệ hao hụt từng phiếu, số phiếu) · **Giao thiếu (NCC)** (số trên phiếu giao NCC lớn hơn số cân nhận × đơn giá, tỷ lệ %) · **Phiếu chưa cân** (phiếu sơ chế Nháp của ngày trước – bấm mở màn Sơ chế hôm nay).
+- **So NCC theo giá thực sau sơ chế:** giá mua, hao hụt, **giá thực = tiền mua ÷ kg sau sơ chế = giá mua ÷ (1 − hao hụt)**; NCC giá thực thấp nhất của mỗi nguyên liệu gắn nhãn **rẻ nhất** (NCC giá mua rẻ hơn chưa chắc rẻ hơn sau sơ chế). Ít hơn `BusinessRules:Waste:FewSamplesPerMonth` (mặc định 3) phiếu trong tháng → nhãn **ít mẫu** (số chưa đủ tin cậy).
+- **Biểu đồ 6 tháng:** hao hụt sơ chế từng NCC của nguyên liệu chọn ở ô bên phải (mặc định nguyên liệu nhiều phiếu nhất), đường nét đứt = TB chung.
+- **Cảnh báo bất thường:** phiếu sơ chế lệch TB `Waste:AvgDays` ngày trước đó quá `Waste:AlertDeltaPct` điểm (mặc định 30 ngày, 5 điểm); dòng phiếu nhập có số giao thiếu so phiếu giao NCC quá ngưỡng. Nút **Xem phiếu** mở phiếu nhập / màn Sơ chế.
+- **Xuất Excel** (người có quyền Xuất: Mua hàng, Trưởng mua hàng, Kế toán, Giám đốc): file `Hao_hut_NCC_yyyy_MM.xlsx` 4 trang – Tổng hợp, So NCC, Cảnh báo, Phiếu sơ chế. Kho, Bếp, QA, Kế hoạch chỉ xem.
+- Số lấy từ phiếu sơ chế **đã nhập kho / đã ghi số** (Kho › Sơ chế hôm nay – SCB-1.4) và số trên phiếu giao NCC lúc nhận hàng (SCB-1.3). Hao hụt rã đông / hủy ở bếp bổ sung khi làm SCB-2 / SCB-3. Trợ lý AI đọc cùng số qua công cụ `hao_hut_so_che`.
 
 ## Kết quả kinh doanh (RPT-1, D-140) – `dash-exec?tab=pl`
 

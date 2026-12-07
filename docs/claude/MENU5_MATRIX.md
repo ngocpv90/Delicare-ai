@@ -36,6 +36,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Điều hành › Bảng điều hành | `dash-exec` | X (IX) | X (IX) | X (IX) | X | — | — | X | — | — | — | — | — | — | X | — | X (IX) | — | X | X |
 | Điều hành › Chỉ số kinh doanh | `kpi-daily` | X (IX) | X (IX) | X (IX) | X | — | — | X | — | — | — | — | — | — | X | — | X (IX) | — | X | X |
 | Điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) | X | X | X (IX) | — | — | — | — | — | — | — | — | — | X | — | X (IX) | — | X | — |
+| Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X (IX) | X | X | X | X (IX) | X | X (IX) | X | — | — | — | — | — | — | — | X (IX) | — | X | X |
 | Điều hành › Kết quả kinh doanh | `dash-pl` | X (IX) | — | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | Sửa (IX) | — | X (IX) | — |
 | Điều hành › Trung tâm Agent | `ai-agents` | S | — | S | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S | — |
 | Điều hành › Nhật ký agent | `ai-agent-log` | X | — | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — |
@@ -153,14 +154,14 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 ## Số mục được vào / số ô quyền
 
 ```
-  CEO           vào 131 mục · ô quyền  186
-  CEO-PMO       vào 117 mục · ô quyền  136
-  COO           vào 140 mục · ô quyền  201
-  OPS-PLAN      vào  52 mục · ô quyền  100
-  OPS-SCM       vào  35 mục · ô quyền   77
-  OPS-WH        vào  34 mục · ô quyền   93
-  OPS-SCM-HEAD  vào  52 mục · ô quyền  158
-  OPS-KIT       vào  45 mục · ô quyền   80
+  CEO           vào 132 mục · ô quyền  189
+  CEO-PMO       vào 118 mục · ô quyền  137
+  COO           vào 141 mục · ô quyền  202
+  OPS-PLAN      vào  53 mục · ô quyền  101
+  OPS-SCM       vào  36 mục · ô quyền   80
+  OPS-WH        vào  35 mục · ô quyền   94
+  OPS-SCM-HEAD  vào  53 mục · ô quyền  161
+  OPS-KIT       vào  46 mục · ô quyền   81
   OPS-LOG       vào  34 mục · ô quyền   64
   OPS-POS       vào  22 mục · ô quyền   39
   OPS-MNT       vào  11 mục · ô quyền   15
@@ -168,9 +169,9 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
   SAL-CON       vào  30 mục · ô quyền   84
   SAL-HEAD      vào  45 mục · ô quyền  128
   SAL-CS        vào  22 mục · ô quyền   31
-  FIN-ACC       vào  54 mục · ô quyền  166
+  FIN-ACC       vào  55 mục · ô quyền  169
   FIN-HR        vào  24 mục · ô quyền   70
-  FIN-IT        vào 129 mục · ô quyền  256
-  QA            vào  47 mục · ô quyền   97
+  FIN-IT        vào 130 mục · ô quyền  257
+  QA            vào  48 mục · ô quyền   98
   Duyệt: crm-contract = CEO; crm-price-policy = CEO; scm-po-director = CEO; crm-order = SAL-HEAD, COO; menu-recipe = COO; menu-menu = COO; menu-change-request = COO; prod-plan = COO; scm-adjustment = COO; scm-po = COO; scm-pr-l1 = OPS-SCM-HEAD; scm-pr-l2 = COO; scm-stockcount = OPS-SCM-HEAD, COO; scm-stockcount-l2 = FIN-ACC; hr-leave = FIN-HR, COO; hr-swap = FIN-HR, COO; qc-inspection = QA; prod-batch = QA; scm-lot = QA; adm-user = FIN-IT; crm-recon-reopen = COO; acc-period-unlock = COO; ai-agent-cmd = OPS-WH, OPS-KIT, QA, OPS-SCM, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-HR, COO, OPS-PLAN, OPS-POS, SAL-SALES, SAL-CON, SAL-CS; kb-sop = CEO, COO, OPS-KIT, QA, OPS-WH, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-ACC, FIN-HR; log-load-short = COO, OPS-SCM-HEAD
 ```

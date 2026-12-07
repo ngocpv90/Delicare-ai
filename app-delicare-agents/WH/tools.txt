@@ -9,6 +9,7 @@ get_lo_can_date
 get_ton_kho
 ghi_nhat_ky
 gui_canh_bao
+hao_hut_so_che
 lay_su_kien
 ping
 propose_goods_receipt
