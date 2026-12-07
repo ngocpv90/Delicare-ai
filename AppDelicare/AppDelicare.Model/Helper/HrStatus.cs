@@ -43,6 +43,26 @@ namespace AppDelicare.Model.Helper
     /// BE2.6 (BUSINESS_RULES §10): hình thức chấm công GPS / QR / MACHINE / PROXY. Spec 11.2 gửi MOBILE / ZALO / KIOSK → quy về GPS / GPS / MACHINE
     /// (PROPOSED – D-55 (c)).
     /// </summary>
+    /// <summary>
+    /// GAP-HR-ATTLOC (D-159 f): loại trạm KitchenWorkstation – Bàn nấu (màn Dây chuyền › Bàn nấu) và Điểm chấm công (màn Công ty & đơn vị › Địa điểm chấm công).
+    /// Chấm công GPS / QR chỉ so với ATTENDANCE (chưa có điểm ATTENDANCE nào có tọa độ → dùng tạm mọi trạm có tọa độ + cảnh báo).
+    /// </summary>
+    public static class WorkstationKinds
+    {
+        public const string Cooking = "COOKING";
+        public const string Attendance = "ATTENDANCE";
+
+        /// <summary>Chuẩn hóa; null = trống, "" = mã không hợp lệ.</summary>
+        public static string? Normalize(string? kind) => string.IsNullOrWhiteSpace(kind) ? null : kind.Trim().ToUpperInvariant() switch
+        {
+            Cooking => Cooking,
+            Attendance => Attendance,
+            _ => "",
+        };
+
+        public const string Invalid = "Loại trạm không hợp lệ (COOKING = Bàn nấu, ATTENDANCE = Điểm chấm công)";
+    }
+
     public static class AttendanceSource
     {
         public const string Gps = "GPS";

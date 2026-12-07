@@ -37,6 +37,8 @@ namespace AppDelicare.Services.Implement.Agent
         public string? ScreenName { get; set; }
         /// <summary>WEB (tab Chat) / PANEL (khung trợ lý nổi).</summary>
         public string? Channel { get; set; }
+        /// <summary>AI-27 (D-160 c): VOICE = câu hỏi nhập bằng giọng nói (trình duyệt chuyển thành chữ) – chỉ ghi nhật ký thống kê, không lưu âm thanh. Trống / khác = gõ chữ.</summary>
+        public string? InputMode { get; set; }
     }
 
     public sealed class AgentChatReplyModel
@@ -150,6 +152,7 @@ namespace AppDelicare.Services.Implement.Agent
             }
             string question = message;
             string channel = request.Channel is "PANEL" ? "PANEL" : "WEB";
+            string? inputMode = string.Equals(request.InputMode?.Trim(), AgentQa.VoiceInput, StringComparison.OrdinalIgnoreCase) ? AgentQa.VoiceInput : null;
             string? conv = request.Conv is { Length: > 0 and <= 40 } cv && cv.All(ch => char.IsLetterOrDigit(ch) || ch is '-' or '_') ? cv : null;
             string? route = request.Route is { Length: > 0 and <= 60 } rt ? rt.Trim() : null;
             if (request.ScreenName is { Length: > 0 and <= 80 } sn && message.Length <= 1850)
@@ -249,7 +252,7 @@ namespace AppDelicare.Services.Implement.Agent
                 Id = Guid.NewGuid(), IntegrationChannelId = bot.ChannelId, DirectionCode = "OUT", OperationCode = AgentQa.ChatOperation, CorrelationId = correlation, RequestAt = started, ResponseAt = clock.Now,
                 HttpStatus = status == 0 ? null : status, LogStatus = error == null ? "Succeeded" : "Failed", ErrorCode = "CHAT:" + agent,
                 ErrorMessage = AgentQa.ChatJson(actor.UserId, message.Length, error, question, error == null ? reply : null, conv, ms, result,
-                    tools.Select(t => t.Tool).Where(t => t is not ("ping" or "bao_chi_phi")), route, channel),
+                    tools.Select(t => t.Tool).Where(t => t is not ("ping" or "bao_chi_phi")), route, channel, inputMode),
                 CreatedDate = clock.Now, CreatedBy = actor.UserId, IsDeleted = false,
             });
             await db.SaveChangesAsync();

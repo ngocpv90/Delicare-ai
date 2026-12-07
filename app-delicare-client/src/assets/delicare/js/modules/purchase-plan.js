@@ -63,7 +63,7 @@ button.pp2-k{cursor:pointer}button.pp2-k:hover,.pp2-k.on{box-shadow:0 0 0 2px va
 .pp2-split{border:1px solid #B9CB9A;background:#FAFCF6;border-radius:12px;padding:12px 14px;margin-top:6px}.pp2-split td,.pp2-split th{white-space:normal}.pp2-split #ppWhy{width:100%}.pp2-split .notice b,.pp2-step .notice b{display:inline}.pp2-quick .btn{width:auto;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pp2-split input[type=number]{width:70px;height:30px;text-align:right}
 .pp2-quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}.pp2-scope{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px}.pp2-scope label{display:inline-flex;gap:6px;align-items:center}
 .pp2-help div{margin-bottom:10px;line-height:1.6}
-@media (max-width:900px){.pp2-tl{grid-template-columns:1fr}.pp2-tl .st{border-right:0;border-bottom:1px solid #F0F3EB}.pp2-hm{display:none}}`;
+@media(max-width:767.98px){.pp2-tl{grid-template-columns:1fr}.pp2-tl .st{border-right:0;border-bottom:1px solid #F0F3EB}.pp2-hm{display:none}}`;
     document.head.appendChild(s);
   }
 

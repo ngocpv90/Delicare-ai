@@ -1635,7 +1635,7 @@ POST {{base}}/api/KitchenWorkstation/Insert
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
-Code={{code}}-KW&Name=[DEMO] Cổng bếp {{key}}&AreaName=[DEMO] Cổng chính&Latitude=10.8231000&Longitude=106.6297000&RadiusMeters=100&Status=Active
+Code={{code}}-KW&Name=[DEMO] Cổng bếp {{key}}&AreaName=[DEMO] Cổng chính&Latitude=10.8231000&Longitude=106.6297000&RadiusMeters=100&Status=Active&WorkstationKind=ATTENDANCE
 
 ### 17.1 Phân ca hôm nay (giờ riêng: từ 10 phút trước tới 2 giờ sau, giờ VN) → lưới ca
 PUT {{base}}/api/ShiftAssignment/Assign

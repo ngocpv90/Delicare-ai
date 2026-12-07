@@ -66,6 +66,7 @@ const SCRIPTS = [
   'modules/hr-shift.js', // UI-6.37 (D-118): Phân ca tuần Thứ 2 – CN, tô ca, sao chép tuần, thiếu người – sau hr.js, hr-employee.js (unitPicker)
   'modules/hr-attendance.js', // UI-6.38 (D-119): Chấm công – Hôm nay / Bảng công tháng / Sổ, bổ sung giờ, xác nhận ngoài bán kính – sau hr.js, hr-employee.js
   'modules/hr-request.js', // UI-6.39 (D-120): Nghỉ & đổi ca – danh sách gộp, duyệt kèm ảnh hưởng, lịch nghỉ, tạo đơn 3 loại, người nhận đồng ý – sau hr.js
+  'modules/geo-pick.js', // ORG-LOC-1 (D-159 e): DCGEO (tách tọa độ / link Google Maps) + hộp Đặt vị trí điểm chấm công – trước admin-org.js
   'modules/admin-org.js', // UI-6.41 (D-122): Công ty & đơn vị – cây trái / chi tiết phải – sau admin.js
   'modules/catalog-home.js', // UI-6.40 (D-121): trang tổng Danh mục hệ thống
   'modules/admin-account.js', // UI-6.42 (D-123): Tài khoản – danh sách, Chờ IT xử lý, tạo tài khoản 3 lựa chọn – sau admin.js
@@ -79,6 +80,7 @@ const SCRIPTS = [
   'modules/dash-tabs.js', // UI-6.52 (D-139): Bảng điều hành 3 tab – sau dashboard / be3 / cost-margin
   'modules/rpt.js', // RPT-1 (D-140): tab Kết quả kinh doanh – sau dash-tabs.js
   'modules/ai.js', // AI-6 (D-133): Trợ lý AI (Trung tâm agent, Nhật ký agent, Lịch chạy) + Kho tri thức
+  'modules/voice.js', // AI-27 (D-160): nhận giọng nói (🎤) + đọc to (🔈) cho trợ lý nổi / tab Chat – DCVOICE + APP.voiceBind – trước ai-assist.js
   'modules/ai-assist.js', // AI-26 (D-153 e, f): bộ vẽ câu trả lời an toàn + cuộc trò chuyện + nút robot / khung trợ lý nổi mọi màn – sau ai.js (APP.knowledgeMd, APP.agentRobot)
   'modules/kb-register.js', // AI-22.4 (D-141 i): sổ công văn, biên bản họp, việc tôi được giao – sau ai.js
   'modules/help.js', // AI-22.3 (D-141 l): nút "?" mọi màn + thư viện Hướng dẫn sử dụng – CUỐI danh sách

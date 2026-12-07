@@ -169,7 +169,7 @@ namespace AppDelicare.Tests.Hr
             Guid person2 = Guid.NewGuid();
             await _factory.SeedAsync(db =>
             {
-                db.KitchenWorkstation.Add(new KitchenWorkstation { Id = Guid.NewGuid(), Code = "A1-KW", Name = "Bếp trung tâm A1", Latitude = 10.7769000m, Longitude = 106.7009000m, RadiusMeters = 100, Status = "Active" });
+                db.KitchenWorkstation.Add(new KitchenWorkstation { WorkstationKind = "ATTENDANCE", Id = Guid.NewGuid(), Code = "A1-KW", Name = "Bếp trung tâm A1", Latitude = 10.7769000m, Longitude = 106.7009000m, RadiusMeters = 100, Status = "Active" });
                 db.Person.Add(new Person { Id = person2, FullName = "NV 2 A1", PhoneNumber = "0901 234 567" });
                 db.Employee.Single(e => e.Id == e2).Phone = "+84 0901-234-567".Replace("+84 ", string.Empty);
                 return Task.CompletedTask;
@@ -279,7 +279,7 @@ namespace AppDelicare.Tests.Hr
             {
                 db.Shift.Add(new Shift { Id = shift, Code = "R1-TRUA", Name = "Trưa", StartTime = new TimeSpan(10, 30, 0), EndTime = new TimeSpan(13, 30, 0), Status = "Active" });
                 db.Employee.Add(new Employee { Id = emp, Code = "R1-NV", FullName = "NV R1", Status = "Active" });
-                db.KitchenWorkstation.Add(new KitchenWorkstation { Id = Guid.NewGuid(), Code = "R1-KW", Name = "Bếp R1", Latitude = 21.0285m, Longitude = 105.8542m, Status = "Active" });
+                db.KitchenWorkstation.Add(new KitchenWorkstation { WorkstationKind = "ATTENDANCE", Id = Guid.NewGuid(), Code = "R1-KW", Name = "Bếp R1", Latitude = 21.0285m, Longitude = 105.8542m, Status = "Active" });
                 return Task.CompletedTask;
             });
             using var user = factory.CreateAuthorizedClient(await UserAsync(factory, "R1-NV"));

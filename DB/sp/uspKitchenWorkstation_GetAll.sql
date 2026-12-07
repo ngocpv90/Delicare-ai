@@ -8,6 +8,7 @@ CREATE OR ALTER PROCEDURE [dbo].[uspKitchenWorkstation_GetAll] (
 	, @Status NVARCHAR(MAX) = NULL
 	, @CompanyId UNIQUEIDENTIFIER = NULL
 	, @OrganizationUnitId UNIQUEIDENTIFIER = NULL
+	, @WorkstationKind VARCHAR(20) = NULL -- GAP-HR-ATTLOC (D-159 f): COOKING / ATTENDANCE
 	, @Page INT = 1
 	, @PageSize INT = 10
 	, @SortField NVARCHAR(100) = NULL
@@ -36,6 +37,7 @@ BEGIN
 			, t.[OrganizationUnitId]
 			, j2.[Name] AS [OrganizationUnitName]
 			, t.[CreatedDate]
+			, t.[WorkstationKind]
 		FROM [dbo].[KitchenWorkstation] AS t
 		LEFT JOIN [dbo].[Company] AS j1 ON j1.[Id] = t.[CompanyId]
 		LEFT JOIN [dbo].[OrganizationUnit] AS j2 ON j2.[Id] = t.[OrganizationUnitId]
@@ -43,6 +45,7 @@ BEGIN
 			AND (ISNULL(@Status, '') = '' OR t.[Status] = @Status)
 			AND (@CompanyId IS NULL OR t.[CompanyId] = @CompanyId)
 			AND (@OrganizationUnitId IS NULL OR t.[OrganizationUnitId] = @OrganizationUnitId)
+			AND (ISNULL(@WorkstationKind, '') = '' OR t.[WorkstationKind] = @WorkstationKind)
 			AND t.IsDeleted = 0
 	),
 	TempCount (TotalRow) AS (SELECT COUNT(*) FROM TempResult)

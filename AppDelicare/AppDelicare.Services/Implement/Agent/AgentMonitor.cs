@@ -279,20 +279,28 @@ namespace AppDelicare.Services.Implement.Agent
         public static string Normalize(string q) => Regex.Replace(Regex.Replace(q.ToLowerInvariant(), @"[^\p{L}\p{N}\s]", " "), @"\s+", " ").Trim();
 
         /// <summary>Dòng agent_chat (AI-26): JSON ≤ 2.000 ký tự – cắt trích trả lời cho vừa.</summary>
-        public static string ChatJson(Guid user, int chars, string? error, string? question, string? answer, string? conv, long ms, string result, IEnumerable<string> tools, string? route, string channel)
+        /// <summary>AI-27 (D-160 c): giá trị "in" trong nhật ký lượt chat khi câu hỏi nhập bằng giọng nói.</summary>
+        public const string VoiceInput = "VOICE";
+
+        public static string ChatJson(Guid user, int chars, string? error, string? question, string? answer, string? conv, long ms, string result, IEnumerable<string> tools, string? route, string channel, string? inputMode = null)
         {
             var tl = tools.Distinct().Take(6).ToList();
             string? a = Cut(answer == null ? null : Plain(answer), AnswerMax);
             for (int i = 0; i < 6; i++)
             {
-                string json = JsonSerializer.Serialize(new { user, chars, error, q = Cut(question, QuestionMax), a, conv, ms, res = result, tools = tl, route, ch = channel });
+                // AI-27: chỉ thêm "in" khi nói (giữ nguyên dạng cũ cho câu gõ chữ).
+                string json = inputMode == null
+                    ? JsonSerializer.Serialize(new { user, chars, error, q = Cut(question, QuestionMax), a, conv, ms, res = result, tools = tl, route, ch = channel })
+                    : JsonSerializer.Serialize(new { user, chars, error, q = Cut(question, QuestionMax), a, conv, ms, res = result, tools = tl, route, ch = channel, @in = inputMode });
                 if (json.Length <= 2000)
                 {
                     return json;
                 }
                 a = a == null || a.Length < 80 ? null : Cut(a, a.Length / 2);
             }
-            return JsonSerializer.Serialize(new { user, chars, error = Cut(error, 200), ms, res = result, ch = channel });
+            return inputMode == null
+                ? JsonSerializer.Serialize(new { user, chars, error = Cut(error, 200), ms, res = result, ch = channel })
+                : JsonSerializer.Serialize(new { user, chars, error = Cut(error, 200), ms, res = result, ch = channel, @in = inputMode });
         }
     }
 

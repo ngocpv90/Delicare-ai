@@ -1,7 +1,7 @@
 ---
 screens: []
 roles: []
-updated: 2026-11-28
+updated: 2026-12-04
 ---
 # 00 – Thao tác chung trên web DELICARE
 
@@ -43,6 +43,30 @@ updated: 2026-11-28
 | Chuông 🔔 | Cảnh báo & công việc (mục 5) |
 | ❓ / **Hướng dẫn sử dụng** | Hộp trợ giúp ngắn. Nút **Chuyển sang dữ liệu DEMO** (dữ liệu mẫu trong trình duyệt, chỉ để trình diễn) chỉ hiện với tài khoản quản trị; lỡ bấm thì mở lại hộp và bấm **Chuyển về dữ liệu thật (API)** |
 | Tên tài khoản (góc phải) | Thông tin, Đổi mật khẩu, Đăng xuất |
+
+**Trên máy tính bảng và điện thoại** (màn hình hẹp hơn 1.200 px – iPad dọc / ngang, điện thoại; RESP-1.2, 04/12/2026):
+- Menu trái ẩn đi để nhường chỗ cho nội dung. Bấm nút **☰** cạnh logo để mở menu (trượt từ trái, phủ lên màn); chọn một mục, chạm vùng tối bên ngoài hoặc bấm Esc để đóng.
+- Ô tìm kiếm trên cùng ẩn trên màn hẹp – mở chức năng bằng menu ☰.
+- Nút, thẻ lọc, ô nhập được làm to hơn (tối thiểu 44 px) để chạm bằng ngón tay; chữ trong ô nhập 16 px nên iPhone / iPad không tự phóng to khi chạm vào ô.
+- Hộp thoại (Thêm / Sửa / Xác nhận…) trên điện thoại mở **toàn màn hình**: tiêu đề và nút **✕** ở trên, nội dung cuộn ở giữa, các nút Hủy / Lưu luôn ghim ở đáy (kể cả khi bàn phím bật lên). Nút robot Trợ lý tạm ẩn khi hộp thoại hoặc bàn phím đang mở.
+- Các nút trước đây chỉ hiện khi rê chuột (vd. ⋯ của từng nhóm người dùng, gợi ý ca trong ô phân ca) nay luôn hiện trên màn cảm ứng.
+- **Bảng danh sách trên điện thoại** hiện thành **thẻ** (RESP-1.3): dòng đậm là mã / tên chính, dòng mờ bên dưới là thông tin phụ, trạng thái ở góc phải, các cột khác hiện dạng "Tên cột: giá trị". Chạm vào thẻ để mở chi tiết; chạm vào ô vuông đầu thẻ để chọn dòng.
+- **Bảng số / ma trận** (bảng kê, kết quả kinh doanh, ma trận suất…) giữ dạng bảng: vuốt ngang trong khung bảng, cột đầu (tên dòng) đứng yên. Trên máy tính bảng một số cột phụ được ẩn bớt – xem đủ ở trang chi tiết.
+- **Nút trên từng dòng** (Xem, Sửa, Xóa…) trên máy tính bảng / điện thoại gom vào nút **⋯** ở cuối dòng / thẻ: chạm ⋯ để mở danh sách thao tác, chạm ra ngoài để đóng. Trên điện thoại, các nút phụ ở đầu trang (Xuất CSV, Xuất Excel…) cũng gom vào **⋯** cạnh nút chính.
+- **Bộ lọc** trên điện thoại (từ 2 ô lọc trở lên) gom vào nút **Lọc**: chạm để mở tấm lọc từ dưới lên, chọn điều kiện (bảng lọc ngay), bấm **Xong** để đóng. Nút hiện **Lọc (n)** khi đang có n điều kiện khác mặc định.
+- Hàng tab dài vuốt ngang được, tab đang mở tự cuộn vào giữa. Thẻ số liệu: điện thoại 2 thẻ / hàng, máy tính bảng 3 – 4 thẻ / hàng. Biểu đồ trên điện thoại đưa chú giải xuống dưới và bớt nhãn trục; xoay màn thì tự vẽ lại.
+- **Hộp thoại trên máy tính bảng** (RESP-1.4) rộng gần hết màn (chừa lề 2 bên) thay vì khung hẹp 500 px; bảng nhập liệu nhiều cột trong hộp thoại (vd. Nhận hàng: Số nhận, Lô NCC, Hạn dùng, Kết quả, Nhận xét) hiện thành **thẻ 2 cột** "tên cột: ô nhập" để không phải vuốt ngang. Nút đầu trang có chữ dài tự xuống dòng trên điện thoại.
+- **Ma trận ngày × dòng** (Thực đơn tuần, Đăng ký suất tuần, Kế hoạch mua › Toàn cảnh 7 ngày, Phân ca) trên máy tính bảng vuốt ngang trong khung, **cột tên dòng và tên nhóm đứng yên** (RESP-1.5). Mẹo: xoay ngang iPad để thấy nhiều ngày hơn. Các thao tác cần nhấp đúp / kéo thả bằng chuột có cách chạm thay thế: Trung tâm Agent chạm ô robot → nút 💬 Chat; Cấu hình menu nút ▲ ▼; Phân ca chạm – vuốt để tô nhiều ô.
+- Các thao tác hiện trường đã kiểm bằng chạm trên điện thoại / máy tính bảng (04/12/2026): Ghi hao hụt, Tạo đơn nghỉ / Xin đổi ca / Hủy đơn, Nhận hàng (Nhận đủ – Đạt tất cả), Tạo phiếu xuất, Tạo phiếu kiểm kê, trang lô (quét QR tem lô), Kiểm tra theo bộ (Đạt tất cả), Đo tay nhiệt độ / Ghi một lượt, Chuyến của tôi (tài xế), Hộp phê duyệt (Từ chối → ô lý do, tìm kiếm), nút Trợ lý nổi.
+
+**Dùng trên điện thoại / máy tính bảng – mẹo (RESP-1.6, 04/12/2026):**
+- **Thêm vào màn hình chính** để mở nhanh như ứng dụng: iPhone / iPad (Safari) → nút **Chia sẻ** ⬆ → **Thêm vào MH chính**; Android (Chrome) → **⋮** → **Thêm vào màn hình chính**. Biểu tượng DeliCare hiện trên màn hình chính, chạm là mở thẳng trang đăng nhập / trang đang dùng (vẫn chạy trong trình duyệt, cần mạng).
+- **Xoay ngang** máy tính bảng / điện thoại khi xem **ma trận** (Thực đơn tuần, Đăng ký suất tuần, Phân ca, Kế hoạch mua › Toàn cảnh 7 ngày, Bảng công, bảng kê): thấy nhiều ngày / cột hơn; cột tên dòng luôn đứng yên khi vuốt ngang. Màn tự vẽ lại khi xoay, không cần tải lại.
+- Gõ số / chữ: chạm vào ô nhập, khung nhập tự cuộn lên trên bàn phím; nút **Lưu / Hủy** của hộp thoại luôn ghim ở đáy (trên bàn phím).
+- Chức năng cần **nhấp đúp / kéo thả** bằng chuột đều có cách chạm thay thế (xem từng màn): Trung tâm Agent chạm ô robot → **💬 Chat**; Cấu hình menu nút **▲ ▼**; Phân ca chọn nút ca rồi **vuốt** qua các ô.
+- Chữ dài trong bảng (địa chỉ giao, tóm tắt món, mô tả lỗi) trên máy tính bị cắt 2 dòng – rê chuột để xem đủ; trên điện thoại / máy tính bảng hiện **đủ chữ** (không có rê chuột). Danh sách Nhân viên trên điện thoại: chạm vùng quanh ô ☐ để chọn, chạm phần còn lại của thẻ để mở hồ sơ.
+- **Trang khách lẻ** (đặt món, giỏ hàng, đơn của tôi) dùng tốt trên điện thoại: nút và liên kết to ≥ 44 px, ô nhập chữ 16 px nên iPhone không tự phóng to.
+- Mỗi đợt sửa giao diện được kiểm bằng công cụ quét tự động ở 4 cỡ màn (điện thoại 390, iPad dọc 820, iPad ngang 1180, máy tính 1440) cho từng vai trò – kết quả mới nhất ở `docs/claude/RESP_AUDIT.md`.
 
 Mỗi màn có địa chỉ riêng `…/#/quan-tri/<screen-id>` (vd. `#/quan-tri/crm-order`). Có thể đánh dấu trang để mở nhanh. Màn bạn không có quyền sẽ báo *"Vai trò … không có quyền truy cập màn hình này"*.
 

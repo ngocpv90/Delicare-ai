@@ -42,6 +42,7 @@
     chevron: '<path d="m6 9 6 6 6-6"/>',
     home: '<rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/>',
     building: '<path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-5h6v5M9 9h.01M15 9h.01M9 12h.01M15 12h.01"/>',
+    filter: '<path d="M4 5h16l-6 7.5V19l-4-2v-4.5z"/>', // RESP-1.3: nút "Lọc (n)" điện thoại
     clipboard: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 9h6M9 13h6M9 17h3"/>',
     calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/>',
     utensils: '<path d="M7 3v7M4 3v4a3 3 0 0 0 6 0V3M7 10v11M17 3c-2 3-2 7 0 9h3V3M18 12v9"/>',
@@ -155,6 +156,8 @@
     // UI-6.10 (D-88): cột còn lộ tên kỹ thuật khi quét mọi màn (i18n-kpi-report.md)
     AggregationCode: 'Cách tổng hợp', ApprovalRequestId: 'Yêu cầu duyệt', ApprovalRequestNo: 'Số yêu cầu duyệt', BotUsername: 'Tên bot', CanonicalValue: 'Giá trị chuẩn', CleaningBatchId: 'Mẻ vệ sinh', CurrentShiftAssignmentId: 'Ca hiện tại', DataTarget: 'Đích dữ liệu', Days: 'Số ngày', DetectedAt: 'Phát hiện lúc', DistanceMeters: 'Khoảng cách (m)', EmployeeCode: 'Mã nhân viên', EnvironmentCode: 'Môi trường', FieldName: 'Trường dữ liệu', FullNameEN: 'Tên đầy đủ (tiếng Anh)', NameEN: 'Tên tiếng Anh', Icon: 'Biểu tượng', IsDefault: 'Mặc định', IsValid: 'Hợp lệ', LastTokenRotatedAt: 'Đổi khóa gần nhất', LeaveTypeName: 'Loại nghỉ', LegacyValue: 'Giá trị cũ', MaxStock: 'Tồn tối đa', MinStock: 'Tồn tối thiểu', MigrationCode: 'Đợt chuyển dữ liệu', OwnerUserId: 'Người phụ trách', ProposedAssignment: 'Ca đề nghị', ProposedShiftAssignmentId: 'Ca đề nghị', RecordId: 'Bản ghi', RequesterEmployeeId: 'Người xin đổi', RequesterName: 'Người xin đổi', ShiftAssignmentId: 'Phân ca', ShortName: 'Tên ngắn', SwapType: 'Kiểu đổi ca', TargetAudience: 'Đối tượng nhận', TargetEmployeeId: 'Người nhận đổi', TargetName: 'Người nhận đổi', UserId: 'Tài khoản', WebhookPath: 'Đường dẫn webhook', MetaLink: 'Đường dẫn', CodeName: 'Mã – tên', TestDemoId: 'Bản ghi thử',
   }).forEach(([k, v]) => { if (!UTIL.LABEL[k]) UTIL.LABEL[k] = v; });
+  UTIL.LABEL.FormulaDescription = 'Diễn giải công thức'; // RESP-1.6 (D-88): trước hiện "Formula Description"
+  UTIL.LABEL.WorkstationKind = 'Loại trạm'; // ORG-LOC-1 (D-159 f): COOKING = Bàn nấu · ATTENDANCE = Điểm chấm công
   UTIL.LABEL.Icon = 'Biểu tượng'; // UI-6.10: ghi đè nhãn cũ "Icon"
   UTIL.colLabel = c => UTIL.LABEL[c] || c.replace(/([a-z])([A-Z])/g, '$1 $2');
   window.UTIL = UTIL;

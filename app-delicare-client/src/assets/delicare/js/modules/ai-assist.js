@@ -107,16 +107,21 @@
     push: (id, ...msgs) => { const d = load(), c = d.list.find(x => x.id === id); if (!c) return; c.msgs = [...c.msgs, ...msgs].slice(-40); c.at = nowIso(); if (!c.title) { const u = c.msgs.find(x => x.role === 'user'); if (u) c.title = String(u.content).slice(0, 80); } save(d); },
     patch: (id, corr, patch) => { const d = load(), c = d.list.find(x => x.id === id); if (!c) return; const m = c.msgs.find(x => x.corr === corr); if (m) Object.assign(m, patch); save(d); },
   };
-  /** Gửi 1 câu AI trong cuộc trò chuyện (dùng chung khung nổi / tab Chat). ctx = { channel, route, recordId, screenName, shown } → Promise khi có trả lời. */
+  /** Gửi 1 câu AI trong cuộc trò chuyện (dùng chung khung nổi / tab Chat). ctx = { channel, route, recordId, screenName, shown, inputMode } → Promise khi có trả lời.
+   *  AI-27 (D-160 c): inputMode = 'VOICE' khi câu hỏi có phần nói – tin hiện nhãn "🎤 nói", BE chỉ ghi nhật ký thống kê; Đọc to bật → đọc câu trả lời mới. */
   APP.agentSend = (convId, text, ctx = {}) => {
     const c = APP.agentConv.get(convId); if (!c) return Promise.resolve();
     const hist = c.msgs.filter(m => (m.role === 'user' || m.role === 'assistant') && !m.err).slice(-20).map(m => ({ role: m.role, content: m.content }));
-    APP.agentConv.push(convId, { role: 'user', content: ctx.shown || text, at: nowIso() });
-    return Store.act('Agent/Chat', { json: { agent: c.agent, message: text, history: hist, conv: convId, channel: ctx.channel || 'WEB', route: ctx.route || null, recordId: ctx.recordId || null, screenName: ctx.screenName || null }, quiet: true }).then(r => {
+    const voice = ctx.inputMode === 'VOICE';
+    APP.agentConv.push(convId, Object.assign({ role: 'user', content: ctx.shown || text, at: nowIso() }, voice ? { voice: true } : {}));
+    return Store.act('Agent/Chat', { json: { agent: c.agent, message: text, history: hist, conv: convId, channel: ctx.channel || 'WEB', route: ctx.route || null, recordId: ctx.recordId || null, screenName: ctx.screenName || null, inputMode: voice ? 'VOICE' : null }, quiet: true }).then(r => {
       const d = r.data || {};
       APP.agentConv.push(convId, r.ok ? { role: 'assistant', content: d.reply || '', corr: d.correlationId, res: d.result, ms: d.ms, at: nowIso() } : { role: 'assistant', err: true, content: '⚠ ' + (r.message || 'Trợ lý không phản hồi'), at: nowIso() });
+      if (r.ok && APP.voiceSpeakAnswer) APP.voiceSpeakAnswer(d.correlationId, d.reply || '');
     });
   };
+  /** Tin người hỏi (khung nổi / tab Chat): nhãn nhỏ "🎤 nói" khi câu hỏi nhập bằng giọng nói (AI-27). */
+  APP.agentMe = (m, cls) => `<div class="${cls}">${esc(m.content)}${m.voice ? '<span class="vc-tag">🎤 nói</span>' : ''}</div>`;
 
   // ================= 3) Nút robot + khung trợ lý nổi =================
   const W_KEY = 'dc-assist-w', CUR_KEY = 'dc-assist-conv';
@@ -144,6 +149,10 @@
     if (root && root.isConnected) return root;
     root = document.createElement('div'); root.id = 'dcAssist'; root.className = 'as-root';
     document.body.appendChild(root);
+    // RESP-1.6: khung Trợ lý nội bộ chỉ thuộc trang quản trị – sang cổng khách lẻ / trang khác (cùng tài liệu, đổi #) thì ẩn, quay lại thì hiện.
+    const inAdmin = () => location.hash === '#/quan-tri' || location.hash.startsWith('#/quan-tri/');
+    const sync = () => { root.style.display = inAdmin() ? '' : 'none'; };
+    window.addEventListener('hashchange', sync); sync();
     // Hộp thoại / ngăn chi tiết mở → tạm ẩn khung (không che nút Lưu); đóng → hiện lại.
     new MutationObserver(() => { const dlg = !!document.querySelector('.modal.overlay, .drawer-wrap'); if (dlg !== S.hidden) { S.hidden = dlg; root.classList.toggle('as-dlg', dlg); } }).observe(document.body, { childList: true });
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.open && !document.querySelector('.modal.overlay, .drawer-wrap')) { e.stopPropagation(); close(); } });
@@ -152,7 +161,7 @@
   }
   const FAB_SVG = '<svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><line x1="20" y1="3" x2="20" y2="9" stroke="#4F6B1F" stroke-width="2"/><circle cx="20" cy="3" r="2.5" fill="#4F6B1F"/><rect x="7" y="9" width="26" height="22" rx="9" fill="#fff" stroke="#4F6B1F" stroke-width="2"/><rect x="11" y="14" width="18" height="10" rx="5" fill="#1F2A1A"/><path class="as-eye" d="M14 19.5q2-2.5 4 0M22 19.5q2-2.5 4 0" stroke="#9AA391" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
   const fabHtml = () => { const n = (S.info && S.info.attention) || 0; return `<button type="button" class="as-fab" id="asFab" aria-label="Hỏi trợ lý${n ? ' – ' + n + ' việc cần chú ý' : ''}">${FAB_SVG}${n ? `<span class="as-badge">${n > 99 ? '99+' : n}</span>` : ''}<span class="as-tip">Hỏi trợ lý${n ? ' · ' + n + ' việc cần chú ý' : ''}</span></button>`; };
-  function close() { S.open = false; draw(); }
+  function close() { S.open = false; if (APP.voiceStop) APP.voiceStop(); draw(); }
   function ensureConv() {
     let c = S.conv && APP.agentConv.get(S.conv);
     if (!c || c.agent !== S.agent) { c = APP.agentConv.get(ssGet(CUR_KEY)); if (!c || c.agent !== S.agent) c = APP.agentConv.latest(S.agent); if (!c) c = APP.agentConv.create(S.agent); }
@@ -163,11 +172,11 @@
     if (onChatTab()) { root.innerHTML = ''; return; }
     if (!S.open) { root.innerHTML = fabHtml(); root.querySelector('#asFab').onclick = () => { S.open = true; if (!S.picked) S.agent = APP.agentForRoute(APP.current); draw(); }; return; }
     const a = agentOf(S.agent), c = ensureConv(), w = clampW(lsGet(W_KEY));
-    const msgs = c.msgs.map(m => m.role === 'user' ? `<div class="as-me">${esc(m.content)}</div>` : m.role === 'assistant' ? APP.agentAnswer(m, { name: a.short || a.name, color: a.color }) : '').join('');
+    const msgs = c.msgs.map(m => m.role === 'user' ? APP.agentMe(m, 'as-me') : m.role === 'assistant' ? APP.agentAnswer(m, { name: a.short || a.name, color: a.color }) : '').join('');
     root.innerHTML = `${fabHtml()}<section class="as-panel" role="dialog" aria-label="Trợ lý – ${esc(a.name)}" style="width:${w}px"><div class="as-grip" id="asGrip" title="Kéo để đổi độ rộng (420 px – 50 % màn hình)"></div>
       <div class="as-h">${APP.agentRobot ? APP.agentRobot(a.color, true, 36, true) : ''}<div class="as-ht"><b class="ell">${esc(a.name)}</b><div class="small muted ell">● đang hoạt động · <span id="asW">${w}</span> px · kéo mép trái để mở rộng</div></div>
         <select class="select as-sel" id="asAg" aria-label="Chọn agent">${agents().map(x => `<option value="${esc(x.code)}" ${x.code === a.code ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
-        <button type="button" class="btn sm" id="asNew" title="Cuộc trò chuyện mới">＋</button><button type="button" class="btn sm" id="asMax" title="Mở rộng – sang Trung tâm Agent › Chat (giữ hội thoại)" aria-label="Mở rộng">⤢</button><button type="button" class="btn sm" id="asX" title="Đóng (Esc) – giữ hội thoại" aria-label="Đóng">✕</button></div>
+        ${APP.voiceSpeakBtn ? APP.voiceSpeakBtn('asSpk') : ''}<button type="button" class="btn sm" id="asNew" title="Cuộc trò chuyện mới">＋</button><button type="button" class="btn sm" id="asMax" title="Mở rộng – sang Trung tâm Agent › Chat (giữ hội thoại)" aria-label="Mở rộng">⤢</button><button type="button" class="btn sm" id="asX" title="Đóng (Esc) – giữ hội thoại" aria-label="Đóng">✕</button></div>
       <div class="as-b" id="asB"><div class="aa-call c-tip as-ctx">📍 Đang xem: <b>${esc(screenName())}</b>${recordId() ? ` · <span class="muted">${esc(recordId())}</span>` : ''} – hỏi về màn này, agent hiểu ngữ cảnh.</div>
         ${msgs || `<div class="muted small">Hỏi ${esc(a.short || a.name)} bằng lời – câu trả lời theo đúng quyền của anh / chị, có nguồn số liệu.</div>`}${S.waiting ? '<div class="aa-ans as-typing"><span></span><span></span><span></span></div>' : ''}</div>
       <form class="as-f" id="asF"><textarea class="input" id="asT" rows="1" maxlength="2000" placeholder="Hỏi ${esc(a.short || a.name)}… (Enter gửi)" aria-label="Câu hỏi"></textarea><button class="btn primary" type="submit" ${S.waiting ? 'disabled' : ''}>Gửi</button></form></section>`;
@@ -179,8 +188,12 @@
     root.querySelector('#asAg').onchange = e => { S.agent = e.target.value; S.picked = true; S.conv = null; draw(); };
     const ta = root.querySelector('#asT');
     ta.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); root.querySelector('#asF').requestSubmit(); } };
-    const send = text => { if (!text || S.waiting) return; S.waiting = true; const id = S.conv; const p = APP.agentSend(id, text, { channel: 'PANEL', route: APP.current, recordId: recordId(), screenName: screenName() }); draw(); p.then(() => { S.waiting = false; if (S.open) draw(); }); };
-    root.querySelector('#asF').onsubmit = e => { e.preventDefault(); send(ta.value.trim()); };
+    const fm = root.querySelector('#asF');
+    const vc = APP.voiceBind ? APP.voiceBind({ key: 'panel', form: fm, ta, onAuto: () => fm.requestSubmit() }) : null;
+    const send = (text, mode) => { if (!text || S.waiting) return; if (APP.voiceStop) APP.voiceStop(); S.waiting = true; const id = S.conv; const p = APP.agentSend(id, text, { channel: 'PANEL', route: APP.current, recordId: recordId(), screenName: screenName(), inputMode: mode }); draw(); p.then(() => { S.waiting = false; if (S.open) draw(); }); };
+    fm.onsubmit = e => { e.preventDefault(); const t = ta.value.trim(); if (!t || S.waiting) return; send(t, vc && vc.take() ? 'VOICE' : null); };
+    if (APP.voiceSpeakWire) APP.voiceSpeakWire(root, 'asSpk', () => { if (S.open) draw(); });
+    if (APP.voiceDecorate) APP.voiceDecorate(b);
     APP.agentWire(b, { onFollow: send, find: corr => (APP.agentConv.get(S.conv) || { msgs: [] }).msgs.find(m => m.corr === corr), onVote: (corr, vote) => { APP.agentConv.patch(S.conv, corr, { vote }); draw(); } });
     const grip = root.querySelector('#asGrip'), panel = root.querySelector('.as-panel');
     grip.onpointerdown = e => {

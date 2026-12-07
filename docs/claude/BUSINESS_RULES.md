@@ -124,6 +124,7 @@ Mọi giá trị số đặt trong `appsettings.json` → section `BusinessRules
 - Ra lệnh (`Release`, tự lập sau chốt qua Release, `SupplementForOrderAsync`): mỗi lệnh ghi `ProductionLineId` của món; mẻ chia theo `CapacityMealPerBatch` (N = ceil(suất ÷ công suất)), lịch ngược theo `MinutesPerBatch` của dây chuyền đó. `ProductionLineId` gửi lên chỉ dùng cho món chưa có dây chuyền; vẫn không có → 1 mẻ, `ProductionDefaultMinutesPerBatch` + cảnh báo "Món X (nhóm Y) chưa gán dây chuyền – nấu 1 mẻ". Lịch giữa các món trên cùng dây chuyền: giữ song song (GAP-PRD-07).
 - Gán: `DishCategory/AssignProductionLine` (nhiều nhóm, một giao dịch, quyền Sửa `prod-line`), `ProductionLine/SaveWithCategories` (form dây chuyền kèm nhóm, mã trống → DC-NNN), `DishCategory/Update` (không gửi `ProductionLineId` = giữ nguyên; Guid rỗng = bỏ gán). Dây chuyền Ngừng hoạt động không gán mới được.
 - Bàn nấu (`KitchenWorkstation`): không bắt buộc khi Start / Complete mẻ; giữ cho QR bàn nấu + ghi kèm checklist; tọa độ / bán kính không hiển thị (không dùng).
+- Điểm chấm công (ORG-LOC-1, D-159): `KitchenWorkstation.WorkstationKind` = `COOKING` (Bàn nấu – màn Dây chuyền bếp) | `ATTENDANCE` (Điểm chấm công – Công ty & đơn vị › tab Địa điểm). Chấm GPS / QR chỉ so với ATTENDANCE có tọa độ; chưa có điểm ATTENDANCE nào có tọa độ → tạm so mọi trạm có tọa độ + cảnh báo. Đặt vị trí: lat/lng đi cặp, trong VN (vĩ 8–23,5; kinh 102–117,5), lấy từ thiết bị thì sai số ≤ 50 m, bán kính 20–1.000 m; mã điểm tự sinh CC-nnn, khóa sau khi tạo; ghi AuditChange (nguồn: thiết bị ± m / dán tọa độ). Quyền: prod-line (Xem / Sửa) như ATT-QR-1.
 
 ### UI-6.24 (D-105) – Lệnh sản xuất chỉ sinh từ kế hoạch, tự đóng
 - Lệnh SX + mẻ chỉ sinh khi Ra lệnh kế hoạch (`ProductionPlan/Release`); thêm mới lệnh / mẻ / sản lượng / giữ chỗ / giá thành / chênh lệch bằng CRUD bị chặn với câu tiếng Việt chỉ đường làm. Ngoại lệ giữ nguyên: đơn chốt muộn (`SupplementForOrderAsync`), Nấu thêm (`ProductionBatch/CreateExtra`).
@@ -346,3 +347,10 @@ Không bảng mới – dựng từ `IntegrationLog` (`AppDelicare.Services/Impl
 - **Tình trạng agent:** Chưa bật (BotStatus) › **Có lỗi công cụ** (lỗi 24 giờ ≥ `Agent:AlertErrorCount`) › **Phản hồi chậm** (trung bình kỳ > `Agent:MonitorSlowSeconds`) › Hoạt động tốt.
 - **Cảnh báo IT:** lỗi ≥ `AlertErrorCount` (3) lượt trong `AlertErrorWindowMinutes` (60′) hoặc trung bình > `AlertSlowSeconds` (15 s) trong `AlertSlowWindowMinutes` (30′) với ≥ `AlertSlowMinTurns` (3) lượt → 1 tin bot Điều hành "🩺 Agent cần kiểm tra" (`AGENT_MONITOR_ALERT`) tới người có quyền **Thêm** `#/int-log` (FIN-IT). **1 lần / sự cố**: khóa agent + loại + cửa sổ thời gian; cửa sổ liền trước đã báo thì không báo lại (dòng `agent_monitor_alert`).
 - **Giao xử lý:** tạo ghi chú việc `98 Công việc/<agent>/` (hạn +7 ngày) – hiện ở Giao việc; quyền Sửa Giao việc; chỉ với câu người giao được xem.
+
+## 15. Trợ lý AI – hỏi bằng giọng nói + đọc to (AI-27, D-160)
+
+- Nhận giọng nói = Web Speech API của trình duyệt (vi-VN), chỉ chạy trên https / localhost; không thư viện, không máy chủ riêng. Hệ thống không ghi âm, không lưu âm thanh.
+- Chữ nói ra KHÔNG tự gửi (trừ tùy chọn cá nhân "Tự gửi khi nói xong", localStorage dc-voice-auto). Tự dừng khi im ~2 giây hoặc 60 giây.
+- Câu gửi có phần nói → Agent/Chat nhận inputMode = VOICE → chỉ thêm "in":"VOICE" vào JSON nhật ký lượt chat (IntegrationLog agent_chat) để thống kê; câu gõ chữ giữ nguyên dạng nhật ký cũ. Không thêm bảng / cột.
+- Đọc to = speechSynthesis giọng vi-VN của máy, mặc định tắt (localStorage dc-voice-read); chỉ đọc phần chữ chính (bỏ khối kpi / callout / sources / followups, bảng, link, Markdown, emoji); dừng khi bấm 🎤 / gửi câu mới / đóng khung. Máy không có giọng vi-VN → không có nút, hiện chú thích.

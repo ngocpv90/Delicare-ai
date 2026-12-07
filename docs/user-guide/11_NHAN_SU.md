@@ -8,7 +8,7 @@ updated: 2026-12-04
 ## 1. Bạn là ai
 
 - Nhóm quyền: **FIN-HR** (3.2 Nhân sự – trưởng phòng / chuyên viên). Nhóm này có quyền sửa mọi màn `hr-*`, `wf-*` và được cấp **quyền duyệt **Đơn xin nghỉ**, **Đơn đổi ca** (D-79) – duyệt ở màn **Phê duyệt** (sidebar, D-81) hoặc ngay trên `hr-leave` / `hr-swap`.
-- Mọi nhân viên có tài khoản web tự chấm công và lập đơn nghỉ / đổi ca ở màn **Việc của tôi** (`hr-my`, không cần quyền màn nào – xem 6.2).
+- Mọi nhân viên có tài khoản web tự chấm công và lập đơn nghỉ / đổi ca ở màn **Việc của tôi** (`hr-my`, không cần quyền màn nào – xem 6.2). Đơn **đang chờ duyệt** của chính mình có nút **Hủy đơn** ngay trong danh sách đơn nghỉ / đổi ca ở màn này (ghi lý do → Hủy đơn; RESP-1.4) – không cần quyền màn Nghỉ & đổi ca.
 - Bot: **Vận hành** (👥 Nhân sự: Ai chưa vào ca, chấm hộ; 👤 Cá nhân: chấm công, lịch ca, xin nghỉ, đổi ca). Trưởng phòng NS được cấp thêm bot **Điều hành**.
 
 ## 2. Màn hình được dùng
@@ -104,7 +104,7 @@ Mở **hồ sơ nhân viên** cả trang (← về danh sách). Ai xem được 
 - **Lọc:** tổ / đơn vị (gõ để tìm, cây cha → con), chức vụ, tìm tên / mã. Mở từ hồ sơ nhân viên (**Phân ca**) → chỉ hiện người đó (chip **Chỉ một nhân viên ✕**).
 - **Lưới:** dòng = nhân viên nhóm theo tổ; 7 cột ngày; cột **Tuần** = số ca / giờ công + cảnh báo cam khi ≥ 6 ca hoặc không có ngày nghỉ (chỉ cảnh báo). Ô: **nháp** viền đứt · **đã chốt** nền xanh · **✓** đã vào ca · **vắng** đỏ · **Phép** cam · **…** đơn nghỉ chờ duyệt · **⇄** đang có đơn đổi ca · viền cam = **đổi sau khi chốt** (chưa gửi). Rê chuột xem chi tiết.
 - **Dòng "Đã phân / cần"** dưới mỗi tổ: mỗi ngày từng ca "S 8/10" – đỏ khi thiếu, xanh khi đủ; tổ chưa cấu hình định biên chỉ hiện số đã phân.
-- **Tô ca:** chọn một nút ca (mã + giờ) hoặc **Bỏ ca**, rồi **bấm hoặc kéo** qua nhiều ô – mỗi ô một chạm, hệ thống lưu theo lô khi thả chuột / sau 1 giây; ô không đổi được (ngày đã qua, nghỉ phép đã duyệt, đã chấm công, đang đổi ca) trở lại như cũ và báo lý do. **Thôi tô** → bấm ô mở hộp chọn ca như trước.
+- **Tô ca:** chọn một nút ca (mã + giờ) hoặc **Bỏ ca**, rồi **bấm hoặc kéo** qua nhiều ô – mỗi ô một chạm, hệ thống lưu theo lô khi thả chuột / sau 1 giây; ô không đổi được (ngày đã qua, nghỉ phép đã duyệt, đã chấm công, đang đổi ca) trở lại như cũ và báo lý do. **Thôi tô** → bấm ô mở hộp chọn ca như trước. **Máy tính bảng (RESP-1.5):** chọn nút ca rồi **chạm và vuốt ngón tay** qua các ô để tô liền nhiều ô (nhấc tay là lưu); khi đang chọn nút tô, vuốt trên ô là tô chứ không cuộn – muốn cuộn lưới thì vuốt ở cột tên / tiêu đề ngày hoặc bấm **Thôi tô**. Lưới vuốt ngang được, cột **Nhân viên** và tên tổ đứng yên.
 - **Sao chép tuần trước:** chép ca theo thứ sang tuần đang xem, **chỉ điền ô trống**; bỏ qua ngày đã qua, nghỉ phép, người đã nghỉ việc (liệt kê ô bỏ qua). Chạy lại không tạo thêm.
 - **Phân ca hàng loạt:** chọn ca, khoảng ngày (mặc định tuần đang xem từ hôm nay), thứ không phân; chọn người nhanh **Cả tổ …** / **Tất cả <chức vụ>** + ô tìm. Ô đã có ca / ngày phép giữ nguyên.
 - **Chốt & gửi lịch:** ca nháp → đã chốt, mỗi người nhận lịch qua bot. Sau khi chốt mà sửa / bỏ ô → ô viền cam, nút đổi thành **Gửi N thay đổi**: mỗi người một tin "🔁 Lịch ca của bạn thay đổi" (ca cũ → ca mới / đã hủy ca); bấm lại không gửi trùng.
@@ -130,10 +130,18 @@ Mỗi trạm (cổng, bếp, kho… – danh mục **Trạm bếp**) có **1 t�
 - **Vị trí**: điện thoại lấy vị trí ngay khi mở (chờ tối đa 10 giây). Trong bán kính trạm → hợp lệ; ngoài bán kính → như chấm GPS (đánh dấu / chặn theo cấu hình). **Không lấy được vị trí** (tắt định vị / từ chối) → bấm **Thử lấy vị trí lại**, hoặc vẫn bấm nút – lần chấm ghi **Thiếu vị trí**, chờ quản lý xác nhận ở màn Chấm công.
 - Chỉ tờ QR có **chữ ký** mới chấm được; gõ tay mã trạm không được nhận.
 
-**Quản lý in tờ QR** – màn **Trạm bếp** (`prod-line?tab=ws`) › nút **QR chấm công** (quyền theo màn Dây chuyền & bàn nấu: Xem = danh sách, Sửa = In tờ QR + In lại mã mới):
-- Bảng trạm: Mã · Tên · Khu vực · **Tọa độ** (Có · bán kính / **Chưa có tọa độ**) · **Lần in**. Trạm chưa có tọa độ không in được – mở trạm nhập Vĩ độ / Kinh độ / Bán kính trước.
+**Quản lý điểm chấm công và in tờ QR** – màn **Công ty & đơn vị › tab Địa điểm chấm công** (`adm-orgunit?tab=loc`, ORG-LOC-1 / D-159; quyền theo màn Dây chuyền & bàn nấu: Xem = danh sách, Sửa = thêm điểm, đặt vị trí, In tờ QR + In lại mã mới). Nút **QR chấm công** ở màn Dây chuyền bếp vẫn in được, nhưng thêm / đặt vị trí làm ở tab Địa điểm. Chấm công chỉ so với **điểm chấm công** – Bàn nấu không tính (chưa có điểm chấm công nào có vị trí thì tạm so với mọi trạm có vị trí và ghi cảnh báo).
+- Bảng điểm: Mã · Tên · **Vị trí** (Đã đặt · bán kính / **Chưa có vị trí**) · **Lần in**. Điểm chưa có vị trí không in được – bấm **Đặt vị trí** trước (mục 4.3b).
 - Tích trạm → **In tờ QR (n)** → tệp PDF, mỗi trạm 1 trang A5 (tên + mã trạm, QR lớn, 3 bước, "Bật định vị khi chấm", ngày in + lần in).
 - Tờ **mất / rách / bị chụp lại** → **In lại mã mới** → tờ cũ **hết hiệu lực ngay**, in và dán tờ mới (nhật ký ghi ai đổi lúc nào).
+
+### 4.3b Đặt vị trí điểm chấm công (ORG-LOC-1, D-159)
+Công ty & đơn vị › tab **Địa điểm chấm công** › **Đặt vị trí** (hoặc **Sửa vị trí**) ở dòng điểm. Có 2 cách:
+1. **Cách 1 – Đứng tại cổng, lấy vị trí của thiết bị** (nên dùng): mở màn này trên **điện thoại**, đứng ngay tại cổng, bấm **📍 Lấy vị trí hiện tại** (cho phép Vị trí khi trình duyệt hỏi; chờ tối đa 15 giây). Hiện tọa độ + **sai số ± m**. Sai số **trên 50 m** (máy tính bàn / laptop lấy vị trí theo mạng) → cảnh báo cam, **không cho Lưu** – lấy lại bằng điện thoại hoặc dùng Cách 2.
+2. **Cách 2 – Dán tọa độ hoặc link Google Maps:** dán `20.97154, 105.77702` hoặc link Google Maps dạng dài (có `@vĩ độ,kinh độ` hoặc `!3d…!4d…`). **Link rút gọn** (`maps.app.goo.gl`) không chứa tọa độ → mở link, **bấm giữ đúng điểm** trên Google Maps để hiện tọa độ, chép tọa độ đó rồi dán.
+- Chọn **bán kính**: 50 · 100 · 150 · 200 m hoặc **Khác…** (20 – 1.000 m). Bếp có tường bao: 50 – 100 m; khu rộng / nhiều cổng: 150 – 200 m.
+- Bấm **Lưu vị trí**. Nhật ký ghi ai đặt, lúc nào, bằng cách nào (thiết bị ± m / dán tọa độ). Tọa độ phải nằm trong lãnh thổ Việt Nam. Đổi vị trí **không cần in lại QR** (tờ cũ vẫn dùng được).
+- **Định vị chỉ chạy trên https** (hoặc localhost). Máy chạy thử UAT trong mạng nội bộ: mở `https://<IP máy UAT>:4443`; điện thoại cần cài **chứng chỉ gốc DeliCare UAT** một lần – tải và xem hướng dẫn tại `http://<IP máy UAT>:4480/` (Android: Cài đặt › Bảo mật › Cài chứng chỉ › Chứng chỉ CA; iPhone: cài hồ sơ rồi bật tin cậy ở Cài đặt chung › Giới thiệu › Cài đặt tin cậy chứng nhận).
 
 ### 4.4 Chấm công – `hr-attendance` (UI-6.38)
 Đầu màn: lọc **tổ / đơn vị** (gõ để tìm), nút **Xuất bảng công** (Excel tháng đang xem). 3 tab – nhân viên tự chấm ở **Việc của tôi** hoặc bot (không còn khối "Ca hôm nay của tôi" ở đây).
@@ -182,7 +190,11 @@ Mục "Đơn đổi ca" đã gộp vào đây (link cũ mở màn này, lọc Đ
 | Ngoài bán kính bếp: cách trạm … m (cho phép 150 m) | Đến đúng bếp rồi chấm; hoặc nhờ chấm hộ |
 | Mã QR không hợp lệ hoặc đã được thay – báo quản lý | Tờ đã được in lại / bị sửa – báo quản lý dán tờ mới |
 | Chấm công bằng QR cần quét tờ QR tại trạm (mã có chữ ký) | Quét đúng tờ dán ở trạm |
-| Trạm chưa có tọa độ – nhập vĩ độ / kinh độ + bán kính trước khi in mã QR | Sửa trạm, nhập tọa độ rồi in |
+| Điểm chưa có vị trí – mở Công ty & đơn vị › Địa điểm chấm công → Đặt vị trí trước khi in mã QR | Đặt vị trí (mục 4.3b) rồi in |
+| Sai số ± n m – … không lưu được vị trí này | Vị trí lấy từ máy tính / chỗ khuất – lấy lại bằng điện thoại tại cổng hoặc dán tọa độ |
+| Tọa độ nằm ngoài lãnh thổ Việt Nam | Dán nhầm thứ tự – vĩ độ (≈ 8 – 23) trước, kinh độ (≈ 102 – 117) sau |
+| Trình duyệt chỉ cho lấy vị trí khi mở bằng địa chỉ https | Mở hệ thống bằng https (UAT: cổng 4443) hoặc dùng Cách 2 |
+| Chưa có điểm chấm công nào có vị trí – đang so với mọi trạm có vị trí (cảnh báo khi chấm) | Quản trị đặt vị trí cho điểm chấm công |
 | Không có ca được phân để vào ca lúc này … – ca gần nhất …, vào ca được từ … | Chờ tới giờ, hoặc nhờ NS phân ca |
 | … đang ở ca … (đã vào ca, chưa ra ca) | Ra ca trước |
 | … chưa vào ca nào – không ra ca được | Vào ca trước |

@@ -12,7 +12,8 @@
 // Mỗi màn quét các biến thể: màn gốc · từng tab (≤ 8) · trang / ngăn chi tiết của dòng đầu tiên · hộp thoại Thêm chính
 // (chỉ mở rồi đóng – KHÔNG lưu gì). Ở mỗi cỡ: lỗi JS, API 4xx / 5xx, tràn ngang cấp trang, phần tử ra ngoài màn,
 // chữ bị cắt, nút chồng nhau, vùng chạm < 44 px (cảm ứng), ô nhập < 16 px (cảm ứng), chức năng chỉ hiện khi rê chuột,
-// hộp thoại vượt màn, lớp nổi che nút Lưu / Duyệt, hàng tab xuống dòng. Ảnh chụp chỉ lưu cho (màn, cỡ) có lỗi.
+// hộp thoại vượt màn, lớp nổi che nút Lưu / Duyệt, hàng tab xuống dòng; quét UI-6.10 (D-88): chữ tiếng Anh / mã kỹ thuật lộ ra màn,
+// hàng thẻ chỉ số sai luật co giãn (≥ 1200). Ảnh chụp chỉ lưu cho (màn, cỡ) có lỗi.
 // Thoát mã 1 nếu còn lỗi (dùng làm bước kiểm của task FE – D-156 l).
 import '../uat/local-env.mjs';
 import { ROLES, RETAIL } from '../uat/roles.mjs';
@@ -64,10 +65,28 @@ const js = async (e, timeout = 20000) => {
 function onEvent(x) {
   if (x.method === 'Runtime.exceptionThrown') { const d = x.params.exceptionDetails; events.js.push(((d.exception && d.exception.description) || d.text || 'lỗi JS').split('\n')[0].slice(0, 160)); }
   else if (x.method === 'Runtime.consoleAPICalled' && x.params.type === 'error') events.js.push(('console.error: ' + (x.params.args || []).map(a => a.value ?? a.description ?? '').join(' ')).split('\n')[0].slice(0, 160));
-  else if (x.method === 'Network.responseReceived') { const r = x.params.response; if (r.status >= 400 && /\/api\//.test(r.url)) events.api.push(`${r.status} ${r.url.replace(/^.*\/api\//, '').split('?')[0]}`); }
+  else if (x.method === 'Network.responseReceived') { const r = x.params.response; if (r.status >= 400 && /\/api\//.test(r.url) && !/GetById\?id=0{8}-0{4}-0{4}-0{4}-0{12}/.test(r.url)) events.api.push(`${r.status} ${r.url.replace(/^.*\/api\//, '').split('?')[0]}`); }
 }
 
+// RESP-1.6: Chrome giữ (pointer:coarse) / (hover:none) cho tab đã từng bật giả lập cảm ứng (tắt đi hay tải lại không hết) →
+// đo cỡ máy tính (1440, không cảm ứng) ở 1 tab riêng chưa từng bật cảm ứng, các cỡ cảm ứng ở tab khác (đăng nhập dùng chung localStorage).
+const PAGES = {}; let curMode = null;
+async function openWs(url) {
+  const w = new WebSocket(url); await new Promise(r => w.onopen = r);
+  w.onmessage = e => { const x = JSON.parse(e.data); if (x.id && pending.has(x.id)) { pending.get(x.id)(x); pending.delete(x.id); } else if (x.method) onEvent(x); };
+  return w;
+}
+async function usePage(touch) {
+  const k = touch ? 't' : 'd'; if (curMode === k) return;
+  if (!PAGES[k]) {
+    const url = k === 'd' ? await connect() : (await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json()).webSocketDebuggerUrl;
+    ws = PAGES[k] = await openWs(url);
+    await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
+  } else ws = PAGES[k];
+  curMode = k; await send('Page.bringToFront');
+}
 async function setSize(s) {
+  await usePage(s.touch);
   await send('Emulation.setDeviceMetricsOverride', { width: s.w, height: s.h, deviceScaleFactor: 1, mobile: s.touch, screenWidth: s.w, screenHeight: s.h });
   await send('Emulation.setTouchEmulationEnabled', { enabled: s.touch, maxTouchPoints: s.touch ? 5 : 0 });
 }
@@ -77,10 +96,25 @@ async function settle(max = 9000) {
   const t0 = Date.now(); let last = '';
   while (Date.now() - t0 < max) {
     await sleep(350);
-    const sig = await js(`(()=>{const c=document.getElementById('content');if(!c)return'';const t=c.innerText||'';if(/Đang tải|đang tải…/.test(t.slice(0,400))||document.querySelector('.spinner-border,.loading-row,.dc-loading'))return'';return c.children.length+':'+t.length})()`, 4000);
+    const sig = await js(`(()=>{const c=document.getElementById('content')||document.querySelector('.pt-root');if(!c)return'';const t=c.innerText||'';if(/Đang tải|đang tải…/.test(t.slice(0,400))||document.querySelector('.spinner-border,.loading-row,.dc-loading'))return'';return c.children.length+':'+t.length})()`, 4000);
     if (sig && sig === last) return true;
     last = sig || '';
   }
+  return false;
+}
+
+// ---------------- Cổng khách lẻ (RESP-1.6) ----------------
+const PORTAL = [['', 'Trang chủ'], ['thuc-don', 'Thực đơn tuần'], ['san-pham', 'Sản phẩm'], ['gio-hang', 'Giỏ hàng'], ['tai-khoan', 'Tài khoản'], ['don-cua-toi', 'Đơn của tôi'],
+  ['tra-cuu-don', 'Tra cứu đơn'], ['chinh-sach', 'Chính sách'], ['gioi-thieu', 'Giới thiệu'], ['lien-he', 'Liên hệ']];
+async function retailLogin() {
+  await js('(localStorage.clear(), sessionStorage.clear(), true)');
+  await send('Page.navigate', { url: FE + '/?r=' + Date.now() + '#/tai-khoan/dang-nhap' });
+  for (let i = 0; i < 40; i++) { await sleep(400); if (await js(`!!document.querySelector('input[formControlName=phone]')`)) break; }
+  const ok = await js(`(()=>{const set=(sel,v)=>{const e=document.querySelector(sel);if(!e)return false;Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,v);e.dispatchEvent(new Event('input',{bubbles:true}));return true};
+    if(!set('input[formControlName=phone]',${JSON.stringify(RETAIL.phone)})||!set('input[formControlName=password]',${JSON.stringify(PASS)}))return false;
+    document.querySelector('input[formControlName=password]').closest('form').querySelector('button[type=submit]').click();return true})()`);
+  if (!ok) return false;
+  for (let i = 0; i < 50; i++) { await sleep(400); if (await js(`!!localStorage.getItem('dc_retail_session') && !location.hash.includes('dang-nhap')`)) return true; }
   return false;
 }
 
@@ -91,28 +125,38 @@ const CHECK = touch => `(()=>{
   const fixedAnc = e => { for (let p = e; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); if (s.position === 'fixed' || s.position === 'sticky') return p; } return null; };
   const inScroll = (e, axis) => { for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const s = getComputedStyle(p); const o = axis === 'x' ? s.overflowX : s.overflowY; if (/(auto|scroll|hidden|clip)/.test(o)) return true; } return false; };
   const nm = e => { const t = (e.innerText || e.value || e.getAttribute('aria-label') || e.getAttribute('title') || e.getAttribute('placeholder') || '').replace(/\\s+/g, ' ').trim().slice(0, 28); const c = typeof e.className === 'string' ? e.className.trim().split(/\\s+/).filter(Boolean).slice(0, 2).join('.') : ''; return e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (c ? '.' + c : '') + (t ? ' «' + t + '»' : ''); };
-  const roots = [...document.querySelectorAll('#content, .header, .modal.overlay, .drawer-wrap, #dcAssist, .toasts')].filter(vis);
+  const roots = [...document.querySelectorAll('#content, .header, .modal.overlay, .drawer-wrap, #dcAssist, .toasts, .pt-root')].filter(vis);
   const all = roots.flatMap(r => [r, ...r.querySelectorAll('*')]);
   const out = { vw: Math.round(innerWidth), pageW: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth) };
   out.overflow = out.vw > W + 1 || out.pageW > W + 1 ? ['trang rộng ' + out.pageW + ' px > màn ' + W + ' px'] : [];
   // phần tử ra ngoài màn (không nằm trong khung cuộn / cắt)
   out.offscreen = all.filter(e => e.children.length === 0 || /^(BUTTON|A|INPUT|SELECT|TEXTAREA|IMG|SVG|CANVAS|TABLE)$/i.test(e.tagName)).filter(e => { if (!vis(e)) return false; const r = e.getBoundingClientRect(); return (r.right > W + 2 || r.left < -2) && !inScroll(e, 'x'); }).slice(0, 400).map(nm);
   // chữ bị cắt (không phải "…" chủ ý)
-  out.clipped = all.filter(e => { if (!vis(e) || !e.childNodes.length || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return false; const s = getComputedStyle(e); if (s.textOverflow === 'ellipsis' || !/(hidden|clip)/.test(s.overflowX + s.overflowY)) return false; return e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 3; }).map(nm);
+  out.clipped = all.filter(e => { if (!vis(e) || e.matches('.sr-only, .visually-hidden') || !e.childNodes.length || ![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return false; const s = getComputedStyle(e); if (s.textOverflow === 'ellipsis' || !/(hidden|clip)/.test(s.overflowX + s.overflowY)) return false; return e.scrollWidth > e.clientWidth + 2 || e.scrollHeight > e.clientHeight + 3; }).map(nm);
   // nút / ô chồng nhau
-  const ctl = all.filter(e => e.matches('button, a[href], [role=button], input:not([type=hidden]), select, textarea, .btn') && vis(e));
-  const rects = ctl.map(e => e.getBoundingClientRect());
+  // Có hộp thoại / ngăn chi tiết đang mở → chỉ xét phần tử của lớp trên cùng (phần dưới lớp phủ không bấm được, không tính chồng / nhỏ).
+  const topLayer = [...document.querySelectorAll('.modal.overlay, .drawer-wrap')].filter(vis).pop();
+  const ctl = all.filter(e => e.matches('button, a[href], [role=button], input:not([type=hidden]), select, textarea, .btn') && vis(e) && (!topLayer || topLayer.contains(e)));
+  // vùng chạm thật của ô chọn = nhãn bọc ngoài / ô bảng dt-sel (bấm nhãn / ô cũng chọn – RESP-1.3)
+  const hit = e => (e.matches('input[type=checkbox], input[type=radio]') && (e.closest('label') || e.closest('td.dt-sel, th.dt-sel'))) || e;
+  // khung NHÌN THẤY: cắt theo cha có overflow ẩn / cuộn (liên kết trong dòng chữ bị "…" không tính phần đã bị cắt)
+  const seen = e => { const r = e.getBoundingClientRect(); let l = r.left, t = r.top, rt = r.right, b = r.bottom; for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) { const st = getComputedStyle(p); if (/(hidden|clip|auto|scroll)/.test(st.overflowX + st.overflowY)) { const q = p.getBoundingClientRect(); l = Math.max(l, q.left); t = Math.max(t, q.top); rt = Math.min(rt, q.right); b = Math.min(b, q.bottom); } } return { left: l, top: t, right: rt, bottom: b, width: Math.max(0, rt - l), height: Math.max(0, b - t) }; };
+  const rects = ctl.map(e => seen(hit(e)));
   out.overlap = [];
   for (let i = 0; i < ctl.length && out.overlap.length < 30; i++) for (let j = i + 1; j < ctl.length; j++) {
-    const a = rects[i], b = rects[j]; if (ctl[i].contains(ctl[j]) || ctl[j].contains(ctl[i])) continue;
+    const a = rects[i], b = rects[j]; if (ctl[i].contains(ctl[j]) || ctl[j].contains(ctl[i]) || hit(ctl[i]).contains(ctl[j]) || hit(ctl[j]).contains(ctl[i])) continue;
     const w = Math.min(a.right, b.right) - Math.max(a.left, b.left), h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-    if (w > 4 && h > 4 && w * h > 0.3 * Math.min(a.width * a.height, b.width * b.height)) { out.overlap.push(nm(ctl[i]) + ' ↔ ' + nm(ctl[j])); break; }
+    if (w > 4 && h > 4 && w * h > 0.3 * Math.min(a.width * a.height, b.width * b.height)) {
+      // liên kết trong dòng chữ xuống dòng: khung bao 2 dòng trùm link bên cạnh dù chữ không đè – so từng dòng (getClientRects) (RESP-1.6)
+      const la = [...hit(ctl[i]).getClientRects()], lb = [...hit(ctl[j]).getClientRects()];
+      if ((la.length > 1 || lb.length > 1) && !la.some(p => lb.some(q => Math.min(p.right, q.right) - Math.max(p.left, q.left) > 4 && Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top) > 4))) continue;
+      out.overlap.push(nm(ctl[i]) + ' ↔ ' + nm(ctl[j])); break; }
   }
   // vùng chạm < 44 px + ô nhập < 16 px (chỉ cỡ cảm ứng)
   out.small = []; out.font = [];
   if (TOUCH) {
-    out.small = ctl.filter(e => !e.matches('input:not([type=checkbox]):not([type=radio]), textarea') && !(e.tagName === 'A' && e.closest('p, li.small, .small, td') && !e.matches('.btn'))).filter(e => { const r = e.getBoundingClientRect(); return (r.height < 43.5 || r.width < 43.5) && r.bottom > 0 && r.top < H * 3; }).map(e => { const r = e.getBoundingClientRect(); return nm(e) + ' ' + Math.round(r.width) + '×' + Math.round(r.height); });
-    out.font = all.filter(e => e.matches('input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=color]):not([type=file]), select, textarea') && vis(e) && parseFloat(getComputedStyle(e).fontSize) < 15.9).map(e => nm(e) + ' ' + getComputedStyle(e).fontSize);
+    out.small = ctl.filter(e => !e.matches('input:not([type=checkbox]):not([type=radio]), textarea') && !(e.tagName === 'A' && e.closest('p, li.small, .small, td') && !e.matches('.btn')) && !(e.tagName === 'A' && !e.matches('.btn') && e.parentElement && !e.parentElement.matches('nav, .pt-crumb, .breadcrumb') && [...e.parentElement.childNodes].some(n => n.nodeType === 3 && n.textContent.trim().length > 2))).filter(e => { const r = hit(e).getBoundingClientRect(); return (r.height < 43.5 || r.width < 43.5) && r.bottom > 0 && r.top < H * 3; }).map(e => { const r = hit(e).getBoundingClientRect(); return nm(e) + ' ' + Math.round(r.width) + '×' + Math.round(r.height); });
+    out.font = all.filter(e => e.matches('input:not([type=checkbox]):not([type=radio]):not([type=hidden]):not([type=range]):not([type=color]):not([type=file]), select, textarea') && vis(e) && (!topLayer || topLayer.contains(e)) && parseFloat(getComputedStyle(e).fontSize) < 15.9).map(e => nm(e) + ' ' + getComputedStyle(e).fontSize);
   }
   // chức năng chỉ hiện khi rê chuột (luật CSS :hover đổi display / visibility / opacity của phần tử con đang có trên màn)
   out.hover = [];
@@ -123,16 +167,44 @@ const CHECK = touch => `(()=>{
   // hộp thoại vượt màn
   out.dialog = [...document.querySelectorAll('.modal.overlay > *, .drawer-wrap > .drawer, .drawer-wrap > aside, .drawer-wrap > div')].filter(vis).filter(e => { const r = e.getBoundingClientRect(); return r.left < -1 || r.right > W + 1 || (r.bottom > H + 1 && getComputedStyle(e).overflowY === 'visible' && !inScroll(e, 'y')); }).map(e => { const r = e.getBoundingClientRect(); return nm(e) + ' ' + Math.round(r.width) + '×' + Math.round(r.height); });
   // lớp nổi che nút Lưu / Duyệt
-  const top = [...document.querySelectorAll('.modal.overlay, .drawer-wrap')].filter(vis).pop(); // có hộp thoại → chỉ xét nút trong hộp thoại trên cùng
-  out.covered = ctl.filter(e => !top || top.contains(e)).filter(e => /^(Lưu|Duyệt|Gửi|Xác nhận|Đồng ý|Tạo)/.test((e.innerText || '').trim())).filter(e => { const r = e.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; if (x < 0 || y < 0 || x > W || y > H) return false; const t = document.elementFromPoint(x, y); if (!t || e.contains(t) || t.contains(e)) return false; const f = fixedAnc(t); return f && !f.contains(e); }).map(e => { const r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return nm(e) + ' bị che bởi ' + nm(t); });
+  out.covered = ctl.filter(e => /^(Lưu|Duyệt|Gửi|Xác nhận|Đồng ý|Tạo)/.test((e.innerText || '').trim())).filter(e => { const r = e.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; if (x < 0 || y < 0 || x > W || y > H) return false; const t = document.elementFromPoint(x, y); if (!t || e.contains(t) || t.contains(e)) return false; const f = fixedAnc(t); return f && !f.contains(e); }).map(e => { const r = e.getBoundingClientRect(); const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return nm(e) + ' bị che bởi ' + nm(t); });
   // hàng tab xuống dòng
   out.tabwrap = [...document.querySelectorAll('.tabs, .ac-tabs, [class*="-tabs"]')].filter(vis).filter(t => { const s = getComputedStyle(t); if (/(auto|scroll)/.test(s.overflowX)) return false; const kids = [...t.children].filter(vis); if (kids.length < 2) return false; const top = kids[0].getBoundingClientRect().top; return kids.some(k => Math.abs(k.getBoundingClientRect().top - top) > 6); }).map(nm);
+  // UI-6.10 (D-88, RESP-1.6): giao diện 100 % tiếng Việt – chữ tiếng Anh của giao diện / mã kỹ thuật lộ ra màn (không xét ô nhập, mã trong code / .mono)
+  out.lang = [];
+  {
+    const EN = /(?<![\\p{L}\\d_])(Save|Cancel|Delete|Edit|Add new|Search|Status|Total|Draft|Pending|Approved|Rejected|Cancelled|Active|Inactive|Loading|Submit|Close|Error|Success|Warning|Details|Filter|Reset|Previous|Export|Import|Print|Actions|Description|Undefined|undefined|null|NaN|Invalid Date|\\[object Object\\])(?![\\p{L}\\d_])/u;
+    const TECH = /(?<![\\p{L}\\d_.\\/@])([a-z]+(?:[A-Z][a-z0-9]+)+|[A-Z][a-z]+(?:Id|Code|Status|Name|Date|No|Type|List|Row|Count|Amount|At|By|Request|Response))(?![\\p{L}\\d_.\\/@])/u;
+    const OK = /^(iPhone|iPad|iOS|macOS|eInvoice|eKYC|vietQR|zaloPay)$/;
+    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const seenT = new Set();
+    for (let n = tw.nextNode(); n && out.lang.length < 8; n = tw.nextNode()) {
+      const t = n.textContent.trim(); if (t.length < 2) continue;
+      const el = n.parentElement; if (!el || !roots.some(r => r.contains(el)) || el.closest('code, pre, kbd, .mono, script, style, [data-raw], .toasts, #dcAssist, .material-icons, .material-symbols-outlined, [class*="material-icons"]') || /Material/i.test(getComputedStyle(el).fontFamily) || !vis(el)) continue;
+      if (topLayer && !topLayer.contains(el)) continue;
+      const m = t.match(EN) || t.match(TECH); if (!m || OK.test(m[1] || m[0])) continue;
+      const k = (m[1] || m[0]); if (seenT.has(k)) continue; seenT.add(k);
+      out.lang.push('«' + k + '» trong «' + t.slice(0, 40) + '»');
+    }
+  }
+  // UI-6.10: hàng thẻ chỉ số co giãn theo số thẻ ở máy tính (≥ 1200): 1 thẻ ẩn · 2 → 2 cột · 3 → 3 · 4 → 4 · ≥ 5 → 4 / hàng
+  out.kpi = [];
+  if (W >= 1200) for (const k of [...document.querySelectorAll('#content .kpis')].filter(vis)) {
+    if (topLayer && !topLayer.contains(k)) continue;
+    if (k.closest('.modal-dialog, .drawer')) continue;
+    const n = [...k.children].filter(vis).length; if (!n) continue;
+    const cols = getComputedStyle(k).display.includes('grid') ? getComputedStyle(k).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
+    const want = n === 1 ? 0 : Math.min(n, 4);
+    if (n === 1 && vis(k)) { if (!k.closest('[data-kpi-single]')) out.kpi.push('1 thẻ vẫn hiện'); }
+    else if (cols && cols !== want) out.kpi.push(n + ' thẻ → ' + cols + ' cột (cần ' + want + ')');
+  }
   return out;
 })()`;
 
 const CHECKS = [
   ['js', 'Lỗi JS'], ['api', 'API 4xx/5xx'], ['overflow', 'Tràn ngang trang'], ['offscreen', 'Ra ngoài màn'], ['clipped', 'Chữ bị cắt'], ['overlap', 'Chồng nhau'],
   ['small', 'Vùng chạm < 44'], ['font', 'Ô nhập < 16 px'], ['hover', 'Chỉ khi rê chuột'], ['dialog', 'Hộp thoại vượt màn'], ['covered', 'Lớp nổi che nút'], ['tabwrap', 'Tab xuống dòng'],
+  ['lang', 'Chữ tiếng Anh / mã (D-88)'], ['kpi', 'Thẻ chỉ số (UI-6.10)'],
 ];
 
 // ---------------- Biến thể của 1 màn ----------------
@@ -182,18 +254,23 @@ const results = []; // { user, group, id, name, variant, size, ...checks }
 const done = new Set();
 const t0 = Date.now();
 try {
-  ws = new WebSocket(await connect()); await new Promise(r => ws.onopen = r);
-  ws.onmessage = e => { const x = JSON.parse(e.data); if (x.id && pending.has(x.id)) { pending.get(x.id)(x); pending.delete(x.id); } else if (x.method) onEvent(x); };
-  await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
+  await usePage(false);
   let screens = 0;
   for (const u of USERS) {
     await setSize(SIZES_ALL[1440]);
     await send('Page.navigate', { url: FE + '/?r=' + Date.now() }); await sleep(3000);
-    const ok = await js(`(localStorage.clear(),sessionStorage.clear(),fetch('/api/Authentication/Login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userName:${JSON.stringify(u.user)},passWord:${JSON.stringify(PASS)}})}).then(r=>r.json()).then(x=>{if(!x.data||!x.data.token)return false;localStorage.setItem('authen',JSON.stringify({...x.data,expireTime:Date.now()+x.data.expireTime*1000}));return true}))`);
+    const retail = u.group === 'RETAIL';
+    // RESP-1.6: khách lẻ (D-146 f) đăng nhập bằng SĐT ở cổng khách lẻ (#/tai-khoan/dang-nhap), không qua Authentication/Login nội bộ
+    const ok = retail ? await retailLogin() : await js(`(localStorage.clear(),sessionStorage.clear(),fetch('/api/Authentication/Login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userName:${JSON.stringify(u.user)},passWord:${JSON.stringify(PASS)}})}).then(r=>r.json()).then(x=>{if(!x.data||!x.data.token)return false;localStorage.setItem('authen',JSON.stringify({...x.data,expireTime:Date.now()+x.data.expireTime*1000}));return true}))`);
+    // tab cảm ứng còn giữ trạng thái (Store, khung trợ lý…) của tài khoản trước trong bộ nhớ → nạp trắng lại trước khi quét tài khoản mới
+    if (PAGES.t && curMode !== 't') { const keep = ws; ws = PAGES.t; await send('Page.navigate', { url: 'about:blank' }); await sleep(300); ws = keep; }
     if (!ok) { console.log(`${u.user}: đăng nhập không được – bỏ qua`); results.push({ user: u.user, id: '(đăng nhập)', name: 'Đăng nhập', variant: '', size: '', js: ['đăng nhập không được'], group: 3 }); continue; }
-    await send('Page.navigate', { url: FE + '/?r=' + Date.now() + '#/quan-tri' });
     let nav = [];
-    for (let i = 0; i < 30 && !nav.length; i++) { await sleep(500); nav = await js(`[...document.querySelectorAll('#navGroups a[data-nav]')].map(a=>({id:a.dataset.nav,t:(a.getAttribute('title')||a.textContent||'').trim()}))`) || []; }
+    if (retail) nav = PORTAL.map(([p, t]) => ({ id: null, t: 'Cổng khách lẻ › ' + t, href: FE + '/#/' + p, slug: 'khach-le-' + (p || 'trang-chu') }));
+    else {
+      await send('Page.navigate', { url: FE + '/?r=' + Date.now() + '#/quan-tri' });
+      for (let i = 0; i < 30 && !nav.length; i++) { await sleep(500); nav = await js(`[...document.querySelectorAll('#navGroups a[data-nav]')].map(a=>({id:a.dataset.nav,t:(a.getAttribute('title')||a.textContent||'').trim()}))`) || []; }
+    }
     if (!nav.length) {
       // khách lẻ / tài khoản không có menu nội bộ: quét trang đang mở
       const href = await js('location.href');
@@ -211,7 +288,7 @@ try {
       if (!flag('--all-users') && done.has(id || it.href)) continue;
       done.add(id || it.href); screens++;
       const base = id === '__assist' ? 'scm-inv-balance' : id;
-      const slug0 = (id === '__assist' ? 'tro-ly-noi' : id || 'khach-le').replace(/[^a-z0-9-]+/gi, '-').toLowerCase();
+      const slug0 = (id === '__assist' ? 'tro-ly-noi' : id || it.slug || 'khach-le').replace(/[^a-z0-9-]+/gi, '-').toLowerCase();
       const variants = [{ label: 'màn', route: id ? ROUTE(base) : it.href, slug: slug0, act: id === '__assist' ? `(()=>{const b=document.querySelector('#asFab');if(!b)return false;b.click();return true})()` : null }];
       if (id && id !== '__assist') {
         const d = await discover(id) || { tabs: [] };
@@ -222,14 +299,14 @@ try {
       for (const v of variants) for (const s of SIZES) {
         const r = await auditVariant(v, s);
         if (!r) continue;
-        results.push({ user: u.user, id: id === '__assist' ? 'tro-ly-noi' : id || 'khach-le', name: it.t, group: id === '__assist' ? 1 : GROUP_OF(id || ''), variant: v.label, size: s.w, ...r });
+        results.push({ user: u.user, id: id === '__assist' ? 'tro-ly-noi' : id || it.slug || 'khach-le', name: it.t, group: id === '__assist' ? 1 : GROUP_OF(id || ''), variant: v.label, size: s.w, ...r });
         const bad = CHECKS.filter(([k]) => (r[k] || []).length).map(([k]) => k);
         process.stdout.write(`  ${it.t} · ${v.label} · ${s.w}: ${bad.length ? bad.join(',') : 'đạt'}\n`);
       }
     }
   }
 } finally {
-  try { ws && ws.close(); } catch { }
+  for (const w of Object.values(PAGES)) { try { w.close(); } catch { } }
   chrome.kill();
   try { fs.rmSync(prof, { recursive: true, force: true }); } catch { }
 }

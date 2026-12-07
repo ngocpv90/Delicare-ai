@@ -150,6 +150,15 @@
   // bấm ô → 5 gợi ý (Enter lưu + sang ngày kế, Delete xóa, gõ để tìm) · ⋯ Điền cả hàng · Chép ngày · Gửi duyệt khóa khi còn đánh dấu.
   const mw = { week: '', data: null, key: '', tab: 'cal', closed: new Set(), focus: -1, hist: null };
   const MW_DOW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+  // RESP-1.5: khung chọn / đổi món luôn nằm trong màn – mở xuống nếu đủ chỗ (≥ 380 px hoặc nhiều hơn phía trên), không thì mở lên trên ô;
+  // cao tối đa = phần còn trống, cuộn trong khung; không tràn mép phải / trái (điện thoại, máy tính bảng dọc).
+  const mwTouch = () => matchMedia('(hover: none)').matches;
+  function mwPlace(pop, r, w) {
+    const below = innerHeight - r.bottom - 12, above = r.top - 12;
+    pop.style.left = (Math.max(8, Math.min(r.left, innerWidth - w - 8)) + scrollX) + 'px'; pop.style.maxWidth = 'calc(100vw - 16px)'; pop.style.overflowY = 'auto';
+    if (below >= 380 || below >= above) { pop.style.top = (r.bottom + scrollY + 4) + 'px'; pop.style.transform = ''; pop.style.maxHeight = below + 'px'; }
+    else { pop.style.top = (r.top + scrollY - 4) + 'px'; pop.style.transform = 'translateY(-100%)'; pop.style.maxHeight = above + 'px'; }
+  }
   const MW_FLAG = { EMPTY: ['mw-empty', 'Ô trống'], NO_RECIPE: ['mw-norec', 'Món chưa có công thức khóa'], DUPLICATE: ['mw-dup', 'Món chính trùng trong 7 ngày'] };
   const mwMonday = d => { const x = new Date(d + 'T00:00'); return U.addDays(d, -((x.getDay() + 6) % 7)); };
   const mwNum = v => v === null || v === undefined ? '–' : U.num(v);
@@ -259,10 +268,10 @@
     let di = di0;
     const pop = document.createElement('div'); pop.className = 'mw-pop';
     const r = anchor.getBoundingClientRect();
-    pop.style.top = (r.bottom + window.scrollY + 4) + 'px'; pop.style.left = Math.min(r.left + window.scrollX, window.innerWidth - 340) + 'px';
+    mwPlace(pop, r, 330);
     pop.innerHTML = `<div class="small muted mb">${fillRow ? 'Điền cả hàng – ' : ''}${esc(meal.mealName)} · ${opt.optionNo > 1 || meal.listOption.length > 1 ? 'LC ' + opt.optionNo + ' · ' : ''}${esc(row.categoryName || '')}${row.slot ? ' ' + (row.slot + 1) : ''}${fillRow ? '' : ' · ' + MW_DOW[di]}</div><input class="input" id="mwQ" placeholder="Gõ để tìm món khác…" autocomplete="off"><div id="mwList" class="mw-list"><div class="muted small">Đang gợi ý…</div></div>`;
     document.body.appendChild(pop);
-    const q = pop.querySelector('#mwQ'); q.focus();
+    const q = pop.querySelector('#mwQ'); if (!mwTouch()) q.focus(); // RESP-1.5: chạm mở khung không tự bật bàn phím (che danh sách gợi ý)
     let items = [], sel = 0, t = null;
     const close = () => { pop.remove(); document.removeEventListener('mousedown', outside, true); };
     const outside = e => { if (!pop.contains(e.target) && e.target !== anchor) close(); };
@@ -294,12 +303,12 @@
     const [mi, oi, ri, di] = anchor.dataset.mwc.split('|').map(Number), d = mw.data, meal = d.listMeal[mi], opt = meal.listOption[oi], row = opt.listRow[ri], cell = row.listCell[di];
     const pop = document.createElement('div'); pop.className = 'mw-pop';
     const r = anchor.getBoundingClientRect();
-    pop.style.top = (r.bottom + window.scrollY + 4) + 'px'; pop.style.left = Math.min(r.left + window.scrollX, window.innerWidth - 360) + 'px';
+    mwPlace(pop, r, 360);
     pop.innerHTML = `<div class="mb"><b>Đổi món ngày này</b><div class="small muted">${esc(meal.mealName)} · ${MW_DOW[di]} ${U.date(U.day(d.listDate[di])).slice(0, 5)} · đang là <b>${esc(cell.dishName || '')}</b> · áp cho mọi khách</div></div>
       <input class="input" id="mcQ" placeholder="Gõ để tìm món khác…" autocomplete="off"><div id="mcList" class="mw-list"><div class="muted small">Đang gợi ý…</div></div>
       <div class="field mt"><label>Lý do <span class="req">*</span></label><select class="select" id="mcR"><option value="">— Chọn —</option>${MW_REASON.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div>
       <input class="input mt" id="mcN" placeholder="Ghi chú (tùy chọn)" maxlength="300"><div id="mcImpact" class="small mt muted">Chọn món thay để xem ảnh hưởng</div>
-      <div class="row-flex mt" style="justify-content:flex-end"><button class="btn sm" id="mcX">Hủy</button><button class="btn sm primary" id="mcGo" disabled>Gửi</button></div>`;
+      <div class="row-flex mt mw-pop-acts" style="justify-content:flex-end"><button class="btn sm" id="mcX">Hủy</button><button class="btn sm primary" id="mcGo" disabled>Gửi</button></div>`;
     document.body.appendChild(pop);
     let items = [], sel = -1, t = null;
     const close = () => { pop.remove(); document.removeEventListener('mousedown', outside, true); };

@@ -1,7 +1,7 @@
 ---
 screens: [dash-exec, kpi-daily, cost-meal, dash-pl, ai-agents, ai-tasks, ai-schedule, crm-customer, crm-contract, crm-order, crm-reconciliation, acc-voucher, crm-billing, acc-amis-code, acc-amis-recon, acc-period, sal-retail-order, sal-retail-product, scm-po, scm-gr, scm-supplier-return, scm-issue, scm-inv-balance, scm-stockcount, prod-waste, log-execution, log-packaging-ledger, log-packaging-type, log-packaging-norm, hr-attendance, knowledge?folder=10, knowledge?folder=60, knowledge?folder=80, knowledge?folder=bod, knowledge?folder=05, knowledge?folder=15, knowledge?folder=20-hd, knowledge?folder=40-hd, knowledge?folder=60-ct, knowledge?folder=70-hs, kpi-monthly, flow-e2e, cost-actual, dash-exec?tab=pl]
 roles: [CEO, CEO-PMO, COO, FIN-ACC]
-updated: 2026-11-28
+updated: 2026-12-04
 ---
 # 13 – Ban điều hành (CEO, COO, PMO, Kế toán)
 
@@ -139,6 +139,10 @@ Không có chứng từ riêng; xem trạng thái chứng từ ở `91_PHU_LUC.m
 | KPI "Chưa có số" / "Thiếu dữ liệu" | Chưa làm mới hoặc thiếu dữ liệu nguồn – nhờ IT **Làm mới số liệu** |
 | Bấm nút sửa báo không có quyền | Ban điều hành chỉ xem; thao tác giao cho phòng ban |
 | Bấm **Duyệt** kế hoạch / thực đơn báo lỗi quyền | Chỉ CEO / COO có quyền Duyệt; kiểm tài khoản đúng nhóm |
+| Nhập sổ AMIS: tệp vào khối đỏ "Không có cột TK đối ứng…" | Đã xuất *Sổ cái* – xuất lại *Sổ chi tiết các tài khoản* (xem **Cách xuất từ AMIS ▾** / tệp mẫu) |
+| Nhập sổ AMIS: "Sổ TK … nhưng của tháng …" | Tệp khác tháng đang chọn – bấm **Đổi sang tháng …** hoặc xuất lại đúng kỳ |
+| Nhập sổ AMIS: sổ "Trùng sổ" | Cùng sổ có ở 2 tệp – chọn 1 tệp ở khối cam (không cộng hai lần) |
+| Không thấy *Nhập sổ AMIS* trong **Thao tác ▾** | Chỉ người có quyền Nhập mục Kết quả kinh doanh (Kế toán); người khác chỉ xem |
 
 ## 7. Trên bot Điều hành
 
@@ -197,9 +201,17 @@ Tab gồm 5 khối; màn 1440 thấy trọn 3 khối đầu không cần cuộn:
 ### Nhập sổ AMIS – số Chính thức (RPT-1.2)
 
 - **Ai:** Kế toán (FIN-ACC – quyền Nhập + Sửa mục Kết quả kinh doanh). CEO / COO / FIN-IT chỉ xem.
-- Tab **Kết quả kinh doanh** → **Thao tác ▾ › Nhập sổ AMIS** → chọn **cùng lúc** các tệp Excel xuất từ AMIS: *Sổ chi tiết các tài khoản* 511, 621, 622, 627, 641, 642, 711, 811 (mỗi tài khoản 1 tệp, giữ nguyên mẫu AMIS) + *Báo cáo tài chính* (sheet **B01-DN**) → **Nhập**. Tháng lấy từ dòng "Tháng 8 năm 2026" trong sổ; chứng từ khác tháng → báo lỗi, không ghi.
+- Tab **Kết quả kinh doanh** → **Thao tác ▾ › Nhập sổ AMIS** (RPT-3, D-155 – 04/12/2026). Hộp thoại một cột, đọc từ trên xuống:
+  1. **Ô chọn tháng** (mặc định tháng của tab) + thanh **n / 7 sổ bắt buộc**. Đổi tháng → bảng tải lại.
+  2. **Kéo thả** tệp Excel vào dải chọn tệp hoặc bấm **Chọn tệp…** – chọn **nhiều tệp một lần**; một tệp gộp nhiều TK (AMIS cho chọn nhiều TK khi xuất) được. Tệp được **kiểm ngay, chưa lưu**.
+  3. **Bảng 9 sổ** – 7 bắt buộc: TK 511, 621, 622, 627, 641, 642, **B01-DN**; nhóm *Nộp khi có phát sinh*: TK 711, 811. Mỗi sổ một hàng: **Còn thiếu** · **Không bắt buộc** · **✓ Đã nhập** (ngày · người · số dòng lần gần nhất, tên tệp) · **Sẽ nhập** · **Sẽ ghi đè** (đã có – rê chuột xem bản đang dùng) · **Trùng sổ**. Tệp chọn vào tự ghim vào đúng hàng sổ.
+  4. Khối đỏ **"Tệp không dùng được – sẽ bỏ qua"**: lỗi bằng lời (vd. *Không có cột "TK đối ứng" – có thể đã xuất "Sổ cái"*; *sheet không phải "B01-DN"*; *Sổ TK 811 nhưng của tháng 10/2026* – kèm nút **Đổi sang tháng 10/2026**). Nút **Bỏ** để bỏ tệp khỏi lần chọn.
+  5. Khối cam **"Trùng sổ – chọn 1 tệp"**: cùng một sổ có ở 2 tệp (vd. tệp gộp + tệp lẻ TK 627) → chọn 1 tệp, **không cộng hai lần**; chưa chọn thì sổ đó không nhập.
+  6. Nút **Nhập n sổ** – chỉ nhập sổ hợp lệ (tệp lỗi bỏ qua, không làm hỏng cả lần). Xong: dải xanh *Đã nhập n sổ tháng MM/yyyy · x dòng chưa phân loại khoản mục* + nút **Phân loại x dòng** (mở bảng quy tắc, mỗi dòng chưa phân loại có **+ Quy tắc** điền sẵn tài khoản + từ khóa) → **Xong – xem báo cáo** (đóng, vẽ lại tab).
+  - **Chưa biết xuất?** · **Cách xuất từ AMIS ▾** (2 bước: *Sổ chi tiết các tài khoản* theo kỳ tháng, chọn các TK, Xuất khẩu › Excel, giữ nguyên mẫu; *Bảng cân đối kế toán B01-DN* cùng kỳ) · **⬇ Tệp mẫu sổ chi tiết** · **⬇ Tệp mẫu B01-DN** – tệp mẫu đúng cấu trúc hệ thống đọc, **số giả ghi [MẪU]**. Hệ thống cần: dòng "Tài khoản: 627, Tháng 11 năm 2026", cột Ngày hạch toán / TK đối ứng / Phát sinh Nợ / Phát sinh Có, sheet "B01-DN" có Mã số / Số cuối kỳ / Số đầu kỳ. **Tên menu AMIS do Kế toán xác nhận**; IT sửa nội dung "Cách xuất" ở cấu hình `AmisImport:ExportSteps` / `AmisImport:Requirement` (không cần build).
+  - Điện thoại: mỗi sổ một thẻ, nút chính ghim đáy.
 - Cách tính (khớp báo cáo kế toán): Doanh thu = PS Có 511 · Giá vốn hàng bán = PS Nợ 621 + 622 + 627 · CP bán hàng & quản lý = PS Nợ 641 + 642 · Thu nhập / chi phí khác = 711 / 811 · bỏ bút toán kết chuyển (911, 154). Lợi nhuận gộp = DT − GVHB; Lợi nhuận thuần = LN gộp − CP bán hàng & quản lý; **Lợi nhuận trước thuế** = LN thuần + TN khác − CP khác. ROA / ROE **theo tháng** = LN trước thuế ÷ bình quân (đầu + cuối kỳ) tổng tài sản (mã 280) / vốn chủ sở hữu (mã 400).
-- **Nhập lại** cùng tháng = ghi đè số của các tài khoản có trong lần nhập (không nhân đôi); có thể nhập riêng 1 sổ để sửa.
+- **Nhập lại = cập nhật / thêm, không trùng (D-155 f):** khóa dữ liệu = (tháng, loại sổ). Mỗi chỉ tiêu đúng **một dòng** số: có rồi → cập nhật, chưa có → thêm; khoản mục của sổ không còn trong lần nhập mới → bỏ; chỉ tiêu suy ra (LN gộp, LN trước thuế, ROA / ROE…) tính lại. Danh sách dòng chưa phân loại của sổ đó được **thay**. Nhập lại bao nhiêu lần cũng như nhập một lần; nhập riêng 1 sổ (vd. TK 627) chỉ đổi số của sổ đó + chỉ tiêu suy ra. Hai người nhập cùng tháng cùng lúc → chạy lần lượt (khóa theo tháng). Job *Tạm tính* 23:30 dùng cùng luật.
 - **Số AMIS tháng**: xem các chỉ tiêu, chi tiết khoản mục từng tài khoản, **dòng chưa phân loại** (đang tính vào "khác").
 - **Quy tắc phân loại**: bảng *Tài khoản + từ khóa trong diễn giải (không dấu, nguyên từ, cách nhau |) hoặc TK đối ứng → khoản mục*; dòng sổ lấy quy tắc đầu tiên khớp. Kế toán thêm / sửa / xóa dòng → **Lưu quy tắc** → nhập lại sổ để phân loại lại.
 - Lớp **Tạm tính** được chụp hằng đêm 23:30 (job *Kết quả kinh doanh – số tạm tính*) để có lịch sử khi chưa có số AMIS.

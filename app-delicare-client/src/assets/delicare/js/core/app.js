@@ -167,13 +167,21 @@
     links.forEach(a => { const on = a.dataset.nav === key; a.classList.toggle('mm-active', on); a.parentElement.classList.toggle('mm-active', on); if (on) act = a; });
     document.querySelectorAll('#navGroups > li.dc-group').forEach(li => { const on = !!act && li.contains(act); li.classList.toggle('mm-active', on); if (on) openGroup(li, true); });
   }
-  // Kiểu sidebar theo bề rộng (giống main.component): đầy đủ / thu nhỏ (máy tính bảng) / phủ (điện thoại).
+  // RESP-1.2 (D-156 a, b): 2 mốc chung – máy tính ≥ 1200 menu trái đầy đủ; máy tính bảng + điện thoại (< 1200) menu thành
+  // NGĂN KÉO (nút ☰, phủ lên nội dung, chạm nền / chọn mục / Esc để đóng – body.dc-navdrawer, CSS app.css "Khung app").
+  // Chỉ đổi kiểu khi vượt mốc: bàn phím điện thoại bật lên (resize) không đóng ngăn kéo đang mở.
   const wrapEl = () => document.getElementById('main-wrapper');
+  let sideStyle = null;
   function syncSidebar() {
     const w = innerWidth, el = wrapEl(); if (!el) return;
-    const style = w <= 768 ? 'overlay' : w < 1200 ? 'mini' : 'full';
-    document.body.setAttribute('data-sidebar-style', style);
-    el.classList.toggle('menu-toggle', style === 'mini');
+    const style = w < 1200 ? 'overlay' : 'full';
+    if (style !== sideStyle) {
+      sideStyle = style;
+      document.body.setAttribute('data-sidebar-style', style);
+      document.body.classList.toggle('dc-navdrawer', style === 'overlay');
+      el.classList.remove('menu-toggle', 'iconhover-toggle');
+      const hb = el.querySelector('.nav-header .hamburger'); if (hb) hb.classList.remove('is-active');
+    }
     const cb = document.querySelector('.content-body'); if (cb) cb.style.minHeight = (innerHeight - 75) + 'px';
   }
   function updateCounts() {
@@ -282,7 +290,8 @@
     cand.filter(m => /decimal|int/.test(m.type) && !m.name.endsWith('Id')).slice(0, 2).forEach(push);
     cand.filter(m => !m.usage.startsWith('Trạng thái')).forEach(push);
     const s = cand.find(m => m.usage.startsWith('Trạng thái')); if (s) { if (out.length >= max) out.pop(); out.push(s); }
-    return out.map(m => ({ k: m.name, label: U.colLabel(m.name), num: /decimal|int/.test(m.type) && !m.name.endsWith('Id') && m.usage !== 'Trạng thái (badge + lọc)' }));
+    // RESP-1.3 (D-156 c): từ cột thứ 6 (trừ trạng thái) là cột phụ – ẩn ở máy tính bảng / điện thoại, xem đủ ở trang chi tiết.
+    return out.map((m, i) => ({ k: m.name, label: U.colLabel(m.name), num: /decimal|int/.test(m.type) && !m.name.endsWith('Id') && m.usage !== 'Trạng thái (badge + lọc)', minor: i >= 5 && !m.usage.startsWith('Trạng thái') }));
   };
   APP.nextStatus = (t, col, v) => { const d = Store.statusDef(t, col); if (!d || !d.flow) return null; /* FIX-1.5: định nghĩa trạng thái từ máy chủ có thể không có flow */ const flow = d.flow.split(';')[0]; const main = flow.split('→').map(s => s.trim().split('/')[0].trim()); const i = main.indexOf(v); return i >= 0 && i < main.length - 1 ? main[i + 1] : null; };
   // UI-6.10 (D-88 b): chỉ số mặc định của màn danh sách chung – Tổng bản ghi, trạng thái (tối đa 2 nhóm nhiều nhất), Thêm mới 30 ngày (CreatedDate),
@@ -309,7 +318,7 @@
     const ref = {}; APP._lastTbl = ref;
     const tbl = UI.table(el.querySelector('#gt'), {
       table: t, cols, rows: rowsFn, filters: fks, pageSize: 10, onRow: id => (opt.onRow ? opt.onRow(id) : APP.openDetail(t, id, f)),
-      actions: r => { const nx = sc && !LIVE() && APP.nextStatus(t, sc, r[sc]); return `<button class="btn xs" data-view="${r.Id}">${I('eye')}</button>${UI.readOnly(t) ? '' : ` <button class="btn xs" data-edit="${r.Id}" ${perm.edit === false ? 'disabled' : ''}>${I('edit')}</button>`}${nx && !opt.noTransit && !LIVE() ? ` <button class="btn xs" data-next="${r.Id}" data-to="${nx}" ${perm.edit === false ? 'disabled' : ''} title="${sc}: ${r[sc]} → ${nx}">→ ${esc(UI.statusVi(t, sc, nx))}</button>` : ''}${perm.del && !UI.readOnly(t) ? ` <button class="btn xs danger" data-del="${r.Id}">${I('trash')}</button>` : ''}`; },
+      actions: r => { const nx = sc && !LIVE() && APP.nextStatus(t, sc, r[sc]); return `<button class="btn xs" data-view="${r.Id}" title="Xem chi tiết">${I('eye')}</button>${UI.readOnly(t) ? '' : ` <button class="btn xs" data-edit="${r.Id}" title="Sửa" ${perm.edit === false ? 'disabled' : ''}>${I('edit')}</button>`}${nx && !opt.noTransit && !LIVE() ? ` <button class="btn xs" data-next="${r.Id}" data-to="${nx}" ${perm.edit === false ? 'disabled' : ''} title="${sc}: ${r[sc]} → ${nx}">→ ${esc(UI.statusVi(t, sc, nx))}</button>` : ''}${perm.del && !UI.readOnly(t) ? ` <button class="btn xs danger" data-del="${r.Id}" title="Xóa">${I('trash')}</button>` : ''}`; },
       after: tb => {
         tb.querySelectorAll('[data-view]').forEach(b => b.onclick = () => APP.openDetail(t, b.dataset.view, f));
         tb.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => UI.form(t, Store.get(t, b.dataset.edit), { title: f.name, onSave: () => APP.refresh() }));
@@ -551,7 +560,7 @@
     lateTimer = setTimeout(() => { if (!cycleActive && !Store.pendingCount() && !overlayOpen()) APP.refresh(); else updateCounts(); }, 120);
   });
   // ---------- Header controls ----------
-  function closeMobile() { if (document.body.getAttribute('data-sidebar-style') === 'overlay') { const el = wrapEl(); if (el) el.classList.remove('menu-toggle'); } }
+  function closeMobile() { if (document.body.getAttribute('data-sidebar-style') === 'overlay') { const el = wrapEl(); if (el) { el.classList.remove('menu-toggle'); const hb = el.querySelector('.nav-header .hamburger'); if (hb) hb.classList.remove('is-active'); } } }
   function setUserUi() {
     if (Store.hasHost) {
       const u = window.DC_HOST.user || {};
@@ -715,11 +724,15 @@
     const roleOrAccount = () => (Store.hasHost ? accountMenu() : chooseRole());
     document.body.classList.toggle('dc-live', Store.isLive);
     buildNav(); setUserUi();
-    // Khung W3CRM: nút hamburger thu gọn / mở menu (class menu-toggle), rê chuột vào menu thu nhỏ thì bung ra (iconhover-toggle).
+    // Khung W3CRM: nút hamburger thu gọn / mở menu (class menu-toggle; < 1200 = mở ngăn kéo), rê chuột vào menu thu nhỏ thì bung ra (iconhover-toggle, chỉ máy tính).
     syncSidebar(); onDoc(window, 'resize', syncSidebar);
     document.getElementById('collapseBtn').onclick = () => { const el = wrapEl(); el.classList.toggle('menu-toggle'); el.querySelector('.hamburger').classList.toggle('is-active', el.classList.contains('menu-toggle')); };
     const side = document.getElementById('sidebar');
-    side.onmouseover = () => wrapEl().classList.add('iconhover-toggle'); side.onmouseout = () => wrapEl().classList.remove('iconhover-toggle');
+    // Rê chuột bung menu thu nhỏ chỉ ở máy tính (menu đầy đủ đang thu gọn); ngăn kéo < 1200 không dùng rê chuột (D-156 e).
+    side.onmouseover = () => { if (sideStyle === 'full' && matchMedia('(hover:hover)').matches) wrapEl().classList.add('iconhover-toggle'); }; side.onmouseout = () => wrapEl().classList.remove('iconhover-toggle');
+    // Lớp nền của ngăn kéo: chạm ra ngoài để đóng.
+    const bd = document.createElement('div'); bd.className = 'dc-nav-backdrop'; bd.setAttribute('aria-hidden', 'true'); bd.onclick = closeMobile; wrapEl().appendChild(bd);
+    onDoc(document, 'keydown', ev => { if (ev.key === 'Escape' && sideStyle === 'overlay' && wrapEl().classList.contains('menu-toggle') && !document.querySelector('.modal.overlay, .drawer-wrap')) closeMobile(); });
     document.getElementById('brandLink').onclick = () => APP.go(APP.home());
     document.getElementById('branchSelect').onclick = chooseBranch;
     document.getElementById('notificationBtn').onclick = notifications; document.getElementById('helpBtn').onclick = help;

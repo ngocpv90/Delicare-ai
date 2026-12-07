@@ -320,35 +320,148 @@
     UI.modal({ title: 'Số AMIS tháng ' + esc(monthName(month)), size: 'lg', body: '<div id="rpAm" class="muted small">Đang tải…</div>', foot: '<button class="btn" data-close>Đóng</button>',
       onMount: m => Store.query('Dashboard/GetAmisMonth', { month }).then(x => { const b = m.querySelector('#rpAm'); if (b) b.innerHTML = x.ok && x.data ? monthBody(x.data) : esc(x.message || 'Không tải được'); }) });
   }
+  // ---------- RPT-3 (D-155): hộp thoại "Nhập sổ AMIS" – bảng 9 sổ của tháng, kiểm tệp trước khi nhập, tệp mẫu, nhập lại = cập nhật ----------
+  const BNM = k => (k === 'B01' ? 'B01-DN' : 'TK ' + k);
+  const dm = s => { const d = new Date(s); return isNaN(d) ? '' : String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
+  function monthOpts(cur) {
+    const out = [], d = new Date(); d.setDate(1);
+    for (let i = 0; i < 15; i++) { const v = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); out.push(v); d.setMonth(d.getMonth() - 1); }
+    if (cur && !out.includes(cur)) out.unshift(cur);
+    return out.map(v => `<option value="${v}" ${v === cur ? 'selected' : ''}>Tháng ${esc(mm(v))}</option>`).join('');
+  }
   function importAmis(month, done) {
-    UI.modal({ title: 'Nhập sổ AMIS', size: 'lg',
-      body: `<p class="small">Chọn cùng lúc các tệp Excel xuất từ AMIS: <b>Sổ chi tiết các tài khoản</b> 511, 621, 622, 627, 641, 642, 711, 811 (mỗi tài khoản 1 tệp, đúng mẫu AMIS – có dòng "Tài khoản: 627, Tháng 8 năm 2026") và <b>Báo cáo tài chính</b> (sheet B01-DN) để tính ROA / ROE. Tháng lấy từ sổ; nhập lại = ghi đè số của các tài khoản có trong lần nhập (không nhân đôi).</p>
-        <input type="file" class="input" id="rpFiles" multiple accept=".xlsx"><div id="rpRes" class="mt"></div>`,
-      foot: '<button class="btn" data-close>Đóng</button><button class="btn primary" id="rpGo">Nhập</button>',
-      onMount: m => {
-        m.querySelector('#rpGo').onclick = () => {
-          const files = [...m.querySelector('#rpFiles').files]; if (!files.length) { UI.toast('Chọn tệp sổ AMIS', 'warn'); return; }
-          const fd = new FormData(); files.forEach(f => fd.append('files', f));
-          const btn = m.querySelector('#rpGo'); btn.disabled = true; m.querySelector('#rpRes').innerHTML = '<div class="muted small">Đang nhập…</div>';
-          Store.act('Dashboard/ImportAmis', { json: fd }).then(x => {
-            btn.disabled = false;
-            if (!x.ok) { m.querySelector('#rpRes').innerHTML = `<div class="notice warn">${esc(x.message || 'Không nhập được')}</div>`; return; }
-            UI.toast(esc((x.res && x.res.responseMessage) || 'Đã nhập'), 'ok');
-            m.querySelector('#rpRes').innerHTML = monthBody(x.data || {}); done();
+    const st = { month, books: null, files: [], check: null, pick: {}, result: null, busy: false, how: false, err: '' };
+    UI.modal({ title: 'Nhập sổ AMIS',
+      body: `<div class="ai3"><div class="ai3-hd"><select class="select" id="ai3M" aria-label="Tháng">${monthOpts(month)}</select><div class="ai3-prog" id="ai3P"></div></div>
+        <div class="ai3-pick" id="ai3Drop"><div class="t"><b>Kéo thả tệp Excel xuất từ AMIS vào đây</b><br>Chọn nhiều tệp một lần · tệp được kiểm ngay, chưa lưu cho tới khi bấm Nhập</div><button class="btn" id="ai3Pick" type="button">Chọn tệp…</button><input type="file" id="ai3F" multiple accept=".xlsx" hidden></div>
+        <div class="ai3-help">Chưa biết xuất?<button class="ai3-ln" id="ai3How" type="button" aria-expanded="false">Cách xuất từ AMIS ▾</button><button class="ai3-ln" data-tpl="LEDGER" type="button">⬇ Tệp mẫu sổ chi tiết</button><button class="ai3-ln" data-tpl="B01" type="button">⬇ Tệp mẫu B01-DN</button></div>
+        <div class="ai3-howbox" id="ai3HowBox" hidden></div>
+        <div id="ai3X"></div>
+        <div class="ai3-tbl"><table><thead><tr><th>Sổ</th><th>Trạng thái</th><th>Tệp / nguồn</th><th class="n">Dòng</th></tr></thead><tbody id="ai3T"><tr><td colspan="4" class="muted small">Đang tải…</td></tr></tbody></table></div></div>`,
+      foot: '<span class="ai3-fs" id="ai3Fs"></span><span class="ai3-ft"><button class="btn" data-close>Đóng</button><button class="btn primary" id="ai3Go" disabled>Nhập</button></span>',
+      onMount: (m, close) => {
+        const $ = s => m.querySelector(s);
+        m.classList.add('ai3-dlg');
+        // Sổ → các tệp hợp lệ chứa sổ đó (tệp gộp nhiều TK ghim vào nhiều hàng).
+        const cand = () => {
+          const c = {};
+          ((st.check && st.check.listFile) || []).forEach(f => (f.listBook || []).forEach(b => { if (b.ok) (c[b.book] = c[b.book] || []).push({ index: f.index, file: f.fileName, rows: b.rows }); }));
+          return c;
+        };
+        const chosen = () => { const c = cand(), o = {}; Object.keys(c).forEach(k => { if (c[k].length === 1) o[k] = c[k][0]; else if (st.pick[k] !== undefined) o[k] = c[k].find(x => x.index === st.pick[k]); }); return o; };
+        const prev = k => (st.books && st.books.listBook.find(b => b.book === k)) || {};
+        const tag = (cls, t) => `<span class="ai3-tag t-${cls}">${t}</span>`;
+        const row = b => {
+          const k = b.book, c = cand()[k], ch = chosen()[k], done = st.result && (st.result.listResult || []).find(r => r.book === k && r.status === 'IMPORTED');
+          let s, src, n = '';
+          if (done) { s = tag('grn', '✓ Đã nhập'); src = `<span class="f">${esc(done.fileName || '')}</span> · vừa nhập`; n = done.rows; }
+          else if (c && !st.result) {
+            if (!ch) { s = tag('org', 'Trùng sổ'); src = `<span class="m">Có ở ${c.length} tệp – chọn 1 tệp bên trên</span>`; }
+            else if (b.status === 'IMPORTED') { s = tag('org', 'Sẽ ghi đè'); src = `<span class="f">${esc(ch.file)}</span><span class="m" title="${esc('Bản đang dùng: ' + (b.file || '') + ' · ' + (b.importedBy || '') + (b.rows != null ? ' · ' + b.rows + ' dòng' : ''))}"> · thay bản ${esc(dm(b.importedAt))}</span>`; n = ch.rows; }
+            else { s = tag('blu', 'Sẽ nhập'); src = `<span class="f">${esc(ch.file)}</span>`; n = ch.rows; }
+          }
+          else if (b.status === 'IMPORTED') { s = tag('grn', '✓ Đã nhập'); src = `${esc(dm(b.importedAt))}${b.importedBy ? ' · ' + esc(b.importedBy) : ''}${b.file ? `<div class="m">${esc(b.file)}</div>` : ''}`; n = b.rows; }
+          else { s = b.required ? tag('red', 'Còn thiếu') : tag('gry', 'Không bắt buộc'); src = `<span class="m">${b.required ? 'Chưa có' : 'Chỉ nộp khi tháng có phát sinh'}</span>`; }
+          return `<tr class="ai3-row"><td class="bk"><b>${esc(BNM(k))}</b> <span>${esc(b.name)}</span></td><td class="st">${s}</td><td class="src-c"><div class="ai3-src">${src}</div></td><td class="n">${n === null || n === undefined || n === '' ? (k === 'B01' && (done || c) ? '–' : '') : U.num(n)}</td></tr>`;
+        };
+        const draw = () => {
+          const B = st.books; if (!B) return;
+          const req = B.listBook.filter(b => b.required), opt = B.listBook.filter(b => !b.required), ch = chosen(), c = cand();
+          $('#ai3T').innerHTML = req.map(row).join('') + `<tr class="ai3-grp"><td colspan="4">Nộp khi có phát sinh</td></tr>` + opt.map(row).join('');
+          const has = b => b.status === 'IMPORTED' || (!st.result && ch[b.book]), ok = req.filter(has).length, old = req.filter(b => b.status === 'IMPORTED').length;
+          const pct = x => Math.round(x * 100 / Math.max(1, req.length));
+          $('#ai3P').innerHTML = `<span class="ai3-bar" aria-hidden="true"><i class="g" style="width:${pct(old)}%"></i><i class="b" style="width:${pct(ok - old)}%"></i></span><span><b>${ok} / ${req.length}</b> sổ bắt buộc ${!st.result && Object.keys(ch).length ? '(sau khi nhập)' : 'đã có'}</span>${B.periodLocked ? '<span class="ai3-lock">Kỳ đã khóa</span>' : ''}`;
+          // Khối trên bảng: kết quả · tệp không dùng được · trùng sổ.
+          let x = '';
+          if (st.err) x += `<div class="notice warn">${I('alert')}<div>${esc(st.err)}</div></div>`;
+          if (st.result) {
+            const imp = (st.result.listResult || []).filter(r => r.status === 'IMPORTED'), un = (st.result.listUnclassified || []).reduce((s, u) => s + (u.count || 0), 0);
+            x += `<div class="ai3-done"><span>Đã nhập <b>${imp.length} sổ</b> tháng ${esc(mm(st.month))}.${un ? ` <b>${U.num(un)} dòng</b> chưa phân loại khoản mục.` : ' Mọi dòng đã phân loại.'}</span>${un ? `<button class="btn sm" id="ai3Cls" type="button">Phân loại ${U.num(un)} dòng</button>` : ''}</div>`;
+          }
+          const bad = ((st.check && st.check.listFile) || []).filter(f => f.error);
+          if (bad.length && !st.result) x += `<div class="ai3-bad"><h4>${bad.length} tệp không dùng được – sẽ bỏ qua</h4>${bad.map(f => `<div class="it"><div><b>${esc(f.fileName)}</b><div class="m">${esc(f.error)}</div>${f.suggestMonth ? `<button class="ai3-ln" data-mon="${esc(f.suggestMonth)}" type="button">Đổi sang tháng ${esc(mm(f.suggestMonth))}</button>` : ''}</div><button class="btn sm" data-rm="${f.index}" type="button">Bỏ</button></div>`).join('')}</div>`;
+          const warn = ((st.check && st.check.listFile) || []).filter(f => !f.error && (f.warnings || []).length);
+          if (warn.length && !st.result) x += `<div class="small muted mt">${warn.map(f => `${esc(f.fileName)}: ${esc(f.warnings.join(' '))}`).join('<br>')}</div>`;
+          const dup = Object.keys(c).filter(k => c[k].length > 1);
+          if (dup.length && !st.result) x += `<div class="ai3-dup"><h4>Trùng sổ – chọn 1 tệp cho mỗi sổ (không cộng hai lần)</h4>${dup.map(k => `<div class="it" role="radiogroup" aria-label="${esc(BNM(k))}"><b>${esc(BNM(k))}</b>${c[k].map(o => `<label><input type="radio" name="ai3d${k}" value="${o.index}" ${st.pick[k] === o.index ? 'checked' : ''} data-dup="${k}"> ${esc(o.file)} <span class="muted">· ${o.rows != null ? U.num(o.rows) + ' dòng' : 'B01'}</span></label>`).join('')}</div>`).join('')}</div>`;
+          $('#ai3X').innerHTML = x;
+          // Chân: tóm tắt + nút chính.
+          const go = $('#ai3Go'), fs = $('#ai3Fs'), n = Object.keys(ch).length;
+          if (st.result) { go.textContent = 'Xong – xem báo cáo'; go.disabled = false; fs.textContent = ok === req.length ? `Đủ ${ok} / ${req.length} sổ bắt buộc.` : `Còn thiếu ${req.length - ok} sổ bắt buộc của tháng ${mm(st.month)}.`; }
+          else if (st.check) {
+            const nw = Object.keys(ch).filter(k => prev(k).status !== 'IMPORTED').length, ow = n - nw, valid = ((st.check.listFile) || []).filter(f => !f.error).length;
+            go.textContent = n ? `Nhập ${n} sổ` : 'Nhập'; go.disabled = !n || st.busy;
+            fs.innerHTML = `${valid} tệp hợp lệ · ${nw} sổ mới${ow ? `, ${ow} sổ ghi đè` : ''}${dup.some(k => !ch[k]) ? ' · còn sổ trùng chưa chọn tệp' : ''}`;
+          }
+          else { go.textContent = 'Nhập'; go.disabled = true; const miss = req.length - ok; fs.textContent = miss ? `Còn thiếu ${miss} sổ bắt buộc của tháng ${mm(st.month)}.` : `Đủ ${ok} / ${req.length} sổ bắt buộc.`; }
+          const how = $('#ai3HowBox');
+          if (how && !how.dataset.ok) { how.innerHTML = `<ol>${(B.exportSteps || []).map(s => `<li>${esc(s)}</li>`).join('')}</ol>${B.requirement ? `<div class="k">${esc(B.requirement)}</div>` : ''}`; how.dataset.ok = '1'; }
+        };
+        const loadBooks = () => Store.query('Dashboard/GetAmisBooks', { month: st.month }).then(x => { if (!m.isConnected) return; if (x.ok && x.data) { st.books = x.data; draw(); } else $('#ai3T').innerHTML = `<tr><td colspan="4">${esc(x.message || 'Không tải được danh sách sổ')}</td></tr>`; });
+        const fd = withPick => {
+          const f = new FormData(); f.append('month', st.month); st.files.forEach(x => f.append('files', x, x.name));
+          if (withPick) Object.entries(chosen()).forEach(([k, o]) => f.append('pick', k + ':' + o.index));
+          return f;
+        };
+        const check = () => {
+          st.result = null; st.err = '';
+          if (!st.files.length) { st.check = null; st.pick = {}; draw(); return; }
+          $('#ai3Fs').textContent = 'Đang kiểm tệp…'; $('#ai3Go').disabled = true;
+          Store.act('Dashboard/CheckAmisFiles', { json: fd(false), quiet: true }).then(x => {
+            if (!m.isConnected) return;
+            if (!x.ok) { st.check = null; st.err = x.message || 'Không kiểm được tệp'; draw(); return; }
+            st.check = x.data; const c = cand(); Object.keys(st.pick).forEach(k => { if (!c[k] || !c[k].some(o => o.index === st.pick[k])) delete st.pick[k]; }); draw();
           });
         };
+        const add = list => {
+          const xs = [...list].filter(f => /\.xlsx$/i.test(f.name));
+          if (xs.length < list.length) UI.toast('Chỉ nhận tệp Excel .xlsx xuất từ AMIS', 'warn');
+          xs.forEach(f => { if (!st.files.some(o => o.name === f.name && o.size === f.size)) st.files.push(f); });
+          if (xs.length) check();
+        };
+        const setMonth = v => { st.month = v; $('#ai3M').value = v; st.books = null; st.result = null; $('#ai3T').innerHTML = '<tr><td colspan="4" class="muted small">Đang tải…</td></tr>'; loadBooks().then(check); };
+        $('#ai3M').onchange = e => setMonth(e.target.value);
+        $('#ai3Pick').onclick = () => $('#ai3F').click();
+        $('#ai3F').onchange = e => { add(e.target.files); e.target.value = ''; };
+        const drop = $('#ai3Drop');
+        drop.ondragover = e => { e.preventDefault(); drop.classList.add('on'); };
+        drop.ondragleave = () => drop.classList.remove('on');
+        drop.ondrop = e => { e.preventDefault(); drop.classList.remove('on'); add(e.dataTransfer.files); };
+        $('#ai3How').onclick = () => { const h = $('#ai3HowBox'); h.hidden = !h.hidden; $('#ai3How').textContent = 'Cách xuất từ AMIS ' + (h.hidden ? '▾' : '▴'); $('#ai3How').setAttribute('aria-expanded', String(!h.hidden)); };
+        m.addEventListener('click', e => {
+          const t = e.target.closest('[data-tpl],[data-rm],[data-mon],#ai3Cls'); if (!t) return;
+          if (t.dataset.tpl) Store.download('Dashboard/GetAmisTemplate', { kind: t.dataset.tpl, month: st.month });
+          else if (t.dataset.rm !== undefined) { st.files.splice(+t.dataset.rm, 1); st.pick = {}; check(); }
+          else if (t.dataset.mon) setMonth(t.dataset.mon);
+          else if (t.id === 'ai3Cls') rulesEdit(st.result.listUnclassified || []);
+        });
+        m.addEventListener('change', e => { const r = e.target.closest('[data-dup]'); if (r) { st.pick[r.dataset.dup] = +r.value; draw(); const f = m.querySelector(`[data-dup="${r.dataset.dup}"][value="${r.value}"]`); if (f) f.focus(); } });
+        $('#ai3Go').onclick = () => {
+          if (st.result) { close(); return; }
+          st.busy = true; const go = $('#ai3Go'); go.disabled = true; go.textContent = 'Đang nhập…';
+          Store.act('Dashboard/ImportAmis', { json: fd(true) }).then(x => {
+            st.busy = false;
+            if (!m.isConnected) return;
+            if (!x.ok) { st.err = x.message || 'Không nhập được'; draw(); return; }
+            st.result = x.data || {}; st.files = []; st.check = null; st.pick = {};
+            UI.toast(esc((x.res && x.res.responseMessage) || 'Đã nhập'), 'ok');
+            loadBooks(); done();
+          });
+        };
+        loadBooks();
       } });
   }
-  function rulesEdit() {
+  const foldVi = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/ +/g, ' ').trim();
+  function rulesEdit(unclassified) {
     const canEdit = Store.perm('dash-pl').edit === true;
     Store.query('Dashboard/GetPlRules').then(x => {
       if (!x.ok) return;
-      const rows = (x.list || []).map(r => Object.assign({}, r));
+      const rows = (x.list || []).map(r => Object.assign({}, r)), un = Array.isArray(unclassified) ? unclassified : [];
       const tbl = () => `<div class="table-wrap" style="max-height:60vh"><table class="table dc-table"><thead><tr><th>TK</th><th>Từ khóa trong diễn giải (không dấu, cách nhau |)</th><th>hoặc TK đối ứng</th><th>Khoản mục</th>${canEdit ? '<th></th>' : ''}</tr></thead><tbody>${rows.map((r, i) => canEdit
         ? `<tr><td><select class="select" data-f="account" data-i="${i}">${Object.keys(ACC).map(a => `<option ${a === r.account ? 'selected' : ''}>${a}</option>`).join('')}</select></td><td><input class="input" data-f="keyword" data-i="${i}" value="${esc(r.keyword || '')}"></td><td><input class="input" style="width:90px" data-f="counter" data-i="${i}" value="${esc(r.counter || '')}"></td><td><input class="input" data-f="item" data-i="${i}" value="${esc(r.item || '')}"></td><td><button class="btn sm" data-del="${i}" aria-label="Xóa dòng">✕</button></td></tr>`
         : `<tr><td>${esc(r.account)}</td><td>${esc(r.keyword || '')}</td><td>${esc(r.counter || '')}</td><td>${esc(r.item)}</td></tr>`).join('')}</tbody></table></div>`;
       UI.modal({ title: 'Quy tắc phân loại khoản mục (sổ AMIS)', size: 'lg',
-        body: `<p class="small muted">Mỗi dòng sổ lấy quy tắc <b>đầu tiên</b> khớp: cùng tài khoản và (TK đối ứng bắt đầu bằng … hoặc diễn giải chứa nguyên từ / cụm từ). Không khớp → "khác / chưa phân loại". Sửa xong nhập lại sổ để phân loại lại.</p><div id="rpRt">${tbl()}</div>`,
+        body: `${un.length ? `<div class="ai3-un"><b>${un.length} nhóm dòng chưa phân loại</b> (vừa nhập) – bấm <b>+ Quy tắc</b> để thêm quy tắc gợi ý từ diễn giải, điền Khoản mục, lưu rồi nhập lại sổ.<div class="table-wrap" style="max-height:30vh"><table class="table dc-table"><thead><tr><th>TK</th><th>Diễn giải</th><th>TK đối ứng</th><th class="num">Dòng</th><th class="num">Số tiền</th>${canEdit ? '<th></th>' : ''}</tr></thead><tbody>${un.map((u, i) => `<tr><td>${esc(u.account)}</td><td>${esc(u.description || '')}</td><td>${esc(u.counterAccount || '')}</td><td class="num">${u.count}</td><td class="num">${U.num(Math.round(u.amount))}</td>${canEdit ? `<td><button class="btn sm" data-un="${i}" type="button">+ Quy tắc</button></td>` : ''}</tr>`).join('')}</tbody></table></div></div>` : ''}<p class="small muted">Mỗi dòng sổ lấy quy tắc <b>đầu tiên</b> khớp: cùng tài khoản và (TK đối ứng bắt đầu bằng … hoặc diễn giải chứa nguyên từ / cụm từ). Không khớp → "khác / chưa phân loại". Sửa xong nhập lại sổ để phân loại lại.</p><div id="rpRt">${tbl()}</div>`,
         foot: '<button class="btn" data-close>Đóng</button>' + (canEdit ? '<button class="btn" id="rpAdd">+ Thêm dòng</button><button class="btn primary" id="rpSave">Lưu quy tắc</button>' : ''),
         onMount: (m, close) => {
           const bind = () => {
@@ -357,6 +470,7 @@
           };
           bind(); if (!canEdit) return;
           m.querySelector('#rpAdd').onclick = () => { rows.unshift({ account: '621', keyword: '', counter: '', item: '' }); m.querySelector('#rpRt').innerHTML = tbl(); bind(); };
+          m.querySelectorAll('[data-un]').forEach(btn => { btn.onclick = () => { const u = un[+btn.dataset.un]; rows.unshift({ account: u.account, keyword: foldVi(u.description).split(' ').slice(0, 3).join(' '), counter: u.description ? '' : (u.counterAccount || ''), item: '' }); m.querySelector('#rpRt').innerHTML = tbl(); bind(); const f = m.querySelector('[data-f="item"][data-i="0"]'); if (f) f.focus(); btn.disabled = true; btn.textContent = 'Đã thêm'; }; });
           m.querySelector('#rpSave').onclick = () => Store.act('Dashboard/SavePlRules', { json: rows }).then(r => { if (r.ok) { UI.toast(esc((r.res && r.res.responseMessage) || 'Đã lưu'), 'ok'); close(); } });
         } });
     });

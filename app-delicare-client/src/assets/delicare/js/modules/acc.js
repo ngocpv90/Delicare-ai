@@ -102,8 +102,8 @@
     const imp = el.querySelector('#acImp'); if (imp) imp.onclick = () => importBox(rerender);
     const exp = el.querySelector('#acExp'); if (exp) exp.onclick = () => Store.download('AmisCatalog/ExportMissing');
     Store.query('AmisCatalog/GetMatch', { kind: st.kind }).then(x => {
-      if (!el.isConnected) return;
       const hd = el.querySelector('#acHead'), body = el.querySelector('#acBody');
+      if (!el.isConnected || !hd || !body) return; // RESP-1.6: màn đã đổi trước khi dữ liệu về
       if (!x.ok || !x.data) { hd.innerHTML = ''; body.innerHTML = `<div class="muted small">${esc(x.message || 'Không tải được danh mục')}</div>`; return; }
       const m = x.data, cnt = Object.fromEntries((m.listKind || []).map(k => [k.kind, k]));
       hd.innerHTML = kpis(m);

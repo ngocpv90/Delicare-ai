@@ -10,6 +10,19 @@
   };
   const CMAP = {}; Object.entries(COLOR).forEach(([c, s]) => s.split(' ').forEach(k => CMAP[k] = c));
   const UI = {};
+  // RESP-1.2 (D-156 d, g): bàn phím ảo trên điện thoại / máy tính bảng. --dc-vvh = chiều cao phần nhìn thấy (hộp thoại toàn màn co theo,
+  // chân nút Lưu luôn trên bàn phím); body.dc-kb khi bàn phím đang mở (CSS thu nút robot / thanh hàng loạt); ô đang nhập trong
+  // hộp thoại / ngăn chi tiết tự cuộn ra giữa.
+  if (window.visualViewport) {
+    const vv = window.visualViewport;
+    const sync = () => { document.documentElement.style.setProperty('--dc-vvh', Math.round(vv.height) + 'px'); document.body && document.body.classList.toggle('dc-kb', innerHeight - vv.height > 120); };
+    vv.addEventListener('resize', sync); sync();
+  }
+  document.addEventListener('focusin', e => {
+    const t = e.target;
+    if (!t || !t.matches || !t.matches('input, select, textarea') || !matchMedia('(pointer:coarse)').matches || !t.closest('.modal-body, .drawer-body')) return;
+    setTimeout(() => { try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) { /* trình duyệt cũ */ } }, 300);
+  });
   // D-88 (FIX-1.5 – bản đầu, UI-6.10 rà đủ): từ điển trạng thái dùng chung khi bảng / cột chưa có định nghĩa riêng – không in mã tiếng Anh.
   UI.STATUS_VI = {
     Active: 'Đang hoạt động', Inactive: 'Ngừng hoạt động', Draft: 'Nháp', Submitted: 'Đã gửi', Pending: 'Chờ xử lý', Approved: 'Đã duyệt', Rejected: 'Từ chối',
@@ -124,8 +137,8 @@
       const view = rows.slice((st.page - 1) * st.size, st.page * st.size);
       const filters = (cfg.filters || []).map(f => `<select class="select" data-f="${f.k}"><option value="">${f.label}: Tất cả</option>${f.options.map(o => `<option value="${esc(o.v)}" ${st.f[f.k] === String(o.v) ? 'selected' : ''}>${esc(o.l)}</option>`).join('')}</select>`).join('');
       el.innerHTML = `${cfg.toolbar === false ? '' : `<div class="toolbar"><input class="input search-in" placeholder="Tìm trong ${total} dòng…" value="${esc(st.q)}" data-q>${filters}<span class="grow"></span>${cfg.tools || ''}</div>`}
-      <div class="table-wrap table-responsive"><table class="table dc-table dt"><thead><tr>${cfg.cols.map(c => `<th class="${c.num ? 'num' : ''} ${c.nosort ? '' : 'sortable'}" data-sort="${c.k}">${c.label}${st.sort === c.k ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}${c.col !== false && cfg.table && Store.colmeta[cfg.table][c.col || c.k] ? `<small>${c.col || c.k}</small>` : ''}</th>`).join('')}${cfg.actions ? '<th></th>' : ''}</tr></thead>
-      <tbody>${view.length ? view.map(r => `<tr class="${cfg.onRow ? 'clickable' : ''}" data-row="${esc(r.Id)}">${cfg.cols.map(c => `<td class="${c.num ? 'num' : ''}">${c.render ? c.render(r) : (cfg.table ? UI.val(cfg.table, c.k, r[c.k], r) : esc(r[c.k]))}</td>`).join('')}${cfg.actions ? `<td class="actions">${cfg.actions(r)}</td>` : ''}</tr>`).join('') : `<tr><td colspan="${cfg.cols.length + 1}" class="empty">Không có dữ liệu phù hợp bộ lọc</td></tr>`}</tbody></table></div>
+      <div class="table-wrap table-responsive"><table class="table dc-table dt"><thead><tr>${cfg.cols.map(c => `<th class="${c.num ? 'num' : ''} ${c.nosort ? '' : 'sortable'}${c.minor ? ' dt-minor' : ''}" data-sort="${c.k}">${c.label}${st.sort === c.k ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}${c.col !== false && cfg.table && Store.colmeta[cfg.table][c.col || c.k] ? `<small>${c.col || c.k}</small>` : ''}</th>`).join('')}${cfg.actions ? '<th></th>' : ''}</tr></thead>
+      <tbody>${view.length ? view.map(r => `<tr class="${cfg.onRow ? 'clickable' : ''}" data-row="${esc(r.Id)}">${cfg.cols.map(c => `<td class="${c.num ? 'num' : ''}${c.minor ? ' dt-minor' : ''}">${c.render ? c.render(r) : (cfg.table ? UI.val(cfg.table, c.k, r[c.k], r) : esc(r[c.k]))}</td>`).join('')}${cfg.actions ? `<td class="actions">${cfg.actions(r)}</td>` : ''}</tr>`).join('') : `<tr><td colspan="${cfg.cols.length + 1}" class="empty">Không có dữ liệu phù hợp bộ lọc</td></tr>`}</tbody></table></div>
       ${cfg.pager === false ? '' : `<div class="pager"><span>Hiển thị ${total ? (st.page - 1) * st.size + 1 : 0}–${Math.min(st.page * st.size, total)} / ${total} dòng · <select class="select" data-size style="min-height:26px;padding:2px 6px">${[5, 10, 20, 50].map(s => `<option ${s === st.size ? 'selected' : ''}>${s}</option>`).join('')}</select> dòng/trang</span><span class="pages"><button data-pg="${st.page - 1}" ${st.page <= 1 ? 'disabled' : ''}>‹</button>${Array.from({ length: pages }, (_, i) => i + 1).filter(p => p === 1 || p === pages || Math.abs(p - st.page) <= 1).map((p, i, a) => (i && p - a[i - 1] > 1 ? '<span>…</span>' : '') + `<button data-pg="${p}" class="${p === st.page ? 'active' : ''}">${p}</button>`).join('')}<button data-pg="${st.page + 1}" ${st.page >= pages ? 'disabled' : ''}>›</button></span></div>`}`;
       const qi = el.querySelector('[data-q]'); if (qi) { qi.oninput = e => { st.q = e.target.value; st.page = 1; const pos = e.target.selectionStart; render(); const n = el.querySelector('[data-q]'); n.focus(); n.setSelectionRange(pos, pos); }; }
       el.querySelectorAll('[data-f]').forEach(s => s.onchange = e => { st.f[s.dataset.f] = e.target.value; st.page = 1; render(); });
@@ -693,14 +706,26 @@
     if (!spark && !horiz && sp.series.some(s => s.axis === 'right')) scales.y2 = Object.assign({}, valAxis, { position: 'right', min: undefined, max: undefined, grid: { display: false }, ticks: Object.assign({}, valAxis.ticks) });
     return { type: base || 'bar', data: { labels: sp.labels, datasets }, options: { responsive: true, maintainAspectRatio: false, indexAxis: horiz ? 'y' : 'x', animation: { duration: 300 }, font: { family }, interaction: { mode: 'index', intersect: false, axis: horiz ? 'y' : 'x' }, layout: { padding: spark ? 2 : { top: 4, right: 8 } }, scales, plugins: { legend, tooltip: spark ? Object.assign(tip, { displayColors: false }) : tip, dcBand: { band: sp.band } } }, plugins: [bandPlugin] };
   }
+  // RESP-1.3 (D-156 h): khung hẹp (< 520 px – điện thoại, cột hẹp) → chú giải xuống dưới giữa, trục bớt nhãn (≤ 4 mốc số, ≤ 6 nhãn);
+  // xoay màn / đổi cỡ → Chart.js tự co theo khung (responsive), hàm dưới tính lại chú giải + nhãn rồi vẽ lại không hiệu ứng.
+  const CH_ORIG = new Map();
+  const chartNarrow = fig => ((fig && fig.clientWidth) || innerWidth) < 520;
+  function chartOrig(id, o) { const lg = o.plugins && o.plugins.legend; CH_ORIG.set(id, { lp: lg && lg.position, la: lg && lg.align, lim: Object.fromEntries(Object.entries(o.scales || {}).map(([k, sc]) => [k, sc && sc.ticks ? sc.ticks.maxTicksLimit : undefined])) }); }
+  function respChart(id, o, narrow) {
+    const g = CH_ORIG.get(id); if (!g) return;
+    const lg = o.plugins && o.plugins.legend; if (lg) { lg.position = narrow ? 'bottom' : g.lp; lg.align = narrow ? 'center' : g.la; }
+    Object.entries(o.scales || {}).forEach(([k, sc]) => { if (!sc || !sc.ticks || sc.display === false) return; const l = g.lim[k]; sc.ticks.maxTicksLimit = narrow ? (l ? Math.min(l, 4) : 6) : l; });
+  }
+  let chartRz = 0;
+  addEventListener('resize', () => { clearTimeout(chartRz); chartRz = setTimeout(() => CH.live.forEach((ch, id) => { const fig = ch.canvas && ch.canvas.closest('figure'); if (!fig) return; const nw = chartNarrow(fig); if (String(nw) === fig.dataset.narrow) return; fig.dataset.narrow = nw; try { respChart(id, ch.options, nw); ch.update('none'); } catch (e) { console.warn('[UI.chart] resize', e); } }), 250); });
   // Gắn / hủy: quét khung biểu đồ mới gắn vào trang và biểu đồ đã rời trang.
   function chartScan() {
-    CH.live.forEach((ch, id) => { if (!ch.canvas || !ch.canvas.isConnected) { ch.destroy(); CH.live.delete(id); CH.cfg.delete(id); } });
+    CH.live.forEach((ch, id) => { if (!ch.canvas || !ch.canvas.isConnected) { ch.destroy(); CH.live.delete(id); CH.cfg.delete(id); CH_ORIG.delete(id); } });
     if (!window.Chart) return;
     document.querySelectorAll('figure.dc-chart[data-dcc]:not([data-on])').forEach(fig => {
       const id = fig.dataset.dcc, sp = CH.cfg.get(id), cv = fig.querySelector('canvas'); fig.setAttribute('data-on', '1');
       if (!sp || !cv) return;
-      try { CH.live.set(id, new window.Chart(cv, buildConfig(sp, fig))); } catch (err) { console.error('[UI.chart]', err); fig.querySelector('.dc-chart-box').innerHTML = '<div class="dc-chart-empty">Không vẽ được biểu đồ</div>'; }
+      try { const cfg = buildConfig(sp, fig); chartOrig(id, cfg.options); const nw = chartNarrow(fig); fig.dataset.narrow = nw; respChart(id, cfg.options, nw); CH.live.set(id, new window.Chart(cv, cfg)); } catch (err) { console.error('[UI.chart]', err); fig.querySelector('.dc-chart-box').innerHTML = '<div class="dc-chart-empty">Không vẽ được biểu đồ</div>'; }
     });
   }
   let chartTick = 0;
@@ -737,5 +762,135 @@
   };
   UI.gapNote = f => f && f.st !== 'MAPPED' && f.note ? `<div class="notice ${f.st === 'GAP' ? 'gap' : 'warn'}">${I('alert')}<div><b>${f.st === 'GAP' ? 'DATABASE GAP – chưa có bảng hỗ trợ' : 'PARTIAL – có bảng nhưng thiếu cột/quan hệ'} · BA/PO CONFIRM</b>${esc(f.note)}</div></div>` : (f && f.note ? `<div class="notice info">${I('database')}<div>${esc(f.note)}</div></div>` : '');
   UI.stepper = (steps, cur, failed) => `<div class="stepper">${steps.map((s, i) => `<div class="step ${i < cur ? 'done' : i === cur ? (failed ? 'fail' : 'current') : ''}"><div class="dot">${i < cur ? '✓' : i + 1}</div><div class="lbl">${s.l || s}</div>${s.s ? `<small>${s.s}</small>` : ''}</div>`).join('')}</div>`;
+  // ---------- RESP-1.3 (D-156 c, e, f): tăng cường dùng chung cho điện thoại / máy tính bảng ----------
+  // Chạy cho MỌI bảng / thanh lọc / phần đầu trang (UI.table, D.table, APP.genericList, bảng tự vẽ của module) – MutationObserver, không sửa từng màn.
+  // 1) Bảng .dt (dc-table): điện thoại < 768 = THẺ (cột chính = tiêu đề, cột 2 = dòng phụ, cột trạng thái = góc phải, còn lại "nhãn: giá trị");
+  //    bảng số / ma trận (≥ 4 cột số, tiêu đề 2 tầng, .matrix) = cuộn trong khung + cột đầu ghim. Cột có class dt-minor ẩn ở < 1200.
+  //    Bảng nhập liệu (ô nhập trong dòng) = thẻ nhãn: ô. Bảng không muốn thành thẻ: class no-card.
+  // 2) Ô thao tác trên dòng có ≥ 2 nút → gom vào ⋯ ở < 1200 (menu nổi, chạm ngoài để đóng). Nút chỉ có biểu tượng mang chữ từ title / data-*.
+  // 3) Phần đầu trang (.heading-actions): ≥ 2 nút phụ → điện thoại giữ nút chính, nút phụ vào ⋯ (D-80 d).
+  // 4) Thanh lọc (.toolbar của UI.table, .c360-filter của D.filterBar): ≥ 2 ô lọc → điện thoại thành nút "Lọc (n)" mở tấm trượt đáy.
+  // 5) Hàng tab cuộn ngang (CSS) + tab đang chọn tự cuộn vào giữa.
+  const RESP_MATRIX = '.mw-table, .fw-table, .pp2-tbl, #sfBody table';
+  const RESP_NO_CARD = '.no-card, .matrix, .dc-chart-table, .pp-table, .fw-table, .ow-grid, .cm-table, .qs-m, .ac-mon-t, .bb-tl';
+  const ACT_NAME = { view: 'Xem', edit: 'Sửa', del: 'Xóa', next: 'Chuyển trạng thái', print: 'In', copy: 'Sao chép', open: 'Mở' };
+  const cellLabel = th => [...th.childNodes].filter(n => n.nodeType === 3 || (n.nodeType === 1 && !n.matches('small, input, .sr-only'))).map(n => n.textContent).join('').replace(/[▲▼]/g, '').replace(/\s+/g, ' ').trim();
+  const onlyCheck = c => { const k = [...c.querySelectorAll('input, button, a, select, textarea')]; return k.length === 1 && k[0].matches('input[type=checkbox], input[type=radio]') && !c.textContent.trim(); };
+  function respTable(t) {
+    t.dataset.rc = '1';
+    // ô chỉ có 1 ô chọn (đầu dòng / chọn tất cả) → cả ô là vùng chạm – mọi bảng, kể cả bảng số / ma trận
+    t.querySelectorAll(':scope > thead > tr > th, :scope > tbody > tr > td').forEach(c => { if (onlyCheck(c)) c.classList.add('dt-sel'); });
+    // RESP-1.5: ma trận ngày × dòng của màn quản lý (Thực đơn tuần, Đăng ký suất tuần, Kế hoạch mua 7 ngày, Phân ca) – < 1200 vuốt ngang trong khung, cột đầu (tên dòng) đứng yên
+    if (t.matches(RESP_MATRIX)) { t.classList.add('dt-pin'); return; }
+    if (!t.matches('.dt, .dc-table')) return;
+    if (t.closest(RESP_NO_CARD) || t.matches(RESP_NO_CARD)) { if (t.matches('.matrix') || t.closest('.matrix')) t.classList.add('dt-pin'); return; }
+    const head = t.tHead, body = t.tBodies[0];
+    if (!head || !body || !head.rows.length) return;
+    const hr = head.rows[head.rows.length - 1], ths = [...hr.cells];
+    const nums = ths.filter(th => th.classList.contains('num')).length;
+    if (head.rows.length > 1 || ths.some(th => th.colSpan > 1) || nums >= 4) { t.classList.add('dt-pin'); return; }
+    const rows = [...body.rows].filter(r => r.cells.length === ths.length);
+    const labels = ths.map(cellLabel);
+    const form = rows.some(r => r.querySelector('td input:not([type=checkbox]):not([type=radio]):not([type=hidden]), td select, td textarea'));
+    const role = ths.map((th, i) => {
+      const cells = rows.map(r => r.cells[i]);
+      if (th.classList.contains('dt-minor')) return 'minor';
+      if ((th.querySelector('input[type=checkbox]') || !labels[i]) && cells.length && cells.every(onlyCheck)) return 'sel';
+      if (!labels[i] && cells.some(c => c.querySelector('button, a.btn, .btn'))) return 'act';
+      if (cells.length && cells.some(c => c.classList.contains('actions'))) return 'act';
+      return '';
+    });
+    if (!form) {
+      const st = ths.findIndex((th, i) => !role[i] && (/^(Trạng thái|Tình trạng|Kết quả)/i.test(labels[i]) || (rows.length && rows.filter(r => r.cells[i].querySelector('.badge')).length * 2 >= rows.length && i > 0)));
+      const free = role.map((r, i) => r ? -1 : i).filter(i => i >= 0 && i !== st);
+      if (free[0] !== undefined) role[free[0]] = 'ti';
+      if (free[1] !== undefined && !/^(Ngày|Số|Tổng|SL|Giá|Thành tiền)/i.test(labels[free[1]]) && !ths[free[1]].classList.contains('num')) role[free[1]] = 'sub';
+      if (st >= 0) role[st] = 'st';
+    }
+    t.classList.add('dt-card'); if (form) t.classList.add('dt-form');
+    // RESP-1.4: bảng nhập liệu nhiều cột (≥ 6) trong hộp thoại / ngăn chi tiết – máy tính bảng cũng thành thẻ 2 cột (vd. Nhận hàng: cột QC / ghi chú không bị đẩy khuất phải)
+    if (form && ths.length >= 6 && t.closest('.modal-content, .drawer')) t.classList.add('dt-tcard');
+    [...body.rows].forEach(r => {
+      if (r.cells.length !== ths.length) { [...r.cells].forEach(c => c.classList.add('dt-full')); return; }
+      [...r.cells].forEach((c, i) => {
+        if (labels[i] && !c.dataset.label) c.dataset.label = labels[i];
+        if (role[i]) c.classList.add('dt-' + role[i]);
+        if (role[i] === 'sel') r.classList.add('dt-hassel');
+      });
+    });
+    ths.forEach((th, i) => { if (role[i] === 'minor') hr.cells[i].classList.add('dt-minor'); if (role[i] === 'sel') th.classList.add('dt-sel'); });
+  }
+  // nút chỉ có biểu tượng → chữ cho menu ⋯
+  const btnName = b => b.getAttribute('title') || b.getAttribute('aria-label') || (Object.keys(ACT_NAME).find(k => b.hasAttribute('data-' + k)) ? ACT_NAME[Object.keys(ACT_NAME).find(k => b.hasAttribute('data-' + k))] : '');
+  function foldInto(box, items, cls) {
+    const menu = document.createElement('div'); menu.className = 'acts-menu'; menu.setAttribute('role', 'menu');
+    items.forEach(b => { if (!b.textContent.trim()) { const n = btnName(b); if (n) b.insertAdjacentHTML('beforeend', `<span class="acts-lb">${esc(n)}</span>`); } menu.appendChild(b); });
+    [...box.childNodes].forEach(n => { if (n.nodeType === 3 && !n.textContent.trim()) n.remove(); });
+    const more = document.createElement('button'); more.type = 'button'; more.className = 'btn more acts-more'; more.setAttribute('aria-label', 'Thao tác khác'); more.setAttribute('aria-haspopup', 'menu'); more.textContent = '⋯';
+    box.classList.add('acts-fold', cls); box.append(more, menu);
+  }
+  function respActs(td) {
+    td.dataset.rc = '1';
+    const items = [...td.children].filter(e => e.matches('button, a.btn, a[data-act], .btn') && !e.matches('.acts-more'));
+    if (items.length >= 2) foldInto(td, items, 'row-fold');
+  }
+  function respHead(h) {
+    const all = [...h.children].filter(e => e.matches('button, a.btn, .btn'));
+    const sec = all.filter(b => !b.matches('.primary, .orange, .btn-primary'));
+    if (sec.length < 2) return; // chưa đủ – nút thêm sau (Xuất Excel nạp muộn) thì lần quét sau gom
+    h.dataset.rc = '1'; foldInto(h, sec, 'hdr-fold');
+  }
+  const FILTER_CTL = 'select, input[type=date], input[type=month], input[type=week], input[type=time], input[type=number], input[type=datetime-local]';
+  function respFilter(bar) {
+    const ctls = [...bar.children].filter(e => e.matches(FILTER_CTL));
+    if (ctls.length < 2) { bar.dataset.rc = '1'; return; }
+    bar.dataset.rc = '1';
+    const move = [...bar.children].filter(e => e.matches(FILTER_CTL) || (e.matches('label, .small.muted, span.muted') && !e.querySelector('button')));
+    const sheet = document.createElement('div'); sheet.className = 'f-sheet';
+    sheet.innerHTML = '<div class="f-sheet-h"><b>Bộ lọc</b><button type="button" class="btn primary f-done">Xong</button></div><div class="f-sheet-b"></div>';
+    move[0].before(sheet); const sb = sheet.querySelector('.f-sheet-b'); move.forEach(e => sb.appendChild(e));
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'btn f-btn'; sheet.before(btn);
+    const count = () => { const n = ctls.filter(c => c.value && c.value !== c.dataset.def).length; btn.innerHTML = `${U.icon ? U.icon('filter') : ''} Lọc${n ? ` (${n})` : ''}`; btn.classList.toggle('on', !!n); };
+    ctls.forEach(c => { if (c.dataset.def === undefined) c.dataset.def = c.matches('select') ? (c.querySelector('option[value=""]') ? '' : (c.options[0] || {}).value || '') : (c.defaultValue || ''); });
+    count(); sheet.addEventListener('change', count);
+    const host = bar.parentElement;
+    const open = on => { bar.classList.toggle('f-open', on); if (host) host.dataset.fopen = on ? '1' : ''; };
+    btn.onclick = () => open(true); sheet.querySelector('.f-done').onclick = () => open(false);
+    bar.addEventListener('click', e => { if (e.target === bar && bar.classList.contains('f-open')) open(false); });
+    if (host && host.dataset.fopen === '1') open(true); // bảng vẽ lại sau khi đổi lọc → giữ tấm trượt mở
+  }
+  function respScan() {
+    document.querySelectorAll('#content table:not([data-rc]), .modal-content table:not([data-rc]), .drawer table:not([data-rc])').forEach(respTable);
+    document.querySelectorAll('td.actions:not([data-rc]), td.dt-act:not([data-rc])').forEach(respActs);
+    document.querySelectorAll('.heading-actions:not([data-rc])').forEach(respHead);
+    document.querySelectorAll('.toolbar:not([data-rc]), .c360-filter:not([data-rc])').forEach(respFilter);
+    document.querySelectorAll('.tabs, .c360-tabs, .ac-tabs, .apr-tabs, .mc-tabs, .rp-tabs').forEach(tb => {
+      const a = tb.querySelector('.active, .on, [aria-selected="true"]'); if (!a || tb._rcOn === a || tb.scrollWidth <= tb.clientWidth + 2) return;
+      tb._rcOn = a; const l = a.offsetLeft - (tb.clientWidth - a.offsetWidth) / 2; tb.scrollLeft = Math.max(0, l);
+    });
+  }
+  let respTick = 0;
+  new MutationObserver(() => { if (respTick) return; respTick = requestAnimationFrame(() => { respTick = 0; respScan(); }); }).observe(document.documentElement, { childList: true, subtree: true });
+  UI.respScan = respScan;
+  // menu ⋯: mở / đóng (pha bắt để không mở dòng / chi tiết phía sau); vị trí cố định theo nút (không bị khung cuộn của bảng cắt)
+  let actsAt = 0;
+  const closeActs = except => document.querySelectorAll('.acts-open').forEach(x => { if (x !== except) x.classList.remove('acts-open'); });
+  document.addEventListener('click', e => {
+    const m = e.target.closest && e.target.closest('.acts-more');
+    if (!m) { if (!(e.target.closest && e.target.closest('.acts-menu'))) closeActs(); else setTimeout(() => closeActs(), 0); return; }
+    e.stopPropagation(); e.preventDefault();
+    const box = m.parentElement, menu = box.querySelector(':scope > .acts-menu'), on = !box.classList.contains('acts-open');
+    closeActs(box); box.classList.toggle('acts-open', on); m.setAttribute('aria-expanded', on); actsAt = Date.now();
+    if (on && menu) { const r = m.getBoundingClientRect(); menu.style.top = Math.min(r.bottom + 4, innerHeight - menu.offsetHeight - 8) + 'px'; menu.style.left = Math.max(8, Math.min(r.right - menu.offsetWidth, innerWidth - menu.offsetWidth - 8)) + 'px'; }
+  }, true);
+  // chạm vào ô chứa ô chọn (đầu dòng / đầu thẻ) = chạm ô chọn, không mở dòng
+  document.addEventListener('click', e => {
+    const c = e.target.closest && e.target.closest('td.dt-sel, th.dt-sel'); if (!c || e.target.matches('input, label')) return;
+    const i = c.querySelector('input[type=checkbox], input[type=radio]'); if (!i || i.disabled) return;
+    e.stopPropagation(); e.preventDefault(); i.click();
+  }, true);
+  // cuộn trang / khung bảng → đóng menu nổi (bỏ qua cuộn ngay sau khi mở và cuộn bên trong menu)
+  addEventListener('scroll', e => { if (Date.now() - actsAt < 400 || (e.target.closest && e.target.closest('.acts-menu'))) return; closeActs(); }, true);
+  addEventListener('resize', () => closeActs());
   window.UI = UI;
 })();

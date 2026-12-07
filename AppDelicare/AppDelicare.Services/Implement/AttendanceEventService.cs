@@ -342,7 +342,11 @@ namespace AppDelicare.Services.Implement
                 decimal? distance = null, radius = null;
                 if (lat != null && lon != null && channel != AttendanceSource.Qr) // QR: so với đúng trạm trên tờ (ATT-QR-1)
                 {
-                    var withGps = stations.Where(w => w.Latitude != null && w.Longitude != null).ToList();
+                    var withGps = HrRules.AttendancePoints(stations, out bool noPoint); // ORG-LOC-1 (D-159 f): chỉ Điểm chấm công
+                    if (noPoint && station == null)
+                    {
+                        warnings.Add(AttendanceQrMessages.NoAttendancePoint);
+                    }
                     var pick = station != null && station.Latitude != null && station.Longitude != null
                         ? station
                         : withGps.OrderBy(w => HrRules.DistanceMeters(lat.Value, lon.Value, w.Latitude!.Value, w.Longitude!.Value)).FirstOrDefault();

@@ -54,26 +54,57 @@ namespace AppDelicare.WebApi.Controllers
         [HttpPost("ImportAmis")]
         [RequestSizeLimit(50_000_000)]
         [Security.Permission("dash-pl", PermissionAction.Import)]
-        public Task<IActionResult> ImportAmis([FromForm] string? month, [FromForm] List<IFormFile>? files) => Run(nameof(ImportAmis), async () =>
+        public Task<IActionResult> ImportAmis([FromForm] string? month, [FromForm] List<IFormFile>? files, [FromForm] List<string>? pick) => Run(nameof(ImportAmis), () =>
+            WithStreams(files, s => _amisPl.ImportExcel(string.IsNullOrWhiteSpace(month) ? null : month, s, pick)));
+
+        /// <summary>RPT-3 (D-155 c, g): đọc thử nhiều tệp, KHÔNG lưu – mỗi tệp: loại (LEDGER / B01 / UNKNOWN), sổ nhận ra (TK, tháng, số dòng), lỗi bằng lời, trùng sổ.</summary>
+        [HttpPost("CheckAmisFiles")]
+        [RequestSizeLimit(50_000_000)]
+        [Security.Permission("dash-pl", PermissionAction.Import)]
+        public Task<IActionResult> CheckAmisFiles([FromForm] string? month, [FromForm] List<IFormFile>? files) => Run(nameof(CheckAmisFiles), () =>
+            WithStreams(files, s => _amisPl.CheckExcel(string.IsNullOrWhiteSpace(month) ? null : month, s)));
+
+        /// <summary>RPT-3 (D-155 b): 9 sổ của tháng – bắt buộc / không, đã nhập (ngày, người, số dòng, tệp) theo nhật ký nhập.</summary>
+        [HttpGet("GetAmisBooks")]
+        [Security.Permission("dash-pl", PermissionAction.View)]
+        public Task<IActionResult> GetAmisBooks([FromQuery] string? month) => Run(nameof(GetAmisBooks), () => _amisPl.GetBooks(month));
+
+        /// <summary>RPT-3 (D-155 d): tệp mẫu sổ chi tiết (kind=LEDGER) / B01-DN (kind=B01) – số giả [MẪU].</summary>
+        [HttpGet("GetAmisTemplate")]
+        [Security.Permission("dash-pl", PermissionAction.View)]
+        public IActionResult GetAmisTemplate([FromQuery] string? kind, [FromQuery] string? month)
         {
-            var list = (files ?? []).Where(f => f.Length > 0).ToList();
+            try
+            {
+                var r = _amisPl.Template(kind, month);
+                return r.ResponseCode == 200 && r.Data != null ? File(r.Data.Content, r.Data.ContentType, r.Data.FileName) : Ok(r);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "] GetAmisTemplate: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        private static async Task<T> WithStreams<T>(List<IFormFile>? files, Func<IReadOnlyList<(string, Stream)>, Task<T>> call)
+        {
             var streams = new List<(string, Stream)>();
             try
             {
-                foreach (var f in list)
+                foreach (var f in (files ?? []).Where(f => f.Length > 0))
                 {
                     var ms = new MemoryStream();
                     await f.CopyToAsync(ms);
                     ms.Position = 0;
                     streams.Add((f.FileName, ms));
                 }
-                return await _amisPl.ImportExcel(string.IsNullOrWhiteSpace(month) ? null : month, streams);
+                return await call(streams);
             }
             finally
             {
                 streams.ForEach(x => x.Item2.Dispose());
             }
-        });
+        }
 
         /// <summary>RPT-1.2 / 1.3: nhập dòng sổ đã chuẩn hóa (công cụ tools/rpt1 nạp lịch sử) – cùng quy tắc với nhập Excel.</summary>
         [HttpPost("ImportAmisLines")]

@@ -29,5 +29,9 @@ namespace AppDelicare.Model.Entity
         public string? Note { get; set; }
         public Guid? CompanyId { get; set; }
         public Guid? OrganizationUnitId { get; set; }
+        /// <summary>GAP-HR-ATTLOC (D-159 f – anh duyệt, migration 20261204_01): COOKING = Bàn nấu · ATTENDANCE = Điểm chấm công. CodeGen chạy lại từ DDL chuẩn phải giữ.</summary>
+        [Required]
+        [MaxLength(20)]
+        public string? WorkstationKind { get; set; } = "COOKING";
     }
 }

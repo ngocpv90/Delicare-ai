@@ -22,3 +22,5 @@ DB/scripts/AI10_activate_agents.sql               # AI-10 (D-133): bật agent �
 DB/scripts/AI16_activate_agents.sql               # AI-16 (D-133): bật agent đợt 3 PLAN / PKG / ACC (BotStatus Active) trên DB đã có seed đợt 1 + 2
 DB/scripts/AI19_activate_cskh.sql                 # AI-19 (D-133): bật agent đợt 4 CSKH (BotStatus Active) trên DB đã có seed đợt 1 – 3
 DB/scripts/AI26_rename_vivi.sql                   # AI-26.1 (D-153 a): đổi tên hiển thị agent VIVI "Vivi …" → "Trợ lý điều hành" (chỉ khi tên còn là tên cũ) – mã VIVI giữ nguyên
+DB/scripts/RPT3_kpi_snapshot_dedupe.sql           # RPT-3.2 (D-155 i): dọn dòng trùng KpiMonthlySnapshot PL_AMIS_* / PL_EST_* (giữ dòng mới nhất, xóa mềm còn lại) – hội tụ, chạy lại 0
+DB/scripts/ORGLOC1_workstation_kind.sql           # ORG-LOC-1.1 (D-159 f, GAP-HR-ATTLOC): trạm có tọa độ / đã in lại QR → WorkstationKind ATTENDANCE (Điểm chấm công)
