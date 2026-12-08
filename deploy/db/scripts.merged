@@ -49,3 +49,5 @@ DB/scripts/AI15_gate_wave2_report.sql       # AI-15 (D-133) – báo cáo chỉ 
 #
 # ---- Seed dữ liệu demo (không chạy tự động) ----
 DB/seed/RetailProduct_demo_seed.sql         # RETAIL-1 – sản phẩm mẫu, chạy tay khi cần demo
+# ---- Chạy tay, KHÔNG BAO GIỜ tự chạy khi deploy ----
+DB/scripts/DEMO_purge_customers.sql          # chạy tay – anh Phạm yêu cầu 2026-12-08: XÓA HẲN khách [DEMO] + dữ liệu liên quan (ngoại lệ luật DELETE); backup trước, DryRun=1 xem trước
