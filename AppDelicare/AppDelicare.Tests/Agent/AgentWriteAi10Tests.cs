@@ -249,7 +249,7 @@ namespace AppDelicare.Tests.Agent
         public async Task Order_change_on_locked_order_creates_change_after_cutoff_request_instead_of_changing_lines()
         {
             using var f = await NewAsync();
-            f.Clock.FixedNow = Today.AddHours(4); // FIX-E2E-1.2: đã qua giờ chốt (20:00 hôm qua), chưa tới giờ bắt đầu nấu 05:00 → còn gửi duyệt được
+            f.Clock.FixedNow = Today.AddHours(-2); // KD-1.1: 22:00 hôm qua – đã qua giờ chốt 20:00, chưa tới 00:00 ngày ăn → còn gửi duyệt được
             var s = await SeedOrderAsync(f, Today, OrderStatus.Locked); // giờ chốt = 20:00 hôm qua
             await ProposeThenApproveAsync(f, "SALES", "propose_order_change", new { so_don = "DH-A10", ly_do = "Khách báo giảm ca", dong = new[] { new { loai_suat = "TRUA", so_suat = 90m } } },
                 async () => (await f.QueryAsync(db => db.ApprovalRequest.CountAsync(a => a.BusinessId == s.Order))).Should().Be(0));
@@ -258,6 +258,29 @@ namespace AppDelicare.Tests.Agent
             var req = await f.QueryAsync(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == s.Order));
             (req.BusinessType, req.RequestStatus).Should().Be((OrderStatus.ChangeAfterCutoffBusinessType, "Pending"));
             (await f.QueryAsync(db => db.Order.AsNoTracking().SingleAsync(o => o.Id == s.Order))).Status.Should().Be(OrderStatus.Locked);
+        }
+
+        /// <summary>KD-1.1 (D-167 a): lệnh KD propose_order_change dùng một hàm mốc – trước giờ chốt sửa thẳng; từ 00:00 ngày ăn từ chối lúc đề xuất và lúc duyệt.</summary>
+        [Fact]
+        public async Task Order_change_agent_follows_the_three_windows()
+        {
+            using var f = await NewAsync();
+            f.Clock.FixedNow = Today.AddHours(-5); // 19:00 hôm qua – trước giờ chốt
+            var s = await SeedOrderAsync(f, Today, OrderStatus.Confirmed);
+            await ProposeThenApproveAsync(f, "SALES", "propose_order_change", new { so_don = "DH-A10", ly_do = "Khách báo", dong = new[] { new { loai_suat = "TRUA", so_suat = 95m } } },
+                async () => (await f.QueryAsync(db => db.OrderLine.AsNoTracking().SingleAsync(l => l.Id == s.Line))).Quantity.Should().Be(100));
+            (await f.QueryAsync(db => db.OrderLine.AsNoTracking().SingleAsync(l => l.Id == s.Line))).Quantity.Should().Be(95, "trước giờ chốt sửa thẳng");
+
+            // Đề xuất 23:00 (sau chốt), duyệt 00:10 ngày ăn → từ chối.
+            f.Clock.FixedNow = Today.AddHours(-1);
+            var late = await AgentToolsAi3Tests.Call(f, "SALES", "propose_order_change", new { so_don = "DH-A10", ly_do = "muộn", dong = new[] { new { loai_suat = "TRUA", so_suat = 90m } } });
+            late.Status.Should().Be(200, late.Message);
+            f.Clock.FixedNow = Today.AddMinutes(10);
+            (await DecideAsync(f, RequestIdOf(late), InMemoryApiFactory.UserId)).ResponseCode.Should().NotBe(200);
+            (await f.QueryAsync(db => db.ApprovalRequest.CountAsync(a => a.BusinessId == s.Order))).Should().Be(0, "không tạo yêu cầu sửa sau chốt sau 00:00");
+            (await AgentToolsAi3Tests.Call(f, "SALES", "propose_order_change", new { so_don = "DH-A10", ly_do = "x", dong = new[] { new { loai_suat = "TRUA", so_suat = 80m } } }))
+                .Message.Should().Contain("Đã quá thời gian thay đổi");
+            (await f.QueryAsync(db => db.OrderLine.AsNoTracking().SingleAsync(l => l.Id == s.Line))).Quantity.Should().Be(95);
         }
 
         // ------------------------------------------------------------------ LOG

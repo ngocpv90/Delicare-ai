@@ -61,7 +61,12 @@ namespace AppDelicare.Services.Implement.Agent
                     }
                     var cus = await db.Customer.AsNoTracking().Where(c => c.Id == o.CustomerId).Select(c => c.DisplayName ?? c.Name).FirstOrDefaultAsync();
                     var lines = await db.OrderLine.AsNoTracking().Where(l => l.OrderId == o.Id && !l.IsDeleted).ToListAsync();
-                    bool afterCutoff = o.Status is OrderStatus.Locked or OrderStatus.InProduction || Svc<IClock>(sp).Now >= Svc<IOrderService>(sp).CutoffOf(o.MealDate);
+                    // KD-1.1 (D-165 e, D-167 c): khách nhắn sau giờ chốt → "Đã quá thời gian thay đổi" (KD tự xin sửa sau chốt nếu cần).
+                    if (Svc<IOrderService>(sp).ChangeWindowOf(o.MealDate) != OrderChangeWindow.Free || o.Status is OrderStatus.Locked or OrderStatus.InProduction)
+                    {
+                        throw new AgentToolException(OrderChangeWindow.ClosedMessage(o.MealDate));
+                    }
+                    const bool afterCutoff = false;
                     var pv = new AgentPreview { DocumentNo = o.OrderNumber, Counterparty = cus, OpenLink = "#/crm-order-detail?id=" + o.Id, LineHeaders = ["Loại suất", "Hiện tại", "Khách báo"] };
                     bool hasLines = a.TryGetProperty("dong", out var d) && d.ValueKind == JsonValueKind.Array && d.GetArrayLength() > 0;
                     var outLines = new JsonArray();
@@ -96,7 +101,8 @@ namespace AppDelicare.Services.Implement.Agent
                     {
                         pv.Warnings.Add("Đơn đã chốt – xác nhận chỉ tạo yêu cầu sửa sau chốt (duyệt quá giờ chốt như web)");
                     }
-                    pv.Payload = new JsonObject { ["orderId"] = o.Id.ToString(), ["mode"] = hasLines ? "lines" : "confirm", ["lines"] = outLines, ["reason"] = AgentToolRegistry.Str(a, "ly_do") };
+                    pv.Payload = new JsonObject { ["orderId"] = o.Id.ToString(), ["mode"] = hasLines ? "lines" : "confirm", ["lines"] = outLines, ["reason"] = AgentToolRegistry.Str(a, "ly_do"),
+                        ["at"] = Svc<IClock>(sp).Now.ToString("HH:mm") };
                     return pv;
                 },
                 ExecuteAsync = async (sp, p, approver, note) =>
@@ -111,13 +117,34 @@ namespace AppDelicare.Services.Implement.Agent
                     }
                     var lines = (p["lines"] as JsonArray ?? []).OfType<JsonObject>().Select(l => new OrderLineQuantityRequest { Id = G(l, "lineId"), Quantity = l["qty"]!.GetValue<decimal>() }).ToList();
                     var cur = await Uow(sp).DbContext.Order.AsNoTracking().Where(o => o.Id == id).Select(o => new { o.Status, o.MealDate }).FirstOrDefaultAsync();
-                    if (cur != null && (cur.Status is OrderStatus.Locked or OrderStatus.InProduction || Svc<IClock>(sp).Now >= svc.CutoffOf(cur.MealDate)))
+                    string window = cur == null ? OrderChangeWindow.Free : svc.ChangeWindowOf(cur.MealDate);
+                    if (cur != null && window == OrderChangeWindow.Closed)
                     {
-                        var rc = await svc.RequestChange(new OrderChangeAfterCutoffRequest { Id = id, Reason = reason, ListLine = lines });
+                        return (OrderChangeWindow.ClosedMessage(cur.MealDate), null);
+                    }
+                    if (cur != null && (window == OrderChangeWindow.AfterCutoff || cur.Status is OrderStatus.Locked))
+                    {
+                        // D-167 c: khách báo trước giờ chốt, KD duyệt sau giờ chốt → yêu cầu sửa sau chốt, lý do điền sẵn; hạn 23:59:59 D-1 (engine mốc).
+                        string late = $"Khách báo qua bot lúc {S(p, "at") ?? "?"}" + (string.IsNullOrWhiteSpace(S(p, "reason")) ? string.Empty : " – " + S(p, "reason"));
+                        var rc = await svc.RequestChange(new OrderChangeAfterCutoffRequest { Id = id, Reason = late, ListLine = lines });
                         return rc.ResponseCode == 200 ? (null, "Đã tạo yêu cầu sửa đơn sau giờ chốt – chờ duyệt") : (rc.ResponseMessage ?? "Không tạo được yêu cầu sửa sau chốt", null);
                     }
                     var r = await svc.UpdateLines(new OrderUpdateLinesRequest { Id = id, Note = reason, ListLine = lines });
-                    return r.ResponseCode == 200 ? (null, "Đã đổi số suất theo khách báo") : (r.ResponseMessage ?? "Không đổi được số suất", null);
+                    if (r.ResponseCode != 200)
+                    {
+                        return (r.ResponseMessage ?? "Không đổi được số suất", null);
+                    }
+                    // D-165 e: khách báo số qua bot (KD duyệt) = khách xác nhận → Xác nhận đơn nếu còn Nháp / Đã gửi.
+                    if (cur?.Status is OrderStatus.Draft or OrderStatus.Submitted)
+                    {
+                        var c2 = await svc.Confirm(new OrderActionRequest { Id = id, Note = reason });
+                        if (c2.ResponseCode != 200)
+                        {
+                            return (null, "Đã đổi số suất theo khách báo (chưa xác nhận được đơn: " + c2.ResponseMessage + ")");
+                        }
+                        return (null, "Đã đổi số suất và xác nhận đơn theo khách báo");
+                    }
+                    return (null, "Đã đổi số suất theo khách báo");
                 },
             },
             new AgentCommandDef

@@ -131,7 +131,7 @@
       return {
         title: 'Đơn ' + (o.orderNumber || o.orderNo || ''), no: o.orderNumber || o.orderNo, avatar: 'ĐH', avatarCls: 'biz',
         tags: [UI.badge(o.status, 'Order', 'Status'), d.pendingApprovalNo ? UI.tag('Chờ duyệt ' + d.pendingApprovalNo, 'orange') : '',
-          d.isAfterCutoff && !['Cancelled', 'Delivered', 'Reconciled'].includes(o.status) ? UI.tag('Đã quá giờ chốt', 'red') : ''],
+          d.isAfterCutoff && !['Cancelled', 'Delivered', 'Reconciled'].includes(o.status) ? UI.tag(d.changeWindow === 'CLOSED' ? 'Đã quá thời gian thay đổi' : 'Đã quá giờ chốt – sửa cần duyệt trước 23:59', d.changeWindow === 'CLOSED' ? 'gray' : 'red') : ''],
         meta: [esc(d.customerName || ''), d.locationName && esc(d.locationName), o.mealDate && 'Ngày ăn ' + D.dmy(o.mealDate), d.contractNumber && esc('HĐ ' + d.contractNumber), x.responsibleName && esc('Phụ trách: ' + x.responsibleName)],
         steps: D.stepsOf(ORDER_FLOW, o.status, ['Cancelled'], s => UI.statusVi('Order', 'Status', s)),
         buttons: [

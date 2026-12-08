@@ -30,6 +30,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AppDelicare.Model.Model.OrderLockSummaryModel>> LockByMealDate(AppDelicare.Model.Request.Custom.OrderLockByMealDateRequest request);
         /// <summary>Giờ chốt đơn của ngày ăn (20h ngày D-1, BusinessRules).</summary>
         public DateTime CutoffOf(DateTime mealDate);
+        /// <summary>KD-1.1: <see cref="AppDelicare.Model.Helper.OrderChangeWindow"/> FREE / AFTER_CUTOFF / CLOSED theo giờ hiện tại.</summary>
+        public string ChangeWindowOf(DateTime mealDate);
         /// <summary>Nội bộ (duyệt ORDER_DEVIATION): ghi số suất mới, chạy trong transaction của người gọi; trả lỗi hoặc null.</summary>
         public Task<string?> ApplyLinesAsync(Guid orderId, IReadOnlyCollection<AppDelicare.Model.Request.Custom.OrderLineQuantityRequest> changes);
         /// <summary>Nội bộ: nội dung được duyệt của ORDER_DEVIATION (trạng thái + số suất từng dòng).</summary>

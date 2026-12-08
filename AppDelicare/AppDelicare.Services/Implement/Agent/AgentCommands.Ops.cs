@@ -300,7 +300,13 @@ namespace AppDelicare.Services.Implement.Agent
                         throw new AgentToolException($"Đơn {no} đã hủy");
                     }
                     var lines = await db.OrderLine.AsNoTracking().Where(l => l.OrderId == o.Id && !l.IsDeleted).ToListAsync();
-                    bool afterCutoff = o.Status is OrderStatus.Locked or OrderStatus.InProduction || Svc<IClock>(sp).Now >= Svc<IOrderService>(sp).CutoffOf(o.MealDate);
+                    // KD-1.1 (D-167 a): một hàm mốc như web – từ 00:00 ngày ăn từ chối; sau giờ chốt → yêu cầu sửa sau chốt.
+                    string window = Svc<IOrderService>(sp).ChangeWindowOf(o.MealDate);
+                    if (window == OrderChangeWindow.Closed)
+                    {
+                        throw new AgentToolException(OrderChangeWindow.ClosedMessage(o.MealDate));
+                    }
+                    bool afterCutoff = window == OrderChangeWindow.AfterCutoff || o.Status is OrderStatus.Locked;
                     var pv = new AgentPreview { LineHeaders = ["Loại suất", "Hiện tại", "Đề xuất"], DocumentNo = no, OpenLink = "#/crm-order-detail?id=" + o.Id };
                     var outLines = new JsonArray();
                     foreach (var r in Rows(a, "dong", "dòng đổi"))
@@ -328,7 +334,12 @@ namespace AppDelicare.Services.Implement.Agent
                     // Trạng thái đơn có thể đã đổi từ lúc đề xuất (vd chốt 20:00) → xét lại lúc duyệt.
                     // Như web: đã tới giờ chốt (kể cả đơn chưa bấm chốt) → xin sửa sau chốt; UpdateLines chặn sau giờ chốt.
                     var cur = await Uow(sp).DbContext.Order.AsNoTracking().Where(o => o.Id == id).Select(o => new { o.Status, o.MealDate }).FirstOrDefaultAsync();
-                    if (cur != null && (cur.Status is OrderStatus.Locked or OrderStatus.InProduction || Svc<IClock>(sp).Now >= svc.CutoffOf(cur.MealDate)))
+                    string window = cur == null ? OrderChangeWindow.Free : svc.ChangeWindowOf(cur.MealDate);
+                    if (cur != null && window == OrderChangeWindow.Closed)
+                    {
+                        return (OrderChangeWindow.ClosedMessage(cur.MealDate), null);
+                    }
+                    if (cur != null && (window == OrderChangeWindow.AfterCutoff || cur.Status is OrderStatus.Locked))
                     {
                         var rc = await svc.RequestChange(new OrderChangeAfterCutoffRequest { Id = id, Reason = reason, ListLine = lines });
                         return rc.ResponseCode == 200 ? (null, "Đã tạo yêu cầu sửa đơn sau giờ chốt – chờ duyệt") : (rc.ResponseMessage ?? "Không tạo được yêu cầu sửa sau chốt", null);

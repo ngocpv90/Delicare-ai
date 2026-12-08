@@ -130,6 +130,37 @@ namespace AppDelicare.Tests.Agent
             (await CallAsZaloAsync(f, "propose_portion_confirm", new { so_don = "DH-19B", ly_do = "x", _khach = other.ToString() })).Message.Should().Contain("Không tìm thấy đơn «DH-19B» của quý khách");
             (await CallAsZaloAsync(f, "khach_don_hang", new { }, "zalo:chua-lien-ket")).Status.Should().Be(403);
             (await AgentToolsAi3Tests.Call(f, "CSKH", "propose_complaint", new { noi_dung = "x", ly_do = "x" })).Message.Should().Contain("chỉ dùng khi khách hàng hỏi qua Zalo");
+
+            // KD-1.1 (D-165 e, D-167 c): 3 khung giờ cho đề xuất đổi số suất của khách.
+            Guid orderC = Guid.NewGuid(), lineC = Guid.NewGuid(), orderD = Guid.NewGuid(), lineD = Guid.NewGuid();
+            await f.SeedAsync(db =>
+            {
+                db.Order.Add(new Order { Id = orderC, OrderNumber = "DH-19C", CustomerId = customer, OrderDate = today, MealDate = today.AddDays(1), DeliveryDate = today.AddDays(1), Status = "Confirmed", TotalQuantity = 60 });
+                db.OrderLine.Add(new OrderLine { Id = lineC, OrderId = orderC, MenuId = menu, MenuOptionNo = 1, MealType = "TRUA", ShiftId = shift, Quantity = 60, LineAmount = 0 });
+                db.Order.Add(new Order { Id = orderD, OrderNumber = "DH-19D", CustomerId = customer, OrderDate = today, MealDate = today.AddDays(1), DeliveryDate = today.AddDays(1), Status = "Draft", TotalQuantity = 40 });
+                db.OrderLine.Add(new OrderLine { Id = lineD, OrderId = orderD, MenuId = menu, MenuOptionNo = 1, MealType = "TRUA", ShiftId = shift, Quantity = 40, LineAmount = 0 });
+                return Task.CompletedTask;
+            });
+            f.Clock.FixedNow = today.AddHours(19).AddMinutes(30);
+            (await CallAsZaloAsync(f, "propose_portion_confirm", new { so_don = "DH-19C", ly_do = "tăng ca", dong = new[] { new { loai_suat = "TRUA", so_suat = 70m } } })).Status.Should().Be(200);
+            Guid lateReq = await LastCskhRequestAsync(f);
+            (await CallAsZaloAsync(f, "propose_portion_confirm", new { so_don = "DH-19D", ly_do = "giảm", dong = new[] { new { loai_suat = "TRUA", so_suat = 35m } } })).Status.Should().Be(200);
+            await ApproveAsync(f, await LastCskhRequestAsync(f)); // trước 20:00: đổi số + khách báo = xác nhận đơn
+            var d = await f.QueryAsync(db => db.Order.AsNoTracking().SingleAsync(o => o.Id == orderD));
+            (d.Status, (await f.QueryAsync(db => db.OrderLine.AsNoTracking().SingleAsync(l => l.Id == lineD))).Quantity).Should().Be(("Confirmed", 35m));
+
+            f.Clock.FixedNow = today.AddHours(21);
+            (await CallAsZaloAsync(f, "propose_portion_confirm", new { so_don = "DH-19C", ly_do = "thêm", dong = new[] { new { loai_suat = "TRUA", so_suat = 80m } } }))
+                .Message.Should().Contain("Đã quá thời gian thay đổi", "khách nhắn sau 20:00");
+            await ApproveAsync(f, lateReq); // khách báo 19:30, KD duyệt 21:00 → yêu cầu sửa sau chốt, lý do điền sẵn
+            var change = await f.QueryAsync(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == orderC && a.BusinessType == "ORDER_CHANGE_AFTER_CUTOFF"));
+            change.PayloadJson.Should().Contain("Khách báo qua bot lúc 19:30");
+            change.DueAt.Should().Be(today.AddDays(1));
+            (await f.QueryAsync(db => db.OrderLine.AsNoTracking().SingleAsync(l => l.Id == lineC))).Quantity.Should().Be(60, "chưa duyệt sửa sau chốt");
+
+            f.Clock.FixedNow = today.AddDays(1).AddMinutes(30);
+            (await CallAsZaloAsync(f, "propose_portion_confirm", new { so_don = "DH-19C", ly_do = "x", dong = new[] { new { loai_suat = "TRUA", so_suat = 50m } } }))
+                .Message.Should().Contain("Đã quá thời gian thay đổi", "từ 00:00 ngày ăn");
         }
 
         private static async Task<AgentCallResult> CallAsZaloAsync(InMemoryApiFactory f, string tool, object args, string obo = "zalo:" + Zid)

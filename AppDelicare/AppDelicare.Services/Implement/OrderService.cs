@@ -246,7 +246,14 @@ namespace AppDelicare.Services.Implement
         /// Giờ chốt đơn của ngày ăn D = ngày D-1 lúc <c>BusinessRules:OrderCutoffHourPreviousDay</c> giờ (mặc định 20:00), giờ Việt Nam (IClock).
         /// Từ giờ chốt trở đi (≥) là "sau giờ chốt" (PROPOSED – BA/PO CONFIRM).
         /// </summary>
-        public DateTime CutoffOf(DateTime mealDate) => mealDate.Date.AddDays(-1).AddHours(_rules.OrderCutoffHourPreviousDay);
+        public DateTime CutoffOf(DateTime mealDate) => OrderChangeWindow.CutoffOf(mealDate, _rules.OrderCutoffHourPreviousDay);
+
+        /// <summary>KD-1.1 (D-165 e): khung giờ đổi số suất của ngày ăn – Tự do / Sau giờ chốt / Đã đóng (từ 00:00 ngày D).</summary>
+        public string ChangeWindowOf(DateTime mealDate) => OrderChangeWindow.Of(_clock.Now, mealDate, _rules.OrderCutoffHourPreviousDay);
+
+        private bool IsClosed(DateTime mealDate) => ChangeWindowOf(mealDate) == OrderChangeWindow.Closed;
+
+        private static string ClosedMessage(DateTime mealDate) => OrderChangeWindow.ClosedMessage(mealDate);
 
         private bool IsAfterCutoff(DateTime mealDate) => _clock.Now >= CutoffOf(mealDate);
 
@@ -415,6 +422,10 @@ namespace AppDelicare.Services.Implement
         private async Task<(Order? Order, List<OrderLine>? Lines, string? Error)> BuildOrderAsync(OrderCreateRequest request, List<string> warnings, bool extra = false)
         {
             DateTime day = request.MealDate.Date;
+            if (IsClosed(day))
+            {
+                return (null, null, ClosedMessage(day));
+            }
             if (IsAfterCutoff(day) && string.IsNullOrWhiteSpace(request.AfterCutoffReason))
             {
                 return (null, null, AfterCutoff(day, "tạo đơn"));
@@ -628,6 +639,7 @@ namespace AppDelicare.Services.Implement
                 string? error = order == null ? ConstantHelper.Message.RecordNotFoundMessage
                     : order.Status is not (OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Confirmed)
                         ? InvalidStatus(order, "sửa số suất", OrderStatus.Draft, OrderStatus.Submitted, OrderStatus.Confirmed)
+                    : IsClosed(order.MealDate) ? ClosedMessage(order.MealDate)
                     : IsAfterCutoff(order.MealDate) ? AfterCutoff(order.MealDate, "sửa số suất")
                     : (request.ListLine ?? []).Count == 0 ? ConstantHelper.Message.OrderNeedsLine
                     : null;
@@ -1128,7 +1140,9 @@ namespace AppDelicare.Services.Implement
                     break;
             }
             // BE2.2: sau giờ chốt, đơn Nháp / Đã gửi / Đã xác nhận / Đã chốt xin sửa qua duyệt ORDER_CHANGE_AFTER_CUTOFF.
-            if (afterCutoff && pending == null && AfterCutoffChangeStatuses.Contains(order.Status))
+            // KD-1.1 (D-165 e): từ 00:00 ngày ăn không còn đường sửa.
+            string window = ChangeWindowOf(order.MealDate);
+            if (afterCutoff && window != OrderChangeWindow.Closed && pending == null && AfterCutoffChangeStatuses.Contains(order.Status))
             {
                 actions.Add("requestChange");
             }
@@ -1137,7 +1151,7 @@ namespace AppDelicare.Services.Implement
             return new OrderDetailModel
             {
                 Order = order, StatusName = OrderStatus.Label(order.Status), CustomerName = customer, LocationName = location, ContractNumber = contract,
-                CutoffAt = CutoffOf(order.MealDate), IsAfterCutoff = afterCutoff, AllowedActions = actions,
+                CutoffAt = CutoffOf(order.MealDate), IsAfterCutoff = afterCutoff, ChangeWindow = window, AllowedActions = actions,
                 PendingApprovalId = pending?.Id, PendingApprovalNo = pending?.RequestNo, PendingApprovalType = pending?.BusinessType,
                 CanDecide = await _approvalRequestService.CanDecideAsync(pending?.Id),
                 ForecastQuantity = forecast.Total, ForecastVariancePercent = forecast.Variance,
@@ -1222,12 +1236,13 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var order = await _unitOfWork.OrderRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(o => o.Id == request.Id && !o.IsDeleted);
-                string? reason = request.Reason?.Trim();
+                // KD-1.1 (D-165 e): lý do theo danh mục (Khách báo muộn / KD quên nhập / Sự cố phía khách / Khác); không mã = chữ tự do (lệnh agent, API cũ).
+                var (reason, reasonError) = OrderChangeWindow.ReasonText(request.ReasonCode, request.Reason);
                 string? error = order == null ? ConstantHelper.Message.RecordNotFoundMessage
                     : !AfterCutoffChangeStatuses.Contains(order.Status) ? string.Format(ConstantHelper.Message.OrderChangeStatusInvalid, order.OrderNumber ?? order.OrderNo, OrderStatus.Label(order.Status))
+                    : IsClosed(order.MealDate) ? ClosedMessage(order.MealDate)
                     : !IsAfterCutoff(order.MealDate) ? string.Format(ConstantHelper.Message.OrderChangeBeforeCutoff, CutoffOf(order.MealDate).ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture))
-                    : string.IsNullOrEmpty(reason) || reason.Length < 3 ? ConstantHelper.Message.OrderChangeReasonRequired
-                    : null;
+                    : reasonError;
                 if (error == null && await PendingDeviationAsync(order!.Id) is { } pending)
                 {
                     error = string.Format(ConstantHelper.Message.OrderApprovalPending, pending.RequestNo);
@@ -1322,6 +1337,10 @@ namespace AppDelicare.Services.Implement
             if (order == null || !AfterCutoffChangeStatuses.Contains(order.Status))
             {
                 return string.Format(ConstantHelper.Message.OrderChangeStatusInvalid, order?.OrderNumber ?? order?.OrderNo, OrderStatus.Label(order?.Status));
+            }
+            if (IsClosed(order.MealDate))
+            {
+                return ClosedMessage(order.MealDate); // KD-1.1: từ 00:00 ngày D không duyệt được nữa (engine mốc cũng chặn)
             }
             var proposal = string.IsNullOrEmpty(proposalJson) ? new AfterCutoffProposal() : JsonConvert.DeserializeObject<AfterCutoffProposal>(proposalJson) ?? new AfterCutoffProposal();
             if (proposal.NewLines.Count != 0)

@@ -395,7 +395,7 @@
             public static readonly string MenuNotAssigned = "Không có thực đơn được gán cho khách / điểm giao / loại suất / ngày này";
             public static readonly string NoActiveContract = "Khách hàng không có hợp đồng đang hiệu lực tại ngày {0}";
             public static readonly string ContractNotActiveOnDate = "Hợp đồng không ở trạng thái hiệu lực tại ngày {0}";
-            public static readonly string OrderAfterCutoff = "Đã quá giờ chốt đơn ({0}) cho ngày ăn {1} – không {2} được. Cần thay đổi sau giờ chốt: gửi duyệt bằng Order/RequestChange (thêm đơn: Order/Create kèm lý do)";
+            public static readonly string OrderAfterCutoff = "Đã quá giờ chốt đơn ({0}) cho ngày ăn {1} – không {2} được. Cần thay đổi trước 24:00 hôm nay: gửi yêu cầu sửa sau giờ chốt kèm lý do (Trưởng phòng Kinh doanh hoặc COO duyệt)";
             public static readonly string OrderCutoffNotReached = "Chưa tới giờ chốt đơn ({0}) cho ngày ăn {1}";
             public static readonly string OrderNeedsLine = "Đơn phải có ít nhất 1 dòng số suất lớn hơn 0";
             public static readonly string OrderQuantityNegative = "Số suất không được âm";
@@ -979,9 +979,12 @@
             public static readonly string MenuChangeCrudBlocked = "Yêu cầu đổi món tạo qua MenuChangeRequest/Create, duyệt / từ chối / hủy qua hộp duyệt – không sửa trực tiếp";
             public static readonly string MenuChangeNotPending = "Yêu cầu đổi món không còn chờ duyệt";
             public static readonly string MenuChangeSubmitted = "Đã tạo yêu cầu đổi món {0} và gửi duyệt ({1})";
-            public static readonly string OrderChangeBeforeCutoff = "Chưa tới giờ chốt đơn ({0}) – sửa trực tiếp bằng Order/UpdateLines";
+            public static readonly string OrderChangeBeforeCutoff = "Chưa tới giờ chốt đơn ({0}) – sửa số suất trực tiếp, không cần duyệt";
             public static readonly string OrderChangeStatusInvalid = "Đơn {0} đang {1} – chỉ xin sửa sau giờ chốt cho đơn Nháp / Đã gửi / Đã xác nhận / Đã chốt";
             public static readonly string OrderChangeReasonRequired = "Sửa / thêm đơn sau giờ chốt phải ghi lý do";
+            public static readonly string OrderChangeReasonInvalid = "Lý do sửa sau giờ chốt không hợp lệ – chọn: Khách báo muộn, KD quên nhập, Sự cố phía khách hoặc Khác";
+            /// <summary>KD-1.1 (D-165 e): từ 00:00 ngày ăn chặn mọi đường sửa / thêm đơn.</summary>
+            public static readonly string OrderChangeClosed = "Đã quá thời gian thay đổi – đơn ngày {0} giao theo số đã chốt";
             public static readonly string OrderChangeNothing = "Không có thay đổi số suất nào (đơn đã xác nhận / đã chốt phải có ít nhất 1 thay đổi)";
             public static readonly string OrderChangeRequested = "Đã gửi duyệt sửa đơn sau giờ chốt ({0}) – số mới chỉ ghi khi được duyệt";
             public static readonly string OrderCreateAfterCutoffRequested = "Đã tạo đơn {0} (Nháp) và gửi duyệt thêm đơn sau giờ chốt ({1}) – duyệt xong đơn chuyển Đã chốt";

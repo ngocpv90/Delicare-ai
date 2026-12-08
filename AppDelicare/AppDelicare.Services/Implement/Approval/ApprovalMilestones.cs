@@ -18,6 +18,8 @@ namespace AppDelicare.Services.Implement.Approval
         public const string SupplierSend = "SUPPLIER_SEND";
         public const string EffectiveDate = "EFFECTIVE_DATE";
         public const string MenuLock = "MENU_LOCK";
+        /// <summary>KD-1.1 (D-165 e): hết ngày D-1 (= 00:00 ngày ăn D) – sửa đơn sau giờ chốt hết hạn lúc 23:59:59 D-1.</summary>
+        public const string MealDayStart = "MEAL_DAY_START";
 
         /// <summary>Loại mốc của BusinessType (null = không có mốc / tắt).</summary>
         public static string? KindOf(BusinessRulesOptions rules, string? businessType)
@@ -47,6 +49,9 @@ namespace AppDelicare.Services.Implement.Approval
                         ? await db.MenuChangeRequest.AsNoTracking().Where(x => x.Id == businessId).Select(x => (DateTime?)x.MealDate).FirstOrDefaultAsync()
                         : await db.Order.AsNoTracking().Where(x => x.Id == businessId).Select(x => (DateTime?)x.MealDate).FirstOrDefaultAsync();
                     return meal is { } d ? CookStartOf(rules, d) : null;
+                case MealDayStart:
+                    DateTime? mealDay = await db.Order.AsNoTracking().Where(x => x.Id == businessId).Select(x => (DateTime?)x.MealDate).FirstOrDefaultAsync();
+                    return mealDay is { } md ? AppDelicare.Model.Helper.OrderChangeWindow.ClosedAt(md) : null;
                 case SupplierSend:
                     // Gửi sau giờ gửi NCC (đề nghị gấp / job tối lập cho ngày mai) → mốc lùi về 00:00 ngày cần; ngày cần đã tới → không mốc (hạn theo giờ).
                     DateTime? need = await db.PurchaseRequest.AsNoTracking().Where(x => x.Id == businessId).Select(x => x.RequiredDate).FirstOrDefaultAsync();
@@ -80,7 +85,9 @@ namespace AppDelicare.Services.Implement.Approval
         }
 
         /// <summary>Mô tả mốc cho thông báo ("giờ bắt đầu nấu 05:00 10/12/2026").</summary>
-        public static string Describe(string? kind, DateTime at) => (kind switch
+        public static string Describe(string? kind, DateTime at) => kind == MealDayStart
+            ? "hạn sửa sau giờ chốt 23:59 " + at.AddDays(-1).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
+            : (kind switch
         {
             CookStart => "giờ bắt đầu nấu ",
             SupplierSend => "giờ gửi nhà cung cấp ",
