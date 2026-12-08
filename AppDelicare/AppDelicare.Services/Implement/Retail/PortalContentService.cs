@@ -14,7 +14,7 @@ namespace AppDelicare.Services.Implement.Retail
 {
     /// <summary>
     /// PORTAL-CONTENT-1 (2026-12-08, anh duyệt): nội dung trang khách lẻ – mẫu WarehouseService (Save Insert / Update / Delete trong transaction).
-    /// Mỗi phần COMPANY / HERO / HIGHLIGHTS / STEPS / ABOUT / MENU_NOTE có tối đa 1 dòng; POLICY nhiều dòng (Slug không trùng).
+    /// Mỗi phần COMPANY / HERO / HIGHLIGHTS / STEPS / ABOUT / MENU_NOTE / TEXTS có tối đa 1 dòng; POLICY nhiều dòng (Slug không trùng).
     /// ContentJson kiểm + chuẩn hóa ở PortalContentRules. Lịch sử sửa: AuditChange tự động trong DbContext.
     /// </summary>
     public class PortalContentService(IUnitOfWork unitOfWork) : IPortalContentService
@@ -213,7 +213,7 @@ namespace AppDelicare.Services.Implement.Retail
                 foreach (var (section, key) in new[]
                 {
                     (PortalSections.Company, "company"), (PortalSections.Hero, "hero"), (PortalSections.Highlights, "highlights"),
-                    (PortalSections.Steps, "steps"), (PortalSections.About, "about"),
+                    (PortalSections.Steps, "steps"), (PortalSections.About, "about"), (PortalSections.Texts, "texts"),
                 })
                 {
                     var row = rows.FirstOrDefault(x => x.SectionKey == section);

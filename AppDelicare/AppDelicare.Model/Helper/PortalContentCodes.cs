@@ -10,9 +10,11 @@ namespace AppDelicare.Model.Helper
         public const string About = "ABOUT";
         public const string MenuNote = "MENU_NOTE";
         public const string Policy = "POLICY";
+        /// <summary>Chữ trên các trang (tiêu đề khối trang chủ, trang Sản phẩm, trang Liên hệ…) – PORTAL-CONTENT-2.</summary>
+        public const string Texts = "TEXTS";
 
         /// <summary>Phần chỉ có 1 dòng (POLICY: nhiều dòng – 1 dòng / chính sách).</summary>
-        public static readonly string[] Single = [Company, Hero, Highlights, Steps, About, MenuNote];
+        public static readonly string[] Single = [Company, Hero, Highlights, Steps, About, MenuNote, Texts];
         public static readonly string[] All = [.. Single, Policy];
 
         public const string Active = "Active";
@@ -31,7 +33,7 @@ namespace AppDelicare.Model.Helper
         public const string ListRequired = "\"{0}\" cần ít nhất {1} mục.";
         public const string ListTooLong = "\"{0}\" tối đa {1} mục.";
         public const string ItemRequired = "Mục {1} của \"{0}\" chưa có tiêu đề.";
-        public const string ZaloInvalid = "Đường dẫn Zalo phải bắt đầu bằng https:// (vd. https://zalo.me/09xxxxxxxx).";
+        public const string ZaloInvalid = "Zalo: nhập số điện thoại Zalo (vd. 0934 660 640) hoặc đường dẫn https://zalo.me/….";
         public const string EmailInvalid = "Email chưa đúng.";
         public const string PhoneInvalid = "Số điện thoại chưa đúng.";
         public const string PolicyTitleRequired = "Vui lòng nhập tên chính sách.";

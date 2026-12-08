@@ -62,8 +62,8 @@ import { PortalData, PortalMenuDay } from '../portal.model';
         <div class="pt-wrap">
           <div class="pt-section-head">
             <div>
-              <h2>Món được đặt nhiều</h2>
-              <p>Suất ăn nấu trong ngày, đóng hộp kín, giao theo buổi.</p>
+              <h2>{{ d.texts.homeProductsTitle }}</h2>
+              @if (d.texts.homeProductsText) { <p>{{ d.texts.homeProductsText }}</p> }
             </div>
             <a class="pt-link" routerLink="/san-pham">Tất cả sản phẩm <i class="material-icons">arrow_forward</i></a>
           </div>
@@ -79,8 +79,8 @@ import { PortalData, PortalMenuDay } from '../portal.model';
         <div class="pt-wrap">
           <div class="pt-section-head pt-center">
             <div>
-              <h2>Đặt hàng chỉ 4 bước</h2>
-              <p>Đơn cho ngày mai chốt trước 20:00 hôm nay.</p>
+              <h2>{{ d.texts.homeStepsTitle }}</h2>
+              <p>{{ d.texts.homeStepsText }}</p>
             </div>
           </div>
           <ol class="pt-steps">
@@ -99,8 +99,8 @@ import { PortalData, PortalMenuDay } from '../portal.model';
         <div class="pt-wrap">
           <div class="pt-section-head">
             <div>
-              <h2>Chính sách mua hàng</h2>
-              <p>Rõ ràng trước khi đặt – đổi, hủy, giao nhận và thanh toán.</p>
+              <h2>{{ d.texts.homePoliciesTitle }}</h2>
+              @if (d.texts.homePoliciesText) { <p>{{ d.texts.homePoliciesText }}</p> }
             </div>
           </div>
           <div class="pt-grid-3">
@@ -120,8 +120,8 @@ import { PortalData, PortalMenuDay } from '../portal.model';
       <section class="pt-cta-band">
         <div class="pt-wrap pt-cta-in">
           <div>
-            <h2>Đặt suất ăn cho văn phòng, nhà máy?</h2>
-            <p>Gọi cho chúng tôi để nhận báo giá theo số suất và thực đơn riêng.</p>
+            <h2>{{ d.texts.ctaTitle }}</h2>
+            @if (d.texts.ctaText) { <p>{{ d.texts.ctaText }}</p> }
           </div>
           <div class="pt-hero-cta">
             <a class="pt-btn pt-btn-lg pt-btn-light" [href]="'tel:' + d.company.phoneHref"><i class="material-icons">call</i>{{ d.company.phone }}</a>

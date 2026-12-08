@@ -6,7 +6,7 @@ namespace AppDelicare.Model.Request
 {
 	public class PortalContentRequest : BaseRequest
 	{
-		/// <summary>COMPANY / HERO / HIGHLIGHTS / STEPS / ABOUT / MENU_NOTE / POLICY (PortalSections).</summary>
+		/// <summary>COMPANY / HERO / HIGHLIGHTS / STEPS / ABOUT / MENU_NOTE / TEXTS / POLICY (PortalSections).</summary>
 		[Required(ErrorMessage = "Vui lòng chọn phần nội dung.")]
 		[MaxLength(30, ErrorMessage = "Phần nội dung tối đa 30 ký tự.")]
 		public string? SectionKey { get; set; }

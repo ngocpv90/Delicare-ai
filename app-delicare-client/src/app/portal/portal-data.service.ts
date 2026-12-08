@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin, map, shareReplay } from 'rxjs';
-import { PortalData, PortalProduct } from './portal.model';
+import { PortalData, PortalProduct, PortalTexts } from './portal.model';
 import { PortalContentDto, RetailApiService, RetailCatalogDto, WeeklyMenuDto } from './retail-api.service';
 
 const list = (v: string[] | string | undefined): string[] =>
@@ -30,7 +30,7 @@ export class PortalDataService {
       if (content) d = this.withContent(d, content);
       if (catalog) d = this.withCatalog(d, catalog);
       if (menu) d = this.withMenu(d, menu);
-      return d;
+      return this.withTexts(d);
     }),
     shareReplay(1),
   );
@@ -45,7 +45,34 @@ export class PortalDataService {
     if (c.about) d.about = { ...c.about, values: c.about.values || [] };
     if (c.menuNote !== undefined) d.weeklyMenu = { ...file.weeklyMenu, note: c.menuNote };
     if (Array.isArray(c.policies)) d.policies = c.policies;
+    if (c.texts) d.texts = { ...file.texts, ...c.texts };
     return d;
+  }
+
+  /** Ô chữ để trống → chữ mặc định (số bước + giờ chốt đơn tự tính theo dữ liệu thật). */
+  private withTexts(d: PortalData): PortalData {
+    const t = { ...(d.texts || {}) } as PortalTexts;
+    const def: PortalTexts = {
+      homeProductsTitle: 'Món được đặt nhiều',
+      homeProductsText: 'Suất ăn nấu trong ngày, đóng hộp kín, giao theo buổi.',
+      homeStepsTitle: `Đặt hàng chỉ ${d.steps.length} bước`,
+      homeStepsText: `Đơn cho ngày mai chốt trước ${d.company.orderCutoffHour ?? 20}:00 hôm nay.`,
+      homePoliciesTitle: 'Chính sách mua hàng',
+      homePoliciesText: '',
+      ctaTitle: 'Đặt suất ăn cho văn phòng, nhà máy?',
+      ctaText: '',
+      productsTitle: 'Sản phẩm',
+      productsText: '',
+      contactTitle: 'Liên hệ đặt hàng',
+      contactZaloText: '',
+      contactAddressTitle: 'Bếp trung tâm',
+      b2bTitle: 'Khách hàng doanh nghiệp',
+      b2bText: '',
+    };
+    for (const k of Object.keys(def) as (keyof PortalTexts)[]) {
+      if (!t[k] || !String(t[k]).trim()) t[k] = def[k];
+    }
+    return { ...d, texts: t };
   }
 
   private withCatalog(file: PortalData, c: RetailCatalogDto): PortalData {

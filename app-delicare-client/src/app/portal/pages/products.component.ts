@@ -14,8 +14,8 @@ import { PortalData } from '../portal.model';
       <section class="pt-page-head">
         <div class="pt-wrap">
           <nav class="pt-crumb"><a routerLink="/">Trang chủ</a> / Sản phẩm</nav>
-          <h1>Sản phẩm</h1>
-          <p>Chọn suất ăn, combo và thêm vào giỏ. Giá đã gồm hộp đựng, chưa gồm phí giao với đơn nhỏ lẻ.</p>
+          <h1>{{ d.texts.productsTitle }}</h1>
+          @if (d.texts.productsText) { <p>{{ d.texts.productsText }}</p> }
         </div>
       </section>
 

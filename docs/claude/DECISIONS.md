@@ -1769,6 +1769,7 @@ Bối cảnh: anh thấy màn `scm-requirement` khó dùng – 2 tab cùng tính
 ROADMAP: UI-6.54.
 
 ## PORTAL-CONTENT-1 – Nội dung trang khách lẻ sửa trên màn quản trị (anh duyệt 2026-12-08: "được hay làm đi")
+- **PORTAL-CONTENT-2 (2026-12-08, anh yêu cầu "người không biết công nghệ cũng tự xử lý được"):** thêm phần TEXTS (chữ trên các trang – dùng cột SectionKey / ContentJson sẵn có, không đổi bảng); Zalo nhận số điện thoại; màn quản trị 1 nút Lưu / tab, không còn ô kỹ thuật (đường dẫn, số thứ tự).
 | Mục | Nội dung |
 |---|---|
 | (a) Vấn đề | Thông tin công ty, đầu trang chủ, điểm nổi bật, các bước đặt hàng, giới thiệu, 6 chính sách, ghi chú thực đơn chỉ nằm trong `app-delicare-client/src/assets/portal/portal-data.json` – sửa phải sửa code + build lại web. |

@@ -30,6 +30,11 @@ export class PortalLayoutComponent implements OnInit {
   public readonly onCart = signal(false);
   public readonly year = new Date().getFullYear();
 
+  /** Chân trang: chỉ hiện liên kết chính sách khi chính sách đó còn trên trang khách (ẩn / xóa trên màn quản trị thì không để liên kết hỏng). */
+  public hasPolicy(d: PortalData, slug: string): boolean {
+    return d.policies.some((p) => p.slug === slug);
+  }
+
   /** Đang xem trước khi trang khách lẻ chưa bật (portalEnabled = false) – mở bằng #/?xemtruoc=1, giữ trong phiên trình duyệt. */
   public readonly preview = signal(this.readPreview());
   /** Nhân viên đã đăng nhập (còn hạn) – hiện nút "Vào hệ thống". */

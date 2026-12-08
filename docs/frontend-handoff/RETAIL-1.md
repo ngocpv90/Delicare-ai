@@ -161,6 +161,7 @@ Tài khoản khách / tra cứu đơn của tôi (GAP-PORTAL-01) · thanh toán 
 **Để sau:** OTP xác thực SĐT (cần cổng SMS / Zalo ZNS), quên mật khẩu (cần OTP), bản đồ vị trí xe trực tiếp.
 
 ## 11. Nội dung trang khách sửa trên màn quản trị (PORTAL-CONTENT-1, 2026-12-08)
+> PORTAL-CONTENT-2 (2026-12-08): thêm SectionKey `TEXTS` – ContentJson đối tượng các khóa homeProductsTitle/Text, homeStepsTitle/Text, homePoliciesTitle/Text, ctaTitle/Text, productsTitle/Text, contactTitle, contactZaloText, contactAddressTitle, b2bTitle/Text (ô trống bị bỏ); `RetailPortal/GetContent` trả thêm `texts`. Zalo nhận số điện thoại → máy chủ đổi thành https://zalo.me/<số>.
 - **Màn** `#/sal-portal-content` (Bán lẻ › Nội dung trang khách, `modules/retail.js` mục C): 5 tab Thông tin công ty · Trang chủ (đầu trang, điểm nổi bật, các bước) · Giới thiệu · Chính sách · Thực đơn tuần (ghi chú). Mỗi phần: form, nút Lưu, Khôi phục mặc định; nút Xem trang khách.
 - **API quản trị:** `GET PortalContent/GetAll` · `POST PortalContent/Insert` / `PUT PortalContent/Update` (form: Id, SectionKey, Slug, Title, ContentJson, SortOrder, Status) · `DELETE PortalContent/Delete?id=` · `GET PortalContent/GetById?id=`.
 - **API công khai:** `GET RetailPortal/GetContent` → `{ company?, hero?, highlights?, steps?, about?, menuNote?, policies? }` – khóa nào thiếu thì trang khách dùng `portal-data.json` (`PortalDataService.withContent`).

@@ -58,8 +58,30 @@ export interface PortalPolicy {
   sections: { heading: string; items: string[] }[];
 }
 
+/** Chữ trên các trang (PORTAL-CONTENT-2) – sửa trên #/sal-portal-content, tab "Chữ trên các trang". Ô trống → chữ mặc định. */
+export interface PortalTexts {
+  homeProductsTitle: string;
+  homeProductsText: string;
+  /** Trống → "Đặt hàng chỉ N bước" (N = số bước). */
+  homeStepsTitle: string;
+  /** Trống → "Đơn cho ngày mai chốt trước HH:00 hôm nay." theo giờ chốt đơn. */
+  homeStepsText: string;
+  homePoliciesTitle: string;
+  homePoliciesText: string;
+  ctaTitle: string;
+  ctaText: string;
+  productsTitle: string;
+  productsText: string;
+  contactTitle: string;
+  contactZaloText: string;
+  contactAddressTitle: string;
+  b2bTitle: string;
+  b2bText: string;
+}
+
 export interface PortalData {
   company: PortalCompany;
+  texts: PortalTexts;
   hero: { eyebrow: string; title: string; subtitle: string };
   highlights: PortalIconText[];
   steps: PortalIconText[];

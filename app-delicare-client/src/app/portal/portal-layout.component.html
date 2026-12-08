@@ -100,7 +100,9 @@
         <div>
           <h4>Về chúng tôi</h4>
           <a routerLink="/gioi-thieu">Giới thiệu</a>
-          <a routerLink="/chinh-sach/an-toan-thuc-pham">An toàn thực phẩm</a>
+          @if (hasPolicy(d, 'an-toan-thuc-pham')) {
+            <a routerLink="/chinh-sach/an-toan-thuc-pham">An toàn thực phẩm</a>
+          }
           <a routerLink="/dang-nhap">Đăng nhập nội bộ</a>
         </div>
       </div>
