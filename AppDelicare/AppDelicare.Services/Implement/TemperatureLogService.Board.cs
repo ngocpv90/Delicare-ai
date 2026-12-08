@@ -227,7 +227,7 @@ namespace AppDelicare.Services.Implement
             }
         }
 
-        /// <summary>Ghi tay ngoài ngưỡng → tin bot như IoT (IOT_OUT_OF_RANGE – QA, thủ kho, trưởng ca), khóa theo khu + giờ đo.</summary>
+        /// <summary>Ghi tay ngoài ngưỡng → tin bot như IoT (IOT_OUT_OF_RANGE – QA, nhân viên kho, trưởng ca), khóa theo khu + giờ đo.</summary>
         private async Task NotifyManualOutAsync(IEnumerable<TemperatureLog> logs, IReadOnlyDictionary<Guid, StorageZone>? zones = null)
         {
             try

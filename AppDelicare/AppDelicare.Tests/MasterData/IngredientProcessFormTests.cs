@@ -8,7 +8,7 @@ namespace AppDelicare.Tests.MasterData
     /// <summary>
     /// SCB-1.2 (D-161 a, GAP-SCB-01/02): một nguyên liệu – 3 dạng. Mã con tự sinh (NL-, tên "… (sơ chế)" / "… (đã nấu)", kế thừa nhóm / ĐVT / bảo quản),
     /// tạo lại không trùng, chỉ tạo từ mã thô; Prep:Mode = OFF → lưu cờ Cần sơ chế không tự tạo mã (R11); bật → tự tạo; mã gốc còn mã con thì không xóa được;
-    /// giờ giữ kho bếp 1…720.
+    /// giờ giữ kho bảo quản 1…720.
     /// </summary>
     public class IngredientProcessFormTests
     {

@@ -22,7 +22,7 @@ namespace AppDelicare.Services.Implement.Messaging
     /// <item>STOP_LATE: điểm của chuyến đang giao chưa đến quá N′ giờ dự kiến → điều phối (sự việc).</item>
     /// <item>NOT_CHECKED_IN: ca đã bắt đầu quá N′ mà còn người chưa vào ca → 1 tin / ca (danh sách tên) tới người chấm công hộ.</item>
     /// <item>COMPLAINT_SLA: phản ánh chưa xong còn ≤ N′ tới hạn SLA (lần 2 khi đã quá hạn) → CSKH.</item>
-    /// <item>PO_LATE: PO đã duyệt / đã gửi / nhận một phần quá ngày hẹn giao → mua hàng, thủ kho (1 lần / PO).</item>
+    /// <item>PO_LATE: PO đã duyệt / đã gửi / nhận một phần quá ngày hẹn giao → mua hàng, nhân viên kho (1 lần / PO).</item>
     /// <item>APPROVAL_OVERDUE: <see cref="IApprovalRequestService.NotifyOverdueAsync"/>.</item>
     /// <item>TEMPERATURE_DUE (UI-6.31): khu đo tay đến giờ chưa đo (1 tin / ca), cảm biến mất tín hiệu (1 tin / khoảng mất).</item>
     /// <item>CHECKLIST_DUE (UI-6.30): lượt kiểm tra ATTP theo ca quá hạn → 1 tin gộp / ca (trưởng ca + QA).</item>
@@ -39,9 +39,9 @@ namespace AppDelicare.Services.Implement.Messaging
             ("StopLate", "Điểm giao sắp trễ / đã trễ", "Điểm của chuyến đang giao sắp hết / quá khung nhận → điều phối, tài xế."),
             ("NotCheckedIn", "Chưa vào ca", "Ca đã bắt đầu quá số phút cấu hình (15 phút) mà còn người chưa vào ca → trưởng đơn vị, người chấm hộ."),
             ("ComplaintSla", "Phản ánh sắp quá hạn", "Phản ánh chưa xong sắp / đã quá hạn xử lý → CSKH."),
-            ("PoLate", "Đơn mua trễ hẹn giao", "Đơn mua quá ngày hẹn giao → mua hàng, thủ kho (1 lần / đơn)."),
+            ("PoLate", "Đơn mua trễ hẹn giao", "Đơn mua quá ngày hẹn giao → mua hàng, nhân viên kho (1 lần / đơn)."),
             ("ChecklistOverdue", "Kiểm tra ATTP quá hạn", "Lượt kiểm tra ATTP theo ca quá hạn → trưởng ca, QA."),
-            ("TemperatureDue", "Đến giờ đo nhiệt độ", "Khu đo tay đến giờ chưa đo / cảm biến mất tín hiệu → QA, thủ kho."),
+            ("TemperatureDue", "Đến giờ đo nhiệt độ", "Khu đo tay đến giờ chưa đo / cảm biến mất tín hiệu → QA, nhân viên kho."),
             ("SupplierIssueOverdue", "Sự cố nhà cung cấp quá hạn", "Sự cố NCC chưa xử lý quá hạn → mua hàng."),
             ("RouteReady", "Chuyến đủ hàng / sắp xuất bến chưa đủ", "Chuyến đủ thực đơn để xếp xe, hoặc sắp xuất bến mà chưa đủ → điều phối."),
             ("ContainerOverdue", "Khay quá hạn thu hồi", "Phiếu chờ thu hồi khay quá số ngày → điều phối (tin gộp / ngày)."),

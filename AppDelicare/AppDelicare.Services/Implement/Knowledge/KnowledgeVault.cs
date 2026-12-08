@@ -24,7 +24,7 @@ namespace AppDelicare.Services.Implement.Knowledge
             new("10", "10 Ban GĐ", "CEO / COO"),
             new("20", "20 Kinh doanh & Hợp đồng", "TP Kinh doanh"),
             new("30", "30 Thực đơn & Công thức", "Trưởng bếp"),
-            new("40", "40 Kho & Truy xuất", "Thủ kho / Mua hàng"),
+            new("40", "40 Kho & Truy xuất", "Nhân viên kho / Mua hàng"),
             new("45", "45 ATTP", "Trưởng QA"),
             new("50", "50 Sản xuất", "Trưởng bếp"),
             new("55", "55 Giao vận", "Điều phối giao vận"),

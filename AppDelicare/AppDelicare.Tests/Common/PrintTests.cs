@@ -90,7 +90,7 @@ namespace AppDelicare.Tests.Common
 
             // BE2.7.1: không gửi format → PDF (spec 2.5; BusinessRules:Common:PrintDefaultFormat – D-56 k).
             var pdf = await PdfAsync(await admin.GetAsync($"api/GoodsReceipt/Print?id={gr}"), "mặc định PDF");
-            foreach (var text in new[] { "PHIẾU NHẬP KHO", "[DEMO] CÔNG TY THỬ IN B27", "Mẫu số 01 - VT", "[DEMO] Thịt gà " + key, "LOT-" + key, "720.000", "Thủ kho", "PN-" + key, "[DEMO] dòng 1" })
+            foreach (var text in new[] { "PHIẾU NHẬP KHO", "[DEMO] CÔNG TY THỬ IN B27", "Mẫu số 01 - VT", "[DEMO] Thịt gà " + key, "LOT-" + key, "720.000", "Nhân viên kho", "PN-" + key, "[DEMO] dòng 1" })
             {
                 pdf.Has(text).Should().BeTrue($"PDF phiếu nhập phải có \"{text}\"");
             }
@@ -102,7 +102,7 @@ namespace AppDelicare.Tests.Common
             {
                 var ws = wb.Worksheets.Single();
                 ws.Name.Should().Be("PN-" + key);
-                ws.CellsUsed().Select(c => c.GetString()).Should().Contain(["PHIẾU NHẬP KHO", "[DEMO] CÔNG TY THỬ IN B27", "[DEMO] Thịt gà " + key, "720.000", "Thủ kho"]);
+                ws.CellsUsed().Select(c => c.GetString()).Should().Contain(["PHIẾU NHẬP KHO", "[DEMO] CÔNG TY THỬ IN B27", "[DEMO] Thịt gà " + key, "720.000", "Nhân viên kho"]);
             }
             (await admin.GetResultAsync($"api/GoodsReceipt/Print?id={gr}&format=html")).Fail("không hỗ trợ");
 

@@ -103,7 +103,7 @@ namespace AppDelicare.Tests.Import
             // GAP-REF-01 (anh chốt 2026-11-22): Loại kho trong file nhập phải có trong ReferenceLists:WarehouseType – nhận nhãn → mã; dòng sai không tạo kho.
             using var c = _factory.CreateAuthorizedClient();
             var file = await FillTemplateAsync(c, "Warehouse",
-                ["[DEMO]-IMP-KO1", "[DEMO] Kho nhập 1", "Kho bếp"],
+                ["[DEMO]-IMP-KO1", "[DEMO] Kho nhập 1", "Kho bảo quản"],
                 ["[DEMO]-IMP-KO2", "[DEMO] Kho nhập 2", "KHO_TONG"]);
             var data = (await ImportAsync(c, "Warehouse", file)).Ok();
             data.GetProperty("inserted").GetInt32().Should().Be(1);

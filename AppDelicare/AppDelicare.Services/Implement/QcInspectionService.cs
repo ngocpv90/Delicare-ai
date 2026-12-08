@@ -358,7 +358,7 @@ namespace AppDelicare.Services.Implement
                 await _unitOfWork.QcInspectionRepository.CommitAsync(ConstantHelper.TypeSave.Update);
                 if (overall != IncomingQcResult.Dat)
                 {
-                    // BOT-1.7: QC_INCOMING_FAIL → thủ kho, mua hàng, QA đầu vào.
+                    // BOT-1.7: QC_INCOMING_FAIL → nhân viên kho, mua hàng, QA đầu vào.
                     await BusinessNotifier.ToMenusAsync(_notifications, _unitOfWork.DbContext, NotificationCatalog.QcIncomingFail, ["#/scm-gr", "#/scm-po", "#/qc-inspection"],
                         new { title = "Phiếu nhập " + receipt.ReceiptNumber, detail = overall == IncomingQcResult.KhongDat ? "QC không đạt – từ chối cả phiếu" : "QC đạt một phần", lines = new[] { inspection.Note } },
                         $"{NotificationCatalog.QcIncomingFail}:{receipt.Id:N}");

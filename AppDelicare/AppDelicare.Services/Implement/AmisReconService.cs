@@ -230,8 +230,8 @@ namespace AppDelicare.Services.Implement
             }
             string[] hint =
             [
-                "Sổ chi tiết bán hàng – doanh thu chưa VAT", "Sổ chi tiết bán hàng – số lượng 5 mã thành phẩm", "Số chứng từ mua hàng nhập kho", "Số phiếu xuất kho sản xuất (NVL)",
-                "Giá trị phiếu xuất kho sản xuất (NVL)", "Số phiếu xuất kho bao bì", "Số lượng xuất kho thành phẩm khác", "Tồn kho NVL cuối kỳ – giá trị",
+                "Sổ chi tiết bán hàng – doanh thu chưa VAT", "Sổ chi tiết bán hàng – số lượng 5 mã thành phẩm", "Số chứng từ mua hàng nhập kho", "Số phiếu xuất kho (NVL)",
+                "Giá trị phiếu xuất kho (NVL)", "Số phiếu xuất kho bao bì", "Số lượng xuất kho thành phẩm khác", "Tồn kho NVL cuối kỳ – giá trị",
             ];
             for (int i = 0; i < Indicators.Length; i++)
             {

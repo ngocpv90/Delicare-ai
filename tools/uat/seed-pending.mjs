@@ -5,7 +5,7 @@
 //  L1 đơn sau giờ chốt (tạo đơn hôm nay kèm lý do) → chờ SAL-HEAD / COO (Phê duyệt › Đơn hàng)
 //  L2 kế hoạch SX ngày D+3 bị giữ lại (thiếu NL / công thức) → chờ COO (Phê duyệt › Kế hoạch sản xuất)
 //  L3 đề nghị mua → chờ OPS-SCM-HEAD (cấp 1) · PO < 50 tr → chờ COO · PO ≥ 50 tr → chờ CEO
-//  L4 PO đã duyệt + đã gửi NCC → chờ thủ kho nhận · phiếu nhận → kiểm tra hàng nhập chờ QA
+//  L4 PO đã duyệt + đã gửi NCC → chờ nhân viên kho nhận · phiếu nhận → kiểm tra hàng nhập chờ QA
 //  L5 kế hoạch D+1 duyệt + phát hành → chuyến giao Kế hoạch → chờ OPS-LOG xếp xe / xuất phát
 //  + đơn nghỉ chờ FIN-HR · yêu cầu tài khoản chờ FIN-IT · đơn khách lẻ (web) chờ xác nhận
 import { APPLY, admin, guard, token, client, ok, list, today, addDays, did, same, fail, summary, API } from './lib.mjs';
@@ -116,8 +116,8 @@ await step('L3 đề nghị mua → OPS-SCM-HEAD · PO nhỏ → COO · PO lớn
   }
 });
 
-// ---------- L4: PO đã gửi NCC chờ thủ kho nhận · phiếu nhận chờ QA
-await step('L4 PO chờ thủ kho nhận · kiểm tra hàng nhập chờ QA', async () => {
+// ---------- L4: PO đã gửi NCC chờ nhân viên kho nhận · phiếu nhận chờ QA
+await step('L4 PO chờ nhân viên kho nhận · kiểm tra hàng nhập chờ QA', async () => {
   if (!price) throw new Error('không có bảng giá NCC');
   const unitPrice = price.unitPrice || price.price, qty = Math.max(1, Math.floor(5_000_000 / unitPrice));
   const sendPo = async key => {
@@ -128,10 +128,10 @@ await step('L4 PO chờ thủ kho nhận · kiểm tra hàng nhập chờ QA', a
     const sd = await S.form('/PurchaseOrder/Send', { Id: po.id }); if (!ok(sd)) throw new Error('gửi NCC: ' + sd.responseMessage);
     return po;
   };
-  if (await uatPo('L4NHAN')) same('L4 PO chờ nhận đã có'); else { did('PO đã duyệt + gửi NCC → chờ thủ kho nhận'); if (APPLY) await sendPo('L4NHAN'); }
+  if (await uatPo('L4NHAN')) same('L4 PO chờ nhận đã có'); else { did('PO đã duyệt + gửi NCC → chờ nhân viên kho nhận'); if (APPLY) await sendPo('L4NHAN'); }
   const qcPo = await uatPo('L4QC');
   if (qcPo && list(await A.get('/GoodsReceipt/GetAll', { PurchaseOrderId: qcPo.id, PageSize: 10 })).length) return same('L4 phiếu nhận chờ QA đã có');
-  did('thủ kho nhận PO → phiếu nhận + kiểm tra hàng nhập chờ QA');
+  did('nhân viên kho nhận PO → phiếu nhận + kiểm tra hàng nhập chờ QA');
   if (!APPLY) return;
   const po = qcPo || await sendPo('L4QC');
   const detail = (await A.get('/PurchaseOrder/GetDetail', { id: po.id })).data || {};

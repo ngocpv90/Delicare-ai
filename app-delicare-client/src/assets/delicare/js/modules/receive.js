@@ -6,7 +6,7 @@
  *   Lô NCC / hạn dùng chỉ khi nguyên liệu quản lý lô / hạn ("↓ áp dòng dưới"); nhiệt độ "theo xe" / sửa; kết quả + nhận xét. Lưu → GoodsReceipt/CreateMany
  *   (máy chủ chia về từng đơn – đơn cũ trước, mỗi đơn 1 phiếu, tự đạt nhập kho ngay, cần QA gửi QA; QA tại cửa kho: "Kết luận & nhập kho").
  * - Điện thoại 390: thẻ NCC → form dạng thẻ (CSS .rcv-*), nút to "Nhận đủ – Đạt tất cả". Không dùng camera trên web (QR in trên đơn mua mở bot).
- * - SCB-1.3 (D-161 h, D-163 c #6 #24): thủ kho chỉ ghi số đo – ô Kết quả chỉ hiện với QA (quyền Duyệt Kiểm tra hàng nhập); nhiệt độ vùng loại → "Tự Không đạt"
+ * - SCB-1.3 (D-161 h, D-163 c #6 #24): nhân viên kho chỉ ghi số đo – ô Kết quả chỉ hiện với QA (quyền Duyệt Kiểm tra hàng nhập); nhiệt độ vùng loại → "Tự Không đạt"
  *   + nhận xét bắt buộc; kho nhận theo dòng (mặc định theo kiểu bảo quản); cột "Số trên phiếu giao NCC" (tùy chọn, chênh hiện ngay); nhận < số đến hẹn → hỏi
  *   Chờ NCC giao bù / Đóng phần thiếu (máy chủ lập sự cố "Giao thiếu"); thông báo sự cố chỉ theo listIssue máy chủ trả.
  * Phiếu chờ QA vẫn mở form kiểm tra của kho.js (APP.khoReceive). Tải SAU kho.js. */
@@ -111,7 +111,7 @@
           const expCell = (r, i) => (r.l.expiryControl ? `<input class="input" type="date" data-f="exp" data-i="${i}" value="${esc(r.exp)}">` : '<span class="small muted">tự tính</span>');
           const tempCell = (r, i) => (!cold(r) ? '<span class="small muted">–</span>' : r.tempOwn ? `<input class="input" type="number" step="0.1" data-f="temp" data-i="${i}" value="${has(r.temp) ? r.temp : ''}" style="width:80px">`
             : `<span class="small">theo xe</span> <a href="javascript:void 0" class="small" data-own="${i}">sửa</a>`);
-          // SCB-1.3 (#6): thủ kho không chọn kết quả – trạng thái tự động; QA tại cửa kho vẫn kết luận (dòng vùng loại khóa Không đạt).
+          // SCB-1.3 (#6): nhân viên kho không chọn kết quả – trạng thái tự động; QA tại cửa kho vẫn kết luận (dòng vùng loại khóa Không đạt).
           const autoCell = r => { const z = zoneOf(r); return z === 'REJECT' ? '<span class="tag red">Tự không đạt</span><div class="small muted">vượt ngưỡng nhiệt độ</div>' : z === 'CONDITIONAL' ? '<span class="tag orange">Có điều kiện</span><div class="small muted">QA kết luận</div>' : r.l.qcRequired ? '<span class="tag blue">Chờ QA</span>' : '<span class="tag green">Tự đạt</span>'; };
           const resCell = (r, i) => (zoneOf(r) === 'REJECT' ? autoCell(r) : !qa ? autoCell(r) : `<select class="select" data-f="res" data-i="${i}">${RESULT.map(([k, l]) => `<option value="${k}" ${r.res === k ? 'selected' : ''}>${l}</option>`).join('')}</select>${r.res === 'DAT_MOT_PHAN' ? `<input class="input mt" type="number" min="0" step="any" data-f="aq" data-i="${i}" value="${esc(r.aq)}" placeholder="Số đạt">` : ''}`);
           const resOf = r => (zoneOf(r) === 'REJECT' ? 'KHONG_DAT' : qa ? r.res : 'DAT');

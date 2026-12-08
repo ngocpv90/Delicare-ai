@@ -256,7 +256,7 @@ namespace AppDelicare.Services.Implement
                 return string.Format(ConstantHelper.Message.NotExist, "Tên nguyên liệu").Trim();
             }
             request.Name = request.Name.Trim();
-            // SCB-1 (D-161 h, GAP-SCB-02): giờ giữ tối đa ở kho bếp – 1…720 giờ; gửi ≤ 0 = bỏ (dùng mặc định BusinessRules:Prep).
+            // SCB-1 (D-161 h, GAP-SCB-02): giờ giữ tối đa ở kho bảo quản – 1…720 giờ; gửi ≤ 0 = bỏ (dùng mặc định BusinessRules:Prep).
             if (request.KitchenHoldHours > 720)
             {
                 return ConstantHelper.Message.KitchenHoldHoursInvalid;

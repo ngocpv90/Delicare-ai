@@ -15,7 +15,7 @@ namespace AppDelicare.Services.Implement
 {
     /// <summary>
     /// SCB-1.5 (D-161 i – mockup M6): Điều hành › Hao hụt &amp; nhà cung cấp – chỉ đọc. Nguồn: phiếu sơ chế đã nhập kho / đã ghi số (PrepOrder + dòng theo NCC – SCB-1.4)
-    /// và khâu giao A → B (GoodsReceiptLine: số trên phiếu giao NCC so với số nhận – SCB-1.3). Rã đông / hủy kho bếp có ở SCB-2 / SCB-3 → bổ sung sau.
+    /// và khâu giao A → B (GoodsReceiptLine: số trên phiếu giao NCC so với số nhận – SCB-1.3). Rã đông / hủy kho bảo quản có ở SCB-2 / SCB-3 → bổ sung sau.
     /// Hao hụt luôn bình quân theo khối lượng: (Σ trước − Σ sau) ÷ Σ trước. Giá thực sau sơ chế = Σ tiền mua ÷ Σ kg sau (R13).
     /// </summary>
     public class WasteReportService(IUnitOfWork unitOfWork, IClock clock, IOptions<BusinessRulesOptions> rules) : IWasteReportService

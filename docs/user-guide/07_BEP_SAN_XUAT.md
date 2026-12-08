@@ -32,9 +32,9 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | — |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | S | — |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | — |
-| Kho › Sơ chế hôm nay | `scm-prep` | S (IX) | — |
-| Kho › Xuất kho sản xuất | `scm-issue` | X | — |
-| Kho › Tồn kho | `scm-inv-balance` | X | — |
+| Quản lý Kho › Sơ chế hôm nay | `scm-prep` | S (IX) | — |
+| Quản lý Kho › Xuất kho | `scm-issue` | X | — |
+| Quản lý Kho › Tồn kho | `scm-inv-balance` | X | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | — |
 | Sản xuất › Mẻ nấu | `prod-batch` | S | X |
 | Sản xuất › Hao hụt | `prod-waste` | S | — |
@@ -104,11 +104,11 @@ Màn **Mẻ nấu** xem **một ngày** (◀ ngày ▶ hoặc chọn ngày) và 
 - **Xem lô:** bấm một dòng để xem lô đã xuất: mã lô (bấm để mở trang lô), nhà cung cấp, ngày nhận, HSD, số lượng, phiếu xuất và kết quả quét tem (✓ Đúng lô / ⚠ Lệch FEFO kèm lý do / Chưa quét). Nguyên liệu chưa xuất thì hiện lô gợi ý theo hạn dùng sớm nhất.
 - **Xuất phần còn thiếu:** dùng được khi mẻ ở trạng thái Kế hoạch hoặc Đang nấu.
   - Hộp thoại liệt kê các nguyên liệu Thiếu / Chưa xuất, kèm số đề xuất mà bạn sửa được.
-  - Hệ thống tạo **mỗi kho 1 phiếu xuất nháp** và tự chọn lô theo hạn dùng. Phiếu **không tự ghi sổ**: thủ kho quét tem rồi ghi sổ.
+  - Hệ thống tạo **mỗi kho 1 phiếu xuất nháp** và tự chọn lô theo hạn dùng. Phiếu **không tự ghi sổ**: nhân viên kho quét tem rồi ghi sổ.
   - Nguyên liệu đã nằm trong một phiếu nháp thì không tạo trùng; khi đó dùng **Ghi sổ phiếu nháp**, nút này mở phiếu.
   - Cần quyền **Sửa** ở Mẻ nấu, hoặc quyền **Thêm** ở Xuất kho.
-- **In phiếu lĩnh:** in danh sách nguyên liệu (kho, cần, đã xuất, còn thiếu, lô) kèm chỗ ký của bếp và thủ kho.
-- **Cột phải:** liệt kê các phiếu xuất của mẻ (người ghi sổ, hoặc "chờ thủ kho"). Khối **Chi phí nguyên liệu** gồm: đã xuất = số xuất × đơn giá lô, theo suất, so với giá thành chuẩn, kèm lý do chênh. Mẻ chưa xuất thì hiện số **dự kiến**. Khối này chỉ hiện với người có quyền xem **Giá vốn**.
+- **In phiếu lĩnh:** in danh sách nguyên liệu (kho, cần, đã xuất, còn thiếu, lô) kèm chỗ ký của bếp và nhân viên kho.
+- **Cột phải:** liệt kê các phiếu xuất của mẻ (người ghi sổ, hoặc "chờ nhân viên kho"). Khối **Chi phí nguyên liệu** gồm: đã xuất = số xuất × đơn giá lô, theo suất, so với giá thành chuẩn, kèm lý do chênh. Mẻ chưa xuất thì hiện số **dự kiến**. Khối này chỉ hiện với người có quyền xem **Giá vốn**.
 - **Trên điện thoại:** mỗi nguyên liệu là một thẻ dọc; bấm thẻ để xem lô.
 
 ### 4.2 Chạy một mẻ
@@ -167,7 +167,7 @@ Xem `06_QC_ATTP.md` mục 4.3, 4.4, 4.6.
 | Cảnh báo: mẻ … chưa có phiếu xuất nguyên liệu đã ghi sổ | Báo kho xuất nguyên liệu |
 | Đang tải dữ liệu mẻ – thử lại sau giây lát | Bấm lại sau vài giây |
 | Thiếu quy đổi đơn vị … → … – khai báo ở Đơn vị tính | Danh mục **Đơn vị tính** → thêm quy đổi giữa đơn vị công thức và đơn vị kho của nguyên liệu |
-| …: đã có trong phiếu nháp PX-… – ghi sổ phiếu đó | Mở phiếu nháp (**Ghi sổ phiếu nháp**) – thủ kho quét tem, ghi sổ |
+| …: đã có trong phiếu nháp PX-… – ghi sổ phiếu đó | Mở phiếu nháp (**Ghi sổ phiếu nháp**) – nhân viên kho quét tem, ghi sổ |
 | Mẻ … đang … – không xuất thêm nguyên liệu | Mẻ đã qua Đang nấu (Chờ QC / Đạt / Hủy…) – chỉ xem |
 | …: chưa xác định kho xuất – chọn kho | Nguyên liệu không còn tồn ở kho nào – nhập kho / chuyển kho trước |
 
