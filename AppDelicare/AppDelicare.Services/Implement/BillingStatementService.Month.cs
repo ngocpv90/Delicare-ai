@@ -66,7 +66,7 @@ namespace AppDelicare.Services.Implement
                     {
                         CustomerId = id, CustomerCode = m.CustomerCode, CustomerName = m.CustomerName, ContractNumber = m.ContractNumber,
                         BilledQuantity = m.TotalBilledQuantity, FaultQuantity = m.TotalFaultQuantity, MealAmount = m.MealAmount, ContainerFee = m.ContainerFeeAmount,
-                        VatAmount = m.VatAmount, GrandTotal = m.GrandTotal, PendingOrders = m.ListPending.Count, CompensationOrders = m.CompensationOrderCount,
+                        VatAmount = m.VatAmount, GrandTotal = m.GrandTotal, PendingOrders = m.ListPending.Count, CompensationOrders = m.CompensationOrderCount, UpcomingOrders = m.UpcomingOrderCount,
                         PreviousMealAmount = prev.TryGetValue(id, out var p) ? p : null,
                     };
                     row.Status = row.PendingOrders > 0 ? StatusPending : m.ListRow.Count > 0 || row.ContainerFee > 0 ? StatusReady : StatusNone;
@@ -84,6 +84,7 @@ namespace AppDelicare.Services.Implement
                     {
                         model.ReadyCount++;
                     }
+                    model.UpcomingOrders += row.UpcomingOrders;
                     if (row.PendingOrders > 0)
                     {
                         model.PendingCustomers++;

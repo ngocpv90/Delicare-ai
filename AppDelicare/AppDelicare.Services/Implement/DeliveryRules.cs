@@ -19,6 +19,9 @@ namespace AppDelicare.Services.Implement
     /// </summary>
     public static class DeliveryRules
     {
+        /// <summary>FIX-E2E-1.3 (#8, D-163 d N3): đơn hàng xếp chuyến được – cùng nguồn màn Chia suất / Đơn giao (Đã chốt + Đang sản xuất).</summary>
+        public static readonly string[] DispatchableOrderStatus = [OrderStatus.Locked, OrderStatus.InProduction];
+
         public static string Num(decimal value) => ProductionRules.Num(value);
 
         /// <summary>

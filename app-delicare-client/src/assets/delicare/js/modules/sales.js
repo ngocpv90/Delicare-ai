@@ -924,7 +924,7 @@
     el.querySelector('#bkKpis').innerHTML = UI.kpis([
       UI.kpi('Tổng phải thu (có VAT)', bkShort(d.grandTotal), '', 'calc', 'green'),
       UI.kpi('Khách sẵn sàng', U.num(d.readyCount), '/ ' + U.num(d.activeCount) + ' khách', 'check', d.readyCount === d.activeCount ? 'green' : 'orange'),
-      UI.kpi('Đơn chờ đối soát', U.num(d.pendingOrders), U.num(d.pendingCustomers) + ' khách', 'alert', d.pendingOrders ? 'orange' : 'green'),
+      UI.kpi('Đơn chờ đối soát', U.num(d.pendingOrders), U.num(d.pendingCustomers) + ' khách' + (d.upcomingOrders ? ' · chưa tới ngày ăn ' + U.num(d.upcomingOrders) + ' đơn' : ''), 'alert', d.pendingOrders ? 'orange' : 'green'),
       UI.kpi('Phí thất thoát khay', bkShort(d.containerFee), 'đã gồm trong tổng', 'package', 'blue')], 'compact');
     el.querySelector('#bkS1').onclick = () => { bkm.tab = 'pend'; bkTab(el, f, perm); };
     el.querySelector('#bkS3').onclick = () => bkExport(ready.map(c => c.customerId), 'xlsx');
@@ -957,7 +957,7 @@
           <td><b>${esc(r.customerName || '')}</b><div class="small muted">${esc(r.customerCode || '')}${r.contractNumber ? ' · ' + esc(r.contractNumber) : ''}</div></td>
           <td class="num">${U.num(r.billedQuantity)}</td><td class="num">${U.num(r.mealAmount, 0)}${r.warn ? ` <span class="ow-warn" title="Lệch ${U.num(r.changePct)}% so tháng trước (${U.num(r.previousMealAmount, 0)})">⚠</span>` : ''}</td>
           <td class="num">${r.containerFee ? U.num(r.containerFee, 0) : '–'}</td><td class="num">${U.num(r.vatAmount, 0)}</td><td class="num"><b>${U.num(r.grandTotal, 0)}</b></td>
-          <td><span class="badge ${c}">${l}${r.status === 'PENDING' ? ' · ' + r.pendingOrders + ' đơn' : ''}</span>${r.status !== 'NONE' ? `<div class="small ${r.confirmState === 'DISPUTED' ? 'bad' : ['CONFIRMED', 'INVOICED'].includes(r.confirmState) ? 'good' : 'muted'}" title="${esc(r.confirmNote || '')}">${esc(r.confirmStateName || '')}${r.confirmAt ? ' · ' + U.date(r.confirmAt) : ''}</div>` : ''}</td>
+          <td><span class="badge ${c}">${l}${r.status === 'PENDING' ? ' · ' + r.pendingOrders + ' đơn' : ''}</span>${r.upcomingOrders ? `<div class="small muted">Chưa tới ngày ăn: ${U.num(r.upcomingOrders)} đơn</div>` : ''}${r.status !== 'NONE' ? `<div class="small ${r.confirmState === 'DISPUTED' ? 'bad' : ['CONFIRMED', 'INVOICED'].includes(r.confirmState) ? 'good' : 'muted'}" title="${esc(r.confirmNote || '')}">${esc(r.confirmStateName || '')}${r.confirmAt ? ' · ' + U.date(r.confirmAt) : ''}</div>` : ''}</td>
           <td class="actions">${r.status !== 'NONE' ? `${can.exp ? `<button class="btn xs" data-bkx="${r.customerId}" title="Xuất Excel" aria-label="Xuất Excel">XLS</button>` : ''} ${can.prt ? `<button class="btn xs" data-bkp="${r.customerId}" title="In PDF" aria-label="In PDF">PDF</button>` : ''} <button class="btn xs" data-bkg title="Gửi khách xác nhận" aria-label="Gửi khách xác nhận">${I('mail')}</button>` : ''}</td></tr>`
           + (open ? `<tr class="bk-det"><td></td><td colspan="8" data-bkdet="${r.customerId}"><div class="muted small">Đang tải chi tiết…</div></td></tr>` : ''); }).join('')}
       </tbody><tfoot><tr class="fw-foot"><td></td><td><b>Tổng</b></td><td class="num">${U.num(sum('billedQuantity'))}</td><td class="num">${U.num(sum('mealAmount'), 0)}</td><td class="num">${U.num(sum('containerFee'), 0)}</td><td class="num">${U.num(sum('vatAmount'), 0)}</td><td class="num"><b>${U.num(sum('grandTotal'), 0)}</b></td><td colspan="2"></td></tr></tfoot></table></div>`;

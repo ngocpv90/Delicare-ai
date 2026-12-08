@@ -258,7 +258,7 @@ namespace AppDelicare.Services.Implement
         {
             var db = _unitOfWork.DbContext;
             DateTime date = deliveryDate.Date, next = date.AddDays(1);
-            var orders = await db.Order.AsNoTracking().Where(o => !o.IsDeleted && o.Status == OrderStatus.InProduction && o.MealDate >= date && o.MealDate < next).ToListAsync();
+            var orders = await db.Order.AsNoTracking().Where(o => !o.IsDeleted && DeliveryRules.DispatchableOrderStatus.Contains(o.Status) && o.MealDate >= date && o.MealDate < next).ToListAsync();
             var orderIds = orders.Select(o => o.Id).ToList();
             var lines = await db.OrderLine.AsNoTracking().Where(l => !l.IsDeleted && orderIds.Contains(l.OrderId)).ToListAsync();
             var remaining = await DeliveryRules.RemainingMealsAsync(db, orders);
@@ -546,7 +546,7 @@ namespace AppDelicare.Services.Implement
                     {
                         var order = await db.Order.AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted);
                         string reason = order == null ? "không tồn tại"
-                            : order.Status != OrderStatus.InProduction ? "đơn ở trạng thái " + OrderStatus.Label(order.Status) + " (cần Đang sản xuất)"
+                            : !DeliveryRules.DispatchableOrderStatus.Contains(order.Status) ? "đơn ở trạng thái " + OrderStatus.Label(order.Status) + " (cần Đã chốt / Đang sản xuất)"
                             : order.MealDate.Date != date ? "ngày ăn " + ProductionRules.Day(order.MealDate) + " khác ngày giao"
                             : "đã có chuyến hoặc không có dòng thuộc ca";
                         return Fail(string.Format(ConstantHelper.Message.RouteOrderInvalid, order?.OrderNumber ?? order?.OrderNo ?? orderId.ToString(), reason));

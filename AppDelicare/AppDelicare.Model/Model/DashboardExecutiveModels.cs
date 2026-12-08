@@ -67,6 +67,8 @@ namespace AppDelicare.Model.Model
         public decimal DonePortions { get; set; }
         public decimal PlannedPortions { get; set; }
         public int BatchCount { get; set; }
+        /// <summary>FIX-E2E-1.3 (#36): phần kế hoạch của ngày chưa tạo mẻ.</summary>
+        public decimal UnbatchedPortions { get; set; }
     }
 
     public class DashboardDeliveryModel

@@ -79,7 +79,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 **Kết luận (QA):**
 1. Mở **Phê duyệt › Kiểm tra hàng nhập** (`#/wf-inbox?type=qc-inspection`; sổ hiện khung vàng *N phiếu nhận hàng chờ kết luận → Mở hàng chờ*). Mỗi phiếu: số phiếu nhập, NCC, giờ nhận, nguyên liệu + vùng nhiệt độ.
 2. **Kiểm tra & kết luận** → **cùng form Nhận hàng** đã điền sẵn số nhận, lô, hạn dùng, nhiệt độ do kho nhập. Chỉ sửa dòng có vấn đề: Nhiệt độ, Cảm quan, Bao bì, **Kết quả** (Đạt / Đạt một phần / Không đạt – điền sẵn theo gợi ý), Số đạt, Nhận xét (bắt buộc khi không Đạt).
-3. **Kết luận & nhập kho** → hệ thống ghi sổ phần đạt, lập lô; dòng không đạt → tự lập **Sự cố NCC**.
+3. **Kết luận & nhập kho** → hệ thống ghi sổ phần đạt, lập lô; dòng không đạt → tự lập **Sự cố NCC**. **Người kiểm** = nhân viên gắn với tài khoản đang kết luận (tự ghi, FIX-E2E-1.3); thông báo "đã lập sự cố" chỉ hiện khi hệ thống thật sự lập.
 - QA đứng ở cửa kho: mở **Nhận hàng** → form có nút **Kết luận & nhập kho** (tạo phiếu + kết luận một lần).
 
 **Sổ kiểm tra hàng nhập (chỉ xem):** mỗi dòng = một nguyên liệu trong phiếu nhận, **gom theo ngày** (mở / gập; "N phiếu · M dòng · K không đạt"; nút **In ngày**). Cột Giờ · Nguyên liệu (bảo quản) · NCC (+ số phiếu) · Lô kho · Hạn dùng · Nhận / đạt · Nhiệt độ (màu theo vùng + ngưỡng) · Cảm quan / bao bì · Kết quả · Người kiểm (hoặc **Tự đạt**) · In.

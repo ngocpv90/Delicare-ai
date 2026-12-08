@@ -237,6 +237,30 @@ namespace AppDelicare.Tests.Delivery
         /// UI-6.49 (2) (D-127 b): điểm giao thất bại rồi giao lại (Cần giao lại → MovePoint sang chuyến khác) – cùng MỘT đơn giao, MỘT biên bản giao;
         /// đối soát / bảng kê tính số giao một lần; KPI giao đúng giờ tính đơn giao một lần (trạng thái cuối Đã giao); truy xuất mẻ không lặp đơn giao.
         /// </summary>
+        /// <summary>FIX-E2E-1.3 (#8, #31): đơn Đã chốt (chưa sang Đang sản xuất) vẫn nằm ở "Chưa gán chuyến" như màn Chia suất; lý do khách từ chối → phân loại phản ánh tự sinh.</summary>
+        [Fact]
+        public async Task Locked_order_is_dispatchable_and_rejected_meals_complaint_takes_reason_category()
+        {
+            var s = await SeedAsync("RJ");
+            await _factory.SeedAsync(async db => (await db.Order.SingleAsync(o => o.Id == s.OrderA)).Status = "Locked");
+            using var c = _factory.CreateAuthorizedClient();
+            (await c.PostFormAsync("/api/ProductionBatch/RecordSampleRetained", ("Id", s.BatchNoSample), ("ActualValue", "Tủ mẫu"))).Ok();
+            var ready = await c.GetResultAsync($"/api/DeliveryRoute/GetReadyOrders?DeliveryDate=2026-12-21&ShiftId={s.Shift}");
+            ready.ListData.EnumerateArray().Select(o => o.GetProperty("orderId").GetGuid()).Should().Contain(s.OrderA, "cùng nguồn màn Chia suất (Đã chốt + Đang sản xuất)");
+            var route = (await CreateRoute(c, s, s.OrderA)).Ok();
+            Guid routeId = route.GetProperty("route").GetProperty("id").GetGuid(), stopA = Stops(route)[0].GetProperty("id").GetGuid();
+            (await c.PostFormAsync("/api/DeliveryRoute/RecordTemperature", ("Id", routeId), ("TemperatureC", 65m))).Ok();
+            (await PostJson(c, "/api/DeliveryRoute/Load", new { id = routeId, employeeId = s.Driver })).Ok();
+            (await c.PostFormAsync("/api/DeliveryRoute/Dispatch", ("Id", routeId))).Ok();
+            (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("Id", stopA), ("TemperatureC", 63m), ("DeliveredQuantity", 60m), ("AcceptedQuantity", 57m),
+                ("ReceiverName", "Anh Minh"), ("RejectReasonCode", "khong-co-ma"))).Fail("Phân loại phản ánh");
+            (await c.PostFormAsync("/api/DeliveryStop/Deliver", ("Id", stopA), ("TemperatureC", 63m), ("DeliveredQuantity", 60m), ("AcceptedQuantity", 57m),
+                ("ReceiverName", "Anh Minh"), ("RejectReasonCode", "Chất lượng món"))).Ok();
+            var complaint = await _factory.QueryAsync(db => db.CustomerComplaint.AsNoTracking().SingleAsync(x => x.OrderId == s.OrderA));
+            complaint.CategoryCode.Should().Be("QUALITY", "lý do tài xế chọn – nhận cả nhãn, lưu mã");
+            (await _factory.QueryAsync(db => db.Order.AsNoTracking().SingleAsync(o => o.Id == s.OrderA))).Status.Should().Be("Delivered");
+        }
+
         [Fact]
         public async Task Failed_then_redelivered_point_is_counted_once_in_reconciliation_kpi_and_trace()
         {

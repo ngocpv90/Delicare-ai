@@ -650,7 +650,27 @@ namespace AppDelicare.Services.Implement.Approval
                 OpenLink = "prod-plan?id=" + plan.Id,
                 LineHeaders = ["Ca", "Phần món", "Số món"],
             };
-            foreach (var w in why.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(3))
+            // FIX-E2E-1.3 (#18, D-163 d N3): cảnh báo "Món chưa có công thức khóa" tính lại theo dữ liệu hiện tại (công thức vừa duyệt / khóa → cảnh báo tự hết),
+            // không lấy nguyên câu đã ghi lúc hệ thống giữ kế hoạch.
+            string noRecipePrefix = ConstantHelper.Message.AutoPlanNoLockedRecipe[..ConstantHelper.Message.AutoPlanNoLockedRecipe.IndexOf('{')];
+            var reasons = why.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+            if (reasons.RemoveAll(r => r.StartsWith(noRecipePrefix, StringComparison.Ordinal)) > 0)
+            {
+                var missing = new List<string>();
+                foreach (Guid dishId in lines.Select(l => l.DishId).Distinct())
+                {
+                    var (recipe, locked, snapshot) = await ProductionRules.SelectRecipeAsync(db, dishId, plan.ProductionDate.Date);
+                    if (recipe == null || !locked || snapshot.Count == 0)
+                    {
+                        missing.Add(await db.Dish.AsNoTracking().Where(d => d.Id == dishId).Select(d => d.Name).FirstOrDefaultAsync() ?? dishId.ToString());
+                    }
+                }
+                if (missing.Count != 0)
+                {
+                    reasons.Insert(0, string.Format(ConstantHelper.Message.AutoPlanNoLockedRecipe, string.Join(", ", missing)));
+                }
+            }
+            foreach (var w in reasons.Take(3))
             {
                 Flag(s, w);
             }
