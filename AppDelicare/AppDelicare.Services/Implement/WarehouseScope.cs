@@ -18,35 +18,40 @@ namespace AppDelicare.Services.Implement
         /// <summary>Loại đơn vị lãnh đạo – thấy mọi kho.</summary>
         public static readonly string[] LeaderUnitTypes = ["BOARD", "COMPANY"];
 
-        /// <summary>Id kho người dùng được thấy; <c>null</c> = tất cả.</summary>
-        public static async Task<HashSet<Guid>?> AllowedWarehouseIdsAsync(DatabaseContext db, Guid userId)
+        /// <summary>Nhà máy của người dùng: (Id, tên) đơn vị Bếp / Chi nhánh gần nhất; <c>Leader</c> = thấy mọi kho (quản trị, lãnh đạo, không hồ sơ nhân viên, ngoài nhà máy).</summary>
+        public static async Task<(Guid? PlantId, string? PlantName, bool Leader)> PlantOfAsync(DatabaseContext db, Guid userId)
         {
             if (userId == Guid.Empty || await db.User.AsNoTracking().AnyAsync(u => u.Id == userId && u.IsAdmin == true))
             {
-                return null;
+                return (null, null, true);
             }
             var employee = await HrRules.ResolveEmployeeAsync(db, userId);
             if (employee?.OrganizationUnitId is not { } unitId)
             {
-                return null;
+                return (null, null, true);
             }
-            var units = await db.OrganizationUnit.AsNoTracking().Where(o => !o.IsDeleted).Select(o => new { o.Id, o.ParentId, o.UnitType }).ToListAsync();
+            var units = await db.OrganizationUnit.AsNoTracking().Where(o => !o.IsDeleted).Select(o => new { o.Id, o.ParentId, o.UnitType, o.Name }).ToListAsync();
             var byId = units.ToDictionary(u => u.Id);
-            Guid? plant = null;
             for (Guid? cur = unitId; cur is { } id && byId.TryGetValue(id, out var u); cur = u.ParentId)
             {
                 string type = (u.UnitType ?? string.Empty).ToUpperInvariant();
                 if (LeaderUnitTypes.Contains(type))
                 {
-                    return null;
+                    return (null, null, true);
                 }
                 if (PlantUnitTypes.Contains(type))
                 {
-                    plant = u.Id;
-                    break;
+                    return (u.Id, u.Name, false);
                 }
             }
-            if (plant == null)
+            return (null, null, true);
+        }
+
+        /// <summary>Id kho người dùng được thấy; <c>null</c> = tất cả.</summary>
+        public static async Task<HashSet<Guid>?> AllowedWarehouseIdsAsync(DatabaseContext db, Guid userId)
+        {
+            var (plant, _, leader) = await PlantOfAsync(db, userId);
+            if (leader || plant == null)
             {
                 return null;
             }

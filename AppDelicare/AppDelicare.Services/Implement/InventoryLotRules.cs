@@ -165,6 +165,28 @@ namespace AppDelicare.Services.Implement
                 });
             }
 
+            // KHO-2.2 (D-164 h): hàng đang sơ chế (phiếu Nháp, chế độ Đầy đủ) vẫn nằm trong sổ tới khi nhập kho sau sơ chế – trừ khỏi khả dụng;
+            // hết khả dụng → chặn "Đang sơ chế" (không xuất được). Chế độ Chỉ đo không trừ (tồn không đổi, lô vẫn xuất cho sản xuất).
+            var inPrep = await InPrepByLotAsync(db, warehouseId, lotIds);
+            foreach (var group in rows.Where(r => r.MaterialLotId != null).GroupBy(r => (r.WarehouseId, Lot: r.MaterialLotId!.Value)))
+            {
+                if (!inPrep.TryGetValue(group.Key, out decimal remaining) || remaining <= 0)
+                {
+                    continue;
+                }
+                foreach (var row in group.OrderByDescending(r => r.AvailableQuantity))
+                {
+                    decimal take = Math.Min(Math.Max(row.AvailableQuantity, 0), remaining);
+                    row.InPrepQuantity = take;
+                    row.AvailableQuantity -= take;
+                    remaining -= take;
+                    if (row.AvailableQuantity <= 0 && row.BlockReason == null)
+                    {
+                        row.BlockReason = PrepBlockReason;
+                    }
+                }
+            }
+
             // Thứ tự xuất theo lô trong từng (kho, nguyên liệu): các dòng cùng lô (khác vị trí) cùng thứ tự.
             foreach (var group in rows.Where(r => r.BlockReason == null).GroupBy(r => (r.WarehouseId, r.IngredientId)))
             {
@@ -234,6 +256,24 @@ namespace AppDelicare.Services.Implement
             result.PickedQuantity = quantity - Math.Max(remaining, 0);
             result.ShortQuantity = Math.Max(remaining, 0);
             return result;
+        }
+
+        /// <summary>KHO-2.2: lý do chặn lô đang ở khu sơ chế.</summary>
+        public const string PrepBlockReason = "Đang sơ chế";
+
+        /// <summary>
+        /// KHO-2.2 (D-164 h): lượng đang sơ chế theo (kho, lô) = Σ SL đưa vào của dòng phiếu sơ chế Nháp chế độ Đầy đủ (FULL). Một hàm dùng cho
+        /// tồn khả dụng (<see cref="LoadAsync"/>), kiểm kê (bỏ phần đang sơ chế) và Kho hôm nay.
+        /// </summary>
+        public static async Task<Dictionary<(Guid WarehouseId, Guid LotId), decimal>> InPrepByLotAsync(DatabaseContext db, Guid? warehouseId, IReadOnlyCollection<Guid>? lotIds = null)
+        {
+            var rows = await (from l in db.PrepOrderLine.AsNoTracking()
+                              join p in db.PrepOrder.AsNoTracking() on l.PrepOrderId equals p.Id
+                              where !l.IsDeleted && !p.IsDeleted && p.Status == PrepOrderStatus.Draft && (p.Mode == null || p.Mode == "FULL")
+                                  && l.LotId != null && p.WarehouseId != null && (warehouseId == null || p.WarehouseId == warehouseId)
+                                  && (lotIds == null || lotIds.Contains(l.LotId!.Value))
+                              select new { Warehouse = p.WarehouseId!.Value, Lot = l.LotId!.Value, l.InputQuantity }).ToListAsync();
+            return rows.GroupBy(r => (r.Warehouse, r.Lot)).ToDictionary(g => g.Key, g => g.Sum(x => x.InputQuantity));
         }
 
         /// <summary>Lô xuất được của 1 (kho, nguyên liệu) theo thứ tự xuất, cộng khả dụng các vị trí.</summary>

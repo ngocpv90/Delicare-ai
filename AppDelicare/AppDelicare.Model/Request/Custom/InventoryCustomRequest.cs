@@ -181,6 +181,8 @@ namespace AppDelicare.Model.Request.Custom
         public Guid? ResponsibleEmployeeId { get; set; }
         /// <summary>Chỉ kiểm 1 nguyên liệu (bỏ trống = mọi nguyên liệu đang có tồn trong kho).</summary>
         public Guid? IngredientId { get; set; }
+        /// <summary>KHO-2.2 (D-164 h): kiểm nhanh một nhóm nguyên liệu (vd 12 mặt hàng Kho hôm nay chọn sẵn); bỏ trống = theo IngredientId / cả kho.</summary>
+        public List<Guid>? ListIngredientId { get; set; }
         [MaxLength(2000)]
         public string? Note { get; set; }
     }

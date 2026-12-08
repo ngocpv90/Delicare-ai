@@ -42,6 +42,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Mua hàng › Nhà cung cấp | `scm-supplier` | X | — | Q |
 | Mua hàng › Bảng giá nhà cung cấp | `scm-supplier-material` | — | — | Q |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X | X | Q |
+| Quản lý Kho › Kho hôm nay | `scm-today` | X | — | X |
 | Quản lý Kho › Nhận hàng | `scm-gr` | S (IX) | — | S (IX) |
 | Quản lý Kho › Sơ chế hôm nay | `scm-prep` | S (IX) | — | S (IX) |
 | Quản lý Kho › Trả hàng NCC | `scm-supplier-return` | S (IX) | — | S (IX) |
@@ -72,6 +73,12 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 **UI-6.29 (D-110): menu Kho còn 5 mục** – Nhận hàng · Xuất kho · Tồn kho · Kiểm kê · Kho & vị trí. Các mục cũ đã ẩn và mở đúng chỗ: Lô hàng & hạn dùng (`scm-lot`) → Tồn kho tab **Theo lô & hạn dùng**; Sổ kho (`scm-inv-txn`) → Tồn kho tab **Sổ kho**; Định mức tồn kho (`scm-inv-policy`) → Tồn kho tab **Định mức theo kho**; Khu bảo quản / Vị trí kệ → Kho & vị trí tab tương ứng; Giữ chỗ nguyên liệu → Xuất kho tab **Giữ chỗ nguyên liệu**; Chênh lệch tiêu hao → Giá vốn & lãi gộp tab Theo món / Bảng sản xuất ngày. Quyền ở mục cũ được gộp vào mục cha (không ai mất quyền xem). Chuyển kho / Điều chỉnh tồn chỉ còn ở Tồn kho tab đầu (`scm-transfer`, `scm-adjustment` ẩn từ MENU-4). Các mục "Chi tiết phiếu nhập / phiếu xuất / kiểm kê" cũng đã bỏ: xem dòng trong chi tiết phiếu, hoặc **Lọc theo nguyên liệu** trên danh sách Phiếu nhập / Phiếu xuất.
 
 ## 3. Việc trong ngày
+
+> **KHO-2.2 – Kho hôm nay (`scm-today`, trang đầu của Nhân viên kho):** đăng nhập là vào thẳng màn này. Đầu màn: số mặt hàng **dưới tồn tối thiểu**, **đơn mua đã đặt, chờ về**, **kho bảo quản đang giữ** (chỉ xem – bấm để mở Tồn kho / Đơn mua).
+> - **Chuỗi 5 chặng** (bấm để xem việc cả ngày của chặng): **Hàng về** (NCC hẹn giao hôm nay – nút **Nhận hàng** mở form nhận theo NCC) · **Sơ chế** (hàng đã giao bếp: *Đang sơ chế* → quá 4 giờ (cấu hình `Prep:OverdueHours`) báo đỏ → bếp cân xong thành *Chờ nhận lại*, bấm **Nhập Kho**) · **Xuất kho** (phiếu xuất theo ca – **Soạn hàng** ghi sổ cả ca) · **Trả NCC** (phiếu NCC đã đồng ý nhận lại – **Trả hàng**) · **Cuối ngày** (**Kiểm nhanh** tối đa 12 mặt hàng hệ thống chọn sẵn: số trên sổ điền sẵn, chỉ sửa ô lệch + ghi lý do; lệch quá ngưỡng tự gửi Trưởng mua hàng & kho duyệt).
+> - **Việc cần làm bây giờ**: 3 việc gấp nhất – cùng danh sách với thẻ Kho ở **Việc của tôi**.
+> - **Hàng đang sơ chế không xuất được và không đưa vào kiểm kê** (vẫn nằm trong sổ cho tới khi Nhập Kho sau sơ chế). Đề xuất hủy, Nhận lại từ kho bảo quản, Chờ in tem sẽ bổ sung ở các bước KHO-2.3 – 2.5.
+
 
 | Giờ | Việc | Màn |
 |---|---|---|

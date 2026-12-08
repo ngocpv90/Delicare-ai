@@ -269,10 +269,14 @@ namespace AppDelicare.Services.Implement
                     _unitOfWork.RollbackTransaction();
                     return Result<StockCountDetailModel>.Fail(error);
                 }
+                var only = request.ListIngredientId is { Count: > 0 } list ? list.Distinct().ToList() : null;
                 var balances = await db.InventoryBalance.AsNoTracking()
                     .Where(b => !b.IsDeleted && b.WarehouseId == request.WarehouseId && b.OnHandQuantity != 0
-                        && (request.IngredientId == null || b.IngredientId == request.IngredientId))
+                        && (request.IngredientId == null || b.IngredientId == request.IngredientId)
+                        && (only == null || only.Contains(b.IngredientId)))
                     .ToListAsync();
+                // KHO-2.2 (D-164 h): phần đang ở khu sơ chế không kiểm (vẫn trong sổ tới khi nhập kho sau sơ chế) → tồn hệ thống = sổ − đang sơ chế.
+                var inPrep = await InventoryLotRules.InPrepByLotAsync(db, request.WarehouseId);
                 var lotIds = balances.Where(b => b.MaterialLotId != null).Select(b => b.MaterialLotId!.Value).Distinct().ToList();
                 var costs = await db.MaterialLot.AsNoTracking().Where(l => lotIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id, l => l.UnitCost);
                 var count = new StockCount
@@ -292,6 +296,14 @@ namespace AppDelicare.Services.Implement
                 foreach (var group in balances.GroupBy(b => (b.IngredientId, b.MaterialLotId, b.UnitId)))
                 {
                     decimal system = group.Sum(b => b.OnHandQuantity);
+                    if (group.Key.MaterialLotId is { } lotKey && inPrep.TryGetValue((request.WarehouseId, lotKey), out decimal prep) && prep > 0)
+                    {
+                        system -= Math.Min(prep, system);
+                        if (system <= 0)
+                        {
+                            continue;
+                        }
+                    }
                     var line = new StockCountLine
                     {
                         Id = Guid.NewGuid(),
