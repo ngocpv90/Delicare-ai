@@ -44,7 +44,7 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AppDelicare.Model.Model.OrderWeekModel>> GetWeek(AppDelicare.Model.Request.Custom.OrderWeekRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSaveModel>> SaveWeek(AppDelicare.Model.Request.Custom.OrderWeekSaveRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekModel>> CopyPreviousWeek(AppDelicare.Model.Request.Custom.OrderWeekRequest request);
-        public Task<IResult<byte[]>> ExportWeekSlip(AppDelicare.Model.Request.Custom.OrderWeekRequest request);
+        public Task<IResult<AppDelicare.Model.Model.FileContentModel>> ExportWeekSlip(AppDelicare.Model.Request.Custom.OrderWeekRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSlipModel>> ImportWeekSlip(Guid customerId, Guid locationId, DateTime weekStart, System.IO.Stream file);
         /// <summary>UI-6.6 (D-85): tổng quan tuần mọi khách / điểm giao, xác nhận nhiều điểm, lấy số dự báo, tải nhiều phiếu.</summary>
         public Task<IResult<AppDelicare.Model.Model.OrderWeekOverviewModel>> GetWeekOverview(AppDelicare.Model.Model.OrderWeekOverviewRequest request);

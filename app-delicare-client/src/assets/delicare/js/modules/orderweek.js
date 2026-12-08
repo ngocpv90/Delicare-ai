@@ -40,13 +40,31 @@
     g('#owPrev').onclick = () => go(U.addDays(st.week, -7)); g('#owNext').onclick = () => go(U.addDays(st.week, 7)); g('#owNow').onclick = () => go(nextMonday());
     el.querySelectorAll('[data-owtab]').forEach(t => t.onclick = () => { st.tab = t.dataset.owtab; draw(el, f); });
     // ① Gửi phiếu: tải phiếu Excel cho mọi điểm chưa đăng ký (bot gửi khách khi có kênh).
+    // FIX-WEEKSLIP-2: chọn từng điểm giao (mặc định tích điểm chưa đăng ký) hoặc chọn tất cả; mỗi tệp tên theo khách · điểm giao · tuần (máy chủ đặt).
     g('#owSend').onclick = () => {
-      const list = points().filter(p => p.status === 'NONE' && p.listCell.some(c => c.status === 'NONE'));
-      if (!list.length) return UI.toast('Mọi điểm giao đã có số trong tuần', 'ok');
-      UI.confirm(`Tải <b>${list.length}</b> phiếu đăng ký (mỗi điểm giao chưa đăng ký một tệp Excel) để gửi khách?<div class="small muted mt">${list.slice(0, 8).map(p => esc(p.customerName + ' · ' + p.locationName)).join('<br>')}${list.length > 8 ? '<br>…' : ''}</div>`, async () => {
-        for (const p of list) await Store.download('Order/ExportWeekSlip', { customerId: p.customerId, deliveryLocationId: p.deliveryLocationId, weekStart: st.week });
-        UI.toast('Đã tải ' + list.length + ' phiếu', 'ok');
-      }, { ok: 'Tải phiếu', title: 'Gửi phiếu cho khách' });
+      const all = points();
+      if (!all.length) return UI.toast('Tuần này chưa có điểm giao nào cần đăng ký', 'ok');
+      const todo = p => p.status === 'NONE' && p.listCell.some(c => c.status === 'NONE');
+      UI.modal({ title: 'Gửi phiếu cho khách', size: 'sm',
+        body: `<div class="small muted mb">Chọn điểm giao cần tải phiếu đăng ký (mỗi điểm một tệp Excel, tên tệp ghi rõ khách · điểm giao · tuần). Điểm chưa đăng ký được chọn sẵn.</div>
+          <label class="row-flex mb" style="gap:8px;align-items:center;min-height:40px;border-bottom:1px solid var(--line, #E8ECE5)"><input type="checkbox" id="owSlAll"><b>Chọn tất cả</b><span class="small muted" id="owSlCnt"></span></label>
+          <div style="max-height:52vh;overflow:auto">${all.map((p, i) => `<label class="row-flex" style="gap:8px;align-items:center;min-height:40px"><input type="checkbox" data-owsl="${i}" ${todo(p) ? 'checked' : ''}>
+            <span style="flex:1">${esc(p.customerName)} · ${esc(p.locationName)}</span><span class="tag ${todo(p) ? 'warn' : ''}">${todo(p) ? 'Chưa đăng ký' : 'Đã có số'}</span></label>`).join('')}</div>`,
+        foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="owSlGo">Tải phiếu</button>',
+        onMount: (m, close) => {
+          const boxes = [...m.querySelectorAll('[data-owsl]')], allBox = m.querySelector('#owSlAll'), go = m.querySelector('#owSlGo');
+          const sync = () => { const n = boxes.filter(b => b.checked).length; allBox.checked = n === boxes.length; allBox.indeterminate = n > 0 && n < boxes.length; m.querySelector('#owSlCnt').textContent = `· đã chọn ${n} / ${boxes.length}`; go.textContent = n ? `Tải ${n} phiếu` : 'Tải phiếu'; go.disabled = !n; };
+          allBox.onchange = () => { boxes.forEach(b => b.checked = allBox.checked); sync(); };
+          boxes.forEach(b => b.onchange = sync); sync();
+          go.onclick = async () => {
+            const list = boxes.filter(b => b.checked).map(b => all[+b.dataset.owsl]);
+            if (!list.length) return UI.toast('Chọn ít nhất một điểm giao', 'err');
+            close();
+            let ok = 0;
+            for (const p of list) { const r = await Store.download('Order/ExportWeekSlip', { customerId: p.customerId, deliveryLocationId: p.deliveryLocationId, weekStart: st.week }); if (r && r.ok) ok++; }
+            UI.toast(`Đã tải ${ok} / ${list.length} phiếu`, ok === list.length ? 'ok' : 'err');
+          };
+        } });
     };
     // ② Nhận số: tải nhiều phiếu một lần – máy chủ tự nhận điểm qua mã ẩn, lưu Nháp.
     const files = g('#owFiles');
@@ -85,7 +103,7 @@
     const lbl = el.querySelector('#owLbl'); if (!lbl) return;
     lbl.innerHTML = `Tuần ${U.date(st.week).slice(0, 5)} – ${U.date(U.addDays(st.week, 6))} <span class="small muted" style="font-weight:400">${[rel, menu].filter(Boolean).join(' · ')}</span>`;
     const unreg = d ? d.unregisteredPoints : 0;
-    el.querySelector('#owSendT').textContent = d ? (unreg ? `Tải phiếu cho ${unreg} điểm chưa đăng ký` : 'Mọi điểm đã có số') : 'Tải phiếu';
+    el.querySelector('#owSendT').textContent = d ? (unreg ? `Tải phiếu cho ${unreg} điểm chưa đăng ký` : 'Tải phiếu') : 'Tải phiếu';
     el.querySelector('#owConfT').textContent = d ? (d.pendingPoints ? `Xác nhận ${d.pendingPoints} điểm đã nhập` : 'Không có điểm chờ xác nhận') : 'Xác nhận';
     if (d) el.querySelector('#owCut').textContent = `20:00 hôm trước, từng ngày (lần chốt tới: ${U.dt(d.nextCutoff)}). 18:00 nhắc điểm chưa có số.`;
     const k = el.querySelector('#owKpis');
