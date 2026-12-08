@@ -169,7 +169,14 @@
   // ---------- Chuyến xe: DeliveryRoute/Plan · Create · UpdateStops ----------
   const vehicles = () => Store.rows('Vehicle').filter(v => !/^(maintenance|inactive)$/i.test(v.Status || ''));
   const vehLabel = v => (v.LicensePlate || v.Code || '') + (v.VehicleType ? ' · ' + v.VehicleType : '') + (v.Capacity ? ' · ' + U.num(v.Capacity) + ' suất' : '');
-  const driverOpts = () => opt('', '— Chưa chọn tài xế —', true) + Store.rows('Employee').slice(0, 400).map(e => opt(e.Id, Store.label('Employee', e))).join('');
+  // FIX-E2E-1.6 (D-163 f – #25): ô Tài xế chỉ nhân viên đang làm có chức vụ Tài xế / Lái xe hoặc là tài xế mặc định của xe (chưa có ai → toàn bộ nhân viên đang làm).
+  const drivers = () => {
+    const all = Store.rows('Employee').filter(e => !e.Status || e.Status === 'Active');
+    const def = new Set(Store.rows('Vehicle').map(v => v.DefaultDriverEmployeeId).filter(Boolean));
+    const d = all.filter(e => def.has(e.Id) || /tài xế|lái xe/i.test(Store.label('Position', e.PositionId) || ''));
+    return (d.length ? d : all).sort((a, b) => String(a.FullName || '').localeCompare(String(b.FullName || ''), 'vi'));
+  };
+  const driverOpts = () => opt('', '— Chưa chọn tài xế —', true) + drivers().map(e => opt(e.Id, Store.label('Employee', e))).join('');
   function routePlan(date) {
     const vs = vehicles(); if (!vs.length) return UI.toast('Chưa có xe nào sẵn sàng', 'warn');
     UI.modal({ title: 'Lập chuyến theo khu vực', sub: 'Ngày giao ' + U.date(date),
@@ -376,7 +383,7 @@ Store.by('DeliveryOrder', 'DeliveryRouteId', r.Id).forEach(d => { if (!Store.one
     if (cd) (cd.listItem || []).forEach(i => { if (i.complaint) ci[i.complaint.id] = i; });
     const overdue = r => ci[r.Id] ? !!ci[r.Id].isOverdue : !!(r.SlaDueAt && r.SlaDueAt < U.iso(new Date()) && !['Resolved', 'Closed'].includes(r.ComplaintStatus));
     const due = r => { const i = ci[r.Id]; if (!i || i.hoursToDue == null || ['Resolved', 'Closed', 'Rejected'].includes(r.ComplaintStatus)) return ''; const h = Math.round(Math.abs(Number(i.hoursToDue))); return `<div class="small ${i.isOverdue ? 'bad' : 'muted'}">${i.isOverdue ? 'Quá hạn ' : 'Còn '}${h} giờ</div>`; };
-    APP.genericList(el, f, { noTransit: true, noAdd: Store.isLive, cols: [{ k: 'ComplaintNo', label: 'Số KN' }, { k: 'CustomerId', label: 'Khách hàng' }, { k: 'CategoryCode', label: 'Phân loại' }, { k: 'Severity', label: 'Mức độ', render: r => UI.badge(r.Severity) }, { k: 'ReceivedAt', label: 'Tiếp nhận' }, { k: 'SlaDueAt', label: 'Hạn SLA', render: r => `<span class="${overdue(r) ? 'bad' : ''}">${U.dt(r.SlaDueAt)}</span>${due(r)}` }, { k: 'ComplaintStatus', label: 'Trạng thái' }],
+    APP.genericList(el, f, { noTransit: true, noAdd: Store.isLive, cols: [{ k: 'ComplaintNo', label: 'Số phản ánh' }, { k: 'CustomerId', label: 'Khách hàng', render: r => esc((ci[r.Id] && ci[r.Id].customerName) || Store.label('Customer', r.CustomerId)) }, { k: 'CategoryCode', label: 'Phân loại' }, { k: 'Severity', label: 'Mức độ', render: r => UI.badge((ci[r.Id] && ci[r.Id].severityName) || r.Severity) }, { k: 'ReceivedAt', label: 'Tiếp nhận' }, { k: 'SlaDueAt', label: 'Hạn SLA', render: r => `<span class="${overdue(r) ? 'bad' : ''}">${U.dt(r.SlaDueAt)}</span>${due(r)}` }, { k: 'ComplaintStatus', label: 'Trạng thái' }],
       top: Store.isLive ? (cd && cd.overdueCount ? `<div class="notice warn">${I('alert')}<div><b>${U.num(cd.overdueCount)} phản ánh đã quá hạn xử lý</b>Ưu tiên xử lý các dòng có hạn tô đỏ.</div></div>` : '') : `<div class="notice warn">${I('alert')}<div><b>GAP-F-02 (SLA):</b> chỉ có cột CustomerComplaint.SlaDueAt – chưa có đặc tả SLA theo hợp đồng.</div></div>` });
     if (Store.isLive && Store.perm(f.id).add !== false) { headBtn(el, `<button class="btn primary" id="ccNew">${I('plus')} Tạo phản ánh</button>`); el.querySelector('#ccNew').onclick = complaintCreate; }
     // BIZ-3.1 (D-77 – A6): phản ánh Thiếu suất / Hỏng / Không đạt nhiệt độ có đơn gốc → nút Tạo đơn bù (đơn Đã chốt, giá 0 khi lỗi Delicare).
@@ -400,10 +407,10 @@ Store.by('DeliveryOrder', 'DeliveryRouteId', r.Id).forEach(d => { if (!Store.one
           .then(x => { if (!x.ok) return; close(); bust(); UI.toast(esc(x.message || 'Đã tạo đơn bù'), 'ok'); APP.refresh(); }); } });
   }
   function complaintNext(r, nx) {
-    UI.confirm(`Chuyển phản ánh ${esc(r.ComplaintNo)} sang ${UI.badge(nx, 'CustomerComplaint', 'ComplaintStatus')}? Ghi lịch sử vào ComplaintHistory.`, note => { const old = r.ComplaintStatus;
+    UI.confirm(`Chuyển phản ánh ${esc(r.ComplaintNo)} sang ${UI.badge(nx, 'CustomerComplaint', 'ComplaintStatus')}? Lịch sử phản ánh được ghi lại.`, note => { const old = r.ComplaintStatus;
       // Chế độ API: CustomerComplaint/Assign · Resolve · Close · Reject (backend ghi ComplaintHistory, tính SLA).
       const act = { InProgress: 'Assign', Resolved: 'Resolve', Closed: 'Close', Rejected: 'Reject' }[nx];
-      if (Store.isLive && act) return Store.act('CustomerComplaint/' + act, { form: { Id: r.Id, Comment: note }, tables: ['CustomerComplaint', 'ComplaintHistory'] }).then(x => { if (x.ok) { bust(); UI.toast('Đã cập nhật khiếu nại', 'ok'); APP.refresh(); } });
+      if (Store.isLive && act) return Store.act('CustomerComplaint/' + act, { form: { Id: r.Id, Comment: note }, tables: ['CustomerComplaint', 'ComplaintHistory'] }).then(x => { if (x.ok) { bust(); UI.toast('Đã cập nhật phản ánh', 'ok'); APP.refresh(); } });
       Store.update('CustomerComplaint', r.Id, Object.assign({ ComplaintStatus: nx }, nx === 'Resolved' ? { ResolvedAt: U.iso(new Date()), Resolution: note } : {})); Store.add('ComplaintHistory', { ComplaintId: r.Id, EventType: 'STATUS_CHANGED', OldStatus: old, NewStatus: nx, Comment: note, EventAt: U.iso(new Date()), ActorId: Store.user.id }); UI.toast('Đã cập nhật phản ánh và lịch sử xử lý', 'ok'); APP.refresh(); }, { input: 'Nội dung xử lý', required: true });
   }
   APP.logComplaint = { compensate: complaintCompensate, next: complaintNext };

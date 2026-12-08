@@ -17,6 +17,12 @@ namespace AppDelicare.Services.Implement.Identity
         [GeneratedRegex("^[a-z0-9._-]{3,30}$")]
         private static partial Regex FormatRx();
 
+        [GeneratedRegex(@"\[[^\]]*\]|\([^)]*\)")]
+        private static partial Regex BracketRx();
+
+        /// <summary>FIX-E2E-1.6 #65: bỏ phần trong ngoặc vuông / tròn (vd "[UAT-E2E] Nguyễn Văn A (Kế toán)" → "Nguyễn Văn A") trước khi sinh tên đăng nhập.</summary>
+        public static string StripBrackets(string? text) => BracketRx().Replace(text ?? string.Empty, " ").Trim();
+
         /// <summary>Bỏ dấu tiếng Việt, đ→d, chữ thường, chỉ giữ a–z 0–9 . _ - (khoảng trắng bỏ).</summary>
         public static string Plain(string? text)
         {
@@ -35,7 +41,7 @@ namespace AppDelicare.Services.Implement.Identity
         /// <summary>Phần gốc của gợi ý (chưa thêm số): tên + chữ đầu họ / đệm. Tên 1 chữ → chính chữ đó. Rỗng khi không có chữ cái / số.</summary>
         public static string Base(string? fullName)
         {
-            var words = Plain(fullName).Split([' ', '\t', '-', '.', '_'], StringSplitOptions.RemoveEmptyEntries)
+            var words = Plain(StripBrackets(fullName)).Split([' ', '\t', '-', '.', '_'], StringSplitOptions.RemoveEmptyEntries)
                 .Select(w => new string([.. w.Where(char.IsAsciiLetterOrDigit)])).Where(w => w.Length > 0).ToList();
             if (words.Count == 0)
             {

@@ -52,6 +52,8 @@ namespace AppDelicare.Model.Model
         /// <summary>PUR-MERGE-1: đơn bổ sung cho PO gốc đã gửi NCC (số PO gốc).</summary>
         public string? SupplementOf { get; set; }
         public DateTime? ExpectedDeliveryDate { get; set; }
+        /// <summary>FIX-E2E-1.6 #22: kênh gửi theo liên hệ NCC – "Email" / "Zalo / điện thoại" / "Cần in" (hệ thống chưa tự gửi – KD-1.6).</summary>
+        public string? SendChannel { get; set; }
     }
 
     /// <summary>T15 (spec 7.2 convert-to-po): kết quả lập PO từ đề nghị mua.</summary>

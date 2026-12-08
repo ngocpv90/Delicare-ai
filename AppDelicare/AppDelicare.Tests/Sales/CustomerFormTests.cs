@@ -19,14 +19,24 @@ namespace AppDelicare.Tests.Sales
         {
             Guid branch = Guid.NewGuid(), kitchen = Guid.NewGuid(), active = Guid.NewGuid(), inactive = Guid.NewGuid(), person = Guid.NewGuid();
             string tag = branch.ToString("N")[..6].ToUpperInvariant();
-            await _factory.SeedAsync(db =>
+            await _factory.SeedAsync(async db =>
             {
+                // FIX-E2E-1.6 #9: người phụ trách = tài khoản đang hoạt động thuộc nhóm có quyền Xem + Sửa màn Khách hàng.
+                Guid group = Guid.NewGuid();
+                db.UserGroup.Add(new UserGroup { Id = group, Name = "G-KD-" + tag });
+                db.UserClaim.Add(new UserClaim { Id = Guid.NewGuid(), UserId = active, UserGroupId = group });
+                var menu = await db.ObjectMenu.FirstOrDefaultAsync(m => m.MetaLink == "#/crm-customer");
+                if (menu == null)
+                {
+                    menu = new ObjectMenu { Id = Guid.NewGuid(), Name = "#/crm-customer", MetaLink = "#/crm-customer", IsActive = true, LevelShow = 2 };
+                    db.ObjectMenu.Add(menu);
+                }
+                db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = group, ObjectMenuId = menu.Id, AllowAccess = true, AllowEdit = true });
                 db.OrganizationUnit.Add(new OrganizationUnit { Id = branch, CompanyId = Guid.NewGuid(), Code = "CN-" + tag, Name = "[DEMO] Chi nhánh " + tag, UnitType = "BRANCH" });
                 db.OrganizationUnit.Add(new OrganizationUnit { Id = kitchen, CompanyId = Guid.NewGuid(), Code = "BEP-" + tag, Name = "[DEMO] Bếp " + tag, UnitType = "KITCHEN" });
                 db.Person.Add(new Person { Id = person, FullName = "[DEMO] Trần Kinh Doanh " + tag });
                 db.User.Add(new User { Id = active, UserName = "kd-" + tag, PersonId = person, IsActive = true });
                 db.User.Add(new User { Id = inactive, UserName = "nghi-" + tag, IsActive = false });
-                return Task.CompletedTask;
             });
             return (branch, active, inactive);
         }

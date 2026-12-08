@@ -48,7 +48,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
         {
             try
             {
-                var (result, error) = await RunCoreAsync(request, "Bấm tay");
+                var (result, error) = await RunCoreAsync(request, "Người dùng chạy");
                 return error != null ? Result<PurchasePlanRunResultModel>.Fail(error)
                     : Result<PurchasePlanRunResultModel>.Success(result!, result!.Created + result.Updated == 0 ? "Không có phần nào cần đặt thêm" : result.Summary);
             }

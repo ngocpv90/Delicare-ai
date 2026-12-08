@@ -522,6 +522,7 @@
             public static readonly string PurchaseRequestNoSupplier = "Chưa có NCC đang hiệu lực (SupplierMaterial) cho: {0} – thêm bảng giá NCC rồi lập PO";
             public static readonly string PurchaseRequestLineLocked = "Chỉ sửa dòng của đề nghị mua Nháp (đề nghị hiện ở trạng thái {0})";
             public static readonly string PurchaseOrderStatusLocked = "Trạng thái, số và tổng tiền của PO chỉ đổi qua thao tác nghiệp vụ (UpdateLines / Submit / Approve / Send / Cancel / Close)";
+            public static readonly string PurchaseOrderExpectedBeforeOrder = "Ngày giao dự kiến không được trước ngày đặt hàng";
             public static readonly string PurchaseOrderLineCrudBlocked = "Dòng PO chỉ ghi qua PurchaseOrder/UpdateLines (PO Nháp)";
             public static readonly string PurchaseOrderNeedsLine = "PO chưa có dòng nguyên liệu (số lượng > 0)";
             public static readonly string PurchaseOrderDuplicateIngredient = "Mỗi nguyên liệu chỉ có 1 dòng trên PO (trùng: {0})";

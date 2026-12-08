@@ -166,17 +166,21 @@
     </div>`;
   }
   // HR-ACC-1.8 (D-82 f): người duyệt sửa đề xuất trước khi Duyệt – hiện tại: nhóm quyền của tài khoản (summary.edit.kind = groups).
-  H.edit = H.edit || {};
+  H.edit = H.edit || {}; H.user = H.user || {};
   function editHtml(i, s) {
     const e = s.edit; if (!e || e.kind !== 'groups') return '';
     const sel = H.edit[i.id] || (e.selected || []);
-    return `<div class="apr-box"><div class="apr-cap">${esc(e.label || 'Sửa trước khi duyệt')}</div><div class="row-flex" style="flex-wrap:wrap;gap:6px 14px">${(e.options || []).map(o =>
+    // FIX-E2E-1.6 #65: yêu cầu cấp tài khoản – sửa tên đăng nhập ngay trong thẻ duyệt (kiểm trùng User/CheckUserName).
+    let p = {}; try { p = JSON.parse(e.proposalJson || "{}"); } catch (_) { p = {}; }
+    const un = i.businessType === "USER_ACCOUNT_CREATE" ? (H.user[i.id] != null ? H.user[i.id] : (p.userName || p.UserName || "")) : null;
+    return `${un != null ? `<div class="apr-box"><div class="apr-cap">Tên đăng nhập sẽ tạo</div><input class="input mono" data-eu value="${esc(un)}" style="max-width:240px" aria-label="Tên đăng nhập"> <span class="small" data-eum></span></div>` : ""}<div class="apr-box"><div class="apr-cap">${esc(e.label || 'Sửa trước khi duyệt')}</div><div class="row-flex" style="flex-wrap:wrap;gap:6px 14px">${(e.options || []).map(o =>
       `<label class="small" style="display:inline-flex;gap:4px;align-items:center"><input type="checkbox" data-eg="${esc(o)}" ${sel.includes(o) ? 'checked' : ''}> ${esc(o)}</label>`).join('')}</div></div>`;
   }
   const editedProposal = i => {
-    const e = sum(i).edit; if (!e || e.kind !== 'groups' || !H.edit[i.id]) return null;
+    const e = sum(i).edit; if (!e || e.kind !== 'groups' || (!H.edit[i.id] && H.user[i.id] == null)) return null;
     let p = {}; try { p = JSON.parse(e.proposalJson || '{}'); } catch (_) { p = {}; }
-    p.groups = H.edit[i.id];
+    delete p.Groups; p.groups = H.edit[i.id] || e.selected || [];
+    if (H.user[i.id] != null) { delete p.UserName; p.userName = H.user[i.id].trim().toLowerCase(); }
     return JSON.stringify(p);
   };
   // Sau khi duyệt cấp tài khoản: mật khẩu tạm hiện 1 lần cho IT khi nhân viên chưa liên kết bot (User/TakeCreatedAccount).
@@ -227,6 +231,8 @@
     note.oninput = () => { H.notes[id] = note.value; };
     note.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); q('[data-ok-next]').click(); } };
     const seen = q('[data-seen]'); if (seen) seen.onchange = () => { seen.checked ? H.seen.add(id) : H.seen.delete(id); q('[data-ok]').innerHTML = seen.checked ? 'Duyệt' : 'Xem &amp; duyệt'; };
+    const eu = row.querySelector('[data-eu]'); let euT;
+    if (eu) eu.oninput = () => { H.user[id] = eu.value; clearTimeout(euT); const i = byId(id); euT = setTimeout(() => Store.query('User/CheckUserName', { userName: eu.value.trim().toLowerCase(), employeeId: i && i.businessId }).then(x => { const c = x.data || {}, m = row.querySelector('[data-eum]'); if (m) { m.className = 'small ' + (c.ok ? 'up' : 'bad'); m.textContent = c.message || ''; } }), 300); };
     row.querySelectorAll('[data-eg]').forEach(c => c.onchange = () => { H.edit[id] = [...row.querySelectorAll('[data-eg]:checked')].map(x => x.dataset.eg); });
     const rc = q('[data-rej-confirm]'); if (rc) rc.onclick = () => decide(i, false, list, false);
     q('[data-ok-next]').onclick = () => {
@@ -240,12 +246,12 @@
     const note = (H.notes[i.id] || '').trim();
     if (!ok && !note) { UI.toast('Nhập lý do từ chối', 'err'); openRow(i.id, list, '[data-note]'); return; }
     const proposal = ok ? editedProposal(i) : null;
-    if (ok && proposal && !(H.edit[i.id] || []).length) { UI.toast('Chọn ít nhất 1 nhóm quyền', 'err'); return; }
+    if (ok && proposal && !(JSON.parse(proposal).groups || []).length) { UI.toast('Chọn ít nhất 1 nhóm quyền', 'err'); return; }
     const row = document.querySelector(`.apr-item[data-id="${CSS.escape(i.id)}"]`);
     if (row) row.querySelectorAll('button').forEach(b => { b.disabled = true; });
     Store.act('ApprovalRequest/Decide', { form: Object.assign({ Id: i.id, Approve: ok, Note: note || null }, proposal ? { Proposal: proposal } : {}), tables: [] }).then(x => {
       if (!x.ok) { if (row) row.querySelectorAll('button').forEach(b => { b.disabled = false; }); return; }
-      delete H.edit[i.id]; delete H.notes[i.id]; H.done = null;
+      delete H.edit[i.id]; delete H.user[i.id]; delete H.notes[i.id]; H.done = null;
       if (ok) afterAccount(i);
       UI.toast(ok ? `Đã duyệt ${esc(noOf(i))}` : `Đã từ chối ${esc(noOf(i))}`, ok ? 'ok' : 'warn');
       // "Duyệt & mở việc tiếp": mở dòng kế (theo danh sách đang lọc) – dòng vừa duyệt biến khỏi danh sách (hiệu ứng ngắn).

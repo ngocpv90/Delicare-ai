@@ -704,7 +704,15 @@ namespace AppDelicare.Services.Implement
                 var branches = await db.OrganizationUnit.AsNoTracking()
                     .Where(x => !x.IsDeleted && x.UnitType == OrganizationUnitService.BranchType)
                     .OrderBy(x => x.Name).Select(x => new { x.Id, x.Code, x.Name }).ToListAsync();
-                var users = await db.User.AsNoTracking().Where(x => !x.IsDeleted && x.IsActive)
+                // FIX-E2E-1.6 (D-163 f – #9): NV phụ trách = tài khoản nội bộ đang hoạt động, có hồ sơ người (bỏ admin / system / agent / khách),
+                // thuộc nhóm quyền Sửa được màn Khách hàng (ma trận quyền cũ – không theo tên nhóm).
+                var salesGroups = await (from ur in db.UserRole.AsNoTracking()
+                                         join m in db.ObjectMenu.AsNoTracking() on ur.ObjectMenuId equals m.Id
+                                         where m.MetaLink == "#/crm-customer" && ur.AllowAccess == true && ur.AllowEdit == true
+                                         select ur.UserGroupId).Distinct().ToListAsync();
+                var users = await db.User.AsNoTracking()
+                    .Where(x => !x.IsDeleted && x.IsActive && !x.IsAdmin && x.PersonId != null && x.AccountType != "CUSTOMER"
+                        && db.UserClaim.Any(c => c.UserId == x.Id && !c.IsDeleted && c.UserGroupId != null && salesGroups.Contains(c.UserGroupId.Value)))
                     .Select(x => new { x.Id, x.UserName, x.PersonId }).ToListAsync();
                 var personIds = users.Where(x => x.PersonId != null).Select(x => x.PersonId!.Value).Distinct().ToList();
                 var names = await db.Person.AsNoTracking().Where(p => personIds.Contains(p.Id)).Select(p => new { p.Id, p.FullName }).ToDictionaryAsync(p => p.Id, p => p.FullName);

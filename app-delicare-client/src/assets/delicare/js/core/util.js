@@ -102,6 +102,8 @@
   UTIL.SCREEN_ICON = { crm: 'building', menu: 'utensils', scm: 'warehouse', prod: 'factory', cost: 'calc', qc: 'shield', log: 'truck', hr: 'users', wf: 'approve', int: 'bot', kpi: 'chart', adm: 'settings', dbx: 'database', dash: 'home', flow: 'flow' };
   // Nhãn tiếng Việt cho cột (hiển thị kèm tên cột SQL)
   UTIL.LABEL = {
+    // FIX-E2E-1.6: cột chung (trước đây hiện "Created Date"…).
+    CreatedDate: 'Ngày tạo', CreatedBy: 'Người tạo', ModifiedDate: 'Ngày sửa', ModifiedBy: 'Người sửa', IsDeleted: 'Đã xóa', DeletedDate: 'Ngày xóa', DeletedBy: 'Người xóa', IdChange: 'Bản ghi',
     Code: 'Mã', Name: 'Tên', FullName: 'Họ tên', DisplayName: 'Tên hiển thị', Status: 'Trạng thái', Note: 'Ghi chú', Description: 'Mô tả', Remark: 'Ghi chú', Address: 'Địa chỉ', Phone: 'Điện thoại', PhoneNumber: 'Điện thoại', Email: 'Email', TaxCode: 'Mã số thuế',
     CompanyId: 'Công ty', OrganizationUnitId: 'Đơn vị', ParentId: 'Cấp cha', ManagerId: 'Quản lý', PositionId: 'Chức vụ', UnitType: 'Loại đơn vị', Gender: 'Giới tính', HireDate: 'Ngày vào làm', DateOfBirth: 'Ngày sinh',
     CustomerId: 'Khách hàng', CustomerType: 'Loại khách hàng', CIF: 'Mã CIF', Segment: 'Phân khúc', Source: 'Nguồn', BranchId: 'Chi nhánh', DepartmentId: 'Phòng ban', ContactPersonName: 'Người liên hệ', ContactPersonPhone: 'SĐT liên hệ', LegalName: 'Tên pháp lý', Industry: 'Ngành',

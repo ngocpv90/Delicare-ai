@@ -427,7 +427,7 @@
     nameOf(t, row) { if (!row) return ''; for (const f of NAME_FIELDS) if (row[f] && COLMETA[t][f]) return row[f]; return ''; },
     label(t, rowOrId) {
       const row = typeof rowOrId === 'string' || typeof rowOrId === 'number' ? Store.get(t, rowOrId) : rowOrId;
-      if (!row) return rowOrId ? (src[t] === 'pending' || src[t] === 'idle' ? '…' : '(không tìm thấy)') : '';
+      if (!row) return rowOrId ? (src[t] === 'api' ? '(đã xóa)' : src[t] === 'pending' || src[t] === 'idle' ? '…' : '–') : '';
       const nm = Store.nameOf(t, row), no = Store.noOf(t, row);
       if (t === 'Employee') return (row.FullName || '') + (row.Code ? ' · ' + row.Code : '');
       if (t === 'Person') return row.FullName || String(row.Id).slice(0, 8);

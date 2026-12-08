@@ -289,6 +289,10 @@ namespace AppDelicare.Services.Implement.Retail
                         LineSummary = string.Join(", ", lines.Where(l => l.RetailOrderId == o.Id).OrderBy(l => l.CreatedDate).Select(l => $"{l.ProductName} × {l.Quantity:0.##}")),
                     }).ToList(),
                 };
+                // FIX-E2E-1.6 #70: đơn đặt trước khi có tài khoản (cùng SĐT, chưa gắn tài khoản) → gợi ý thêm (khách bấm – ClaimOrder ghi).
+                model.ListClaimable = await db.RetailOrder.AsNoTracking()
+                    .Where(o => o.RetailCustomerId == null && o.PhoneNumber == me.PhoneNumber && !o.IsDeleted && o.OrderNumber != null)
+                    .OrderByDescending(o => o.CreatedDate).Take(20).Select(o => o.OrderNumber!).ToListAsync();
                 // Đang xử lý: ngày nhận gần nhất lên trước.
                 if (g == GroupActive)
                 {
