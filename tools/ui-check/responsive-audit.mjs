@@ -194,13 +194,15 @@ const CHECK = touch => `(()=>{
     const DOT = /\\b[A-Z][a-z]+(?:[A-Z][a-z0-9]*)*\\.[A-Z][A-Za-z]+\\b/;
     const ENW = /(?<![\\p{L}\\d_])(Low|Medium|High|Critical|Planned|Completed|InProgress|Open|Closed|Yield|Location Name|Actor|Payload|Seed|seed|MealType|VersionNo)(?![\\p{L}\\d_])/u;
     const ENNUM = /(?<![\\d.,])\\d{1,3}(?:,\\d{3})+(?![\\d,])|(?<![\\d.,\\-\\p{L}])\\d+\\.\\d{1,2}(?![\\d.]|\\s\\p{Lu})/u; // bỏ số mục "1.2 Mua hàng", mã "APR-UI-2.0"
+    // KHO-2.0 (D-164 a): từ ngữ cũ của kho – "Quản lý Kho" / "Xuất kho" / "kho bảo quản" / "Nhân viên kho" / "Kho" (bỏ qua tên dữ liệu demo "[DEMO] …").
+    const OLDW = /(?<![\\p{L}])(thủ kho|kho bếp|xuất kho sản xuất|kho thô|kho trung tâm|kho hàng)(?![\\p{L}])/iu;
     const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const seenK = new Set();
     for (let n = tw.nextNode(); n && out.tech.length < 8; n = tw.nextNode()) {
       const t = n.textContent.trim(); if (t.length < 2) continue;
       const el = n.parentElement; if (!el || !roots.some(r => r.contains(el)) || el.closest('code, pre, kbd, .mono, script, style, [data-raw], .toasts, #dcAssist, input, textarea, select, .material-icons, [class*="material-icons"]') || !vis(el)) continue;
       if (topLayer && !topLayer.contains(el)) continue;
-      const m = t.match(GUID) || t.match(DOT) || t.match(ENW) || t.match(ENNUM); if (!m) continue;
+      const m = t.match(GUID) || t.match(DOT) || t.match(ENW) || t.match(ENNUM) || (/\\[DEMO\\]/.test(t) ? null : t.match(OLDW)); if (!m) continue;
       const k = m[0]; if (seenK.has(k)) continue; seenK.add(k);
       out.tech.push('«' + k + '» trong «' + t.slice(0, 40) + '»');
     }

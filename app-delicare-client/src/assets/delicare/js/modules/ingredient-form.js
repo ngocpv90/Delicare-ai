@@ -25,15 +25,15 @@
       const storage = String(r.StorageType || '').toUpperCase() === 'AMBIENT' ? 'DRY' : String(r.StorageType || '').toUpperCase();
       const expiry = !!(r.IsExpiryManaged || r.ExpiryControl);
       const st = (o.listStorageType || []);
-      // SCB-1.2 (D-161 a, h): khối Sơ chế & kho bếp – mã thô: cờ Cần sơ chế + giờ giữ; mã Đã sơ chế / Đã nấu (mã con): chỉ giờ giữ, dạng chỉ đọc.
+      // SCB-1.2 (D-161 a, h): khối Sơ chế & kho bảo quản – mã thô: cờ Cần sơ chế + giờ giữ; mã Đã sơ chế / Đã nấu (mã con): chỉ giờ giữ, dạng chỉ đọc.
       const ps = String(r.ProcessState || 'RAW').toUpperCase(), child = ps !== 'RAW';
       const defH = ps === 'COOKED' ? o.defaultHoldHoursCooked : o.defaultHoldHoursPrepped;
       const src = child && r.SourceIngredientId ? Store.get('Ingredient', r.SourceIngredientId) : null;
       const prepOff = !o.prepMode || o.prepMode === 'OFF';
-      const prepSec = `<div class="if-sec"><h3>5. Sơ chế &amp; kho bếp</h3>${prepOff ? '<div class="small muted mb">Bản cài chưa bật quản lý sơ chế – cài đặt ở đây sẽ áp dụng khi bật.</div>' : ''}<div class="form-grid">
+      const prepSec = `<div class="if-sec"><h3>5. Sơ chế &amp; kho bảo quản</h3>${prepOff ? '<div class="small muted mb">Bản cài chưa bật quản lý sơ chế – cài đặt ở đây sẽ áp dụng khi bật.</div>' : ''}<div class="form-grid">
             ${child ? `<div class="field"><label>Dạng nguyên liệu</label><input class="input" value="${esc(UI.statusVi('Ingredient', 'ProcessState', ps) || ps)}${src ? ' – từ ' + esc(src.Name || src.Code || '') : ''}" disabled></div>`
               : `<div class="field"><label class="row-flex"><input type="checkbox" id="ifPrep" ${r.RequiresPrep ? 'checked' : ''}> Cần sơ chế trước khi nấu</label><div class="small muted">Hàng thô giao bếp sơ chế, cân lại rồi nhập kho dạng Đã sơ chế; công thức dùng dạng sơ chế.</div></div>`}
-            <div class="field"><label>Giờ giữ tối đa ở kho bếp${child ? '' : ' (dạng sơ chế)'}</label><input type="number" min="1" max="720" step="1" class="input" id="ifHold" value="${nil(r.KitchenHoldHours) ? '' : r.KitchenHoldHours}" placeholder="Mặc định ${esc(String(defH || 24))} giờ"><div class="small muted">Để trống = mặc định ${esc(String(defH || 24))} giờ. Quá hạn giữ → cảnh báo, không cho xuất dùng.</div></div></div></div>`;
+            <div class="field"><label>Giờ giữ tối đa ở kho bảo quản${child ? '' : ' (dạng sơ chế)'}</label><input type="number" min="1" max="720" step="1" class="input" id="ifHold" value="${nil(r.KitchenHoldHours) ? '' : r.KitchenHoldHours}" placeholder="Mặc định ${esc(String(defH || 24))} giờ"><div class="small muted">Để trống = mặc định ${esc(String(defH || 24))} giờ. Quá hạn giữ → cảnh báo, không cho xuất dùng.</div></div></div></div>`;
       UI.modal({ title: isNew ? 'Thêm nguyên liệu' : 'Sửa nguyên liệu', sub: isNew ? 'Mã nguyên liệu hệ thống tự sinh khi lưu' : esc(r.Code || ''), size: 'lg',
         body: `<div class="if-sec"><h3>1. Thông tin chung</h3><div class="form-grid">
             <div class="field"><label>Tên nguyên liệu <span class="req">*</span></label><input class="input" id="ifName" value="${esc(r.Name || '')}"></div>
@@ -113,7 +113,7 @@
             if (!base) return UI.toast('Chọn đơn vị kho', 'err');
             if (!sto) return UI.toast('Chọn loại bảo quản', 'err');
             if (ex && !(+days > 0)) return UI.toast('Nhập hạn dùng (số ngày lớn hơn 0)', 'err');
-            const hold = g('#ifHold').value; if (hold !== '' && !(+hold >= 1 && +hold <= 720 && Number.isInteger(+hold))) return UI.toast('Giờ giữ tối đa ở kho bếp phải là số nguyên từ 1 đến 720', 'err');
+            const hold = g('#ifHold').value; if (hold !== '' && !(+hold >= 1 && +hold <= 720 && Number.isInteger(+hold))) return UI.toast('Giờ giữ tối đa ở kho bảo quản phải là số nguyên từ 1 đến 720', 'err');
             const w = g('#ifWaste').value; if (w !== '' && (+w < 0 || +w >= 100)) return UI.toast('Hao hụt sơ chế phải từ 0 đến dưới 100%', 'err');
             const form = { Name: name, IngredientCategoryId: cat, Specification: g('#ifSpec').value.trim() || null, BaseUnitId: base, PurchaseUomId: g('#ifPur').value || base, IssueUomId: g('#ifIss').value || base,
               StorageType: sto, IsExpiryManaged: ex, ExpiryControl: ex, ShelfLifeDays: ex ? +days : (nil(r.ShelfLifeDays) ? null : r.ShelfLifeDays), LotControl: g('#ifLot').checked, QcRequired: g('#ifQc').checked,

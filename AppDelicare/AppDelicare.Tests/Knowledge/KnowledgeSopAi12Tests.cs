@@ -134,7 +134,7 @@ namespace AppDelicare.Tests.Knowledge
             string vault = NewVault();
             using var f = await AgentToolsAi3Tests.FactoryAsync(("Knowledge:VaultPath", vault));
             f.CreateAuthorizedClient().Dispose();
-            (await AgentToolsAi3Tests.Call(f, "WH", "ghi_nhat_ky", new { loai = "cong_viec", tieu_de = "Theo dõi NCC giao bù thịt", noi_dung = "NCC Sơn Lâm hẹn giao bù 20 kg", han = "2026-12-01", nguoi_phu_trach = "Thủ kho ca sáng" })).Status.Should().Be(200);
+            (await AgentToolsAi3Tests.Call(f, "WH", "ghi_nhat_ky", new { loai = "cong_viec", tieu_de = "Theo dõi NCC giao bù thịt", noi_dung = "NCC Sơn Lâm hẹn giao bù 20 kg", han = "2026-12-01", nguoi_phu_trach = "Nhân viên kho ca sáng" })).Status.Should().Be(200);
             var list = await AsAdmin(f, sp => sp.GetRequiredService<IKnowledgeService>().GetTasks(false));
             var t = list.ListData.Should().ContainSingle().Subject;
             t.Agent.Should().Be("WH");

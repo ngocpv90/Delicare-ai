@@ -5,7 +5,7 @@
  *   Mọi dòng tự đạt → máy chủ tự ghi sổ ngay. Không còn tự chuyển sang màn kiểm tra.
  * - Hàng chờ QA (#/wf-inbox?type=qc-inspection): phiếu chờ kết luận → mở CÙNG form đã điền sẵn số liệu kho nhập, QA chỉ xác nhận / sửa dòng có vấn đề.
  * - Tồn kho: tab Theo nguyên liệu · Theo lô & hạn dùng · Sổ kho · Định mức theo kho (Chuyển kho / Điều chỉnh tồn chỉ ở tab đầu).
- * - Kho & vị trí: tab Kho · Khu bảo quản · Vị trí kệ (In QR vị trí). Xuất kho sản xuất: tab Phiếu xuất · Giữ chỗ nguyên liệu.
+ * - Kho & vị trí: tab Kho · Khu bảo quản · Vị trí kệ (In QR vị trí). Xuất kho: tab Phiếu xuất · Giữ chỗ nguyên liệu.
  * - Sổ kiểm tra hàng nhập (qc-inspection): QcInspection/GetBook + GetSupplierSummary – gom theo ngày, lọc, 4 chỉ số, ngăn chi tiết + "Lô này đã đi đâu".
  * Chế độ DEMO giữ màn cũ. Tải SAU scm.js, qc.js, approval.js, ghep.js, prod-menu.js. */
 (function () {
@@ -233,7 +233,7 @@
     placeTabs(el, tabs); bindTabs(el, 'wh', rerender);
   });
 
-  // ================= Xuất kho sản xuất – tab Giữ chỗ nguyên liệu =================
+  // ================= Xuất kho – tab Giữ chỗ nguyên liệu =================
   const baseIss = APP.SCREENS['scm-issue'];
   APP.register('scm-issue', (el, f, p) => {
     if (!Store.isLive) return baseIss(el, f, p);

@@ -274,7 +274,7 @@ namespace AppDelicare.Services.Implement
 
         /// <summary>
         /// D-154 g: Xuất phần còn thiếu – các dòng Thiếu / Chưa xuất (số sửa được), gom theo kho → mỗi kho 1 phiếu xuất Nháp (FEFO tự phân bổ lô khi lập nháp,
-        /// thủ kho quét tem đối chiếu), Note ghi số mẻ như phiếu tự động (IssuesOf). Nguyên liệu đã nằm trong phiếu nháp chưa ghi sổ → bỏ qua, báo lại. Không tự ghi sổ.
+        /// nhân viên kho quét tem đối chiếu), Note ghi số mẻ như phiếu tự động (IssuesOf). Nguyên liệu đã nằm trong phiếu nháp chưa ghi sổ → bỏ qua, báo lại. Không tự ghi sổ.
         /// </summary>
         public async Task<IResult<BatchIssueShortageResult>> IssueShortage(BatchIssueShortageRequest request)
         {
@@ -347,7 +347,7 @@ namespace AppDelicare.Services.Implement
                     });
                 }
                 _unitOfWork.CommitTransaction();
-                return Result<BatchIssueShortageResult>.Success(result, $"Đã tạo {result.ListCreated.Count} phiếu xuất nháp – chờ thủ kho quét tem, ghi sổ");
+                return Result<BatchIssueShortageResult>.Success(result, $"Đã tạo {result.ListCreated.Count} phiếu xuất nháp – chờ nhân viên kho quét tem, ghi sổ");
             }
             catch (Exception ex)
             {

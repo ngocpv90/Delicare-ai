@@ -60,11 +60,11 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Bán lẻ › Đơn khách lẻ | `sal-retail-order` | X (IX) | X | X (IX) | X (IX) |
 | Bán lẻ › Sản phẩm bán lẻ | `sal-retail-product` | X (IX) | X | X (IX) | X (IX) |
 | Mua hàng › Đơn mua hàng | `scm-po` | X | X | X | X (IX) |
-| Kho › Nhận hàng | `scm-gr` | X | X | X | X (IX) |
-| Kho › Trả hàng NCC | `scm-supplier-return` | X | X | X | X (IX) |
-| Kho › Xuất kho sản xuất | `scm-issue` | X | X | X | X (IX) |
-| Kho › Tồn kho | `scm-inv-balance` | X | X | X | X (IX) |
-| Kho › Kiểm kê | `scm-stockcount` | X | X | X | X (IX) |
+| Quản lý Kho › Nhận hàng | `scm-gr` | X | X | X | X (IX) |
+| Quản lý Kho › Trả hàng NCC | `scm-supplier-return` | X | X | X | X (IX) |
+| Quản lý Kho › Xuất kho | `scm-issue` | X | X | X | X (IX) |
+| Quản lý Kho › Tồn kho | `scm-inv-balance` | X | X | X | X (IX) |
+| Quản lý Kho › Kiểm kê | `scm-stockcount` | X | X | X | X (IX) |
 | Sản xuất › Hao hụt | `prod-waste` | X | X | X | X (IX) |
 | Đóng gói & Giao hàng › Theo dõi giao hàng | `log-execution` | X | X | X | X (IX) |
 | Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | X | X | X | X (IX) |

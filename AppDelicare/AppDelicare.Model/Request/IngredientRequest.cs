@@ -16,7 +16,7 @@ namespace AppDelicare.Model.Request
 		public int? ShelfLifeDays { get; set; }
 		public decimal? MinimumStock { get; set; }
 		public decimal? SafetyStock { get; set; }
-		/// <summary>SCB-1.2 (GAP-SCB-01/02): dạng do máy chủ quản (tạo qua chuỗi dạng) – không nhận từ form; cần sơ chế + hạn giữ kho bếp sửa được.</summary>
+		/// <summary>SCB-1.2 (GAP-SCB-01/02): dạng do máy chủ quản (tạo qua chuỗi dạng) – không nhận từ form; cần sơ chế + hạn giữ kho bảo quản sửa được.</summary>
 		public bool? RequiresPrep { get; set; }
 		public int? KitchenHoldHours { get; set; }
 		public string? Status { get; set; }

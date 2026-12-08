@@ -111,7 +111,7 @@ namespace AppDelicare.Tests.Security
                 F("OPS-KIT", "#/cost-meal").Should().Be("0000000", "giá vốn không lộ cho bếp");
                 F("OPS-WH", "#/scm-inv-balance").Should().Be("1111111", "UI-6.29 (D-110): Tồn kho nhận hợp quyền Lô / Sổ kho S(IX) + Định mức tồn Q");
                 F("OPS-WH", "#/wf-inbox?type=scm-lot").Should().Be("0000000", "kho không thả lô");
-                F("OPS-WH", "#/scm-po").Should().Be("1000000", "thủ kho chỉ xem đơn mua");
+                F("OPS-WH", "#/scm-po").Should().Be("1000000", "nhân viên kho chỉ xem đơn mua");
                 F("OPS-SCM", "#/scm-gr").Should().Be("1000000", "người mua không ghi sổ nhập");
                 F("OPS-SCM", "#/wf-inbox?type=scm-pr-l1").Should().Be("0000000", "người lập ĐN mua không duyệt cấp 1");
                 F("OPS-SCM-HEAD", "#/wf-inbox?type=scm-pr-l1").Should().Be("1010000");

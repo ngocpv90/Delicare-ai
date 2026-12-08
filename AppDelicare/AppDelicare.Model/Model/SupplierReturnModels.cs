@@ -3,7 +3,7 @@ namespace AppDelicare.Model.Model
     /// <summary>ACC-5 (D-131 i): trạng thái phiếu trả hàng NCC (hiển thị) – lưu IssueStatus chuẩn của SupplierIssue + "st" trong thẻ [TRA_NCC:…].</summary>
     public static class SupplierReturnState
     {
-        public const string Pending = "RETURN_PENDING";   // Thủ kho lập – lô tạm giữ, chờ Mua hàng xác nhận NCC
+        public const string Pending = "RETURN_PENDING";   // Nhân viên kho lập – lô tạm giữ, chờ Mua hàng xác nhận NCC
         public const string Agreed = "RETURN_AGREED";     // NCC đồng ý – chờ NCC nhận hàng để ghi sổ
         public const string Refused = "RETURN_REFUSED";   // NCC không nhận – lô bỏ tạm giữ
         public const string Posted = "RETURN_POSTED";     // Đã ghi sổ xuất trả – chứng từ "Trả lại hàng mua"

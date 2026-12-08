@@ -73,7 +73,7 @@ namespace AppDelicare.Services.Implement.Agent
             new AgentCommandDef
             {
                 Code = "propose_goods_receipt", Title = "Lập phiếu nhập kho theo đơn mua", Agents = ["WH"], Screen = "scm-gr", Action = PermissionAction.Add,
-                Description = "Đề xuất LẬP phiếu nhập (Nháp) theo 1 đơn mua đã gửi NCC: dòng nguyên liệu, số nhận, lô NCC, hạn dùng, nhiệt độ – thủ kho xác nhận (như Nhận hàng trên web, QC + ghi sổ làm sau).",
+                Description = "Đề xuất LẬP phiếu nhập (Nháp) theo 1 đơn mua đã gửi NCC: dòng nguyên liệu, số nhận, lô NCC, hạn dùng, nhiệt độ – nhân viên kho xác nhận (như Nhận hàng trên web, QC + ghi sổ làm sau).",
                 InputSchemaJson = "{\"type\":\"object\",\"properties\":{\"so_po\":{\"type\":\"string\",\"description\":\"Số đơn mua\"},\"ma_kho\":{\"type\":\"string\"},"
                     + "\"dong\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"ma_nl\":{\"type\":\"string\"},\"so_luong\":{\"type\":\"number\"},\"so_lo_ncc\":{\"type\":\"string\"},\"han_dung\":{\"type\":\"string\"},\"nhiet_do\":{\"type\":\"number\"}},\"required\":[\"ma_nl\",\"so_luong\"]}}," + Common + "},"
                     + "\"required\":[\"so_po\",\"dong\",\"ly_do\"]}",
@@ -124,7 +124,7 @@ namespace AppDelicare.Services.Implement.Agent
             new AgentCommandDef
             {
                 Code = "propose_issue", Title = "Lập phiếu xuất kho cho sản xuất", Agents = ["WH"], Screen = "scm-issue", Action = PermissionAction.Add,
-                Description = "Đề xuất LẬP phiếu xuất kho (Nháp) cho 1 lệnh sản xuất: nguyên liệu, số lượng, lô (trống = hệ thống gợi ý FEFO) – thủ kho xác nhận, ghi sổ làm sau như web.",
+                Description = "Đề xuất LẬP phiếu xuất kho (Nháp) cho 1 lệnh sản xuất: nguyên liệu, số lượng, lô (trống = hệ thống gợi ý FEFO) – nhân viên kho xác nhận, ghi sổ làm sau như web.",
                 InputSchemaJson = "{\"type\":\"object\",\"properties\":{\"so_lenh\":{\"type\":\"string\",\"description\":\"Số lệnh sản xuất\"},\"ma_kho\":{\"type\":\"string\"},"
                     + "\"dong\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"ma_nl\":{\"type\":\"string\"},\"so_luong\":{\"type\":\"number\"},\"so_lo\":{\"type\":\"string\"}},\"required\":[\"ma_nl\",\"so_luong\"]}}," + Common + "},"
                     + "\"required\":[\"so_lenh\",\"dong\",\"ly_do\"]}",
@@ -168,7 +168,7 @@ namespace AppDelicare.Services.Implement.Agent
             new AgentCommandDef
             {
                 Code = "propose_stock_count", Title = "Lập phiếu kiểm kê", Agents = ["WH"], Screen = "scm-stockcount", Action = PermissionAction.Add,
-                Description = "Đề xuất LẬP phiếu kiểm kê (Nháp) cho 1 kho – toàn kho hoặc 1 nguyên liệu (vd lệch tồn) – thủ kho xác nhận, đếm / ghi sổ trên web.",
+                Description = "Đề xuất LẬP phiếu kiểm kê (Nháp) cho 1 kho – toàn kho hoặc 1 nguyên liệu (vd lệch tồn) – nhân viên kho xác nhận, đếm / ghi sổ trên web.",
                 InputSchemaJson = "{\"type\":\"object\",\"properties\":{\"ma_kho\":{\"type\":\"string\"},\"ma_nl\":{\"type\":\"string\",\"description\":\"Trống = toàn kho\"},\"ngay\":{\"type\":\"string\"}," + Common + "},\"required\":[\"ly_do\"]}",
                 PrepareAsync = async (sp, a) =>
                 {

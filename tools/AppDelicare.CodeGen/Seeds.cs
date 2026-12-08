@@ -380,6 +380,8 @@ public static partial class Seeds
         ("#/adm-orgunit", "Sơ đồ tổ chức", "Công ty & đơn vị"),
         // UI-6.54 (D-149 a): một màn "Kế hoạch mua" (gộp Tính nhu cầu theo ngày sản xuất) – giữ mã / quyền scm-requirement.
         ("#/scm-requirement", "Tính nhu cầu nguyên liệu", "Kế hoạch mua"),
+        // KHO-2.0 (D-164 a): "Xuất kho sản xuất" → "Xuất kho".
+        ("#/scm-issue", "Xuất kho sản xuất", "Xuất kho"),
     ];
 
     /// <summary>

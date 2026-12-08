@@ -21,10 +21,10 @@ namespace AppDelicare.Services.Implement
     /// (EntityName <c>SupplierReturn</c>). Trạng thái hiển thị lấy từ IssueStatus chuẩn: Open = chờ NCC xác nhận, InProgress = NCC đồng ý,
     /// Resolved = đã ghi sổ, Closed = NCC không nhận / đã hủy (phân biệt bằng "st").
     /// <list type="number">
-    /// <item>Thủ kho lập (quyền Thêm): chọn lô còn tồn, số trả ≤ tồn của lô, lý do (ReferenceLists:SupplierReturnReason) → lô "Tạm giữ" (OnHold),
+    /// <item>Nhân viên kho lập (quyền Thêm): chọn lô còn tồn, số trả ≤ tồn của lô, lý do (ReferenceLists:SupplierReturnReason) → lô "Tạm giữ" (OnHold),
     /// bot Vận hành báo Mua hàng (OPS-SCM / OPS-SCM-HEAD).</item>
     /// <item>Mua hàng xác nhận (quyền Sửa): NCC đồng ý → chờ giao trả; NCC không nhận (ghi chú bắt buộc) → lô bỏ tạm giữ.</item>
-    /// <item>Thủ kho ghi sổ khi NCC nhận hàng (quyền Sửa): sổ kho <c>RETURN</c> (xuất, ReferenceType <c>SupplierReturn</c>, giá = giá lô) – kiểm lại tồn,
+    /// <item>Nhân viên kho ghi sổ khi NCC nhận hàng (quyền Sửa): sổ kho <c>RETURN</c> (xuất, ReferenceType <c>SupplierReturn</c>, giá = giá lô) – kiểm lại tồn,
     /// chặn kỳ kế toán đã khóa (ACC-4); lô bỏ tạm giữ (hết tồn → Consumed). Chứng từ kế toán "Trả lại hàng mua" (ACC-2, đối tượng = NCC).</item>
     /// <item>Hủy (chưa ghi sổ) – lô bỏ tạm giữ.</item>
     /// </list>
@@ -119,8 +119,8 @@ namespace AppDelicare.Services.Implement
 
         private static string ActionName(string a) => a switch
         {
-            "Created" => "Thủ kho lập phiếu – lô tạm giữ", "Agreed" => "Mua hàng: NCC đồng ý nhận lại", "Refused" => "Mua hàng: NCC không nhận",
-            "Posted" => "Thủ kho ghi sổ xuất trả", "Cancelled" => "Hủy phiếu", _ => a,
+            "Created" => "Nhân viên kho lập phiếu – lô tạm giữ", "Agreed" => "Mua hàng: NCC đồng ý nhận lại", "Refused" => "Mua hàng: NCC không nhận",
+            "Posted" => "Nhân viên kho ghi sổ xuất trả", "Cancelled" => "Hủy phiếu", _ => a,
         };
 
         // ---------------------------------------------------------------- đọc

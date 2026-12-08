@@ -95,7 +95,7 @@ namespace AppDelicare.Tests.Menu
             var order = cat.GetProperty("menuOrder").EnumerateArray().Select(x => x.GetString()!).ToList();
             order.Should().NotContain(["Mua hàng & Kho", "Sản xuất & Giá thành", "Tích hợp & Chỉ số", "Database Architecture", "Phê duyệt"]);
             order.Should().StartWith(["Việc của tôi", "Điều hành"]);
-            order.Should().ContainInOrder("Mua hàng", "Kho");
+            order.Should().ContainInOrder("Mua hàng", "Quản lý Kho");
             var exec = cat.GetProperty("menuGroups").EnumerateArray().Single(g => g.GetProperty("name").GetString() == "Điều hành")
                 .GetProperty("items").EnumerateArray().Select(i => i.GetString()).ToList();
             exec.Should().Equal(["dash-exec", "kpi-daily", "cost-meal", "dash-waste", "dash-pl", "ai-agents", "ai-agent-log", "ai-flow", "ai-tasks", "ai-schedule", "ai-cost", "ai-ban-tin-sang", "ai-ban-tin-chieu", "ai-ban-tin-kho", "ai-ban-tin-bep", "ai-ban-tin-kd", "ai-bot-tro-ly", "wf-inbox"], // AI-25.4: 5 mục quyền nhận bản tin

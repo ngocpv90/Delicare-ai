@@ -61,7 +61,7 @@
   function form(g, re, codeLocked) {
     const blocks = BLOCKS();
     UI.modal({ title: g ? 'Sửa nhóm quyền' : 'Tạo nhóm quyền', size: 'md',
-      body: `<div class="form-grid"><div class="field"><label>Tên nhóm <span class="req">*</span></label><input class="input" id="gfN" value="${esc(g ? g.name || '' : '')}" placeholder="Ví dụ: Thủ kho"></div>
+      body: `<div class="form-grid"><div class="field"><label>Tên nhóm <span class="req">*</span></label><input class="input" id="gfN" value="${esc(g ? g.name || '' : '')}" placeholder="Ví dụ: Nhân viên kho"></div>
         <div class="field"><label>Mã nhóm <span class="req">*</span></label><input class="input mono" id="gfC" value="${esc(g ? g.code || '' : '')}" placeholder="Ví dụ: OPS-WH" ${codeLocked ? 'disabled' : ''}>
           <span class="small muted">${codeLocked ? 'Mã đang dùng ở luồng duyệt / cấu hình – không đổi được.' : 'Chữ hoa không dấu, dùng cho luồng duyệt và bot.'}</span></div>
         <div class="field"><label>Khối</label><select class="select" id="gfB"><option value="">– Chọn khối –</option>${blocks.map(b => `<option value="${esc(b.code)}" ${g && g.groupBlock === b.code ? 'selected' : ''}>${esc(b.name)}</option>`).join('')}</select></div>

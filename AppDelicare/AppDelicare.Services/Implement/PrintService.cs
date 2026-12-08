@@ -296,7 +296,7 @@ namespace AppDelicare.Services.Implement
             doc.ListFooter.Add(["", "", "Cộng", "", "", "", "", N(detail.ListLine.Sum(l => l.OrderedQuantity ?? 0m)), N(detail.ListLine.Sum(l => l.ReceivedQuantity)),
                 N(detail.ListLine.Sum(l => l.AcceptedQuantity)), N(detail.ListLine.Sum(l => l.RejectedQuantity)), "", N(total), ""]);
             doc.ListNote.Add("Thành tiền = số lượng đạt × đơn giá (chưa VAT).");
-            doc.ListSignature.AddRange(["Người lập phiếu", "Người giao hàng", "Nhân viên QC", "Thủ kho", "Kế toán"]);
+            doc.ListSignature.AddRange(["Người lập phiếu", "Người giao hàng", "Nhân viên QC", "Nhân viên kho", "Kế toán"]);
             return Result<PrintDocumentModel>.Success(doc, ConstantHelper.Message.GetAllSuccessfully);
         }
 
@@ -342,7 +342,7 @@ namespace AppDelicare.Services.Implement
                     units.GetValueOrDefault(l.UnitId != Guid.Empty ? l.UnitId : l.UomId) ?? string.Empty, N(l.Quantity), N(l.UnitPrice), N(amount)]);
             }
             doc.ListFooter.Add(["", "", "", "Cộng (chưa VAT)", "", "", "", N(lines.Sum(l => l.LineAmount != 0 ? l.LineAmount : l.Amount ?? l.Quantity * l.UnitPrice))]);
-            doc.ListNote.Add("Đề nghị nhà cung cấp in kèm đơn này khi giao hàng – thủ kho quét mã QR để nhận hàng nhanh (gom mọi đơn còn mở của NCC).");
+            doc.ListNote.Add("Đề nghị nhà cung cấp in kèm đơn này khi giao hàng – nhân viên kho quét mã QR để nhận hàng nhanh (gom mọi đơn còn mở của NCC).");
             doc.ListSignature.AddRange(["Người lập", "Quản lý mua hàng", "Nhà cung cấp xác nhận"]);
             return Result<PrintDocumentModel>.Success(doc, ConstantHelper.Message.GetAllSuccessfully);
         }
@@ -382,7 +382,7 @@ namespace AppDelicare.Services.Implement
                     l.LotNumber ?? string.Empty, D(l.ExpiryDate), N(l.Quantity), l.Note ?? string.Empty]);
             }
             doc.ListFooter.Add(["", "", "Cộng", "", "", "", N(detail.ListLine.Sum(l => l.Quantity)), ""]);
-            doc.ListSignature.AddRange(["Người lập phiếu", "Thủ kho", "Người nhận (bếp)", "Kế toán"]);
+            doc.ListSignature.AddRange(["Người lập phiếu", "Nhân viên kho", "Người nhận (bếp)", "Kế toán"]);
             return Result<PrintDocumentModel>.Success(doc, ConstantHelper.Message.GetAllSuccessfully);
         }
 
@@ -420,7 +420,7 @@ namespace AppDelicare.Services.Implement
                     N(l.VarianceValue), l.VarianceReason ?? string.Empty]);
             }
             doc.ListFooter.Add(["", "", "Cộng", "", "", "", "", "", "", "", N(detail.TotalVarianceValue), ""]);
-            doc.ListSignature.AddRange(["Người kiểm kê", "Thủ kho", "Kế toán", "Người duyệt"]);
+            doc.ListSignature.AddRange(["Người kiểm kê", "Nhân viên kho", "Kế toán", "Người duyệt"]);
             return Result<PrintDocumentModel>.Success(doc, ConstantHelper.Message.GetAllSuccessfully);
         }
 

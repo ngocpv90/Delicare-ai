@@ -116,7 +116,7 @@ INSERT INTO @P VALUES
     (N'#/scm-supplier-material', 2, N'#/group/04', 401, 499, N'', N'#/group/04', 405, N'', N'', NULL),
     (N'#/scm-ingredient', 2, N'#/group/04', 401, 499, N'', N'#/group/04', 406, N'', N'', NULL),
     (N'#/scm-ingredient-cat', 2, N'#/group/04', 401, 499, N'', N'#/group/04', 407, N'', N'', 0),
-    (N'#/group/04b', 1, NULL, -1, -1, N'', NULL, 450, N'Kho', N'wh', NULL),
+    (N'#/group/04b', 1, NULL, -1, -1, N'Kho', NULL, 450, N'Quản lý Kho', N'wh', NULL),
     (N'#/scm-gr', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 451, N'', N'', NULL),
     (N'#/scm-prep', 2, NULL, 0, -1, N'', N'#/group/04b', 452, N'Sơ chế hôm nay', N'SCB', NULL),
     (N'#/scm-supplier-return', 2, NULL, 0, -1, N'', N'#/group/04b', 453, N'Trả hàng NCC', N'ACC', NULL),

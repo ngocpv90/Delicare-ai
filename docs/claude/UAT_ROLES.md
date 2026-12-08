@@ -14,7 +14,7 @@ Kết quả kiểm tra: **20/20 tài khoản đạt** (đăng nhập được, k
 | COO – Giám đốc vận hành | `uat.coo` | NV-00158 [UAT] Lê Văn Cường | OPS | 73 | Đạt |
 | OPS-PLAN – Kế hoạch vận hành | `uat.ops-plan` | NV-00159 [UAT] Phạm Thị Dung | OPS-PLAN | 32 | Đạt |
 | OPS-SCM – Mua hàng | `uat.ops-scm` | NV-00160 [UAT] Hoàng Văn Em | OPS-SCM | 23 | Đạt |
-| OPS-WH – Thủ kho | `uat.ops-wh` | NV-00161 [UAT] Vũ Thị Giang | OPS-SCM | 16 | Đạt |
+| OPS-WH – Nhân viên kho | `uat.ops-wh` | NV-00161 [UAT] Vũ Thị Giang | OPS-SCM | 16 | Đạt |
 | OPS-SCM-HEAD – Trưởng mua hàng & kho | `uat.ops-scm-head` | NV-00162 [UAT] Đặng Văn Hải | OPS-SCM | 26 | Đạt |
 | OPS-KIT – Bếp | `uat.ops-kit` | NV-00163 [UAT] Bùi Thị Hoa | OPS-KIT | 28 | Đạt |
 | OPS-LOG – Điều phối giao hàng | `uat.ops-log` | NV-00164 [UAT] Đỗ Văn Khánh | OPS-LOG | 18 | Đạt |
@@ -82,7 +82,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 
 ### OPS-WH · `uat.ops-wh`
 
-- **Nhân viên:** NV-00161 [UAT] Vũ Thị Giang · đơn vị OPS-SCM · Thủ kho
+- **Nhân viên:** NV-00161 [UAT] Vũ Thị Giang · đơn vị OPS-SCM · Nhân viên kho
 - **Menu thấy (9 nhóm, 16 màn):** Việc của tôi · Phê duyệt · Điều hành · Mua hàng · Kho · Sản xuất · Đóng gói & Giao hàng · Danh mục hệ thống · Tài liệu & Tri thức
 - **Không thấy nhóm:** Kinh doanh · Kế toán · Bán lẻ · Thực đơn & Món ăn · Chất lượng & ATTP · Nhân sự · Nhật ký & Tích hợp · Quản trị hệ thống
 - **Việc duyệt:** Lệnh agent · Duyệt SOP
@@ -213,7 +213,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 | L1 đơn sau giờ chốt | uat.sal-sales | SAL-HEAD / COO (Phê duyệt › Đơn hàng) | [UAT-L1] |
 | L2 kế hoạch SX bị giữ lại (D+3) | hệ thống (chốt đơn + tính kế hoạch) | COO (Phê duyệt › Kế hoạch sản xuất) | – |
 | L3 đề nghị mua · PO < 50 tr · PO ≥ 50 tr | uat.ops-scm | OPS-SCM-HEAD · COO · CEO | [UAT-L3PR] · [UAT-L3PO] · [UAT-L3POGD] |
-| L4 PO đã gửi NCC · phiếu nhận | uat.ops-scm → uat.coo duyệt · uat.ops-wh nhận | thủ kho nhận · QA kiểm tra hàng nhập | [UAT-L4NHAN] · [UAT-L4QC] |
+| L4 PO đã gửi NCC · phiếu nhận | uat.ops-scm → uat.coo duyệt · uat.ops-wh nhận | nhân viên kho nhận · QA kiểm tra hàng nhập | [UAT-L4NHAN] · [UAT-L4QC] |
 | L5 kế hoạch D+1 phát hành → chuyến | uat.coo duyệt · uat.ops-plan phát hành | OPS-LOG xếp xe / xuất phát | – |
 | Đơn nghỉ | uat.ops-kit | FIN-HR / COO | [UAT] |
 | Yêu cầu tài khoản | uat.fin-hr | FIN-IT | [UAT] Ứng viên chờ tài khoản |

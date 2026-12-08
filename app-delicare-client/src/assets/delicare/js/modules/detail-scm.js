@@ -358,7 +358,7 @@
         + D.block('Lô còn tồn (FEFO)', lots.length ? lotTable(lots) : '<div class="muted small">Không còn lô tồn kho.</div>'));
     },
     tabs: [
-      // SCB-1.2 (D-161 a – mockup M1): chuỗi dạng Thô → Đã sơ chế → Đã nấu + cài đặt sơ chế / kho bếp + công thức dùng dạng sơ chế.
+      // SCB-1.2 (D-161 a – mockup M1): chuỗi dạng Thô → Đã sơ chế → Đã nấu + cài đặt sơ chế / kho bảo quản + công thức dùng dạng sơ chế.
       { label: 'Dạng & sơ chế', render: (box, o) => formsTab(box, (o.ingredient || {}).id) },
       { label: 'Lô', screen: 'scm-lot', render: (box, o) => { box.innerHTML = lotTable(o.listLot || []); } },
       { label: 'Giao dịch kho', screen: 'scm-inv-txn', render: (box, o) => { const t = o.listTransaction || []; box.innerHTML = t.length ? txTable(t) : '<div class="muted small">Chưa có giao dịch kho.</div>'; } },
@@ -399,7 +399,7 @@
           ? `<div class="if-fc-name">${f.id === d.currentId ? esc(f.name || '') : link('Ingredient', f.id, f.name)}</div><div class="small muted">${esc(f.code || '')}${f.status === 'Inactive' ? ' · ' + esc(UI.statusVi('Ingredient', 'Status', 'Inactive')) : ''}</div>
             <div class="if-fc-kv"><span>Tồn (mọi kho)</span><b>${q3(f.onHandQuantity)} ${esc(f.unitName || '')}</b></div>
             ${f.processState === 'PREPPED' ? `<div class="if-fc-kv"><span>Hao hụt sơ chế TB 30 ngày</span><b>${has(f.avgWastePercent30) ? U.num(f.avgWastePercent30, 1) + ' %' : '–'}</b></div><div class="small muted">${f.prepCount30 ? U.num(f.prepCount30) + ' phiếu sơ chế' : 'Chưa có phiếu sơ chế trong 30 ngày'}</div>${has(f.realUnitCost30) ? `<div class="if-fc-kv"><span>Giá thực sau sơ chế</span><b>${U.money(f.realUnitCost30)}/${esc(f.unitName || 'kg')}</b></div>` : ''}${has(f.directPrice) ? `<div class="if-fc-kv"><span>Mua sơ chế sẵn${f.directSupplierName ? ' · ' + esc(f.directSupplierName) : ''}</span><b>${U.money(f.directPrice)}/${esc(f.unitName || 'kg')}</b></div>` : ''}${has(f.rawRealPrice) ? `<div class="if-fc-kv"><span>Mua thô ÷ (1 − hao hụt)</span><b>${U.money(f.rawRealPrice)}/${esc(f.unitName || 'kg')}</b></div>` : ''}${f.cheaperWay ? `<div class="small ${f.cheaperWay === 'PREPPED' ? 'warn' : 'good'}">${f.cheaperWay === 'PREPPED' ? 'Mua sơ chế sẵn đang rẻ hơn tự sơ chế' : 'Mua thô rồi tự sơ chế đang rẻ hơn'}</div>` : ''}` : ''}
-            ${f.processState !== 'RAW' ? `<div class="if-fc-kv"><span>Giờ giữ ở kho bếp</span><b>${hours(f.kitchenHoldHours) || 'Mặc định ' + hours(f.processState === 'COOKED' ? d.defaultHoldHoursCooked : d.defaultHoldHoursPrepped)}</b></div>` : ''}`
+            ${f.processState !== 'RAW' ? `<div class="if-fc-kv"><span>Giờ giữ ở kho bảo quản</span><b>${hours(f.kitchenHoldHours) || 'Mặc định ' + hours(f.processState === 'COOKED' ? d.defaultHoldHoursCooked : d.defaultHoldHoursPrepped)}</b></div>` : ''}`
           : `<div class="muted small mb">Chưa có mã ${esc((f.processStateName || '').toLowerCase())}.</div>${canAdd ? `<button class="btn sm" data-mkform="${esc(f.processState)}">${I('plus')} Tạo mã ${esc((f.processStateName || '').toLowerCase())}</button>` : ''}`;
         return `<div class="if-fc${cur ? ' cur' : ''}${f.id ? '' : ' none'}"><div class="if-fc-h">${esc(FORM_HEAD[f.processState] || f.processStateName || '')}</div>${body}</div>`;
       };
@@ -407,8 +407,8 @@
       const rec = d.listRecipe || [];
       box.innerHTML = D.block('Chuỗi dạng nguyên liệu', `<div class="if-forms">${(d.listForm || []).map(card).join('<div class="if-fa" aria-hidden="true">→</div>')}</div>`)
         + D.split(
-          D.block('Cài đặt sơ chế & kho bếp', D.kv([['Cần sơ chế trước khi nấu', d.requiresPrep ? 'Có' : 'Không'], ['Giờ giữ kho bếp – dạng sơ chế', hours(d.preppedHoldHours) || 'Mặc định ' + hours(d.defaultHoldHoursPrepped)],
-            ['Giờ giữ kho bếp – dạng đã nấu', hours(d.cookedHoldHours) || 'Mặc định ' + hours(d.defaultHoldHoursCooked)], ['Quản lý sơ chế của hệ thống', esc(mode)]])),
+          D.block('Cài đặt sơ chế & kho bảo quản', D.kv([['Cần sơ chế trước khi nấu', d.requiresPrep ? 'Có' : 'Không'], ['Giờ giữ kho bảo quản – dạng sơ chế', hours(d.preppedHoldHours) || 'Mặc định ' + hours(d.defaultHoldHoursPrepped)],
+            ['Giờ giữ kho bảo quản – dạng đã nấu', hours(d.cookedHoldHours) || 'Mặc định ' + hours(d.defaultHoldHoursCooked)], ['Quản lý sơ chế của hệ thống', esc(mode)]])),
           D.block('Công thức dùng dạng sơ chế', rec.length ? D.table(rec, [
             { label: 'Món', html: r => link('Dishe', r.dishId, r.dishName) },
             { label: 'Định mức', num: true, html: r => q3(r.quantity) + ' ' + esc(r.unitName || '') },

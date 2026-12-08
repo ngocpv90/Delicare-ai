@@ -22,12 +22,12 @@ namespace AppDelicare.Tests.HrAccount
         {
             Guid user = await UserAsync("u643.wh");
             Guid gid = await _factory.QueryAsync(db => db.UserClaim.Where(c => c.UserId == user).Select(c => c.UserGroupId!.Value).SingleAsync());
-            await _factory.SeedAsync(async db => { var g = await db.UserGroup.SingleAsync(x => x.Id == gid); g.Code = "T643-WH"; g.Name = "Thủ kho T643"; });
+            await _factory.SeedAsync(async db => { var g = await db.UserGroup.SingleAsync(x => x.Id == gid); g.Code = "T643-WH"; g.Name = "Nhân viên kho T643"; });
             using var scope = _factory.Services.CreateScope();
             var perm = scope.ServiceProvider.GetRequiredService<IPermissionService>();
             perm.Invalidate(user);
             var p = await perm.GetAsync(user);
-            p.Groups.Should().Contain("T643-WH").And.Contain("Thủ kho T643");
+            p.Groups.Should().Contain("T643-WH").And.Contain("Nhân viên kho T643");
         }
 
         [Fact]

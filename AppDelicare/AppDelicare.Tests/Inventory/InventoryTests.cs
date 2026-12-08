@@ -289,7 +289,7 @@ namespace AppDelicare.Tests.Inventory
                     db.ObjectMenu.Add(menu);
                 }
                 db.User.Add(new User { Id = userId, UserName = "kho-" + userId.ToString("N")[..8], IsActive = true, IsAdmin = false });
-                db.UserGroup.Add(new UserGroup { Id = groupId, Name = "Thủ kho " + groupId.ToString("N")[..6] });
+                db.UserGroup.Add(new UserGroup { Id = groupId, Name = "Nhân viên kho " + groupId.ToString("N")[..6] });
                 db.UserClaim.Add(new UserClaim { Id = Guid.NewGuid(), UserId = userId, UserGroupId = groupId });
                 db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = groupId, ObjectMenuId = menu.Id, AllowAccess = true, AllowAdd = true, AllowEdit = true });
             });
@@ -313,7 +313,7 @@ namespace AppDelicare.Tests.Inventory
             Guid lineB = lines.Single(l => l.GetProperty("lotNumber").GetString() == "S-B").GetProperty("id").GetGuid();
             lines.Should().OnlyContain(l => l.GetProperty("varianceQuantity").GetDecimal() == 0);
 
-            // S-A thiếu 1 (1%), S-B thiếu 10 (20%) → vượt 2%: thủ kho không ghi sổ được.
+            // S-A thiếu 1 (1%), S-B thiếu 10 (20%) → vượt 2%: nhân viên kho không ghi sổ được.
             var recorded = (await PutJson(keeper, "/api/StockCount/RecordCounts", new
             {
                 id, listLine = new object[] { new { id = lineA, physicalQuantity = 99m, varianceReason = "Hao hụt tự nhiên" }, new { id = lineB, physicalQuantity = 40m } },
@@ -354,7 +354,7 @@ namespace AppDelicare.Tests.Inventory
             (await OnHandAsync(s.Warehouse, s.Ingredient, s.Lots["S-B"])).Should().Be(40);
             (await PutJson(keeper, "/api/StockCount/RecordCounts", new { id, listLine = new object[] { new { id = lineA, physicalQuantity = 1m } } })).Fail("trạng thái");
 
-            // Lệch nhỏ (≤ 2%) + hàng tìm thấy ngoài sổ là lô đã có (dòng mới): thủ kho tự ghi sổ được.
+            // Lệch nhỏ (≤ 2%) + hàng tìm thấy ngoài sổ là lô đã có (dòng mới): nhân viên kho tự ghi sổ được.
             Guid id2 = (await keeper.PostFormAsync("/api/StockCount/Create", ("WarehouseId", s.Warehouse))).Ok().GetProperty("stockCount").GetProperty("id").GetGuid();
             var small = (await PutJson(keeper, "/api/StockCount/RecordCounts", new
             {
