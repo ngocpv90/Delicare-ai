@@ -162,6 +162,7 @@ namespace AppDelicare.Services.Implement
                     IsExpiring = expiry != null && !expired && expiry <= today.AddDays(warnDays),
                     BlockReason = BlockReason(lot, today) ?? (b.MaterialLotId != null && lot == null ? "Không tìm thấy lô" : null),
                     UseFefo = policy?.UseFefo ?? true,
+                    LabelPending = lot != null && lot.LabelPrintedAt == null,
                 });
             }
 
@@ -243,6 +244,7 @@ namespace AppDelicare.Services.Implement
                 result.ListPick.Add(new LotPickModel
                 {
                     MaterialLotId = lot.Row.MaterialLotId,
+                    LabelPending = lot.Row.LabelPending,
                     LotNumber = lot.Row.LotNumber,
                     ExpiryDate = lot.Row.ExpiryDate,
                     ReceivedDate = lot.Row.ReceivedDate,

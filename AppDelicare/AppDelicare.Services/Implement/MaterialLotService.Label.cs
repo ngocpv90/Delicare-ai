@@ -208,6 +208,8 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<FileContentModel>.Fail(labels.ResponseMessage);
                 }
+                // KHO-2.3 (D-164 k): in xong ghi đã in (lần đầu) + cộng số tem – lô rời khỏi "Chờ in tem".
+                await MarkPrintedAsync(request.ListItem.Where(i => i.MaterialLotId != Guid.Empty));
                 string name = labels.Data.Select(l => l.LotNumber).Distinct().Count() == 1 ? labels.Data[0].LotNumber : "nhieu-lo";
                 return Result<FileContentModel>.Success(new FileContentModel
                 {

@@ -65,6 +65,8 @@ namespace AppDelicare.Model.Model
         public decimal AvailableQuantity { get; set; }
         /// <summary>KHO-2.2 (D-164 h): phần của dòng tồn đang ở khu sơ chế (phiếu sơ chế Nháp, chế độ Đầy đủ) – đã trừ khỏi khả dụng, không xuất / không kiểm kê.</summary>
         public decimal InPrepQuantity { get; set; }
+        /// <summary>KHO-2.3 (D-164 k): lô chưa in tem (LabelPrintedAt null) – xuất vẫn được, có cảnh báo.</summary>
+        public bool LabelPending { get; set; }
         public int? DaysToExpiry { get; set; }
         public bool IsExpired { get; set; }
         public bool IsExpiring { get; set; }
@@ -97,6 +99,8 @@ namespace AppDelicare.Model.Model
     public class LotPickModel
     {
         public Guid? MaterialLotId { get; set; }
+        /// <summary>KHO-2.3 (D-164 k): lô chưa in tem – vẫn xuất được, giao diện cảnh báo.</summary>
+        public bool LabelPending { get; set; }
         public string? LotNumber { get; set; }
         public DateTime? ExpiryDate { get; set; }
         public DateTime? ReceivedDate { get; set; }

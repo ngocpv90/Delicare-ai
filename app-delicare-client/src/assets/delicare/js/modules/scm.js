@@ -727,7 +727,7 @@
             Promise.all(ls.map(l => Store.query('MaterialIssue/SuggestLots', { warehouseId: wh(), ingredientId: l.ingredientId, quantity: Number(l.qty) }).then(s => {
               const g = s.data || {}, picks = g.listPick || [], blocked = g.listBlocked || [];
               l.sg = !s.ok ? `<span class="bad">${esc(s.message || 'Không gợi ý được lô')}</span>`
-                : (picks.map(k => `${esc(k.lotNumber || 'Không theo lô')}${k.expiryDate ? ' (HSD ' + U.date(k.expiryDate) + ')' : ''}: <b>${U.num(k.quantity, 3)}</b>`).join('<br>') || '<span class="bad">Không có lô xuất được</span>')
+                : (picks.map(k => `${esc(k.lotNumber || 'Không theo lô')}${k.expiryDate ? ' (HSD ' + U.date(k.expiryDate) + ')' : ''}${k.labelPending ? ' <span class="badge orange">Chưa in tem</span>' : ''}: <b>${U.num(k.quantity, 3)}</b>`).join('<br>') || '<span class="bad">Không có lô xuất được</span>')
                 + (g.shortQuantity > 0 ? `<br><span class="bad">Thiếu ${U.num(g.shortQuantity, 3)}</span>` : '') + (blocked.length ? `<br><span class="muted">${blocked.length} lô còn tồn nhưng bị chặn xuất</span>` : '') + (s.ok && g.method ? `<br><span class="muted">${g.method === 'FIFO' ? 'Nhập trước xuất trước' : 'Hạn dùng gần nhất xuất trước'}</span>` : '');
             }))).then(() => { sync(); draw(); });
           };

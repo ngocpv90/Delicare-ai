@@ -105,10 +105,8 @@
         const d = r.res && r.res.data;
         UI.toast(esc((r.res && r.res.responseMessage) || 'Đã nhập kho'), 'ok');
         st.sel = null; st.control = false; rerender();
-        if (d && d.outputLotId && APP.lotLabels && perm.print !== false) {
-          UI.confirm ? UI.confirm(`In tem cho lô sơ chế ${esc(d.outputLotNumber || '')}?`, () => APP.lotLabels([{ id: d.outputLotId, lotNumber: d.outputLotNumber, ingredientName: d.preppedIngredientName }]))
-            : APP.lotLabels([{ id: d.outputLotId, lotNumber: d.outputLotNumber, ingredientName: d.preppedIngredientName }]);
-        }
+        // KHO-2.3 (D-164 k): lô sơ chế vào "Chờ in tem" – không hỏi in ngay.
+        if (d && d.outputLotId) UI.toast(`Lô ${esc(d.outputLotNumber || "")} vào <b>Chờ in tem</b>`, "ok");
       });
     };
     const cancel = el.querySelector('#ppCancel');

@@ -237,7 +237,22 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>LOT-TAG-1: xem trước nội dung tem (JSON { listItem:[{ materialLotId, copies }], baseUrl }). Quyền In lô / Nhận hàng / Tồn kho.</summary>
-        [Security.Permission("scm-inv-balance", PermissionAction.Print, OrScreens = ["scm-gr", "scm-prep"])] // SCB-1.4: in tem lô sơ chế ngay sau nhập kho
+        /// <summary>KHO-2.3 (D-164 k): Chờ in tem (tab pending) / Đã in hôm nay (tab printed) – nhóm theo phiên, lọc nguồn / kho / từ khóa.</summary>
+        [Security.Permission("scm-label", PermissionAction.View, OrScreens = ["scm-inv-balance"])]
+        [HttpGet("GetLabelQueue")]
+        public async Task<IActionResult> GetLabelQueue([FromQuery] string? tab, [FromQuery] string? source, [FromQuery] Guid? warehouseId, [FromQuery] string? keyword)
+        {
+            try
+            {
+                return Ok(await _service.GetLabelQueue(tab, source, warehouseId, keyword));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetLabelQueue: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+        [Security.Permission("scm-inv-balance", PermissionAction.Print, OrScreens = ["scm-gr", "scm-prep", "scm-label"])] // SCB-1.4: in tem lô sơ chế ngay sau nhập kho
         [HttpPost("GetLabels")]
         public async Task<IActionResult> GetLabels([FromBody] AppDelicare.Model.Model.LotLabelRequest request)
         {
@@ -253,7 +268,7 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>LOT-TAG-1 (D-152 c, d): PDF tem lô 50 × 30 mm (mỗi tem 1 trang, máy in nhiệt). Lỗi → JSON { responseCode, responseMessage }.</summary>
-        [Security.Permission("scm-inv-balance", PermissionAction.Print, OrScreens = ["scm-gr", "scm-prep"])] // SCB-1.4: in tem lô sơ chế ngay sau nhập kho
+        [Security.Permission("scm-inv-balance", PermissionAction.Print, OrScreens = ["scm-gr", "scm-prep", "scm-label"])] // SCB-1.4: in tem lô sơ chế ngay sau nhập kho
         [HttpPost("PrintLabels")]
         public async Task<IActionResult> PrintLabels([FromBody] AppDelicare.Model.Model.LotLabelRequest request)
         {
