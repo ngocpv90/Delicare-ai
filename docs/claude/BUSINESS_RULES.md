@@ -274,6 +274,7 @@ Chấm công hợp lệ khi nằm trong bán kính bếp (GPS), hoặc quét QR 
 | `DC` | `DC-YYMMDD-NNNN` | Đơn đổi ca | ShiftSwapRequest.RequestNo | PH |
 | `BL` | `BL-YYMMDD-NNNN` | Đơn khách lẻ (RETAIL-1 – trang web / điện thoại / Zalo; tách đơn doanh nghiệp `DH`) | RetailOrder.OrderNumber | – |
 | `SC` | `SC-YYMMDD-NNNN` | Phiếu sơ chế (SCB-1, D-161 – kg trước / sau sơ chế, hao hụt) | PrepOrder.PrepOrderNumber | – |
+| `CK` | `CK-YYMMDD-NNNN` | Phiếu chuyển kho 2 bước (KHO-2.1, D-164 l – GAP-SCB-08) | StockTransfer.TransferNumber | – |
 | `CC` | `CC-YYMMDD-NNNN` | Chấm công | AttendanceEvent – **chưa có cột số** (GAP, giữ như trước D-63, chưa sinh) | CC |
 
 Cách cài: `IDocumentNumberService.Next(kind, date, suffix)`. Dùng `sp_getapplock` theo khóa mã gốc (`TIỀNTỐ` cho danh mục, `TIỀNTỐ-YYMMDD[-HẬU TỐ]` cho chứng từ), đọc MAX số hiện có trong cột đích (cả cột cũ), rồi +1. **Không tạo bảng đếm và không tạo SEQUENCE** (luật DB).

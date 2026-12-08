@@ -63,6 +63,8 @@ namespace AppDelicare.Services.Interface
         RetailOrder,
         /// <summary>Phiếu sơ chế – <c>SC-YYMMDD-NNNN</c> (PrepOrder.PrepOrderNumber, SCB-1 / D-161).</summary>
         PrepOrder,
+        /// <summary>Phiếu chuyển kho – <c>CK-YYMMDD-NNNN</c> (StockTransfer.TransferNumber, KHO-2.1 / D-164 l, GAP-SCB-08).</summary>
+        StockTransfer,
 
         // ---------- Danh mục (dạng A) ----------
         /// <summary>Khách hàng doanh nghiệp – <c>KHB-NNNNN</c> (Customer.Code, CIF = Code).</summary>

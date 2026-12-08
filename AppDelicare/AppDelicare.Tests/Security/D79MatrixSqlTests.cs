@@ -9,7 +9,7 @@ namespace AppDelicare.Tests.Security
 {
     /// <summary>
     /// MENU-5.6 (D-79): trên DB dev, trong 1 transaction rồi ROLLBACK (không để lại dữ liệu): seed → D79_menu_regroup.sql → D79_permission_matrix.sql (chạy thật) →
-    /// quyền của 19 nhóm chuẩn trên mọi mục cấp 2 đang bật KHỚP ma trận sinh từ Seeds.Menu5.cs; chạy lại 2 script không đổi gì; kiểm tay các ô đại diện của bảng 5.1.
+    /// quyền của 20 nhóm chuẩn (KHO-2.1: + OPS-KSTORE) trên mọi mục cấp 2 đang bật KHỚP ma trận sinh từ Seeds.Menu5.cs; chạy lại 2 script không đổi gì; kiểm tay các ô đại diện của bảng 5.1.
     /// Không có DB dev thì Skip.
     /// </summary>
     [Collection(ApiCollection.Name)]
@@ -34,7 +34,7 @@ namespace AppDelicare.Tests.Security
         private static string Script(string file) => File.ReadAllText(RepoPath("DB", "scripts", file)).Replace("$(DryRun)", "0");
 
         [SkippableFact]
-        public async Task Scripts_apply_the_screen_matrix_for_19_roles_and_rerun_changes_nothing()
+        public async Task Scripts_apply_the_screen_matrix_for_20_roles_and_rerun_changes_nothing()
         {
             Skip.If(factory.SkipReason != null, factory.SkipReason);
             string connectionString = factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("MainConnectionString")!;
@@ -67,7 +67,7 @@ namespace AppDelicare.Tests.Security
                     .ToDictionary(m => (m.Groups[1].Value, m.Groups[2].Value), m => string.Concat(Enumerable.Range(3, 7).Select(i => m.Groups[i].Value)));
                 expected.Should().NotBeEmpty();
                 var roles = expected.Keys.Select(k => k.Item1).Distinct().ToList();
-                roles.Should().HaveCount(19);
+                roles.Should().HaveCount(20, "KHO-2.1 (D-164 a): + OPS-KSTORE Nhân viên kho bảo quản");
 
                 var actual = new Dictionary<(string, string), string>();
                 await using (var cmd = new SqlCommand("""
@@ -90,7 +90,7 @@ namespace AppDelicare.Tests.Security
                     }
                 }
                 var wrong = actual.Where(kv => kv.Value != expected.GetValueOrDefault(kv.Key, "0000000")).Select(kv => $"{kv.Key.Item1} × {kv.Key.Item2}: {kv.Value} (đích {expected.GetValueOrDefault(kv.Key, "0000000")})").ToList();
-                wrong.Should().BeEmpty("quyền 19 nhóm sau khi chạy script phải khớp ma trận MENU-5.1");
+                wrong.Should().BeEmpty("quyền 20 nhóm sau khi chạy script phải khớp ma trận MENU-5.1");
                 expected.Where(kv => kv.Value[0] == '1').Select(kv => kv.Key).Where(k => !actual.ContainsKey(k))
                     .Where(k => k.Item2 is not ("#/crm-price-policy" or "#/menu-assignment" or "#/menu-change-request" or "#/crm-location" or "#/scm-ingredient-cat" or "#/menu-dish-cat" or "#/prod-order" or "#/prod-output" or "#/prod-workstation" or "#/scm-uom-conversion" or "#/cost-standard" or "#/cost-actual" or "#/kpi-monthly" or "#/scm-zone" or "#/scm-location" or "#/scm-lot" or "#/scm-inv-txn" or "#/scm-inv-policy" or "#/scm-reservation" or "#/scm-consumption-var" or "#/qc-cleaning-result" or "#/log-return-inspection" or "#/log-packing-result" or "#/log-delivery-order" or "#/log-loading" or "#/log-gps" or "#/log-pod" or "#/log-container-return" or "#/hr-swap" or "#/wf-inbox?type=hr-swap" or "#/adm-company" or "#/adm-permission")).Should().BeEmpty("mọi mục được cấp trong ma trận (đang bật) đều có dòng quyền – #/menu-assignment (UI-6.12, D-90), #/crm-price-policy (UI-6.4, D-83), #/menu-change-request (UI-6.13, D-91), #/crm-location (UI-6.16, D-97) ẩn nhưng giữ quyền");
 
@@ -112,6 +112,9 @@ namespace AppDelicare.Tests.Security
                 F("OPS-WH", "#/scm-inv-balance").Should().Be("1111111", "UI-6.29 (D-110): Tồn kho nhận hợp quyền Lô / Sổ kho S(IX) + Định mức tồn Q");
                 F("OPS-WH", "#/wf-inbox?type=scm-lot").Should().Be("0000000", "kho không thả lô");
                 F("OPS-WH", "#/scm-po").Should().Be("1000000", "nhân viên kho chỉ xem đơn mua");
+                F("OPS-KSTORE", "#/scm-inv-balance").Should().Be("1000110", "KHO-2.1: kho bảo quản xem tồn + lô + sổ kho");
+                F("OPS-KSTORE", "#/scm-stockcount").Should().Be("1110110", "KHO-2.1: kho bảo quản kiểm kê kho mình");
+                F("OPS-KSTORE", "#/scm-po").Should().Be("0000000", "kho bảo quản không xem đơn mua");
                 F("OPS-SCM", "#/scm-gr").Should().Be("1000000", "người mua không ghi sổ nhập");
                 F("OPS-SCM", "#/wf-inbox?type=scm-pr-l1").Should().Be("0000000", "người lập ĐN mua không duyệt cấp 1");
                 F("OPS-SCM-HEAD", "#/wf-inbox?type=scm-pr-l1").Should().Be("1010000");

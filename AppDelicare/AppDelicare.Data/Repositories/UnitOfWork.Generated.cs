@@ -234,6 +234,10 @@ namespace AppDelicare.Data.Repositories
         public IStockCountRepository StockCountRepository => _StockCountRepository ??= new StockCountRepository(this);
         private IStockCountLineRepository? _StockCountLineRepository;
         public IStockCountLineRepository StockCountLineRepository => _StockCountLineRepository ??= new StockCountLineRepository(this);
+        private IStockTransferRepository? _StockTransferRepository;
+        public IStockTransferRepository StockTransferRepository => _StockTransferRepository ??= new StockTransferRepository(this);
+        private IStockTransferLineRepository? _StockTransferLineRepository;
+        public IStockTransferLineRepository StockTransferLineRepository => _StockTransferLineRepository ??= new StockTransferLineRepository(this);
         private IStorageLocationRepository? _StorageLocationRepository;
         public IStorageLocationRepository StorageLocationRepository => _StorageLocationRepository ??= new StorageLocationRepository(this);
         private IStorageZoneRepository? _StorageZoneRepository;

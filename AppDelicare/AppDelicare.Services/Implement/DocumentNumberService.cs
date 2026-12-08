@@ -62,6 +62,8 @@ namespace AppDelicare.Services.Implement
             [DocumentKind.RetailOrder] = new("BL", 4, false, [new(typeof(RetailOrder), ["OrderNumber"])]),
             // SCB-1 (D-161 a, GAP-SCB-03): phiếu sơ chế (bếp sơ chế – kg trước / sau, hao hụt).
             [DocumentKind.PrepOrder] = new("SC", 4, false, [new(typeof(PrepOrder), ["PrepOrderNumber"])]),
+            // KHO-2.1 (D-164 l, GAP-SCB-08): phiếu chuyển kho 2 bước (Xuất chuyển → Nhận chuyển).
+            [DocumentKind.StockTransfer] = new("CK", 4, false, [new(typeof(StockTransfer), ["TransferNumber"])]),
 
             // ---------- Danh mục (dạng A) ----------
             // KHB / KHC dùng chung cột Customer.Code nhưng đếm riêng theo tiền tố (mã gốc khác nhau).

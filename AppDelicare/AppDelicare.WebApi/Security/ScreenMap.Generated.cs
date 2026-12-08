@@ -125,6 +125,8 @@ namespace AppDelicare.WebApi.Security
             ["StandardCost"] = "cost-standard",
             ["StockCount"] = "scm-stockcount",
             ["StockCountLine"] = "scm-stockcount-line",
+            ["StockTransfer"] = "scm-transfer",
+            ["StockTransferLine"] = "scm-transfer",
             ["StorageLocation"] = "scm-location",
             ["StorageZone"] = "scm-zone",
             ["Supplier"] = "scm-supplier",
