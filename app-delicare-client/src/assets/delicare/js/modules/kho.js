@@ -212,12 +212,21 @@
     if (p && ['ing', 'lot', 'txn', 'policy'].includes(p.tab)) st.inv = p.tab;
     const tabs = tabsHtml('inv', [['ing', 'Theo nguyên liệu'], ['lot', 'Theo lô & hạn dùng'], ['txn', 'Sổ kho'], ['policy', 'Định mức theo kho']]);
     const rerender = () => APP.SCREENS['scm-inv-balance'](el, f, {});
+    if (p && p.dispose && APP.disposalList) setTimeout(() => APP.disposalList(rerender), 300); // KHO-2.4b: link thẻ việc "Xác nhận hủy"
     if (st.inv === 'lot') return asList(el, f, 'scm-lot', tabs).then(() => { bindTabs(el, 'inv', rerender); if (p && p.id && APP.scmLot) setTimeout(() => APP.scmLot.trace(p.id), 50); });
     if (st.inv === 'txn') return asList(el, f, 'scm-inv-txn', tabs).then(() => { ['#txTr', '#txAdj'].forEach(s => { const b = el.querySelector(s); if (b) b.remove(); }); bindTabs(el, 'inv', rerender); });
     if (st.inv === 'policy') return asList(el, f, 'scm-inv-policy', tabs + '<div class="notice info mb">' + I('info') + '<div>Chỉ cần khai báo khi một kho cần mức tồn tối thiểu / an toàn khác mức chung của nguyên liệu; trống = dùng mức của nguyên liệu.</div></div>').then(() => bindTabs(el, 'inv', rerender));
     baseInv(el, f, p);
     el.querySelectorAll('.heading-actions a[href="#/scm-inv-txn"]').forEach(a => a.remove());
     placeTabs(el, tabs); bindTabs(el, 'inv', rerender);
+    // KHO-2.4b (D-164 g): Hủy hàng (đề xuất / Chờ hủy → Xác nhận hủy); link thẻ việc #/scm-inv-balance?dispose=1 mở thẳng danh sách.
+    if (APP.disposalList && APP.canDispose()) {
+      const h = el.querySelector('.heading-actions');
+      if (h) {
+        h.insertAdjacentHTML('afterbegin', `<button class="btn" id="invDisp">${I('trash')} Hủy hàng</button>`);
+        h.querySelector('#invDisp').onclick = () => APP.disposalList(rerender);
+      }
+    }
   });
 
   // ================= Kho & vị trí – 3 tab =================

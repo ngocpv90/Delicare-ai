@@ -1020,6 +1020,12 @@
             public static readonly string StockCountNotApproved = "Phiếu kiểm kê đang chờ duyệt – chưa ghi sổ được";
             public static readonly string StockCountNotPending = "Phiếu kiểm kê không có yêu cầu duyệt đang chờ";
             public static readonly string StockAdjustmentSubmitted = "Đã gửi duyệt điều chỉnh tồn (yêu cầu {0}) – chỉ ghi sổ khi được duyệt";
+            // KHO-2.4b (D-164 g): đề xuất hủy hàng
+            public static readonly string DisposalSubmitted = "Đã gửi đề xuất hủy (yêu cầu {0}) – chờ lãnh đạo duyệt, duyệt xong mới hủy";
+            public static readonly string DisposalNotYourWarehouse = "Chỉ nhân viên của kho này được đề xuất / xác nhận hủy";
+            public static readonly string DisposalNotApproved = "Đề xuất hủy chưa được duyệt";
+            public static readonly string DisposalAlreadyDone = "Đề xuất này đã hủy xong";
+            public static readonly string DisposalDone = "Đã hủy và ghi sổ ({0})";
 
             // BE2.4 – kho & sản xuất mở rộng
             public static readonly string ReservationUnitMissing = "Lệnh {0}: thiếu quy đổi đơn vị {2} → {3} cho {1} – chưa giữ chỗ nguyên liệu này";

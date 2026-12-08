@@ -91,6 +91,22 @@ namespace AppDelicare.Model.Helper
         public const string ScreenId = "scm-adjustment";
     }
 
+    /// <summary>
+    /// KHO-2.4b (D-164 g): đề xuất hủy hàng chung cho mọi kho (Kho, kho bảo quản – thay KITCHEN_DISPOSAL dự kiến ở SCB-2.2). Không có bảng phiếu hủy:
+    /// nội dung ở đề xuất của ApprovalRequest (BusinessId = khóa nối = <c>InventoryTransaction.ReferenceId</c> khi hủy). Duyệt (mặc định COO) → Chờ hủy;
+    /// nhân viên kho xác nhận hủy → bút toán WASTE có giá vốn.
+    /// </summary>
+    public static class StockDisposalStatus
+    {
+        public const string BusinessType = "STOCK_DISPOSAL";
+        /// <summary>Mục quyền duyệt <c>#/wf-inbox?type=scm-disposal</c> "Phê duyệt › Đề xuất hủy hàng".</summary>
+        public const string ScreenId = "scm-disposal";
+        public const string ReferenceType = "StockDisposal";
+        public const string WasteType = "WASTE";
+        /// <summary>Trạng thái hiển thị (tính từ yêu cầu duyệt + bút toán): Chờ duyệt · Chờ hủy · Đã hủy · Từ chối · Đã hủy đề xuất.</summary>
+        public const string Pending = "Pending", Approved = "Approved", Done = "Done", Rejected = "Rejected", Cancelled = "Cancelled";
+    }
+
     /// <summary>T16 – loại chứng từ nguồn của bút toán kho (<c>InventoryTransaction.ReferenceType</c>, PROPOSED – BA/PO CONFIRM).</summary>
     public static class InventoryReferenceType
     {

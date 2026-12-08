@@ -246,6 +246,18 @@ namespace AppDelicare.Services.Implement
         private async Task<string?> DenyOwnerAsync(CommonResource owner, Guid? recordId, PermissionAction action)
         {
             var deny = await CommonAccess.DenyAsync(_permissionService, _currentActor, owner.ScreenId, action);
+            if (deny != null && recordId != null && owner.Key == nameof(ApprovalRequest))
+            {
+                // KHO-2.4b (D-164 g): ảnh đề xuất hủy hàng – người đề xuất đính / xem; người xem được Tồn kho xem được.
+                var disposal = await _unitOfWork.DbContext.ApprovalRequest.AsNoTracking()
+                    .Where(a => a.Id == recordId && !a.IsDeleted && a.BusinessType == StockDisposalStatus.BusinessType).Select(a => new { a.RequestedBy }).FirstOrDefaultAsync();
+                if (disposal != null && (disposal.RequestedBy == _currentActor.RequireActor().UserId
+                    || (action == PermissionAction.View && await CommonAccess.DenyAsync(_permissionService, _currentActor, "scm-inv-balance", PermissionAction.View) == null)))
+                {
+                    return null;
+                }
+                return deny;
+            }
             if (deny == null || recordId == null || owner.Key != nameof(SupplierIssue))
             {
                 return deny;

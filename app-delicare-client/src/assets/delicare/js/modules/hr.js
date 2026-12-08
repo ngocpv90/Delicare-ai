@@ -266,7 +266,8 @@
   const BT = { PURCHASE_REQUEST: ['PurchaseRequest', 'Status', 'Approved', 'Rejected', 'scm-pr'], LEAVE_REQUEST: ['LeaveRequest', 'RequestStatus', 'Approved', 'Rejected', 'hr-leave'], SHIFT_SWAP: ['ShiftSwapRequest', 'RequestStatus', 'Approved', 'Rejected', 'hr-swap'], RECIPE_VERSION: ['Recipe', 'Status', 'Approved', 'Draft', 'menu-recipe'], STOCK_COUNT: ['StockCount', 'Status', 'PendingApproval', 'Draft', 'scm-stockcount'], CONTRACT: ['Contract', 'Status', 'Active', 'Draft', 'crm-contract'], MENU_CHANGE: ['MenuChangeRequest', 'RequestStatus', 'Approved', 'Rejected', 'menu-change-request'],
     // UG-1 C-11: 4 loại còn thiếu – cột Bản ghi nghiệp vụ mở được chứng từ (STOCK_ADJUSTMENT chưa có bản ghi tới khi duyệt → chỉ mở màn tồn kho).
     PURCHASE_ORDER: ['PurchaseOrder', 'Status', 'Approved', 'Draft', 'scm-po'], ORDER_DEVIATION: ['Order', 'Status', 'Confirmed', 'Submitted', 'crm-order'],
-    ORDER_CHANGE_AFTER_CUTOFF: ['Order', 'Status', 'Locked', 'Locked', 'crm-order'], STOCK_ADJUSTMENT: ['InventoryTransaction', 'TransactionType', 'ADJUSTMENT', 'ADJUSTMENT', 'scm-inv-balance'] };
+    ORDER_CHANGE_AFTER_CUTOFF: ['Order', 'Status', 'Locked', 'Locked', 'crm-order'], STOCK_ADJUSTMENT: ['InventoryTransaction', 'TransactionType', 'ADJUSTMENT', 'ADJUSTMENT', 'scm-inv-balance'],
+    STOCK_DISPOSAL: ['InventoryTransaction', 'TransactionType', 'WASTE', 'WASTE', 'scm-inv-balance'] }; // KHO-2.4b
   // UG-1 C-11: nội dung đề xuất của yêu cầu sửa đơn sau giờ chốt (PayloadJson: Lines [{Id, Quantity}], NewLines, Reason).
   function proposalHtml(r) {
     if (r.BusinessType !== 'ORDER_CHANGE_AFTER_CUTOFF' || !r.PayloadJson) return '';
