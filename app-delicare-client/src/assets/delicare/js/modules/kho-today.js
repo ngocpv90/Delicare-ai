@@ -107,6 +107,43 @@
     });
   }
 
+  /** KHO-2.4 (D-164 i): danh sách dưới tồn tối thiểu theo mã gốc (Kho + kho bảo quản chưa nấu) – InventoryBalance/GetBelowMin; "Đã đặt, chờ về" khi có PO;
+   *  Tạo đề nghị mua (không bắt buộc) – số điền sẵn = tối đa − tồn, không có tối đa để trống; gọi PurchaseRequest/Create (Nháp). Dùng chung: Kho hôm nay, Việc của tôi. */
+  APP.belowMinOpen = after => {
+    Store.query('InventoryBalance/GetBelowMin').then(x => {
+      if (!x.ok || !x.data) return UI.toast(esc(x.message || 'Không tải được danh sách dưới tồn tối thiểu'), 'err');
+      const d = x.data, list = d.listItem || [], canPr = d.canCreatePurchaseRequest, canX = Store.perm('scm-inv-balance').exp === true;
+      const row = (r, i) => `<tr><td>${canPr && !r.ordered ? `<label class="lq-ck" style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center"><input type="checkbox" data-bm="${i}" ${r.suggestedQuantity ? 'checked' : ''} style="width:20px;height:20px"></label>` : ''}</td>`
+        + `<td><b>${esc(r.ingredientName || '')}</b><div class="small muted">${esc(r.ingredientCode || '')}${r.preferredSupplierName ? ' · ' + esc(r.preferredSupplierName) : ''}</div></td>`
+        + `<td class="num"><b>${U.num(r.quantity, 3)}</b> ${esc(r.unitName || '')}<div class="small muted">Kho ${U.num(r.mainQuantity, 3)}${r.kitchenQuantity ? ' · kho bảo quản ' + U.num(r.kitchenQuantity, 3) : ''}</div></td>`
+        + `<td class="num">${U.num(r.minimumStock, 3)}${r.maximumStock != null ? `<div class="small muted">tối đa ${U.num(r.maximumStock, 3)}</div>` : ''}</td>`
+        + `<td>${r.ordered ? `<span class="badge blue">Đã đặt, chờ về</span><div class="small muted">${esc(r.orderedDetail || '')}</div>` : '<span class="badge red">Dưới tối thiểu</span>'}</td>`
+        + `<td>${canPr && !r.ordered ? `<input class="input" inputmode="decimal" data-bq="${i}" style="width:110px;text-align:right" value="${r.suggestedQuantity != null ? U.num(r.suggestedQuantity, 3) : ''}" placeholder="Nhập số">` : ''}</td></tr>`;
+      UI.modal({
+        title: 'Nguyên liệu dưới tồn tối thiểu', size: 'lg',
+        sub: `${U.num(d.belowCount || 0)} cần đặt · ${U.num(d.orderedCount || 0)} đã đặt, chờ về – tồn tính cả kho bảo quản (chưa nấu), không tính món đã nấu`,
+        body: list.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th></th><th>Nguyên liệu</th><th class="num">Tồn</th><th class="num">Tối thiểu</th><th>Trạng thái</th><th>${canPr ? 'Đề nghị mua' : ''}</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`
+          + (canPr ? '<div class="small muted mt">Đề nghị mua không bắt buộc – Mua hàng vẫn tự đặt. Số điền sẵn = tối đa − tồn; chưa có mức tối đa thì tự nhập.</div>' : '')
+          : '<div class="muted">Không có nguyên liệu dưới tồn tối thiểu.</div>',
+        foot: `<button class="btn" data-close>Đóng</button>${canX && list.length ? '<button class="btn" id="bmX">Tải Excel</button>' : ''}${canPr && list.some(r => !r.ordered) ? '<button class="btn primary" id="bmPr">Tạo đề nghị mua</button>' : ''}`,
+        onMount: (m, close) => {
+          const xb = m.querySelector('#bmX'); if (xb) xb.onclick = () => Store.download('InventoryBalance/ExportBelowMin', {}).then(r => { if (r.ok) UI.toast('Đã tải file Excel dưới tồn tối thiểu', 'ok'); });
+          const pb = m.querySelector('#bmPr');
+          if (pb) pb.onclick = () => {
+            const lines = [...m.querySelectorAll('[data-bm]')].filter(c => c.checked).map(c => {
+              const r = list[c.dataset.bm], q = parse(m.querySelector(`[data-bq="${c.dataset.bm}"]`).value);
+              return { r, q };
+            });
+            if (!lines.length) return UI.toast('Tích nguyên liệu cần đề nghị mua', 'warn');
+            const bad = lines.find(l => !(l.q > 0)); if (bad) return UI.toast(`Nhập số đề nghị mua cho ${esc(bad.r.ingredientName || '')}`, 'warn');
+            Store.act('PurchaseRequest/Create', { json: { note: 'Dưới tồn tối thiểu (Kho hôm nay)', submit: false, listLine: lines.map(l => ({ ingredientId: l.r.ingredientId, quantity: l.q, unitId: l.r.unitId, note: `Tồn ${U.num(l.r.quantity, 3)} / tối thiểu ${U.num(l.r.minimumStock, 3)}` })) }, tables: ['PurchaseRequest', 'PurchaseRequestLine'] })
+              .then(r => { if (!r.ok) return; close(); const no = r.data && r.data.purchaseRequest && (r.data.purchaseRequest.requestNumber || r.data.purchaseRequest.prNo); UI.toast(`Đã tạo đề nghị mua${no ? ' ' + esc(no) : ''} (Nháp) – Mua hàng xem và gửi duyệt`, 'ok'); if (after) after(); });
+          };
+        },
+      });
+    });
+  };
+
   APP.register(ID, (el, f) => {
     f = f || FN[ID];
     const rerender = () => APP.SCREENS[ID](el, f, {});
@@ -126,7 +163,7 @@
       const whSel = (m.listWarehouse || []).length > 1 ? `<select class="input" id="ktWh" style="max-width:240px">${m.listWarehouse.map(w => `<option value="${esc(w.id)}" ${w.id === m.warehouseId ? 'selected' : ''}>${esc(w.name || w.code || '')}</option>`).join('')}</select>` : '';
       let html = `<div class="card panel mb spread" style="flex-wrap:wrap;gap:8px"><div><b style="font-size:16px">${esc(m.fullName || '')}</b><div class="small muted">${esc([m.positionName, m.plantName].filter(Boolean).join(' · '))} · ${U.date(m.date)}</div></div>${whSel}</div>`;
       html += '<div class="kt-alerts">'
-        + `<button class="kt-al ${m.belowMinCount ? 'r' : ''}" data-go2="scm-inv-balance"><b>${U.num(m.belowMinCount || 0)}</b> dưới tồn tối thiểu</button>`
+        + `<button class="kt-al ${m.belowMinCount ? 'r' : ''}" id="ktLow"><b>${U.num(m.belowMinCount || 0)}</b> dưới tồn tối thiểu${m.belowMinOrderedCount ? ` · ${U.num(m.belowMinOrderedCount)} đã đặt, chờ về` : ''}</button>`
         + `<button class="kt-al b" data-go2="scm-po"><b>${U.num(m.orderedWaitingCount || 0)}</b> đơn mua đã đặt, chờ về${m.orderedWaitingDetail ? ' · ' + esc(m.orderedWaitingDetail) : ''}</button>`
         + `<button class="kt-al o" data-go2="scm-inv-balance">Kho bảo quản đang giữ <b>${U.num(m.kitchenStoreItemCount || 0)}</b> mặt hàng</button>`
         + (m.canPrintLabel || m.labelPendingCount ? `<button class="kt-al ${m.labelPendingCount ? 'o' : ''}" data-go2="scm-label">Chờ in tem <b>${U.num(m.labelPendingCount || 0)}</b> lô</button>` : '') + '</div>';
@@ -150,6 +187,7 @@
       body.querySelectorAll('[data-stage]').forEach(b => b.onclick = () => { st.stage = b.dataset.stage; rerender(); });
       body.querySelectorAll('[data-go2]').forEach(b => b.onclick = () => APP.go(b.dataset.go2));
       body.querySelectorAll('[data-kt]').forEach(b => b.onclick = () => act(items[b.dataset.kt], m, rerender));
+      const low = body.querySelector('#ktLow'); if (low) low.onclick = () => APP.belowMinOpen(rerender);
       const sel = body.querySelector('#ktWh'); if (sel) sel.onchange = () => { st.wh = sel.value; rerender(); };
     });
   });

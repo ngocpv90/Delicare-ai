@@ -334,6 +334,24 @@ namespace AppDelicare.Services.Jobs
         }
     }
 
+    /// <summary>
+    /// KHO-2.4 (D-164 i): quét dưới tồn tối thiểu hằng ngày (bổ sung cho lần báo ngay sau ghi sổ xuất kho) – mỗi nguyên liệu vừa tụt dưới mức, chưa có đơn mua chờ về,
+    /// báo 1 lần cho nhóm <c>Inventory:MinStockAlertGroups</c> (MinStockRules.NotifyNewAsync – chống trùng, chạy lại không gửi lại).
+    /// </summary>
+    public sealed class MinStockAlertJob(IUnitOfWork unitOfWork, INotificationService notifications, Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.BusinessRulesOptions> rules) : IScheduledJob
+    {
+        public string Code => "MinStockAlert";
+        public string Name => "Báo nguyên liệu dưới tồn tối thiểu";
+        public string Description => "Nguyên liệu (Kho + kho bảo quản chưa nấu) vừa dưới tồn tối thiểu, chưa đặt mua → báo 1 lần cho Kho / Mua hàng / Kinh doanh qua bot.";
+        public string DefaultAt => "05:20";
+
+        public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)
+        {
+            int sent = await AppDelicare.Services.Implement.MinStockRules.NotifyNewAsync(unitOfWork.DbContext, notifications, rules.Value.Inventory.MinStockAlertGroups, cancellationToken);
+            return new JobOutcome(JobRunStatus.Succeeded, sent, now.Date, $"{sent} nguyên liệu mới dưới tối thiểu đã báo");
+        }
+    }
+
     /// <summary>BOT-2.3: câu chữ dùng chung cho bản tin / báo cáo (số liệu từ Dashboard/GetExecutive).</summary>
     public static class BotReports
     {

@@ -3,37 +3,50 @@ using AppDelicare.Data.Repositories;
 using AppDelicare.Model.Helper;
 using AppDelicare.Model.Model;
 using AppDelicare.Model.Request.Custom;
+using AppDelicare.Services.Interface;
 using ClosedXML.Excel;
-using Microsoft.EntityFrameworkCore;
 using Serilog;
 
 namespace AppDelicare.Services.Implement
 {
     /// <summary>
-    /// SCB-1.4b (D-162 j): báo cáo Dưới tồn tối thiểu – Excel từ cùng nguồn với màn Tồn kho (GetSummary, lọc dưới mức tối thiểu): khả dụng, tối thiểu, thiếu so tối thiểu,
-    /// gợi ý mua tới mức an toàn (an toàn → điểm đặt hàng → tối thiểu), NCC ưu tiên. Bản tin kho sáng (khối wh-duoi-toi-thieu) và chuông đọc cùng quy tắc.
+    /// SCB-1.4b (D-162 j) → KHO-2.4 (D-164 i): Dưới tồn tối thiểu theo <b>một hàm</b> <see cref="MinStockRules"/> (mã gốc = Kho thô + sơ chế + kho bảo quản chưa nấu):
+    /// màn / đầu Kho hôm nay (<c>GetBelowMin</c>), Excel (<c>ExportBelowMin</c>), chuông, Việc của tôi, bản tin kho sáng. Trong phạm vi kho của người xem (WarehouseScope).
     /// </summary>
     public partial class InventoryBalanceService
     {
+        public async Task<IResult<MinStockBoardModel>> GetBelowMin()
+        {
+            try
+            {
+                var actor = _currentActor.RequireActor();
+                var db = _unitOfWork.DbContext;
+                var allowed = await WarehouseScope.AllowedWarehouseIdsAsync(db, actor.UserId);
+                var list = await MinStockRules.LoadAsync(db, allowed);
+                var perms = await _permissionService.GetAsync(actor.UserId);
+                return Result<MinStockBoardModel>.Success(new MinStockBoardModel
+                {
+                    BelowCount = list.Count(x => !x.Ordered), OrderedCount = list.Count(x => x.Ordered), ListItem = list,
+                    CanCreatePurchaseRequest = _permissionService.IsAllowed(perms, "scm-pr", PermissionAction.Add),
+                }, ConstantHelper.Message.GetAllSuccessfully);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetBelowMin: ", ex.ToString()));
+                throw;
+            }
+        }
+
         public async Task<IResult<FileContentModel>> ExportBelowMin(InventorySummaryRequest request)
         {
             try
             {
-                request.BelowMin = true;
-                var summary = await GetSummary(request);
-                var rows = (summary.ListData ?? []).ToList();
-                var ingIds = rows.Select(r => r.IngredientId).Distinct().ToList();
-                var preferred = (await (from sm in _unitOfWork.DbContext.SupplierMaterial.AsNoTracking()
-                                        join s in _unitOfWork.DbContext.Supplier.AsNoTracking() on sm.SupplierId equals s.Id
-                                        where !sm.IsDeleted && ingIds.Contains(sm.IngredientId) && (sm.Status == null || sm.Status == "Active")
-                                        select new { sm.IngredientId, sm.IsPreferred, sm.UnitPrice, s.Name }).ToListAsync())
-                    .GroupBy(x => x.IngredientId)
-                    .ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.IsPreferred).ThenBy(x => x.UnitPrice ?? decimal.MaxValue).First().Name);
+                var board = (await GetBelowMin()).Data!;
                 using var wb = new XLWorkbook();
                 var ws = wb.AddWorksheet("Duoi ton toi thieu");
-                ws.Cell(1, 1).Value = $"Nguyên liệu dưới tồn tối thiểu – {_clock.Now:dd/MM/yyyy HH:mm}";
+                ws.Cell(1, 1).Value = $"Nguyên liệu dưới tồn tối thiểu – {_clock.Now:dd/MM/yyyy HH:mm} (tồn = Kho + kho bảo quản chưa nấu)";
                 ws.Cell(1, 1).Style.Font.Bold = true;
-                string[] head = ["Mã", "Nguyên liệu", "Kho", "ĐVT", "Xuất được", "Tối thiểu", "Thiếu so tối thiểu", "An toàn", "Điểm đặt hàng", "Gợi ý mua tới mức an toàn", "NCC ưu tiên", "Mức tồn"];
+                string[] head = ["Mã", "Nguyên liệu", "ĐVT", "Tồn Kho", "Tồn kho bảo quản", "Tổng tồn", "Tối thiểu", "Thiếu so tối thiểu", "Tối đa", "Gợi ý đề nghị mua", "NCC ưu tiên", "Trạng thái", "Đơn mua chờ về"];
                 for (int c = 0; c < head.Length; c++)
                 {
                     ws.Cell(3, c + 1).Value = head[c];
@@ -41,15 +54,12 @@ namespace AppDelicare.Services.Implement
                     ws.Cell(3, c + 1).Style.Fill.BackgroundColor = XLColor.FromHtml("#EFF5E5");
                 }
                 int r = 4;
-                foreach (var x in rows.OrderBy(x => x.IngredientName).ThenBy(x => x.WarehouseName))
+                foreach (var x in board.ListItem)
                 {
-                    decimal min = x.MinimumStock ?? 0m;
-                    decimal target = new[] { x.SafetyStock, x.ReorderPoint, x.MinimumStock }.Where(v => v is > 0m).Select(v => v!.Value).DefaultIfEmpty(min).Max();
                     object?[] v =
                     [
-                        x.IngredientCode, x.IngredientName, x.WarehouseName, x.UnitName, x.UsableQuantity, x.MinimumStock, Math.Max(min - x.UsableQuantity, 0m),
-                        x.SafetyStock, x.ReorderPoint, Math.Max(target - x.UsableQuantity, 0m), preferred.GetValueOrDefault(x.IngredientId),
-                        x.Level == "critical" ? "Dưới tối thiểu" : "Cần đặt hàng",
+                        x.IngredientCode, x.IngredientName, x.UnitName, x.MainQuantity, x.KitchenQuantity, x.Quantity, x.MinimumStock, Math.Max(x.MinimumStock - x.Quantity, 0m),
+                        x.MaximumStock, x.SuggestedQuantity, x.PreferredSupplierName, x.StatusText, x.OrderedDetail,
                     ];
                     for (int c = 0; c < v.Length; c++)
                     {

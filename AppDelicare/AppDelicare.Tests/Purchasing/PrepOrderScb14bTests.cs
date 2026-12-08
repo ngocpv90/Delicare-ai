@@ -227,8 +227,11 @@ namespace AppDelicare.Tests.Purchasing
             var ws = wb.Worksheet(1);
             ws.Cell(4, 2).GetString().Should().Be("Gà ta 14b", "Bí 20 kg ≥ tối thiểu 5 → không vào");
             ws.Cell(5, 2).IsEmpty().Should().BeTrue();
-            ws.Cell(4, 7).GetValue<decimal>().Should().Be(20m, "thiếu 100 − 80");
-            ws.Cell(4, 10).GetValue<decimal>().Should().Be(40m, "gợi ý mua tới an toàn 120 − 80");
+            // KHO-2.4 (D-164 i): cột theo mã gốc – Tồn Kho / kho bảo quản / tổng / tối thiểu / thiếu / tối đa / gợi ý (tối đa − tồn) / NCC / trạng thái.
+            ws.Cell(4, 6).GetValue<decimal>().Should().Be(80m, "tổng tồn");
+            ws.Cell(4, 7).GetValue<decimal>().Should().Be(100m);
+            ws.Cell(4, 8).GetValue<decimal>().Should().Be(20m, "thiếu 100 − 80");
+            ws.Cell(4, 10).IsEmpty().Should().BeTrue("không có mức tối đa → không gợi ý số");
             ws.Cell(4, 12).GetString().Should().Be("Dưới tối thiểu");
         }
     }

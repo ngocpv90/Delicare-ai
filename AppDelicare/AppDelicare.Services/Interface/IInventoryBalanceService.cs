@@ -20,6 +20,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResults<InventorySummaryModel>> GetSummary(InventorySummaryRequest request);
         /// <summary>SCB-1.4b (D-162 j): Excel nguyên liệu dưới tồn tối thiểu / cần đặt hàng.</summary>
         public Task<IResult<FileContentModel>> ExportBelowMin(InventorySummaryRequest request);
+        /// <summary>KHO-2.4 (D-164 i): dưới tồn tối thiểu theo mã gốc (MinStockRules), trong phạm vi kho người xem.</summary>
+        public Task<IResult<MinStockBoardModel>> GetBelowMin();
         /// <summary>T16: tồn theo lô, sắp FEFO / FIFO, lý do chặn xuất.</summary>
         public Task<IResults<InventoryLotBalanceModel>> GetByLot(InventoryByLotRequest request);
         /// <summary>T16: tính lại tồn từ sổ cái (chỉ admin).</summary>
