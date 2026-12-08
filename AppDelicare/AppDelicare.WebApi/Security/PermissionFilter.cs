@@ -135,6 +135,11 @@ namespace AppDelicare.WebApi.Security
         private static readonly Dictionary<string, string[]> ReadAlsoScreens = new(StringComparer.OrdinalIgnoreCase)
         {
             ["KpiMetricDefinition"] = ["kpi-daily", "dash-exec"], // UI-6.28: kpi-monthly gộp vào kpi-daily
+            // KD-1.8 (D-165 n): menu KD rút gọn (bỏ Điều phối / Theo dõi giao hàng, Khay hộp theo khách) – tab Giao hàng, Khay hộp, Thu hồi vỏ của Khách hàng 360
+            // vẫn đọc được bằng quyền Xem Khách hàng (chỉ đọc; ghi vẫn theo màn gốc).
+            ["DeliveryOrder"] = ["crm-customer"],
+            ["PackagingLedger"] = ["crm-customer"],
+            ["ContainerReturn"] = ["crm-customer"],
         };
 
         /// <summary>

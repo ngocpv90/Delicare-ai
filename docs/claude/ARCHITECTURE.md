@@ -79,7 +79,7 @@ AppDelicare.Job        Worker Service .NET 8 (MỚI)
   ├─ Scheduling/JobLock.cs         sp_getapplock theo tên job → không bao giờ chạy trùng (kể cả nhiều instance)
   ├─ Jobs/LockOrdersJob.cs 20:00 · MrpJob.cs 20:30 · PurchaseProposalJob.cs 21:00 · LotExpiryJob.cs 00:15
   │       ContractExpiryJob.cs 00:30 · ApprovalExpiryJob.cs mỗi giờ · ComplaintSlaJob.cs 15′
-  │       (sau, cùng đợt bot) RemindUnconfirmedOrdersJob 19:00, KpiDailySnapshotJob 22:00 – gửi qua OutboundMessage
+  │       (sau, cùng đợt bot) OrderMissingReminderJob 18:00 (thẻ việc KD – KD-1.8 gộp RemindUnconfirmedOrders 19:00), KpiDailySnapshotJob 22:00 – gửi qua OutboundMessage
   ├─ appsettings.json              "Jobs": { "LockOrders": { "Enabled": true, "At": "20:00" }, … }
   └─ Dockerfile                    image riêng; docker-compose thêm service `job` (1 bản), phụ thuộc `db-init`
 ```

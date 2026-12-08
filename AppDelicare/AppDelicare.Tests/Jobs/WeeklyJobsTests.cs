@@ -89,7 +89,7 @@ namespace AppDelicare.Tests.Jobs
             });
             int before = await factory.QueryAsync(db => db.Order.CountAsync(o => o.CustomerId == cus));
             var remind = await RunAsync("OrderMissingReminder", day.AddDays(-1).AddHours(18));
-            remind.Message.Should().Contain("Ngày 21/03").And.Contain("điểm chưa có số");
+            remind.Message.Should().Contain("Ngày 21/03").And.Contain("việc KD"); // KD-1.8: thẻ việc KD gộp (điểm chưa có số nằm trong Việc của tôi)
             var alert = await RunAsync("OrderMissingAtCutoff", day.AddDays(-1).AddHours(20).AddMinutes(5));
             alert.Message.Should().Contain("chưa có số lúc chốt");
             (await factory.QueryAsync(db => db.Order.CountAsync(o => o.CustomerId == cus))).Should().Be(before, "không tự tạo đơn thay khách");

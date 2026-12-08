@@ -69,7 +69,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Sản xuất › Hao hụt | `prod-waste` | X | X | X | X (IX) |
 | Đóng gói & Giao hàng › Theo dõi giao hàng | `log-execution` | X | X | X | X (IX) |
 | Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | X | X | X | X (IX) |
-| Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X | X | X | Sửa (IX) |
+| Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X | X | X | Sửa (Xuất) |
 | Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | X | X | X | X (IX) |
 | Nhân sự › Chấm công | `hr-attendance` | X | X | X | X (IX) |
 | Tài liệu & Tri thức › 10 Ban GĐ | `knowledge?folder=10` | S | X | S | — |
@@ -92,7 +92,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Trong ngày | Theo dõi dashboard, nhận cảnh báo 🔴, nhận xử lý sự cố leo thang | `dash-exec` / bot |
 | Khi có yêu cầu | Duyệt PR, PO, hợp đồng, công thức, kiểm kê, điều chỉnh tồn, kế hoạch SX, thực đơn, đơn nghỉ | `wf-inbox`, `prod-plan`, `menu-menu` / bot |
 | 17:00 | Đọc **báo cáo cuối ngày** (bot) | bot |
-| 19:00 | Bot báo khách chưa chốt đơn ngày mai | bot |
+| 20:05 | Bot 🔴 điểm giao chưa có số lúc chốt (KD phụ trách + Trưởng KD + COO) – 18:00 NV KD đã nhận thẻ việc Kinh doanh | bot |
 | Cuối tháng | Chỉ số theo tháng, giá thành suất | `kpi-monthly`, `cost-meal` |
 
 ## 4. Thao tác từng bước

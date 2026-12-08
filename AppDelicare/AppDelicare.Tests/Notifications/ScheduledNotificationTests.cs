@@ -209,29 +209,98 @@ namespace AppDelicare.Tests.Notifications
         }
 
         [Fact]
-        public async Task Unconfirmed_orders_at_19h_go_to_the_assigned_sales_person_once()
+        public async Task Sales_task_card_at_18h_goes_to_the_assigned_sales_person_once()
         {
             using var f = NewFactory(quiet: false);
-            var p = await SeedAsync(f);
-            Guid a = Guid.NewGuid(), b = Guid.NewGuid();
+            // KD-1.8 (D-165 m): thẻ việc KD 18:00 lấy từ Việc của tôi – người phụ trách cần quyền Sửa Đơn hàng theo ngày (bộ việc SALES).
+            var p = await SeedAsync(f, "#/crm-order");
+            Guid oa = await SeedSalesAsync(f, p);
+            f.Clock.FixedNow = Day.AddHours(18);
+            (await RunJobAsync(f, "OrderMissingReminder")).Should().Be(1);
+            var m = (await OfAsync(f, NotificationCatalog.OrdersUnconfirmed)).Should().ContainSingle().Subject;
+            m.RecipientExternalId.Should().Be("2303", "NV KD phụ trách khách, bot VH");
+            var text = MessageTemplates.Render(m.PayloadJson);
+            text.Lines.Should().Contain(l => l.Contains("Khách A")).And.NotContain(l => l.Contains("Khách B"), "đơn đã xác nhận không nhắc");
+            text.Lines.Should().Contain(l => l.Contains("việc kinh doanh trước 20:00")).And.Contain(l => l.StartsWith("Điểm giao có số")).And.Contain(l => l.Contains("Báo suất ngày mai"));
+            (await RunJobAsync(f, "OrderMissingReminder")).Should().Be(0, "chạy lại không gửi trùng");
+        }
+
+        [Fact]
+        public async Task Day_card_at_07h_goes_to_everyone_with_tasks_not_only_managers()
+        {
+            // KD-1.8 (D-165 m): Thẻ ngày mở cho mọi người có việc – NV KD (không có Bảng điều hành) nhận việc từ Việc của tôi; người không có việc không nhận.
+            using var f = NewFactory(quiet: false);
+            var p = await SeedAsync(f, "#/crm-order");
+            await SeedSalesAsync(f, p);
+            f.Clock.FixedNow = Day.AddHours(7);
+            (await RunJobAsync(f, "DayCard")).Should().Be(1, "chỉ NV KD có việc; 2 người cùng quyền nhưng không phụ trách khách → không gửi");
+            var card = (await OfAsync(f, NotificationCatalog.DayCard)).Should().ContainSingle().Subject;
+            card.RecipientExternalId.Should().Be("2304", "đã liên kết bot Điều hành → gửi bot DH");
+            var m = MessageTemplates.Render(card.PayloadJson);
+            m.Lines.Should().Contain(l => l.StartsWith("📋 Việc của tôi: ")).And.Contain(l => l.Contains("Khách A"));
+            m.Lines.Should().NotContain(l => l.StartsWith("🍱"), "không phải quản lý → không có số liệu Bảng điều hành");
+            m.Buttons.Should().BeEmpty("nút bot DH chỉ cho quản lý");
+            (await RunJobAsync(f, "DayCard")).Should().Be(0, "chạy lại không gửi trùng");
+        }
+
+        [Fact]
+        public async Task Sales_bell_and_agent_proposal_card_follow_the_task_source()
+        {
+            using var f = NewFactory(quiet: false);
+            var p = await SeedAsync(f, "#/crm-order", "#/hr-my");
+            Guid oa = await SeedSalesAsync(f, p);
+            // Đề xuất đổi số của agent KD – PayloadJson bọc {state, proposal} như ApprovalRequestService lưu thật.
+            string proposal = JsonSerializer.Serialize(new { command = "propose_order_change", agent = "SALES", payload = new { orderId = oa.ToString() }, preview = new { Summary = "Đổi số suất đơn DH-23A ngày 17/12" } });
             await f.SeedAsync(db =>
             {
+                db.ApprovalRequest.Add(new ApprovalRequest { Id = Guid.NewGuid(), RequestNo = "YC-23-AG", BusinessType = "AGENT_WRITE", BusinessId = Guid.NewGuid(), RequestStatus = "Pending", RequestedAt = Day.AddHours(17),
+                    PayloadJson = JsonSerializer.Serialize(new Dictionary<string, string?> { ["state"] = "{}", ["proposal"] = proposal }) });
+                return Task.CompletedTask;
+            });
+            async Task<(MyTaskBoardModel Board, List<AlertModel> Alerts)> AsOfficeAsync(DateTime at)
+            {
+                f.Clock.FixedNow = at;
+                (f.Services.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>() as Microsoft.Extensions.Caching.Memory.MemoryCache)?.Compact(1); // chuông cache 60 giây theo người
+                using var scope = f.Services.CreateScope();
+                using var actor = scope.ServiceProvider.GetRequiredService<ICurrentActor>().BeginScope(ActorInfo.ForUser(p.Office));
+                var board = await scope.ServiceProvider.GetRequiredService<IMyTaskService>().BuildFor(p.Office);
+                var alerts = (await scope.ServiceProvider.GetRequiredService<ICommonService>().GetAlerts(null)).ListData ?? [];
+                return (board, alerts);
+            }
+            var (early, earlyAlerts) = await AsOfficeAsync(Day.AddHours(17));
+            early.ListTask.Should().Contain(t => t.Kind == "BOT_PROPOSAL" && t.Title.StartsWith("Agent KD đề xuất: Đổi số suất đơn DH-23A") && t.ActionCode == "APPROVE" && t.CanAct);
+            earlyAlerts.Should().NotContain(a => a.Code == "SALES_TASKS", "chuông việc KD bật từ giờ thẻ việc 18:00");
+            var (_, alerts) = await AsOfficeAsync(Day.AddHours(18).AddMinutes(30));
+            alerts.Should().Contain(a => a.Code == "SALES_TASKS" && a.Count >= 2 && a.Route == "#/hr-my");
+            var (_, late) = await AsOfficeAsync(Day.AddHours(20).AddMinutes(30));
+            late.Should().NotContain(a => a.Code == "SALES_TASKS", "qua giờ chốt → tắt");
+        }
+
+        /// <summary>KD-1.8: 2 khách của NV phụ trách p.Office (hợp đồng + điểm giao) – đơn ngày mai: A Đã gửi (chưa xác nhận), B Đã xác nhận. Trả mã đơn A.</summary>
+        private static async Task<Guid> SeedSalesAsync(InMemoryApiFactory f, People p)
+        {
+            Guid a = Guid.NewGuid(), b = Guid.NewGuid(), la = Guid.NewGuid(), lb = Guid.NewGuid(), oa = Guid.NewGuid(), ob = Guid.NewGuid();
+            await f.SeedAsync(db =>
+            {
+                foreach (var (cus, loc, code) in new[] { (a, la, "23A"), (b, lb, "23B") })
+                {
+                    Guid contract = Guid.NewGuid();
+                    db.CustomerDeliveryLocation.Add(new CustomerDeliveryLocation { Id = loc, CustomerId = cus, Code = "D-" + code, Name = "Xưởng " + code });
+                    db.Contract.Add(new Contract { Id = contract, CustomerId = cus, ContractNumber = "HD-" + code, Status = "Active", EffectiveFrom = new DateTime(2026, 1, 1) });
+                    db.ContractMeal.Add(new ContractMeal { Id = Guid.NewGuid(), ContractId = contract, MealType = "TRUA", MealName = "Suất trưa", UnitPrice = 40000 });
+                }
                 db.Customer.AddRange(
                     new Customer { Id = a, Code = "KH-23A", Name = "Khách A", CIF = "KH-23A", DisplayName = "Khách A", CustomerType = "FACTORY", Status = "Active", UserAssignId = p.Office },
                     new Customer { Id = b, Code = "KH-23B", Name = "Khách B", CIF = "KH-23B", DisplayName = "Khách B", CustomerType = "FACTORY", Status = "Active", UserAssignId = p.Office });
                 db.Order.AddRange(
-                    new Order { Id = Guid.NewGuid(), OrderNo = "DH-23A", CustomerId = a, OrderDate = Day, MealDate = Day.AddDays(1), DeliveryDate = Day.AddDays(1), Status = OrderStatus.Submitted, TotalQuantity = 120 },
-                    new Order { Id = Guid.NewGuid(), OrderNo = "DH-23B", CustomerId = b, OrderDate = Day, MealDate = Day.AddDays(1), DeliveryDate = Day.AddDays(1), Status = OrderStatus.Confirmed, TotalQuantity = 80 });
+                    new Order { Id = oa, OrderNo = "DH-23A", CustomerId = a, DeliveryLocationId = la, OrderDate = Day, MealDate = Day.AddDays(1), DeliveryDate = Day.AddDays(1), Status = OrderStatus.Submitted, TotalQuantity = 120 },
+                    new Order { Id = ob, OrderNo = "DH-23B", CustomerId = b, DeliveryLocationId = lb, OrderDate = Day, MealDate = Day.AddDays(1), DeliveryDate = Day.AddDays(1), Status = OrderStatus.Confirmed, TotalQuantity = 80 });
+                db.OrderLine.AddRange(new OrderLine { Id = Guid.NewGuid(), OrderId = oa, MealType = "TRUA", Quantity = 120 }, new OrderLine { Id = Guid.NewGuid(), OrderId = ob, MealType = "TRUA", Quantity = 80 });
                 return Task.CompletedTask;
             });
-            f.Clock.FixedNow = Day.AddHours(19);
-            (await RunJobAsync(f, "RemindUnconfirmedOrders")).Should().Be(1);
-            var m = (await OfAsync(f, NotificationCatalog.OrdersUnconfirmed)).Should().ContainSingle().Subject;
-            m.RecipientExternalId.Should().Be("2303", "NV KD phụ trách khách, bot VH");
-            var text = MessageTemplates.Render(m.PayloadJson);
-            text.Lines.Should().Contain(l => l.Contains("Khách A") && l.Contains("DH-23A")).And.NotContain(l => l.Contains("Khách B"), "đơn đã xác nhận không nhắc");
-            (await RunJobAsync(f, "RemindUnconfirmedOrders")).Should().Be(0, "chạy lại không gửi trùng");
+            return oa;
         }
+
 
         [Fact]
         public async Task Morning_brief_goes_to_executive_dashboard_users_on_dh_once()

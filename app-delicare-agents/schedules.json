@@ -130,16 +130,16 @@
     {
       "id": "cskh-remind",
       "agent": "CSKH",
-      "cron": "0 19 * * *",
-      "at": "19:00",
-      "title": "Nhắc khách chưa chốt số suất ngày mai",
+      "cron": "0 18 * * *",
+      "at": "18:00",
+      "title": "Thẻ việc Kinh doanh trước giờ chốt: điểm giao chưa có số, đơn chưa xác nhận, khách chưa báo suất ngày mai",
       "tools": [],
-      "coreJob": "RemindUnconfirmedOrders",
+      "coreJob": "OrderMissingReminder",
       "wave": 4,
       "enabled": false,
       "mode": "template",
-      "templateJob": "RemindUnconfirmedOrders",
-      "replacedBy": "Job lõi nhắc khách chưa chốt"
+      "templateJob": "OrderMissingReminder",
+      "replacedBy": "Thẻ việc Kinh doanh 18:00 của job lõi (KD-1.8 – gộp nhắc 18:00 + 19:00 cũ)"
     },
     {
       "id": "sales-locked",

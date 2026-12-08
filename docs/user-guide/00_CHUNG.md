@@ -154,7 +154,7 @@ Mọi chứng từ cần duyệt đều đi qua **Yêu cầu phê duyệt** (`wf
 | 00:15 | Lô quá hạn dùng → **Hết hạn**, ghi hủy tồn | Kho, QC |
 | 00:30 | Hợp đồng Hiệu lực quá ngày hết hiệu lực → **Hết hạn** | Kinh doanh |
 | Mỗi giờ | Yêu cầu duyệt quá **mốc nghiệp vụ** (giờ nấu, 15:00 gửi NCC, ngày hiệu lực) → **Hết hạn** + báo người gửi; đơn khách lẻ **Mới** quá ngày nhận → **Hết hạn** (FIX-E2E-1.2) | Người gửi duyệt, Điểm phát |
-| 07:00 | Bản tin sáng + Thẻ ngày (bot Điều hành) | Quản lý |
+| 07:00 | Bản tin sáng (bot Điều hành – quản lý) + **Thẻ ngày**: việc của tôi + chờ tôi duyệt (KD-1.8 – mọi người có việc; quản lý thêm cảnh báo + số liệu) | Quản lý, mọi người có việc |
 | 08:00 | Chốt **Vắng** các ca hôm qua không vào ca | Nhân sự |
 | 16:00 | Nhắc người duyệt sắp nghỉ còn việc chờ duyệt (bot) | Người duyệt |
 | 17:00 | Báo cáo cuối ngày (bot Điều hành) | Quản lý |

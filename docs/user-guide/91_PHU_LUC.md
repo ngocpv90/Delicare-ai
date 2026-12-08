@@ -127,11 +127,11 @@ Gõ mã / số trên bot hoặc ô tìm kiếm toàn cục để mở nhanh.
 |---|---|
 | 00:15 | Quét lô hết hạn |
 | 00:30 | Quét hợp đồng hết hạn |
-| 07:00 | Thẻ ngày, bản tin sáng (bot) |
+| 07:00 | Thẻ ngày (mọi người có việc), bản tin sáng (bot) |
 | 08:00 | Chốt vắng ca hôm qua |
 | 16:00 | Nhắc bàn giao người nghỉ ngày mai |
 | 17:00 | Báo cáo cuối ngày |
-| 19:00 | Nhắc khách chưa chốt đơn |
+| 18:00 | Thẻ việc Kinh doanh trước giờ chốt (bot + chuông) |
 | 20:00 | Chốt đơn ngày mai |
 | 20:30 | MRP |
 | 21:00 | Nguyên liệu cho tối nay / mai |

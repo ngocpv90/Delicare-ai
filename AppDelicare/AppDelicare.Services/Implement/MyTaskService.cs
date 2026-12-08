@@ -77,6 +77,19 @@ namespace AppDelicare.Services.Implement
             return board;
         }
 
+        public async Task<int> CountSalesAsync(Guid userId)
+        {
+            var perms = await permissionService.GetAsync(userId);
+            if (!permissionService.IsAllowed(perms, "crm-order", PermissionAction.Edit))
+            {
+                return 0;
+            }
+            DateTime day = clock.Today.AddDays(1);
+            var board = new MyTaskBoardModel { Now = clock.Now, MealDate = day, CutoffAt = orderService.CutoffOf(day) };
+            await SalesAsync(board, userId, perms);
+            return board.ListTask.Count;
+        }
+
         /// <summary>
         /// KD-1.5 (D-165 c): "Đã xong" hôm nay của người đăng nhập – đọc nhật ký sẵn có, không thêm bảng: báo suất (IntegrationLog PORTION_NOTICE_SENT),
         /// quyết định duyệt (ApprovalDecision), xác nhận đơn (AuditChange: Status → Confirmed). Gộp báo suất cùng khách cùng phút; tối đa 20 dòng.
@@ -180,9 +193,9 @@ namespace AppDelicare.Services.Implement
             }
             // Đề xuất khách gửi qua bot (xác nhận / đổi số) chờ KD duyệt – chỉ khách mình phụ trách.
             var open = await db.ApprovalRequest.AsNoTracking()
-                .Where(a => !a.IsDeleted && a.BusinessType == AgentCommandService.BusinessType && (a.RequestStatus == "Pending" || a.RequestStatus == "InProgress") && a.PayloadJson != null && a.PayloadJson.Contains("propose_portion_confirm"))
+                .Where(a => !a.IsDeleted && a.BusinessType == AgentCommandService.BusinessType && (a.RequestStatus == "Pending" || a.RequestStatus == "InProgress") && a.PayloadJson != null && (a.PayloadJson.Contains("propose_portion_confirm") || a.PayloadJson.Contains("propose_order_change")))
                 .Select(a => new { a.Id, a.RequestNo, a.PayloadJson, a.DueAt, a.RequestedAt }).ToListAsync();
-            var proposals = open.Select(a => (a.Id, a.RequestNo, a.DueAt, a.RequestedAt, Order: OrderIdOf(a.PayloadJson), Summary: SummaryOf(a.PayloadJson))).Where(x => x.Order != null).ToList();
+            var proposals = open.Select(a => (a.Id, a.RequestNo, a.DueAt, a.RequestedAt, Order: OrderIdOf(a.PayloadJson), Summary: SummaryOf(a.PayloadJson), Agent: a.PayloadJson!.Contains("propose_order_change"))).Where(x => x.Order != null).ToList();
             if (proposals.Count > 0)
             {
                 var ids = proposals.Select(p => p.Order!.Value).ToList();
@@ -198,9 +211,10 @@ namespace AppDelicare.Services.Implement
                     {
                         continue;
                     }
-                    var t = New(SourceSales, "BOT_PROPOSAL", $"Khách gửi qua bot: {p.Summary ?? "xác nhận / đổi số đơn " + o.No}", MyTaskUrgency.High);
+                    // KD-1.8 (D-165 n): đề xuất đổi số của agent KD cũng thành thẻ việc (KD không cần mở Phê duyệt › Lệnh của agent).
+                    var t = New(SourceSales, "BOT_PROPOSAL", p.Agent ? $"Agent KD đề xuất: {p.Summary ?? "đổi số đơn " + o.No}" : $"Khách gửi qua bot: {p.Summary ?? "xác nhận / đổi số đơn " + o.No}", MyTaskUrgency.High);
                     // KD-1.2 (D-167 b): duyệt trước giờ chốt thì ghi thẳng; sau giờ chốt thành yêu cầu sửa sau chốt phải xin lãnh đạo duyệt.
-                    t.Description = $"Khách nhắn bot Zalo – duyệt trước {board.CutoffAt:HH:mm} để không phải xin lãnh đạo duyệt";
+                    t.Description = p.Agent ? $"Trợ lý AI đề xuất – duyệt trước {board.CutoffAt:HH:mm} để không phải xin lãnh đạo duyệt" : $"Khách nhắn bot Zalo – duyệt trước {board.CutoffAt:HH:mm} để không phải xin lãnh đạo duyệt";
                     t.DueAt = p.DueAt;
                     t.ObjectType = "APPROVAL"; t.ObjectId = p.Id; t.ObjectNo = p.RequestNo;
                     t.CustomerId = o.CustomerId; t.CustomerName = o.Name;
@@ -300,8 +314,9 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
-                var node = json == null ? null : JsonNode.Parse(json);
-                return node?["command"]?.GetValue<string>() == "propose_portion_confirm" && Guid.TryParse(node["payload"]?["orderId"]?.GetValue<string>(), out Guid id) ? id : null;
+                // KD-1.8: PayloadJson của yêu cầu = {payload, proposal} (WrapPayload) – đề xuất nằm trong phần proposal (trước đây đọc tầng ngoài → không ra thẻ).
+                var node = AgentWriteApprovalHandler.ProposalOf(json);
+                return node?["command"]?.GetValue<string>() is "propose_portion_confirm" or "propose_order_change" && Guid.TryParse(node["payload"]?["orderId"]?.GetValue<string>(), out Guid id) ? id : null;
             }
             catch (Exception)
             {
@@ -313,7 +328,7 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
-                return json == null ? null : JsonNode.Parse(json)?["preview"]?["Summary"]?.GetValue<string>();
+                return AgentWriteApprovalHandler.ProposalOf(json)?["preview"]?["Summary"]?.GetValue<string>();
             }
             catch (Exception)
             {

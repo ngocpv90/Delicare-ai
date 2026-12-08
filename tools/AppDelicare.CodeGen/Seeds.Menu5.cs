@@ -118,7 +118,7 @@ public static partial class Seeds
     public static readonly (string Role, string Link, string Flags)[] RetailRights =
     [
         ("SAL-HEAD", "sal-retail-order", "1111111"), ("SAL-HEAD", "sal-retail-product", "1111111"),
-        ("SAL-SALES", "sal-retail-order", "1110110"), ("SAL-SALES", "sal-retail-product", "1000000"),
+        // KD-1.8 (D-165 n): NV kinh doanh (SAL-SALES) không còn mục Bán lẻ (menu KD ~10 mục) – Bán lẻ do SAL-HEAD / SAL-CS / điểm phát.
         ("SAL-CS", "sal-retail-order", "1110110"), ("SAL-CS", "sal-retail-product", "1000000"),
         ("OPS-POS", "sal-retail-order", "1110110"), ("OPS-POS", "sal-retail-product", "1000000"),
         ("OPS-LOG", "sal-retail-order", "1010100"),
@@ -394,7 +394,13 @@ public static partial class Seeds
 
         string[] salesView = L("crm-reconciliation menu-dish menu-menu menu-assignment log-complaint log-delivery-order log-execution log-pod log-packaging-ledger log-packaging-type");
         G("SAL-SALES", EditR, L("crm-customer crm-location crm-price-policy crm-contract crm-forecast crm-order crm-order-week menu-change-request"));
-        G("SAL-SALES", ViewR, salesView);
+        // KD-1.8 (D-165 n): menu NV kinh doanh ~10 mục – Việc của tôi · Đơn hàng theo ngày · Đăng ký suất tuần · Khách hàng · Phản ánh · Hợp đồng · Dự báo · Đối soát ·
+        // Bảng kê · Thực đơn tuần · Hướng dẫn (+ Kho tri thức chung mọi nhóm). Bỏ Món ăn, Giao hàng, Khay hộp, Loại hộp, Bán lẻ (tab Khách hàng 360 đọc bằng quyền Khách hàng – PermissionFilter.ReadAlsoScreens).
+        G("SAL-SALES", ViewR, L("crm-reconciliation menu-menu menu-assignment"));
+        // D-165 j: KD ghi phản ánh từ bảng nhanh của khách (Xem + Thêm; xử lý / đóng vẫn là CSKH / QA).
+        G("SAL-SALES", new Right(true, true, false, false, false, false, false), ["log-complaint"]);
+        // KD-Q-EXPORT (anh chốt 2026-12-09): KD tải phiếu Đăng ký suất tuần gửi khách.
+        G("SAL-SALES", new Right(true, false, false, false, false, true, false), ["crm-order-week"]);
         G("SAL-SALES", ix, ["crm-billing"]);
 
         foreach (string role in new[] { "SAL-CON", "SAL-HEAD" })
@@ -996,8 +1002,8 @@ public static partial class Seeds
         {
             return r.E ? "Duyệt" : "X";
         }
-        string b = r.D && r.I ? "Q" : r.Ad && r.E ? "S" : r.E ? "Sửa" : "X";
-        return r.P || r.X ? b + " (IX)" : b;
+        string b = r.D && r.I ? "Q" : r.Ad && r.E ? "S" : r.E ? "Sửa" : r.Ad ? "X + Thêm" : "X"; // KD-1.8: SAL-SALES Xem + Thêm phản ánh
+        return r.P && r.X ? b + " (IX)" : r.X ? b + " (Xuất)" : r.P ? b + " (In)" : b;
     }
 
     /// <summary>Bảng markdown: Menu › Mục | screen-id | quyền từng vai trò. <paramref name="hideViewOnly"/> = bỏ dòng mọi vai trò chỉ Xem.</summary>
