@@ -12,6 +12,8 @@ namespace AppDelicare.Model.Model
         public string Tag { get; set; } = string.Empty;
         public string? PlanNumber { get; set; }
         public string? ShiftCode { get; set; }
+        /// <summary>FIX-E2E-1.8: tên ca (Shift.Name) để hiện trên giao diện.</summary>
+        public string? ShiftName { get; set; }
         public DateTime? IssueDate { get; set; }
         public int DraftCount { get; set; }
         public int IssuedCount { get; set; }

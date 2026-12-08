@@ -763,6 +763,8 @@ namespace AppDelicare.Services.Implement
             }
             if (groups.Count > 0)
             {
+                groups = await ToGroupCodesAsync(groups); // FIX-E2E-1.8: nhóm gợi ý ghi theo tên ("Kế toán") → mã nhóm (FIN-ACC) cho thẻ duyệt IT
+
                 var (_, groupError) = await GroupIdsAsync(groups, employeeOnly: type != AccountLifecycleCodes.ReopenBusinessType);
                 if (groupError != null)
                 {
@@ -941,7 +943,19 @@ namespace AppDelicare.Services.Implement
                 return [];
             }
             string? code = await Db.Position.AsNoTracking().Where(p => p.Id == po).Select(p => p.Code).FirstOrDefaultAsync();
-            return code != null && _rules.PositionDefaultGroups.TryGetValue(code.Trim(), out var groups) ? ParseGroups(groups) : [];
+            return code != null && _rules.PositionDefaultGroups.TryGetValue(code.Trim(), out var groups) ? await ToGroupCodesAsync(ParseGroups(groups)) : [];
+        }
+
+        /// <summary>
+        /// FIX-E2E-1.8: <c>BusinessRules:PositionDefaultGroups</c> ghi tên nhóm ("Kế toán") trong khi nhóm đã có mã (FIN-ACC) chỉ khớp theo mã → yêu cầu cấp
+        /// tài khoản không tạo được. Đổi tên nhóm → mã nhóm (nhóm chưa có mã / không tìm thấy giữ nguyên để GroupIdsAsync báo).
+        /// </summary>
+        private async Task<List<string>> ToGroupCodesAsync(IReadOnlyCollection<string> names)
+        {
+            var groups = await Db.UserGroup.AsNoTracking().Where(g => !g.IsDeleted).Select(g => new { g.Code, g.Name }).ToListAsync();
+            return names.Select(n => groups.Any(g => string.Equals(g.Code, n, StringComparison.OrdinalIgnoreCase)) ? n
+                    : groups.FirstOrDefault(g => g.Code != null && string.Equals(g.Name, n, StringComparison.OrdinalIgnoreCase))?.Code ?? n)
+                .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         }
 
         private static List<string> ParseGroups(string? text)
