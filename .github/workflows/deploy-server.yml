@@ -1,0 +1,72 @@
+# CICD-1: tự cập nhật server dev / test mỗi khi push lên nhánh product (thay cho việc lên server gõ "git pull + docker compose up -d --build").
+# Script chạy trên server: deploy/ci/deploy-server.sh (đọc kỹ phần "An toàn" ở đầu file).
+#
+# Cài 1 lần – GitHub repo → Settings → Secrets and variables → Actions:
+#   Secrets : DEPLOY_SSH_HOST         địa chỉ server (IP / tên miền)
+#             DEPLOY_SSH_USER         tài khoản SSH (cần chạy được git + docker trên server)
+#             DEPLOY_SSH_KEY          khóa riêng SSH (cả nội dung tệp, dòng BEGIN … END) – khóa riêng cho GitHub, không dùng khóa cá nhân
+#             DEPLOY_SSH_KNOWN_HOSTS  (khuyên dùng) kết quả "ssh-keyscan -p <cổng> <server>" – trống thì quét lúc chạy
+#   Variables: DEPLOY_PATH            thư mục repo trên server (nơi có docker-compose.yml + .env)
+#              DEPLOY_SSH_PORT        (tuỳ chọn) cổng SSH, mặc định 22
+#
+# Có migration mới (DB/migrations) → lần push tự động DỪNG, server giữ bản cũ. Chạy tay: Actions → deploy-server → Run workflow,
+# đánh dấu "Cho phép chạy migration" (db-sync backup DB trước khi chạy).
+name: deploy-server
+on:
+  push:
+    branches: [product]
+    paths-ignore:
+      - "**/*.md"            # chỉ sửa tài liệu thì không cần build lại (docs/reference/*.sql vẫn kích hoạt – db-sync dùng)
+  workflow_dispatch:
+    inputs:
+      allow_migrate:
+        description: "Cho phép chạy migration mới (DB_AUTO_MIGRATE=1, db-sync backup DB trước)"
+        type: boolean
+        default: false
+
+# Mỗi lúc chỉ 1 lần deploy; lần mới đến sau thì chờ (không huỷ lần đang build dở).
+concurrency:
+  group: deploy-server
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Chuẩn bị khóa SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
+          HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          PORT: ${{ vars.DEPLOY_SSH_PORT || '22' }}
+        run: |
+          set -euo pipefail
+          [ -n "$SSH_KEY" ] && [ -n "$HOST" ] || { echo "Chưa đặt secret DEPLOY_SSH_KEY / DEPLOY_SSH_HOST"; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          if [ -n "$KNOWN_HOSTS" ]; then
+            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "$PORT" "$HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+
+      - name: Cập nhật server
+        env:
+          HOST: ${{ secrets.DEPLOY_SSH_HOST }}
+          USER: ${{ secrets.DEPLOY_SSH_USER }}
+          PORT: ${{ vars.DEPLOY_SSH_PORT || '22' }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          ALLOW_MIGRATE: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_migrate && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          [ -n "$DEPLOY_PATH" ] || { echo "Chưa đặt variable DEPLOY_PATH"; exit 1; }
+          ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes -o ServerAliveInterval=30 "$USER@$HOST" \
+            "bash -s -- '$DEPLOY_PATH' product '$ALLOW_MIGRATE'" < deploy/ci/deploy-server.sh
+
+      - name: Xoá khóa SSH
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

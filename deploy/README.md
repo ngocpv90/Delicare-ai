@@ -322,3 +322,20 @@ for i in 1 2; do REPO_ROOT=. DB_SERVER=localhost,14339 DB_NAME=AppDelicare_Check
 **Máy dev (Windows, không Docker):** ToolGateway `dotnet run --project AppDelicare/AppDelicare.ToolGateway --launch-profile http` → `http://localhost:5130`; messaging chạy cổng **5140** (`--urls http://localhost:5140`) để không trùng; Hermes trên Windows trỏ MCP `http://localhost:5130/mcp`.
 
 Máy dev chưa có Docker → compose staging / production phần Trợ lý AI **chưa chạy thật** (đã kiểm: đọc YAML bằng js-yaml – anchor / merge, 13 khóa agent, ToolGateway không mở cổng; test so khớp `groups.json` ↔ 3 compose).
+
+## 14. Tự cập nhật server bằng GitHub Actions (CICD-1)
+
+Push lên nhánh `product` → workflow `.github/workflows/deploy-server.yml` SSH vào server, chạy `deploy/ci/deploy-server.sh`: `git merge --ff-only origin/product` + `docker compose build` + `docker compose up -d` (đúng `docker-compose.yml` + `.env` ở gốc repo trên server), rồi kiểm `/health/live` của API.
+
+**Cài 1 lần trên server** (tài khoản SSH phải chạy được `git` và `docker` không cần `sudo` – nằm trong nhóm `docker`):
+```bash
+ssh-keygen -t ed25519 -N "" -C github-deploy -f ~/.ssh/github_deploy   # khóa riêng cho GitHub
+cat ~/.ssh/github_deploy.pub >> ~/.ssh/authorized_keys
+cat ~/.ssh/github_deploy                                                # chép nội dung → secret DEPLOY_SSH_KEY, rồi xoá tệp khóa riêng này
+ssh-keyscan -p 22 <địa chỉ server>                                      # chép kết quả → secret DEPLOY_SSH_KNOWN_HOSTS
+```
+Repo trên server phải `git fetch` được không hỏi mật khẩu (repo riêng tư: deploy key chỉ đọc hoặc credential đã lưu).
+
+**GitHub → Settings → Secrets and variables → Actions:** secrets `DEPLOY_SSH_HOST`, `DEPLOY_SSH_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_SSH_KNOWN_HOSTS`; variables `DEPLOY_PATH` (thư mục repo trên server), `DEPLOY_SSH_PORT` (nếu khác 22).
+
+**An toàn:** server có sửa tay chưa commit, đứng ở nhánh khác, hoặc lịch sử lệch → dừng, không ghi đè. Có file mới trong `DB/migrations/` → lần push tự động **dừng trước khi đổi code**; muốn chạy: Actions → `deploy-server` → *Run workflow* → đánh dấu *Cho phép chạy migration* (`DB_AUTO_MIGRATE=1`, db-sync backup trước). Build lỗi thì container cũ vẫn chạy. Chỉ sửa `*.md` thì không deploy.
