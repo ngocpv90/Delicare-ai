@@ -13,7 +13,7 @@
 
   // Từ điển hiển thị (§4.5.1) – mã mới phải có tiếng Việt trước khi lên giao diện.
   if (UI.STATUS_VI && !UI.STATUS_VI.Delivering) UI.STATUS_VI.Delivering = 'Đang giao';
-  const STATUS = [['New', 'Mới', 'blue'], ['Confirmed', 'Đã xác nhận', 'purple'], ['Delivering', 'Đang giao', 'orange'], ['Completed', 'Hoàn thành', 'green'], ['Cancelled', 'Đã hủy', '']];
+  const STATUS = [['New', 'Mới', 'blue'], ['Confirmed', 'Đã xác nhận', 'purple'], ['Delivering', 'Đang giao', 'orange'], ['Completed', 'Hoàn thành', 'green'], ['Cancelled', 'Đã hủy', ''], ['Expired', 'Hết hạn', '']]; // FIX-E2E-1.2: quá ngày nhận chưa xác nhận → máy chủ tự chuyển
   const NEXT = { New: ['Confirmed', 'Cancelled'], Confirmed: ['Delivering', 'Cancelled'], Delivering: ['Completed', 'Cancelled'] };
   const ACT = { Confirmed: 'Xác nhận', Delivering: 'Bắt đầu giao', Completed: 'Hoàn thành', Cancelled: 'Hủy' };
   const CHANNEL = { WEB: 'Trang web', PHONE: 'Điện thoại', ZALO: 'Zalo' };
@@ -122,7 +122,7 @@
             ${canEdit ? `<td>${NEXT[o.orderStatus] ? `<input type="checkbox" data-sel="${esc(o.id)}" ${st.sel.has(o.id) ? 'checked' : ''}>` : ''}</td>` : ''}
             <td><b>${esc(o.orderNumber || '')}</b><br><span class="small muted">${U.dt(o.createdDate)}</span></td>
             <td><b>${esc(o.customerName || '')}</b><br><a class="small" href="tel:${esc(o.phoneNumber || '')}">${esc(o.phoneNumber || '')}</a></td>
-            <td class="small" title="${esc(o.address || '')}"><span style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:240px">${esc(o.address || '')}</span></td>
+            <td class="small" title="${esc(o.address || '')}"><span style="display:block;white-space:normal;overflow-wrap:anywhere;min-width:160px;max-width:260px">${esc(o.address || '')}</span></td>
             <td>${U.date(o.deliveryDate)}<br><span class="small muted">Bữa ${esc((o.mealType || '').toLowerCase())}</span></td>
             <td class="small"><span style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:260px">${esc(o.lineSummary || '')}</span></td>
             <td class="num"><b>${vnd(o.totalAmount)}</b>${o.paymentStatus === 'PAID' ? '<br>' + UI.tag('Đã thanh toán', 'green') : ''}</td>
@@ -195,7 +195,7 @@
   }
   /** RETAIL-2: khối Giao hàng trong chi tiết đơn – chuyến đang gán + chọn chuyến cùng ngày nhận (đơn chưa Hoàn thành / Hủy). */
   function routeBlock(d, o, canEdit) {
-    const r = d.route, opts = d.listRouteOption || [], open = !['Completed', 'Cancelled'].includes(o.orderStatus);
+    const r = d.route, opts = d.listRouteOption || [], open = !['Completed', 'Cancelled', 'Expired'].includes(o.orderStatus);
     const cur = r ? `<div><b>${esc(r.routeNumber || '')}</b> · ${esc(r.statusLabel || '')}${r.driverName ? ' · tài xế ' + esc(r.driverName) : ''}${r.licensePlate ? ' · xe ' + esc(r.licensePlate) : ''}
         <div class="small muted">Đã giao ${U.num(r.stopDoneCount || 0)}/${U.num(r.stopCount || 0)} điểm${r.actualStart ? ' · xuất phát ' + U.dt(r.actualStart) : r.plannedStart ? ' · dự kiến ' + U.dt(r.plannedStart) : ''}</div></div>`
       : '<div class="muted">Chưa gán chuyến giao.</div>';

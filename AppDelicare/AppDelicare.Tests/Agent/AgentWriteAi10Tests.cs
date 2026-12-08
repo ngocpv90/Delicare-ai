@@ -249,6 +249,7 @@ namespace AppDelicare.Tests.Agent
         public async Task Order_change_on_locked_order_creates_change_after_cutoff_request_instead_of_changing_lines()
         {
             using var f = await NewAsync();
+            f.Clock.FixedNow = Today.AddHours(4); // FIX-E2E-1.2: đã qua giờ chốt (20:00 hôm qua), chưa tới giờ bắt đầu nấu 05:00 → còn gửi duyệt được
             var s = await SeedOrderAsync(f, Today, OrderStatus.Locked); // giờ chốt = 20:00 hôm qua
             await ProposeThenApproveAsync(f, "SALES", "propose_order_change", new { so_don = "DH-A10", ly_do = "Khách báo giảm ca", dong = new[] { new { loai_suat = "TRUA", so_suat = 90m } } },
                 async () => (await f.QueryAsync(db => db.ApprovalRequest.CountAsync(a => a.BusinessId == s.Order))).Should().Be(0));

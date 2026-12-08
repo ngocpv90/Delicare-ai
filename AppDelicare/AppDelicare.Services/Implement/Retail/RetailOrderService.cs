@@ -20,6 +20,7 @@ namespace AppDelicare.Services.Implement.Retail
     {
         private const int MaxPageSize = 1000;
         private readonly RetailRulesOptions _rules = rules.Value.Retail;
+        private readonly ApprovalMilestoneOptions _milestone = rules.Value.ApprovalMilestone;
         private readonly ReferenceListsOptions _lists = referenceLists.Value;
 
         // ------------------------------------------------------------------ Đọc
@@ -43,7 +44,7 @@ namespace AppDelicare.Services.Implement.Retail
                     ListItem = await ItemsAsync(orders),
                     TotalRecords = total,
                     StatusCounts = RetailOrderStatus.All.ToDictionary(s => s, s => counts.FirstOrDefault(c => c.Key == s)?.Count ?? 0),
-                    TodayCount = await todays.CountAsync(o => o.OrderStatus != RetailOrderStatus.Cancelled),
+                    TodayCount = await todays.CountAsync(o => o.OrderStatus != RetailOrderStatus.Cancelled && o.OrderStatus != RetailOrderStatus.Expired),
                     TodayAmount = await todays.Where(o => o.OrderStatus == RetailOrderStatus.Completed).SumAsync(o => (decimal?)o.TotalAmount) ?? 0,
                 }, ConstantHelper.Message.GetAllSuccessfully);
             }
@@ -260,7 +261,7 @@ namespace AppDelicare.Services.Implement.Retail
                     return Fail<bool>(RetailMessage.OrderNotFound);
                 }
                 string? to = RetailOrderStatus.All.FirstOrDefault(s => string.Equals(s, request.To?.Trim(), StringComparison.OrdinalIgnoreCase));
-                if (to == null || to == RetailOrderStatus.New)
+                if (to == null || to == RetailOrderStatus.New || to == RetailOrderStatus.Expired)
                 {
                     return Fail<bool>(RetailMessage.TargetInvalid);
                 }
@@ -497,6 +498,41 @@ namespace AppDelicare.Services.Implement.Retail
         }
 
         /// <summary>RETAIL-2: gán / bỏ chuyến giao (đơn chưa xong / chưa hủy). Khách thấy xe, tài xế, giờ xuất phát, vị trí gần nhất của chuyến.</summary>
+        public async Task<List<string>> ExpireUnconfirmedAsync()
+        {
+            if (!_milestone.Enabled || !_milestone.RetailExpire)
+            {
+                return [];
+            }
+            using var tran = await unitOfWork.OpenTransaction();
+            try
+            {
+                currentActor.RequireActor();
+                DateTime now = clock.Now, today = now.Date;
+                var stale = await unitOfWork.DbContext.RetailOrder
+                    .Where(o => !o.IsDeleted && o.OrderStatus == RetailOrderStatus.New && o.DeliveryDate < today).ToListAsync();
+                foreach (var o in stale)
+                {
+                    o.OrderStatus = RetailOrderStatus.Expired;
+                    o.CancelledAt = now;
+                    o.CancelReason = string.Format(ConstantHelper.Message.RetailOrderExpiredNote, o.DeliveryDate);
+                    unitOfWork.RetailOrderRepository.Update(o);
+                }
+                if (stale.Count > 0)
+                {
+                    await unitOfWork.RetailOrderRepository.CommitAsync(ConstantHelper.TypeSave.Update);
+                }
+                unitOfWork.CommitTransaction();
+                return [.. stale.Select(o => o.OrderNumber ?? o.Id.ToString("N")[..8])];
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ExpireUnconfirmed: ", ex.ToString()));
+                unitOfWork.RollbackTransaction();
+                throw;
+            }
+        }
+
         public async Task<IResult<bool>> AssignRoute(RetailOrderAssignRouteRequest request)
         {
             using var tran = await unitOfWork.OpenTransaction();
@@ -509,7 +545,7 @@ namespace AppDelicare.Services.Implement.Retail
                 {
                     return Fail<bool>(RetailMessage.OrderNotFound);
                 }
-                if (o.OrderStatus is RetailOrderStatus.Completed or RetailOrderStatus.Cancelled)
+                if (o.OrderStatus is RetailOrderStatus.Completed or RetailOrderStatus.Cancelled or RetailOrderStatus.Expired)
                 {
                     return Fail<bool>(string.Format(RetailMessage.TransitionInvalid, RetailOrderStatus.Label(o.OrderStatus), "Gán chuyến giao"));
                 }

@@ -252,6 +252,8 @@ namespace AppDelicare.Model.Option
         public int ApprovalStepDueHours { get; set; } = 48;
         /// <summary>BE2.3: hạn riêng theo BusinessType (giờ) – ghi đè <see cref="ApprovalStepDueHours"/>.</summary>
         public Dictionary<string, int> ApprovalStepDueHoursByType { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>FIX-E2E-1.2 (D-163 b – N1): hạn duyệt theo mốc nghiệp vụ của từng loại; quá mốc → Hết hạn tự động (job), báo người gửi.</summary>
+        public ApprovalMilestoneOptions ApprovalMilestone { get; set; } = new();
         /// <summary>BE2.3: true = bước đã quá hạn không duyệt / từ chối được nữa (người gửi hủy rồi gửi lại). Mặc định false = chỉ gắn cờ quá hạn.</summary>
         public bool ApprovalBlockOverdueDecision { get; set; }
         /// <summary>BE2.3: duyệt nhiều cấp – một người không quyết định 2 bước của cùng yêu cầu (quản trị viên được miễn).</summary>
@@ -412,6 +414,27 @@ namespace AppDelicare.Model.Option
         public int MinSamples { get; set; } = 8;
         /// <summary>D-162 c: dưới số phiếu / tháng này → cảnh báo "ít mẫu" khi so NCC.</summary>
         public int FewSamplesPerMonth { get; set; } = 3;
+    }
+
+    /// <summary>
+    /// FIX-E2E-1.2 (D-163 b – N1; giờ mốc PROPOSED – BA/PO CONFIRM): hạn duyệt = mốc nghiệp vụ của chứng từ thay cho "N giờ từ lúc gửi".
+    /// <see cref="Types"/>: BusinessType → loại mốc (<c>COOK_START</c> giờ bắt đầu nấu ngày ăn · <c>SUPPLIER_SEND</c> giờ gửi NCC trước ngày cần ·
+    /// <c>EFFECTIVE_DATE</c> 00:00 ngày hiệu lực · <c>MENU_LOCK</c> giờ khóa thực đơn tuần kế tiếp, khi bật khóa tuần). Loại không có mốc → hạn theo giờ như cũ (chỉ gắn cờ).
+    /// </summary>
+    public sealed class ApprovalMilestoneOptions
+    {
+        /// <summary>Tắt = hạn theo giờ như trước FIX-E2E-1.2, không tự Hết hạn.</summary>
+        public bool Enabled { get; set; } = true;
+        public Dictionary<string, string> Types { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+        /// <summary>Giờ bếp bắt đầu nấu ngày ăn (HH:mm) – mốc của đơn sửa sau chốt / lệch suất / kế hoạch SX.</summary>
+        public string CookStartTime { get; set; } = "05:00";
+        /// <summary>Giờ gửi đơn cho NCC (HH:mm, cùng PurchasePlan:SendTime) – mốc đề nghị mua = giờ này, trước ngày cần <see cref="SupplierLeadDays"/> ngày.</summary>
+        public string SupplierSendTime { get; set; } = "15:00";
+        public int SupplierLeadDays { get; set; } = 1;
+        /// <summary>Chu kỳ job quét hết hạn (phút) – AppDelicare.Job.</summary>
+        public int CheckMinutes { get; set; } = 60;
+        /// <summary>Đơn khách lẻ Mới quá ngày nhận mà chưa xác nhận → Hết hạn (D-163 b, #41).</summary>
+        public bool RetailExpire { get; set; } = true;
     }
 
     public sealed class MenuLockOptions

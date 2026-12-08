@@ -267,7 +267,7 @@ namespace AppDelicare.Services.Implement.Retail
                 var db = unitOfWork.DbContext;
                 var orders = await db.RetailOrder.AsNoTracking().Where(o => o.RetailCustomerId == me.Id && !o.IsDeleted)
                     .OrderByDescending(o => o.DeliveryDate).ThenByDescending(o => o.CreatedDate).Take(200).ToListAsync();
-                string GroupOf(RetailOrder o) => o.OrderStatus == RetailOrderStatus.Completed ? GroupDone : o.OrderStatus == RetailOrderStatus.Cancelled ? GroupCancelled : GroupActive;
+                string GroupOf(RetailOrder o) => o.OrderStatus == RetailOrderStatus.Completed ? GroupDone : RetailOrderStatus.IsVoid(o.OrderStatus) ? GroupCancelled : GroupActive;
                 string g = (group ?? GroupActive).Trim().ToLowerInvariant();
                 var picked = g == "all" ? orders : orders.Where(o => GroupOf(o) == g).ToList();
                 var stages = await RetailProgress.StagesAsync(db, picked, _lists);

@@ -1729,7 +1729,7 @@ body.dc-kb .as-fab,body.dc-kb .apr-bulkbar,body:has(.modal.overlay) .as-fab,body
   table.dt-card tr>td.dt-st{grid-column:2;grid-row:1;justify-self:end}
   table.dt-card tr>td.dt-act{justify-content:flex-end;margin-top:4px}
   table.dt-card tr>td.dt-ti::before,table.dt-card tr>td.dt-sub::before,table.dt-card tr>td.dt-st::before,table.dt-card tr>td.dt-act::before,table.dt-card tr>td.dt-sel::before{display:none}
-  table.dt-card tr>td.dt-sel{position:absolute;left:4px;top:4px;width:44px;height:44px;align-items:center;justify-content:center}
+  table.dt-card tr>td.dt-sel{position:absolute;left:4px;top:4px;width:44px;height:44px!important;min-height:44px!important;align-items:center;justify-content:center}
   table.dt-card tr>td:empty{display:none}
   table.dt-card tr>td.empty,table.dt-card tr>td.dt-full{justify-content:center;text-align:center!important}
   table.dt-card tr>td.dt-full::before{display:none}
@@ -1834,7 +1834,7 @@ body.dc-kb .as-fab,body.dc-kb .apr-bulkbar,body:has(.modal.overlay) .as-fab,body
   table.dt-card.dt-tcard tr>td.dt-st{grid-column:2;grid-row:1;justify-self:end}
   table.dt-card.dt-tcard tr>td.dt-act{justify-content:flex-end;margin-top:4px}
   table.dt-card.dt-tcard tr>td.dt-ti::before,table.dt-card.dt-tcard tr>td.dt-sub::before,table.dt-card.dt-tcard tr>td.dt-st::before,table.dt-card.dt-tcard tr>td.dt-act::before,table.dt-card.dt-tcard tr>td.dt-sel::before{display:none}
-  table.dt-card.dt-tcard tr>td.dt-sel{position:absolute;left:4px;top:4px;width:44px;height:44px;align-items:center;justify-content:center}
+  table.dt-card.dt-tcard tr>td.dt-sel{position:absolute;left:4px;top:4px;width:44px;height:44px!important;min-height:44px!important;align-items:center;justify-content:center}
   table.dt-card.dt-tcard tr>td:empty{display:none}
   table.dt-card.dt-tcard tr>td.empty,table.dt-card.dt-tcard tr>td.dt-full{justify-content:center;text-align:center!important}
   table.dt-card.dt-tcard tr>td.dt-full::before{display:none}

@@ -1000,6 +1000,11 @@
             public static readonly string ApprovalRemindNoApprover = "Cấp đang chờ chưa có người được phân quyền duyệt – báo quản trị cấp quyền";
             public static readonly string ApprovalReminded = "Đã nhắc {0} người duyệt qua bot";
             public static readonly string ApprovalPlanNoReject = "Kế hoạch sản xuất giữ Nháp không có thao tác từ chối – sửa kế hoạch trên màn Kế hoạch sản xuất rồi duyệt";
+            /// <summary>FIX-E2E-1.2 (D-163 b – N1): hạn theo mốc nghiệp vụ.</summary>
+            public static readonly string ApprovalMilestonePassed = "Đã qua {0} – không gửi duyệt được nữa";
+            public static readonly string ApprovalMilestoneOverdue = "Yêu cầu đã quá hạn duyệt ({0}) – hệ thống sẽ chuyển Hết hạn, người gửi lập lại nếu còn cần";
+            public static readonly string ApprovalExpiredNote = "Hết hạn duyệt: đã qua {0}";
+            public static readonly string RetailOrderExpiredNote = "Hết hạn: quá ngày nhận {0:dd/MM/yyyy} mà chưa xác nhận";
             public static readonly string ApprovalStepOverdue = "Bước duyệt cấp {0} đã quá hạn ({1:dd/MM/yyyy HH:mm}) – người gửi hủy yêu cầu và gửi duyệt lại";
             public static readonly string ApprovalNoSteps = "Chưa cấu hình bước duyệt cho loại {0}";
             public static readonly string PurchaseRequestSubmitted = "Đã gửi duyệt đề nghị mua (yêu cầu {0}, {1} cấp)";

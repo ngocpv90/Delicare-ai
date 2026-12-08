@@ -151,6 +151,7 @@ Mọi chứng từ cần duyệt đều đi qua **Yêu cầu phê duyệt** (`wf
 |---|---|---|
 | 00:15 | Lô quá hạn dùng → **Hết hạn**, ghi hủy tồn | Kho, QC |
 | 00:30 | Hợp đồng Hiệu lực quá ngày hết hiệu lực → **Hết hạn** | Kinh doanh |
+| Mỗi giờ | Yêu cầu duyệt quá **mốc nghiệp vụ** (giờ nấu, 15:00 gửi NCC, ngày hiệu lực) → **Hết hạn** + báo người gửi; đơn khách lẻ **Mới** quá ngày nhận → **Hết hạn** (FIX-E2E-1.2) | Người gửi duyệt, Điểm phát |
 | 07:00 | Bản tin sáng + Thẻ ngày (bot Điều hành) | Quản lý |
 | 08:00 | Chốt **Vắng** các ca hôm qua không vào ca | Nhân sự |
 | 16:00 | Nhắc người duyệt sắp nghỉ còn việc chờ duyệt (bot) | Người duyệt |
@@ -159,6 +160,7 @@ Mọi chứng từ cần duyệt đều đi qua **Yêu cầu phê duyệt** (`wf
 | **20:00** | **Chốt đơn**: đơn Đã xác nhận của ngày mai → **Đã chốt**; sau giờ này mọi thay đổi đơn ngày mai phải qua duyệt | Kinh doanh, Kế hoạch |
 | 20:30 | Tính **nhu cầu nguyên liệu (MRP)** ngày mai + lập đề nghị mua nháp | Kế hoạch, Mua hàng |
 | 21:00 | Gửi thủ kho nguyên liệu cần cho ngày mai (bot) | Kho |
+| 22:00 | Đóng lệnh sản xuất đã xong + **giải phóng giữ chỗ nguyên liệu còn lại** của lệnh các ngày trước (FIX-E2E-1.2) | Bếp, Kho |
 
 Chỉ số theo ngày / tháng hiện **không chạy tự động** – quản trị bấm **Làm mới số liệu** trên màn KPI.
 

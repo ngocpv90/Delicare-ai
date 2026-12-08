@@ -23,6 +23,9 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<ProductionOrderDetailModel>> Reserve(AppDelicare.Model.Request.Custom.ProductionActionRequest request);
         public Task<IResult<ProductionOrderDetailModel>> Cancel(AppDelicare.Model.Request.Custom.ProductionOrderCancelRequest request);
         public Task<IResult<ProductionOrderCloseResultModel>> Close(AppDelicare.Model.Request.Custom.ProductionActionRequest request);
+        /// <summary>FIX-E2E-1.2 (D-163 b, #20): giữ chỗ còn lại của lệnh thuộc ngày SX TRƯỚC <paramref name="day"/> (chưa đóng / chưa hủy) → giải phóng, phân bổ lại tồn.
+        /// Job đóng lệnh 22:00 gọi. Trả số lệnh của các giữ chỗ đã giải phóng; chạy lại = 0.</summary>
+        public Task<List<string>> ReleaseStaleReservationsAsync(DateTime day);
         public Task<IResult<ActualCostListModel>> CalculateCost(AppDelicare.Model.Request.Custom.ProductionActionRequest request);
     }
 }
