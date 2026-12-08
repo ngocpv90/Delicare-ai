@@ -194,7 +194,7 @@ Implement/
 └── PermissionService.cs             (KIỂM) dùng cho RecipientResolver (ai có quyền nhận)
 Jobs/
 ├── BotJobs.cs                       (MỚI) ShiftBrief (15′ trước ca), Escalation (mỗi phút), MorningBrief 07:00, DailyReport 17:00,
-│                                    RemindUnconfirmedOrders 19:00, IngredientsTonight 21:00, ProgressWatch 15′,
+│                                    OrderMissingReminder 18:00 (thẻ việc KD, KD-1.8), IngredientsTonight 21:00, ProgressWatch 15′,
 │                                    ShiftReminder + NotCheckedIn mỗi giờ, ApprovalOverdue, ComplaintSla, LeaveHandover
 ├── DailyJobs.cs                     (SỬA) LockOrders / Mrp ghi thông báo kết quả
 Ioc/DelicareServicesModule.cs        (SỬA)

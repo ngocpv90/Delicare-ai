@@ -35,7 +35,7 @@ Tên công cụ đọc giữ theo hàm cũ để Hermes không phải học lạ
 
 | Giờ | Job lõi (`AppDelicare.Job` – D-48, quyết định) | Agent (thông báo / xin xác nhận) |
 |---|---|---|
-| 19:00 | `RemindUnconfirmedOrdersJob`: lập danh sách khách chưa chốt cho D+1 | CSKH nhắn Zalo cho khách; SALES nhắn Telegram cho nhân viên KD phụ trách |
+| 18:00 | `OrderMissingReminderJob` (KD-1.8 – gộp job 19:00 cũ): thẻ việc Kinh doanh từ Việc của tôi (chưa có số / chưa xác nhận / chưa báo khách) cho D+1 | CSKH nhắn Zalo cho khách; SALES nhắn Telegram cho nhân viên KD phụ trách |
 | 20:00 | `LockOrdersJob`: khóa đơn D+1 (Confirmed → Locked) | SALES báo số đơn đã khóa và đơn chưa chốt |
 | 20:30 | `MrpJob`: tính MaterialRequirement + thiếu hụt | PLAN / PROC tóm tắt thiếu hụt |
 | 21:00 | `PurchaseProposalJob`: tạo PurchaseRequest nháp + gợi ý NCC | PROC gửi đề xuất PO kèm nút xác nhận |

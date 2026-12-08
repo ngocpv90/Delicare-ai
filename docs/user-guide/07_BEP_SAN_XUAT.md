@@ -28,11 +28,11 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Điều hành › Giao việc | `ai-tasks` | S | — |
 | Điều hành › Bản tin bếp đầu ca | `ai-ban-tin-bep` | X | — |
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X | — |
-| Bán lẻ › Đơn khách lẻ | `sal-retail-order` | X (IX) | — |
+| Bán lẻ › Đơn khách lẻ | `sal-retail-order` | X (In) | — |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | — |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | S | — |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | — |
-| Quản lý Kho › Sơ chế hôm nay | `scm-prep` | S (IX) | — |
+| Quản lý Kho › Sơ chế hôm nay | `scm-prep` | S (In) | — |
 | Quản lý Kho › Xuất kho | `scm-issue` | X | — |
 | Quản lý Kho › Tồn kho | `scm-inv-balance` | X | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | — |

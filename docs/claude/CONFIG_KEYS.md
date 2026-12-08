@@ -343,6 +343,8 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 |---|---|---|---|---|
 | `Jobs:Enabled` | bool | true | false = AppDelicare.Job không tự chạy (vẫn bấm tay được qua api/Job/Run). | – |
 | `Jobs:At` | string? | – | Giờ chạy hằng ngày "HH:mm" (giờ VN). Trống = dùng giờ mặc định của job. | – |
+| `Jobs:OrderMissingReminder:At` | string | "18:00" | KD-1.8 (D-165 m): giờ gửi **thẻ việc Kinh doanh** (1 tin / NV KD từ Việc của tôi: chưa có số, chưa xác nhận, chưa báo khách) – cũng là giờ bật cảnh báo chuông "Việc kinh doanh trước giờ chốt" (tắt lúc giờ chốt). Đã gộp job `RemindUnconfirmedOrders` 19:00 cũ (khóa `Jobs:RemindUnconfirmedOrders` bỏ – còn trong cấu hình cũ cũng không chạy). Báo đỏ 20:05 vẫn là `Jobs:OrderMissingAtCutoff`. | KD-1.8 |
+| `Jobs:DayCard:At` | string | "07:00" | KD-1.8 (D-165 m): Thẻ ngày (ghim) cho **mọi người có việc** (Việc của tôi + chờ tôi duyệt; bot DH nếu đã liên kết, không thì bot nhà VH); người có Bảng điều hành nhận thêm cảnh báo + số liệu hôm nay. | KD-1.8 |
 
 ## Knowledge
 

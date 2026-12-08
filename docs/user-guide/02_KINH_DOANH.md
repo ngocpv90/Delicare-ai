@@ -30,20 +30,20 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | — | — | X | — |
 | Kinh doanh › Khách hàng | `crm-customer` | S | Q (IX) | Q (IX) | X |
 | Kinh doanh › Hợp đồng | `crm-contract` | S | Q (IX) | Q (IX) | — |
-| Kinh doanh › Đăng ký suất tuần | `crm-order-week` | S | Q (IX) | Q (IX) | — |
+| Kinh doanh › Đăng ký suất tuần | `crm-order-week` | S (Xuất) | Q (IX) | Q (IX) | — |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | S | Q (IX) | Q (IX) | X |
 | Kinh doanh › Dự báo suất ăn | `crm-forecast` | S | Q (IX) | Q (IX) | — |
 | Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | X | X | X | X |
-| Kinh doanh › Phản ánh khách hàng | `log-complaint` | X | X | S | S |
+| Kinh doanh › Phản ánh khách hàng | `log-complaint` | X + Thêm | X | S | S |
 | Kế toán › Bảng kê thanh toán | `crm-billing` | X (IX) | X (IX) | Q (IX) | — |
-| Bán lẻ › Đơn khách lẻ | `sal-retail-order` | S (IX) | — | Q (IX) | S (IX) |
-| Bán lẻ › Sản phẩm bán lẻ | `sal-retail-product` | X | — | Q (IX) | X |
+| Bán lẻ › Đơn khách lẻ | `sal-retail-order` | — | — | Q (IX) | S (IX) |
+| Bán lẻ › Sản phẩm bán lẻ | `sal-retail-product` | — | — | Q (IX) | X |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | X | X | X |
-| Thực đơn & Món ăn › Món ăn | `menu-dish` | X | X | X | X |
-| Đóng gói & Giao hàng › Điều phối giao hàng | `log-route` | X | X | X | — |
-| Đóng gói & Giao hàng › Theo dõi giao hàng | `log-execution` | X | X | X | X |
-| Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | X | X | X | — |
-| Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X | X | X | — |
+| Thực đơn & Món ăn › Món ăn | `menu-dish` | — | X | X | X |
+| Đóng gói & Giao hàng › Điều phối giao hàng | `log-route` | — | X | X | — |
+| Đóng gói & Giao hàng › Theo dõi giao hàng | `log-execution` | — | X | X | X |
+| Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | — | X | X | — |
+| Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | — | X | X | — |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X | X | X |
 | Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X | X | X | X |
 | Tài liệu & Tri thức › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | X | X | S | X |
@@ -65,8 +65,9 @@ Mặc định nhóm KD **không có quyền duyệt** (lệch suất, sửa đơ
 |---|---|---|
 | Đầu kỳ | Tạo / gia hạn hợp đồng, gửi duyệt | `crm-contract` |
 | Thứ Năm – trước 16:00 thứ Sáu | Xem gợi ý dự báo tuần sau, sửa ô cần, Công bố (quá 16:00 thứ Sáu hệ thống tự công bố) | `crm-forecast` |
-| Hằng ngày, trước 19:00 | Tạo đơn ngày mai → Gửi → Xác nhận | `crm-order` |
-| 19:00 | Bot nhắc "⏰ khách chưa chốt" – xử lý nốt | bot |
+| 07:00 | **Thẻ ngày** (bot, ghim): việc của tôi hôm nay + việc chờ tôi duyệt – ai có việc đều nhận | bot |
+| Hằng ngày, trước 20:00 | Nhập số ngày mai → khách xác nhận → báo suất (làm ở **Việc của tôi**) | `hr-my`, `crm-order` |
+| **18:00** | **Thẻ việc Kinh doanh** (bot + chuông 🔔): còn bao nhiêu việc trước 20:00 – điểm giao chưa có số, đơn chưa xác nhận, khách chưa báo suất, khách / agent gửi đề xuất chờ duyệt – xử lý nốt | bot, chuông |
 | **20:00** | Hệ thống tự **chốt** mọi đơn Đã xác nhận của ngày mai | tự động |
 | Sau 20:00 | Thay đổi đơn ngày mai → xin duyệt (mục 4.6) | `crm-order` |
 | Sau giao hàng | Xác nhận dòng khớp (1 nút), xử lý dòng chênh lệch, chốt đối soát | `crm-reconciliation` |
@@ -81,6 +82,9 @@ Mở **Việc của tôi** là thấy việc cần làm, làm xong ngay trên th
 - **ĐÃ XONG:** việc đã làm hôm nay (báo suất, xác nhận đơn, duyệt / từ chối) kèm giờ.
 - **Trưởng phòng KD:** thẻ *yêu cầu sửa sau chốt chờ duyệt* (Từ chối / Duyệt) + bảng **Tiến độ đội** (Khách · Điểm có số · Đã báo khách · Đơn đã xác nhận theo từng nhân viên).
 - **CỦA RIÊNG TÔI** (bấm để mở): chấm công, ca, đơn nghỉ / đổi ca, chuyến giao, liên kết Telegram – như trước.
+
+
+**Menu của nhân viên kinh doanh (KD-1.8, D-165 n):** Việc của tôi · Đơn hàng theo ngày · Đăng ký suất tuần · Khách hàng · Phản ánh khách hàng · Hợp đồng · Dự báo suất ăn · Đối soát suất ăn · Bảng kê thanh toán · Thực đơn tuần · Kho tri thức · Hướng dẫn sử dụng. Không còn Món ăn, các màn giao hàng / khay hộp, Bán lẻ (thông tin giao hàng, khay hộp, thu hồi vỏ của khách vẫn xem ở **Hồ sơ khách hàng 360**). Không còn mục **Phê duyệt**: đề xuất của khách qua bot Zalo và đề xuất đổi số của Trợ lý AI (agent KD) hiện thành **thẻ Duyệt / Từ chối** ngay ở Việc của tôi. NV KD được **ghi phản ánh** (nút *Khách phản ánh* ở bảng nhanh của khách) – CSKH / QA xử lý và đóng. NV KD được **tải phiếu** ở Đăng ký suất tuần để gửi khách.
 
 ## 4. Thao tác từng bước
 
@@ -248,7 +252,7 @@ Ghi số suất khách đăng ký cho từng điểm giao, từng buổi / lựa
 1. **Gửi phiếu cho khách** – nút *Tải phiếu cho N điểm chưa đăng ký* mở hộp chọn: tích **Chọn tất cả** hoặc từng khách · điểm giao (điểm chưa đăng ký được chọn sẵn, điểm đã có số vẫn chọn được để gửi lại) → **Tải N phiếu**. Mỗi điểm một tệp Excel, **tên tệp ghi rõ khách · điểm giao · tuần** (vd *Phiếu đăng ký suất - Phenikaa - Phenikaa – điểm giao chính - tuần 14.12-20.12.2026.xlsx*), không phải mở tệp để đổi tên. Cần quyền **Xuất** của màn Đăng ký suất tuần. Mỗi buổi có 2 hàng: **Món – Lựa chọn N** (món từng ngày) và **Số suất ✎** – khách ghi số vào ô vàng dưới từng ngày (ô xám = ngày không phục vụ / đã chốt). Tuần chưa lập thực đơn: ô món ghi "Chưa có thực đơn", đầu phiếu nhắc khách vẫn ghi số suất theo buổi.
 2. **Nhận số** – nút **Tải phiếu lên (nhiều file)**: chọn nhiều phiếu khách gửi lại một lần. Hệ thống đọc mã ẩn trong phiếu để **tự nhận khách / điểm giao / tuần**, lưu thành đơn **Nháp**. Hộp kết quả liệt kê từng tệp: *Đã lưu Nháp* · *Phiếu trống* · *Lỗi* (phiếu sai mẫu, phiếu tuần khác, ô lựa chọn không còn, ngày đã khóa). Cần quyền **Nhập**. Có thể nhập tay ở tab *Nhập số theo điểm giao*.
 3. **Kiểm tra & xác nhận** – nút **Xác nhận N điểm đã nhập**: mọi đơn Nháp / khách gửi (còn trước giờ chốt) → **Đã xác nhận** một lần. Đơn lỗi báo riêng, không chặn đơn khác.
-4. **Hệ thống tự chốt** – 20:00 hôm trước, từng ngày. **18:00** bot nhắc NV KD phụ trách các điểm chưa có số ngày mai; **20:05** nếu vẫn chưa có → bot 🔴 KD phụ trách + Trưởng KD + COO kèm danh sách. Hệ thống **không tự tạo đơn thay khách** (tiền tính theo số khách ký nhận) – gọi khách lấy số rồi nhập qua *Yêu cầu thay đổi sau giờ chốt* (mục 4.6).
+4. **Hệ thống tự chốt** – 20:00 hôm trước, từng ngày. **18:00** thẻ việc Kinh doanh (bot + chuông) nhắc NV KD phụ trách mọi việc còn lại trước giờ chốt (gồm điểm chưa có số ngày mai); **20:05** nếu vẫn chưa có → bot 🔴 KD phụ trách + Trưởng KD + COO kèm danh sách. Hệ thống **không tự tạo đơn thay khách** (tiền tính theo số khách ký nhận) – gọi khách lấy số rồi nhập qua *Yêu cầu thay đổi sau giờ chốt* (mục 4.6).
 
 **4 thẻ:** Điểm đã đăng ký / tổng điểm · Tổng suất tuần · Thành tiền (chưa VAT) · Lệch so dự báo (chỉ tính ô có cả số đăng ký và dự báo).
 
@@ -378,7 +382,7 @@ Màn mới (UI-6.8, D-86): kỳ 7 ngày / 30 ngày / Tháng, 3 bước (Xác nh�
 Phân hệ **💼 Kinh doanh** (bot Vận hành):
 - 📦 **Đơn ngày mai** (`/donmai`) – đơn ngày mai theo trạng thái (khách mình phụ trách).
 - ⏰ **Khách chưa chốt** (`/chuachot`) – đơn ngày mai chưa xác nhận.
-- Thông báo: 🔴 19:00 còn khách chưa chốt; kết quả duyệt đơn / hợp đồng mình gửi.
+- Thông báo: ☀️ 07:00 Thẻ ngày (việc của tôi); 📋 18:00 thẻ việc Kinh doanh trước giờ chốt (thay tin "khách chưa chốt" 19:00 cũ); 🔴 20:05 điểm giao chưa có số lúc chốt; kết quả duyệt đơn / hợp đồng mình gửi.
 Tạo / sửa đơn chỉ làm trên web.
 
 ## Bán lẻ – ảnh sản phẩm và doanh thu bán lẻ (RETAIL-1 §8, 28/11/2026)
