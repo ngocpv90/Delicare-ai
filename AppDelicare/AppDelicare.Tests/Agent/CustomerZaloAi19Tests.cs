@@ -98,6 +98,8 @@ namespace AppDelicare.Tests.Agent
             string orders = Reply(await SayAsync(f, "1"));
             orders.Should().Contain("DH-19A").And.NotContain("DH-19B");
             Reply(await SayAsync(f, "2")).Should().Contain("Gà kho gừng");
+            CustomerChannelService.Menu.Should().NotContain("Đổi món", "KD-1.2: bot khách không còn mục 6 · Đổi món");
+            orders.Should().NotContain("Đổi món");
             Reply(await SayAsync(f, "3 DH-19B")).Should().Contain("Không tìm thấy đơn «DH-19B» của quý khách");
 
             // Xác nhận đơn → đề xuất CSKH, đơn chưa đổi; KD duyệt → Đã chốt + tin Zalo cho khách.
@@ -152,6 +154,12 @@ namespace AppDelicare.Tests.Agent
             f.Clock.FixedNow = today.AddHours(21);
             (await CallAsZaloAsync(f, "propose_portion_confirm", new { so_don = "DH-19C", ly_do = "thêm", dong = new[] { new { loai_suat = "TRUA", so_suat = 80m } } }))
                 .Message.Should().Contain("Đã quá thời gian thay đổi", "khách nhắn sau 20:00");
+            // KD-1.2 (D-165 g, D-167 b): hội thoại thật sau 20:00 – không tạo đề xuất / yêu cầu sửa, ghi "bot đã từ chối" cho KD.
+            int reqBefore = await f.QueryAsync(db => db.ApprovalRequest.CountAsync(a => a.BusinessType == AgentCommandService.BusinessType));
+            Reply(await SayAsync(f, "3 DH-19C TRUA=90", "ev-late")).Should().Contain("Đã quá thời gian thay đổi");
+            (await f.QueryAsync(db => db.ApprovalRequest.CountAsync(a => a.BusinessType == AgentCommandService.BusinessType))).Should().Be(reqBefore, "sau 20:00 bot không tạo đề xuất");
+            (await f.QueryAsync(db => db.IntegrationLog.CountAsync(l => l.OperationCode == BotRefusalLog.Operation))).Should().Be(2, "mỗi lần bot từ chối = 1 dòng → thẻ Bot đã từ chối");
+            (await f.QueryAsync(db => BotRefusalLog.OrdersAsync(db, [orderC, orderD], today))).Should().BeEquivalentTo([orderC]);
             await ApproveAsync(f, lateReq); // khách báo 19:30, KD duyệt 21:00 → yêu cầu sửa sau chốt, lý do điền sẵn
             var change = await f.QueryAsync(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == orderC && a.BusinessType == "ORDER_CHANGE_AFTER_CUTOFF"));
             change.PayloadJson.Should().Contain("Khách báo qua bot lúc 19:30");

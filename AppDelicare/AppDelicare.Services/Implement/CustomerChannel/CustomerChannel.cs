@@ -86,7 +86,7 @@ namespace AppDelicare.Services.Implement.CustomerChannel
         private DatabaseContext Db => unitOfWork.DbContext;
 
         public const string Menu = "DELI-CARE – gõ số để chọn:\n1 · Đơn của tôi (7 ngày)\n2 · Thực đơn theo đơn\n3 <số đơn> · Xác nhận đơn (đổi số: 3 <số đơn> TRUA=120)\n"
-            + "4 <số suất> [ghi chú] · Báo thiếu suất đơn hôm nay (4 <số đơn> <số suất> … cho đơn khác)\n5 <nội dung> · Gửi phản ánh\n6 <số đơn> · Đổi món\n0 · Hướng dẫn\n"
+            + "4 <số suất> [ghi chú] · Báo thiếu suất đơn hôm nay (4 <số đơn> <số suất> … cho đơn khác)\n5 <nội dung> · Gửi phản ánh\n0 · Hướng dẫn\n"
             + "Hoặc nhắn câu hỏi – Trợ lý trả lời theo đơn của quý khách.";
 
         // ---------------------------------------------------------------- mã liên kết (web – KD)
@@ -312,10 +312,6 @@ namespace AppDelicare.Services.Implement.CustomerChannel
                     }
                     return [await ProposeAsync(who, "propose_complaint", new { loai = CategoryOf(KnowledgeVault.Fold(content)), noi_dung = content, ly_do = $"Phản ánh của {who.ContactName} qua Zalo" })];
                 }
-                if (head == "6" || f.StartsWith("doi mon", StringComparison.Ordinal))
-                {
-                    return [await DishChangeAsync(who, tok.Skip(f.StartsWith("doi mon", StringComparison.Ordinal) ? 2 : 1).ToList())];
-                }
                 return [await AskHermesAsync(who, ext, text) ?? $"Xin lỗi, DELI-CARE chưa hiểu yêu cầu.\n{Menu}"];
             }
             catch (AgentToolException ex)
@@ -363,7 +359,7 @@ namespace AppDelicare.Services.Implement.CustomerChannel
             {
                 sb.Append($"\n• {o.MealDate:dd/MM} {o.OrderNumber} – {o.Status}: ").Append(string.Join(", ", o.Lines.Select(l => $"{l.MealType} {l.Quantity:0.#}")));
             }
-            return sb.Append("\nXác nhận: 3 <số đơn> · Đổi món: 6 <số đơn>").ToString();
+            return sb.Append("\nXác nhận / đổi số suất: 3 <số đơn> [TRUA=120 …]").ToString();
         }
 
         private async Task<string> MenuTextAsync(Who who)
@@ -379,50 +375,6 @@ namespace AppDelicare.Services.Implement.CustomerChannel
                 sb.Append($"\n• {m.MealDate:dd/MM} {m.MealType}: ").Append(string.Join(", ", m.Dishes));
             }
             return sb.ToString();
-        }
-
-        /// <summary>D-91 e: 6 &lt;đơn&gt; → món hiện có; 6 &lt;đơn&gt; &lt;a&gt; → gợi ý thay; 6 &lt;đơn&gt; &lt;a&gt; &lt;b&gt; → tạo yêu cầu đổi món gắn đơn (tự duyệt khi đủ điều kiện).</summary>
-        private async Task<string> DishChangeAsync(Who who, List<string> rest)
-        {
-            if (rest.Count == 0)
-            {
-                return "Ghi số đơn: 6 <số đơn>";
-            }
-            string no = rest[0];
-            var order = await Db.Order.AsNoTracking().FirstOrDefaultAsync(o => !o.IsDeleted && o.CustomerId == who.CustomerId && (o.OrderNumber == no || o.OrderNo == no))
-                ?? throw new AgentToolException($"Không tìm thấy đơn «{no}» của quý khách");
-            var svc = (IMenuChangeRequestService)services.GetService(typeof(IMenuChangeRequestService))!;
-            Guid cskh = await CskhUserAsync();
-            using var scope = currentActor.BeginScope(ActorInfo.ForAgent(cskh, "CSKH"), "zalo:" + Guid.NewGuid().ToString("N")[..16]);
-            var pre = await svc.GetOrderDishChange(new OrderDishChangeRequest { OrderId = order.Id, Source = "ZALO" });
-            var dishes = pre.Data?.ListDish ?? [];
-            if (pre.ResponseCode != 200 || dishes.Count == 0)
-            {
-                return pre.ResponseMessage is { Length: > 0 } m && pre.ResponseCode != 200 ? m : $"Đơn {order.OrderNumber} chưa có món để đổi.";
-            }
-            if (rest.Count == 1 || !int.TryParse(rest[1], out int a) || a < 1 || a > dishes.Count)
-            {
-                return $"Món của đơn {order.OrderNumber}:\n" + string.Join("\n", dishes.Select((d, i) => $"{i + 1}. {d.DishName} ({d.MealName})")) + $"\nChọn món muốn đổi: 6 {order.OrderNumber} <số món>";
-            }
-            var src = dishes[a - 1];
-            var sug = await svc.GetOrderDishChange(new OrderDishChangeRequest { OrderId = order.Id, OriginalDishId = src.DishId, MealType = src.MealType, Source = "ZALO" });
-            var options = (sug.Data?.ListSuggestion ?? []).Where(s => s.HasRecipe).Take(8).ToList();
-            if (rest.Count == 2 || !int.TryParse(rest[2], out int b) || b < 1 || b > options.Count)
-            {
-                return options.Count == 0 ? $"Chưa có món thay phù hợp cho {src.DishName} – liên hệ nhân viên kinh doanh."
-                    : $"Món thay cho {src.DishName}:\n" + string.Join("\n", options.Select((s, i) => $"{i + 1}. {s.DishName}")) + $"\nChọn: 6 {order.OrderNumber} {a} <số món thay>";
-            }
-            var r = await svc.CreateForOrder(new OrderDishChangeRequest
-            {
-                OrderId = order.Id, OriginalDishId = src.DishId, MealType = src.MealType, RequestedDishId = options[b - 1].DishId, Source = "ZALO", Note = $"Khách {who.ContactName} đổi món qua Zalo",
-            });
-            if (r.ResponseCode != 200 || r.Data == null)
-            {
-                return r.ResponseMessage ?? "Không tạo được yêu cầu đổi món";
-            }
-            return r.Data.AutoApproved > 0 && r.Data.SentToApprove == 0 ? $"Đã đổi {src.DishName} → {options[b - 1].DishName} cho đơn {order.OrderNumber}."
-                : r.Data.SentToApprove > 0 ? $"Đã gửi yêu cầu đổi {src.DishName} → {options[b - 1].DishName} ({string.Join(", ", r.Data.ListRequestNo)}) – chờ DELI-CARE duyệt, sẽ nhắn lại quý khách."
-                : string.Join("; ", r.Data.ListError.DefaultIfEmpty("Không đổi được món"));
         }
 
         /// <summary>Câu hỏi tự do → Hermes CSKH (API server kiểu OpenAI); người hỏi zalo:&lt;id&gt; ở header – cổng công cụ chỉ cho công cụ dành cho khách. Chưa cấu hình → null.</summary>
