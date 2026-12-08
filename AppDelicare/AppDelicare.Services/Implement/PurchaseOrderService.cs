@@ -175,6 +175,10 @@ namespace AppDelicare.Services.Implement
             string number = await _documentNumberService.NextAsync(DocumentKind.PurchaseOrder, orderDate);
             insert.PurchaseOrderNumber = insert.PONo = number;
             insert.OrderDate = orderDate;
+            if (insert.ExpectedDeliveryDate is { } exp && exp.Date < orderDate)
+            {
+                return ConstantHelper.Message.PurchaseOrderExpectedBeforeOrder; // FIX-E2E-1.6 #60
+            }
             insert.ExpectedDate = insert.ExpectedDeliveryDate;
             insert.Status = PurchaseOrderStatus.Draft;
             insert.TotalAmount = 0m;
@@ -218,6 +222,10 @@ namespace AppDelicare.Services.Implement
             if (request.OrderDate != default)
             {
                 exist.OrderDate = request.OrderDate.Date;
+            }
+            if (request.ExpectedDeliveryDate is { } exp && exp.Date < exist.OrderDate.Date)
+            {
+                return ConstantHelper.Message.PurchaseOrderExpectedBeforeOrder; // FIX-E2E-1.6 #60
             }
             exist.ExpectedDeliveryDate = exist.ExpectedDate = request.ExpectedDeliveryDate;
             exist.Note = request.Note;
@@ -758,6 +766,7 @@ namespace AppDelicare.Services.Implement
                     ? await db.PurchaseRequest.AsNoTracking().Where(p => p.Id == prId).Select(p => p.RequestNumber ?? p.RequestNo).FirstOrDefaultAsync()
                     : null,
                 PendingApprovalId = pending?.Id, PendingApprovalNo = pending?.RequestNo,
+                CanDecide = await _approvalRequestService.CanDecideAsync(pending?.Id),
                 PendingApproval = pending == null ? null : await _approvalRequestService.OpenProgressAsync(PurchaseOrderStatus.BusinessType, id),
                 NeedsDirectorApproval = NeedsDirector(po.TotalAmount ?? 0m),
                 ApprovalScreenId = NeedsDirector(po.TotalAmount ?? 0m) && !_rules.PurchaseOrderDirectorTwoLevel ? PurchaseOrderStatus.DirectorScreenId : PurchaseOrderStatus.ScreenId,

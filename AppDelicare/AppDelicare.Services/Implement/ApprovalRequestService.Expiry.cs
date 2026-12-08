@@ -148,6 +148,47 @@ namespace AppDelicare.Services.Implement
             }
         }
 
+        /// <summary>
+        /// FIX-E2E-1.3 (#8, D-163 d N3): đơn sau chốt được duyệt → báo Điều phối giao hàng (mục menu #/log-route). Đơn / phần suất tăng tự nằm ở "Chưa gán chuyến"
+        /// (DeliveryRoute/GetReadyOrders – cùng nguồn Chia suất). Lỗi chỉ ghi log.
+        /// </summary>
+        private async Task NotifyDispatchAfterCutoffAsync(ApprovalRequest done)
+        {
+            try
+            {
+                var db = _unitOfWork.DbContext;
+                var order = await db.Order.AsNoTracking().Where(o => o.Id == done.BusinessId && !o.IsDeleted)
+                    .Select(o => new { o.OrderNumber, o.OrderNo, o.MealDate, o.CustomerId, o.Status }).FirstOrDefaultAsync();
+                if (order == null || order.Status == OrderStatus.Cancelled)
+                {
+                    return;
+                }
+                string? customer = await db.Customer.AsNoTracking().Where(c => c.Id == order.CustomerId).Select(c => c.DisplayName ?? c.Name).FirstOrDefaultAsync();
+                await BusinessNotifier.ToMenusAsync(_notifications, db, NotificationCatalog.RouteReady, ["#/log-route"],
+                    new
+                    {
+                        title = $"Đơn sau chốt đã duyệt – ngày {order.MealDate:dd/MM}",
+                        detail = $"{order.OrderNumber ?? order.OrderNo} · {customer} – xem \"Chưa gán chuyến\" ở Điều phối giao hàng để xếp chuyến",
+                    },
+                    $"{NotificationCatalog.RouteReady}:AFTERCUTOFF:{done.Id:N}");
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "[ApprovalRequestService] NotifyDispatchAfterCutoff {Id}", done.Id);
+            }
+        }
+
+        /// <summary>FIX-E2E-1.5 (D-163 e N4): một nguồn với GetDetail.canDecide – giao diện ẩn Duyệt / Từ chối khi false (người gửi, không có quyền cấp đang chờ).</summary>
+        public async Task<bool> CanDecideAsync(Guid? approvalId)
+        {
+            if (approvalId is not { } id || _currentActor.Actor == null)
+            {
+                return false;
+            }
+            var detail = await GetDetail(id);
+            return detail.ResponseCode == 200 && detail.Data?.CanDecide == true;
+        }
+
         private async Task NotifyExpiredAsync(ApprovalRequest r, IApprovalHandler handler, Guid businessId, string note)
         {
             try

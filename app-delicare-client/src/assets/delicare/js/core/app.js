@@ -56,7 +56,7 @@
     // MENU-5 (D-79): nhóm 1 mục cùng tên ("Việc của tôi") hiện thành 1 dòng bấm thẳng, không mở / đóng.
     const single = (g, items) => items.length === 1 && items[0].label === g;
     const gIcon = (g, icon) => (icon && U.hasIcon(icon) ? icon : U.GROUP_ICON[g] || 'clipboard'); // UI-6.53.2: biểu tượng nhóm chọn ở Cấu hình menu (ObjectMenu.IconName)
-    nav.innerHTML = list.map(({ name: g, items, icon }) => single(g, items) ? `<li class="dc-group dc-single" data-g="${esc(g)}"><a class="ai-icon" href="${APP.href(items[0].link || items[0].f.id)}" data-nav="${esc(items[0].link || items[0].f.id)}" title="${esc(g)}"><div class="menu-icon">${I(gIcon(g, icon))}</div><span class="nav-text ms-2 me-1">${esc(g)}</span>${(items[0].link || items[0].f.id) === 'wf-inbox' ? '<span class="badge badge-sm badge-secondary ms-auto" id="inboxCount"></span>' : ''}</a></li>` : `<li class="dc-group" data-g="${esc(g)}"><a class="has-arrow ai-icon" href="javascript:void(0)" aria-expanded="false"><div class="menu-icon">${I(gIcon(g, icon))}</div><span class="nav-text ms-2 me-1">${esc(g)}</span></a><ul class="mm-collapse" aria-expanded="false">${items.map(({ f, label, link }) => `<li><a href="${APP.href(link || f.id)}" data-nav="${esc(link || f.id)}" title="${esc(label)}">${esc(label)}${f.st === 'GAP' && !Store.isLive ? '<i class="gap-dot">GAP</i>' : ''}${(link || f.id) === 'wf-inbox' ? `<span class="badge badge-sm badge-secondary ms-2" id="inboxCount"></span>` : ''}</a></li>`).join('')}</ul></li>`).join('');
+    nav.innerHTML = list.map(({ name: g, items, icon, lookupStart }) => (lookupStart ? '<li class="dc-nav-label" aria-hidden="true">Tra cứu</li>' : '') + (single(g, items) ? `<li class="dc-group dc-single" data-g="${esc(g)}"><a class="ai-icon" href="${APP.href(items[0].link || items[0].f.id)}" data-nav="${esc(items[0].link || items[0].f.id)}" title="${esc(g)}"><div class="menu-icon">${I(gIcon(g, icon))}</div><span class="nav-text ms-2 me-1">${esc(g)}</span>${(items[0].link || items[0].f.id) === 'wf-inbox' ? '<span class="badge badge-sm badge-secondary ms-auto" id="inboxCount"></span>' : ''}</a></li>` : `<li class="dc-group" data-g="${esc(g)}"><a class="has-arrow ai-icon" href="javascript:void(0)" aria-expanded="false"><div class="menu-icon">${I(gIcon(g, icon))}</div><span class="nav-text ms-2 me-1">${esc(g)}</span></a><ul class="mm-collapse" aria-expanded="false">${items.map(({ f, label, link }) => `<li><a href="${APP.href(link || f.id)}" data-nav="${esc(link || f.id)}" title="${esc(label)}">${esc(label)}${f.st === 'GAP' && !Store.isLive ? '<i class="gap-dot">GAP</i>' : ''}${(link || f.id) === 'wf-inbox' ? `<span class="badge badge-sm badge-secondary ms-2" id="inboxCount"></span>` : ''}</a></li>`).join('')}</ul></li>`)).join('');
     nav.querySelectorAll('li.dc-group:not(.dc-single) > a').forEach(a => a.onclick = () => openGroup(a.parentElement, !a.nextElementSibling.classList.contains('mm-show')));
     markNav(APP.current);
     updateCounts();
@@ -75,6 +75,7 @@
   let configChecked = false, configResult = null;
   function configCheck() {
     if (configChecked) { showConfigCheck(); return; }
+    if (Store.isLive && (window.DC_HOST.user || {}).mustChangePassword) return; // FIX-E2E-1.5 (#66)
     configChecked = true;
     Store.query('ConfigCheck/Get').then(x => { configResult = x.ok && x.data; showConfigCheck(); });
   }
@@ -150,6 +151,14 @@
       if (g) g.items.push(item); else res.splice(res.length && res[0].items.some(i => i.link === 'hr-my') ? 1 : 0, 0, { name: 'Điều hành', items: [item] });
     }
     for (let k = res.length - 1; k >= 0; k--) if (!res[k].items.length) res.splice(k, 1);
+    // FIX-E2E-1.7 (D-163 j): menu lãnh đạo (có Bảng điều hành) theo việc – Điều hành / Phê duyệt / báo cáo ở trên; nhóm nghiệp vụ mà người đó CHỈ XEM
+    // (không Thêm / Sửa / Xóa / Nhập mục nào) dời xuống cuối dưới tiêu đề "Tra cứu". Chỉ đổi cách hiện – dữ liệu menu / quyền giữ nguyên.
+    if (Store.perm('dash-exec').access !== false && !isAdm) {
+      const viewOnly = g => g.items.every(i => { const p = Store.perm(i.f.id); return !p.add && !p.edit && !p.del && !p.imp; });
+      const keep = g => g.items.some(i => ['hr-my', 'dash-exec', 'wf-inbox', 'ai-agents'].includes(i.link));
+      const look = res.filter(g => !keep(g) && viewOnly(g));
+      if (look.length >= 2) { const act = res.filter(g => !look.includes(g)); res.length = 0; res.push(...act, ...look.map((g, i) => Object.assign(g, { lookupStart: i === 0 }))); }
+    }
     return res;
   }
   // Mở một nhóm menu (đóng các nhóm khác – kiểu metismenu của theme).
@@ -184,7 +193,10 @@
     }
     const cb = document.querySelector('.content-body'); if (cb) cb.style.minHeight = (innerHeight - 75) + 'px';
   }
+  // FIX-E2E-1.5 (#66): mật khẩu tạm → không đếm cảnh báo / chờ duyệt (máy chủ chặn mọi API khác; trước đây GetAlerts 403 → tự tính từ 7 bảng → 403 hàng loạt).
+  const forcedPwd = () => Store.isLive && !!((window.DC_HOST || {}).user || {}).mustChangePassword;
   function updateCounts() {
+    if (forcedPwd()) return;
     const list = APP.alerts();
     // Chế độ API có kết quả chuông: số chờ duyệt = cảnh báo APPROVAL_PENDING (đúng hộp duyệt của người đăng nhập), không cần tải bảng ApprovalRequest.
     const pendAlert = live.alerts && list.find(a => a.code === 'APPROVAL_PENDING');
@@ -192,7 +204,8 @@
     // SCB-1.2: chế độ API chưa có kết quả chuông → 0 (không tải bảng ApprovalRequest – vai trò không có quyền duyệt bị 403 ở lượt vẽ đầu).
     const n = APP.aprCount != null ? APP.aprCount : live.alerts ? (pendAlert ? pendAlert.n : 0) : Store.isLive ? 0 : Store.rows('ApprovalRequest').filter(a => ['Pending', 'InProgress'].includes(a.RequestStatus)).length;
     const c = document.getElementById('inboxCount'); if (c) { c.textContent = n; c.style.display = n ? '' : 'none'; }
-    const nc = document.getElementById('notifyCount'); if (nc) nc.textContent = live.alerts ? list.reduce((s, a) => s + (a.n || 0), 0) : list.length;
+    // FIX-E2E-1.6 #50: số trên chuông = số LOẠI cảnh báo (đã gộp theo loại, lọc theo quyền ở máy chủ); tổng mục ở chú thích.
+    const nc = document.getElementById('notifyCount'); if (nc) { nc.textContent = list.length; nc.title = live.alerts ? list.reduce((s, a) => s + (a.n || 0), 0) + ' mục trong ' + list.length + ' loại cảnh báo' : ''; }
   }
   APP.updateCounts = updateCounts;
   // ---------- RETAIL-2: đơn khách lẻ mới (anh báo 2026-11-27: đặt đơn xong trang quản trị không có thông báo, không biết xem ở đâu) ----------
@@ -247,13 +260,15 @@
     live.busy = true;
     Store.query('Common/GetAlerts', { branchId: br }).then(x => {
       live.busy = false; live.at = Date.now(); live.branch = br; live.failed = !x.ok;
-      live.alerts = x.ok ? x.list.map(a => ({ code: a.code, c: SEV_COLOR[a.severity] || 'orange', i: ALERT_ICON[a.code] || 'alert', t: a.title || a.code, s: a.detail || '', go: String(a.route || '').replace(/^#\//, ''), n: a.count || 0 })) : null;
+      const SEV_ORD = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+      live.alerts = x.ok ? [...x.list].sort((p, q) => (SEV_ORD[p.severity] ?? 1) - (SEV_ORD[q.severity] ?? 1)).map(a => ({ code: a.code, c: SEV_COLOR[a.severity] || 'orange', i: ALERT_ICON[a.code] || 'alert', t: a.title || a.code, s: a.detail || '', go: String(a.route || '').replace(/^#\//, ''), n: a.count || 0 })) : null;
       updateCounts();
       retailWatch();
       if (APP.current === 'dash-exec' && !overlayOpen() && !cycleActive) APP.refresh();
     });
   }
   APP.alerts = () => {
+    if (forcedPwd()) return [];
     if (Store.isLive) {
       pullAlerts();
       if (live.alerts) return live.alerts;
@@ -282,7 +297,8 @@
   // ---------- Màn hình chung theo schema (dùng cho chức năng chưa có màn hình chuyên biệt) ----------
   const PREF_NO = ['OrderNumber', 'ContractNumber', 'RequestNumber', 'PurchaseOrderNumber', 'ReceiptNumber', 'LotNumber', 'IssueNumber', 'CountNumber', 'PlanNumber', 'ProductionOrderNumber', 'BatchNumber', 'PackingOrderNumber', 'DeliveryNumber', 'RouteNo', 'InspectionNumber', 'CleaningBatchNumber', 'TransactionNumber', 'RequirementNo', 'RequestNo', 'ComplaintNo', 'Code', 'MetricCode', 'ChannelCode', 'BotCode', 'ItemCode', 'LicensePlate', 'VersionCode', 'UserName'];
   APP.pickCols = (t, max = 8) => {
-    const M = Store.colmeta[t]; const cand = Object.values(M).filter(m => !Store.isDeprecated(t, m.name) && !UI.hidden(t, m.name) && ['Form / Hiển thị', 'Trạng thái (badge + lọc)', 'Lookup (tham chiếu)'].includes(m.usage) && !/Note|Description|Remark|Json|Url|Instructions|Hash|Secret|Address|Email|Phone|IdempotencyKey|Correlation|External|Provider|Watermark|Changes|Specification|Condition|Latitude|Longitude|Avatar|Has$|^CompanyId$|DateOfBirth|Gender/.test(m.name));
+    const M = Store.colmeta[t]; const cand = Object.values(M).filter(m => !Store.isDeprecated(t, m.name) && !UI.hidden(t, m.name) && ['Form / Hiển thị', 'Trạng thái (badge + lọc)', 'Lookup (tham chiếu)'].includes(m.usage) && !/Note|Description|Remark|Json|Url|Instructions|Hash|Secret|Address|Email|Phone|IdempotencyKey|Correlation|External|Provider|Watermark|Changes|Specification|Condition|Latitude|Longitude|Avatar|Has$|^CompanyId$|DateOfBirth|Gender/.test(m.name)
+      && !(Store.isLive && !Store.target(t, m.name) && Store.rows(t).slice(0, 5).some(r => /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(r[m.name] || ''))))); // FIX-E2E-1.6 (#75): bỏ cột mã GUID không tham chiếu
     const out = []; const push = m => { if (m && !out.includes(m) && out.length < max) out.push(m); };
     push(cand.find(m => PREF_NO.includes(m.name)));
     push(cand.find(m => ['Name', 'FullName', 'DisplayName', 'MetricName', 'ChannelName', 'BotName', 'ItemName', 'NameVN', 'MealName', 'FileName'].includes(m.name)));
@@ -306,19 +322,25 @@
     if (mod && cards.length < 4) cards.push(UI.kpi('Sửa gần nhất', U.date(mod), '', 'edit', 'gray'));
     return cards.slice(0, 4).join('');
   };
+  const CLOSED_ST = new Set(['Terminated', 'Expired', 'Cancelled', 'Canceled', 'Closed', 'Received', 'FullyReceived', 'Completed', 'Rejected', 'Superseded', 'Obsolete', 'Delivered']); // FIX-E2E-1.8: 'Resolved' (Đã xử lý) chưa Đóng – vẫn hiện ở Còn hiệu lực
   APP.genericList = (el, f, opt = {}) => {
     const t = f.table, perm = Store.perm(f.id), sc = Store.statusCol(t);
     const rowsFn = opt.rows || (() => Store.rows(t));
     const cols = opt.cols || APP.pickCols(t);
     const stat = sc ? U.group(rowsFn(), sc) : {};
     const statusChips = sc ? Object.entries(stat).sort((a, b) => b[1].length - a[1].length) : [];
-    el.innerHTML = APP.header(f, `${perm.exp !== false ? `<button class="btn" data-act="export">${I('export')} Xuất CSV</button>` : ''}${opt.noAdd || UI.viewOnly(t) ? '' : `<button class="btn primary" data-act="add" ${perm.add === false ? 'disabled title="Tài khoản không có quyền Thêm"' : ''}>${I('plus')} Tạo mới</button>`}`) + (opt.top || '') +
+    // FIX-E2E-1.6 (D-163 f – #12, #60): chứng từ có trạng thái đóng (chấm dứt / hủy / nhận đủ…) → mặc định chip "Còn hiệu lực" (ẩn đã đóng), mới nhất lên đầu.
+    const closedIn = sc && opt.openChip !== false ? statusChips.map(([k]) => k).filter(k => CLOSED_ST.has(k)) : [];
+    const openChip = closedIn.length && closedIn.length < statusChips.length ? '__notin:' + closedIn.join('|') : '';
+    const openCount = openChip ? rowsFn().filter(r => !closedIn.includes(String(r[sc]))).length : 0;
+    el.innerHTML = APP.header(f, `${perm.exp !== false ? `<button class="btn" data-act="export">${I('export')} Xuất CSV</button>` : ''}${opt.noAdd || UI.viewOnly(t) || perm.add === false ? '' : `<button class="btn primary" data-act="add">${I('plus')} Tạo mới</button>`}`) + (opt.top || '') +
       `<div class="kpis" data-kpis>${opt.kpis !== undefined ? opt.kpis : APP.defaultKpis(t, rowsFn(), sc, statusChips)}</div>
-      <div class="card panel">${sc ? `<div class="row-flex mb"><span class="small muted">${LIVE() ? 'Lọc nhanh:' : 'Lọc nhanh ' + sc + ':'}</span><button class="chip active" data-st="">Tất cả</button>${statusChips.map(([k, v]) => `<button class="chip" data-st="${esc(k)}">${esc(UI.statusVi(t, sc, k) || '(trống)')} · ${v.length}</button>`).join('')}</div>` : ''}<div id="gt"></div></div>`;
+      <div class="card panel">${sc ? `<div class="row-flex mb"><span class="small muted">${LIVE() ? 'Lọc nhanh:' : 'Lọc nhanh ' + sc + ':'}</span>${openChip ? `<button class="chip active" data-st="${openChip}">Còn hiệu lực · ${openCount}</button>` : ''}<button class="chip ${openChip ? '' : 'active'}" data-st="">Tất cả</button>${statusChips.map(([k, v]) => `<button class="chip" data-st="${esc(k)}">${esc(UI.statusVi(t, sc, k) || '(trống)')} · ${v.length}</button>`).join('')}</div>` : ''}<div id="gt"></div></div>`;
     const fks = cols.filter(c => Store.target(t, c.k)).slice(0, 1).map(c => { const vals = [...new Set(rowsFn().map(r => r[c.k]).filter(Boolean))]; return { k: c.k, label: c.label, options: vals.map(v => ({ v, l: Store.label(Store.target(t, c.k), v) })).sort((a, b) => a.l.localeCompare(b.l)) }; });
     const ref = {}; APP._lastTbl = ref;
     const tbl = UI.table(el.querySelector('#gt'), {
-      table: t, cols, rows: rowsFn, filters: fks, pageSize: 10, onRow: id => (opt.onRow ? opt.onRow(id) : APP.openDetail(t, id, f)),
+      table: t, cols, rows: rowsFn, filters: fks, pageSize: 10, initFilter: openChip ? { [sc]: openChip } : null,
+      sort: opt.sort || (rowsFn().some(r => r.CreatedDate) ? 'CreatedDate' : null), dir: opt.sort ? (opt.dir || 1) : -1, onRow: id => (opt.onRow ? opt.onRow(id) : APP.openDetail(t, id, f)),
       actions: r => { const nx = sc && !LIVE() && APP.nextStatus(t, sc, r[sc]); return `<button class="btn xs" data-view="${r.Id}" title="Xem chi tiết">${I('eye')}</button>${UI.readOnly(t) ? '' : ` <button class="btn xs" data-edit="${r.Id}" title="Sửa" ${perm.edit === false ? 'disabled' : ''}>${I('edit')}</button>`}${nx && !opt.noTransit && !LIVE() ? ` <button class="btn xs" data-next="${r.Id}" data-to="${nx}" ${perm.edit === false ? 'disabled' : ''} title="${sc}: ${r[sc]} → ${nx}">→ ${esc(UI.statusVi(t, sc, nx))}</button>` : ''}${perm.del && !UI.readOnly(t) ? ` <button class="btn xs danger" data-del="${r.Id}" title="Xóa">${I('trash')}</button>` : ''}`; },
       after: tb => {
         tb.querySelectorAll('[data-view]').forEach(b => b.onclick = () => APP.openDetail(t, b.dataset.view, f));
@@ -398,15 +420,16 @@
   let routeSeq = 0, cycleActive = false, navErrKey = '';
   // Tải nhanh: nhớ các bảng mỗi màn đã đọc (localStorage, chỉ tên bảng) → lần sau mở màn đó gọi API TẤT CẢ một lượt
   // trước khi vẽ, thay vì vẽ → thấy thiếu bảng → tải → vẽ lại → thấy thêm bảng khóa ngoại… (tối đa 6 vòng nối đuôi).
-  const TABLES_KEY = 'dc-screen-tables';
+  // FIX-E2E-1.5: nhớ theo từng tài khoản (máy dùng chung – người sau không tải trước bảng của người trước → 403); bỏ bảng đã lỗi / không có quyền.
+  const TABLES_KEY = 'dc-screen-tables:' + (((window.DC_HOST || {}).user || {}).userId || ((window.DC_HOST || {}).user || {}).userName || '');
   let screenMemo = {};
   try { screenMemo = JSON.parse(localStorage.getItem(TABLES_KEY) || '{}') || {}; } catch (e) { screenMemo = {}; }
   let memoTimer = null;
   function rememberTables(id, tables) {
     if (!Store.isLive || !tables.length) return;
     const old = screenMemo[id] || [];
-    const merged = [...new Set([...old, ...tables])];
-    if (merged.length === old.length) return;
+    const merged = [...new Set([...old, ...tables])].filter(t => !Store.isBroken(t));
+    if (merged.length === old.length && merged.every(t => old.includes(t))) return;
     screenMemo[id] = merged;
     clearTimeout(memoTimer);
     memoTimer = setTimeout(() => { try { localStorage.setItem(TABLES_KEY, JSON.stringify(screenMemo)); } catch (e) { /* đầy bộ nhớ: bỏ qua */ } }, 500);
@@ -737,7 +760,7 @@
     document.getElementById('brandLink').onclick = () => APP.go(APP.home());
     document.getElementById('branchSelect').onclick = chooseBranch;
     // FIX-E2E-1.1 (D-163 h, #2): bản cài 0 – 1 chi nhánh → ẩn ô "Đơn vị làm việc" (không có gì để chọn; số liệu không lọc).
-    if (LIVE()) Store.query('OrganizationUnit/GetBranches').then(x => { const n = x.ok ? (Array.isArray(x.data) ? x.data : (x.data && (x.data.listItem || x.data.listData)) || x.list || []).length : 2; const el = document.getElementById('branchSelect'); if (el && n <= 1) { el.style.display = 'none'; Store.ctx.branch = null; } });
+    if (LIVE() && !forcedPwd()) Store.query('OrganizationUnit/GetBranches').then(x => { const n = x.ok ? (Array.isArray(x.data) ? x.data : (x.data && (x.data.listItem || x.data.listData)) || x.list || []).length : 2; const el = document.getElementById('branchSelect'); if (el && n <= 1) { el.style.display = 'none'; Store.ctx.branch = null; } });
     document.getElementById('notificationBtn').onclick = notifications; document.getElementById('helpBtn').onclick = help;
     document.querySelectorAll('[data-role-btn]').forEach(b => b.onclick = roleOrAccount);
     onDoc(document, 'click', e => { if (e.target.closest('[data-role]')) chooseRole(); const sr = document.getElementById('searchResults'); if (sr && !e.target.closest('.dc-search-area')) sr.classList.remove('show'); });
@@ -750,7 +773,7 @@
       e.preventDefault(); location.hash = base + href.slice(2);
     }, true);
     // T45R.8 (D-39): mật khẩu tạm → chỉ hiện hộp đổi mật khẩu bắt buộc; không vẽ màn / dò API (máy chủ trả 403 cho mọi API khác).
-    if (Store.isLive && (window.DC_HOST.user || {}).mustChangePassword) { changePassword(true); return; }
+    if (forcedPwd()) { changePassword(true); return; }
     // Chuông cảnh báo: hỏi lại mỗi 60 giây khi người dùng đứng yên trên một màn hình.
     if (Store.isLive) alertTimer = setInterval(() => { if (!document.hidden) pullAlerts(); }, ALERT_TTL);
     onDoc(window, 'hashchange', guardedRoute); guardHash = location.hash;

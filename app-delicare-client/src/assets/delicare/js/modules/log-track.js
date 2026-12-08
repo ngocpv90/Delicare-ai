@@ -114,19 +114,23 @@
       UI.modal({ title: 'Bàn giao – ' + esc(h.customerName || ''), sub: esc(h.locationName || ''), size: 'md',
         body: `<div class="form-grid"><div class="field"><label>Số suất giao *</label><input class="input" type="number" min="0" id="hvD" value="${h.plannedMeals || 0}"></div><div class="field"><label>Khách nhận *</label><input class="input" type="number" min="0" id="hvA" value="${h.plannedMeals || 0}"></div>
           <div class="field"><label>Người nhận *</label><input class="input" id="hvN" value="${esc(h.contactName || '')}" maxlength="500"></div><div class="field"><label>Điện thoại</label><input class="input" id="hvP" value="${esc(h.contactPhone || '')}" maxlength="100"></div>
-          <div class="field"><label>Nhiệt độ lúc giao (°C)</label><input class="input" type="number" step="0.1" id="hvT"></div><div class="field"><label>Ghi chú</label><input class="input" id="hvR" maxlength="2000"></div></div>
+          <div class="field"><label>Nhiệt độ lúc giao (°C)</label><input class="input" type="number" step="0.1" id="hvT"></div><div class="field" id="hvCW" hidden><label>Hành động khắc phục *</label><input class="input" id="hvC" maxlength="500" placeholder="Dưới ${U.num(h.tempMinC || 60)} °C – ghi việc đã làm (hâm lại, báo bếp…)"></div><div class="field"><label>Khay / hộp để lại</label><input class="input" type="number" min="0" step="1" id="hvK" value="${Math.round((h.plannedMeals || 0) * (h.packagingUnitsPerMeal || 0))}"><div class="small muted">Điền sẵn = suất × định mức; sửa theo số thực để lại</div></div><div class="field"><label>Ghi chú</label><input class="input" id="hvR" maxlength="2000"></div><div class="field" id="hvRjW" hidden><label>Lý do khách không nhận *</label><select class="select" id="hvRj"><option value="">— Chọn lý do —</option>${ref('ComplaintCategory').map(z => `<option value="${esc(z.code)}">${esc(z.name || z.code)}</option>`).join('')}</select><div class="small muted">Hệ thống tự lập phản ánh theo lý do này</div></div></div>
           <div class="panel-title mt">Thu khay kỳ trước</div><div class="small muted mb">Số điền sẵn = khay còn ở khách. Sửa theo số thực thu; ghi số hỏng nếu có. Để 0 khi không thu.</div>
           ${trays.length ? `<table class="table dc-table"><thead><tr><th>Loại</th><th class="num">Còn ở khách</th><th class="num">Thu về</th><th class="num">Trong đó hỏng</th></tr></thead><tbody>${trays.map((t, i) => `<tr><td>${esc(t.label || t.packagingType)}</td><td class="num">${U.num(t.atCustomer)}</td><td class="num"><input class="input" style="width:80px" type="number" min="0" max="${t.atCustomer}" data-rq="${i}" value="${t.atCustomer}"></td><td class="num"><input class="input" style="width:80px" type="number" min="0" data-dq="${i}" value="0"></td></tr>`).join('')}</tbody></table>` : '<div class="small muted">Khách không còn khay nào cần thu.</div>'}`,
         foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="hvGo">Ghi bàn giao</button>',
-        onMount: (m, close) => m.querySelector('#hvGo').onclick = () => {
+        onMount: (m, close) => { const rjw = () => { m.querySelector('#hvRjW').hidden = !(Number(m.querySelector('#hvA').value) < Number(m.querySelector('#hvD').value)); }; m.querySelector('#hvA').oninput = m.querySelector('#hvD').oninput = rjw;
+          const low = () => { const t = m.querySelector('#hvT').value; return t !== '' && Number(t) < (h.tempMinC || 60); }; m.querySelector('#hvT').oninput = () => { m.querySelector('#hvCW').hidden = !low(); }; m.querySelector('#hvGo').onclick = () => {
           const v = id => m.querySelector('#' + id).value, dq = Number(v('hvD')), aq = Number(v('hvA')), rn = v('hvN').trim(), t = v('hvT');
           if (!rn) return UI.toast('Nhập người nhận', 'err'); if (!(dq >= 0) || !(aq >= 0) || aq > dq) return UI.toast('Số khách nhận phải từ 0 đến số suất giao', 'err');
-          const form = { Id: stopId, DeliveredQuantity: dq, AcceptedQuantity: aq, ReceiverName: rn, ReceiverPhone: v('hvP'), Remark: v('hvR'), TemperatureC: t === '' ? '' : Number(t) };
+          if (aq < dq && !v('hvRj')) return UI.toast('Chọn lý do khách không nhận đủ suất', 'err');
+          if (low() && !v('hvC').trim()) return UI.toast('Nhiệt độ dưới ngưỡng – ghi hành động khắc phục', 'err');
+          const kq = v('hvK'); if (kq !== '' && !(Number(kq) >= 0)) return UI.toast('Số khay / hộp để lại phải ≥ 0', 'err');
+          const form = { Id: stopId, DeliveredQuantity: dq, AcceptedQuantity: aq, ReceiverName: rn, ReceiverPhone: v('hvP'), Remark: v('hvR'), TemperatureC: t === '' ? '' : Number(t), RejectReasonCode: aq < dq ? v('hvRj') : '', CorrectiveAction: low() ? v('hvC').trim() : '', PackagingQuantity: kq === '' ? '' : Number(kq) };
           let bad = '', k = 0;
           trays.forEach((tr, i) => { const rq = Number(m.querySelector(`[data-rq="${i}"]`).value) || 0, dm = Number(m.querySelector(`[data-dq="${i}"]`).value) || 0; if (rq < 0 || dm < 0 || dm > rq) bad = 'Số hỏng phải từ 0 đến số thu về'; if (rq > tr.atCustomer) bad = `Thu ${rq} vượt số còn ở khách (${tr.atCustomer})`; if (rq > 0) { form[`ListReturn[${k}].PackagingType`] = tr.packagingType; form[`ListReturn[${k}].ReturnedQty`] = rq; form[`ListReturn[${k}].DamagedQty`] = dm; k++; } });
           if (bad) return UI.toast(bad, 'err');
           Store.act('DeliveryStop/Deliver', { form, tables: TABLES }).then(r => { if (!r.ok) return; close(); UI.toast(esc(r.res && r.res.responseMessage || 'Đã bàn giao'), 'ok'); re(); });
-        } });
+        }; } });
     });
   }
 

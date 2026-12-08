@@ -42,7 +42,7 @@
     <div class="kpis" data-help="dash-cards">
       ${UI.kpi('Suất ăn kế hoạch', U.num(k.plannedMeals || 0), `${okOrders} đơn`, 'utensils', 'green', 'crm-order')}
       ${UI.kpi('Đơn hàng trong ngày', U.num(od.total || 0), (od.listStatus || []).map(s => s.count + ' ' + esc(String(s.statusName || s.status).toLowerCase())).join(' · ') || 'Chưa có đơn', 'clipboard', 'orange', 'crm-order')}
-      ${UI.kpi('Tiến độ sản xuất', pp.percent === null || pp.percent === undefined ? '–' : U.pct(pp.percent, 0), `${U.num(pp.donePortions || 0)} / ${U.num(pp.plannedPortions || 0)} phần`, 'factory', 'blue', 'prod-batch')}
+      ${UI.kpi('Tiến độ sản xuất', pp.percent === null || pp.percent === undefined ? '–' : U.pct(pp.percent, 0), `${U.num(pp.donePortions || 0)} / ${U.num(pp.plannedPortions || 0)} phần` + (pp.unbatchedPortions ? ` · chưa tạo mẻ ${U.num(pp.unbatchedPortions)}` : ''), 'factory', 'blue', 'prod-batch')}
       ${UI.kpi('Giao hàng hoàn tất', `${dl.delivered || 0}/${dl.total || 0}`, '', 'truck', 'purple', 'log-execution')}
       ${UI.kpi('Cảnh báo tồn kho', pad2(k.stockAlerts), k.stockAlerts ? '<span class="warn">Cần xử lý</span>' : '', 'alert', 'red', 'scm-inv-balance')}
       ${UI.kpi('QC tạm giữ / loại', pad2(k.qcHoldReject), `${qd.batchHold || 0} mẻ giữ · ${qd.batchReject || 0} mẻ loại · ${qd.lotOnHold || 0} lô tạm giữ`, 'shield', 'red', 'prod-batch')}
@@ -62,7 +62,7 @@
     </div>`;
     bindFilters(el);
     UI.table(el.querySelector('#dOrders'), {
-      pageSize: 6, toolbar: false, rows: (d.orders || []).map(o => Object.assign({ Id: o.id }, o)), onRow: id => APP.go('crm-order?id=' + id),
+      pageSize: 6, toolbar: false, pager: false /* FIX-E2E-1.6 #67: khối tóm tắt – không phân trang, "Xem tất cả" mở danh sách đủ */, rows: (d.orders || []).map(o => Object.assign({ Id: o.id }, o)), onRow: id => APP.go('crm-order?id=' + id),
       cols: [{ k: 'orderNumber', label: 'Mã đơn' }, { k: 'customerName', label: 'Khách hàng' }, { k: 'totalQuantity', label: 'Suất ăn', num: true, render: r => U.num(r.totalQuantity || 0) }, { k: 'status', label: 'Đơn hàng', render: r => UI.badge(r.status, 'Order', 'Status') },
         { k: 'x', label: 'Giao hàng', nosort: true, render: r => (r.listDelivery || []).length ? r.listDelivery.map(x => UI.badge(x.status, 'DeliveryExecution', 'Status')).join(' ') : '<span class="muted small">Chưa giao</span>' }]
     });

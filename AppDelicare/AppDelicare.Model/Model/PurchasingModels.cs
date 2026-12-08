@@ -52,6 +52,8 @@ namespace AppDelicare.Model.Model
         /// <summary>PUR-MERGE-1: đơn bổ sung cho PO gốc đã gửi NCC (số PO gốc).</summary>
         public string? SupplementOf { get; set; }
         public DateTime? ExpectedDeliveryDate { get; set; }
+        /// <summary>FIX-E2E-1.6 #22: kênh gửi theo liên hệ NCC – "Email" / "Zalo / điện thoại" / "Cần in" (hệ thống chưa tự gửi – KD-1.6).</summary>
+        public string? SendChannel { get; set; }
     }
 
     /// <summary>T15 (spec 7.2 convert-to-po): kết quả lập PO từ đề nghị mua.</summary>
@@ -82,6 +84,8 @@ namespace AppDelicare.Model.Model
         public string? SupplementOf { get; set; }
         public Guid? PendingApprovalId { get; set; }
         public string? PendingApprovalNo { get; set; }
+        /// <summary>FIX-E2E-1.5: người xem Duyệt / Từ chối được yêu cầu đang chờ.</summary>
+        public bool CanDecide { get; set; }
         /// <summary>T15.1 (D-11): tổng tiền ≥ ngưỡng GĐ duyệt → chỉ người có quyền mục "Phê duyệt › Đơn mua hàng (Giám đốc)" duyệt được.</summary>
         public bool NeedsDirectorApproval { get; set; }
         /// <summary>T15.1: mục quyền duyệt áp cho PO này: <c>scm-po</c> hoặc <c>scm-po-director</c> (MetaLink <c>#/wf-inbox?type=…</c>).</summary>

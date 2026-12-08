@@ -17,7 +17,7 @@ namespace AppDelicare.Services.Implement
 
         public static string Qty(decimal value) => value.ToString("0.####", CultureInfo.InvariantCulture);
 
-        public static string Money(decimal value) => value.ToString("#,0.##", CultureInfo.InvariantCulture);
+        public static string Money(decimal value) => value.ToString("#,0.##", CultureInfo.GetCultureInfo("vi-VN")); // FIX-E2E-1.6 #21: số kiểu Việt Nam (D-88 c)
 
         public static bool IsInactive(string? status) => string.Equals((status ?? string.Empty).Trim(), Inactive, StringComparison.OrdinalIgnoreCase);
 

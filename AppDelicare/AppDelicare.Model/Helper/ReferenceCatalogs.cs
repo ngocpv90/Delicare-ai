@@ -54,6 +54,7 @@ namespace AppDelicare.Model.Helper
             ["OrganizationUnitType"] = "Loại đơn vị",
             ["AttendanceSupplementReason"] = "Lý do bổ sung giờ chấm công",
             ["EmployeeResignReason"] = "Lý do nghỉ việc",
+            ["OrderZeroWeekReason"] = "Lý do tuần 0 suất",
             ["UserGroupBlock"] = "Khối nhóm quyền",
             ["SupplierIssueResolutionType"] = "Hướng xử lý sự cố nhà cung cấp",
             ["ChecklistArea"] = "Khu vực bộ kiểm tra ATTP",
@@ -114,6 +115,10 @@ namespace AppDelicare.Model.Helper
             string allowed = string.Join(", ", items.Select(i => $"{i.Code} – {i.Label}"));
             return (null, string.Format(ConstantHelper.Message.ReferenceValueNotInCatalog, label, v, allowed));
         }
+
+        /// <summary>Nhãn tiếng Việt của mã trong danh mục; không có → null.</summary>
+        public static string? LabelOf(ReferenceListsOptions? options, string list, string? code)
+            => code == null ? null : Items(options, list).FirstOrDefault(i => string.Equals(i.Code, code, StringComparison.OrdinalIgnoreCase))?.Label;
 
         /// <summary>Kiểm theo khóa cột trong <see cref="Columns"/> (vd. "ContractMeal.MealType").</summary>
         public static (string? Code, string? Error) CheckColumn(ReferenceListsOptions? options, string column, string? value, string? stored = null)

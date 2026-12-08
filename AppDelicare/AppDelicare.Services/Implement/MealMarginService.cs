@@ -52,7 +52,7 @@ namespace AppDelicare.Services.Implement
             var actual = (await (from o in db.ProductionOrder.AsNoTracking()
                                  join p in db.ProductionPlan.AsNoTracking() on o.ProductionPlanId equals p.Id
                                  where !o.IsDeleted && !p.IsDeleted && p.ProductionDate >= dFrom && p.ProductionDate < dTo
-                                       && db.ActualCost.Any(c => !c.IsDeleted && c.ProductionOrderId == o.Id)
+                                       && db.ActualCost.Any(c => !c.IsDeleted && c.ProductionOrderId == o.Id && (c.TotalCost ?? c.MaterialCost ?? 0m) > 0) // FIX-E2E-1.3 (#38): giá thành = 0 (chưa xuất kho) vẫn là tạm tính
                                  select new { p.ProductionDate, o.DishId }).ToListAsync())
                 .Select(x => (x.ProductionDate.Date, x.DishId)).ToHashSet();
             foreach (var r in rows.Where(r => !actual.Contains((r.Date.Date, r.DishId))))

@@ -27,8 +27,9 @@ namespace AppDelicare.Services.Implement
     /// CRUD: chỉ sửa ghi chú / thứ tự / giờ dự kiến khi chuyến + điểm còn Kế hoạch (điểm dừng sinh từ DeliveryRoute/Create).
     /// </summary>
     public partial class DeliveryStopService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper, IReferenceGuard referenceGuard
-        , IDocumentNumberService documentNumberService, IClock clock, ICurrentActor currentActor, IOptions<BusinessRulesOptions> rules, INotificationService notifications, IServiceProvider services) : IDeliveryStopService
+        , IDocumentNumberService documentNumberService, IClock clock, ICurrentActor currentActor, IOptions<BusinessRulesOptions> rules, INotificationService notifications, IServiceProvider services, IOptions<ReferenceListsOptions> referenceLists) : IDeliveryStopService
     {
+        private readonly ReferenceListsOptions _referenceLists = referenceLists.Value;
         private readonly IServiceProvider _services = services;
         private readonly INotificationService _notifications = notifications; // BOT-1.7d
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
@@ -397,6 +398,12 @@ namespace AppDelicare.Services.Implement
                 {
                     return ConstantHelper.Message.RecordNotFoundMessage;
                 }
+                // FIX-E2E-1.3 (#31): lý do khách từ chối = mã danh mục Phân loại phản ánh (Thiếu suất / Chất lượng món / Giao trễ …) – phản ánh tự sinh lấy đúng phân loại; trống (bot / agent) = Thiếu suất.
+                var (rejectReason, reasonError) = ReferenceCatalogs.CheckColumn(_referenceLists, "CustomerComplaint.CategoryCode", request.RejectReasonCode);
+                if (reasonError != null)
+                {
+                    return reasonError;
+                }
                 string? error = await RecordAsync(stop, route, actor, ctx, request.TemperatureC, request.CorrectiveAction, request.DeviceCode, null);
                 if (error != null)
                 {
@@ -454,7 +461,7 @@ namespace AppDelicare.Services.Implement
 
                 // Đơn hàng → Đã giao khi mọi đơn giao còn hiệu lực (không tính Thất bại) đã giao.
                 var order = _unitOfWork.OrderRepository.GetSingle(o => o.Id == deliveryOrder.OrderId && !o.IsDeleted);
-                if (order != null && order.Status == OrderStatus.InProduction)
+                if (order != null && DeliveryRules.DispatchableOrderStatus.Contains(order.Status))
                 {
                     bool othersOpen = await db.DeliveryOrder.AsNoTracking().AnyAsync(d => d.OrderId == order.Id && !d.IsDeleted && d.Id != deliveryOrder.Id
                         && d.Status != DeliveryOrderStatus.Delivered && d.Status != DeliveryOrderStatus.Failed && d.Status != DeliveryOrderStatus.Cancelled);
@@ -470,7 +477,7 @@ namespace AppDelicare.Services.Implement
                 if (rejected > 0 && _rules.DeliveryAutoComplaintOnRejected)
                 {
                     var complaint = await DeliveryRules.NewComplaintAsync(_unitOfWork, _documentNumberService, _rules, actor, now, deliveryOrder.CustomerId, deliveryOrder.OrderId,
-                        deliveryOrder.Id, route.Id, DeliveryCode.ComplaintSourcePod, DeliveryCode.ComplaintCategoryShortage, ComplaintSeverity.Medium,
+                        deliveryOrder.Id, route.Id, DeliveryCode.ComplaintSourcePod, reasonError == null && !string.IsNullOrWhiteSpace(rejectReason) ? rejectReason : DeliveryCode.ComplaintCategoryShortage, ComplaintSeverity.Medium,
                         $"Bàn giao {deliveryOrder.DeliveryNumber ?? deliveryOrder.DeliveryNo} (chuyến {DeliveryRules.RouteNumber(route)}): khách từ chối {DeliveryRules.Num(rejected)} / {DeliveryRules.Num(delivered)} suất"
                         + (pod.Remark == null ? string.Empty : " – " + pod.Remark));
                     ctx.Warnings.Add("Đã tạo phản ánh " + complaint.ComplaintNo + " cho số suất bị từ chối");

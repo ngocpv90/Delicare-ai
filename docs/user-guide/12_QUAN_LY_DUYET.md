@@ -110,6 +110,7 @@ updated: 2026-11-29
 | Yêu cầu không còn chờ duyệt (trạng thái: …) | Đã có người xử lý – làm mới |
 | Chỉ người gửi yêu cầu được hủy / Phải ghi lý do hủy… | |
 | Chưa cấu hình bước duyệt cho loại … | Báo IT |
+| Trang hợp đồng / đơn / PO không có nút **Duyệt / Từ chối** dù bạn có quyền duyệt | Máy chủ trả "được quyết định" theo cấp đang chờ: bạn là người gửi, đã duyệt cấp trước, hoặc chưa tới cấp của bạn → nút ẩn (FIX-E2E-1.5). Nút **Tạo mới** cũng chỉ hiện khi có quyền Thêm trên màn |
 | Không thấy nút **Duyệt** kế hoạch / thực đơn / **Khóa & áp dụng** công thức | Tài khoản không có quyền Duyệt loại đó (mục Phê duyệt tương ứng trên ma trận quyền) – nút chỉ hiện với người được duyệt |
 
 ## 7. Duyệt trên bot

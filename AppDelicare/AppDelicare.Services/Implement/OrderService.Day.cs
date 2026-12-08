@@ -5,6 +5,7 @@ using AppDelicare.Model.Helper;
 using AppDelicare.Model.Model;
 using AppDelicare.Model.Request.Custom;
 using Microsoft.EntityFrameworkCore;
+using AppDelicare.Services.Implement.CustomerChannel;
 using Serilog;
 
 namespace AppDelicare.Services.Implement
@@ -54,6 +55,9 @@ namespace AppDelicare.Services.Implement
             _ => 0,
         };
 
+        /// <summary>KD-1.0 (D-165 ③): mã nhãn Cần chú ý – yêu cầu sửa sau chốt quá hạn duyệt / bot khách từ chối sau giờ chốt.</summary>
+        public const string AttentionExpired = "APPROVAL_EXPIRED", AttentionBotRefused = "BOT_REFUSED";
+
         public async Task<IResult<OrderDayModel>> GetDay(OrderDayRequest request)
         {
             try
@@ -80,6 +84,12 @@ namespace AppDelicare.Services.Implement
                 var pending = await db.ApprovalRequest.AsNoTracking()
                     .Where(a => !a.IsDeleted && a.BusinessId != null && orderIds.Contains(a.BusinessId.Value) && (a.RequestStatus == "Pending" || a.RequestStatus == "InProgress"))
                     .Select(a => new { a.Id, a.BusinessId, a.BusinessType }).ToListAsync();
+                // KD-1.0 (D-165 ③): yêu cầu sửa sau chốt quá hạn duyệt (engine FIX-E2E-1.2 → Expired) + bot khách đã từ chối sau giờ chốt – cùng hàm cho cột Cần chú ý và thẻ việc.
+                var expired = await db.ApprovalRequest.AsNoTracking()
+                    .Where(a => !a.IsDeleted && a.BusinessId != null && orderIds.Contains(a.BusinessId.Value) && a.BusinessType == OrderStatus.ChangeAfterCutoffBusinessType && a.RequestStatus == "Expired")
+                    .Select(a => a.BusinessId!.Value).Distinct().ToListAsync();
+                var botRefused = await BotRefusalLog.OrdersAsync(db, orderIds, day.AddDays(-2));
+                var owners = await db.Customer.AsNoTracking().Where(c => customerIds.Contains(c.Id) || orders.Select(o => o.CustomerId).Contains(c.Id)).Select(c => new { c.Id, c.UserAssignId }).ToDictionaryAsync(c => c.Id, c => c.UserAssignId);
                 var forecasts = await db.Forecast.AsNoTracking()
                     .Where(f => !f.IsDeleted && f.Status == ForecastPublished && customerIds.Contains(f.CustomerId) && f.ForecastDate.Date == day)
                     .GroupBy(f => new { f.CustomerId, f.DeliveryLocationId })
@@ -109,7 +119,7 @@ namespace AppDelicare.Services.Implement
                 foreach (var group in points.GroupBy(p => p.CustomerId))
                 {
                     var first = group.First();
-                    var customer = new OrderDayCustomerModel { CustomerId = first.CustomerId, CustomerCode = first.CustomerCode, CustomerName = first.CustomerName };
+                    var customer = new OrderDayCustomerModel { CustomerId = first.CustomerId, CustomerCode = first.CustomerCode, CustomerName = first.CustomerName, UserAssignId = owners.GetValueOrDefault(first.CustomerId) };
                     foreach (var m in model.ListMealType)
                     {
                         customer.MealTotal[m] = 0m;
@@ -194,6 +204,14 @@ namespace AppDelicare.Services.Implement
                             else if (o.Status is OrderStatus.Draft or OrderStatus.Submitted)
                             {
                                 row.ListAttention.Add(new OrderDayAttentionModel { Code = "UNCONFIRMED", Label = "Chưa xác nhận", Action = locked ? null : "CONFIRM" });
+                            }
+                            if (appr == null && expired.Contains(o.Id))
+                            {
+                                row.ListAttention.Add(new OrderDayAttentionModel { Code = AttentionExpired, Label = "Hết hạn duyệt" });
+                            }
+                            if (botRefused.Contains(o.Id))
+                            {
+                                row.ListAttention.Add(new OrderDayAttentionModel { Code = AttentionBotRefused, Label = "Bot đã từ chối" });
                             }
                             if (row.Forecast is > 0 && extra == null)
                             {

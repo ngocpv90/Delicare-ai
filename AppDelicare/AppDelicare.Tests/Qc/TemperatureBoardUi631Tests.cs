@@ -59,11 +59,14 @@ namespace AppDelicare.Tests.Qc
             var types = await _factory.QueryAsync(db => db.TemperatureLog.AsNoTracking().Where(t => t.StorageZoneId == Z5).Select(t => t.MeasurementType).ToListAsync());
             types.Should().Equal("PACKING_AREA");
 
-            // 10:40: khắc phục đã ghi → khu mát Đạt; cảm biến chưa gửi lần nào → mất tín hiệu.
+            // 10:40: khắc phục đã ghi nhưng chưa có lần đo trong ngưỡng → FIX-E2E-1.4 (#44) "chờ đo lại" (vẫn tính khu ngoài ngưỡng); cảm biến chưa gửi lần nào → mất tín hiệu.
             var board = (await c.GetResultAsync($"/api/TemperatureLog/GetDayBoard?date={Day:yyyy-MM-dd}")).Ok();
             var st = Status(board);
-            (st[Z1], st[Z2], st[Z4]).Should().Be(("OK", "OK", "SILENT"));
+            (st[Z1], st[Z2], st[Z4]).Should().Be(("RECHECK", "OK", "SILENT"));
             board.GetProperty("out7dResolved").GetInt32().Should().Be(1);
+            board.GetProperty("zonesOut").GetInt32().Should().Be(1, "khu chờ đo lại vẫn là khu đang ngoài ngưỡng");
+            var z1Card = board.GetProperty("listZone").EnumerateArray().Single(z => z.GetProperty("storageZoneId").GetGuid() == Z1);
+            z1Card.GetProperty("recheckDueAt").GetDateTime().Should().Be(z1Card.GetProperty("lastAt").GetDateTime().AddMinutes(30));
 
             // Ngày sau 11:30: khu đo tay có ngưỡng chưa đo trong ca (quá 60′ đầu ca) → đến giờ chưa đo; kho khô không ngưỡng → không nhắc.
             _factory.Clock.FixedNow = Day.AddDays(1).AddHours(11).AddMinutes(30);
@@ -73,7 +76,7 @@ namespace AppDelicare.Tests.Qc
                 return Task.CompletedTask;
             });
             st = Status((await c.GetResultAsync($"/api/TemperatureLog/GetDayBoard?date={Day.AddDays(1):yyyy-MM-dd}")).Ok());
-            (st[Z1], st[Z2], st[Z5], st[Z4]).Should().Be(("DUE", "DUE", "DUE", "OK"), "cảm biến có số đo 5′ trước → hết mất tín hiệu");
+            (st[Z1], st[Z2], st[Z5], st[Z4]).Should().Be(("RECHECK", "DUE", "DUE", "OK"), "khu mát vẫn chờ đo lại; cảm biến có số đo 5′ trước → hết mất tín hiệu");
             st[Z3].Should().NotBe("DUE");
 
             // Ghi lẻ ngoài ngưỡng không khắc phục → Ngoài ngưỡng chưa khắc phục; lần đo sau đạt → đã khắc phục.

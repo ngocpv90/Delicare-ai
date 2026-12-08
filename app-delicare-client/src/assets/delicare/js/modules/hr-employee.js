@@ -34,6 +34,7 @@
       box.innerHTML = (allowEmpty ? `<div class="up-it" data-u="" style="padding:6px 8px;cursor:pointer" class="muted">${esc(placeholder)}</div>` : '') + items.map(u => `<div class="up-it" data-u="${u.id}" style="padding:6px 8px;padding-left:${8 + (k ? 0 : u.depth * 16)}px;cursor:pointer;${u.id === value ? 'font-weight:700' : ''}">${u.depth && !k ? '└ ' : ''}${esc(u.name)}</div>`).join('') || '<div class="small muted" style="padding:6px">Không có đơn vị khớp</div>';
       box.querySelectorAll('[data-u]').forEach(d => d.onmousedown = e => { e.preventDefault(); value = d.dataset.u; const u = list.find(x => x.id === value); inp.value = u ? u.name : ''; box.style.display = 'none'; onChange && onChange(value || ''); }); };
     inp.onfocus = () => { draw(''); box.style.display = 'block'; inp.select(); };
+    inp.onclick = () => { if (box.style.display === 'none') { draw(''); box.style.display = 'block'; } }; // FIX-E2E-1.6 (#64): bấm vào ô (đã có con trỏ) cũng mở danh sách
     inp.oninput = () => { draw(inp.value); box.style.display = 'block'; };
     inp.onblur = () => setTimeout(() => { box.style.display = 'none'; const u = list.find(x => x.id === value); inp.value = u ? u.name : ''; }, 150);
     return { get: () => value || '' };

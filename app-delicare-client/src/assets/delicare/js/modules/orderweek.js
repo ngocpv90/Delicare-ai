@@ -209,8 +209,8 @@
     st.data.listRow.forEach((r, ri) => r.listCell.forEach((c, di) => { if (c.locked || !c.available || (filterFn && !filterFn(ri, di))) return; out.push({ mealDate: String(c.mealDate).slice(0, 10), contractMealId: r.contractMealId, shiftId: r.shiftId || null, menuOptionNo: r.menuOptionNo || null, quantity: Number(st.qty[cellKey(ri, di)]) || 0 }); }));
     return out;
   }
-  function save(el, f, p, cells, confirm) {
-    return Store.act('Order/SaveWeek', { json: { customerId: p.customerId, deliveryLocationId: p.deliveryLocationId, weekStart: st.week, confirm, listCell: cells }, tables: ['Order', 'OrderLine', 'ApprovalRequest'], quiet: !confirm }).then(r => {
+  function save(el, f, p, cells, confirm, zeroReasonCode) {
+    return Store.act('Order/SaveWeek', { json: { customerId: p.customerId, deliveryLocationId: p.deliveryLocationId, weekStart: st.week, confirm, zeroReasonCode: zeroReasonCode || null, listCell: cells }, tables: ['Order', 'OrderLine', 'ApprovalRequest'], quiet: !confirm }).then(r => {
       if (!r.ok || !r.data) { if (!confirm) UI.toast(esc(r.message || 'Không lưu được'), 'err'); return r; }
       const bad = (r.data.listDay || []).filter(x => ['ERROR', 'APPROVAL', 'SKIPPED'].includes(x.action) && x.message);
       if (r.data.week) { st.data = r.data.week; fill(); st.dirty = false; }
@@ -240,6 +240,11 @@
     if (b('#owSaveAll')) b('#owSaveAll').onclick = () => save(el, f, p, cellsOf(), false);
     if (b('#owConfPt')) b('#owConfPt').onclick = () => {
       const cells = cellsOf(), total = cells.reduce((a, c) => a + c.quantity, 0);
+      // FIX-E2E-1.4 (#51): cả tuần 0 suất → cảnh báo + bắt chọn lý do (máy chủ kiểm lại, ghi nhật ký điểm giao).
+      if (!total) return UI.modal({ title: 'Cả tuần 0 suất', size: 'sm',
+        body: `<div class="notice warn"><div>Điểm <b>${esc(p.locationName)}</b> chưa có suất nào trong tuần – không đơn nào được tạo. Nếu khách thật sự không ăn, chọn lý do để ghi nhận; nếu chưa có số, bấm Hủy và nhập số.</div></div><div class="field mt"><label>Lý do *</label><select class="select" id="owZr"><option value="">— Chọn lý do —</option>${((Store.refList && Store.refList('OrderZeroWeekReason')) || []).map(z => `<option value="${esc(z.code)}">${esc(z.name || z.code)}</option>`).join('')}</select></div>`,
+        foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="owZrGo">Xác nhận 0 suất</button>',
+        onMount: (m, close) => m.querySelector('#owZrGo').onclick = () => { const z = m.querySelector('#owZr').value; if (!z) return UI.toast('Chọn lý do tuần 0 suất', 'err'); save(el, f, p, cells, true, z).then(r => { if (r && r.ok) close(); }); } });
       UI.confirm(`Xác nhận <b>${esc(p.locationName)}</b>: ${U.num(total)} suất cả tuần. Mỗi ngày có số → 1 đơn <b>Đã xác nhận</b>; ngày đã chốt bỏ qua.`, () => save(el, f, p, cells, true), { ok: 'Xác nhận điểm này' });
     };
     box.querySelectorAll('[data-owg]').forEach(tr => tr.onclick = () => { const k = tr.dataset.owg; st.collapsed.has(k) ? st.collapsed.delete(k) : st.collapsed.add(k); draw(el, f); });

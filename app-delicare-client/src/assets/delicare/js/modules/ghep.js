@@ -37,6 +37,8 @@
     if (/status(Name)?$/i.test(k)) return `<span class="badge gray">${esc(v)}</span>`;
     return esc(v);
   }
+  // FIX-E2E-1.6 (#27): điểm giao của chuyến – cột tiếng Việt cố định (không lộ tên trường, không lặp trạng thái).
+  const stopsHtml = rows => rows.length ? `<div class="table-wrap table-responsive"><table class="table dc-table dt"><thead><tr><th class="num">Thứ tự</th><th>Khách hàng</th><th>Điểm giao</th><th>Trạng thái</th></tr></thead><tbody>${rows.map((s, i) => `<tr><td class="num">${s.sequenceNo || i + 1}</td><td>${esc(s.customerName || '')}</td><td>${esc(s.locationName || '')}${s.address ? `<div class="small muted">${esc(s.address)}</div>` : ''}</td><td>${esc(s.statusName || UI.statusVi('DeliveryStop', 'StopStatus', s.stopStatus) || '')}</td></tr>`).join('')}</tbody></table></div>` : '<div class="muted small">Chuyến chưa có điểm giao</div>';
   function listHtml(rows, max) {
     if (!rows.length) return '<div class="muted small">Không có dòng nào</div>';
     if (typeof rows[0] !== 'object' || rows[0] === null) return rows.map(x => `<div class="small" style="padding:3px 0">• ${esc(x)}</div>`).join('');
@@ -529,7 +531,7 @@
         ? `hệ thống đang tạm nhận bạn là <b>${esc((d.employeeCode || '') + ' ' + (d.employeeName || ''))}</b> theo mã / SĐT; nhờ phòng Nhân sự gắn chính thức (màn Nhân viên › Đối chiếu tài khoản) để không bị mất khi đổi mã, SĐT hoặc tên đăng nhập.`
         : 'chưa chấm công, lập đơn nghỉ / đổi ca hay nhận ca qua bot được. Liên hệ phòng Nhân sự để gắn tài khoản với hồ sơ nhân viên (màn Nhân viên › Đối chiếu tài khoản).'}</div></div>`;
     });
-    fill(el, 'myRoute', 'DeliveryRoute/GetMine', null, x => { const lr = (x.data && x.data.listRoute) || []; return lr.length ? lr.map(r => `<div class="mb"><div class="spread"><b>${esc((r.route && (r.route.routeNo || r.route.routeNumber)) || '')} · ${esc(r.licensePlate || '')}</b><span class="badge gray">${esc(r.statusName || '')}</span></div><div class="small muted">${U.num(r.loadMeals || 0)} suất${r.departureTemperatureC !== null && r.departureTemperatureC !== undefined ? ' · xuất phát ' + U.num(r.departureTemperatureC, 1) + ' °C' : ''}</div>${listHtml(r.listStop || [], 6)}</div>`).join('') + `<a class="btn sm primary" href="#/log-execution?mode=driver">Mở chuyến – bàn giao tại điểm →</a>` : ''; }, 'Hôm nay không có chuyến giao nào của bạn');
+    fill(el, 'myRoute', 'DeliveryRoute/GetMine', null, x => { const lr = (x.data && x.data.listRoute) || []; return lr.length ? lr.map(r => `<div class="mb"><div class="spread"><b>${esc((r.route && (r.route.routeNo || r.route.routeNumber)) || '')} · ${esc(r.licensePlate || '')}</b><span class="badge gray">${esc(r.statusName || '')}</span></div><div class="small muted">${U.num(r.loadMeals || 0)} suất${r.departureTemperatureC !== null && r.departureTemperatureC !== undefined ? ' · xuất phát ' + U.num(r.departureTemperatureC, 1) + ' °C' : ''}</div>${stopsHtml(r.listStop || [])}</div>`).join('') + `<a class="btn sm primary" href="#/log-execution?mode=driver">Mở chuyến – bàn giao tại điểm →</a>` : ''; }, 'Hôm nay không có chuyến giao nào của bạn');
     const tg = () => UI.telegramBox(el);
     tg();
     el.querySelector('#myTgNew').onclick = () => Store.act('TelegramLink/CreateCode', {}).then(r => { if (r.ok && !r.demo) showTelegramCode(r.data); });

@@ -211,7 +211,10 @@ namespace AppDelicare.WebApi.Security
                 result[cls] = [.. tables.Select(ScreenOfTable).OfType<string>().Where(s => s != own).Distinct().OrderBy(s => s, StringComparer.Ordinal)];
             }
             // Quan hệ 2 bậc qua chứng từ trung gian (quét theo vai trò trên DB dev): Kiểm tra khay hộp thu hồi → phiếu thu hồi → phiếu giao.
-            foreach (var (cls, extra) in new (string, string[])[] { ("DeliveryOrder", ["log-return-inspection"]), ("MaterialReservation", ["scm-issue"]) })
+            foreach (var (cls, extra) in new (string, string[])[] { ("DeliveryOrder", ["log-return-inspection"]), ("MaterialReservation", ["scm-issue"]),
+                // FIX-E2E-1.5 (#61, #71, #76 – quét 403 theo vai trò): tên người đề nghị / phụ trách kiểm kê; kế hoạch của mẻ (OPS-MNT xem mẻ).
+                ("Employee", ["scm-pr", "scm-stockcount"]), ("ProductionPlan", ["prod-batch"]),
+                ("Position", ["log-route"]) }) // FIX-E2E-1.6 (#25): ô Tài xế lọc theo chức vụ
             {
                 result[cls] = [.. (result.TryGetValue(cls, out var cur) ? cur : []).Concat(extra).Distinct().OrderBy(s => s, StringComparer.Ordinal)];
             }
@@ -228,6 +231,7 @@ namespace AppDelicare.WebApi.Security
         {
             ["Dashboard"] = "dash-exec",
             ["BillingStatement"] = "crm-billing", // BIZ-3.2
+            ["MyTask"] = "hr-my", // KD-1.0 (D-165 b): nguồn việc Việc của tôi
         };
 
         public void Apply(ControllerModel controller)

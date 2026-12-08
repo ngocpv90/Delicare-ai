@@ -198,7 +198,7 @@ namespace AppDelicare.Tests.Purchasing
             // Người có quyền: thấy (tiêu đề có số PO + NCC), duyệt → Approved + ApprovalDecision.
             using var approver = _factory.CreateAuthorizedClient(await UserAsync(withApprove: true));
             var pending = (await approver.GetResultAsync("/api/ApprovalRequest/GetMyPending?type=scm-po")).ListData.EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == request.Id);
-            pending.GetProperty("title").GetString().Should().Contain(poA.PurchaseOrderNumber!).And.Contain("NCC A PUR2").And.Contain("2,150,000");
+            pending.GetProperty("title").GetString().Should().Contain(poA.PurchaseOrderNumber!).And.Contain("NCC A PUR2").And.Contain("2.150.000");
             (await approver.PostFormAsync("/api/PurchaseOrder/Approve", ("Id", poA.Id), ("Note", "Đồng ý"))).Ok();
             (await PoOfAsync(s.SupplierA, s.Request)).Status.Should().Be("Approved");
             var decision = await _factory.QueryAsync(db => db.ApprovalDecision.AsNoTracking().SingleAsync(d => d.ApprovalRequestId == request.Id));
@@ -378,6 +378,9 @@ namespace AppDelicare.Tests.Purchasing
             (await admin.PostFormAsync("/api/PurchaseOrder/Insert", ("SupplierId", s.SupplierB), ("OrderDate", Today), ("Status", "Approved"), ("TotalAmount", 1m), ("Note", "[DEMO] PO tay PUR4"))).Ok();
             var manual = await _factory.QueryAsync(db => db.PurchaseOrder.AsNoTracking().SingleAsync(p => p.Note == "[DEMO] PO tay PUR4"));
             manual.Status.Should().Be("Draft");
+            // FIX-E2E-1.6 #60: ngày giao dự kiến trước ngày đặt → chặn (thêm mới và sửa).
+            (await admin.PostFormAsync("/api/PurchaseOrder/Insert", ("SupplierId", s.SupplierB), ("OrderDate", Today), ("ExpectedDeliveryDate", Today.AddDays(-3)), ("Note", "[DEMO] PO lùi ngày PUR4"))).Fail("Ngày giao dự kiến không được trước ngày đặt hàng");
+            (await admin.PutFormAsync("/api/PurchaseOrder/Update", ("Id", manual.Id), ("SupplierId", s.SupplierB), ("OrderDate", Today), ("ExpectedDeliveryDate", Today.AddDays(-1)))).Fail("Ngày giao dự kiến không được trước ngày đặt hàng");
             manual.TotalAmount.Should().Be(0);
             manual.PurchaseOrderNumber.Should().MatchRegex(@"^PO-261220-\d{4}$");
             (await admin.PutFormAsync("/api/PurchaseOrder/Update", ("Id", poA.Id), ("SupplierId", s.SupplierA), ("OrderDate", Today), ("Note", "x"))).Fail("Nháp");

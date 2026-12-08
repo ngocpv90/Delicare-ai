@@ -66,12 +66,14 @@ namespace AppDelicare.Services.Implement
                 var unsent = await (from po in db.PurchaseOrder.AsNoTracking()
                                     join s in db.Supplier.AsNoTracking() on po.SupplierId equals s.Id
                                     where !po.IsDeleted && (po.Status == PurchaseOrderStatus.Draft || po.Status == PurchaseOrderStatus.PendingApproval || po.Status == PurchaseOrderStatus.Approved)
-                                    select new { po.Id, No = po.PurchaseOrderNumber ?? po.PONo, po.SupplierId, SupplierName = s.Name, po.Status, po.TotalAmount, po.Note, po.PurchaseRequestId, po.OrderDate }).ToListAsync();
+                                    select new { po.Id, No = po.PurchaseOrderNumber ?? po.PONo, po.SupplierId, SupplierName = s.Name, po.Status, po.TotalAmount, po.Note, po.PurchaseRequestId, po.OrderDate, Expected = po.ExpectedDeliveryDate ?? po.ExpectedDate, s.Email, Phone = s.ContactPhone ?? s.Phone }).ToListAsync();
                 model.ListUnsent = [.. unsent.Select(u => new PurchaseOrderBriefModel
                 {
                     Id = u.Id, PurchaseOrderNumber = u.No, SupplierId = u.SupplierId, SupplierName = u.SupplierName, Status = u.Status, StatusName = PurchaseOrderStatus.Label(u.Status), TotalAmount = u.TotalAmount ?? 0m,
                     Source = u.PurchaseRequestId != null ? "Tự lập / từ đề nghị" : "Lập tay", AutoApproved = (u.Note ?? string.Empty).Contains("tự duyệt", StringComparison.OrdinalIgnoreCase) || (u.Note ?? string.Empty).Contains("Hệ thống tự", StringComparison.OrdinalIgnoreCase),
-                }).OrderBy(u => u.SupplierName)];
+                    // FIX-E2E-1.6 #22: ngày cần hàng (nhóm / đánh dấu quá hạn ở giao diện) + kênh gửi theo liên hệ NCC.
+                    ExpectedDeliveryDate = u.Expected, SendChannel = !string.IsNullOrWhiteSpace(u.Email) ? "Email" : !string.IsNullOrWhiteSpace(u.Phone) ? "Zalo / điện thoại" : "Cần in",
+                }).OrderBy(u => u.ExpectedDeliveryDate ?? DateTime.MaxValue).ThenBy(u => u.SupplierName)];
                 model.NeedPickCount = model.ListLine.Count;
                 model.ToSendCount = model.ListUnsent.Count(u => u.Status == PurchaseOrderStatus.Approved);
                 model.PendingApprovalCount = model.ListUnsent.Count(u => u.Status == PurchaseOrderStatus.PendingApproval);

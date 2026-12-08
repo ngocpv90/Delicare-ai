@@ -33,7 +33,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kinh doanh › Đăng ký suất tuần | `crm-order-week` | S | Q (IX) | Q (IX) | — |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | S | Q (IX) | Q (IX) | X |
 | Kinh doanh › Dự báo suất ăn | `crm-forecast` | S | Q (IX) | Q (IX) | — |
-| Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | X | S | S | X |
+| Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | X | X | X | X |
 | Kinh doanh › Phản ánh khách hàng | `log-complaint` | X | X | S | S |
 | Kế toán › Bảng kê thanh toán | `crm-billing` | X (IX) | X (IX) | Q (IX) | — |
 | Bán lẻ › Đơn khách lẻ | `sal-retail-order` | S (IX) | — | Q (IX) | S (IX) |
@@ -95,7 +95,7 @@ Mặc định nhóm KD **không có quyền duyệt** (lệch suất, sửa đơ
   - Mã `KHB-…` / `KHC-…` máy chủ tự sinh. Dữ liệu cũ có Ngành / Nguồn… ngoài danh mục: form hiện "(giá trị cũ)", lưu lại không đổi thì giữ; muốn đổi thì chọn trong danh mục.
 - **Sửa khách hàng:** nút **Sửa** – cùng form, loại khách giữ nguyên (không có bước chọn loại, không có khối điểm giao – thêm điểm giao ở `crm-location` / tab Điểm giao).
   - Loại khách **khóa sau khi lưu**; khách chưa có hợp đồng / đơn mới đổi loại được (cấp mã mới). Khách đã có hợp đồng / đơn → ngừng hoạt động và tạo khách mới.
-- Danh sách: Mã, Khách hàng, Loại, Chi nhánh phục vụ, Hợp đồng hiệu lực, số điểm giao, Suất TB/ngày, Trạng thái. Lọc theo **Đơn vị làm việc**.
+- Danh sách: Mã, Khách hàng, Loại, Chi nhánh phục vụ, **Hợp đồng** (hợp đồng Hiệu lực trước, Chờ duyệt / Nháp kèm nhãn; không hiện hợp đồng đã hết hạn / chấm dứt – FIX-E2E-1.6), số điểm giao, Suất TB/ngày, Trạng thái. Lọc theo **Đơn vị làm việc**.
 - Đầu danh sách: 4 thẻ **Tổng khách hàng**, **Đang hoạt động** (kèm "/ tổng · %"), **Hợp đồng hiệu lực** (bấm mở danh sách hợp đồng), **Suất TB/ngày (7 ngày)** = tổng suất đơn Đã giao / Đã đối soát 7 ngày đã qua ÷ 7 – tính theo đơn vị làm việc.
 - **Bấm một dòng → màn Hồ sơ khách hàng 360 (cả trang)** – ← về danh sách: phần đầu (chữ viết tắt, tên, mã, loại, trạng thái, ngành, chi nhánh, NV phụ trách, địa chỉ, điện thoại, MST / CCCD) + nút **Sửa**, **Tạo đơn**, **Ghi phản ánh**, ⋯ (**Tạo hợp đồng**, **In hồ sơ**, **Ngừng hoạt động**) theo quyền; 4 thẻ chỉ số; các tab **Tổng quan** (khối *Cần chú ý*: hợp đồng còn ≤ 30 ngày, phản ánh quá hạn, khay thất thoát vượt ngưỡng, chưa chốt đơn ngày mai sau 19:00, thiếu điểm giao / liên hệ chính · Thông tin khách hàng · Điểm giao và liên hệ · Hợp đồng hiện hành · biểu đồ Suất đặt – giao – nhận 30 ngày · Đơn hàng gần đây), **Hợp đồng và giá**, **Đơn hàng** (lọc ngày ăn từ – đến, trạng thái), **Giao nhận**, **Đối soát**, **Khay hộp**, **Phản ánh**, **Dự báo và thực đơn**, **Tài liệu** (tải lên ≤ 20 MB), **Lịch sử** (+ Liên quan). Tab chỉ hiện khi tài khoản có quyền xem màn tương ứng; bấm dòng trong tab để mở chứng từ.
 - **Tab Tổng quan (UI-2R, D-69):** hai cột – **trái 1/3 "Thông tin khách hàng"**: người liên hệ chính (+ chức vụ) · điện thoại liên hệ + tổng đài · email · địa chỉ · NV phụ trách · chi nhánh phục vụ; nhóm **Pháp lý** (mở sẵn; khách cá nhân: ngày sinh / CCCD chỉ người có quyền Sửa hồ sơ khách mới thấy – có biểu tượng khóa), **Phân loại**, **Ghi chú**, **Hệ thống** (tạo / cập nhật lúc, bởi). **Phải 2/3**: Cần chú ý → **Điểm giao và liên hệ** (suất/ngày từng điểm = TB 30 ngày; nút + Điểm giao, + Liên hệ) cạnh **Hợp đồng hiện hành** (còn N ngày, điều khoản thanh toán, đơn giá theo loại suất, Xem / Gia hạn) → **Suất đặt – giao – nhận 30 ngày** (kèm chênh đặt – nhận trung bình) → **Đơn hàng gần đây** (số đơn, ngày ăn, suất, thành tiền, trạng thái; lọc trạng thái, Xem tất cả).
@@ -127,6 +127,8 @@ Mặc định nhóm KD **không có quyền duyệt** (lệch suất, sửa đơ
 
 **Xem chi tiết:** tab **Loại suất & đơn giá** (khách, trạng thái, yêu cầu duyệt đang chờ, số đơn đang mở, cảnh báo). Chỉ **Chỉnh sửa** được khi Nháp.
 
+**Danh sách hợp đồng (FIX-E2E-1.6):** 4 thẻ **Đang hiệu lực · Sắp hết hạn 30 ngày · Chờ duyệt · Nháp**; mặc định chỉ hiện hợp đồng còn hiệu lực (Hiệu lực / Chờ duyệt / Nháp), mới nhất lên đầu; ngày Bắt đầu / Kết thúc dạng dd/MM/yyyy; khách đã xóa hiện **(đã xóa)**.
+
 **Trang chi tiết hợp đồng (UI-6):** bấm 1 dòng hợp đồng (ở danh sách hoặc hồ sơ khách 360) → **trang riêng** `#/crm-contract-detail?id=…` thay ngăn trượt (chế độ DEMO vẫn ngăn trượt). Phần đầu: số hợp đồng + trạng thái + "Chờ duyệt …" / "Còn N ngày"; thanh bước **Nháp → Chờ duyệt → Hiệu lực → Hết hạn** (Chấm dứt tô đỏ); nút theo trạng thái – **Gửi duyệt**, **Sửa** (Nháp), **Duyệt / Từ chối** (Chờ duyệt), ⋯ **Thanh lý hợp đồng** (Hiệu lực), **Mở màn Phê duyệt**, **Hồ sơ khách hàng** – đúng các thao tác như ở danh sách. 4 thẻ: **Giá trị hợp đồng**, **Còn hiệu lực** (ngày), **Đơn hàng** (chưa giao · suất 30 ngày), **Đã đối soát** (Σ tiền chốt). Tab **Tổng quan** (thông tin · loại suất & đơn giá · cách tính tiền đối soát – đổi được khi có quyền Sửa) · **Đơn hàng** (20 đơn gần nhất) · **Duyệt** (khi đã gửi duyệt: các cấp, cảnh báo) · **Chứng từ liên quan** · **Tài liệu** · **Lịch sử**.
 
 **Thanh lý:** dòng Hiệu lực có **Thanh lý** → nhập **Lý do thanh lý*** → **Thanh lý** → **Chấm dứt**.
@@ -140,7 +142,7 @@ Mặc định nhóm KD **không có quyền duyệt** (lệch suất, sửa đơ
 **Chọn tuần:** ◀ ▶ đổi tuần, **Tuần sau** về tuần mặc định (thứ Hai tuần sau → Chủ nhật).
 
 **3 bước:**
-1. **Tạo gợi ý tuần này** – hệ thống lấy **trung bình suất thực nhận cùng thứ 4 tuần gần nhất** (làm tròn lên; thực nhận = suất tính tiền trong đối soát → suất khách nhận khi bàn giao → số đặt đã chốt; tuần khách nghỉ không tính) ghi vào ô **Nháp**. Ô người đã sửa và ô khách đã đăng ký giữ nguyên. Muốn tạo lại cho riêng một khách: nút **⋯** ở cột Tổng của dòng khách.
+1. **Tạo gợi ý tuần này** – hệ thống lấy **trung bình suất thực nhận cùng thứ 4 tuần gần nhất** (làm tròn lên; thực nhận = suất tính tiền trong đối soát → suất khách nhận khi bàn giao → số đặt đã chốt; tuần khách nghỉ không tính) ghi vào ô **Nháp**. Ô người đã sửa và ô khách đã đăng ký giữ nguyên. Muốn tạo lại cho riêng một khách: nút **⋯** ở cột Tổng của dòng khách. Xong luôn có thông báo **Đã tạo N ô Nháp · M ô thiếu dữ liệu** (không có suất thực nhận 4 tuần cùng thứ); 0 ô thì hiện hộp giải thích lý do (FIX-E2E-1.6).
 2. **Sửa ô cần** (nghỉ lễ, tăng ca, khách mới): gõ số → **Enter** hoặc rời ô = lưu bản Nháp. Xóa trống ô = bỏ bản Nháp của ô.
 3. **Công bố tuần này** – mọi ô Nháp của tuần → **Đã công bố** (số cũ cùng ô bị thay thế). Ô khách đã đăng ký không công bố; ô thiếu dữ liệu để trống.
 
@@ -192,6 +194,7 @@ Số suất hằng tuần nhập ở **Đăng ký suất tuần** (4.5b). Màn n
 - Cột **Sáng · Trưa · Tối · Đêm** (chỉ buổi có trong hợp đồng) – rê chuột lên ô để xem chia theo lựa chọn; **Tổng**; **Tiến độ** 5 chấm Đã xác nhận → Đã chốt → Đang nấu → Đã giao → Đã đối soát (Nháp / khách gửi hiện chữ cam *Chưa xác nhận*; đơn hủy gạch ngang); **Cần chú ý**.
 - Dưới tên điểm ghi nguồn: *Từ đăng ký suất tuần · DH-…* hoặc *Đơn phát sinh · DH-… · lý do*. Một điểm có đơn tuần + đơn phát sinh → mỗi đơn một dòng. Cuối bảng: **Tổng ngày**.
 - **Cần chú ý** (hệ thống tự tính): *Chưa có số* (sau 18:00 thêm "đã nhắc") → nút **Nhập số** mở Đăng ký suất tuần đúng điểm / tuần; *Chưa xác nhận* → nút **Xác nhận**; *Lệch số / Sửa sau chốt – chờ duyệt* → nút **Duyệt** (người có quyền duyệt KD; mở trang đơn, tab Duyệt); *Lệch ±N% dự báo*; *Đơn phát sinh* (nhãn xanh, không tính vào cần xử lý). Sau giờ chốt điểm chưa có số ghi *Không có đơn (đã chốt)*.
+- **Nhãn mới (KD-1.0, D-165 ③):** *Hết hạn duyệt* – yêu cầu sửa sau chốt không được duyệt kịp (giao theo số đã chốt, báo lại khách); *Bot đã từ chối* (đỏ) – khách nhắn bot Zalo đổi / xác nhận số sau giờ chốt, bot đã trả lời “Đã quá thời gian thay đổi” → KD gọi khách. Các nhãn này cũng là **thẻ việc** trong **Việc của tôi** của KD phụ trách khách (cùng cách tính – chỉ khách mình phụ trách).
 - Tab **Tất cả · Cần xử lý · Đơn phát sinh · Đã hủy**; ô tìm khách / điểm giao / số đơn; **Xuất Excel** (tệp CSV đúng bảng đang xem).
 - **Bấm một dòng có đơn** → trang chi tiết đơn (dưới). Sửa số trước giờ chốt làm ở Đăng ký suất tuần; sau giờ chốt dùng "Yêu cầu sửa sau chốt" trong trang chi tiết.
 - **⋯ › Chốt đơn theo ngày** (chỉ người có quyền Sửa + quyền duyệt KD): chốt tay khi cần – job 20:00 vẫn là chính.
@@ -253,6 +256,7 @@ Cột **Cả tuần** + nút **Nhập** (mở điểm đó ở tab sau); dòng *
 | **Lấy số dự báo** | Điền buổi còn trống bằng dự báo đã công bố; chia các lựa chọn theo tỉ lệ suất đặt 4 tuần gần nhất (chưa có lịch sử → dồn vào lựa chọn 1) – chưa lưu |
 | **In phiếu** | Tải phiếu Excel của điểm này |
 | **Xác nhận điểm này** | Lưu cả tuần của điểm → mỗi ngày có số thành đơn **Đã xác nhận** (cảnh báo lệch dự báo nếu có) |
+| **Xác nhận điểm này** khi cả tuần **0 suất** (FIX-E2E-1.4) | Hiện hộp **Cả tuần 0 suất** – bắt chọn lý do (Khách nghỉ cả tuần · Nghỉ lễ / Tết · Hợp đồng tạm dừng · Điểm giao ngừng nhận · Khác). Không tạo đơn; lý do ghi vào lịch sử điểm giao. Chưa có số thì bấm **Hủy** và nhập số. Lưu nháp 0 suất không hỏi |
 
 **Tab Lịch sử:** theo điểm giao – từng đơn trong tuần: tạo đơn, thêm / sửa dòng (số trước → sau), gửi, xác nhận, chốt; ai làm, lúc nào.
 
@@ -364,5 +368,6 @@ Tạo / sửa đơn chỉ làm trên web.
 
 - **Bán lẻ › Sản phẩm bán lẻ** → **Thêm ảnh / Đổi ảnh** trên dòng sản phẩm (quyền Sửa): chọn ảnh **jpg / png ≤ 2 MB** → ảnh hiện ở danh sách và trên **trang khách lẻ** (thay biểu tượng). Sản phẩm **Ngừng bán** thì ảnh không còn trên trang khách.
 - **Trạng thái Hết hạn (FIX-E2E-1.2):** đơn **Mới** mà quá ngày nhận vẫn chưa xác nhận → hệ thống tự chuyển **Hết hạn** (mỗi giờ). Đơn Hết hạn không tính doanh thu, không xếp tuyến giao, không đổi trạng thái được nữa; lọc bằng nút **Hết hạn** trên danh sách. Khách vẫn cần → lập đơn mới.
+- **Giao sớm và thu tiền mặt (FIX-E2E-1.4):** chuyển **Đang giao** / **Hoàn thành** khi chưa tới ngày nhận → hệ thống hỏi **"Đã gọi khách đồng ý giao sớm?"**; đồng ý thì ghi vào ghi chú đơn. Đơn thu tiền khi nhận (không chuyển khoản) chưa thanh toán → bấm **Hoàn thành** phải xác nhận **"Đã thu đủ N đ"**; ghi chú đơn lưu người thu và giờ thu. Máy chủ chặn nếu thiếu xác nhận (kể cả gọi qua bot / API).
 - **Bán lẻ › Đơn khách lẻ** → **Doanh thu**: chọn khoảng **ngày nhận** (tối đa 92 ngày) → Doanh thu (đơn **Hoàn tất**, gồm phí giao), Đang xử lý (Mới / Đã xác nhận / Đang giao – chưa tính doanh thu), Giá trị trung bình / đơn, Đơn hủy (% số đơn); biểu đồ theo ngày; bảng **theo món** (số lượng), **theo bữa**, **theo kênh**, **theo thanh toán**.
 - Chưa làm (cần anh quyết): thanh toán trực tuyến (chọn cổng thanh toán), đưa đơn lẻ vào kế hoạch sản xuất / tính nguyên liệu (cần nối sản phẩm bán lẻ ↔ món – GAP-RETAIL-01), đồng bộ AMIS (chờ ACC-7), OTP / quên mật khẩu (cần cổng SMS / Zalo ZNS).

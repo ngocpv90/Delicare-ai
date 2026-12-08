@@ -23,6 +23,8 @@ namespace AppDelicare.Model.Model
         public int ActiveCount { get; set; }
         public int PendingOrders { get; set; }
         public int PendingCustomers { get; set; }
+        /// <summary>FIX-E2E-1.3 (#32): đơn chưa tới ngày ăn (tách khỏi chờ đối soát).</summary>
+        public int UpcomingOrders { get; set; }
         public decimal DeviationPct { get; set; }
         public List<BillingPendingOrderGroupModel> ListPendingGroup { get; set; } = [];
     }
@@ -42,6 +44,8 @@ namespace AppDelicare.Model.Model
         public decimal GrandTotal { get; set; }
         public int PendingOrders { get; set; }
         public int CompensationOrders { get; set; }
+        /// <summary>FIX-E2E-1.3 (#32): đơn chưa tới ngày ăn.</summary>
+        public int UpcomingOrders { get; set; }
         public string Status { get; set; } = "NONE";
         public decimal? PreviousMealAmount { get; set; }
         public decimal? ChangePct { get; set; }

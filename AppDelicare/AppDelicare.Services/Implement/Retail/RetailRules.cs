@@ -40,6 +40,13 @@ namespace AppDelicare.Services.Implement.Retail
         [GeneratedRegex(@"^0(3|5|7|8|9)\d{8}$")]
         private static partial Regex Phone();
 
+        /// <summary>FIX-E2E-1.4: nối 1 dòng vào ghi chú đơn (RetailOrder.Note ≤ 1000 ký tự – giữ phần cuối mới nhất).</summary>
+        public static string AppendNote(string? note, string line)
+        {
+            string t = string.IsNullOrWhiteSpace(note) ? line : note.TrimEnd() + "\n" + line;
+            return t.Length > 1000 ? t[^1000..] : t;
+        }
+
         public static string? Clean(string? s, int max)
         {
             if (string.IsNullOrWhiteSpace(s))
