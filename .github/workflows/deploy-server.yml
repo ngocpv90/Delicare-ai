@@ -9,20 +9,14 @@
 #   Variables: DEPLOY_PATH            thư mục repo trên server (nơi có docker-compose.yml + .env)
 #              DEPLOY_SSH_PORT        (tuỳ chọn) cổng SSH, mặc định 22
 #
-# Có migration mới (DB/migrations) → lần push tự động DỪNG, server giữ bản cũ. Chạy tay: Actions → deploy-server → Run workflow,
-# đánh dấu "Cho phép chạy migration" (db-sync backup DB trước khi chạy).
+# Migration mới (DB/migrations) tự chạy trong lần deploy (mỗi file 1 lần, db-sync backup DB trước).
 name: deploy-server
 on:
   push:
     branches: [product]
     paths-ignore:
       - "**/*.md"            # chỉ sửa tài liệu thì không cần build lại (docs/reference/*.sql vẫn kích hoạt – db-sync dùng)
-  workflow_dispatch:
-    inputs:
-      allow_migrate:
-        description: "Cho phép chạy migration mới (DB_AUTO_MIGRATE=1, db-sync backup DB trước)"
-        type: boolean
-        default: false
+  workflow_dispatch:         # chạy lại tay khi cần (Actions → deploy-server → Run workflow)
 
 # Mỗi lúc chỉ 1 lần deploy; lần mới đến sau thì chờ (không huỷ lần đang build dở).
 concurrency:
@@ -78,11 +72,10 @@ jobs:
           USER: ${{ secrets.DEPLOY_SSH_USER || vars.DEPLOY_SSH_USER }}
           PORT: ${{ vars.DEPLOY_SSH_PORT || secrets.DEPLOY_SSH_PORT || '22' }}
           DEPLOY_PATH: ${{ vars.DEPLOY_PATH || secrets.DEPLOY_PATH }}
-          ALLOW_MIGRATE: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_migrate && '1' || '0' }}
         run: |
           set -euo pipefail
           ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes -o ServerAliveInterval=30 "$USER@$HOST" \
-            "bash -s -- '$DEPLOY_PATH' product '$ALLOW_MIGRATE'" < deploy/ci/deploy-server.sh
+            "bash -s -- '$DEPLOY_PATH' product" < deploy/ci/deploy-server.sh
 
       - name: Xoá khóa SSH
         if: always()

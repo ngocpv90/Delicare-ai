@@ -1,19 +1,18 @@
 #!/usr/bin/env bash
 # CICD-1: cập nhật server dev / test – GitHub Actions (.github/workflows/deploy-server.yml) gửi script này qua SSH:
-#   ssh user@server 'bash -s -- <thư mục repo> <nhánh> <cho phép migrate 0|1>' < deploy/ci/deploy-server.sh
+#   ssh user@server 'bash -s -- <thư mục repo> <nhánh>' < deploy/ci/deploy-server.sh
 # Làm đúng việc anh vẫn làm tay: git pull nhánh + docker compose up -d --build (docker-compose.yml gốc, .env gốc trên server).
 #
 # An toàn:
 #   - Repo trên server có sửa tay (tệp đã theo dõi) → DỪNG, không ghi đè.
 #   - Chỉ tiến nhanh (fast-forward). Lịch sử lệch → DỪNG.
-#   - Có migration MỚI trong DB/migrations mà chưa cho phép → DỪNG TRƯỚC khi đổi code (server giữ nguyên bản đang chạy).
-#     Cho phép = chạy tay workflow, đánh dấu "Cho phép chạy migration" → DB_AUTO_MIGRATE=1 (db-sync tự backup trước, DB_BACKUP_BEFORE_MIGRATE=1).
+#   - Migration: luôn DB_AUTO_MIGRATE=1 – db-sync chỉ chạy file chưa chạy (mỗi file 1 lần, ghi nhận DelicareMigration:<file>),
+#     backup DB trước khi chạy (DB_BACKUP_BEFORE_MIGRATE=1). Không có migration mới thì không đụng bảng.
 #   - Build image xong mới thay container: build lỗi thì bản cũ vẫn chạy.
 set -euo pipefail
 
 REPO_DIR="${1:?Thiếu thư mục repo trên server}"
 BRANCH="${2:-product}"
-ALLOW_MIGRATE="${3:-0}"
 
 log() { printf '\n== %s\n' "$*"; }
 
@@ -50,17 +49,11 @@ NEW_MIGRATIONS="$(git diff --name-only --diff-filter=A "$OLD" "$NEW" -- 'DB/migr
 if [ -n "$NEW_MIGRATIONS" ]; then
   echo "Có migration mới:"
   echo "$NEW_MIGRATIONS" | sed 's/^/  - /'
-  if [ "$ALLOW_MIGRATE" != "1" ]; then
-    echo
-    echo "CHƯA cho phép chạy migration → dừng, server giữ nguyên bản cũ."
-    echo "Vào GitHub → Actions → deploy-server → Run workflow, đánh dấu 'Cho phép chạy migration' (db-sync backup DB trước khi chạy)."
-    exit 1
-  fi
-  echo "Đã cho phép → DB_AUTO_MIGRATE=1 cho lần chạy này (db-sync backup trước)."
-  export DB_AUTO_MIGRATE=1   # biến môi trường shell được ưu tiên hơn .env khi compose đọc cấu hình
+  echo "→ db-sync backup DB rồi chạy (mỗi file 1 lần)."
 else
   echo "Không có migration mới."
 fi
+export DB_AUTO_MIGRATE=1   # biến môi trường shell được ưu tiên hơn .env khi compose đọc cấu hình; file đã chạy thì db-sync bỏ qua
 
 log "Cập nhật code"
 git merge --ff-only "origin/$BRANCH"

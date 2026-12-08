@@ -338,4 +338,4 @@ Repo trên server phải `git fetch` được không hỏi mật khẩu (repo ri
 
 **GitHub → Settings → Secrets and variables → Actions:** secrets `DEPLOY_SSH_HOST`, `DEPLOY_SSH_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_SSH_KNOWN_HOSTS`; variables `DEPLOY_PATH` (thư mục repo trên server), `DEPLOY_SSH_PORT` (nếu khác 22).
 
-**An toàn:** server có sửa tay chưa commit, đứng ở nhánh khác, hoặc lịch sử lệch → dừng, không ghi đè. Có file mới trong `DB/migrations/` → lần push tự động **dừng trước khi đổi code**; muốn chạy: Actions → `deploy-server` → *Run workflow* → đánh dấu *Cho phép chạy migration* (`DB_AUTO_MIGRATE=1`, db-sync backup trước). Build lỗi thì container cũ vẫn chạy. Chỉ sửa `*.md` thì không deploy.
+**An toàn:** server có sửa tay chưa commit, đứng ở nhánh khác, hoặc lịch sử lệch → dừng, không ghi đè. Migration mới trong `DB/migrations/` **tự chạy** khi deploy (`DB_AUTO_MIGRATE=1`, mỗi file 1 lần, db-sync backup DB trước) – anh chốt 2026-12-08. Build lỗi thì container cũ vẫn chạy. Chỉ sửa `*.md` thì không deploy.
