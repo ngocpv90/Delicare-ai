@@ -54,7 +54,7 @@ namespace AppDelicare.WebApi.Security
             // Giá thành chuẩn chỉ tự tính (Insert / Update chặn); StandardCost/Recalculate theo quyền Sửa Công thức (attribute ở controller).
             ["StandardCost"] = ("cost-meal", false),
             ["ActualCost"] = ("cost-meal", false),
-            // UI-6.29 (D-110): Kho 12 → 5 mục – Khu / Vị trí trong "Kho & vị trí"; Lô, Sổ kho, Định mức tồn, Chênh lệch tiêu hao trong "Tồn kho"; Giữ chỗ trong "Xuất kho sản xuất".
+            // UI-6.29 (D-110): Kho 12 → 5 mục – Khu / Vị trí trong "Kho & vị trí"; Lô, Sổ kho, Định mức tồn, Chênh lệch tiêu hao trong "Tồn kho"; Giữ chỗ trong "Xuất kho".
             // Tồn kho nhận hợp quyền các mục gộp (CodeGen Seeds.Menu5 – OPS-WH / OPS-SCM-HEAD); Tạm giữ / Mở giữ lô vẫn theo quyền Duyệt "Phê duyệt › Giữ / thả lô".
             ["StorageZone"] = ("scm-warehouse", false),
             ["StorageLocation"] = ("scm-warehouse", false),

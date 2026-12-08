@@ -208,7 +208,7 @@ namespace AppDelicare.Messaging.Audiences.Internal.VanHanh
             }
             var r = await Web.PostJsonAsUserAsync<JsonElement>("api/SupplierReturn/Confirm", new { id, agree, note = note[..Math.Min(note.Length, 1000)] }, token, ct);
             string number = r.IsOk && r.Data.ValueKind == JsonValueKind.Object ? S(r.Data, "number") ?? string.Empty : string.Empty;
-            await SayAsync(ctx, r.IsOk ? (agree ? $"✅ {number}: đã ghi NCC đồng ý nhận lại – Thủ kho được báo giao trả." : $"⛔ {number}: đã ghi NCC không nhận – lô bỏ tạm giữ.") : "⚠️ " + Problem(r), ct);
+            await SayAsync(ctx, r.IsOk ? (agree ? $"✅ {number}: đã ghi NCC đồng ý nhận lại – Nhân viên kho được báo giao trả." : $"⛔ {number}: đã ghi NCC không nhận – lô bỏ tạm giữ.") : "⚠️ " + Problem(r), ct);
         }
 
         /// <summary>ACC-6: đề nghị mua nháp cho bao bì thiếu (api PackagingNorm/CreateShortagePr – quyền Thêm #/scm-pr; đã có thì báo số cũ).</summary>

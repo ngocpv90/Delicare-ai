@@ -171,8 +171,8 @@ namespace AppDelicare.Tests.Pilot
                 // ===== 0. Danh mục tối thiểu
                 Guid kg = await Insert<Model.Entity.UnitMeasure>("UnitMeasure", q => q.Where(x => x.Code == code + "KG").Select(x => x.Id).SingleAsync(),
                     ("Code", code + "KG"), ("Name", "[DEMO] kg " + k), ("Symbol", "kg"), ("Status", "Active"));
-                Guid warehouse = await Insert<Model.Entity.Warehouse>("Warehouse", q => q.Where(x => x.Name == "[DEMO] Kho bếp " + k).Select(x => x.Id).SingleAsync(),
-                    ("Code", code + "K"), ("Name", "[DEMO] Kho bếp " + k), ("WarehouseType", "KITCHEN"), ("Status", "Active"));
+                Guid warehouse = await Insert<Model.Entity.Warehouse>("Warehouse", q => q.Where(x => x.Name == "[DEMO] Kho bảo quản " + k).Select(x => x.Id).SingleAsync(),
+                    ("Code", code + "K"), ("Name", "[DEMO] Kho bảo quản " + k), ("WarehouseType", "KITCHEN"), ("Status", "Active"));
                 // UI-6.20 (D-101): nguyên liệu bắt buộc chọn nhóm nguyên liệu.
                 Guid ingCat = await Insert<Model.Entity.IngredientCategory>("IngredientCategory", q => q.Where(x => x.Name == "[DEMO] Nhóm NL " + k).Select(x => x.Id).SingleAsync(),
                     ("Code", code + "NNL"), ("Name", "[DEMO] Nhóm NL " + k), ("Status", "Active"));

@@ -382,7 +382,7 @@ namespace AppDelicare.Model.Option
         public string Mode { get; set; } = Off;
         /// <summary>D-162 g: bếp xác nhận kg nhận (+ kg sau rã đông hàng đông lạnh) từ phiếu xuất cho mẻ – điểm cân D.</summary>
         public bool KitchenReceiveWeigh { get; set; }
-        /// <summary>Hạn giữ kho bếp mặc định (giờ) khi tạo mã PREPPED / COOKED mà nguyên liệu gốc chưa cài.</summary>
+        /// <summary>Hạn giữ kho bảo quản mặc định (giờ) khi tạo mã PREPPED / COOKED mà nguyên liệu gốc chưa cài.</summary>
         public int DefaultHoldHoursPrepped { get; set; } = 24;
         public int DefaultHoldHoursCooked { get; set; } = 24;
         public bool Enabled => Mode is Measure or Full;

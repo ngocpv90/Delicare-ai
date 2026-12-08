@@ -79,7 +79,7 @@ public static partial class Seeds
         new("#/group/03", "Thực đơn & Món ăn", [], 300, "menu", ["menu-menu", "menu-assignment", "menu-change-request", "menu-recipe", "menu-dish", "menu-dish-cat"]),
         new("#/group/04", "Mua hàng", ["Mua hàng & Kho"], 400, "scm",
             ["scm-requirement", "scm-pr", "scm-po", "scm-supplier", "scm-supplier-material", "scm-ingredient", "scm-ingredient-cat"]),
-        new("#/group/04b", "Kho", [], 450, "wh",
+        new("#/group/04b", "Quản lý Kho", ["Kho"], 450, "wh",
             ["scm-gr", "scm-prep", "scm-supplier-return", "scm-issue", "scm-inv-balance", "scm-lot", "scm-inv-txn", "scm-reservation", "scm-stockcount", "scm-consumption-var", "scm-inv-policy"]),
         new("#/group/05", "Sản xuất", ["Sản xuất & Giá thành"], 500, "production", ["prod-plan", "prod-order", "prod-batch", "prod-output", "prod-waste"]),
         new("#/group/05b", "Giá thành", [], 550, "cost", ["cost-standard", "cost-actual"]), // UI-6.27 (D-108): nhóm ẩn – 2 mục ẩn, quyền theo cost-meal
@@ -325,15 +325,15 @@ public static partial class Seeds
 
         G("OPS-WH", OwnR, L("scm-warehouse scm-zone scm-location scm-inv-policy"));
         G("OPS-WH", EditR.Or(ix), L("scm-gr scm-issue scm-reservation scm-inv-txn scm-stockcount"));
-        G("OPS-WH", ViewR.Or(ix), ["scm-lot"]); // PKG-FEE (anh chốt 2026-11-28): thủ kho Xem + Xuất màn Lô hàng & hạn dùng – giữ / thả lô vẫn là QA
-        // ACC-5 (D-131 i): Thủ kho lập + ghi sổ phiếu trả NCC (Thêm + Sửa, In + Xuất); Mua hàng xác nhận NCC (Xem + Sửa).
+        G("OPS-WH", ViewR.Or(ix), ["scm-lot"]); // PKG-FEE (anh chốt 2026-11-28): nhân viên kho Xem + Xuất màn Lô hàng & hạn dùng – giữ / thả lô vẫn là QA
+        // ACC-5 (D-131 i): Nhân viên kho lập + ghi sổ phiếu trả NCC (Thêm + Sửa, In + Xuất); Mua hàng xác nhận NCC (Xem + Sửa).
         G("OPS-WH", EditR.Or(ix), ["scm-supplier-return"]);
         // ACC-6 (D-131 j): Định mức bao bì – Kế hoạch sửa + gửi duyệt (như công thức); Bếp, Kho, Mua hàng, Giao vận xem; Kế toán Xem (IX).
         G("OPS-PLAN", EditR, ["log-packaging-norm"]);
         G("OPS-WH", ViewR, ["log-packaging-norm"]);
         G("OPS-SCM", ViewR, ["log-packaging-norm"]);
         G("OPS-SCM", new Right(true, false, true, false, false, false, false), ["scm-supplier-return"]);
-        // SCB-1.4 (D-161 c): Sơ chế hôm nay – thủ kho + bếp cân sau / nhập kho (Thêm + Sửa); Mua hàng, QA xem.
+        // SCB-1.4 (D-161 c): Sơ chế hôm nay – nhân viên kho + bếp cân sau / nhập kho (Thêm + Sửa); Mua hàng, QA xem.
         G("OPS-WH", EditR.Or(new Right(true, false, false, false, true, false, false)), ["scm-prep"]); // + In: tem lô sơ chế (LOT-TAG-1)
         G("OPS-SCM", ViewR, ["scm-prep"]);
         // SCB-1.5 (D-161 i): Hao hụt & NCC – Mua hàng / Trưởng Mua hàng / Kế toán / CEO xem + Excel (đàm phán NCC); kho, bếp, QA, kế hoạch xem.
@@ -440,7 +440,7 @@ public static partial class Seeds
         {
             G(role, EditR, ["ai-cost"]);
         }
-        // AI-25.4 (D-143): người nhận bản tin mặc định (Xem mục bản tin) – Ban GĐ: sáng + chiều; kho: Thủ kho + TP Vận hành; bếp: Trưởng bếp / trưởng ca; KD: Kinh doanh.
+        // AI-25.4 (D-143): người nhận bản tin mặc định (Xem mục bản tin) – Ban GĐ: sáng + chiều; kho: Nhân viên kho + TP Vận hành; bếp: Trưởng bếp / trưởng ca; KD: Kinh doanh.
         foreach (string role in new[] { "CEO", "CEO-PMO", "COO" })
         {
             G(role, ViewR, ["ai-ban-tin-sang", "ai-ban-tin-chieu"]);

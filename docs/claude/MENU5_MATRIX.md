@@ -74,12 +74,12 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Mua hàng › Nhà cung cấp | `scm-supplier` | X | X | X | — | Q | X | Q | — | — | — | — | — | — | — | — | X | — | X | X |
 | Mua hàng › Bảng giá nhà cung cấp | `scm-supplier-material` | X | X | X | — | Q | — | Q | — | — | — | — | — | — | — | — | X | — | X | — |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X | X | X | S | Q | X | Q | — | — | — | — | — | — | — | — | — | — | X | X |
-| Kho › Nhận hàng | `scm-gr` | X | X | X | — | X | S (IX) | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | X |
-| Kho › Sơ chế hôm nay | `scm-prep` | X | X | X | — | X | S (IX) | S (IX) | S (IX) | — | — | — | — | — | — | — | — | — | X | X |
-| Kho › Trả hàng NCC | `scm-supplier-return` | X | X | X | — | Sửa | S (IX) | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | — |
-| Kho › Xuất kho sản xuất | `scm-issue` | X | X | X | — | X | S (IX) | S (IX) | X | — | — | — | — | — | — | — | X (IX) | — | X | — |
-| Kho › Tồn kho | `scm-inv-balance` | X | X | X | X | X (IX) | Q (IX) | Q (IX) | X | — | — | — | — | — | — | — | X (IX) | — | X | X |
-| Kho › Kiểm kê | `scm-stockcount` | X | X | X | — | — | S (IX) | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | — |
+| Quản lý Kho › Nhận hàng | `scm-gr` | X | X | X | — | X | S (IX) | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | X |
+| Quản lý Kho › Sơ chế hôm nay | `scm-prep` | X | X | X | — | X | S (IX) | S (IX) | S (IX) | — | — | — | — | — | — | — | — | — | X | X |
+| Quản lý Kho › Trả hàng NCC | `scm-supplier-return` | X | X | X | — | Sửa | S (IX) | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | — |
+| Quản lý Kho › Xuất kho | `scm-issue` | X | X | X | — | X | S (IX) | S (IX) | X | — | — | — | — | — | — | — | X (IX) | — | X | — |
+| Quản lý Kho › Tồn kho | `scm-inv-balance` | X | X | X | X | X (IX) | Q (IX) | Q (IX) | X | — | — | — | — | — | — | — | X (IX) | — | X | X |
+| Quản lý Kho › Kiểm kê | `scm-stockcount` | X | X | X | — | — | S (IX) | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X | X | S | X | X | X | X | X | — | — | — | — | — | — | — | — | X | X |
 | Sản xuất › Mẻ nấu | `prod-batch` | X | X | X | X | — | — | — | S | — | — | X | — | — | — | — | — | — | X | X |
 | Sản xuất › Hao hụt | `prod-waste` | X | X | X | X | — | — | — | S | — | — | — | — | — | — | — | X (IX) | — | X | — |

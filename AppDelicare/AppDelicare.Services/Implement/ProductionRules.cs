@@ -794,7 +794,7 @@ namespace AppDelicare.Services.Implement
             }
             row += 2;
             ws.Range(row, 1, row, 4).Merge().Value = "Người lập phiếu";
-            ws.Range(row, 6, row, 9).Merge().Value = "Thủ kho";
+            ws.Range(row, 6, row, 9).Merge().Value = "Nhân viên kho";
             ws.Range(row, 11, row, 15).Merge().Value = "Bếp trưởng";
             ws.Range(row, 1, row, lastCol).Style.Font.SetBold().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
 

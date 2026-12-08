@@ -32,7 +32,7 @@
   const scanHtml = (l, small) => l.scan === 'ok' ? `<span class="bm-ok${small ? ' small' : ''}">✓ Đúng lô</span>` : l.scan === 'dev' ? `<span class="bm-wn${small ? ' small' : ''}">⚠ Lệch FEFO</span>${l.scanReason ? `<div class="muted small">${esc(l.scanReason)}</div>` : ''}` : '<span class="muted small">Chưa quét</span>';
   function emptyLot(o) {
     if (o.status === 'unit') return esc(o.message || 'Thiếu quy đổi đơn vị');
-    return o.draftIssueNumber ? `Đã có trong phiếu nháp <b>${issueLink(o.draftIssueId, o.draftIssueNumber)}</b> (chưa ghi sổ) – thủ kho quét tem khi lấy hàng.`
+    return o.draftIssueNumber ? `Đã có trong phiếu nháp <b>${issueLink(o.draftIssueId, o.draftIssueNumber)}</b> (chưa ghi sổ) – nhân viên kho quét tem khi lấy hàng.`
       : `Chưa xuất. Lô gợi ý FEFO: <b>${esc(o.suggestedLot || 'theo tồn kho')}</b>${o.warehouseName ? ' · ' + esc(o.warehouseName) : ''}.`;
   }
   function lotTable(o) {
@@ -53,7 +53,7 @@
     w.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Phiếu lĩnh ${esc(b.batchNumber || '')}</title><style>body{font:13px system-ui,sans-serif;margin:24px}h1{font-size:18px;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:12px}th,td{border:1px solid #999;padding:6px 8px;text-align:left}.n{text-align:right}.sg{display:flex;justify-content:space-around;margin-top:40px}</style></head><body>
       <h1>PHIẾU LĨNH NGUYÊN LIỆU – MẺ ${esc(b.batchNumber || '')}</h1><div>${U.num(b.plannedPortions)} suất · công thức ${esc(b.recipeVersion || '')} · in lúc ${esc(new Date().toLocaleString('vi-VN'))}</div>
       <table><thead><tr><th>#</th><th>Nguyên liệu</th><th>Kho</th><th class="n">Cần</th><th class="n">Đã xuất</th><th class="n">Còn thiếu</th><th>Lô</th><th>Nhận (✓)</th></tr></thead><tbody>${rows}</tbody></table>
-      <div class="sg"><div>Bếp nhận</div><div>Thủ kho</div></div><script>window.onload=()=>window.print()<\/script></body></html>`);
+      <div class="sg"><div>Bếp nhận</div><div>Nhân viên kho</div></div><script>window.onload=()=>window.print()<\/script></body></html>`);
     w.document.close();
   }
 
@@ -63,7 +63,7 @@
     const whs = [...new Set(need.map(o => o.warehouseName || '–'))];
     UI.modal({
       title: 'Xuất phần còn thiếu – mẻ ' + esc(b.batchNumber || ''),
-      sub: 'Hệ thống tạo phiếu xuất nháp theo kho, lô chọn theo hạn dùng sớm nhất (FEFO). Thủ kho quét tem khi lấy hàng rồi ghi sổ.',
+      sub: 'Hệ thống tạo phiếu xuất nháp theo kho, lô chọn theo hạn dùng sớm nhất (FEFO). Nhân viên kho quét tem khi lấy hàng rồi ghi sổ.',
       body: (drafts.length ? `<div class="notice info mb">${drafts.map(o => esc(o.ingredientName)).join(', ')} đã có trong phiếu nháp <b>${esc(drafts[0].draftIssueNumber)}</b> – không tạo trùng.</div>` : '')
         + `<div class="table-wrap"><table class="bm-dlg"><thead><tr><th>Nguyên liệu</th><th class="n">Số xuất</th><th>Kho</th><th>Lô gợi ý (FEFO)</th></tr></thead><tbody>${need.map((o, i) => `<tr><td><b>${esc(o.ingredientName || '')}</b><div class="muted small">cần ${f(o.required)} · đã xuất ${f(o.issued)} ${esc(o.unitName || '')}</div></td>
           <td class="n"><input class="input" type="number" min="0" step="${o.isCountUnit ? 1 : 'any'}" value="${o.shortage}" data-q="${i}" aria-label="Số xuất ${esc(o.ingredientName || '')}"> ${esc(o.unitName || '')}</td><td>${esc(o.warehouseName || 'chưa xác định')}</td><td class="muted small">${esc(o.suggestedLot || 'Tự chọn theo hạn dùng')}</td></tr>`).join('')}</tbody></table></div>`,
@@ -103,7 +103,7 @@
       if (!N) return '<div class="bm-card bm-empty"><h2>Công thức của mẻ chưa có nguyên liệu</h2></div>';
       if (!B.listIssue.length) {
         return `<div class="bm-card bm-empty"><span class="tag red">Chưa xuất nguyên liệu</span><h2>Mẻ cần ${N} nguyên liệu${B.warehouseCount ? ' từ ' + B.warehouseCount + ' kho' : ''}</h2>
-          <p>${B.plannedStart ? `Bếp bắt đầu nấu lúc <b>${esc(hm(B.plannedStart))}</b>. ` : ''}Tạo phiếu xuất nháp để thủ kho soạn hàng – lô chọn theo hạn dùng sớm nhất, thủ kho quét tem khi lấy.</p>
+          <p>${B.plannedStart ? `Bếp bắt đầu nấu lúc <b>${esc(hm(B.plannedStart))}</b>. ` : ''}Tạo phiếu xuất nháp để nhân viên kho soạn hàng – lô chọn theo hạn dùng sớm nhất, nhân viên kho quét tem khi lấy.</p>
           <div class="bm-acts" style="justify-content:center">${act && miss ? `<button class="btn primary" data-go>Tạo phiếu xuất ${miss} nguyên liệu</button>` : ''}<button class="btn" data-print>In phiếu lĩnh</button></div>
           <p class="muted small" style="margin-top:12px">Hoặc kho xuất gộp cả ca ở <a class="lk" href="javascript:void 0" data-scm>Kho › Xuất kho</a>.</p></div>`;
       }
@@ -118,7 +118,7 @@
     }
     function side() {
       const iss = B.listIssue.length ? B.listIssue.map(i => `<div class="bm-iss">${issueLink(i.id, i.issueNumber)}<span class="tag ${i.status === 'Issued' ? 'green' : i.status === 'Draft' ? 'blue' : ''}">${esc(i.statusName || i.status || '')}</span>
-          <span class="muted small">${esc(i.warehouseName || '')} · ${i.lineCount} dòng · ${esc(i.issuedBy || (i.status === 'Draft' ? 'chờ thủ kho' : ''))}</span><span class="muted small">${esc(hm(i.at))}</span></div>`).join('')
+          <span class="muted small">${esc(i.warehouseName || '')} · ${i.lineCount} dòng · ${esc(i.issuedBy || (i.status === 'Draft' ? 'chờ nhân viên kho' : ''))}</span><span class="muted small">${esc(hm(i.at))}</span></div>`).join('')
         : '<div class="bm-iss"><span class="muted small">Chưa có phiếu xuất cho mẻ này.</span></div>';
       let cost = '';
       if (C) {

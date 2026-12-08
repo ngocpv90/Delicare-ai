@@ -269,12 +269,12 @@
 })();
 
 /* ACC-5 (D-131 i – anh chốt 2026-11-26): Kho › Trả hàng NCC (#/scm-supplier-return) – như mô phỏng tra-hang-ncc.html: phiếu "TH-…",
- * 1 Thủ kho lập (chọn lô còn tồn, số trả ≤ tồn, lý do – lô chuyển Tạm giữ) → 2 Mua hàng xác nhận NCC đồng ý / không nhận → 3 Thủ kho ghi sổ khi NCC nhận hàng
+ * 1 Nhân viên kho lập (chọn lô còn tồn, số trả ≤ tồn, lý do – lô chuyển Tạm giữ) → 2 Mua hàng xác nhận NCC đồng ý / không nhận → 3 Nhân viên kho ghi sổ khi NCC nhận hàng
  * → 4 Kế toán: chứng từ "Trả lại hàng mua" ở Chứng từ kế toán. Danh sách theo trạng thái, chi tiết có lịch sử. Rộng 390px: bảng cuộn ngang, hộp thoại 1 cột.
  * API: SupplierReturn/GetList · GetDetail · GetLots · Create · Confirm · Post · Cancel. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc, FN = APP.FN || {};
-  if (!FN['scm-supplier-return']) FN['scm-supplier-return'] = { extra: true, ph: 'ACC', grp: 'Kho', fn: 'Trả hàng NCC', id: 'scm-supplier-return', name: 'Trả hàng NCC', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
+  if (!FN['scm-supplier-return']) FN['scm-supplier-return'] = { extra: true, ph: 'ACC', grp: 'Quản lý Kho', fn: 'Trả hàng NCC', id: 'scm-supplier-return', name: 'Trả hàng NCC', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
   const COLOR = { RETURN_PENDING: 'orange', RETURN_AGREED: 'blue', RETURN_POSTED: 'green', RETURN_REFUSED: 'red', RETURN_CANCELLED: '' };
   const TABS = [['open', 'Đang mở'], ['RETURN_POSTED', 'Đã trả'], ['RETURN_REFUSED', 'NCC không nhận'], ['RETURN_CANCELLED', 'Đã hủy'], ['all', 'Tất cả']];
   const st = { tab: 'open', q: '' };
@@ -283,7 +283,7 @@
   const done = (r, msg, cb) => { if (r.ok) { UI.toast(esc((r.res && r.res.responseMessage) || msg), 'ok'); cb(); } };
 
   function steps(cur) {
-    const S = [['RETURN_PENDING', 'Thủ kho lập', 'lô tạm giữ'], ['RETURN_AGREED', 'Mua hàng xác nhận NCC', 'đồng ý / không nhận'], ['RETURN_POSTED', 'Thủ kho ghi sổ', 'khi NCC nhận hàng'], ['ACC', 'Kế toán', 'chứng từ Trả lại hàng mua']];
+    const S = [['RETURN_PENDING', 'Nhân viên kho lập', 'lô tạm giữ'], ['RETURN_AGREED', 'Mua hàng xác nhận NCC', 'đồng ý / không nhận'], ['RETURN_POSTED', 'Nhân viên kho ghi sổ', 'khi NCC nhận hàng'], ['ACC', 'Kế toán', 'chứng từ Trả lại hàng mua']];
     const at = S.findIndex(s => s[0] === cur);
     return '<div class="acc-steps four">' + S.map((s, i) => `<div class="acc-step ${cur && i <= at ? 'done' : ''}"><b>${i + 1}</b><div><b>${esc(s[1])}</b><div class="small muted">${esc(s[2])}</div></div></div>`).join('') + '</div>';
   }
@@ -361,7 +361,7 @@
           const go = (path, json, msg) => Store.act('SupplierReturn/' + path, { json }).then(r => done(r, msg, () => { close(); after(); }));
           const docs = m.querySelector('#sdDocs'); if (docs && APP.D360 && APP.D360.documentsTab) APP.D360.documentsTab('SupplierIssue', edit)(docs, null, id); // ACC-5: ảnh lưu theo phiếu (quyền màn Trả hàng NCC)
           const b = s => m.querySelector(s);
-          if (b('#sdAgree')) b('#sdAgree').onclick = () => UI.confirm('Xác nhận <b>NCC đồng ý nhận lại</b> hàng? Thủ kho được báo để giao trả và ghi sổ.', note => go('Confirm', { id, agree: true, note: note || null }, 'Đã xác nhận'), { input: 'Ghi chú (tùy chọn)' });
+          if (b('#sdAgree')) b('#sdAgree').onclick = () => UI.confirm('Xác nhận <b>NCC đồng ý nhận lại</b> hàng? Nhân viên kho được báo để giao trả và ghi sổ.', note => go('Confirm', { id, agree: true, note: note || null }, 'Đã xác nhận'), { input: 'Ghi chú (tùy chọn)' });
           if (b('#sdRefuse')) b('#sdRefuse').onclick = () => UI.confirm('NCC <b>không nhận</b> lại hàng? Lô sẽ bỏ tạm giữ.', note => { if (!note) { UI.toast('Ghi lý do NCC không nhận', 'warn'); return; } go('Confirm', { id, agree: false, note }, 'Đã ghi nhận'); }, { input: 'Lý do NCC không nhận (bắt buộc)' });
           if (b('#sdPost')) b('#sdPost').onclick = () => UI.confirm(`Ghi sổ xuất trả <b>${U.num(d.quantity)} ${unit}</b> lô ${esc(d.lotNo || '')} cho ${esc(d.supplierName || 'NCC')}? Tồn kho giảm ngay.`, note => go('Post', { id, note: note || null }, 'Đã ghi sổ'), { input: 'Ghi chú (người nhận của NCC, biên bản…)' });
           if (b('#sdCancel')) b('#sdCancel').onclick = () => UI.confirm('Hủy phiếu trả? Lô bỏ tạm giữ.', note => { if (!note) { UI.toast('Ghi lý do hủy', 'warn'); return; } go('Cancel', { id, note }, 'Đã hủy phiếu'); }, { input: 'Lý do hủy (bắt buộc)' });
@@ -388,7 +388,7 @@
       const m = x.data, all = m.listData || [];
       head.innerHTML = UI.kpis([
         UI.kpi('Chờ NCC xác nhận', U.num(m.pending || 0), 'Mua hàng cần hỏi NCC', 'alert', m.pending ? 'orange' : 'green'),
-        UI.kpi('Chờ giao trả', U.num(m.agreed || 0), 'NCC đã đồng ý – Thủ kho ghi sổ khi giao', 'up', m.agreed ? 'blue' : 'green'),
+        UI.kpi('Chờ giao trả', U.num(m.agreed || 0), 'NCC đã đồng ý – Nhân viên kho ghi sổ khi giao', 'up', m.agreed ? 'blue' : 'green'),
         UI.kpi('Đã trả tháng này', U.num(m.postedThisMonth || 0), money(m.postedAmountThisMonth || 0), 'check', 'green'),
       ]);
       const inTab = (v, k) => k === 'all' || (k === 'open' ? ['RETURN_PENDING', 'RETURN_AGREED'].includes(v.state) : v.state === k);
@@ -440,7 +440,7 @@
     f = f || FN['log-packaging-norm'];
     const perm = Store.perm('log-packaging-norm'), rerender = () => APP.SCREENS['log-packaging-norm'](el, f, {});
     el.innerHTML = APP.header(f, '', { noNote: true })
-      + '<div class="small muted mb">Số vật tư bao bì dùng cho <b>100 suất</b> theo loại suất. Khi Bếp ghi kết quả đóng gói, hệ thống lập phiếu xuất bao bì nháp theo ca = suất đạt × định mức; Thủ kho sửa được, không sửa thì tự ghi sổ khi hết ca. Sửa định mức phải gửi duyệt (như công thức món) – duyệt xong mới áp dụng.</div>'
+      + '<div class="small muted mb">Số vật tư bao bì dùng cho <b>100 suất</b> theo loại suất. Khi Bếp ghi kết quả đóng gói, hệ thống lập phiếu xuất bao bì nháp theo ca = suất đạt × định mức; Nhân viên kho sửa được, không sửa thì tự ghi sổ khi hết ca. Sửa định mức phải gửi duyệt (như công thức món) – duyệt xong mới áp dụng.</div>'
       + '<div id="pnBody"><div class="muted small">Đang tải…</div></div>';
     Store.query('PackagingNorm/GetMatrix', {}).then(x => {
       if (!el.isConnected) return;
@@ -467,7 +467,7 @@
           }).join('') + '</tr>').join('') : `<tr><td colspan="${meals.length + 2}" class="muted small">Chưa có định mức – bấm "Thêm vật tư".</td></tr>`)
         + '</tbody></table></div>'
         + (canEdit ? `<div class="spread mt" style="flex-wrap:wrap;gap:8px"><button class="btn" id="pnAdd">${I('plus')} Thêm vật tư</button><button class="btn primary" id="pnSave">${I('check')} Lưu bản nháp</button></div>` : '')
-        + '<div class="small muted mt">Ô trống / 0 = không dùng. Lưu tạo bản nháp cho loại suất có thay đổi; loại suất đang chờ duyệt không sửa được. Phiếu xuất bao bì xem ở Kho › Xuất kho sản xuất; chứng từ kế toán "Xuất bao bì" theo buổi.</div></div>';
+        + '<div class="small muted mt">Ô trống / 0 = không dùng. Lưu tạo bản nháp cho loại suất có thay đổi; loại suất đang chờ duyệt không sửa được. Phiếu xuất bao bì xem ở Kho › Xuất kho; chứng từ kế toán "Xuất bao bì" theo buổi.</div></div>';
       box.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => UI.confirm(`Gửi duyệt định mức <b>${esc(meals.find(m => m.code === b.dataset.sub).label.toLowerCase())}</b>? Duyệt xong áp dụng từ hôm nay cho phiếu xuất bao bì.`,
         () => Store.act('PackagingNorm/Submit', { json: { meal: b.dataset.sub } }).then(r => { if (r.ok) { UI.toast(esc((r.res && r.res.responseMessage) || 'Đã gửi duyệt'), 'ok'); rerender(); } })));
       const add = box.querySelector('#pnAdd');

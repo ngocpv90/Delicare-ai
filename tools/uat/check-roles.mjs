@@ -1,6 +1,6 @@
 // UAT-ROLE-1.4 (D-146 j): đăng nhập lần lượt 19 tài khoản uat.* + khách lẻ → kiểm: đăng nhập được, KHÔNG bị bắt đổi mật khẩu, đúng 1 nhóm, đã gắn
 // nhân viên, menu nhận được (nhóm / màn – theo ma trận MENU-5 trên DB), việc chờ duyệt của chính mình (GetMyPending), không thấy yêu cầu do chính mình gửi (D-79 a5),
-// việc chờ không qua hộp duyệt (thủ kho: PO chờ nhận · QA: kiểm tra hàng nhập · OPS-LOG: chuyến · bán hàng: đơn khách lẻ).
+// việc chờ không qua hộp duyệt (nhân viên kho: PO chờ nhận · QA: kiểm tra hàng nhập · OPS-LOG: chuyến · bán hàng: đơn khách lẻ).
 //   DC_PASS=… UAT_PASSWORD=… node tools/uat/check-roles.mjs [--doc]     # --doc: ghi docs/claude/UAT_ROLES.md (không có mật khẩu)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -29,7 +29,7 @@ const FLOW = {
   'CEO-PMO': ['Xem Bảng điều hành / báo cáo (chỉ xem)'],
   COO: ['Duyệt kế hoạch SX bị giữ lại (D+3)', 'Duyệt PO < 50 tr [UAT-L3PO]', 'Duyệt đơn sửa sau chốt [UAT-L1] (cùng Trưởng KD)', 'Duyệt / từ chối đơn nghỉ (cùng Nhân sự)'],
   'OPS-PLAN': ['Kế hoạch sản xuất 7 ngày, phát hành kế hoạch đã duyệt'], 'OPS-SCM': ['Lập đề nghị mua / PO (người gửi – không tự duyệt)'],
-  'OPS-WH': ['Nhận hàng PO [UAT-L4NHAN] (đã gửi NCC)', 'Xuất kho sản xuất, tồn kho, lô'], 'OPS-SCM-HEAD': ['Duyệt đề nghị mua cấp 1 [UAT-L3PR]'],
+  'OPS-WH': ['Nhận hàng PO [UAT-L4NHAN] (đã gửi NCC)', 'Xuất kho, tồn kho, lô'], 'OPS-SCM-HEAD': ['Duyệt đề nghị mua cấp 1 [UAT-L3PR]'],
   'OPS-KIT': ['Mẻ nấu, công đoạn, nhiệt độ lõi, lưu mẫu', 'Đơn nghỉ của mình đang chờ Nhân sự'], 'OPS-LOG': ['Chuyến giao D+1 đang Kế hoạch – xếp xe, xuất phát'],
   'OPS-POS': ['Điểm phát: nhận hàng, đối soát suất, phản ánh'], 'OPS-MNT': ['Thiết bị / bảo trì (chỉ màn được cấp)'],
   'SAL-SALES': ['Đơn hàng (người gửi đơn sau chốt [UAT-L1])', 'Đơn khách lẻ [UAT] chờ xác nhận'], 'SAL-CON': ['Hợp đồng, đơn hàng tuần'],
@@ -109,7 +109,7 @@ if (process.argv.includes('--doc')) {
   L.push('| L1 đơn sau giờ chốt | uat.sal-sales | SAL-HEAD / COO (Phê duyệt › Đơn hàng) | [UAT-L1] |');
   L.push('| L2 kế hoạch SX bị giữ lại (D+3) | hệ thống (chốt đơn + tính kế hoạch) | COO (Phê duyệt › Kế hoạch sản xuất) | – |');
   L.push('| L3 đề nghị mua · PO < 50 tr · PO ≥ 50 tr | uat.ops-scm | OPS-SCM-HEAD · COO · CEO | [UAT-L3PR] · [UAT-L3PO] · [UAT-L3POGD] |');
-  L.push('| L4 PO đã gửi NCC · phiếu nhận | uat.ops-scm → uat.coo duyệt · uat.ops-wh nhận | thủ kho nhận · QA kiểm tra hàng nhập | [UAT-L4NHAN] · [UAT-L4QC] |');
+  L.push('| L4 PO đã gửi NCC · phiếu nhận | uat.ops-scm → uat.coo duyệt · uat.ops-wh nhận | nhân viên kho nhận · QA kiểm tra hàng nhập | [UAT-L4NHAN] · [UAT-L4QC] |');
   L.push('| L5 kế hoạch D+1 phát hành → chuyến | uat.coo duyệt · uat.ops-plan phát hành | OPS-LOG xếp xe / xuất phát | – |');
   L.push('| Đơn nghỉ | uat.ops-kit | FIN-HR / COO | [UAT] |');
   L.push('| Yêu cầu tài khoản | uat.fin-hr | FIN-IT | [UAT] Ứng viên chờ tài khoản |');

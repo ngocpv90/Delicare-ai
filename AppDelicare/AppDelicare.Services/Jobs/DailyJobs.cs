@@ -65,7 +65,7 @@ namespace AppDelicare.Services.Jobs
             });
             if (result.ResponseCode == 200 && result.Data is { ShortageCount: > 0 } mrp)
             {
-                // BOT-1.7: SHORTAGE_MRP → mua hàng, thủ kho (quyền Thêm trên nhu cầu vật tư / đề nghị mua).
+                // BOT-1.7: SHORTAGE_MRP → mua hàng, nhân viên kho (quyền Thêm trên nhu cầu vật tư / đề nghị mua).
                 await BusinessNotifier.ToMenusAsync(notifications, unitOfWork.DbContext, NotificationCatalog.ShortageMrp, ["#/scm-requirement", "#/scm-pr"],
                     new
                     {

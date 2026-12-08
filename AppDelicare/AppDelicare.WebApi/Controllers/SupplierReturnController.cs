@@ -7,7 +7,7 @@ using Serilog;
 
 namespace AppDelicare.WebApi.Controllers
 {
-    /// <summary>ACC-5 (D-131 i): Kho › Trả hàng NCC (#/scm-supplier-return) – Thủ kho lập / ghi sổ, Mua hàng xác nhận NCC.</summary>
+    /// <summary>ACC-5 (D-131 i): Kho › Trả hàng NCC (#/scm-supplier-return) – Nhân viên kho lập / ghi sổ, Mua hàng xác nhận NCC.</summary>
     public class SupplierReturnController(ISupplierReturnService service) : BaseController
     {
         private readonly ISupplierReturnService _service = service;
@@ -26,7 +26,7 @@ namespace AppDelicare.WebApi.Controllers
         [HttpGet("GetLots")]
         public Task<IActionResult> GetLots([FromQuery] string? search, [FromQuery] Guid? supplierId) => Run(nameof(GetLots), async () => await _service.GetLots(search, supplierId));
 
-        /// <summary>Thủ kho lập phiếu (JSON { materialLotId, warehouseId?, quantity, reason, note?, linkedIssueId? }) – lô chuyển Tạm giữ.</summary>
+        /// <summary>Nhân viên kho lập phiếu (JSON { materialLotId, warehouseId?, quantity, reason, note?, linkedIssueId? }) – lô chuyển Tạm giữ.</summary>
         [Security.Permission("scm-supplier-return", Services.Interface.PermissionAction.Add)]
         [HttpPost("Create")]
         public Task<IActionResult> Create([FromBody] SupplierReturnCreateRequest request) => Run(nameof(Create), async () => await _service.Create(request ?? new SupplierReturnCreateRequest()));
@@ -36,7 +36,7 @@ namespace AppDelicare.WebApi.Controllers
         [HttpPost("Confirm")]
         public Task<IActionResult> Confirm([FromBody] SupplierReturnActionRequest request) => Run(nameof(Confirm), async () => await _service.Confirm(request ?? new SupplierReturnActionRequest()));
 
-        /// <summary>Thủ kho ghi sổ xuất trả khi NCC nhận hàng (JSON { id, date?, note? }).</summary>
+        /// <summary>Nhân viên kho ghi sổ xuất trả khi NCC nhận hàng (JSON { id, date?, note? }).</summary>
         [Security.Permission("scm-supplier-return", Services.Interface.PermissionAction.Edit)]
         [HttpPost("Post")]
         public Task<IActionResult> Post([FromBody] SupplierReturnActionRequest request) => Run(nameof(Post), async () => await _service.Post(request ?? new SupplierReturnActionRequest()));

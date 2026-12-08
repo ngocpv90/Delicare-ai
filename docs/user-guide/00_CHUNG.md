@@ -161,7 +161,7 @@ Mọi chứng từ cần duyệt đều đi qua **Yêu cầu phê duyệt** (`wf
 | 19:00 | Nhắc nhân viên KD: đơn ngày mai chưa xác nhận (bot) | Kinh doanh |
 | **20:00** | **Chốt đơn**: đơn Đã xác nhận của ngày mai → **Đã chốt**; sau giờ này mọi thay đổi đơn ngày mai phải qua duyệt | Kinh doanh, Kế hoạch |
 | 20:30 | Tính **nhu cầu nguyên liệu (MRP)** ngày mai + lập đề nghị mua nháp | Kế hoạch, Mua hàng |
-| 21:00 | Gửi thủ kho nguyên liệu cần cho ngày mai (bot) | Kho |
+| 21:00 | Gửi nhân viên kho nguyên liệu cần cho ngày mai (bot) | Kho |
 | 22:00 | Đóng lệnh sản xuất đã xong + **giải phóng giữ chỗ nguyên liệu còn lại** của lệnh các ngày trước (FIX-E2E-1.2) | Bếp, Kho |
 
 Chỉ số theo ngày / tháng hiện **không chạy tự động** – quản trị bấm **Làm mới số liệu** trên màn KPI.

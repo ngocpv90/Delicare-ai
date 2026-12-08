@@ -293,14 +293,14 @@ namespace AppDelicare.Services.Jobs
     }
 
     /// <summary>
-    /// BOT-2.3 (ROADMAP IngredientsTonight): 21:00 (sau MRP 20:30) – thủ kho nhận tóm tắt nguyên liệu cho sản xuất ngày mai: số nguyên liệu cần, còn phải mua
+    /// BOT-2.3 (ROADMAP IngredientsTonight): 21:00 (sau MRP 20:30) – nhân viên kho nhận tóm tắt nguyên liệu cho sản xuất ngày mai: số nguyên liệu cần, còn phải mua
     /// (MaterialRequirement.PurchaseQuantity &gt; 0) và số PO hẹn giao ngày mai – để chuẩn bị xuất kho / nhận hàng sáng sớm. Chưa có kế hoạch ngày mai → không gửi.
     /// </summary>
     public sealed class IngredientsTonightJob(IUnitOfWork unitOfWork, INotificationService notifications) : IScheduledJob
     {
         public string Code => "IngredientsTonight";
-        public string Name => "Nguyên liệu cho ngày mai (thủ kho)";
-        public string Description => "21:00 – tóm tắt nhu cầu nguyên liệu ngày mai (MRP), phần còn thiếu, PO hẹn giao ngày mai → thủ kho qua bot.";
+        public string Name => "Nguyên liệu cho ngày mai (nhân viên kho)";
+        public string Description => "21:00 – tóm tắt nhu cầu nguyên liệu ngày mai (MRP), phần còn thiếu, PO hẹn giao ngày mai → nhân viên kho qua bot.";
         public string DefaultAt => "21:00";
 
         public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)

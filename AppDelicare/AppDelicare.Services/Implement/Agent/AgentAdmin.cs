@@ -20,7 +20,7 @@ namespace AppDelicare.Services.Implement.Agent
             new("SALES", "Đơn hàng / Kinh doanh", "KD, TP KD", "Đơn hàng ngày, hợp đồng, danh mục; nhắc đơn chưa chốt", "propose_order_change → TP KD", 2, "#2563eb"),
             new("PLAN", "Kế hoạch sản xuất & thực đơn", "TP vận hành, trưởng bếp", "Kế hoạch ngày, nhu cầu nguyên liệu, thực đơn tuần, giá vốn", "propose_production_plan / menu_change → TP kế hoạch", 3, "#0891b2"),
             new("PROC", "Thu mua", "Mua hàng", "Dự báo thiếu hụt, NCC, giá; đề xuất đơn mua", "propose_purchase_order → TP vận hành / GĐ", 2, "#ca8a04"),
-            new("WH", "Kho", "Thủ kho", "Tồn kho, lô cận hạn, truy xuất lô, nhu cầu nguyên liệu", "propose_goods_receipt / issue / stock_count → thủ kho", 1, "#16a34a"),
+            new("WH", "Kho", "Nhân viên kho", "Tồn kho, lô cận hạn, truy xuất lô, nhu cầu nguyên liệu", "propose_goods_receipt / issue / stock_count → nhân viên kho", 1, "#16a34a"),
             new("KITCHEN", "Bếp", "Trưởng ca, tổ trưởng", "Tiến độ bếp theo mẻ / công đoạn, kế hoạch, thực đơn, hao hụt", "propose_batch_event → trưởng ca", 1, "#ea580c"),
             new("QA", "ATTP và Truy xuất", "QA, trưởng bếp", "Truy xuất lô / mẻ, nhiệt độ, phản ánh, lô tạm giữ", "propose_qc_result / hold_lot → QA lead", 1, "#dc2626"),
             new("LOG", "Giao vận", "Điều phối GV, tài xế", "Chuyến giao trong ngày, giao trực tiếp", "propose_route / delivery_event → điều phối GV", 3, "#0d9488"),

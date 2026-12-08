@@ -198,13 +198,13 @@ namespace AppDelicare.Tests.Production
             created.GetProperty("status").GetString().Should().Be("Draft");
             var lines = await _factory.QueryAsync(db => db.MaterialIssueLine.AsNoTracking().Where(l => l.MaterialIssueId == created.GetProperty("id").GetGuid()).ToListAsync());
             lines.GroupBy(l => l.IngredientId).Select(g => (g.Key, g.Sum(l => l.Quantity))).Should().BeEquivalentTo([(s.Meat, 10.956m), (s.Egg, 42m)], "đơn vị đếm làm tròn lên");
-            lines.Should().OnlyContain(l => l.MaterialLotId != null, "FEFO tự phân bổ lô khi lập phiếu nháp – thủ kho quét tem đối chiếu");
+            lines.Should().OnlyContain(l => l.MaterialLotId != null, "FEFO tự phân bổ lô khi lập phiếu nháp – nhân viên kho quét tem đối chiếu");
             (await _factory.QueryAsync(db => db.InventoryTransaction.AsNoTracking().CountAsync(t => t.QuantityOut > 0 && t.WarehouseId == s.Warehouse))).Should().Be(0, "không tự ghi sổ");
 
             var board = (await c.GetResultAsync($"/api/ProductionBatch/GetMaterialBoard?id={batch}")).Ok();
             board.GetProperty("countDraft").GetInt32().Should().Be(2);
             Line(board, s.Meat).GetProperty("draftIssueNumber").GetString().Should().Be(created.GetProperty("issueNumber").GetString());
-            board.GetProperty("listIssue").EnumerateArray().Single().GetProperty("issuedBy").ValueKind.Should().Be(JsonValueKind.Null, "chờ thủ kho");
+            board.GetProperty("listIssue").EnumerateArray().Single().GetProperty("issuedBy").ValueKind.Should().Be(JsonValueKind.Null, "chờ nhân viên kho");
 
             (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/ProductionBatch/IssueShortage", new { id = batch, listLine = new[] { new { ingredientId = s.Meat, quantity = 1m } } })))
                 .Fail("đã có trong phiếu nháp");
@@ -228,7 +228,7 @@ namespace AppDelicare.Tests.Production
             (await costView.GetAsync($"/api/ProductionBatch/GetMaterialCost?id={batch}")).StatusCode.Should().Be(HttpStatusCode.OK);
 
             using var storekeeper = _factory.CreateAuthorizedClient(await UserAsync(["prod-batch"], add: ["scm-issue"]));
-            (await storekeeper.PostAsJsonAsync("/api/ProductionBatch/IssueShortage", body)).StatusCode.Should().Be(HttpStatusCode.OK, "thủ kho: Thêm phiếu xuất (OrGrants)");
+            (await storekeeper.PostAsJsonAsync("/api/ProductionBatch/IssueShortage", body)).StatusCode.Should().Be(HttpStatusCode.OK, "nhân viên kho: Thêm phiếu xuất (OrGrants)");
             using var cook = _factory.CreateAuthorizedClient(await UserAsync(["prod-batch"], edit: ["prod-batch"]));
             (await cook.PostAsJsonAsync("/api/ProductionBatch/IssueShortage", body)).StatusCode.Should().Be(HttpStatusCode.OK, "bếp trưởng: Sửa mẻ");
         }

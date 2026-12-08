@@ -196,8 +196,8 @@ namespace AppDelicare.Services.Implement.Agent
         /// <summary>Cảnh báo → việc nên làm, phụ trách theo vai trò, hạn, điều kiện tự đóng. APPROVAL_PENDING không thành việc (D-138 d – duyệt ở Phê duyệt).</summary>
         private static readonly IReadOnlyDictionary<string, AlertMeta> AlertTasks = new Dictionary<string, AlertMeta>
         {
-            [CommonService.AlertCode.StockBelowMin] = new("WH", "Mua hàng", "Mua hàng, Thủ kho", ["Lên đề nghị mua bổ sung về mức tồn tối thiểu", "Kiểm tra đơn mua đang về"], "Trong ngày", "tồn ≥ định mức tối thiểu", "Tồn kho"),
-            [CommonService.AlertCode.LotExpiring] = new("WH", "Kho", "Thủ kho, Trưởng bếp", ["Ưu tiên xuất lô cận hạn cho mẻ sớm nhất (FEFO)", "Cân nhắc điều chỉnh món để dùng hết nguyên liệu cận hạn"], "Ca kế tiếp", "lô cận hạn đã xuất hết", "Tồn kho › Theo lô"),
+            [CommonService.AlertCode.StockBelowMin] = new("WH", "Mua hàng", "Mua hàng, Nhân viên kho", ["Lên đề nghị mua bổ sung về mức tồn tối thiểu", "Kiểm tra đơn mua đang về"], "Trong ngày", "tồn ≥ định mức tối thiểu", "Tồn kho"),
+            [CommonService.AlertCode.LotExpiring] = new("WH", "Kho", "Nhân viên kho, Trưởng bếp", ["Ưu tiên xuất lô cận hạn cho mẻ sớm nhất (FEFO)", "Cân nhắc điều chỉnh món để dùng hết nguyên liệu cận hạn"], "Ca kế tiếp", "lô cận hạn đã xuất hết", "Tồn kho › Theo lô"),
             [CommonService.AlertCode.LotOnHold] = new("QA", "Chất lượng", "QA", ["Kết luận lô tạm giữ: thả lô hoặc lập phiếu hủy", "Ghi lý do vào nhật ký lô"], "Trong ngày", "không còn lô tạm giữ còn tồn", "Tồn kho › Theo lô"),
             [CommonService.AlertCode.QcIncomingPending] = new("QA", "Chất lượng", "QA", ["Kết luận QC đầu vào cho phiếu nhập đang chờ"], "Trước khi xuất kho", "phiếu nhập hết trạng thái Chờ QC", "QC đầu vào"),
             [CommonService.AlertCode.TemperatureOutOfRange] = new("QA", "Chất lượng", "QA, Trưởng bếp", ["Kiểm tra thiết bị, đo lại nhiệt độ", "Cách ly hàng trong khu vực nếu vượt ngưỡng kéo dài"], "Ngay", "không còn lần đo ngoài ngưỡng trong cửa sổ theo dõi", "Nhật ký nhiệt độ"),
@@ -220,7 +220,7 @@ namespace AppDelicare.Services.Implement.Agent
             new(2, "Thực đơn", "Bếp / Kinh doanh", "PLAN", "menu-menu", "Thực đơn tuần", ["Lập / duyệt thực đơn cho ngày"], "Trưởng bếp, Kinh doanh", "Trước giờ khóa đơn", "thực đơn của ngày đã duyệt", false),
             new(3, "Đổi món chờ khách", "Kinh doanh", "SALES", "menu-menu", "Thực đơn tuần", ["Xử lý đề xuất đổi món đang chờ"], "Kinh doanh", "Trước giờ khóa đơn", "không còn đề xuất đổi món chờ", false),
             new(4, "Kế hoạch sản xuất", "Bếp", "PLAN", "prod-plan", "Kế hoạch sản xuất", ["Lập / duyệt kế hoạch sản xuất theo đơn đã khóa"], "Kế hoạch sản xuất", "Trước ca nấu", "kế hoạch của ngày đã duyệt", false),
-            new(5, "Nguyên liệu & thiếu hụt", "Kho", "WH", "scm-inv-balance", "Tồn kho", [], "Thủ kho, Mua hàng", "Trong ngày", "đủ nguyên liệu, hết lô quá hạn", true),
+            new(5, "Nguyên liệu & thiếu hụt", "Kho", "WH", "scm-inv-balance", "Tồn kho", [], "Nhân viên kho, Mua hàng", "Trong ngày", "đủ nguyên liệu, hết lô quá hạn", true),
             new(6, "Mua hàng (PO)", "Mua hàng", "PROC", "scm-po", "Đơn mua hàng", ["Duyệt / gửi đơn mua đang chờ", "Gọi NCC giao các đơn quá hẹn"], "Mua hàng", "Trong ngày", "không còn PO chờ duyệt / quá hẹn", false),
             new(7, "Sản xuất", "Bếp", "KITCHEN", "prod-batch", "Mẻ nấu", ["Kiểm tra mẻ lỗi / tạm giữ, nấu bù nếu thiếu"], "Trưởng ca bếp", "Trong ca", "mẻ của ngày đạt", false),
             new(8, "An toàn thực phẩm", "Chất lượng", "QA", "qc-temperature", "Nhật ký nhiệt độ", [], "QA", "Ngay", "nhiệt độ đạt, không mẻ tạm giữ", true),
