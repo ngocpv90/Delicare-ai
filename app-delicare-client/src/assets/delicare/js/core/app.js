@@ -45,7 +45,8 @@
   APP.href = id => APP.base() + id;
   APP.go = id => { location.hash = APP.href(id); };
   // FIX-1.5: trang chủ theo quyền – không xem được Bảng điều hành → Việc của tôi.
-  APP.home = () => (Store.perm('dash-exec').access === false ? 'hr-my' : 'dash-exec');
+  // KHO-2.2 (D-164 c): không có Bảng điều hành mà vào được Kho hôm nay (Nhân viên kho) → trang đầu = Kho hôm nay.
+  APP.home = () => (Store.perm('dash-exec').access !== false ? 'dash-exec' : Store.perm('scm-today').access === true ? 'scm-today' : 'hr-my');
   // ---------- Sidebar ----------
   function buildNav() {
     const nav = document.getElementById('navGroups');

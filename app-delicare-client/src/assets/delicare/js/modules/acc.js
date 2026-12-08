@@ -335,6 +335,7 @@
       } });
   }
 
+  APP.srDetail = (id, perm, after) => detailDlg(id, perm, after); // KHO-2.2: Kho hôm nay mở chi tiết phiếu trả
   function detailDlg(id, perm, after) {
     Store.query('SupplierReturn/GetDetail', { id }).then(x => {
       if (!x.ok || !x.data) { UI.toast(esc(x.message || 'Không tải được phiếu'), 'warn'); return; }

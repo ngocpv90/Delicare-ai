@@ -80,7 +80,7 @@ public static partial class Seeds
         new("#/group/04", "Mua hàng", ["Mua hàng & Kho"], 400, "scm",
             ["scm-requirement", "scm-pr", "scm-po", "scm-supplier", "scm-supplier-material", "scm-ingredient", "scm-ingredient-cat"]),
         new("#/group/04b", "Quản lý Kho", ["Kho"], 450, "wh",
-            ["scm-gr", "scm-prep", "scm-supplier-return", "scm-issue", "scm-inv-balance", "scm-lot", "scm-inv-txn", "scm-reservation", "scm-stockcount", "scm-consumption-var", "scm-inv-policy"]),
+            ["scm-today", "scm-gr", "scm-prep", "scm-supplier-return", "scm-issue", "scm-inv-balance", "scm-lot", "scm-inv-txn", "scm-reservation", "scm-stockcount", "scm-consumption-var", "scm-inv-policy"]),
         new("#/group/05", "Sản xuất", ["Sản xuất & Giá thành"], 500, "production", ["prod-plan", "prod-order", "prod-batch", "prod-output", "prod-waste"]),
         new("#/group/05b", "Giá thành", [], 550, "cost", ["cost-standard", "cost-actual"]), // UI-6.27 (D-108): nhóm ẩn – 2 mục ẩn, quyền theo cost-meal
         new("#/group/06", "Chất lượng & ATTP", ["QC & An toàn thực phẩm"], 600, "qc",
@@ -187,6 +187,7 @@ public static partial class Seeds
         ["acc-amis-recon"] = ("Đối chiếu với AMIS", "ACC"),
         ["acc-period"] = ("Khóa kỳ", "ACC"),
         ["scm-supplier-return"] = ("Trả hàng NCC", "ACC"),
+        ["scm-today"] = ("Kho hôm nay", "KHO"), // KHO-2.2 (D-164 c): trang đầu Nhân viên kho – chuỗi 5 chặng + việc cần làm
         ["scm-prep"] = ("Sơ chế hôm nay", "SCB"), // SCB-1.4 (D-161 c): phiếu sơ chế – máy tính bảng khu sơ chế (Kho › Sơ chế hôm nay)
         ["dash-waste"] = ("Hao hụt & nhà cung cấp", "SCB"), // SCB-1.5 (D-161 i): Điều hành › Hao hụt & nhà cung cấp (mockup M6)
         ["log-packaging-type"] = ("Loại hộp / khay", "ACC"), // PKG-FEE (anh duyệt 2026-11-28): danh mục loại hộp / khay + phí thất thoát / cái
@@ -350,6 +351,8 @@ public static partial class Seeds
         G("OPS-KSTORE", ViewR.Or(ix), L("scm-inv-balance scm-lot scm-inv-txn"));
         G("OPS-KSTORE", EditR.Or(ix), ["scm-stockcount"]);
         G("OPS-KSTORE", ViewR, L("scm-ingredient prod-plan prod-order prod-batch dash-waste"));
+        // KHO-2.2 (D-164 c): Kho hôm nay – Nhân viên kho (trang đầu; thao tác kiểm quyền theo từng màn nghiệp vụ); Trưởng mua hàng & kho nhận qua vòng gộp dưới.
+        G("OPS-WH", ViewR, ["scm-today"]);
 
         foreach (string src in new[] { "OPS-SCM", "OPS-WH" })
         {

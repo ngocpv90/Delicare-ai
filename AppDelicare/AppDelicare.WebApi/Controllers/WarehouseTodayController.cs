@@ -1,0 +1,31 @@
+using System.Net;
+using AppDelicare.Model.Helper;
+using AppDelicare.Services.Interface;
+using Microsoft.AspNetCore.Mvc;
+using Serilog;
+
+namespace AppDelicare.WebApi.Controllers
+{
+    /// <summary>
+    /// KHO-2.2 (D-164 c, h): "Kho hôm nay" của Nhân viên kho (không gắn bảng – màn <c>#/scm-today</c> theo PermissionConvention.ControllerScreens). Chỉ đọc;
+    /// thao tác trên màn gọi API sẵn có (Nhận hàng, PrepOrder/Post, MaterialIssue/PostShift, SupplierReturn, StockCount).
+    /// </summary>
+    public class WarehouseTodayController(IWarehouseTodayService warehouseTodayService) : BaseController
+    {
+        private readonly IWarehouseTodayService _service = warehouseTodayService;
+
+        [HttpGet("GetToday")]
+        public async Task<IActionResult> GetToday([FromQuery] Guid? warehouseId)
+        {
+            try
+            {
+                return Ok(await _service.GetToday(warehouseId));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetToday: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+    }
+}

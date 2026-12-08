@@ -131,6 +131,7 @@ INSERT INTO @R VALUES
     (N'CEO', N'#/scm-supplier-material', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/scm-ingredient', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/scm-ingredient-cat', 1, 0, 0, 0, 0, 0, 0),
+    (N'CEO', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/scm-gr', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/scm-prep', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/scm-supplier-return', 1, 0, 0, 0, 0, 0, 0),
@@ -309,6 +310,7 @@ INSERT INTO @R VALUES
     (N'CEO-PMO', N'#/scm-supplier-material', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/scm-ingredient', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/scm-ingredient-cat', 1, 0, 0, 0, 0, 0, 0),
+    (N'CEO-PMO', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/scm-gr', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/scm-prep', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/scm-supplier-return', 1, 0, 0, 0, 0, 0, 0),
@@ -487,6 +489,7 @@ INSERT INTO @R VALUES
     (N'COO', N'#/scm-supplier-material', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-ingredient', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-ingredient-cat', 1, 0, 0, 0, 0, 0, 0),
+    (N'COO', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-gr', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-prep', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-supplier-return', 1, 0, 0, 0, 0, 0, 0),
@@ -550,11 +553,11 @@ INSERT INTO @R VALUES
     (N'COO', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/knowledge?folder=10', 1, 1, 1, 0, 0, 0, 0),
     (N'COO', N'#/knowledge?folder=20', 1, 0, 0, 0, 0, 0, 0),
-    (N'COO', N'#/knowledge?folder=30', 1, 0, 0, 0, 0, 0, 0),
+    (N'COO', N'#/knowledge?folder=30', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'COO', N'#/knowledge?folder=40', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/knowledge?folder=45', 1, 0, 0, 0, 0, 0, 0),
-    (N'COO', N'#/knowledge?folder=50', 1, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'COO', N'#/knowledge?folder=50', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/knowledge?folder=55', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/knowledge?folder=60', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/knowledge?folder=70', 1, 0, 0, 0, 0, 0, 0),
@@ -666,6 +669,7 @@ INSERT INTO @R VALUES
     (N'OPS-PLAN', N'#/scm-supplier-material', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/scm-ingredient', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/scm-ingredient-cat', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-PLAN', N'#/scm-today', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/scm-gr', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/scm-prep', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/scm-supplier-return', 0, 0, 0, 0, 0, 0, 0),
@@ -844,6 +848,7 @@ INSERT INTO @R VALUES
     (N'OPS-SCM', N'#/scm-supplier-material', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM', N'#/scm-ingredient', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM', N'#/scm-ingredient-cat', 1, 1, 1, 1, 0, 0, 1),
+    (N'OPS-SCM', N'#/scm-today', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/scm-gr', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/scm-prep', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/scm-supplier-return', 1, 0, 1, 0, 0, 0, 0),
@@ -1022,6 +1027,7 @@ INSERT INTO @R VALUES
     (N'OPS-WH', N'#/scm-supplier-material', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/scm-ingredient', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/scm-ingredient-cat', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-WH', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/scm-gr', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-WH', N'#/scm-prep', 1, 1, 1, 0, 1, 0, 0),
     (N'OPS-WH', N'#/scm-supplier-return', 1, 1, 1, 0, 1, 1, 0),
@@ -1048,14 +1054,14 @@ INSERT INTO @R VALUES
     (N'OPS-WH', N'#/qc-supplier-issue', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/qc-checklist', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/log-packing-order', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/log-packing-result', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-WH', N'#/log-packing-result', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'OPS-WH', N'#/log-delivery-order', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/log-route', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/log-loading', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/log-execution', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/log-gps', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/log-pod', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-WH', N'#/log-pod', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/log-container-return', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/log-return-inspection', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/log-packaging-ledger', 0, 0, 0, 0, 0, 0, 0),
@@ -1201,6 +1207,7 @@ INSERT INTO @R VALUES
     (N'OPS-KSTORE', N'#/scm-supplier-material', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-ingredient', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-ingredient-cat', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KSTORE', N'#/scm-today', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-gr', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-prep', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-supplier-return', 0, 0, 0, 0, 0, 0, 0),
@@ -1379,6 +1386,7 @@ INSERT INTO @R VALUES
     (N'OPS-SCM-HEAD', N'#/scm-supplier-material', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM-HEAD', N'#/scm-ingredient', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM-HEAD', N'#/scm-ingredient-cat', 1, 1, 1, 1, 0, 0, 1),
+    (N'OPS-SCM-HEAD', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/scm-gr', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-SCM-HEAD', N'#/scm-prep', 1, 1, 1, 0, 1, 0, 0),
     (N'OPS-SCM-HEAD', N'#/scm-supplier-return', 1, 1, 1, 0, 1, 1, 0),
@@ -1547,7 +1555,8 @@ INSERT INTO @R VALUES
     (N'OPS-KIT', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-KIT', N'#/menu-recipe', 1, 1, 1, 0, 0, 0, 0),
+    (N'OPS-KIT', N'#/menu-recipe', 1, 1, 1, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'OPS-KIT', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/menu-dish-cat', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/scm-requirement', 0, 0, 0, 0, 0, 0, 0),
@@ -1555,9 +1564,9 @@ INSERT INTO @R VALUES
     (N'OPS-KIT', N'#/scm-po', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/scm-supplier', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/scm-supplier-material', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-KIT', N'#/scm-ingredient', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-KIT', N'#/scm-ingredient', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/scm-ingredient-cat', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KIT', N'#/scm-today', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/scm-gr', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/scm-prep', 1, 1, 1, 0, 1, 0, 0),
     (N'OPS-KIT', N'#/scm-supplier-return', 0, 0, 0, 0, 0, 0, 0),
@@ -1736,6 +1745,7 @@ INSERT INTO @R VALUES
     (N'OPS-LOG', N'#/scm-supplier-material', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/scm-ingredient', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/scm-ingredient-cat', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-LOG', N'#/scm-today', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/scm-gr', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/scm-prep', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/scm-supplier-return', 0, 0, 0, 0, 0, 0, 0),
@@ -1914,6 +1924,7 @@ INSERT INTO @R VALUES
     (N'OPS-POS', N'#/scm-supplier-material', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/scm-ingredient', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/scm-ingredient-cat', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-POS', N'#/scm-today', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/scm-gr', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/scm-prep', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/scm-supplier-return', 0, 0, 0, 0, 0, 0, 0),
@@ -2045,7 +2056,8 @@ INSERT INTO @R VALUES
     (N'OPS-MNT', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/wf-inbox?type=kb-sop', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/dash-exec', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-MNT', N'#/kpi-daily', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-MNT', N'#/kpi-daily', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'OPS-MNT', N'#/kpi-monthly', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/cost-meal', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/dash-waste', 0, 0, 0, 0, 0, 0, 0),
@@ -2056,8 +2068,7 @@ INSERT INTO @R VALUES
     (N'OPS-MNT', N'#/ai-tasks', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/ai-schedule', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/ai-cost', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-MNT', N'#/ai-ban-tin-sang', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-MNT', N'#/ai-ban-tin-sang', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/ai-ban-tin-chieu', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/ai-ban-tin-kho', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/ai-ban-tin-bep', 0, 0, 0, 0, 0, 0, 0),
@@ -2093,6 +2104,7 @@ INSERT INTO @R VALUES
     (N'OPS-MNT', N'#/scm-supplier-material', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/scm-ingredient', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/scm-ingredient-cat', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-MNT', N'#/scm-today', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/scm-gr', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/scm-prep', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/scm-supplier-return', 0, 0, 0, 0, 0, 0, 0),
@@ -2271,6 +2283,7 @@ INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/scm-supplier-material', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/scm-ingredient', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/scm-ingredient-cat', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-SALES', N'#/scm-today', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/scm-gr', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/scm-prep', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/scm-supplier-return', 0, 0, 0, 0, 0, 0, 0),
@@ -2449,6 +2462,7 @@ INSERT INTO @R VALUES
     (N'SAL-CON', N'#/scm-supplier-material', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/scm-ingredient', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/scm-ingredient-cat', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CON', N'#/scm-today', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/scm-gr', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/scm-prep', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/scm-supplier-return', 0, 0, 0, 0, 0, 0, 0),
@@ -2543,7 +2557,8 @@ INSERT INTO @R VALUES
     (N'SAL-CON', N'#/adm-audit', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/adm-access-log', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/adm-merge-conflict', 0, 0, 0, 0, 0, 0, 0),
-    (N'SAL-CON', N'#/int-channel', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CON', N'#/int-channel', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'SAL-CON', N'#/int-bot', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/int-identity', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/int-inbound', 0, 0, 0, 0, 0, 0, 0),
@@ -2557,8 +2572,7 @@ INSERT INTO @R VALUES
     (N'SAL-HEAD', N'#/wf-inbox?type=crm-order', 1, 0, 1, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/wf-inbox?type=menu-recipe', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/wf-inbox?type=menu-recipe-l1', 0, 0, 0, 0, 0, 0, 0),
-    (N'SAL-HEAD', N'#/wf-inbox?type=menu-menu', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'SAL-HEAD', N'#/wf-inbox?type=menu-menu', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/wf-inbox?type=menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/wf-inbox?type=scm-pr-l1', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/wf-inbox?type=scm-pr-l2', 0, 0, 0, 0, 0, 0, 0),
@@ -2628,6 +2642,7 @@ INSERT INTO @R VALUES
     (N'SAL-HEAD', N'#/scm-supplier-material', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/scm-ingredient', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/scm-ingredient-cat', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-HEAD', N'#/scm-today', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/scm-gr', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/scm-prep', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/scm-supplier-return', 0, 0, 0, 0, 0, 0, 0),
@@ -2806,6 +2821,7 @@ INSERT INTO @R VALUES
     (N'SAL-CS', N'#/scm-supplier-material', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/scm-ingredient', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/scm-ingredient-cat', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CS', N'#/scm-today', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/scm-gr', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/scm-prep', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/scm-supplier-return', 0, 0, 0, 0, 0, 0, 0),
@@ -2984,6 +3000,7 @@ INSERT INTO @R VALUES
     (N'FIN-ACC', N'#/scm-supplier-material', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/scm-ingredient', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/scm-ingredient-cat', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-ACC', N'#/scm-today', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/scm-gr', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/scm-prep', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/scm-supplier-return', 1, 0, 0, 0, 1, 1, 0),
@@ -3041,7 +3058,8 @@ INSERT INTO @R VALUES
     (N'FIN-ACC', N'#/prod-workstation', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/log-vehicle', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/adm-reference', 0, 0, 0, 0, 0, 0, 0),
-    (N'FIN-ACC', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-ACC', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'FIN-ACC', N'#/kpi-definition', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/knowledge', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/user-guide', 1, 0, 0, 0, 0, 0, 0),
@@ -3058,8 +3076,7 @@ INSERT INTO @R VALUES
     (N'FIN-ACC', N'#/knowledge?folder=95', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/knowledge?folder=96', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/knowledge?folder=97', 0, 0, 0, 0, 0, 0, 0),
-    (N'FIN-ACC', N'#/knowledge?folder=98', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'FIN-ACC', N'#/knowledge?folder=98', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/knowledge?folder=99', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/knowledge?folder=bod', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/knowledge?folder=05', 0, 0, 0, 0, 0, 0, 0),
@@ -3163,6 +3180,7 @@ INSERT INTO @R VALUES
     (N'FIN-HR', N'#/scm-supplier-material', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/scm-ingredient', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/scm-ingredient-cat', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-HR', N'#/scm-today', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/scm-gr', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/scm-prep', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/scm-supplier-return', 0, 0, 0, 0, 0, 0, 0),
@@ -3341,6 +3359,7 @@ INSERT INTO @R VALUES
     (N'FIN-IT', N'#/scm-supplier-material', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-ingredient', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-ingredient-cat', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-gr', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-prep', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-supplier-return', 1, 0, 0, 0, 0, 0, 0),
@@ -3519,6 +3538,7 @@ INSERT INTO @R VALUES
     (N'QA', N'#/scm-supplier-material', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/scm-ingredient', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/scm-ingredient-cat', 0, 0, 0, 0, 0, 0, 0),
+    (N'QA', N'#/scm-today', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/scm-gr', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/scm-prep', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/scm-supplier-return', 0, 0, 0, 0, 0, 0, 0),
@@ -3539,7 +3559,8 @@ INSERT INTO @R VALUES
     (N'QA', N'#/cost-actual', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/qc-inspection', 1, 1, 1, 0, 1, 1, 0),
     (N'QA', N'#/qc-checklist-result', 1, 1, 1, 0, 1, 1, 0),
-    (N'QA', N'#/qc-temperature', 1, 1, 1, 0, 1, 1, 0),
+    (N'QA', N'#/qc-temperature', 1, 1, 1, 0, 1, 1, 0);
+INSERT INTO @R VALUES
     (N'QA', N'#/qc-cleaning', 1, 1, 1, 0, 1, 1, 0),
     (N'QA', N'#/qc-cleaning-result', 1, 1, 1, 0, 1, 1, 0),
     (N'QA', N'#/qc-supplier-issue', 1, 1, 1, 1, 0, 0, 1),
@@ -3559,8 +3580,7 @@ INSERT INTO @R VALUES
     (N'QA', N'#/log-packaging-norm', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/adm-employee', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/hr-shift-assign', 0, 0, 0, 0, 0, 0, 0),
-    (N'QA', N'#/hr-attendance', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'QA', N'#/hr-attendance', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/hr-leave', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/hr-swap', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/wf-inbox', 0, 0, 0, 0, 0, 0, 0),

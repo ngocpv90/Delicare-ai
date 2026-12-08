@@ -164,6 +164,7 @@
     const fd = new FormData();
     Object.entries(obj || {}).forEach(([k, v]) => {
       if (v === null || v === undefined || v === '') return;
+      if (Array.isArray(v)) { v.forEach(x => { if (x !== null && x !== undefined && x !== '') fd.append(k, String(x)); }); return; } // KHO-2.2: List<T> [FromForm] = lặp tên trường
       fd.append(k, typeof v === 'boolean' ? (v ? 'true' : 'false') : String(v));
     });
     return fd;

@@ -18,11 +18,11 @@ namespace AppDelicare.Services.Implement
     /// (cùng hàm với cột Cần chú ý – không hai cách tính), đề xuất bot khách chờ duyệt, kết quả sửa sau chốt, Thứ 6 khách chưa có số tuần sau.</item>
     /// <item>SALES_HEAD – có quyền duyệt đơn (Phê duyệt › Đơn hàng): yêu cầu sửa sau chốt / lệch số chờ mình duyệt.</item>
     /// <item>PURCHASE – có Sửa "Đơn mua": đơn đã duyệt chờ gửi NCC, đơn đã gửi sắp tới giờ giao (gọi NCC xác nhận – chưa có cột xác nhận, GAP-PUR-13).</item>
-    /// <item>WAREHOUSE – có Xem "Tồn kho": cảnh báo dưới tồn tối thiểu (chỉ xem – D-164 i). Việc kho chi tiết bổ sung ở KHO-2.2.</item>
+    /// <item>WAREHOUSE – có Xem "Tồn kho": cảnh báo dưới tồn tối thiểu (chỉ xem – D-164 i) + việc Kho hôm nay theo quyền từng màn (KHO-2.2 – <see cref="IWarehouseTodayService.GetTasksAsync"/>).</item>
     /// </list>
     /// </summary>
     public class MyTaskService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissionService, IOrderService orderService,
-        IApprovalRequestService approvals, ICommonService common, IClock clock) : IMyTaskService
+        IApprovalRequestService approvals, ICommonService common, IClock clock, IWarehouseTodayService warehouseToday) : IMyTaskService
     {
         public const string SourceSales = "SALES", SourceSalesHead = "SALES_HEAD", SourcePurchase = "PURCHASE", SourceWarehouse = "WAREHOUSE";
         private static readonly Dictionary<string, string> SourceNames = new()
@@ -67,7 +67,7 @@ namespace AppDelicare.Services.Implement
             if (permissionService.IsAllowed(perms, "scm-inv-balance", PermissionAction.View))
             {
                 board.ListSource.Add(SourceWarehouse);
-                await WarehouseAsync(board);
+                await WarehouseAsync(board, userId, perms);
             }
             board.ListTask = [.. board.ListTask.OrderBy(t => MyTaskUrgency.Rank(t.Urgency)).ThenBy(t => t.DueAt ?? DateTime.MaxValue).ThenBy(t => t.CustomerName).ThenBy(t => t.Title)];
             return board;
@@ -283,7 +283,7 @@ namespace AppDelicare.Services.Implement
         }
 
         // ------------------------------------------------------------------ Kho – chỉ xem cảnh báo dưới tồn tối thiểu (D-164 i)
-        private async Task WarehouseAsync(MyTaskBoardModel board)
+        private async Task WarehouseAsync(MyTaskBoardModel board, Guid userId, UserPermissions perms)
         {
             var alerts = (await common.GetAlerts(null)).ListData ?? [];
             var low = alerts.FirstOrDefault(a => a.Code == CommonService.AlertCode.StockBelowMin && a.Count > 0);
@@ -293,6 +293,8 @@ namespace AppDelicare.Services.Implement
                 t.Description = low.Detail; t.ObjectType = "STOCK"; t.ActionCode = "OPEN"; t.ActionLabel = "Xem tồn"; t.Link = string.IsNullOrEmpty(low.Route) ? "#/scm-inv-balance" : low.Route; t.CanAct = false;
                 board.ListTask.Add(t);
             }
+            // KHO-2.2 (D-165 b): việc Kho hôm nay – cùng hàm với màn Kho hôm nay (mỗi việc chỉ khi có quyền làm trên màn tương ứng).
+            board.ListTask.AddRange(await warehouseToday.GetTasksAsync(userId, perms));
         }
 
         // ------------------------------------------------------------------ Tiến độ đội (D-165 k)
