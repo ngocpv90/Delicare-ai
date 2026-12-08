@@ -1,3 +1,4 @@
+using System.Globalization;
 using AppDelicare.Data.Repositories;
 using AppDelicare.Data.Interface;
 using AppDelicare.Data.Share;
@@ -388,7 +389,10 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             {
                 var ids = new[] { top.Key.StdIngredientId, top.Key.SubIngredientId };
                 var names = await db.Ingredient.AsNoTracking().Where(i => ids.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.Name);
-                k.SavingNote = $"{names.GetValueOrDefault(top.Key.SubIngredientId)} thay {names.GetValueOrDefault(top.Key.StdIngredientId)} · {Qty(top.Sum(x => x!.SubQuantity ?? 0m))}";
+                // FIX-E2E-1.6 (#58): số kiểu Việt Nam + đơn vị tính của nguyên liệu thay.
+                string unit = await db.Ingredient.AsNoTracking().Where(i => i.Id == top.Key.SubIngredientId)
+                    .Join(db.UnitMeasure.AsNoTracking(), i => i.BaseUomId, u => u.Id, (i, u) => u.Name).FirstOrDefaultAsync() ?? string.Empty;
+                k.SavingNote = $"{names.GetValueOrDefault(top.Key.SubIngredientId)} thay {names.GetValueOrDefault(top.Key.StdIngredientId)} · {top.Sum(x => x!.SubQuantity ?? 0m).ToString("#,##0.##", CultureInfo.GetCultureInfo("vi-VN"))} {unit}".TrimEnd();
             }
             else
             {

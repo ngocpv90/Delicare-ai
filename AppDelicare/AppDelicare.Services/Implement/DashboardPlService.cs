@@ -183,7 +183,7 @@ namespace AppDelicare.Services.Implement
             }).Where(r => r.Total != 0 || r.Meals != 0).OrderByDescending(r => r.Total)];
             model.RevenueByMeal = MealOrder.ToDictionary(k => k, k => model.ListRevenue.Sum(r => r.ByMeal.GetValueOrDefault(k)));
             model.Meals = [.. MealOrder.Where(k => model.RevenueByMeal[k] != 0)];
-            model.CustomerGroupNote = "Hiện theo khách – chưa có cách gộp nhóm khách (GAP-RPT-01 PROPOSED: Customer.ParentCustomerId, chờ anh duyệt).";
+            model.CustomerGroupNote = "Hiện theo từng khách – chưa gộp theo nhóm khách (đang chờ duyệt cách gộp nhóm)."; // GAP-RPT-01 PROPOSED: Customer.ParentCustomerId – không in tên cột lên giao diện (FIX-E2E-1.6)
 
             // NVL theo nhóm: tháng đang xem + tháng trước (Pareto), 12 tháng.
             var food = issues.Where(i => !i.Packaging).ToList();

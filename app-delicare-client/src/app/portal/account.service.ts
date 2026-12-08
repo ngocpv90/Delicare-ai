@@ -83,6 +83,8 @@ export interface MyOrderItem {
 export interface MyOrderList {
   listItem: MyOrderItem[];
   groupCounts: Record<string, number>;
+  /** FIX-E2E-1.6 #70: đơn cũ cùng SĐT chưa gắn tài khoản – gợi ý thêm. */
+  listClaimable?: string[];
 }
 
 export interface TraceInfo {

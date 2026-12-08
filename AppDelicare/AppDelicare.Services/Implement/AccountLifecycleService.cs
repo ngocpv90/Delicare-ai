@@ -641,7 +641,7 @@ namespace AppDelicare.Services.Implement
             s.Info.Add(new() { Label = "Nhóm gợi ý theo chức danh", Value = suggested.Count == 0 ? "Chưa cấu hình cho chức danh này – IT chọn nhóm bên dưới" : string.Join(", ", suggested) });
             if (businessType == AccountLifecycleCodes.CreateBusinessType)
             {
-                s.Info.Add(new() { Label = "Tên đăng nhập sẽ tạo", Value = login.Length == 0 ? "–" : login + " (IT sửa được khi Đổi nhóm & duyệt)" });
+                s.Info.Add(new() { Label = "Tên đăng nhập sẽ tạo", Value = login.Length == 0 ? "–" : login + " (IT sửa được ở ô bên dưới trước khi Duyệt)" });
                 if (login.Length > 0 && await UserNameExistsAsync(login))
                 {
                     s.Flags.Add(new() { Text = string.Format(ConstantHelper.Message.AccountUserNameTaken, login) });
@@ -666,6 +666,10 @@ namespace AppDelicare.Services.Implement
                     s.Flags.Add(new() { Text = "Chưa có nhóm quyền – chọn nhóm trước khi duyệt" });
                 }
                 var options = await ctx.Db.UserGroup.AsNoTracking().Where(g => !g.IsDeleted && (g.Code != null || g.Name != null) && g.GroupBlock != UserGroupBlocks.System && g.GroupBlock != UserGroupBlocks.Legacy).OrderBy(g => g.Code ?? g.Name).Select(g => (g.Code ?? g.Name)!).ToListAsync(); // UI-6.43: theo mã
+                if (businessType == AccountLifecycleCodes.CreateBusinessType && string.IsNullOrWhiteSpace(proposal.UserName) && login.Length > 0)
+                {
+                    proposal.UserName = login; // FIX-E2E-1.6 #65: ô tên đăng nhập trong thẻ duyệt điền sẵn tên gợi ý (yêu cầu cũ chưa lưu tên)
+                }
                 s.Edit = new ApprovalEditModel
                 {
                     Kind = "groups", Label = "Nhóm quyền sẽ cấp (IT đổi được trước khi Duyệt)", Selected = proposal.Groups, Options = options,

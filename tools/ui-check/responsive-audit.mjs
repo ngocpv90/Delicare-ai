@@ -187,6 +187,29 @@ const CHECK = touch => `(()=>{
       out.lang.push('«' + k + '» trong «' + t.slice(0, 40) + '»');
     }
   }
+  // FIX-E2E-1.6 (D-163 g): luật "chữ kỹ thuật" – GUID, Bảng.Cột, mức độ / trạng thái tiếng Anh, số kiểu Anh (1,234,567 · 0.8), tiêu đề cột Viết Hoa Từng Chữ.
+  out.tech = [];
+  {
+    const GUID = /\\b[0-9a-f]{8}(?:-[0-9a-f]{4}-|…|\\.\\.\\.)/i;
+    const DOT = /\\b[A-Z][a-z]+(?:[A-Z][a-z0-9]*)*\\.[A-Z][A-Za-z]+\\b/;
+    const ENW = /(?<![\\p{L}\\d_])(Low|Medium|High|Critical|Planned|Completed|InProgress|Open|Closed|Yield|Location Name|Actor|Payload|Seed|seed|MealType|VersionNo)(?![\\p{L}\\d_])/u;
+    const ENNUM = /(?<![\\d.,])\\d{1,3}(?:,\\d{3})+(?![\\d,])|(?<![\\d.,\\-\\p{L}])\\d+\\.\\d{1,2}(?![\\d.]|\\s\\p{Lu})/u; // bỏ số mục "1.2 Mua hàng", mã "APR-UI-2.0"
+    const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const seenK = new Set();
+    for (let n = tw.nextNode(); n && out.tech.length < 8; n = tw.nextNode()) {
+      const t = n.textContent.trim(); if (t.length < 2) continue;
+      const el = n.parentElement; if (!el || !roots.some(r => r.contains(el)) || el.closest('code, pre, kbd, .mono, script, style, [data-raw], .toasts, #dcAssist, input, textarea, select, .material-icons, [class*="material-icons"]') || !vis(el)) continue;
+      if (topLayer && !topLayer.contains(el)) continue;
+      const m = t.match(GUID) || t.match(DOT) || t.match(ENW) || t.match(ENNUM); if (!m) continue;
+      const k = m[0]; if (seenK.has(k)) continue; seenK.add(k);
+      out.tech.push('«' + k + '» trong «' + t.slice(0, 40) + '»');
+    }
+    for (const th of [...document.querySelectorAll('th')].filter(vis)) {
+      if (out.tech.length >= 8 || (topLayer && !topLayer.contains(th))) continue;
+      const w = (th.innerText || '').trim().split(/\\s+/).filter(x => /^\\p{L}/u.test(x));
+      if (w.length >= 2 && w.every(x => /^\\p{Lu}\\p{Ll}/u.test(x)) && !seenK.has('th:' + w.join(' '))) { seenK.add('th:' + w.join(' ')); out.tech.push('Tiêu đề cột viết hoa từng chữ «' + w.join(' ') + '»'); }
+    }
+  }
   // UI-6.10: hàng thẻ chỉ số co giãn theo số thẻ ở máy tính (≥ 1200): 1 thẻ ẩn · 2 → 2 cột · 3 → 3 · 4 → 4 · ≥ 5 → 4 / hàng
   out.kpi = [];
   if (W >= 1200) for (const k of [...document.querySelectorAll('#content .kpis')].filter(vis)) {
@@ -204,7 +227,7 @@ const CHECK = touch => `(()=>{
 const CHECKS = [
   ['js', 'Lỗi JS'], ['api', 'API 4xx/5xx'], ['overflow', 'Tràn ngang trang'], ['offscreen', 'Ra ngoài màn'], ['clipped', 'Chữ bị cắt'], ['overlap', 'Chồng nhau'],
   ['small', 'Vùng chạm < 44'], ['font', 'Ô nhập < 16 px'], ['hover', 'Chỉ khi rê chuột'], ['dialog', 'Hộp thoại vượt màn'], ['covered', 'Lớp nổi che nút'], ['tabwrap', 'Tab xuống dòng'],
-  ['lang', 'Chữ tiếng Anh / mã (D-88)'], ['kpi', 'Thẻ chỉ số (UI-6.10)'],
+  ['lang', 'Chữ tiếng Anh / mã (D-88)'], ['tech', 'Chữ kỹ thuật (D-163 g)'], ['kpi', 'Thẻ chỉ số (UI-6.10)'],
 ];
 
 // ---------------- Biến thể của 1 màn ----------------

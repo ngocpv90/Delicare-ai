@@ -246,7 +246,7 @@ namespace AppDelicare.Tests.Purchasing
             var directorPending = (await director.GetResultAsync("/api/ApprovalRequest/GetMyPending?type=scm-po-director")).ListData.EnumerateArray()
                 .Single(x => x.GetProperty("id").GetGuid() == bigRequest.Id);
             directorPending.GetProperty("screenId").GetString().Should().Be("scm-po-director");
-            directorPending.GetProperty("title").GetString().Should().Contain("PO-DIR1").And.Contain("60,000,000").And.Contain("Giám đốc");
+            directorPending.GetProperty("title").GetString().Should().Contain("PO-DIR1").And.Contain("60.000.000").And.Contain("Giám đốc");
             (await PendingIds(director, "scm-po")).Should().NotContain(bigRequest.Id);
             (await PendingIds(director, null)).Should().NotContain(smallRequest.Id);
             (await director.PostFormAsync("/api/PurchaseOrder/Approve", ("Id", small.PurchaseOrder))).Fail("không có quyền");

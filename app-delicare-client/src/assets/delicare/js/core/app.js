@@ -196,7 +196,8 @@
     // SCB-1.2: chế độ API chưa có kết quả chuông → 0 (không tải bảng ApprovalRequest – vai trò không có quyền duyệt bị 403 ở lượt vẽ đầu).
     const n = APP.aprCount != null ? APP.aprCount : live.alerts ? (pendAlert ? pendAlert.n : 0) : Store.isLive ? 0 : Store.rows('ApprovalRequest').filter(a => ['Pending', 'InProgress'].includes(a.RequestStatus)).length;
     const c = document.getElementById('inboxCount'); if (c) { c.textContent = n; c.style.display = n ? '' : 'none'; }
-    const nc = document.getElementById('notifyCount'); if (nc) nc.textContent = live.alerts ? list.reduce((s, a) => s + (a.n || 0), 0) : list.length;
+    // FIX-E2E-1.6 #50: số trên chuông = số LOẠI cảnh báo (đã gộp theo loại, lọc theo quyền ở máy chủ); tổng mục ở chú thích.
+    const nc = document.getElementById('notifyCount'); if (nc) { nc.textContent = list.length; nc.title = live.alerts ? list.reduce((s, a) => s + (a.n || 0), 0) + ' mục trong ' + list.length + ' loại cảnh báo' : ''; }
   }
   APP.updateCounts = updateCounts;
   // ---------- Cảnh báo ----------
@@ -213,7 +214,8 @@
     live.busy = true;
     Store.query('Common/GetAlerts', { branchId: br }).then(x => {
       live.busy = false; live.at = Date.now(); live.branch = br; live.failed = !x.ok;
-      live.alerts = x.ok ? x.list.map(a => ({ code: a.code, c: SEV_COLOR[a.severity] || 'orange', i: ALERT_ICON[a.code] || 'alert', t: a.title || a.code, s: a.detail || '', go: String(a.route || '').replace(/^#\//, ''), n: a.count || 0 })) : null;
+      const SEV_ORD = { HIGH: 0, MEDIUM: 1, LOW: 2 };
+      live.alerts = x.ok ? [...x.list].sort((p, q) => (SEV_ORD[p.severity] ?? 1) - (SEV_ORD[q.severity] ?? 1)).map(a => ({ code: a.code, c: SEV_COLOR[a.severity] || 'orange', i: ALERT_ICON[a.code] || 'alert', t: a.title || a.code, s: a.detail || '', go: String(a.route || '').replace(/^#\//, ''), n: a.count || 0 })) : null;
       updateCounts();
       if (APP.current === 'dash-exec' && !overlayOpen() && !cycleActive) APP.refresh();
     });
@@ -248,7 +250,8 @@
   // ---------- Màn hình chung theo schema (dùng cho chức năng chưa có màn hình chuyên biệt) ----------
   const PREF_NO = ['OrderNumber', 'ContractNumber', 'RequestNumber', 'PurchaseOrderNumber', 'ReceiptNumber', 'LotNumber', 'IssueNumber', 'CountNumber', 'PlanNumber', 'ProductionOrderNumber', 'BatchNumber', 'PackingOrderNumber', 'DeliveryNumber', 'RouteNo', 'InspectionNumber', 'CleaningBatchNumber', 'TransactionNumber', 'RequirementNo', 'RequestNo', 'ComplaintNo', 'Code', 'MetricCode', 'ChannelCode', 'BotCode', 'ItemCode', 'LicensePlate', 'VersionCode', 'UserName'];
   APP.pickCols = (t, max = 8) => {
-    const M = Store.colmeta[t]; const cand = Object.values(M).filter(m => !Store.isDeprecated(t, m.name) && !UI.hidden(t, m.name) && ['Form / Hiển thị', 'Trạng thái (badge + lọc)', 'Lookup (tham chiếu)'].includes(m.usage) && !/Note|Description|Remark|Json|Url|Instructions|Hash|Secret|Address|Email|Phone|IdempotencyKey|Correlation|External|Provider|Watermark|Changes|Specification|Condition|Latitude|Longitude|Avatar|Has$|^CompanyId$|DateOfBirth|Gender/.test(m.name));
+    const M = Store.colmeta[t]; const cand = Object.values(M).filter(m => !Store.isDeprecated(t, m.name) && !UI.hidden(t, m.name) && ['Form / Hiển thị', 'Trạng thái (badge + lọc)', 'Lookup (tham chiếu)'].includes(m.usage) && !/Note|Description|Remark|Json|Url|Instructions|Hash|Secret|Address|Email|Phone|IdempotencyKey|Correlation|External|Provider|Watermark|Changes|Specification|Condition|Latitude|Longitude|Avatar|Has$|^CompanyId$|DateOfBirth|Gender/.test(m.name)
+      && !(Store.isLive && !Store.target(t, m.name) && Store.rows(t).slice(0, 5).some(r => /^[0-9a-f]{8}-[0-9a-f]{4}-/i.test(String(r[m.name] || ''))))); // FIX-E2E-1.6 (#75): bỏ cột mã GUID không tham chiếu
     const out = []; const push = m => { if (m && !out.includes(m) && out.length < max) out.push(m); };
     push(cand.find(m => PREF_NO.includes(m.name)));
     push(cand.find(m => ['Name', 'FullName', 'DisplayName', 'MetricName', 'ChannelName', 'BotName', 'ItemName', 'NameVN', 'MealName', 'FileName'].includes(m.name)));
@@ -272,19 +275,25 @@
     if (mod && cards.length < 4) cards.push(UI.kpi('Sửa gần nhất', U.date(mod), '', 'edit', 'gray'));
     return cards.slice(0, 4).join('');
   };
+  const CLOSED_ST = new Set(['Terminated', 'Expired', 'Cancelled', 'Canceled', 'Closed', 'Received', 'FullyReceived', 'Completed', 'Rejected', 'Superseded', 'Obsolete', 'Resolved', 'Delivered']);
   APP.genericList = (el, f, opt = {}) => {
     const t = f.table, perm = Store.perm(f.id), sc = Store.statusCol(t);
     const rowsFn = opt.rows || (() => Store.rows(t));
     const cols = opt.cols || APP.pickCols(t);
     const stat = sc ? U.group(rowsFn(), sc) : {};
     const statusChips = sc ? Object.entries(stat).sort((a, b) => b[1].length - a[1].length) : [];
+    // FIX-E2E-1.6 (D-163 f – #12, #60): chứng từ có trạng thái đóng (chấm dứt / hủy / nhận đủ…) → mặc định chip "Còn hiệu lực" (ẩn đã đóng), mới nhất lên đầu.
+    const closedIn = sc && opt.openChip !== false ? statusChips.map(([k]) => k).filter(k => CLOSED_ST.has(k)) : [];
+    const openChip = closedIn.length && closedIn.length < statusChips.length ? '__notin:' + closedIn.join('|') : '';
+    const openCount = openChip ? rowsFn().filter(r => !closedIn.includes(String(r[sc]))).length : 0;
     el.innerHTML = APP.header(f, `${perm.exp !== false ? `<button class="btn" data-act="export">${I('export')} Xuất CSV</button>` : ''}${opt.noAdd || UI.viewOnly(t) || perm.add === false ? '' : `<button class="btn primary" data-act="add">${I('plus')} Tạo mới</button>`}`) + (opt.top || '') +
       `<div class="kpis" data-kpis>${opt.kpis !== undefined ? opt.kpis : APP.defaultKpis(t, rowsFn(), sc, statusChips)}</div>
-      <div class="card panel">${sc ? `<div class="row-flex mb"><span class="small muted">${LIVE() ? 'Lọc nhanh:' : 'Lọc nhanh ' + sc + ':'}</span><button class="chip active" data-st="">Tất cả</button>${statusChips.map(([k, v]) => `<button class="chip" data-st="${esc(k)}">${esc(UI.statusVi(t, sc, k) || '(trống)')} · ${v.length}</button>`).join('')}</div>` : ''}<div id="gt"></div></div>`;
+      <div class="card panel">${sc ? `<div class="row-flex mb"><span class="small muted">${LIVE() ? 'Lọc nhanh:' : 'Lọc nhanh ' + sc + ':'}</span>${openChip ? `<button class="chip active" data-st="${openChip}">Còn hiệu lực · ${openCount}</button>` : ''}<button class="chip ${openChip ? '' : 'active'}" data-st="">Tất cả</button>${statusChips.map(([k, v]) => `<button class="chip" data-st="${esc(k)}">${esc(UI.statusVi(t, sc, k) || '(trống)')} · ${v.length}</button>`).join('')}</div>` : ''}<div id="gt"></div></div>`;
     const fks = cols.filter(c => Store.target(t, c.k)).slice(0, 1).map(c => { const vals = [...new Set(rowsFn().map(r => r[c.k]).filter(Boolean))]; return { k: c.k, label: c.label, options: vals.map(v => ({ v, l: Store.label(Store.target(t, c.k), v) })).sort((a, b) => a.l.localeCompare(b.l)) }; });
     const ref = {}; APP._lastTbl = ref;
     const tbl = UI.table(el.querySelector('#gt'), {
-      table: t, cols, rows: rowsFn, filters: fks, pageSize: 10, onRow: id => (opt.onRow ? opt.onRow(id) : APP.openDetail(t, id, f)),
+      table: t, cols, rows: rowsFn, filters: fks, pageSize: 10, initFilter: openChip ? { [sc]: openChip } : null,
+      sort: opt.sort || (rowsFn().some(r => r.CreatedDate) ? 'CreatedDate' : null), dir: opt.sort ? (opt.dir || 1) : -1, onRow: id => (opt.onRow ? opt.onRow(id) : APP.openDetail(t, id, f)),
       actions: r => { const nx = sc && !LIVE() && APP.nextStatus(t, sc, r[sc]); return `<button class="btn xs" data-view="${r.Id}" title="Xem chi tiết">${I('eye')}</button>${UI.readOnly(t) ? '' : ` <button class="btn xs" data-edit="${r.Id}" title="Sửa" ${perm.edit === false ? 'disabled' : ''}>${I('edit')}</button>`}${nx && !opt.noTransit && !LIVE() ? ` <button class="btn xs" data-next="${r.Id}" data-to="${nx}" ${perm.edit === false ? 'disabled' : ''} title="${sc}: ${r[sc]} → ${nx}">→ ${esc(UI.statusVi(t, sc, nx))}</button>` : ''}${perm.del && !UI.readOnly(t) ? ` <button class="btn xs danger" data-del="${r.Id}" title="Xóa">${I('trash')}</button>` : ''}`; },
       after: tb => {
         tb.querySelectorAll('[data-view]').forEach(b => b.onclick = () => APP.openDetail(t, b.dataset.view, f));

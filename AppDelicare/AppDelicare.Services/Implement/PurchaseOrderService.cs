@@ -175,6 +175,10 @@ namespace AppDelicare.Services.Implement
             string number = await _documentNumberService.NextAsync(DocumentKind.PurchaseOrder, orderDate);
             insert.PurchaseOrderNumber = insert.PONo = number;
             insert.OrderDate = orderDate;
+            if (insert.ExpectedDeliveryDate is { } exp && exp.Date < orderDate)
+            {
+                return ConstantHelper.Message.PurchaseOrderExpectedBeforeOrder; // FIX-E2E-1.6 #60
+            }
             insert.ExpectedDate = insert.ExpectedDeliveryDate;
             insert.Status = PurchaseOrderStatus.Draft;
             insert.TotalAmount = 0m;
@@ -218,6 +222,10 @@ namespace AppDelicare.Services.Implement
             if (request.OrderDate != default)
             {
                 exist.OrderDate = request.OrderDate.Date;
+            }
+            if (request.ExpectedDeliveryDate is { } exp && exp.Date < exist.OrderDate.Date)
+            {
+                return ConstantHelper.Message.PurchaseOrderExpectedBeforeOrder; // FIX-E2E-1.6 #60
             }
             exist.ExpectedDeliveryDate = exist.ExpectedDate = request.ExpectedDeliveryDate;
             exist.Note = request.Note;

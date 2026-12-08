@@ -100,7 +100,7 @@ Chỉ xem (bỏ Thêm / Sửa tay – dữ liệu do nghiệp vụ ghi): **Sản
 - **Tab Chờ IT xử lý:** thẻ yêu cầu từ Nhân sự – **Tuyển mới** (cấp tài khoản) · **Đổi chức vụ** (nhóm mới / cũ) · **Quay lại làm** (mở lại); nhân viên, chức vụ, đơn vị, người gửi, ngày, nhóm gợi ý; chưa liên kết bot thì IT xem mật khẩu tạm 1 lần. Nút **Đổi nhóm & duyệt · Từ chối · Duyệt & tạo / Duyệt** – cùng quy trình với Phê duyệt › Tài khoản (người không có quyền duyệt chỉ xem).
 - **Tạo tài khoản (UI-6.55, D-150 – 03/12/2026)** – hộp gồm 3 phần:
   - **Nhân viên:** ô tìm theo tên / mã (tối đa 6 gợi ý, chỉ nhân viên **đang làm chưa có tài khoản**; ↑ ↓ Enter để chọn). Chọn xong thành thẻ gọn (tên · mã · chức vụ · đơn vị) có nút **Đổi**.
-  - **Tên đăng nhập:** hệ thống **gợi ý = tên + chữ đầu của họ và tên đệm**, bỏ dấu, đ → d, chữ thường (Phạm Văn Ngọc → `ngocpv`; Nguyễn Thị Thu Hà → `hantt`). Trùng bất kỳ tài khoản nào – **kể cả tài khoản đã khóa** – thì thêm số nhỏ nhất còn trống (`ngocpv1`, `ngocpv2`…).
+  - **Tên đăng nhập:** hệ thống **gợi ý = tên + chữ đầu của họ và tên đệm**, bỏ dấu, đ → d, chữ thường (Phạm Văn Ngọc → `ngocpv`; Nguyễn Thị Thu Hà → `hantt`). Trùng bất kỳ tài khoản nào – **kể cả tài khoản đã khóa** – thì thêm số nhỏ nhất còn trống (`ngocpv1`, `ngocpv2`…). Phần trong ngoặc vuông / tròn của họ tên (vd `[UAT-E2E]`, `(Kế toán)`) **không** dùng để sinh tên (FIX-E2E-1.6).
     - Sửa được. Hệ thống kiểm ngay: chỉ chữ thường không dấu, số, dấu `.` `_` `-`, dài 3–30 ký tự; không dùng tên dành riêng (admin, root, system, administrator, support); không dùng lại tên đã có.
     - Sai / trùng → báo đỏ kèm nút **Dùng gợi ý …**. Hai người lưu cùng lúc trùng tên → người sau nhận lỗi kèm gợi ý mới.
     - Tài khoản đã có (kể cả `uat.*`) **giữ nguyên tên**.
@@ -110,7 +110,7 @@ Chỉ xem (bỏ Thêm / Sửa tay – dữ liệu do nghiệp vụ ghi): **Sản
   - **Mật khẩu tạm** – một dòng: gửi qua bot nếu nhân viên đã liên kết; chưa liên kết thì hiện cho IT xem **một lần** (hạn 24 giờ, đổi ở lần đăng nhập đầu).
   - **Tài khoản hệ thống** – chỉ quản trị: tên đăng nhập (nên bắt đầu `svc-` / `bot-` / `api-`), mục đích bắt buộc, chỉ chọn nhóm khối **Hệ thống**. **Khách hàng** – giai đoạn sau.
 - **Nhóm hệ thống / nhóm cũ (D-150 e):** nhóm khối **Hệ thống** (agent AI, bot, tích hợp) chỉ quản trị gán, ở tab Tài khoản hệ thống hoặc **Đổi nhóm quyền**; máy chủ chặn cấp cho tài khoản nhân viên. Nhóm khối **Nhóm cũ** ("1"…"17", "123", "Administrator" cũ…) ẩn khỏi mọi bộ chọn – vẫn hiện ở màn Nhóm quyền để dọn.
-- **Bộ chọn nhóm theo khối** dùng chung cho: Tạo tài khoản · Đổi nhóm quyền · Thêm / Bỏ nhóm hàng loạt · **Đổi nhóm & duyệt** (tab Chờ IT xử lý – IT sửa được cả **tên đăng nhập** của yêu cầu cấp tài khoản trước khi duyệt).
+- **Bộ chọn nhóm theo khối** dùng chung cho: Tạo tài khoản · Đổi nhóm quyền · Thêm / Bỏ nhóm hàng loạt · **Đổi nhóm & duyệt** (tab Chờ IT xử lý – IT sửa được cả **tên đăng nhập** của yêu cầu cấp tài khoản trước khi duyệt). Ở **Phê duyệt › Tài khoản** (`wf-inbox`), mở thẻ yêu cầu cấp tài khoản → ô **Tên đăng nhập sẽ tạo** điền sẵn tên gợi ý, sửa trực tiếp, hệ thống báo ngay còn trống / đã dùng; bấm **Duyệt** là tạo theo tên trong ô (FIX-E2E-1.6).
 - Tài khoản cho nhân viên chỉ đi qua đường này hoặc Nhân viên › Đề nghị cấp tài khoản (IT duyệt) – không còn hộp tạo người dùng tự gõ tên / lấy từ nhân viên.
 
 ### 4.2 Khóa / mở khóa tài khoản – `adm-user`

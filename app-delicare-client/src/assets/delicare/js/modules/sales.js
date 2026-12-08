@@ -57,7 +57,8 @@
           .then(x => { if (!box.isConnected) return; box.innerHTML = customerCards(x.ok && x.data ? x.data : localSummary()); box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => APP.go(b.dataset.go)); });
       },
       cols: [{ k: 'Code', label: 'Mã' }, { k: 'DisplayName', label: 'Khách hàng' }, { k: 'CustomerType', label: 'Loại', render: r => esc(UI.statusVi('Customer', 'CustomerType', r.CustomerType) || '') }, { k: 'BranchId', label: 'Chi nhánh phục vụ' },
-        { k: 'x1', label: 'Hợp đồng hiệu lực', col: false, nosort: true, render: r => { const c = Store.by('Contract', 'CustomerId', r.Id); return c.map(x => `${esc(x.ContractNumber)} ${UI.badge(x.Status, 'Contract', 'Status')}`).join('<br>'); } },
+        // FIX-E2E-1.6 #46: cột "Hợp đồng" – hợp đồng Hiệu lực trước, Nháp / Chờ duyệt kèm nhãn; bỏ hợp đồng đã đóng (Hết hạn / Chấm dứt / Hủy).
+        { k: 'x1', label: 'Hợp đồng', col: false, nosort: true, render: r => { const ord = { Active: 0, PendingApproval: 1, Draft: 2 }; const c = Store.by('Contract', 'CustomerId', r.Id).filter(x => !x.IsDeleted && x.Status in ord).sort((a, b) => ord[a.Status] - ord[b.Status]); return c.length ? c.map(x => `${esc(x.ContractNumber)} ${UI.badge(x.Status, 'Contract', 'Status')}`).join('<br>') : '<span class="muted">–</span>'; } },
         { k: 'x2', label: 'Điểm giao', col: false, num: true, nosort: true, render: r => Store.by('CustomerDeliveryLocation', 'CustomerId', r.Id).length },
         { k: 'x3', label: 'Suất TB/ngày (7 ngày)', col: false, num: true, nosort: true, render: r => U.num(avgMeals7d(new Set([r.Id])), 0) },
         { k: 'Status', label: 'Trạng thái' }],
@@ -819,7 +820,7 @@
         <div class="spread mt"><h3 style="margin:0">Loại suất & đơn giá <span class="req">*</span></h3><button class="btn xs" id="ctAdd">${I('plus')} Thêm loại suất</button></div>
         ${cat.length ? '' : `<datalist id="ctMealTypes">${mealTypes().map(t => `<option value="${esc(t)}">`).join('')}</datalist>`}
         <table class="table dc-table dt mt"><thead><tr><th>Loại suất</th><th>Tên suất</th><th class="num">Đơn giá</th><th></th></tr></thead><tbody id="ctMeals">${mealRow()}</tbody></table>
-        <div class="small muted mt">Loại suất chọn trong danh mục (Sáng / Trưa / Tối / Đêm – cấu hình ReferenceLists:MealType); mỗi loại suất chỉ một lần trong hợp đồng; đơn giá (nếu nhập) phải lớn hơn 0.</div>`,
+        <div class="small muted mt">Loại suất chọn trong danh mục (Sáng / Trưa / Tối / Đêm); mỗi loại suất chỉ một lần trong hợp đồng; đơn giá (nếu nhập) phải lớn hơn 0.</div>`,
       foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" id="ctSave">${I('ok')} Tạo hợp đồng</button>`,
       onMount: (m, close) => {
         const tb = m.querySelector('#ctMeals'), v = sel => m.querySelector(sel).value.trim();
@@ -857,7 +858,11 @@
   }
   // ---------- Hợp đồng: gửi phê duyệt ----------
   APP.register('crm-contract', (el, f) => {
-    APP.genericList(el, f, { noTransit: true });
+    // FIX-E2E-1.6 #49: chỉ số hợp đồng mang thông tin – Hiệu lực · Sắp hết hạn 30 ngày · Chờ duyệt · Nháp (thay Tổng / Thêm mới 30 ngày).
+    const cs = Store.rows('Contract').filter(r => !r.IsDeleted), d0 = Store.ctx.date, d30 = U.addDays(d0, 30);
+    const act = cs.filter(r => r.Status === 'Active'), soon = act.filter(r => r.EndDate && U.day(r.EndDate) >= d0 && U.day(r.EndDate) <= d30);
+    APP.genericList(el, f, { noTransit: true, kpis: [UI.kpi('Đang hiệu lực', U.num(act.length), '', 'file', 'green'), UI.kpi('Sắp hết hạn 30 ngày', U.num(soon.length), '', 'calendar', soon.length ? 'orange' : 'green'),
+      UI.kpi('Chờ duyệt', U.num(cs.filter(r => r.Status === 'PendingApproval').length), '', 'approve', 'blue'), UI.kpi('Nháp', U.num(cs.filter(r => r.Status === 'Draft').length), '', 'edit', 'gray')].join('') });
     if (Store.isLive) {
       const perm = Store.perm(f.id), add = el.querySelector('[data-act="add"]'), ha = el.querySelector('.heading-actions');
       if (add) add.onclick = newContract;
@@ -1103,7 +1108,10 @@
     UI.confirm(`Tạo gợi ý tuần ${U.date(fw.week).slice(0, 5)} – ${U.date(U.addDays(fw.week, 6)).slice(0, 5)} cho ${who}?<div class="small muted mt">Hệ thống lấy trung bình suất thực nhận cùng thứ 4 tuần gần nhất, ghi vào ô Nháp. Ô người đã sửa và ô khách đã đăng ký được giữ nguyên.</div>`, () =>
       Store.act('Forecast/SuggestWeek', { form: { WeekStart: fw.week, CustomerId: cus ? cus.customerId : null } }).then(r => {
         if (!r.ok) return; const d = r.data || {};
-        UI.toast('Đã tạo ' + U.num((d.created || 0) + (d.refreshed || 0)) + ' ô gợi ý' + (d.skippedEdited ? ' · giữ ' + U.num(d.skippedEdited) + ' ô đã sửa' : '') + (d.insufficientData ? ' · ' + U.num(d.insufficientData) + ' ô thiếu dữ liệu' : ''), 'ok');
+        // FIX-E2E-1.6 #69: luôn báo kết quả – N ô Nháp, M ô thiếu dữ liệu (không có suất thực nhận 4 tuần); 0 ô → nói rõ vì sao (hộp thông báo, không chỉ toast).
+        const made = (d.created || 0) + (d.refreshed || 0), msg = 'Đã tạo ' + U.num(made) + ' ô Nháp' + (d.skippedEdited ? ' · giữ ' + U.num(d.skippedEdited) + ' ô đã sửa' : '') + (d.insufficientData ? ' · ' + U.num(d.insufficientData) + ' ô thiếu dữ liệu (không có suất thực nhận 4 tuần cùng thứ)' : '');
+        if (made) UI.toast(msg, 'ok');
+        else UI.modal({ title: 'Tạo gợi ý dự báo', size: 'sm', body: `<p>${esc(msg)}.</p><p class="small muted">${d.insufficientData ? 'Khách chưa có suất thực nhận trong 4 tuần gần nhất – nhập số dự báo trực tiếp vào ô.' : 'Mọi ô của tuần đã có số (khách đăng ký hoặc người đã sửa) – không có ô nào cần gợi ý.'}</p>` });
         fwLoad(el, f, true);
       }), { ok: 'Tạo gợi ý', title: 'Tạo gợi ý dự báo' });
   }
