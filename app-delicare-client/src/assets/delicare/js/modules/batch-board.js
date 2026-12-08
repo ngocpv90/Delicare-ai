@@ -122,11 +122,11 @@
     const next = inShift().filter(x => x.status === 'Planned' && b.productionLineId && x.productionLineId === b.productionLineId).sort((x, y) => ms(x.plannedStart) - ms(y.plannedStart))[0];
     const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', ',', '0', '⌫'];
     UI.modal({ title: 'Xong mẻ ' + esc(b.batchNumber || '') + ' · ' + esc(b.dishName || ''), size: 'md',
-      body: `<div class="bb-done"><div><label class="small muted">Nhiệt độ lõi (°C) <span class="req">*</span> – đạt khi ≥ ${U.num(minC)} °C</label><div class="bb-temp"><input class="input" id="bdT" inputmode="decimal" autocomplete="off" placeholder="vd 78"><span id="bdTs" class="tag"></span></div>
+      body: `<div class="bb-done"><div>${b.isPrep ? '<div class="notice mb">Món chuẩn bị (trái cây / sữa / đồ đóng gói) – không bắt buộc đo nhiệt độ lõi, không lưu mẫu.</div>' : ''}<label class="small muted">Nhiệt độ lõi (°C) ${b.isPrep ? '(không bắt buộc)' : `<span class="req">*</span> – đạt khi ≥ ${U.num(minC)} °C`}</label><div class="bb-temp"><input class="input" id="bdT" inputmode="decimal" autocomplete="off" placeholder="vd 78"><span id="bdTs" class="tag"></span></div>
           <div class="bb-pad">${keys.map(k => `<button type="button" class="btn" data-k="${k}">${k}</button>`).join('')}</div>
           <div class="field mt hide" id="bdCa"><label>Hành động khắc phục <span class="req">*</span></label><textarea class="input" id="bdCaT" rows="2" placeholder="vd Gia nhiệt lại 10 phút, đo lại"></textarea></div></div>
         <div><div class="field"><label>Số suất nấu được</label><div class="bb-qty"><button type="button" class="btn" data-q="-1">−</button><input class="input" id="bdQ" type="number" min="1" value="${esc(b.plannedQuantity)}"><button type="button" class="btn" data-q="1">+</button></div><span class="small muted">Kế hoạch ${U.num(b.plannedQuantity)} suất</span></div>
-          <div class="field mt"><label>Lưu mẫu món này trong ca</label>${b.sampleRetained ? `<div class="small"><span class="tag green">Đã lưu ở mẻ trước ${esc(hm(b.sampleRetainedAt))}</span></div>` : '<label class="pl-cat"><input type="checkbox" id="bdS"> <span>Đã lưu mẫu (hồ sơ ATTP – chỉ tích khi đã lưu thật)</span></label>'}</div>
+          <div class="field mt"><label>Lưu mẫu món này trong ca</label>${b.isPrep ? '<div class="small muted">Món chuẩn bị – không lưu mẫu</div>' : b.sampleRetained ? `<div class="small"><span class="tag green">Đã lưu ở mẻ trước ${esc(hm(b.sampleRetainedAt))}</span></div>` : '<label class="pl-cat"><input type="checkbox" id="bdS"> <span>Đã lưu mẫu (hồ sơ ATTP – chỉ tích khi đã lưu thật)</span></label>'}</div>
           <div class="field mt"><label>Hao hụt trong mẻ (nếu có)</label><div class="row-flex">${WASTE.map(([c, l]) => `<button type="button" class="chip" data-w="${c}">${l}</button>`).join('')}</div><input class="input mt hide" id="bdW" type="number" min="0" placeholder="Số suất hao hụt"></div></div></div>`,
       foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" id="bdOk">${I('check')} Xong mẻ</button>${next ? `<button class="btn primary" id="bdNext">Xong &amp; bắt đầu ${esc(next.dishName || '')} (${esc(hm(next.plannedStart))})</button>` : ''}`,
       onMount: (m, close) => {
@@ -139,11 +139,11 @@
         m.querySelectorAll('[data-w]').forEach(k => k.onclick = () => { m.querySelectorAll('[data-w]').forEach(x => x.classList.toggle('active', x === k && waste !== k.dataset.w)); waste = waste === k.dataset.w ? null : k.dataset.w; m.querySelector('#bdW').classList.toggle('hide', !waste); });
         const send = startNext => {
           const v = parseFloat(String(t.value).replace(',', '.'));
-          if (isNaN(v)) return UI.toast('Nhập nhiệt độ lõi', 'err');
+          if (isNaN(v) && !b.isPrep) return UI.toast('Nhập nhiệt độ lõi', 'err');
           const caT = m.querySelector('#bdCaT').value.trim();
           if (v < minC && !caT) return UI.toast('Dưới ngưỡng – nhập hành động khắc phục', 'err');
           const wq = +m.querySelector('#bdW').value || 0, sEl = m.querySelector('#bdS');
-          Store.act('ProductionBatch/Complete', { json: { id: b.id, coreTemperatureC: v, correctiveAction: caT || null, retainSample: !!(sEl && sEl.checked), producedQuantity: +m.querySelector('#bdQ').value || null,
+          Store.act('ProductionBatch/Complete', { json: { id: b.id, coreTemperatureC: isNaN(v) ? null : v, correctiveAction: caT || null, retainSample: !!(sEl && sEl.checked), producedQuantity: +m.querySelector('#bdQ').value || null,
             listWaste: waste && wq > 0 ? [{ wasteType: waste, quantityMeals: wq }] : [], startNextBatchId: startNext && next ? next.id : null }, tables: ['ProductionBatche', 'ProductionOrder', 'TemperatureLog', 'ProductionOutput', 'MealWasteRecord'] })
             .then(r => {
               if (!r.ok) return; close();

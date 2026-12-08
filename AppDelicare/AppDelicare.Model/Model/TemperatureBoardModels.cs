@@ -33,9 +33,11 @@ namespace AppDelicare.Model.Model
         /// <summary>IOT | MANUAL.</summary>
         public string? LastSource { get; set; }
         public string? LastBy { get; set; }
-        /// <summary>OK | OUT (ngoài ngưỡng chưa khắc phục) | DUE (đến giờ chưa đo) | SILENT (cảm biến mất tín hiệu) | NONE (chưa có số đo).</summary>
+        /// <summary>OK | OUT (ngoài ngưỡng chưa khắc phục) | RECHECK (đã ghi khắc phục, chờ lần đo trong ngưỡng) | DUE (đến giờ chưa đo) | SILENT (cảm biến mất tín hiệu) | NONE (chưa có số đo).</summary>
         public string Status { get; set; } = "NONE";
         public DateTime? SilentSince { get; set; }
+        /// <summary>FIX-E2E-1.4 (#44): RECHECK – hạn đo lại (lần ngoài ngưỡng gần nhất + BusinessRules:TemperatureRecheckMinutes).</summary>
+        public DateTime? RecheckDueAt { get; set; }
         public List<TemperatureSparkPointModel> ListPoint { get; set; } = [];
     }
 

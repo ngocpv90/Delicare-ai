@@ -523,6 +523,22 @@ namespace AppDelicare.Services.Implement
                     .Select(x => $"{MealLabel(x.Meal)}: {string.Join(", ", x.Days.Select(DayLabel))}").ToList();
                 if (missing.Count == 0)
                 {
+                    // FIX-E2E-1.4 (#3, D-163 c): món chưa có công thức khóa ở ngày hiệu lực → không nấu / tính NVL được → chặn công bố.
+                    DateTime at = (menu.EffectiveFrom ?? _clock.Today).Date;
+                    var dishIds = await _unitOfWork.MenuLineRepository.GetAll().AsNoTracking().Where(l => l.MenuId == menu.Id && !l.IsDeleted).Select(l => l.DishId).Distinct().ToListAsync();
+                    var unlocked = new List<Guid>();
+                    foreach (Guid dishId in dishIds)
+                    {
+                        if (!(await ProductionRules.SelectRecipeAsync(_unitOfWork.DbContext, dishId, at)).Locked)
+                        {
+                            unlocked.Add(dishId);
+                        }
+                    }
+                    if (unlocked.Count > 0)
+                    {
+                        var names = await _unitOfWork.DbContext.Dish.AsNoTracking().Where(d => unlocked.Contains(d.Id)).Select(d => d.Name ?? d.Code).OrderBy(n => n).ToListAsync();
+                        return string.Format(ConstantHelper.Message.MenuPublishUnlockedRecipe, names.Count, string.Join(", ", names.Take(10)) + (names.Count > 10 ? "…" : string.Empty));
+                    }
                     // BOT-1.7 (Catalog 85): MENU_PUBLISHED (tổng hợp) → kế hoạch, kinh doanh, bếp.
                     await BusinessNotifier.ToMenusAsync(_notifications, _unitOfWork.DbContext, NotificationCatalog.MenuPublished, ["#/menu-menu", "#/crm-order", "#/prod-batch"],
                         new { title = menu.Name ?? menu.Code, detail = $"Áp dụng {menu.EffectiveFrom:dd/MM/yyyy}" + (menu.EffectiveTo is { } to ? $" – {to:dd/MM/yyyy}" : string.Empty) },

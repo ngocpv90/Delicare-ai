@@ -129,14 +129,21 @@ namespace AppDelicare.Services.Implement
                     bool manual = !card.HasSensor || silent;
                     bool due = isToday && hasRange && manual && shiftStart is { } ss && now >= ss.AddMinutes(dueMin) && !zl.Any(l => l.MeasuredAt >= ss);
                     bool open = last != null && zl.Where(l => l.IsWithinRange == false).Any(l => !Resolved(l, zl));
-                    card.Status = open ? "OUT" : silent ? "SILENT" : due ? "DUE" : last == null ? "NONE" : "OK";
+                    // FIX-E2E-1.4 (#44): ghi khắc phục chưa phải xong – khu giữ "chờ đo lại" tới khi có lần đo trong ngưỡng sau lần ngoài ngưỡng.
+                    var waiting = zl.Where(l => l.IsWithinRange == false && !zl.Any(x => x.MeasuredAt > l.MeasuredAt && x.IsWithinRange == true)).ToList();
+                    bool recheck = !open && waiting.Count > 0;
+                    if (recheck)
+                    {
+                        card.RecheckDueAt = waiting.Max(l => l.MeasuredAt).AddMinutes(Math.Max(0, _rules.TemperatureRecheckMinutes));
+                    }
+                    card.Status = open ? "OUT" : recheck ? "RECHECK" : silent ? "SILENT" : due ? "DUE" : last == null ? "NONE" : "OK";
                     model.ListZone.Add(card);
                     foreach (var o in zl.Where(l => l.IsWithinRange == false))
                     {
                         if (Resolved(o, zl)) model.Out7dResolved++; else model.Out7dOpen++;
                     }
                 }
-                model.ZonesOut = model.ListZone.Count(z => z.Status == "OUT");
+                model.ZonesOut = model.ListZone.Count(z => z.Status is "OUT" or "RECHECK");
                 model.DueNotMeasured = model.ListZone.Count(z => z.Status == "DUE");
                 model.SilentSensors = model.ListZone.Count(z => z.Status == "SILENT");
                 return Result<TemperatureDayBoardModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);

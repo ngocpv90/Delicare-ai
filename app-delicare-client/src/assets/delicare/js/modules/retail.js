@@ -191,7 +191,13 @@
         m.querySelector('#cfGo').onclick = () => { const fee = Math.max(0, +m.querySelector('#cfFee').value || 0); close(); run({ ShippingFee: fee, PaymentMethod: pm }); };
       }
     });
-    UI.confirm(to === 'Completed' ? `Hoàn thành ${who}? Đơn chuyển sang <b>Đã thanh toán</b>.` : `${ACT[to]} ${who}?`, () => run(), { ok: ACT[to] });
+    // FIX-E2E-1.4 (#42): giao / hoàn thành trước ngày nhận → hỏi xác nhận giao sớm; hoàn thành đơn tiền mặt chưa thu → hỏi đã thu đủ (máy chủ ghi người thu).
+    const early = ['Delivering', 'Completed'].includes(to) ? list.filter(o => U.day(o.deliveryDate) > today()) : [];
+    const cash = to === 'Completed' ? list.filter(o => o.paymentMethod !== 'BANK' && o.paymentStatus !== 'PAID') : [];
+    const msg = [to === 'Completed' ? `Hoàn thành ${who}? Đơn chuyển sang <b>Đã thanh toán</b>.` : `${ACT[to]} ${who}?`];
+    if (early.length) msg.push(`<div class="notice warn mt">${early.length === 1 && one ? 'Đơn' : early.length + ' đơn'} nhận ngày ${[...new Set(early.map(o => U.date(o.deliveryDate)))].join(', ')} – <b>chưa tới ngày giao</b>. Chỉ làm khi đã gọi khách đồng ý giao sớm.</div>`);
+    if (cash.length) msg.push(`<div class="notice mt">Thu tiền mặt khi nhận: <b>${vnd(cash.reduce((t, o) => t + (+o.totalAmount || 0), 0))}</b>${cash.length > 1 ? ' (' + cash.length + ' đơn)' : ''}. Bấm xác nhận = <b>đã thu đủ</b> – hệ thống ghi tên người thu.</div>`);
+    UI.confirm(msg.join(''), () => run(Object.assign(early.length ? { ConfirmEarly: true } : {}, cash.length ? { CashCollected: true } : {})), { ok: cash.length ? 'Đã thu đủ – Hoàn thành' : early.length ? 'Giao sớm' : ACT[to] });
   }
   /** RETAIL-2: khối Giao hàng trong chi tiết đơn – chuyến đang gán + chọn chuyến cùng ngày nhận (đơn chưa Hoàn thành / Hủy). */
   function routeBlock(d, o, canEdit) {

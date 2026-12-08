@@ -48,7 +48,8 @@ namespace AppDelicare.Services.Implement
             }
             var db = _unitOfWork.DbContext;
             var missing = await ProductionRules.SafetyBlockersAsync(db, batch, _rules, needOutput: true);
-            if (!await ProductionRules.OrderSampledAsync(db, batch.ProductionOrderId) && !missing.Contains(ConstantHelper.Message.SampleMissing))
+            if (!await ProductionRules.IsPrepDishAsync(db, _rules, batch.DishId)
+                && !await ProductionRules.OrderSampledAsync(db, batch.ProductionOrderId) && !missing.Contains(ConstantHelper.Message.SampleMissing))
             {
                 missing.Add(ConstantHelper.Message.SampleMissing);
             }
@@ -587,12 +588,16 @@ namespace AppDelicare.Services.Implement
             => RunAsync(request.Id, "xong mẻ", [ProductionBatchStatus.Cooking], async (batch, order, actor, warnings) =>
             {
                 var db = _unitOfWork.DbContext;
-                if (request.CoreTemperatureC is not { } temp)
+                // FIX-E2E-1.4 (#19): món "Chuẩn bị" (trái cây / sữa / đóng gói – dây chuyền PrepProductionLineCodes) không đo lõi; có nhập vẫn ghi.
+                bool prep = await ProductionRules.IsPrepDishAsync(db, _rules, batch.DishId);
+                bool measured = request.CoreTemperatureC != null;
+                if (!measured && !prep)
                 {
                     return ConstantHelper.Message.CoreTempMissing;
                 }
+                decimal temp = request.CoreTemperatureC ?? 0m;
                 decimal min = _rules.CoreTempMinC;
-                bool within = temp >= min;
+                bool within = !measured || temp >= min;
                 string? corrective = string.IsNullOrWhiteSpace(request.CorrectiveAction) ? null : request.CorrectiveAction.Trim();
                 if (!within && corrective == null)
                 {
@@ -616,11 +621,14 @@ namespace AppDelicare.Services.Implement
                     }
                 }
                 DateTime now = _clock.Now;
-                _unitOfWork.TemperatureLogRepository.Add(new TemperatureLog
+                if (measured)
                 {
-                    Id = Guid.NewGuid(), ProductionBatchId = batch.Id, MeasurementType = ProductionCode.CoreMeasurement, TemperatureC = temp, MinAllowedC = min, IsWithinRange = within,
-                    MeasuredAt = now, SourceChannel = "MANUAL", RecordedBy = actor.UserId, CorrectiveAction = corrective,
-                });
+                    _unitOfWork.TemperatureLogRepository.Add(new TemperatureLog
+                    {
+                        Id = Guid.NewGuid(), ProductionBatchId = batch.Id, MeasurementType = ProductionCode.CoreMeasurement, TemperatureC = temp, MinAllowedC = min, IsWithinRange = within,
+                        MeasuredAt = now, SourceChannel = "MANUAL", RecordedBy = actor.UserId, CorrectiveAction = corrective,
+                    });
+                }
                 if (!within)
                 {
                     warnings.Add(string.Format(ConstantHelper.Message.CoreTempBelowWarning, ProductionRules.Num(temp), ProductionRules.Num(min)));
@@ -893,7 +901,8 @@ namespace AppDelicare.Services.Implement
                 {
                     return string.Format(ConstantHelper.Message.BatchCannotRelease, Number(batch), string.Join("; ", blockers));
                 }
-                if (!_rules.ProductionRequireSampleBeforeRelease && !await ProductionRules.OrderSampledAsync(_unitOfWork.DbContext, batch.ProductionOrderId))
+                if (!_rules.ProductionRequireSampleBeforeRelease && !await ProductionRules.IsPrepDishAsync(_unitOfWork.DbContext, _rules, batch.DishId)
+                    && !await ProductionRules.OrderSampledAsync(_unitOfWork.DbContext, batch.ProductionOrderId))
                 {
                     // Anh chốt 2026-11-16: lưu mẫu bắt buộc trước khi giao (chặn ở DeliveryRoute/Dispatch) – đạt QC chỉ cảnh báo.
                     warnings.Add(ConstantHelper.Message.SampleMissing + " – bắt buộc trước khi xuất chuyến giao");
@@ -1034,7 +1043,7 @@ namespace AppDelicare.Services.Implement
                 {
                     var src = batches.First(b => b.Id == brief.Id);
                     brief.ListAutoPassMissing = await ProductionRules.SafetyBlockersAsync(db, src, _rules, needOutput: true);
-                    if (!brief.SampleRetained && !brief.ListAutoPassMissing.Contains(ConstantHelper.Message.SampleMissing))
+                    if (!brief.SampleRetained && !brief.IsPrep && !brief.ListAutoPassMissing.Contains(ConstantHelper.Message.SampleMissing))
                     {
                         brief.ListAutoPassMissing.Add(ConstantHelper.Message.SampleMissing);
                     }

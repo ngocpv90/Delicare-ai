@@ -116,7 +116,7 @@ Màn 2 cột: trái là danh sách món (ô **Tìm món…**, số phiên bản,
 Mỗi tuần **một thực đơn chung** cho mọi khách (D-90). **Vòng tuần:**
 1. Thứ Hai 06:00 hệ thống tự lập bản **Nháp** tuần sau.
 2. 08:00 bot báo bếp / kế hoạch số ô cần xem.
-3. Bếp sửa các ô được đánh dấu → **Gửi duyệt** → COO **Duyệt** → **Công bố** trước thứ Năm.
+3. Bếp sửa các ô được đánh dấu → **Gửi duyệt** → COO **Duyệt** → **Công bố** trước thứ Năm. **Công bố bị chặn** nếu còn món chưa có công thức khóa ở ngày hiệu lực (FIX-E2E-1.4) – thông báo liệt kê tên món; khóa công thức rồi công bố lại.
 4. Gửi phiếu đăng ký cho khách (màn Đăng ký suất tuần).
 5. Hết Chủ nhật thực đơn tự hết hiệu lực. Đổi món sau công bố: **Yêu cầu đổi món** (mục 4.6).
 

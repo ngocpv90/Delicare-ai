@@ -123,6 +123,8 @@ namespace AppDelicare.Model.Option
         public string ProductionAutoCloseTime { get; set; } = "22:00";
         /// <summary>UI-6.31 (D-112): khu đo tay phải có ≥ 1 lần đo mỗi ca – quá N phút đầu ca chưa đo → "đến giờ chưa đo" + tin bot.</summary>
         public int TemperatureManualDueMinutes { get; set; } = 60;
+        /// <summary>FIX-E2E-1.4 (#44): khu ngoài ngưỡng đã ghi khắc phục → "chờ đo lại" tới khi có lần đo trong ngưỡng; nhắc đo lại sau N phút. PROPOSED – BA/PO CONFIRM.</summary>
+        public int TemperatureRecheckMinutes { get; set; } = 30;
         /// <summary>UI-6.31: cảm biến (Iot:Devices) quá N phút không gửi số đo → "mất tín hiệu" (khu cần đo tay) + tin bot.</summary>
         public int IotSilenceMinutes { get; set; } = 30;
         /// <summary>UI-6.33 (D-114): mã bộ kiểm tra hệ thống thêm (ngoài mã có giờ hạn, VS-KHAY, công đoạn, lưu mẫu) – không đổi mã / ngừng / xóa.</summary>
@@ -208,6 +210,8 @@ namespace AppDelicare.Model.Option
         /// mặc định false (đạt QC chỉ cảnh báo khi chưa lưu mẫu); chặn ở T19 <c>DeliveryRoute/Dispatch</c>.
         /// </summary>
         public bool ProductionRequireSampleBeforeRelease { get; set; }
+        /// <summary>FIX-E2E-1.4 (#19): mã dây chuyền của món "Chuẩn bị" (trái cây / sữa / đồ đóng gói) – nhóm món gắn dây chuyền này: không đo lõi, không lưu mẫu. PROPOSED – BA/PO CONFIRM.</summary>
+        public List<string> PrepProductionLineCodes { get; set; } = [];
         /// <summary>T19: chặn xuất chuyến khi mẻ của ngày / ca chưa đóng gói xong (còn mẻ chưa Đã đóng gói / Không đạt) – PROPOSED – BA/PO CONFIRM (GAP-DLV-03).</summary>
         public bool DeliveryRequirePackedBatches { get; set; } = true;
         /// <summary>T19: chặn xuất chuyến khi có mẻ (đã đóng gói) của ngày / ca chưa lưu mẫu SAMPLE_RETAINED – anh chốt 2026-11-16.</summary>

@@ -372,7 +372,7 @@ namespace AppDelicare.Services.Implement
             }
             var orderIds = items.Select(s => s.Order.Id).Distinct().ToList();
             List<Guid> shiftIds = shift != null ? [shift.Id] : await DeliveryRules.OrderShiftIdsAsync(db, orderIds, _rules);
-            var notReady = DeliveryRules.ProductionBlockers(await DeliveryRules.BatchesAsync(db, date, shiftIds), _rules);
+            var notReady = DeliveryRules.ProductionBlockers(await DeliveryRules.BatchesAsync(db, date, shiftIds, _rules), _rules);
             if (notReady.Count != 0)
             {
                 warnings.Add(string.Format(ConstantHelper.Message.RouteNotReadyWarning, string.Join("; ", notReady)));
