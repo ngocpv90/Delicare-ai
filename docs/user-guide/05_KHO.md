@@ -319,3 +319,12 @@ Dùng chung cho **Nhân viên kho** và **Nhân viên kho bảo quản** (cần 
 5. **In N tem** → tải **một file PDF** khổ 50 × 30 mm (tối đa 500 tem / lần) → in bằng máy in tem. Lô vừa in rời tab Chờ in, sang tab **Đã in hôm nay**.
 6. Tem mất / rách: tab **Đã in hôm nay** → chọn lô → **In lại N tem** (hệ thống cộng số tem đã in, giữ giờ in lần đầu). Lô in từ hôm trước: in lại ở Tồn kho › tab Theo lô & hạn dùng.
 - **Xuất kho:** gợi ý lô có nhãn **Chưa in tem** – vẫn chọn tay được, nên in tem trước khi soạn hàng.
+
+## 14. Đề xuất hủy hàng (KHO-2.4b, D-164 g)
+Hàng hỏng, dập nát, hết hạn, nhiễm côn trùng… **không tự trừ tồn** – phải gửi duyệt rồi mới hủy. Dùng chung cho **Nhân viên kho** và **Nhân viên kho bảo quản** (quyền **Sửa** ở Kiểm kê hoặc Sổ kho), chỉ với kho mình phụ trách.
+1. **Đề xuất:** Tồn kho › tab **Theo lô & hạn dùng** → dòng lô → **Đề xuất hủy** (hoặc nút **Hủy hàng** ở đầu màn Tồn kho → **Đề xuất hủy mới** → chọn dòng tồn theo kho / lô).
+2. Nhập **số lượng hủy** (≤ tồn), **lý do** (bắt buộc), ghi chú, **ảnh hàng hỏng** (không bắt buộc) → **Gửi duyệt hủy**. Lúc này **chưa trừ tồn**; giá trị hủy tính theo giá vốn lô (hoặc giá bình quân).
+3. **Duyệt:** Giám đốc vận hành (COO) duyệt ở **Phê duyệt › Đề xuất hủy hàng** – thấy nguyên liệu, lô, số lượng, giá trị, lý do, ảnh. Từ chối → không ghi gì. Người gửi còn **Rút đề xuất** được khi chưa duyệt.
+4. **Hủy thật:** duyệt xong, đề xuất chuyển **Chờ hủy** → thẻ việc **Xác nhận hủy** ở Kho hôm nay / Việc của tôi (hoặc nút **Hủy hàng** ở Tồn kho, tab *Chờ hủy*). Đổ bỏ hàng rồi bấm **Xác nhận hủy** → máy chủ ghi sổ hủy, trừ tồn ngay, kiểm lại tồn lúc xác nhận.
+- Mỗi đề xuất chỉ hủy một lần; tab **Tất cả (90 ngày)** xem lại đề xuất đã hủy / từ chối / rút kèm số chứng từ sổ kho.
+- Hủy ở kho bảo quản của bếp: cùng luồng; nhắc Bếp trưởng và trừ khỏi danh sách xuất ca làm ở SCB-2.

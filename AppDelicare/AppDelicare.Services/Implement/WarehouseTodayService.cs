@@ -21,7 +21,7 @@ namespace AppDelicare.Services.Implement
     /// </summary>
     public class WarehouseTodayService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissionService, IClock clock,
         IOptions<BusinessRulesOptions> rules, IReceivingService receiving, IPrepOrderService prep, IMaterialIssueService issues,
-        ISupplierReturnService returns, IMaterialLotService lots) : IWarehouseTodayService
+        ISupplierReturnService returns, IMaterialLotService lots, IStockDisposalService disposals) : IWarehouseTodayService
     {
         public const string StageReceive = "RECEIVE", StagePrep = "PREP", StageIssue = "ISSUE", StageReturn = "RETURN", StageEnd = "END";
         public const int QuickCountSize = 12;
@@ -106,6 +106,10 @@ namespace AppDelicare.Services.Implement
                 {
                     model.ListNow.Add(lt);
                 }
+                if (rights.Count && DisposalTask(await disposals.WaitingAsync(userId)) is { } dt)
+                {
+                    model.ListNow.Insert(0, dt);
+                }
                 return Result<WarehouseTodayModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
@@ -130,6 +134,10 @@ namespace AppDelicare.Services.Implement
             if (canPrint && LabelTask(await lots.CountLabelPendingAsync(userId), canPrint) is { } lt)
             {
                 list.Add(lt);
+            }
+            if (rights.Count && DisposalTask(await disposals.WaitingAsync(userId)) is { } dt)
+            {
+                list.Add(dt);
             }
             return list;
         }
@@ -355,6 +363,14 @@ namespace AppDelicare.Services.Implement
             }
             return [.. list.OrderBy(t => MyTaskUrgency.Rank(t.Urgency)).ThenBy(t => t.DueAt ?? DateTime.MaxValue).ThenBy(t => t.Title)];
         }
+
+        /// <summary>KHO-2.4b (D-164 g): đề xuất hủy đã duyệt, chờ nhân viên của kho xác nhận đã hủy (ghi WASTE).</summary>
+        private static MyTaskModel? DisposalTask(List<StockDisposalItemModel> waiting) => waiting.Count == 0 ? null : new MyTaskModel
+        {
+            Source = MyTaskService.SourceWarehouse, SourceName = "Kho", Kind = "WH_DISPOSE", Title = $"Đã duyệt hủy {waiting.Count} mục – xác nhận đã hủy",
+            Description = string.Join(" · ", waiting.Take(3).Select(w => $"{w.IngredientName} {w.Quantity.ToString("#,##0.###", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))} {w.UnitName}")), Urgency = MyTaskUrgency.High, ObjectType = "DISPOSAL",
+            ActionCode = "DISPOSE_CONFIRM", ActionLabel = "Xác nhận hủy", Link = "#/scm-inv-balance?dispose=1", CanAct = true,
+        };
 
         /// <summary>KHO-2.3 (D-164 k): nhắc in loạt – không bắt in ngay sau nhận hàng / sơ chế.</summary>
         private static MyTaskModel? LabelTask(int pending, bool canPrint) => pending <= 0 || !canPrint ? null : new MyTaskModel

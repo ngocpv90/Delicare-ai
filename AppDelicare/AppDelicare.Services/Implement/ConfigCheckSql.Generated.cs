@@ -42,8 +42,9 @@ INSERT INTO @T VALUES
     (N'#/wf-inbox?type=log-load-short', 2, N'#/group/approve', 9924, N'Xếp xe chưa đủ hàng', N'P6', 1),
     (N'#/wf-inbox?type=crm-recon-reopen', 2, N'#/group/approve', 9925, N'Mở lại đối soát', N'ACC', 1),
     (N'#/wf-inbox?type=acc-period-unlock', 2, N'#/group/approve', 9926, N'Mở khóa kỳ', N'ACC', 1),
-    (N'#/wf-inbox?type=ai-agent-cmd', 2, N'#/group/approve', 9927, N'Lệnh của agent', N'AI', 1),
-    (N'#/wf-inbox?type=kb-sop', 2, N'#/group/approve', 9928, N'Duyệt SOP', N'AI', 1),
+    (N'#/wf-inbox?type=scm-disposal', 2, N'#/group/approve', 9927, N'Đề xuất hủy hàng', N'KHO', 1),
+    (N'#/wf-inbox?type=ai-agent-cmd', 2, N'#/group/approve', 9928, N'Lệnh của agent', N'AI', 1),
+    (N'#/wf-inbox?type=kb-sop', 2, N'#/group/approve', 9929, N'Duyệt SOP', N'AI', 1),
     (N'#/group/01', 1, NULL, 100, N'Điều hành', N'kpi', 1),
     (N'#/dash-exec', 2, N'#/group/01', 101, N'Bảng điều hành', N'', 1),
     (N'#/kpi-daily', 2, N'#/group/01', 102, N'Chỉ số kinh doanh', N'', 1),
@@ -522,6 +523,7 @@ INSERT INTO @Allow VALUES
     (N'COO', N'#/wf-inbox?type=log-load-short', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=crm-recon-reopen', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=acc-period-unlock', 1, 0, 1, 0, 0, 0, 0),
+    (N'COO', N'#/wf-inbox?type=scm-disposal', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=ai-agent-cmd', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=kb-sop', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/dash-exec', 1, 0, 0, 0, 1, 1, 0),
@@ -750,9 +752,9 @@ INSERT INTO @Allow VALUES
     (N'OPS-WH', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/scm-label', 1, 0, 0, 0, 1, 0, 0),
     (N'OPS-WH', N'#/scm-gr', 1, 1, 1, 0, 1, 1, 0),
-    (N'OPS-WH', N'#/scm-prep', 1, 1, 1, 0, 1, 0, 0),
-    (N'OPS-WH', N'#/scm-supplier-return', 1, 1, 1, 0, 1, 1, 0);
+    (N'OPS-WH', N'#/scm-prep', 1, 1, 1, 0, 1, 0, 0);
 INSERT INTO @Allow VALUES
+    (N'OPS-WH', N'#/scm-supplier-return', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-WH', N'#/scm-issue', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-WH', N'#/scm-inv-balance', 1, 1, 1, 1, 1, 1, 1),
     (N'OPS-WH', N'#/scm-lot', 1, 0, 0, 0, 1, 1, 0),
@@ -1251,9 +1253,9 @@ INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/log-pod', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-container-return', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-return-inspection', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/log-packaging-ledger', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/log-packaging-type', 1, 0, 0, 0, 0, 0, 0);
+    (N'FIN-IT', N'#/log-packaging-ledger', 1, 0, 0, 0, 0, 0, 0);
 INSERT INTO @Allow VALUES
+    (N'FIN-IT', N'#/log-packaging-type', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-packaging-norm', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/adm-employee', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/hr-shift-assign', 1, 0, 0, 0, 0, 0, 0),

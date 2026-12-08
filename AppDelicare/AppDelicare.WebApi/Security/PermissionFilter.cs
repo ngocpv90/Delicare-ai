@@ -233,6 +233,7 @@ namespace AppDelicare.WebApi.Security
             ["BillingStatement"] = "crm-billing", // BIZ-3.2
             ["MyTask"] = "hr-my", // KD-1.0 (D-165 b): nguồn việc Việc của tôi
             ["WarehouseToday"] = "scm-today", // KHO-2.2 (D-164 c): Kho hôm nay
+            ["StockDisposal"] = "scm-inv-balance", // KHO-2.4b (D-164 g): đề xuất hủy hàng – action gắn quyền riêng
         };
 
         public void Apply(ControllerModel controller)

@@ -290,6 +290,8 @@
       const no = esc(r.LotNumber || '');
       // LOT-TAG-1 (D-152 d): in lại tem lô (mất / rách tem).
       if (APP.lotLabels && (Store.perm('scm-lot').print || Store.perm('scm-gr').print)) rowBtn(td, '', 'In tem', () => APP.lotLabels([{ id: r.Id, lotNumber: r.LotNumber, ingredientName: Store.label('Ingredient', r.IngredientId), expiryDate: r.ExpiryDate }]));
+      // KHO-2.4b (D-164 g): đề xuất hủy lô (hỏng / hết hạn) – gửi duyệt, chưa trừ tồn.
+      if (APP.disposalPropose && APP.canDispose() && m[r.Id] && m[r.Id].onHandQuantity > 0) rowBtn(td, '', 'Đề xuất hủy', () => APP.disposalPropose({ materialLotId: r.Id, ingredientId: r.IngredientId }, () => APP.refresh()));
       // MENU-5.2 (D-79): Giữ / thả lô = quyền Duyệt "Phê duyệt › Giữ / thả lô" (#/wf-inbox?type=scm-lot – QA); kho chỉ xem.
       if (!Store.canApprove('scm-lot')) return;
       if (r.Status === 'Available') rowBtn(td, 'orange', 'Tạm giữ', () => lotAct.hold(r));

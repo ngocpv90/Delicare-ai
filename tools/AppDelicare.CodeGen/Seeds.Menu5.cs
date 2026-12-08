@@ -66,6 +66,7 @@ public static partial class Seeds
             "wf-inbox?type=log-load-short", // UI-6.49 (6) (D-127 e): xếp xe khi chuyến chưa đủ thực đơn
             "wf-inbox?type=crm-recon-reopen", // ACC-3 (D-131 g): mở lại đối soát đã chốt
             "wf-inbox?type=acc-period-unlock", // ACC-4 (D-131 h): mở khóa kỳ kế toán
+            "wf-inbox?type=scm-disposal", // KHO-2.4b (D-164 g): đề xuất hủy hàng (Kho + kho bảo quản)
             "wf-inbox?type=ai-agent-cmd", // AI-9 (D-133): lệnh ghi của agent (ghi 2 pha)
             "wf-inbox?type=kb-sop", // AI-12 (D-133): duyệt SOP / hướng dẫn / quyết định của kho tri thức
         ]),
@@ -171,6 +172,7 @@ public static partial class Seeds
         ["acc-voucher"] = ("Chứng từ kế toán", "ACC"),
         ["wf-inbox?type=crm-recon-reopen"] = ("Mở lại đối soát", "ACC"), // ACC-3 (D-131 g)
         ["wf-inbox?type=acc-period-unlock"] = ("Mở khóa kỳ", "ACC"), // ACC-4 (D-131 h)
+        ["wf-inbox?type=scm-disposal"] = ("Đề xuất hủy hàng", "KHO"), // KHO-2.4b (D-164 g)
         ["wf-inbox?type=ai-agent-cmd"] = ("Lệnh của agent", "AI"), // AI-9 (D-133)
         ["wf-inbox?type=kb-sop"] = ("Duyệt SOP", "AI"), // AI-12 (D-133)
         ["ai-tasks"] = ("Giao việc", "AI"), // AI-12 (D-133); AI-21 (D-138 b): tab Giao việc của Trung tâm Agent
@@ -562,6 +564,7 @@ public static partial class Seeds
         ("adm-user", ["FIN-IT"]), // HR-ACC-1.6 (D-82 f)
         ("crm-recon-reopen", ["COO"]), // ACC-3 (D-131 g): mở lại đối soát đã chốt
         ("acc-period-unlock", ["COO"]), // ACC-4 (D-131 h): mở khóa kỳ kế toán
+        ("scm-disposal", ["COO"]), // KHO-2.4b (D-164 g): duyệt đề xuất hủy hàng – mặc định COO
         ("ai-agent-cmd", ["OPS-WH", "OPS-KIT", "QA", "OPS-SCM", "OPS-SCM-HEAD", "SAL-HEAD", "OPS-LOG", "FIN-HR", "COO", "OPS-PLAN", "OPS-POS", "SAL-SALES", "SAL-CON", "SAL-CS"]), // AI-9 / AI-16 / AI-19 (D-133): người xác nhận lệnh agent theo bảng §4 (đợt 3: kế hoạch, điểm phát; đợt 4: KD, CSKH – yêu cầu của khách qua Zalo) – mỗi lệnh còn kiểm quyền thao tác trên màn đích
         ("kb-sop", ["CEO", "COO", "OPS-KIT", "QA", "OPS-WH", "OPS-SCM-HEAD", "SAL-HEAD", "OPS-LOG", "FIN-ACC", "FIN-HR"]), // AI-12 (D-133): chủ thư mục kho duyệt SOP – còn kiểm quyền Sửa thư mục
         ("log-load-short", ["COO", "OPS-SCM-HEAD"]), // UI-6.49 (6) (D-127 e): chưa có nhóm trưởng điều phối → COO + Trưởng mua hàng & kho

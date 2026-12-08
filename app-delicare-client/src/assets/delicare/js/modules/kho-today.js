@@ -39,6 +39,7 @@
     if (code === 'SHIFT_POST') return shiftPost(item, rerender);
     if (code === 'RETURN_OPEN') { if (APP.srDetail) APP.srDetail(p.id, Store.perm('scm-supplier-return'), rerender); else APP.go('scm-supplier-return'); return; }
     if (code === 'QUICK_COUNT') return quickCount(item, m, rerender);
+    if (code === 'DISPOSE_CONFIRM' && APP.disposalList) return APP.disposalList(rerender); // KHO-2.4b (D-164 g)
     if (item.link) APP.go(item.link.replace(/^#\//, ''));
   }
 

@@ -25,6 +25,7 @@
 | `STOCK_BELOW_MIN` | WAREHOUSE | Dưới tồn tối thiểu – chỉ xem (`canAct = false`) |
 | `WH_<mã hành động>` | WAREHOUSE | Việc Kho hôm nay (KHO-2.2): `WH_RECEIVE`, `WH_PREP_POST`, `WH_SHIFT_POST`, `WH_RETURN_OPEN`, `WH_QUICK_COUNT` – cùng hàm `WarehouseTodayService.GetTasksAsync` |
 | `WH_LABEL` | WAREHOUSE | KHO-2.3: "Còn N lô chưa in tem" – link `#/scm-label`, chỉ khi có quyền In ở Chờ in tem |
+| `WH_DISPOSE` | WAREHOUSE | KHO-2.4b: "Đã duyệt hủy N mục – xác nhận đã hủy" – ActionCode `DISPOSE_CONFIRM` (mở danh sách Chờ hủy → `StockDisposal/Confirm`), link `#/scm-inv-balance?dispose=1`; chỉ khi có quyền Sửa Kiểm kê / Sổ kho |
 
 **Cột "Cần chú ý" (`Order/GetDay.listAttention`)** thêm 2 mã: `APPROVAL_EXPIRED` ("Hết hạn duyệt") và `BOT_REFUSED` ("Bot đã từ chối", tô đỏ). `listCustomer[].userAssignId` = NV phụ trách. Thẻ việc SALES tính **bằng chính** `GetDay` (lọc khách mình phụ trách).
 
