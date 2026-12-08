@@ -35,10 +35,14 @@ const MAX = +arg('--max', '0') || Infinity;
 const SIZES_ALL = { 390: { w: 390, h: 844, touch: true, label: 'điện thoại 390' }, 820: { w: 820, h: 1180, touch: true, label: 'iPad dọc 820' }, 1180: { w: 1180, h: 820, touch: true, label: 'iPad ngang 1180' }, 1440: { w: 1440, h: 900, touch: false, label: 'máy tính 1440' } };
 const SIZES = arg('--sizes', '390,820,1180,1440').split(',').map(s => SIZES_ALL[s.trim()]).filter(Boolean);
 const ONLY_SCREENS = arg('--screen', '') ? arg('--screen').split(',').map(s => s.trim()) : null;
-const PASS = process.env.UAT_PASSWORD;
-if (!PASS) { console.error('Thiếu UAT_PASSWORD (hoặc tools/uat/uat.local.env)'); process.exit(2); }
+// --admin: quét bằng tài khoản quản trị (DC_USER, mặc định admin; mật khẩu DC_PASS) – DB chưa có tài khoản uat.*; kiểm vỡ giao diện / lỗi API,
+// KHÔNG thay kiểm theo vai trò (DoD §4.6 điểm 5).
+const AS_ADMIN = flag('--admin');
+const PASS = AS_ADMIN ? process.env.DC_PASS : process.env.UAT_PASSWORD;
+if (!PASS) { console.error(AS_ADMIN ? 'Thiếu DC_PASS (mật khẩu quản trị)' : 'Thiếu UAT_PASSWORD (hoặc tools/uat/uat.local.env)'); process.exit(2); }
 const ALL_USERS = [...ROLES.map(r => ({ user: r.user, group: r.group })), { user: RETAIL.user, group: 'RETAIL' }];
-const USERS = arg('--user', '') ? ALL_USERS.filter(u => arg('--user').split(',').map(s => s.trim()).includes(u.user)) : ALL_USERS;
+const USERS = AS_ADMIN ? [{ user: process.env.DC_USER || 'admin', group: 'ADMIN' }]
+  : arg('--user', '') ? ALL_USERS.filter(u => arg('--user').split(',').map(s => s.trim()).includes(u.user)) : ALL_USERS;
 
 /** Nhóm ưu tiên D-156 (i): 1 = hiện trường, 2 = quản lý trên máy tính bảng, 3 = còn lại. */
 const GROUP_OF = id => {

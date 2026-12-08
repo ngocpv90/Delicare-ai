@@ -129,7 +129,7 @@
             <td><b>${esc(o.customerName || '')}</b><br><a class="small" href="tel:${esc(o.phoneNumber || '')}">${esc(o.phoneNumber || '')}</a></td>
             <td class="small" title="${esc(o.address || '')}"><span style="display:block;white-space:normal;overflow-wrap:anywhere;min-width:160px;max-width:260px">${esc(o.address || '')}</span></td>
             <td>${U.date(o.deliveryDate)}<br><span class="small muted">Bữa ${esc((o.mealType || '').toLowerCase())}</span></td>
-            <td class="small"><span style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:260px">${esc(o.lineSummary || '')}</span></td>
+            <td class="small" title="${esc(o.lineSummary || '')}"><span style="display:block;white-space:normal;overflow-wrap:anywhere;min-width:150px;max-width:260px">${esc(o.lineSummary || '')}</span></td>
             <td class="num"><b>${vnd(o.totalAmount)}</b>${o.paymentStatus === 'PAID' ? '<br>' + UI.tag('Đã thanh toán', 'green') : ''}</td>
             <td class="small">${esc(CHANNEL[o.channel] || o.channel || '')}</td>
             <td>${stTag(o.orderStatus)}${o.cancelReason ? `<br><span class="small muted">${esc(o.cancelReason)}</span>` : ''}</td>

@@ -337,6 +337,15 @@ namespace AppDelicare.Services.Implement
                 DynamicParameters dynamicParameters = new();
                 dynamicParameters.Add("@Id", _authenticatedService.Id);
                 var data = _dapperRepository.QueryFirstOrDefaultUsingStoreProc<PersonCustomViewModel>("uspPerson_GetProfile", dynamicParameters);
+                if (data == null)
+                {
+                    // Tài khoản chưa gắn hồ sơ nhân viên (vd. admin hệ thống) – trước đây lỗi null → 500.
+                    return new Result<PersonCustomViewModel>
+                    {
+                        ResponseCode = Convert.ToInt32(HttpStatusCode.BadRequest),
+                        ResponseMessage = "Tài khoản chưa gắn hồ sơ nhân viên.",
+                    };
+                }
                 data.Avatar = !string.IsNullOrEmpty(data.Avatar) ? Path.Combine(_appSettingHelper.DomainFile ?? string.Empty, ConstantHelper.Import, ConstantHelper.FolderName.PERSON_IMAGE, data.Avatar) : string.Empty;
                 return new Result<PersonCustomViewModel>
                 {

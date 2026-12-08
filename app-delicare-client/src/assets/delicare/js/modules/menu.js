@@ -82,7 +82,37 @@
     }
   });
   // ---------- Công thức & phiên bản ----------
+  /** Chế độ dữ liệu thật: danh sách món bên trái + công thức của món đang chọn dùng chung tab "Công thức" của trang chi tiết món
+   *  (APP.dishRecipeTab – tiêu đề tiếng Việt, sửa bản Nháp ngay trên bảng, gửi duyệt / áp dụng). Màn cũ bên dưới chỉ còn cho chế độ dữ liệu mẫu
+   *  (lộ tên cột kỹ thuật, bảng rộng vỡ màn điện thoại – rà soát 2026-12-08). */
+  function recipeLive(el, f) {
+    el.innerHTML = APP.header(f, '', { noNote: true, sub: 'Chọn món bên trái để xem / sửa định lượng nguyên liệu. Sửa trên bản Nháp, gửi duyệt rồi áp dụng.' })
+      + `<div class="grid rcp-layout"><div class="card panel"><input class="input" style="width:100%" placeholder="Tìm món…" id="rQ"><div class="tlist mt" id="rList"><div class="small muted">Đang tải…</div></div></div>
+        <div class="card panel" style="min-width:0"><h2 id="rName" style="margin-top:0"></h2><div id="rBox"><div class="small muted">Đang tải…</div></div></div></div>`;
+    Store.ensure('Dishe').then(() => {
+      if (!el.isConnected) return;
+      const dishes = Store.rows('Dishe').filter(x => !x.IsDeleted).sort((a, b) => String(a.Name || '').localeCompare(String(b.Name || ''), 'vi'));
+      const list = el.querySelector('#rList');
+      if (!dishes.length) { list.innerHTML = '<div class="empty">Chưa có món nào.</div>'; el.querySelector('#rBox').innerHTML = ''; return; }
+      if (!rs.dish || !dishes.some(x => x.Id === rs.dish)) rs.dish = dishes[0].Id;
+      list.innerHTML = dishes.map(x => `<div class="titem ${x.Id === rs.dish ? 'active' : ''}" data-dish="${esc(x.Id)}" data-s="${esc(String(x.Name || '').toLowerCase() + ' ' + String(x.Code || '').toLowerCase())}"><div><b style="font-family:inherit">${esc(x.Name || '')}</b><small>${esc(x.Code || '')}</small></div></div>`).join('');
+      const show = () => {
+        const d = Store.get('Dishe', rs.dish) || {};
+        el.querySelector('#rName').innerHTML = esc(d.Name || '') + (APP.detailHref ? ` <a class="small" href="${APP.detailHref('Dishe', d.Id)}">Mở trang món</a>` : '');
+        const box = el.querySelector('#rBox'); box.innerHTML = '<div class="small muted">Đang tải…</div>';
+        APP.dishRecipeTab(box, d, rs.dish);
+      };
+      el.querySelector('#rQ').oninput = e => { const q = e.target.value.trim().toLowerCase(); list.querySelectorAll('[data-dish]').forEach(x => { x.style.display = x.dataset.s.includes(q) ? '' : 'none'; }); };
+      list.querySelectorAll('[data-dish]').forEach(x => x.onclick = () => {
+        rs.dish = x.dataset.dish; list.querySelectorAll('[data-dish]').forEach(y => y.classList.toggle('active', y === x)); show();
+        if (matchMedia('(max-width: 767.98px)').matches) el.querySelector('#rName').scrollIntoView({ behavior: 'smooth' });
+      });
+      show();
+    });
+  }
+
   APP.register('menu-recipe', (el, f) => {
+    if (Store.isLive && APP.dishRecipeTab) return recipeLive(el, f);
     const perm = Store.perm(f.id);
     const dishes = Store.rows('Dishe');
     if (!rs.dish) rs.dish = dishes[0].Id;

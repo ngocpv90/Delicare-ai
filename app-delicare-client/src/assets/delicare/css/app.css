@@ -1730,7 +1730,8 @@ body.dc-kb .as-fab,body.dc-kb .apr-bulkbar,body:has(.modal.overlay) .as-fab,body
   table.dt-card tr>td[data-label]::before{content:attr(data-label);flex:0 0 38%;max-width:38%;color:var(--muted);font-size:12px;font-weight:500}
   table.dt-card tr>td.dt-ti{grid-column:1;font-weight:700;font-size:14.5px;color:var(--ink)}
   table.dt-card tr:not(:has(>td.dt-st))>td.dt-ti{grid-column:1 / -1}
-  table.dt-card tr>td.dt-sub{color:var(--muted)}
+  table.dt-card tr>td.dt-sub{color:var(--muted);flex-wrap:wrap;gap:4px;min-width:0}
+  table.dt-card tr>td.dt-sub>.tag{white-space:normal;max-width:100%;overflow-wrap:anywhere}
   table.dt-card tr>td.dt-st{grid-column:2;grid-row:1;justify-self:end}
   table.dt-card tr>td.dt-act{justify-content:flex-end;margin-top:4px}
   table.dt-card tr>td.dt-ti::before,table.dt-card tr>td.dt-sub::before,table.dt-card tr>td.dt-st::before,table.dt-card tr>td.dt-act::before,table.dt-card tr>td.dt-sel::before{display:none}

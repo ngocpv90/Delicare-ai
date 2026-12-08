@@ -218,6 +218,8 @@
       + '<div class="mt-1"><button type="button" class="btn xs primary" data-rgo>Xem đơn</button> <button type="button" class="btn xs" data-rx>Để sau</button></div></div>';
     el.querySelector('[data-rgo]').onclick = () => { el.remove(); APP.go(RETAIL_SCREEN + '?status=New'); };
     el.querySelector('[data-rx]').onclick = () => el.remove();
+    // Điện thoại / máy tính bảng dọc: khung nổi che nội dung màn đang làm → tự ẩn sau 15 giây (số đếm đỏ cạnh menu Bán lẻ + chuông vẫn còn).
+    if (window.matchMedia && matchMedia('(max-width: 900px)').matches) { clearTimeout(el._hide); el._hide = setTimeout(() => el.remove(), 15000); }
   }
   function retailWatch() {
     if (!live.alerts) return;
@@ -225,7 +227,8 @@
     let seen = null; try { seen = sessionStorage.getItem('dcRetailNew'); } catch (e) { /* trình duyệt chặn lưu trữ */ }
     const prev = live.retailN != null ? live.retailN : seen != null ? +seen : null;
     if (n > 0 && (prev == null || n > prev)) {
-      retailNotice(prev == null ? 0 : n - prev, n);
+      // Đang mở sẵn màn Đơn khách lẻ: không cần khung báo (danh sách tự tải lại ngay dưới).
+      if (APP.current !== RETAIL_SCREEN) retailNotice(prev == null ? 0 : n - prev, n);
       if (APP.current === RETAIL_SCREEN && !overlayOpen()) APP.refresh();
     }
     live.retailN = n; try { sessionStorage.setItem('dcRetailNew', String(n)); } catch (e) { /* bỏ qua */ }
