@@ -40,6 +40,8 @@ namespace AppDelicare.Model.Model
         public Guid CustomerId { get; set; }
         public string? CustomerCode { get; set; }
         public string? CustomerName { get; set; }
+        /// <summary>KD-1.0 (D-165 b): NV kinh doanh phụ trách (Customer.UserAssignId = User.Id) – nguồn việc lọc "khách của tôi".</summary>
+        public Guid? UserAssignId { get; set; }
         public int PointCount { get; set; }
         public int AttentionCount { get; set; }
         public decimal Total { get; set; }
