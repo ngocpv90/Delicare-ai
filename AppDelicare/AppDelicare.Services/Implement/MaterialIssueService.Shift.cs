@@ -47,11 +47,14 @@ namespace AppDelicare.Services.Implement
                 var issueIds = issues.Select(i => i.Id).ToList();
                 var lineCounts = await db.MaterialIssueLine.AsNoTracking().Where(l => issueIds.Contains(l.MaterialIssueId) && !l.IsDeleted)
                     .GroupBy(l => l.MaterialIssueId).Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count);
+                // FIX-E2E-1.8: tên ca cho giao diện (không hiện mã TRUA / SANG_6H).
+                var shiftNames = (await db.Shift.AsNoTracking().Where(x => !x.IsDeleted && x.Code != null).Select(x => new { x.Code, x.Name }).ToListAsync())
+                    .GroupBy(x => x.Code!).ToDictionary(g => g.Key, g => g.First().Name);
                 var groups = issues.Select(i => (Issue: i, Tag: ShiftTagOf(i.Note))).Where(x => x.Tag != null)
                     .GroupBy(x => x.Tag!.Value.Tag)
                     .Select(g => new MaterialIssueShiftGroupModel
                     {
-                        Tag = g.Key, PlanNumber = g.First().Tag!.Value.Plan, ShiftCode = g.First().Tag!.Value.Shift, IssueDate = g.Min(x => x.Issue.IssueDate),
+                        Tag = g.Key, PlanNumber = g.First().Tag!.Value.Plan, ShiftCode = g.First().Tag!.Value.Shift, ShiftName = shiftNames.GetValueOrDefault(g.First().Tag!.Value.Shift ?? string.Empty), IssueDate = g.Min(x => x.Issue.IssueDate),
                         DraftCount = g.Count(x => x.Issue.Status == MaterialIssueStatus.Draft), IssuedCount = g.Count(x => x.Issue.Status == MaterialIssueStatus.Issued),
                         ListIssue = [.. g.OrderBy(x => x.Issue.IssueNumber).Select(x => new MaterialIssueShiftItemModel
                         {

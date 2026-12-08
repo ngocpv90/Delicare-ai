@@ -1,7 +1,8 @@
 /* P2/P3 – Món ăn, Công thức (version trên bảng Recipe), Thực đơn dạng lịch, Phân công thực đơn */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
-  const ingPrice = id => { const sm = Store.rows('SupplierMaterial').filter(s => s.IngredientId === id && s.IsPreferred); return sm.length ? sm[0].UnitPrice : 0; };
+  // FIX-E2E-1.8: không có quyền xem giá NCC (bếp, kế hoạch) → không đọc bảng giá (tránh 403 nền SupplierMaterial/GetAllData); giá vốn lấy ở nút Tính giá vốn (máy chủ).
+  const ingPrice = id => { if (!canCost()) return 0; const sm = Store.rows('SupplierMaterial').filter(s => s.IngredientId === id && s.IsPreferred); return sm.length ? sm[0].UnitPrice : 0; };
   // BIZ-1.1 (D-77 a): hao hụt 2 tầng, công thức chia như file thật – sau sơ chế = tinh ÷ (1 − % chế biến); lượng mua = sau sơ chế ÷ (1 − % sơ chế).
   // % sơ chế = RecipeLine.WastePercent (trống = Ingredient.StandardWastePercent), % chế biến = RecipeLine.ExpectedWasteRate. Khớp WasteRules máy chủ.
   const pct = v => { const n = Number(v); return n > 0 && n < 100 ? n : 0; };
@@ -88,7 +89,9 @@
   APP.foodIngredients = () => Store.rows('Ingredient').filter(i => i.Status !== 'Inactive' && !NON_FOOD.test(Store.label('IngredientCategorie', i.IngredientCategoryId || i.CategoryId) || ''))
     .sort((a, b) => String(a.Name || '').localeCompare(String(b.Name || ''), 'vi'));
   // Thêm nguyên liệu vào công thức (màn Công thức, chế độ API): ô gõ tìm, ĐVT tự theo nguyên liệu, % sơ chế mặc định theo nguyên liệu.
-  function addLineModal(rid) {
+  // FIX-E2E-1.8: mở hộp thoại khi danh sách nguyên liệu đã tải xong (trước đây bấm sớm → ô tìm trống).
+  function addLineModal(rid) { return Store.ensure('Ingredient').then(() => addLineModalNow(rid)); }
+  function addLineModalNow(rid) {
     const ings = APP.foodIngredients(), lines = Store.by('RecipeLine', 'RecipeId', rid);
     const pick = v => { const code = String(v || '').split(' · ').pop(); return ings.find(i => i.Code === code) || ings.find(i => (i.Name || '').toLowerCase() === String(v || '').trim().toLowerCase()); };
     UI.modal({ title: 'Thêm nguyên liệu vào công thức', size: 'sm',
@@ -119,7 +122,7 @@
     const recs = Store.by('Recipe', 'DishId', rs.dish).sort((a, b) => b.VersionNo - a.VersionNo);
     const d = Store.get('Dishe', rs.dish);
     const vc = versionCosts(rs.dish);   // chế độ API: giá vốn / suất do server tính
-    el.innerHTML = APP.header(f, `<button class="btn primary" id="rNew" ${perm.add === false ? 'disabled' : ''}>${I('plus')} Tạo phiên bản mới</button>`) + `
+    el.innerHTML = APP.header(f, perm.add === false ? '' /* FIX-E2E-1.8: chỉ xem (kế hoạch) – ẩn nút tạo phiên bản */ : `<button class="btn primary" id="rNew">${I('plus')} Tạo phiên bản mới</button>`) + `
     <div class="grid rcp-layout">
       <div class="card panel" style="min-width:0"><input class="input" style="width:100%" placeholder="Tìm món…" id="rQ"><div class="tlist mt" id="rList">${dishes.map(x => { const n = Store.by('Recipe', 'DishId', x.Id); const pend = n.some(r => ['Draft', 'PendingApproval'].includes(r.Status)); return `<div class="titem ${x.Id === rs.dish ? 'active' : ''}" data-dish="${x.Id}" data-s="${esc(x.Name.toLowerCase())}"><div><b style="font-family:inherit">${esc(x.Name)}</b><small>${esc(x.Code)} · ${n.length} phiên bản</small></div>${pend ? '<span class="n tag orange">chờ</span>' : ''}</div>`; }).join('')}</div></div>
       <div style="min-width:0">
@@ -171,7 +174,7 @@
       });
     });
     // Tạo phiên bản mới – chế độ API: Recipe/CreateVersion (bản nháp, chép định lượng từ phiên bản mới nhất; backend chặn khi món còn bản nháp / chờ duyệt).
-    el.querySelector('#rNew').onclick = () => {
+    if (el.querySelector('#rNew')) el.querySelector('#rNew').onclick = () => {
       const last = recs[0];
       Store.act('Recipe/CreateVersion', { form: { DishId: rs.dish, CopyFromRecipeId: last ? last.Id : null }, tables: ['Recipe', 'RecipeLine'], demo: () => {
         const v = (last ? last.VersionNo : 0) + 1;

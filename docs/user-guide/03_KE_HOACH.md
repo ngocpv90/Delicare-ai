@@ -66,7 +66,7 @@ Mặc định **không có quyền duyệt**: duyệt công thức, **Khóa & á
 
 | Khi nào | Việc | Màn |
 |---|---|---|
-| Khi có món mới / đổi định lượng | **Bếp trưởng** tạo phiên bản công thức → gửi duyệt → (COO) khóa & áp dụng; Kế hoạch **chỉ xem** công thức để lập kế hoạch (FIX-E2E-1.7, D-163 i) | `menu-recipe` |
+| Khi có món mới / đổi định lượng | **Bếp trưởng** tạo phiên bản công thức → gửi duyệt → (COO) khóa & áp dụng; Kế hoạch **chỉ xem** công thức để lập kế hoạch (FIX-E2E-1.7, D-163 i – màn không hiện nút Tạo phiên bản / Gửi duyệt và không hiện giá NCC khi không có quyền xem giá, FIX-E2E-1.8) | `menu-recipe` |
 | Khi giá NCC đổi | Tính lại giá thành chuẩn | `cost-standard` |
 | Hằng tuần | Lập / nhân bản thực đơn tuần → duyệt → công bố → xuất gửi khách | `menu-menu` |
 | Khi khách xin đổi | Tạo yêu cầu đổi món | `menu-change-request` |

@@ -283,7 +283,7 @@
     if (mod && cards.length < 4) cards.push(UI.kpi('Sửa gần nhất', U.date(mod), '', 'edit', 'gray'));
     return cards.slice(0, 4).join('');
   };
-  const CLOSED_ST = new Set(['Terminated', 'Expired', 'Cancelled', 'Canceled', 'Closed', 'Received', 'FullyReceived', 'Completed', 'Rejected', 'Superseded', 'Obsolete', 'Resolved', 'Delivered']);
+  const CLOSED_ST = new Set(['Terminated', 'Expired', 'Cancelled', 'Canceled', 'Closed', 'Received', 'FullyReceived', 'Completed', 'Rejected', 'Superseded', 'Obsolete', 'Delivered']); // FIX-E2E-1.8: 'Resolved' (Đã xử lý) chưa Đóng – vẫn hiện ở Còn hiệu lực
   APP.genericList = (el, f, opt = {}) => {
     const t = f.table, perm = Store.perm(f.id), sc = Store.statusCol(t);
     const rowsFn = opt.rows || (() => Store.rows(t));
