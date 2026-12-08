@@ -130,7 +130,11 @@
     { const cg = res.find(g => g.name === 'Danh mục hệ thống'); if (cg && FN['sys-catalog']) cg.items.unshift({ f: FN['sys-catalog'], label: 'Tổng quan danh mục', link: 'sys-catalog' }); }
     if (my > 0) res.unshift(res.splice(my, 1)[0]);
     // D-93 → D-109: mục "Phê duyệt" nằm cuối nhóm Điều hành; không có quyền Bảng điều hành → nhóm Điều hành vẫn hiện với mục Phê duyệt.
-    if (FN['wf-inbox'] && Store.perm('wf-inbox').access !== false) {
+    // KD-1.8 (D-165 n): người xử lý đơn (Sửa Đơn hàng theo ngày) chỉ có quyền duyệt "Lệnh của agent" → không hiện mục Phê duyệt:
+    // đề xuất của khách qua bot / agent KD là thẻ việc ở Việc của tôi (quyền duyệt giữ nguyên – nút Duyệt trên thẻ gọi cùng API; vẫn mở được link #/wf-inbox?type=ai-agent-cmd).
+    const aprTypes = (window.DC_HOST && DC_HOST.menu || []).flatMap(g => g.items).filter(i => i.link.startsWith('wf-inbox?type=') && i.link !== 'wf-inbox?type=wf-inbox' && DC_HOST.perm(i.link).edit === true).map(i => i.link);
+    const agentOnly = Store.perm('wf-inbox').approverOnly && !window.DC_APR_SENT && aprTypes.length > 0 && aprTypes.every(l => l === 'wf-inbox?type=ai-agent-cmd') && Store.perm('crm-order').edit === true;
+    if (FN['wf-inbox'] && Store.perm('wf-inbox').access !== false && !agentOnly) {
       const apr = { f: FN['wf-inbox'], label: 'Phê duyệt', link: 'wf-inbox' };
       const g = res.find(x => x.items.some(i => i.link === 'dash-exec')) || res.find(x => x.name === 'Điều hành');
       // UI-6.28 (D-109): Phê duyệt xuống CUỐI nhóm Điều hành (Bảng điều hành · Chỉ số kinh doanh · Giá vốn & lãi gộp · Phê duyệt).
@@ -213,7 +217,7 @@
   // Chế độ API (BE3.3): Common/GetAlerts – server tính theo quyền Xem + chi nhánh đang chọn, cache 60 giây; giao diện hỏi lại mỗi 60 giây.
   // Chưa có kết quả → danh sách rỗng (không kéo 7 bảng về trình duyệt). API lỗi / backend cũ chưa có → tính cục bộ như mockup.
   const SEV_COLOR = { HIGH: 'red', MEDIUM: 'orange', LOW: 'blue' };
-  const ALERT_ICON = { STOCK_BELOW_MIN: 'alert', APPROVAL_PENDING: 'approve', QC_INCOMING_PENDING: 'shield', LOT_ON_HOLD: 'shield', TEMPERATURE_OUT_OF_RANGE: 'thermo', COMPLAINT_OVERDUE: 'msg', COMPLAINT_OPEN: 'msg', OUTBOUND_FAILED: 'bot', LOT_EXPIRING: 'lot', ACCOUNT_RESIGNED_OPEN: 'key', SHIFT_SHORT: 'users', CLEAN_TRAYS_SHORT: 'recycle', ROUTE_NOT_READY: 'truck' }; // UI-6.46
+  const ALERT_ICON = { STOCK_BELOW_MIN: 'alert', APPROVAL_PENDING: 'approve', QC_INCOMING_PENDING: 'shield', LOT_ON_HOLD: 'shield', TEMPERATURE_OUT_OF_RANGE: 'thermo', COMPLAINT_OVERDUE: 'msg', COMPLAINT_OPEN: 'msg', OUTBOUND_FAILED: 'bot', LOT_EXPIRING: 'lot', ACCOUNT_RESIGNED_OPEN: 'key', SHIFT_SHORT: 'users', CLEAN_TRAYS_SHORT: 'recycle', ROUTE_NOT_READY: 'truck', SALES_TASKS: 'clipboard' }; // UI-6.46
   const live = { alerts: null, at: 0, busy: false, branch: null, failed: false };
   const ALERT_TTL = 60000;
   function pullAlerts() {

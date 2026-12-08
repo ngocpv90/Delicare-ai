@@ -41,6 +41,8 @@ namespace AppDelicare.Services.Implement
             public const string ShiftShort = "SHIFT_SHORT";
             public const string CleanTraysShort = "CLEAN_TRAYS_SHORT";
             public const string RouteNotReady = "ROUTE_NOT_READY";
+            // KD-1.8 (D-165 m): việc Kinh doanh trước giờ chốt (nguồn việc "Việc của tôi") – từ giờ thẻ việc 18:00 tới giờ chốt.
+            public const string SalesTasks = "SALES_TASKS";
         }
 
         /// <summary>Màn hình (screen-id) chịu quyền Xem + route của từng cảnh báo. Cảnh báo duyệt không cần quyền màn (hộp duyệt của chính người dùng).</summary>
@@ -59,6 +61,7 @@ namespace AppDelicare.Services.Implement
             [AlertCode.ShiftShort] = "hr-shift", // UI-6.37
             [AlertCode.CleanTraysShort] = "qc-cleaning", // UI-6.32
             [AlertCode.RouteNotReady] = "log-route", // UI-6.34
+            [AlertCode.SalesTasks] = "hr-my", // KD-1.8 – mọi người Xem; chỉ tính cho người có Sửa đơn hàng
         };
 
         private const string OutboundFailedStatus = "Failed";
@@ -261,6 +264,19 @@ namespace AppDelicare.Services.Implement
                 int n = board?.ListRoute.Count(r => (r.Status == DeliveryRouteStatus.Planned || r.Status == DeliveryRouteStatus.Loading) && r.ListPoint.Count != 0 && !r.CanLoad
                     && r.PlannedStart is { } st && st > now && st <= now.AddMinutes(_bizRules.DispatchShortWarnMinutes)) ?? 0;
                 add(AlertCode.RouteNotReady, SeverityHigh, n, "Chuyến sắp xuất bến chưa đủ hàng", $"{n} chuyến trong {_bizRules.DispatchShortWarnMinutes} phút tới chưa đủ thực đơn");
+            });
+            await Safe(AlertCode.SalesTasks, async () =>
+            {
+                // Cùng giờ với thẻ việc KD (Jobs:OrderMissingReminder:At, mặc định 18:00) tới giờ chốt số của ngày mai.
+                var cfg = _services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
+                TimeSpan from = AppDelicare.Services.Jobs.JobSchedule.ParseAt(cfg["Jobs:OrderMissingReminder:At"], "18:00");
+                DateTime cutoff = _services.GetRequiredService<IOrderService>().CutoffOf(today.AddDays(1));
+                if (now < today.Add(from) || now >= cutoff)
+                {
+                    return;
+                }
+                int n = await _services.GetRequiredService<IMyTaskService>().CountSalesAsync(_currentActor.RequireActor().UserId);
+                add(AlertCode.SalesTasks, SeverityHigh, n, "Việc kinh doanh trước giờ chốt", $"{n} việc phải xong trước {cutoff:HH:mm}: nhập số, khách xác nhận, báo suất");
             });
         }
 
