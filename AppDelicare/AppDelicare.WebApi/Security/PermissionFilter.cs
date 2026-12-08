@@ -231,6 +231,7 @@ namespace AppDelicare.WebApi.Security
         {
             ["Dashboard"] = "dash-exec",
             ["BillingStatement"] = "crm-billing", // BIZ-3.2
+            ["MyTask"] = "hr-my", // KD-1.0 (D-165 b): nguồn việc Việc của tôi
         };
 
         public void Apply(ControllerModel controller)

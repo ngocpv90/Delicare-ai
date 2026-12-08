@@ -217,7 +217,9 @@
       if (r.progress === 0) return `<span class="od-warn">Chưa xác nhận</span>`;
       return `<span class="od-prog" title="${esc(OD_STEPS[r.progress - 1] || '')}">${OD_STEPS.map((s, i) => `<i class="${i < r.progress ? 'on' : ''}"></i>`).join('')}</span> <span class="small">${esc(OD_STEPS[r.progress - 1] || '')}</span>`;
     };
-    const att = r => r.listAttention.map(a => `<span class="tag ${a.tone === 'info' ? 'blue' : 'orange'}">${esc(a.label)}</span>${a.action === 'INPUT' ? ` <button class="btn sm" data-odin="${esc(r.deliveryLocationId)}">Nhập số</button>` : a.action === 'CONFIRM' && Store.perm('crm-order').edit !== false ? ` <button class="btn sm" data-odok="${esc(r.orderId)}">Xác nhận</button>` : a.action === 'APPROVE' && Store.canApprove && Store.canApprove('crm-order') ? ` <button class="btn sm orange" data-odap="${esc(r.orderId)}">Duyệt</button>` : ''}`).join(' ');
+    // KD-1.0 (D-165 ③): "Hết hạn duyệt" (nhãn thường) · "Bot đã từ chối" (đỏ) – chỉ thêm màu nhãn, không đổi bố cục.
+    const attTone = a => a.code === 'BOT_REFUSED' ? 'red' : a.code === 'APPROVAL_EXPIRED' ? '' : a.tone === 'info' ? 'blue' : 'orange';
+    const att = r => r.listAttention.map(a => `<span class="tag ${attTone(a)}">${esc(a.label)}</span>${a.action === 'INPUT' ? ` <button class="btn sm" data-odin="${esc(r.deliveryLocationId)}">Nhập số</button>` : a.action === 'CONFIRM' && Store.perm('crm-order').edit !== false ? ` <button class="btn sm" data-odok="${esc(r.orderId)}">Xác nhận</button>` : a.action === 'APPROVE' && Store.canApprove && Store.canApprove('crm-order') ? ` <button class="btn sm orange" data-odap="${esc(r.orderId)}">Duyệt</button>` : ''}`).join(' ');
     const list = odRows();
     const colN = meals.length + 4;
     let h = `<div class="table-wrap"><table class="table dc-table od-table"><thead><tr><th>Khách hàng / điểm giao</th>${meals.map(m => `<th class="num">${OD_MEAL[m] || m}</th>`).join('')}<th class="num">Tổng</th><th>Tiến độ</th><th>Cần chú ý</th></tr></thead><tbody>`;
