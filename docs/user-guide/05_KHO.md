@@ -43,6 +43,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Mua hàng › Bảng giá nhà cung cấp | `scm-supplier-material` | — | — | Q |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X | X | Q |
 | Quản lý Kho › Kho hôm nay | `scm-today` | X | — | X |
+| Quản lý Kho › Chờ in tem | `scm-label` | X (IX) | X (IX) | X (IX) |
 | Quản lý Kho › Nhận hàng | `scm-gr` | S (IX) | — | S (IX) |
 | Quản lý Kho › Sơ chế hôm nay | `scm-prep` | S (IX) | — | S (IX) |
 | Quản lý Kho › Trả hàng NCC | `scm-supplier-return` | S (IX) | — | S (IX) |
@@ -178,7 +179,7 @@ Bấm một dòng ở **Nhận hàng** hoặc tab **Theo lô & hạn dùng** →
 Mỗi lô có **một mã** (số lô `LO-…`, in cả bằng chữ dưới QR); mọi kiện của lô dán cùng một tem. QR chứa đường dẫn `<địa chỉ web>/l/<mã lô>` – quét bằng điện thoại mở thẳng **trang chi tiết lô**.
 
 **In tem** (cần quyền **In** ở Lô / Nhận hàng / Tồn kho):
-1. Sau khi nhận hàng tạo lô (ghi sổ / kết luận QC), hệ thống hỏi **In tem lô?** → **In tem lô**.
+1. **KHO-2.3:** nhận hàng / nhập Kho sau sơ chế **không còn hỏi in ngay** – lô mới vào màn **Chờ in tem** (mục 13), in loạt khi rảnh.
 2. Hoặc: trang phiếu nhập → **In tem lô**; trang lô → **In tem**; tab **Theo lô & hạn dùng** → nút **In tem** trên dòng (in lại khi tem mất / rách).
 3. Hộp **In tem lô**: mỗi lô một dòng, ô **Số tem (số kiện)** (mặc định 1, tối đa 500 tem / lần) → **Tải PDF tem** → mở PDF, in bằng máy in tem nhiệt khổ **50 × 30 mm**.
 4. Trên tem: QR (≥ 15 mm) + mã lô, tên + mã nguyên liệu, NCC, ngày nhận, **HSD chữ lớn**, khối lượng / kiện (số đạt ÷ số kiện), khung màu theo vùng bảo quản (**Mát** xanh · **Đông** tím · **Khô** cam), kệ (nếu lô đã cất vào vị trí), **ƯU TIÊN DÙNG TRƯỚC** (lô nhận có điều kiện), "Kiện k/n".
@@ -298,3 +299,13 @@ Chỉ có khi bản cài bật sơ chế (cấu hình **Chỉ đo** hoặc **Đ�
 - **Kho › Tồn kho** (`scm-inv-balance`): tick **Chỉ nguyên liệu dưới mức tồn** để xem trên màn; nút **Excel dưới tối thiểu** tải file `Duoi_ton_toi_thieu_yyyy_MM_dd.xlsx` (theo kho đang chọn): xuất được, tối thiểu, **thiếu so tối thiểu**, an toàn, điểm đặt hàng, **gợi ý mua tới mức an toàn**, **NCC ưu tiên**, mức tồn (Dưới tối thiểu / Cần đặt hàng).
 - Ai có nút: người có quyền Xuất màn Tồn kho – Nhân viên kho, Trưởng mua hàng, Mua hàng, Kế toán.
 - **Bot sáng:** bản tin kho 05:30 (mục "Bản tin kho buổi sáng") có khối nguyên liệu dưới tồn tối thiểu – cùng quy tắc với màn.
+
+## 13. Chờ in tem (KHO-2.3, D-164 d) – `scm-label`
+Dùng chung cho **Nhân viên kho** và **Nhân viên kho bảo quản** (cần quyền **In** ở Chờ in tem). Lô **còn tồn** trong kho mình phụ trách mà **chưa in tem** nằm ở đây; lô đã xuất hết không cần in.
+1. Mở **Quản lý Kho › Chờ in tem** (hoặc bấm **Chờ in tem N lô** ở đầu màn Kho hôm nay / thẻ việc *Còn N lô chưa in tem*).
+2. Tab **Chờ in** – lô xếp theo **đợt**: *Nhận hàng · NCC · số phiếu · giờ*, *Sau sơ chế · giờ*, *Kho bảo quản · tên kho · giờ*. Chip lọc theo nguồn có đếm; ô tìm theo lô / nguyên liệu / NCC (Enter).
+3. Tích từng lô, tích tiêu đề đợt để chọn cả đợt, hoặc **Chọn tất cả** ở thanh dưới. Ô bên phải mỗi lô = **số tem (số kiện)**, mặc định 1 – chỉ sửa lô nhiều kiện.
+4. **Xem trước** → xem tem thu nhỏ (mã lô, nguyên liệu, HSD, vùng bảo quản, khối lượng / kiện, *Ưu tiên dùng trước*).
+5. **In N tem** → tải **một file PDF** khổ 50 × 30 mm (tối đa 500 tem / lần) → in bằng máy in tem. Lô vừa in rời tab Chờ in, sang tab **Đã in hôm nay**.
+6. Tem mất / rách: tab **Đã in hôm nay** → chọn lô → **In lại N tem** (hệ thống cộng số tem đã in, giữ giờ in lần đầu). Lô in từ hôm trước: in lại ở Tồn kho › tab Theo lô & hạn dùng.
+- **Xuất kho:** gợi ý lô có nhãn **Chưa in tem** – vẫn chọn tay được, nên in tem trước khi soạn hàng.

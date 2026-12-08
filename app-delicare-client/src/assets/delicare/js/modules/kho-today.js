@@ -128,7 +128,8 @@
       html += '<div class="kt-alerts">'
         + `<button class="kt-al ${m.belowMinCount ? 'r' : ''}" data-go2="scm-inv-balance"><b>${U.num(m.belowMinCount || 0)}</b> dưới tồn tối thiểu</button>`
         + `<button class="kt-al b" data-go2="scm-po"><b>${U.num(m.orderedWaitingCount || 0)}</b> đơn mua đã đặt, chờ về${m.orderedWaitingDetail ? ' · ' + esc(m.orderedWaitingDetail) : ''}</button>`
-        + `<button class="kt-al o" data-go2="scm-inv-balance">Kho bảo quản đang giữ <b>${U.num(m.kitchenStoreItemCount || 0)}</b> mặt hàng</button></div>`;
+        + `<button class="kt-al o" data-go2="scm-inv-balance">Kho bảo quản đang giữ <b>${U.num(m.kitchenStoreItemCount || 0)}</b> mặt hàng</button>`
+        + (m.canPrintLabel || m.labelPendingCount ? `<button class="kt-al ${m.labelPendingCount ? 'o' : ''}" data-go2="scm-label">Chờ in tem <b>${U.num(m.labelPendingCount || 0)}</b> lô</button>` : '') + '</div>';
       html += '<div class="kt-chain">' + stages.map((s, i) => `<button class="kt-st ${s.code === st.stage ? 'on' : ''}" data-stage="${esc(s.code)}"><div class="n">${i + 1} · ${esc(s.description)}</div><div class="t">${esc(s.name)}</div>`
         + `<div class="c"><b>${U.num(s.done)}/${U.num(s.total)}</b> xong</div><div class="bar"><i style="width:${s.total ? Math.round(s.done / s.total * 100) : 0}%"></i></div></button>`).join('') + '</div>';
       const now = (m.listNow || []).slice(0, 3);
@@ -142,7 +143,7 @@
             + `<td>${p.waitingPost ? '<span class="badge orange">Chờ nhận lại</span>' : p.overdue ? `<span class="badge red">Quá ${U.num(m.prepOverdueHours)} giờ</span>` : `<span class="badge blue">Đang sơ chế · ${U.num(p.hours, 1)} giờ</span>`}</td></tr>`).join('')
           + '</tbody></table></div></div>';
       }
-      const more = [['scm-gr', 'Nhận hàng'], ['scm-prep', 'Sơ chế hôm nay'], ['scm-issue', 'Xuất kho'], ['scm-inv-balance', 'Tồn kho & lô'], ['scm-stockcount', 'Kiểm kê'], ['hr-my', 'Việc của tôi']]
+      const more = [['scm-gr', 'Nhận hàng'], ['scm-label', 'Chờ in tem'], ['scm-prep', 'Sơ chế hôm nay'], ['scm-issue', 'Xuất kho'], ['scm-inv-balance', 'Tồn kho & lô'], ['scm-stockcount', 'Kiểm kê'], ['hr-my', 'Việc của tôi']]
         .filter(([k]) => Store.perm(k).access !== false);
       html += '<div class="kt-more">' + more.map(([k, l]) => `<button class="btn" data-go2="${k}">${esc(l)}</button>`).join('') + '</div>';
       body.innerHTML = html;

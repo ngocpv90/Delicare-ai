@@ -29,6 +29,7 @@ namespace AppDelicare.Services.Implement
         private readonly IAuditChangeService _auditChangeService = auditChangeService;
         private readonly IDocumentNumberService _documentNumberService = documentNumberService;
         private readonly IClock _clock = clock;
+        private readonly ICurrentActor _currentActor = currentActor; // KHO-2.3: phạm vi kho + người in tem (partial Label.cs)
 
         public async Task<IResults<MaterialLotViewModel>> GetAll(MaterialLotSearchRequest request)
         {

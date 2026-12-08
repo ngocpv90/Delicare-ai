@@ -21,7 +21,7 @@ namespace AppDelicare.Services.Implement
     /// </summary>
     public class WarehouseTodayService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissionService, IClock clock,
         IOptions<BusinessRulesOptions> rules, IReceivingService receiving, IPrepOrderService prep, IMaterialIssueService issues,
-        ISupplierReturnService returns, ICommonService common) : IWarehouseTodayService
+        ISupplierReturnService returns, ICommonService common, IMaterialLotService lots) : IWarehouseTodayService
     {
         public const string StageReceive = "RECEIVE", StagePrep = "PREP", StageIssue = "ISSUE", StageReturn = "RETURN", StageEnd = "END";
         public const int QuickCountSize = 12;
@@ -97,7 +97,13 @@ namespace AppDelicare.Services.Implement
                 model.ListInPrep = data.InPrep;
                 model.ListQuickCount = data.QuickCount;
                 (model.QuickCountId, model.QuickCountNumber, model.QuickCountStatus) = (data.CountId, data.CountNumber, data.CountStatus);
+                model.LabelPendingCount = await lots.CountLabelPendingAsync(userId);
+                model.CanPrintLabel = permissionService.IsAllowed(perms, "scm-label", PermissionAction.Print);
                 model.ListNow = ToTasks(data.Stages, rights);
+                if (LabelTask(model.LabelPendingCount, model.CanPrintLabel) is { } lt)
+                {
+                    model.ListNow.Add(lt);
+                }
                 return Result<WarehouseTodayModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
@@ -117,7 +123,13 @@ namespace AppDelicare.Services.Implement
             var db = unitOfWork.DbContext;
             var allowed = await WarehouseScope.AllowedWarehouseIdsAsync(db, userId);
             var data = await BuildAsync(allowed, null);
-            return ToTasks(data.Stages, rights);
+            var list = ToTasks(data.Stages, rights);
+            bool canPrint = permissionService.IsAllowed(perms, "scm-label", PermissionAction.Print);
+            if (canPrint && LabelTask(await lots.CountLabelPendingAsync(userId), canPrint) is { } lt)
+            {
+                list.Add(lt);
+            }
+            return list;
         }
 
         // ------------------------------------------------------------------ chặng
@@ -341,6 +353,13 @@ namespace AppDelicare.Services.Implement
             }
             return [.. list.OrderBy(t => MyTaskUrgency.Rank(t.Urgency)).ThenBy(t => t.DueAt ?? DateTime.MaxValue).ThenBy(t => t.Title)];
         }
+
+        /// <summary>KHO-2.3 (D-164 k): nhắc in loạt – không bắt in ngay sau nhận hàng / sơ chế.</summary>
+        private static MyTaskModel? LabelTask(int pending, bool canPrint) => pending <= 0 || !canPrint ? null : new MyTaskModel
+        {
+            Source = MyTaskService.SourceWarehouse, SourceName = "Kho", Kind = "WH_LABEL", Title = $"Còn {pending} lô chưa in tem", Description = "In loạt một lần ở màn Chờ in tem",
+            Urgency = MyTaskUrgency.Normal, ObjectType = "LABEL", ActionCode = "OPEN", ActionLabel = "In tem", Link = "#/scm-label", CanAct = true,
+        };
 
         private static string TaskTitle(string stage, WarehouseTodayItemModel i) => stage switch
         {

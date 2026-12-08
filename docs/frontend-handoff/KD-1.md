@@ -23,6 +23,8 @@
 | `APPROVE_ORDER_CHANGE` | SALES_HEAD | Sửa sau chốt / lệch số chờ mình duyệt |
 | `PO_TO_SEND` / `PO_SUPPLIER_CONFIRM` | PURCHASE | Đơn mua đã duyệt chờ gửi / đã gửi sắp tới giờ giao (gọi NCC xác nhận) |
 | `STOCK_BELOW_MIN` | WAREHOUSE | Dưới tồn tối thiểu – chỉ xem (`canAct = false`) |
+| `WH_<mã hành động>` | WAREHOUSE | Việc Kho hôm nay (KHO-2.2): `WH_RECEIVE`, `WH_PREP_POST`, `WH_SHIFT_POST`, `WH_RETURN_OPEN`, `WH_QUICK_COUNT` – cùng hàm `WarehouseTodayService.GetTasksAsync` |
+| `WH_LABEL` | WAREHOUSE | KHO-2.3: "Còn N lô chưa in tem" – link `#/scm-label`, chỉ khi có quyền In ở Chờ in tem |
 
 **Cột "Cần chú ý" (`Order/GetDay.listAttention`)** thêm 2 mã: `APPROVAL_EXPIRED` ("Hết hạn duyệt") và `BOT_REFUSED` ("Bot đã từ chối", tô đỏ). `listCustomer[].userAssignId` = NV phụ trách. Thẻ việc SALES tính **bằng chính** `GetDay` (lọc khách mình phụ trách).
 

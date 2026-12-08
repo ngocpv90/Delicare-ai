@@ -132,7 +132,8 @@
       lots.push({ id: l.materialLotId, lotNumber: l.lotNumber, ingredientName: l.ingredientName, expiryDate: l.expiryDate });
     }));
     if (!lots.length || !(Store.perm('scm-gr').print || Store.perm('scm-lot').print || Store.perm('scm-inv-balance').print)) return;
-    setTimeout(() => UI.confirm(`Đã tạo <b>${lots.length}</b> lô: ${lots.slice(0, 6).map(l => esc(l.lotNumber || '')).join(', ')}${lots.length > 6 ? '…' : ''}.<div class="mt">In tem lô để dán lên từng kiện trước khi cất kệ?</div>`, () => APP.lotLabels(lots), { title: 'In tem lô', ok: 'In tem lô' }), 400);
+    // KHO-2.3 (D-164 k): không bắt in ngay – lô mới vào "Chờ in tem", cân xong cả loạt rồi in một lần.
+    setTimeout(() => UI.toast(`Đã tạo ${lots.length} lô – vào <b>Chờ in tem</b>, in loạt khi xong.`, "ok"), 300);
   };
 
   /** Trang lô mở từ QR (điện thoại): quét lô vào phiếu xuất đang soạn. */

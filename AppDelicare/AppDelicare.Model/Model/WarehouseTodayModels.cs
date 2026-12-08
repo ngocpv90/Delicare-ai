@@ -40,6 +40,9 @@ namespace AppDelicare.Model.Model
         public bool CanIssue { get; set; }
         public bool CanReturn { get; set; }
         public bool CanCount { get; set; }
+        /// <summary>KHO-2.3: số lô chờ in tem trong phạm vi + quyền In màn Chờ in tem.</summary>
+        public int LabelPendingCount { get; set; }
+        public bool CanPrintLabel { get; set; }
     }
 
     public sealed class WarehouseTodayOptionModel
