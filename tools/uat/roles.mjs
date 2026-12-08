@@ -21,8 +21,10 @@ export const ROLES = [
   { group: 'FIN-HR', name: 'Hồ Văn Tuấn', unit: 'FIN-HR', position: 'CV-TRUONG-PHONG-NHAN-SU', shift: 'HC', head: ['FIN-HR'] },
   { group: 'FIN-IT', name: 'Tạ Thị Uyên', unit: 'FIN-IT', position: 'CV-QUAN-LY-DU-LIEU-HE-THONG', shift: 'HC' },
   { group: 'QA', name: 'Lương Văn Việt', unit: 'QA-PROC', position: null, shift: 'BEP', head: ['QA'] },
+  // KHO-2.1 (D-164 b): Nhân viên kho bảo quản (kho tại bếp) – số 21 cố định (20 là khách lẻ), không đổi số của 19 tài khoản trên.
+  { group: 'OPS-KSTORE', name: 'Kiều Thị Xuân', unit: 'OPS-KIT', position: null, shift: 'BEP', no: '21' },
 ].map((r, i) => {
-  const no = String(i + 1).padStart(2, '0');
+  const no = r.no || String(i + 1).padStart(2, '0');
   return { ...r, no, user: 'uat.' + r.group.toLowerCase(), code: 'NV-UAT-' + no, fullName: '[UAT] ' + r.name, phone: '08990000' + no, email: 'uat.' + r.group.toLowerCase() + '@delicare.test' };
 });
 

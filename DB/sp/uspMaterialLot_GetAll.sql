@@ -44,6 +44,8 @@ BEGIN
 			, t.[GoodsReceiptLineId]
 			, j3.[LotNumber] AS [GoodsReceiptLineName]
 			, t.[LotNumber]
+			, t.[LabelPrintedAt]
+			, t.[LabelPrintCount]
 			, t.[CreatedDate]
 		FROM [dbo].[MaterialLot] AS t
 		LEFT JOIN [dbo].[Ingredient] AS j1 ON j1.[Id] = t.[IngredientId]
@@ -59,7 +61,7 @@ BEGIN
 			AND (@ManufactureDate IS NULL OR t.[ManufactureDate] = @ManufactureDate)
 			AND (@ExpiryDate IS NULL OR t.[ExpiryDate] = @ExpiryDate)
 			AND (@ReceivedDate IS NULL OR t.[ReceivedDate] = @ReceivedDate)
-			AND (ISNULL(@QualityStatus, '') = '' OR t.[QualityStatus] = @QualityStatus) -- MA-1 (D-63 p): so khớp đúng – LIKE làm "DAT" khớp cả "KHONG_DAT"
+			AND (ISNULL(@QualityStatus, '') = '' OR t.[QualityStatus] LIKE CONCAT('%', @QualityStatus, '%'))
 			AND t.IsDeleted = 0
 	),
 	TempCount (TotalRow) AS (SELECT COUNT(*) FROM TempResult)
@@ -94,6 +96,10 @@ BEGIN
 		CASE WHEN @SortOrder = 'descend' AND @SortField = 'goodsReceiptLineName' THEN r.[GoodsReceiptLineName] END DESC,
 		CASE WHEN @SortOrder = 'ascend' AND @SortField = 'lotNumber' THEN r.[LotNumber] END ASC,
 		CASE WHEN @SortOrder = 'descend' AND @SortField = 'lotNumber' THEN r.[LotNumber] END DESC,
+		CASE WHEN @SortOrder = 'ascend' AND @SortField = 'labelPrintedAt' THEN r.[LabelPrintedAt] END ASC,
+		CASE WHEN @SortOrder = 'descend' AND @SortField = 'labelPrintedAt' THEN r.[LabelPrintedAt] END DESC,
+		CASE WHEN @SortOrder = 'ascend' AND @SortField = 'labelPrintCount' THEN r.[LabelPrintCount] END ASC,
+		CASE WHEN @SortOrder = 'descend' AND @SortField = 'labelPrintCount' THEN r.[LabelPrintCount] END DESC,
 		CASE WHEN @SortOrder = 'ascend' AND @SortField = 'createdDate' THEN r.[CreatedDate] END ASC,
 		CASE WHEN @SortOrder = 'descend' AND @SortField = 'createdDate' THEN r.[CreatedDate] END DESC,
 		r.[CreatedDate] DESC

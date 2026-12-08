@@ -2,6 +2,7 @@ using AutoMapper;
 using Dapper;
 using AppDelicare.Data.Interface;
 using AppDelicare.Data.Repositories;
+using AppDelicare.Data.Share;
 using AppDelicare.Model.Entity;
 using AppDelicare.Model.Helper;
 using AppDelicare.Model.Request;
@@ -17,8 +18,12 @@ using AppDelicare.Model.Request.Custom;
 namespace AppDelicare.Services.Implement
 {
     public class WarehouseService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
-        , IAuditChangeService auditChangeService, IDocumentNumberService documentNumberService) : IWarehouseService
+        , IAuditChangeService auditChangeService, IDocumentNumberService documentNumberService, ICurrentActor currentActor) : IWarehouseService
     {
+        private readonly ICurrentActor _currentActor = currentActor;
+
+        /// <summary>KHO-2.1 (D-164 l): kho trong phạm vi nhà máy của người đăng nhập (null = tất cả).</summary>
+        private Task<HashSet<Guid>?> ScopeAsync() => WarehouseScope.AllowedWarehouseIdsAsync(_unitOfWork.DbContext, _currentActor.Actor?.UserId ?? Guid.Empty);
         private readonly IDocumentNumberService _documentNumberService = documentNumberService;
         /// <summary>MA-1.3 (D-63): mã vừa cấp khi thêm mới – báo kèm trong thông báo thành công.</summary>
         private string? _createdCode;
@@ -41,6 +46,12 @@ namespace AppDelicare.Services.Implement
                 dynamicParameters.Add(ConstantHelper.SortField, request.SortField);
                 dynamicParameters.Add(ConstantHelper.SortOrder, request.SortOrder);
                 var list = (await _dapperRepository.QueryMultipleUsingStoreProcAsync<WarehouseViewModel>("uspWarehouse_GetAll", dynamicParameters)).ToList();
+                var scope = await ScopeAsync();
+                int hidden = 0;
+                if (scope != null)
+                {
+                    hidden = list.RemoveAll(x => !scope.Contains(x.Id));
+                }
                 if (list.Count != 0)
                 {
                     int i = 0;
@@ -55,7 +66,7 @@ namespace AppDelicare.Services.Implement
                     ResponseCode = Convert.ToInt32(HttpStatusCode.OK),
                     ResponseMessage = ConstantHelper.Message.GetAllSuccessfully,
                     ListData = list,
-                    TotalRecords = list.FirstOrDefault()?.TotalRow ?? 0
+                    TotalRecords = Math.Max(0, (list.FirstOrDefault()?.TotalRow ?? 0) - hidden)
                 };
             }
             catch (Exception ex)
@@ -69,7 +80,8 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
-                var list = _unitOfWork.WarehouseRepository.GetAll().Where(x => !x.IsDeleted).ToList();
+                var scope = ScopeAsync().GetAwaiter().GetResult();
+                var list = _unitOfWork.WarehouseRepository.GetAll().Where(x => !x.IsDeleted).ToList().Where(x => scope == null || scope.Contains(x.Id)).ToList();
                 return new Results<Warehouse>
                 {
                     ResponseCode = Convert.ToInt32(HttpStatusCode.OK),

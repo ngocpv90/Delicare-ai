@@ -53,6 +53,8 @@ public static partial class Seeds
         ["PackagingType"] = "log-packaging-type", // PKG-FEE (anh duyệt 2026-11-28): danh mục loại hộp / khay + phí thất thoát
         ["PrepOrder"] = "scm-prep", // SCB-1.4 (D-161 c): phiếu sơ chế – màn Sơ chế hôm nay
         ["PrepOrderLine"] = "scm-prep",
+        ["StockTransfer"] = "scm-transfer", // KHO-2.1 (D-164 l, m – GAP-SCB-08): phiếu chuyển kho 2 bước
+        ["StockTransferLine"] = "scm-transfer",
     };
 
     /// <summary>D-31: nhóm menu "Phê duyệt" và mục "Duyệt …" của từng màn hình có loại AP. Quyền duyệt = UserRole.AllowEdit trên mục đó.</summary>

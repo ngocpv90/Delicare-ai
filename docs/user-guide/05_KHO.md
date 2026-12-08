@@ -9,7 +9,7 @@ updated: 2026-11-28
 > **BIZ-2.5 – Phiếu xuất theo ca:** phát hành lệnh SX → hệ thống tạo sẵn **phiếu xuất Nháp** cho mọi lệnh của ca (số = số đã giữ chỗ, lô FEFO phân bổ sẵn), bot kho nhận "Phiếu xuất ca … sẵn sàng". Màn **Xuất kho** có khối **Phiếu xuất theo ca**: kiểm / sửa từng phiếu như phiếu thường rồi bấm **Ghi sổ cả ca** một lần. Kho xuất = kho có nhiều tồn nhất cho nguyên liệu của lệnh.
 
 
-- Nhóm quyền: **Nhân viên kho** (OPS-WH – nhân viên kho, nhân viên kho: ghi sổ nhập / xuất, kiểm kê; MENU-5 D-79); **Trưởng mua hàng & kho** (OPS-SCM-HEAD) duyệt kiểm kê cấp 1. Quyền từng màn: `docs/claude/MENU5_MATRIX.md`.
+- Nhóm quyền: **Nhân viên kho** (OPS-WH – ghi sổ nhập / xuất, kiểm kê; MENU-5 D-79); **Nhân viên kho bảo quản** (OPS-KSTORE – KHO-2.1, D-164 a: giữ kho bán thành phẩm / đồ sơ chế ở nhà máy; xem tồn, lô, sổ kho, kiểm kê kho mình; nhận / giao hàng chuyển kho khi có màn Chuyển kho – KHO-2.5); **Trưởng mua hàng & kho** (OPS-SCM-HEAD) duyệt kiểm kê cấp 1. Quyền từng màn: `docs/claude/MENU5_MATRIX.md`.
 - Bot dùng: **Vận hành** (phân hệ 📦 Kho & mua hàng); QR dán ở kệ / vị trí kho.
 - Việc chính: nhận hàng theo PO, ghi sổ nhập kho sau QC, theo dõi tồn theo lô (FEFO), xuất nguyên liệu cho sản xuất, chuyển kho, điều chỉnh tồn, kiểm kê, xử lý lô hết hạn, truy xuất.
 
@@ -18,54 +18,55 @@ updated: 2026-11-28
 ## 2. Màn hình được dùng
 
 <!-- MENU5:BEGIN – bảng sinh từ ma trận D-79 (tools/AppDelicare.CodeGen --layers security), không sửa tay -->
-Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
+Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
-| Menu › Mục | screen-id | OPS-WH | OPS-SCM-HEAD |
-|---|---|---|---|
-| Việc của tôi › Việc của tôi | `hr-my` | X | X |
-| Phê duyệt › Đề nghị mua – cấp 1 | `wf-inbox?type=scm-pr-l1` | — | Duyệt |
-| Phê duyệt › Phiếu kiểm kê – cấp 1 | `wf-inbox?type=scm-stockcount` | — | Duyệt |
-| Phê duyệt › Xếp xe chưa đủ hàng | `wf-inbox?type=log-load-short` | — | Duyệt |
-| Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | Duyệt |
-| Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | Duyệt |
-| Điều hành › Bảng điều hành | `dash-exec` | — | X |
-| Điều hành › Chỉ số kinh doanh | `kpi-daily` | — | X |
-| Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | X (IX) |
-| Điều hành › Giao việc | `ai-tasks` | S | S |
-| Điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | X | — |
-| Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | — | X |
-| Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | — | X |
-| Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | — | X |
-| Mua hàng › Kế hoạch mua | `scm-requirement` | — | S (IX) |
-| Mua hàng › Đề nghị mua hàng | `scm-pr` | — | S (IX) |
-| Mua hàng › Đơn mua hàng | `scm-po` | X | S (IX) |
-| Mua hàng › Nhà cung cấp | `scm-supplier` | X | Q |
-| Mua hàng › Bảng giá nhà cung cấp | `scm-supplier-material` | — | Q |
-| Mua hàng › Nguyên liệu | `scm-ingredient` | X | Q |
-| Quản lý Kho › Nhận hàng | `scm-gr` | S (IX) | S (IX) |
-| Quản lý Kho › Sơ chế hôm nay | `scm-prep` | S (IX) | S (IX) |
-| Quản lý Kho › Trả hàng NCC | `scm-supplier-return` | S (IX) | S (IX) |
-| Quản lý Kho › Xuất kho | `scm-issue` | S (IX) | S (IX) |
-| Quản lý Kho › Tồn kho | `scm-inv-balance` | Q (IX) | Q (IX) |
-| Quản lý Kho › Kiểm kê | `scm-stockcount` | S (IX) | S (IX) |
-| Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X |
-| Chất lượng & ATTP › Sổ kiểm tra hàng nhập | `qc-inspection` | — | X |
-| Chất lượng & ATTP › Sự cố nhà cung cấp | `qc-supplier-issue` | — | X |
-| Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | X | X |
-| Danh mục hệ thống › Đơn vị tính | `scm-uom` | — | Q |
-| Danh mục hệ thống › Kho & vị trí | `scm-warehouse` | Q | Q |
-| Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X |
-| Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X | X |
-| Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | — | X |
-| Tài liệu & Tri thức › 40 Kho & Truy xuất | `knowledge?folder=40` | S | S |
-| Tài liệu & Tri thức › 45 ATTP | `knowledge?folder=45` | X | — |
-| Tài liệu & Tri thức › 60 Kế toán | `knowledge?folder=60` | — | X |
-| Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | X | X |
-| Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X | X |
-| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | X | X |
-| Tài liệu & Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | X (IX) | S (IX) |
-| Tài liệu & Tri thức › 40 › Hợp đồng nhà cung cấp | `knowledge?folder=40-hd` | — | S (IX) |
-| Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X |
+| Menu › Mục | screen-id | OPS-WH | OPS-KSTORE | OPS-SCM-HEAD |
+|---|---|---|---|---|
+| Việc của tôi › Việc của tôi | `hr-my` | X | X | X |
+| Phê duyệt › Đề nghị mua – cấp 1 | `wf-inbox?type=scm-pr-l1` | — | — | Duyệt |
+| Phê duyệt › Phiếu kiểm kê – cấp 1 | `wf-inbox?type=scm-stockcount` | — | — | Duyệt |
+| Phê duyệt › Xếp xe chưa đủ hàng | `wf-inbox?type=log-load-short` | — | — | Duyệt |
+| Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — | Duyệt |
+| Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — | Duyệt |
+| Điều hành › Bảng điều hành | `dash-exec` | — | — | X |
+| Điều hành › Chỉ số kinh doanh | `kpi-daily` | — | — | X |
+| Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | X | X (IX) |
+| Điều hành › Giao việc | `ai-tasks` | S | — | S |
+| Điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | X | — | — |
+| Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | — | — | X |
+| Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | — | — | X |
+| Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | — | — | X |
+| Mua hàng › Kế hoạch mua | `scm-requirement` | — | — | S (IX) |
+| Mua hàng › Đề nghị mua hàng | `scm-pr` | — | — | S (IX) |
+| Mua hàng › Đơn mua hàng | `scm-po` | X | — | S (IX) |
+| Mua hàng › Nhà cung cấp | `scm-supplier` | X | — | Q |
+| Mua hàng › Bảng giá nhà cung cấp | `scm-supplier-material` | — | — | Q |
+| Mua hàng › Nguyên liệu | `scm-ingredient` | X | X | Q |
+| Quản lý Kho › Nhận hàng | `scm-gr` | S (IX) | — | S (IX) |
+| Quản lý Kho › Sơ chế hôm nay | `scm-prep` | S (IX) | — | S (IX) |
+| Quản lý Kho › Trả hàng NCC | `scm-supplier-return` | S (IX) | — | S (IX) |
+| Quản lý Kho › Xuất kho | `scm-issue` | S (IX) | — | S (IX) |
+| Quản lý Kho › Tồn kho | `scm-inv-balance` | Q (IX) | X (IX) | Q (IX) |
+| Quản lý Kho › Kiểm kê | `scm-stockcount` | S (IX) | S (IX) | S (IX) |
+| Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X | X |
+| Sản xuất › Mẻ nấu | `prod-batch` | — | X | — |
+| Chất lượng & ATTP › Sổ kiểm tra hàng nhập | `qc-inspection` | — | — | X |
+| Chất lượng & ATTP › Sự cố nhà cung cấp | `qc-supplier-issue` | — | — | X |
+| Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | X | — | X |
+| Danh mục hệ thống › Đơn vị tính | `scm-uom` | — | — | Q |
+| Danh mục hệ thống › Kho & vị trí | `scm-warehouse` | Q | — | Q |
+| Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X | X |
+| Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X | X | X |
+| Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | — | — | X |
+| Tài liệu & Tri thức › 40 Kho & Truy xuất | `knowledge?folder=40` | S | — | S |
+| Tài liệu & Tri thức › 45 ATTP | `knowledge?folder=45` | X | — | — |
+| Tài liệu & Tri thức › 60 Kế toán | `knowledge?folder=60` | — | — | X |
+| Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | X | X | X |
+| Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X | X | X |
+| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | X | X | X |
+| Tài liệu & Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | X (IX) | — | S (IX) |
+| Tài liệu & Tri thức › 40 › Hợp đồng nhà cung cấp | `knowledge?folder=40-hd` | — | — | S (IX) |
+| Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X | X |
 <!-- MENU5:END -->
 
 **UI-6.29 (D-110): menu Kho còn 5 mục** – Nhận hàng · Xuất kho · Tồn kho · Kiểm kê · Kho & vị trí. Các mục cũ đã ẩn và mở đúng chỗ: Lô hàng & hạn dùng (`scm-lot`) → Tồn kho tab **Theo lô & hạn dùng**; Sổ kho (`scm-inv-txn`) → Tồn kho tab **Sổ kho**; Định mức tồn kho (`scm-inv-policy`) → Tồn kho tab **Định mức theo kho**; Khu bảo quản / Vị trí kệ → Kho & vị trí tab tương ứng; Giữ chỗ nguyên liệu → Xuất kho tab **Giữ chỗ nguyên liệu**; Chênh lệch tiêu hao → Giá vốn & lãi gộp tab Theo món / Bảng sản xuất ngày. Quyền ở mục cũ được gộp vào mục cha (không ai mất quyền xem). Chuyển kho / Điều chỉnh tồn chỉ còn ở Tồn kho tab đầu (`scm-transfer`, `scm-adjustment` ẩn từ MENU-4). Các mục "Chi tiết phiếu nhập / phiếu xuất / kiểm kê" cũng đã bỏ: xem dòng trong chi tiết phiếu, hoặc **Lọc theo nguyên liệu** trên danh sách Phiếu nhập / Phiếu xuất.

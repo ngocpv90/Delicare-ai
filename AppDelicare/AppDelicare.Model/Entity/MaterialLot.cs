@@ -32,5 +32,8 @@ namespace AppDelicare.Model.Entity
         public string? LotNumber { get; set; }
         /// <summary>DEPRECATED – dùng <see cref="QcStatus"/> (DEPRECATED_COLUMNS.md). Ghi song song khi lưu.</summary>
         public string? QualityStatus { get; set; }
+        [Column(TypeName = "datetime2(0)")]
+        public DateTime? LabelPrintedAt { get; set; }
+        public int LabelPrintCount { get; set; }
     }
 }

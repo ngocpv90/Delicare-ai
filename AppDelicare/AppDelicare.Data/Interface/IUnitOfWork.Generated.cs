@@ -118,6 +118,8 @@ namespace AppDelicare.Data.Interface
         public IStandardCostRepository StandardCostRepository { get; }
         public IStockCountRepository StockCountRepository { get; }
         public IStockCountLineRepository StockCountLineRepository { get; }
+        public IStockTransferRepository StockTransferRepository { get; }
+        public IStockTransferLineRepository StockTransferLineRepository { get; }
         public IStorageLocationRepository StorageLocationRepository { get; }
         public IStorageZoneRepository StorageZoneRepository { get; }
         public ISupplierRepository SupplierRepository { get; }

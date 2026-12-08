@@ -188,6 +188,8 @@ namespace AppDelicare.Data.Share
             ["StandardCost"] = "StandardCost",
             ["StockCount"] = "StockCount",
             ["StockCountLine"] = "StockCountLine",
+            ["StockTransfer"] = "StockTransfer",
+            ["StockTransferLine"] = "StockTransferLine",
             ["StorageLocation"] = "StorageLocation",
             ["StorageZone"] = "StorageZone",
             ["Supplier"] = "Supplier",

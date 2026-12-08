@@ -24,6 +24,8 @@ namespace AppDelicare.Model.Option
         public PlRulesOptions Pl { get; set; } = new();
         /// <summary>SCB (D-161 k, D-162 a, g): sơ chế – <c>BusinessRules:Prep</c>. Mode OFF (mặc định) = chạy như trước D-161.</summary>
         public PrepRulesOptions Prep { get; set; } = new();
+        /// <summary>KHO-2 (D-164 i): cảnh báo dưới tồn tối thiểu – nhóm nhận.</summary>
+        public InventoryRulesOptions Inventory { get; set; } = new();
         /// <summary>SCB-2 (D-161 d): kho bảo quản bếp – <c>BusinessRules:KitchenStore</c> (mặc định tắt).</summary>
         public SwitchOptions KitchenStore { get; set; } = new();
         /// <summary>SCB-2 (D-161 d, e): thành phẩm dư – <c>BusinessRules:Leftover</c> (mặc định tắt).</summary>
@@ -385,8 +387,17 @@ namespace AppDelicare.Model.Option
         /// <summary>Hạn giữ kho bảo quản mặc định (giờ) khi tạo mã PREPPED / COOKED mà nguyên liệu gốc chưa cài.</summary>
         public int DefaultHoldHoursPrepped { get; set; } = 24;
         public int DefaultHoldHoursCooked { get; set; } = 24;
+        /// <summary>KHO-2 (D-164 h): hàng "Đang sơ chế" (Kho đã giao bếp, chưa nhập lại) quá số giờ này → cảnh báo Nhân viên kho.</summary>
+        public int OverdueHours { get; set; } = 4;
         public bool Enabled => Mode is Measure or Full;
         public bool IsFull => Mode == Full;
+    }
+
+    /// <summary>KHO-2 (D-164 i): dưới tồn tối thiểu – báo 1 lần khi vừa chạm ngưỡng cho các nhóm quyền (mã UserGroup.Code) này.</summary>
+    public sealed class InventoryRulesOptions
+    {
+        /// <summary>Mặc định: Nhân viên kho, Mua hàng, Trưởng mua hàng & kho + các nhóm khối Kinh doanh (D-164 i).</summary>
+        public string[] MinStockAlertGroups { get; set; } = ["OPS-WH", "OPS-SCM", "OPS-SCM-HEAD", "SAL-SALES", "SAL-CON", "SAL-HEAD", "SAL-CS"];
     }
 
     public sealed class SwitchOptions

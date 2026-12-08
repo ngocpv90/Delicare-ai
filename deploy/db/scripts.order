@@ -181,3 +181,4 @@ DB/scripts/D79_permission_matrix.sql
 DB/seed/Agent_seed.sql
 DB/scripts/UI655_usergroup_block.sql                     # UI-6.55 (D-150 e): khối SYSTEM (agent / bot / tích hợp) + LEGACY (nhóm số cũ, Administrator cũ) cho nhóm chưa có khối – hội tụ, chạy lại 0
 DB/scripts/KHO20_tu_ngu.sql                              # KHO-2.0 (D-164 a): tên nhóm OPS-WH "Thủ kho" → "Nhân viên kho" (chỉ khi còn tên cũ) – hội tụ, chạy lại 0
+DB/scripts/KHO21_kstore_group.sql                        # KHO-2.1 (D-164 b): tên / mô tả / khối nhóm OPS-KSTORE "Nhân viên kho bảo quản" (chỉ khi còn trống / bằng mã) – hội tụ, chạy lại 0
