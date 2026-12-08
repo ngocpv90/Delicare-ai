@@ -205,12 +205,17 @@
   }
   function orderChange(row) {
     const lines = Store.by('OrderLine', 'OrderId', row.Id);
-    dialog('Yêu cầu sửa sau chốt – ' + esc(Store.label('Order', row)), `<div class="small muted mb">Chỉ dùng khi đã tới giờ chốt của ngày ăn (trước giờ chốt hãy sửa số suất trực tiếp). Thay đổi chưa ghi ngay – tạo yêu cầu chờ duyệt.</div>
+    // KD-1.1 (D-165 e): lý do theo danh mục; Trưởng phòng KD / COO duyệt trước 23:59 hôm trước ngày ăn, quá hạn giao theo số đã chốt.
+    const REASONS = [['KHACH_BAO_MUON', 'Khách báo muộn'], ['KD_QUEN_NHAP', 'KD quên nhập'], ['SU_CO_KHACH', 'Sự cố phía khách'], ['KHAC', 'Khác']];
+    dialog('Yêu cầu sửa sau chốt – ' + esc(Store.label('Order', row)), `<div class="notice warn mb">${I('alert')}<div>Đã quá giờ chốt. Thay đổi chưa ghi ngay – gửi Trưởng phòng Kinh doanh hoặc COO duyệt. <b>Hạn duyệt 23:59 hôm trước ngày ăn</b>; quá hạn thì giao theo số đã chốt. Từ 00:00 ngày ăn không sửa được nữa.</div></div>
       <div class="table-wrap"><table class="table dc-table dt"><thead><tr><th>Suất ăn</th><th class="num">Đang đặt</th><th>Số mới</th></tr></thead><tbody>${lines.map(l => `<tr><td>${esc(Store.label('ContractMeal', l.ContractMealId) || Store.label('OrderLine', l))}</td><td class="num">${U.num(l.Quantity)}</td><td><input type="number" min="0" class="input gxQ" data-l="${esc(l.Id)}" data-o="${l.Quantity}" style="width:120px" value="${l.Quantity}"></td></tr>`).join('')}</tbody></table></div>
-      <div class="mt">${fld('Lý do *', '<textarea class="input" id="gxR" rows="2"></textarea>')}</div>`, 'Gửi yêu cầu', (m, close) => {
-        const reason = val(m, 'gxR'); if (!reason) return UI.toast('Nhập lý do', 'err');
+      <div class="mt">${fld('Lý do *', `<select class="select" id="gxRc"><option value="">– Chọn lý do –</option>${REASONS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>`)}</div>
+      <div class="mt">${fld('Chi tiết (bắt buộc khi chọn Khác)', '<textarea class="input" id="gxR" rows="2"></textarea>')}</div>`, 'Gửi yêu cầu', (m, close) => {
+        const reasonCode = val(m, 'gxRc'), reason = val(m, 'gxR');
+        if (!reasonCode) return UI.toast('Chọn lý do', 'err');
+        if (reasonCode === 'KHAC' && reason.length < 3) return UI.toast('Ghi chi tiết lý do', 'err');
         const changed = [...m.querySelectorAll('.gxQ')].filter(i => Number(i.value) !== Number(i.dataset.o)).map(i => ({ id: i.dataset.l, quantity: Number(i.value) }));
-        run('Order/RequestChange', { json: { id: row.Id, reason, listLine: changed, listNewLine: [] }, tables: ['Order', 'OrderLine', 'ApprovalRequest'] }, 'Đã gửi yêu cầu sửa đơn – chờ duyệt').then(r => { if (r.ok) close(); });
+        run('Order/RequestChange', { json: { id: row.Id, reasonCode, reason: reason || null, listLine: changed, listNewLine: [] }, tables: ['Order', 'OrderLine', 'ApprovalRequest'] }, 'Đã gửi yêu cầu sửa đơn – chờ duyệt').then(r => { if (r.ok) close(); });
       }, 'lg');
   }
   function routeTemp(row) {

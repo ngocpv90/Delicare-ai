@@ -217,6 +217,11 @@ Số suất hằng tuần nhập ở **Đăng ký suất tuần** (4.5b). Màn n
 | **Hủy đơn** | Nháp / Đã gửi (mọi lúc); Đã xác nhận (trước giờ chốt) | Bắt buộc **Lý do hủy** → Hủy |
 
 - **Lệch suất lớn (BIZ-2.1):** trước giờ chốt sửa số **ghi ngay, không đi duyệt**. Tổng suất lệch > 30% so với **trung bình 4 tuần cùng thứ của điểm giao** → chỉ **cảnh báo** + ghi vào ghi chú đơn `[LECH_TB_4_TUAN]`. Sau giờ chốt vẫn phải gửi *Yêu cầu sửa sau chốt* (người duyệt: Trưởng KD – nhóm SAL-CON – hoặc COO).
+- **Ba khung giờ đổi số suất (KD-1.1, D-165 e) – đơn ngày ăn D:**
+  1. **Trước 20:00 ngày D-1:** sửa số tự do (Đăng ký suất tuần / trang chi tiết đơn), không cần duyệt – lệch > 30% chỉ cảnh báo.
+  2. **20:00 – 23:59 ngày D-1:** chỉ qua **Yêu cầu sửa sau chốt** (trang chi tiết đơn): nhập số mới + **chọn lý do** (*Khách báo muộn / KD quên nhập / Sự cố phía khách / Khác* – Khác phải ghi chi tiết) → **Trưởng phòng Kinh doanh hoặc COO** duyệt (người gửi không tự duyệt). **Hạn duyệt 23:59 ngày D-1** – quá hạn yêu cầu tự **Hết hạn**, báo người gửi, đơn giao theo số đã chốt. Khách nhắn bot sau 20:00 → bot trả lời *Đã quá thời gian thay đổi*; khách báo qua bot trước 20:00 mà KD duyệt sau 20:00 → hệ thống tự tạo yêu cầu sửa sau chốt, lý do điền sẵn *Khách báo qua bot lúc hh:mm*.
+  3. **Từ 00:00 ngày D:** chặn mọi đường (web, bot, trợ lý AI) – *Đã quá thời gian thay đổi*; yêu cầu còn treo không duyệt được nữa.
+  - Khách báo số qua bot (KD duyệt trước 20:00) = khách xác nhận → đơn **Đã xác nhận**.
 - Tab **Hành trình**: các chặng đơn → kế hoạch → sản xuất → đóng gói → giao → đối soát → phản ánh, kèm chứng từ từng chặng.
 
 - **Chốt đơn theo ngày** (đầu màn `crm-order`, cần quyền Sửa): chọn ngày ăn → **Chốt đơn** → xác nhận → khóa mọi đơn **Đã xác nhận** của ngày (chỉ khi đã tới giờ chốt 20:00 hôm trước; bình thường job 20:00 tự chốt). Màn báo số đơn đã chốt và số đơn còn chưa xác nhận / đang chờ duyệt.

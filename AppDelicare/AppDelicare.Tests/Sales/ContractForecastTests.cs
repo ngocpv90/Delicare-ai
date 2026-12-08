@@ -381,7 +381,7 @@ namespace AppDelicare.Tests.Sales
 
             (await PostJson(c, "/api/Order/RequestChange", Change(120))).Fail("Chưa tới giờ chốt");
             _factory.Clock.FixedNow = AfterCutoff;
-            (await PutJson(c, "/api/Order/UpdateLines", new { id = order, listLine = new[] { new { id = line, quantity = 120m } } })).Fail("Order/RequestChange");
+            (await PutJson(c, "/api/Order/UpdateLines", new { id = order, listLine = new[] { new { id = line, quantity = 120m } } })).Fail("yêu cầu sửa sau giờ chốt");
             (await PostJson(c, "/api/Order/RequestChange", new { id = order, listLine = new[] { new { id = line, quantity = 120m } } })).Fail("lý do");
             (await PostJson(c, "/api/Order/RequestChange", new { id = order, reason = "Không đổi gì", listLine = new[] { new { id = line, quantity = 100m } } })).Fail("Không có thay đổi");
 
@@ -418,10 +418,89 @@ namespace AppDelicare.Tests.Sales
             (await Q(db => db.Order.AsNoTracking().SingleAsync(o => o.Id == order))).Note.Should().Contain("Từ chối sửa đơn sau giờ chốt: Bếp không kịp");
         }
 
+        // ------------------------------------------------------------------ KD-1.1 (D-165 e, h): một hàm mốc – 3 khung giờ
         [Fact]
-        public async Task Order_change_after_cutoff_due_is_cook_start_then_not_decidable_expires_and_new_request_is_refused()
+        public void Order_change_window_has_three_slots_and_reason_catalog()
         {
-            // FIX-E2E-1.2 (D-163 b, UAT #1): hạn duyệt = giờ bắt đầu nấu ngày ăn (05:00 10/12), không còn 48 giờ.
+            const int h = 20;
+            OrderChangeWindowOf(new DateTime(2026, 12, 9, 19, 59, 59)).Should().Be(AppDelicare.Model.Helper.OrderChangeWindow.Free);
+            OrderChangeWindowOf(new DateTime(2026, 12, 9, 20, 0, 0)).Should().Be(AppDelicare.Model.Helper.OrderChangeWindow.AfterCutoff);
+            OrderChangeWindowOf(new DateTime(2026, 12, 9, 23, 59, 59)).Should().Be(AppDelicare.Model.Helper.OrderChangeWindow.AfterCutoff);
+            OrderChangeWindowOf(new DateTime(2026, 12, 10, 0, 0, 0)).Should().Be(AppDelicare.Model.Helper.OrderChangeWindow.Closed);
+            AppDelicare.Model.Helper.OrderChangeWindow.ReasonText("KHACH_BAO_MUON", null).Should().Be(("Khách báo muộn", (string?)null));
+            AppDelicare.Model.Helper.OrderChangeWindow.ReasonText("kd_quen_nhap", "ca chiều").Text.Should().Be("KD quên nhập: ca chiều");
+            AppDelicare.Model.Helper.OrderChangeWindow.ReasonText("KHAC", " ").Error.Should().NotBeNull("Khác phải ghi chi tiết");
+            AppDelicare.Model.Helper.OrderChangeWindow.ReasonText("XYZ", "abc").Error.Should().Contain("không hợp lệ");
+            AppDelicare.Model.Helper.OrderChangeWindow.ReasonText(null, "Khách tăng ca").Text.Should().Be("Khách tăng ca", "lệnh agent / API cũ: chữ tự do");
+
+            static string OrderChangeWindowOf(DateTime now) => AppDelicare.Model.Helper.OrderChangeWindow.Of(now, MealDate, h);
+        }
+
+        [Fact]
+        public async Task Order_change_after_cutoff_reason_catalog_due_midnight_self_approval_blocked_then_closed_and_expired()
+        {
+            var s = await SeedAsync("KD11");
+            using var admin = _factory.CreateAuthorizedClient();
+            Guid order = await ConfirmedOrderAsync(admin, s, s.LocA, 80);
+            Guid line = await Q(db => db.OrderLine.Where(l => l.OrderId == order && !l.IsDeleted).Select(l => l.Id).SingleAsync());
+            // Người KD không phải admin: sửa đơn + quyền duyệt sửa sau chốt (cùng người) – không được tự duyệt.
+            Guid kd = Guid.NewGuid(), group = Guid.NewGuid();
+            await _factory.SeedAsync(async db =>
+            {
+                db.User.Add(new User { Id = kd, UserName = "kd11-" + kd.ToString("N")[..6], PassWord = "!NO-LOGIN!", IsActive = true, AccountType = "INTERNAL" });
+                db.UserGroup.Add(new UserGroup { Id = group, Name = "KD11-" + group.ToString("N")[..6] });
+                db.UserClaim.Add(new UserClaim { Id = Guid.NewGuid(), UserId = kd, UserGroupId = group });
+                foreach (string link in new[] { "#/crm-order", "#/wf-inbox?type=crm-order", "#/wf-inbox" })
+                {
+                    var menu = await db.ObjectMenu.FirstOrDefaultAsync(m => m.MetaLink == link) ?? db.ObjectMenu.Local.FirstOrDefault(m => m.MetaLink == link);
+                    if (menu == null)
+                    {
+                        menu = new ObjectMenu { Id = Guid.NewGuid(), Name = link, MetaLink = link, IsActive = true, LevelShow = 2 };
+                        db.ObjectMenu.Add(menu);
+                    }
+                    db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = group, ObjectMenuId = menu.Id, AllowAccess = true, AllowAdd = true, AllowEdit = true });
+                }
+            });
+            using var sales = _factory.CreateAuthorizedClient(kd);
+            object Change(decimal qty, string? code, string? reason = null) => new { id = order, reasonCode = code, reason, listLine = new[] { new { id = line, quantity = qty } } };
+
+            // Khung 1 – trước 20:00 D-1: sửa tự do, không duyệt.
+            _factory.Clock.FixedNow = new DateTime(2026, 12, 9, 19, 30, 0);
+            (await PutJson(sales, "/api/Order/UpdateLines", new { id = order, listLine = new[] { new { id = line, quantity = 85m } } })).Ok();
+            (await PostJson(sales, "/api/Order/RequestChange", Change(90, "KHACH_BAO_MUON"))).Fail("Chưa tới giờ chốt");
+
+            // Khung 2 – 20:00 → 23:59:59 D-1: chỉ qua yêu cầu sửa sau chốt, lý do theo danh mục, hạn 23:59:59 D-1.
+            _factory.Clock.FixedNow = new DateTime(2026, 12, 9, 20, 0, 0);
+            (await PutJson(sales, "/api/Order/UpdateLines", new { id = order, listLine = new[] { new { id = line, quantity = 90m } } })).Fail("yêu cầu sửa sau giờ chốt");
+            (await PostJson(sales, "/api/Order/RequestChange", Change(90, "XYZ", "abc"))).Fail("không hợp lệ");
+            (await PostJson(sales, "/api/Order/RequestChange", Change(90, "KHAC"))).Fail("lý do");
+            (await PostJson(sales, "/api/Order/RequestChange", Change(90, "KD_QUEN_NHAP", "ca chiều"))).Ok().GetProperty("approvalRequested").GetBoolean().Should().BeTrue();
+            var req = await Q(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == order && a.RequestStatus == "Pending"));
+            req.DueAt.Should().Be(MealDate, "hạn = hết ngày D-1 (00:00 ngày ăn)");
+            req.PayloadJson.Should().Contain("KD quên nhập: ca chiều");
+            (await sales.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", req.Id), ("Approve", true), ("Note", "tự duyệt"))).Fail();
+            (await Q(db => db.OrderLine.AsNoTracking().SingleAsync(l => l.Id == line))).Quantity.Should().Be(85, "tự duyệt bị chặn");
+
+            // Khung 3 – từ 00:00 ngày D: chặn mọi đường; yêu cầu còn treo không duyệt được, job chuyển Hết hạn + báo người gửi.
+            _factory.Clock.FixedNow = MealDate;
+            (await PutJson(sales, "/api/Order/UpdateLines", new { id = order, listLine = new[] { new { id = line, quantity = 95m } } })).Fail("Đã quá thời gian thay đổi");
+            (await PostJson(sales, "/api/Order/RequestChange", Change(95, "KHACH_BAO_MUON"))).Fail("Đã quá thời gian thay đổi");
+            (await PostJson(admin, "/api/Order/Create", new { customerId = s.Customer, deliveryLocationId = s.LocB, mealDate = MealDate, afterCutoffReason = "Thêm muộn", listLine = new[] { new { contractMealId = s.MealTrua, quantity = 5m } } }))
+                .Fail("Đã quá thời gian thay đổi");
+            (await admin.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", req.Id), ("Approve", true), ("Note", "muộn"))).Fail();
+            using (var scope = _factory.Services.CreateScope())
+            using (scope.ServiceProvider.GetRequiredService<AppDelicare.Data.Share.ICurrentActor>().BeginScope(AppDelicare.Data.Share.ActorInfo.ForSystem(InMemoryApiFactory.UserId)))
+            {
+                (await scope.ServiceProvider.GetRequiredService<AppDelicare.Services.Interface.IApprovalRequestService>().ExpireByMilestoneAsync()).ListNumber.Should().Contain(req.RequestNo);
+            }
+            (await Q(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.Id == req.Id))).RequestStatus.Should().Be("Expired");
+            (await Q(db => db.OrderLine.AsNoTracking().SingleAsync(l => l.Id == line))).Quantity.Should().Be(85, "giao theo số đã chốt");
+        }
+
+        [Fact]
+        public async Task Order_change_after_cutoff_due_is_end_of_previous_day_then_not_decidable_expires_and_new_request_is_refused()
+        {
+            // FIX-E2E-1.2 (D-163 b) → KD-1.1 (D-165 e): hạn duyệt sửa sau chốt = hết ngày D-1 (00:00 10/12), quá hạn → Hết hạn; từ 00:00 ngày D chặn mọi đường.
             var s = await SeedAsync("E12-OC");
             using var c = _factory.CreateAuthorizedClient();
             Guid order = await ConfirmedOrderAsync(c, s, s.LocA, 100);
@@ -432,7 +511,7 @@ namespace AppDelicare.Tests.Sales
                 _factory.Clock.FixedNow = AfterCutoff;
                 (await PostJson(c, "/api/Order/RequestChange", Change(110))).Ok();
                 var approval = await Q(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == order && a.RequestStatus == "Pending"));
-                approval.DueAt.Should().Be(MealDate.AddHours(5));
+                approval.DueAt.Should().Be(MealDate);
 
                 _factory.Clock.FixedNow = MealDate.AddHours(6);
                 (await c.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", approval.Id), ("Approve", true))).Fail("quá hạn duyệt");
@@ -443,8 +522,8 @@ namespace AppDelicare.Tests.Sales
                 }
                 (await Q(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.Id == approval.Id))).RequestStatus.Should().Be("Expired");
                 (await Q(db => db.OrderLine.AsNoTracking().SingleAsync(l => l.Id == line))).Quantity.Should().Be(100, "hết hạn = không ghi số mới");
-                (await Q(db => db.Order.AsNoTracking().SingleAsync(o => o.Id == order))).Note.Should().Contain("Hết hạn duyệt: đã qua giờ bắt đầu nấu 05:00 10/12/2026");
-                (await PostJson(c, "/api/Order/RequestChange", Change(120))).Fail("Đã qua giờ bắt đầu nấu 05:00 10/12/2026");
+                (await Q(db => db.Order.AsNoTracking().SingleAsync(o => o.Id == order))).Note.Should().Contain("hạn sửa sau giờ chốt 23:59 09/12/2026");
+                (await PostJson(c, "/api/Order/RequestChange", Change(120))).Fail("Đã quá thời gian thay đổi");
             }
             finally
             {

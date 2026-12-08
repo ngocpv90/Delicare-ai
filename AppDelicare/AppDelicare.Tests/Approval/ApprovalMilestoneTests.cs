@@ -192,7 +192,7 @@ namespace AppDelicare.Tests.Approval
             var configured = scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<BusinessRulesOptions>>().Value.ApprovalMilestone;
             configured.Types.Should().Contain(new Dictionary<string, string>
             {
-                ["ORDER_CHANGE_AFTER_CUTOFF"] = "COOK_START", ["ORDER_DEVIATION"] = "COOK_START", ["MENU_CHANGE"] = "COOK_START",
+                ["ORDER_CHANGE_AFTER_CUTOFF"] = "MEAL_DAY_START", ["ORDER_DEVIATION"] = "COOK_START", ["MENU_CHANGE"] = "COOK_START",
                 ["PURCHASE_REQUEST"] = "SUPPLIER_SEND", ["CONTRACT"] = "EFFECTIVE_DATE", ["RECIPE_VERSION"] = "MENU_LOCK",
             });
         }

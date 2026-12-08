@@ -32,13 +32,18 @@ namespace AppDelicare.Tests.Sales
             Guid admin = await db.User.Where(u => u.UserName == "admin").Select(u => u.Id).SingleAsync();
             int contractsBefore = await db.Contract.CountAsync(), forecastsBefore = await db.Forecast.CountAsync(), changesBefore = await db.MenuChangeRequest.CountAsync();
             string tag = "[DEMO]-BE22-" + Guid.NewGuid().ToString("N")[..6];
-            DateTime future = clock.Today.AddDays(30), today = clock.Today;
+            DateTime future = clock.Today.AddDays(30), today = clock.Today.AddDays(1); // KD-1.1: ngày ăn = ngày mai (hôm nay đã qua 00:00 → khung Đã đóng)
 
             // FIX-E2E-1.2: test chạy bằng đồng hồ thật với ngày ăn = hôm nay – tắt hạn theo mốc (giờ bắt đầu nấu) trong phạm vi test này; nội dung kiểm là transaction trên SQL Server.
             var milestone = sp.GetRequiredService<IOptions<BusinessRulesOptions>>().Value.ApprovalMilestone;
             bool milestoneWas = milestone.Enabled;
             milestone.Enabled = false;
             using var restoreMilestone = new OnDispose(() => milestone.Enabled = milestoneWas);
+            // KD-1.1 (D-165 e): đồng hồ thật – tạm đặt giờ chốt 00:00 hôm trước để "bây giờ" luôn nằm trong khung sau giờ chốt của ngày mai.
+            var rulesValue = sp.GetRequiredService<IOptions<BusinessRulesOptions>>().Value;
+            int cutoffWas = rulesValue.OrderCutoffHourPreviousDay;
+            rulesValue.OrderCutoffHourPreviousDay = 0;
+            using var restoreCutoff = new OnDispose(() => rulesValue.OrderCutoffHourPreviousDay = cutoffWas);
             using (actor.BeginScope(ActorInfo.ForUser(admin)))
             await using (var tx = await db.Database.BeginTransactionAsync())
             {

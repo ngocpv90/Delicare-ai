@@ -389,7 +389,7 @@
       Store.query('Order/GetDetail', { id }).then(x => {
         if (!x.ok || !x.data || !dw || !dw.isConnected) return;
         const d = x.data, acts = d.allowedActions || [], info = [], has = v => v !== null && v !== undefined;
-        if (d.cutoffAt && !['Cancelled', 'InProduction', 'Delivered', 'Reconciled'].includes(o.Status)) info.push('Hạn chốt đơn: <b>' + esc(U.dt(d.cutoffAt)) + '</b>' + (d.isAfterCutoff ? ' – đã quá giờ chốt' : ''));
+        if (d.cutoffAt && !['Cancelled', 'InProduction', 'Delivered', 'Reconciled'].includes(o.Status)) info.push('Hạn chốt đơn: <b>' + esc(U.dt(d.cutoffAt)) + '</b>' + (d.changeWindow === 'CLOSED' ? ' – <b>đã quá thời gian thay đổi</b>, giao theo số đã chốt' : d.isAfterCutoff ? ' – đã quá giờ chốt, sửa số phải gửi duyệt trước 23:59' : ''));
         if (d.pendingApprovalNo) info.push('Đang chờ duyệt: <b>' + esc(d.pendingApprovalNo) + '</b>' + ({ ORDER_DEVIATION: ' (lệch suất so với dự báo)', ORDER_CHANGE_AFTER_CUTOFF: ' (thay đổi sau giờ chốt)' }[d.pendingApprovalType] || ''));
         if (has(d.forecastQuantity)) info.push('Dự báo: ' + U.num(d.forecastQuantity) + ' suất' + (has(d.forecastVariancePercent) ? ' · lệch <span class="' + (d.forecastVarianceExceeded ? 'bad' : 'muted') + '">' + U.pct(d.forecastVariancePercent) + '</span>' : ''));
         if (acts.includes('requestChange')) info.push('Sau giờ chốt, thay đổi số lượng phải gửi yêu cầu duyệt.');
