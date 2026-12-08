@@ -11,24 +11,30 @@ namespace AppDelicare.Model.Helper
         public const string Delivering = "Delivering";
         public const string Completed = "Completed";
         public const string Cancelled = "Cancelled";
+        /// <summary>FIX-E2E-1.2 (D-163 b, #41 – PROPOSED): đơn Mới quá ngày nhận mà chưa xác nhận → job chuyển Hết hạn (không chọn tay được).</summary>
+        public const string Expired = "Expired";
 
-        public static readonly string[] All = [New, Confirmed, Delivering, Completed, Cancelled];
+        public static readonly string[] All = [New, Confirmed, Delivering, Completed, Cancelled, Expired];
+
+        /// <summary>Đơn đã đóng không thành (Đã hủy / Hết hạn) – không tính doanh thu, không gán chuyến.</summary>
+        public static bool IsVoid(string? status) => status is Cancelled or Expired;
 
         /// <summary>Trạng thái còn xử lý (sửa dòng / phí giao được khi New / Confirmed).</summary>
         public static readonly string[] Editable = [New, Confirmed];
 
         private static readonly Dictionary<string, string[]> Next = new(StringComparer.Ordinal)
         {
-            [New] = [Confirmed, Cancelled],
+            [New] = [Confirmed, Cancelled, Expired],
             [Confirmed] = [Delivering, Cancelled],
             [Delivering] = [Completed, Cancelled],
             [Completed] = [],
             [Cancelled] = [],
+            [Expired] = [],
         };
 
         private static readonly Dictionary<string, string> Labels = new(StringComparer.Ordinal)
         {
-            [New] = "Mới", [Confirmed] = "Đã xác nhận", [Delivering] = "Đang giao", [Completed] = "Hoàn thành", [Cancelled] = "Đã hủy",
+            [New] = "Mới", [Confirmed] = "Đã xác nhận", [Delivering] = "Đang giao", [Completed] = "Hoàn thành", [Cancelled] = "Đã hủy", [Expired] = "Hết hạn",
         };
 
         public static string[] AllowedFrom(string? from) => from != null && Next.TryGetValue(from, out var n) ? n : [];

@@ -68,7 +68,7 @@ namespace AppDelicare.Services.Implement.Retail
             bool Done(string? s) => s == RetailOrderStatus.Completed;
             bool Open(string? s) => s is RetailOrderStatus.New or RetailOrderStatus.Confirmed or RetailOrderStatus.Delivering;
             var status = orders.ToDictionary(o => o.Id, o => o.OrderStatus);
-            var live = orders.Where(o => o.OrderStatus != RetailOrderStatus.Cancelled).ToList();
+            var live = orders.Where(o => !RetailOrderStatus.IsVoid(o.OrderStatus)).ToList();
             List<RetailRevenueRowModel> By(Func<O, string> key, Func<string, string> label) =>
                 [.. live.GroupBy(o => key(o)).Select(g => new RetailRevenueRowModel
                 {
@@ -77,7 +77,7 @@ namespace AppDelicare.Services.Implement.Retail
                 }).OrderByDescending(r => r.Revenue + r.Pipeline)];
             var m = new RetailRevenueModel
             {
-                From = f, To = t, Orders = orders.Count, Completed = orders.Count(o => Done(o.OrderStatus)), Cancelled = orders.Count(o => o.OrderStatus == RetailOrderStatus.Cancelled),
+                From = f, To = t, Orders = orders.Count, Completed = orders.Count(o => Done(o.OrderStatus)), Cancelled = orders.Count(o => RetailOrderStatus.IsVoid(o.OrderStatus)),
                 InProgress = orders.Count(o => Open(o.OrderStatus)), Revenue = orders.Where(o => Done(o.OrderStatus)).Sum(o => o.TotalAmount),
                 Pipeline = orders.Where(o => Open(o.OrderStatus)).Sum(o => o.TotalAmount), ShippingFee = orders.Where(o => Done(o.OrderStatus)).Sum(o => o.ShippingFee),
                 ListMeal = By(o => o.MealType ?? "Khác", k => k),
@@ -95,7 +95,7 @@ namespace AppDelicare.Services.Implement.Retail
                     Pipeline = g.Where(o => Open(o.OrderStatus)).Sum(o => o.TotalAmount),
                 };
             })];
-            m.ListProduct = [.. lines.Where(l => status.GetValueOrDefault(l.RetailOrderId) != RetailOrderStatus.Cancelled).GroupBy(l => l.RetailProductId).Select(g => new RetailRevenueRowModel
+            m.ListProduct = [.. lines.Where(l => !RetailOrderStatus.IsVoid(status.GetValueOrDefault(l.RetailOrderId))).GroupBy(l => l.RetailProductId).Select(g => new RetailRevenueRowModel
             {
                 Key = g.Key.ToString(), Label = g.First().ProductName ?? string.Empty, Orders = g.Select(l => l.RetailOrderId).Distinct().Count(), Quantity = g.Sum(l => l.Quantity),
                 Revenue = g.Where(l => Done(status.GetValueOrDefault(l.RetailOrderId))).Sum(l => l.LineAmount), Pipeline = g.Where(l => Open(status.GetValueOrDefault(l.RetailOrderId))).Sum(l => l.LineAmount),

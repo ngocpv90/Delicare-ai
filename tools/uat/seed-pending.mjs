@@ -32,14 +32,19 @@ const unitOf = async ingredientId => (await A.get('/Ingredient/GetById', { id: i
 
 // ---------- L1: đơn sau giờ chốt → SAL-HEAD
 await step('L1 đơn sau giờ chốt → SAL-HEAD', async () => {
-  const mine = list(await A.get('/Order/GetAll', { FromMealDate: T, ToMealDate: T, PageSize: 50 })).find(o => /\[UAT-L1\]/.test(o.note || ''));
+  // FIX-E2E-1.2 (D-163 b): đơn sau giờ chốt chỉ gửi duyệt được trước giờ bếp bắt đầu nấu (BusinessRules:ApprovalMilestone:CookStartTime, mặc định 05:00)
+  // → từ 20:00 dùng ngày ăn ngày mai (đã qua giờ chốt 20:00 hôm nay), trước 05:00 dùng hôm nay, 05:00 – 20:00 không có ngày ăn nào "sau giờ chốt" còn gửi được.
+  const hour = new Date(Date.now() + 7 * 3600e3).getUTCHours();
+  const M = hour >= 20 ? addDays(T, 1) : hour < 5 ? T : null;
+  if (!M) return same('L1 bỏ qua: 05:00 – 20:00 không có ngày ăn nào vừa qua giờ chốt vừa chưa tới giờ bắt đầu nấu – chạy lại sau 20:00');
+  const mine = list(await A.get('/Order/GetAll', { FromMealDate: M, ToMealDate: M, PageSize: 50 })).find(o => /\[UAT-L1\]/.test(o.note || ''));
   if (mine) return same(`L1 đã có đơn ${mine.orderNo || mine.id}`);
-  const tp = await tmplOrder(addDays(T, 1));
-  if (!tp) throw new Error('không có đơn mẫu ngày mai để lấy khách / hợp đồng');
-  did(`uat.sal-sales tạo đơn ${T} cho ${tp.customerName} (sau giờ chốt → chờ duyệt)`);
+  const tp = await tmplOrder(addDays(M, 1));
+  if (!tp) throw new Error('không có đơn mẫu ngày sau để lấy khách / hợp đồng');
+  did(`uat.sal-sales tạo đơn ${M} cho ${tp.customerName} (sau giờ chốt → chờ duyệt)`);
   if (!APPLY) return;
   const S = await as('uat.sal-sales');
-  const r = await S.json('/Order/Create', { customerId: tp.order.customerId, contractId: tp.order.contractId, deliveryLocationId: tp.order.deliveryLocationId, mealDate: T,
+  const r = await S.json('/Order/Create', { customerId: tp.order.customerId, contractId: tp.order.contractId, deliveryLocationId: tp.order.deliveryLocationId, mealDate: M,
     note: '[UAT-L1] Đơn bổ sung sau giờ chốt – thử luồng duyệt', afterCutoffReason: '[UAT] Khách báo thêm suất sau 20:00', listLine: tp.listLine.slice(0, 1).map(l => ({ contractMealId: l.contractMealId, quantity: 10 })) });
   if (!ok(r)) throw new Error(r.responseMessage);
 });

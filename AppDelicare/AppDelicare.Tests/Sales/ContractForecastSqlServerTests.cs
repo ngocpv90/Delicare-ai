@@ -7,6 +7,8 @@ using AppDelicare.Tests.Integration;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
+using AppDelicare.Model.Option;
 
 namespace AppDelicare.Tests.Sales
 {
@@ -32,6 +34,11 @@ namespace AppDelicare.Tests.Sales
             string tag = "[DEMO]-BE22-" + Guid.NewGuid().ToString("N")[..6];
             DateTime future = clock.Today.AddDays(30), today = clock.Today;
 
+            // FIX-E2E-1.2: test chạy bằng đồng hồ thật với ngày ăn = hôm nay – tắt hạn theo mốc (giờ bắt đầu nấu) trong phạm vi test này; nội dung kiểm là transaction trên SQL Server.
+            var milestone = sp.GetRequiredService<IOptions<BusinessRulesOptions>>().Value.ApprovalMilestone;
+            bool milestoneWas = milestone.Enabled;
+            milestone.Enabled = false;
+            using var restoreMilestone = new OnDispose(() => milestone.Enabled = milestoneWas);
             using (actor.BeginScope(ActorInfo.ForUser(admin)))
             await using (var tx = await db.Database.BeginTransactionAsync())
             {
@@ -135,5 +142,9 @@ namespace AppDelicare.Tests.Sales
             (await db.Forecast.CountAsync()).Should().Be(forecastsBefore);
             (await db.MenuChangeRequest.CountAsync()).Should().Be(changesBefore);
         }
+    }
+    internal sealed class OnDispose(Action action) : IDisposable
+    {
+        public void Dispose() => action();
     }
 }

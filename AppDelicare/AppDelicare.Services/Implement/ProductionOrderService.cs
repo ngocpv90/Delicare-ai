@@ -310,6 +310,41 @@ namespace AppDelicare.Services.Implement
         /// Ca của kế hoạch không còn lệnh nào → kế hoạch Đã phát hành trở về Đã duyệt (phát hành lại ca đó được); mọi lệnh còn lại đã xong → kế hoạch Hoàn thành.
         /// Đơn hàng đã Đang SX giữ nguyên (cảnh báo). PROPOSED – BA/PO CONFIRM (D-53 c).
         /// </summary>
+        public async Task<List<string>> ReleaseStaleReservationsAsync(DateTime day)
+        {
+            using var tran = await _unitOfWork.OpenTransaction();
+            try
+            {
+                _currentActor.RequireActor();
+                var db = _unitOfWork.DbContext;
+                var stale = await (from o in db.ProductionOrder
+                                   join p in db.ProductionPlan on o.ProductionPlanId equals p.Id
+                                   where !o.IsDeleted && p.ProductionDate < day.Date
+                                         && ReservationRules.Open(db).Any(r => r.ProductionOrderId == o.Id)
+                                   select o).Distinct().ToListAsync();
+                var ingredients = new HashSet<Guid>();
+                foreach (var order in stale)
+                {
+                    ingredients.UnionWith(await ReservationRules.ReleaseAsync(db, order.Id));
+                    order.Note = PurchasingRules.AppendNote(order.Note, $"Hệ thống giải phóng giữ chỗ còn lại sau ngày sản xuất ({_clock.Now:dd/MM HH:mm})");
+                    _unitOfWork.ProductionOrderRepository.Update(order);
+                }
+                if (stale.Count > 0)
+                {
+                    await _unitOfWork.ProductionOrderRepository.CommitAsync(ConstantHelper.TypeSave.Update);
+                    await ReservationRules.ReallocateAsync(db, ingredients, _clock.Today);
+                }
+                _unitOfWork.CommitTransaction();
+                return [.. stale.Select(o => o.ProductionOrderNumber ?? o.ProductionOrderNo ?? o.Id.ToString("N")[..8])];
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ReleaseStaleReservations: ", ex.ToString()));
+                _unitOfWork.RollbackTransaction();
+                throw;
+            }
+        }
+
         public async Task<IResult<ProductionOrderDetailModel>> Cancel(ProductionOrderCancelRequest request)
         {
             string? reason = request.Reason?.Trim();

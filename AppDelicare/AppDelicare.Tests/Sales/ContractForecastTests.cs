@@ -5,6 +5,7 @@ using AppDelicare.Services.Implement;
 using AppDelicare.Tests.Integration;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AppDelicare.Tests.Sales
 {
@@ -415,6 +416,40 @@ namespace AppDelicare.Tests.Sales
             (await c.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", second.Id), ("Approve", false), ("Note", "Bếp không kịp"))).Ok();
             (await Q(db => db.OrderLine.SingleAsync(l => l.Id == line))).Quantity.Should().Be(120);
             (await Q(db => db.Order.AsNoTracking().SingleAsync(o => o.Id == order))).Note.Should().Contain("Từ chối sửa đơn sau giờ chốt: Bếp không kịp");
+        }
+
+        [Fact]
+        public async Task Order_change_after_cutoff_due_is_cook_start_then_not_decidable_expires_and_new_request_is_refused()
+        {
+            // FIX-E2E-1.2 (D-163 b, UAT #1): hạn duyệt = giờ bắt đầu nấu ngày ăn (05:00 10/12), không còn 48 giờ.
+            var s = await SeedAsync("E12-OC");
+            using var c = _factory.CreateAuthorizedClient();
+            Guid order = await ConfirmedOrderAsync(c, s, s.LocA, 100);
+            Guid line = await Q(db => db.OrderLine.Where(l => l.OrderId == order && !l.IsDeleted).Select(l => l.Id).SingleAsync());
+            object Change(decimal qty) => new { id = order, reason = "Khách tăng ca", listLine = new[] { new { id = line, quantity = qty } } };
+            try
+            {
+                _factory.Clock.FixedNow = AfterCutoff;
+                (await PostJson(c, "/api/Order/RequestChange", Change(110))).Ok();
+                var approval = await Q(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == order && a.RequestStatus == "Pending"));
+                approval.DueAt.Should().Be(MealDate.AddHours(5));
+
+                _factory.Clock.FixedNow = MealDate.AddHours(6);
+                (await c.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", approval.Id), ("Approve", true))).Fail("quá hạn duyệt");
+                using (var scope = _factory.Services.CreateScope())
+                using (scope.ServiceProvider.GetRequiredService<AppDelicare.Data.Share.ICurrentActor>().BeginScope(AppDelicare.Data.Share.ActorInfo.ForSystem(InMemoryApiFactory.UserId)))
+                {
+                    (await scope.ServiceProvider.GetRequiredService<AppDelicare.Services.Interface.IApprovalRequestService>().ExpireByMilestoneAsync()).ListNumber.Should().Contain(approval.RequestNo);
+                }
+                (await Q(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.Id == approval.Id))).RequestStatus.Should().Be("Expired");
+                (await Q(db => db.OrderLine.AsNoTracking().SingleAsync(l => l.Id == line))).Quantity.Should().Be(100, "hết hạn = không ghi số mới");
+                (await Q(db => db.Order.AsNoTracking().SingleAsync(o => o.Id == order))).Note.Should().Contain("Hết hạn duyệt: đã qua giờ bắt đầu nấu 05:00 10/12/2026");
+                (await PostJson(c, "/api/Order/RequestChange", Change(120))).Fail("Đã qua giờ bắt đầu nấu 05:00 10/12/2026");
+            }
+            finally
+            {
+                _factory.Clock.FixedNow = BeforeCutoff;
+            }
         }
 
         [Fact]

@@ -49,7 +49,7 @@ namespace AppDelicare.Tests.Approval
         }
 
         /// <summary>Đề nghị mua Nháp 1 dòng (Thịt 10 kg) + NCC có bảng giá. Trả (Id đề nghị, Id dòng).</summary>
-        private static async Task<(Guid Request, Guid Line)> DraftRequestAsync(InMemoryApiFactory factory, string code)
+        private static async Task<(Guid Request, Guid Line)> DraftRequestAsync(InMemoryApiFactory factory, string code, bool noRequiredDate = false)
         {
             Guid kg = Guid.NewGuid(), meat = Guid.NewGuid(), supplier = Guid.NewGuid(), pr = Guid.NewGuid(), line = Guid.NewGuid();
             await factory.SeedAsync(db =>
@@ -58,7 +58,7 @@ namespace AppDelicare.Tests.Approval
                 db.Ingredient.Add(new Ingredient { Id = meat, Code = "THIT-" + code, Name = "Thịt " + code, BaseUnitId = kg });
                 db.Supplier.Add(new Supplier { Id = supplier, Code = "S-" + code, Name = "NCC " + code, Status = "Active" });
                 db.SupplierMaterial.Add(new SupplierMaterial { Id = Guid.NewGuid(), SupplierId = supplier, IngredientId = meat, IsPreferred = true, UnitPrice = 100000, PurchaseUomId = kg, Status = "Active" });
-                db.PurchaseRequest.Add(new PurchaseRequest { Id = pr, RequestNumber = "PH-" + code, RequestNo = "PH-" + code, RequestDate = Now.Date, RequiredDate = Now.Date.AddDays(2), Status = "Draft" });
+                db.PurchaseRequest.Add(new PurchaseRequest { Id = pr, RequestNumber = "PH-" + code, RequestNo = "PH-" + code, RequestDate = Now.Date, RequiredDate = noRequiredDate ? null : Now.Date.AddDays(2), Status = "Draft" });
                 db.PurchaseRequestLine.Add(new PurchaseRequestLine { Id = line, PurchaseRequestId = pr, IngredientId = meat, Quantity = 10, UnitId = kg, UomId = kg });
                 return Task.CompletedTask;
             });
@@ -92,7 +92,8 @@ namespace AppDelicare.Tests.Approval
             request.BusinessType.Should().Be("PURCHASE_REQUEST");
             request.RequestStatus.Should().Be("Pending");
             request.CurrentStepNo.Should().Be(1);
-            request.DueAt.Should().Be(Now.AddHours(48));
+            // FIX-E2E-1.2 (D-163 b): hạn = mốc gửi NCC 15:00 trước ngày cần 1 ngày (cần 12/12 → 15:00 11/12), không còn 48 giờ.
+            request.DueAt.Should().Be(Now.Date.AddDays(1).AddHours(15));
             var steps = await _factory.QueryAsync(db => db.ApprovalStep.AsNoTracking().Where(s => s.ApprovalRequestId == request.Id).OrderBy(s => s.StepNo).ToListAsync());
             steps.Select(s => s.DecisionStatus).Should().Equal("Waiting", "Waiting");
             steps[0].AssignedAt.Should().Be(Now);
@@ -209,7 +210,7 @@ namespace AppDelicare.Tests.Approval
         [Fact]
         public async Task Overdue_step_is_flagged_at_action_time_and_still_decidable_by_default()
         {
-            var (pr, _) = await DraftRequestAsync(_factory, "ML4");
+            var (pr, _) = await DraftRequestAsync(_factory, "ML4", noRequiredDate: true); // không có ngày cần → không mốc, hạn theo giờ (FIX-E2E-1.2)
             using var admin = _factory.CreateAuthorizedClient();
             (await admin.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", pr))).Ok();
             var request = await RequestOfAsync(_factory, pr);
@@ -243,7 +244,7 @@ namespace AppDelicare.Tests.Approval
             factory.Settings["BusinessRules:ApprovalStepDueHoursByType:PURCHASE_REQUEST"] = "4";
             factory.Clock.FixedNow = Now;
             using var admin = factory.CreateAuthorizedClient();
-            var (pr, _) = await DraftRequestAsync(factory, "ML5");
+            var (pr, _) = await DraftRequestAsync(factory, "ML5", noRequiredDate: true);
             (await admin.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", pr))).Ok();
             (await RequestOfAsync(factory, pr)).DueAt.Should().Be(Now.AddHours(4));
             factory.Clock.FixedNow = Now.AddHours(5);

@@ -21,6 +21,8 @@ namespace AppDelicare.Services.Implement.Messaging
         public const string SwapConsent = "SWAP_CONSENT";
         public const string ApprovalPending = "APPROVAL_PENDING";
         public const string ApprovalResult = "APPROVAL_RESULT";
+        /// <summary>FIX-E2E-1.2 (D-163 b – N1): yêu cầu quá mốc nghiệp vụ → Hết hạn – báo người gửi.</summary>
+        public const string ApprovalExpired = "APPROVAL_EXPIRED";
         // Bếp / ATTP
         public const string BatchLate = "BATCH_LATE";
         public const string ProductionVariance = "PRODUCTION_VARIANCE";
@@ -110,6 +112,7 @@ namespace AppDelicare.Services.Implement.Messaging
             new(ShiftChanged, P, Normal, "Ca đã chốt bị đổi / hủy (ShiftAssignment/Confirm – Gửi thay đổi) – nhân viên"),
             new(ApprovalPending, A, Normal, "Cấp duyệt mới (gửi duyệt / chuyển cấp) – người duyệt của cấp"),
             new(ApprovalResult, P, Normal, "Kết quả duyệt (đơn nghỉ / đổi ca / chứng từ) – người gửi"),
+            new(ApprovalExpired, P, Normal, "Yêu cầu duyệt hết hạn (quá mốc nghiệp vụ, chưa ai quyết) – người gửi"),
             new(BatchLate, D, Urgent, "Mẻ trễ > 15′ – trưởng ca"),
             new(ProductionVariance, D, Normal, "Chênh lệch tiêu hao vượt ngưỡng của ngày (1 tin gộp lúc đóng lệnh cuối ngày) – Bếp trưởng + COO"),
             new(CoreTempLow, X, Urgent, "Nhiệt độ lõi < 70 °C – trưởng ca, QA, bếp trưởng"),

@@ -15,7 +15,7 @@
   // Tên loại cho tab Tất cả (máy chủ trả typeName ở các tab khác).
   const TYPE_VI = { PURCHASE_ORDER: 'Đơn mua hàng', PURCHASE_REQUEST: 'Đề nghị mua', ORDER_CHANGE_AFTER_CUTOFF: 'Sửa đơn sau chốt', ORDER_DEVIATION: 'Lệch suất đơn đặt', CONTRACT: 'Hợp đồng',
     RECIPE_VERSION: 'Công thức chế biến', MENU_CHANGE: 'Yêu cầu đổi món', STOCK_COUNT: 'Kiểm kê', STOCK_ADJUSTMENT: 'Điều chỉnh tồn', LEAVE_REQUEST: 'Đơn xin nghỉ', SHIFT_SWAP: 'Đơn đổi ca', RECON_REOPEN: 'Mở lại đối soát', PERIOD_UNLOCK: 'Mở khóa kỳ kế toán' };
-  const STATUS_VI = { Pending: 'Chờ duyệt', InProgress: 'Đang duyệt', Approved: 'Đã duyệt', Rejected: 'Từ chối', Cancelled: 'Đã hủy' };
+  const STATUS_VI = { Pending: 'Chờ duyệt', InProgress: 'Đang duyệt', Approved: 'Đã duyệt', Rejected: 'Từ chối', Cancelled: 'Đã hủy', Expired: 'Hết hạn' };
   // open: dòng đang mở chi tiết · seen: đã tích "Tôi đã xem cảnh báo" · notes: ý kiến theo dòng · picked: ô chọn hàng loạt.
   const H = { tab: 'mine', g: '', q: '', open: new Set(), seen: new Set(), notes: {}, picked: new Set(), mine: null, mineAt: 0, sent: null, done: null, all: null, busy: false, gone: new Set() };
   APP.aprState = H;
@@ -111,7 +111,7 @@
     const allOn = pickable.length > 0 && pickable.every(i => H.picked.has(i.id));
     body.innerHTML = `<div class="apr-chips">${typ ? `<span class="tag orange">Đang lọc: ${esc((document.querySelector(`#navGroups [data-nav="wf-inbox?type=${typ}"]`) || {}).title || (APP.FN[typ] && APP.FN[typ].fn) || typ)}</span><a class="btn xs" href="${APP.href('wf-inbox')}">Bỏ lọc</a>` : ''}
         <button class="chip ${H.g ? '' : 'active'}" data-g="" aria-pressed="${!H.g}">Tất cả <b>${mine.length}</b></button>${MODULES.filter(m => counts[m]).map(m => `<button class="chip ${H.g === m ? 'active' : ''}" data-g="${esc(m)}" aria-pressed="${H.g === m}">${esc(m)} <b>${counts[m]}</b></button>`).join('')}</div>
-      ${list.length ? `<div class="apr-allbar">${pickable.length ? `<label class="apr-all"><input type="checkbox" id="aprAll" ${allOn ? 'checked' : ''}> Chọn tất cả ${pickable.length} yêu cầu đang lọc</label>` : '<span></span>'}<span class="grow"></span><span class="apr-sortnote">Xếp: quá hạn → sắp hết hạn → cũ nhất</span></div>` : ''}
+      ${list.length ? `<div class="apr-allbar">${pickable.length ? `<label class="apr-all"><input type="checkbox" id="aprAll" ${allOn ? 'checked' : ''}> Chọn tất cả ${pickable.length} / ${list.length} yêu cầu đang hiện</label>${pickable.length < list.length ? `<span class="small muted" style="margin-left:8px">· ${list.length - pickable.length} yêu cầu phải mở duyệt từng cái (rê chuột vào ô chọn để xem lý do)</span>` : ''}` : (list.length ? `<span class="small muted">${list.length} yêu cầu đang hiện đều phải mở duyệt từng cái</span>` : '<span></span>')}<span class="grow"></span><span class="apr-sortnote">Xếp: quá hạn → sắp hết hạn → cũ nhất</span></div>` : ''}
       <div class="apr-rows" id="aprRows">${list.length ? list.map(rowHtml).join('') : `<div class="empty apr-empty">${I('ok')}<div class="mt">${mine.length ? 'Không có yêu cầu khớp bộ lọc' : 'Không còn yêu cầu nào chờ bạn duyệt'}</div></div>`}</div>`;
     body.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { H.g = b.dataset.g; APP.refresh(); });
     const all = body.querySelector('#aprAll');
