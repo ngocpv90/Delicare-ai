@@ -147,7 +147,7 @@ namespace AppDelicare.Services.Implement.Messaging
             new(ComplaintNew, D, Normal, "Phản ánh mới – CSKH (mức cao: liên phòng)"),
             new(ComplaintSla, X, Urgent, "Phản ánh sắp quá hạn – CSKH, TP KD"),
             new(ContainerLoss, X, Digest, "Thất thoát hộp khay vượt ngưỡng – kế toán"),
-            new(OrdersUnconfirmed, D, Urgent, "19:00 khách chưa chốt – NV KD"),
+            new(OrdersUnconfirmed, D, Urgent, "18:00 thẻ việc Kinh doanh (Việc của tôi) – NV KD phụ trách; khách chưa có NV → người Thêm đơn hàng (KD-1.8)"),
             new(MenuMissing, X, Urgent, "Thứ Tư 09:00 chưa có thực đơn chung tuần sau – Kế hoạch, COO"),
             new(OrderWeekMissing, D, Normal, "Thứ Sáu 16:00 khách chưa đăng ký suất tuần sau – NV KD"),
             new(FoodCostOver, X, Urgent, "Giá NCC đổi → thực đơn vượt FC % – Kế hoạch, COO"),

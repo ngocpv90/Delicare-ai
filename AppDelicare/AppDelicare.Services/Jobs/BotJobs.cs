@@ -56,58 +56,86 @@ namespace AppDelicare.Services.Jobs
     }
 
     /// <summary>
-    /// BOT-2.1 (BOT_TELEGRAM §1.1 – Thẻ ngày): 07:00 gửi quản lý (có mục #/dash-exec, đã liên kết bot DH) 1 thẻ ghim: việc chờ CHÍNH MÌNH duyệt (GetMyPending explicitOnly),
-    /// cảnh báo đang mở (chuông – theo quyền của người đó), số liệu chính hôm nay (Dashboard/GetExecutive). Chống trùng theo ngày + người (chạy lại không gửi lại).
+    /// BOT-2.1 (BOT_TELEGRAM §1.1 – Thẻ ngày): 07:00 thẻ ghim việc của CHÍNH MÌNH. KD-1.8 (D-165 m): mở cho <b>mọi người có việc</b> (không chỉ người có Bảng điều hành):
+    /// nội dung từ nguồn việc "Việc của tôi" (<see cref="IMyTaskService.BuildFor"/>) + việc chờ mình duyệt (GetMyPending explicitOnly). Người có mục #/dash-exec
+    /// (đã liên kết bot DH) nhận thêm cảnh báo đang mở (chuông) + số liệu chính hôm nay + nút bot DH như cũ. Người khác: bot DH nếu đã liên kết, không thì bot nhà (VH);
+    /// không có việc nào → không gửi. Chống trùng theo ngày + người.
     /// </summary>
     public sealed class DayCardJob(IUnitOfWork unitOfWork, ICurrentActor currentActor, IApprovalRequestService approvals, ICommonService common,
-        IDashboardService dashboard, INotificationService notifications) : IScheduledJob
+        IDashboardService dashboard, INotificationService notifications, IMyTaskService myTasks) : IScheduledJob
     {
         public string Code => "DayCard";
-        public string Name => "Thẻ ngày cho quản lý (bot Điều hành)";
-        public string Description => "07:00 – gửi Thẻ ngày (ghim) cho người có mục Bảng điều hành đã liên kết bot DH: việc chờ tôi duyệt, cảnh báo đang mở, số liệu chính hôm nay.";
+        public string Name => "Thẻ ngày (việc của tôi)";
+        public string Description => "07:00 – gửi Thẻ ngày (ghim) cho mọi người có việc: việc của tôi, việc chờ tôi duyệt; quản lý có Bảng điều hành nhận thêm cảnh báo đang mở + số liệu chính hôm nay.";
         public string DefaultAt => "07:00";
 
         public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)
         {
             var db = unitOfWork.DbContext;
             var bots = await RecipientResolver.ActiveBotsAsync(db, cancellationToken);
-            if (!bots.TryGetValue(MessagingCode.BotDieuHanh, out Guid dh))
+            bool hasDh = bots.TryGetValue(MessagingCode.BotDieuHanh, out Guid dh);
+            bool hasVh = bots.TryGetValue(MessagingCode.BotVanHanh, out Guid vh);
+            if (!hasDh && !hasVh)
             {
-                return new JobOutcome(JobRunStatus.Skipped, 0, now.Date, "Bot Điều hành chưa bật");
+                return new JobOutcome(JobRunStatus.Skipped, 0, now.Date, "Bot Điều hành / Vận hành chưa bật");
             }
             var managers = (await RecipientResolver.UsersWithMenuAsync(db, "#/dash-exec", cancellationToken)).ToHashSet();
             var linked = await db.UserExternalIdentity.AsNoTracking()
-                .Where(i => !i.IsDeleted && i.IntegrationChannelId == dh && i.UserId != null && i.IdentityStatus == MessagingCode.Identity.Active)
-                .Select(i => i.UserId!.Value).Distinct().ToListAsync(cancellationToken);
-            var users = linked.Where(managers.Contains).ToList();
-            var kpi = (await dashboard.GetExecutive(now.Date, null, null)).Data?.Kpi;
-            int sent = 0;
+                .Where(i => !i.IsDeleted && (i.IntegrationChannelId == dh || i.IntegrationChannelId == vh) && i.UserId != null && i.IdentityStatus == MessagingCode.Identity.Active)
+                .Select(i => new { UserId = i.UserId!.Value, i.IntegrationChannelId }).ToListAsync(cancellationToken);
+            var onDh = linked.Where(i => hasDh && i.IntegrationChannelId == dh).Select(i => i.UserId).ToHashSet();
+            var users = linked.Select(i => i.UserId).Distinct().ToList();
+            var kpi = managers.Overlaps(onDh) ? (await dashboard.GetExecutive(now.Date, null, null)).Data?.Kpi : null;
+            int sent = 0, candidates = 0;
             foreach (Guid user in users)
             {
+                bool manager = managers.Contains(user) && onDh.Contains(user);
                 var lines = new List<string>();
+                int work;
                 using (currentActor.BeginScope(ActorInfo.ForUser(user)))
                 {
                     var pending = await approvals.GetMyPending(null, explicitOnly: true);
                     var list = pending.ListData ?? [];
-                    lines.Add(list.Count == 0 ? "⏳ Không có việc chờ bạn duyệt" : $"⏳ Chờ bạn duyệt: {list.Count}" + (list.Count(p => p.IsOverdue) is > 0 and var od ? $" ({od} quá hạn)" : string.Empty));
-                    foreach (var a in ((await common.GetAlerts(null)).ListData ?? []).Take(6))
+                    var board = await myTasks.BuildFor(user);
+                    // Việc duyệt đã có ở dòng ⏳ – không lặp lại thẻ duyệt của nguồn việc.
+                    var tasks = board.ListTask.Where(t => t.ActionCode != "APPROVE").ToList();
+                    work = list.Count + tasks.Count;
+                    if (work == 0 && !manager)
                     {
-                        lines.Add($"{(a.Severity is "High" or "Critical" ? "🔴" : "🟡")} {a.Title}: {a.Count}");
+                        continue;
+                    }
+                    lines.Add(list.Count == 0 ? "⏳ Không có việc chờ bạn duyệt" : $"⏳ Chờ bạn duyệt: {list.Count}" + (list.Count(p => p.IsOverdue) is > 0 and var od ? $" ({od} quá hạn)" : string.Empty));
+                    if (tasks.Count > 0)
+                    {
+                        lines.Add($"📋 Việc của tôi: {tasks.Count}");
+                        lines.AddRange(tasks.Take(6).Select(t => "• " + (string.IsNullOrEmpty(t.CustomerName) || t.Title.Contains(t.CustomerName) ? t.Title : $"{t.CustomerName}: {t.Title}")));
+                        if (tasks.Count > 6)
+                        {
+                            lines.Add($"… và {tasks.Count - 6} việc khác – mở Việc của tôi trên web");
+                        }
+                    }
+                    if (manager)
+                    {
+                        foreach (var a in ((await common.GetAlerts(null)).ListData ?? []).Take(6))
+                        {
+                            lines.Add($"{(a.Severity is "High" or "Critical" ? "🔴" : "🟡")} {a.Title}: {a.Count}");
+                        }
                     }
                 }
-                if (kpi != null)
+                candidates++;
+                if (manager && kpi != null)
                 {
                     lines.Add($"🍱 Hôm nay: {kpi.PlannedMeals:#,0} suất · {kpi.Orders.Total} đơn · {kpi.Delivery.Total} điểm giao · {kpi.Staffing.Assigned} người có ca");
                 }
                 sent += await BusinessNotifier.SafeEnqueueAsync(notifications, new NotificationRequest
                 {
-                    Template = NotificationCatalog.DayCard, UserIds = [user], BotCode = MessagingCode.BotDieuHanh,
+                    Template = NotificationCatalog.DayCard, UserIds = [user], BotCode = onDh.Contains(user) ? MessagingCode.BotDieuHanh : MessagingCode.BotVanHanh,
                     Data = new { title = $"☀️ Thẻ ngày {now:dd/MM}", lines },
-                    Buttons = new[] { new NotificationButton("📊 Tổng quan", "sc:run:dh_overview"), new NotificationButton("⏳ Chờ tôi duyệt", "sc:run:approvals"), new NotificationButton("🚨 Việc đang mở", "sc:run:dh_open") },
+                    Buttons = manager ? new[] { new NotificationButton("📊 Tổng quan", "sc:run:dh_overview"), new NotificationButton("⏳ Chờ tôi duyệt", "sc:run:approvals"), new NotificationButton("🚨 Việc đang mở", "sc:run:dh_open") } : null,
                     IdempotencyKey = $"{NotificationCatalog.DayCard}:{now:yyyyMMdd}:{user:N}", CorrelationId = $"DAYCARD:{now:yyyyMMdd}",
                 });
             }
-            return new JobOutcome(JobRunStatus.Succeeded, sent, now.Date, $"Thẻ ngày: {sent} / {users.Count} người");
+            return new JobOutcome(JobRunStatus.Succeeded, sent, now.Date, $"Thẻ ngày: {sent} / {candidates} người có việc");
         }
     }
 
@@ -249,47 +277,6 @@ namespace AppDelicare.Services.Jobs
             => BusinessNotifier.ToMenusAsync(notifications, unitOfWork.DbContext, NotificationCatalog.PeriodReport, [BotReports.ExecutiveMenu],
                 new { title, lines }, key, buttons: [new NotificationButton("🎯 KPI", "sc:run:dh_kpi"), new NotificationButton("📅 Chỉ số tháng", "sc:run:dh_kpi_month")],
                 botCode: MessagingCode.BotDieuHanh);
-    }
-
-    /// <summary>
-    /// BOT-2.3 (§5.1 ORDERS_UNCONFIRMED – thay phần gửi tin của T23.2 RemindUnconfirmedOrders): 19:00 – đơn ngày mai còn Nháp / Đã gửi (chưa xác nhận)
-    /// → 🔴 NV KD phụ trách khách (Customer.UserAssignId), 1 tin / người / ngày, kèm danh sách; khách chưa có người phụ trách → người có quyền Thêm trên đơn hàng.
-    /// Khách CHƯA có đơn ngày mai không tính (cần lịch giao theo hợp đồng – chờ BA).
-    /// </summary>
-    public sealed class RemindUnconfirmedOrdersJob(IUnitOfWork unitOfWork, INotificationService notifications) : IScheduledJob
-    {
-        public string Code => "RemindUnconfirmedOrders";
-        public string Name => "Nhắc khách chưa chốt đơn";
-        public string Description => "19:00 – đơn ngày mai chưa xác nhận → nhắc NV kinh doanh phụ trách khách qua bot.";
-        public string DefaultAt => "19:00";
-
-        public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)
-        {
-            var db = unitOfWork.DbContext;
-            DateTime tomorrow = now.Date.AddDays(1);
-            var rows = await (from o in db.Order.AsNoTracking()
-                              join c in db.Customer.AsNoTracking() on o.CustomerId equals c.Id
-                              where !o.IsDeleted && o.MealDate >= tomorrow && o.MealDate < tomorrow.AddDays(1)
-                                    && (o.Status == OrderStatus.Draft || o.Status == OrderStatus.Submitted)
-                              orderby c.Name
-                              select new { No = o.OrderNo ?? o.OrderNumber, o.Status, o.TotalQuantity, Customer = c.Name, c.UserAssignId })
-                             .ToListAsync(cancellationToken);
-            int sent = 0;
-            foreach (var g in rows.GroupBy(r => r.UserAssignId))
-            {
-                var data = new
-                {
-                    title = $"{g.Select(r => r.Customer).Distinct().Count()} khách chưa chốt đơn ngày {tomorrow:dd/MM}",
-                    detail = "Liên hệ khách xác nhận trước giờ khóa đơn.",
-                    lines = g.Take(20).Select(r => $"• {r.Customer}: {r.No} – {OrderStatus.Label(r.Status)} – {r.TotalQuantity:#,0.##} suất").ToList(),
-                };
-                string key = $"{NotificationCatalog.OrdersUnconfirmed}:{tomorrow:yyyyMMdd}:{(g.Key is { } u ? u.ToString("N") : "none")}";
-                sent += g.Key is { } user
-                    ? await BusinessNotifier.SafeEnqueueAsync(notifications, new NotificationRequest { Template = NotificationCatalog.OrdersUnconfirmed, UserIds = [user], Data = data, IdempotencyKey = key })
-                    : await BusinessNotifier.ToMenusAsync(notifications, db, NotificationCatalog.OrdersUnconfirmed, ["#/crm-order"], data, key, requireAdd: true);
-            }
-            return new JobOutcome(JobRunStatus.Succeeded, sent, tomorrow, $"{rows.Count} đơn chưa chốt, {sent} tin");
-        }
     }
 
     /// <summary>

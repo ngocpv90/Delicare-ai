@@ -72,7 +72,7 @@ namespace AppDelicare.Messaging.Presentation
             ["COMPLAINT_NEW"] = "📣 Phản ánh mới",
             ["COMPLAINT_SLA"] = "⏱ Phản ánh sắp quá hạn",
             ["CONTAINER_LOSS"] = "📦 Thất thoát hộp khay",
-            ["ORDERS_UNCONFIRMED"] = "⏰ Khách chưa chốt đơn",
+            ["ORDERS_UNCONFIRMED"] = "📋 Việc kinh doanh trước giờ chốt", // KD-1.8: thẻ việc KD 18:00 (mã giữ nguyên)
             ["MENU_MISSING"] = "🍱 Chưa có thực đơn chung tuần sau",
             ["ORDER_WEEK_MISSING"] = "📝 Khách chưa đăng ký suất tuần sau",
             ["FOOD_COST_OVER"] = "💸 Thực đơn vượt FC % do giá NCC đổi",
