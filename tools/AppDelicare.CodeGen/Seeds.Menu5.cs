@@ -58,6 +58,7 @@ public static partial class Seeds
         new(ApprovalGroupLink, "Phê duyệt", [], 20, "approve",
         [
             "wf-inbox?type=wf-inbox", "wf-inbox?type=crm-contract", "wf-inbox?type=crm-price-policy", "wf-inbox?type=crm-order", "wf-inbox?type=menu-recipe",
+            "wf-inbox?type=menu-recipe-l1", // FIX-E2E-1.7 (D-163 j): công thức cấp 1 bếp trưởng – chỉ dùng khi bật ApprovalSteps:RECIPE_VERSION
             "wf-inbox?type=menu-menu", "wf-inbox?type=menu-change-request", "wf-inbox?type=scm-pr-l1", "wf-inbox?type=scm-pr-l2", "wf-inbox?type=scm-po",
             "wf-inbox?type=scm-po-director", "wf-inbox?type=scm-stockcount", "wf-inbox?type=scm-stockcount-l2", "wf-inbox?type=scm-adjustment",
             "wf-inbox?type=prod-plan", "wf-inbox?type=qc-inspection", "wf-inbox?type=prod-batch", "wf-inbox?type=scm-lot", "wf-inbox?type=hr-leave",
@@ -163,6 +164,7 @@ public static partial class Seeds
     public static readonly IReadOnlyDictionary<string, (string Name, string Phase)> Menu5NewItems = new Dictionary<string, (string, string)>
     {
         ["hr-my"] = ("Việc của tôi", "P8"),
+        ["wf-inbox?type=menu-recipe-l1"] = ("Công thức – cấp 1", "FIX-E2E-1.7"), // D-163 j: bếp trưởng duyệt cấp 1 (khi bật ApprovalSteps:RECIPE_VERSION)
         ["adm-job"] = ("Job tự động", "P0"),
         ["sys-import"] = ("Nhập dữ liệu gốc (Excel)", "P0"),
         // ACC-1 (D-131 b): nhóm Kế toán – Chứng từ kế toán (ACC-2), Khớp mã AMIS (ACC-1), Đối chiếu với AMIS (ACC-8), Khóa kỳ (ACC-4).
@@ -309,7 +311,8 @@ public static partial class Seeds
         G("COO", ix, Kpi);
         G("COO", ViewR, ["int-outbound", "wf-inbox"]);
 
-        G("OPS-PLAN", OwnR, L("menu-dish-cat menu-dish menu-recipe menu-menu menu-assignment menu-change-request prod-line prod-workstation"));
+        G("OPS-PLAN", OwnR, L("menu-dish-cat menu-dish menu-menu menu-assignment menu-change-request prod-line prod-workstation"));
+        G("OPS-PLAN", ViewR, ["menu-recipe"]); // FIX-E2E-1.7 (D-163 i a): công thức do bếp trưởng lập – kế hoạch xem + dùng
         G("OPS-PLAN", EditR, L("prod-plan prod-order cost-standard scm-ingredient"));
         G("OPS-PLAN", ViewR, L("crm-customer crm-location crm-price-policy crm-forecast crm-order crm-order-week prod-batch prod-output prod-waste scm-requirement scm-pr scm-inv-balance scm-lot"));
         G("OPS-PLAN", ix, L("cost-actual cost-meal"));
@@ -355,7 +358,8 @@ public static partial class Seeds
         G("OPS-KIT", ViewR, ["log-packaging-norm"]); // ACC-6
         G("OPS-KIT", EditR.Or(new Right(true, false, false, false, true, false, false)), ["scm-prep"]); // SCB-1.4: bếp cân sau sơ chế + nhập kho
         G("OPS-KIT", EditR, L("prod-batch prod-waste log-packing-order log-packing-result qc-checklist-result qc-temperature qc-cleaning qc-cleaning-result log-return-inspection"));
-        G("OPS-KIT", ViewR, L("prod-plan prod-order prod-output prod-line prod-workstation menu-dish menu-recipe menu-menu scm-issue scm-inv-balance qc-checklist hr-shift hr-shift-assign hr-attendance hr-leave hr-swap"));
+        G("OPS-KIT", EditR, ["menu-recipe"]); // FIX-E2E-1.7 (D-163 i a): bếp trưởng lập / sửa công thức, gửi duyệt – COO duyệt
+        G("OPS-KIT", ViewR, L("prod-plan prod-order prod-output prod-line prod-workstation menu-dish menu-menu scm-issue scm-inv-balance qc-checklist hr-shift hr-shift-assign hr-attendance hr-leave hr-swap"));
 
         G("OPS-LOG", OwnR, ["log-vehicle"]);
         // PKG-FEE: Loại hộp / khay – Giao vận quản lý danh mục; Kế toán sửa phí; điểm phát / bếp / KD xem.
@@ -371,7 +375,8 @@ public static partial class Seeds
         G("OPS-POS", ViewR, L("crm-customer crm-location crm-order crm-order-week menu-menu log-execution log-packaging-ledger"));
 
         G("OPS-MNT", EditR, L("prod-line prod-workstation"));
-        G("OPS-MNT", ViewR, L("qc-temperature prod-batch"));
+        G("OPS-MNT", EditR, ["qc-temperature"]); // FIX-E2E-1.7 (D-163 i b): bảo trì ghi nhiệt độ thiết bị, xem khu chưa đo; báo hỏng thiết bị = trạng thái vị trí / thiết bị (prod-workstation)
+        G("OPS-MNT", ViewR, ["prod-batch"]);
 
         string[] salesView = L("crm-reconciliation menu-dish menu-menu menu-assignment log-complaint log-delivery-order log-execution log-pod log-packaging-ledger log-packaging-type");
         G("SAL-SALES", EditR, L("crm-customer crm-location crm-price-policy crm-contract crm-forecast crm-order crm-order-week menu-change-request"));
@@ -381,7 +386,8 @@ public static partial class Seeds
         foreach (string role in new[] { "SAL-CON", "SAL-HEAD" })
         {
             G(role, OwnR.Or(ix), L("crm-customer crm-location crm-price-policy crm-contract crm-forecast crm-order crm-order-week"));
-            G(role, EditR, L("crm-reconciliation menu-change-request"));
+            G(role, EditR, ["menu-change-request"]);
+            G(role, ViewR, ["crm-reconciliation"]); // FIX-E2E-1.7 (GAP-MAP-02 anh chốt 07/12): đối soát – điểm phát + kế toán sửa, KD xem
             G(role, ViewR, salesView);
             G(role, ix, ["crm-billing"]);
         }
@@ -536,7 +542,7 @@ public static partial class Seeds
     [
         ("crm-contract", ["CEO"]), ("crm-price-policy", ["CEO"]), ("scm-po-director", ["CEO"]),
         ("crm-order", ["SAL-HEAD", "COO"]),
-        ("menu-recipe", ["COO"]), ("menu-menu", ["COO"]), ("menu-change-request", ["COO"]), ("prod-plan", ["COO"]), ("scm-adjustment", ["COO"]), ("scm-po", ["COO"]),
+        ("menu-recipe", ["COO"]), ("menu-recipe-l1", ["OPS-KIT"]), ("menu-menu", ["COO"]), ("menu-change-request", ["COO"]), ("prod-plan", ["COO"]), ("scm-adjustment", ["COO"]), ("scm-po", ["COO"]),
         ("scm-pr-l1", ["OPS-SCM-HEAD"]), ("scm-pr-l2", ["COO"]),
         ("scm-stockcount", ["OPS-SCM-HEAD", "COO"]), ("scm-stockcount-l2", ["FIN-ACC"]),
         ("hr-leave", ["FIN-HR", "COO"]), ("hr-swap", ["FIN-HR", "COO"]),

@@ -56,7 +56,7 @@
     // MENU-5 (D-79): nhóm 1 mục cùng tên ("Việc của tôi") hiện thành 1 dòng bấm thẳng, không mở / đóng.
     const single = (g, items) => items.length === 1 && items[0].label === g;
     const gIcon = (g, icon) => (icon && U.hasIcon(icon) ? icon : U.GROUP_ICON[g] || 'clipboard'); // UI-6.53.2: biểu tượng nhóm chọn ở Cấu hình menu (ObjectMenu.IconName)
-    nav.innerHTML = list.map(({ name: g, items, icon }) => single(g, items) ? `<li class="dc-group dc-single" data-g="${esc(g)}"><a class="ai-icon" href="${APP.href(items[0].link || items[0].f.id)}" data-nav="${esc(items[0].link || items[0].f.id)}" title="${esc(g)}"><div class="menu-icon">${I(gIcon(g, icon))}</div><span class="nav-text ms-2 me-1">${esc(g)}</span>${(items[0].link || items[0].f.id) === 'wf-inbox' ? '<span class="badge badge-sm badge-secondary ms-auto" id="inboxCount"></span>' : ''}</a></li>` : `<li class="dc-group" data-g="${esc(g)}"><a class="has-arrow ai-icon" href="javascript:void(0)" aria-expanded="false"><div class="menu-icon">${I(gIcon(g, icon))}</div><span class="nav-text ms-2 me-1">${esc(g)}</span></a><ul class="mm-collapse" aria-expanded="false">${items.map(({ f, label, link }) => `<li><a href="${APP.href(link || f.id)}" data-nav="${esc(link || f.id)}" title="${esc(label)}">${esc(label)}${f.st === 'GAP' && !Store.isLive ? '<i class="gap-dot">GAP</i>' : ''}${(link || f.id) === 'wf-inbox' ? `<span class="badge badge-sm badge-secondary ms-2" id="inboxCount"></span>` : ''}</a></li>`).join('')}</ul></li>`).join('');
+    nav.innerHTML = list.map(({ name: g, items, icon, lookupStart }) => (lookupStart ? '<li class="dc-nav-label" aria-hidden="true">Tra cứu</li>' : '') + (single(g, items) ? `<li class="dc-group dc-single" data-g="${esc(g)}"><a class="ai-icon" href="${APP.href(items[0].link || items[0].f.id)}" data-nav="${esc(items[0].link || items[0].f.id)}" title="${esc(g)}"><div class="menu-icon">${I(gIcon(g, icon))}</div><span class="nav-text ms-2 me-1">${esc(g)}</span>${(items[0].link || items[0].f.id) === 'wf-inbox' ? '<span class="badge badge-sm badge-secondary ms-auto" id="inboxCount"></span>' : ''}</a></li>` : `<li class="dc-group" data-g="${esc(g)}"><a class="has-arrow ai-icon" href="javascript:void(0)" aria-expanded="false"><div class="menu-icon">${I(gIcon(g, icon))}</div><span class="nav-text ms-2 me-1">${esc(g)}</span></a><ul class="mm-collapse" aria-expanded="false">${items.map(({ f, label, link }) => `<li><a href="${APP.href(link || f.id)}" data-nav="${esc(link || f.id)}" title="${esc(label)}">${esc(label)}${f.st === 'GAP' && !Store.isLive ? '<i class="gap-dot">GAP</i>' : ''}${(link || f.id) === 'wf-inbox' ? `<span class="badge badge-sm badge-secondary ms-2" id="inboxCount"></span>` : ''}</a></li>`).join('')}</ul></li>`)).join('');
     nav.querySelectorAll('li.dc-group:not(.dc-single) > a').forEach(a => a.onclick = () => openGroup(a.parentElement, !a.nextElementSibling.classList.contains('mm-show')));
     markNav(APP.current);
     updateCounts();
@@ -151,6 +151,14 @@
       if (g) g.items.push(item); else res.splice(res.length && res[0].items.some(i => i.link === 'hr-my') ? 1 : 0, 0, { name: 'Điều hành', items: [item] });
     }
     for (let k = res.length - 1; k >= 0; k--) if (!res[k].items.length) res.splice(k, 1);
+    // FIX-E2E-1.7 (D-163 j): menu lãnh đạo (có Bảng điều hành) theo việc – Điều hành / Phê duyệt / báo cáo ở trên; nhóm nghiệp vụ mà người đó CHỈ XEM
+    // (không Thêm / Sửa / Xóa / Nhập mục nào) dời xuống cuối dưới tiêu đề "Tra cứu". Chỉ đổi cách hiện – dữ liệu menu / quyền giữ nguyên.
+    if (Store.perm('dash-exec').access !== false && !isAdm) {
+      const viewOnly = g => g.items.every(i => { const p = Store.perm(i.f.id); return !p.add && !p.edit && !p.del && !p.imp; });
+      const keep = g => g.items.some(i => ['hr-my', 'dash-exec', 'wf-inbox', 'ai-agents'].includes(i.link));
+      const look = res.filter(g => !keep(g) && viewOnly(g));
+      if (look.length >= 2) { const act = res.filter(g => !look.includes(g)); res.length = 0; res.push(...act, ...look.map((g, i) => Object.assign(g, { lookupStart: i === 0 }))); }
+    }
     return res;
   }
   // Mở một nhóm menu (đóng các nhóm khác – kiểu metismenu của theme).

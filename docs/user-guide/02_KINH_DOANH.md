@@ -33,7 +33,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kinh doanh › Đăng ký suất tuần | `crm-order-week` | S | Q (IX) | Q (IX) | — |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | S | Q (IX) | Q (IX) | X |
 | Kinh doanh › Dự báo suất ăn | `crm-forecast` | S | Q (IX) | Q (IX) | — |
-| Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | X | S | S | X |
+| Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | X | X | X | X |
 | Kinh doanh › Phản ánh khách hàng | `log-complaint` | X | X | S | S |
 | Kế toán › Bảng kê thanh toán | `crm-billing` | X (IX) | X (IX) | Q (IX) | — |
 | Bán lẻ › Đơn khách lẻ | `sal-retail-order` | S (IX) | — | Q (IX) | S (IX) |

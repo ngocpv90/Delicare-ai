@@ -13,6 +13,8 @@ updated: 2026-12-04
 
 ## 2. Màn hình được dùng
 
+> **Menu lãnh đạo (FIX-E2E-1.7, D-163 j):** trên cùng là **Việc của tôi** và **Điều hành** (Bảng điều hành, Hao hụt & NCC, Phê duyệt, Trung tâm Agent…); các nhóm nghiệp vụ mà anh / chị **chỉ có quyền xem** được xếp xuống dưới tiêu đề **Tra cứu** (Kinh doanh, Kho, Sản xuất…). Đây chỉ là cách hiện – quyền không đổi; nhóm nào có quyền ghi vẫn nằm ở trên.
+
 <!-- MENU5:BEGIN – bảng sinh từ ma trận D-79 (tools/AppDelicare.CodeGen --layers security), không sửa tay -->
 Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền hơn **Xem** (đủ ma trận: `docs/claude/MENU5_MATRIX.md`).
 

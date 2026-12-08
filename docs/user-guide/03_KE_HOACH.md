@@ -32,7 +32,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kinh doanh › Dự báo suất ăn | `crm-forecast` | X |
 | Bán lẻ › Đơn khách lẻ | `sal-retail-order` | X (IX) |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | Q |
-| Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | Q |
+| Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | Q |
 | Mua hàng › Kế hoạch mua | `scm-requirement` | X |
 | Mua hàng › Đề nghị mua hàng | `scm-pr` | X |
@@ -66,7 +66,7 @@ Mặc định **không có quyền duyệt**: duyệt công thức, **Khóa & á
 
 | Khi nào | Việc | Màn |
 |---|---|---|
-| Khi có món mới / đổi định lượng | Tạo phiên bản công thức → gửi duyệt → (COO) khóa & áp dụng | `menu-recipe` |
+| Khi có món mới / đổi định lượng | **Bếp trưởng** tạo phiên bản công thức → gửi duyệt → (COO) khóa & áp dụng; Kế hoạch **chỉ xem** công thức để lập kế hoạch (FIX-E2E-1.7, D-163 i) | `menu-recipe` |
 | Khi giá NCC đổi | Tính lại giá thành chuẩn | `cost-standard` |
 | Hằng tuần | Lập / nhân bản thực đơn tuần → duyệt → công bố → xuất gửi khách | `menu-menu` |
 | Khi khách xin đổi | Tạo yêu cầu đổi món | `menu-change-request` |

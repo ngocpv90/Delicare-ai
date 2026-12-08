@@ -21,6 +21,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Menu › Mục | screen-id | OPS-KIT | OPS-MNT |
 |---|---|---|---|
 | Việc của tôi › Việc của tôi | `hr-my` | X | X |
+| Phê duyệt › Công thức – cấp 1 | `wf-inbox?type=menu-recipe-l1` | Duyệt | — |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — |
 | Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | — |
@@ -29,7 +30,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X | — |
 | Bán lẻ › Đơn khách lẻ | `sal-retail-order` | X (IX) | — |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | — |
-| Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | — |
+| Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | S | — |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | — |
 | Kho › Sơ chế hôm nay | `scm-prep` | S (IX) | — |
 | Kho › Xuất kho sản xuất | `scm-issue` | X | — |
@@ -38,7 +39,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Sản xuất › Mẻ nấu | `prod-batch` | S | X |
 | Sản xuất › Hao hụt | `prod-waste` | S | — |
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ | `qc-checklist-result` | S | — |
-| Chất lượng & ATTP › Nhật ký nhiệt độ | `qc-temperature` | S | X |
+| Chất lượng & ATTP › Nhật ký nhiệt độ | `qc-temperature` | S | S |
 | Chất lượng & ATTP › Vệ sinh khay hộp | `qc-cleaning` | S | — |
 | Chất lượng & ATTP › Bộ kiểm tra ATTP | `qc-checklist` | X | — |
 | Đóng gói & Giao hàng › Chia suất & đóng gói | `log-packing-order` | S | — |
@@ -185,3 +186,9 @@ Phân hệ **🍳 Bếp** (bot Vận hành):
 - Khi đó **mẻ nấu bỏ công đoạn Sơ chế** – mẻ bắt đầu ở **Nấu** (trên web và bot, dòng công đoạn không còn "Sơ chế").
 - **Ngày đo đối chứng (SCB-1.4b):** màn Sơ chế hôm nay báo "Hôm nay đo đối chứng: … – sơ chế riêng NCC A / NCC B" → sơ chế riêng hàng từng NCC, cân riêng, nhập số sau từng dòng. Không làm được → bấm Nhập kho, nhập lý do bỏ qua.
 - Có thể **quét tem lô** hàng thô ngay tại khu sơ chế để đưa lô vào phiếu (ô quét đầu màn).
+
+## Công thức chế biến – bếp trưởng lập (FIX-E2E-1.7, D-163 i, j)
+
+- **Bếp trưởng** (nhóm OPS-KIT) **Tạo phiên bản mới**, thêm / sửa định lượng, **Gửi duyệt**; **COO duyệt** rồi **Áp dụng**. Người gửi không tự duyệt yêu cầu của mình. Kế hoạch sản xuất chỉ xem công thức.
+- **Tùy chọn giảm tải COO:** quản trị bật cấu hình `BusinessRules:ApprovalSteps:RECIPE_VERSION = ["menu-recipe-l1", "menu-recipe"]` → công thức duyệt 2 cấp: **Phê duyệt › Công thức – cấp 1** (bếp trưởng, người khác người lập) rồi COO. Không bật = 1 cấp COO như cũ.
+- **Bảo trì** (OPS-MNT) ghi được **Nhật ký nhiệt độ** (đo thiết bị, xem khu chưa đo); báo thiết bị hỏng ở **Vị trí làm việc** (đổi trạng thái).
