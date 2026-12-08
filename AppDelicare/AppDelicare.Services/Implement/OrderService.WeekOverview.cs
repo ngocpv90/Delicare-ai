@@ -73,6 +73,7 @@ namespace AppDelicare.Services.Implement
                     .GroupBy(f => new { f.CustomerId, f.DeliveryLocationId, Day = f.ForecastDate.Date })
                     .Select(g => new { g.Key.CustomerId, g.Key.DeliveryLocationId, g.Key.Day, Qty = g.Sum(x => x.ForecastQuantity) })
                     .ToListAsync();
+                var pendingChange = await PendingChangesAsync(db, orders.Select(o => o.Id).ToList());
                 decimal regSum = 0m, fcSum = 0m;
                 foreach (var group in points.GroupBy(p => p.CustomerId))
                 {
@@ -94,6 +95,10 @@ namespace AppDelicare.Services.Implement
                                 Status = order != null ? CellStatusOf(order.Status) : inContract ? CellNone : CellNoContract,
                                 Quantity = order?.TotalQuantity, Amount = order?.TotalAmount, OrderId = order?.Id, OrderNumber = order?.No,
                             };
+                            if (order != null && pendingChange.TryGetValue(order.Id, out var pc))
+                            {
+                                (cell.PendingQuantity, cell.PendingDueAt, cell.PendingRequestNo) = pc;
+                            }
                             point.ListCell.Add(cell);
                             if (order != null)
                             {
@@ -131,6 +136,8 @@ namespace AppDelicare.Services.Implement
                 model.ForecastDeviationPct = fcSum > 0 ? Math.Round((regSum - fcSum) / fcSum * 100m, 1) : null;
                 DateTime now = _clock.Now;
                 model.NextCutoff = Enumerable.Range(0, 8).Select(i => CutoffOf(now.Date.AddDays(i))).First(c => c > now);
+                model.WeekLockAt = WeekLockOf(monday);
+                model.WeekLocked = model.WeekLockAt is { } wl && now >= wl;
                 var menus = await db.Menu.AsNoTracking()
                     .Where(m => !m.IsDeleted && m.MenuType == MenuScope.Common && m.Status == MenuStatus.Published
                         && (m.EffectiveFrom == null || m.EffectiveFrom < end) && (m.EffectiveTo == null || m.EffectiveTo >= monday))

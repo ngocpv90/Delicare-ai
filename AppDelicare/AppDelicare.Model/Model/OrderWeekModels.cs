@@ -18,6 +18,9 @@ namespace AppDelicare.Model.Model
         /// <summary>Hạn gửi phiếu = giờ chốt của ngày đầu tuần (20:00 Chủ nhật trước).</summary>
         public DateTime Deadline { get; set; }
         public List<OrderWeekDayModel> ListDay { get; set; } = [];
+        /// <summary>KD-1.4 (D-165 i): mốc chốt lịch tuần + đã qua mốc (chỉ nhãn).</summary>
+        public DateTime? WeekLockAt { get; set; }
+        public bool WeekLocked { get; set; }
         public List<OrderWeekRowModel> ListRow { get; set; } = [];
         /// <summary>Giá theo loại suất (giá ngày đầu tiên có hợp đồng).</summary>
         public List<OrderWeekPriceModel> ListPrice { get; set; } = [];
@@ -39,6 +42,10 @@ namespace AppDelicare.Model.Model
         public DateTime CutoffAt { get; set; }
         public decimal TotalQuantity { get; set; }
         public decimal TotalAmount { get; set; }
+        /// <summary>KD-1.4 (D-165 ②): yêu cầu sửa sau chốt đang chờ duyệt của ngày.</summary>
+        public decimal? PendingQuantity { get; set; }
+        public DateTime? PendingDueAt { get; set; }
+        public string? PendingRequestNo { get; set; }
     }
 
     public class OrderWeekRowModel

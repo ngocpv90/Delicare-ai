@@ -28,6 +28,9 @@ namespace AppDelicare.Model.Model
         /// <summary>(Σ suất đã đăng ký − Σ dự báo) / Σ dự báo × 100 trên các ô có cả hai; null = chưa đủ dữ liệu.</summary>
         public decimal? ForecastDeviationPct { get; set; }
         public DateTime NextCutoff { get; set; }
+        /// <summary>KD-1.4 (D-165 i): mốc chốt lịch tuần (Thứ 6 20:00 tuần trước; null = không cấu hình) + đã qua mốc chưa. Chỉ nhãn – không khóa sửa.</summary>
+        public DateTime? WeekLockAt { get; set; }
+        public bool WeekLocked { get; set; }
     }
 
     public class OrderWeekOverviewCustomerModel
@@ -61,6 +64,10 @@ namespace AppDelicare.Model.Model
         public Guid? OrderId { get; set; }
         public string? OrderNumber { get; set; }
         public bool AfterCutoff { get; set; }
+        /// <summary>KD-1.4 (D-165 ②): yêu cầu sửa sau chốt đang chờ duyệt – số đề nghị, hạn duyệt, số yêu cầu.</summary>
+        public decimal? PendingQuantity { get; set; }
+        public DateTime? PendingDueAt { get; set; }
+        public string? PendingRequestNo { get; set; }
     }
 
     /// <summary>UI-6.6: xác nhận nhiều điểm một lần – đơn Nháp / Đã gửi của tuần (chưa quá giờ chốt) → Đã xác nhận.</summary>

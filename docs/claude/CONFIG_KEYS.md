@@ -167,6 +167,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Waste:FewSamplesPerMonth` | int | 3 | D-162 c: dưới số phiếu / tháng này → cảnh báo "ít mẫu" khi so NCC. | D-162 |
 | `BusinessRules:Menu:WeeklyLockTime` | string | "Friday 17:00" | D-162 h: "&lt;thứ&gt; HH:mm" – khóa thực đơn tuần sau (mặc định Thứ 6 17:00); trống = không khóa. | D-162 |
 | `BusinessRules:Menu:WeeklyLockEnabled` | bool | – | Tắt (mặc định) = không khóa / không nhắc – chạy như trước D-162. | D-162 |
+| `BusinessRules:Order:WeeklyLockTime` | string | "Friday 20:00" | KD-1.4 (D-165 i): "&lt;thứ&gt; HH:mm" – mốc chốt lịch tuần sau (nhãn "Đã chốt tuần", mốc lập đơn mua tuần SCB-3.2); **không khóa sửa** – sửa vẫn theo giờ chốt từng ngày; trống = không có mốc. Job `OrderWeekClose` (Jobs:OrderWeekClose, giờ nên trùng mốc) ghi nhận một lần / tuần. | D-165 |
 | `BusinessRules:OrderCutoffHourPreviousDay` | int | 20 | – | – |
 | `BusinessRules:OrderLockJobTime` | string | "20:00" | – | – |
 | `BusinessRules:MrpJobTime` | string | "20:30" | – | – |

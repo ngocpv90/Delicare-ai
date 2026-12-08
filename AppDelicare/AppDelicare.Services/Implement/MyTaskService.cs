@@ -173,16 +173,16 @@ namespace AppDelicare.Services.Implement
                 board.ListTask.Add(t);
             }
             // Thứ 6: khách mình còn điểm giao chưa có số tuần sau (mốc chốt tuần – D-165 i, KD-1.4).
-            if (clock.Today.DayOfWeek == DayOfWeek.Friday)
+            DateTime monday = OrderService.MondayOf(clock.Today).AddDays(7);
+            if (orderService.WeekLockOf(monday) is { } weekLock && weekLock.Date == clock.Today && clock.Now < weekLock)
             {
-                DateTime monday = clock.Today.AddDays(3);
                 var missing = (await OrderService.PointsWithoutOrderAsync(unitOfWork, monday)).Where(p => p.UserAssignId == me).ToList();
                 int customers = missing.Select(p => p.CustomerId).Distinct().Count();
                 if (customers > 0)
                 {
                     var t = New(SourceSales, "WEEK_NOT_CLOSED", $"Chốt lịch tuần sau: còn {customers} khách chưa có số", MyTaskUrgency.Normal);
                     t.Description = string.Join(", ", missing.Select(p => p.CustomerName).Distinct().Take(5)) + (customers > 5 ? "…" : string.Empty);
-                    t.DueAt = clock.Today.AddHours(20);
+                    t.DueAt = weekLock;
                     t.ObjectType = "CUSTOMER"; t.ActionCode = "OPEN"; t.ActionLabel = "Mở đăng ký tuần"; t.Link = $"#/crm-order-week?week={monday:yyyy-MM-dd}"; t.CanAct = true;
                     board.ListTask.Add(t);
                 }

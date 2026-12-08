@@ -36,6 +36,8 @@ namespace AppDelicare.Model.Option
         public WasteRulesOptions Waste { get; set; } = new();
         /// <summary>SCB-3.3b (D-162 h): khóa thực đơn tuần sau – <c>BusinessRules:Menu</c>.</summary>
         public MenuLockOptions Menu { get; set; } = new();
+        /// <summary>KD-1.4 (D-165 i): mốc chốt lịch tuần – <c>BusinessRules:Order</c>.</summary>
+        public OrderWeekOptions Order { get; set; } = new();
         public int OrderCutoffHourPreviousDay { get; set; } = 20;
         public string OrderLockJobTime { get; set; } = "20:00";
         public string MrpJobTime { get; set; } = "20:30";
@@ -450,6 +452,12 @@ namespace AppDelicare.Model.Option
         public int CheckMinutes { get; set; } = 60;
         /// <summary>Đơn khách lẻ Mới quá ngày nhận mà chưa xác nhận → Hết hạn (D-163 b, #41).</summary>
         public bool RetailExpire { get; set; } = true;
+    }
+
+    public sealed class OrderWeekOptions
+    {
+        /// <summary>KD-1.4 (D-165 i): "&lt;thứ&gt; HH:mm" – chốt lịch tuần sau (mặc định Thứ 6 20:00; mốc lập đơn mua tuần). Chỉ ghi nhận + nhãn, KHÔNG khóa sửa (sửa vẫn theo giờ chốt từng ngày). Trống = không có mốc.</summary>
+        public string WeeklyLockTime { get; set; } = "Friday 20:00";
     }
 
     public sealed class MenuLockOptions
