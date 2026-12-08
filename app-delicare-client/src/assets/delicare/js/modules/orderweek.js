@@ -15,6 +15,10 @@
   // Trạng thái màn giữ khi vẽ lại (Store tải bảng xong gọi APP.refresh).
   const st = { week: '', tab: 'ov', ov: null, ovKey: '', closed: new Set(), init: '', q: '', cur: -1, data: null, dataKey: '', qty: {}, dirty: false, collapsed: new Set(), hist: null, histKey: '' };
   const cellKey = (ri, di) => ri + '|' + di;
+  // KD-1.4 (D-165 i, ①②): mốc chốt lịch tuần (chỉ nhãn – không khóa sửa) + yêu cầu sửa sau chốt đang chờ duyệt.
+  const DOW_FULL = ['Chủ nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+  const lockText = at => { const d = new Date(at); return U.time(at) + ' ' + DOW_FULL[d.getDay()] + ' ' + U.date(at).slice(0, 5); };
+  const pendTip = x => has(x.pendingQuantity) ? `Đã chốt · chờ Trưởng phòng KD / COO duyệt ${U.num(x.quantity != null ? x.quantity : x.totalQuantity)} → ${U.num(x.pendingQuantity)}${x.pendingDueAt ? ', hạn ' + U.time(x.pendingDueAt) + ' ' + U.date(x.pendingDueAt).slice(0, 5) : ''}${x.pendingRequestNo ? ' (' + x.pendingRequestNo + ')' : ''}` : '';
   const nextMonday = () => U.addDays(mondayOf(Store.ctx.date), 7);
   const points = () => st.ov ? st.ov.listCustomer.flatMap(c => c.listPoint.map(p => Object.assign({ customerId: c.customerId, customerName: c.customerName }, p))) : [];
 
@@ -101,11 +105,11 @@
     const d = st.ov, nm = nextMonday(), rel = st.week === nm ? 'tuần sau' : st.week === U.addDays(nm, -7) ? 'tuần này' : '';
     const menu = d && d.listMenuCode.length ? 'thực đơn ' + d.listMenuCode.join(', ') + ' đã công bố' : d ? 'chưa có thực đơn chung đã công bố' : '';
     const lbl = el.querySelector('#owLbl'); if (!lbl) return;
-    lbl.innerHTML = `Tuần ${U.date(st.week).slice(0, 5)} – ${U.date(U.addDays(st.week, 6))} <span class="small muted" style="font-weight:400">${[rel, menu].filter(Boolean).join(' · ')}</span>`;
+    lbl.innerHTML = `Tuần ${U.date(st.week).slice(0, 5)} – ${U.date(U.addDays(st.week, 6))} <span class="small muted" style="font-weight:400">${[rel, menu].filter(Boolean).join(' · ')}</span>${d && d.weekLocked && d.weekLockAt ? ` <span class="badge blue" title="Mốc lập đơn mua tuần – sau mốc vẫn sửa được theo giờ chốt từng ngày">Đã chốt tuần · ${esc(lockText(d.weekLockAt))}</span>` : ''}`;
     const unreg = d ? d.unregisteredPoints : 0;
     el.querySelector('#owSendT').textContent = d ? (unreg ? `Tải phiếu cho ${unreg} điểm chưa đăng ký` : 'Tải phiếu') : 'Tải phiếu';
     el.querySelector('#owConfT').textContent = d ? (d.pendingPoints ? `Xác nhận ${d.pendingPoints} điểm đã nhập` : 'Không có điểm chờ xác nhận') : 'Xác nhận';
-    if (d) el.querySelector('#owCut').textContent = `20:00 hôm trước, từng ngày (lần chốt tới: ${U.dt(d.nextCutoff)}). 18:00 nhắc điểm chưa có số.`;
+    if (d) el.querySelector('#owCut').textContent = (d.weekLockAt ? `${lockText(d.weekLockAt)} chốt lịch tuần (mốc lập đơn mua tuần, vẫn sửa được). ` : '') + `20:00 hôm trước chốt từng ngày (lần chốt tới: ${U.dt(d.nextCutoff)}). 18:00 nhắc điểm chưa có số.`;
     const k = el.querySelector('#owKpis');
     k.innerHTML = d ? UI.kpis([
       UI.kpi('Điểm đã đăng ký', U.num(d.registeredPoints), '/ ' + U.num(d.pointCount) + ' điểm', 'pin', d.unregisteredPoints ? 'orange' : 'green'),
@@ -139,6 +143,7 @@
   function chip(c) {
     const v = has(c.quantity) ? U.num(c.quantity) : '—';
     const hint = c.status === 'NONE' ? (has(c.forecast) ? 'DB ' + U.num(c.forecast) : 'chưa có dự báo') : c.status === 'NOCONTRACT' ? 'ngoài hợp đồng' : (ST_VI[c.status] || '').toLowerCase();
+    if (has(c.pendingQuantity)) return `<div class="fw-cell" title="${esc(pendTip(c))}"><span class="ow-chip ${ST_CLS[c.status] || ''}">${v} ⏳</span><span class="fw-hint">chờ duyệt → ${U.num(c.pendingQuantity)}</span></div>`;
     return `<div class="fw-cell"><span class="ow-chip ${ST_CLS[c.status] || ''}">${v}</span><span class="fw-hint">${esc(hint)}</span></div>`;
   }
   function drawOv(el, f, box) {
@@ -149,11 +154,11 @@
     const flat = points(), idxOf = p => flat.findIndex(x => x.deliveryLocationId === p.deliveryLocationId);
     const th = days.map(k => `<th>${DOW[(new Date(k + 'T00:00').getDay() + 6) % 7]} ${U.date(k).slice(0, 5)}</th>`).join('');
     const tools = `<div class="fw-tools"><input class="input" id="owQ" placeholder="Lọc khách hàng / điểm giao…" value="${esc(st.q)}"><button class="btn sm" id="owOpenAll">Mở tất cả</button><button class="btn sm" id="owCloseAll">Thu gọn tất cả</button><span class="small muted">${U.num(cus.length)} / ${U.num(all.length)} khách · bấm dòng khách để mở / thu gọn</span></div>`;
-    const legend = `<div class="fw-legend">${['NONE', 'DRAFT', 'SUBMITTED', 'CONFIRMED', 'LOCKED', 'NOCONTRACT'].map(s => `<span><i class="ow-chip sw ${ST_CLS[s]}"></i>${ST_VI[s]}${s === 'NONE' ? ' (chữ nhỏ = dự báo)' : ''}</span>`).join('')}</div>`;
+    const legend = `<div class="fw-legend">${['NONE', 'DRAFT', 'SUBMITTED', 'CONFIRMED', 'LOCKED', 'NOCONTRACT'].map(s => `<span><i class="ow-chip sw ${ST_CLS[s]}"></i>${ST_VI[s]}${s === 'NONE' ? ' (chữ nhỏ = dự báo)' : ''}</span>`).join('')}<span>⏳ Đã chốt – có yêu cầu sửa chờ duyệt (rê chuột xem số)</span></div>`;
     const desk = `<div class="table-wrap"><table class="fw-table"><colgroup><col class="name">${days.map(() => '<col>').join('')}<col class="tot"><col style="width:78px"></colgroup><thead><tr><th class="l">Khách hàng / điểm giao</th>${th}<th>Cả tuần</th><th></th></tr></thead><tbody>${cus.map((c, ci) => {
       const closed = st.closed.has(c.customerId);
       return `<tr class="fw-cus${closed ? ' closed' : ''}" data-owc="${ci}"><td class="l fw-name"><span class="fw-chev">▾</span> ${esc(c.customerName || c.customerCode || '')} <span class="small muted" style="font-weight:400">· ${c.listPoint.length} điểm</span></td>${c.listTotal.map(v => `<td class="tot">${v ? U.num(v) : '<span class="muted">–</span>'}</td>`).join('')}<td class="tot">${U.num(sum(c.listTotal))}</td><td></td></tr>`
-        + (closed ? '' : c.listPoint.map(p => `<tr class="fw-sub"><td class="l">${esc(p.locationName || '')}</td>${p.listCell.map(x => `<td title="${esc((ST_VI[x.status] || '') + (x.orderNumber ? ' · ' + x.orderNumber : '') + (has(x.forecast) ? ' · dự báo ' + U.num(x.forecast) : ''))}">${chip(x)}</td>`).join('')}<td class="tot">${U.num(p.totalWeek)}</td><td><button class="btn xs" data-owgo="${idxOf(p)}">Nhập</button></td></tr>`).join(''));
+        + (closed ? '' : c.listPoint.map(p => `<tr class="fw-sub"><td class="l">${esc(p.locationName || '')}</td>${p.listCell.map(x => `<td title="${esc(pendTip(x) || ((ST_VI[x.status] || '') + (x.orderNumber ? ' · ' + x.orderNumber : '') + (has(x.forecast) ? ' · dự báo ' + U.num(x.forecast) : '')))}">${chip(x)}</td>`).join('')}<td class="tot">${U.num(p.totalWeek)}</td><td><button class="btn xs" data-owgo="${idxOf(p)}">Nhập</button></td></tr>`).join(''));
     }).join('')}</tbody><tfoot><tr class="fw-foot"><td class="l">Tổng</td>${d.listTotal.map(v => `<td>${U.num(v)}</td>`).join('')}<td>${U.num(d.totalWeek)}</td><td></td></tr></tfoot></table></div>`;
     const mob = `<div class="fw-mob">${cus.map((c, ci) => `<div class="fw-card${st.closed.has(c.customerId) ? ' closed' : ''}"><div class="fw-card-h" data-owm="${ci}"><b><span class="fw-chev">▾</span> ${esc(c.customerName || '')}</b><span class="small muted">${U.num(sum(c.listTotal))} suất</span></div>${st.closed.has(c.customerId) ? '' : c.listPoint.map(p => `<div class="fw-card-r"><div class="spread"><b class="small">${esc(p.locationName || '')}</b><button class="btn xs" data-owgo="${idxOf(p)}">Nhập</button></div><div class="fw-days">${p.listCell.map((x, di) => `<label><span class="small muted">${DOW[di]} ${U.date(days[di]).slice(0, 5)}</span>${chip(x)}</label>`).join('')}</div></div>`).join('')}</div>`).join('')}</div>`;
     box.innerHTML = tools + legend + `<div class="fw-desk">${desk}</div>${mob}`;
@@ -201,7 +206,7 @@
     if (!d) { box.innerHTML = nav + '<div class="muted small">Đang tải lưới tuần…</div>'; bindNav(el, f, box, p); return; }
     if (!d.listRow.length) { box.innerHTML = nav + `<div class="notice warn">${I('alert')}<div>${esc((d.listWarning || [])[0] || 'Khách chưa có hợp đồng hiệu lực trong tuần này.')}</div></div>`; bindNav(el, f, box, p); return; }
     const t = totals();
-    let h = `<div class="table-wrap"><table class="table dc-table ow-grid"><colgroup><col class="ow-c0">${d.listDay.map(() => '<col>').join('')}</colgroup><thead><tr><th class="ow-first">Buổi / lựa chọn</th>${d.listDay.map((x, di) => `<th class="${x.locked ? 'ow-lock' : ''}" title="${esc(x.lockReason || '')}">${DOW[di]} ${U.date(x.mealDate).slice(0, 5)}${x.locked ? ' <span class="badge gray">Khóa</span>' : ''}${x.orderNumber ? `<span class="ow-ord"><a href="javascript:void 0" data-ow-order="${x.orderId}">${esc(x.orderNumber)}</a></span><span class="small muted">${esc(x.statusName || '')}</span>` : ''}</th>`).join('')}</tr></thead><tbody>`;
+    let h = `<div class="table-wrap"><table class="table dc-table ow-grid"><colgroup><col class="ow-c0">${d.listDay.map(() => '<col>').join('')}</colgroup><thead><tr><th class="ow-first">Buổi / lựa chọn</th>${d.listDay.map((x, di) => `<th class="${x.locked ? 'ow-lock' : ''}" title="${esc(x.lockReason || '')}">${DOW[di]} ${U.date(x.mealDate).slice(0, 5)}${x.locked ? ' <span class="badge gray">Khóa</span>' : ''}${x.orderNumber ? `<span class="ow-ord"><a href="javascript:void 0" data-ow-order="${x.orderId}">${esc(x.orderNumber)}</a></span><span class="small muted">${esc(x.statusName || '')}</span>` : ''}${has(x.pendingQuantity) ? `<span class="small" title="${esc(pendTip(x))}">⏳ chờ duyệt → ${U.num(x.pendingQuantity)}</span>` : ''}</th>`).join('')}</tr></thead><tbody>`;
     groups().forEach(g => {
       const price = g.r.listCell.map(c => c.unitPrice).find(v => v != null), closed = st.collapsed.has(g.k);
       const gsum = di => g.rows.reduce((a, x) => a + (Number(st.qty[cellKey(x.ri, di)]) || 0), 0);

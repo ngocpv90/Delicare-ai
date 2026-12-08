@@ -106,6 +106,10 @@ namespace AppDelicare.Services.Implement
                 .ToListAsync();
             var orderIds = orders.Select(o => o.Id).ToList();
             var orderLines = await db.OrderLine.AsNoTracking().Where(l => orderIds.Contains(l.OrderId) && !l.IsDeleted).ToListAsync();
+            // KD-1.4 (D-165 i, ②): mốc chốt lịch tuần (nhãn) + yêu cầu sửa sau chốt đang chờ theo ngày.
+            model.WeekLockAt = WeekLockOf(monday);
+            model.WeekLocked = model.WeekLockAt is { } wl && _clock.Now >= wl;
+            var pendingChange = await PendingChangesAsync(db, orderIds);
             var mealIdsOfLines = orderLines.Where(l => l.ContractMealId != null).Select(l => l.ContractMealId!.Value).Distinct().ToList();
             var mealsById = await db.ContractMeal.AsNoTracking().Where(m => mealIdsOfLines.Contains(m.Id)).ToDictionaryAsync(m => m.Id);
             var shiftNames = await db.Shift.AsNoTracking().Where(s => !s.IsDeleted).ToDictionaryAsync(s => s.Id, s => s.Name);
@@ -137,6 +141,10 @@ namespace AppDelicare.Services.Implement
                     OrderId = order?.Id, OrderNumber = order?.OrderNumber ?? order?.OrderNo, Status = order?.Status, StatusName = order == null ? null : OrderStatus.Label(order.Status),
                     TotalQuantity = order?.TotalQuantity ?? 0m, TotalAmount = order?.TotalAmount ?? 0m,
                 };
+                if (order != null && pendingChange.TryGetValue(order.Id, out var pc))
+                {
+                    (day.PendingQuantity, day.PendingDueAt, day.PendingRequestNo) = pc;
+                }
                 var pending = order == null ? null : await PendingDeviationAsync(order.Id);
                 day.LockReason = order != null && order.Status is not (OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Confirmed)
                         ? string.Format(ConstantHelper.Message.OrderWeekDayLockedStatus, day.OrderNumber, day.StatusName)
