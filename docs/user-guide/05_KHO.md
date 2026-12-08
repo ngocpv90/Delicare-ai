@@ -295,10 +295,20 @@ Chỉ có khi bản cài bật sơ chế (cấu hình **Chỉ đo** hoặc **Đ�
 - **Tắt** (về **Tắt**): màn Sơ chế hôm nay báo "Chưa bật sơ chế", phiếu nhận không còn nút Giao sơ chế, luồng nhận → xuất sản xuất chạy như cũ; phiếu và số đo cũ vẫn giữ trên màn Hao hụt.
 - Chạy thử trên máy UAT: `tools/uat/start-uat.ps1 -PrepMode MEASURE` (hoặc `FULL`, `OFF`).
 
-## 12. Báo cáo Dưới tồn tối thiểu (SCB-1.4b, D-162 j)
-- **Kho › Tồn kho** (`scm-inv-balance`): tick **Chỉ nguyên liệu dưới mức tồn** để xem trên màn; nút **Excel dưới tối thiểu** tải file `Duoi_ton_toi_thieu_yyyy_MM_dd.xlsx` (theo kho đang chọn): xuất được, tối thiểu, **thiếu so tối thiểu**, an toàn, điểm đặt hàng, **gợi ý mua tới mức an toàn**, **NCC ưu tiên**, mức tồn (Dưới tối thiểu / Cần đặt hàng).
-- Ai có nút: người có quyền Xuất màn Tồn kho – Nhân viên kho, Trưởng mua hàng, Mua hàng, Kế toán.
-- **Bot sáng:** bản tin kho 05:30 (mục "Bản tin kho buổi sáng") có khối nguyên liệu dưới tồn tối thiểu – cùng quy tắc với màn.
+## 12. Dưới tồn tối thiểu + đề nghị mua (SCB-1.4b → KHO-2.4, D-164 i)
+**Cách tính (một quy tắc cho mọi nơi – chuông, Việc của tôi, Kho hôm nay, Excel, bản tin kho sáng):**
+- Theo **mã gốc**: nguyên liệu thô + dạng **đã sơ chế** của nó ở Kho, cộng phần **chưa nấu** ở **kho bảo quản**; món / thành phẩm **đã nấu không tính**. Chỉ tính kho trong phạm vi nhà máy của mình.
+- Mức tối thiểu: lấy **Định mức theo kho** (cộng các Kho có định mức); nguyên liệu chưa có định mức theo kho → lấy *Tồn tối thiểu* ở danh mục nguyên liệu. Ví dụ: gà tối thiểu 10 kg, còn 4 kg thô + 3 kg sơ chế ở Kho + 2 kg ở kho bảo quản = 9 kg → **Dưới tối thiểu**.
+- Có **đơn mua đang chờ giao** (Đã duyệt / Đã gửi NCC / Nhận một phần) → hiện **Đã đặt, chờ về** kèm số đơn + ngày giao, không báo nữa, không đếm vào chuông.
+
+**Báo 1 lần:** khi nguyên liệu vừa tụt dưới mức (sau khi ghi sổ xuất kho, và lần quét 05:20 hằng ngày), bot Vận hành gửi **một tin** cho nhóm cấu hình `Inventory:MinStockAlertGroups` (mặc định Nhân viên kho, Mua hàng, Trưởng mua hàng & kho + khối Kinh doanh). Còn dưới mức thì không nhắc lại; nhập hàng rồi lại tụt dưới mức → báo lần mới.
+
+**Xem và tạo đề nghị mua:**
+1. **Kho hôm nay** → ô đầu màn **N dưới tồn tối thiểu · M đã đặt, chờ về** → hộp **Nguyên liệu dưới tồn tối thiểu**: tồn (Kho + kho bảo quản), tối thiểu / tối đa, trạng thái, NCC ưu tiên.
+2. Người có quyền **Thêm Đề nghị mua hàng** (Mua hàng, Trưởng mua hàng & kho) thấy cột **Đề nghị mua**: số điền sẵn = **tối đa − tồn**; chưa có mức tối đa thì ô trống – tự nhập. Tích dòng cần → **Tạo đề nghị mua** → đề nghị **Nháp** (số `MH-…`), vào màn Đề nghị mua hàng để sửa / gửi duyệt. **Không bắt buộc** – Mua hàng vẫn tự đặt như thường.
+3. **Tải Excel** (quyền Xuất Tồn kho) – cũng có ở Tồn kho › nút **Excel dưới tối thiểu**: cột Tồn Kho, Tồn kho bảo quản, Tổng tồn, Tối thiểu, Thiếu so tối thiểu, Tối đa, Gợi ý đề nghị mua, NCC ưu tiên, Trạng thái, Đơn mua chờ về.
+- Tồn kho › tick **Chỉ nguyên liệu dưới mức tồn** vẫn xem theo **từng kho** (mức tồn của kho đó) – dùng để soát từng kho; cảnh báo chung theo mã gốc như trên.
+- **Bot sáng:** bản tin kho 05:30 – khối "Dưới tồn tối thiểu" dùng cùng quy tắc (cột Tồn, Tối thiểu, Kho / Kho + kho bảo quản).
 
 ## 13. Chờ in tem (KHO-2.3, D-164 d) – `scm-label`
 Dùng chung cho **Nhân viên kho** và **Nhân viên kho bảo quản** (cần quyền **In** ở Chờ in tem). Lô **còn tồn** trong kho mình phụ trách mà **chưa in tem** nằm ở đây; lô đã xuất hết không cần in.

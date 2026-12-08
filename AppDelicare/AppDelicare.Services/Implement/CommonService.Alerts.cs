@@ -358,48 +358,15 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>
-        /// Số nguyên liệu dưới tồn tối thiểu (PROPOSED – D-57 p): (1) có chính sách tồn (InventoryPolicie, bản mới nhất mỗi kho × nguyên liệu, MinimumStock,
-        /// không có thì MinStock cũ): Σ AvailableQuantity của kho đó &lt; mức; (2) nguyên liệu KHÔNG có chính sách ở kho nào nhưng có Ingredient.MinimumStock:
-        /// Σ AvailableQuantity mọi kho (thuộc chi nhánh) &lt; mức. Nguyên liệu đã xóa / Inactive không tính.
+        /// KHO-2.4 (D-164 i, thay quy tắc BE-3 p): số nguyên liệu (mã gốc) dưới tồn tối thiểu theo <see cref="MinStockRules"/> – Kho + kho bảo quản chưa nấu;
+        /// nguyên liệu đã có đơn mua chờ về ("Đã đặt, chờ về") không đếm. Phạm vi: bỏ kho thuộc chi nhánh khác.
         /// </summary>
         private async Task<int> CountStockBelowMinAsync(List<Guid>? otherWarehouses)
         {
             var db = _unitOfWork.DbContext;
-            var ingredients = await db.Ingredient.AsNoTracking().Where(i => !i.IsDeleted && (i.Status == null || i.Status != InactiveStatus))
-                .Select(i => new { i.Id, i.MinimumStock }).ToDictionaryAsync(i => i.Id, i => i.MinimumStock);
-            var policies = (await db.InventoryPolicy.AsNoTracking().Where(p => !p.IsDeleted)
-                    .Select(p => new { p.WarehouseId, p.IngredientId, Min = p.MinimumStock ?? p.MinStock, p.CreatedDate }).ToListAsync())
-                .GroupBy(p => (p.WarehouseId, p.IngredientId)).Select(g => g.OrderByDescending(p => p.CreatedDate).First()).ToList();
-            var balanceQuery = db.InventoryBalance.AsNoTracking().Where(b => !b.IsDeleted);
-            if (otherWarehouses != null)
-            {
-                balanceQuery = balanceQuery.Where(b => !otherWarehouses.Contains(b.WarehouseId));
-            }
-            var balances = (await balanceQuery.GroupBy(b => new { b.WarehouseId, b.IngredientId })
-                    .Select(g => new { g.Key.WarehouseId, g.Key.IngredientId, Quantity = g.Sum(b => b.AvailableQuantity) }).ToListAsync())
-                .ToDictionary(b => (b.WarehouseId, b.IngredientId), b => b.Quantity);
-            var below = new HashSet<Guid>();
-            foreach (var p in policies.Where(p => p.Min != null && ingredients.ContainsKey(p.IngredientId)))
-            {
-                if (otherWarehouses != null && otherWarehouses.Contains(p.WarehouseId))
-                {
-                    continue;
-                }
-                if (balances.GetValueOrDefault((p.WarehouseId, p.IngredientId)) < p.Min)
-                {
-                    below.Add(p.IngredientId);
-                }
-            }
-            var withPolicy = policies.Select(p => p.IngredientId).ToHashSet();
-            var totals = balances.GroupBy(b => b.Key.IngredientId).ToDictionary(g => g.Key, g => g.Sum(x => x.Value));
-            foreach (var (id, min) in ingredients)
-            {
-                if (min != null && !withPolicy.Contains(id) && totals.GetValueOrDefault(id) < min)
-                {
-                    below.Add(id);
-                }
-            }
-            return below.Count;
+            List<Guid>? allowed = otherWarehouses == null ? null
+                : await db.Warehouse.AsNoTracking().Where(w => !w.IsDeleted && !otherWarehouses.Contains(w.Id)).Select(w => w.Id).ToListAsync();
+            return (await MinStockRules.LoadAsync(db, allowed)).Count(x => !x.Ordered);
         }
 
         /// <summary>

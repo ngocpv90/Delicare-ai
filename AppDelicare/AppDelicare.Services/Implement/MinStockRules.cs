@@ -1,0 +1,166 @@
+using AppDelicare.Data.Connection;
+using AppDelicare.Model.Helper;
+using AppDelicare.Model.Model;
+using AppDelicare.Services.Implement.Messaging;
+using AppDelicare.Services.Interface;
+using Microsoft.EntityFrameworkCore;
+
+namespace AppDelicare.Services.Implement
+{
+    /// <summary>
+    /// KHO-2.4 (D-164 i, thay quy tắc chuông BE-3 p): <b>một hàm</b> "tồn so mức" dùng chung cho chuông (CommonService.GetAlerts / Bảng điều hành), Việc của tôi,
+    /// đầu màn Kho hôm nay, báo cáo Excel Dưới tồn tối thiểu, công cụ agent <c>get_ton_kho</c> (bản tin kho sáng) và tin báo 1 lần.
+    /// <list type="bullet">
+    /// <item>Gom theo <b>mã gốc</b>: nguyên liệu đã sơ chế (<c>SourceIngredientId</c>) cộng vào mã thô; <b>COOKED</b> (thành phẩm đã nấu) không tính.</item>
+    /// <item>Tồn = khả dụng ở Kho (mọi kho không phải kho bảo quản) + khả dụng chưa nấu ở kho bảo quản (<c>WarehouseType = KITCHEN</c>) – trong phạm vi kho người xem.</item>
+    /// <item>Mức: có <c>InventoryPolicie</c> (bản mới nhất mỗi kho) của mã gốc ở Kho trong phạm vi → tối thiểu = Σ MinimumStock (MinStock cũ), tối đa = Σ MaximumStock
+    /// (MaxStock cũ, thiếu ở kho nào → không có tối đa); không có → <c>Ingredient.MinimumStock</c>, không có tối đa. PROPOSED – BA/PO CONFIRM (cộng mức nhiều Kho).</item>
+    /// <item>Dưới mức: tồn &lt; tối thiểu. Có đơn mua đang chờ giao (Đã duyệt / Đã gửi NCC / Nhận một phần) chứa mã gốc hoặc dạng sơ chế → "Đã đặt, chờ về", không báo.</item>
+    /// <item>Đơn vị: dạng sơ chế cộng thẳng theo đơn vị cơ bản của mã gốc (PROPOSED – cùng đơn vị kg / bó…).</item>
+    /// </list>
+    /// </summary>
+    public static class MinStockRules
+    {
+        public const string StatusBelow = "Dưới tối thiểu";
+        public const string StatusOrdered = "Đã đặt, chờ về";
+        private const string Cooked = "COOKED";
+        private const string Inactive = "Inactive";
+        private const string ReceiptType = "RECEIPT";
+
+        /// <param name="allowed">Kho trong phạm vi (WarehouseScope); null = mọi kho.</param>
+        /// <param name="onlyBelow">Chỉ trả dòng dưới tối thiểu.</param>
+        public static async Task<List<MinStockItemModel>> LoadAsync(DatabaseContext db, IReadOnlyCollection<Guid>? allowed, bool onlyBelow = true)
+        {
+            var ings = await db.Ingredient.AsNoTracking().Where(i => !i.IsDeleted)
+                .Select(i => new { i.Id, i.Code, i.Name, i.ProcessState, i.SourceIngredientId, i.MinimumStock, i.BaseUnitId, i.Status }).ToDictionaryAsync(i => i.Id);
+            Guid RootOf(Guid id)
+            {
+                Guid cur = id;
+                for (int k = 0; k < 5 && ings.TryGetValue(cur, out var x) && x.SourceIngredientId is { } s && s != cur && ings.ContainsKey(s); k++) cur = s;
+                return cur;
+            }
+            var roots = ings.Values.Where(i => !string.Equals(i.ProcessState, Cooked, StringComparison.OrdinalIgnoreCase)).ToDictionary(i => i.Id, i => RootOf(i.Id));
+
+            var whs = await db.Warehouse.AsNoTracking().Where(w => !w.IsDeleted).Select(w => new { w.Id, w.WarehouseType }).ToListAsync();
+            var inScope = whs.Where(w => allowed == null || allowed.Contains(w.Id)).ToList();
+            var kitchen = inScope.Where(w => string.Equals(w.WarehouseType, WarehouseTodayService.KitchenStoreType, StringComparison.OrdinalIgnoreCase)).Select(w => w.Id).ToHashSet();
+            var scopeIds = inScope.Select(w => w.Id).ToList();
+            var mainIds = scopeIds.Where(id => !kitchen.Contains(id)).ToHashSet();
+
+            var balances = await db.InventoryBalance.AsNoTracking().Where(b => !b.IsDeleted && scopeIds.Contains(b.WarehouseId))
+                .GroupBy(b => new { b.WarehouseId, b.IngredientId }).Select(g => new { g.Key.WarehouseId, g.Key.IngredientId, Qty = g.Sum(b => b.AvailableQuantity) }).ToListAsync();
+            var main = new Dictionary<Guid, decimal>();
+            var kit = new Dictionary<Guid, decimal>();
+            foreach (var b in balances)
+            {
+                if (!roots.TryGetValue(b.IngredientId, out var root)) continue; // đã nấu / nguyên liệu đã xóa
+                var bucket = kitchen.Contains(b.WarehouseId) ? kit : main;
+                bucket[root] = bucket.GetValueOrDefault(root) + b.Qty;
+            }
+
+            var policies = (await db.InventoryPolicy.AsNoTracking().Where(p => !p.IsDeleted)
+                    .Select(p => new { p.WarehouseId, p.IngredientId, Min = p.MinimumStock ?? p.MinStock, Max = p.MaximumStock ?? p.MaxStock, p.CreatedDate }).ToListAsync())
+                .Where(p => mainIds.Contains(p.WarehouseId))
+                .GroupBy(p => (p.WarehouseId, p.IngredientId)).Select(g => g.OrderByDescending(p => p.CreatedDate).First())
+                .Where(p => p.Min != null).GroupBy(p => p.IngredientId).ToDictionary(g => g.Key, g => g.ToList());
+
+            var list = new List<MinStockItemModel>();
+            foreach (var root in roots.Values.Distinct())
+            {
+                var ing = ings[root];
+                if (string.Equals(ing.Status, Inactive, StringComparison.OrdinalIgnoreCase)) continue;
+                decimal? min; decimal? max;
+                if (policies.TryGetValue(root, out var ps))
+                {
+                    min = ps.Sum(p => p.Min!.Value);
+                    max = ps.All(p => p.Max != null) ? ps.Sum(p => p.Max!.Value) : null;
+                }
+                else
+                {
+                    min = ing.MinimumStock; max = null;
+                }
+                if (min is not > 0m) continue;
+                decimal m = main.GetValueOrDefault(root), k = kit.GetValueOrDefault(root), q = m + k;
+                bool below = q < min.Value;
+                if (onlyBelow && !below) continue;
+                list.Add(new MinStockItemModel
+                {
+                    IngredientId = root, IngredientCode = ing.Code, IngredientName = ing.Name, UnitId = ing.BaseUnitId,
+                    MainQuantity = m, KitchenQuantity = k, Quantity = q, MinimumStock = min.Value, MaximumStock = max, BelowMin = below,
+                    SuggestedQuantity = max != null && max.Value > q ? max.Value - q : null,
+                });
+            }
+            if (list.Count == 0) return list;
+
+            // Đơn mua đang chờ giao của mã gốc / dạng sơ chế.
+            var ids = list.Select(x => x.IngredientId).ToHashSet();
+            var variants = roots.Where(r => ids.Contains(r.Value)).Select(r => r.Key).ToList();
+            var receivable = PurchaseOrderStatus.Receivable.ToList();
+            var open = await (from l in db.PurchaseOrderLine.AsNoTracking()
+                              join p in db.PurchaseOrder.AsNoTracking() on l.PurchaseOrderId equals p.Id
+                              where !l.IsDeleted && !p.IsDeleted && p.Status != null && receivable.Contains(p.Status) && variants.Contains(l.IngredientId)
+                              select new { l.IngredientId, No = p.PurchaseOrderNumber ?? p.PONo, Expected = p.ExpectedDeliveryDate ?? p.ExpectedDate }).ToListAsync();
+            var openByRoot = open.GroupBy(o => roots[o.IngredientId]).ToDictionary(g => g.Key, g => g.OrderBy(o => o.Expected).ToList());
+            var unitIds = list.Where(x => x.UnitId != null).Select(x => x.UnitId!.Value).Distinct().ToList();
+            var units = await db.UnitMeasure.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name ?? u.Code);
+            var preferred = (await (from sm in db.SupplierMaterial.AsNoTracking()
+                                    join s in db.Supplier.AsNoTracking() on sm.SupplierId equals s.Id
+                                    where !sm.IsDeleted && ids.Contains(sm.IngredientId) && (sm.Status == null || sm.Status == "Active")
+                                    select new { sm.IngredientId, sm.IsPreferred, sm.UnitPrice, s.Name }).ToListAsync())
+                .GroupBy(x => x.IngredientId).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.IsPreferred).ThenBy(x => x.UnitPrice ?? decimal.MaxValue).First().Name);
+            foreach (var x in list)
+            {
+                x.UnitName = x.UnitId is { } u ? units.GetValueOrDefault(u) : null;
+                x.PreferredSupplierName = preferred.GetValueOrDefault(x.IngredientId);
+                if (openByRoot.TryGetValue(x.IngredientId, out var po))
+                {
+                    x.Ordered = true;
+                    x.OrderedDetail = string.Join(" · ", po.Select(o => o.Expected != null ? $"{o.No} (giao {o.Expected:dd/MM})" : o.No).Distinct().Take(3));
+                }
+                x.StatusText = !x.BelowMin ? null : x.Ordered ? StatusOrdered : StatusBelow;
+            }
+            list = [.. list.OrderBy(x => x.Ordered).ThenBy(x => x.Quantity / x.MinimumStock).ThenBy(x => x.IngredientName)];
+            int i = 0;
+            list.ForEach(x => x.STT = ++i);
+            return list;
+        }
+
+        /// <summary>
+        /// Báo <b>1 lần khi vừa chạm ngưỡng</b> (D-164 i): mỗi mã gốc dưới tối thiểu, chưa có đơn mua chờ giao → tin bot Vận hành cho nhóm <c>Inventory:MinStockAlertGroups</c>.
+        /// Khóa chống trùng = mã gốc + lần nhập kho (RECEIPT) gần nhất của mã gốc / dạng sơ chế: còn dưới mức thì không báo lại; nhập hàng rồi lại tụt dưới mức → báo lần mới.
+        /// Không thêm bảng / cột (khóa nằm ở OutboundMessage sẵn có). Gọi sau ghi sổ xuất kho và bằng job hằng ngày; chạy lại không gửi trùng. Trả số mã gốc đã báo.
+        /// </summary>
+        public static async Task<int> NotifyNewAsync(DatabaseContext db, INotificationService notifications, IReadOnlyCollection<string> groups, CancellationToken ct = default)
+        {
+            var items = (await LoadAsync(db, null)).Where(x => !x.Ordered).ToList();
+            if (items.Count == 0 || groups.Count == 0) return 0;
+            var users = await RecipientResolver.UsersInGroupsAsync(db, groups, ct);
+            if (users.Count == 0) return 0;
+            var ids = items.Select(x => x.IngredientId).ToHashSet();
+            var ings = await db.Ingredient.AsNoTracking().Where(i => !i.IsDeleted).Select(i => new { i.Id, i.SourceIngredientId }).ToListAsync(ct);
+            var variantRoot = ings.ToDictionary(i => i.Id, i => i.SourceIngredientId is { } s && ids.Contains(s) ? s : i.Id);
+            var variants = variantRoot.Where(v => ids.Contains(v.Value)).Select(v => v.Key).ToList();
+            var lastReceipt = (await db.InventoryTransaction.AsNoTracking().Where(t => t.TransactionType == ReceiptType && t.QuantityIn > 0 && variants.Contains(t.IngredientId))
+                    .GroupBy(t => t.IngredientId).Select(g => new { g.Key, Last = g.Max(t => t.TransactionDate) }).ToListAsync(ct))
+                .GroupBy(x => variantRoot[x.Key]).ToDictionary(g => g.Key, g => g.Max(x => x.Last));
+            int sent = 0;
+            foreach (var x in items)
+            {
+                string episode = lastReceipt.TryGetValue(x.IngredientId, out var at) ? at.ToString("yyyyMMddHHmmss") : "0";
+                int n = await BusinessNotifier.SafeEnqueueAsync(notifications, new NotificationRequest
+                {
+                    Template = NotificationCatalog.ManualText, UserIds = users, BotCode = MessagingCode.BotVanHanh,
+                    Data = new
+                    {
+                        text = $"⚠️ {x.IngredientName} dưới tồn tối thiểu: còn {x.Quantity:0.###} {x.UnitName} (Kho {x.MainQuantity:0.###} + kho bảo quản {x.KitchenQuantity:0.###}) / tối thiểu {x.MinimumStock:0.###}."
+                            + (x.SuggestedQuantity is { } s ? $" Gợi ý đề nghị mua {s:0.###} {x.UnitName}." : string.Empty),
+                    },
+                    IdempotencyKey = $"MINSTOCK:{x.IngredientId:N}:{episode}",
+                    CorrelationId = $"minstock:{x.IngredientId:N}",
+                });
+                if (n > 0) sent++;
+            }
+            return sent;
+        }
+    }
+}

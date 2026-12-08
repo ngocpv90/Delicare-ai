@@ -21,7 +21,7 @@ namespace AppDelicare.Services.Implement
 {
     public partial class MaterialIssueService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
         , IAuditChangeService auditChangeService, IInventoryLedgerService inventoryLedgerService, IDocumentNumberService documentNumberService
-        , IClock clock, IOptions<BusinessRulesOptions> rules) : IMaterialIssueService
+        , IClock clock, IOptions<BusinessRulesOptions> rules, INotificationService notifications) : IMaterialIssueService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IDapperRepository _dapperRepository = dapperRepository;
@@ -31,6 +31,7 @@ namespace AppDelicare.Services.Implement
         private readonly IDocumentNumberService _documentNumberService = documentNumberService;
         private readonly IClock _clock = clock;
         private readonly BusinessRulesOptions _rules = rules.Value;
+        private readonly INotificationService _notifications = notifications;
 
         public async Task<IResults<MaterialIssueViewModel>> GetAll(MaterialIssueSearchRequest request)
         {
@@ -560,6 +561,7 @@ namespace AppDelicare.Services.Implement
                     await ReservationRules.ReallocateAsync(db, consumed, today);
                 }
                 _unitOfWork.CommitTransaction();
+                await NotifyMinStockAsync();
                 var posted = await DetailAsync(issue.Id);
                 // LOT-TAG-1 (D-152 e): không chặn ghi sổ – báo dòng chưa quét tem (thống kê ở MaterialIssue/GetLotScanStats).
                 int unconfirmed = lines.Count(l => l.MaterialLotId != null && !LotScanTags.IsConfirmed(l.Note));
@@ -716,6 +718,19 @@ namespace AppDelicare.Services.Implement
                 },
                 ListTransaction = [.. txns.OrderBy(t => t.CreatedDate)],
             };
+        }
+
+        /// <summary>KHO-2.4 (D-164 i): sau ghi sổ xuất – nguyên liệu vừa tụt dưới tối thiểu được báo 1 lần (MinStockRules, chống trùng). Lỗi gửi tin không làm hỏng phiếu đã ghi.</summary>
+        private async Task NotifyMinStockAsync()
+        {
+            try
+            {
+                await MinStockRules.NotifyNewAsync(_unitOfWork.DbContext, _notifications, _rules.Inventory.MinStockAlertGroups);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "[MaterialIssueService] NotifyMinStock");
+            }
         }
     }
 }

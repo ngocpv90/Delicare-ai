@@ -20,7 +20,8 @@ using Microsoft.Extensions.Options;
 namespace AppDelicare.Services.Implement
 {
     public partial class InventoryBalanceService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
-        , IAuditChangeService auditChangeService, IInventoryLedgerService inventoryLedgerService, IClock clock, IOptions<BusinessRulesOptions> rules) : IInventoryBalanceService
+        , IAuditChangeService auditChangeService, IInventoryLedgerService inventoryLedgerService, IClock clock, IOptions<BusinessRulesOptions> rules
+        , AppDelicare.Data.Share.ICurrentActor currentActor, IPermissionService permissionService) : IInventoryBalanceService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IDapperRepository _dapperRepository = dapperRepository;
@@ -28,6 +29,8 @@ namespace AppDelicare.Services.Implement
         private readonly IAuditChangeService _auditChangeService = auditChangeService;
         private readonly IInventoryLedgerService _inventoryLedgerService = inventoryLedgerService;
         private readonly IClock _clock = clock;
+        private readonly AppDelicare.Data.Share.ICurrentActor _currentActor = currentActor;
+        private readonly IPermissionService _permissionService = permissionService;
         private readonly BusinessRulesOptions _rules = rules.Value;
 
         public async Task<IResults<InventoryBalanceViewModel>> GetAll(InventoryBalanceSearchRequest request)

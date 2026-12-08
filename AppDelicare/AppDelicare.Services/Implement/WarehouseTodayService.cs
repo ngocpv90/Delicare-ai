@@ -21,7 +21,7 @@ namespace AppDelicare.Services.Implement
     /// </summary>
     public class WarehouseTodayService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissionService, IClock clock,
         IOptions<BusinessRulesOptions> rules, IReceivingService receiving, IPrepOrderService prep, IMaterialIssueService issues,
-        ISupplierReturnService returns, ICommonService common, IMaterialLotService lots) : IWarehouseTodayService
+        ISupplierReturnService returns, IMaterialLotService lots) : IWarehouseTodayService
     {
         public const string StageReceive = "RECEIVE", StagePrep = "PREP", StageIssue = "ISSUE", StageReturn = "RETURN", StageEnd = "END";
         public const int QuickCountSize = 12;
@@ -76,10 +76,12 @@ namespace AppDelicare.Services.Implement
                 model.WarehouseId = warehouseId != null && mainIds.Contains(warehouseId.Value) ? warehouseId : model.ListWarehouse.FirstOrDefault()?.Id;
 
                 // Đầu màn (chỉ xem).
-                var alerts = (await common.GetAlerts(null)).ListData ?? [];
-                var low = alerts.FirstOrDefault(a => a.Code == CommonService.AlertCode.StockBelowMin);
-                model.BelowMinCount = low?.Count ?? 0;
-                model.BelowMinDetail = low?.Detail;
+                // KHO-2.4 (D-164 i): dưới tồn tối thiểu theo mã gốc (Kho + kho bảo quản chưa nấu) – cùng hàm với chuông / báo cáo; có PO chờ về tách riêng.
+                var low = await MinStockRules.LoadAsync(db, allowed);
+                var lowOpen = low.Where(x => !x.Ordered).ToList();
+                model.BelowMinCount = lowOpen.Count;
+                model.BelowMinOrderedCount = low.Count - lowOpen.Count;
+                model.BelowMinDetail = lowOpen.Count == 0 ? null : string.Join(" · ", lowOpen.Take(3).Select(x => x.IngredientName));
                 DateTime today = clock.Today, tomorrow = today.AddDays(1);
                 var receivable = PurchaseOrderStatus.Receivable.ToList();
                 var waiting = await db.PurchaseOrder.AsNoTracking()

@@ -146,6 +146,19 @@ namespace AppDelicare.Services.Implement.Agent
                 RunAsync = async (ctx, args) =>
                 {
                     var svc = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<IInventoryBalanceService>(ctx.Services);
+                    if (Bool(args, "duoi_toi_thieu") == true)
+                    {
+                        // KHO-2.4 (D-164 i): cùng hàm với chuông / Kho hôm nay – theo mã gốc (Kho + kho bảo quản chưa nấu), có PO chờ về thì ghi "Đã đặt, chờ về".
+                        var low = (await svc.GetBelowMin()).Data?.ListItem ?? [];
+                        string? kw = Str(args, "tu_khoa");
+                        if (!string.IsNullOrWhiteSpace(kw)) low = [.. low.Where(x => (x.IngredientName ?? "").Contains(kw, StringComparison.OrdinalIgnoreCase) || (x.IngredientCode ?? "").Contains(kw, StringComparison.OrdinalIgnoreCase))];
+                        int lmax = MaxRows(ctx);
+                        return new
+                        {
+                            total = low.Count, truncated = low.Count > lmax,
+                            items = low.Take(lmax).Select(x => new { kho = x.KitchenQuantity > 0 ? "Kho + kho bảo quản" : "Kho", ma = x.IngredientCode, ten = x.IngredientName, dvt = x.UnitName, ton = x.Quantity, kha_dung = x.Quantity, toi_thieu = x.MinimumStock, trang_thai = x.StatusText }),
+                        };
+                    }
                     var r = await svc.GetSummary(new AppDelicare.Model.Request.Custom.InventorySummaryRequest { SearchText = Str(args, "tu_khoa"), BelowMin = Bool(args, "duoi_toi_thieu") });
                     int max = MaxRows(ctx);
                     var list = (r.ListData ?? []).ToList();

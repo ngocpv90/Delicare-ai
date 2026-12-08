@@ -16,6 +16,8 @@ namespace AppDelicare.Model.Model
         // ---- đầu màn (chỉ xem)
         public int BelowMinCount { get; set; }
         public string? BelowMinDetail { get; set; }
+        /// <summary>KHO-2.4: dưới tối thiểu nhưng đã có đơn mua chờ về ("Đã đặt, chờ về").</summary>
+        public int BelowMinOrderedCount { get; set; }
         /// <summary>Đơn mua đã gửi NCC, hẹn giao sau hôm nay (đã đặt, chờ về).</summary>
         public int OrderedWaitingCount { get; set; }
         public string? OrderedWaitingDetail { get; set; }
