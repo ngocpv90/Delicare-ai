@@ -162,6 +162,79 @@ namespace AppDelicare.Tests.Sales
             m.GetProperty("pointsWithOrder").GetInt32().Should().Be(1);
         }
 
+        /// <summary>KD-1.3 (D-165 d): phiếu báo suất ngày mai – tin đúng số / món, khách không có số không vào loạt, ghi đã báo (người, giờ, kênh), thẻ việc biến mất.</summary>
+        [Fact]
+        public async Task Portion_notice_text_batch_copy_and_marks_sent()
+        {
+            using var factory = new InMemoryApiFactory();
+            factory.Clock.FixedNow = Today.AddHours(10);
+            Guid kd1 = await UserAsync(factory, "#/hr-my", "#/crm-order"), kd2 = await UserAsync(factory, "#/hr-my", "#/crm-order");
+            var c1 = await CustomerAsync(factory, "KD13A", kd1);
+            var c2 = await CustomerAsync(factory, "KD13B", kd1);
+            var c3 = await CustomerAsync(factory, "KD13C", kd2);
+            Guid menu = Guid.NewGuid(), o1 = Guid.NewGuid(), o2 = Guid.NewGuid(), o3 = Guid.NewGuid();
+            await factory.SeedAsync(db =>
+            {
+                Guid ga = Guid.NewGuid(), canh = Guid.NewGuid();
+                db.Dish.AddRange(new Dish { Id = ga, Code = "KD13-GA", Name = "Gà kho gừng" }, new Dish { Id = canh, Code = "KD13-CANH", Name = "Canh bí" });
+                db.Menu.Add(new Model.Entity.Menu { Id = menu, Code = "NU-KD13", Name = "TĐ KD13", VersionNo = 1, Status = "Published", MenuType = "COMMON", EffectiveFrom = Day.AddDays(-1), EffectiveTo = Day.AddDays(5) });
+                db.MenuLine.Add(new MenuLine { Id = Guid.NewGuid(), MenuId = menu, DishId = ga, MealType = "TRUA", SequenceNo = 1, DayOfWeek = 3, SortOrder = 1, PortionQty = 1 });
+                db.MenuLine.Add(new MenuLine { Id = Guid.NewGuid(), MenuId = menu, DishId = canh, MealType = "TRUA", SequenceNo = 1, DayOfWeek = 3, SortOrder = 2, PortionQty = 1 });
+                db.Order.Add(new Order { Id = o1, CustomerId = c1.Id, DeliveryLocationId = c1.LocA, OrderNumber = "DH-KD13-1", OrderDate = Today, MealDate = Day, DeliveryDate = Day, Status = OrderStatus.Confirmed, TotalQuantity = 50 });
+                db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = o1, MealType = "TRUA", ContractMealId = c1.Meal, MenuId = menu, MenuOptionNo = 1, Quantity = 50 });
+                db.Order.Add(new Order { Id = o2, CustomerId = c1.Id, DeliveryLocationId = c1.LocB, OrderNumber = "DH-KD13-2", OrderDate = Today, MealDate = Day, DeliveryDate = Day, Status = OrderStatus.Draft, TotalQuantity = 1230 });
+                db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = o2, MealType = "TRUA", ContractMealId = c1.Meal, MenuId = menu, MenuOptionNo = 1, Quantity = 1230 });
+                Guid o1b = Guid.NewGuid(); // đơn phát sinh cùng điểm A → gộp một dòng
+                db.Order.Add(new Order { Id = o1b, CustomerId = c1.Id, DeliveryLocationId = c1.LocA, OrderNumber = "DH-KD13-1B", OrderDate = Today, MealDate = Day, DeliveryDate = Day, Status = OrderStatus.Confirmed, TotalQuantity = 10, Note = "[PHAT_SINH:EVENT]" });
+                db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = o1b, MealType = "TRUA", ContractMealId = c1.Meal, MenuId = menu, MenuOptionNo = 1, Quantity = 10 });
+                db.Order.Add(new Order { Id = o3, CustomerId = c3.Id, DeliveryLocationId = c3.LocA, OrderNumber = "DH-KD13-3", OrderDate = Today, MealDate = Day, DeliveryDate = Day, Status = OrderStatus.Confirmed, TotalQuantity = 20 });
+                db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = o3, MealType = "TRUA", ContractMealId = c3.Meal, MenuId = menu, MenuOptionNo = 1, Quantity = 20 });
+                return Task.CompletedTask;
+            });
+
+            using var u1 = factory.CreateAuthorizedClient(kd1);
+            var card = Tasks((await u1.GetResultAsync("/api/MyTask/GetMine")).Ok()).Single(t => t.GetProperty("kind").GetString() == "PORTION_NOTICE");
+            card.GetProperty("title").GetString().Should().Be("Báo suất ngày mai cho 1 khách", "KD13B chưa có số – không vào loạt; KD13C của KD khác");
+            card.GetProperty("actionApi").GetString().Should().Be("Order/MarkNoticeSent");
+            card.GetProperty("customerId").GetGuid().Should().Be(c1.Id);
+
+            var notice = (await u1.GetResultAsync($"/api/Order/GetNotice?MealDate={Day:yyyy-MM-dd}&Mine=true")).Ok();
+            var list = notice.GetProperty("listCustomer").EnumerateArray().ToList();
+            list.Select(c => c.GetProperty("customerId").GetGuid()).Should().BeEquivalentTo([c1.Id, c2.Id], "chỉ khách mình phụ trách");
+            var a = list.Single(c => c.GetProperty("customerId").GetGuid() == c1.Id);
+            a.GetProperty("total").GetDecimal().Should().Be(1290);
+            a.GetProperty("confirmed").GetBoolean().Should().BeFalse("còn đơn Nháp");
+            string text = a.GetProperty("text").GetString()!;
+            text.Should().Contain("DELI-CARE – Báo suất ăn Thứ Tư 09/12/2026").And.Contain("Khách: KD13A")
+                .And.Contain("• Xưởng A KD13A – Trưa: 60 suất").And.Contain("• Xưởng B KD13A – Trưa: 1.230 suất").And.Contain("Tổng: 1.290 suất")
+                .And.Contain("Thực đơn trưa: Gà kho gừng, Canh bí").And.Contain("báo lại trước 20:00 hôm nay");
+            var b = list.Single(c => c.GetProperty("customerId").GetGuid() == c2.Id);
+            b.GetProperty("hasNumber").GetBoolean().Should().BeFalse();
+            b.GetProperty("text").ValueKind.Should().Be(JsonValueKind.Null);
+
+            // Sao chép cả loạt → ghi đã báo; khách chưa có số bị bỏ qua; kênh sai bị chặn.
+            (await LegacyResult.ReadAsync(await u1.PostAsJsonAsync("/api/Order/MarkNoticeSent", new { mealDate = Day, listCustomerId = new[] { c1.Id }, channel = "FAX" }))).Fail("Kênh báo khách không hợp lệ");
+            var sent = (await LegacyResult.ReadAsync(await u1.PostAsJsonAsync("/api/Order/MarkNoticeSent", new { mealDate = Day, listCustomerId = new[] { c1.Id, c2.Id } }))).Ok();
+            sent.GetProperty("customerCount").GetInt32().Should().Be(1);
+            sent.GetProperty("orderCount").GetInt32().Should().Be(3);
+            sent.GetProperty("listSkipped").EnumerateArray().Single().GetString().Should().Contain("KD13B");
+            (await factory.QueryAsync(db => db.IntegrationLog.Where(l => l.OperationCode == "PORTION_NOTICE_SENT").Select(l => l.CreatedBy).ToListAsync())).Should().HaveCount(3).And.OnlyContain(x => x == kd1);
+
+            factory.Clock.FixedNow = Today.AddHours(10).AddMinutes(5);
+            var again = (await u1.GetResultAsync($"/api/Order/GetNotice?MealDate={Day:yyyy-MM-dd}&Mine=true")).Ok();
+            again.GetProperty("sentCount").GetInt32().Should().Be(1);
+            var a2 = again.GetProperty("listCustomer").EnumerateArray().Single(c => c.GetProperty("customerId").GetGuid() == c1.Id);
+            a2.GetProperty("noticeAt").GetDateTime().Should().Be(Today.AddHours(10));
+            a2.GetProperty("noticeChannelName").GetString().Should().Be("Zalo");
+            a2.GetProperty("noticeByName").GetString().Should().NotBeNullOrEmpty();
+            Tasks((await u1.GetResultAsync("/api/MyTask/GetMine")).Ok()).Should().NotContain(t => t.GetProperty("kind").GetString() == "PORTION_NOTICE", "đã báo hết");
+
+            // Sau giờ chốt không còn thẻ báo suất.
+            factory.Clock.FixedNow = Today.AddHours(20).AddMinutes(1);
+            using var u2 = factory.CreateAuthorizedClient(kd2);
+            Tasks((await u2.GetResultAsync("/api/MyTask/GetMine")).Ok()).Should().NotContain(t => t.GetProperty("kind").GetString() == "PORTION_NOTICE");
+        }
+
         [Fact]
         public async Task Purchase_sees_approved_po_to_send_and_others_do_not()
         {

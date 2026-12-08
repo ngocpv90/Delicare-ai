@@ -103,6 +103,27 @@ namespace AppDelicare.Services.Implement
                     }
                 }
             }
+            // KD-1.3 (D-165 d): báo suất ngày mai – khách mình có số mà chưa báo, trước giờ chốt; sao chép cả loạt / từng khách rồi ghi đã báo.
+            if (board.Now < board.CutoffAt && mine.Count > 0)
+            {
+                var notice = (await orderService.GetNotice(new OrderNoticeRequest { MealDate = board.MealDate })).Data;
+                var todo = (notice?.ListCustomer ?? []).Where(c => c.UserAssignId == me && c.HasNumber && c.NoticeAt == null).ToList();
+                if (todo.Count > 0)
+                {
+                    var t = New(SourceSales, "PORTION_NOTICE", $"Báo suất ngày mai cho {todo.Count} khách", MyTaskUrgency.Normal);
+                    t.Description = "Sao chép tin rồi dán vào Zalo nhóm của từng khách: " + string.Join(", ", todo.Select(c => c.CustomerName).Take(5)) + (todo.Count > 5 ? "…" : string.Empty);
+                    t.DueAt = board.CutoffAt; t.ObjectType = "CUSTOMER";
+                    t.ActionCode = "NOTICE"; t.ActionLabel = $"Sao chép cả {todo.Count}"; t.ActionApi = "Order/MarkNoticeSent"; t.ActionParams["MealDate"] = board.MealDate.ToString("yyyy-MM-dd");
+                    t.ActionParams["ListCustomerId"] = string.Join(",", todo.Select(c => c.CustomerId));
+                    t.Link = $"#/crm-order?date={board.MealDate:yyyy-MM-dd}";
+                    t.CanAct = true;
+                    if (todo.Count == 1)
+                    {
+                        t.CustomerId = todo[0].CustomerId; t.CustomerName = todo[0].CustomerName;
+                    }
+                    board.ListTask.Add(t);
+                }
+            }
             // Đề xuất khách gửi qua bot (xác nhận / đổi số) chờ KD duyệt – chỉ khách mình phụ trách.
             var open = await db.ApprovalRequest.AsNoTracking()
                 .Where(a => !a.IsDeleted && a.BusinessType == AgentCommandService.BusinessType && (a.RequestStatus == "Pending" || a.RequestStatus == "InProgress") && a.PayloadJson != null && a.PayloadJson.Contains("propose_portion_confirm"))

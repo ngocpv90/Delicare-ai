@@ -56,5 +56,8 @@ namespace AppDelicare.Services.Interface
         /// <summary>UI-6.15 (D-96): đơn hàng theo ngày + thêm đơn phát sinh.</summary>
         public Task<IResult<AppDelicare.Model.Model.OrderDayModel>> GetDay(AppDelicare.Model.Model.OrderDayRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderDetailModel>> CreateExtra(AppDelicare.Model.Model.OrderExtraRequest request);
+        /// <summary>KD-1.3 (D-165 d): phiếu báo suất ngày mai theo khách + ghi đã báo.</summary>
+        public Task<IResult<AppDelicare.Model.Model.OrderNoticeModel>> GetNotice(AppDelicare.Model.Model.OrderNoticeRequest request);
+        public Task<IResult<AppDelicare.Model.Model.OrderNoticeSentModel>> MarkNoticeSent(AppDelicare.Model.Model.OrderNoticeSentRequest request);
     }
 }
