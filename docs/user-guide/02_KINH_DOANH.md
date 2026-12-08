@@ -73,6 +73,15 @@ Mặc định nhóm KD **không có quyền duyệt** (lệch suất, sửa đơ
 
 **Giờ chốt:** đơn cho ngày ăn D phải xong trước **20:00 ngày D-1**.
 
+### 3.1 Việc của tôi – trang đầu của Kinh doanh (KD-1.5, D-165 c)
+Mở **Việc của tôi** là thấy việc cần làm, làm xong ngay trên thẻ, không phải chuyển màn:
+- **Đầu trang:** tiêu đề *Còn N việc trước 20:00* (sau 20:00: *Đã chốt 20:00 · N việc theo dõi*; từ 00:00 ngày ăn: *Suất ngày … đã khóa*), số suất ngày mai của khách mình phụ trách, vòng đếm ngược tới giờ chốt; 3 thanh tiến độ **Điểm giao có số · Đã báo khách · Đã xác nhận**.
+- **Khách vừa gọi / nhắn?** – gõ tên khách → bảng nhanh: suất ngày mai, đã báo khách chưa, phản ánh đang mở, hợp đồng đến ngày nào; nút **Khách đổi số suất** (ô − / + từng điểm giao × bữa: trước 20:00 lưu thẳng; sau 20:00 chọn lý do → gửi Trưởng phòng KD / COO duyệt, hạn 23:59; từ 00:00 ngày ăn không sửa được), **Khách phản ánh** (khi tài khoản có quyền Thêm phản ánh), **Tin báo suất**, **Mở hồ sơ khách đầy đủ**.
+- **CẦN LÀM:** thẻ theo độ gấp – *Duyệt yêu cầu khách gửi qua bot* (Từ chối / Duyệt), *Đơn chưa xác nhận* (Khách xác nhận), *Báo suất ngày mai cho N khách* (**Sao chép cả N** → dán vào Zalo nhóm từng khách, hệ thống ghi Đã báo; **Từng khách** để xem / sao chép riêng; trình duyệt chặn sao chép thì hiện ô tin để sao chép tay rồi bấm **Ghi đã báo**), *Bot đã từ chối* (Gửi duyệt), *Nhập số* / *Xem đơn* (mở màn tương ứng).
+- **ĐÃ XONG:** việc đã làm hôm nay (báo suất, xác nhận đơn, duyệt / từ chối) kèm giờ.
+- **Trưởng phòng KD:** thẻ *yêu cầu sửa sau chốt chờ duyệt* (Từ chối / Duyệt) + bảng **Tiến độ đội** (Khách · Điểm có số · Đã báo khách · Đơn đã xác nhận theo từng nhân viên).
+- **CỦA RIÊNG TÔI** (bấm để mở): chấm công, ca, đơn nghỉ / đổi ca, chuyến giao, liên kết Telegram – như trước.
+
 ## 4. Thao tác từng bước
 
 ### 4.1 Khách hàng 360° – `crm-customer`
@@ -222,7 +231,7 @@ Số suất hằng tuần nhập ở **Đăng ký suất tuần** (4.5b). Màn n
   2. **20:00 – 23:59 ngày D-1:** chỉ qua **Yêu cầu sửa sau chốt** (trang chi tiết đơn): nhập số mới + **chọn lý do** (*Khách báo muộn / KD quên nhập / Sự cố phía khách / Khác* – Khác phải ghi chi tiết) → **Trưởng phòng Kinh doanh hoặc COO** duyệt (người gửi không tự duyệt). **Hạn duyệt 23:59 ngày D-1** – quá hạn yêu cầu tự **Hết hạn**, báo người gửi, đơn giao theo số đã chốt. Khách nhắn bot sau 20:00 → bot trả lời *Đã quá thời gian thay đổi*; khách báo qua bot trước 20:00 mà KD duyệt sau 20:00 → hệ thống tự tạo yêu cầu sửa sau chốt, lý do điền sẵn *Khách báo qua bot lúc hh:mm*.
   3. **Từ 00:00 ngày D:** chặn mọi đường (web, bot, trợ lý AI) – *Đã quá thời gian thay đổi*; yêu cầu còn treo không duyệt được nữa.
   - Khách báo số qua bot (KD duyệt trước 20:00) = khách xác nhận → đơn **Đã xác nhận**.
-  - **Phiếu báo suất ngày mai (KD-1.3, D-165 d):** trước 20:00 hệ thống soạn sẵn tin cho từng khách có số: ngày ăn, từng điểm giao × bữa × số suất, tổng, món từng bữa theo thực đơn của đơn, dòng "cần điều chỉnh vui lòng báo lại trước 20:00". KD **Sao chép** (từng khách hoặc cả loạt) → dán vào Zalo nhóm của khách → hệ thống ghi **Đã báo** (người, giờ, kênh). Khách chưa có số không vào loạt. **Việc của tôi** có thẻ *Báo suất ngày mai cho N khách* tới khi báo hết (giao diện thẻ làm ở KD-1.5). Hệ thống không tự gửi Zalo.
+  - **Phiếu báo suất ngày mai (KD-1.3, D-165 d):** trước 20:00 hệ thống soạn sẵn tin cho từng khách có số: ngày ăn, từng điểm giao × bữa × số suất, tổng, món từng bữa theo thực đơn của đơn, dòng "cần điều chỉnh vui lòng báo lại trước 20:00". KD **Sao chép** (từng khách hoặc cả loạt) → dán vào Zalo nhóm của khách → hệ thống ghi **Đã báo** (người, giờ, kênh). Khách chưa có số không vào loạt. **Việc của tôi** có thẻ *Báo suất ngày mai cho N khách* tới khi báo hết (mục 3.1). Hệ thống không tự gửi Zalo.
   - **Bot Zalo của khách (KD-1.2):** trước 20:00 tin khách thành đề xuất chờ KD duyệt – thẻ việc ghi *duyệt trước 20:00 để không phải xin lãnh đạo duyệt*; từ 20:00 bot **không tạo đề xuất**, trả lời *Đã quá thời gian thay đổi* và tạo thẻ **Bot đã từ chối** cho KD phụ trách. Bot khách **không còn mục Đổi món** – khách gọi KD, KD đổi món trên trang chi tiết đơn.
 - Tab **Hành trình**: các chặng đơn → kế hoạch → sản xuất → đóng gói → giao → đối soát → phản ánh, kèm chứng từ từng chặng.
 

@@ -70,7 +70,53 @@ namespace AppDelicare.Services.Implement
                 await WarehouseAsync(board, userId, perms);
             }
             board.ListTask = [.. board.ListTask.OrderBy(t => MyTaskUrgency.Rank(t.Urgency)).ThenBy(t => t.DueAt ?? DateTime.MaxValue).ThenBy(t => t.CustomerName).ThenBy(t => t.Title)];
+            if (board.ListSource.Count > 0)
+            {
+                board.ListDone = await DoneAsync(userId);
+            }
             return board;
+        }
+
+        /// <summary>
+        /// KD-1.5 (D-165 c): "Đã xong" hôm nay của người đăng nhập – đọc nhật ký sẵn có, không thêm bảng: báo suất (IntegrationLog PORTION_NOTICE_SENT),
+        /// quyết định duyệt (ApprovalDecision), xác nhận đơn (AuditChange: Status → Confirmed). Gộp báo suất cùng khách cùng phút; tối đa 20 dòng.
+        /// </summary>
+        private async Task<List<MyTaskDoneModel>> DoneAsync(Guid me)
+        {
+            var db = unitOfWork.DbContext;
+            DateTime today = clock.Today;
+            var done = new List<MyTaskDoneModel>();
+            var notices = await db.IntegrationLog.AsNoTracking()
+                .Where(l => l.OperationCode == OrderNoticeLog.Operation && l.CreatedBy == me && l.RequestAt >= today && !l.IsDeleted && l.IdempotencyKey != null)
+                .Select(l => new { l.IdempotencyKey, l.RequestAt }).ToListAsync();
+            var noticeOrders = notices.Select(n => (n.RequestAt, Order: OrderNoticeLog.OrderIdOf(n.IdempotencyKey))).Where(n => n.Order != null).ToList();
+            var confirms = await db.AuditChange.AsNoTracking()
+                .Where(a => a.EntityName == "Order" && a.CreatedBy == me && a.CreatedDate >= today && a.IdChange != null && a.Changes != null && a.Changes.Contains("to '" + OrderStatus.Confirmed + "'"))
+                .Select(a => new { a.IdChange, a.CreatedDate, a.Changes }).ToListAsync();
+            var confirmOrders = confirms.Where(a => a.Changes!.Contains("Status: From '")).Select(a => (At: a.CreatedDate, Order: a.IdChange!.Value)).ToList();
+            var decisions = await (from d in db.ApprovalDecision.AsNoTracking()
+                                   join r in db.ApprovalRequest.AsNoTracking() on d.ApprovalRequestId equals r.Id
+                                   where d.DecidedBy == me && d.DecidedAt >= today && !d.IsDeleted && (d.DecisionCode == "APPROVE" || d.DecisionCode == "REJECT")
+                                   select new { d.DecidedAt, d.DecisionCode, r.RequestNo, r.BusinessId }).ToListAsync();
+            var orderIds = noticeOrders.Select(n => n.Order!.Value).Concat(confirmOrders.Select(c => c.Order)).Concat(decisions.Where(d => d.BusinessId != null).Select(d => d.BusinessId!.Value)).Distinct().ToList();
+            var orders = orderIds.Count == 0 ? [] : await (from o in db.Order.AsNoTracking()
+                                                         join c in db.Customer.AsNoTracking() on o.CustomerId equals c.Id
+                                                         where orderIds.Contains(o.Id)
+                                                         select new { o.Id, No = o.OrderNumber ?? o.OrderNo, CustomerId = c.Id, Name = c.DisplayName ?? c.Name }).ToDictionaryAsync(o => o.Id);
+            foreach (var g in noticeOrders.Where(n => orders.ContainsKey(n.Order!.Value)).GroupBy(n => (orders[n.Order!.Value].CustomerId, Minute: n.RequestAt.ToString("yyyyMMddHHmm"))))
+            {
+                done.Add(new MyTaskDoneModel { At = g.Max(x => x.RequestAt), Title = $"Báo suất cho {orders[g.First().Order!.Value].Name}" });
+            }
+            foreach (var c in confirmOrders.Where(c => orders.ContainsKey(c.Order)))
+            {
+                done.Add(new MyTaskDoneModel { At = c.At, Title = $"Xác nhận đơn {orders[c.Order].No} – {orders[c.Order].Name}" });
+            }
+            foreach (var d in decisions)
+            {
+                var o = d.BusinessId is { } bid ? orders.GetValueOrDefault(bid) : null;
+                done.Add(new MyTaskDoneModel { At = d.DecidedAt, Title = $"{(d.DecisionCode == "APPROVE" ? "Duyệt" : "Từ chối")} yêu cầu {d.RequestNo}{(o != null ? " – " + o.Name : string.Empty)}" });
+            }
+            return [.. done.OrderByDescending(d => d.At).Take(20)];
         }
 
         private static MyTaskModel New(string source, string kind, string title, string urgency) => new()
@@ -103,11 +149,19 @@ namespace AppDelicare.Services.Implement
                     }
                 }
             }
+            // KD-1.5 (D-165 c): thanh tiến độ – điểm giao có số · đã báo khách · đã xác nhận (khách mình, ngày mai).
+            var noticeMine = mine.Count == 0 ? [] : ((await orderService.GetNotice(new OrderNoticeRequest { MealDate = board.MealDate })).Data?.ListCustomer ?? [])
+                .Where(c => c.UserAssignId == me).ToList();
+            board.Sales = new MyTaskSalesSummaryModel
+            {
+                CustomerCount = mine.Count, PointCount = mine.Sum(c => c.PointCount),
+                PointsWithNumber = mine.Sum(c => c.ListRow.Where(r => r.OrderId != null && r.Status != OrderStatus.Cancelled && r.Total > 0).Select(r => r.DeliveryLocationId).Distinct().Count()),
+                NoticedCount = noticeMine.Count(c => c.NoticeAt != null), ConfirmedCount = noticeMine.Count(c => c.Confirmed), Total = noticeMine.Sum(c => c.Total),
+            };
             // KD-1.3 (D-165 d): báo suất ngày mai – khách mình có số mà chưa báo, trước giờ chốt; sao chép cả loạt / từng khách rồi ghi đã báo.
             if (board.Now < board.CutoffAt && mine.Count > 0)
             {
-                var notice = (await orderService.GetNotice(new OrderNoticeRequest { MealDate = board.MealDate })).Data;
-                var todo = (notice?.ListCustomer ?? []).Where(c => c.UserAssignId == me && c.HasNumber && c.NoticeAt == null).ToList();
+                var todo = noticeMine.Where(c => c.HasNumber && c.NoticeAt == null).ToList();
                 if (todo.Count > 0)
                 {
                     var t = New(SourceSales, "PORTION_NOTICE", $"Báo suất ngày mai cho {todo.Count} khách", MyTaskUrgency.Normal);
@@ -332,6 +386,9 @@ namespace AppDelicare.Services.Implement
                 DateTime day = (mealDate ?? clock.Today.AddDays(1)).Date;
                 var data = (await orderService.GetDay(new OrderDayRequest { MealDate = day })).Data ?? new OrderDayModel();
                 var model = new MyTaskTeamModel { MealDate = day, CutoffAt = orderService.CutoffOf(day) };
+                // KD-1.5 (D-165 k): cột "Đã báo khách" – cùng nguồn Order/GetNotice (KD-1.3).
+                var noticed = ((await orderService.GetNotice(new OrderNoticeRequest { MealDate = day })).Data?.ListCustomer ?? [])
+                    .Where(c => c.NoticeAt != null).GroupBy(c => c.UserAssignId).ToDictionary(g => g.Key ?? Guid.Empty, g => g.Count());
                 var ids = data.ListCustomer.Select(c => c.UserAssignId).Where(x => x != null).Select(x => x!.Value).Distinct().ToList();
                 var db = unitOfWork.DbContext;
                 var users = await (from u in db.User.AsNoTracking()
@@ -350,7 +407,7 @@ namespace AppDelicare.Services.Implement
                         CustomerCount = g.Count(), PointCount = g.Sum(c => c.PointCount),
                         PointsWithOrder = rows.Where(r => r.OrderId != null && r.Status != OrderStatus.Cancelled).Select(r => r.DeliveryLocationId).Distinct().Count(),
                         OrderCount = live.Count, ConfirmedCount = live.Count(r => ConfirmedStatuses.Contains(r.Status)),
-                        AttentionCount = g.Sum(c => c.AttentionCount),
+                        AttentionCount = g.Sum(c => c.AttentionCount), NoticedCount = noticed.GetValueOrDefault(g.Key ?? Guid.Empty),
                     });
                 }
                 model.ListMember = [.. model.ListMember.OrderBy(m => m.UserId == null ? 1 : 0).ThenBy(m => m.FullName ?? m.UserName)];

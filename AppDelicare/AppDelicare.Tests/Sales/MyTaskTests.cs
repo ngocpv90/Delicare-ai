@@ -183,7 +183,7 @@ namespace AppDelicare.Tests.Sales
                 db.Order.Add(new Order { Id = o1, CustomerId = c1.Id, DeliveryLocationId = c1.LocA, OrderNumber = "DH-KD13-1", OrderDate = Today, MealDate = Day, DeliveryDate = Day, Status = OrderStatus.Confirmed, TotalQuantity = 50 });
                 db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = o1, MealType = "TRUA", ContractMealId = c1.Meal, MenuId = menu, MenuOptionNo = 1, Quantity = 50 });
                 db.Order.Add(new Order { Id = o2, CustomerId = c1.Id, DeliveryLocationId = c1.LocB, OrderNumber = "DH-KD13-2", OrderDate = Today, MealDate = Day, DeliveryDate = Day, Status = OrderStatus.Draft, TotalQuantity = 1230 });
-                db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = o2, MealType = "TRUA", ContractMealId = c1.Meal, MenuId = menu, MenuOptionNo = 1, Quantity = 1230 });
+                db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = o2, MealType = "TRUA", ContractMealId = c1.Meal, ShiftId = db.Shift.Local.Concat(db.Shift).First(x => x.Code == "TRUA").Id, MenuId = menu, MenuOptionNo = 1, Quantity = 1230 });
                 Guid o1b = Guid.NewGuid(); // đơn phát sinh cùng điểm A → gộp một dòng
                 db.Order.Add(new Order { Id = o1b, CustomerId = c1.Id, DeliveryLocationId = c1.LocA, OrderNumber = "DH-KD13-1B", OrderDate = Today, MealDate = Day, DeliveryDate = Day, Status = OrderStatus.Confirmed, TotalQuantity = 10, Note = "[PHAT_SINH:EVENT]" });
                 db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = o1b, MealType = "TRUA", ContractMealId = c1.Meal, MenuId = menu, MenuOptionNo = 1, Quantity = 10 });
@@ -228,6 +228,26 @@ namespace AppDelicare.Tests.Sales
             a2.GetProperty("noticeChannelName").GetString().Should().Be("Zalo");
             a2.GetProperty("noticeByName").GetString().Should().NotBeNullOrEmpty();
             Tasks((await u1.GetResultAsync("/api/MyTask/GetMine")).Ok()).Should().NotContain(t => t.GetProperty("kind").GetString() == "PORTION_NOTICE", "đã báo hết");
+
+            // KD-1.5: thanh tiến độ + mục Đã xong (báo suất, xác nhận đơn) – từ nhật ký sẵn có.
+            var conf = await u1.PostAsync("/api/Order/Confirm", new FormUrlEncodedContent(new Dictionary<string, string> { ["Id"] = o2.ToString() }));
+            (await LegacyResult.ReadAsync(conf)).Ok();
+            var board = (await u1.GetResultAsync("/api/MyTask/GetMine")).Ok();
+            var sales = board.GetProperty("sales");
+            sales.GetProperty("customerCount").GetInt32().Should().Be(2);
+            sales.GetProperty("pointCount").GetInt32().Should().Be(4);
+            sales.GetProperty("pointsWithNumber").GetInt32().Should().Be(2);
+            sales.GetProperty("noticedCount").GetInt32().Should().Be(1);
+            sales.GetProperty("confirmedCount").GetInt32().Should().Be(1, "KD13A đã xác nhận hết đơn");
+            sales.GetProperty("total").GetDecimal().Should().Be(1290);
+            var doneTitles = board.GetProperty("listDone").EnumerateArray().Select(d => d.GetProperty("title").GetString()).ToList();
+            doneTitles.Should().Contain("Báo suất cho KD13A").And.Contain(t => t!.StartsWith("Xác nhận đơn DH-KD13-2"));
+            doneTitles.Count(t => t == "Báo suất cho KD13A").Should().Be(1, "3 đơn cùng khách cùng phút gộp một dòng");
+            Guid head = await UserAsync(factory, "#/hr-my", "#/wf-inbox?type=crm-order");
+            using var h = factory.CreateAuthorizedClient(head);
+            var team = (await h.GetResultAsync($"/api/MyTask/GetTeamProgress?mealDate={Day:yyyy-MM-dd}")).Ok().GetProperty("listMember").EnumerateArray().ToList();
+            team.Single(x => x.GetProperty("userId").ValueKind == JsonValueKind.String && x.GetProperty("userId").GetGuid() == kd1).GetProperty("noticedCount").GetInt32().Should().Be(1);
+            team.Single(x => x.GetProperty("userId").ValueKind == JsonValueKind.String && x.GetProperty("userId").GetGuid() == kd2).GetProperty("noticedCount").GetInt32().Should().Be(0);
 
             // Sau giờ chốt không còn thẻ báo suất.
             factory.Clock.FixedNow = Today.AddHours(20).AddMinutes(1);
