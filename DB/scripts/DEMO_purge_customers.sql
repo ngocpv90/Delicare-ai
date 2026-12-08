@@ -24,7 +24,6 @@ SET XACT_ABORT ON;
 SET QUOTED_IDENTIFIER ON;
 DECLARE @DryRun BIT = $(DryRun);
 
-IF OBJECT_ID('tempdb..#c') IS NOT NULL DROP TABLE #c;
 CREATE TABLE #c (Id UNIQUEIDENTIFIER PRIMARY KEY);   -- khách
 CREATE TABLE #ct (Id UNIQUEIDENTIFIER PRIMARY KEY);  -- hợp đồng
 CREATE TABLE #loc (Id UNIQUEIDENTIFIER PRIMARY KEY); -- điểm giao
@@ -78,6 +77,11 @@ DELETE FROM dbo.ApprovalItem WHERE ApprovalRequestId IN (SELECT Id FROM #ar);   
 DELETE FROM dbo.ApprovalStep WHERE ApprovalRequestId IN (SELECT Id FROM #ar);     INSERT #r VALUES (N'ApprovalStep', @@ROWCOUNT);
 DELETE FROM dbo.ApprovalRequest WHERE Id IN (SELECT Id FROM #ar);                 INSERT #r VALUES (N'ApprovalRequest', @@ROWCOUNT);
 -- Khay hộp thu hồi → kiểm tra → vệ sinh
+-- Sổ khay hộp "Sẵn sàng dùng lại" (AVAILABLE) chỉ gắn số mẻ vệ sinh (ReferenceNo), không có khách → xóa theo số mẻ, TRƯỚC khi xóa mẻ.
+DELETE FROM dbo.PackagingLedger WHERE CustomerId IS NULL AND ReferenceNo IN (SELECT CleaningBatchNumber FROM dbo.CleaningBatche WHERE Id IN (SELECT Id FROM #cb)); INSERT #r VALUES (N'PackagingLedger (theo mẻ vệ sinh)', @@ROWCOUNT);
+-- Dọn dòng mồ côi bản trước của script để lại: AVAILABLE, không khách, số mẻ VS- không còn mẻ nào (số mẻ có thể bị cấp lại → trùng).
+DELETE FROM dbo.PackagingLedger WHERE CustomerId IS NULL AND TransactionType = N'AVAILABLE' AND ReferenceNo LIKE N'VS-%'
+    AND NOT EXISTS (SELECT 1 FROM dbo.CleaningBatche b WHERE b.CleaningBatchNumber = PackagingLedger.ReferenceNo); INSERT #r VALUES (N'PackagingLedger (mồ côi)', @@ROWCOUNT);
 DELETE FROM dbo.CleaningChecklistResult WHERE CleaningBatchId IN (SELECT Id FROM #cb); INSERT #r VALUES (N'CleaningChecklistResult', @@ROWCOUNT);
 DELETE FROM dbo.CleaningBatche WHERE Id IN (SELECT Id FROM #cb);                  INSERT #r VALUES (N'CleaningBatche', @@ROWCOUNT);
 DELETE FROM dbo.ReturnInspection WHERE Id IN (SELECT Id FROM #ri);                INSERT #r VALUES (N'ReturnInspection', @@ROWCOUNT);

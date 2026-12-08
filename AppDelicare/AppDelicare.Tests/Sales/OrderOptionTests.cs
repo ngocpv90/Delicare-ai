@@ -266,7 +266,21 @@ namespace AppDelicare.Tests.Sales
             var ws = wb.Worksheet(1);
             ws.Cell(1, 1).GetString().Should().StartWith("DELICARE_SLIP|");
             int qtyRow = Enumerable.Range(3, ws.LastRowUsed()!.RowNumber()).First(r => ws.Cell(r, 10).GetString().StartsWith(s.MealSang.ToString("D")) && ws.Cell(r, 10).GetString().EndsWith("|2"));
+            ws.Cell(qtyRow, 2).GetString().Should().Be("Số suất ✎", "phiếu trắng (2026-12-08): hàng ghi số có nhãn");
+            ws.Cell(qtyRow - 1, 2).GetString().Should().Be("Món – Lựa chọn 2");
+            ws.Cell(7, 1).GetString().Should().Contain("SỐ SUẤT").And.Contain("ô tô vàng");
             ws.Cell(qtyRow, 4).Value = 1600;
+
+            // Tuần chưa lập thực đơn: phiếu vẫn có hàng "Số suất", ô món ghi rõ "Chưa có thực đơn" (không để trắng).
+            var emptyFile = await c.GetByteArrayAsync($"/api/Order/ExportWeekSlip?customerId={s.Customer}&deliveryLocationId={s.LocA}&weekStart={monday.AddDays(14):yyyy-MM-dd}");
+            using (var emptyWb = new XLWorkbook(new MemoryStream(emptyFile)))
+            {
+                var es = emptyWb.Worksheet(1);
+                es.Cell(8, 1).GetString().Should().Contain("Thực đơn tuần này chưa lập");
+                int eq = Enumerable.Range(3, es.LastRowUsed()!.RowNumber()).First(r => es.Cell(r, 10).GetString().Length > 0);
+                es.Cell(eq, 2).GetString().Should().Be("Số suất ✎");
+                Enumerable.Range(3, 7).Select(col => es.Cell(eq - 1, col).GetString()).Should().OnlyContain(t => t == "Chưa có thực đơn" || t == "Không phục vụ");
+            }
             using var output = new MemoryStream();
             wb.SaveAs(output);
             using var form = new MultipartFormDataContent

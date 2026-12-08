@@ -555,10 +555,21 @@ namespace AppDelicare.Services.Implement
                 ws.Range(5, 1, 5, 9).Merge().Value = "PHIẾU ĐĂNG KÝ SUẤT ĂN";
                 ws.Range(5, 1, 5, 9).Style.Font.SetBold().Font.SetFontSize(14).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
                 ws.Cell(6, 1).Value = $"Khách: {week.CustomerName} · Điểm giao: {week.LocationName} · Tuần {Day(week.WeekStart)} – {Day(week.WeekEnd)}";
-                ws.Cell(7, 1).Value = $"Hạn gửi lại: {week.Deadline:HH:mm dd/MM/yyyy} · Ghi số suất vào ô tô vàng (trống / 0 = không đặt). Không sửa / xóa hàng, cột.";
+                // Phiếu trắng (2026-12-08): ghi rõ khách cần làm gì – hàng "Số suất" có nhãn, ô vàng / xám có chú thích, tuần chưa có thực đơn báo rõ.
+                bool hasMenu = week.ListRow.Any(x => x.MenuOptionNo != null || x.ListCell.Any(c => !string.IsNullOrWhiteSpace(c.DishText)));
+                ws.Cell(7, 1).Value = $"Hạn gửi lại: {week.Deadline:HH:mm dd/MM/yyyy}. Cách ghi: điền SỐ SUẤT vào các ô tô vàng ở hàng \"Số suất\" dưới từng ngày (để trống hoặc 0 = không đặt), rồi gửi lại nguyên tệp này.";
+                ws.Cell(8, 1).Value = hasMenu
+                    ? "Ô vàng: ghi số suất · Ô xám: ngày không phục vụ / đã chốt, không sửa được · Không thêm, xóa hay đổi chỗ hàng, cột."
+                    : "Thực đơn tuần này chưa lập – Quý khách vẫn ghi số suất theo buổi; thực đơn sẽ gửi sau. Ô vàng: ghi số suất · Ô xám: ngày không phục vụ / đã chốt.";
+                ws.Range(7, 1, 8, 1).Style.Font.SetFontSize(10);
+                ws.Cell(7, 1).Style.Font.SetBold();
+                if (!hasMenu)
+                {
+                    ws.Cell(8, 1).Style.Font.SetFontColor(XLColor.FromHtml("#B45309"));
+                }
                 int header = 9;
                 ws.Cell(header, 1).Value = "Buổi";
-                ws.Cell(header, 2).Value = "Lựa chọn";
+                ws.Cell(header, 2).Value = "Nội dung";
                 for (int i = 0; i < 7; i++)
                 {
                     ws.Cell(header, firstDayCol + i).Value = $"{MenuService.DayLabel(week.ListDay[i].DayOfWeek)} {week.ListDay[i].MealDate:dd/MM}";
@@ -568,13 +579,31 @@ namespace AppDelicare.Services.Implement
                 int r = header + 1;
                 foreach (var row in week.ListRow)
                 {
-                    ws.Range(r, 1, r + 1, 1).Merge().Value = MenuService.MealLabel(row.MealType) + (string.IsNullOrWhiteSpace(row.ShiftName) ? string.Empty : $" ({row.ShiftName})");
-                    ws.Range(r, 2, r + 1, 2).Merge().Value = row.MenuOptionNo is { } no ? $"Lựa chọn {no}" : "–";
+                    string meal = MenuService.MealLabel(row.MealType);
+                    bool sameShift = string.IsNullOrWhiteSpace(row.ShiftName) || MenuService.NormName(row.ShiftName) == MenuService.NormName(meal);
+                    ws.Range(r, 1, r + 1, 1).Merge().Value = meal + (sameShift ? string.Empty : $" ({row.ShiftName})");
+                    ws.Cell(r, 2).Value = row.MenuOptionNo is { } no ? $"Món – Lựa chọn {no}" : "Món";
+                    ws.Cell(r + 1, 2).Value = "Số suất ✎";
+                    ws.Cell(r + 1, 2).Style.Font.SetFontColor(XLColor.FromHtml("#6F9131"));
                     ws.Cell(r + 1, codeCol).Value = $"{row.ContractMealId:D}|{row.ShiftId?.ToString("D") ?? string.Empty}|{row.MenuOptionNo?.ToString(CultureInfo.InvariantCulture) ?? string.Empty}";
                     for (int i = 0; i < 7; i++)
                     {
                         var cell = row.ListCell[i];
-                        ws.Cell(r, firstDayCol + i).Value = cell.Available ? cell.DishText ?? string.Empty : "–";
+                        var dish = ws.Cell(r, firstDayCol + i);
+                        if (!cell.Available)
+                        {
+                            dish.Value = "Không phục vụ";
+                            dish.Style.Font.SetFontColor(XLColor.FromHtml("#9CA3AF"));
+                        }
+                        else if (string.IsNullOrWhiteSpace(cell.DishText))
+                        {
+                            dish.Value = "Chưa có thực đơn";
+                            dish.Style.Font.SetItalic().Font.SetFontColor(XLColor.FromHtml("#9CA3AF"));
+                        }
+                        else
+                        {
+                            dish.Value = cell.DishText;
+                        }
                         var qty = ws.Cell(r + 1, firstDayCol + i);
                         if (cell.Available && !cell.Locked)
                         {
@@ -600,7 +629,7 @@ namespace AppDelicare.Services.Implement
                 }
                 ws.Range(header, 1, r - 1, 9).Style.Border.SetInsideBorder(XLBorderStyleValues.Thin).Border.SetOutsideBorder(XLBorderStyleValues.Thin);
                 ws.Column(1).Width = 14;
-                ws.Column(2).Width = 11;
+                ws.Column(2).Width = 17;
                 for (int i = 0; i < 7; i++)
                 {
                     ws.Column(firstDayCol + i).Width = 20;
