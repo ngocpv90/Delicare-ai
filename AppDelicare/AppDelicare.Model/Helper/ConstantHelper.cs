@@ -985,6 +985,11 @@
             public static readonly string OrderChangeReasonInvalid = "Lý do sửa sau giờ chốt không hợp lệ – chọn: Khách báo muộn, KD quên nhập, Sự cố phía khách hoặc Khác";
             /// <summary>KD-1.1 (D-165 e): từ 00:00 ngày ăn chặn mọi đường sửa / thêm đơn.</summary>
             public static readonly string OrderChangeClosed = "Đã quá thời gian thay đổi – đơn ngày {0} giao theo số đã chốt";
+            // KD-1.3 (D-165 d): phiếu báo suất ngày mai.
+            public static readonly string OrderNoticeChannelInvalid = "Kênh báo khách không hợp lệ (Zalo, Điện thoại, Email, Trực tiếp)";
+            public static readonly string OrderNoticeNoCustomer = "Chọn ít nhất một khách hàng để ghi đã báo";
+            public static readonly string OrderNoticeSkipped = "{0}: chưa có số suất – không ghi đã báo";
+            public static readonly string OrderNoticeSent = "Đã ghi báo suất cho {0} khách";
             public static readonly string OrderChangeNothing = "Không có thay đổi số suất nào (đơn đã xác nhận / đã chốt phải có ít nhất 1 thay đổi)";
             public static readonly string OrderChangeRequested = "Đã gửi duyệt sửa đơn sau giờ chốt ({0}) – số mới chỉ ghi khi được duyệt";
             public static readonly string OrderCreateAfterCutoffRequested = "Đã tạo đơn {0} (Nháp) và gửi duyệt thêm đơn sau giờ chốt ({1}) – duyệt xong đơn chuyển Đã chốt";
