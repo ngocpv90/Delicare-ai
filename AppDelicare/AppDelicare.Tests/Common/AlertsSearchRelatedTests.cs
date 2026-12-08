@@ -51,7 +51,8 @@ namespace AppDelicare.Tests.Common
                     g.Title.Should().NotBeNullOrWhiteSpace();
                 }
             }
-            CommonService.AlertScreens.Values.Should().OnlyContain(s => ScreenMap.ByClass.Values.Contains(s), "route cảnh báo phải là màn hình có thật");
+            // KD-1.8: "Việc của tôi" (hr-my) là màn nghiệp vụ không gắn bảng (MyTaskController) – không có trong ScreenMap.ByClass.
+            CommonService.AlertScreens.Values.Should().OnlyContain(s => ScreenMap.ByClass.Values.Contains(s) || s == "hr-my", "route cảnh báo phải là màn hình có thật");
             CommonService.Fold("Đơn Hàng Tồn Kho").Should().Be("don hang ton kho");
         }
 
