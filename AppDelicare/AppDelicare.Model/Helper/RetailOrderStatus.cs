@@ -72,6 +72,11 @@ namespace AppDelicare.Model.Helper
     public static class RetailMessage
     {
         public const string NameRequired = "Vui lòng nhập tên người nhận.";
+        /// <summary>FIX-E2E-1.4 (#42).</summary>
+        public const string EarlyNotConfirmed = "Đơn {0} nhận ngày {1:dd/MM/yyyy} – chưa tới ngày giao. Xác nhận giao sớm (đã gọi khách đồng ý) rồi làm lại.";
+        public const string CashNotConfirmed = "Đơn {0} thu tiền mặt khi nhận – xác nhận đã thu đủ {1:N0} đ rồi mới Hoàn thành.";
+        public const string CashCollectedNote = "Đã thu tiền mặt {0:N0} đ – {1} lúc {2:HH:mm dd/MM/yyyy}";
+        public const string EarlyNote = "{0} trước ngày nhận ({1:dd/MM}) – đã xác nhận với khách";
         public const string PhoneInvalid = "Số điện thoại chưa đúng (10 số, bắt đầu bằng 03, 05, 07, 08 hoặc 09).";
         public const string AddressRequired = "Vui lòng nhập địa chỉ giao hàng.";
         public const string DateInvalid = "Ngày nhận hàng chưa đúng.";

@@ -270,6 +270,16 @@ namespace AppDelicare.Services.Implement.Retail
                     return Fail<bool>(string.Format(RetailMessage.TransitionInvalid, RetailOrderStatus.Label(o.OrderStatus), RetailOrderStatus.Label(to)));
                 }
                 DateTime now = clock.Now;
+                string number = o.OrderNumber ?? o.Id.ToString("N")[..8];
+                // FIX-E2E-1.4 (#42, D-163 c N2): giao / hoàn thành trước ngày nhận khách chọn → phải xác nhận giao sớm (ghi vào ghi chú đơn).
+                if ((to == RetailOrderStatus.Delivering || to == RetailOrderStatus.Completed) && o.DeliveryDate.Date > clock.Today)
+                {
+                    if (!request.ConfirmEarly)
+                    {
+                        return Fail<bool>(string.Format(RetailMessage.EarlyNotConfirmed, number, o.DeliveryDate));
+                    }
+                    o.Note = RetailRules.AppendNote(o.Note, string.Format(RetailMessage.EarlyNote, RetailOrderStatus.Label(to), o.DeliveryDate));
+                }
                 switch (to)
                 {
                     case RetailOrderStatus.Confirmed:
@@ -306,6 +316,20 @@ namespace AppDelicare.Services.Implement.Retail
                         }
                         break;
                     case RetailOrderStatus.Completed:
+                        // FIX-E2E-1.4 (#42): tiền mặt khi nhận → người giao xác nhận đã thu đủ, ghi người thu; chuyển khoản giữ như cũ.
+                        if (o.PaymentMethod != RetailCodes.PayBank && o.PaymentStatus != RetailCodes.Paid)
+                        {
+                            if (!request.CashCollected)
+                            {
+                                return Fail<bool>(string.Format(RetailMessage.CashNotConfirmed, number, o.TotalAmount));
+                            }
+                            string collector = await (from u in db.User.AsNoTracking()
+                                                       join p in db.Person.AsNoTracking() on u.PersonId equals p.Id into pp
+                                                       from p in pp.DefaultIfEmpty()
+                                                       where u.Id == actor.UserId
+                                                       select p != null && p.FullName != null ? p.FullName : u.UserName).FirstOrDefaultAsync() ?? actor.UserId.ToString();
+                            o.Note = RetailRules.AppendNote(o.Note, string.Format(RetailMessage.CashCollectedNote, o.TotalAmount, collector, now));
+                        }
                         o.CompletedAt = now;
                         o.PaymentStatus = RetailCodes.Paid;
                         break;

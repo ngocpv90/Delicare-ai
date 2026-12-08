@@ -136,6 +136,7 @@ Mục "Bộ kiểm tra ATTP" không còn trên menu – mở tab **Bộ kiểm t
 
 **Hôm nay:** ngày ◀ ▶ + nhãn **ca đang chạy** + nút to **Ghi một lượt**. 4 thẻ: Khu đang ngoài ngưỡng · **Đến giờ chưa đo (ca này)** · **Cảm biến mất tín hiệu** · Lần ngoài ngưỡng 7 ngày (đã khắc phục / còn mở).
 - Khối **Cần xử lý ngay**: khu ngoài ngưỡng chưa khắc phục → **Đo lại & ghi khắc phục**; khu đến giờ chưa đo / cảm biến mất tín hiệu → **Đo tay ngay**.
+- **Chờ đo lại (FIX-E2E-1.4):** ghi hành động khắc phục **chưa** là xong – khu giữ trạng thái **Ngoài ngưỡng – chờ đo lại** (vẫn đếm ở thẻ "Khu đang ngoài ngưỡng", nằm trong "Cần xử lý ngay", nút **Đo lại**) tới khi có một lần đo **trong ngưỡng**. Dòng nhắc hiện hạn đo lại = giờ đo ngoài ngưỡng + `TemperatureRecheckMinutes` (mặc định 30 phút); quá hạn ghi "quá hạn đo lại".
 - Mỗi khu một thẻ: nhiệt độ mới nhất, ngưỡng, giờ đo, nhãn **Cảm biến** / **Ghi tay**, đường 24 giờ (dải xanh = ngưỡng), trạng thái (Đạt · Ngoài ngưỡng chưa khắc phục · Đến giờ chưa đo · Cảm biến mất tín hiệu). Bấm thẻ → tab Biểu đồ của khu.
 - **Lịch đo:** khu không có cảm biến (hoặc cảm biến mất tín hiệu) phải đo **ít nhất 1 lần mỗi ca**; quá **60 phút đầu ca** chưa đo → "Đến giờ chưa đo" + bot báo trưởng ca, QA (1 tin / ca). Cảm biến quá **30 phút** không gửi số → "Cảm biến mất tín hiệu" + bot báo (1 lần / khoảng mất) – đo tay khu đó tới khi có lại.
 

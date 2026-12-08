@@ -252,6 +252,7 @@ Cột **Cả tuần** + nút **Nhập** (mở điểm đó ở tab sau); dòng *
 | **Lấy số dự báo** | Điền buổi còn trống bằng dự báo đã công bố; chia các lựa chọn theo tỉ lệ suất đặt 4 tuần gần nhất (chưa có lịch sử → dồn vào lựa chọn 1) – chưa lưu |
 | **In phiếu** | Tải phiếu Excel của điểm này |
 | **Xác nhận điểm này** | Lưu cả tuần của điểm → mỗi ngày có số thành đơn **Đã xác nhận** (cảnh báo lệch dự báo nếu có) |
+| **Xác nhận điểm này** khi cả tuần **0 suất** (FIX-E2E-1.4) | Hiện hộp **Cả tuần 0 suất** – bắt chọn lý do (Khách nghỉ cả tuần · Nghỉ lễ / Tết · Hợp đồng tạm dừng · Điểm giao ngừng nhận · Khác). Không tạo đơn; lý do ghi vào lịch sử điểm giao. Chưa có số thì bấm **Hủy** và nhập số. Lưu nháp 0 suất không hỏi |
 
 **Tab Lịch sử:** theo điểm giao – từng đơn trong tuần: tạo đơn, thêm / sửa dòng (số trước → sau), gửi, xác nhận, chốt; ai làm, lúc nào.
 
@@ -363,5 +364,6 @@ Tạo / sửa đơn chỉ làm trên web.
 
 - **Bán lẻ › Sản phẩm bán lẻ** → **Thêm ảnh / Đổi ảnh** trên dòng sản phẩm (quyền Sửa): chọn ảnh **jpg / png ≤ 2 MB** → ảnh hiện ở danh sách và trên **trang khách lẻ** (thay biểu tượng). Sản phẩm **Ngừng bán** thì ảnh không còn trên trang khách.
 - **Trạng thái Hết hạn (FIX-E2E-1.2):** đơn **Mới** mà quá ngày nhận vẫn chưa xác nhận → hệ thống tự chuyển **Hết hạn** (mỗi giờ). Đơn Hết hạn không tính doanh thu, không xếp tuyến giao, không đổi trạng thái được nữa; lọc bằng nút **Hết hạn** trên danh sách. Khách vẫn cần → lập đơn mới.
+- **Giao sớm và thu tiền mặt (FIX-E2E-1.4):** chuyển **Đang giao** / **Hoàn thành** khi chưa tới ngày nhận → hệ thống hỏi **"Đã gọi khách đồng ý giao sớm?"**; đồng ý thì ghi vào ghi chú đơn. Đơn thu tiền khi nhận (không chuyển khoản) chưa thanh toán → bấm **Hoàn thành** phải xác nhận **"Đã thu đủ N đ"**; ghi chú đơn lưu người thu và giờ thu. Máy chủ chặn nếu thiếu xác nhận (kể cả gọi qua bot / API).
 - **Bán lẻ › Đơn khách lẻ** → **Doanh thu**: chọn khoảng **ngày nhận** (tối đa 92 ngày) → Doanh thu (đơn **Hoàn tất**, gồm phí giao), Đang xử lý (Mới / Đã xác nhận / Đang giao – chưa tính doanh thu), Giá trị trung bình / đơn, Đơn hủy (% số đơn); biểu đồ theo ngày; bảng **theo món** (số lượng), **theo bữa**, **theo kênh**, **theo thanh toán**.
 - Chưa làm (cần anh quyết): thanh toán trực tuyến (chọn cổng thanh toán), đưa đơn lẻ vào kế hoạch sản xuất / tính nguyên liệu (cần nối sản phẩm bán lẻ ↔ món – GAP-RETAIL-01), đồng bộ AMIS (chờ ACC-7), OTP / quên mật khẩu (cần cổng SMS / Zalo ZNS).

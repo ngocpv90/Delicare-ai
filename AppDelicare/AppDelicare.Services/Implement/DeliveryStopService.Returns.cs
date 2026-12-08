@@ -111,6 +111,7 @@ namespace AppDelicare.Services.Implement
                 {
                     StopId = stop.Id, CustomerName = customer?.DisplayName ?? customer?.Name, LocationName = loc?.Name, PlannedMeals = stop.PlannedMealQty ?? DeliveryRules.TaggedMeals(d.Note) ?? 0m,
                     ContactName = loc?.ContactName, ContactPhone = loc?.ContactPhone, DefaultPackagingType = await PackagingRules.DefaultTypeAsync(db, d.OrderId, _rules),
+                    TempMinC = _rules.DeliveryTempMinC, PackagingUnitsPerMeal = _rules.PackagingOutOnDelivery ? _rules.PackagingUnitsPerMeal : 0m,
                     ListTray = [.. rows.Where(r => r.PackagingType != null).GroupBy(r => r.PackagingType!).Select(g => new StopTrayModel
                     {
                         PackagingType = g.Key, Label = TypeLabel(g.Key), AtCustomer = Math.Max(0, g.Sum(r => PackagingRules.Sign(r.TransactionType) * r.Quantity)),

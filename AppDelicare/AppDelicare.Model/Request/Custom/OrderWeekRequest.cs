@@ -27,6 +27,9 @@ namespace AppDelicare.Model.Request.Custom
         [Required]
         public DateTime WeekStart { get; set; }
         public bool Confirm { get; set; }
+        /// <summary>FIX-E2E-1.4 (#51): bắt buộc khi xác nhận mà cả tuần 0 suất – mã ReferenceLists:OrderZeroWeekReason.</summary>
+        [MaxLength(30)]
+        public string? ZeroReasonCode { get; set; }
         [MaxLength(1000)]
         public string? Note { get; set; }
         public List<OrderWeekCellRequest> ListCell { get; set; } = [];

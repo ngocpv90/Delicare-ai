@@ -1,13 +1,16 @@
 using System.Globalization;
 using System.Net;
 using AppDelicare.Data.Interface;
+using AppDelicare.Data.Share;
 using AppDelicare.Data.Repositories;
 using AppDelicare.Model.Entity;
 using AppDelicare.Model.Helper;
 using AppDelicare.Model.Model;
+using AppDelicare.Model.Option;
 using AppDelicare.Model.Request.Custom;
 using ClosedXML.Excel;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Serilog;
 
 namespace AppDelicare.Services.Implement
@@ -249,6 +252,23 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<OrderWeekSaveModel>.Fail(error);
                 }
+                // FIX-E2E-1.4 (#51): xác nhận điểm mà cả tuần (ngày chưa khóa) 0 suất → bắt chọn lý do (ReferenceLists:OrderZeroWeekReason), ghi nhật ký điểm giao.
+                string? zeroReason = null;
+                if (request.Confirm && cells.Sum(c => c.Quantity) == 0
+                    && !week!.ListDay.Any(d => !d.Locked && d.OrderId != null && !cells.Any(c => c.MealDate.Date == d.MealDate)))
+                {
+                    var lists = _services.GetService(typeof(IOptions<ReferenceListsOptions>)) as IOptions<ReferenceListsOptions>;
+                    if (string.IsNullOrWhiteSpace(request.ZeroReasonCode))
+                    {
+                        return Result<OrderWeekSaveModel>.Fail(ConstantHelper.Message.OrderWeekZeroReasonRequired);
+                    }
+                    var (code, reasonError) = ReferenceCatalogs.Check(lists?.Value, OrderZeroWeekReasonList, "Lý do tuần 0 suất", request.ZeroReasonCode);
+                    if (reasonError != null)
+                    {
+                        return Result<OrderWeekSaveModel>.Fail(reasonError);
+                    }
+                    zeroReason = ReferenceCatalogs.LabelOf(lists?.Value, OrderZeroWeekReasonList, code) ?? code;
+                }
                 var result = new OrderWeekSaveModel();
                 foreach (var day in week!.ListDay)
                 {
@@ -347,6 +367,11 @@ namespace AppDelicare.Services.Implement
                     result.ListDay.Add(item);
                 }
                 (result.Week, _) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, monday);
+                if (zeroReason != null)
+                {
+                    await LogZeroWeekAsync(request, monday, zeroReason);
+                    return Result<OrderWeekSaveModel>.Success(result, string.Format(ConstantHelper.Message.OrderWeekZeroConfirmed, Day(monday), zeroReason));
+                }
                 string summary = string.Format(ConstantHelper.Message.OrderWeekSaved, result.Created, result.Updated, result.Confirmed, result.Skipped);
                 return Result<OrderWeekSaveModel>.Success(result, summary);
             }
@@ -355,6 +380,22 @@ namespace AppDelicare.Services.Implement
                 Log.Error(string.Concat("[", GetType().Name, "]", " SaveWeek: ", ex.ToString()));
                 throw;
             }
+        }
+
+        public const string OrderZeroWeekReasonList = "OrderZeroWeekReason";
+
+        /// <summary>FIX-E2E-1.4 (#51): ghi nhật ký điểm giao (AuditChange – sổ chỉ ghi thêm) "tuần … 0 suất – lý do …"; xem ở lịch sử điểm giao. PROPOSED – BA/PO CONFIRM.</summary>
+        private async Task LogZeroWeekAsync(OrderWeekSaveRequest request, DateTime monday, string reason)
+        {
+            var actor = _services.GetService(typeof(ICurrentActor)) as ICurrentActor;
+            var db = _unitOfWork.DbContext;
+            db.AuditChange.Add(new AuditChange
+            {
+                Id = Guid.NewGuid(), IdChange = request.DeliveryLocationId, EntityName = nameof(CustomerDeliveryLocation), Action = "WEEK_ZERO",
+                Changes = string.Format(ConstantHelper.Message.OrderWeekZeroNote, Day(monday), Day(monday.AddDays(6)), reason),
+                CreatedDate = _clock.Now, CreatedBy = actor?.Actor.UserId, IsDeleted = false,
+            });
+            await db.SaveChangesAsync();
         }
 
         /// <summary>Ngày đã có đơn: thêm dòng (lựa chọn) mới rồi sửa số dòng đã có qua UpdateLines (cùng kiểm tra / duyệt lệch).</summary>
