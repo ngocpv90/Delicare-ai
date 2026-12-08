@@ -758,6 +758,7 @@ namespace AppDelicare.Services.Implement
                     ? await db.PurchaseRequest.AsNoTracking().Where(p => p.Id == prId).Select(p => p.RequestNumber ?? p.RequestNo).FirstOrDefaultAsync()
                     : null,
                 PendingApprovalId = pending?.Id, PendingApprovalNo = pending?.RequestNo,
+                CanDecide = await _approvalRequestService.CanDecideAsync(pending?.Id),
                 PendingApproval = pending == null ? null : await _approvalRequestService.OpenProgressAsync(PurchaseOrderStatus.BusinessType, id),
                 NeedsDirectorApproval = NeedsDirector(po.TotalAmount ?? 0m),
                 ApprovalScreenId = NeedsDirector(po.TotalAmount ?? 0m) && !_rules.PurchaseOrderDirectorTwoLevel ? PurchaseOrderStatus.DirectorScreenId : PurchaseOrderStatus.ScreenId,

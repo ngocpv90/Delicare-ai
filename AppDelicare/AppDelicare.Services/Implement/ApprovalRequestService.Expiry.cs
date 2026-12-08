@@ -178,6 +178,17 @@ namespace AppDelicare.Services.Implement
             }
         }
 
+        /// <summary>FIX-E2E-1.5 (D-163 e N4): một nguồn với GetDetail.canDecide – giao diện ẩn Duyệt / Từ chối khi false (người gửi, không có quyền cấp đang chờ).</summary>
+        public async Task<bool> CanDecideAsync(Guid? approvalId)
+        {
+            if (approvalId is not { } id || _currentActor.Actor == null)
+            {
+                return false;
+            }
+            var detail = await GetDetail(id);
+            return detail.ResponseCode == 200 && detail.Data?.CanDecide == true;
+        }
+
         private async Task NotifyExpiredAsync(ApprovalRequest r, IApprovalHandler handler, Guid businessId, string note)
         {
             try

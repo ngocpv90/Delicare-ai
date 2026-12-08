@@ -8,6 +8,7 @@
   const prepPct = l => l.WastePercent !== null && l.WastePercent !== undefined && l.WastePercent !== '' ? l.WastePercent : (Store.get('Ingredient', l.IngredientId) || {}).StandardWastePercent;
   const afterPrep = l => Number(l.Quantity || 0) / (1 - pct(l.ExpectedWasteRate) / 100);
   const grossQty = l => afterPrep(l) / (1 - pct(prepPct(l)) / 100);
+  const canCost = () => !Store.isLive || (Store.perm('menu-recipe').access !== false && Store.perm('scm-supplier-material').access !== false);
   const recipeCost = rid => U.sum(Store.by('RecipeLine', 'RecipeId', rid), l => grossQty(l) * ingPrice(l.IngredientId) / 100);
   // ---------- Chế độ API: số liệu do server tính (giá vốn công thức, danh sách + lịch thực đơn) ----------
   // Lưu tạm theo khóa; bảng liên quan tải lại từ server (sau khi ghi) thì bỏ để hỏi lại.
@@ -458,7 +459,8 @@
   const dishListOpt = {
     cols: [{ k: 'Code', label: 'Mã' }, { k: 'Name', label: 'Món ăn' }, { k: 'DishCategoryId', label: 'Nhóm món' }, { k: 'StandardCost', label: 'Giá thành chuẩn', num: true },
       { k: 'x', label: 'Công thức đang dùng', col: false, nosort: true, render: r => { const rc = Store.by('Recipe', 'DishId', r.Id).find(x => x.IsActive); return rc ? `${esc(rc.VersionCode)} ${UI.badge(rc.Status, 'Recipe', 'Status')}` : '<span class="bad small">Chưa có công thức hiệu lực</span>'; } },
-      { k: 'y', label: 'CP NVL ước tính', col: false, num: true, nosort: true, render: r => { const rc = Store.by('Recipe', 'DishId', r.Id).find(x => x.IsActive) || Store.by('Recipe', 'DishId', r.Id)[0]; return rc ? U.money(recipeCost(rc.Id)) : '–'; } }, { k: 'Status', label: 'Trạng thái' }]
+      // FIX-E2E-1.5: cột tính từ dòng công thức × giá NCC – chỉ hiện với người xem được công thức và giá NCC (KD / bếp không có quyền giá → không tải, không 403).
+      { k: 'y', label: 'CP NVL ước tính', col: false, num: true, nosort: true, render: r => { const rc = Store.by('Recipe', 'DishId', r.Id).find(x => x.IsActive) || Store.by('Recipe', 'DishId', r.Id)[0]; return rc ? U.money(recipeCost(rc.Id)) : '–'; } }, { k: 'Status', label: 'Trạng thái' }].filter(c => c.k !== 'y' || canCost())
   };
   APP.dishListOpt = dishListOpt;
   APP.register('menu-dish', (el, f) => APP.genericList(el, f, dishListOpt));

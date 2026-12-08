@@ -101,3 +101,18 @@ namespace AppDelicare.Services.Interface
         Task<(string? Proposal, string? Error)> ReviseProposalAsync(Guid businessId, string? submitted, string revised);
     }
 }
+
+namespace AppDelicare.Services.Interface
+{
+    /// <summary>
+    /// FIX-E2E-1.5 (D-163 j, #13): bộ xử lý duyệt có người nhận hẹp hơn mục menu duyệt (vd. lệnh agent: chỉ người có quyền thao tác trên màn đích
+    /// của lệnh – lệnh QA về QA, lệnh kế hoạch về OPS-PLAN / COO). Hộp duyệt gọi <see cref="ExpireAsync"/> trước khi liệt kê (đóng đề xuất quá hạn)
+    /// rồi lọc từng yêu cầu bằng <see cref="IsForAsync"/>.
+    /// </summary>
+    public interface IApprovalAudience
+    {
+        Task<int> ExpireAsync();
+
+        Task<bool> IsForAsync(Guid businessId, UserPermissions perms);
+    }
+}

@@ -39,6 +39,8 @@ namespace AppDelicare.Services.Interface
 
         /// <summary>BE2.3: yêu cầu đang mở (Pending / InProgress) của 1 chứng từ + cấp đang chờ; không có → null.</summary>
         public Task<ApprovalProgressModel?> OpenProgressAsync(string businessType, Guid businessId);
+        /// <summary>FIX-E2E-1.5 (D-163 e N4): người đang đăng nhập Duyệt / Từ chối được yêu cầu này không (cùng luật GetDetail.canDecide: quyền Duyệt mục của cấp đang chờ, tách nhiệm).</summary>
+        public Task<bool> CanDecideAsync(Guid? approvalId);
 
         /// <summary>BOT-2.3: duyệt quá hạn (DueAt của cấp đang chờ) → APPROVAL_OVERDUE tới người duyệt của cấp; quá thêm <paramref name="escalateHours"/> giờ → nhóm <paramref name="escalateGroups"/> (bot DH). Trả số tin đã xếp.</summary>
         public Task<int> NotifyOverdueAsync(int escalateHours, IReadOnlyCollection<string> escalateGroups, IReadOnlyCollection<string>? topGroups = null);
