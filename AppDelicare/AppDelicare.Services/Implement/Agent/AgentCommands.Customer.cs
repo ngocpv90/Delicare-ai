@@ -64,7 +64,11 @@ namespace AppDelicare.Services.Implement.Agent
                     // KD-1.1 (D-165 e, D-167 c): khách nhắn sau giờ chốt → "Đã quá thời gian thay đổi" (KD tự xin sửa sau chốt nếu cần).
                     if (Svc<IOrderService>(sp).ChangeWindowOf(o.MealDate) != OrderChangeWindow.Free || o.Status is OrderStatus.Locked or OrderStatus.InProduction)
                     {
-                        throw new AgentToolException(OrderChangeWindow.ClosedMessage(o.MealDate));
+                        // KD-1.2 (D-165 g, D-167 b): không tạo đề xuất / yêu cầu sửa – ghi "bot đã từ chối" (IntegrationLog) → thẻ việc + Cần chú ý cho KD phụ trách.
+                        string refused = OrderChangeWindow.ClosedMessage(o.MealDate);
+                        CustomerChannel.BotRefusalLog.Record(db, o.Id, Svc<IClock>(sp).Now, refused);
+                        await db.SaveChangesAsync();
+                        throw new AgentToolException(refused);
                     }
                     const bool afterCutoff = false;
                     var pv = new AgentPreview { DocumentNo = o.OrderNumber, Counterparty = cus, OpenLink = "#/crm-order-detail?id=" + o.Id, LineHeaders = ["Loại suất", "Hiện tại", "Khách báo"] };

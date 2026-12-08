@@ -124,7 +124,8 @@ namespace AppDelicare.Services.Implement
                         continue;
                     }
                     var t = New(SourceSales, "BOT_PROPOSAL", $"Khách gửi qua bot: {p.Summary ?? "xác nhận / đổi số đơn " + o.No}", MyTaskUrgency.High);
-                    t.Description = "Khách nhắn bot Zalo – duyệt để ghi vào đơn";
+                    // KD-1.2 (D-167 b): duyệt trước giờ chốt thì ghi thẳng; sau giờ chốt thành yêu cầu sửa sau chốt phải xin lãnh đạo duyệt.
+                    t.Description = $"Khách nhắn bot Zalo – duyệt trước {board.CutoffAt:HH:mm} để không phải xin lãnh đạo duyệt";
                     t.DueAt = p.DueAt;
                     t.ObjectType = "APPROVAL"; t.ObjectId = p.Id; t.ObjectNo = p.RequestNo;
                     t.CustomerId = o.CustomerId; t.CustomerName = o.Name;
