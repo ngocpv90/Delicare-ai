@@ -1953,3 +1953,6 @@ textarea.vc-int{font-style:italic;color:#5E6853}
 
 /* FIX-E2E-1.6 (#54, #62 – D-36): tiêu đề cột / thẻ giữ đúng chữ hoa – thường (template gốc tự viết hoa từng chữ: "Trạng Thái", "Cá Chiên Vừng"). */
 .table thead th, table.dataTable thead th, .card-title, .fc-button { text-transform: none; }
+
+/* FIX-E2E-1.7 (D-163 j): tiêu đề "Tra cứu" trong sidebar lãnh đạo – nhóm chỉ xem dời xuống dưới */
+#navGroups > li.dc-nav-label { padding: 14px 20px 4px; font-size: 12px; font-weight: 600; color: #6b7a66; letter-spacing: .02em; border-top: 1px solid #E8ECE5; margin-top: 6px; list-style: none; }

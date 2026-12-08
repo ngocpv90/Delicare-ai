@@ -20,6 +20,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Menu › Mục | screen-id | OPS-KIT | OPS-LOG |
 |---|---|---|---|
 | Việc của tôi › Việc của tôi | `hr-my` | X | X |
+| Phê duyệt › Công thức – cấp 1 | `wf-inbox?type=menu-recipe-l1` | Duyệt | — |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | Duyệt |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | Duyệt |
 | Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | — |
@@ -30,7 +31,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | — | X |
 | Bán lẻ › Đơn khách lẻ | `sal-retail-order` | X (IX) | Sửa (IX) |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | — |
-| Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | — |
+| Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | S | — |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | — |
 | Kho › Sơ chế hôm nay | `scm-prep` | S (IX) | — |
 | Kho › Xuất kho sản xuất | `scm-issue` | X | — |
