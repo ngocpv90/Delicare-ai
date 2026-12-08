@@ -36,34 +36,51 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Mỗi giá trị đọc được ở cả tab Secrets lẫn tab Variables (đặt nhầm tab vẫn chạy).
       - name: Chuẩn bị khóa SSH
         env:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-          KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS }}
-          HOST: ${{ secrets.DEPLOY_SSH_HOST }}
-          PORT: ${{ vars.DEPLOY_SSH_PORT || '22' }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_SSH_KNOWN_HOSTS || vars.DEPLOY_SSH_KNOWN_HOSTS }}
+          HOST: ${{ secrets.DEPLOY_SSH_HOST || vars.DEPLOY_SSH_HOST }}
+          USER: ${{ secrets.DEPLOY_SSH_USER || vars.DEPLOY_SSH_USER }}
+          PORT: ${{ vars.DEPLOY_SSH_PORT || secrets.DEPLOY_SSH_PORT || '22' }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || secrets.DEPLOY_PATH }}
         run: |
           set -euo pipefail
-          [ -n "$SSH_KEY" ] && [ -n "$HOST" ] || { echo "Chưa đặt secret DEPLOY_SSH_KEY / DEPLOY_SSH_HOST"; exit 1; }
+          missing=""
+          [ -n "$SSH_KEY" ]     || missing="$missing DEPLOY_SSH_KEY"
+          [ -n "$HOST" ]        || missing="$missing DEPLOY_SSH_HOST"
+          [ -n "$USER" ]        || missing="$missing DEPLOY_SSH_USER"
+          [ -n "$DEPLOY_PATH" ] || missing="$missing DEPLOY_PATH"
+          if [ -n "$missing" ]; then echo "::error::Thiếu:$missing (Settings → Secrets and variables → Actions)"; exit 1; fi
+          echo "Server: cổng $PORT, thư mục $DEPLOY_PATH"
+          case "$SSH_KEY" in *"BEGIN OPENSSH PRIVATE KEY"*|*"BEGIN RSA PRIVATE KEY"*|*"BEGIN EC PRIVATE KEY"*) ;;
+            *) echo "::error::DEPLOY_SSH_KEY không phải khóa riêng (phải có dòng -----BEGIN … PRIVATE KEY-----)"; exit 1 ;; esac
           install -d -m 700 ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KEY" | tr -d '\r' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
+          ssh-keygen -y -f ~/.ssh/deploy_key >/dev/null || { echo "::error::DEPLOY_SSH_KEY dán thiếu / sai – dán lại toàn bộ từ dòng BEGIN đến dòng END"; exit 1; }
           if [ -n "$KNOWN_HOSTS" ]; then
-            printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+            printf '%s\n' "$KNOWN_HOSTS" | tr -d '\r' > ~/.ssh/known_hosts
           else
             ssh-keyscan -p "$PORT" "$HOST" > ~/.ssh/known_hosts 2>/dev/null
           fi
+          echo "Thử đăng nhập SSH…"
+          if ! ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes -o ConnectTimeout=20 "$USER@$HOST" true; then
+            echo "::error::Không SSH được vào $USER@$HOST cổng $PORT – xem dòng lỗi ngay trên (Permission denied = khóa không khớp; Connection refused / timed out = sai cổng hoặc tường lửa; Host key verification failed = DEPLOY_SSH_KNOWN_HOSTS sai)"
+            exit 1
+          fi
+          echo "SSH OK."
 
       - name: Cập nhật server
         env:
-          HOST: ${{ secrets.DEPLOY_SSH_HOST }}
-          USER: ${{ secrets.DEPLOY_SSH_USER }}
-          PORT: ${{ vars.DEPLOY_SSH_PORT || '22' }}
-          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          HOST: ${{ secrets.DEPLOY_SSH_HOST || vars.DEPLOY_SSH_HOST }}
+          USER: ${{ secrets.DEPLOY_SSH_USER || vars.DEPLOY_SSH_USER }}
+          PORT: ${{ vars.DEPLOY_SSH_PORT || secrets.DEPLOY_SSH_PORT || '22' }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH || secrets.DEPLOY_PATH }}
           ALLOW_MIGRATE: ${{ github.event_name == 'workflow_dispatch' && inputs.allow_migrate && '1' || '0' }}
         run: |
           set -euo pipefail
-          [ -n "$DEPLOY_PATH" ] || { echo "Chưa đặt variable DEPLOY_PATH"; exit 1; }
           ssh -i ~/.ssh/deploy_key -p "$PORT" -o BatchMode=yes -o ServerAliveInterval=30 "$USER@$HOST" \
             "bash -s -- '$DEPLOY_PATH' product '$ALLOW_MIGRATE'" < deploy/ci/deploy-server.sh
 
