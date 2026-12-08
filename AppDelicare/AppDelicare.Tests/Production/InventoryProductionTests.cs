@@ -366,8 +366,9 @@ namespace AppDelicare.Tests.Production
             meal.GetProperty("acceptedSource").GetString().Should().Be("RECONCILIATION");
             meal.GetProperty("totalActualCost").GetDecimal().Should().Be(4_954_500m);
             meal.GetProperty("costPerMeal").GetDecimal().Should().Be(Math.Round(4_954_500m / 300m, 2));
-            meal.GetProperty("revenue").GetDecimal().Should().Be(9_900_000m);
-            meal.GetProperty("grossMargin").GetDecimal().Should().Be(9_900_000m - 4_954_500m);
+            // FIX-E2E-1.3 (#37): doanh thu theo suất khách nhận (300 × 30 000) – chưa chốt đối soát nên chưa có số tiền chốt.
+            meal.GetProperty("revenue").GetDecimal().Should().Be(9_000_000m);
+            meal.GetProperty("grossMargin").GetDecimal().Should().Be(9_000_000m - 4_954_500m);
             var dishes = meal.GetProperty("listLine")[0].GetProperty("listDish").EnumerateArray().ToList();
             dishes.Should().HaveCount(2);
             dishes.Single(x => x.GetProperty("dishId").GetGuid() == s.DishMeat).GetProperty("costSource").GetString().Should().Be("STANDARD");

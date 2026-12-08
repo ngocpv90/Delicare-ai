@@ -566,7 +566,7 @@ namespace AppDelicare.Tests.Pilot
                 var mealCost = (await Get($"/api/MealCost/GetList?OrderId={orderId}")).ListData[0];
                 mealCost.GetProperty("acceptedMeals").GetDecimal().Should().Be(990m);
                 mealCost.GetProperty("totalActualCost").GetDecimal().Should().Be(62_400_000m);
-                mealCost.GetProperty("revenue").GetDecimal().Should().Be(35_000_000m);
+                mealCost.GetProperty("revenue").GetDecimal().Should().Be(34_930_000m, "FIX-E2E-1.3 (#37): doanh thu = số tiền đã chốt đối soát – cùng nguồn Bảng kê");
 
                 // ===== 15. Kiểm điểm: phiếu xuất, in hàng loạt, thống kê / xuất danh sách, lịch sử, truy xuất
                 await GetFile($"/api/MaterialIssue/Print?id={issueBeefId}");

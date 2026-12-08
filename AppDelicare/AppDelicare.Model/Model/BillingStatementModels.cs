@@ -27,6 +27,8 @@ namespace AppDelicare.Model.Model
         public decimal GrandTotal { get; set; }
         /// <summary>Đơn trong kỳ chưa chốt đối soát – liệt kê riêng, chưa tính tiền.</summary>
         public List<BillingPendingOrderModel> ListPending { get; set; } = [];
+        /// <summary>FIX-E2E-1.3 (#32): đơn của ngày ăn CHƯA tới (sau hôm nay) – không phải "chờ đối soát", không chặn Sẵn sàng.</summary>
+        public int UpcomingOrderCount { get; set; }
         /// <summary>Đơn bù giá 0 (lỗi Delicare – BIZ-3.1) không tính tiền.</summary>
         public int CompensationOrderCount { get; set; }
     }

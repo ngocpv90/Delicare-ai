@@ -1501,10 +1501,10 @@ Content-Type: application/x-www-form-urlencoded
 
 OrderId={{orderId}}
 
-### Giá vốn 62.400.000 cho 990 suất nhận (63.030,30 đ / suất – phần không phục vụ tính vào suất nhận); doanh thu 35.000.000 (giá bán [DEMO] thấp hơn giá vốn do số liệu thử)
+### Giá vốn 62.400.000 cho 990 suất nhận (63.030,30 đ / suất – phần không phục vụ tính vào suất nhận); doanh thu 34.930.000 = tiền đã chốt đối soát, cùng nguồn Bảng kê (FIX-E2E-1.3 #37; giá bán [DEMO] thấp hơn giá vốn do số liệu thử)
 # @expect listData[0].acceptedMeals == 990
 # @expect listData[0].totalActualCost == 62400000
-# @expect listData[0].revenue == 35000000
+# @expect listData[0].revenue == 34930000
 GET {{base}}/api/MealCost/GetList?OrderId={{orderId}}
 Authorization: Bearer {{token}}
 

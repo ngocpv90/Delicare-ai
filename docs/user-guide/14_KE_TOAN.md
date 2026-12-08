@@ -21,7 +21,7 @@ Mỗi màn có thanh chuyển nhanh 5 mục ở đầu trang.
 | Menu › Mục | screen-id | Dùng để |
 |---|---|---|
 | Kế toán › Chứng từ kế toán | `acc-voucher` | Xem chứng từ tự lập theo tháng, xử lý lỗi, tải Excel mẫu AMIS, đánh dấu đã lập trên AMIS |
-| Kế toán › Bảng kê thanh toán | `crm-billing` | Bảng kê tháng từng khách → khách xác nhận → phiếu bán tháng sẵn sàng |
+| Kế toán › Bảng kê thanh toán | `crm-billing` | Bảng kê tháng từng khách → khách xác nhận → phiếu bán tháng sẵn sàng. Đơn của **ngày ăn chưa tới** ghi riêng "Chưa tới ngày ăn: N đơn" – không tính là chờ đối soát, không chặn Sẵn sàng (FIX-E2E-1.3) |
 | Kế toán › Khớp mã AMIS | `acc-amis-code` | Nhận danh mục AMIS (Excel), ghép mã Delicare theo mã AMIS, xuất mã cần tạo trên AMIS |
 | Kế toán › Đối chiếu với AMIS | `acc-amis-recon` | So 8 chỉ tiêu Delicare ↔ AMIS của kỳ |
 | Kế toán › Khóa kỳ | `acc-period` | 5 điều kiện, khóa kỳ, xin mở khóa (COO duyệt), chứng từ điều chỉnh |

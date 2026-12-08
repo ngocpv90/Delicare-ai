@@ -599,6 +599,7 @@ namespace AppDelicare.Services.Implement
                         {
                             message = (message ?? ConstantHelper.Message.SaveSuccess) + " – " + string.Join("; ", sup.ListReason);
                         }
+                        await NotifyDispatchAfterCutoffAsync(done);
                     }
                 }
                 return Result<bool>.Success(true, message ?? ConstantHelper.Message.SaveSuccess);

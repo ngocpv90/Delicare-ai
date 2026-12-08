@@ -106,7 +106,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 |---|---|---|
 | Suất ăn kế hoạch | Tổng suất của đơn hợp lệ ngày ăn | `crm-order` |
 | Đơn hàng trong ngày | Số đơn theo trạng thái | `crm-order` |
-| Tiến độ sản xuất | % phần món đạt / kế hoạch, số mẻ | `prod-batch` |
+| Tiến độ sản xuất | % phần món đạt / **tổng phần kế hoạch sản xuất của ngày** (kể cả món chưa tạo mẻ – rê chuột thấy "chưa tạo mẻ N", FIX-E2E-1.3) | `prod-batch` |
 | Giao hàng hoàn tất | Đã giao / tổng đơn giao | `log-execution` |
 | Cảnh báo tồn kho | Nguyên liệu dưới tồn tối thiểu | `scm-inv-balance` |
 | QC tạm giữ / loại | Mẻ giữ, mẻ loại, lô tạm giữ | `prod-batch` |
@@ -167,7 +167,8 @@ Không có chứng từ riêng; xem trạng thái chứng từ ở `91_PHU_LUC.m
 ## Giá vốn & lãi gộp (UI-6.27, D-108) – `cost-meal`
 Mục **Điều hành › Giá vốn & lãi gộp** thay 3 màn cũ (Giá thành chuẩn · Giá thành thực tế · Giá vốn suất ăn – link cũ mở màn này tab Theo món). Đọc theo **tháng** (◀ ▶; tháng hiện tại tính tới hôm nay), **Xuất Excel**.
 - 4 chỉ số: **Giá vốn nguyên liệu / suất** (so tháng trước) · **Tỷ lệ nguyên liệu / doanh thu** (xanh ≤ ngưỡng − 5 %, cam sát ngưỡng, đỏ vượt ngưỡng `KpiIngredientToRevenueMaxPct` – mặc định 55 %) · **Lãi sau nguyên liệu** · **Chi phí lỗi** (đơn bù / loại – tách khỏi suất bán).
-- Dòng báo: "Giá vốn hiện chỉ gồm nguyên liệu" (chưa có định mức nhân công / chi phí chung – khi Kế toán khai, nhãn đổi thành "Lãi gộp"); "N đơn (x % suất) đang tạm tính theo giá thành chuẩn" – lệnh sản xuất của món chưa đóng, hệ thống tự tính lại khi lệnh đóng (job 22:00 và ngày 1 hằng tháng).
+- **Doanh thu** của từng đơn = số tiền **đã chốt đối soát** (cùng số Bảng kê thanh toán); đơn chưa chốt = đơn giá × **suất khách nhận** (không theo số đặt) – FIX-E2E-1.3.
+- Dòng báo: "Giá vốn hiện chỉ gồm nguyên liệu" (chưa có định mức nhân công / chi phí chung – khi Kế toán khai, nhãn đổi thành "Lãi gộp"); "N đơn (x % suất) đang tạm tính theo giá thành chuẩn" – lệnh sản xuất của món chưa đóng **hoặc chưa xuất kho nguyên liệu (giá thành 0)**, hệ thống tự tính lại khi lệnh đóng (job 22:00 và ngày 1 hằng tháng).
 - Tab **Theo khách hàng / hợp đồng** (mặc định, tỷ lệ cao nhất lên đầu, có dòng Cả tháng): bấm dòng → theo **ngày ăn** (suất, NL / suất, tỷ lệ, nguồn giá Thực tế / Tạm tính) → bấm ngày → đơn và giá vốn từng món. Vượt ngưỡng → nút **Lập phụ lục điều chỉnh giá** (mở hợp đồng).
 - Tab **Theo món**: giá chuẩn / phần, thực tế / phần, chênh lệch % (> 5 % đỏ, > 2 % cam), tiền chênh, nguyên nhân chính (nguyên liệu vượt định mức, mẻ QC loại); bấm món → Bảng sản xuất ngày gần nhất.
 - Tab **Xu hướng theo ngày**: biểu đồ tỷ lệ NL / DT theo ngày + đường ngưỡng (Xem bảng số dưới biểu đồ).
