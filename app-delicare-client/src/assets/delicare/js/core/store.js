@@ -337,8 +337,16 @@
     // Tải lại các bảng từ API (sau action nghiệp vụ làm đổi nhiều bảng).
     reload(tables) {
       const list = (tables || []).filter(t => S.tables[t] && isApi(t));
-      list.forEach(t => { delete stale[t]; if (src[t] !== 'pending') src[t] = 'idle'; });
-      return Promise.all(list.map(t => Store.ensure(t)));
+      // FIX-E2E-1.5 (D-163 e, #53 / #62): chỉ tải lại bảng màn hiện tại ĐÃ ĐỌC (touched / đang có dữ liệu API). Bảng màn chưa đọc
+      // (vd ApprovalRequest trong danh sách tables của action) chỉ đánh dấu cần tải mới khi có màn đọc tới – không gọi GetAllData ngầm
+      // (trước đây 403 nền với vai trò không có quyền bảng đó). Bảng đang hiện bản đệm → lần đọc sau tải bản mới.
+      const live = list.filter(t => touched.has(t) || src[t] === 'pending');
+      list.forEach(t => {
+        if (live.includes(t)) { delete stale[t]; if (src[t] !== 'pending') src[t] = 'idle'; }
+        else if (src[t] === 'api') stale[t] = true;
+        else if (src[t] === 'error') src[t] = 'idle';
+      });
+      return Promise.all(live.map(t => Store.ensure(t)));
     },
     // ---- Action nghiệp vụ (api/<Controller>/<Action>) ----
     // opt: { method = 'POST', form | json, tables: bảng tải lại khi thành công, demo: thao tác thay thế ở chế độ DEMO, quiet }
@@ -346,7 +354,8 @@
     act(path, opt = {}) {
       if (mode !== 'api' || !HOST) { if (opt.demo) opt.demo(); return Promise.resolve({ ok: true, demo: true }); }
       const body = opt.json !== undefined ? opt.json : (opt.form ? objForm(opt.form) : undefined);
-      const bad = msg => { if (!opt.quiet) toast(`<b>${UTIL.esc(path)}</b>: ${UTIL.esc(msg)}`, 'err'); return { ok: false, message: msg }; };
+      // FIX-E2E-1.5 (#11): không hiện tên API kỹ thuật cho người dùng – ghi console để tra lỗi.
+      const bad = msg => { console.warn('[DELICARE]', path, msg); if (!opt.quiet) toast(UTIL.esc(msg), 'err'); return { ok: false, message: msg }; };
       return HOST.send(opt.method || 'POST', path, body).then(res => {
         if (typeof res === 'string') return bad(res);           // JwtInterceptor nuốt 401 / 403
         const fail = failOf(res); if (fail) return bad(fail);
@@ -367,8 +376,8 @@
     download(path, params, json) {
       if (mode !== 'api' || !HOST) { toast('Chế độ DEMO không có tệp in / xuất – chuyển sang dữ liệu API.', 'warn'); return Promise.resolve({ ok: false, demo: true }); }
       const q = qs(params);
-      return HOST.download(path + (q ? '?' + q : ''), json).then(r => { if (!r.ok) toast(`<b>${UTIL.esc(path)}</b>: ${UTIL.esc(r.message || 'Lỗi API')}`, 'err'); return r; })
-        .catch(e => { const m = HOST.errorText(e); toast(`<b>${UTIL.esc(path)}</b>: ${UTIL.esc(m)}`, 'err'); return { ok: false, message: m }; });
+      return HOST.download(path + (q ? '?' + q : ''), json).then(r => { if (!r.ok) toast(UTIL.esc(r.message || 'Không tải được tệp'), 'err'); return r; })
+        .catch(e => { const m = HOST.errorText(e); toast(UTIL.esc(m), 'err'); return { ok: false, message: m }; });
     },
     /** KB-VIEW-1: tệp → Blob kèm token (ảnh trong tài liệu kho); DEMO / lỗi / từ chối → null (không báo lỗi). */
     blob(path, params) { if (mode !== 'api' || !HOST || !HOST.blob) return Promise.resolve(null); const q = qs(params); return HOST.blob(path + (q ? '?' + q : '')); },
@@ -517,11 +526,12 @@
     },
     branchOk(row, col) { return !Store.ctx.branch || !row[col] || row[col] === Store.ctx.branch; }
   };
-  loadRefLists();
-  loadCodeRules();   // MA-1: DC_HOST gán sau khi đăng nhập (delicare-shell) → tải quy tắc mã ngay
+  // FIX-E2E-1.5 (#66): mật khẩu tạm → máy chủ chặn mọi API khác tới khi đổi mật khẩu; không tải danh mục nền (tránh 403 hàng loạt).
+  const mustChangePassword = !!(HOST && HOST.user && HOST.user.mustChangePassword);
+  if (!mustChangePassword) { loadRefLists(); loadCodeRules(); }   // MA-1: DC_HOST gán sau khi đăng nhập (delicare-shell) → tải quy tắc mã ngay
   // UG-1 C-10: chế độ thật – danh mục trạng thái lấy từ máy chủ (MetaData/GetStatuses = theo các lớp *Status.cs), đè lên data/catalog.js
   // (giữ màu / luồng sẵn có của mục cũ). Tải xong vẽ lại màn đang mở để nhãn trạng thái khớp máy chủ.
-  if (mode === 'api' && HOST) {
+  if (mode === 'api' && HOST && !mustChangePassword) {
     HOST.get('MetaData/GetStatuses').then(res => {
       if (typeof res === 'string' || failOf(res)) return;
       listOf(res).forEach(x => {

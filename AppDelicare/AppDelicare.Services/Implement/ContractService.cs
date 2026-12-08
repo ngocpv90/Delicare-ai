@@ -572,6 +572,7 @@ namespace AppDelicare.Services.Implement
                 AllowedActions = actions,
                 PendingApprovalId = pending?.Id,
                 PendingApprovalNo = pending?.RequestNo,
+                CanDecide = await _approvalRequestService.CanDecideAsync(pending?.Id),
                 OpenOrderCount = await db.Order.AsNoTracking().CountAsync(o => !o.IsDeleted && o.ContractId == id && OpenOrderStatuses.Contains(o.Status!)),
             };
             if (contract.Status == ContractStatus.Active && contract.EffectiveTo != null && contract.EffectiveTo.Value.Date < _clock.Today)

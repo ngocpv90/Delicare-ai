@@ -75,6 +75,7 @@
   let configChecked = false, configResult = null;
   function configCheck() {
     if (configChecked) { showConfigCheck(); return; }
+    if (Store.isLive && (window.DC_HOST.user || {}).mustChangePassword) return; // FIX-E2E-1.5 (#66)
     configChecked = true;
     Store.query('ConfigCheck/Get').then(x => { configResult = x.ok && x.data; showConfigCheck(); });
   }
@@ -184,7 +185,10 @@
     }
     const cb = document.querySelector('.content-body'); if (cb) cb.style.minHeight = (innerHeight - 75) + 'px';
   }
+  // FIX-E2E-1.5 (#66): mật khẩu tạm → không đếm cảnh báo / chờ duyệt (máy chủ chặn mọi API khác; trước đây GetAlerts 403 → tự tính từ 7 bảng → 403 hàng loạt).
+  const forcedPwd = () => Store.isLive && !!((window.DC_HOST || {}).user || {}).mustChangePassword;
   function updateCounts() {
+    if (forcedPwd()) return;
     const list = APP.alerts();
     // Chế độ API có kết quả chuông: số chờ duyệt = cảnh báo APPROVAL_PENDING (đúng hộp duyệt của người đăng nhập), không cần tải bảng ApprovalRequest.
     const pendAlert = live.alerts && list.find(a => a.code === 'APPROVAL_PENDING');
@@ -215,6 +219,7 @@
     });
   }
   APP.alerts = () => {
+    if (forcedPwd()) return [];
     if (Store.isLive) {
       pullAlerts();
       if (live.alerts) return live.alerts;
@@ -273,7 +278,7 @@
     const cols = opt.cols || APP.pickCols(t);
     const stat = sc ? U.group(rowsFn(), sc) : {};
     const statusChips = sc ? Object.entries(stat).sort((a, b) => b[1].length - a[1].length) : [];
-    el.innerHTML = APP.header(f, `${perm.exp !== false ? `<button class="btn" data-act="export">${I('export')} Xuất CSV</button>` : ''}${opt.noAdd || UI.viewOnly(t) ? '' : `<button class="btn primary" data-act="add" ${perm.add === false ? 'disabled title="Tài khoản không có quyền Thêm"' : ''}>${I('plus')} Tạo mới</button>`}`) + (opt.top || '') +
+    el.innerHTML = APP.header(f, `${perm.exp !== false ? `<button class="btn" data-act="export">${I('export')} Xuất CSV</button>` : ''}${opt.noAdd || UI.viewOnly(t) || perm.add === false ? '' : `<button class="btn primary" data-act="add">${I('plus')} Tạo mới</button>`}`) + (opt.top || '') +
       `<div class="kpis" data-kpis>${opt.kpis !== undefined ? opt.kpis : APP.defaultKpis(t, rowsFn(), sc, statusChips)}</div>
       <div class="card panel">${sc ? `<div class="row-flex mb"><span class="small muted">${LIVE() ? 'Lọc nhanh:' : 'Lọc nhanh ' + sc + ':'}</span><button class="chip active" data-st="">Tất cả</button>${statusChips.map(([k, v]) => `<button class="chip" data-st="${esc(k)}">${esc(UI.statusVi(t, sc, k) || '(trống)')} · ${v.length}</button>`).join('')}</div>` : ''}<div id="gt"></div></div>`;
     const fks = cols.filter(c => Store.target(t, c.k)).slice(0, 1).map(c => { const vals = [...new Set(rowsFn().map(r => r[c.k]).filter(Boolean))]; return { k: c.k, label: c.label, options: vals.map(v => ({ v, l: Store.label(Store.target(t, c.k), v) })).sort((a, b) => a.l.localeCompare(b.l)) }; });
@@ -359,15 +364,16 @@
   let routeSeq = 0, cycleActive = false, navErrKey = '';
   // Tải nhanh: nhớ các bảng mỗi màn đã đọc (localStorage, chỉ tên bảng) → lần sau mở màn đó gọi API TẤT CẢ một lượt
   // trước khi vẽ, thay vì vẽ → thấy thiếu bảng → tải → vẽ lại → thấy thêm bảng khóa ngoại… (tối đa 6 vòng nối đuôi).
-  const TABLES_KEY = 'dc-screen-tables';
+  // FIX-E2E-1.5: nhớ theo từng tài khoản (máy dùng chung – người sau không tải trước bảng của người trước → 403); bỏ bảng đã lỗi / không có quyền.
+  const TABLES_KEY = 'dc-screen-tables:' + (((window.DC_HOST || {}).user || {}).userId || ((window.DC_HOST || {}).user || {}).userName || '');
   let screenMemo = {};
   try { screenMemo = JSON.parse(localStorage.getItem(TABLES_KEY) || '{}') || {}; } catch (e) { screenMemo = {}; }
   let memoTimer = null;
   function rememberTables(id, tables) {
     if (!Store.isLive || !tables.length) return;
     const old = screenMemo[id] || [];
-    const merged = [...new Set([...old, ...tables])];
-    if (merged.length === old.length) return;
+    const merged = [...new Set([...old, ...tables])].filter(t => !Store.isBroken(t));
+    if (merged.length === old.length && merged.every(t => old.includes(t))) return;
     screenMemo[id] = merged;
     clearTimeout(memoTimer);
     memoTimer = setTimeout(() => { try { localStorage.setItem(TABLES_KEY, JSON.stringify(screenMemo)); } catch (e) { /* đầy bộ nhớ: bỏ qua */ } }, 500);
@@ -698,7 +704,7 @@
     document.getElementById('brandLink').onclick = () => APP.go(APP.home());
     document.getElementById('branchSelect').onclick = chooseBranch;
     // FIX-E2E-1.1 (D-163 h, #2): bản cài 0 – 1 chi nhánh → ẩn ô "Đơn vị làm việc" (không có gì để chọn; số liệu không lọc).
-    if (LIVE()) Store.query('OrganizationUnit/GetBranches').then(x => { const n = x.ok ? (Array.isArray(x.data) ? x.data : (x.data && (x.data.listItem || x.data.listData)) || x.list || []).length : 2; const el = document.getElementById('branchSelect'); if (el && n <= 1) { el.style.display = 'none'; Store.ctx.branch = null; } });
+    if (LIVE() && !forcedPwd()) Store.query('OrganizationUnit/GetBranches').then(x => { const n = x.ok ? (Array.isArray(x.data) ? x.data : (x.data && (x.data.listItem || x.data.listData)) || x.list || []).length : 2; const el = document.getElementById('branchSelect'); if (el && n <= 1) { el.style.display = 'none'; Store.ctx.branch = null; } });
     document.getElementById('notificationBtn').onclick = notifications; document.getElementById('helpBtn').onclick = help;
     document.querySelectorAll('[data-role-btn]').forEach(b => b.onclick = roleOrAccount);
     onDoc(document, 'click', e => { if (e.target.closest('[data-role]')) chooseRole(); const sr = document.getElementById('searchResults'); if (sr && !e.target.closest('.dc-search-area')) sr.classList.remove('show'); });
@@ -711,7 +717,7 @@
       e.preventDefault(); location.hash = base + href.slice(2);
     }, true);
     // T45R.8 (D-39): mật khẩu tạm → chỉ hiện hộp đổi mật khẩu bắt buộc; không vẽ màn / dò API (máy chủ trả 403 cho mọi API khác).
-    if (Store.isLive && (window.DC_HOST.user || {}).mustChangePassword) { changePassword(true); return; }
+    if (forcedPwd()) { changePassword(true); return; }
     // Chuông cảnh báo: hỏi lại mỗi 60 giây khi người dùng đứng yên trên một màn hình.
     if (Store.isLive) alertTimer = setInterval(() => { if (!document.hidden) pullAlerts(); }, ALERT_TTL);
     onDoc(window, 'hashchange', guardedRoute); guardHash = location.hash;

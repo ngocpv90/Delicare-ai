@@ -55,7 +55,7 @@
   const busyUi = () => { const a = document.activeElement; return !!(a && a.closest && a.closest('.apr-item textarea, .apr-item input')) || !!document.querySelector('.modal-backdrop, .modal.show, .dc-modal'); };
   // Số "chờ tôi duyệt" trên sidebar + quyền vào màn của người chỉ gửi yêu cầu: làm mới 30 giây (D-81 a).
   function tick() {
-    if (!live() || !window.DC_HOST) return;
+    if (!live() || !window.DC_HOST || (window.DC_HOST.user || {}).mustChangePassword) return; // FIX-E2E-1.5 (#66): mật khẩu tạm – không hỏi máy chủ
     const wasSent = window.DC_APR_SENT;
     const access = Store.perm('wf-inbox').access !== false;
     (access ? loadMine(true) : Promise.resolve(false)).then(changed => { if (changed && APP.current === 'wf-inbox' && H.tab === 'mine' && !busyUi()) APP.refresh(); });

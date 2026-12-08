@@ -171,8 +171,23 @@ namespace AppDelicare.Services.Implement.Agent
     /// nội dung lệnh ở phần đề xuất của yêu cầu duyệt. Duyệt: hết hạn → từ chối; người duyệt thiếu quyền thao tác trên màn đích → từ chối; đã chạy (khóa chống trùng) →
     /// không chạy lại; còn lại gọi method Service thật dưới người duyệt và ghi AuditChange <c>AgentCommand</c> (mã agent, khóa chống trùng, kết quả).
     /// </summary>
-    public class AgentWriteApprovalHandler(IServiceProvider services, IUnitOfWork unitOfWork, IClock clock, IPermissionService permissions) : IApprovalHandler
+    public class AgentWriteApprovalHandler(IServiceProvider services, IUnitOfWork unitOfWork, IClock clock, IPermissionService permissions) : IApprovalHandler, IApprovalAudience
     {
+        /// <summary>FIX-E2E-1.5 (#13): mở hộp duyệt → đóng đề xuất quá hạn ngay (không chờ job 00:05 / Hermes).</summary>
+        public Task<int> ExpireAsync() => ((IAgentCommandService)services.GetService(typeof(IAgentCommandService))!).ExpireOverdueAsync();
+
+        /// <summary>FIX-E2E-1.5 (#13): lệnh về đúng phòng ban = người có quyền thao tác trên màn đích của lệnh (cùng điều kiện lúc duyệt).</summary>
+        public async Task<bool> IsForAsync(Guid businessId, UserPermissions perms)
+        {
+            if (perms.IsAdmin)
+            {
+                return true;
+            }
+            var (_, p) = await LoadAsync(businessId);
+            var def = AgentCommandRegistry.Find(p?["command"]?.GetValue<string>() ?? string.Empty);
+            return def != null && permissions.IsAllowed(perms, def.Screen, def.Action);
+        }
+
         public string BusinessType => AgentCommandService.BusinessType;
 
         public string ScreenId => AgentCommandService.ScreenId;

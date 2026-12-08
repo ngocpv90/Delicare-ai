@@ -254,8 +254,8 @@
         steps: D.stepsOf(CONTRACT_FLOW, c.status, ['Terminated'], s => UI.statusVi('Contract', 'Status', s)),
         buttons: [
           { act: 'submit', icon: 'approve', label: 'Gửi duyệt', ok: ed && acts.includes('submit'), primary: true },
-          { act: 'approve', icon: 'approve', label: 'Duyệt', ok: c.status === 'PendingApproval' && !!UI.liveAct, primary: true },
-          { act: 'reject', icon: 'x', label: 'Từ chối', ok: c.status === 'PendingApproval' && !!UI.liveAct },
+          { act: 'approve', icon: 'approve', label: 'Duyệt', ok: c.status === 'PendingApproval' && !!UI.liveAct && d.canDecide === true, primary: true },
+          { act: 'reject', icon: 'x', label: 'Từ chối', ok: c.status === 'PendingApproval' && !!UI.liveAct && d.canDecide === true },
           { act: 'edit', icon: 'edit', label: 'Sửa', ok: ed && acts.includes('update') },
         ],
         more: [ed && acts.includes('terminate') ? '<button data-h="terminate">Thanh lý hợp đồng</button>' : '', d.pendingApprovalId ? '<button data-h="inbox">Mở màn Phê duyệt</button>' : '',

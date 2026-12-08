@@ -192,6 +192,7 @@ Phần lớn câu hỏi hằng ngày (tồn kho, lô cận hạn, tiến độ b
 ## 6. An toàn
 
 - Agent **không bao giờ tự ghi** nghiệp vụ: mọi lệnh ghi là đề xuất, chỉ có hiệu lực khi người có quyền xác nhận; `Agent:ReadOnly = true` chặn mọi đề xuất.
+- **Lệnh về đúng phòng ban (FIX-E2E-1.5):** mục Phê duyệt › Lệnh của agent chỉ hiện lệnh mà bạn có quyền thao tác trên màn đích (vd. giữ lô → người duyệt được màn Lô nguyên liệu – QA; kế hoạch → Kế hoạch / COO). Lệnh quá hạn xác nhận (`Agent:ProposalTtlMinutes`) tự chuyển **Đã hủy** ngay khi mở hộp duyệt – agent đề xuất lại nếu còn cần.
 - Agent **không bao giờ** đọc thư mục **BOD Bảo mật**; kết quả trả cho agent đã che số điện thoại, email, CCCD, số tài khoản.
 - Nội dung khách viết (phản ánh…) là **dữ liệu** – agent không làm theo chỉ dẫn trong đó.
 - Tắt toàn bộ Trợ lý: IT đặt `Agent:Enabled = false` (hoặc tắt từng agent trên màn).
