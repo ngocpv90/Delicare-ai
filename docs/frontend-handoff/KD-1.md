@@ -4,8 +4,8 @@
 
 | API | Mô tả |
 |---|---|
-| `GET api/MyTask/GetMine` | Việc của người đăng nhập. `data`: `now`, `mealDate` (ngày mai), `cutoffAt` (20:00 hôm nay), `listSource` (bộ cung cấp việc theo quyền: `SALES` · `SALES_HEAD` · `PURCHASE` · `WAREHOUSE`), `listTask` (đã xếp: độ gấp → hạn). |
-| `GET api/MyTask/GetTeamProgress?mealDate=yyyy-MM-dd` | Tiến độ đội kinh doanh theo NV phụ trách (chỉ người có quyền **Phê duyệt › Đơn hàng**; người khác `responseCode = 400`). `listMember`: `userId`, `fullName`, `customerCount`, `pointCount`, `pointsWithOrder`, `orderCount`, `confirmedCount`, `attentionCount`. |
+| `GET api/MyTask/GetMine` | Việc của người đăng nhập. `data`: `now`, `mealDate` (ngày mai), `cutoffAt` (20:00 hôm nay), `listSource` (bộ cung cấp việc theo quyền: `SALES` · `SALES_HEAD` · `PURCHASE` · `WAREHOUSE`), `listTask` (đã xếp: độ gấp → hạn), **KD-1.5:** `sales` (`customerCount`, `pointCount`, `pointsWithNumber`, `noticedCount`, `confirmedCount`, `total` – thanh tiến độ khách mình phụ trách; null khi không có nguồn SALES), `listDone` (`at`, `title` – Đã xong hôm nay: báo suất, xác nhận đơn, quyết định duyệt; tối đa 20). |
+| `GET api/MyTask/GetTeamProgress?mealDate=yyyy-MM-dd` | Tiến độ đội kinh doanh theo NV phụ trách (chỉ người có quyền **Phê duyệt › Đơn hàng**; người khác `responseCode = 400`). `listMember`: `userId`, `fullName`, `customerCount`, `pointCount`, `pointsWithOrder`, `orderCount`, `confirmedCount`, `attentionCount`, **KD-1.5** `noticedCount` (khách đã báo suất). |
 | `GET api/Order/GetNotice?MealDate=yyyy-MM-dd&Mine=true&CustomerId=` | **KD-1.3 phiếu báo suất ngày mai.** `data`: `mealDate`, `cutoffAt`, `customerCount`, `withNumberCount`, `sentCount`, `confirmedCount`, `listCustomer` (`customerId`, `customerName`, `userAssignId`, `total`, `hasNumber`, `confirmed`, `text` – tin soạn sẵn, null khi chưa có số, `listOrderId`, `noticeAt`, `noticeByName`, `noticeChannel`, `noticeChannelName`). `Mine=true` = khách mình phụ trách. Quyền Xem Đơn hàng. |
 | `POST api/Order/MarkNoticeSent` (JSON) | Sau khi KD sao chép tin: `{ mealDate, listCustomerId: [...], channel: "ZALO"|"PHONE"|"EMAIL"|"DIRECT" }` → ghi đã báo (người, giờ, kênh) cho mọi đơn còn hiệu lực của khách. Khách chưa có số bị bỏ qua (`listSkipped`); không khách nào hợp lệ → 400. Trả `customerCount`, `orderCount`, `noticeAt`. Quyền Sửa Đơn hàng. Sao chép cả loạt = nối `text` các khách bằng dòng `———` (mockup Việc của tôi). |
 
@@ -33,3 +33,10 @@
 **Cột "Cần chú ý" (`Order/GetDay.listAttention`)** thêm 2 mã: `APPROVAL_EXPIRED` ("Hết hạn duyệt") và `BOT_REFUSED` ("Bot đã từ chối", tô đỏ). `listCustomer[].userAssignId` = NV phụ trách. Thẻ việc SALES tính **bằng chính** `GetDay` (lọc khách mình phụ trách).
 
 Giao diện `hr-my` theo mockup làm ở KD-1.5; Kho hôm nay (KHO-2.2) dùng cùng API.
+
+## KD-1.5 – Giao diện `hr-my` (modules/my-tasks.js)
+
+- Đầu màn: lời chào · tiêu đề theo vai trò (KD: "Còn N việc trước 20:00" / "Đã chốt 20:00 · N việc theo dõi" / "Suất ngày dd/MM đã khóa"; Trưởng KD: "N yêu cầu chờ bạn duyệt" / "Đội kinh doanh: theo dõi trước 20:00"; Mua hàng: "Còn N việc với nhà cung cấp") · vòng đếm ngược tới giờ chốt · thanh tiến độ 3 số (`sales`).
+- Ô "Khách vừa gọi / nhắn?" tìm trong `Order/GetNotice?Mine=true` → bảng nhanh khách (`Customer/GetOverview`): Khách đổi số suất (ngăn Đổi số: `Order/GetDetail` từng đơn → trước giờ chốt `PUT Order/UpdateLines`, sau giờ chốt lý do bắt buộc → `Order/RequestChange`, từ 00:00 ngày ăn khóa) · Khách phản ánh (`CustomerComplaint/Create`, chỉ khi có quyền Thêm màn Phản ánh) · Tin báo suất · Mở hồ sơ (`#/crm-customer-360?id=`).
+- Thẻ việc dùng chung `APP.taskCard` (thêm `acts` nhiều nút): APPROVE → `ApprovalRequest/Decide` (Từ chối / Duyệt) · CONFIRM → `Order/Confirm` · NOTICE → sao chép cả loạt (nối "———") rồi `Order/MarkNoticeSent` (trình duyệt chặn sao chép → hộp sao chép tay + Ghi đã báo), "Từng khách" mở danh sách Xem tin / Sao chép · BOT_REFUSED → Gửi duyệt (ngăn Đổi số) · còn lại mở `link`.
+- ĐÃ XONG (`listDone`) · TIẾN ĐỘ ĐỘI (`GetTeamProgress`, Trưởng KD) · CỦA RIÊNG TÔI (chấm công, ca, đơn nghỉ / đổi ca, chuyến giao, Telegram – thu gọn; tài khoản không có nguồn việc thì mở sẵn).

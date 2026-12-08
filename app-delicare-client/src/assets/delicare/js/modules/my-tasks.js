@@ -1,0 +1,275 @@
+/* KD-1.5 (D-165 b, c, k – mockup docs/frontend-handoff/assets/viec-cua-toi-kd): phần việc ở đầu "Việc của tôi" (#/hr-my).
+ * Nguồn: MyTask/GetMine (thẻ việc theo quyền + thanh tiến độ KD + Đã xong) · Order/GetNotice?Mine=true (khách của tôi, tin báo suất) ·
+ * MyTask/GetTeamProgress (Trưởng KD – tiến độ đội) · Customer/GetOverview (bảng nhanh khách) · Order/GetDetail + UpdateLines / RequestChange (ngăn Đổi số – KD-1.1).
+ * Mỗi thẻ một nút chính, làm tại chỗ; xong thì tải lại. Thẻ việc dùng chung APP.taskCard (modules/kho-today.js – Kho hôm nay dùng cùng).
+ * Phần cá nhân hiện có (chấm công, ca, đơn nghỉ, chuyến giao, Telegram) do hr-my dựng – thu gọn dưới mục "Của riêng tôi". */
+(function () {
+  if (!window.APP || !window.Store) return;
+  const U = UTIL, I = U.icon, esc = U.esc;
+  const DOW = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+  const d0 = v => new Date(v);
+  const hm = v => (v ? d0(v).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '');
+  const dm = v => { const d = d0(v); return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
+  const dayText = v => DOW[d0(v).getDay()] + ' ' + dm(v);
+  const REASONS = [['KHACH_BAO_MUON', 'Khách báo muộn'], ['KD_QUEN_NHAP', 'KD quên nhập'], ['SU_CO_KHACH', 'Sự cố phía khách'], ['KHAC', 'Khác']];
+  const ORDER_T = ['Order', 'OrderLine', 'ApprovalRequest'];
+
+  if (!document.getElementById('mtStyle')) {
+    const s = document.createElement('style'); s.id = 'mtStyle';
+    s.textContent = `.mt-hello{font-size:14px;color:#6b7a70;margin-bottom:6px}
+.mt-hero{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin-bottom:16px}.mt-hero .txt{flex:1;min-width:240px}
+.mt-hero h2{font-size:26px;line-height:1.15;margin:0 0 6px;font-weight:700}.mt-hero p{margin:0;color:#6b7a70;font-size:14px}
+.mt-ring{width:96px;height:96px;flex:none;position:relative}.mt-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.mt-ring b{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:17px;font-weight:700;line-height:1.1}.mt-ring b small{display:block;font-size:11px;font-weight:600;color:#6b7a70}
+.mt-meter{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:16px}.mt-meter div{font-size:13px;color:#6b7a70}.mt-meter b{color:#263238;font-size:15px}
+.mt-meter i{display:block;height:6px;border-radius:6px;background:#E3E8DD;margin-top:6px;overflow:hidden}.mt-meter i s{display:block;height:100%;background:#91AF42;text-decoration:none}
+.mt-find{position:relative;margin-bottom:18px}.mt-find input{width:100%;height:48px;padding-left:42px;font-size:15px}.mt-find>svg{position:absolute;left:14px;top:14px;color:#6b7a70}
+.mt-res{position:absolute;left:0;right:0;top:52px;background:#fff;border:1px solid #E8ECE5;border-radius:12px;box-shadow:0 12px 30px rgba(30,50,20,.12);z-index:5;overflow:hidden}
+.mt-res button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;border:0;background:#fff;padding:12px 16px;min-height:44px;cursor:pointer;text-align:left;border-bottom:1px solid #F1F3EE;font-size:14px}
+.mt-h{font-size:13px;font-weight:700;color:#6b7a70;margin:18px 0 8px;text-transform:none}
+.mt-dn{display:flex;align-items:center;gap:10px;padding:8px 4px;color:#6b7a70;font-size:14px;border-bottom:1px solid #E8ECE5}.mt-dn b{color:#263238;font-weight:600}
+.mt-dn .ok{width:22px;height:22px;border-radius:50%;background:#EFF5E5;color:#6F9131;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.mt-empty{text-align:center;padding:20px 10px;color:#6b7a70}.mt-empty b{display:block;color:#263238;font-size:16px;margin-bottom:4px}
+.mt-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}.mt-facts div{background:#FAFBF8;border:1px solid #E8ECE5;border-radius:10px;padding:10px 12px;font-size:13px;color:#6b7a70}.mt-facts b{display:block;color:#263238;font-size:15px}
+.mt-acts{display:grid;gap:8px}.mt-acts .btn{min-height:44px}
+.mt-sub{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #F1F3EE}.mt-sub:last-child{border:0}.mt-sub .nm{flex:1;min-width:0}.mt-sub .nm small{display:block;color:#6b7a70;font-size:12.5px}
+.mt-step{display:flex;align-items:center;gap:6px}.mt-step button{width:40px;height:40px;border-radius:9px;border:1px solid #E8ECE5;background:#fff;cursor:pointer;font-size:18px;line-height:1}
+.mt-step input{width:84px;height:40px;text-align:center;font-weight:700;font-size:16px}
+pre.mt-msg{white-space:pre-wrap;background:#FAFBF8;border:1px solid #E8ECE5;border-radius:10px;padding:12px;font:14px/1.6 inherit;margin:0;max-height:50vh;overflow:auto}
+.mt-more{border:1px solid #E8ECE5;border-top:0;border-radius:0 0 12px 12px;margin:-8px 0 8px;padding:6px 14px 10px;background:#fff}
+details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a70;margin:18px 0 8px;min-height:32px;list-style:none}details.mt-me>summary::before{content:'▸ ';}details.mt-me[open]>summary::before{content:'▾ ';}
+@media(max-width:820px){.mt-meter{grid-template-columns:1fr;gap:8px}.mt-ring{width:76px;height:76px}.mt-hero h2{font-size:22px}.mt-facts{grid-template-columns:1fr 1fr}.mt-sub{flex-wrap:wrap}}`;
+    document.head.appendChild(s);
+  }
+
+  const ring = (frac, big, small, col) => `<div class="mt-ring" aria-hidden="true"><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="none" stroke="#E3E8DD" stroke-width="4"/><circle cx="20" cy="20" r="17" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-dasharray="106.8" stroke-dashoffset="${(106.8 * (1 - Math.max(0, Math.min(1, frac)))).toFixed(1)}"/></svg><b>${esc(big)}<small>${esc(small)}</small></b></div>`;
+  const copyText = t => new Promise(res => { try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(() => res(true), () => res(fallbackCopy(t))); } catch (_) { /* dùng cách dự phòng */ } res(fallbackCopy(t)); });
+  function fallbackCopy(t) { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (_) { ok = false; } a.remove(); return ok; }
+  const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+  // Có nguồn Kinh doanh VÀ có khách phụ trách (Trưởng KD có quyền sửa đơn nhưng không phụ trách khách → xem như người duyệt).
+  const isSales = b => (b.listSource || []).includes('SALES') && !!b.sales && b.sales.customerCount > 0;
+  const userName = () => { const u = (window.DC_HOST && window.DC_HOST.user) || {}; return u.fullName || u.displayName || u.userName || Store.user.label || ''; };
+
+  /** host = khung đầu trang hr-my; me = <details> phần cá nhân (mở sẵn khi tài khoản không có nguồn việc). */
+  APP.myTasks = (host, me) => {
+    const st = { board: null, notice: [], team: null, openNotice: false };
+    const reload = () => load();
+    function load() {
+      return Store.query('MyTask/GetMine').then(x => {
+        if (!host.isConnected) return;
+        const b = x.ok ? x.data : null; st.board = b;
+        const src = (b && b.listSource) || [];
+        if (!src.length) { host.innerHTML = ''; if (me) me.open = true; return; }
+        const jobs = [];
+        if (src.includes('SALES')) jobs.push(Store.query('Order/GetNotice', { MealDate: U.day(b.mealDate), Mine: true }).then(n => { st.notice = (n.ok && n.data && n.data.listCustomer) || []; }));
+        if (src.includes('SALES_HEAD')) jobs.push(Store.query('MyTask/GetTeamProgress', { mealDate: U.day(b.mealDate) }).then(t => { st.team = t.ok ? t.data : null; }));
+        return Promise.all(jobs).then(() => { if (host.isConnected) render(); });
+      });
+    }
+
+    function hero(b, tasks) {
+      const src = b.listSource, now = d0(b.now), cut = d0(b.cutoffAt), meal = d0(b.mealDate), n = tasks.length;
+      const before = now < cut, closed = now >= meal;
+      const left = Math.max(0, Math.round((cut - now) / 60000)), leftTxt = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+      const cutRing = before ? ring(left / 480, leftTxt, 'còn lại', '#F07825') : ring(1, hm(cut), 'đã chốt', '#C9D2BC');
+      let h, p, r = '';
+      if (isSales(b)) {
+        const s = b.sales || {};
+        h = closed ? 'Suất ngày ' + dm(b.mealDate) + ' đã khóa' : before ? (n ? `Còn ${n} việc trước ${hm(cut)}` : 'Xong việc trước giờ chốt') : (n ? `Đã chốt ${hm(cut)} · ${n} việc theo dõi` : `Đã chốt ${hm(cut)}`);
+        p = `Suất ngày mai, ${dayText(meal)}: ${U.num(s.total || 0)} suất · ${U.num(s.customerCount || 0)} khách của tôi`;
+        r = closed ? ring(1, 'Khóa', 'từ 00:00', '#C9D2BC') : cutRing;
+      } else if (src.includes('SALES_HEAD')) {
+        const apr = tasks.filter(t => t.source === 'SALES_HEAD').length;
+        h = apr ? `${apr} yêu cầu chờ bạn duyệt` : before ? `Đội kinh doanh: theo dõi trước ${hm(cut)}` : 'Không còn yêu cầu chờ duyệt';
+        p = before ? `Suất ngày mai, ${dayText(meal)} · sửa số sau ${hm(cut)} phải qua bạn duyệt` : 'Sửa số sau giờ chốt · hạn duyệt 23:59 hôm trước ngày ăn – quá hạn giao theo số đã chốt';
+        r = before ? cutRing : '';
+      } else if (src.includes('PURCHASE')) {
+        h = n ? `Còn ${n} việc với nhà cung cấp` : 'Đơn mua đã gửi và theo dõi đủ';
+        p = `Hàng giao ${dayText(meal)}`;
+      } else {
+        h = n ? `Còn ${n} việc cần làm` : 'Không còn việc cần làm';
+        p = dayText(now) + ' · ' + hm(now);
+      }
+      return `<div class="mt-hello">Chào ${esc(userName())} · ${esc(dayText(now))} · ${esc(hm(now))}</div><div class="mt-hero"><div class="txt"><h2>${esc(h)}</h2><p>${esc(p)}</p></div>${r}</div>`;
+    }
+
+    function meter(b) {
+      const s = b.sales; if (!isSales(b) || d0(b.now) >= d0(b.mealDate)) return '';
+      const bar = (l, a, z) => `<div>${l} · <b>${U.num(a)}/${U.num(z)}</b><i><s style="width:${z ? Math.round(a / z * 100) : 0}%"></s></i></div>`;
+      return `<div class="mt-meter">${bar('Điểm giao có số', s.pointsWithNumber, s.pointCount)}${bar('Đã báo khách', s.noticedCount, s.customerCount)}${bar('Đã xác nhận', s.confirmedCount, s.customerCount)}</div>`
+        + `<div class="mt-find">${I('search')}<input class="input" id="mtQ" placeholder="Khách vừa gọi / nhắn? Gõ tên khách…" autocomplete="off" aria-label="Tìm khách"><div class="mt-res" id="mtRes" hidden></div></div>`;
+    }
+
+    // Thẻ việc → nút: APPROVE (Từ chối / Duyệt) · CONFIRM · NOTICE (sao chép cả loạt + từng khách) · INPUT / OPEN / SEND (mở màn) · BOT_REFUSED (gửi duyệt sửa sau chốt).
+    function card(t, i, multi) {
+      const acts = [];
+      if (t.actionCode === 'APPROVE' && t.canAct) acts.push({ label: 'Từ chối', key: 'no:' + i }, { label: 'Duyệt', key: 'yes:' + i, primary: true });
+      else if (t.actionCode === 'CONFIRM' && t.canAct) acts.push({ label: t.actionLabel || 'Khách xác nhận', key: 'confirm:' + i, primary: true });
+      else if (t.actionCode === 'NOTICE' && t.canAct) acts.push({ label: st.openNotice ? 'Thu gọn' : 'Từng khách', key: 'each:' + i }, { label: t.actionLabel || 'Sao chép', key: 'copyall:' + i, primary: true });
+      else if (t.kind === 'BOT_REFUSED' && t.customerId) acts.push({ label: 'Gửi duyệt', key: 'change:' + i, primary: true });
+      else if (t.link && t.canAct) acts.push({ label: t.actionLabel || 'Mở', key: 'go:' + i, primary: t.urgency === 'HIGH' });
+      const tag = multi ? t.sourceName : t.urgency === 'HIGH' && t.dueAt ? 'Hạn ' + hm(t.dueAt) : '';
+      let html = APP.taskCard({ time: t.dueAt ? hm(t.dueAt) : '', title: t.title, detail: t.description || (t.customerName && !String(t.title).includes(t.customerName) ? t.customerName : ''), tag, tagTone: t.urgency === 'HIGH' ? 'warn' : 'muted', hot: t.urgency === 'HIGH', acts });
+      if (t.actionCode === 'NOTICE' && st.openNotice) {
+        const ids = String((t.actionParams || {}).ListCustomerId || '').split(',').filter(Boolean);
+        const list = st.notice.filter(c => ids.includes(c.customerId));
+        html += `<div class="mt-more">${list.map(c => `<div class="mt-sub"><div class="nm">${esc(c.customerName)}<small>${U.num(c.total)} suất</small></div><button class="btn sm" data-mt="view:${esc(c.customerId)}">Xem tin</button><button class="btn sm primary" data-mt="copy1:${esc(c.customerId)}">Sao chép</button></div>`).join('')}</div>`;
+      }
+      return html;
+    }
+
+    function render() {
+      const b = st.board, tasks = b.listTask || [], multi = new Set(tasks.map(t => t.source)).size > 1;
+      let html = hero(b, tasks) + meter(b);
+      html += tasks.length ? `<div class="mt-h">CẦN LÀM · ${tasks.length}</div>` + tasks.map((t, i) => card(t, i, multi)).join('')
+        : `<div class="mt-empty"><b>Không còn việc cần làm</b>${isSales(b) ? 'Khách gọi điều chỉnh? Gõ tên khách ở ô trên.' : ''}</div>`;
+      const done = b.listDone || [];
+      if (done.length) html += `<div class="mt-h">ĐÃ XONG · ${done.length}</div>` + done.slice(0, 8).map(d => `<div class="mt-dn"><span class="ok">✓</span><span><b>${esc(d.title)}</b> · ${esc(hm(d.at))}</span></div>`).join('');
+      if (st.team && (st.team.listMember || []).length) {
+        html += `<div class="mt-h">TIẾN ĐỘ ĐỘI · SUẤT NGÀY ${esc(dm(st.team.mealDate))}</div><div class="table-wrap"><table class="table dc-table dt"><thead><tr><th>Nhân viên</th><th class="num">Khách</th><th class="num">Điểm có số</th><th class="num">Đã báo khách</th><th class="num">Đơn đã xác nhận</th></tr></thead><tbody>`
+          + st.team.listMember.map(m => `<tr><td><b>${esc(m.fullName || m.userName || 'Chưa phân công')}</b></td><td class="num">${U.num(m.customerCount)}</td><td class="num">${U.num(m.pointsWithOrder)}/${U.num(m.pointCount)}</td><td class="num">${U.num(m.noticedCount)}/${U.num(m.customerCount)}</td><td class="num">${U.num(m.confirmedCount)}/${U.num(m.orderCount)}</td></tr>`).join('') + '</tbody></table></div>';
+      }
+      host.innerHTML = html;
+      bind();
+    }
+
+    function bind() {
+      const tasks = st.board.listTask || [];
+      host.querySelectorAll('[data-kt]').forEach(btn => btn.onclick = () => { const [a, i] = btn.dataset.kt.split(':'); act(a, tasks[+i]); });
+      host.querySelectorAll('[data-mt]').forEach(btn => btn.onclick = () => { const [a, id] = btn.dataset.mt.split(':'); const c = st.notice.find(x => x.customerId === id); if (a === 'view') return preview(c); if (a === 'copy1') return sendNotice([c]); });
+      const q = host.querySelector('#mtQ'), res = host.querySelector('#mtRes');
+      if (q) {
+        q.oninput = () => {
+          const v = fold(q.value.trim()); if (!v) { res.hidden = true; return; }
+          const hit = st.notice.filter(c => fold(c.customerName + ' ' + (c.customerCode || '')).includes(v)).slice(0, 8);
+          res.innerHTML = hit.length ? hit.map(c => `<button data-res="${esc(c.customerId)}"><span><b>${esc(c.customerName)}</b></span><span class="small muted">${c.hasNumber ? U.num(c.total) + ' suất' : 'chưa có số'}</span></button>`).join('') : '<div class="small muted" style="padding:12px 16px">Không có khách của bạn khớp tên này</div>';
+          res.hidden = false;
+          res.querySelectorAll('[data-res]').forEach(x => x.onclick = () => { res.hidden = true; q.value = ''; quick(st.notice.find(c => c.customerId === x.dataset.res)); });
+        };
+        q.onkeydown = e => { if (e.key === 'Escape') { q.value = ''; res.hidden = true; } };
+      }
+    }
+
+    function act(a, t) {
+      if (!t) return;
+      const p = t.actionParams || {};
+      if (a === 'go') return APP.go(String(t.link).replace(/^#\//, ''));
+      if (a === 'yes' || a === 'no') return UI.confirm(`${a === 'yes' ? 'Duyệt' : 'Từ chối'} <b>${esc(t.title)}</b>?`, note => Store.act('ApprovalRequest/Decide', { form: { Id: p.Id || t.objectId, Approve: a === 'yes', Note: note || '' }, tables: ['ApprovalRequest', 'ApprovalDecision', 'Order', 'OrderLine'] })
+        .then(r => { if (r.ok) { UI.toast(a === 'yes' ? 'Đã duyệt' : 'Đã từ chối', 'ok'); reload(); } }), a === 'yes' ? { input: 'Ghi chú', ok: 'Duyệt' } : { input: 'Lý do', required: true, danger: true, ok: 'Từ chối' });
+      if (a === 'confirm') return Store.act('Order/Confirm', { form: { Id: p.Id || t.objectId }, tables: ORDER_T }).then(r => { if (r.ok) { UI.toast('Đơn đã xác nhận', 'ok'); reload(); } });
+      if (a === 'each') { st.openNotice = !st.openNotice; return render(); }
+      if (a === 'copyall') { const ids = String(p.ListCustomerId || '').split(',').filter(Boolean); return sendNotice(st.notice.filter(c => ids.includes(c.customerId) && c.hasNumber)); }
+      if (a === 'change') return change(st.notice.find(c => c.customerId === t.customerId) || { customerId: t.customerId, customerName: t.customerName, listOrderId: t.objectId ? [t.objectId] : [] });
+    }
+
+    // Sao chép tin (cả loạt nối bằng dấu ———) rồi ghi "đã báo" (Order/MarkNoticeSent – người, giờ, kênh Zalo).
+    function sendNotice(list) {
+      list = (list || []).filter(c => c && c.hasNumber && c.text);
+      if (!list.length) return UI.toast('Không có khách có số để báo', 'warn');
+      const all = list.map(c => c.text).join('\n\n———\n\n');
+      const mark = () => Store.act('Order/MarkNoticeSent', { json: { mealDate: U.day(st.board.mealDate), listCustomerId: list.map(c => c.customerId), channel: 'ZALO' } });
+      return copyText(all).then(ok => {
+        // Trình duyệt chặn sao chép tự động: hiện tin đã bôi đen để sao chép tay, rồi bấm Ghi đã báo.
+        if (!ok) return UI.modal({ title: 'Sao chép tay tin báo suất', size: 'md', body: '<div class="small muted mb">Trình duyệt không cho sao chép tự động – nhấn giữ hoặc Ctrl+C để sao chép, dán vào Zalo rồi bấm Ghi đã báo.</div><textarea class="input" id="mtAll" rows="12" readonly></textarea>',
+          foot: '<button class="btn" data-close>Để sau</button><button class="btn primary" id="mtMark">Ghi đã báo</button>',
+          onMount: (m, close) => { const t = m.querySelector('#mtAll'); t.value = all; t.focus(); t.select(); m.querySelector('#mtMark').onclick = () => mark().then(r => { if (!r.ok) return; close(); UI.toast('Đã ghi đã báo khách', 'ok'); st.openNotice = false; reload(); }); } });
+        return mark().then(r => {
+          if (!r.ok) return;
+          UI.toast(list.length > 1 ? `Đã sao chép tin ${list.length} khách – dán vào Zalo nhóm của từng khách` : 'Đã sao chép – dán vào Zalo nhóm của khách', 'ok');
+          st.openNotice = false; reload();
+        });
+      });
+    }
+
+    function preview(c) {
+      if (!c || !c.text) return UI.toast('Khách chưa có số ngày mai – chưa có tin báo suất', 'warn');
+      UI.modal({ title: 'Tin báo suất – ' + esc(c.customerName), size: 'md', body: `<pre class="mt-msg">${esc(c.text)}</pre>${c.noticeAt ? `<div class="small muted mt">Đã báo ${esc(hm(c.noticeAt))}${c.noticeByName ? ' · ' + esc(c.noticeByName) : ''}${c.noticeChannelName ? ' · ' + esc(c.noticeChannelName) : ''}</div>` : ''}`,
+        foot: '<button class="btn" data-close>Đóng</button><button class="btn primary" id="mtCp">Sao chép & ghi đã báo</button>', onMount: (m, close) => { m.querySelector('#mtCp').onclick = () => { close(); sendNotice([c]); }; } });
+    }
+
+    // Bảng nhanh khách: số ngày mai, báo khách, phản ánh, hợp đồng (Customer/GetOverview) + Đổi số / Ghi phản ánh / Tin báo suất / Mở hồ sơ.
+    function quick(c) {
+      if (!c) return;
+      Store.query('Customer/GetOverview', { id: c.customerId }).then(x => {
+        const o = (x.ok && x.data) || {}, closed = d0(st.board.now) >= d0(st.board.mealDate);
+        const canCmp = Store.perm('log-complaint').add === true;
+        const facts = [['Suất ngày mai', c.hasNumber ? U.num(c.total) + ' suất' + (c.confirmed ? ' · đã xác nhận' : '') : 'chưa có số'],
+          ['Báo khách', c.noticeAt ? 'đã báo ' + hm(c.noticeAt) : 'chưa báo'],
+          ['Phản ánh đang mở', o.openComplaintCount ? U.num(o.openComplaintCount) + (o.overdueComplaintCount ? ` (${U.num(o.overdueComplaintCount)} quá hạn)` : '') : 'không'],
+          ['Hợp đồng đến', o.nearestContractEndDate ? U.date(o.nearestContractEndDate) + (o.daysToContractEnd != null ? ` · còn ${U.num(o.daysToContractEnd)} ngày` : '') : 'không có hạn'],
+          ['Đơn 30 ngày gần nhất', U.num(o.orderCount || 0)], ['Suất bình quân / ngày (7 ngày)', U.num(o.avgMealsPerDay7d || 0)]];
+        UI.modal({ title: esc(c.customerName), sub: esc((o.listLocation || []).map(l => l.name).filter(Boolean).join(' · ')), size: 'md',
+          body: `<div class="mt-facts">${facts.map(f => `<div>${esc(f[0])}<b>${esc(f[1])}</b></div>`).join('')}</div><div class="mt-acts">`
+            + `<button class="btn primary" id="mtAdj" ${closed ? 'disabled' : ''}>${closed ? 'Đã quá thời gian thay đổi' : 'Khách đổi số suất'}</button>`
+            + (canCmp ? '<button class="btn" id="mtCmp">Khách phản ánh</button>' : '')
+            + (c.text ? '<button class="btn" id="mtTxt">Tin báo suất</button>' : '')
+            + '<button class="btn" id="mtOpen">Mở hồ sơ khách đầy đủ</button></div>',
+          foot: '<button class="btn" data-close>Đóng</button>',
+          onMount: (m, close) => {
+            const on = (id, fn) => { const b = m.querySelector(id); if (b) b.onclick = () => { close(); fn(); }; };
+            on('#mtAdj', () => change(c)); on('#mtCmp', () => complaint(c)); on('#mtTxt', () => preview(c)); on('#mtOpen', () => APP.go('crm-customer-360?id=' + encodeURIComponent(c.customerId)));
+          } });
+      });
+    }
+
+    // Ngăn Đổi số (KD-1.1): trước giờ chốt ghi thẳng (UpdateLines); sau giờ chốt bắt buộc lý do → yêu cầu duyệt (RequestChange); từ 00:00 ngày ăn khóa.
+    function change(c) {
+      const ids = (c.listOrderId || []).filter(Boolean);
+      if (!ids.length) return UI.confirm(`<b>${esc(c.customerName)}</b> chưa có số ngày mai. Nhập số ở màn Đăng ký suất tuần?`, () => APP.go('crm-order-week'), { ok: 'Mở Đăng ký suất tuần' });
+      Promise.all(ids.map(id => Store.query('Order/GetDetail', { id }))).then(rs => {
+        const ds = rs.filter(r => r.ok && r.data).map(r => r.data);
+        if (!ds.length) return UI.toast('Không đọc được đơn của khách', 'err');
+        const win = ds.some(d => d.changeWindow === 'AFTER_CUTOFF') ? 'AFTER_CUTOFF' : ds.every(d => d.changeWindow === 'CLOSED') ? 'CLOSED' : 'FREE';
+        if (win === 'CLOSED') return UI.toast('Đã quá thời gian thay đổi suất của ngày ăn này', 'warn');
+        const rows = ds.flatMap(d => (d.listLine || []).map(l => ({ d, l })));
+        const lineHtml = ({ d, l }) => `<div class="mt-sub"><div class="nm">${esc(d.locationName || d.customerName || '')}<small>${esc(l.mealName || l.mealType || '')}${l.shiftName ? ' · ' + esc(l.shiftName) : ''}${ds.length > 1 && d.order.orderNumber ? ' · đơn ' + esc(d.order.orderNumber) : ''}</small></div><div class="mt-step"><button type="button" data-st="-" aria-label="Giảm">−</button><input type="number" inputmode="numeric" min="0" class="input" data-o="${esc(d.order.id)}" data-l="${esc(l.id)}" data-q="${Number(l.quantity) || 0}" value="${Number(l.quantity) || 0}" aria-label="Số suất"><button type="button" data-st="+" aria-label="Tăng">+</button></div></div>`;
+        const late = win === 'AFTER_CUTOFF';
+        UI.modal({ title: 'Đổi số suất – ' + esc(c.customerName), sub: 'Ngày ăn ' + esc(dayText(st.board.mealDate)), size: 'md',
+          body: (late ? `<div class="notice warn mb">${I('alert')}<div>Đã quá giờ chốt ${esc(hm(st.board.cutoffAt))}: thay đổi chưa ghi ngay – gửi Trưởng phòng Kinh doanh / COO duyệt, <b>hạn 23:59 hôm trước ngày ăn</b>; quá hạn giao theo số đã chốt.</div></div>` : '')
+            + rows.map(lineHtml).join('')
+            + (late ? `<div class="field mt"><label>Lý do <span class="req">*</span></label><select class="select" id="mtRc"><option value="">– Chọn lý do –</option>${REASONS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div><div class="field"><label>Chi tiết (bắt buộc khi chọn Khác)</label><textarea class="input" id="mtR" rows="2"></textarea></div>` : ''),
+          foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" id="mtSave">${late ? 'Gửi duyệt' : 'Lưu'}</button>`,
+          onMount: (m, close) => {
+            m.addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (!b) return; const inp = b.parentElement.querySelector('input'); inp.value = Math.max(0, (Number(inp.value) || 0) + (b.dataset.st === '+' ? 1 : -1)); });
+            m.querySelector('#mtSave').onclick = () => {
+              const by = {};
+              m.querySelectorAll('input[data-l]').forEach(i => { const v = Number(i.value); if (!(v >= 0)) return; if (v !== Number(i.dataset.q)) (by[i.dataset.o] = by[i.dataset.o] || []).push({ id: i.dataset.l, quantity: v }); });
+              const orders = Object.keys(by);
+              if (!orders.length) return UI.toast('Chưa đổi số nào', 'warn');
+              let reasonCode = null, reason = null;
+              if (late) {
+                reasonCode = m.querySelector('#mtRc').value; reason = m.querySelector('#mtR').value.trim();
+                if (!reasonCode) return UI.toast('Chọn lý do', 'err');
+                if (reasonCode === 'KHAC' && reason.length < 3) return UI.toast('Ghi chi tiết lý do', 'err');
+              }
+              const save = id => late ? Store.act('Order/RequestChange', { json: { id, reasonCode, reason: reason || null, listLine: by[id], listNewLine: [] }, tables: ORDER_T })
+                : Store.act('Order/UpdateLines', { method: 'PUT', json: { id, listLine: by[id] }, tables: ORDER_T });
+              orders.reduce((pr, id) => pr.then(acc => save(id).then(r => acc.concat([r]))), Promise.resolve([])).then(rs => {
+                if (!rs.every(r => r.ok)) return;
+                close();
+                const asked = rs.some(r => r.data && r.data.approvalRequested);
+                UI.toast(late ? 'Đã gửi yêu cầu sửa sau chốt – chờ duyệt' : asked ? 'Số suất lệch dự báo – đã gửi duyệt, chưa ghi số mới' : 'Đã lưu số mới – kế hoạch sản xuất và mua hàng tự tính lại', late || asked ? 'warn' : 'ok');
+                reload();
+              });
+            };
+          } });
+      });
+    }
+
+    // Ghi phản ánh của khách ngay từ bảng nhanh (CustomerComplaint/Create – máy chủ sinh số, tính hạn xử lý; CSKH / QA xử lý tiếp).
+    function complaint(c) {
+      UI.modal({ title: 'Khách phản ánh – ' + esc(c.customerName), size: 'md',
+        body: `<div class="field"><label>Kênh tiếp nhận</label>${UI.refSelect('mtCs', 'ComplaintChannel', { placeholder: '— Chọn kênh —' })}</div><div class="field"><label>Phân loại</label>${UI.refSelect('mtCk', 'ComplaintCategory', { placeholder: '— Chọn phân loại —' })}</div>`
+          + `<div class="field"><label>Mức độ</label><select class="select" id="mtCv"><option value="High">Cao</option><option value="Medium" selected>Trung bình</option><option value="Low">Thấp</option></select></div><div class="field"><label>Nội dung phản ánh <span class="req">*</span></label><textarea class="input" rows="3" id="mtCd" maxlength="1800"></textarea></div>`,
+        foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="mtCOk">Ghi phản ánh</button>',
+        onMount: (m, close) => { m.querySelector('#mtCOk').onclick = () => {
+          const v = id => (m.querySelector('#' + id) || {}).value || '';
+          const desc = v('mtCd').trim(); if (!desc) return UI.toast('Ghi nội dung khách phản ánh', 'err');
+          Store.act('CustomerComplaint/Create', { form: { CustomerId: c.customerId, SourceChannel: v('mtCs'), CategoryCode: v('mtCk'), Severity: v('mtCv'), Description: desc }, tables: ['CustomerComplaint', 'ComplaintHistory'] })
+            .then(r => { if (!r.ok) return; close(); UI.toast('Đã ghi phản ánh – CSKH nhận việc', 'ok'); });
+        }; } });
+    }
+
+    load();
+  };
+})();

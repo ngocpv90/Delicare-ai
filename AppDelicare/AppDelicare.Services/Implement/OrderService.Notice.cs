@@ -224,6 +224,10 @@ namespace AppDelicare.Services.Implement
                 IdempotencyKey = $"{Prefix}{orderId:N}:{channel}:{now:yyyyMMddHHmmss}", CreatedBy = by, CreatedDate = now,
             });
 
+        /// <summary>KD-1.5: mã đơn trong khóa PORTION_NOTICE:&lt;đơn N&gt;:… (null = khóa khác dạng).</summary>
+        public static Guid? OrderIdOf(string? key)
+            => key != null && key.StartsWith(Prefix) && key.Length >= Prefix.Length + 32 && Guid.TryParseExact(key.Substring(Prefix.Length, 32), "N", out Guid id) ? id : null;
+
         /// <summary>Lần báo gần nhất theo đơn (từ <paramref name="since"/>).</summary>
         public static async Task<Dictionary<Guid, (DateTime At, string Channel, Guid? By)>> LatestAsync(DatabaseContext db, IReadOnlyCollection<Guid> orderIds, DateTime since)
         {

@@ -22,15 +22,18 @@
 .kt-st.on{border-color:#91AF42;box-shadow:0 0 0 2px #EFF5E5}.kt-st .n{font-size:12px;color:#6b7a70}.kt-st .t{font-weight:600;font-size:15px;margin:2px 0}.kt-st .c{font-size:13px}.kt-st .bar{height:5px;background:#eef1ec;border-radius:4px;margin-top:6px;overflow:hidden}.kt-st .bar i{display:block;height:100%;background:#91AF42}
 .kt-task{display:flex;align-items:center;gap:12px;border:1px solid var(--line,#E8ECE5);background:#fff;border-radius:12px;padding:10px 14px;margin-bottom:8px}.kt-task.hot{border-left:4px solid #e0533d}.kt-task.done{opacity:.6}
 .kt-task .tm{min-width:48px;font-weight:600;font-size:13px;color:#6b7a70}.kt-task .w{flex:1;min-width:0}.kt-task .w b{display:block;font-size:14px}.kt-task .w span{font-size:13px;color:#6b7a70}.kt-task button{min-height:44px;white-space:nowrap}
+.kt-acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .kt-h2{font-size:16px;font-weight:600;margin:14px 0 8px}.kt-more{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.kt-ln{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line,#E8ECE5)}.kt-ln .w{flex:1;min-width:0}.kt-ln input{width:120px;min-height:40px}
-@media(max-width:820px){.kt-chain{grid-template-columns:repeat(2,minmax(0,1fr))}.kt-task{flex-wrap:wrap}.kt-task button{width:100%}}`;
+@media(max-width:820px){.kt-chain{grid-template-columns:repeat(2,minmax(0,1fr))}.kt-task{flex-wrap:wrap}.kt-task button{width:100%}.kt-acts{width:100%;flex-wrap:nowrap}.kt-acts button{flex:1;width:auto}}`;
     document.head.appendChild(s);
   }
 
-  /** Thẻ việc dùng chung (Kho hôm nay, Việc của tôi – KD-1.5): {at, title, detail, tag, tagTone, hot, done, label, key}. */
+  /** Thẻ việc dùng chung (Kho hôm nay, Việc của tôi – KD-1.5): {time, title, detail, tag, tagTone, hot, done, label, key} hoặc nhiều nút acts: [{label, key, primary}]. */
   APP.taskCard = x => `<div class="kt-task ${x.hot ? 'hot' : ''} ${x.done ? 'done' : ''}"><div class="tm">${esc(x.time || '')}</div><div class="w"><b>${esc(x.title || '')}</b>`
     + `<span>${esc(x.detail || '')}</span>${x.tag ? ` <span class="badge ${TONE[x.tagTone] || 'gray'}">${esc(x.tag)}</span>` : ''}</div>`
-    + (x.done ? '<span class="badge green">Xong</span>' : x.label ? `<button class="btn ${x.hot ? 'primary' : ''}" data-kt="${esc(x.key)}">${esc(x.label)}</button>` : '') + '</div>';
+    + (x.done ? '<span class="badge green">Xong</span>'
+      : x.acts && x.acts.length ? `<div class="kt-acts">${x.acts.map(a => `<button class="btn ${a.primary ? 'primary' : ''}" data-kt="${esc(a.key)}">${esc(a.label)}</button>`).join('')}</div>`
+      : x.label ? `<button class="btn ${x.hot ? 'primary' : ''}" data-kt="${esc(x.key)}">${esc(x.label)}</button>` : '') + '</div>';
 
   function act(item, m, rerender) {
     const p = item.actionParams || {}, code = item.actionCode;

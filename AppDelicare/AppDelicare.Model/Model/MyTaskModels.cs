@@ -49,6 +49,29 @@ namespace AppDelicare.Model.Model
         /// <summary>Bộ cung cấp việc người đăng nhập có (theo quyền).</summary>
         public List<string> ListSource { get; set; } = [];
         public List<MyTaskModel> ListTask { get; set; } = [];
+        /// <summary>KD-1.5 (D-165 c): thanh tiến độ của NV kinh doanh (khách mình phụ trách, ngày ăn MealDate); null = không có nguồn Kinh doanh.</summary>
+        public MyTaskSalesSummaryModel? Sales { get; set; }
+        /// <summary>KD-1.5: việc đã làm hôm nay (mục "Đã xong") – từ nhật ký sẵn có (báo suất, duyệt, xác nhận đơn), mới nhất trước.</summary>
+        public List<MyTaskDoneModel> ListDone { get; set; } = [];
+    }
+
+    public class MyTaskSalesSummaryModel
+    {
+        public int CustomerCount { get; set; }
+        public int PointCount { get; set; }
+        /// <summary>Điểm giao đã có số (có đơn chưa hủy).</summary>
+        public int PointsWithNumber { get; set; }
+        /// <summary>Khách đã báo suất (ghi "đã báo" – KD-1.3).</summary>
+        public int NoticedCount { get; set; }
+        /// <summary>Khách có số và mọi đơn đã xác nhận trở lên.</summary>
+        public int ConfirmedCount { get; set; }
+        public decimal Total { get; set; }
+    }
+
+    public class MyTaskDoneModel
+    {
+        public DateTime At { get; set; }
+        public string Title { get; set; } = string.Empty;
     }
 
     /// <summary>KD-1.0 (D-165 k): tiến độ đội kinh doanh theo NV phụ trách – cùng nguồn Order/GetDay.</summary>
@@ -72,5 +95,7 @@ namespace AppDelicare.Model.Model
         public int ConfirmedCount { get; set; }
         public int OrderCount { get; set; }
         public int AttentionCount { get; set; }
+        /// <summary>KD-1.5 (D-165 k): khách đã được báo suất (KD-1.3).</summary>
+        public int NoticedCount { get; set; }
     }
 }
