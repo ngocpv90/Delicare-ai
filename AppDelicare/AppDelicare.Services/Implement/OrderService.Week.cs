@@ -525,18 +525,18 @@ namespace AppDelicare.Services.Implement
         /// D-74 h: "Phiếu đăng ký suất" của khách + điểm giao + tuần (từ mẫu Thực đơn gửi khách): mỗi (buổi, lựa chọn) 2 hàng – món trong set / ô Số suất (tô vàng) dưới từng ngày.
         /// Mã ẩn: ô A1 (<see cref="SlipMarker"/>|khách|điểm|thứ Hai), hàng 2 ẩn = ngày yyyy-MM-dd từng cột, cột J ẩn = suất hợp đồng|ca|lựa chọn của hàng Số suất.
         /// </summary>
-        public async Task<IResult<byte[]>> ExportWeekSlip(OrderWeekRequest request)
+        public async Task<IResult<FileContentModel>> ExportWeekSlip(OrderWeekRequest request)
         {
             try
             {
                 var (week, error) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, request.WeekStart);
                 if (error != null)
                 {
-                    return Result<byte[]>.Fail(error);
+                    return Result<FileContentModel>.Fail(error);
                 }
                 if (week!.ListRow.Count == 0)
                 {
-                    return Result<byte[]>.Fail(week.ListWarning.FirstOrDefault() ?? ConstantHelper.Message.OrderNeedsLine);
+                    return Result<FileContentModel>.Fail(week.ListWarning.FirstOrDefault() ?? ConstantHelper.Message.OrderNeedsLine);
                 }
                 var company = await _unitOfWork.DbContext.Company.AsNoTracking().Where(c => !c.IsDeleted).OrderBy(c => c.CreatedDate).FirstOrDefaultAsync();
                 const string brand = "#91AF42";
@@ -639,7 +639,9 @@ namespace AppDelicare.Services.Implement
                 ws.PageSetup.FitToPages(1, 0);
                 using var stream = new MemoryStream();
                 wb.SaveAs(stream);
-                return Result<byte[]>.Success(stream.ToArray(), ConstantHelper.Message.GetAllSuccessfully);
+                // FIX-WEEKSLIP-2: tên tệp phân biệt từng khách / điểm giao / tuần (không phải mở từng tệp để đổi tên).
+                string fileName = DocumentStorageRules.SafeFileName($"Phiếu đăng ký suất - {week.CustomerName} - {week.LocationName} - tuần {week.WeekStart:dd.MM}-{week.WeekEnd:dd.MM.yyyy}.xlsx");
+                return Result<FileContentModel>.Success(new FileContentModel { Content = stream.ToArray(), ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", FileName = fileName }, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
             {

@@ -407,7 +407,7 @@ namespace AppDelicare.WebApi.Controllers
                 {
                     return Ok(result);
                 }
-                return File(result.Data, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Phieu_dang_ky_suat_{request.WeekStart:yyyyMMdd}.xlsx");
+                return File(result.Data.Content, result.Data.ContentType, result.Data.FileName);
             }
             catch (Exception ex)
             {

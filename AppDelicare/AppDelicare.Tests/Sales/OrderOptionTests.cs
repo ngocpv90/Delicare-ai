@@ -260,7 +260,10 @@ namespace AppDelicare.Tests.Sales
             (await _factory.QueryAsync(db => db.Order.CountAsync(o => o.CustomerId == s.Customer && o.MealDate >= monday.AddDays(7)))).Should().Be(0, "chép chỉ trả gợi ý, không lưu");
 
             // Phiếu đăng ký: tải xuống, điền LC2 thứ Ba = 1600, tải lên → đọc đúng ô, chưa lưu.
-            var file = await c.GetByteArrayAsync("/api/Order/ExportWeekSlip?" + query);
+            var slipResp = await c.GetAsync("/api/Order/ExportWeekSlip?" + query);
+            string? slipName = slipResp.Content.Headers.ContentDisposition?.FileNameStar ?? slipResp.Content.Headers.ContentDisposition?.FileName;
+            slipName.Should().StartWith("Phiếu đăng ký suất - ").And.Contain(" - tuần ").And.EndWith(".xlsx", "FIX-WEEKSLIP-2: tên tệp theo khách · điểm giao · tuần");
+            var file = await slipResp.Content.ReadAsByteArrayAsync();
             using var input = new MemoryStream(file);
             using var wb = new XLWorkbook(input);
             var ws = wb.Worksheet(1);
