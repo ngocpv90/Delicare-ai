@@ -1767,3 +1767,12 @@ Bối cảnh: anh thấy màn `scm-requirement` khó dùng – 2 tab cùng tính
 | (h) Dữ liệu | Không thêm bảng / cột (`AllocationPct` có từ D-137 g). `OverrideSplit` mở rộng nhận NCC chưa có tỷ lệ + tham số `scope once | always`. |
 
 ROADMAP: UI-6.54.
+
+## PORTAL-CONTENT-1 – Nội dung trang khách lẻ sửa trên màn quản trị (anh duyệt 2026-12-08: "được hay làm đi")
+| Mục | Nội dung |
+|---|---|
+| (a) Vấn đề | Thông tin công ty, đầu trang chủ, điểm nổi bật, các bước đặt hàng, giới thiệu, 6 chính sách, ghi chú thực đơn chỉ nằm trong `app-delicare-client/src/assets/portal/portal-data.json` – sửa phải sửa code + build lại web. |
+| (b) Bảng mới (anh duyệt) | `DB/migrations/20261208_01_portal_content.sql` – `PortalContent` (SectionKey, Slug, Title, ContentJson, SortOrder, Status + cột audit). Không FK, chỉ mục không unique. 1 dòng / phần; chính sách 1 dòng / chính sách, Slug không trùng (kiểm ở Service). |
+| (c) Dự phòng | Phần chưa soạn (hoặc API lỗi) → trang khách dùng file như cũ. Xóa phần = "Khôi phục mặc định". Đã có ≥ 1 chính sách trên hệ thống → danh sách chính sách lấy hoàn toàn từ hệ thống (màn quản trị tự đưa 6 chính sách mặc định vào lần sửa đầu). |
+| (d) An toàn | Máy chủ chỉ giữ đúng trường trang khách dùng, cắt độ dài, biểu tượng theo mẫu `[a-z0-9_]`, Zalo phải `https://`; trang khách hiển thị chữ thuần (không innerHTML). Đọc công khai `RetailPortal/GetContent`; sửa qua `PortalContent/*` theo quyền màn. |
+| (e) Quyền – PROPOSED – BA/PO CONFIRM | Màn `#/sal-portal-content` (Bán lẻ › Nội dung trang khách): SAL-HEAD Xem / Thêm / Sửa / Xóa; SAL-CS, CEO, COO Xem; admin toàn quyền. Đổi trên ma trận quyền như mọi màn. |

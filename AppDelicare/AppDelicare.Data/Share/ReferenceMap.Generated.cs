@@ -158,6 +158,7 @@ namespace AppDelicare.Data.Share
             ["Patient"] = "Patient",
             ["PatientDetail"] = "PatientDetail",
             ["Person"] = "Person",
+            ["PortalContent"] = "PortalContent",
             ["Position"] = "Position",
             ["PrepOrder"] = "PrepOrder",
             ["PrepOrderLine"] = "PrepOrderLine",

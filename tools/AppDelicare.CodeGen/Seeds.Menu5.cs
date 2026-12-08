@@ -74,7 +74,7 @@ public static partial class Seeds
         // ACC-1 (D-131 b – anh chốt 2026-11-26): nhóm "Kế toán" sau Kinh doanh – Bảng kê thanh toán CHUYỂN từ Kinh doanh (giữ screen-id crm-billing, không mất quyền).
         new("#/group/02b", "Kế toán", [], 250, "acc", ["acc-voucher", "crm-billing", "acc-amis-code", "acc-amis-recon", "acc-period"]),
         // RETAIL-1 (D-135) – D-134: đưa vào nguồn hội tụ (trước đây chỉ ở DB/seed/ObjectMenu_retail_seed.sql) – quyền ở RetailRights.
-        new("#/group/02c", "Bán lẻ", [], 260, "retail", ["sal-retail-order", "sal-retail-product"]),
+        new("#/group/02c", "Bán lẻ", [], 260, "retail", ["sal-retail-order", "sal-retail-product", "sal-portal-content"]), // PORTAL-CONTENT-1: Nội dung trang khách
         new("#/group/03", "Thực đơn & Món ăn", [], 300, "menu", ["menu-menu", "menu-assignment", "menu-change-request", "menu-recipe", "menu-dish", "menu-dish-cat"]),
         new("#/group/04", "Mua hàng", ["Mua hàng & Kho"], 400, "scm",
             ["scm-requirement", "scm-pr", "scm-po", "scm-supplier", "scm-supplier-material", "scm-ingredient", "scm-ingredient-cat"]),
@@ -126,6 +126,9 @@ public static partial class Seeds
         ("COO", "sal-retail-order", "1000110"), ("COO", "sal-retail-product", "1000110"),
         ("CEO-PMO", "sal-retail-order", "1000000"), ("CEO-PMO", "sal-retail-product", "1000000"),
         ("FIN-IT", "sal-retail-order", "1000000"), ("FIN-IT", "sal-retail-product", "1000000"),
+        // PORTAL-CONTENT-1 (2026-12-08 – PROPOSED – BA/PO CONFIRM): Trưởng KD soạn nội dung trang khách (thêm / sửa / ẩn chính sách); Ban GĐ + CSKH xem.
+        ("SAL-HEAD", "sal-portal-content", "1111000"), ("SAL-CS", "sal-portal-content", "1000000"),
+        ("CEO", "sal-portal-content", "1000000"), ("COO", "sal-portal-content", "1000000"),
     ];
 
     /// <summary>AI-6 (D-133) §7.4: thư mục kho tri thức → nhóm được xem / chủ thư mục (Sửa). Ban GĐ xem mọi thư mục (kể cả BOD); 80 + 99 mọi nhóm xem.</summary>
@@ -198,6 +201,7 @@ public static partial class Seeds
         // RETAIL-1 (D-135): nhóm Bán lẻ.
         ["sal-retail-order"] = ("Đơn khách lẻ", "RETAIL"),
         ["sal-retail-product"] = ("Sản phẩm bán lẻ", "RETAIL"),
+        ["sal-portal-content"] = ("Nội dung trang khách", "RETAIL"), // PORTAL-CONTENT-1 (2026-12-08)
         // AI-6 (D-133): Trợ lý AI + Tri thức.
         ["ai-agents"] = ("Trung tâm Agent", "AI"), // AI-21 (D-138 a)
         ["ai-agent-log"] = ("Nhật ký agent", "AI"),

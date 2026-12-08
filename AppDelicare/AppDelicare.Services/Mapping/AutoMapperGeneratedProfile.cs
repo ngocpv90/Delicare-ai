@@ -40,6 +40,7 @@ namespace AppDelicare.Services.Mapping
             CreateMap<OutboundMessageRequest, OutboundMessage>();
             CreateMap<PackagingLedgerRequest, PackagingLedger>();
             CreateMap<PackagingTypeRequest, PackagingType>();
+            CreateMap<PortalContentRequest, PortalContent>();
             CreateMap<PrepOrderRequest, PrepOrder>();
             CreateMap<PrepOrderLineRequest, PrepOrderLine>();
             CreateMap<ProductionLineRequest, ProductionLine>();

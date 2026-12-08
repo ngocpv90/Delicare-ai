@@ -3,6 +3,8 @@
  *    Chip trạng thái có số đếm (mặc định "Đang xử lý" = Mới + Đã xác nhận + Đang giao), lọc ngày nhận / kênh / tìm, 4 chỉ số,
  *    nút bước tiếp trên dòng + làm hàng loạt (§4.5.6), ngăn chi tiết (thông tin, món, lịch sử), form Lập đơn có dòng món.
  * B. Sản phẩm bán lẻ (#/sal-retail-product): danh mục món bán trên trang khách lẻ – giá, nhóm, nhãn, Đang bán / Ngừng bán.
+ * C. Nội dung trang khách (#/sal-portal-content – PORTAL-CONTENT-1, anh duyệt 2026-12-08): thông tin công ty, đầu trang chủ, điểm nổi bật,
+ *    các bước đặt hàng, giới thiệu, chính sách, ghi chú thực đơn – soạn bằng form (không gõ JSON); phần chưa soạn dùng file portal-data.json.
  * API: docs/frontend-handoff/RETAIL-1.md (RetailOrder/*, RetailProduct/*). Máy chủ chưa có API (404) → báo "Tính năng chưa được nâng cấp".
  * Khai báo màn với cờ extra: trước khi có seed ObjectMenu chỉ admin thấy trên sidebar. Chỉ chạy chế độ dữ liệu thật. Tải CUỐI danh sách. */
 (function () {
@@ -10,6 +12,7 @@
   const def = (id, name) => { if (!FN[id]) FN[id] = { extra: true, ph: 'RETAIL', grp: 'Bán lẻ', fn: name, id, name, types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' }; };
   def('sal-retail-order', 'Đơn khách lẻ');
   def('sal-retail-product', 'Sản phẩm bán lẻ');
+  def('sal-portal-content', 'Nội dung trang khách');
 
   // Từ điển hiển thị (§4.5.1) – mã mới phải có tiếng Việt trước khi lên giao diện.
   if (UI.STATUS_VI && !UI.STATUS_VI.Delivering) UI.STATUS_VI.Delivering = 'Đang giao';
@@ -475,6 +478,245 @@
             Tags: [...m.querySelectorAll('[data-tag].active')].map(b => b.dataset.tag).join(';'), MealTypes: meals.join(';'), Icon: icon });
           act(editing ? 'RetailProduct/Update' : 'RetailProduct/Insert', { method: editing ? 'PUT' : 'POST', form }).then(y => {
             if (y.ok) { UI.toast(editing ? 'Đã lưu sản phẩm' : 'Đã thêm sản phẩm', 'ok'); close(); done(); }
+          });
+        };
+      }
+    });
+  }
+  // ===== C. Nội dung trang khách (#/sal-portal-content) – PORTAL-CONTENT-1 (anh duyệt 2026-12-08) =====
+  // Mỗi phần lưu 1 dòng PortalContent (ContentJson đúng khuôn trang khách); máy chủ kiểm + chuẩn hóa lại. Chưa soạn → trang khách dùng file mặc định.
+  const PC_TABS = [['company', 'Thông tin công ty'], ['home', 'Trang chủ'], ['about', 'Giới thiệu'], ['policy', 'Chính sách'], ['menu', 'Thực đơn tuần']];
+  /** Biểu tượng chọn trong danh sách (§4.5.10) – tên Material Icons, nhãn tiếng Việt. */
+  const PC_ICONS = [['verified', 'Chứng nhận'], ['health_and_safety', 'An toàn'], ['eco', 'Lá xanh'], ['schedule', 'Đồng hồ'], ['restaurant_menu', 'Thực đơn'],
+    ['restaurant', 'Dao dĩa'], ['local_shipping', 'Xe giao hàng'], ['favorite', 'Trái tim'], ['fact_check', 'Kiểm tra'], ['bolt', 'Nhanh'], ['groups', 'Nhóm người'],
+    ['thumb_up', 'Hài lòng'], ['star', 'Ngôi sao'], ['savings', 'Tiết kiệm'], ['support_agent', 'Hỗ trợ'], ['shopping_bag', 'Túi mua hàng'], ['payments', 'Thanh toán'],
+    ['autorenew', 'Đổi trả'], ['lock', 'Bảo mật'], ['description', 'Tài liệu']];
+  const pcState = { tab: 'company' };
+  let pcDefaults = null;
+  /** Nội dung mặc định (file cấu hình trang khách) – điền sẵn khi phần chưa soạn. */
+  const pcLoadDefaults = () => pcDefaults ? Promise.resolve(pcDefaults)
+    : fetch('assets/portal/portal-data.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({})).then(d => (pcDefaults = d || {}));
+  const pcWhen = v => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : ''; };
+  const pcParse = s => { try { return JSON.parse(s || 'null'); } catch (e) { return null; } };
+  /** Mở trang khách ở thẻ mới (xemtruoc=1: vẫn xem được khi trang khách đang tắt). */
+  const pcOpenPortal = path => window.open(location.pathname + '#/' + (path || '') + (path && path.includes('?') ? '&' : '?') + 'xemtruoc=1', '_blank', 'noopener');
+
+  APP.register('sal-portal-content', (el, f) => {
+    f = f || FN['sal-portal-content'];
+    if (!Store.isLive) { el.innerHTML = APP.header(f, '', { noNote: true }) + '<div class="card panel empty"><h2>Màn này chỉ chạy với dữ liệu thật.</h2></div>'; return; }
+    el.innerHTML = APP.header(f, `<button class="btn" id="pcView">${I('eye')} Xem trang khách</button>`, { noNote: true,
+      sub: 'Chữ hiển thị trên trang khách lẻ: thông tin liên hệ, trang chủ, giới thiệu, chính sách. Lưu xong trang khách đổi ngay; phần chưa soạn dùng nội dung mặc định.' })
+      + `<div class="card panel mb"><div class="row-flex" style="flex-wrap:wrap;gap:8px" id="pcTabs">${PC_TABS.map(([k, l]) => `<button class="chip ${pcState.tab === k ? 'active' : ''}" data-pt="${k}">${l}</button>`).join('')}</div></div>
+      <div id="pcBody"><div class="card panel small muted">Đang tải…</div></div>`;
+    el.querySelector('#pcView').onclick = () => pcOpenPortal(pcState.tab === 'about' ? 'gioi-thieu' : pcState.tab === 'policy' ? 'chinh-sach' : pcState.tab === 'menu' ? 'thuc-don' : pcState.tab === 'company' ? 'lien-he' : '');
+    el.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => {
+      pcState.tab = b.dataset.pt;
+      el.querySelectorAll('[data-pt]').forEach(x => x.classList.toggle('active', x === b));
+      pcDraw(el);
+    });
+    pcDraw(el);
+  });
+
+  let pcSeq = 0;
+  function pcDraw(el) {
+    const body = el.querySelector('#pcBody'); if (!body) return;
+    const seq = ++pcSeq;
+    Promise.all([Store.query('PortalContent/GetAll', {}), pcLoadDefaults()]).then(([x, def]) => {
+      if (!body.isConnected || seq !== pcSeq) return;
+      if (!x.ok) return notReady(body, x.message);
+      const rows = x.list || [], perm = Store.perm('sal-portal-content'), re = () => pcDraw(el);
+      const row = key => rows.find(r => r.sectionKey === key) || null;
+      const ctx = { rows, row, def, perm, re, body };
+      ({ company: pcCompany, home: pcHome, about: pcAbout, policy: pcPolicies, menu: pcMenu })[pcState.tab](ctx);
+      if (perm.edit === false) body.querySelectorAll('input,textarea,select').forEach(i => { i.disabled = true; });
+    });
+  }
+
+  /** Khung 1 phần: tiêu đề, trạng thái (mặc định / đã soạn lúc … bởi …), nội dung form, nút Lưu + Khôi phục mặc định. */
+  function pcCard(id, title, hint, r, inner, perm) {
+    const state = r ? `Đã soạn – cập nhật ${esc(pcWhen(r.modifiedDate))}${r.modifiedByName ? ' bởi ' + esc(r.modifiedByName) : ''}` : 'Đang dùng nội dung mặc định';
+    const canSave = r ? perm.edit !== false : perm.add !== false && perm.edit !== false;
+    return `<div class="card panel mb" data-sec="${id}"><div class="row-flex" style="justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+        <div><h3 style="margin:0">${title}</h3><div class="small muted">${hint}</div></div>${r ? UI.tag(state, 'green') : UI.tag(state, '')}</div>
+      <div class="mt">${inner}</div>
+      <div class="row-flex mt" style="gap:8px;justify-content:flex-end">${r && perm.delete !== false ? `<button class="btn" data-reset="${id}">${I('reset')} Khôi phục mặc định</button>` : ''}${canSave ? `<button class="btn primary" data-save="${id}">Lưu</button>` : ''}</div></div>`;
+  }
+  /** Lưu 1 phần (thêm khi chưa có, sửa khi đã có). */
+  const pcSave = (r, sectionKey, content, extra) => act(r ? 'PortalContent/Update' : 'PortalContent/Insert', { method: r ? 'PUT' : 'POST',
+    form: Object.assign({ Id: r ? r.id : '', SectionKey: sectionKey, ContentJson: JSON.stringify(content), SortOrder: r ? r.sortOrder || 0 : 0, Status: r ? r.status || 'Active' : 'Active' }, extra || {}) });
+  const pcReset = (r, label, re) => UI.confirm(`Khôi phục <b>${esc(label)}</b> về nội dung mặc định? Nội dung đã soạn của phần này sẽ bị bỏ.`,
+    () => act('PortalContent/Delete?id=' + encodeURIComponent(r.id), { method: 'DELETE' }).then(y => { if (y.ok) { UI.toast('Đã khôi phục nội dung mặc định', 'ok'); re(); } }), { ok: 'Khôi phục', danger: true });
+  const pcBind = (ctx, id, sectionKey, label, read) => {
+    const card = ctx.body.querySelector(`[data-sec="${id}"]`); if (!card) return;
+    const r = ctx.row(sectionKey), sv = card.querySelector('[data-save]'), rs = card.querySelector('[data-reset]');
+    if (sv) sv.onclick = () => { const v = read(card); if (!v) return; pcSave(r, sectionKey, v).then(y => { if (y.ok) { UI.toast(`Đã lưu ${label.toLowerCase()}`, 'ok'); ctx.re(); } }); };
+    if (rs) rs.onclick = () => pcReset(r, label, ctx.re);
+  };
+  const fld = (label, id, value, opt = {}) => `<div class="field ${opt.cls || ''}"><label>${label}${opt.req ? ' <span class="req">*</span>' : ''}</label>${opt.area
+    ? `<textarea class="input" rows="${opt.rows || 3}" id="${id}" maxlength="${opt.max || 1000}">${esc(value || '')}</textarea>`
+    : `<input class="input" id="${id}" maxlength="${opt.max || 300}" value="${esc(value || '')}"${opt.ph ? ` placeholder="${esc(opt.ph)}"` : ''}>`}${opt.help ? `<div class="small muted">${opt.help}</div>` : ''}</div>`;
+  const grid2 = html => `<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px">${html}</div>`;
+  const val = (card, id) => (card.querySelector('#' + id) || {}).value?.trim() || '';
+  const iconSelect = (cur, attr) => `<select class="select" ${attr} style="width:auto">${PC_ICONS.map(([k, l]) => `<option value="${k}" ${cur === k ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+
+  /** Danh sách dòng có biểu tượng + tiêu đề + mô tả (điểm nổi bật, các bước, giá trị cốt lõi): thêm, xóa, đổi thứ tự. */
+  function pcListHtml(id, items, withIcon) {
+    return `<div data-list="${id}">${(items || []).map(it => pcItemHtml(it, withIcon)).join('')}</div>
+      <button type="button" class="btn sm mt" data-add="${id}">${I('plus')} Thêm dòng</button>`;
+  }
+  const pcItemHtml = (it, withIcon) => `<div class="row-flex mb" data-item style="gap:8px;align-items:flex-start;flex-wrap:wrap;border:1px solid var(--line,#E8ECE5);border-radius:8px;padding:8px">
+      ${withIcon ? iconSelect(it.icon || 'verified', 'data-f="icon"') : ''}
+      <input class="input" data-f="title" maxlength="200" placeholder="Tiêu đề" value="${esc(it.title || '')}" style="flex:1 1 180px">
+      <textarea class="input" data-f="text" rows="2" maxlength="1000" placeholder="Mô tả ngắn" style="flex:2 1 260px">${esc(it.text || '')}</textarea>
+      <span class="row-flex" style="gap:4px"><button type="button" class="btn xs" data-up title="Lên trên">▲</button><button type="button" class="btn xs" data-down title="Xuống dưới">▼</button><button type="button" class="btn xs" data-rm title="Bỏ dòng">${I('x')}</button></span></div>`;
+  const pcListWire = (card, withIcon) => {
+    card.querySelectorAll('[data-add]').forEach(b => b.onclick = () => { const box = card.querySelector(`[data-list="${b.dataset.add}"]`); box.insertAdjacentHTML('beforeend', pcItemHtml({}, withIcon)); pcItemWire(box.lastElementChild); });
+    card.querySelectorAll('[data-item]').forEach(pcItemWire);
+  };
+  const pcItemWire = it => {
+    it.querySelector('[data-rm]').onclick = () => it.remove();
+    it.querySelector('[data-up]').onclick = () => { if (it.previousElementSibling) it.parentNode.insertBefore(it, it.previousElementSibling); };
+    it.querySelector('[data-down]').onclick = () => { if (it.nextElementSibling) it.parentNode.insertBefore(it.nextElementSibling, it); };
+  };
+  const pcListRead = (card, id) => [...card.querySelectorAll(`[data-list="${id}"] [data-item]`)].map(it => {
+    const g = k => (it.querySelector(`[data-f="${k}"]`) || {}).value?.trim() || '';
+    const o = { title: g('title'), text: g('text') }; if (it.querySelector('[data-f="icon"]')) o.icon = g('icon');
+    return o;
+  }).filter(o => o.title || o.text);
+
+  function pcCompany(ctx) {
+    const r = ctx.row('COMPANY'), c = (r && pcParse(r.contentJson)) || ctx.def.company || {};
+    ctx.body.innerHTML = pcCard('company', 'Thông tin công ty', 'Hiện ở chân trang, trang Liên hệ và nút gọi / Zalo trên mọi trang khách.', r, grid2(
+      fld('Tên thương hiệu', 'pcBrand', c.brand, { req: true, max: 200 }) + fld('Tên công ty (pháp nhân)', 'pcLegal', c.legalName, { req: true })
+      + fld('Điện thoại', 'pcPhone', c.phone, { req: true, max: 30, help: 'Số khách bấm gọi – máy chủ tự tạo liên kết gọi.' })
+      + fld('Zalo', 'pcZalo', c.zalo, { ph: 'https://zalo.me/09xxxxxxxx' }) + fld('Email', 'pcEmail', c.email, { max: 200 }) + fld('Website', 'pcWeb', c.website, { max: 200 }))
+      + fld('Khẩu hiệu', 'pcSlogan', c.slogan, { cls: 'mt' }) + fld('Địa chỉ', 'pcAddr', c.address, { cls: 'mt', max: 500 })
+      + fld('Giờ nhận đơn', 'pcHours', c.workingHours, { cls: 'mt', area: true, rows: 2, max: 500, help: 'Giờ chốt đơn thực tế do hệ thống kiểm theo cấu hình – câu này chỉ để khách đọc.' }), ctx.perm);
+    pcBind(ctx, 'company', 'COMPANY', 'Thông tin công ty', card => {
+      const v = { brand: val(card, 'pcBrand'), legalName: val(card, 'pcLegal'), slogan: val(card, 'pcSlogan'), address: val(card, 'pcAddr'), phone: val(card, 'pcPhone'),
+        zalo: val(card, 'pcZalo'), email: val(card, 'pcEmail'), website: val(card, 'pcWeb'), workingHours: val(card, 'pcHours') };
+      if (!v.brand || !v.legalName || !v.phone) { UI.toast('Nhập tên thương hiệu, tên công ty và điện thoại', 'err'); return null; }
+      return v;
+    });
+  }
+
+  function pcHome(ctx) {
+    const rh = ctx.row('HERO'), rhl = ctx.row('HIGHLIGHTS'), rst = ctx.row('STEPS');
+    const h = (rh && pcParse(rh.contentJson)) || ctx.def.hero || {};
+    const hl = (rhl && pcParse(rhl.contentJson)) || ctx.def.highlights || [], st = (rst && pcParse(rst.contentJson)) || ctx.def.steps || [];
+    ctx.body.innerHTML = pcCard('hero', 'Đầu trang chủ', 'Dòng chữ lớn khách thấy đầu tiên khi vào trang.', rh,
+      fld('Dòng nhỏ phía trên', 'pcEyebrow', h.eyebrow) + fld('Tiêu đề lớn', 'pcTitle', h.title, { cls: 'mt', req: true })
+      + fld('Mô tả', 'pcSub', h.subtitle, { cls: 'mt', area: true, rows: 3 }), ctx.perm)
+      + pcCard('highlights', 'Điểm nổi bật', 'Các ô lý do chọn DELI-CARE trên trang chủ (tối đa 8).', rhl, pcListHtml('highlights', hl, true), ctx.perm)
+      + pcCard('steps', 'Các bước đặt hàng', 'Hướng dẫn đặt hàng theo từng bước trên trang chủ (tối đa 8, đánh số theo thứ tự).', rst, pcListHtml('steps', st, false), ctx.perm);
+    ctx.body.querySelectorAll('[data-sec]').forEach(card => pcListWire(card, card.dataset.sec === 'highlights'));
+    pcBind(ctx, 'hero', 'HERO', 'Đầu trang chủ', card => {
+      const v = { eyebrow: val(card, 'pcEyebrow'), title: val(card, 'pcTitle'), subtitle: val(card, 'pcSub') };
+      if (!v.title) { UI.toast('Nhập tiêu đề lớn', 'err'); return null; }
+      return v;
+    });
+    const list = (id, label) => card => { const v = pcListRead(card, id); if (!v.length) { UI.toast(`${label} cần ít nhất 1 dòng`, 'err'); return null; } if (v.some(x => !x.title)) { UI.toast('Mỗi dòng cần có tiêu đề', 'err'); return null; } return v; };
+    pcBind(ctx, 'highlights', 'HIGHLIGHTS', 'Điểm nổi bật', list('highlights', 'Điểm nổi bật'));
+    pcBind(ctx, 'steps', 'STEPS', 'Các bước đặt hàng', list('steps', 'Các bước đặt hàng'));
+  }
+
+  function pcAbout(ctx) {
+    const r = ctx.row('ABOUT'), a = (r && pcParse(r.contentJson)) || ctx.def.about || {};
+    ctx.body.innerHTML = pcCard('about', 'Giới thiệu', 'Trang Giới thiệu: tiêu đề, các đoạn giới thiệu và giá trị cốt lõi.', r,
+      fld('Tiêu đề', 'pcAbTitle', a.title, { req: true })
+      + fld('Đoạn giới thiệu', 'pcAbText', (a.paragraphs || []).join('\n\n'), { cls: 'mt', area: true, rows: 9, max: 30000, help: 'Cách đoạn bằng một dòng trống.' })
+      + '<div class="field mt"><label>Giá trị cốt lõi</label>' + pcListHtml('values', a.values || [], true) + '</div>', ctx.perm);
+    pcListWire(ctx.body.querySelector('[data-sec="about"]'), true);
+    pcBind(ctx, 'about', 'ABOUT', 'Giới thiệu', card => {
+      const paragraphs = val(card, 'pcAbText').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
+      const v = { title: val(card, 'pcAbTitle'), paragraphs, values: pcListRead(card, 'values') };
+      if (!v.title) { UI.toast('Nhập tiêu đề', 'err'); return null; }
+      if (!paragraphs.length) { UI.toast('Nhập ít nhất 1 đoạn giới thiệu', 'err'); return null; }
+      if (v.values.some(x => !x.title)) { UI.toast('Mỗi giá trị cốt lõi cần có tiêu đề', 'err'); return null; }
+      return v;
+    });
+  }
+
+  function pcMenu(ctx) {
+    const r = ctx.row('MENU_NOTE'), n = (r && pcParse(r.contentJson)) || { note: (ctx.def.weeklyMenu || {}).note || '' };
+    ctx.body.innerHTML = pcCard('menu', 'Ghi chú thực đơn tuần', 'Dòng ghi chú dưới tiêu đề trang Thực đơn tuần. Món trong thực đơn lấy từ thực đơn đã công bố.', r,
+      fld('Ghi chú', 'pcNote', n.note, { area: true, rows: 3 }), ctx.perm);
+    pcBind(ctx, 'menu', 'MENU_NOTE', 'Ghi chú thực đơn', card => ({ note: val(card, 'pcNote') }));
+  }
+
+  /** Chính sách: nhiều dòng. Chưa có dòng nào → đang dùng chính sách mặc định; thao tác đầu tiên đưa toàn bộ chính sách mặc định vào hệ thống trước. */
+  function pcPolicies(ctx) {
+    const saved = ctx.rows.filter(r => r.sectionKey === 'POLICY'), defs = ctx.def.policies || [], usingDefault = !saved.length, perm = ctx.perm;
+    const list = usingDefault
+      ? defs.map((p, i) => ({ id: null, title: p.title, slug: p.slug, sortOrder: i + 1, status: 'Active', content: { icon: p.icon, sections: p.sections } }))
+      : saved.slice().sort((a, b) => (a.sortOrder || 0) - (b.sortOrder || 0)).map(r => Object.assign({}, r, { content: pcParse(r.contentJson) || {} }));
+    ctx.body.innerHTML = `<div class="card panel"><div class="row-flex" style="justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start">
+        <div><h3 style="margin:0">Chính sách</h3><div class="small muted">Trang Chính sách và chân trang. Ẩn chính sách thì khách không thấy nhưng vẫn giữ nội dung.</div></div>
+        <div class="row-flex" style="gap:8px">${usingDefault ? UI.tag('Đang dùng nội dung mặc định', '') : ''}${perm.add !== false ? `<button class="btn primary" id="pcPolNew">${I('plus')} Thêm chính sách</button>` : ''}</div></div>
+      ${list.length ? `<div class="table-wrap mt"><table class="table dc-table"><thead><tr><th class="num">Thứ tự</th><th>Tên chính sách</th><th>Đường dẫn</th><th class="num">Số mục</th><th>Trạng thái</th><th></th></tr></thead><tbody>${list.map((p, n) => `<tr>
+          <td class="num">${U.num(p.sortOrder || 0)}</td><td><b>${esc(p.title || '')}</b></td><td class="small"><a href="#" data-pv="${esc(p.slug || '')}">/chinh-sach/${esc(p.slug || '')}</a></td>
+          <td class="num">${U.num(((p.content || {}).sections || []).length)}</td><td>${p.status === 'Inactive' ? UI.tag('Đang ẩn', '') : UI.tag('Đang hiển thị', 'green')}</td>
+          <td class="actions">${perm.edit !== false ? `<button class="btn xs" data-ped="${n}">Sửa</button> <button class="btn xs" data-ptg="${n}">${p.status === 'Inactive' ? 'Hiện' : 'Ẩn'}</button>` : ''}${perm.delete !== false && !usingDefault ? ` <button class="btn xs" data-pdel="${n}">Xóa</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+        : '<div class="empty mt">Chưa có chính sách nào.</div>'}</div>`;
+    const re = ctx.re;
+    /** Lần đầu sửa: đưa chính sách mặc định vào hệ thống (giữ nguyên nội dung + thứ tự) rồi mới làm tiếp. */
+    const ensureSaved = () => !usingDefault ? Promise.resolve(list) : (async () => {
+      for (const p of list) {
+        const y = await act('PortalContent/Insert', { form: { SectionKey: 'POLICY', Title: p.title, Slug: p.slug, SortOrder: p.sortOrder, Status: 'Active', ContentJson: JSON.stringify(p.content) } });
+        if (!y.ok) return null;
+      }
+      const x = await Store.query('PortalContent/GetAll', {});
+      return x.ok ? (x.list || []).filter(r => r.sectionKey === 'POLICY').map(r => Object.assign({}, r, { content: pcParse(r.contentJson) || {} })) : null;
+    })();
+    const pick = (items, p) => items.find(r => r.slug === p.slug) || null;
+    ctx.body.querySelectorAll('[data-pv]').forEach(a => a.onclick = e => { e.preventDefault(); pcOpenPortal('chinh-sach/' + a.dataset.pv); });
+    const nb = ctx.body.querySelector('#pcPolNew');
+    if (nb) nb.onclick = () => ensureSaved().then(items => { if (items) pcPolicyForm(null, items, re); });
+    ctx.body.querySelectorAll('[data-ped]').forEach(b => b.onclick = () => ensureSaved().then(items => { if (items) pcPolicyForm(pick(items, list[+b.dataset.ped]), items, re); }));
+    ctx.body.querySelectorAll('[data-ptg]').forEach(b => b.onclick = () => {
+      const p = list[+b.dataset.ptg], to = p.status === 'Inactive' ? 'Active' : 'Inactive';
+      UI.confirm(to === 'Inactive' ? `Ẩn <b>${esc(p.title)}</b> khỏi trang khách?` : `Hiện lại <b>${esc(p.title)}</b> trên trang khách?`, () => ensureSaved().then(items => {
+        const r = items && pick(items, p); if (!r) return;
+        pcSave(r, 'POLICY', r.content, { Title: r.title, Slug: r.slug, Status: to }).then(y => { if (y.ok) { UI.toast(to === 'Inactive' ? 'Đã ẩn chính sách' : 'Đã hiện chính sách', 'ok'); re(); } });
+      }), { ok: to === 'Inactive' ? 'Ẩn' : 'Hiện' });
+    });
+    ctx.body.querySelectorAll('[data-pdel]').forEach(b => b.onclick = () => {
+      const p = list[+b.dataset.pdel];
+      UI.confirm(`Xóa hẳn <b>${esc(p.title)}</b>? Muốn tạm không cho khách xem thì dùng nút Ẩn.`,
+        () => act('PortalContent/Delete?id=' + encodeURIComponent(p.id), { method: 'DELETE' }).then(y => { if (y.ok) { UI.toast('Đã xóa chính sách', 'ok'); re(); } }), { ok: 'Xóa', danger: true });
+    });
+  }
+
+  /** Thêm / sửa 1 chính sách: tên, đường dẫn (trống = tự tạo từ tên), biểu tượng, thứ tự, các mục (tiêu đề + mỗi ý 1 dòng). */
+  function pcPolicyForm(r, items, done) {
+    const editing = !!r, x = r || { content: { icon: 'description', sections: [{ heading: '', items: [] }] }, sortOrder: (items.reduce((m, p) => Math.max(m, p.sortOrder || 0), 0) + 1) };
+    const secHtml = s => `<div class="mb" data-psec style="border:1px solid var(--line,#E8ECE5);border-radius:8px;padding:8px">
+        <div class="row-flex" style="gap:8px"><input class="input" data-f="heading" maxlength="300" placeholder="Tiêu đề mục (vd. Thời gian nhận đơn)" value="${esc(s.heading || '')}" style="flex:1">
+          <button type="button" class="btn xs" data-up title="Lên trên">▲</button><button type="button" class="btn xs" data-down title="Xuống dưới">▼</button><button type="button" class="btn xs" data-rm title="Bỏ mục">${I('x')}</button></div>
+        <textarea class="input mt" data-f="items" rows="4" placeholder="Mỗi ý một dòng">${esc((s.items || []).join('\n'))}</textarea></div>`;
+    UI.modal({
+      title: editing ? 'Sửa chính sách' : 'Thêm chính sách', sub: 'Mỗi mục gồm tiêu đề và các ý (mỗi ý một dòng) – trang khách hiện dạng danh sách.', size: 'lg',
+      body: grid2(fld('Tên chính sách', 'ppTitle', x.title, { req: true, max: 255 })
+          + fld('Đường dẫn', 'ppSlug', x.slug, { max: 100, ph: 'Để trống – tự tạo từ tên', help: 'Chữ thường không dấu, số, dấu gạch ngang. Đổi đường dẫn thì liên kết cũ không mở được.' }))
+        + `<div class="mt" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px"><div class="field"><label>Biểu tượng</label>${iconSelect((x.content || {}).icon || 'description', 'id="ppIcon"')}</div>
+          <div class="field"><label>Thứ tự hiển thị</label><input type="number" class="input" id="ppSort" min="0" value="${+x.sortOrder || 0}"></div></div>
+        <div class="field mt"><label>Các mục <span class="req">*</span></label><div id="ppSecs">${((x.content || {}).sections || []).map(secHtml).join('')}</div>
+          <button type="button" class="btn sm" id="ppAdd">${I('plus')} Thêm mục</button></div>`,
+      foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="ppGo">Lưu</button>',
+      onMount: (m, close) => {
+        const wire = s => { pcItemWire(Object.assign(s, {})); };
+        m.querySelectorAll('[data-psec]').forEach(s => { s.querySelector('[data-rm]').onclick = () => s.remove(); wire(s); });
+        m.querySelector('#ppAdd').onclick = () => { const box = m.querySelector('#ppSecs'); box.insertAdjacentHTML('beforeend', secHtml({})); const s = box.lastElementChild; wire(s); };
+        m.querySelector('#ppGo').onclick = () => {
+          const title = val(m, 'ppTitle');
+          if (!title) return UI.toast('Nhập tên chính sách', 'err');
+          const sections = [...m.querySelectorAll('[data-psec]')].map(s => ({ heading: s.querySelector('[data-f="heading"]').value.trim(),
+            items: s.querySelector('[data-f="items"]').value.split('\n').map(t => t.trim()).filter(Boolean) })).filter(s => s.heading || s.items.length);
+          if (!sections.length) return UI.toast('Thêm ít nhất 1 mục', 'err');
+          if (sections.some(s => !s.heading)) return UI.toast('Mỗi mục cần có tiêu đề', 'err');
+          const form = { Title: title, Slug: val(m, 'ppSlug'), SortOrder: Math.max(0, Math.floor(+val(m, 'ppSort') || 0)), Status: editing ? r.status || 'Active' : 'Active' };
+          pcSave(editing ? r : null, 'POLICY', { icon: m.querySelector('#ppIcon').value, sections }, form).then(y => {
+            if (y.ok) { UI.toast(editing ? 'Đã lưu chính sách' : 'Đã thêm chính sách', 'ok'); close(); done(); }
           });
         };
       }

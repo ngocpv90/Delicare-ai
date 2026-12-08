@@ -95,6 +95,7 @@ namespace AppDelicare.WebApi.Security
             ["Patient"] = "dbx-explorer",
             ["PatientDetail"] = "dbx-explorer",
             ["Person"] = "adm-person",
+            ["PortalContent"] = "sal-portal-content",
             ["Position"] = "adm-position",
             ["PrepOrder"] = "scm-prep",
             ["PrepOrderLine"] = "scm-prep",

@@ -50,6 +50,7 @@ public static partial class Seeds
         ["RetailOrder"] = "sal-retail-order",
         ["RetailOrderLine"] = "sal-retail-order",
         ["RetailCustomer"] = "sal-retail-order",
+        ["PortalContent"] = "sal-portal-content", // PORTAL-CONTENT-1 (anh duyệt 2026-12-08): nội dung trang khách lẻ
         ["PackagingType"] = "log-packaging-type", // PKG-FEE (anh duyệt 2026-11-28): danh mục loại hộp / khay + phí thất thoát
         ["PrepOrder"] = "scm-prep", // SCB-1.4 (D-161 c): phiếu sơ chế – màn Sơ chế hôm nay
         ["PrepOrderLine"] = "scm-prep",

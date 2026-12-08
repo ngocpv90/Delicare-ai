@@ -159,3 +159,9 @@ Tài khoản khách / tra cứu đơn của tôi (GAP-PORTAL-01) · thanh toán 
 **Kiểm thử:** `Sales/RetailAccountTests` (5 test: đăng ký / đăng nhập không lộ mật khẩu, SĐT không trùng, khóa sau N lần sai, phiên bị sửa → 401, đổi mật khẩu hủy phiên cũ, Đơn của tôi chỉ thấy đơn mình, gắn đơn phải trùng SĐT, phiên khách không vào API nội bộ).
 
 **Để sau:** OTP xác thực SĐT (cần cổng SMS / Zalo ZNS), quên mật khẩu (cần OTP), bản đồ vị trí xe trực tiếp.
+
+## 11. Nội dung trang khách sửa trên màn quản trị (PORTAL-CONTENT-1, 2026-12-08)
+- **Màn** `#/sal-portal-content` (Bán lẻ › Nội dung trang khách, `modules/retail.js` mục C): 5 tab Thông tin công ty · Trang chủ (đầu trang, điểm nổi bật, các bước) · Giới thiệu · Chính sách · Thực đơn tuần (ghi chú). Mỗi phần: form, nút Lưu, Khôi phục mặc định; nút Xem trang khách.
+- **API quản trị:** `GET PortalContent/GetAll` · `POST PortalContent/Insert` / `PUT PortalContent/Update` (form: Id, SectionKey, Slug, Title, ContentJson, SortOrder, Status) · `DELETE PortalContent/Delete?id=` · `GET PortalContent/GetById?id=`.
+- **API công khai:** `GET RetailPortal/GetContent` → `{ company?, hero?, highlights?, steps?, about?, menuNote?, policies? }` – khóa nào thiếu thì trang khách dùng `portal-data.json` (`PortalDataService.withContent`).
+- **ContentJson theo SectionKey:** COMPANY `{brand, legalName, slogan, address, phone, zalo, email, website, workingHours}` (máy chủ tự thêm `phoneHref`) · HERO `{eyebrow, title, subtitle}` · HIGHLIGHTS / STEPS `[{icon?, title, text}]` · ABOUT `{title, paragraphs[], values[{icon, title, text}]}` · MENU_NOTE `{note}` · POLICY `{icon, sections[{heading, items[]}]}` (Title, Slug ở cột).

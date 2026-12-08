@@ -174,6 +174,8 @@ namespace AppDelicare.Data.Repositories
         public IPatientDetailRepository PatientDetailRepository => _PatientDetailRepository ??= new PatientDetailRepository(this);
         private IPersonRepository? _PersonRepository;
         public IPersonRepository PersonRepository => _PersonRepository ??= new PersonRepository(this);
+        private IPortalContentRepository? _PortalContentRepository;
+        public IPortalContentRepository PortalContentRepository => _PortalContentRepository ??= new PortalContentRepository(this);
         private IPositionRepository? _PositionRepository;
         public IPositionRepository PositionRepository => _PositionRepository ??= new PositionRepository(this);
         private IPrepOrderRepository? _PrepOrderRepository;

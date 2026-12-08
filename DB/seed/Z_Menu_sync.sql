@@ -80,6 +80,7 @@ INSERT INTO @T VALUES
     (N'#/group/02c', 1, NULL, 260, N'Bán lẻ', N'retail', 1),
     (N'#/sal-retail-order', 2, N'#/group/02c', 261, N'Đơn khách lẻ', N'RETAIL', 1),
     (N'#/sal-retail-product', 2, N'#/group/02c', 262, N'Sản phẩm bán lẻ', N'RETAIL', 1),
+    (N'#/sal-portal-content', 2, N'#/group/02c', 263, N'Nội dung trang khách', N'RETAIL', 1),
     (N'#/group/03', 1, NULL, 300, N'Thực đơn & Món ăn', N'menu', 1),
     (N'#/menu-menu', 2, N'#/group/03', 301, N'Thực đơn tuần', N'', 1),
     (N'#/menu-assignment', 2, N'#/group/03', 302, N'Thực đơn riêng cho khách', N'', 0),

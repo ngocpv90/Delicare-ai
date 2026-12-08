@@ -2,14 +2,15 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin, map, shareReplay } from 'rxjs';
 import { PortalData, PortalProduct } from './portal.model';
-import { RetailApiService, RetailCatalogDto, WeeklyMenuDto } from './retail-api.service';
+import { PortalContentDto, RetailApiService, RetailCatalogDto, WeeklyMenuDto } from './retail-api.service';
 
 const list = (v: string[] | string | undefined): string[] =>
   Array.isArray(v) ? v : (v || '').split(';').map((t) => t.trim()).filter(Boolean);
 
 /**
  * Nội dung trang khách lẻ.
- * - Thông tin công ty, chính sách, giới thiệu: file cấu hình assets/portal/portal-data.json.
+ * - Thông tin công ty, đầu trang chủ, điểm nổi bật, các bước, giới thiệu, chính sách, ghi chú thực đơn: soạn trên màn quản trị
+ *   #/sal-portal-content (RetailPortal/GetContent – PORTAL-CONTENT-1); phần chưa soạn / API lỗi → file cấu hình assets/portal/portal-data.json.
  * - Sản phẩm + giá (RetailPortal/GetCatalog) và thực đơn tuần đã công bố (RetailPortal/GetWeeklyMenu): máy chủ khi có (RETAIL-1);
  *   chưa có API / lỗi → dùng phần tương ứng trong file cấu hình (catalogSource / menuSource = 'file').
  */
@@ -22,15 +23,30 @@ export class PortalDataService {
     this.http.get<PortalData>('assets/portal/portal-data.json'),
     this.api.catalog(),
     this.api.weeklyMenu(),
+    this.api.content(),
   ]).pipe(
-    map(([file, catalog, menu]) => {
+    map(([file, catalog, menu, content]) => {
       let d: PortalData = { ...file, catalogSource: 'file', menuSource: 'file' };
+      if (content) d = this.withContent(d, content);
       if (catalog) d = this.withCatalog(d, catalog);
       if (menu) d = this.withMenu(d, menu);
       return d;
     }),
     shareReplay(1),
   );
+
+  /** PORTAL-CONTENT-1: phần đã soạn trên hệ thống thay phần tương ứng của file; phần chưa soạn giữ nguyên file. */
+  private withContent(file: PortalData, c: PortalContentDto): PortalData {
+    const d: PortalData = { ...file };
+    if (c.company) d.company = { ...file.company, ...c.company, orderCutoffHour: file.company.orderCutoffHour };
+    if (c.hero) d.hero = c.hero;
+    if (c.highlights?.length) d.highlights = c.highlights;
+    if (c.steps?.length) d.steps = c.steps;
+    if (c.about) d.about = { ...c.about, values: c.about.values || [] };
+    if (c.menuNote !== undefined) d.weeklyMenu = { ...file.weeklyMenu, note: c.menuNote };
+    if (Array.isArray(c.policies)) d.policies = c.policies;
+    return d;
+  }
 
   private withCatalog(file: PortalData, c: RetailCatalogDto): PortalData {
     const products: PortalProduct[] = c.products.map((p, i) => ({
