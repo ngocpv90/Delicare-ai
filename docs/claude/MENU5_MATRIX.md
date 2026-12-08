@@ -54,21 +54,21 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X | X | X | X | — | — | — | X | X | X | — | — | — | — | X | — | X | X | X | X |
 | Kinh doanh › Khách hàng | `crm-customer` | X | X | X | X | — | — | — | — | — | X | X | — | S | Q (IX) | Q (IX) | X | X (IX) | — | X | — |
 | Kinh doanh › Hợp đồng | `crm-contract` | X | X | X | — | — | — | — | — | — | — | — | — | S | Q (IX) | Q (IX) | — | X (IX) | — | X | — |
-| Kinh doanh › Đăng ký suất tuần | `crm-order-week` | X | X | X | X | — | — | — | — | — | — | X | — | S | Q (IX) | Q (IX) | — | — | — | X | — |
+| Kinh doanh › Đăng ký suất tuần | `crm-order-week` | X | X | X | X | — | — | — | — | — | — | X | — | S (Xuất) | Q (IX) | Q (IX) | — | — | — | X | — |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | X | X | X | X | — | — | — | — | — | X | X | — | S | Q (IX) | Q (IX) | X | X (IX) | — | X | — |
 | Kinh doanh › Dự báo suất ăn | `crm-forecast` | X | X | X | X | — | — | — | — | — | — | — | — | S | Q (IX) | Q (IX) | — | — | — | X | — |
 | Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | X | X | X | — | — | — | — | — | — | — | S | — | X | X | X | X | S (IX) | — | X | — |
-| Kinh doanh › Phản ánh khách hàng | `log-complaint` | X | X | X | — | — | — | — | — | — | — | S | — | X | X | S | S | — | — | X | S (IX) |
+| Kinh doanh › Phản ánh khách hàng | `log-complaint` | X | X | X | — | — | — | — | — | — | — | S | — | X + Thêm | X | S | S | — | — | X | S (IX) |
 | Kế toán › Chứng từ kế toán | `acc-voucher` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | X | — |
 | Kế toán › Bảng kê thanh toán | `crm-billing` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | X (IX) | X (IX) | Q (IX) | — | Q (IX) | — | X | — |
 | Kế toán › Khớp mã AMIS | `acc-amis-code` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | X | — |
 | Kế toán › Đối chiếu với AMIS | `acc-amis-recon` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | X | — |
 | Kế toán › Khóa kỳ | `acc-period` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | X | — |
-| Bán lẻ › Đơn khách lẻ | `sal-retail-order` | X (IX) | X | X (IX) | X (IX) | — | — | — | — | X (IX) | Sửa (IX) | S (IX) | — | S (IX) | — | Q (IX) | S (IX) | X (IX) | — | X | — |
-| Bán lẻ › Sản phẩm bán lẻ | `sal-retail-product` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | X | — | X | — | Q (IX) | X | X (IX) | — | X | — |
+| Bán lẻ › Đơn khách lẻ | `sal-retail-order` | X (IX) | X | X (IX) | X (In) | — | — | — | — | X (In) | Sửa (In) | S (IX) | — | — | — | Q (IX) | S (IX) | X (IX) | — | X | — |
+| Bán lẻ › Sản phẩm bán lẻ | `sal-retail-product` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | X | — | — | — | Q (IX) | X | X (IX) | — | X | — |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | X | X | Q | X | — | — | X | X | — | X | — | X | X | X | X | — | — | X | X |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | X | X | X | X | — | — | X | S | — | — | — | — | — | — | — | — | — | X | X |
-| Thực đơn & Món ăn › Món ăn | `menu-dish` | X | X | X | Q | — | — | — | — | X | — | — | — | X | X | X | X | — | — | X | X |
+| Thực đơn & Món ăn › Món ăn | `menu-dish` | X | X | X | Q | — | — | — | — | X | — | — | — | — | X | X | X | — | — | X | X |
 | Mua hàng › Kế hoạch mua | `scm-requirement` | X | X | X | X | S (IX) | — | — | S (IX) | — | — | — | — | — | — | — | — | — | — | X | — |
 | Mua hàng › Đề nghị mua hàng | `scm-pr` | X | X | X | X | S (IX) | — | — | S (IX) | — | — | — | — | — | — | — | — | — | — | X | — |
 | Mua hàng › Đơn mua hàng | `scm-po` | X | X | X | — | S (IX) | X | — | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | — |
@@ -76,9 +76,9 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Mua hàng › Bảng giá nhà cung cấp | `scm-supplier-material` | X | X | X | — | Q | — | — | Q | — | — | — | — | — | — | — | — | X | — | X | — |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X | X | X | S | Q | X | X | Q | — | — | — | — | — | — | — | — | — | — | X | X |
 | Quản lý Kho › Kho hôm nay | `scm-today` | X | X | X | — | — | X | — | X | — | — | — | — | — | — | — | — | — | — | X | — |
-| Quản lý Kho › Chờ in tem | `scm-label` | X | X | X | — | — | X (IX) | X (IX) | X (IX) | — | — | — | — | — | — | — | — | — | — | X | — |
+| Quản lý Kho › Chờ in tem | `scm-label` | X | X | X | — | — | X (In) | X (In) | X (In) | — | — | — | — | — | — | — | — | — | — | X | — |
 | Quản lý Kho › Nhận hàng | `scm-gr` | X | X | X | — | X | S (IX) | — | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | X |
-| Quản lý Kho › Sơ chế hôm nay | `scm-prep` | X | X | X | — | X | S (IX) | — | S (IX) | S (IX) | — | — | — | — | — | — | — | — | — | X | X |
+| Quản lý Kho › Sơ chế hôm nay | `scm-prep` | X | X | X | — | X | S (In) | — | S (In) | S (In) | — | — | — | — | — | — | — | — | — | X | X |
 | Quản lý Kho › Trả hàng NCC | `scm-supplier-return` | X | X | X | — | Sửa | S (IX) | — | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | — |
 | Quản lý Kho › Xuất kho | `scm-issue` | X | X | X | — | X | S (IX) | — | S (IX) | X | — | — | — | — | — | — | — | X (IX) | — | X | — |
 | Quản lý Kho › Tồn kho | `scm-inv-balance` | X | X | X | X | X (IX) | Q (IX) | X (IX) | Q (IX) | X | — | — | — | — | — | — | — | X (IX) | — | X | X |
@@ -93,10 +93,10 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Chất lượng & ATTP › Sự cố nhà cung cấp | `qc-supplier-issue` | X | X | X | X | X | — | — | X | — | — | — | — | — | — | — | — | — | — | X | Q |
 | Chất lượng & ATTP › Bộ kiểm tra ATTP | `qc-checklist` | X | X | X | X | — | — | — | — | X | — | — | — | — | — | — | — | — | — | X | Q |
 | Đóng gói & Giao hàng › Chia suất & đóng gói | `log-packing-order` | X | X | X | — | — | — | — | — | S | X | — | — | — | — | — | — | — | — | X | — |
-| Đóng gói & Giao hàng › Điều phối giao hàng | `log-route` | X | X | X | — | — | — | — | — | — | S | — | — | X | X | X | — | — | — | X | X |
-| Đóng gói & Giao hàng › Theo dõi giao hàng | `log-execution` | X | X | X | — | — | — | — | — | — | S | S | — | X | X | X | X | X (IX) | — | X | X |
-| Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | X | X | X | — | — | — | — | — | — | S | S | — | X | X | X | — | X (IX) | — | X | — |
-| Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X | X | X | — | — | — | — | — | X | S | X | — | X | X | X | — | Sửa (IX) | — | X | — |
+| Đóng gói & Giao hàng › Điều phối giao hàng | `log-route` | X | X | X | — | — | — | — | — | — | S | — | — | — | X | X | — | — | — | X | X |
+| Đóng gói & Giao hàng › Theo dõi giao hàng | `log-execution` | X | X | X | — | — | — | — | — | — | S | S | — | — | X | X | X | X (IX) | — | X | X |
+| Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | X | X | X | — | — | — | — | — | — | S | S | — | — | X | X | — | X (IX) | — | X | — |
+| Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X | X | X | — | — | — | — | — | X | S | X | — | — | X | X | — | Sửa (Xuất) | — | X | — |
 | Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | X | X | X | S | X | X | — | X | X | X | — | — | — | — | — | — | X (IX) | — | X | — |
 | Nhân sự › Nhân viên | `adm-employee` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | X | — |
 | Nhân sự › Phân ca | `hr-shift-assign` | X | X | X | — | — | — | — | — | X | — | — | — | — | — | — | — | — | S (IX) | X | — |
@@ -170,7 +170,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
   OPS-LOG       vào  34 mục · ô quyền   64
   OPS-POS       vào  22 mục · ô quyền   39
   OPS-MNT       vào  11 mục · ô quyền   17
-  SAL-SALES     vào  32 mục · ô quyền   55
+  SAL-SALES     vào  23 mục · ô quyền   44
   SAL-CON       vào  30 mục · ô quyền   82
   SAL-HEAD      vào  45 mục · ô quyền  126
   SAL-CS        vào  22 mục · ô quyền   31
