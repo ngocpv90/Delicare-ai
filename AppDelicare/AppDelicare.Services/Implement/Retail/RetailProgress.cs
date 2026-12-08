@@ -128,14 +128,14 @@ namespace AppDelicare.Services.Implement.Retail
         public static (List<RetailProgressStepModel> Steps, string Current) Build(RetailOrder o, Kitchen? kitchen, DeliveryRoute? route)
         {
             var list = new List<RetailProgressStepModel>();
-            if (o.OrderStatus == RetailOrderStatus.Cancelled)
+            if (RetailOrderStatus.IsVoid(o.OrderStatus))
             {
                 list.Add(Step(StepReceived, Done, o.CreatedDate));
                 if (o.ConfirmedAt != null)
                 {
                     list.Add(Step(StepConfirmed, Done, o.ConfirmedAt));
                 }
-                list.Add(new RetailProgressStepModel { Code = StepCancelled, Label = "Đã hủy", State = CancelledState, At = o.CancelledAt, Note = o.CancelReason });
+                list.Add(new RetailProgressStepModel { Code = StepCancelled, Label = RetailOrderStatus.Label(o.OrderStatus), State = CancelledState, At = o.CancelledAt, Note = o.CancelReason });
                 return (list, StepCancelled);
             }
             string current = o.OrderStatus switch

@@ -15,6 +15,7 @@ Mật khẩu lấy từ biến môi trường lúc chạy; nếu trống thì đ
 DC_PASS=… UAT_PASSWORD=… node tools/uat/setup-roles.mjs --yes     # 19 nhân viên [UAT] + tài khoản uat.<mã nhóm> + trưởng đơn vị + ca 2 tuần + khách lẻ
 DC_PASS=… UAT_PASSWORD=… node tools/uat/seed-pending.mjs --yes    # chứng từ [UAT] đang chờ đúng vai trò (5 luồng + nghỉ + tài khoản + khách lẻ)
 DC_PASS=… UAT_PASSWORD=… node tools/uat/check-roles.mjs --doc     # kiểm 20 tài khoản + ghi docs/claude/UAT_ROLES.md
+UAT_PASSWORD=… node tools/uat/prepare-uat.mjs --yes                # FIX-E2E-1.1: chạy TRƯỚC MỖI ĐỢT UAT (không cần admin) – ca 2 tuần, tồn đầu kỳ [DEMO], AMIS mẫu, dọn khách thử, kiểm NCC lệch ngành
 ```
 
 | Tệp | Việc |
@@ -24,7 +25,8 @@ DC_PASS=… UAT_PASSWORD=… node tools/uat/check-roles.mjs --doc     # kiểm 2
 | `seed-pending.mjs` | L1 đơn sau giờ chốt → SAL-HEAD · L2 kế hoạch D+3 bị giữ → COO · L3 đề nghị mua → OPS-SCM-HEAD, PO < 50 tr → COO, PO ≥ 50 tr → CEO · L4 PO chờ thủ kho nhận + phiếu nhận chờ QA · L5 chuyến D+1 chờ OPS-LOG · đơn nghỉ → FIN-HR · yêu cầu tài khoản → FIN-IT · đơn khách lẻ chờ xác nhận |
 | `check-roles.mjs` | đăng nhập 20 tài khoản qua API, kiểm nhóm / nhân viên / menu / việc chờ / không thấy yêu cầu của chính mình |
 | `login-check.mjs` | UAT-RUN-1: đăng nhập THẬT qua giao diện (Chrome headless gõ vào form, đọc mã xác nhận) 19 nhân viên + khách lẻ → vào trang chủ, 0 lỗi JS (`--json` ghi kết quả) |
-| `start-uat.ps1` | UAT-RUN-1: chạy API `:5125` + FE `:4200` thành tiến trình độc lập (chạy tiếp khi đóng cửa sổ); `-NoBuild`, `-Stop`; log `%TEMP%\delicare-uat` |
+| `prepare-uat.mjs` | FIX-E2E-1.1 (D-163 h): chuẩn bị DB dev trước mỗi đợt UAT bằng tài khoản `uat.*` (không admin), chạy lại = 0 thay đổi: (1) ca hôm nay → hết tuần sau cho 19 nhân viên [UAT] (bỏ ngày nghỉ phép đã duyệt) – `uat.fin-hr`; (2) **tồn đầu kỳ [DEMO]** cho nguyên liệu kế hoạch hôm nay + ngày mai còn thiếu: lô tay `LO-…-TDK-NN` + điều chỉnh tồn lý do [DEMO] (`uat.ops-wh` lập, `uat.coo` duyệt), +10 % dự phòng, đã bù trong ngày → bỏ qua; (3) **danh mục AMIS mẫu [DEMO]** (vật tư, ĐVT, khách, NCC) dựng từ chính mã Delicare – chỉ loại chưa từng nhận danh mục, không đè danh mục thật – `uat.fin-acc`; (4) đếm chi nhánh (0 – 1 → giao diện ẩn ô chi nhánh); (5) khách đang hoạt động tên không dấu kiểu thử → Ngừng hoạt động, ghi chú [DEMO] – `uat.sal-head`; (6) liệt kê NCC tên ngoài ngành thực phẩm đang bán nguyên liệu (không sửa) |
+| `start-uat.ps1` | UAT-RUN-1: chạy API `:5125` + **AppDelicare.Job** (FIX-E2E-1.1 – job hẹn giờ: khóa đơn 20:00, nguyên liệu 21:00, KPI, hết hạn…; khởi động muộn → chạy bù job lỡ giờ trong ngày) + FE `:4200` thành tiến trình độc lập (chạy tiếp khi đóng cửa sổ); `-NoBuild`, `-Stop`, `-NoJob`, `-PrepMode`; log `%TEMP%\delicare-uat` (api / job / fe). Bot chỉ gửi qua container messaging – máy dev không chạy nên không tới người thật |
 
 Kiểm sidebar từng vai trò (ảnh 1440 + 390): `DC_USERS=<danh sách> DC_PASS=… node tools/ui-check/sidebar-child.mjs --shots <thư mục>`.
 

@@ -15,7 +15,8 @@ namespace AppDelicare.Services.Jobs
     /// bằng đúng <c>ProductionOrder/Close</c>; rồi gửi 1 tin gộp chênh lệch tiêu hao vượt <c>ConsumptionVariancePctWarning</c> của các lệnh thuộc kế hoạch hôm nay
     /// cho Bếp trưởng (OPS-KIT) + COO (khóa idempotent theo ngày). Cờ <c>ProductionAutoCloseOrder</c> tắt → không đóng, không gửi. Chạy lại = 0 lệnh.
     /// </summary>
-    public sealed class ProductionAutoCloseJob(IUnitOfWork unitOfWork, IServiceProvider services, IOptions<BusinessRulesOptions> rules, INotificationService notifications, IMealMarginService margin) : IScheduledJob
+    public sealed class ProductionAutoCloseJob(IUnitOfWork unitOfWork, IServiceProvider services, IOptions<BusinessRulesOptions> rules, INotificationService notifications, IMealMarginService margin,
+        IProductionOrderService productionOrders) : IScheduledJob
     {
         public const string JobCode = "ProductionAutoClose";
         public string Code => JobCode;
@@ -80,9 +81,13 @@ namespace AppDelicare.Services.Jobs
             // UI-6.49 (3) (QĐ-26, D-127 c): tự ghi Nấu dư cho mẻ của lệnh đã đóng thuộc kế hoạch hôm nay (sau chia suất – nguồn RecordResultMany đáng tin).
             var actor = (services.GetService(typeof(AppDelicare.Data.Share.ICurrentActor)) as AppDelicare.Data.Share.ICurrentActor)?.Actor?.UserId;
             int overRecorded = r.ProductionAutoRecordOverProduction ? await RecordOverProductionAsync(db, day, now, actor, cancellationToken) : 0;
+            // FIX-E2E-1.2 (D-163 b, #20): lệnh của ngày SX đã qua (chưa xong / bỏ dở) còn giữ chỗ → giải phóng, tồn khả dụng không bị khóa ảo.
+            db.ChangeTracker.Clear();
+            var releasedOrders = await productionOrders.ReleaseStaleReservationsAsync(day);
             // UI-6.27 (D-108): lệnh vừa đóng có giá thành thực tế → tính lại giá vốn suất các đơn đã đối soát 7 ngày gần nhất còn tạm tính theo giá chuẩn.
             int recalculated = await margin.RecalcProvisionalAsync(day.AddDays(-7), day, cancellationToken);
             string message = $"Đã đóng {closed} lệnh sản xuất" + (overRecorded != 0 ? $"; tự ghi nấu dư {overRecorded} mẻ" : string.Empty) + (recalculated != 0 ? $"; tính lại giá vốn {recalculated} đơn đã đối soát" : string.Empty)
+                + (releasedOrders.Count != 0 ? $"; giải phóng giữ chỗ còn lại của {releasedOrders.Count} lệnh ngày trước: {string.Join(", ", releasedOrders.Take(10))}" : string.Empty)
                 + (failed.Count != 0 ? $"; {failed.Count} lệnh chưa đóng được: {string.Join(", ", failed.Take(10))}" : string.Empty)
                 + (over.Count != 0 ? $"; {over.Count} dòng chênh lệch vượt ngưỡng (đã báo Bếp trưởng + COO)" : string.Empty);
             return new JobOutcome(failed.Count == 0 ? JobRunStatus.Succeeded : JobRunStatus.Failed, closed + overRecorded, day, message);

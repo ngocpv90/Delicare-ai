@@ -137,6 +137,11 @@ namespace AppDelicare.Messaging.Presentation
                     Title = (Flag(data, "approved") ? "✅ Đã duyệt" : "❌ Bị từ chối") + (Str(data, "requestNo") is { } no2 ? ": " + no2 : string.Empty),
                     Lines = [.. Present(Str(data, "title"), Prefixed("Ghi chú: ", Str(data, "comment")))],
                 },
+                "APPROVAL_EXPIRED" => new NeutralMessage
+                {
+                    Title = "⌛ Hết hạn duyệt" + (Str(data, "requestNo") is { } no3 ? ": " + no3 : string.Empty),
+                    Lines = [.. Present(Str(data, "title"), Str(data, "comment"))],
+                },
                 "APPROVAL_DECIDED" => new NeutralMessage { Title = "Yêu cầu của bạn đã có kết quả", Lines = Lines(data, "title", "requestNo", "decision", "comment") },
                 "SWAP_CONSENT" => new NeutralMessage { Title = Str(data, "title") ?? "🔁 Đề nghị đổi / nhường ca", Lines = Array(data, "lines") },
                 "SHIFT_CHANGED" => new NeutralMessage { Title = $"🔁 Lịch ca của bạn thay đổi ({Str(data, "count") ?? "0"} ngày)", Lines = Array(data, "lines") },

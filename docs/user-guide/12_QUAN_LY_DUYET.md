@@ -54,7 +54,15 @@ updated: 2026-11-29
 - Hợp đồng · Chính sách giá · Đơn mua ≥ 50 triệu: CEO (D-79 a6 – CEO chỉ duyệt việc lớn; quá hạn vẫn leo thang lên CEO). Mục *Phê duyệt › Chính sách giá* là quyền duyệt **Phụ lục điều chỉnh giá** của hợp đồng (UI-6.4, D-83 – đóng GAP-PERM-03): tóm tắt giá cũ → giá mới, chênh %, ngày áp dụng, có file phụ lục đã ký chưa; mục cũ *Đề nghị mua hàng* (`scm-pr`) ẩn (D-52 a).
 - DB đang chạy: quyền duyệt đặt bằng `DB/scripts/D79_permission_matrix.sql` (thay `BIZ2_order_approvers.sql`).
 
-- Mỗi cấp có **hạn xử lý 48 giờ**; quá hạn hiện nhãn **Quá hạn** nhưng **vẫn duyệt / từ chối được** (BIZ-1.6, D-77 f) – không phải hủy gửi lại; người gửi vẫn hủy được nếu muốn. Leo thang qua bot: quá hạn → báo người duyệt của cấp; quá thêm 24 giờ → báo **COO**; quá thêm 24 giờ nữa (48 giờ sau hạn) → báo **CEO**.
+- **Hạn theo mốc nghiệp vụ (FIX-E2E-1.2, D-163 b):** các loại sau có hạn = **mốc của chứng từ**, không phải 48 giờ:
+  - Sửa / thêm đơn sau giờ chốt, lệch suất, đổi món: **giờ bếp bắt đầu nấu** ngày ăn (mặc định 05:00).
+  - Đề nghị mua: **15:00 hôm trước ngày cần hàng** (giờ gửi nhà cung cấp); gửi sau 15:00 thì hạn là 00:00 ngày cần.
+  - Hợp đồng: **00:00 ngày hiệu lực** (hợp đồng ghi lùi ngày hiệu lực → hạn 48 giờ như cũ).
+  - Công thức: giờ khóa thực đơn tuần (chỉ khi bật khóa tuần).
+  - Kế hoạch sản xuất bị giữ: giờ bắt đầu nấu ngày sản xuất; ngày đã qua giờ nấu thì kế hoạch rời hộp duyệt.
+
+  Quá mốc → **không duyệt / từ chối được nữa**; mỗi giờ hệ thống chuyển yêu cầu sang **Hết hạn**, chứng từ trả về như khi người gửi hủy (đề nghị mua về Nháp, đơn giữ số cũ…) và **báo người gửi qua bot** (⌛ Hết hạn duyệt). Đã qua giờ bắt đầu nấu thì không gửi duyệt sửa đơn của ngày đó được nữa.
+- Loại khác (nghỉ phép, đổi ca, đơn mua, kiểm kê, điều chỉnh tồn, tài khoản…): mỗi cấp **hạn 48 giờ**; quá hạn hiện nhãn **Quá hạn** nhưng **vẫn duyệt / từ chối được** (BIZ-1.6, D-77 f) – không phải hủy gửi lại; người gửi vẫn hủy được nếu muốn. Leo thang qua bot: quá hạn → báo người duyệt của cấp; quá thêm 24 giờ → báo **COO**; quá thêm 24 giờ nữa (48 giờ sau hạn) → báo **CEO**.
 - Một người không duyệt hai cấp của cùng một yêu cầu (cấp sau phải do người khác).
 - **Không duyệt yêu cầu về chính mình** (D-82 i): đơn nghỉ / đổi ca / tài khoản của chính nhân viên gắn với tài khoản người duyệt bị chặn – *Không duyệt yêu cầu về chính mình* – kể cả khi người khác lập hộ.
 - **3 loại duyệt tài khoản (HR-ACC-1, D-82):** thẻ duyệt ghi nhân viên, đơn vị, chức danh, trạng thái làm việc, nhóm gợi ý theo chức danh, tên đăng nhập sẽ tạo (cảnh báo nếu trùng). Với **Cấp tài khoản** / **Đổi nhóm quyền**, IT **tích / bỏ nhóm quyền** ngay trên thẻ (ô *Nhóm quyền sẽ cấp*) rồi **Duyệt** – nhóm đã chọn được lưu vào yêu cầu. Duyệt **Cấp tài khoản** xong hiện hộp **Đã cấp tài khoản** (mật khẩu tạm 1 lần nếu nhân viên chưa liên kết bot). Từ chối: không tạo / giữ nguyên. Người duyệt nghỉ việc: yêu cầu đang giữ chuyển bậc kế ngay khi tài khoản bị khóa.
@@ -96,6 +104,8 @@ updated: 2026-11-29
 | Kế hoạch sản xuất phải mở xem và phát hành từng kế hoạch | Ô chọn của kế hoạch SX bị tắt – bấm **Sửa kế hoạch** / **Duyệt** trên dòng |
 | Bạn đã quyết định cấp … của yêu cầu này – cấp sau phải do người khác duyệt | Chuyển người khác duyệt |
 | Bước duyệt cấp … đã quá hạn (…) – người gửi hủy yêu cầu và gửi duyệt lại | Báo người gửi hủy và gửi lại |
+| Yêu cầu đã quá hạn duyệt (giờ … ) – hệ thống sẽ chuyển Hết hạn, người gửi lập lại nếu còn cần | Đã qua mốc nghiệp vụ – không duyệt nữa; trong 1 giờ yêu cầu tự Hết hạn |
+| Đã qua giờ bắt đầu nấu … – không gửi duyệt được nữa | Bữa đó đã bắt đầu nấu – không sửa đơn được |
 | Nội dung chứng từ đã thay đổi sau khi gửi duyệt – gửi duyệt lại | Người gửi gửi duyệt lại |
 | Yêu cầu không còn chờ duyệt (trạng thái: …) | Đã có người xử lý – làm mới |
 | Chỉ người gửi yêu cầu được hủy / Phải ghi lý do hủy… | |

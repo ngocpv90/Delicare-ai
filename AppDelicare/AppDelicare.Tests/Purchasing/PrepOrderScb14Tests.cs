@@ -27,6 +27,8 @@ namespace AppDelicare.Tests.Purchasing
             f.Clock.FixedNow = Today.AddHours(6);
             f.Settings["BusinessRules:GoodsReceiptAutoPostAfterQc"] = "true";
             f.Settings["BusinessRules:Prep:Mode"] = mode;
+            // Mã nguyên liệu ngẫu nhiên → 1/6 khả năng hôm nay là ngày đo đối chứng (IsControlDay) làm test trượt ngẫu nhiên; lịch đối chứng có test riêng.
+            f.Settings["BusinessRules:Waste:ControlDaysPerWeek"] = "0";
             Guid wh = Guid.NewGuid(), kg = Guid.NewGuid(), a = Guid.NewGuid(), b = Guid.NewGuid(), chicken = Guid.NewGuid(), prepped = Guid.NewGuid();
             await f.SeedAsync(db =>
             {

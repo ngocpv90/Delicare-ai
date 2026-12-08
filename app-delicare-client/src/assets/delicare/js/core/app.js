@@ -736,6 +736,8 @@
     onDoc(document, 'keydown', ev => { if (ev.key === 'Escape' && sideStyle === 'overlay' && wrapEl().classList.contains('menu-toggle') && !document.querySelector('.modal.overlay, .drawer-wrap')) closeMobile(); });
     document.getElementById('brandLink').onclick = () => APP.go(APP.home());
     document.getElementById('branchSelect').onclick = chooseBranch;
+    // FIX-E2E-1.1 (D-163 h, #2): bản cài 0 – 1 chi nhánh → ẩn ô "Đơn vị làm việc" (không có gì để chọn; số liệu không lọc).
+    if (LIVE()) Store.query('OrganizationUnit/GetBranches').then(x => { const n = x.ok ? (Array.isArray(x.data) ? x.data : (x.data && (x.data.listItem || x.data.listData)) || x.list || []).length : 2; const el = document.getElementById('branchSelect'); if (el && n <= 1) { el.style.display = 'none'; Store.ctx.branch = null; } });
     document.getElementById('notificationBtn').onclick = notifications; document.getElementById('helpBtn').onclick = help;
     document.querySelectorAll('[data-role-btn]').forEach(b => b.onclick = roleOrAccount);
     onDoc(document, 'click', e => { if (e.target.closest('[data-role]')) chooseRole(); const sr = document.getElementById('searchResults'); if (sr && !e.target.closest('.dc-search-area')) sr.classList.remove('show'); });

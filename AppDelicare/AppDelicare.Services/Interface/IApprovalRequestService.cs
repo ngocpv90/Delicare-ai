@@ -58,6 +58,9 @@ namespace AppDelicare.Services.Interface
         public Task<int> EscalateAbsentAsync(IReadOnlyCollection<string> escalateGroups, IReadOnlyCollection<string> topGroups);
         /// <summary>APR-1.7: tin tổng hợp cuối ngày cho từng người duyệt (còn chờ, quá hạn, có cảnh báo) – 1 lần / người / ngày.</summary>
         public Task<int> SendDigestAsync();
+        /// <summary>FIX-E2E-1.2 (D-163 b – N1): yêu cầu còn mở của loại có mốc nghiệp vụ đã qua mốc → Hết hạn (chứng từ trả về như khi người gửi hủy, báo người gửi);
+        /// còn trong hạn thì cập nhật hạn = mốc. Chạy dưới tài khoản job (AppDelicare.Job mỗi ApprovalMilestone:CheckMinutes phút). Chạy lại = 0 thay đổi.</summary>
+        public Task<ApprovalExpireModel> ExpireByMilestoneAsync();
         /// <summary>UI-6 (D-80): Id yêu cầu duyệt mới nhất của 1 chứng từ (mọi trạng thái) – tab Duyệt của trang chi tiết; không có → null.</summary>
         public Task<Guid?> LatestRequestIdAsync(string businessType, Guid businessId);
     }

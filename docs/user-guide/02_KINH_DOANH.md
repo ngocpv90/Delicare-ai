@@ -182,7 +182,7 @@ Chữ nhỏ dưới ô: **TB** 4 tuần (· "đã sửa" nếu Nháp khác số 
 Số suất hằng tuần nhập ở **Đăng ký suất tuần** (4.5b). Màn này để **theo dõi một ngày ăn và xử lý việc phát sinh** (Kinh doanh, bếp, điều phối, kế toán). Tên cũ "Đơn đặt suất" – link cũ vẫn mở đúng màn; chứng từ vẫn gọi là *đơn đặt suất*.
 
 **Đầu màn**
-- Chọn ngày: **Hôm nay** / **Ngày mai** (mặc định) hoặc **◀ ▶**; bên cạnh ghi trạng thái ngày: *chưa chốt · tự chốt lúc 20:00 …* / *đã chốt* / *đã giao xong*.
+- Chọn ngày: **Hôm nay** / **Ngày mai** (mặc định) hoặc **◀ ▶**; bên cạnh ghi trạng thái ngày: *chưa chốt · tự chốt lúc 20:00 …* / *đã chốt* (mọi đơn đã chốt thật) / **chữ đỏ** *quá giờ chốt – còn N đơn chưa chốt* (đã quá 20:00 mà còn đơn chưa chốt – vd. đơn chưa xác nhận; bấm **Chốt đơn** hoặc xử lý đơn đó rồi kiểm tra kế hoạch sản xuất – FIX-E2E-1.1) / *đã giao xong*.
 - **4 bước:** (1) Nhận số từ đăng ký tuần – "x / y điểm giao đã có số" + nút **Mở Đăng ký suất tuần** (đúng tuần của ngày); (2) Xử lý việc cần chú ý – nút cam **N việc cần xử lý** bật tab Cần xử lý; (3) Hệ thống tự chốt 20:00 – đếm ngược, chốt xong tự lập kế hoạch sản xuất; (4) Nấu → giao → đối soát – hệ thống tự cập nhật.
 - **4 thẻ:** Tổng suất ngày (± % so dự báo) · Điểm giao có đơn (x / y, số khách) · Cần xử lý · Thành tiền dự kiến (chưa VAT).
 
@@ -362,5 +362,6 @@ Tạo / sửa đơn chỉ làm trên web.
 ## Bán lẻ – ảnh sản phẩm và doanh thu bán lẻ (RETAIL-1 §8, 28/11/2026)
 
 - **Bán lẻ › Sản phẩm bán lẻ** → **Thêm ảnh / Đổi ảnh** trên dòng sản phẩm (quyền Sửa): chọn ảnh **jpg / png ≤ 2 MB** → ảnh hiện ở danh sách và trên **trang khách lẻ** (thay biểu tượng). Sản phẩm **Ngừng bán** thì ảnh không còn trên trang khách.
+- **Trạng thái Hết hạn (FIX-E2E-1.2):** đơn **Mới** mà quá ngày nhận vẫn chưa xác nhận → hệ thống tự chuyển **Hết hạn** (mỗi giờ). Đơn Hết hạn không tính doanh thu, không xếp tuyến giao, không đổi trạng thái được nữa; lọc bằng nút **Hết hạn** trên danh sách. Khách vẫn cần → lập đơn mới.
 - **Bán lẻ › Đơn khách lẻ** → **Doanh thu**: chọn khoảng **ngày nhận** (tối đa 92 ngày) → Doanh thu (đơn **Hoàn tất**, gồm phí giao), Đang xử lý (Mới / Đã xác nhận / Đang giao – chưa tính doanh thu), Giá trị trung bình / đơn, Đơn hủy (% số đơn); biểu đồ theo ngày; bảng **theo món** (số lượng), **theo bữa**, **theo kênh**, **theo thanh toán**.
 - Chưa làm (cần anh quyết): thanh toán trực tuyến (chọn cổng thanh toán), đưa đơn lẻ vào kế hoạch sản xuất / tính nguyên liệu (cần nối sản phẩm bán lẻ ↔ món – GAP-RETAIL-01), đồng bộ AMIS (chờ ACC-7), OTP / quên mật khẩu (cần cổng SMS / Zalo ZNS).

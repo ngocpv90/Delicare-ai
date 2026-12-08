@@ -363,8 +363,14 @@ namespace AppDelicare.Services.Implement
             DateTime today = clock.Today;
             // D-63 g: chi nhánh phục vụ bắt buộc – chỉ khi hệ thống đã khai báo chi nhánh (OrganizationUnit.UnitType = BRANCH).
             // Chưa có chi nhánh nào (1 pháp nhân, 1 bếp) → không bắt buộc (PROPOSED – BA/PO CONFIRM).
-            bool branchRequired = await _unitOfWork.DbContext.OrganizationUnit.AsNoTracking()
-                .AnyAsync(x => !x.IsDeleted && x.UnitType == OrganizationUnitService.BranchType);
+            var branchIds = await _unitOfWork.DbContext.OrganizationUnit.AsNoTracking()
+                .Where(x => !x.IsDeleted && x.UnitType == OrganizationUnitService.BranchType).Select(x => x.Id).Take(2).ToListAsync();
+            bool branchRequired = branchIds.Count > 0;
+            // FIX-E2E-1.1 (D-163 h, #2): đúng 1 chi nhánh → giao diện ẩn ô, máy chủ tự gán chi nhánh đó.
+            if (request.BranchId == null && branchIds.Count == 1)
+            {
+                request.BranchId = branchIds[0];
+            }
 
             if (type == CustomerTypes.Business)
             {

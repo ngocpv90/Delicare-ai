@@ -16,6 +16,7 @@ using Microsoft.Extensions.Options;
 using AppDelicare.Model.Request;
 using AppDelicare.Model.SearchRequest;
 using AppDelicare.Model.ViewModels;
+using AppDelicare.Services.Implement.Approval;
 using AppDelicare.Services.Interface;
 using Serilog;
 using System.Net;
@@ -231,6 +232,8 @@ namespace AppDelicare.Services.Implement
         public const string Approved = "Approved";
         public const string Rejected = "Rejected";
         public const string Cancelled = "Cancelled";
+        /// <summary>FIX-E2E-1.2 (D-163 b – N1, PROPOSED): quá mốc nghiệp vụ mà chưa quyết → job chuyển Hết hạn (yêu cầu và bước đang chờ).</summary>
+        public const string Expired = "Expired";
         /// <summary>ApprovalStep.DecisionStatus (STATUS_CATALOG: Waiting → Approved / Rejected / Skipped; Cancelled – GAP-APR-01).</summary>
         public const string StepWaiting = "Waiting";
         public const string StepSkipped = "Skipped";
@@ -362,6 +365,7 @@ namespace AppDelicare.Services.Implement
             Rejected => "Từ chối",
             StepSkipped => "Bỏ qua",
             Cancelled => "Đã hủy",
+            Expired => "Hết hạn",
             _ => status ?? string.Empty,
         };
 
@@ -394,7 +398,13 @@ namespace AppDelicare.Services.Implement
             var steps = await StepsForAsync(handler, businessId);
             var actor = _currentActor.RequireActor().UserId;
             DateTime now = _clock.Now;
-            DateTime? due = DueOf(businessType, now);
+            // FIX-E2E-1.2 (D-163 b): hạn = mốc nghiệp vụ nếu loại có mốc; bữa đã tới giờ bắt đầu nấu → không gửi duyệt được nữa.
+            DateTime? milestone = await ApprovalMilestones.ResolveAsync(_unitOfWork.DbContext, _rules, businessType, businessId, now);
+            if (milestone != null && milestone <= now)
+            {
+                return (null, string.Format(ConstantHelper.Message.ApprovalMilestonePassed, ApprovalMilestones.Describe(ApprovalMilestones.KindOf(_rules, businessType), milestone.Value)));
+            }
+            DateTime? due = milestone ?? DueOf(businessType, now);
             var request = new ApprovalRequest
             {
                 Id = Guid.NewGuid(),
@@ -649,6 +659,11 @@ namespace AppDelicare.Services.Implement
             }
             DateTime now = _clock.Now;
             DateTime? due = step?.DueAt;
+            // FIX-E2E-1.2 (D-163 b): đã quá mốc nghiệp vụ (job chưa kịp chuyển Hết hạn) → không duyệt / từ chối nữa.
+            if (ApprovalMilestones.KindOf(_rules, approval.BusinessType) is { } kind && await ApprovalMilestones.ResolveAsync(_unitOfWork.DbContext, _rules, approval.BusinessType, businessId, approval.RequestedAt) is { } mdue && mdue <= now)
+            {
+                return (string.Format(ConstantHelper.Message.ApprovalMilestoneOverdue, ApprovalMilestones.Describe(kind, mdue)), null);
+            }
             if (_rules.ApprovalBlockOverdueDecision && due != null && due < now)
             {
                 return (string.Format(ConstantHelper.Message.ApprovalStepOverdue, stepNo, due), null);
@@ -717,7 +732,8 @@ namespace AppDelicare.Services.Implement
                     _unitOfWork.ApprovalStepRepository.Update(next);
                 }
                 next.AssignedAt = now;
-                next.DueAt = DueOf(approval.BusinessType, now);
+                // FIX-E2E-1.2: loại có mốc giữ nguyên mốc cho mọi cấp; loại khác hạn theo giờ từ lúc giao cấp.
+                next.DueAt = await ApprovalMilestones.ResolveAsync(_unitOfWork.DbContext, _rules, approval.BusinessType, businessId, approval.RequestedAt) ?? DueOf(approval.BusinessType, now);
                 approval.RequestStatus = InProgress;
                 approval.CurrentStepNo = next.StepNo;
                 approval.DueAt = next.DueAt;
@@ -941,6 +957,7 @@ namespace AppDelicare.Services.Implement
             Approved => "Đã duyệt",
             Rejected => "Từ chối",
             Cancelled => "Đã hủy",
+            Expired => "Hết hạn",
             _ => status ?? string.Empty,
         };
 

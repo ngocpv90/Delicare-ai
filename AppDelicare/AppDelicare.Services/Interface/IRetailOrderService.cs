@@ -19,5 +19,7 @@ namespace AppDelicare.Services.Interface
         /// <summary>RETAIL-2: gán / bỏ chuyến giao cho đơn.</summary>
         Task<IResult<bool>> AssignRoute(RetailOrderAssignRouteRequest request);
         Task<IResult<FileContentModel>> Export(RetailOrderListRequest request);
+        /// <summary>FIX-E2E-1.2 (D-163 b, #41): đơn Mới quá ngày nhận mà chưa xác nhận → Hết hạn (job, tài khoản hệ thống). Trả số đơn; chạy lại = 0.</summary>
+        Task<List<string>> ExpireUnconfirmedAsync();
     }
 }

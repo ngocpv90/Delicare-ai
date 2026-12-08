@@ -91,8 +91,11 @@ namespace AppDelicare.Services.Implement
         /// <summary>Kế hoạch Nháp mà lần tự chạy sau chốt đơn ghi "KHÔNG tự phát hành – chờ COO duyệt" (Note JSON AutoRun – BIZ-2.4).</summary>
         private async Task<List<(ProductionPlan Plan, string AutoRun)>> HeldPlansAsync(Guid? planId = null)
         {
+            // FIX-E2E-1.2 (D-163 b, #4): kế hoạch bị giữ đã qua giờ bắt đầu nấu của ngày SX → hết ý nghĩa duyệt, rời hộp duyệt (kế hoạch giữ nguyên trạng thái).
+            DateTime fromDay = _rules.ApprovalMilestone.Enabled && _clock.Now >= ApprovalMilestones.CookStartOf(_rules, _clock.Today) ? _clock.Today.AddDays(1) : _clock.Today;
             var rows = await _unitOfWork.DbContext.ProductionPlan.AsNoTracking()
-                .Where(p => !p.IsDeleted && p.Status == ProductionPlanStatus.Draft && p.Note != null && p.Note.Contains(HeldMarker) && (planId == null || p.Id == planId))
+                .Where(p => !p.IsDeleted && p.Status == ProductionPlanStatus.Draft && p.Note != null && p.Note.Contains(HeldMarker) && (planId == null || p.Id == planId)
+                    && (!_rules.ApprovalMilestone.Enabled || p.ProductionDate >= fromDay))
                 .OrderBy(p => p.ProductionDate).Take(50).ToListAsync();
             var result = new List<(ProductionPlan, string)>();
             foreach (var p in rows)
@@ -117,8 +120,8 @@ namespace AppDelicare.Services.Implement
             var s = await ApprovalSummaries.HeldPlanAsync(plan, _unitOfWork.DbContext, autoRun);
             (s.TypeName, s.ModuleName) = ("Kế hoạch sản xuất", "Sản xuất");
             DateTime at = plan.ModifiedDate ?? plan.CreatedDate;
-            // Hạn = trước ngày sản xuất (00:00) – kế hoạch phải phát hành trước khi nấu.
-            DateTime due = plan.ProductionDate.Date;
+            // FIX-E2E-1.2 (D-163 b, #18): hạn = giờ bắt đầu nấu ngày SX (BusinessRules:ApprovalMilestone:CookStartTime) – trước đây 00:00 ngày SX.
+            DateTime due = ApprovalMilestones.CookStartOf(_rules, plan.ProductionDate);
             return new ApprovalPendingModel
             {
                 Id = plan.Id, RequestNo = plan.PlanNumber ?? plan.PlanNo, BusinessType = ApprovalSummaries.PlanBusinessType, BusinessId = plan.Id, ScreenId = "prod-plan",

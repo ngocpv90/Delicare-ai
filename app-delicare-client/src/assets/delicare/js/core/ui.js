@@ -275,7 +275,9 @@
       if (!isCustomer) return (opt.fields ? opt.fields.map(f => Store.colmeta[t][f]).filter(Boolean) : UI.formFields(t));
       if (!typeChosen) return [];
       const d = CUSTOMER_FIELDS[cusType];
-      return ['Code', 'CustomerType'].concat(d.req, d.opt).map(f => Store.colmeta[t][f]).filter(Boolean);
+      // FIX-E2E-1.1 (D-163 h, #2): 0 – 1 chi nhánh → ẩn ô "Chi nhánh phục vụ" (1 chi nhánh: máy khách tự điền – dòng rec.BranchId bên dưới).
+      const hideBranch = (cusOpt.listBranch || []).length <= 1;
+      return ['Code', 'CustomerType'].concat(d.req, d.opt).filter(f => !(hideBranch && f === 'BranchId')).map(f => Store.colmeta[t][f]).filter(Boolean);
     };
     // opt.optional: cột NOT NULL nhưng máy chủ tự điền khi trống (vd. MENU-4.5 mã / thứ tự tiêu chí ATTP).
     const isReq = m => isCustomer ? CUSTOMER_FIELDS[cusType].req.includes(m.name) || m.name === 'CustomerType' || (m.name === 'BranchId' && !!cusOpt.branchRequired) : (!m.nullable && !m.def && !(opt.optional || []).includes(m.name));
@@ -777,6 +779,8 @@
   const ACT_NAME = { view: 'Xem', edit: 'Sửa', del: 'Xóa', next: 'Chuyển trạng thái', print: 'In', copy: 'Sao chép', open: 'Mở' };
   const cellLabel = th => [...th.childNodes].filter(n => n.nodeType === 3 || (n.nodeType === 1 && !n.matches('small, input, .sr-only'))).map(n => n.textContent).join('').replace(/[▲▼]/g, '').replace(/\s+/g, ' ').trim();
   const onlyCheck = c => { const k = [...c.querySelectorAll('input, button, a, select, textarea')]; return k.length === 1 && k[0].matches('input[type=checkbox], input[type=radio]') && !c.textContent.trim(); };
+  // ô trống (dòng không chọn được, vd. đơn đã đóng) vẫn thuộc cột chọn
+  const noCtl = c => !c.textContent.trim() && !c.querySelector('input, button, a, select, textarea');
   function respTable(t) {
     t.dataset.rc = '1';
     // ô chỉ có 1 ô chọn (đầu dòng / chọn tất cả) → cả ô là vùng chạm – mọi bảng, kể cả bảng số / ma trận
@@ -796,7 +800,7 @@
     const role = ths.map((th, i) => {
       const cells = rows.map(r => r.cells[i]);
       if (th.classList.contains('dt-minor')) return 'minor';
-      if ((th.querySelector('input[type=checkbox]') || !labels[i]) && cells.length && cells.every(onlyCheck)) return 'sel';
+      if ((th.querySelector('input[type=checkbox]') || !labels[i]) && cells.some(onlyCheck) && cells.every(c => onlyCheck(c) || noCtl(c))) return 'sel';
       if (!labels[i] && cells.some(c => c.querySelector('button, a.btn, .btn'))) return 'act';
       if (cells.length && cells.some(c => c.classList.contains('actions'))) return 'act';
       return '';

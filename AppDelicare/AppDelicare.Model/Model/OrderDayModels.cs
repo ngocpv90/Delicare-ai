@@ -14,7 +14,10 @@ namespace AppDelicare.Model.Model
         public DateTime WeekStart { get; set; }
         public DateTime CutoffAt { get; set; }
         /// <summary>OPEN (chưa chốt) · LOCKED (đã chốt) · DELIVERED (đã giao xong).</summary>
+        /// <summary>OPEN · LOCKED (mọi đơn đã chốt) · OVERDUE (quá giờ chốt, còn đơn chưa chốt – FIX-E2E-1.1) · DELIVERED.</summary>
         public string DayState { get; set; } = "OPEN";
+        /// <summary>FIX-E2E-1.1: số đơn còn hiệu lực chưa ở trạng thái Đã chốt trở đi.</summary>
+        public int UnlockedCount { get; set; }
         public bool ReminderSent { get; set; }
         public int PointCount { get; set; }
         public int PointsWithOrder { get; set; }
