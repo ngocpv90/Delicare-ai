@@ -15,8 +15,8 @@
   // 6 trạng thái ô (ma trận) → 4 nhóm màu của tab Toàn cảnh (D-149 c giữ cho ma trận).
   const GROUP = { LATE: 'todo', DUE_TODAY: 'todo', PENDING: 'doing', APPROVED: 'doing', DRAFT: 'doing', NEED_PICK: 'doing', ORDERED: 'done', PLANNED: 'plan', ENOUGH: 'enough' };
   const GN = { todo: 'Cần làm', doing: 'Đang xử lý', done: 'Đã đặt', plan: 'Chưa tới hạn', enough: 'Đủ hàng' };
-  const SRC = { CONFIRMED_ORDER: '● đơn chốt', ACCEPTED_ORDER: '◐ đơn xác nhận', FORECAST: '○ dự báo' };
-  const SRC_LONG = { CONFIRMED_ORDER: 'Số suất từ đơn khách đã chốt.', ACCEPTED_ORDER: 'Số suất từ đơn / đăng ký khách đã xác nhận – có thể đổi tới 20:00 hôm trước ngày giao.', FORECAST: 'Số suất dự báo – sẽ chính xác hơn khi khách chốt đơn.' };
+  const SRC = { CONFIRMED_ORDER: '● đơn chốt', ACCEPTED_ORDER: '◐ đơn xác nhận', DRAFT_ORDER: '◔ đơn chờ khách', FORECAST: '○ dự báo' };
+  const SRC_LONG = { CONFIRMED_ORDER: 'Số suất từ đơn khách đã chốt.', ACCEPTED_ORDER: 'Số suất từ đơn / đăng ký khách đã xác nhận – có thể đổi tới 20:00 hôm trước ngày giao.', DRAFT_ORDER: 'Số suất từ đơn đã gửi khách / khách sửa số, chưa xác nhận – im lặng thì hệ thống tự xác nhận lúc chốt tuần.', FORECAST: 'Số suất gợi ý (tuần gần nhất) – sẽ chính xác hơn khi khách xác nhận.' };
   // Trạng thái khối NCC (máy chủ) → màu nhãn.
   const BS = { PLANNED: 'n', PENDING: 'o', TO_SEND: 'r', SENT: 'b', CONFIRMED: 'g' };
   const FLT = { send: 'Cần gửi NCC', wait: 'Chờ duyệt', sent: 'NCC chưa xác nhận' };
@@ -322,7 +322,7 @@
     UI.modal({
       title: 'Hệ thống tính thế nào?',
       body: `<ol class="pp2-help" style="padding-left:18px;margin:0">
-        <li>Số suất (đơn đã chốt → đơn đã xác nhận → dự báo) × định mức công thức → nguyên liệu cần mỗi ngày.</li>
+        <li>Số suất (đơn đã chốt → đơn đã xác nhận → đơn chờ khách xác nhận → số gợi ý) × định mức công thức → nguyên liệu cần mỗi ngày.</li>
         <li>Trừ tồn kho dùng được + hàng sắp về + đề nghị đang mở, cộng tồn an toàn – không bao giờ mua trùng.</li>
         <li>Gán nhà cung cấp theo Bảng giá (ưu tiên / tỷ lệ chia), dùng nguyên liệu thay thế nếu rẻ hơn trong giới hạn công thức.</li>
         <li>${esc(rt[0])} lập đơn phần đến hạn (đặt trước 2 ngày) · ${esc((cut && cut.time) || '19:30')} tính lần cuối (bổ sung / báo giảm) · 20:00 nhà cung cấp chốt đơn ngày mai.</li>

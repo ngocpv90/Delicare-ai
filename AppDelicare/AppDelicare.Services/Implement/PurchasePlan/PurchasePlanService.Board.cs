@@ -90,7 +90,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 // UI-6.54 (D-149 d): nguồn số liệu của ô = nguồn kém chắc chắn nhất có trong ngày (có dự báo → ○ dự báo; có đơn xác nhận → ◐; chỉ đơn chốt → ●).
                 if (hd != null && hd.Source != "NONE")
                 {
-                    cellSource[d] = hd.ForecastMeals > 0 ? ("FORECAST", "Dự báo") : hd.ConfirmedMeals > 0 ? ("ACCEPTED_ORDER", "Đơn đã xác nhận") : ("CONFIRMED_ORDER", "Đơn đã chốt");
+                    cellSource[d] = hd.ForecastMeals > 0 ? ("FORECAST", "Dự báo") : hd.DraftMeals > 0 ? ("DRAFT_ORDER", "Đơn chờ khách xác nhận") : hd.ConfirmedMeals > 0 ? ("ACCEPTED_ORDER", "Đơn đã xác nhận") : ("CONFIRMED_ORDER", "Đơn đã chốt");
                 }
             }
             var (pos, prs) = await OrdersAsync(from, to);

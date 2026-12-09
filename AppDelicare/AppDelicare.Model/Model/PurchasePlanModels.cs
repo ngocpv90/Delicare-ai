@@ -182,7 +182,7 @@ namespace AppDelicare.Model.Model
         public DateTime? OrderByDate { get; set; }
         /// <summary>UI-6.54 (D-149 d): hạn đặt = ngày cần − số ngày NCC giao − dự phòng (cùng <see cref="OrderByDate"/>).</summary>
         public DateTime? DueDate => OrderByDate;
-        /// <summary>UI-6.54: nguồn số suất của ngày cần – CONFIRMED_ORDER (đơn chốt) / ACCEPTED_ORDER (đơn xác nhận) / FORECAST (dự báo).</summary>
+        /// <summary>UI-6.54: nguồn số suất của ngày cần – CONFIRMED_ORDER (đơn chốt) / ACCEPTED_ORDER (đơn xác nhận) / DRAFT_ORDER (DKT-1.5: đơn chờ khách xác nhận) / FORECAST (dự báo).</summary>
         public string? Source { get; set; }
         public string? SourceName { get; set; }
         /// <summary>UI-6.54: NCC của ô (gợi ý / chia tỷ lệ cho phần phải đặt; NCC của đơn mua đã lập) + ước tính tiền (phần phải đặt: theo giá gợi ý; đơn mua: thành tiền dòng).</summary>
