@@ -14,6 +14,94 @@
   const REASONS = [['KHACH_BAO_MUON', 'Khách báo muộn'], ['KD_QUEN_NHAP', 'KD quên nhập'], ['SU_CO_KHACH', 'Sự cố phía khách'], ['KHAC', 'Khác']];
   const ORDER_T = ['Order', 'OrderLine', 'ApprovalRequest'];
 
+  // ---------- DNG-1 (D-170 a) + KD-1.5: NGĂN "ĐỔI SỐ SUẤT" DÙNG CHUNG ----------
+  // Việc của tôi (ô "Khách vừa gọi") và Đơn hàng theo ngày (nút Đổi số / Nhập số tại dòng) mở cùng ngăn này. Hệ thống tự chọn đường theo hàm mốc KD-1.1
+  // (Order/GetDetail.changeWindow – máy chủ kiểm lại): FREE → lưu ngay (UpdateLines) · AFTER_CUTOFF → lý do bắt buộc + Gửi duyệt (RequestChange) · CLOSED → khóa.
+  // Điểm chưa có đơn (orderIds rỗng + customerId / locationId): Nhập số tổng ngày qua Order/SaveWeekTotals (cùng đường màn Đăng ký suất tuần); sau giờ chốt → đơn phát sinh.
+  const OC_WIN = {
+    FREE: ['ok', 'Trước giờ chốt', 'lưu là có hiệu lực ngay; kế hoạch sản xuất và mua hàng tự tính lại.'],
+    AFTER_CUTOFF: ['warn', 'Đã qua giờ chốt', 'cần <b>Trưởng phòng Kinh doanh hoặc COO</b> duyệt trước <b>23:59</b> hôm trước ngày ăn. Quá hạn → giao theo số đã chốt.'],
+    CLOSED: ['err', 'Đã quá thời gian thay đổi', 'từ 00:00 ngày ăn không sửa được nữa. Khách cần thêm suất → tạo đơn phát sinh nếu bếp còn nhận.'],
+  };
+  const ocWinOf = mealDate => { const now = new Date(), d = new Date(String(mealDate).slice(0, 10) + 'T00:00'); const cut = new Date(d); cut.setHours(cut.getHours() - 4); return now >= d ? 'CLOSED' : now >= cut ? 'AFTER_CUTOFF' : 'FREE'; };
+  const ocMonday = day => { const d = new Date(String(day).slice(0, 10) + 'T00:00'); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const ocBanner = w => { const x = OC_WIN[w]; return `<div class="notice ${x[0] === 'ok' ? 'info' : x[0] === 'warn' ? 'warn' : 'err'} mb">${I(x[0] === 'ok' ? 'check' : 'alert')}<div><b>${x[1]}</b><div>${x[2].charAt(0).toUpperCase() + x[2].slice(1)}</div></div></div>`; };
+  const ocStep = (attrs, v, off) => `<div class="mt-step"><button type="button" data-st="-" aria-label="Giảm" ${off ? 'disabled' : ''}>−</button><input type="number" inputmode="numeric" min="0" class="input" ${attrs} value="${v}" aria-label="Số suất" ${off ? 'disabled' : ''}><button type="button" data-st="+" aria-label="Tăng" ${off ? 'disabled' : ''}>+</button></div>`;
+  const ocReason = () => `<div class="field mt"><label>Lý do <span class="req">*</span></label><select class="select" id="ocRc"><option value="">– Chọn lý do –</option>${REASONS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div><div class="field"><label>Chi tiết (bắt buộc khi chọn Khác)</label><textarea class="input" id="ocR" rows="2"></textarea></div>`;
+  function ocOpen({ title, sub, body, okText, okOff, onMount }) {
+    UI.drawer({ title: 'Đổi số suất', width: 460, tabs: [{ label: 'Số suất', html: `<div class="small muted mb">${esc(title || '')}${sub ? ' · ' + esc(sub) : ''}</div>` + body }],
+      foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" id="ocSave" ${okOff ? 'disabled' : ''}>${okText}</button>`,
+      onMount: (m, close) => {
+        const wrap = m.closest('.drawer-wrap'); if (wrap) wrap.classList.add('oc-drw');
+        m.addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (!b || b.disabled) return; const inp = b.parentElement.querySelector('input'); const step = Number(inp.dataset.q || inp.value) >= 200 ? 10 : 1; inp.value = Math.max(0, (Number(inp.value) || 0) + (b.dataset.st === '+' ? step : -step)); inp.dispatchEvent(new Event('input', { bubbles: true })); });
+        onMount(m, close);
+      } });
+  }
+  const ocReasonRead = m => {
+    const reasonCode = m.querySelector('#ocRc').value, reason = m.querySelector('#ocR').value.trim();
+    if (!reasonCode) { UI.toast('Chọn lý do', 'err'); return null; }
+    if (reasonCode === 'KHAC' && reason.length < 3) { UI.toast('Ghi chi tiết lý do', 'err'); return null; }
+    return { reasonCode, reason: reason || null };
+  };
+  APP.orderChange = ({ title, mealDate, orderIds, customerId, locationId, suggestion, changeWindow, onDone, onExtra }) => {
+    const sub = 'Ngày ăn ' + dayText(mealDate);
+    const ids = (orderIds || []).filter(Boolean);
+    if (!ids.length) {
+      // Nhập số cho điểm chưa có đơn.
+      const win = changeWindow || ocWinOf(mealDate);
+      if (win !== 'FREE') {
+        return ocOpen({ title, sub, okText: win === 'CLOSED' ? 'Không thể lưu' : 'Thêm đơn phát sinh', okOff: win === 'CLOSED' || !onExtra,
+          body: ocBanner(win) + (win === 'AFTER_CUTOFF' ? '<div class="small">Điểm này chưa có đơn – sau giờ chốt thêm suất bằng <b>đơn phát sinh</b> (hệ thống tự gửi duyệt và báo bếp).</div>' : ''),
+          onMount: (m, close) => { const b = m.querySelector('#ocSave'); b.onclick = () => { close(); onExtra && onExtra(); }; } });
+      }
+      const v = Number(suggestion) || 0;
+      return ocOpen({ title, sub, okText: 'Lưu', body: ocBanner('FREE') + `<div class="mt-sub"><div class="nm">Tổng suất ngày<small>${v ? 'Gợi ý tuần gần nhất ' + U.num(v) + ' – sửa nếu khách báo khác' : 'Chưa có số gợi ý'}</small></div>${ocStep('data-tot data-q="' + v + '"', v)}</div><div class="small muted mt">Hệ thống chia số theo buổi / lựa chọn như màn Đăng ký suất tuần.</div>`,
+        onMount: (m, close) => { m.querySelector('#ocSave').onclick = () => {
+          const q = Number(m.querySelector('[data-tot]').value);
+          if (!(q > 0)) return UI.toast('Nhập số suất lớn hơn 0', 'err');
+          Store.act('Order/SaveWeekTotals', { json: { customerId, deliveryLocationId: locationId, weekStart: ocMonday(mealDate), listDay: [{ mealDate: String(mealDate).slice(0, 10), quantity: q }] }, tables: ORDER_T }).then(r => {
+            if (!r.ok) return; close();
+            const w = (r.data && r.data.listWarning) || [];
+            UI.toast(w.length ? w.join(' · ') : 'Đã nhập ' + U.num(q) + ' suất – đơn đã tạo, chờ khách xác nhận', w.length ? 'warn' : 'ok');
+            onDone && onDone();
+          });
+        }; } });
+    }
+    Promise.all(ids.map(id => Store.query('Order/GetDetail', { id }))).then(rs => {
+      const ds = rs.filter(r => r.ok && r.data).map(r => r.data);
+      if (!ds.length) return UI.toast('Không đọc được đơn của khách', 'err');
+      const win = ds.some(d => d.changeWindow === 'AFTER_CUTOFF') ? 'AFTER_CUTOFF' : ds.every(d => d.changeWindow === 'CLOSED') ? 'CLOSED' : 'FREE';
+      const late = win === 'AFTER_CUTOFF', off = win === 'CLOSED';
+      const rows = ds.flatMap(d => (d.listLine || []).map(l => ({ d, l })));
+      const old = rows.reduce((a, { l }) => a + (Number(l.quantity) || 0), 0);
+      const lineHtml = ({ d, l }) => `<div class="mt-sub"><div class="nm">${esc(l.mealName || l.mealType || '')}${l.menuOptionNo ? ' · Lựa chọn ' + esc(l.menuOptionNo) : ''}<small>${esc(d.locationName || '')}${l.shiftName ? ' · ' + esc(l.shiftName) : ''}${ds.length > 1 && d.order.orderNumber ? ' · đơn ' + esc(d.order.orderNumber) : ''} · hiện ${U.num(Number(l.quantity) || 0)}</small></div>${ocStep(`data-o="${esc(d.order.id)}" data-l="${esc(l.id)}" data-q="${Number(l.quantity) || 0}"`, Number(l.quantity) || 0, off)}</div>`;
+      ocOpen({ title, sub, okText: off ? 'Không thể lưu' : late ? 'Gửi duyệt' : 'Lưu', okOff: off,
+        body: ocBanner(win) + rows.map(lineHtml).join('') + `<div class="spread mt"><span class="muted">Tổng</span><span><b id="ocTot">${U.num(old)} → ${U.num(old)}</b> <span class="tag" id="ocPct">0%</span></span></div>` + (late ? ocReason() : ''),
+        onMount: (m, close) => {
+          const sum = () => { let n = 0; m.querySelectorAll('input[data-l]').forEach(i => { n += Math.max(0, Number(i.value) || 0); }); const p = old ? Math.round((n - old) / old * 1000) / 10 : 0; m.querySelector('#ocTot').textContent = U.num(old) + ' → ' + U.num(n); const t = m.querySelector('#ocPct'); t.textContent = (p > 0 ? '+' : '') + U.num(p, 1) + '%'; t.className = 'tag ' + (Math.abs(p) > 30 ? 'orange' : ''); };
+          m.addEventListener('input', e => { if (e.target.matches('input[data-l]')) sum(); });
+          m.querySelector('#ocSave').onclick = () => {
+            if (off) return;
+            const by = {};
+            m.querySelectorAll('input[data-l]').forEach(i => { const v = Number(i.value); if (!(v >= 0)) return; if (v !== Number(i.dataset.q)) (by[i.dataset.o] = by[i.dataset.o] || []).push({ id: i.dataset.l, quantity: v }); });
+            const orders = Object.keys(by);
+            if (!orders.length) return UI.toast('Chưa đổi số nào', 'warn');
+            let rs0 = null;
+            if (late) { rs0 = ocReasonRead(m); if (!rs0) return; }
+            const save = id => late ? Store.act('Order/RequestChange', { json: { id, reasonCode: rs0.reasonCode, reason: rs0.reason, listLine: by[id], listNewLine: [] }, tables: ORDER_T })
+              : Store.act('Order/UpdateLines', { method: 'PUT', json: { id, listLine: by[id] }, tables: ORDER_T });
+            orders.reduce((pr, id) => pr.then(acc => save(id).then(r => acc.concat([r]))), Promise.resolve([])).then(rs => {
+              if (!rs.every(r => r.ok)) return;
+              close();
+              const asked = rs.some(r => r.data && r.data.approvalRequested);
+              UI.toast(late ? 'Đã gửi yêu cầu sửa sau chốt – chờ duyệt' : asked ? 'Số suất lệch nhiều – đã gửi duyệt, chưa ghi số mới' : 'Đã lưu số mới – kế hoạch sản xuất và mua hàng tự tính lại', late || asked ? 'warn' : 'ok');
+              onDone && onDone();
+            });
+          };
+        } });
+    });
+  };
+
   if (!document.getElementById('mtStyle')) {
     const s = document.createElement('style'); s.id = 'mtStyle';
     s.textContent = `.mt-hello{font-size:14px;color:#6b7a70;margin-bottom:6px}
@@ -26,6 +114,7 @@
 .mt-find{position:relative;margin-bottom:18px}.mt-find input{width:100%;height:48px;padding-left:42px;font-size:15px}.mt-find>svg{position:absolute;left:14px;top:14px;color:#6b7a70}
 .mt-res{position:absolute;left:0;right:0;top:52px;background:#fff;border:1px solid #E8ECE5;border-radius:12px;box-shadow:0 12px 30px rgba(30,50,20,.12);z-index:5;overflow:hidden}
 .mt-res button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;border:0;background:#fff;padding:12px 16px;min-height:44px;cursor:pointer;text-align:left;border-bottom:1px solid #F1F3EE;font-size:14px}
+.oc-drw .drawer-body>.tabs{display:none}.oc-drw .mt-step button{min-width:44px;min-height:44px}
 .mt-h{font-size:13px;font-weight:700;color:#6b7a70;margin:18px 0 8px;text-transform:none}
 .mt-dn{display:flex;align-items:center;gap:10px;padding:8px 4px;color:#6b7a70;font-size:14px;border-bottom:1px solid #E8ECE5}.mt-dn b{color:#263238;font-weight:600}
 .mt-dn .ok{width:22px;height:22px;border-radius:50%;background:#EFF5E5;color:#6F9131;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
@@ -219,48 +308,11 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
       });
     }
 
-    // Ngăn Đổi số (KD-1.1): trước giờ chốt ghi thẳng (UpdateLines); sau giờ chốt bắt buộc lý do → yêu cầu duyệt (RequestChange); từ 00:00 ngày ăn khóa.
+    // Ngăn Đổi số (KD-1.1) – dùng chung APP.orderChange (DNG-1: Đơn hàng theo ngày gắn cùng ngăn).
     function change(c) {
       const ids = (c.listOrderId || []).filter(Boolean);
       if (!ids.length) return UI.confirm(`<b>${esc(c.customerName)}</b> chưa có số ngày mai. Nhập số ở màn Đăng ký suất tuần?`, () => APP.go('crm-order-week'), { ok: 'Mở Đăng ký suất tuần' });
-      Promise.all(ids.map(id => Store.query('Order/GetDetail', { id }))).then(rs => {
-        const ds = rs.filter(r => r.ok && r.data).map(r => r.data);
-        if (!ds.length) return UI.toast('Không đọc được đơn của khách', 'err');
-        const win = ds.some(d => d.changeWindow === 'AFTER_CUTOFF') ? 'AFTER_CUTOFF' : ds.every(d => d.changeWindow === 'CLOSED') ? 'CLOSED' : 'FREE';
-        if (win === 'CLOSED') return UI.toast('Đã quá thời gian thay đổi suất của ngày ăn này', 'warn');
-        const rows = ds.flatMap(d => (d.listLine || []).map(l => ({ d, l })));
-        const lineHtml = ({ d, l }) => `<div class="mt-sub"><div class="nm">${esc(d.locationName || d.customerName || '')}<small>${esc(l.mealName || l.mealType || '')}${l.shiftName ? ' · ' + esc(l.shiftName) : ''}${ds.length > 1 && d.order.orderNumber ? ' · đơn ' + esc(d.order.orderNumber) : ''}</small></div><div class="mt-step"><button type="button" data-st="-" aria-label="Giảm">−</button><input type="number" inputmode="numeric" min="0" class="input" data-o="${esc(d.order.id)}" data-l="${esc(l.id)}" data-q="${Number(l.quantity) || 0}" value="${Number(l.quantity) || 0}" aria-label="Số suất"><button type="button" data-st="+" aria-label="Tăng">+</button></div></div>`;
-        const late = win === 'AFTER_CUTOFF';
-        UI.modal({ title: 'Đổi số suất – ' + esc(c.customerName), sub: 'Ngày ăn ' + esc(dayText(st.board.mealDate)), size: 'md',
-          body: (late ? `<div class="notice warn mb">${I('alert')}<div>Đã quá giờ chốt ${esc(hm(st.board.cutoffAt))}: thay đổi chưa ghi ngay – gửi Trưởng phòng Kinh doanh / COO duyệt, <b>hạn 23:59 hôm trước ngày ăn</b>; quá hạn giao theo số đã chốt.</div></div>` : '')
-            + rows.map(lineHtml).join('')
-            + (late ? `<div class="field mt"><label>Lý do <span class="req">*</span></label><select class="select" id="mtRc"><option value="">– Chọn lý do –</option>${REASONS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></div><div class="field"><label>Chi tiết (bắt buộc khi chọn Khác)</label><textarea class="input" id="mtR" rows="2"></textarea></div>` : ''),
-          foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" id="mtSave">${late ? 'Gửi duyệt' : 'Lưu'}</button>`,
-          onMount: (m, close) => {
-            m.addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (!b) return; const inp = b.parentElement.querySelector('input'); inp.value = Math.max(0, (Number(inp.value) || 0) + (b.dataset.st === '+' ? 1 : -1)); });
-            m.querySelector('#mtSave').onclick = () => {
-              const by = {};
-              m.querySelectorAll('input[data-l]').forEach(i => { const v = Number(i.value); if (!(v >= 0)) return; if (v !== Number(i.dataset.q)) (by[i.dataset.o] = by[i.dataset.o] || []).push({ id: i.dataset.l, quantity: v }); });
-              const orders = Object.keys(by);
-              if (!orders.length) return UI.toast('Chưa đổi số nào', 'warn');
-              let reasonCode = null, reason = null;
-              if (late) {
-                reasonCode = m.querySelector('#mtRc').value; reason = m.querySelector('#mtR').value.trim();
-                if (!reasonCode) return UI.toast('Chọn lý do', 'err');
-                if (reasonCode === 'KHAC' && reason.length < 3) return UI.toast('Ghi chi tiết lý do', 'err');
-              }
-              const save = id => late ? Store.act('Order/RequestChange', { json: { id, reasonCode, reason: reason || null, listLine: by[id], listNewLine: [] }, tables: ORDER_T })
-                : Store.act('Order/UpdateLines', { method: 'PUT', json: { id, listLine: by[id] }, tables: ORDER_T });
-              orders.reduce((pr, id) => pr.then(acc => save(id).then(r => acc.concat([r]))), Promise.resolve([])).then(rs => {
-                if (!rs.every(r => r.ok)) return;
-                close();
-                const asked = rs.some(r => r.data && r.data.approvalRequested);
-                UI.toast(late ? 'Đã gửi yêu cầu sửa sau chốt – chờ duyệt' : asked ? 'Số suất lệch dự báo – đã gửi duyệt, chưa ghi số mới' : 'Đã lưu số mới – kế hoạch sản xuất và mua hàng tự tính lại', late || asked ? 'warn' : 'ok');
-                reload();
-              });
-            };
-          } });
-      });
+      APP.orderChange({ title: c.customerName, mealDate: st.board.mealDate, cutoffAt: st.board.cutoffAt, orderIds: ids, onDone: reload });
     }
 
     // Ghi phản ánh của khách ngay từ bảng nhanh (CustomerComplaint/Create – máy chủ sinh số, tính hạn xử lý; CSKH / QA xử lý tiếp).
