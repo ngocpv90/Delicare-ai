@@ -47,6 +47,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Quản lý Kho › Sơ chế hôm nay | `scm-prep` | X | S (In) |
 | Quản lý Kho › Trả hàng NCC | `scm-supplier-return` | Sửa | S (IX) |
 | Quản lý Kho › Xuất kho | `scm-issue` | X | S (IX) |
+| Quản lý Kho › Chuyển kho | `scm-transfer` | — | S (IX) |
 | Quản lý Kho › Tồn kho | `scm-inv-balance` | X (IX) | Q (IX) |
 | Quản lý Kho › Kiểm kê | `scm-stockcount` | — | S (IX) |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X |

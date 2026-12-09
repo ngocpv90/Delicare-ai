@@ -64,6 +64,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Quản lý Kho › Nhận hàng | `scm-gr` | X | X | X | X (IX) |
 | Quản lý Kho › Trả hàng NCC | `scm-supplier-return` | X | X | X | X (IX) |
 | Quản lý Kho › Xuất kho | `scm-issue` | X | X | X | X (IX) |
+| Quản lý Kho › Chuyển kho | `scm-transfer` | X | X | X | X (IX) |
 | Quản lý Kho › Tồn kho | `scm-inv-balance` | X | X | X | X (IX) |
 | Quản lý Kho › Kiểm kê | `scm-stockcount` | X | X | X | X (IX) |
 | Sản xuất › Hao hụt | `prod-waste` | X | X | X | X (IX) |

@@ -82,6 +82,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Quản lý Kho › Sơ chế hôm nay | `scm-prep` | X | X | X | — | X | S (In) | — | S (In) | S (In) | — | — | — | — | — | — | — | — | — | X | X |
 | Quản lý Kho › Trả hàng NCC | `scm-supplier-return` | X | X | X | — | Sửa | S (IX) | — | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | — |
 | Quản lý Kho › Xuất kho | `scm-issue` | X | X | X | — | X | S (IX) | — | S (IX) | X | — | — | — | — | — | — | — | X (IX) | — | X | — |
+| Quản lý Kho › Chuyển kho | `scm-transfer` | X | X | X | — | — | S (IX) | S | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | — |
 | Quản lý Kho › Tồn kho | `scm-inv-balance` | X | X | X | X | X (IX) | Q (IX) | X (IX) | Q (IX) | X | — | — | — | — | — | — | — | X (IX) | — | X | X |
 | Quản lý Kho › Kiểm kê | `scm-stockcount` | X | X | X | — | — | S (IX) | S (IX) | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X | X | S | X | X | X | X | X | X | — | — | — | — | — | — | — | — | X | X |
@@ -159,14 +160,14 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 ## Số mục được vào / số ô quyền
 
 ```
-  CEO           vào 135 mục · ô quyền  192
-  CEO-PMO       vào 121 mục · ô quyền  140
-  COO           vào 145 mục · ô quyền  207
+  CEO           vào 136 mục · ô quyền  193
+  CEO-PMO       vào 122 mục · ô quyền  141
+  COO           vào 146 mục · ô quyền  208
   OPS-PLAN      vào  53 mục · ô quyền   97
   OPS-SCM       vào  36 mục · ô quyền   82
-  OPS-WH        vào  37 mục · ô quyền   97
-  OPS-KSTORE    vào  18 mục · ô quyền   31
-  OPS-SCM-HEAD  vào  56 mục · ô quyền  165
+  OPS-WH        vào  38 mục · ô quyền  102
+  OPS-KSTORE    vào  19 mục · ô quyền   34
+  OPS-SCM-HEAD  vào  57 mục · ô quyền  170
   OPS-KIT       vào  48 mục · ô quyền   86
   OPS-LOG       vào  34 mục · ô quyền   64
   OPS-POS       vào  22 mục · ô quyền   39
@@ -175,9 +176,9 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
   SAL-CON       vào  29 mục · ô quyền   75
   SAL-HEAD      vào  45 mục · ô quyền  120
   SAL-CS        vào  22 mục · ô quyền   31
-  FIN-ACC       vào  55 mục · ô quyền  169
+  FIN-ACC       vào  56 mục · ô quyền  172
   FIN-HR        vào  24 mục · ô quyền   70
-  FIN-IT        vào 133 mục · ô quyền  260
+  FIN-IT        vào 134 mục · ô quyền  261
   QA            vào  48 mục · ô quyền   98
   Duyệt: crm-contract = CEO; crm-price-policy = CEO; scm-po-director = CEO; crm-order = SAL-HEAD, COO; menu-recipe = COO; menu-recipe-l1 = OPS-KIT; menu-menu = COO; menu-change-request = COO; prod-plan = COO; scm-adjustment = COO; scm-po = COO; scm-pr-l1 = OPS-SCM-HEAD; scm-pr-l2 = COO; scm-stockcount = OPS-SCM-HEAD, COO; scm-stockcount-l2 = FIN-ACC; hr-leave = FIN-HR, COO; hr-swap = FIN-HR, COO; qc-inspection = QA; prod-batch = QA; scm-lot = QA; adm-user = FIN-IT; crm-recon-reopen = COO; acc-period-unlock = COO; scm-disposal = COO; ai-agent-cmd = OPS-WH, OPS-KIT, QA, OPS-SCM, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-HR, COO, OPS-PLAN, OPS-POS, SAL-SALES, SAL-CON, SAL-CS; kb-sop = CEO, COO, OPS-KIT, QA, OPS-WH, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-ACC, FIN-HR; log-load-short = COO, OPS-SCM-HEAD
 ```
