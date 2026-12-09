@@ -70,7 +70,7 @@ INSERT INTO @T VALUES
     (N'#/crm-price-policy', 2, N'#/group/02', 203, N'Chính sách giá', N'', 0),
     (N'#/crm-order-week', 2, N'#/group/02', 204, N'Đăng ký suất tuần', N'', 1),
     (N'#/crm-order', 2, N'#/group/02', 205, N'Đơn hàng theo ngày', N'', 1),
-    (N'#/crm-forecast', 2, N'#/group/02', 206, N'Dự báo suất ăn', N'', 1),
+    (N'#/crm-forecast', 2, N'#/group/02', 206, N'Độ chính xác dự báo', N'', 1),
     (N'#/crm-reconciliation', 2, N'#/group/02', 207, N'Đối soát suất ăn', N'', 1),
     (N'#/log-complaint', 2, N'#/group/02', 208, N'Phản ánh khách hàng', N'', 1),
     (N'#/crm-location', 2, N'#/group/02', 209, N'Điểm giao hàng', N'', 0),
@@ -972,7 +972,6 @@ INSERT INTO @Allow VALUES
     (N'SAL-SALES', N'#/crm-price-policy', 1, 1, 1, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/crm-order-week', 1, 1, 1, 0, 0, 1, 0),
     (N'SAL-SALES', N'#/crm-order', 1, 1, 1, 0, 0, 0, 0),
-    (N'SAL-SALES', N'#/crm-forecast', 1, 1, 1, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/crm-reconciliation', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/log-complaint', 1, 1, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/crm-location', 1, 1, 1, 0, 0, 0, 0),
@@ -994,7 +993,6 @@ INSERT INTO @Allow VALUES
     (N'SAL-CON', N'#/crm-price-policy', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-CON', N'#/crm-order-week', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-CON', N'#/crm-order', 1, 1, 1, 1, 1, 1, 1),
-    (N'SAL-CON', N'#/crm-forecast', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-CON', N'#/crm-reconciliation', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/log-complaint', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/crm-location', 1, 1, 1, 1, 1, 1, 1),
@@ -1033,7 +1031,7 @@ INSERT INTO @Allow VALUES
     (N'SAL-HEAD', N'#/crm-price-policy', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/crm-order-week', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/crm-order', 1, 1, 1, 1, 1, 1, 1),
-    (N'SAL-HEAD', N'#/crm-forecast', 1, 1, 1, 1, 1, 1, 1),
+    (N'SAL-HEAD', N'#/crm-forecast', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/crm-reconciliation', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/log-complaint', 1, 1, 1, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/crm-location', 1, 1, 1, 1, 1, 1, 1),
@@ -1253,10 +1251,10 @@ INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/hr-leave', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/hr-swap', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/wf-inbox', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/adm-orgunit', 1, 1, 1, 1, 1, 1, 1);
-INSERT INTO @Allow VALUES
+    (N'FIN-IT', N'#/adm-orgunit', 1, 1, 1, 1, 1, 1, 1),
     (N'FIN-IT', N'#/adm-company', 1, 1, 1, 1, 1, 1, 1),
-    (N'FIN-IT', N'#/adm-position', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/adm-position', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/hr-shift', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-uom', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-uom-conversion', 1, 0, 0, 0, 0, 0, 0),

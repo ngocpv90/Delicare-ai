@@ -56,7 +56,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Kinh doanh › Hợp đồng | `crm-contract` | X | X | X | — | — | — | — | — | — | — | — | — | S | Q (IX) | Q (IX) | — | X (IX) | — | X | — |
 | Kinh doanh › Đăng ký suất tuần | `crm-order-week` | X | X | X | X | — | — | — | — | — | — | X | — | S (Xuất) | Q (IX) | Q (IX) | — | — | — | X | — |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | X | X | X | X | — | — | — | — | — | X | X | — | S | Q (IX) | Q (IX) | X | X (IX) | — | X | — |
-| Kinh doanh › Dự báo suất ăn | `crm-forecast` | X | X | X | X | — | — | — | — | — | — | — | — | S | Q (IX) | Q (IX) | — | — | — | X | — |
+| Kinh doanh › Độ chính xác dự báo | `crm-forecast` | X | X | X | X | — | — | — | — | — | — | — | — | — | — | X | — | — | — | X | — |
 | Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | X | X | X | — | — | — | — | — | — | — | S | — | X | X | X | X | S (IX) | — | X | — |
 | Kinh doanh › Phản ánh khách hàng | `log-complaint` | X | X | X | — | — | — | — | — | — | — | S | — | X + Thêm | X | S | S | — | — | X | S (IX) |
 | Kế toán › Chứng từ kế toán | `acc-voucher` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | X | — |
@@ -170,9 +170,9 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
   OPS-LOG       vào  34 mục · ô quyền   64
   OPS-POS       vào  22 mục · ô quyền   39
   OPS-MNT       vào  11 mục · ô quyền   17
-  SAL-SALES     vào  23 mục · ô quyền   44
-  SAL-CON       vào  30 mục · ô quyền   82
-  SAL-HEAD      vào  45 mục · ô quyền  126
+  SAL-SALES     vào  22 mục · ô quyền   41
+  SAL-CON       vào  29 mục · ô quyền   75
+  SAL-HEAD      vào  45 mục · ô quyền  120
   SAL-CS        vào  22 mục · ô quyền   31
   FIN-ACC       vào  55 mục · ô quyền  169
   FIN-HR        vào  24 mục · ô quyền   70

@@ -140,6 +140,8 @@ namespace AppDelicare.WebApi.Security
             ["DeliveryOrder"] = ["crm-customer"],
             ["PackagingLedger"] = ["crm-customer"],
             ["ContainerReturn"] = ["crm-customer"],
+            // DKT-1.5 (D-169 j): KD không còn mục Dự báo – tab Dự báo của Khách hàng 360 đọc bằng quyền Xem Khách hàng.
+            ["Forecast"] = ["crm-customer"],
         };
 
         /// <summary>
