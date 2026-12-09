@@ -35,6 +35,8 @@ namespace AppDelicare.Model.Model
     public class ProductionBatchStartManyRequest
     {
         public List<Guid> ListId { get; set; } = [];
+        /// <summary>SCB-2.3 / D-163 c: lý do bắt đầu khi mẻ chưa xuất đủ nguyên liệu (áp cho cả loạt). Trống → mẻ chưa xuất đủ nằm trong ListFailed.</summary>
+        public string? Note { get; set; }
     }
 
     public class ProductionBatchStartManyModel

@@ -532,11 +532,32 @@ namespace AppDelicare.Services.Implement
                     }
                     batch.KitchenWorkstationId = ws;
                 }
-                if (!await ProductionRules.IssuesOf(db, batch).AnyAsync(i => i.Status == MaterialIssueStatus.Issued))
+                // SCB-2.3 / D-163 c (#5): chưa xuất đủ nguyên liệu cho mẻ (bảng Nguyên liệu & xuất kho – đã tính phần kho bảo quản cấp) → phải ghi lý do mới bắt đầu nấu;
+                // có lý do → AuditChange "StartNotIssued" + cảnh báo. Không có định mức → giữ cảnh báo cũ (không chặn).
+                var board = await MaterialBoardAsync(batch.Id);
+                var shortLines = board?.ListLine.Where(l => l.Status is "short" or "none" or "draft").ToList() ?? [];
+                DateTime now = _clock.Now;
+                if (shortLines.Count > 0)
+                {
+                    string list = string.Join(", ", shortLines.Take(4).Select(l => $"{l.IngredientName} thiếu {l.Shortage.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} {l.UnitName}"))
+                        + (shortLines.Count > 4 ? $"… (+{shortLines.Count - 4})" : string.Empty);
+                    string? reason = request.Note?.Trim();
+                    if (string.IsNullOrEmpty(reason) || reason.Length < 3)
+                    {
+                        return string.Format(ConstantHelper.Message.BatchStartNotIssuedNeedReason, Number(batch), list);
+                    }
+                    db.AuditChange.Add(new AuditChange
+                    {
+                        Id = Guid.NewGuid(), IdChange = batch.Id, EntityName = "ProductionBatche", Action = "StartNotIssued",
+                        Changes = $"- Bắt đầu nấu mẻ {Number(batch)} khi chưa xuất đủ nguyên liệu ({list}). Lý do: {reason}", CreatedDate = now, CreatedBy = actor.UserId, IsDeleted = false,
+                    });
+                    warnings.Add(string.Format(ConstantHelper.Message.BatchStartNotIssuedLogged, Number(batch)));
+                }
+                else if (!await ProductionRules.IssuesOf(db, batch).AnyAsync(i => i.Status == MaterialIssueStatus.Issued)
+                         && !await db.InventoryTransaction.AnyAsync(t => !t.IsDeleted && t.ReferenceType == InventoryReferenceType.KitchenSupply && t.ReferenceId == batch.Id))
                 {
                     warnings.Add(string.Format(ConstantHelper.Message.BatchNotIssuedWarning, Number(batch)));
                 }
-                DateTime now = _clock.Now;
                 batch.Status = ProductionBatchStatus.Cooking;
                 batch.StartTime = now;
                 if (order.Status == ProductionOrderStatus.Released)
@@ -704,7 +725,7 @@ namespace AppDelicare.Services.Implement
             var model = new ProductionBatchStartManyModel();
             foreach (Guid id in request.ListId.Distinct())
             {
-                var r = await Start(new ProductionBatchStartRequest { Id = id });
+                var r = await Start(new ProductionBatchStartRequest { Id = id, Note = request.Note });
                 if (r.ResponseCode == 200)
                 {
                     model.ListStarted.Add(id);

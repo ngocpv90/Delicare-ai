@@ -93,6 +93,13 @@ namespace AppDelicare.Services.Implement
                 CanIssue = batch.Status is ProductionBatchStatus.Planned or ProductionBatchStatus.Cooking,
                 TolerancePercent = tol,
             };
+            // SCB-2.3 (D-164 e): kho bảo quản đã cấp cho mẻ (ISSUE / KitchenSupply) tính vào "đã xuất" – cùng mã: đúng số; thành phẩm cùng mã gốc: số ÷ hệ số chín.
+            var kSupply = await db.InventoryTransaction.AsNoTracking()
+                .Where(t => !t.IsDeleted && t.ReferenceType == InventoryReferenceType.KitchenSupply && t.ReferenceId == batch.Id)
+                .Select(t => new { t.IngredientId, t.QuantityOut, t.UnitId }).ToListAsync();
+            var kIds = kSupply.Select(k => k.IngredientId).Distinct().ToList();
+            var kIng = await db.Ingredient.AsNoTracking().Where(i => kIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => new { i.ProcessState, i.SourceIngredientId });
+            var kUsed = new HashSet<int>();
             foreach (var group in materials.GroupBy(m => m.IngredientId))
             {
                 var ing = ingredients.GetValueOrDefault(group.Key);
@@ -138,6 +145,21 @@ namespace AppDelicare.Services.Implement
                     {
                         draft += q.Value;
                     }
+                }
+                for (int k = 0; k < kSupply.Count; k++)
+                {
+                    var t = kSupply[k];
+                    if (kUsed.Contains(k)) continue;
+                    bool same = t.IngredientId == group.Key;
+                    bool cookedOfRoot = !same && kIng.TryGetValue(t.IngredientId, out var ki) && ki.ProcessState == "COOKED" && ki.SourceIngredientId != null
+                                        && ki.SourceIngredientId == (ing?.SourceIngredientId ?? group.Key);
+                    if (!same && !cookedOfRoot) continue;
+                    decimal? q = await ProductionRules.ToUnitAsync(_uomConversionService, t.QuantityOut, t.UnitId, unit.Value, today);
+                    if (q == null) continue;
+                    decimal ratio = same ? 1m
+                        : (await KitchenYieldRules.RatiosAsync(db, [group.Key], _clock.Now, _rules.Waste.AvgDays, _rules.KitchenStore.DefaultYieldRatio))[group.Key];
+                    issued += q.Value / (ratio <= 0 ? 1m : ratio);
+                    kUsed.Add(k);
                 }
                 var u = units.GetValueOrDefault(unit.Value);
                 bool count = u?.DecimalPrecision == 0;
