@@ -192,11 +192,9 @@
       .concat(multi ? [{ k: 'ps', label: 'Dạng', get: psOf, order: ['RAW', 'PREPPED', 'COOKED'], fmt: v => (v === 'RAW' ? 'Thô' : UI.statusVi('Ingredient', 'ProcessState', v) || v) }] : [])
       .concat([actFilter]);
     const grp = { fields: ['IngredientCategoryId', 'CategoryId'], api: 'IngredientCategory/GetWithCount', ctl: 'IngredientCategory', table: 'IngredientCategorie', screen: 'scm-ingredient', label: 'Nhóm nguyên liệu', itemLabel: 'nguyên liệu' };
-    const nPriced = all.filter(r => (prices[r.Id] || []).length).length;
     const tbl = APP.genericList(el, f, {
       list2: { item: 'nguyên liệu', placeholder: 'Tìm tên, mã nguyên liệu, NCC…', tabs, filters, searchText: r => supsOf(r.Id).map(id => supName(id)).join(' ') },
       headBtns: Store.perm(f.id).edit !== false || Store.perm(f.id).add !== false ? `<button class="btn" data-gm>${I('settings')} Quản lý nhóm</button>` : '',
-      headSub: `${U.num(all.length)} nguyên liệu${canPrice ? ' · ' + U.num(nPriced) + ' có giá NCC' : ''}`,
       addLabel: 'Tạo nguyên liệu', aboveTable: '<div data-prepbtn></div>', sort: 'Name', dir: 1,
       cols: [{ k: 'Code', label: 'Mã', render: r => `<span class="dl-code">${esc(r.Code || '')}</span>` },
         { k: 'Name', label: 'Tên nguyên liệu', render: r => `<span class="dl-nm">${esc(r.Name || '')}</span>${anyPrep && psOf(r) !== 'RAW' ? ' ' + UI.tag(UI.statusVi('Ingredient', 'ProcessState', psOf(r)) || psOf(r), 'purple') : anyPrep && r.RequiresPrep ? ' ' + UI.tag('Cần sơ chế', 'blue') : ''}${r.Status === 'Inactive' ? ' ' + UI.tag('Ngừng dùng', 'gray') : ''}` },
@@ -243,7 +241,7 @@
     const tbl = APP.genericList(el, f, Object.assign({}, APP.dishListOpt, {
       list2: { item: 'món', placeholder: 'Tìm tên món, mã món…', tabs, filters },
       headBtns: Store.perm(f.id).edit !== false || Store.perm(f.id).add !== false ? `<button class="btn" data-gm>${I('settings')} Quản lý nhóm</button>` : '',
-      headSub: `${U.num(all.length)} món · ${U.num(all.filter(d => mainOf(d).recipe).length)} có công thức`, addLabel: 'Tạo món', sort: 'Name', dir: 1,
+      addLabel: 'Tạo món', sort: 'Name', dir: 1,
       cols: [{ k: 'Code', label: 'Mã', render: r => `<span class="dl-code">${esc(r.Code || '')}</span>` },
         { k: 'Name', label: 'Tên món', render: r => `<span class="dl-nm">${esc(r.Name || '')}</span>${r.Status === 'Inactive' ? ' ' + UI.tag('Ngừng dùng', 'gray') : ''}` },
         { k: 'DishCategoryId', label: 'Nhóm món', text: r => catName(catOf(r, 'DishCategoryId', 'CategoryId')), sortv: r => catName(catOf(r, 'DishCategoryId', 'CategoryId')), render: r => esc(catName(catOf(r, 'DishCategoryId', 'CategoryId'))) },

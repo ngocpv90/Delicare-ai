@@ -78,3 +78,7 @@ Ngày: 2026-12-10 · Nhánh `feat/DMTC-1-danh-muc` · Mockup đã duyệt: `docs
 ## 5. Chưa làm
 - **Nhân viên (`adm-employee`)** tìm phía máy chủ (`#emQ` → API), chưa tìm không dấu. D-168 ghi Khách hàng / NCC / Nhân viên "bật sau". Muốn làm cần sửa SP (`COLLATE … _AI` không gấp đ → d).
 - Khách hàng / NCC / Nhân viên chưa bật `list2` (thanh lọc thả xuống). Hiện mới có tìm không dấu.
+
+## D-173 / DMTC-2 (10/12/2026) – đầu màn danh sách gọn
+- Màn `genericList` có `list2.tabs` và **không** truyền `headSub` → `APP.header(..., { noSub: true })`: không vẽ dòng phụ dưới tiêu đề (số lượng nằm ở tab + bên phải thanh công cụ; mô tả màn đưa vào nút "?").
+- CSS: `.dl-tabs{margin:0 0 8px}`; `.dc-body .page-heading:has(+ .dl-tabs){margin-bottom:6px}` + ≥ 768 px `align-items:center` (điện thoại giữ xếp dọc căn trái). Áp cho mọi màn áp khuôn sau này; màn không có tab theo khuôn không đổi.
