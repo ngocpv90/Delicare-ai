@@ -37,3 +37,12 @@ Ngày: 2026-12-09 · Nhánh `feat/SCB-2-kitchen-store`
 ## Còn chờ
 - Màn cân tỷ lệ chín + xác nhận kg nhận (điểm D, E) phía bếp: chờ mockup "Bếp hôm nay" (D-164 o) – API `RecordYield` đã có.
 - SCB-2.4 (gộp 2 ô hao hụt ở công thức, nguyên liệu công thức chỉ dạng sơ chế, giá vốn theo chuỗi trừ trả dư) – làm ở bước sau.
+
+## SCB-2.4 – Công thức trỏ dạng sơ chế + giá vốn theo chuỗi (D-161 b, D-163 #17)
+
+| Màn | Thay đổi | API |
+|---|---|---|
+| `menu-recipe` (Thêm nguyên liệu) | Ô chọn dùng `APP.recipeIngredients()` (bỏ mã Đã nấu, bỏ mã thô đã có dạng sơ chế); chọn dạng sơ chế → ẩn ô Hao hụt sơ chế % | `RecipeLine/Insert` – bật sơ chế: mã thô Cần sơ chế / mã Đã nấu → 400 kèm hướng dẫn |
+| `menu-dish-detail` tab Công thức | Tách 2 cột: **Hao hụt chế biến %** (sửa, ghi `ExpectedWasteRate`) · **Hao hụt sơ chế %** (chỉ đọc, từ máy chủ, "đo"); Lượng cần mua theo máy chủ + tên mã thô; lưu không còn ghi cùng số vào `WastePercent` (trước đây hao hụt bị tính 2 lần); dòng mới `WastePercent` trống (= chuẩn nguyên liệu) | `Recipe/CalculateCost` – dòng thêm `priceIngredientId`, `priceIngredientName`, `prepWasteSource` (MEASURED / LINE / INGREDIENT) |
+
+Máy chủ dùng chung `PrepDemandRules` cho MRP / kế hoạch mua (quy về mã thô, tồn sơ chế quy ra thô), nguyên liệu của mẻ + nhu cầu lệnh SX (Prep FULL giữ mã sơ chế, chế độ khác quy về thô), giá vốn công thức. Giá thành mẻ (`CostingRules`) cộng KitchenSupply, trừ KitchenReturn / KitchenLeftover. Script `DB/scripts/SCB24_recipe_to_prepped.sql` (once.order) chuyển dòng công thức sang mã sơ chế đã có.
