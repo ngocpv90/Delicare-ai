@@ -30,5 +30,7 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<Guid>> CreateForm(IngredientCreateFormRequest request);
         /// <summary>SCB-1.2: tạo mã Đã sơ chế cho mọi nguyên liệu Cần sơ chế chưa có (chạy lại = 0).</summary>
         public Task<IResult<int>> CreatePreppedForms();
+        /// <summary>SCB-2.2: lấy / tạo mã dạng (Đã sơ chế / Đã nấu) TRONG transaction của người gọi – không mở transaction riêng. Trả (id, lỗi).</summary>
+        public Task<(Guid Id, string? Error)> EnsureFormAsync(Guid id, string processState);
     }
 }

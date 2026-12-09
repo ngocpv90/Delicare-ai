@@ -339,6 +339,24 @@ namespace AppDelicare.Services.Jobs
         }
     }
 
+    /// <summary>
+    /// SCB-2.2 (D-164 d, g): lô ở kho bảo quản quá hạn giữ → báo 1 lần / lô cho nhóm <c>KitchenStore:AlertGroups</c> (Nhân viên kho bảo quản + bếp) qua bot Vận hành.
+    /// Không tự hủy (hủy đi qua Đề xuất hủy có duyệt); màn Kho bảo quản hôm nay + Việc của tôi hiện quá hạn ngay, job chỉ nhắc. Chạy lại không gửi trùng.
+    /// </summary>
+    public sealed class KitchenHoldAlertJob(IKitchenStoreService kitchenStore) : IScheduledJob
+    {
+        public string Code => "KitchenHoldAlert";
+        public string Name => "Báo hàng quá hạn giữ ở kho bảo quản";
+        public string Description => "Lô kho bảo quản quá hạn giữ (còn tồn) → báo 1 lần cho Nhân viên kho bảo quản và bếp qua bot – đề xuất hủy ở màn Kho bảo quản hôm nay.";
+        public string DefaultAt => "13:30";
+
+        public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)
+        {
+            int sent = await kitchenStore.NotifyOverdueAsync(cancellationToken);
+            return new JobOutcome(JobRunStatus.Succeeded, sent, now.Date, $"{sent} lô quá hạn giữ đã báo");
+        }
+    }
+
     /// <summary>BOT-2.3: câu chữ dùng chung cho bản tin / báo cáo (số liệu từ Dashboard/GetExecutive).</summary>
     public static class BotReports
     {
