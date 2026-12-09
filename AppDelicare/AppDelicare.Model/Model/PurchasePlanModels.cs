@@ -19,6 +19,96 @@ namespace AppDelicare.Model.Model
         public int DueCount { get; set; }
         /// <summary>UI-6.54 (D-149 b): dải lịch tự động hôm nay – 14:00 tính + lập đề nghị · 15:00 gửi NCC · 20:00 khóa đơn · 20:15 tính lại · 20:30 bù thiếu (nhật ký job AnalyticsRefreshLog).</summary>
         public List<PurchasePlanRunStepModel> ListRun { get; set; } = [];
+        /// <summary>KHM-1.1 (D-166 a): đầu màn – tiêu đề nói việc, 3 số dẫn tới việc, 1 dòng mốc giờ.</summary>
+        public PurchasePlanHeadModel Head { get; set; } = new();
+        /// <summary>KHM-1.1 (D-166 b, j): khối NCC × ngày giao (khóa gộp PUR-MERGE-1) – tab "Gửi theo nhà cung cấp".</summary>
+        public List<PurchasePlanSupplierBlockModel> ListSupplierBlock { get; set; } = [];
+    }
+
+    /// <summary>KHM-1.1 (D-166 a): đầu màn Kế hoạch mua.</summary>
+    public class PurchasePlanHeadModel
+    {
+        /// <summary>"Còn N NCC cần gửi · M báo giảm" / "Đã gửi đủ cho các NCC".</summary>
+        public string? Title { get; set; }
+        /// <summary>Số khối Chờ gửi NCC + tiền + số khối có báo giảm (số 1 "Cần gửi NCC").</summary>
+        public int ToSend { get; set; }
+        public decimal ToSendAmount { get; set; }
+        public int Decrease { get; set; }
+        /// <summary>Số khối Chờ duyệt (Trưởng mua hàng).</summary>
+        public int Pending { get; set; }
+        /// <summary>Số khối Đã gửi – NCC chưa xác nhận.</summary>
+        public int Unconfirmed { get; set; }
+        /// <summary>Một dòng mốc giờ: "14:00 đã tính ✓ · 15:00 nhắc gửi: còn 2 NCC · 19:30 tính lần cuối · 20:00 NCC chốt".</summary>
+        public string? MilestoneText { get; set; }
+        public List<PurchasePlanRunStepModel> ListMilestone { get; set; } = [];
+    }
+
+    /// <summary>KHM-1.1: một khối = một NCC × một ngày giao.</summary>
+    public class PurchasePlanSupplierBlockModel
+    {
+        /// <summary>"&lt;SupplierId N&gt;:yyyy-MM-dd" (NCC trống = "none").</summary>
+        public string? Key { get; set; }
+        public Guid? SupplierId { get; set; }
+        public string? SupplierName { get; set; }
+        public DateTime Date { get; set; }
+        /// <summary>PLANNED (Chưa tới hạn) / PENDING (Chờ duyệt) / TO_SEND (Chờ gửi NCC) / SENT (Đã gửi – chờ NCC xác nhận) / CONFIRMED (NCC đã xác nhận).</summary>
+        public string Status { get; set; } = "PLANNED";
+        public string? StatusName { get; set; }
+        /// <summary>Thứ tự hiển thị: báo giảm → chờ gửi (ngày giao sớm trước) → chờ duyệt → đến hạn đặt → đã gửi → chưa tới hạn → đã xác nhận.</summary>
+        public int Order { get; set; }
+        public int ItemCount { get; set; }
+        public decimal Total { get; set; }
+        public List<Guid> ListPurchaseOrderId { get; set; } = [];
+        public List<string> ListPurchaseOrderNumber { get; set; } = [];
+        public List<Guid> ListPurchaseRequestId { get; set; } = [];
+        public List<string> ListPurchaseRequestNumber { get; set; } = [];
+        /// <summary>Đơn mua Đã duyệt chưa gửi (nút Sao chép &amp; gửi) / đơn Đã gửi chưa xác nhận (nút NCC đã xác nhận).</summary>
+        public List<Guid> ListSendId { get; set; } = [];
+        public List<Guid> ListConfirmId { get; set; } = [];
+        public string? Phone { get; set; }
+        public string? Email { get; set; }
+        public string? ContactName { get; set; }
+        /// <summary>Có phần đến hạn / quá hạn đặt chưa lập đề nghị (khối Chưa tới hạn nhưng phải đặt hôm nay).</summary>
+        public bool IsDue { get; set; }
+        /// <summary>Khối có đề nghị bổ sung (lần chạy 19:30 / phần tăng thêm).</summary>
+        public bool IsSupplement { get; set; }
+        /// <summary>Giờ NCC chốt nhận đơn cho ngày giao = 20:00 ngày trước (KD-1.7).</summary>
+        public DateTime? CutoffAt { get; set; }
+        /// <summary>Quá giờ NCC chốt mà khối chưa gửi.</summary>
+        public bool IsOverdue { get; set; }
+        public string? Note { get; set; }
+        /// <summary>Nút chính: decrease / send / confirm / approve / order / null.</summary>
+        public string? PrimaryAction { get; set; }
+        public string? PrimaryText { get; set; }
+        /// <summary>Deep link mở đúng khối: #/scm-requirement?sup=&lt;id&gt;&amp;day=yyyy-MM-dd.</summary>
+        public string? Link { get; set; }
+        public List<AppDelicare.Model.Request.Custom.PurchasePlanDecreaseModel> ListDecrease { get; set; } = [];
+        public List<PurchasePlanBlockLineModel> ListLine { get; set; } = [];
+    }
+
+    /// <summary>KHM-1.1: dòng nguyên liệu trong khối NCC.</summary>
+    public class PurchasePlanBlockLineModel
+    {
+        public Guid IngredientId { get; set; }
+        public string? IngredientName { get; set; }
+        public decimal Quantity { get; set; }
+        public string? UnitName { get; set; }
+        public decimal? UnitPrice { get; set; }
+        public decimal Amount { get; set; }
+        /// <summary>⇄ thay thế · chia % · bổ sung · đã giảm · đề nghị chờ duyệt…</summary>
+        public string? Note { get; set; }
+        public Guid? PurchaseOrderId { get; set; }
+        public Guid? PurchaseOrderLineId { get; set; }
+        public Guid? PurchaseRequestId { get; set; }
+        /// <summary>Phần chia % của NCC này (dòng chia nhiều NCC hiện ở mỗi khối theo phần).</summary>
+        public decimal? SplitPct { get; set; }
+        public bool IsSubstitute { get; set; }
+        public bool IsSupplement { get; set; }
+        public bool IsDecreased { get; set; }
+        /// <summary>Số đề xuất giảm (KD-1.7 s5) – null = không.</summary>
+        public decimal? DecreaseQuantity { get; set; }
+        /// <summary>PO / PR / PLAN – nguồn của dòng.</summary>
+        public string? Kind { get; set; }
     }
 
     /// <summary>UI-6.54: một mốc của dải lịch tự động.</summary>

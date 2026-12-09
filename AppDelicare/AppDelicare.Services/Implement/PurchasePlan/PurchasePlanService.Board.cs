@@ -14,7 +14,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
     /// <summary>UI-6.51 (D-137 h): màn "Kế hoạch mua" – ma trận nguyên liệu × ngày cần hàng + trang chi tiết 5 bước của một ô.</summary>
     public sealed partial class PurchasePlanService
     {
-        private sealed record PoLine(Guid PoId, string? Number, Guid SupplierId, string? Status, string? Note, DateTime Date, Guid IngredientId, decimal Quantity, Guid UnitId, decimal Amount, Guid? PrId);
+        private sealed record PoLine(Guid PoId, string? Number, Guid SupplierId, string? Status, string? Note, DateTime Date, Guid IngredientId, decimal Quantity, Guid UnitId, decimal Amount, Guid? PrId, Guid LineId);
 
         private sealed record PrLine(Guid PrId, string? Number, string? Status, string? Note, DateTime Date, Guid IngredientId, decimal Quantity, Guid UnitId);
 
@@ -51,7 +51,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                              join o in db.PurchaseOrder.AsNoTracking() on l.PurchaseOrderId equals o.Id
                              where !l.IsDeleted && !o.IsDeleted && o.Status != PurchaseOrderStatus.Cancelled && (o.ExpectedDeliveryDate ?? o.ExpectedDate) >= begin && (o.ExpectedDeliveryDate ?? o.ExpectedDate) < end
                              select new PoLine(o.Id, o.PurchaseOrderNumber ?? o.PONo, o.SupplierId, o.Status, o.Note, (o.ExpectedDeliveryDate ?? o.ExpectedDate)!.Value, l.IngredientId, l.Quantity,
-                                 l.UnitId != Guid.Empty ? l.UnitId : l.UomId, l.LineAmount, o.PurchaseRequestId)).ToListAsync();
+                                 l.UnitId != Guid.Empty ? l.UnitId : l.UomId, l.LineAmount, o.PurchaseRequestId, l.Id)).ToListAsync();
             var open = new[] { PurchaseRequestStatus.Draft, PurchaseRequestStatus.PendingApproval, PurchaseRequestStatus.Approved };
             var prs = await (from l in db.PurchaseRequestLine.AsNoTracking()
                              join p in db.PurchaseRequest.AsNoTracking() on l.PurchaseRequestId equals p.Id
@@ -66,6 +66,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
 
         private async Task<PurchasePlanBoardModel?> BuildBoardAsync(PurchasePlanBoardRequest request, bool withKpi)
         {
+            var sink = withKpi ? new List<PlanNeed>() : null;
             var db = unitOfWork.DbContext;
             DateTime today = clock.Today, from = (request.From ?? today).Date, to = from.AddDays((request.Days ?? 7) - 1);
             DateTime hzFrom = from > today ? from : today.AddDays(1);
@@ -161,6 +162,10 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                     foreach (var p in myPos) qPo += await ToBase(p.Quantity, p.UnitId, baseUnit, d);
                     foreach (var p in myPrs) qPr += await ToBase(p.Quantity, p.UnitId, baseUnit, d);
                     decimal shortage = cellHz?.Shortage ?? 0m;
+                    if (sink != null && (myPrs.Count > 0 || shortage > 0))
+                    {
+                        sink.Add(new PlanNeed(id, ing?.Name, item?.UnitName ?? units.GetValueOrDefault(baseUnit), baseUnit, d, qPr, shortage, cellHz?.OrderByDate, stdOf.ContainsKey(id), myPrs));
+                    }
                     cell.Quantity = Math.Round(qPo + qPr + shortage, 2);
                     cell.ListPurchaseOrderId = [.. myPos.Select(p => p.PoId).Distinct()];
                     cell.PurchaseRequestId = myPrs.Select(p => (Guid?)p.PrId).FirstOrDefault() ?? myPos.Select(p => p.PrId).FirstOrDefault(x => x != null);
@@ -250,6 +255,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             {
                 await KpiAsync(board, pos);
                 board.ListRun = await RunStepsAsync();
+                await SupplierBlocksAsync(board, pos, sink!, units, ings.Values.Where(i => !i.IsDeleted).ToDictionary(i => i.Id, i => i.Name), stdOf.Keys.ToHashSet());
             }
             return board;
         }
@@ -266,10 +272,11 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             RunStep[] steps =
             [
                 new("PurchasePlan", _plan.RunTime(0), "Tính nhu cầu 7 ngày & lập đề nghị cho phần đến hạn", true),
-                new("PurchasePlanSend", _plan.SendTime, "Gửi đơn mua đã duyệt cho NCC (Zalo / email)", false),
-                new("LockOrders", "20:00", "Khóa đơn ngày mai", false),
-                new("PurchasePlanEvening", _plan.RunTime(1), "Tính lại theo đơn đã khóa", true),
-                new("Mrp", "20:30", "Bù phần thiếu cho ngày mai", false),
+                new("PurchasePlanSend", _plan.SendTime, "Nhắc gửi đơn mua đã duyệt cho NCC (sao chép & gửi)", false),
+                new("PurchasePlanSupplement", _plan.RunTime(2), "Tính lần cuối trước giờ NCC chốt – bổ sung / báo giảm", true),
+                new("LockOrders", "20:00", "NCC chốt nhận đơn ngày mai · khóa đơn ngày mai", false),
+                new("PurchasePlanEvening", _plan.RunTime(1), "Tính lại theo đơn đã khóa (ngày giao từ ngày kia)", true),
+                new("Mrp", "20:30", "Cảnh báo thiếu nguyên liệu ngày mai", false),
             ];
             var codes = steps.Select(s => s.Code).ToList();
             var logs = (await db.AnalyticsRefreshLog.AsNoTracking().Where(l => !l.IsDeleted && l.JobCode != null && codes.Contains(l.JobCode) && l.StartedAt >= today)
