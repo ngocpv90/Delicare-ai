@@ -13,7 +13,7 @@
 // (chỉ mở rồi đóng – KHÔNG lưu gì). Ở mỗi cỡ: lỗi JS, API 4xx / 5xx, tràn ngang cấp trang, phần tử ra ngoài màn,
 // chữ bị cắt, nút chồng nhau, vùng chạm < 44 px (cảm ứng), ô nhập < 16 px (cảm ứng), chức năng chỉ hiện khi rê chuột,
 // hộp thoại vượt màn, lớp nổi che nút Lưu / Duyệt, hàng tab xuống dòng; quét UI-6.10 (D-88): chữ tiếng Anh / mã kỹ thuật lộ ra màn,
-// hàng thẻ chỉ số sai luật co giãn (≥ 1200). Ảnh chụp chỉ lưu cho (màn, cỡ) có lỗi.
+// hàng thẻ chỉ số sai luật co giãn (≥ 1200). Ảnh chụp chỉ lưu cho (màn, cỡ) có lỗi (--shots-all: lưu mọi lượt).
 // Thoát mã 1 nếu còn lỗi (dùng làm bước kiểm của task FE – D-156 l).
 import '../uat/local-env.mjs';
 import { ROLES, RETAIL, MULTI } from '../uat/roles.mjs';
@@ -38,6 +38,8 @@ const ONLY_SCREENS = arg('--screen', '') ? arg('--screen').split(',').map(s => s
 const PASS = process.env.UAT_PASSWORD;
 if (!PASS) { console.error('Thiếu UAT_PASSWORD (hoặc tools/uat/uat.local.env)'); process.exit(2); }
 const ALL_USERS = [...ROLES.map(r => ({ user: r.user, group: r.group })), { user: RETAIL.user, group: 'RETAIL' }, ...MULTI.map(m => ({ user: m.user, group: m.groups.join('+'), multi: true }))]; // ROLE-MULTI-1.5: tài khoản kiêm nhiệm chỉ đo khi chỉ định --user
+// --user admin: chỉ khi chỉ định rõ + DC_PASS (kiểm nút theo quyền đầy đủ, vd. đầu trang tối đa 3 nút); mật khẩu không in ra.
+if (process.env.DC_PASS) ALL_USERS.push({ user: process.env.DC_USER || 'admin', group: 'ADMIN', multi: true, pass: process.env.DC_PASS });
 const USERS = arg('--user', '') ? ALL_USERS.filter(u => arg('--user').split(',').map(s => s.trim()).includes(u.user)) : ALL_USERS.filter(u => !u.multi);
 
 /** Nhóm ưu tiên D-156 (i): 1 = hiện trường, 2 = quản lý trên máy tính bảng, 3 = còn lại. */
@@ -265,7 +267,7 @@ async function auditVariant(v, s) {
   r.js = [...new Set(events.js)]; r.api = [...new Set(events.api)];
   const n = CHECKS.reduce((a, [k]) => a + ((r[k] || []).length ? 1 : 0), 0);
   let shot = '';
-  if (n) {
+  if (n || flag('--shots-all')) {
     fs.mkdirSync(SHOTS, { recursive: true });
     const f = `${v.slug}-${s.w}.png`;
     const p = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
@@ -286,7 +288,7 @@ try {
     await send('Page.navigate', { url: FE + '/?r=' + Date.now() }); await sleep(3000);
     const retail = u.group === 'RETAIL';
     // RESP-1.6: khách lẻ (D-146 f) đăng nhập bằng SĐT ở cổng khách lẻ (#/tai-khoan/dang-nhap), không qua Authentication/Login nội bộ
-    const ok = retail ? await retailLogin() : await js(`(localStorage.clear(),sessionStorage.clear(),fetch('/api/Authentication/Login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userName:${JSON.stringify(u.user)},passWord:${JSON.stringify(PASS)}})}).then(r=>r.json()).then(x=>{if(!x.data||!x.data.token)return false;localStorage.setItem('authen',JSON.stringify({...x.data,expireTime:Date.now()+x.data.expireTime*1000}));return true}))`);
+    const ok = retail ? await retailLogin() : await js(`(localStorage.clear(),sessionStorage.clear(),fetch('/api/Authentication/Login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userName:${JSON.stringify(u.user)},passWord:${JSON.stringify(u.pass || PASS)}})}).then(r=>r.json()).then(x=>{if(!x.data||!x.data.token)return false;localStorage.setItem('authen',JSON.stringify({...x.data,expireTime:Date.now()+x.data.expireTime*1000}));return true}))`);
     // tab cảm ứng còn giữ trạng thái (Store, khung trợ lý…) của tài khoản trước trong bộ nhớ → nạp trắng lại trước khi quét tài khoản mới
     if (PAGES.t && curMode !== 't') { const keep = ws; ws = PAGES.t; await send('Page.navigate', { url: 'about:blank' }); await sleep(300); ws = keep; }
     if (!ok) { console.log(`${u.user}: đăng nhập không được – bỏ qua`); results.push({ user: u.user, id: '(đăng nhập)', name: 'Đăng nhập', variant: '', size: '', js: ['đăng nhập không được'], group: 3 }); continue; }
