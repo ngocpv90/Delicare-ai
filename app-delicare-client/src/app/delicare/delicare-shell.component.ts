@@ -129,7 +129,7 @@ export class DelicareShellComponent implements AfterViewInit, OnDestroy {
     this.preloadScripts();
     const stored = this.auth.userValue;
     const current = firstValueFrom(this.http.get<any>(`${URL_API}User/GetCurrent`))
-      .then((res) => (Array.isArray(res?.data?.listMenu) && stored ? { ...stored, listMenu: res.data.listMenu, isAdmin: res.data.user?.isAdmin ?? stored.isAdmin, mustChangePassword: res.data.mustChangePassword ?? stored.mustChangePassword } : stored))
+      .then((res) => (Array.isArray(res?.data?.listMenu) && stored ? { ...stored, listMenu: res.data.listMenu, isAdmin: res.data.user?.isAdmin ?? stored.isAdmin, mustChangePassword: res.data.mustChangePassword ?? stored.mustChangePassword, homeScreen: res.data.homeScreen ?? (stored as any).homeScreen ?? null } : stored))
       .catch(() => stored);
     const owner = String(stored?.userId || stored?.id || stored?.userName || '');
     const cache = openTableCache(owner, assetVersion() || 'dev');

@@ -46,7 +46,8 @@
   APP.go = id => { location.hash = APP.href(id); };
   // FIX-1.5: trang chủ theo quyền – không xem được Bảng điều hành → Việc của tôi.
   // KHO-2.2 (D-164 c): không có Bảng điều hành mà vào được Kho hôm nay (Nhân viên kho) → trang đầu = Kho hôm nay.
-  APP.home = () => (Store.perm('dash-exec').access !== false ? 'dash-exec' : Store.perm('scm-today').access === true ? 'scm-today' : 'hr-my');
+  // ROLE-MULTI-1.4 (D-163 l): người kiêm nhiệm – trang đầu theo Vai trò chính (User.PrimaryGroupId → homeScreen máy chủ tính), còn quyền mới dùng.
+  APP.home = () => { const hs = ((window.DC_HOST || {}).user || {}).homeScreen; if (hs && FN[hs] && Store.perm(hs).access !== false) return hs; return Store.perm('dash-exec').access !== false ? 'dash-exec' : Store.perm('scm-today').access === true ? 'scm-today' : 'hr-my'; };
   // ---------- Sidebar ----------
   function buildNav() {
     const nav = document.getElementById('navGroups');
