@@ -13,6 +13,8 @@
   const grossQty = l => afterPrep(l) / (1 - pct(prepPct(l)) / 100);
   const canCost = () => !Store.isLive || (Store.perm('menu-recipe').access !== false && Store.perm('scm-supplier-material').access !== false);
   const recipeCost = rid => U.sum(Store.by('RecipeLine', 'RecipeId', rid), l => grossQty(l) * ingPrice((rootOf(l) || {}).Id || l.IngredientId) / 100);
+  // DMTC-1.2 (D-168 c): dùng chung cho danh sách Món ăn (CP NVL / suất, tab Thiếu giá NCC) – cùng cách tính, cùng điều kiện quyền giá.
+  APP.canCost = canCost; APP.recipeCost = recipeCost; APP.lineHasPrice = l => ingPrice((rootOf(l) || {}).Id || l.IngredientId) > 0;
   // ---------- Chế độ API: số liệu do server tính (giá vốn công thức, danh sách + lịch thực đơn) ----------
   // Lưu tạm theo khóa; bảng liên quan tải lại từ server (sau khi ghi) thì bỏ để hỏi lại.
   const live = { ver: {}, list: null, cal: {} };
@@ -103,7 +105,7 @@
     const ings = APP.recipeIngredients(), lines = Store.by('RecipeLine', 'RecipeId', rid);
     const pick = v => { const code = String(v || '').split(' · ').pop(); return ings.find(i => i.Code === code) || ings.find(i => (i.Name || '').toLowerCase() === String(v || '').trim().toLowerCase()); };
     UI.modal({ title: 'Thêm nguyên liệu vào công thức', size: 'sm',
-      body: `<div class="field"><label>Nguyên liệu <span class="req">*</span></label><input class="input" id="alIng" list="alList" placeholder="Gõ tên hoặc mã nguyên liệu" autocomplete="off"><datalist id="alList">${ings.map(i => `<option value="${esc((i.Name || '') + ' · ' + (i.Code || ''))}">`).join('')}</datalist></div>
+      body: `<div class="field"><label>Nguyên liệu <span class="req">*</span></label><input class="input" id="alIng" placeholder="Gõ tên hoặc mã nguyên liệu (không cần dấu)" autocomplete="off"></div>
         <div class="form-grid"><div class="field"><label>Định lượng tinh /100 suất <span class="req">*</span></label><input class="input" id="alQ" type="number" step="any" min="0"></div>
         <div class="field"><label>Đơn vị tính</label><input class="input" id="alU" readonly placeholder="(theo nguyên liệu)"></div>
         <div class="field" id="alWf"><label>Hao hụt sơ chế % <small class="muted">(nhặt, gọt, rửa)</small></label><input class="input" id="alW" type="number" step="any" min="0" max="99" placeholder="(theo nguyên liệu)"></div>
@@ -111,6 +113,8 @@
       foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="alOk">Thêm</button>',
       onMount: (m, close) => {
         const g = s => m.querySelector(s);
+        // DMTC-1 (D-168): gợi ý tìm không dấu thay datalist – chọn vẫn ghi "Tên · Mã" như trước.
+        UI.suggest(g('#alIng'), ings.map(i => ({ value: (i.Name || '') + ' · ' + (i.Code || ''), text: i.Name || '', sub: i.Code || '' })));
         g('#alIng').onchange = () => { const i = pick(g('#alIng').value); g('#alU').value = i ? Store.label('UnitMeasure', i.BaseUnitId || i.BaseUomId) : ''; g('#alW').placeholder = i && i.StandardWastePercent != null ? 'theo nguyên liệu: ' + U.num(i.StandardWastePercent) + '%' : '(theo nguyên liệu)';
           // SCB-2.4: dạng sơ chế – hao hụt sơ chế lấy theo số cân phiếu sơ chế, không nhập ở công thức.
           g('#alWf').style.display = isPrepped(i) ? 'none' : ''; if (isPrepped(i)) g('#alW').value = ''; };
@@ -632,7 +636,7 @@
           return `<tr data-rl="${esc(l.Id)}"><td><b>${esc(Store.label('Ingredient', l.IngredientId))}</b>${draft && +l.Quantity > 0 ? ` <a href="javascript:void 0" class="small" data-addsub="${esc(l.Id)}">+ Thêm nguyên liệu thay thế</a>` : ''}</td>
           <td class="num">${draft ? `<input type="number" min="0" step="any" class="input rv-q" data-q value="${l.Quantity ?? ''}">` : U.num(l.Quantity, 3)}</td><td>${esc(Store.label('UnitMeasure', l.UnitId || l.UomId) || '')}</td>
           <td class="num">${draft ? `<input type="number" min="0" max="99" step="any" class="input rv-q" data-w value="${w}">` : U.num(w, 1)}</td><td class="num" data-prep>${U.num(pct(prepPct(l)), 1)}</td><td class="num" data-gross>${U.num(gross, 3)}</td><td class="num" data-price>…</td><td class="num" data-amt>…</td>${draft ? `<td><button class="btn xs danger" data-del title="Xóa dòng">✕</button></td>` : ''}</tr>`; }).join('')}
-        ${draft ? `<tr><td colspan="9"><input class="input" id="rvAdd" list="rvIngList" placeholder="+ Gõ tên nguyên liệu để thêm" style="max-width:360px"><datalist id="rvIngList">${APP.recipeIngredients().slice(0, 1500).map(i => `<option value="${esc((i.Name || '') + ' · ' + (i.Code || ''))}">`).join('')}</datalist>${Store.perm('scm-ingredient').add !== false && Store.perm('scm-ingredient').access !== false ? ' <a href="javascript:void 0" class="small" id="rvIngNew">+ Tạo nguyên liệu mới</a>' : ''}</td></tr>` : ''}</tbody></table></div>
+        ${draft ? `<tr><td colspan="9"><input class="input" id="rvAdd" placeholder="+ Gõ tên nguyên liệu để thêm (không cần dấu)" style="max-width:360px" autocomplete="off">${Store.perm('scm-ingredient').add !== false && Store.perm('scm-ingredient').access !== false ? ' <a href="javascript:void 0" class="small" id="rvIngNew">+ Tạo nguyên liệu mới</a>' : ''}</td></tr>` : ''}</tbody></table></div>
         <div class="kpis compact mt" id="rvKpi"></div><div class="small mt" id="rvCheck"></div>`;
       box.querySelector('#rvSel').onchange = e => { st.ver = e.target.value; draw(); };
       box.querySelectorAll('[data-go]').forEach(a => a.onclick = () => APP.go(a.dataset.go));
@@ -676,6 +680,7 @@
         });
         box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const id = b.closest('[data-rl]').dataset.rl; UI.confirm('Xóa nguyên liệu này khỏi công thức?', () => Store.act('RecipeLine/Delete?id=' + encodeURIComponent(id), { method: 'DELETE', tables: ['RecipeLine'] }).then(x => { if (x.ok) draw(); }), { danger: true, ok: 'Xóa' }); });
         const add = box.querySelector('#rvAdd');
+        UI.suggest(add, () => APP.recipeIngredients().map(i => ({ value: (i.Name || '') + ' · ' + (i.Code || ''), text: i.Name || '', sub: i.Code || '' })));
         add.onchange = () => {
           const v = add.value.trim(), code = v.split(' · ').pop();
           const ing = Store.rows('Ingredient').find(i => i.Code === code) || Store.rows('Ingredient').find(i => (i.Name || '').toLowerCase() === v.toLowerCase());
