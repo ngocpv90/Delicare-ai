@@ -553,6 +553,9 @@ namespace AppDelicare.Services.Implement
             var lines = await _unitOfWork.RecipeLineRepository.GetAll().AsNoTracking().Where(l => l.RecipeId == recipeId && !l.IsDeleted)
                 .OrderBy(l => l.SortOrder).ThenBy(l => l.SequenceNo).ToListAsync();
             var ingredientIds = lines.Select(l => l.IngredientId).Distinct().ToList();
+            // SCB-2.4 (D-161 b): giá vốn theo chuỗi thô → sơ chế – dòng trỏ mã sơ chế lấy giá NCC của mã gốc trên lượng thô tương đương (hao hụt sơ chế đo).
+            var prepForms = await PrepDemandRules.LoadAsync(_unitOfWork.DbContext, ingredientIds, _rules, day);
+            ingredientIds = [.. ingredientIds.Concat(prepForms.Values.Select(p => p.RootId)).Distinct()];
             var ingredientInfo = await _unitOfWork.IngredientRepository.GetAll().AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).Select(i => new { i.Id, i.Name, i.StandardWastePercent }).ToDictionaryAsync(i => i.Id);
             var names = ingredientInfo.ToDictionary(i => i.Key, i => i.Value.Name);
             var prices = await _unitOfWork.SupplierMaterialRepository.GetAll().AsNoTracking()
@@ -563,11 +566,19 @@ namespace AppDelicare.Services.Implement
             foreach (var l in lines)
             {
                 // BIZ-1.1: giá vốn tính trên LƯỢNG MUA (trước sơ chế) – hao hụt 2 tầng như MRP.
-                decimal? prepPct = l.WastePercent ?? ingredientInfo.GetValueOrDefault(l.IngredientId)?.StandardWastePercent;
+                var form = prepForms.GetValueOrDefault(l.IngredientId);
+                decimal? prepPct = form != null ? PrepDemandRules.LossPct(form, l.WastePercent) : l.WastePercent ?? ingredientInfo.GetValueOrDefault(l.IngredientId)?.StandardWastePercent;
+                var (priceId, gross) = PrepDemandRules.Need(l.IngredientId, l.Quantity, l.WastePercent, l.ExpectedWasteRate, null, prepForms, rollToRoot: true);
+                if (form == null)
+                {
+                    gross = WasteRules.Gross(l.Quantity, prepPct, l.ExpectedWasteRate);
+                }
                 var item = new RecipeLineCostModel { LineId = l.Id, IngredientId = l.IngredientId, IngredientName = names.GetValueOrDefault(l.IngredientId), Quantity = l.Quantity, UnitId = l.UnitId,
                     PrepWastePercent = prepPct, CookWastePercent = l.ExpectedWasteRate,
-                    QuantityAfterPrep = Math.Round(WasteRules.AfterPrep(l.Quantity, l.ExpectedWasteRate), 4), GrossQuantity = Math.Round(WasteRules.Gross(l.Quantity, prepPct, l.ExpectedWasteRate), 4) };
-                var price = prices.FirstOrDefault(p => p.IngredientId == l.IngredientId);
+                    QuantityAfterPrep = Math.Round(WasteRules.AfterPrep(l.Quantity, l.ExpectedWasteRate), 4), GrossQuantity = Math.Round(gross, 4),
+                    PriceIngredientId = form != null ? priceId : null, PriceIngredientName = form != null ? names.GetValueOrDefault(priceId) : null,
+                    PrepWasteSource = form == null ? null : form.MeasuredLossPct != null ? "MEASURED" : l.WastePercent != null ? "LINE" : "INGREDIENT" };
+                var price = prices.FirstOrDefault(p => p.IngredientId == priceId);
                 if (price?.UnitPrice is not { } unitPrice)
                 {
                     item.Warning = "Chưa có giá NCC ưu tiên đang hiệu lực.";
@@ -576,7 +587,7 @@ namespace AppDelicare.Services.Implement
                 {
                     item.UnitPrice = unitPrice;
                     item.PriceUnitId = price.PurchaseUomId ?? l.UnitId;
-                    decimal? qty = await _uomConversionService.ConvertAsync(WasteRules.Gross(l.Quantity, prepPct, l.ExpectedWasteRate), l.UnitId, item.PriceUnitId.Value, day);
+                    decimal? qty = await _uomConversionService.ConvertAsync(gross, l.UnitId, item.PriceUnitId.Value, day);
                     if (qty == null)
                     {
                         item.Warning = "Thiếu quy đổi đơn vị giữa định lượng và đơn vị giá NCC.";

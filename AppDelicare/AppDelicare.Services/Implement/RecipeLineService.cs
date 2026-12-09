@@ -5,18 +5,21 @@ using AppDelicare.Data.Interface;
 using AppDelicare.Data.Repositories;
 using AppDelicare.Model.Entity;
 using AppDelicare.Model.Helper;
+using AppDelicare.Model.Option;
 using AppDelicare.Model.Request;
 using AppDelicare.Model.SearchRequest;
 using AppDelicare.Model.ViewModels;
 using AppDelicare.Services.Interface;
+using Microsoft.Extensions.Options;
 using Serilog;
 using System.Net;
 
 namespace AppDelicare.Services.Implement
 {
     public class RecipeLineService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
-        , IAuditChangeService auditChangeService, IUomConversionService uomConversion) : IRecipeLineService
+        , IAuditChangeService auditChangeService, IUomConversionService uomConversion, IOptions<BusinessRulesOptions> rules) : IRecipeLineService
     {
+        private readonly BusinessRulesOptions _rules = rules.Value;
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IDapperRepository _dapperRepository = dapperRepository;
         private readonly IMapper _mapper = mapper;
@@ -284,9 +287,20 @@ namespace AppDelicare.Services.Implement
             {
                 return ConstantHelper.Message.WastePercentRange;
             }
-            if (!await _unitOfWork.IngredientRepository.GetAll().AnyAsync(i => i.Id == request.IngredientId && !i.IsDeleted))
+            var ing = await _unitOfWork.IngredientRepository.GetAll().AsNoTracking().Where(i => i.Id == request.IngredientId && !i.IsDeleted)
+                .Select(i => new { i.Name, i.ProcessState, i.RequiresPrep }).FirstOrDefaultAsync();
+            if (ing == null)
             {
                 return string.Format(ConstantHelper.Message.NotExist, "Nguyên liệu");
+            }
+            // SCB-2.4 (D-161 b, D-163 #17): bật sơ chế → dòng công thức trỏ dạng Đã sơ chế; không dùng mã Đã nấu (thành phẩm dư) hay mã thô cần sơ chế.
+            if (ing.ProcessState == IngredientService.ProcessStates.Cooked)
+            {
+                return string.Format(ConstantHelper.Message.RecipeLineCookedForm, ing.Name);
+            }
+            if (_rules.Prep.Enabled && ing.RequiresPrep && ing.ProcessState != IngredientService.ProcessStates.Prepped)
+            {
+                return string.Format(ConstantHelper.Message.RecipeLineNeedPreppedForm, ing.Name);
             }
             if (!await _unitOfWork.UnitMeasureRepository.GetAll().AnyAsync(u => u.Id == request.UnitId && !u.IsDeleted))
             {

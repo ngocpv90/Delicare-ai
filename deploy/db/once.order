@@ -25,3 +25,4 @@ DB/scripts/AI26_rename_vivi.sql                   # AI-26.1 (D-153 a): đổi t�
 DB/scripts/RPT3_kpi_snapshot_dedupe.sql           # RPT-3.2 (D-155 i): dọn dòng trùng KpiMonthlySnapshot PL_AMIS_* / PL_EST_* (giữ dòng mới nhất, xóa mềm còn lại) – hội tụ, chạy lại 0
 DB/scripts/ORGLOC1_workstation_kind.sql           # ORG-LOC-1.1 (D-159 f, GAP-HR-ATTLOC): trạm có tọa độ / đã in lại QR → WorkstationKind ATTENDANCE (Điểm chấm công)
 DB/scripts/SCB1_requires_prep.sql                 # SCB-1.2 (D-161 a, GAP-SCB-02): đánh dấu ban đầu Cần sơ chế (RequiresPrep) cho nguyên liệu thô nhóm thịt / gia cầm / hải sản / rau – không tạo mã sơ chế (chỉ khi bật Prep:Mode)
+DB/scripts/SCB24_recipe_to_prepped.sql             # SCB-2.4 (D-161 b): chuyển dòng công thức (chưa Obsolete) trỏ mã thô cần sơ chế sang mã sơ chế đã có + ảnh chụp công thức khóa – không đổi định lượng; tạo thêm mã sơ chế thì chạy lại tay

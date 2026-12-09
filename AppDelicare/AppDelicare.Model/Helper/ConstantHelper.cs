@@ -1077,6 +1077,8 @@
             public static readonly string KitchenStoreSuppliedIssueCut = " · đã trừ {0} dòng phiếu xuất của Kho";
             public static readonly string KitchenYieldInvalid = "Số cân không hợp lệ: kg sơ chế vào phải > 0, kg sau nấu ≥ 0";
             public static readonly string KitchenYieldRecorded = "Đã ghi tỷ lệ chín {0} nguyên liệu cho mẻ {1}";
+            public static readonly string RecipeLineCookedForm = "\"{0}\" là thành phẩm đã nấu (hàng dư) – không dùng làm nguyên liệu công thức. Chọn dạng sơ chế hoặc nguyên liệu gốc";
+            public static readonly string RecipeLineNeedPreppedForm = "\"{0}\" cần sơ chế – chọn dạng \"{0} (sơ chế)\" (chưa có thì bấm \"Tạo mã sơ chế\" ở màn Nguyên liệu)";
 
             // BE2.4 – kho & sản xuất mở rộng
             public static readonly string ReservationUnitMissing = "Lệnh {0}: thiếu quy đổi đơn vị {2} → {3} cho {1} – chưa giữ chỗ nguyên liệu này";

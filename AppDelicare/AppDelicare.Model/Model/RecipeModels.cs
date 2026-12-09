@@ -43,5 +43,9 @@ namespace AppDelicare.Model.Model
         public Guid? PriceUnitId { get; set; }
         public decimal? Amount { get; set; }
         public string? Warning { get; set; }
+        /// <summary>SCB-2.4 (D-161 b): dòng trỏ mã sơ chế → giá theo mã gốc (thô), lượng mua = lượng sơ chế ÷ (1 − hao hụt sơ chế); nguồn %: "MEASURED" (đo) / "LINE" (dòng) / "INGREDIENT" (chuẩn mã gốc).</summary>
+        public Guid? PriceIngredientId { get; set; }
+        public string? PriceIngredientName { get; set; }
+        public string? PrepWasteSource { get; set; }
     }
 }
