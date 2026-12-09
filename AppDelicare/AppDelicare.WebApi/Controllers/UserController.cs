@@ -265,6 +265,21 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>ROLE-MULTI-1.3 (D-163 k): tài khoản đang có cặp vai trò xung đột (bộ lọc màn Tài khoản) – quyền Xem adm-user.</summary>
+        [HttpGet("GetRoleConflicts")]
+        public async Task<IActionResult> GetRoleConflicts()
+        {
+            try
+            {
+                return Ok(await _service.GetRoleConflicts());
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetRoleConflicts: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>T45R: tài khoản đang đăng nhập + menu theo quyền hiệu lực (gọi sau đăng nhập / khi tải lại trang). Chỉ cần đăng nhập.</summary>
         [HttpGet("GetCurrent")]
         public async Task<IActionResult> GetCurrent()
