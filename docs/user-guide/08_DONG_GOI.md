@@ -33,6 +33,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | — |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | S | — |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | — |
+| Quản lý Kho › Kho bảo quản hôm nay | `scm-kstore` | X | — |
 | Quản lý Kho › Sơ chế hôm nay | `scm-prep` | S (In) | — |
 | Quản lý Kho › Xuất kho | `scm-issue` | X | — |
 | Quản lý Kho › Tồn kho | `scm-inv-balance` | X | — |

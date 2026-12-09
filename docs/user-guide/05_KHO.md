@@ -43,6 +43,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Mua hàng › Đề nghị mua hàng | `scm-pr` | — | — | S (IX) |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X | X | Q |
 | Quản lý Kho › Kho hôm nay | `scm-today` | X | — | X |
+| Quản lý Kho › Kho bảo quản hôm nay | `scm-kstore` | — | S | X |
 | Quản lý Kho › Chờ in tem | `scm-label` | X (In) | X (In) | X (In) |
 | Quản lý Kho › Nhận hàng | `scm-gr` | S (IX) | — | S (IX) |
 | Quản lý Kho › Sơ chế hôm nay | `scm-prep` | S (In) | — | S (In) |
@@ -328,3 +329,27 @@ Hàng hỏng, dập nát, hết hạn, nhiễm côn trùng… **không tự tr�
 4. **Hủy thật:** duyệt xong, đề xuất chuyển **Chờ hủy** → thẻ việc **Xác nhận hủy** ở Kho hôm nay / Việc của tôi (hoặc nút **Hủy hàng** ở Tồn kho, tab *Chờ hủy*). Đổ bỏ hàng rồi bấm **Xác nhận hủy** → máy chủ ghi sổ hủy, trừ tồn ngay, kiểm lại tồn lúc xác nhận.
 - Mỗi đề xuất chỉ hủy một lần; tab **Tất cả (90 ngày)** xem lại đề xuất đã hủy / từ chối / rút kèm số chứng từ sổ kho.
 - Hủy ở kho bảo quản của bếp: cùng luồng; nhắc Bếp trưởng và trừ khỏi danh sách xuất ca làm ở SCB-2.
+
+## 15. Kho bảo quản hôm nay (SCB-2.2 / 2.3, D-161 d, e; D-164 d, e, f) – `scm-kstore`
+Trang đầu của **Nhân viên kho bảo quản** (kho đặt tại bếp giữ hàng dư, đồ sơ chế, thành phẩm đã nấu). Bếp và Trưởng mua hàng & kho chỉ xem. Có nhiều kho bảo quản thì chọn kho ở góc phải.
+- **Đầu màn:** số lô **quá hạn giữ** (đỏ), **sắp hết hạn** (dưới *KitchenStore:SoonHours* giờ, mặc định 4), **Chờ in tem**. Bấm hai ô đầu để mở chặng Hạn giữ.
+- **Chuỗi 4 chặng** (số xong / tổng): **Nhận dư** (bếp nộp lại cuối ca) · **Cấp cho mẻ** (dùng hàng dư trước) · **Hạn giữ** (sắp hết / quá hạn) · **Cuối ngày** (kiểm kê kho bảo quản). Bấm chặng để xem việc cả ngày của chặng.
+- **Việc cần làm bây giờ:** cùng danh sách với Việc của tôi (nguồn Kho bảo quản).
+
+**Nhận dư (cuối ca):**
+1. Chặng **Nhận dư** → ca (vd *Ca sáng*) → **Nhận dư**. Hộp liệt kê từng **mẻ đã nấu xong hôm nay** của ca, mỗi mẻ có các nguyên liệu Kho đã xuất (kèm số đã xuất, lô) và – khi bản cài bật nhận thành phẩm dư – dòng **thành phẩm đã nấu**.
+2. Cân và nhập số **kg** còn dư. Hàng **nguyên bao chưa mở** → tích *Nguyên bao chưa mở*: giữ nguyên lô gốc và hạn gốc. Hàng **đã mở / thành phẩm** → máy chủ lập **lô mới** (số lô có chữ *BQ*), hạn giữ = giờ nhận + **Giờ giữ tối đa ở kho bảo quản** của nguyên liệu (không có thì 24 giờ), không quá hạn lô gốc. Lô mới vào **Chờ in tem**.
+3. **Nhận dư** → ghi sổ kho bảo quản (trả dư / nhập thành phẩm dư theo mẻ). **Mẻ không nhập số nào = không có dư** (hệ thống hỏi xác nhận rồi ghi luôn) – không phải bấm từng mẻ.
+- Thành phẩm dư nhận theo mã **… (đã nấu)** của nguyên liệu (tự tạo nếu chưa có). Giá vốn = giá xuất trung bình của nguyên liệu cho lệnh ÷ **hệ số chín**.
+
+**Cấp cho mẻ (trước khi nấu):**
+1. Chặng **Cấp cho mẻ** liệt kê mẻ **kế hoạch hôm nay / ngày mai** mà kho bảo quản đang giữ đúng nguyên liệu mẻ cần (cùng mã) hoặc **thành phẩm cùng mã gốc**.
+2. **Cấp cho mẻ** → số cấp **điền sẵn** theo lô hạn giữ sớm nhất; thành phẩm quy đổi theo **hệ số chín** (vd hệ số 0,8: 2,4 kg thành phẩm thay 3 kg sơ chế). Chỉ sửa ngoại lệ → **Cấp cho mẻ**.
+3. Máy chủ ghi sổ xuất kho bảo quản cho mẻ. Khi bản cài bật kho bảo quản (*KitchenStore:Enabled*), số cấp được **trừ khỏi phiếu xuất Nháp của Kho** cho mẻ đó (dòng về 0 thì bỏ) – Kho xuất ít đi tương ứng.
+- **Lô quá hạn giữ không cấp được** – hệ thống báo và nhắc đề xuất hủy.
+
+**Hạn giữ / hủy:** chặng **Hạn giữ** và bảng **Đang giữ** (Mặt hàng · Loại · Còn · Hạn giữ) – nhãn đỏ *Quá hạn giữ*, cam *Còn … giờ*, xám *Nguyên bao · hạn lô*. Lô quá hạn → **Đề xuất hủy** (cùng luồng mục 14: duyệt → Chờ hủy → **Xác nhận hủy**). Lô đã gửi đề xuất hiện *Chờ duyệt hủy*.
+
+**Cuối ngày:** chặng **Cuối ngày** → **Bắt đầu kiểm** → lập phiếu kiểm kê ngày cho mọi mặt hàng đang giữ rồi mở màn **Kiểm kê** để nhập số đếm (như mục 4.9).
+
+**Tỷ lệ chín (bếp cân khi kết thúc mẻ):** số kg sơ chế đưa vào và kg sau nấu ghi theo mẻ (API `KitchenStore/RecordYield`, quyền Sửa Mẻ sản xuất). Hệ số chín = tổng kg sau nấu ÷ tổng kg sơ chế trong *Waste:AvgDays* ngày (mặc định 30); chưa có số cân thì dùng *KitchenStore:DefaultYieldRatio* (mặc định 1). Màn cân của bếp làm cùng mockup "Bếp hôm nay" (D-164 o).

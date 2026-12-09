@@ -41,6 +41,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Mua hàng › Đề nghị mua hàng | `scm-pr` | S (IX) | S (IX) |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | Q | Q |
 | Quản lý Kho › Kho hôm nay | `scm-today` | — | X |
+| Quản lý Kho › Kho bảo quản hôm nay | `scm-kstore` | — | X |
 | Quản lý Kho › Chờ in tem | `scm-label` | — | X (In) |
 | Quản lý Kho › Nhận hàng | `scm-gr` | X | S (IX) |
 | Quản lý Kho › Sơ chế hôm nay | `scm-prep` | X | S (In) |
