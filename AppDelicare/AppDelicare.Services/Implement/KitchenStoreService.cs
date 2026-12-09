@@ -716,7 +716,10 @@ namespace AppDelicare.Services.Implement
             var db = unitOfWork.DbContext;
             Guid? issued = await (from i in db.MaterialIssue.AsNoTracking()
                                   join ln in db.MaterialIssueLine.AsNoTracking() on i.Id equals ln.MaterialIssueId
+                                  join w in db.Warehouse.AsNoTracking() on i.WarehouseId equals w.Id
+                                  // KHO-2.6: chỉ nhận kho đã xuất là Kho (không phải kho bảo quản) – dữ liệu xuất từ kho loại KITCHEN → dùng kho Kho mặc định.
                                   where i.ProductionOrderId == productionOrderId && !i.IsDeleted && !ln.IsDeleted && (ln.MaterialLotId ?? ln.LotId) == lotId && i.WarehouseId != kitchenId
+                                        && !w.IsDeleted && (w.WarehouseType == null || w.WarehouseType != WarehouseTodayService.KitchenStoreType)
                                   orderby i.CreatedDate descending
                                   select (Guid?)i.WarehouseId).FirstOrDefaultAsync();
             if (issued != null)
