@@ -2036,7 +2036,10 @@ textarea.vc-int{font-style:italic;color:#5E6853}
 }
 
 /* ===== DMTC-1.1 (D-168 b) – khung danh sách gọn (UI.table cfg.list2): thanh công cụ một hàng, lọc thả xuống, thẻ lọc, tab lọc nhanh, phân trang 50 ===== */
-.dl-tabs{margin:2px 0 12px}
+.dl-tabs{margin:0 0 8px}
+/* D-173 b: màn danh sách gọn có tab – tiêu đề sát tab (6px), căn giữa dọc với nút; màn khác giữ nguyên */
+.dc-body .page-heading:has(+ .dl-tabs){margin-bottom:6px}
+@media(min-width:768px){.dc-body .page-heading:has(+ .dl-tabs){align-items:center}}
 .dl-tabs .tab{display:inline-flex;align-items:center;gap:8px;font-size:14px;padding:10px 14px;min-height:44px}
 .dl-tabs .tab .dl-c{font-size:12px;font-weight:600;padding:1px 7px;border-radius:10px;background:var(--green-soft);color:var(--green-dark)}
 .dl-tabs .tab .dl-c.w{background:#FFF4E5;color:#B45309}
