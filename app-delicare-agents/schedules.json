@@ -194,6 +194,23 @@
       "replacedBy": "Tin lõi kế hoạch mua 14:00 (tới hạn chưa có đơn / gửi NCC lỗi)"
     },
     {
+      "id": "proc-cutoff",
+      "agent": "PROC",
+      "cron": "35 19 * * *",
+      "at": "19:35",
+      "title": "Rà sau lần bổ sung 19:30: đơn giao ngày mai chưa gửi NCC, dòng đã gửi cần báo giảm – nhắc Mua hàng xong trước giờ chốt 20:00",
+      "tools": [
+        "ke_hoach_mua",
+        "gui_canh_bao"
+      ],
+      "coreJob": "PurchasePlanSupplement",
+      "wave": 2,
+      "enabled": true,
+      "mode": "template",
+      "templateJob": "PurchasePlanSupplement",
+      "replacedBy": "Tin lõi 19:30 (gửi bổ sung trước 20:00 / báo NCC giảm) + thẻ Việc của tôi"
+    },
+    {
       "id": "qa-food-safety",
       "agent": "QA",
       "cron": "*/5 * * * *",
