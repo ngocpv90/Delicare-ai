@@ -53,6 +53,8 @@
     // Mở thẳng một tab (vd. "Lưu và mở công thức" – UI-6.17): APP._wantTab = nhãn tab, dùng 1 lần.
     const want = APP._wantTab && Date.now() - (APP._wantTabAt || 0) < 15000 ? APP._wantTab : null, wi = want ? list.findIndex(t => t.label === want) : -1;
     show(wi >= 0 ? wi : 0);
+    // DMTC-1.4: mở tab theo nhãn (nút trong khung cảnh báo).
+    return { open: label => { const i = list.findIndex(t => t.label === label); if (i >= 0) show(i); return i >= 0; } };
   };
   // Menu ⋯ của phần đầu: đóng khi bấm ra ngoài.
   /* UI-2R fix (D-80 d – mô phỏng detail-head-compact-mockup.html bản ②): dòng tên của phần đầu 3 màn 360 (không tự bọc .card – màn bọc chung với hàng chỉ số).

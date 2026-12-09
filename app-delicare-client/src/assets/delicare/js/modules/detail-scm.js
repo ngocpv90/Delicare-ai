@@ -331,57 +331,109 @@
   });
 
   // ================= Nguyên liệu (khuôn hồ sơ) =================
+  // DMTC-1.4 (D-168, mockup danh-muc-tra-cuu bản 2): cột trái 1/3 = Thông tin chung + Chỉ số; phải 2/3 = tab Giá nhà cung cấp (rẻ → đắt, thanh so sánh)
+  // · Dùng trong món · Tồn kho · Dạng & sơ chế · tab chuẩn. ‹ n/N › theo danh sách vừa lọc. Không thêm API: "Dùng trong món" tính ở trình duyệt từ Recipe / RecipeLine.
+  const storageVi = g => g.storageType && (UI.statusVi('Ingredient', 'StorageType', g.storageType) || g.storageType);
+  const effPrices = o => (o.listSupplierPrice || []).filter(p => p.isEffective && has(p.unitPrice)).sort((a, b) => a.unitPrice - b.unitPrice);
+  const prefPrice = o => { const e = effPrices(o); return e.find(p => p.isPreferred) || e[0] || null; };
+  const ingUse = id => {
+    const act = Store.rows('Recipe').filter(r => r.IsActive), dish = {};
+    act.forEach(r => { dish[r.Id] = r; });
+    const seen = {}, out = [];
+    Store.rows('RecipeLine').filter(l => String(l.IngredientId) === String(id) && dish[l.RecipeId]).forEach(l => {
+      const r = dish[l.RecipeId], k = r.DishId; if (seen[k]) { seen[k].qty += +l.Quantity || 0; return; }
+      const d = Store.rows('Dishe').find(x => x.Id === k) || {};
+      out.push(seen[k] = { dishId: k, code: d.Code, name: d.Name || '', cat: Store.label('DishCategorie', d.DishCategoryId), qty: +l.Quantity || 0, unit: Store.label('UnitMeasure', l.UnitId || l.UnitMeasureId) });
+    });
+    return out.sort((a, b) => b.qty - a.qty);
+  };
+  const ingNeed = () => Promise.all(['Recipe', 'RecipeLine', 'Dishe', 'DishCategorie', 'UnitMeasure'].map(t => Store.ensure(t)));
   D.page({
     id: 'scm-ingredient-detail', screen: 'scm-ingredient', table: 'Ingredient', kind: 'profile', api: 'Ingredient/GetOverview', resource: 'Ingredient',
+    nav: true, noOverview: true,
     head: o => {
       const g = o.ingredient || {};
       return {
         title: g.name || '', no: g.code, avatarCls: 'ind',
         tags: [g.status ? UI.badge(g.status, 'Ingredient', 'Status') : '', g.processState && g.processState !== 'RAW' ? UI.tag(UI.statusVi('Ingredient', 'ProcessState', g.processState) || g.processState, 'purple') : '', g.requiresPrep ? UI.tag('Cần sơ chế', 'blue') : '', o.belowMinimum ? UI.tag('Dưới tồn tối thiểu', 'red') : '', o.expiringLotCount ? UI.tag(`${o.expiringLotCount} lô sắp hết hạn`, 'orange') : ''],
-        meta: [esc(g.code || ''), esc(o.categoryName || ''), o.baseUnitName && esc('ĐVT ' + o.baseUnitName), g.storageType && esc(UI.statusVi('Ingredient', 'StorageType', g.storageType) || g.storageType), o.preferredSupplierName && esc('NCC ưu tiên: ' + o.preferredSupplierName)],
+        meta: [esc(g.code || ''), esc(o.categoryName || '')],
         buttons: [
           { act: 'edit', icon: 'edit', label: 'Sửa', ok: D.can('scm-ingredient', 'edit'), primary: true },
           { act: 'lots', icon: 'lot', label: 'Danh sách lô', ok: D.can('scm-lot') },
         ],
       };
     },
-    kpis: o => UI.kpi('Tồn khả dụng', q3(o.availableQuantity), (has(o.minimumStock) ? 'tối thiểu ' + q3(o.minimumStock) : 'tồn thực ' + q3(o.onHandQuantity)) + ' ' + esc(o.baseUnitName || ''), 'package', o.belowMinimum ? 'red' : 'green')
-      + UI.kpi('Lô còn tồn', U.num(o.activeLotCount || 0), o.expiringLotCount ? `${U.num(o.expiringLotCount)} lô hết hạn ≤ ${o.expiryWarningDays} ngày` : '', 'lot', o.expiringLotCount ? 'orange' : 'blue')
-      + UI.kpi('Giá mua gần nhất', has(o.lastPurchasePrice) ? U.moneyShort(o.lastPurchasePrice) : '–', o.lastPurchaseDate ? D.dmy(o.lastPurchaseDate) + (o.lastPurchaseUnitName ? ' /' + esc(o.lastPurchaseUnitName) : '') : 'chưa mua', 'calc', 'blue')
-      + UI.kpi('Nhà cung cấp', U.num(o.supplierCount || 0), 'bảng giá đang hiệu lực', 'building', o.supplierCount ? 'green' : 'orange'),
-    overview: (box, o) => {
+    alerts: o => {
+      const e = effPrices(o), p = prefPrice(o), out = [];
       const g = o.ingredient || {};
-      const lots = (o.listLot || []).filter(l => l.onHandQuantity > 0).slice(0, 8);
-      box.innerHTML = D.split(
-        D.block('Thông tin nguyên liệu', D.kv([['Mã', esc(g.code || '')], ['Tên', esc(g.name || '')], ['Nhóm', esc(o.categoryName || '')], ['Đơn vị tính', esc(o.baseUnitName || '')],
-          ['Quy cách', esc(g.specification || '')], ['Bảo quản', esc([g.storageType && (UI.statusVi('Ingredient', 'StorageType', g.storageType) || g.storageType), g.storageCondition].filter(Boolean).join(' – '))],
-          ['Hạn dùng', has(g.shelfLifeDays) ? U.num(g.shelfLifeDays) + ' ngày' : ''], ['Tồn tối thiểu', has(o.minimumStock) ? q3(o.minimumStock) : ''], ['Tồn an toàn', has(o.safetyStock) ? q3(o.safetyStock) : ''],
-          ['Giá mua gần nhất', has(o.lastPurchasePrice) ? `${U.money(o.lastPurchasePrice)} · ${esc(o.lastPurchaseSupplierName || '')} · ${esc(o.lastPurchaseOrderNumber || '')}` : ''], ['Ghi chú', esc(g.note || '')]])),
-        D.block('Tồn theo kho', balTable(o.listWarehouse || []))
-        + D.block('Lô còn tồn (FEFO)', lots.length ? lotTable(lots) : '<div class="muted small">Không còn lô tồn kho.</div>'));
+      if (!e.length && g.processState && g.processState !== 'RAW') out.push({ tone: 'warn', text: '<b>Chưa có giá mua trực tiếp dạng này.</b> Giá thành công thức tính theo giá dạng thô và hao hụt sơ chế.', btn: { label: 'Xem dạng & sơ chế', tab: 'Dạng & sơ chế' } });
+      else if (!e.length) out.push({ tone: 'warn', text: '<b>Chưa có giá nhà cung cấp đang hiệu lực.</b> Công thức dùng nguyên liệu này chưa tính được giá thành – thêm giá ở màn Bảng giá nhà cung cấp.' });
+      else if (p && p.isPreferred && e[0] !== p && e[0].unitPrice < p.unitPrice) out.push({ tone: 'warn', text: `NCC ưu tiên <b>${esc(p.supplierName || '')}</b> (${U.money(p.unitPrice)}) đắt hơn <b>${esc(e[0].supplierName || '')}</b> (${U.money(e[0].unitPrice)}) – chênh ${U.num((p.unitPrice - e[0].unitPrice) / e[0].unitPrice * 100, 1)} %.`, btn: { label: 'Xem giá', tab: 'Giá nhà cung cấp' } });
+      return out;
+    },
+    side: o => {
+      const g = o.ingredient || {}, e = effPrices(o), p = prefPrice(o), unit = esc(o.baseUnitName || '');
+      const sv = storageVi(g);
+      return D.side([
+        { title: 'Thông tin chung', rows: [['Mã', `<span class="dl-code">${esc(g.code || '')}</span>`], ['Nhóm', esc(o.categoryName || '')], ['ĐVT kho', unit], ['Quy cách', esc(g.specification || '')],
+          ['Bảo quản', [sv && UI.tag(sv, g.storageType === 'FROZEN' ? 'purple' : g.storageType === 'CHILLED' || g.storageType === 'COOL' ? 'blue' : ''), esc(g.storageCondition || '')].filter(Boolean).join(' ')],
+          ['Hạn dùng', has(g.shelfLifeDays) ? U.num(g.shelfLifeDays) + ' ngày' : ''], ['Tồn tối thiểu', has(o.minimumStock) ? q3(o.minimumStock) + ' ' + unit : 'chưa đặt'],
+          ['Tồn an toàn', has(o.safetyStock) ? q3(o.safetyStock) + ' ' + unit : ''], ['Ghi chú', esc(g.note || '')]] },
+        { title: 'Chỉ số', stats: [
+          ['Giá NCC ưu tiên', p ? U.money(p.unitPrice) : '–', p ? esc(p.supplierName || '') + (p.purchaseUnitName ? ' · /' + esc(p.purchaseUnitName) : '') : 'chưa có giá'],
+          ['NCC có giá', U.num(e.length), ''],
+          ['Chênh rẻ nhất – đắt nhất', e.length > 1 ? U.money(e[e.length - 1].unitPrice - e[0].unitPrice) : '–', e.length > 1 ? U.num((e[e.length - 1].unitPrice - e[0].unitPrice) / e[0].unitPrice * 100, 1) + ' %' : ''],
+          ['Tồn khả dụng', q3(o.availableQuantity) + ' ' + unit, o.belowMinimum ? '<span class="tag red">Dưới tối thiểu</span>' : U.num(o.activeLotCount || 0) + ' lô còn tồn'],
+          ['Giá mua gần nhất', has(o.lastPurchasePrice) ? U.money(o.lastPurchasePrice) : '–', o.lastPurchaseDate ? D.dmy(o.lastPurchaseDate) : 'chưa mua'],
+        ] },
+      ]);
     },
     tabs: [
+      { label: 'Giá nhà cung cấp', render: (box, o) => {
+        const e = effPrices(o), max = e.length ? e[e.length - 1].unitPrice : 0, old = (o.listSupplierPrice || []).filter(p => !e.includes(p));
+        const btn = D.can('scm-supplier-material') ? `<a class="btn sm" href="${APP.href('scm-supplier-material')}">${I('calc')} Bảng giá NCC</a>` : '';
+        box.innerHTML = `<div class="spread mb"><span class="small muted">${e.length ? 'Sắp xếp rẻ → đắt · giá đang hiệu lực' : 'Chưa có giá đang hiệu lực'}</span>${btn}</div>`
+          + (e.length ? D.table(e, [
+            { label: 'Nhà cung cấp', html: p => link('Supplier', p.supplierId, p.supplierName) },
+            { label: 'Đơn giá', num: true, html: p => `<b>${U.money(p.unitPrice)}</b>${p.purchaseUnitName ? ` / ${esc(p.purchaseUnitName)}` : ''}` },
+            { label: 'So sánh', html: p => `<div class="dp-bar ${p.unitPrice > e[0].unitPrice ? 'hi' : ''}"><i style="width:${max ? Math.max(4, Math.round(p.unitPrice / max * 100)) : 0}%"></i></div>` },
+            { label: '', html: (p, i) => [p.isPreferred ? '<span class="tag green">Ưu tiên</span>' : '', p === e[0] && e.length > 1 ? '<span class="tag blue">Rẻ nhất</span>' : ''].join(' ') },
+            { label: 'Đặt tối thiểu', num: true, html: p => (has(p.minimumOrderQuantity) ? q3(p.minimumOrderQuantity) : '') },
+            { label: 'Giao (ngày)', num: true, html: p => (has(p.leadTimeDays) ? U.num(p.leadTimeDays) : '') },
+            { label: 'Hiệu lực', html: p => `${D.dmy(p.effectiveFrom) || '…'} – ${D.dmy(p.effectiveTo) || '…'}` },
+          ]) : '')
+          + (old.length ? `<h3 class="mt">Giá hết hiệu lực / chưa áp dụng</h3>` + D.table(old, [
+            { label: 'Nhà cung cấp', html: p => link('Supplier', p.supplierId, p.supplierName) },
+            { label: 'Đơn giá', num: true, html: p => (has(p.unitPrice) ? U.money(p.unitPrice) : '–') + (p.purchaseUnitName ? ` / ${esc(p.purchaseUnitName)}` : '') },
+            { label: 'Hiệu lực', html: p => `${D.dmy(p.effectiveFrom) || '…'} – ${D.dmy(p.effectiveTo) || '…'}` },
+          ]) : '')
+          + `<h3 class="mt">Lịch sử giá mua (dòng đơn mua)</h3>` + ((o.listPriceHistory || []).length ? D.table(o.listPriceHistory, [
+            { label: 'Ngày đặt', html: h => D.dmy(h.orderDate) },
+            { label: 'Số PO', html: h => `<b>${link('PurchaseOrder', h.purchaseOrderId, h.purchaseOrderNumber)}</b>` },
+            { label: 'Nhà cung cấp', html: h => esc(h.supplierName || '') },
+            { label: 'Số lượng', num: true, html: h => q3(h.quantity) + ' ' + esc(h.unitName || '') },
+            { label: 'Đơn giá', num: true, html: h => U.money(h.unitPrice) },
+            { label: 'Trạng thái', html: h => badge('PurchaseOrder', h.status) },
+          ]) : '<div class="muted small">Chưa có đơn mua.</div>');
+      } },
+      { label: 'Dùng trong món', screen: 'menu-recipe', render: (box, o) => ingNeed().then(() => {
+        const rows = ingUse((o.ingredient || {}).id);
+        box.innerHTML = rows.length ? `<div class="small muted mb">${U.num(rows.length)} món có công thức đang áp dụng dùng nguyên liệu này.</div>` + D.table(rows, [
+          { label: 'Mã', html: r => `<span class="dl-code">${esc(r.code || '')}</span>` },
+          { label: 'Món', html: r => link('Dishe', r.dishId, r.name) },
+          { label: 'Nhóm món', html: r => esc(r.cat || '') },
+          { label: 'Định lượng trong công thức', num: true, html: r => U.num(r.qty, 3) + ' ' + esc(r.unit || '') },
+        ]) : '<div class="muted small">Chưa món nào có công thức đang áp dụng dùng nguyên liệu này.</div>';
+      }) },
+      { label: 'Tồn kho', render: (box, o) => {
+        const lots = (o.listLot || []).filter(l => l.onHandQuantity > 0);
+        box.innerHTML = `<h3>Tồn theo kho</h3>` + ((o.listWarehouse || []).length ? balTable(o.listWarehouse) : '<div class="muted small">Chưa có tồn kho.</div>')
+          + `<h3 class="mt">Lô còn tồn (hết hạn trước xuất trước)</h3>` + (lots.length ? lotTable(lots) : '<div class="muted small">Không còn lô tồn kho.</div>')
+          + (D.can('scm-inv-txn') && (o.listTransaction || []).length ? `<h3 class="mt">Giao dịch kho gần đây</h3>` + txTable(o.listTransaction) : '');
+      } },
       // SCB-1.2 (D-161 a – mockup M1): chuỗi dạng Thô → Đã sơ chế → Đã nấu + cài đặt sơ chế / kho bảo quản + công thức dùng dạng sơ chế.
       { label: 'Dạng & sơ chế', render: (box, o) => formsTab(box, (o.ingredient || {}).id) },
-      { label: 'Lô', screen: 'scm-lot', render: (box, o) => { box.innerHTML = lotTable(o.listLot || []); } },
-      { label: 'Giao dịch kho', screen: 'scm-inv-txn', render: (box, o) => { const t = o.listTransaction || []; box.innerHTML = t.length ? txTable(t) : '<div class="muted small">Chưa có giao dịch kho.</div>'; } },
-      { label: 'Giá & nhà cung cấp', render: (box, o) => {
-        box.innerHTML = D.block('Bảng giá NCC', D.table(o.listSupplierPrice || [], [
-          { label: 'Nhà cung cấp', html: p => esc(p.supplierName || '') + (p.isPreferred ? ' <span class="tag green">Ưu tiên</span>' : '') },
-          { label: 'Đơn giá', num: true, html: p => (has(p.unitPrice) ? U.money(p.unitPrice) : '–') + (p.purchaseUnitName ? `<span class="sub">/${esc(p.purchaseUnitName)}</span>` : '') },
-          { label: 'Đặt tối thiểu', num: true, html: p => (has(p.minimumOrderQuantity) ? q3(p.minimumOrderQuantity) : '') },
-          { label: 'Giao (ngày)', num: true, html: p => (has(p.leadTimeDays) ? U.num(p.leadTimeDays) : '') },
-          { label: 'Hiệu lực', html: p => `${D.dmy(p.effectiveFrom) || '…'} – ${D.dmy(p.effectiveTo) || '…'}` },
-          { label: '', html: p => (p.isEffective ? '<span class="tag green">Đang áp dụng</span>' : '<span class="tag">Hết hiệu lực</span>') },
-        ])) + D.block('Lịch sử giá mua (dòng đơn mua)', D.table(o.listPriceHistory || [], [
-          { label: 'Ngày đặt', html: h => D.dmy(h.orderDate) },
-          { label: 'Số PO', html: h => `<b>${link('PurchaseOrder', h.purchaseOrderId, h.purchaseOrderNumber)}</b>` },
-          { label: 'Nhà cung cấp', html: h => esc(h.supplierName || '') },
-          { label: 'Số lượng', num: true, html: h => q3(h.quantity) + ' ' + esc(h.unitName || '') },
-          { label: 'Đơn giá', num: true, html: h => U.money(h.unitPrice) },
-          { label: 'Trạng thái', html: h => badge('PurchaseOrder', h.status) },
-        ]));
-      } },
+      { label: 'Lô', screen: 'scm-lot', render: (box, o) => { box.innerHTML = (o.listLot || []).length ? lotTable(o.listLot) : '<div class="muted small">Chưa có lô.</div>'; } },
     ],
     onAct: (act, o, id, reload) => {
       // UI-6.20 (D-101): Sửa = form Nguyên liệu mới (đọc bản ghi đầy đủ qua Ingredient/GetById).
