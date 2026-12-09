@@ -418,6 +418,13 @@ namespace AppDelicare.Services.Implement.Agent
                         outLines.Add(new JsonObject { ["ingredientId"] = ing.Id.ToString(), ["quantity"] = qty, ["unitId"] = unit?.ToString(), ["unitPrice"] = price });
                     }
                     DateTime? delivery = AgentToolRegistry.Str(a, "ngay_giao") is { } d && DateTime.TryParse(d, out var dd) ? dd.Date : null;
+                    // KD-1.7 (D-167 d): muộn nhất giờ chốt đặt NCC (20:00) ngày trước ngày giao – sau đó không lập đơn mua cho ngày giao đó.
+                    var plan = Svc<Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.PurchasePlanOptions>>(sp).Value;
+                    DateTime nowAt = Svc<AppDelicare.Data.Share.IClock>(sp).Now;
+                    if (delivery is { } dv && nowAt >= dv.AddDays(-1) + AppDelicare.Services.Implement.PurchasePlan.PurchasePlanRules.ParseTime(plan.SupplierCutoffTime, new TimeSpan(20, 0, 0)))
+                    {
+                        throw new AgentToolException($"Đã qua giờ chốt đặt NCC {plan.SupplierCutoffTime} ngày {dv.AddDays(-1):dd/MM} – không lập đơn mua giao {dv:dd/MM}; phần thiếu báo Bếp trưởng + Mua hàng xử lý (tồn / thay thế / mua ngoài)");
+                    }
                     pv.Summary = $"Đơn mua {sup.Name}: {pv.Lines.Count} dòng, {total:#,0} đ";
                     pv.MainValue = $"{total:#,0} đ";
                     pv.Payload = new JsonObject { ["supplierId"] = sup.Id.ToString(), ["expected"] = delivery?.ToString("yyyy-MM-dd"), ["lines"] = outLines, ["reason"] = AgentToolRegistry.Str(a, "ly_do") };
