@@ -2080,6 +2080,9 @@ textarea.vc-int{font-style:italic;color:#5E6853}
 .dl-card .dt tbody td{white-space:normal;overflow-wrap:break-word}
 .dl-card .dt tbody td.actions,.dl-card .dt tbody td.dt-act,.dl-card .dt tbody td.dt-sel,.dl-card .dt tbody td .badge,.dl-card .dt tbody td .tag,.dl-card .dt tbody td code,.dl-card .dt tbody td .dl-code{white-space:nowrap}
 .dl-card .dt thead th{white-space:nowrap}
+/* lề bảng thẳng hàng thanh lọc / phân trang (.dl-tool, .dl-pager: 16px) – cột đầu và cột cuối */
+.dl-card .dt>thead>tr>th:first-child,.dl-card .dt>tbody>tr>td:first-child{padding-left:16px}
+.dl-card .dt>thead>tr>th:last-child,.dl-card .dt>tbody>tr>td:last-child{padding-right:16px}
 .dl-card .dt mark,.dt mark{background:#FFF1A8;color:inherit;padding:0 1px;border-radius:2px}
 .dl-pager{padding:12px 16px!important;font-size:13px!important;border-top:1px solid var(--line)}
 .dl-pager .select{min-height:30px;padding:2px 8px;margin-left:6px}
