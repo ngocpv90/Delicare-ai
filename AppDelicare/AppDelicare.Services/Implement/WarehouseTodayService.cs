@@ -17,11 +17,11 @@ namespace AppDelicare.Services.Implement
     /// <see cref="IMaterialIssueService.GetShiftGroups"/>) · Trả NCC (<see cref="ISupplierReturnService.GetList"/>) · Cuối ngày (kiểm nhanh ≤ 12 mặt hàng).
     /// Thẻ việc Kho của "Việc của tôi" (<see cref="GetTasksAsync"/>) tính từ CHÍNH các chặng này → "Việc cần làm bây giờ" của màn và MyTask/GetMine là một.
     /// Mỗi việc chỉ thành thẻ khi người dùng có quyền làm (Nhận hàng: Thêm Nhận hàng; Sơ chế: Sửa Sơ chế hôm nay; Xuất: Sửa Xuất kho; Trả: Sửa Trả hàng NCC;
-    /// Kiểm: Thêm Kiểm kê). Phạm vi kho theo nhà máy (<see cref="WarehouseScope"/>). Đề xuất hủy (KHO-2.4b), Nhận lại từ kho bảo quản (KHO-2.5), tem (KHO-2.3) bổ sung sau.
+    /// Kiểm: Thêm Kiểm kê). Phạm vi kho theo nhà máy (<see cref="WarehouseScope"/>). Đề xuất hủy (KHO-2.4b), Nhận lại / Nhận chuyển (KHO-2.5 – <see cref="IStockTransferService.IncomingTasksAsync"/>), tem (KHO-2.3).
     /// </summary>
     public class WarehouseTodayService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissionService, IClock clock,
         IOptions<BusinessRulesOptions> rules, IReceivingService receiving, IPrepOrderService prep, IMaterialIssueService issues,
-        ISupplierReturnService returns, IMaterialLotService lots, IStockDisposalService disposals) : IWarehouseTodayService
+        ISupplierReturnService returns, IMaterialLotService lots, IStockDisposalService disposals, IStockTransferService transfers) : IWarehouseTodayService
     {
         public const string StageReceive = "RECEIVE", StagePrep = "PREP", StageIssue = "ISSUE", StageReturn = "RETURN", StageEnd = "END";
         public const int QuickCountSize = 12;
@@ -110,6 +110,8 @@ namespace AppDelicare.Services.Implement
                 {
                     model.ListNow.Insert(0, dt);
                 }
+                // KHO-2.5 (D-164 f, l): "Nhận lại" hàng nguyên bao kho bảo quản trả về / "Nhận chuyển" từ nhà máy khác.
+                model.ListNow.InsertRange(0, await transfers.IncomingTasksAsync(userId, perms, false));
                 return Result<WarehouseTodayModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
@@ -122,9 +124,11 @@ namespace AppDelicare.Services.Implement
         public async Task<List<MyTaskModel>> GetTasksAsync(Guid userId, UserPermissions perms)
         {
             var rights = RightsOf(perms);
+            // KHO-2.5: phiếu chuyển tới Kho (quyền Sửa màn Chuyển kho – kiểm trong hàm).
+            var incoming = await transfers.IncomingTasksAsync(userId, perms, false);
             if (!rights.Receive && !rights.Prep && !rights.Issue && !rights.Return && !rights.Count)
             {
-                return [];
+                return incoming;
             }
             var db = unitOfWork.DbContext;
             var allowed = await WarehouseScope.AllowedWarehouseIdsAsync(db, userId);
@@ -139,6 +143,7 @@ namespace AppDelicare.Services.Implement
             {
                 list.Add(dt);
             }
+            list.InsertRange(0, incoming);
             return list;
         }
 

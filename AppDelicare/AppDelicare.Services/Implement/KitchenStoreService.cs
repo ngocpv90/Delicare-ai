@@ -29,7 +29,7 @@ namespace AppDelicare.Services.Implement
     /// </summary>
     public class KitchenStoreService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissionService, IClock clock,
         IOptions<BusinessRulesOptions> rules, IInventoryLedgerService ledger, IDocumentNumberService documentNumberService, IIngredientService ingredients,
-        IMaterialLotService lots, IStockDisposalService disposals, INotificationService notifications) : IKitchenStoreService
+        IMaterialLotService lots, IStockDisposalService disposals, INotificationService notifications, IStockTransferService transfers) : IKitchenStoreService
     {
         public const string ScreenId = "scm-kstore";
         public const string StageReceive = "du", StageSupply = "cap", StageHold = "han", StageEnd = "bqend";
@@ -84,6 +84,8 @@ namespace AppDelicare.Services.Implement
                     model.OverdueCount = data.Holding.Count(h => h.HoldState == "OVERDUE");
                     model.SoonCount = data.Holding.Count(h => h.HoldState == "SOON");
                     model.ListNow = ToTasks(data, rights);
+                    // KHO-2.5: hàng chuyển tới kho bảo quản đang chờ nhận.
+                    model.ListNow.InsertRange(0, await transfers.IncomingTasksAsync(userId, perms, true, wid));
                 }
                 model.LabelPendingCount = await lots.CountLabelPendingAsync(userId);
                 if (rights.Dispose && DisposalTask(await disposals.WaitingAsync(userId)) is { } dt)
@@ -102,13 +104,14 @@ namespace AppDelicare.Services.Implement
         public async Task<List<MyTaskModel>> GetTasksAsync(Guid userId, UserPermissions perms)
         {
             var rights = RightsOf(perms);
+            // KHO-2.5: phiếu chuyển tới kho bảo quản (quyền Sửa màn Chuyển kho – kiểm trong hàm).
+            var list = await transfers.IncomingTasksAsync(userId, perms, true);
             if (!rights.Receive && !rights.Supply)
             {
-                return [];
+                return list;
             }
             var db = unitOfWork.DbContext;
             var allowed = await WarehouseScope.AllowedWarehouseIdsAsync(db, userId);
-            var list = new List<MyTaskModel>();
             foreach (var k in await KitchensAsync(allowed))
             {
                 list.AddRange(ToTasks(await BuildAsync(k.Id, allowed), rights));
@@ -174,6 +177,8 @@ namespace AppDelicare.Services.Implement
 
                 string number = await documentNumberService.NextAsync(DocumentKind.InventoryTransaction, clock.Today);
                 int done = 0;
+                // KHO-2.5 (D-164 f): hàng nguyên bao chọn "Trả về Kho" → gom theo Kho đã xuất lô → phiếu chuyển 2 bước (Kho bấm "Nhận lại").
+                var backToMain = new Dictionary<Guid, List<StockTransferShipLine>>();
                 foreach (var l in lines)
                 {
                     var batch = batches[l.ProductionBatchId];
@@ -230,6 +235,21 @@ namespace AppDelicare.Services.Implement
                             // Nguyên bao chưa mở: giữ lô gốc (hạn gốc).
                             lotId = src.Id;
                             note = $"Trả dư nguyên bao mẻ {batchNo} – giữ lô {src.LotNumber ?? src.LotNo}";
+                            if (l.ReturnToMain)
+                            {
+                                Guid? main = await MainWarehouseOfAsync(batch.ProductionOrderId, src.Id, request.WarehouseId);
+                                if (main == null)
+                                {
+                                    unitOfWork.RollbackTransaction();
+                                    return Result<string>.Fail(ConstantHelper.Message.TransferNoMainWarehouse);
+                                }
+                                if (!backToMain.TryGetValue(main.Value, out var group))
+                                {
+                                    backToMain[main.Value] = group = [];
+                                }
+                                group.Add(new StockTransferShipLine(ing.Id, src.Id, l.Quantity, unit.Value, $"Nguyên bao chưa mở – mẻ {batchNo}"));
+                                note = $"Trả dư nguyên bao mẻ {batchNo} – trả về Kho";
+                            }
                         }
                         else
                         {
@@ -251,8 +271,22 @@ namespace AppDelicare.Services.Implement
                     }
                     done++;
                 }
+                var transferNumbers = new List<string>();
+                foreach (var (main, group) in backToMain)
+                {
+                    try
+                    {
+                        transferNumbers.Add((await transfers.CreateShippedAsync(request.WarehouseId, main, group, $"Trả hàng nguyên bao chưa mở – nhận dư {number}")).Number);
+                    }
+                    catch (BusinessRuleException ex)
+                    {
+                        unitOfWork.RollbackTransaction();
+                        return Result<string>.Fail(ex.Message);
+                    }
+                }
                 unitOfWork.CommitTransaction();
-                return Result<string>.Success(number, string.Format(ConstantHelper.Message.KitchenStoreReceived, done, number));
+                string message = string.Format(ConstantHelper.Message.KitchenStoreReceived, done, number);
+                return Result<string>.Success(number, transferNumbers.Count == 0 ? message : $"{message} · trả về Kho: {string.Join(", ", transferNumbers)}");
             }
             catch (Exception ex)
             {
@@ -676,6 +710,24 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>Giá xuất TB (theo lô đã xuất) của nguyên liệu cho lệnh; chưa có thì giá lô gần nhất.</summary>
+        /// <summary>KHO-2.5: Kho đã xuất lô này cho lệnh (phiếu xuất) → nơi trả nguyên bao về; không thấy → Kho (không phải kho bảo quản) đầu tiên cùng phạm vi.</summary>
+        private async Task<Guid?> MainWarehouseOfAsync(Guid productionOrderId, Guid lotId, Guid kitchenId)
+        {
+            var db = unitOfWork.DbContext;
+            Guid? issued = await (from i in db.MaterialIssue.AsNoTracking()
+                                  join ln in db.MaterialIssueLine.AsNoTracking() on i.Id equals ln.MaterialIssueId
+                                  where i.ProductionOrderId == productionOrderId && !i.IsDeleted && !ln.IsDeleted && (ln.MaterialLotId ?? ln.LotId) == lotId && i.WarehouseId != kitchenId
+                                  orderby i.CreatedDate descending
+                                  select (Guid?)i.WarehouseId).FirstOrDefaultAsync();
+            if (issued != null)
+            {
+                return issued;
+            }
+            var allowed = await WarehouseScope.AllowedWarehouseIdsAsync(db, currentActor.RequireActor().UserId);
+            return await WarehouseScope.Apply(db.Warehouse.AsNoTracking().Where(w => !w.IsDeleted && w.Id != kitchenId && (w.WarehouseType == null || w.WarehouseType != WarehouseTodayService.KitchenStoreType)), allowed, w => w.Id)
+                .OrderBy(w => w.Name).Select(w => (Guid?)w.Id).FirstOrDefaultAsync();
+        }
+
         private async Task<decimal?> IssueCostAsync(Guid productionOrderId, Guid ingredientId)
         {
             var db = unitOfWork.DbContext;
