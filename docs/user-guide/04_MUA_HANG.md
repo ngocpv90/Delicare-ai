@@ -74,9 +74,11 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | 14:00 | Hệ thống **tính kế hoạch mua 7 ngày** và tự lập đề nghị cho phần **đến hạn đặt** (đúng định mức → tự duyệt + tự lập đơn mua) | tự động |
 | Sau 14:00 | Mở **Kế hoạch mua › Việc hôm nay**: xử lý mục **Cần làm** (quá hạn / phải đặt hôm nay), theo dõi **Đang xử lý** | `scm-requirement` |
 | 15:00 | **Nhắc gửi NCC** (KD-1.6): bot + thẻ *Việc của tôi* "Gửi đơn … cho NCC" cho mỗi đơn mua đã duyệt chưa gửi – Mua hàng mở đơn → **Sao chép & ghi đã gửi**. Hệ thống **không tự gửi** và không tự đổi "Đã gửi NCC" (kênh thử LOG chỉ "giả lập gửi") | tự động nhắc, `scm-po` |
-| 20:00 | Khóa đơn ngày mai (tự động) | – |
-| 20:15 | Tính lại theo đơn đã khóa – phần tăng thêm của đề nghị đã gửi duyệt thành đề nghị bổ sung | tự động |
-| 20:30 | Bù phần còn thiếu cho ngày mai (đề nghị mua Nháp) | tự động |
+| 19:30 | **Rà bổ sung trước giờ chốt NCC** (KD-1.7): tính lại theo đơn hàng mới nhất → đề nghị bổ sung cho hàng giao **ngày mai**; bot + thẻ việc "Gửi bổ sung … trước 20:00"; đơn đã gửi mà nhu cầu **giảm ≥ 10%** → thẻ *Giảm SL đơn mua* (bấm → nhập lý do → giảm dòng, chỉ khi chưa nhận hàng) | tự động, `my-tasks` |
+| 20:00 | **Giờ chốt đặt NCC cho hàng giao ngày mai** + khóa đơn ngày mai. Đơn mua giao ngày mai chưa gửi NCC lúc 20:00 → quá mốc (thẻ việc hiện "trước 20:00"); trợ lý AI không đề xuất đơn mới giao ngày mai sau mốc này | – |
+| 20:15 | Tính lại theo đơn đã khóa – **chỉ lập đề nghị cho ngày giao từ ngày kia (T+2)**; phần thiếu của ngày mai không đặt được nữa → thẻ *Thiếu nguyên liệu sau giờ chốt* + báo bếp trưởng điều chỉnh món | tự động |
+| 20:30 | MRP ngày mai: **chỉ cảnh báo thiếu** cho bếp trưởng / Kế hoạch mua (không tự lập đề nghị mua nữa) | tự động |
+| Khi Kinh doanh xin đổi đơn sau giờ khóa | Hộp duyệt hiện dòng **Nguyên liệu: Đủ từ tồn / Thiếu …**; duyệt khi thiếu → báo bếp trưởng + Kế hoạch mua | `wf-inbox` |
 | Khi đề nghị cần duyệt | **Trưởng mua hàng** duyệt ở Phê duyệt / Đề nghị mua → hệ thống tự lập PO | `scm-pr`, `wf-inbox` |
 | Khi hàng về | Nhân viên kho **Nhận hàng** theo PO (xem `05_KHO.md`) | `scm-po` |
 

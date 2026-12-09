@@ -63,3 +63,16 @@ Giao diện `hr-my` theo mockup làm ở KD-1.5; Kho hôm nay (KHO-2.2) dùng c�
 - Thẻ Việc của tôi PURCHASE: `PO_TO_SEND` (ActionCode `SEND`, nút **Sao chép & gửi** mở hộp gửi), `PO_SUPPLIER_CONFIRM` (ActionCode `CONFIRM` → MarkSupplierConfirmed; đơn NCC đã xác nhận không còn thẻ).
 - Job `PurchasePlanSend` (15:00) chỉ **nhắc gửi** (bot + thẻ việc); kênh `LOG` = "Giả lập gửi", không đổi trạng thái. Dấu gửi / xác nhận lưu ở `IntegrationLog` (GAP-PUR-13 PROPOSED).
 - Hàm FE dùng chung: `APP.poCopySend(id, done)` (scm.js).
+
+## KD-1.7 – Giờ chốt NCC 20:00, T−2, giảm SL, thiếu sau chốt (D-166; làm trong KHM-1)
+
+| Màn | Chức năng | API (khung cũ) |
+|---|---|---|
+| Việc của tôi (Mua hàng) | Thẻ `PO_DECREASE` **Giảm SL đơn mua** (ActionCode `DECREASE`) – hỏi lý do rồi gọi | `POST PurchaseOrder/DecreaseLine` [FromForm] `Id` (dòng đơn mua), `Quantity` (SL mới, ≥ 0, < SL cũ), `Reason` – chỉ đơn Đã gửi NCC, dòng chưa nhận hàng |
+| Việc của tôi (Mua hàng / Kế hoạch mua) | Thẻ `PURCHASE_LATE_SHORTAGE` **Thiếu nguyên liệu sau giờ chốt** (ActionCode `OPEN` → `#/scm-requirement`) | đọc từ lần chạy kế hoạch mua trong ngày |
+| Việc của tôi | Thẻ `PO_TO_SEND` của đơn giao ngày mai: tiêu đề "… trước 20:00", hạn = giờ chốt | – |
+| Hộp duyệt đổi đơn sau giờ khóa | Dòng thông tin **Nguyên liệu**: "Đủ từ tồn" / "Thiếu …" (cảnh báo khi thiếu) | `ApprovalRequest/GetSummary` (sẵn có) |
+
+- Lịch job: `PurchasePlanSupplement` 19:30 (mới, "Rà bổ sung trước giờ chốt NCC"); `PurchasePlanEvening` 20:15 chỉ lập đề nghị cho ngày giao ≥ T+2; MRP 20:30 chỉ cảnh báo, không lập đề nghị mua.
+- Cấu hình: `PurchasePlan:SupplierCutoffTime` (20:00), `PurchasePlan:DecreaseNotifyPct` (10), `PurchasePlan:RunTimes[2]` (19:30), `BusinessRules:ApprovalMilestone:SupplierSendTime` (20:00), `Types.PURCHASE_ORDER = SUPPLIER_SEND`.
+- Không thêm bảng / cột: danh sách thiếu sau chốt / đề xuất giảm lưu trong bản ghi lần chạy `AuditChange` (`PurchasePlanRun`).
