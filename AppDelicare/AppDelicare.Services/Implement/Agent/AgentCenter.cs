@@ -221,7 +221,7 @@ namespace AppDelicare.Services.Implement.Agent
             new(3, "Đổi món chờ khách", "Kinh doanh", "SALES", "menu-menu", "Thực đơn tuần", ["Xử lý đề xuất đổi món đang chờ"], "Kinh doanh", "Trước giờ khóa đơn", "không còn đề xuất đổi món chờ", false),
             new(4, "Kế hoạch sản xuất", "Bếp", "PLAN", "prod-plan", "Kế hoạch sản xuất", ["Lập / duyệt kế hoạch sản xuất theo đơn đã khóa"], "Kế hoạch sản xuất", "Trước ca nấu", "kế hoạch của ngày đã duyệt", false),
             new(5, "Nguyên liệu & thiếu hụt", "Kho", "WH", "scm-inv-balance", "Tồn kho", [], "Nhân viên kho, Mua hàng", "Trong ngày", "đủ nguyên liệu, hết lô quá hạn", true),
-            new(6, "Mua hàng (PO)", "Mua hàng", "PROC", "scm-po", "Đơn mua hàng", ["Duyệt / gửi đơn mua đang chờ", "Gọi NCC giao các đơn quá hẹn"], "Mua hàng", "Trong ngày", "không còn PO chờ duyệt / quá hẹn", false),
+            new(6, "Mua hàng (PO)", "Mua hàng", "PROC", "scm-requirement", "Kế hoạch mua", ["Gửi đơn cho các NCC còn chờ gửi (khối NCC)", "Gọi NCC giao các đơn quá hẹn"], "Mua hàng", "Trong ngày", "không còn PO chờ duyệt / quá hẹn", false),
             new(7, "Sản xuất", "Bếp", "KITCHEN", "prod-batch", "Mẻ nấu", ["Kiểm tra mẻ lỗi / tạm giữ, nấu bù nếu thiếu"], "Trưởng ca bếp", "Trong ca", "mẻ của ngày đạt", false),
             new(8, "An toàn thực phẩm", "Chất lượng", "QA", "qc-temperature", "Nhật ký nhiệt độ", [], "QA", "Ngay", "nhiệt độ đạt, không mẻ tạm giữ", true),
             new(9, "Giao vận", "Giao vận", "LOG", "log-route", "Chuyến giao hàng", ["Lập chuyến / xếp xe cho đơn của ngày"], "Điều phối giao vận", "Trước giờ xuất bến", "chuyến của ngày đã lập", false),
