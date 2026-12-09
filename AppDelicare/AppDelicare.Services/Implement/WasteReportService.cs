@@ -75,8 +75,8 @@ namespace AppDelicare.Services.Implement
                         o.Amount, Math.Round(o.Amount * (o.In - o.Out) / o.In, 0) }));
                 // SCB-4.3: định mức vs thực xuất (cả tháng) + kiểm kê & hủy hàng.
                 var issue = await BuildIssueVarianceAsync(m.Month, m.ToDate.AddDays(1));
-                Sheet(wb, "Dinh muc vs thuc xuat", ["Nguyên liệu", "Đơn vị", "Định mức", "Thực xuất", "Chênh", "Chênh (%)", "Số mẻ", "Ghi chú"],
-                    issue.ListIngredient.Select(r => new object?[] { r.IngredientName, r.UnitName, r.RequiredQuantity, r.ActualQuantity, r.VarianceQuantity, r.VariancePercent, r.BatchCount,
+                Sheet(wb, "Dinh muc vs thuc xuat", ["Nguyên liệu", "Đơn vị", "Định mức", "Thực xuất", "Thành phẩm dư quy đổi (đã trừ)", "Chênh", "Chênh (%)", "Số mẻ", "Ghi chú"],
+                    issue.ListIngredient.Select(r => new object?[] { r.IngredientName, r.UnitName, r.RequiredQuantity, r.ActualQuantity, r.LeftoverQuantity, r.VarianceQuantity, r.VariancePercent, r.BatchCount,
                         r.UnitMismatch ? "Đơn vị công thức khác đơn vị kho – không tính chênh" : null }));
                 Sheet(wb, "Theo mon", ["Món", "Nguyên liệu", "Đơn vị", "Định mức", "Thực xuất", "Chênh", "Chênh (%)", "Số mẻ"],
                     issue.ListDish.Select(r => new object?[] { r.DishName, r.IngredientName, r.UnitName, r.RequiredQuantity, r.ActualQuantity, r.VarianceQuantity, r.VariancePercent, r.BatchCount }));
@@ -143,8 +143,10 @@ namespace AppDelicare.Services.Implement
 
         /// <summary>
         /// SCB-4.3: định mức = công thức (ảnh chụp lúc phát hành lệnh) × suất kế hoạch của mẻ, gồm % hao hụt công thức (ProductionRules.MaterialsAsync);
-        /// thực = phiếu xuất đã ghi sổ của mẻ + cấp từ kho bảo quản (KitchenSupply) − trả lại kho bảo quản (KitchenReturn). Thành phẩm dư (KitchenLeftover) là món chín,
-        /// không quy ngược ra nguyên liệu. Đơn vị công thức khác đơn vị kho → không tính chênh (UnitMismatch).
+        /// thực = phiếu xuất đã ghi sổ của mẻ + cấp từ kho bảo quản (KitchenSupply) − trả lại kho bảo quản (KitchenReturn) − thành phẩm dư quy đổi.
+        /// Thành phẩm dư (KitchenLeftover, mã Đã nấu trỏ mã gốc RAW) quy về nguyên liệu của dòng công thức cùng mã gốc = kg chín ÷ hệ số chín
+        /// (KitchenYieldRules – cùng quy tắc giá vốn thành phẩm dư và phần "cấp cho mẻ" trừ vào số Kho xuất). PROPOSED – BA/PO CONFIRM (anh đồng ý hướng 10/12/2026).
+        /// Đơn vị công thức khác đơn vị kho → không tính chênh (UnitMismatch).
         /// </summary>
         private async Task<IssueVarianceModel> BuildIssueVarianceAsync(DateTime from, DateTime to)
         {
@@ -161,18 +163,39 @@ namespace AppDelicare.Services.Implement
                         && (t.ReferenceType == InventoryReferenceType.KitchenSupply || t.ReferenceType == InventoryReferenceType.KitchenReturn))
                     .Select(t => new { BatchId = t.ReferenceId!.Value, t.IngredientId, Net = t.QuantityOut - t.QuantityIn }).ToListAsync())
                 .GroupBy(t => (t.BatchId, t.IngredientId)).ToDictionary(g => g.Key, g => g.Sum(t => t.Net));
-            var rows = new List<(Guid Ing, Guid Dish, Guid RecipeUnit, decimal Req, decimal Act, Guid Batch)>();
+            // SCB-4.3: thành phẩm dư theo mẻ, gom theo mã gốc RAW của mã Đã nấu.
+            var leftoverTx = await (from t in db.InventoryTransaction.AsNoTracking()
+                                    join c in db.Ingredient.AsNoTracking() on t.IngredientId equals c.Id
+                                    where !t.IsDeleted && t.ReferenceType == InventoryReferenceType.KitchenLeftover && t.ReferenceId != null && batchIds.Contains(t.ReferenceId.Value)
+                                    select new { BatchId = t.ReferenceId!.Value, Root = c.SourceIngredientId ?? c.Id, Qty = t.QuantityIn - t.QuantityOut }).ToListAsync();
+            var leftover = leftoverTx.GroupBy(t => (t.BatchId, t.Root)).ToDictionary(g => g.Key, g => g.Sum(t => t.Qty));
+            var rows = new List<(Guid Ing, Guid Dish, Guid RecipeUnit, decimal Req, decimal Act, Guid Batch, decimal Left)>();
+            var batchMats = new List<(ProductionBatch Batch, ProductionOrder Order, List<ProductionMaterialModel> Mats)>();
             foreach (var b in batches)
             {
                 var order = orderMap[b.ProductionOrderId];
-                var mats = await ProductionRules.MaterialsAsync(db, order, b, _rules);
+                batchMats.Add((b, order, await ProductionRules.MaterialsAsync(db, order, b, _rules)));
+            }
+            // Mã gốc RAW + hệ số chín của nguyên liệu dòng công thức (chỉ khi mẻ có thành phẩm dư).
+            var matIds = batchMats.Where(x => leftover.Keys.Any(k => k.BatchId == x.Batch.Id)).SelectMany(x => x.Mats.Select(m => m.IngredientId)).Distinct().ToList();
+            var rootOf = await db.Ingredient.AsNoTracking().Where(i => matIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.SourceIngredientId ?? i.Id);
+            var ratios = await KitchenYieldRules.RatiosAsync(db, matIds, _clock.Now, _rules.Waste.AvgDays, _rules.KitchenStore.DefaultYieldRatio);
+            foreach (var (b, order, mats) in batchMats)
+            {
+                var used = new HashSet<Guid>();
                 foreach (var m in mats)
                 {
-                    rows.Add((m.IngredientId, order.DishId, m.RecipeUnitId, m.RequiredQuantity, m.IssuedQuantity + kitchen.GetValueOrDefault((b.Id, m.IngredientId)), b.Id));
+                    decimal left = 0m;
+                    if (rootOf.TryGetValue(m.IngredientId, out var root) && used.Add(root) && leftover.TryGetValue((b.Id, root), out var cooked) && cooked != 0)
+                    {
+                        decimal ratio = ratios.GetValueOrDefault(m.IngredientId, 1m);
+                        left = ratio > 0 ? cooked / ratio : 0m;
+                    }
+                    rows.Add((m.IngredientId, order.DishId, m.RecipeUnitId, m.RequiredQuantity, m.IssuedQuantity + kitchen.GetValueOrDefault((b.Id, m.IngredientId)) - left, b.Id, left));
                 }
                 foreach (var k in kitchen.Where(k => k.Key.BatchId == b.Id && mats.All(m => m.IngredientId != k.Key.IngredientId)))
                 {
-                    rows.Add((k.Key.IngredientId, order.DishId, Guid.Empty, 0m, k.Value, b.Id));
+                    rows.Add((k.Key.IngredientId, order.DishId, Guid.Empty, 0m, k.Value, b.Id, 0m));
                 }
             }
             var ingIds = rows.Select(r => r.Ing).Distinct().ToList();
@@ -180,9 +203,9 @@ namespace AppDelicare.Services.Implement
             var ings = await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id)).Select(i => new { i.Id, i.Name, i.BaseUnitId }).ToDictionaryAsync(i => i.Id);
             var dishes = await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
             var unitNames = await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Name ?? u.Code);
-            bool Mismatch((Guid Ing, Guid Dish, Guid RecipeUnit, decimal Req, decimal Act, Guid Batch) r)
+            bool Mismatch((Guid Ing, Guid Dish, Guid RecipeUnit, decimal Req, decimal Act, Guid Batch, decimal Left) r)
                 => r.RecipeUnit != Guid.Empty && ings.GetValueOrDefault(r.Ing)?.BaseUnitId is { } bu && bu != r.RecipeUnit;
-            IssueVarianceRowModel Row(IEnumerable<(Guid Ing, Guid Dish, Guid RecipeUnit, decimal Req, decimal Act, Guid Batch)> g, Guid ing, Guid? dish)
+            IssueVarianceRowModel Row(IEnumerable<(Guid Ing, Guid Dish, Guid RecipeUnit, decimal Req, decimal Act, Guid Batch, decimal Left)> g, Guid ing, Guid? dish)
             {
                 var list = g.ToList();
                 bool mismatch = list.Any(Mismatch);
@@ -191,7 +214,7 @@ namespace AppDelicare.Services.Implement
                 return new IssueVarianceRowModel
                 {
                     IngredientId = ing, IngredientName = ings.GetValueOrDefault(ing)?.Name, DishId = dish, DishName = dish is { } d ? dishes.GetValueOrDefault(d) : null,
-                    UnitName = baseUnit is { } u ? unitNames.GetValueOrDefault(u) : null, RequiredQuantity = Math.Round(req, 3), ActualQuantity = Math.Round(act, 3),
+                    UnitName = baseUnit is { } u ? unitNames.GetValueOrDefault(u) : null, RequiredQuantity = Math.Round(req, 3), ActualQuantity = Math.Round(act, 3), LeftoverQuantity = Math.Round(list.Sum(r => r.Left), 3),
                     VarianceQuantity = mismatch ? null : Math.Round(act - req, 3), VariancePercent = mismatch || req <= 0 ? null : Math.Round((act - req) / req * 100m, 2),
                     UnitMismatch = mismatch, BatchCount = list.Select(r => r.Batch).Distinct().Count(),
                 };

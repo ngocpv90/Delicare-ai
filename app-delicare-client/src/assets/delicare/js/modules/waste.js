@@ -163,7 +163,7 @@
         : `<b class="${r.variancePercent > 5 ? 'bad' : r.variancePercent < -5 ? 'warn' : ''}">${signPct(r.variancePercent)}</b><div class="small muted">${r.varianceQuantity > 0 ? '+' : ''}${U.num(r.varianceQuantity, 2)}</div>`;
       const tr = list.map((r, i) => {
         const first = byIng || i === 0 || list[i - 1].dishId !== r.dishId;
-        return `<tr>${byIng ? '' : `<td>${first ? `<b>${esc(r.dishName || '')}</b>` : ''}</td>`}<td>${byIng ? `<b>${esc(r.ingredientName || '')}</b>` : esc(r.ingredientName || '')}</td><td>${esc(r.unitName || '')}</td><td class="num">${U.num(r.requiredQuantity, 2)}</td><td class="num">${U.num(r.actualQuantity, 2)}</td><td class="num">${cell(r)}</td><td class="num">${U.num(r.batchCount)}</td></tr>`;
+        return `<tr>${byIng ? '' : `<td>${first ? `<b>${esc(r.dishName || '')}</b>` : ''}</td>`}<td>${byIng ? `<b>${esc(r.ingredientName || '')}</b>` : esc(r.ingredientName || '')}</td><td>${esc(r.unitName || '')}</td><td class="num">${U.num(r.requiredQuantity, 2)}</td><td class="num">${U.num(r.actualQuantity, 2)}${r.leftoverQuantity ? `<div class="small muted" title="Thành phẩm dư nhận vào kho bảo quản, quy về nguyên liệu = kg chín ÷ hệ số chín">đã trừ dư ${U.num(r.leftoverQuantity, 2)}</div>` : ''}</td><td class="num">${cell(r)}</td><td class="num">${U.num(r.batchCount)}</td></tr>`;
       }).join('');
       body.innerHTML = `<div class="row-flex mb" style="gap:8px;flex-wrap:wrap;align-items:flex-end"><div class="field" style="margin:0"><label>Từ ngày</label><input type="date" class="input" id="ivFrom" value="${st.ivFrom}"></div><div class="field" style="margin:0"><label>Đến ngày</label><input type="date" class="input" id="ivTo" value="${st.ivTo}"></div><span class="small muted">tối đa 31 ngày</span></div>`
         + UI.kpis([
@@ -171,7 +171,7 @@
           UI.kpi('Xuất vượt định mức', U.num(over.length), 'nguyên liệu', 'alert', over.length ? 'red' : 'green'),
           UI.kpi('Xuất dưới định mức', U.num(under.length), 'nguyên liệu', 'down', under.length ? 'orange' : 'green'),
         ])
-        + `<div class="card panel mt"><div class="spread mb" style="gap:8px;flex-wrap:wrap"><div><b>Định mức vs thực xuất</b><div class="small muted">Định mức = công thức × suất kế hoạch của mẻ (gồm % hao hụt công thức). Thực = phiếu xuất đã ghi sổ + cấp từ kho bảo quản − trả lại.</div></div>`
+        + `<div class="card panel mt"><div class="spread mb" style="gap:8px;flex-wrap:wrap"><div><b>Định mức vs thực xuất</b><div class="small muted">Định mức = công thức × suất kế hoạch của mẻ (gồm % hao hụt công thức). Thực = phiếu xuất đã ghi sổ + cấp từ kho bảo quản − trả lại − thành phẩm dư quy đổi (kg chín ÷ hệ số chín).</div></div>`
         + `<div class="row-flex" style="gap:6px"><button class="chip ${byIng ? 'on' : ''}" data-ivb="ing">Theo nguyên liệu</button><button class="chip ${byIng ? '' : 'on'}" data-ivb="dish">Theo món</button></div></div>`
         + (list.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr>${byIng ? '' : '<th>Món</th>'}<th>Nguyên liệu</th><th>Đơn vị</th><th class="num">Định mức</th><th class="num">Thực xuất</th><th class="num">Chênh</th><th class="num">Số mẻ</th></tr></thead><tbody>${tr}</tbody></table></div>`
           : '<div class="muted small">Chưa có mẻ sản xuất trong kỳ.</div>') + '</div>';
