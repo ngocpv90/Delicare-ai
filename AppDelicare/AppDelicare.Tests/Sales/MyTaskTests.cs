@@ -68,7 +68,8 @@ namespace AppDelicare.Tests.Sales
             return new Cust(id, a, b, meal);
         }
 
-        private static List<JsonElement> Tasks(JsonElement board) => [.. board.GetProperty("listTask").EnumerateArray()];
+        // DKT-1.4: thẻ tuần sau (WEEK_*) có test riêng ở ScheduledNotificationTests – các test ở đây kiểm việc trong ngày.
+        private static List<JsonElement> Tasks(JsonElement board) => [.. board.GetProperty("listTask").EnumerateArray().Where(t => !(t.GetProperty("kind").GetString() ?? string.Empty).StartsWith("WEEK_"))];
 
         [Fact]
         public async Task Sales_sees_only_own_customers_and_attention_uses_the_same_function()

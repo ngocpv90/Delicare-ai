@@ -248,7 +248,7 @@ namespace AppDelicare.Services.Implement
             {
                 var myCustomers = (await db.Customer.AsNoTracking().Where(c => !c.IsDeleted && c.UserAssignId == me).Select(c => c.Id).ToListAsync()).ToHashSet();
                 var ov = myCustomers.Count == 0 ? null : (await orderService.GetWeekOverview(new OrderWeekOverviewRequest { WeekStart = monday })).Data;
-                var pts = ov == null ? [] : ov.ListCustomer.Where(c => myCustomers.Contains(c.CustomerId)).SelectMany(c => c.ListPoint.Select(p => (Customer: c.CustomerName ?? c.CustomerCode ?? string.Empty, p.ConfirmState))).ToList();
+                var pts = ov == null ? [] : ov.ListCustomer.Where(c => myCustomers.Contains(c.CustomerId)).SelectMany(c => c.ListPoint.Select(p => (c.CustomerId, Customer: c.CustomerName ?? c.CustomerCode ?? string.Empty, p.ConfirmState))).ToList();
                 bool lockDay = weekLock?.Date == clock.Today, canEditWeek = permissionService.IsAllowed(perms, "crm-order-week", PermissionAction.Edit);
                 string lockText = weekLock is { } wl ? $"{wl:HH:mm} {wl:dd/MM}" : string.Empty;
                 foreach (var (state, code, title, action, urgency, desc) in new[]
@@ -266,6 +266,10 @@ namespace AppDelicare.Services.Implement
                     }
                     var customers = hit.Select(p => p.Customer).Distinct().ToList();
                     var t = New(SourceSales, code, string.Format(title, hit.Count), urgency);
+                    if (hit.Select(p => p.CustomerId).Distinct().Count() == 1)
+                    {
+                        t.CustomerId = hit[0].CustomerId; t.CustomerName = hit[0].Customer;
+                    }
                     t.Description = desc + " · " + string.Join(", ", customers.Take(5)) + (customers.Count > 5 ? "…" : string.Empty);
                     t.DueAt = weekLock;
                     t.ObjectType = "CUSTOMER"; t.ActionCode = "OPEN"; t.ActionLabel = action; t.Link = $"#/crm-order-week?week={monday:yyyy-MM-dd}"; t.CanAct = canEditWeek;
