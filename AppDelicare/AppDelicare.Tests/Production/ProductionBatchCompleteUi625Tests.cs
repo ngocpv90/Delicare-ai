@@ -94,7 +94,7 @@ namespace AppDelicare.Tests.Production
             Guid b1 = batches.Single(b => b.DishId == s.DishB).Id, c1 = batches.Single(b => b.DishId == s.DishC).Id;
             a.Should().HaveCount(3);
 
-            (await c.PostFormAsync("/api/ProductionBatch/Start", ("Id", a[0]))).Ok();
+            (await c.PostFormAsync("/api/ProductionBatch/Start", ("Id", a[0]), ("Note", "Bắt đầu trước khi xuất kho (test)"))).Ok();
             var done = (await Json(c, "/api/ProductionBatch/Complete", new { id = a[0], coreTemperatureC = 78m, retainSample = true, startNextBatchId = a[1] })).Ok();
             done.GetProperty("batch").GetProperty("status").GetString().Should().Be("Passed", "lõi đạt + đã lưu mẫu + sản lượng mặc định = kế hoạch → tự Đạt");
             done.GetProperty("batch").GetProperty("actualQuantity").GetDecimal().Should().BeGreaterThan(0);
@@ -103,7 +103,8 @@ namespace AppDelicare.Tests.Production
             a2.GetProperty("batch").GetProperty("status").GetString().Should().Be("Passed", "món × ca đã lưu mẫu ở mẻ trước");
             a2.GetProperty("batch").GetProperty("sampleRetained").GetBoolean().Should().BeTrue();
 
-            var many = (await Json(c, "/api/ProductionBatch/StartMany", new { listId = new[] { a[2], b1 } })).Ok();
+            (await Json(c, "/api/ProductionBatch/StartMany", new { listId = new[] { a[2], b1 } })).Ok().GetProperty("listFailed").GetArrayLength().Should().Be(2, "SCB-2.3: chưa xuất đủ → phải ghi lý do");
+            var many = (await Json(c, "/api/ProductionBatch/StartMany", new { listId = new[] { a[2], b1 }, note = "Bắt đầu trước khi xuất kho (test)" })).Ok();
             many.GetProperty("listStarted").GetArrayLength().Should().Be(2);
             (await c.PostFormAsync("/api/ProductionBatch/RecordSampleRetained", ("Id", a[2]))).Ok().GetProperty("listWarning").EnumerateArray()
                 .Select(w => w.GetString()).Should().Contain(w => w!.Contains("đã lưu mẫu lúc"));

@@ -231,7 +231,7 @@ namespace AppDelicare.Tests.Production
 
             // Lệnh Thịt: mẻ đã bắt đầu (lệnh Đang SX) → chặn hủy.
             var meatBatches = await _factory.QueryAsync(db => db.ProductionBatch.AsNoTracking().Where(b => b.ProductionOrderId == meatOrder).OrderBy(b => b.StartDate).ToListAsync());
-            (await c.PostFormAsync("/api/ProductionBatch/Start", ("Id", meatBatches[0].Id))).Ok();
+            (await c.PostFormAsync("/api/ProductionBatch/Start", ("Id", meatBatches[0].Id), ("Note", "Bắt đầu trước khi xuất kho (test)"))).Ok();
             (await c.PostFormAsync("/api/ProductionOrder/Cancel", ("Id", meatOrder), ("Reason", "Thử"))).Fail("Phát hành (hiện tại: Đang SX)");
         }
 

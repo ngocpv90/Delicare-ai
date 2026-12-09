@@ -161,7 +161,7 @@ namespace AppDelicare.Tests.Production
             Guid eveningBatch = detail.GetProperty("listBatch").EnumerateArray().Single(b => b.GetProperty("batchNumber").GetString() == eveningNo).GetProperty("id").GetGuid();
 
             // Mẻ TỐI: nấu → 75 °C → xong → sản lượng → đạt → đóng gói, chưa lưu mẫu.
-            (await c.PostFormAsync("/api/ProductionBatch/Start", ("Id", eveningBatch))).Ok();
+            (await c.PostFormAsync("/api/ProductionBatch/Start", ("Id", eveningBatch), ("Note", "Bắt đầu trước khi xuất kho (test)"))).Ok();
             (await c.PostFormAsync("/api/ProductionBatch/RecordCoreTemperature", ("Id", eveningBatch), ("TemperatureC", 75m))).Ok();
             (await c.PostFormAsync("/api/ProductionBatch/Finish", ("Id", eveningBatch), ("ActualQuantity", 100m))).Ok();
             (await c.PostFormAsync("/api/ProductionBatch/RecordOutput", ("Id", eveningBatch), ("ProducedQuantity", 100m))).Ok();
