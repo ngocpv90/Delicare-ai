@@ -34,7 +34,12 @@ namespace AppDelicare.Services.Implement.PurchasePlan
     {
         private readonly BusinessRulesOptions _rules = rules.Value;
         private readonly PurchasePlanOptions _plan = plan.Value;
-        private static readonly string[] BuyerMenus = ["#/scm-pr", "#/scm-po"];
+        private static readonly string[] BuyerMenus = ["#/scm-requirement", "#/scm-pr", "#/scm-po"];
+
+        /// <summary>KHM-1.1 (D-167 f): nút mở đúng khối NCC ở Kế hoạch mua (khi đã cấu hình Agent:WebBaseUrl).</summary>
+        private NotificationButton[]? BlockButtons(Guid? supplierId, DateTime date)
+            => configuration[$"{AppDelicare.Model.Option.AgentOptions.Section}:WebBaseUrl"] is { Length: > 0 } web
+                ? [new NotificationButton("Mở khối NCC", Url: web.TrimEnd('/') + "/" + BlockLink(supplierId, date))] : null;
 
         private static string Day(DateTime d) => d.ToString("dd/MM", CultureInfo.InvariantCulture);
 
@@ -382,9 +387,10 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             await BusinessNotifier.ToMenusAsync(notifications, db, NotificationCatalog.PurchaseSendFailed, BuyerMenus, new
             {
                 title = $"Gửi đơn mua {number} cho {supplier}",
-                detail = "Mở đơn → Sao chép & ghi đã gửi (dán Zalo / email của NCC)" + (r?.Ok == true ? $" · Giả lập gửi {r.Channel}: chưa gửi thật" : string.Empty),
+                detail = "Kế hoạch mua › khối NCC → Xem tin & gửi NCC (dán Zalo / email của NCC)" + (r?.Ok == true ? $" · Giả lập gửi {r.Channel}: chưa gửi thật" : string.Empty),
                 lines = new[] { $"📦 Ngày giao {(po.ExpectedDeliveryDate ?? po.ExpectedDate):dd/MM} · {PurchasingRules.Money(po.TotalAmount ?? 0m)}" },
-            }, $"{NotificationCatalog.PurchaseSendFailed}:{po.Id:N}:{clock.Today:yyyyMMdd}", requireAdd: true);
+                link = BlockLink(po.SupplierId, (po.ExpectedDeliveryDate ?? po.ExpectedDate ?? clock.Today).Date),
+            }, $"{NotificationCatalog.PurchaseSendFailed}:{po.Id:N}:{clock.Today:yyyyMMdd}", buttons: BlockButtons(po.SupplierId, (po.ExpectedDeliveryDate ?? po.ExpectedDate ?? clock.Today).Date), requireAdd: true);
             return r?.Ok == true;
         }
 

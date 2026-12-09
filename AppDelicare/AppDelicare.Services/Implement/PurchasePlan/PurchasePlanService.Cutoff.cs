@@ -45,9 +45,10 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 await BusinessNotifier.ToMenusAsync(notifications, db, NotificationCatalog.PurchaseSendFailed, BuyerMenus, new
                 {
                     title = $"Gửi bổ sung {toSend.Count} đơn mua giao {Day(tomorrow)} trước {cut}",
-                    detail = "Sau giờ chốt không đặt NCC cho ngày mai nữa – mở Việc của tôi → Sao chép & gửi",
+                    detail = "Sau giờ chốt không đặt NCC cho ngày mai nữa – mở Kế hoạch mua › khối NCC → Xem tin & gửi NCC",
                     lines = toSend.Take(10).Select(n => "📦 " + n).ToList(),
-                }, $"{NotificationCatalog.PurchaseSendFailed}:SUPPLEMENT:{clock.Today:yyyyMMdd}", requireAdd: true);
+                    link = $"#/scm-requirement?day={tomorrow:yyyy-MM-dd}",
+                }, $"{NotificationCatalog.PurchaseSendFailed}:SUPPLEMENT:{clock.Today:yyyyMMdd}", buttons: BlockButtons(null, tomorrow), requireAdd: true);
             }
             if (result!.ListDecrease.Count > 0)
             {
