@@ -65,7 +65,8 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 string part = p.Status switch
                 {
                     PurchaseOrderStatus.Approved => "TO_SEND",
-                    PurchaseOrderStatus.Draft or PurchaseOrderStatus.PendingApproval => "PENDING",
+                    PurchaseOrderStatus.Draft => "DRAFT",
+                    PurchaseOrderStatus.PendingApproval => "PENDING",
                     PurchaseOrderStatus.Sent or PurchaseOrderStatus.PartiallyReceived => confirmed ? "CONFIRMED" : "SENT",
                     _ => "CONFIRMED", // Đã nhận / Đóng
                 };
@@ -76,6 +77,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                     if (p.Number != null) b.M.ListPurchaseOrderNumber.Add(p.Number);
                     if (part == "TO_SEND") b.M.ListSendId.Add(p.PoId);
                     if (part == "SENT") b.M.ListConfirmId.Add(p.PoId);
+                    if (part == "DRAFT") b.M.ListSubmitId.Add(p.PoId);
                 }
                 if (p.PrId is { } pr && !b.M.ListPurchaseRequestId.Contains(pr))
                 {
@@ -114,9 +116,15 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                     ? pick.ListSplit.Select(s => (Id: (Guid?)s.SupplierId, Qty: s.Quantity, Price: s.UnitPrice, Pct: (decimal?)s.Pct)).ToList()
                     : [(pick?.SupplierId, pick?.SupplierId != null ? pick.OrderQuantity ?? qty : qty, pick?.UnitPrice, null)];
                 string part;
+                // Đề nghị đã duyệt chưa lên đơn mua (đề nghị lập tay / chưa có NCC lúc duyệt) → người mua "Lập đơn mua" ngay trên khối (CreateFromPick, 1 NCC / dòng).
+                var pickLines = kind == "PR" ? n.Prs.Where(x => x.Status == PurchaseRequestStatus.Approved).Select(x => x.LineId).ToList() : [];
+                if (pickLines.Count > 0 && pick?.SupplierId != null)
+                {
+                    parts = [(pick.SupplierId, pick.OrderQuantity ?? qty, pick.UnitPrice, null)];
+                }
                 if (kind == "PR")
                 {
-                    part = "PENDING";
+                    part = pickLines.Count > 0 ? "PICK" : "PENDING";
                 }
                 else
                 {
@@ -136,6 +144,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                     {
                         IngredientId = n.IngredientId, IngredientName = n.IngredientName, Quantity = Math.Round(q, 2), UnitName = pick?.UnitName ?? n.UnitName, UnitPrice = price,
                         Amount = Math.Round(q * (price ?? 0m), 0), PurchaseRequestId = pr?.PrId, SplitPct = pct, IsSubstitute = n.IsSubstitute, IsSupplement = IsSupplement(pr?.PrId), Kind = kind,
+                        ListPurchaseRequestLineId = part == "PICK" ? pickLines : [],
                     };
                     string? status = kind == "PR" ? n.Prs.Select(x => x.Status).FirstOrDefault() : null;
                     line.Note = LineNote(line, kind == "PR" ? pr?.Number + (status == PurchaseRequestStatus.Draft ? " nháp" : status == PurchaseRequestStatus.Approved ? " đã duyệt – chờ lập đơn" : " chờ duyệt")
@@ -168,11 +177,16 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 }
                 m.ListPurchaseRequestNumber = [.. m.ListPurchaseRequestId.Select(id => prNumbers.GetValueOrDefault(id)).Where(x => x != null).Select(x => x!)];
                 m.IsDue = acc.Parts.Contains("DUE");
+                m.NeedPick = acc.Parts.Contains("PICK") && m.SupplierId != null;
                 m.Status = acc.Parts.Contains("TO_SEND") ? "TO_SEND"
-                    : acc.Parts.Contains("PENDING") ? "PENDING"
+                    : acc.Parts.Contains("PENDING") || acc.Parts.Contains("PICK") || acc.Parts.Contains("DRAFT") ? "PENDING"
                     : acc.Parts.Contains("DUE") || acc.Parts.Contains("PLANNED") ? (acc.Parts.Contains("SENT") && !acc.Parts.Contains("DUE") ? "SENT" : "PLANNED")
                     : acc.Parts.Contains("SENT") ? "SENT" : "CONFIRMED";
-                m.StatusName = BlockStatusNames[m.Status];
+                m.NeedSubmit = acc.Parts.Contains("DRAFT");
+                m.StatusName = m.Status == "PENDING" && !acc.Parts.Contains("PENDING") ? (m.NeedPick ? "Đã duyệt – chờ lập đơn mua" : m.NeedSubmit ? "Nháp – chờ gửi duyệt" : BlockStatusNames[m.Status])
+                    // Phần thiếu đã tới hạn đặt nhưng chưa lập đơn: không gọi "Chưa tới hạn" (kể cả khi khối đã có đơn gửi NCC – nút xác nhận vẫn ở khối).
+                    : m.Status == "PLANNED" && m.IsDue ? (acc.Parts.Contains("SENT") ? "Đã gửi 1 phần – còn phần đến hạn đặt" : "Đến hạn đặt – cần lập đơn")
+                    : BlockStatusNames[m.Status];
                 m.ItemCount = m.ListLine.Select(l => l.IngredientId).Distinct().Count();
                 m.Total = m.ListLine.Sum(l => l.Amount);
                 m.IsSupplement = m.ListLine.Any(l => l.IsSupplement);
@@ -185,10 +199,12 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 (m.PrimaryAction, m.PrimaryText) = m.ListDecrease.Count > 0 ? ("decrease", "Báo NCC giảm")
                     : m.Status == "TO_SEND" ? ("send", "Xem tin & gửi NCC")
                     : m.Status == "SENT" ? ("confirm", "NCC đã xác nhận")
+                    : m.NeedPick ? ("pick", "Lập đơn mua")
+                    : m.NeedSubmit ? ("submit", "Gửi duyệt")
                     : m.Status == "PENDING" ? ("approve", "Chờ Trưởng mua hàng duyệt")
                     : m.IsDue && m.SupplierId != null ? ("order", "Lập đơn ngay")
                     : (null, null);
-                m.Order = m.ListDecrease.Count > 0 ? 0 : m.Status switch { "TO_SEND" => 1, "PENDING" => 2, "PLANNED" when m.IsDue => 3, "SENT" => 4, "PLANNED" => 5, _ => 6 };
+                m.Order = m.ListDecrease.Count > 0 ? 0 : m.NeedPick || m.NeedSubmit ? 1 : m.Status switch { "TO_SEND" => 1, "PENDING" => 2, "PLANNED" when m.IsDue => 3, "SENT" => 4, "PLANNED" => 5, _ => 6 };
                 m.ListLine = [.. m.ListLine.OrderBy(l => l.IngredientName)];
                 result.Add(m);
             }
@@ -197,10 +213,10 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             // Đầu màn (D-166 a): 3 số dẫn tới việc + tiêu đề nói việc + 1 dòng mốc giờ.
             var h = board.Head;
             var live = board.ListSupplierBlock.Where(b => b.Date >= today).ToList();
-            h.ToSend = live.Count(b => b.Status == "TO_SEND");
-            h.ToSendAmount = live.Where(b => b.Status == "TO_SEND").Sum(b => b.Total);
+            h.ToSend = live.Count(b => b.Status == "TO_SEND" || b.NeedPick || b.NeedSubmit);
+            h.ToSendAmount = live.Where(b => b.Status == "TO_SEND" || b.NeedPick || b.NeedSubmit).Sum(b => b.Total);
             h.Decrease = live.Count(b => b.ListDecrease.Count > 0);
-            h.Pending = live.Count(b => b.Status == "PENDING");
+            h.Pending = live.Count(b => b.Status == "PENDING" && !b.NeedPick && !b.NeedSubmit);
             h.Unconfirmed = live.Count(b => b.Status == "SENT");
             h.Title = h.ToSend + h.Decrease == 0 ? (h.Pending > 0 ? $"Đã gửi đủ cho các NCC · {h.Pending} NCC chờ duyệt" : "Đã gửi đủ cho các NCC")
                 : string.Join(" · ", new[] { h.ToSend > 0 ? $"Còn {h.ToSend} NCC cần gửi" : null, h.Decrease > 0 ? $"{h.Decrease} báo giảm" : null }.Where(x => x != null));

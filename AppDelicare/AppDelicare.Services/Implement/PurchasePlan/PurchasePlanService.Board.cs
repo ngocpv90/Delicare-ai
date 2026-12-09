@@ -16,7 +16,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
     {
         private sealed record PoLine(Guid PoId, string? Number, Guid SupplierId, string? Status, string? Note, DateTime Date, Guid IngredientId, decimal Quantity, Guid UnitId, decimal Amount, Guid? PrId, Guid LineId);
 
-        private sealed record PrLine(Guid PrId, string? Number, string? Status, string? Note, DateTime Date, Guid IngredientId, decimal Quantity, Guid UnitId);
+        private sealed record PrLine(Guid PrId, string? Number, string? Status, string? Note, DateTime Date, Guid IngredientId, decimal Quantity, Guid UnitId, Guid LineId);
 
         private static readonly Dictionary<string, string> StatusNames = new()
         {
@@ -58,7 +58,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                              where !l.IsDeleted && !p.IsDeleted && p.Status != null && open.Contains(p.Status) && l.Quantity > 0
                                 && (l.RequiredDate ?? p.RequiredDate) >= begin && (l.RequiredDate ?? p.RequiredDate) < end
                              select new PrLine(p.Id, p.RequestNumber ?? p.RequestNo, p.Status, p.Note, (l.RequiredDate ?? p.RequiredDate)!.Value, l.IngredientId, l.Quantity,
-                                 l.UnitId != Guid.Empty ? l.UnitId : l.UomId)).ToListAsync();
+                                 l.UnitId != Guid.Empty ? l.UnitId : l.UomId, l.Id)).ToListAsync();
             // Đề nghị Đã duyệt đã lên PO cho nguyên liệu đó → tính ở PO.
             var covered = pos.Where(p => p.PrId != null).Select(p => (p.PrId!.Value, p.IngredientId)).ToHashSet();
             return (pos, [.. prs.Where(p => !covered.Contains((p.PrId, p.IngredientId)))]);

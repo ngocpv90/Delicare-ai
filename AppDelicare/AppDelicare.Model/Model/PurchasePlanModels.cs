@@ -68,6 +68,11 @@ namespace AppDelicare.Model.Model
         public string? Phone { get; set; }
         public string? Email { get; set; }
         public string? ContactName { get; set; }
+        /// <summary>Có đề nghị đã duyệt chưa lên đơn mua – nút "Lập đơn mua" (PurchaseOrder/CreateFromPick, dòng mang ListPurchaseRequestLineId).</summary>
+        public bool NeedPick { get; set; }
+        /// <summary>Có đơn mua Nháp (chưa gửi duyệt) – nút "Gửi duyệt" (PurchaseOrder/Submit cho ListSubmitId).</summary>
+        public bool NeedSubmit { get; set; }
+        public List<Guid> ListSubmitId { get; set; } = [];
         /// <summary>Có phần đến hạn / quá hạn đặt chưa lập đề nghị (khối Chưa tới hạn nhưng phải đặt hôm nay).</summary>
         public bool IsDue { get; set; }
         /// <summary>Khối có đề nghị bổ sung (lần chạy 19:30 / phần tăng thêm).</summary>
@@ -77,7 +82,7 @@ namespace AppDelicare.Model.Model
         /// <summary>Quá giờ NCC chốt mà khối chưa gửi.</summary>
         public bool IsOverdue { get; set; }
         public string? Note { get; set; }
-        /// <summary>Nút chính: decrease / send / confirm / approve / order / null.</summary>
+        /// <summary>Nút chính: decrease / send / confirm / pick / submit / approve / order / null.</summary>
         public string? PrimaryAction { get; set; }
         public string? PrimaryText { get; set; }
         /// <summary>Deep link mở đúng khối: #/scm-requirement?sup=&lt;id&gt;&amp;day=yyyy-MM-dd.</summary>
@@ -107,6 +112,8 @@ namespace AppDelicare.Model.Model
         public bool IsDecreased { get; set; }
         /// <summary>Số đề xuất giảm (KD-1.7 s5) – null = không.</summary>
         public decimal? DecreaseQuantity { get; set; }
+        /// <summary>Dòng đề nghị đã duyệt chưa lên đơn mua (lập đơn mua cho NCC của khối).</summary>
+        public List<Guid> ListPurchaseRequestLineId { get; set; } = [];
         /// <summary>PO / PR / PLAN – nguồn của dòng.</summary>
         public string? Kind { get; set; }
     }

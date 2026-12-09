@@ -289,7 +289,7 @@ namespace AppDelicare.Tests.Purchasing
             foreach (var b in new[] { hn, da })
             {
                 b.GetProperty("status").GetString().Should().Be("PLANNED");
-                b.GetProperty("statusName").GetString().Should().Be("Chưa tới hạn");
+                b.GetProperty("statusName").GetString().Should().Be("Đến hạn đặt – cần lập đơn");
                 b.GetProperty("isDue").GetBoolean().Should().BeTrue("hạn đặt hôm nay");
                 b.GetProperty("primaryAction").GetString().Should().Be("order");
                 b.GetProperty("itemCount").GetInt32().Should().Be(1);
@@ -306,6 +306,37 @@ namespace AppDelicare.Tests.Purchasing
             hn.GetProperty("total").GetDecimal().Should().Be(lh.GetProperty("amount").GetDecimal());
             board.GetProperty("head").GetProperty("toSend").GetInt32().Should().Be(0);
             board.GetProperty("head").GetProperty("title").GetString().Should().Be("Đã gửi đủ cho các NCC");
+        }
+
+        [Fact]
+        public async Task Khm13_approved_request_without_order_is_picked_on_supplier_block()
+        {
+            var (f, w) = await SetupAsync();
+            using var _ = f;
+            Guid pr = Guid.NewGuid(), line = Guid.NewGuid();
+            await f.SeedAsync(db =>
+            {
+                db.PurchaseRequest.Add(new PurchaseRequest { Id = pr, RequestNumber = "DN-KHM13", RequestDate = Today, RequiredDate = Need, Status = PurchaseRequestStatus.Approved, Note = "[DEMO] đề nghị lập tay" });
+                db.PurchaseRequestLine.Add(new PurchaseRequestLine { Id = line, PurchaseRequestId = pr, IngredientId = w.Vai, Quantity = 5m, UnitId = w.Kg, RequiredDate = Need });
+                return Task.CompletedTask;
+            });
+            using var c = f.CreateAuthorizedClient();
+            var board = (await c.GetResultAsync("/api/PurchasePlan/GetBoard")).Ok();
+            var b = Block(board, w.SupHn);
+            b.GetProperty("needPick").GetBoolean().Should().BeTrue();
+            b.GetProperty("primaryAction").GetString().Should().Be("pick");
+            b.GetProperty("status").GetString().Should().Be("PENDING");
+            var ids = b.GetProperty("listLine").EnumerateArray().SelectMany(l => l.GetProperty("listPurchaseRequestLineId").EnumerateArray().Select(x => x.GetGuid())).ToList();
+            ids.Should().Equal(line);
+            board.GetProperty("head").GetProperty("toSend").GetInt32().Should().Be(1, "lập đơn mua là việc của người mua");
+            board.GetProperty("head").GetProperty("pending").GetInt32().Should().Be(0);
+
+            (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/PurchaseOrder/CreateFromPick", new { listLine = new[] { new { purchaseRequestLineId = line, supplierId = w.SupHn } } }))).Ok();
+            var po = await f.QueryAsync(db => db.PurchaseOrder.SingleAsync(o => o.PurchaseRequestId == pr));
+            po.SupplierId.Should().Be(w.SupHn);
+            b = Block((await c.GetResultAsync("/api/PurchasePlan/GetBoard")).Ok(), w.SupHn);
+            b.GetProperty("listPurchaseOrderId").EnumerateArray().Select(x => x.GetGuid()).Should().Contain(po.Id);
+            b.GetProperty("needPick").GetBoolean().Should().BeFalse();
         }
 
         [Fact]
@@ -342,6 +373,14 @@ namespace AppDelicare.Tests.Purchasing
             board = await BoardAsync();
             Block(board, w.SupHn).GetProperty("status").GetString().Should().Be("PENDING");
             board.GetProperty("head").GetProperty("pending").GetInt32().Should().Be(1);
+            // Đơn Nháp (chưa gửi duyệt) → nút Gửi duyệt, đếm vào "Cần gửi NCC" (việc của người mua) chứ không phải Chờ duyệt.
+            await f.SeedAsync(async db => (await db.PurchaseOrder.SingleAsync()).Status = PurchaseOrderStatus.Draft);
+            board = await BoardAsync();
+            b = Block(board, w.SupHn);
+            b.GetProperty("primaryAction").GetString().Should().Be("submit");
+            b.GetProperty("statusName").GetString().Should().Be("Nháp – chờ gửi duyệt");
+            board.GetProperty("head").GetProperty("pending").GetInt32().Should().Be(0);
+            board.GetProperty("head").GetProperty("toSend").GetInt32().Should().Be(1);
             await f.SeedAsync(async db => (await db.PurchaseOrder.SingleAsync()).Status = PurchaseOrderStatus.Approved);
 
             // Đã gửi – chờ NCC xác nhận → NCC đã xác nhận (KD-1.6).
