@@ -29,7 +29,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
         public async Task<PurchasePlanRunResultModel> RunSupplementAsync()
         {
             var (result, error) = await RunCoreAsync(new PurchasePlanRunRequest { OnlyDue = true, SuggestDecrease = true, MinNeedDate = AfterSupplierCutoff ? clock.Today.AddDays(2) : null },
-                "Job " + _plan.RunTime(2));
+                "Job " + _plan.RunTime(2), skip: await WeeklySkipAsync());
             if (error != null)
             {
                 throw new InvalidOperationException(error);

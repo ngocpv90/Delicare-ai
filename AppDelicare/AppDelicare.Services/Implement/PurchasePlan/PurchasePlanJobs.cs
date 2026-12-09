@@ -77,3 +77,31 @@ namespace AppDelicare.Services.Implement.PurchasePlan
         }
     }
 }
+
+namespace AppDelicare.Services.Implement.PurchasePlan
+{
+    /// <summary>
+    /// SCB-3.2 (D-161 f): chốt đơn mua tuần sau – chạy hằng ngày lúc giờ của <c>Purchase:WeeklyCutoff</c> (mặc định "Saturday 17:00"), chỉ làm đúng ngày chốt;
+    /// đã chốt / công tắc <c>Purchase:WeeklyOrder</c> tắt → bỏ qua.
+    /// </summary>
+    public sealed class PurchaseWeeklyOrderJob(IPurchasePlanService service, Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.BusinessRulesOptions> rules) : IScheduledJob
+    {
+        public string Code => "PurchaseWeeklyOrder";
+        public string Name => "Chốt đơn mua tuần";
+        public string Description => "Đúng giờ chốt đơn tuần (mặc định 17:00 Thứ 7): tính nhu cầu tuần sau theo thực đơn + lịch tuần đã chốt Thứ 6 (điểm chưa đăng ký dùng dự báo), trừ tồn Kho + kho bảo quản, lập đơn mua theo nhà cung cấp × ngày giao gom số đơn tuần; trong tuần job ngày chỉ lập đơn phát sinh cho phần chênh. Tắt công tắc đơn tuần → bỏ qua.";
+        public string DefaultAt
+        {
+            get
+            {
+                var parts = (rules.Value.Purchase?.WeeklyCutoff ?? string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+                return parts.Length == 2 ? parts[1] : "17:00";
+            }
+        }
+
+        public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)
+        {
+            var (done, summary) = await service.LockWeekJobAsync();
+            return new JobOutcome(done ? JobRunStatus.Succeeded : JobRunStatus.Skipped, done ? 1 : 0, now.Date, summary);
+        }
+    }
+}

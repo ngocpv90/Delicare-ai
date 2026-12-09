@@ -14,6 +14,10 @@ namespace AppDelicare.Model.Model
         public string? Status { get; set; }
         public string? StatusName { get; set; }
         public bool Editable { get; set; }
+        /// <summary>SCB-3.3b (D-162 h): thực đơn tuần đã qua giờ khóa – lý do không sửa được (null = chưa khóa / không bật khóa).</summary>
+        public string? LockNote { get; set; }
+        /// <summary>SCB-3.3b: giờ khóa thực đơn của tuần (null = không bật khóa).</summary>
+        public DateTime? LockAt { get; set; }
         /// <summary>Hạn công bố: thứ Năm trước tuần.</summary>
         public DateTime PublishDeadline { get; set; }
         public List<DateTime> ListDate { get; set; } = [];

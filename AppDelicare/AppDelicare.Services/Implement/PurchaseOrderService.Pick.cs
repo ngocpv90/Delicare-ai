@@ -144,6 +144,8 @@ namespace AppDelicare.Services.Implement
                             };
                         }, newLines, _clock.Today);
                         var po = merge.Po;
+                        // SCB-3.2 (D-161 f): PO mới của tuần đã chốt đơn tuần → đơn phát sinh (ADHOC) + lý do.
+                        await PurchasePlan.WeeklyPurchaseRules.ApplyAsync(db, _rules, po, first.Pr.Note, merge.Created);
                         decimal total = po.TotalAmount ?? 0m;
                         result.ListWarning.AddRange(merge.ListWarning);
                         bool autoOk = _rules.PurchaseOrderAutoApproveFromApprovedRequest && allPreferred && priced && total > 0 && total < _rules.PurchaseOrderDirectorApprovalAmount;

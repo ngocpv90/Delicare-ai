@@ -1084,6 +1084,36 @@
             public static readonly string TransferSameWarehouse = "Kho đi và kho đến phải khác nhau";
             public static readonly string TransferWarehouseOutOfScope = "Kho \"{0}\" không thuộc nhà máy của bạn";
             public static readonly string TransferNotDraft = "Phiếu {0} không còn ở trạng thái Nháp";
+            // SCB-3.3 (D-161 g): báo giá tháng.
+            public static readonly string SupplierQuoteMonthAlreadyLocked = "Bảng giá {0} đã chốt";
+            public static readonly string SupplierQuoteMonthNotLocked = "Bảng giá {0} chưa chốt";
+            public static readonly string SupplierQuoteMonthUnlockReason = "Nhập lý do mở chốt bảng giá tháng";
+            public static readonly string SupplierQuoteMonthEmpty = "Chưa có giá nhà cung cấp nào cho {0}";
+            public static readonly string SupplierQuoteMonthLocked = "Đã chốt bảng giá {0}: {1} giá – đơn mua tuần dùng giá đã chốt";
+            public static readonly string SupplierQuoteMonthMissing = " · còn {0} mặt hàng tháng trước có giá mà tháng này chưa có";
+            public static readonly string SupplierQuoteMonthUnlocked = "Đã mở chốt bảng giá {0} – sửa giá xong nhớ chốt lại";
+            public static readonly string SupplierQuoteMonthBlocks = "Bảng giá {0} đã chốt – mở chốt kỳ {1} trên Bảng giá NCC trước khi thêm / đổi giá";
+            // SCB-3.3b (D-162 h): khóa thực đơn tuần sau.
+            public static readonly string MenuWeekLockedEdit = "Thực đơn tuần {0} đã khóa lúc {1} – gửi duyệt thực đơn, đổi món sau khóa qua Đề xuất đổi món (có duyệt)";
+            // SCB-3.3b (D-162 i): điều chỉnh % dự kiến theo khách × tuần.
+            public static readonly string ForecastAdjustReasonRequired = "Nhập lý do điều chỉnh dự kiến";
+            public static readonly string ForecastAdjustRange = "Điều chỉnh chỉ trong khoảng −100 % đến +100 %";
+            public static readonly string ForecastAdjustPastWeek = "Tuần đã qua – không điều chỉnh dự kiến được";
+            public static readonly string ForecastAdjustSaved = "Đã điều chỉnh dự kiến {0} tuần {1}: {2}";
+            public static readonly string ForecastAdjustCleared = "Đã bỏ điều chỉnh dự kiến {0} tuần {1}";
+            public static readonly string ForecastAdjustAfterLock = " – tuần đã chốt đơn tuần {0}: phần chênh đi bằng đơn phát sinh ở lần tính kế hoạch mua sau";
+            // SCB-3.2 (D-161 f): đơn mua tuần.
+            public static readonly string PurchaseWeeklyOff = "Đơn mua tuần đang tắt – kế hoạch mua chạy theo ngày như cũ";
+            public static readonly string PurchaseWeeklyPastWeek = "Chỉ chốt đơn tuần cho tuần giao chưa bắt đầu";
+            public static readonly string PurchaseWeeklyTooFar = "Chỉ chốt được đơn tuần của tuần sau";
+            public static readonly string PurchaseWeeklyAlreadyLocked = "Tuần {1} đã chốt đơn tuần {0} – phần tăng / giảm trong tuần đi bằng đơn phát sinh";
+            public static readonly string PurchaseWeeklyLocked = "Đã chốt đơn tuần {0}: {1} nhà cung cấp, {2} đơn mua theo ngày giao";
+            public static readonly string PurchaseWeeklyMenuNotLocked = "Thực đơn tuần {0} chưa khóa (giờ khóa {1}) – số đơn tuần có thể đổi khi bếp sửa món";
+            public static readonly string PurchaseWeeklyNotLocked = "Tuần {0} chưa chốt đơn tuần";
+            public static readonly string PurchaseWeeklyNothingToSend = "Không có đơn tuần đã duyệt nào chờ gửi nhà cung cấp";
+            public static readonly string PurchaseWeeklyMarkedSent = "Đã ghi gửi nhà cung cấp {0} đơn của đơn tuần {1}";
+            public static readonly string PurchaseWeeklyEmpty = "Tuần này chưa có số đặt nhà cung cấp";
+            public static readonly string PurchaseWeeklyQuoteNotLocked = "{0} – đơn tuần dùng giá đang hiệu lực trên Bảng giá NCC";
             public static readonly string TransferNotInTransit = "Phiếu {0} không ở trạng thái Đang chuyển";
             public static readonly string TransferNoLines = "Phiếu chưa có dòng hàng nào";
             public static readonly string TransferLotNotInWarehouse = "Lô {0} không còn hàng khả dụng ở kho đi";

@@ -92,6 +92,14 @@ namespace AppDelicare.Services.Implement
             request.DeliveryFrequency = NormalizeDeliveryDays(request.DeliveryFrequency);
             DateTime from = request.EffectiveFrom.Value;
             DateTime? to = request.EffectiveTo;
+            // SCB-3.3 (D-161 g): tháng đã chốt bảng giá – không thêm / đổi giá có hiệu lực chạm tháng đó (mở chốt trước).
+            bool touches = exist == null || exist.UnitPrice != request.UnitPrice || exist.PurchaseUomId != request.PurchaseUomId
+                || (exist.EffectiveFrom?.Date ?? DateTime.MinValue) != from || exist.EffectiveTo?.Date != to;
+            DateTime checkFrom = exist?.EffectiveFrom is { } ef && ef.Date < from ? ef.Date : from;
+            if (touches && await QuoteMonthLockErrorAsync(checkFrom, exist?.EffectiveTo is { } et && to is { } t2 && et.Date > t2 ? et.Date : to) is { } monthLocked)
+            {
+                return monthLocked;
+            }
             if (exist != null)
             {
                 bool priceChanged = exist.UnitPrice != request.UnitPrice || exist.PurchaseUomId != request.PurchaseUomId || (exist.EffectiveFrom?.Date ?? DateTime.MinValue) != from;

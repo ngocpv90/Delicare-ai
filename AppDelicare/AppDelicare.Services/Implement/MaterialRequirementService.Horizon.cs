@@ -313,14 +313,22 @@ namespace AppDelicare.Services.Implement
             {
                 var customerIds = forecasts.Select(f => f.CustomerId).Distinct().ToList();
                 var customers = await db.Customer.AsNoTracking().Where(x => customerIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Code ?? x.Name);
+                // SCB-3.3b (D-162 i): điều chỉnh % dự kiến theo khách × tuần áp lên dự báo trước khi tính nhu cầu.
+                var adjust = await ForecastAdjust.LoadAsync(db, MenuWeekLock.MondayOf(d));
                 foreach (var f in forecasts)
                 {
                     decimal qty = f.ForecastQuantity > 0 ? f.ForecastQuantity : f.Quantity;
+                    string adjText = string.Empty;
+                    if (qty > 0 && adjust.TryGetValue(f.CustomerId, out var adj))
+                    {
+                        qty = ForecastAdjust.Apply(qty, adj.Pct);
+                        adjText = " (" + ForecastAdjust.Text(adj.Pct) + ")";
+                    }
                     if (qty <= 0)
                     {
                         continue;
                     }
-                    string who = customers.GetValueOrDefault(f.CustomerId) ?? f.CustomerId.ToString("N")[..8];
+                    string who = (customers.GetValueOrDefault(f.CustomerId) ?? f.CustomerId.ToString("N")[..8]) + adjText;
                     var menu = await MenuAssignmentService.ResolveAsync(db, f.CustomerId, f.DeliveryLocationId, f.MealType, d);
                     if (menu == null)
                     {

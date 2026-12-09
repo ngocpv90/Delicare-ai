@@ -41,6 +41,8 @@ namespace AppDelicare.Model.Model
         /// <summary>Một dòng mốc giờ: "14:00 đã tính ✓ · 15:00 nhắc gửi: còn 2 NCC · 19:30 tính lần cuối · 20:00 NCC chốt".</summary>
         public string? MilestoneText { get; set; }
         public List<PurchasePlanRunStepModel> ListMilestone { get; set; } = [];
+        /// <summary>SCB-3.2 (D-161 f): công tắc BusinessRules:Purchase:WeeklyOrder bật → hiện tab "Đơn tuần".</summary>
+        public bool WeeklyOrder { get; set; }
     }
 
     /// <summary>KHM-1.1: một khối = một NCC × một ngày giao.</summary>

@@ -95,6 +95,10 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<MenuImportModel>.Fail(ConstantHelper.Message.MenuWeekNotDraft);
                 }
+                if (apply && WeekLockError(menu) is { } locked)
+                {
+                    return Result<MenuImportModel>.Fail(locked);
+                }
                 XLWorkbook wb;
                 try
                 {
