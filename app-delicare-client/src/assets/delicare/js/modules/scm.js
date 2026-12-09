@@ -77,7 +77,7 @@
       if (['Draft', 'Approved', 'Sent'].includes(r.Status)) rowBtn(td, 'danger', 'Hủy', () => poAct.cancel(r));
       if (['PartiallyReceived', 'Received'].includes(r.Status)) rowBtn(td, '', 'Đóng', () => poAct.close(r));
       if (['Approved', 'Sent', 'PartiallyReceived'].includes(r.Status)) rowBtn(td, 'primary', 'Nhận hàng', () => poAct.receive(r));
-      if (r.Status === 'Approved') rowBtn(td, 'orange', 'Gửi NCC', () => poAct.send(r));
+      if (r.Status === 'Approved') rowBtn(td, 'orange', 'Gửi NCC', () => poAct.copySend(r));
       if (r.Status === 'Draft') rowBtn(td, 'orange', 'Gửi duyệt', () => poAct.submit(r));
     });
   }
@@ -91,10 +91,37 @@
     cancel: r => askReason(`Hủy đơn mua <b>${poNo(r)}</b>?`, note => run('PurchaseOrder/Cancel', { Id: r.Id, Reason: note }, 'Đã hủy đơn mua')),
     close: r => UI.confirm(`Đóng đơn mua <b>${poNo(r)}</b>?`, () => run('PurchaseOrder/Close', { Id: r.Id }, 'Đã đóng đơn mua'), { ok: 'Đóng PO' }),
     receive: r => receiveLive(r),
-    send: r => UI.confirm(`Đánh dấu đã gửi đơn <b>${poNo(r)}</b> cho nhà cung cấp?`, () => run('PurchaseOrder/Send', { Id: r.Id }, 'Đã gửi nhà cung cấp'), { ok: 'Gửi NCC' }),
+    // KD-1.6 (D-165 l): gửi NCC kiểu sao chép – tin soạn sẵn + PDF → sao chép dán Zalo / email → ghi đã gửi (kênh, người, giờ); không còn nút chỉ đổi trạng thái.
+    copySend: r => APP.poCopySend(r.Id, () => { invDirty(); APP.refresh(); }),
+    send: r => APP.poCopySend(r.Id, () => { invDirty(); APP.refresh(); }),
+    confirmSupplier: r => UI.confirm(`Ghi nhà cung cấp đã xác nhận đơn <b>${poNo(r)}</b>?`, () => run('PurchaseOrder/MarkSupplierConfirmed', { Id: r.Id }, 'Đã ghi NCC xác nhận'), { ok: 'NCC đã xác nhận' }),
     submit: r => UI.confirm(`Gửi duyệt đơn mua <b>${poNo(r)}</b>?`, () => run('PurchaseOrder/Submit', { Id: r.Id }, 'Đã gửi duyệt đơn mua'), { ok: 'Gửi duyệt' }),
   };
   APP.scmPo = poAct;
+  // KD-1.6: hộp "Gửi nhà cung cấp" dùng chung (chi tiết đơn, danh sách, Việc của tôi, Kế hoạch mua): tin soạn sẵn, liên hệ NCC, kênh, Tải PDF, Sao chép & ghi đã gửi.
+  const SEND_CH = [['ZALO', 'Zalo'], ['PHONE', 'Điện thoại'], ['EMAIL', 'Email'], ['OTHER', 'Khác']];
+  const copyText = t => new Promise(res => { try { if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t).then(() => res(true), () => res(fallbackCopy(t))); } catch (_) { /* dự phòng */ } res(fallbackCopy(t)); });
+  function fallbackCopy(t) { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; document.body.appendChild(a); a.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (_) { ok = false; } a.remove(); return ok; }
+  APP.poCopySend = (id, done) => Store.query('PurchaseOrder/GetSendText', { id }).then(x => {
+    if (!x.ok) return UI.toast(esc(x.message || 'Không tải được tin gửi NCC'), 'err');
+    const d = x.data || {}; let ch = d.supplierPhone ? 'ZALO' : d.supplierEmail ? 'EMAIL' : 'ZALO';
+    const sent = d.sentAt ? `<div class="small muted mb">Đã gửi ${esc(U.dt(d.sentAt))}${d.sentChannelName ? ' qua ' + esc(d.sentChannelName) : ''}${d.sentByName ? ' · ' + esc(d.sentByName) : ''}${d.supplierConfirmedAt ? ' · NCC đã xác nhận ' + esc(U.dt(d.supplierConfirmedAt)) : ''}</div>` : '';
+    const contact = [d.supplierPhone && 'Zalo / điện thoại: <b>' + esc(d.supplierPhone) + '</b>' + UI.copyBtn(d.supplierPhone), d.supplierEmail && 'Email: <b>' + esc(d.supplierEmail) + '</b>' + UI.copyBtn(d.supplierEmail)].filter(Boolean).join(' · ') || '<span class="warn">Nhà cung cấp chưa có số Zalo / email – bổ sung ở hồ sơ NCC</span>';
+    UI.modal({ title: 'Gửi đơn ' + esc(d.purchaseOrderNumber || '') + ' cho ' + esc(d.supplierName || 'nhà cung cấp'), size: 'md',
+      body: sent + `<div class="small mb">${contact}</div><textarea class="input" id="poTxt" rows="11" aria-label="Tin gửi nhà cung cấp">${esc(d.text || '')}</textarea>
+        <div class="small muted mt mb">Gửi qua</div><div class="chips" id="poCh">${SEND_CH.map(([k, v]) => `<button type="button" class="chip ${k === ch ? 'active' : ''}" data-ch="${k}">${v}</button>`).join('')}</div>
+        <div class="small muted mt">Sao chép tin (kèm PDF nếu cần) dán vào Zalo / email của NCC rồi hệ thống ghi đã gửi (người, giờ, kênh).</div>`,
+      foot: '<button class="btn" data-close>Để sau</button><button class="btn" id="poPdf">Tải PDF</button><button class="btn primary" id="poGo">Sao chép & ghi đã gửi</button>',
+      onMount: (m, close) => {
+        m.querySelectorAll('[data-ch]').forEach(b => b.onclick = () => { ch = b.dataset.ch; m.querySelectorAll('[data-ch]').forEach(z => z.classList.toggle('active', z === b)); });
+        m.querySelector('#poPdf').onclick = () => Store.download('PurchaseOrder/Print', { id }).then(r => { if (r.ok) UI.toast('Đã tải ' + esc(r.fileName || 'đơn đặt hàng (PDF)'), 'ok'); });
+        let manual = false; const go = m.querySelector('#poGo');
+        go.onclick = () => { const t = m.querySelector('#poTxt'); (manual ? Promise.resolve(true) : copyText(t.value)).then(ok => {
+          if (!ok) { manual = true; t.focus(); t.select(); go.textContent = 'Ghi đã gửi'; return UI.toast('Trình duyệt không cho sao chép tự động – nhấn Ctrl+C để sao chép, gửi NCC rồi bấm Ghi đã gửi', 'warn'); }
+          Store.act('PurchaseOrder/MarkSent', { form: { Id: id, Channel: ch }, tables: PUR_TABLES }).then(r => { if (!r.ok) return; close(); UI.toast(esc((r.res && r.res.responseMessage) || 'Đã ghi đã gửi'), 'ok'); if (done) done(r); });
+        }); };
+      } });
+  });
   APP.poSupplementOf = note => { const m = /\[BO_SUNG:([^\]]+)\]/.exec(note || ''); return m ? m[1] : null; };
   // Nhận hàng theo PO: số nhận, số lô NCC, hạn dùng, nhiệt độ từng dòng → GoodsReceipt/Create (JSON) → sinh phiếu QC.
   function receiveLive(po) {

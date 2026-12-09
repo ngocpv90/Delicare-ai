@@ -104,6 +104,7 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
     function card(t, i, multi) {
       const acts = [];
       if (t.actionCode === 'APPROVE' && t.canAct) acts.push({ label: 'Từ chối', key: 'no:' + i }, { label: 'Duyệt', key: 'yes:' + i, primary: true });
+      else if (t.actionCode === 'SEND' && t.canAct && t.objectType === 'PURCHASE_ORDER' && APP.poCopySend) acts.push({ label: 'Xem đơn', key: 'go:' + i }, { label: t.actionLabel || 'Sao chép & gửi', key: 'posend:' + i, primary: true });
       else if (t.actionCode === 'CONFIRM' && t.canAct) acts.push({ label: t.actionLabel || 'Khách xác nhận', key: 'confirm:' + i, primary: true });
       else if (t.actionCode === 'NOTICE' && t.canAct) acts.push({ label: st.openNotice ? 'Thu gọn' : 'Từng khách', key: 'each:' + i }, { label: t.actionLabel || 'Sao chép', key: 'copyall:' + i, primary: true });
       else if (t.kind === 'BOT_REFUSED' && t.customerId) acts.push({ label: 'Gửi duyệt', key: 'change:' + i, primary: true });
@@ -156,6 +157,8 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
       if (a === 'go') return APP.go(String(t.link).replace(/^#\//, ''));
       if (a === 'yes' || a === 'no') return UI.confirm(`${a === 'yes' ? 'Duyệt' : 'Từ chối'} <b>${esc(t.title)}</b>?`, note => Store.act('ApprovalRequest/Decide', { form: { Id: p.Id || t.objectId, Approve: a === 'yes', Note: note || '' }, tables: ['ApprovalRequest', 'ApprovalDecision', 'Order', 'OrderLine'] })
         .then(r => { if (r.ok) { UI.toast(a === 'yes' ? 'Đã duyệt' : 'Đã từ chối', 'ok'); reload(); } }), a === 'yes' ? { input: 'Ghi chú', ok: 'Duyệt' } : { input: 'Lý do', required: true, danger: true, ok: 'Từ chối' });
+      if (a === 'posend') return APP.poCopySend(t.objectId, reload); // KD-1.6
+      if (a === 'confirm' && t.objectType === 'PURCHASE_ORDER') return Store.act('PurchaseOrder/MarkSupplierConfirmed', { form: { Id: t.objectId }, tables: ['PurchaseOrder'] }).then(r => { if (r.ok) { UI.toast('Đã ghi NCC xác nhận', 'ok'); reload(); } });
       if (a === 'confirm') return Store.act('Order/Confirm', { form: { Id: p.Id || t.objectId }, tables: ORDER_T }).then(r => { if (r.ok) { UI.toast('Đơn đã xác nhận', 'ok'); reload(); } });
       if (a === 'each') { st.openNotice = !st.openNotice; return render(); }
       if (a === 'copyall') { const ids = String(p.ListCustomerId || '').split(',').filter(Boolean); return sendNotice(st.notice.filter(c => ids.includes(c.customerId) && c.hasNumber)); }

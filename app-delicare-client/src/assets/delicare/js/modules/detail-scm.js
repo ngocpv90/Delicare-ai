@@ -64,7 +64,8 @@
         buttons: [
           { act: 'receive', icon: 'package', label: 'Nhận hàng', ok: edit && acts.includes('receive'), primary: true },
           { act: 'submit', icon: 'approve', label: 'Gửi duyệt', ok: edit && acts.includes('submit'), primary: true },
-          { act: 'send', icon: 'check', label: 'Gửi NCC', ok: edit && acts.includes('send') },
+          { act: 'copySend', icon: 'up', label: po.status === 'Approved' ? 'Gửi NCC' : 'Gửi lại NCC', ok: edit && acts.includes('copySend'), primary: po.status === 'Approved' }, // KD-1.6
+          { act: 'confirmSupplier', icon: 'check', label: 'NCC đã xác nhận', ok: edit && acts.includes('confirmSupplier') },
           { act: 'close', icon: 'check', label: 'Đóng PO', ok: edit && acts.includes('close') },
           { act: 'print', icon: 'export', label: 'In đơn (PDF, có QR)', ok: acts.includes('export') },
           { act: 'deliveryNote', icon: 'export', label: 'Phiếu giao NCC (Excel)', ok: acts.includes('receive') || acts.includes('export') }, // UI-6.50
@@ -83,7 +84,9 @@
       const d = o.detail || {}, po = d.purchaseOrder || {};
       box.innerHTML = warns(d.listWarning) + D.split(
         D.block('Thông tin đơn', D.kv([['Số PO', esc(po.purchaseOrderNumber || '')], ['Nhà cung cấp', esc([d.supplierCode, d.supplierName].filter(Boolean).join(' – '))],
-          ['Điện thoại', esc(d.supplierPhone || '')], ['Địa chỉ', esc(d.supplierAddress || '')], ['Ngày đặt', D.dmy(po.orderDate)],
+          ['Điện thoại', esc(d.supplierPhone || '')], ['Email', esc(d.supplierEmail || '')], ['Địa chỉ', esc(d.supplierAddress || '')], ['Ngày đặt', D.dmy(po.orderDate)],
+          ['Gửi NCC', d.sentAt ? esc(U.dt(d.sentAt)) + (d.sentChannelName ? ' qua ' + esc(d.sentChannelName) : '') + (d.sentByName ? ' · ' + esc(d.sentByName) : '') : '<span class="muted">Chưa gửi</span>'],
+          ['NCC xác nhận', d.supplierConfirmedAt ? esc(U.dt(d.supplierConfirmedAt)) + (d.supplierConfirmedByName ? ' · ' + esc(d.supplierConfirmedByName) : '') : d.sentAt ? '<span class="warn">Chưa xác nhận</span>' : ''],
           ['Giao dự kiến', esc(U.dt(po.expectedDeliveryDate || po.expectedDate) || '')], ['Đề nghị mua', (d.listSourceRequestNumber || []).length > 1 ? esc(d.listSourceRequestNumber.join(', ')) + ' <span class="small muted">(gộp cùng NCC + ngày giao)</span>' : d.purchaseRequestNumber ? link('PurchaseRequest', po.purchaseRequestId, d.purchaseRequestNumber) : ''],
           ...(d.supplementOf ? [['Đơn bổ sung cho', esc(d.supplementOf) + ' <span class="small muted">(đơn gốc đã gửi NCC – gửi riêng)</span>']] : []),
           ['Trạng thái', esc(d.statusName || st('PurchaseOrder', po.status))], ['Mức duyệt', d.needsDirectorApproval ? 'Giám đốc (vượt ngưỡng)' : 'Quản lý mua hàng'],
