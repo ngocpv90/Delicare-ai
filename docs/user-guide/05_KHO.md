@@ -37,10 +37,10 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | — | — | X |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | — | — | X |
 | Mua hàng › Kế hoạch mua | `scm-requirement` | — | — | S (IX) |
-| Mua hàng › Đề nghị mua hàng | `scm-pr` | — | — | S (IX) |
 | Mua hàng › Đơn mua hàng | `scm-po` | X | — | S (IX) |
 | Mua hàng › Nhà cung cấp | `scm-supplier` | X | — | Q |
 | Mua hàng › Bảng giá nhà cung cấp | `scm-supplier-material` | — | — | Q |
+| Mua hàng › Đề nghị mua hàng | `scm-pr` | — | — | S (IX) |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X | X | Q |
 | Quản lý Kho › Kho hôm nay | `scm-today` | X | — | X |
 | Quản lý Kho › Chờ in tem | `scm-label` | X (In) | X (In) | X (In) |
