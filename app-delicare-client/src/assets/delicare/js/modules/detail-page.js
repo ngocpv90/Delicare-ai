@@ -14,6 +14,8 @@
  *   tabs: [{ label, screen?, render: (box, d, id) => void }],   // tab riêng; tự thêm: Duyệt (d.approvalRequestId), Liên quan, Tài liệu, Lịch sử
  *   approval: true, docs: true, related: true,   // mặc định true – false để bỏ tab chuẩn
  *   onAct: (act, d, id, reload) => void,          // nút phần đầu (gọi đúng action nghiệp vụ đang có)
+ *   DMTC-1.4 (D-168): nav: true (‹ n/N › + phím ← → theo danh sách vừa lọc), alerts: d => [{ text, tone, btn: { label, tab } }],
+ *   side: d => D.side([...]) (cột trái 1/3 – tab nằm cột phải 2/3), noOverview: true (bỏ tab Tổng quan khi cột trái đã đủ).
  * }); */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
@@ -91,6 +93,25 @@
     });
   };
 
+  // DMTC-1.4: ‹ n/N › giữa các bản ghi của danh sách vừa xem (UI._nav[màn] do UI.table ghi theo thứ tự đang lọc / sắp xếp) + phím ← →.
+  const navOf = (screen, id) => {
+    const ids = (UI._nav || {})[screen] || [], i = ids.findIndex(x => String(x) === String(id));
+    return i < 0 ? null : { i, n: ids.length, prev: i > 0 ? ids[i - 1] : null, next: i < ids.length - 1 ? ids[i + 1] : null };
+  };
+  document.addEventListener('keydown', e => {
+    const nv = APP._dpNav; if (!nv || !nv.el.isConnected || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable="true"],.modal,[data-dlpop]')) return;
+    if (document.querySelector('.modal-backdrop,.modal.show')) return;
+    const to = e.key === 'ArrowLeft' ? nv.prev : e.key === 'ArrowRight' ? nv.next : null;
+    if (to) { e.preventDefault(); location.hash = APP.href(nv.page + '?id=' + to); }
+  });
+  // Cảnh báo đầu trang: [{ text (HTML đã escape), tone: 'warn' | 'red', btn: { label, tab } }] – nút mở tab theo nhãn.
+  const alertsHtml = list => (list || []).filter(Boolean).map((a, k) => `<div class="c360-alert dp-alert ${a.tone === 'red' ? 'red' : ''}">${I('alert')}<div class="grow">${a.text}</div>${a.btn ? `<button class="btn sm" data-dpalert="${k}">${esc(a.btn.label)}</button>` : ''}</div>`).join('');
+  // Cột trái 1/3: [{ title, rows: [[nhãn, HTML]] }] hoặc { title, stats: [[nhãn, giá trị, ghi chú?]] }.
+  D.side = blocks => (blocks || []).filter(Boolean).map(b => `<div class="dp-sblock"><div class="dp-stitle">${esc(b.title)}</div>${b.stats
+    ? `<div class="dp-stats">${b.stats.filter(Boolean).map(([l, v, s]) => `<div><label>${esc(l)}</label><b>${v}</b>${s ? `<small>${s}</small>` : ''}</div>`).join('')}</div>`
+    : D.kv(b.rows || [])}</div>`).join('');
+
   // ---------- trang ----------
   D.page = def => {
     const parent = APP.FN[def.screen] || { fn: def.screen, name: def.screen, grp: '' };
@@ -102,10 +123,20 @@
       const back = `<a href="javascript:void 0" data-back>${I('down')} ${esc(parent.fn || parent.name || 'Danh sách')}</a>`;
       if (!id) { el.innerHTML = `<div class="page-head"><div class="breadcrumb small">${back}</div></div>` + D.failBox('Chưa chọn bản ghi – mở từ danh sách.'); el.querySelector('[data-back]').onclick = () => goBack(def.screen); return; }
       if (!Store.isLive) { el.innerHTML = `<div class="page-head"><div class="breadcrumb small">${back}</div></div>` + D.demoNote; el.querySelector('[data-back]').onclick = () => goBack(def.screen); return; }
-      el.innerHTML = `<div class="page-head"><div><div class="breadcrumb small">${back} / <span data-dpno></span></div></div></div>
+      const nv = def.nav ? navOf(def.screen, id) : null;
+      APP._dpNav = nv ? { el, page: def.id, prev: nv.prev, next: nv.next } : null;
+      const navHtml = nv ? `<div class="dp-nav"><button class="btn sm" data-back title="Về danh sách">${esc('Danh sách')}</button>
+        <button class="btn sm icon" data-dpgo="${esc(nv.prev || '')}" ${nv.prev ? '' : 'disabled'} title="Bản ghi trước (←)" aria-label="Bản ghi trước">‹</button>
+        <span class="small muted">${nv.i + 1} / ${nv.n}</span>
+        <button class="btn sm icon" data-dpgo="${esc(nv.next || '')}" ${nv.next ? '' : 'disabled'} title="Bản ghi sau (→)" aria-label="Bản ghi sau">›</button></div>` : '';
+      const body = def.side
+        ? `<div class="dc-two dp-two"><div class="card panel dp-side" data-dpside>${D.loading}</div><div class="card panel dp-main"><div class="tabs c360-tabs" data-dptabs></div><div data-dppane></div></div></div>`
+        : `<div class="tabs c360-tabs" data-dptabs></div><div data-dppane></div>`;
+      el.innerHTML = `<div class="page-head spread"><div><div class="breadcrumb small">${back} / <span data-dpno></span></div></div>${navHtml}</div>
         <div class="card d360-top"><div data-dphead>${D.loading}</div><div data-dpsteps></div><div class="kpis compact" data-dpkpi></div></div>
-        <div class="tabs c360-tabs" data-dptabs></div><div data-dppane></div>`;
-      el.querySelector('[data-back]').onclick = () => goBack(def.screen);
+        <div data-dpalerts></div>${body}`;
+      el.querySelectorAll('[data-back]').forEach(b => b.onclick = () => goBack(def.screen));
+      el.querySelectorAll('[data-dpgo]').forEach(b => b.onclick = () => { if (b.dataset.dpgo) location.hash = APP.href(def.id + '?id=' + b.dataset.dpgo); });
       const tok = el.dataset.d360 = String(Date.now() + Math.random());
       const load = () => Store.query(def.api, { id }).then(x => {
         if (!el.isConnected || el.dataset.d360 !== tok) return;
@@ -120,13 +151,23 @@
         D.bindGo(kpi);
         D.bindMore(el.querySelector('[data-dphead]'), act => def.onAct && def.onAct(act, d, id, () => { delete el.dataset.d360; APP.refresh(); }));
         const res = def.resource;
-        const tabs = [{ label: 'Tổng quan', render: (b, dd) => def.overview ? def.overview(b, dd, id) : (b.innerHTML = D.none) }].concat(def.tabs || [])
+        const side = el.querySelector('[data-dpside]');
+        if (side) { side.innerHTML = def.side(d) || D.none; D.bindGo(side); }
+        const al = def.alerts ? (def.alerts(d) || []).filter(Boolean) : [], alBox = el.querySelector('[data-dpalerts]');
+        alBox.innerHTML = alertsHtml(al); D.bindGo(alBox);
+        const tabs = (def.noOverview ? [] : [{ label: 'Tổng quan', render: (b, dd) => def.overview ? def.overview(b, dd, id) : (b.innerHTML = D.none) }]).concat(def.tabs || [])
           .concat(def.approval !== false && (d.approvalRequestId || d.pendingApproval) ? [{ label: 'Duyệt', render: D.approvalTab }] : [])
           .concat(res && def.related !== false ? [{ label: 'Chứng từ liên quan', render: D.relatedTab(res) }] : [])
           .concat(res && def.docs !== false ? [{ label: 'Tài liệu', render: D.documentsTab(res, D.can(def.screen, 'edit')) }] : [])
           .concat(KB_OF[def.table] && def.knowledge !== false ? [{ label: 'Tri thức', render: D.knowledgeTab(KB_OF[def.table]) }] : [])
           .concat(res ? [{ label: 'Lịch sử', render: D.historyTab(res, true) }] : []);
-        D.buildTabs(el.querySelector('[data-dptabs]'), el.querySelector('[data-dppane]'), tabs, d, id);
+        // Giữ tab đang mở khi trang vẽ lại (bảng đệm tải xong → APP.refresh) – chỉ cùng trang + cùng bản ghi.
+        const key = def.id + '|' + id, bar = el.querySelector('[data-dptabs]');
+        if (APP._dpTab && APP._dpTab.key === key && !APP._wantTab) { APP._wantTab = APP._dpTab.label; APP._wantTabAt = Date.now(); }
+        const want = APP._wantTab, tb = D.buildTabs(bar, el.querySelector('[data-dppane]'), tabs, d, id);
+        if (want) { APP._dpTab = { key, label: want }; APP._wantTab = null; }
+        bar.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) APP._dpTab = { key, label: b.textContent }; });
+        alBox.querySelectorAll('[data-dpalert]').forEach(b => b.onclick = () => { const a = al[+b.dataset.dpalert]; if (a.btn.tab && tb.open(a.btn.tab)) { APP._dpTab = { key, label: a.btn.tab }; el.querySelector('[data-dptabs]').scrollIntoView({ block: 'nearest' }); } else if (a.btn.onClick) a.btn.onClick(d, id); });
       });
       load();
     });
