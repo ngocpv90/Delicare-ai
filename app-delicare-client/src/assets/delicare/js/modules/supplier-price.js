@@ -107,6 +107,43 @@
       } });
   }
   APP.priceForm = priceForm;
+  // ---------- SCB-3.3 (D-161 f): Báo giá tháng – so với tháng trước, chốt / mở khóa (chốt rồi thì giá trong tháng không sửa được). ----------
+  const CHG = { UP: ['Tăng', 'red'], DOWN: ['Giảm', 'green'], SAME: ['Giữ giá', 'gray'], NEW: ['Mới', 'blue'], MISSING: ['Chưa báo giá', 'orange'] };
+  function quoteMonth(month) {
+    const ym = v => String(v || '').slice(0, 7), addM = (v, k) => { const [y, m] = ym(v).split('-').map(Number); const d = new Date(y, m - 1 + k, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01'; };
+    let cur = month || null, flt = '';
+    UI.modal({
+      title: 'Báo giá tháng', size: 'lg', body: '<div id="qmBody" class="muted">Đang tải…</div>', foot: '<button class="btn" data-close>Đóng</button><span id="qmAct"></span>',
+      onMount: (m, close) => {
+        const b = m.querySelector('#qmBody'), act = m.querySelector('#qmAct');
+        const load = () => Store.query('SupplierMaterial/GetQuoteMonth', cur ? { Month: cur } : {}).then(x => {
+          if (!m.isConnected) return;
+          if (!x.ok) { b.innerHTML = `<div class="notice gap">${esc(x.message || 'Không tải được')}</div>`; return; }
+          const d = x.data || {}; cur = String(d.month || '').slice(0, 10);
+          const rows = (d.listRow || []).filter(r => !flt || r.change === flt);
+          const chip = (k, n) => `<button class="chip ${flt === k ? 'active' : ''}" data-qf="${k}">${k ? esc(CHG[k][0]) : 'Tất cả'} · ${U.num(n || 0)}</button>`;
+          b.innerHTML = `<div class="row-flex mb" style="flex-wrap:wrap"><button class="btn sm" data-qm="-1" aria-label="Tháng trước">◀</button><b>${esc(d.label || '')}</b><button class="btn sm" data-qm="1" aria-label="Tháng sau">▶</button>
+              ${d.locked ? `<span class="badge green">Đã chốt${d.lockedAt ? ' ' + esc(U.date(String(d.lockedAt).slice(0, 10))) : ''}${d.lockedByName ? ' · ' + esc(d.lockedByName) : ''}</span>` : '<span class="badge orange">Chưa chốt</span>'}</div>
+            <div class="small muted mb">So giá áp dụng ngày đầu tháng với tháng trước (giá quy về đơn vị kho). Nhắc nhà cung cấp gửi báo giá từ ngày ${U.num(d.reminderDay || 0)} tháng trước; chốt xong thì giá trong tháng không sửa được (cần mở khóa, có lý do).${d.lockNote ? '<br>Ghi chú: ' + esc(d.lockNote) : ''}</div>
+            <div class="row-flex mb" style="flex-wrap:wrap">${chip('', d.total)}${chip('UP', d.up)}${chip('DOWN', d.down)}${chip('SAME', d.same)}${chip('NEW', d.new)}${chip('MISSING', d.missing)}</div>
+            <div class="table-wrap" style="max-height:52vh"><table class="table" style="font-size:13px"><thead><tr><th>Nguyên liệu · nhà cung cấp</th><th class="num">Tháng trước</th><th class="num">Tháng này</th><th>Thay đổi</th></tr></thead><tbody>
+            ${rows.map(r => `<tr><td style="white-space:normal;min-width:180px"><b>${esc(r.ingredientName || '')}</b> <span class="muted small">${esc(r.unitName || '')}</span><div class="small muted">${esc(r.supplierName || '')}</div></td><td class="num">${r.prevPrice != null ? U.num(Math.round(r.prevPrice)) : '–'}</td><td class="num">${r.price != null ? '<b>' + U.num(Math.round(r.price)) + '</b>' : '–'}</td><td>${CHG[r.change] ? `<span class="badge ${CHG[r.change][1]}">${CHG[r.change][0]}</span>` : ''}${r.changePct != null && r.changePct !== 0 ? ` <b>${r.changePct > 0 ? '+' : ''}${U.num(r.changePct, 1)} %</b>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Không có dòng</td></tr>'}
+            </tbody></table></div>`;
+          act.innerHTML = !can('edit') ? '' : d.locked ? '<button class="btn" id="qmUn">Mở khóa</button>' : `<button class="btn primary" id="qmLock" ${d.total ? '' : 'disabled'}>Chốt báo giá ${esc(d.label || '')}</button>`;
+          b.querySelectorAll('[data-qf]').forEach(c => c.onclick = () => { flt = c.dataset.qf; load(); });
+          b.querySelectorAll('[data-qm]').forEach(c => c.onclick = () => { cur = addM(cur, +c.dataset.qm); flt = ''; load(); });
+          const lk = act.querySelector('#qmLock'), un = act.querySelector('#qmUn');
+          if (lk) lk.onclick = () => UI.confirm(`Chốt báo giá ${esc(d.label || '')}? ${d.missing ? `<b>${d.missing} dòng chưa báo giá</b> (dùng giá cũ). ` : ''}Sau khi chốt, giá trong tháng không sửa được.`,
+            note => Store.act('SupplierMaterial/LockQuoteMonth', { form: { Month: cur, Note: note || '' }, tables: ['SupplierMaterial'] }).then(y => { if (y.ok) { UI.toast(esc((y.res && y.res.responseMessage) || 'Đã chốt'), 'ok'); load(); } }), { ok: 'Chốt', input: 'Ghi chú' });
+          if (un) un.onclick = () => UI.confirm(`Mở khóa báo giá ${esc(d.label || '')} để sửa giá trong tháng?`,
+            note => Store.act('SupplierMaterial/UnlockQuoteMonth', { form: { Month: cur, Note: note }, tables: ['SupplierMaterial'] }).then(y => { if (y.ok) { UI.toast(esc((y.res && y.res.responseMessage) || 'Đã mở khóa'), 'ok'); load(); } }), { ok: 'Mở khóa', input: 'Lý do', required: true, danger: true });
+        });
+        load();
+      },
+    });
+  }
+  APP.quoteMonth = quoteMonth;
+
   const baseForm = UI.form;
   UI.form = (t, row, opt) => (t === 'SupplierMaterial' && Store.isLive ? priceForm(row, opt || {}) : baseForm(t, row, opt));
 
@@ -119,7 +156,7 @@
     if (!sm.date) sm.date = Store.ctx.date;
     el.innerHTML = APP.header(f, `${can('imp') || can('edit') ? `<button class="btn" id="smImp">${I('file')} Nhập báo giá Excel</button>` : ''}<button class="btn" id="smExp">${I('export')} Xuất Excel</button>${can('add') ? `<button class="btn primary" id="smNew">${I('plus')} Thêm giá</button>` : ''}`, { noNote: true }) + `
       <div class="notice info mb">${I('help')}<div>So sánh giá của các nhà cung cấp cho từng nguyên liệu tại một ngày – mọi giá quy về đơn vị kho. Ô viền xanh = NCC ưu tiên, chấm xanh = rẻ nhất. Bấm ô để sửa / lưu giá mới; ô trống để thêm giá.</div></div>
-      <div class="card panel mb"><div class="row-flex"><button class="btn sm" id="smPrev">◀</button><b id="smDay"></b><button class="btn sm" id="smNext">▶</button><button class="chip" id="smToday">Hôm nay</button><input class="input" id="smQ" placeholder="Tìm nguyên liệu" value="${esc(sm.q)}" style="max-width:240px"></div><div id="smKpi" class="mt"></div></div>
+      <div class="card panel mb"><div class="row-flex" style="flex-wrap:wrap"><button class="btn sm" id="smPrev">◀</button><b id="smDay"></b><button class="btn sm" id="smNext">▶</button><button class="chip" id="smToday">Hôm nay</button><input class="input" id="smQ" placeholder="Tìm nguyên liệu" value="${esc(sm.q)}" style="max-width:240px"><button class="btn sm" id="smMon" title="So với tháng trước, chốt báo giá tháng">${I('calendar')} Báo giá tháng</button></div><div id="smKpi" class="mt"></div></div>
       <div class="card panel"><div class="row-flex mb" id="smChips"></div><div class="row-flex mb hide" id="smBulk"><span class="small" id="smSelN"></span><button class="btn sm" id="smExt">Gia hạn hàng loạt</button><button class="btn sm" id="smClr">Bỏ chọn</button></div><div id="smBody"><div class="muted small">Đang tải…</div></div></div>`;
     const g = s => el.querySelector(s);
     g('#smDay').textContent = U.date(sm.date);
@@ -129,6 +166,7 @@
     if (g('#smNew')) g('#smNew').onclick = () => priceForm(null, { onSave: () => { sm.data = null; APP.refresh(); } });
     g('#smExp').onclick = () => { const d = sm.data; if (!d) return; const rows = []; d.listRow.forEach(r => { const o = { nl: r.ingredientName, nhom: r.categoryName || '', dv: r.baseUnitName || '' }; d.listSupplier.forEach(s => { const c = r.listCell.find(x => x.supplierId === s.supplierId); o[s.supplierId] = c && !nil(c.pricePerBase) ? c.pricePerBase : ''; }); rows.push(o); }); U.csv(rows, [{ k: 'nl', label: 'Nguyên liệu' }, { k: 'nhom', label: 'Nhóm' }, { k: 'dv', label: 'ĐVT kho' }].concat(d.listSupplier.map(s => ({ k: s.supplierId, label: s.supplierName }))).map(c => Object.assign(c, { col: c.k, text: r => r[c.k] })), 'BangGiaNCC_' + sm.date.replace(/-/g, '') + '.csv'); };
     if (g('#smImp')) g('#smImp').onclick = () => quoteImport();
+    g('#smMon').onclick = () => quoteMonth();
     const draw = () => {
       const d = sm.data; if (!d) return;
       g('#smKpi').innerHTML = UI.kpis([UI.kpi('Nguyên liệu có giá', U.num(d.pricedCount) + ' / ' + U.num(d.ingredientCount), '', 'calc', 'green'), UI.kpi('Chưa có NCC ưu tiên', U.num(d.noPreferredCount), '', 'star', d.noPreferredCount ? 'orange' : 'green'),
