@@ -55,7 +55,9 @@ namespace AppDelicare.Tests.Sales
         {
             var s = await SeedAsync("ODY1");
             using var c = _factory.CreateAuthorizedClient();
-            // Điểm A: đơn tuần Nháp 160 suất (lệch +60 % so dự báo 100).
+            // DNG-1.1: tuần trước điểm A 100 suất → đơn tuần này 160 lệch +60 % so tuần trước.
+            await _factory.SeedAsync(db => { db.Order.Add(new Order { Id = Guid.NewGuid(), OrderNumber = "DH-ODY1-LW", OrderNo = "DH-ODY1-LW", CustomerId = s.Customer, DeliveryLocationId = s.LocA, OrderDate = Day.AddDays(-9), MealDate = Day.AddDays(-7), DeliveryDate = Day.AddDays(-7), Status = "Delivered", TotalQuantity = 100, TotalAmount = 4_000_000m }); return Task.CompletedTask; });
+            // Điểm A: đơn tuần Nháp 160 suất.
             (await PostJson(c, "/api/Order/SaveWeek", new { customerId = s.Customer, deliveryLocationId = s.LocA, weekStart = Day.AddDays(-1), confirm = false,
                 listCell = new object[] { new { mealDate = Day, contractMealId = s.MealTrua, menuOptionNo = 1, quantity = 160 } } })).Ok();
 
@@ -73,8 +75,14 @@ namespace AppDelicare.Tests.Sales
             a.GetProperty("listMeal")[0].GetProperty("listOption")[0].GetProperty("quantity").GetDecimal().Should().Be(160);
             var codes = a.GetProperty("listAttention").EnumerateArray().Select(x => x.GetProperty("code").GetString()).ToList();
             codes.Should().Contain(["UNCONFIRMED", "DEVIATION"]);
+            a.GetProperty("lastWeek").GetDecimal().Should().Be(100);
+            a.GetProperty("listAttention").EnumerateArray().Single(x => x.GetProperty("code").GetString() == "DEVIATION").GetProperty("label").GetString().Should().Be("Lệch +60% so tuần trước");
             b.GetProperty("orderId").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null);
             b.GetProperty("forecast").GetDecimal().Should().Be(150, "điểm chưa có đơn hiện dự báo");
+            b.GetProperty("suggestion").GetDecimal().Should().Be(150, "D-170 e: số gợi ý tuần");
+            b.GetProperty("weekState").GetString().Should().Be("UNSENT");
+            b.GetProperty("weekStateText").GetString().Should().Be("Chưa gửi khách");
+            day.GetProperty("changeWindow").GetString().Should().Be("FREE");
             b.GetProperty("listAttention")[0].GetProperty("action").GetString().Should().Be("INPUT");
             cust.GetProperty("attentionCount").GetInt32().Should().Be(2);
 
@@ -100,6 +108,64 @@ namespace AppDelicare.Tests.Sales
             cust.GetProperty("total").GetDecimal().Should().Be(190);
             day.GetProperty("extraCount").GetInt32().Should().BeGreaterThan(0);
         }
+
+        /// <summary>
+        /// DNG-1.1 (D-170 a, b): đổi số từ màn ngày đi qua hàm mốc KD-1.1 – 15:00 D-1 lưu thẳng (Đăng ký suất tuần thấy cùng số), 21:00 phải RequestChange có lý do,
+        /// 00:10 ngày ăn khóa; GetDay trả đường đổi số tương ứng; điểm chưa có đơn nhập số qua SaveWeekTotals (cùng đường màn tuần).
+        /// </summary>
+        [Fact]
+        public async Task Day_change_follows_cutoff_window_and_matches_week_screen()
+        {
+            var s = await SeedAsync("ODY3");
+            using var c = _factory.CreateAuthorizedClient();
+            (await PostJson(c, "/api/Order/SaveWeek", new { customerId = s.Customer, deliveryLocationId = s.LocA, weekStart = Day.AddDays(-1), confirm = true,
+                listCell = new object[] { new { mealDate = Day, contractMealId = s.MealTrua, menuOptionNo = 1, quantity = 100 } } })).Ok();
+            Guid order = await _factory.QueryAsync(db => db.Order.AsNoTracking().Where(o => o.DeliveryLocationId == s.LocA && o.MealDate == Day && o.Status != "Cancelled").Select(o => o.Id).SingleAsync());
+            Guid line = await _factory.QueryAsync(db => db.OrderLine.AsNoTracking().Where(l => l.OrderId == order && !l.IsDeleted).Select(l => l.Id).FirstAsync());
+            JsonRowOf Row(System.Text.Json.JsonElement day, Guid loc) => new(day.GetProperty("listCustomer").EnumerateArray().Single(x => x.GetProperty("customerId").GetGuid() == s.Customer)
+                .GetProperty("listRow").EnumerateArray().First(r => r.GetProperty("deliveryLocationId").GetGuid() == loc));
+            try
+            {
+                // 15:00 D-1: lưu thẳng.
+                _factory.Clock.FixedNow = Day.AddDays(-1).AddHours(15);
+                var day = (await c.GetResultAsync($"/api/Order/GetDay?MealDate={Day:yyyy-MM-dd}")).Ok();
+                day.GetProperty("changeWindow").GetString().Should().Be("FREE");
+                (await c.PutAsJsonAsync("/api/Order/UpdateLines", new { id = order, listLine = new[] { new { id = line, quantity = 110m } } }).ContinueWith(t => LegacyResult.ReadAsync(t.Result)).Unwrap()).Ok();
+                day = (await c.GetResultAsync($"/api/Order/GetDay?MealDate={Day:yyyy-MM-dd}")).Ok();
+                Row(day, s.LocA).E.GetProperty("total").GetDecimal().Should().Be(110);
+                var week = (await c.GetResultAsync($"/api/Order/GetWeekOverview?WeekStart={Day.AddDays(-1):yyyy-MM-dd}")).Ok();
+                week.GetProperty("listCustomer").EnumerateArray().Single(x => x.GetProperty("customerId").GetGuid() == s.Customer).GetProperty("listPoint").EnumerateArray()
+                    .Single(p => p.GetProperty("deliveryLocationId").GetGuid() == s.LocA).GetProperty("listCell").EnumerateArray()
+                    .Single(x => x.GetProperty("date").GetDateTime() == Day).GetProperty("quantity").GetDecimal().Should().Be(110, "hai màn ghi cùng một đơn");
+                // Điểm B chưa có đơn: Nhập số qua SaveWeekTotals.
+                (await PostJson(c, "/api/Order/SaveWeekTotals", new { customerId = s.Customer, deliveryLocationId = s.LocB, weekStart = Day.AddDays(-1), listDay = new[] { new { mealDate = Day, quantity = 140m } } })).Ok();
+                day = (await c.GetResultAsync($"/api/Order/GetDay?MealDate={Day:yyyy-MM-dd}")).Ok();
+                Row(day, s.LocB).E.GetProperty("total").GetDecimal().Should().Be(140);
+
+                // 21:00 D-1: chỉ qua RequestChange có lý do.
+                _factory.Clock.FixedNow = Day.AddDays(-1).AddHours(21);
+                day = (await c.GetResultAsync($"/api/Order/GetDay?MealDate={Day:yyyy-MM-dd}")).Ok();
+                day.GetProperty("changeWindow").GetString().Should().Be("AFTER_CUTOFF");
+                day.GetProperty("closedAt").GetDateTime().Should().Be(Day);
+                (await c.PutAsJsonAsync("/api/Order/UpdateLines", new { id = order, listLine = new[] { new { id = line, quantity = 120m } } }).ContinueWith(t => LegacyResult.ReadAsync(t.Result)).Unwrap()).Fail("yêu cầu sửa sau giờ chốt");
+                (await PostJson(c, "/api/Order/RequestChange", new { id = order, listLine = new[] { new { id = line, quantity = 120m } } })).Fail("lý do");
+                (await PostJson(c, "/api/Order/RequestChange", new { id = order, reasonCode = "KHACH_BAO_MUON", listLine = new[] { new { id = line, quantity = 120m } } })).Ok();
+                day = (await c.GetResultAsync($"/api/Order/GetDay?MealDate={Day:yyyy-MM-dd}")).Ok();
+                Row(day, s.LocA).E.GetProperty("listAttention").EnumerateArray().Select(x => x.GetProperty("code").GetString()).Should().Contain("PENDING_APPROVAL");
+
+                // 00:10 ngày ăn: khóa.
+                _factory.Clock.FixedNow = Day.AddMinutes(10);
+                day = (await c.GetResultAsync($"/api/Order/GetDay?MealDate={Day:yyyy-MM-dd}")).Ok();
+                day.GetProperty("changeWindow").GetString().Should().Be("CLOSED");
+                (await PostJson(c, "/api/Order/RequestChange", new { id = order, reasonCode = "KHACH_BAO_MUON", listLine = new[] { new { id = line, quantity = 90m } } })).Fail("Đã quá thời gian thay đổi");
+            }
+            finally
+            {
+                _factory.Clock.FixedNow = new DateTime(2026, 12, 8, 10, 0, 0);
+            }
+        }
+
+        private sealed record JsonRowOf(System.Text.Json.JsonElement E);
 
         [Fact]
         public async Task Day_after_cutoff_is_locked_and_needs_view_permission()
