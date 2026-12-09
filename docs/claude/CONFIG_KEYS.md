@@ -25,8 +25,8 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:DeliveryAutoPlanAfterLock` | true | false | UI-6.34 | Bỏ cờ sau UAT |
 | `BusinessRules:PackagingManualOutIn` | false | true | UI-6.35 | Bỏ cờ sau UAT |
 | `BusinessRules:EmployeeStatusViaUpdate` | false | true | UI-6.36 | Bỏ cờ sau UAT |
-| `BusinessRules:ForecastAutoSuggest` | true | false | UI-6.5 | Bỏ cờ sau UAT |
-| `BusinessRules:ForecastAutoPublish` | true | false | UI-6.5 | Bỏ cờ sau UAT |
+| `BusinessRules:ForecastAutoSuggest` | true | false | DKT-1.1 | Bỏ cờ sau UAT |
+| `BusinessRules:OrderWeekAutoConfirm` | true | false | DKT-1.3 | Bỏ cờ sau UAT |
 
 ## Agent
 
@@ -262,11 +262,9 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:ForecastVariancePctWarning` | decimal | 10.0m | BE2.2 (spec 6.6 confirm): \|đặt − dự báo\| / dự báo × 100 vượt ngưỡng này → cảnh báo + ghi nhận vào đơn (không chặn). PROPOSED – BA/PO CONFIRM. | BE2.2 |
 | `BusinessRules:ForecastMaxDays` | int | 62 | BE2.2: số ngày tối đa của ma trận / công bố dự báo trong 1 lần gọi. | BE2.2 |
 | `BusinessRules:ForecastLookbackWeeks` | int | 4 | FC-1.1 (D-76): số tuần nhìn lại khi tính dự báo gợi ý (trung bình suất thực nhận cùng thứ). | D-76 |
-| `BusinessRules:ForecastAutoSuggest` | bool | true | UI-6.5 (D-84 d): thứ Tư 22:00 tự tạo gợi ý tuần sau + thứ Năm 08:00 báo KD (tắt → chỉ bấm tay). | UI-6.5 |
-| `BusinessRules:ForecastAutoPublish` | bool | true | UI-6.5 (D-84 d): thứ Sáu 12:00 nhắc + 16:00 tự công bố bản Nháp tuần sau. | UI-6.5 |
-| `BusinessRules:ForecastSuggestWeekday` | int | 3 | Thứ tạo gợi ý (3 = thứ Tư), thứ báo KD (4 = thứ Năm), thứ nhắc / tự công bố (5 = thứ Sáu) – giờ ở Jobs:&lt;Code&gt;. | – |
-| `BusinessRules:ForecastNoticeWeekday` | int | 4 | – | – |
-| `BusinessRules:ForecastPublishWeekday` | int | 5 | – | – |
+| `BusinessRules:ForecastAutoSuggest` | bool | true | DKT-1.1 (D-169 a, c): 22:00 hằng đêm lưu số gợi ý = số đơn cùng thứ tuần gần nhất (bản Forecast Đã công bố) cho ForecastSuggestAheadDays ngày tới; ô đã có gợi ý / đã có đơn giữ nguyên. | DKT-1.1 |
+| `BusinessRules:ForecastSuggestAheadDays` | int | 14 | DKT-1.1: số ngày tới được tạo gợi ý mỗi đêm. | DKT-1.1 |
+| `BusinessRules:OrderWeekAutoConfirm` | bool | true | DKT-1.3 (D-169 f): job chốt tuần 20:00 Thứ 6 – dòng đã gửi khách, khách chưa trả lời → hệ thống tự xác nhận theo số đã gửi. | DKT-1.3 |
 | `BusinessRules:ForecastSuggestMaxDays` | int | 14 | FC-1.1: số ngày tối đa của 1 lần tạo dự báo gợi ý. | – |
 | `BusinessRules:ApprovalSteps` | Dictionary<string, string[]> | new(StringComparer.OrdinalIgnoreCase) | BE2.3 (spec 2.3 "cấu hình mẫu quy trình trong file cấu hình", GAP-F-08): BusinessType → danh sách mục quyền duyệt theo thứ tự bước (mỗi phần tử = screen-id của mục #/wf-inbox?type=&lt;id&gt;). Có khóa → thay quy trình… | BE2.3 |
 | `BusinessRules:ApprovalStepDueHours` | int | 48 | BE2.3: hạn xử lý mỗi bước duyệt (giờ, tính từ lúc bước được giao). 0 = không có hạn. Quá hạn chỉ là cờ (D-45: không job). | BE2.3 |

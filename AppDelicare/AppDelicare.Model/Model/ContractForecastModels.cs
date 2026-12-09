@@ -99,6 +99,8 @@ namespace AppDelicare.Model.Model
         /// <summary>Bản Nháp người đã sửa được giữ – màn hình hỏi "Ghi đè bản nháp?".</summary>
         public int SkippedEdited { get; set; }
         public int InsufficientData { get; set; }
+        /// <summary>DKT-1.1: khách chưa có đơn trong các tuần xét (khách mới) – không gợi ý, KD nhập số dự kiến.</summary>
+        public int NewCustomers { get; set; }
         public List<ForecastSuggestCellModel> ListCell { get; set; } = [];
     }
 

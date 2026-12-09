@@ -68,7 +68,7 @@ INSERT INTO @T VALUES
     (N'#/crm-price-policy', 2, N'#/group/02', 203, N'Chính sách giá', N'', 0),
     (N'#/crm-order-week', 2, N'#/group/02', 204, N'Đăng ký suất tuần', N'', 1),
     (N'#/crm-order', 2, N'#/group/02', 205, N'Đơn hàng theo ngày', N'', 1),
-    (N'#/crm-forecast', 2, N'#/group/02', 206, N'Dự báo suất ăn', N'', 1),
+    (N'#/crm-forecast', 2, N'#/group/02', 206, N'Độ chính xác dự báo', N'', 1),
     (N'#/crm-reconciliation', 2, N'#/group/02', 207, N'Đối soát suất ăn', N'', 1),
     (N'#/log-complaint', 2, N'#/group/02', 208, N'Phản ánh khách hàng', N'', 1),
     (N'#/crm-location', 2, N'#/group/02', 209, N'Điểm giao hàng', N'', 0),

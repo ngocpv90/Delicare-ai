@@ -143,6 +143,7 @@ namespace AppDelicare.Services.Implement
                         && (m.EffectiveFrom == null || m.EffectiveFrom < end) && (m.EffectiveTo == null || m.EffectiveTo >= monday))
                     .OrderByDescending(m => m.EffectiveFrom).Select(m => m.Code).ToListAsync();
                 model.ListMenuCode = menus.Where(c => c != null).Select(c => c!).Distinct().Take(5).ToList();
+                await AttachConfirmStateAsync(model);
                 return Result<OrderWeekOverviewModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
@@ -196,6 +197,14 @@ namespace AppDelicare.Services.Implement
                         result.ListError.Add($"{o.No} ({Day(o.MealDate)}): {confirmed.ResponseMessage}");
                     }
                 }
+                // DKT-1.4 (D-169 g): KD xác nhận thay khách – ghi ai / kênh / giờ theo điểm (nhật ký tuần).
+                var by = ((AppDelicare.Data.Share.ICurrentActor)_services.GetService(typeof(AppDelicare.Data.Share.ICurrentActor))!).RequireActor().UserId;
+                string channel = string.IsNullOrWhiteSpace(request.Channel) ? "PHONE" : request.Channel.Trim().ToUpperInvariant();
+                foreach (Guid loc in orders.Select(o => o.DeliveryLocationId!.Value).Distinct())
+                {
+                    OrderWeekLog.Record(db, loc, monday, OrderWeekLog.Kd, channel, _clock.Now, by);
+                }
+                await db.SaveChangesAsync();
                 return Result<OrderWeekConfirmResultModel>.Success(result, string.Format(ConstantHelper.Message.OrderWeekPointsConfirmed, result.Confirmed, result.Points, result.Failed));
             }
             catch (Exception ex)

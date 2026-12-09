@@ -15,7 +15,7 @@ namespace AppDelicare.Tests.Common
         [
             ("PurchaseAutoCreatePoOnApprove", true), ("PurchaseOrderAutoApproveFromApprovedRequest", true), ("ProductionAutoCloseOrder", true),
             ("ProductionAutoRecordOverProduction", true), ("PackingManualCreate", false), ("DeliveryAutoPlanAfterLock", true), ("PackagingManualOutIn", false),
-            ("EmployeeStatusViaUpdate", false), ("SwapConsentRequired", true), ("AutoMarkAbsent", true), ("ForecastAutoSuggest", true), ("ForecastAutoPublish", true),
+            ("EmployeeStatusViaUpdate", false), ("SwapConsentRequired", true), ("AutoMarkAbsent", true), ("ForecastAutoSuggest", true), ("OrderWeekAutoConfirm", true),
         ];
 
         [Fact]

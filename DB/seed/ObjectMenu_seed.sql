@@ -515,7 +515,7 @@ INSERT INTO @P VALUES
     (N'#/crm-price-policy', 2, N'#/group/02', 201, 299, N'', N'#/group/02', 203, N'', N'', 0),
     (N'#/crm-order-week', 2, N'#/group/02', 201, 299, N'', N'#/group/02', 204, N'', N'', NULL),
     (N'#/crm-order', 2, N'#/group/02', 201, 299, N'', N'#/group/02', 205, N'', N'', NULL),
-    (N'#/crm-forecast', 2, N'#/group/02', 201, 299, N'', N'#/group/02', 206, N'', N'', NULL),
+    (N'#/crm-forecast', 2, N'#/group/02', 201, 299, N'Dự báo suất ăn', N'#/group/02', 206, N'Độ chính xác dự báo', N'', NULL),
     (N'#/crm-reconciliation', 2, N'#/group/02', 201, 299, N'', N'#/group/02', 207, N'', N'', NULL),
     (N'#/log-complaint', 2, N'#/group/07', 701, 799, N'', N'#/group/02', 208, N'', N'', NULL),
     (N'#/crm-location', 2, N'#/group/02', 201, 299, N'', N'#/group/02', 209, N'', N'', 0),

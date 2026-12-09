@@ -42,6 +42,8 @@ namespace AppDelicare.Services.Implement
             public decimal? Average { get; set; }
             public decimal? Suggested { get; set; }
             public decimal? LastWeek => History.Count == 0 ? null : History[0].Actual;
+            /// <summary>DKT-1.1 (D-169 a): ngày (cùng thứ, tuần gần nhất có đơn) lấy làm số gợi ý.</summary>
+            public DateTime? SourceDate { get; set; }
             public bool Insufficient => Suggested == null;
         }
 
@@ -194,6 +196,10 @@ namespace AppDelicare.Services.Implement
                 historyDates.UnionWith(back);
             }
             var actual = await ActualAsync(db, historyDates, ids);
+            // DKT-1.1 (D-169 a, anh chốt 2026-12-08): số gợi ý = số ĐẶT của đơn cùng thứ tuần gần nhất có đơn (như "Chép số tuần trước"),
+            // không lấy trung bình. Tuần gần nhất không có đơn thứ đó (nghỉ lễ) → lùi tối đa ForecastLookbackWeeks tuần. Không có → không gợi ý.
+            // Lịch sử "thực nhận" 4 tuần vẫn giữ để hiện ở Cách tính / độ chính xác.
+            var ordered = await OrderedAsync(db, historyDates, ids);
 
             var cells = new List<SuggestCell>();
             foreach (var (date, back) in targets)
@@ -219,10 +225,18 @@ namespace AppDelicare.Services.Implement
                             {
                                 cell.History.Add((h, actual.TryGetValue(key with { Date = h }, out var v) ? v : null));
                             }
-                            if (cell.WeeksWithData >= 2)
+                            if (cell.WeeksWithData > 0)
                             {
                                 cell.Average = Math.Round(cell.History.Where(h => h.Actual != null).Average(h => h.Actual!.Value), 2, MidpointRounding.AwayFromZero);
-                                cell.Suggested = Math.Ceiling(cell.History.Where(h => h.Actual != null).Average(h => h.Actual!.Value));
+                            }
+                            foreach (var h in back)
+                            {
+                                if (ordered.TryGetValue(key with { Date = h }, out var q))
+                                {
+                                    cell.Suggested = Math.Ceiling(q);
+                                    cell.SourceDate = h;
+                                    break;
+                                }
                             }
                             cells.Add(cell);
                         }
@@ -232,9 +246,100 @@ namespace AppDelicare.Services.Implement
             return (cells, customers, locationNames);
         }
 
+        public const string LastWeekSource = "Tuần gần nhất";
+
         private static string NoteOf(SuggestCell cell, int weeks)
-            => $"{SuggestTag}{cell.Suggested!.Value.ToString(CultureInfo.InvariantCulture)}] TB {weeks} tuần cùng thứ: "
-                + string.Join(" / ", cell.History.Select(h => (h.Actual is { } a ? DeliveryRules.Num(a) : "–") + " (" + Dm(h.Date) + ")"));
+            => $"{SuggestTag}{cell.Suggested!.Value.ToString(CultureInfo.InvariantCulture)}] {LastWeekSource}: {DeliveryRules.Num(cell.Suggested.Value)} ({Dm(cell.SourceDate ?? cell.Key.Date.AddDays(-7))})";
+
+        /// <summary>DKT-1.1: số suất ĐẶT theo (khách, điểm giao, ngày, loại suất) – mọi đơn chưa hủy (Nháp trở lên) trong các ngày cho trước.</summary>
+        internal static async Task<Dictionary<SuggestKey, decimal>> OrderedAsync(DatabaseContext db, IReadOnlyCollection<DateTime> dates, IReadOnlyCollection<Guid>? customerIds)
+        {
+            var result = new Dictionary<SuggestKey, decimal>();
+            if (dates.Count == 0)
+            {
+                return result;
+            }
+            var daySet = dates.Select(d => d.Date).ToHashSet();
+            DateTime min = daySet.Min(), end = daySet.Max().AddDays(1);
+            var rows = await (from o in db.Order.AsNoTracking()
+                              join l in db.OrderLine.AsNoTracking() on o.Id equals l.OrderId
+                              where !o.IsDeleted && !l.IsDeleted && o.MealDate >= min && o.MealDate < end && o.Status != null && o.Status != OrderStatus.Cancelled
+                                    && (customerIds == null || customerIds.Contains(o.CustomerId))
+                              select new { o.CustomerId, o.DeliveryLocationId, o.MealDate, l.MealType, l.Quantity }).ToListAsync();
+            foreach (var g in rows.Where(r => daySet.Contains(r.MealDate.Date)).GroupBy(r => new SuggestKey(r.CustomerId, r.DeliveryLocationId, r.MealDate.Date, Meal(r.MealType))))
+            {
+                result[g.Key] = g.Sum(x => x.Quantity);
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// DKT-1.1 (D-169 a, c) – job hằng đêm: lưu số gợi ý (tuần gần nhất) thành bản <b>Đã công bố</b> cho [from, to] – số gợi ý lưu tại lúc tạo,
+        /// không đổi khi đơn tuần trước sửa sau. Bỏ qua khóa đã có bản Đã công bố / Nháp (đã gửi khách hoặc người đã nhập) và ngày điểm giao đã có đơn (đã đăng ký).
+        /// Khách chưa có đơn trong ForecastLookbackWeeks tuần (khách mới) → không gợi ý, đếm vào <c>NewCustomers</c> (thẻ việc KD).
+        /// </summary>
+        public async Task<IResult<ForecastSuggestResultModel>> SuggestAhead(DateTime from, DateTime to)
+        {
+            using var tran = await _unitOfWork.OpenTransaction();
+            try
+            {
+                from = from.Date;
+                to = to.Date;
+                var (cells, customers, _) = await ComputeSuggestionsAsync(from, to, null, null);
+                var result = new ForecastSuggestResultModel { From = from, To = to, LookbackWeeks = Math.Max(1, _rules.ForecastLookbackWeeks) };
+                var db = _unitOfWork.DbContext;
+                var ids = customers.Keys.ToList();
+                DateTime end = to.AddDays(1);
+                var existing = await db.Forecast.AsNoTracking()
+                    .Where(f => !f.IsDeleted && ids.Contains(f.CustomerId) && f.ForecastDate >= from && f.ForecastDate < end && f.ShiftId == null
+                        && (f.Status == ForecastStatus.Draft || f.Status == ForecastStatus.Published))
+                    .Select(f => new { f.CustomerId, f.DeliveryLocationId, f.ForecastDate, f.MealType, f.VersionNo }).ToListAsync();
+                var have = existing.GroupBy(f => (f.CustomerId, f.DeliveryLocationId, f.ForecastDate.Date, Meal(f.MealType))).ToDictionary(g => g.Key, g => g.Max(x => x.VersionNo));
+                var orderDays = (await db.Order.AsNoTracking()
+                    .Where(o => !o.IsDeleted && ids.Contains(o.CustomerId) && o.MealDate >= from && o.MealDate < end && o.Status != OrderStatus.Cancelled)
+                    .Select(o => new { o.CustomerId, o.DeliveryLocationId, o.MealDate }).ToListAsync())
+                    .Select(o => (o.CustomerId, o.DeliveryLocationId, o.MealDate.Date)).ToHashSet();
+                var newCustomers = cells.GroupBy(c => c.Key.CustomerId).Where(g => g.All(c => c.Insufficient && c.WeeksWithData == 0)).Select(g => g.Key).ToHashSet();
+                foreach (var cell in cells)
+                {
+                    var k = cell.Key;
+                    if (cell.Insufficient)
+                    {
+                        result.InsufficientData++;
+                        continue;
+                    }
+                    if (orderDays.Contains((k.CustomerId, k.LocationId, k.Date)))
+                    {
+                        result.SkippedEdited++;
+                        continue;
+                    }
+                    if (have.ContainsKey((k.CustomerId, k.LocationId, k.Date, k.MealType)))
+                    {
+                        result.Unchanged++;
+                        continue;
+                    }
+                    _unitOfWork.ForecastRepository.Add(new Forecast
+                    {
+                        Id = Guid.NewGuid(), CustomerId = k.CustomerId, DeliveryLocationId = k.LocationId, ForecastDate = k.Date, MealType = cell.MealType,
+                        ForecastQuantity = cell.Suggested!.Value, Quantity = cell.Suggested.Value, VersionNo = 1, Status = ForecastStatus.Published, Note = NoteOf(cell, result.LookbackWeeks),
+                    });
+                    result.Created++;
+                }
+                result.NewCustomers = newCustomers.Count;
+                if (result.Created > 0)
+                {
+                    await _unitOfWork.ForecastRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
+                }
+                _unitOfWork.CommitTransaction();
+                return Result<ForecastSuggestResultModel>.Success(result, ConstantHelper.Message.GetAllSuccessfully);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SuggestAhead: ", ex.ToString()));
+                _unitOfWork.RollbackTransaction();
+                throw;
+            }
+        }
 
         /// <summary>
         /// FC-1.1 / 1.2 – <c>Forecast/Suggest</c>: tính rồi ghi bản Nháp cho mỗi khóa có gợi ý. Đã có Nháp: bản gợi ý chưa sửa → thay bằng số mới (cùng số → giữ);

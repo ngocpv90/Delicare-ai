@@ -241,18 +241,38 @@ namespace AppDelicare.Services.Implement
                 t.DueAt = d.CompletedAt; t.ActionCode = "OPEN"; t.ActionLabel = "Xem đơn"; t.Link = "#/crm-order-detail?id=" + d.OrderId; t.CanAct = true;
                 board.ListTask.Add(t);
             }
-            // Thứ 6: khách mình còn điểm giao chưa có số tuần sau (mốc chốt tuần – D-165 i, KD-1.4).
+            // DKT-1.4 (D-169 i): việc tuần sau theo trạng thái xác nhận các điểm giao của khách mình – từ đầu tuần tới mốc chốt tuần (thay thẻ "Chốt lịch tuần sau" Thứ 6).
             DateTime monday = OrderService.MondayOf(clock.Today).AddDays(7);
-            if (orderService.WeekLockOf(monday) is { } weekLock && weekLock.Date == clock.Today && clock.Now < weekLock)
+            DateTime? weekLock = orderService.WeekLockOf(monday);
+            if (weekLock == null || clock.Now < weekLock)
             {
-                var missing = (await OrderService.PointsWithoutOrderAsync(unitOfWork, monday)).Where(p => p.UserAssignId == me).ToList();
-                int customers = missing.Select(p => p.CustomerId).Distinct().Count();
-                if (customers > 0)
+                var myCustomers = (await db.Customer.AsNoTracking().Where(c => !c.IsDeleted && c.UserAssignId == me).Select(c => c.Id).ToListAsync()).ToHashSet();
+                var ov = myCustomers.Count == 0 ? null : (await orderService.GetWeekOverview(new OrderWeekOverviewRequest { WeekStart = monday })).Data;
+                var pts = ov == null ? [] : ov.ListCustomer.Where(c => myCustomers.Contains(c.CustomerId)).SelectMany(c => c.ListPoint.Select(p => (c.CustomerId, Customer: c.CustomerName ?? c.CustomerCode ?? string.Empty, p.ConfirmState))).ToList();
+                bool lockDay = weekLock?.Date == clock.Today, canEditWeek = permissionService.IsAllowed(perms, "crm-order-week", PermissionAction.Edit);
+                string lockText = weekLock is { } wl ? $"{wl:HH:mm} {wl:dd/MM}" : string.Empty;
+                foreach (var (state, code, title, action, urgency, desc) in new[]
                 {
-                    var t = New(SourceSales, "WEEK_NOT_CLOSED", $"Chốt lịch tuần sau: còn {customers} khách chưa có số", MyTaskUrgency.Normal);
-                    t.Description = string.Join(", ", missing.Select(p => p.CustomerName).Distinct().Take(5)) + (customers > 5 ? "…" : string.Empty);
+                    ("NEW", "WEEK_NEW", "Nhập số dự kiến cho {0} điểm khách mới", "Nhập số", lockDay ? MyTaskUrgency.High : MyTaskUrgency.Normal, "Khách mới chưa có số tuần trước – hệ thống không tự tạo đơn"),
+                    ("EDIT", "WEEK_EDIT", "{0} điểm khách sửa số tuần sau – xem & xác nhận", "Xem & xác nhận", MyTaskUrgency.High, "Khách nhắn sửa số qua bot / phiếu"),
+                    ("UNSENT", "WEEK_UNSENT", "{0} điểm chưa gửi khách số tuần sau", "Gửi khách", lockDay ? MyTaskUrgency.High : MyTaskUrgency.Normal, "Gửi số gợi ý cho khách xác nhận (Zalo / phiếu Excel)"),
+                    ("WAIT", "WEEK_WAIT", "{0} điểm chờ khách xác nhận số tuần sau", "Xem", MyTaskUrgency.Low, lockText.Length > 0 ? $"Khách im lặng → {lockText} hệ thống tự xác nhận số gợi ý" : "Khách im lặng → hệ thống tự xác nhận lúc chốt tuần"),
+                })
+                {
+                    var hit = pts.Where(p => p.ConfirmState == state).ToList();
+                    if (hit.Count == 0)
+                    {
+                        continue;
+                    }
+                    var customers = hit.Select(p => p.Customer).Distinct().ToList();
+                    var t = New(SourceSales, code, string.Format(title, hit.Count), urgency);
+                    if (hit.Select(p => p.CustomerId).Distinct().Count() == 1)
+                    {
+                        t.CustomerId = hit[0].CustomerId; t.CustomerName = hit[0].Customer;
+                    }
+                    t.Description = desc + " · " + string.Join(", ", customers.Take(5)) + (customers.Count > 5 ? "…" : string.Empty);
                     t.DueAt = weekLock;
-                    t.ObjectType = "CUSTOMER"; t.ActionCode = "OPEN"; t.ActionLabel = "Mở đăng ký tuần"; t.Link = $"#/crm-order-week?week={monday:yyyy-MM-dd}"; t.CanAct = true;
+                    t.ObjectType = "CUSTOMER"; t.ActionCode = "OPEN"; t.ActionLabel = action; t.Link = $"#/crm-order-week?week={monday:yyyy-MM-dd}"; t.CanAct = canEditWeek;
                     board.ListTask.Add(t);
                 }
             }

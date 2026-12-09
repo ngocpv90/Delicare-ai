@@ -1,4 +1,6 @@
 using AppDelicare.Model.Entity;
+using AppDelicare.Services.Interface;
+using Microsoft.Extensions.DependencyInjection;
 using AppDelicare.Services.Implement;
 using AppDelicare.Tests.Integration;
 using FluentAssertions;
@@ -7,11 +9,11 @@ using Microsoft.EntityFrameworkCore;
 namespace AppDelicare.Tests.Sales
 {
     /// <summary>
-    /// FC-1 (D-76): dự báo hệ thống tự gợi ý. Hôm nay (đồng hồ test) = thứ Hai 03/05/2027 → mặc định 10/05 → 23/05.
+    /// FC-1 (D-76) → DKT-1.1 (D-169 a): gợi ý = số ĐẶT đơn cùng thứ tuần gần nhất có đơn. Hôm nay (đồng hồ test) = thứ Hai 03/05/2027 → mặc định 10/05 → 23/05.
     /// <list type="bullet">
-    /// <item>Khách A (điểm L1, TRUA): thứ Ba 27/04 đối soát tính tiền 98 (đặt 100) · 20/04 POD nhận 105 (đặt 110) · 13/04 nghỉ (đơn Hủy – không tính)
-    ///   · 06/04 đơn Đã chốt 120 → TB (98 + 105 + 120) / 3 = 107,67 → gợi ý <b>108</b> cho thứ Ba 11/05 và 18/05.</item>
-    /// <item>Khách A thứ Tư: chỉ 28/04 có đơn 50 → &lt; 2 tuần → Thiếu dữ liệu.</item>
+    /// <item>Khách A (điểm L1, TRUA): thứ Ba 27/04 đặt 100 (đối soát tính tiền 98) · 20/04 đặt 110 (POD nhận 105) · 13/04 nghỉ (đơn Hủy) · 06/04 đặt 120
+    ///   → gợi ý <b>100</b> cho thứ Ba 11/05 và 18/05 (lịch sử thực nhận 98 / 105 / – / 120 vẫn hiện).</item>
+    /// <item>Khách A thứ Tư: 28/04 đặt 50 → gợi ý 50.</item>
     /// <item>Khách B: hợp đồng hết hiệu lực 11/05 → không có gợi ý sau 11/05; điểm giao Ngừng → không có khóa.</item>
     /// </list>
     /// </summary>
@@ -79,7 +81,7 @@ namespace AppDelicare.Tests.Sales
         }
 
         [Fact]
-        public async Task Suggest_averages_same_weekday_skips_holidays_and_keeps_edited_drafts()
+        public async Task Suggest_takes_latest_week_order_and_keeps_edited_drafts()
         {
             var s = await SeedAsync("FS" + Guid.NewGuid().ToString("N")[..4]);
             using var c = _factory.CreateAuthorizedClient();
@@ -89,29 +91,29 @@ namespace AppDelicare.Tests.Sales
             preview.GetProperty("from").GetDateTime().Should().Be(new DateTime(2027, 5, 10));
             preview.GetProperty("to").GetDateTime().Should().Be(new DateTime(2027, 5, 23));
             var tue = preview.GetProperty("listCell").EnumerateArray().Single(x => x.GetProperty("date").GetDateTime() == new DateTime(2027, 5, 11));
-            tue.GetProperty("suggested").GetDecimal().Should().Be(108, "TB 98 / 105 / 120 = 107,67 làm tròn lên; tuần 13/04 nghỉ không tính");
+            tue.GetProperty("suggested").GetDecimal().Should().Be(100, "DKT-1.1 (D-169 a): số ĐẶT của đơn thứ Ba tuần gần nhất (27/04), không lấy trung bình");
             tue.GetProperty("weeksWithData").GetInt32().Should().Be(3);
             tue.GetProperty("lastWeek").GetDecimal().Should().Be(98, "đối soát: suất tính tiền");
             tue.GetProperty("listHistory").EnumerateArray().Select(h => h.GetProperty("actual").ValueKind == System.Text.Json.JsonValueKind.Null ? (decimal?)null : h.GetProperty("actual").GetDecimal())
                 .Should().Equal(98m, 105m, null, 120m);
             preview.GetProperty("listCell").EnumerateArray().Single(x => x.GetProperty("date").GetDateTime() == new DateTime(2027, 5, 12))
-                .GetProperty("result").GetString().Should().Be("INSUFFICIENT");
+                .GetProperty("suggested").GetDecimal().Should().Be(50, "thứ Tư gần nhất 28/04 đặt 50");
             (await _factory.QueryAsync(db => db.Forecast.CountAsync(f => f.CustomerId == s.A && f.Note != null && f.Note.StartsWith("[GOI_Y=")))).Should().Be(0);
 
             // Ghi: bản Nháp nhập tay 11/05 được giữ.
             var run = (await c.PostFormAsync("/api/Forecast/Suggest", ("CustomerId", s.A))).Ok();
             run.GetProperty("skippedEdited").GetInt32().Should().Be(1);
-            run.GetProperty("created").GetInt32().Should().Be(1, "chỉ thứ Ba 18/05 (thứ Ba 11/05 có Nháp nhập tay; các thứ khác thiếu dữ liệu)");
+            run.GetProperty("created").GetInt32().Should().Be(3, "thứ Ba 18/05 + thứ Tư 12/05, 19/05 (thứ Ba 11/05 có Nháp nhập tay; các thứ khác không có đơn)");
             var d18 = await _factory.QueryAsync(db => db.Forecast.AsNoTracking().SingleAsync(f => f.CustomerId == s.A && f.ForecastDate == new DateTime(2027, 5, 18) && f.Status == "Draft"));
-            (d18.ForecastQuantity, d18.DeliveryLocationId, d18.ShiftId, ForecastService.SuggestedOf(d18.Note)).Should().Be((108m, s.L1, (Guid?)null, 108m));
-            d18.Note.Should().Contain("TB 4 tuần cùng thứ").And.Contain("– (13/04)");
+            (d18.ForecastQuantity, d18.DeliveryLocationId, d18.ShiftId, ForecastService.SuggestedOf(d18.Note)).Should().Be((100m, s.L1, (Guid?)null, 100m));
+            d18.Note.Should().Contain("Tuần gần nhất: 100 (27/04)");
 
             // Ghi đè khi người dùng đồng ý; lần sau cùng số → giữ nguyên.
             var over = (await c.PostFormAsync("/api/Forecast/Suggest", ("CustomerId", s.A), ("Overwrite", true))).Ok();
             over.GetProperty("overwritten").GetInt32().Should().Be(1);
-            over.GetProperty("unchanged").GetInt32().Should().Be(1);
+            over.GetProperty("unchanged").GetInt32().Should().Be(3);
             var d11 = await _factory.QueryAsync(db => db.Forecast.AsNoTracking().Where(f => f.CustomerId == s.A && f.ForecastDate == new DateTime(2027, 5, 11)).OrderBy(f => f.VersionNo).ToListAsync());
-            d11.Select(f => (f.Status, f.ForecastQuantity)).Should().Equal(("Superseded", 200m), ("Draft", 108m));
+            d11.Select(f => (f.Status, f.ForecastQuantity)).Should().Equal(("Superseded", 200m), ("Draft", 100m));
 
             // Người dùng sửa 108 → 115 → bản đã sửa, lần chạy sau bỏ qua.
             (await c.PutFormAsync("/api/Forecast/Update", ("Id", d11[1].Id), ("CustomerId", s.A), ("ForecastDate", new DateTime(2027, 5, 11)), ("ForecastQuantity", 115m), ("Note", d11[1].Note!))).Ok();
@@ -121,10 +123,10 @@ namespace AppDelicare.Tests.Sales
             var matrix = (await c.GetResultAsync($"/api/Forecast/GetMatrix?From=2027-05-10&To=2027-05-16&CustomerId={s.A}&WithSuggestion=true")).Ok();
             var row = matrix.GetProperty("rows").EnumerateArray().Single();
             var info = row.GetProperty("suggest").GetProperty("2027-05-11");
-            (info.GetProperty("suggested").GetDecimal(), info.GetProperty("edited").GetBoolean(), info.GetProperty("insufficient").GetBoolean()).Should().Be((108m, true, false));
-            row.GetProperty("suggest").GetProperty("2027-05-12").GetProperty("insufficient").GetBoolean().Should().BeTrue();
+            (info.GetProperty("suggested").GetDecimal(), info.GetProperty("edited").GetBoolean(), info.GetProperty("insufficient").GetBoolean()).Should().Be((100m, true, false));
+            row.GetProperty("suggest").GetProperty("2027-05-12").GetProperty("insufficient").GetBoolean().Should().BeFalse();
             var draft = row.GetProperty("drafts").GetProperty("2027-05-11").EnumerateArray().Single();
-            (draft.GetProperty("forecastQuantity").GetDecimal(), draft.GetProperty("suggested").GetDecimal(), draft.GetProperty("edited").GetBoolean()).Should().Be((115m, 108m, true));
+            (draft.GetProperty("forecastQuantity").GetDecimal(), draft.GetProperty("suggested").GetDecimal(), draft.GetProperty("edited").GetBoolean()).Should().Be((115m, 100m, true));
         }
 
         [Fact]
@@ -151,6 +153,40 @@ namespace AppDelicare.Tests.Sales
             acc.GetProperty("biasPct").GetDecimal().Should().Be(-20.9m);
             acc.GetProperty("customerOverWarning").GetInt32().Should().Be(1);
             acc.GetProperty("listWeek").GetArrayLength().Should().Be(2);
+        }
+
+        [Fact]
+        public async Task Suggest_ahead_saves_published_last_week_number_once_and_skips_new_customer()
+        {
+            var s = await SeedAsync("FA" + Guid.NewGuid().ToString("N")[..4]);
+            Guid fresh = Guid.NewGuid(), freshLoc = Guid.NewGuid();
+            await _factory.SeedAsync(db =>
+            {
+                db.Customer.Add(new Customer { Id = fresh, Code = "N" + fresh.ToString("N")[..6], Name = "Khách mới", DisplayName = "Khách mới", CIF = "N" + fresh.ToString("N")[..6], CustomerType = "FACTORY", Status = "Active" });
+                db.CustomerDeliveryLocation.Add(new CustomerDeliveryLocation { Id = freshLoc, CustomerId = fresh, Code = "N-L", Name = "Điểm mới" });
+                Guid ct = Guid.NewGuid();
+                db.Contract.Add(new Contract { Id = ct, CustomerId = fresh, ContractNumber = "HD-N" + fresh.ToString("N")[..6], Status = "Active", EffectiveFrom = new DateTime(2027, 4, 1) });
+                db.ContractMeal.Add(new ContractMeal { Id = Guid.NewGuid(), ContractId = ct, MealType = "TRUA", MealName = "Suất trưa", UnitPrice = 40000 });
+                return Task.CompletedTask;
+            });
+            async Task<AppDelicare.Model.Model.ForecastSuggestResultModel> RunAsync()
+            {
+                using var scope = _factory.Services.CreateScope();
+                using var job = scope.ServiceProvider.GetRequiredService<AppDelicare.Data.Share.ICurrentActor>().BeginScope(AppDelicare.Data.Share.ActorInfo.ForSystem(Guid.NewGuid()), "ForecastAutoSuggest");
+                return (await scope.ServiceProvider.GetRequiredService<IForecastService>().SuggestAhead(new DateTime(2027, 5, 4), new DateTime(2027, 5, 17))).Data!;
+            }
+            var r = await RunAsync();
+            r.NewCustomers.Should().BeGreaterThanOrEqualTo(1, "khách mới chưa có đơn → không gợi ý, KD nhập số dự kiến");
+            (await _factory.QueryAsync(db => db.Forecast.CountAsync(f => f.CustomerId == fresh))).Should().Be(0);
+            var tue = await _factory.QueryAsync(db => db.Forecast.AsNoTracking().SingleAsync(f => f.CustomerId == s.A && f.ForecastDate == new DateTime(2027, 5, 4)));
+            (tue.Status, tue.ForecastQuantity).Should().Be(("Published", 100m), "bản Đã công bố = số gợi ý đã lưu");
+            tue.Note.Should().Contain("Tuần gần nhất");
+            // Đơn tuần trước sửa sau khi đã lưu gợi ý → số gợi ý đã lưu không đổi; ngày 11/05 có Nháp nhập tay → giữ.
+            await _factory.SeedAsync(async db => { var o = await db.Order.FirstAsync(x => x.CustomerId == s.A && x.MealDate == new DateTime(2027, 4, 27)); (await db.OrderLine.FirstAsync(l => l.OrderId == o.Id)).Quantity = 140; });
+            var again = await RunAsync();
+            again.Created.Should().Be(0, "ô đã có gợi ý / Nháp giữ nguyên");
+            (await _factory.QueryAsync(db => db.Forecast.AsNoTracking().SingleAsync(f => f.CustomerId == s.A && f.ForecastDate == new DateTime(2027, 5, 4)))).ForecastQuantity.Should().Be(100m);
+            (await _factory.QueryAsync(db => db.Forecast.CountAsync(f => f.CustomerId == s.A && f.ForecastDate == new DateTime(2027, 5, 11)))).Should().Be(1);
         }
     }
 }

@@ -269,12 +269,13 @@ namespace AppDelicare.Services.Implement
             return [.. rows.Where(r => !covered.Contains((r.PrId, r.IngredientId))).Select(r => (r.IngredientId, r.Quantity, r.Unit, r.Date, r.PrId))];
         }
 
-        /// <summary>Nhu cầu 1 ngày: dòng đơn chốt / đăng ký, dự báo đã công bố quy ra dòng (thực đơn theo phân công) – theo (khách, điểm giao, loại suất).</summary>
+        /// <summary>Nhu cầu 1 ngày: dòng đơn chốt / đăng ký, dự báo đã công bố quy ra dòng (thực đơn theo phân công) – theo (khách, điểm giao, loại suất).
+        /// DKT-1.5 (D-169 i): thứ tự nguồn mỗi (khách, điểm giao, loại suất) = Đã chốt → Đã xác nhận → Nháp / chờ khách xác nhận (đã gửi khách, khách sửa số) → gợi ý (dự báo Đã công bố).</summary>
         private async Task<(List<OrderLine> Lines, Dictionary<Guid, string> Labels, Dictionary<Guid, Guid> Customers, MaterialHorizonDayModel Day)> HorizonDemandAsync(DatabaseContext db, DateTime d)
         {
             var day = new MaterialHorizonDayModel { Date = d };
             DateTime next = d.AddDays(1);
-            var statuses = new[] { OrderStatus.Locked, OrderStatus.Confirmed, OrderStatus.Submitted };
+            var statuses = new[] { OrderStatus.Locked, OrderStatus.Confirmed, OrderStatus.Submitted, OrderStatus.Draft };
             var orders = await db.Order.AsNoTracking().Where(o => !o.IsDeleted && o.MealDate >= d && o.MealDate < next && o.Status != null && statuses.Contains(o.Status)).ToListAsync();
             var orderIds = orders.Select(o => o.Id).ToList();
             var orderLines = await db.OrderLine.AsNoTracking().Where(l => orderIds.Contains(l.OrderId) && !l.IsDeleted && l.Quantity > 0).ToListAsync();
@@ -288,15 +289,21 @@ namespace AppDelicare.Services.Implement
             {
                 covered.Add(g.Key);
                 var locked = g.Where(l => byId[l.OrderId].Status == OrderStatus.Locked).ToList();
+                var confirmed = g.Where(l => byId[l.OrderId].Status == OrderStatus.Confirmed).ToList();
                 if (locked.Count != 0)
                 {
                     lines.AddRange(locked);
                     day.LockedMeals += locked.Sum(l => l.Quantity);
                 }
+                else if (confirmed.Count != 0)
+                {
+                    lines.AddRange(confirmed);
+                    day.ConfirmedMeals += confirmed.Sum(l => l.Quantity);
+                }
                 else
                 {
                     lines.AddRange(g);
-                    day.ConfirmedMeals += g.Sum(l => l.Quantity);
+                    day.DraftMeals += g.Sum(l => l.Quantity);
                 }
             }
             var forecasts = (await db.Forecast.AsNoTracking().Where(f => !f.IsDeleted && f.ForecastDate >= d && f.ForecastDate < next && f.Status == ForecastStatus.Published).ToListAsync())
@@ -327,12 +334,13 @@ namespace AppDelicare.Services.Implement
                     day.ForecastMeals += qty;
                 }
             }
-            int kinds = (day.LockedMeals > 0 ? 1 : 0) + (day.ConfirmedMeals > 0 ? 1 : 0) + (day.ForecastMeals > 0 ? 1 : 0);
+            int kinds = (day.LockedMeals > 0 ? 1 : 0) + (day.ConfirmedMeals > 0 ? 1 : 0) + (day.DraftMeals > 0 ? 1 : 0) + (day.ForecastMeals > 0 ? 1 : 0);
             (day.Source, day.SourceName) = kinds == 0 ? ("NONE", "Chưa có đơn / đăng ký / dự báo")
                 : kinds > 1 ? ("MIXED", "Kết hợp")
                 : day.LockedMeals > 0 ? ("LOCKED", "Đơn đã chốt")
                 : day.ConfirmedMeals > 0 ? ("CONFIRMED", "Đăng ký / đơn đã xác nhận")
-                : ("FORECAST", "Dự báo đã công bố");
+                : day.DraftMeals > 0 ? ("DRAFT", "Đơn nháp / chờ khách xác nhận")
+                : ("FORECAST", "Số gợi ý (dự báo đã công bố)");
             return (lines, labels, customersOf, day);
         }
     }

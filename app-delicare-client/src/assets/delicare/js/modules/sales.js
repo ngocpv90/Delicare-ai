@@ -1128,7 +1128,7 @@
   }
   function fwHistory(el, f) {
     const p = el.querySelector('#fwBody'); if (!p) return;
-    p.innerHTML = '<div class="small muted mb">Các dòng dự báo đã công bố (mới nhất trước). Dòng ghi "Hệ thống tự công bố" do hệ thống công bố lúc 16:00 thứ Sáu.</div><div id="fwHist"></div>';
+    p.innerHTML = '<div class="small muted mb">Các số gợi ý đã công bố (mới nhất trước) – hệ thống tự tạo hằng đêm cho 14 ngày tới từ số đơn cùng thứ của tuần gần nhất.</div><div id="fwHist"></div>';
     const cusName = id => { const c = Store.get('Customer', id); return c ? (c.DisplayName || c.Name || c.Code) : ''; };
     const locName = id => { const l = id && Store.get('CustomerDeliveryLocation', id); return l ? l.Name : 'Chung cho khách'; };
     UI.table(p.querySelector('#fwHist'), {
@@ -1151,7 +1151,7 @@
       if (!x.ok || !x.data) { el.innerHTML = failBox(x.message); return; }
       const a = x.data, rows = a.listCustomer || [], warn = a.warningPct;
       const pct = v => v === null || v === undefined ? '–' : U.num(v) + '%';
-      el.innerHTML = `<div class="kpis mb">${UI.kpi('Sai số dự báo', pct(a.errorPct), U.date(U.day(a.from)).slice(0, 5) + ' – ' + U.date(U.day(a.to)).slice(0, 5), 'calc', a.errorPct > warn ? 'red' : 'green')}${UI.kpi('Lệch chung', pct(a.biasPct), a.biasPct > 0 ? 'dự báo cao' : a.biasPct < 0 ? 'dự báo thấp' : '', 'chart', 'blue')}${UI.kpi('Khách sai số > ' + U.num(warn) + '%', U.num(a.customerOverWarning || 0), '/ ' + U.num(a.customerCount || 0) + ' khách', 'alert', a.customerOverWarning ? 'orange' : 'green')}</div>`
+      el.innerHTML = UI.kpis([UI.kpi('Sai số dự báo', pct(a.errorPct), U.date(U.day(a.from)).slice(0, 5) + ' – ' + U.date(U.day(a.to)).slice(0, 5), 'calc', a.errorPct > warn ? 'red' : 'green'), UI.kpi('Lệch chung', pct(a.biasPct), a.biasPct > 0 ? 'dự báo cao' : a.biasPct < 0 ? 'dự báo thấp' : '', 'chart', 'blue'), UI.kpi('Khách sai số > ' + U.num(warn) + '%', U.num(a.customerOverWarning || 0), '/ ' + U.num(a.customerCount || 0) + ' khách', 'alert', a.customerOverWarning ? 'orange' : 'green')])
         + (rows.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Khách hàng</th><th class="num">Số ngày</th><th class="num">Dự báo</th><th class="num">Thực nhận</th><th class="num">Sai số</th><th class="num">Lệch</th></tr></thead><tbody>${rows.map(r => { const wk = (a.listWeek || []).filter(w => w.customerId === r.customerId); return `<tr title="${esc(wk.map(w => 'Tuần ' + U.date(U.day(w.weekStart)).slice(0, 5) + ': ' + pct(w.errorPct)).join(' · '))}"><td>${esc(r.customerName || r.customerCode || '')}</td><td class="num">${r.days}</td><td class="num">${U.num(r.forecast)}</td><td class="num">${U.num(r.actual)}</td><td class="num">${r.errorPct > warn ? `<b style="color:var(--red,#D64545)">${pct(r.errorPct)}</b>` : pct(r.errorPct)}</td><td class="num">${pct(r.biasPct)}</td></tr>`; }).join('')}</tbody></table></div><div class="small muted mt">So dự báo đã công bố với suất thực nhận (đối soát → POD → số đặt đã chốt). Rê chuột vào dòng để xem từng tuần.</div>` : '<div class="muted small">Chưa có dự báo đã công bố cho các ngày đã qua.</div>');
     });
   }
@@ -1199,25 +1199,15 @@
       }
     });
   }
+  // DKT-1.5 (D-169 j): số gợi ý tạo tự động hằng đêm (số tuần gần nhất – ForecastAutoSuggest) và gửi khách ở Đăng ký suất tuần → màn này chỉ xem độ chính xác dự báo (Trưởng phòng KD / COO / Kế hoạch).
   APP.register('crm-forecast', (el, f) => {
     if (Store.isLive) {
-      const perm = Store.perm(f.id);
-      if (!fw.week) fw.week = nextMonday();
-      el.innerHTML = APP.header(f, perm.imp === false ? '' : `<button class="btn" id="fwImp">${I('plus')} Nhập dự báo nhiều ngày</button>`, { noNote: true })
-        + `<div class="notice info mb">${I('help')}<div>Ước số suất từng khách cho tuần tới khi khách chưa gửi đăng ký – dùng để mua nguyên liệu sớm. Khách gửi đăng ký rồi thì hệ thống dùng số đăng ký. Hệ thống tự tạo gợi ý 22:00 thứ Tư, nhắc 12:00 thứ Sáu và tự công bố bản Nháp lúc 16:00 thứ Sáu.</div></div>
-        <div class="card panel mb" id="fwHead"><div class="spread"><div class="fw-week"><button class="btn sm" id="fwPrev" title="Tuần trước" aria-label="Tuần trước">◀</button><span id="fwLbl"></span><button class="btn sm" id="fwNext" title="Tuần kế tiếp" aria-label="Tuần kế tiếp">▶</button><button class="btn sm" id="fwNow">Tuần sau</button></div></div>
-          <div class="fw-steps"><div class="fw-step"><span class="n s1">1</span><div><b>Tạo gợi ý</b><span class="small muted">Hệ thống lấy TB 4 tuần cùng thứ</span></div><button class="btn sm" id="fwSug">${I('calc')} Tạo gợi ý tuần này</button></div>
-          <div class="fw-step"><span class="n s2">2</span><div><b>Sửa ô cần</b><span class="small muted">Nghỉ lễ, tăng ca, khách mới – Enter / rời ô để lưu</span></div></div>
-          <div class="fw-step"><span class="n s3">3</span><div><b>Công bố</b><span class="small muted" id="fwDraftN"></span></div><button class="btn orange sm" id="fwPub">${I('approve')} Công bố tuần này</button></div></div>
-          <div id="fwKpis"></div></div>
-        <div class="card panel"><div class="tabs"><button class="tab" data-fwtab="week">Dự báo tuần</button><button class="tab" data-fwtab="acc">Độ chính xác</button><button class="tab" data-fwtab="hist">Lịch sử công bố</button></div><div id="fwBody"></div></div>`;
-      const g = s => el.querySelector(s);
-      const go = wk => { fw.week = wk; fw.data = null; fwHead(el, f); fw.tab = 'week'; fwTab(el, f); };
-      g('#fwPrev').onclick = () => go(U.addDays(fw.week, -7)); g('#fwNext').onclick = () => go(U.addDays(fw.week, 7)); g('#fwNow').onclick = () => go(nextMonday());
-      g('#fwSug').onclick = () => fwSuggest(el, f, null); g('#fwPub').onclick = () => fwPublish(el, f);
-      if (g('#fwImp')) g('#fwImp').onclick = importForecast;
+      if (fw.tab !== 'acc' && fw.tab !== 'hist') fw.tab = 'acc';
+      el.innerHTML = APP.header(f, '', { noNote: true })
+        + `<div class="notice info mb">${I('help')}<div>Số gợi ý mỗi tuần do hệ thống tự tạo hằng đêm (số đơn cùng thứ của tuần gần nhất) và nhân viên kinh doanh gửi khách xác nhận ở màn <a href="#/crm-order-week">Đăng ký suất tuần</a>. Màn này để xem số gợi ý lệch bao nhiêu so với suất thực nhận.</div></div>
+        <div class="card panel"><div class="tabs"><button class="tab" data-fwtab="acc">Độ chính xác</button><button class="tab" data-fwtab="hist">Số gợi ý đã công bố</button></div><div id="fwBody"></div></div>`;
       el.querySelectorAll('[data-fwtab]').forEach(t => t.onclick = () => { fw.tab = t.dataset.fwtab; fwTab(el, f); });
-      fwHead(el, f); fwTab(el, f); fwLoad(el, f);
+      fwTab(el, f);
       return;
     }
     const rows = Store.rows('Forecast'); const days = [...new Set(rows.map(r => U.day(r.ForecastDate)))].sort();

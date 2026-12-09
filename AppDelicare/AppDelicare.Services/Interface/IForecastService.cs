@@ -26,6 +26,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AppDelicare.Model.Model.ForecastWeekModel>> GetWeek(AppDelicare.Model.Model.ForecastWeekRequest request);
         public Task<IResult<bool>> SaveCell(AppDelicare.Model.Model.ForecastCellRequest request);
         public Task<IResult<AppDelicare.Model.Model.ForecastSuggestResultModel>> SuggestWeek(AppDelicare.Model.Model.ForecastWeekActionRequest request);
+        /// <summary>DKT-1.1: job hằng đêm – lưu gợi ý (tuần gần nhất) thành bản Đã công bố cho [from, to].</summary>
+        public Task<IResult<AppDelicare.Model.Model.ForecastSuggestResultModel>> SuggestAhead(DateTime from, DateTime to);
         public Task<IResult<AppDelicare.Model.Model.ForecastWeekPublishResultModel>> PublishWeek(AppDelicare.Model.Model.ForecastWeekActionRequest request, bool auto = false);
     }
 }

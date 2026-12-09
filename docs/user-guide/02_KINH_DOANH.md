@@ -32,7 +32,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kinh doanh › Hợp đồng | `crm-contract` | S | Q (IX) | Q (IX) | — |
 | Kinh doanh › Đăng ký suất tuần | `crm-order-week` | S (Xuất) | Q (IX) | Q (IX) | — |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | S | Q (IX) | Q (IX) | X |
-| Kinh doanh › Dự báo suất ăn | `crm-forecast` | S | Q (IX) | Q (IX) | — |
+| Kinh doanh › Độ chính xác dự báo | `crm-forecast` | — | — | X | — |
 | Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | X | X | X | X |
 | Kinh doanh › Phản ánh khách hàng | `log-complaint` | X + Thêm | X | S | S |
 | Kế toán › Bảng kê thanh toán | `crm-billing` | X (IX) | X (IX) | Q (IX) | — |
@@ -79,12 +79,13 @@ Mở **Việc của tôi** là thấy việc cần làm, làm xong ngay trên th
 - **Đầu trang:** tiêu đề *Còn N việc trước 20:00* (sau 20:00: *Đã chốt 20:00 · N việc theo dõi*; từ 00:00 ngày ăn: *Suất ngày … đã khóa*), số suất ngày mai của khách mình phụ trách, vòng đếm ngược tới giờ chốt; 3 thanh tiến độ **Điểm giao có số · Đã báo khách · Đã xác nhận**.
 - **Khách vừa gọi / nhắn?** – gõ tên khách → bảng nhanh: suất ngày mai, đã báo khách chưa, phản ánh đang mở, hợp đồng đến ngày nào; nút **Khách đổi số suất** (ô − / + từng điểm giao × bữa: trước 20:00 lưu thẳng; sau 20:00 chọn lý do → gửi Trưởng phòng KD / COO duyệt, hạn 23:59; từ 00:00 ngày ăn không sửa được), **Khách phản ánh** (khi tài khoản có quyền Thêm phản ánh), **Tin báo suất**, **Mở hồ sơ khách đầy đủ**.
 - **CẦN LÀM:** thẻ theo độ gấp – *Duyệt yêu cầu khách gửi qua bot* (Từ chối / Duyệt), *Đơn chưa xác nhận* (Khách xác nhận), *Báo suất ngày mai cho N khách* (**Sao chép cả N** → dán vào Zalo nhóm từng khách, hệ thống ghi Đã báo; **Từng khách** để xem / sao chép riêng; trình duyệt chặn sao chép thì hiện ô tin để sao chép tay rồi bấm **Ghi đã báo**), *Bot đã từ chối* (Gửi duyệt), *Nhập số* / *Xem đơn* (mở màn tương ứng).
+- **Tuần sau (DKT-1.4, D-169):** từ đầu tuần tới **20:00 Thứ 6** – *Nhập số dự kiến cho N điểm khách mới* · *N điểm khách sửa số tuần sau – xem & xác nhận* · *N điểm chưa gửi khách số tuần sau* · *N điểm chờ khách xác nhận* (khách im lặng → hệ thống tự xác nhận lúc chốt tuần); bấm mở Đăng ký suất tuần đúng tuần. Thứ 6 16:00 bot nhắc thêm danh sách khách chưa có số.
 - **ĐÃ XONG:** việc đã làm hôm nay (báo suất, xác nhận đơn, duyệt / từ chối) kèm giờ.
 - **Trưởng phòng KD:** thẻ *yêu cầu sửa sau chốt chờ duyệt* (Từ chối / Duyệt) + bảng **Tiến độ đội** (Khách · Điểm có số · Đã báo khách · Đơn đã xác nhận theo từng nhân viên).
 - **CỦA RIÊNG TÔI** (bấm để mở): chấm công, ca, đơn nghỉ / đổi ca, chuyến giao, liên kết Telegram – như trước.
 
 
-**Menu của nhân viên kinh doanh (KD-1.8, D-165 n):** Việc của tôi · Đơn hàng theo ngày · Đăng ký suất tuần · Khách hàng · Phản ánh khách hàng · Hợp đồng · Dự báo suất ăn · Đối soát suất ăn · Bảng kê thanh toán · Thực đơn tuần · Kho tri thức · Hướng dẫn sử dụng. Không còn Món ăn, các màn giao hàng / khay hộp, Bán lẻ (thông tin giao hàng, khay hộp, thu hồi vỏ của khách vẫn xem ở **Hồ sơ khách hàng 360**). Không còn mục **Phê duyệt**: đề xuất của khách qua bot Zalo và đề xuất đổi số của Trợ lý AI (agent KD) hiện thành **thẻ Duyệt / Từ chối** ngay ở Việc của tôi. NV KD được **ghi phản ánh** (nút *Khách phản ánh* ở bảng nhanh của khách) – CSKH / QA xử lý và đóng. NV KD được **tải phiếu** ở Đăng ký suất tuần để gửi khách.
+**Menu của nhân viên kinh doanh (KD-1.8, D-165 n):** Việc của tôi · Đơn hàng theo ngày · Đăng ký suất tuần · Khách hàng · Phản ánh khách hàng · Hợp đồng · Đối soát suất ăn · Bảng kê thanh toán · Thực đơn tuần · Kho tri thức · Hướng dẫn sử dụng. Không còn Món ăn, các màn giao hàng / khay hộp, Bán lẻ (thông tin giao hàng, khay hộp, thu hồi vỏ của khách vẫn xem ở **Hồ sơ khách hàng 360**). Không còn mục **Phê duyệt**: đề xuất của khách qua bot Zalo và đề xuất đổi số của Trợ lý AI (agent KD) hiện thành **thẻ Duyệt / Từ chối** ngay ở Việc của tôi. NV KD được **ghi phản ánh** (nút *Khách phản ánh* ở bảng nhanh của khách) – CSKH / QA xử lý và đóng. NV KD được **tải phiếu** ở Đăng ký suất tuần để gửi khách.
 
 ## 4. Thao tác từng bước
 
@@ -148,50 +149,14 @@ Mở **Việc của tôi** là thấy việc cần làm, làm xong ngay trên th
 
 **Quét hợp đồng hết hạn:** nút đầu trang → hệ thống liệt kê hợp đồng Hiệu lực đã quá ngày hết hiệu lực → **Chuyển sang Hết hạn** (không hoàn tác). Job 00:30 cũng tự làm việc này.
 
-### 4.4 Dự báo suất ăn – `crm-forecast` (theo tuần – UI-6.5, D-84)
-Ước số suất từng khách cho tuần tới khi khách chưa gửi đăng ký – dùng để mua nguyên liệu sớm. Khách gửi đăng ký rồi thì hệ thống dùng số đăng ký.
+### 4.4 Độ chính xác dự báo – `crm-forecast` (chỉ xem – DKT-1.5, D-169 j)
+Số gợi ý hằng tuần **không còn nhập / công bố tay**: mỗi đêm 22:00 hệ thống tự tạo số gợi ý cho 14 ngày tới = **số đơn cùng thứ của tuần gần nhất** (trong 4 tuần, bỏ đơn đã hủy; tuần nghỉ lễ thì lấy tuần trước đó) và lưu bản **Đã công bố**; ô đã có đơn / đã gửi khách giữ nguyên; khách chưa có đơn nào = **khách mới** – không có gợi ý, KD nhập số ở Đăng ký suất tuần. Nhân viên kinh doanh làm việc với số gợi ý ở **Đăng ký suất tuần** (4.5b).
 
-**Chọn tuần:** ◀ ▶ đổi tuần, **Tuần sau** về tuần mặc định (thứ Hai tuần sau → Chủ nhật).
+Màn này chỉ để **Trưởng phòng KD, COO, Kế hoạch** xem số gợi ý lệch bao nhiêu (NV KD không còn mục này trên menu; tab Dự báo trong Hồ sơ khách hàng 360 vẫn xem được):
+- **Tab Độ chính xác:** thẻ **Sai số dự báo** (Σ |gợi ý − thực nhận| / Σ thực nhận, 4 tuần đã qua), **Lệch chung** (dương = gợi ý cao), **Khách sai số > 10%**; bảng theo khách (rê chuột xem từng tuần).
+- **Tab Số gợi ý đã công bố:** các số gợi ý hệ thống đã lưu, mới nhất trước.
 
-**3 bước:**
-1. **Tạo gợi ý tuần này** – hệ thống lấy **trung bình suất thực nhận cùng thứ 4 tuần gần nhất** (làm tròn lên; thực nhận = suất tính tiền trong đối soát → suất khách nhận khi bàn giao → số đặt đã chốt; tuần khách nghỉ không tính) ghi vào ô **Nháp**. Ô người đã sửa và ô khách đã đăng ký giữ nguyên. Muốn tạo lại cho riêng một khách: nút **⋯** ở cột Tổng của dòng khách. Xong luôn có thông báo **Đã tạo N ô Nháp · M ô thiếu dữ liệu** (không có suất thực nhận 4 tuần cùng thứ); 0 ô thì hiện hộp giải thích lý do (FIX-E2E-1.6).
-2. **Sửa ô cần** (nghỉ lễ, tăng ca, khách mới): gõ số → **Enter** hoặc rời ô = lưu bản Nháp. Xóa trống ô = bỏ bản Nháp của ô.
-3. **Công bố tuần này** – mọi ô Nháp của tuần → **Đã công bố** (số cũ cùng ô bị thay thế). Ô khách đã đăng ký không công bố; ô thiếu dữ liệu để trống.
-
-**4 thẻ:** Tổng suất tuần (số khách) · Ô Nháp (chưa công bố / đã công bố / đã đăng ký) · Ô thiếu dữ liệu (nhập tay) · Sai số 4 tuần (dự báo so với thực nhận).
-
-**Tab Dự báo tuần:** mỗi khách có **hợp đồng hiệu lực** tự hiện một nhóm (kể cả khách chưa có dự báo) → dòng **điểm giao · buổi** × 7 ngày + cột Tổng, dòng **Tổng cộng** cuối bảng. Bấm dòng khách để mở / thu gọn; **Mở tất cả / Thu gọn tất cả**; ô **Lọc khách hàng** (trên 10 khách thì mặc định thu gọn). Màu ô:
-
-| Màu | Ý nghĩa | Sửa được |
-|---|---|---|
-| Xanh lá | Đã công bố | Có – sửa tạo bản Nháp mới |
-| Cam | Nháp (chưa công bố) | Có |
-| Xanh dương | Khách đã đăng ký (đơn Đã xác nhận trở lên) – dùng số đăng ký | Không |
-| Xám, viền đứt, chữ "nhập" | Thiếu dữ liệu (dưới 2 tuần có đơn) – nhập tay | Có |
-| Gạch chéo "–" | Ngày ngoài hiệu lực hợp đồng | Không |
-
-Chữ nhỏ dưới ô: **TB** 4 tuần (· "đã sửa" nếu Nháp khác số gợi ý); rê chuột vào ô xem 4 số thực nhận cùng thứ. Trên điện thoại mỗi khách là một thẻ, mỗi điểm giao · buổi một lưới 7 ô.
-
-**Tab Độ chính xác:** thẻ **Sai số dự báo** (Σ |dự báo − thực nhận| / Σ thực nhận), **Lệch chung** (dương = dự báo cao), **Khách sai số > 10%**; bảng theo khách (rê chuột xem từng tuần).
-
-**Tab Lịch sử công bố:** các dòng dự báo đã công bố, mới nhất trước; ghi chú "Hệ thống tự công bố" = do hệ thống công bố lúc 16:00 thứ Sáu.
-
-**Vòng tự động hằng tuần** (bot Điều hành gửi NV KD phụ trách khách + Trưởng KD):
-| Lúc | Hệ thống làm |
-|---|---|
-| Thứ Tư 22:00 | Tự tạo gợi ý tuần sau cho mọi khách có hợp đồng hiệu lực |
-| Thứ Năm 08:00 | Báo: dự báo tuần sau đã sẵn – N ô Nháp cần xem, M ô thiếu dữ liệu |
-| Thứ Sáu 12:00 | Còn ô Nháp chưa công bố → nhắc kèm danh sách khách |
-| Thứ Sáu 16:00 | Tự công bố mọi ô Nháp ("Hệ thống tự công bố"); báo danh sách ô thiếu dữ liệu còn trống |
-
-**Quyền:** Kinh doanh (Trưởng KD, NV KD) xem + sửa + công bố; Kế hoạch SX chỉ xem (nút bị khóa, ô chỉ đọc).
-
-**Nhập dự báo nhiều ngày** (nút đầu trang, cần quyền Nhập – dùng khi nhập một lúc nhiều ngày cho một khách)
-1. Chọn **Khách hàng***, Điểm giao (trống = chung cho khách), **Loại suất***, Ca (trống = mọi ca), **Từ ngày* – Đến ngày*** (≤ 62 ngày).
-2. Nhập số suất từng ngày, hoặc gõ vào **Điền nhanh số suất mỗi ngày** để áp cho mọi ngày. Ngày để trống không được nhập.
-3. **Nhập dự báo** → tạo phiên bản mới ở **Nháp** → về lưới tuần bấm **Công bố tuần này**.
-
-- Dự báo đã công bố được dùng làm **số gợi ý** khi tạo đơn và để cảnh báo lệch khi xác nhận đơn (> 10%).
+Số gợi ý được dùng: (1) điền sẵn số gửi khách ở Đăng ký suất tuần; (2) kế hoạch mua cho ngày chưa có đơn (sau đơn đã chốt → đã xác nhận → đơn chờ khách xác nhận).
 
 ### 4.5 Đơn hàng theo ngày – `crm-order` (UI-6.15, D-96)
 Số suất hằng tuần nhập ở **Đăng ký suất tuần** (4.5b). Màn này để **theo dõi một ngày ăn và xử lý việc phát sinh** (Kinh doanh, bếp, điều phối, kế toán). Tên cũ "Đơn đặt suất" – link cũ vẫn mở đúng màn; chứng từ vẫn gọi là *đơn đặt suất*.
@@ -241,40 +206,44 @@ Số suất hằng tuần nhập ở **Đăng ký suất tuần** (4.5b). Màn n
 
 - **Chốt đơn theo ngày** (đầu màn `crm-order`, cần quyền Sửa): chọn ngày ăn → **Chốt đơn** → xác nhận → khóa mọi đơn **Đã xác nhận** của ngày (chỉ khi đã tới giờ chốt 20:00 hôm trước; bình thường job 20:00 tự chốt). Màn báo số đơn đã chốt và số đơn còn chưa xác nhận / đang chờ duyệt.
 
-### 4.5b Đăng ký suất tuần – `crm-order-week` (UI-6.6, D-85)
-Ghi số suất khách đăng ký cho từng điểm giao, từng buổi / lựa chọn trong tuần. Số đã xác nhận đi thẳng vào đơn hàng (mỗi ngày 1 đơn); **20:00 hôm trước hệ thống tự chốt** từng ngày.
+### 4.5b Đăng ký suất tuần – `crm-order-week` (DKT-1, D-169)
+Mỗi tuần KD đi **4 bước: Gợi ý → Gửi khách → Xác nhận → Chốt tuần**. Số đã xác nhận đi thẳng vào đơn hàng (mỗi ngày 1 đơn); **20:00 hôm trước** hệ thống tự chốt từng ngày.
 
-**Chọn tuần:** ◀ ▶ đổi tuần, **Tuần sau** về tuần mặc định; cạnh tên tuần ghi thực đơn chung đã công bố áp dụng.
-
-**Chốt lịch tuần (KD-1.4, D-165 i):** **20:00 Thứ 6** hệ thống chốt lịch tuần sau (mốc lập đơn mua tuần; cấu hình `BusinessRules:Order:WeeklyLockTime`). Qua mốc, cạnh tên tuần hiện nhãn **Đã chốt tuần · 20:00 Thứ 6 dd/MM**; bước 4 ghi rõ mốc. Chốt tuần **không khóa sửa** – sau mốc vẫn sửa số được tới giờ chốt từng ngày (20:00 hôm trước). Ô đã chốt có **yêu cầu sửa sau chốt đang chờ duyệt** hiện dấu **⏳** + dòng nhỏ "chờ duyệt → số mới"; rê chuột: người duyệt (Trưởng phòng KD / COO), số cũ → số mới, hạn duyệt (tab Nhập số theo điểm giao hiện ở đầu cột ngày). Việc của tôi: thẻ "Chốt lịch tuần sau: còn N khách chưa có số" tới đúng mốc.
+**Đầu màn (2 dòng):**
+- Dòng 1: tuần **‹ ›** (mặc định tuần sau), nhãn **Chốt tuần 20:00 Thứ 6 dd/MM · còn …** (qua mốc: **Đã chốt tuần**), **1 nút chính đổi theo bước** – *Gửi cho N điểm chưa gửi* → *Nhập số cho N điểm khách mới* → *Xem N điểm khách sửa số* → *Xem N điểm chờ khách* → *Đã xác nhận đủ cả tuần*; nút **⋯**: *Tải phiếu gửi khách (Excel)*, *Tải phiếu khách gửi lại (nhiều tệp)*, *Về tuần sau*.
+- Dòng 2: tiến độ **① Gợi ý · số tuần dd/MM ✓ · ② Gửi khách x/y · ③ Xác nhận x/y · n chờ khách, m khách sửa · ④ Chốt tuần 20:00 T6 · dòng im lặng tự xác nhận** + **tổng suất** (gồm số gợi ý chưa có đơn) và **thành tiền** (ô đã có đơn, chưa VAT).
 
 **4 bước:**
-1. **Gửi phiếu cho khách** – nút *Tải phiếu cho N điểm chưa đăng ký* mở hộp chọn: tích **Chọn tất cả** hoặc từng khách · điểm giao (điểm chưa đăng ký được chọn sẵn, điểm đã có số vẫn chọn được để gửi lại) → **Tải N phiếu**. Mỗi điểm một tệp Excel, **tên tệp ghi rõ khách · điểm giao · tuần** (vd *Phiếu đăng ký suất - Phenikaa - Phenikaa – điểm giao chính - tuần 14.12-20.12.2026.xlsx*), không phải mở tệp để đổi tên. Cần quyền **Xuất** của màn Đăng ký suất tuần. Mỗi buổi có 2 hàng: **Món – Lựa chọn N** (món từng ngày) và **Số suất ✎** – khách ghi số vào ô vàng dưới từng ngày (ô xám = ngày không phục vụ / đã chốt). Tuần chưa lập thực đơn: ô món ghi "Chưa có thực đơn", đầu phiếu nhắc khách vẫn ghi số suất theo buổi.
-2. **Nhận số** – nút **Tải phiếu lên (nhiều file)**: chọn nhiều phiếu khách gửi lại một lần. Hệ thống đọc mã ẩn trong phiếu để **tự nhận khách / điểm giao / tuần**, lưu thành đơn **Nháp**. Hộp kết quả liệt kê từng tệp: *Đã lưu Nháp* · *Phiếu trống* · *Lỗi* (phiếu sai mẫu, phiếu tuần khác, ô lựa chọn không còn, ngày đã khóa). Cần quyền **Nhập**. Có thể nhập tay ở tab *Nhập số theo điểm giao*.
-3. **Kiểm tra & xác nhận** – nút **Xác nhận N điểm đã nhập**: mọi đơn Nháp / khách gửi (còn trước giờ chốt) → **Đã xác nhận** một lần. Đơn lỗi báo riêng, không chặn đơn khác.
-4. **Hệ thống tự chốt** – 20:00 hôm trước, từng ngày. **18:00** thẻ việc Kinh doanh (bot + chuông) nhắc NV KD phụ trách mọi việc còn lại trước giờ chốt (gồm điểm chưa có số ngày mai); **20:05** nếu vẫn chưa có → bot 🔴 KD phụ trách + Trưởng KD + COO kèm danh sách. Hệ thống **không tự tạo đơn thay khách** (tiền tính theo số khách ký nhận) – gọi khách lấy số rồi nhập qua *Yêu cầu thay đổi sau giờ chốt* (mục 4.6).
+1. **Gợi ý** – hệ thống tự có sẵn (mục 4.4): ô chữ **xám nghiêng** = số gợi ý, chưa có đơn. Khách mới: ô **?** – KD nhập số dự kiến (bấm ô hoặc tab Nhập số theo điểm giao).
+2. **Gửi khách** – nút chính *Gửi cho N điểm chưa gửi* (hoặc nút **Gửi khách** trên từng dòng): hệ thống tạo đơn **Đã gửi** theo số đã nhập, ngày trống lấy số gợi ý, rồi gửi khách **một tin cả tuần**: khách đã liên kết **Zalo** nhận bảng số + nút *Đồng ý cả tuần* / *Sửa số*; khách chưa liên kết → ghi kênh *phiếu Excel* – tải phiếu ở **⋯ › Tải phiếu gửi khách** để gửi. Dòng chuyển **Chờ khách** (kênh, giờ gửi).
+3. **Xác nhận** –
+   - Khách nhắn **"đồng ý"** → các ngày chưa chốt **Đã xác nhận** ngay (cột Xác nhận: *Khách đồng ý · qua Zalo · giờ*).
+   - Khách nhắn **"sửa T3 3000, T7 0"** (nhiều điểm: *"sửa <mã điểm> T3 3000"*) → số mới lưu, ô **cam** + số gợi ý **gạch ngang** dưới ô, dòng vào bộ lọc **Khách sửa số** → KD bấm **Xem & xác nhận**. Ngày đã qua 20:00 hôm trước bot từ chối, hướng dẫn gọi KD.
+   - Khách gọi điện / gửi email / gửi phiếu → KD bấm **Xác nhận thay khách** trên dòng, chọn **Khách báo qua** (Điện thoại / Zalo / Email / Phiếu Excel) → *KD xác nhận · tên KD · qua … · giờ*.
+4. **Chốt tuần 20:00 Thứ 6** – dòng **đã gửi mà khách im lặng** → hệ thống **tự xác nhận theo số đã gửi** (*Hệ thống tự xác nhận*), báo KD phụ trách danh sách (công tắc `BusinessRules:OrderWeekAutoConfirm`). Dòng chưa gửi / khách mới **không tự xác nhận**; dòng khách sửa số đang chờ KD giữ số khách. Chốt tuần là mốc lập đơn mua tuần – **không khóa sửa**: vẫn sửa được tới giờ chốt từng ngày (20:00 hôm trước).
 
-**4 thẻ:** Điểm đã đăng ký / tổng điểm · Tổng suất tuần · Thành tiền (chưa VAT) · Lệch so dự báo (chỉ tính ô có cả số đăng ký và dự báo).
+**Tab Tổng quan tuần** (mặc định):
+- **Chip lọc có số đếm:** Tất cả · Khách sửa số · Chờ khách · Chưa gửi (gồm khách mới) · Đã xác nhận.
+- Mọi khách có hợp đồng hiệu lực → điểm giao × 7 ngày, **mỗi ô một số**:
 
-**Tab Tổng quan tuần** (mặc định): mọi khách có hợp đồng hiệu lực trong tuần tự hiện → điểm giao đang hoạt động × 7 ngày; ô = tổng suất ngày, màu:
-
-| Màu | Ý nghĩa |
+| Ô | Ý nghĩa |
 |---|---|
-| Xám nét đứt, "—" | Chưa đăng ký – chữ nhỏ "DB …" = dự báo đã công bố |
-| Cam | Nháp – KD đang nhập |
-| Tím | Khách gửi (qua bot) – chờ KD xác nhận |
-| Xanh lá | Đã xác nhận |
-| Xám đậm | Đã chốt (khóa) |
-| Gạch chéo | Ngày ngoài hiệu lực hợp đồng |
+| Chữ xám nghiêng, viền đứt | Số gợi ý (chưa có đơn) hoặc đơn bằng đúng số gợi ý, chưa xác nhận |
+| Cam (+ số gợi ý gạch ngang dưới ô) | Khác số gợi ý (khách sửa / KD sửa) hoặc số mới không có gợi ý |
+| Xanh lá | Đã xác nhận / đã chốt |
+| **?** cam viền đứt | Khách mới – chưa có số |
+| — | Ngoài hợp đồng / chưa có số |
+| ⏳ | Đã chốt, có yêu cầu sửa sau chốt chờ Trưởng phòng KD / COO duyệt (rê chuột xem số, hạn) |
 
-Cột **Cả tuần** + nút **Nhập** (mở điểm đó ở tab sau); dòng **Tổng**. Bấm dòng khách để mở / thu gọn, **Mở tất cả / Thu gọn tất cả**, ô **Lọc khách hàng / điểm giao** (trên 10 khách mặc định thu gọn). Điện thoại: mỗi khách một thẻ.
+- **Bấm số để sửa tại ô** (Enter lưu, Esc bỏ): số cả ngày của điểm, hệ thống chia cho các buổi / lựa chọn theo tỉ lệ đang có (chưa có thì dồn vào dòng đầu). Ngày đã qua giờ chốt không sửa được (sửa qua mục 4.6).
+- Cột **Cả tuần**; cột **Xác nhận** = trạng thái (chấm màu) + ai · kênh · giờ (dòng Chờ khách ghi thêm *Im lặng → tự xác nhận 20:00 T6*); nút trên dòng: **Gửi khách** (chưa gửi) · **Nhập số** (khách mới) · **Xác nhận thay khách** (chờ khách) · **Xem & xác nhận** (khách sửa số) · **Sửa** (đã xác nhận – mở tab Nhập số theo điểm giao).
+- Bấm dòng khách để mở / thu gọn (trên 30 khách mặc định thu gọn, có **Mở tất cả / Thu gọn**); ô **Lọc khách hàng / điểm giao**. Điện thoại: mỗi khách một thẻ, mỗi điểm giao một lưới 7 ô + nút cao ≥ 44 px.
 
 **Tab Nhập số theo điểm giao:** ô chọn điểm + trạng thái + **◀ Điểm trước / Điểm sau ▶** (theo thứ tự tab Tổng quan). Nhóm **buổi** (bấm để mở / gập; dòng buổi có tổng từng ngày, giá, số lựa chọn) → dòng **lựa chọn** × ngày: ô số suất, **món trong set là chữ nhỏ dưới ô** (rê chuột xem đủ + TB 4 tuần). **⚠** = lệch > 30 % so TB 4 tuần cùng thứ – chỉ cảnh báo. Gõ số rồi **rời ô / Enter = lưu Nháp** (ngày đó). Dòng **Tổng suất**, **Thành tiền**. Nút:
 
 | Nút | Kết quả |
 |---|---|
 | **Chép số tuần trước** | Điền ô trống bằng số tuần trước (cùng thứ, buổi, lựa chọn) – chưa lưu, bấm **Lưu nháp các ô đã điền** |
-| **Lấy số dự báo** | Điền buổi còn trống bằng dự báo đã công bố; chia các lựa chọn theo tỉ lệ suất đặt 4 tuần gần nhất (chưa có lịch sử → dồn vào lựa chọn 1) – chưa lưu |
 | **In phiếu** | Tải phiếu Excel của điểm này |
 | **Xác nhận điểm này** | Lưu cả tuần của điểm → mỗi ngày có số thành đơn **Đã xác nhận** (cảnh báo lệch dự báo nếu có) |
 | **Xác nhận điểm này** khi cả tuần **0 suất** (FIX-E2E-1.4) | Hiện hộp **Cả tuần 0 suất** – bắt chọn lý do (Khách nghỉ cả tuần · Nghỉ lễ / Tết · Hợp đồng tạm dừng · Điểm giao ngừng nhận · Khác). Không tạo đơn; lý do ghi vào lịch sử điểm giao. Chưa có số thì bấm **Hủy** và nhập số. Lưu nháp 0 suất không hỏi |
@@ -283,7 +252,7 @@ Cột **Cả tuần** + nút **Nhập** (mở điểm đó ở tab sau); dòng *
 
 - **Ngày bị khóa** (nhãn *Khóa*): đã qua 20:00 hôm trước, đơn đã chốt / đang sản xuất, hoặc đang chờ duyệt → sửa qua mục 4.6.
 - Sửa số của đơn **Đã xác nhận** lệch > 30 % → ngày đó **Chờ duyệt** (như sửa trên đơn).
-- Ngày khách đã xác nhận → ô tương ứng ở màn **Dự báo suất ăn** chuyển "khách đã đăng ký" (dùng số đăng ký).
+- **Kế hoạch mua** dùng số theo thứ tự: đơn đã chốt → đã xác nhận → **đơn chờ khách xác nhận** (đã gửi / khách sửa) → số gợi ý (DKT-1.5).
 - **Kho / bếp nhận đúng số**: sau chốt, kế hoạch sản xuất và nhu cầu nguyên liệu tính **số suất lựa chọn × món trong set** (vd 2.000 suất LC1 → 2.000 phần mỗi món của LC1; món 2 cái / suất như bánh mì → 4.000 cái) – không còn chia đều + 15%.
 
 ### 4.6 Thay đổi đơn sau giờ chốt
@@ -365,7 +334,7 @@ Màn mới (UI-6.8, D-86): kỳ 7 ngày / 30 ngày / Tháng, 3 bước (Xác nh�
 | Phiếu của tuần …, không phải tuần đang mở | Chuyển màn sang đúng tuần của phiếu rồi tải lên lại |
 | Phiếu chưa điền số suất – không có gì để lưu | Khách gửi lại phiếu trống – liên hệ khách |
 | Không có điểm giao nào có đơn Nháp / khách gửi chờ xác nhận | Mọi điểm đã xác nhận hoặc đã quá giờ chốt |
-| Không có dự báo đã công bố cho buổi còn trống | Công bố dự báo ở màn Dự báo suất ăn trước |
+| Không có số gợi ý cho buổi còn trống | Khách mới hoặc tuần gần nhất không có đơn – nhập số ở Đăng ký suất tuần (ô ? / tab Nhập số theo điểm giao) |
 | Chỉ sửa hợp đồng / loại suất khi hợp đồng ở trạng thái Nháp | Hợp đồng đã duyệt chỉ Thanh lý; muốn đổi giá → **phụ lục điều chỉnh giá** trong hợp đồng (4.7) hoặc hợp đồng mới |
 | Số hợp đồng … đã tồn tại | Để trống ô số để tự sinh |
 | Hợp đồng đã hết hạn (…) – không duyệt được | Sửa ngày hiệu lực rồi gửi lại |

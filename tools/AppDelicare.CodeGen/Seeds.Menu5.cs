@@ -245,6 +245,8 @@ public static partial class Seeds
         ["wf-inbox?type=scm-po-director"] = (["Đơn mua hàng (Giám đốc)"], "Đơn mua hàng ≥ 50 triệu"),
         ["wf-inbox?type=scm-stockcount"] = (["Phiếu kiểm kê"], "Phiếu kiểm kê – cấp 1"),
         ["wf-inbox?type=scm-stockcount-l2"] = (["Phiếu kiểm kê (cấp 2 – Kế toán)", "Phiếu kiểm kê (cấp 2 - Kế toán)"], "Phiếu kiểm kê – cấp 2"),
+        // DKT-1.5 (D-169 j): số gợi ý tự tạo + gửi khách ở Đăng ký suất tuần → màn Dự báo chỉ còn xem độ chính xác.
+        ["crm-forecast"] = (["Dự báo suất ăn"], "Độ chính xác dự báo"),
     };
 
     /// <summary>
@@ -393,7 +395,8 @@ public static partial class Seeds
         G("OPS-MNT", ViewR, ["prod-batch"]);
 
         string[] salesView = L("crm-reconciliation menu-dish menu-menu menu-assignment log-complaint log-delivery-order log-execution log-pod log-packaging-ledger log-packaging-type");
-        G("SAL-SALES", EditR, L("crm-customer crm-location crm-price-policy crm-contract crm-forecast crm-order crm-order-week menu-change-request"));
+        // DKT-1.5 (D-169 j): bỏ Dự báo khỏi NV kinh doanh – số gợi ý tự tạo, KD làm ở Đăng ký suất tuần (tab Khách hàng 360 vẫn đọc dự báo bằng quyền Khách hàng – PermissionFilter.ReadAlsoScreens).
+        G("SAL-SALES", EditR, L("crm-customer crm-location crm-price-policy crm-contract crm-order crm-order-week menu-change-request"));
         // KD-1.8 (D-165 n): menu NV kinh doanh ~10 mục – Việc của tôi · Đơn hàng theo ngày · Đăng ký suất tuần · Khách hàng · Phản ánh · Hợp đồng · Dự báo · Đối soát ·
         // Bảng kê · Thực đơn tuần · Hướng dẫn (+ Kho tri thức chung mọi nhóm). Bỏ Món ăn, Giao hàng, Khay hộp, Loại hộp, Bán lẻ (tab Khách hàng 360 đọc bằng quyền Khách hàng – PermissionFilter.ReadAlsoScreens).
         G("SAL-SALES", ViewR, L("crm-reconciliation menu-menu menu-assignment"));
@@ -405,7 +408,7 @@ public static partial class Seeds
 
         foreach (string role in new[] { "SAL-CON", "SAL-HEAD" })
         {
-            G(role, OwnR.Or(ix), L("crm-customer crm-location crm-price-policy crm-contract crm-forecast crm-order crm-order-week"));
+            G(role, OwnR.Or(ix), L("crm-customer crm-location crm-price-policy crm-contract crm-order crm-order-week"));
             G(role, EditR, ["menu-change-request"]);
             G(role, ViewR, ["crm-reconciliation"]); // FIX-E2E-1.7 (GAP-MAP-02 anh chốt 07/12): đối soát – điểm phát + kế toán sửa, KD xem
             G(role, ViewR, salesView);
@@ -413,7 +416,7 @@ public static partial class Seeds
         }
         // SAL-HEAD = SAL-CON + tạo đơn bù (MENU-5.2: Thêm Phản ánh + Thêm Đơn đặt suất) + xem giá vốn, giá thành chuẩn, chỉ số.
         G("SAL-HEAD", EditR, ["log-complaint"]);
-        G("SAL-HEAD", ViewR, [.. L("cost-meal cost-standard"), .. Kpi]);
+        G("SAL-HEAD", ViewR, [.. L("cost-meal cost-standard crm-forecast"), .. Kpi]); // DKT-1.5: Độ chính xác dự báo – chỉ xem
 
         G("SAL-CS", EditR, L("log-complaint menu-change-request"));
         G("SAL-CS", ViewR, L("crm-customer crm-location crm-order menu-menu menu-dish log-execution log-pod crm-reconciliation"));
