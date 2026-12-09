@@ -167,6 +167,8 @@
     g('#smExp').onclick = () => { const d = sm.data; if (!d) return; const rows = []; d.listRow.forEach(r => { const o = { nl: r.ingredientName, nhom: r.categoryName || '', dv: r.baseUnitName || '' }; d.listSupplier.forEach(s => { const c = r.listCell.find(x => x.supplierId === s.supplierId); o[s.supplierId] = c && !nil(c.pricePerBase) ? c.pricePerBase : ''; }); rows.push(o); }); U.csv(rows, [{ k: 'nl', label: 'Nguyên liệu' }, { k: 'nhom', label: 'Nhóm' }, { k: 'dv', label: 'ĐVT kho' }].concat(d.listSupplier.map(s => ({ k: s.supplierId, label: s.supplierName }))).map(c => Object.assign(c, { col: c.k, text: r => r[c.k] })), 'BangGiaNCC_' + sm.date.replace(/-/g, '') + '.csv'); };
     if (g('#smImp')) g('#smImp').onclick = () => quoteImport();
     g('#smMon').onclick = () => quoteMonth();
+    // SCB-3.3: link nhắc báo giá tháng (#/scm-supplier-material?tab=month) → mở hộp Báo giá tháng.
+    if (p && p.tab === 'month' && !sm.monOpened) { sm.monOpened = true; setTimeout(() => quoteMonth(), 0); }
     const draw = () => {
       const d = sm.data; if (!d) return;
       g('#smKpi').innerHTML = UI.kpis([UI.kpi('Nguyên liệu có giá', U.num(d.pricedCount) + ' / ' + U.num(d.ingredientCount), '', 'calc', 'green'), UI.kpi('Chưa có NCC ưu tiên', U.num(d.noPreferredCount), '', 'star', d.noPreferredCount ? 'orange' : 'green'),

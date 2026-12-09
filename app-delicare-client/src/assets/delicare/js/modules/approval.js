@@ -14,8 +14,8 @@
   const MODULES = ['Kinh doanh', 'Thực đơn', 'Mua hàng', 'Kho', 'Sản xuất', 'Chất lượng', 'Nhân sự', 'Quản trị hệ thống', 'Khác']; /* FIX-1.1: + Quản trị hệ thống (3 loại duyệt tài khoản HR-ACC-1), Chất lượng (QC / mẻ / lô) */
   // Tên loại cho tab Tất cả (máy chủ trả typeName ở các tab khác).
   const TYPE_VI = { PURCHASE_ORDER: 'Đơn mua hàng', PURCHASE_REQUEST: 'Đề nghị mua', ORDER_CHANGE_AFTER_CUTOFF: 'Sửa đơn sau chốt', ORDER_DEVIATION: 'Lệch suất đơn đặt', CONTRACT: 'Hợp đồng',
-    RECIPE_VERSION: 'Công thức chế biến', MENU_CHANGE: 'Yêu cầu đổi món', STOCK_COUNT: 'Kiểm kê', STOCK_ADJUSTMENT: 'Điều chỉnh tồn', STOCK_DISPOSAL: 'Đề xuất hủy hàng', LEAVE_REQUEST: 'Đơn xin nghỉ', SHIFT_SWAP: 'Đơn đổi ca', RECON_REOPEN: 'Mở lại đối soát', PERIOD_UNLOCK: 'Mở khóa kỳ kế toán' };
-  const SCREEN_VI = { 'scm-disposal': 'Đề xuất hủy hàng' }; // KHO-2.4b: loại duyệt không có màn riêng (nhãn chip lọc)
+    RECIPE_VERSION: 'Công thức chế biến', MENU_CHANGE: 'Yêu cầu đổi món', STOCK_COUNT: 'Kiểm kê', STOCK_ADJUSTMENT: 'Điều chỉnh tồn', STOCK_DISPOSAL: 'Đề xuất hủy hàng', WASTE_STANDARD: 'Chuẩn hao hụt', LEAVE_REQUEST: 'Đơn xin nghỉ', SHIFT_SWAP: 'Đơn đổi ca', RECON_REOPEN: 'Mở lại đối soát', PERIOD_UNLOCK: 'Mở khóa kỳ kế toán' };
+  const SCREEN_VI = { 'scm-disposal': 'Đề xuất hủy hàng', 'dash-waste-std': 'Chuẩn hao hụt' }; // KHO-2.4b: loại duyệt không có màn riêng (nhãn chip lọc)
   const STATUS_VI = { Pending: 'Chờ duyệt', InProgress: 'Đang duyệt', Approved: 'Đã duyệt', Rejected: 'Từ chối', Cancelled: 'Đã hủy', Expired: 'Hết hạn' };
   // open: dòng đang mở chi tiết · seen: đã tích "Tôi đã xem cảnh báo" · notes: ý kiến theo dòng · picked: ô chọn hàng loạt.
   const H = { tab: 'mine', g: '', q: '', open: new Set(), seen: new Set(), notes: {}, picked: new Set(), mine: null, mineAt: 0, sent: null, done: null, all: null, busy: false, gone: new Set() };
