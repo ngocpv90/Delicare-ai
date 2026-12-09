@@ -14,7 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AppDelicare.Tests.Approval
 {
     /// <summary>
-    /// FIX-E2E-1.2 (D-163 b – N1): hạn duyệt theo mốc nghiệp vụ. Đề nghị mua: 15:00 trước ngày cần (gửi sau 15:00 → 00:00 ngày cần); quá mốc → không duyệt được,
+    /// FIX-E2E-1.2 (D-163 b – N1): hạn duyệt theo mốc nghiệp vụ. Đề nghị mua: 20:00 trước ngày cần – KD-1.7 (gửi sau 20:00 → 00:00 ngày cần); quá mốc → không duyệt được,
     /// job Hết hạn (bước Hết hạn, cấp sau Bỏ qua, quyết định EXPIRE, đề nghị về Nháp, báo người gửi APPROVAL_EXPIRED), chạy lại = 0; hợp đồng: 00:00 ngày hiệu lực
     /// (ghi lùi → hạn theo giờ); khóa thực đơn tuần; yêu cầu cũ hạn 48 giờ → cập nhật hạn = mốc; kế hoạch bị giữ: hạn = giờ bắt đầu nấu, ngày đã qua rời hộp duyệt;
     /// đơn khách lẻ Mới quá ngày nhận → Hết hạn (không chọn tay); lệnh SX ngày trước còn giữ chỗ → giải phóng lúc đóng lệnh 22:00.
@@ -95,11 +95,11 @@ namespace AppDelicare.Tests.Approval
             using var requester = f.CreateAuthorizedClient(requesterId);
             using var head = f.CreateAuthorizedClient(headId);
 
-            // Cần 12/12 → mốc 15:00 11/12 (gửi NCC trước ngày cần 1 ngày).
+            // Cần 12/12 → mốc 20:00 11/12 (KD-1.7 s3: giờ chốt đặt NCC ngày trước ngày cần).
             Guid pr = await DraftPurchaseRequestAsync(f, "MS1", Now.Date.AddDays(2));
             (await requester.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", pr))).Ok();
             var request = await RequestOfAsync(f, pr);
-            DateTime milestone = Now.Date.AddDays(1).AddHours(15);
+            DateTime milestone = Now.Date.AddDays(1).AddHours(20);
             request.DueAt.Should().Be(milestone);
             (await f.QueryAsync(db => db.ApprovalStep.AsNoTracking().SingleAsync(s => s.ApprovalRequestId == request.Id && s.StepNo == 1))).DueAt.Should().Be(milestone);
             (await AsJobAsync(f, sp => sp.GetRequiredService<IApprovalRequestService>().ExpireByMilestoneAsync())).Expired.Should().Be(0, "chưa tới mốc");
@@ -116,7 +116,7 @@ namespace AppDelicare.Tests.Approval
             request.CompletedAt.Should().Be(milestone.AddMinutes(30));
             var steps = await f.QueryAsync(db => db.ApprovalStep.AsNoTracking().Where(s => s.ApprovalRequestId == request.Id).OrderBy(s => s.StepNo).ToListAsync());
             steps.Select(s => s.DecisionStatus).Should().Equal("Expired", "Skipped");
-            steps[0].DecisionNote.Should().Be("Hết hạn duyệt: đã qua giờ gửi nhà cung cấp 15:00 11/12/2026");
+            steps[0].DecisionNote.Should().Be("Hết hạn duyệt: đã qua giờ chốt đặt nhà cung cấp 20:00 11/12/2026");
             var decision = await f.QueryAsync(db => db.ApprovalDecision.AsNoTracking().SingleAsync(d => d.ApprovalRequestId == request.Id));
             (decision.DecisionCode, decision.DecidedBy).Should().Be(("EXPIRE", InMemoryApiFactory.UserId));
             (await f.QueryAsync(db => db.PurchaseRequest.AsNoTracking().SingleAsync(p => p.Id == pr))).Status.Should().Be("Draft", "hết hạn = trả về như người gửi hủy");
@@ -129,7 +129,7 @@ namespace AppDelicare.Tests.Approval
             sent.Should().ContainSingle().Which.RecipientExternalId.Should().Be("9101");
             var card = MessageTemplates.Render(sent[0].PayloadJson);
             card.Title.Should().Be("⌛ Hết hạn duyệt: " + request.RequestNo);
-            card.Lines.Should().Contain("Hết hạn duyệt: đã qua giờ gửi nhà cung cấp 15:00 11/12/2026");
+            card.Lines.Should().Contain("Hết hạn duyệt: đã qua giờ chốt đặt nhà cung cấp 20:00 11/12/2026");
 
             // Chạy lại = 0; người gửi lập lại được (đề nghị đã về Nháp).
             (await AsJobAsync(f, sp => sp.GetRequiredService<IApprovalRequestService>().ExpireByMilestoneAsync())).Expired.Should().Be(0);
@@ -140,11 +140,11 @@ namespace AppDelicare.Tests.Approval
         public async Task Late_submit_moves_supplier_milestone_to_start_of_needed_day_and_legacy_hour_due_is_rescheduled()
         {
             using var f = new InMemoryApiFactory();
-            f.Clock.FixedNow = Now.Date.AddDays(1).AddHours(16); // 11/12 16:00 – đã qua 15:00
+            f.Clock.FixedNow = Now.Date.AddDays(1).AddHours(21); // 11/12 21:00 – đã qua giờ chốt NCC 20:00
             using var admin = f.CreateAuthorizedClient();
             Guid pr = await DraftPurchaseRequestAsync(f, "MS2", Now.Date.AddDays(2));
             (await admin.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", pr))).Ok();
-            (await RequestOfAsync(f, pr)).DueAt.Should().Be(Now.Date.AddDays(2), "gửi sau giờ gửi NCC → mốc 00:00 ngày cần");
+            (await RequestOfAsync(f, pr)).DueAt.Should().Be(Now.Date.AddDays(2), "gửi sau giờ chốt NCC → mốc 00:00 ngày cần");
 
             // Yêu cầu cũ (trước FIX-E2E-1.2) mang hạn theo giờ → job cập nhật hạn = mốc, không hết hạn.
             var request = await RequestOfAsync(f, pr);
