@@ -2,8 +2,7 @@
  * A. Form "Đề nghị mua" (thay UI.form('PurchaseRequest') chế độ API + nút "Sửa dòng" ở trang chi tiết bản Nháp): số / ngày lập / người đề nghị máy chủ tự điền (chỉ đọc),
  *    không có ô trạng thái; Ngày cần hàng*, Ghi chú, bảng nguyên liệu (gõ tên để thêm; số lượng; ĐVT quy đổi được; ngày cần từng dòng; tồn hiện tại; NCC gợi ý · giá – quy tắc C;
  *    cảnh báo dưới tối thiểu / chưa có NCC) + Tổng ước tính; Lưu nháp · Gửi duyệt luôn (API PurchaseRequest/Create, UpdateLines, GetSupplierSuggestion).
- * D. Màn Đơn mua hàng: khối trên cùng "Chọn nhà cung cấp" (dòng đề nghị đã duyệt chưa có PO, nhóm theo nhóm nguyên liệu, ≤ 3 thẻ NCC – bấm thẻ = chọn, "Theo gợi ý cho tất cả",
- *    cột "Đơn mua sẽ lập" gom theo NCC) + "Chờ gửi NCC" (PO Đã duyệt – Gửi / Gửi tất cả) + 4 chỉ số. Danh sách đơn mua cũ giữ bên dưới. */
+ * D. (bỏ – KHM-1.3, D-166 g) khối "Chọn nhà cung cấp" + "Chờ gửi NCC" của màn Đơn mua chuyển sang khối NCC ở Kế hoạch mua. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
   const nil = v => v === null || v === undefined || v === '';
@@ -83,58 +82,6 @@
   const baseForm = UI.form;
   UI.form = (t, row, opt) => (t === 'PurchaseRequest' && Store.isLive ? prForm(row, opt || {}) : baseForm(t, row, opt));
 
-  // ---------- D. Màn Đơn mua hàng: Chọn nhà cung cấp + Chờ gửi NCC ----------
-  const pk = { tab: 'pick', chosen: {}, data: null };
-  const base = APP.SCREENS['scm-po'];
-  APP.register('scm-po', (el, f, p) => {
-    base(el, f, p);
-    if (!Store.isLive) return;
-    const anchor = el.querySelector('.page-heading'); if (!anchor) return;
-    const host = document.createElement('div'); host.className = 'card panel mb'; host.innerHTML = '<div class="muted small">Đang tải việc mua hàng…</div>';
-    anchor.insertAdjacentElement('afterend', host);
-    const canAdd = Store.perm('scm-po').add !== false, canEdit = Store.perm('scm-po').edit !== false;
-    const draw = () => {
-      const d = pk.data; if (!d || !host.isConnected) return;
-      const lines = d.listLine || [], unsent = (d.listUnsent || []).filter(u => u.status === 'Approved');
-      const chosenAmt = lines.reduce((s, l) => { const c = (l.listCard || []).find(x => x.supplierId === pk.chosen[l.purchaseRequestLineId]); return s + (c && c.amount ? c.amount : 0); }, 0);
-      host.innerHTML = `<div class="small muted mb">Đề nghị đã duyệt → <b>Chọn nhà cung cấp</b> (dòng hệ thống chưa tự lập được đơn) → Duyệt đơn mua → <b>Gửi nhà cung cấp</b>.</div>
-        ${UI.kpis([UI.kpi('Dòng cần chọn NCC', U.num(d.needPickCount), '', 'alert', d.needPickCount ? 'orange' : 'green'), UI.kpi('Đơn chờ gửi', U.num(d.toSendCount), '', 'package', d.toSendCount ? 'orange' : 'green'),
-          UI.kpi('Đơn chờ duyệt', U.num(d.pendingApprovalCount), '', 'approve', 'blue'), UI.kpi('Giá trị đang chọn', U.moneyShort(chosenAmt), '', 'calc', 'blue')], 'compact')}
-        <div class="tabs mt"><button class="tab ${pk.tab === 'pick' ? 'active' : ''}" data-pt="pick">Chọn nhà cung cấp <span class="od-cnt ${d.needPickCount ? 'warn' : ''}">${d.needPickCount}</span></button><button class="tab ${pk.tab === 'send' ? 'active' : ''}" data-pt="send">Chờ gửi NCC <span class="od-cnt">${unsent.length}</span></button></div>
-        <div id="pkBody" class="mt"></div>`;
-      host.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { pk.tab = b.dataset.pt; draw(); });
-      const body = host.querySelector('#pkBody');
-      if (pk.tab === 'send') {
-        // FIX-E2E-1.6 #22: đơn có ngày cần hàng đã qua = quá hạn (đề nghị hủy) – không nằm trong "Gửi tất cả"; kênh gửi theo liên hệ NCC.
-        const now = new Date(), today = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0'), late = u => !!u.expectedDeliveryDate && String(u.expectedDeliveryDate).slice(0, 10) < today;
-        const live = unsent.filter(u => !late(u)), lateN = unsent.length - live.length;
-        body.innerHTML = unsent.length ? `<div class="row-flex mb">${canEdit && live.length ? `<button class="btn sm primary" id="pkSendAll">${I('check')} Ghi đã gửi tất cả đơn còn hạn (${live.length})</button>` : ''}${lateN ? `<span class="small bad">${lateN} đơn đã qua ngày cần hàng – không gửi, đề nghị hủy</span>` : ''}</div><div class="table-wrap"><table class="table dc-table"><thead><tr><th>Số PO</th><th>Ngày cần hàng</th><th>Nhà cung cấp</th><th class="num">Giá trị</th><th>Kênh gửi</th><th>Nguồn</th><th>Duyệt</th><th></th></tr></thead><tbody>${unsent.map(u => `<tr><td><a href="${APP.detailHref ? APP.detailHref('PurchaseOrder', u.id) : '#'}">${esc(u.purchaseOrderNumber || '')}</a></td><td>${u.expectedDeliveryDate ? esc(U.date(u.expectedDeliveryDate)) : '–'}${late(u) ? ' ' + UI.tag('Quá hạn', 'red') : ''}</td><td>${esc(u.supplierName || '')}</td><td class="num">${U.money(u.totalAmount)}</td><td>${esc(u.sendChannel || 'Cần in')}</td><td>${esc(u.source || '')}</td><td>${u.autoApproved ? UI.tag('Hệ thống tự duyệt', 'green') : 'Đã duyệt'}</td><td>${canEdit ? `<button class="btn xs" data-send="${esc(u.id)}">Gửi</button> ` : ''}<button class="btn xs" data-exp="${esc(u.id)}">${I('down')} Phiếu đặt hàng</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="muted small">Không có đơn mua chờ gửi</div>';
-        // KD-1.6 (D-165 l): gửi kiểu sao chép – "Gửi" mở hộp tin soạn sẵn; "Ghi đã gửi tất cả" dùng khi đã gửi tay xong cả loạt (kênh Zalo).
-        const send = ids => Store.act('PurchaseOrder/SendMany', { json: { listId: ids, channel: 'ZALO' }, tables: ['PurchaseOrder'] }).then(x => { if (x.ok) { UI.toast(esc((x.res && x.res.responseMessage) || 'Đã ghi đã gửi'), 'ok'); load(); APP.refresh(); } });
-        body.querySelectorAll('[data-send]').forEach(b => b.onclick = () => APP.poCopySend(b.dataset.send, () => { load(); APP.refresh(); }));
-        body.querySelectorAll('[data-exp]').forEach(b => b.onclick = () => Store.download('PurchaseOrder/ExportOrder', { id: b.dataset.exp }));
-        const all = body.querySelector('#pkSendAll'); if (all) all.onclick = () => UI.confirm('Đã sao chép tin gửi Zalo cho nhà cung cấp của ' + live.length + ' đơn còn hạn? Hệ thống ghi đã gửi (người, giờ, kênh Zalo).' + (lateN ? ' ' + lateN + ' đơn quá hạn không ghi.' : ''), () => send(live.map(u => u.id)), { ok: 'Ghi đã gửi' });
-        return;
-      }
-      if (!lines.length) { body.innerHTML = '<div class="muted small">Không có dòng nào cần chọn nhà cung cấp – hệ thống đã tự lập đơn mua cho mọi đề nghị đã duyệt.</div>'; return; }
-      const groups = {}; lines.forEach(l => { (groups[l.categoryName || 'Chưa phân nhóm'] = groups[l.categoryName || 'Chưa phân nhóm'] || []).push(l); });
-      const bySup = {}; lines.forEach(l => { const sid = pk.chosen[l.purchaseRequestLineId]; if (!sid) return; const c = (l.listCard || []).find(x => x.supplierId === sid); (bySup[sid] = bySup[sid] || { name: c ? c.supplierName : '', amt: 0, n: 0, pref: true }); bySup[sid].amt += c && c.amount ? c.amount : 0; bySup[sid].n++; bySup[sid].pref = bySup[sid].pref && !!(c && c.isPreferred && c.eligible); });
-      const ready = lines.length && lines.every(l => pk.chosen[l.purchaseRequestLineId]);
-      body.innerHTML = `<div class="pk-two"><div><div class="row-flex mb"><button class="btn sm" id="pkSuggest">Theo gợi ý cho tất cả</button></div>${Object.entries(groups).map(([g, ls]) => `<div class="pk-grp"><b>${esc(g)}</b>${ls.map(l => `<div class="pk-line"><div class="pk-info"><b>${esc(l.ingredientName || '')}</b><div class="small">${U.num(l.quantity, 2)} ${esc(l.unitName || '')} · cần ${U.date(l.needDate)} · ${esc(l.purchaseRequestNumber || '')}</div>${l.reason ? `<span class="tag orange">${esc(l.reason)}</span>` : ''}</div>
-          <div class="pk-cards">${(l.listCard || []).map(c => `<button class="pk-card ${pk.chosen[l.purchaseRequestLineId] === c.supplierId ? 'on' : ''} ${c.eligible ? '' : 'off'}" data-l="${esc(l.purchaseRequestLineId)}" data-s="${esc(c.supplierId)}" ${c.eligible ? '' : 'disabled'} title="${esc(c.reason || '')}">
-            <div class="spread"><b>${esc(c.supplierName || '')}</b><span>${c.suggested ? UI.tag('Gợi ý', 'green') : ''}${c.isPreferred ? UI.tag('Ưu tiên', 'blue') : ''}</span></div>
-            <div class="small">${nil(c.pricePerLineUnit) ? '–' : U.money(c.pricePerLineUnit) + ' / ' + esc(l.unitName || '')} · giao ${nil(c.leadTimeDays) ? '–' : c.leadTimeDays + ' ngày'} · ${nil(c.onTimePct) ? 'chưa có lịch sử' : U.num(c.onTimePct, 0) + '% đúng hẹn'} · ${c.issueCount90} sự cố</div>
-            ${c.note ? `<div class="small muted">${esc(c.note)}</div>` : ''}${!nil(c.changePct) ? `<div class="small ${c.changePct >= 10 ? 'bad' : ''}">${c.changePct > 0 ? '+' : ''}${U.num(c.changePct, 1)}% lần trước</div>` : ''}${c.eligible ? `<div class="num"><b>${c.amount ? U.money(c.amount) : '–'}</b></div>` : `<div class="small bad">${esc(c.reason || '')}</div>`}</button>`).join('') || '<span class="muted small">Chưa NCC nào có giá</span>'}</div></div>`).join('')}</div>`).join('')}</div>
-        <div class="pk-side"><h3>Đơn mua sẽ lập</h3>${Object.keys(bySup).length ? Object.entries(bySup).map(([sid, s]) => `<div class="pk-po"><div class="spread"><b>${esc(s.name || '')}</b><span>${U.money(s.amt)}</span></div><div class="small">${s.n} dòng · ${s.amt >= ((APP.rules && APP.rules.purchaseOrderDirectorApprovalAmount) || 50000000) ? '<span class="bad">Chờ Giám đốc duyệt (≥ 50 tr)</span>' : s.pref ? '<span class="up">Tự duyệt → chờ gửi</span>' : '<span>Gửi Trưởng Mua duyệt (có NCC không ưu tiên)</span>'}</div></div>`).join('') : '<div class="muted small">Bấm thẻ NCC để chọn</div>'}
-          ${canAdd ? `<button class="btn primary mt" id="pkCreate" ${Object.keys(pk.chosen).length ? '' : 'disabled'}>Lập đơn mua${ready ? '' : ' (dòng đã chọn)'}</button>` : ''}</div></div>`;
-      body.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { pk.chosen[b.dataset.l] = b.dataset.s; draw(); });
-      body.querySelector('#pkSuggest').onclick = () => { lines.forEach(l => { const c = (l.listCard || []).find(x => x.suggested); if (c) pk.chosen[l.purchaseRequestLineId] = c.supplierId; }); draw(); };
-      const cb = body.querySelector('#pkCreate'); if (cb) cb.onclick = () => {
-        const listLine = Object.entries(pk.chosen).filter(([lid]) => lines.some(l => l.purchaseRequestLineId === lid)).map(([lid, sid]) => ({ purchaseRequestLineId: lid, supplierId: sid }));
-        Store.act('PurchaseOrder/CreateFromPick', { json: { listLine }, tables: ['PurchaseOrder', 'PurchaseOrderLine', 'PurchaseRequest'] }).then(x => { if (!x.ok) return; UI.toast(esc((x.res && x.res.responseMessage) || 'Đã lập đơn mua'), 'ok'); pk.chosen = {}; load(); APP.refresh(); });
-      };
-    };
-    const load = () => Store.query('PurchaseOrder/GetSupplierPickBoard', {}).then(x => { if (!x.ok || !x.data) { host.innerHTML = `<div class="small muted">${esc(x.message || 'Không tải được việc mua hàng')}</div>`; return; } pk.data = x.data; draw(); });
-    load();
-  });
+  // KHM-1.3 (D-166 g): bỏ khối "Chọn nhà cung cấp" + "Chờ gửi NCC" khỏi màn Đơn mua (D-99 D) – chọn NCC chỉ ở Kế hoạch mua (⋯ trên dòng / Lập đơn mua),
+  // gửi NCC chỉ ở khối NCC (Xem tin & gửi NCC). Màn Đơn mua còn danh sách + trang chi tiết (tra cứu, nhận hàng, đóng đơn, in).
 })();

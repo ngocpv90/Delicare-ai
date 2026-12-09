@@ -92,7 +92,12 @@
     close: r => UI.confirm(`Đóng đơn mua <b>${poNo(r)}</b>?`, () => run('PurchaseOrder/Close', { Id: r.Id }, 'Đã đóng đơn mua'), { ok: 'Đóng PO' }),
     receive: r => receiveLive(r),
     // KD-1.6 (D-165 l): gửi NCC kiểu sao chép – tin soạn sẵn + PDF → sao chép dán Zalo / email → ghi đã gửi (kênh, người, giờ); không còn nút chỉ đổi trạng thái.
-    copySend: r => APP.poCopySend(r.Id, () => { invDirty(); APP.refresh(); }),
+    // KHM-1.3 (D-166 g): "Gửi NCC" ở danh sách / chi tiết đơn mua mở khối NCC × ngày giao ở Kế hoạch mua (gửi cả khối một lần); không có quyền Kế hoạch mua → hộp sao chép như cũ.
+    copySend: r => {
+      const sid = String(r.SupplierId || r.supplierId || '').replace(/-/g, ''), day = String(r.ExpectedDeliveryDate || r.expectedDeliveryDate || r.ExpectedDate || r.expectedDate || '').slice(0, 10);
+      if (sid && /^d{4}-d{2}-d{2}$/.test(day) && (Store.perm('scm-requirement') || {}).access === true) return APP.go(`scm-requirement?sup=${sid}&day=${day}`);
+      return APP.poCopySend(r.Id || r.id, () => { invDirty(); APP.refresh(); });
+    },
     send: r => APP.poCopySend(r.Id, () => { invDirty(); APP.refresh(); }),
     confirmSupplier: r => UI.confirm(`Ghi nhà cung cấp đã xác nhận đơn <b>${poNo(r)}</b>?`, () => run('PurchaseOrder/MarkSupplierConfirmed', { Id: r.Id }, 'Đã ghi NCC xác nhận'), { ok: 'NCC đã xác nhận' }),
     submit: r => UI.confirm(`Gửi duyệt đơn mua <b>${poNo(r)}</b>?`, () => run('PurchaseOrder/Submit', { Id: r.Id }, 'Đã gửi duyệt đơn mua'), { ok: 'Gửi duyệt' }),

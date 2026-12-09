@@ -104,7 +104,7 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
     function card(t, i, multi) {
       const acts = [];
       if (t.actionCode === 'APPROVE' && t.canAct) acts.push({ label: 'Từ chối', key: 'no:' + i }, { label: 'Duyệt', key: 'yes:' + i, primary: true });
-      else if (t.actionCode === 'SEND' && t.canAct && t.objectType === 'PURCHASE_ORDER' && APP.poCopySend) acts.push({ label: 'Xem đơn', key: 'go:' + i }, { label: t.actionLabel || 'Sao chép & gửi', key: 'posend:' + i, primary: true });
+      else if (t.actionCode === 'SEND' && t.canAct && t.objectType === 'PURCHASE_ORDER' && APP.poCopySend) acts.push({ label: 'Mở khối NCC', key: 'go:' + i }, { label: t.actionLabel || 'Sao chép & gửi', key: 'posend:' + i, primary: true });
       else if (t.actionCode === 'DECREASE' && t.canAct) acts.push({ label: 'Xem đơn', key: 'go:' + i }, { label: t.actionLabel || 'Giảm & báo NCC', key: 'decrease:' + i, primary: true });
       else if (t.actionCode === 'CONFIRM' && t.canAct) acts.push({ label: t.actionLabel || 'Khách xác nhận', key: 'confirm:' + i, primary: true });
       else if (t.actionCode === 'NOTICE' && t.canAct) acts.push({ label: st.openNotice ? 'Thu gọn' : 'Từng khách', key: 'each:' + i }, { label: t.actionLabel || 'Sao chép', key: 'copyall:' + i, primary: true });

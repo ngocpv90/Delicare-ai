@@ -8,7 +8,7 @@
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc, D = APP.D360;
   const has = v => v !== null && v !== undefined;
-  const q3 = v => U.num(v || 0, 3);
+  const q3 = v => U.num(v || 0, 2); // KHM-1.3: 2 số lẻ – "414,821 kg" dễ đọc nhầm thành hàng nghìn (D-163 g)
   // Liên kết sang trang chi tiết khác (nếu bảng có trang + người dùng có quyền xem màn gốc), không thì chữ thường.
   const link = (t, id, text) => {
     const h = id && APP.detailHref(t, id), p = APP.detailPageOf(t), fn = p && APP.FN[p];
@@ -39,7 +39,7 @@
 
   // ================= Đơn mua (PO) =================
   const PO_FLOW = ['Draft', 'PendingApproval', 'Approved', 'Sent', 'PartiallyReceived', 'Received', 'Closed'];
-  const poRef = d => ({ Id: (d.purchaseOrder || {}).id, PurchaseOrderNumber: (d.purchaseOrder || {}).purchaseOrderNumber, Status: (d.purchaseOrder || {}).status });
+  const poRef = d => ({ Id: (d.purchaseOrder || {}).id, PurchaseOrderNumber: (d.purchaseOrder || {}).purchaseOrderNumber, Status: (d.purchaseOrder || {}).status, SupplierId: (d.purchaseOrder || {}).supplierId, ExpectedDeliveryDate: (d.purchaseOrder || {}).expectedDeliveryDate || (d.purchaseOrder || {}).expectedDate });
   const poLines = lines => D.table(lines, [
     { label: 'Nguyên liệu', html: l => `<b>${link('Ingredient', l.ingredientId, l.ingredientName)}</b><span class="sub">${esc(l.ingredientCode || '')}</span>` },
     { label: 'Đặt', num: true, html: l => q3(l.quantity) + ' ' + esc(l.unitName || '') },
