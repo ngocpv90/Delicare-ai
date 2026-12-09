@@ -1956,3 +1956,49 @@ textarea.vc-int{font-style:italic;color:#5E6853}
 
 /* FIX-E2E-1.7 (D-163 j): tiêu đề "Tra cứu" trong sidebar lãnh đạo – nhóm chỉ xem dời xuống dưới */
 #navGroups > li.dc-nav-label { padding: 14px 20px 4px; font-size: 12px; font-weight: 600; color: #6b7a66; letter-spacing: .02em; border-top: 1px solid #E8ECE5; margin-top: 6px; list-style: none; }
+/* DKT-1.4 (D-169): Đăng ký suất tuần v3 – phần đầu 2 dòng, tiến độ 4 bước, chip lọc, ô 1 số (gợi ý / khác gợi ý / đã xác nhận), cột Xác nhận */
+.ow3-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ow3-row.r2{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.ow3-sp{flex:1}
+.ow3-week{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:15px}
+.ow3-tag{display:inline-block;border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700;white-space:nowrap;background:#FFF3E8;color:#B85F17}
+.ow3-tag.g{background:#EFF5E5;color:#4F6E1F}
+.ow3-prog{display:flex;margin:0;padding:0;list-style:none;font-size:13px;flex-wrap:wrap;gap:6px 0}
+.ow3-prog li{display:flex;align-items:center;gap:6px;color:#6b756e;padding-right:12px;margin-right:12px;border-right:1px solid var(--line)}
+.ow3-prog li:last-child{border:0;margin-right:0}
+.ow3-prog .k{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:#F2F4F1;flex:none}
+.ow3-prog .done .k{background:#EFF5E5;color:#4F6E1F}.ow3-prog .cur{color:#263238;font-weight:600}.ow3-prog .cur .k{background:#91AF42;color:#fff}
+.ow3-prog b{color:#263238}
+.ow3-stat{font-size:13px;color:#6b756e;padding-left:12px;margin-left:12px;border-left:1px solid var(--line)}.ow3-stat:first-child{margin-left:0}.ow3-stat b{color:#263238;font-size:15px}
+.ow3-chips{display:flex;gap:6px;flex-wrap:wrap}
+.ow3-chip{border:1px solid var(--line);border-radius:20px;padding:0 12px;min-height:36px;font-size:13px;background:#fff;color:#263238;cursor:pointer}
+.ow3-chip.on{background:#263238;color:#fff;border-color:#263238}
+.ow3-chip .c{font-weight:700;margin-left:5px}.ow3-chip.warn .c{color:#C2571A}.ow3-chip.on .c{color:#fff}
+.ow3-q{max-width:240px}
+.ow3-leg{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.ow3-leg .ow3-v{min-width:0;padding:0 5px}
+.ow3-v{display:inline-block;min-width:58px;text-align:right;font-weight:700;padding:4px 7px;border-radius:7px;border:1px solid transparent;font-variant-numeric:tabular-nums}
+.ow3-v.sug{color:#8A938C;font-style:italic;font-weight:600;border:1px dashed #D3D8D0}
+.ow3-v.chg{background:#FDF0E6;color:#8A3B0B;border-color:#F2B98A}
+.ow3-v.ok{background:#EFF5E5;color:#3F5A17;border-color:#CFE0B4}
+.ow3-v.new{color:#C2571A;border:1px dashed #F2B98A;background:#FFFBF6;text-align:center}
+.ow3-v.off{color:#B8BEB6;font-weight:400;text-align:center}
+.ow3-v.ed{cursor:pointer}.ow3-v.ed:hover,.ow3-v.ed:focus{box-shadow:0 0 0 2px #DCE8C6;outline:0}
+.ow3-old{display:block;font-size:11px;color:#6b756e;text-decoration:line-through;font-weight:400;text-align:center}
+.ow3-in{width:72px;text-align:right;padding:4px 6px;font-weight:700}
+.ow3-st{font-size:12px;line-height:1.4}.ow3-st .w{font-weight:700;display:flex;align-items:center;gap:6px}.ow3-st .m{color:#6b756e}
+.ow3-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.ow3-table{min-width:1060px}.ow3-table col.name{width:190px}.ow3-table col.tot{width:76px}.ow3-table col.cf{width:170px}.ow3-table col.act{width:132px}
+.ow3-table td .ow3-v{min-width:0;width:100%;max-width:64px}.ow3-table td.r .btn{white-space:normal;line-height:1.2;text-align:center}
+.ow3-table td.r{text-align:right}.ow3-table tr.fw-sub td{vertical-align:middle}
+.ow3-mact{margin-top:8px}.ow3-mact:empty{display:none}
+@media(max-width:767.98px){
+  .ow3-week{width:100%;justify-content:space-between}
+  #owMain{flex:1;justify-content:center;min-height:44px}
+  .ow3-stat{border:0;margin-left:0;padding-left:0;margin-right:12px}
+  .ow3-prog li{border:0}
+  .ow3-q{max-width:none;width:100%}
+  .ow3-chip{min-height:40px}
+  .fw-days .ow3-v{min-width:0;width:100%}
+  .ow3-mact .btn{width:100%;min-height:44px;justify-content:center}
+  .fw-card-r .ow3-st{margin-top:4px}
+}
