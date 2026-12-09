@@ -158,23 +158,30 @@ Màn này chỉ để **Trưởng phòng KD, COO, Kế hoạch** xem số gợi 
 
 Số gợi ý được dùng: (1) điền sẵn số gửi khách ở Đăng ký suất tuần; (2) kế hoạch mua cho ngày chưa có đơn (sau đơn đã chốt → đã xác nhận → đơn chờ khách xác nhận).
 
-### 4.5 Đơn hàng theo ngày – `crm-order` (UI-6.15, D-96)
-Số suất hằng tuần nhập ở **Đăng ký suất tuần** (4.5b). Màn này để **theo dõi một ngày ăn và xử lý việc phát sinh** (Kinh doanh, bếp, điều phối, kế toán). Tên cũ "Đơn đặt suất" – link cũ vẫn mở đúng màn; chứng từ vẫn gọi là *đơn đặt suất*.
+### 4.5 Đơn hàng theo ngày – `crm-order` (UI-6.15, D-96 → DNG-1, D-170)
+Màn để **theo dõi một ngày ăn, đổi số khi khách gọi và xử lý việc phát sinh** (Kinh doanh, bếp, điều phối, kế toán). Số cả tuần vẫn gợi ý / gửi khách ở **Đăng ký suất tuần** (4.5b) – hai màn ghi **cùng một đơn**, số luôn khớp. Tên cũ "Đơn đặt suất" – link cũ vẫn mở đúng màn.
 
-**Đầu màn**
-- Chọn ngày: **Hôm nay** / **Ngày mai** (mặc định) hoặc **◀ ▶**; bên cạnh ghi trạng thái ngày: *chưa chốt · tự chốt lúc 20:00 …* / *đã chốt* (mọi đơn đã chốt thật) / **chữ đỏ** *quá giờ chốt – còn N đơn chưa chốt* (đã quá 20:00 mà còn đơn chưa chốt – vd. đơn chưa xác nhận; bấm **Chốt đơn** hoặc xử lý đơn đó rồi kiểm tra kế hoạch sản xuất – FIX-E2E-1.1) / *đã giao xong*.
-- **4 bước:** (1) Nhận số từ đăng ký tuần – "x / y điểm giao đã có số" + nút **Mở Đăng ký suất tuần** (đúng tuần của ngày); (2) Xử lý việc cần chú ý – nút cam **N việc cần xử lý** bật tab Cần xử lý; (3) Hệ thống tự chốt 20:00 – đếm ngược, chốt xong tự lập kế hoạch sản xuất; (4) Nấu → giao → đối soát – hệ thống tự cập nhật.
-- **4 thẻ:** Tổng suất ngày (± % so dự báo) · Điểm giao có đơn (x / y, số khách) · Cần xử lý · Thành tiền dự kiến (chưa VAT).
+**Đầu màn (2 dòng)**
+- Dòng 1: **Hôm nay** / **Ngày mai** (mặc định) · ngày **‹ ›** · nhãn giờ chốt: *Tự chốt 20:00 · còn x giờ* (cam) → *Đã chốt 20:00 · sửa phải xin duyệt đến 23:59* (xanh dương) → *Đã quá thời gian thay đổi* (đỏ, từ 00:00 ngày ăn); *Quá giờ chốt – còn N đơn chưa chốt* (đỏ) khi đã qua 20:00 mà còn đơn chưa chốt (bấm **Chốt đơn theo ngày** hoặc xử lý đơn đó – FIX-E2E-1.1). Nút chính **Thêm đơn phát sinh**; **⋯**: *Mở Đăng ký suất tuần* (đúng tuần) · *Xuất Excel* (tệp CSV đúng bảng đang xem) · *Chốt đơn theo ngày* (chỉ người có quyền Sửa + quyền duyệt KD – job 20:00 vẫn là chính).
+- Dòng 2 (4 số): tổng **suất** · **điểm có đơn** x/y · **thành tiền** chưa VAT · **So tuần trước** ± % (đơn tuần cùng thứ tuần trước của các điểm đang hiện; cam khi lệch quá 30 %).
 
-**Bảng một ngày**
-- Nhóm theo **khách** (bấm dòng khách để gập / mở; dòng khách có tổng từng buổi + "N cần xử lý"); dòng con là **điểm giao**, gồm cả điểm **chưa có đơn** (số dự báo hiện mờ "~150").
-- Cột **Sáng · Trưa · Tối · Đêm** (chỉ buổi có trong hợp đồng) – rê chuột lên ô để xem chia theo lựa chọn; **Tổng**; **Tiến độ** 5 chấm Đã xác nhận → Đã chốt → Đang nấu → Đã giao → Đã đối soát (Nháp / khách gửi hiện chữ cam *Chưa xác nhận*; đơn hủy gạch ngang); **Cần chú ý**.
+**Bộ lọc + bảng**
+- Bộ lọc có số đếm: **Tất cả · Cần xử lý · Đơn phát sinh · Đã hủy** + ô tìm khách / điểm giao / số đơn. "Cần xử lý" chỉ còn ở bộ lọc này.
+- Nhóm theo **khách** (bấm dòng khách để gập / mở; có tổng từng buổi); dòng con là **điểm giao**, gồm cả điểm **chưa có đơn**: hiện **số gợi ý tuần gần nhất** (chữ xám nghiêng) + trạng thái từ màn tuần – *Chưa gửi khách* / *Chờ khách – tự xác nhận 20:00 Thứ 6* / *Chưa có số*.
+- Cột **Sáng · Trưa · Tối · Đêm** (chỉ buổi có trong hợp đồng – rê chuột xem chia theo lựa chọn) · **Tổng** · **Tiến độ** 5 chấm Đã xác nhận → Đã chốt → Đang nấu → Đã giao → Đã đối soát (đơn chưa xác nhận để "—", đơn hủy gạch ngang) · **Cần chú ý** · nút cuối dòng.
 - Dưới tên điểm ghi nguồn: *Từ đăng ký suất tuần · DH-…* hoặc *Đơn phát sinh · DH-… · lý do*. Một điểm có đơn tuần + đơn phát sinh → mỗi đơn một dòng. Cuối bảng: **Tổng ngày**.
-- **Cần chú ý** (hệ thống tự tính): *Chưa có số* (sau 18:00 thêm "đã nhắc") → nút **Nhập số** mở Đăng ký suất tuần đúng điểm / tuần; *Chưa xác nhận* → nút **Xác nhận**; *Lệch số / Sửa sau chốt – chờ duyệt* → nút **Duyệt** (người có quyền duyệt KD; mở trang đơn, tab Duyệt); *Lệch ±N% dự báo*; *Đơn phát sinh* (nhãn xanh, không tính vào cần xử lý). Sau giờ chốt điểm chưa có số ghi *Không có đơn (đã chốt)*.
-- **Nhãn mới (KD-1.0, D-165 ③):** *Hết hạn duyệt* – yêu cầu sửa sau chốt không được duyệt kịp (giao theo số đã chốt, báo lại khách); *Bot đã từ chối* (đỏ) – khách nhắn bot Zalo đổi / xác nhận số sau giờ chốt, bot đã trả lời “Đã quá thời gian thay đổi” → KD gọi khách. Các nhãn này cũng là **thẻ việc** trong **Việc của tôi** của KD phụ trách khách (cùng cách tính – chỉ khách mình phụ trách).
-- Tab **Tất cả · Cần xử lý · Đơn phát sinh · Đã hủy**; ô tìm khách / điểm giao / số đơn; **Xuất Excel** (tệp CSV đúng bảng đang xem).
-- **Bấm một dòng có đơn** → trang chi tiết đơn (dưới). Sửa số trước giờ chốt làm ở Đăng ký suất tuần; sau giờ chốt dùng "Yêu cầu sửa sau chốt" trong trang chi tiết.
-- **⋯ › Chốt đơn theo ngày** (chỉ người có quyền Sửa + quyền duyệt KD): chốt tay khi cần – job 20:00 vẫn là chính.
+- **Cần chú ý** (hệ thống tự tính, cùng cách tính với thẻ việc ở Việc của tôi): *Chưa có số* (sau 18:00 thêm "đã nhắc"); *Chưa xác nhận* + nút **Xác nhận**; *Lệch số / Sửa sau chốt – chờ duyệt* + nút **Duyệt** (người có quyền duyệt KD; mở trang đơn, tab Duyệt); *Lệch ±N% so tuần trước*; *Hết hạn duyệt*; *Bot đã từ chối* (đỏ – khách nhắn bot sau giờ chốt, KD gọi lại khách); *Đơn phát sinh* (nhãn xanh, không tính vào cần xử lý). Sau giờ chốt điểm chưa có số ghi *Không có đơn (đã chốt)*.
+- **Bấm một dòng có đơn** → trang chi tiết đơn (dưới).
+
+**Đổi số / Nhập số ngay tại dòng (D-170 a)** – cùng ngăn với ô "Khách vừa gọi" ở Việc của tôi; hệ thống tự chọn đường theo giờ:
+| Lúc bấm | Ngăn hiện | Bấm |
+|---|---|---|
+| Trước 20:00 hôm trước ngày ăn | Số từng buổi / lựa chọn (ô số + − / +), dòng *Tổng cũ → mới* + % lệch (cam khi > 30 %) | **Lưu** – ghi ngay, kế hoạch sản xuất và mua hàng tự tính lại (lệch nhiều chỉ cảnh báo) |
+| 20:00 – 23:59 hôm trước | Như trên + **Lý do*** (Khách báo muộn · KD quên nhập · Sự cố phía khách · Khác – Khác phải ghi chi tiết) | **Gửi duyệt** – Trưởng phòng KD / COO duyệt trước 23:59; quá hạn → giao theo số đã chốt. Dòng hiện *Sửa sau chốt – chờ duyệt* |
+| Từ 00:00 ngày ăn | Ô số bị khóa, báo *Đã quá thời gian thay đổi* | **Không thể lưu** – khách cần thêm suất → **Thêm đơn phát sinh** |
+
+- Điểm **chưa có đơn**: nút **Nhập số** – trước giờ chốt nhập **tổng suất ngày** (điền sẵn số gợi ý) → **Lưu** tạo đơn như ở Đăng ký suất tuần (hệ thống chia theo buổi / lựa chọn, đơn chờ khách xác nhận); sau giờ chốt ngăn chuyển sang **Thêm đơn phát sinh** (chọn sẵn khách + điểm giao, tự gửi duyệt).
+- Đơn đang nấu / đã giao / đã hủy không có nút Đổi số. Điện thoại: mỗi dòng thành một thẻ, nút cao ≥ 44 px.
 
 **Thêm đơn phát sinh** (quyền Thêm): chọn **Khách hàng*** → **Ngày ăn*** → **Điểm giao*** → **Lý do*** (Sự kiện / tiệc · Khách đặt thêm · Đơn bù do phản ánh · Khác) + ghi chú → nhập số suất theo **buổi × lựa chọn** (món trong set, đơn giá theo hợp đồng) → nút **Tạo đơn · N suất · tiền**.
 - Điểm đã có đơn tuần cùng ngày → báo *"Điểm này đã có đơn … từ đăng ký tuần – đơn này là đơn thêm"* (không chặn).
@@ -256,7 +263,7 @@ Mỗi tuần KD đi **4 bước: Gợi ý → Gửi khách → Xác nhận → C
 - **Kho / bếp nhận đúng số**: sau chốt, kế hoạch sản xuất và nhu cầu nguyên liệu tính **số suất lựa chọn × món trong set** (vd 2.000 suất LC1 → 2.000 phần mỗi món của LC1; món 2 cái / suất như bánh mì → 4.000 cái) – không còn chia đều + 15%.
 
 ### 4.6 Thay đổi đơn sau giờ chốt
-- **Sửa số suất** sau giờ chốt (20:00 D-1) – kể cả đơn **Đã chốt**: ngăn chi tiết đơn có nút **Yêu cầu sửa sau chốt** (chỉ hiện khi đã quá giờ chốt): nhập số suất mới từng dòng + **Lý do*** → **Gửi yêu cầu** → yêu cầu duyệt ORDER_CHANGE_AFTER_CUTOFF (số `XN-…`) chờ **Trưởng KD (nhóm SAL-CON) hoặc COO** duyệt (BIZ-2.1); duyệt xong số lượng mới được ghi, đơn → Đã chốt.
+- **Sửa số suất** sau giờ chốt (20:00 D-1) – kể cả đơn **Đã chốt**: bấm **Đổi số** ngay trên dòng ở Đơn hàng theo ngày (mục 4.5), hoặc trong trang chi tiết đơn có nút **Yêu cầu sửa sau chốt** (chỉ hiện khi đã quá giờ chốt): nhập số suất mới từng dòng + **Lý do*** → **Gửi yêu cầu** → yêu cầu duyệt ORDER_CHANGE_AFTER_CUTOFF (số `XN-…`) chờ **Trưởng KD (nhóm SAL-CON) hoặc COO** duyệt (BIZ-2.1); duyệt xong số lượng mới được ghi, đơn → Đã chốt.
 - **Thêm đơn mới** sau giờ chốt: dùng **Tạo đơn hàng** + lý do (mục 4.5 bước 4).
 - **Đổi món**: bộ phận Kế hoạch tạo **Yêu cầu đổi món** (`03_KE_HOACH.md`).
 - Trước giờ chốt không cần duyệt: sửa số trực tiếp (lệch > 30 % so trung bình 4 tuần chỉ cảnh báo – mục 4.5).

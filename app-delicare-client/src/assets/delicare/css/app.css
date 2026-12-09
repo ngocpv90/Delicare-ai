@@ -2002,3 +2002,29 @@ textarea.vc-int{font-style:italic;color:#5E6853}
   .ow3-mact .btn{width:100%;min-height:44px;justify-content:center}
   .fw-card-r .ow3-st{margin-top:4px}
 }
+
+/* DNG-1 (D-170 – mockup don-hang-theo-ngay-v2): Đơn hàng theo ngày – đầu màn 2 dòng dùng .ow3-*, gợi ý xám nghiêng, nút Đổi số / Nhập số cuối dòng; điện thoại: dòng thành thẻ. */
+.ow3-tag.od-b{background:#E6F1FB;color:#2F64A0}.ow3-tag.od-r{background:#FCEBEB;color:#A32D2D}
+.od-sug{color:#8A938C;font-style:italic;font-weight:600}
+.od-sugtxt{color:#8A938C;font-style:italic}
+.od-dev{color:#C2571A}.od-ok{color:#4F6E1F}
+.od-table{width:100%}.od-table th,.od-table td{padding-left:8px;padding-right:8px}.od-table td.od-at{min-width:150px;white-space:normal!important;line-height:2.1}.od-table td.od-at .tag{white-space:normal}
+.od-table td.od-act{text-align:right;white-space:nowrap;width:96px}
+.od-table td.od-act .btn{min-width:76px;justify-content:center}
+@media(max-width:767.98px){
+  #odNew{flex:1;justify-content:center;min-height:44px}
+  .od-table,.od-table tbody{display:block;width:100%!important;min-width:0!important}
+  .table-wrap:has(> table.od-table){overflow:visible}
+  .od-table tr.od-grp td:first-child{white-space:normal;overflow-wrap:anywhere}
+  .od-table thead,.od-table td.od-mt{display:none}
+  .od-table tr{display:block}
+  .od-table tr.od-grp,.od-table tr.od-total{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px}
+  .od-table tr.od-grp td,.od-table tr.od-total td{border:0;padding:0}
+  .od-table tr.od-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+  .od-table tr.od-row td{border:0;padding:0;text-align:left}
+  .od-table tr.od-row td.od-pt,.od-table tr.od-row td.od-at,.od-table tr.od-row td.od-pg,.od-table tr.od-row td.od-act{grid-column:1/-1}
+  .od-table tr.od-row td.od-pt{padding-left:0!important}
+  .od-table tr.od-row td[data-lbl]::before{content:attr(data-lbl);display:block;font-size:11px;color:var(--muted)}
+  .od-table td.od-act .btn{width:100%;min-height:44px}
+  .od-table td.od-at .btn{min-height:44px}
+}

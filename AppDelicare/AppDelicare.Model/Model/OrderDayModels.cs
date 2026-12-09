@@ -29,6 +29,13 @@ namespace AppDelicare.Model.Model
         public int ExtraCount { get; set; }
         public int CancelledCount { get; set; }
         public decimal TotalAmount { get; set; }
+        /// <summary>DNG-1.1 (D-170 a, c): đường đổi số của ngày theo hàm mốc KD-1.1 – FREE (trước giờ chốt, lưu ngay) · AFTER_CUTOFF (đến 23:59:59 D-1, lý do + duyệt) · CLOSED (từ 00:00 ngày ăn).</summary>
+        public string ChangeWindow { get; set; } = "FREE";
+        /// <summary>DNG-1.1: hết đường sửa (00:00 ngày ăn) – đếm ngược sau giờ chốt.</summary>
+        public DateTime ClosedAt { get; set; }
+        /// <summary>DNG-1.1 (D-170 e): tổng suất đơn tuần (không tính phát sinh) cùng thứ tuần trước của các điểm đang hiện + % lệch của đơn tuần ngày này so với nó.</summary>
+        public decimal? LastWeekTotal { get; set; }
+        public decimal? LastWeekDeviationPct { get; set; }
         /// <summary>Buổi có trong hợp đồng hiệu lực của ngày (SANG / TRUA / TOI / DEM) – cột của bảng.</summary>
         public List<string> ListMealType { get; set; } = [];
         public Dictionary<string, decimal> MealTotal { get; set; } = [];
@@ -65,6 +72,12 @@ namespace AppDelicare.Model.Model
         public int Progress { get; set; }
         public decimal Total { get; set; }
         public decimal? Forecast { get; set; }
+        /// <summary>DNG-1.1 (D-170 e, D-169): điểm chưa có đơn – số gợi ý tuần gần nhất (dự báo đã công bố của ngày) + trạng thái từ màn tuần: UNSENT (Chưa gửi khách) · WAIT (Chờ khách) · NEW (Chưa có số).</summary>
+        public decimal? Suggestion { get; set; }
+        public string? WeekState { get; set; }
+        public string? WeekStateText { get; set; }
+        /// <summary>DNG-1.1: số đơn tuần cùng thứ tuần trước của điểm (so sánh "so tuần trước").</summary>
+        public decimal? LastWeek { get; set; }
         public decimal Amount { get; set; }
         public List<OrderDayMealModel> ListMeal { get; set; } = [];
         public List<OrderDayAttentionModel> ListAttention { get; set; } = [];

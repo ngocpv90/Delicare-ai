@@ -69,6 +69,7 @@ namespace AppDelicare.Services.Implement
                 {
                     MealDate = day, WeekStart = MondayOf(day), CutoffAt = CutoffOf(day),
                     ReminderSent = now >= day.AddDays(-1).AddHours(18),
+                    ChangeWindow = ChangeWindowOf(day), ClosedAt = OrderChangeWindow.ClosedAt(day),
                 };
                 var (points, contracts) = await WeekPointsAsync(day, request.BranchId);
                 // WeekPointsAsync lấy hợp đồng giao với [day, day + 7) – chỉ giữ khách có hợp đồng phủ đúng ngày.
@@ -94,6 +95,15 @@ namespace AppDelicare.Services.Implement
                     .Where(f => !f.IsDeleted && f.Status == ForecastPublished && customerIds.Contains(f.CustomerId) && f.ForecastDate.Date == day)
                     .GroupBy(f => new { f.CustomerId, f.DeliveryLocationId })
                     .Select(g => new { g.Key.CustomerId, g.Key.DeliveryLocationId, Qty = g.Sum(x => x.ForecastQuantity) }).ToListAsync();
+                // DNG-1.1 (D-170 e): so tuần trước – đơn tuần (không phát sinh, không hủy) cùng thứ tuần trước theo điểm giao.
+                DateTime prevDay = day.AddDays(-7);
+                var prevOrders = await db.Order.AsNoTracking()
+                    .Where(o => !o.IsDeleted && o.MealDate == prevDay && o.Status != OrderStatus.Cancelled && o.DeliveryLocationId != null && customerIds.Contains(o.CustomerId))
+                    .Select(o => new { o.DeliveryLocationId, Qty = o.TotalQuantity ?? 0m, o.Note }).ToListAsync();
+                var lastWeek = prevOrders.Where(o => ExtraReasonOf(o.Note) == null).GroupBy(o => o.DeliveryLocationId!.Value).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
+                // DNG-1.1 (D-169 g): trạng thái gửi khách của tuần chứa ngày (nhật ký tuần) cho điểm chưa có đơn.
+                DateTime dayMonday = MondayOf(day);
+                var weekSent = await OrderWeekLog.StateAsync(db, points.Select(p => p.LocationId).Distinct().ToList(), dayMonday, [OrderWeekLog.Sent], dayMonday);
                 var activeContractIds = await db.Contract.AsNoTracking()
                     .Where(c => !c.IsDeleted && c.Status == ContractStatus.Active && customerIds.Contains(c.CustomerId) && c.EffectiveFrom <= day && (c.EffectiveTo == null || c.EffectiveTo >= day))
                     .Select(c => c.Id).ToListAsync();
@@ -136,7 +146,13 @@ namespace AppDelicare.Services.Implement
                         }
                         if (pointOrders.Count == 0)
                         {
-                            var row = new OrderDayRowModel { DeliveryLocationId = p.LocationId, LocationCode = p.LocationCode, LocationName = p.LocationName, Forecast = fc, Progress = 0 };
+                            var row = new OrderDayRowModel
+                            {
+                                DeliveryLocationId = p.LocationId, LocationCode = p.LocationCode, LocationName = p.LocationName, Forecast = fc, Progress = 0,
+                                Suggestion = fc is > 0 ? fc : null, LastWeek = lastWeek.TryGetValue(p.LocationId, out var lwNo) ? lwNo : null,
+                            };
+                            (row.WeekState, row.WeekStateText) = weekSent.ContainsKey(p.LocationId) ? ("WAIT", "Chờ khách – tự xác nhận 20:00 Thứ 6")
+                                : row.Suggestion != null ? ("UNSENT", "Chưa gửi khách") : ("NEW", "Chưa có số");
                             if (!locked)
                             {
                                 row.ListAttention.Add(new OrderDayAttentionModel { Code = "NO_NUMBER", Label = model.ReminderSent ? "Chưa có số – 18:00 đã nhắc" : "Chưa có số", Action = "INPUT" });
@@ -157,6 +173,7 @@ namespace AppDelicare.Services.Implement
                                 OrderId = o.Id, OrderNumber = o.No, Source = extra == null ? "WEEK" : "EXTRA", ExtraReason = extra == null ? null : ExtraReasonLabel(extra),
                                 Status = o.Status, StatusName = OrderStatus.Label(o.Status), Progress = ProgressOf(o.Status),
                                 Total = o.Qty, Amount = o.Amount, Forecast = extra == null && firstWeekOrder ? fc : null,
+                                LastWeek = extra == null && firstWeekOrder && lastWeek.TryGetValue(p.LocationId, out var lw) ? lw : null,
                             };
                             if (extra == null)
                             {
@@ -213,12 +230,13 @@ namespace AppDelicare.Services.Implement
                             {
                                 row.ListAttention.Add(new OrderDayAttentionModel { Code = AttentionBotRefused, Label = "Bot đã từ chối" });
                             }
-                            if (row.Forecast is > 0 && extra == null)
+                            // DNG-1.1 (D-170 e): lệch so tuần trước (thay so dự báo) – ngưỡng ForecastVariancePctWarning giữ nguyên.
+                            if (row.LastWeek is > 0 && extra == null)
                             {
-                                decimal pct = Math.Round((o.Qty - row.Forecast.Value) / row.Forecast.Value * 100m, 0);
+                                decimal pct = Math.Round((o.Qty - row.LastWeek.Value) / row.LastWeek.Value * 100m, 0);
                                 if (Math.Abs(pct) > _rules.ForecastVariancePctWarning && appr == null)
                                 {
-                                    row.ListAttention.Add(new OrderDayAttentionModel { Code = "DEVIATION", Label = $"Lệch {(pct > 0 ? "+" : "−")}{Math.Abs(pct):0}% dự báo" });
+                                    row.ListAttention.Add(new OrderDayAttentionModel { Code = "DEVIATION", Label = $"Lệch {(pct > 0 ? "+" : "−")}{Math.Abs(pct):0}% so tuần trước" });
                                 }
                             }
                             customer.ListRow.Add(row);
@@ -233,6 +251,10 @@ namespace AppDelicare.Services.Implement
                 model.ForecastTotal = fcTotal > 0 ? fcTotal : null;
                 decimal weekQty = model.ListCustomer.SelectMany(c => c.ListRow).Where(r => r.Source == "WEEK" && r.Status != OrderStatus.Cancelled).Sum(r => r.Total);
                 model.ForecastDeviationPct = fcTotal > 0 ? Math.Round((weekQty - fcTotal) / fcTotal * 100m, 1) : null;
+                var shownPoints = points.Select(p => p.LocationId).ToHashSet();
+                decimal lwTotal = lastWeek.Where(kv => shownPoints.Contains(kv.Key)).Sum(kv => kv.Value);
+                model.LastWeekTotal = lwTotal > 0 ? lwTotal : null;
+                model.LastWeekDeviationPct = lwTotal > 0 ? Math.Round((weekQty - lwTotal) / lwTotal * 100m, 1) : null;
                 var live = orders.Where(o => o.Status != OrderStatus.Cancelled).ToList();
                 // FIX-E2E-1.1 (D-163 h, #15): "Đã chốt" theo trạng thái đơn thật (job 20:00 / chốt tay), không theo giờ – quá giờ mà còn đơn chưa chốt → OVERDUE (báo đỏ).
                 model.UnlockedCount = live.Count(o => o.Status is not (OrderStatus.Locked or OrderStatus.InProduction or OrderStatus.Delivered or OrderStatus.Reconciled));
