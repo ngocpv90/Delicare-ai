@@ -374,7 +374,7 @@ namespace AppDelicare.Services.Implement
         /// (mặc định true); quản trị viên được miễn.
         /// </summary>
         private bool IsSelfBlocked(ApprovalRequest r, Guid actor, UserPermissions perms)
-            => _rules.ApprovalBlockSelfApproval && !perms.IsAdmin && r.RequestedBy == actor;
+            => _rules.ApprovalBlockSelfApproval && r.RequestedBy == actor && (!perms.IsAdmin || !_rules.ApprovalAdminSelfApproveAllowed);
 
         /// <summary>Bước đang chờ = bước Waiting có StepNo nhỏ nhất (spec 11.5 decide bước 1).</summary>
         private static ApprovalStep? CurrentStep(IEnumerable<ApprovalStep> steps)
@@ -652,6 +652,11 @@ namespace AppDelicare.Services.Implement
             if (IsSelfBlocked(approval, actor, perms))
             {
                 return (ConstantHelper.Message.ApprovalSelfBlocked, null);
+            }
+            if (approval.RequestedBy == actor && perms.IsAdmin && _rules.ApprovalBlockSelfApproval)
+            {
+                // ROLE-MULTI-1.2 (D-163 k): quản trị viên tự duyệt (chỉ khi ApprovalAdminSelfApproveAllowed) – ghi nhật ký.
+                Log.Warning("ADMIN_SELF_APPROVE {RequestNo} {BusinessType} {BusinessId} by {UserId}", approval.RequestNo, approval.BusinessType, approval.BusinessId, actor);
             }
             // HR-ACC-1.3 (D-82 i): yêu cầu nói về chính nhân viên của người duyệt (đơn nghỉ / đổi ca / tài khoản của mình) – chặn như tự duyệt.
             if (_rules.ApprovalBlockSelfApproval && !perms.IsAdmin && await handler.SubjectEmployeeIdAsync(businessId) is { } subject
