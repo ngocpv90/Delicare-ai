@@ -1061,6 +1061,16 @@
             public static readonly string DisposalNotApproved = "Đề xuất hủy chưa được duyệt";
             public static readonly string DisposalAlreadyDone = "Đề xuất này đã hủy xong";
             public static readonly string DisposalDone = "Đã hủy và ghi sổ ({0})";
+            // SCB-4.2 (D-161 j): chuẩn hao hụt
+            public static readonly string WasteStandardSubmitted = "Đã gửi đề xuất chuẩn hao hụt (yêu cầu {0}) – chờ lãnh đạo duyệt";
+            public static readonly string WasteStandardNoLines = "Chưa chọn dòng chuẩn nào để đề xuất";
+            public static readonly string WasteStandardPastDate = "Ngày áp dụng không được trước hôm nay";
+            public static readonly string WasteStandardPercentRange = "Hao hụt chuẩn phải từ 0% đến dưới 100%";
+            public static readonly string WasteStandardStageInvalid = "Khâu không hợp lệ (chỉ Sơ chế hoặc Giao)";
+            public static readonly string WasteStandardDuplicate = "Một nguyên liệu – nhà cung cấp – khâu chỉ đề xuất một lần";
+            public static readonly string WasteStandardNoteTooLong = "Ghi chú tối đa 400 ký tự";
+            public static readonly string WasteStandardPending = "Có dòng đang chờ duyệt ở đề xuất trước – chờ duyệt xong rồi đề xuất lại";
+            public static readonly string WasteStandardFewSamples = "Chưa đủ {0} phiếu đo trong kỳ để đề xuất chuẩn";
             // SCB-2 (D-161 d, e; D-164 d, e, f): Kho bảo quản
             public static readonly string KitchenStoreNotKitchen = "Kho đã chọn không phải kho bảo quản";
             public static readonly string KitchenStoreNoLines = "Chưa nhập số lượng nào";

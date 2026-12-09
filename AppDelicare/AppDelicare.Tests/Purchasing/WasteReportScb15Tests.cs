@@ -106,7 +106,7 @@ namespace AppDelicare.Tests.Purchasing
             res.Content.Headers.ContentType!.MediaType.Should().Be("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
             res.Content.Headers.ContentDisposition!.FileNameStar.Should().Be("Hao_hut_NCC_2034_08.xlsx");
             using var wb = new ClosedXML.Excel.XLWorkbook(await res.Content.ReadAsStreamAsync());
-            wb.Worksheets.Select(w => w.Name).Should().Equal("Tong hop", "So NCC", "Canh bao", "Phieu so che");
+            wb.Worksheets.Select(w => w.Name).Should().StartWith(["Tong hop", "So NCC", "Canh bao", "Phieu so che"]); // SCB-4.3: + sheet định mức, kiểm kê
             wb.Worksheet("So NCC").RowsUsed().Count().Should().Be(3);
             wb.Worksheet("Phieu so che").RowsUsed().Count().Should().Be(3);
         }

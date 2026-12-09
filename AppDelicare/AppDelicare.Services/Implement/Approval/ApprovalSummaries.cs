@@ -41,6 +41,7 @@ namespace AppDelicare.Services.Implement.Approval
                 StockCountStatus.BusinessType => ("Kiểm kê" + lv, "Kho", "scm-stockcount"),
                 StockAdjustmentStatus.BusinessType => ("Điều chỉnh tồn", "Kho", "scm-inv-balance"),
                 StockDisposalStatus.BusinessType => ("Đề xuất hủy hàng", "Kho", "scm-inv-balance"), // KHO-2.4b (D-164 g)
+                WasteStandardStatus.BusinessType => ("Chuẩn hao hụt", "Mua hàng", "dash-waste"), // SCB-4.2 (D-161 j)
                 LeaveRequestStatus.BusinessType => ("Đơn xin nghỉ", "Nhân sự", "hr-leave"),
                 ShiftSwapStatus.BusinessType => ("Đơn đổi ca", "Nhân sự", "hr-leave"), // UI-6.39 / 6.46: màn Nghỉ & đổi ca
                 PlanBusinessType => ("Kế hoạch sản xuất", "Sản xuất", "prod-plan"),

@@ -357,6 +357,47 @@ namespace AppDelicare.Services.Jobs
         }
     }
 
+    /// <summary>
+    /// SCB-4.2 (D-162 d): hằng sáng báo hao hụt ngoài dải của hôm qua (sơ chế + giao thiếu – WasteReportService, dải theo chuẩn đã duyệt / trung vị ± K × MAD)
+    /// cho nhóm <c>Waste:AlertGroups</c> qua bot Vận hành – 1 tin / ngày (khóa WASTEALERT:yyyyMMdd), chạy lại không gửi trùng. Không có cảnh báo → không gửi.
+    /// </summary>
+    public sealed class WasteAlertDailyJob(IUnitOfWork unitOfWork, IWasteReportService waste, INotificationService notifications,
+        Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.BusinessRulesOptions> rules) : IScheduledJob
+    {
+        private const int MaxLines = 10;
+
+        public string Code => "WasteAlertDaily";
+        public string Name => "Báo hao hụt ngoài dải hôm qua";
+        public string Description => "Phiếu sơ chế / phiếu nhập hôm qua có hao hụt ngoài dải chuẩn → 1 tin cho Mua hàng và bếp qua bot; chi tiết ở màn Hao hụt & nhà cung cấp.";
+        public string DefaultAt => "07:30";
+
+        public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)
+        {
+            DateTime day = now.Date.AddDays(-1);
+            var alerts = await waste.AlertsOnAsync(day);
+            if (alerts.Count == 0)
+            {
+                return new JobOutcome(JobRunStatus.Succeeded, 0, day, "Không có hao hụt ngoài dải");
+            }
+            var users = await RecipientResolver.UsersInGroupsAsync(unitOfWork.DbContext, rules.Value.Waste.AlertGroups ?? [], cancellationToken);
+            if (users.Count == 0)
+            {
+                return new JobOutcome(JobRunStatus.Succeeded, 0, day, "Không có người nhận");
+            }
+            var vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+            var lines = alerts.Take(MaxLines).Select(a => $"• {a.StageName} – {a.IngredientName}{(string.IsNullOrEmpty(a.SupplierName) ? string.Empty : " (" + a.SupplierName + ")")}: "
+                + $"{(a.Value ?? 0m).ToString("0.#", vi)}% – {a.Basis} – {a.DocumentNumber}");
+            string text = $"⚠️ Hao hụt ngoài dải ngày {day:dd/MM}: {alerts.Count} phiếu" + Environment.NewLine + string.Join(Environment.NewLine, lines)
+                + (alerts.Count > MaxLines ? $"{Environment.NewLine}… và {alerts.Count - MaxLines} phiếu khác" : string.Empty) + Environment.NewLine + "Xem ở Điều hành › Hao hụt & nhà cung cấp.";
+            int n = await BusinessNotifier.SafeEnqueueAsync(notifications, new NotificationRequest
+            {
+                Template = NotificationCatalog.ManualText, UserIds = users, BotCode = MessagingCode.BotVanHanh, Data = new { text },
+                IdempotencyKey = $"WASTEALERT:{day:yyyyMMdd}", CorrelationId = $"wastealert:{day:yyyyMMdd}",
+            });
+            return new JobOutcome(JobRunStatus.Succeeded, alerts.Count, day, $"{alerts.Count} phiếu ngoài dải – {(n > 0 ? "đã gửi" : "đã gửi trước đó")}");
+        }
+    }
+
     /// <summary>BOT-2.3: câu chữ dùng chung cho bản tin / báo cáo (số liệu từ Dashboard/GetExecutive).</summary>
     public static class BotReports
     {

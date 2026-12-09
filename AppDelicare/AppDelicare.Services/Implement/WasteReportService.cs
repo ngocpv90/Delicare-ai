@@ -68,11 +68,23 @@ namespace AppDelicare.Services.Implement
                 Sheet(wb, "So NCC", ["Nguyên liệu", "Nhà cung cấp", "Kg trước", "Kg sau", "Giá mua (đ)", "Hao hụt (%)", "Giá thực sau sơ chế (đ)", "Số phiếu", "Ghi chú"],
                     m.ListSupplier.Select(r => new object?[] { r.IngredientName, r.SupplierName, r.InputQuantity, r.OutputQuantity, r.PurchasePrice, Rd(r.WastePercent), r.RealPrice, r.SampleCount,
                         string.Join(" · ", new[] { r.IsPreppedPurchase ? "Mua sơ chế sẵn" : null, r.IsBest ? "Rẻ nhất sau sơ chế" : null, r.FewSamples ? "Ít mẫu" : null }.Where(x => x != null)) }));
-                Sheet(wb, "Canh bao", ["Khâu", "Ngày", "Nguyên liệu", "Nhà cung cấp", "Chứng từ", "Giá trị (%)", "TB 30 ngày (%)", "Chi tiết"],
-                    m.ListAlert.Select(a => new object?[] { a.StageName, a.Date.ToString("dd/MM/yyyy"), a.IngredientName, a.SupplierName, a.DocumentNumber, Rd(a.Value), Rd(a.Average), a.Detail }));
+                Sheet(wb, "Canh bao", ["Khâu", "Ngày", "Nguyên liệu", "Nhà cung cấp", "Chứng từ", "Giá trị (%)", "Dải từ (%)", "Dải đến (%)", "Căn cứ", "Chi tiết"],
+                    m.ListAlert.Select(a => new object?[] { a.StageName, a.Date.ToString("dd/MM/yyyy"), a.IngredientName, a.SupplierName, a.DocumentNumber, Rd(a.Value), Rd(a.BandLow), Rd(a.BandHigh), a.Basis, a.Detail }));
                 Sheet(wb, "Phieu so che", ["Số phiếu", "Ngày", "Nguyên liệu", "Kg trước", "Kg sau", "Hao hụt (%)", "Tiền mua (đ)", "Tiền hao hụt (đ)"],
                     orders.OrderBy(o => o.Date).Select(o => new object?[] { o.Number, o.Date.ToString("dd/MM/yyyy"), names.GetValueOrDefault(o.IngredientId), o.In, o.Out, Rd(Pct(o.In, o.Out)),
                         o.Amount, Math.Round(o.Amount * (o.In - o.Out) / o.In, 0) }));
+                // SCB-4.3: định mức vs thực xuất (cả tháng) + kiểm kê & hủy hàng.
+                var issue = await BuildIssueVarianceAsync(m.Month, m.ToDate.AddDays(1));
+                Sheet(wb, "Dinh muc vs thuc xuat", ["Nguyên liệu", "Đơn vị", "Định mức", "Thực xuất", "Chênh", "Chênh (%)", "Số mẻ", "Ghi chú"],
+                    issue.ListIngredient.Select(r => new object?[] { r.IngredientName, r.UnitName, r.RequiredQuantity, r.ActualQuantity, r.VarianceQuantity, r.VariancePercent, r.BatchCount,
+                        r.UnitMismatch ? "Đơn vị công thức khác đơn vị kho – không tính chênh" : null }));
+                Sheet(wb, "Theo mon", ["Món", "Nguyên liệu", "Đơn vị", "Định mức", "Thực xuất", "Chênh", "Chênh (%)", "Số mẻ"],
+                    issue.ListDish.Select(r => new object?[] { r.DishName, r.IngredientName, r.UnitName, r.RequiredQuantity, r.ActualQuantity, r.VarianceQuantity, r.VariancePercent, r.BatchCount }));
+                var loss = await BuildStockLossAsync(m.Month);
+                Sheet(wb, "Kiem ke theo kho", ["Kho", "Chênh lệch (đ)", "Số phiếu"], loss.ListWarehouse.Select(r => new object?[] { r.Name, r.Value, r.Count }));
+                Sheet(wb, "Kiem ke theo nhom", ["Nhóm hàng", "Chênh lệch (đ)", "Số dòng"], loss.ListCategory.Select(r => new object?[] { r.Name, r.Value, r.Count }));
+                Sheet(wb, "Kiem ke mat hang", ["Nhóm hàng", "Mặt hàng", "Đơn vị", "Chênh SL", "Chênh lệch (đ)"], loss.ListTopItem.Select(r => new object?[] { r.Group, r.Name, r.UnitName, r.Quantity, r.Value }));
+                Sheet(wb, "Huy hang", ["Kho", "Mặt hàng", "Đơn vị", "Số lượng", "Giá trị (đ)", "Số lần"], loss.ListDisposal.Select(r => new object?[] { r.Group, r.Name, r.UnitName, r.Quantity, r.Value, r.Count }));
                 using var ms = new MemoryStream();
                 wb.SaveAs(ms);
                 return Result<FileContentModel>.Success(new FileContentModel
@@ -85,6 +97,157 @@ namespace AppDelicare.Services.Implement
                 Log.Error(string.Concat("[", GetType().Name, "]", " Export: ", ex.ToString()));
                 throw;
             }
+        }
+
+        /// <summary>SCB-4.2: cảnh báo ngoài dải của 1 ngày (job WasteAlertDaily gửi bot hằng sáng cho ngày hôm trước).</summary>
+        public async Task<List<WasteAlertModel>> AlertsOnAsync(DateTime day)
+            => [.. (await BuildAsync(day.Date, null)).ListAlert.Where(a => a.Date == day.Date)];
+
+        public async Task<IResult<IssueVarianceModel>> GetIssueVariance(DateTime? fromDate, DateTime? toDate)
+        {
+            try
+            {
+                var (from, to) = IssueRange(fromDate, toDate);
+                return Result<IssueVarianceModel>.Success(await BuildIssueVarianceAsync(from, to), ConstantHelper.Message.GetAllSuccessfully);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetIssueVariance: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        public async Task<IResult<StockLossModel>> GetStockLoss(DateTime? month)
+        {
+            try
+            {
+                DateTime m = month ?? _clock.Now.Date;
+                return Result<StockLossModel>.Success(await BuildStockLossAsync(new DateTime(m.Year, m.Month, 1)), ConstantHelper.Message.GetAllSuccessfully);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetStockLoss: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        /// <summary>Kỳ định mức vs thực xuất: mặc định 7 ngày tới hôm nay, tối đa 31 ngày (mỗi mẻ tính định mức riêng). <c>to</c> loại trừ.</summary>
+        private (DateTime From, DateTime To) IssueRange(DateTime? fromDate, DateTime? toDate)
+        {
+            DateTime to = (toDate ?? _clock.Now).Date.AddDays(1);
+            DateTime from = (fromDate ?? to.AddDays(-7)).Date;
+            if (from >= to) from = to.AddDays(-1);
+            if ((to - from).TotalDays > 31) from = to.AddDays(-31);
+            return (from, to);
+        }
+
+        /// <summary>
+        /// SCB-4.3: định mức = công thức (ảnh chụp lúc phát hành lệnh) × suất kế hoạch của mẻ, gồm % hao hụt công thức (ProductionRules.MaterialsAsync);
+        /// thực = phiếu xuất đã ghi sổ của mẻ + cấp từ kho bảo quản (KitchenSupply) − trả lại kho bảo quản (KitchenReturn). Thành phẩm dư (KitchenLeftover) là món chín,
+        /// không quy ngược ra nguyên liệu. Đơn vị công thức khác đơn vị kho → không tính chênh (UnitMismatch).
+        /// </summary>
+        private async Task<IssueVarianceModel> BuildIssueVarianceAsync(DateTime from, DateTime to)
+        {
+            var db = _unitOfWork.DbContext;
+            var orders = await db.ProductionOrder.AsNoTracking()
+                .Where(o => !o.IsDeleted && o.Status != ProductionOrderStatus.Cancelled && o.PlannedStartDate >= from && o.PlannedStartDate < to).ToListAsync();
+            var orderMap = orders.ToDictionary(o => o.Id);
+            var orderIds = orderMap.Keys.ToList();
+            var batches = await db.ProductionBatch.AsNoTracking()
+                .Where(b => !b.IsDeleted && orderIds.Contains(b.ProductionOrderId) && b.Status != ProductionBatchStatus.Cancelled).ToListAsync();
+            var batchIds = batches.Select(b => b.Id).ToList();
+            var kitchen = (await db.InventoryTransaction.AsNoTracking()
+                    .Where(t => !t.IsDeleted && t.ReferenceId != null && batchIds.Contains(t.ReferenceId.Value)
+                        && (t.ReferenceType == InventoryReferenceType.KitchenSupply || t.ReferenceType == InventoryReferenceType.KitchenReturn))
+                    .Select(t => new { BatchId = t.ReferenceId!.Value, t.IngredientId, Net = t.QuantityOut - t.QuantityIn }).ToListAsync())
+                .GroupBy(t => (t.BatchId, t.IngredientId)).ToDictionary(g => g.Key, g => g.Sum(t => t.Net));
+            var rows = new List<(Guid Ing, Guid Dish, Guid RecipeUnit, decimal Req, decimal Act, Guid Batch)>();
+            foreach (var b in batches)
+            {
+                var order = orderMap[b.ProductionOrderId];
+                var mats = await ProductionRules.MaterialsAsync(db, order, b, _rules);
+                foreach (var m in mats)
+                {
+                    rows.Add((m.IngredientId, order.DishId, m.RecipeUnitId, m.RequiredQuantity, m.IssuedQuantity + kitchen.GetValueOrDefault((b.Id, m.IngredientId)), b.Id));
+                }
+                foreach (var k in kitchen.Where(k => k.Key.BatchId == b.Id && mats.All(m => m.IngredientId != k.Key.IngredientId)))
+                {
+                    rows.Add((k.Key.IngredientId, order.DishId, Guid.Empty, 0m, k.Value, b.Id));
+                }
+            }
+            var ingIds = rows.Select(r => r.Ing).Distinct().ToList();
+            var dishIds = rows.Select(r => r.Dish).Distinct().ToList();
+            var ings = await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id)).Select(i => new { i.Id, i.Name, i.BaseUnitId }).ToDictionaryAsync(i => i.Id);
+            var dishes = await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
+            var unitNames = await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Name ?? u.Code);
+            bool Mismatch((Guid Ing, Guid Dish, Guid RecipeUnit, decimal Req, decimal Act, Guid Batch) r)
+                => r.RecipeUnit != Guid.Empty && ings.GetValueOrDefault(r.Ing)?.BaseUnitId is { } bu && bu != r.RecipeUnit;
+            IssueVarianceRowModel Row(IEnumerable<(Guid Ing, Guid Dish, Guid RecipeUnit, decimal Req, decimal Act, Guid Batch)> g, Guid ing, Guid? dish)
+            {
+                var list = g.ToList();
+                bool mismatch = list.Any(Mismatch);
+                decimal req = list.Sum(r => r.Req), act = list.Sum(r => r.Act);
+                Guid? baseUnit = ings.GetValueOrDefault(ing)?.BaseUnitId;
+                return new IssueVarianceRowModel
+                {
+                    IngredientId = ing, IngredientName = ings.GetValueOrDefault(ing)?.Name, DishId = dish, DishName = dish is { } d ? dishes.GetValueOrDefault(d) : null,
+                    UnitName = baseUnit is { } u ? unitNames.GetValueOrDefault(u) : null, RequiredQuantity = Math.Round(req, 3), ActualQuantity = Math.Round(act, 3),
+                    VarianceQuantity = mismatch ? null : Math.Round(act - req, 3), VariancePercent = mismatch || req <= 0 ? null : Math.Round((act - req) / req * 100m, 2),
+                    UnitMismatch = mismatch, BatchCount = list.Select(r => r.Batch).Distinct().Count(),
+                };
+            }
+            return new IssueVarianceModel
+            {
+                FromDate = from, ToDate = to.AddDays(-1), BatchCount = batches.Count,
+                ListIngredient = [.. rows.GroupBy(r => r.Ing).Select(g => Row(g, g.Key, null)).OrderByDescending(r => Math.Abs(r.VariancePercent ?? 0m)).ThenBy(r => r.IngredientName)],
+                ListDish = [.. rows.GroupBy(r => (r.Dish, r.Ing)).Select(g => Row(g, g.Key.Ing, g.Key.Dish)).OrderBy(r => r.DishName).ThenByDescending(r => Math.Abs(r.VariancePercent ?? 0m))],
+            };
+        }
+
+        /// <summary>SCB-4.3: chênh lệch kiểm kê đã ghi sổ (VarianceValue – âm = thiếu) theo kho / nhóm hàng / mặt hàng + hủy hàng (bút toán WASTE, giá vốn) trong tháng.</summary>
+        private async Task<StockLossModel> BuildStockLossAsync(DateTime month)
+        {
+            var db = _unitOfWork.DbContext;
+            DateTime to = month.AddMonths(1);
+            var lines = await (from l in db.StockCountLine.AsNoTracking()
+                               join c in db.StockCount.AsNoTracking() on l.StockCountId equals c.Id
+                               where !l.IsDeleted && !c.IsDeleted && c.Status == StockCountStatus.Posted && c.CountDate >= month && c.CountDate < to && l.VarianceQuantity != 0
+                               select new { CountId = c.Id, c.WarehouseId, l.IngredientId, l.UnitId, l.VarianceQuantity, Value = l.VarianceValue ?? 0m }).ToListAsync();
+            var waste = await db.InventoryTransaction.AsNoTracking()
+                .Where(t => !t.IsDeleted && t.TransactionType == StockDisposalStatus.WasteType && t.TransactionDate >= month && t.TransactionDate < to)
+                .Select(t => new { t.WarehouseId, t.IngredientId, t.UnitId, t.ReferenceType, Qty = t.QuantityOut - t.QuantityIn, t.UnitCost }).ToListAsync();
+            var ingIds = lines.Select(l => l.IngredientId).Concat(waste.Select(w => w.IngredientId)).Distinct().ToList();
+            var whIds = lines.Select(l => l.WarehouseId).Concat(waste.Select(w => w.WarehouseId)).Distinct().ToList();
+            var ings = await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id)).Select(i => new { i.Id, i.Name, Cat = i.IngredientCategoryId ?? i.CategoryId }).ToDictionaryAsync(i => i.Id);
+            var catIds = ings.Values.Where(i => i.Cat != null).Select(i => i.Cat!.Value).Distinct().ToList();
+            var cats = await db.IngredientCategory.AsNoTracking().Where(c => catIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.Name);
+            var whs = await db.Warehouse.AsNoTracking().Where(w => whIds.Contains(w.Id)).ToDictionaryAsync(w => w.Id, w => w.Name);
+            var units = await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Name ?? u.Code);
+            string CatOf(Guid ing) => ings.GetValueOrDefault(ing)?.Cat is { } c ? cats.GetValueOrDefault(c) ?? "Chưa phân nhóm" : "Chưa phân nhóm";
+            var model = new StockLossModel
+            {
+                Month = month, CountVarianceValue = Math.Round(lines.Sum(l => l.Value), 0), CountShortValue = Math.Round(lines.Where(l => l.Value < 0).Sum(l => l.Value), 0),
+                DisposalValue = Math.Round(waste.Sum(w => w.Qty * (w.UnitCost ?? 0m)), 0), StockCountCount = lines.Select(l => l.CountId).Distinct().Count(),
+                ListWarehouse = [.. lines.GroupBy(l => l.WarehouseId).Select(g => new StockLossRowModel
+                {
+                    Name = whs.GetValueOrDefault(g.Key), Value = Math.Round(g.Sum(l => l.Value), 0), Count = g.Select(l => l.CountId).Distinct().Count(),
+                }).OrderBy(r => r.Value)],
+                ListCategory = [.. lines.GroupBy(l => CatOf(l.IngredientId)).Select(g => new StockLossRowModel
+                {
+                    Name = g.Key, Value = Math.Round(g.Sum(l => l.Value), 0), Count = g.Count(),
+                }).OrderBy(r => r.Value)],
+                ListTopItem = [.. lines.GroupBy(l => (l.IngredientId, l.UnitId)).Select(g => new StockLossRowModel
+                {
+                    Group = CatOf(g.Key.IngredientId), Name = ings.GetValueOrDefault(g.Key.IngredientId)?.Name, UnitName = units.GetValueOrDefault(g.Key.UnitId),
+                    Quantity = Math.Round(g.Sum(l => l.VarianceQuantity), 3), Value = Math.Round(g.Sum(l => l.Value), 0), Count = g.Count(),
+                }).OrderBy(r => r.Value).Take(20)],
+                ListDisposal = [.. waste.GroupBy(w => (w.WarehouseId, w.IngredientId, w.UnitId)).Select(g => new StockLossRowModel
+                {
+                    Group = whs.GetValueOrDefault(g.Key.WarehouseId), Name = ings.GetValueOrDefault(g.Key.IngredientId)?.Name, UnitName = units.GetValueOrDefault(g.Key.UnitId),
+                    Quantity = Math.Round(g.Sum(w => w.Qty), 3), Value = Math.Round(g.Sum(w => w.Qty * (w.UnitCost ?? 0m)), 0), Count = g.Count(),
+                }).OrderByDescending(r => r.Value)],
+            };
+            return model;
         }
 
         private static decimal? Rd(decimal? v) => v == null ? null : Math.Round(v.Value, 2);
@@ -218,20 +381,41 @@ namespace AppDelicare.Services.Implement
                 if (best != null) best.IsBest = true;
             }
 
-            // Cảnh báo sơ chế: phiếu trong tháng lệch TB N ngày trước đó > ngưỡng.
-            int avgDays = Math.Max(_rules.Waste.AvgDays, 1);
+            // SCB-4.2 (D-162 d): cảnh báo theo dải – chuẩn đã duyệt ± K × MAD / trung vị ± K × MAD (đủ mẫu) / TB 30 ngày ± ngưỡng (xem WasteStats).
+            int avgDays = Math.Max(_rules.Waste.AvgDays, 1), stdDays = Math.Max(_rules.Waste.StandardDays, 1);
+            var samples = await WasteStats.SamplesAsync(db, from.AddDays(-stdDays), to);
+            var standards = await WasteStats.StandardsAsync(db, chartFrom, to);
             foreach (var o in inMonth.OrderByDescending(o => o.Date))
             {
                 var before = orders.Where(x => x.IngredientId == o.IngredientId && x.Date < o.Date && x.Date >= o.Date.AddDays(-avgDays)).ToList();
+                var orderSups = lines.Where(l => l.OrderId == o.Id).Select(l => l.SupplierId).Distinct().ToList();
+                Guid? single = orderSups.Count == 1 ? orderSups[0] : null;
+                decimal? std = WasteStats.StandardOf(standards, o.IngredientId, single, WasteStandardStatus.Prep, o.Date);
+                var stats = WasteStats.Compute(samples.Where(s => s.IngredientId == o.IngredientId && s.SupplierId == null && s.Stage == WasteStandardStatus.Prep
+                    && s.Date < o.Date && s.Date >= o.Date.AddDays(-stdDays)));
                 decimal? avg = Weighted(before), val = Pct(o.In, o.Out);
-                if (avg == null || val == null || Math.Abs(val.Value - avg.Value) <= delta) continue;
-                var sups = lines.Where(l => l.OrderId == o.Id).Select(l => l.SupplierId is { } s ? supNames.GetValueOrDefault(s) : null).Where(s => s != null).Distinct();
+                var band = WasteStats.Band(std, stats, _rules.Waste, avg);
+                // PROPOSED – BA/PO CONFIRM: chỉ báo hao hụt VƯỢT dải (phía thấp = cân sai / hàng đẹp – không báo để tránh tràn tin).
+                if (band == null || val == null || val.Value <= band.High) continue;
+                var sups = orderSups.Select(s => s is { } id ? supNames.GetValueOrDefault(id) : null).Where(s => s != null).Distinct();
                 model.ListAlert.Add(new WasteAlertModel
                 {
-                    Stage = "PREP", StageName = "Sơ chế", Date = o.Date, IngredientName = names.GetValueOrDefault(o.IngredientId), SupplierName = string.Join(", ", sups),
-                    DocumentNumber = o.Number, DocumentId = o.Id, Value = val, Average = avg,
+                    Stage = WasteStandardStatus.Prep, StageName = "Sơ chế", Date = o.Date, IngredientId = o.IngredientId, IngredientName = names.GetValueOrDefault(o.IngredientId),
+                    SupplierName = string.Join(", ", sups), DocumentNumber = o.Number, DocumentId = o.Id, Value = val, Average = band.Center,
+                    BandLow = band.Low, BandHigh = band.High, Standard = std, Basis = band.Basis,
                     Detail = $"{o.In:0.###} → {o.Out:0.###} kg",
                 });
+            }
+            if (ing is { } chartIng)
+            {
+                decimal? std = WasteStats.StandardOf(standards, chartIng, null, WasteStandardStatus.Prep, model.ToDate);
+                var stats = WasteStats.Compute(samples.Where(s => s.IngredientId == chartIng && s.SupplierId == null && s.Stage == WasteStandardStatus.Prep
+                    && s.Date <= model.ToDate && s.Date > model.ToDate.AddDays(-stdDays)));
+                var band = WasteStats.Band(std, stats, _rules.Waste, Weighted(orders.Where(x => x.IngredientId == chartIng && x.Date <= model.ToDate && x.Date > model.ToDate.AddDays(-avgDays))));
+                model.StandardPercent = std;
+                model.BandLow = band?.Low is { } bl ? Math.Round(bl, 2) : null;
+                model.BandHigh = band?.High is { } bh ? Math.Round(bh, 2) : null;
+                model.BandBasis = band?.Basis;
             }
 
             // Khâu giao A → B: số trên phiếu giao NCC so với số nhận (phiếu nhập trong tháng, có số phiếu giao).
@@ -246,12 +430,21 @@ namespace AppDelicare.Services.Implement
             model.DeliveryShortPercent = declaredSum > 0 ? gr.Where(x => x.Declared > x.ReceivedQuantity).Sum(x => x.Declared - x.ReceivedQuantity) / declaredSum * 100m : null;
             var grSup = await db.Supplier.AsNoTracking().Where(s => gr.Select(x => x.SupplierId).Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name ?? s.Code);
             var grIng = await IngredientNamesAsync(gr.Select(x => x.IngredientId));
-            foreach (var x in gr.Where(x => x.Declared > x.ReceivedQuantity && (x.Declared - x.ReceivedQuantity) / x.Declared * 100m > delta).OrderByDescending(x => x.ReceiptDate))
+            foreach (var x in gr.Where(x => x.Declared > x.ReceivedQuantity).OrderByDescending(x => x.ReceiptDate))
             {
+                decimal v = (x.Declared - x.ReceivedQuantity) / x.Declared * 100m;
+                DateTime day = x.ReceiptDate.Date;
+                decimal? std = WasteStats.StandardOf(standards, x.IngredientId, x.SupplierId, WasteStandardStatus.Delivery, day);
+                var stats = WasteStats.Compute(samples.Where(s => s.IngredientId == x.IngredientId && s.SupplierId == x.SupplierId && s.Stage == WasteStandardStatus.Delivery
+                    && s.Date < day && s.Date >= day.AddDays(-stdDays)));
+                // Chưa chuẩn, chưa đủ mẫu → giữ ngưỡng cố định của SCB-1.5 (giao thiếu > AlertDeltaPct).
+                var band = WasteStats.Band(std, stats, _rules.Waste, null) ?? new WasteStats.BandResult(null, delta, 0m, $"ngưỡng giao thiếu {WasteStats.F(delta)}%");
+                if (v <= band.High) continue;
                 model.ListAlert.Add(new WasteAlertModel
                 {
-                    Stage = "DELIVERY", StageName = "Giao", Date = x.ReceiptDate.Date, IngredientName = grIng.GetValueOrDefault(x.IngredientId), SupplierName = grSup.GetValueOrDefault(x.SupplierId),
-                    DocumentNumber = x.No, DocumentId = x.Id, Value = (x.Declared - x.ReceivedQuantity) / x.Declared * 100m,
+                    Stage = WasteStandardStatus.Delivery, StageName = "Giao", Date = day, IngredientId = x.IngredientId, IngredientName = grIng.GetValueOrDefault(x.IngredientId),
+                    SupplierName = grSup.GetValueOrDefault(x.SupplierId), DocumentNumber = x.No, DocumentId = x.Id, Value = v, Average = band.Center,
+                    BandLow = band.Low, BandHigh = band.High, Standard = std, Basis = band.Basis,
                     Detail = $"phiếu giao {x.Declared:0.###}, cân {x.ReceivedQuantity:0.###}",
                 });
             }

@@ -29,7 +29,39 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
-        /// <summary>Excel: Tổng hợp · So NCC · Cảnh báo · Phiếu sơ chế của tháng.</summary>
+        /// <summary>SCB-4.3: định mức (công thức × suất mẻ) so với thực xuất theo nguyên liệu / món – mặc định 7 ngày, tối đa 31 ngày.</summary>
+        [HttpGet("GetIssueVariance")]
+        [Permission(Screen, PermissionAction.View)]
+        public async Task<IActionResult> GetIssueVariance([FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate)
+        {
+            try
+            {
+                return Ok(await _service.GetIssueVariance(fromDate, toDate));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetIssueVariance: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>SCB-4.3: chênh lệch kiểm kê đã ghi sổ + hủy hàng trong tháng.</summary>
+        [HttpGet("GetStockLoss")]
+        [Permission(Screen, PermissionAction.View)]
+        public async Task<IActionResult> GetStockLoss([FromQuery] DateTime? month)
+        {
+            try
+            {
+                return Ok(await _service.GetStockLoss(month));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetStockLoss: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>Excel: Tổng hợp · So NCC · Cảnh báo · Phiếu sơ chế · Định mức vs thực xuất · Kiểm kê &amp; hủy của tháng.</summary>
         [HttpGet("Export")]
         [Permission(Screen, PermissionAction.Export)]
         public async Task<IActionResult> Export([FromQuery] DateTime? month, [FromQuery] Guid? ingredientId)
