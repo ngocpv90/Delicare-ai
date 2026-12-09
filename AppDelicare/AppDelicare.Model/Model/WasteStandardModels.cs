@@ -59,7 +59,7 @@ namespace AppDelicare.Model.Model
         public decimal? CurrentPercent { get; set; }
     }
 
-    /// <summary>SCB-4.3: định mức (công thức × suất của mẻ) so với thực xuất (xuất kho + cấp từ kho bảo quản − trả lại) theo nguyên liệu / món.</summary>
+    /// <summary>SCB-4.3: định mức (công thức × suất của mẻ) so với thực xuất (xuất kho + cấp từ kho bảo quản − trả lại − thành phẩm dư quy đổi) theo nguyên liệu / món.</summary>
     public sealed class IssueVarianceRowModel
     {
         public Guid IngredientId { get; set; }
@@ -69,6 +69,8 @@ namespace AppDelicare.Model.Model
         public string? UnitName { get; set; }
         public decimal RequiredQuantity { get; set; }
         public decimal ActualQuantity { get; set; }
+        /// <summary>SCB-4.3: thành phẩm dư quy về nguyên liệu (kg chín ÷ hệ số chín) đã trừ khỏi thực xuất.</summary>
+        public decimal LeftoverQuantity { get; set; }
         public decimal? VarianceQuantity { get; set; }
         public decimal? VariancePercent { get; set; }
         /// <summary>Đơn vị công thức khác đơn vị kho → không tính chênh.</summary>

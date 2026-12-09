@@ -261,5 +261,39 @@ namespace AppDelicare.Tests.Purchasing
             wb.Worksheets.Select(w => w.Name).Should().Contain(["Dinh muc vs thuc xuat", "Theo mon", "Kiem ke theo kho", "Kiem ke theo nhom", "Kiem ke mat hang", "Huy hang"]);
             wb.Worksheet("Dinh muc vs thuc xuat").RowsUsed().Count().Should().Be(3);
         }
+        [Fact]
+        public async Task Issue_variance_subtracts_cooked_leftover_converted_by_yield_ratio()
+        {
+            // SCB-4.3 (anh đồng ý 10/12/2026 – PROPOSED): thành phẩm dư 1,4 kg sườn đã nấu, hệ số chín 0,7 → quy về 2 kg sườn, trừ khỏi thực xuất.
+            using var f = new InMemoryApiFactory();
+            f.Clock.FixedNow = Today.AddHours(9);
+            Guid kg = Guid.NewGuid(), wh = Guid.NewGuid(), ks = Guid.NewGuid(), raw = Guid.NewGuid(), cooked = Guid.NewGuid(), dish = Guid.NewGuid(), recipe = Guid.NewGuid(), order = Guid.NewGuid(), batch = Guid.NewGuid(), issue = Guid.NewGuid();
+            await f.SeedAsync(db =>
+            {
+                db.UnitMeasure.Add(new UnitMeasure { Id = kg, Code = "KG-S44", Name = "kg" });
+                db.Warehouse.AddRange(new Warehouse { Id = wh, Code = "K44", Name = "Kho chính 44", WarehouseType = "COLD", Status = "Active" },
+                    new Warehouse { Id = ks, Code = "KS44", Name = "Kho bảo quản 44", WarehouseType = "KITCHEN", Status = "Active" });
+                db.Ingredient.AddRange(new Ingredient { Id = raw, Code = "SUON44", Name = "Sườn 44", BaseUnitId = kg, Status = "Active", StandardWastePercent = 0m, ProcessState = AppDelicare.Services.Implement.IngredientService.ProcessStates.Raw },
+                    new Ingredient { Id = cooked, Code = "SUON44-CHIN", Name = "Sườn 44 (đã nấu)", BaseUnitId = kg, Status = "Active", ProcessState = AppDelicare.Services.Implement.IngredientService.ProcessStates.Cooked, SourceIngredientId = raw });
+                db.Dish.Add(new Dish { Id = dish, Code = "MON44", Name = "Sườn ram 44" });
+                db.Recipe.Add(new Recipe { Id = recipe, DishId = dish, StandardOutputQty = 100m, Status = "Approved" });
+                string snapshot = Newtonsoft.Json.JsonConvert.SerializeObject(new[] { new { IngredientId = raw, Quantity = 10m, UnitId = kg, WastePercent = 0m, ExpectedWasteRate = 0m } });
+                db.ProductionOrder.Add(new ProductionOrder { Id = order, ProductionOrderNumber = "LSX-44", ProductionPlanId = Guid.NewGuid(), DishId = dish, RecipeId = recipe, PlannedQty = 200m, Status = ProductionOrderStatus.Completed, PlannedStartDate = Today.AddDays(-2), RecipeSnapshotJson = snapshot });
+                db.ProductionBatch.Add(new ProductionBatch { Id = batch, ProductionOrderId = order, DishId = dish, RecipeId = recipe, BatchNumber = "ME-44-1", StartDate = Today.AddDays(-2), PlannedQuantity = 200m, Status = ProductionBatchStatus.Packed });
+                db.MaterialIssue.Add(new MaterialIssue { Id = issue, IssueNumber = "XK-44", ProductionOrderId = order, WarehouseId = wh, IssueDate = Today.AddDays(-2), Status = MaterialIssueStatus.Issued, Note = "Xuất cho mẻ ME-44-1" });
+                db.MaterialIssueLine.Add(new MaterialIssueLine { Id = Guid.NewGuid(), MaterialIssueId = issue, IngredientId = raw, Quantity = 23m, UnitId = kg, UomId = kg });
+                db.KitchenYieldLog.Add(new KitchenYieldLog { Id = Guid.NewGuid(), ProductionBatchId = batch, DishId = dish, IngredientId = raw, InputQuantity = 10m, OutputQuantity = 7m, MeasuredAt = Today.AddDays(-2) });
+                db.InventoryTransaction.Add(new InventoryTransaction { Id = Guid.NewGuid(), TransactionType = "RECEIPT", WarehouseId = ks, IngredientId = cooked, UnitId = kg, UomId = kg, QuantityIn = 1.4m, ReferenceType = InventoryReferenceType.KitchenLeftover, ReferenceId = batch, TransactionDate = Today.AddDays(-2) });
+                return Task.CompletedTask;
+            });
+            using var c = f.CreateAuthorizedClient();
+            var iv = (await c.GetResultAsync($"/api/WasteReport/GetIssueVariance?fromDate={Today.AddDays(-7):yyyy-MM-dd}&toDate={Today:yyyy-MM-dd}")).Ok();
+            var row = iv.GetProperty("listIngredient").EnumerateArray().Single(r => r.GetProperty("ingredientId").GetGuid() == raw);
+            row.GetProperty("requiredQuantity").GetDecimal().Should().Be(20m);
+            row.GetProperty("leftoverQuantity").GetDecimal().Should().Be(2m, "1,4 kg chín ÷ 0,7");
+            row.GetProperty("actualQuantity").GetDecimal().Should().Be(21m, "23 xuất − 2 quy đổi");
+            row.GetProperty("variancePercent").GetDecimal().Should().Be(5m);
+            iv.GetProperty("listIngredient").EnumerateArray().Should().NotContain(r => r.GetProperty("ingredientId").GetGuid() == cooked, "mã Đã nấu không thành dòng riêng");
+        }
     }
 }
