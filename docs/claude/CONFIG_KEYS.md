@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **348 khóa** trong 14 section.
+Tổng: **350 khóa** trong 14 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -279,6 +279,8 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:ApprovalBlockOverdueDecision` | bool | – | BE2.3: true = bước đã quá hạn không duyệt / từ chối được nữa (người gửi hủy rồi gửi lại). Mặc định false = chỉ gắn cờ quá hạn. | BE2.3 |
 | `BusinessRules:ApprovalRequireDistinctApprovers` | bool | true | BE2.3: duyệt nhiều cấp – một người không quyết định 2 bước của cùng yêu cầu (quản trị viên được miễn). | BE2.3 |
 | `BusinessRules:ApprovalBlockSelfApproval` | bool | true | MENU-5.3 (D-79 a5, thay D-52 d): true = người gửi (ApprovalRequest.RequestedBy) không thấy / không duyệt được BẤT KỲ cấp nào của yêu cầu mình (hộp duyệt, Decide, bot); quản trị viên được miễn. Hủy yêu cầu của mình vẫn… | MENU-5.3 |
+| `BusinessRules:ApprovalAdminSelfApproveAllowed` | bool | false | ROLE-MULTI-1.2 (D-163 k): quản trị viên có được tự duyệt / tự kết luận QC chứng từ do chính mình lập / nhận không. Production false (chặn cả quản trị viên); appsettings.Development true – khi được phép vẫn ghi log cảnh báo "ADMIN_SELF_APPROVE". | ROLE-MULTI-1 |
+| `BusinessRules:Roles:ConflictPairs` | List<string> | [] | ROLE-MULTI-1.3 (D-163 k): cặp vai trò không nên kiêm theo UserGroup.Code ("OPS-WH+QA"…). Gán vẫn được nhưng phải ghi lý do (AuditChange "RoleConflict"); gán hàng loạt bỏ qua tài khoản sinh cặp mới; màn Tài khoản có bộ lọc "Có cặp xung đột". | ROLE-MULTI-1 |
 | `BusinessRules:PositionDefaultGroups` | Dictionary<string, string> | new(StringComparer.OrdinalIgnoreCase) | HR-ACC-1.6 (D-82 f, g): nhóm quyền gợi ý theo chức danh – mã chức danh (Position.Code) → tên nhóm quyền (UserGroup.Name, vd. "OPS-KIT"; nhiều nhóm cách nhau bằng dấu phẩy). Mặc định rỗng – IT điền (ví dụ ở appsettings… | HR-ACC-1.6 |
 | `BusinessRules:ApprovalFlagPricePct` | decimal | 10m | APR-1.2 (D-81 f): cảnh báo PO khi giá dòng cao hơn lần mua trước cùng NCC ≥ N %. | APR-1.2 |
 | `BusinessRules:SupplierOnTimeMinPct` | decimal | 90m | UI-6.18 C / UI-6.19 (D-99, D-100): NCC "đúng hẹn" khi tỉ lệ phiếu nhập không trễ ngày giao dự kiến của PO ≥ ngưỡng này (90 ngày gần nhất). | UI-6.18 |

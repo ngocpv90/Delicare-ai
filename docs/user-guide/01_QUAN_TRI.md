@@ -120,6 +120,14 @@ Chỉ xem (bỏ Thêm / Sửa tay – dữ liệu do nghiệp vụ ghi): **Sản
 4. **Khóa có hiệu lực ngay** (D-82 h): người đang đăng nhập bị chặn ở thao tác kế tiếp – *Tài khoản đã bị khóa – liên hệ IT* – và về màn đăng nhập.
 5. **Nhân viên nghỉ việc** (NS đổi trạng thái *Nghỉ việc* / *Ngừng*): tài khoản **tự khóa**, liên kết bot bị thu hồi, yêu cầu duyệt người đó đang giữ được **chuyển bậc kế** (COO → CEO), yêu cầu người đó đã gửi thì người duyệt nhận tin báo. Không cần IT xác nhận. Job **Khóa tài khoản nhân viên đã nghỉ** (00:30 hằng ngày) khóa nốt trường hợp đổi trạng thái ngoài màn (nhập Excel…) và báo FIN-IT. Nhân viên **quay lại làm** → yêu cầu **Mở lại tài khoản** cho IT duyệt.
 
+### 4.2b Kiêm nhiệm nhiều vai trò – Vai trò chính, cặp xung đột (ROLE-MULTI-1, D-163 k, l)
+1. **Đổi nhóm quyền** (Thao tác ▾ trên dòng tài khoản): chọn từ 2 nhóm trở lên → hiện ô **Vai trò chính**. Vai trò chính quyết định **trang đầu** khi đăng nhập (Tổng quan điều hành / Hôm nay ở bếp / Việc của tôi – theo riêng quyền của vai trò chính). **Quyền vẫn là hợp mọi nhóm** – kiêm nhiệm thấy đủ màn của cả hai vai trò.
+2. **Cặp vai trò xung đột** (cấu hình `BusinessRules:Roles:ConflictPairs` – mặc định: Thủ kho + QA, Thu mua + Phụ trách thu mua, Kinh doanh + Trưởng KD, Hợp đồng + Trưởng KD, Bếp + Giám đốc vận hành, Nhân sự + IT): khi lưu, hệ thống báo *Cặp vai trò xung đột: …* và hỏi **Lý do kiêm nhiệm** → bấm **Vẫn gán**. Lý do được ghi vào **Nhật ký** (`adm-audit`, hành động "RoleConflict"). Lưu lại cùng bộ nhóm sau đó không hỏi lại.
+3. **Thêm nhóm hàng loạt**: tài khoản nào sẽ sinh cặp xung đột mới thì **bị bỏ qua** và liệt kê tên – gán riêng tài khoản đó để ghi lý do. Các tài khoản khác vẫn lưu.
+4. Danh sách **Tài khoản** có chip **Có cặp xung đột · n** để lọc; cột Nhóm quyền hiện nhãn *Kiêm nhiệm xung đột* (rê chuột xem cặp nào).
+5. **Tách nhiệm luôn áp dụng dù kiêm nhiệm:** người gửi yêu cầu không tự duyệt; người lập phiếu nhận hàng không tự kết luận QC phiếu đó (*Bạn đã lập phiếu nhận này – kết luận chất lượng phải do QA khác thực hiện*). Bản chạy thật **chặn cả quản trị viên** (`BusinessRules:ApprovalAdminSelfApproveAllowed = false`); bản thử nghiệm cho quản trị viên tự duyệt nhưng vẫn ghi nhật ký.
+6. Tài khoản thử kiêm nhiệm: `uat.kit-plan` (Bếp + Kế hoạch), `uat.wh-scm` (Thủ kho + Thu mua), `uat.acc-hr` (Kế toán + Nhân sự), `uat.ceo-coo` (Giám đốc + Giám đốc vận hành).
+
 ### 4.3 Xem quyền hiệu lực của một tài khoản – `adm-user`
 Bấm nút hình khiên (**Quyền hiệu lực của tài khoản**) trên dòng → bảng cây menu × 7 quyền (Truy cập, Thêm, Sửa, Xóa, In, Xuất, Nhập), cộng dồn mọi nhóm của tài khoản. Tài khoản quản trị: "có mọi quyền".
 
