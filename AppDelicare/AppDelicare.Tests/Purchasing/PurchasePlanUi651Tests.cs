@@ -304,13 +304,14 @@ namespace AppDelicare.Tests.Purchasing
         // ---------------------------------------------------------------- (e)
 
         [Fact]
-        public async Task Send_without_channel_waits_for_manual_send_and_log_channel_sends()
+        public async Task Send_job_only_reminds_and_log_channel_is_simulated_not_sent()
         {
+            // KD-1.6 (D-165 l, o): job 15:00 thành nhắc gửi; kênh LOG = "Giả lập gửi", không ghi Đã gửi NCC.
             var (f, w) = await SetupAsync(substitute: false);
             using var _ = f;
             await RunJobAsync(f);
             var first = await AsSystemAsync(f, sp => sp.GetRequiredService<IPurchasePlanService>().SendDueAsync());
-            (first.Sent, first.Failed).Should().Be((0, 1));
+            (first.Reminded, first.Simulated).Should().Be((1, 0));
             (await f.QueryAsync(db => db.PurchaseOrder.SingleAsync())).Status.Should().Be(PurchaseOrderStatus.Approved, "không kênh → giữ Chờ gửi NCC");
 
             await f.SeedAsync(async db =>
@@ -320,8 +321,8 @@ namespace AppDelicare.Tests.Purchasing
                 s.Email = "ncc-test@example.invalid";
             });
             var second = await AsSystemAsync(f, sp => sp.GetRequiredService<IPurchasePlanService>().SendDueAsync());
-            second.Sent.Should().Be(1);
-            (await f.QueryAsync(db => db.PurchaseOrder.SingleAsync())).Status.Should().Be(PurchaseOrderStatus.Sent);
+            (second.Reminded, second.Simulated).Should().Be((1, 1));
+            (await f.QueryAsync(db => db.PurchaseOrder.SingleAsync())).Status.Should().Be(PurchaseOrderStatus.Approved, "giả lập gửi không phải đã gửi – Mua hàng sao chép gửi + ghi đã gửi");
             (await f.QueryAsync(db => db.IntegrationLog.CountAsync(l => l.OperationCode == "PO_SEND_SUPPLIER" && l.LogStatus == "Succeeded"))).Should().Be(1);
         }
 

@@ -85,9 +85,11 @@ namespace AppDelicare.Tests.Purchasing
             (await _factory.QueryAsync(db => db.PurchaseRequest.AsNoTracking().SingleAsync(p => p.Id == pr))).Status.Should().Be("Converted", "hết dòng chờ chọn NCC");
 
             var poA = pos.Single(p => p.SupplierId == a).Id;
-            var sent = (await Post(c, "/api/PurchaseOrder/SendMany", new { listId = new[] { poA } })).Ok();
+            // KD-1.6: "Ghi đã gửi tất cả" sau khi Mua hàng sao chép tin gửi tay – mỗi đơn ghi dấu gửi (kênh Zalo) + chuyển Đã gửi NCC.
+            var sent = (await Post(c, "/api/PurchaseOrder/SendMany", new { listId = new[] { poA }, channel = "ZALO" })).Ok();
             sent.GetInt32().Should().Be(1);
             (await _factory.QueryAsync(db => db.PurchaseOrder.AsNoTracking().SingleAsync(p => p.Id == poA))).Status.Should().Be("Sent");
+            (await _factory.QueryAsync(db => db.IntegrationLog.AsNoTracking().CountAsync(l => l.OperationCode == "PO_SENT_MANUAL" && l.CorrelationId == poA.ToString("N") && l.IdempotencyKey!.Contains(":ZALO:")))).Should().Be(1);
         }
     }
 }
