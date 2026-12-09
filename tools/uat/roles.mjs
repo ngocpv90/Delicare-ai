@@ -30,3 +30,11 @@ export const ROLES = [
 
 /** Khách lẻ (D-146 f) – tài khoản RETAIL-2, không gắn nhân viên. */
 export const RETAIL = { user: 'uat.khachle', name: '[UAT] Khách lẻ thử', phone: '0899000020', address: '[UAT] Số 1 phố Thử Nghiệm, P. Dịch Vọng, Q. Cầu Giấy, Hà Nội' };
+
+/** ROLE-MULTI-1.5 (D-163 l): 4 tài khoản KIÊM NHIỆM (2 nhóm, có Vai trò chính) – chỉ tài khoản, không gắn nhân viên, không quản trị. */
+export const MULTI = [
+  { user: 'uat.kit-plan', groups: ['OPS-KIT', 'OPS-PLAN'], primary: 'OPS-KIT', note: 'Bếp kiêm Kế hoạch' },
+  { user: 'uat.wh-scm', groups: ['OPS-WH', 'OPS-SCM'], primary: 'OPS-WH', note: 'Thủ kho kiêm Thu mua' },
+  { user: 'uat.acc-hr', groups: ['FIN-ACC', 'FIN-HR'], primary: 'FIN-ACC', note: 'Kế toán kiêm Nhân sự' },
+  { user: 'uat.ceo-coo', groups: ['CEO', 'COO'], primary: 'CEO', note: 'Giám đốc kiêm Giám đốc vận hành' },
+];
