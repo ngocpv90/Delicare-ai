@@ -48,5 +48,6 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AppDelicare.Model.Model.PurchaseOrderSendTextModel>> GetSendText(Guid id);
         public Task<IResult<PurchaseOrderDetailModel>> MarkSent(AppDelicare.Model.Request.Custom.PurchaseOrderMarkSentRequest request);
         public Task<IResult<PurchaseOrderDetailModel>> MarkSupplierConfirmed(PurchaseActionRequest request);
+        public Task<IResult<PurchaseOrderDetailModel>> DecreaseLine(AppDelicare.Model.Request.Custom.PurchaseOrderLineDecreaseRequest request);
     }
 }

@@ -325,6 +325,25 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>KD-1.7 s5: giảm số lượng dòng đơn mua đã gửi NCC (chưa nhận hàng), lý do bắt buộc, không duyệt. Quyền Sửa.</summary>
+        [HttpPost("DecreaseLine")]
+        public async Task<IActionResult> DecreaseLine([FromForm] AppDelicare.Model.Request.Custom.PurchaseOrderLineDecreaseRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.DecreaseLine(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " DecreaseLine: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>KD-1.6: ghi "NCC đã xác nhận" đơn đã gửi. Quyền Sửa.</summary>
         [HttpPost("MarkSupplierConfirmed")]
         public async Task<IActionResult> MarkSupplierConfirmed([FromForm] PurchaseActionRequest request)

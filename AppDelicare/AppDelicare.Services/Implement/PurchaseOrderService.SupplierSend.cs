@@ -125,6 +125,52 @@ namespace AppDelicare.Services.Implement
             }
         }
 
+        /// <summary>
+        /// KD-1.7 s5 (D-165 bổ sung 2): giảm số lượng một dòng đơn mua đã gửi NCC (chưa nhận hàng) khi khách giảm – báo NCC trước giờ chốt 20:00.
+        /// Lý do bắt buộc, không qua duyệt (giảm không tăng chi), AuditChange tự ghi; cột sẵn có (Quantity / LineAmount / TotalAmount).
+        /// </summary>
+        public async Task<IResult<PurchaseOrderDetailModel>> DecreaseLine(PurchaseOrderLineDecreaseRequest request)
+        {
+            string? reason = request.Reason?.Trim();
+            if (string.IsNullOrEmpty(reason) || reason.Length < 3)
+            {
+                return Result<PurchaseOrderDetailModel>.Fail(ConstantHelper.Message.CancelReasonRequired);
+            }
+            using var tran = await _unitOfWork.OpenTransaction();
+            try
+            {
+                var db = _unitOfWork.DbContext;
+                var line = await db.PurchaseOrderLine.FirstOrDefaultAsync(l => l.Id == request.Id && !l.IsDeleted);
+                var po = line == null ? null : await db.PurchaseOrder.FirstOrDefaultAsync(o => o.Id == line.PurchaseOrderId && !o.IsDeleted);
+                string? error = line == null || po == null ? ConstantHelper.Message.RecordNotFoundMessage
+                    : po.Status != PurchaseOrderStatus.Sent ? string.Format(ConstantHelper.Message.PurchaseDecreaseInvalidStatus, po.PurchaseOrderNumber ?? po.PONo, PurchaseOrderStatus.Label(po.Status))
+                    : (await ReceiptsAsync(po.Id)).Count != 0 ? string.Format(ConstantHelper.Message.PurchaseDecreaseHasReceipt, po.PurchaseOrderNumber ?? po.PONo)
+                    : request.Quantity < 0 || request.Quantity >= line.Quantity ? string.Format(ConstantHelper.Message.PurchaseDecreaseQuantity, PurchasingRules.Money(line.Quantity))
+                    : null;
+                if (error != null)
+                {
+                    _unitOfWork.RollbackTransaction();
+                    return Result<PurchaseOrderDetailModel>.Fail(error);
+                }
+                decimal old = line!.Quantity;
+                string ingredient = await db.Ingredient.AsNoTracking().Where(i => i.Id == line.IngredientId).Select(i => i.Name).FirstOrDefaultAsync() ?? string.Empty;
+                line.Quantity = request.Quantity;
+                line.LineAmount = Math.Round(request.Quantity * line.UnitPrice, 0);
+                line.Amount = line.LineAmount;
+                po!.TotalAmount = await db.PurchaseOrderLine.Where(l => l.PurchaseOrderId == po.Id && !l.IsDeleted && l.Id != line.Id).SumAsync(l => l.LineAmount) + line.LineAmount;
+                po.Note = PurchasingRules.AppendNote(po.Note, $"Giảm {ingredient} {PurchasingRules.Money(old)} → {PurchasingRules.Money(request.Quantity)} (báo NCC): {reason}");
+                await db.SaveChangesAsync(ConstantHelper.TypeSave.Update);
+                _unitOfWork.CommitTransaction();
+                return Result<PurchaseOrderDetailModel>.Success((await DetailAsync(po.Id))!, string.Format(ConstantHelper.Message.PurchaseDecreaseDone, ingredient, PurchasingRules.Money(old), PurchasingRules.Money(request.Quantity), po.PurchaseOrderNumber ?? po.PONo));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " DecreaseLine: ", ex.ToString()));
+                _unitOfWork.RollbackTransaction();
+                throw;
+            }
+        }
+
         /// <summary>Gắn trạng thái gửi / xác nhận vào chi tiết PO (gọi trong DetailAsync).</summary>
         private async Task FillSendStateAsync(PurchaseOrderDetailModel detail)
         {
