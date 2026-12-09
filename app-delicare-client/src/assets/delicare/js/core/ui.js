@@ -860,7 +860,8 @@
   //    bảng số / ma trận (≥ 4 cột số, tiêu đề 2 tầng, .matrix) = cuộn trong khung + cột đầu ghim. Cột có class dt-minor ẩn ở < 1200.
   //    Bảng nhập liệu (ô nhập trong dòng) = thẻ nhãn: ô. Bảng không muốn thành thẻ: class no-card.
   // 2) Ô thao tác trên dòng có ≥ 2 nút → gom vào ⋯ ở < 1200 (menu nổi, chạm ngoài để đóng). Nút chỉ có biểu tượng mang chữ từ title / data-*.
-  // 3) Phần đầu trang (.heading-actions): ≥ 2 nút phụ → điện thoại giữ nút chính, nút phụ vào ⋯ (D-80 d).
+  // 3) Phần đầu trang (.heading-actions): mọi cỡ màn hiện TỐI ĐA 3 nút (nút chính luôn hiện, rồi nút phụ theo thứ tự), còn lại vào ⋯ ngoài cùng bên phải
+  //    (anh chốt 10/12/2026); điện thoại: ≥ 2 nút phụ → chỉ giữ nút chính, mọi nút phụ vào ⋯ (D-80 d).
   // 4) Thanh lọc (.toolbar của UI.table, .c360-filter của D.filterBar): ≥ 2 ô lọc → điện thoại thành nút "Lọc (n)" mở tấm trượt đáy.
   // 5) Hàng tab cuộn ngang (CSS) + tab đang chọn tự cuộn vào giữa.
   const RESP_MATRIX = '.mw-table, .fw-table, .pp2-tbl, #sfBody table';
@@ -928,11 +929,42 @@
     const items = [...td.children].filter(e => e.matches('button, a.btn, a[data-act], .btn') && !e.matches('.acts-more'));
     if (items.length >= 2) foldInto(td, items, 'row-fold');
   }
+  const HEAD_MAX = 3;
+  const isBtn = e => e.matches('button, a.btn, .btn') && !e.matches('.acts-more, .hdr-proxy, .help-q');
+  const shown = e => !e.hidden && !e.classList.contains('hide') && e.style.display !== 'none';
+  // Chạy lại được: nút do module chèn muộn (Xuất Excel, nút theo quyền…) → lần quét sau xếp lại; chữ ký = số nút ngoài + trong menu.
   function respHead(h) {
-    const all = [...h.children].filter(e => e.matches('button, a.btn, .btn'));
-    const sec = all.filter(b => !b.matches('.primary, .orange, .btn-primary'));
-    if (sec.length < 2) return; // chưa đủ – nút thêm sau (Xuất Excel nạp muộn) thì lần quét sau gom
-    h.dataset.rc = '1'; foldInto(h, sec, 'hdr-fold');
+    const menu = h.querySelector(':scope > .acts-menu');
+    const out = [...h.children].filter(isBtn), inMenu = menu ? [...menu.children].filter(isBtn) : [];
+    const sig = out.length + '|' + inMenu.length + '|' + out.concat(inMenu).filter(shown).length;
+    if (h.dataset.rc === sig) return;
+    const all = out.concat(inMenu), vis = all.filter(shown);
+    const prim = vis.filter(b => b.matches('.primary, .orange, .btn-primary')), sec = vis.filter(b => !prim.includes(b));
+    const keep = sec.slice(0, Math.max(0, HEAD_MAX - prim.length)), over = sec.slice(keep.length);
+    if (sec.length < 2 && !over.length) {
+      // không cần ⋯: trả nút về hàng, bỏ ⋯ nếu có
+      if (menu) { inMenu.forEach(b => h.insertBefore(b, menu)); menu.remove(); }
+      h.querySelector(':scope > .acts-more')?.remove(); h.classList.remove('acts-fold', 'hdr-fold', 'hdr-over');
+      h.dataset.rc = out.length + inMenu.length + '|0|' + vis.length; return;
+    }
+    let more = h.querySelector(':scope > .acts-more'), m = menu;
+    if (!m) { m = document.createElement('div'); m.className = 'acts-menu'; m.setAttribute('role', 'menu'); }
+    if (!more) { more = document.createElement('button'); more.type = 'button'; more.className = 'btn more acts-more'; more.setAttribute('aria-label', 'Thao tác khác'); more.setAttribute('aria-haspopup', 'menu'); more.textContent = '⋯'; }
+    m.querySelectorAll(':scope > .hdr-proxy').forEach(p => p.remove());
+    // hàng: nút ẩn + nút chính + nút phụ được giữ (thứ tự gốc) → ⋯ → menu
+    all.filter(b => !over.includes(b)).forEach(b => { h.appendChild(b); b.classList.toggle('hdr-keep', keep.includes(b)); });
+    [...h.childNodes].forEach(n => { if (n.nodeType === 3 && !n.textContent.trim()) n.remove(); });
+    h.append(more, m);
+    // điện thoại: nút phụ được giữ cũng vào ⋯ → bản sao bấm hộ nút gốc (giữ nguyên trình xử lý của module)
+    keep.forEach(b => {
+      const p = document.createElement('button'); p.type = 'button'; p.className = 'btn hdr-proxy'; p.innerHTML = b.innerHTML;
+      if (!p.textContent.trim()) p.insertAdjacentHTML('beforeend', `<span class="acts-lb">${esc(btnName(b))}</span>`);
+      p.disabled = !!b.disabled; p.onclick = () => b.click(); m.appendChild(p);
+    });
+    over.forEach(b => { b.classList.remove('hdr-keep'); if (!b.textContent.trim()) { const n = btnName(b); if (n && !b.querySelector('.acts-lb')) b.insertAdjacentHTML('beforeend', `<span class="acts-lb">${esc(n)}</span>`); } m.appendChild(b); });
+    h.classList.add('acts-fold', 'hdr-fold'); h.classList.toggle('hdr-over', over.length > 0);
+    const o2 = [...h.children].filter(isBtn), i2 = [...m.children].filter(isBtn);
+    h.dataset.rc = o2.length + '|' + i2.length + '|' + o2.concat(i2).filter(shown).length;
   }
   const FILTER_CTL = 'select, input[type=date], input[type=month], input[type=week], input[type=time], input[type=number], input[type=datetime-local]';
   function respFilter(bar) {
@@ -956,7 +988,7 @@
   function respScan() {
     document.querySelectorAll('#content table:not([data-rc]), .modal-content table:not([data-rc]), .drawer table:not([data-rc])').forEach(respTable);
     document.querySelectorAll('td.actions:not([data-rc]), td.dt-act:not([data-rc])').forEach(respActs);
-    document.querySelectorAll('.heading-actions:not([data-rc])').forEach(respHead);
+    document.querySelectorAll('.heading-actions').forEach(respHead);
     document.querySelectorAll('.toolbar:not([data-rc]), .c360-filter:not([data-rc])').forEach(respFilter);
     document.querySelectorAll('.tabs, .c360-tabs, .ac-tabs, .apr-tabs, .mc-tabs, .rp-tabs').forEach(tb => {
       const a = tb.querySelector('.active, .on, [aria-selected="true"]'); if (!a || tb._rcOn === a || tb.scrollWidth <= tb.clientWidth + 2) return;
