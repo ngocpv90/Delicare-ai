@@ -366,6 +366,10 @@
             public static readonly string PurchaseMarkSentDone = "Đã ghi gửi đơn {0} cho {1} qua {2}";
             public static readonly string PurchaseMarkSentInvalid = "Đơn {0} đang ở trạng thái {1} – chỉ ghi gửi được đơn Đã duyệt / Đã gửi NCC";
             public static readonly string PurchaseSupplierConfirmedDone = "Đã ghi nhà cung cấp xác nhận đơn {0}";
+            public static readonly string PurchaseDecreaseInvalidStatus = "Đơn {0} đang ở trạng thái {1} – chỉ giảm dòng của đơn Đã gửi NCC (đơn chưa gửi sửa trực tiếp / lập lại)";
+            public static readonly string PurchaseDecreaseHasReceipt = "Đơn {0} đã có phiếu nhập – không giảm dòng được nữa";
+            public static readonly string PurchaseDecreaseQuantity = "Số mới phải từ 0 tới nhỏ hơn số đang đặt ({0})";
+            public static readonly string PurchaseDecreaseDone = "Đã giảm {0} {1} → {2} trên đơn {3} – báo NCC trước giờ chốt";
             public static readonly string PurchaseSupplierConfirmInvalid = "Đơn {0} chưa gửi nhà cung cấp – ghi đã gửi trước khi ghi xác nhận";
             public static readonly string ShelfLifeRequired = "Nguyên liệu quản lý hạn dùng phải có số ngày hạn dùng lớn hơn 0";
             public static readonly string ConversionFactorPositive = "Hệ số quy đổi phải lớn hơn 0";

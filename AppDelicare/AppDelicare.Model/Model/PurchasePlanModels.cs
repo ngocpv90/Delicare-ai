@@ -199,6 +199,8 @@ namespace AppDelicare.Model.Model
         public int Sent { get; set; }
         public List<string> ListRequestNumber { get; set; } = [];
         public List<string> ListMessage { get; set; } = [];
+        public List<AppDelicare.Model.Request.Custom.PurchasePlanLateModel> ListLate { get; set; } = [];
+        public List<AppDelicare.Model.Request.Custom.PurchasePlanDecreaseModel> ListDecrease { get; set; } = [];
         public string Summary => $"Lập {Created} · cập nhật {Updated} đề nghị · tự duyệt {AutoApproved} · gửi duyệt {Submitted} · {PurchaseOrders} đơn mua · nhắc gửi NCC {Sent}";
     }
 }
@@ -227,6 +229,37 @@ namespace AppDelicare.Model.Request.Custom
         public DateTime? NeedDate { get; set; }
         public Guid? OrganizationUnitId { get; set; }
         public string? Note { get; set; }
+        /// <summary>KD-1.7 s4 (chỉ job): ngày cần sớm nhất được lập đề nghị – ngày trước đó quá giờ chốt NCC, phần thiếu ghi vào ListLate.</summary>
+        public DateTime? MinNeedDate { get; set; }
+        /// <summary>KD-1.7 s5 (chỉ job 19:30): tính đề xuất giảm dòng đơn mua đã gửi.</summary>
+        public bool SuggestDecrease { get; set; }
+    }
+
+    /// <summary>KD-1.7 s4: nguyên liệu thiếu của ngày đã quá giờ chốt đặt NCC (không lập đề nghị) – thẻ việc Bếp trưởng + Mua hàng.</summary>
+    public class PurchasePlanLateModel
+    {
+        public DateTime Date { get; set; }
+        public Guid IngredientId { get; set; }
+        public string? IngredientName { get; set; }
+        public decimal Quantity { get; set; }
+        public string? UnitName { get; set; }
+    }
+
+    /// <summary>KD-1.7 s5: dòng đơn mua đã gửi đang dư so với nhu cầu tính lại – đề xuất báo NCC giảm trước giờ chốt.</summary>
+    public class PurchasePlanDecreaseModel
+    {
+        public Guid PurchaseOrderId { get; set; }
+        public Guid PurchaseOrderLineId { get; set; }
+        public string? PurchaseOrderNumber { get; set; }
+        public string? SupplierName { get; set; }
+        public DateTime DeliveryDate { get; set; }
+        public string? IngredientName { get; set; }
+        public decimal OrderedQuantity { get; set; }
+        /// <summary>Số đề xuất giảm (đơn vị dòng đơn mua).</summary>
+        public decimal DecreaseQuantity { get; set; }
+        public decimal NewQuantity { get; set; }
+        public string? UnitName { get; set; }
+        public decimal Pct { get; set; }
     }
 
     /// <summary>Người mua giữ 100% chuẩn (SharePct = 0) / đổi tỷ lệ thay thế cho một ngày cần.</summary>

@@ -14,6 +14,8 @@ namespace AppDelicare.Model.Request.Custom
         public Guid? OrganizationUnitId { get; set; }
         [MaxLength(1000)]
         public string? Note { get; set; }
+        /// <summary>KD-1.7 s4: job 20:30 – không lập / sửa đề nghị mua (đã qua giờ chốt đặt NCC của ngày sản xuất); đề nghị Nháp cũ giữ nguyên.</summary>
+        public bool NoPurchaseRequest { get; set; }
     }
 
     /// <summary>T14: xem kết quả tính nhu cầu đã lưu của 1 ngày sản xuất (+ chi nhánh).</summary>

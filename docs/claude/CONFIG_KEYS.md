@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **345 khóa** trong 14 section.
+Tổng: **348 khóa** trong 14 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -167,7 +167,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Waste:FewSamplesPerMonth` | int | 3 | D-162 c: dưới số phiếu / tháng này → cảnh báo "ít mẫu" khi so NCC. | D-162 |
 | `BusinessRules:Menu:WeeklyLockTime` | string | "Friday 17:00" | D-162 h: "&lt;thứ&gt; HH:mm" – khóa thực đơn tuần sau (mặc định Thứ 6 17:00); trống = không khóa. | D-162 |
 | `BusinessRules:Menu:WeeklyLockEnabled` | bool | – | Tắt (mặc định) = không khóa / không nhắc – chạy như trước D-162. | D-162 |
-| `BusinessRules:Order:WeeklyLockTime` | string | "Friday 20:00" | KD-1.4 (D-165 i): "&lt;thứ&gt; HH:mm" – mốc chốt lịch tuần sau (nhãn "Đã chốt tuần", mốc lập đơn mua tuần SCB-3.2); **không khóa sửa** – sửa vẫn theo giờ chốt từng ngày; trống = không có mốc. Job `OrderWeekClose` (Jobs:OrderWeekClose, giờ nên trùng mốc) ghi nhận một lần / tuần. | D-165 |
+| `BusinessRules:Order:WeeklyLockTime` | string | "Friday 20:00" | KD-1.4 (D-165 i): "&lt;thứ&gt; HH:mm" – chốt lịch tuần sau (mặc định Thứ 6 20:00; mốc lập đơn mua tuần). Chỉ ghi nhận + nhãn, KHÔNG khóa sửa (sửa vẫn theo giờ chốt từng ngày). Trống = không có mốc. | D-165 |
 | `BusinessRules:OrderCutoffHourPreviousDay` | int | 20 | – | – |
 | `BusinessRules:OrderLockJobTime` | string | "20:00" | – | – |
 | `BusinessRules:MrpJobTime` | string | "20:30" | – | – |
@@ -274,7 +274,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:ApprovalMilestone:Enabled` | bool | true | Tắt = hạn theo giờ như trước FIX-E2E-1.2, không tự Hết hạn. | – |
 | `BusinessRules:ApprovalMilestone:Types` | Dictionary<string, string> | new(StringComparer.OrdinalIgnoreCase) | – | – |
 | `BusinessRules:ApprovalMilestone:CookStartTime` | string | "05:00" | Giờ bếp bắt đầu nấu ngày ăn (HH:mm) – mốc của đơn sửa sau chốt / lệch suất / kế hoạch SX. | – |
-| `BusinessRules:ApprovalMilestone:SupplierSendTime` | string | "15:00" | Giờ gửi đơn cho NCC (HH:mm, cùng PurchasePlan:SendTime) – mốc đề nghị mua = giờ này, trước ngày cần ngày. | – |
+| `BusinessRules:ApprovalMilestone:SupplierSendTime` | string | "20:00" | KD-1.7 s3: giờ chốt đặt NCC (HH:mm, mặc định 20:00) – mốc duyệt đề nghị mua / đơn mua = giờ này, trước ngày cần / ngày giao ngày. | – |
 | `BusinessRules:ApprovalMilestone:SupplierLeadDays` | int | 1 | – | – |
 | `BusinessRules:ApprovalMilestone:CheckMinutes` | int | 60 | Chu kỳ job quét hết hạn (phút) – AppDelicare.Job. | – |
 | `BusinessRules:ApprovalMilestone:RetailExpire` | bool | true | Đơn khách lẻ Mới quá ngày nhận mà chưa xác nhận → Hết hạn (D-163 b, #41). | D-163 |
@@ -413,14 +413,17 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | Khóa | Kiểu | Mặc định | Ý nghĩa | Task |
 |---|---|---|---|---|
 | `PurchasePlan:Enabled` | bool | true | Tắt cả job lập đề nghị tự động (màn vẫn xem được, bấm tay vẫn chạy). | – |
-| `PurchasePlan:RunTimes` | string[] | [] | Giờ job lập / cập nhật đề nghị mua cho phần đến hạn đặt (lần 1 = job PurchasePlan, lần 2 = job PurchasePlanEvening – trước MrpJob 20:30). | – |
-| `PurchasePlan:SendTime` | string | "15:00" | Giờ tự gửi đơn mua đã duyệt cho NCC (đơn duyệt sau giờ này gửi ngay khi duyệt). | – |
-| `PurchasePlan:AutoSend` | bool | true | Tự gửi đơn mua cho NCC qua kênh tích hợp (false = chỉ đánh dấu chờ gửi tay). | – |
+| `PurchasePlan:RunTimes` | string[] | [] | Giờ job lập / cập nhật đề nghị mua cho phần đến hạn đặt (lần 1 = job PurchasePlan 14:00, lần 2 = job PurchasePlanEvening 20:15 – từ ngày kia trở đi, lần 3 = job PurchasePlanSupplement 19:30 – bổ sung trước giờ chốt NC… | – |
+| `PurchasePlan:SendTime` | string | "15:00" | Giờ nhắc gửi đơn mua đã duyệt cho NCC (KD-1.6: Mua hàng sao chép tin + ghi đã gửi; đơn duyệt sau giờ này nhắc ngay khi duyệt). | – |
+| `PurchasePlan:AutoSend` | bool | true | Gọi kênh tích hợp gửi NCC khi nhắc (KD-1.6: kênh LOG chỉ "giả lập gửi", không ghi Đã gửi NCC; false = chỉ nhắc). | – |
 | `PurchasePlan:SubstituteMinSavingPct` | decimal | 5m | Thay thế rẻ hơn (giá trên 1 kg dùng được) ít nhất % này mới dùng; chênh ít hơn giữ nguyên liệu chuẩn. | – |
 | `PurchasePlan:TolerancePct` | decimal | 10m | Đề nghị do hệ thống lập: số lượng ≤ nhu cầu tính × (1 + % này) mới coi là đúng định mức. | – |
 | `PurchasePlan:SplitMaxCorrectionPct` | decimal | 15m | Chia NCC: tỷ lệ lần này = mục tiêu + (mục tiêu − lũy kế tháng), chặn trong ± số điểm này. | – |
 | `PurchasePlan:SupplierConfirmHours` | int | 12 | Đơn đã gửi mà NCC chưa xác nhận trước giờ giao ít hơn số giờ này → bot báo Mua hàng. | – |
 | `PurchasePlan:AutoSubmit` | bool | true | Tự gửi duyệt đề nghị do job lập (false = để Nháp cho người mua gửi). | – |
+| `PurchasePlan:SupplierCutoffTime` | string | "20:00" | KD-1.7 (D-165 bổ sung 2): giờ chốt đặt NCC ngày trước ngày giao (HH:mm) – sau giờ này không lập đề nghị gửi NCC cho ngày mai (job 20:15, MRP 20:30). | D-165 |
+| `PurchasePlan:DecreaseNotifyPct` | decimal | 10m | KD-1.7 s5: dòng đơn mua đã gửi dư ≥ % này so với nhu cầu tính lại → thẻ việc "báo NCC giảm trước 20:00"; dưới ngưỡng giữ nguyên. | – |
+| `Jobs:PurchasePlanSupplement:Enabled` | bool | true | KD-1.7 s2: job 19:30 (giờ = `PurchasePlan:RunTimes[2]`) – bổ sung trước giờ chốt NCC 20:00, nhắc gửi bổ sung, đề xuất giảm dòng đơn mua đã gửi. | KD-1.7 |
 
 ## ReferenceLists
 

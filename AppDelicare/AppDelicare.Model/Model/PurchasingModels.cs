@@ -360,6 +360,16 @@ namespace AppDelicare.Model.Request.Custom
         public string? Channel { get; set; }
     }
 
+    /// <summary>KD-1.7 s5: giảm số lượng dòng đơn mua đã gửi NCC (form) – số mới &lt; số đang đặt, lý do bắt buộc.</summary>
+    public class PurchaseOrderLineDecreaseRequest
+    {
+        [System.ComponentModel.DataAnnotations.Required]
+        public Guid Id { get; set; }
+        public decimal Quantity { get; set; }
+        [System.ComponentModel.DataAnnotations.MaxLength(500)]
+        public string? Reason { get; set; }
+    }
+
     /// <summary>KD-1.6 (D-165 l, o): ghi "đã gửi NCC" sau khi Mua hàng sao chép tin / PDF gửi tay (form).</summary>
     public class PurchaseOrderMarkSentRequest
     {

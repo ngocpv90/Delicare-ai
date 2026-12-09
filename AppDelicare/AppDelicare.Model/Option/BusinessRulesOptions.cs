@@ -445,8 +445,8 @@ namespace AppDelicare.Model.Option
         public Dictionary<string, string> Types { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>Giờ bếp bắt đầu nấu ngày ăn (HH:mm) – mốc của đơn sửa sau chốt / lệch suất / kế hoạch SX.</summary>
         public string CookStartTime { get; set; } = "05:00";
-        /// <summary>Giờ gửi đơn cho NCC (HH:mm, cùng PurchasePlan:SendTime) – mốc đề nghị mua = giờ này, trước ngày cần <see cref="SupplierLeadDays"/> ngày.</summary>
-        public string SupplierSendTime { get; set; } = "15:00";
+        /// <summary>KD-1.7 s3: giờ chốt đặt NCC (HH:mm, mặc định 20:00) – mốc duyệt đề nghị mua / đơn mua = giờ này, trước ngày cần / ngày giao <see cref="SupplierLeadDays"/> ngày.</summary>
+        public string SupplierSendTime { get; set; } = "20:00";
         public int SupplierLeadDays { get; set; } = 1;
         /// <summary>Chu kỳ job quét hết hạn (phút) – AppDelicare.Job.</summary>
         public int CheckMinutes { get; set; } = 60;
