@@ -145,6 +145,7 @@ namespace AppDelicare.WebApi.Security
             ["UserRole"] = "adm-permission",
             ["Vehicle"] = "log-vehicle",
             ["Warehouse"] = "scm-warehouse",
+            ["WasteStandard"] = "dash-waste",
         };
     }
 }

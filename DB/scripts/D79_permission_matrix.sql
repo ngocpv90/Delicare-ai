@@ -39,6 +39,7 @@ INSERT INTO @Allow VALUES
     (N'CEO', N'#/wf-inbox?type=crm-contract', 1, 0, 1, 0, 0, 0, 0),
     (N'CEO', N'#/wf-inbox?type=crm-price-policy', 1, 0, 1, 0, 0, 0, 0),
     (N'CEO', N'#/wf-inbox?type=scm-po-director', 1, 0, 1, 0, 0, 0, 0),
+    (N'CEO', N'#/wf-inbox?type=dash-waste-std', 1, 0, 1, 0, 0, 0, 0),
     (N'CEO', N'#/wf-inbox?type=kb-sop', 1, 0, 1, 0, 0, 0, 0),
     (N'CEO', N'#/dash-exec', 1, 0, 0, 0, 1, 1, 0),
     (N'CEO', N'#/kpi-daily', 1, 0, 0, 0, 1, 1, 0),
@@ -309,6 +310,7 @@ INSERT INTO @Allow VALUES
     (N'COO', N'#/wf-inbox?type=crm-recon-reopen', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=acc-period-unlock', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=scm-disposal', 1, 0, 1, 0, 0, 0, 0),
+    (N'COO', N'#/wf-inbox?type=dash-waste-std', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=ai-agent-cmd', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox?type=kb-sop', 1, 0, 1, 0, 0, 0, 0),
     (N'COO', N'#/dash-exec', 1, 0, 0, 0, 1, 1, 0),
@@ -493,7 +495,7 @@ INSERT INTO @Allow VALUES
     (N'OPS-PLAN', N'#/knowledge?folder=80-hdsd', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/wf-inbox?type=ai-agent-cmd', 1, 0, 1, 0, 0, 0, 0),
-    (N'OPS-SCM', N'#/dash-waste', 1, 0, 0, 0, 1, 1, 0),
+    (N'OPS-SCM', N'#/dash-waste', 1, 1, 0, 0, 1, 1, 0),
     (N'OPS-SCM', N'#/ai-tasks', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
@@ -531,10 +533,10 @@ INSERT INTO @Allow VALUES
     (N'OPS-WH', N'#/wf-inbox?type=ai-agent-cmd', 1, 0, 1, 0, 0, 0, 0),
     (N'OPS-WH', N'#/wf-inbox?type=kb-sop', 1, 0, 1, 0, 0, 0, 0),
     (N'OPS-WH', N'#/dash-waste', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/ai-tasks', 1, 1, 1, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/ai-ban-tin-kho', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/scm-po', 1, 0, 0, 0, 0, 0, 0);
+    (N'OPS-WH', N'#/ai-tasks', 1, 1, 1, 0, 0, 0, 0);
 INSERT INTO @Allow VALUES
+    (N'OPS-WH', N'#/ai-ban-tin-kho', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-WH', N'#/scm-po', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/scm-supplier', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/scm-ingredient', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
@@ -594,7 +596,7 @@ INSERT INTO @Allow VALUES
     (N'OPS-SCM-HEAD', N'#/dash-exec', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/kpi-daily', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/kpi-monthly', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM-HEAD', N'#/dash-waste', 1, 0, 0, 0, 1, 1, 0),
+    (N'OPS-SCM-HEAD', N'#/dash-waste', 1, 1, 0, 0, 1, 1, 0),
     (N'OPS-SCM-HEAD', N'#/ai-tasks', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
@@ -1032,10 +1034,10 @@ INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/log-packing-result', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-delivery-order', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-route', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/log-loading', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/log-execution', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/log-gps', 1, 0, 0, 0, 0, 0, 0);
+    (N'FIN-IT', N'#/log-loading', 1, 0, 0, 0, 0, 0, 0);
 INSERT INTO @Allow VALUES
+    (N'FIN-IT', N'#/log-execution', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/log-gps', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-pod', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-container-return', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-return-inspection', 1, 0, 0, 0, 0, 0, 0),

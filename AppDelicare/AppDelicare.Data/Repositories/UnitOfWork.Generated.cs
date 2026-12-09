@@ -274,5 +274,7 @@ namespace AppDelicare.Data.Repositories
         public IVehicleRepository VehicleRepository => _VehicleRepository ??= new VehicleRepository(this);
         private IWarehouseRepository? _WarehouseRepository;
         public IWarehouseRepository WarehouseRepository => _WarehouseRepository ??= new WarehouseRepository(this);
+        private IWasteStandardRepository? _WasteStandardRepository;
+        public IWasteStandardRepository WasteStandardRepository => _WasteStandardRepository ??= new WasteStandardRepository(this);
     }
 }
