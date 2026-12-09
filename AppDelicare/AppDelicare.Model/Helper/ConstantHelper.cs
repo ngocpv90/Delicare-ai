@@ -361,7 +361,12 @@
             public static readonly string PurchaseAutoPoNeedPick = "; {0} dòng cần chọn nhà cung cấp";
             public static readonly string PurchaseAutoPoFailed = "Đề nghị đã duyệt nhưng chưa tự lập được đơn mua ({0}) – vào Đơn mua hàng › Chọn nhà cung cấp hoặc bấm Lập PO";
             public static readonly string PurchasePickCreated = "Đã lập {0} đơn mua: {1}";
-            public static readonly string PurchaseSendDone = "Đã gửi {0} / {1} đơn mua cho nhà cung cấp";
+            public static readonly string PurchaseSendDone = "Đã ghi gửi {0} / {1} đơn mua cho nhà cung cấp";
+            public static readonly string PurchaseSendChannelInvalid = "Kênh gửi nhà cung cấp không hợp lệ (Zalo, Điện thoại, Email, Khác)";
+            public static readonly string PurchaseMarkSentDone = "Đã ghi gửi đơn {0} cho {1} qua {2}";
+            public static readonly string PurchaseMarkSentInvalid = "Đơn {0} đang ở trạng thái {1} – chỉ ghi gửi được đơn Đã duyệt / Đã gửi NCC";
+            public static readonly string PurchaseSupplierConfirmedDone = "Đã ghi nhà cung cấp xác nhận đơn {0}";
+            public static readonly string PurchaseSupplierConfirmInvalid = "Đơn {0} chưa gửi nhà cung cấp – ghi đã gửi trước khi ghi xác nhận";
             public static readonly string ShelfLifeRequired = "Nguyên liệu quản lý hạn dùng phải có số ngày hạn dùng lớn hơn 0";
             public static readonly string ConversionFactorPositive = "Hệ số quy đổi phải lớn hơn 0";
             public static readonly string ConversionSameUnit = "Đơn vị nguồn và đích phải khác nhau";

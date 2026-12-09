@@ -199,7 +199,7 @@ namespace AppDelicare.Model.Model
         public int Sent { get; set; }
         public List<string> ListRequestNumber { get; set; } = [];
         public List<string> ListMessage { get; set; } = [];
-        public string Summary => $"Lập {Created} · cập nhật {Updated} đề nghị · tự duyệt {AutoApproved} · gửi duyệt {Submitted} · {PurchaseOrders} đơn mua · gửi NCC {Sent}";
+        public string Summary => $"Lập {Created} · cập nhật {Updated} đề nghị · tự duyệt {AutoApproved} · gửi duyệt {Submitted} · {PurchaseOrders} đơn mua · nhắc gửi NCC {Sent}";
     }
 }
 

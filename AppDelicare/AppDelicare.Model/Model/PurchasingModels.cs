@@ -98,6 +98,15 @@ namespace AppDelicare.Model.Model
         public decimal VatAmount { get; set; }
         /// <summary>Tổng tiền gồm VAT = SubtotalAmount + VatAmount.</summary>
         public decimal TotalAmountInclVat { get; set; }
+        /// <summary>KD-1.6 (GAP-PUR-13): lần ghi "đã gửi NCC" gần nhất (giờ, kênh, người) – IntegrationLog PO_SENT_MANUAL.</summary>
+        public DateTime? SentAt { get; set; }
+        public string? SentChannel { get; set; }
+        public string? SentChannelName { get; set; }
+        public string? SentByName { get; set; }
+        /// <summary>KD-1.6: NCC đã xác nhận đơn (giờ, người ghi) – IntegrationLog PO_SUPPLIER_CONFIRMED.</summary>
+        public DateTime? SupplierConfirmedAt { get; set; }
+        public string? SupplierConfirmedByName { get; set; }
+        public string? SupplierEmail { get; set; }
         public List<string> AllowedActions { get; set; } = [];
         public List<PurchaseOrderLineDetailModel> ListLine { get; set; } = [];
         public List<GoodsReceiptBriefModel> ListGoodsReceipt { get; set; } = [];
@@ -347,11 +356,44 @@ namespace AppDelicare.Model.Request.Custom
     public class PurchaseOrderSendManyRequest
     {
         public List<Guid> ListId { get; set; } = [];
+        /// <summary>KD-1.6 (D-165 l): kênh đã gửi (ZALO / PHONE / EMAIL / OTHER) – mặc định ZALO.</summary>
+        public string? Channel { get; set; }
+    }
+
+    /// <summary>KD-1.6 (D-165 l, o): ghi "đã gửi NCC" sau khi Mua hàng sao chép tin / PDF gửi tay (form).</summary>
+    public class PurchaseOrderMarkSentRequest
+    {
+        [System.ComponentModel.DataAnnotations.Required]
+        public Guid Id { get; set; }
+        /// <summary>ZALO / PHONE / EMAIL / OTHER – mặc định ZALO.</summary>
+        public string? Channel { get; set; }
+        [System.ComponentModel.DataAnnotations.MaxLength(1000)]
+        public string? Note { get; set; }
     }
 }
 
 namespace AppDelicare.Model.Model
 {
+    /// <summary>KD-1.6 (D-165 l): tin gửi NCC soạn sẵn (sao chép dán Zalo / email) + liên hệ NCC + trạng thái gửi / xác nhận.</summary>
+    public class PurchaseOrderSendTextModel
+    {
+        public Guid Id { get; set; }
+        public string? PurchaseOrderNumber { get; set; }
+        public string? Status { get; set; }
+        public string? StatusName { get; set; }
+        public Guid SupplierId { get; set; }
+        public string? SupplierName { get; set; }
+        public string? SupplierPhone { get; set; }
+        public string? SupplierEmail { get; set; }
+        public DateTime? ExpectedDeliveryDate { get; set; }
+        public decimal TotalAmount { get; set; }
+        public string Text { get; set; } = string.Empty;
+        public DateTime? SentAt { get; set; }
+        public string? SentChannelName { get; set; }
+        public string? SentByName { get; set; }
+        public DateTime? SupplierConfirmedAt { get; set; }
+    }
+
     /// <summary>UI-6.18 D (D-99): màn Đơn mua hàng – Chọn nhà cung cấp + Chờ gửi.</summary>
     public class SupplierPickBoardRequest
     {

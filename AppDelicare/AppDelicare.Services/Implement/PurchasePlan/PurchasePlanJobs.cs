@@ -43,18 +43,18 @@ namespace AppDelicare.Services.Implement.PurchasePlan
         }
     }
 
-    /// <summary>UI-6.51 (D-137 d): giờ gửi NCC (mặc định 15:00) – gửi đơn mua Đã duyệt của kế hoạch mua; lỗi / không kênh → chờ gửi tay + bot; đơn sắp giao chưa nhận → nhắc gọi NCC.</summary>
+    /// <summary>UI-6.51 (D-137 d) → KD-1.6 (D-165 l): giờ gửi NCC (mặc định 15:00) – nhắc Mua hàng gửi đơn mua Đã duyệt (sao chép tin + ghi đã gửi), kênh LOG chỉ giả lập; đơn sắp giao NCC chưa xác nhận → nhắc gọi NCC.</summary>
     public sealed class PurchasePlanSendJob(IPurchasePlanService service, IOptions<PurchasePlanOptions> plan) : IScheduledJob
     {
         public string Code => "PurchasePlanSend";
-        public string Name => "Gửi đơn mua cho NCC";
-        public string Description => "Gửi phiếu đặt hàng (PDF có QR) của đơn mua đã duyệt do kế hoạch mua lập qua email / Zalo của NCC; chưa cấu hình kênh hoặc lỗi → giữ “Chờ gửi NCC” và báo Mua hàng; đơn đã gửi sắp tới giờ giao chưa nhận hàng → nhắc gọi NCC xác nhận.";
+        public string Name => "Nhắc gửi đơn mua cho NCC";
+        public string Description => "Nhắc Mua hàng gửi đơn mua đã duyệt do kế hoạch mua lập: mở đơn → sao chép tin (kèm PDF) dán Zalo / email của NCC → ghi đã gửi; kênh tự động thử (LOG) chỉ giả lập, không ghi đã gửi; đơn đã gửi sắp tới giờ giao mà NCC chưa xác nhận → nhắc gọi NCC.";
         public string DefaultAt => plan.Value.SendTime;
 
         public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)
         {
-            var (sent, failed, unconfirmed) = await service.SendDueAsync();
-            return new JobOutcome(JobRunStatus.Succeeded, sent, now.Date, $"Đã gửi {sent} đơn · chờ gửi tay {failed} · nhắc xác nhận {unconfirmed}");
+            var (reminded, simulated, unconfirmed) = await service.SendDueAsync();
+            return new JobOutcome(JobRunStatus.Succeeded, reminded, now.Date, $"Nhắc gửi {reminded} đơn (giả lập {simulated}) · nhắc xác nhận {unconfirmed}");
         }
     }
 }

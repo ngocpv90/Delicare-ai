@@ -611,8 +611,9 @@ namespace AppDelicare.Services.Implement
                 .Where(r => r.PurchaseOrderId == id && !r.IsDeleted && r.Status != GoodsReceiptStatus.Cancelled).ToListAsync();
 
         /// <summary>T15 (spec 7.3 send): Đã duyệt → Đã gửi NCC (gửi file in Đơn đặt hàng; gửi qua email / Zalo để sau Pilot).</summary>
+        /// <remarks>KD-1.6: giữ API cũ cho tương thích – ghi đã gửi kênh "Khác" (giao diện dùng MarkSent kèm kênh).</remarks>
         public Task<IResult<PurchaseOrderDetailModel>> Send(PurchaseActionRequest request)
-            => ChangeStatus(request.Id, [PurchaseOrderStatus.Approved], PurchaseOrderStatus.Sent, "gửi PO cho NCC", request.Note, null);
+            => MarkSent(new AppDelicare.Model.Request.Custom.PurchaseOrderMarkSentRequest { Id = request.Id, Channel = "OTHER", Note = request.Note });
 
         /// <summary>T15 (spec 7.3 cancel): Nháp / Đã duyệt / Đã gửi NCC, chưa có phiếu nhập; lý do bắt buộc. PO đang chờ duyệt → người duyệt từ chối trước.</summary>
         public Task<IResult<PurchaseOrderDetailModel>> Cancel(PurchaseCancelRequest request)
@@ -761,7 +762,7 @@ namespace AppDelicare.Services.Implement
             var detail = new PurchaseOrderDetailModel
             {
                 PurchaseOrder = po, StatusName = PurchaseOrderStatus.Label(po.Status),
-                SupplierCode = supplier?.Code, SupplierName = supplier?.Name, SupplierAddress = supplier?.Address, SupplierPhone = supplier?.ContactPhone ?? supplier?.Phone,
+                SupplierCode = supplier?.Code, SupplierName = supplier?.Name, SupplierAddress = supplier?.Address, SupplierPhone = supplier?.ContactPhone ?? supplier?.Phone, SupplierEmail = supplier?.Email,
                 PurchaseRequestNumber = po.PurchaseRequestId is { } prId
                     ? await db.PurchaseRequest.AsNoTracking().Where(p => p.Id == prId).Select(p => p.RequestNumber ?? p.RequestNo).FirstOrDefaultAsync()
                     : null,
@@ -804,6 +805,7 @@ namespace AppDelicare.Services.Implement
                 detail.ListWarning.Add(string.Format(ConstantHelper.Message.PurchaseOrderDirectorRequired, PurchasingRules.Money(po.TotalAmount ?? 0m),
                     PurchasingRules.Money(_rules.PurchaseOrderDirectorApprovalAmount)));
             }
+            await FillSendStateAsync(detail);
             bool hasReceipt = receipts.Any(r => r.Status != GoodsReceiptStatus.Cancelled);
             switch (po.Status)
             {
@@ -815,11 +817,12 @@ namespace AppDelicare.Services.Implement
                     detail.AllowedActions.AddRange(["approve", "reject"]);
                     break;
                 case PurchaseOrderStatus.Approved:
-                    detail.AllowedActions.AddRange(["send", "receive"]);
+                    detail.AllowedActions.AddRange(["copySend", "receive"]); // KD-1.6: gửi kiểu sao chép (không còn nút chỉ đổi trạng thái)
                     if (!hasReceipt) detail.AllowedActions.Add("cancel");
                     break;
                 case PurchaseOrderStatus.Sent:
-                    detail.AllowedActions.Add("receive");
+                    detail.AllowedActions.AddRange(["receive", "copySend"]);
+                    if (detail.SupplierConfirmedAt == null) detail.AllowedActions.Add("confirmSupplier");
                     if (!hasReceipt) detail.AllowedActions.Add("cancel");
                     break;
                 case PurchaseOrderStatus.PartiallyReceived:

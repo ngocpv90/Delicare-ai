@@ -17,7 +17,7 @@ namespace AppDelicare.Services.Implement
     /// <item>SALES – có Sửa "Đơn hàng theo ngày": việc của KHÁCH MÌNH PHỤ TRÁCH (Customer.UserAssignId) lấy từ <see cref="IOrderService.GetDay"/>
     /// (cùng hàm với cột Cần chú ý – không hai cách tính), đề xuất bot khách chờ duyệt, kết quả sửa sau chốt, Thứ 6 khách chưa có số tuần sau.</item>
     /// <item>SALES_HEAD – có quyền duyệt đơn (Phê duyệt › Đơn hàng): yêu cầu sửa sau chốt / lệch số chờ mình duyệt.</item>
-    /// <item>PURCHASE – có Sửa "Đơn mua": đơn đã duyệt chờ gửi NCC, đơn đã gửi sắp tới giờ giao (gọi NCC xác nhận – chưa có cột xác nhận, GAP-PUR-13).</item>
+    /// <item>PURCHASE – có Sửa "Đơn mua": đơn đã duyệt chờ gửi NCC, đơn đã gửi sắp tới giờ giao NCC chưa xác nhận (KD-1.6: dấu xác nhận ở IntegrationLog – GAP-PUR-13).</item>
     /// <item>WAREHOUSE – có Xem "Tồn kho": cảnh báo dưới tồn tối thiểu (chỉ xem – D-164 i) + việc Kho hôm nay theo quyền từng màn (KHO-2.2 – <see cref="IWarehouseTodayService.GetTasksAsync"/>).</item>
     /// </list>
     /// </summary>
@@ -362,13 +362,14 @@ namespace AppDelicare.Services.Implement
                              where !o.IsDeleted && (o.Status == PurchaseOrderStatus.Approved
                                  || (o.Status == PurchaseOrderStatus.Sent && (o.ExpectedDeliveryDate ?? o.ExpectedDate) >= today && (o.ExpectedDeliveryDate ?? o.ExpectedDate) < horizon))
                              select new { o.Id, No = o.PurchaseOrderNumber ?? o.PONo, o.Status, Due = o.ExpectedDeliveryDate ?? o.ExpectedDate, Supplier = s != null ? s.Name : null }).ToListAsync();
-            foreach (var o in pos.OrderBy(o => o.Due))
+            var sendState = await PurchaseOrderSendLog.StateAsync(db, pos.Where(o => o.Status == PurchaseOrderStatus.Sent).Select(o => o.Id).ToList());
+            foreach (var o in pos.Where(o => !(sendState.TryGetValue(o.Id, out var st) && st.ConfirmedAt != null)).OrderBy(o => o.Due))
             {
                 bool toSend = o.Status == PurchaseOrderStatus.Approved;
                 var t = New(SourcePurchase, toSend ? "PO_TO_SEND" : "PO_SUPPLIER_CONFIRM",
                     toSend ? $"Gửi đơn {o.No} cho {o.Supplier}" : $"Gọi {o.Supplier} xác nhận đơn {o.No} (giao {o.Due:dd/MM})", toSend ? MyTaskUrgency.High : MyTaskUrgency.Normal);
                 t.DueAt = o.Due; t.ObjectType = "PURCHASE_ORDER"; t.ObjectId = o.Id; t.ObjectNo = o.No;
-                t.ActionCode = toSend ? "SEND" : "OPEN"; t.ActionLabel = toSend ? "Gửi NCC" : "Xem đơn"; t.Link = "#/scm-po-detail?id=" + o.Id; t.CanAct = true;
+                t.ActionCode = toSend ? "SEND" : "CONFIRM"; t.ActionLabel = toSend ? "Sao chép & gửi" : "NCC xác nhận"; t.Link = "#/scm-po-detail?id=" + o.Id; t.CanAct = true;
                 board.ListTask.Add(t);
             }
         }

@@ -212,14 +212,14 @@ namespace AppDelicare.Services.Implement
                 string.Join(", ", result.ListPurchaseOrder.Select(p => $"{p.PurchaseOrderNumber} ({p.SupplierName} – {p.StatusName})"))));
         }
 
-        /// <summary>Gửi nhiều PO Đã duyệt cho NCC một lần (mỗi PO dùng luồng Send hiện có).</summary>
+        /// <summary>Ghi đã gửi nhiều PO Đã duyệt một lần (KD-1.6: mỗi PO qua MarkSent – Mua hàng đã sao chép tin gửi NCC).</summary>
         public async Task<IResult<int>> SendMany(PurchaseOrderSendManyRequest request)
         {
             int ok = 0;
             var errors = new List<string>();
             foreach (var id in (request.ListId ?? []).Distinct())
             {
-                var r = await Send(new PurchaseActionRequest { Id = id });
+                var r = await MarkSent(new PurchaseOrderMarkSentRequest { Id = id, Channel = request.Channel, Note = "Ghi gửi nhiều đơn" });
                 if (r.ResponseCode == 200) ok++; else errors.Add(r.ResponseMessage ?? string.Empty);
             }
             return new Result<int> { ResponseCode = 200, Data = ok, ResponseMessage = string.Format(ConstantHelper.Message.PurchaseSendDone, ok, (request.ListId ?? []).Distinct().Count()) + (errors.Count > 0 ? " – " + string.Join("; ", errors.Distinct().Take(3)) : string.Empty) };
