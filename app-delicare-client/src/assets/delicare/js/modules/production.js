@@ -1,6 +1,16 @@
 /* P2/P5 – Kế hoạch sản xuất, Lệnh SX, Bảng điều độ mẻ (ngày × ca × dây chuyền), Giá thành */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
+  /** SCB-2.3 / D-163 c (#5): Bắt đầu nấu – máy chủ báo "Mẻ chưa xuất đủ nguyên liệu …" → hỏi lý do (bắt buộc) rồi gửi lại kèm Note (ghi nhật ký). Dùng chung: trang mẻ, Mẻ nấu 1 chạm. */
+  APP.batchStart = (id, tables, done, demo) => {
+    const go = note => Store.act('ProductionBatch/Start', { form: note ? { Id: id, Note: note } : { Id: id }, tables, demo, quiet: !note }).then(r => {
+      if (r.ok) return done && done(r);
+      const msg = r.message || (r.res && r.res.responseMessage) || '';
+      if (!note && /^Mẻ chưa xuất đủ nguyên liệu/.test(msg)) return UI.confirm(esc(msg), why => go(why), { title: 'Bắt đầu nấu khi chưa xuất đủ', input: 'Lý do (vd. kho đang soạn, dùng hàng kho bảo quản)', required: true, ok: 'Vẫn bắt đầu nấu' });
+      if (!note) UI.toast(esc(msg || 'Không bắt đầu nấu được'), 'err');
+    });
+    go(null);
+  };
   const BFLOW = ['Planned', 'Cooking', 'QCPending', 'Passed', 'Packed'];
   const poOf = b => Store.get('ProductionOrder', b.ProductionOrderId) || {};
   const planOf = p => Store.get('ProductionPlan', p.ProductionPlanId) || {};
@@ -131,7 +141,7 @@
         // Chế độ API: action nghiệp vụ ProductionBatch/* (backend kiểm tra nhiệt độ lõi, lưu mẫu, sản lượng và tự ghi các bảng liên quan).
         const PT = ['ProductionBatche', 'ProductionOrder', 'ProductionPlan', 'TemperatureLog', 'ProductionOutput', 'MealWasteRecord', 'PackingOrder', 'FoodSafetyChecklistResult'];
         const call = (action, form, demo) => Store.act('ProductionBatch/' + action, { form: Object.assign({ Id: id }, form), tables: PT, demo });
-        if (a === 'cook') call('Start', null, () => { Store.update('ProductionBatche', id, { Status: 'Cooking', StartDate: U.iso(new Date()) }); if (po.Status === 'Released') Store.update('ProductionOrder', po.Id, { Status: 'InProgress' }); }).then(r => { if (r.ok) fin('Mẻ bắt đầu nấu'); });
+        if (a === 'cook') APP.batchStart(id, PT, () => fin('Mẻ bắt đầu nấu'), () => { Store.update('ProductionBatche', id, { Status: 'Cooking', StartDate: U.iso(new Date()) }); if (po.Status === 'Released') Store.update('ProductionOrder', po.Id, { Status: 'InProgress' }); });
         if (a === 'waste') wasteModal({ batchId: id }, () => { close(); APP.refresh(); });
         // UG-1 C-07: mẻ Chờ QC chưa có sản lượng (vd. kết thúc từ bot bản cũ) → ghi sản lượng để cho Đạt / đóng gói được.
         if (a === 'output') UI.modal({ title: 'Ghi sản lượng mẻ', size: 'sm', body: `<div class="field"><label>Số suất thực tế <span class="req">*</span></label><input type="number" min="0" class="input" id="oq" value="${b.ActualQuantity || b.PlannedQuantity || ''}"></div><div class="field mt"><label>Số suất hỏng / loại</label><input type="number" min="0" class="input" id="orj" value="0"></div>`, foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="oOk">Ghi sản lượng</button>',

@@ -180,11 +180,11 @@
     body.querySelectorAll('[data-bbt]').forEach(b => b.onclick = () => { st.tab = b.dataset.bbt; draw(el, f); });
     body.querySelectorAll('[data-done]').forEach(b => b.onclick = () => doneBox(el, f, byId(b.dataset.done)));
     body.querySelectorAll('[data-waste]').forEach(b => b.onclick = () => wasteBox(el, f, byId(b.dataset.waste)));
-    body.querySelectorAll('[data-start]').forEach(b => b.onclick = () => Store.act('ProductionBatch/Start', { form: { Id: b.dataset.start }, tables: ['ProductionBatche', 'ProductionOrder'] }).then(r => { if (r.ok) { UI.toast('Đã bắt đầu nấu', 'ok'); load(el, f); } }));
+    body.querySelectorAll('[data-start]').forEach(b => b.onclick = () => APP.batchStart(b.dataset.start, ['ProductionBatche', 'ProductionOrder'], () => { UI.toast('Đã bắt đầu nấu', 'ok'); load(el, f); }));
     body.querySelectorAll('[data-sample]').forEach(b => b.onclick = () => UI.confirm('Xác nhận đã lưu mẫu món này trong ca? (hồ sơ ATTP)', () => Store.act('ProductionBatch/RecordSampleRetained', { form: { Id: b.dataset.sample, ActualValue: 'Đã lưu mẫu' }, tables: ['FoodSafetyChecklistResult'] }).then(r => { if (r.ok) { UI.toast('Đã ghi lưu mẫu', 'ok'); load(el, f); } }), { ok: 'Đã lưu mẫu' }));
     body.querySelectorAll('[data-qa]').forEach(b => b.onclick = () => { const [a, id] = b.dataset.qa.split(':'); if (APP.prodBatch) APP.prodBatch.act(a, id, null); setTimeout(() => load(el, f), 1500); });
     const all = body.querySelector('#bbStartAll');
-    if (all) all.onclick = () => { const ids = inShift().filter(b => b.lateStart).map(b => b.id); Store.act('ProductionBatch/StartMany', { json: { listId: ids }, tables: ['ProductionBatche', 'ProductionOrder'] }).then(r => { if (!r.ok) return; UI.toast(esc((r.res && r.res.responseMessage) || 'Đã bắt đầu'), 'ok'); load(el, f); }); };
+    if (all) all.onclick = () => { const ids = inShift().filter(b => b.lateStart).map(b => b.id); const many = (list, note) => Store.act('ProductionBatch/StartMany', { json: { listId: list, note: note || null }, tables: ['ProductionBatche', 'ProductionOrder'] }).then(r => { if (!r.ok) return; UI.toast(esc((r.res && r.res.responseMessage) || 'Đã bắt đầu'), 'ok'); load(el, f); const short = ((r.data && r.data.listFailed) || []).filter(x => /chưa xuất đủ nguyên liệu/.test(x.message || '')); if (!note && short.length) UI.confirm(short.map(x => esc(x.message)).join('<br>'), why => many(short.map(x => x.id), why), { title: 'Bắt đầu nấu khi chưa xuất đủ', input: 'Lý do (vd. kho đang soạn, dùng hàng kho bảo quản)', required: true, ok: 'Vẫn bắt đầu nấu' }); }); many(ids); };
   }
 
   const base = APP.SCREENS['prod-batch'];
