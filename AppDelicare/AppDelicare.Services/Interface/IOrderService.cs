@@ -53,6 +53,12 @@ namespace AppDelicare.Services.Interface
         /// <summary>UI-6.6 (D-85): tổng quan tuần mọi khách / điểm giao, xác nhận nhiều điểm, lấy số dự báo, tải nhiều phiếu.</summary>
         public Task<IResult<AppDelicare.Model.Model.OrderWeekOverviewModel>> GetWeekOverview(AppDelicare.Model.Model.OrderWeekOverviewRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekConfirmResultModel>> ConfirmWeekPoints(AppDelicare.Model.Model.OrderWeekConfirmRequest request);
+        /// <summary>DKT-1.2: gửi khách bảng tuần (Zalo / phiếu), ghi đã gửi.</summary>
+        public Task<IResult<AppDelicare.Model.Model.OrderWeekSendResultModel>> SendWeek(AppDelicare.Model.Model.OrderWeekSendRequest request);
+        /// <summary>DKT-1.2: bot khách "ĐỒNG Ý" / "SỬA T3 3000" cho tuần đã gửi; null = không phải lệnh tuần.</summary>
+        public Task<string?> ReplyWeek(Guid customerId, Guid customerUserId, string text);
+        /// <summary>DKT-1.3: chốt tuần – tự xác nhận điểm đã gửi khách mà khách chưa trả lời.</summary>
+        public Task<AppDelicare.Model.Model.OrderWeekAutoConfirmModel> AutoConfirmWeek(DateTime monday);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekModel>> FillWeekFromForecast(AppDelicare.Model.Request.Custom.OrderWeekRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSlipBatchResultModel>> ImportWeekSlips(DateTime? weekStart, IReadOnlyList<(string Name, System.IO.Stream File)> files);
         /// <summary>UI-6.15 (D-96): đơn hàng theo ngày + thêm đơn phát sinh.</summary>

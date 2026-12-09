@@ -546,6 +546,25 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>DKT-1.2 (D-169 d): gửi khách bảng tuần có sẵn số (Zalo nếu khách đã liên kết, không thì ghi gửi + tải phiếu). JSON body (danh sách điểm). Quyền Sửa.</summary>
+        [HttpPost("SendWeek")]
+        public async Task<IActionResult> SendWeek([FromBody] AppDelicare.Model.Model.OrderWeekSendRequest request)
+        {
+            try
+            {
+                if (null == request || request.CustomerId == Guid.Empty)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.SendWeek(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SendWeek: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>UI-6.6: xác nhận nhiều điểm một lần (đơn Nháp / khách gửi của tuần, trước giờ chốt). JSON body. Quyền Sửa.</summary>
         [HttpPost("ConfirmWeekPoints")]
         public async Task<IActionResult> ConfirmWeekPoints([FromBody] AppDelicare.Model.Model.OrderWeekConfirmRequest request)

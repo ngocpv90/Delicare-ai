@@ -71,6 +71,37 @@ namespace AppDelicare.Model.Model
     }
 
     /// <summary>UI-6.6: xác nhận nhiều điểm một lần – đơn Nháp / Đã gửi của tuần (chưa quá giờ chốt) → Đã xác nhận.</summary>
+    /// <summary>DKT-1.2 (D-169 d): gửi khách bảng tuần (1 khách, một / nhiều điểm giao – trống = mọi điểm). Kênh: tự chọn ZALO khi khách đã liên kết, không thì EXCEL (phiếu) / PHONE / EMAIL.</summary>
+    public class OrderWeekSendRequest
+    {
+        public DateTime? WeekStart { get; set; }
+        public Guid CustomerId { get; set; }
+        public List<Guid>? ListDeliveryLocationId { get; set; }
+        public string? Channel { get; set; }
+    }
+
+    /// <summary>DKT-1.3: kết quả hệ thống tự xác nhận lúc chốt tuần – danh sách điểm theo KD phụ trách (Guid.Empty = khách chưa có NV phụ trách).</summary>
+    public class OrderWeekAutoConfirmModel
+    {
+        public DateTime WeekStart { get; set; }
+        public int Points { get; set; }
+        public int Orders { get; set; }
+        public Dictionary<Guid, List<string>> ByOwner { get; set; } = [];
+    }
+
+    public class OrderWeekSendResultModel
+    {
+        public DateTime WeekStart { get; set; }
+        public string Channel { get; set; } = "EXCEL";
+        public int Points { get; set; }
+        public int Created { get; set; }
+        public int Submitted { get; set; }
+        public int ZaloMessages { get; set; }
+        public List<string> ListPoint { get; set; } = [];
+        public List<string> ListWarning { get; set; } = [];
+        public List<string> ListError { get; set; } = [];
+    }
+
     public class OrderWeekConfirmRequest
     {
         public DateTime? WeekStart { get; set; }

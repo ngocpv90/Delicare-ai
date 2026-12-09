@@ -429,6 +429,16 @@
             public static readonly string OrderWeekNothingToCopy = "Tuần trước không có số suất để chép";
             public static readonly string OrderWeekNothingToConfirm = "Không có điểm giao nào có đơn Nháp / khách gửi chờ xác nhận (còn trước giờ chốt) trong tuần";
             public static readonly string OrderWeekPointsConfirmed = "Đã xác nhận {0} đơn của {1} điểm giao (lỗi {2})";
+            public static readonly string OrderWeekSendNoPoint = "Khách không có điểm giao đang hoạt động trong hợp đồng hiệu lực của tuần";
+            public static readonly string OrderWeekSendEmpty = "{0}: chưa có số gợi ý / số đăng ký để gửi – nhập số trước";
+            public static readonly string OrderWeekSentZalo = "Đã gửi khách qua Zalo {0} điểm giao (tuần {1}) – chờ khách đồng ý / sửa số";
+            public static readonly string OrderWeekSentManual = "Đã ghi gửi khách {0} điểm giao (tuần {1}) – tải phiếu điền sẵn gửi khách";
+            public static readonly string OrderWeekReplyAgreed = "Cảm ơn quý khách! DELI-CARE đã xác nhận số suất tuần {0} ({1} ngày).";
+            public static readonly string OrderWeekReplyLate = "{0} ngày đã quá giờ chốt (20:00 hôm trước) giữ số đã chốt.";
+            public static readonly string OrderWeekReplyPickPoint = "Quý khách có nhiều điểm giao – ghi mã điểm: SỬA <mã điểm> T3 3000, T7 0. Điểm: {0}";
+            public static readonly string OrderWeekReplyEditHelp = "Ghi ngày và số suất: SỬA T3 3000, T7 0 (T2…T7, CN).";
+            public static readonly string OrderWeekReplyEdited = "DELI-CARE đã ghi số quý khách sửa: {0}. Nhân viên kinh doanh sẽ xác nhận lại.";
+            public static readonly string OrderWeekReplyRefused = "Đã quá thời gian thay đổi (20:00 hôm trước) cho: {0} – vui lòng liên hệ nhân viên kinh doanh.";
             public static readonly string OrderWeekNoForecast = "Không có dự báo đã công bố cho buổi còn trống trong tuần (mở màn Dự báo suất ăn để công bố)";
             public static readonly string OrderWeekForecastFilled = "Đã điền số dự báo vào {0} buổi còn trống (chưa lưu – rời ô hoặc bấm Lưu nháp)";
             public static readonly string OrderSlipWrongWeek = "Phiếu của tuần {0}, không phải tuần đang mở ({1})";

@@ -274,6 +274,15 @@ namespace AppDelicare.Services.Implement.CustomerChannel
                 {
                     return [await MenuTextAsync(who)];
                 }
+                // DKT-1.2 (D-169 e, l): trả lời tin tuần – "ĐỒNG Ý" xác nhận cả tuần đã gửi, "SỬA T3 3000, T7 0" sửa số (chờ KD). Không phải tuần đã gửi → xử lý như cũ.
+                if (f.StartsWith("dong y", StringComparison.Ordinal) || f.StartsWith("sua ", StringComparison.Ordinal))
+                {
+                    string? week = await ((IOrderService)services.GetService(typeof(IOrderService))!).ReplyWeek(who.CustomerId, who.UserId, text);
+                    if (week != null)
+                    {
+                        return [week];
+                    }
+                }
                 if (head == "3" || f.StartsWith("xac nhan", StringComparison.Ordinal))
                 {
                     var rest = tok.Skip(f.StartsWith("xac nhan", StringComparison.Ordinal) ? 2 : 1).ToList();
