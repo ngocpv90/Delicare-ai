@@ -187,6 +187,15 @@
   // Chỉ đổi kiểu khi vượt mốc: bàn phím điện thoại bật lên (resize) không đóng ngăn kéo đang mở.
   const wrapEl = () => document.getElementById('main-wrapper');
   let sideStyle = null;
+  const SIDE_KEY = 'dc.sideCollapsed';
+  const sideCollapsed = () => { try { return localStorage.getItem(SIDE_KEY) === '1'; } catch (e) { return false; } };
+  const syncCollapseBtn = () => { const b = document.getElementById('sideCollapse'), el = wrapEl(); if (!b || !el) return; const on = el.classList.contains('menu-toggle'); b.innerHTML = on ? '<span aria-hidden="true">›</span>' : '<span aria-hidden="true">‹</span> Thu gọn'; b.title = on ? 'Mở rộng menu' : 'Thu gọn menu'; b.setAttribute('aria-label', b.title); };
+  function toggleSidebar() {
+    const el = wrapEl(); el.classList.toggle('menu-toggle'); el.classList.remove('iconhover-toggle');
+    el.querySelector('.hamburger').classList.toggle('is-active', el.classList.contains('menu-toggle'));
+    if (sideStyle === 'full') { try { localStorage.setItem(SIDE_KEY, el.classList.contains('menu-toggle') ? '1' : '0'); } catch (e) { /* trình duyệt chặn lưu – bỏ qua */ } }
+    syncCollapseBtn();
+  }
   function syncSidebar() {
     const w = innerWidth, el = wrapEl(); if (!el) return;
     const style = w < 1200 ? 'overlay' : 'full';
@@ -195,7 +204,11 @@
       document.body.setAttribute('data-sidebar-style', style);
       document.body.classList.toggle('dc-navdrawer', style === 'overlay');
       el.classList.remove('menu-toggle', 'iconhover-toggle');
-      const hb = el.querySelector('.nav-header .hamburger'); if (hb) hb.classList.remove('is-active');
+      // DMTC-1.5 (D-168): máy tính nhớ trạng thái thu gọn menu (localStorage); ngăn kéo < 1200 luôn bắt đầu đóng.
+      const keep = style === 'full' && sideCollapsed();
+      if (keep) el.classList.add('menu-toggle');
+      const hb = el.querySelector('.nav-header .hamburger'); if (hb) hb.classList.toggle('is-active', keep);
+      syncCollapseBtn();
     }
     const cb = document.querySelector('.content-body'); if (cb) cb.style.minHeight = (innerHeight - 75) + 'px';
   }
@@ -300,18 +313,25 @@
     const closedIn = sc && opt.openChip !== false ? statusChips.map(([k]) => k).filter(k => CLOSED_ST.has(k)) : [];
     const openChip = closedIn.length && closedIn.length < statusChips.length ? '__notin:' + closedIn.join('|') : '';
     const openCount = openChip ? rowsFn().filter(r => !closedIn.includes(String(r[sc]))).length : 0;
-    el.innerHTML = APP.header(f, `${perm.exp !== false ? `<button class="btn" data-act="export">${I('export')} Xuất CSV</button>` : ''}${opt.noAdd || UI.viewOnly(t) || perm.add === false ? '' : `<button class="btn primary" data-act="add">${I('plus')} Tạo mới</button>`}`) + (opt.top || '') +
+    // DMTC-1.1 (D-168 b): opt.list2 = khung danh sách gọn (UI.table cfg.list2) – tab lọc nhanh dưới tiêu đề thay thẻ chỉ số + chip trạng thái;
+    // opt.headBtns (nút thêm ở đầu trang, vd. Quản lý nhóm), opt.headSub (dòng phụ dưới tiêu đề), opt.addLabel, opt.aboveTable (thông báo đặt trên bảng).
+    const L2 = opt.list2 || null;
+    if (L2) {
+      el.innerHTML = APP.header(f, `${opt.headBtns || ''}${perm.exp !== false ? `<button class="btn" data-act="export">${I('export')} Xuất CSV</button>` : ''}${opt.noAdd || UI.viewOnly(t) || perm.add === false ? '' : `<button class="btn primary" data-act="add">${I('plus')} ${esc(opt.addLabel || 'Tạo mới')}</button>`}`, opt.headSub ? { sub: opt.headSub } : {})
+        + (opt.top || '') + `${L2.tabs ? '<div class="tabs dl-tabs" role="tablist" data-dltabs></div>' : ''}${opt.aboveTable || ''}<div class="card panel dl-card"><div id="gt"></div></div>`;
+    } else el.innerHTML = APP.header(f, `${perm.exp !== false ? `<button class="btn" data-act="export">${I('export')} Xuất CSV</button>` : ''}${opt.noAdd || UI.viewOnly(t) || perm.add === false ? '' : `<button class="btn primary" data-act="add">${I('plus')} Tạo mới</button>`}`) + (opt.top || '') +
       `<div class="kpis" data-kpis>${opt.kpis !== undefined ? opt.kpis : APP.defaultKpis(t, rowsFn(), sc, statusChips)}</div>
       <div class="card panel">${sc ? `<div class="row-flex mb"><span class="small muted">${LIVE() ? 'Lọc nhanh:' : 'Lọc nhanh ' + sc + ':'}</span>${openChip ? `<button class="chip active" data-st="${openChip}">Còn hiệu lực · ${openCount}</button>` : ''}<button class="chip ${openChip ? '' : 'active'}" data-st="">Tất cả</button>${statusChips.map(([k, v]) => `<button class="chip" data-st="${esc(k)}">${esc(UI.statusVi(t, sc, k) || '(trống)')} · ${v.length}</button>`).join('')}</div>` : ''}<div id="gt"></div></div>`;
     const fks = cols.filter(c => Store.target(t, c.k)).slice(0, 1).map(c => { const vals = [...new Set(rowsFn().map(r => r[c.k]).filter(Boolean))]; return { k: c.k, label: c.label, options: vals.map(v => ({ v, l: Store.label(Store.target(t, c.k), v) })).sort((a, b) => a.l.localeCompare(b.l)) }; });
     const ref = {}; APP._lastTbl = ref;
     const tbl = UI.table(el.querySelector('#gt'), {
-      table: t, cols, rows: rowsFn, filters: fks, pageSize: 10, initFilter: openChip ? { [sc]: openChip } : null,
+      table: t, cols, rows: rowsFn, filters: L2 ? [] : fks, pageSize: L2 ? 50 : 10, initFilter: openChip && !L2 ? { [sc]: openChip } : null, navKey: APP.current,
+      list2: L2 ? Object.assign({ tabsEl: el.querySelector('[data-dltabs]') }, L2) : null,
       sort: opt.sort || (rowsFn().some(r => r.CreatedDate) ? 'CreatedDate' : null), dir: opt.sort ? (opt.dir || 1) : -1, onRow: id => (opt.onRow ? opt.onRow(id) : APP.openDetail(t, id, f)),
-      actions: r => { const nx = sc && !LIVE() && APP.nextStatus(t, sc, r[sc]); return `<button class="btn xs" data-view="${r.Id}" title="Xem chi tiết">${I('eye')}</button>${UI.readOnly(t) ? '' : ` <button class="btn xs" data-edit="${r.Id}" title="Sửa" ${perm.edit === false ? 'disabled' : ''}>${I('edit')}</button>`}${nx && !opt.noTransit && !LIVE() ? ` <button class="btn xs" data-next="${r.Id}" data-to="${nx}" ${perm.edit === false ? 'disabled' : ''} title="${sc}: ${r[sc]} → ${nx}">→ ${esc(UI.statusVi(t, sc, nx))}</button>` : ''}${perm.del && !UI.readOnly(t) ? ` <button class="btn xs danger" data-del="${r.Id}" title="Xóa">${I('trash')}</button>` : ''}`; },
+      actions: r => { const nx = sc && !LIVE() && APP.nextStatus(t, sc, r[sc]); return `${L2 ? '' : `<button class="btn xs" data-view="${r.Id}" title="Xem chi tiết">${I('eye')}</button>`}${UI.readOnly(t) ? '' : ` <button class="btn xs" data-edit="${r.Id}" title="Sửa" ${perm.edit === false ? 'disabled' : ''}>${I('edit')}</button>`}${nx && !opt.noTransit && !LIVE() ? ` <button class="btn xs" data-next="${r.Id}" data-to="${nx}" ${perm.edit === false ? 'disabled' : ''} title="${sc}: ${r[sc]} → ${nx}">→ ${esc(UI.statusVi(t, sc, nx))}</button>` : ''}${perm.del && !UI.readOnly(t) ? ` <button class="btn xs danger" data-del="${r.Id}" title="Xóa">${I('trash')}</button>` : ''}`; },
       after: tb => {
         tb.querySelectorAll('[data-view]').forEach(b => b.onclick = () => APP.openDetail(t, b.dataset.view, f));
-        tb.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => UI.form(t, Store.get(t, b.dataset.edit), { title: f.name, onSave: () => APP.refresh() }));
+        tb.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => (opt.onEdit ? opt.onEdit(b.dataset.edit) : UI.form(t, Store.get(t, b.dataset.edit), { title: f.name, onSave: () => APP.refresh() })));
         tb.querySelectorAll('[data-next]').forEach(b => b.onclick = () => { const r = Store.get(t, b.dataset.next); UI.confirm(`Chuyển <b>${esc(Store.label(t, r))}</b> từ ${UI.badge(r[sc], t, sc)} sang ${UI.badge(b.dataset.to, t, sc)}?<div class="small muted mt">Ghi vào <code>${t}.${sc}</code> và <code>AuditChange</code>. Trạng thái PROPOSED – BA/PO CONFIRM.</div>`, note => { Store.update(t, r.Id, { [sc]: b.dataset.to }, note); UI.toast('Đã chuyển trạng thái (DEMO)', 'ok'); APP.refresh(); }, { input: 'Ghi chú', ok: 'Chuyển trạng thái' }); });
         tb.querySelectorAll('[data-del]').forEach(b => b.onclick = () => UI.confirm(LIVE() ? 'Xóa bản ghi này?' : 'Xóa mềm bản ghi này? (IsDeleted = 1)', () => { Store.remove(t, b.dataset.del); UI.toast(LIVE() ? 'Đã xóa' : 'Đã xóa mềm (DEMO)', 'ok'); APP.refresh(); }, { danger: true, ok: 'Xóa' }));
         if (ref.extra) tb.querySelectorAll('tr[data-row]').forEach(ref.extra);
@@ -716,9 +736,11 @@
     document.body.classList.toggle('dc-live', Store.isLive);
     buildNav(); setUserUi();
     // Khung W3CRM: nút hamburger thu gọn / mở menu (class menu-toggle; < 1200 = mở ngăn kéo), rê chuột vào menu thu nhỏ thì bung ra (iconhover-toggle, chỉ máy tính).
-    syncSidebar(); onDoc(window, 'resize', syncSidebar);
-    document.getElementById('collapseBtn').onclick = () => { const el = wrapEl(); el.classList.toggle('menu-toggle'); el.querySelector('.hamburger').classList.toggle('is-active', el.classList.contains('menu-toggle')); };
     const side = document.getElementById('sidebar');
+    // DMTC-1.5: nút "Thu gọn" cuối menu (chỉ máy tính – CSS ẩn khi ngăn kéo).
+    if (side && !document.getElementById('sideCollapse')) { const b = document.createElement('button'); b.type = 'button'; b.id = 'sideCollapse'; b.className = 'dc-side-collapse'; b.onclick = e => { e.stopPropagation(); toggleSidebar(); }; side.appendChild(b); }
+    syncSidebar(); onDoc(window, 'resize', syncSidebar); syncCollapseBtn();
+    document.getElementById('collapseBtn').onclick = toggleSidebar;
     // Rê chuột bung menu thu nhỏ chỉ ở máy tính (menu đầy đủ đang thu gọn); ngăn kéo < 1200 không dùng rê chuột (D-156 e).
     side.onmouseover = () => { if (sideStyle === 'full' && matchMedia('(hover:hover)').matches) wrapEl().classList.add('iconhover-toggle'); }; side.onmouseout = () => wrapEl().classList.remove('iconhover-toggle');
     // Lớp nền của ngăn kéo: chạm ra ngoài để đóng.

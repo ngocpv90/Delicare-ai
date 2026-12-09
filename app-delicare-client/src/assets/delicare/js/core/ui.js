@@ -128,37 +128,118 @@
     return close;
   };
   // ---------- Bảng dữ liệu: tìm kiếm, sắp xếp, phân trang, lọc ----------
+  /* DMTC-1.1 (D-168 b): MỌI bảng tìm không dấu theo từ ("ca chim kho" → Cá chim kho tộ; dòng khớp khi chứa đủ các từ) + tô vàng chữ khớp.
+   * cfg.list2 (mặc định tắt – chỉ màn bật mới đổi): khung danh sách gọn của phần mềm quản trị –
+   *   { item: 'món', placeholder, tabs: [{ k, label, pred(r), warn }], tabsEl (chỗ vẽ tab ngoài thẻ bảng),
+   *     filters: [{ k, label, get(r) → giá trị | [giá trị], order: [giá trị…], fmt(v) → nhãn, foot: html chân danh sách }], searchText(r) → chữ tìm thêm }
+   *   → ô tìm ~300 px · nút lọc thả xuống chọn nhiều (đếm theo các lọc khác, ô tìm khi > 8 lựa chọn, Bỏ chọn) · thẻ lọc ✕ + Xóa tất cả · tab lọc nhanh có số
+   *   · số kết quả · 25 / 50 / 100 dòng. cfg.navKey: lưu danh sách id đang lọc + sắp xếp (UI._nav[navKey]) cho nút ‹ › của trang chi tiết. */
+  UI._nav = UI._nav || {};
   UI.table = (el, cfg) => {
-    const st = { q: '', sort: cfg.sort || null, dir: cfg.dir || 1, page: 1, size: cfg.pageSize || 10, f: Object.assign({}, cfg.initFilter || {}) };
+    const L2 = cfg.list2 || null;
+    const st = { q: '', sort: cfg.sort || null, dir: cfg.dir || 1, page: 1, size: cfg.pageSize || (L2 ? 50 : 10), f: Object.assign({}, cfg.initFilter || {}), tab: L2 && L2.tabs && L2.tabs.length ? L2.tabs[0].k : '', mf: {}, open: null };
     // UI-6 (D-80): nhớ tìm / lọc / sắp xếp / trang theo màn + bảng; quay lại từ trang chi tiết (APP._restoreList = màn) → khôi phục.
     const tkey = window.APP ? APP.current + '|' + (el.id || '') + '|' + (cfg.table || '') : null;
     UI._tbl = UI._tbl || {};
-    if (tkey && window.APP && APP._restoreList === APP.current && UI._tbl[tkey]) Object.assign(st, UI._tbl[tkey], { f: Object.assign({}, UI._tbl[tkey].f) });
-    const render = () => {
-      if (tkey) UI._tbl[tkey] = { q: st.q, sort: st.sort, dir: st.dir, page: st.page, size: st.size, f: Object.assign({}, st.f) };
+    if (tkey && window.APP && APP._restoreList === APP.current && UI._tbl[tkey]) { const sv = UI._tbl[tkey]; Object.assign(st, sv, { f: Object.assign({}, sv.f), mf: JSON.parse(JSON.stringify(sv.mf || {})), open: null }); }
+    const cellText = (c, r) => String(c.text ? c.text(r) : (cfg.table ? UI.text(cfg.table, c.k, r[c.k]) : r[c.k]) ?? '');
+    const vals = (fl, r) => { const v = fl.get(r); return (Array.isArray(v) ? v : [v]).filter(x => x !== null && x !== undefined && x !== '').map(String); };
+    const fmt = (fl, v) => (fl.fmt ? fl.fmt(v) : v);
+    // Lọc theo tab + nút lọc (bỏ qua 1 lọc khi đếm số lựa chọn của chính nó / số của tab).
+    const pass = (r, skip) => (!L2 || ((skip === 'tab' || !st.tab || !L2.tabs) || (L2.tabs.find(t => t.k === st.tab) || { pred: () => true }).pred(r))
+      && (L2.filters || []).every(fl => skip === fl.k || !(st.mf[fl.k] && st.mf[fl.k].length) || vals(fl, r).some(v => st.mf[fl.k].includes(v))));
+    const searched = base => {
+      const toks = U.foldToks(st.q); if (!toks.length) return base;
+      return base.filter(r => { const s = U.fold(cfg.cols.map(c => cellText(c, r)).join(' ') + ' ' + (L2 && L2.searchText ? L2.searchText(r) : '')); return toks.every(t => s.includes(t)); });
+    };
+    const baseRows = () => {
       let rows = typeof cfg.rows === 'function' ? cfg.rows() : cfg.rows;
-      if (st.q) { const q = st.q.toLowerCase(); rows = rows.filter(r => cfg.cols.some(c => String(c.text ? c.text(r) : (cfg.table ? UI.text(cfg.table, c.k, r[c.k]) : r[c.k]) ?? '').toLowerCase().includes(q))); }
       // FIX-E2E-1.6: '__notin:a|b' = trừ các giá trị (chip "Còn hiệu lực").
       Object.entries(st.f).forEach(([k, v]) => { if (!v) return; if (String(v).startsWith('__notin:')) { const ex = String(v).slice(8).split('|'); rows = rows.filter(r => !ex.includes(String(r[k]))); } else rows = rows.filter(r => String(r[k]) === v); });
-      if (st.sort) { const c = cfg.cols.find(x => x.k === st.sort); const g = c && c.sortv ? c.sortv : (r => r[st.sort]); rows = rows.slice().sort((a, b) => { const x = g(a), y = g(b); return (x > y ? 1 : x < y ? -1 : 0) * st.dir; }); }
+      return searched(rows);
+    };
+    const pagerHtml = (total, pages) => {
+      const nums = Array.from({ length: pages }, (_, i) => i + 1).filter(p => p === 1 || p === pages || Math.abs(p - st.page) <= 1).map((p, i, a) => (i && p - a[i - 1] > 1 ? '<span>…</span>' : '') + `<button data-pg="${p}" class="${p === st.page ? 'active' : ''}">${p}</button>`).join('');
+      const nav = `<span class="pages"><button data-pg="${st.page - 1}" ${st.page <= 1 ? 'disabled' : ''} aria-label="Trang trước">‹</button>${nums}<button data-pg="${st.page + 1}" ${st.page >= pages ? 'disabled' : ''} aria-label="Trang sau">›</button></span>`;
+      const from = total ? (st.page - 1) * st.size + 1 : 0, to = Math.min(st.page * st.size, total);
+      if (L2) return `<div class="pager dl-pager"><span>Hiển thị ${from}–${to} / ${U.num(total)}</span><span>Số dòng <select class="select" data-size>${[25, 50, 100].map(s => `<option ${s === st.size ? 'selected' : ''}>${s}</option>`).join('')}</select></span>${nav}</div>`;
+      return `<div class="pager"><span>Hiển thị ${from}–${to} / ${total} dòng · <select class="select" data-size style="min-height:26px;padding:2px 6px">${[5, 10, 20, 50].map(s => `<option ${s === st.size ? 'selected' : ''}>${s}</option>`).join('')}</select> dòng/trang</span>${nav}</div>`;
+    };
+    // Nút lọc thả xuống: danh sách giá trị (ô tích + số theo các lọc khác), ô tìm khi > 8 lựa chọn, chân "Bỏ chọn" (+ chân riêng của màn).
+    const openPop = (k, all, keepQ) => {
+      const fl = L2.filters.find(x => x.k === k), pop = el.querySelector('[data-dlpop]'), btn = el.querySelector(`[data-dd="${k}"]`);
+      if (!fl || !pop || !btn) return;
+      const cnt = {}; all.filter(r => pass(r, k)).forEach(r => vals(fl, r).forEach(v => { cnt[v] = (cnt[v] || 0) + 1; }));
+      const sel = st.mf[k] || [];
+      const opts = (fl.order || [...new Set(all.flatMap(r => vals(fl, r)))].sort((a, b) => (cnt[b] || 0) - (cnt[a] || 0) || String(fmt(fl, a)).localeCompare(String(fmt(fl, b)), 'vi'))).concat(sel.filter(v => !(fl.order || []).includes(v) && fl.order) );
+      const pq = keepQ || '';
+      const list = q => { const t = U.fold(q); return opts.filter(v => !t || U.fold(fmt(fl, v)).includes(t)).map(v => `<label class="${cnt[v] || sel.includes(v) ? '' : 'dis'}"><input type="checkbox" data-ck="${esc(k)}" value="${esc(v)}" ${sel.includes(v) ? 'checked' : ''}><span>${esc(fmt(fl, v))}</span><span class="n">${U.num(cnt[v] || 0)}</span></label>`).join('') || '<div class="muted small dl-none">Không có lựa chọn</div>'; };
+      pop.innerHTML = `${opts.length > 8 ? `<div class="dl-ps"><input class="input" placeholder="Tìm ${esc(fl.label.toLowerCase())}…" value="${esc(pq)}" aria-label="Tìm trong lựa chọn"></div>` : ''}<div class="dl-pl">${list(pq)}</div><div class="dl-pf"><button type="button" class="lk" data-clr="${esc(k)}">Bỏ chọn</button>${fl.foot || ''}</div>`;
+      const tool = el.querySelector('.dl-tool').getBoundingClientRect(), b = btn.getBoundingClientRect();
+      pop.style.left = Math.max(0, Math.min(b.left - tool.left, tool.width - 300)) + 'px'; pop.style.top = (b.bottom - tool.top + 6) + 'px';
+      pop.classList.remove('hide'); st.open = k;
+      const pi = pop.querySelector('.dl-ps input');
+      if (pi) { pi.oninput = () => { pop.querySelector('.dl-pl').innerHTML = list(pi.value); wirePop(); }; pi.focus(); pi.setSelectionRange(pi.value.length, pi.value.length); }
+      const wirePop = () => pop.querySelectorAll('[data-ck]').forEach(c => c.onchange = () => { const a = st.mf[k] = st.mf[k] || []; if (c.checked) a.push(c.value); else a.splice(a.indexOf(c.value), 1); st.page = 1; render(pi ? pi.value : ''); });
+      wirePop();
+      pop.querySelector('[data-clr]').onclick = () => { st.mf[k] = []; st.page = 1; render(); };
+      if (fl.onFoot) fl.onFoot(pop, () => { st.open = null; pop.classList.add('hide'); });
+    };
+    const render = popQ => {
+      if (tkey) UI._tbl[tkey] = { q: st.q, sort: st.sort, dir: st.dir, page: st.page, size: st.size, f: Object.assign({}, st.f), tab: st.tab, mf: JSON.parse(JSON.stringify(st.mf)) };
+      const all = L2 ? baseRows() : null;
+      let rows = L2 ? all.filter(r => pass(r)) : baseRows();
+      if (st.sort) {
+        const c = cfg.cols.find(x => x.k === st.sort); const g = c && c.sortv ? c.sortv : (r => r[st.sort]);
+        rows = rows.slice().sort((a, b) => { const x = g(a), y = g(b); if (L2 && typeof x === 'string' && typeof y === 'string') return x.localeCompare(y, 'vi') * st.dir; return (x > y ? 1 : x < y ? -1 : 0) * st.dir; });
+      }
+      if (cfg.navKey) UI._nav[cfg.navKey] = rows.map(r => r.Id);
       const total = rows.length, pages = Math.max(1, Math.ceil(total / st.size)); if (st.page > pages) st.page = pages;
       const view = rows.slice((st.page - 1) * st.size, st.page * st.size);
       const filters = (cfg.filters || []).map(f => `<select class="select" data-f="${f.k}"><option value="">${f.label}: Tất cả</option>${f.options.map(o => `<option value="${esc(o.v)}" ${st.f[f.k] === String(o.v) ? 'selected' : ''}>${esc(o.l)}</option>`).join('')}</select>`).join('');
-      el.innerHTML = `${cfg.toolbar === false ? '' : `<div class="toolbar"><input class="input search-in" placeholder="Tìm trong ${total} dòng…" value="${esc(st.q)}" data-q>${filters}<span class="grow"></span>${cfg.tools || ''}</div>`}
+      let tool = '';
+      if (cfg.toolbar !== false && L2) {
+        const fullN = (typeof cfg.rows === 'function' ? cfg.rows() : cfg.rows).length;
+        const dds = (L2.filters || []).map(fl => { const n = (st.mf[fl.k] || []).length; return `<button type="button" class="dl-dd ${n ? 'on' : ''}" data-dd="${esc(fl.k)}" aria-haspopup="true" aria-expanded="${st.open === fl.k}">${esc(fl.label)}${n ? `<span class="n">${n}</span>` : ''}<span class="dl-car" aria-hidden="true">▾</span></button>`; }).join('');
+        const toks = (L2.filters || []).flatMap(fl => (st.mf[fl.k] || []).map(v => `<span class="dl-tok"><b>${esc(fl.label)}:</b> <span>${esc(fmt(fl, v))}</span><button type="button" data-rm="${esc(fl.k)}" data-v="${esc(v)}" aria-label="Bỏ lọc">✕</button></span>`));
+        tool = `<div class="toolbar dl-tool"><div class="dl-search">${U.icon('search')}<input class="input" data-q placeholder="${esc(L2.placeholder || 'Tìm…')}" value="${esc(st.q)}" aria-label="Tìm kiếm">${st.q ? '<button type="button" class="dl-qx" data-qx aria-label="Xóa tìm">✕</button>' : ''}</div>${dds}${filters}<span class="grow"></span><span class="dl-res">${total === fullN ? U.num(total) : U.num(total) + ' / ' + U.num(fullN)} ${esc(L2.item || 'dòng')}</span>${cfg.tools || ''}</div>
+          ${toks.length ? `<div class="dl-toks">${toks.join('')}<button type="button" class="lk" data-clrall>Xóa tất cả</button></div>` : ''}<div class="dl-pop hide" data-dlpop role="dialog"></div>`;
+        if (L2.tabs && L2.tabsEl) {
+          const tb = all.filter(r => pass(r, 'tab'));
+          L2.tabsEl.innerHTML = L2.tabs.map(t => `<button type="button" class="tab ${st.tab === t.k ? 'active' : ''}" data-dltab="${esc(t.k)}">${esc(t.label)}<span class="dl-c ${t.warn ? 'w' : ''}">${U.num(tb.filter(t.pred).length)}</span></button>`).join('');
+          L2.tabsEl.querySelectorAll('[data-dltab]').forEach(b => b.onclick = () => { st.tab = b.dataset.dltab; st.page = 1; render(); });
+        }
+      } else if (cfg.toolbar !== false) tool = `<div class="toolbar"><input class="input search-in" placeholder="Tìm trong ${total} dòng…" value="${esc(st.q)}" data-q>${filters}<span class="grow"></span>${cfg.tools || ''}</div>`;
+      const empty = L2 ? `Không có ${esc(L2.item || 'dòng')} nào khớp tìm kiếm / bộ lọc.${st.q || Object.values(st.mf).some(a => a && a.length) || (L2.tabs && st.tab !== L2.tabs[0].k) ? ' <button type="button" class="lk" data-clrall>Xóa tìm kiếm và bộ lọc</button>' : ''}` : 'Không có dữ liệu phù hợp bộ lọc';
+      el.classList.toggle('dl-host', !!L2);
+      el.innerHTML = `${tool}
       <div class="table-wrap table-responsive"><table class="table dc-table dt"><thead><tr>${cfg.cols.map(c => `<th class="${c.num ? 'num' : ''} ${c.nosort ? '' : 'sortable'}${c.minor ? ' dt-minor' : ''}" data-sort="${c.k}">${c.label}${st.sort === c.k ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}${c.col !== false && cfg.table && Store.colmeta[cfg.table][c.col || c.k] ? `<small>${c.col || c.k}</small>` : ''}</th>`).join('')}${cfg.actions ? '<th></th>' : ''}</tr></thead>
-      <tbody>${view.length ? view.map(r => `<tr class="${cfg.onRow ? 'clickable' : ''}" data-row="${esc(r.Id)}">${cfg.cols.map(c => `<td class="${c.num ? 'num' : ''}${c.minor ? ' dt-minor' : ''}">${c.render ? c.render(r) : (cfg.table ? UI.val(cfg.table, c.k, r[c.k], r) : esc(r[c.k]))}</td>`).join('')}${cfg.actions ? `<td class="actions">${cfg.actions(r)}</td>` : ''}</tr>`).join('') : `<tr><td colspan="${cfg.cols.length + 1}" class="empty">Không có dữ liệu phù hợp bộ lọc</td></tr>`}</tbody></table></div>
-      ${cfg.pager === false ? '' : `<div class="pager"><span>Hiển thị ${total ? (st.page - 1) * st.size + 1 : 0}–${Math.min(st.page * st.size, total)} / ${total} dòng · <select class="select" data-size style="min-height:26px;padding:2px 6px">${[5, 10, 20, 50].map(s => `<option ${s === st.size ? 'selected' : ''}>${s}</option>`).join('')}</select> dòng/trang</span><span class="pages"><button data-pg="${st.page - 1}" ${st.page <= 1 ? 'disabled' : ''}>‹</button>${Array.from({ length: pages }, (_, i) => i + 1).filter(p => p === 1 || p === pages || Math.abs(p - st.page) <= 1).map((p, i, a) => (i && p - a[i - 1] > 1 ? '<span>…</span>' : '') + `<button data-pg="${p}" class="${p === st.page ? 'active' : ''}">${p}</button>`).join('')}<button data-pg="${st.page + 1}" ${st.page >= pages ? 'disabled' : ''}>›</button></span></div>`}`;
+      <tbody>${view.length ? view.map(r => `<tr class="${cfg.onRow ? 'clickable' : ''}" data-row="${esc(r.Id)}">${cfg.cols.map(c => `<td class="${c.num ? 'num' : ''}${c.minor ? ' dt-minor' : ''}">${c.render ? c.render(r) : (cfg.table ? UI.val(cfg.table, c.k, r[c.k], r) : esc(r[c.k]))}</td>`).join('')}${cfg.actions ? `<td class="actions">${cfg.actions(r)}</td>` : ''}</tr>`).join('') : `<tr><td colspan="${cfg.cols.length + 1}" class="empty">${empty}</td></tr>`}</tbody></table></div>
+      ${cfg.pager === false ? '' : pagerHtml(total, pages)}`;
+      if (st.q) U.markIn(el.querySelector('tbody'), U.foldToks(st.q));
       const qi = el.querySelector('[data-q]'); if (qi) { qi.oninput = e => { st.q = e.target.value; st.page = 1; const pos = e.target.selectionStart; render(); const n = el.querySelector('[data-q]'); n.focus(); n.setSelectionRange(pos, pos); }; }
       el.querySelectorAll('[data-f]').forEach(s => s.onchange = e => { st.f[s.dataset.f] = e.target.value; st.page = 1; render(); });
       el.querySelectorAll('th.sortable').forEach(th => th.onclick = () => { const k = th.dataset.sort; if (st.sort === k) st.dir *= -1; else { st.sort = k; st.dir = 1; } render(); });
-      el.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { st.page = +b.dataset.pg; render(); });
+      el.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { st.page = +b.dataset.pg; render(); if (L2) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
       const sz = el.querySelector('[data-size]'); if (sz) sz.onchange = e => { st.size = +e.target.value; st.page = 1; render(); };
       if (cfg.onRow) el.querySelectorAll('tr[data-row]').forEach(tr => tr.onclick = e => { if (e.target.closest('button,a,input,select')) return; cfg.onRow(tr.dataset.row); });
+      if (L2) {
+        const qx = el.querySelector('[data-qx]'); if (qx) qx.onclick = () => { st.q = ''; st.page = 1; render(); el.querySelector('[data-q]').focus(); };
+        el.querySelectorAll('[data-dd]').forEach(b => b.onclick = e => { e.stopPropagation(); if (st.open === b.dataset.dd) { st.open = null; el.querySelector('[data-dlpop]').classList.add('hide'); return; } openPop(b.dataset.dd, all); });
+        el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const a = st.mf[b.dataset.rm] || []; a.splice(a.indexOf(b.dataset.v), 1); st.page = 1; render(); });
+        el.querySelectorAll('[data-clrall]').forEach(b => b.onclick = () => { st.mf = {}; st.q = ''; st.page = 1; if (L2.tabs) st.tab = L2.tabs[0].k; render(); });
+        const pop = el.querySelector('[data-dlpop]'); if (pop) pop.onclick = e => e.stopPropagation();
+        el._dlClose = () => { st.open = null; if (pop) pop.classList.add('hide'); };
+        if (st.open) openPop(st.open, all, popQ);
+      }
       cfg.after && cfg.after(el, rows);
     };
     render();
-    return { render, state: st, setFilter(k, v) { st.f[k] = v; st.page = 1; render(); } };
+    return { render, state: st, setFilter(k, v) { st.f[k] = v; st.page = 1; render(); }, setMulti(k, arr) { st.mf[k] = arr; st.page = 1; render(); } };
   };
+  // Bấm ra ngoài → đóng nút lọc thả xuống đang mở (mọi bảng list2); Esc cũng đóng.
+  document.addEventListener('click', () => document.querySelectorAll('.dl-host').forEach(h => h._dlClose && h._dlClose()));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.dl-host').forEach(h => h._dlClose && h._dlClose()); });
   // ---------- Form sinh từ schema ----------
   const SKIP = new Set(['Id', 'CreatedDate', 'CreatedBy', 'ModifiedDate', 'ModifiedBy', 'DeletedDate', 'DeletedBy', 'DeleteddBy', 'IsDeleted']);
   // UI-6.18 E (D-99 f, CLAUDE.md §4.5 điểm 11): chứng từ có luồng trạng thái – form tự sinh KHÔNG hiện ô trạng thái (đổi bằng nút nghiệp vụ), số chứng từ,
@@ -905,5 +986,47 @@
   // cuộn trang / khung bảng → đóng menu nổi (bỏ qua cuộn ngay sau khi mở và cuộn bên trong menu)
   addEventListener('scroll', e => { if (Date.now() - actsAt < 400 || (e.target.closest && e.target.closest('.acts-menu'))) return; closeActs(); }, true);
   addEventListener('resize', () => closeActs());
+  /* DMTC-1 (D-168): ô gõ – gợi ý tìm không dấu thay <datalist> (datalist của trình duyệt không khớp "suon" với "Sườn").
+   * items: [{ value, text, sub? }] hoặc hàm trả mảng; chọn → input.value = value + phát sự kiện change (mã cũ đọc onchange giữ nguyên).
+   * ↑ ↓ Enter chọn, Esc đóng; tối đa 40 gợi ý, ưu tiên khớp đầu tên. */
+  UI.suggest = (input, items, opt) => {
+    if (!input) return;
+    opt = opt || {};
+    input.removeAttribute('list'); input.setAttribute('autocomplete', 'off');
+    const pop = document.createElement('div'); pop.className = 'sg-pop hide'; pop.setAttribute('role', 'listbox');
+    document.body.appendChild(pop);
+    let shown = [], k = -1;
+    const all = () => (typeof items === 'function' ? items() : items) || [];
+    const place = () => { const r = input.getBoundingClientRect(); pop.style.left = r.left + 'px'; pop.style.top = (r.bottom + 4) + 'px'; pop.style.width = Math.max(r.width, 280) + 'px'; };
+    const close = () => { pop.classList.add('hide'); k = -1; };
+    const render = () => {
+      const toks = UTIL.foldToks(input.value);
+      if (!toks.length) { close(); return; }
+      const q0 = toks.join(' ');
+      shown = all().map(it => { const f = UTIL.fold(it.text + ' ' + (it.sub || '')); return toks.every(t => f.includes(t)) ? { it, s: f.startsWith(q0) ? 0 : 1 } : null; })
+        .filter(Boolean).sort((a, b) => a.s - b.s).slice(0, 40).map(x => x.it);
+      k = shown.length ? 0 : -1;
+      pop.innerHTML = shown.length ? shown.map((it, i) => `<div class="sg-it ${i === k ? 'on' : ''}" data-sg="${i}" role="option"><span>${UTIL.esc(it.text)}</span>${it.sub ? `<small class="muted">${UTIL.esc(it.sub)}</small>` : ''}</div>`).join('')
+        : `<div class="sg-empty">${UTIL.esc(opt.empty || 'Không có kết quả')}</div>`;
+      UTIL.markIn(pop, toks);
+      place(); pop.classList.remove('hide');
+    };
+    const choose = i => { const it = shown[i]; if (!it) return; input.value = it.value; close(); input.dispatchEvent(new Event('change', { bubbles: true })); };
+    const hi = () => pop.querySelectorAll('[data-sg]').forEach(n => n.classList.toggle('on', +n.dataset.sg === k));
+    input.addEventListener('input', render);
+    input.addEventListener('keydown', e => {
+      if (pop.classList.contains('hide')) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); k = Math.min(shown.length - 1, k + 1); hi(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); k = Math.max(0, k - 1); hi(); }
+      else if (e.key === 'Enter' && k >= 0) { e.preventDefault(); e.stopPropagation(); choose(k); }
+      else if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    });
+    pop.addEventListener('mousedown', e => { const n = e.target.closest('[data-sg]'); if (n) { e.preventDefault(); choose(+n.dataset.sg); } });
+    input.addEventListener('blur', () => setTimeout(close, 150));
+    // Ô bị gỡ khỏi trang (vẽ lại / đóng hộp thoại) → gỡ khung gợi ý.
+    const onScroll = e => { if (!pop.classList.contains('hide') && !pop.contains(e.target)) place(); };
+    addEventListener('scroll', onScroll, true);
+    const gc = setInterval(() => { if (!input.isConnected) { pop.remove(); clearInterval(gc); removeEventListener('scroll', onScroll, true); } }, 2000);
+  };
   window.UI = UI;
 })();
