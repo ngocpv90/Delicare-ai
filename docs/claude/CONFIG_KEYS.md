@@ -159,7 +159,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:KitchenStore:DefaultYieldRatio` | decimal | 1 | SCB-2.3 (D-161 e): hệ số chín mặc định (kg sau nấu ÷ kg sơ chế) khi chưa có số cân KitchenYieldLog trong Waste:AvgDays ngày. | SCB-2 |
 | `BusinessRules:KitchenStore:AlertGroups` | string[] | ["OPS-KSTORE","OPS-KIT"] | SCB-2.2: mã nhóm nhận cảnh báo lô kho bảo quản quá hạn giữ (job `KitchenHoldAlert`, bot Vận hành). | SCB-2 |
 | `BusinessRules:Leftover:Enabled` | bool | false | SCB-2 (D-161 d): nhận thành phẩm dư đã nấu vào kho bảo quản (mã Đã nấu, kg). Tắt: chỉ nhận nguyên liệu dư. | SCB-2 |
-| `BusinessRules:Purchase:WeeklyOrder` | bool | – | D-161 f: bật đơn mua tuần (job hằng ngày chỉ tạo đơn phát sinh). | D-161 |
+| `BusinessRules:Purchase:WeeklyOrder` | bool | false | D-161 f / SCB-3: bật đơn mua tuần – job `PurchaseWeeklyOrder` chốt tuần sau (số `DT`), job 14:00 / 15:00 / 20:30 bỏ qua tuần sau tới khi chốt rồi chỉ tạo đơn phát sinh; tab **Đơn tuần** ở Kế hoạch mua. | SCB-3 |
 | `BusinessRules:Purchase:WeeklyCutoff` | string | "Saturday 17:00" | Giờ chốt đơn tuần: "&lt;thứ&gt; HH:mm" – mặc định Thứ 7 17:00. | – |
 | `BusinessRules:Purchase:MonthlyQuoteReminderDay` | int | 25 | D-161 g: nhắc báo giá tháng trước ngày này của tháng. | D-161 |
 | `BusinessRules:Waste:AlertDeltaPct` | decimal | 5m | D-161 i: cảnh báo khi hao hụt lệch TB &gt; số điểm % này (chưa đủ mẫu / chưa có chuẩn). | D-161 |
@@ -427,6 +427,9 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `PurchasePlan:SupplierCutoffTime` | string | "20:00" | KD-1.7 (D-165 bổ sung 2): giờ chốt đặt NCC ngày trước ngày giao (HH:mm) – sau giờ này không lập đề nghị gửi NCC cho ngày mai (job 20:15, MRP 20:30). | D-165 |
 | `PurchasePlan:DecreaseNotifyPct` | decimal | 10m | KD-1.7 s5: dòng đơn mua đã gửi dư ≥ % này so với nhu cầu tính lại → thẻ việc "báo NCC giảm trước 20:00"; dưới ngưỡng giữ nguyên. | – |
 | `Jobs:KitchenHoldAlert` | object | Enabled true, At "13:30" | SCB-2.2: báo lô kho bảo quản quá hạn giữ cho nhóm `KitchenStore:AlertGroups` (mỗi lô 1 lần – khóa KSHOLD). | SCB-2 |
+| `Jobs:PurchaseWeeklyOrder:Enabled` | bool | true | SCB-3.2: chốt đơn mua tuần sau đúng thứ + giờ của `BusinessRules:Purchase:WeeklyCutoff`. | SCB-3 |
+| `Jobs:SupplierQuoteMonthReminder:Enabled` / `At` | bool / string | true / "09:00" | SCB-3.3: nhắc lấy / chốt báo giá tháng sau (ngày `MonthlyQuoteReminderDay` + ngày cuối tháng). | SCB-3 |
+| `Jobs:MenuWeekLockReminder:Enabled` / `At` | bool / string | true / "09:00" | SCB-3.3b: nhắc hoàn tất thực đơn hôm trước + ngày khóa (`Menu:WeeklyLockTime`). | SCB-3 |
 | `Jobs:PurchasePlanSupplement:Enabled` | bool | true | KD-1.7 s2: job 19:30 (giờ = `PurchasePlan:RunTimes[2]`) – bổ sung trước giờ chốt NCC 20:00, nhắc gửi bổ sung, đề xuất giảm dòng đơn mua đã gửi. | KD-1.7 |
 
 ## ReferenceLists
