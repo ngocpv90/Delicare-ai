@@ -59,6 +59,7 @@ namespace AppDelicare.Data.Connection
         public virtual DbSet<InventoryPolicy> InventoryPolicy { get; set; }
         public virtual DbSet<InventoryTransaction> InventoryTransaction { get; set; }
         public virtual DbSet<KitchenWorkstation> KitchenWorkstation { get; set; }
+        public virtual DbSet<KitchenYieldLog> KitchenYieldLog { get; set; }
         public virtual DbSet<KpiDailySnapshot> KpiDailySnapshot { get; set; }
         public virtual DbSet<KpiMetricDefinition> KpiMetricDefinition { get; set; }
         public virtual DbSet<KpiMonthlySnapshot> KpiMonthlySnapshot { get; set; }
@@ -195,6 +196,7 @@ namespace AppDelicare.Data.Connection
             modelBuilder.Entity<InventoryPolicy>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<InventoryTransaction>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<KitchenWorkstation>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
+            modelBuilder.Entity<KitchenYieldLog>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
             modelBuilder.Entity<KpiDailySnapshot>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
             modelBuilder.Entity<KpiMetricDefinition>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
             modelBuilder.Entity<KpiMonthlySnapshot>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });

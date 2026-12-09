@@ -116,6 +116,14 @@ namespace AppDelicare.Model.Helper
         public const string Transfer = "Transfer";
         /// <summary>BE2.4 (spec 7.5 LotExpiryJob → thao tác tay <c>MaterialLot/ProcessExpired</c>, D-45): bút toán WASTE hủy tồn lô hết hạn, ReferenceId = lô.</summary>
         public const string LotExpiry = "LotExpiry";
+        // SCB-2.1 (D-161 d, e; D-164 e) – loại giao dịch kho bảo quản: TransactionType giữ bộ mã chuẩn (STATUS_CATALOG), phân biệt bằng ReferenceType
+        // (ReferenceId = mẻ nấu ProductionBatche.Id). PROPOSED – BA/PO CONFIRM.
+        /// <summary>Trả dư: nguyên liệu đã xuất cho mẻ dùng không hết → bếp giao lại, Nhân viên kho bảo quản cân + nhận (TransactionType RETURN, vào kho KITCHEN).</summary>
+        public const string KitchenReturn = "KitchenReturn";
+        /// <summary>Nhập thành phẩm dư: món đã nấu chưa chia hết (mã COOKED, kg) → kho bảo quản (TransactionType RECEIPT).</summary>
+        public const string KitchenLeftover = "KitchenLeftover";
+        /// <summary>Cấp cho mẻ: Nhân viên kho bảo quản giao hàng đang giữ cho mẻ (TransactionType ISSUE từ kho KITCHEN).</summary>
+        public const string KitchenSupply = "KitchenSupply";
     }
 
     /// <summary>

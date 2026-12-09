@@ -110,6 +110,8 @@ namespace AppDelicare.Data.Repositories
         public IInventoryTransactionRepository InventoryTransactionRepository => _InventoryTransactionRepository ??= new InventoryTransactionRepository(this);
         private IKitchenWorkstationRepository? _KitchenWorkstationRepository;
         public IKitchenWorkstationRepository KitchenWorkstationRepository => _KitchenWorkstationRepository ??= new KitchenWorkstationRepository(this);
+        private IKitchenYieldLogRepository? _KitchenYieldLogRepository;
+        public IKitchenYieldLogRepository KitchenYieldLogRepository => _KitchenYieldLogRepository ??= new KitchenYieldLogRepository(this);
         private IKpiDailySnapshotRepository? _KpiDailySnapshotRepository;
         public IKpiDailySnapshotRepository KpiDailySnapshotRepository => _KpiDailySnapshotRepository ??= new KpiDailySnapshotRepository(this);
         private IKpiMetricDefinitionRepository? _KpiMetricDefinitionRepository;

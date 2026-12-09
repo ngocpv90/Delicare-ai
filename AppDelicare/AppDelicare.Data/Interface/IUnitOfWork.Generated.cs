@@ -56,6 +56,7 @@ namespace AppDelicare.Data.Interface
         public IInventoryPolicyRepository InventoryPolicyRepository { get; }
         public IInventoryTransactionRepository InventoryTransactionRepository { get; }
         public IKitchenWorkstationRepository KitchenWorkstationRepository { get; }
+        public IKitchenYieldLogRepository KitchenYieldLogRepository { get; }
         public IKpiDailySnapshotRepository KpiDailySnapshotRepository { get; }
         public IKpiMetricDefinitionRepository KpiMetricDefinitionRepository { get; }
         public IKpiMonthlySnapshotRepository KpiMonthlySnapshotRepository { get; }

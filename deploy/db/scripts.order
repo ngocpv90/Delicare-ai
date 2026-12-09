@@ -147,6 +147,8 @@ DB/sp/uspWarehouse_GetAll.sql
 # RETAIL-1 (2026-11-27): danh sách sản phẩm bán lẻ (màn #/sal-retail-product)
 DB/sp/uspRetailProduct_GetAll.sql
 DB/sp/uspPackagingType_GetAll.sql
+# SCB-2.1 (2026-12-09): cân tỷ lệ chín cuối mẻ (GAP-SCB-04)
+DB/sp/uspKitchenYieldLog_GetAll.sql
 
 # ---- Tài khoản quản trị ban đầu ----
 # Nhận biến AdminUserName / AdminPasswordHash (PBKDF2, script tự tính từ mật khẩu ở biến môi trường / tham số).
