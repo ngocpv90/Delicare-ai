@@ -4,6 +4,7 @@
  * Tab "Gửi theo nhà cung cấp" (mặc định, cả điện thoại): mỗi khối = một NCC × một ngày giao – trạng thái 5 bước, tổng tiền, một nút chính
  *   (Xem tin & gửi NCC = sao chép KD-1.6 · NCC đã xác nhận · Báo NCC giảm KD-1.7 · Lập đơn ngay), dòng nguyên liệu hiện sẵn; ⋯ trên dòng → ngăn phải Chuyển NCC / Chia nhiều NCC
  *   (OverrideSplit, lý do, Chỉ lần này / Từ nay về sau); Cách tính = ngăn phải chỉ đọc. Deep link #/scm-requirement?sup=<id>&day=<yyyy-MM-dd> mở đúng khối (D-166 h).
+ * Tab "Đơn tuần" (SCB-3.2, D-161 f – modules/purchase-weekly.js) chỉ hiện khi bật đặt hàng theo tuần.
  * Tab "Toàn cảnh 7 ngày" giữ (D-149 e): ma trận nguyên liệu × ngày cần, bấm tiêu đề ngày → khung ngày sản xuất.
  * API: PurchasePlan/GetBoard (listSupplierBlock, head), GetCell, Run, OrderToday, OverrideSplit; PurchaseOrder/GetSendText + MarkSent (APP.poCopySend), MarkSupplierConfirmed, DecreaseLine;
  *   MaterialRequirement/GetByDate, ExportPreProduction, CalculateTopUp. Lõi tính + job giữ nguyên. */
@@ -221,10 +222,14 @@
     if (!x) { host.innerHTML = head(st.f, null) + '<div class="card panel empty">Đang tính kế hoạch mua…</div>'; return; }
     if (!x.ok) { host.innerHTML = head(st.f, null) + `<div class="notice gap">${I('alert')}<div><b>Không tính được kế hoạch mua</b>${esc(x.message || '')}</div></div>`; return; }
     const d = x.data || {}, phone = isPhone();
-    if (phone) st.tab = 'sup';
+    const weekly = !!(d.head && d.head.weeklyOrder);
+    if (phone && st.tab === 'week') st.tab = 'sup';
+    if (!weekly && st.tab === 'dt') st.tab = 'sup';
     const warn = (d.listWarning || []).slice(0, 3).map(w => `<div class="notice warn small">${I('alert')}<div>${esc(w)}</div></div>`).join('');
     host.innerHTML = head(st.f, d) + warn + milestones(d) + kpis(d)
-      + `<section class="card pp2-box"><div class="pp2-tabs" role="tablist"><button role="tab" class="${st.tab === 'sup' ? 'on' : ''}" data-tab="sup" aria-selected="${st.tab === 'sup'}">Gửi theo nhà cung cấp</button>${phone ? '' : `<button role="tab" class="${st.tab === 'week' ? 'on' : ''}" data-tab="week" aria-selected="${st.tab === 'week'}">Toàn cảnh 7 ngày</button>`}</div>${st.tab === 'sup' ? supTab(d) : weekTab(d)}</section>`;
+      + `<section class="card pp2-box"><div class="pp2-tabs" role="tablist"><button role="tab" class="${st.tab === 'sup' ? 'on' : ''}" data-tab="sup" aria-selected="${st.tab === 'sup'}">Gửi theo nhà cung cấp</button>${phone ? '' : `<button role="tab" class="${st.tab === 'week' ? 'on' : ''}" data-tab="week" aria-selected="${st.tab === 'week'}">Toàn cảnh 7 ngày</button>`}${weekly ? `<button role="tab" class="${st.tab === 'dt' ? 'on' : ''}" data-tab="dt" aria-selected="${st.tab === 'dt'}">Đơn tuần</button>` : ''}</div>${st.tab === 'sup' ? supTab(d) : st.tab === 'dt' ? '<div id="pwHost"></div>' : weekTab(d)}</section>`;
+    const pw = st.tab === 'dt' && host.querySelector('#pwHost');
+    if (pw && APP.purchaseWeekly) { APP.purchaseWeekly(pw, st.dtWeek, st.dtFresh); st.dtWeek = null; st.dtFresh = false; }
   }
 
   const byKey = k => blocks().find(b => b.key === k);
@@ -246,7 +251,7 @@
     }
     if (t.dataset.k) { st.filter = st.filter === t.dataset.k ? 'all' : t.dataset.k; st.tab = 'sup'; return draw(); }
     if (t.dataset.f) { st.filter = st.filter === t.dataset.f ? 'all' : t.dataset.f; return draw(); }
-    if (t.dataset.tab) { st.tab = t.dataset.tab; st.filter = 'all'; return draw(); }
+    if (t.dataset.tab) { if (t.dataset.tab === 'dt' && st.tab !== 'dt') st.dtFresh = true; st.tab = t.dataset.tab; st.filter = 'all'; return draw(); }
     if (t.dataset.cell) return whyDrawer(t.dataset.cell, t.dataset.d);
     if (t.dataset.day) return openDay(t.dataset.day);
     const b = byKey(t.dataset.send || t.dataset.ok || t.dataset.dec || t.dataset.order || t.dataset.pick || t.dataset.submit || t.dataset.line || t.dataset.why || t.dataset.tog);
@@ -471,6 +476,8 @@
     params = params || {};
     if (params.tab === 'week' || params.tab === 'sup') st.tab = params.tab;
     if (params.tab === 'today') st.tab = 'sup';
+    // SCB-3.2: link thông báo chốt đơn tuần #/scm-requirement?tab=weekly&week=yyyy-MM-dd.
+    if (params.tab === 'weekly' || params.tab === 'dt') { st.tab = 'dt'; st.dtWeek = params.week || null; st.dtFresh = true; }
     if (params.sup || params.day) st.deep = { sup: params.sup, day: params.day };
     else if (params.date) st.deep = { date: params.date };
     if (st.deep && st.data) setTimeout(deepLink, 0);

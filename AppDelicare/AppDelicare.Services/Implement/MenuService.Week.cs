@@ -84,7 +84,7 @@ namespace AppDelicare.Services.Implement
             var db = _unitOfWork.DbContext;
             var model = new MenuWeekModel
             {
-                WeekStart = monday, PublishDeadline = monday.AddDays(-4), ListDate = Enumerable.Range(0, 7).Select(i => monday.AddDays(i)).ToList(),
+                WeekStart = monday, PublishDeadline = monday.AddDays(-4), LockAt = MenuWeekLock.Enabled(_rules) ? MenuWeekLock.LockAtOf(_rules, monday) : null, ListDate = Enumerable.Range(0, 7).Select(i => monday.AddDays(i)).ToList(),
                 FcTargetPct = _rules.KpiIngredientToRevenueMaxPct,
             };
             DateTime end = monday.AddDays(7);
@@ -106,6 +106,12 @@ namespace AppDelicare.Services.Implement
                 model.Status = menu.Status;
                 model.StatusName = menu.Status switch { MenuStatus.Draft => "Nháp", MenuStatus.Approved => "Đã duyệt", MenuStatus.Published => "Đã công bố", MenuStatus.Expired => "Hết hiệu lực", _ => menu.Status };
                 model.Editable = menu.Status == MenuStatus.Draft;
+                // SCB-3.3b (D-162 h): quá giờ khóa thực đơn tuần → không sửa ô nữa (vẫn gửi duyệt được); nhãn khóa cho giao diện.
+                if (model.Editable && WeekLockError(menu) is { } lockText)
+                {
+                    model.Editable = false;
+                    model.LockNote = lockText;
+                }
                 model.SourceNote = menu.Note;
             }
             var meals = lines.Select(l => (l.MealType ?? string.Empty).ToUpperInvariant()).Where(m => m.Length > 0).Distinct().ToList();
@@ -242,12 +248,24 @@ namespace AppDelicare.Services.Implement
             => week.Any(l => l.DishId == dishId && l.DayOfWeek != day && string.Equals(l.MealType, mealType, StringComparison.OrdinalIgnoreCase))
                || prev.Any(l => l.DishId == dishId && string.Equals(l.MealType, mealType, StringComparison.OrdinalIgnoreCase) && day + 7 - (l.DayOfWeek ?? 0) < 7);
 
-        private async Task<(Menu? Menu, string? Error)> EditableMenuAsync(Guid menuId)
+        /// <param name="edit">SCB-3.3b (D-162 h): sửa ô / chép / điền dòng – chặn sau giờ khóa thực đơn tuần; gửi duyệt (false) vẫn được.</param>
+        private async Task<(Menu? Menu, string? Error)> EditableMenuAsync(Guid menuId, bool edit = true)
         {
             var menu = await _unitOfWork.DbContext.Menu.AsNoTracking().FirstOrDefaultAsync(m => m.Id == menuId && !m.IsDeleted);
             return menu == null ? (null, ConstantHelper.Message.RecordNotFoundMessage)
                 : menu.Status != MenuStatus.Draft ? (null, ConstantHelper.Message.MenuWeekNotDraft)
+                : edit && WeekLockError(menu) is { } locked ? (null, locked)
                 : (menu, null);
+        }
+
+        /// <summary>SCB-3.3b: thực đơn của tuần đã qua giờ khóa (Menu:WeeklyLockTime) → thông báo; null = sửa được.</summary>
+        private string? WeekLockError(Menu menu)
+        {
+            DateTime monday = MenuWeekLock.MondayOf(menu.EffectiveFrom ?? _clock.Today);
+            return MenuWeekLock.IsLocked(_rules, _clock.Now, monday)
+                ? string.Format(ConstantHelper.Message.MenuWeekLockedEdit, monday.ToString("dd/MM", System.Globalization.CultureInfo.InvariantCulture),
+                    MenuWeekLock.LockAtOf(_rules, monday)!.Value.ToString("HH:mm dd/MM", System.Globalization.CultureInfo.InvariantCulture))
+                : null;
         }
 
         private static int MealSort(string? meal) => MealRank(meal) * 100;
@@ -458,7 +476,7 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
-                var (menu, error) = await EditableMenuAsync(request.Id);
+                var (menu, error) = await EditableMenuAsync(request.Id, false);
                 if (error != null)
                 {
                     return Result<MenuWeekModel>.Fail(error);

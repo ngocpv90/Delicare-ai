@@ -229,6 +229,27 @@ Bấm một dòng ở **Đề nghị mua**, **Đơn mua** hoặc **Nguyên liệ
 
 **Excel dưới tồn tối thiểu (SCB-1.4b, D-162 j):** Kho › Tồn kho → nút **Excel dưới tối thiểu** (gợi ý mua tới mức an toàn, NCC ưu tiên) – dùng để lên đề nghị mua bổ sung. Chi tiết: HDSD Kho mục 12.
 
+### 4.8 Đơn mua tuần, đơn phát sinh, báo giá tháng (SCB-3)
+Chỉ có khi công ty bật **đặt hàng theo tuần** (quản trị bật `Purchase:WeeklyOrder`). Tắt thì Kế hoạch mua chạy theo ngày như mục 4.1.
+
+**Lịch một tuần:**
+| Mốc | Việc |
+|---|---|
+| Ngày 25 (cấu hình) + cuối tháng | Hệ thống nhắc lấy báo giá tháng sau của các NCC → nhập vào **Bảng giá NCC** (Nhập báo giá Excel / Thêm giá, áp dụng từ ngày 1). |
+| Trước tháng mới | **Bảng giá NCC → Báo giá tháng**: xem so với tháng trước (Tăng / Giảm / Giữ giá / Mới / Chưa báo giá) → **Chốt báo giá**. Chốt rồi thì giá trong tháng không sửa được; cần sửa → **Mở khóa** (bắt buộc ghi lý do). |
+| Thứ 6 17:00 | Thực đơn tuần sau **khóa sửa** (Kế hoạch được nhắc từ 9:00 hôm trước). Sau mốc chỉ đổi món qua "Đổi món ngày này" có duyệt. |
+| Thứ 7 17:00 | Hệ thống **tự chốt đơn tuần** `DT-YYMMDD-NNN`: lập đơn mua cho cả tuần T2 – CN theo từng NCC × ngày giao (thực đơn đã khóa × số suất khách đã chốt / gợi ý, trừ tồn). Mua hàng nhận thông báo kèm link. |
+| Sau khi chốt | Duyệt đơn (đúng định mức tự duyệt), **gửi NCC** (Xuất Excel / tin nhắn), rồi **Ghi đã gửi NCC** một lần cho cả tuần. |
+| Trong tuần | Khách **tăng** suất → job 14:00 tự lập **đơn phát sinh** (ghi lý do "Khách X +30 suất"); khách **giảm** → "Báo NCC giảm" như cũ (mục 4.1). |
+
+**Tab Đơn tuần** (Kế hoạch mua → tab thứ 3):
+1. ◀ ▶ chọn tuần (mặc định tuần sau). Nhãn **Nháp · tự chốt 17:00 Thứ 7 …** hoặc **Đã chốt DT-…**. Dòng nhỏ: thực đơn đã khóa chưa, báo giá tháng đã chốt chưa, bình quân suất / ngày.
+2. Mỗi NCC một bảng: Nguyên liệu · Tồn · Giá · T2 … CN · Tổng · Thành tiền; các số đơn mua của NCC + trạng thái ở đầu bảng. **Bấm một dòng** → ngăn **Cách ra số** (từng ngày: nhu cầu thô = định lượng × suất, trừ tồn, làm tròn quy cách).
+3. **Chốt đơn tuần ngay** – chốt sớm không chờ 17:00 Thứ 7 (thực đơn / báo giá chưa khóa thì vẫn chốt được nhưng có cảnh báo).
+4. **Xuất Excel** – mỗi NCC một sheet, gửi NCC. **Ghi đã gửi NCC (n)** – chọn kênh (Zalo / Điện thoại / Email / Khác).
+5. **Đơn phát sinh & báo giảm sau khi chốt** – liệt kê các đơn mua lập thêm / báo giảm, có lý do.
+6. **Điều chỉnh dự kiến theo khách** – biết trước khách tăng / giảm (sự kiện, nghỉ lễ…) → **Điều chỉnh** ±% kèm **lý do** (bắt buộc). Chỉ áp lên số suất **gợi ý**; đơn khách đã xác nhận giữ nguyên. Đã chốt tuần rồi thì phần chênh đi bằng đơn phát sinh.
+
 ## 5. Trạng thái
 
 | Chứng từ | Luồng |

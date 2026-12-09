@@ -74,6 +74,17 @@ namespace AppDelicare.Model.Helper
     /// T15 – trạng thái đơn mua NCC (STATUS_CATALOG: PurchaseOrder.Status, PROPOSED – BA/PO CONFIRM). Thêm <c>PendingApproval</c> (chờ duyệt 1 cấp
     /// qua engine T12 – giống PurchaseRequest) – GAP-PUR-02.
     /// </summary>
+    /// <summary>SCB-3 (D-161 f, GAP-SCB-06): loại đơn mua – cột PurchaseOrder.OrderKind.</summary>
+    public static class PurchaseOrderKind
+    {
+        /// <summary>Đơn ngày (cuốn chiếu D-137 – như trước D-161).</summary>
+        public const string Daily = "DAILY";
+        /// <summary>Đơn tuần – lập khi chốt đơn tuần (Thứ 7), gom bằng WeeklyOrderNo.</summary>
+        public const string Weekly = "WEEKLY";
+        /// <summary>Đơn phát sinh – job trong tuần lập cho phần chênh so với đơn tuần (gắn cùng WeeklyOrderNo).</summary>
+        public const string Adhoc = "ADHOC";
+    }
+
     public static class PurchaseOrderStatus
     {
         public const string Draft = "Draft";

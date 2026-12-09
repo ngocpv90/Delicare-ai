@@ -212,6 +212,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
 
             // Đầu màn (D-166 a): 3 số dẫn tới việc + tiêu đề nói việc + 1 dòng mốc giờ.
             var h = board.Head;
+            h.WeeklyOrder = WeeklyOn;
             var live = board.ListSupplierBlock.Where(b => b.Date >= today).ToList();
             h.ToSend = live.Count(b => b.Status == "TO_SEND" || b.NeedPick || b.NeedSubmit);
             h.ToSendAmount = live.Where(b => b.Status == "TO_SEND" || b.NeedPick || b.NeedSubmit).Sum(b => b.Total);

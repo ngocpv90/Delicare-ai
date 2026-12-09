@@ -22,6 +22,10 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<int>> ExtendMany(AppDelicare.Model.Model.SupplierPriceExtendRequest request);
         public Task<IResult<byte[]>> ExportQuoteTemplate(Guid supplierId);
         public Task<IResult<AppDelicare.Model.Model.SupplierQuoteImportModel>> ImportQuote(Guid supplierId, System.IO.Stream file, bool apply);
+        /// <summary>SCB-3.3 (D-161 g): kỳ báo giá tháng – so tháng trước, chốt / mở chốt.</summary>
+        public Task<IResult<AppDelicare.Model.Model.SupplierQuoteMonthModel>> GetQuoteMonth(AppDelicare.Model.Model.SupplierQuoteMonthRequest request);
+        public Task<IResult<AppDelicare.Model.Model.SupplierQuoteMonthModel>> LockQuoteMonth(AppDelicare.Model.Model.SupplierQuoteMonthRequest request);
+        public Task<IResult<AppDelicare.Model.Model.SupplierQuoteMonthModel>> UnlockQuoteMonth(AppDelicare.Model.Model.SupplierQuoteMonthRequest request);
         /// <summary>UI-6.51 (D-137 g, GAP-PUR-SPLIT): lưu tỷ lệ chia đơn các NCC của một nguyên liệu – tổng các NCC có tỷ lệ = 100.</summary>
         public Task<IResult<bool>> SaveAllocation(AppDelicare.Model.Request.Custom.SupplierMaterialAllocationRequest request);
     }

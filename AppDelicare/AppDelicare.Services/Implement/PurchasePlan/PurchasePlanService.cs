@@ -53,7 +53,9 @@ namespace AppDelicare.Services.Implement.PurchasePlan
         {
             try
             {
-                var (result, error) = await RunCoreAsync(request, "Người dùng chạy");
+                // SCB-3.2: "Tính lại ngay" / "Đặt phần hôm nay" cùng quy tắc job khi bật đơn tuần (đặt một ô cụ thể thì không bỏ qua).
+                var skip = request.IngredientId == null ? await WeeklySkipAsync() : null;
+                var (result, error) = await RunCoreAsync(request, "Người dùng chạy", skip: skip);
                 return error != null ? Result<PurchasePlanRunResultModel>.Fail(error)
                     : Result<PurchasePlanRunResultModel>.Success(result!, result!.Created + result.Updated == 0 ? "Không có phần nào cần đặt thêm" : result.Summary);
             }
@@ -68,7 +70,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
         {
             // KD-1.7 s4: sau giờ chốt đặt NCC (20:00) không lập đề nghị gửi NCC cho ngày mai (D) – chỉ D+1 trở đi; phần thiếu của D → thẻ việc Bếp trưởng + Mua.
             var (result, error) = await RunCoreAsync(new PurchasePlanRunRequest { OnlyDue = true, MinNeedDate = AfterSupplierCutoff ? clock.Today.AddDays(2) : null },
-                first ? "Job " + _plan.RunTime(0) : "Job " + _plan.RunTime(1));
+                first ? "Job " + _plan.RunTime(0) : "Job " + _plan.RunTime(1), skip: await WeeklySkipAsync());
             if (error != null)
             {
                 throw new InvalidOperationException(error);
@@ -79,13 +81,16 @@ namespace AppDelicare.Services.Implement.PurchasePlan
         }
 
         /// <param name="only">UI-6.54: chỉ lập cho các ô thỏa điều kiện (nguyên liệu, ô kế hoạch) – như "Đặt ngay" nhiều ô (không xóa dòng khác của đề nghị Nháp).</param>
-        private async Task<(PurchasePlanRunResultModel? Result, string? Error)> RunCoreAsync(PurchasePlanRunRequest request, string trigger, Func<Guid, MaterialHorizonCellModel, bool>? only = null)
+        /// <param name="horizon">SCB-3.2: kỳ tính riêng (chốt đơn tuần – tới hết tuần sau); trống = 7 ngày từ mai.</param>
+        /// <param name="skip">SCB-3.2: ô để đơn tuần lập (công tắc đơn tuần bật) – bỏ qua, không ghi thiếu.</param>
+        private async Task<(PurchasePlanRunResultModel? Result, string? Error)> RunCoreAsync(PurchasePlanRunRequest request, string trigger, Func<Guid, MaterialHorizonCellModel, bool>? only = null,
+            MaterialHorizonRequest? horizon = null, Func<MaterialHorizonCellModel, bool>? skip = null)
         {
             var db = unitOfWork.DbContext;
             DateTime today = clock.Today;
             var result = new PurchasePlanRunResultModel();
             var drafts = await db.PurchaseRequest.Where(p => !p.IsDeleted && p.Status == PurchaseRequestStatus.Draft && p.Note != null && p.Note.StartsWith(PurchasePlanRules.Marker)).ToListAsync();
-            var (model, error) = await materialRequirementService.PlanHorizonAsync(new MaterialHorizonRequest { OrganizationUnitId = request.OrganizationUnitId }, [.. drafts.Select(d => d.Id)]);
+            var (model, error) = await materialRequirementService.PlanHorizonAsync(horizon ?? new MaterialHorizonRequest { OrganizationUnitId = request.OrganizationUnitId }, [.. drafts.Select(d => d.Id)]);
             if (model == null)
             {
                 return (null, error);
@@ -96,6 +101,10 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             {
                 foreach (var cell in item.ListDay.Where(c => c.Shortage > 0))
                 {
+                    if (skip != null && skip(cell))
+                    {
+                        continue;
+                    }
                     bool due = (cell.OrderByDate ?? cell.Date) <= today;
                     if (request.MinNeedDate is { } min && cell.Date.Date < min.Date)
                     {

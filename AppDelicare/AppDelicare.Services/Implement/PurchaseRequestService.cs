@@ -640,6 +640,8 @@ namespace AppDelicare.Services.Implement
                         };
                     }, newLines, date);
                     var po = merge.Po;
+                    // SCB-3.2 (D-161 f): đề nghị của đơn tuần → WEEKLY; PO mới của tuần đã chốt → đơn phát sinh (ADHOC) + lý do.
+                    await PurchasePlan.WeeklyPurchaseRules.ApplyAsync(db, _rules, po, pr.Note, merge.Created);
                     result.ListWarning.AddRange(merge.ListWarning);
                     decimal total = po.TotalAmount ?? 0m;
                     // BIZ-2.2 (D-77 – B3, C2): PO lập đúng đề nghị (NCC gợi ý = NCC ưu tiên / bảng giá hiệu lực, giá bảng giá, số = đề nghị quy đổi, không cảnh báo đơn vị)

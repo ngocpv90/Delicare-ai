@@ -26,5 +26,12 @@ namespace AppDelicare.Model.Entity
         public string? Note { get; set; }
         public string? PurchaseOrderNumber { get; set; }
         public DateTime? ExpectedDeliveryDate { get; set; }
+        /// <summary>GAP-SCB-06 (D-161 f – anh duyệt, migration 20261209_03): số đơn mua tuần DT-YYMMDD-NNN gom các PO ngày cùng tuần; null = đơn ngày thường. CodeGen chạy lại từ DDL chuẩn phải giữ.</summary>
+        [MaxLength(30)]
+        public string? WeeklyOrderNo { get; set; }
+        /// <summary>GAP-SCB-06: DAILY (mặc định) · WEEKLY (chốt đơn tuần) · ADHOC (đơn phát sinh trong tuần) – <see cref="AppDelicare.Model.Helper.PurchaseOrderKind"/>.</summary>
+        [Required]
+        [MaxLength(20)]
+        public string OrderKind { get; set; } = "DAILY";
     }
 }

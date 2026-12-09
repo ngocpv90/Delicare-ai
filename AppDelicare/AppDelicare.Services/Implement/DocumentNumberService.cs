@@ -64,6 +64,8 @@ namespace AppDelicare.Services.Implement
             [DocumentKind.PrepOrder] = new("SC", 4, false, [new(typeof(PrepOrder), ["PrepOrderNumber"])]),
             // KHO-2.1 (D-164 l, GAP-SCB-08): phiếu chuyển kho 2 bước (Xuất chuyển → Nhận chuyển).
             [DocumentKind.StockTransfer] = new("CK", 4, false, [new(typeof(StockTransfer), ["TransferNumber"])]),
+            // SCB-3 (D-161 f, GAP-SCB-06): số đơn mua tuần gom các PO ngày cùng tuần (nhiều dòng dùng chung 1 số – đọc MAX vẫn đúng).
+            [DocumentKind.WeeklyPurchaseOrder] = new("DT", 3, false, [new(typeof(PurchaseOrder), ["WeeklyOrderNo"])]),
 
             // ---------- Danh mục (dạng A) ----------
             // KHB / KHC dùng chung cột Customer.Code nhưng đếm riêng theo tiền tố (mã gốc khác nhau).
