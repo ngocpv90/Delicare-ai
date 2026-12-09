@@ -49,6 +49,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Quản lý Kho › Sơ chế hôm nay | `scm-prep` | S (In) | — | S (In) |
 | Quản lý Kho › Trả hàng NCC | `scm-supplier-return` | S (IX) | — | S (IX) |
 | Quản lý Kho › Xuất kho | `scm-issue` | S (IX) | — | S (IX) |
+| Quản lý Kho › Chuyển kho | `scm-transfer` | S (IX) | S | S (IX) |
 | Quản lý Kho › Tồn kho | `scm-inv-balance` | Q (IX) | X (IX) | Q (IX) |
 | Quản lý Kho › Kiểm kê | `scm-stockcount` | S (IX) | S (IX) | S (IX) |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X | X |
@@ -338,7 +339,7 @@ Trang đầu của **Nhân viên kho bảo quản** (kho đặt tại bếp gi�
 
 **Nhận dư (cuối ca):**
 1. Chặng **Nhận dư** → ca (vd *Ca sáng*) → **Nhận dư**. Hộp liệt kê từng **mẻ đã nấu xong hôm nay** của ca, mỗi mẻ có các nguyên liệu Kho đã xuất (kèm số đã xuất, lô) và – khi bản cài bật nhận thành phẩm dư – dòng **thành phẩm đã nấu**.
-2. Cân và nhập số **kg** còn dư. Hàng **nguyên bao chưa mở** → tích *Nguyên bao chưa mở*: giữ nguyên lô gốc và hạn gốc. Hàng **đã mở / thành phẩm** → máy chủ lập **lô mới** (số lô có chữ *BQ*), hạn giữ = giờ nhận + **Giờ giữ tối đa ở kho bảo quản** của nguyên liệu (không có thì 24 giờ), không quá hạn lô gốc. Lô mới vào **Chờ in tem**.
+2. Cân và nhập số **kg** còn dư. Dòng có lô gốc có 3 nút: **Đã mở** (mặc định) · **Nguyên bao – giữ tại bếp** (giữ nguyên lô gốc và hạn gốc, không áp hạn giữ ngắn) · **Nguyên bao – trả về Kho** (nhận vào rồi lập ngay **phiếu chuyển** về Kho đã xuất lô – trạng thái *Đang chuyển*; Nhân viên kho thấy việc **Nhận lại** – mục 16). Hàng **đã mở / thành phẩm** → máy chủ lập **lô mới** (số lô có chữ *BQ*), hạn giữ = giờ nhận + **Giờ giữ tối đa ở kho bảo quản** của nguyên liệu (không có thì 24 giờ), không quá hạn lô gốc. Lô mới vào **Chờ in tem**.
 3. **Nhận dư** → ghi sổ kho bảo quản (trả dư / nhập thành phẩm dư theo mẻ). **Mẻ không nhập số nào = không có dư** (hệ thống hỏi xác nhận rồi ghi luôn) – không phải bấm từng mẻ.
 - Thành phẩm dư nhận theo mã **… (đã nấu)** của nguyên liệu (tự tạo nếu chưa có). Giá vốn = giá xuất trung bình của nguyên liệu cho lệnh ÷ **hệ số chín**.
 
@@ -353,3 +354,26 @@ Trang đầu của **Nhân viên kho bảo quản** (kho đặt tại bếp gi�
 **Cuối ngày:** chặng **Cuối ngày** → **Bắt đầu kiểm** → lập phiếu kiểm kê ngày cho mọi mặt hàng đang giữ rồi mở màn **Kiểm kê** để nhập số đếm (như mục 4.9).
 
 **Tỷ lệ chín (bếp cân khi kết thúc mẻ):** số kg sơ chế đưa vào và kg sau nấu ghi theo mẻ (API `KitchenStore/RecordYield`, quyền Sửa Mẻ sản xuất). Hệ số chín = tổng kg sau nấu ÷ tổng kg sơ chế trong *Waste:AvgDays* ngày (mặc định 30); chưa có số cân thì dùng *KitchenStore:DefaultYieldRatio* (mặc định 1). Màn cân của bếp làm cùng mockup "Bếp hôm nay" (D-164 o).
+
+## 16. Chuyển kho (KHO-2.5, D-164 f, l) – `scm-transfer`
+Phiếu chuyển **2 bước** vì hai người chịu trách nhiệm: kho đi **Xuất chuyển**, kho đến cân rồi **Nhận chuyển**. Dùng cho chuyển hàng giữa các nhà máy và cho hàng nguyên bao kho bảo quản trả về Kho. Nhân viên kho, Nhân viên kho bảo quản, Trưởng mua hàng & kho làm được; lãnh đạo, kế toán chỉ xem. Mỗi người chỉ thấy phiếu có kho đi hoặc kho đến thuộc nhà máy của mình.
+
+**Chuyển hàng (kho đi):**
+1. **Quản lý Kho › Chuyển kho** → **+ Tạo phiếu chuyển** → chọn **Từ kho** (kho của nhà máy mình) và **Đến kho** → **Tạo phiếu**. Phiếu ở trạng thái **Nháp**, số `CK-YYMMDD-NNNN`.
+2. Trên trang phiếu, **quét tem lô** (hoặc gõ mã lô) rồi Enter → thêm dòng với **toàn bộ số còn** của lô ở kho đi; quét lại cùng lô không cộng dồn. Sửa số ở ô **Số xuất** nếu chỉ chuyển một phần; **Bỏ** để xóa dòng.
+3. Hàng không có tem → **Chọn hàng không có tem**: nhập số chuyển cho từng lô / mặt hàng (lọc bằng ô tìm).
+4. **Xuất chuyển** → hàng trừ khỏi kho đi ngay, phiếu thành **Đang chuyển**. Hàng đang chuyển **không thuộc kho nào** nên không xuất được ở đâu cho tới khi bên nhận bấm nhận. Dòng nhập theo mặt hàng (không chọn lô) được chia theo lô **hạn gần trước** lúc xuất.
+
+**Nhận hàng (kho đến):**
+1. Việc **Nhận chuyển … từ …** (hoặc **Nhận lại … từ kho bảo quản**) hiện ở *Việc cần làm bây giờ* của Kho hôm nay / Kho bảo quản hôm nay và Việc của tôi; trên danh sách phiếu có nút **Nhận** / **Nhận lại**.
+2. Hộp nhận liệt kê dòng với **số nhận điền sẵn = số xuất**. Quét tem để đánh dấu đã thấy hàng; cân thiếu thì sửa số nhận (0 nếu mất). Không nhận nhiều hơn số xuất.
+3. **Nhận vào kho** → hàng vào kho đến **giữ nguyên lô, hạn, giá vốn và tem cũ**. Dòng thiếu → phần chênh ghi **Hao hụt vận chuyển** (có tiền theo giá lô) và hiện ở cột *Hao hụt* của danh sách.
+
+**Hủy phiếu:** phiếu **Nháp** hủy luôn. Phiếu **Đang chuyển** → **Hủy phiếu** + lý do → hàng **về lại kho đi** đúng vị trí đã xuất. Phiếu đã nhận không hủy được (sai thì lập phiếu chuyển ngược).
+
+| Trạng thái | Nghĩa |
+|---|---|
+| Nháp | Kho đi đang soạn – chưa trừ kho |
+| Đang chuyển | Đã trừ kho đi, chờ kho đến nhận |
+| Đã nhận | Đã cộng kho đến (thiếu = hao hụt vận chuyển) |
+| Đã hủy | Không chuyển; nếu đã xuất thì hàng đã về lại kho đi |
