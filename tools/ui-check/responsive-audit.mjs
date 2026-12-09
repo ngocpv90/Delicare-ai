@@ -16,7 +16,7 @@
 // hàng thẻ chỉ số sai luật co giãn (≥ 1200). Ảnh chụp chỉ lưu cho (màn, cỡ) có lỗi.
 // Thoát mã 1 nếu còn lỗi (dùng làm bước kiểm của task FE – D-156 l).
 import '../uat/local-env.mjs';
-import { ROLES, RETAIL } from '../uat/roles.mjs';
+import { ROLES, RETAIL, MULTI } from '../uat/roles.mjs';
 import { spawn, execSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -37,8 +37,8 @@ const SIZES = arg('--sizes', '390,820,1180,1440').split(',').map(s => SIZES_ALL[
 const ONLY_SCREENS = arg('--screen', '') ? arg('--screen').split(',').map(s => s.trim()) : null;
 const PASS = process.env.UAT_PASSWORD;
 if (!PASS) { console.error('Thiếu UAT_PASSWORD (hoặc tools/uat/uat.local.env)'); process.exit(2); }
-const ALL_USERS = [...ROLES.map(r => ({ user: r.user, group: r.group })), { user: RETAIL.user, group: 'RETAIL' }];
-const USERS = arg('--user', '') ? ALL_USERS.filter(u => arg('--user').split(',').map(s => s.trim()).includes(u.user)) : ALL_USERS;
+const ALL_USERS = [...ROLES.map(r => ({ user: r.user, group: r.group })), { user: RETAIL.user, group: 'RETAIL' }, ...MULTI.map(m => ({ user: m.user, group: m.groups.join('+'), multi: true }))]; // ROLE-MULTI-1.5: tài khoản kiêm nhiệm chỉ đo khi chỉ định --user
+const USERS = arg('--user', '') ? ALL_USERS.filter(u => arg('--user').split(',').map(s => s.trim()).includes(u.user)) : ALL_USERS.filter(u => !u.multi);
 
 /** Nhóm ưu tiên D-156 (i): 1 = hiện trường, 2 = quản lý trên máy tính bảng, 3 = còn lại. */
 const GROUP_OF = id => {

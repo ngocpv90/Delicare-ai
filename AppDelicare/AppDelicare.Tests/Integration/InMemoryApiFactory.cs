@@ -58,6 +58,8 @@ namespace AppDelicare.Tests.Integration
                     ["Knowledge:VaultPath"] = Path.Combine(Path.GetTempPath(), "dc-knowledge-" + _databaseName),
                     // AGENT-SUB-1: test luôn ApiKey (không theo appsettings.Development.local.json của máy dev) – test subscription bật qua Settings.
                     ["Agent:ModelAccess"] = "ApiKey",
+                    // ROLE-MULTI-1.2 (D-163 k): môi trường dev / test cho quản trị viên tự duyệt (production false) – test chặn admin bật qua Settings.
+                    ["BusinessRules:ApprovalAdminSelfApproveAllowed"] = "true",
                 });
                 // BE2.3: cấu hình riêng của 1 test (vd. BusinessRules:ApprovalSteps:CONTRACT:0) – đặt trước lần gọi CreateClient đầu tiên.
                 if (Settings.Count > 0)

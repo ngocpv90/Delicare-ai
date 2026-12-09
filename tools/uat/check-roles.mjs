@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { guard, admin, token, client, list, today, API } from './lib.mjs';
-import { ROLES, RETAIL } from './roles.mjs';
+import { ROLES, RETAIL, MULTI } from './roles.mjs';
 
 await guard();
 const PASS = process.env.UAT_PASSWORD || process.env.UAT_PASS;
@@ -77,7 +77,26 @@ const rl = await (await fetch(API + '/RetailPortal/Login', { method: 'POST', hea
 const retailOk = Number(rl.responseCode) === 200;
 if (!retailOk) bad++;
 console.log(`${retailOk ? 'ĐẠT ' : 'LỖI '} ${RETAIL.user.padEnd(18)} cổng khách lẻ (SĐT ${RETAIL.phone}) ${retailOk ? '' : '– ' + (rl.responseMessage || '')}`);
-console.log(`== check-roles: ${ROLES.length + 1 - bad}/${ROLES.length + 1} đạt`);
+// ROLE-MULTI-1.5 (D-163 l): tài khoản kiêm nhiệm – đăng nhập, đúng 2 nhóm, vai trò chính, trang đầu, menu không trùng, không quản trị.
+const multiRows = [];
+for (const m of MULTI) {
+  const row = { ...m, ok: false, notes: [] };
+  const lg = await (await fetch(API + '/Authentication/Login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userName: m.user, passWord: PASS }) })).json().catch(() => ({}));
+  if (!lg.data?.token) { row.notes.push('KHÔNG đăng nhập được'); multiRows.push(row); bad++; continue; }
+  const cur = (await client(lg.data.token).get('/User/GetCurrent')).data || {};
+  const me = users.find(u => u.userName === m.user) || ((await A.get('/User/GetList', { Keyword: m.user })).data?.listItem || []).find(u => u.userName === m.user);
+  row.groupName = (me?.listGroup || []).join(' + '); row.primary = cur.primaryGroupName; row.home = cur.homeScreen;
+  const links = (cur.listMenu || []).flatMap(g => [g, ...(g.children || [])]).map(x => x.metaLink).filter(Boolean);
+  if ((me?.listGroup || []).length !== m.groups.length) row.notes.push(`thuộc ${(me?.listGroup || []).length} nhóm`);
+  if (!row.primary) row.notes.push('chưa có vai trò chính');
+  if (new Set(links).size !== links.length) row.notes.push('menu trùng');
+  if (cur.user?.isAdmin || me?.isAdmin) row.notes.push('LÀ quản trị');
+  row.ok = row.notes.length === 0; if (!row.ok) bad++;
+  multiRows.push(row);
+  console.log(`${row.ok ? 'ĐẠT ' : 'LỖI '} ${m.user.padEnd(18)} ${row.groupName} · chính ${row.primary} · trang đầu ${row.home || '(mặc định)'} · ${row.notes.join('; ')}`);
+}
+const total = ROLES.length + 1 + MULTI.length;
+console.log(`== check-roles: ${total - bad}/${total} đạt`);
 if (bad) process.exitCode = 1;
 
 if (process.argv.includes('--doc')) {
@@ -88,10 +107,13 @@ if (process.argv.includes('--doc')) {
   L.push('# UAT_ROLES – bộ tài khoản UAT theo vai trò (UAT-ROLE-1, D-146)', '');
   L.push(`> Sinh bởi \`node tools/uat/check-roles.mjs --doc\` ngày ${T} trên DB dev (dữ liệu thật của lần chạy – chạy lại để cập nhật). **Không có mật khẩu** – anh gửi riêng ngoài repo.`);
   L.push('> Tạo / sửa bộ tài khoản: `tools/uat/setup-roles.mjs`; chứng từ chờ sẵn: `tools/uat/seed-pending.mjs` (cả hai: thử mặc định, `--yes` chạy thật, chạy lại = 0 thay đổi, tự chặn Production).', '');
-  L.push(`Kết quả kiểm tra: **${ROLES.length + 1 - bad}/${ROLES.length + 1} tài khoản đạt** (đăng nhập được, không bắt đổi mật khẩu, đúng 1 nhóm, đã gắn nhân viên, không thấy yêu cầu do chính mình gửi).`, '');
+  L.push(`Kết quả kiểm tra: **${total - bad}/${total} tài khoản đạt** (đăng nhập được, không bắt đổi mật khẩu, đúng 1 nhóm, đã gắn nhân viên, không thấy yêu cầu do chính mình gửi).`, '');
   L.push('## Bảng tài khoản', '', '| Vai trò (nhóm) | Tài khoản | Nhân viên | Đơn vị | Số màn | Kiểm |', '|---|---|---|---|---|---|');
   for (const r of rows) L.push(`| ${r.group} – ${r.groupName || ''} | \`${r.user}\` | ${r.employee || '–'} ${r.fullName} | ${r.unit} | ${r.screens ?? '–'} | ${r.ok ? 'Đạt' : 'LỖI: ' + r.notes.join('; ')} |`);
   L.push(`| Khách lẻ | \`${RETAIL.user}\` (đăng nhập cổng khách lẻ bằng SĐT ${RETAIL.phone}) | – | – | – | ${retailOk ? 'Đạt' : 'LỖI'} |`, '');
+  L.push('## Tài khoản kiêm nhiệm (ROLE-MULTI-1, D-163 l)', '', 'Chỉ tài khoản (không gắn nhân viên, không quản trị). Quyền = hợp 2 nhóm; trang đầu theo **Vai trò chính**.', '', '| Tài khoản | Nhóm | Vai trò chính | Trang đầu | Kiểm |', '|---|---|---|---|---|');
+  for (const m of multiRows) L.push(`| \`${m.user}\` (${m.note}) | ${m.groupName || m.groups.join(' + ')} | ${m.primary || '–'} | ${m.home || 'mặc định'} | ${m.ok ? 'Đạt' : 'LỖI: ' + m.notes.join('; ')} |`);
+  L.push('');
   L.push('Trưởng đơn vị gán khi đơn vị chưa có trưởng: DLC = uat.ceo · OPS = uat.coo · SAL = uat.sal-head · OPS-SCM = uat.ops-scm-head · FIN-ACC = uat.fin-acc · FIN-HR = uat.fin-hr · QA = uat.qa.');
   L.push('Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17:00, thứ 2–7), OPS-KIT / OPS-WH / OPS-LOG / QA ca bếp SANG_6H mọi ngày.', '');
   L.push('## Từng vai trò', '');

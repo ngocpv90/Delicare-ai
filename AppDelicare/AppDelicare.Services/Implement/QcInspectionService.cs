@@ -211,6 +211,25 @@ namespace AppDelicare.Services.Implement
         /// Ghi: QCInspectionLine, GoodsReceiptLine (QualityStatus, Accepted / Rejected), QCInspection.Result (tất cả DAT → DAT; tất cả KHONG_DAT → KHONG_DAT; còn lại
         /// DAT_MOT_PHAN), phiếu nhập → Đạt / Đạt một phần / Không đạt. Lô, nhập kho, sự cố NCC ghi khi <c>GoodsReceipt/Post</c>.
         /// </summary>
+        /// <summary>
+        /// ROLE-MULTI-1.2 (D-163 j, k): tách nhiệm – kho ghi số đo, QA kết luận; người lập phiếu nhận không tự kết luận QC phiếu đó
+        /// (<c>ApprovalBlockSelfApproval</c>; quản trị viên chỉ được khi <c>ApprovalAdminSelfApproveAllowed</c>, có ghi nhật ký).
+        /// </summary>
+        private async Task<bool> IsSelfConcludeAsync(AppDelicare.Data.Connection.DatabaseContext db, Guid? receiptBy)
+        {
+            if (!_rules.ApprovalBlockSelfApproval || receiptBy == null || _currentActor.Actor is not { } who || who.UserId != receiptBy)
+            {
+                return false;
+            }
+            bool admin = await db.User.AsNoTracking().AnyAsync(u => u.Id == who.UserId && u.IsAdmin == true);
+            if (admin && _rules.ApprovalAdminSelfApproveAllowed)
+            {
+                Log.Warning("ADMIN_SELF_CONCLUDE QC receipt by {UserId}", who.UserId);
+                return false;
+            }
+            return true;
+        }
+
         public async Task<IResult<GoodsReceiptDetailModel>> Conclude(QcInspectionConcludeRequest request)
         {
             using var tran = await _unitOfWork.OpenTransaction();
@@ -226,6 +245,7 @@ namespace AppDelicare.Services.Implement
                             GoodsReceiptStatus.Label(receipt.Status))
                     : request.InspectorEmployeeId is { } employeeId && !await db.Employee.AsNoTracking().AnyAsync(e => e.Id == employeeId && !e.IsDeleted)
                         ? "Không tìm thấy nhân viên kiểm tra"
+                    : await IsSelfConcludeAsync(db, receipt.CreatedBy) ? ConstantHelper.Message.QcSelfConcludeBlocked
                     : null;
                 var lines = receipt == null ? [] : _unitOfWork.GoodsReceiptLineRepository.GetAll().Where(l => l.GoodsReceiptId == receipt.Id && !l.IsDeleted).ToList();
                 var qcLines = inspection == null ? [] : _unitOfWork.QcInspectionLineRepository.GetAll().Where(q => q.QCInspectionId == inspection.Id && !q.IsDeleted).ToList();

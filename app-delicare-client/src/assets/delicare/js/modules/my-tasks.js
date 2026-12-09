@@ -116,6 +116,7 @@
 .mt-res button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;border:0;background:#fff;padding:12px 16px;min-height:44px;cursor:pointer;text-align:left;border-bottom:1px solid #F1F3EE;font-size:14px}
 .oc-drw .drawer-body>.tabs{display:none}.oc-drw .mt-step button{min-width:44px;min-height:44px}
 .mt-h{font-size:13px;font-weight:700;color:#6b7a70;margin:18px 0 8px;text-transform:none}
+.mt-hs{font-size:13px;font-weight:600;color:#6F9131;margin:12px 0 6px;padding-left:8px;border-left:3px solid #91AF42}
 .mt-dn{display:flex;align-items:center;gap:10px;padding:8px 4px;color:#6b7a70;font-size:14px;border-bottom:1px solid #E8ECE5}.mt-dn b{color:#263238;font-weight:600}
 .mt-dn .ok{width:22px;height:22px;border-radius:50%;background:#EFF5E5;color:#6F9131;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
 .mt-empty{text-align:center;padding:20px 10px;color:#6b7a70}.mt-empty b{display:block;color:#263238;font-size:16px;margin-bottom:4px}
@@ -173,7 +174,9 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
         p = before ? `Suất ngày mai, ${dayText(meal)} · sửa số sau ${hm(cut)} phải qua bạn duyệt` : 'Sửa số sau giờ chốt · hạn duyệt 23:59 hôm trước ngày ăn – quá hạn giao theo số đã chốt';
         r = before ? cutRing : '';
       } else if (src.includes('PURCHASE')) {
-        h = n ? `Còn ${n} việc với nhà cung cấp` : 'Đơn mua đã gửi và theo dõi đủ';
+        // ROLE-MULTI-1.4: kiêm nhiệm (Mua hàng + Kho…) → chỉ đếm việc mua hàng ở câu NCC, phần còn lại nêu riêng.
+        const pur = tasks.filter(t => t.source === 'PURCHASE').length, rest = n - pur;
+        h = pur ? `Còn ${pur} việc với nhà cung cấp` + (rest ? ` · ${rest} việc khác` : '') : rest ? `Còn ${rest} việc cần làm` : 'Đơn mua đã gửi và theo dõi đủ';
         p = `Hàng giao ${dayText(meal)}`;
       } else {
         h = n ? `Còn ${n} việc cần làm` : 'Không còn việc cần làm';
@@ -199,7 +202,7 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
       else if (t.actionCode === 'NOTICE' && t.canAct) acts.push({ label: st.openNotice ? 'Thu gọn' : 'Từng khách', key: 'each:' + i }, { label: t.actionLabel || 'Sao chép', key: 'copyall:' + i, primary: true });
       else if (t.kind === 'BOT_REFUSED' && t.customerId) acts.push({ label: 'Gửi duyệt', key: 'change:' + i, primary: true });
       else if (t.link && t.canAct) acts.push({ label: t.actionLabel || 'Mở', key: 'go:' + i, primary: t.urgency === 'HIGH' });
-      const tag = multi ? t.sourceName : t.urgency === 'HIGH' && t.dueAt ? 'Hạn ' + hm(t.dueAt) : '';
+      const tag = t.urgency === 'HIGH' && t.dueAt ? 'Hạn ' + hm(t.dueAt) : '';
       let html = APP.taskCard({ time: t.dueAt ? hm(t.dueAt) : '', title: t.title, detail: t.description || (t.customerName && !String(t.title).includes(t.customerName) ? t.customerName : ''), tag, tagTone: t.urgency === 'HIGH' ? 'warn' : 'muted', hot: t.urgency === 'HIGH', acts });
       if (t.actionCode === 'NOTICE' && st.openNotice) {
         const ids = String((t.actionParams || {}).ListCustomerId || '').split(',').filter(Boolean);
@@ -212,7 +215,10 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
     function render() {
       const b = st.board, tasks = b.listTask || [], multi = new Set(tasks.map(t => t.source)).size > 1;
       let html = hero(b, tasks) + meter(b);
-      html += tasks.length ? `<div class="mt-h">CẦN LÀM · ${tasks.length}</div>` + tasks.map((t, i) => card(t, i, multi)).join('')
+      // ROLE-MULTI-1.4 (D-163 l): kiêm nhiệm (≥ 2 nguồn việc) → chia nhóm theo vai trò, mỗi nhóm có tiêu đề + số việc (thứ tự nguồn theo máy chủ).
+      const order = [...new Set([...(b.listSource || []), ...tasks.map(t => t.source)])].filter(x => tasks.some(t => t.source === x));
+      const byRole = () => order.map(sv => { const its = tasks.map((t, i) => [t, i]).filter(([t]) => t.source === sv); return `<div class="mt-hs">${esc(its[0][0].sourceName || sv)} · ${its.length}</div>` + its.map(([t, i]) => card(t, i, multi)).join(''); }).join('');
+      html += tasks.length ? `<div class="mt-h">CẦN LÀM · ${tasks.length}</div>` + (multi ? byRole() : tasks.map((t, i) => card(t, i, multi)).join(''))
         : `<div class="mt-empty"><b>Không còn việc cần làm</b>${isSales(b) ? 'Khách gọi điều chỉnh? Gõ tên khách ở ô trên.' : ''}</div>`;
       const done = b.listDone || [];
       if (done.length) html += `<div class="mt-h">ĐÃ XONG · ${done.length}</div>` + done.slice(0, 8).map(d => `<div class="mt-dn"><span class="ok">✓</span><span><b>${esc(d.title)}</b> · ${esc(hm(d.at))}</span></div>`).join('');

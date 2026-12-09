@@ -15,6 +15,8 @@ namespace AppDelicare.Data.Share
             ["MaterialLot"] = [("PrepOrder", "OutputLotId"), ("PrepOrderLine", "LotId")],
             ["Supplier"] = [("PrepOrderLine", "SupplierId")],
             ["GoodsReceiptLine"] = [("PrepOrderLine", "GoodsReceiptLineId")],
+            // ROLE-MULTI-1.1 (GAP-ROLE-01): nhóm đang là vai trò chính của tài khoản thì không xóa được.
+            ["UserGroup"] = [("User", "PrimaryGroupId")],
         };
 
         /// <summary>Nguồn tham chiếu của bảng = sinh từ DDL + cột thêm bằng migration.</summary>

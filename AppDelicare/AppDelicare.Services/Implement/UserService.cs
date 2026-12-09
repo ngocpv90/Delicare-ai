@@ -212,6 +212,14 @@ namespace AppDelicare.Services.Implement
             request.UserName = userName;
             var insert = _mapper.Map<User>(request);
             insert.Id = Guid.NewGuid();
+            // ROLE-MULTI-1.1 / 1.3: vai trò chính thuộc nhóm đã chọn; cặp xung đột bắt lý do.
+            var newGroups = ParseGroupIds(request.ListUserGroupId);
+            insert.PrimaryGroupId = ResolvePrimary(request.PrimaryGroupId, null, newGroups);
+            string conflict = await GuardRoleConflictAsync(insert.Id, [], newGroups, request.ConflictReason);
+            if (!string.IsNullOrEmpty(conflict))
+            {
+                return (conflict, null);
+            }
             insert.IsAdmin = false; // Rà soát BE: quyền quản trị chỉ đổi qua User/SaveIsAdmin (AdminOnly) – không nhận từ form Insert.
             var created = await AddAccount(insert, request.ListUserGroupId, typeSave);
             return (string.Empty, created);
@@ -319,6 +327,18 @@ namespace AppDelicare.Services.Implement
             }
             update.PersonId = request.PersonId;
             update.IsActive = request.IsActive;
+            // ROLE-MULTI-1.1 / 1.3 (D-163 k, l): đổi nhóm → kiểm cặp xung đột mới (bắt lý do) + giữ vai trò chính hợp lệ.
+            var oldGroups = await _unitOfWork.DbContext.UserClaim.AsNoTracking().Where(c => c.UserId == update.Id && !c.IsDeleted && c.UserGroupId != null).Select(c => c.UserGroupId!.Value).ToListAsync();
+            var groupsAfter = request.ListUserGroupId != null ? ParseGroupIds(request.ListUserGroupId) : oldGroups;
+            if (request.ListUserGroupId != null)
+            {
+                string conflict = await GuardRoleConflictAsync(update.Id, oldGroups, groupsAfter, request.ConflictReason);
+                if (!string.IsNullOrEmpty(conflict))
+                {
+                    return conflict;
+                }
+            }
+            update.PrimaryGroupId = ResolvePrimary(request.PrimaryGroupId, update.PrimaryGroupId, groupsAfter);
             // Rà soát BE: KHÔNG ghi IsAdmin từ form Update (người có quyền Sửa màn adm-user tự nâng thành admin được) – chỉ qua User/SaveIsAdmin (AdminOnly).
             _unitOfWork.UserRepository.Update(update);
             await _unitOfWork.UserRepository.CommitAsync(typeSave);
@@ -385,6 +405,7 @@ namespace AppDelicare.Services.Implement
                     IsAdmin = data.IsAdmin,
                     IsDefault = data.IsDefault,
                     ListUserGroupId = !string.IsNullOrEmpty(listUserGroupId) ? listUserGroupId : null,
+                    PrimaryGroupId = data.PrimaryGroupId,
                 };
                 return new Result<UserModel>
                 {
@@ -625,11 +646,13 @@ namespace AppDelicare.Services.Implement
                     return Result<CurrentUserModel>.Fail(ConstantHelper.Message.RecordNotFoundMessage);
                 }
                 var menu = await _userRoleService.GetByUserId(userId);
+                var (primary, primaryName, home) = await HomeOfAsync(userId);
                 return Result<CurrentUserModel>.Success(new CurrentUserModel
                 {
                     User = user.Data,
                     ListMenu = menu.Data?.ListMenu ?? [],
                     MustChangePassword = await IsTemporaryPassword(userId),
+                    PrimaryGroupId = primary, PrimaryGroupName = primaryName, HomeScreen = home,
                 }, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)

@@ -1003,6 +1003,11 @@
             public static readonly string OrderChangeStatusInvalid = "Đơn {0} đang {1} – chỉ xin sửa sau giờ chốt cho đơn Nháp / Đã gửi / Đã xác nhận / Đã chốt";
             public static readonly string OrderChangeReasonRequired = "Sửa / thêm đơn sau giờ chốt phải ghi lý do";
             public static readonly string OrderChangeReasonInvalid = "Lý do sửa sau giờ chốt không hợp lệ – chọn: Khách báo muộn, KD quên nhập, Sự cố phía khách hoặc Khác";
+            /// <summary>ROLE-MULTI-1.2 (D-163 k): người lập phiếu nhận không tự kết luận QC.</summary>
+            public static readonly string QcSelfConcludeBlocked = "Bạn đã lập phiếu nhận này – kết luận chất lượng phải do QA khác thực hiện (tách nhiệm)";
+            /// <summary>ROLE-MULTI-1.3: tiền tố cố định – giao diện nhận ra để hỏi lý do rồi gửi lại.</summary>
+            public static readonly string RoleConflictNeedReason = "Cặp vai trò xung đột: {0}. Ghi lý do kiêm nhiệm để vẫn gán";
+            public static readonly string RoleConflictBulkSkipped = "{0}: cặp vai trò xung đột {1} – gán riêng tài khoản này để ghi lý do kiêm nhiệm";
             /// <summary>KD-1.1 (D-165 e): từ 00:00 ngày ăn chặn mọi đường sửa / thêm đơn.</summary>
             public static readonly string OrderChangeClosed = "Đã quá thời gian thay đổi – đơn ngày {0} giao theo số đã chốt";
             // KD-1.3 (D-165 d): phiếu báo suất ngày mai.

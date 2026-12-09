@@ -191,18 +191,37 @@
       const u = x.data, cur = String(u.listUserGroupId || '').split(',').filter(Boolean);
       UI.modal({
         // UI-6.55 (D-150 f): bộ chọn nhóm theo khối dùng chung (ẩn nhóm cũ; nhóm hệ thống chỉ quản trị).
-        title: 'Gán nhóm – ' + esc(r.UserName || ''), size: 'md', body: (APP.groupPick ? '<div class="field full"><label>Nhóm quyền</label><div id="agP"></div></div>' : groupPicker(cur)) + '<div id="agErr" class="notice warn hide"></div>',
+        // ROLE-MULTI-1.1 / 1.3 (D-163 k, l): ô Vai trò chính (trang đầu khi kiêm nhiệm) + cặp vai trò xung đột → máy chủ bắt lý do, hỏi rồi gửi lại.
+        title: 'Gán nhóm – ' + esc(r.UserName || ''), size: 'md', body: (APP.groupPick ? '<div class="field full"><label>Nhóm quyền</label><div id="agP"></div></div>' : groupPicker(cur))
+          + '<div class="field full hide" id="agPrW"><label for="agPr">Vai trò chính</label><select class="select" id="agPr"></select><div class="small muted">Trang đầu khi đăng nhập theo vai trò chính; quyền vẫn là hợp mọi nhóm.</div></div><div id="agErr" class="notice warn hide"></div>',
         foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="agOk">Lưu nhóm</button>',
-        onMount: (m, close) => { const gp = APP.groupPick ? APP.groupPick.mount(m.querySelector('#agP'), { value: 'id', selected: cur, open: true, withSystem: isAdmin() }) : null; m.querySelector('#agOk').onclick = () => {
-          const ids = gp ? gp.ids().join(',') : pickedGroups(m), err = m.querySelector('#agErr');
-          if (!ids) { err.textContent = 'Chọn ít nhất 1 nhóm (muốn chặn đăng nhập thì dùng Khóa).'; err.classList.remove('hide'); return; }
-          const fd = new FormData();
-          [['Id', r.Id], ['UserName', u.userName || r.UserName], ['PersonId', u.personId || ''], ['IsActive', u.isActive ? 'true' : 'false'], ['ListUserGroupId', ids]].forEach(([k, v]) => { if (v !== '' && v !== null && v !== undefined) fd.append(k, v); });
-          Store.act('User/Update', { method: 'PUT', json: fd, tables: ['UserClaim'], quiet: true }).then(res => {
-            if (!res.ok) { err.textContent = res.message || 'Không lưu được'; err.classList.remove('hide'); return; }
-            close(); UI.toast('Đã cập nhật nhóm quyền của ' + esc(r.UserName || ''), 'ok'); APP.refresh();
-          });
-        }; }
+        onMount: (m, close) => {
+          const prW = m.querySelector('#agPrW'), pr = m.querySelector('#agPr');
+          const syncPrimary = () => {
+            const items = gp && gp.items ? gp.items() : [];
+            const keep = pr.value || u.primaryGroupId || '';
+            prW.classList.toggle('hide', items.length < 2);
+            pr.innerHTML = items.map(g => `<option value="${esc(g.id)}" ${String(g.id) === String(keep) ? 'selected' : ''}>${esc(g.name || g.code || '')}</option>`).join('');
+          };
+          const gp = APP.groupPick ? APP.groupPick.mount(m.querySelector('#agP'), { value: 'id', selected: cur, open: true, withSystem: isAdmin(), onChange: syncPrimary }) : null;
+          setTimeout(syncPrimary, 600);
+          const save = reason => {
+            const ids = gp ? gp.ids().join(',') : pickedGroups(m), err = m.querySelector('#agErr');
+            if (!ids) { err.textContent = 'Chọn ít nhất 1 nhóm (muốn chặn đăng nhập thì dùng Khóa).'; err.classList.remove('hide'); return; }
+            const fd = new FormData();
+            [['Id', r.Id], ['UserName', u.userName || r.UserName], ['PersonId', u.personId || ''], ['IsActive', u.isActive ? 'true' : 'false'], ['ListUserGroupId', ids], ['PrimaryGroupId', prW.classList.contains('hide') ? '' : pr.value], ['ConflictReason', reason || '']].forEach(([k, v]) => { if (v !== '' && v !== null && v !== undefined) fd.append(k, v); });
+            Store.act('User/Update', { method: 'PUT', json: fd, tables: ['UserClaim', 'User'], quiet: true }).then(res => {
+              if (!res.ok) {
+                if (/^Cặp vai trò xung đột/.test(res.message || '') && !reason) {
+                  return UI.confirm(`<div class="notice warn">${I('alert')}<div>${esc(res.message)}</div></div>`, note => save(note), { ok: 'Vẫn gán', input: 'Lý do kiêm nhiệm', required: true });
+                }
+                err.textContent = res.message || 'Không lưu được'; err.classList.remove('hide'); return;
+              }
+              close(); UI.toast('Đã cập nhật nhóm quyền của ' + esc(r.UserName || '') + (reason ? ' – đã ghi lý do kiêm nhiệm' : ''), 'ok'); APP.refresh();
+            });
+          };
+          m.querySelector('#agOk').onclick = () => save(null);
+        }
       });
     });
   }

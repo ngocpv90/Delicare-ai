@@ -8,7 +8,7 @@
  * Chế độ DEMO giữ màn cũ. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
-  const st = { tab: 'list', type: '', status: '', group: '', unit: '', q: '', flag: '', sel: new Set() };
+  const st = { tab: 'list', type: '', status: '', group: '', unit: '', q: '', flag: '', conflict: false, sel: new Set() };
   const base = APP.SCREENS['adm-user'];
   const A = () => APP.adminAcc || {};
   // UI-6.43 (D-124): yêu cầu tài khoản lưu MÃ nhóm – hiện tên tiếng Việt.
@@ -26,7 +26,9 @@
         + `<div id="acKpi" class="kpis"></div><div class="tabs c360-tabs mb"><button class="tab ${st.tab === 'list' ? 'active' : ''}" data-at="list">Tài khoản</button><button class="tab ${st.tab === 'pending' ? 'active' : ''}" data-at="pending">Chờ IT xử lý <span id="acPend"></span></button></div><div id="acBody"><div class="card panel small muted">Đang tải…</div></div>`;
       el.querySelectorAll('[data-at]').forEach(b => b.onclick = () => { st.tab = b.dataset.at; re(); });
       const nb = el.querySelector('#acNew'); if (nb) nb.onclick = () => APP.accountCreate({ mode: 'create', onDone: re });
-      Store.query('User/GetList', { type: st.type || null, status: st.status || null, groupId: st.group || null, organizationUnitId: st.unit || null, keyword: st.q || null, flag: st.flag || null }).then(x => {
+      // ROLE-MULTI-1.3 (D-163 l): tài khoản đang có cặp vai trò xung đột (User/GetRoleConflicts) → chip lọc + nhãn ở cột Nhóm quyền.
+      Promise.all([Store.query('User/GetList', { type: st.type || null, status: st.status || null, groupId: st.group || null, organizationUnitId: st.unit || null, keyword: st.q || null, flag: st.flag || null }), Store.query('User/GetRoleConflicts', {})]).then(([x, cf]) => {
+        const conf = new Map(((cf && cf.ok && cf.res && cf.res.listData) || []).map(c => [c.userId, c.listConflict || []]));
         if (!el.isConnected) return;
         const d = (x.ok && x.data) || {};
         const kp = (l, v, s, i, c, k) => UI.kpi(l, v, s, i, c).replace('<article ', k ? `<article data-k="${k}" style="cursor:pointer" ` : '<article ');
@@ -44,15 +46,15 @@
           UI.confirm(`Khóa ngay <b>${U.num(ids.length)}</b> tài khoản của nhân viên đã nghỉ việc?`, () => Store.act('User/LockMany', { json: { userIds: ids }, tables: ['User'] }).then(r => { if (r.ok) { UI.toast(esc(r.res && r.res.responseMessage || 'Đã khóa'), 'ok'); re(); } }), { ok: 'Khóa ngay', danger: true });
         };
         if (st.tab === 'pending') return pending(el.querySelector('#acBody'), re);
-        list(el.querySelector('#acBody'), d, re, canEdit, admin);
+        list(el.querySelector('#acBody'), d, re, canEdit, admin, conf);
       });
     });
   });
 
-  function list(body, d, re, canEdit, admin) {
-    const rows = d.listItem || [], groups = Store.rows('UserGroup').filter(g => !g.IsDeleted && g.GroupBlock !== 'LEGACY').sort((a, b) => String(a.Name).localeCompare(String(b.Name)));
+  function list(body, d, re, canEdit, admin, conf = new Map()) {
+    const rows = (d.listItem || []).filter(r => !st.conflict || conf.has(r.id)), groups = Store.rows('UserGroup').filter(g => !g.IsDeleted && g.GroupBlock !== 'LEGACY').sort((a, b) => String(a.Name).localeCompare(String(b.Name)));
     const chip = (k, l) => `<button class="chip ${st.type === k ? 'active' : ''}" data-ty="${k}">${l}</button>`;
-    body.innerHTML = `<div class="card panel"><div class="row-flex mb" style="gap:8px;flex-wrap:wrap">${chip('', 'Tất cả')}${chip('EMPLOYEE', 'Nhân viên')}${chip('SYSTEM', 'Hệ thống')}
+    body.innerHTML = `<div class="card panel"><div class="row-flex mb" style="gap:8px;flex-wrap:wrap">${chip('', 'Tất cả')}${chip('EMPLOYEE', 'Nhân viên')}${chip('SYSTEM', 'Hệ thống')}${conf.size ? `<button class="chip ${st.conflict ? 'active' : ''}" id="acCf">Có cặp xung đột · ${U.num(conf.size)}</button>` : ''}
       <select class="select" id="acSt" style="width:auto"><option value="">Mọi trạng thái</option>${Object.entries(ST).map(([k, v]) => `<option value="${k}" ${st.status === k ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
       <select class="select" id="acGr" style="width:auto"><option value="">Mọi nhóm quyền</option>${groups.map(g => `<option value="${g.Id}" ${st.group === g.Id ? 'selected' : ''}>${esc(g.Name || '')}</option>`).join('')}</select>
       <span id="acUnit"></span><input class="input" id="acQ" placeholder="Tên đăng nhập, họ tên, mã NV" value="${esc(st.q)}" style="width:220px">${st.flag ? `<button class="chip active" id="acFx">${st.flag === 'INACTIVE_LONG' ? 'Lâu không đăng nhập' : 'Nghỉ việc còn mở'} ✕</button>` : ''}</div><div id="acBar"></div>
@@ -60,15 +62,16 @@
         const s = ST[r.status] || ST.ACTIVE, warn = r.isActive && (r.inactiveDays == null || r.inactiveDays >= (d.inactiveWarnDays || 60));
         const who = r.kind === 'EMPLOYEE' ? `<b>${esc(r.fullName || '')}</b><div class="small muted">${esc([r.employeeCode, r.positionName, r.unitName].filter(Boolean).join(' · '))}</div>${r.employeeStatus === 'Resigned' ? '<div class="small bad">đã nghỉ việc</div>' : r.employeeStatus === 'Inactive' ? '<div class="small warn">tạm nghỉ</div>' : ''}`
           : r.kind === 'CUSTOMER' ? '<span class="muted">Tài khoản khách hàng</span>' : `<span class="muted">Tài khoản hệ thống</span>${r.fullName ? `<div class="small">${esc(r.fullName)}</div>` : ''}${r.isAdmin ? ' ' + UI.tag('quản trị', 'purple') : ''}`;
-        return `<tr data-row="${r.id}" style="cursor:pointer"><td><input type="checkbox" data-ck="${r.id}" ${st.sel.has(r.id) ? 'checked' : ''} aria-label="Chọn"></td><td class="mono">${esc(r.userName || '')}</td><td>${who}</td><td>${(r.listGroup || []).map(g => `<span class="tag" style="margin:1px">${esc(g)}</span>`).join('') || '<span class="bad small">chưa có nhóm</span>'}</td>
+        return `<tr data-row="${r.id}" style="cursor:pointer"><td><input type="checkbox" data-ck="${r.id}" ${st.sel.has(r.id) ? 'checked' : ''} aria-label="Chọn"></td><td class="mono">${esc(r.userName || '')}</td><td>${who}</td><td>${(r.listGroup || []).map(g => `<span class="tag" style="margin:1px">${esc(g)}</span>`).join('') || '<span class="bad small">chưa có nhóm</span>'}${conf.has(r.id) ? `<div class="small warn" title="${esc(conf.get(r.id).join('; '))}">${I('alert')} Kiêm nhiệm xung đột</div>` : ''}</td>
           <td>${r.lastAccess ? U.dt(r.lastAccess) : '<span class="muted">chưa đăng nhập</span>'}${warn && r.inactiveDays != null ? `<div class="small warn">${U.num(r.inactiveDays)} ngày</div>` : ''}</td><td>${r.botLinked ? UI.tag('Đã liên kết', 'green') : '<span class="muted small">Chưa</span>'}</td><td>${UI.tag(s[0], s[1])}</td><td><button class="btn xs" data-op="${r.id}">Thao tác ▾</button></td></tr>`;
       }).join('') || '<tr><td colspan="8" class="empty">Không có tài khoản khớp bộ lọc.</td></tr>'}</tbody></table></div>
-      <div class="ac-n">${rows.map(r => `<div class="card" style="padding:10px;margin-bottom:8px" data-row="${r.id}"><div class="spread"><b>${esc(r.fullName || r.userName || '')}</b>${UI.tag((ST[r.status] || ST.ACTIVE)[0], (ST[r.status] || ST.ACTIVE)[1])}</div><div class="small muted">${esc(r.userName || '')} · ${r.lastAccess ? U.dt(r.lastAccess) : 'chưa đăng nhập'}</div><button class="btn xs mt" data-op="${r.id}">Thao tác ▾</button></div>`).join('')}</div></div>`;
+      <div class="ac-n">${rows.map(r => `<div class="card" style="padding:10px;margin-bottom:8px" data-row="${r.id}"><div class="spread"><b>${esc(r.fullName || r.userName || '')}${conf.has(r.id) ? `<span class="small warn" style="display:block;font-weight:400">Kiêm nhiệm xung đột</span>` : ''}</b>${UI.tag((ST[r.status] || ST.ACTIVE)[0], (ST[r.status] || ST.ACTIVE)[1])}</div><div class="small muted">${esc(r.userName || '')} · ${r.lastAccess ? U.dt(r.lastAccess) : 'chưa đăng nhập'}</div><button class="btn xs mt" data-op="${r.id}">Thao tác ▾</button></div>`).join('')}</div></div>`;
     body.querySelectorAll('[data-ty]').forEach(b => b.onclick = () => { st.type = b.dataset.ty; APP.refresh(); });
     body.querySelector('#acSt').onchange = e => { st.status = e.target.value; APP.refresh(); };
     body.querySelector('#acGr').onchange = e => { st.group = e.target.value; APP.refresh(); };
     if (APP.unitPicker) APP.unitPicker(body.querySelector('#acUnit'), { value: st.unit, placeholder: 'Mọi đơn vị', onChange: v => { st.unit = v; APP.refresh(); } });
     let tq; body.querySelector('#acQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { st.q = e.target.value; APP.refresh(); }, 350); };
+    const cfb = body.querySelector('#acCf'); if (cfb) cfb.onclick = () => { st.conflict = !st.conflict; APP.refresh(); };
     const fx = body.querySelector('#acFx'); if (fx) fx.onclick = () => { st.flag = ''; APP.refresh(); };
     const bar = () => { const b = body.querySelector('#acBar'), n = st.sel.size; b.innerHTML = n && canEdit ? `<div class="notice info mb" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>Đã chọn ${U.num(n)} tài khoản</span><button class="btn sm" data-bk="add">Thêm nhóm quyền</button><button class="btn sm" data-bk="rm">Bỏ nhóm quyền</button><button class="btn sm danger" data-bk="lock">Khóa</button><button class="btn sm" data-bk="clr">Bỏ chọn</button></div>` : '';
       b.querySelectorAll('[data-bk]').forEach(x => x.onclick = () => bulk(x.dataset.bk)); };

@@ -270,6 +270,13 @@ namespace AppDelicare.Model.Option
         /// </summary>
         public bool ApprovalBlockSelfApproval { get; set; } = true;
         /// <summary>
+        /// ROLE-MULTI-1.2 (D-163 k): quản trị viên có được tự duyệt / tự kết luận chứng từ do chính mình lập / nhận không. Mặc định false (production chặn cả quản trị viên);
+        /// appsettings.Development true (dev / thử nghiệm) – khi được phép vẫn ghi nhật ký (Serilog cảnh báo "ADMIN_SELF_APPROVE").
+        /// </summary>
+        public bool ApprovalAdminSelfApproveAllowed { get; set; }
+        /// <summary>ROLE-MULTI-1.3 (D-163 k): cặp vai trò xung đột theo UserGroup.Code ("OPS-WH+QA").</summary>
+        public RoleRulesOptions Roles { get; set; } = new();
+        /// <summary>
         /// HR-ACC-1.6 (D-82 f, g): nhóm quyền gợi ý theo chức danh – mã chức danh (Position.Code) → tên nhóm quyền (UserGroup.Name, vd. "OPS-KIT"; nhiều nhóm cách nhau bằng dấu phẩy).
         /// Mặc định rỗng – IT điền (ví dụ ở appsettings.Development.json.example). Dùng cho yêu cầu "Cấp tài khoản" / "Đổi nhóm quyền"; IT vẫn đổi được trước khi duyệt.
         /// </summary>
@@ -464,5 +471,10 @@ namespace AppDelicare.Model.Option
         public string WeeklyLockTime { get; set; } = "Friday 17:00";
         /// <summary>Tắt (mặc định) = không khóa / không nhắc – chạy như trước D-162.</summary>
         public bool WeeklyLockEnabled { get; set; }
+    }
+    /// <summary>ROLE-MULTI-1.3 (D-163 k): BusinessRules:Roles – cặp vai trò không nên kiêm (gán vẫn được, bắt lý do, ghi AuditChange).</summary>
+    public class RoleRulesOptions
+    {
+        public List<string> ConflictPairs { get; set; } = [];
     }
 }
