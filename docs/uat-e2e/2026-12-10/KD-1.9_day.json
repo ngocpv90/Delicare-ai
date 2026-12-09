@@ -1,0 +1,29 @@
+[
+ {
+  "no": 1,
+  "moc": "Trước 20:00",
+  "role": "uat.sal-sales",
+  "what": "Mở Việc của tôi",
+  "expect": "Thẻ việc khách mình phụ trách + tiến độ ngày mai",
+  "actual": "2 việc (BOT_REFUSED, WEEK_NEW) · 2 khách · 2/2 điểm có số · đã báo 2",
+  "result": "Đạt"
+ },
+ {
+  "no": 2,
+  "moc": "Trước 20:00",
+  "role": "uat.sal-sales",
+  "what": "Báo suất ngày mai: soạn tin 2 khách, sao chép 2 khách một lần",
+  "expect": "Tin theo khách (số + món), ghi \"Đã báo\" cả loạt; khách chưa có số bị bỏ qua",
+  "actual": "[UAT-E2E] Thử Luồng 300 · UAT-E2E Thử Luồng 2 335 · Đã ghi báo suất cho 2 khách (2 khách, bỏ qua 0)",
+  "result": "Đạt"
+ },
+ {
+  "no": 3,
+  "moc": "Trước 20:00",
+  "role": "uat.sal-sales",
+  "what": "Chọn đơn ngày mai",
+  "expect": "Có đơn ngày mai còn sửa tự do",
+  "actual": "Không có đơn",
+  "result": "Lỗi"
+ }
+]
