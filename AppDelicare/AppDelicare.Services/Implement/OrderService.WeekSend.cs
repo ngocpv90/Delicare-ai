@@ -245,37 +245,7 @@ namespace AppDelicare.Services.Implement
                 {
                     return error;
                 }
-                var cells = new List<OrderWeekCellRequest>();
-                var done = new List<string>();
-                var refused = new List<string>();
-                foreach (var (index, qty) in edits)
-                {
-                    DateTime day = monday.AddDays(index);
-                    var dayModel = week!.ListDay.First(d => d.MealDate == day);
-                    if (IsAfterCutoff(day) || dayModel.Locked)
-                    {
-                        refused.Add(DayCodes[index]);
-                        continue;
-                    }
-                    var rows = week.ListRow.Where(r => r.ListCell[index].Available && !r.ListCell[index].Locked).ToList();
-                    if (rows.Count == 0)
-                    {
-                        refused.Add(DayCodes[index]);
-                        continue;
-                    }
-                    // Khách báo TỔNG số của ngày: giữ tỉ lệ các dòng hiện có (không có số → dồn vào dòng đầu), phần lẻ vào dòng lớn nhất.
-                    decimal current = rows.Sum(r => r.ListCell[index].Quantity);
-                    decimal given = 0m;
-                    var qs = rows.Select(r => current > 0 ? Math.Floor(qty * r.ListCell[index].Quantity / current) : 0m).ToList();
-                    given = qs.Sum();
-                    int top = current > 0 ? rows.FindIndex(r => r.ListCell[index].Quantity == rows.Max(x => x.ListCell[index].Quantity)) : 0;
-                    qs[top] += qty - given;
-                    for (int k = 0; k < rows.Count; k++)
-                    {
-                        cells.Add(new OrderWeekCellRequest { MealDate = day, ContractMealId = rows[k].ContractMealId, ShiftId = rows[k].ShiftId, MenuOptionNo = rows[k].MenuOptionNo, Quantity = qs[k] });
-                    }
-                    done.Add($"{DayCodes[index]} {DeliveryRules.Num(qty)}");
-                }
+                var (cells, done, refused) = DayTotalsToCells(week!, monday, edits);
                 if (cells.Count > 0)
                 {
                     var saved = await SaveWeek(new OrderWeekSaveRequest { CustomerId = customerId, DeliveryLocationId = target, WeekStart = monday, ListCell = cells, Note = "Khách sửa số qua Zalo" });
@@ -311,6 +281,153 @@ namespace AppDelicare.Services.Implement
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " ReplyWeek: ", ex.ToString()));
                 throw;
+            }
+        }
+    }
+
+    public partial class OrderService
+    {
+        /// <summary>
+        /// DKT-1.2 / 1.4: số TỔNG của ngày (khách báo / KD sửa tại ô) → số từng dòng (buổi, lựa chọn): giữ tỉ lệ các dòng hiện có, không có số → dồn vào dòng đầu,
+        /// phần lẻ vào dòng lớn nhất. Ngày đã quá giờ chốt / khóa / không có dòng → từ chối ngày đó. PROPOSED – BA/PO CONFIRM (cách chia khi nhiều buổi).
+        /// </summary>
+        private (List<OrderWeekCellRequest> Cells, List<string> Done, List<string> Refused) DayTotalsToCells(OrderWeekModel week, DateTime monday, IEnumerable<(int Index, decimal Qty)> edits)
+        {
+            var cells = new List<OrderWeekCellRequest>();
+            var done = new List<string>();
+            var refused = new List<string>();
+            foreach (var (index, qty) in edits)
+            {
+                DateTime day = monday.AddDays(index);
+                var dayModel = week.ListDay.First(d => d.MealDate == day);
+                var rows = week.ListRow.Where(r => r.ListCell[index].Available && !r.ListCell[index].Locked).ToList();
+                if (IsAfterCutoff(day) || dayModel.Locked || rows.Count == 0)
+                {
+                    refused.Add(DayCodes[index]);
+                    continue;
+                }
+                decimal current = rows.Sum(r => r.ListCell[index].Quantity);
+                var qs = rows.Select(r => current > 0 ? Math.Floor(qty * r.ListCell[index].Quantity / current) : 0m).ToList();
+                int top = current > 0 ? rows.FindIndex(r => r.ListCell[index].Quantity == rows.Max(x => x.ListCell[index].Quantity)) : 0;
+                qs[top] += qty - qs.Sum();
+                for (int k = 0; k < rows.Count; k++)
+                {
+                    cells.Add(new OrderWeekCellRequest { MealDate = day, ContractMealId = rows[k].ContractMealId, ShiftId = rows[k].ShiftId, MenuOptionNo = rows[k].MenuOptionNo, Quantity = qs[k] });
+                }
+                done.Add($"{DayCodes[index]} {DeliveryRules.Num(qty)}");
+            }
+            return (cells, done, refused);
+        }
+
+        /// <summary>
+        /// DKT-1.4 (D-169 g): sửa tại ô của bảng Tổng quan tuần – số tổng của (điểm giao, ngày) → chia dòng như khách báo, lưu như SaveWeek
+        /// (đơn Đã xác nhận lệch &gt; ngưỡng → gửi duyệt như cũ; ngày quá giờ chốt → báo lại). Quyền Sửa đơn hàng.
+        /// </summary>
+        public async Task<IResult<OrderWeekSaveModel>> SaveWeekTotals(OrderWeekTotalsRequest request)
+        {
+            try
+            {
+                DateTime monday = MondayOf(request.WeekStart);
+                var edits = (request.ListDay ?? []).Where(d => d.MealDate.Date >= monday && d.MealDate.Date < monday.AddDays(7))
+                    .Select(d => (Index: (int)(d.MealDate.Date - monday).TotalDays, Qty: d.Quantity)).ToList();
+                if (edits.Count == 0 || edits.Any(e => e.Qty < 0))
+                {
+                    return Result<OrderWeekSaveModel>.Fail(ConstantHelper.Message.OrderQuantityNegative);
+                }
+                var (week, error) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, monday);
+                if (error != null)
+                {
+                    return Result<OrderWeekSaveModel>.Fail(error);
+                }
+                var (cells, _, refused) = DayTotalsToCells(week!, monday, edits);
+                if (cells.Count == 0)
+                {
+                    return Result<OrderWeekSaveModel>.Fail(string.Format(ConstantHelper.Message.OrderWeekTotalsLocked, string.Join(", ", refused)));
+                }
+                var saved = await SaveWeek(new OrderWeekSaveRequest { CustomerId = request.CustomerId, DeliveryLocationId = request.DeliveryLocationId, WeekStart = monday, ListCell = cells });
+                if (saved.Data != null && refused.Count > 0)
+                {
+                    saved.Data.ListWarning.Add(string.Format(ConstantHelper.Message.OrderWeekTotalsLocked, string.Join(", ", refused)));
+                }
+                return saved;
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SaveWeekTotals: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// DKT-1.4 (D-169 g, h): trạng thái xác nhận từng dòng (điểm giao) của bảng Tổng quan tuần + tiến độ 4 bước.
+        /// CONFIRMED (Khách đồng ý / KD xác nhận / Hệ thống tự xác nhận – ai, kênh, giờ) · EDIT (khách sửa số) · WAIT (chờ khách – gửi lúc, kênh) ·
+        /// UNSENT (có số gợi ý / số nhập, chưa gửi) · NEW (khách mới – chưa có số gợi ý, chưa nhập) · NONE (không có ngày trong hợp đồng).
+        /// </summary>
+        private async Task AttachConfirmStateAsync(OrderWeekOverviewModel model)
+        {
+            var db = _unitOfWork.DbContext;
+            DateTime monday = model.WeekStart;
+            var pts = model.ListCustomer.SelectMany(c => c.ListPoint).ToList();
+            var log = await OrderWeekLog.StateAsync(db, pts.Select(p => p.DeliveryLocationId).ToList(), monday, null, monday);
+            var sent = await OrderWeekLog.StateAsync(db, pts.Select(p => p.DeliveryLocationId).ToList(), monday, [OrderWeekLog.Sent], monday);
+            var users = await CommonAccess.UserNamesAsync(db, log.Values.Select(v => v.By).Concat(sent.Values.Select(v => v.By)));
+            var contactIds = log.Values.Where(v => v.Kind is OrderWeekLog.Agree or OrderWeekLog.Edit && v.By != null).Select(v => v.By!.Value).Distinct().ToList();
+            var contacts = await db.CustomerContact.AsNoTracking().Where(c => c.UserId != null && contactIds.Contains(c.UserId.Value) && !c.IsDeleted)
+                .Select(c => new { UserId = c.UserId!.Value, Name = c.FullName ?? c.Name }).ToListAsync();
+            string Who(Guid? id) => id is { } g ? contacts.FirstOrDefault(c => c.UserId == g)?.Name ?? users.GetValueOrDefault(g) ?? string.Empty : string.Empty;
+            model.SuggestFrom = monday.AddDays(-7);
+            foreach (var p in pts)
+            {
+                var cells = p.ListCell.Where(c => c.Status != CellNoContract).ToList();
+                var withOrder = cells.Where(c => c.Status != CellNone).ToList();
+                p.HasSuggestion = cells.Any(c => c.Forecast is > 0);
+                if (sent.TryGetValue(p.DeliveryLocationId, out var s))
+                {
+                    p.SentAt = s.At;
+                    p.SentChannel = s.Channel;
+                }
+                log.TryGetValue(p.DeliveryLocationId, out var last);
+                bool allConfirmed = withOrder.Count > 0 && withOrder.All(c => c.Status is CellConfirmed or CellLocked);
+                if (cells.Count == 0)
+                {
+                    p.ConfirmState = "NONE";
+                }
+                else if (allConfirmed)
+                {
+                    p.ConfirmState = "CONFIRMED";
+                    (p.ConfirmText, p.ConfirmBy, p.ConfirmChannel, p.ConfirmAt) = last?.Kind switch
+                    {
+                        OrderWeekLog.Agree => ("Khách đồng ý", Who(last.By), last.Channel, (DateTime?)last.At),
+                        OrderWeekLog.Auto => ("Hệ thống tự xác nhận", string.Empty, last.Channel, last.At),
+                        OrderWeekLog.Kd => ("KD xác nhận", Who(last.By), last.Channel, last.At),
+                        _ => ("Đã xác nhận", string.Empty, null, null),
+                    };
+                    model.ConfirmedPoints++;
+                }
+                else if (last?.Kind == OrderWeekLog.Edit)
+                {
+                    (p.ConfirmState, p.ConfirmText, p.ConfirmBy, p.ConfirmChannel, p.ConfirmAt) = ("EDIT", "Khách sửa số", Who(last.By), last.Channel, last.At);
+                    model.EditPoints++;
+                }
+                else if (last?.Kind is OrderWeekLog.Sent or OrderWeekLog.Agree or OrderWeekLog.Kd or OrderWeekLog.Auto && p.SentAt != null)
+                {
+                    (p.ConfirmState, p.ConfirmText, p.ConfirmBy, p.ConfirmChannel, p.ConfirmAt) = ("WAIT", "Chờ khách", Who(s?.By), p.SentChannel, p.SentAt);
+                    model.WaitPoints++;
+                }
+                else if (!p.HasSuggestion && withOrder.Count == 0)
+                {
+                    (p.ConfirmState, p.ConfirmText) = ("NEW", "Chưa có số");
+                    model.NewPoints++;
+                }
+                else
+                {
+                    (p.ConfirmState, p.ConfirmText) = ("UNSENT", "Chưa gửi");
+                    model.UnsentPoints++;
+                }
+                if (p.SentAt != null || p.ConfirmState == "CONFIRMED")
+                {
+                    model.SentPoints++;
+                }
             }
         }
     }
@@ -371,12 +488,12 @@ namespace AppDelicare.Services.Implement
     /// <summary>
     /// DKT-1.2 / 1.3: nhật ký gửi / trả lời tuần theo điểm giao – IntegrationLog OperationCode ORDER_WEEK, khóa
     /// ORDER_WEEK:&lt;điểm N&gt;:&lt;thứ Hai yyyyMMdd&gt;:&lt;loại&gt;:&lt;kênh&gt;:&lt;giờ&gt;; CreatedBy = người gửi / tài khoản khách / job. Sổ chỉ ghi thêm (không bảng / cột mới).
-    /// Loại: SENT (đã gửi khách) · AGREE (khách đồng ý) · EDIT (khách sửa số) · AUTO (hệ thống tự xác nhận 20:00 Thứ 6). KD xác nhận thay khách = AuditChange của đơn.
+    /// Loại: SENT (đã gửi khách) · AGREE (khách đồng ý) · EDIT (khách sửa số) · KD (KD xác nhận thay khách – kênh khách báo) · AUTO (hệ thống tự xác nhận 20:00 Thứ 6).
     /// </summary>
     public static class OrderWeekLog
     {
         public const string Operation = "ORDER_WEEK";
-        public const string Sent = "SENT", Agree = "AGREE", Edit = "EDIT", Auto = "AUTO";
+        public const string Sent = "SENT", Agree = "AGREE", Edit = "EDIT", Auto = "AUTO", Kd = "KD";
         public const string ChannelZalo = "ZALO", ChannelExcel = "EXCEL", ChannelSystem = "SYSTEM";
         private const string Prefix = "ORDER_WEEK:";
 
@@ -389,7 +506,7 @@ namespace AppDelicare.Services.Implement
 
         public sealed record Entry(DateTime Monday, string Kind, string Channel, DateTime At, Guid? By);
 
-        private static int Rank(string kind) => kind switch { Sent => 0, Edit => 1, Agree => 2, Auto => 3, _ => -1 };
+        private static int Rank(string kind) => kind switch { Sent => 0, Edit => 1, Agree => 2, Kd => 2, Auto => 3, _ => -1 };
 
         /// <summary>Mục mới nhất theo điểm giao (loại trong <paramref name="kinds"/>; null = mọi loại) của các tuần bắt đầu từ <paramref name="fromMonday"/>.</summary>
         public static async Task<Dictionary<Guid, Entry>> StateAsync(DatabaseContext db, IReadOnlyCollection<Guid> locationIds, DateTime fromMonday, IReadOnlyCollection<string>? kinds = null, DateTime? onlyMonday = null)

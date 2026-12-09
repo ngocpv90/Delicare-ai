@@ -565,6 +565,25 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>DKT-1.4 (D-169 g): sửa tại ô Tổng quan tuần – số tổng theo ngày của 1 điểm giao, máy chủ chia buổi / lựa chọn. JSON body (danh sách ngày). Quyền Sửa.</summary>
+        [HttpPost("SaveWeekTotals")]
+        public async Task<IActionResult> SaveWeekTotals([FromBody] AppDelicare.Model.Model.OrderWeekTotalsRequest request)
+        {
+            try
+            {
+                if (null == request || request.CustomerId == Guid.Empty || request.DeliveryLocationId == Guid.Empty)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.SaveWeekTotals(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SaveWeekTotals: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>UI-6.6: xác nhận nhiều điểm một lần (đơn Nháp / khách gửi của tuần, trước giờ chốt). JSON body. Quyền Sửa.</summary>
         [HttpPost("ConfirmWeekPoints")]
         public async Task<IActionResult> ConfirmWeekPoints([FromBody] AppDelicare.Model.Model.OrderWeekConfirmRequest request)

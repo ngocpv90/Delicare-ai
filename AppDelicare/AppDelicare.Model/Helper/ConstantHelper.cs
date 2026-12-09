@@ -429,6 +429,7 @@
             public static readonly string OrderWeekNothingToCopy = "Tuần trước không có số suất để chép";
             public static readonly string OrderWeekNothingToConfirm = "Không có điểm giao nào có đơn Nháp / khách gửi chờ xác nhận (còn trước giờ chốt) trong tuần";
             public static readonly string OrderWeekPointsConfirmed = "Đã xác nhận {0} đơn của {1} điểm giao (lỗi {2})";
+            public static readonly string OrderWeekTotalsLocked = "Không sửa được (đã quá giờ chốt / ngày khóa / không có buổi): {0}";
             public static readonly string OrderWeekSendNoPoint = "Khách không có điểm giao đang hoạt động trong hợp đồng hiệu lực của tuần";
             public static readonly string OrderWeekSendEmpty = "{0}: chưa có số gợi ý / số đăng ký để gửi – nhập số trước";
             public static readonly string OrderWeekSentZalo = "Đã gửi khách qua Zalo {0} điểm giao (tuần {1}) – chờ khách đồng ý / sửa số";

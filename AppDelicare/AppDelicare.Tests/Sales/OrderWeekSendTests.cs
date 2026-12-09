@@ -97,6 +97,12 @@ namespace AppDelicare.Tests.Sales
             (await db.Order.AsNoTracking().Where(o => o.DeliveryLocationId == loc && o.MealDate >= Monday && o.MealDate < Monday.AddDays(7) && o.Status != "Cancelled")
                 .OrderBy(o => o.MealDate).Select(o => new { o.MealDate, o.Status, Q = o.TotalQuantity ?? 0m }).ToListAsync()).Select(o => (o.MealDate.Date, o.Status, o.Q)).ToList());
 
+        private async Task<System.Text.Json.JsonElement> PointAsync(HttpClient c, Guid loc)
+        {
+            var ov = (await c.GetResultAsync($"/api/Order/GetWeekOverview?WeekStart={Monday:yyyy-MM-dd}")).Ok();
+            return ov.GetProperty("listCustomer").EnumerateArray().SelectMany(x => x.GetProperty("listPoint").EnumerateArray()).Single(p => p.GetProperty("deliveryLocationId").GetGuid() == loc);
+        }
+
         [Fact]
         public async Task Send_week_creates_submitted_orders_then_customer_edits_and_agrees()
         {
@@ -108,6 +114,9 @@ namespace AppDelicare.Tests.Sales
             sent.GetProperty("channel").GetString().Should().Be("EXCEL", "khách chưa liên kết Zalo → KD tải phiếu điền sẵn");
             sent.GetProperty("points").GetInt32().Should().Be(1);
             (await OrdersAsync(s.LocA)).Should().Equal((Monday, "Submitted", 400m), (Monday.AddDays(1), "Submitted", 300m));
+            var p = await PointAsync(c, s.LocA);
+            (p.GetProperty("confirmState").GetString(), p.GetProperty("confirmText").GetString(), p.GetProperty("sentChannel").GetString()).Should().Be(("WAIT", "Chờ khách", "EXCEL"));
+            (await PointAsync(c, s.LocB)).GetProperty("confirmState").GetString().Should().Be("NEW", "điểm B chưa có số gợi ý, chưa nhập");
 
             Guid user = await CustomerUserAsync(s);
             string? edit = await InScopeAsync(sp => sp.GetRequiredService<IOrderService>().ReplyWeek(s.Customer, user, "Sửa T3 350"));
@@ -118,7 +127,26 @@ namespace AppDelicare.Tests.Sales
             string? agree = await InScopeAsync(sp => sp.GetRequiredService<IOrderService>().ReplyWeek(s.Customer, user, "đồng ý"));
             agree.Should().Contain("đã xác nhận");
             (await OrdersAsync(s.LocA)).Select(o => o.Status).Should().OnlyContain(x => x == "Confirmed");
+            p = await PointAsync(c, s.LocA);
+            (p.GetProperty("confirmState").GetString(), p.GetProperty("confirmText").GetString(), p.GetProperty("confirmBy").GetString()).Should().Be(("CONFIRMED", "Khách đồng ý", "Chị Lan"));
             (await InScopeAsync(sp => sp.GetRequiredService<IOrderService>().ReplyWeek(s.Customer, user, "Thực đơn tuần sau"))).Should().BeNull("không phải lệnh tuần → bot xử lý như cũ");
+        }
+
+        [Fact]
+        public async Task Cell_total_edit_and_confirm_for_customer_record_who_and_channel()
+        {
+            var s = await SeedAsync("OWS4");
+            await SeedForecastAsync(s, s.LocA, Monday, "TRUA", 150);
+            using var c = _factory.CreateAuthorizedClient();
+            (await PointAsync(c, s.LocA)).GetProperty("confirmState").GetString().Should().Be("UNSENT");
+            (await PostJson(c, "/api/Order/SaveWeekTotals", new { customerId = s.Customer, deliveryLocationId = s.LocA, weekStart = Monday, listDay = new[] { new { mealDate = Monday.AddDays(2), quantity = 90m } } })).Ok();
+            (await OrdersAsync(s.LocA)).Should().ContainSingle(o => o.Day == Monday.AddDays(2) && o.Qty == 90m);
+            (await PostJson(c, "/api/Order/SendWeek", new { weekStart = Monday, customerId = s.Customer, listDeliveryLocationId = new[] { s.LocA } })).Ok();
+            (await OrdersAsync(s.LocA)).Select(o => (o.Day, o.Qty)).Should().Equal((Monday, 150m), (Monday.AddDays(2), 90m));
+            (await PostJson(c, "/api/Order/ConfirmWeekPoints", new { weekStart = Monday, listDeliveryLocationId = new[] { s.LocA }, channel = "PHONE" })).Ok();
+            var p = await PointAsync(c, s.LocA);
+            (p.GetProperty("confirmState").GetString(), p.GetProperty("confirmText").GetString(), p.GetProperty("confirmChannel").GetString()).Should().Be(("CONFIRMED", "KD xác nhận", "PHONE"));
+            p.GetProperty("confirmBy").GetString().Should().NotBeNullOrEmpty();
         }
 
         [Fact]

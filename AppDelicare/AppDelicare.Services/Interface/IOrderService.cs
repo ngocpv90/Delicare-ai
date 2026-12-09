@@ -59,6 +59,8 @@ namespace AppDelicare.Services.Interface
         public Task<string?> ReplyWeek(Guid customerId, Guid customerUserId, string text);
         /// <summary>DKT-1.3: chốt tuần – tự xác nhận điểm đã gửi khách mà khách chưa trả lời.</summary>
         public Task<AppDelicare.Model.Model.OrderWeekAutoConfirmModel> AutoConfirmWeek(DateTime monday);
+        /// <summary>DKT-1.4: sửa tại ô – số tổng theo ngày của 1 điểm giao (chia dòng ở máy chủ).</summary>
+        public Task<IResult<AppDelicare.Model.Model.OrderWeekSaveModel>> SaveWeekTotals(AppDelicare.Model.Model.OrderWeekTotalsRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekModel>> FillWeekFromForecast(AppDelicare.Model.Request.Custom.OrderWeekRequest request);
         public Task<IResult<AppDelicare.Model.Model.OrderWeekSlipBatchResultModel>> ImportWeekSlips(DateTime? weekStart, IReadOnlyList<(string Name, System.IO.Stream File)> files);
         /// <summary>UI-6.15 (D-96): đơn hàng theo ngày + thêm đơn phát sinh.</summary>
