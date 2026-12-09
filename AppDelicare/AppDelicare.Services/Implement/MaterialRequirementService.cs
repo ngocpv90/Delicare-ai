@@ -996,7 +996,11 @@ namespace AppDelicare.Services.Implement
                 }
 
                 // 5) Ghi trong cùng transaction. Xóa mềm trước (CommitAsync Delete đánh dấu mọi bản ghi đang sửa) rồi thêm / cập nhật.
-                bool needPurchase = items.Values.Any(i => i.Purchase > 0);
+                if (request.NoPurchaseRequest)
+                {
+                    purchaseRequest = null; // KD-1.7 s4: không lập / sửa đề nghị mua – đề nghị Nháp cũ (nếu có) giữ nguyên
+                }
+                bool needPurchase = !request.NoPurchaseRequest && items.Values.Any(i => i.Purchase > 0);
                 var oldPrLines = purchaseRequest == null ? [] : _unitOfWork.PurchaseRequestLineRepository.GetAll()
                     .Where(l => l.PurchaseRequestId == purchaseRequest.Id && !l.IsDeleted).ToList();
                 var toDelete = new List<BaseEntity>();
@@ -1054,7 +1058,7 @@ namespace AppDelicare.Services.Implement
                 foreach (var item in items.Values)
                 {
                     PurchaseRequestLine? prLine = null;
-                    if (item.Purchase > 0)
+                    if (needPurchase && item.Purchase > 0) // KD-1.7 s4: NoPurchaseRequest → chỉ ghi thiếu, không dòng đề nghị
                     {
                         prLine = oldPrLines.FirstOrDefault(l => l.IngredientId == item.IngredientId && !toDelete.Contains(l));
                         if (prLine == null)
@@ -1114,7 +1118,7 @@ namespace AppDelicare.Services.Implement
                     WarehouseId = warehouseId,
                     OrderCount = calc.LockedOrders.Count,
                     TotalMeals = Round4(calc.OrderLines.Sum(l => l.Quantity)),
-                    PurchaseRequestId = needPurchase ? purchaseRequest!.Id : null,
+                    PurchaseRequestId = needPurchase ? purchaseRequest!.Id : request.NoPurchaseRequest ? oldPrId : null,
                     // Đề nghị bổ sung cũ (đã hủy / từ chối) giữ lại để tra cứu.
                     TopUpPurchaseRequestIds = planNote?.TopUpPurchaseRequestIds ?? [],
                     TopUpAt = planNote?.TopUpAt,

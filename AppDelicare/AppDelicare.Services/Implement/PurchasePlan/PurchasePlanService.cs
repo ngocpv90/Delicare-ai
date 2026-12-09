@@ -61,12 +61,15 @@ namespace AppDelicare.Services.Implement.PurchasePlan
 
         public async Task<PurchasePlanRunResultModel> RunJobAsync(bool first)
         {
-            var (result, error) = await RunCoreAsync(new PurchasePlanRunRequest { OnlyDue = true }, first ? "Job " + _plan.RunTime(0) : "Job " + _plan.RunTime(1));
+            // KD-1.7 s4: sau giờ chốt đặt NCC (20:00) không lập đề nghị gửi NCC cho ngày mai (D) – chỉ D+1 trở đi; phần thiếu của D → thẻ việc Bếp trưởng + Mua.
+            var (result, error) = await RunCoreAsync(new PurchasePlanRunRequest { OnlyDue = true, MinNeedDate = AfterSupplierCutoff ? clock.Today.AddDays(2) : null },
+                first ? "Job " + _plan.RunTime(0) : "Job " + _plan.RunTime(1));
             if (error != null)
             {
                 throw new InvalidOperationException(error);
             }
             await AlertAfterRunAsync(first);
+            await AlertLateAsync(result!);
             return result!;
         }
 
@@ -89,6 +92,12 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 foreach (var cell in item.ListDay.Where(c => c.Shortage > 0))
                 {
                     bool due = (cell.OrderByDate ?? cell.Date) <= today;
+                    if (request.MinNeedDate is { } min && cell.Date.Date < min.Date)
+                    {
+                        // KD-1.7 s4: quá giờ chốt NCC của ngày này – không đặt, ghi thiếu.
+                        result.ListLate.Add(new PurchasePlanLateModel { Date = cell.Date.Date, IngredientId = item.IngredientId, IngredientName = item.IngredientName, Quantity = Ceil4(cell.Shortage), UnitName = item.UnitName });
+                        continue;
+                    }
                     bool take = only != null ? only(item.IngredientId, cell)
                         : single ? item.IngredientId == request.IngredientId && (request.NeedDate == null || request.NeedDate.Value.Date == cell.Date.Date)
                         : !request.OnlyDue || due;
@@ -101,7 +110,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             var dates = targets.Keys.ToHashSet();
             if (!single)
             {
-                dates.UnionWith(drafts.Where(d => d.RequiredDate != null).Select(d => d.RequiredDate!.Value.Date));
+                dates.UnionWith(drafts.Where(d => d.RequiredDate != null && (request.MinNeedDate == null || d.RequiredDate.Value.Date >= request.MinNeedDate.Value.Date)).Select(d => d.RequiredDate!.Value.Date));
             }
             var touched = new List<Guid>();
             foreach (DateTime date in dates.Order())
@@ -124,6 +133,10 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                     await ProcessAsync(id, result);
                 }
             }
+            if (request.SuggestDecrease)
+            {
+                result.ListDecrease = await DecreaseSuggestionsAsync(model);
+            }
             if (_plan.AutoSend && clock.Now.TimeOfDay >= PurchasePlanRules.ParseTime(_plan.SendTime, new TimeSpan(15, 0, 0)))
             {
                 foreach (Guid id in touched.Distinct())
@@ -134,7 +147,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             db.AuditChange.Add(new AuditChange
             {
                 Id = Guid.NewGuid(), IdChange = RunKey, EntityName = "PurchasePlanRun", Action = trigger, CreatedDate = clock.Now, CreatedBy = currentActor.Actor?.UserId, IsDeleted = false,
-                Changes = JsonConvert.SerializeObject(new { at = clock.Now, trigger, result.Summary, requests = result.ListRequestNumber }),
+                Changes = JsonConvert.SerializeObject(new { at = clock.Now, trigger, result.Summary, requests = result.ListRequestNumber, late = result.ListLate, decrease = result.ListDecrease }),
             });
             await db.SaveChangesAsync(AppDelicare.Model.Helper.ConstantHelper.TypeSave.Update);
             return (result, null);

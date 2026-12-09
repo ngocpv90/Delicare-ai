@@ -18,6 +18,8 @@ namespace AppDelicare.Services.Interface
         Task<PurchasePlanRunResultModel> RunJobAsync(bool first);
         /// <summary>Job giờ gửi NCC (KD-1.6): nhắc Mua hàng gửi đơn mua Đã duyệt của kế hoạch mua (sao chép tin + ghi đã gửi; kênh LOG giả lập); NCC chưa xác nhận sát giờ giao → bot.</summary>
         Task<(int Reminded, int Simulated, int Unconfirmed)> SendDueAsync();
+        /// <summary>KD-1.7 s2: lần chạy 19:30 – bổ sung trước giờ chốt NCC + nhắc gửi + đề xuất giảm dòng đơn mua đã gửi.</summary>
+        Task<PurchasePlanRunResultModel> RunSupplementAsync();
         /// <summary>Nhắc gửi các đơn mua Đã duyệt lập từ một đề nghị (sau giờ gửi gọi ngay khi duyệt) – trả số đơn đã nhắc.</summary>
         Task<int> SendForRequestAsync(Guid purchaseRequestId);
     }
