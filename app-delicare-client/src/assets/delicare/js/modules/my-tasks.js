@@ -105,6 +105,7 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
       const acts = [];
       if (t.actionCode === 'APPROVE' && t.canAct) acts.push({ label: 'Từ chối', key: 'no:' + i }, { label: 'Duyệt', key: 'yes:' + i, primary: true });
       else if (t.actionCode === 'SEND' && t.canAct && t.objectType === 'PURCHASE_ORDER' && APP.poCopySend) acts.push({ label: 'Xem đơn', key: 'go:' + i }, { label: t.actionLabel || 'Sao chép & gửi', key: 'posend:' + i, primary: true });
+      else if (t.actionCode === 'DECREASE' && t.canAct) acts.push({ label: 'Xem đơn', key: 'go:' + i }, { label: t.actionLabel || 'Giảm & báo NCC', key: 'decrease:' + i, primary: true });
       else if (t.actionCode === 'CONFIRM' && t.canAct) acts.push({ label: t.actionLabel || 'Khách xác nhận', key: 'confirm:' + i, primary: true });
       else if (t.actionCode === 'NOTICE' && t.canAct) acts.push({ label: st.openNotice ? 'Thu gọn' : 'Từng khách', key: 'each:' + i }, { label: t.actionLabel || 'Sao chép', key: 'copyall:' + i, primary: true });
       else if (t.kind === 'BOT_REFUSED' && t.customerId) acts.push({ label: 'Gửi duyệt', key: 'change:' + i, primary: true });
@@ -158,6 +159,9 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
       if (a === 'yes' || a === 'no') return UI.confirm(`${a === 'yes' ? 'Duyệt' : 'Từ chối'} <b>${esc(t.title)}</b>?`, note => Store.act('ApprovalRequest/Decide', { form: { Id: p.Id || t.objectId, Approve: a === 'yes', Note: note || '' }, tables: ['ApprovalRequest', 'ApprovalDecision', 'Order', 'OrderLine'] })
         .then(r => { if (r.ok) { UI.toast(a === 'yes' ? 'Đã duyệt' : 'Đã từ chối', 'ok'); reload(); } }), a === 'yes' ? { input: 'Ghi chú', ok: 'Duyệt' } : { input: 'Lý do', required: true, danger: true, ok: 'Từ chối' });
       if (a === 'posend') return APP.poCopySend(t.objectId, reload); // KD-1.6
+      // KD-1.7 s5: giảm dòng đơn mua đã gửi (số đề xuất, lý do bắt buộc) rồi báo NCC trước giờ chốt.
+      if (a === 'decrease') return UI.confirm(`${esc(t.title)}<div class="small muted mt">${esc(t.description || '')}</div>`, note => Store.act('PurchaseOrder/DecreaseLine', { form: { Id: p.Id, Quantity: p.Quantity, Reason: note }, tables: ['PurchaseOrder', 'PurchaseOrderLine'] })
+        .then(r => { if (r.ok) { UI.toast(esc((r.res && r.res.responseMessage) || 'Đã giảm'), 'ok'); reload(); } }), { input: 'Lý do (vd. khách giảm suất)', required: true, ok: 'Giảm & báo NCC' });
       if (a === 'confirm' && t.objectType === 'PURCHASE_ORDER') return Store.act('PurchaseOrder/MarkSupplierConfirmed', { form: { Id: t.objectId }, tables: ['PurchaseOrder'] }).then(r => { if (r.ok) { UI.toast('Đã ghi NCC xác nhận', 'ok'); reload(); } });
       if (a === 'confirm') return Store.act('Order/Confirm', { form: { Id: p.Id || t.objectId }, tables: ORDER_T }).then(r => { if (r.ok) { UI.toast('Đơn đã xác nhận', 'ok'); reload(); } });
       if (a === 'each') { st.openNotice = !st.openNotice; return render(); }
