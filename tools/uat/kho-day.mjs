@@ -41,20 +41,22 @@ if (run('A')) {
   const bundles = [];
   for (const c of cards) {
     const b = (await C.wh.get('/PurchaseOrder/GetReceivingBundle', { supplierId: c.supplierId, date: DAY })).data;
-    if (b && (b.listLine || []).length) bundles.push(b);
+    if (b && (b.listLine || []).some(l => n3(l.dueRemaining || l.remaining) > 0)) bundles.push(b);
   }
   // Ưu tiên 1 NCC có hàng Cần sơ chế + 1 NCC khác (ít dòng để dễ đối chiếu).
   bundles.sort((a, b) => a.listLine.length - b.listLine.length);
-  const prepN = b => b.listLine.filter(l => l.requiresPrep && (l.dueRemaining || l.remaining) > 0).length;
+  // Số nhận làm tròn 3 số lẻ – dòng còn lại < 0,0005 coi như đã nhận đủ (tránh phiếu toàn dòng 0).
+  const left = l => n3(l.dueRemaining || l.remaining);
+  const prepN = b => b.listLine.filter(l => l.requiresPrep && left(l) > 0).length;
   const prepB = [...bundles].sort((a, b) => prepN(b) - prepN(a)).find(b => prepN(b) > 0);
   const pick = [prepB, bundles.find(b => b !== prepB && !/DEMO/.test(b.supplierName)) || bundles.find(b => b !== prepB)].filter(Boolean).slice(0, 2);
   ctx.receipts = [];
   for (const b of pick) {
-    const lines = b.listLine.filter(l => (l.dueRemaining || l.remaining) > 0).map(l => ({
+    const lines = b.listLine.filter(l => left(l) > 0).map(l => ({
       ingredientId: l.ingredientId, listPurchaseOrderLineId: l.listPart.map(p => p.purchaseOrderLineId), receivedQuantity: n3(l.dueRemaining || l.remaining),
-      expiryDate: null, supplierLotNumber: l.lotControl ? 'UAT-' + DAY.replace(/-/g, '').slice(2) : null, temperatureC: null, result: null, remark: null, warehouseId: l.defaultWarehouseId || null,
+      expiryDate: null, supplierLotNumber: l.lotControl ? 'UAT-' + DAY.replace(/-/g, '').slice(2) : null, temperatureC: l.tempAcceptMax != null ? l.tempAcceptMax - 1 : null, // đo đúng ngưỡng nhận theo loại bảo quản (đông lạnh ≤ −18) result: null, remark: null, warehouseId: l.defaultWarehouseId || null,
     }));
-    const r = await C.wh.json('/GoodsReceipt/CreateMany', { warehouseId: b.defaultWarehouseId || ctx.mainWh, receiptDate: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 19), vehicleTemperatureC: b.needsVehicleTemperature ? 3 : null, supplierInvoiceNo: null, conclude: false, listLine: lines });
+    const r = await C.wh.json('/GoodsReceipt/CreateMany', { warehouseId: b.defaultWarehouseId || ctx.mainWh, receiptDate: new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 19), vehicleTemperatureC: b.needsVehicleTemperature ? Math.min(3, ...lines.map(x => x.temperatureC ?? 3)) : null, supplierInvoiceNo: null, conclude: false, listLine: lines });
     const d = r.data || {};
     step('wh', `Nhận hàng ${b.supplierName} (${lines.length} dòng, nhận đủ)`, 'Lập phiếu nhập theo đơn mua, chờ QA', ok(r) ? `${(d.listReceipt || []).map(x => x.goodsReceipt?.receiptNumber).join(', ')} · ghi sổ ${d.postedCount} · chờ QA ${d.qcPendingCount}${d.prepSuggested ? ' · gợi ý giao sơ chế' : ''}` : msg(r), ok(r));
     if (ok(r)) ctx.receipts.push(...(d.listReceipt || []));
@@ -131,7 +133,9 @@ if (run('D')) {
     step('ks', `Cấp cho mẻ ${sup.batchNumber} từ kho bảo quản`, 'Ghi xuất kho bảo quản, trừ dòng phiếu xuất Nháp của Kho', msg(r), ok(r));
   } else step('ks', 'Cấp cho mẻ', 'Mẻ hôm nay / mai cần hàng kho bảo quản đang giữ', 'Không có mẻ nào dùng được hàng đang giữ (đã kiểm ở KitchenStoreTests: cấp trừ dòng Nháp về 0)', true);
   const t = await whToday();
-  const sh = t.listNow.find(i => i.actionCode === 'SHIFT_POST');
+  // Ưu tiên ca của hôm nay (danh sách có cả ca quá hạn của ngày trước – phiếu Nháp [DEMO] cũ có thể thiếu tồn).
+  const dm = DAY.slice(8, 10) + '/' + DAY.slice(5, 7), shifts = t.listNow.filter(i => i.actionCode === 'SHIFT_POST');
+  const sh = shifts.find(i => (i.title || '').includes(dm)) || shifts[0];
   if (sh) {
     const r = await C.wh.form('/MaterialIssue/PostShift', { Tag: sh.actionParams.tag });
     step('wh', `Xuất kho theo ca – ${sh.title}`, 'Ghi sổ mọi phiếu xuất Nháp của ca (FEFO)', msg(r), ok(r));
