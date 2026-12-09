@@ -32,6 +32,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | — |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | S | — |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | — |
+| Quản lý Kho › Kho bảo quản hôm nay | `scm-kstore` | X | — |
 | Quản lý Kho › Sơ chế hôm nay | `scm-prep` | S (In) | — |
 | Quản lý Kho › Xuất kho | `scm-issue` | X | — |
 | Quản lý Kho › Tồn kho | `scm-inv-balance` | X | — |
@@ -192,3 +193,9 @@ Phân hệ **🍳 Bếp** (bot Vận hành):
 - **Bếp trưởng** (nhóm OPS-KIT) **Tạo phiên bản mới**, thêm / sửa định lượng, **Gửi duyệt**; **COO duyệt** rồi **Áp dụng**. Người gửi không tự duyệt yêu cầu của mình. Kế hoạch sản xuất chỉ xem công thức.
 - **Tùy chọn giảm tải COO:** quản trị bật cấu hình `BusinessRules:ApprovalSteps:RECIPE_VERSION = ["menu-recipe-l1", "menu-recipe"]` → công thức duyệt 2 cấp: **Phê duyệt › Công thức – cấp 1** (bếp trưởng, người khác người lập) rồi COO. Không bật = 1 cấp COO như cũ.
 - **Bảo trì** (OPS-MNT) ghi được **Nhật ký nhiệt độ** (đo thiết bị, xem khu chưa đo); báo thiết bị hỏng ở **Vị trí làm việc** (đổi trạng thái).
+
+## Hàng dư và kho bảo quản (SCB-2, D-161 d, e; D-164 d, e, f)
+- **Cuối ca:** nộp lại hàng dư cho **Nhân viên kho bảo quản** – nguyên liệu chưa dùng (nguyên bao chưa mở giữ lô gốc; đã mở thì kho bảo quản lập lô mới, hạn giữ ngắn) và – khi bản cài bật – **thành phẩm đã nấu** (cân kg). Kho bảo quản ghi ở màn **Kho bảo quản hôm nay** (HDSD 05 mục 15); mẻ không có dư được ghi *không có dư*.
+- **Trước khi nấu:** mẻ cần nguyên liệu mà kho bảo quản đang giữ thì kho bảo quản **cấp hàng dư trước** (thành phẩm quy đổi theo hệ số chín); phiếu xuất của Kho cho mẻ giảm tương ứng (khi bật kho bảo quản).
+- Bếp **xem** được màn Kho bảo quản hôm nay (hàng đang giữ, hạn giữ) để biết dùng gì trước. Lô quá hạn giữ không được cấp – kho bảo quản đề xuất hủy.
+- **Tỷ lệ chín:** khi kết thúc mẻ, cân kg sơ chế đưa vào và kg sau nấu – dùng tính hệ số quy đổi thành phẩm dư và giá vốn (màn cân của bếp làm theo mockup "Bếp hôm nay").

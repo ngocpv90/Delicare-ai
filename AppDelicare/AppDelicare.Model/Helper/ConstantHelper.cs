@@ -718,6 +718,8 @@
             public static readonly string BatchIssueNoMaterial = "Lệnh SX không có ảnh chụp định lượng – không tính được nguyên liệu của mẻ";
             public static readonly string BatchIssueUnitMissing = "Nguyên liệu {0} thiếu quy đổi đơn vị {1} → {2} (đơn vị tồn kho)";
             public static readonly string BatchNotIssuedWarning = "Cảnh báo: mẻ {0} chưa có phiếu xuất nguyên liệu đã ghi sổ";
+            public static readonly string BatchStartNotIssuedNeedReason = "Mẻ chưa xuất đủ nguyên liệu – {0}: {1}. Ghi lý do để vẫn bắt đầu nấu";
+            public static readonly string BatchStartNotIssuedLogged = "Mẻ {0} bắt đầu nấu khi chưa xuất đủ nguyên liệu – đã ghi lý do";
             public static readonly string CoreTempCorrectiveRequired = "Nhiệt độ lõi {0} °C dưới ngưỡng {1} °C – phải ghi hành động khắc phục (nấu tiếp / hâm lại rồi đo lại)";
             public static readonly string CoreTempBelowWarning = "Cảnh báo: nhiệt độ lõi {0} °C dưới ngưỡng {1} °C – mẻ bị chặn đạt QC / đóng gói tới khi đo lại đạt";
             public static readonly string CoreTempMissing = "Chưa đo nhiệt độ lõi (TemperatureLog CORE)";
@@ -1059,6 +1061,22 @@
             public static readonly string DisposalNotApproved = "Đề xuất hủy chưa được duyệt";
             public static readonly string DisposalAlreadyDone = "Đề xuất này đã hủy xong";
             public static readonly string DisposalDone = "Đã hủy và ghi sổ ({0})";
+            // SCB-2 (D-161 d, e; D-164 d, e, f): Kho bảo quản
+            public static readonly string KitchenStoreNotKitchen = "Kho đã chọn không phải kho bảo quản";
+            public static readonly string KitchenStoreNoLines = "Chưa nhập số lượng nào";
+            public static readonly string KitchenStoreBatchNotFound = "Không tìm thấy mẻ sản xuất";
+            public static readonly string KitchenStoreLeftoverOff = "Bản cài chưa bật nhận thành phẩm dư (BusinessRules:Leftover)";
+            public static readonly string KitchenStoreQtyInvalid = "Số lượng phải lớn hơn 0";
+            public static readonly string KitchenStoreReceived = "Đã nhận dư {0} mặt hàng vào kho bảo quản ({1})";
+            public static readonly string KitchenStoreNoLeftoverDone = "Đã ghi \"không có dư\" cho {0} mẻ";
+            public static readonly string KitchenStoreBatchNotPlanned = "Mẻ {0} đã nấu xong / đã hủy – không cấp thêm được";
+            public static readonly string KitchenStoreLotNotHere = "Lô {0} không còn trong kho bảo quản này";
+            public static readonly string KitchenStoreLotShort = "Lô {0} chỉ còn {1} – không đủ cấp {2}";
+            public static readonly string KitchenStoreLotExpired = "Lô {0} đã quá hạn giữ ({1:dd/MM HH:mm}) – không được cấp, hãy đề xuất hủy";
+            public static readonly string KitchenStoreSupplied = "Đã cấp {0} lô cho mẻ {1} ({2})";
+            public static readonly string KitchenStoreSuppliedIssueCut = " · đã trừ {0} dòng phiếu xuất của Kho";
+            public static readonly string KitchenYieldInvalid = "Số cân không hợp lệ: kg sơ chế vào phải > 0, kg sau nấu ≥ 0";
+            public static readonly string KitchenYieldRecorded = "Đã ghi tỷ lệ chín {0} nguyên liệu cho mẻ {1}";
 
             // BE2.4 – kho & sản xuất mở rộng
             public static readonly string ReservationUnitMissing = "Lệnh {0}: thiếu quy đổi đơn vị {2} → {3} cho {1} – chưa giữ chỗ nguyên liệu này";

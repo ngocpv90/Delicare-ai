@@ -27,7 +27,7 @@ namespace AppDelicare.Model.Option
         /// <summary>KHO-2 (D-164 i): cảnh báo dưới tồn tối thiểu – nhóm nhận.</summary>
         public InventoryRulesOptions Inventory { get; set; } = new();
         /// <summary>SCB-2 (D-161 d): kho bảo quản bếp – <c>BusinessRules:KitchenStore</c> (mặc định tắt).</summary>
-        public SwitchOptions KitchenStore { get; set; } = new();
+        public KitchenStoreRulesOptions KitchenStore { get; set; } = new();
         /// <summary>SCB-2 (D-161 d, e): thành phẩm dư – <c>BusinessRules:Leftover</c> (mặc định tắt).</summary>
         public SwitchOptions Leftover { get; set; } = new();
         /// <summary>SCB-3 (D-161 f, g): đơn mua tuần + báo giá tháng – <c>BusinessRules:Purchase</c> (mặc định tắt = cuốn chiếu D-137 / D-149).</summary>
@@ -410,6 +410,19 @@ namespace AppDelicare.Model.Option
     public sealed class SwitchOptions
     {
         public bool Enabled { get; set; }
+    }
+
+    /// <summary>SCB-2.2 (D-161 d; D-164 d, e, j): <c>BusinessRules:KitchenStore</c> – kho bảo quản tại bếp.</summary>
+    public sealed class KitchenStoreRulesOptions
+    {
+        /// <summary>Bật: "Cấp cho mẻ" trừ dòng phiếu xuất Nháp của Kho (số Xuất kho đã trừ phần kho bảo quản cấp). Tắt: màn kho bảo quản vẫn dùng được, Kho xuất như cũ.</summary>
+        public bool Enabled { get; set; }
+        /// <summary>Còn ≤ số giờ này tới hạn giữ → "sắp hết hạn giữ" (vàng, Dùng trước).</summary>
+        public int SoonHours { get; set; } = 4;
+        /// <summary>Hệ số chín mặc định (kg sau nấu ÷ kg sơ chế) khi nguyên liệu chưa có số cân (KitchenYieldLog) trong Waste:AvgDays ngày.</summary>
+        public decimal DefaultYieldRatio { get; set; } = 1m;
+        /// <summary>SCB-2.2 (D-164 d): nhóm nhận tin "lô quá hạn giữ ở kho bảo quản" (job KitchenHoldAlert) – mặc định Nhân viên kho bảo quản + Bếp (bếp trưởng).</summary>
+        public string[] AlertGroups { get; set; } = ["OPS-KSTORE", "OPS-KIT"];
     }
 
     public sealed class WeeklyPurchaseOptions

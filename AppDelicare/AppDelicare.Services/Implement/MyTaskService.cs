@@ -22,7 +22,7 @@ namespace AppDelicare.Services.Implement
     /// </list>
     /// </summary>
     public class MyTaskService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissionService, IOrderService orderService,
-        IApprovalRequestService approvals, ICommonService common, IClock clock, IWarehouseTodayService warehouseToday,
+        IApprovalRequestService approvals, ICommonService common, IClock clock, IWarehouseTodayService warehouseToday, IKitchenStoreService kitchenStore,
         Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.PurchasePlanOptions> purchasePlan) : IMyTaskService
     {
         public const string SourceSales = "SALES", SourceSalesHead = "SALES_HEAD", SourcePurchase = "PURCHASE", SourceWarehouse = "WAREHOUSE";
@@ -69,6 +69,12 @@ namespace AppDelicare.Services.Implement
             {
                 board.ListSource.Add(SourceWarehouse);
                 await WarehouseAsync(board, userId, perms);
+            }
+            // SCB-2.2 (D-164 d): việc Kho bảo quản hôm nay – cùng hàm với màn Kho bảo quản hôm nay (Sửa scm-kstore).
+            if (permissionService.IsAllowed(perms, KitchenStoreService.ScreenId, PermissionAction.Edit))
+            {
+                if (!board.ListSource.Contains(SourceWarehouse)) board.ListSource.Add(SourceWarehouse);
+                board.ListTask.AddRange(await kitchenStore.GetTasksAsync(userId, perms));
             }
             board.ListTask = [.. board.ListTask.OrderBy(t => MyTaskUrgency.Rank(t.Urgency)).ThenBy(t => t.DueAt ?? DateTime.MaxValue).ThenBy(t => t.CustomerName).ThenBy(t => t.Title)];
             if (board.ListSource.Count > 0)

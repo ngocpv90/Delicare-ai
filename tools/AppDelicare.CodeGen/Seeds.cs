@@ -54,6 +54,7 @@ public static partial class Seeds
         ["PrepOrder"] = "scm-prep", // SCB-1.4 (D-161 c): phiếu sơ chế – màn Sơ chế hôm nay
         ["PrepOrderLine"] = "scm-prep",
         ["StockTransfer"] = "scm-transfer", // KHO-2.1 (D-164 l, m – GAP-SCB-08): phiếu chuyển kho 2 bước
+        ["KitchenYieldLog"] = "prod-batch", // SCB-2.1 (D-161 e – GAP-SCB-04): cân tỷ lệ chín cuối mẻ – thuộc màn mẻ nấu
         ["StockTransferLine"] = "scm-transfer",
     };
 

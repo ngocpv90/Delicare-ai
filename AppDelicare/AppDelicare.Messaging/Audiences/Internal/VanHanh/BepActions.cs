@@ -32,6 +32,8 @@ namespace AppDelicare.Messaging.Audiences.Internal.VanHanh
         public const string ReplyExtraReason = "bat-exr";
         public const string ReplyWaste = "bat-waste";
         public const string ReplyFinishFix = "bat-ffix";
+        /// <summary>SCB-2.3 / D-163 c: mẻ chưa xuất đủ nguyên liệu → lý do bắt đầu nấu (khóa = Id N).</summary>
+        public const string ReplyStartReason = "bat-srs";
         public const string Menu = "#/prod-batch";
         public const string ListCode = "bep_batches";
         /// <summary>Hàng nhiệt độ lõi bấm 1 chạm trên thẻ mẻ Đang nấu.</summary>
@@ -148,7 +150,7 @@ namespace AppDelicare.Messaging.Audiences.Internal.VanHanh
                     await CardAsync(ctx, id, token, null, ct);
                     break;
                 case "start":
-                    await PostAsync(ctx, id, token, "api/ProductionBatch/Start", [new("Id", id.ToString())], "Đã bắt đầu mẻ", ct);
+                    await StartAsync(ctx, id, token, null, ct);
                     break;
                 case "t" or "tn":
                     await NumberScreenAsync(ctx, id, token, "tn", "tv", value, ct);
@@ -276,6 +278,20 @@ namespace AppDelicare.Messaging.Audiences.Internal.VanHanh
         /// <summary>Trả lời gõ tay (nút cũ / [✏️ Khác…]): nhiệt độ lõi / số suất / lý do.</summary>
         public async Task ReplyAsync(BotActionContext ctx, PendingReply pending, CancellationToken ct)
         {
+            if (pending.Flow == ReplyStartReason)
+            {
+                string why = (ctx.Event.Text ?? string.Empty).Trim();
+                if (Guid.TryParseExact(pending.Key, "N", out Guid sid) && await TokenAsync(ctx, ct) is { } stoken)
+                {
+                    if (why.Length < 3)
+                    {
+                        await AskAsync(ctx, "Nhập rõ lý do (ít nhất 3 ký tự):", ReplyStartReason, pending.Key, ct);
+                        return;
+                    }
+                    await StartAsync(ctx, sid, stoken, why.Length > 500 ? why[..500] : why, ct);
+                }
+                return;
+            }
             if (pending.Flow == ReplyCorrective)
             {
                 await CorrectiveReplyAsync(ctx, pending, ct);
@@ -487,6 +503,22 @@ namespace AppDelicare.Messaging.Audiences.Internal.VanHanh
             }
             CallbackAnswer.Set(r.IsOk ? $"✅ Xong mẻ – {quantity} suất" : "⚠️ " + Problem(r));
             await CardAsync(ctx, id, token, r.IsOk ? InputWidgets.Done((r.ResponseMessage ?? "Đã xong mẻ") + $" – {quantity} suất, lõi {temp} °C", time) : "⚠️ " + Problem(r), ct);
+        }
+
+        /// <summary>SCB-2.3 / D-163 c: Bắt đầu nấu – máy chủ báo chưa xuất đủ nguyên liệu → hỏi lý do rồi gửi lại kèm Note.</summary>
+        private async Task StartAsync(BotActionContext ctx, Guid id, string token, string? reason, CancellationToken ct)
+        {
+            var form = new List<KeyValuePair<string, string>> { new("Id", id.ToString()) };
+            if (reason != null) form.Add(new("Note", reason));
+            var r = await Web.PostFormAsUserAsync<JsonElement>("api/ProductionBatch/Start", form, token, ct);
+            if (!r.IsOk && reason == null && (r.ResponseMessage ?? string.Empty).StartsWith("Mẻ chưa xuất đủ nguyên liệu", StringComparison.Ordinal))
+            {
+                CallbackAnswer.Set("⚠️ Chưa xuất đủ nguyên liệu");
+                await AskAsync(ctx, "⚠️ " + r.ResponseMessage + "\nGõ lý do (vd. kho đang soạn, dùng hàng kho bảo quản):", ReplyStartReason, id.ToString("N"), ct);
+                return;
+            }
+            CallbackAnswer.Set(r.IsOk ? "✅ Đã bắt đầu mẻ" : "⚠️ " + Problem(r));
+            await CardAsync(ctx, id, token, r.IsOk ? InputWidgets.Done(r.ResponseMessage ?? "Đã bắt đầu mẻ", time) : "⚠️ " + Problem(r), ct);
         }
 
         private async Task PostAsync(BotActionContext ctx, Guid id, string token, string path, List<KeyValuePair<string, string>> form, string done, CancellationToken ct)

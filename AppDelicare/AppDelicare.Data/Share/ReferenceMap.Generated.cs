@@ -126,6 +126,7 @@ namespace AppDelicare.Data.Share
             ["InventoryPolicy"] = "InventoryPolicie",
             ["InventoryTransaction"] = "InventoryTransaction",
             ["KitchenWorkstation"] = "KitchenWorkstation",
+            ["KitchenYieldLog"] = "KitchenYieldLog",
             ["KpiDailySnapshot"] = "KpiDailySnapshot",
             ["KpiMetricDefinition"] = "KpiMetricDefinition",
             ["KpiMonthlySnapshot"] = "KpiMonthlySnapshot",

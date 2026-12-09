@@ -81,7 +81,7 @@ public static partial class Seeds
         new("#/group/04", "Mua hàng", ["Mua hàng & Kho"], 400, "scm",
             ["scm-requirement", "scm-po", "scm-supplier", "scm-supplier-material", "scm-pr", "scm-ingredient", "scm-ingredient-cat"]), // KHM-1.3 (D-166 g, k): Đề nghị mua xuống sau Bảng giá NCC (tra cứu – đề nghị vẫn là chứng từ duyệt dưới khối NCC); quyền giữ
         new("#/group/04b", "Quản lý Kho", ["Kho"], 450, "wh",
-            ["scm-today", "scm-label", "scm-gr", "scm-prep", "scm-supplier-return", "scm-issue", "scm-inv-balance", "scm-lot", "scm-inv-txn", "scm-reservation", "scm-stockcount", "scm-consumption-var", "scm-inv-policy"]),
+            ["scm-today", "scm-kstore", "scm-label", "scm-gr", "scm-prep", "scm-supplier-return", "scm-issue", "scm-inv-balance", "scm-lot", "scm-inv-txn", "scm-reservation", "scm-stockcount", "scm-consumption-var", "scm-inv-policy"]),
         new("#/group/05", "Sản xuất", ["Sản xuất & Giá thành"], 500, "production", ["prod-plan", "prod-order", "prod-batch", "prod-output", "prod-waste"]),
         new("#/group/05b", "Giá thành", [], 550, "cost", ["cost-standard", "cost-actual"]), // UI-6.27 (D-108): nhóm ẩn – 2 mục ẩn, quyền theo cost-meal
         new("#/group/06", "Chất lượng & ATTP", ["QC & An toàn thực phẩm"], 600, "qc",
@@ -191,6 +191,7 @@ public static partial class Seeds
         ["scm-supplier-return"] = ("Trả hàng NCC", "ACC"),
         ["scm-label"] = ("Chờ in tem", "KHO"), // KHO-2.3 (D-164 k): lô chưa in tem – in loạt một PDF (Nhân viên kho + Nhân viên kho bảo quản)
         ["scm-today"] = ("Kho hôm nay", "KHO"), // KHO-2.2 (D-164 c): trang đầu Nhân viên kho – chuỗi 5 chặng + việc cần làm
+        ["scm-kstore"] = ("Kho bảo quản hôm nay", "KHO"), // SCB-2.2 (D-164 d): trang đầu Nhân viên kho bảo quản – Nhận dư · Cấp cho mẻ · Hạn giữ · Cuối ngày
         ["scm-prep"] = ("Sơ chế hôm nay", "SCB"), // SCB-1.4 (D-161 c): phiếu sơ chế – máy tính bảng khu sơ chế (Kho › Sơ chế hôm nay)
         ["dash-waste"] = ("Hao hụt & nhà cung cấp", "SCB"), // SCB-1.5 (D-161 i): Điều hành › Hao hụt & nhà cung cấp (mockup M6)
         ["log-packaging-type"] = ("Loại hộp / khay", "ACC"), // PKG-FEE (anh duyệt 2026-11-28): danh mục loại hộp / khay + phí thất thoát / cái
@@ -361,6 +362,9 @@ public static partial class Seeds
         // KHO-2.3 (D-164 k): Chờ in tem dùng chung 2 vai trò – Xem + In.
         G("OPS-WH", new Right(true, false, false, false, true, false, false), ["scm-label"]);
         G("OPS-KSTORE", new Right(true, false, false, false, true, false, false), ["scm-label"]);
+        // SCB-2.2 (D-164 d): Kho bảo quản hôm nay – Nhân viên kho bảo quản Xem + Sửa (nhận dư, cấp cho mẻ); bếp xem (hàng dư đang giữ); Trưởng mua hàng & kho xem.
+        G("OPS-KSTORE", EditR, ["scm-kstore"]);
+        G("OPS-KIT", ViewR, ["scm-kstore"]);
 
         foreach (string src in new[] { "OPS-SCM", "OPS-WH" })
         {
@@ -370,6 +374,7 @@ public static partial class Seeds
             }
         }
         G("OPS-SCM-HEAD", ViewR, Kpi);
+        G("OPS-SCM-HEAD", ViewR, ["scm-kstore"]); // SCB-2.2: xem Kho bảo quản hôm nay (không cộng quyền Sửa của OPS-KSTORE)
 
         G("OPS-KIT", ViewR, ["log-packaging-norm"]); // ACC-6
         G("OPS-KIT", EditR.Or(new Right(true, false, false, false, true, false, false)), ["scm-prep"]); // SCB-1.4: bếp cân sau sơ chế + nhập kho

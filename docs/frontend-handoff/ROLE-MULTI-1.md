@@ -10,7 +10,7 @@ Ngày: 2026-12-09 · Nhánh `feat/ROLE-MULTI-1-segregation`
 | Khóa | Mặc định | Ý nghĩa |
 |---|---|---|
 | `BusinessRules:ApprovalAdminSelfApproveAllowed` | false (Development: true) | Quản trị viên có được tự duyệt / tự kết luận QC chứng từ của mình không. Được phép vẫn ghi log `ADMIN_SELF_APPROVE` / `ADMIN_SELF_CONCLUDE`. |
-| `BusinessRules:Roles:ConflictPairs` | 6 cặp (`OPS-WH+QA`, `OPS-SCM+OPS-SCM-HEAD`, `SAL-SALES+SAL-HEAD`, `SAL-CON+SAL-HEAD`, `OPS-KIT+COO`, `FIN-HR+FIN-IT`) | Cặp vai trò không nên kiêm, theo `UserGroup.Code`. |
+| `BusinessRules:Roles:ConflictPairs` | 7 cặp (`OPS-WH+QA`, `OPS-SCM+OPS-SCM-HEAD`, `SAL-SALES+SAL-HEAD`, `SAL-CON+SAL-HEAD`, `OPS-KIT+COO`, `FIN-HR+FIN-IT`, `OPS-KIT+OPS-KSTORE` – SCB-2, D-164 n) | Cặp vai trò không nên kiêm, theo `UserGroup.Code`. |
 
 ## API (khung cũ)
 | API | Thay đổi |

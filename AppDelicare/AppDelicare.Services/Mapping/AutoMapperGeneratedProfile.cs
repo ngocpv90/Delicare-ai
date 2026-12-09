@@ -31,6 +31,7 @@ namespace AppDelicare.Services.Mapping
             CreateMap<IntegrationChannelRequest, IntegrationChannel>();
             CreateMap<IntegrationLogRequest, IntegrationLog>();
             CreateMap<KitchenWorkstationRequest, KitchenWorkstation>();
+            CreateMap<KitchenYieldLogRequest, KitchenYieldLog>();
             CreateMap<KpiDailySnapshotRequest, KpiDailySnapshot>();
             CreateMap<KpiMetricDefinitionRequest, KpiMetricDefinition>();
             CreateMap<KpiMonthlySnapshotRequest, KpiMonthlySnapshot>();

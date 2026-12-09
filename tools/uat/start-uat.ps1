@@ -9,9 +9,10 @@
 #   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -NoHttps   # không chạy cổng https LAN
 #   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -PrepMode FULL   # SCB-1.6: bật sơ chế cho API + Job (OFF / MEASURE / FULL; trống = theo appsettings)
 #   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -NoJob     # FIX-E2E-1.1 (D-163 h): không chạy AppDelicare.Job (mặc định CÓ chạy – job hẹn giờ 20:00 khóa đơn, 21:00 nguyên liệu…)
+#   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -PrepMode FULL -KitchenStore   # SCB-2: bật kho bảo quản (cấp cho mẻ trừ phiếu xuất) + nhận thành phẩm dư
 # Job dùng DB dev qua user-secrets (Development). Bot / Zalo chỉ gửi qua container messaging – máy dev không chạy messaging nên tin nằm trong hàng đợi, không tới người thật.
 # Log: %TEMP%\delicare-uat\api.log, fe.log (ngoài repo). Không chứa / không in mật khẩu.
-param([switch] $NoBuild, [switch] $Stop, [switch] $NoHttps, [switch] $NoJob, [ValidateSet('', 'OFF', 'MEASURE', 'FULL')] [string] $PrepMode = '')
+param([switch] $NoBuild, [switch] $Stop, [switch] $NoHttps, [switch] $NoJob, [switch] $KitchenStore, [ValidateSet('', 'OFF', 'MEASURE', 'FULL')] [string] $PrepMode = '')
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '..\..')
 $logDir = Join-Path $env:TEMP 'delicare-uat'
@@ -90,6 +91,8 @@ if (-not $NoBuild) {
 Write-Host '== Chạy API → http://localhost:5125'
 # SCB-1.6 (D-161 k, D-162 a): công tắc sơ chế cho phiên UAT – biến môi trường ghi đè BusinessRules:Prep:Mode (tiến trình con kế thừa).
 if ($PrepMode) { $env:BusinessRules__Prep__Mode = $PrepMode; Write-Host "   Sơ chế: $PrepMode" } else { Remove-Item Env:BusinessRules__Prep__Mode -ErrorAction SilentlyContinue }
+# SCB-2 (D-161 d, e; D-164 d): công tắc kho bảo quản + thành phẩm dư cho phiên UAT (BusinessRules:KitchenStore:Enabled, BusinessRules:Leftover:Enabled).
+if ($KitchenStore) { $env:BusinessRules__KitchenStore__Enabled = 'true'; $env:BusinessRules__Leftover__Enabled = 'true'; Write-Host '   Kho bảo quản + thành phẩm dư: bật' } else { Remove-Item Env:BusinessRules__KitchenStore__Enabled, Env:BusinessRules__Leftover__Enabled -ErrorAction SilentlyContinue }
 Start-Process -FilePath 'dotnet' -ArgumentList @('run', '--no-build', '--project', 'AppDelicare.WebApi', '--launch-profile', 'http') `
     -WorkingDirectory (Join-Path $root 'AppDelicare') -WindowStyle Hidden `
     -RedirectStandardOutput (Join-Path $logDir 'api.log') -RedirectStandardError (Join-Path $logDir 'api.err.log')

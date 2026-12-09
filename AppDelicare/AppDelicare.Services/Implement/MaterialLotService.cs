@@ -462,13 +462,17 @@ namespace AppDelicare.Services.Implement
                 Guid? warehouseId = request.WarehouseId is { } w && w != Guid.Empty ? w : null;
                 var rows = await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, warehouseId);
                 var result = new LotExpiryResultModel { Preview = request.Preview, Today = today };
-                var expiredRows = rows.Where(r => r.MaterialLotId != null && r.IsExpired && r.OnHandQuantity > 0).ToList();
+                // SCB-2.2 (D-164 g): kho bảo quản không tự hủy – lô quá hạn giữ đi qua Đề xuất hủy có duyệt (màn Kho bảo quản hôm nay). PROPOSED – BA/PO CONFIRM.
+                // Chạy cho một kho cụ thể (người dùng chọn) thì vẫn xử lý; chạy cho mọi kho (job) thì bỏ qua kho bảo quản.
+                var kitchenIds = warehouseId != null ? [] : await db.Warehouse.AsNoTracking().Where(w => !w.IsDeleted && w.WarehouseType == WarehouseTodayService.KitchenStoreType).Select(w => w.Id).ToListAsync();
+                var expiredRows = rows.Where(r => r.MaterialLotId != null && r.IsExpired && r.OnHandQuantity > 0 && !kitchenIds.Contains(r.WarehouseId)).ToList();
                 var lotIds = expiredRows.Select(r => r.MaterialLotId!.Value).Distinct().ToList();
                 // Lô hết hạn không còn tồn nhưng vẫn Khả dụng → chỉ đổi trạng thái (không có bút toán) – khi chạy cho mọi kho.
                 if (warehouseId == null)
                 {
                     lotIds.AddRange(await db.MaterialLot.AsNoTracking()
-                        .Where(l => !l.IsDeleted && l.ExpiryDate != null && l.ExpiryDate < today && (l.Status == null || l.Status == MaterialLotStatus.Available) && !lotIds.Contains(l.Id))
+                        .Where(l => !l.IsDeleted && l.ExpiryDate != null && l.ExpiryDate < today && (l.Status == null || l.Status == MaterialLotStatus.Available) && !lotIds.Contains(l.Id)
+                                    && !db.InventoryBalance.Any(b => !b.IsDeleted && b.MaterialLotId == l.Id && b.OnHandQuantity > 0 && kitchenIds.Contains(b.WarehouseId)))
                         .Select(l => l.Id).ToListAsync());
                 }
                 var lots = _unitOfWork.MaterialLotRepository.GetAll().Where(l => lotIds.Contains(l.Id)).ToList();
