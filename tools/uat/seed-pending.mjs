@@ -125,7 +125,7 @@ await step('L4 PO chờ nhân viên kho nhận · kiểm tra hàng nhập chờ 
     const C = await as('uat.coo');
     const ap = await C.form('/PurchaseOrder/Approve', { Id: po.id }); if (!ok(ap)) throw new Error('COO duyệt PO: ' + ap.responseMessage);
     const S = await as('uat.ops-scm');
-    const sd = await S.form('/PurchaseOrder/Send', { Id: po.id }); if (!ok(sd)) throw new Error('gửi NCC: ' + sd.responseMessage);
+    const sd = await S.form('/PurchaseOrder/MarkSent', { Id: po.id, Channel: 'ZALO' }); if (!ok(sd)) throw new Error('ghi đã gửi NCC: ' + sd.responseMessage); // KD-1.6: gửi kiểu sao chép
     return po;
   };
   if (await uatPo('L4NHAN')) same('L4 PO chờ nhận đã có'); else { did('PO đã duyệt + gửi NCC → chờ nhân viên kho nhận'); if (APPLY) await sendPo('L4NHAN'); }

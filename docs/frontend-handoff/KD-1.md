@@ -49,3 +49,17 @@ Giao diện `hr-my` theo mockup làm ở KD-1.5; Kho hôm nay (KHO-2.2) dùng c�
 - **Việc của tôi**: đề xuất `propose_order_change` của agent KD cũng thành thẻ `BOT_PROPOSAL` ("Agent KD đề xuất: …", nút Duyệt). Sửa đọc đề xuất trong `PayloadJson` bọc `{state, proposal}` (trước đây không ra thẻ bot khách).
 - **Menu / quyền** (Seeds.Menu5 → `UserRole_seed.sql`, `D79_permission_matrix.sql`): SAL-SALES Xem + **Thêm** `log-complaint`; **Xuất** `crm-order-week`; bỏ `menu-dish`, giao vận (`log-delivery-order / log-execution / log-pod / log-packaging-ledger / log-packaging-type`), Bán lẻ. Tab Khách hàng 360 đọc `DeliveryOrder`, `PackagingLedger`, `ContainerReturn` bằng quyền Xem `crm-customer` (`PermissionFilter.ReadAlsoScreens`).
 - **Sidebar** (`app.js` dbNav): người chỉ có quyền duyệt `wf-inbox?type=ai-agent-cmd` và có Sửa `crm-order` → không hiện mục **Phê duyệt** (quyền duyệt giữ; link trực tiếp vẫn mở).
+
+## KD-1.6 – Gửi NCC kiểu sao chép (D-165 l, o; làm trong KHM-1)
+
+| Màn | Chức năng | API (khung cũ) |
+|---|---|---|
+| `scm-po-detail`, `scm-po` (dòng), Đơn mua › Chờ gửi NCC, Việc của tôi | Hộp "Gửi đơn … cho NCC": tin soạn sẵn + liên hệ NCC + Tải PDF + kênh → **Sao chép & ghi đã gửi** | `GET PurchaseOrder/GetSendText?id=` → `PurchaseOrderSendTextModel { text, supplierPhone, supplierEmail, sentAt, sentChannelName, sentByName, supplierConfirmedAt }`; `POST PurchaseOrder/MarkSent` [FromForm] `Id, Channel (ZALO/PHONE/EMAIL/OTHER), Note` – Đã duyệt → Đã gửi NCC, đơn đã gửi chỉ ghi thêm lần gửi |
+| `scm-po-detail`, Việc của tôi | **NCC đã xác nhận** | `POST PurchaseOrder/MarkSupplierConfirmed` [FromForm] `Id` (đơn Đã gửi NCC; bấm lại không ghi thêm) |
+| Đơn mua › Chờ gửi NCC | **Ghi đã gửi tất cả đơn còn hạn** | `POST PurchaseOrder/SendMany` [FromBody] `{ listId, channel }` |
+
+- Chi tiết đơn (`GetDetail` / `GetOverview.detail`) thêm `sentAt, sentChannel, sentChannelName, sentByName, supplierConfirmedAt, supplierConfirmedByName, supplierEmail`; `allowedActions`: Đã duyệt `copySend` (thay `send`), Đã gửi NCC `copySend` + `confirmSupplier` (khi chưa xác nhận).
+- `PurchaseOrder/Send` giữ cho tương thích (= MarkSent kênh "Khác"); giao diện không dùng nữa.
+- Thẻ Việc của tôi PURCHASE: `PO_TO_SEND` (ActionCode `SEND`, nút **Sao chép & gửi** mở hộp gửi), `PO_SUPPLIER_CONFIRM` (ActionCode `CONFIRM` → MarkSupplierConfirmed; đơn NCC đã xác nhận không còn thẻ).
+- Job `PurchasePlanSend` (15:00) chỉ **nhắc gửi** (bot + thẻ việc); kênh `LOG` = "Giả lập gửi", không đổi trạng thái. Dấu gửi / xác nhận lưu ở `IntegrationLog` (GAP-PUR-13 PROPOSED).
+- Hàm FE dùng chung: `APP.poCopySend(id, done)` (scm.js).

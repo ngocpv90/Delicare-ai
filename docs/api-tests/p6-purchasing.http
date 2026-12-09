@@ -104,11 +104,11 @@ GET {{base}}/api/PurchaseOrder/ExportOrder?id={{poId}}
 Authorization: Bearer {{token}}
 
 ### 11. Đã duyệt → Đã gửi NCC
-POST {{base}}/api/PurchaseOrder/Send
+POST {{base}}/api/PurchaseOrder/MarkSent
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
-Id={{poId}}
+Id={{poId}}&Channel=ZALO
 
 ### ============ Nhận hàng (scm-gr) + QC đầu vào (qc-inspection)
 ### 12. Nhận hàng theo PO (JSON): số nhận, số lô NCC, NSX / HSD, nhiệt độ nhận (°C) → phiếu PH- Chờ QC + phiếu QC
