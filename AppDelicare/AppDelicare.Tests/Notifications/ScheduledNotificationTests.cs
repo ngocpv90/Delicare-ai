@@ -276,6 +276,30 @@ namespace AppDelicare.Tests.Notifications
             late.Should().NotContain(a => a.Code == "SALES_TASKS", "qua giờ chốt → tắt");
         }
 
+        [Fact]
+        public async Task Next_week_cards_list_sales_persons_points_by_confirm_state_until_week_lock()
+        {
+            // DKT-1.4 (D-169 i): thứ Tư 16/12 – 2 khách của p.Office chưa có số tuần 21/12 → thẻ "chưa gửi" / "khách mới" (theo có số gợi ý hay không), mở Đăng ký suất tuần; qua mốc chốt tuần → hết thẻ.
+            using var f = NewFactory(quiet: false);
+            var p = await SeedAsync(f, "#/crm-order", "#/crm-order-week", "#/hr-my");
+            await SeedSalesAsync(f, p);
+            async Task<MyTaskBoardModel> AsOfficeAsync(DateTime at)
+            {
+                f.Clock.FixedNow = at;
+                using var scope = f.Services.CreateScope();
+                using var actor = scope.ServiceProvider.GetRequiredService<ICurrentActor>().BeginScope(ActorInfo.ForUser(p.Office));
+                return await scope.ServiceProvider.GetRequiredService<IMyTaskService>().BuildFor(p.Office);
+            }
+            var board = await AsOfficeAsync(Day.AddHours(10));
+            var week = board.ListTask.Where(t => t.Kind is "WEEK_NEW" or "WEEK_UNSENT").ToList();
+            week.Should().NotBeEmpty();
+            week.Sum(t => int.Parse(t.Title.Split(' ').First(w => w.All(char.IsDigit)))).Should().Be(2);
+            week.Should().OnlyContain(t => t.Link == "#/crm-order-week?week=2026-12-21" && t.CanAct && t.Description!.Contains("Khách A") && t.DueAt != null);
+            board.ListTask.Should().NotContain(t => t.Kind == "WEEK_NOT_CLOSED");
+            var late = await AsOfficeAsync(Day.AddDays(2).AddHours(21));
+            late.ListTask.Should().NotContain(t => t.Kind.StartsWith("WEEK_"), "qua mốc chốt tuần (20:00 thứ Sáu) → hệ thống đã tự xác nhận / báo, hết thẻ");
+        }
+
         /// <summary>KD-1.8: 2 khách của NV phụ trách p.Office (hợp đồng + điểm giao) – đơn ngày mai: A Đã gửi (chưa xác nhận), B Đã xác nhận. Trả mã đơn A.</summary>
         private static async Task<Guid> SeedSalesAsync(InMemoryApiFactory f, People p)
         {
