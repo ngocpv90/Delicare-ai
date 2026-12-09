@@ -2042,7 +2042,7 @@ textarea.vc-int{font-style:italic;color:#5E6853}
 .dl-tabs .tab .dl-c.w{background:#FFF4E5;color:#B45309}
 .dl-card{padding:0!important;overflow:visible}
 .dl-host{position:relative}
-.dl-tool{padding:14px 16px;margin:0;border-bottom:1px solid var(--line);gap:8px}
+.dc-body .toolbar.dl-tool{padding:14px 16px;margin:0;border-bottom:1px solid var(--line);gap:8px}
 .dl-search{position:relative;flex:0 1 300px;min-width:220px}
 .dl-search>svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--muted);pointer-events:none}
 .dl-search .input{width:100%;padding-left:34px;padding-right:30px;min-height:38px}
@@ -2090,7 +2090,7 @@ textarea.vc-int{font-style:italic;color:#5E6853}
 .dl-nm{font-weight:600;color:var(--ink)}
 .dl-tag-dot{display:inline-flex;align-items:center;gap:5px}
 @media(max-width:759.98px){
-  .dl-tool{padding:12px}
+  .dc-body .toolbar.dl-tool{padding:12px}
   .dl-search{flex:1 1 100%;min-width:0}
   .dl-res{flex:1 1 100%;order:9}
   .dl-pop{left:8px!important;width:auto;right:8px}
