@@ -616,6 +616,9 @@ namespace AppDelicare.Services.Implement
             }
 
             var ingredientIds = inputs.Select(i => i.Line.IngredientId).Concat(extraIngredients?.Keys ?? Enumerable.Empty<Guid>()).Distinct().ToList();
+            // SCB-2.4 (D-161 b): dòng trỏ mã sơ chế → nhu cầu mua quy về mã gốc (thô) theo hao hụt sơ chế đo; tồn mã sơ chế cộng vào mã gốc theo lượng thô tương đương.
+            var prepForms = await PrepDemandRules.LoadAsync(db, ingredientIds, _rules, date);
+            ingredientIds = [.. ingredientIds.Concat(prepForms.Values.Select(p => p.RootId)).Distinct()];
             var ingredients = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
             var unitNames = await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => (string?)(u.Name ?? u.Code));
             c.Ingredients = ingredients;
@@ -627,13 +630,14 @@ namespace AppDelicare.Services.Implement
             // BIZ-1.1 (D-77 a): nhu cầu = định lượng tinh × suất ÷ suất chuẩn ÷ (1 − % chế biến) ÷ (1 − % sơ chế) – WasteRules (thay "× (1 + hao hụt %)" T14.1).
             foreach (var (dishId, qty, servings, line) in inputs)
             {
-                var ingredient = ingredients.GetValueOrDefault(line.IngredientId);
-                if (!items.TryGetValue(line.IngredientId, out var item))
+                var (needId, gross) = PrepDemandRules.Need(line.IngredientId, line.Quantity * qty / servings, line.WastePercent, line.ExpectedWasteRate,
+                    ingredients.GetValueOrDefault(line.IngredientId), prepForms, rollToRoot: true);
+                var ingredient = ingredients.GetValueOrDefault(needId);
+                if (!items.TryGetValue(needId, out var item))
                 {
-                    item = new ItemCalc { IngredientId = line.IngredientId, UnitId = BaseUnitOf(ingredient, line.UnitId) };
-                    items[line.IngredientId] = item;
+                    item = new ItemCalc { IngredientId = needId, UnitId = BaseUnitOf(ingredient, line.UnitId) };
+                    items[needId] = item;
                 }
-                decimal gross = WasteRules.Gross(line.Quantity * qty / servings, line.WastePercent ?? ingredient?.StandardWastePercent, line.ExpectedWasteRate);
                 decimal? converted = await converter.ConvertAsync(gross, line.UnitId, item.UnitId);
                 if (converted == null)
                 {
@@ -647,7 +651,7 @@ namespace AppDelicare.Services.Implement
                     continue;
                 }
                 item.Required += converted.Value;
-                c.DishUse.Add((line.IngredientId, dishId, qty, converted.Value));
+                c.DishUse.Add((needId, dishId, qty, converted.Value));
             }
             foreach (var (ingredientId, fallbackUnit) in extraIngredients ?? new Dictionary<Guid, Guid>())
             {
@@ -663,12 +667,18 @@ namespace AppDelicare.Services.Implement
                 : null;
             DateTime stockDay = date > _clock.Today ? date : _clock.Today;
             var stockRows = (await InventoryLotRules.LoadAsync(db, stockDay, _rules.ExpiringLotDays, warehouseId))
-                .Where(r => items.ContainsKey(r.IngredientId) && (warehouseIds == null || warehouseIds.Contains(r.WarehouseId))).ToList();
+                .Where(r => (items.ContainsKey(r.IngredientId) || prepForms.TryGetValue(r.IngredientId, out var pf) && items.ContainsKey(pf.RootId))
+                    && (warehouseIds == null || warehouseIds.Contains(r.WarehouseId))).ToList();
             foreach (var row in stockRows)
             {
-                var item = items[row.IngredientId];
+                var rowForm = items.ContainsKey(row.IngredientId) ? null : prepForms[row.IngredientId];
+                var item = items[rowForm?.RootId ?? row.IngredientId];
                 bool usable = row.BlockReason == null;
                 decimal quantity = usable ? Math.Max(row.AvailableQuantity, 0) : Math.Max(row.OnHandQuantity, 0);
+                if (rowForm != null)
+                {
+                    quantity = WasteRules.Gross(quantity, PrepDemandRules.LossPct(rowForm, null), null); // tồn sơ chế → lượng thô tương đương
+                }
                 if (quantity == 0)
                 {
                     continue;

@@ -158,9 +158,13 @@ namespace AppDelicare.Services.Implement
             decimal qty = portions ?? order.PlannedQty;
             var ingredientIds = lines.Select(l => l.IngredientId).Distinct().ToList();
             var ingredients = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
-            return [.. lines.Where(l => l.Quantity > 0).GroupBy(l => (l.IngredientId, l.UnitId))
-                .Select(g => (g.Key.IngredientId, g.Key.UnitId, g.Sum(l => WasteRules.Gross(l.Quantity * qty / servings,
-                    l.WastePercent ?? ingredients.GetValueOrDefault(l.IngredientId)?.StandardWastePercent, l.ExpectedWasteRate))))];
+            // SCB-2.4: mã sơ chế – cùng quy tắc nguyên liệu của mẻ (PrepDemandRules).
+            var prepForms = await PrepDemandRules.LoadAsync(db, ingredientIds, rules, order.PlannedStartDate.Date);
+            bool roll = PrepDemandRules.IssueRollsToRoot(rules);
+            return [.. lines.Where(l => l.Quantity > 0)
+                .Select(l => (Unit: l.UnitId, Need: PrepDemandRules.Need(l.IngredientId, l.Quantity * qty / servings, l.WastePercent, l.ExpectedWasteRate, ingredients.GetValueOrDefault(l.IngredientId), prepForms, roll)))
+                .GroupBy(x => (x.Need.IngredientId, x.Unit))
+                .Select(g => (g.Key.IngredientId, g.Key.Unit, g.Sum(x => x.Need.Quantity)))];
         }
 
         /// <summary>

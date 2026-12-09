@@ -536,13 +536,27 @@ namespace AppDelicare.Services.Implement
             var units = await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Name ?? u.Code);
             var issueIds = await IssuesOf(db, batch).Where(i => i.Status == MaterialIssueStatus.Issued).Select(i => i.Id).ToListAsync();
             var issued = await db.MaterialIssueLine.AsNoTracking().Where(l => issueIds.Contains(l.MaterialIssueId) && !l.IsDeleted).ToListAsync();
+            // SCB-2.4 (D-161 b): dòng trỏ mã sơ chế – Prep FULL xuất lô sơ chế (không áp % sơ chế), chế độ khác Kho xuất hàng thô của mã gốc (quy theo hao hụt sơ chế đo).
+            var prepForms = await PrepDemandRules.LoadAsync(db, ingredientIds, rules, order.PlannedStartDate.Date);
+            bool roll = PrepDemandRules.IssueRollsToRoot(rules);
+            var rootIds = prepForms.Values.Select(p => p.RootId).Where(id => !ingredients.ContainsKey(id)).Distinct().ToList();
+            foreach (var root in await db.Ingredient.AsNoTracking().Where(i => rootIds.Contains(i.Id)).ToListAsync())
+            {
+                ingredients[root.Id] = root;
+            }
+            var needs = lines.Where(l => l.Quantity > 0).Select(l =>
+            {
+                var (id, gross) = PrepDemandRules.Need(l.IngredientId, l.Quantity * portions / servings, l.WastePercent, l.ExpectedWasteRate, ingredients.GetValueOrDefault(l.IngredientId), prepForms, roll);
+                var form = prepForms.GetValueOrDefault(l.IngredientId);
+                decimal? waste = form == null ? l.WastePercent ?? ingredients.GetValueOrDefault(l.IngredientId)?.StandardWastePercent ?? 0m : roll ? PrepDemandRules.LossPct(form, l.WastePercent) ?? 0m : 0m;
+                return (Line: l, Id: id, Gross: gross, Waste: waste ?? 0m);
+            }).ToList();
             var result = new List<ProductionMaterialModel>();
-            foreach (var group in lines.Where(l => l.Quantity > 0).GroupBy(l => (l.IngredientId, l.UnitId)))
+            foreach (var group in needs.GroupBy(n => (IngredientId: n.Id, n.Line.UnitId)))
             {
                 var ingredient = ingredients.GetValueOrDefault(group.Key.IngredientId);
-                var first = group.First();
-                decimal waste = first.WastePercent ?? ingredient?.StandardWastePercent ?? 0m;
-                decimal perServing = group.Sum(l => l.Quantity) / servings;
+                decimal waste = group.First().Waste;
+                decimal perServing = group.Sum(n => n.Line.Quantity) / servings;
                 var mineIssued = issued.Where(l => l.IngredientId == group.Key.IngredientId).ToList();
                 result.Add(new ProductionMaterialModel
                 {
@@ -553,7 +567,7 @@ namespace AppDelicare.Services.Implement
                     RecipeUnitId = group.Key.UnitId,
                     RecipeUnitName = units.GetValueOrDefault(group.Key.UnitId),
                     WastePercent = waste,
-                    RequiredQuantity = Ceil4(group.Sum(l => WasteRules.Gross(l.Quantity * portions / servings, l.WastePercent ?? ingredient?.StandardWastePercent, l.ExpectedWasteRate))),
+                    RequiredQuantity = Ceil4(group.Sum(n => n.Gross)),
                     IssuedQuantity = mineIssued.Sum(l => l.Quantity),
                     IssuedUnitName = mineIssued.Count == 0 ? null : units.GetValueOrDefault(mineIssued[0].UnitId),
                 });
