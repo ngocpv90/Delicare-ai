@@ -53,13 +53,16 @@ namespace AppDelicare.Services.Implement.Approval
                     DateTime? mealDay = await db.Order.AsNoTracking().Where(x => x.Id == businessId).Select(x => (DateTime?)x.MealDate).FirstOrDefaultAsync();
                     return mealDay is { } md ? AppDelicare.Model.Helper.OrderChangeWindow.ClosedAt(md) : null;
                 case SupplierSend:
-                    // Gửi sau giờ gửi NCC (đề nghị gấp / job tối lập cho ngày mai) → mốc lùi về 00:00 ngày cần; ngày cần đã tới → không mốc (hạn theo giờ).
-                    DateTime? need = await db.PurchaseRequest.AsNoTracking().Where(x => x.Id == businessId).Select(x => x.RequiredDate).FirstOrDefaultAsync();
+                    // KD-1.7 s3 (D-165 bổ sung 2): đề nghị mua / đơn mua – hạn = giờ chốt đặt NCC (SupplierSendTime, mặc định 20:00) ngày trước ngày cần / ngày giao.
+                    // Gửi sau mốc (đề nghị gấp lập tay) → mốc lùi về 00:00 ngày cần; ngày cần đã tới → không mốc (hạn theo giờ).
+                    DateTime? need = businessType == PurchaseOrderStatus.BusinessType
+                        ? await db.PurchaseOrder.AsNoTracking().Where(x => x.Id == businessId).Select(x => x.ExpectedDeliveryDate ?? x.ExpectedDate).FirstOrDefaultAsync()
+                        : await db.PurchaseRequest.AsNoTracking().Where(x => x.Id == businessId).Select(x => x.RequiredDate).FirstOrDefaultAsync();
                     if (need is not { } n)
                     {
                         return null;
                     }
-                    DateTime send = n.Date.AddDays(-Math.Max(0, m.SupplierLeadDays)) + JobSchedule.ParseAt(m.SupplierSendTime, "15:00");
+                    DateTime send = n.Date.AddDays(-Math.Max(0, m.SupplierLeadDays)) + JobSchedule.ParseAt(m.SupplierSendTime, "20:00");
                     return send > from ? send : n.Date > from ? n.Date : null;
                 case EffectiveDate:
                     // Hợp đồng gửi duyệt khi đã tới / qua ngày hiệu lực (ghi lùi ngày) → không mốc (hạn theo giờ).
@@ -90,7 +93,7 @@ namespace AppDelicare.Services.Implement.Approval
             : (kind switch
         {
             CookStart => "giờ bắt đầu nấu ",
-            SupplierSend => "giờ gửi nhà cung cấp ",
+            SupplierSend => "giờ chốt đặt nhà cung cấp ",
             EffectiveDate => "ngày hiệu lực ",
             MenuLock => "giờ khóa thực đơn ",
             _ => string.Empty,

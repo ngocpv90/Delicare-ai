@@ -29,7 +29,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
     {
         public string Code => "PurchasePlanEvening";
         public string Name => "Kế hoạch mua tự động (lần 2 – sau chốt đơn)";
-        public string Description => "Như lần 1 sau khi chốt đơn ngày mai: cập nhật đề nghị Nháp, phần tăng thêm của đề nghị đã gửi duyệt lập đề nghị bổ sung; MrpJob 20:30 chỉ còn bù phần thiếu thêm của ngày mai.";
+        public string Description => "Như lần 1 sau khi chốt đơn: cập nhật đề nghị Nháp từ ngày kia trở đi (KD-1.7: đã qua giờ chốt đặt NCC 20:00 – không lập đề nghị cho ngày mai, phần thiếu của ngày mai báo Bếp trưởng + Mua hàng).";
         public string DefaultAt => plan.Value.RunTime(1);
 
         public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)
@@ -43,18 +43,37 @@ namespace AppDelicare.Services.Implement.PurchasePlan
         }
     }
 
-    /// <summary>UI-6.51 (D-137 d): giờ gửi NCC (mặc định 15:00) – gửi đơn mua Đã duyệt của kế hoạch mua; lỗi / không kênh → chờ gửi tay + bot; đơn sắp giao chưa nhận → nhắc gọi NCC.</summary>
+    /// <summary>KD-1.7 s2 (D-165 bổ sung 2): lần chạy bổ sung (mặc định 19:30, <c>PurchasePlan:RunTimes[2]</c>) – khách tăng sau 14:00 → đề nghị / đơn mua bổ sung; nhắc Mua gửi trước 20:00; dòng đơn mua đã gửi dư ≥ ngưỡng → thẻ báo NCC giảm.</summary>
+    public sealed class PurchasePlanSupplementJob(IPurchasePlanService service, IOptions<PurchasePlanOptions> plan) : IScheduledJob
+    {
+        public string Code => "PurchasePlanSupplement";
+        public string Name => "Kế hoạch mua – bổ sung trước giờ chốt NCC";
+        public string Description => "Tính lại kế hoạch mua trước giờ chốt đặt NCC (20:00): phần khách tăng thêm lập đề nghị / đơn mua bổ sung, nhắc Mua hàng gửi bổ sung trước 20:00; dòng đơn mua đã gửi đang dư từ ngưỡng trở lên → thẻ việc báo NCC giảm.";
+        public string DefaultAt => plan.Value.RunTime(2);
+
+        public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)
+        {
+            if (!plan.Value.Enabled)
+            {
+                return new JobOutcome(JobRunStatus.Skipped, 0, now.Date, "Đã tắt (PurchasePlan:Enabled = false)");
+            }
+            var r = await service.RunSupplementAsync();
+            return new JobOutcome(JobRunStatus.Succeeded, r.Created + r.Updated, now.Date, r.Summary + $" · đề xuất giảm {r.ListDecrease.Count} dòng");
+        }
+    }
+
+    /// <summary>UI-6.51 (D-137 d) → KD-1.6 (D-165 l): giờ gửi NCC (mặc định 15:00) – nhắc Mua hàng gửi đơn mua Đã duyệt (sao chép tin + ghi đã gửi), kênh LOG chỉ giả lập; đơn sắp giao NCC chưa xác nhận → nhắc gọi NCC.</summary>
     public sealed class PurchasePlanSendJob(IPurchasePlanService service, IOptions<PurchasePlanOptions> plan) : IScheduledJob
     {
         public string Code => "PurchasePlanSend";
-        public string Name => "Gửi đơn mua cho NCC";
-        public string Description => "Gửi phiếu đặt hàng (PDF có QR) của đơn mua đã duyệt do kế hoạch mua lập qua email / Zalo của NCC; chưa cấu hình kênh hoặc lỗi → giữ “Chờ gửi NCC” và báo Mua hàng; đơn đã gửi sắp tới giờ giao chưa nhận hàng → nhắc gọi NCC xác nhận.";
+        public string Name => "Nhắc gửi đơn mua cho NCC";
+        public string Description => "Nhắc Mua hàng gửi đơn mua đã duyệt do kế hoạch mua lập: mở đơn → sao chép tin (kèm PDF) dán Zalo / email của NCC → ghi đã gửi; kênh tự động thử (LOG) chỉ giả lập, không ghi đã gửi; đơn đã gửi sắp tới giờ giao mà NCC chưa xác nhận → nhắc gọi NCC.";
         public string DefaultAt => plan.Value.SendTime;
 
         public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)
         {
-            var (sent, failed, unconfirmed) = await service.SendDueAsync();
-            return new JobOutcome(JobRunStatus.Succeeded, sent, now.Date, $"Đã gửi {sent} đơn · chờ gửi tay {failed} · nhắc xác nhận {unconfirmed}");
+            var (reminded, simulated, unconfirmed) = await service.SendDueAsync();
+            return new JobOutcome(JobRunStatus.Succeeded, reminded, now.Date, $"Nhắc gửi {reminded} đơn (giả lập {simulated}) · nhắc xác nhận {unconfirmed}");
         }
     }
 }

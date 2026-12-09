@@ -17,12 +17,13 @@ namespace AppDelicare.Services.Implement
     /// <item>SALES – có Sửa "Đơn hàng theo ngày": việc của KHÁCH MÌNH PHỤ TRÁCH (Customer.UserAssignId) lấy từ <see cref="IOrderService.GetDay"/>
     /// (cùng hàm với cột Cần chú ý – không hai cách tính), đề xuất bot khách chờ duyệt, kết quả sửa sau chốt, Thứ 6 khách chưa có số tuần sau.</item>
     /// <item>SALES_HEAD – có quyền duyệt đơn (Phê duyệt › Đơn hàng): yêu cầu sửa sau chốt / lệch số chờ mình duyệt.</item>
-    /// <item>PURCHASE – có Sửa "Đơn mua": đơn đã duyệt chờ gửi NCC, đơn đã gửi sắp tới giờ giao (gọi NCC xác nhận – chưa có cột xác nhận, GAP-PUR-13).</item>
+    /// <item>PURCHASE – có Sửa "Đơn mua": đơn đã duyệt chờ gửi NCC, đơn đã gửi sắp tới giờ giao NCC chưa xác nhận (KD-1.6: dấu xác nhận ở IntegrationLog – GAP-PUR-13).</item>
     /// <item>WAREHOUSE – có Xem "Tồn kho": cảnh báo dưới tồn tối thiểu (chỉ xem – D-164 i) + việc Kho hôm nay theo quyền từng màn (KHO-2.2 – <see cref="IWarehouseTodayService.GetTasksAsync"/>).</item>
     /// </list>
     /// </summary>
     public class MyTaskService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissionService, IOrderService orderService,
-        IApprovalRequestService approvals, ICommonService common, IClock clock, IWarehouseTodayService warehouseToday) : IMyTaskService
+        IApprovalRequestService approvals, ICommonService common, IClock clock, IWarehouseTodayService warehouseToday,
+        Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.PurchasePlanOptions> purchasePlan) : IMyTaskService
     {
         public const string SourceSales = "SALES", SourceSalesHead = "SALES_HEAD", SourcePurchase = "PURCHASE", SourceWarehouse = "WAREHOUSE";
         private static readonly Dictionary<string, string> SourceNames = new()
@@ -343,7 +344,7 @@ namespace AppDelicare.Services.Implement
             foreach (var p in pending.Where(p => p.BusinessType is OrderStatus.ChangeAfterCutoffBusinessType or OrderStatus.DeviationBusinessType))
             {
                 var t = New(SourceSalesHead, "APPROVE_ORDER_CHANGE", p.Summary?.Title ?? p.Title ?? "Duyệt đơn", MyTaskUrgency.High);
-                t.Description = string.Join(" · ", new[] { p.RequestedByName, p.Summary?.Reason }.Where(s => !string.IsNullOrWhiteSpace(s)));
+                t.Description = string.Join(" · ", new[] { p.RequestedByName, p.Summary?.Reason, p.Summary?.Info.FirstOrDefault(i => i.Label == "Nguyên liệu")?.Value }.Where(s => !string.IsNullOrWhiteSpace(s))); // KD-1.7 s6: đủ từ tồn / thiếu
                 t.DueAt = p.DueAt; t.ObjectType = "APPROVAL"; t.ObjectId = p.Id; t.ObjectNo = p.RequestNo;
                 t.ActionCode = "APPROVE"; t.ActionLabel = "Duyệt"; t.ActionApi = "ApprovalRequest/Decide"; t.ActionParams["Id"] = p.Id.ToString();
                 t.Link = "#/wf-inbox?type=crm-order"; t.CanAct = true;
@@ -361,15 +362,48 @@ namespace AppDelicare.Services.Implement
                              from s in sj.DefaultIfEmpty()
                              where !o.IsDeleted && (o.Status == PurchaseOrderStatus.Approved
                                  || (o.Status == PurchaseOrderStatus.Sent && (o.ExpectedDeliveryDate ?? o.ExpectedDate) >= today && (o.ExpectedDeliveryDate ?? o.ExpectedDate) < horizon))
-                             select new { o.Id, No = o.PurchaseOrderNumber ?? o.PONo, o.Status, Due = o.ExpectedDeliveryDate ?? o.ExpectedDate, Supplier = s != null ? s.Name : null }).ToListAsync();
-            foreach (var o in pos.OrderBy(o => o.Due))
+                             select new { o.Id, No = o.PurchaseOrderNumber ?? o.PONo, o.Status, Due = o.ExpectedDeliveryDate ?? o.ExpectedDate, o.SupplierId, Supplier = s != null ? s.Name : null }).ToListAsync();
+            var sendState = await PurchaseOrderSendLog.StateAsync(db, pos.Where(o => o.Status == PurchaseOrderStatus.Sent).Select(o => o.Id).ToList());
+            // KD-1.7: đơn giao ngày mai phải gửi trước giờ chốt đặt NCC (20:00 hôm nay).
+            string cutText = purchasePlan.Value.SupplierCutoffTime;
+            DateTime cutoff = today + AppDelicare.Services.Implement.PurchasePlan.PurchasePlanRules.ParseTime(cutText, new TimeSpan(20, 0, 0));
+            foreach (var o in pos.Where(o => !(sendState.TryGetValue(o.Id, out var st) && st.ConfirmedAt != null)).OrderBy(o => o.Due))
             {
-                bool toSend = o.Status == PurchaseOrderStatus.Approved;
+                bool toSend = o.Status == PurchaseOrderStatus.Approved, beforeCut = toSend && o.Due?.Date == today.AddDays(1);
                 var t = New(SourcePurchase, toSend ? "PO_TO_SEND" : "PO_SUPPLIER_CONFIRM",
-                    toSend ? $"Gửi đơn {o.No} cho {o.Supplier}" : $"Gọi {o.Supplier} xác nhận đơn {o.No} (giao {o.Due:dd/MM})", toSend ? MyTaskUrgency.High : MyTaskUrgency.Normal);
-                t.DueAt = o.Due; t.ObjectType = "PURCHASE_ORDER"; t.ObjectId = o.Id; t.ObjectNo = o.No;
-                t.ActionCode = toSend ? "SEND" : "OPEN"; t.ActionLabel = toSend ? "Gửi NCC" : "Xem đơn"; t.Link = "#/scm-po-detail?id=" + o.Id; t.CanAct = true;
+                    toSend ? $"Gửi đơn {o.No} cho {o.Supplier}" + (beforeCut ? $" trước {cutText}" : string.Empty) : $"Gọi {o.Supplier} xác nhận đơn {o.No} (giao {o.Due:dd/MM})", toSend ? MyTaskUrgency.High : MyTaskUrgency.Normal);
+                t.DueAt = beforeCut ? cutoff : o.Due; t.ObjectType = "PURCHASE_ORDER"; t.ObjectId = o.Id; t.ObjectNo = o.No;
+                // KHM-1.2 (D-166 h): mở thẳng khối NCC × ngày giao ở Kế hoạch mua.
+                t.ActionCode = toSend ? "SEND" : "CONFIRM"; t.ActionLabel = toSend ? "Sao chép & gửi" : "NCC xác nhận"; t.Link = AppDelicare.Services.Implement.PurchasePlan.PurchasePlanService.BlockLink(o.SupplierId, (o.Due ?? today).Date); t.CanAct = true;
                 board.ListTask.Add(t);
+            }
+            // KD-1.7 s4 / s5: kết quả lần chạy kế hoạch mua hôm nay – thiếu sau giờ chốt NCC, dòng đơn đã gửi đang dư (báo NCC giảm).
+            var (late, decrease) = await AppDelicare.Services.Implement.PurchasePlan.PurchasePlanRunLog.TodayAsync(db, today);
+            foreach (var g in late.Where(x => x.Date >= today).GroupBy(x => x.Date))
+            {
+                var t = New(SourcePurchase, "PURCHASE_LATE_SHORTAGE", $"Ngày {g.Key:dd/MM} thiếu {g.Count()} nguyên liệu sau giờ chốt NCC", MyTaskUrgency.High);
+                t.Description = string.Join(", ", g.OrderByDescending(x => x.Quantity).Take(4).Select(x => $"{x.IngredientName} {x.Quantity:0.##} {x.UnitName}")) + " – dùng tồn / thay thế hoặc mua ngoài";
+                t.DueAt = g.Key; t.ActionCode = "OPEN"; t.ActionLabel = "Xem kế hoạch mua"; t.Link = $"#/scm-requirement?day={g.Key:yyyy-MM-dd}"; t.CanAct = true;
+                board.ListTask.Add(t);
+            }
+            if (decrease.Count > 0)
+            {
+                var lineIds = decrease.Select(x => x.PurchaseOrderLineId).ToList();
+                var live = await (from l in db.PurchaseOrderLine.AsNoTracking()
+                                  join o in db.PurchaseOrder.AsNoTracking() on l.PurchaseOrderId equals o.Id
+                                  where lineIds.Contains(l.Id) && !l.IsDeleted && o.Status == PurchaseOrderStatus.Sent
+                                  select new { l.Id, l.Quantity, o.SupplierId }).ToDictionaryAsync(x => x.Id);
+                foreach (var x in decrease.Where(x => live.TryGetValue(x.PurchaseOrderLineId, out var q) && q.Quantity > x.NewQuantity))
+                {
+                    var t = New(SourcePurchase, "PO_DECREASE", $"Báo {x.SupplierName} giảm {x.IngredientName} {x.DecreaseQuantity:0.##} {x.UnitName} trước {cutText}", MyTaskUrgency.High);
+                    t.Description = $"Đơn {x.PurchaseOrderNumber} giao {x.DeliveryDate:dd/MM}: {x.OrderedQuantity:0.##} → {x.NewQuantity:0.##} {x.UnitName} (dư {x.Pct:0.#} % sau khi khách giảm)";
+                    t.DueAt = x.DeliveryDate.Date == today.AddDays(1) ? cutoff : x.DeliveryDate.Date.AddDays(-1) + (cutoff - today);
+                    t.ObjectType = "PURCHASE_ORDER_LINE"; t.ObjectId = x.PurchaseOrderLineId; t.ObjectNo = x.PurchaseOrderNumber;
+                    t.ActionCode = "DECREASE"; t.ActionLabel = "Giảm & báo NCC"; t.ActionApi = "PurchaseOrder/DecreaseLine";
+                    t.ActionParams["Id"] = x.PurchaseOrderLineId.ToString(); t.ActionParams["Quantity"] = x.NewQuantity.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                    t.Link = AppDelicare.Services.Implement.PurchasePlan.PurchasePlanService.BlockLink(live[x.PurchaseOrderLineId].SupplierId, x.DeliveryDate.Date); t.CanAct = true;
+                    board.ListTask.Add(t);
+                }
             }
         }
 

@@ -16,9 +16,11 @@ namespace AppDelicare.Services.Interface
         Task<IResult<bool>> OverrideSplit(PurchasePlanOverrideSplitRequest request);
         /// <summary>Job 14:00 / 20:15 (<paramref name="first"/> = lần 14:00 – báo nguyên liệu tới hạn chưa có đơn mua).</summary>
         Task<PurchasePlanRunResultModel> RunJobAsync(bool first);
-        /// <summary>Job giờ gửi NCC: gửi đơn mua Đã duyệt của kế hoạch mua; lỗi / không kênh → chờ gửi tay + bot; NCC chưa xác nhận sát giờ giao → bot.</summary>
-        Task<(int Sent, int Failed, int Unconfirmed)> SendDueAsync();
-        /// <summary>Gửi các đơn mua Đã duyệt lập từ một đề nghị (sau giờ gửi gọi ngay khi duyệt).</summary>
+        /// <summary>Job giờ gửi NCC (KD-1.6): nhắc Mua hàng gửi đơn mua Đã duyệt của kế hoạch mua (sao chép tin + ghi đã gửi; kênh LOG giả lập); NCC chưa xác nhận sát giờ giao → bot.</summary>
+        Task<(int Reminded, int Simulated, int Unconfirmed)> SendDueAsync();
+        /// <summary>KD-1.7 s2: lần chạy 19:30 – bổ sung trước giờ chốt NCC + nhắc gửi + đề xuất giảm dòng đơn mua đã gửi.</summary>
+        Task<PurchasePlanRunResultModel> RunSupplementAsync();
+        /// <summary>Nhắc gửi các đơn mua Đã duyệt lập từ một đề nghị (sau giờ gửi gọi ngay khi duyệt) – trả số đơn đã nhắc.</summary>
         Task<int> SendForRequestAsync(Guid purchaseRequestId);
     }
 }

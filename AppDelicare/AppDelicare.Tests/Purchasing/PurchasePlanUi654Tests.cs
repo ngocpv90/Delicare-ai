@@ -253,8 +253,11 @@ namespace AppDelicare.Tests.Purchasing
             using var c = f.CreateAuthorizedClient();
             var board = (await c.GetResultAsync("/api/PurchasePlan/GetBoard")).Ok();
             var runs = board.GetProperty("listRun").EnumerateArray().Select(r => (r.GetProperty("jobCode").GetString(), r.GetProperty("time").GetString(), r.GetProperty("status").GetString())).ToList();
-            runs.Should().Equal(("PurchasePlan", "14:00", "done"), ("PurchasePlanSend", "15:00", "error"), ("LockOrders", "20:00", "next"), ("PurchasePlanEvening", "20:15", "wait"), ("Mrp", "20:30", "wait"));
-            board.GetProperty("listRun")[2].GetProperty("summary").GetString().Should().Contain("Còn 10 giờ");
+            // KD-1.7 / KHM-1.1: 6 mốc – thêm 19:30 tính lần cuối trước giờ NCC chốt.
+            runs.Should().Equal(("PurchasePlan", "14:00", "done"), ("PurchasePlanSend", "15:00", "error"), ("PurchasePlanSupplement", "19:30", "next"), ("LockOrders", "20:00", "wait"),
+                ("PurchasePlanEvening", "20:15", "wait"), ("Mrp", "20:30", "wait"));
+            board.GetProperty("listRun")[2].GetProperty("summary").GetString().Should().Contain("Còn 9 giờ 30 phút");
+            board.GetProperty("head").GetProperty("milestoneText").GetString().Should().Be("14:00 đã tính ✓ · 15:00 nhắc gửi · 19:30 tính lần cuối · 20:00 NCC chốt");
 
             var row = board.GetProperty("listRow").EnumerateArray().Single(r => r.GetProperty("ingredientId").GetGuid() == w.Vai);
             row.GetProperty("leadTimeDays").GetInt32().Should().BeGreaterThan(0);
@@ -265,6 +268,132 @@ namespace AppDelicare.Tests.Purchasing
             cell.GetProperty("supplierText").GetString().Should().Contain("Hà Nội");
             cell.GetProperty("amount").GetDecimal().Should().Be(Math.Round(Math.Round(ToBuy, 2) * 128_000m, 0));
             board.GetProperty("kpi").GetProperty("dueTodayAmount").GetDecimal().Should().Be(Math.Round(Math.Round(ToBuy, 2) * 128_000m, 0), "thẻ Phải đặt hôm nay giữ cách tính cũ");
+        }
+
+        // ---------------------------------------------------------------- KHM-1.1: khối NCC × ngày giao
+
+        private static List<JsonElement> Blocks(JsonElement board) => [.. board.GetProperty("listSupplierBlock").EnumerateArray()];
+
+        private static JsonElement Block(JsonElement board, Guid supplier) => Blocks(board).Single(b => b.GetProperty("supplierId").ValueKind != JsonValueKind.Null && b.GetProperty("supplierId").GetGuid() == supplier && b.GetProperty("date").GetDateTime() == Need);
+
+        [Fact]
+        public async Task Khm11_split_line_shows_in_each_supplier_block_by_share_and_due_block_offers_order()
+        {
+            var (f, w) = await SetupAsync();
+            using var _ = f;
+            using var c = f.CreateAuthorizedClient();
+            (await SplitAsync(c, w, PurchasePlanService.ScopeAlways, new() { [w.SupHn] = 60m, [w.SupDa] = 40m }, "Chia hợp đồng khung")).Ok();
+            var board = (await c.GetResultAsync("/api/PurchasePlan/GetBoard")).Ok();
+            var hn = Block(board, w.SupHn);
+            var da = Block(board, w.SupDa);
+            foreach (var b in new[] { hn, da })
+            {
+                b.GetProperty("status").GetString().Should().Be("PLANNED");
+                b.GetProperty("statusName").GetString().Should().Be("Đến hạn đặt – cần lập đơn");
+                b.GetProperty("isDue").GetBoolean().Should().BeTrue("hạn đặt hôm nay");
+                b.GetProperty("primaryAction").GetString().Should().Be("order");
+                b.GetProperty("itemCount").GetInt32().Should().Be(1);
+                b.GetProperty("cutoffAt").GetDateTime().Should().Be(Need.AddDays(-1).AddHours(20));
+            }
+            hn.GetProperty("link").GetString().Should().Be($"#/scm-requirement?sup={w.SupHn:N}&day={Need:yyyy-MM-dd}");
+            var lh = hn.GetProperty("listLine")[0];
+            var ld = da.GetProperty("listLine")[0];
+            lh.GetProperty("splitPct").GetDecimal().Should().Be(60m);
+            ld.GetProperty("splitPct").GetDecimal().Should().Be(40m);
+            (lh.GetProperty("quantity").GetDecimal() + ld.GetProperty("quantity").GetDecimal()).Should().BeApproximately(ToBuy, 0.05m, "2 phần cộng lại = số phải mua");
+            lh.GetProperty("quantity").GetDecimal().Should().BeGreaterThan(ld.GetProperty("quantity").GetDecimal());
+            lh.GetProperty("note").GetString().Should().Contain("chia 60%");
+            hn.GetProperty("total").GetDecimal().Should().Be(lh.GetProperty("amount").GetDecimal());
+            board.GetProperty("head").GetProperty("toSend").GetInt32().Should().Be(0);
+            board.GetProperty("head").GetProperty("title").GetString().Should().Be("Đã gửi đủ cho các NCC");
+        }
+
+        [Fact]
+        public async Task Khm13_approved_request_without_order_is_picked_on_supplier_block()
+        {
+            var (f, w) = await SetupAsync();
+            using var _ = f;
+            Guid pr = Guid.NewGuid(), line = Guid.NewGuid();
+            await f.SeedAsync(db =>
+            {
+                db.PurchaseRequest.Add(new PurchaseRequest { Id = pr, RequestNumber = "DN-KHM13", RequestDate = Today, RequiredDate = Need, Status = PurchaseRequestStatus.Approved, Note = "[DEMO] đề nghị lập tay" });
+                db.PurchaseRequestLine.Add(new PurchaseRequestLine { Id = line, PurchaseRequestId = pr, IngredientId = w.Vai, Quantity = 5m, UnitId = w.Kg, RequiredDate = Need });
+                return Task.CompletedTask;
+            });
+            using var c = f.CreateAuthorizedClient();
+            var board = (await c.GetResultAsync("/api/PurchasePlan/GetBoard")).Ok();
+            var b = Block(board, w.SupHn);
+            b.GetProperty("needPick").GetBoolean().Should().BeTrue();
+            b.GetProperty("primaryAction").GetString().Should().Be("pick");
+            b.GetProperty("status").GetString().Should().Be("PENDING");
+            var ids = b.GetProperty("listLine").EnumerateArray().SelectMany(l => l.GetProperty("listPurchaseRequestLineId").EnumerateArray().Select(x => x.GetGuid())).ToList();
+            ids.Should().Equal(line);
+            board.GetProperty("head").GetProperty("toSend").GetInt32().Should().Be(1, "lập đơn mua là việc của người mua");
+            board.GetProperty("head").GetProperty("pending").GetInt32().Should().Be(0);
+
+            (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/PurchaseOrder/CreateFromPick", new { listLine = new[] { new { purchaseRequestLineId = line, supplierId = w.SupHn } } }))).Ok();
+            var po = await f.QueryAsync(db => db.PurchaseOrder.SingleAsync(o => o.PurchaseRequestId == pr));
+            po.SupplierId.Should().Be(w.SupHn);
+            b = Block((await c.GetResultAsync("/api/PurchasePlan/GetBoard")).Ok(), w.SupHn);
+            b.GetProperty("listPurchaseOrderId").EnumerateArray().Select(x => x.GetGuid()).Should().Contain(po.Id);
+            b.GetProperty("needPick").GetBoolean().Should().BeFalse();
+        }
+
+        [Fact]
+        public async Task Khm11_block_status_follows_five_steps_and_overdue_after_supplier_cutoff()
+        {
+            var (f, w) = await SetupAsync();
+            using var _ = f;
+            using var c = f.CreateAuthorizedClient();
+            await RunJobAsync(f);
+            var po = await f.QueryAsync(db => db.PurchaseOrder.SingleAsync());
+            po.Status.Should().Be(PurchaseOrderStatus.Approved, "đúng định mức → tự duyệt");
+
+            async Task<JsonElement> BoardAsync() => (await c.GetResultAsync("/api/PurchasePlan/GetBoard")).Ok();
+            var board = await BoardAsync();
+            var b = Block(board, w.SupHn);
+            b.GetProperty("status").GetString().Should().Be("TO_SEND");
+            b.GetProperty("primaryAction").GetString().Should().Be("send");
+            b.GetProperty("listSendId").EnumerateArray().Select(x => x.GetGuid()).Should().Equal(po.Id);
+            b.GetProperty("listPurchaseOrderNumber").EnumerateArray().Should().ContainSingle();
+            b.GetProperty("isOverdue").GetBoolean().Should().BeFalse();
+            board.GetProperty("head").GetProperty("toSend").GetInt32().Should().Be(1);
+            board.GetProperty("head").GetProperty("title").GetString().Should().Be("Còn 1 NCC cần gửi");
+            Blocks(board).Where(x => x.GetProperty("date").GetDateTime() == Need).Should().ContainSingle("phần thiếu đã lên đơn → không còn khối dự kiến");
+
+            // 20:10 ngày trước ngày giao – chưa gửi → quá giờ NCC chốt.
+            f.Clock.FixedNow = Need.AddDays(-1).AddHours(20).AddMinutes(10);
+            b = Block(await BoardAsync(), w.SupHn);
+            b.GetProperty("isOverdue").GetBoolean().Should().BeTrue();
+            b.GetProperty("note").GetString().Should().Contain("Quá giờ NCC chốt 20:00");
+            f.Clock.FixedNow = Today.AddHours(10);
+
+            // Chờ duyệt.
+            await f.SeedAsync(async db => (await db.PurchaseOrder.SingleAsync()).Status = PurchaseOrderStatus.PendingApproval);
+            board = await BoardAsync();
+            Block(board, w.SupHn).GetProperty("status").GetString().Should().Be("PENDING");
+            board.GetProperty("head").GetProperty("pending").GetInt32().Should().Be(1);
+            // Đơn Nháp (chưa gửi duyệt) → nút Gửi duyệt, đếm vào "Cần gửi NCC" (việc của người mua) chứ không phải Chờ duyệt.
+            await f.SeedAsync(async db => (await db.PurchaseOrder.SingleAsync()).Status = PurchaseOrderStatus.Draft);
+            board = await BoardAsync();
+            b = Block(board, w.SupHn);
+            b.GetProperty("primaryAction").GetString().Should().Be("submit");
+            b.GetProperty("statusName").GetString().Should().Be("Nháp – chờ gửi duyệt");
+            board.GetProperty("head").GetProperty("pending").GetInt32().Should().Be(0);
+            board.GetProperty("head").GetProperty("toSend").GetInt32().Should().Be(1);
+            await f.SeedAsync(async db => (await db.PurchaseOrder.SingleAsync()).Status = PurchaseOrderStatus.Approved);
+
+            // Đã gửi – chờ NCC xác nhận → NCC đã xác nhận (KD-1.6).
+            (await c.PostFormAsync("/api/PurchaseOrder/MarkSent", ("Id", po.Id), ("Channel", "ZALO"))).Ok();
+            board = await BoardAsync();
+            b = Block(board, w.SupHn);
+            b.GetProperty("status").GetString().Should().Be("SENT");
+            b.GetProperty("primaryAction").GetString().Should().Be("confirm");
+            board.GetProperty("head").GetProperty("unconfirmed").GetInt32().Should().Be(1);
+            (await c.PostFormAsync("/api/PurchaseOrder/MarkSupplierConfirmed", ("Id", po.Id))).Ok();
+            b = Block(await BoardAsync(), w.SupHn);
+            b.GetProperty("status").GetString().Should().Be("CONFIRMED");
+            b.GetProperty("primaryAction").ValueKind.Should().Be(JsonValueKind.Null);
         }
     }
 }

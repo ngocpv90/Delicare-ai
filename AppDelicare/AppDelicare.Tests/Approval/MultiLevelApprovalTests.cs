@@ -92,8 +92,8 @@ namespace AppDelicare.Tests.Approval
             request.BusinessType.Should().Be("PURCHASE_REQUEST");
             request.RequestStatus.Should().Be("Pending");
             request.CurrentStepNo.Should().Be(1);
-            // FIX-E2E-1.2 (D-163 b): hạn = mốc gửi NCC 15:00 trước ngày cần 1 ngày (cần 12/12 → 15:00 11/12), không còn 48 giờ.
-            request.DueAt.Should().Be(Now.Date.AddDays(1).AddHours(15));
+            // FIX-E2E-1.2 → KD-1.7 s3: hạn = giờ chốt đặt NCC 20:00 trước ngày cần 1 ngày (cần 12/12 → 20:00 11/12), không còn 48 giờ.
+            request.DueAt.Should().Be(Now.Date.AddDays(1).AddHours(20));
             var steps = await _factory.QueryAsync(db => db.ApprovalStep.AsNoTracking().Where(s => s.ApprovalRequestId == request.Id).OrderBy(s => s.StepNo).ToListAsync());
             steps.Select(s => s.DecisionStatus).Should().Equal("Waiting", "Waiting");
             steps[0].AssignedAt.Should().Be(Now);

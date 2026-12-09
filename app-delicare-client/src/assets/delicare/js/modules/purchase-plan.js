@@ -1,21 +1,26 @@
-/* UI-6.54 (D-149): màn "Kế hoạch mua" – MỘT màn (gộp Tính nhu cầu theo ngày sản xuất), giữ route / quyền scm-requirement; mockup docs/frontend-handoff/assets/purchase-plan-2/.
- * Đầu màn: ? Cách tính · Đặt phần hôm nay (N) · ⋯ (Tính lại ngay, Thời gian NCC giao hàng, Đề nghị mua, Đơn mua hàng).
- * Dải lịch tự động hôm nay (listRun: 14:00 tính + lập đề nghị · 15:00 gửi NCC · 20:00 khóa đơn · 20:15 tính lại · 20:30 bù thiếu – nhật ký job) → 4 thẻ bấm lọc + thẻ tiết kiệm thay thế.
- * Tab "Việc hôm nay" (mặc định; điện thoại chỉ tab này): Quá hạn / Phải đặt hôm nay / Đang xử lý – số lượng, ngày cần, HẠN ĐẶT, NCC (✎ đổi / chia), NGUỒN SỐ LIỆU, ước tính, Đặt ngay / Cách tính.
- * Tab "Toàn cảnh 7 ngày": ma trận nguyên liệu × ngày cần; bấm tiêu đề ngày → khung ngày sản xuất (món / suất, nguyên liệu + trạng thái, In phiếu trước sản xuất, Tính bổ sung).
- * 6 trạng thái máy chủ gộp 4 nhóm ở FE (tên chi tiết giữ trong ô / tooltip / Cách tính). Lõi tính + job giữ nguyên.
- * API: PurchasePlan/GetBoard, GetCell, Run, OrderToday, OverrideSubstitute, OverrideSplit (scope once | always); MaterialRequirement/GetByDate, ExportPreProduction, CalculateTopUp. */
+/* KHM-1.2 (D-166): màn "Kế hoạch mua" sắp xếp theo NHÀ CUNG CẤP – route / quyền scm-requirement giữ; mockup docs/frontend-handoff/assets/ke-hoach-mua-ncc/.
+ * Đầu màn: tiêu đề nói việc ("Còn N NCC cần gửi · M báo giảm") · 1 dòng mốc giờ (14:00 · 15:00 nhắc gửi · 19:30 tính lần cuối · 20:00 NCC chốt – nhật ký job)
+ *   · 3 số dẫn tới việc, bấm để lọc (Cần gửi NCC · Chờ duyệt · NCC chưa xác nhận) · ? Cách tính · ⋯ (Tính lại ngay, Lập đơn phần hôm nay, Bảng giá NCC, Đề nghị mua, Đơn mua hàng).
+ * Tab "Gửi theo nhà cung cấp" (mặc định, cả điện thoại): mỗi khối = một NCC × một ngày giao – trạng thái 5 bước, tổng tiền, một nút chính
+ *   (Xem tin & gửi NCC = sao chép KD-1.6 · NCC đã xác nhận · Báo NCC giảm KD-1.7 · Lập đơn ngay), dòng nguyên liệu hiện sẵn; ⋯ trên dòng → ngăn phải Chuyển NCC / Chia nhiều NCC
+ *   (OverrideSplit, lý do, Chỉ lần này / Từ nay về sau); Cách tính = ngăn phải chỉ đọc. Deep link #/scm-requirement?sup=<id>&day=<yyyy-MM-dd> mở đúng khối (D-166 h).
+ * Tab "Toàn cảnh 7 ngày" giữ (D-149 e): ma trận nguyên liệu × ngày cần, bấm tiêu đề ngày → khung ngày sản xuất.
+ * API: PurchasePlan/GetBoard (listSupplierBlock, head), GetCell, Run, OrderToday, OverrideSplit; PurchaseOrder/GetSendText + MarkSent (APP.poCopySend), MarkSupplierConfirmed, DecreaseLine;
+ *   MaterialRequirement/GetByDate, ExportPreProduction, CalculateTopUp. Lõi tính + job giữ nguyên. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
   const SCREEN = 'scm-requirement', PRICE = 'scm-supplier-material';
   const PUR_TABLES = ['PurchaseRequest', 'PurchaseRequestLine', 'PurchaseOrder', 'PurchaseOrderLine'];
-  const st = { data: null, busy: false, host: null, f: null, tab: 'today', filter: 'all', menu: false, deep: null, idx: new Map() };
-  // 6 trạng thái máy chủ → 4 nhóm (D-149 c); ENOUGH (đủ tồn / hàng về) hiện nhạt, không đếm.
+  const st = { data: null, busy: false, host: null, f: null, tab: 'sup', filter: 'all', menu: false, deep: null, focus: null, open: new Set(), idx: new Map() };
+  // 6 trạng thái ô (ma trận) → 4 nhóm màu của tab Toàn cảnh (D-149 c giữ cho ma trận).
   const GROUP = { LATE: 'todo', DUE_TODAY: 'todo', PENDING: 'doing', APPROVED: 'doing', DRAFT: 'doing', NEED_PICK: 'doing', ORDERED: 'done', PLANNED: 'plan', ENOUGH: 'enough' };
   const GN = { todo: 'Cần làm', doing: 'Đang xử lý', done: 'Đã đặt', plan: 'Chưa tới hạn', enough: 'Đủ hàng' };
   const SRC = { CONFIRMED_ORDER: '● đơn chốt', ACCEPTED_ORDER: '◐ đơn xác nhận', FORECAST: '○ dự báo' };
-  const SRC_LONG = { CONFIRMED_ORDER: 'số suất từ đơn khách đã chốt', ACCEPTED_ORDER: 'số suất từ đơn / đăng ký khách đã xác nhận – có thể đổi tới giờ chốt đơn', FORECAST: 'số suất dự báo – sẽ chính xác hơn khi khách chốt đơn' };
-  const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'], WDL = ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'];
+  const SRC_LONG = { CONFIRMED_ORDER: 'Số suất từ đơn khách đã chốt.', ACCEPTED_ORDER: 'Số suất từ đơn / đăng ký khách đã xác nhận – có thể đổi tới 20:00 hôm trước ngày giao.', FORECAST: 'Số suất dự báo – sẽ chính xác hơn khi khách chốt đơn.' };
+  // Trạng thái khối NCC (máy chủ) → màu nhãn.
+  const BS = { PLANNED: 'n', PENDING: 'o', TO_SEND: 'r', SENT: 'b', CONFIRMED: 'g' };
+  const FLT = { send: 'Cần gửi NCC', wait: 'Chờ duyệt', sent: 'NCC chưa xác nhận' };
+  const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
   const COL = ['#4F6B1F', '#2B6CB0', '#D08A3A', '#8A63C9'];
   const ymd = v => String(v || '').slice(0, 10);
   const dd = v => U.date(ymd(v)).slice(0, 5);
@@ -26,44 +31,57 @@
   const perm = () => Store.perm(SCREEN) || {};
   const isPhone = () => window.matchMedia('(max-width: 640px)').matches || document.documentElement.clientWidth < 640;
   const grp = c => GROUP[c && c.status] || 'none';
-  // Tên NCC gọn cho hộp đổi / chia (bỏ loại hình doanh nghiệp) – tên đủ khi rê chuột.
   const sn = v => { const full = String(v || '').trim(); const t = full.replace(/^(công ty|cty)\s+(tnhh|cổ phần|cp)?\s*(một thành viên|mtv)?\s*/i, '').replace(/^((đầu tư|thương mại|dịch vụ|sản xuất|phát triển|xuất nhập khẩu|chế biến)\s+)+/i, '').trim(); return t || full; };
+  const board = () => (st.data && st.data.ok && st.data.data) || {};
+  const blocks = () => board().listSupplierBlock || [];
+  const hasDec = b => (b.listDecrease || []).length > 0;
 
   function style() {
-    if (document.getElementById('pp2Style')) return;
-    const s = document.createElement('style'); s.id = 'pp2Style';
+    if (document.getElementById('pp3Style')) return;
+    const s = document.createElement('style'); s.id = 'pp3Style';
     s.textContent = `
 .g-todo{--c:#C8372A;--bg:#FDECEA;--tx:#A12B1F}.g-doing{--c:#D69A12;--bg:#FFF4DA;--tx:#8A5A00}.g-done{--c:#3F8A1C;--bg:#E9F3DF;--tx:#2E6B12}.g-plan{--c:#B9C0B0;--bg:#F4F5F1;--tx:#5E6853}.g-enough{--c:#E4E9DC;--bg:#fff;--tx:#9AA391}.g-sub{--c:#4F6B1F;--bg:#EEF4E4;--tx:#3A5115}
-.pp2-box{padding:0;overflow:hidden}.pp2-boxh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid #EEF1E9}
-.pp2-tl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.pp2-tl .st{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-right:1px solid #F0F3EB}.pp2-tl .st:last-child{border-right:0}
-.pp2-tl .ic{width:26px;height:26px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none}
-.pp2-tl .done .ic{background:#E9F3DF;color:#2E6B12}.pp2-tl .done .x{color:#2E6B12}.pp2-tl .error .ic{background:#FDECEA;color:#A12B1F}.pp2-tl .error .x{color:#A12B1F}
-.pp2-tl .next .ic{background:#E6F0FA;color:#1E4E8C}.pp2-tl .next .x{color:#1E4E8C}.pp2-tl .wait .ic,.pp2-tl .off .ic{background:#F1F3EE;color:#9AA391}.pp2-tl .wait .x,.pp2-tl .off .x{color:#7C8673}
-.pp2-tl .x{font-size:12px}.pp2-tl .h{display:flex;gap:8px;align-items:center}
-.pp2-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
-.pp2-k{text-align:left;padding:14px 16px;border:1px solid #E4E9DC;border-left:4px solid var(--c,#4F6B1F);border-radius:14px;background:#fff;font:inherit;color:inherit;display:block;width:100%}
-button.pp2-k{cursor:pointer}button.pp2-k:hover,.pp2-k.on{box-shadow:0 0 0 2px var(--c) inset}.pp2-k b{font-size:26px;display:block;line-height:1.25}.pp2-k .l,.pp2-k .s{font-size:12px;color:#5E6853}
-.pp2-tabs{display:flex;gap:4px;border-bottom:1px solid #E4E9DC;padding:0 12px}.pp2-tabs button{padding:12px 14px;border:0;background:none;font:inherit;font-size:14px;color:#5E6853;border-bottom:2px solid transparent;cursor:pointer}
+.pp2-box{padding:0;overflow:hidden}
+.pp2-tabs{display:flex;gap:4px;border-bottom:1px solid #E4E9DC;padding:0 12px;overflow-x:auto}.pp2-tabs button{padding:12px 14px;min-height:44px;border:0;background:none;font:inherit;font-size:14px;color:#5E6853;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
 .pp2-tabs button.on{color:#3A5115;font-weight:600;border-bottom-color:#4F6B1F}
 .pp2-tbl{width:100%;border-collapse:collapse}.pp2-tbl th,.pp2-tbl td{padding:9px 12px;border-bottom:1px solid #F0F3EB;text-align:left;vertical-align:middle}.pp2-tbl th{font-size:12px;color:#5E6853;font-weight:600;background:#FAFBF7;white-space:nowrap}
 .pp2-tbl td.num,.pp2-tbl th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.pp2-tbl tr.grp td{background:#F7FAF1;font-weight:600;color:#3A5115;font-size:13px}
-.pp2-tbl td.act{text-align:right;white-space:nowrap}.pp2-tbl td.act .btn+.btn{margin-left:6px}
 .pp2-dot{width:10px;height:10px;border-radius:50%;background:var(--c);display:inline-block;flex:none;margin-right:8px;vertical-align:-1px}
 .pp2-tag{font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;white-space:nowrap;background:var(--bg);color:var(--tx);display:inline-block}
 .pp2-cell{width:100%;min-width:104px;min-height:48px;border:1px solid transparent;border-radius:10px;background:var(--bg);color:var(--tx);display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:5px 8px;text-align:left;font:inherit;cursor:pointer}
 .pp2-cell b{font-size:14px;color:#1C2414}.pp2-cell span{font-size:11px;line-height:1.3}.pp2-cell:hover,.pp2-cell:focus-visible{border-color:var(--c);outline:none}.pp2-cell.dim{opacity:.3}
 .pp2-thd{border:0;background:none;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer}.pp2-thd:hover b{text-decoration:underline}.pp2-thd small{display:block;font-weight:400;font-size:11px}
-.pp2-src{font-size:11px;color:#5E6853}.pp2-sup{border:0;background:none;padding:0;color:#3A5115;font:inherit;font-size:13px;cursor:pointer;text-align:left}.pp2-sup:hover{text-decoration:underline}
+.pp2-src{font-size:11px;color:#5E6853}
 .pp2-legend{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 16px;font-size:12px}.pp2-legend button{display:inline-flex;gap:6px;align-items:center;border:1px solid #E4E9DC;background:#fff;border-radius:999px;padding:4px 10px;font:inherit;cursor:pointer}
 .pp2-legend button.on{border-color:var(--c)}.pp2-legend .pp2-dot{margin-right:0}
-.pp2-act{position:relative;display:inline-flex}.pp2-menu{position:absolute;right:0;top:44px;z-index:30;width:250px;background:#fff;border:1px solid #DCE2D3;border-radius:12px;box-shadow:0 8px 24px rgba(28,36,20,.12);overflow:hidden}
-.pp2-menu button{display:block;width:100%;text-align:left;padding:10px 14px;border:0;background:none;font:inherit;color:inherit;cursor:pointer}.pp2-menu button:hover{background:#F4F8EC}
-.pp2-step{display:flex;gap:12px;margin-bottom:16px}.pp2-step>.n{width:26px;height:26px;border-radius:50%;background:#EEF4E4;color:#3A5115;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}.pp2-step>.b{flex:1;min-width:0}
-.pp2-step .table-wrap{margin-top:6px}.pp2-bar{display:flex;height:22px;border-radius:8px;overflow:hidden;margin:8px 0;font-size:11px;color:#fff}.pp2-bar div{display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden}
-.pp2-split{border:1px solid #B9CB9A;background:#FAFCF6;border-radius:12px;padding:12px 14px;margin-top:6px}.pp2-split td,.pp2-split th{white-space:normal}.pp2-split #ppWhy{width:100%}.pp2-split .notice b,.pp2-step .notice b{display:inline}.pp2-quick .btn{width:auto;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pp2-split input[type=number]{width:70px;height:30px;text-align:right}
-.pp2-quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}.pp2-scope{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px}.pp2-scope label{display:inline-flex;gap:6px;align-items:center}
+.pp2-act{position:relative;display:inline-flex}.pp2-menu{position:absolute;right:0;top:44px;z-index:30;width:260px;background:#fff;border:1px solid #DCE2D3;border-radius:12px;box-shadow:0 8px 24px rgba(28,36,20,.12);overflow:hidden}
+.pp2-menu button{display:block;width:100%;text-align:left;padding:10px 14px;min-height:44px;border:0;background:none;font:inherit;color:inherit;cursor:pointer}.pp2-menu button:hover{background:#F4F8EC}.pp2-menu button:disabled{color:#9AA391;cursor:default}
+.pp3-ms{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 14px;font-size:13px}
+.pp3-ms span{display:inline-flex;align-items:center;gap:6px;border:1px solid #E4E9DC;background:#fff;border-radius:20px;padding:4px 12px;white-space:nowrap}
+.pp3-ms .done{color:#3F8A1C}.pp3-ms .next{border-color:#F07825;color:#B8560F;font-weight:600}.pp3-ms .error{border-color:#E7B2AB;color:#A12B1F}.pp3-ms .wait,.pp3-ms .off{color:#7C8673}
+.kpis [data-k]{cursor:pointer}.kpis [data-k].on{box-shadow:0 0 0 2px #91AF42 inset}
+.pp3-sup{border:1px solid #E4E9DC;border-radius:14px;margin:12px;overflow:hidden;background:#fff}.pp3-sup.focus{box-shadow:0 0 0 3px rgba(145,175,66,.45)}
+.pp3-sh{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 16px;cursor:pointer}
+.pp3-sh h3{margin:0;font-size:16px;line-height:1.3}.pp3-sh .meta{font-size:13px;color:#5E6853;margin-top:2px}
+.pp3-sh .r{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}.pp3-sh .amt{font-weight:700;font-size:15px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.pp3-pill{display:inline-block;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.pp3-pill.g{background:#EEF6E7;color:#4F7A22}.pp3-pill.b{background:#EDF4FA;color:#3B6E9E}.pp3-pill.r{background:#FDECEA;color:#A12B1F}.pp3-pill.o{background:#FFF3E8;color:#B8560F}.pp3-pill.n{background:#F1F3EF;color:#5E6853}
+.pp3-tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11.5px;font-weight:600;white-space:nowrap;background:#FFF3E8;color:#B8560F;margin-left:6px;vertical-align:2px}
+.pp3-sb{border-top:1px solid #F1F3EE;padding:4px 16px 12px}.pp3-sup.done .pp3-sh{opacity:.75}
+.pp3-lt{width:100%;border-collapse:collapse;font-size:14px}.pp3-lt th{font-size:12px;color:#5E6853;font-weight:600;text-align:left;padding:8px 6px;border-bottom:1px solid #E4E9DC}
+.pp3-lt td{padding:8px 6px;border-bottom:1px solid #F4F6F1;vertical-align:middle}.pp3-lt tr:last-child td{border-bottom:0}.pp3-lt .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.pp3-lt tr.chg td{background:#FFFBF4}
+.pp3-more{width:36px;height:36px;border-radius:9px;border:1px solid #E4E9DC;background:#fff;cursor:pointer;font-size:18px;line-height:1}
+.pp3-sf{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;padding-top:8px;font-size:13px;color:#5E6853}
+.pp3-note{font-size:12px;color:#5E6853}.pp3-od{color:#A12B1F;font-size:13px}
+.pp3-eq{background:#FAFBF8;border:1px solid #E4E9DC;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.9}.pp3-eq b{font-size:15px}
+.pp3-dw details{border:1px solid #E4E9DC;border-radius:12px;padding:10px 14px;margin-top:10px}.pp3-dw summary{cursor:pointer;font-weight:600;min-height:28px}
+.pp3-opt{display:flex;align-items:center;gap:10px;border:1px solid #E4E9DC;border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer}.pp3-opt.on{border-color:#91AF42;background:#FAFDF5}.pp3-opt .nm{flex:1;min-width:0}.pp3-opt small{display:block;color:#5E6853}
+.pp2-bar{display:flex;height:22px;border-radius:8px;overflow:hidden;margin:8px 0;font-size:11px;color:#fff}.pp2-bar div{display:flex;align-items:center;padding:0 8px;white-space:nowrap;overflow:hidden}
+.pp3-dw input[type=number]{width:70px;height:34px;text-align:right}.pp2-quick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}.pp2-scope{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px;font-size:13px}.pp2-scope label{display:inline-flex;gap:6px;align-items:center}
 .pp2-help div{margin-bottom:10px;line-height:1.6}
-@media(max-width:767.98px){.pp2-tl{grid-template-columns:1fr}.pp2-tl .st{border-right:0;border-bottom:1px solid #F0F3EB}.pp2-hm{display:none}}`;
+@media(max-width:640px){.pp3-sup{margin:10px 8px}.pp3-sh{grid-template-columns:1fr}.pp3-sh .r{justify-content:flex-start}.pp3-sh .r .btn{min-height:44px}
+ .pp3-lt thead{display:none}.pp3-lt tr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 0;border-bottom:1px solid #F1F3EE}.pp3-lt td{border:0;padding:0}.pp3-lt td.c-n{grid-column:1}.pp3-lt td.c-more{grid-row:1/3;grid-column:2;align-self:center}
+ .pp3-lt td.c-q,.pp3-lt td.c-p,.pp3-lt td.c-a{display:inline;font-size:13px;text-align:left}.pp3-lt td.c-note{grid-column:1;font-size:12px}.pp3-more{width:44px;height:44px}.pp3-sb{padding:4px 12px 12px}}`;
     document.head.appendChild(s);
   }
 
@@ -75,83 +93,98 @@ button.pp2-k{cursor:pointer}button.pp2-k:hover,.pp2-k.on{box-shadow:0 0 0 2px va
 
   function index() {
     st.idx = new Map();
-    const d = (st.data && st.data.ok && st.data.data) || {};
-    (d.listRow || []).forEach(r => (r.listCell || []).forEach(c => st.idx.set(r.ingredientId + '|' + ymd(c.date), { r, c })));
+    (board().listRow || []).forEach(r => (r.listCell || []).forEach(c => st.idx.set(r.ingredientId + '|' + ymd(c.date), { r, c })));
+    // Mặc định mở: báo giảm + chờ gửi NCC (việc phải làm ngay); khối đã xác nhận gập.
+    if (!st.opened) { st.opened = true; blocks().forEach(b => { if (hasDec(b) || b.status === 'TO_SEND') st.open.add(b.key); }); }
   }
 
   function all() { return [...st.idx.values()].filter(x => x.c.status && x.c.status !== 'NONE'); }
 
-  function counts() {
-    const n = { todo: 0, doing: 0, done: 0, plan: 0, amt: 0 };
-    all().forEach(({ c }) => { const g = grp(c); if (g in n) n[g]++; if (g === 'todo') n.amt += c.amount || 0; });
-    return n;
-  }
-
   // ---------- đầu màn ----------
   function head(f, d) {
-    const p = perm(), menu = [];
-    if (p.add) menu.push(['run', `${I('reset')} Tính lại ngay`]);
-    if ((Store.perm(PRICE) || {}).access) menu.push(['go:' + PRICE, '⚙ Thời gian NCC giao hàng']);
-    if ((Store.perm('scm-pr') || {}).access) menu.push(['go:scm-pr', '📄 Đề nghị mua']);
-    if ((Store.perm('scm-po') || {}).access) menu.push(['go:scm-po', '📦 Đơn mua hàng']);
-    const act = `<button class="btn" data-a="help">? Cách tính</button>${p.add ? `<button class="btn primary" data-a="today" ${d && d.dueCount ? '' : 'disabled'}>Đặt phần hôm nay (${(d && d.dueCount) || 0})</button>` : ''}`
-      + (menu.length ? `<span class="pp2-act"><button class="btn" data-a="more" aria-label="Thao tác khác" aria-expanded="${st.menu}">⋯</button>${st.menu ? `<div class="pp2-menu" role="menu">${menu.map(([k, l]) => `<button role="menuitem" data-m="${k}">${l}</button>`).join('')}</div>` : ''}</span>` : '');
-    return APP.header(f, act, { noNote: true, title: 'Kế hoạch mua', sub: 'Nhu cầu nguyên liệu 7 ngày tới · hệ thống tự tính và tự đặt khi đến hạn' });
+    const p = perm(), menu = [], h = (d && d.head) || {};
+    if (p.add) menu.push(['run', `${I('reset')} Tính lại ngay`, true]);
+    if (p.add) menu.push(['today', `Lập đơn phần đến hạn hôm nay (${(d && d.dueCount) || 0})`, !!(d && d.dueCount)]);
+    if ((Store.perm(PRICE) || {}).access) menu.push(['go:' + PRICE, 'Bảng giá & thời gian NCC giao', true]);
+    if ((Store.perm('scm-pr') || {}).access) menu.push(['go:scm-pr', 'Đề nghị mua (tra cứu)', true]);
+    if ((Store.perm('scm-po') || {}).access) menu.push(['go:scm-po', 'Đơn mua hàng', true]);
+    const act = `<button class="btn" data-a="help">? Cách tính</button>`
+      + (menu.length ? `<span class="pp2-act"><button class="btn" data-a="more" aria-label="Thao tác khác" aria-expanded="${st.menu}">⋯</button>${st.menu ? `<div class="pp2-menu" role="menu">${menu.map(([k, l, on]) => `<button role="menuitem" data-m="${k}" ${on ? '' : 'disabled'}>${l}</button>`).join('')}</div>` : ''}</span>` : '');
+    return APP.header(f, act, { noNote: true, title: d ? esc(h.title || 'Kế hoạch mua') : 'Kế hoạch mua', sub: 'Kế hoạch mua · đặt theo nhà cung cấp · đặt trước 2 ngày, muộn nhất 20:00 hôm trước ngày giao' });
   }
 
-  function timeline(d) {
-    const IC = { done: '✓', error: '!', next: '›', wait: '', off: '–' };
-    const now = new Date(), t = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-    const today = ymd(d.today);
-    return `<section class="card pp2-box mb"><div class="pp2-boxh"><b>Hôm nay hệ thống đã làm gì</b><span class="small muted">${WDL[new Date(today + 'T00:00').getDay()]} ${dd(today)} · bây giờ ${t} · hệ thống tự chạy, anh / chị chỉ xử lý phần "Cần làm"</span></div>
-      <div class="pp2-tl">${(d.listRun || []).map(r => `<div class="st ${esc(r.status)}"><div class="h"><span class="ic">${IC[r.status] || ''}</span><b>${esc(r.time || '')}</b></div><div style="font-size:13px">${esc(r.name || '')}</div><div class="x">${esc(r.summary || '')}</div></div>`).join('')}</div></section>`;
+  function milestones(d) {
+    const h = d.head || {}, L = h.listMilestone || [], parts = String(h.milestoneText || '').split(' · ');
+    if (!L.length) return '';
+    const IC = { done: '✓', next: '●', error: '!', wait: '○', off: '–' };
+    return `<div class="pp3-ms" aria-label="Mốc giờ hôm nay">${L.map((r, i) => `<span class="${esc(r.status)}" title="${esc(r.summary || '')}">${IC[r.status] || '○'} ${esc(parts[i] || r.time || '')}</span>`).join('')}</div>`;
   }
 
   function kpis(d) {
-    const n = counts(), k = d.kpi || {}, phone = isPhone();
-    const K = [['todo', 'Cần làm', n.todo, `phải đặt hôm nay / quá hạn · ${tr(n.amt)}`], ['doing', 'Đang xử lý', n.doing, 'chờ duyệt / chờ gửi NCC'], ['done', 'Đã đặt', n.done, 'trong 7 ngày tới'], ['plan', 'Chưa tới hạn', n.plan, 'hệ thống tự đặt khi đến hạn']];
-    const card = ([key, l, v, s]) => {
-      const inner = `<div class="l">${l}</div><b>${U.num(v)}</b><div class="s">${s}</div>`;
-      return phone && (key === 'done' || key === 'plan') ? `<div class="pp2-k g-${key}">${inner}</div>` : `<button class="pp2-k g-${key} ${st.filter === key ? 'on' : ''}" data-k="${key}" aria-pressed="${st.filter === key}">${inner}</button>`;
-    };
-    return `<div class="pp2-kpis">${K.map(card).join('')}<div class="pp2-k"><div class="l">Tiết kiệm nhờ thay thế · tháng ${esc(String(ymd(d.today)).slice(5, 7))}</div><b>${tr(k.savingMonth || 0)}</b><div class="s">${esc(k.savingNote || '')}</div></div></div>`;
+    const h = d.head || {};
+    const card = (k, label, v, sub, icon, color) => UI.kpi(label, U.num(v), sub, icon, color).replace('<article ', `<article data-k="${k}" role="button" tabindex="0" aria-pressed="${st.filter === k}" `).replace('class="card kpi', `class="card kpi${st.filter === k ? ' on' : ''}`);
+    return UI.kpis([
+      card('send', 'Cần gửi NCC', h.toSend + h.decrease, tr(h.toSendAmount || 0) + (h.decrease ? ` · ${h.decrease} báo giảm` : ''), 'mail', 'red'),
+      card('wait', 'Chờ duyệt', h.pending, 'Trưởng mua hàng', 'clock', 'orange'),
+      card('sent', 'NCC chưa xác nhận', h.unconfirmed, 'gọi trước 20:00', 'phone', 'blue'),
+    ]);
   }
 
-  // ---------- tab Việc hôm nay ----------
-  function supCell(r, c, p) {
-    const text = c.supplierText || (grp(c) === 'todo' ? 'chưa có NCC' : 'xem Cách tính');
-    return p.edit ? `<button class="pp2-sup" data-split="${r.ingredientId}" data-d="${ymd(c.date)}" title="Đổi / chia nhà cung cấp">${esc(text)} ✎</button>` : esc(text);
+  // ---------- tab Gửi theo nhà cung cấp ----------
+  function blockAct(b, p) {
+    // Khối còn đơn đã gửi NCC nhưng việc chính là việc khác (lập đơn phần đến hạn…) → thêm nút xác nhận phụ.
+    const ok2 = (b.listConfirmId || []).length && b.primaryAction !== 'confirm' && p.edit ? ' <button class="btn" data-ok="' + esc(b.key) + '">NCC đã xác nhận</button>' : '';
+    return blockMain(b, p) + ok2;
+  }
+  function blockMain(b, p) {
+    if (b.primaryAction === 'decrease' && p.edit) return `<button class="btn primary" data-dec="${esc(b.key)}">Báo NCC giảm</button>`;
+    // Quá giờ chốt: phần còn việc của người mua (lập đơn từ đề nghị đã duyệt / gửi duyệt nháp) vẫn giữ nút, chỉ thêm dòng cảnh báo.
+    const od = b.isOverdue ? ` <span class="pp3-od">${esc(b.note || '')}</span>` : '';
+    if (b.primaryAction === 'pick' && (Store.perm('scm-po') || {}).add) return `<button class="btn primary" data-pick="${esc(b.key)}">Lập đơn mua</button>` + od;
+    if (b.primaryAction === 'submit' && (Store.perm('scm-po') || {}).edit) return `<button class="btn primary" data-submit="${esc(b.key)}">Gửi duyệt</button>` + od;
+    if (b.isOverdue && b.status !== 'TO_SEND') return `<span class="pp3-od">${esc(b.note || '')}</span>`;
+    if (b.primaryAction === 'send' && p.edit) return `<button class="btn primary" data-send="${esc(b.key)}">${b.isOverdue ? 'Xem tin & gửi NCC (quá giờ chốt)' : 'Xem tin & gửi NCC'}</button>`;
+    if (b.primaryAction === 'confirm' && p.edit) return `<button class="btn primary" data-ok="${esc(b.key)}">NCC đã xác nhận</button>`;
+    if (b.primaryAction === 'order' && p.add) return `<button class="btn primary" data-order="${esc(b.key)}">Lập đơn ngay</button>`;
+    if (b.primaryAction === 'approve') return `<span class="small muted">${esc(b.primaryText || 'Chờ Trưởng mua hàng duyệt')}</span>`;
+    if (b.status === 'PLANNED') return `<span class="small muted">hệ thống tự lập khi đến hạn đặt</span>`;
+    return '';
   }
 
-  function waitText(c, d) {
-    if (c.status === 'PENDING') return 'chờ Trưởng mua hàng duyệt';
-    if (c.status === 'APPROVED') return `chờ gửi NCC ${esc(d.sendTime || '15:00')}`;
-    if (c.status === 'DRAFT') return 'nháp – chờ gửi duyệt';
-    if (c.status === 'NEED_PICK') return '<a href="#/scm-pr">đề nghị đã duyệt – mở Đề nghị mua</a>';
-    return esc(c.statusName || '');
+  function block(b, p) {
+    const open = st.open.has(b.key), lines = b.listLine || [], dec = b.listDecrease || [];
+    const meta = [`Giao ${wd(b.date)} ${dd(b.date)}`, `${b.itemCount} mặt hàng`, (b.listPurchaseOrderNumber || []).join(', ') || (b.listPurchaseRequestNumber || []).join(', '),
+      b.phone ? 'Zalo / ĐT ' + b.phone : b.email ? b.email : ''].filter(Boolean).join(' · ');
+    const editable = p.edit && ['PLANNED', 'PENDING', 'TO_SEND'].includes(b.status) && b.supplierId !== undefined;
+    const rows = lines.map((l, i) => {
+      const chg = dec.some(x => x.purchaseOrderLineId && x.purchaseOrderLineId === l.purchaseOrderLineId);
+      const canMove = editable && l.kind !== 'PO' || (editable && l.kind === 'PO' && b.status !== 'SENT');
+      return `<tr class="${chg ? 'chg' : ''}"><td class="c-n"><b>${esc(l.ingredientName || '')}</b></td><td class="num c-q"><b>${num(l.quantity, 2)}</b> ${esc(l.unitName || '')}</td>
+        <td class="num c-p">${l.unitPrice ? money(l.unitPrice) : '–'}</td><td class="num c-a">${money(l.amount)}</td><td class="c-note pp3-note">${esc(l.note || '')}</td>
+        <td class="num c-more">${canMove ? `<button class="pp3-more" data-line="${esc(b.key)}" data-i="${i}" aria-label="Đổi nhà cung cấp – ${esc(l.ingredientName || '')}">⋯</button>` : `<button class="btn sm" data-why="${esc(b.key)}" data-i="${i}">Cách tính</button>`}</td></tr>`;
+    }).join('');
+    const foot = b.status === 'TO_SEND' ? 'Dòng nào cần đổi NCC: bấm ⋯ → Chuyển sang NCC khác / Chia nhiều NCC.' : b.status === 'SENT' ? 'Đã gửi – chờ NCC trả lời. Chưa trả lời trước 20:00: gọi NCC.' : b.status === 'PENDING' ? 'Đề nghị / đơn mua chờ Trưởng mua hàng duyệt ở Phê duyệt.' : '';
+    return `<section class="pp3-sup ${b.status === 'CONFIRMED' ? 'done' : ''} ${st.focus === b.key ? 'focus' : ''}" data-key="${esc(b.key)}">
+      <div class="pp3-sh" data-tog="${esc(b.key)}" role="button" tabindex="0" aria-expanded="${open}"><div><h3>${esc(b.supplierName || '')}${b.isSupplement ? '<span class="pp3-tag">Bổ sung 19:30</span>' : ''}</h3><div class="meta">${esc(meta)}</div></div>
+      <div class="r"><span class="pp3-pill ${BS[b.status] || 'n'}">${esc(b.statusName || '')}</span><span class="amt">${tr(b.total)}</span>${blockAct(b, p)}</div></div>
+      ${open ? `<div class="pp3-sb">${b.isOverdue ? `<div class="notice warn small mt"><div>${esc(b.note || '')}</div></div>` : b.note ? `<div class="small muted mt">${esc(b.note)}</div>` : ''}
+        ${dec.map(x => `<div class="notice warn small mt"><div>${esc(x.ingredientName || '')}: ${num(x.orderedQuantity)} → <b>${num(x.newQuantity)}</b> ${esc(x.unitName || '')} (dư ${num(x.pct, 0)} %). Báo NCC trước 20:00 rồi bấm "Báo NCC giảm" để giảm dòng trên đơn đã gửi.</div></div>`).join('')}
+        <table class="pp3-lt"><thead><tr><th>Nguyên liệu</th><th class="num">Số lượng</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th><th>Ghi chú</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="pp3-sf"><span>${foot}</span><span>Tổng <b style="color:#263238">${money(b.total)} đ</b></span></div></div>` : ''}</section>`;
   }
 
-  function todayTab(d) {
-    const p = perm(), only = st.filter === 'todo' || st.filter === 'doing' ? st.filter : null;
-    const rows = all().filter(x => ['todo', 'doing'].includes(grp(x.c)) && (!only || grp(x.c) === only))
-      .sort((a, b) => ymd(a.c.date).localeCompare(ymd(b.c.date)) || String(a.r.ingredientName).localeCompare(String(b.r.ingredientName), 'vi'));
-    const G = [['Quá hạn đặt – đặt ngay', x => x.c.status === 'LATE', 'todo'], ['Phải đặt hôm nay', x => x.c.status === 'DUE_TODAY', 'todo'], ['Đang xử lý – chờ người khác', x => grp(x.c) === 'doing', 'doing']];
-    const line = ({ r, c }) => {
-      const g = grp(c);
-      const due = c.status === 'LATE' ? `<span class="pp2-tag g-todo">quá hạn ${dd(c.dueDate || c.orderByDate)}</span>` : c.status === 'DUE_TODAY' ? '<span class="pp2-tag g-doing">hôm nay</span>'
-        : c.dueDate || c.orderByDate ? `<span class="muted small">${dd(c.dueDate || c.orderByDate)}</span>` : '<span class="muted">–</span>';
-      const tag = r.hasSubstitute ? ' <span class="pp2-tag g-sub">⇄ có thay thế</span>' : r.isSubstitute ? ' <span class="pp2-tag g-sub">⇄ dùng thay</span>' : '';
-      const act = g === 'todo' ? (p.add ? `<button class="btn sm primary" data-order="${r.ingredientId}" data-d="${ymd(c.date)}">Đặt ngay</button>` : '') : `<span class="muted small" style="margin-right:6px" title="${esc(c.sub || '')}">${waitText(c, d)}</span>`;
-      return `<tr><td><b>${esc(r.ingredientName || '')}</b>${tag}</td><td class="num"><b>${num(c.quantity, 1)}</b> ${esc(r.unitName || '')}</td><td>${wd(c.date)} ${dd(c.date)}</td><td>${due}</td>
-        <td class="pp2-hm" style="font-size:13px">${supCell(r, c, p)}</td><td class="pp2-hm pp2-src">${SRC[c.source] || '–'}</td><td class="num">${c.amount != null ? tr(c.amount) : '–'}</td>
-        <td class="act">${act}<button class="btn sm" data-cell="${r.ingredientId}" data-d="${ymd(c.date)}">Cách tính</button></td></tr>`;
-    };
-    const body = G.map(([t, fn, cls]) => { const g = rows.filter(fn); return g.length ? `<tr class="grp"><td colspan="8"><span class="pp2-dot g-${cls}"></span>${t} (${g.length})</td></tr>` + g.map(line).join('') : ''; }).join('');
-    return `<div class="table-wrap"><table class="pp2-tbl"><thead><tr><th>Nguyên liệu</th><th class="num">Số lượng</th><th>Cần hàng</th><th>Hạn đặt</th><th class="pp2-hm">Nhà cung cấp</th><th class="pp2-hm">Nguồn số liệu</th><th class="num">Ước tính</th><th></th></tr></thead>
-      <tbody>${body || '<tr><td colspan="8" class="empty">Không có việc cần làm hôm nay</td></tr>'}</tbody></table></div>`;
+  function supTab(d) {
+    const p = perm(), f = st.filter;
+    const L = blocks().filter(b => f === 'all' || (f === 'send' && (b.status === 'TO_SEND' || hasDec(b))) || (f === 'wait' && b.status === 'PENDING') || (f === 'sent' && b.status === 'SENT'));
+    const now = new Date(), cut = (d.head && d.head.listMilestone || []).find(m => m.jobCode === 'LockOrders');
+    const after = cut && cut.time && (String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0')) >= cut.time;
+    return (after ? `<div class="notice warn small" style="margin:12px"><div>${esc(cut.time)} NCC đã chốt đơn ngày mai. Sửa suất được duyệt sau giờ này không đặt NCC – lấy từ tồn kho; thiếu thì Bếp trưởng + Mua hàng nhận thẻ việc.</div></div>` : '')
+      + (f !== 'all' ? `<div class="notice info small" style="margin:12px"><div>Đang lọc: ${FLT[f]} · <a href="#" data-k="${f}">bỏ lọc</a></div></div>` : '')
+      + (L.map(b => block(b, p)).join('') || `<div class="empty" style="padding:24px">${f === 'all' ? 'Chưa có nhà cung cấp nào cần đặt trong 7 ngày tới' : 'Không có khối nào ở mục này'}</div>`)
+      + '<div class="small muted" style="padding:0 16px 14px">Mỗi khối = một nhà cung cấp × một ngày giao. Bấm tên nhà cung cấp để mở / gập.</div>';
   }
 
-  // ---------- tab Toàn cảnh 7 ngày ----------
+  // ---------- tab Toàn cảnh 7 ngày (giữ D-149 e) ----------
   function cellLabel(c) {
     if (c.status === 'LATE') return 'Quá hạn – đặt ngay';
     if (c.status === 'DUE_TODAY') return 'Đặt hôm nay';
@@ -187,30 +220,51 @@ button.pp2-k{cursor:pointer}button.pp2-k:hover,.pp2-k.on{box-shadow:0 0 0 2px va
     const x = st.data;
     if (!x) { host.innerHTML = head(st.f, null) + '<div class="card panel empty">Đang tính kế hoạch mua…</div>'; return; }
     if (!x.ok) { host.innerHTML = head(st.f, null) + `<div class="notice gap">${I('alert')}<div><b>Không tính được kế hoạch mua</b>${esc(x.message || '')}</div></div>`; return; }
-    const d = x.data || {}, n = counts(), phone = isPhone();
-    if (phone) st.tab = 'today';
+    const d = x.data || {}, phone = isPhone();
+    if (phone) st.tab = 'sup';
     const warn = (d.listWarning || []).slice(0, 3).map(w => `<div class="notice warn small">${I('alert')}<div>${esc(w)}</div></div>`).join('');
-    host.innerHTML = head(st.f, d) + warn + timeline(d) + kpis(d)
-      + `<section class="card pp2-box"><div class="pp2-tabs" role="tablist"><button role="tab" class="${st.tab === 'today' ? 'on' : ''}" data-tab="today" aria-selected="${st.tab === 'today'}">Việc hôm nay (${n.todo + n.doing})</button>${phone ? '' : `<button role="tab" class="${st.tab === 'week' ? 'on' : ''}" data-tab="week" aria-selected="${st.tab === 'week'}">Toàn cảnh 7 ngày</button>`}</div>${st.tab === 'today' ? todayTab(d) : weekTab(d)}</section>`;
+    host.innerHTML = head(st.f, d) + warn + milestones(d) + kpis(d)
+      + `<section class="card pp2-box"><div class="pp2-tabs" role="tablist"><button role="tab" class="${st.tab === 'sup' ? 'on' : ''}" data-tab="sup" aria-selected="${st.tab === 'sup'}">Gửi theo nhà cung cấp</button>${phone ? '' : `<button role="tab" class="${st.tab === 'week' ? 'on' : ''}" data-tab="week" aria-selected="${st.tab === 'week'}">Toàn cảnh 7 ngày</button>`}</div>${st.tab === 'sup' ? supTab(d) : weekTab(d)}</section>`;
   }
 
+  const byKey = k => blocks().find(b => b.key === k);
+
   function onClick(e) {
-    const t = e.target.closest('[data-a],[data-m],[data-k],[data-f],[data-tab],[data-cell],[data-split],[data-order],[data-day]');
+    const t = e.target.closest('[data-a],[data-m],[data-k],[data-f],[data-tab],[data-cell],[data-day],[data-tog],[data-send],[data-ok],[data-dec],[data-order],[data-pick],[data-submit],[data-line],[data-why]');
     if (!t || !st.host.contains(t)) return;
-    const d = (st.data && st.data.data) || {};
+    if (t.tagName === 'A') e.preventDefault();
+    const d = board();
     if (t.dataset.a === 'more') { st.menu = !st.menu; draw(); return; }
     if (st.menu) st.menu = false;
     if (t.dataset.a === 'help') return help(d);
-    if (t.dataset.a === 'today') return UI.confirm(`Đặt phần đến hạn hôm nay cho <b>${d.dueCount}</b> nguyên liệu? Hệ thống lập / cập nhật đề nghị mua theo ngày cần; đúng định mức tự duyệt + lập đơn mua, vượt định mức gửi Trưởng mua hàng.`,
-      () => Store.act('PurchasePlan/OrderToday', { json: { organizationUnitId: Store.ctx.branch || null }, tables: PUR_TABLES }).then(after), { ok: 'Đặt phần hôm nay' });
-    if (t.dataset.m) { draw(); if (t.dataset.m === 'run') return runPlan({ onlyDue: true }, 'Đã tính lại kế hoạch mua'); return APP.go(t.dataset.m.slice(3)); }
-    if (t.dataset.k) { const k = t.dataset.k; st.filter = st.filter === k ? 'all' : k; if (st.filter !== 'all') st.tab = k === 'todo' || k === 'doing' ? 'today' : 'week'; return draw(); }
+    if (t.dataset.m) {
+      draw();
+      if (t.dataset.m === 'run') return runPlan({ onlyDue: true }, 'Đã tính lại kế hoạch mua');
+      if (t.dataset.m === 'today') return UI.confirm(`Lập đơn phần đến hạn hôm nay cho <b>${d.dueCount}</b> nguyên liệu? Đúng định mức tự duyệt + lập đơn mua, vượt định mức gửi Trưởng mua hàng.`,
+        () => Store.act('PurchasePlan/OrderToday', { json: { organizationUnitId: Store.ctx.branch || null }, tables: PUR_TABLES }).then(after), { ok: 'Lập đơn' });
+      return APP.go(t.dataset.m.slice(3));
+    }
+    if (t.dataset.k) { st.filter = st.filter === t.dataset.k ? 'all' : t.dataset.k; st.tab = 'sup'; return draw(); }
     if (t.dataset.f) { st.filter = st.filter === t.dataset.f ? 'all' : t.dataset.f; return draw(); }
-    if (t.dataset.tab) { st.tab = t.dataset.tab; if (st.tab === 'today' && !['todo', 'doing'].includes(st.filter)) st.filter = 'all'; return draw(); }
-    if (t.dataset.cell) return openCell(t.dataset.cell, t.dataset.d);
-    if (t.dataset.split) return openCell(t.dataset.split, t.dataset.d, t.dataset.split);
-    if (t.dataset.order) return runPlan({ onlyDue: false, ingredientId: t.dataset.order, needDate: t.dataset.d }, 'Đã đặt');
+    if (t.dataset.tab) { st.tab = t.dataset.tab; st.filter = 'all'; return draw(); }
+    if (t.dataset.cell) return whyDrawer(t.dataset.cell, t.dataset.d);
     if (t.dataset.day) return openDay(t.dataset.day);
+    const b = byKey(t.dataset.send || t.dataset.ok || t.dataset.dec || t.dataset.order || t.dataset.pick || t.dataset.submit || t.dataset.line || t.dataset.why || t.dataset.tog);
+    if (!b) return;
+    if (t.dataset.send) return sendBlock(b);
+    if (t.dataset.ok) return confirmBlock(b);
+    if (t.dataset.dec) return decreaseBlock(b);
+    if (t.dataset.order) return orderBlock(b);
+    if (t.dataset.pick) return pickBlock(b);
+    if (t.dataset.submit) return UI.confirm(`Gửi duyệt ${(b.listSubmitId || []).length} đơn mua nháp của <b>${esc(b.supplierName || '')}</b> giao ${dd(b.date)}?`,
+      () => seq(b.listSubmitId || [], id => Store.act('PurchaseOrder/Submit', { form: { Id: id }, tables: ['PurchaseOrder'] }).then(r => r.ok)).then(ok => { if (ok) UI.toast('Đã gửi duyệt đơn mua', 'ok'); load(true); }), { ok: 'Gửi duyệt' });
+    if (t.dataset.line) return lineDrawer(b, b.listLine[+t.dataset.i]);
+    if (t.dataset.why) { const l = b.listLine[+t.dataset.i]; return whyDrawer(l.ingredientId, b.date); }
+    if (t.dataset.tog) { st.open.has(b.key) ? st.open.delete(b.key) : st.open.add(b.key); st.focus = null; return draw(); }
+  }
+
+  function onKey(e) {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset && (e.target.dataset.tog || e.target.dataset.k)) { e.preventDefault(); e.target.click(); }
   }
 
   function after(r) {
@@ -223,142 +277,146 @@ button.pp2-k{cursor:pointer}button.pp2-k:hover,.pp2-k.on{box-shadow:0 0 0 2px va
     return Store.act('PurchasePlan/Run', { json: Object.assign({ organizationUnitId: Store.ctx.branch || null }, json), tables: PUR_TABLES }).then(r => { if (r.ok) { UI.toast(esc((r.res && r.res.responseMessage) || ok), 'ok'); load(true); } return r; });
   }
 
-  // ---------- ? Cách tính ----------
+  // ---------- nút chính của khối ----------
+  function sendBlock(b) {
+    const ids = (b.listSendId || []).slice();
+    const next = () => { const id = ids.shift(); if (!id) { load(true); APP.refresh && APP.refresh(); return; } APP.poCopySend(id, next); };
+    next();
+  }
+
+  function seq(list, fn) { return list.reduce((p, x) => p.then(ok => (ok === false ? false : fn(x))), Promise.resolve(true)); }
+
+  function confirmBlock(b) {
+    const ids = b.listConfirmId || [];
+    UI.confirm(`Ghi <b>${esc(b.supplierName || '')}</b> đã xác nhận ${ids.length > 1 ? ids.length + ' đơn mua' : 'đơn mua'} giao ${dd(b.date)}?`,
+      () => seq(ids, id => Store.act('PurchaseOrder/MarkSupplierConfirmed', { form: { Id: id }, tables: ['PurchaseOrder'] }).then(r => r.ok)).then(ok => { if (ok) UI.toast('Đã ghi nhà cung cấp xác nhận', 'ok'); load(true); }),
+      { ok: 'NCC đã xác nhận' });
+  }
+
+  function decreaseBlock(b) {
+    const L = b.listDecrease || [];
+    UI.confirm(`Đã báo <b>${esc(b.supplierName || '')}</b> giảm?<br>${L.map(x => `• ${esc(x.ingredientName || '')}: ${num(x.orderedQuantity)} → <b>${num(x.newQuantity)}</b> ${esc(x.unitName || '')}`).join('<br>')}<br><span class="small muted">Giảm dòng trên đơn đã gửi (chưa nhận hàng), lưu vết lý do.</span>`,
+      why => seq(L, x => Store.act('PurchaseOrder/DecreaseLine', { form: { Id: x.purchaseOrderLineId, Quantity: x.newQuantity, Reason: why }, tables: PUR_TABLES }).then(r => r.ok))
+        .then(ok => { if (ok) UI.toast('Đã giảm dòng trên đơn đã gửi', 'ok'); load(true); }),
+      { ok: 'Báo NCC giảm', input: 'Lý do', required: true, placeholder: 'Ví dụ: khách giảm suất – NCC đồng ý' });
+  }
+
+  function orderBlock(b) {
+    const ings = [...new Set((b.listLine || []).filter(l => l.kind === 'PLAN').map(l => l.ingredientId))];
+    UI.confirm(`Lập đơn ngay cho <b>${ings.length}</b> nguyên liệu của <b>${esc(b.supplierName || '')}</b> giao ${dd(b.date)}? Đúng định mức tự duyệt + lập đơn mua, vượt định mức gửi Trưởng mua hàng.`,
+      () => seq(ings, id => Store.act('PurchasePlan/Run', { json: { organizationUnitId: Store.ctx.branch || null, onlyDue: false, ingredientId: id, needDate: ymd(b.date) }, tables: PUR_TABLES }).then(r => r.ok))
+        .then(ok => { if (ok) UI.toast('Đã lập đề nghị / đơn mua', 'ok'); load(true); }),
+      { ok: 'Lập đơn ngay' });
+  }
+
+  function pickBlock(b) {
+    const listLine = [].concat(...(b.listLine || []).map(l => (l.listPurchaseRequestLineId || []).map(id => ({ purchaseRequestLineId: id, supplierId: b.supplierId }))));
+    UI.confirm(`Lập đơn mua cho <b>${esc(b.supplierName || '')}</b> giao ${dd(b.date)} từ ${listLine.length} dòng đề nghị đã duyệt? Đơn đúng định mức tự duyệt → chờ gửi NCC.`,
+      () => Store.act('PurchaseOrder/CreateFromPick', { json: { listLine }, tables: PUR_TABLES }).then(r => { if (r.ok) { UI.toast(esc((r.res && r.res.responseMessage) || 'Đã lập đơn mua'), 'ok'); load(true); } }),
+      { ok: 'Lập đơn mua' });
+  }
+
+  // ---------- ? Cách tính (5 dòng) ----------
   function help(d) {
-    const rt = (d.runTimes || ['14:00', '20:15']), send = d.sendTime || '15:00';
+    const rt = d.runTimes || ['14:00', '20:15'], cut = ((d.head && d.head.listMilestone) || []).find(m => m.jobCode === 'PurchasePlanSupplement');
     UI.modal({
-      title: 'Kế hoạch mua tính thế nào?',
-      body: `<div class="pp2-help">
-        <div><b>1. Nhu cầu</b> = số suất (đơn chốt → đơn xác nhận → dự báo) × định mức công thức của từng món.</div>
-        <div><b>2. Thay thế</b>: nếu nguyên liệu thay thế rẻ hơn trên 1 kg dùng được (đã trừ hao sơ chế), hệ thống dùng tới mức tối đa bếp trưởng cho phép trong công thức.</div>
-        <div><b>3. Phải mua</b> = nhu cầu + tồn an toàn − tồn kho dùng được − đơn mua sắp về − đề nghị mua đang mở (không bao giờ mua trùng).</div>
-        <div><b>4. Hạn đặt</b> = ngày cần hàng − số ngày NCC cần để giao − ngày dự phòng. Đến hạn, ${esc(rt[0])} hệ thống tự lập đề nghị; đúng định mức thì tự duyệt và ${esc(send)} tự gửi NCC.</div>
-        <div><b>Đổi / chia nhà cung cấp</b>: bấm tên NCC (Việc hôm nay) hoặc mở Cách tính › ✎ Đổi / chia nhà cung cấp – chọn nhanh 1 NCC, chia đôi hoặc nhập %; chọn <i>Chỉ lần này</i> (Trưởng mua hàng duyệt) hay <i>Từ nay về sau</i> (lưu vào Bảng giá NCC).</div>
-        <div><b>5. Buổi tối</b>: 20:00 khóa đơn ngày mai → ${esc(rt[1] || '20:15')} tính lại → 20:30 bù phần còn thiếu.</div>
-        <div class="muted">Anh / chị chỉ cần xử lý mục <b>Cần làm</b> (quá hạn, phải đặt hôm nay) và theo dõi <b>Đang xử lý</b>.</div></div>`,
+      title: 'Hệ thống tính thế nào?',
+      body: `<ol class="pp2-help" style="padding-left:18px;margin:0">
+        <li>Số suất (đơn đã chốt → đơn đã xác nhận → dự báo) × định mức công thức → nguyên liệu cần mỗi ngày.</li>
+        <li>Trừ tồn kho dùng được + hàng sắp về + đề nghị đang mở, cộng tồn an toàn – không bao giờ mua trùng.</li>
+        <li>Gán nhà cung cấp theo Bảng giá (ưu tiên / tỷ lệ chia), dùng nguyên liệu thay thế nếu rẻ hơn trong giới hạn công thức.</li>
+        <li>${esc(rt[0])} lập đơn phần đến hạn (đặt trước 2 ngày) · ${esc((cut && cut.time) || '19:30')} tính lần cuối (bổ sung / báo giảm) · 20:00 nhà cung cấp chốt đơn ngày mai.</li>
+        <li>Gom theo nhà cung cấp × ngày giao → mỗi khối là một tin gửi nhà cung cấp (Xem tin & gửi NCC → dán Zalo / email).</li></ol>`,
     });
   }
 
-  // ---------- Cách tính một ô (5 bước) + đổi / chia NCC ----------
-  function openCell(ing, date, editIng) {
-    UI.modal({
-      title: 'Đang tải…', foot: false, body: '<div class="muted">Đang tính chi tiết…</div>',
-      onMount: (m, close) => Store.query('PurchasePlan/GetCell', { IngredientId: ing, NeedDate: date, OrganizationUnitId: Store.ctx.branch }).then(x => {
-        if (!m.isConnected) return;
-        if (!x.ok) { m.querySelector('.modal-body').innerHTML = `<div class="notice gap">${I('alert')}<div>${esc(x.message || 'Không tải được chi tiết')}</div></div>`; return; }
-        renderCell(m, close, x.data || {}, ing, date, editIng);
+  // ---------- Cách tính một dòng – ngăn phải chỉ đọc (D-166 d) ----------
+  function whyDrawer(ing, date) {
+    const hit = st.idx.get(ing + '|' + ymd(date)), bc = hit ? hit.c : {};
+    UI.drawer({
+      title: `${esc((hit && hit.r.ingredientName) || 'Nguyên liệu')} · giao ${wd(date)} ${dd(date)}`, width: 560,
+      tabs: [{ label: 'Cách tính', html: '<div class="muted">Đang tính…</div>' }],
+      onMount: dw => Store.query('PurchasePlan/GetCell', { IngredientId: ing, NeedDate: ymd(date), OrganizationUnitId: Store.ctx.branch }).then(x => {
+        if (!dw.isConnected) return;
+        const pane = dw.querySelector('[data-pane="0"]');
+        if (!x.ok) { pane.innerHTML = `<div class="notice gap">${I('alert')}<div>${esc(x.message || 'Không tải được chi tiết')}</div></div>`; return; }
+        const c = x.data || {}, s = c.substitution, n = (c.listNet || []).find(v => v.ingredientId === ing) || (c.listNet || [])[0], u = esc((n && n.unitName) || '');
+        const eq = n ? `<div class="pp3-eq">Cần theo thực đơn <b>${num(n.required)}</b> + tồn an toàn <b>${num(n.safetyStock)}</b> − tồn dùng được <b>${num(n.available)}</b> − hàng sắp về <b>${num(n.incoming)}</b>${n.requested ? ` − đề nghị đang mở <b>${num(n.requested)}</b>` : ''}<br>= Phải mua <b style="color:#3A5115">${num(n.toBuy)} ${u}</b>${hit && hit.c.quantity && Math.abs(hit.c.quantity - n.toBuy) > 0.005 ? ` · trên kế hoạch <b>${num(hit.c.quantity)} ${u}</b> (gồm đề nghị / đơn đã lập)` : ''}</div>`
+          : '<div class="muted">Không còn phần phải mua – đã đặt đủ.</div>';
+        const dishes = c.listDish || [];
+        const orders = c.listOrder || [];
+        pane.innerHTML = `<div class="pp3-dw">${c.subtitle ? `<div class="small muted mb">${esc(c.subtitle)}</div>` : ''}${eq}
+          <details ${dishes.length ? 'open' : ''}><summary>Món dùng nguyên liệu này (${dishes.length})</summary><div class="small" style="margin-top:8px;line-height:1.9">${dishes.map(m => `${esc(m.dishName || '')} · ${U.num(m.portions)} suất · ${esc(m.standardText || '')}${m.substituteText ? ' · thay: ' + esc(m.substituteText) : ''}`).join('<br>') || 'Chưa có món dùng nguyên liệu này trong ngày (hoặc ngày đã qua).'}</div></details>
+          ${s ? `<details open><summary>Thay thế theo giá</summary><div class="small" style="margin-top:8px">${esc(s.reason || '')}${s.savingAmount ? ` · tiết kiệm dự kiến ${money(s.savingAmount)} đ` : ''} · công thức cho tối đa ${num(s.maxSharePct, 0)}%</div></details>` : ''}
+          ${orders.length ? `<details><summary>Đề nghị / đơn mua (${orders.length})</summary><div class="small" style="margin-top:8px;line-height:1.9">${orders.map(o => `${esc(o.purchaseOrderNumber || o.purchaseRequestNumber || (o.planned ? 'Dự kiến' : ''))} · ${esc(o.supplierName || '')} · ${esc(o.content || '')} · ${esc(o.approvalText || '')}`).join('<br>')}</div></details>` : ''}
+          <details><summary>Nguồn số liệu</summary><div class="small" style="margin-top:8px">${esc(SRC_LONG[bc.source] || 'Số suất theo đơn / dự báo của ngày cần.')}${c.message ? '<br>' + esc(c.message) : ''}</div></details></div>`;
       }),
     });
   }
 
-  function renderCell(m, close, c, ing, date, editIng) {
-    const p = perm(), s = c.substitution, hit = st.idx.get(ing + '|' + ymd(date)), bc = hit ? hit.c : {}, g = GROUP[c.status] || grp(bc);
-    const due = c.orderByDate || bc.dueDate || bc.orderByDate, isDue = due && ymd(due) <= ymd((st.data && st.data.data || {}).today);
-    m.querySelector('.modal-title').textContent = `${c.ingredientName || ''} · cần ${wd(date)} ${dd(date)}`;
-    const hdr = m.querySelector('.modal-header > div');
-    if (hdr && !hdr.querySelector('.panel-desc')) hdr.insertAdjacentHTML('beforeend', `<div class="panel-desc">${due ? `Hạn đặt <b>${dd(due)}</b> · ` : ''}${GN[g] ? `<span class="pp2-tag g-${g}" title="${esc(c.statusName || '')}">${GN[g]}</span> ` : ''}<span class="small">${esc(c.statusName || '')}</span><br><span class="small muted">${esc(c.subtitle || '')}</span></div>`);
-    const edit = { i: null, pct: {}, scope: 'once', why: '' };
-    const splits = c.listSplit || [];
-    const step = (n, title, html) => `<div class="pp2-step"><span class="n">${n}</span><div class="b"><b>${title}</b>${html}</div></div>`;
-    const s1 = `<div class="small muted">${SRC[bc.source] ? SRC[bc.source] + ' – ' + SRC_LONG[bc.source] : 'Số suất theo đơn / dự báo của ngày cần'}</div><div class="table-wrap"><table class="table dc-table"><thead><tr><th>Món</th><th class="num">Suất</th><th>Chuẩn</th><th>Thay được</th></tr></thead><tbody>${(c.listDish || []).map(x => `<tr${x.standardOnly ? ' class="muted"' : ''}><td>${esc(x.dishName || '')}</td><td class="num">${U.num(x.portions)}</td><td>${esc(x.standardText || '')}</td><td>${x.substituteText ? esc(x.substituteText) : '<span class="muted">–</span>'}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Chưa có món dùng nguyên liệu này trong ngày (hoặc ngày đã qua)</td></tr>'}</tbody></table></div>`;
-    const s2 = !s ? '' : `<div style="font-size:13px;margin-top:4px">${esc(s.reason || '')}${s.savingAmount ? ` · tiết kiệm dự kiến <b>${money(s.savingAmount)} đ</b>` : ''}${s.source === 'OVERRIDE' ? ' · <b>người mua đã sửa</b>' : ''}</div>
-      <div class="small muted">${esc(s.stdIngredientName || '')}: ${s.stdUsablePrice ? money(s.stdUsablePrice) + ' đ / kg dùng được' : '–'} · ${esc(s.subIngredientName || '')}: ${s.subUsablePrice ? money(s.subUsablePrice) + ' đ / kg dùng được' : '–'}${s.savingPct != null ? ` (${s.savingPct > 0 ? 'rẻ hơn' : 'đắt hơn'} ${num(Math.abs(s.savingPct), 1)}%)` : ''} · công thức cho tối đa ${num(s.maxSharePct, 0)}%</div>
-      ${p.edit ? `<div class="row-flex mt"><button class="btn sm" data-x="hold">Giữ 100% ${esc(s.stdIngredientName || 'chuẩn')}</button><button class="btn sm" data-x="ratio">Đổi tỷ lệ…</button></div>` : ''}`;
-    const nets = c.listNet || [];
-    const s3 = `<div class="table-wrap"><table class="table dc-table" style="max-width:${nets.length > 1 ? 640 : 440}px"><thead><tr><th></th>${nets.map(n => `<th class="num">${esc(n.ingredientName || '')}</th>`).join('')}</tr></thead><tbody>
-      ${[['Cần (sau thay thế, lũy kế tới ngày)', 'required'], ['+ Tồn an toàn', 'safetyStock'], ['− Tồn kho dùng được', 'available'], ['− Đơn mua sắp về', 'incoming'], ['− Đề nghị mua đang mở', 'requested']].map(([l, f]) => `<tr><td>${l}</td>${nets.map(n => `<td class="num">${num(n[f])}</td>`).join('')}</tr>`).join('')}
-      <tr><td><b>= Phải mua</b></td>${nets.map(n => `<td class="num"><b>${num(n.toBuy)} ${esc(n.unitName || '')}</b></td>`).join('')}</tr></tbody></table></div>`;
-    const orders = c.listOrder || [];
-    const resultText = g === 'done' ? 'Đã có đơn mua – đã gửi NCC.' : g === 'doing' ? 'Đề nghị / đơn mua đang chờ duyệt hoặc chờ gửi NCC.' : g === 'todo' ? 'Chưa đặt – bấm "Đặt ngay": đúng định mức sẽ tự duyệt và gửi NCC.'
-      : g === 'plan' ? `Chưa tới hạn đặt – hệ thống tự lập đề nghị lúc ${esc(((st.data && st.data.data || {}).runTimes || ['14:00'])[0])} ngày ${due ? dd(due) : 'đến hạn'}.` : '';
-    const s5 = `<div style="font-size:13px">${resultText}</div>${orders.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>NCC / đề nghị</th><th>Nội dung</th><th class="num">Thành tiền</th><th>Duyệt</th><th>Gửi NCC</th></tr></thead><tbody>${orders.map(o => `<tr><td><b>${esc(o.supplierName || o.purchaseRequestNumber || '')}</b>${o.purchaseOrderNumber ? `<span class="sub">${esc(o.purchaseOrderNumber)}</span>` : o.planned ? '<span class="sub">dự kiến</span>' : ''}</td><td>${esc(o.content || '')}</td><td class="num">${o.amount ? money(o.amount) : '–'}</td><td><span class="tag ${o.planned ? '' : 'blue'}">${esc(o.approvalText || '')}</span></td><td>${esc(o.sendText || '')}</td></tr>`).join('')}</tbody></table></div>` : ''}
-      ${c.message ? `<div class="notice info small mt">${I('info') || ''}<div>${esc(c.message)}</div></div>` : ''}`;
-    const paint = () => {
-      let n = 1;
-      const s4 = splits.map((sp, i) => `<div data-sp="${i}" class="${i ? 'mt' : ''}">${edit.i === i ? splitEdit(sp, i) : splitView(sp, i)}</div>`).join('') || '<div class="muted small">Không còn phần phải mua – đã đặt đủ (xem bước Kết quả).</div>';
-      m.querySelector('.modal-body').innerHTML = step(n++, 'Nhu cầu theo công thức', s1) + (s ? step(n++, 'Nguyên liệu thay thế theo giá', s2) : '') + step(n++, 'Trừ hàng đã có', s3)
-        + step(n++, 'Nhà cung cấp', s4) + step(n++, `Kết quả${orders.length ? ' – ' + orders.length + ' đề nghị / đơn mua' : ''}`, s5)
-        + `<div class="row-flex mt" style="justify-content:flex-end"><button class="btn" data-close>Đóng</button>${p.add && c.canOrder && (g === 'todo' || g === 'plan') ? '<button class="btn primary" data-x="order">Đặt ngay</button>' : ''}</div>`;
-    };
-    const opts = sp => (sp.listOption && sp.listOption.length ? sp.listOption : (sp.listPart || []).map(x => ({ supplierId: x.supplierId, supplierName: x.supplierName, unitPrice: x.unitPrice, minQuantity: x.minQuantity, isPreferred: x.isPreferred, allocationPct: x.targetPct || null, pct: x.pct, eligible: true })));
-    const bar = (L, pct) => { const on = L.filter(o => (pct[o.supplierId] || 0) > 0); return on.length ? `<div class="pp2-bar">${on.map(o => `<div style="flex:${pct[o.supplierId]};background:${COL[L.indexOf(o) % 4]}" title="${esc(o.supplierName || '')}">${esc(sn(o.supplierName))} ${num(pct[o.supplierId], 0)}%</div>`).join('')}</div>` : ''; };
-    function splitView(sp, i) {
-      const L = opts(sp), pct = Object.fromEntries(L.map(o => [o.supplierId, o.pct || 0])), qOf = o => ((sp.listPart || []).find(x => x.supplierId === o.supplierId) || {}).quantity || 0;
-      return `<div class="spread" style="gap:8px;flex-wrap:wrap"><span class="small">${esc(sp.ingredientName || '')} · <b>${num(sp.quantity)} ${esc(sp.unitName || '')}</b>${sp.manual ? ' · <span class="pp2-tag g-doing">người mua đã sửa phần chia ngày này</span>' : ''}</span>
-          <span class="row-flex">${p.edit && sp.manual ? `<button class="btn sm" data-reset="${i}">Về tỷ lệ tính</button>` : ''}${p.edit && L.length ? `<button class="btn sm" data-edit="${i}">✎ Đổi / chia nhà cung cấp</button>` : ''}</span></div>
-        ${bar(L, pct)}<div class="table-wrap"><table class="table dc-table"><thead><tr><th>NCC</th><th class="num">Giá</th><th class="num">Tối thiểu</th><th class="num">Tỷ lệ</th><th class="num">Số lượng</th><th class="num">Tiền</th></tr></thead><tbody>
-        ${L.map((o, k) => `<tr><td><span class="pp2-dot" style="--c:${COL[k % 4]}"></span><b title="${esc(o.supplierName || '')}">${esc(sn(o.supplierName))}</b>${o.isPreferred ? ' <span class="pp2-tag g-sub">ưu tiên</span>' : ''}${o.allocationPct == null && !o.pct ? ' <span class="muted small">có giá, chưa chia</span>' : ''}${o.eligible === false && o.reason ? `<span class="sub">${esc(o.reason)}</span>` : ''}</td>
-          <td class="num">${o.unitPrice ? money(o.unitPrice) + ' đ' : '–'}</td><td class="num small">${o.minQuantity ? num(o.minQuantity) : '–'}</td><td class="num">${num(o.pct || 0, 0)} %</td><td class="num"><b>${num(qOf(o))}</b></td><td class="num">${o.unitPrice ? tr(qOf(o) * o.unitPrice) : '–'}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Chưa có NCC có giá còn hiệu lực</td></tr>'}</tbody></table></div>
-        ${sp.note ? `<div class="small muted">${esc(sp.note)}</div>` : ''}${sp.lockedMessage ? `<div class="notice warn small mt">${I('alert')}<div>${esc(sp.lockedMessage)}</div></div>` : ''}
-        <div class="small muted mt">Tỷ lệ cố định lấy từ Bảng giá NCC; lũy kế tháng tự bù lệch ±15 điểm.</div>`;
-    }
-    function splitEdit(sp, i) {
-      const L = opts(sp), pct = edit.pct, tot = Math.round(L.reduce((a, o) => a + (Number(pct[o.supplierId]) || 0), 0) * 100) / 100;
-      const canAlways = !!(Store.perm(PRICE) || {}).edit, locked = edit.scope === 'once' && sp.lockedMessage;
-      const rows = L.map((o, k) => {
-        const q = Math.round(sp.quantity * (Number(pct[o.supplierId]) || 0) / 100 * 100) / 100, low = q > 0 && o.minQuantity && q < o.minQuantity;
-        return `<tr><td><span class="pp2-dot" style="--c:${COL[k % 4]}"></span><b title="${esc(o.supplierName || '')}">${esc(sn(o.supplierName))}</b>${o.isPreferred ? ' <span class="pp2-tag g-sub">ưu tiên</span>' : ''}${o.eligible === false && o.reason ? `<span class="sub">${esc(o.reason)}</span>` : ''}</td><td class="num">${o.unitPrice ? money(o.unitPrice) + ' đ' : '–'}</td>
-          <td class="num small">${o.minQuantity ? 'tối thiểu ' + num(o.minQuantity) : ''}</td><td class="num"><input class="input" type="number" min="0" max="100" step="5" data-sup="${o.supplierId}" value="${Number(pct[o.supplierId]) || 0}" aria-label="Tỷ lệ ${esc(o.supplierName || '')}"> %</td>
-          <td class="num"><b>${num(q)}</b> ${esc(sp.unitName || '')}${low ? '<div class="small" style="color:#A12B1F">dưới mức tối thiểu</div>' : ''}</td><td class="num">${o.unitPrice ? tr(q * o.unitPrice) : '–'}</td></tr>`;
-      }).join('');
-      const label = edit.scope === 'always' ? 'Lưu tỷ lệ cố định' : isDue || sp.unsentOrderText ? 'Lưu và gửi duyệt' : 'Lưu phần chia';
-      const note = edit.scope === 'always' ? 'Lưu vào Bảng giá NCC (người có quyền sửa bảng giá) – áp dụng cho các lần tính sau, các đơn đã lập không đổi.'
-        : locked ? esc(sp.lockedMessage)
-          : 'Đề nghị có phần chia sửa tay cần <b>Trưởng mua hàng</b> duyệt.' + (sp.unsentOrderText ? ` Đơn mua <b>${esc(sp.unsentOrderText)}</b> chưa gửi NCC sẽ được hủy và lập lại.` : '') + (isDue || sp.unsentOrderText ? ' Lưu xong hệ thống lập đề nghị và gửi duyệt ngay.' : ' Hệ thống lập đề nghị khi đến hạn đặt.');
-      return `<div class="pp2-split"><b>Đổi / chia nhà cung cấp · ${esc(sp.ingredientName || '')} ${num(sp.quantity)} ${esc(sp.unitName || '')} · cần ${dd(date)}</b>
-        <div class="pp2-quick"><span class="muted small">Nhanh:</span>${L.slice(0, 4).map(o => `<button class="btn sm" data-one="${o.supplierId}" title="${esc(o.supplierName || '')}">Chỉ ${esc(sn(o.supplierName))}</button>`).join('')}${L.length > 1 ? `<button class="btn sm" data-half="1">Chia đôi ${esc(sn(L[0].supplierName))} / ${esc(sn(L[1].supplierName))}</button>` : ''}</div>
-        ${bar(L, pct)}<div class="table-wrap"><table class="table dc-table"><thead><tr><th>NCC</th><th class="num">Giá</th><th></th><th class="num">Tỷ lệ</th><th class="num">Số lượng</th><th class="num">Tiền</th></tr></thead><tbody>${rows}</tbody></table></div>
-        <div class="small" style="margin-top:6px;color:${tot === 100 ? '#2E6B12' : '#A12B1F'}">Tổng ${num(tot, 0)} %${tot === 100 ? ' ✓' : ' – phải bằng 100 %'}</div>
-        <div class="pp2-scope" role="radiogroup" aria-label="Phạm vi"><label><input type="radio" name="ppScope" value="once" ${edit.scope === 'once' ? 'checked' : ''}> Chỉ lần này (ngày ${dd(date)})</label>
-          <label title="${canAlways ? '' : 'Cần quyền sửa Bảng giá nhà cung cấp'}"><input type="radio" name="ppScope" value="always" ${edit.scope === 'always' ? 'checked' : ''} ${canAlways ? '' : 'disabled'}> Từ nay về sau (lưu tỷ lệ cố định vào Bảng giá NCC)${canAlways ? '' : ' <span class="muted small">– cần quyền sửa bảng giá</span>'}</label></div>
-        <input class="input mt" id="ppWhy" placeholder="Lý do (bắt buộc) – vd: NCC báo thiếu hàng" value="${esc(edit.why)}" aria-label="Lý do đổi / chia nhà cung cấp">
-        <div class="notice ${locked ? 'warn' : 'info'} small mt"><div>${note}</div></div>
-        <div class="row-flex mt" style="justify-content:flex-end"><button class="btn sm" data-cancel="1">Hủy</button><button class="btn sm primary" data-save="${i}" ${tot === 100 && !locked ? '' : 'disabled'}>${label}</button></div></div>`;
-    }
-    const repaintSplit = i => { const box = m.querySelector(`[data-sp="${i}"]`); if (box) box.innerHTML = splitEdit(splits[i], i); };
-    const startEdit = i => { const L = opts(splits[i]); edit.i = i; edit.pct = Object.fromEntries(L.map(o => [o.supplierId, Math.round(o.pct || 0)])); edit.scope = 'once'; edit.why = ''; paint(); };
-    const reopen = () => { close(); load(true); openCell(ing, date); };
-    paint();
-    if (editIng && p.edit) { const i = splits.findIndex(x => x.ingredientId === editIng); if (i >= 0 || splits.length) startEdit(i >= 0 ? i : 0); }
-    m.addEventListener('input', e => { if (e.target.id === 'ppWhy') edit.why = e.target.value; });
-    m.addEventListener('change', e => {
-      const t = e.target;
-      if (t.dataset && t.dataset.sup && edit.i != null) { edit.pct[t.dataset.sup] = Math.max(0, Math.min(100, Number(t.value) || 0)); repaintSplit(edit.i); }
-      if (t.name === 'ppScope' && edit.i != null) { edit.scope = t.value; repaintSplit(edit.i); }
-    });
-    m.addEventListener('click', e => {
-      const b = e.target.closest('[data-x],[data-edit],[data-reset],[data-one],[data-half],[data-cancel],[data-save]'); if (!b) return;
-      if (b.dataset.edit != null) return startEdit(+b.dataset.edit);
-      if (b.dataset.cancel) { edit.i = null; return paint(); }
-      if (b.dataset.one) { Object.keys(edit.pct).forEach(k => { edit.pct[k] = k === b.dataset.one ? 100 : 0; }); return repaintSplit(edit.i); }
-      if (b.dataset.half) { opts(splits[edit.i]).forEach((o, k) => { edit.pct[o.supplierId] = k < 2 ? 50 : 0; }); return repaintSplit(edit.i); }
-      if (b.dataset.save != null) {
-        const sp = splits[+b.dataset.save], why = (edit.why || '').trim();
-        if (!why) { UI.toast('Nhập lý do đổi / chia nhà cung cấp', 'warn'); const w = m.querySelector('#ppWhy'); if (w) w.focus(); return; }
-        const pct = {}; Object.entries(edit.pct).forEach(([k, v]) => { if (Number(v) > 0) pct[k] = Number(v); });
-        return Store.act('PurchasePlan/OverrideSplit', { json: { needDate: date, ingredientId: sp.ingredientId, pct, reason: why, scope: edit.scope }, tables: PUR_TABLES })
-          .then(r => { if (r.ok) { UI.toast(esc((r.res && r.res.responseMessage) || 'Đã lưu'), 'ok'); reopen(); } });
-      }
-      if (b.dataset.reset != null) {
-        const sp = splits[+b.dataset.reset];
-        return UI.confirm(`Bỏ phần chia sửa tay của <b>${esc(sp.ingredientName || '')}</b> ngày ${dd(date)}, về tỷ lệ tính theo Bảng giá NCC?`, () => Store.act('PurchasePlan/OverrideSplit', { json: { needDate: date, ingredientId: sp.ingredientId, pct: null, scope: 'once' }, tables: PUR_TABLES })
-          .then(r => { if (r.ok) { UI.toast(esc((r.res && r.res.responseMessage) || 'Đã lưu'), 'ok'); reopen(); } }), { ok: 'Về tỷ lệ tính' });
-      }
-      const x = b.dataset.x;
-      const ov = (pctv, reason) => Store.act('PurchasePlan/OverrideSubstitute', { json: { needDate: date, stdIngredientId: s.stdIngredientId, subIngredientId: s.subIngredientId, sharePct: pctv, reason } })
-        .then(r => { if (r.ok) { UI.toast(esc((r.res && r.res.responseMessage) || 'Đã lưu'), 'ok'); reopen(); } });
-      if (x === 'hold') return UI.confirm(`Giữ 100% <b>${esc(s.stdIngredientName)}</b> cho ngày ${dd(date)}? Lý do được lưu vào lịch sử và ghi chú dòng đề nghị.`, v => ov(0, v), { input: 'Lý do', required: true, ok: 'Giữ chuẩn' });
-      if (x === 'ratio') return UI.modal({
-        title: 'Đổi tỷ lệ thay thế', size: 'sm', sub: `${esc(s.subIngredientName)} thay ${esc(s.stdIngredientName)} · ngày ${dd(date)} · công thức cho tối đa ${num(s.maxSharePct, 0)}%`,
-        body: `<div class="field"><label>Tỷ lệ thay (%) <span class="req">*</span></label><input class="input" type="number" min="0" max="100" step="5" id="ppPct" value="${num(s.sharePct, 0)}"><span class="small muted">Vượt ${num(s.maxSharePct, 0)}% → đề nghị không tự duyệt</span></div><div class="field"><label>Lý do <span class="req">*</span></label><textarea class="input" rows="2" id="ppRatioWhy"></textarea></div>`,
-        foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="ppRatioSave">Lưu</button>',
-        onMount: (mm, cl) => mm.querySelector('#ppRatioSave').onclick = () => { const v = Number(mm.querySelector('#ppPct').value), why = mm.querySelector('#ppRatioWhy').value.trim(); if (!(v >= 0 && v <= 100) || !why) return UI.toast('Nhập tỷ lệ 0–100 và lý do', 'warn'); cl(); ov(v, why); },
-      });
-      if (x === 'order') return runPlan({ onlyDue: false, ingredientId: ing, needDate: date }, 'Đã đặt').then(r => { if (r && r.ok) { close(); openCell(ing, date); } });
+  // ---------- ⋯ trên dòng: Chuyển sang NCC khác / Chia nhiều NCC (D-166 c) ----------
+  function lineDrawer(b, l) {
+    const date = ymd(b.date), ing = l.ingredientId;
+    UI.drawer({
+      title: `${esc(l.ingredientName || '')} · ${num(l.quantity)} ${esc(l.unitName || '')}`, width: 560,
+      tabs: [{ label: 'Đổi nhà cung cấp', html: '<div class="muted">Đang tải…</div>' }],
+      foot: '<button class="btn" data-close>Hủy</button><button class="btn" data-whyline="1">Cách tính</button><button class="btn primary" data-saveline="1" disabled>Chuyển</button>',
+      onMount: (dw, close) => Store.query('PurchasePlan/GetCell', { IngredientId: ing, NeedDate: date, OrganizationUnitId: Store.ctx.branch }).then(x => {
+        if (!dw.isConnected) return;
+        const pane = dw.querySelector('[data-pane="0"]'), save = dw.querySelector('[data-saveline]');
+        if (!x.ok) { pane.innerHTML = `<div class="notice gap">${I('alert')}<div>${esc(x.message || 'Không tải được')}</div></div>`; return; }
+        const c = x.data || {}, sp = (c.listSplit || []).find(v => v.ingredientId === ing) || (c.listSplit || [])[0];
+        if (sp && !sp.unitName) sp.unitName = l.unitName;
+        dw.querySelector('[data-whyline]').onclick = () => { close(); whyDrawer(ing, date); };
+        if (!sp) { pane.innerHTML = '<div class="muted">Không còn phần phải mua cho ngày này – không cần đổi nhà cung cấp.</div>'; return; }
+        const L = (sp.listOption && sp.listOption.length ? sp.listOption : (sp.listPart || []).map(o => ({ supplierId: o.supplierId, supplierName: o.supplierName, unitPrice: o.unitPrice, minQuantity: o.minQuantity, isPreferred: o.isPreferred, pct: o.pct, eligible: true })));
+        const canAlways = !!(Store.perm(PRICE) || {}).edit;
+        const ed = { mode: 'move', pick: b.supplierId || (L[0] && L[0].supplierId), pct: Object.fromEntries(L.map(o => [o.supplierId, Math.round(o.pct || 0)])), scope: 'once', why: '' };
+        const total = () => Math.round(L.reduce((a, o) => a + (Number(ed.pct[o.supplierId]) || 0), 0) * 100) / 100;
+        const bar = () => { const on = L.filter(o => (ed.pct[o.supplierId] || 0) > 0); return on.length ? `<div class="pp2-bar">${on.map(o => `<div style="flex:${ed.pct[o.supplierId]};background:${COL[L.indexOf(o) % 4]}" title="${esc(o.supplierName || '')}">${esc(sn(o.supplierName))} ${num(ed.pct[o.supplierId], 0)}%</div>`).join('')}</div>` : ''; };
+        const paint = () => {
+          const locked = ed.scope === 'once' && sp.lockedMessage;
+          const opts = L.map(o => `<label class="pp3-opt ${ed.pick === o.supplierId ? 'on' : ''}"><input type="radio" name="ppPick" value="${o.supplierId}" ${ed.pick === o.supplierId ? 'checked' : ''}><span class="nm"><b title="${esc(o.supplierName || '')}">${esc(sn(o.supplierName))}</b>
+            <small>${o.unitPrice ? money(o.unitPrice) + ' đ / ' + esc(sp.unitName || '') : 'chưa có giá'}${o.minQuantity ? ' · mua tối thiểu ' + num(o.minQuantity) : ''}${o.isPreferred ? ' · ưu tiên' : ''}${o.supplierId === b.supplierId ? ' · đang chọn' : ''}${o.eligible === false && o.reason ? ' · ' + esc(o.reason) : ''}</small></span><span class="small">${o.unitPrice ? tr(sp.quantity * o.unitPrice) : ''}</span></label>`).join('') || '<div class="muted small">Chưa có nhà cung cấp có giá còn hiệu lực – bổ sung ở Bảng giá NCC.</div>';
+          const rows = L.map((o, k) => { const q = Math.round(sp.quantity * (Number(ed.pct[o.supplierId]) || 0)) / 100, low = q > 0 && o.minQuantity && q < o.minQuantity;
+            return `<tr><td><span class="pp2-dot" style="--c:${COL[k % 4]}"></span>${esc(sn(o.supplierName))}</td><td class="num"><input class="input" type="number" min="0" max="100" step="5" data-sup="${o.supplierId}" value="${Number(ed.pct[o.supplierId]) || 0}" aria-label="Tỷ lệ ${esc(o.supplierName || '')}"> %</td><td class="num">${num(q)}${low ? '<div class="small" style="color:#A12B1F">dưới mức tối thiểu</div>' : ''}</td></tr>`; }).join('');
+          pane.innerHTML = `<div class="pp3-dw"><div class="small muted mb">Đang ở: <b>${esc(b.supplierName || '')}</b> · giao ${wd(date)} ${dd(date)} · cần ${num(sp.quantity)} ${esc(sp.unitName || '')}${sp.manual ? ' · người mua đã sửa phần chia ngày này' : ''}</div>
+            <h4 style="margin:6px 0 8px;font-size:15px">Chuyển sang nhà cung cấp khác</h4>${opts}
+            <details ${ed.mode === 'split' ? 'open' : ''} data-splitbox><summary>Chia nhiều nhà cung cấp theo %</summary>
+              <div class="pp2-quick">${L.length > 1 ? `<button class="btn sm" data-half="1">Chia đôi ${esc(sn(L[0].supplierName))} / ${esc(sn(L[1].supplierName))}</button>` : ''}</div>${bar()}
+              <div class="table-wrap"><table class="pp2-tbl"><thead><tr><th>Nhà cung cấp</th><th class="num">Tỷ lệ</th><th class="num">Số lượng</th></tr></thead><tbody>${rows}</tbody></table></div>
+              <div class="small" style="margin-top:6px;color:${total() === 100 ? '#2E6B12' : '#A12B1F'}">Tổng ${num(total(), 0)} %${total() === 100 ? ' ✓' : ' – phải bằng 100 %'}</div></details>
+            <div class="field mt"><label for="ppWhy">Lý do <span class="req">*</span></label><input class="input" id="ppWhy" value="${esc(ed.why)}" placeholder="Ví dụ: nhà cung cấp ưu tiên hết hàng"></div>
+            <div class="pp2-scope" role="radiogroup" aria-label="Phạm vi"><label><input type="radio" name="ppScope" value="once" ${ed.scope === 'once' ? 'checked' : ''}> Chỉ lần này (ngày ${dd(date)})</label>
+              <label title="${canAlways ? '' : 'Cần quyền sửa Bảng giá nhà cung cấp'}"><input type="radio" name="ppScope" value="always" ${ed.scope === 'always' ? 'checked' : ''} ${canAlways ? '' : 'disabled'}> Từ nay về sau (lưu vào Bảng giá NCC)</label></div>
+            <div class="notice ${locked ? 'warn' : 'info'} small mt"><div>${locked ? esc(sp.lockedMessage) : ed.scope === 'always' ? 'Lưu tỷ lệ cố định vào Bảng giá NCC – áp dụng cho các lần tính sau, đơn đã lập không đổi.'
+              : 'Phần chia sửa tay cần <b>Trưởng mua hàng</b> duyệt.' + (sp.unsentOrderText ? ` Đơn mua <b>${esc(sp.unsentOrderText)}</b> chưa gửi NCC sẽ được hủy và lập lại.` : '')}</div></div></div>`;
+          const ok = ed.mode === 'split' ? total() === 100 : !!ed.pick && (ed.pick !== b.supplierId || ed.scope === 'always');
+          save.disabled = !(ok && !locked);
+          save.textContent = ed.mode === 'split' ? 'Lưu phần chia' : 'Chuyển';
+        };
+        paint();
+        pane.addEventListener('input', e => { if (e.target.id === 'ppWhy') ed.why = e.target.value; });
+        pane.addEventListener('change', e => {
+          const t = e.target;
+          if (t.name === 'ppPick') { ed.mode = 'move'; ed.pick = t.value; return paint(); }
+          if (t.dataset && t.dataset.sup) { ed.mode = 'split'; ed.pct[t.dataset.sup] = Math.max(0, Math.min(100, Number(t.value) || 0)); return paint(); }
+          if (t.name === 'ppScope') { ed.scope = t.value; return paint(); }
+        });
+        pane.addEventListener('click', e => { if (e.target.closest('[data-half]')) { ed.mode = 'split'; L.forEach((o, k) => { ed.pct[o.supplierId] = k < 2 ? 50 : 0; }); paint(); } });
+        save.onclick = () => {
+          const why = (ed.why || '').trim();
+          if (!why) { UI.toast('Nhập lý do đổi nhà cung cấp', 'warn'); const w = pane.querySelector('#ppWhy'); if (w) w.focus(); return; }
+          const pct = {};
+          if (ed.mode === 'split') Object.entries(ed.pct).forEach(([k, v]) => { if (Number(v) > 0) pct[k] = Number(v); }); else pct[ed.pick] = 100;
+          Store.act('PurchasePlan/OverrideSplit', { json: { needDate: date, ingredientId: sp.ingredientId, pct, reason: why, scope: ed.scope }, tables: PUR_TABLES })
+            .then(r => { if (r.ok) { UI.toast(esc((r.res && r.res.responseMessage) || 'Đã lưu – dòng chuyển sang khối nhà cung cấp mới'), 'ok'); close(); load(true); } });
+        };
+      }),
     });
   }
 
-  // ---------- khung ngày sản xuất (thay tab "Tính nhu cầu theo ngày sản xuất") ----------
+  // ---------- khung ngày sản xuất ----------
   function openDay(date) {
     const p = perm(), d = (st.data && st.data.data) || {}, day = (d.listDay || []).find(x => ymd(x.date) === ymd(date)) || {};
     const items = all().filter(x => ymd(x.c.date) === ymd(date)).sort((a, b) => String(a.r.ingredientName).localeCompare(String(b.r.ingredientName), 'vi'));
@@ -391,22 +449,37 @@ button.pp2-k{cursor:pointer}button.pp2-k:hover,.pp2-k.on{box-shadow:0 0 0 2px va
 
   function deepLink() {
     const q = st.deep; st.deep = null;
-    if (q && /^\d{4}-\d{2}-\d{2}$/.test(q.date || '')) openDay(q.date);
+    if (!q) return;
+    if (q.sup || q.day) {
+      st.tab = 'sup'; st.filter = 'all';
+      const L = blocks().filter(b => (!q.day || ymd(b.date) === q.day) && (!q.sup || String(b.key).startsWith(String(q.sup).replace(/-/g, '').toLowerCase() + ':')));
+      L.forEach(b => st.open.add(b.key));
+      st.focus = L.length === 1 ? L[0].key : null;
+      draw();
+      const el = L[0] && st.host.querySelector(`[data-key="${CSS.escape(L[0].key)}"]`);
+      if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      else if (q.sup) UI.toast('Khối nhà cung cấp này không còn trong kế hoạch 7 ngày tới (đã xử lý xong hoặc đổi nhà cung cấp)', 'info');
+      return;
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(q.date || '')) openDay(q.date);
   }
 
-  /** Vẽ màn Kế hoạch mua vào khung <paramref name="el"/> (màn scm-requirement). params: tab=today|week, date=yyyy-mm-dd (mở khung ngày – link cũ tab "theo ngày sản xuất"). */
+  /** Vẽ màn Kế hoạch mua vào khung el (màn scm-requirement). params: tab=sup|week, sup=<NCC id>&day=yyyy-MM-dd (mở đúng khối NCC), date=yyyy-MM-dd (khung ngày sản xuất – link cũ). */
   APP.purchasePlan = (el, f, params) => {
     st.host = el; st.f = f;
-    el.onclick = onClick;
+    el.onclick = onClick; el.onkeydown = onKey;
     params = params || {};
-    if (params.tab === 'week' || params.tab === 'today') st.tab = params.tab;
-    if (params.date) { st.deep = { date: params.date }; if (st.data) setTimeout(deepLink, 0); }
+    if (params.tab === 'week' || params.tab === 'sup') st.tab = params.tab;
+    if (params.tab === 'today') st.tab = 'sup';
+    if (params.sup || params.day) st.deep = { sup: params.sup, day: params.day };
+    else if (params.date) st.deep = { date: params.date };
+    if (st.deep && st.data) setTimeout(deepLink, 0);
     draw(); load(false);
   };
   APP.purchasePlanReload = () => load(true);
   document.addEventListener('click', e => { if (st.menu && st.host && st.host.isConnected && !e.target.closest('.pp2-act')) { st.menu = false; draw(); } });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && st.menu) { st.menu = false; draw(); } });
-  // Đổi khổ màn (xoay điện thoại / thu cửa sổ) → vẽ lại: điện thoại chỉ tab Việc hôm nay.
+  // Đổi khổ màn (xoay điện thoại / thu cửa sổ) → vẽ lại: điện thoại chỉ tab Gửi theo nhà cung cấp.
   let rz = null, wasPhone = null;
   window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { const ph = isPhone(); if (ph !== wasPhone && st.host && st.host.isConnected) draw(); wasPhone = ph; }, 200); });
 })();

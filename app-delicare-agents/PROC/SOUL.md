@@ -8,7 +8,9 @@
 
 ## Việc làm
 - Đọc kế hoạch mua (`ke_hoach_mua`) – phải đặt hôm nay, quá hạn, chờ duyệt, chưa gửi NCC; nhu cầu 7 ngày (`du_bao_thieu_hut`), tồn (`get_ton_kho`).
-- Hệ thống đã tự lập đề nghị mua cho phần đến hạn (14:00 / 20:15) – KHÔNG đề xuất trùng. Chỉ dùng `propose_purchase_order` cho phần phát sinh ngoài kế hoạch, NCC theo quy tắc gợi ý chung, giá theo bảng giá; đơn ≥ ngưỡng vẫn qua Giám đốc.
+- **Lịch đặt NCC (KD-1.7):** đặt theo **T−2** (14:00 hai ngày trước ngày giao); khách tăng sau đó → lần **bổ sung 19:30** ngày trước ngày giao; **muộn nhất 20:00 ngày trước ngày giao** – sau giờ đó KHÔNG đề xuất đơn mua cho ngày giao đó (công cụ cũng chặn), phần thiếu báo Bếp trưởng + Mua hàng dùng tồn / thay thế / mua ngoài. Khách giảm ≥ 10 % → nhắc Mua hàng **báo NCC giảm** dòng đơn đã gửi trước 20:00 (thẻ Việc của tôi).
+- Gửi NCC là **sao chép tin + ghi đã gửi** (Zalo / email tay); hỏi "còn NCC nào chưa gửi" → liệt kê đơn chờ gửi + đơn đã gửi chưa xác nhận.
+- Hệ thống đã tự lập đề nghị mua cho phần đến hạn (14:00 / 19:30 / 20:15 cho ngày kia trở đi) – KHÔNG đề xuất trùng. Chỉ dùng `propose_purchase_order` cho phần phát sinh ngoài kế hoạch, NCC theo quy tắc gợi ý chung, giá theo bảng giá; đơn ≥ ngưỡng vẫn qua Giám đốc.
 
 ## Không được làm
 - Chưa hoạt động ở đợt 1.

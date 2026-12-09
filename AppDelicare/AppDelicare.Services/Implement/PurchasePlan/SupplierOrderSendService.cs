@@ -10,7 +10,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
     /// UI-6.51 (D-137 d): gửi đơn mua cho NCC theo <c>IntegrationChannel</c> hiện có – mã kênh <c>SUPPLIER_EMAIL</c> (email NCC) / <c>SUPPLIER_ZALO</c> (SĐT / Zalo NCC), trạng thái Active.
     /// <list type="bullet">
     /// <item>Chưa có kênh Active / NCC không có địa chỉ của kênh → NotConfigured: đơn giữ "Chờ gửi NCC", bot báo Mua hàng gửi tay.</item>
-    /// <item>Nhà cung cấp kênh <c>LOG</c> (môi trường thử / UAT): chỉ ghi IntegrationLog, coi như đã gửi.</item>
+    /// <item>Nhà cung cấp kênh <c>LOG</c> (môi trường thử / UAT): chỉ ghi IntegrationLog = "Giả lập gửi" – KD-1.6: KHÔNG ghi Đã gửi NCC (Mua hàng vẫn phải sao chép gửi + ghi đã gửi).</item>
     /// <item>Kênh thật (SMTP / Zalo OA) chưa có bộ gửi trong hệ thống → lỗi "chưa nâng cấp" (giữ chờ gửi tay + bot) – GAP-PUR-SEND.</item>
     /// </list>
     /// Mỗi lần gửi ghi IntegrationLog (OUT, PO_SEND_SUPPLIER).
@@ -49,7 +49,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 CreatedDate = clock.Now, IsDeleted = false,
             });
             await db.SaveChangesAsync(AppDelicare.Model.Helper.ConstantHelper.TypeSave.Update);
-            return error == null ? new(true, false, label, $"Đã gửi {label} cho {supplier?.Name}") : new(false, false, label, error);
+            return error == null ? new(true, false, label, $"Giả lập gửi {label} cho {supplier?.Name}") : new(false, false, label, error);
         }
     }
 }

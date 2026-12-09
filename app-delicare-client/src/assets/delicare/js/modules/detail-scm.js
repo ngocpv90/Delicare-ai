@@ -8,7 +8,7 @@
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc, D = APP.D360;
   const has = v => v !== null && v !== undefined;
-  const q3 = v => U.num(v || 0, 3);
+  const q3 = v => U.num(v || 0, 2); // KHM-1.3: 2 số lẻ – "414,821 kg" dễ đọc nhầm thành hàng nghìn (D-163 g)
   // Liên kết sang trang chi tiết khác (nếu bảng có trang + người dùng có quyền xem màn gốc), không thì chữ thường.
   const link = (t, id, text) => {
     const h = id && APP.detailHref(t, id), p = APP.detailPageOf(t), fn = p && APP.FN[p];
@@ -39,7 +39,7 @@
 
   // ================= Đơn mua (PO) =================
   const PO_FLOW = ['Draft', 'PendingApproval', 'Approved', 'Sent', 'PartiallyReceived', 'Received', 'Closed'];
-  const poRef = d => ({ Id: (d.purchaseOrder || {}).id, PurchaseOrderNumber: (d.purchaseOrder || {}).purchaseOrderNumber, Status: (d.purchaseOrder || {}).status });
+  const poRef = d => ({ Id: (d.purchaseOrder || {}).id, PurchaseOrderNumber: (d.purchaseOrder || {}).purchaseOrderNumber, Status: (d.purchaseOrder || {}).status, SupplierId: (d.purchaseOrder || {}).supplierId, ExpectedDeliveryDate: (d.purchaseOrder || {}).expectedDeliveryDate || (d.purchaseOrder || {}).expectedDate });
   const poLines = lines => D.table(lines, [
     { label: 'Nguyên liệu', html: l => `<b>${link('Ingredient', l.ingredientId, l.ingredientName)}</b><span class="sub">${esc(l.ingredientCode || '')}</span>` },
     { label: 'Đặt', num: true, html: l => q3(l.quantity) + ' ' + esc(l.unitName || '') },
@@ -64,7 +64,8 @@
         buttons: [
           { act: 'receive', icon: 'package', label: 'Nhận hàng', ok: edit && acts.includes('receive'), primary: true },
           { act: 'submit', icon: 'approve', label: 'Gửi duyệt', ok: edit && acts.includes('submit'), primary: true },
-          { act: 'send', icon: 'check', label: 'Gửi NCC', ok: edit && acts.includes('send') },
+          { act: 'copySend', icon: 'up', label: po.status === 'Approved' ? 'Gửi NCC' : 'Gửi lại NCC', ok: edit && acts.includes('copySend'), primary: po.status === 'Approved' }, // KD-1.6
+          { act: 'confirmSupplier', icon: 'check', label: 'NCC đã xác nhận', ok: edit && acts.includes('confirmSupplier') },
           { act: 'close', icon: 'check', label: 'Đóng PO', ok: edit && acts.includes('close') },
           { act: 'print', icon: 'export', label: 'In đơn (PDF, có QR)', ok: acts.includes('export') },
           { act: 'deliveryNote', icon: 'export', label: 'Phiếu giao NCC (Excel)', ok: acts.includes('receive') || acts.includes('export') }, // UI-6.50
@@ -83,7 +84,9 @@
       const d = o.detail || {}, po = d.purchaseOrder || {};
       box.innerHTML = warns(d.listWarning) + D.split(
         D.block('Thông tin đơn', D.kv([['Số PO', esc(po.purchaseOrderNumber || '')], ['Nhà cung cấp', esc([d.supplierCode, d.supplierName].filter(Boolean).join(' – '))],
-          ['Điện thoại', esc(d.supplierPhone || '')], ['Địa chỉ', esc(d.supplierAddress || '')], ['Ngày đặt', D.dmy(po.orderDate)],
+          ['Điện thoại', esc(d.supplierPhone || '')], ['Email', esc(d.supplierEmail || '')], ['Địa chỉ', esc(d.supplierAddress || '')], ['Ngày đặt', D.dmy(po.orderDate)],
+          ['Gửi NCC', d.sentAt ? esc(U.dt(d.sentAt)) + (d.sentChannelName ? ' qua ' + esc(d.sentChannelName) : '') + (d.sentByName ? ' · ' + esc(d.sentByName) : '') : '<span class="muted">Chưa gửi</span>'],
+          ['NCC xác nhận', d.supplierConfirmedAt ? esc(U.dt(d.supplierConfirmedAt)) + (d.supplierConfirmedByName ? ' · ' + esc(d.supplierConfirmedByName) : '') : d.sentAt ? '<span class="warn">Chưa xác nhận</span>' : ''],
           ['Giao dự kiến', esc(U.dt(po.expectedDeliveryDate || po.expectedDate) || '')], ['Đề nghị mua', (d.listSourceRequestNumber || []).length > 1 ? esc(d.listSourceRequestNumber.join(', ')) + ' <span class="small muted">(gộp cùng NCC + ngày giao)</span>' : d.purchaseRequestNumber ? link('PurchaseRequest', po.purchaseRequestId, d.purchaseRequestNumber) : ''],
           ...(d.supplementOf ? [['Đơn bổ sung cho', esc(d.supplementOf) + ' <span class="small muted">(đơn gốc đã gửi NCC – gửi riêng)</span>']] : []),
           ['Trạng thái', esc(d.statusName || st('PurchaseOrder', po.status))], ['Mức duyệt', d.needsDirectorApproval ? 'Giám đốc (vượt ngưỡng)' : 'Quản lý mua hàng'],

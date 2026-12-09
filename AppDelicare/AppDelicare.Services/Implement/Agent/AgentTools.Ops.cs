@@ -19,13 +19,20 @@ namespace AppDelicare.Services.Implement.Agent
             new AgentToolDef
             {
                 Name = "ke_hoach_mua", ScreenId = "scm-requirement", Agents = ["VIVI", "PROC"],
-                Description = "Kế hoạch mua 7 ngày (UI-6.51): 5 chỉ số + nguyên liệu phải đặt hôm nay / quá hạn / chờ duyệt / chưa gửi NCC (theo ngày cần, số lượng, NCC) – như màn Kế hoạch mua.",
+                Description = "Kế hoạch mua 7 ngày theo nhà cung cấp (KHM-1): tiêu đề việc + 3 số (cần gửi NCC / chờ duyệt / NCC chưa xác nhận) + khối NCC × ngày giao (trạng thái, tổng tiền, số mặt hàng, liên hệ, báo giảm, quá giờ chốt, link mở khối) + nguyên liệu phải đặt hôm nay / quá hạn – như màn Kế hoạch mua. Hỏi \"còn NCC nào chưa gửi\" → các khối Chờ gửi NCC.",
                 InputSchemaJson = Schema(("tu_ngay", "string", "Từ ngày (trống = hôm nay)")),
                 RunAsync = async (ctx, a) =>
                 {
                     var b = Data(await Svc<IPurchasePlanService>(ctx).GetBoard(new PurchasePlanBoardRequest { From = Date(ctx, a, "tu_ngay") })) as PurchasePlanBoardModel;
                     return b == null ? null : new
                     {
+                        b.Head.Title, b.Head.ToSend, b.Head.ToSendAmount, b.Head.Decrease, b.Head.Pending, b.Head.Unconfirmed, b.Head.MilestoneText,
+                        KhoiNcc = b.ListSupplierBlock.Where(k => k.Status != "CONFIRMED").Take(MaxRows(ctx)).Select(k => new
+                        {
+                            k.SupplierName, k.Date, k.StatusName, k.Total, k.ItemCount, k.Phone, k.IsOverdue, k.IsSupplement, k.Note, k.Link,
+                            BaoGiam = k.ListDecrease.Select(x => $"{x.IngredientName} giảm {x.DecreaseQuantity:0.##} {x.UnitName}").ToList(),
+                            DonMua = k.ListPurchaseOrderNumber,
+                        }).ToList(),
                         b.Kpi, b.DueCount, b.LastRunAt, b.LastRunSummary,
                         ViecCanLam = b.ListRow.SelectMany(r => r.ListCell.Where(c => c.Status is "DUE_TODAY" or "LATE" or "PENDING" or "DRAFT" or "NEED_PICK" or "APPROVED")
                             .Select(c => new { r.IngredientCode, r.IngredientName, r.UnitName, c.Date, c.Quantity, c.StatusName, c.Sub })).Take(MaxRows(ctx)).ToList(),

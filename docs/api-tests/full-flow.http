@@ -607,11 +607,11 @@ GET {{base}}/api/PurchaseOrder/GetDetail?id={{poDkId}}
 Authorization: Bearer {{token}}
 
 ###
-POST {{base}}/api/PurchaseOrder/Send
+POST {{base}}/api/PurchaseOrder/MarkSent
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
-Id={{poDkId}}
+Id={{poDkId}}&Channel=ZALO
 
 ########## 5. TÍNH NHU CẦU NGUYÊN LIỆU (MRP) → KẾ HOẠCH KH- + ĐỀ NGHỊ MUA NHÁP PH-
 ### Bò: cần 200 kg (1000 × 20 / 100), bị chặn 80 (lô hết hạn + KHONG_DAT), mua 200. Gạo: cần 120, hàng sắp về 50 (PO mục 4), mua 70.
@@ -716,11 +716,11 @@ Content-Type: application/x-www-form-urlencoded
 Id={{poId}}&Note=[DEMO] GĐ duyệt
 
 ###
-POST {{base}}/api/PurchaseOrder/Send
+POST {{base}}/api/PurchaseOrder/MarkSent
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
-Id={{poId}}
+Id={{poId}}&Channel=ZALO
 
 ###
 GET {{base}}/api/PurchaseOrder/ExportOrder?id={{poId}}

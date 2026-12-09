@@ -35,10 +35,10 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | X |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | X |
 | Mua hàng › Kế hoạch mua | `scm-requirement` | S (IX) | S (IX) |
-| Mua hàng › Đề nghị mua hàng | `scm-pr` | S (IX) | S (IX) |
 | Mua hàng › Đơn mua hàng | `scm-po` | S (IX) | S (IX) |
 | Mua hàng › Nhà cung cấp | `scm-supplier` | Q | Q |
 | Mua hàng › Bảng giá nhà cung cấp | `scm-supplier-material` | Q | Q |
+| Mua hàng › Đề nghị mua hàng | `scm-pr` | S (IX) | S (IX) |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | Q | Q |
 | Quản lý Kho › Kho hôm nay | `scm-today` | — | X |
 | Quản lý Kho › Chờ in tem | `scm-label` | — | X (In) |
@@ -72,11 +72,13 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Giờ | Việc | Màn |
 |---|---|---|
 | 14:00 | Hệ thống **tính kế hoạch mua 7 ngày** và tự lập đề nghị cho phần **đến hạn đặt** (đúng định mức → tự duyệt + tự lập đơn mua) | tự động |
-| Sau 14:00 | Mở **Kế hoạch mua › Việc hôm nay**: xử lý mục **Cần làm** (quá hạn / phải đặt hôm nay), theo dõi **Đang xử lý** | `scm-requirement` |
-| 15:00 | Đơn mua đã duyệt **tự gửi NCC** (email / Zalo); gửi lỗi → bot báo, gửi tay ở Đơn mua | tự động, `scm-po` |
-| 20:00 | Khóa đơn ngày mai (tự động) | – |
-| 20:15 | Tính lại theo đơn đã khóa – phần tăng thêm của đề nghị đã gửi duyệt thành đề nghị bổ sung | tự động |
-| 20:30 | Bù phần còn thiếu cho ngày mai (đề nghị mua Nháp) | tự động |
+| Sau 14:00 | Mở **Kế hoạch mua › Gửi theo nhà cung cấp** (KHM-1): mỗi khối = 1 NCC × 1 ngày giao, bấm **nút chính** của khối (Lập đơn mua / Gửi duyệt / Xem tin & gửi NCC / NCC đã xác nhận) | `scm-requirement` |
+| 15:00 | **Nhắc gửi NCC** (KD-1.6): bot + thẻ *Việc của tôi* "Gửi đơn … cho NCC" cho mỗi NCC còn đơn đã duyệt chưa gửi – bấm thẻ / link trong tin → mở thẳng **khối NCC** trên Kế hoạch mua → **Xem tin & gửi NCC** (sao chép tin + ghi đã gửi). Hệ thống **không tự gửi** và không tự đổi "Đã gửi NCC" (kênh thử LOG chỉ "giả lập gửi") | tự động nhắc, `scm-requirement` |
+| 19:30 | **Rà bổ sung trước giờ chốt NCC** (KD-1.7): tính lại theo đơn hàng mới nhất → đề nghị bổ sung cho hàng giao **ngày mai**; bot + thẻ việc "Gửi bổ sung … trước 20:00"; đơn đã gửi mà nhu cầu **giảm ≥ 10%** → thẻ *Giảm SL đơn mua* (bấm → nhập lý do → giảm dòng, chỉ khi chưa nhận hàng) | tự động, `my-tasks` |
+| 20:00 | **Giờ chốt đặt NCC cho hàng giao ngày mai** + khóa đơn ngày mai. Đơn mua giao ngày mai chưa gửi NCC lúc 20:00 → quá mốc (thẻ việc hiện "trước 20:00"); trợ lý AI không đề xuất đơn mới giao ngày mai sau mốc này | – |
+| 20:15 | Tính lại theo đơn đã khóa – **chỉ lập đề nghị cho ngày giao từ ngày kia (T+2)**; phần thiếu của ngày mai không đặt được nữa → thẻ *Thiếu nguyên liệu sau giờ chốt* + báo bếp trưởng điều chỉnh món | tự động |
+| 20:30 | MRP ngày mai: **chỉ cảnh báo thiếu** cho bếp trưởng / Kế hoạch mua (không tự lập đề nghị mua nữa) | tự động |
+| Khi Kinh doanh xin đổi đơn sau giờ khóa | Hộp duyệt hiện dòng **Nguyên liệu: Đủ từ tồn / Thiếu …**; duyệt khi thiếu → báo bếp trưởng + Kế hoạch mua | `wf-inbox` |
 | Khi đề nghị cần duyệt | **Trưởng mua hàng** duyệt ở Phê duyệt / Đề nghị mua → hệ thống tự lập PO | `scm-pr`, `wf-inbox` |
 | Khi hàng về | Nhân viên kho **Nhận hàng** theo PO (xem `05_KHO.md`) | `scm-po` |
 
@@ -86,25 +88,40 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 Một màn duy nhất (thay màn "Tính nhu cầu nguyên liệu" 2 tab). Hệ thống tự tính và tự đặt khi đến hạn – anh / chị chỉ xử lý phần **Cần làm**. Lõi tính không đổi: nhu cầu = số suất × định mức công thức; **phải mua = nhu cầu + tồn an toàn − tồn kho dùng được − đơn mua sắp về − đề nghị mua đang mở** (không mua trùng).
 
-**Đầu màn** – 3 nút:
+**Đầu màn (KHM-1, D-166 – 09/12/2026)** – tiêu đề là việc còn lại (vd **Còn 4 NCC cần gửi**, hết việc → *Đã gửi đủ NCC*), mô tả "đặt theo nhà cung cấp · đặt trước 2 ngày, muộn nhất 20:00 hôm trước ngày giao", 2 nút:
 - **? Cách tính**: giải thích 5 dòng (nhu cầu, thay thế, phải mua, hạn đặt, buổi tối) + cách đổi / chia NCC.
-- **Đặt phần hôm nay (N)** (quyền Thêm): lập / cập nhật đề nghị cho mọi nguyên liệu đến hạn đặt (như job 14:00). Mờ khi hôm nay không có phần đến hạn.
-- **⋯**: *Tính lại ngay* (quyền Thêm – chạy đúng luồng job), *Thời gian NCC giao hàng* (Bảng giá NCC), *Đề nghị mua*, *Đơn mua hàng*. Bấm ra ngoài hoặc Esc để đóng.
+- **⋯**: *Tính lại ngay* (quyền Thêm – chạy đúng luồng job 14:00), *Lập đơn phần đến hạn hôm nay (N)* (quyền Thêm; mờ khi không có phần đến hạn), *Bảng giá NCC*, *Đề nghị mua* (tra cứu), *Đơn mua hàng*. Bấm ra ngoài hoặc Esc để đóng.
 
-**Dải "Hôm nay hệ thống đã làm gì"** – 5 mốc: 14:00 tính + lập đề nghị · 15:00 gửi NCC · 20:00 khóa đơn · 20:15 tính lại · 20:30 bù thiếu. Mỗi mốc: **✓ đã chạy** (giờ + kết quả ngắn) · **! lỗi** (job lỗi, có đơn gửi NCC lỗi phải gửi tay, hoặc **đã qua giờ mà hôm nay chưa chạy** – báo quản trị kiểm màn Job tự động) · **› sắp tới** (còn bao lâu) · chờ · – job đang tắt. Số liệu lấy từ nhật ký job.
+**Dòng mốc giờ** – 4 mốc của người mua: **14:00** tính kế hoạch · **15:00** nhắc gửi (còn N NCC) · **19:30** tính lần cuối · **20:00** NCC chốt. Mốc đã chạy có ✓, mốc kế tiếp tô cam; mốc lỗi / quá giờ chưa chạy hiện ! (báo quản trị kiểm màn Job tự động). Số liệu lấy từ nhật ký job.
 
-**4 thẻ (bấm để lọc)** – mỗi ô (nguyên liệu × ngày cần) thuộc 1 nhóm:
+**3 số (bấm để lọc khối)**:
 
-| Nhóm | Gồm trạng thái chi tiết | Bấm thẻ |
+| Số | Gồm | Ai xử lý |
 |---|---|---|
-| 🔴 **Cần làm** | *Quá hạn đặt*, *Đặt hôm nay* – thẻ ghi tổng tiền ước tính | Việc hôm nay, chỉ nhóm Cần làm |
-| 🟡 **Đang xử lý** | *Chờ duyệt* (Trưởng mua hàng / COO), *Tự duyệt / Đã duyệt – chờ gửi NCC*, *Nháp – chờ gửi duyệt*, *Đề nghị đã duyệt – chọn NCC* | Việc hôm nay, chỉ nhóm Đang xử lý |
-| 🟢 **Đã đặt** | đơn mua đã gửi NCC | Toàn cảnh 7 ngày, ô khác làm mờ |
-| ⚪ **Chưa tới hạn** | *Dự kiến* – hệ thống tự đặt khi đến hạn | Toàn cảnh 7 ngày, ô khác làm mờ |
+| ✉ **Cần gửi NCC** (kèm tổng tiền) | khối *Chờ gửi NCC* + *Đã duyệt – chờ lập đơn mua* + *Nháp – chờ gửi duyệt* | Người mua |
+| 🕒 **Chờ duyệt** | khối có đơn / đề nghị đang chờ Trưởng mua hàng / Giám đốc vận hành duyệt | Người duyệt |
+| ☎ **NCC chưa xác nhận** | khối đã gửi NCC, NCC chưa báo nhận – gọi trước 20:00 | Người mua |
 
-Thẻ thứ 5: **Tiết kiệm nhờ thay thế** trong tháng. Ô "Đủ hàng" (tồn / hàng về đủ) hiện nhạt, không đếm. Tên trạng thái chi tiết vẫn hiện trong ô, khi rê chuột và trong Cách tính.
+**Tab Gửi theo nhà cung cấp** (mặc định; **điện thoại chỉ có tab này**) – mỗi **khối = 1 nhà cung cấp × 1 ngày giao**, sắp theo việc cần làm trước (báo giảm → cần gửi → chờ duyệt → đến hạn → đã gửi → chưa tới hạn → đã xác nhận). Đầu khối: tên NCC · ngày giao · số mặt hàng · số đơn mua / đề nghị · số Zalo / ĐT NCC · **nhãn trạng thái** · tổng tiền · **nút chính**. Bấm đầu khối để mở / gập bảng nguyên liệu (Số lượng · Đơn giá · Thành tiền · Ghi chú: số đơn mua / "đến hạn đặt dd/mm" / phần chia % / dùng thay / bổ sung 19:30).
 
-**Tab Việc hôm nay** (mặc định; **điện thoại chỉ có tab này**) – 3 nhóm: *Quá hạn đặt – đặt ngay* · *Phải đặt hôm nay* · *Đang xử lý – chờ người khác*. Cột: Nguyên liệu (nhãn ⇄ có thay thế / dùng thay) · Số lượng · Cần hàng · **Hạn đặt** (= ngày cần − số ngày NCC giao − ngày dự phòng; "quá hạn dd/mm" / "hôm nay") · **Nhà cung cấp** (bấm tên ✎ để đổi / chia – quyền Sửa) · **Nguồn số liệu** (● đơn chốt · ◐ đơn xác nhận · ○ dự báo – số dự báo sẽ chính xác hơn khi khách chốt) · Ước tính tiền · nút **Đặt ngay** (quyền Thêm) / **Cách tính**. Dòng Đang xử lý ghi rõ đang chờ ai (chờ Trưởng mua hàng duyệt / chờ gửi NCC 15:00 / mở Đề nghị mua). Điện thoại ẩn 2 cột NCC và Nguồn số liệu (xem trong Cách tính).
+| Nhãn khối | Nghĩa | Nút chính |
+|---|---|---|
+| **Báo giảm** (nền đỏ) | 19:30 tính lại thấy nhu cầu giảm ≥ 10 % so với đơn đã gửi | **Báo NCC giảm** – xem dòng cũ → mới, nhập lý do, giảm dòng (chỉ khi chưa nhận hàng) |
+| **Chờ gửi NCC** | đơn mua đã duyệt, chưa gửi | **Xem tin & gửi NCC** – hộp tin soạn sẵn → *Sao chép & ghi đã gửi* (gộp các đơn của NCC trong ngày) |
+| **Đã duyệt – chờ lập đơn mua** | đề nghị mua đã duyệt, chưa có đơn mua | **Lập đơn mua** – lập đơn cho NCC từ các dòng đề nghị (đúng định mức tự duyệt → chờ gửi NCC) |
+| **Nháp – chờ gửi duyệt** | đơn mua còn Nháp | **Gửi duyệt** (quyền Sửa Đơn mua) |
+| **Chờ duyệt** | đơn / đề nghị chờ Trưởng mua hàng / Giám đốc vận hành | – (chữ "Chờ Trưởng mua hàng duyệt") |
+| **Đến hạn đặt – cần lập đơn** | phần thiếu đã tới hạn đặt, chưa có đề nghị | **Lập đơn ngay** (quyền Thêm) – lập đề nghị + đơn như job 14:00 |
+| **Đã gửi 1 phần – còn phần đến hạn đặt** | khối có đơn đã gửi + phần thiếu mới đến hạn | **Lập đơn ngay** + nút phụ **NCC đã xác nhận** |
+| **Đã gửi – chờ NCC xác nhận** | đã gửi, NCC chưa báo nhận | **NCC đã xác nhận** |
+| **Chưa tới hạn** | dự kiến, hệ thống tự lập khi đến hạn đặt | – |
+| **NCC đã xác nhận** | xong | – (ẩn khỏi số đếm) |
+
+**Quá giờ NCC chốt** (từ 20:00 hôm trước ngày giao) – khối chưa gửi hiện dòng đỏ *Quá giờ NCC chốt 20:00 – gọi NCC hoặc lấy từ tồn*; khối *Chờ gửi NCC* vẫn có nút **Xem tin & gửi NCC (quá giờ chốt)**, khối *Đã duyệt – chờ lập đơn* / *Nháp* vẫn giữ nút kèm dòng cảnh báo.
+
+**⋯ trên dòng nguyên liệu → ngăn phải "Đổi nhà cung cấp"** (quyền Sửa; dòng đã gửi NCC chỉ có nút *Cách tính*): chọn **Chuyển sang nhà cung cấp khác** hoặc **Chia nhiều nhà cung cấp theo %** (tổng 100 %), phạm vi *Chỉ lần này* / *Từ nay về sau*, **lý do** (bắt buộc) → **Chuyển**. Quy tắc như mục *Đổi / chia nhà cung cấp* bên dưới. Dòng không có NCC có giá → ghi chú "Chưa có NCC có giá hiệu lực – bấm ⋯ trên dòng để chọn NCC".
+
+**Link mở thẳng khối** – thẻ *Việc của tôi*, tin nhắc 15:00 / 19:30 và trợ lý AI dùng `#/scm-requirement?sup=<NCC>&day=yyyy-mm-dd`: màn mở tab Gửi theo nhà cung cấp, cuộn tới khối, mở sẵn và tô viền.
 
 **Tab Toàn cảnh 7 ngày** – ma trận nguyên liệu (theo nhóm, dòng thay thế ngay dưới dòng chuẩn) × 7 **ngày cần hàng**. Cột nguyên liệu ghi "NCC giao trước n ngày". Ô: số lượng + *Quá hạn – đặt ngay* / *Đặt hôm nay* / *đặt trước dd/mm* / trạng thái + nguồn số liệu, màu theo 4 nhóm. Chip màu trên bảng lọc theo nhóm. Bấm ô → **Cách tính**.
 
@@ -116,7 +133,7 @@ Thẻ thứ 5: **Tiết kiệm nhờ thay thế** trong tháng. Ô "Đủ hàng"
 
 **Cách tính (bấm ô hoặc nút Cách tính)** – các bước: (1) **Nhu cầu theo công thức** – nguồn số liệu, món, số suất, phần chuẩn / phần thay (suất khách chỉ dùng chuẩn không thay); (2) **Nguyên liệu thay thế theo giá** (khi có) – so giá trên 1 kg dùng được (giá mua ÷ (1 − hao sơ chế)), rẻ hơn ≥ 5 % mới dùng thay tới mức tối đa của công thức; nút **Giữ 100 % chuẩn** / **Đổi tỷ lệ…** (bắt buộc lý do; vượt mức công thức → không tự duyệt); (3) **Trừ hàng đã có** → **= Phải mua**; (4) **Nhà cung cấp** – thanh chia %, bảng NCC (giá, mức tối thiểu, tỷ lệ, số lượng, tiền), nút **✎ Đổi / chia nhà cung cấp**; (5) **Kết quả** – đề nghị / đơn mua đã có (duyệt, gửi NCC) hoặc dự kiến. Nút **Đặt ngay** khi còn phần phải mua.
 
-**Đổi / chia nhà cung cấp** (quyền Sửa Kế hoạch mua) – mở từ tên NCC ✎ ở Việc hôm nay hoặc bước Nhà cung cấp:
+**Đổi / chia nhà cung cấp** (quyền Sửa Kế hoạch mua) – mở từ ⋯ trên dòng của khối NCC hoặc bước Nhà cung cấp trong Cách tính:
 1. Danh sách **mọi NCC có giá còn hiệu lực trong Bảng giá NCC** cho nguyên liệu – kể cả NCC chưa được chia ("có giá, chưa chia"); mỗi dòng: giá, mức mua tối thiểu, nhãn ưu tiên, lý do nếu NCC không đạt (vd không giao kịp).
 2. Chọn nhanh **Chỉ NCC X** / **Chia đôi A / B** hoặc nhập % từng NCC. Hệ thống hiện số lượng + tiền từng NCC, cảnh báo **dưới mức tối thiểu** (vẫn cho lưu, ghi chú ở phần chia), tổng phải **100 %**.
 3. Chọn phạm vi:
@@ -125,7 +142,7 @@ Thẻ thứ 5: **Tiết kiệm nhờ thay thế** trong tháng. Ô "Đủ hàng"
 4. Nhập **lý do** (bắt buộc) → lưu. Số **phải mua** không đổi – chỉ đổi cách chia cho NCC.
 
 ### 4.2 Đề nghị mua – `scm-pr`
-**Form đề nghị mua (UI-6.18, D-99):** số `MH-YYMMDD-NNNN`, ngày lập, người đề nghị **hệ thống tự điền** (chỉ đọc), luôn tạo **Nháp**, không có ô trạng thái. Nhập **Ngày cần hàng***, Ghi chú / lý do, **bảng nguyên liệu** (gõ tên để thêm dòng; số lượng; ĐVT – chỉ đơn vị quy đổi được; ngày cần từng dòng – trống = ngày cần chung). Mỗi dòng hiện **tồn hiện tại**, **NCC gợi ý · giá** (theo quy tắc gợi ý NCC), cảnh báo dưới tồn tối thiểu / "Cần chọn NCC: lý do"; cuối bảng **Tổng giá trị ước tính**. Nút **Lưu nháp** / **Gửi duyệt luôn**; chặn 0 dòng, số ≤ 0; nguyên liệu trùng tự gộp. Trang chi tiết đề nghị Nháp có nút **Sửa dòng**. **Duyệt cấp cuối → hệ thống tự lập đơn mua** (thông báo "MH-… đã duyệt → hệ thống lập PO-… (NCC, tiền, tự duyệt)"; dòng không có NCC đủ điều kiện chờ ở Đơn mua hàng › Chọn nhà cung cấp).
+**Form đề nghị mua (UI-6.18, D-99):** số `MH-YYMMDD-NNNN`, ngày lập, người đề nghị **hệ thống tự điền** (chỉ đọc), luôn tạo **Nháp**, không có ô trạng thái. Nhập **Ngày cần hàng***, Ghi chú / lý do, **bảng nguyên liệu** (gõ tên để thêm dòng; số lượng; ĐVT – chỉ đơn vị quy đổi được; ngày cần từng dòng – trống = ngày cần chung). Mỗi dòng hiện **tồn hiện tại**, **NCC gợi ý · giá** (theo quy tắc gợi ý NCC), cảnh báo dưới tồn tối thiểu / "Cần chọn NCC: lý do"; cuối bảng **Tổng giá trị ước tính**. Nút **Lưu nháp** / **Gửi duyệt luôn**; chặn 0 dòng, số ≤ 0; nguyên liệu trùng tự gộp. Trang chi tiết đề nghị Nháp có nút **Sửa dòng**. **Duyệt cấp cuối → hệ thống tự lập đơn mua** (thông báo "MH-… đã duyệt → hệ thống lập PO-… (NCC, tiền, tự duyệt)"; dòng chưa lập được đơn hiện ở **Kế hoạch mua › khối NCC** nhãn *Đã duyệt – chờ lập đơn mua* → **Lập đơn mua**; dòng không có NCC có giá → ⋯ trên dòng để chọn NCC).
 
 Danh sách: Số đề nghị, Ngày, Ngày cần, Người đề nghị, Số dòng, Giá trị ước tính, Trạng thái. Bấm dòng → **trang chi tiết đề nghị mua** (mục 4.6).
 
@@ -138,7 +155,7 @@ Danh sách: Số đề nghị, Ngày, Ngày cần, Người đề nghị, Số d
 Đề nghị mua thường được **sinh từ MRP**. Tạo tay bằng **Tạo mới** tạo phần đầu phiếu, rồi mở phiếu (Nháp) → **Sửa dòng nguyên liệu**: thêm / sửa / xóa dòng (nguyên liệu, số lượng, đơn vị, ngày cần, ghi chú; mỗi nguyên liệu một dòng).
 
 ### 4.3 Đơn mua (PO) – `scm-po`
-**Khối việc mua hàng trên đầu màn (UI-6.18):** 4 thẻ (Dòng cần chọn NCC · Đơn chờ gửi · Đơn chờ duyệt · Giá trị đang chọn) + 2 tab: **Chọn nhà cung cấp** – dòng đề nghị đã duyệt chưa có đơn mua (nhóm theo nhóm nguyên liệu, nhãn lý do), mỗi dòng ≤ 3 thẻ NCC (giá / đơn vị, số ngày giao, % đúng hẹn, số sự cố 90 ngày, ghi chú tối thiểu / tăng giá, thành tiền; nhãn Gợi ý / Ưu tiên; NCC không đủ điều kiện mờ kèm lý do) – **bấm thẻ = chọn**, **Theo gợi ý cho tất cả**; cột phải **Đơn mua sẽ lập** gom theo NCC và báo trước kết quả (Tự duyệt → chờ gửi / Gửi Trưởng Mua duyệt / Chờ Giám đốc duyệt ≥ 50 tr) → **Lập đơn mua**. **Chờ gửi NCC** – đơn Đã duyệt chưa gửi, sắp theo **Ngày cần hàng** (cột Ngày cần hàng · NCC · Giá trị · **Kênh gửi** theo liên hệ NCC: Email / Zalo – điện thoại / Cần in · Nguồn · Duyệt); đơn đã qua ngày cần hàng gắn nhãn **Quá hạn** (đề nghị hủy) và **không** nằm trong **Gửi tất cả đơn còn hạn**; **Gửi** từng đơn có hộp xác nhận ghi kênh; thông báo sau khi gửi ghi kênh – hệ thống chưa tự gửi, tải **Phiếu đặt hàng** (Excel) để gửi NCC (FIX-E2E-1.6). Danh sách đơn mua như cũ ở dưới.
+**Gửi đơn cho NCC (KHM-1, D-166):** việc chọn NCC, gửi duyệt, gửi NCC và ghi NCC xác nhận làm ở **Kế hoạch mua › Gửi theo nhà cung cấp** (mục 4.1) – màn Đơn mua không còn khối "Chọn nhà cung cấp / Chờ gửi NCC" ở đầu màn. Nút **Gửi NCC** trên dòng đơn mua mở thẳng khối NCC của ngày giao đó (người không có quyền Kế hoạch mua → mở hộp tin soạn sẵn như cũ). Màn này dùng để **tra cứu**, xem chi tiết, nhận hàng, hủy đơn.
 
 Danh sách: Số PO, NCC, Đề nghị mua, Ngày đặt, Giao dự kiến, Giá trị, Trạng thái. Bấm dòng → **trang chi tiết đơn mua** (mục 4.6).
 
@@ -146,7 +163,9 @@ Danh sách: Số PO, NCC, Đề nghị mua, Ngày đặt, Giao dự kiến, Giá
 |---|---|---|
 | **In** | Mọi lúc | Tải Đơn đặt hàng NCC (có VAT theo cấu hình) |
 | **Gửi duyệt** | Nháp | PO < 50 triệu: duyệt mục "Phê duyệt › Đơn mua hàng"; PO ≥ 50 triệu: "Phê duyệt › Đơn mua hàng (Giám đốc)". PO dưới ngưỡng tự duyệt (nếu cấu hình) được duyệt ngay |
-| **Gửi NCC** | Đã duyệt | Chỉ **đánh dấu** đã gửi (hệ thống chưa tự gửi email / Zalo) → Đã gửi NCC. Gửi tệp in cho NCC bằng kênh thường dùng |
+| **Gửi NCC** (KD-1.6) | Đã duyệt | Mở hộp **Gửi đơn … cho NCC**: tin đặt hàng soạn sẵn (NCC, số đơn, ngày giao, từng dòng số lượng × đơn giá, tổng) + số Zalo / email của NCC (nút sao chép) + **Tải PDF** (bản in có QR). Chọn kênh (Zalo / Điện thoại / Email / Khác) → **Sao chép & ghi đã gửi**: tin vào bộ nhớ tạm để dán Zalo / email, hệ thống ghi **người, giờ, kênh** và chuyển **Đã gửi NCC**. Trình duyệt chặn sao chép → tin được bôi đen, nhấn Ctrl+C rồi bấm **Ghi đã gửi**. Không còn nút chỉ đổi trạng thái |
+| **Gửi lại NCC** | Đã gửi NCC / Nhận một phần | Cùng hộp trên – ghi thêm lần gửi (giờ, kênh), không đổi trạng thái |
+| **NCC đã xác nhận** | Đã gửi NCC | Khi NCC trả lời nhận đơn → ghi giờ + người ghi (bấm lại không ghi thêm). Đơn chưa xác nhận sát giờ giao → bot + thẻ việc "Gọi NCC xác nhận" |
 | **Nhận hàng** | Đã duyệt / Đã gửi NCC / Nhận một phần | Nhân viên kho lập phiếu nhập (xem `05_KHO.md` mục 4.1) |
 | **Đóng** | Nhận một phần / Đã nhận đủ | → Đóng (không nhận thêm) |
 | **Hủy** | Nháp / Đã duyệt / Đã gửi NCC | Bắt buộc lý do; PO đã có phiếu nhập không hủy được |
@@ -195,7 +214,7 @@ Danh mục chung. Lưu ý khi nhập nguyên liệu: kiểu bảo quản (Mát /
 
 ### 4.6 Trang chi tiết – đề nghị mua, đơn mua, nguyên liệu (UI-6)
 Bấm một dòng ở **Đề nghị mua**, **Đơn mua** hoặc **Nguyên liệu** → mở **trang chi tiết toàn màn** (đường dẫn riêng, gửi được cho người khác; Ctrl + bấm hoặc bấm chuột giữa → mở tab mới). **← Danh sách** quay lại đúng bộ lọc, trang và vị trí cuộn đang xem. Quyền xem trang = quyền xem màn danh sách. Nút trên phần đầu là **đúng các nút trên dòng** của danh sách và chỉ hiện khi trạng thái / quyền cho phép (nút phụ nằm trong ⋯).
-- **Đơn mua:** phần đầu số PO + trạng thái + nhãn "Giám đốc duyệt" (PO vượt ngưỡng), NCC, ngày đặt / giao dự kiến, đề nghị mua gốc (bấm để mở); **thanh tiến trình** Nháp → Chờ duyệt → Đã duyệt → Đã gửi NCC → Nhận một phần → Đã nhận đủ → Đóng (Hủy = đỏ). Nút **Nhận hàng**, **Gửi duyệt**, **Gửi NCC**, **Đóng PO**, **In đơn**; ⋯ **Hủy đơn mua**, **Mở màn Phê duyệt**. 4 thẻ: Giá trị gồm VAT (chưa VAT) · Đã nhận % (số dòng còn chờ) · Phiếu nhập · Bị loại QC. Tab: Tổng quan · Dòng hàng (đặt / đơn giá / VAT / đã nhận / chờ QC / còn lại) · **Phiếu nhập & QC** (mỗi phiếu: kho, phiếu QC, kết quả, nhận / đạt / loại – bấm số phiếu mở trang phiếu nhập) · Duyệt (khi đã gửi duyệt) · Chứng từ liên quan · Tài liệu · Lịch sử.
+- **Đơn mua:** phần đầu số PO + trạng thái + nhãn "Giám đốc duyệt" (PO vượt ngưỡng), NCC, ngày đặt / giao dự kiến, đề nghị mua gốc (bấm để mở); **thanh tiến trình** Nháp → Chờ duyệt → Đã duyệt → Đã gửi NCC → Nhận một phần → Đã nhận đủ → Đóng (Hủy = đỏ). Nút **Nhận hàng**, **Gửi duyệt**, **Gửi NCC** / **Gửi lại NCC** (hộp sao chép tin – KD-1.6), **NCC đã xác nhận**, **Đóng PO**, **In đơn**; mục Thông tin đơn có **Gửi NCC** (giờ · kênh · người) và **NCC xác nhận**; ⋯ **Hủy đơn mua**, **Mở màn Phê duyệt**. 4 thẻ: Giá trị gồm VAT (chưa VAT) · Đã nhận % (số dòng còn chờ) · Phiếu nhập · Bị loại QC. Tab: Tổng quan · Dòng hàng (đặt / đơn giá / VAT / đã nhận / chờ QC / còn lại) · **Phiếu nhập & QC** (mỗi phiếu: kho, phiếu QC, kết quả, nhận / đạt / loại – bấm số phiếu mở trang phiếu nhập) · Duyệt (khi đã gửi duyệt) · Chứng từ liên quan · Tài liệu · Lịch sử.
 - **Duyệt đề nghị mua (Phê duyệt › Đề nghị mua, FIX-E2E-1.6):** bảng dòng có **Nguyên liệu · Số lượng · Tồn hiện có · Nhà cung cấp · Đơn giá · Thành tiền · Ngày cần** (NCC + giá theo bảng giá NCC còn hiệu lực – ưu tiên NCC chính, rồi giá thấp nhất; chưa có giá thì ghi "Chưa có giá NCC") và **Thành tiền ước tính**; số tiền dạng 1.000.000.
 - **Đơn mua tay:** **Ngày giao dự kiến không được trước ngày đặt hàng** (thêm mới và sửa).
 - **Đề nghị mua:** tiến trình Nháp → Chờ duyệt → Đã duyệt → Đã lập PO (Từ chối / Hủy = đỏ); nút **Lập PO**, **Gửi duyệt**; ⋯ **Hủy**, **Mở màn Phê duyệt**. 4 thẻ: Số dòng · Giá trị ước tính · NCC gợi ý (số dòng chưa có giá) · PO đã lập. Tab: Tổng quan · Dòng đề nghị (NCC gợi ý, đơn giá, ước tính) · Đơn mua đã lập · Duyệt · Tài liệu · Lịch sử.

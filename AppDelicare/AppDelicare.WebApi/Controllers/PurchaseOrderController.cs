@@ -291,6 +291,78 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>KD-1.6 (D-165 l): tin đặt hàng soạn sẵn để sao chép gửi NCC (Zalo / email) + liên hệ NCC + trạng thái gửi / xác nhận.</summary>
+        [HttpGet("GetSendText")]
+        public async Task<IActionResult> GetSendText(Guid id)
+        {
+            try
+            {
+                return Ok(await _service.GetSendText(id));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetSendText: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>KD-1.6: "Sao chép &amp; ghi đã gửi" – kênh (ZALO / PHONE / EMAIL / OTHER), người, giờ; Đã duyệt → Đã gửi NCC. Quyền Sửa.</summary>
+        [HttpPost("MarkSent")]
+        public async Task<IActionResult> MarkSent([FromForm] AppDelicare.Model.Request.Custom.PurchaseOrderMarkSentRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.MarkSent(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " MarkSent: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>KD-1.7 s5: giảm số lượng dòng đơn mua đã gửi NCC (chưa nhận hàng), lý do bắt buộc, không duyệt. Quyền Sửa.</summary>
+        [HttpPost("DecreaseLine")]
+        public async Task<IActionResult> DecreaseLine([FromForm] AppDelicare.Model.Request.Custom.PurchaseOrderLineDecreaseRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.DecreaseLine(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " DecreaseLine: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>KD-1.6: ghi "NCC đã xác nhận" đơn đã gửi. Quyền Sửa.</summary>
+        [HttpPost("MarkSupplierConfirmed")]
+        public async Task<IActionResult> MarkSupplierConfirmed([FromForm] PurchaseActionRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.MarkSupplierConfirmed(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " MarkSupplierConfirmed: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>T15: hủy PO chưa có phiếu nhập (lý do bắt buộc).</summary>
         [HttpPost("Cancel")]
         public async Task<IActionResult> Cancel([FromForm] PurchaseCancelRequest request)

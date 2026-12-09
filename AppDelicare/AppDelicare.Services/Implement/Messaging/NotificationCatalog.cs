@@ -127,7 +127,7 @@ namespace AppDelicare.Services.Implement.Messaging
             new(AgentMonitorAlert, X, Urgent, "Agent lỗi ≥ Agent:AlertErrorCount lượt / Agent:AlertErrorWindowMinutes hoặc phản hồi chậm > Agent:AlertSlowSeconds – FIN-IT (quyền Thêm Nhật ký tích hợp), 1 lần / sự cố"),
             new(AgentAlert, D, Normal, "Trợ lý AI cảnh báo chủ động (nhận xét + phương án) – người phụ trách màn liên quan; mỗi sự kiện 1 tin"),
             new(PurchaseDueNoOrder, D, Normal, "Kế hoạch mua: nguyên liệu tới hạn / quá hạn đặt chưa có đơn mua sau lần chạy 14:00 – Mua hàng"),
-            new(PurchaseSendFailed, D, Normal, "Đơn mua chưa gửi được cho NCC (không kênh / lỗi) – Mua hàng gửi tay"),
+            new(PurchaseSendFailed, D, Normal, "Nhắc gửi đơn mua đã duyệt cho NCC (sao chép tin + ghi đã gửi)"),
             new(PurchaseSupplierUnconfirmed, D, Normal, "Đơn đã gửi sắp tới giờ giao chưa nhận hàng – Mua hàng gọi NCC xác nhận"),
             new(PurchaseSubstitution, D, Normal, "Ngày cần hàng có dùng nguyên liệu thay thế (vd vai 60 kg + mông 60 kg) – Bếp trưởng"),
             new(RouteReady, D, Normal, "Chuyến đủ hàng / sắp xuất bến mà chưa đủ thực đơn – điều phối"),

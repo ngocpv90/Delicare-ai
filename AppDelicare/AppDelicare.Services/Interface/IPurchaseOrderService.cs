@@ -45,5 +45,9 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AppDelicare.Model.Model.SupplierPickBoardModel>> GetSupplierPickBoard(AppDelicare.Model.Model.SupplierPickBoardRequest request);
         public Task<IResult<AppDelicare.Model.Model.PurchaseRequestConvertResultModel>> CreateFromPick(AppDelicare.Model.Request.Custom.PurchasePickCreateRequest request);
         public Task<IResult<int>> SendMany(AppDelicare.Model.Request.Custom.PurchaseOrderSendManyRequest request);
+        public Task<IResult<AppDelicare.Model.Model.PurchaseOrderSendTextModel>> GetSendText(Guid id);
+        public Task<IResult<PurchaseOrderDetailModel>> MarkSent(AppDelicare.Model.Request.Custom.PurchaseOrderMarkSentRequest request);
+        public Task<IResult<PurchaseOrderDetailModel>> MarkSupplierConfirmed(PurchaseActionRequest request);
+        public Task<IResult<PurchaseOrderDetailModel>> DecreaseLine(AppDelicare.Model.Request.Custom.PurchaseOrderLineDecreaseRequest request);
     }
 }

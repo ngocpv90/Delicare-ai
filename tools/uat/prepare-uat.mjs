@@ -10,6 +10,7 @@
 //   4. Chi nhánh: đếm đơn vị loại Chi nhánh – 0 / 1 → giao diện ẩn ô "Đơn vị làm việc" + ô "Chi nhánh phục vụ" (không tạo đơn vị).
 //   5. Dọn dữ liệu thử: khách đang hoạt động có tên không dấu kiểu thử ("Cong ty ABC", "Nguyen Van B"…) → Ngừng hoạt động (uat.sal-head).
 //   6. Kiểm NCC – nguyên liệu lệch ngành: NCC tên ngoài ngành thực phẩm (giáo dục, công nghệ, xây dựng…) đang bán nguyên liệu → chỉ liệt kê.
+//   7. Thời gian giao NCC mẫu (KD-1.7, D-166): dòng bảng giá NCC đang hoạt động CHƯA có số ngày giao → LeadTimeDays = 1 (đặt T−2) – uat.ops-scm. Đã có số → giữ.
 // Không in mật khẩu. Ghi chú / lý do mọi bản ghi tạo ra có [DEMO] (CLAUDE.md 3.1 mục 10).
 import fs from 'node:fs';
 import os from 'node:os';
@@ -188,6 +189,27 @@ console.log('== 6. Kiểm NCC – nguyên liệu lệch ngành (chỉ liệt kê
     for (const x of sm) { const a = bySup.get(x.supplierName) || []; a.push(x.ingredientName); bySup.set(x.supplierName, a); }
     if (!bySup.size) console.log('  · không có NCC lệch ngành');
     for (const [s, ings] of bySup) console.log(`  ! NCC "${s}" (tên ngoài ngành thực phẩm) đang bán: ${ings.slice(0, 8).join(', ')}${ings.length > 8 ? ` … (+${ings.length - 8})` : ''} – rà ở Mua hàng › Nhà cung cấp`);
+  }
+}
+
+// ---------------------------------------------------------------- 7. thời gian giao NCC mẫu (KD-1.7)
+console.log('== 7. Thời gian giao NCC mẫu (bảng giá chưa có số ngày giao → 1 ngày)');
+{
+  const SCM = await as('uat.ops-scm');
+  if (SCM) {
+    const rows = list(await SCM.get('/SupplierMaterial/GetAll', { PageSize: 5000, PageIndex: 1 })).filter(x => x.status !== 'Inactive' && (x.leadTimeDays === null || x.leadTimeDays === undefined));
+    if (!rows.length) same('mọi dòng bảng giá đã có số ngày giao');
+    else did(`đặt số ngày giao = 1 cho ${rows.length} dòng bảng giá NCC`);
+    let bad = 0;
+    for (const x of APPLY ? rows : []) {
+      const full = (await SCM.get('/SupplierMaterial/GetById', { id: x.id })).data;
+      if (!full) { bad++; continue; }
+      const form = Object.fromEntries(Object.entries(full).filter(([, v]) => v !== null && typeof v !== 'object').map(([k, v]) => [k[0].toUpperCase() + k.slice(1), v]));
+      form.LeadTimeDays = 1;
+      const r = await SCM.form('/SupplierMaterial/Update', form, 'PUT');
+      if (!ok(r)) { bad++; if (bad <= 3) fail(`số ngày giao ${x.supplierName} – ${x.ingredientName}`, r); }
+    }
+    if (bad > 3) fail(`số ngày giao: ${bad} dòng lỗi`);
   }
 }
 
