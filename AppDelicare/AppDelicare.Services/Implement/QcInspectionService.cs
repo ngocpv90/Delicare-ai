@@ -23,7 +23,7 @@ using AppDelicare.Services.Implement.Messaging;
 namespace AppDelicare.Services.Implement
 {
     public class QcInspectionService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
-        , IAuditChangeService auditChangeService, IGoodsReceiptService goodsReceiptService, IClock clock, IOptions<BusinessRulesOptions> rules, INotificationService notifications) : IQcInspectionService
+        , IAuditChangeService auditChangeService, IGoodsReceiptService goodsReceiptService, IClock clock, IOptions<BusinessRulesOptions> rules, INotificationService notifications, ICurrentActor currentActor) : IQcInspectionService
     {
         private readonly INotificationService _notifications = notifications; // BOT-1.7
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
@@ -32,6 +32,7 @@ namespace AppDelicare.Services.Implement
         private readonly IAuditChangeService _auditChangeService = auditChangeService;
         private readonly IGoodsReceiptService _goodsReceiptService = goodsReceiptService;
         private readonly IClock _clock = clock;
+        private readonly ICurrentActor _currentActor = currentActor;
         private readonly BusinessRulesOptions _rules = rules.Value;
 
         public async Task<IResults<QcInspectionViewModel>> GetAll(QcInspectionSearchRequest request)
@@ -319,9 +320,12 @@ namespace AppDelicare.Services.Implement
                     : IncomingQcResult.DatMotPhan;
                 inspection!.Result = overall;
                 inspection.InspectionDate = _clock.Now;
-                if (request.InspectorEmployeeId != null)
+                // FIX-E2E-1.3 (#23): không chọn người kiểm → nhân viên của tài khoản đang kết luận (sổ kiểm thực bước 1 phải có người kiểm)
+                Guid? inspector = request.InspectorEmployeeId is { } chosen && chosen != Guid.Empty ? chosen
+                    : inspection.InspectorEmployeeId ?? (_currentActor.Actor is { } who ? (await Identity.PersonLink.EmployeeOfUserAsync(db, who.UserId))?.Id : null);
+                if (inspector != null)
                 {
-                    inspection.InspectorEmployeeId = inspection.InspectorId = request.InspectorEmployeeId;
+                    inspection.InspectorEmployeeId = inspection.InspectorId = inspector;
                 }
                 inspection.Note = PurchasingRules.AppendNote(inspection.Note, request.Note);
                 _unitOfWork.QcInspectionRepository.Update(inspection);
@@ -354,7 +358,7 @@ namespace AppDelicare.Services.Implement
                 await _unitOfWork.QcInspectionRepository.CommitAsync(ConstantHelper.TypeSave.Update);
                 if (overall != IncomingQcResult.Dat)
                 {
-                    // BOT-1.7: QC_INCOMING_FAIL → thủ kho, mua hàng, QA đầu vào.
+                    // BOT-1.7: QC_INCOMING_FAIL → nhân viên kho, mua hàng, QA đầu vào.
                     await BusinessNotifier.ToMenusAsync(_notifications, _unitOfWork.DbContext, NotificationCatalog.QcIncomingFail, ["#/scm-gr", "#/scm-po", "#/qc-inspection"],
                         new { title = "Phiếu nhập " + receipt.ReceiptNumber, detail = overall == IncomingQcResult.KhongDat ? "QC không đạt – từ chối cả phiếu" : "QC đạt một phần", lines = new[] { inspection.Note } },
                         $"{NotificationCatalog.QcIncomingFail}:{receipt.Id:N}");

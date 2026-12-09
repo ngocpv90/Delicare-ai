@@ -21,6 +21,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Menu › Mục | screen-id | OPS-KIT | OPS-MNT |
 |---|---|---|---|
 | Việc của tôi › Việc của tôi | `hr-my` | X | X |
+| Phê duyệt › Công thức – cấp 1 | `wf-inbox?type=menu-recipe-l1` | Duyệt | — |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — |
 | Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | — |
@@ -29,16 +30,16 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X | — |
 | Bán lẻ › Đơn khách lẻ | `sal-retail-order` | X (IX) | — |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | — |
-| Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | — |
+| Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | S | — |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | — |
-| Kho › Sơ chế hôm nay | `scm-prep` | S (IX) | — |
-| Kho › Xuất kho sản xuất | `scm-issue` | X | — |
-| Kho › Tồn kho | `scm-inv-balance` | X | — |
+| Quản lý Kho › Sơ chế hôm nay | `scm-prep` | S (IX) | — |
+| Quản lý Kho › Xuất kho | `scm-issue` | X | — |
+| Quản lý Kho › Tồn kho | `scm-inv-balance` | X | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | — |
 | Sản xuất › Mẻ nấu | `prod-batch` | S | X |
 | Sản xuất › Hao hụt | `prod-waste` | S | — |
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ | `qc-checklist-result` | S | — |
-| Chất lượng & ATTP › Nhật ký nhiệt độ | `qc-temperature` | S | X |
+| Chất lượng & ATTP › Nhật ký nhiệt độ | `qc-temperature` | S | S |
 | Chất lượng & ATTP › Vệ sinh khay hộp | `qc-cleaning` | S | — |
 | Chất lượng & ATTP › Bộ kiểm tra ATTP | `qc-checklist` | X | — |
 | Đóng gói & Giao hàng › Chia suất & đóng gói | `log-packing-order` | S | — |
@@ -80,6 +81,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 Màn **Mẻ nấu** xem **một ngày** (◀ ngày ▶ hoặc chọn ngày) và **một ca** (4 thẻ ca: giờ xuất bếp, x/y mẻ xong, số mẻ trễ, thanh tiến độ – mặc định ca đang chạy). Công tắc **Dây chuyền / Bếp trưởng** (máy nhớ lựa chọn).
 - **Chế độ Dây chuyền** (bếp đứng máy): chọn dây chuyền (máy nhớ) → khối **ĐANG NẤU** (món, suất, giờ, đã lưu mẫu món trong ca chưa) với nút to **Xong mẻ** và **Ghi hao hụt**; chưa có mẻ đang nấu → nút to **Bắt đầu nấu** mẻ kế tiếp. Khối **Mẻ chờ QC – cần bổ sung** (lý do chưa tự Đạt + nút **Đã lưu mẫu**; QA có Đạt / Tạm giữ / Loại). Cột **Tiếp theo** (trễ tô đỏ) và **Đã xong trong ca**.
 - **Hộp Xong mẻ**: Nhiệt độ lõi* (bàn phím số to; báo Đạt / Dưới ngưỡng ngay – dưới ngưỡng phải nhập hành động khắc phục) · Số suất nấu được (mặc định kế hoạch, nút −/+) · **Lưu mẫu món này trong ca** (đã lưu ở mẻ trước → hiện giờ đã lưu; chưa → ô xác nhận **không tích sẵn**) · Hao hụt trong mẻ (Hư hỏng / Hao hụt sơ chế / Hỏng khi đóng gói + số suất). Nút **Xong mẻ** hoặc **Xong & bắt đầu <món kế tiếp> (giờ)** (cùng dây chuyền). Đủ điều kiện → "hệ thống tự Đạt QC"; thiếu → "Chờ QC: <thiếu gì>". Tất cả ghi trong 1 lần – lỗi thì không ghi gì.
+- **Món chuẩn bị (FIX-E2E-1.4 – PROPOSED):** món thuộc nhóm món gắn dây chuyền có mã trong `BusinessRules:PrepProductionLineCodes` (mặc định `DC-CHUAN-BI` – trái cây, sữa, đồ đóng gói…) **không bắt buộc đo nhiệt độ lõi và không lưu mẫu**: hộp Xong mẻ ghi "Món chuẩn bị", ô nhiệt độ không bắt buộc, không có ô lưu mẫu; tự Đạt QC / đóng gói / xuất chuyến không chặn vì thiếu lõi / mẫu. Cách bật: Quản trị tạo dây chuyền mã `DC-CHUAN-BI` và gắn vào nhóm món (vd "Trái cây – sữa"); nhóm con dùng dây chuyền của nhóm cha.
 - **Lưu mẫu theo món × ca**: mẻ đầu của món trong ca lưu mẫu, các mẻ sau dùng lại (tự Đạt và xuất chuyến đều tính theo món × ca). Ghi lưu mẫu lần nữa → báo "Món này trong ca đã lưu mẫu lúc …".
 - **Chế độ Bếp trưởng**: 4 chỉ số (Mẻ của ca · Đang nấu · Tự Đạt QC / cần QA xem · Trễ / cần xử lý); khối **Cần làm ngay** (đến giờ chưa bắt đầu – nút Bắt đầu / **Bắt đầu cả n mẻ**; quá giờ xong – Xong mẻ; chờ QC quá 20 phút – mở mẻ); tab **Theo giờ** (mỗi dây chuyền một dòng, mẻ là thanh theo giờ, màu theo trạng thái, viền đỏ = trễ, viền đứt = nấu thêm, vạch Bây giờ và Hạn xong nấu; bấm thanh mở trang mẻ); tab **Sản lượng & hao hụt ca** theo món (mẻ xong, kế hoạch, nấu được, đạt, loại QC, hao hụt khác, %).
 - Ngưỡng trễ trong cấu hình: `BatchLateStartMinutes` (10 phút), `BatchQcWaitWarnMinutes` (20 phút). Nút **Bảng sản xuất ngày** mở trang kế hoạch của ngày.
@@ -102,11 +104,11 @@ Màn **Mẻ nấu** xem **một ngày** (◀ ngày ▶ hoặc chọn ngày) và 
 - **Xem lô:** bấm một dòng để xem lô đã xuất: mã lô (bấm để mở trang lô), nhà cung cấp, ngày nhận, HSD, số lượng, phiếu xuất và kết quả quét tem (✓ Đúng lô / ⚠ Lệch FEFO kèm lý do / Chưa quét). Nguyên liệu chưa xuất thì hiện lô gợi ý theo hạn dùng sớm nhất.
 - **Xuất phần còn thiếu:** dùng được khi mẻ ở trạng thái Kế hoạch hoặc Đang nấu.
   - Hộp thoại liệt kê các nguyên liệu Thiếu / Chưa xuất, kèm số đề xuất mà bạn sửa được.
-  - Hệ thống tạo **mỗi kho 1 phiếu xuất nháp** và tự chọn lô theo hạn dùng. Phiếu **không tự ghi sổ**: thủ kho quét tem rồi ghi sổ.
+  - Hệ thống tạo **mỗi kho 1 phiếu xuất nháp** và tự chọn lô theo hạn dùng. Phiếu **không tự ghi sổ**: nhân viên kho quét tem rồi ghi sổ.
   - Nguyên liệu đã nằm trong một phiếu nháp thì không tạo trùng; khi đó dùng **Ghi sổ phiếu nháp**, nút này mở phiếu.
   - Cần quyền **Sửa** ở Mẻ nấu, hoặc quyền **Thêm** ở Xuất kho.
-- **In phiếu lĩnh:** in danh sách nguyên liệu (kho, cần, đã xuất, còn thiếu, lô) kèm chỗ ký của bếp và thủ kho.
-- **Cột phải:** liệt kê các phiếu xuất của mẻ (người ghi sổ, hoặc "chờ thủ kho"). Khối **Chi phí nguyên liệu** gồm: đã xuất = số xuất × đơn giá lô, theo suất, so với giá thành chuẩn, kèm lý do chênh. Mẻ chưa xuất thì hiện số **dự kiến**. Khối này chỉ hiện với người có quyền xem **Giá vốn**.
+- **In phiếu lĩnh:** in danh sách nguyên liệu (kho, cần, đã xuất, còn thiếu, lô) kèm chỗ ký của bếp và nhân viên kho.
+- **Cột phải:** liệt kê các phiếu xuất của mẻ (người ghi sổ, hoặc "chờ nhân viên kho"). Khối **Chi phí nguyên liệu** gồm: đã xuất = số xuất × đơn giá lô, theo suất, so với giá thành chuẩn, kèm lý do chênh. Mẻ chưa xuất thì hiện số **dự kiến**. Khối này chỉ hiện với người có quyền xem **Giá vốn**.
 - **Trên điện thoại:** mỗi nguyên liệu là một thẻ dọc; bấm thẻ để xem lô.
 
 ### 4.2 Chạy một mẻ
@@ -165,7 +167,7 @@ Xem `06_QC_ATTP.md` mục 4.3, 4.4, 4.6.
 | Cảnh báo: mẻ … chưa có phiếu xuất nguyên liệu đã ghi sổ | Báo kho xuất nguyên liệu |
 | Đang tải dữ liệu mẻ – thử lại sau giây lát | Bấm lại sau vài giây |
 | Thiếu quy đổi đơn vị … → … – khai báo ở Đơn vị tính | Danh mục **Đơn vị tính** → thêm quy đổi giữa đơn vị công thức và đơn vị kho của nguyên liệu |
-| …: đã có trong phiếu nháp PX-… – ghi sổ phiếu đó | Mở phiếu nháp (**Ghi sổ phiếu nháp**) – thủ kho quét tem, ghi sổ |
+| …: đã có trong phiếu nháp PX-… – ghi sổ phiếu đó | Mở phiếu nháp (**Ghi sổ phiếu nháp**) – nhân viên kho quét tem, ghi sổ |
 | Mẻ … đang … – không xuất thêm nguyên liệu | Mẻ đã qua Đang nấu (Chờ QC / Đạt / Hủy…) – chỉ xem |
 | …: chưa xác định kho xuất – chọn kho | Nguyên liệu không còn tồn ở kho nào – nhập kho / chuyển kho trước |
 
@@ -184,3 +186,9 @@ Phân hệ **🍳 Bếp** (bot Vận hành):
 - Khi đó **mẻ nấu bỏ công đoạn Sơ chế** – mẻ bắt đầu ở **Nấu** (trên web và bot, dòng công đoạn không còn "Sơ chế").
 - **Ngày đo đối chứng (SCB-1.4b):** màn Sơ chế hôm nay báo "Hôm nay đo đối chứng: … – sơ chế riêng NCC A / NCC B" → sơ chế riêng hàng từng NCC, cân riêng, nhập số sau từng dòng. Không làm được → bấm Nhập kho, nhập lý do bỏ qua.
 - Có thể **quét tem lô** hàng thô ngay tại khu sơ chế để đưa lô vào phiếu (ô quét đầu màn).
+
+## Công thức chế biến – bếp trưởng lập (FIX-E2E-1.7, D-163 i, j)
+
+- **Bếp trưởng** (nhóm OPS-KIT) **Tạo phiên bản mới**, thêm / sửa định lượng, **Gửi duyệt**; **COO duyệt** rồi **Áp dụng**. Người gửi không tự duyệt yêu cầu của mình. Kế hoạch sản xuất chỉ xem công thức.
+- **Tùy chọn giảm tải COO:** quản trị bật cấu hình `BusinessRules:ApprovalSteps:RECIPE_VERSION = ["menu-recipe-l1", "menu-recipe"]` → công thức duyệt 2 cấp: **Phê duyệt › Công thức – cấp 1** (bếp trưởng, người khác người lập) rồi COO. Không bật = 1 cấp COO như cũ.
+- **Bảo trì** (OPS-MNT) ghi được **Nhật ký nhiệt độ** (đo thiết bị, xem khu chưa đo); báo thiết bị hỏng ở **Vị trí làm việc** (đổi trạng thái).

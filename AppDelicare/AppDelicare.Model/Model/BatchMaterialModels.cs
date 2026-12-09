@@ -92,7 +92,7 @@ namespace AppDelicare.Model.Model
         public Guid? WarehouseId { get; set; }
         public string? WarehouseName { get; set; }
         public int LineCount { get; set; }
-        /// <summary>Người ghi sổ (Đã xuất) hoặc null = chờ thủ kho.</summary>
+        /// <summary>Người ghi sổ (Đã xuất) hoặc null = chờ nhân viên kho.</summary>
         public string? IssuedBy { get; set; }
         public DateTime At { get; set; }
     }

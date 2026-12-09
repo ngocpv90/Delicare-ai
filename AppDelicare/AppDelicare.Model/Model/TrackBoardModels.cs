@@ -18,6 +18,10 @@ namespace AppDelicare.Model.Model
         public string? ContactName { get; set; }
         public string? ContactPhone { get; set; }
         public string? DefaultPackagingType { get; set; }
+        /// <summary>FIX-E2E-1.4 (#28): ngưỡng nhiệt độ bàn giao (°C) – dưới ngưỡng form hiện ô Hành động khắc phục.</summary>
+        public decimal TempMinC { get; set; }
+        /// <summary>FIX-E2E-1.4 (#29): số khay / hộp gợi ý để lại = suất × định mức (PackagingUnitsPerMeal).</summary>
+        public decimal PackagingUnitsPerMeal { get; set; }
         public List<StopTrayModel> ListTray { get; set; } = [];
     }
 

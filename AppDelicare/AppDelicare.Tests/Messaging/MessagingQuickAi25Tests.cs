@@ -32,7 +32,7 @@ namespace AppDelicare.Tests.Messaging
         private static MessagingTestHost Host(Dictionary<string, string?>? settings = null)
         {
             var h = new MessagingTestHost(settings);
-            h.Api.Identity = new BotIdentityModel { Linked = true, CanUseBot = true, HasWebAccount = true, UserId = Guid.NewGuid(), FullName = "Thủ kho", Status = "Active", Menus = ["#/scm-inv-balance"] };
+            h.Api.Identity = new BotIdentityModel { Linked = true, CanUseBot = true, HasWebAccount = true, UserId = Guid.NewGuid(), FullName = "Nhân viên kho", Status = "Active", Menus = ["#/scm-inv-balance"] };
             h.Api.Token = new ApiResult<UserTokenModel> { ResponseCode = 200, Data = new UserTokenModel { Token = "jwt-user" } };
             h.Web.Routes["api/Agent/GetQuick"] = (_, _) => (200, null, null, JsonSerializer.Serialize(new object[]
             {

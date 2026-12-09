@@ -43,7 +43,7 @@ namespace AppDelicare.Tests.DetailPages
                 db.Warehouse.Add(new Warehouse { Id = wh, Code = "KHO-DP1", Name = "Kho DP1" });
                 db.UnitMeasure.Add(new UnitMeasure { Id = kg, Code = "KG-DP1", Name = "kg" });
                 db.Ingredient.Add(new Ingredient { Id = ing, Code = "NL-DP1", Name = "Thịt DP1", BaseUnitId = kg });
-                db.Employee.Add(new Employee { Id = emp, Code = "NV-DP1", FullName = "Thủ kho DP1" });
+                db.Employee.Add(new Employee { Id = emp, Code = "NV-DP1", FullName = "Nhân viên kho DP1" });
                 db.StockCount.AddRange(
                     new StockCount { Id = sc, CountNumber = "KK-DP1", WarehouseId = wh, CountDate = new DateTime(2026, 11, 20), Status = "Counting", ResponsibleEmployeeId = emp },
                     new StockCount { Id = empty, CountNumber = "KK-DP1-RONG", WarehouseId = wh, CountDate = new DateTime(2026, 11, 20), Status = "Draft" });
@@ -57,7 +57,7 @@ namespace AppDelicare.Tests.DetailPages
             o.GetProperty("detail").GetProperty("stockCount").GetProperty("countNumber").GetString().Should().Be("KK-DP1");
             o.GetProperty("lineCount").GetInt32().Should().Be(2);
             o.GetProperty("varianceLineCount").GetInt32().Should().Be(1);
-            o.GetProperty("responsibleName").GetString().Should().Be("Thủ kho DP1");
+            o.GetProperty("responsibleName").GetString().Should().Be("Nhân viên kho DP1");
             o.GetProperty("approvalRequestId").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null, "chưa gửi duyệt");
 
             var e = (await admin.GetResultAsync($"/api/StockCount/GetOverview?id={empty}")).Ok();

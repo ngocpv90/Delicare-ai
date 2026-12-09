@@ -1139,6 +1139,7 @@ namespace AppDelicare.Services.Implement
                 Order = order, StatusName = OrderStatus.Label(order.Status), CustomerName = customer, LocationName = location, ContractNumber = contract,
                 CutoffAt = CutoffOf(order.MealDate), IsAfterCutoff = afterCutoff, AllowedActions = actions,
                 PendingApprovalId = pending?.Id, PendingApprovalNo = pending?.RequestNo, PendingApprovalType = pending?.BusinessType,
+                CanDecide = await _approvalRequestService.CanDecideAsync(pending?.Id),
                 ForecastQuantity = forecast.Total, ForecastVariancePercent = forecast.Variance,
                 ForecastVarianceExceeded = forecast.Variance is { } v && Math.Abs(v) > _rules.ForecastVariancePctWarning,
                 ListLine = lines.OrderBy(l => MenuService.MealRank(l.MealType)).ThenBy(l => l.MenuOptionNo ?? 0).ThenBy(l => l.CreatedDate).Select(l => new OrderLineDetailModel

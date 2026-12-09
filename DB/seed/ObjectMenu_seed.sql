@@ -104,7 +104,7 @@ IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/scm-transfe
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/scm-adjustment' AND IsDeleted = 0)
     INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Phiếu điều chỉnh tồn', N'P4', N'#/scm-adjustment', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/04' AND IsDeleted = 0), 2, 422, 0, 0, @Now, @SeedBy, 0);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/scm-issue' AND IsDeleted = 0)
-    INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Xuất kho sản xuất', N'P4', N'#/scm-issue', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/04' AND IsDeleted = 0), 2, 423, 1, 0, @Now, @SeedBy, 0);
+    INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Xuất kho', N'P4', N'#/scm-issue', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/04' AND IsDeleted = 0), 2, 423, 1, 0, @Now, @SeedBy, 0);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/scm-issue-line' AND IsDeleted = 0)
     INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Chi tiết phiếu xuất', N'P4', N'#/scm-issue-line', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/04' AND IsDeleted = 0), 2, 424, 0, 0, @Now, @SeedBy, 0);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/scm-reservation' AND IsDeleted = 0)
@@ -318,6 +318,8 @@ IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/wf-inbox?ty
     INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Đề nghị mua hàng (cấp 2 – Giám đốc vận hành)', N'P4', N'#/wf-inbox?type=scm-pr-l2', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/approve' AND IsDeleted = 0), 2, 9918, 1, 0, @Now, @SeedBy, 0);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/wf-inbox?type=scm-stockcount-l2' AND IsDeleted = 0)
     INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Phiếu kiểm kê (cấp 2 – Kế toán)', N'P4', N'#/wf-inbox?type=scm-stockcount-l2', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/approve' AND IsDeleted = 0), 2, 9919, 1, 0, @Now, @SeedBy, 0);
+IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/wf-inbox?type=menu-recipe-l1' AND IsDeleted = 0)
+    INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Công thức – cấp 1 (bếp trưởng)', N'P4', N'#/wf-inbox?type=menu-recipe-l1', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/approve' AND IsDeleted = 0), 2, 9920, 1, 0, @Now, @SeedBy, 0);
 -- MENU-1: bỏ tiền tố "Duyệt – " ở tên mục nhóm Phê duyệt (giữ Id / MetaLink / quyền). Chạy lại không đổi gì.
 UPDATE [dbo].[ObjectMenu] SET Name = SUBSTRING(Name, 9, 500), ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink LIKE N'#/wf-inbox?type=%' AND Name LIKE N'Duyệt – %' AND IsDeleted = 0;
 -- MENU-2 (D-75): đổi tên 110 mục menu theo MetaLink – chỉ khi tên đang là tên cũ / "Duyệt – " + tên cũ (không ghi đè tên admin tự sửa); giữ Id / MetaLink / thứ tự / quyền.
@@ -447,6 +449,7 @@ UPDATE [dbo].[ObjectMenu] SET Name = N'Nghỉ & đổi ca', ModifiedDate = @Now,
 UPDATE [dbo].[ObjectMenu] SET Name = N'Nghỉ & đổi ca', ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink = N'#/wf-inbox?type=hr-leave' AND IsDeleted = 0 AND Name IN (N'Đơn xin nghỉ', N'Duyệt – Đơn xin nghỉ');
 UPDATE [dbo].[ObjectMenu] SET Name = N'Công ty & đơn vị', ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink = N'#/adm-orgunit' AND IsDeleted = 0 AND Name IN (N'Sơ đồ tổ chức', N'Duyệt – Sơ đồ tổ chức');
 UPDATE [dbo].[ObjectMenu] SET Name = N'Kế hoạch mua', ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink = N'#/scm-requirement' AND IsDeleted = 0 AND Name IN (N'Tính nhu cầu nguyên liệu', N'Duyệt – Tính nhu cầu nguyên liệu');
+UPDATE [dbo].[ObjectMenu] SET Name = N'Xuất kho', ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink = N'#/scm-issue' AND IsDeleted = 0 AND Name IN (N'Xuất kho sản xuất', N'Duyệt – Xuất kho sản xuất');
 -- MENU-2 / D-58: ẩn nhóm Database Architecture và 2 màn tra cứu cấu trúc DB; MENU-4 (D-75 e): ẩn bảng con, màn chưa làm, mục trùng (IsActive = 0, không xóa).
 UPDATE [dbo].[ObjectMenu] SET IsActive = 0, ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink IN (N'#/group/11', N'#/dbx-explorer', N'#/dbx-gap', N'#/crm-contract-meal', N'#/crm-order-line', N'#/menu-recipe-line', N'#/menu-menu-line', N'#/scm-pr-line', N'#/scm-po-line', N'#/scm-gr-line', N'#/scm-issue-line', N'#/scm-stockcount-line', N'#/prod-plan-line', N'#/qc-inspection-line', N'#/qc-checklist-item', N'#/log-stop', N'#/log-event', N'#/log-complaint-history', N'#/wf-step', N'#/wf-decision', N'#/wf-item', N'#/scm-transfer', N'#/scm-adjustment', N'#/adm-person', N'#/menu-assignment', N'#/crm-price-policy', N'#/menu-change-request', N'#/crm-location', N'#/scm-ingredient-cat', N'#/menu-dish-cat', N'#/scm-uom-conversion', N'#/prod-order', N'#/prod-output', N'#/prod-workstation', N'#/cost-standard', N'#/cost-actual', N'#/group/05b', N'#/kpi-monthly', N'#/scm-zone', N'#/scm-location', N'#/scm-lot', N'#/scm-inv-txn', N'#/scm-inv-policy', N'#/scm-reservation', N'#/scm-consumption-var', N'#/qc-cleaning-result', N'#/log-return-inspection', N'#/log-packing-result', N'#/log-delivery-order', N'#/log-loading', N'#/log-gps', N'#/log-pod', N'#/log-container-return', N'#/hr-swap', N'#/wf-inbox?type=hr-swap', N'#/adm-company', N'#/adm-permission', N'#/group/14') AND IsDeleted = 0 AND IsActive = 1;
 -- MENU-5 (D-79): 14 nhóm theo vai trò. Seed CHỈ THÊM nhóm / mục mới (đặt thẳng vào chỗ mới); chuyển nhóm / thứ tự / đổi tên / ẩn – mở CHỈ áp cho dòng do chính lần chạy
@@ -463,28 +466,29 @@ INSERT INTO @P VALUES
     (N'#/wf-inbox?type=crm-price-policy', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9903, N'', N'', 1),
     (N'#/wf-inbox?type=crm-order', 2, N'#/group/approve', 9901, 9999, N'Đơn đặt suất|Đơn đặt suất ăn', N'#/group/approve', 9904, N'Đơn đặt suất (sửa sau chốt)', N'', NULL),
     (N'#/wf-inbox?type=menu-recipe', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9905, N'', N'', NULL),
-    (N'#/wf-inbox?type=menu-menu', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9906, N'', N'', NULL),
-    (N'#/wf-inbox?type=menu-change-request', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9907, N'', N'', NULL),
-    (N'#/wf-inbox?type=scm-pr-l1', 2, N'#/group/approve', 9901, 9999, N'Đề nghị mua hàng (cấp 1 – Trưởng bộ phận Mua hàng)|Đề nghị mua hàng (cấp 1 - Trưởng bộ phận Mua hàng)', N'#/group/approve', 9908, N'Đề nghị mua – cấp 1', N'', NULL),
-    (N'#/wf-inbox?type=scm-pr-l2', 2, N'#/group/approve', 9901, 9999, N'Đề nghị mua hàng (cấp 2 – Giám đốc vận hành)|Đề nghị mua hàng (cấp 2 - Giám đốc vận hành)', N'#/group/approve', 9909, N'Đề nghị mua – cấp 2', N'', NULL),
-    (N'#/wf-inbox?type=scm-po', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9910, N'', N'', NULL),
-    (N'#/wf-inbox?type=scm-po-director', 2, N'#/group/approve', 9901, 9999, N'Đơn mua hàng (Giám đốc)', N'#/group/approve', 9911, N'Đơn mua hàng ≥ 50 triệu', N'', NULL),
-    (N'#/wf-inbox?type=scm-stockcount', 2, N'#/group/approve', 9901, 9999, N'Phiếu kiểm kê', N'#/group/approve', 9912, N'Phiếu kiểm kê – cấp 1', N'', NULL),
-    (N'#/wf-inbox?type=scm-stockcount-l2', 2, N'#/group/approve', 9901, 9999, N'Phiếu kiểm kê (cấp 2 – Kế toán)|Phiếu kiểm kê (cấp 2 - Kế toán)', N'#/group/approve', 9913, N'Phiếu kiểm kê – cấp 2', N'', NULL),
-    (N'#/wf-inbox?type=scm-adjustment', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9914, N'', N'', NULL),
-    (N'#/wf-inbox?type=prod-plan', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9915, N'', N'', NULL),
-    (N'#/wf-inbox?type=qc-inspection', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9916, N'', N'', 1),
-    (N'#/wf-inbox?type=prod-batch', 2, NULL, 0, -1, N'', N'#/group/approve', 9917, N'Mẻ nấu', N'P5', NULL),
-    (N'#/wf-inbox?type=scm-lot', 2, NULL, 0, -1, N'', N'#/group/approve', 9918, N'Giữ / thả lô', N'P4', NULL),
-    (N'#/wf-inbox?type=hr-leave', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9919, N'', N'', NULL),
-    (N'#/wf-inbox?type=hr-swap', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9920, N'', N'', 0),
-    (N'#/wf-inbox?type=scm-pr', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9921, N'', N'', 0),
-    (N'#/wf-inbox?type=adm-user', 2, NULL, 0, -1, N'', N'#/group/approve', 9922, N'Tài khoản', N'P0', NULL),
-    (N'#/wf-inbox?type=log-load-short', 2, NULL, 0, -1, N'', N'#/group/approve', 9923, N'Xếp xe chưa đủ hàng', N'P6', NULL),
-    (N'#/wf-inbox?type=crm-recon-reopen', 2, NULL, 0, -1, N'', N'#/group/approve', 9924, N'Mở lại đối soát', N'ACC', NULL),
-    (N'#/wf-inbox?type=acc-period-unlock', 2, NULL, 0, -1, N'', N'#/group/approve', 9925, N'Mở khóa kỳ', N'ACC', NULL),
-    (N'#/wf-inbox?type=ai-agent-cmd', 2, NULL, 0, -1, N'', N'#/group/approve', 9926, N'Lệnh của agent', N'AI', NULL),
-    (N'#/wf-inbox?type=kb-sop', 2, NULL, 0, -1, N'', N'#/group/approve', 9927, N'Duyệt SOP', N'AI', NULL),
+    (N'#/wf-inbox?type=menu-recipe-l1', 2, NULL, 0, -1, N'', N'#/group/approve', 9906, N'Công thức – cấp 1', N'FIX-E2E-1.7', NULL),
+    (N'#/wf-inbox?type=menu-menu', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9907, N'', N'', NULL),
+    (N'#/wf-inbox?type=menu-change-request', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9908, N'', N'', NULL),
+    (N'#/wf-inbox?type=scm-pr-l1', 2, N'#/group/approve', 9901, 9999, N'Đề nghị mua hàng (cấp 1 – Trưởng bộ phận Mua hàng)|Đề nghị mua hàng (cấp 1 - Trưởng bộ phận Mua hàng)', N'#/group/approve', 9909, N'Đề nghị mua – cấp 1', N'', NULL),
+    (N'#/wf-inbox?type=scm-pr-l2', 2, N'#/group/approve', 9901, 9999, N'Đề nghị mua hàng (cấp 2 – Giám đốc vận hành)|Đề nghị mua hàng (cấp 2 - Giám đốc vận hành)', N'#/group/approve', 9910, N'Đề nghị mua – cấp 2', N'', NULL),
+    (N'#/wf-inbox?type=scm-po', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9911, N'', N'', NULL),
+    (N'#/wf-inbox?type=scm-po-director', 2, N'#/group/approve', 9901, 9999, N'Đơn mua hàng (Giám đốc)', N'#/group/approve', 9912, N'Đơn mua hàng ≥ 50 triệu', N'', NULL),
+    (N'#/wf-inbox?type=scm-stockcount', 2, N'#/group/approve', 9901, 9999, N'Phiếu kiểm kê', N'#/group/approve', 9913, N'Phiếu kiểm kê – cấp 1', N'', NULL),
+    (N'#/wf-inbox?type=scm-stockcount-l2', 2, N'#/group/approve', 9901, 9999, N'Phiếu kiểm kê (cấp 2 – Kế toán)|Phiếu kiểm kê (cấp 2 - Kế toán)', N'#/group/approve', 9914, N'Phiếu kiểm kê – cấp 2', N'', NULL),
+    (N'#/wf-inbox?type=scm-adjustment', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9915, N'', N'', NULL),
+    (N'#/wf-inbox?type=prod-plan', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9916, N'', N'', NULL),
+    (N'#/wf-inbox?type=qc-inspection', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9917, N'', N'', 1),
+    (N'#/wf-inbox?type=prod-batch', 2, NULL, 0, -1, N'', N'#/group/approve', 9918, N'Mẻ nấu', N'P5', NULL),
+    (N'#/wf-inbox?type=scm-lot', 2, NULL, 0, -1, N'', N'#/group/approve', 9919, N'Giữ / thả lô', N'P4', NULL),
+    (N'#/wf-inbox?type=hr-leave', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9920, N'', N'', NULL),
+    (N'#/wf-inbox?type=hr-swap', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9921, N'', N'', 0),
+    (N'#/wf-inbox?type=scm-pr', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9922, N'', N'', 0),
+    (N'#/wf-inbox?type=adm-user', 2, NULL, 0, -1, N'', N'#/group/approve', 9923, N'Tài khoản', N'P0', NULL),
+    (N'#/wf-inbox?type=log-load-short', 2, NULL, 0, -1, N'', N'#/group/approve', 9924, N'Xếp xe chưa đủ hàng', N'P6', NULL),
+    (N'#/wf-inbox?type=crm-recon-reopen', 2, NULL, 0, -1, N'', N'#/group/approve', 9925, N'Mở lại đối soát', N'ACC', NULL),
+    (N'#/wf-inbox?type=acc-period-unlock', 2, NULL, 0, -1, N'', N'#/group/approve', 9926, N'Mở khóa kỳ', N'ACC', NULL),
+    (N'#/wf-inbox?type=ai-agent-cmd', 2, NULL, 0, -1, N'', N'#/group/approve', 9927, N'Lệnh của agent', N'AI', NULL),
+    (N'#/wf-inbox?type=kb-sop', 2, NULL, 0, -1, N'', N'#/group/approve', 9928, N'Duyệt SOP', N'AI', NULL),
     (N'#/group/01', 1, NULL, 100, 100, N'Tổng quan điều hành', NULL, 100, N'Điều hành', N'kpi', NULL),
     (N'#/dash-exec', 2, N'#/group/01', 101, 199, N'', N'#/group/01', 101, N'', N'', NULL),
     (N'#/kpi-daily', 2, N'#/group/09', 901, 999, N'', N'#/group/01', 102, N'', N'', NULL),
@@ -540,7 +544,7 @@ INSERT INTO @P VALUES
     (N'#/scm-supplier-material', 2, N'#/group/04', 401, 499, N'', N'#/group/04', 405, N'', N'', NULL),
     (N'#/scm-ingredient', 2, N'#/group/04', 401, 499, N'', N'#/group/04', 406, N'', N'', NULL),
     (N'#/scm-ingredient-cat', 2, N'#/group/04', 401, 499, N'', N'#/group/04', 407, N'', N'', 0),
-    (N'#/group/04b', 1, NULL, -1, -1, N'', NULL, 450, N'Kho', N'wh', NULL),
+    (N'#/group/04b', 1, NULL, -1, -1, N'Kho', NULL, 450, N'Quản lý Kho', N'wh', NULL),
     (N'#/scm-gr', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 451, N'', N'', NULL),
     (N'#/scm-prep', 2, NULL, 0, -1, N'', N'#/group/04b', 452, N'Sơ chế hôm nay', N'SCB', NULL),
     (N'#/scm-supplier-return', 2, NULL, 0, -1, N'', N'#/group/04b', 453, N'Trả hàng NCC', N'ACC', NULL),

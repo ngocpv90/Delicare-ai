@@ -493,16 +493,18 @@ namespace AppDelicare.Services.Implement
         public static async Task<List<string>> SafetyBlockersAsync(DatabaseContext db, ProductionBatch batch, BusinessRulesOptions rules, bool needOutput)
         {
             var blockers = new List<string>();
-            var core = await LastCoreAsync(db, batch.Id);
-            if (core == null)
+            // FIX-E2E-1.4 (#19): món "Chuẩn bị" không đo lõi, không lưu mẫu.
+            bool prep = await IsPrepDishAsync(db, rules, batch.DishId);
+            var core = prep ? null : await LastCoreAsync(db, batch.Id);
+            if (!prep && core == null)
             {
                 blockers.Add(ConstantHelper.Message.CoreTempMissing);
             }
-            else if (core.TemperatureC < rules.CoreTempMinC)
+            else if (core != null && core.TemperatureC < rules.CoreTempMinC)
             {
                 blockers.Add(string.Format(ConstantHelper.Message.CoreTempBelow, Num(core.TemperatureC), Num(rules.CoreTempMinC)));
             }
-            if (rules.ProductionRequireSampleBeforeRelease && !await OrderSampledAsync(db, batch.ProductionOrderId))
+            if (!prep && rules.ProductionRequireSampleBeforeRelease && !await OrderSampledAsync(db, batch.ProductionOrderId))
             {
                 blockers.Add(ConstantHelper.Message.SampleMissing);
             }
@@ -591,6 +593,44 @@ namespace AppDelicare.Services.Implement
             }).OrderBy(o => o.PlannedStartDate).ThenBy(o => o.DishName)];
         }
 
+        /// <summary>
+        /// FIX-E2E-1.4 (#19, D-163 c): món "Chuẩn bị" (trái cây, sữa, đồ đóng gói…) = nhóm món (hoặc nhóm cha) gắn dây chuyền có mã trong
+        /// <c>BusinessRules:PrepProductionLineCodes</c> (mã dây chuyền do người đặt – G2, ổn định giữa các môi trường). Không đo nhiệt độ lõi, không lưu mẫu.
+        /// Không thêm cột – dùng thuộc tính sẵn có DishCategory.ProductionLineId. PROPOSED – BA/PO CONFIRM.
+        /// </summary>
+        public static async Task<HashSet<Guid>> PrepDishesAsync(DatabaseContext db, BusinessRulesOptions rules, IEnumerable<Guid> dishIds)
+        {
+            var codes = (rules.PrepProductionLineCodes ?? []).Where(c => !string.IsNullOrWhiteSpace(c)).Select(c => c.Trim()).ToList();
+            var ids = dishIds.Distinct().ToList();
+            if (codes.Count == 0 || ids.Count == 0)
+            {
+                return [];
+            }
+            var lineIds = await db.ProductionLine.AsNoTracking().Where(l => !l.IsDeleted && codes.Contains(l.Code!)).Select(l => l.Id).ToListAsync();
+            if (lineIds.Count == 0)
+            {
+                return [];
+            }
+            var dishes = await db.Dish.AsNoTracking().Where(d => ids.Contains(d.Id)).Select(d => new { d.Id, Cat = d.DishCategoryId ?? d.CategoryId }).ToListAsync();
+            var cats = await db.DishCategory.AsNoTracking().Where(c => !c.IsDeleted).Select(c => new { c.Id, c.ParentId, c.ProductionLineId }).ToDictionaryAsync(c => c.Id);
+            bool Prep(Guid? cat)
+            {
+                for (int depth = 0; cat is { } id && depth < 5 && cats.TryGetValue(id, out var c); depth++)
+                {
+                    if (c.ProductionLineId is { } line)
+                    {
+                        return lineIds.Contains(line);
+                    }
+                    cat = c.ParentId;
+                }
+                return false;
+            }
+            return [.. dishes.Where(d => Prep(d.Cat)).Select(d => d.Id)];
+        }
+
+        public static async Task<bool> IsPrepDishAsync(DatabaseContext db, BusinessRulesOptions rules, Guid dishId)
+            => (await PrepDishesAsync(db, rules, [dishId])).Contains(dishId);
+
         /// <summary>Thông tin tóm tắt mẻ cho bảng điều độ: giờ kế hoạch / thực tế, nhiệt độ lõi gần nhất, lưu mẫu, đã xuất NL.</summary>
         public static async Task<List<ProductionBatchBriefModel>> BatchBriefsAsync(DatabaseContext db, List<ProductionBatch> batches, BusinessRulesOptions rules, DateTime? now = null)
         {
@@ -608,6 +648,7 @@ namespace AppDelicare.Services.Implement
                 .ToDictionary(g => g.Key, g => g.OrderByDescending(t => t.MeasuredAt).ThenByDescending(t => t.CreatedDate).First());
             // UI-6.25 (D-106): lưu mẫu theo món × ca (lệnh SX).
             var sampled = await OrderSamplesAsync(db, orderIds);
+            var prepDishes = await PrepDishesAsync(db, rules, dishIds);
             var issues = await db.MaterialIssue.AsNoTracking()
                 .Where(i => !i.IsDeleted && orderIds.Contains(i.ProductionOrderId) && i.Status == MaterialIssueStatus.Issued && i.Note != null)
                 .Select(i => new { i.ProductionOrderId, i.Note }).ToListAsync();
@@ -644,6 +685,7 @@ namespace AppDelicare.Services.Implement
                     CoreTemperatureOk = core == null ? null : core.TemperatureC >= rules.CoreTempMinC,
                     SampleRetained = sampled.ContainsKey(b.ProductionOrderId),
                     SampleRetainedAt = sampled.TryGetValue(b.ProductionOrderId, out var smp) ? smp.At : null,
+                    IsPrep = prepDishes.Contains(b.DishId),
                     MaterialIssued = issues.Any(i => i.ProductionOrderId == b.ProductionOrderId && i.Note!.Contains(number)),
                     IsExtra = order?.Note?.Contains("Nấu thêm " + number, StringComparison.Ordinal) == true,
                     WasteMeals = b.WasteQty,
@@ -752,7 +794,7 @@ namespace AppDelicare.Services.Implement
             }
             row += 2;
             ws.Range(row, 1, row, 4).Merge().Value = "Người lập phiếu";
-            ws.Range(row, 6, row, 9).Merge().Value = "Thủ kho";
+            ws.Range(row, 6, row, 9).Merge().Value = "Nhân viên kho";
             ws.Range(row, 11, row, 15).Merge().Value = "Bếp trưởng";
             ws.Range(row, 1, row, lastCol).Style.Font.SetBold().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
 

@@ -89,6 +89,7 @@ Chỉ xem (bỏ Thêm / Sửa tay – dữ liệu do nghiệp vụ ghi): **Sản
 - **4 thẻ:** Đang hoạt động (nhân viên · hệ thống) · **Chờ IT xử lý** (bấm mở tab) · **Nghỉ việc nhưng còn mở** (bấm → **Khóa ngay** tất cả) · **Không đăng nhập 60 ngày** (bấm lọc).
 - **Tab Tài khoản:** chip Tất cả · Nhân viên · Hệ thống; lọc trạng thái, nhóm quyền, đơn vị; tìm tên đăng nhập / họ tên / mã NV. Cột: Tên đăng nhập · **Người dùng** (họ tên, mã · chức vụ · đơn vị; "đã nghỉ việc" đỏ / "tạm nghỉ" cam; tài khoản hệ thống ghi rõ, kèm "quản trị") · **Nhóm quyền** · **Truy cập gần nhất** (+ số ngày khi lâu không đăng nhập) · Bot · **Trạng thái** (Hoạt động · Phải đổi mật khẩu · Đã khóa · Nghỉ việc – còn mở) · **Thao tác ▾**: Xem quyền hiệu lực · Đổi nhóm quyền · Đặt lại mật khẩu (quản trị) · **Đổi mật khẩu hộ** (quản trị, chỉ khi tài khoản đang dùng mật khẩu tạm còn hạn) · Lịch sử truy cập · Khóa / Mở khóa. **Không còn Sửa / Xóa** – tài khoản là dấu vết người thao tác, không dùng nữa thì **Khóa**. Chọn nhiều → **Thêm nhóm quyền · Bỏ nhóm quyền · Khóa** (tài khoản sẽ hết nhóm thì giữ nguyên và báo; không khóa chính mình / quản trị cuối cùng). Bấm dòng → **trang chi tiết tài khoản** toàn màn (UI-6.49): Tổng quan · Nhóm & quyền hiệu lực · Truy cập (30 lần gần nhất) · Bot · Lịch sử; nút Đổi nhóm quyền, Khóa / Mở khóa, Đặt lại mật khẩu (quản trị). Ctrl + bấm → tab mới.
 - **4.1a Đặt lại mật khẩu + Đổi mật khẩu hộ (ACC-PW-1, D-157 – 03/12/2026, chỉ tài khoản quản trị; không áp cho chính mình – đổi của mình dùng "Đổi mật khẩu" ở menu cá nhân):**
+  0. Người đăng nhập bằng mật khẩu tạm chỉ thấy hộp **Đổi mật khẩu** – chưa tải menu, danh mục, chuông cảnh báo (FIX-E2E-1.5); đổi xong trang tự tải lại.
   1. **Thao tác ▾ → Đặt lại mật khẩu** (dòng mô tả "Cấp mật khẩu tạm 24 giờ") → xác nhận. Hộp kết quả hiện **mật khẩu tạm một lần duy nhất** + **Sao chép**, giờ hết hạn (24 giờ); mật khẩu cũ không còn dùng được.
   2. Chọn một trong hai: **Đổi mật khẩu hộ ngay** (người dùng đang ở cạnh, không tự đổi được) hoặc **Gửi qua bot** (gửi riêng người đó; chưa liên kết bot thì nút mờ – đưa mật khẩu tạm trực tiếp).
   3. **Đổi mật khẩu hộ:** mật khẩu tạm vừa đặt lại **đã tự điền** (chỉ giữ trong hộp đang mở, đóng hộp là mất). Mở từ menu sau đó (dòng "Tài khoản đang dùng mật khẩu tạm") thì phải **nhập mật khẩu tạm**. Gõ **Mật khẩu mới** (nút Hiện / **Tạo ngẫu nhiên**) + **Nhập lại**; 3 điều kiện sáng xanh khi đạt: **từ 8 ký tự · khác tên đăng nhập · khác mật khẩu tạm**, hai ô phải khớp.
@@ -99,7 +100,7 @@ Chỉ xem (bỏ Thêm / Sửa tay – dữ liệu do nghiệp vụ ghi): **Sản
 - **Tab Chờ IT xử lý:** thẻ yêu cầu từ Nhân sự – **Tuyển mới** (cấp tài khoản) · **Đổi chức vụ** (nhóm mới / cũ) · **Quay lại làm** (mở lại); nhân viên, chức vụ, đơn vị, người gửi, ngày, nhóm gợi ý; chưa liên kết bot thì IT xem mật khẩu tạm 1 lần. Nút **Đổi nhóm & duyệt · Từ chối · Duyệt & tạo / Duyệt** – cùng quy trình với Phê duyệt › Tài khoản (người không có quyền duyệt chỉ xem).
 - **Tạo tài khoản (UI-6.55, D-150 – 03/12/2026)** – hộp gồm 3 phần:
   - **Nhân viên:** ô tìm theo tên / mã (tối đa 6 gợi ý, chỉ nhân viên **đang làm chưa có tài khoản**; ↑ ↓ Enter để chọn). Chọn xong thành thẻ gọn (tên · mã · chức vụ · đơn vị) có nút **Đổi**.
-  - **Tên đăng nhập:** hệ thống **gợi ý = tên + chữ đầu của họ và tên đệm**, bỏ dấu, đ → d, chữ thường (Phạm Văn Ngọc → `ngocpv`; Nguyễn Thị Thu Hà → `hantt`). Trùng bất kỳ tài khoản nào – **kể cả tài khoản đã khóa** – thì thêm số nhỏ nhất còn trống (`ngocpv1`, `ngocpv2`…).
+  - **Tên đăng nhập:** hệ thống **gợi ý = tên + chữ đầu của họ và tên đệm**, bỏ dấu, đ → d, chữ thường (Phạm Văn Ngọc → `ngocpv`; Nguyễn Thị Thu Hà → `hantt`). Trùng bất kỳ tài khoản nào – **kể cả tài khoản đã khóa** – thì thêm số nhỏ nhất còn trống (`ngocpv1`, `ngocpv2`…). Phần trong ngoặc vuông / tròn của họ tên (vd `[UAT-E2E]`, `(Kế toán)`) **không** dùng để sinh tên (FIX-E2E-1.6).
     - Sửa được. Hệ thống kiểm ngay: chỉ chữ thường không dấu, số, dấu `.` `_` `-`, dài 3–30 ký tự; không dùng tên dành riêng (admin, root, system, administrator, support); không dùng lại tên đã có.
     - Sai / trùng → báo đỏ kèm nút **Dùng gợi ý …**. Hai người lưu cùng lúc trùng tên → người sau nhận lỗi kèm gợi ý mới.
     - Tài khoản đã có (kể cả `uat.*`) **giữ nguyên tên**.
@@ -109,7 +110,7 @@ Chỉ xem (bỏ Thêm / Sửa tay – dữ liệu do nghiệp vụ ghi): **Sản
   - **Mật khẩu tạm** – một dòng: gửi qua bot nếu nhân viên đã liên kết; chưa liên kết thì hiện cho IT xem **một lần** (hạn 24 giờ, đổi ở lần đăng nhập đầu).
   - **Tài khoản hệ thống** – chỉ quản trị: tên đăng nhập (nên bắt đầu `svc-` / `bot-` / `api-`), mục đích bắt buộc, chỉ chọn nhóm khối **Hệ thống**. **Khách hàng** – giai đoạn sau.
 - **Nhóm hệ thống / nhóm cũ (D-150 e):** nhóm khối **Hệ thống** (agent AI, bot, tích hợp) chỉ quản trị gán, ở tab Tài khoản hệ thống hoặc **Đổi nhóm quyền**; máy chủ chặn cấp cho tài khoản nhân viên. Nhóm khối **Nhóm cũ** ("1"…"17", "123", "Administrator" cũ…) ẩn khỏi mọi bộ chọn – vẫn hiện ở màn Nhóm quyền để dọn.
-- **Bộ chọn nhóm theo khối** dùng chung cho: Tạo tài khoản · Đổi nhóm quyền · Thêm / Bỏ nhóm hàng loạt · **Đổi nhóm & duyệt** (tab Chờ IT xử lý – IT sửa được cả **tên đăng nhập** của yêu cầu cấp tài khoản trước khi duyệt).
+- **Bộ chọn nhóm theo khối** dùng chung cho: Tạo tài khoản · Đổi nhóm quyền · Thêm / Bỏ nhóm hàng loạt · **Đổi nhóm & duyệt** (tab Chờ IT xử lý – IT sửa được cả **tên đăng nhập** của yêu cầu cấp tài khoản trước khi duyệt). Ở **Phê duyệt › Tài khoản** (`wf-inbox`), mở thẻ yêu cầu cấp tài khoản → ô **Tên đăng nhập sẽ tạo** điền sẵn tên gợi ý, sửa trực tiếp, hệ thống báo ngay còn trống / đã dùng; bấm **Duyệt** là tạo theo tên trong ô (FIX-E2E-1.6).
 - Tài khoản cho nhân viên chỉ đi qua đường này hoặc Nhân viên › Đề nghị cấp tài khoản (IT duyệt) – không còn hộp tạo người dùng tự gõ tên / lấy từ nhân viên.
 
 ### 4.2 Khóa / mở khóa tài khoản – `adm-user`
@@ -123,12 +124,12 @@ Chỉ xem (bỏ Thêm / Sửa tay – dữ liệu do nghiệp vụ ghi): **Sản
 Bấm nút hình khiên (**Quyền hiệu lực của tài khoản**) trên dòng → bảng cây menu × 7 quyền (Truy cập, Thêm, Sửa, Xóa, In, Xuất, Nhập), cộng dồn mọi nhóm của tài khoản. Tài khoản quản trị: "có mọi quyền".
 
 ### 4.4 Nhóm quyền – `adm-usergroup` (UI-6.43 – gồm cả Phân quyền)
-Mỗi nhóm là một vai trò. Nhóm có **Tên** tiếng Việt (vd. "Thủ kho"), **Mã** (vd. `OPS-WH` – luồng duyệt, bot, nhóm gợi ý theo chức vụ tìm theo mã), **Khối** (Ban điều hành · Vận hành · Kinh doanh · Tài chính – Hỗ trợ · QA / ATTP) và **Mô tả**. 19 nhóm chuẩn: `docs/claude/ORG_STRUCTURE.md` §2; quyền chuẩn từng màn: `docs/claude/MENU5_MATRIX.md`.
+Mỗi nhóm là một vai trò. Nhóm có **Tên** tiếng Việt (vd. "Nhân viên kho"), **Mã** (vd. `OPS-WH` – luồng duyệt, bot, nhóm gợi ý theo chức vụ tìm theo mã), **Khối** (Ban điều hành · Vận hành · Kinh doanh · Tài chính – Hỗ trợ · QA / ATTP) và **Mô tả**. 19 nhóm chuẩn: `docs/claude/ORG_STRUCTURE.md` §2; quyền chuẩn từng màn: `docs/claude/MENU5_MATRIX.md`.
 - **Danh sách:** 4 chỉ số – Nhóm quyền (số khối) · Tài khoản có nhóm (bấm → Tài khoản; báo số tài khoản chưa có nhóm) · Nhóm chưa có tài khoản (bấm để lọc) · Đổi trong 7 ngày. Tìm theo tên / mã. Nhóm xếp theo khối; mỗi thẻ: tên, mã, mô tả, số tài khoản · màn hình · loại duyệt, sửa gần nhất. Bấm thẻ → trang nhóm.
 - **Tạo nhóm:** Tên (bắt buộc, không trùng) · Mã (bắt buộc, chữ hoa không dấu, không trùng) · Khối · Mô tả. Nhóm mới chưa có quyền nào.
 - **Sửa:** đổi tên / khối / mô tả thoải mái. **Mã bị khóa** khi đang dùng ở bước duyệt hoặc cấu hình (nhóm gợi ý chức vụ, nhóm nhận cảnh báo duyệt quá hạn).
 - **Ngừng dùng:** chỉ khi nhóm không còn tài khoản và không là người duyệt / trong cấu hình (báo rõ lý do). Không xóa cứng.
-- **Việc cần làm sau MENU-5 (D-79):** chuyển người sang nhóm mới – Trưởng kinh doanh → **Trưởng kinh doanh** (SAL-HEAD), Trưởng mua hàng & kho → **Trưởng mua hàng & kho** (OPS-SCM-HEAD), thủ kho → **Thủ kho** (OPS-WH) – ở tab **Tài khoản** của trang nhóm hoặc màn Tài khoản.
+- **Việc cần làm sau MENU-5 (D-79):** chuyển người sang nhóm mới – Trưởng kinh doanh → **Trưởng kinh doanh** (SAL-HEAD), Trưởng mua hàng & kho → **Trưởng mua hàng & kho** (OPS-SCM-HEAD), nhân viên kho → **Nhân viên kho** (OPS-WH) – ở tab **Tài khoản** của trang nhóm hoặc màn Tài khoản.
 
 ### 4.5 Trang nhóm – Phân quyền, Tài khoản, Xem trước menu, So sánh, Lịch sử
 Mục menu "Phân quyền" đã bỏ (link cũ `#/adm-permission` mở trang Nhóm quyền). Sửa quyền cần quyền **Sửa** màn Nhóm quyền.
@@ -239,7 +240,7 @@ Các trường dưới đây **chỉ chọn trong danh sách**, không gõ chữ
 | Danh mục | Dùng ở | Giá trị |
 |---|---|---|
 | Loại suất | Hợp đồng, dự báo, thực đơn, đơn đặt suất, chính sách giá | Sáng · Trưa · Tối · Đêm |
-| Loại kho | Kho | Nguyên liệu · Thành phẩm · Bao bì · Kho lạnh · Kho bếp |
+| Loại kho | Kho | Nguyên liệu · Thành phẩm · Bao bì · Kho lạnh · Kho bảo quản |
 | Kiểu bảo quản | Nguyên liệu | Nhiệt độ thường · Mát · Đông lạnh · Khô |
 | Loại nhà cung cấp | Nhà cung cấp | Thịt · Rau củ · Hàng khô · Bao bì · Khác |
 | Loại khay / hộp | Kết quả đóng gói, thu hồi khay, sổ bao bì | Khay inox · Hộp giữ nhiệt · Thùng giữ nhiệt |

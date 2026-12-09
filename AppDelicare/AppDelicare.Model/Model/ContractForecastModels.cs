@@ -16,6 +16,8 @@ namespace AppDelicare.Model.Model
         public List<string> AllowedActions { get; set; } = [];
         public Guid? PendingApprovalId { get; set; }
         public string? PendingApprovalNo { get; set; }
+        /// <summary>FIX-E2E-1.5: người xem Duyệt / Từ chối được yêu cầu đang chờ (ẩn nút khi false).</summary>
+        public bool CanDecide { get; set; }
         /// <summary>Số đơn chưa giao (Nháp … Đang SX) của hợp đồng – dùng cảnh báo trước khi chấm dứt.</summary>
         public int OpenOrderCount { get; set; }
         public List<string> ListWarning { get; set; } = [];

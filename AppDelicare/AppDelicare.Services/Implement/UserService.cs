@@ -298,7 +298,7 @@ namespace AppDelicare.Services.Implement
         /// <summary>Cách sinh cũ: "Phạm Văn Ngọc" → "ngocpv" (tên + chữ cái đầu của họ / đệm), nay bỏ dấu cả chữ cái đầu (Đ → d) và bỏ ký tự lạ.</summary>
         private static string GenerateUserNameBase(string? fullName)
         {
-            var words = CommonHelper.RemoveSign4VietnameseString(fullName ?? string.Empty)
+            var words = CommonHelper.RemoveSign4VietnameseString(Identity.UserNameRules.StripBrackets(fullName))
                 .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
                 .Select(w => new string([.. w.ToLowerInvariant().Where(c => c is >= 'a' and <= 'z' or >= '0' and <= '9')]))
                 .Where(w => w.Length != 0).ToList();

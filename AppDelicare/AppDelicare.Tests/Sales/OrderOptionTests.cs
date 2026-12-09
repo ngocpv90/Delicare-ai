@@ -179,6 +179,29 @@ namespace AppDelicare.Tests.Sales
         }
 
         [Fact]
+        public async Task Week_confirm_with_zero_portions_requires_reason_and_logs_location_history()
+        {
+            // FIX-E2E-1.4 (#51): "Xác nhận điểm này" khi cả tuần 0 suất – trước đây báo "tạo 0 đơn" im lặng.
+            var monday = new DateTime(2027, 2, 1);
+            var s = await SeedAsync("OPT-ZERO", monday);
+            using var c = _factory.CreateAuthorizedClient();
+            var cells = Enumerable.Range(0, 7).Select(i => (object)new { mealDate = monday.AddDays(i), contractMealId = s.MealTrua, menuOptionNo = 1, quantity = 0 }).ToList();
+            var noReason = await PostJson(c, "/api/Order/SaveWeek", new { customerId = s.Customer, deliveryLocationId = s.LocB, weekStart = monday, confirm = true, listCell = cells });
+            noReason.Code.Should().Be(400);
+            noReason.Message.Should().Contain("chọn lý do");
+            (await PostJson(c, "/api/Order/SaveWeek", new { customerId = s.Customer, deliveryLocationId = s.LocB, weekStart = monday, confirm = true, zeroReasonCode = "XYZ", listCell = cells }))
+                .Code.Should().Be(400, "mã ngoài danh mục");
+            var ok = await PostJson(c, "/api/Order/SaveWeek", new { customerId = s.Customer, deliveryLocationId = s.LocB, weekStart = monday, confirm = true, zeroReasonCode = "HOLIDAY", listCell = cells });
+            ok.Code.Should().Be(200, ok.Message);
+            ok.Message.Should().Contain("0 suất").And.Contain("Nghỉ lễ");
+            var log = await _factory.QueryAsync(db => db.AuditChange.AsNoTracking().Where(a => a.IdChange == s.LocB && a.Action == "WEEK_ZERO").ToListAsync());
+            log.Should().ContainSingle().Which.Changes.Should().Contain("Nghỉ lễ / Tết");
+            (await _factory.QueryAsync(db => db.Order.CountAsync(o => o.DeliveryLocationId == s.LocB && o.MealDate >= monday))).Should().Be(0);
+            // Lưu nháp 0 suất không hỏi lý do.
+            (await PostJson(c, "/api/Order/SaveWeek", new { customerId = s.Customer, deliveryLocationId = s.LocB, weekStart = monday, confirm = false, listCell = cells })).Code.Should().Be(200);
+        }
+
+        [Fact]
         public async Task Week_save_confirm_creates_seven_orders_and_production_demand_follows_options_then_copy_and_slip_round_trip()
         {
             var monday = new DateTime(2026, 12, 21);

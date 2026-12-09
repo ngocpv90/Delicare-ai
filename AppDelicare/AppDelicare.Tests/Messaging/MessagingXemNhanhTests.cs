@@ -26,7 +26,7 @@ namespace AppDelicare.Tests.Messaging
         private static MessagingTestHost Host(bool admin = false, params string[] menus)
         {
             var h = new MessagingTestHost();
-            h.Api.Identity = new BotIdentityModel { Linked = true, CanUseBot = true, HasWebAccount = true, IsAdmin = admin, UserId = Guid.NewGuid(), FullName = "Thủ kho", Status = "Active", Menus = [.. menus] };
+            h.Api.Identity = new BotIdentityModel { Linked = true, CanUseBot = true, HasWebAccount = true, IsAdmin = admin, UserId = Guid.NewGuid(), FullName = "Nhân viên kho", Status = "Active", Menus = [.. menus] };
             h.Api.Token = new ApiResult<UserTokenModel> { ResponseCode = 200, Data = new UserTokenModel { Token = "jwt-kho" } };
             return h;
         }

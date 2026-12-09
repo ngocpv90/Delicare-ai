@@ -491,6 +491,10 @@ namespace AppDelicare.Services.Implement
                     .Where(h => ScreensOf(h).Any(screen => _permissionService.IsAllowed(perms, screen, PermissionAction.Approve)))
                     .ToList();
                 var types = handlers.Select(h => h.BusinessType).ToList();
+                foreach (var aud in handlers.OfType<IApprovalAudience>())
+                {
+                    await aud.ExpireAsync();
+                }
                 var rows = await _unitOfWork.ApprovalRequestRepository.GetAll().AsNoTracking()
                     .Where(a => !a.IsDeleted && OpenStatuses.Contains(a.RequestStatus) && a.BusinessType != null && types.Contains(a.BusinessType))
                     .OrderBy(a => a.RequestedAt).ToListAsync();
@@ -513,7 +517,8 @@ namespace AppDelicare.Services.Implement
                     if ((!string.IsNullOrEmpty(type) && !screen.Equals(type, StringComparison.OrdinalIgnoreCase))
                         || !_permissionService.IsAllowed(perms, screen, PermissionAction.Approve)
                         || IsSelfBlocked(r, me, perms)
-                        || (_rules.ApprovalRequireDistinctApprovers && !perms.IsAdmin && steps.Any(s => s.StepNo != stepNo && s.ApproverUserId == me)))
+                        || (_rules.ApprovalRequireDistinctApprovers && !perms.IsAdmin && steps.Any(s => s.StepNo != stepNo && s.ApproverUserId == me))
+                        || (h is IApprovalAudience aud && r.BusinessId is { } audId && !await aud.IsForAsync(audId, perms)))
                     {
                         continue;
                     }
@@ -599,6 +604,7 @@ namespace AppDelicare.Services.Implement
                         {
                             message = (message ?? ConstantHelper.Message.SaveSuccess) + " – " + string.Join("; ", sup.ListReason);
                         }
+                        await NotifyDispatchAfterCutoffAsync(done);
                     }
                 }
                 return Result<bool>.Success(true, message ?? ConstantHelper.Message.SaveSuccess);
@@ -1073,7 +1079,8 @@ namespace AppDelicare.Services.Implement
                 string? screen = handler == null ? null : screens.GetValueOrDefault(open ? currentNo : stepCount);
                 bool canApproveCurrent = open && screen != null && _permissionService.IsAllowed(perms, screen, PermissionAction.Approve)
                     && !IsSelfBlocked(approval, actor, perms)
-                    && !(_rules.ApprovalRequireDistinctApprovers && !perms.IsAdmin && steps.Any(s => s.StepNo != currentNo && s.ApproverUserId == actor));
+                    && !(_rules.ApprovalRequireDistinctApprovers && !perms.IsAdmin && steps.Any(s => s.StepNo != currentNo && s.ApproverUserId == actor))
+                    && !(handler is IApprovalAudience aud && approval.BusinessId is { } audId && !await aud.IsForAsync(audId, perms));
                 bool canApproveAny = screens.Values.Any(s => _permissionService.IsAllowed(perms, s, PermissionAction.Approve));
                 // Xem được: người gửi, người có quyền Duyệt một cấp của yêu cầu, admin, hoặc người có quyền Xem hộp duyệt chung #/wf-inbox
                 // (MENU-5.1 / D-79: quyền Xem #/wf-inbox nay chỉ CEO / CEO-PMO / COO / FIN-IT – dữ liệu UserRole, không gán theo tên nhóm trong code).

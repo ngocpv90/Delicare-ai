@@ -67,6 +67,12 @@ const GROUPS = [
           </div>
         }
 
+        @if (claimable().length) {
+          <div class="pt-card pt-claim">
+            <p><i class="material-icons">playlist_add</i> Có {{ claimable().length }} đơn đặt bằng số điện thoại {{ account.profile()?.phoneNumber }} trước khi có tài khoản: <b>{{ claimable().join(", ") }}</b>.</p>
+            <button type="button" class="pt-btn" [disabled]="claiming()" (click)="claimAll()"><i class="material-icons">add</i>Thêm vào Đơn của tôi</button>
+          </div>
+        }
         <details class="pt-card pt-claim">
           <summary><i class="material-icons">playlist_add</i>Đơn đặt trước khi có tài khoản? Thêm vào Đơn của tôi</summary>
           <p class="pt-muted">Nhập số đơn (BL-…) đã đặt bằng số điện thoại {{ account.profile()?.phoneNumber }}.</p>
@@ -93,6 +99,7 @@ export class PortalMyOrdersComponent implements OnInit {
   public readonly claiming = signal(false);
   public readonly claimMsg = signal('');
   public readonly claimOk = signal(false);
+  public readonly claimable = signal<string[]>([]);
 
   public ngOnInit(): void {
     if (!this.account.loggedIn()) {
@@ -130,6 +137,29 @@ export class PortalMyOrdersComponent implements OnInit {
     });
   }
 
+  /** FIX-E2E-1.6 #70: thêm lần lượt các đơn cùng SĐT đã xác minh (máy chủ kiểm lại SĐT + chưa gắn tài khoản khác). */
+  public claimAll(): void {
+    const list = [...this.claimable()];
+    if (!list.length) return;
+    this.claiming.set(true);
+    let ok = 0;
+    const next = (i: number): void => {
+      if (i >= list.length) {
+        this.claiming.set(false);
+        this.claimOk.set(ok > 0);
+        this.claimMsg.set(ok > 0 ? "Đã thêm " + ok + " đơn vào Đơn của tôi." : "Chưa thêm được đơn nào.");
+        this.load();
+        return;
+      }
+      this.account.claim(list[i]).subscribe((r) => {
+        if (r.ok) ok++;
+        else if (r.expired) { this.claiming.set(false); this.toLogin(); return; }
+        next(i + 1);
+      });
+    };
+    next(0);
+  }
+
   private load(): void {
     this.loading.set(true);
     this.error.set('');
@@ -138,6 +168,7 @@ export class PortalMyOrdersComponent implements OnInit {
       if (r.ok) {
         this.items.set(r.data.listItem);
         this.counts.set(r.data.groupCounts);
+        this.claimable.set(r.data.listClaimable || []);
       } else if (r.expired) this.toLogin();
       else this.error.set(r.message);
     });

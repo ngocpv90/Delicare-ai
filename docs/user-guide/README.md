@@ -15,7 +15,7 @@ Bộ hướng dẫn cho người dùng cuối, viết theo **code hiện tại**
 | `02_KINH_DOANH.md` | Kinh doanh, hợp đồng, đơn hàng | SAL-SALES – Kinh doanh, SAL-CON – Hợp đồng & đơn hàng |
 | `03_KE_HOACH.md` | Kế hoạch: món, công thức, thực đơn, kế hoạch SX, giá thành | OPS-PLAN – Kế hoạch vận hành |
 | `04_MUA_HANG.md` | Mua hàng: MRP, đề nghị mua, đơn mua, NCC | OPS-SCM – Mua hàng |
-| `05_KHO.md` | Kho: nhận hàng, tồn, lô, xuất, kiểm kê | OPS-WH – Thủ kho, OPS-SCM-HEAD – Trưởng mua hàng & kho (duyệt) |
+| `05_KHO.md` | Kho: nhận hàng, tồn, lô, xuất, kiểm kê | OPS-WH – Nhân viên kho, OPS-SCM-HEAD – Trưởng mua hàng & kho (duyệt) |
 | `06_QC_ATTP.md` | QC / ATTP: QC đầu vào, checklist, nhiệt độ, QC mẻ, vệ sinh khay | QA – QA / ATTP, OPS-KIT – Bếp (QA bếp) |
 | `07_BEP_SAN_XUAT.md` | Bếp / sản xuất: mẻ nấu, lệnh SX, hao hụt | OPS-KIT – Bếp |
 | `08_DONG_GOI.md` | Chia suất / đóng gói | OPS-KIT – Bếp (tổ đóng gói), OPS-LOG – Điều phối giao hàng |

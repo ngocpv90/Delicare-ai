@@ -539,7 +539,7 @@ namespace AppDelicare.Services.Implement
                         await BusinessNotifier.SafeEnqueueAsync(_notifications, new NotificationRequest
                         {
                             Template = NotificationCatalog.ManualText, UserIds = [.. users], BotCode = MessagingCode.BotVanHanh,
-                            Data = new { text = $"⚠️ {failed.Count} phiếu xuất bao bì chưa tự ghi sổ được: " + string.Join("; ", failed.Take(5)) + "\nMở Kho › Xuất kho sản xuất để xử lý." },
+                            Data = new { text = $"⚠️ {failed.Count} phiếu xuất bao bì chưa tự ghi sổ được: " + string.Join("; ", failed.Take(5)) + "\nMở Kho › Xuất kho để xử lý." },
                             IdempotencyKey = $"PACKAGING_POST_FAIL:{now:yyyyMMddHH}",
                         });
                     }

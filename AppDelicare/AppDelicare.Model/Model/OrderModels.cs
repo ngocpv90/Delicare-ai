@@ -79,6 +79,8 @@ namespace AppDelicare.Model.Model
         public List<string> AllowedActions { get; set; } = [];
         public Guid? PendingApprovalId { get; set; }
         public string? PendingApprovalNo { get; set; }
+        /// <summary>FIX-E2E-1.5: người xem Duyệt / Từ chối được yêu cầu đang chờ.</summary>
+        public bool CanDecide { get; set; }
         /// <summary>Kết quả UpdateLines: true = đã gửi duyệt lệch suất (chưa ghi số mới).</summary>
         public bool ApprovalRequested { get; set; }
         public decimal? MaxDeviationPercent { get; set; }

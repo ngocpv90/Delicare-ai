@@ -83,7 +83,7 @@
   UTIL.hasIcon = n => !!(n && Object.prototype.hasOwnProperty.call(P, n)); // UI-6.53.2: biểu tượng chọn ở Cấu hình menu phải có trong bộ biểu tượng
   UTIL.icon = (n, cls) => `<svg class="i ${cls || ''}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || P.clipboard}</svg>`;
   // MENU-5 (D-79): 14 nhóm theo vai trò – Việc của tôi, Phê duyệt, Mua hàng, Kho, Sản xuất, Giá thành, Nhật ký & Tích hợp (tên cũ giữ để DB chưa chạy script vẫn có biểu tượng).
-  UTIL.GROUP_ICON = { 'Việc của tôi': 'user', 'Phê duyệt': 'approve', 'Mua hàng': 'down', 'Kho': 'warehouse', 'Sản xuất': 'factory', 'Giá thành': 'calc', 'Nhật ký & Tích hợp': 'history', 'Điều hành': 'home', 'Kinh doanh': 'building', 'Kế toán': 'calc', 'Thực đơn & Món ăn': 'utensils', 'Mua hàng & Kho': 'warehouse', 'Sản xuất & Giá thành': 'factory', 'Chất lượng & ATTP': 'shield', 'Đóng gói & Giao hàng': 'truck', 'Nhân sự': 'users', 'Tích hợp & Chỉ số': 'bot', 'Quản trị hệ thống': 'settings', 'Danh mục hệ thống': 'layers', 'Tài liệu & Tri thức': 'file', 'Database Architecture': 'database' };
+  UTIL.GROUP_ICON = { 'Việc của tôi': 'user', 'Phê duyệt': 'approve', 'Mua hàng': 'down', 'Quản lý Kho': 'warehouse', 'Kho': 'warehouse', 'Sản xuất': 'factory', 'Giá thành': 'calc', 'Nhật ký & Tích hợp': 'history', 'Điều hành': 'home', 'Kinh doanh': 'building', 'Kế toán': 'calc', 'Thực đơn & Món ăn': 'utensils', 'Mua hàng & Kho': 'warehouse', 'Sản xuất & Giá thành': 'factory', 'Chất lượng & ATTP': 'shield', 'Đóng gói & Giao hàng': 'truck', 'Nhân sự': 'users', 'Tích hợp & Chỉ số': 'bot', 'Quản trị hệ thống': 'settings', 'Danh mục hệ thống': 'layers', 'Tài liệu & Tri thức': 'file', 'Database Architecture': 'database' };
   // Icon riêng cho từng mục menu con (khác icon của nhóm cha). Màn chưa khai báo ở đây → rơi về SCREEN_ICON theo tiền tố.
   UTIL.MENU_ICON = {
     'dash-exec': 'chart', 'flow-e2e': 'flow',
@@ -102,6 +102,8 @@
   UTIL.SCREEN_ICON = { crm: 'building', menu: 'utensils', scm: 'warehouse', prod: 'factory', cost: 'calc', qc: 'shield', log: 'truck', hr: 'users', wf: 'approve', int: 'bot', kpi: 'chart', adm: 'settings', dbx: 'database', dash: 'home', flow: 'flow' };
   // Nhãn tiếng Việt cho cột (hiển thị kèm tên cột SQL)
   UTIL.LABEL = {
+    // FIX-E2E-1.6: cột chung (trước đây hiện "Created Date"…).
+    CreatedDate: 'Ngày tạo', CreatedBy: 'Người tạo', ModifiedDate: 'Ngày sửa', ModifiedBy: 'Người sửa', IsDeleted: 'Đã xóa', DeletedDate: 'Ngày xóa', DeletedBy: 'Người xóa', IdChange: 'Bản ghi',
     Code: 'Mã', Name: 'Tên', FullName: 'Họ tên', DisplayName: 'Tên hiển thị', Status: 'Trạng thái', Note: 'Ghi chú', Description: 'Mô tả', Remark: 'Ghi chú', Address: 'Địa chỉ', Phone: 'Điện thoại', PhoneNumber: 'Điện thoại', Email: 'Email', TaxCode: 'Mã số thuế',
     CompanyId: 'Công ty', OrganizationUnitId: 'Đơn vị', ParentId: 'Cấp cha', ManagerId: 'Quản lý', PositionId: 'Chức vụ', UnitType: 'Loại đơn vị', Gender: 'Giới tính', HireDate: 'Ngày vào làm', DateOfBirth: 'Ngày sinh',
     CustomerId: 'Khách hàng', CustomerType: 'Loại khách hàng', CIF: 'Mã CIF', Segment: 'Phân khúc', Source: 'Nguồn', BranchId: 'Chi nhánh', DepartmentId: 'Phòng ban', ContactPersonName: 'Người liên hệ', ContactPersonPhone: 'SĐT liên hệ', LegalName: 'Tên pháp lý', Industry: 'Ngành',
@@ -158,7 +160,7 @@
   }).forEach(([k, v]) => { if (!UTIL.LABEL[k]) UTIL.LABEL[k] = v; });
   UTIL.LABEL.FormulaDescription = 'Diễn giải công thức'; // RESP-1.6 (D-88): trước hiện "Formula Description"
   UTIL.LABEL.WorkstationKind = 'Loại trạm'; // ORG-LOC-1 (D-159 f): COOKING = Bàn nấu · ATTENDANCE = Điểm chấm công
-  Object.assign(UTIL.LABEL, { ProcessState: 'Dạng nguyên liệu', SourceIngredientId: 'Nguyên liệu gốc', RequiresPrep: 'Cần sơ chế', KitchenHoldHours: 'Giờ giữ tối đa ở kho bếp', SupplierDeclaredQuantity: 'Số lượng trên phiếu NCC', PrepOrderNumber: 'Số phiếu sơ chế', PrepDate: 'Ngày sơ chế', PreppedIngredientId: 'Nguyên liệu đã sơ chế', WastePercent: 'Hao hụt (%)', IsControl: 'Đo đối chứng', ControlNote: 'Lý do bỏ đo đối chứng', OutputLotId: 'Lô đã sơ chế' }); // SCB-1 (D-161)
+  Object.assign(UTIL.LABEL, { ProcessState: 'Dạng nguyên liệu', SourceIngredientId: 'Nguyên liệu gốc', RequiresPrep: 'Cần sơ chế', KitchenHoldHours: 'Giờ giữ tối đa ở kho bảo quản', SupplierDeclaredQuantity: 'Số lượng trên phiếu NCC', PrepOrderNumber: 'Số phiếu sơ chế', PrepDate: 'Ngày sơ chế', PreppedIngredientId: 'Nguyên liệu đã sơ chế', WastePercent: 'Hao hụt (%)', IsControl: 'Đo đối chứng', ControlNote: 'Lý do bỏ đo đối chứng', OutputLotId: 'Lô đã sơ chế' }); // SCB-1 (D-161)
   UTIL.LABEL.Icon = 'Biểu tượng'; // UI-6.10: ghi đè nhãn cũ "Icon"
   UTIL.colLabel = c => UTIL.LABEL[c] || c.replace(/([a-z])([A-Z])/g, '$1 $2');
   window.UTIL = UTIL;

@@ -19,6 +19,9 @@ namespace AppDelicare.Services.Implement
     /// </summary>
     public static class DeliveryRules
     {
+        /// <summary>FIX-E2E-1.3 (#8, D-163 d N3): đơn hàng xếp chuyến được – cùng nguồn màn Chia suất / Đơn giao (Đã chốt + Đang sản xuất).</summary>
+        public static readonly string[] DispatchableOrderStatus = [OrderStatus.Locked, OrderStatus.InProduction];
+
         public static string Num(decimal value) => ProductionRules.Num(value);
 
         /// <summary>
@@ -347,7 +350,7 @@ namespace AppDelicare.Services.Implement
         /// Mẻ nấu phục vụ chuyến: mẻ của lệnh SX thuộc kế hoạch ngày sản xuất = ngày giao, lệnh SX cùng ca với các đơn trên chuyến
         /// (đơn không gán ca / lệnh không có ca → lấy mọi mẻ của ngày). Đánh dấu đã lưu mẫu (SAMPLE_RETAINED).
         /// </summary>
-        public static async Task<List<DeliveryBatchBriefModel>> BatchesAsync(DatabaseContext db, DateTime deliveryDate, IReadOnlyCollection<Guid> shiftIds)
+        public static async Task<List<DeliveryBatchBriefModel>> BatchesAsync(DatabaseContext db, DateTime deliveryDate, IReadOnlyCollection<Guid> shiftIds, BusinessRulesOptions? rules = null)
         {
             DateTime date = deliveryDate.Date, next = date.AddDays(1);
             var planIds = await db.ProductionPlan.AsNoTracking().Where(p => !p.IsDeleted && p.ProductionDate >= date && p.ProductionDate < next).Select(p => p.Id).ToListAsync();
@@ -364,6 +367,8 @@ namespace AppDelicare.Services.Implement
             var sampledOrders = await ProductionRules.OrderSamplesAsync(db, [.. batches.Select(b => b.ProductionOrderId).Distinct()]);
             var dishIds = batches.Select(b => b.DishId).Distinct().ToList();
             var dishes = await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
+            // FIX-E2E-1.4 (#19): món "Chuẩn bị" không lưu mẫu – coi như đủ điều kiện lưu mẫu khi xuất chuyến.
+            var prep = rules == null ? [] : await ProductionRules.PrepDishesAsync(db, rules, dishIds);
             // BE2.5: tiêu chí ATTP trọng yếu đang KHÔNG ĐẠT của mẻ (chặn xuất chuyến – D-54 d).
             var critical = await FoodSafetyRules.OpenCriticalFailuresAsync(db, batchIds);
             return [.. batches.Select(b => new DeliveryBatchBriefModel
@@ -373,7 +378,7 @@ namespace AppDelicare.Services.Implement
                 DishName = dishes.GetValueOrDefault(b.DishId),
                 Status = b.Status,
                 StatusName = ProductionBatchStatus.Label(b.Status),
-                SampleRetained = sampledOrders.ContainsKey(b.ProductionOrderId),
+                SampleRetained = sampledOrders.ContainsKey(b.ProductionOrderId) || prep.Contains(b.DishId),
                 OpenCriticalFailures = critical.GetValueOrDefault(b.Id) ?? [],
             }).OrderBy(b => b.BatchNumber, StringComparer.Ordinal)];
         }
@@ -421,7 +426,7 @@ namespace AppDelicare.Services.Implement
         /// <summary>Điều kiện xuất phát đầy đủ: sản xuất + nhiệt độ xuất phát gần nhất ≥ DeliveryTempMinC.</summary>
         public static async Task<List<string>> DispatchBlockersAsync(DatabaseContext db, DeliveryRoute route, BusinessRulesOptions rules)
         {
-            var batches = await BatchesAsync(db, route.DeliveryDate, await RouteShiftIdsAsync(db, route.Id, rules));
+            var batches = await BatchesAsync(db, route.DeliveryDate, await RouteShiftIdsAsync(db, route.Id, rules), rules);
             var blockers = ProductionBlockers(batches, rules);
             if (rules.DeliveryRequireLoading)
             {
@@ -597,7 +602,7 @@ namespace AppDelicare.Services.Implement
                 if (withBatches)
                 {
                     var shiftIds = await RouteShiftIdsAsync(db, route.Id, rules);
-                    detail.ListBatch = await BatchesAsync(db, route.DeliveryDate, shiftIds);
+                    detail.ListBatch = await BatchesAsync(db, route.DeliveryDate, shiftIds, rules);
                     if (planning)
                     {
                         detail.ListBlocker = await DispatchBlockersAsync(db, route, rules);

@@ -22,6 +22,8 @@ namespace AppDelicare.Tests.HrAccount
         [InlineData("Đặng Văn Đông", "dongdv")]
         [InlineData("  trần   đức  anh ", "anhtd")]
         [InlineData("Lan", "lan")]
+        [InlineData("[UAT-E2E] Nhân viên mới Kế toán", "toannvmk")]
+        [InlineData("Phạm Văn Ngọc (Kế toán)", "ngocpv")]
         [InlineData("An", "annv")]
         public void Base_is_given_name_plus_initials_without_diacritics(string full, string expected) => UserNameRules.Base(full).Should().Be(expected);
 

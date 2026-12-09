@@ -1862,7 +1862,7 @@ namespace AppDelicare.Services.Implement
                 }
                 row += 2;
                 ws.Range(row, 1, row, 4).Merge().Value = "Thời gian cần có hàng: ........................";
-                ws.Range(row, 9, row, 15).Merge().Value = "Người lập phiếu                    Bếp trưởng                    Thủ kho";
+                ws.Range(row, 9, row, 15).Merge().Value = "Người lập phiếu                    Bếp trưởng                    Nhân viên kho";
                 ws.Range(row, 9, row, 15).Style.Font.SetBold().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
 
                 ws.Column(1).Width = 6;

@@ -32,12 +32,12 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kinh doanh › Dự báo suất ăn | `crm-forecast` | X |
 | Bán lẻ › Đơn khách lẻ | `sal-retail-order` | X (IX) |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | Q |
-| Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | Q |
+| Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | Q |
 | Mua hàng › Kế hoạch mua | `scm-requirement` | X |
 | Mua hàng › Đề nghị mua hàng | `scm-pr` | X |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | S |
-| Kho › Tồn kho | `scm-inv-balance` | X |
+| Quản lý Kho › Tồn kho | `scm-inv-balance` | X |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | S |
 | Sản xuất › Mẻ nấu | `prod-batch` | X |
 | Sản xuất › Hao hụt | `prod-waste` | X |
@@ -66,7 +66,7 @@ Mặc định **không có quyền duyệt**: duyệt công thức, **Khóa & á
 
 | Khi nào | Việc | Màn |
 |---|---|---|
-| Khi có món mới / đổi định lượng | Tạo phiên bản công thức → gửi duyệt → (COO) khóa & áp dụng | `menu-recipe` |
+| Khi có món mới / đổi định lượng | **Bếp trưởng** tạo phiên bản công thức → gửi duyệt → (COO) khóa & áp dụng; Kế hoạch **chỉ xem** công thức để lập kế hoạch (FIX-E2E-1.7, D-163 i – màn không hiện nút Tạo phiên bản / Gửi duyệt và không hiện giá NCC khi không có quyền xem giá, FIX-E2E-1.8) | `menu-recipe` |
 | Khi giá NCC đổi | Tính lại giá thành chuẩn | `cost-standard` |
 | Hằng tuần | Lập / nhân bản thực đơn tuần → duyệt → công bố → xuất gửi khách | `menu-menu` |
 | Khi khách xin đổi | Tạo yêu cầu đổi món | `menu-change-request` |
@@ -116,7 +116,7 @@ Màn 2 cột: trái là danh sách món (ô **Tìm món…**, số phiên bản,
 Mỗi tuần **một thực đơn chung** cho mọi khách (D-90). **Vòng tuần:**
 1. Thứ Hai 06:00 hệ thống tự lập bản **Nháp** tuần sau.
 2. 08:00 bot báo bếp / kế hoạch số ô cần xem.
-3. Bếp sửa các ô được đánh dấu → **Gửi duyệt** → COO **Duyệt** → **Công bố** trước thứ Năm.
+3. Bếp sửa các ô được đánh dấu → **Gửi duyệt** → COO **Duyệt** → **Công bố** trước thứ Năm. **Công bố bị chặn** nếu còn món chưa có công thức khóa ở ngày hiệu lực (FIX-E2E-1.4) – thông báo liệt kê tên món; khóa công thức rồi công bố lại.
 4. Gửi phiếu đăng ký cho khách (màn Đăng ký suất tuần).
 5. Hết Chủ nhật thực đơn tự hết hiệu lực. Đổi món sau công bố: **Yêu cầu đổi món** (mục 4.6).
 

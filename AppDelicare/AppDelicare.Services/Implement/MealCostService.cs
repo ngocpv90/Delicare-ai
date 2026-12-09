@@ -206,7 +206,7 @@ namespace AppDelicare.Services.Implement
         /// <item>Phần món theo dòng đơn = cùng công thức MRP / phát hành (dòng đơn × thực đơn, chia lựa chọn + dự phòng, đổi món đã duyệt).</item>
         /// <item>Giá thành 1 phần món của (ngày, ca, món) = Σ giá thành thực tế (ActualCost) các lệnh SX của món / ca ÷ Σ phần món của mọi đơn trong ngày / ca
         /// (phân bổ hết giá thành ngày theo tỉ lệ phần – spec "phân bổ ActualCost của ngày theo tỷ lệ suất"); lệnh chưa tính giá → giá thành chuẩn (cảnh báo).</item>
-        /// <item>TotalActualCost = phần món × giá / phần; CostPerMeal (dòng đơn) = Σ món ÷ suất nhận; Revenue = LineAmount của dòng đơn chia cho món theo tỉ lệ giá vốn;
+        /// <item>TotalActualCost = phần món × giá / phần; CostPerMeal (dòng đơn) = Σ món ÷ suất nhận; Revenue = tiền đã chốt đối soát (chưa chốt: đơn giá × suất nhận – FIX-E2E-1.3) chia cho món theo tỉ lệ giá vốn;
         /// GrossMargin = Revenue − TotalActualCost.</item>
         /// </list>
         /// PROPOSED – BA/PO CONFIRM (D-53 g).
@@ -232,6 +232,10 @@ namespace AppDelicare.Services.Implement
                 var lines = await db.OrderLine.AsNoTracking().Where(l => l.OrderId == order.Id && !l.IsDeleted && l.Quantity > 0).ToListAsync();
                 decimal ordered = lines.Sum(l => l.Quantity);
                 var (accepted, source) = await AcceptedMealsAsync(db, order, ordered, warnings);
+                // FIX-E2E-1.3 (#37): doanh thu = số tiền đã chốt đối soát (cùng nguồn Bảng kê); chưa chốt → đơn giá × suất khách nhận (không theo số đặt).
+                decimal? billed = await db.OrderReconciliation.AsNoTracking()
+                    .Where(r => !r.IsDeleted && r.OrderId == order.Id && r.Status == ReconciliationStatus.Closed && r.FinalAmount != null)
+                    .OrderByDescending(r => r.ReconciliationDate).Select(r => r.FinalAmount).FirstOrDefaultAsync();
                 DateTime day = order.MealDate.Date;
                 var (demands, _, _, _) = await ProductionRules.DishDemandsAsync(db, day,
                     [OrderStatus.Locked, OrderStatus.InProduction, OrderStatus.Delivered, OrderStatus.Reconciled], _rules);
@@ -253,7 +257,8 @@ namespace AppDelicare.Services.Implement
                 foreach (var key in mine.Select(d => (d.DishId, d.ShiftId)).Distinct())
                 {
                     var pos = productionOrders.Where(o => o.DishId == key.DishId && o.ShiftId == key.ShiftId).ToList();
-                    var costed = pos.Where(o => stored.ContainsKey(o.Id)).ToList();
+                    // FIX-E2E-1.3 (#38): lệnh SX có giá thành = 0 (mẻ chưa xuất kho nguyên liệu) không phải giá thực tế → tạm tính theo giá chuẩn.
+                    var costed = pos.Where(o => stored.TryGetValue(o.Id, out var sc) && sc.TotalCost > 0).ToList();
                     decimal demand = demands.Where(d => d.DishId == key.DishId && d.ShiftId == key.ShiftId).Sum(d => d.Quantity);
                     if (costed.Count != 0 && demand > 0)
                     {
@@ -285,7 +290,9 @@ namespace AppDelicare.Services.Implement
                 {
                     var lineDemands = mine.Where(d => d.OrderLineId == line.Id).GroupBy(d => (d.DishId, d.ShiftId)).ToList();
                     decimal lineAccepted = ordered > 0 ? Math.Round(accepted * line.Quantity / ordered, 4) : 0m;
-                    decimal lineRevenue = line.LineAmount != 0 ? line.LineAmount : line.Amount ?? (line.UnitPrice ?? 0m) * line.Quantity;
+                    decimal orderedAmount = line.LineAmount != 0 ? line.LineAmount : line.Amount ?? (line.UnitPrice ?? 0m) * line.Quantity;
+                    decimal lineRevenue = billed is { } finalAmount && ordered > 0 ? Math.Round(finalAmount * line.Quantity / ordered, 4)
+                        : line.Quantity > 0 ? Math.Round(orderedAmount / line.Quantity * lineAccepted, 4) : 0m;
                     var costs = lineDemands.Select(g =>
                     {
                         decimal portions = g.Sum(d => d.Quantity);

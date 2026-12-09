@@ -98,6 +98,7 @@ public static partial class Seeds
         new("scm-pr-l1", "Đề nghị mua hàng (cấp 1 – Trưởng bộ phận Mua hàng)", "P4"),
         new("scm-pr-l2", "Đề nghị mua hàng (cấp 2 – Giám đốc vận hành)", "P4"),
         new("scm-stockcount-l2", "Phiếu kiểm kê (cấp 2 – Kế toán)", "P4"),
+        new("menu-recipe-l1", "Công thức – cấp 1 (bếp trưởng)", "P4"), // FIX-E2E-1.7 (D-163 j): tùy chọn – bật bằng BusinessRules:ApprovalSteps:RECIPE_VERSION
     ];
 
     public static List<OrgUnit> LoadOrgUnits(string root)
@@ -379,6 +380,8 @@ public static partial class Seeds
         ("#/adm-orgunit", "Sơ đồ tổ chức", "Công ty & đơn vị"),
         // UI-6.54 (D-149 a): một màn "Kế hoạch mua" (gộp Tính nhu cầu theo ngày sản xuất) – giữ mã / quyền scm-requirement.
         ("#/scm-requirement", "Tính nhu cầu nguyên liệu", "Kế hoạch mua"),
+        // KHO-2.0 (D-164 a): "Xuất kho sản xuất" → "Xuất kho".
+        ("#/scm-issue", "Xuất kho sản xuất", "Xuất kho"),
     ];
 
     /// <summary>

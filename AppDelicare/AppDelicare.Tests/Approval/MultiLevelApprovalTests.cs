@@ -110,7 +110,7 @@ namespace AppDelicare.Tests.Approval
                 .Single(x => x.GetProperty("id").GetGuid() == request.Id);
             inbox.GetProperty("stepNo").GetInt32().Should().Be(1);
             inbox.GetProperty("stepCount").GetInt32().Should().Be(2);
-            inbox.GetProperty("title").GetString().Should().Contain("PH-ML1").And.Contain("1,000,000");
+            inbox.GetProperty("title").GetString().Should().Contain("PH-ML1").And.Contain("1.000.000");
             inbox.GetProperty("isOverdue").GetBoolean().Should().BeFalse();
 
             var level1 = await head.PostFormAsync("/api/PurchaseRequest/Approve", ("Id", pr), ("Note", "Đúng nhu cầu"));

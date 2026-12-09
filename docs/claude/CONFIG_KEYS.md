@@ -210,6 +210,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:BatchQcWaitWarnMinutes` | int | 20 | UI-6.25 (D-106): mẻ Chờ QC quá N phút → cần QA xem. | UI-6.25 |
 | `BusinessRules:ProductionAutoCloseTime` | string | "22:00" | UI-6.24 (D-105): giờ job cuối ngày đóng lệnh Hoàn thành còn sót + gửi 1 tin chênh lệch tiêu hao vượt ngưỡng của ngày (HH:mm, giờ VN). | UI-6.24 |
 | `BusinessRules:TemperatureManualDueMinutes` | int | 60 | UI-6.31 (D-112): khu đo tay phải có ≥ 1 lần đo mỗi ca – quá N phút đầu ca chưa đo → "đến giờ chưa đo" + tin bot. | UI-6.31 |
+| `BusinessRules:TemperatureRecheckMinutes` | int | 30 | FIX-E2E-1.4 (#44): khu ngoài ngưỡng đã ghi khắc phục → "chờ đo lại" tới khi có lần đo trong ngưỡng; hạn đo lại = giờ đo ngoài ngưỡng + N phút (bảng Nhật ký nhiệt độ). PROPOSED |
 | `BusinessRules:IotSilenceMinutes` | int | 30 | UI-6.31: cảm biến (Iot:Devices) quá N phút không gửi số đo → "mất tín hiệu" (khu cần đo tay) + tin bot. | UI-6.31 |
 | `BusinessRules:SystemChecklistCodes` | string[] | ["QA_FG"] | UI-6.33 (D-114): mã bộ kiểm tra hệ thống thêm (ngoài mã có giờ hạn, VS-KHAY, công đoạn, lưu mẫu) – không đổi mã / ngừng / xóa. | UI-6.33 |
 | `BusinessRules:PackingManualCreate` | bool | – | UI-6.34 (D-115): cho lập tay lệnh đóng gói (mặc định tắt – hệ thống tự sinh theo mẻ). | UI-6.34 |
@@ -248,6 +249,8 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:ProductionPackingMinutes` | int | 30 | T17: số phút chia suất / đóng gói trước giờ xuất bếp – mẻ cuối của mỗi món phải nấu xong trước (giờ xuất bếp − số phút này). PROPOSED (GAP-PRD-07). | T17 |
 | `BusinessRules:ProductionDefaultMinutesPerBatch` | int | 60 | T17: số phút mỗi mẻ khi dây chuyền chưa có MinutesPerBatch (hoặc không chọn dây chuyền). PROPOSED (GAP-PRD-07). | T17 |
 | `BusinessRules:ProductionRequireSampleBeforeRelease` | bool | – | T17: bắt buộc lưu mẫu (SAMPLE_RETAINED) trước khi mẻ đạt QC. Anh chốt 2026-11-16: lưu mẫu bắt buộc TRƯỚC KHI GIAO, không phải trước khi đạt QC → mặc định false (đạt QC chỉ cảnh báo khi chưa lưu mẫu); chặn ở T19 Delive… | T17 |
+| `BusinessRules:PrepProductionLineCodes` | string[] | ["DC-CHUAN-BI"] | FIX-E2E-1.4 (#19): mã dây chuyền của món "Chuẩn bị" – nhóm món (hoặc nhóm cha) gắn dây chuyền này: không đo lõi, không lưu mẫu (Xong mẻ, tự Đạt, Đạt QC, đóng gói, xuất chuyến). Trống = tắt. PROPOSED |
+| `ReferenceLists:OrderZeroWeekReason` | list | 5 mục | FIX-E2E-1.4 (#51): lý do xác nhận điểm cả tuần 0 suất (Đăng ký suất tuần) – ghi AuditChange của điểm giao |
 | `BusinessRules:DeliveryRequirePackedBatches` | bool | true | T19: chặn xuất chuyến khi mẻ của ngày / ca chưa đóng gói xong (còn mẻ chưa Đã đóng gói / Không đạt) – PROPOSED – BA/PO CONFIRM (GAP-DLV-03). | T19 |
 | `BusinessRules:DeliveryRequireSampleRetained` | bool | true | T19: chặn xuất chuyến khi có mẻ (đã đóng gói) của ngày / ca chưa lưu mẫu SAMPLE_RETAINED – anh chốt 2026-11-16. | T19 |
 | `BusinessRules:ReconciliationBillingBasis` | string | "RECEIVED" | T19: cơ sở tính tiền khi đối soát: ORDERED / DELIVERED / ACCEPTED / SERVED – PROPOSED (spec 6.7: TotalAmount × suất nhận ÷ suất đặt; GAP-DLV-05). BIZ-1.4 (D-77 d): mặc định RECEIVED = suất khách ký nhận − suất lỗi Del… | T19 |

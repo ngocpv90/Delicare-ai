@@ -236,7 +236,11 @@ namespace AppDelicare.Services.Implement
             var poIds = productionOrders.Select(o => o.Id).ToList();
             var batches = await db.ProductionBatch.AsNoTracking()
                 .Where(b => !b.IsDeleted && poIds.Contains(b.ProductionOrderId) && b.Status != ProductionBatchStatus.Cancelled).ToListAsync();
-            model.Kpi.ProductionProgress = Progress(batches);
+            // FIX-E2E-1.3 (#36): mẫu số = tổng phần kế hoạch của ngày (dòng kế hoạch SX, kể cả món chưa tạo mẻ) – chưa tạo mẻ không còn được tính là "đúng tiến độ".
+            decimal planPortions = await db.ProductionPlanLine.AsNoTracking()
+                .Where(l => !l.IsDeleted && planIds.Contains(l.ProductionPlanId) && (shiftId == null || l.ShiftId == null || l.ShiftId == shiftId))
+                .SumAsync(l => (decimal?)l.PlannedQuantity) ?? 0m;
+            model.Kpi.ProductionProgress = Progress(batches, planPortions);
             var shifts = await db.Shift.AsNoTracking().Where(s => !s.IsDeleted && (s.Status == null || s.Status != "Inactive") && (shiftId == null || s.Id == shiftId))
                 .OrderBy(s => s.StartTime).ToListAsync();
             model.ShiftProgress = [.. shifts.Select(s =>
@@ -328,15 +332,17 @@ namespace AppDelicare.Services.Implement
             return i < 0 ? 99 : i;
         }
 
-        /// <summary>Tiến độ: Σ số đạt (mẻ Đạt / Đã đóng gói: AcceptedQty, không có thì ActualQuantity) ÷ Σ số kế hoạch – cùng công thức ProductionBatch/GetBoard.</summary>
-        private static DashboardProductionProgressModel Progress(List<ProductionBatch> batches)
+        /// <summary>Tiến độ: Σ số đạt (mẻ Đạt / Đã đóng gói: AcceptedQty, không có thì ActualQuantity) ÷ max(Σ số kế hoạch của mẻ, Σ phần kế hoạch SX của ngày) – FIX-E2E-1.3 (#36).</summary>
+        private static DashboardProductionProgressModel Progress(List<ProductionBatch> batches, decimal planPortions = 0m)
         {
-            decimal plannedPortions = batches.Sum(b => b.PlannedQuantity ?? b.PlannedQty ?? 0m);
+            decimal batchPortions = batches.Sum(b => b.PlannedQuantity ?? b.PlannedQty ?? 0m);
+            decimal plannedPortions = Math.Max(batchPortions, planPortions);
             decimal done = batches.Where(b => b.Status is ProductionBatchStatus.Passed or ProductionBatchStatus.Packed)
                 .Sum(b => b.AcceptedQty ?? b.ActualQuantity ?? b.ActualQty ?? 0m);
             return new DashboardProductionProgressModel
             {
                 BatchCount = batches.Count,
+                UnbatchedPortions = Math.Max(0m, planPortions - batchPortions),
                 PlannedPortions = plannedPortions,
                 DonePortions = done,
                 Percent = plannedPortions > 0 ? Math.Round(done / plannedPortions * 100m, 1, MidpointRounding.AwayFromZero) : null,

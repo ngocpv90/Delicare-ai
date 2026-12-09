@@ -61,6 +61,10 @@ namespace AppDelicare.Model.Request.Custom
         public string? PaymentMethod { get; set; }
         /// <summary>RETAIL-2: khi chuyển "Đang giao" – chuyến giao chở đơn (không bắt buộc; khách theo dõi chuyến).</summary>
         public Guid? DeliveryRouteId { get; set; }
+        /// <summary>FIX-E2E-1.4 (#42): đã xác nhận giao / hoàn thành TRƯỚC ngày nhận khách chọn.</summary>
+        public bool ConfirmEarly { get; set; }
+        /// <summary>FIX-E2E-1.4 (#42): hoàn thành đơn tiền mặt – người giao xác nhận đã thu đủ tiền (ghi người thu vào ghi chú đơn).</summary>
+        public bool CashCollected { get; set; }
     }
 
     ///<summary>RETAIL-1: lọc danh sách đơn khách lẻ.</summary>

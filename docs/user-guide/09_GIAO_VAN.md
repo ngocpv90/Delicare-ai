@@ -73,7 +73,8 @@ Mục "Vị trí xe", "Xác nhận đã giao" đã ẩn (link cũ mở tab Bản
   - **Bàn giao** – Số suất giao, Khách nhận (≤ số giao), **Người nhận*** (điền sẵn người liên hệ của điểm), Điện thoại, Nhiệt độ, Ghi chú, và **Thu khay kỳ trước**: mỗi loại khay còn ở khách điền sẵn số thu = số còn ở khách; sửa theo số thực thu, ghi số hỏng → **Ghi bàn giao**. Một lần ghi: xác nhận giao + khay giao đi (sổ bao bì OUT) + khay thu về (sổ bao bì IN tốt / hỏng, trừ dần vào phiếu Chờ thu hồi cũ nhất, ưu tiên cùng điểm).
   - **Giao thất bại** – chọn **lý do** theo danh mục (khách không nhận, không liên lạc được, sai địa chỉ, xe hỏng / kẹt, khác) + ghi chú → điểm vào cột **Cần giao lại** của Điều phối, điều phối nhận tin bot ngay.
   - **Chỉ đường** – mở bản đồ tới địa chỉ điểm.
-- Khách từ chối bớt suất → hệ thống tự tạo phản ánh `PA-…` (thiếu suất) như trước.
+- Khách từ chối bớt suất (Khách nhận < Số suất giao) → form hiện ô **Lý do khách không nhận*** (danh mục Phân loại phản ánh: Thiếu suất, Chất lượng món, Giao trễ, Vệ sinh / an toàn thực phẩm, Bao bì / khay…) → hệ thống tự tạo phản ánh `PA-…` **đúng phân loại đã chọn** (FIX-E2E-1.3). Bot / agent không gửi lý do → Thiếu suất.
+- **Điều phối – Chưa gán chuyến** lấy cùng nguồn màn Chia suất: đơn **Đã chốt** hoặc **Đang sản xuất** của ngày còn suất chưa vào đơn giao. Đơn sửa / thêm sau giờ chốt được duyệt → phần suất mới tự hiện ở đây + người có màn Điều phối nhận thông báo "Đơn sau chốt đã duyệt".
 
 ### 4.4 Khay hộp theo khách – `log-packaging-ledger` (UI-6.35)
 Mục "Thu hồi hộp / khay" đã ẩn (link cũ mở tab Phiếu thu hồi). **Khay giao đi và thu về ghi tự động khi tài xế bàn giao** – không ghi tay.

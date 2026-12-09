@@ -58,7 +58,7 @@
 Suất đã giao | 1.240 | +4 %
 Sự cố ATTP | 0
 ```
-- 🔴 18 lô hết hạn còn trong kho – Thủ kho xử lý hôm nay
+- 🔴 18 lô hết hạn còn trong kho – Nhân viên kho xử lý hôm nay
 ```callout warn
 2 phiếu chờ anh duyệt: PO-261203-007 (62 tr).
 ```

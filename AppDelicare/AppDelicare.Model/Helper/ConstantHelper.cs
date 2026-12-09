@@ -328,7 +328,7 @@
             public static readonly string IngredientFormStateInvalid = "Chọn dạng cần tạo: Đã sơ chế hoặc Đã nấu";
             public static readonly string IngredientFormRootInvalid = "Chỉ tạo dạng sơ chế / đã nấu từ nguyên liệu thô (mã gốc)";
             public static readonly string IngredientPreppedFormsCreated = "Đã tạo {0} mã nguyên liệu dạng sơ chế";
-            public static readonly string KitchenHoldHoursInvalid = "Giờ giữ tối đa ở kho bếp phải từ 1 đến 720 giờ";
+            public static readonly string KitchenHoldHoursInvalid = "Giờ giữ tối đa ở kho bảo quản phải từ 1 đến 720 giờ";
             public static readonly string IngredientBaseUnitRequired = "Chọn đơn vị kho của nguyên liệu";
             public static readonly string IngredientStorageTypeInvalid = "Loại bảo quản phải là Khô / thường, Mát 0–5 °C hoặc Đông lạnh ≤ −18 °C";
             public static readonly string IngredientUnitNotConvertible = "Đơn vị {0} chưa quy đổi được về đơn vị kho – chọn đơn vị khác hoặc tạo đơn vị đóng gói";
@@ -384,6 +384,7 @@
             public static readonly string MenuLineMealTypeRequired = "Dòng thực đơn phải có loại suất (MealType)";
             public static readonly string MenuDishNoLockedRecipe = "Cảnh báo: món {0} chưa có công thức đang khóa – chưa tính được giá vốn";
             public static readonly string MenuNeedsLine = "Thực đơn phải có ít nhất 1 món";
+            public static readonly string MenuPublishUnlockedRecipe = "Chưa công bố được – {0} món chưa có công thức khóa: {1}. Khóa công thức các món này (Công thức món) rồi công bố lại";
             public static readonly string MenuPublishMissingDays = "Chưa đủ món để công bố – thiếu: {0}";
             public static readonly string EffectiveRangeInvalid = "Ngày hiệu lực từ phải nhỏ hơn hoặc bằng ngày hiệu lực đến";
             public static readonly string MenuCommonOverlap = "Đã có thực đơn chung {0} Đã công bố chồng thời gian hiệu lực – cho thực đơn đó hết hiệu lực hoặc đổi ngày hiệu lực trước";
@@ -411,6 +412,9 @@
             public static readonly string OrderWeekDayLockedStatus = "Đơn {0} đang {1} – không sửa ở màn tuần";
             public static readonly string OrderWeekDayLockedCutoff = "Đã qua giờ chốt {0} – muốn sửa dùng «Yêu cầu thay đổi sau giờ chốt» (cần duyệt)";
             public static readonly string OrderWeekCellOutside = "Ô số suất phải thuộc tuần {0} – {1}";
+            public static readonly string OrderWeekZeroReasonRequired = "Cả tuần của điểm giao này đang 0 suất – chọn lý do (khách nghỉ, nghỉ lễ, tạm dừng hợp đồng…) trước khi xác nhận";
+            public static readonly string OrderWeekZeroConfirmed = "Đã ghi nhận tuần từ {0}: 0 suất – lý do: {1}";
+            public static readonly string OrderWeekZeroNote = "- Xác nhận tuần {0} – {1}: 0 suất. Lý do: {2}";
             public static readonly string OrderWeekSaved = "Đã lưu tuần: tạo {0} đơn, sửa {1} đơn, xác nhận {2} đơn, bỏ qua {3} ngày";
             public static readonly string OrderWeekCopied = "Đã chép số tuần trước vào {0} ô (chưa lưu – bấm Lưu nháp / Xác nhận cả tuần)";
             public static readonly string OrderWeekNothingToCopy = "Tuần trước không có số suất để chép";
@@ -518,6 +522,7 @@
             public static readonly string PurchaseRequestNoSupplier = "Chưa có NCC đang hiệu lực (SupplierMaterial) cho: {0} – thêm bảng giá NCC rồi lập PO";
             public static readonly string PurchaseRequestLineLocked = "Chỉ sửa dòng của đề nghị mua Nháp (đề nghị hiện ở trạng thái {0})";
             public static readonly string PurchaseOrderStatusLocked = "Trạng thái, số và tổng tiền của PO chỉ đổi qua thao tác nghiệp vụ (UpdateLines / Submit / Approve / Send / Cancel / Close)";
+            public static readonly string PurchaseOrderExpectedBeforeOrder = "Ngày giao dự kiến không được trước ngày đặt hàng";
             public static readonly string PurchaseOrderLineCrudBlocked = "Dòng PO chỉ ghi qua PurchaseOrder/UpdateLines (PO Nháp)";
             public static readonly string PurchaseOrderNeedsLine = "PO chưa có dòng nguyên liệu (số lượng > 0)";
             public static readonly string PurchaseOrderDuplicateIngredient = "Mỗi nguyên liệu chỉ có 1 dòng trên PO (trùng: {0})";

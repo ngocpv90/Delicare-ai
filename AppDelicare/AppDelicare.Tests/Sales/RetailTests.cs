@@ -201,8 +201,10 @@ namespace AppDelicare.Tests.Sales
             detail.GetProperty("data").GetProperty("allowedTransitions").EnumerateArray().Select(x => x.GetString()).Should().BeEquivalentTo(["Delivering", "Cancelled"]);
 
             Msg(await Move("Cancelled")).Should().Contain("lý do");
-            Code(await Move("Delivering")).Should().Be(200);
-            Code(await Move("Completed")).Should().Be(200);
+            // FIX-E2E-1.4 (#42): ngày nhận chưa tới → phải xác nhận giao sớm (ghi vào ghi chú đơn).
+            Msg(await Move("Delivering")).Should().Contain("chưa tới ngày giao");
+            Code(await Move("Delivering", new() { ["ConfirmEarly"] = "true" })).Should().Be(200);
+            Code(await Move("Completed", new() { ["ConfirmEarly"] = "true" })).Should().Be(200, "chuyển khoản – không hỏi thu tiền mặt");
             var done = await f.QueryAsync(db => db.RetailOrder.AsNoTracking().SingleAsync(o => o.Id == id));
             done.PaymentStatus.Should().Be(RetailCodes.Paid);
             done.ConfirmedBy.Should().Be(InMemoryApiFactory.UserId, "người xác nhận = người thao tác");
@@ -249,12 +251,22 @@ namespace AppDelicare.Tests.Sales
             list.Data.StatusCounts["Confirmed"].Should().Be(1);
             list.Data.ListItem[0].LineSummary.Should().Contain("Suất cơm trưa × 2");
 
-            await svc.Transition(new RetailOrderTransitionRequest { Id = o.Id, To = "Delivering" });
+            await svc.Transition(new RetailOrderTransitionRequest { Id = o.Id, To = "Delivering", ConfirmEarly = true });
             (await svc.UpdateLines(new RetailOrderUpdateLinesRequest { Id = o.Id, Address = "x x x x x", DeliveryDate = "2026-11-28", MealType = "Trưa", Lines = [new() { ProductId = Lunch, Quantity = 1 }] }))
                 .ResponseMessage.Should().Contain("Chỉ sửa được đơn Mới hoặc Đã xác nhận");
 
             var prep = await svc.GetPrepSummary("2026-11-28");
             prep.Data!.Meals.Should().ContainSingle(m => m.MealType == "Tối").Which.Items.Single().Quantity.Should().Be(3m);
+
+            // FIX-E2E-1.4 (#42): đơn COD chưa thu → Hoàn thành phải xác nhận đã thu đủ tiền mặt; ghi người thu vào ghi chú.
+            var cod = await svc.Transition(new RetailOrderTransitionRequest { Id = o.Id, To = "Completed", ConfirmEarly = true });
+            cod.ResponseCode.Should().Be(400);
+            cod.ResponseMessage.Should().Contain("đã thu đủ");
+            var paid = await svc.Transition(new RetailOrderTransitionRequest { Id = o.Id, To = "Completed", ConfirmEarly = true, CashCollected = true });
+            paid.ResponseCode.Should().Be(200, paid.ResponseMessage);
+            var final = await f.QueryAsync(db => db.RetailOrder.AsNoTracking().SingleAsync(x => x.Id == o.Id));
+            final.PaymentStatus.Should().Be(RetailCodes.Paid);
+            final.Note.Should().Contain("Đã thu tiền mặt").And.Contain("trước ngày nhận");
         }
 
         [Fact]

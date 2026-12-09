@@ -11,7 +11,7 @@ namespace AppDelicare.Model.Model
         /// <summary>Id đang mở (có thể là mã con).</summary>
         public Guid CurrentId { get; set; }
         public bool RequiresPrep { get; set; }
-        /// <summary>Giờ giữ tối đa ở kho bếp của từng dạng – null = mặc định BusinessRules:Prep.</summary>
+        /// <summary>Giờ giữ tối đa ở kho bảo quản của từng dạng – null = mặc định BusinessRules:Prep.</summary>
         public int? PreppedHoldHours { get; set; }
         public int? CookedHoldHours { get; set; }
         public int DefaultHoldHoursPrepped { get; set; }

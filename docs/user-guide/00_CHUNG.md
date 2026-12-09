@@ -118,7 +118,9 @@ Lỗi: *Từ khóa tìm kiếm phải từ … đến … ký tự*.
 
 ## 5. Chuông cảnh báo
 
-Bấm 🔔 → ngăn **Cảnh báo & công việc**, cập nhật mỗi 60 giây, theo quyền Xem và đơn vị đang chọn. Mỗi dòng có **Xử lý →** để mở màn liên quan. Số trên mục menu **Yêu cầu phê duyệt** = số việc chờ chính bạn duyệt.
+> **Cách hiển thị chung (FIX-E2E-1.6):** ngày hiệu lực / ngày cần / ngày đặt… hiện **dd/MM/yyyy** (không kèm giờ); tham chiếu tới bản ghi đã xóa hiện **(đã xóa)** thay vì mã; danh sách mặc định chỉ hiện bản ghi **còn hiệu lực** (chip **Còn hiệu lực** – bỏ chip để xem cả bản ghi đã đóng), mới nhất lên đầu (phản ánh **Đã xử lý** vẫn nằm trong **Còn hiệu lực** cho tới khi **Đóng** – FIX-E2E-1.8); ngăn chi tiết không hiện mã kỹ thuật – nội dung dạng dữ liệu máy (JSON) gom vào mục **Dữ liệu kỹ thuật** thu gọn.
+
+Bấm 🔔 → ngăn **Cảnh báo & công việc**, cập nhật mỗi 60 giây, theo quyền Xem và đơn vị đang chọn. Cảnh báo **gộp theo loại**, loại nghiêm trọng (đỏ) lên đầu; **số trên chuông = số loại cảnh báo**, rê chuột vào số để xem tổng số mục (FIX-E2E-1.6). Mỗi dòng có **Xử lý →** để mở màn liên quan. Số trên mục menu **Yêu cầu phê duyệt** = số việc chờ chính bạn duyệt.
 
 | Cảnh báo | Mở màn |
 |---|---|
@@ -159,7 +161,7 @@ Mọi chứng từ cần duyệt đều đi qua **Yêu cầu phê duyệt** (`wf
 | 19:00 | Nhắc nhân viên KD: đơn ngày mai chưa xác nhận (bot) | Kinh doanh |
 | **20:00** | **Chốt đơn**: đơn Đã xác nhận của ngày mai → **Đã chốt**; sau giờ này mọi thay đổi đơn ngày mai phải qua duyệt | Kinh doanh, Kế hoạch |
 | 20:30 | Tính **nhu cầu nguyên liệu (MRP)** ngày mai + lập đề nghị mua nháp | Kế hoạch, Mua hàng |
-| 21:00 | Gửi thủ kho nguyên liệu cần cho ngày mai (bot) | Kho |
+| 21:00 | Gửi nhân viên kho nguyên liệu cần cho ngày mai (bot) | Kho |
 | 22:00 | Đóng lệnh sản xuất đã xong + **giải phóng giữ chỗ nguyên liệu còn lại** của lệnh các ngày trước (FIX-E2E-1.2) | Bếp, Kho |
 
 Chỉ số theo ngày / tháng hiện **không chạy tự động** – quản trị bấm **Làm mới số liệu** trên màn KPI.

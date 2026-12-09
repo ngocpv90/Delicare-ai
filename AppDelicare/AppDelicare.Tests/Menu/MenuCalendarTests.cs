@@ -104,6 +104,20 @@ namespace AppDelicare.Tests.Menu
         }
 
         [Fact]
+        public async Task Publish_is_blocked_when_a_dish_has_no_locked_recipe()
+        {
+            // FIX-E2E-1.4 (#3): món chưa có công thức khóa → không công bố (bếp không nấu / kế hoạch không tính NVL được).
+            Guid noRecipe = await DishWithoutRecipeAsync("ST-NR");
+            using var c = _factory.CreateAuthorizedClient();
+            await MenuAsync(c, "TD-NR", new DateTime(2026, 12, 14), new DateTime(2026, 12, 14));
+            var menu = await MenuByCodeAsync("TD-NR");
+            (await AddLine(c, menu.Id, noRecipe, day: 1)).Ok();
+            (await c.PostFormAsync("/api/Menu/Approve", ("Id", menu.Id))).Ok();
+            (await c.PostFormAsync("/api/Menu/Publish", ("Id", menu.Id))).Fail("chưa có công thức khóa");
+            (await MenuByCodeAsync("TD-NR")).Status.Should().Be("Approved");
+        }
+
+        [Fact]
         public async Task Approve_publish_expire_state_machine_and_lines_locked_after_publish()
         {
             Guid dish = await DishWithRecipeAsync("ST-MON", 10, 10000);

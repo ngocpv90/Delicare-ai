@@ -168,6 +168,15 @@ namespace AppDelicare.Services.Implement.Approval
             var onHand = (await db.InventoryBalance.AsNoTracking().Where(b => !b.IsDeleted && ingIds.Contains(b.IngredientId))
                     .Select(b => new { b.IngredientId, b.OnHandQuantity }).ToListAsync())
                 .GroupBy(b => b.IngredientId).ToDictionary(g => g.Key, g => g.Sum(x => x.OnHandQuantity));
+            // FIX-E2E-1.6 #21: NCC + đơn giá gợi ý theo bảng giá NCC (ưu tiên NCC chính, rồi giá thấp nhất, còn hiệu lực) → thành tiền từng dòng.
+            DateTime today = ctx.Now.Date;
+            var offers = (await (from m in db.SupplierMaterial.AsNoTracking()
+                                 join sp in db.Supplier.AsNoTracking() on m.SupplierId equals sp.Id
+                                 where !m.IsDeleted && !sp.IsDeleted && ingIds.Contains(m.IngredientId) && m.UnitPrice != null
+                                       && (m.EffectiveFrom == null || m.EffectiveFrom <= today) && (m.EffectiveTo == null || m.EffectiveTo >= today)
+                                 select new { m.IngredientId, m.UnitPrice, m.IsPreferred, m.Status, Supplier = sp.Name, SupplierStatus = sp.Status }).ToListAsync())
+                .Where(o => !PurchasingRules.IsInactive(o.Status) && !PurchasingRules.IsInactive(o.SupplierStatus))
+                .GroupBy(o => o.IngredientId).ToDictionary(g => g.Key, g => g.OrderByDescending(o => o.IsPreferred).ThenBy(o => o.UnitPrice).First());
             var s = new ApprovalSummaryModel
             {
                 DocumentNo = pr.RequestNumber ?? pr.RequestNo,
@@ -175,9 +184,10 @@ namespace AppDelicare.Services.Implement.Approval
                 Title = $"{lines.Count} nguyên liệu · cần {Day(pr.RequiredDate ?? lines.Min(l => l.RequiredDate))}",
                 Reason = ctx.StepCount > 1 && ctx.StepNo > 1 ? $"Đề nghị mua 2 cấp – cấp 1 đã duyệt, chờ cấp {ctx.StepNo}" : "Đề nghị mua 2 cấp – cấp 1",
                 OpenLink = "scm-pr?id=" + id,
-                LineHeaders = ["Nguyên liệu", "Số lượng", "Ngày cần"],
+                LineHeaders = ["Nguyên liệu", "Số lượng", "Tồn hiện có", "Nhà cung cấp", "Đơn giá", "Thành tiền", "Ngày cần"],
             };
             var rows = new List<ApprovalLineModel>();
+            decimal total = 0m;
             foreach (var l in lines)
             {
                 bool over = policy.TryGetValue(l.IngredientId, out var max) && onHand.GetValueOrDefault(l.IngredientId) + l.Quantity > max;
@@ -185,9 +195,22 @@ namespace AppDelicare.Services.Implement.Approval
                 {
                     Flag(s, $"{l.Name}: tồn {Num(onHand.GetValueOrDefault(l.IngredientId))} + đề nghị {Num(l.Quantity)} vượt định mức tối đa {Num(max)}");
                 }
-                rows.Add(new ApprovalLineModel { Cells = [l.Name, $"{Num(l.Quantity)} {l.Unit}".Trim(), Day(l.RequiredDate ?? pr.RequiredDate)], Highlight = over });
+                var offer = offers.GetValueOrDefault(l.IngredientId);
+                decimal? amount = offer == null ? null : offer.UnitPrice!.Value * l.Quantity;
+                total += amount ?? 0m;
+                rows.Add(new ApprovalLineModel
+                {
+                    Cells = [l.Name, $"{Num(l.Quantity)} {l.Unit}".Trim(), $"{Num(onHand.GetValueOrDefault(l.IngredientId))} {l.Unit}".Trim(), offer?.Supplier ?? "Chưa có giá NCC",
+                        offer == null ? "–" : Money(offer.UnitPrice), Money(amount), Day(l.RequiredDate ?? pr.RequiredDate)],
+                    Highlight = over,
+                });
             }
             Lines(s, rows);
+            if (total > 0)
+            {
+                s.MainValue = $"{lines.Count} nguyên liệu · ước tính {Money(total)}";
+                s.Info.Add(new() { Label = "Thành tiền ước tính", Value = Money(total) + (lines.Any(l => !offers.ContainsKey(l.IngredientId)) ? " (chưa tính dòng chưa có giá NCC)" : string.Empty) });
+            }
             s.Info.Add(new() { Label = "Ngày lập", Value = Date(pr.RequestDate) });
             s.Info.Add(new() { Label = "Ngày cần", Value = Date(pr.RequiredDate) });
             s.Info.Add(new() { Label = "So định mức", Value = s.Flags.Count == 0 ? "Trong định mức" : $"{s.Flags.Count} nguyên liệu vượt định mức tối đa" });
@@ -650,7 +673,27 @@ namespace AppDelicare.Services.Implement.Approval
                 OpenLink = "prod-plan?id=" + plan.Id,
                 LineHeaders = ["Ca", "Phần món", "Số món"],
             };
-            foreach (var w in why.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Take(3))
+            // FIX-E2E-1.3 (#18, D-163 d N3): cảnh báo "Món chưa có công thức khóa" tính lại theo dữ liệu hiện tại (công thức vừa duyệt / khóa → cảnh báo tự hết),
+            // không lấy nguyên câu đã ghi lúc hệ thống giữ kế hoạch.
+            string noRecipePrefix = ConstantHelper.Message.AutoPlanNoLockedRecipe[..ConstantHelper.Message.AutoPlanNoLockedRecipe.IndexOf('{')];
+            var reasons = why.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
+            if (reasons.RemoveAll(r => r.StartsWith(noRecipePrefix, StringComparison.Ordinal)) > 0)
+            {
+                var missing = new List<string>();
+                foreach (Guid dishId in lines.Select(l => l.DishId).Distinct())
+                {
+                    var (recipe, locked, snapshot) = await ProductionRules.SelectRecipeAsync(db, dishId, plan.ProductionDate.Date);
+                    if (recipe == null || !locked || snapshot.Count == 0)
+                    {
+                        missing.Add(await db.Dish.AsNoTracking().Where(d => d.Id == dishId).Select(d => d.Name).FirstOrDefaultAsync() ?? dishId.ToString());
+                    }
+                }
+                if (missing.Count != 0)
+                {
+                    reasons.Insert(0, string.Format(ConstantHelper.Message.AutoPlanNoLockedRecipe, string.Join(", ", missing)));
+                }
+            }
+            foreach (var w in reasons.Take(3))
             {
                 Flag(s, w);
             }

@@ -272,6 +272,9 @@ namespace AppDelicare.Model.Request.Custom
         public string? SignatureUrl { get; set; }
         [MaxLength(1000)]
         public string? PhotoUrl { get; set; }
+        /// <summary>FIX-E2E-1.3 (#31): lý do khách từ chối suất – mã danh mục ComplaintCategory (trống = Thiếu suất). Phản ánh tự sinh lấy phân loại này.</summary>
+        [MaxLength(30)]
+        public string? RejectReasonCode { get; set; }
         [MaxLength(2000)]
         public string? Remark { get; set; }
         /// <summary>

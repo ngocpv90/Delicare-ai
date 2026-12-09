@@ -83,6 +83,8 @@ namespace AppDelicare.Model.Model
         public List<RetailMyOrderItemModel> ListItem { get; set; } = [];
         /// <summary>Đếm theo nhóm: active (chưa giao xong) / done (đã giao) / cancelled.</summary>
         public Dictionary<string, int> GroupCounts { get; set; } = [];
+        /// <summary>FIX-E2E-1.6 #70 (D-163 i d): số đơn cũ cùng SĐT đã xác minh của tài khoản, chưa gắn tài khoản nào → gợi ý "Thêm vào Đơn của tôi".</summary>
+        public List<string> ListClaimable { get; set; } = [];
     }
 
     /// <summary>RETAIL-2: chi tiết đơn cho khách (Đơn của tôi / tra cứu): dòng món + tiến độ + chuyến giao.</summary>

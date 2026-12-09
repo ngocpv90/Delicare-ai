@@ -12,6 +12,8 @@ namespace AppDelicare.Model.Model
         public string Tag { get; set; } = string.Empty;
         public string? PlanNumber { get; set; }
         public string? ShiftCode { get; set; }
+        /// <summary>FIX-E2E-1.8: tên ca (Shift.Name) để hiện trên giao diện.</summary>
+        public string? ShiftName { get; set; }
         public DateTime? IssueDate { get; set; }
         public int DraftCount { get; set; }
         public int IssuedCount { get; set; }
@@ -141,6 +143,8 @@ namespace AppDelicare.Model.Model
         /// <summary>Nhiệt độ lõi đo gần nhất (°C) và đạt ngưỡng hay không.</summary>
         public decimal? LastCoreTemperatureC { get; set; }
         public bool? CoreTemperatureOk { get; set; }
+        /// <summary>FIX-E2E-1.4 (#19): món "Chuẩn bị" – không đo lõi, không lưu mẫu.</summary>
+        public bool IsPrep { get; set; }
         public bool SampleRetained { get; set; }
         /// <summary>Đã có phiếu xuất NL ghi sổ cho mẻ.</summary>
         public bool MaterialIssued { get; set; }

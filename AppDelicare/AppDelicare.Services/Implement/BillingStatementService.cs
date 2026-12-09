@@ -121,6 +121,12 @@ namespace AppDelicare.Services.Implement
                 var own = lines.Where(l => l.OrderId == order.Id).ToList();
                 if (!recs.TryGetValue(order.Id, out var rec) || rec.Status != ReconciliationStatus.Closed)
                 {
+                    // FIX-E2E-1.3 (#32): ngày ăn chưa tới → "Chưa tới ngày ăn", không tính là chờ đối soát.
+                    if (rec == null && order.MealDate.Date > _clock.Today)
+                    {
+                        model.UpcomingOrderCount++;
+                        continue;
+                    }
                     model.ListPending.Add(new BillingPendingOrderModel
                     {
                         OrderId = order.Id, OrderNumber = no, MealDate = order.MealDate.Date, OrderedQuantity = own.Sum(l => l.Quantity), OrderAmount = order.TotalAmount ?? own.Sum(l => l.LineAmount),
@@ -254,6 +260,10 @@ namespace AppDelicare.Services.Implement
             if (m.ListPending.Count != 0)
             {
                 doc.ListNote.Add($"Chưa tính: {m.ListPending.Count} đơn chờ đối soát ({string.Join(", ", m.ListPending.Take(15).Select(p => p.OrderNumber))}).");
+            }
+            if (m.UpcomingOrderCount != 0)
+            {
+                doc.ListNote.Add($"Chưa tới ngày ăn: {m.UpcomingOrderCount} đơn – tính khi đã giao và chốt đối soát.");
             }
             if (m.CompensationOrderCount != 0)
             {

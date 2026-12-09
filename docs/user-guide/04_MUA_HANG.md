@@ -10,7 +10,7 @@ updated: 2026-11-28
 > **BIZ-2.6 – QC xong tự nhập kho:** kết luận QC **Đạt / Đạt một phần** → hệ thống **tự Ghi sổ** phần đạt (lô, tồn, PO) ngay trong thao tác kết luận. **Không đạt** cả phiếu → không nhập, Ghi sổ tay để tạo sự cố NCC. Nút **Ghi sổ** chỉ còn dùng khi tự ghi sổ lỗi.
 
 
-- Nhóm quyền: **OPS-SCM** (1.2 Mua hàng và Kho) – dùng chung với thủ kho (`05_KHO.md`). Trưởng bộ phận mua hàng được cấp thêm **"Phê duyệt › Đề nghị mua hàng (cấp 1)"**.
+- Nhóm quyền: **OPS-SCM** (1.2 Mua hàng và Kho) – dùng chung với nhân viên kho (`05_KHO.md`). Trưởng bộ phận mua hàng được cấp thêm **"Phê duyệt › Đề nghị mua hàng (cấp 1)"**.
 - Bot dùng: **Vận hành** (phân hệ 📦 Kho & mua hàng); trưởng bộ phận được cấp thêm bot **Điều hành**.
 - Việc chính: tính nhu cầu nguyên liệu (MRP) cho ngày sản xuất, lập và gửi duyệt đề nghị mua, chuyển thành đơn mua (PO) theo NCC, gửi NCC, theo dõi hàng về, quản lý bảng giá NCC.
 
@@ -40,12 +40,12 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Mua hàng › Nhà cung cấp | `scm-supplier` | Q | Q |
 | Mua hàng › Bảng giá nhà cung cấp | `scm-supplier-material` | Q | Q |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | Q | Q |
-| Kho › Nhận hàng | `scm-gr` | X | S (IX) |
-| Kho › Sơ chế hôm nay | `scm-prep` | X | S (IX) |
-| Kho › Trả hàng NCC | `scm-supplier-return` | Sửa | S (IX) |
-| Kho › Xuất kho sản xuất | `scm-issue` | X | S (IX) |
-| Kho › Tồn kho | `scm-inv-balance` | X (IX) | Q (IX) |
-| Kho › Kiểm kê | `scm-stockcount` | — | S (IX) |
+| Quản lý Kho › Nhận hàng | `scm-gr` | X | S (IX) |
+| Quản lý Kho › Sơ chế hôm nay | `scm-prep` | X | S (IX) |
+| Quản lý Kho › Trả hàng NCC | `scm-supplier-return` | Sửa | S (IX) |
+| Quản lý Kho › Xuất kho | `scm-issue` | X | S (IX) |
+| Quản lý Kho › Tồn kho | `scm-inv-balance` | X (IX) | Q (IX) |
+| Quản lý Kho › Kiểm kê | `scm-stockcount` | — | S (IX) |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X |
 | Chất lượng & ATTP › Sổ kiểm tra hàng nhập | `qc-inspection` | X | X |
 | Chất lượng & ATTP › Sự cố nhà cung cấp | `qc-supplier-issue` | X | X |
@@ -76,7 +76,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | 20:15 | Tính lại theo đơn đã khóa – phần tăng thêm của đề nghị đã gửi duyệt thành đề nghị bổ sung | tự động |
 | 20:30 | Bù phần còn thiếu cho ngày mai (đề nghị mua Nháp) | tự động |
 | Khi đề nghị cần duyệt | **Trưởng mua hàng** duyệt ở Phê duyệt / Đề nghị mua → hệ thống tự lập PO | `scm-pr`, `wf-inbox` |
-| Khi hàng về | Thủ kho **Nhận hàng** theo PO (xem `05_KHO.md`) | `scm-po` |
+| Khi hàng về | Nhân viên kho **Nhận hàng** theo PO (xem `05_KHO.md`) | `scm-po` |
 
 ## 4. Thao tác từng bước
 
@@ -136,7 +136,7 @@ Danh sách: Số đề nghị, Ngày, Ngày cần, Người đề nghị, Số d
 Đề nghị mua thường được **sinh từ MRP**. Tạo tay bằng **Tạo mới** tạo phần đầu phiếu, rồi mở phiếu (Nháp) → **Sửa dòng nguyên liệu**: thêm / sửa / xóa dòng (nguyên liệu, số lượng, đơn vị, ngày cần, ghi chú; mỗi nguyên liệu một dòng).
 
 ### 4.3 Đơn mua (PO) – `scm-po`
-**Khối việc mua hàng trên đầu màn (UI-6.18):** 4 thẻ (Dòng cần chọn NCC · Đơn chờ gửi · Đơn chờ duyệt · Giá trị đang chọn) + 2 tab: **Chọn nhà cung cấp** – dòng đề nghị đã duyệt chưa có đơn mua (nhóm theo nhóm nguyên liệu, nhãn lý do), mỗi dòng ≤ 3 thẻ NCC (giá / đơn vị, số ngày giao, % đúng hẹn, số sự cố 90 ngày, ghi chú tối thiểu / tăng giá, thành tiền; nhãn Gợi ý / Ưu tiên; NCC không đủ điều kiện mờ kèm lý do) – **bấm thẻ = chọn**, **Theo gợi ý cho tất cả**; cột phải **Đơn mua sẽ lập** gom theo NCC và báo trước kết quả (Tự duyệt → chờ gửi / Gửi Trưởng Mua duyệt / Chờ Giám đốc duyệt ≥ 50 tr) → **Lập đơn mua**. **Chờ gửi NCC** – đơn Đã duyệt chưa gửi (nguồn, "Hệ thống tự duyệt"), nút **Gửi** từng đơn / **Gửi tất cả**, **Phiếu đặt hàng** (Excel). Danh sách đơn mua như cũ ở dưới.
+**Khối việc mua hàng trên đầu màn (UI-6.18):** 4 thẻ (Dòng cần chọn NCC · Đơn chờ gửi · Đơn chờ duyệt · Giá trị đang chọn) + 2 tab: **Chọn nhà cung cấp** – dòng đề nghị đã duyệt chưa có đơn mua (nhóm theo nhóm nguyên liệu, nhãn lý do), mỗi dòng ≤ 3 thẻ NCC (giá / đơn vị, số ngày giao, % đúng hẹn, số sự cố 90 ngày, ghi chú tối thiểu / tăng giá, thành tiền; nhãn Gợi ý / Ưu tiên; NCC không đủ điều kiện mờ kèm lý do) – **bấm thẻ = chọn**, **Theo gợi ý cho tất cả**; cột phải **Đơn mua sẽ lập** gom theo NCC và báo trước kết quả (Tự duyệt → chờ gửi / Gửi Trưởng Mua duyệt / Chờ Giám đốc duyệt ≥ 50 tr) → **Lập đơn mua**. **Chờ gửi NCC** – đơn Đã duyệt chưa gửi, sắp theo **Ngày cần hàng** (cột Ngày cần hàng · NCC · Giá trị · **Kênh gửi** theo liên hệ NCC: Email / Zalo – điện thoại / Cần in · Nguồn · Duyệt); đơn đã qua ngày cần hàng gắn nhãn **Quá hạn** (đề nghị hủy) và **không** nằm trong **Gửi tất cả đơn còn hạn**; **Gửi** từng đơn có hộp xác nhận ghi kênh; thông báo sau khi gửi ghi kênh – hệ thống chưa tự gửi, tải **Phiếu đặt hàng** (Excel) để gửi NCC (FIX-E2E-1.6). Danh sách đơn mua như cũ ở dưới.
 
 Danh sách: Số PO, NCC, Đề nghị mua, Ngày đặt, Giao dự kiến, Giá trị, Trạng thái. Bấm dòng → **trang chi tiết đơn mua** (mục 4.6).
 
@@ -145,7 +145,7 @@ Danh sách: Số PO, NCC, Đề nghị mua, Ngày đặt, Giao dự kiến, Giá
 | **In** | Mọi lúc | Tải Đơn đặt hàng NCC (có VAT theo cấu hình) |
 | **Gửi duyệt** | Nháp | PO < 50 triệu: duyệt mục "Phê duyệt › Đơn mua hàng"; PO ≥ 50 triệu: "Phê duyệt › Đơn mua hàng (Giám đốc)". PO dưới ngưỡng tự duyệt (nếu cấu hình) được duyệt ngay |
 | **Gửi NCC** | Đã duyệt | Chỉ **đánh dấu** đã gửi (hệ thống chưa tự gửi email / Zalo) → Đã gửi NCC. Gửi tệp in cho NCC bằng kênh thường dùng |
-| **Nhận hàng** | Đã duyệt / Đã gửi NCC / Nhận một phần | Thủ kho lập phiếu nhập (xem `05_KHO.md` mục 4.1) |
+| **Nhận hàng** | Đã duyệt / Đã gửi NCC / Nhận một phần | Nhân viên kho lập phiếu nhập (xem `05_KHO.md` mục 4.1) |
 | **Đóng** | Nhận một phần / Đã nhận đủ | → Đóng (không nhận thêm) |
 | **Hủy** | Nháp / Đã duyệt / Đã gửi NCC | Bắt buộc lý do; PO đã có phiếu nhập không hủy được |
 
@@ -181,12 +181,12 @@ Sửa dòng PO Nháp: mở PO → **Sửa dòng hàng** (nguyên liệu, số l�
 2. **Đơn vị:** **Đơn vị kho*** · Đơn vị mua · Đơn vị xuất – 2 ô sau **chỉ liệt kê đơn vị quy đổi được về đơn vị kho** (ghi "= N kg"), để trống = đơn vị kho.
 3. **Bảo quản & ATTP:** **Loại bảo quản*** chọn 1 trong 3 – **Khô / thường**, **Mát 0–5 °C**, **Đông lạnh ≤ −18 °C** (mỗi loại ghi ngưỡng nhận hàng); **Quản lý hạn dùng** (1 công tắc) → **Hạn dùng (ngày)***; **Quản lý theo lô** tự bật khi có hạn dùng (tắt thì báo "xuất theo hạn dùng cần quản lý lô"); **Kiểm tra khi nhận** tự bật với Mát / Đông lạnh (chỉ QA tắt được, có cảnh báo ATTP); Điều kiện bảo quản (mô tả).
 4. **Định mức:** **Hao hụt sơ chế %** (dùng khi công thức không ghi hao hụt riêng) · **Tồn tối thiểu**, **Tồn an toàn** (theo đơn vị kho) – kho có định mức riêng (màn Định mức tồn kho) thì dùng định mức kho; form liệt kê các kho đang có định mức riêng.
-5. **Sơ chế & kho bếp (SCB-1.2, D-161):** nguyên liệu thô có ô **Cần sơ chế trước khi nấu** (hàng thô giao bếp sơ chế, cân lại rồi nhập kho dạng Đã sơ chế; công thức dùng dạng sơ chế) + **Giờ giữ tối đa ở kho bếp** (1–720 giờ, để trống = mặc định 24 giờ – cấu hình bản cài). Mã dạng Đã sơ chế / Đã nấu chỉ có ô giờ giữ, dạng chỉ đọc. Bản cài chưa bật quản lý sơ chế → dòng ghi "cài đặt ở đây sẽ áp dụng khi bật"; khi đã bật, lưu nguyên liệu thô có Cần sơ chế → **tự tạo mã dạng Đã sơ chế** (báo trong thông báo lưu).
+5. **Sơ chế & kho bảo quản (SCB-1.2, D-161):** nguyên liệu thô có ô **Cần sơ chế trước khi nấu** (hàng thô giao bếp sơ chế, cân lại rồi nhập kho dạng Đã sơ chế; công thức dùng dạng sơ chế) + **Giờ giữ tối đa ở kho bảo quản** (1–720 giờ, để trống = mặc định 24 giờ – cấu hình bản cài). Mã dạng Đã sơ chế / Đã nấu chỉ có ô giờ giữ, dạng chỉ đọc. Bản cài chưa bật quản lý sơ chế → dòng ghi "cài đặt ở đây sẽ áp dụng khi bật"; khi đã bật, lưu nguyên liệu thô có Cần sơ chế → **tự tạo mã dạng Đã sơ chế** (báo trong thông báo lưu).
 6. **Ghi chú · Trạng thái** (Đang dùng / Ngừng dùng). Ngừng dùng nguyên liệu còn trong công thức / đề nghị / đơn mua chưa xong → vẫn lưu, báo *"Lưu ý: nguyên liệu còn trong …"* kèm số chứng từ.
 
-**Một nguyên liệu – 3 dạng (SCB-1.2, D-161 a):** mã gốc = **Thô** (mua vào, có giá NCC); mã **Đã sơ chế** ("… (sơ chế)" – công thức dùng, nhập kho từ phiếu sơ chế) và **Đã nấu** ("… (đã nấu)" – chỉ khi có thành phẩm dư) là mã con, mã NL- tự sinh, kế thừa nhóm, đơn vị kho, bảo quản, luôn quản lý theo lô. Danh sách có cột **Dạng** (Thô · cần sơ chế / Đã sơ chế / Đã nấu) và dải lọc **Dạng nguyên liệu** (hiện khi đã có mã dạng con). Ô chọn nguyên liệu khi lập đề nghị mua / đơn mua / bảng giá NCC **chỉ có mã Thô**. Khi bản cài bật sơ chế mà còn nguyên liệu Cần sơ chế chưa có mã → dải cảnh báo + nút **Tạo mã sơ chế (N)** (quyền Thêm; chạy lại không tạo trùng). Trang chi tiết nguyên liệu → tab **Dạng & sơ chế**: 3 thẻ Thô → Đã sơ chế → Đã nấu (tồn mọi kho; dạng sơ chế: hao hụt sơ chế trung bình 30 ngày theo khối lượng, số phiếu, giá thực sau sơ chế = tiền hàng thô ÷ kg sau sơ chế; giờ giữ kho bếp), dạng chưa có mã → nút **Tạo mã …** (quyền Thêm); khối **Cài đặt sơ chế & kho bếp** và **Công thức dùng dạng sơ chế**. Mã gốc còn mã dạng con thì không xóa được. Ban đầu nguyên liệu thô nhóm Thịt …, gia cầm, thủy hải sản, rau củ được đánh dấu Cần sơ chế (gợi ý – bếp / mua hàng sửa ở form).
+**Một nguyên liệu – 3 dạng (SCB-1.2, D-161 a):** mã gốc = **Thô** (mua vào, có giá NCC); mã **Đã sơ chế** ("… (sơ chế)" – công thức dùng, nhập kho từ phiếu sơ chế) và **Đã nấu** ("… (đã nấu)" – chỉ khi có thành phẩm dư) là mã con, mã NL- tự sinh, kế thừa nhóm, đơn vị kho, bảo quản, luôn quản lý theo lô. Danh sách có cột **Dạng** (Thô · cần sơ chế / Đã sơ chế / Đã nấu) và dải lọc **Dạng nguyên liệu** (hiện khi đã có mã dạng con). Ô chọn nguyên liệu khi lập đề nghị mua / đơn mua / bảng giá NCC **chỉ có mã Thô**. Khi bản cài bật sơ chế mà còn nguyên liệu Cần sơ chế chưa có mã → dải cảnh báo + nút **Tạo mã sơ chế (N)** (quyền Thêm; chạy lại không tạo trùng). Trang chi tiết nguyên liệu → tab **Dạng & sơ chế**: 3 thẻ Thô → Đã sơ chế → Đã nấu (tồn mọi kho; dạng sơ chế: hao hụt sơ chế trung bình 30 ngày theo khối lượng, số phiếu, giá thực sau sơ chế = tiền hàng thô ÷ kg sau sơ chế; giờ giữ kho bảo quản), dạng chưa có mã → nút **Tạo mã …** (quyền Thêm); khối **Cài đặt sơ chế & kho bảo quản** và **Công thức dùng dạng sơ chế**. Mã gốc còn mã dạng con thì không xóa được. Ban đầu nguyên liệu thô nhóm Thịt …, gia cầm, thủy hải sản, rau củ được đánh dấu Cần sơ chế (gợi ý – bếp / mua hàng sửa ở form).
 
-Lỗi thường gặp: *Chọn nhóm nguyên liệu trong danh mục*; *Giờ giữ tối đa ở kho bếp phải từ 1 đến 720 giờ*; *Chỉ tạo dạng sơ chế / đã nấu từ nguyên liệu thô (mã gốc)*; *Chọn đơn vị kho của nguyên liệu*; *Loại bảo quản phải là Khô / thường, Mát 0–5 °C hoặc Đông lạnh ≤ −18 °C*; *Đơn vị mua / xuất chưa quy đổi được về đơn vị kho*.
+Lỗi thường gặp: *Chọn nhóm nguyên liệu trong danh mục*; *Giờ giữ tối đa ở kho bảo quản phải từ 1 đến 720 giờ*; *Chỉ tạo dạng sơ chế / đã nấu từ nguyên liệu thô (mã gốc)*; *Chọn đơn vị kho của nguyên liệu*; *Loại bảo quản phải là Khô / thường, Mát 0–5 °C hoặc Đông lạnh ≤ −18 °C*; *Đơn vị mua / xuất chưa quy đổi được về đơn vị kho*.
 
 Danh mục chung. Lưu ý khi nhập nguyên liệu: kiểu bảo quản (Mát / Đông lạnh / thường – dùng để kiểm nhiệt độ nhận hàng), số ngày hạn dùng, tỷ lệ thu hồi, tồn an toàn. Quy đổi đơn vị phải có cho mọi cặp đơn vị công thức ↔ đơn vị tồn kho, thiếu thì MRP bỏ qua phần đó.
 - *Nguyên liệu quản lý hạn dùng phải có số ngày hạn dùng lớn hơn 0*, *Tỷ lệ thu hồi phải trong (0, 100]*, *Hệ số quy đổi phải lớn hơn 0*, *Cặp quy đổi đơn vị này đã tồn tại*.
@@ -194,6 +194,8 @@ Danh mục chung. Lưu ý khi nhập nguyên liệu: kiểu bảo quản (Mát /
 ### 4.6 Trang chi tiết – đề nghị mua, đơn mua, nguyên liệu (UI-6)
 Bấm một dòng ở **Đề nghị mua**, **Đơn mua** hoặc **Nguyên liệu** → mở **trang chi tiết toàn màn** (đường dẫn riêng, gửi được cho người khác; Ctrl + bấm hoặc bấm chuột giữa → mở tab mới). **← Danh sách** quay lại đúng bộ lọc, trang và vị trí cuộn đang xem. Quyền xem trang = quyền xem màn danh sách. Nút trên phần đầu là **đúng các nút trên dòng** của danh sách và chỉ hiện khi trạng thái / quyền cho phép (nút phụ nằm trong ⋯).
 - **Đơn mua:** phần đầu số PO + trạng thái + nhãn "Giám đốc duyệt" (PO vượt ngưỡng), NCC, ngày đặt / giao dự kiến, đề nghị mua gốc (bấm để mở); **thanh tiến trình** Nháp → Chờ duyệt → Đã duyệt → Đã gửi NCC → Nhận một phần → Đã nhận đủ → Đóng (Hủy = đỏ). Nút **Nhận hàng**, **Gửi duyệt**, **Gửi NCC**, **Đóng PO**, **In đơn**; ⋯ **Hủy đơn mua**, **Mở màn Phê duyệt**. 4 thẻ: Giá trị gồm VAT (chưa VAT) · Đã nhận % (số dòng còn chờ) · Phiếu nhập · Bị loại QC. Tab: Tổng quan · Dòng hàng (đặt / đơn giá / VAT / đã nhận / chờ QC / còn lại) · **Phiếu nhập & QC** (mỗi phiếu: kho, phiếu QC, kết quả, nhận / đạt / loại – bấm số phiếu mở trang phiếu nhập) · Duyệt (khi đã gửi duyệt) · Chứng từ liên quan · Tài liệu · Lịch sử.
+- **Duyệt đề nghị mua (Phê duyệt › Đề nghị mua, FIX-E2E-1.6):** bảng dòng có **Nguyên liệu · Số lượng · Tồn hiện có · Nhà cung cấp · Đơn giá · Thành tiền · Ngày cần** (NCC + giá theo bảng giá NCC còn hiệu lực – ưu tiên NCC chính, rồi giá thấp nhất; chưa có giá thì ghi "Chưa có giá NCC") và **Thành tiền ước tính**; số tiền dạng 1.000.000.
+- **Đơn mua tay:** **Ngày giao dự kiến không được trước ngày đặt hàng** (thêm mới và sửa).
 - **Đề nghị mua:** tiến trình Nháp → Chờ duyệt → Đã duyệt → Đã lập PO (Từ chối / Hủy = đỏ); nút **Lập PO**, **Gửi duyệt**; ⋯ **Hủy**, **Mở màn Phê duyệt**. 4 thẻ: Số dòng · Giá trị ước tính · NCC gợi ý (số dòng chưa có giá) · PO đã lập. Tab: Tổng quan · Dòng đề nghị (NCC gợi ý, đơn giá, ước tính) · Đơn mua đã lập · Duyệt · Tài liệu · Lịch sử.
 - **Nguyên liệu (hồ sơ):** phần đầu tên, mã, nhóm, ĐVT, kiểu bảo quản, NCC ưu tiên; nhãn **Dưới tồn tối thiểu** / **N lô sắp hết hạn**. Nút **Sửa** (mở hộp sửa như cũ), **Danh sách lô**. 4 thẻ: Tồn khả dụng (tối thiểu) · Lô còn tồn (số lô hết hạn trong số ngày cảnh báo của chính sách tồn, mặc định 3) · **Giá mua gần nhất** (= đơn giá dòng PO đã duyệt mới nhất, không tính PO Nháp / Hủy) · Nhà cung cấp có bảng giá đang hiệu lực. Nhãn **Đã sơ chế / Đã nấu** (mã con) và **Cần sơ chế**. Tab: Tổng quan (thông tin + tồn theo kho + lô còn tồn theo thứ tự nên xuất trước) · **Dạng & sơ chế** (SCB-1.2) · Lô · Giao dịch kho (100 dòng mới nhất) · **Giá & nhà cung cấp** (bảng giá NCC + lịch sử giá 30 dòng PO gần nhất) · Chứng từ liên quan · Lịch sử.
 
@@ -225,7 +227,7 @@ Bấm một dòng ở **Đề nghị mua**, **Đơn mua** hoặc **Nguyên liệ
 | Chưa có NCC đang hiệu lực cho: … – thêm bảng giá NCC rồi lập PO | Thêm dòng ở `scm-supplier-material` |
 | PO tổng … đ ≥ 50.000.000 đ – cần Giám đốc duyệt | Bình thường – chờ Giám đốc |
 | PO đã có phiếu nhập … – không hủy được (đóng PO bằng Close) | Dùng **Đóng** |
-| PO còn phiếu nhập chưa ghi sổ: … | Thủ kho ghi sổ / hủy phiếu trước khi đóng |
+| PO còn phiếu nhập chưa ghi sổ: … | Nhân viên kho ghi sổ / hủy phiếu trước khi đóng |
 | Nhà cung cấp đang ngừng giao dịch | Chọn NCC khác |
 | Tỷ lệ dự phòng từ 0 tới 100 (%) / Chọn ít nhất một nguyên liệu | Sửa ô dự phòng / tick dòng |
 

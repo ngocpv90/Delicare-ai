@@ -254,8 +254,8 @@
         steps: D.stepsOf(CONTRACT_FLOW, c.status, ['Terminated'], s => UI.statusVi('Contract', 'Status', s)),
         buttons: [
           { act: 'submit', icon: 'approve', label: 'Gửi duyệt', ok: ed && acts.includes('submit'), primary: true },
-          { act: 'approve', icon: 'approve', label: 'Duyệt', ok: c.status === 'PendingApproval' && !!UI.liveAct, primary: true },
-          { act: 'reject', icon: 'x', label: 'Từ chối', ok: c.status === 'PendingApproval' && !!UI.liveAct },
+          { act: 'approve', icon: 'approve', label: 'Duyệt', ok: c.status === 'PendingApproval' && !!UI.liveAct && d.canDecide === true, primary: true },
+          { act: 'reject', icon: 'x', label: 'Từ chối', ok: c.status === 'PendingApproval' && !!UI.liveAct && d.canDecide === true },
           { act: 'edit', icon: 'edit', label: 'Sửa', ok: ed && acts.includes('update') },
         ],
         more: [ed && acts.includes('terminate') ? '<button data-h="terminate">Thanh lý hợp đồng</button>' : '', d.pendingApprovalId ? '<button data-h="inbox">Mở màn Phê duyệt</button>' : '',
@@ -278,7 +278,7 @@
           ['Điểm giao của khách', U.num(x.locationCount || 0)], ['NV phụ trách khách', esc(x.responsibleName || '')], ['Ghi chú', esc(c.note || '')]])),
         notices((d.listWarning || []).map(w => ['warn', esc(w)]).concat([d.pendingApprovalNo && ['warn', `Đang chờ duyệt <b>${esc(d.pendingApprovalNo)}</b>`]]))
         + D.block('Loại suất & đơn giá', '<div data-meals></div>')
-        + D.block('Cách tính tiền đối soát', `<div class="spread"><b>${esc(d.billingBasisName || 'Theo cấu hình chung')}</b>${canBill ? `<div class="row-flex">${APP.crmContract.billingSelect('dpBill', d.billingBasis)}<button class="btn sm" data-bill>Đổi</button></div>` : ''}</div><div class="small muted mt">Áp cho các lần đối soát sau; trống = theo cấu hình chung của hệ thống.</div>`)
+        + D.block('Cách tính tiền đối soát', `<div class="spread" style="flex-wrap:wrap;gap:8px"><b>${esc(d.billingBasisName || 'Theo cấu hình chung')}</b>${canBill ? `<div class="row-flex" style="min-width:0;max-width:100%">${APP.crmContract.billingSelect('dpBill', d.billingBasis).replace('<select ', '<select style="min-width:0;max-width:100%" ')}<button class="btn sm" data-bill>Đổi</button></div>` : ''}</div><div class="small muted mt">Áp cho các lần đối soát sau; trống = theo cấu hình chung của hệ thống.</div>`)
         + D.block('Nguyên liệu thay thế', `<div class="spread"><b>${c.standardIngredientOnly ? 'Khách chỉ dùng nguyên liệu chuẩn' : 'Theo công thức (được thay thế khi rẻ hơn)'}</b>${canBill ? `<button class="btn sm" data-std>${c.standardIngredientOnly ? 'Cho phép thay thế' : 'Chỉ dùng nguyên liệu chuẩn'}</button>` : ''}</div><div class="small muted mt">Bật thì phần suất của khách này không bao giờ dùng nguyên liệu thay thế (vd thịt mông thay thịt vai) – kế hoạch mua áp từ lần tính sau.</div>`));
       fill(box, '[data-meals]', d.listMeal || [], [{ label: 'Loại suất', html: m => UI.tag(m.mealType || '') }, { label: 'Tên suất', html: m => esc(m.mealName || '') }, { label: 'Hình thức phục vụ', html: m => esc(m.serviceType || '') },
         { label: 'Đơn giá', num: true, html: m => U.money(m.unitPrice || 0) }, { label: 'Trạng thái', html: m => UI.badge(m.status, 'ContractMeal', 'Status') }]);

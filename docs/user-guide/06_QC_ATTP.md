@@ -35,9 +35,9 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X |
 | Mua hàng › Nhà cung cấp | `scm-supplier` | X |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X |
-| Kho › Nhận hàng | `scm-gr` | X |
-| Kho › Sơ chế hôm nay | `scm-prep` | X |
-| Kho › Tồn kho | `scm-inv-balance` | X |
+| Quản lý Kho › Nhận hàng | `scm-gr` | X |
+| Quản lý Kho › Sơ chế hôm nay | `scm-prep` | X |
+| Quản lý Kho › Tồn kho | `scm-inv-balance` | X |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X |
 | Sản xuất › Mẻ nấu | `prod-batch` | X |
 | Chất lượng & ATTP › Sổ kiểm tra hàng nhập | `qc-inspection` | S (IX) |
@@ -79,7 +79,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 **Kết luận (QA):**
 1. Mở **Phê duyệt › Kiểm tra hàng nhập** (`#/wf-inbox?type=qc-inspection`; sổ hiện khung vàng *N phiếu nhận hàng chờ kết luận → Mở hàng chờ*). Mỗi phiếu: số phiếu nhập, NCC, giờ nhận, nguyên liệu + vùng nhiệt độ.
 2. **Kiểm tra & kết luận** → **cùng form Nhận hàng** đã điền sẵn số nhận, lô, hạn dùng, nhiệt độ do kho nhập. Chỉ sửa dòng có vấn đề: Nhiệt độ, Cảm quan, Bao bì, **Kết quả** (Đạt / Đạt một phần / Không đạt – điền sẵn theo gợi ý), Số đạt, Nhận xét (bắt buộc khi không Đạt).
-3. **Kết luận & nhập kho** → hệ thống ghi sổ phần đạt, lập lô; dòng không đạt → tự lập **Sự cố NCC**.
+3. **Kết luận & nhập kho** → hệ thống ghi sổ phần đạt, lập lô; dòng không đạt → tự lập **Sự cố NCC**. **Người kiểm** = nhân viên gắn với tài khoản đang kết luận (tự ghi, FIX-E2E-1.3); thông báo "đã lập sự cố" chỉ hiện khi hệ thống thật sự lập.
 - QA đứng ở cửa kho: mở **Nhận hàng** → form có nút **Kết luận & nhập kho** (tạo phiếu + kết luận một lần).
 
 **Sổ kiểm tra hàng nhập (chỉ xem):** mỗi dòng = một nguyên liệu trong phiếu nhận, **gom theo ngày** (mở / gập; "N phiếu · M dòng · K không đạt"; nút **In ngày**). Cột Giờ · Nguyên liệu (bảo quản) · NCC (+ số phiếu) · Lô kho · Hạn dùng · Nhận / đạt · Nhiệt độ (màu theo vùng + ngưỡng) · Cảm quan / bao bì · Kết quả · Người kiểm (hoặc **Tự đạt**) · In.
@@ -136,6 +136,7 @@ Mục "Bộ kiểm tra ATTP" không còn trên menu – mở tab **Bộ kiểm t
 
 **Hôm nay:** ngày ◀ ▶ + nhãn **ca đang chạy** + nút to **Ghi một lượt**. 4 thẻ: Khu đang ngoài ngưỡng · **Đến giờ chưa đo (ca này)** · **Cảm biến mất tín hiệu** · Lần ngoài ngưỡng 7 ngày (đã khắc phục / còn mở).
 - Khối **Cần xử lý ngay**: khu ngoài ngưỡng chưa khắc phục → **Đo lại & ghi khắc phục**; khu đến giờ chưa đo / cảm biến mất tín hiệu → **Đo tay ngay**.
+- **Chờ đo lại (FIX-E2E-1.4):** ghi hành động khắc phục **chưa** là xong – khu giữ trạng thái **Ngoài ngưỡng – chờ đo lại** (vẫn đếm ở thẻ "Khu đang ngoài ngưỡng", nằm trong "Cần xử lý ngay", nút **Đo lại**) tới khi có một lần đo **trong ngưỡng**. Dòng nhắc hiện hạn đo lại = giờ đo ngoài ngưỡng + `TemperatureRecheckMinutes` (mặc định 30 phút); quá hạn ghi "quá hạn đo lại".
 - Mỗi khu một thẻ: nhiệt độ mới nhất, ngưỡng, giờ đo, nhãn **Cảm biến** / **Ghi tay**, đường 24 giờ (dải xanh = ngưỡng), trạng thái (Đạt · Ngoài ngưỡng chưa khắc phục · Đến giờ chưa đo · Cảm biến mất tín hiệu). Bấm thẻ → tab Biểu đồ của khu.
 - **Lịch đo:** khu không có cảm biến (hoặc cảm biến mất tín hiệu) phải đo **ít nhất 1 lần mỗi ca**; quá **60 phút đầu ca** chưa đo → "Đến giờ chưa đo" + bot báo trưởng ca, QA (1 tin / ca). Cảm biến quá **30 phút** không gửi số → "Cảm biến mất tín hiệu" + bot báo (1 lần / khoảng mất) – đo tay khu đó tới khi có lại.
 

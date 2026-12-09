@@ -3,7 +3,7 @@ using AppDelicare.Model.Model;
 
 namespace AppDelicare.Services.Interface
 {
-    /// <summary>ACC-5 (D-131 i): Kho › Trả hàng NCC – Thủ kho lập, Mua hàng xác nhận NCC, Thủ kho ghi sổ xuất trả.</summary>
+    /// <summary>ACC-5 (D-131 i): Kho › Trả hàng NCC – Nhân viên kho lập, Mua hàng xác nhận NCC, Nhân viên kho ghi sổ xuất trả.</summary>
     public interface ISupplierReturnService
     {
         Task<IResult<SupplierReturnListModel>> GetList(string? state, string? search, string? month);

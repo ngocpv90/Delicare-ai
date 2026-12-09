@@ -22,7 +22,7 @@ namespace AppDelicare.Tests.Common
             ListRow = Enumerable.Range(1, rows).Select(r => Enumerable.Range(0, cols).Select(c => c == 0 ? r.ToString() : c == 1 ? $"Thịt gà ta dòng {r}" : "1.234,5").ToList()).ToList(),
             ListFooter = [Enumerable.Range(0, cols).Select(c => c == 1 ? "Tổng cộng" : c == cols - 1 ? "720.000" : string.Empty).ToList()],
             ListNote = ["Ghi chú: hàng đạt yêu cầu" + "\r\n" + "dòng hai\tcó tab"],
-            ListSignature = ["Người lập phiếu", "Người giao hàng", "Thủ kho", "Kế toán trưởng"],
+            ListSignature = ["Người lập phiếu", "Người giao hàng", "Nhân viên kho", "Kế toán trưởng"],
         };
 
         [Fact]

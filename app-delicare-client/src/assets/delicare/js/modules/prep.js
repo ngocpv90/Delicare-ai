@@ -7,7 +7,7 @@
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc, FN = APP.FN || (APP.FN = {});
   const ID = 'scm-prep', TABLES = ['PrepOrder', 'PrepOrderLine', 'MaterialLot', 'InventoryBalance', 'InventoryTransaction'];
-  if (!FN[ID]) FN[ID] = { extra: true, ph: 'SCB', grp: 'Kho', fn: 'Phiếu sơ chế trong ngày', id: ID, name: 'Sơ chế hôm nay', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
+  if (!FN[ID]) FN[ID] = { extra: true, ph: 'SCB', grp: 'Quản lý Kho', fn: 'Phiếu sơ chế trong ngày', id: ID, name: 'Sơ chế hôm nay', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
   const st = { tab: 'waiting', sel: null, control: false };
   const kg = (v, d) => (v === null || v === undefined || v === '' ? '–' : U.num(v, d === undefined ? 1 : d));
   // 64,5 (kiểu Việt – dấu chấm là phân nghìn) hoặc 64.5 (bàn phím số máy tính bảng).
