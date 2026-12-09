@@ -80,7 +80,21 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 > **KHO-2.2 – Kho hôm nay (`scm-today`, trang đầu của Nhân viên kho):** đăng nhập là vào thẳng màn này. Đầu màn: số mặt hàng **dưới tồn tối thiểu**, **đơn mua đã đặt, chờ về**, **kho bảo quản đang giữ** (chỉ xem – bấm để mở Tồn kho / Đơn mua).
 > - **Chuỗi 5 chặng** (bấm để xem việc cả ngày của chặng): **Hàng về** (NCC hẹn giao hôm nay – nút **Nhận hàng** mở form nhận theo NCC) · **Sơ chế** (hàng đã giao bếp: *Đang sơ chế* → quá 4 giờ (cấu hình `Prep:OverdueHours`) báo đỏ → bếp cân xong thành *Chờ nhận lại*, bấm **Nhập Kho**) · **Xuất kho** (phiếu xuất theo ca – **Soạn hàng** ghi sổ cả ca) · **Trả NCC** (phiếu NCC đã đồng ý nhận lại – **Trả hàng**) · **Cuối ngày** (**Kiểm nhanh** tối đa 12 mặt hàng hệ thống chọn sẵn: số trên sổ điền sẵn, chỉ sửa ô lệch + ghi lý do; lệch quá ngưỡng tự gửi Trưởng mua hàng & kho duyệt).
 > - **Việc cần làm bây giờ**: 3 việc gấp nhất – cùng danh sách với thẻ Kho ở **Việc của tôi**.
-> - **Hàng đang sơ chế không xuất được và không đưa vào kiểm kê** (vẫn nằm trong sổ cho tới khi Nhập Kho sau sơ chế). Đề xuất hủy, Nhận lại từ kho bảo quản, Chờ in tem sẽ bổ sung ở các bước KHO-2.3 – 2.5.
+> - **Hàng đang sơ chế không xuất được và không đưa vào kiểm kê** (vẫn nằm trong sổ cho tới khi Nhập Kho sau sơ chế). Cuối ngày có thêm **Đề xuất hủy** (§14); thẻ **Nhận lại** hàng nguyên bao từ kho bảo quản (§16) và nút **Chờ in tem** (§13) hiện ngay trên màn.
+
+**Một ngày của Nhân viên kho (sổ tay KHO-2.6 – đã chạy thử cả ngày bằng tài khoản `uat.*`):**
+
+| Giờ | Việc | Ở đâu · số lần bấm |
+|---|---|---|
+| 05:30 – 08:00 | Nhận hàng NCC: cân, ghi thiếu / thừa; hàng cần QA chờ QA kết luận | Kho hôm nay › thẻ **Nhận hàng** → **Nhận đủ – Đạt tất cả** (sửa dòng lệch) → **Lưu** · 3 bấm |
+| Sau khi nhận | Hàng *Cần sơ chế*: giao bếp sơ chế → bếp cân sau → **Nhập Kho** | Mở phiếu nhập › **Giao sơ chế** (2 bấm); thẻ **Nhập Kho** khi bếp đã cân (2 bấm) |
+| Khi rảnh | In tem cả loạt | **Chờ in tem** › Chọn tất cả › **In tem** · 2 bấm / lần |
+| 09:30 / 15:30 | Xuất kho theo ca (đã trừ phần kho bảo quản cấp cho mẻ) | thẻ **Soạn hàng** → **Ghi sổ cả ca** · 2 bấm |
+| Khi QA báo | Trả hàng NCC (điền sẵn) | thẻ **Trả hàng** (§8) |
+| Khi có | Nhận lại hàng nguyên bao từ kho bảo quản | thẻ **Nhận lại** → hộp nhận (số điền sẵn) → **Nhận lại vào Kho** · 2 bấm |
+| 17:00 | Kiểm nhanh Kho · đề xuất hủy · xem dưới tồn tối thiểu (đề nghị mua do Mua hàng lập – KHO-2.4-Q1) | thẻ **Kiểm nhanh**; ô **dưới tồn tối thiểu** đầu màn |
+
+Không làm: kết luận QA, đặt mua, duyệt hủy, quản lý kho bảo quản.
 
 
 | Giờ | Việc | Màn |
@@ -120,6 +134,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 5. **Tính lại tồn** (chỉ quản trị): tính lại số tồn từ sổ cái, ghi đè số hiện tại.
 
 ### 4.4 Chuyển kho / vị trí – nút **Chuyển kho**
+> Nút này chuyển **ngay một bước** (đổi kệ / đổi kho ngay tại chỗ). Hàng đi đường giữa **Kho ↔ kho bảo quản** hoặc giữa nhà máy → dùng **phiếu chuyển 2 bước** (Xuất chuyển → Nhận) ở §16 để có số hao hụt vận chuyển.
+
 1. **Chuyển kho** (Tồn kho tab Theo nguyên liệu, hoặc trên một lô trong hộp Tồn theo lô).
 2. Chọn **Nguyên liệu***, Lô, **Từ kho*** + vị trí, **Đến kho*** + vị trí, **Số lượng chuyển***, **Lý do*** (≥ 3 ký tự) → **Chuyển kho** → xác nhận.
 - *Nơi chuyển đến phải khác nơi chuyển đi*, *Không đủ tồn khả dụng của …: còn …, cần …*.
@@ -354,6 +370,18 @@ Trang đầu của **Nhân viên kho bảo quản** (kho đặt tại bếp gi�
 **Cuối ngày:** chặng **Cuối ngày** → **Bắt đầu kiểm** → lập phiếu kiểm kê ngày cho mọi mặt hàng đang giữ rồi mở màn **Kiểm kê** để nhập số đếm (như mục 4.9).
 
 **Tỷ lệ chín (bếp cân khi kết thúc mẻ):** số kg sơ chế đưa vào và kg sau nấu ghi theo mẻ (API `KitchenStore/RecordYield`, quyền Sửa Mẻ sản xuất). Hệ số chín = tổng kg sau nấu ÷ tổng kg sơ chế trong *Waste:AvgDays* ngày (mặc định 30); chưa có số cân thì dùng *KitchenStore:DefaultYieldRatio* (mặc định 1). Màn cân của bếp làm cùng mockup "Bếp hôm nay" (D-164 o).
+
+**Một ngày của Nhân viên kho bảo quản (sổ tay KHO-2.6):**
+
+| Giờ | Việc | Ở đâu |
+|---|---|---|
+| Cuối mỗi ca | Nhận dư từ bếp: cân, chọn **Đã mở** / **Nguyên bao – giữ tại bếp** / **Nguyên bao – trả về Kho** | chặng **Nhận dư** |
+| Khi rảnh | In tem hàng dư | **Chờ in tem** |
+| Trước mỗi ca | Cấp cho mẻ hàng dư dùng được (hệ thống trừ phần này khỏi phiếu xuất ca của Kho) | chặng **Cấp cho mẻ** |
+| Khi có cảnh báo | Sắp hết hạn giữ: báo bếp dùng trước · quá hạn: **Đề xuất hủy** → COO duyệt → **Xác nhận hủy** (§14) | chặng **Hạn giữ** |
+| 20:00 | Kiểm kê kho bảo quản | chặng **Cuối ngày** |
+
+Không làm: báo tồn cho Kho / kinh doanh (hệ thống tự hiện ở Kho hôm nay và tính đơn mua), nhận hàng NCC, duyệt hủy.
 
 ## 16. Chuyển kho (KHO-2.5, D-164 f, l) – `scm-transfer`
 Phiếu chuyển **2 bước** vì hai người chịu trách nhiệm: kho đi **Xuất chuyển**, kho đến cân rồi **Nhận chuyển**. Dùng cho chuyển hàng giữa các nhà máy và cho hàng nguyên bao kho bảo quản trả về Kho. Nhân viên kho, Nhân viên kho bảo quản, Trưởng mua hàng & kho làm được; lãnh đạo, kế toán chỉ xem. Mỗi người chỉ thấy phiếu có kho đi hoặc kho đến thuộc nhà máy của mình.

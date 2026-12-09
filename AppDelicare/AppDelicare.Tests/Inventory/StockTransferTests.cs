@@ -179,5 +179,35 @@ namespace AppDelicare.Tests.Inventory
             today = (await c.GetResultAsync("/api/WarehouseToday/GetToday")).Ok();
             today.GetProperty("listNow").EnumerateArray().Should().NotContain(k => k.GetProperty("kind").GetString() == "WH_TRANSFER_BACK");
         }
+
+        /// <summary>KHO-2.6: lô được xuất từ một kho loại KITCHEN (dữ liệu demo) → "Trả về Kho" không chọn kho bảo quản khác làm đích, dùng Kho đầu tiên trong phạm vi.</summary>
+        [Fact]
+        public async Task Return_to_main_never_targets_another_kitchen_store()
+        {
+            using var f = new InMemoryApiFactory();
+            f.Clock.FixedNow = Today.AddHours(13);
+            f.Settings["BusinessRules:KitchenStore:Enabled"] = "true";
+            var x = await SeedAsync(f);
+            Guid dish = Guid.NewGuid(), order = Guid.NewGuid(), batch = Guid.NewGuid(), issue = Guid.NewGuid(), k2 = Guid.NewGuid();
+            await f.SeedAsync(async db =>
+            {
+                db.Warehouse.Add(new Warehouse { Id = k2, Code = "BQ2-CK", Name = "A Kho bảo quản 2", WarehouseType = "KITCHEN", Status = "Active" });
+                db.Dish.Add(new Dish { Id = dish, Code = "MON-CK2", Name = "Cơm CK2" });
+                db.ProductionOrder.Add(new ProductionOrder { Id = order, ProductionOrderNumber = "LSX-CK2", ProductionPlanId = Guid.NewGuid(), DishId = dish, RecipeId = Guid.NewGuid(), PlannedQty = 100, PlannedStartDate = Today, Status = "InProgress" });
+                db.ProductionBatch.Add(new ProductionBatch { Id = batch, BatchNumber = "ME-CK2", ProductionOrderId = order, DishId = dish, RecipeId = Guid.NewGuid(), Status = ProductionBatchStatus.Passed, StartDate = Today.AddHours(7), EndTime = Today.AddHours(10), PlannedQuantity = 100 });
+                db.MaterialIssue.Add(new MaterialIssue { Id = issue, IssueNumber = "PX-CK2", ProductionOrderId = order, WarehouseId = k2, IssueDate = Today, Status = MaterialIssueStatus.Issued });
+                db.MaterialIssueLine.Add(new MaterialIssueLine { Id = Guid.NewGuid(), MaterialIssueId = issue, IngredientId = x.Ing, Quantity = 5m, UnitId = x.Kg, UomId = x.Kg, MaterialLotId = x.L2, LotId = x.L2 });
+                await Task.CompletedTask;
+            });
+            using var c = f.CreateAuthorizedClient();
+
+            (await PostJson(c, "/api/KitchenStore/ReceiveLeftover", new
+            {
+                warehouseId = x.Kitchen,
+                listLine = new[] { new { productionBatchId = batch, ingredientId = x.Ing, kind = "RETURN", quantity = 1m, unopened = true, returnToMain = true, sourceLotId = x.L2, unitId = x.Kg } },
+            })).Ok();
+            var t = await f.QueryAsync(db => db.StockTransfer.AsNoTracking().SingleAsync());
+            t.ToWarehouseId.Should().Be(x.Main, "kho xuất là loại KITCHEN → bỏ qua, lấy Kho đầu tiên theo tên trong phạm vi");
+        }
     }
 }
