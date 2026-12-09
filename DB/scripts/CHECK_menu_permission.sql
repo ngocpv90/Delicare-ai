@@ -100,13 +100,14 @@ INSERT INTO @T VALUES
     (N'#/scm-prep', 2, N'#/group/04b', 455, N'Sơ chế hôm nay', N'SCB', 1),
     (N'#/scm-supplier-return', 2, N'#/group/04b', 456, N'Trả hàng NCC', N'ACC', 1),
     (N'#/scm-issue', 2, N'#/group/04b', 457, N'Xuất kho', N'', 1),
-    (N'#/scm-inv-balance', 2, N'#/group/04b', 458, N'Tồn kho', N'', 1),
-    (N'#/scm-lot', 2, N'#/group/04b', 459, N'Lô hàng & hạn dùng', N'', 0),
-    (N'#/scm-inv-txn', 2, N'#/group/04b', 460, N'Sổ kho', N'', 0),
-    (N'#/scm-reservation', 2, N'#/group/04b', 461, N'Giữ chỗ nguyên liệu', N'', 0),
-    (N'#/scm-stockcount', 2, N'#/group/04b', 462, N'Kiểm kê', N'', 1),
-    (N'#/scm-consumption-var', 2, N'#/group/04b', 463, N'Chênh lệch tiêu hao', N'', 0),
-    (N'#/scm-inv-policy', 2, N'#/group/04b', 464, N'Định mức tồn kho', N'', 0),
+    (N'#/scm-transfer', 2, N'#/group/04b', 458, N'Chuyển kho', N'KHO', 1),
+    (N'#/scm-inv-balance', 2, N'#/group/04b', 459, N'Tồn kho', N'', 1),
+    (N'#/scm-lot', 2, N'#/group/04b', 460, N'Lô hàng & hạn dùng', N'', 0),
+    (N'#/scm-inv-txn', 2, N'#/group/04b', 461, N'Sổ kho', N'', 0),
+    (N'#/scm-reservation', 2, N'#/group/04b', 462, N'Giữ chỗ nguyên liệu', N'', 0),
+    (N'#/scm-stockcount', 2, N'#/group/04b', 463, N'Kiểm kê', N'', 1),
+    (N'#/scm-consumption-var', 2, N'#/group/04b', 464, N'Chênh lệch tiêu hao', N'', 0),
+    (N'#/scm-inv-policy', 2, N'#/group/04b', 465, N'Định mức tồn kho', N'', 0),
     (N'#/group/05', 1, NULL, 500, N'Sản xuất', N'production', 1),
     (N'#/prod-plan', 2, N'#/group/05', 501, N'Kế hoạch sản xuất', N'', 1),
     (N'#/prod-order', 2, N'#/group/05', 502, N'Lệnh sản xuất', N'', 0),
@@ -304,6 +305,7 @@ INSERT INTO @Allow VALUES
     (N'CEO', N'#/scm-prep', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/scm-supplier-return', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/scm-issue', 1, 0, 0, 0, 0, 0, 0),
+    (N'CEO', N'#/scm-transfer', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/scm-inv-balance', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/scm-lot', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/scm-inv-txn', 1, 0, 0, 0, 0, 0, 0),
@@ -428,6 +430,7 @@ INSERT INTO @Allow VALUES
     (N'CEO-PMO', N'#/scm-prep', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/scm-supplier-return', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/scm-issue', 1, 0, 0, 0, 0, 0, 0),
+    (N'CEO-PMO', N'#/scm-transfer', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/scm-inv-balance', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/scm-lot', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/scm-inv-txn', 1, 0, 0, 0, 0, 0, 0),
@@ -573,6 +576,7 @@ INSERT INTO @Allow VALUES
     (N'COO', N'#/scm-prep', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-supplier-return', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-issue', 1, 0, 0, 0, 0, 0, 0),
+    (N'COO', N'#/scm-transfer', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-inv-balance', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-lot', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-inv-txn', 1, 0, 0, 0, 0, 0, 0),
@@ -743,16 +747,17 @@ INSERT INTO @Allow VALUES
     (N'OPS-WH', N'#/dash-waste', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/ai-tasks', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-WH', N'#/ai-ban-tin-kho', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/scm-po', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-WH', N'#/scm-po', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @Allow VALUES
     (N'OPS-WH', N'#/scm-supplier', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/scm-ingredient', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0);
-INSERT INTO @Allow VALUES
+    (N'OPS-WH', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/scm-label', 1, 0, 0, 0, 1, 0, 0),
     (N'OPS-WH', N'#/scm-gr', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-WH', N'#/scm-prep', 1, 1, 1, 0, 1, 0, 0),
     (N'OPS-WH', N'#/scm-supplier-return', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-WH', N'#/scm-issue', 1, 1, 1, 0, 1, 1, 0),
+    (N'OPS-WH', N'#/scm-transfer', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-WH', N'#/scm-inv-balance', 1, 1, 1, 1, 1, 1, 1),
     (N'OPS-WH', N'#/scm-lot', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-WH', N'#/scm-inv-txn', 1, 1, 1, 0, 1, 1, 0),
@@ -780,6 +785,7 @@ INSERT INTO @Allow VALUES
     (N'OPS-KSTORE', N'#/scm-ingredient', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-kstore', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-label', 1, 0, 0, 0, 1, 0, 0),
+    (N'OPS-KSTORE', N'#/scm-transfer', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-inv-balance', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-KSTORE', N'#/scm-lot', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-KSTORE', N'#/scm-inv-txn', 1, 0, 0, 0, 1, 1, 0),
@@ -821,6 +827,7 @@ INSERT INTO @Allow VALUES
     (N'OPS-SCM-HEAD', N'#/scm-prep', 1, 1, 1, 0, 1, 0, 0),
     (N'OPS-SCM-HEAD', N'#/scm-supplier-return', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-SCM-HEAD', N'#/scm-issue', 1, 1, 1, 0, 1, 1, 0),
+    (N'OPS-SCM-HEAD', N'#/scm-transfer', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-SCM-HEAD', N'#/scm-inv-balance', 1, 1, 1, 1, 1, 1, 1),
     (N'OPS-SCM-HEAD', N'#/scm-lot', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-SCM-HEAD', N'#/scm-inv-txn', 1, 1, 1, 0, 1, 1, 0),
@@ -1110,6 +1117,7 @@ INSERT INTO @Allow VALUES
     (N'FIN-ACC', N'#/scm-gr', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/scm-supplier-return', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/scm-issue', 1, 0, 0, 0, 1, 1, 0),
+    (N'FIN-ACC', N'#/scm-transfer', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/scm-inv-balance', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/scm-lot', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/scm-inv-txn', 1, 0, 0, 0, 1, 1, 0),
@@ -1212,6 +1220,7 @@ INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/scm-prep', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-supplier-return', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-issue', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/scm-transfer', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-inv-balance', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-lot', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-inv-txn', 1, 0, 0, 0, 0, 0, 0),
@@ -1239,7 +1248,8 @@ INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/log-route', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-loading', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-execution', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/log-gps', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/log-gps', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/log-pod', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-container-return', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-return-inspection', 1, 0, 0, 0, 0, 0, 0),
@@ -1247,8 +1257,7 @@ INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/log-packaging-type', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-packaging-norm', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/adm-employee', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/hr-shift-assign', 1, 0, 0, 0, 0, 0, 0);
-INSERT INTO @Allow VALUES
+    (N'FIN-IT', N'#/hr-shift-assign', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/hr-attendance', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/hr-leave', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/hr-swap', 1, 0, 0, 0, 0, 0, 0),
@@ -1388,7 +1397,8 @@ INSERT INTO @Once VALUES
     (N'AI26_rename_vivi.sql'),
     (N'RPT3_kpi_snapshot_dedupe.sql'),
     (N'ORGLOC1_workstation_kind.sql'),
-    (N'SCB1_requires_prep.sql');
+    (N'SCB1_requires_prep.sql'),
+    (N'SCB24_recipe_to_prepped.sql');
 INSERT INTO @Out
 SELECT N'Chuyển đổi – chưa chạy', o.FileName, N'chưa ghi nhận DelicareOnce (chạy Deploy-Database / db-init)' FROM @Once o
 WHERE NOT EXISTS (SELECT 1 FROM sys.extended_properties p WHERE p.class = 0 AND p.name = N'DelicareOnce:' + o.FileName);

@@ -1079,6 +1079,22 @@
             public static readonly string KitchenYieldRecorded = "Đã ghi tỷ lệ chín {0} nguyên liệu cho mẻ {1}";
             public static readonly string RecipeLineCookedForm = "\"{0}\" là thành phẩm đã nấu (hàng dư) – không dùng làm nguyên liệu công thức. Chọn dạng sơ chế hoặc nguyên liệu gốc";
             public static readonly string RecipeLineNeedPreppedForm = "\"{0}\" cần sơ chế – chọn dạng \"{0} (sơ chế)\" (chưa có thì bấm \"Tạo mã sơ chế\" ở màn Nguyên liệu)";
+            // KHO-2.5 (D-164 f, l): phiếu chuyển kho 2 bước
+            public static readonly string TransferUseActions = "Phiếu chuyển kho chỉ tạo / sửa bằng các nút trên màn Chuyển kho";
+            public static readonly string TransferSameWarehouse = "Kho đi và kho đến phải khác nhau";
+            public static readonly string TransferWarehouseOutOfScope = "Kho \"{0}\" không thuộc nhà máy của bạn";
+            public static readonly string TransferNotDraft = "Phiếu {0} không còn ở trạng thái Nháp";
+            public static readonly string TransferNotInTransit = "Phiếu {0} không ở trạng thái Đang chuyển";
+            public static readonly string TransferNoLines = "Phiếu chưa có dòng hàng nào";
+            public static readonly string TransferLotNotInWarehouse = "Lô {0} không còn hàng khả dụng ở kho đi";
+            public static readonly string TransferLotWrongIngredient = "Lô không thuộc nguyên liệu đã chọn";
+            public static readonly string TransferReceiveTooMuch = "\"{0}\": số nhận {1} lớn hơn số xuất {2}";
+            public static readonly string TransferShipped = "Đã xuất chuyển phiếu {0} ({1} dòng) – hàng đang chuyển tới {2}";
+            public static readonly string TransferReceived = "Đã nhận phiếu {0}";
+            public static readonly string TransferReceivedLoss = "Đã nhận phiếu {0} – hao hụt vận chuyển {1} dòng";
+            public static readonly string TransferCancelled = "Đã hủy phiếu {0}";
+            public static readonly string TransferCreated = "Đã tạo phiếu {0}";
+            public static readonly string TransferNoMainWarehouse = "Không tìm thấy Kho để trả hàng nguyên bao về";
 
             // BE2.4 – kho & sản xuất mở rộng
             public static readonly string ReservationUnitMissing = "Lệnh {0}: thiếu quy đổi đơn vị {2} → {3} cho {1} – chưa giữ chỗ nguyên liệu này";

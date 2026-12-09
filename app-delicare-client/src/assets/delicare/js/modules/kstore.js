@@ -14,6 +14,8 @@
   const parse = v => { let t = String(v == null ? '' : v).trim().replace(/\s/g, ''); if (!t) return null; t = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t; const n = Number(t); return isFinite(n) ? n : null; };
   const KIND = { COOKED: 'Thành phẩm đã nấu', LEFTOVER: 'Nguyên liệu dư' };
   const HOLD = { OVERDUE: 'red', SOON: 'orange', LOT: 'gray', OK: 'green' };
+  // KHO-2.5 (D-164 f): hàng nguyên bao chưa mở – giữ tại bếp (hạn gốc lô) hoặc trả về Kho (phiếu chuyển, Kho bấm "Nhận lại").
+  const UO = [['', 'Đã mở'], ['keep', 'Nguyên bao – giữ tại bếp'], ['back', 'Nguyên bao – trả về Kho']];
 
   if (!document.getElementById('ksStyle')) {
     const s = document.createElement('style'); s.id = 'ksStyle';
@@ -34,22 +36,24 @@
         const i = lines.push({ b, l }) - 1, cooked = l.kind === 'COOKED';
         return `<div class="ks-ln"><div class="w"><b>${esc(l.ingredientName || '')}</b><span>${cooked ? 'Thành phẩm dư · giữ tối đa ' + U.num(l.holdHours) + ' giờ'
           : `Kho đã xuất ${U.num(l.issuedQuantity, 3)} ${esc(l.unitName || '')}${l.sourceLotNumber ? ' · lô ' + esc(l.sourceLotNumber) : ''}`}</span>`
-          + (cooked || !l.sourceLotId ? '' : `<label class="ks-ck"><input type="checkbox" data-uo="${i}"> Nguyên bao chưa mở (giữ hạn lô gốc)</label>`)
+          + (cooked || !l.sourceLotId ? '' : `<div class="chips ks-uo" data-uo="${i}" data-v="">${UO.map(([k, t]) => `<button type="button" class="chip ${k ? '' : 'active'}" data-k="${k}">${t}</button>`).join('')}</div>`)
           + `</div><input class="input" data-q="${i}" inputmode="decimal" placeholder="${esc(l.unitName || 'kg')}"></div>`;
       }).join('') || '<div class="small muted">Mẻ chưa có phiếu xuất đã ghi sổ.</div>') + '</div>').join('');
     UI.modal({
       title: `Nhận dư – ${esc(task.shiftName || '')}`, size: 'lg',
-      sub: 'Cân hàng bếp nộp lại cuối ca. Hàng đã mở / thành phẩm: lô mới, hạn giữ ngắn. Mẻ không nhập số nào = không có dư.',
+      sub: 'Cân hàng bếp nộp lại cuối ca. Hàng đã mở / thành phẩm: lô mới, hạn giữ ngắn. Hàng nguyên bao: giữ tại bếp (hạn gốc) hoặc trả về Kho (Kho bấm Nhận lại). Mẻ không nhập số nào = không có dư.',
       body: (m.leftoverEnabled ? '' : '<div class="notice info mb">Chưa bật nhận thành phẩm dư – chỉ nhận nguyên liệu dư.</div>') + body,
       foot: '<button class="btn" data-close>Để sau</button><button class="btn primary" id="ksRcv">Nhận dư</button>',
-      onMount: (mm, close) => mm.querySelector('#ksRcv').onclick = () => {
+      onMount: (mm, close) => { mm.querySelectorAll('.ks-uo').forEach(g => g.querySelectorAll('[data-k]').forEach(c => c.onclick = () => {
+        g.dataset.v = c.dataset.k; g.querySelectorAll('[data-k]').forEach(z => z.classList.toggle('active', z === c));
+      })); mm.querySelector('#ksRcv').onclick = () => {
         const list = [];
         for (let i = 0; i < lines.length; i++) {
           const v = parse(mm.querySelector(`[data-q="${i}"]`).value);
           if (v == null || v === 0) continue;
           if (v < 0) return UI.toast('Số lượng phải lớn hơn 0', 'warn');
-          const { b, l } = lines[i], uo = mm.querySelector(`[data-uo="${i}"]`);
-          list.push({ productionBatchId: b.productionBatchId, ingredientId: l.ingredientId, kind: l.kind, quantity: v, unopened: !!(uo && uo.checked), sourceLotId: l.sourceLotId || null, unitId: l.unitId || null });
+          const { b, l } = lines[i], uo = mm.querySelector(`[data-uo="${i}"]`), k = uo ? uo.dataset.v : '';
+          list.push({ productionBatchId: b.productionBatchId, ingredientId: l.ingredientId, kind: l.kind, quantity: v, unopened: !!k, returnToMain: k === 'back', sourceLotId: l.sourceLotId || null, unitId: l.unitId || null });
         }
         const none = batches.filter(b => !list.some(x => x.productionBatchId === b.productionBatchId)).map(b => b.productionBatchId);
         const markNone = () => none.length ? Store.act('KitchenStore/MarkNoLeftover', { json: { listProductionBatchId: none }, tables: TABLES, quiet: !!list.length }) : Promise.resolve({ ok: true });
@@ -58,7 +62,7 @@
         if (!list.length) return UI.confirm(`Ghi <b>không có dư</b> cho ${none.length} mẻ của ${esc(task.shiftName || 'ca')}?`, go, { title: 'Không có dư', ok: 'Ghi không có dư' });
         if (none.length) return UI.confirm(`${none.length} mẻ không nhập số sẽ được ghi <b>không có dư</b>.`, go, { title: 'Nhận dư', ok: 'Đồng ý' });
         go();
-      },
+      }; },
     });
   }
 
@@ -136,6 +140,7 @@
         if (t.actionCode === 'KS_SUPPLY') { const s = (m.listSupply || []).find(r => r.productionBatchId === p.batchId); return () => s ? supply(m, s, rerender) : rerender(); }
         if (t.actionCode === 'KS_DISPOSE') return () => dispose(m, hold.find(h => h.holdState === 'OVERDUE' && !h.disposalPending), rerender);
         if (t.actionCode === 'DISPOSE_CONFIRM' && APP.disposalList) return () => APP.disposalList(rerender);
+        if (p.id && (t.link || '').startsWith('#/scm-transfer?') && APP.transferReceive) return () => APP.transferReceive(p.id, rerender); // KHO-2.5: nhận hàng chuyển tới
         return () => { st.stage = 'han'; rerender(); };
       };
       const now = (m.listNow || []).slice(0, 3);
@@ -178,7 +183,7 @@
           + `<td class="num">${U.num(h.quantity, 3)} ${esc(h.unitName || '')}</td><td><span class="badge ${HOLD[h.holdState] || 'gray'}">${esc(h.holdText || '')}</span></td>`
           + `<td>${h.disposalPending ? '<span class="badge gray">Chờ duyệt hủy</span>' : m.canDispose && (h.holdState === 'OVERDUE' || h.holdState === 'SOON') ? `<button class="btn" data-dp="${i}">Đề xuất hủy</button>` : ''}</td></tr>`).join('')
         + '</tbody></table></div></div>' : '<div class="card panel muted">Kho bảo quản đang trống.</div>';
-      const more = [['scm-label', 'Chờ in tem'], ['scm-inv-balance', 'Tồn kho & lô'], ['scm-stockcount', 'Kiểm kê'], ['hr-my', 'Việc của tôi']].filter(([k]) => Store.perm(k).access !== false);
+      const more = [['scm-label', 'Chờ in tem'], ['scm-inv-balance', 'Tồn kho & lô'], ['scm-stockcount', 'Kiểm kê'], ['scm-transfer', 'Chuyển kho'], ['hr-my', 'Việc của tôi']].filter(([k]) => Store.perm(k).access !== false);
       html += '<div class="kt-more">' + more.map(([k, l]) => `<button class="btn" data-go2="${k}">${esc(l)}</button>`).join('') + '</div>';
       body.innerHTML = html;
       body.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { st.stage = b.dataset.st; rerender(); });

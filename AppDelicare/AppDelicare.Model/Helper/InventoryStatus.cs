@@ -124,6 +124,20 @@ namespace AppDelicare.Model.Helper
         public const string KitchenLeftover = "KitchenLeftover";
         /// <summary>Cấp cho mẻ: Nhân viên kho bảo quản giao hàng đang giữ cho mẻ (TransactionType ISSUE từ kho KITCHEN).</summary>
         public const string KitchenSupply = "KitchenSupply";
+        /// <summary>KHO-2.5 (D-164 l): phiếu chuyển kho 2 bước – TRANSFER_OUT lúc Xuất chuyển, TRANSFER_IN lúc Nhận chuyển, WASTE = hao hụt vận chuyển (ReferenceId = StockTransfer.Id).</summary>
+        public const string StockTransfer = "StockTransfer";
+    }
+
+    /// <summary>
+    /// KHO-2.5 (D-164 l – GAP-SCB-08, CHECK CK_StockTransfer_Status): Draft (Nháp – kho đi soạn) → InTransit (Đang chuyển – đã trừ kho đi)
+    /// → Received (Đã nhận – đã cộng kho đến). Hủy: Draft → Cancelled; InTransit → Cancelled (hàng về lại kho đi).
+    /// </summary>
+    public static class StockTransferStatus
+    {
+        public const string Draft = "Draft";
+        public const string InTransit = "InTransit";
+        public const string Received = "Received";
+        public const string Cancelled = "Cancelled";
     }
 
     /// <summary>

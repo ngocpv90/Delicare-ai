@@ -168,6 +168,8 @@ namespace AppDelicare.Model.Model
         public decimal Quantity { get; set; }
         /// <summary>Hàng nguyên bao chưa mở → giữ lô gốc (hạn gốc), không áp hạn giữ ngắn.</summary>
         public bool Unopened { get; set; }
+        /// <summary>KHO-2.5 (D-164 f): hàng nguyên bao chọn "Trả về Kho" (mặc định false = Giữ tại bếp theo hạn gốc) → phiếu chuyển 2 bước, Kho bấm "Nhận lại".</summary>
+        public bool ReturnToMain { get; set; }
         public Guid? SourceLotId { get; set; }
         public Guid? UnitId { get; set; }
     }

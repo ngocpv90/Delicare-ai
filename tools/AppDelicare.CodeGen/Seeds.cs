@@ -388,14 +388,14 @@ public static partial class Seeds
 
     /// <summary>
     /// MENU-4 (D-75 d, e, f – anh chốt 2026-11-23): ẩn bảng con (nhập / xem ở màn cha – quyền API chuyển sang màn cha, ScreenMap.ParentByClass),
-    /// màn chưa làm (Phiếu chuyển kho, Phiếu điều chỉnh tồn – nghiệp vụ thật ở nút trên màn Tồn kho) và "Thông tin cá nhân" (trùng Tài khoản).
+    /// màn chưa làm (Phiếu điều chỉnh tồn; Chuyển kho hiện lại từ KHO-2.5 – nghiệp vụ thật ở nút trên màn Tồn kho) và "Thông tin cá nhân" (trùng Tài khoản).
     /// KHÔNG ẩn #/wf-inbox: dòng này là quyền của cả API duyệt (ApprovalRequest) – chỉ bỏ khỏi sidebar ở FE (core/app.js).
     /// </summary>
     public static readonly string[] Menu4HiddenLinks =
     [
         "#/crm-contract-meal", "#/crm-order-line", "#/menu-recipe-line", "#/menu-menu-line", "#/scm-pr-line", "#/scm-po-line", "#/scm-gr-line",
         "#/scm-issue-line", "#/scm-stockcount-line", "#/prod-plan-line", "#/qc-inspection-line", "#/qc-checklist-item", "#/log-stop", "#/log-event",
-        "#/log-complaint-history", "#/wf-step", "#/wf-decision", "#/wf-item", "#/scm-transfer", "#/scm-adjustment", "#/adm-person",
+        "#/log-complaint-history", "#/wf-step", "#/wf-decision", "#/wf-item", "#/scm-adjustment", "#/adm-person",
     ];
 
     /// <summary>MENU-2 / D-58: nhóm Database Architecture + 2 màn tra cứu cấu trúc DB; MENU-4: thêm Menu4HiddenLinks → IsActive = 0 (không xóa dòng).</summary>
