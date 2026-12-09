@@ -56,6 +56,7 @@ public static partial class Seeds
         ["StockTransfer"] = "scm-transfer", // KHO-2.1 (D-164 l, m – GAP-SCB-08): phiếu chuyển kho 2 bước
         ["KitchenYieldLog"] = "prod-batch", // SCB-2.1 (D-161 e – GAP-SCB-04): cân tỷ lệ chín cuối mẻ – thuộc màn mẻ nấu
         ["StockTransferLine"] = "scm-transfer",
+        ["WasteStandard"] = "dash-waste", // SCB-4.1 (D-161 j – GAP-SCB-05): chuẩn hao hụt đã duyệt – tab Chuẩn hao hụt của màn Hao hụt & nhà cung cấp
     };
 
     /// <summary>D-31: nhóm menu "Phê duyệt" và mục "Duyệt …" của từng màn hình có loại AP. Quyền duyệt = UserRole.AllowEdit trên mục đó.</summary>

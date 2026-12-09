@@ -208,6 +208,7 @@ namespace AppDelicare.Data.Share
             ["UserRole"] = "UserRole",
             ["Vehicle"] = "Vehicle",
             ["Warehouse"] = "Warehouse",
+            ["WasteStandard"] = "WasteStandard",
         };
     }
 }

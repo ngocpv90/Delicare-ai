@@ -138,5 +138,6 @@ namespace AppDelicare.Data.Interface
         public IUserRoleRepository UserRoleRepository { get; }
         public IVehicleRepository VehicleRepository { get; }
         public IWarehouseRepository WarehouseRepository { get; }
+        public IWasteStandardRepository WasteStandardRepository { get; }
     }
 }

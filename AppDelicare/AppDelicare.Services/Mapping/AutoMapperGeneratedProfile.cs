@@ -56,6 +56,7 @@ namespace AppDelicare.Services.Mapping
             CreateMap<TemperatureLogRequest, TemperatureLog>();
             CreateMap<UserExternalIdentityRequest, UserExternalIdentity>();
             CreateMap<VehicleRequest, Vehicle>();
+            CreateMap<WasteStandardRequest, WasteStandard>();
         }
     }
 }

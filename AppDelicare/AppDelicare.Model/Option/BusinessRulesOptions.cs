@@ -449,6 +449,12 @@ namespace AppDelicare.Model.Option
         public int MinSamples { get; set; } = 8;
         /// <summary>D-162 c: dưới số phiếu / tháng này → cảnh báo "ít mẫu" khi so NCC.</summary>
         public int FewSamplesPerMonth { get; set; } = 3;
+        /// <summary>SCB-4.2 (D-162 d): số ngày lấy mẫu để đề xuất chuẩn / tính dải theo dao động.</summary>
+        public int StandardDays { get; set; } = 60;
+        /// <summary>SCB-4.2: dải tối thiểu ± điểm % quanh chuẩn khi độ lệch trung vị quá nhỏ (PROPOSED – BA/PO CONFIRM).</summary>
+        public decimal MinBandPct { get; set; } = 1m;
+        /// <summary>SCB-4.2: nhóm nhận cảnh báo hao hụt ngoài dải hằng ngày (job WasteAlertDaily).</summary>
+        public string[] AlertGroups { get; set; } = ["OPS-SCM-HEAD", "OPS-SCM", "OPS-KIT"];
     }
 
     /// <summary>

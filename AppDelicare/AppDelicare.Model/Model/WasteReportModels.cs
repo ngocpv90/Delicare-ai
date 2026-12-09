@@ -47,6 +47,12 @@ namespace AppDelicare.Model.Model
         public decimal? Value { get; set; }
         public decimal? Average { get; set; }
         public string? Detail { get; set; }
+        /// <summary>SCB-4.2: dải bình thường đã dùng để xét (chuẩn đã duyệt ± K × MAD / trung vị ± K × MAD / TB 30 ngày ± ngưỡng).</summary>
+        public decimal? BandLow { get; set; }
+        public decimal? BandHigh { get; set; }
+        public decimal? Standard { get; set; }
+        public string? Basis { get; set; }
+        public Guid? IngredientId { get; set; }
     }
 
     /// <summary>SCB-1.5 (D-161 i – mockup M6): Điều hành › Hao hụt &amp; nhà cung cấp.</summary>
@@ -73,6 +79,11 @@ namespace AppDelicare.Model.Model
         public List<string> ListMonth { get; set; } = [];
         public List<WasteSeriesModel> ListSeries { get; set; } = [];
         public WasteSeriesModel? Overall { get; set; }
+        /// <summary>SCB-4.2: chuẩn sơ chế chung đã duyệt + dải hiện tại của nguyên liệu trên biểu đồ (vẽ đường ngang).</summary>
+        public decimal? StandardPercent { get; set; }
+        public decimal? BandLow { get; set; }
+        public decimal? BandHigh { get; set; }
+        public string? BandBasis { get; set; }
         public List<WasteSupplierRowModel> ListSupplier { get; set; } = [];
         public List<WasteAlertModel> ListAlert { get; set; } = [];
     }

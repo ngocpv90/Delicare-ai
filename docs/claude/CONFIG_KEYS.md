@@ -168,6 +168,9 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Waste:AlertK` | decimal | 3m | D-162 d: dải bình thường = trung vị ± K × độ lệch tuyệt đối trung vị. | D-162 |
 | `BusinessRules:Waste:MinSamples` | int | 8 | D-162 d: số phiếu tối thiểu để dùng dải theo dao động. | D-162 |
 | `BusinessRules:Waste:FewSamplesPerMonth` | int | 3 | D-162 c: dưới số phiếu / tháng này → cảnh báo "ít mẫu" khi so NCC. | D-162 |
+| `BusinessRules:Waste:StandardDays` | int | 60 | SCB-4.2 (D-162 d): số ngày lấy mẫu để đề xuất chuẩn hao hụt (trung vị, độ lệch trung vị) và tính dải khi chưa có chuẩn. | SCB-4 |
+| `BusinessRules:Waste:MinBandPct` | decimal | 1 | SCB-4.2: dải tối thiểu ± điểm % quanh chuẩn / trung vị khi độ lệch trung vị quá nhỏ (PROPOSED – BA/PO CONFIRM). | SCB-4 |
+| `BusinessRules:Waste:AlertGroups` | string[] | ["OPS-SCM-HEAD","OPS-SCM","OPS-KIT"] | SCB-4.2: mã nhóm nhận tin hao hụt ngoài dải hằng sáng (job `WasteAlertDaily`, bot Vận hành). | SCB-4 |
 | `BusinessRules:Menu:WeeklyLockTime` | string | "Friday 17:00" | D-162 h: "&lt;thứ&gt; HH:mm" – khóa thực đơn tuần sau (mặc định Thứ 6 17:00); trống = không khóa. | D-162 |
 | `BusinessRules:Menu:WeeklyLockEnabled` | bool | – | Tắt (mặc định) = không khóa / không nhắc – chạy như trước D-162. | D-162 |
 | `BusinessRules:Order:WeeklyLockTime` | string | "Friday 20:00" | KD-1.4 (D-165 i): "&lt;thứ&gt; HH:mm" – chốt lịch tuần sau (mặc định Thứ 6 20:00; mốc lập đơn mua tuần). Chỉ ghi nhận + nhãn, KHÔNG khóa sửa (sửa vẫn theo giờ chốt từng ngày). Trống = không có mốc. | D-165 |
@@ -426,6 +429,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `PurchasePlan:AutoSubmit` | bool | true | Tự gửi duyệt đề nghị do job lập (false = để Nháp cho người mua gửi). | – |
 | `PurchasePlan:SupplierCutoffTime` | string | "20:00" | KD-1.7 (D-165 bổ sung 2): giờ chốt đặt NCC ngày trước ngày giao (HH:mm) – sau giờ này không lập đề nghị gửi NCC cho ngày mai (job 20:15, MRP 20:30). | D-165 |
 | `PurchasePlan:DecreaseNotifyPct` | decimal | 10m | KD-1.7 s5: dòng đơn mua đã gửi dư ≥ % này so với nhu cầu tính lại → thẻ việc "báo NCC giảm trước 20:00"; dưới ngưỡng giữ nguyên. | – |
+| `Jobs:WasteAlertDaily` | object | Enabled true, At "07:30" | SCB-4.2: hao hụt ngoài dải của hôm qua → 1 tin / ngày cho nhóm `Waste:AlertGroups` (khóa WASTEALERT:yyyyMMdd). | SCB-4 |
 | `Jobs:KitchenHoldAlert` | object | Enabled true, At "13:30" | SCB-2.2: báo lô kho bảo quản quá hạn giữ cho nhóm `KitchenStore:AlertGroups` (mỗi lô 1 lần – khóa KSHOLD). | SCB-2 |
 | `Jobs:PurchaseWeeklyOrder:Enabled` | bool | true | SCB-3.2: chốt đơn mua tuần sau đúng thứ + giờ của `BusinessRules:Purchase:WeeklyCutoff`. | SCB-3 |
 | `Jobs:SupplierQuoteMonthReminder:Enabled` / `At` | bool / string | true / "09:00" | SCB-3.3: nhắc lấy / chốt báo giá tháng sau (ngày `MonthlyQuoteReminderDay` + ngày cuối tháng). | SCB-3 |

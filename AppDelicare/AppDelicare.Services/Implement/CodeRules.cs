@@ -50,6 +50,8 @@ namespace AppDelicare.Services.Implement
         [
             // ORD-OPT-1 (D-74): số lựa chọn của thực đơn trên dòng đơn – không phải mã định danh.
             (typeof(OrderLine), "MenuOptionNo"),
+            // SCB-4.1 (D-161 j): khâu của chuẩn hao hụt PREP / DELIVERY – mã loại.
+            (typeof(WasteStandard), "StageCode"),
             // Mã loại / trạng thái / tiền tệ / đơn vị.
             (typeof(ApprovalItem), "ActionCode"), (typeof(KpiMetricDefinition), "AggregationCode"), (typeof(ApprovalStep), "ApproverRoleCode"),
             (typeof(FoodSafetyChecklist), "AreaCode"), (typeof(CustomerComplaint), "CategoryCode"), (typeof(PackagingLedger), "ConditionCode"),
