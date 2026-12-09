@@ -43,6 +43,7 @@
     if (code === 'RETURN_OPEN') { if (APP.srDetail) APP.srDetail(p.id, Store.perm('scm-supplier-return'), rerender); else APP.go('scm-supplier-return'); return; }
     if (code === 'QUICK_COUNT') return quickCount(item, m, rerender);
     if (code === 'DISPOSE_CONFIRM' && APP.disposalList) return APP.disposalList(rerender); // KHO-2.4b (D-164 g)
+    if (p.id && (item.link || '').startsWith('#/scm-transfer?') && APP.transferReceive) return APP.transferReceive(p.id, rerender); // KHO-2.5: Nhận lại / Nhận chuyển
     if (item.link) APP.go(item.link.replace(/^#\//, ''));
   }
 
@@ -184,7 +185,7 @@
             + `<td>${p.waitingPost ? '<span class="badge orange">Chờ nhận lại</span>' : p.overdue ? `<span class="badge red">Quá ${U.num(m.prepOverdueHours)} giờ</span>` : `<span class="badge blue">Đang sơ chế · ${U.num(p.hours, 1)} giờ</span>`}</td></tr>`).join('')
           + '</tbody></table></div></div>';
       }
-      const more = [['scm-gr', 'Nhận hàng'], ['scm-label', 'Chờ in tem'], ['scm-prep', 'Sơ chế hôm nay'], ['scm-issue', 'Xuất kho'], ['scm-inv-balance', 'Tồn kho & lô'], ['scm-stockcount', 'Kiểm kê'], ['hr-my', 'Việc của tôi']]
+      const more = [['scm-gr', 'Nhận hàng'], ['scm-label', 'Chờ in tem'], ['scm-prep', 'Sơ chế hôm nay'], ['scm-issue', 'Xuất kho'], ['scm-transfer', 'Chuyển kho'], ['scm-inv-balance', 'Tồn kho & lô'], ['scm-stockcount', 'Kiểm kê'], ['hr-my', 'Việc của tôi']]
         .filter(([k]) => Store.perm(k).access !== false);
       html += '<div class="kt-more">' + more.map(([k, l]) => `<button class="btn" data-go2="${k}">${esc(l)}</button>`).join('') + '</div>';
       body.innerHTML = html;
