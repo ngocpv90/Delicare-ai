@@ -63,6 +63,7 @@ namespace AppDelicare.WebApi.Security
             ["InventoryPolicy"] = "scm-inv-policy",
             ["InventoryTransaction"] = "scm-inv-txn",
             ["KitchenWorkstation"] = "prod-workstation",
+            ["KitchenYieldLog"] = "prod-batch",
             ["KpiDailySnapshot"] = "kpi-daily",
             ["KpiMetricDefinition"] = "kpi-definition",
             ["KpiMonthlySnapshot"] = "kpi-monthly",
