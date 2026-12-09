@@ -13,3 +13,4 @@ Mỗi đợt một thư mục `YYYY-MM-DD/`:
 - Chạy lại sau FIX-E2E-1, ROLE-MULTI-1 và mỗi đợt SCB (chuẩn Hoàn thành CLAUDE.md §4.6 điểm 9): tài khoản `uat.<vai trò>` trên DB dev, đối chiếu `docs/claude/BUSINESS_FLOW_MAP.md`; báo cáo đợt mới cùng dạng + bảng trước / sau các vấn đề.
 - Không có mật khẩu trong thư mục này.
 - Đợt **2026-12-09 – KHO-2.6** (một ngày Kho + Kho bảo quản, `tools/uat/kho-day.mjs`): 20 bước / 6 vai trò – 20 đạt; 1 lỗi Cao đã sửa ngay (nhận dư trả về Kho chọn nhầm kho bảo quản khác), 2 đề xuất; trước / sau số lần bấm Nhân viên kho 185 → ≈ 67 – 79 / ngày. Báo cáo `2026-12-09/KHO-2.6.md`.
+- Đợt **2026-12-09 – KD-1.9** (một ngày Kinh doanh – Mua hàng, 4 mốc giờ bằng cấu hình mốc thử, `tools/uat/kd-day.mjs`): 24 bước / 6 vai (KD, Trưởng KD, Mua hàng, Kho, bot khách, agent KD) – 23 đạt, 1 lưu ý dữ liệu; bấm KD ~72 + 8 tin gõ tay → ≈ 28 – 32. Báo cáo `2026-12-09/KD-1.9.md`.

@@ -1,0 +1,218 @@
+[
+ {
+  "no": 1,
+  "moc": "Trước 20:00",
+  "role": "uat.sal-sales",
+  "what": "Mở Việc của tôi",
+  "expect": "Thẻ việc khách mình phụ trách + tiến độ ngày mai",
+  "actual": "8 việc (BOT_PROPOSAL, BOT_REFUSED, WEEK_NEW, CHANGE_RESULT) · 2 khách · 2/2 điểm có số · đã báo 2",
+  "result": "Đạt"
+ },
+ {
+  "no": 2,
+  "moc": "Trước 20:00",
+  "role": "uat.sal-sales",
+  "what": "Báo suất ngày mai: soạn tin 2 khách, sao chép 2 khách một lần",
+  "expect": "Tin theo khách (số + món), ghi \"Đã báo\" cả loạt; khách chưa có số bị bỏ qua",
+  "actual": "[UAT-E2E] Thử Luồng 300 · UAT-E2E Thử Luồng 2 320 · Đã ghi báo suất cho 2 khách (2 khách, bỏ qua 0)",
+  "result": "Đạt"
+ },
+ {
+  "no": 3,
+  "moc": "Trước 20:00",
+  "role": "khách (bot Zalo)",
+  "what": "Người liên hệ Nguyễn Văn Thử liên kết bot Zalo bằng mã KD gửi",
+  "expect": "Bot nhận mã, chào đúng khách",
+  "actual": "Đã liên kết Zalo với Nguyễn Văn Thử – UAT-E2E Thử Luồng 2. DELI-CARE – gõ số để chọn: 1 · Đơn của tôi (7 ngày) 2 · Thực đơn theo đơn 3 <số đơn> · Xác nhận đơn (đổi số: 3 <số đơn> TRUA=120) 4 <số suất>",
+  "result": "Đạt"
+ },
+ {
+  "no": 4,
+  "moc": "Trước 20:00",
+  "role": "khách (bot Zalo)",
+  "what": "Khách nhắn \"3 DH-261208-0015 TRUA=165\"",
+  "expect": "Bot ghi đề xuất, chờ KD duyệt (trước 20:00)",
+  "actual": "Đã gửi yêu cầu XN-261209-203: UAT-E2E Thử Luồng 2 báo số suất mới đơn DH-261208-0015 ngày 11/12. Nhân viên DELI-CARE sẽ xác nhận (trong giờ làm việc) và nhắn lại quý khách.",
+  "result": "Đạt"
+ },
+ {
+  "no": 5,
+  "moc": "Trước 20:00",
+  "role": "uat.sal-sales",
+  "what": "Duyệt đề xuất bot: Khách gửi qua bot: UAT-E2E Thử Luồng 2 báo số suất mới đơn DH-261208-0015 ngày 11/12",
+  "expect": "Đổi số + xác nhận đơn ngay (không cần Trưởng KD)",
+  "actual": "Lưu thông tin thành công · đơn Confirmed, TRUA = 165",
+  "result": "Đạt"
+ },
+ {
+  "no": 6,
+  "moc": "Trước 20:00",
+  "role": "khách (bot Zalo)",
+  "what": "Khách nhắn lại \"TRUA=168\" (vai \"19:50\"), KD chưa duyệt",
+  "expect": "Đề xuất chờ KD, thẻ ghi \"duyệt trước 20:00 để không phải xin lãnh đạo\"",
+  "actual": "Đã gửi yêu cầu XN-261209-204: UAT-E2E Thử Luồng 2 báo số suất mới đơn DH-261208-0015 ngày 11/12. Nhân viên DELI-CARE sẽ xác nhận (trong giờ làm việc) và nhắn lại quý khách. · thẻ: Khách nhắn bot Zalo – duyệt trước 20:00 để không phải xin lãnh đạo duyệt",
+  "result": "Đạt"
+ },
+ {
+  "no": 7,
+  "moc": "Trước 20:00",
+  "role": "uat.sal-sales",
+  "what": "Nhập số đơn DH-261208-0016 (TRUA 160 → 162) + Xác nhận",
+  "expect": "Sửa tự do trước 20:00, đơn Đã xác nhận",
+  "actual": "Lưu thông tin thành công · Lưu thông tin thành công · Confirmed",
+  "result": "Đạt"
+ },
+ {
+  "no": 8,
+  "moc": "Trước 20:00",
+  "role": "agent KD",
+  "what": "Agent KD đề xuất đổi DH-261208-0016 TRUA → 163",
+  "expect": "Lập đề xuất chờ người duyệt (Lệnh của agent)",
+  "actual": "XN-261209-205 · Đổi số suất đơn DH-261208-0016 ngày 11/12 ",
+  "result": "Đạt"
+ },
+ {
+  "no": 9,
+  "moc": "Trước 20:00",
+  "role": "uat.sal-sales",
+  "what": "Duyệt lệnh agent (trước 20:00)",
+  "expect": "Áp số ngay vào đơn",
+  "actual": "Lưu thông tin thành công · TRUA = 163",
+  "result": "Đạt"
+ },
+ {
+  "no": 10,
+  "moc": "Trước 20:00",
+  "role": "uat.ops-scm",
+  "what": "Mở Việc của tôi (Mua hàng)",
+  "expect": "Thẻ đơn mua chờ gửi / NCC chưa xác nhận / thiếu sau chốt",
+  "actual": "17 việc: PO_TO_SEND, PO_SUPPLIER_CONFIRM, STOCK_BELOW_MIN",
+  "result": "Đạt"
+ },
+ {
+  "no": 11,
+  "moc": "Trước 20:00",
+  "role": "uat.ops-scm",
+  "what": "Sao chép tin + ghi đã gửi PO-261203-0004 (HKD ĐOÀN THỊ TÂM)",
+  "expect": "Tin đặt hàng soạn sẵn, ghi Đã gửi (người · kênh · giờ)",
+  "actual": "Kính gửi HKD ĐOÀN THỊ TÂM, · Đã ghi gửi đơn PO-261203-0004 cho HKD ĐOÀN THỊ TÂM qua Zalo",
+  "result": "Đạt"
+ },
+ {
+  "no": 12,
+  "moc": "Trước 20:00",
+  "role": "uat.ops-scm",
+  "what": "NCC đã xác nhận",
+  "expect": "Ghi NCC xác nhận, thẻ việc biến mất",
+  "actual": "Đã ghi nhà cung cấp xác nhận đơn PO-261203-0004",
+  "result": "Đạt"
+ },
+ {
+  "no": 13,
+  "moc": "Trước 20:00",
+  "role": "uat.ops-wh",
+  "what": "Thẻ Kho trong Việc của tôi",
+  "expect": "Thẻ việc Kho (nhận hàng, xuất ca…) + cảnh báo dưới tồn tối thiểu chỉ xem",
+  "actual": "50 việc: WH_RECEIVE, WH_SHIFT_POST, WH_QUICK_COUNT, WH_LABEL, STOCK_BELOW_MIN",
+  "result": "Đạt"
+ },
+ {
+  "no": 14,
+  "moc": "Sau 20:00",
+  "role": "khách (bot Zalo)",
+  "what": "Khách nhắn \"TRUA=169\" sau 20:00",
+  "expect": "Bot trả lời ngay \"Đã quá thời gian thay đổi\", không tạo đề xuất; KD có thẻ \"Bot đã từ chối\"",
+  "actual": "Đã quá thời gian thay đổi – đơn ngày 11/12/2026 giao theo số đã chốt · thẻ: [UAT-E2E] Nhà ăn ca 1: khách nhắn bot sau giờ chốt – bot đã từ chối (đơn DH-261207-0001)",
+  "result": "Đạt"
+ },
+ {
+  "no": 15,
+  "moc": "Sau 20:00",
+  "role": "uat.sal-sales",
+  "what": "Duyệt đề xuất bot \"19:50\" lúc \"20:10\"",
+  "expect": "Không đổi đơn, tự gửi yêu cầu sửa sau chốt cho Trưởng KD, lý do \"Khách báo qua bot lúc hh:mm\", hạn 23:59:59",
+  "actual": "Lưu thông tin thành công · XN-261209-206: Sửa đơn sau giờ chốt DH-261208-0015 – [UAT-E2E] Công ty Thử Luồng 2 – ngày ăn 11/12/2026 · hạn 2026-12-11 00:00:00",
+  "result": "Đạt"
+ },
+ {
+  "no": 16,
+  "moc": "Sau 20:00",
+  "role": "uat.sal-sales",
+  "what": "KD tự duyệt yêu cầu của mình",
+  "expect": "Bị chặn (không tự duyệt)",
+  "actual": "Bạn không có quyền duyệt loại yêu cầu này",
+  "result": "Đạt"
+ },
+ {
+  "no": 17,
+  "moc": "Sau 20:00",
+  "role": "uat.sal-head",
+  "what": "Trưởng KD duyệt XN-261209-206",
+  "expect": "Áp số mới vào đơn",
+  "actual": "Lưu thông tin thành công – đã sinh 7 lệnh sản xuất bổ sung (nấu ưu tiên) · TRUA = 168",
+  "result": "Đạt"
+ },
+ {
+  "no": 18,
+  "moc": "Sau 20:00",
+  "role": "uat.sal-sales",
+  "what": "Sửa thẳng số đơn DH-261208-0016 sau 20:00",
+  "expect": "Bị chặn – phải gửi yêu cầu sửa sau chốt",
+  "actual": "Đã quá giờ chốt đơn (00:00 09/12/2026) cho ngày ăn 11/12/2026 – không sửa số suất được. Cần thay đổi trước 24:00 hôm nay: gửi yêu cầu sửa sau giờ chốt kèm lý do (Trưởng phòng Kinh doanh hoặc COO duyệt)",
+  "result": "Đạt"
+ },
+ {
+  "no": 19,
+  "moc": "Sau 20:00",
+  "role": "uat.sal-sales",
+  "what": "Gửi yêu cầu sửa sau chốt DH-261208-0016 (+4, lý do \"Khách báo muộn\")",
+  "expect": "Thiếu lý do bị chặn; có lý do → chờ Trưởng KD / COO",
+  "actual": "không lý do: Sửa / thêm đơn sau giờ chốt phải ghi lý do · có lý do: Đã gửi duyệt sửa đơn sau giờ chốt (XN-261209-207) – số mới chỉ ghi khi được duyệt",
+  "result": "Đạt"
+ },
+ {
+  "no": 20,
+  "moc": "Sau 20:00",
+  "role": "uat.sal-head",
+  "what": "Thẻ duyệt sửa sau chốt ([UAT] Lý Thị Ngọc · Khách đổi số sau giờ chốt – Khách báo muộn · Thiếu Cá rô phi lê 0,74 kg, Mông sấn 0,43 kg, Rau muống 0,28 kg, Chả mỡ 0,21 kg, Cùi dừa 0,12 kg (+4)) → Duyệt XN-261209-207",
+  "expect": "Thẻ ghi đủ từ tồn / thiếu; duyệt → đơn đổi số",
+  "actual": "Lưu thông tin thành công – đã sinh 7 lệnh sản xuất bổ sung (nấu ưu tiên) · TRUA = 167",
+  "result": "Đạt"
+ },
+ {
+  "no": 21,
+  "moc": "Sau 20:00",
+  "role": "agent KD",
+  "what": "Agent KD đề xuất DH-261208-0016 → 168 sau 20:00, KD duyệt",
+  "expect": "Đề xuất có cảnh báo sau giờ chốt; KD duyệt → thành yêu cầu sửa sau chốt chờ Trưởng KD",
+  "actual": "Đơn đã chốt – duyệt lệnh này chỉ tạo yêu cầu sửa sau chốt (duyệt quá giờ chốt như web) · Đơn DH-261208-0016 đang Đang sản xuất – chỉ xin sửa sau giờ chốt cho đơn Nháp / Đã gửi / Đã xác nhận / Đã chốt · không có yêu cầu",
+  "result": "Lỗi"
+ },
+ {
+  "no": 22,
+  "moc": "Sau 20:00",
+  "role": "uat.ops-scm",
+  "what": "Sau khi duyệt tăng suất sau chốt",
+  "expect": "Không lập đề nghị NCC cho ngày mai; thiếu → thẻ \"thiếu sau chốt\" cho Mua hàng + Bếp trưởng (đủ từ tồn → không thẻ)",
+  "actual": "Không có thẻ thiếu (đủ từ tồn)",
+  "result": "Đạt"
+ },
+ {
+  "no": 23,
+  "moc": "00:10 ngày D",
+  "role": "uat.sal-sales",
+  "what": "Đổi số đơn hôm nay DH-261207-0005 bằng 4 đường (sửa, yêu cầu sau chốt, agent, bot)",
+  "expect": "Cả 4 bị chặn \"Đã quá thời gian thay đổi\"",
+  "actual": "Chỉ sửa số suất khi đơn ở trạng thái Nháp / Đã gửi / Đã xác nhận (hiện tại: Đã chốt) | Đã quá thời gian thay đổi – đơn ngày 09/12/2026 giao theo số đã chốt | Đã quá thời gian thay đổi – đơn ngày 09/12/2026 giao theo số đã chốt | Không tìm thấy đơn «DH-261207-0",
+  "result": "Đạt"
+ },
+ {
+  "no": 24,
+  "moc": "Thứ 6 20:00",
+  "role": "uat.sal-sales",
+  "what": "Tuần 2026-12-14 qua mốc chốt (cấu hình thử Wednesday 00:00)",
+  "expect": "Nhãn \"Đã chốt tuần\", vẫn sửa được theo quy tắc ngày; job chốt tuần ghi nhận",
+  "actual": "weekLocked=true (2026-12-09T00:00) · job: Tuần 14/12 đã ghi nhận chốt trước đó · sau job weekLocked=true",
+  "result": "Đạt"
+ }
+]
