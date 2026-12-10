@@ -168,7 +168,8 @@
         // D-173 e: ≤ 10 dòng chỉ hiện dòng đếm
         const cnt = `<span class="dl-cnt"><b>${from}–${to}</b> / ${U.num(total)}${L2.unit ? ' ' + esc(L2.unit) : ''}</span>`;
         if (total <= 10) return `<div class="pager dl-pager">${cnt}</div>`;
-        return `<div class="pager dl-pager">${cnt}<span class="dl-pr"><label class="dl-sz">Số dòng <select class="select" data-size>${L2_SIZES.map(s => `<option ${s === st.size ? 'selected' : ''}>${s}</option>`).join('')}</select></label>${nav}</span></div>`;
+        // D-173 e2: ô số dòng nằm trái, nối dòng đếm (giống bảng cũ); phải chỉ nút trang
+        return `<div class="pager dl-pager"><span class="dl-left">${cnt}<span class="dl-sep">·</span><select class="select" data-size aria-label="Số dòng mỗi trang">${L2_SIZES.map(s => `<option ${s === st.size ? 'selected' : ''}>${s}</option>`).join('')}</select> dòng/trang</span>${nav}</div>`;
       }
       return `<div class="pager"><span>Hiển thị ${from}–${to} / ${total} dòng · <select class="select" data-size style="min-height:26px;padding:2px 6px">${[5, 10, 20, 50].map(s => `<option ${s === st.size ? 'selected' : ''}>${s}</option>`).join('')}</select> dòng/trang</span>${nav}</div>`;
     };
