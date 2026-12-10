@@ -310,8 +310,8 @@ Tổng hợp tiền phải thu từng khách trong tháng (suất tính tiền �
 - Mẫu Excel / PDF có ô ký: khách hàng, kế toán, đại diện Delicare.
 - **Quyền:** Kinh doanh + Kế toán xem / xuất / in.
 
-### 4.8 Đối soát suất – `crm-reconciliation`
-Màn mới (UI-6.8, D-86): kỳ 7 ngày / 30 ngày / Tháng, 3 bước (Xác nhận số → Xử lý chênh lệch → Chốt đối soát + Bảng kê tháng), 2 biểu đồ cạnh nhau, **bảng xác nhận ngay trên trang** (phục vụ mặc định = khách nhận; **Xác nhận tất cả dòng khớp** 1 nút; chỉ sửa dòng có sự cố). Thao tác chi tiết: `10_DIEM_PHAT.md` mục 4.2. Đơn đặt **theo lựa chọn**: bấm ▸ trên dòng để ghi phục vụ từng lựa chọn; tiền = Σ suất × giá buổi.
+### 4.8 Đối soát suất – `crm-reconciliation` (DSX-1, D-176)
+Bảng điều khiển đối soát: kỳ 7 ngày / 30 ngày / Tháng này + Khách hàng ở đầu trang; **Doanh thu đối soát** (theo số đặt · đã chốt · chờ chốt · còn treo + phần khách nhận ít hơn đặt, giảm trừ lỗi Delicare) và **Việc đối soát** (① ② ③); 2 biểu đồ Đặt – Giao – Nhận theo ngày + chuỗi 5 khâu; **Điểm giao hụt nhiều nhất** và **Giảm trừ lỗi Delicare theo lý do** – bấm biểu đồ / khối để lọc bảng. Trưởng KD / KD **chỉ xem** (mở tab Tất cả, lọc khách của mình, không ô nhập / nút). Thao tác chi tiết: `10_DIEM_PHAT.md` mục 4.2.
 
 ## 5. Trạng thái chứng từ
 

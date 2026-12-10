@@ -783,6 +783,19 @@
   });
   // Vùng ngưỡng min – max (nhiệt độ) + nhãn.
   const bandPlugin = { id: 'dcBand', beforeDatasetsDraw(c, a, o) { const b = o && o.band; if (!b) return; const y = c.scales.y, x = c.chartArea; if (!y) return; const t = y.getPixelForValue(b.max), bt = y.getPixelForValue(b.min); c.ctx.save(); c.ctx.fillStyle = 'rgba(94,155,58,.10)'; c.ctx.fillRect(x.left, Math.min(t, bt), x.right - x.left, Math.abs(bt - t)); c.ctx.strokeStyle = 'rgba(94,155,58,.45)'; c.ctx.setLineDash([4, 4]); [t, bt].forEach(p => { c.ctx.beginPath(); c.ctx.moveTo(x.left, p); c.ctx.lineTo(x.right, p); c.ctx.stroke(); }); if (b.label) { c.ctx.setLineDash([]); c.ctx.fillStyle = 'rgba(70,110,45,.9)'; c.ctx.font = '11px ' + (c.options.font && c.options.font.family || 'sans-serif'); c.ctx.fillText(b.label, x.left + 6, Math.min(t, bt) + 13); } c.ctx.restore(); } };
+  // DSX-1.3 (D-176 d): chữ trên đầu cột / cuối thanh (topText), chấm dưới cột (marks), chữ giữa 2 thanh ngang (gaps) – dùng chung, chỉ vẽ khi spec có.
+  const markPlugin = { id: 'dcMarks', afterDatasetsDraw(c, a, o) {
+    const sp = o && o.key && CH.cfg.get(o.key); if (!sp || (!sp.topText && !sp.marks && !sp.gaps)) return;
+    const ctx = c.ctx, x = c.chartArea, horiz = c.options.indexAxis === 'y', meta = c.getDatasetMeta(0), fam = (c.options.font && c.options.font.family) || 'sans-serif';
+    ctx.save(); ctx.font = '600 10.5px ' + fam;
+    (meta.data || []).forEach((el, i) => {
+      const t = sp.topText && sp.topText(i);
+      if (t && t.t) { ctx.fillStyle = t.c || '#29352D'; if (horiz) { ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const w = ctx.measureText(t.t).width; const px = el.x + 6 + w > x.right ? el.x - 6 - w : el.x + 6; ctx.fillStyle = px < el.x ? '#fff' : (t.c || '#29352D'); ctx.fillText(t.t, px, el.y); } else { ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(t.t, el.x, Math.max(x.top + 10, el.y - 4)); } }
+      if (sp.marks && sp.marks(i) && !horiz) { ctx.fillStyle = sp.markColor || '#F0B567'; ctx.beginPath(); ctx.arc(el.x, x.bottom - 5, 3.5, 0, Math.PI * 2); ctx.fill(); }
+    });
+    if (sp.gaps && horiz) { const ys = (meta.data || []).map(el => el.y); ctx.font = '11px ' + fam; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      sp.gaps.forEach((g, i) => { if (!g || !g.t || i < 1 || ys[i] === undefined) return; ctx.fillStyle = g.c || '#7D8590'; ctx.fillText(g.t, x.left + 6, (ys[i - 1] + ys[i]) / 2); }); }
+    ctx.restore(); } };
   // Tổng ở tâm vành khuyên.
   const centerPlugin = { id: 'dcCenter', afterDraw(c, a, o) { if (!o || o.text === undefined) return; const m = c.getDatasetMeta(0); if (!m || !m.data[0]) return; const { x, y } = m.data[0]; c.ctx.save(); c.ctx.textAlign = 'center'; c.ctx.fillStyle = o.color || '#29352D'; c.ctx.font = '700 18px ' + (o.family || 'sans-serif'); c.ctx.fillText(o.text, x, y + 2); if (o.sub) { c.ctx.font = '11px ' + (o.family || 'sans-serif'); c.ctx.fillStyle = '#7D8590'; c.ctx.fillText(o.sub, x, y + 18); } c.ctx.restore(); } };
   function buildConfig(sp, fig) {
@@ -804,6 +817,7 @@
     const datasets = sp.series.map((s, i) => {
       const t = s.type || base || 'line', c = colorOf(s, i), bad = sp.badFn || (sp.band ? v => v < sp.band.min || v > sp.band.max : null);
       const d = { type: t, label: s.name, data: s.values.map(v => (v === undefined ? null : v)), backgroundColor: t === 'bar' ? c : (s.fill || s.fillTo !== undefined ? c + '2E' : c), borderColor: c, order: t === 'line' ? 1 : 2 };
+      if (s.colors) { d.backgroundColor = s.colors; d.borderColor = s.colors; } // DSX-1.3: màu riêng từng thanh (vd chuỗi 5 khâu, lý do lỗi)
       if (s.axis === 'right' && !horiz && !spark) d.yAxisID = 'y2'; // RPT-2 (D-148 e): chuỗi đọc theo trục phải
       if (t === 'bar') Object.assign(d, { borderRadius: 4, maxBarThickness: horiz ? 18 : 26, categoryPercentage: .7, barPercentage: .9 });
       else Object.assign(d, { borderWidth: spark ? 1.6 : 2, tension: .3, spanGaps: true, fill: s.fillTo !== undefined ? s.fillTo : (s.fill ? 'origin' : false), borderDash: s.dashed ? [6, 4] : undefined,
@@ -818,7 +832,10 @@
     const scales = spark ? { x: { display: false }, y: { display: false, beginAtZero: false } } : horiz ? { x: valAxis, y: catAxis } : { x: catAxis, y: valAxis };
     // RPT-2 (D-148 e): series { axis: 'right' } → trục phải riêng (không kẻ lưới), cùng cách rút gọn số.
     if (!spark && !horiz && sp.series.some(s => s.axis === 'right')) scales.y2 = Object.assign({}, valAxis, { position: 'right', min: undefined, max: undefined, grid: { display: false }, ticks: Object.assign({}, valAxis.ticks) });
-    return { type: base || 'bar', data: { labels: sp.labels, datasets }, options: { responsive: true, maintainAspectRatio: false, indexAxis: horiz ? 'y' : 'x', animation: { duration: 300 }, font: { family }, interaction: { mode: 'index', intersect: false, axis: horiz ? 'y' : 'x' }, layout: { padding: spark ? 2 : { top: 4, right: 8 } }, scales, plugins: { legend, tooltip: spark ? Object.assign(tip, { displayColors: false }) : tip, dcBand: { band: sp.band } } }, plugins: [bandPlugin] };
+    return { type: base || 'bar', data: { labels: sp.labels, datasets }, options: { responsive: true, maintainAspectRatio: false, indexAxis: horiz ? 'y' : 'x', animation: { duration: 300 }, font: { family }, interaction: { mode: 'index', intersect: false, axis: horiz ? 'y' : 'x' }, layout: { padding: spark ? 2 : { top: 4, right: 8 } }, scales, plugins: { legend, tooltip: spark ? Object.assign(tip, { displayColors: false }) : tip, dcBand: { band: sp.band }, dcMarks: { key: fig.dataset.dcc } },
+      // DSX-1.3: onPick(i) – bấm cột / thanh (cả vùng của nhãn đó) → màn tự lọc; con trỏ tay khi rê
+      onClick: sp.onPick ? (e, els, ch) => { const p = ch.getElementsAtEventForMode(e, 'index', { intersect: false, axis: horiz ? 'y' : 'x' }, false); if (p.length) sp.onPick(p[0].index); } : undefined,
+      onHover: sp.onPick ? (e, els, ch) => { ch.canvas.style.cursor = ch.getElementsAtEventForMode(e, 'index', { intersect: false, axis: horiz ? 'y' : 'x' }, false).length ? 'pointer' : 'default'; } : undefined }, plugins: [bandPlugin, markPlugin] };
   }
   // RESP-1.3 (D-156 h): khung hẹp (< 520 px – điện thoại, cột hẹp) → chú giải xuống dưới giữa, trục bớt nhãn (≤ 4 mốc số, ≤ 6 nhãn);
   // xoay màn / đổi cỡ → Chart.js tự co theo khung (responsive), hàm dưới tính lại chú giải + nhãn rồi vẽ lại không hiệu ứng.
