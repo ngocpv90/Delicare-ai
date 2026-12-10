@@ -86,3 +86,6 @@ Ngày: 2026-12-10 · Nhánh `feat/DMTC-1-danh-muc` · Mockup đã duyệt: `docs
 ## D-173 e, f / DMTC-2.4 (10/12/2026) – chân bảng khuôn + khoảng trống dưới bảng
 - `UI.table` khi có `list2`: chân bảng trái `<b>from–to</b> / total + list2.unit` (Món ăn "món", Nguyên liệu "nguyên liệu"; không có `unit` thì bỏ đơn vị); phải cụm "Số dòng" [10 | 20 | 50 | 100] + nút trang, cách 16 px. Mặc định **20** (thay 50 của D-168 b). Nhớ số dòng theo màn: localStorage `dl.size.<navKey>` (navKey = screen-id); đổi số dòng → trang 1; tổng ≤ 10 chỉ hiện dòng đếm. Dưới 760 px: hàng trên đếm + Số dòng, hàng dưới nút trang căn giữa.
 - `.dc-body .dl-card{margin-bottom:72px}` – chân bảng nổi trên nút trợ lý nổi (`.as-fab`). Bảng cũ (không `list2`) giữ phân trang 5 / 10 / 20 / 50, mặc định 10.
+
+## D-173 e2 / DMTC-2.5 (10/12/2026) – ô số dòng sang trái
+- Chân bảng `list2`: trái một khối `<b>from–to</b> / total + unit · [10 | 20 | 50 | 100] dòng/trang` (cùng kiểu chữ bảng cũ, bỏ chữ "Số dòng"); phải chỉ nút trang. Dưới 760 px: hàng trên khối trái, hàng dưới nút trang căn giữa. Logic (mặc định 20, nhớ theo màn `dl.size.<navKey>`, đổi số dòng → trang 1, ≤ 10 dòng chỉ hiện dòng đếm, khoảng trống 72 px) giữ như DMTC-2.4.
