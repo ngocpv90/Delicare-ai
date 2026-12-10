@@ -86,7 +86,7 @@ So số suất qua từng khâu Đặt → Sản xuất → Đóng gói → Giao
 1. **Khách hàng***, **Đơn hàng liên quan** (hoặc "Không gắn đơn hàng"), **Kênh tiếp nhận** (gợi ý theo dữ liệu cũ), **Phân loại** (vd thiếu suất, chất lượng, giờ giao), **Mức độ** (Cao / Trung bình / Thấp), **Nội dung phản ánh***.
 2. **Tạo phản ánh** → số `PA-…`, **hạn xử lý** tính theo mức độ: Cao 4 giờ · Trung bình 24 giờ · Thấp 72 giờ.
 
-**Danh sách:** Số KN, Khách hàng, Phân loại, Mức độ, Tiếp nhận, **Hạn SLA** (đỏ "Quá hạn N giờ" / "Còn N giờ"), Trạng thái. Dòng thông báo *"N phản ánh đã quá hạn xử lý"*.
+**Danh sách (DMTC-4.7, 10/12/2026 – khuôn danh sách gọn):** tab **Tất cả · Mới · Đang xử lý · Quá hạn** (phản ánh chưa xong đã qua hạn xử lý – hạn theo mức độ: Cao 4 giờ · Trung bình 24 giờ · Thấp 72 giờ; thay dòng thông báo "N phản ánh đã quá hạn"); nút lọc **Trạng thái · Mức độ · Phân loại · Kênh tiếp nhận · Khách hàng**; ô tìm số phản ánh, khách, nội dung. Cột: Số phản ánh · Khách hàng (+ nội dung 1 dòng) · Phân loại · Mức độ · Tiếp nhận · **Hạn xử lý** (đỏ "Quá hạn N giờ" / "Còn N giờ") · Trạng thái. Nút trên dòng giữ (→ bước tiếp theo, **Tạo đơn bù**); **Từ chối** ở trang chi tiết. Trang chi tiết có **‹ n / N ›** theo danh sách đang lọc; **Danh sách** quay về đúng tab / lọc.
 
 **Xử lý:** mỗi dòng có nút **→ {trạng thái kế}**; bấm → nhập ý kiến / cách xử lý → xác nhận:
 

@@ -106,3 +106,20 @@ Vai trò: `uat.ops-scm-head` (duyệt), `uat.ops-scm`. SQL DB dev: 484 đề ngh
 | 8 | Danh sách | Về đúng tab | 2 / 484, tab Đã duyệt chưa lập đơn | Đạt |
 
 Sửa sau đóng vai: lọc Người đề nghị thiếu đề nghị hệ thống sinh (chỉ 19 / 484 có người) → thêm "Chưa ghi người đề nghị". responsive-audit `scm-pr` × mọi vai trò × 390 / 820 / 1180: **48 lượt, 0 lỗi**.
+
+## 4.7 Phản ánh – `log-complaint` · 8 / 8 bước đạt (mỗi vai trò)
+
+Vai trò: `uat.sal-cs` (CSKH), `uat.qa` (QA). SQL DB dev: 51 phản ánh – Mới 26 (17 quá hạn theo SlaDueAt) · Đã đóng 25.
+
+| # | Việc | Kỳ vọng | Thực tế | Kết quả |
+|---|---|---|---|---|
+| 1 | Mở màn | 4 tab, không khung cảnh báo | Tất cả 51 · Mới 26 · Đang xử lý 0 · Quá hạn 17 – khớp SQL | Đạt |
+| 2 | Bảng 1024 px | Không tràn | lần đầu 1075 / 987 (nội dung dài) → giới hạn dòng nội dung 260 px → 987 / 987 | Đạt |
+| 3 | Tab Quá hạn | Hạn đỏ + nút dòng | PA-261209-0025 "Quá hạn 1 giờ" · ⋯ → Đang xử lý | Đạt |
+| 4 | Lọc Mức độ (trong tab Quá hạn) | Có số | Cao 0 · Trung bình 17 · Thấp 0 | Đạt |
+| 5 | Lọc Phân loại / Kênh | Chữ tiếng Việt | lần đầu hiện mã (SHORTAGE, POD) → lấy nhãn danh mục: Thiếu suất 15 · Chất lượng món 1 · Giao trễ 1; Biên bản giao nhận 15 · Trực tiếp 1 · Zalo 1 | Đạt |
+| 6 | Nút đầu trang | Theo quyền | CSKH: Tạo phản ánh; QA: Tạo phản ánh · Xuất CSV · Xuất Excel | Đạt |
+| 7 | Bấm dòng | Chi tiết ‹ 1 / 17 › | log-complaint-detail "1 / 17" | Đạt |
+| 8 | Danh sách | Về tab Quá hạn | 17 / 51, tab Quá hạn | Đạt |
+
+responsive-audit `log-complaint` × mọi vai trò × 390 / 820 / 1180: **75 lượt, 0 lỗi**.

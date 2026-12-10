@@ -44,3 +44,9 @@ Khuôn: `list2` của `APP.genericList` (mẫu Món ăn / Nguyên liệu `group-
 - Tab **Tất cả · Chờ duyệt** (PendingApproval) **· Đã duyệt chưa lập đơn** (Approved – đúng điều kiện nút Lập PO; Converted = đã lập đơn).
 - Lọc **Trạng thái · Người đề nghị** (`__none` = "Chưa ghi người đề nghị") **· Ngày cần**. Tìm: số đề nghị, người đề nghị. Mặc định sắp Ngày giảm dần.
 - Cột Số dòng / Giá trị ước tính tính 1 lần cho mọi đề nghị (chỉ mục giá NCC ưu tiên + dòng đề nghị) thay vì tìm lại mỗi ô. Nút dòng `prLive` giữ (Gửi duyệt · Lập PO · Hủy). Nút đầu trang "Tạo đề nghị mua". `scm-pr-detail` thêm `nav: true`.
+
+## 4.7 Phản ánh – `log-complaint` (`modules/logistics.js` + `detail-sales.js`, 10/12/2026)
+- Chế độ thật: genericList bật `list2` (DEMO giữ cũ + khung GAP-F-02). Bỏ khung "n phản ánh đã quá hạn" → tab **Quá hạn**.
+- Tab **Tất cả · Mới · Đang xử lý** (`UI.statusVi`) **· Quá hạn** (chưa Resolved / Closed / Rejected và `isOverdue` của `CustomerComplaint/GetList` – hạn theo mức độ do máy chủ tính, BUSINESS_FLOW_MAP 7.1).
+- Lọc **Trạng thái · Mức độ** (Cao / Trung bình / Thấp) **· Phân loại** (danh mục `ComplaintCategory`) **· Kênh tiếp nhận** (`ComplaintChannel`) **· Khách hàng**. Tìm: số, khách, nội dung. Sắp Tiếp nhận giảm dần.
+- Cột giữ; Khách hàng thêm nội dung 1 dòng (≤ 260 px, cắt …); "Hạn SLA" → "Hạn xử lý". Nút dòng (→ bước tiếp, Tạo đơn bù) + Tạo phản ánh giữ. `log-complaint-detail` thêm `nav: true`.
