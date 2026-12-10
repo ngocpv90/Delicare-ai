@@ -891,7 +891,8 @@
     if (!head || !body || !head.rows.length) return;
     const hr = head.rows[head.rows.length - 1], ths = [...hr.cells];
     const nums = ths.filter(th => th.classList.contains('num')).length;
-    if (head.rows.length > 1 || ths.some(th => th.colSpan > 1) || nums >= 4) { t.classList.add('dt-pin'); return; }
+    // DMTC-3.4: bảng khuôn danh sách gọn (.dl-card – list2) luôn thành thẻ trên điện thoại kể cả ≥ 4 cột số (NCC: mặt hàng, NL chỉ NCC này, đơn mua, sự cố).
+    if (head.rows.length > 1 || ths.some(th => th.colSpan > 1) || (nums >= 4 && !t.closest('.dl-card'))) { t.classList.add('dt-pin'); return; }
     const rows = [...body.rows].filter(r => r.cells.length === ths.length);
     const labels = ths.map(cellLabel);
     const form = rows.some(r => r.querySelector('td input:not([type=checkbox]):not([type=radio]):not([type=hidden]), td select, td textarea'));

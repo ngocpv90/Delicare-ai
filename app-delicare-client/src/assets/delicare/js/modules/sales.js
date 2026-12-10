@@ -16,15 +16,8 @@
   const opts = (list, lbl, first) => `<option value="">${first}</option>${list.map(r => `<option value="${esc(r.Id)}">${esc(lbl(r))}</option>`).join('')}`;
   const failBox = msg => `<div class="notice warn">${I('alert')}<div>${esc(msg || 'Không tải được dữ liệu')}</div></div>`;
   // ---------- Khách hàng 360° ----------
-  // UI-1.2 (D-64): 4 thẻ của danh sách khách hàng. s = { totalCount, activeCount, activeContractCount, avgMealsPerDay7d } (null = đang tải).
-  const customerCards = s => {
-    const n = v => (s ? U.num(v || 0, 0) : '–');
-    const pct = s && s.totalCount ? Math.round(100 * s.activeCount / s.totalCount) : 0;
-    return UI.kpi('Tổng khách hàng', n(s && s.totalCount), '', 'users', 'green')
-      + UI.kpi('Đang hoạt động', n(s && s.activeCount), s ? `/ ${U.num(s.totalCount)} · ${pct}%` : '', 'check-circle', 'lime')
-      + UI.kpi('Hợp đồng hiệu lực', n(s && s.activeContractCount), '', 'file', 'blue', 'crm-contract')
-      + UI.kpi('Suất TB/ngày (7 ngày)', n(s && s.avgMealsPerDay7d), '', 'utensils', 'orange');
-  };
+  // DMTC-3.1 (D-174 c): ngưỡng tab "Sắp hết hợp đồng" (số ngày còn lại của hợp đồng hiệu lực).
+  const CONTRACT_EXPIRING_DAYS = 60;
   // Đơn Đã giao / Đã đối soát 7 ngày gần nhất (không gồm hôm nay) ÷ 7 – giống Customer/GetSummary.
   const avgMeals7d = cusIds => {
     const today = Store.ctx.date, since = U.addDays(today, -7);
@@ -38,30 +31,51 @@
     + UI.kpi('Doanh thu đã đối soát', d ? (compact ? U.moneyShort : U.money)(d.reconciledRevenue || 0) : '–', d ? `${compact ? '· ' : ''}${U.num(d.reconciledOrderCount || 0)} đơn` : '', 'calc', 'blue', 'crm-reconciliation')
     + UI.kpi('Phản ánh đang mở', d ? U.num(d.openComplaintCount || 0) : '–', d ? `/ ${U.num(d.complaintCount || 0)}${d.complaintOnTimePct === null || d.complaintOnTimePct === undefined ? '' : ' · ' + U.num(d.complaintOnTimePct, 0) + '% đúng hạn'}` : '', 'msg', 'red', 'log-complaint');
   APP.customerAvgMeals7d = ids => avgMeals7d(ids);
+  // DMTC-3.1 (D-174 c): danh sách khách hàng theo khuôn Món ăn / Nguyên liệu (genericList list2) – bỏ 4 thẻ chỉ số (Customer/GetSummary giữ cho nơi khác),
+  // tab việc cần xử lý (3 tab việc chỉ đếm khách Đang phục vụ), lọc thả xuống, bấm dòng → hồ sơ 360 có ‹ n / N ›.
   APP.register('crm-customer', (el, f) => {
     const listRows = () => Store.rows('Customer').filter(c => !Store.ctx.branch || c.BranchId === Store.ctx.branch);
-    const localSummary = () => {
-      const rows = listRows(), ids = new Set(rows.map(r => r.Id)), today = Store.ctx.date;
-      return {
-        totalCount: rows.length, activeCount: rows.filter(r => r.Status === 'Active').length,
-        activeContractCount: Store.rows('Contract').filter(c => ids.has(c.CustomerId) && c.Status === 'Active' && U.day(c.EffectiveFrom) <= today && (!c.EffectiveTo || U.day(c.EffectiveTo) >= today)).length,
-        avgMealsPerDay7d: avgMeals7d(ids),
-      };
+    const today = Store.ctx.date;
+    // Chỉ mục 1 lần mỗi lượt vẽ: hợp đồng hiệu lực (hạn xa nhất), số điểm giao, suất TB 7 ngày theo khách.
+    let ix = null;
+    const index = () => {
+      if (ix) return ix;
+      const hd = {}, loc = {}, meals = {}, since = U.addDays(today, -7);
+      // Hợp đồng hiệu lực = Đang hiệu lực và EffectiveFrom ≤ hôm nay ≤ EffectiveTo (trống = không hạn) – cùng cách lọc cột Hợp đồng FIX-E2E-1.6 #46.
+      Store.rows('Contract').filter(c => c.Status === 'Active' && (!c.EffectiveFrom || U.day(c.EffectiveFrom) <= today) && (!c.EffectiveTo || U.day(c.EffectiveTo) >= today)).forEach(c => {
+        const o = hd[c.CustomerId], to = c.EffectiveTo ? U.day(c.EffectiveTo) : '9999-12-31';
+        if (!o || to > o.to) hd[c.CustomerId] = { no: c.ContractNumber || c.Name || '', to, left: c.EffectiveTo ? Math.round((new Date(to) - new Date(today)) / 864e5) : null };
+      });
+      Store.rows('CustomerDeliveryLocation').forEach(l => { loc[l.CustomerId] = (loc[l.CustomerId] || 0) + 1; });
+      // Đơn Đã giao / Đã đối soát 7 ngày gần nhất (không gồm hôm nay) ÷ 7 – giống Customer/GetSummary.
+      Store.rows('Order').filter(o => ['Delivered', 'Reconciled'].includes(o.Status) && U.day(o.MealDate) >= since && U.day(o.MealDate) < today).forEach(o => { meals[o.CustomerId] = (meals[o.CustomerId] || 0) + (+o.TotalQuantity || 0); });
+      return (ix = { hd, loc, meals });
     };
+    const act = r => r.Status === 'Active', hdOf = r => index().hd[r.Id] || null, nLoc = r => index().loc[r.Id] || 0, avg = r => (index().meals[r.Id] || 0) / 7;
+    const disp = r => r.DisplayName || r.Name || '', legal = r => r.LegalName || r.Name || '';
+    const stVi = v => UI.statusVi('Customer', 'Status', v) || v, tpVi = v => UI.statusVi('Customer', 'CustomerType', v) || v;
+    const tabs = [{ k: 'all', label: 'Tất cả', pred: () => true },
+      { k: 'exp', label: 'Sắp hết hợp đồng', pred: r => act(r) && !!hdOf(r) && hdOf(r).left !== null && hdOf(r).left <= CONTRACT_EXPIRING_DAYS, warn: true },
+      { k: 'nohd', label: 'Chưa có hợp đồng hiệu lực', pred: r => act(r) && !hdOf(r), warn: true },
+      // Thiếu mã số thuế: chỉ khách Doanh nghiệp (xuất hóa đơn / AMIS – D-131).
+      { k: 'tax', label: 'Thiếu mã số thuế', pred: r => act(r) && String(r.CustomerType || '').toUpperCase() === 'BUSINESS' && !String(r.TaxCode || '').trim(), warn: true }];
+    const branches = [...new Set(listRows().map(r => r.BranchId).filter(Boolean))], brT = Store.target('Customer', 'BranchId');
+    const filters = [{ k: 'st', label: 'Trạng thái', get: r => r.Status, fmt: stVi },
+      { k: 'tp', label: 'Loại khách', get: r => r.CustomerType, fmt: tpVi },
+      { k: 'loc', label: 'Điểm giao', get: r => (nLoc(r) ? 'yes' : 'no'), order: ['yes', 'no'], fmt: v => (v === 'yes' ? 'Có điểm giao' : 'Chưa có điểm giao') }]
+      .concat(branches.length > 1 ? [{ k: 'br', label: 'Chi nhánh', get: r => r.BranchId, fmt: v => (brT ? Store.label(brT, v) : v) }] : []);
     APP.genericList(el, f, {
-      onRow: id => APP.go('crm-customer-360?id=' + encodeURIComponent(id)),
-      kpis: customerCards(Store.isLive ? null : localSummary()),
-      afterKpis: box => {
-        if (!Store.isLive || !box) return;
-        cq('cus-sum|' + (Store.ctx.branch || ''), () => Store.query('Customer/GetSummary', { branchId: Store.ctx.branch || '' }))
-          .then(x => { if (!box.isConnected) return; box.innerHTML = customerCards(x.ok && x.data ? x.data : localSummary()); box.querySelectorAll('[data-go]').forEach(b => b.onclick = () => APP.go(b.dataset.go)); });
-      },
-      cols: [{ k: 'Code', label: 'Mã' }, { k: 'DisplayName', label: 'Khách hàng' }, { k: 'CustomerType', label: 'Loại', render: r => esc(UI.statusVi('Customer', 'CustomerType', r.CustomerType) || '') }, { k: 'BranchId', label: 'Chi nhánh phục vụ' },
-        // FIX-E2E-1.6 #46: cột "Hợp đồng" – hợp đồng Hiệu lực trước, Nháp / Chờ duyệt kèm nhãn; bỏ hợp đồng đã đóng (Hết hạn / Chấm dứt / Hủy).
-        { k: 'x1', label: 'Hợp đồng', col: false, nosort: true, render: r => { const ord = { Active: 0, PendingApproval: 1, Draft: 2 }; const c = Store.by('Contract', 'CustomerId', r.Id).filter(x => !x.IsDeleted && x.Status in ord).sort((a, b) => ord[a.Status] - ord[b.Status]); return c.length ? c.map(x => `${esc(x.ContractNumber)} ${UI.badge(x.Status, 'Contract', 'Status')}`).join('<br>') : '<span class="muted">–</span>'; } },
-        { k: 'x2', label: 'Điểm giao', col: false, num: true, nosort: true, render: r => Store.by('CustomerDeliveryLocation', 'CustomerId', r.Id).length },
-        { k: 'x3', label: 'Suất TB/ngày (7 ngày)', col: false, num: true, nosort: true, render: r => U.num(avgMeals7d(new Set([r.Id])), 0) },
-        { k: 'Status', label: 'Trạng thái' }],
+      list2: { item: 'khách hàng', unit: 'khách hàng', placeholder: 'Tìm tên, mã khách hàng…', tabs, filters, searchText: r => [r.Code, r.DisplayName, r.Name, r.LegalName].join(' ') },
+      addLabel: 'Thêm khách hàng', sort: 'Code', dir: 1,
+      onRow: id => { if (APP.D360.rememberList) APP.D360.rememberList(); APP.go('crm-customer-360?id=' + encodeURIComponent(id)); },
+      cols: [{ k: 'Code', label: 'Mã', render: r => `<span class="dl-code">${esc(r.Code || '')}</span>` },
+        { k: 'DisplayName', label: 'Khách hàng', text: r => disp(r) + ' ' + legal(r), sortv: disp, render: r => `<span class="dl-nm">${esc(disp(r))}</span>${legal(r) && legal(r) !== disp(r) ? `<div class="muted small">${esc(legal(r))}</div>` : ''}` },
+        { k: 'CustomerType', label: 'Loại', text: r => tpVi(r.CustomerType), sortv: r => tpVi(r.CustomerType), render: r => `<span class="nw">${esc(tpVi(r.CustomerType) || '')}</span>` },
+        { k: 'hd', label: 'Hợp đồng hiệu lực', col: false, text: r => (hdOf(r) ? hdOf(r).no : ''), sortv: r => (hdOf(r) ? hdOf(r).to : ''),
+          render: r => { const h = hdOf(r); if (!h) return act(r) ? UI.tag('Chưa có', 'orange') : '<span class="muted">–</span>'; return `${esc(h.no)}${h.left !== null ? `<div class="muted small">đến ${U.date(h.to)}${h.left <= CONTRACT_EXPIRING_DAYS ? ' ' + UI.tag('còn ' + h.left + ' ngày', 'orange') : ''}</div>` : '<div class="muted small">không thời hạn</div>'}`; } },
+        { k: 'loc', label: 'Điểm giao', col: false, num: true, text: () => '', sortv: nLoc, render: r => (nLoc(r) ? U.num(nLoc(r)) : act(r) ? UI.tag('0', 'orange') : '<span class="muted">0</span>') },
+        { k: 'meals', label: 'Suất TB / ngày (7 ngày)', col: false, num: true, text: () => '', sortv: avg, render: r => (avg(r) ? U.num(avg(r), 0) : '<span class="muted">–</span>') },
+        { k: 'Status', label: 'Trạng thái', text: r => stVi(r.Status), render: r => UI.badge(r.Status, 'Customer', 'Status') }],
       rows: listRows
     });
   });

@@ -98,8 +98,16 @@
     const ids = (UI._nav || {})[screen] || [], i = ids.findIndex(x => String(x) === String(id));
     return i < 0 ? null : { i, n: ids.length, prev: i > 0 ? ids[i - 1] : null, next: i < ids.length - 1 ? ids[i + 1] : null };
   };
+  // DMTC-3.3 (D-174 e): hồ sơ 360 (khách hàng, NCC, nhân viên) dùng chung ‹ n / N › qua APP.D360.headRow({ navKey }) – phần đầu vẽ lại nhiều lần nên
+  // không giữ el: APP._dpNav.el = null → tìm khối [data-d360nav] đang hiện; nút bấm qua bắt sự kiện chung bên dưới.
+  D.navOf = navOf; D.goBack = goBack; D.rememberList = remember;
+  document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-d360nav] [data-d360go], [data-d360back]'); if (!b) return;
+    if (b.dataset.d360back) { goBack(b.dataset.d360back); return; }
+    const nv = APP._dpNav; if (b.dataset.d360go && nv) location.hash = APP.href(nv.page + '?id=' + b.dataset.d360go);
+  });
   document.addEventListener('keydown', e => {
-    const nv = APP._dpNav; if (!nv || !nv.el.isConnected || e.altKey || e.ctrlKey || e.metaKey) return;
+    const nv = APP._dpNav, host = nv && (nv.el || document.querySelector('[data-d360nav]')); if (!nv || !host || !host.isConnected || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.target.closest && e.target.closest('input,textarea,select,[contenteditable="true"],.modal,[data-dlpop]')) return;
     if (document.querySelector('.modal-backdrop,.modal.show')) return;
     const to = e.key === 'ArrowLeft' ? nv.prev : e.key === 'ArrowRight' ? nv.next : null;
