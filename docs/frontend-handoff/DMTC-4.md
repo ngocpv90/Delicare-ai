@@ -13,3 +13,12 @@ Khuôn: `list2` của `APP.genericList` (mẫu Món ăn / Nguyên liệu `group-
 - Tab **Tất cả · Đang bán · Ngừng bán**; lọc **Nhóm · Bữa bán** (món không chọn bữa khớp mọi bữa) **· Nhãn** (có "Không có nhãn"); tìm mã, tên, mô tả.
 - Cột: Mã · Tên món (+ ảnh, mô tả 1 dòng) · Nhóm · Giá bán (+ "/ đơn vị", bỏ cột Đơn vị) · Bữa bán · Nhãn · Thứ tự (mặc định sắp theo) · Trạng thái.
 - Giữ: nút dòng Thêm / Đổi ảnh · Sửa · Ngừng bán / Bán lại (`cfg.actions`, chỉ khi quyền Sửa), form `productForm`, đầu trang Thêm sản phẩm. Lưu / ảnh / đổi trạng thái → tải lại dữ liệu rồi `tbl.render()` (giữ tab / lọc / trang). Không có trang chi tiết → không ‹ n / N ›.
+
+## 4.3 Nhân viên – `adm-employee` (`modules/hr-employee.js` + khung `core/ui.js`, 10/12/2026)
+- **Khung mới – chọn nhiều dòng (`UI.table` cfg.select, chỉ khi bật list2):** `select: { set, bar(ids) → html nút, wire(barEl, ids, clear) }` → cột ô tích đầu bảng (44 px) + ô "chọn cả trang" trên tiêu đề; thanh `.dl-bulk` "Đã chọn n <unit> · Chọn cả N <unit> đang lọc · [nút của màn] · Bỏ chọn" hiện trên bảng khi có dòng chọn; dòng chọn tô `.dl-on`; chọn giữ qua tab / lọc / trang; bấm ô tích không mở dòng. API trả thêm `selected()`, `clearSel()`. Điện thoại: thẻ của `respTable` (ô tích góc trái thẻ – sửa `grid-column:auto` cho ô chọn trong `.dl-card`). Màn không bật `select` không đổi.
+- Lớp `.dl-multi` (CSS): ô nhiều phần (nhãn + chữ + nút) xuống dòng trong ô.
+- Nhân viên: tải 1 lần `Employee/GetList` `status=ALL&pageSize=2000` → list2; bỏ 4 thẻ, chip trạng thái / tài khoản, cây đơn vị, bảng điện thoại riêng, gọi lại máy chủ khi lọc.
+  - Tab **Tất cả · Chưa có tài khoản** (None + Pending) **· Chưa liên kết bot · Mới vào (≤ `EMP_NEW_DAYS` = 30 ngày)** – 3 tab việc chỉ đếm Active.
+  - Lọc **Trạng thái** (mặc định Active qua `setMulti`, chỉ khi chưa có trạng thái nhớ) **· Đơn vị** (giá trị = đơn vị + mọi đơn vị cha → chọn cha gồm con) **· Chức vụ · Tài khoản**. Tìm: tên, mã, SĐT (chỉ số), tên đăng nhập.
+  - Cột giữ như cũ; ô Tài khoản giữ nút Tạo tài khoản / Yêu cầu cấp tài khoản / Xem tài khoản ›. Thanh hàng loạt giữ đủ: Tạo tài khoản cho n người (IT) / Đề nghị cấp tài khoản (NS) · Tạo mã liên kết bot · Xuất Excel.
+  - "Đối chiếu tài khoản · n" từ hàng tab → nút đầu trang (chỉ khi n > 0); `?tab=link` giữ nguyên. Bấm dòng → `adm-employee-360` (‹ n / N › navKey `adm-employee`).
