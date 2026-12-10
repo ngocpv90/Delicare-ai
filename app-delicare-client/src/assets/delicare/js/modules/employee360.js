@@ -29,7 +29,7 @@
       <!-- UI-2R fix (D-80 d): 1 khung bọc dòng tên + hàng chỉ số gọn (.kpis.compact) --><div class="card d360-top"><div data-e360head>${local ? headHtml({ employee: local }, true) : loading}</div>
       <div class="kpis compact" data-e360kpi>${APP.employeeKpis(null)}</div><div data-e360onb></div></div>
       <div class="tabs c360-tabs" data-e360tabs></div><div data-e360pane></div>`;
-    el.querySelector('[data-back]').onclick = () => APP.go('adm-employee');
+    el.querySelector('[data-back]').onclick = () => (APP.D360.goBack ? APP.D360.goBack('adm-employee') : APP.go('adm-employee')); // DMTC-3.3: quay về đúng tab / lọc / trang
     const ov = live() ? Store.query('Employee/GetOverview', { id }) : Promise.resolve({ ok: true, data: { employee: local || {}, listAlert: [] } });
     // UI-2R: màn có thể được vẽ lại trước khi API trả về – chỉ lần vẽ mới nhất dựng tab (tránh 2 bộ tab chồng nhau).
     const tok = el.dataset.d360 = String(Date.now() + Math.random());
@@ -61,7 +61,7 @@
       p.edit !== false && live() && (e.Status || 'Active') === 'Active' && '<button data-h="pause">Tạm nghỉ</button>',
       p.edit !== false && e.Status !== 'Resigned' && !d.scheduledResignDate && '<button data-h="resign">Cho nghỉ việc</button>',
       p.edit !== false && live() && d.scheduledResignDate && '<button data-h="back">Hủy hẹn nghỉ việc</button>'];
-    return APP.D360.headRow({ avatar: initials(e.FullName), avatarCls: 'ind', actions: !partial, meta, more,
+    return APP.D360.headRow({ navKey: 'adm-employee', avatar: initials(e.FullName), avatarCls: 'ind', actions: !partial, meta, more,
       title: `${esc(e.FullName || '')} ${e.Status ? UI.tag(st[0], st[1]) : ''} ${bot}${d.scheduledResignDate ? ' ' + UI.tag('Nghỉ từ ' + U.date(d.scheduledResignDate), 'orange') : ''}`,
       buttons: [{ act: 'edit', icon: 'settings', label: 'Sửa', ok: p.edit !== false }, { act: 'assign', icon: 'calendar', label: 'Phân ca', ok: can('hr-shift-assign', 'add'), primary: true },
         { act: 'proxy', icon: 'check', label: 'Chấm công hộ', ok: can('hr-attendance', 'add') && live() }] });

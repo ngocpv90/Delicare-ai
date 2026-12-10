@@ -438,28 +438,57 @@
   const baseList = (el, f, opt) => (f.table ? APP.genericList(el, f, opt) : APP.gapScreen(el, f));
   const liveRow = (el, fn) => APP.rowExtra(el, tr => { const td = tr.querySelector('.actions'); if (!td || td.dataset.live) return; td.dataset.live = '1'; fn(tr.dataset.row, td); });
 
-  // ---------- Nhà cung cấp: tổng quan (bảng giá, PO đang mở, sự cố, tỷ lệ 90 ngày) ----------
+  // ---------- Nhà cung cấp: danh sách theo khuôn Món ăn / Nguyên liệu (DMTC-3.2 – D-174 d) ----------
+  // Bỏ nút "Tổng quan" + hộp thoại trên dòng (trùng tab Tổng quan trang 360; API Supplier/GetOverview giữ cho trang 360).
+  // Số liệu tính ở trình duyệt từ SupplierMaterial (dòng giá hiệu lực) + Ingredient → nhóm + PurchaseOrder (đang mở) + SupplierIssue (đang mở).
+  const SUP_ST_VI = { Active: 'Đang giao dịch', Inactive: 'Ngừng giao dịch' };
+  const PO_OPEN = ['Approved', 'Sent', 'PartiallyReceived'], ISSUE_OPEN = ['Open', 'InProgress'];
+  const SUP_PRICE_EXPIRING_DAYS = 7, SUP_ONLY_WARN = 10;
   APP.register('scm-supplier', (el, f) => {
-    // UI-3 (D-67 a): bấm dòng → màn chi tiết NCC cả trang; nút Tổng quan giữ hộp xem nhanh.
-    baseList(el, f, { onRow: id => APP.go('scm-supplier-360?id=' + encodeURIComponent(id)) });
-    if (Store.isLive && f.table) liveRow(el, (id, td) => rowBtn(td, '', 'Tổng quan', () => supplierOverview(id)));
-  });
-  function supplierOverview(id) {
-    Store.query('Supplier/GetOverview', { id }).then(x => {
-      if (!x.ok || !x.data) return UI.toast(esc(x.message || 'Không tải được tổng quan nhà cung cấp'), 'err');
-      const d = x.data, s = d.supplier || {}, mats = d.listMaterial || [], pos = d.listOpenPurchaseOrder || [], iss = d.listIssue || [];
-      const pct = v => (has(v) ? U.num(v, 1) + '%' : '–');
-      UI.modal({
-        title: 'Tổng quan nhà cung cấp – ' + esc(s.name || ''), sub: esc(s.code || ''), size: 'lg',
-        foot: `<button class="btn" data-close>Đóng</button><button class="btn primary" data-open360>${I('settings')} Mở hồ sơ đầy đủ</button>`,
-        onMount: (m, close) => { const b = m.querySelector('[data-open360]'); if (b) b.onclick = () => { close(); APP.go('scm-supplier-360?id=' + encodeURIComponent(id)); }; },
-        body: `<div class="kpis">${UI.kpi('Giao đúng hạn', pct(d.onTimeRate), '90 ngày', 'check', 'green')}${UI.kpi('Tỷ lệ trả hàng', pct(d.rejectRate), '90 ngày', 'alert', d.rejectRate > 0 ? 'red' : 'green')}${UI.kpi('Đơn mua đang mở', pos.length, '', 'clipboard', 'blue')}${UI.kpi('Sự cố gần đây', iss.length, '', 'alert', 'orange')}</div>
-          <h3>Bảng giá nguyên liệu</h3>${tbl([['Nguyên liệu'], ['Đơn giá', 1], ['Hiệu lực từ'], ['Đến'], ['Ưu tiên'], ['Trạng thái']], mats.map(r => `<tr><td>${esc(r.ingredientName || '')}</td><td class="num">${U.money(r.unitPrice)}</td><td>${U.date(r.effectiveFrom)}</td><td>${U.date(r.effectiveTo)}</td><td>${r.isPreferred ? '<span class="tag green">Ưu tiên</span>' : ''}</td><td>${UI.badge(r.status, 'SupplierMaterial', 'Status')}</td></tr>`), 'Chưa có bảng giá')}
-          <h3 class="mt">Đơn mua đang mở</h3>${tbl([['Số PO'], ['Ngày đặt'], ['Giao dự kiến'], ['Giá trị', 1], ['Trạng thái']], pos.map(r => `<tr><td><b>${esc(r.purchaseOrderNumber || '')}</b></td><td>${U.date(r.orderDate)}</td><td>${U.dt(r.expectedDeliveryDate)}</td><td class="num">${U.money(r.totalAmount)}</td><td>${UI.badge(r.status, 'PurchaseOrder', 'Status')}</td></tr>`), 'Không có đơn mua đang mở')}
-          <h3 class="mt">Sự cố gần đây</h3>${tbl([['Ngày'], ['Loại'], ['Mức độ'], ['Nội dung'], ['Trạng thái']], iss.map(r => `<tr><td>${U.date(r.reportedAt)}</td><td>${esc(r.issueType || '')}</td><td>${esc(r.severity || '')}</td><td class="small">${esc(r.description || '')}</td><td>${UI.badge(r.issueStatus, 'SupplierIssue', 'IssueStatus')}</td></tr>`), 'Chưa ghi nhận sự cố')}`
+    if (!f.table) return APP.gapScreen(el, f);
+    const today = Store.ctx.date, soon = U.addDays(today, SUP_PRICE_EXPIRING_DAYS);
+    let ix = null;
+    const index = () => {
+      if (ix) return ix;
+      const s = {}, by = id => s[id] || (s[id] = { ing: new Set(), pref: new Set(), cat: {}, exp: false, po: 0, iss: 0, only: 0 });
+      const ingCat = {}; Store.rows('Ingredient').forEach(i => { ingCat[i.Id] = i.IngredientCategoryId || i.CategoryId || null; });
+      const supsOfIng = {};
+      // Dòng giá hiệu lực: đang dùng, EffectiveFrom ≤ hôm nay, EffectiveTo trống hoặc ≥ hôm nay.
+      Store.rows('SupplierMaterial').filter(m => (!m.Status || m.Status === 'Active') && (!m.EffectiveFrom || U.day(m.EffectiveFrom) <= today) && (!m.EffectiveTo || U.day(m.EffectiveTo) >= today)).forEach(m => {
+        const o = by(m.SupplierId); o.ing.add(m.IngredientId); if (m.IsPreferred) o.pref.add(m.IngredientId);
+        const c = ingCat[m.IngredientId]; if (c) o.cat[c] = (o.cat[c] || 0) + 1;
+        if (m.EffectiveTo && U.day(m.EffectiveTo) <= soon) o.exp = true;
+        (supsOfIng[m.IngredientId] = supsOfIng[m.IngredientId] || new Set()).add(m.SupplierId);
       });
+      Object.values(supsOfIng).forEach(set => { if (set.size === 1) by([...set][0]).only++; });
+      Store.rows('PurchaseOrder').filter(p => PO_OPEN.includes(p.Status)).forEach(p => { by(p.SupplierId).po++; });
+      Store.rows('SupplierIssue').filter(i => ISSUE_OPEN.includes(i.IssueStatus)).forEach(i => { by(i.SupplierId).iss++; });
+      Object.values(s).forEach(o => { o.cats = Object.entries(o.cat).sort((a, b) => b[1] - a[1]).map(x => x[0]); });
+      return (ix = s);
+    };
+    const NO = { ing: new Set(), pref: new Set(), cats: [], exp: false, po: 0, iss: 0, only: 0 };
+    const of = r => index()[r.Id] || NO, cat = id => Store.label('IngredientCategorie', id), stVi = v => SUP_ST_VI[v] || UI.statusVi('Supplier', 'Status', v) || v;
+    const tabs = [{ k: 'all', label: 'Tất cả', pred: () => true },
+      { k: 'np', label: 'Chưa có bảng giá', pred: r => !of(r).ing.size, warn: true },
+      { k: 'iss', label: 'Sự cố đang mở', pred: r => of(r).iss > 0, warn: true },
+      { k: 'exp', label: 'Giá sắp hết hiệu lực', pred: r => of(r).exp, warn: true }];
+    const filters = [{ k: 'g', label: 'Nhóm hàng', get: r => (of(r).cats.length ? of(r).cats : ['__none']), fmt: v => (v === '__none' ? 'Chưa có bảng giá' : cat(v)) },
+      { k: 'st', label: 'Trạng thái', get: r => r.Status, fmt: stVi },
+      { k: 'po', label: 'Đơn mua', get: r => (of(r).po ? 'yes' : 'no'), order: ['yes', 'no'], fmt: v => (v === 'yes' ? 'Có đơn mua đang mở' : 'Không có đơn đang mở') }];
+    APP.genericList(el, f, {
+      list2: { item: 'nhà cung cấp', unit: 'nhà cung cấp', placeholder: 'Tìm tên, mã nhà cung cấp…', tabs, filters, searchText: r => [r.Code, r.Name].join(' ') },
+      addLabel: 'Thêm nhà cung cấp', sort: 'Code', dir: 1,
+      onRow: id => { if (APP.D360.rememberList) APP.D360.rememberList(); APP.go('scm-supplier-360?id=' + encodeURIComponent(id)); },
+      cols: [{ k: 'Code', label: 'Mã', render: r => `<span class="dl-code">${esc(r.Code || '')}</span>` },
+        { k: 'Name', label: 'Nhà cung cấp', text: r => r.Name || '', render: r => `<span class="dl-nm">${esc(r.Name || '')}</span>${r.Address ? `<div class="muted small dl-one" title="${esc(r.Address)}">${esc(r.Address)}</div>` : ''}` },
+        { k: 'grp', label: 'Nhóm hàng chính', col: false, text: r => of(r).cats.slice(0, 2).map(cat).join(' '), sortv: r => (of(r).cats[0] ? cat(of(r).cats[0]) : 'zz'), render: r => (of(r).cats.length ? of(r).cats.slice(0, 2).map(c => esc(cat(c))).join('<br>') : '<span class="muted">–</span>') },
+        { k: 'items', label: 'Mặt hàng có giá', col: false, num: true, text: () => '', sortv: r => of(r).ing.size, render: r => { const o = of(r); return o.ing.size ? `${U.num(o.ing.size)}<div class="muted small">${U.num(o.pref.size)} ưu tiên</div>` : UI.tag('0', 'orange'); } },
+        { k: 'only', label: 'NL chỉ NCC này cấp', col: false, num: true, text: () => '', sortv: r => of(r).only, render: r => { const n = of(r).only; return n ? (n >= SUP_ONLY_WARN ? UI.tag(U.num(n), 'orange') : U.num(n)) : '<span class="muted">0</span>'; } },
+        { k: 'po', label: 'Đơn mua đang mở', col: false, num: true, text: () => '', sortv: r => of(r).po, render: r => (of(r).po ? U.num(of(r).po) : '<span class="muted">0</span>') },
+        { k: 'iss', label: 'Sự cố đang mở', col: false, num: true, text: () => '', sortv: r => of(r).iss, render: r => (of(r).iss ? UI.tag(U.num(of(r).iss), 'red') : '<span class="muted">0</span>') },
+        { k: 'Status', label: 'Trạng thái', text: r => stVi(r.Status), render: r => UI.tag(stVi(r.Status) || '', r.Status === 'Active' ? 'green' : 'gray') }],
     });
-  }
+  });
 
   // ---------- Kho: sơ đồ khu bảo quản → vị trí ----------
   APP.register('scm-warehouse', (el, f) => {

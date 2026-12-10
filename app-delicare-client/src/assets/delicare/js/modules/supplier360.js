@@ -28,7 +28,7 @@
       <!-- UI-2R fix (D-80 d): 1 khung bọc dòng tên + hàng chỉ số gọn (.kpis.compact) --><div class="card d360-top"><div data-s360head>${local ? headHtml({ supplier: local }, true) : loading}</div>
       <div class="kpis compact" data-s360kpi>${APP.supplierKpis(null)}</div></div>
       <div class="tabs c360-tabs" data-s360tabs></div><div data-s360pane></div>`;
-    el.querySelector('[data-back]').onclick = () => APP.go('scm-supplier');
+    el.querySelector('[data-back]').onclick = () => (APP.D360.goBack ? APP.D360.goBack('scm-supplier') : APP.go('scm-supplier')); // DMTC-3.3: quay về đúng tab / lọc / trang
     const ov = live() ? Store.query('Supplier/GetOverview', { id }) : Promise.resolve({ ok: true, data: demoOverview(id) });
     // UI-2R: màn có thể được vẽ lại trước khi API trả về – chỉ lần vẽ mới nhất dựng tab (tránh 2 bộ tab chồng nhau).
     const tok = el.dataset.d360 = String(Date.now() + Math.random());
@@ -50,7 +50,7 @@
   function headHtml(d, partial) {
     const s = sup(d), p = Store.perm('scm-supplier');
     // Thông tin phụ 1 dòng: mã · MST · người liên hệ · SĐT · email (bỏ ô trống; địa chỉ xem ở tab Tổng quan).
-    return APP.D360.headRow({ avatar: initials(s.Name), avatarCls: 'biz', actions: !partial,
+    return APP.D360.headRow({ navKey: 'scm-supplier', avatar: initials(s.Name), avatarCls: 'biz', actions: !partial,
       title: `${esc(s.Name || '')} ${s.SupplierType ? UI.tag(s.SupplierType, 'blue') : ''} ${s.Status ? UI.tag(s.Status === 'Inactive' ? 'Ngừng giao dịch' : s.Status === 'Active' ? 'Đang giao dịch' : s.Status, s.Status === 'Inactive' ? 'gray' : 'green') : ''}`,
       meta: [esc(s.Code || ''), s.TaxCode && esc('MST ' + s.TaxCode), s.ContactName && esc('Liên hệ: ' + [s.ContactName, s.ContactPhone].filter(Boolean).join(' – ')),
         s.Phone && `${I('phone')} ${esc(s.Phone)}`, s.Email && esc(s.Email)],

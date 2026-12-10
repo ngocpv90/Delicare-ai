@@ -21,7 +21,7 @@
       <!-- UI-2R fix (D-80 d): 1 khung bọc dòng tên + hàng chỉ số gọn (.kpis.compact) --><div class="card d360-top"><div data-c360head>${local ? headHtml({ customer: pas(local) }, true) : loading}</div>
       <div class="kpis compact" data-c360kpi>${APP.customerKpis(null, true)}</div></div>
       <div class="tabs c360-tabs" data-c360tabs></div><div data-c360pane></div>`;
-    el.querySelector('[data-back]').onclick = () => APP.go('crm-customer');
+    el.querySelector('[data-back]').onclick = () => (APP.D360.goBack ? APP.D360.goBack('crm-customer') : APP.go('crm-customer')); // DMTC-3.3: quay về đúng tab / lọc / trang
     const ov = Store.isLive ? Store.query('Customer/GetOverview', { id }) : Promise.resolve({ ok: true, data: demoOverview(id) });
     // UI-2R: màn có thể được vẽ lại trước khi API trả về – chỉ lần vẽ mới nhất dựng tab (tránh 2 bộ tab chồng nhau).
     const tok = el.dataset.d360 = String(Date.now() + Math.random());
@@ -45,7 +45,7 @@
     const name = c.DisplayName || c.Name || '';
     const p = Store.perm('crm-customer');
     // Thông tin phụ 1 dòng: mã · ngành · chi nhánh · phụ trách · SĐT · MST / CCCD (bỏ ô trống; địa chỉ xem ở tab Tổng quan).
-    return APP.D360.headRow({ avatar: initials(name), avatarCls: ind ? 'ind' : 'biz', actions: !partial,
+    return APP.D360.headRow({ navKey: 'crm-customer', avatar: initials(name), avatarCls: ind ? 'ind' : 'biz', actions: !partial,
       title: `${esc(name)} ${UI.tag(ind ? 'Cá nhân' : 'Doanh nghiệp', ind ? 'blue' : 'green')} ${c.Status ? UI.badge(c.Status, 'Customer', 'Status') : ''}`,
       meta: [esc(c.Code || ''), esc(vi('Industry', c.Industry) || ''), d.branchName && esc('Chi nhánh ' + d.branchName), d.userAssignName && esc('Phụ trách: ' + d.userAssignName),
         c.PhoneNumber && `${I('phone')} ${esc(c.PhoneNumber)}`, ind ? c.IdentityNumber && esc('CCCD ' + c.IdentityNumber) : c.TaxCode && esc('MST ' + c.TaxCode)],

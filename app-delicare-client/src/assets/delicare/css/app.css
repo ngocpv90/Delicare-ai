@@ -2100,6 +2100,17 @@ textarea.vc-int{font-style:italic;color:#5E6853}
   .dl-pager .dl-left{flex:1 1 100%}
   .dl-pager .pages{flex:1 1 100%;justify-content:center}
 }
+/* DMTC-3 (D-174): địa chỉ NCC một dòng cắt …; hồ sơ 360 có ‹ Danh sách + ‹ n / N › (APP.D360.headRow navKey) */
+.dl-card .dt .dl-one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:380px}
+.dl-card .dt thead th.num{white-space:normal;min-width:64px;line-height:1.3}
+.c360-head .d360-back{height:38px;min-height:38px;flex:none;white-space:nowrap}
+.c360-head .d360-nav{flex:none}
+@media(max-width:767.98px){
+  .c360-head.has-nav::before{content:"";order:-1;flex:0 0 100%;height:0}
+  .c360-head.has-nav .d360-back{order:-3}
+  .c360-head.has-nav .d360-nav{order:-2;margin-left:auto;width:auto}
+  .dl-card .dt .dl-one{max-width:none;white-space:normal}
+}
 .dl-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:var(--muted)}
 .dl-nm{font-weight:600;color:var(--ink)}
 .dl-tag-dot{display:inline-flex;align-items:center;gap:5px}
