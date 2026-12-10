@@ -130,6 +130,17 @@
       } });
   }
   APP.register('menu-recipe', (el, f) => {
+    // CT-1 (D-181 a): bỏ màn Công thức chế biến – link cũ / thẻ việc / bot (#/menu-recipe[?id=<công thức>]) mở chi tiết món › tab Công thức; không có id → Món ăn.
+    if (Store.isLive) {
+      const rid = APP.params && APP.params.id;
+      el.innerHTML = '<div class="muted small">Đang mở công thức…</div>';
+      // Lúc tải trang khung Angular có thể chuẩn hóa địa chỉ và vẽ lại màn KHÔNG còn ?id= → nhớ lượt mở có id (5 giây) và chờ lượt tra cứu đó, không về danh sách.
+      if (rid) APP._rtGo = { rid, at: Date.now() };
+      const open = dish => { APP._rtGo = null; if (!dish) return APP.go('menu-dish'); APP._wantTab = 'Công thức'; APP._wantTabAt = Date.now(); location.replace(APP.href('menu-dish-detail?id=' + encodeURIComponent(dish))); };
+      if (!rid) { if (!(APP._rtGo && Date.now() - APP._rtGo.at < 5000)) setTimeout(() => open(null)); return; }
+      Store.query('Recipe/GetById', { id: rid }).then(x => { if (APP._rtGo && APP._rtGo.rid === rid) open(x && x.ok && x.data ? (x.data.dishId || x.data.DishId) : null); });
+      return;
+    }
     const perm = Store.perm(f.id);
     const dishes = Store.rows('Dishe');
     if (!rs.dish) rs.dish = dishes[0].Id;
@@ -681,123 +692,289 @@
   const baseForm = UI.form;
   UI.form = (t, row, opt) => (t === 'Dishe' && Store.isLive ? Promise.all(['DishCategorie', 'UnitMeasure', 'Dishe'].map(x => Store.ensure(x))).then(() => dishForm(row, opt || {})) : baseForm(t, row, opt));
 
-  // Tab "Công thức" của trang chi tiết món: chọn phiên bản; bản Nháp sửa ngay trên bảng (định lượng tinh / 100 suất, hao hụt sơ chế %), thêm nguyên liệu bằng ô gõ tên.
+  // CT-1 (D-181 b – mockup docs/frontend-handoff/assets/cong-thuc-dang-cay): tab "Công thức" của chi tiết món = BẢNG CÂY theo phiên bản.
+  // Dòng cha = phiên bản (trạng thái, hiệu lực, tóm tắt so với bản đang áp dụng, giá vốn / suất, nút theo trạng thái); dòng con = nguyên liệu.
+  // Bản Nháp sửa ngay trên dòng; "+ Phiên bản mới" (Chép từ + Nháp / Áp dụng ngay); hộp Áp dụng: ngày (Recipe/CheckApply: ⛔ đã phát hành kế hoạch SX,
+  // ⚠ lệch phiếu mua) + lý do → Recipe/ApplyNow. Bản Chờ duyệt / hậu kiểm duyệt qua ApprovalRequest/Decide (cùng engine Phê duyệt).
   APP.dishRecipeTab = (box, o, dishId, reload) => {
-    const st = { ver: null };
-    const canAdd = Store.perm('menu-recipe').add !== false && Store.perm('menu-recipe').access !== false;
-    const canEdit = Store.perm('menu-recipe').edit !== false && Store.perm('menu-recipe').access !== false;
-    const canApr = Store.canApprove && Store.canApprove('menu-recipe');
-    // Đọc thẳng Recipe/GetByDishId (bảng Recipe trên máy khách có thể chỉ nạp một phần) → đổi về tên cột PascalCase để dùng chung với màn Công thức.
-    const P = o => { const x = {}; Object.keys(o || {}).forEach(k => { x[k.charAt(0).toUpperCase() + k.slice(1)] = o[k]; }); return x; };
-    const lineOf = {};
+    const P = x => { const y = {}; Object.keys(x || {}).forEach(k => { y[k.charAt(0).toUpperCase() + k.slice(1)] = x[k]; }); return y; };
+    const st = APP._rtState && APP._rtState.dish === dishId ? APP._rtState : (APP._rtState = { dish: dishId, open: null, cmp: true, instant: null });
+    const perm = Store.perm('menu-recipe');
+    const canAdd = perm.access !== false && perm.add !== false, canEdit = perm.access !== false && perm.edit !== false;
+    const canFinal = !!(Store.canApprove && Store.canApprove('menu-recipe')), canInstant = canFinal || !!(Store.canApprove && Store.canApprove('menu-recipe-l1'));
+    const showCost = canCost(), costs = {};
+    const pad = n => String(n).padStart(2, '0');
+    const today = (() => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); })();
+    const ymd = s => (s ? String(s).slice(0, 10) : '');
+    const dmy = s => (s ? ymd(s).split('-').reverse().join('/') : '');
+    const dm = s => dmy(s).slice(0, 5);
+    const vcode = r => r.VersionCode || 'V' + r.VersionNo;
+    const OPEN_ST = ['Draft', 'PendingApproval', 'Approved'];
+    const isSub = l => !!l.SubstituteGroup && !(+l.Quantity > 0);
+    const statusOf = (r, v) => r.Status === 'Draft' ? (/Từ chối:/.test(r.Note || '') ? ['Bị từ chối', 'red'] : st.instant === r.Id ? ['Nháp – áp dụng ngay khi lưu', 'orange'] : ['Nháp', 'orange'])
+      : r.Status === 'PendingApproval' ? ['Chờ duyệt' + (v.ApprovalScreenId === 'menu-recipe-l1' ? ' cấp 1' : ''), 'blue']
+      : r.Status === 'Approved' ? ['Đã duyệt – chờ hiệu lực', 'blue']
+      : r.Status === 'Locked' && r.IsActive ? (ymd(r.EffectiveFrom) > today ? ['Áp dụng từ ' + dm(r.EffectiveFrom), 'green'] : ['Đang áp dụng', 'green'])
+      : ['Hết hiệu lực', ''];
+    const effOf = r => r.Status === 'Locked' || r.Status === 'Obsolete'
+      ? (r.EffectiveTo && ymd(r.EffectiveTo) < ymd(r.EffectiveFrom) ? 'không áp dụng' : dmy(r.EffectiveFrom) + ' → ' + (r.EffectiveTo ? dmy(r.EffectiveTo) : ''))
+      : r.EffectiveFrom && r.Status !== 'Draft' ? 'từ ' + dmy(r.EffectiveFrom) : '–';
+    const loadCost = id => costs[id] !== undefined ? Promise.resolve() : Store.query('Recipe/CalculateCost', { id, mealCount: 100 }).then(c => { costs[id] = c && c.ok ? c.data : null; });
+    const costLine = (rid, l) => { const c = costs[rid]; return c ? (c.listLine || []).find(x => x.lineId === l.Id) || null : null; };
+    const unitOf = l => Store.label('UnitMeasure', l.UnitId || l.UomId) || '';
+    const lineKey = l => [+l.Quantity || 0, +(l.ExpectedWasteRate ?? 0) || 0, l.WastePercent === null || l.WastePercent === undefined || l.WastePercent === '' ? '' : +l.WastePercent].join('|');
+
+    let vers = [], act = null;
     const draw = () => Promise.all([Store.query('Recipe/GetByDishId', { dishId }), Store.ensure('UnitMeasure'), Store.ensure('Ingredient')]).then(([q]) => {
-      const list = q && q.ok ? (q.list || []) : [];
-      const recs = list.map(v => { const r = P(v.recipe); lineOf[r.Id] = (v.listLine || []).map(P); return r; }).sort((a, b) => b.VersionNo - a.VersionNo);
-      if (!recs.length) {
-        box.innerHTML = `<div class="notice warn">${I('alert')}<div>Món chưa có công thức. ${canAdd ? '<button class="btn sm primary" data-rnew>Tạo phiên bản V1 (Nháp)</button>' : ''}</div></div>`;
-        const b = box.querySelector('[data-rnew]'); if (b) b.onclick = () => Store.act('Recipe/CreateVersion', { form: { DishId: dishId }, tables: ['Recipe', 'RecipeLine'] }).then(x => { if (x.ok) draw(); });
-        return;
+      vers = (q && q.ok ? q.list || [] : []).map(v => Object.assign(P(v), { r: P(v.recipe), lines: (v.listLine || []).map(P) })).sort((a, b) => b.r.VersionNo - a.r.VersionNo);
+      act = vers.find(v => v.r.IsActive) || null;
+      if (!st.open) st.open = new Set(vers.filter(v => OPEN_ST.includes(v.r.Status) || v === act).map(v => v.r.Id));
+      const need = vers.filter(v => st.open.has(v.r.Id) || v === act).map(v => v.r.Id);
+      return Promise.all(need.map(loadCost)).then(render);
+    });
+
+    const summary = v => {
+      if (!st.cmp || !act || v === act || v.r.Status === 'Obsolete') return '';
+      const a = act.lines.filter(l => !isSub(l)), b = v.lines.filter(l => !isSub(l));
+      const add = b.filter(l => !a.some(x => x.IngredientId === l.IngredientId)).length, rem = a.filter(x => !b.some(l => l.IngredientId === x.IngredientId)).length;
+      const chg = b.filter(l => { const x = a.find(y => y.IngredientId === l.IngredientId); return x && lineKey(x) !== lineKey(l); }).length;
+      return `So với ${esc(vcode(act.r))}: <span class="rt-add">+${add}</span> · <span class="rt-rem">−${rem}</span> · <span class="rt-chg">${chg} đổi</span>`;
+    };
+
+    const buttons = v => {
+      const r = v.r, b = (a, t, cls) => `<button type="button" class="btn sm ${cls || ''}" data-a="${a}" data-id="${esc(r.Id)}">${t}</button>`;
+      const busy = vers.some(x => OPEN_ST.includes(x.r.Status) && x !== v);
+      if (r.Status === 'Draft' && canEdit) {
+        if (st.instant === r.Id && canInstant) return b('apply', 'Lưu &amp; áp dụng', 'primary') + b('save', 'Lưu nháp');
+        return b('save', 'Lưu nháp') + (!canFinal || !canInstant ? b('submit', 'Gửi duyệt', canInstant ? '' : 'primary') : '') + (canInstant ? b('apply', 'Áp dụng ngay', 'primary') : '');
       }
-      const active = recs.find(x => x.IsActive);
-      const cur = recs.find(x => x.Id === st.ver) || recs.find(x => x.Status === 'Draft') || active || recs[0]; st.ver = cur.Id;
-      const draft = cur.Status === 'Draft' && canEdit;
-      const lines = (lineOf[cur.Id] || []).slice().sort((a, b) => (a.SequenceNo || 0) - (b.SequenceNo || 0));
-      const lineById = {}; lines.forEach(l => { lineById[l.Id] = l; });
-      // UI-6.51 (D-137 e): dòng thay thế (định lượng 0, cùng nhóm) nằm ngay dưới dòng chuẩn.
-      const isSub = l => !!l.SubstituteGroup && !(+l.Quantity > 0);
-      const ordered = []; lines.filter(l => !isSub(l)).forEach(l => { ordered.push(l); if (l.SubstituteGroup) lines.filter(s => isSub(s) && s.SubstituteGroup === l.SubstituteGroup).forEach(s => ordered.push(s)); }); lines.filter(l => isSub(l) && !ordered.includes(l)).forEach(l => ordered.push(l));
-      const vname = x => (x.VersionCode || 'V' + x.VersionNo) + ' · ' + UI.statusVi('Recipe', 'Status', x.Status) + (x.IsActive ? ' (đang dùng)' : '');
-      box.innerHTML = `<div class="spread mb"><div class="row-flex"><select class="select" id="rvSel" style="max-width:280px">${recs.map(x => `<option value="${esc(x.Id)}" ${x.Id === cur.Id ? 'selected' : ''}>${esc(vname(x))}</option>`).join('')}</select>${UI.badge(cur.Status, 'Recipe', 'Status')}</div>
-        <div class="row-flex">${draft ? `<button class="btn sm" id="rvSave">${I('ok')} Lưu nháp</button><button class="btn sm orange" id="rvSub">Gửi duyệt</button>` : ''}${cur.Status === 'PendingApproval' && canApr && cur.CreatedBy !== Store.user.id ? `<button class="btn sm primary" id="rvApr">${I('approve')} Duyệt</button><button class="btn sm danger" id="rvRej">Từ chối</button>` : ''}${cur.Status === 'Approved' && canApr ? `<button class="btn sm primary" id="rvLock">${I('key')} Khóa</button>` : ''}${['Locked', 'Approved', 'Obsolete'].includes(cur.Status) && canAdd && !recs.some(x => ['Draft', 'PendingApproval'].includes(x.Status)) ? `<button class="btn sm" id="rvNew">${I('plus')} Tạo phiên bản mới</button>` : ''}${Store.perm('menu-recipe').access !== false ? '<a href="javascript:void 0" class="small" data-go="menu-recipe">Màn Công thức chế biến</a>' : ''}</div></div>
-        <div class="table-wrap"><table class="table dc-table rv-table"><thead><tr><th>Nguyên liệu</th><th class="num">Định lượng tinh / 100 suất</th><th>ĐVT</th><th class="num" title="Hao hụt khi nấu">Hao hụt chế biến %</th><th class="num" title="Theo số cân phiếu sơ chế (dạng sơ chế) hoặc % chuẩn của nguyên liệu – sửa ở màn Nguyên liệu">Hao hụt sơ chế %</th><th class="num">Lượng cần mua</th><th class="num">Giá NCC ưu tiên</th><th class="num">Thành tiền / 100 suất</th>${draft ? '<th></th>' : ''}</tr></thead>
-        <tbody>${ordered.map(l => { const w = isSub(l) ? +(l.ExpectedWasteRate ?? l.WastePercent ?? 0) || 0 : +(l.ExpectedWasteRate ?? 0) || 0, gross = grossQty(l);
-          if (isSub(l)) return `<tr data-rl="${esc(l.Id)}" data-subl="1" style="background:#F2F8FD"><td style="padding-left:22px">⇄ <b>${esc(Store.label('Ingredient', l.IngredientId))}</b><span class="sub">thay thế ${esc(Store.label('Ingredient', (lines.find(s => s.SubstituteGroup === l.SubstituteGroup && +s.Quantity > 0) || {}).IngredientId) || '')} khi rẻ hơn theo giá dùng được</span></td>
-          <td class="num" colspan="2">dùng tối đa ${draft ? `<input type="number" min="1" max="100" step="5" class="input rv-q" data-mx value="${l.MaxSharePct ?? 50}" style="width:70px;display:inline-block">` : U.num(l.MaxSharePct, 0)}%</td><td class="num">${draft ? `<input type="number" min="0" max="99" step="any" class="input rv-q" data-w value="${w}">` : U.num(w, 1)}</td><td class="num muted" colspan="4">theo kế hoạch mua từng ngày</td>${draft ? `<td><button class="btn xs danger" data-del title="Xóa dòng">✕</button></td>` : ''}</tr>`;
-          return `<tr data-rl="${esc(l.Id)}"><td><b>${esc(Store.label('Ingredient', l.IngredientId))}</b>${draft && +l.Quantity > 0 ? ` <a href="javascript:void 0" class="small" data-addsub="${esc(l.Id)}">+ Thêm nguyên liệu thay thế</a>` : ''}</td>
-          <td class="num">${draft ? `<input type="number" min="0" step="any" class="input rv-q" data-q value="${l.Quantity ?? ''}">` : U.num(l.Quantity, 3)}</td><td>${esc(Store.label('UnitMeasure', l.UnitId || l.UomId) || '')}</td>
-          <td class="num">${draft ? `<input type="number" min="0" max="99" step="any" class="input rv-q" data-w value="${w}">` : U.num(w, 1)}</td><td class="num" data-prep>${U.num(pct(prepPct(l)), 1)}</td><td class="num" data-gross>${U.num(gross, 3)}</td><td class="num" data-price>…</td><td class="num" data-amt>…</td>${draft ? `<td><button class="btn xs danger" data-del title="Xóa dòng">✕</button></td>` : ''}</tr>`; }).join('')}
-        ${draft ? `<tr><td colspan="9"><input class="input" id="rvAdd" placeholder="+ Gõ tên nguyên liệu để thêm (không cần dấu)" style="max-width:360px" autocomplete="off">${Store.perm('scm-ingredient').add !== false && Store.perm('scm-ingredient').access !== false ? ' <a href="javascript:void 0" class="small" id="rvIngNew">+ Tạo nguyên liệu mới</a>' : ''}</td></tr>` : ''}</tbody></table></div>
-        <div class="kpis compact mt" id="rvKpi"></div><div class="small mt" id="rvCheck"></div>`;
-      box.querySelector('#rvSel').onchange = e => { st.ver = e.target.value; draw(); };
-      box.querySelectorAll('[data-go]').forEach(a => a.onclick = () => APP.go(a.dataset.go));
-      // Giá vốn theo phiên bản (Recipe/CalculateCost, 100 suất) + so với bản đang dùng.
-      const calc = id => Store.query('Recipe/CalculateCost', { id, mealCount: 100 });
-      Promise.all([calc(cur.Id), active && active.Id !== cur.Id ? calc(active.Id) : Promise.resolve(null)]).then(([x, y]) => {
-        if (!box.isConnected) return;
-        const d = x && x.ok ? x.data : null, a = y && y.ok ? y.data : null;
-        (d ? d.listLine || [] : []).forEach(l => { const tr = [...box.querySelectorAll('[data-rl]')].find(t => { const rl = lineById[t.dataset.rl]; return rl && rl.IngredientId === l.ingredientId; }); if (!tr || !tr.querySelector('[data-price]')) return; if (l.ingredientName) tr.querySelector('b').textContent = l.ingredientName;
-          // SCB-2.4: hao hụt sơ chế + lượng mua theo máy chủ (dạng sơ chế: số đo phiếu sơ chế, giá theo mã gốc).
-          if (!nilv(l.prepWastePercent)) tr.querySelector('[data-prep]').innerHTML = U.num(l.prepWastePercent, 1) + (l.prepWasteSource === 'MEASURED' ? ' <span class="small muted">đo</span>' : '');
-          if (!nilv(l.grossQuantity)) tr.querySelector('[data-gross]').innerHTML = U.num(l.grossQuantity, 3) + (l.priceIngredientName ? `<span class="sub">${esc(l.priceIngredientName)}</span>` : '');
-          tr.querySelector('[data-price]').innerHTML = nilv(l.unitPrice) ? '<span class="bad small">thiếu giá</span>' : U.money(l.unitPrice); tr.querySelector('[data-amt]').innerHTML = nilv(l.amount) ? '–' : U.money(l.amount); });
-        box.querySelectorAll('[data-price]').forEach(td => { if (td.textContent === '…') td.textContent = '–'; });
-        box.querySelectorAll('[data-amt]').forEach(td => { if (td.textContent === '…') td.textContent = '–'; });
-        const diff = d && a && a.costPerMeal ? (d.costPerMeal - a.costPerMeal) / a.costPerMeal * 100 : null;
-        box.querySelector('#rvKpi').outerHTML = UI.kpis([
-          UI.kpi('Giá vốn NL / suất', d ? U.money(d.costPerMeal || 0) : '–', d && d.complete === false ? 'còn dòng thiếu giá' : '', 'calc', d && d.complete === false ? 'orange' : 'green'),
-          UI.kpi('Số nguyên liệu', U.num(lines.length), '', 'clipboard', 'blue'),
-          UI.kpi('Thành phẩm / suất', nilv((o.dish || {}).standardServingSize) ? '–' : U.num(o.dish.standardServingSize) + ' ' + esc(o.unitName || ''), '', 'utensils', 'blue'),
-          UI.kpi('So với bản đang dùng', diff === null ? '–' : (diff > 0 ? '+' : '') + U.num(diff, 1) + '%', !active ? 'chưa có bản đang dùng' : active.Id !== cur.Id ? esc(active.VersionCode || 'V' + active.VersionNo) : 'đây là bản đang dùng', 'chart', diff > 0 ? 'orange' : 'green'),
-        ], 'compact') || '<div id="rvKpi"></div>';
-        const chk = [];
-        chk.push(d && d.complete !== false ? '✓ Đủ giá nhà cung cấp' : '⚠ Có nguyên liệu thiếu giá nhà cung cấp');
-        chk.push(lines.every(l => l.UnitId || l.UomId) ? '✓ Đơn vị đủ' : '⚠ Có dòng thiếu đơn vị');
-        chk.push(cur.Instructions ? '✓ Có hướng dẫn chế biến' : '· Chưa có hướng dẫn chế biến (không bắt buộc)');
-        box.querySelector('#rvCheck').textContent = chk.join('   ');
+      if (r.Status === 'PendingApproval') return v.ApprovalCanDecide ? b('reject', 'Từ chối', 'danger') + b('approve', v.ApprovalScreenId === 'menu-recipe-l1' ? 'Duyệt cấp 1' : 'Duyệt &amp; áp dụng', 'primary')
+        : `<span class="small muted">Chờ ${esc(v.ApprovalStepName || 'duyệt')}</span>`;
+      if (r.Status === 'Approved' && canInstant) return b('apply', 'Áp dụng ngay', 'primary');
+      if (r.Status === 'Locked' && v.ReviewRequestId && v.ReviewCanDecide) {
+        const prev = vers.find(x => x.r.Status === 'Obsolete' && ymd(x.r.EffectiveTo) === U.addDays(ymd(r.EffectiveFrom), -1));
+        return b('undo', 'Hoàn tác' + (prev ? ' về ' + esc(vcode(prev.r)) : '')) + b('agree', 'Đồng ý', 'primary');
+      }
+      if ((r.Status === 'Locked' || r.Status === 'Obsolete') && canAdd) return `<button type="button" class="btn sm" data-a="copy" data-id="${esc(r.Id)}" ${busy ? 'disabled title="Đang có bản nháp / chờ duyệt – sửa tiếp bản đó"' : ''}>Chép thành bản mới</button>`;
+      return '';
+    };
+
+    const lineRows = v => {
+      const r = v.r, ed = r.Status === 'Draft' && canEdit, cmp = st.cmp && act && v !== act && r.Status !== 'Obsolete';
+      const base = cmp ? act.lines : [];
+      const rows = v.lines.slice().sort((a, b) => (a.SequenceNo || 0) - (b.SequenceNo || 0) || (a.SortOrder || 0) - (b.SortOrder || 0));
+      const ordered = []; rows.filter(l => !isSub(l)).forEach(l => { ordered.push(l); if (l.SubstituteGroup) rows.filter(s => isSub(s) && s.SubstituteGroup === l.SubstituteGroup).forEach(s => ordered.push(s)); });
+      rows.filter(l => isSub(l) && !ordered.includes(l)).forEach(l => ordered.push(l));
+      const cols = showCost ? 10 : 8;
+      const html = ordered.map(l => {
+        const c = costLine(r.Id, l), o = cmp && !isSub(l) ? base.find(x => x.IngredientId === l.IngredientId && !isSub(x)) : null;
+        const kind = !cmp || isSub(l) ? '' : !o ? 'add' : lineKey(o) !== lineKey(l) ? 'chg' : '';
+        const was = (k, d) => kind === 'chg' && +(o[k] ?? 0) !== +(l[k] ?? 0) ? `<span class="rt-was">${U.num(o[k] ?? 0, d)}</span>` : '';
+        const name = (c && c.ingredientName) || Store.label('Ingredient', l.IngredientId);
+        const w = +(l.ExpectedWasteRate ?? 0) || 0, prep = c && c.prepWastePercent !== null && c.prepWastePercent !== undefined ? c.prepWastePercent : pct(prepPct(l));
+        const gross = c ? c.grossQuantity : grossQty(l);
+        const nb = kind === 'add' ? '<span class="rt-nb a">mới</span>' : kind === 'chg' ? '<span class="rt-nb c">đổi</span>' : '';
+        if (isSub(l)) return `<tr class="rt-l rt-sub" data-l="${esc(l.Id)}" data-sub="1"><td class="l">⇄ ${esc(name)}<span class="sub">thay thế khi rẻ hơn – dùng tối đa ${ed ? `<input type="number" min="1" max="100" step="5" class="input rt-q" data-mx value="${l.MaxSharePct ?? 50}">` : U.num(l.MaxSharePct, 0)}%</span></td>
+          <td colspan="${cols - 2}" class="l muted small">theo kế hoạch mua từng ngày</td><td class="rt-act">${ed ? `<button type="button" class="btn xs danger" data-del="${esc(l.Id)}" title="Bỏ nguyên liệu">✕</button>` : ''}</td></tr>`;
+        return `<tr class="rt-l ${kind ? 'rt-' + kind : ''}" data-l="${esc(l.Id)}"><td class="l">${esc(name)}${nb}${c && c.priceIngredientName ? `<span class="sub">giá theo ${esc(c.priceIngredientName)}</span>` : ''}${ed && +l.Quantity > 0 ? ` <a href="javascript:void 0" class="small" data-addsub="${esc(l.Id)}">+ thay thế</a>` : ''}</td>
+          <td></td><td></td>
+          <td class="num nowrap">${ed ? `<input type="number" min="0" step="any" class="input rt-q" data-q value="${l.Quantity ?? ''}">` : U.num(l.Quantity, 3)} <span class="small muted">${esc(unitOf(l))}</span>${was('Quantity', 3)}</td>
+          <td class="num">${ed ? `<input type="number" min="0" max="99" step="any" class="input rt-q rt-qs" data-w value="${w}">` : U.num(w, 1)}${was('ExpectedWasteRate', 1)}</td>
+          <td class="num">${U.num(prep, 1)}${c && c.prepWasteSource === 'MEASURED' ? ' <span class="small muted">đo</span>' : ''}</td>
+          <td class="num">${U.num(gross, 3)}</td>
+          ${showCost ? `<td class="num">${c && c.unitPrice !== null && c.unitPrice !== undefined ? U.money(c.unitPrice) : c ? '<span class="bad small">thiếu giá</span>' : '–'}</td><td class="num">${c && c.amount !== null && c.amount !== undefined ? U.money(c.amount) : '–'}</td>` : ''}
+          <td class="rt-act">${ed ? `<button type="button" class="btn xs danger" data-del="${esc(l.Id)}" title="Bỏ nguyên liệu">✕</button>` : ''}</td></tr>`;
+      }).join('');
+      const removed = cmp ? base.filter(x => !isSub(x) && !v.lines.some(l => l.IngredientId === x.IngredientId)).map(x => `<tr class="rt-l rt-rem"><td class="l">${esc(Store.label('Ingredient', x.IngredientId))}<span class="rt-nb r">bỏ</span></td><td></td><td></td>
+          <td class="num">${U.num(x.Quantity, 3)} <span class="small muted">${esc(unitOf(x))}</span></td><td class="num">${U.num(+(x.ExpectedWasteRate ?? 0) || 0, 1)}</td><td colspan="${cols - 5}"></td></tr>`).join('') : '';
+      const add = ed ? `<tr class="rt-l"><td class="l" colspan="${cols}"><input class="input rt-addin" data-add="${esc(r.Id)}" placeholder="+ Gõ tên nguyên liệu để thêm (không cần dấu)" autocomplete="off">${Store.perm('scm-ingredient').add !== false && Store.perm('scm-ingredient').access !== false ? ' <a href="javascript:void 0" class="small" data-ingnew>+ Tạo nguyên liệu mới</a>' : ''}</td></tr>` : '';
+      return html + removed + add + (!ordered.length && !ed ? `<tr class="rt-l"><td class="l muted small" colspan="${cols}">Chưa có nguyên liệu.</td></tr>` : '');
+    };
+
+    const render = () => {
+      if (!box.isConnected) return;
+      if (!vers.length) {
+        box.innerHTML = `<div class="notice warn">${I('alert')}<div>Món chưa có công thức. ${canAdd ? '<button type="button" class="btn sm primary" data-a="new">+ Phiên bản mới</button>' : ''}</div></div>`;
+        bind(); return;
+      }
+      const hasOpen = vers.some(v => OPEN_ST.includes(v.r.Status));
+      const ac = act ? +act.CostPerMeal || 0 : 0;
+      const rows = vers.map(v => {
+        const r = v.r, op = st.open.has(r.Id), [lab, col] = statusOf(r, v), d = act && v !== act && ac > 0 && r.Status !== 'Obsolete' ? ((+v.CostPerMeal || 0) - ac) / ac * 100 : null;
+        const who = r.Status === 'Locked' || r.Status === 'Obsolete' ? (r.LockedAt ? 'áp dụng ' + dmy(r.LockedAt) : '') : r.CreatedDate ? 'lập ' + dmy(r.CreatedDate) : '';
+        const why = v.ReviewReason ? `<span class="sub">Lý do: ${esc(v.ReviewReason)}</span>` : '';
+        return `<tr class="rt-v ${r.IsActive ? 'act' : ''} ${r.Status === 'Draft' ? 'dr' : ''}" data-v="${esc(r.Id)}"><td class="l"><span class="rt-cv">${op ? '▾' : '▸'}</span><b>${esc(vcode(r))}</b> <span class="small muted">· ${U.num(v.lines.filter(l => !isSub(l)).length)} nguyên liệu</span><span class="sub">${esc(who)}</span></td>
+          <td class="l">${UI.tag(lab, col)}${v.ReviewRequestId ? ' ' + UI.tag('Chờ COO hậu kiểm', 'orange') : ''}${why}</td>
+          <td class="l nowrap">${esc(effOf(r))}</td>
+          <td colspan="4" class="l small rt-sum">${summary(v)}</td>
+          ${showCost ? `<td></td><td class="num"><b>${U.money(+v.CostPerMeal || 0)}</b><span class="sub">/ suất${d !== null ? ` · <span class="${d > 0 ? 'rt-up' : 'rt-dn'}">${(d > 0 ? '+' : '') + U.num(d, 1)}%</span>` : ''}${v.CostComplete === false ? ' · thiếu giá' : ''}</span></td>` : ''}
+          <td class="rt-act" data-stop>${buttons(v)}</td></tr>${op ? lineRows(v) : ''}`;
+      }).join('');
+      const busyTip = hasOpen ? 'disabled title="Đang có bản nháp / chờ duyệt – sửa tiếp bản đó"' : '';
+      box.innerHTML = `<div class="rt-bar">${canAdd ? `<button type="button" class="btn sm primary" data-a="new" ${busyTip}>+ Phiên bản mới</button>` : ''}
+          <label class="rt-sw ${st.cmp ? 'on' : ''}" data-cmp><i></i> So sánh với bản đang áp dụng</label>
+          <button type="button" class="btn sm" data-all>Mở tất cả</button><button type="button" class="btn sm" data-none>Thu gọn</button>
+          ${showCost && act ? `<span class="rt-res">Giá vốn đang áp dụng <b>${U.money(ac)}</b> / suất</span>` : ''}</div>
+        <div class="table-wrap rt-wrap"><table class="table dc-table rt-table"><thead><tr><th class="l" style="min-width:200px">Phiên bản / nguyên liệu</th><th class="l">Trạng thái</th><th class="l">Hiệu lực</th>
+          <th class="num">Định lượng tinh / 100 suất</th><th class="num" title="Hao hụt khi nấu">Hao hụt chế biến %</th><th class="num" title="Theo số cân phiếu sơ chế (dạng sơ chế) hoặc % chuẩn của nguyên liệu">Hao hụt sơ chế %</th><th class="num">Lượng cần mua / 100 suất</th>
+          ${showCost ? '<th class="num">Đơn giá</th><th class="num">Thành tiền / 100 suất</th>' : ''}<th></th></tr></thead><tbody>${rows}</tbody></table></div>
+        <div class="rt-leg small muted"><span>▸ bấm dòng phiên bản để mở / gập nguyên liệu</span><span><span class="rt-nb a">mới</span> <span class="rt-nb r">bỏ</span> <span class="rt-nb c">đổi</span> so với bản đang áp dụng (số cũ gạch ngang)</span></div>`;
+      bind();
+    };
+
+    // Lưu các ô đã sửa của bản Nháp (định lượng, hao hụt chế biến, % dùng tối đa của dòng thay thế).
+    const saveDraft = rid => {
+      const v = vers.find(x => x.r.Id === rid); if (!v) return Promise.resolve(true);
+      const byId = {}; v.lines.forEach(l => { byId[l.Id] = l; });
+      const ops = [...box.querySelectorAll('tr.rt-l[data-l]')].map(tr => {
+        const l = byId[tr.dataset.l]; if (!l) return null;
+        if (tr.dataset.sub) { const mx = +tr.querySelector('[data-mx]').value; return mx === +(l.MaxSharePct ?? 0) ? null : () => Store.act('RecipeLine/Update', { method: 'PUT', form: Object.assign({}, l, { Quantity: 0, MaxSharePct: mx }) }); }
+        const qi = tr.querySelector('[data-q]'), wi = tr.querySelector('[data-w]'); if (!qi || !wi) return null;
+        const q = +qi.value, w = +wi.value;
+        return q === +l.Quantity && w === +(l.ExpectedWasteRate ?? 0) ? null : () => Store.act('RecipeLine/Update', { method: 'PUT', form: Object.assign({}, l, { Quantity: q, ExpectedWasteRate: w, WastePercent: l.WastePercent ?? '' }) });
+      }).filter(Boolean);
+      return ops.reduce((p, f) => p.then(ok => ok ? f().then(x => !!x.ok) : false), Promise.resolve(true));
+    };
+    const after = msg => { if (msg) UI.toast(msg, 'ok'); Object.keys(costs).forEach(k => delete costs[k]); return draw().then(() => { if (reload) reload(); }); };
+
+    // Hộp Áp dụng: ngày (⛔ / ⚠) + lý do → Recipe/ApplyNow; hoặc COO Duyệt & áp dụng bản Chờ duyệt (ngày đã chọn khi gửi) → ApprovalRequest/Decide.
+    const applyDlg = (v, viaApproval) => {
+      const r = v.r;
+      UI.modal({
+        title: (viaApproval ? 'Duyệt & áp dụng ' : 'Áp dụng ') + vcode(r), size: 'sm',
+        body: `<div class="field"><label>Áp dụng từ ngày</label><input type="date" class="input" id="apD" ${viaApproval ? 'disabled' : ''}><div class="small muted mt" id="apE"></div></div>
+          <div id="apW"></div><div class="field hide" id="apRw"><label>${viaApproval ? 'Ghi chú duyệt' : 'Lý do'} <span class="req">*</span></label><textarea class="input" rows="3" id="apR"></textarea><div class="small muted" id="apRn"></div></div>`,
+        foot: `<button type="button" class="btn" data-close>Hủy</button><button type="button" class="btn primary" id="apOk" disabled>${viaApproval ? 'Duyệt &amp; áp dụng' : 'Áp dụng'}</button>`,
+        onMount: (m, close) => {
+          const dI = m.querySelector('#apD'), ok = m.querySelector('#apOk'), rI = m.querySelector('#apR');
+          let chk = null;
+          const sync = () => { ok.disabled = !chk || chk.blocked || (chk.reasonRequired && !rI.value.trim()); ok.textContent = (viaApproval ? 'Duyệt & áp dụng' : 'Áp dụng') + (chk && !chk.blocked ? ' từ ' + dmy(chk.effectiveFrom) : ''); };
+          const check = d => Store.query('Recipe/CheckApply', d ? { id: r.Id, effectiveFrom: d } : { id: r.Id }).then(x => {
+            if (!m.isConnected) return;
+            chk = x && x.ok ? x.data : null;
+            if (!chk) { m.querySelector('#apW').innerHTML = '<div class="notice err">Không kiểm được ngày áp dụng.</div>'; return sync(); }
+            if (!d && !viaApproval) dI.value = ymd(chk.effectiveFrom);
+            if (viaApproval) dI.value = ymd(chk.effectiveFrom);
+            m.querySelector('#apE').innerHTML = `Sớm nhất <b>${dmy(chk.earliestDate)}</b> – các ngày trước đã có kế hoạch sản xuất phát hành.`;
+            const imp = chk.listImpact || [];
+            m.querySelector('#apW').innerHTML = (chk.blocked ? `<div class="notice err mb">⛔ ${esc(chk.blockMessage || '')}</div>` : '')
+              + (imp.length ? (() => {
+                // .notice b là khối (tiêu đề) → chỉ 1 thẻ b làm tiêu đề, phần còn lại là chữ thường; cột Giao muộn khi có phần không đặt kịp.
+                const late = imp.some(i => +i.lateQuantity);
+                return `<div class="notice warn mb">${I('alert')}<div class="grow" style="min-width:0"><b>${dm(chk.impactFrom)} – ${dm(chk.impactTo)}: đã có phiếu mua đã duyệt / đã gửi nhà cung cấp</b>Đổi công thức làm lệch nguyên liệu (${U.num(chk.impactMeals)} suất):
+                <div class="table-wrap mt"><table class="table dc-table rt-imp"><thead><tr><th>Nguyên liệu</th><th class="num">Lệch</th><th class="num">Thành tiền</th>${late ? '<th class="num">Giao muộn</th>' : ''}</tr></thead><tbody>${imp.map(i => `<tr><td>${esc(i.ingredientName || '')}</td>
+                <td class="num ${i.quantity > 0 ? 'rt-up' : 'rt-dn'}">${(i.quantity > 0 ? '+' : '') + U.num(i.quantity, 2)} ${esc(i.unitName || '')}</td><td class="num">${(i.amount > 0 ? '+' : '') + U.money(i.amount)}</td>${late ? `<td class="num">${+i.lateQuantity ? U.num(i.lateQuantity, 2) + ' ' + esc(i.unitName || '') : '–'}</td>` : ''}</tr>`).join('')}</tbody></table></div>
+                ${chk.hasLate ? `<div class="bad small mt">Phần giao muộn: hàng giao ngày mai sau ${esc(chk.supplierCutoffTime || '20:00')} (hoặc đã giao) không đặt kịp – dùng tồn kho hoặc xử lý tại bếp.</div>` : ''}
+                <div class="small mt">Thiếu → Mua hàng lập phiếu mua bổ sung; dư → báo nhà cung cấp giảm (hệ thống tạo việc cho Mua hàng).</div></div></div>`;
+              })() : '');
+            m.querySelector('#apRw').classList.toggle('hide', !chk.reasonRequired);
+            m.querySelector('#apRn').textContent = !viaApproval && chk.needsReview ? 'Hệ thống báo COO hậu kiểm – COO có thể đồng ý hoặc hoàn tác về bản trước.' : '';
+            sync();
+          });
+          dI.onchange = () => { if (dI.value) check(dI.value); };
+          rI.oninput = sync;
+          ok.onclick = () => {
+            ok.disabled = true;
+            const reason = rI.value.trim();
+            const run = viaApproval
+              ? Store.act('ApprovalRequest/Decide', { form: { Id: v.ApprovalRequestId, Approve: true, Note: reason || null }, tables: ['Recipe', 'ApprovalRequest', 'StandardCost', 'Dishe'] })
+              : saveDraft(r.Id).then(saved => saved ? Store.act('Recipe/ApplyNow', { form: { Id: r.Id, EffectiveFrom: dI.value, Reason: reason }, tables: ['Recipe', 'RecipeLine', 'StandardCost', 'Dishe', 'ApprovalRequest'] }) : { ok: false });
+            run.then(x => { if (!x.ok) { sync(); return; } close(); if (st.instant === r.Id) st.instant = null; after(x.message || 'Đã áp dụng'); });
+          };
+          check(viaApproval ? ymd(r.EffectiveFrom) : null);
+        },
       });
-      if (draft) {
-        // Enter xuống dòng cùng cột.
-        box.querySelectorAll('.rv-q').forEach(inp => inp.onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); const col = inp.hasAttribute('data-q') ? '[data-q]' : '[data-w]'; const all = [...box.querySelectorAll(col)]; const nx = all[all.indexOf(inp) + 1]; if (nx) nx.focus(); else box.querySelector('#rvAdd').focus(); });
-        const save = () => {
-          const subOps = [...box.querySelectorAll('[data-subl]')].map(tr => { const l = lineById[tr.dataset.rl], mx = +tr.querySelector('[data-mx]').value, w = +tr.querySelector('[data-w]').value; if (!l || (mx === +(l.MaxSharePct ?? 0) && w === +(l.ExpectedWasteRate ?? l.WastePercent ?? 0))) return null; return () => Store.act('RecipeLine/Update', { method: 'PUT', form: Object.assign({}, l, { Quantity: 0, MaxSharePct: mx, WastePercent: w, ExpectedWasteRate: 0 }), quiet: false }); }).filter(Boolean);
-          const ops = subOps.concat([...box.querySelectorAll('[data-rl]:not([data-subl])')].map(tr => { const l = lineById[tr.dataset.rl], q = +tr.querySelector('[data-q]').value, w = +tr.querySelector('[data-w]').value; if (!l || (q === +l.Quantity && w === +(l.ExpectedWasteRate ?? 0))) return null; return () => Store.act('RecipeLine/Update', { method: 'PUT', form: Object.assign({}, l, { Quantity: q, ExpectedWasteRate: w, WastePercent: l.WastePercent ?? '' }), quiet: false }); }).filter(Boolean));
-          return ops.reduce((p, f) => p.then(f), Promise.resolve());
-        };
-        box.querySelector('#rvSave').onclick = () => save().then(() => { UI.toast('Đã lưu nháp công thức', 'ok'); draw(); });
-        box.querySelector('#rvSub').onclick = () => save().then(() => {
-          if (!lines.length) return UI.toast('Công thức phải có ít nhất 1 nguyên liệu', 'err');
-          UI.confirm('Gửi duyệt phiên bản ' + esc(cur.VersionCode || 'V' + cur.VersionNo) + '? Sau khi gửi không sửa được định lượng; duyệt cấp cuối là khóa và áp dụng.', () => Store.act('Recipe/Submit', { form: { id: cur.Id, effectiveFrom: U.addDays(Store.ctx.date, 1) }, tables: ['Recipe', 'ApprovalRequest'] }).then(x => { if (x.ok) { UI.toast('Đã gửi duyệt', 'ok'); draw(); } }), { ok: 'Gửi duyệt' });
-        });
-        box.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const id = b.closest('[data-rl]').dataset.rl; UI.confirm('Xóa nguyên liệu này khỏi công thức?', () => Store.act('RecipeLine/Delete?id=' + encodeURIComponent(id), { method: 'DELETE', tables: ['RecipeLine'] }).then(x => { if (x.ok) draw(); }), { danger: true, ok: 'Xóa' }); });
-        const add = box.querySelector('#rvAdd');
+    };
+
+    // + Phiên bản mới: Chép từ (bản nào / trống) · Cách lưu Nháp / Áp dụng ngay.
+    const newDlg = from => {
+      const src = from || (act ? act.r.Id : '');
+      UI.modal({
+        title: 'Tạo phiên bản công thức mới', size: 'sm',
+        body: `<div class="field"><label>Chép nguyên liệu từ</label><select class="select" id="nvF">${vers.map(v => `<option value="${esc(v.r.Id)}" ${v.r.Id === src ? 'selected' : ''}>${esc(vcode(v.r) + ' · ' + statusOf(v.r, v)[0])}</option>`).join('')}<option value="" ${!src ? 'selected' : ''}>Trống – nhập từ đầu</option></select></div>
+          <div class="field"><label>Cách lưu</label>
+            <label class="rt-opt"><input type="radio" name="nvM" value="draft" checked><span><b>Nháp</b><span class="sub">Sửa xong bấm Gửi duyệt – duyệt xong tự áp dụng.</span></span></label>
+            <label class="rt-opt ${canInstant ? '' : 'dis'}"><input type="radio" name="nvM" value="now" ${canInstant ? '' : 'disabled'}><span><b>Áp dụng ngay</b><span class="sub">${canInstant ? (canFinal ? 'Sửa xong bấm "Lưu & áp dụng", chọn ngày áp dụng.' : 'Sửa xong bấm "Lưu & áp dụng" – ghi lý do, COO hậu kiểm.') : 'Chỉ COO hoặc Bếp trưởng.'}</span></span></label></div>`,
+        foot: '<button type="button" class="btn" data-close>Hủy</button><button type="button" class="btn primary" id="nvOk">Tạo phiên bản</button>',
+        onMount: (m, close) => m.querySelector('#nvOk').onclick = () => {
+          const copy = m.querySelector('#nvF').value, mode = (m.querySelector('[name="nvM"]:checked') || {}).value;
+          Store.act('Recipe/CreateVersion', { form: Object.assign({ DishId: dishId }, copy ? { CopyFromRecipeId: copy } : {}), tables: ['Recipe', 'RecipeLine'] }).then(x => {
+            if (!x.ok) return; close();
+            const id = x.data && (x.data.id || x.data.Id);
+            if (id) { st.open.add(id); if (mode === 'now') st.instant = id; }
+            after(mode === 'now' ? 'Đã tạo phiên bản – sửa rồi bấm "Lưu & áp dụng"' : 'Đã tạo phiên bản Nháp');
+          });
+        },
+      });
+    };
+
+    const bind = () => {
+      box.querySelectorAll('tr.rt-v').forEach(tr => tr.onclick = e => {
+        if (e.target.closest('[data-stop]')) return;
+        const id = tr.dataset.v; st.open.has(id) ? st.open.delete(id) : st.open.add(id);
+        loadCost(id).then(render);
+      });
+      const cmp = box.querySelector('[data-cmp]'); if (cmp) cmp.onclick = () => { st.cmp = !st.cmp; render(); };
+      const all = box.querySelector('[data-all]'); if (all) all.onclick = () => { st.open = new Set(vers.map(v => v.r.Id)); Promise.all(vers.map(v => loadCost(v.r.Id))).then(render); };
+      const none = box.querySelector('[data-none]'); if (none) none.onclick = () => { st.open.clear(); render(); };
+      box.querySelectorAll('[data-a]').forEach(b => b.onclick = e => {
+        e.stopPropagation();
+        const v = vers.find(x => x.r.Id === b.dataset.id), a = b.dataset.a;
+        if (a === 'new') return newDlg();
+        if (a === 'copy') return newDlg(v.r.Id);
+        if (a === 'save') return saveDraft(v.r.Id).then(ok => ok && after('Đã lưu nháp công thức'));
+        if (a === 'apply') return applyDlg(v, false);
+        if (a === 'approve') return v.ApprovalScreenId === 'menu-recipe-l1'
+          ? UI.confirm('Duyệt cấp 1 phiên bản ' + esc(vcode(v.r)) + '? Bản chuyển COO duyệt và áp dụng.', note => Store.act('ApprovalRequest/Decide', { form: { Id: v.ApprovalRequestId, Approve: true, Note: note || null }, tables: ['Recipe', 'ApprovalRequest'] }).then(x => x.ok && after('Đã duyệt cấp 1')), { input: 'Ghi chú (không bắt buộc)', ok: 'Duyệt cấp 1' })
+          : applyDlg(v, true);
+        if (a === 'reject') return UI.confirm('Từ chối phiên bản ' + esc(vcode(v.r)) + '? Bản trở về Nháp để bếp sửa.', note => Store.act('ApprovalRequest/Decide', { form: { Id: v.ApprovalRequestId, Approve: false, Note: note }, tables: ['Recipe', 'ApprovalRequest'] }).then(x => x.ok && after('Đã từ chối')), { input: 'Lý do từ chối', required: true, danger: true, ok: 'Từ chối' });
+        if (a === 'agree') return Store.act('ApprovalRequest/Decide', { form: { Id: v.ReviewRequestId, Approve: true, Note: null }, tables: ['ApprovalRequest'] }).then(x => x.ok && after('Đã đồng ý ' + vcode(v.r)));
+        if (a === 'undo') return UI.confirm('Hoàn tác ' + esc(vcode(v.r)) + ' về bản trước? Bản trước áp dụng lại, giá vốn chuẩn và kế hoạch mua tính lại.', note => Store.act('ApprovalRequest/Decide', { form: { Id: v.ReviewRequestId, Approve: false, Note: note }, tables: ['Recipe', 'ApprovalRequest', 'StandardCost', 'Dishe'] }).then(x => x.ok && after('Đã hoàn tác ' + vcode(v.r))), { input: 'Lý do hoàn tác', required: true, danger: true, ok: 'Hoàn tác' });
+        if (a === 'submit') {
+          if (!v.lines.length) return UI.toast('Công thức phải có ít nhất 1 nguyên liệu', 'err');
+          return saveDraft(v.r.Id).then(ok => ok && UI.confirm('Gửi duyệt phiên bản ' + esc(vcode(v.r)) + '? Sau khi gửi không sửa được định lượng; duyệt xong là áp dụng.',
+            () => Store.act('Recipe/Submit', { form: { id: v.r.Id, effectiveFrom: U.addDays(today, 1) }, tables: ['Recipe', 'ApprovalRequest'] }).then(x => x.ok && after('Đã gửi duyệt')), { ok: 'Gửi duyệt' }));
+        }
+      });
+      box.querySelectorAll('[data-del]').forEach(b => b.onclick = e => { e.stopPropagation(); UI.confirm('Bỏ nguyên liệu này khỏi công thức?', () => Store.act('RecipeLine/Delete?id=' + encodeURIComponent(b.dataset.del), { method: 'DELETE', tables: ['RecipeLine'] }).then(x => x.ok && after()), { danger: true, ok: 'Bỏ' }); });
+      // Enter xuống dòng cùng cột.
+      box.querySelectorAll('.rt-q').forEach(inp => inp.onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); const col = inp.hasAttribute('data-q') ? '[data-q]' : '[data-w]'; const all = [...box.querySelectorAll(col)]; const nx = all[all.indexOf(inp) + 1]; if (nx) nx.focus(); });
+      box.querySelectorAll('[data-add]').forEach(add => {
+        const rid = add.dataset.add, v = vers.find(x => x.r.Id === rid);
         UI.suggest(add, () => APP.recipeIngredients().map(i => ({ value: (i.Name || '') + ' · ' + (i.Code || ''), text: i.Name || '', sub: i.Code || '' })));
         add.onchange = () => {
-          const v = add.value.trim(), code = v.split(' · ').pop();
-          const ing = Store.rows('Ingredient').find(i => i.Code === code) || Store.rows('Ingredient').find(i => (i.Name || '').toLowerCase() === v.toLowerCase());
+          const val = add.value.trim(), code = val.split(' · ').pop();
+          const ing = Store.rows('Ingredient').find(i => i.Code === code) || Store.rows('Ingredient').find(i => (i.Name || '').toLowerCase() === val.toLowerCase());
           if (!ing) return UI.toast('Không có nguyên liệu này trong danh mục' + (Store.perm('scm-ingredient').add !== false ? ' – bấm "+ Tạo nguyên liệu mới"' : ''), 'warn');
-          if (lines.some(l => l.IngredientId === ing.Id)) return UI.toast('Nguyên liệu đã có trong công thức', 'warn');
-          Store.act('RecipeLine/Insert', { form: { RecipeId: cur.Id, IngredientId: ing.Id, Quantity: 0, UnitId: ing.BaseUnitId || ing.UnitId || null, UomId: ing.BaseUnitId || ing.UnitId || null, ExpectedWasteRate: 0, WastePercent: '', SequenceNo: lines.length + 1, SortOrder: lines.length + 1 }, tables: ['RecipeLine'] })
-            .then(x => { if (!x.ok) return; draw().then(() => { const q = [...box.querySelectorAll('[data-q]')].pop(); if (q) q.focus(); }); });
+          if (v.lines.some(l => l.IngredientId === ing.Id)) return UI.toast('Nguyên liệu đã có trong công thức', 'warn');
+          saveDraft(rid).then(ok => ok && Store.act('RecipeLine/Insert', { form: { RecipeId: rid, IngredientId: ing.Id, Quantity: 0, UnitId: ing.BaseUnitId || ing.UnitId || null, UomId: ing.BaseUnitId || ing.UnitId || null, ExpectedWasteRate: 0, WastePercent: '', SequenceNo: v.lines.length + 1, SortOrder: v.lines.length + 1 }, tables: ['RecipeLine'] }))
+            .then(x => { if (!x || !x.ok) return; after().then(() => { const qs = [...box.querySelectorAll(`tr.rt-l[data-l] [data-q]`)]; if (qs.length) qs[qs.length - 1].focus(); }); });
         };
-        const ni = box.querySelector('#rvIngNew'); if (ni) ni.onclick = () => UI.form('Ingredient', null, { title: 'Nguyên liệu', onSave: () => Store.reload(['Ingredient']).then(draw) });
-        // UI-6.51 (D-137 e): "+ Thêm nguyên liệu thay thế" – chỉ nguyên liệu cùng đơn vị cơ sở (hoặc quy đổi được – máy chủ kiểm), định lượng 0, dùng tối đa %.
-        box.querySelectorAll('[data-addsub]').forEach(a => a.onclick = () => {
-          const std = lineById[a.dataset.addsub]; if (!std) return;
-          const stdIng = Store.get('Ingredient', std.IngredientId) || {}, base = stdIng.BaseUnitId || stdIng.UnitId;
-          const cand = Store.rows('Ingredient').filter(i => i.Status !== 'Inactive' && i.Id !== std.IngredientId && !lines.some(l => l.IngredientId === i.Id));
-          const same = cand.filter(i => !base || (i.BaseUnitId || i.UnitId) === base);
-          UI.modal({
-            title: 'Thêm nguyên liệu thay thế', size: 'sm', sub: `Thay cho ${esc(Store.label('Ingredient', std.IngredientId))} khi rẻ hơn theo giá trên 1 kg dùng được (đã trừ hao sơ chế). Công thức có thay thế phải qua duyệt công thức.`,
-            body: `<div class="field"><label>Nguyên liệu thay thế <span class="req">*</span></label><select class="select" id="sbIng">${(same.length ? same : cand).map(i => `<option value="${esc(i.Id)}">${esc((i.Name || '') + ' · ' + (i.Code || ''))}</option>`).join('')}</select></div>
-              <div class="field"><label>Dùng tối đa (% phần dùng được) <span class="req">*</span></label><input class="input" type="number" min="1" max="100" step="5" id="sbMax" value="50"><span class="small muted">50 = trộn tối đa một nửa · 100 = được thay hẳn</span></div>`,
-            foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="sbOk">Thêm</button>',
-            onMount: (m, cl) => m.querySelector('#sbOk').onclick = () => {
-              const ingId = m.querySelector('#sbIng').value, mx = +m.querySelector('#sbMax').value, ing = Store.get('Ingredient', ingId) || {};
-              if (!ingId || !(mx > 0 && mx <= 100)) return UI.toast('Chọn nguyên liệu và % từ 1 đến 100', 'warn');
-              const group = std.SubstituteGroup || ('NL' + (std.SequenceNo || std.SortOrder || 1));
-              const ensure = std.SubstituteGroup ? Promise.resolve({ ok: true }) : Store.act('RecipeLine/Update', { method: 'PUT', form: Object.assign({}, std, { SubstituteGroup: group }) });
-              ensure.then(x => x.ok && Store.act('RecipeLine/Insert', { form: { RecipeId: cur.Id, IngredientId: ingId, Quantity: 0, UnitId: std.UnitId || std.UomId, UomId: std.UnitId || std.UomId, WastePercent: ing.StandardWastePercent || 0, ExpectedWasteRate: 0, SequenceNo: std.SequenceNo, SortOrder: (std.SortOrder || 0) + 1, SubstituteGroup: group, MaxSharePct: mx }, tables: ['RecipeLine'] }))
-                .then(x => { if (x && x.ok) { cl(); UI.toast('Đã thêm nguyên liệu thay thế', 'ok'); draw(); } });
-            },
-          });
+      });
+      const ni = box.querySelector('[data-ingnew]'); if (ni) ni.onclick = () => UI.form('Ingredient', null, { title: 'Nguyên liệu', onSave: () => Store.reload(['Ingredient']).then(draw) });
+      // UI-6.51 (D-137 e): "+ thay thế" – nguyên liệu cùng đơn vị cơ sở, định lượng 0, dùng tối đa %.
+      box.querySelectorAll('[data-addsub]').forEach(a => a.onclick = e => {
+        e.stopPropagation();
+        const tr = a.closest('tr[data-l]'), v = vers.find(x => x.lines.some(l => l.Id === tr.dataset.l)), std = v && v.lines.find(l => l.Id === tr.dataset.l); if (!std) return;
+        const stdIng = Store.get('Ingredient', std.IngredientId) || {}, base = stdIng.BaseUnitId || stdIng.UnitId;
+        const cand = Store.rows('Ingredient').filter(i => i.Status !== 'Inactive' && i.Id !== std.IngredientId && !v.lines.some(l => l.IngredientId === i.Id));
+        const same = cand.filter(i => !base || (i.BaseUnitId || i.UnitId) === base);
+        UI.modal({
+          title: 'Thêm nguyên liệu thay thế', size: 'sm', sub: `Thay cho ${esc(Store.label('Ingredient', std.IngredientId))} khi rẻ hơn theo giá trên 1 kg dùng được (đã trừ hao sơ chế).`,
+          body: `<div class="field"><label>Nguyên liệu thay thế <span class="req">*</span></label><select class="select" id="sbIng">${(same.length ? same : cand).map(i => `<option value="${esc(i.Id)}">${esc((i.Name || '') + ' · ' + (i.Code || ''))}</option>`).join('')}</select></div>
+            <div class="field"><label>Dùng tối đa (% phần dùng được) <span class="req">*</span></label><input class="input" type="number" min="1" max="100" step="5" id="sbMax" value="50"><span class="small muted">50 = trộn tối đa một nửa · 100 = được thay hẳn</span></div>`,
+          foot: '<button type="button" class="btn" data-close>Hủy</button><button type="button" class="btn primary" id="sbOk">Thêm</button>',
+          onMount: (m, cl) => m.querySelector('#sbOk').onclick = () => {
+            const ingId = m.querySelector('#sbIng').value, mx = +m.querySelector('#sbMax').value, ing = Store.get('Ingredient', ingId) || {};
+            if (!ingId || !(mx > 0 && mx <= 100)) return UI.toast('Chọn nguyên liệu và % từ 1 đến 100', 'warn');
+            const group = std.SubstituteGroup || ('NL' + (std.SequenceNo || std.SortOrder || 1));
+            const ensure = std.SubstituteGroup ? Promise.resolve({ ok: true }) : Store.act('RecipeLine/Update', { method: 'PUT', form: Object.assign({}, std, { SubstituteGroup: group }) });
+            ensure.then(x => x.ok && Store.act('RecipeLine/Insert', { form: { RecipeId: v.r.Id, IngredientId: ingId, Quantity: 0, UnitId: std.UnitId || std.UomId, UomId: std.UnitId || std.UomId, WastePercent: ing.StandardWastePercent || 0, ExpectedWasteRate: 0, SequenceNo: std.SequenceNo, SortOrder: (std.SortOrder || 0) + 1, SubstituteGroup: group, MaxSharePct: mx }, tables: ['RecipeLine'] }))
+              .then(x => { if (x && x.ok) { cl(); after('Đã thêm nguyên liệu thay thế'); } });
+          },
         });
-      }
-      const act = (sel, path, msg, extra) => { const b = box.querySelector(sel); if (b) b.onclick = () => extra ? extra() : Store.act(path, { form: { Id: cur.Id }, tables: ['Recipe', 'ApprovalRequest'] }).then(x => { if (x.ok) { UI.toast(msg, 'ok'); draw(); if (reload) reload(); } }); };
-      act('#rvApr', 'Recipe/Approve', 'Đã duyệt phiên bản');
-      act('#rvRej', null, null, () => UI.confirm('Từ chối phiên bản này?', reason => Store.act('Recipe/Reject', { form: { Id: cur.Id, Note: reason }, tables: ['Recipe', 'ApprovalRequest'] }).then(x => { if (x.ok) { UI.toast('Đã từ chối', 'ok'); draw(); } }), { input: 'Lý do từ chối', required: true, danger: true, ok: 'Từ chối' }));
-      act('#rvLock', null, null, () => UI.confirm('Khóa & áp dụng phiên bản này từ ngày mai? Bản đang dùng ngừng áp dụng, giá thành chuẩn tính lại.', () => Store.act('Recipe/Lock', { form: { Id: cur.Id, EffectiveFrom: U.addDays(Store.ctx.date, 1) }, tables: ['Recipe', 'StandardCost', 'Dishe'] }).then(x => { if (x.ok) { UI.toast('Đã khóa & áp dụng', 'ok'); draw(); if (reload) reload(); } }), { ok: 'Khóa' }));
-      act('#rvNew', null, null, () => Store.act('Recipe/CreateVersion', { form: { DishId: dishId, CopyFromRecipeId: cur.Id }, tables: ['Recipe', 'RecipeLine'] }).then(x => { if (x.ok) { st.ver = null; UI.toast('Đã tạo phiên bản mới (Nháp) – chép từ ' + esc(cur.VersionCode || ''), 'ok'); draw(); } }));
-    });
+      });
+    };
     return draw();
   };
   // ---------- Dùng chung cho các hộp thoại chế độ API ----------

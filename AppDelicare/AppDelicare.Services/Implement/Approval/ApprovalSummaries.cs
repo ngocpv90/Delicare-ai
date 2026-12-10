@@ -38,6 +38,7 @@ namespace AppDelicare.Services.Implement.Approval
                 OrderStatus.DeviationBusinessType => ("Lệch suất đơn đặt", "Kinh doanh", "crm-order"),
                 ContractStatus.BusinessType => ("Hợp đồng", "Kinh doanh", "crm-contract"),
                 RecipeStatus.BusinessType => ("Công thức chế biến", "Thực đơn", "menu-recipe"),
+                RecipeService.ReviewBusinessType => ("Hậu kiểm công thức", "Thực đơn", "menu-recipe"), // CT-1 (D-181 d)
                 MenuChangeStatus.BusinessType => ("Yêu cầu đổi món", "Thực đơn", "menu-change-request"),
                 StockCountStatus.BusinessType => ("Kiểm kê" + lv, "Kho", "scm-stockcount"),
                 StockAdjustmentStatus.BusinessType => ("Điều chỉnh tồn", "Kho", "scm-inv-balance"),
@@ -431,7 +432,7 @@ namespace AppDelicare.Services.Implement.Approval
 
         // ================================================================== Thực đơn
 
-        public static async Task<ApprovalSummaryModel?> RecipeAsync(Guid id, ApprovalSummaryContext ctx)
+        public static async Task<ApprovalSummaryModel?> RecipeAsync(Guid id, ApprovalSummaryContext ctx, Guid? previousId = null)
         {
             var db = ctx.Db;
             var r = await db.Recipe.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
@@ -452,7 +453,7 @@ namespace AppDelicare.Services.Implement.Approval
                     .Select(x => (x.IngredientId, x.Name, x.Unit, x.Quantity))];
             var now = await LinesOf(id);
             // Bản đang áp dụng (Đã khóa) của cùng món → trước → sau theo nguyên liệu.
-            var old = await db.Recipe.AsNoTracking().Where(x => x.DishId == r.DishId && x.Id != id && !x.IsDeleted && x.Status == RecipeStatus.Locked)
+            var old = previousId ?? await db.Recipe.AsNoTracking().Where(x => x.DishId == r.DishId && x.Id != id && !x.IsDeleted && x.Status == RecipeStatus.Locked)
                 .OrderByDescending(x => x.LockedAt).Select(x => (Guid?)x.Id).FirstOrDefaultAsync();
             var before = old is { } oid ? (await LinesOf(oid)).GroupBy(x => x.Ing).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty)) : [];
             var s = new ApprovalSummaryModel
@@ -495,6 +496,27 @@ namespace AppDelicare.Services.Implement.Approval
             {
                 s.Info.Add(new() { Label = "Thay đổi", Value = $"{s.Changes.Count} nguyên liệu" });
             }
+            return s;
+        }
+
+        /// <summary>CT-1 (D-181 d): hậu kiểm công thức Bếp trưởng áp dụng ngay – trước (bản trước) → sau, lý do, cảnh báo phiếu mua; Đồng ý / Hoàn tác.</summary>
+        public static async Task<ApprovalSummaryModel?> RecipeReviewAsync(Guid id, ApprovalSummaryContext ctx)
+        {
+            var p = string.IsNullOrEmpty(ctx.ProposalJson) ? null : Newtonsoft.Json.JsonConvert.DeserializeObject<RecipeReviewProposal>(ctx.ProposalJson);
+            var s = await RecipeAsync(id, ctx, p?.PreviousRecipeId);
+            if (s == null)
+            {
+                return null;
+            }
+            string? prev = p?.PreviousRecipeId is { } pid ? await ctx.Db.Recipe.AsNoTracking().Where(x => x.Id == pid).Select(x => x.VersionCode).FirstOrDefaultAsync() : null;
+            s.Reason = $"Bếp trưởng áp dụng ngay từ {Date(p?.EffectiveFrom)}" + (string.IsNullOrWhiteSpace(p?.Reason) ? string.Empty : $" – lý do: {p!.Reason}")
+                + (prev != null ? $". Đồng ý = giữ; Hoàn tác = {prev} áp dụng lại" : string.Empty);
+            s.Title = "Hậu kiểm · " + s.Title;
+            if (p is { ImpactCount: > 0 })
+            {
+                s.Flags.Add(new ApprovalFlagModel { Severity = "warn", Text = $"Đã có phiếu mua đã duyệt / đã gửi – lệch {p.ImpactCount} nguyên liệu, khoảng {Money(Math.Abs(p.ImpactAmount))}" });
+            }
+            s.Info.Add(new() { Label = "Bản trước", Value = prev ?? "–" });
             return s;
         }
 

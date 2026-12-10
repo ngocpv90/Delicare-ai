@@ -56,8 +56,11 @@ namespace AppDelicare.Services.Implement.Approval
             recipe.ApprovedAt = _clock.Now;
             recipe.ApprovedBy = actorUserId;
             _unitOfWork.RecipeRepository.Update(recipe);
-            DateTime from = recipe.EffectiveFrom is { } f && f.Date >= _clock.Today ? f.Date : _clock.Today;
-            return await _services.GetRequiredService<IRecipeService>().LockCoreAsync(recipe.Id, from, actorUserId);
+            var recipes = _services.GetRequiredService<IRecipeService>();
+            // CT-1 (D-181 e): ngày chọn khi gửi đã qua / đã phát hành kế hoạch SX → áp dụng từ ngày sớm nhất hợp lệ (PROPOSED – BA/PO CONFIRM).
+            DateTime earliest = await recipes.EarliestApplyDateAsync();
+            DateTime from = recipe.EffectiveFrom is { } f && f.Date >= earliest ? f.Date : earliest;
+            return await recipes.LockCoreAsync(recipe.Id, from, actorUserId);
         }
 
         public Task<string?> RejectAsync(Guid businessId, Guid actorUserId, string note)

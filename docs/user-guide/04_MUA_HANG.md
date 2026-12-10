@@ -33,6 +33,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | — | X |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | X |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | X |
+| Thực đơn & Món ăn › Món ăn | `menu-dish` | X | X |
 | Mua hàng › Mua hàng | `scm-purchase` | S (IX) | S (IX) |
 | Mua hàng › Đơn mua hàng | `scm-po` | X (IX) | X (IX) |
 | Mua hàng › Nhà cung cấp | `scm-supplier` | Q | Q |
@@ -79,6 +80,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Sau khi phiếu được duyệt | **Mua hàng › Gửi NCC**: mỗi dòng = 1 NCC × 1 ngày giao (gộp mọi phần đã duyệt chưa gửi) → ✉ tin nhắn / ⬇ Excel / PDF → **Ghi đã gửi** (chọn kênh) | `scm-purchase?tab=send` |
 | Trước 20:00 | Gửi xong mọi NCC có hàng giao ngày mai; gọi NCC chưa xác nhận → **NCC đã xác nhận** / **Báo thiếu** | `scm-purchase?tab=send` |
 | Sau 20:00 | Ngày mai còn thiếu → thẻ *Thiếu nguyên liệu sau giờ chốt* + báo bếp trưởng (dùng tồn / mua ngoài / đổi món). Lập phiếu cho ngày giao ngày mai sau 20:00 bị chặn | – |
+| Khi bếp trưởng / COO đổi công thức (CT-1, D-181 f) | Thẻ *Việc của tôi* **Công thức món … đổi từ dd/MM – n nguyên liệu** (3 ngày sau khi áp dụng) → **Xem kế hoạch mua**: kế hoạch đã tính theo bản mới – lập phiếu bổ sung hoặc báo NCC giảm. Mua hàng chỉ **xem** tab Công thức trên trang món | `scm-purchase?tab=plan` |
 | Khi Kinh doanh xin đổi đơn sau giờ khóa | Hộp duyệt hiện dòng **Nguyên liệu: Đủ từ tồn / Thiếu …**; duyệt khi thiếu → báo bếp trưởng + Mua hàng | `wf-inbox` |
 | Khi hàng về | Nhân viên kho **Nhận hàng** theo đơn mua (xem `05_KHO.md`) – không đổi | `scm-gr` |
 

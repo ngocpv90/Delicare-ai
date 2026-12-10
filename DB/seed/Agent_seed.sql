@@ -280,6 +280,7 @@ INSERT INTO @R VALUES
     (N'AGENT_PROC', N'#/knowledge?folder=80-hdsd'),
     (N'AGENT_PROC', N'#/knowledge?folder=99'),
     (N'AGENT_PROC', N'#/log-packaging-norm'),
+    (N'AGENT_PROC', N'#/menu-dish'),
     (N'AGENT_PROC', N'#/menu-menu'),
     (N'AGENT_PROC', N'#/menu-recipe'),
     (N'AGENT_PROC', N'#/prod-plan'),
@@ -464,9 +465,9 @@ INSERT INTO @R VALUES
     (N'AGENT_PKG', N'#/knowledge?folder=70'),
     (N'AGENT_PKG', N'#/knowledge?folder=80'),
     (N'AGENT_PKG', N'#/knowledge?folder=80-hdsd'),
-    (N'AGENT_PKG', N'#/knowledge?folder=99'),
-    (N'AGENT_PKG', N'#/log-packaging-norm');
+    (N'AGENT_PKG', N'#/knowledge?folder=99');
 INSERT INTO @R VALUES
+    (N'AGENT_PKG', N'#/log-packaging-norm'),
     (N'AGENT_PKG', N'#/log-packaging-type'),
     (N'AGENT_PKG', N'#/log-packing-order'),
     (N'AGENT_PKG', N'#/log-packing-result'),

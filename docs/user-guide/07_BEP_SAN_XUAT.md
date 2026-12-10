@@ -194,6 +194,9 @@ Phân hệ **🍳 Bếp** (bot Vận hành):
 ## Công thức chế biến – bếp trưởng lập (FIX-E2E-1.7, D-163 i, j)
 
 - **Bếp trưởng** (nhóm OPS-KIT) **Tạo phiên bản mới**, thêm / sửa định lượng, **Gửi duyệt**; **COO duyệt** rồi **Áp dụng**. Người gửi không tự duyệt yêu cầu của mình. Kế hoạch sản xuất chỉ xem công thức.
+- **CT-1 (D-181) – công thức nằm ở trang món › tab Công thức** (bỏ màn *Công thức chế biến*; link cũ tự mở tab này). Bảng cây: mỗi dòng là 1 phiên bản (nhãn trạng thái, hiệu lực, giá vốn / suất, nút), bấm dòng để mở / gập nguyên liệu; bật **So sánh với bản đang áp dụng** để thấy nguyên liệu *mới* / *bỏ* / *đổi* (số cũ gạch ngang).
+- **Áp dụng ngay (bếp trưởng / COO):** **+ Phiên bản mới** → chọn *Chép từ* + **Áp dụng ngay** → sửa định lượng → **Lưu & áp dụng** (hoặc nút **Áp dụng ngay** trên bản Nháp). Hộp thoại gợi ý **ngày sớm nhất** (ngày sau ngày cuối đã có kế hoạch sản xuất phát hành – các ngày đó giữ công thức cũ) và báo **nguyên liệu lệch** trên các ngày đã có đơn mua đã duyệt / đã gửi NCC (lượng tăng / giảm, thành tiền, dòng *muộn* khi đã quá giờ chốt NCC). **Lý do bắt buộc** khi có lệch hoặc khi bếp trưởng áp dụng. Bếp trưởng áp dụng → bản mới dùng ngay, COO nhận việc **hậu kiểm** (*Đồng ý* hoặc *Hoàn tác về bản trước*); COO tự áp dụng thì không cần hậu kiểm.
+- Vẫn dùng được đường cũ **Lưu nháp → Gửi duyệt → COO duyệt** khi không gấp. Kế hoạch mua tự tính lại theo bản mới; Mua hàng nhận thẻ *Công thức món … đổi từ …* để lập phiếu bổ sung / báo NCC giảm.
 - **Tùy chọn giảm tải COO:** quản trị bật cấu hình `BusinessRules:ApprovalSteps:RECIPE_VERSION = ["menu-recipe-l1", "menu-recipe"]` → công thức duyệt 2 cấp: **Phê duyệt › Công thức – cấp 1** (bếp trưởng, người khác người lập) rồi COO. Không bật = 1 cấp COO như cũ.
 - **Bảo trì** (OPS-MNT) ghi được **Nhật ký nhiệt độ** (đo thiết bị, xem khu chưa đo); báo thiết bị hỏng ở **Vị trí làm việc** (đổi trạng thái).
 

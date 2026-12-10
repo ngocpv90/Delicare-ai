@@ -27,5 +27,13 @@ namespace AppDelicare.Services.Interface
         public Task<StandardCost> UpsertStandardCostAsync(Guid dishId, Guid recipeId, DateTime from);
         public Task<IResult<RecipeCostModel>> CalculateCost(Guid id, decimal mealCount, DateTime? on);
         public Task<RecipeCostModel?> CalculateCostAsync(Guid recipeId, decimal mealCount, DateTime? on);
+        /// <summary>CT-1 (D-181 e): kiểm ngày áp dụng (chặn ngày đã phát hành kế hoạch SX, cảnh báo nguyên liệu lệch trên ngày đã có đơn mua).</summary>
+        public Task<IResult<RecipeApplyCheckModel>> CheckApply(Guid id, DateTime? effectiveFrom);
+        public Task<RecipeApplyCheckModel> CheckApplyAsync(Recipe recipe, DateTime? effectiveFrom);
+        public Task<DateTime> EarliestApplyDateAsync();
+        /// <summary>CT-1 (D-181 d): áp dụng ngay (COO / Bếp trưởng), Bếp trưởng → COO hậu kiểm.</summary>
+        public Task<IResult<bool>> ApplyNow(RecipeApplyRequest request);
+        /// <summary>CT-1: hoàn tác về bản trước (hậu kiểm bị từ chối) – không mở transaction.</summary>
+        public Task<string?> UndoApplyCoreAsync(Guid recipeId, Guid actorUserId, string note);
     }
 }

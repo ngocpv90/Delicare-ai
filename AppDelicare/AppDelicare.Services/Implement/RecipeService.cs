@@ -20,10 +20,11 @@ using System.Net;
 
 namespace AppDelicare.Services.Implement
 {
-    public class RecipeService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
+    public partial class RecipeService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
         , IAuditChangeService auditChangeService
         , IUomConversionService uomConversionService, IClock clock, ICurrentActor currentActor, IOptions<BusinessRulesOptions> rules
-        , IDocumentNumberService documentNumberService, IApprovalRequestService approvalRequestService) : IRecipeService
+        , IDocumentNumberService documentNumberService, IApprovalRequestService approvalRequestService
+        , IPermissionService permissionService, IOptions<PurchasePlanOptions> purchasePlan) : IRecipeService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IDapperRepository _dapperRepository = dapperRepository;
@@ -35,6 +36,8 @@ namespace AppDelicare.Services.Implement
         private readonly BusinessRulesOptions _rules = rules.Value;
         private readonly IDocumentNumberService _documentNumberService = documentNumberService;
         private readonly IApprovalRequestService _approvalRequestService = approvalRequestService;
+        private readonly IPermissionService _permissionService = permissionService;
+        private readonly PurchasePlanOptions _purchasePlan = purchasePlan.Value;
 
         public async Task<IResults<RecipeViewModel>> GetAll(RecipeSearchRequest request)
         {
@@ -268,7 +271,22 @@ namespace AppDelicare.Services.Implement
                 foreach (var r in recipes)
                 {
                     var cost = await CalculateCostAsync(r.Id, 1, null);
-                    list.Add(new RecipeVersionModel { Recipe = r, ListLine = lines.Where(l => l.RecipeId == r.Id).ToList(), CostPerMeal = cost?.CostPerMeal ?? 0, CostComplete = cost?.Complete ?? false });
+                    var v = new RecipeVersionModel { Recipe = r, ListLine = lines.Where(l => l.RecipeId == r.Id).ToList(), CostPerMeal = cost?.CostPerMeal ?? 0, CostComplete = cost?.Complete ?? false };
+                    // CT-1 (D-181): yêu cầu duyệt phiên bản / hậu kiểm đang mở – tab Công thức hiện nhãn + nút Duyệt / Đồng ý / Hoàn tác đúng người.
+                    if (r.Status == RecipeStatus.PendingApproval && await _approvalRequestService.OpenProgressAsync(RecipeStatus.BusinessType, r.Id) is { } p)
+                    {
+                        v.ApprovalRequestId = p.Id; v.ApprovalScreenId = p.ScreenId; v.ApprovalStepName = p.StepName;
+                        v.ApprovalCanDecide = (await _approvalRequestService.CanDecideAsync(RecipeStatus.BusinessType, r.Id)).Can;
+                    }
+                    if (r.Status == RecipeStatus.Locked && await _approvalRequestService.OpenProgressAsync(ReviewBusinessType, r.Id) is { } q)
+                    {
+                        v.ReviewRequestId = q.Id;
+                        v.ReviewCanDecide = (await _approvalRequestService.CanDecideAsync(ReviewBusinessType, r.Id)).Can;
+                        var req = await _unitOfWork.ApprovalRequestRepository.GetAll().AsNoTracking().Where(a => a.Id == q.Id).Select(a => a.PayloadJson).FirstOrDefaultAsync();
+                        string? pj = ApprovalRequestService.UnwrapPayload(req).Proposal;
+                        v.ReviewReason = string.IsNullOrEmpty(pj) ? null : JsonConvert.DeserializeObject<RecipeReviewProposal>(pj)?.Reason;
+                    }
+                    list.Add(v);
                 }
                 return new Results<RecipeVersionModel>
                 {
@@ -429,7 +447,14 @@ namespace AppDelicare.Services.Implement
                     _unitOfWork.RollbackTransaction();
                     return Result<bool>.Fail(error, false);
                 }
-                DateTime from = (request.EffectiveFrom ?? _clock.Today).Date;
+                // CT-1 (D-181 e): cùng kiểm ngày với Áp dụng ngay – ngày đã phát hành kế hoạch SX / đã qua → chặn.
+                var check = await CheckApplyAsync(recipe!, request.EffectiveFrom);
+                if (check.Blocked)
+                {
+                    _unitOfWork.RollbackTransaction();
+                    return Result<bool>.Fail(check.BlockMessage!, false);
+                }
+                DateTime from = check.EffectiveFrom;
                 error = await LockCoreAsync(recipe!.Id, from, _currentActor.RequireActor().UserId) ?? string.Empty;
                 if (!string.IsNullOrEmpty(error))
                 {

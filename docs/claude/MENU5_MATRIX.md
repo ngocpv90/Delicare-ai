@@ -65,7 +65,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Bán lẻ › Sản phẩm bán lẻ | `sal-retail-product` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | X | — | — | — | Q (IX) | X | X (IX) | — | X | — |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | X | X | Q | X | — | — | X | X | — | X | — | X | X | X | X | — | — | X | X |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | X | X | X | X | — | — | X | S | — | — | — | — | — | — | — | — | — | X | X |
-| Thực đơn & Món ăn › Món ăn | `menu-dish` | X | X | X | Q | — | — | — | — | X | — | — | — | — | X | X | X | — | — | X | X |
+| Thực đơn & Món ăn › Món ăn | `menu-dish` | X | X | X | Q | X | — | — | X | X | — | — | — | — | X | X | X | — | — | X | X |
 | Mua hàng › Mua hàng | `scm-purchase` | X | X | X | X | S (IX) | — | — | S (IX) | — | — | — | — | — | — | — | — | — | — | X | — |
 | Mua hàng › Đơn mua hàng | `scm-po` | X | X | X | — | X (IX) | X | — | X (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | — |
 | Mua hàng › Nhà cung cấp | `scm-supplier` | X | X | X | — | Q | X | — | Q | — | — | — | — | — | — | — | — | X | — | X | X |
@@ -160,10 +160,10 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
   CEO-PMO       vào 120 mục · ô quyền  139
   COO           vào 144 mục · ô quyền  206
   OPS-PLAN      vào  51 mục · ô quyền   95
-  OPS-SCM       vào  35 mục · ô quyền   76
+  OPS-SCM       vào  36 mục · ô quyền   77
   OPS-WH        vào  38 mục · ô quyền  102
   OPS-KSTORE    vào  19 mục · ô quyền   34
-  OPS-SCM-HEAD  vào  55 mục · ô quyền  162
+  OPS-SCM-HEAD  vào  56 mục · ô quyền  163
   OPS-KIT       vào  48 mục · ô quyền   86
   OPS-LOG       vào  34 mục · ô quyền   64
   OPS-POS       vào  22 mục · ô quyền   39

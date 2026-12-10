@@ -25,10 +25,10 @@ namespace AppDelicare.Services.Implement
         IApprovalRequestService approvals, ICommonService common, IClock clock, IWarehouseTodayService warehouseToday, IKitchenStoreService kitchenStore,
         Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.PurchasePlanOptions> purchasePlan, Lazy<IPurchasePlanService> purchasePlanService) : IMyTaskService
     {
-        public const string SourceSales = "SALES", SourceSalesHead = "SALES_HEAD", SourcePurchase = "PURCHASE", SourceWarehouse = "WAREHOUSE";
+        public const string SourceSales = "SALES", SourceSalesHead = "SALES_HEAD", SourcePurchase = "PURCHASE", SourceWarehouse = "WAREHOUSE", SourceRecipe = "RECIPE_REVIEW";
         private static readonly Dictionary<string, string> SourceNames = new()
         {
-            [SourceSales] = "Kinh doanh", [SourceSalesHead] = "Duyệt đơn hàng", [SourcePurchase] = "Mua hàng", [SourceWarehouse] = "Kho",
+            [SourceSales] = "Kinh doanh", [SourceSalesHead] = "Duyệt đơn hàng", [SourcePurchase] = "Mua hàng", [SourceWarehouse] = "Kho", [SourceRecipe] = "Hậu kiểm công thức",
         };
         private static readonly string[] ConfirmedStatuses = [OrderStatus.Confirmed, OrderStatus.Locked, OrderStatus.InProduction, OrderStatus.Delivered, OrderStatus.Reconciled];
 
@@ -75,6 +75,13 @@ namespace AppDelicare.Services.Implement
             {
                 if (!board.ListSource.Contains(SourceWarehouse)) board.ListSource.Add(SourceWarehouse);
                 board.ListTask.AddRange(await kitchenStore.GetTasksAsync(userId, perms));
+            }
+            // CT-1 (D-181 d): COO (quyền duyệt công thức cấp cuối) – hậu kiểm công thức Bếp trưởng áp dụng ngay.
+            if (permissionService.IsAllowed(perms, RecipeService.ScreenId, PermissionAction.Approve))
+            {
+                int before = board.ListTask.Count;
+                await RecipeReviewAsync(board, userId);
+                if (board.ListTask.Count > before) board.ListSource.Add(SourceRecipe);
             }
             board.ListTask = [.. board.ListTask.OrderBy(t => MyTaskUrgency.Rank(t.Urgency)).ThenBy(t => t.DueAt ?? DateTime.MaxValue).ThenBy(t => t.CustomerName).ThenBy(t => t.Title)];
             if (board.ListSource.Count > 0)
@@ -378,6 +385,25 @@ namespace AppDelicare.Services.Implement
             }
         }
 
+        // ------------------------------------------------------------------ Hậu kiểm công thức (CT-1)
+        private async Task RecipeReviewAsync(MyTaskBoardModel board, Guid me)
+        {
+            var db = unitOfWork.DbContext;
+            var rows = await (from a in db.ApprovalRequest.AsNoTracking()
+                              join r in db.Recipe.AsNoTracking() on a.BusinessId equals r.Id
+                              join d in db.Dish.AsNoTracking() on r.DishId equals d.Id
+                              where !a.IsDeleted && a.BusinessType == RecipeService.ReviewBusinessType && ApprovalRequestService.OpenStatuses.Contains(a.RequestStatus) && a.RequestedBy != me
+                              select new { a.Id, a.RequestNo, a.DueAt, r.DishId, r.VersionCode, r.EffectiveFrom, Dish = d.Name }).ToListAsync();
+            foreach (var x in rows)
+            {
+                var t = New(SourceRecipe, "RECIPE_REVIEW", $"Hậu kiểm công thức {x.Dish} {x.VersionCode} – Bếp trưởng áp dụng ngay từ {x.EffectiveFrom:dd/MM}", MyTaskUrgency.High);
+                t.Description = "Đồng ý giữ bản mới hoặc Hoàn tác về bản trước (ở Phê duyệt › Công thức chế biến)";
+                t.DueAt = x.DueAt ?? x.EffectiveFrom; t.ObjectType = "APPROVAL_REQUEST"; t.ObjectId = x.Id; t.ObjectNo = x.RequestNo;
+                t.ActionCode = "OPEN"; t.ActionLabel = "Hậu kiểm"; t.Link = "#/wf-inbox?type=" + RecipeService.ScreenId; t.CanAct = true;
+                board.ListTask.Add(t);
+            }
+        }
+
         // ------------------------------------------------------------------ Mua hàng
         private async Task PurchaseAsync(MyTaskBoardModel board)
         {
@@ -413,6 +439,35 @@ namespace AppDelicare.Services.Implement
                 var t = New(SourcePurchase, "PURCHASE_TOMORROW_GAP", $"Ngày mai còn thiếu {gap.Count} nguyên liệu chưa lên phiếu mua – lập trước {cutText}", MyTaskUrgency.High);
                 t.Description = string.Join(", ", gap.Take(4).Select(x => $"{x.Ingredient} {x.Short:0.##} {x.Unit}"));
                 t.DueAt = cutoff; t.ActionCode = "OPEN"; t.ActionLabel = "Lập phiếu mua"; t.Link = "#/" + PurchaseSlipRules.ScreenId + "?view=new&scope=TOMORROW"; t.CanAct = true;
+                board.ListTask.Add(t);
+            }
+            // CT-1 (D-181 f): công thức món vừa áp dụng (khóa trong 3 ngày, hiệu lực từ hôm nay) thay bản trước – kế hoạch mua tự tính lại theo bản mới;
+            // Mua hàng xem tab Kế hoạch mua để lập phiếu bổ sung / báo NCC giảm. Tính từ Recipe (không lưu thẻ).
+            DateTime since = today.AddDays(-2);
+            var changed = await (from r in db.Recipe.AsNoTracking()
+                                 join d in db.Dish.AsNoTracking() on r.DishId equals d.Id
+                                 where !r.IsDeleted && r.IsActive && r.Status == RecipeStatus.Locked && r.LockedAt >= since && r.EffectiveFrom >= today
+                                 select new { r.Id, r.DishId, r.VersionCode, r.VersionNo, r.EffectiveFrom, r.SnapshotJson, Dish = d.Name }).ToListAsync();
+            foreach (var c in changed)
+            {
+                DateTime from = c.EffectiveFrom!.Value.Date, prevTo = from.AddDays(-1);
+                var prev = await db.Recipe.AsNoTracking().Where(r => r.DishId == c.DishId && r.Id != c.Id && !r.IsDeleted && r.Status == RecipeStatus.Obsolete && r.EffectiveTo == prevTo)
+                    .OrderByDescending(r => r.VersionNo).Select(r => new { r.VersionCode, r.SnapshotJson }).FirstOrDefaultAsync();
+                if (prev == null)
+                {
+                    continue;
+                }
+                var a = ProductionRules.ParseSnapshot(c.SnapshotJson).GroupBy(l => l.IngredientId).ToDictionary(g => g.Key, g => (Q: g.Sum(l => l.Quantity), W: g.Max(l => l.WastePercent), E: g.Max(l => l.ExpectedWasteRate)));
+                var b = ProductionRules.ParseSnapshot(prev.SnapshotJson).GroupBy(l => l.IngredientId).ToDictionary(g => g.Key, g => (Q: g.Sum(l => l.Quantity), W: g.Max(l => l.WastePercent), E: g.Max(l => l.ExpectedWasteRate)));
+                int n = a.Keys.Union(b.Keys).Count(k => !a.TryGetValue(k, out var x) || !b.TryGetValue(k, out var y) || x != y);
+                if (n == 0)
+                {
+                    continue;
+                }
+                var t = New(SourcePurchase, "RECIPE_CHANGED", $"Công thức món {c.Dish} đổi từ {from:dd/MM} – {n} nguyên liệu", MyTaskUrgency.Normal);
+                t.Description = $"{c.VersionCode ?? "V" + c.VersionNo} thay {prev.VersionCode} – kế hoạch mua đã tính theo bản mới; lập phiếu mua bổ sung / báo NCC giảm nếu cần";
+                t.DueAt = from; t.ObjectType = "RECIPE"; t.ObjectId = c.Id; t.ObjectNo = c.VersionCode;
+                t.ActionCode = "OPEN"; t.ActionLabel = "Xem kế hoạch mua"; t.Link = "#/" + PurchaseSlipRules.ScreenId + "?tab=plan"; t.CanAct = true;
                 board.ListTask.Add(t);
             }
             // KD-1.7 s4 / s5: kết quả lần chạy kế hoạch mua hôm nay – thiếu sau giờ chốt NCC, dòng đơn đã gửi đang dư (báo NCC giảm).
