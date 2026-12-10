@@ -399,6 +399,8 @@ Phiếu chuyển **2 bước** vì hai người chịu trách nhiệm: kho đi *
 2. Hộp nhận liệt kê dòng với **số nhận điền sẵn = số xuất**. Quét tem để đánh dấu đã thấy hàng; cân thiếu thì sửa số nhận (0 nếu mất). Không nhận nhiều hơn số xuất.
 3. **Nhận vào kho** → hàng vào kho đến **giữ nguyên lô, hạn, giá vốn và tem cũ**. Dòng thiếu → phần chênh ghi **Hao hụt vận chuyển** (có tiền theo giá lô) và hiện ở cột *Hao hụt* của danh sách.
 
+**Danh sách phiếu (DMTC-4.9):** tab **Tất cả · Chờ nhận** (phiếu Đang chuyển – chờ kho đến cân và nhận) **· Nháp** (kho đi đang soạn); lọc **Trạng thái · Kho đi · Kho đến · Loại** (Chuyển kho / Trả về Kho – chỉ hiện khi có phiếu trả về); ô tìm số phiếu, mặt hàng, kho. Bấm dòng → trang phiếu; **‹ n / N ›** (hoặc phím ← →) sang phiếu kế trong danh sách đang lọc, **← Danh sách phiếu** về đúng tab / bộ lọc. Nút **Nhận** / **Nhận lại** ngay trên dòng phiếu mình được nhận.
+
 **Hủy phiếu:** phiếu **Nháp** hủy luôn. Phiếu **Đang chuyển** → **Hủy phiếu** + lý do → hàng **về lại kho đi** đúng vị trí đã xuất. Phiếu đã nhận không hủy được (sai thì lập phiếu chuyển ngược).
 
 | Trạng thái | Nghĩa |

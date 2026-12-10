@@ -140,3 +140,20 @@ Vai trò: `uat.ops-wh` (Nhân viên kho). SQL DB dev: 7 phiếu – Nháp 1 · �
 | 8 | Danh sách | Về danh sách | 7 phiếu kiểm kê | Đạt |
 
 responsive-audit `scm-stockcount` × mọi vai trò × 390 / 820 / 1180: **72 lượt, 0 lỗi**.
+
+## 4.9 Chuyển kho – `scm-transfer` · 8 / 8 bước đạt (mỗi vai trò)
+
+Vai trò: `uat.ops-wh` (Nhân viên kho), `uat.ops-kstore` (Nhân viên kho bảo quản). SQL DB dev: 7 phiếu – Đã nhận 6 · Đã hủy 1 (2 phiếu Trả về Kho).
+
+| # | Việc | Kỳ vọng | Thực tế | Kết quả |
+|---|---|---|---|---|
+| 1 | Mở màn | 3 tab, không chip | Tất cả 7 · Chờ nhận 0 · Nháp 0 – khớp SQL | Đạt |
+| 2 | Bảng 1024 px | Không tràn | 987 / 987 | Đạt |
+| 3 | Lọc Trạng thái / Kho đi / Kho đến | Tiếng Việt, có số | Đang chuyển 0 · Nháp 0 · Đã nhận 6 · Đã hủy 1; Kho đi 2 kho; Kho đến 3 kho | Đạt |
+| 4 | Tab Chờ nhận (giả lập 2 phiếu Đang chuyển trên trình duyệt, không ghi DB) | Số 2, nút Nhận / Nhận lại | Chờ nhận 2 · CK-FAKE-0001 Nhận · CK-FAKE-0002 (Trả về Kho) Nhận lại | Đạt |
+| 5 | Nút đầu trang | + Tạo phiếu chuyển | Có (cả 2 vai trò) | Đạt |
+| 6 | Bấm dòng | Chi tiết ‹ 1 / 7 › | "1 / 7" | Đạt |
+| 7 | ← Danh sách phiếu | Về danh sách | 7 phiếu chuyển | Đạt |
+| 8 | Tab Nháp → chi tiết → Danh sách | Về đúng tab Nháp | 0 / 7, tab Nháp đang chọn | Đạt |
+
+responsive-audit `scm-transfer` × mọi vai trò × 390 / 820 / 1180: **32 lượt, 0 lỗi**.

@@ -8,8 +8,8 @@
   const U = UTIL, esc = U.esc, FN = APP.FN || (APP.FN = {});
   const ID = 'scm-transfer', TABLES = ['InventoryBalance', 'InventoryTransaction', 'MaterialLot'];
   if (!FN[ID]) FN[ID] = { extra: true, ph: 'KHO', grp: 'Quản lý Kho', fn: 'Chuyển kho', id: ID, name: 'Chuyển kho', types: ['LS', 'CR'], table: null, rel: [], st: 'MAPPED', note: '' };
-  const STATUS = [['', 'Tất cả'], ['InTransit', 'Đang chuyển'], ['Draft', 'Nháp'], ['Received', 'Đã nhận'], ['Cancelled', 'Đã hủy']];
-  const st = { status: '', wh: '', q: '', id: null, page: 1 };
+  const ST_ORDER = ['InTransit', 'Draft', 'Received', 'Cancelled'], stVi = v => UI.statusVi('StockTransfer', 'Status', v) || v;
+  const st = { id: null, rows: [], tbl: null };
   const parse = v => { let t = String(v == null ? '' : v).trim().replace(/\s/g, ''); if (!t) return null; t = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t; const n = Number(t); return isFinite(n) ? n : null; };
   const dhm = v => (v ? new Date(v).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' ' + U.date(v).slice(0, 5) : '');
   const route = x => `${esc(x.fromWarehouseName || '')} <span class="muted">→</span> ${esc(x.toWarehouseName || '')}`;
@@ -128,9 +128,16 @@
 
   // ---------------------------------------------------------------- Trang chi tiết
   function detail(el, f, rerender) {
-    const back = () => { st.id = null; rerender(); };
-    el.innerHTML = APP.header(f, '<button class="btn" id="tfBack">← Danh sách phiếu</button>', { noNote: true }) + '<div id="tfBody"><div class="muted small">Đang tải…</div></div>';
+    // DMTC-4.9: Danh sách → về đúng tab / lọc / trang (UI.table khôi phục khi APP._restoreList = màn); ‹ n / N › theo danh sách đang lọc (UI._nav) + phím ← →.
+    const back = () => { st.id = null; APP._restoreList = ID; APP._dpNav = null; rerender(); };
+    const nv = APP.D360 && APP.D360.navOf ? APP.D360.navOf(ID, st.id) : null;
+    const go = to => { if (to) { st.id = to; rerender(); } };
+    const navHtml = nv ? `<div class="dp-nav"><button class="btn sm icon" data-tfgo="${esc(nv.prev || '')}" ${nv.prev ? '' : 'disabled'} title="Phiếu trước (←)" aria-label="Phiếu trước">‹</button>`
+      + `<span class="small muted">${nv.i + 1} / ${nv.n}</span><button class="btn sm icon" data-tfgo="${esc(nv.next || '')}" ${nv.next ? '' : 'disabled'} title="Phiếu sau (→)" aria-label="Phiếu sau">›</button></div>` : '';
+    el.innerHTML = APP.header(f, '<button class="btn" id="tfBack">← Danh sách phiếu</button>' + navHtml, { noNote: true }) + '<div id="tfBody"><div class="muted small">Đang tải…</div></div>';
     el.querySelector('#tfBack').onclick = back;
+    el.querySelectorAll('[data-tfgo]').forEach(b => b.onclick = () => go(b.dataset.tfgo));
+    APP._dpNav = nv ? { el, page: ID, prev: nv.prev, next: nv.next } : null;
     Store.query('StockTransfer/GetDetail', { id: st.id }).then(x => {
       if (!el.isConnected) return;
       const body = el.querySelector('#tfBody');
@@ -194,35 +201,39 @@
     const rerender = () => APP.SCREENS[ID](el, f, {});
     if (st.id) return detail(el, f, rerender);
     const p = Store.perm(ID);
+    // DMTC-4.9 (D-174 h): khuôn danh sách gọn (list2) – tải 1 lần (máy chủ lọc phạm vi kho, tối đa 500 phiếu), lọc / tìm tại trình duyệt; tab Tất cả · Chờ nhận · Nháp.
     el.innerHTML = APP.header(f, p.add !== false ? '<button class="btn primary" id="tfAdd">+ Tạo phiếu chuyển</button>' : '', { noNote: true, sub: 'Chuyển hàng giữa các kho: kho đi xuất chuyển, kho đến cân rồi nhận.' })
-      + `<div class="card panel mb spread" style="flex-wrap:wrap;gap:8px"><div class="chips">${STATUS.map(([k, l]) => `<button class="chip ${st.status === k ? 'active' : ''}" data-s="${k}">${l}</button>`).join('')}</div>`
-      + `<div style="display:flex;gap:8px;flex-wrap:wrap"><select class="input" id="tfWh" style="max-width:220px"><option value="">Mọi kho</option></select><input class="input" id="tfQ" placeholder="Tìm số phiếu / mặt hàng…" style="max-width:220px" value="${esc(st.q)}"></div></div>`
-      + '<div id="tfList"><div class="muted small">Đang tải…</div></div>';
+      + '<div class="tabs dl-tabs" role="tablist" data-dltabs></div><div class="card panel dl-card"><div id="tfList"><div class="muted small">Đang tải…</div></div></div>';
     const add = el.querySelector('#tfAdd'); if (add) add.onclick = () => create(rerender);
-    el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { st.status = b.dataset.s; st.page = 1; rerender(); });
-    let tq; el.querySelector('#tfQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { st.q = e.target.value.trim(); load(); }, 350); };
-    const whSel = el.querySelector('#tfWh');
-    Store.query('StockTransfer/GetWarehouses').then(x => {
-      (x.list || []).filter(w => w.inScope).forEach(w => whSel.insertAdjacentHTML('beforeend', `<option value="${esc(w.id)}" ${w.id === st.wh ? 'selected' : ''}>${esc(w.name || '')}</option>`));
-    });
-    whSel.onchange = () => { st.wh = whSel.value; load(); };
-    function load() {
-      Store.query('StockTransfer/GetList', { status: st.status, warehouseId: st.wh, searchText: st.q, page: st.page, pageSize: 50 }).then(x => {
-        if (!el.isConnected) return;
-        const box = el.querySelector('#tfList'), rows = x.list || [];
-        if (!x.ok) { box.innerHTML = `<div class="card panel muted">${esc(x.message || 'Không tải được danh sách phiếu')}</div>`; return; }
-        if (!rows.length) { box.innerHTML = '<div class="card panel muted">Chưa có phiếu chuyển nào.</div>'; return; }
-        box.innerHTML = `<div class="card panel"><div class="table-wrap"><table class="table dc-table"><thead><tr><th>STT</th><th>Số phiếu</th><th>Từ → đến · hàng</th><th>Trạng thái</th><th>Xuất · nhận</th><th class="num">Hao hụt</th><th></th></tr></thead><tbody>`
-          + rows.map((r, i) => `<tr><td>${r.stt}</td><td><a href="javascript:void 0" data-open="${esc(r.id)}"><b>${esc(r.transferNumber || '')}</b></a>${r.kind === 'RETURN' ? '<div><span class="badge orange">Trả về Kho</span></div>' : ''}</td><td>${route(r)}<div class="small muted">${esc(r.itemSummary || '–')} · ${U.num(r.lineCount)} dòng</div></td>`
-            + `<td>${UI.badge(r.status, 'StockTransfer', 'Status')}</td>`
-            + `<td>${r.shippedAt ? `<div class="small">Xuất ${dhm(r.shippedAt)} · ${esc(r.shippedByName || '')}</div>` : '<span class="muted">Chưa xuất</span>'}${r.receivedAt ? `<div class="small muted">Nhận ${dhm(r.receivedAt)} · ${esc(r.receivedByName || '')}</div>` : ''}</td>`
-            + `<td class="num">${r.lossValue ? U.num(r.lossValue) + ' đ' : '–'}</td>`
-            + `<td>${r.canReceive ? `<button class="btn xs primary" data-rcv="${esc(r.id)}">${r.kind === 'RETURN' ? 'Nhận lại' : 'Nhận'}</button>` : `<button class="btn xs" data-open="${esc(r.id)}">Xem</button>`}</td></tr>`).join('')
-          + `</tbody></table></div>${x.res && x.res.totalRecords > rows.length ? `<div class="small muted mt">Đang hiện ${rows.length} / ${U.num(x.res.totalRecords)} phiếu – lọc thêm để thu hẹp.</div>` : ''}</div>`;
-        box.querySelectorAll('[data-open]').forEach(a => a.onclick = () => { st.id = a.dataset.open; rerender(); });
-        box.querySelectorAll('[data-rcv]').forEach(b => b.onclick = () => receive(b.dataset.rcv, load));
+    st.tbl = null;
+    const load = () => Store.query('StockTransfer/GetList', { page: 1, pageSize: 500 }).then(x => {
+      if (!el.isConnected) return;
+      const box = el.querySelector('#tfList');
+      if (!x.ok) { box.innerHTML = `<div class="muted">${esc(x.message || 'Không tải được danh sách phiếu')}</div>`; return; }
+      st.rows = (x.list || []).map(r => Object.assign({ Id: r.id }, r));
+      if (st.tbl) { st.tbl.render(); return; }
+      const kindVi = r => (r.kind === 'RETURN' ? 'Trả về Kho' : 'Chuyển kho');
+      const filters = [{ k: 'st', label: 'Trạng thái', get: r => r.status, order: ST_ORDER, fmt: stVi },
+        { k: 'from', label: 'Kho đi', get: r => r.fromWarehouseName || 'Khác' },
+        { k: 'to', label: 'Kho đến', get: r => r.toWarehouseName || 'Khác' }];
+      if (st.rows.some(r => r.kind === 'RETURN')) filters.push({ k: 'kind', label: 'Loại', get: kindVi });
+      st.tbl = UI.table(box, {
+        rows: () => st.rows, navKey: ID,
+        list2: { item: 'phiếu chuyển', unit: 'phiếu', placeholder: 'Tìm số phiếu, mặt hàng, kho…', tabsEl: el.querySelector('[data-dltabs]'),
+          tabs: [{ k: 'all', label: 'Tất cả', pred: () => true }, { k: 'wait', label: 'Chờ nhận', warn: true, pred: r => r.status === 'InTransit' }, { k: 'draft', label: stVi('Draft'), pred: r => r.status === 'Draft' }],
+          filters, searchText: r => [r.transferNumber, r.itemSummary, r.fromWarehouseName, r.toWarehouseName, r.note].join(' ') },
+        cols: [{ k: 'transferNumber', label: 'Số phiếu', render: r => `<span class="dl-code">${esc(r.transferNumber || '')}</span>${r.kind === 'RETURN' ? '<div><span class="badge orange">Trả về Kho</span></div>' : ''}` },
+          { k: 'route', label: 'Từ → đến · hàng', text: r => [r.fromWarehouseName, r.toWarehouseName, r.itemSummary].join(' '), sortv: r => (r.fromWarehouseName || '') + (r.toWarehouseName || ''),
+            render: r => `${route(r)}<div class="small muted dl-one" title="${esc(r.itemSummary || '')}">${esc(r.itemSummary || '–')} · ${U.num(r.lineCount)} dòng</div>` },
+          { k: 'status', label: 'Trạng thái', text: r => stVi(r.status), sortv: r => ST_ORDER.indexOf(r.status), render: r => UI.badge(r.status, 'StockTransfer', 'Status') },
+          { k: 'moved', label: 'Xuất · nhận', text: r => [r.shippedByName, r.receivedByName].join(' '), sortv: r => r.shippedAt || '',
+            render: r => `${r.shippedAt ? `<div class="small">Xuất ${dhm(r.shippedAt)} · ${esc(r.shippedByName || '')}</div>` : '<span class="muted">Chưa xuất</span>'}${r.receivedAt ? `<div class="small muted">Nhận ${dhm(r.receivedAt)} · ${esc(r.receivedByName || '')}</div>` : ''}` },
+          { k: 'loss', label: 'Hao hụt', num: true, text: () => '', sortv: r => +r.lossValue || 0, render: r => (r.lossValue ? U.num(r.lossValue) + ' đ' : '–') }],
+        actions: r => (r.canReceive ? `<button class="btn xs primary" data-rcv="${esc(r.id)}">${r.kind === 'RETURN' ? 'Nhận lại' : 'Nhận'}</button>` : ''),
+        onRow: id => { APP._restoreScroll = window.scrollY; st.id = id; rerender(); },
+        after: tb => tb.querySelectorAll('[data-rcv]').forEach(b => b.onclick = () => receive(b.dataset.rcv, load)),
       });
-    }
+    });
     load();
   });
 })();
