@@ -52,3 +52,22 @@ Vai trò: `uat.fin-hr` (Nhân sự), `uat.fin-it` (Quản trị hệ thống –
 | 11 | uat.fin-hr | Đối chiếu tài khoản → Danh sách | Trang đối chiếu 178 dòng, quay lại danh sách | Đúng | Đạt |
 
 Điện thoại 390: thẻ có ô tích góc trái, ô Tài khoản xuống dòng, không tràn (358 / 358). responsive-audit `adm-employee` × mọi vai trò × 390 / 820 / 1180: **36 lượt, 0 lỗi** (lần đầu 5 lỗi vùng chạm ô tích 40 px → sửa 44 px). Hồi quy khung list2: Món ăn, Khách hàng, NCC, Hợp đồng × 390 / 1180 – 16 lượt, 0 lỗi.
+
+## 4.4 Tài khoản – `adm-user` · 10 / 10 bước đạt
+
+Vai trò: `uat.fin-it` (Quản trị hệ thống, không phải admin). `uat.fin-hr` không có quyền màn (đúng – mở bị chặn). Số máy chủ (`User/GetList`): 56 tài khoản, chờ IT 1, khóa 2, phải đổi mật khẩu 10, nghỉ việc còn mở 0, không đăng nhập ≥ 60 ngày 27.
+
+| # | Việc | Kỳ vọng | Thực tế | Kết quả |
+|---|---|---|---|---|
+| 1 | Mở màn | Không thẻ, 6 tab có số | Tất cả 56 · Chờ IT xử lý 1 · Đang khóa 2 · Đang dùng mật khẩu tạm 10 · Nghỉ việc còn mở 0 · Không đăng nhập 60 ngày 27 – khớp máy chủ | Đạt |
+| 2 | Bảng 1024 / 390 px | Không tràn | 987 / 987 · 358 / 358 | Đạt |
+| 3 | Bấm 3 tab lọc | Đúng số | 2 / 56 · 10 / 56 · 27 / 56 | Đạt |
+| 4 | Tích 1 dòng | Thanh hàng loạt | Đã chọn 1 tài khoản · Thêm nhóm quyền · Bỏ nhóm quyền · Khóa · Bỏ chọn | Đạt |
+| 5 | Nút lọc Loại / Nhóm quyền | Có số | Nhân viên 31 · Hệ thống 22 · Khách hàng 3; Nhân viên kho 8 · Chưa có nhóm 5 … | Đạt |
+| 6 | Lọc Loại = Hệ thống | 22 | 22 / 56 | Đạt |
+| 7 | Thao tác ▾ (không phải quản trị) | Không Đặt lại / Đổi hộ mật khẩu | Xem quyền hiệu lực · Đổi nhóm quyền · Lịch sử truy cập · Khóa | Đạt |
+| 8 | Bấm dòng | Trang chi tiết ‹ 1 / 22 › | adm-user-detail "1 / 22" | Đạt |
+| 9 | Danh sách | Về giữ lọc | 22 / 56, "Loại: Hệ thống" | Đạt |
+| 10 | Tab Chờ IT xử lý | Mở trang yêu cầu | `adm-user?tab=pending`, tab "Tài khoản \| Chờ IT xử lý · 1", 1 thẻ | Đạt |
+
+responsive-audit `adm-user` × mọi vai trò có quyền × 390 / 820 / 1180 (gồm chi tiết dòng đầu): **9 lượt, 0 lỗi**; hồi quy Nhân viên, Món ăn × 390 / 1180: 8 lượt, 0 lỗi.

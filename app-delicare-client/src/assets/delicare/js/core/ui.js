@@ -130,7 +130,7 @@
   // ---------- Bảng dữ liệu: tìm kiếm, sắp xếp, phân trang, lọc ----------
   /* DMTC-1.1 (D-168 b): MỌI bảng tìm không dấu theo từ ("ca chim kho" → Cá chim kho tộ; dòng khớp khi chứa đủ các từ) + tô vàng chữ khớp.
    * cfg.list2 (mặc định tắt – chỉ màn bật mới đổi): khung danh sách gọn của phần mềm quản trị –
-   *   { item: 'món', placeholder, tabs: [{ k, label, pred(r), warn }], tabsEl (chỗ vẽ tab ngoài thẻ bảng),
+   *   { item: 'món', placeholder, tabs: [{ k, label, pred(r), warn } | { k, label, go(), count, warn } (tab liên kết – DMTC-4.4)], tabsEl (chỗ vẽ tab ngoài thẻ bảng),
    *     filters: [{ k, label, get(r) → giá trị | [giá trị], order: [giá trị…], fmt(v) → nhãn, foot: html chân danh sách }], searchText(r) → chữ tìm thêm }
    *   → ô tìm ~300 px · nút lọc thả xuống chọn nhiều (đếm theo các lọc khác, ô tìm khi > 8 lựa chọn, Bỏ chọn) · thẻ lọc ✕ + Xóa tất cả · tab lọc nhanh có số
    *   · số kết quả · chân bảng D-173 e: trái "1–20 / 651 món" (list2.unit), phải "Số dòng" 10 / 20 / 50 / 100 (mặc định 20, nhớ theo màn: localStorage dl.size.<navKey>) + nút trang. cfg.navKey: lưu danh sách id đang lọc + sắp xếp (UI._nav[navKey]) cho nút ‹ › của trang chi tiết.
@@ -217,8 +217,9 @@
           ${toks.length ? `<div class="dl-toks">${toks.join('')}<button type="button" class="lk" data-clrall>Xóa tất cả</button></div>` : ''}<div class="dl-pop hide" data-dlpop role="dialog"></div>`;
         if (L2.tabs && L2.tabsEl) {
           const tb = all.filter(r => pass(r, 'tab'));
-          L2.tabsEl.innerHTML = L2.tabs.map(t => `<button type="button" class="tab ${st.tab === t.k ? 'active' : ''}" data-dltab="${esc(t.k)}">${esc(t.label)}<span class="dl-c ${t.warn ? 'w' : ''}">${U.num(tb.filter(t.pred).length)}</span></button>`).join('');
-          L2.tabsEl.querySelectorAll('[data-dltab]').forEach(b => b.onclick = () => { st.tab = b.dataset.dltab; st.page = 1; render(); });
+          // DMTC-4.4: tab dạng liên kết { go(), count } – mở khung / trang khác (vd. Chờ IT xử lý ở Tài khoản), không lọc bảng
+          L2.tabsEl.innerHTML = L2.tabs.map(t => `<button type="button" class="tab ${!t.go && st.tab === t.k ? 'active' : ''}" data-dltab="${esc(t.k)}">${esc(t.label)}<span class="dl-c ${t.warn && (!t.go || t.count) ? 'w' : ''}">${U.num(t.go ? (t.count || 0) : tb.filter(t.pred).length)}</span></button>`).join('');
+          L2.tabsEl.querySelectorAll('[data-dltab]').forEach(b => b.onclick = () => { const t = L2.tabs.find(x => x.k === b.dataset.dltab); if (t && t.go) return t.go(); st.tab = b.dataset.dltab; st.page = 1; render(); });
         }
       } else if (cfg.toolbar !== false) tool = `<div class="toolbar"><input class="input search-in" placeholder="Tìm trong ${total} dòng…" value="${esc(st.q)}" data-q>${filters}<span class="grow"></span>${cfg.tools || ''}</div>`;
       const empty = L2 ? `Không có ${esc(L2.item || 'dòng')} nào khớp tìm kiếm / bộ lọc.${st.q || Object.values(st.mf).some(a => a && a.length) || (L2.tabs && st.tab !== L2.tabs[0].k) ? ' <button type="button" class="lk" data-clrall>Xóa tìm kiếm và bộ lọc</button>' : ''}` : 'Không có dữ liệu phù hợp bộ lọc';
