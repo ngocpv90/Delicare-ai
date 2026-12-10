@@ -133,11 +133,13 @@
    *   { item: 'món', placeholder, tabs: [{ k, label, pred(r), warn }], tabsEl (chỗ vẽ tab ngoài thẻ bảng),
    *     filters: [{ k, label, get(r) → giá trị | [giá trị], order: [giá trị…], fmt(v) → nhãn, foot: html chân danh sách }], searchText(r) → chữ tìm thêm }
    *   → ô tìm ~300 px · nút lọc thả xuống chọn nhiều (đếm theo các lọc khác, ô tìm khi > 8 lựa chọn, Bỏ chọn) · thẻ lọc ✕ + Xóa tất cả · tab lọc nhanh có số
-   *   · số kết quả · 25 / 50 / 100 dòng. cfg.navKey: lưu danh sách id đang lọc + sắp xếp (UI._nav[navKey]) cho nút ‹ › của trang chi tiết. */
+   *   · số kết quả · chân bảng D-173 e: trái "1–20 / 651 món" (list2.unit), phải "Số dòng" 10 / 20 / 50 / 100 (mặc định 20, nhớ theo màn: localStorage dl.size.<navKey>) + nút trang. cfg.navKey: lưu danh sách id đang lọc + sắp xếp (UI._nav[navKey]) cho nút ‹ › của trang chi tiết. */
   UI._nav = UI._nav || {};
   UI.table = (el, cfg) => {
     const L2 = cfg.list2 || null;
-    const st = { q: '', sort: cfg.sort || null, dir: cfg.dir || 1, page: 1, size: cfg.pageSize || (L2 ? 50 : 10), f: Object.assign({}, cfg.initFilter || {}), tab: L2 && L2.tabs && L2.tabs.length ? L2.tabs[0].k : '', mf: {}, open: null };
+    const L2_SIZES = [10, 20, 50, 100], sizeKey = L2 && cfg.navKey ? 'dl.size.' + cfg.navKey : null;
+    const savedSize = (() => { try { const v = sizeKey ? +localStorage.getItem(sizeKey) : 0; return L2_SIZES.includes(v) ? v : 0; } catch (e) { return 0; } })();
+    const st = { q: '', sort: cfg.sort || null, dir: cfg.dir || 1, page: 1, size: L2 ? (savedSize || cfg.pageSize || 20) : (cfg.pageSize || 10), f: Object.assign({}, cfg.initFilter || {}), tab: L2 && L2.tabs && L2.tabs.length ? L2.tabs[0].k : '', mf: {}, open: null };
     // UI-6 (D-80): nhớ tìm / lọc / sắp xếp / trang theo màn + bảng; quay lại từ trang chi tiết (APP._restoreList = màn) → khôi phục.
     const tkey = window.APP ? APP.current + '|' + (el.id || '') + '|' + (cfg.table || '') : null;
     UI._tbl = UI._tbl || {};
@@ -162,7 +164,12 @@
       const nums = Array.from({ length: pages }, (_, i) => i + 1).filter(p => p === 1 || p === pages || Math.abs(p - st.page) <= 1).map((p, i, a) => (i && p - a[i - 1] > 1 ? '<span>…</span>' : '') + `<button data-pg="${p}" class="${p === st.page ? 'active' : ''}">${p}</button>`).join('');
       const nav = `<span class="pages"><button data-pg="${st.page - 1}" ${st.page <= 1 ? 'disabled' : ''} aria-label="Trang trước">‹</button>${nums}<button data-pg="${st.page + 1}" ${st.page >= pages ? 'disabled' : ''} aria-label="Trang sau">›</button></span>`;
       const from = total ? (st.page - 1) * st.size + 1 : 0, to = Math.min(st.page * st.size, total);
-      if (L2) return `<div class="pager dl-pager"><span>Hiển thị ${from}–${to} / ${U.num(total)}</span><span>Số dòng <select class="select" data-size>${[25, 50, 100].map(s => `<option ${s === st.size ? 'selected' : ''}>${s}</option>`).join('')}</select></span>${nav}</div>`;
+      if (L2) {
+        // D-173 e: ≤ 10 dòng chỉ hiện dòng đếm
+        const cnt = `<span class="dl-cnt"><b>${from}–${to}</b> / ${U.num(total)}${L2.unit ? ' ' + esc(L2.unit) : ''}</span>`;
+        if (total <= 10) return `<div class="pager dl-pager">${cnt}</div>`;
+        return `<div class="pager dl-pager">${cnt}<span class="dl-pr"><label class="dl-sz">Số dòng <select class="select" data-size>${L2_SIZES.map(s => `<option ${s === st.size ? 'selected' : ''}>${s}</option>`).join('')}</select></label>${nav}</span></div>`;
+      }
       return `<div class="pager"><span>Hiển thị ${from}–${to} / ${total} dòng · <select class="select" data-size style="min-height:26px;padding:2px 6px">${[5, 10, 20, 50].map(s => `<option ${s === st.size ? 'selected' : ''}>${s}</option>`).join('')}</select> dòng/trang</span>${nav}</div>`;
     };
     // Nút lọc thả xuống: danh sách giá trị (ô tích + số theo các lọc khác), ô tìm khi > 8 lựa chọn, chân "Bỏ chọn" (+ chân riêng của màn).
@@ -221,7 +228,7 @@
       el.querySelectorAll('[data-f]').forEach(s => s.onchange = e => { st.f[s.dataset.f] = e.target.value; st.page = 1; render(); });
       el.querySelectorAll('th.sortable').forEach(th => th.onclick = () => { const k = th.dataset.sort; if (st.sort === k) st.dir *= -1; else { st.sort = k; st.dir = 1; } render(); });
       el.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { st.page = +b.dataset.pg; render(); if (L2) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
-      const sz = el.querySelector('[data-size]'); if (sz) sz.onchange = e => { st.size = +e.target.value; st.page = 1; render(); };
+      const sz = el.querySelector('[data-size]'); if (sz) sz.onchange = e => { st.size = +e.target.value; st.page = 1; if (sizeKey) { try { localStorage.setItem(sizeKey, String(st.size)); } catch (x) { /* bỏ qua */ } } render(); };
       if (cfg.onRow) el.querySelectorAll('tr[data-row]').forEach(tr => tr.onclick = e => { if (e.target.closest('button,a,input,select')) return; cfg.onRow(tr.dataset.row); });
       if (L2) {
         const qx = el.querySelector('[data-qx]'); if (qx) qx.onclick = () => { st.q = ''; st.page = 1; render(); el.querySelector('[data-q]').focus(); };

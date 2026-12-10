@@ -82,3 +82,7 @@ Ngày: 2026-12-10 · Nhánh `feat/DMTC-1-danh-muc` · Mockup đã duyệt: `docs
 ## D-173 / DMTC-2 (10/12/2026) – đầu màn danh sách gọn
 - Màn `genericList` có `list2.tabs` và **không** truyền `headSub` → `APP.header(..., { noSub: true })`: không vẽ dòng phụ dưới tiêu đề (số lượng nằm ở tab + bên phải thanh công cụ; mô tả màn đưa vào nút "?").
 - CSS: `.dl-tabs{margin:0 0 8px}`; `.dc-body .page-heading:has(+ .dl-tabs){margin-bottom:6px}` + ≥ 768 px `align-items:center` (điện thoại giữ xếp dọc căn trái). Áp cho mọi màn áp khuôn sau này; màn không có tab theo khuôn không đổi.
+
+## D-173 e, f / DMTC-2.4 (10/12/2026) – chân bảng khuôn + khoảng trống dưới bảng
+- `UI.table` khi có `list2`: chân bảng trái `<b>from–to</b> / total + list2.unit` (Món ăn "món", Nguyên liệu "nguyên liệu"; không có `unit` thì bỏ đơn vị); phải cụm "Số dòng" [10 | 20 | 50 | 100] + nút trang, cách 16 px. Mặc định **20** (thay 50 của D-168 b). Nhớ số dòng theo màn: localStorage `dl.size.<navKey>` (navKey = screen-id); đổi số dòng → trang 1; tổng ≤ 10 chỉ hiện dòng đếm. Dưới 760 px: hàng trên đếm + Số dòng, hàng dưới nút trang căn giữa.
+- `.dc-body .dl-card{margin-bottom:72px}` – chân bảng nổi trên nút trợ lý nổi (`.as-fab`). Bảng cũ (không `list2`) giữ phân trang 5 / 10 / 20 / 50, mặc định 10.

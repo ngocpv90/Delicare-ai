@@ -193,7 +193,7 @@
       .concat([actFilter]);
     const grp = { fields: ['IngredientCategoryId', 'CategoryId'], api: 'IngredientCategory/GetWithCount', ctl: 'IngredientCategory', table: 'IngredientCategorie', screen: 'scm-ingredient', label: 'Nhóm nguyên liệu', itemLabel: 'nguyên liệu' };
     const tbl = APP.genericList(el, f, {
-      list2: { item: 'nguyên liệu', placeholder: 'Tìm tên, mã nguyên liệu, NCC…', tabs, filters, searchText: r => supsOf(r.Id).map(id => supName(id)).join(' ') },
+      list2: { item: 'nguyên liệu', unit: 'nguyên liệu', placeholder: 'Tìm tên, mã nguyên liệu, NCC…', tabs, filters, searchText: r => supsOf(r.Id).map(id => supName(id)).join(' ') },
       headBtns: Store.perm(f.id).edit !== false || Store.perm(f.id).add !== false ? `<button class="btn" data-gm>${I('settings')} Quản lý nhóm</button>` : '',
       addLabel: 'Tạo nguyên liệu', aboveTable: '<div data-prepbtn></div>', sort: 'Name', dir: 1,
       cols: [{ k: 'Code', label: 'Mã', render: r => `<span class="dl-code">${esc(r.Code || '')}</span>` },
@@ -205,7 +205,7 @@
           { k: 'pref', label: 'NCC ưu tiên', col: false, text: r => { const m = prefOf(r.Id); return m ? supName(m.SupplierId) : ''; }, sortv: r => { const m = prefOf(r.Id); return m ? supName(m.SupplierId) : 'zz'; },
             render: r => { const m = prefOf(r.Id), n = supsOf(r.Id).length; return m ? `${esc(supName(m.SupplierId))}${n > 1 ? ` <span class="muted small">+${n - 1}</span>` : ''}` : UI.tag('Chưa có giá', 'orange'); } },
           { k: 'price', label: 'Đơn giá', col: false, num: true, sortv: r => { const m = prefOf(r.Id); return m ? +m.UnitPrice : -1; }, text: () => '',
-            render: r => { const m = prefOf(r.Id); return m ? `${U.money(m.UnitPrice)}<span class="muted small"> / ${esc(unitOf(m.PurchaseUomId || m.PurchaseUnitId || r.BaseUnitId))}</span>` : '<span class="muted">–</span>'; } }] : [])
+            render: r => { const m = prefOf(r.Id); return m ? `<span class="nw">${U.money(m.UnitPrice)}</span><span class="muted small"> / ${esc(unitOf(m.PurchaseUomId || m.PurchaseUnitId || r.BaseUnitId))}</span>` : '<span class="muted">–</span>'; } }] : [])
         .concat(canRecipe ? [{ k: 'used', label: 'Dùng trong', col: false, num: true, sortv: r => nUsed(r.Id), text: () => '', render: r => (nUsed(r.Id) ? U.num(nUsed(r.Id)) + ' món' : '<span class="muted">–</span>') }] : []),
       onEdit: id => Store.query('Ingredient/GetById', { id }).then(x => { if (!x.ok || !x.data) return UI.toast(esc(x.message || 'Không tải được nguyên liệu'), 'err'); const row = {}; Object.keys(x.data).forEach(k => { row[k.charAt(0).toUpperCase() + k.slice(1)] = x.data[k]; }); APP.ingredientForm ? APP.ingredientForm(row, { onSave: () => APP.refresh() }) : UI.form('Ingredient', Store.get('Ingredient', id), { title: f.name, onSave: () => APP.refresh() }); }),
     });
@@ -239,7 +239,7 @@
       { k: 'rc', label: 'Công thức', get: r => (mainOf(r).recipe ? 'yes' : 'no'), order: ['yes', 'no'], fmt: v => (v === 'yes' ? 'Có công thức' : 'Chưa có công thức') }, actFilter];
     const grp = { fields: ['DishCategoryId', 'CategoryId'], api: 'DishCategory/GetWithCount', ctl: 'DishCategory', table: 'DishCategorie', screen: 'menu-dish', label: 'Nhóm món', itemLabel: 'món', lineAssign: true };
     const tbl = APP.genericList(el, f, Object.assign({}, APP.dishListOpt, {
-      list2: { item: 'món', placeholder: 'Tìm tên món, mã món…', tabs, filters },
+      list2: { item: 'món', unit: 'món', placeholder: 'Tìm tên món, mã món…', tabs, filters },
       headBtns: Store.perm(f.id).edit !== false || Store.perm(f.id).add !== false ? `<button class="btn" data-gm>${I('settings')} Quản lý nhóm</button>` : '',
       addLabel: 'Tạo món', sort: 'Name', dir: 1,
       cols: [{ k: 'Code', label: 'Mã', render: r => `<span class="dl-code">${esc(r.Code || '')}</span>` },

@@ -325,7 +325,7 @@
     const fks = cols.filter(c => Store.target(t, c.k)).slice(0, 1).map(c => { const vals = [...new Set(rowsFn().map(r => r[c.k]).filter(Boolean))]; return { k: c.k, label: c.label, options: vals.map(v => ({ v, l: Store.label(Store.target(t, c.k), v) })).sort((a, b) => a.l.localeCompare(b.l)) }; });
     const ref = {}; APP._lastTbl = ref;
     const tbl = UI.table(el.querySelector('#gt'), {
-      table: t, cols, rows: rowsFn, filters: L2 ? [] : fks, pageSize: L2 ? 50 : 10, initFilter: openChip && !L2 ? { [sc]: openChip } : null, navKey: APP.current,
+      table: t, cols, rows: rowsFn, filters: L2 ? [] : fks, pageSize: L2 ? 20 : 10, initFilter: openChip && !L2 ? { [sc]: openChip } : null, navKey: APP.current,
       list2: L2 ? Object.assign({ tabsEl: el.querySelector('[data-dltabs]') }, L2) : null,
       sort: opt.sort || (rowsFn().some(r => r.CreatedDate) ? 'CreatedDate' : null), dir: opt.sort ? (opt.dir || 1) : -1, onRow: id => (opt.onRow ? opt.onRow(id) : APP.openDetail(t, id, f)),
       actions: r => { const nx = sc && !LIVE() && APP.nextStatus(t, sc, r[sc]); return `${L2 ? '' : `<button class="btn xs" data-view="${r.Id}" title="Xem chi tiết">${I('eye')}</button>`}${UI.readOnly(t) ? '' : ` <button class="btn xs" data-edit="${r.Id}" title="Sửa" ${perm.edit === false ? 'disabled' : ''}>${I('edit')}</button>`}${nx && !opt.noTransit && !LIVE() ? ` <button class="btn xs" data-next="${r.Id}" data-to="${nx}" ${perm.edit === false ? 'disabled' : ''} title="${sc}: ${r[sc]} → ${nx}">→ ${esc(UI.statusVi(t, sc, nx))}</button>` : ''}${perm.del && !UI.readOnly(t) ? ` <button class="btn xs danger" data-del="${r.Id}" title="Xóa">${I('trash')}</button>` : ''}`; },
