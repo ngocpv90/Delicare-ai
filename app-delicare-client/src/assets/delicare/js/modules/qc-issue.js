@@ -7,7 +7,7 @@
  * Chế độ DEMO giữ màn cũ. Tải SAU qc.js, qc-shift.js. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
-  const st = { status: 'open', q: '', supplier: '', type: '', severity: '', period: 'all' };
+  const st = { supplier: '' };  // NCC đặt sẵn (?supplier=) – form Lập sự cố chọn sẵn NCC này
   const STATUS = [['Open', 'Mới', 'blue'], ['InProgress', 'Đang xử lý', 'orange'], ['Resolved', 'Đã xử lý', 'green'], ['Closed', 'Đóng', '']];
   const SEV = [['High', 'Cao', 'red'], ['Medium', 'Trung bình', 'orange'], ['Low', 'Thấp', '']];
   const ref = n => (Store.refList ? Store.refList(n) : []) || [];
@@ -15,52 +15,63 @@
   const sevTag = s => { const x = SEV.find(v => v[0] === s); return x ? UI.tag(x[1], x[2]) : esc(s || ''); };
   const stTag = s => { const x = STATUS.find(v => v[0] === s); return x ? UI.tag(x[1], x[2]) : esc(s || ''); };
   const TABLES = ['SupplierIssue'];
+  // DMTC-4.10: bỏ thẻ dữ liệu máy cuối mô tả (vd [TRA_NCC:{json}] của phiếu trả NCC – ACC-5) khi hiển thị; máy chủ vẫn đọc thẻ từ Description.
+  const descOf = s => String((s && s.description) || '').replace(/\s*\[[A-Z_]+:\{[\s\S]*\}\]\s*$/, '');
 
   // ================= A. Sự cố nhà cung cấp =================
   const base = APP.SCREENS['qc-supplier-issue'];
   APP.register('qc-supplier-issue', (el, f, p) => {
     if (!Store.isLive) return base(el, f, p);
-    if (p && p.supplier) st.supplier = p.supplier;
+    st.supplier = (p && p.supplier) || '';
     const perm = Store.perm('qc-supplier-issue');
-    el.innerHTML = APP.header(f, perm.add !== false ? `<button class="btn primary" id="siNew">${I('plus')} Lập sự cố</button>` : '') + '<div id="siBody"><div class="card panel small muted">Đang tải…</div></div>';
-    const nb = el.querySelector('#siNew'); if (nb) nb.onclick = () => issueForm(null, () => APP.SCREENS['qc-supplier-issue'](el, f, {}));
-    Promise.all([Store.ensure('Supplier'), Store.loadRefLists ? Store.loadRefLists() : Promise.resolve()]).then(() => draw(el, f), () => draw(el, f));
+    // DMTC-4.10 (D-174 h): khuôn danh sách gọn (list2) – 4 thẻ + chip → tab Tất cả · Mới · Đang xử lý · Quá hạn; lọc Trạng thái · NCC · Loại · Mức độ · Thời gian báo;
+    // tải 1 lần (giữ thứ tự máy chủ: quá hạn lên đầu), lọc / tìm tại trình duyệt. Giữ nút bước (hướng xử lý D-114), ngăn chi tiết, Lập sự cố; không có xóa.
+    el.innerHTML = APP.header(f, perm.add !== false ? `<button class="btn primary" id="siNew">${I('plus')} Lập sự cố</button>` : '')
+      + '<div class="tabs dl-tabs" role="tablist" data-dltabs></div><div class="card panel dl-card"><div id="siBody"><div class="small muted">Đang tải…</div></div></div>';
+    const view = { rows: [], tbl: null }, re = () => draw(el, view);
+    const nb = el.querySelector('#siNew'); if (nb) nb.onclick = () => issueForm(null, re);
+    Promise.all([Store.ensure('Supplier'), Store.loadRefLists ? Store.loadRefLists() : Promise.resolve()]).then(re, re);
   });
-  function draw(el, f) {
+  const DONE = ['Resolved', 'Closed'], ST_VI = v => (STATUS.find(x => x[0] === v) || [])[1] || v, SEV_VI = v => (SEV.find(x => x[0] === v) || [])[1] || v;
+  let drawSeq = 0;
+  function draw(el, view) {
     const body = el.querySelector('#siBody'); if (!body) return;
-    const re = () => draw(el, f), perm = Store.perm('qc-supplier-issue'), t = U.day(Store.ctx.date || new Date());
-    const from = st.period === '30d' ? U.addDays(t, -29) : st.period === '90d' ? U.addDays(t, -89) : null;
-    Promise.all([
-      Store.query('SupplierIssue/GetList', { Page: 1, PageSize: 500, SupplierId: st.supplier || null, IssueType: st.type || null, Severity: st.severity || null, SearchText: st.q || null, From: from }),
-      Store.query('SupplierIssue/GetSummary', { from: U.addDays(t, -29), to: t }),
-    ]).then(([x, y]) => {
-      if (!body.isConnected) return;
-      if (!x.ok) { body.innerHTML = `<div class="card panel muted">${esc(x.message || 'Không tải được sự cố')}</div>`; return; }
-      const d = x.data || {}, all = d.listItem || [], counts = d.statusCounts || {}, top = ((y.ok && (y.list && y.list.length ? y.list : Array.isArray(y.data) ? y.data : [])) || [])[0];
-      const rows = all.filter(i => { const s = (i.issue || {}).issueStatus; return st.status === 'open' ? s !== 'Closed' : st.status === 'all' ? true : s === st.status; });
-      const notClosed = ['Open', 'InProgress', 'Resolved'].reduce((a, k) => a + (counts[k] || 0), 0), new30 = all.filter(i => (i.issue || {}).reportedAt >= U.addDays(t, -29)).length;
-      body.innerHTML = `<div class="kpis">${UI.kpi('Chưa đóng', U.num(notClosed), '', 'alert', 'orange')}${UI.kpi('Quá hạn', U.num(d.overdueCount || 0), d.overdueCount ? '<span class="bad">xếp đầu danh sách</span>' : 'Không có', 'clock', 'red')}${UI.kpi('Mới trong 30 ngày', U.num(new30), '', 'plus', 'blue')}${UI.kpi('NCC nhiều sự cố nhất (30 ngày)', top ? U.num(top.total) : '–', top ? esc(top.supplierName || '') : 'Không có', 'truck', 'purple')}</div>
-        <div class="card panel mb"><div class="row-flex" style="flex-wrap:wrap;gap:8px">
-          ${[['open', 'Chưa đóng', notClosed], ...STATUS.map(s => [s[0], s[1], counts[s[0]] || 0]), ['all', 'Tất cả', Object.values(counts).reduce((a, b) => a + b, 0)]].map(([k, l, n]) => `<button class="chip ${st.status === k ? 'active' : ''}" data-st="${k}">${l} · ${U.num(n)}</button>`).join('')}</div>
-          <div class="row-flex mt" style="flex-wrap:wrap;gap:8px"><input class="input" type="search" id="siQ" placeholder="Tìm mô tả, loại" value="${esc(st.q)}" style="width:220px">
-            <select class="select" id="siSup" style="width:auto"><option value="">Mọi nhà cung cấp</option>${Store.rows('Supplier').map(s => `<option value="${s.Id}" ${st.supplier === s.Id ? 'selected' : ''}>${esc(Store.label('Supplier', s))}</option>`).join('')}</select>
-            <select class="select" id="siType" style="width:auto"><option value="">Mọi loại</option>${ref('SupplierIssueType').map(r => `<option value="${esc(r.code)}" ${st.type === r.code ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select>
-            <select class="select" id="siSev" style="width:auto"><option value="">Mọi mức độ</option>${SEV.map(s => `<option value="${s[0]}" ${st.severity === s[0] ? 'selected' : ''}>${s[1]}</option>`).join('')}</select>
-            ${[['all', 'Mọi thời gian'], ['30d', '30 ngày'], ['90d', '90 ngày']].map(([k, l]) => `<button class="chip ${st.period === k ? 'active' : ''}" data-pd="${k}">${l}</button>`).join('')}</div></div>
-        <div class="card panel">${rows.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Nhà cung cấp</th><th>Mô tả</th><th>Loại</th><th>Mức độ</th><th>Phiếu nhập / đơn mua</th><th>Hạn xử lý</th><th>Phụ trách</th><th>Trạng thái</th><th></th></tr></thead><tbody>${rows.map((i, n) => { const s = i.issue || {}; return `<tr data-i="${n}" style="cursor:pointer">
-            <td><b>${esc(i.supplierName || '')}</b></td><td title="${esc(s.description || '')}"><span style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:320px">${esc(s.description || '')}</span></td>
-            <td>${esc(i.issueTypeName || s.issueType || '')}</td><td>${sevTag(s.severity)}</td>
-            <td class="small">${i.goodsReceiptNumber ? `<a href="${APP.href('scm-gr-detail?id=' + s.goodsReceiptId)}">${esc(i.goodsReceiptNumber)}</a>` : ''}${i.purchaseOrderNumber ? `<br><a href="${APP.href('scm-po-detail?id=' + s.purchaseOrderId)}">${esc(i.purchaseOrderNumber)}</a>` : ''}</td>
-            <td>${U.date(s.dueAt)}${i.isOverdue ? ' ' + UI.tag('Quá hạn', 'red') : ''}</td><td class="small">${esc(i.ownerName || '')}</td><td>${stTag(s.issueStatus)}${i.resolutionTypeName ? `<br><span class="small muted">${esc(i.resolutionTypeName)}</span>` : ''}</td>
-            <td class="actions">${perm.edit !== false ? (i.allowedTransitions || []).map(to => `<button class="btn xs ${to === 'Resolved' ? 'orange' : ''}" data-to="${to}" data-n="${n}">${to === 'InProgress' && s.issueStatus === 'Resolved' ? 'Mở lại' : to === 'InProgress' ? 'Nhận xử lý' : to === 'Resolved' ? 'Đã xử lý' : 'Đóng'}</button>`).join(' ') : ''}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty">Không có sự cố nào khớp bộ lọc.</div>'}</div>`;
-      body.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { st.status = b.dataset.st; re(); });
-      body.querySelectorAll('[data-pd]').forEach(b => b.onclick = () => { st.period = b.dataset.pd; re(); });
-      let tq; body.querySelector('#siQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { st.q = e.target.value.trim(); re(); }, 400); };
-      body.querySelector('#siSup').onchange = e => { st.supplier = e.target.value; re(); };
-      body.querySelector('#siType').onchange = e => { st.type = e.target.value; re(); };
-      body.querySelector('#siSev').onchange = e => { st.severity = e.target.value; re(); };
-      body.querySelectorAll('[data-to]').forEach(b => b.onclick = e => { e.stopPropagation(); transit(rows[+b.dataset.n], b.dataset.to, re); });
-      body.querySelectorAll('tr[data-i]').forEach(tr => tr.onclick = e => { if (e.target.closest('a,button')) return; drawer(rows[+tr.dataset.i], re); });
+    const seq = ++drawSeq, re = () => draw(el, view), perm = Store.perm('qc-supplier-issue'), t = U.day(Store.ctx.date || new Date());
+    Store.query('SupplierIssue/GetList', { Page: 1, PageSize: 500 }).then(x => {
+      if (!body.isConnected || seq !== drawSeq) return;
+      if (!x.ok) { body.innerHTML = `<div class="muted">${esc(x.message || 'Không tải được sự cố')}</div>`; return; }
+      view.rows = ((x.data || {}).listItem || []).map(i => Object.assign({ Id: (i.issue || {}).id }, i));
+      if (view.tbl) { view.tbl.render(); return; }
+      const S = r => r.issue || {}, byId = id => view.rows.find(r => String(r.Id) === String(id));
+      const d30 = U.addDays(t, -29), d90 = U.addDays(t, -89), PD = { d30: '30 ngày qua', d90: '31 – 90 ngày', old: 'Trước 90 ngày' };
+      const supName = {}; view.rows.forEach(r => { if (S(r).supplierId) supName[S(r).supplierId] = r.supplierName || ''; });
+      const docs = r => `${r.goodsReceiptNumber ? `<a href="${APP.href('scm-gr-detail?id=' + S(r).goodsReceiptId)}">${esc(r.goodsReceiptNumber)}</a>` : ''}${r.purchaseOrderNumber ? `${r.goodsReceiptNumber ? '<br>' : ''}<a href="${APP.href('scm-po-detail?id=' + S(r).purchaseOrderId)}">${esc(r.purchaseOrderNumber)}</a>` : ''}`;
+      const btnLabel = (r, to) => (to === 'InProgress' && S(r).issueStatus === 'Resolved' ? 'Mở lại' : to === 'InProgress' ? 'Nhận xử lý' : to === 'Resolved' ? 'Đã xử lý' : 'Đóng');
+      view.tbl = UI.table(body, {
+        rows: () => view.rows, navKey: 'qc-supplier-issue',
+        list2: { item: 'sự cố', unit: 'sự cố', placeholder: 'Tìm mô tả, nhà cung cấp, số phiếu…', tabsEl: el.querySelector('[data-dltabs]'),
+          tabs: [{ k: 'all', label: 'Tất cả', pred: () => true }, { k: 'new', label: ST_VI('Open'), pred: r => S(r).issueStatus === 'Open' }, { k: 'doing', label: ST_VI('InProgress'), pred: r => S(r).issueStatus === 'InProgress' },
+            { k: 'late', label: 'Quá hạn', warn: true, pred: r => !!r.isOverdue && !DONE.includes(S(r).issueStatus) }],
+          filters: [{ k: 'st', label: 'Trạng thái', get: r => S(r).issueStatus, order: STATUS.map(x => x[0]), fmt: ST_VI },
+            { k: 'sup', label: 'Nhà cung cấp', get: r => S(r).supplierId || '__none', fmt: v => (v === '__none' ? 'Khác' : supName[v] || 'Khác') },
+            { k: 'type', label: 'Loại', get: r => r.issueTypeName || S(r).issueType || 'Khác' },
+            { k: 'sev', label: 'Mức độ', get: r => S(r).severity, order: SEV.map(x => x[0]), fmt: SEV_VI },
+            { k: 'pd', label: 'Thời gian báo', get: r => { const v = String(S(r).reportedAt || ''); return v >= d30 ? 'd30' : v >= d90 ? 'd90' : 'old'; }, order: ['d30', 'd90', 'old'], fmt: v => PD[v] }],
+          searchText: r => [r.supplierName, S(r).description, r.issueTypeName, r.goodsReceiptNumber, r.purchaseOrderNumber, r.ownerName, r.resolutionTypeName].join(' ') },
+        cols: [{ k: 'sup', label: 'Nhà cung cấp', text: r => r.supplierName || '', sortv: r => r.supplierName || '', render: r => `<b>${esc(r.supplierName || '')}</b>` },
+          { k: 'desc', label: 'Mô tả', text: r => descOf(S(r)), sortv: r => descOf(S(r)), render: r => `<div class="dl-one" style="max-width:200px" title="${esc(descOf(S(r)))}">${esc(descOf(S(r)))}</div>` },
+          { k: 'type', label: 'Loại', text: r => r.issueTypeName || '', sortv: r => r.issueTypeName || '', render: r => esc(r.issueTypeName || S(r).issueType || '') },
+          { k: 'sev', label: 'Mức độ', text: r => SEV_VI(S(r).severity), sortv: r => SEV.findIndex(x => x[0] === S(r).severity), render: r => sevTag(S(r).severity) },
+          { k: 'doc', label: 'Phiếu nhập / đơn mua', text: r => [r.goodsReceiptNumber, r.purchaseOrderNumber].join(' '), sortv: r => r.goodsReceiptNumber || r.purchaseOrderNumber || 'zz', render: r => `<span class="small">${docs(r) || '<span class="muted">–</span>'}</span>` },
+          { k: 'due', label: 'Hạn xử lý', text: () => '', sortv: r => S(r).dueAt || 'zz', render: r => U.date(S(r).dueAt) + (r.isOverdue ? ' ' + UI.tag('Quá hạn', 'red') : '') },
+          { k: 'owner', label: 'Phụ trách', text: r => r.ownerName || '', sortv: r => r.ownerName || 'zz', render: r => `<span class="small">${esc(r.ownerName || '')}</span>` },
+          { k: 'status', label: 'Trạng thái', text: r => ST_VI(S(r).issueStatus) + ' ' + (r.resolutionTypeName || ''), sortv: r => STATUS.findIndex(x => x[0] === S(r).issueStatus),
+            render: r => stTag(S(r).issueStatus) + (r.resolutionTypeName ? `<br><span class="small muted">${esc(r.resolutionTypeName)}</span>` : '') }],
+        actions: perm.edit !== false ? r => (r.allowedTransitions || []).map(to => `<button class="btn xs ${to === 'Resolved' ? 'orange' : ''}" data-to="${to}" data-id="${esc(r.Id)}">${btnLabel(r, to)}</button>`).join(' ') : null,
+        onRow: id => { const r = byId(id); if (r) drawer(r, re); },
+        after: tb => tb.querySelectorAll('[data-to]').forEach(b => b.onclick = e => { e.stopPropagation(); transit(byId(b.dataset.id), b.dataset.to, re); }),
+      });
+      if (st.supplier) view.tbl.setMulti('sup', [st.supplier]);
     });
   }
   function transit(i, to, done) {
@@ -93,7 +104,7 @@
       tabs: [
         { label: 'Chi tiết', html: `<div style="display:grid;grid-template-columns:140px 1fr;gap:6px 12px">${[['Loại', esc(i.issueTypeName || '')], ['Mức độ', sevTag(s.severity)], ['Báo lúc', U.dt ? U.dt(s.reportedAt) : U.date(s.reportedAt)], ['Hạn xử lý', U.date(s.dueAt) + (i.isOverdue ? ' ' + UI.tag('Quá hạn', 'red') : '')],
           ['Phụ trách', esc(i.ownerName || '–')], ['Phiếu nhập', i.goodsReceiptNumber ? `<a href="${APP.href('scm-gr-detail?id=' + s.goodsReceiptId)}">${esc(i.goodsReceiptNumber)}</a>` : '–'], ['Đơn mua', i.purchaseOrderNumber ? `<a href="${APP.href('scm-po-detail?id=' + s.purchaseOrderId)}">${esc(i.purchaseOrderNumber)}</a>` : '–'],
-          ['Mô tả', esc(s.description || '')], ['Hướng xử lý', esc(i.resolutionTypeName || '–')], ['Ghi chú xử lý', esc(i.resolutionNote || s.resolution || '–')], ['Đóng lúc', s.closedAt ? U.date(s.closedAt) : '–']]
+          ['Mô tả', esc(descOf(s))], ['Hướng xử lý', esc(i.resolutionTypeName || '–')], ['Ghi chú xử lý', esc(i.resolutionNote || s.resolution || '–')], ['Đóng lúc', s.closedAt ? U.date(s.closedAt) : '–']]
           .map(([k, v]) => `<div class="muted small">${k}</div><div>${v}</div>`).join('')}</div>` },
         { label: 'Lịch sử', html: pane => { UI.history('SupplierIssue', s.id, pane); return '<div class="small muted">Đang tải…</div>'; } },
       ],
