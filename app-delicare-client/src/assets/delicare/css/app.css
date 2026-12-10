@@ -716,6 +716,35 @@ figure.dc-chart.spark .dc-chart-box{margin-top:4px}
 .rc-sw{display:inline-block;width:12px;height:12px;border-radius:3px;background:#FDF0E6;border:1px solid #F2B98A;vertical-align:-2px}
 @media(max-width:767.98px){.rc-losses{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .rc-grid .rc-in{width:60px}.rc-grid td,.rc-grid th{padding-left:6px;padding-right:6px}.rc-grid td:nth-child(3){max-width:230px;white-space:normal}
+/* DSX-1 (D-176): Đối soát suất ăn – bảng điều khiển đối soát (mockup doi-soat-suat-an) */
+.page-heading .rc-ctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 auto 0 14px}
+.page-heading:has(.rc-ctl){flex-wrap:wrap;row-gap:10px}.page-heading:has(.rc-ctl) .heading-actions{margin-left:auto}
+.rc-seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff}.rc-seg button{border:0;background:#fff;padding:6px 11px;font-size:13px;min-height:34px}.rc-seg button.on{background:var(--primary,#91AF42);color:#fff;font-weight:600}
+.rc-per{display:inline-flex;align-items:center;gap:2px;background:#fff;border:1px solid var(--line);border-radius:8px}.rc-per button{border:0;background:none;padding:6px 10px;min-height:34px;font-size:15px}.rc-per b{font-size:13px;padding:0 4px;white-space:nowrap}
+.rc-ctl .select{max-width:240px;min-height:36px}
+.rc-r1,.rc-r2,.rc-r3{display:grid;gap:12px;margin-bottom:12px}.rc-r1{grid-template-columns:1.25fr 1fr}.rc-r2{grid-template-columns:1.55fr 1fr}.rc-r3{grid-template-columns:1fr 1fr}
+.rc-r1>.card,.rc-r2>.card,.rc-r3>.card{margin:0;min-width:0}
+.rc-desc{font-size:12px;color:var(--muted);font-weight:400;margin-left:6px}
+.rc-m4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:10px}
+.rc-m{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:0;border-left:1px solid #EEF1E9;background:none;padding:4px 12px;border-radius:6px;min-width:0}.rc-m:first-child{border-left:0;padding-left:0}.rc-m:hover{background:#FAFBF7}
+.rc-m .l,.rc-m .s{font-size:12px;color:var(--muted)}.rc-m b{font-size:20px;line-height:1.3;white-space:nowrap}.rc-m b.ok{color:#4F6B1F}.rc-m b.warn{color:#B45309}
+.rc-bar{display:flex;height:10px;border-radius:6px;overflow:hidden;margin-top:12px;background:#F1F3EE}.rc-bar i{display:block;height:100%}
+.rc-legend{display:flex;gap:6px 14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}.rc-legend span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:var(--c);vertical-align:-1px}
+.rc-jt{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rc-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.rc-st{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;border:1px solid #EEF1E9;border-radius:10px;padding:10px 12px;background:#fff;min-width:0}.rc-st:hover{border-color:#CFD8C2}
+.rc-st b{font-size:22px;line-height:1}.rc-st b.z{color:#A3AA99}.rc-st .t{font-size:12.5px;font-weight:600}.rc-st .d{font-size:11.5px;color:var(--muted)}
+.rc-st.w{background:#FFFAF2;border-color:#F3D9B5}.rc-st.w b{color:#B45309}
+.rc-losses{grid-template-columns:repeat(2,minmax(0,1fr))}
+button.rc-loss{background:#fff;text-align:left;align-items:flex-start}button.rc-loss:not(:disabled):hover,button.rc-loss.on{border-color:#E0A04A;background:#FFF8EE}button.rc-loss:disabled{opacity:1;cursor:default}.rc-loss.bad b{color:#C2620A}
+.rc-work{margin-bottom:72px}.rc-work .dl-tool .rc-hint{white-space:normal}
+.rc-grid .rc-chev{display:inline-block;width:16px}.rc-grid .rc-ind{padding-left:16px}.rc-grid .rc-ind2{padding-left:24px!important}
+.rc-grid .rc-sel.need{border-color:#E0A04A}
+.rc-grid tfoot td{font-weight:700;background:#FAFBF8;border-top:1px solid var(--line)}
+.rc-grid td.dl-ck,.rc-grid th.dl-ck{width:34px}
+.rc-foot{padding:4px 16px 14px}
+@media (max-width:1100px){.rc-r1,.rc-r2,.rc-r3{grid-template-columns:1fr}}
+@media (max-width:759.98px){.page-heading .rc-ctl{margin:0;width:100%}.rc-ctl .select{max-width:100%;flex:1 1 100%}.rc-m4{grid-template-columns:1fr 1fr;gap:8px}.rc-m{border-left:0;padding:0}.rc-steps{grid-template-columns:1fr}}
 /* UI-6.9 (D-87): Bảng kê thanh toán tháng */
 .bk-grid tr.bk-row{cursor:pointer}.bk-grid tr.bk-row.open td{background:#F7F9F4}
 .bk-grid tr.bk-det td{background:#FAFBF8}

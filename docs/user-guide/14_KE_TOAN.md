@@ -1,5 +1,5 @@
 ---
-screens: [acc-voucher, crm-billing, acc-amis-code, acc-amis-recon, acc-period]
+screens: [acc-voucher, crm-reconciliation, crm-billing, acc-amis-code, acc-amis-recon, acc-period]
 roles: []
 updated: 2026-11-28
 ---
@@ -21,6 +21,7 @@ Mỗi màn có thanh chuyển nhanh 5 mục ở đầu trang.
 | Menu › Mục | screen-id | Dùng để |
 |---|---|---|
 | Kế toán › Chứng từ kế toán | `acc-voucher` | Xem chứng từ tự lập theo tháng, xử lý lỗi, tải Excel mẫu AMIS, đánh dấu đã lập trên AMIS |
+| Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | Kiểm đơn chênh lệch (bắt buộc lý do lỗi Delicare), **Chốt N đơn – số tiền** trước khi lập bảng kê (DSX-1, D-176) |
 | Kế toán › Bảng kê thanh toán | `crm-billing` | Bảng kê tháng từng khách → khách xác nhận → phiếu bán tháng sẵn sàng. Đơn của **ngày ăn chưa tới** ghi riêng "Chưa tới ngày ăn: N đơn" – không tính là chờ đối soát, không chặn Sẵn sàng (FIX-E2E-1.3) |
 | Kế toán › Khớp mã AMIS | `acc-amis-code` | Nhận danh mục AMIS (Excel), ghép mã Delicare theo mã AMIS, xuất mã cần tạo trên AMIS |
 | Kế toán › Đối chiếu với AMIS | `acc-amis-recon` | So 8 chỉ tiêu Delicare ↔ AMIS của kỳ |
@@ -50,6 +51,9 @@ Mỗi màn có thanh chuyển nhanh 5 mục ở đầu trang.
 2. Dòng **Lỗi / Chờ nghiệp vụ gốc** có nút đi thẳng tới chỗ sửa (Ghép mã, Đối soát, Bảng kê, Phiếu nhận…).
 3. Tích chứng từ **Sẵn sàng** → **Tải file Excel mẫu AMIS** → nhập vào AMIS (Thêm bằng Excel) → quay lại tích → **Đánh dấu đã lập trên AMIS**.
 4. Nghiệp vụ gốc sửa / hủy sau khi gửi → dòng **Đã sửa – cần điều chỉnh**.
+
+### 4.2b Đối soát suất ăn – chốt trước bảng kê (DSX-1, D-176)
+Mở **Đối soát suất ăn**: màn vào thẳng tab **Có chênh lệch**. Kiểm từng đơn (khách nhận ≠ đặt hoặc có lỗi Delicare – lỗi > 0 bắt buộc chọn lý do) → chọn dòng → **Xác nhận N đơn**. Khối **Việc đối soát** có nút **Chốt N đơn – số tiền** (chốt mọi đơn đã xác nhận trong kỳ; ghi chú bắt buộc khi chênh lệch vượt ngưỡng). Khối **Doanh thu đối soát** cho biết đã chốt / chờ chốt / còn treo; bảng kê tháng chỉ lấy đơn **đã chốt** (số Đã chốt của tháng = tổng tiền suất ăn trên Bảng kê tháng cùng kỳ). Biểu đồ và 2 khối Điểm giao hụt / Lý do lỗi bấm được để lọc bảng. Chi tiết: `10_DIEM_PHAT.md` mục 4.2.
 
 ### 4.3 Bảng kê thanh toán (bước 4 – khách xác nhận)
 1. Khách có đơn đã đối soát hết → **Gửi khách xác nhận** (email: chưa được nâng cấp – gửi bảng kê qua kênh thường).
