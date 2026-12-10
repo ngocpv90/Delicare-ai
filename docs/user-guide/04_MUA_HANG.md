@@ -159,7 +159,7 @@ Danh sách: Số đề nghị, Ngày, Ngày cần, Người đề nghị, Số d
 ### 4.3 Đơn mua (PO) – `scm-po`
 **Gửi đơn cho NCC (KHM-1, D-166):** việc chọn NCC, gửi duyệt, gửi NCC và ghi NCC xác nhận làm ở **Kế hoạch mua › Gửi theo nhà cung cấp** (mục 4.1) – màn Đơn mua không còn khối "Chọn nhà cung cấp / Chờ gửi NCC" ở đầu màn. Nút **Gửi NCC** trên dòng đơn mua mở thẳng khối NCC của ngày giao đó (người không có quyền Kế hoạch mua → mở hộp tin soạn sẵn như cũ). Màn này dùng để **tra cứu**, xem chi tiết, nhận hàng, hủy đơn.
 
-Danh sách: Số PO, NCC, Đề nghị mua, Ngày đặt, Giao dự kiến, Giá trị, Trạng thái. Bấm dòng → **trang chi tiết đơn mua** (mục 4.6).
+**Danh sách (DMTC-4.5, 10/12/2026 – khuôn danh sách gọn):** tab **Tất cả · Chờ duyệt · Chờ nhận hàng** (Đã duyệt / Đã gửi NCC / Nhận một phần) **· Quá hẹn giao** (chờ nhận mà ngày giao dự kiến đã qua); nút lọc **Trạng thái · Nhà cung cấp · Ngày giao** (Trước hôm nay / Hôm nay / Ngày mai / Từ ngày kia) **· Loại đơn** (Đơn thường / Đơn bổ sung / Đơn gộp); ô tìm số PO, tên NCC. Khung **Lọc theo nguyên liệu** phía trên giữ như cũ (thêm cột SL nguyên liệu). Cột: Số PO (nhãn **Bổ sung cho …** / **Gộp**) · Nhà cung cấp · Ngày đặt · Giao dự kiến (nhãn đỏ **trễ n ngày** khi chưa nhận xong) · Giá trị · Trạng thái · Đề nghị mua (chỉ màn rộng). Bấm dòng → **trang chi tiết đơn mua** (mục 4.6) có **‹ n / N ›** đi qua các đơn trong danh sách đang lọc; **Danh sách** quay về đúng tab / lọc.
 
 | Nút trên dòng | Khi nào | Kết quả |
 |---|---|---|

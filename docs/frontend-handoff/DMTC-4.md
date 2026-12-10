@@ -31,3 +31,10 @@ Khuôn: `list2` của `APP.genericList` (mẫu Món ăn / Nguyên liệu `group-
   - Thẻ "Nghỉ việc nhưng còn mở → Khóa ngay" → nút đầu trang **Khóa ngay n tài khoản nghỉ việc** (danger, chỉ khi n > 0 và quyền Sửa) – `User/LockMany` như cũ.
   - Cột giữ; nút dòng **Thao tác ▾** (`ops`) giữ đủ mục D-123 / D-157 (không Sửa / Xóa). Thanh hàng loạt: Thêm nhóm quyền · Bỏ nhóm quyền · Khóa.
   - Trang `adm-user?tab=pending` giữ khung cũ (hàng tab Tài khoản | Chờ IT xử lý · n + thẻ yêu cầu). `adm-user-detail` thêm `nav: true` (‹ n / N ›, Danh sách về giữ lọc); Ctrl + bấm dòng vẫn mở tab mới.
+
+## 4.5 Đơn mua – `scm-po` (`modules/scm.js` + `detail-scm.js`, 10/12/2026)
+- Chế độ thật: `ingList` (genericList) bật `list2`, giữ khung "Lọc theo nguyên liệu" (MENU-4.7) qua `opt.top` – khi lọc thêm cột SL nguyên liệu như cũ. DEMO giữ cột cũ.
+- Tab **Tất cả · Chờ duyệt** (`UI.statusVi` PendingApproval) **· Chờ nhận hàng** (`PO_OPEN` = Approved / Sent / PartiallyReceived) **· Quá hẹn giao** (PO_OPEN + `ExpectedDeliveryDate` < hôm nay).
+- Lọc **Trạng thái · Nhà cung cấp · Ngày giao** (past / today / tmr / later / none) **· Loại đơn** (thường / bổ sung `[BO_SUNG:…]` / gộp "Gộp thêm" – chỉ khi có). Tìm: số PO, tên NCC. Mặc định sắp Giao dự kiến giảm dần.
+- Cột: Số PO + nhãn Bổ sung / Gộp (vẽ trong `render`, bỏ chèn DOM ở `poLive`) · NCC · Ngày đặt · Giao dự kiến + "trễ n ngày" · Giá trị · Trạng thái · Đề nghị mua (`minor`). Nút dòng `poLive` giữ nguyên (In · Gửi duyệt · Gửi NCC · Nhận hàng · Đóng · Hủy). Đầu trang: Xuất CSV · Xuất Excel · Tạo đơn mua.
+- `scm-po-detail` thêm `nav: true` (‹ n / N ›).
