@@ -294,7 +294,7 @@ namespace AppDelicare.Tests.Notifications
             var week = board.ListTask.Where(t => t.Kind is "WEEK_NEW" or "WEEK_UNSENT").ToList();
             week.Should().NotBeEmpty();
             week.Sum(t => int.Parse(t.Title.Split(' ').First(w => w.All(char.IsDigit)))).Should().Be(2);
-            week.Should().OnlyContain(t => t.Link == "#/crm-order-week?week=2026-12-21" && t.CanAct && t.Description!.Contains("Khách A") && t.DueAt != null);
+            week.Should().OnlyContain(t => t.Link!.StartsWith("#/crm-order-week?week=2026-12-21&tab=") && t.CanAct && t.Description!.Contains("Khách A") && t.DueAt != null);
             board.ListTask.Should().NotContain(t => t.Kind == "WEEK_NOT_CLOSED");
             var late = await AsOfficeAsync(Day.AddDays(2).AddHours(21));
             late.ListTask.Should().NotContain(t => t.Kind.StartsWith("WEEK_"), "qua mốc chốt tuần (20:00 thứ Sáu) → hệ thống đã tự xác nhận / báo, hết thẻ");
