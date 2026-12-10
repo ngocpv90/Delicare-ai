@@ -39,6 +39,8 @@ namespace AppDelicare.Model.Model
         public int EditPoints { get; set; }
         public int UnsentPoints { get; set; }
         public int NewPoints { get; set; }
+        /// <summary>DKT-2.2: các buổi có trong tuần (hợp đồng hiệu lực / dòng đơn) theo thứ tự SANG, TRUA, TOI, DEM – cho bộ lọc Buổi.</summary>
+        public List<string> ListMealType { get; set; } = [];
     }
 
     public class OrderWeekOverviewCustomerModel
@@ -85,6 +87,16 @@ namespace AppDelicare.Model.Model
         public decimal? PendingQuantity { get; set; }
         public DateTime? PendingDueAt { get; set; }
         public string? PendingRequestNo { get; set; }
+        /// <summary>DKT-2.2: số đơn + số gợi ý theo buổi (dòng đơn / dự báo theo MealType) – để lọc Buổi.</summary>
+        public List<OrderWeekMealQtyModel> ListMeal { get; set; } = [];
+    }
+
+    /// <summary>DKT-2.2: một buổi trong ô ngày – số đơn (null = chưa có đơn) và số gợi ý của buổi (null = không có).</summary>
+    public class OrderWeekMealQtyModel
+    {
+        public string MealType { get; set; } = "";
+        public decimal? Quantity { get; set; }
+        public decimal? Forecast { get; set; }
     }
 
     /// <summary>UI-6.6: xác nhận nhiều điểm một lần – đơn Nháp / Đã gửi của tuần (chưa quá giờ chốt) → Đã xác nhận.</summary>
