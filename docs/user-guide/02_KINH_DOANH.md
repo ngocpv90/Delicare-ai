@@ -159,20 +159,21 @@ Chỉ so những ngày **đơn đã chốt** (Đã khóa / Đang sản xuất / 
 
 Số gợi ý được dùng: (1) điền sẵn số gửi khách ở Đăng ký suất tuần; (2) kế hoạch mua cho ngày chưa có đơn (sau đơn đã chốt → đã xác nhận → đơn chờ khách xác nhận).
 
-### 4.5 Đơn hàng theo ngày – `crm-order` (UI-6.15, D-96 → DNG-1, D-170)
+### 4.5 Đơn hàng theo ngày – `crm-order` (UI-6.15, D-96 → DNG-1, D-170 → DNG-2, D-178)
 Màn để **theo dõi một ngày ăn, đổi số khi khách gọi và xử lý việc phát sinh** (Kinh doanh, bếp, điều phối, kế toán). Số cả tuần vẫn gợi ý / gửi khách ở **Đăng ký suất tuần** (4.5b) – hai màn ghi **cùng một đơn**, số luôn khớp. Tên cũ "Đơn đặt suất" – link cũ vẫn mở đúng màn.
 
-**Đầu màn (2 dòng)**
-- Dòng 1: **Hôm nay** / **Ngày mai** (mặc định) · ngày **‹ ›** · nhãn giờ chốt: *Tự chốt 20:00 · còn x giờ* (cam) → *Đã chốt 20:00 · sửa phải xin duyệt đến 23:59* (xanh dương) → *Đã quá thời gian thay đổi* (đỏ, từ 00:00 ngày ăn); *Quá giờ chốt – còn N đơn chưa chốt* (đỏ) khi đã qua 20:00 mà còn đơn chưa chốt (bấm **Chốt đơn theo ngày** hoặc xử lý đơn đó – FIX-E2E-1.1). Nút chính **Thêm đơn phát sinh**; **⋯**: *Mở Đăng ký suất tuần* (đúng tuần) · *Xuất Excel* (tệp CSV đúng bảng đang xem) · *Chốt đơn theo ngày* (chỉ người có quyền Sửa + quyền duyệt KD – job 20:00 vẫn là chính).
-- Dòng 2 (4 số): tổng **suất** · **điểm có đơn** x/y · **thành tiền** chưa VAT · **So tuần trước** ± % (đơn tuần cùng thứ tuần trước của các điểm đang hiện; cam khi lệch quá 30 %).
+**Đầu màn (DNG-2):** tên màn + **?** (giải thích quy tắc đổi số theo giờ) + nhãn giờ chốt: *Tự chốt 20:00 · còn x giờ* (cam) → *Đã chốt 20:00 · sửa phải xin duyệt đến 23:59* (xanh dương) → *Đã quá thời gian thay đổi* (xám, từ 00:00 ngày ăn); *Quá giờ chốt – còn N đơn chưa chốt* (đỏ) khi đã qua 20:00 mà còn đơn chưa chốt (bấm **Chốt đơn theo ngày** hoặc xử lý đơn đó – FIX-E2E-1.1). Bên phải: nút chính **+ Thêm đơn phát sinh** · *Mở Đăng ký suất tuần* (đúng tuần) · *Xuất Excel* (tệp CSV đúng bảng đang xem) · *Chốt đơn theo ngày* (chỉ người có quyền Sửa + quyền duyệt KD – job 20:00 vẫn là chính); quá 3 nút thì vào **⋯**.
 
-**Bộ lọc + bảng**
-- Bộ lọc có số đếm: **Tất cả · Cần xử lý · Đơn phát sinh · Đã hủy** + ô tìm khách / điểm giao / số đơn. "Cần xử lý" chỉ còn ở bộ lọc này.
+**Khung bảng**
+- **Mở màn luôn là ngày hôm nay**, tab Tất cả (không nhớ ngày lần trước). Thẻ việc / liên kết mở thẳng đúng ngày + tab (vd *Cần xử lý* ngày mai).
+- **Tab = việc**, có số đếm (cam khi còn việc): **Cần xử lý** · **Chờ duyệt** (sửa sau giờ chốt chờ Trưởng KD / COO) · **Đơn phát sinh** · **Đã hủy** · **Tất cả**.
+- **Thanh công cụ một hàng:** ô **tìm khách, điểm giao, số đơn** (gõ không dấu được) → **‹ 📅 ngày ›** (bấm nhãn ngày mở lịch chọn ngày bất kỳ; ‹ › lùi / tiến 1 ngày; nhãn ghi *hôm nay / ngày mai*) → **Khách hàng** (chọn nhiều) → **Tiến độ** (Chưa có đơn · Chưa xác nhận · Đã xác nhận · Đã chốt · Đang nấu · Đã giao · Đã đối soát) → bên phải **tổng suất ngày** (rê chuột: điểm có đơn x/y · thành tiền chưa VAT · so tuần trước ± %; màn hẹp dưới 1180 px ẩn tổng).
+- **Tích chọn đơn** (hoặc ô đầu bảng = chọn cả bảng) → thanh thao tác **Xác nhận n đơn chưa xác nhận** (một lần cho cả nhóm; đơn nào không xác nhận được hiện danh sách lý do) · **Xuất Excel dòng đã chọn** · **Bỏ chọn**.
 - Nhóm theo **khách** (bấm dòng khách để gập / mở; có tổng từng buổi); dòng con là **điểm giao**, gồm cả điểm **chưa có đơn**: hiện **số gợi ý tuần gần nhất** (chữ xám nghiêng) + trạng thái từ màn tuần – *Chưa gửi khách* / *Chờ khách – tự xác nhận 20:00 Thứ 6* / *Chưa có số*.
 - Cột **Sáng · Trưa · Tối · Đêm** (chỉ buổi có trong hợp đồng – rê chuột xem chia theo lựa chọn) · **Tổng** · **Tiến độ** 5 chấm Đã xác nhận → Đã chốt → Đang nấu → Đã giao → Đã đối soát (đơn chưa xác nhận để "—", đơn hủy gạch ngang) · **Cần chú ý** · nút cuối dòng.
-- Dưới tên điểm ghi nguồn: *Từ đăng ký suất tuần · DH-…* hoặc *Đơn phát sinh · DH-… · lý do*. Một điểm có đơn tuần + đơn phát sinh → mỗi đơn một dòng. Cuối bảng: **Tổng ngày**.
+- Dưới tên điểm ghi nguồn: *Từ đăng ký suất tuần · DH-…* hoặc *Đơn phát sinh · DH-… · lý do*. Một điểm có đơn tuần + đơn phát sinh → mỗi đơn một dòng. Cuối bảng: **Tổng ngày** (đang lọc / tìm: *Tổng n dòng đang lọc*).
 - **Cần chú ý** (hệ thống tự tính, cùng cách tính với thẻ việc ở Việc của tôi): *Chưa có số* (sau 18:00 thêm "đã nhắc"); *Chưa xác nhận* + nút **Xác nhận**; *Lệch số / Sửa sau chốt – chờ duyệt* + nút **Duyệt** (người có quyền duyệt KD; mở trang đơn, tab Duyệt); *Lệch ±N% so tuần trước*; *Hết hạn duyệt*; *Bot đã từ chối* (đỏ – khách nhắn bot sau giờ chốt, KD gọi lại khách); *Đơn phát sinh* (nhãn xanh, không tính vào cần xử lý). Sau giờ chốt điểm chưa có số ghi *Không có đơn (đã chốt)*.
-- **Bấm một dòng có đơn** → trang chi tiết đơn (dưới).
+- **Bấm một dòng có đơn** → trang chi tiết đơn (dưới): **Danh sách** về đúng ngày + tab; **‹ n / N ›** (hoặc phím ← →) sang đơn trước / sau trong danh sách đang lọc.
 
 **Đổi số / Nhập số ngay tại dòng (D-170 a)** – cùng ngăn với ô "Khách vừa gọi" ở Việc của tôi; hệ thống tự chọn đường theo giờ:
 | Lúc bấm | Ngăn hiện | Bấm |
