@@ -364,22 +364,26 @@
   APP.register('adm-reference', (el, f) => {
     if (!Store.isLive) return APP.gapScreen(el, f);
     el.innerHTML = APP.header(f, '', { noNote: true, sub: 'Các giá trị chọn sẵn dùng chung trên nhiều màn (loại suất, loại kho, kênh phản ánh…).' })
-      + `<div class="notice info">${I('key')}<div><b>Chỉ xem</b>Muốn thêm / sửa giá trị – liên hệ quản trị hệ thống (giá trị nằm trong cấu hình máy chủ).</div></div><div id="refBody"><div class="card panel empty">${I('clipboard')}<h2 class="mt">Đang tải…</h2></div></div>`;
+      + `<div class="notice info">${I('key')}<div><b>Chỉ xem</b>Muốn thêm / sửa giá trị – liên hệ quản trị hệ thống (giá trị nằm trong cấu hình máy chủ).</div></div><div class="card panel dl-card mt"><div id="refBody"><div class="muted small">Đang tải…</div></div></div>`;
     const body = el.querySelector('#refBody');
     // Bảng con đã ẩn khỏi menu (MENU-4) → ghi theo màn cha (nơi nhập).
     const screenOf = ent => { const s = Object.values(APP.FN).find(x => x.table && (x.table === ent || Store.controllerOf(x.table) === ent)); const up = s && (window.DC_PARENT_OF || {})[s.id]; return up ? APP.FN[up[0]] || s : s; };
     const usedIn = col => { const [ent, c] = col.split('.'); const s = screenOf(ent); return (s ? s.fn || s.name : ent) + ' › ' + U.colLabel(c); };
     const draw = () => {
-      if (!body.isConnected) return;
+      const body = el.querySelector('#refBody'); if (!body) return;   // DMTC-4.25: màn vẽ lại khi đang tải → luôn lấy khung hiện tại
       const x = rs.data; if (!x.ok) { body.innerHTML = `<div class="notice gap">${I('alert')}<div><b>Không tải được danh mục</b>${esc(x.message || '')}</div></div>`; return; }
       const lists = (Array.isArray(x.data) ? x.data : x.list) || [];
-      if (!rs.sel || !lists.some(l => l.name === rs.sel)) rs.sel = (lists[0] || {}).name;
-      const cur = lists.find(l => l.name === rs.sel) || { listItem: [], listColumn: [] };
-      body.innerHTML = `<div class="grid g2">
-        <div class="card panel"><div class="panel-title mb">${lists.length} danh mục</div>${lists.map(l => `<div class="titem ${l.name === rs.sel ? 'active' : ''}" data-ref="${esc(l.name)}" style="cursor:pointer"><div><b>${esc(l.title || l.name)}</b><div class="small muted">${(l.listColumn || []).length ? esc((l.listColumn || []).map(usedIn).join(' · ')) : 'Cấu hình hệ thống'}</div></div><span class="badge badge-sm badge-secondary">${(l.listItem || []).length}</span></div>`).join('')}</div>
-        <div class="card panel"><div class="panel-title">${esc(cur.title || cur.name || '')}</div><div class="panel-desc mb">${(cur.listColumn || []).length ? 'Đang dùng ở: ' + esc(cur.listColumn.map(usedIn).join(' · ')) : ''}</div>
-          <div class="table-wrap"><table class="table dc-table dt"><thead><tr><th class="num">#</th><th>Mã</th><th>Tên hiển thị</th></tr></thead><tbody>${(cur.listItem || []).map((v, i) => `<tr><td class="num">${i + 1}</td><td class="mono">${esc(v.code)}</td><td>${esc(v.label)}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">Chưa có giá trị</td></tr>'}</tbody></table></div></div></div>`;
-      body.querySelectorAll('[data-ref]').forEach(d => d.onclick = () => { rs.sel = d.dataset.ref; draw(); });
+      // DMTC-4.25 (D-174 h): khuôn danh sách gọn – 1 bảng mọi giá trị; lọc Danh mục (có số giá trị – thay cột danh sách bên trái); tìm mã / tên / danh mục; chỉ xem.
+      const rows = []; lists.forEach(l => (l.listItem || []).forEach((v, i) => rows.push({ Id: l.name + '|' + v.code, list: l.title || l.name, ord: i, code: v.code, label: v.label, used: (l.listColumn || []).length ? l.listColumn.map(usedIn).join(' · ') : 'Cấu hình hệ thống' })));
+      UI.table(body, {
+        rows: () => rows, navKey: 'adm-reference', sort: 'list', dir: 1,
+        list2: { item: 'giá trị', unit: 'giá trị', placeholder: 'Tìm mã, tên hiển thị, danh mục…',
+          filters: [{ k: 'list', label: 'Danh mục', get: r => r.list }], searchText: r => [r.list, r.code, r.label, r.used].join(' ') },
+        cols: [{ k: 'list', label: 'Danh mục', text: r => r.list, sortv: r => r.list + '|' + String(r.ord).padStart(4, '0'), render: r => `<b>${esc(r.list)}</b>` },
+          { k: 'code', label: 'Mã', text: r => r.code || '', sortv: r => r.code || '', render: r => `<span class="dl-code">${esc(r.code || '')}</span>` },
+          { k: 'label', label: 'Tên hiển thị', text: r => r.label || '', sortv: r => r.label || '', render: r => esc(r.label || '') },
+          { k: 'used', label: 'Đang dùng ở', text: r => r.used, sortv: r => r.used, render: r => `<div class="small muted dl-one" title="${esc(r.used)}">${esc(r.used)}</div>` }],
+      });
     };
     if (rs.data) return draw();
     if (rs.busy) return; rs.busy = true;

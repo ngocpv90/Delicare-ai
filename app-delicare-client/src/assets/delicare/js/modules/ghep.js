@@ -547,12 +547,33 @@
   APP.FN['adm-job'] = { extra: true, ph: 'P0', grp: 'Quản trị hệ thống', fn: 'Job tự động', id: 'adm-job', name: 'Job tự động', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
   APP.register('adm-job', (el, f) => {
     if (!Store.isLive) return onlyLive(el, f);
-    el.innerHTML = APP.header(f, '', { noNote: true, sub: 'Các job chạy theo giờ (khóa đơn, tính nhu cầu nguyên liệu, làm mới KPI…) và các nhắc việc chạy trong vòng kiểm bot (mỗi phút). Chạy tay job khi cần – chỉ quản trị.' }) + `<div class="card panel"><div id="jobList">${LOADING}</div></div>`;
-    const load = () => {
-      const o = el.querySelector('#jobList');
-      o._bind = () => o.querySelectorAll('[data-job]').forEach(b => b.onclick = () => UI.confirm(`Chạy ngay job <b>${esc(b.dataset.name)}</b>?`, () => Store.act('Job/Run', { form: { jobCode: b.dataset.job } }).then(r => { if (!r.ok || r.demo) return; UI.toast(okMsg(r, 'Đã chạy job'), 'ok'); if (r.data && typeof r.data === 'object') resultModal('Kết quả chạy job ' + b.dataset.name, r.data); load(); }), { ok: 'Chạy ngay' }));
-      fill(el, 'jobList', 'Job/GetAll', null, x => (x.list.length ? `<div class="table-wrap"><table class="table dc-table dt"><thead><tr><th>Job</th><th>Giờ chạy</th><th>Lần kế tiếp</th><th>Lần gần nhất</th><th>Kết quả</th><th></th></tr></thead><tbody>${x.list.map(j => { const l = j.lastRun || {}; return `<tr><td><b>${esc(j.jobName || j.jobCode)}</b><span class="sub" style="white-space:normal;max-width:420px">${esc(j.description || '')}</span></td><td>${esc(j.at || '')}${j.runsInBot ? ' <span class="tag blue">chạy trong bot</span>' : ''}${j.enabled === false ? ' <span class="tag">Tắt</span>' : ''}</td><td>${esc(dtx(j.nextRunAt))}</td><td>${esc(dtx(l.startedAt))}</td><td>${l.runStatus ? `<span class="badge ${/Succeeded|Success/i.test(l.runStatus) ? 'green' : /Fail/i.test(l.runStatus) ? 'red' : 'orange'}">${esc(l.runStatus)}</span>` : ''}<span class="sub" style="white-space:normal;max-width:320px">${esc(l.message || '')}</span></td><td class="actions">${j.runsInBot ? '' : `<button class="btn xs primary" data-job="${esc(j.jobCode)}" data-name="${esc(j.jobName || j.jobCode)}">Chạy ngay</button>`}</td></tr>`; }).join('')}</tbody></table></div>` : ''), 'Chưa có job nào được khai báo');
-    };
+    // DMTC-4.24 (D-174 h): khuôn danh sách gọn – tab Tất cả · Đang hoạt động · Ngừng hoạt động (cờ bật / tắt job); lọc Cách chạy · Kết quả gần nhất; Kết quả tiếng Việt;
+    // giữ Chạy ngay (+ hộp kết quả). Không có trang chi tiết.
+    el.innerHTML = APP.header(f, '', { noNote: true, sub: 'Các job chạy theo giờ (khóa đơn, tính nhu cầu nguyên liệu, làm mới KPI…) và các nhắc việc chạy trong vòng kiểm bot (mỗi phút). Chạy tay job khi cần – chỉ quản trị.' }) + '<div class="tabs dl-tabs" role="tablist" data-dltabs></div><div class="card panel dl-card"><div id="jobList">' + LOADING + '</div></div>';
+    const box = el.querySelector('#jobList'), view = { rows: [], tbl: null };
+    const runVi = v => (v ? UI.STATUS_VI[v] || v : ''), runTone = v => (/Succeeded|Success/i.test(v) ? 'green' : /Fail/i.test(v) ? 'red' : 'orange'), on = j => j.enabled !== false;
+    const load = () => Store.query('Job/GetAll').then(x => {
+      if (!box.isConnected) return;
+      if (!x.ok) { box.innerHTML = `<div class="muted small">${esc(failText(x))}</div>`; return; }
+      view.rows = (x.list || []).map(j => Object.assign({ Id: j.jobCode, _l: j.lastRun || {} }, j));
+      if (view.tbl) { view.tbl.render(); return; }
+      view.tbl = UI.table(box, {
+        rows: () => view.rows, navKey: 'adm-job',
+        list2: { item: 'job', unit: 'job', placeholder: 'Tìm tên job, mô tả, kết quả…', tabsEl: el.querySelector('[data-dltabs]'),
+          tabs: [{ k: 'all', label: 'Tất cả', pred: () => true }, { k: 'on', label: UI.STATUS_VI.Active, pred: on }, { k: 'off', label: UI.STATUS_VI.Inactive, pred: j => !on(j) }],
+          filters: [{ k: 'how', label: 'Cách chạy', get: j => (j.runsInBot ? 'Chạy trong bot' : 'Theo giờ'), order: ['Theo giờ', 'Chạy trong bot'] },
+            { k: 'res', label: 'Kết quả gần nhất', get: j => j._l.runStatus || '__none', fmt: v => (v === '__none' ? 'Chưa chạy' : runVi(v)) }],
+          searchText: j => [j.jobName, j.jobCode, j.description, runVi(j._l.runStatus), j._l.message].join(' ') },
+        cols: [{ k: 'name', label: 'Job', text: j => j.jobName || j.jobCode, sortv: j => j.jobName || j.jobCode, render: j => `<b>${esc(j.jobName || j.jobCode)}</b><span class="sub" style="white-space:normal;max-width:420px">${esc(j.description || '')}</span>` },
+          { k: 'at', label: 'Giờ chạy', text: j => j.at || '', sortv: j => j.at || '', render: j => `${esc(j.at || '')}${j.runsInBot ? ' <span class="tag blue">chạy trong bot</span>' : ''}${on(j) ? '' : ' <span class="tag">Tắt</span>'}` },
+          { k: 'next', label: 'Lần kế tiếp', text: j => dtx(j.nextRunAt), sortv: j => j.nextRunAt || 'zz', render: j => esc(dtx(j.nextRunAt)) },
+          { k: 'last', label: 'Lần gần nhất', text: j => dtx(j._l.startedAt), sortv: j => j._l.startedAt || '', render: j => esc(dtx(j._l.startedAt)) },
+          { k: 'res', label: 'Kết quả', text: j => runVi(j._l.runStatus) + ' ' + (j._l.message || ''), sortv: j => runVi(j._l.runStatus),
+            render: j => `${j._l.runStatus ? `<span class="badge ${runTone(j._l.runStatus)}">${esc(runVi(j._l.runStatus))}</span>` : ''}<span class="sub" style="white-space:normal;max-width:320px">${esc(j._l.message || '')}</span>` }],
+        actions: j => (j.runsInBot ? '' : `<button class="btn xs primary" data-job="${esc(j.jobCode)}" data-name="${esc(j.jobName || j.jobCode)}">Chạy ngay</button>`),
+        after: tb => tb.querySelectorAll('[data-job]').forEach(b => b.onclick = () => UI.confirm(`Chạy ngay job <b>${esc(b.dataset.name)}</b>?`, () => Store.act('Job/Run', { form: { jobCode: b.dataset.job } }).then(r => { if (!r.ok || r.demo) return; UI.toast(okMsg(r, 'Đã chạy job'), 'ok'); if (r.data && typeof r.data === 'object') resultModal('Kết quả chạy job ' + b.dataset.name, r.data); load(); }), { ok: 'Chạy ngay' })),
+      });
+    });
     load();
   });
 

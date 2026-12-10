@@ -303,7 +303,30 @@
     return cards.slice(0, 4).join('');
   };
   const CLOSED_ST = new Set(['Terminated', 'Expired', 'Cancelled', 'Canceled', 'Closed', 'Received', 'FullyReceived', 'Completed', 'Rejected', 'Superseded', 'Obsolete', 'Delivered']); // FIX-E2E-1.8: 'Resolved' (Đã xử lý) chưa Đóng – vẫn hiện ở Còn hiệu lực
+  // DMTC-4.11–4.25 (D-174 h, Đợt 3 – danh mục nhỏ): khuôn danh sách gọn tự động cho màn danh mục (chế độ thật) – tab Tất cả · Đang hoạt động · Ngừng hoạt động
+  // (ROADMAP ghi "Đang dùng / Ngừng dùng" – dùng đúng từ điển trạng thái D-88 c cho khớp cột Trạng thái) chỉ khi bảng có cột trạng thái (Status… / IsActive);
+  // lọc Trạng thái + cột tham chiếu (tên) + cột loại trong danh mục dùng chung – chỉ cột có ≥ 2 giá trị; tìm theo mọi cột hiện.
+  APP.CAT_L2 = new Set(['log-packaging-type', 'scm-uom', 'scm-warehouse', 'scm-zone', 'scm-location', 'prod-line', 'prod-workstation', 'adm-position', 'hr-shift', 'log-vehicle', 'adm-admin-unit', 'kpi-definition', 'adm-document', 'int-channel', 'int-bot', 'int-identity', 'adm-job', 'adm-reference']);
+  const viOr = (t, k, v) => { const x = UI.statusVi(t, k, v); return x && !/^\(chưa dịch/.test(x) ? x : v; };   // mã ngoài danh mục → hiện như cột (không "(chưa dịch…)")
+  APP.catL2 = (t, cols, item, rows) => {
+    const meta = Store.colmeta[t] || {}, sc = Store.statusCol(t) || (meta.IsActive ? 'IsActive' : null);
+    const on = v => v === 'Active' || v === true || v === 1 || v === '1' || v === 'true';
+    const L2 = { item: item || 'bản ghi', unit: 'dòng', placeholder: 'Tìm…', filters: [] };
+    if (sc) {
+      L2.tabs = [{ k: 'all', label: 'Tất cả', pred: () => true }, { k: 'on', label: UI.STATUS_VI.Active || 'Đang hoạt động', pred: r => on(r[sc]) }, { k: 'off', label: UI.STATUS_VI.Inactive || 'Ngừng hoạt động', pred: r => !on(r[sc]) }];
+      L2.filters.push({ k: 'st', label: 'Trạng thái', get: r => String(r[sc] ?? ''), fmt: v => (sc === 'IsActive' ? (on(v) ? L2.tabs[1].label : L2.tabs[2].label) : UI.statusVi(t, sc, v) || v || '(trống)') });
+    }
+    // Cột loại: thuộc danh mục dùng chung, hoặc tên …Type / …Kind có 2 – 12 giá trị – không phụ thuộc danh mục đã tải hay chưa (nhãn tính lúc vẽ).
+    const nv = k => (rows ? new Set(rows.map(r => r[k] ?? '')).size : 2);
+    cols.filter(c => c.k !== sc && nv(c.k) > 1 && (Store.target(t, c.k) || ((Store.isRefCol(t, c.k) || /(Type|Kind)$/.test(c.k)) && nv(c.k) <= 12))).slice(0, 3).forEach(c => {
+      const dst = Store.target(t, c.k);
+      L2.filters.push({ k: 'f_' + c.k, label: c.label, get: r => (r[c.k] == null || r[c.k] === '' ? '__none' : String(r[c.k])), fmt: v => (v === '__none' ? 'Chưa chọn' : dst ? Store.label(dst, v) || 'Khác' : viOr(t, c.k, v)) });
+    });
+    return L2;
+  };
   APP.genericList = (el, f, opt = {}) => {
+    const autoCat = !opt.list2 && Store.isLive && APP.CAT_L2.has(f.id) && f.table;
+    if (autoCat) opt = Object.assign({}, opt, { list2: APP.catL2(f.table, opt.cols || APP.pickCols(f.table), opt.item || String(f.name || '').toLowerCase(), (opt.rows || (() => Store.rows(f.table)))()) });
     const t = f.table, perm = Store.perm(f.id), sc = Store.statusCol(t);
     const rowsFn = opt.rows || (() => Store.rows(t));
     const cols = opt.cols || APP.pickCols(t);
@@ -337,6 +360,8 @@
         if (ref.extra) tb.querySelectorAll('tr[data-row]').forEach(ref.extra);
       }
     });
+    // DMTC-4.11–4.25: danh mục dùng chung (tên loại kho, loại xe…) về sau lúc vẽ → chỉ vẽ lại bảng (giữ tab / lọc / trang) cho cột + lọc loại có nhãn tiếng Việt.
+    if (autoCat && Store.loadRefLists) Store.loadRefLists().then(() => { if (el.isConnected && tbl && tbl.render) tbl.render(); });
     // UI-1.2: màn tự nạp số liệu dải thẻ từ máy chủ (vd. Customer/GetSummary).
     if (opt.afterKpis) opt.afterKpis(el.querySelector('[data-kpis]'));
     el.querySelectorAll('[data-st]').forEach(c => c.onclick = () => { el.querySelectorAll('[data-st]').forEach(x => x.classList.toggle('active', x === c)); tbl.setFilter(sc, c.dataset.st); });

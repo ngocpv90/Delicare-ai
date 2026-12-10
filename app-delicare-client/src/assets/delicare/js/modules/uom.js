@@ -5,7 +5,6 @@
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
   const PACKS = ['thùng', 'bao', 'khay', 'hộp', 'chai', 'can', 'túi', 'kiện', 'bình', 'lốc'];
-  const us = { kind: '' };
   const can = a => { const p = Store.perm('scm-uom'); return p.access !== false && p[a] !== false; };
   const fmt = n => U.num(n, 4);
   // Hộp đơn vị đóng gói (dùng ở màn Đơn vị tính và ngay trong form nguyên liệu / giá NCC / đề nghị mua).
@@ -88,7 +87,7 @@
     if (!Store.isLive) return base0 ? base0(el, f, p) : APP.genericList(el, f);
     el.innerHTML = APP.header(f, `<button class="btn" id="umTry" data-help="uom-try">${I('calc')} Thử quy đổi</button>${can('add') ? `<button class="btn" id="umBase">${I('plus')} Đơn vị gốc</button><button class="btn primary" id="umPack">${I('plus')} Đơn vị đóng gói</button>` : ''}`, { noNote: true }) + `
       <div class="notice info mb">${I('help')}<div>Đơn vị gốc (kg, g, lít, quả…) và đơn vị đóng gói có kích cỡ (thùng 10 kg, bao 25 kg…). Quy đổi lưu cùng đơn vị – không còn mục menu "Quy đổi đơn vị" riêng. Đơn vị đã dùng thì không đổi kích cỡ.</div></div>
-      <div id="umKpi"></div><div class="card panel"><div class="row-flex mb" id="umChips"></div><div id="umBody" data-help="uom-list"><div class="muted small">Đang tải…</div></div></div>`;
+      <div class="tabs dl-tabs" role="tablist" data-dltabs></div><div class="card panel dl-card"><div id="umBody" data-help="uom-list"><div class="muted small">Đang tải…</div></div></div>`;
     const g = s => el.querySelector(s);
     if (g('#umBase')) g('#umBase').onclick = () => baseForm(null);
     g('#umTry').onclick = () => tryConvert();
@@ -98,18 +97,27 @@
       if (!x.ok) { g('#umBody').innerHTML = `<div class="notice warn">${I('alert')}<div>${esc(x.message || 'Không tải được')}</div></div>`; return; }
       const all = x.list || [];
       const used = u => u.ingredientCount + u.supplierPriceCount + u.recipeLineCount + u.documentLineCount;
-      g('#umKpi').innerHTML = UI.kpis([UI.kpi('Đơn vị gốc', U.num(all.filter(u => u.kind !== 'PACK').length), '', 'layers', 'green'), UI.kpi('Đơn vị đóng gói', U.num(all.filter(u => u.kind === 'PACK').length), 'có kích cỡ', 'package', 'blue'),
-        UI.kpi('Chưa dùng', U.num(all.filter(u => !used(u)).length), '', 'clipboard', 'gray')]);
-      const draw = () => {
-        g('#umChips').innerHTML = [['', 'Tất cả'], ['BASE', 'Gốc'], ['PACK', 'Đóng gói']].map(([k, l]) => `<button class="chip ${us.kind === k ? 'active' : ''}" data-uk="${k}">${l} · ${U.num(all.filter(u => !k || (k === 'PACK' ? u.kind === 'PACK' : u.kind !== 'PACK')).length)}</button>`).join('');
-        el.querySelectorAll('[data-uk]').forEach(b => b.onclick = () => { us.kind = b.dataset.uk; draw(); });
-        const rows = all.filter(u => !us.kind || (us.kind === 'PACK' ? u.kind === 'PACK' : u.kind !== 'PACK'));
-        g('#umBody').innerHTML = `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Mã</th><th>Đơn vị</th><th>Loại</th><th class="num">= bao nhiêu đơn vị gốc</th><th>Đang dùng ở</th><th>Trạng thái</th></tr></thead><tbody>${rows.map(u => {
-          const where = [u.ingredientCount && u.ingredientCount + ' nguyên liệu', u.supplierPriceCount && u.supplierPriceCount + ' giá NCC', u.recipeLineCount && u.recipeLineCount + ' dòng công thức', u.documentLineCount && u.documentLineCount + ' dòng chứng từ'].filter(Boolean).join(' · ');
-          return `<tr class="click" data-u="${esc(u.id)}"><td>${esc(u.code || '')}</td><td><b>${esc(u.name || '')}</b>${u.locked ? ' ' + UI.tag('chuẩn', 'gray') : ''}</td><td>${u.kind === 'PACK' ? UI.tag('Đóng gói', 'blue') : UI.tag('Gốc', 'green')}</td><td class="num">${u.factor ? fmt(u.factor) + ' ' + esc(u.toUnitCode || '') : '–'}</td><td class="small">${where || '<span class="muted">Chưa dùng</span>'}</td><td>${u.status === 'Inactive' ? UI.tag('Ngừng dùng', 'gray') : UI.tag('Đang dùng', 'green')}</td></tr>`;
-        }).join('') || '<tr><td colspan="6" class="muted">Không có đơn vị</td></tr>'}</tbody></table></div>`;
-        el.querySelectorAll('[data-u]').forEach(tr => tr.onclick = () => { if (!can('edit')) return; const u = all.find(z => z.id === tr.dataset.u); if (u.kind === 'PACK') APP.packUnitForm({ row: u, onSave: () => APP.refresh() }); else baseForm(u); });
-      };
+      // DMTC-4.12 (D-174 h): khuôn danh sách gọn – 3 thẻ + chip loại → tab Tất cả · Đang hoạt động · Ngừng hoạt động; lọc Loại (Gốc / Đóng gói) · Sử dụng (Đã dùng / Chưa dùng)
+      // · Quy đổi về; giữ Thử quy đổi, Đơn vị gốc, Đơn vị đóng gói, bấm dòng sửa (quy đổi D-103 trong form).
+      const rows = all.map(u => Object.assign({ Id: u.id }, u)), on = u => u.status !== 'Inactive', kindVi = u => (u.kind === 'PACK' ? 'Đóng gói' : 'Gốc');
+      const whereOf = u => [u.ingredientCount && u.ingredientCount + ' nguyên liệu', u.supplierPriceCount && u.supplierPriceCount + ' giá NCC', u.recipeLineCount && u.recipeLineCount + ' dòng công thức', u.documentLineCount && u.documentLineCount + ' dòng chứng từ'].filter(Boolean).join(' · ');
+      const draw = () => UI.table(g('#umBody'), {
+        rows: () => rows, navKey: 'scm-uom',
+        list2: { item: 'đơn vị', unit: 'đơn vị', placeholder: 'Tìm mã, tên đơn vị…', tabsEl: g('[data-dltabs]'),
+          tabs: [{ k: 'all', label: 'Tất cả', pred: () => true }, { k: 'on', label: UI.STATUS_VI.Active, pred: on }, { k: 'off', label: UI.STATUS_VI.Inactive, pred: u => !on(u) }],
+          filters: [{ k: 'st', label: 'Trạng thái', get: u => (on(u) ? 'Active' : 'Inactive'), order: ['Active', 'Inactive'], fmt: v => UI.STATUS_VI[v] },
+            { k: 'kind', label: 'Loại', get: kindVi, order: ['Gốc', 'Đóng gói'] },
+            { k: 'use', label: 'Sử dụng', get: u => (used(u) ? 'Đã dùng' : 'Chưa dùng'), order: ['Đã dùng', 'Chưa dùng'] },
+            { k: 'to', label: 'Quy đổi về', get: u => u.toUnitCode || '__none', fmt: v => (v === '__none' ? 'Không quy đổi' : v) }],
+          searchText: u => [u.code, u.name, u.toUnitCode].join(' ') },
+        cols: [{ k: 'code', label: 'Mã', render: u => `<span class="dl-code">${esc(u.code || '')}</span>` },
+          { k: 'name', label: 'Đơn vị', text: u => u.name || '', sortv: u => u.name || '', render: u => `<b>${esc(u.name || '')}</b>${u.locked ? ' ' + UI.tag('chuẩn', 'gray') : ''}` },
+          { k: 'kind', label: 'Loại', text: kindVi, sortv: kindVi, render: u => (u.kind === 'PACK' ? UI.tag('Đóng gói', 'blue') : UI.tag('Gốc', 'green')) },
+          { k: 'factor', label: '= bao nhiêu đơn vị gốc', num: true, text: () => '', sortv: u => +u.factor || 0, render: u => (u.factor ? fmt(u.factor) + ' ' + esc(u.toUnitCode || '') : '–') },
+          { k: 'where', label: 'Đang dùng ở', text: whereOf, sortv: used, render: u => `<span class="small">${whereOf(u) || '<span class="muted">Chưa dùng</span>'}</span>` },
+          { k: 'status', label: 'Trạng thái', text: u => UI.STATUS_VI[on(u) ? 'Active' : 'Inactive'], sortv: u => (on(u) ? 0 : 1), render: u => (on(u) ? UI.tag(UI.STATUS_VI.Active, 'green') : UI.tag(UI.STATUS_VI.Inactive, 'gray')) }],
+        onRow: can('edit') ? id => { const u = all.find(z => z.id === id); if (!u) return; if (u.kind === 'PACK') APP.packUnitForm({ row: u, onSave: () => APP.refresh() }); else baseForm(u); } : null,
+      });
       draw();
     });
   });

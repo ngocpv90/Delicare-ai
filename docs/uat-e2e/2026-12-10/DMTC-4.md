@@ -174,3 +174,27 @@ Vai trò: `uat.qa` (QA – xử lý), `uat.ops-scm` (Mua hàng – xem). SQL DB 
 | 8 | Mở từ hồ sơ NCC (`?supplier=`) | Lọc sẵn NCC | 4 / 14 sự cố | Đạt |
 
 responsive-audit `qc-supplier-issue` × mọi vai trò × 390 / 820 / 1180: **48 lượt, 24 lượt còn 1 lỗi «628.7»** (mô tả máy chủ tự ghi – có sẵn ở bản cũ, GAP-DMTC-4.10).
+
+## 4.11 – 4.25 Đợt 3 – 15 danh mục · 15 / 15 màn đạt (còn 2 lỗi có sẵn)
+
+Vai trò: `uat.fin-it` (cả 15 màn), `uat.ops-scm-head`, `uat.fin-hr`, `uat.ops-log`, `uat.ops-plan` (nút sửa).
+
+| # | Màn | Tab (khớp DB dev) | Lọc | Nút giữ | Kết quả |
+|---|---|---|---|---|---|
+| 4.11 | Loại hộp / khay | 3 · 3 · 0 · Chưa đặt phí 2 | Trạng thái · Phí thất thoát | Thêm loại · Sửa · Ngừng dùng | Đạt |
+| 4.12 | Đơn vị tính | 60 · 60 · 0 | Trạng thái · Loại · Sử dụng · Quy đổi về | Thử quy đổi · Đơn vị gốc · Đơn vị đóng gói · bấm dòng sửa | Đạt |
+| 4.13 | Kho & vị trí | 41 · 41 · 0 (tab Kho / Khu / Vị trí giữ) | Trạng thái · Loại kho | Tạo mới · Sơ đồ · Sửa · Xóa | Đạt (lỗi JS 390 có sẵn trên `main`) |
+| 4.14 | Dây chuyền & bàn nấu | Dây chuyền 41 · 41 · 0; Bàn nấu 6 · 6 · 0 | Trạng thái · Nhóm món | Thêm dây chuyền · Sửa · Gán nhanh · QR chấm công | Đạt (390 lần đầu tràn 405 px → sửa) |
+| 4.15 | Chức vụ | 53 · 53 · 0 | Trạng thái | Tạo mới · Sửa · Xóa · nhóm gợi ý | Đạt |
+| 4.16 | Ca làm việc | 5 · 5 · 0 | Trạng thái | Tạo mới · Sửa · Xóa | Đạt |
+| 4.17 | Xe giao hàng | 47 · 47 · 0 | Trạng thái · Tài xế mặc định · Loại xe | Tạo mới · Sửa · Xóa | Đạt |
+| 4.18 | Địa giới hành chính | không tab | Cấp hành chính (lần đầu hiện mã → sửa nhãn) · Vùng | Xuất CSV · Tạo mới | Đạt |
+| 4.19 | Danh mục chỉ số | 104 · 11 · 93 | Trạng thái | Xuất CSV · Tạo mới | Đạt |
+| 4.20 | Kho tài liệu | không tab | (không cột ≥ 2 giá trị) | Tải tệp lên · Xuất CSV | Đạt |
+| 4.21 | Kênh nhắn tin | 5 · 3 · 2 | Trạng thái | Xuất CSV · Tạo mới | Đạt (ghi chú seed ở chi tiết – có sẵn) |
+| 4.22 | Bot | 17 · 15 · 2 | Trạng thái · Kênh nhắn tin | Xuất CSV · Tạo mới | Đạt (ghi chú seed ở chi tiết – có sẵn) |
+| 4.23 | Liên kết tài khoản chat | 51 · 17 · 34 | Trạng thái · Tài khoản · Nhân viên · Kênh | Liên kết tay · Xuất CSV | Đạt |
+| 4.24 | Job tự động | 69 · 69 · 0 | Cách chạy · Kết quả gần nhất (tiếng Việt) | Chạy ngay | Đạt |
+| 4.25 | Danh mục dùng chung | không tab · 133 giá trị | Danh mục | chỉ xem | Đạt (lần đầu treo "Đang tải…" → sửa) |
+
+responsive-audit 15 màn × mọi vai trò × 390 / 820 / 1180: 297 lượt – sau sửa còn 7 lượt lỗi có sẵn (Kho 390 lỗi JS; chữ "seed" trong ghi chú Kênh / Bot ở ngăn chi tiết); Dây chuyền + Loại hộp chạy lại 60 lượt 0 lỗi.

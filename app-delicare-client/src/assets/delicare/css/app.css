@@ -2100,6 +2100,8 @@ textarea.vc-int{font-style:italic;color:#5E6853}
 /* ô nhiều phần (nhãn + tên đăng nhập + nút) – xuống dòng trong ô, không đẩy thẻ / bảng tràn */
 .dl-multi{min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
 .dl-multi .btn{white-space:normal;text-align:left}
+.dl-multi .tag,.dl-card .dt tbody td .dl-multi .tag{white-space:normal;max-width:100%;overflow-wrap:anywhere}  /* DMTC-4.14: nhãn dài (nhóm món) xuống dòng trong ô – không làm tràn trang điện thoại */
+.dl-card table.dt-card tr>td>div{flex:1 1 auto;min-width:0;overflow-wrap:anywhere}  /* DMTC-4.14: dạng thẻ (điện thoại) – nội dung bọc div co theo ô, mã dài liền xuống dòng */
 .dl-pager{padding:12px 16px!important;font-size:13px!important;border-top:1px solid var(--line);justify-content:space-between}
 .dl-pager .select{min-height:30px;padding:2px 8px;margin-left:6px}
 /* D-173 e2, f: chân bảng khuôn – trái dòng đếm · ô số dòng "dòng/trang", phải nút trang; thẻ bảng cách đáy 72px tránh nút trợ lý nổi */
