@@ -311,6 +311,7 @@
   const historyHtml = list => (list.length ? `<div class="timeline">${list.map(h => `<div class="tl ${h.newStatusName === 'Từ chối' ? 'red' : h.newStatusName && h.newStatusName !== h.oldStatusName ? '' : 'orange'}"><b>${esc(U.dt(h.eventAt))} · ${esc(h.newStatusName && h.newStatusName !== h.oldStatusName ? (h.oldStatusName ? h.oldStatusName + ' → ' : '') + h.newStatusName : 'Ghi chú')}</b><small>${[h.actorName && esc(h.actorName), h.comment && esc(h.comment)].filter(Boolean).join(' · ')}</small></div>`).join('')}</div>` : D.none);
   D.page({
     id: 'log-complaint-detail', screen: 'log-complaint', table: 'CustomerComplaint', kind: 'doc', api: 'CustomerComplaint/GetOverview', resource: 'CustomerComplaint',
+    nav: true, // DMTC-4.7: ‹ n / N › theo danh sách phản ánh đang lọc
     head: x => {
       const d = x.detail || {}, c = d.complaint || {}, acts = d.allowedActions || [], ed = D.can('log-complaint', 'edit');
       const nx = APP.nextStatus('CustomerComplaint', 'ComplaintStatus', c.complaintStatus);
