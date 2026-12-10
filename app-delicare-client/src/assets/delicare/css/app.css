@@ -2072,6 +2072,14 @@ textarea.vc-int{font-style:italic;color:#5E6853}
   .ow4-dact{width:100%}.ow4-dact .btn{flex:1;min-height:44px;justify-content:center}
 }
 
+/* TDT-1 (D-179) – Thực đơn tuần theo khuôn màn Nguyên liệu: nhãn trạng thái + hạn cạnh tên màn, Cần xử lý · n + ↓ gắn liền, ô khớp từ tìm tô vàng, chú giải xuống chân khung */
+.mw-cut{gap:6px;align-items:center;flex-wrap:wrap}.mw-cut .badge{font-size:12px}
+.mw-needg{display:inline-flex;align-items:center;gap:4px;flex:none}
+.ow4-tool .dl-dd.mw-warn{border-color:#E0A04A;color:#B45309}
+.ow4-res b.bad{color:#C0392B}
+.mw-cell.mw-hl{background:#FFF3B0!important;border-color:#E3C341!important}.mw-sw.mw-hlsw{background:#FFF3B0;border-color:#E3C341}
+.mw2-card .table-wrap{margin:0;border-radius:0}.mw2-card .fw-legend{margin:0}
+
 /* DNG-1 (D-170 – mockup don-hang-theo-ngay-v2): Đơn hàng theo ngày – đầu màn 2 dòng dùng .ow3-*, gợi ý xám nghiêng, nút Đổi số / Nhập số cuối dòng; điện thoại: dòng thành thẻ. */
 .ow3-tag.od-b{background:#E6F1FB;color:#2F64A0}.ow3-tag.od-r{background:#FCEBEB;color:#A32D2D}
 .od-sug{color:#8A938C;font-style:italic;font-weight:600}

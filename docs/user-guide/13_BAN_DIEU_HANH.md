@@ -134,6 +134,9 @@ Danh sách 9 luồng (người tham gia, các bước); mỗi bước bấm **M�
 ### 4.4 Giá thành – `cost-meal`, `cost-actual`
 Xem `03_KE_HOACH.md` mục 4.10–4.11 (giá thành suất theo khách / ngày, giá thành thực tế theo lệnh SX, chênh lệch so định mức).
 
+### 4.5 Duyệt và công bố thực đơn tuần – `menu-menu` (TDT-1, D-179)
+Mở **Thực đơn tuần** (tuần sau mặc định): nhãn trạng thái + hạn công bố cạnh tên màn; nút chính **Duyệt** (mờ "còn n việc" khi bếp chưa xử lý hết ô trống / thiếu công thức / FC vượt) → **Công bố** → **Gửi phiếu đăng ký** (mở Đăng ký suất tuần đúng tuần). **Xuất gửi khách** (tệp Excel thực đơn) ở nút phụ / **⋯**. FC TB tuần / mục tiêu ở bên phải thanh công cụ. Chi tiết: HDSD Kế hoạch 03 §4.4.
+
 ## 5. Trạng thái
 Không có chứng từ riêng; xem trạng thái chứng từ ở `91_PHU_LUC.md`.
 
