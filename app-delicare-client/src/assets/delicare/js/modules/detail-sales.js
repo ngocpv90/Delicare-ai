@@ -126,6 +126,7 @@
   }
   D.page({
     id: 'crm-order-detail', screen: 'crm-order', table: 'Order', kind: 'doc', api: 'Order/GetOverview', resource: 'Order',
+    nav: true, // DNG-2.4 (D-178 f): ‹ n / N › theo danh sách đơn đang lọc của Đơn hàng theo ngày (UI._nav['crm-order'])
     head: x => {
       const d = x.detail || {}, o = d.order || {}, acts = d.allowedActions || [], ed = D.can('crm-order', 'edit');
       return {

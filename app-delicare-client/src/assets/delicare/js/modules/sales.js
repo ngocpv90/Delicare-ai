@@ -139,51 +139,54 @@
     });
     if (ov) ov.then(x => { const k = [...document.querySelectorAll('[data-c360]')].find(n => n.dataset.c360 === String(id)); if (x.ok && x.data && k) k.innerHTML = kpiHtml(x.ok && x.data ? x.data : localKpi()); });
   }
-  // ---------- Đơn hàng theo ngày – UI-6.15 (D-96) → DNG-1 (D-170), mô phỏng docs/frontend-handoff/assets/don-hang-theo-ngay-v2 ----------
-  // Một ngày ăn: đầu màn 2 dòng (Hôm nay / Ngày mai, ngày ‹ ›, đếm ngược chốt, nút chính Thêm đơn phát sinh, ⋯; dòng 4 số) → bộ lọc có số đếm → bảng khách → điểm giao
-  // × buổi / Tổng / Tiến độ 5 chấm / Cần chú ý / nút Đổi số – Nhập số tại dòng (ngăn dùng chung APP.orderChange – modules/my-tasks.js, hàm mốc KD-1.1).
-  // API Order/GetDay (gợi ý tuần + trạng thái tuần + so tuần trước + changeWindow), Order/CreateExtra.
-  const od = { day: '', tab: 'all', q: '', data: null, key: '', closed: new Set() };
+  // ---------- Đơn hàng theo ngày – UI-6.15 (D-96) → DNG-1 (D-170) → DNG-2 (D-178), mô phỏng docs/frontend-handoff/assets/don-hang-theo-ngay-v3 ----------
+  // Khuôn màn Nguyên liệu: tên màn + "?" + nhãn chốt (hàm mốc KD-1.1) · nút Thêm đơn phát sinh + ⋯ (Mở Đăng ký suất tuần · Xuất Excel · Chốt đơn theo ngày)
+  // → khung: tab việc (Cần xử lý · Chờ duyệt · Đơn phát sinh · Đã hủy · Tất cả) → thanh công cụ một hàng (tìm không dấu → ‹ 📅 ngày › → Khách hàng → Tiến độ → tổng suất)
+  // → bảng khách → điểm giao × buổi / Tổng / Tiến độ 5 chấm / Cần chú ý / Đổi số – Nhập số tại dòng (ngăn APP.orderChange); tích dòng → Xác nhận n đơn / Xuất Excel / Bỏ chọn.
+  // Mở màn = ngày hiện tại (D-178 d); ?date= (kể cả "tomorrow") / ?tab= từ thẻ việc. Đổi ngày ghi vào địa chỉ (?date=) để ‹ Danh sách của chi tiết đơn về đúng ngày.
+  // API Order/GetDay (gợi ý tuần + trạng thái tuần + so tuần trước + changeWindow), Order/CreateExtra, Order/Confirm.
+  const od = { day: '', tab: 'all', q: '', data: null, key: '', closed: new Set(), sel: new Set(), cus: new Set(), prog: new Set(), cusUrl: '' };
   const OD_MEAL = { SANG: 'Sáng', TRUA: 'Trưa', TOI: 'Tối', DEM: 'Đêm' };
   const OD_STEPS = ['Đã xác nhận', 'Đã chốt', 'Đang nấu', 'Đã giao', 'Đã đối soát'];
   const OD_REASON = [['EVENT', 'Sự kiện / tiệc'], ['ADDON', 'Khách đặt thêm'], ['COMPENSATION', 'Đơn bù do phản ánh'], ['OTHER', 'Khác']];
   const WDAY = ['Chủ nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
-  const odLabel = d => { const x = new Date(d + 'T00:00'); return WDAY[x.getDay()] + ' ' + U.date(d); };
+  const odLabel = d => { const x = new Date(d + 'T00:00'); return WDAY[x.getDay()] + ' ' + U.date(d).slice(0, 5); };
   const odHm = v => { const x = new Date(v); return String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0'); };
   const odLeft = v => { const ms = new Date(v) - new Date(); if (ms <= 0) return ''; const h = Math.floor(ms / 3600e3), m = Math.floor(ms % 3600e3 / 60e3); return h ? h + ' giờ' + (h < 3 && m ? ' ' + m + ' phút' : '') : m + ' phút'; };
-  const odReload = (el, f) => { od.data = null; od.key = ''; orderDay(el, f, null); };
+  // DNG-2.1 (D-178 b): tab = việc; [mã, nhãn, điều kiện dòng, tô cam khi > 0]. Đã hủy chỉ ở tab Đã hủy.
+  const OD_TABS = [['need', 'Cần xử lý', r => r.status !== 'Cancelled' && r.listAttention.some(a => a.tone === 'warn'), 1],
+    ['appr', 'Chờ duyệt', r => r.status !== 'Cancelled' && r.listAttention.some(a => a.code === 'PENDING_APPROVAL'), 1],
+    ['extra', 'Đơn phát sinh', r => r.status !== 'Cancelled' && r.source === 'EXTRA', 0], ['cancel', 'Đã hủy', r => r.status === 'Cancelled', 0], ['all', 'Tất cả', r => r.status !== 'Cancelled', 0]];
+  // Lọc Tiến độ: Chưa có đơn · Chưa xác nhận (progress 0) · các bước 1–5.
+  const odProgKey = r => !r.orderId ? 'none' : r.status === 'Cancelled' ? 'x' : String(r.progress || 0);
+  const OD_PROG = [['none', 'Chưa có đơn'], ['0', 'Chưa xác nhận']].concat(OD_STEPS.map((s, i) => [String(i + 1), s]));
+  // Ngày + tab nằm trên địa chỉ (?date= &tab=) để vẽ lại / ‹ Danh sách của chi tiết đơn về đúng chỗ; mở từ menu (không tham số) = hôm nay, tab Tất cả.
+  const odHref = (day, tab) => APP.href('crm-order?date=' + day + (tab && tab !== 'all' ? '&tab=' + tab : '') + (od.cusUrl && od.cus.has(od.cusUrl) ? '&customer=' + encodeURIComponent(od.cusUrl) : ''));
+  const odGo = day => { location.hash = odHref(day, od.tab); };
+  const odSetTab = t => { od.tab = t; od.sel = new Set(); try { history.replaceState(history.state, '', odHref(od.day, t)); } catch (_) { } };
+  const odReload = (el, f) => { od.data = null; od.key = ''; orderDay(el, f, { keep: true }); };
   function orderDay(el, f, params) {
     const perm = Store.perm(f.id);
-    if (params && params.date && params.date !== od.lastParam) { od.lastParam = params.date; od.day = params.date; }
-    if (!od.day) od.day = U.addDays(Store.ctx.date, 1);
+    // D-178 d: mở màn luôn là ngày hiện tại, tab Tất cả; ?date= / ?tab= ưu tiên ("tomorrow" = ngày mai). Đọc thẳng địa chỉ hiện tại (tham số của lần vẽ trước có thể đã cũ).
+    if (!(params && params.keep)) {
+      const hp = Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''));
+      const want = hp.date === 'tomorrow' ? U.addDays(Store.ctx.date, 1) : /^\d{4}-\d{2}-\d{2}$/.test(hp.date || '') ? hp.date : Store.ctx.date;
+      if (want !== od.day) { od.day = want; od.sel = new Set(); }
+      od.tab = OD_TABS.some(t => t[0] === hp.tab) ? hp.tab : 'all';
+      // Hồ sơ khách → "Tạo đơn" (?customer=): lọc sẵn đúng khách; mở lại không tham số thì bỏ lọc đó.
+      const cu = (hp.customer || '').toLowerCase();
+      if (cu) { od.cusUrl = cu; od.cus = new Set([cu]); } else if (od.cusUrl) { od.cus.delete(od.cusUrl); od.cusUrl = ''; }
+    }
     const canLock = perm.edit !== false && Store.canApprove && Store.canApprove('crm-order');
-    const rel = [0, 1].map(i => U.addDays(Store.ctx.date, i));
-    el.innerHTML = APP.header(f, '', { noNote: true, sub: 'Số suất từng khách, từng điểm giao của một ngày ăn' }) + `
-      <div class="card panel mb" id="odHead">
-        <div class="ow3-row">
-          <span class="ow3-chips"><button class="ow3-chip${od.day === rel[0] ? ' on' : ''}" data-odq="0">Hôm nay</button><button class="ow3-chip${od.day === rel[1] ? ' on' : ''}" data-odq="1">Ngày mai</button></span>
-          <span class="ow3-week"><button class="btn sm" id="odPrev" aria-label="Ngày trước" title="Ngày trước">‹</button><span id="odLbl"></span><button class="btn sm" id="odNext" aria-label="Ngày sau" title="Ngày sau">›</button></span>
-          <span id="odCut"></span><span class="ow3-sp"></span>
-          <button class="btn primary" id="odNew" ${perm.add === false ? 'disabled' : ''}>${I('plus')} Thêm đơn phát sinh</button>
-          <span class="c360-actions"><button class="btn more" id="odMore" aria-label="Thao tác khác" title="Thao tác khác">⋯</button>
-            <span class="c360-more hide" id="odMoreBox"><button id="odWeek">Mở Đăng ký suất tuần</button><button id="odXls">Xuất Excel</button>${canLock ? '<button id="odLock">Chốt đơn theo ngày</button>' : ''}</span></span>
-        </div>
-        <div class="ow3-row r2" id="odStat"></div>
-      </div>
-      <div class="card panel"><div class="ow3-row mb"><div class="ow3-chips" id="odTabs" role="tablist"></div><span class="ow3-sp"></span><input class="input ow3-q" id="odQ" placeholder="Tìm khách / điểm giao / số đơn" value="${esc(od.q)}"></div>
-        <div id="odBody">${'<div class="muted small">Đang tải…</div>'}</div></div>`;
+    el.innerHTML = APP.header(f, `<button class="btn primary" id="odNew" ${perm.add === false ? 'disabled' : ''}>${I('plus')} Thêm đơn phát sinh</button><button class="btn" id="odWeek">Mở Đăng ký suất tuần</button><button class="btn" id="odXls">${I('export')} Xuất Excel</button>${canLock ? '<button class="btn" id="odLock">Chốt đơn theo ngày</button>' : ''}`, { noNote: true, noSub: true }) + `
+      <div class="card panel dl-card dl-in od2-card"><div class="tabs dl-tabs" id="odTabs" role="tablist"></div><div id="odTool"></div><div id="odBody"><div class="muted small ow4-pad">Đang tải…</div></div></div>`;
+    const h1 = el.querySelector('.page-heading h1'); if (h1) h1.insertAdjacentHTML('beforeend', '<span id="odCut" class="ow4-cut"></span>');
     const g = s => el.querySelector(s);
-    const go = d => { od.day = d; odReload(el, f); };
-    g('#odPrev').onclick = () => go(U.addDays(od.day, -1)); g('#odNext').onclick = () => go(U.addDays(od.day, 1));
-    el.querySelectorAll('[data-odq]').forEach(b => { b.onclick = () => go(rel[+b.dataset.odq]); });
-    g('#odLbl').textContent = odLabel(od.day);
     g('#odNew').onclick = () => odExtra(el, f);
-    const box = g('#odMoreBox');
-    g('#odMore').onclick = e => { e.stopPropagation(); box.classList.toggle('hide'); if (!box.classList.contains('hide')) document.addEventListener('click', () => box.classList.add('hide'), { once: true }); };
     g('#odWeek').onclick = () => APP.go('crm-order-week?week=' + mondayOf(od.day));
     g('#odXls').onclick = () => odExport();
     if (g('#odLock')) g('#odLock').onclick = () => lockByDay(od.day);
-    let tq; g('#odQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { od.q = e.target.value.trim(); odDraw(el, f); }, 200); };
+    odTool(el, f);
     const key = od.day + '|' + (Store.ctx.branch || '');
     if (od.data && od.key === key) return odDraw(el, f);
     Store.query('Order/GetDay', { MealDate: od.day, BranchId: Store.ctx.branch }).then(x => {
@@ -192,35 +195,102 @@
       od.data = x.data; od.key = key; odDraw(el, f);
     });
   }
-  const odRows = () => {
-    const d = od.data, q = U.fold ? U.fold(od.q) : od.q.toLowerCase(), fold = s => (U.fold ? U.fold(s || '') : String(s || '').toLowerCase());
-    return (d.listCustomer || []).map(c => ({ c, rows: c.listRow.filter(r => {
-      if (od.tab === 'need' && !r.listAttention.some(a => a.tone === 'warn')) return false;
-      if (od.tab === 'extra' && r.source !== 'EXTRA') return false;
-      if (od.tab === 'cancel' && r.status !== 'Cancelled') return false;
-      if (od.tab !== 'cancel' && r.status === 'Cancelled') return false;
-      return !q || fold(c.customerName).includes(q) || fold(r.locationName).includes(q) || fold(r.orderNumber).includes(q);
-    }) })).filter(x => x.rows.length);
+  // Lọc chung (tìm không dấu + khách + tiến độ); skipTab để đếm số trên tab.
+  const odPass = (c, r, skipTab) => {
+    if (!skipTab && !(OD_TABS.find(t => t[0] === od.tab) || OD_TABS[4])[2](r)) return false;
+    if (od.cus.size && !od.cus.has(c.customerId)) return false;
+    if (od.prog.size && !od.prog.has(odProgKey(r))) return false;
+    const t = U.foldToks(od.q); if (!t.length) return true;
+    const s = U.fold([c.customerName, r.locationName, r.locationCode, r.orderNumber].join(' '));
+    return t.every(x => s.includes(x));
   };
+  const odRows = () => (od.data.listCustomer || []).map(c => ({ c, rows: c.listRow.filter(r => odPass(c, r)) })).filter(x => x.rows.length);
+  // DNG-2.2 (D-178 c, c2): ô tìm → ‹ 📅 ngày › → Khách hàng → Tiến độ → bên phải tổng suất ngày (ẩn < 1180 px; điểm có đơn · thành tiền · so tuần trước trong chú thích).
+  function odTool(el, f) {
+    const box = el.querySelector('#odTool'); if (!box) return;
+    const d = od.data, selN = od.sel.size, canEdit = Store.perm('crm-order').edit !== false;
+    if (selN && d) {
+      const rows = (d.listCustomer || []).flatMap(c => c.listRow).filter(r => od.sel.has(r.orderId));
+      const unconf = rows.filter(r => r.listAttention.some(a => a.action === 'CONFIRM')).length;
+      box.innerHTML = `<div class="dl-bulk ow4-bulk"><span class="dl-bn">Đã chọn <b>${U.num(selN)}</b> đơn</span><span class="dl-bb">${canEdit ? `<button class="btn sm primary" id="odBConf" ${unconf ? '' : 'disabled'} title="${unconf ? '' : 'Không có đơn chưa xác nhận trong các đơn đã chọn'}">${I('check')} Xác nhận ${U.num(unconf)} đơn chưa xác nhận</button>` : ''}<button class="btn sm" id="odBXls">${I('export')} Xuất Excel dòng đã chọn</button></span><button type="button" class="btn sm" id="odBClr">Bỏ chọn</button></div>`;
+      if (box.querySelector('#odBConf')) box.querySelector('#odBConf').onclick = () => odConfirmMany(el, f, rows.filter(r => r.listAttention.some(a => a.action === 'CONFIRM')));
+      box.querySelector('#odBXls').onclick = () => odExport(new Set(od.sel));
+      box.querySelector('#odBClr').onclick = () => { od.sel = new Set(); odDraw(el, f); };
+      return;
+    }
+    const today = od.day === Store.ctx.date ? 'hôm nay' : od.day === U.addDays(Store.ctx.date, 1) ? 'ngày mai' : od.day === U.addDays(Store.ctx.date, -1) ? 'hôm qua' : '';
+    const dev = d && d.lastWeekDeviationPct, devTxt = dev === null || dev === undefined ? 'tuần trước chưa có đơn' : 'so tuần trước ' + (dev > 0 ? '+' : '') + U.num(dev, 1) + '%';
+    const tip = d ? `${U.num(d.totalQuantity)} suất · ${U.num(d.pointsWithOrder)}/${U.num(d.pointCount)} điểm có đơn · ${U.money(d.totalAmount)} chưa VAT · ${devTxt}` : '';
+    const dd = (id, label, n) => `<button type="button" class="dl-dd${n ? ' on' : ''}" id="${id}" aria-haspopup="dialog">${label}${n ? ` <span class="n">${n}</span>` : ''} <span class="dl-car">▾</span></button>`;
+    box.innerHTML = `<div class="toolbar dl-tool ow4-tool"><div class="dl-search">${I('search')}<input class="input" id="odQ" placeholder="Tìm khách, điểm giao, số đơn…" value="${esc(od.q)}" aria-label="Tìm khách, điểm giao, số đơn">${od.q ? '<button type="button" class="dl-qx" id="odQx" aria-label="Xóa tìm">✕</button>' : ''}</div>
+      <span class="ow4-wk"><button class="btn sm icon" id="odPrev" title="Ngày trước" aria-label="Ngày trước">‹</button><label class="ow4-wl od2-day" title="Chọn ngày ăn">${I('calendar')} ${odLabel(od.day)}${today ? ` <span class="small muted">${today}</span>` : ''}<input type="date" id="odDate" value="${od.day}" aria-label="Chọn ngày ăn"></label><button class="btn sm icon" id="odNext" title="Ngày sau" aria-label="Ngày sau">›</button></span>
+      ${dd('odCusDd', 'Khách hàng', od.cus.size)}${dd('odPrgDd', 'Tiến độ', od.prog.size)}
+      <span class="grow"></span>${d ? `<span class="dl-res ow4-res" title="${esc(tip)}"><b>${U.num(d.totalQuantity)}</b> suất ngày</span>` : ''}
+      <div class="dl-pop hide" id="odPop" role="dialog"></div></div>`;
+    const g = s => box.querySelector(s);
+    g('#odPrev').onclick = () => odGo(U.addDays(od.day, -1)); g('#odNext').onclick = () => odGo(U.addDays(od.day, 1));
+    const di = g('#odDate');
+    di.onclick = e => e.stopPropagation();
+    g('.od2-day').onclick = e => { if (e.target === di) return; e.preventDefault(); try { di.showPicker(); } catch (_) { di.focus(); di.click(); } };
+    di.onchange = () => { if (di.value) odGo(di.value); };
+    let tq; g('#odQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { od.q = e.target.value; od.sel = new Set(); odDraw(el, f); const n = el.querySelector('#odQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 200); };
+    if (g('#odQx')) g('#odQx').onclick = () => { od.q = ''; odDraw(el, f); };
+    const pop = g('#odPop'); pop.onclick = e => e.stopPropagation();
+    const open = (btn, set, opts, label) => e => {
+      e.stopPropagation();
+      if (!pop.classList.contains('hide') && pop.dataset.k === btn.id) { pop.classList.add('hide'); return; }
+      pop.dataset.k = btn.id;
+      const list = t => { const k = U.fold(t); return opts.filter(o => !k || U.fold(o[1]).includes(k)).map(o => `<label class="${o[2] || set.has(o[0]) ? '' : 'dis'}"><input type="checkbox" value="${esc(o[0])}" ${set.has(o[0]) ? 'checked' : ''}><span>${esc(o[1])}</span><span class="n">${U.num(o[2])}</span></label>`).join('') || '<div class="muted small dl-none">Không có lựa chọn</div>'; };
+      pop.innerHTML = `${opts.length > 8 ? `<div class="dl-ps"><input class="input" placeholder="Tìm ${label}…" aria-label="Tìm trong lựa chọn"></div>` : ''}<div class="dl-pl">${list('')}</div><div class="dl-pf"><button type="button" class="lk" data-clr>Bỏ chọn</button><button type="button" class="btn sm primary" data-ok>Xong</button></div>`;
+      const tb = box.querySelector('.ow4-tool').getBoundingClientRect(), b = btn.getBoundingClientRect();
+      pop.style.left = Math.max(0, Math.min(b.left - tb.left, tb.width - 300)) + 'px'; pop.style.top = (b.bottom - tb.top + 6) + 'px';
+      pop.classList.remove('hide');
+      const wire = () => pop.querySelectorAll('.dl-pl input').forEach(c => c.onchange = () => { c.checked ? set.add(c.value) : set.delete(c.value); });
+      const pi = pop.querySelector('.dl-ps input'); if (pi) { pi.oninput = () => { pop.querySelector('.dl-pl').innerHTML = list(pi.value); wire(); }; pi.focus(); }
+      wire();
+      const done = () => { pop.classList.add('hide'); od.sel = new Set(); odDraw(el, f); };
+      pop.querySelector('[data-clr]').onclick = () => { set.clear(); done(); };
+      pop.querySelector('[data-ok]').onclick = done;
+      document.addEventListener('click', () => { if (pop.isConnected && !pop.classList.contains('hide')) done(); }, { once: true });
+    };
+    if (d) {
+      const tabOk = r => (OD_TABS.find(t => t[0] === od.tab) || OD_TABS[4])[2](r);
+      const cusOpts = (d.listCustomer || []).map(c => [c.customerId, c.customerName || '', c.listRow.filter(r => tabOk(r)).length]);
+      const all = (d.listCustomer || []).flatMap(c => c.listRow.filter(r => tabOk(r)));
+      const prgOpts = OD_PROG.map(([k, l]) => [k, l, all.filter(r => odProgKey(r) === k).length]);
+      g('#odCusDd').onclick = open(g('#odCusDd'), od.cus, cusOpts, 'khách hàng');
+      g('#odPrgDd').onclick = open(g('#odPrgDd'), od.prog, prgOpts, 'tiến độ');
+    }
+  }
+  // DNG-2.3 (D-178 e): xác nhận nhiều đơn một lần – lặp Order/Confirm từng đơn (như nút Xác nhận tại dòng), gom kết quả, báo dòng lỗi.
+  function odConfirmMany(el, f, rows) {
+    if (!rows.length) return UI.toast('Không có đơn chưa xác nhận trong các đơn đã chọn', 'ok');
+    const tot = rows.reduce((a, r) => a + (Number(r.total) || 0), 0);
+    UI.confirm(`Xác nhận <b>${rows.length}</b> đơn – ${U.num(tot)} suất:<ul class="small" style="margin:6px 0 0;padding-left:18px">${rows.slice(0, 8).map(r => `<li>${esc(r.orderNumber || '')} · ${esc(r.locationName || '')} · ${U.num(r.total)} suất</li>`).join('')}${rows.length > 8 ? `<li>… và ${rows.length - 8} đơn khác</li>` : ''}</ul><div class="small muted mt">Đơn đã xác nhận vào kế hoạch sản xuất.</div>`, async () => {
+      let ok = 0; const errs = [];
+      for (const r of rows) {
+        const x = await Store.act('Order/Confirm', { form: { Id: r.orderId }, tables: ORDER_T, quiet: true });
+        if (x.ok) ok++; else errs.push((r.orderNumber || '') + ' · ' + (r.locationName || '') + ': ' + (x.message || 'không xác nhận được'));
+      }
+      UI.toast(`Đã xác nhận ${ok} / ${rows.length} đơn`, errs.length ? 'warn' : 'ok');
+      if (errs.length) UI.modal({ title: 'Đơn chưa xác nhận được', body: `<div class="bad small">${errs.map(esc).join('<br>')}</div>`, foot: '<button class="btn primary" data-close>Đóng</button>' });
+      od.sel = new Set(); bust(); odReload(el, f);
+    }, { ok: `Xác nhận ${rows.length} đơn`, title: 'Xác nhận nhiều đơn' });
+  }
   function odDraw(el, f) {
     const d = od.data, g = s => el.querySelector(s);
-    if (!d) return;
-    // Đếm ngược / trạng thái chốt theo hàm mốc KD-1.1 (changeWindow máy chủ); FIX-E2E-1.1: quá giờ mà còn đơn chưa chốt → báo đỏ.
+    if (!d || !g('#odBody')) return;
+    // Nhãn chốt cạnh tên màn (D-179 a) theo hàm mốc KD-1.1 (changeWindow máy chủ); FIX-E2E-1.1: quá giờ mà còn đơn chưa chốt → báo đỏ.
     const win = d.changeWindow || 'FREE';
-    const cutTxt = d.dayState === 'DELIVERED' ? ['g', 'Đã giao xong'] : win === 'CLOSED' ? ['r', 'Đã quá thời gian thay đổi']
+    const cutTxt = d.dayState === 'DELIVERED' ? ['g', 'Đã giao xong'] : win === 'CLOSED' ? ['x', 'Đã quá thời gian thay đổi']
       : d.dayState === 'OVERDUE' ? ['r', `Quá giờ chốt – còn ${U.num(d.unlockedCount || 0)} đơn chưa chốt`]
       : win === 'AFTER_CUTOFF' ? ['b', `Đã chốt ${odHm(d.cutoffAt)} · sửa phải xin duyệt đến 23:59${odLeft(d.closedAt) ? ' (còn ' + odLeft(d.closedAt) + ')' : ''}`]
       : ['', `Tự chốt ${odHm(d.cutoffAt)}${odLeft(d.cutoffAt) ? ' · còn ' + odLeft(d.cutoffAt) : ''}`];
-    g('#odCut').innerHTML = `<span class="ow3-tag ${cutTxt[0] === 'g' ? 'g' : cutTxt[0] === 'r' ? 'od-r' : cutTxt[0] === 'b' ? 'od-b' : ''}">${esc(cutTxt[1])}</span>`;
-    const short = v => U.moneyShort ? U.moneyShort(v) : U.money(v);
-    const dev = d.lastWeekDeviationPct;
-    g('#odStat').innerHTML = `<span class="ow3-stat"><b>${U.num(d.totalQuantity)}</b> suất</span><span class="ow3-stat"><b>${U.num(d.pointsWithOrder)}/${U.num(d.pointCount)}</b> điểm có đơn</span>`
-      + `<span class="ow3-stat" title="${esc(U.money(d.totalAmount))}"><b>${short(d.totalAmount)}</b> chưa VAT</span>`
-      + `<span class="ow3-stat" title="${d.lastWeekTotal ? 'Đơn tuần cùng thứ tuần trước: ' + esc(U.num(d.lastWeekTotal)) + ' suất' : 'Tuần trước chưa có đơn'}">So tuần trước <b class="${dev === null || dev === undefined ? '' : Math.abs(dev) > 30 ? 'od-dev' : 'od-ok'}">${dev === null || dev === undefined ? '–' : (dev > 0 ? '+' : '') + U.num(dev, 1) + '%'}</b></span>`;
-    const all = (d.listCustomer || []).flatMap(c => c.listRow);
-    const cnt = { all: all.filter(r => r.status !== 'Cancelled').length, need: all.filter(r => r.listAttention.some(a => a.tone === 'warn')).length, extra: all.filter(r => r.source === 'EXTRA' && r.status !== 'Cancelled').length, cancel: d.cancelledCount };
-    g('#odTabs').innerHTML = [['all', 'Tất cả'], ['need', 'Cần xử lý', 1], ['extra', 'Đơn phát sinh'], ['cancel', 'Đã hủy']].map(([k, l, w]) => `<button class="ow3-chip${w && cnt[k] ? ' warn' : ''}${od.tab === k ? ' on' : ''}" data-odt="${k}" role="tab" aria-selected="${od.tab === k}">${l}<span class="c">${U.num(cnt[k] || 0)}</span></button>`).join('');
-    el.querySelectorAll('[data-odt]').forEach(t => t.onclick = () => { od.tab = t.dataset.odt; odDraw(el, f); });
+    g('#odCut').innerHTML = `<span class="ow3-tag ${cutTxt[0] === 'g' ? 'g' : cutTxt[0] === 'r' ? 'od-r' : cutTxt[0] === 'b' ? 'od-b' : cutTxt[0] === 'x' ? 'od-x2' : ''}" title="Đơn tự chốt 20:00 hôm trước; 20:00 – 23:59 sửa phải xin duyệt; từ 00:00 khóa">${esc(cutTxt[1])}</span>`;
+    const cnt = t => (d.listCustomer || []).reduce((a, c) => a + c.listRow.filter(r => odPass(c, r, 1) && t[2](r)).length, 0);
+    g('#odTabs').innerHTML = OD_TABS.map(t => { const n = cnt(t); return `<button type="button" class="tab ${od.tab === t[0] ? 'active' : ''}" data-odt="${t[0]}" role="tab" aria-selected="${od.tab === t[0]}">${t[1]}<span class="dl-c ${t[3] && n ? 'w' : ''}">${U.num(n)}</span></button>`; }).join('');
+    el.querySelectorAll('[data-odt]').forEach(t => t.onclick = () => { odSetTab(t.dataset.odt); odDraw(el, f); });
+    odTool(el, f);
     const meals = d.listMealType || [];
     const mainMeal = meals.includes('TRUA') ? 'TRUA' : meals[0];
     const cellOf = (r, m) => {
@@ -245,30 +315,41 @@
     const actBtn = (c, r) => {
       if (r.status === 'Cancelled' || r.progress >= 3) return '';
       if (!r.orderId) return canAdd && canEdit && win !== 'CLOSED' ? `<button class="btn sm primary" data-odin="${esc(c.customerId)}|${esc(r.deliveryLocationId)}">Nhập số</button>` : '';
-      return canEdit ? `<button class="btn sm" data-odch="${esc(r.orderId)}">Đổi số</button>` : '';
+      return canEdit && win !== 'CLOSED' ? `<button class="btn sm" data-odch="${esc(r.orderId)}">Đổi số</button>` : '';
     };
     const srcTxt = r => r.source === 'EXTRA' ? 'Đơn phát sinh · ' + esc(r.orderNumber || '') + (r.extraReason ? ' · ' + esc(r.extraReason) : '')
       : r.source === 'WEEK' ? 'Từ đăng ký suất tuần · ' + esc(r.orderNumber || '')
       : `<span class="od-sugtxt">${r.suggestion ? 'Gợi ý tuần gần nhất · ' : ''}${esc(r.weekStateText || 'Chưa có số')}</span>`;
     const list = odRows();
-    const colN = meals.length + 5;
-    let h = `<div class="table-wrap"><table class="table dc-table od-table no-card"><thead><tr><th>Khách hàng / điểm giao</th>${meals.map(m => `<th class="num">${OD_MEAL[m] || m}</th>`).join('')}<th class="num">Tổng</th><th>Tiến độ</th><th>Cần chú ý</th><th class="od-actc"></th></tr></thead><tbody>`;
+    // ‹ n / N › của trang chi tiết đơn: các đơn đang hiện theo tab / lọc (D-178 f).
+    UI._nav = UI._nav || {}; UI._nav['crm-order'] = list.flatMap(x => x.rows.filter(r => r.orderId).map(r => r.orderId));
+    const selable = r => !!r.orderId && r.status !== 'Cancelled';
+    const vis = list.flatMap(x => od.closed.has(x.c.customerId) ? [] : x.rows.filter(selable));
+    const allSel = vis.length && vis.every(r => od.sel.has(r.orderId));
+    const colN = meals.length + 6;
+    let h = `<div class="table-wrap"><table class="table dc-table od-table no-card"><thead><tr><th class="dl-ck">${vis.length ? `<label class="ow4-ck"><input type="checkbox" id="odSelAll" ${allSel ? 'checked' : ''} aria-label="Chọn cả bảng"></label>` : ''}</th><th>Khách hàng / điểm giao</th>${meals.map(m => `<th class="num">${OD_MEAL[m] || m}</th>`).join('')}<th class="num">Tổng</th><th>Tiến độ</th><th>Cần chú ý</th><th class="od-actc"></th></tr></thead><tbody>`;
     list.forEach(({ c, rows }) => {
       const closed = od.closed.has(c.customerId);
-      h += `<tr class="od-grp ${closed ? 'closed' : ''}" data-odg="${esc(c.customerId)}"><td><span class="od-caret">${closed ? '▸' : '▾'}</span> <b>${esc(c.customerName || '')}</b> <span class="small muted">· ${U.num(c.pointCount)} điểm giao</span></td>${meals.map(m => `<td class="num od-mt"><b>${c.mealTotal[m] ? U.num(c.mealTotal[m]) : '–'}</b></td>`).join('')}<td class="num"><b>${U.num(c.total)}</b></td><td class="od-mt"></td><td class="od-mt"></td><td class="od-mt"></td></tr>`;
+      h += `<tr class="od-grp ${closed ? 'closed' : ''}" data-odg="${esc(c.customerId)}"><td class="od-mt"></td><td><span class="od-caret">${closed ? '▸' : '▾'}</span> <b>${esc(c.customerName || '')}</b> <span class="small muted">· ${U.num(c.pointCount)} điểm giao</span></td>${meals.map(m => `<td class="num od-mt"><b>${c.mealTotal[m] ? U.num(c.mealTotal[m]) : '–'}</b></td>`).join('')}<td class="num"><b>${U.num(c.total)}</b></td><td class="od-mt"></td><td class="od-mt"></td><td class="od-mt"></td></tr>`;
       if (closed) return;
       rows.forEach(r => {
         const sugTot = !r.orderId && r.suggestion ? `<span class="od-sug">${U.num(r.suggestion)}</span>` : '–';
-        h += `<tr class="od-row ${r.orderId ? 'click' : 'od-none'} ${r.status === 'Cancelled' ? 'od-x' : ''}" ${r.orderId ? `data-odo="${esc(r.orderId)}"` : ''}><td class="od-pt"><div>${esc(r.locationName || r.locationCode || '')}</div><div class="small muted">${srcTxt(r)}</div></td>${meals.map(m => cellOf(r, m)).join('')}<td class="num od-tot" data-lbl="Tổng">${r.orderId ? `<b>${U.num(r.total)}</b>` : sugTot}</td><td class="od-pg">${prog(r)}</td><td class="od-at">${att(r)}</td><td class="od-act">${actBtn(c, r)}</td></tr>`;
+        h += `<tr class="od-row ${r.orderId ? 'click' : 'od-none'} ${r.status === 'Cancelled' ? 'od-x' : ''}${od.sel.has(r.orderId) ? ' dl-on' : ''}" ${r.orderId ? `data-odo="${esc(r.orderId)}"` : ''}><td class="dl-ck">${selable(r) ? `<label class="ow4-ck"><input type="checkbox" data-ods="${esc(r.orderId)}" ${od.sel.has(r.orderId) ? 'checked' : ''} aria-label="Chọn đơn ${esc(r.orderNumber || '')}"></label>` : ''}</td><td class="od-pt"><div>${esc(r.locationName || r.locationCode || '')}</div><div class="small muted">${srcTxt(r)}</div></td>${meals.map(m => cellOf(r, m)).join('')}<td class="num od-tot" data-lbl="Tổng">${r.orderId ? `<b>${U.num(r.total)}</b>` : sugTot}</td><td class="od-pg">${prog(r)}</td><td class="od-at">${att(r)}</td><td class="od-act">${actBtn(c, r)}</td></tr>`;
       });
     });
-    if (!list.length) h += `<tr><td colspan="${colN}" class="muted">${od.tab === 'all' && !od.q ? 'Không có khách có hợp đồng hiệu lực cho ngày này' : 'Không có dòng phù hợp'}</td></tr>`;
-    else h += `<tr class="od-total"><td><b>Tổng ngày</b></td>${meals.map(m => `<td class="num od-mt"><b>${U.num(d.mealTotal[m] || 0)}</b></td>`).join('')}<td class="num"><b>${U.num(d.totalQuantity)}</b></td><td class="od-mt"></td><td class="od-mt"></td><td class="od-mt"></td></tr>`;
+    const filtered = od.tab !== 'all' || od.q || od.cus.size || od.prog.size;
+    if (!list.length) h += `<tr><td colspan="${colN}" class="muted">${!filtered ? 'Không có khách có hợp đồng hiệu lực cho ngày này' : 'Không có dòng phù hợp tab / bộ lọc'}</td></tr>`;
+    else if (!filtered) h += `<tr class="od-total"><td class="od-mt"></td><td><b>Tổng ngày</b></td>${meals.map(m => `<td class="num od-mt"><b>${U.num(d.mealTotal[m] || 0)}</b></td>`).join('')}<td class="num"><b>${U.num(d.totalQuantity)}</b></td><td class="od-mt"></td><td class="od-mt"></td><td class="od-mt"></td></tr>`;
+    else { const rs = list.flatMap(x => x.rows).filter(r => r.orderId && r.status !== 'Cancelled'), mt = m => rs.reduce((a, r) => a + (((r.listMeal || []).find(y => y.mealType === m) || {}).quantity || 0), 0);
+      h += `<tr class="od-total"><td class="od-mt"></td><td><b>Tổng ${U.num(list.reduce((a, x) => a + x.rows.length, 0))} dòng đang lọc</b></td>${meals.map(m => `<td class="num od-mt"><b>${U.num(mt(m))}</b></td>`).join('')}<td class="num"><b>${U.num(rs.reduce((a, r) => a + (Number(r.total) || 0), 0))}</b></td><td class="od-mt"></td><td class="od-mt"></td><td class="od-mt"></td></tr>`; }
     h += '</tbody></table></div>';
     const body = g('#odBody'); body.innerHTML = h;
     const reload = () => odReload(el, f);
     body.querySelectorAll('[data-odg]').forEach(r => r.onclick = () => { const k = r.dataset.odg; if (od.closed.has(k)) od.closed.delete(k); else od.closed.add(k); odDraw(el, f); });
-    body.querySelectorAll('[data-odo]').forEach(r => r.onclick = e => { if (e.target.closest('button')) return; APP.openDetail('Order', r.dataset.odo, f); });
+    body.querySelectorAll('[data-odo]').forEach(r => r.onclick = e => { if (e.target.closest('button, .ow4-ck')) return; APP.openDetail('Order', r.dataset.odo, f); });
+    body.querySelectorAll('.ow4-ck').forEach(l => l.onclick = e => e.stopPropagation());
+    body.querySelectorAll('[data-ods]').forEach(c => c.onchange = () => { c.checked ? od.sel.add(c.dataset.ods) : od.sel.delete(c.dataset.ods); odDraw(el, f); });
+    if (body.querySelector('#odSelAll')) body.querySelector('#odSelAll').onchange = e => { vis.forEach(r => e.target.checked ? od.sel.add(r.orderId) : od.sel.delete(r.orderId)); odDraw(el, f); };
     const rowOf = id => { for (const c of d.listCustomer || []) { const r = c.listRow.find(x => x.orderId === id); if (r) return { c, r }; } return {}; };
     body.querySelectorAll('[data-odch]').forEach(b => b.onclick = e => {
       e.stopPropagation();
@@ -289,11 +370,11 @@
       orderStep('confirm', { Id: r.orderId, OrderNumber: r.orderNumber, TotalQuantity: r.total }, r.lastWeek || 0, m => { UI.toast(m, 'ok'); reload(); });
     });
   }
-  // Xuất Excel đúng bảng đang xem (lọc + tìm hiện tại).
-  function odExport() {
+  // Xuất Excel đúng bảng đang xem (tab + lọc + tìm hiện tại) hoặc các dòng đã chọn.
+  function odExport(only) {
     const d = od.data; if (!d) return;
     const meals = d.listMealType || [], rows = [];
-    odRows().forEach(({ c, rows: rs }) => rs.forEach(r => { const o = { kh: c.customerName, dg: r.locationName, nguon: r.source === 'EXTRA' ? 'Đơn phát sinh' : r.source === 'WEEK' ? 'Đăng ký suất tuần' : 'Chưa có đơn', so: r.orderNumber || '', tt: r.statusName || '', tong: r.orderId ? r.total : '', du: r.orderId ? (r.lastWeek || '') : (r.suggestion || ''), cy: r.listAttention.map(a => a.label).join('; ') }; meals.forEach(m => { const x = (r.listMeal || []).find(y => y.mealType === m); o[m] = x ? x.quantity : ''; }); rows.push(o); }));
+    odRows().forEach(({ c, rows: rs }) => rs.filter(r => !only || only.has(r.orderId)).forEach(r => { const o = { kh: c.customerName, dg: r.locationName, nguon: r.source === 'EXTRA' ? 'Đơn phát sinh' : r.source === 'WEEK' ? 'Đăng ký suất tuần' : 'Chưa có đơn', so: r.orderNumber || '', tt: r.statusName || '', tong: r.orderId ? r.total : '', du: r.orderId ? (r.lastWeek || '') : (r.suggestion || ''), cy: r.listAttention.map(a => a.label).join('; ') }; meals.forEach(m => { const x = (r.listMeal || []).find(y => y.mealType === m); o[m] = x ? x.quantity : ''; }); rows.push(o); }));
     const cols = [{ k: 'kh', label: 'Khách hàng' }, { k: 'dg', label: 'Điểm giao' }, { k: 'nguon', label: 'Nguồn' }, { k: 'so', label: 'Số đơn' }].concat(meals.map(m => ({ k: m, label: OD_MEAL[m] || m }))).concat([{ k: 'tong', label: 'Tổng' }, { k: 'du', label: 'Tuần trước / gợi ý' }, { k: 'tt', label: 'Trạng thái' }, { k: 'cy', label: 'Cần chú ý' }]);
     U.csv(rows, cols.map(c => ({ k: c.k, label: c.label, col: c.k, text: r => r[c.k] })), 'DonHang_' + od.day.replace(/-/g, '') + '.csv');
     UI.toast('Đã xuất ' + rows.length + ' dòng', 'ok');
@@ -353,7 +434,7 @@
             if (!r.ok || !r.data || !r.data.order) return;
             close(); bust();
             UI.toast('Đã tạo đơn ' + esc(r.data.order.orderNumber || '') + (r.data.approvalRequested ? ' – đã gửi Trưởng KD duyệt' : r.data.order.status === 'Confirmed' ? ' – đã xác nhận' : ''), r.data.approvalRequested ? 'warn' : 'ok');
-            od.day = U.day(r.data.order.mealDate) || od.day; od.data = null; od.key = ''; orderDay(el, f, null);
+            const nd = U.day(r.data.order.mealDate) || od.day; od.data = null; od.key = ''; if (nd !== od.day) odGo(nd); else orderDay(el, f, { keep: true });
           });
         };
       } });

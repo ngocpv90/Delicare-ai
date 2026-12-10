@@ -150,7 +150,7 @@ namespace AppDelicare.Services.Implement
             var db = unitOfWork.DbContext;
             var dayResult = await orderService.GetDay(new OrderDayRequest { MealDate = board.MealDate });
             var mine = (dayResult.Data?.ListCustomer ?? []).Where(c => c.UserAssignId == me).ToList();
-            string dayLink = $"#/crm-order?date={board.MealDate:yyyy-MM-dd}";
+            string dayLink = $"#/crm-order?date={board.MealDate:yyyy-MM-dd}&tab=need"; // DNG-2.1 (D-178 b): mở đúng ngày + tab Cần xử lý
             foreach (var c in mine)
             {
                 foreach (var row in c.ListRow)
@@ -294,7 +294,7 @@ namespace AppDelicare.Services.Implement
                 case "NO_NUMBER":
                     t = New(SourceSales, "ORDER_NO_NUMBER", $"{where}: chưa có số ngày {board.MealDate:dd/MM}", MyTaskUrgency.High);
                     t.DueAt = board.CutoffAt; t.ObjectType = "CUSTOMER"; t.ActionCode = "INPUT"; t.ActionLabel = "Nhập số"; t.CanAct = a.Action != null;
-                    t.Link = $"#/crm-order?date={board.MealDate:yyyy-MM-dd}";
+                    t.Link = $"#/crm-order?date={board.MealDate:yyyy-MM-dd}&tab=need";
                     break;
                 case "UNCONFIRMED":
                     t = New(SourceSales, "ORDER_UNCONFIRMED", $"{where}: đơn {row.OrderNumber} chưa xác nhận ({row.Total:0.##} suất)", MyTaskUrgency.High);
