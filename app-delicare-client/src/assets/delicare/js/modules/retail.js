@@ -395,7 +395,7 @@
     const perm = Store.perm('sal-retail-product');
     // DMTC-4.2 (D-174 h): khuôn danh sách gọn (list2) – tab Tất cả · Đang bán · Ngừng bán; lọc Nhóm · Bữa bán · Nhãn; tải 1 lần, lọc / tìm tại trình duyệt.
     el.innerHTML = APP.header(f, perm.add !== false ? `<button class="btn primary" id="rpNew">${I('plus')} Thêm sản phẩm</button>` : '', { noNote: true, sub: 'Món bán trên trang khách lẻ – giá bán lẻ đã gồm VAT. Ngừng bán thì món ẩn khỏi trang khách.' })
-      + '<div class="tabs dl-tabs" role="tablist" data-dltabs></div><div class="card panel dl-card"><div id="rpBody"><div class="small muted">Đang tải…</div></div></div>';
+      + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="rpBody"><div class="small muted">Đang tải…</div></div></div>';
     const st = { rows: [], tbl: null }, re = () => drawProducts(el, st);
     const nb = el.querySelector('#rpNew'); if (nb) nb.onclick = () => productForm(null, re);
     (Store.loadRefLists ? Store.loadRefLists() : Promise.resolve()).then(re, re);

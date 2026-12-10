@@ -27,7 +27,7 @@
     // DMTC-4.10 (D-174 h): khuôn danh sách gọn (list2) – 4 thẻ + chip → tab Tất cả · Mới · Đang xử lý · Quá hạn; lọc Trạng thái · NCC · Loại · Mức độ · Thời gian báo;
     // tải 1 lần (giữ thứ tự máy chủ: quá hạn lên đầu), lọc / tìm tại trình duyệt. Giữ nút bước (hướng xử lý D-114), ngăn chi tiết, Lập sự cố; không có xóa.
     el.innerHTML = APP.header(f, perm.add !== false ? `<button class="btn primary" id="siNew">${I('plus')} Lập sự cố</button>` : '')
-      + '<div class="tabs dl-tabs" role="tablist" data-dltabs></div><div class="card panel dl-card"><div id="siBody"><div class="small muted">Đang tải…</div></div></div>';
+      + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="siBody"><div class="small muted">Đang tải…</div></div></div>';
     const view = { rows: [], tbl: null }, re = () => draw(el, view);
     const nb = el.querySelector('#siNew'); if (nb) nb.onclick = () => issueForm(null, re);
     Promise.all([Store.ensure('Supplier'), Store.loadRefLists ? Store.loadRefLists() : Promise.resolve()]).then(re, re);

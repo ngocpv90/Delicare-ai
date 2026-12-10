@@ -89,3 +89,9 @@ Ngày: 2026-12-10 · Nhánh `feat/DMTC-1-danh-muc` · Mockup đã duyệt: `docs
 
 ## D-173 e2 / DMTC-2.5 (10/12/2026) – ô số dòng sang trái
 - Chân bảng `list2`: trái một khối `<b>from–to</b> / total + unit · [10 | 20 | 50 | 100] dòng/trang` (cùng kiểu chữ bảng cũ, bỏ chữ "Số dòng"); phải chỉ nút trang. Dưới 760 px: hàng trên khối trái, hàng dưới nút trang căn giữa. Logic (mặc định 20, nhớ theo màn `dl.size.<navKey>`, đổi số dòng → trang 1, ≤ 10 dòng chỉ hiện dòng đếm, khoảng trống 72 px) giữ như DMTC-2.4.
+
+## D-173 b2 / DMTC-2.6 (10/12/2026) – tab nằm trong khung bảng (thay mục CSS của D-173 / DMTC-2 ở trên)
+- Mẫu: mockup `assets/tab-trong-khung/index.html` phương án B. Thứ tự trong khung trắng: **hàng tab → thông báo `aboveTable` → thanh công cụ → bảng → chân bảng**.
+- `genericList` (nhánh list2): `<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" data-dltabs></div><div class="dl-above">…aboveTable…</div><div id="gt"></div></div>` (`dl-in` chỉ khi có tab; `dl-above` chỉ khi có aboveTable).
+- Màn tự dựng khung (Loại hộp, Tài khoản, Job, Nhân viên, Dây chuyền, Sự cố NCC, Sản phẩm bán lẻ, Chuyển kho, Đơn vị tính) đổi giống hệt: `<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" data-dltabs></div><div id="…Body">`. **Màn mới áp khuôn: dùng đúng mẫu này** (tab không đặt ngoài khung nữa).
+- CSS: `.dl-card.dl-in{padding-top:6px}`; `.dl-in>.dl-tabs{margin:0 16px}` (< 760 px: `0 8px`); tab `12px 14px` (điện thoại `8px 10px`); `.dl-tabs` không còn khe 8 px dưới; `.dc-body .page-heading:has(+ .dl-in){margin-bottom:8px}` (+ ≥ 768 px căn giữa dọc); thông báo trong khung `.dl-above .notice{margin:10px 16px}` (điện thoại 8 px). Bỏ luật cũ `page-heading:has(+ .dl-tabs)`.

@@ -588,7 +588,7 @@
     const perm = Store.perm('log-packaging-type'), reload = () => APP.SCREENS['log-packaging-type'](el, f, {});
     el.innerHTML = APP.header(f, perm.add !== false ? `<button class="btn primary" id="ptAdd">${I('plus')} Thêm loại</button>` : '', { noNote: true })
       + '<div class="small muted mb">Danh mục loại hộp / khay dùng khi giao, thu hồi, ghi thất thoát; <b>phí thất thoát / cái</b> áp vào bảng kê thanh toán cho phần vượt ngưỡng.</div>'
-      + '<div class="tabs dl-tabs" role="tablist" data-dltabs></div><div class="card panel dl-card"><div id="ptBody"><div class="muted small">Đang tải…</div></div></div>';
+      + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="ptBody"><div class="muted small">Đang tải…</div></div></div>';
     const add = el.querySelector('#ptAdd'); if (add) add.onclick = () => edit(null, perm, reload);
     Store.query('PackagingType/GetAll', { Page: 1, PageSize: 200 }).then(x => {
       if (!el.isConnected) return;
