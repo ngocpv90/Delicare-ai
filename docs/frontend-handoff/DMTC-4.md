@@ -22,3 +22,12 @@ Khuôn: `list2` của `APP.genericList` (mẫu Món ăn / Nguyên liệu `group-
   - Lọc **Trạng thái** (mặc định Active qua `setMulti`, chỉ khi chưa có trạng thái nhớ) **· Đơn vị** (giá trị = đơn vị + mọi đơn vị cha → chọn cha gồm con) **· Chức vụ · Tài khoản**. Tìm: tên, mã, SĐT (chỉ số), tên đăng nhập.
   - Cột giữ như cũ; ô Tài khoản giữ nút Tạo tài khoản / Yêu cầu cấp tài khoản / Xem tài khoản ›. Thanh hàng loạt giữ đủ: Tạo tài khoản cho n người (IT) / Đề nghị cấp tài khoản (NS) · Tạo mã liên kết bot · Xuất Excel.
   - "Đối chiếu tài khoản · n" từ hàng tab → nút đầu trang (chỉ khi n > 0); `?tab=link` giữ nguyên. Bấm dòng → `adm-employee-360` (‹ n / N › navKey `adm-employee`).
+
+## 4.4 Tài khoản – `adm-user` (`modules/admin-account.js` + khung `core/ui.js`, 10/12/2026)
+- **Khung mới – tab liên kết:** phần tử `list2.tabs` dạng `{ k, label, go(), count, warn }` – hiện trong hàng tab với số `count` (màu cảnh báo khi > 0), bấm gọi `go()` (mở trang / khung khác), không lọc bảng, không bao giờ "đang chọn".
+- Tải 1 lần `User/GetList` (không tham số) + `User/GetRoleConflicts` → list2 + `cfg.select` của 4.3 (chỉ khi quyền Sửa); bỏ 4 thẻ, chip loại / xung đột, 3 ô lọc, ô chọn đơn vị, bảng điện thoại riêng, gọi lại máy chủ khi lọc.
+  - Tab **Tất cả · Chờ IT xử lý** (tab liên kết → `adm-user?tab=pending`, số = `pendingIt`) **· Đang khóa** (LOCKED) **· Đang dùng mật khẩu tạm** (MUST_CHANGE) **· Nghỉ việc còn mở** (RESIGNED_OPEN) **· Không đăng nhập N ngày** (`inactiveWarnDays`, đang mở + chưa đăng nhập / quá N ngày – như máy chủ).
+  - Lọc **Loại · Trạng thái · Nhóm quyền** (theo tên, có "Chưa có nhóm") **· Đơn vị** (Employee.OrganizationUnitId của tài khoản nhân viên + mọi đơn vị cha) **· Kiêm nhiệm** (chỉ khi có xung đột). Tìm: tên đăng nhập, họ tên, mã NV.
+  - Thẻ "Nghỉ việc nhưng còn mở → Khóa ngay" → nút đầu trang **Khóa ngay n tài khoản nghỉ việc** (danger, chỉ khi n > 0 và quyền Sửa) – `User/LockMany` như cũ.
+  - Cột giữ; nút dòng **Thao tác ▾** (`ops`) giữ đủ mục D-123 / D-157 (không Sửa / Xóa). Thanh hàng loạt: Thêm nhóm quyền · Bỏ nhóm quyền · Khóa.
+  - Trang `adm-user?tab=pending` giữ khung cũ (hàng tab Tài khoản | Chờ IT xử lý · n + thẻ yêu cầu). `adm-user-detail` thêm `nav: true` (‹ n / N ›, Danh sách về giữ lọc); Ctrl + bấm dòng vẫn mở tab mới.
