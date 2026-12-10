@@ -146,7 +146,7 @@ Một màn duy nhất (thay màn "Tính nhu cầu nguyên liệu" 2 tab). Hệ t
 ### 4.2 Đề nghị mua – `scm-pr`
 **Form đề nghị mua (UI-6.18, D-99):** số `MH-YYMMDD-NNNN`, ngày lập, người đề nghị **hệ thống tự điền** (chỉ đọc), luôn tạo **Nháp**, không có ô trạng thái. Nhập **Ngày cần hàng***, Ghi chú / lý do, **bảng nguyên liệu** (gõ tên để thêm dòng; số lượng; ĐVT – chỉ đơn vị quy đổi được; ngày cần từng dòng – trống = ngày cần chung). Mỗi dòng hiện **tồn hiện tại**, **NCC gợi ý · giá** (theo quy tắc gợi ý NCC), cảnh báo dưới tồn tối thiểu / "Cần chọn NCC: lý do"; cuối bảng **Tổng giá trị ước tính**. Nút **Lưu nháp** / **Gửi duyệt luôn**; chặn 0 dòng, số ≤ 0; nguyên liệu trùng tự gộp. Trang chi tiết đề nghị Nháp có nút **Sửa dòng**. **Duyệt cấp cuối → hệ thống tự lập đơn mua** (thông báo "MH-… đã duyệt → hệ thống lập PO-… (NCC, tiền, tự duyệt)"; dòng chưa lập được đơn hiện ở **Kế hoạch mua › khối NCC** nhãn *Đã duyệt – chờ lập đơn mua* → **Lập đơn mua**; dòng không có NCC có giá → ⋯ trên dòng để chọn NCC).
 
-Danh sách: Số đề nghị, Ngày, Ngày cần, Người đề nghị, Số dòng, Giá trị ước tính, Trạng thái. Bấm dòng → **trang chi tiết đề nghị mua** (mục 4.6).
+**Danh sách (DMTC-4.6, 10/12/2026 – khuôn danh sách gọn, màn tra cứu):** tab **Tất cả · Chờ duyệt · Đã duyệt chưa lập đơn** (đề nghị Đã duyệt – có nút **Lập PO**); nút lọc **Trạng thái · Người đề nghị** (có "Chưa ghi người đề nghị" cho đề nghị hệ thống sinh) **· Ngày cần** (Trước hôm nay / Hôm nay / Ngày mai / Từ ngày kia); ô tìm số đề nghị, người đề nghị; khung **Lọc theo nguyên liệu** giữ như cũ. Cột: Số đề nghị · Ngày · Ngày cần · Người đề nghị · Số dòng · Giá trị ước tính (giá NCC ưu tiên) · Trạng thái. Bấm dòng → **trang chi tiết đề nghị mua** (mục 4.6) có **‹ n / N ›**; **Danh sách** quay về đúng tab / lọc.
 
 | Nút trên dòng | Khi nào | Kết quả |
 |---|---|---|
@@ -154,7 +154,7 @@ Danh sách: Số đề nghị, Ngày, Ngày cần, Người đề nghị, Số d
 | **Lập PO** | Đã duyệt | Mỗi NCC gợi ý một **PO Nháp**; báo danh sách PO + cảnh báo; chuyển sang màn Đơn mua |
 | **Hủy** | Nháp / Đã duyệt | Bắt buộc lý do |
 
-Đề nghị mua thường được **sinh từ MRP**. Tạo tay bằng **Tạo mới** tạo phần đầu phiếu, rồi mở phiếu (Nháp) → **Sửa dòng nguyên liệu**: thêm / sửa / xóa dòng (nguyên liệu, số lượng, đơn vị, ngày cần, ghi chú; mỗi nguyên liệu một dòng).
+Đề nghị mua thường được **sinh từ MRP**. Tạo tay bằng **Tạo đề nghị mua** (đầu trang) tạo phần đầu phiếu, rồi mở phiếu (Nháp) → **Sửa dòng nguyên liệu**: thêm / sửa / xóa dòng (nguyên liệu, số lượng, đơn vị, ngày cần, ghi chú; mỗi nguyên liệu một dòng).
 
 ### 4.3 Đơn mua (PO) – `scm-po`
 **Gửi đơn cho NCC (KHM-1, D-166):** việc chọn NCC, gửi duyệt, gửi NCC và ghi NCC xác nhận làm ở **Kế hoạch mua › Gửi theo nhà cung cấp** (mục 4.1) – màn Đơn mua không còn khối "Chọn nhà cung cấp / Chờ gửi NCC" ở đầu màn. Nút **Gửi NCC** trên dòng đơn mua mở thẳng khối NCC của ngày giao đó (người không có quyền Kế hoạch mua → mở hộp tin soạn sẵn như cũ). Màn này dùng để **tra cứu**, xem chi tiết, nhận hàng, hủy đơn.

@@ -214,7 +214,32 @@
   });
   // ---------- Đề nghị mua ----------
   APP.register('scm-pr', (el, f) => {
-    ingList(el, f, { noTransit: true, cols: [{ k: 'RequestNumber', label: 'Số đề nghị' }, { k: 'RequestDate', label: 'Ngày' }, { k: 'RequiredDate', label: 'Ngày cần' }, { k: 'RequestedByEmployeeId', label: 'Người đề nghị', render: r => esc(Store.label('Employee', r.RequestedByEmployeeId)) }, { k: 'n', label: 'Số dòng', col: false, num: true, render: r => Store.by('PurchaseRequestLine', 'PurchaseRequestId', r.Id).length }, { k: 'v', label: 'Giá trị ước tính', col: false, num: true, render: r => U.money(U.sum(Store.by('PurchaseRequestLine', 'PurchaseRequestId', r.Id), l => l.Quantity * prefPrice(l.IngredientId))) }, { k: 'Status', label: 'Trạng thái' }] });
+    if (!Store.isLive) ingList(el, f, { noTransit: true, cols: [{ k: 'RequestNumber', label: 'Số đề nghị' }, { k: 'RequestDate', label: 'Ngày' }, { k: 'RequiredDate', label: 'Ngày cần' }, { k: 'RequestedByEmployeeId', label: 'Người đề nghị', render: r => esc(Store.label('Employee', r.RequestedByEmployeeId)) }, { k: 'n', label: 'Số dòng', col: false, num: true, render: r => Store.by('PurchaseRequestLine', 'PurchaseRequestId', r.Id).length }, { k: 'v', label: 'Giá trị ước tính', col: false, num: true, render: r => U.money(U.sum(Store.by('PurchaseRequestLine', 'PurchaseRequestId', r.Id), l => l.Quantity * prefPrice(l.IngredientId))) }, { k: 'Status', label: 'Trạng thái' }] });
+    // DMTC-4.6 (D-174 h): khuôn danh sách gọn – thẻ / chip trạng thái → tab; giữ lọc theo nguyên liệu (MENU-4.7) và nút dòng (prLive). Màn tra cứu (D-166).
+    else {
+      const today = Store.ctx.date, tmr = U.addDays(today, 1);
+      const need = r => (r.RequiredDate ? U.day(r.RequiredDate) : null), stVi = v => UI.statusVi('PurchaseRequest', 'Status', v) || v;
+      const who = r => (r.RequestedByEmployeeId ? Store.label('Employee', r.RequestedByEmployeeId) : '');
+      // Số dòng + giá trị ước tính (giá NCC ưu tiên) – tính 1 lần cho mọi đề nghị.
+      let agg = null;
+      const ag = r => { if (!agg) { agg = {}; const pp = {}; Store.rows('SupplierMaterial').forEach(s => { if (s.IsPreferred && pp[s.IngredientId] == null) pp[s.IngredientId] = +s.UnitPrice || 0; });
+        Store.rows('PurchaseRequestLine').forEach(l => { const a = agg[l.PurchaseRequestId] || (agg[l.PurchaseRequestId] = { n: 0, v: 0 }); a.n++; a.v += (+l.Quantity || 0) * (pp[l.IngredientId] || 0); }); }
+        return agg[r.Id] || { n: 0, v: 0 }; };
+      ingList(el, f, { noTransit: true, addLabel: 'Tạo đề nghị mua', sort: 'RequestDate', dir: -1,
+        list2: { item: 'đề nghị mua', unit: 'đề nghị', placeholder: 'Tìm số đề nghị, người đề nghị…', searchText: r => [r.RequestNumber, who(r)].join(' '),
+          tabs: [{ k: 'all', label: 'Tất cả', pred: () => true }, { k: 'pend', label: stVi('PendingApproval'), pred: r => r.Status === 'PendingApproval' },
+            { k: 'appr', label: 'Đã duyệt chưa lập đơn', warn: true, pred: r => r.Status === 'Approved' }],
+          filters: [{ k: 'st', label: 'Trạng thái', get: r => r.Status, fmt: stVi },
+            { k: 'who', label: 'Người đề nghị', get: r => r.RequestedByEmployeeId || '__none', fmt: v => (v === '__none' ? 'Chưa ghi người đề nghị' : Store.label('Employee', v) || 'Khác') },
+            { k: 'day', label: 'Ngày cần', get: r => (!need(r) ? 'none' : need(r) < today ? 'past' : need(r) === today ? 'today' : need(r) === tmr ? 'tmr' : 'later'), order: ['past', 'today', 'tmr', 'later', 'none'], fmt: v => ({ past: 'Trước hôm nay', today: 'Hôm nay', tmr: 'Ngày mai', later: 'Từ ngày kia', none: 'Chưa có ngày cần' })[v] }] },
+        cols: [{ k: 'RequestNumber', label: 'Số đề nghị', render: r => `<span class="dl-code">${esc(r.RequestNumber || '')}</span>` },
+          { k: 'RequestDate', label: 'Ngày', text: r => (r.RequestDate ? U.date(r.RequestDate) : ''), sortv: r => r.RequestDate || '', render: r => (r.RequestDate ? U.date(r.RequestDate) : '') },
+          { k: 'RequiredDate', label: 'Ngày cần', text: r => (need(r) ? U.date(need(r)) : ''), sortv: r => need(r) || '', render: r => (need(r) ? U.date(need(r)) : '<span class="muted">–</span>') },
+          { k: 'RequestedByEmployeeId', label: 'Người đề nghị', text: who, sortv: r => who(r) || 'zz', render: r => esc(who(r)) },
+          { k: 'n', label: 'Số dòng', num: true, text: () => '', sortv: r => ag(r).n, render: r => U.num(ag(r).n) },
+          { k: 'v', label: 'Giá trị ước tính', num: true, text: () => '', sortv: r => ag(r).v, render: r => U.money(ag(r).v) },
+          { k: 'Status', label: 'Trạng thái', text: r => stVi(r.Status), render: r => UI.badge(r.Status, 'PurchaseRequest', 'Status') }] });
+    }
     if (Store.isLive) return prLive(el);
     APP.rowExtra(el, tr => { const r = Store.get('PurchaseRequest', tr.dataset.row); const td = tr.querySelector('.actions');
       if (r.Status === 'Draft') { td.insertAdjacentHTML('afterbegin', `<button class="btn xs orange" data-s>Gửi duyệt</button> `); td.querySelector('[data-s]').onclick = () => { Store.update('PurchaseRequest', r.Id, { Status: 'PendingApproval' }); APP.submitApproval('PURCHASE_REQUEST', 'PurchaseRequest', r.Id, [['Quản lý kho'], ['Ban giám đốc']], 'Duyệt ' + r.RequestNumber); APP.refresh(); }; }

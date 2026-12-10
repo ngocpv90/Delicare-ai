@@ -38,3 +38,9 @@ Khuôn: `list2` của `APP.genericList` (mẫu Món ăn / Nguyên liệu `group-
 - Lọc **Trạng thái · Nhà cung cấp · Ngày giao** (past / today / tmr / later / none) **· Loại đơn** (thường / bổ sung `[BO_SUNG:…]` / gộp "Gộp thêm" – chỉ khi có). Tìm: số PO, tên NCC. Mặc định sắp Giao dự kiến giảm dần.
 - Cột: Số PO + nhãn Bổ sung / Gộp (vẽ trong `render`, bỏ chèn DOM ở `poLive`) · NCC · Ngày đặt · Giao dự kiến + "trễ n ngày" · Giá trị · Trạng thái · Đề nghị mua (`minor`). Nút dòng `poLive` giữ nguyên (In · Gửi duyệt · Gửi NCC · Nhận hàng · Đóng · Hủy). Đầu trang: Xuất CSV · Xuất Excel · Tạo đơn mua.
 - `scm-po-detail` thêm `nav: true` (‹ n / N ›).
+
+## 4.6 Đề nghị mua – `scm-pr` (`modules/scm.js` + `detail-scm.js`, 10/12/2026)
+- Như 4.5: `ingList` bật `list2`, giữ lọc theo nguyên liệu; DEMO giữ cột cũ.
+- Tab **Tất cả · Chờ duyệt** (PendingApproval) **· Đã duyệt chưa lập đơn** (Approved – đúng điều kiện nút Lập PO; Converted = đã lập đơn).
+- Lọc **Trạng thái · Người đề nghị** (`__none` = "Chưa ghi người đề nghị") **· Ngày cần**. Tìm: số đề nghị, người đề nghị. Mặc định sắp Ngày giảm dần.
+- Cột Số dòng / Giá trị ước tính tính 1 lần cho mọi đề nghị (chỉ mục giá NCC ưu tiên + dòng đề nghị) thay vì tìm lại mỗi ô. Nút dòng `prLive` giữ (Gửi duyệt · Lập PO · Hủy). Nút đầu trang "Tạo đề nghị mua". `scm-pr-detail` thêm `nav: true`.

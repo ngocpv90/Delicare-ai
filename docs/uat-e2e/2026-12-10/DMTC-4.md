@@ -89,3 +89,20 @@ Vai trò: `uat.ops-scm` (Thu mua), `uat.ops-scm-head` (Trưởng thu mua). SQL D
 | 9 | Danh sách | Về tab Chờ nhận hàng | 20 / 486, tab đang chọn Chờ nhận hàng | Đạt |
 
 responsive-audit `scm-po` × mọi vai trò × 390 / 820 / 1180: **54 lượt, 0 lỗi**; hồi quy Đề nghị mua (dùng chung `ingList`) 4 lượt 0 lỗi.
+
+## 4.6 Đề nghị mua – `scm-pr` · 8 / 8 bước đạt (mỗi vai trò)
+
+Vai trò: `uat.ops-scm-head` (duyệt), `uat.ops-scm`. SQL DB dev: 484 đề nghị – Đã lập đơn 450 · Nháp 17 · Hủy 13 · Chờ duyệt 2 · Đã duyệt 2.
+
+| # | Việc | Kỳ vọng | Thực tế | Kết quả |
+|---|---|---|---|---|
+| 1 | Mở màn | 3 tab | Tất cả 484 · Chờ duyệt 2 · Đã duyệt chưa lập đơn 2 – khớp SQL | Đạt |
+| 2 | Bảng 1024 px | Không tràn | 987 / 987 | Đạt |
+| 3 | Tab Đã duyệt chưa lập đơn | Nút Lập PO · Hủy | MH-261208-0012 (18 dòng, 390.634.759 ₫) · ⋯ Lập PO · Hủy | Đạt |
+| 4 | Tab Chờ duyệt | 2, không nút ghi | MH-261209-0037 Chờ duyệt, không nút | Đạt |
+| 5 | Lọc Ngày cần | Có số | Trước hôm nay 62 · Hôm nay 6 · Ngày mai 4 · Từ ngày kia 401 · Chưa có 11 | Đạt |
+| 6 | Lọc theo nguyên liệu | Còn chạy | 2 đề nghị, cột SL nguyên liệu | Đạt |
+| 7 | Bấm dòng | Chi tiết ‹ 1 / 2 › | scm-pr-detail "1 / 2" | Đạt |
+| 8 | Danh sách | Về đúng tab | 2 / 484, tab Đã duyệt chưa lập đơn | Đạt |
+
+Sửa sau đóng vai: lọc Người đề nghị thiếu đề nghị hệ thống sinh (chỉ 19 / 484 có người) → thêm "Chưa ghi người đề nghị". responsive-audit `scm-pr` × mọi vai trò × 390 / 820 / 1180: **48 lượt, 0 lỗi**.

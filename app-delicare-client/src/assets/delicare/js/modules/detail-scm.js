@@ -234,6 +234,7 @@
   ]);
   D.page({
     id: 'scm-pr-detail', screen: 'scm-pr', table: 'PurchaseRequest', kind: 'doc', api: 'PurchaseRequest/GetOverview', resource: 'PurchaseRequest',
+    nav: true, // DMTC-4.6: ‹ n / N › theo danh sách đề nghị mua đang lọc
     head: o => {
       const d = o.detail || {}, pr = d.purchaseRequest || {}, acts = d.allowedActions || [], edit = D.can('scm-pr', 'edit');
       return {
