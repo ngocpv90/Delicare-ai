@@ -244,6 +244,7 @@
   const CONTRACT_FLOW = ['Draft', 'PendingApproval', 'Active', 'Expired'];
   D.page({
     id: 'crm-contract-detail', screen: 'crm-contract', table: 'Contract', kind: 'doc', api: 'Contract/GetOverview', resource: 'Contract',
+    nav: true, // DMTC-4.1 (D-174 h): ‹ n / N › theo danh sách hợp đồng đang lọc
     head: x => {
       const d = x.detail || {}, c = d.contract || {}, acts = d.allowedActions || [], ed = D.can('crm-contract', 'edit');
       return {
