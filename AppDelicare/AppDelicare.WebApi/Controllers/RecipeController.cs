@@ -236,5 +236,46 @@ namespace AppDelicare.WebApi.Controllers
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
+
+        /// <summary>
+        /// CT-1 (D-181 e): kiểm ngày áp dụng phiên bản – chặn ngày đã có kế hoạch SX phát hành ("Sớm nhất dd/mm"), bảng nguyên liệu lệch trên các ngày
+        /// đã có đơn mua đã duyệt / đã gửi NCC, cờ không đặt kịp, có cần lý do / COO hậu kiểm không. Chỉ đọc.
+        /// </summary>
+        [HttpGet("CheckApply")]
+        public async Task<IActionResult> CheckApply(Guid id, DateTime? effectiveFrom = null)
+        {
+            try
+            {
+                return Ok(await _service.CheckApply(id, effectiveFrom));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " CheckApply: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>
+        /// CT-1 (D-181 d): áp dụng ngay bản Nháp / Đã duyệt từ ngày chọn. Quyền = duyệt công thức cấp cuối (COO) hoặc cấp 1 (Bếp trưởng);
+        /// Bếp trưởng bắt buộc lý do, hệ thống tạo hậu kiểm cho COO (Đồng ý / Hoàn tác ở Phê duyệt › Công thức chế biến).
+        /// </summary>
+        [Security.Permission("menu-recipe", PermissionAction.Approve, OrScreens = ["menu-recipe-l1"])]
+        [HttpPost("ApplyNow")]
+        public async Task<IActionResult> ApplyNow([FromForm] RecipeApplyRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.ApplyNow(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ApplyNow: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
     }
 }

@@ -2263,3 +2263,58 @@ textarea.vc-int{font-style:italic;color:#5E6853}
 #sidebar .deznav-scroll{padding-bottom:58px}
 #main-wrapper.menu-toggle:not(.iconhover-toggle) .dc-side-collapse{left:8px;width:44px}
 body.dc-navdrawer .dc-side-collapse{display:none}
+
+/* ===== CT-1 (D-181 b) – tab Công thức dạng bảng cây ở chi tiết món (mockup cong-thuc-dang-cay) ===== */
+.rt-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.rt-res{margin-left:auto;color:var(--muted,#6F7866);font-size:13px;white-space:nowrap}
+.rt-res b{color:var(--text,#263238)}
+.rt-sw{display:inline-flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;user-select:none;margin:0}
+.rt-sw i{width:30px;height:17px;border-radius:10px;background:#D6DCCF;position:relative;display:inline-block}
+.rt-sw i:after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:.15s}
+.rt-sw.on i{background:#91AF42}
+.rt-sw.on i:after{left:15px}
+.rt-wrap{overflow-x:auto;max-width:100%}
+.rt-table{min-width:980px}
+.rt-table td.l,.rt-table th.l{text-align:left}
+.rt-table tr.rt-v td{background:#FAFBF7;font-weight:600;border-top:1px solid #E8ECE5;cursor:pointer;vertical-align:middle}
+.rt-table tr.rt-v.act td{background:#F1F7E6}
+.rt-table tr.rt-v.dr td{background:#FFF9EF}
+.rt-table tr.rt-v:hover td{filter:brightness(.98)}
+.rt-table tr.rt-v .sub,.rt-table tr.rt-v .rt-sum{font-weight:400}
+.rt-table tr.rt-l td{font-weight:400}
+.rt-table tr.rt-l td.l:first-child{padding-left:40px}
+.rt-table tr.rt-sub td{background:#F2F8FD}
+.rt-table tr.rt-rem td{color:#9AA390;text-decoration:line-through}
+.rt-table tr.rt-rem td .rt-nb{text-decoration:none}
+.rt-table tr.rt-add td.l:first-child{box-shadow:inset 3px 0 0 #91AF42}
+.rt-table .rt-act{white-space:nowrap;text-align:right;cursor:default}
+.rt-table .rt-act .btn{margin-left:4px}
+/* CT-1: chữ phụ (người / ngày áp dụng, lý do) xuống dòng riêng; cột nút ghim bên phải khi bảng cuộn ngang (máy tính bảng, 1366) */
+.rt-table td .sub{display:block;font-size:12px;font-weight:400;color:var(--muted,#6F7866);white-space:normal;max-width:280px}
+@media (min-width:700px){
+  .rt-table th:last-child,.rt-table td.rt-act{position:sticky;right:0;z-index:1;background:#fff;box-shadow:-6px 0 6px -6px rgba(38,50,56,.18)}
+  .rt-table tr.rt-v td.rt-act{background:#FAFBF7}.rt-table tr.rt-v.act td.rt-act{background:#F1F7E6}.rt-table tr.rt-v.dr td.rt-act{background:#FFF9EF}.rt-table tr.rt-sub td.rt-act{background:#F2F8FD}
+}
+.rt-table .rt-q{width:96px;display:inline-block;text-align:right}
+.rt-table .rt-qs{width:70px}
+.rt-table .rt-addin{max-width:360px;display:inline-block}
+.rt-cv{display:inline-block;width:18px;color:#6F7866;font-weight:400}
+.rt-was{display:block;font-size:11px;color:#9AA390;text-decoration:line-through}
+.rt-nb{font-size:11px;font-weight:700;padding:0 6px;border-radius:8px;margin-left:6px}
+.rt-nb.a{background:#DDEDC4;color:#3E5A12}
+.rt-nb.r{background:#F6D5D0;color:#A23A2C}
+.rt-nb.c{background:#FFF1D6;color:#9A5B00}
+.rt-add{color:#3E5A12}.rt-rem{color:#A23A2C}.rt-chg{color:#9A5B00}
+.rt-up{color:#B42318}.rt-dn{color:#4F6B1F}
+.rt-leg{display:flex;gap:6px 16px;flex-wrap:wrap;margin-top:8px}
+.rt-leg>span{display:inline-block}
+.rt-opt{display:flex;gap:8px;align-items:flex-start;border:1px solid #E8ECE5;border-radius:8px;padding:8px 10px;margin-bottom:6px;cursor:pointer;font-weight:400}
+.field label.rt-opt{display:flex;flex-wrap:nowrap;align-items:flex-start;gap:8px;font-size:14px;font-weight:400;color:var(--text,#263238)}
+.rt-opt>input{flex:0 0 auto;margin-top:3px}.rt-opt>span{flex:1 1 auto;min-width:0}
+.rt-opt b{display:block}.rt-opt .sub{display:block;font-size:13px;color:var(--muted,#6F7866);font-weight:400}
+.rt-opt.dis{opacity:.55;cursor:not-allowed}
+.rt-opt .sub{display:block}
+/* CT-1: bảng nguyên liệu lệch trong hộp Áp dụng – gọn để đủ 4 cột trong hộp 500 px */
+.rt-imp{background:#fff;margin:0}
+.rt-imp th,.rt-imp td{font-size:13px;padding:6px 8px;white-space:nowrap}
+.rt-imp td:first-child{white-space:normal}

@@ -338,6 +338,7 @@ public static partial class Seeds
         G("OPS-SCM", EditR.Or(ix), ["scm-purchase"]); // PM-1 (D-180): lập phiếu mua, gửi NCC, ghi đã gửi, Excel
         G("OPS-SCM", ViewR.Or(ix), ["scm-po"]); // PM-1 (D-180 f, h): Đơn mua chỉ tra cứu – đơn sinh từ phiếu đã duyệt
         G("OPS-SCM", ViewR, L("scm-gr scm-inv-balance scm-lot scm-inv-txn scm-issue scm-warehouse qc-supplier-issue qc-inspection prod-plan menu-recipe menu-menu"));
+        G("OPS-SCM", ViewR, ["menu-dish"]); // CT-1.3 (D-181 a): xem công thức ở chi tiết món tab Công thức (màn Công thức chế biến bỏ khỏi menu) – OPS-SCM-HEAD kế thừa
         G("OPS-SCM", ViewR.Or(ix), ["scm-inv-balance"]); // SCB-1.4b (D-162 j): Mua hàng xuất Excel Dưới tồn tối thiểu để lên đề nghị mua bổ sung
 
         G("OPS-WH", OwnR, L("scm-warehouse scm-zone scm-location scm-inv-policy"));

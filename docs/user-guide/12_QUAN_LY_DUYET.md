@@ -39,6 +39,7 @@ updated: 2026-11-29
 | Kiểm kê (STOCK_COUNT) | Kiểm kê chênh lệch > 2% | `scm-stockcount` (Phiếu kiểm kê – cấp 1) → `scm-stockcount-l2` (Phiếu kiểm kê – cấp 2) | OPS-SCM-HEAD / COO → FIN-ACC |
 | Điều chỉnh tồn (STOCK_ADJUSTMENT) | Kho lập điều chỉnh tồn | `scm-adjustment` | COO |
 | Công thức (RECIPE_VERSION) | Kế hoạch **Gửi duyệt** phiên bản công thức | `menu-recipe` | COO |
+| **Hậu kiểm công thức** (RECIPE_REVIEW – CT-1, D-181) | Bếp trưởng **Áp dụng ngay** phiên bản công thức (bản mới đã dùng) | `menu-recipe` (Phê duyệt › Công thức) | COO: **Đồng ý** = giữ · **Từ chối** = *Hoàn tác về bản trước* (bắt buộc lý do). Thẻ ⚠ khi có nguyên liệu lệch trên đơn mua đã duyệt / đã gửi. Không duyệt hàng loạt |
 | Đề xuất đổi món (MENU_CHANGE) | Lập đề xuất đổi món | `menu-change-request` | COO |
 | Kế hoạch sản xuất | Nút **Duyệt** trên kế hoạch | `prod-plan` | COO |
 | Thực đơn tuần | Nút **Duyệt** trên thực đơn | `menu-menu` | COO |

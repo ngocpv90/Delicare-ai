@@ -553,6 +553,17 @@
             public static readonly string PurchaseSlipGroupsApproved = "Đã duyệt {0} phần của phiếu {1}";
             public static readonly string PurchaseSlipAllApproved = "Đã duyệt phiếu mua {0}";
             public static readonly string PurchaseSlipAllRejected = "Đã từ chối phiếu mua {0}";
+            // CT-1 (D-181): áp dụng công thức ngay + kiểm ngày + hậu kiểm.
+            public static readonly string RecipeApplyBlocked = "Ngày {0} đã có kế hoạch sản xuất phát hành (bếp đã nhận số, kho đã xuất theo công thức cũ). Sớm nhất áp dụng từ {1}.";
+            public static readonly string RecipeApplyPast = "Không áp dụng công thức cho ngày đã qua. Sớm nhất áp dụng từ {0}.";
+            public static readonly string RecipeApplyReasonRequired = "Ghi lý do áp dụng ngay (bắt buộc khi đã có phiếu mua đã duyệt / đã gửi nhà cung cấp hoặc khi cần COO hậu kiểm).";
+            public static readonly string RecipeApplyWrongStatus = "Chỉ áp dụng ngay bản Nháp hoặc bản Đã duyệt. Bản Chờ duyệt dùng nút Duyệt & áp dụng.";
+            public static readonly string RecipeApplyNoRight = "Chỉ COO hoặc Bếp trưởng (người có quyền duyệt công thức) được áp dụng ngay.";
+            public static readonly string RecipeApplyPendingExists = "Món đang có bản công thức khác chờ duyệt – xử lý bản đó trước.";
+            public static readonly string RecipeApplied = "Đã áp dụng {0} từ {1}.";
+            public static readonly string RecipeAppliedReview = "Đã áp dụng {0} từ {1} – đã báo COO hậu kiểm.";
+            public static readonly string RecipeUndoNotActive = "Không hoàn tác được: {0} không còn là bản đang áp dụng.";
+            public static readonly string RecipeUndoNoPrevious = "Không hoàn tác được: không tìm thấy bản công thức trước.";
             public static readonly string PurchaseSlipGroupsRejected = "Đã từ chối {0} phần của phiếu {1}";
             public static readonly string PurchaseSlipStillPending = " – còn {0} phần chờ duyệt";
             public static readonly string PurchaseSlipDecreaseLeft = "{0}: còn {1} chưa giảm được (đơn đã nhận hàng hoặc không có dòng) – báo NCC / Kho";

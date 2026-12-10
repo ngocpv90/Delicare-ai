@@ -1018,6 +1018,7 @@ namespace AppDelicare.Services.Implement
                         .Where(x => !x.IsDeleted && x.ReferenceType == InventoryReferenceType.ManualAdjustment && x.ReferenceId == id).ToListAsync();
                     break;
                 case RecipeStatus.BusinessType:
+                case RecipeService.ReviewBusinessType: // CT-1 (D-181 d): hậu kiểm – cùng nội dung công thức
                     model.Table = "Recipe";
                     model.Record = await db.Recipe.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
                     model.Lines = await db.RecipeLine.AsNoTracking().Where(x => x.RecipeId == id && !x.IsDeleted).OrderBy(x => x.SortOrder).ToListAsync();

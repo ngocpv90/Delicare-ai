@@ -707,6 +707,7 @@ INSERT INTO @Allow VALUES
     (N'OPS-SCM', N'#/ai-tasks', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-SCM', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/scm-purchase', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-SCM', N'#/scm-po', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-SCM', N'#/scm-supplier', 1, 1, 1, 1, 0, 0, 1),
@@ -749,9 +750,9 @@ INSERT INTO @Allow VALUES
     (N'OPS-WH', N'#/scm-label', 1, 0, 0, 0, 1, 0, 0),
     (N'OPS-WH', N'#/scm-gr', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-WH', N'#/scm-prep', 1, 1, 1, 0, 1, 0, 0),
-    (N'OPS-WH', N'#/scm-supplier-return', 1, 1, 1, 0, 1, 1, 0),
-    (N'OPS-WH', N'#/scm-issue', 1, 1, 1, 0, 1, 1, 0);
+    (N'OPS-WH', N'#/scm-supplier-return', 1, 1, 1, 0, 1, 1, 0);
 INSERT INTO @Allow VALUES
+    (N'OPS-WH', N'#/scm-issue', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-WH', N'#/scm-transfer', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-WH', N'#/scm-inv-balance', 1, 1, 1, 1, 1, 1, 1),
     (N'OPS-WH', N'#/scm-lot', 1, 0, 0, 0, 1, 1, 0),
@@ -807,6 +808,7 @@ INSERT INTO @Allow VALUES
     (N'OPS-SCM-HEAD', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-SCM-HEAD', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/scm-purchase', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-SCM-HEAD', N'#/scm-po', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-SCM-HEAD', N'#/scm-supplier', 1, 1, 1, 1, 0, 0, 1),
@@ -1249,10 +1251,10 @@ INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/hr-shift-assign', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/hr-attendance', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/hr-leave', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/hr-swap', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/wf-inbox', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/adm-orgunit', 1, 1, 1, 1, 1, 1, 1);
+    (N'FIN-IT', N'#/hr-swap', 1, 0, 0, 0, 0, 0, 0);
 INSERT INTO @Allow VALUES
+    (N'FIN-IT', N'#/wf-inbox', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/adm-orgunit', 1, 1, 1, 1, 1, 1, 1),
     (N'FIN-IT', N'#/adm-company', 1, 1, 1, 1, 1, 1, 1),
     (N'FIN-IT', N'#/adm-position', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/hr-shift', 1, 0, 0, 0, 0, 0, 0),
