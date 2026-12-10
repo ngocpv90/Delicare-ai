@@ -18,7 +18,7 @@ namespace AppDelicare.Services.Implement.Agent
             },
             new AgentToolDef
             {
-                Name = "ke_hoach_mua", ScreenId = "scm-requirement", Agents = ["VIVI", "PROC"],
+                Name = "ke_hoach_mua", ScreenId = "scm-purchase", Agents = ["VIVI", "PROC"],
                 Description = "Kế hoạch mua 7 ngày theo nhà cung cấp (KHM-1): tiêu đề việc + 3 số (cần gửi NCC / chờ duyệt / NCC chưa xác nhận) + khối NCC × ngày giao (trạng thái, tổng tiền, số mặt hàng, liên hệ, báo giảm, quá giờ chốt, link mở khối) + nguyên liệu phải đặt hôm nay / quá hạn – như màn Kế hoạch mua. Hỏi \"còn NCC nào chưa gửi\" → các khối Chờ gửi NCC.",
                 InputSchemaJson = Schema(("tu_ngay", "string", "Từ ngày (trống = hôm nay)")),
                 RunAsync = async (ctx, a) =>

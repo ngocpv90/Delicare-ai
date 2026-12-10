@@ -92,7 +92,7 @@ Có ở **trợ lý nổi** và tab **Chat với agent**. Dùng nhận / đọc 
 | QA | Truy xuất lô / mẻ, nhiệt độ ngoài ngưỡng, phản ánh, lô tạm giữ | 08:30 rà nhiệt độ, cảnh báo, phản ánh quá hạn |
 | KNOW | Tìm SOP / hướng dẫn / tiền lệ trong kho tri thức (luôn nêu nguồn + ngày hiệu lực) | Thứ Hai 22:00 rà ghi chú quá hạn rà soát |
 | SALES | Đơn suất ngày mai, khách chưa chốt, phản ánh khách; **đề xuất đổi số suất** (`propose_order_change`) | – |
-| PROC | Kế hoạch mua (phải đặt hôm nay, quá hạn, chờ duyệt, chưa gửi NCC), thiếu hụt 7 ngày, tồn; **đề xuất đơn mua** ngoài kế hoạch (`propose_purchase_order`) | – |
+| PROC | Kế hoạch mua (phải đặt hôm nay, quá hạn, chờ duyệt, chưa gửi NCC), thiếu hụt 7 ngày, tồn; **đề xuất phiếu mua** ngoài kế hoạch (`propose_purchase_order` – xác nhận xong lập phiếu mua chờ duyệt ở Phê duyệt › Phiếu mua, giá theo Bảng giá NCC) | – |
 | LOG | Bảng điều phối giao hàng trong ngày; **đề xuất chuyển điểm giao** (`propose_route`), **ghi đến / giao tại điểm dừng** (`propose_delivery_event`) | – |
 | HR | Chấm công ngày (chưa vào ca, muộn, vắng); **đề xuất đơn nghỉ / đổi ca / bổ sung chấm công** (`propose_leave`, `propose_shift_swap`, `propose_attendance_fix`) | 07:15 người chưa vào ca |
 | PLAN (đợt 3) | Kế hoạch sản xuất 7 ngày, thực đơn tuần, nhu cầu / thiếu hụt nguyên liệu, giá vốn & lãi gộp; **đề xuất tính lại kế hoạch ngày** (`propose_production_plan` – như nút Tính lại kế hoạch), **đề xuất đổi món** trên thực đơn đã công bố (`propose_menu_change` – yêu cầu đổi món đi tiếp như web: tự duyệt khi đủ 4 điều kiện, còn lại chờ duyệt đổi món) | 20:40 tóm tắt thiếu hụt sau MRP |

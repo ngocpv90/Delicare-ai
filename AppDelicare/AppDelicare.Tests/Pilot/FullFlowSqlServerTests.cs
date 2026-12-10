@@ -138,6 +138,15 @@ namespace AppDelicare.Tests.Pilot
             private async Task<LegacyResult> Post(string url, params (string, object?)[] f) => await http.PostFormAsync(LastUrl = url, f);
             private async Task<LegacyResult> Put(string url, params (string, object?)[] f) => await http.PutFormAsync(LastUrl = url, f);
             private async Task<LegacyResult> PostJson(string url, object body) => await LegacyResult.ReadAsync(await http.PostAsJsonAsync(LastUrl = url, body));
+            /// <summary>PM-1: đơn mua của phiếu (sau duyệt) – tìm ở bảng Gửi NCC theo số phiếu (đơn có thể đã gộp / là đơn bổ sung).</summary>
+            private async Task<Guid> SlipPoAsync(JsonElement slipDetail)
+            {
+                string number = slipDetail.GetProperty("slip").GetProperty("number").GetString()!;
+                var board = (await Get("/api/PurchaseOrder/GetSendBoard")).Ok();
+                return board.GetProperty("listToSend").EnumerateArray()
+                    .First(g => g.GetProperty("listSlipNumber").EnumerateArray().Any(n => n.GetString() == number))
+                    .GetProperty("listPurchaseOrderId")[0].GetGuid();
+            }
 
             /// <summary>Tệp trả về (mẫu in / xuất Excel / tải tệp): HTTP 200, không phải JSON, có nội dung.</summary>
             private async Task<byte[]> GetFile(string url)
@@ -286,22 +295,21 @@ namespace AppDelicare.Tests.Pilot
                 orderDetail.GetProperty("forecastVarianceExceeded").GetBoolean().Should().BeFalse();
                 (await Post("/api/Order/Lock", ("Id", orderId))).Ok();
 
-                // ===== 4. Hàng sắp về: đề nghị mua định kỳ gạo 50 kg → 2 cấp → PO 1.000.000 (1 cấp) → gửi NCC (chưa nhận)
-                Guid prDk = await Insert<Model.Entity.PurchaseRequest>("PurchaseRequest", q => q.Where(x => x.Note == "[DEMO] mua gạo định kỳ " + k).Select(x => x.Id).SingleAsync(),
-                    ("RequestNumber", code + "-DK"), ("RequestDate", today), ("RequiredDate", day), ("Note", "[DEMO] mua gạo định kỳ " + k));
-                (await Post("/api/PurchaseRequestLine/Insert", ("PurchaseRequestId", prDk), ("IngredientId", rice), ("Quantity", 50m), ("UnitId", kg), ("Note", "[DEMO]"))).Ok();
-                (await Post("/api/PurchaseRequest/Submit", ("Id", prDk), ("Note", "[DEMO]"))).Ok();
-                (await Post("/api/PurchaseRequest/Approve", ("Id", prDk), ("Note", "[DEMO] cấp 1"))).Ok();
-                (await Post("/api/PurchaseRequest/Approve", ("Id", prDk), ("Note", "[DEMO] cấp 2"))).Ok();
-                Guid poDk = Id((await Post("/api/PurchaseRequest/ConvertToPurchaseOrder", ("Id", prDk), ("Note", "[DEMO]"))).Ok().GetProperty("listPurchaseOrder")[0]);
+                // ===== 4. Hàng sắp về (PM-1, D-180): phiếu mua gạo 50 kg → duyệt một cấp → PO 1.000.000 Đã duyệt → gửi NCC (chưa nhận)
+                var slipDk = (await PostJson("/api/PurchaseRequest/CreateSlip", new
+                {
+                    note = "[DEMO] mua gạo định kỳ " + k,
+                    listLine = new[] { new { ingredientId = rice, requiredDate = D(day), quantity = 50m, unitId = kg, supplierId = supplier } },
+                })).Ok();
+                slipDk.GetProperty("listGroup")[0].GetProperty("amount").GetDecimal().Should().Be(1_000_000m);
+                (await PostJson("/api/PurchaseRequest/DecideSlip", new { id = Id(slipDk.GetProperty("slip")), approve = true, listGroupKey = Array.Empty<string>() })).Ok();
+                Guid poDk = await SlipPoAsync(slipDk);
                 var poDkDetail = (await Get($"/api/PurchaseOrder/GetDetail?id={poDk}")).Ok();
                 poDkDetail.GetProperty("purchaseOrder").GetProperty("totalAmount").GetDecimal().Should().Be(1_000_000m);
-                poDkDetail.GetProperty("needsDirectorApproval").GetBoolean().Should().BeFalse();
-                // BIZ-2.2: PO đúng đề nghị (NCC gợi ý, giá bảng giá, < 50 triệu) → hệ thống tự duyệt.
                 poDkDetail.GetProperty("purchaseOrder").GetProperty("status").GetString().Should().Be("Approved");
                 (await Post("/api/PurchaseOrder/Send", ("Id", poDk))).Ok();
 
-                // ===== 5. MRP: bò 200 (bị chặn 80, mua 200); gạo 120 − hàng sắp về 50 = mua 70
+                // ===== 5. MRP: bò 200 (bị chặn 80, mua 200); gạo 120 − hàng sắp về 50 = mua 70 → yêu cầu mua chờ Mua hàng (PM-1, D-180 i)
                 var mrp = (await Post("/api/MaterialRequirement/Calculate", ("ProductionDate", day), ("WarehouseId", warehouse), ("Note", "[DEMO]"))).Ok();
                 Guid planId = mrp.GetProperty("productionPlanId").GetGuid();
                 Guid prId = Id(mrp.GetProperty("purchaseRequest"));
@@ -315,22 +323,24 @@ namespace AppDelicare.Tests.Pilot
                 riceLine.GetProperty("purchaseQuantity").GetDecimal().Should().Be(70m);
                 await GetFile($"/api/MaterialRequirement/ExportPreProduction?id={planId}");
 
-                // ===== 6. Đề nghị 2 cấp (D-46) → PO ≥ 50 triệu → hộp Giám đốc → duyệt → gửi
-                (await Post("/api/PurchaseRequest/ConvertToPurchaseOrder", ("Id", prId))).Fail("Đã duyệt");
-                (await Post("/api/PurchaseRequest/Submit", ("Id", prId), ("Note", "[DEMO]"))).Ok();
-                (await Post("/api/PurchaseRequest/Approve", ("Id", prId), ("Note", "[DEMO] cấp 1"))).Ok();
-                (await Get($"/api/PurchaseRequest/GetDetail?id={prId}")).Ok().GetProperty("pendingApproval").GetProperty("stepNo").GetInt32().Should().Be(2);
-                (await Post("/api/PurchaseRequest/Approve", ("Id", prId), ("Note", "[DEMO] cấp 2"))).Ok();
-                Guid poId = Id((await Post("/api/PurchaseRequest/ConvertToPurchaseOrder", ("Id", prId), ("Note", "[DEMO]"))).Ok().GetProperty("listPurchaseOrder")[0]);
+                // ===== 6. Yêu cầu mua không gửi duyệt / lập PO riêng → Mua hàng lập phiếu mua → duyệt một cấp (bỏ 2 cấp + ngưỡng 50 tr) → Đơn bổ sung → gửi
+                (await Post("/api/PurchaseRequest/Submit", ("Id", prId), ("Note", "[DEMO]"))).Fail("phiếu mua");
+                (await Post("/api/PurchaseRequest/ConvertToPurchaseOrder", ("Id", prId))).Fail("phiếu mua");
+                var slip = (await PostJson("/api/PurchaseRequest/CreateSlip", new
+                {
+                    note = "[DEMO] phiếu mua theo MRP " + k,
+                    listLine = new[]
+                    {
+                        new { ingredientId = beef, requiredDate = D(day), quantity = 200m, unitId = kg, supplierId = supplier },
+                        new { ingredientId = rice, requiredDate = D(day), quantity = 70m, unitId = kg, supplierId = supplier },
+                    },
+                })).Ok();
+                slip.GetProperty("listGroup")[0].GetProperty("amount").GetDecimal().Should().Be(61_400_000m, "200 × 300.000 + 70 × 20.000");
+                (await PostJson("/api/PurchaseRequest/DecideSlip", new { id = Id(slip.GetProperty("slip")), approve = true, listGroupKey = Array.Empty<string>() })).Ok();
+                Guid poId = await SlipPoAsync(slip);
                 var po = (await Get($"/api/PurchaseOrder/GetDetail?id={poId}")).Ok();
-                po.GetProperty("purchaseOrder").GetProperty("totalAmount").GetDecimal().Should().Be(61_400_000m, "200 × 300.000 + 70 × 20.000");
-                po.GetProperty("needsDirectorApproval").GetBoolean().Should().BeTrue();
-                (await Post("/api/PurchaseOrder/Submit", ("Id", poId), ("Note", "[DEMO] gửi duyệt"))).Ok();
-                (await Get("/api/ApprovalRequest/GetMyPending?type=scm-po")).ListData.EnumerateArray()
-                    .Should().NotContain(a => a.GetProperty("businessId").GetGuid() == poId, "PO ≥ 50 triệu chỉ nằm ở hộp duyệt Giám đốc");
-                (await Get("/api/ApprovalRequest/GetMyPending?type=scm-po-director")).ListData.EnumerateArray()
-                    .Should().Contain(a => a.GetProperty("businessId").GetGuid() == poId);
-                (await Post("/api/PurchaseOrder/Approve", ("Id", poId), ("Note", "[DEMO] GĐ duyệt"))).Ok();
+                po.GetProperty("purchaseOrder").GetProperty("totalAmount").GetDecimal().Should().Be(61_400_000m);
+                po.GetProperty("purchaseOrder").GetProperty("status").GetString().Should().Be("Approved", "một cấp duyệt, không còn hộp Giám đốc ≥ 50 triệu");
                 (await Post("/api/PurchaseOrder/Send", ("Id", poId))).Ok();
                 await GetFile($"/api/PurchaseOrder/ExportOrder?id={poId}");
 

@@ -315,7 +315,7 @@ namespace AppDelicare.Tests.Approval
                 db.ProductionPlanLine.Add(new ProductionPlanLine { Id = Guid.NewGuid(), ProductionPlanId = plan, DishId = dish, PlannedQuantity = 50, PlannedQty = 50 });
                 return Task.CompletedTask;
             });
-            (await admin.PostFormAsync("/api/PurchaseOrder/Submit", ("Id", po))).Ok();
+            await _factory.LegacySubmitAsync("PURCHASE_ORDER", po); // PM-1: đơn cũ đang chờ duyệt (gửi trước D-180)
             Guid poReq = await _factory.QueryAsync(db => db.ApprovalRequest.Where(a => a.BusinessId == po).Select(a => a.Id).SingleAsync());
 
             var pending = (await boss.GetResultAsync("/api/ApprovalRequest/GetMyPending")).ListData.EnumerateArray().ToList();

@@ -153,7 +153,7 @@ namespace AppDelicare.Services.Implement
                     Data = new
                     {
                         text = $"⚠️ {x.IngredientName} dưới tồn tối thiểu: còn {x.Quantity:0.###} {x.UnitName} (Kho {x.MainQuantity:0.###} + kho bảo quản {x.KitchenQuantity:0.###}) / tối thiểu {x.MinimumStock:0.###}."
-                            + (x.SuggestedQuantity is { } s ? $" Gợi ý đề nghị mua {s:0.###} {x.UnitName}." : string.Empty),
+                            + (x.SuggestedQuantity is { } s ? $" Gợi ý mua {s:0.###} {x.UnitName}." : string.Empty),
                     },
                     IdempotencyKey = $"MINSTOCK:{x.IngredientId:N}:{episode}",
                     CorrelationId = $"minstock:{x.IngredientId:N}",

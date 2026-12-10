@@ -76,7 +76,7 @@
       if (['PartiallyReceived', 'Received'].includes(r.Status)) rowBtn(td, '', 'Đóng', () => poAct.close(r));
       if (['Approved', 'Sent', 'PartiallyReceived'].includes(r.Status)) rowBtn(td, 'primary', 'Nhận hàng', () => poAct.receive(r));
       if (r.Status === 'Approved') rowBtn(td, 'orange', 'Gửi NCC', () => poAct.copySend(r));
-      if (r.Status === 'Draft') rowBtn(td, 'orange', 'Gửi duyệt', () => poAct.submit(r));
+      // PM-1 (D-180): đơn nháp sinh từ phiếu mua – duyệt ở Phê duyệt › Phiếu mua, không gửi duyệt từng đơn.
     });
   }
   // UI-6 (D-80) nhóm B: thao tác dùng chung danh sách + trang chi tiết – r = { Id, PurchaseOrderNumber }.
@@ -92,8 +92,8 @@
     // KD-1.6 (D-165 l): gửi NCC kiểu sao chép – tin soạn sẵn + PDF → sao chép dán Zalo / email → ghi đã gửi (kênh, người, giờ); không còn nút chỉ đổi trạng thái.
     // KHM-1.3 (D-166 g): "Gửi NCC" ở danh sách / chi tiết đơn mua mở khối NCC × ngày giao ở Kế hoạch mua (gửi cả khối một lần); không có quyền Kế hoạch mua → hộp sao chép như cũ.
     copySend: r => {
-      const sid = String(r.SupplierId || r.supplierId || '').replace(/-/g, ''), day = String(r.ExpectedDeliveryDate || r.expectedDeliveryDate || r.ExpectedDate || r.expectedDate || '').slice(0, 10);
-      if (sid && /^d{4}-d{2}-d{2}$/.test(day) && (Store.perm('scm-requirement') || {}).access === true) return APP.go(`scm-requirement?sup=${sid}&day=${day}`);
+      // PM-1 (D-180 d): gửi NCC gộp NCC × ngày ở Mua hàng › Gửi NCC.
+      if ((Store.perm('scm-purchase') || {}).edit === true) return APP.go('scm-purchase?tab=send');
       return APP.poCopySend(r.Id || r.id, () => { invDirty(); APP.refresh(); });
     },
     send: r => APP.poCopySend(r.Id, () => { invDirty(); APP.refresh(); }),
@@ -273,6 +273,7 @@
   // ---------- Đơn mua: nhận hàng ----------
   APP.register('scm-po', (el, f) => {
     if (!Store.isLive) ingList(el, f, { cols: [{ k: 'PurchaseOrderNumber', label: 'Số PO' }, { k: 'SupplierId', label: 'Nhà cung cấp' }, { k: 'PurchaseRequestId', label: 'Đề nghị mua' }, { k: 'OrderDate', label: 'Ngày đặt' }, { k: 'ExpectedDeliveryDate', label: 'Giao dự kiến' }, { k: 'TotalAmount', label: 'Giá trị', num: true }, { k: 'Status', label: 'Trạng thái' }] });
+    // PM-1 (D-180 e): đơn mua chỉ sinh từ phiếu mua đã duyệt – màn này chỉ xem (không nút Tạo đơn mua; máy chủ cũng chặn).
     // DMTC-4.5 (D-174 h): khuôn danh sách gọn – thẻ / chip trạng thái → tab; giữ khung lọc theo nguyên liệu (MENU-4.7) và mọi nút dòng (poLive).
     else {
       const today = Store.ctx.date, tmr = U.addDays(today, 1);
@@ -284,7 +285,7 @@
         { k: 'sup', label: 'Nhà cung cấp', get: r => r.SupplierId, fmt: v => supName(v) || 'Chưa có nhà cung cấp' },
         { k: 'day', label: 'Ngày giao', get: r => (!due(r) ? 'none' : due(r) < today ? 'past' : due(r) === today ? 'today' : due(r) === tmr ? 'tmr' : 'later'), order: ['past', 'today', 'tmr', 'later', 'none'], fmt: v => ({ past: 'Trước hôm nay', today: 'Hôm nay', tmr: 'Ngày mai', later: 'Từ ngày kia', none: 'Chưa hẹn ngày' })[v] }];
       if (Store.rows('PurchaseOrder').some(r => kindOf(r)[0] !== 'normal')) filters.push({ k: 'kind', label: 'Loại đơn', get: kindOf, order: ['normal', 'sup', 'merge'], fmt: v => ({ normal: 'Đơn thường', sup: 'Đơn bổ sung', merge: 'Đơn gộp' })[v] });
-      ingList(el, f, { noTransit: true, addLabel: 'Tạo đơn mua', sort: 'ExpectedDeliveryDate', dir: -1,
+      ingList(el, f, { noTransit: true, noAdd: true, sort: 'ExpectedDeliveryDate', dir: -1,
         list2: { item: 'đơn mua', unit: 'đơn', placeholder: 'Tìm số PO, nhà cung cấp…', filters, searchText: r => [r.PurchaseOrderNumber, supName(r.SupplierId)].join(' '),
           tabs: [{ k: 'all', label: 'Tất cả', pred: () => true }, { k: 'pend', label: stVi('PendingApproval'), pred: r => r.Status === 'PendingApproval' },
             { k: 'open', label: 'Chờ nhận hàng', pred: open }, { k: 'late', label: 'Quá hẹn giao', warn: true, pred: late }] },

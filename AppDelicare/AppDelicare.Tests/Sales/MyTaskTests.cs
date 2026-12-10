@@ -261,7 +261,7 @@ namespace AppDelicare.Tests.Sales
         {
             using var factory = new InMemoryApiFactory();
             factory.Clock.FixedNow = Today.AddHours(10);
-            Guid buyer = await UserAsync(factory, "#/hr-my", "#/scm-po"), kd = await UserAsync(factory, "#/hr-my", "#/crm-order");
+            Guid buyer = await UserAsync(factory, "#/hr-my", "#/scm-purchase"), kd = await UserAsync(factory, "#/hr-my", "#/crm-order"); // PM-1 (D-180): Mua hàng = quyền Sửa màn Mua hàng
             Guid supplier = Guid.NewGuid(), po = Guid.NewGuid();
             await factory.SeedAsync(db =>
             {

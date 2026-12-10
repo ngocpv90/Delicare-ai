@@ -39,6 +39,9 @@ namespace AppDelicare.Services.Interface
 
         /// <summary>BE2.3: yêu cầu đang mở (Pending / InProgress) của 1 chứng từ + cấp đang chờ; không có → null.</summary>
         public Task<ApprovalProgressModel?> OpenProgressAsync(string businessType, Guid businessId);
+
+        /// <summary>PM-1 (D-180 d): người đăng nhập duyệt được cấp đang chờ của chứng từ không (quyền Duyệt trên mục của bước, không tự duyệt – D-163 K); lý do nếu không.</summary>
+        public Task<(bool Can, string? Reason)> CanDecideAsync(string businessType, Guid businessId);
         /// <summary>FIX-E2E-1.5 (D-163 e N4): người đang đăng nhập Duyệt / Từ chối được yêu cầu này không (cùng luật GetDetail.canDecide: quyền Duyệt mục của cấp đang chờ, tách nhiệm).</summary>
         public Task<bool> CanDecideAsync(Guid? approvalId);
 

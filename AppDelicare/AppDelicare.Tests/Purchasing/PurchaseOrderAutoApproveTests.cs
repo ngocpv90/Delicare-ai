@@ -1,85 +1,58 @@
-using System.Net.Http.Json;
 using AppDelicare.Model.Entity;
 using AppDelicare.Tests.Integration;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using static AppDelicare.Tests.Integration.PurchaseSlipTestHelpers;
 
 namespace AppDelicare.Tests.Purchasing
 {
     /// <summary>
-    /// BIZ-2.2 (D-77 – B3, C2): lập PO từ đề nghị mua Đã duyệt → PO đúng NCC gợi ý, đơn giá bảng giá, số = đề nghị, tổng &lt; 50 triệu → tự Đã duyệt.
-    /// Thiếu đơn giá / ≥ 50 triệu → Nháp, gửi duyệt như cũ. Sửa dòng PO đã tự duyệt → về Nháp.
+    /// PM-1 (D-180 d, f) thay BIZ-2.2: đề nghị đã duyệt không còn tự lập / tự duyệt đơn mua. Đơn Nháp sinh lúc lập phiếu mua: NCC do Mua hàng chọn, đơn giá = bảng giá
+    /// của chính NCC đó (không phải NCC ưu tiên); NCC chưa có giá → không lập được; phiếu lớn (≥ 50 triệu) vẫn 1 điểm duyệt "Phê duyệt › Phiếu mua" (bỏ cấp Giám đốc).
     /// </summary>
-    public class PurchaseOrderAutoApproveTests : IClassFixture<InMemoryApiFactory>
+    public class PurchaseOrderAutoApproveTests
     {
-        private static readonly DateTime Today = new(2027, 2, 1);
-        private readonly InMemoryApiFactory _factory;
+        private static readonly DateTime Now = new(2027, 2, 1, 9, 0, 0);
+        private static readonly DateTime Day = Now.Date.AddDays(2);
 
-        public PurchaseOrderAutoApproveTests(InMemoryApiFactory factory)
+        [Fact]
+        public async Task Draft_order_uses_price_of_the_chosen_supplier_and_supplier_without_price_is_refused()
         {
-            _factory = factory;
-            _factory.Clock.FixedNow = Today.AddHours(9);
-        }
-
-        private async Task<(Guid Request, Guid Kg, Guid Meat, Guid SupplierA, Guid SupplierB)> SeedAsync(string code, decimal meatQty, decimal? vegPrice)
-        {
-            Guid kg = Guid.NewGuid(), meat = Guid.NewGuid(), veg = Guid.NewGuid(), a = Guid.NewGuid(), b = Guid.NewGuid(), pr = Guid.NewGuid();
-            await _factory.SeedAsync(db =>
+            using var f = new InMemoryApiFactory();
+            f.Clock.FixedNow = Now;
+            using var admin = f.CreateAuthorizedClient();
+            var s = await f.SeedPricedAsync("AUTO1", 1, 2, 20000m);
+            Guid noPrice = Guid.NewGuid();
+            await f.SeedAsync(async db =>
             {
-                db.UnitMeasure.Add(new UnitMeasure { Id = kg, Code = "KG-" + code, Name = "kg" });
-                db.Ingredient.AddRange(
-                    new Ingredient { Id = meat, Code = "THIT-" + code, Name = "Thịt " + code, BaseUnitId = kg },
-                    new Ingredient { Id = veg, Code = "RAU-" + code, Name = "Rau " + code, BaseUnitId = kg });
-                db.Supplier.AddRange(
-                    new Supplier { Id = a, Code = "SA-" + code, Name = "NCC A " + code, Status = "Active" },
-                    new Supplier { Id = b, Code = "SB-" + code, Name = "NCC B " + code, Status = "Active" });
-                db.SupplierMaterial.AddRange(
-                    new SupplierMaterial { Id = Guid.NewGuid(), SupplierId = a, IngredientId = meat, IsPreferred = true, UnitPrice = 100000, PurchaseUomId = kg, Status = "Active" },
-                    new SupplierMaterial { Id = Guid.NewGuid(), SupplierId = b, IngredientId = veg, IsPreferred = true, UnitPrice = vegPrice, PurchaseUomId = kg, Status = "Active" });
-                db.PurchaseRequest.Add(new PurchaseRequest { Id = pr, RequestNumber = "PH-" + code, RequestNo = "PH-" + code, RequestDate = Today, RequiredDate = Today.AddDays(2), Status = "Draft" });
-                db.PurchaseRequestLine.AddRange(
-                    new PurchaseRequestLine { Id = Guid.NewGuid(), PurchaseRequestId = pr, IngredientId = meat, Quantity = meatQty, UnitId = kg, UomId = kg },
-                    new PurchaseRequestLine { Id = Guid.NewGuid(), PurchaseRequestId = pr, IngredientId = veg, Quantity = 10, UnitId = kg, UomId = kg });
-                return Task.CompletedTask;
+                (await db.SupplierMaterial.SingleAsync(m => m.SupplierId == s.Suppliers[1])).UnitPrice = 25000m;
+                db.Supplier.Add(new Supplier { Id = noPrice, Code = "S-NOPRICE", Name = "NCC chưa có giá", Status = "Active" });
             });
-            return (pr, kg, meat, a, b);
-        }
 
-        private Task<PurchaseOrder> PoAsync(Guid supplier, Guid request)
-            => _factory.QueryAsync(db => db.PurchaseOrder.AsNoTracking().SingleAsync(p => p.SupplierId == supplier && p.PurchaseRequestId == request));
+            var slip = await admin.CreateSlipAsync(new SlipLine(s.Ingredients[0], Day, 4m, s.Unit, s.Suppliers[1]));
+            slip.GetProperty("slip").GetProperty("totalAmount").GetDecimal().Should().Be(100000m, "4 × giá NCC đã chọn 25.000, không phải NCC ưu tiên 20.000");
+            var po = await f.QueryAsync(db => db.PurchaseOrder.AsNoTracking().SingleAsync(p => p.PurchaseRequestId == slip.SlipId()));
+            (po.SupplierId, po.Status, po.TotalAmount).Should().Be((s.Suppliers[1], "Draft", 100000m));
+            po.Note.Should().NotContain("[TU_DUYET]");
 
-        [Fact]
-        public async Task Po_matching_request_is_auto_approved_others_stay_draft_and_edit_reverts_to_draft()
-        {
-            using var c = _factory.CreateAuthorizedClient();
-            var s = await SeedAsync("AUTO1", 20m, null);
-            await c.ApprovePurchaseRequestAsync(s.Request);
-            // UI-6.18 B, C (D-99): duyệt cấp cuối → tự lập PO cho dòng có NCC đủ điều kiện; rau – bảng giá chưa có đơn giá → không lập PO, chờ "Chọn nhà cung cấp".
-            (await c.PostFormAsync("/api/PurchaseRequest/ConvertToPurchaseOrder", ("Id", s.Request))).Fail("Chưa có đơn giá");
-            var poA = await PoAsync(s.SupplierA, s.Request);
-            (poA.Status, poA.TotalAmount).Should().Be(("Approved", 2_000_000m));
-            poA.Note.Should().Contain("[TU_DUYET]").And.Contain("PH-AUTO1");
-            (await _factory.QueryAsync(db => db.PurchaseOrder.AsNoTracking().CountAsync(p => p.SupplierId == s.SupplierB && p.PurchaseRequestId == s.Request))).Should().Be(0);
-            var board = (await c.GetResultAsync("/api/PurchaseOrder/GetSupplierPickBoard")).Ok().GetProperty("listLine").EnumerateArray().ToList();
-            board.Should().Contain(l => l.GetProperty("purchaseRequestId").GetGuid() == s.Request && l.GetProperty("reason").GetString()!.Contains("đơn giá"));
-
-            // Sửa dòng PO đã tự duyệt → về Nháp, phải gửi duyệt lại.
-            var edited = await LegacyResult.ReadAsync(await c.PutAsJsonAsync("/api/PurchaseOrder/UpdateLines", new { id = poA.Id, listLine = new[] { new { ingredientId = s.Meat, quantity = 25m } } }));
-            edited.Ok();
-            edited.Message.Should().Contain("về Nháp");
-            (await PoAsync(s.SupplierA, s.Request)).Status.Should().Be("Draft");
+            var refused = await LegacyResult.ReadAsync(await admin.PostAsync("/api/PurchaseRequest/CreateSlip",
+                System.Net.Http.Json.JsonContent.Create(new { listLine = new[] { new { ingredientId = s.Ingredients[0], requiredDate = Day.ToString("yyyy-MM-dd"), quantity = 1m, unitId = s.Unit, supplierId = noPrice } } })));
+            refused.Fail("chưa có giá");
         }
 
         [Fact]
-        public async Task Po_at_or_above_director_threshold_is_not_auto_approved()
+        public async Task Large_slip_still_has_one_approval_step_without_director()
         {
-            using var c = _factory.CreateAuthorizedClient();
-            var s = await SeedAsync("AUTO2", 500m, 20000m);
-            await c.ApprovePurchaseRequestAsync(s.Request);
-            (await c.PostFormAsync("/api/PurchaseRequest/ConvertToPurchaseOrder", ("Id", s.Request))).Ok();
-            var poA = await PoAsync(s.SupplierA, s.Request);
-            (poA.Status, poA.TotalAmount).Should().Be(("Draft", 50_000_000m), "≥ 50 triệu → Giám đốc duyệt");
-            (await PoAsync(s.SupplierB, s.Request)).Status.Should().Be("Approved");
+            using var f = new InMemoryApiFactory();
+            f.Clock.FixedNow = Now;
+            using var admin = f.CreateAuthorizedClient();
+            var s = await f.SeedPricedAsync("AUTO2", 1, 1, 100000m);
+            var slip = await admin.CreateSlipAsync(new SlipLine(s.Ingredients[0], Day, 600m, s.Unit, s.Suppliers[0]));
+            slip.GetProperty("slip").GetProperty("totalAmount").GetDecimal().Should().Be(60_000_000m);
+            var request = await f.QueryAsync(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == slip.SlipId()));
+            (await f.QueryAsync(db => db.ApprovalStep.CountAsync(x => x.ApprovalRequestId == request.Id))).Should().Be(1, "≥ 50 triệu không thêm cấp Giám đốc");
+            (await admin.DecideSlipAsync(slip.SlipId(), true)).Ok();
+            (await f.QueryAsync(db => db.PurchaseOrder.AsNoTracking().SingleAsync(p => p.SupplierId == s.Suppliers[0] && !p.IsDeleted))).Status.Should().Be("Approved");
         }
     }
 }

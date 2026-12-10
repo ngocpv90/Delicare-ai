@@ -32,7 +32,8 @@ namespace AppDelicare.Services.Implement.Approval
             return businessType switch
             {
                 PurchaseOrderStatus.BusinessType => (stepScreen == PurchaseOrderStatus.DirectorScreenId ? "Đơn mua hàng ≥ 50 triệu" : "Đơn mua hàng", "Mua hàng", "scm-po"),
-                PurchaseRequestStatus.BusinessType => ("Đề nghị mua" + lv, "Mua hàng", "scm-pr"),
+                PurchaseRequestStatus.BusinessType when stepScreen == PurchaseSlipRules.ApprovalScreenId => ("Phiếu mua", "Mua hàng", PurchaseSlipRules.ScreenId), // PM-1.2 (D-180 d)
+                PurchaseRequestStatus.BusinessType => ("Đề nghị mua" + lv, "Mua hàng", "scm-purchase"),
                 OrderStatus.ChangeAfterCutoffBusinessType => ("Sửa đơn sau chốt", "Kinh doanh", "crm-order"),
                 OrderStatus.DeviationBusinessType => ("Lệch suất đơn đặt", "Kinh doanh", "crm-order"),
                 ContractStatus.BusinessType => ("Hợp đồng", "Kinh doanh", "crm-contract"),
@@ -154,6 +155,10 @@ namespace AppDelicare.Services.Implement.Approval
             {
                 return null;
             }
+            if (PurchaseSlipRules.IsSlip(pr))
+            {
+                return await PurchaseSlipAsync(pr, ctx);
+            }
             var lines = await (from l in db.PurchaseRequestLine.AsNoTracking()
                                join i in db.Ingredient.AsNoTracking() on l.IngredientId equals i.Id into ii
                                from i in ii.DefaultIfEmpty()
@@ -185,7 +190,7 @@ namespace AppDelicare.Services.Implement.Approval
                 MainValue = $"{lines.Count} nguyên liệu",
                 Title = $"{lines.Count} nguyên liệu · cần {Day(pr.RequiredDate ?? lines.Min(l => l.RequiredDate))}",
                 Reason = ctx.StepCount > 1 && ctx.StepNo > 1 ? $"Đề nghị mua 2 cấp – cấp 1 đã duyệt, chờ cấp {ctx.StepNo}" : "Đề nghị mua 2 cấp – cấp 1",
-                OpenLink = "scm-pr?id=" + id,
+                OpenLink = "scm-purchase?tab=slips",
                 LineHeaders = ["Nguyên liệu", "Số lượng", "Tồn hiện có", "Nhà cung cấp", "Đơn giá", "Thành tiền", "Ngày cần"],
             };
             var rows = new List<ApprovalLineModel>();
@@ -219,6 +224,60 @@ namespace AppDelicare.Services.Implement.Approval
             if (!string.IsNullOrWhiteSpace(pr.Note))
             {
                 s.Info.Add(new() { Label = "Ghi chú", Value = pr.Note });
+            }
+            return s;
+        }
+
+        /// <summary>
+        /// PM-1.2 (D-180 d): phiếu mua – mỗi dòng một nhóm NCC × ngày giao còn chờ quyết (số dòng, thành tiền theo giá đã chốt trên phiếu, có dòng giảm);
+        /// nhóm đã quyết hiện ở thông tin. Duyệt / từ chối cả phiếu ở hộp duyệt chung; từng nhóm ở trang chi tiết phiếu.
+        /// </summary>
+        private static async Task<ApprovalSummaryModel?> PurchaseSlipAsync(AppDelicare.Model.Entity.PurchaseRequest pr, ApprovalSummaryContext ctx)
+        {
+            var db = ctx.Db;
+            var lines = await db.PurchaseRequestLine.AsNoTracking().Where(l => l.PurchaseRequestId == pr.Id && !l.IsDeleted).ToListAsync();
+            var supIds = lines.Select(l => PurchaseSlipRules.SupplierOf(l.Note)).Where(x => x != null).Select(x => x!.Value).Distinct().ToList();
+            var sups = await db.Supplier.AsNoTracking().Where(x => supIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name ?? x.Code ?? string.Empty);
+            var groups = lines.GroupBy(l => (Sup: PurchaseSlipRules.SupplierOf(l.Note) ?? Guid.Empty, Day: (l.RequiredDate ?? pr.RequiredDate ?? pr.RequestDate).Date))
+                .Select(g => (g.Key.Sup, g.Key.Day, Lines: g.ToList(), Decision: PurchaseSlipRules.DecisionOf(g.First().Note),
+                    Amount: g.Sum(l => l.Quantity * (PurchaseSlipRules.PriceOf(l.Note) ?? 0m))))
+                .OrderBy(g => g.Day).ThenBy(g => sups.GetValueOrDefault(g.Sup)).ToList();
+            var pending = groups.Where(g => g.Decision == PurchaseSlipRules.Pending).ToList();
+            string no = pr.RequestNumber ?? pr.RequestNo ?? string.Empty;
+            var s = new ApprovalSummaryModel
+            {
+                DocumentNo = no,
+                MainValue = $"{pending.Count} nhóm NCC · {Money(pending.Sum(g => g.Amount))}",
+                Title = $"{pending.Select(g => g.Sup).Distinct().Count()} NCC · giao {string.Join(", ", pending.Select(g => g.Day).Distinct().Select(d => Day(d)))}",
+                Reason = "Phiếu mua – duyệt một cấp",
+                OpenLink = $"wf-inbox?type={PurchaseSlipRules.ApprovalScreenId}&pm={pr.Id}",
+                LineHeaders = ["Nhà cung cấp", "Ngày giao", "Số dòng", "Thành tiền"],
+            };
+            var rows = new List<ApprovalLineModel>();
+            foreach (var g in pending)
+            {
+                bool decrease = g.Lines.Any(l => l.Quantity < 0);
+                if (decrease)
+                {
+                    Flag(s, $"{sups.GetValueOrDefault(g.Sup)} giao {Day(g.Day)}: có dòng giảm số đã đặt");
+                }
+                rows.Add(new ApprovalLineModel
+                {
+                    Cells = [sups.GetValueOrDefault(g.Sup) ?? "–", Day(g.Day), g.Lines.Count.ToString(Vi), Money(g.Amount)],
+                    Highlight = decrease,
+                });
+            }
+            Lines(s, rows);
+            s.Info.Add(new() { Label = "Ngày lập", Value = Date(pr.RequestDate) });
+            s.Info.Add(new() { Label = "Tổng tiền chờ duyệt", Value = Money(pending.Sum(g => g.Amount)) });
+            int decided = groups.Count - pending.Count;
+            if (decided > 0)
+            {
+                s.Info.Add(new() { Label = "Đã quyết", Value = $"{groups.Count(g => g.Decision == PurchaseSlipRules.Approved)} nhóm duyệt · {groups.Count(g => g.Decision == PurchaseSlipRules.Rejected)} nhóm từ chối" });
+            }
+            if (PurchaseSlipRules.Clean(pr.Note) is { Length: > 0 } note)
+            {
+                s.Info.Add(new() { Label = "Ghi chú", Value = note });
             }
             return s;
         }

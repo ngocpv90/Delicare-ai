@@ -63,7 +63,7 @@ namespace AppDelicare.Tests.Purchasing
         {
             using var f = new InMemoryApiFactory();
             f.Clock.FixedNow = Today.AddHours(15);
-            Guid buyer = await UserAsync(f, true, "#/scm-po", "#/hr-my");
+            Guid buyer = await UserAsync(f, true, "#/scm-purchase", "#/scm-po", "#/hr-my"); // PM-1 (D-180): thẻ việc Mua hàng theo quyền Sửa màn Mua hàng
             Guid po = await PoAsync(f, PurchaseOrderStatus.Approved);
             using var c = f.CreateAuthorizedClient(buyer);
 
@@ -78,7 +78,7 @@ namespace AppDelicare.Tests.Purchasing
             acts.Should().Contain("copySend").And.NotContain("send", "KD-1.6: bỏ nút Gửi chỉ đổi trạng thái");
 
             Tasks((await c.GetResultAsync("/api/MyTask/GetMine")).Ok()).Single(t => t.GetProperty("kind").GetString() == "PO_TO_SEND")
-                .GetProperty("actionLabel").GetString().Should().Be("Sao chép & gửi");
+                .GetProperty("actionLabel").GetString().Should().Be("Mở Gửi NCC", "PM-1.6: 1 thẻ / NCC × ngày giao mở tab Gửi NCC");
 
             (await c.PostFormAsync("/api/PurchaseOrder/MarkSent", ("Id", po), ("Channel", "FAX"))).Fail("Kênh gửi");
             var sent = (await c.PostFormAsync("/api/PurchaseOrder/MarkSent", ("Id", po), ("Channel", "ZALO"))).Ok();
@@ -96,7 +96,7 @@ namespace AppDelicare.Tests.Purchasing
             (await f.QueryAsync(db => db.IntegrationLog.CountAsync(l => l.OperationCode == PurchaseOrderSendLog.SentOperation))).Should().Be(2);
 
             var card = Tasks((await c.GetResultAsync("/api/MyTask/GetMine")).Ok()).Single(t => t.GetProperty("kind").GetString() == "PO_SUPPLIER_CONFIRM");
-            card.GetProperty("actionCode").GetString().Should().Be("CONFIRM");
+            card.GetProperty("link").GetString().Should().StartWith("#/scm-purchase?tab=send");
 
             var ok = (await c.PostFormAsync("/api/PurchaseOrder/MarkSupplierConfirmed", ("Id", po))).Ok();
             ok.GetProperty("supplierConfirmedAt").ValueKind.Should().Be(JsonValueKind.String);

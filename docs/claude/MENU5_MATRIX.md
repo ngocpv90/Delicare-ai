@@ -16,10 +16,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Phê duyệt › Công thức – cấp 1 | `wf-inbox?type=menu-recipe-l1` | — | — | — | — | — | — | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Thực đơn tuần | `wf-inbox?type=menu-menu` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Yêu cầu đổi món | `wf-inbox?type=menu-change-request` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Phê duyệt › Đề nghị mua – cấp 1 | `wf-inbox?type=scm-pr-l1` | — | — | — | — | — | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — |
-| Phê duyệt › Đề nghị mua – cấp 2 | `wf-inbox?type=scm-pr-l2` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Phê duyệt › Đơn mua hàng | `wf-inbox?type=scm-po` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Phê duyệt › Đơn mua hàng ≥ 50 triệu | `wf-inbox?type=scm-po-director` | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
+| Phê duyệt › Phiếu mua | `wf-inbox?type=scm-pm` | Duyệt | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Phiếu kiểm kê – cấp 1 | `wf-inbox?type=scm-stockcount` | — | — | Duyệt | — | — | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Phiếu kiểm kê – cấp 2 | `wf-inbox?type=scm-stockcount-l2` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Duyệt | — | — | — |
 | Phê duyệt › Phiếu điều chỉnh tồn | `wf-inbox?type=scm-adjustment` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -69,11 +66,10 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | X | X | Q | X | — | — | X | X | — | X | — | X | X | X | X | — | — | X | X |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | X | X | X | X | — | — | X | S | — | — | — | — | — | — | — | — | — | X | X |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | X | X | Q | — | — | — | — | X | — | — | — | — | X | X | X | — | — | X | X |
-| Mua hàng › Kế hoạch mua | `scm-requirement` | X | X | X | X | S (IX) | — | — | S (IX) | — | — | — | — | — | — | — | — | — | — | X | — |
-| Mua hàng › Đơn mua hàng | `scm-po` | X | X | X | — | S (IX) | X | — | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | — |
+| Mua hàng › Mua hàng | `scm-purchase` | X | X | X | X | S (IX) | — | — | S (IX) | — | — | — | — | — | — | — | — | — | — | X | — |
+| Mua hàng › Đơn mua hàng | `scm-po` | X | X | X | — | X (IX) | X | — | X (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | — |
 | Mua hàng › Nhà cung cấp | `scm-supplier` | X | X | X | — | Q | X | — | Q | — | — | — | — | — | — | — | — | X | — | X | X |
 | Mua hàng › Bảng giá nhà cung cấp | `scm-supplier-material` | X | X | X | — | Q | — | — | Q | — | — | — | — | — | — | — | — | X | — | X | — |
-| Mua hàng › Đề nghị mua hàng | `scm-pr` | X | X | X | X | S (IX) | — | — | S (IX) | — | — | — | — | — | — | — | — | — | — | X | — |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X | X | X | S | Q | X | X | Q | — | — | — | — | — | — | — | — | — | — | X | X |
 | Quản lý Kho › Kho hôm nay | `scm-today` | X | X | X | — | — | X | — | X | — | — | — | — | — | — | — | — | — | — | X | — |
 | Quản lý Kho › Kho bảo quản hôm nay | `scm-kstore` | X | X | X | — | — | — | S | X | X | — | — | — | — | — | — | — | — | — | X | — |
@@ -160,14 +156,14 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 ## Số mục được vào / số ô quyền
 
 ```
-  CEO           vào 136 mục · ô quyền  194
-  CEO-PMO       vào 121 mục · ô quyền  140
-  COO           vào 146 mục · ô quyền  209
-  OPS-PLAN      vào  52 mục · ô quyền   96
-  OPS-SCM       vào  36 mục · ô quyền   83
+  CEO           vào 135 mục · ô quyền  193
+  CEO-PMO       vào 120 mục · ô quyền  139
+  COO           vào 144 mục · ô quyền  206
+  OPS-PLAN      vào  51 mục · ô quyền   95
+  OPS-SCM       vào  35 mục · ô quyền   76
   OPS-WH        vào  38 mục · ô quyền  102
   OPS-KSTORE    vào  19 mục · ô quyền   34
-  OPS-SCM-HEAD  vào  57 mục · ô quyền  171
+  OPS-SCM-HEAD  vào  55 mục · ô quyền  162
   OPS-KIT       vào  48 mục · ô quyền   86
   OPS-LOG       vào  34 mục · ô quyền   64
   OPS-POS       vào  22 mục · ô quyền   39
@@ -178,7 +174,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
   SAL-CS        vào  22 mục · ô quyền   31
   FIN-ACC       vào  56 mục · ô quyền  172
   FIN-HR        vào  24 mục · ô quyền   70
-  FIN-IT        vào 133 mục · ô quyền  260
+  FIN-IT        vào 132 mục · ô quyền  259
   QA            vào  48 mục · ô quyền   98
-  Duyệt: crm-contract = CEO; crm-price-policy = CEO; scm-po-director = CEO; crm-order = SAL-HEAD, COO; menu-recipe = COO; menu-recipe-l1 = OPS-KIT; menu-menu = COO; menu-change-request = COO; prod-plan = COO; scm-adjustment = COO; scm-po = COO; scm-pr-l1 = OPS-SCM-HEAD; scm-pr-l2 = COO; scm-stockcount = OPS-SCM-HEAD, COO; scm-stockcount-l2 = FIN-ACC; hr-leave = FIN-HR, COO; hr-swap = FIN-HR, COO; qc-inspection = QA; prod-batch = QA; scm-lot = QA; adm-user = FIN-IT; crm-recon-reopen = COO; acc-period-unlock = COO; scm-disposal = COO; dash-waste-std = COO, CEO; ai-agent-cmd = OPS-WH, OPS-KIT, QA, OPS-SCM, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-HR, COO, OPS-PLAN, OPS-POS, SAL-SALES, SAL-CON, SAL-CS; kb-sop = CEO, COO, OPS-KIT, QA, OPS-WH, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-ACC, FIN-HR; log-load-short = COO, OPS-SCM-HEAD
+  Duyệt: crm-contract = CEO; crm-price-policy = CEO; scm-pm = COO, CEO; crm-order = SAL-HEAD, COO; menu-recipe = COO; menu-recipe-l1 = OPS-KIT; menu-menu = COO; menu-change-request = COO; prod-plan = COO; scm-adjustment = COO; scm-stockcount = OPS-SCM-HEAD, COO; scm-stockcount-l2 = FIN-ACC; hr-leave = FIN-HR, COO; hr-swap = FIN-HR, COO; qc-inspection = QA; prod-batch = QA; scm-lot = QA; adm-user = FIN-IT; crm-recon-reopen = COO; acc-period-unlock = COO; scm-disposal = COO; dash-waste-std = COO, CEO; ai-agent-cmd = OPS-WH, OPS-KIT, QA, OPS-SCM, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-HR, COO, OPS-PLAN, OPS-POS, SAL-SALES, SAL-CON, SAL-CS; kb-sop = CEO, COO, OPS-KIT, QA, OPS-WH, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-ACC, FIN-HR; log-load-short = COO, OPS-SCM-HEAD
 ```

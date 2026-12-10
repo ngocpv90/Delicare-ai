@@ -17,7 +17,7 @@ namespace AppDelicare.Tests.Purchasing
     /// <summary>
     /// KD-1.7 (D-165 bổ sung 2): đặt NCC theo T−2, muộn nhất 20:00 ngày trước ngày giao. Ngày ăn 03/03/2027, NCC giao 1 ngày + đệm 1 ngày → đặt 01/03 (T−2).
     /// 19:30 02/03 bổ sung khi khách tăng; 20:15 02/03 không lập đề nghị cho 03/03 (thẻ thiếu); MRP 20:30 không lập đề nghị; khách giảm → đề xuất giảm dòng PO đã gửi + API;
-    /// thẻ duyệt sửa sau chốt hiện đủ từ tồn / thiếu.
+    /// thẻ duyệt sửa sau chốt hiện đủ từ tồn / thiếu. PM-1 (D-180 b, i): hạn 20:00 giữ; job chỉ tính + nhắc – Mua hàng lập phiếu mua (T−2, bổ sung trước 20:00).
     /// </summary>
     public class PurchaseCutoffKd17Tests
     {
@@ -74,17 +74,22 @@ namespace AppDelicare.Tests.Purchasing
         {
             var (f, w) = await SetupAsync();
             using var _ = f;
-            // D-2 14:00: đặt 10 kg cho ngày ăn 03/03.
+            using var c = f.CreateAuthorizedClient();
+            // D-2 14:00: Mua hàng lập phiếu 10 kg cho ngày ăn 03/03 (job chỉ tính, không lập).
             f.Clock.FixedNow = Today.AddHours(14);
-            (await AsSystemAsync(f, sp => sp.GetRequiredService<IPurchasePlanService>().RunJobAsync(true))).Created.Should().Be(1);
+            (await AsSystemAsync(f, sp => sp.GetRequiredService<IPurchasePlanService>().RunJobAsync(true))).Created.Should().Be(0);
+            await c.CreateApprovedSlipAsync(new PurchaseSlipTestHelpers.SlipLine(w.Vai, Need, 10m, w.Kg, w.Sup));
             (await f.QueryAsync(db => db.PurchaseOrderLine.SumAsync(l => l.Quantity))).Should().Be(10m);
 
-            // D-1 15:00 khách tăng 100 → 130; 19:30 lần bổ sung lập phần 3 kg.
+            // D-1 15:00 khách tăng 100 → 130; 19:30 tính lại: thiếu 3 kg (nhắc), Mua hàng lập phiếu bổ sung trước 20:00.
             await SetMealsAsync(f, w, 130m);
             f.Clock.FixedNow = Today.AddDays(1).AddHours(19).AddMinutes(30);
             var sup = await AsSystemAsync(f, sp => sp.GetRequiredService<IPurchasePlanService>().RunSupplementAsync());
-            sup.Created.Should().Be(1, sup.Summary);
-            (await f.QueryAsync(db => db.PurchaseRequestLine.Where(l => !l.IsDeleted).SumAsync(l => l.Quantity))).Should().Be(13m);
+            sup.Created.Should().Be(0, sup.Summary);
+            var gap = await AsSystemAsync(f, sp => sp.GetRequiredService<IPurchasePlanService>().TomorrowGapAsync());
+            gap.Should().ContainSingle().Which.Short.Should().Be(3m);
+            await c.CreateApprovedSlipAsync(new PurchaseSlipTestHelpers.SlipLine(w.Vai, Need, 3m, w.Kg, w.Sup));
+            (await f.QueryAsync(db => db.PurchaseOrderLine.Where(l => !l.IsDeleted).SumAsync(l => l.Quantity))).Should().Be(13m);
 
             // 19:50 khách tăng tiếp 130 → 150 (duyệt sau 21:00): 20:15 không lập đề nghị cho 03/03, ghi thiếu 2 kg → thẻ Mua hàng.
             await SetMealsAsync(f, w, 150m);
@@ -94,7 +99,7 @@ namespace AppDelicare.Tests.Purchasing
             (late.Created + late.Updated).Should().Be(0, "đã qua giờ chốt NCC của ngày mai");
             (await f.QueryAsync(db => db.PurchaseRequest.CountAsync())).Should().Be(prBefore);
             late.ListLate.Should().ContainSingle().Which.Quantity.Should().Be(2m);
-            using var c = f.CreateAuthorizedClient();
+            (await c.CreateSlipAsyncRaw(new PurchaseSlipTestHelpers.SlipLine(w.Vai, Need, 2m, w.Kg, w.Sup))).Fail("giờ");
             Tasks((await c.GetResultAsync("/api/MyTask/GetMine")).Ok()).Should().Contain(t => t.GetProperty("kind").GetString() == "PURCHASE_LATE_SHORTAGE");
 
             // 20:30 MRP: kế hoạch ngày 03/03 tính bình thường nhưng KHÔNG lập đề nghị mua.
@@ -111,8 +116,8 @@ namespace AppDelicare.Tests.Purchasing
             var (f, w) = await SetupAsync();
             using var _ = f;
             f.Clock.FixedNow = Today.AddHours(14);
-            await AsSystemAsync(f, sp => sp.GetRequiredService<IPurchasePlanService>().RunJobAsync(true));
             using var c = f.CreateAuthorizedClient();
+            await c.CreateApprovedSlipAsync(new PurchaseSlipTestHelpers.SlipLine(w.Vai, Need, 10m, w.Kg, w.Sup));
             var po = await f.QueryAsync(db => db.PurchaseOrder.SingleAsync());
             (await c.PostFormAsync("/api/PurchaseOrder/MarkSent", ("Id", po.Id), ("Channel", "ZALO"))).Ok();
 
@@ -142,7 +147,10 @@ namespace AppDelicare.Tests.Purchasing
             var (f, w) = await SetupAsync();
             using var _ = f;
             f.Clock.FixedNow = Today.AddHours(14);
-            await AsSystemAsync(f, sp => sp.GetRequiredService<IPurchasePlanService>().RunJobAsync(true)); // đơn mua 10 kg về 03/03
+            using (var c = f.CreateAuthorizedClient())
+            {
+                await c.CreateApprovedSlipAsync(new PurchaseSlipTestHelpers.SlipLine(w.Vai, Need, 10m, w.Kg, w.Sup)); // đơn mua 10 kg về 03/03
+            }
             f.Clock.FixedNow = Today.AddDays(1).AddHours(21);
             var up = await AsSystemAsync(f, sp => sp.GetRequiredService<IMaterialRequirementService>().OrderChangeImpactAsync(w.Order, JsonSerializer.Serialize(new { Kind = "CHANGE", Lines = new[] { new { Id = w.Line, Quantity = 120m } } })));
             up!.Sufficient.Should().BeFalse();
@@ -150,7 +158,7 @@ namespace AppDelicare.Tests.Purchasing
             var down = await AsSystemAsync(f, sp => sp.GetRequiredService<IMaterialRequirementService>().OrderChangeImpactAsync(w.Order, JsonSerializer.Serialize(new { Kind = "CHANGE", Lines = new[] { new { Id = w.Line, Quantity = 90m } } })));
             down!.Sufficient.Should().BeTrue();
             down.Text.Should().Be("Đủ từ tồn");
-            (await f.QueryAsync(db => db.PurchaseRequest.CountAsync())).Should().Be(1, "không lập đề nghị mua khi đánh giá");
+            (await f.QueryAsync(db => db.PurchaseRequest.CountAsync())).Should().Be(1, "không lập đề nghị mua khi đánh giá (chỉ phiếu mua đã có)");
         }
     }
 }

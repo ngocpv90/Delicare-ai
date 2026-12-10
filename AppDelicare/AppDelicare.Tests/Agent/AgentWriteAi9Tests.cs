@@ -105,26 +105,40 @@ namespace AppDelicare.Tests.Agent
         [Fact]
         public async Task Large_purchase_order_still_needs_director_and_read_only_blocks_propose()
         {
+            // PM-1 (D-180 d, h): lệnh agent "Lập đơn mua" nay lập PHIẾU MUA (giá Bảng giá NCC) → chờ duyệt 1 cấp ở Phê duyệt › Phiếu mua, không theo ngưỡng tiền.
             using var f = await AgentToolsAi3Tests.FactoryAsync(("BusinessRules:PurchaseOrderDirectorApprovalAmount", "1000000"));
+            f.Clock.FixedNow = new DateTime(2026, 12, 10, 9, 0, 0);
             await SeedBusinessAsync(f);
+            await f.SeedAsync(db =>
+            {
+                db.SupplierMaterial.Add(new SupplierMaterial { Id = Guid.NewGuid(), SupplierId = Sup, IngredientId = Ing, IsPreferred = true, UnitPrice = 120000, PurchaseUomId = Uom, Status = "Active" });
+                return Task.CompletedTask;
+            });
             f.CreateAuthorizedClient().Dispose();
+            var noPrice = await AgentToolsAi3Tests.Call(f, "PROC", "propose_purchase_order", new { ma_ncc = "NCC-A9", ly_do = "x", dong = new[] { new { ma_nl = "NL-A9-KHONG", so_luong = 1m } } });
+            noPrice.Status.Should().NotBe(200);
             var r = await AgentToolsAi3Tests.Call(f, "PROC", "propose_purchase_order", new
             {
-                ma_ncc = "NCC-A9", ly_do = "Thiếu thịt heo ngày mai 200 kg",
-                dong = new[] { new { ma_nl = "NL-A9", so_luong = 200m, don_gia = 120000m } },
+                ma_ncc = "NCC-A9", ngay_giao = "2026-12-12", ly_do = "Thiếu thịt heo ngày 12 200 kg",
+                dong = new[] { new { ma_nl = "NL-A9", so_luong = 200m, don_gia = 1m } },
             });
             r.Status.Should().Be(200, r.Message);
-            (await f.QueryAsync(db => db.PurchaseOrder.CountAsync())).Should().Be(0, "chưa ghi gì trước khi duyệt");
+            (await f.QueryAsync(db => db.PurchaseRequest.CountAsync())).Should().Be(0, "chưa ghi gì trước khi duyệt");
             var ok = await DecideAsync(f, RequestIdOf(r), InMemoryApiFactory.UserId);
             ok.ResponseCode.Should().Be(200, ok.ResponseMessage);
-            var po = await f.QueryAsync(db => db.PurchaseOrder.SingleAsync());
-            po.TotalAmount.Should().Be(24_000_000m);
+            var slip = await f.QueryAsync(db => db.PurchaseRequest.SingleAsync());
+            slip.Note.Should().StartWith("[PHIEU_MUA]");
+            slip.Status.Should().Be("PendingApproval");
+            var line = await f.QueryAsync(db => db.PurchaseRequestLine.SingleAsync(l => l.PurchaseRequestId == slip.Id));
+            (line.Quantity, line.RequiredDate).Should().Be((200m, new DateTime(2026, 12, 12)));
+            line.Note.Should().Contain("[GIA:120000]", "giá Bảng giá NCC, bỏ qua don_gia agent gửi");
+            (await f.QueryAsync(db => db.PurchaseOrder.Where(p => p.PurchaseRequestId == slip.Id).Select(p => p.Status).SingleAsync())).Should().Be("Draft");
             using (var scope = f.Services.CreateScope())
             {
-                var progress = await scope.ServiceProvider.GetRequiredService<IApprovalRequestService>().OpenProgressAsync("PURCHASE_ORDER", po.Id);
-                progress.Should().NotBeNull("đơn mua đã gửi duyệt như thao tác web");
-                var steps = await f.QueryAsync(db => db.ApprovalItem.Where(i => i.ApprovalRequestId == progress!.Id).Select(i => i.PayloadJson).ToListAsync());
-                string.Join(" ", steps).Should().Contain("scm-po-director", "đơn ≥ ngưỡng vẫn qua bước Giám đốc");
+                var progress = await scope.ServiceProvider.GetRequiredService<IApprovalRequestService>().OpenProgressAsync("PURCHASE_REQUEST", slip.Id);
+                progress.Should().NotBeNull("phiếu chờ duyệt như lập trên web");
+                progress!.ScreenId.Should().Be("scm-pm");
+                progress.StepCount.Should().Be(1, "phiếu mua 1 cấp – không theo ngưỡng tiền (D-180 d)");
             }
 
             using var ro = await AgentToolsAi3Tests.FactoryAsync(("Agent:ReadOnly", "true"));

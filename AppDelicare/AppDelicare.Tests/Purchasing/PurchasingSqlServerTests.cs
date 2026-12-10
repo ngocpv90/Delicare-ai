@@ -52,22 +52,24 @@ namespace AppDelicare.Tests.Purchasing
                 var grService = scope.ServiceProvider.GetRequiredService<IGoodsReceiptService>();
                 var qcService = scope.ServiceProvider.GetRequiredService<IQcInspectionService>();
 
-                // BE2.3 (D-46): đề nghị Nháp → gửi duyệt → 2 cấp (admin) → Đã duyệt mới lập PO (trên SQL Server: ApprovalStep UNIQUE (yêu cầu, cấp)).
+                // PM-1 (D-180): yêu cầu mua Nháp không gửi duyệt / lập PO riêng → Mua hàng lập phiếu mua → duyệt một cấp → PO Đã duyệt
+                // (trên SQL Server: ApprovalStep UNIQUE (yêu cầu, cấp)). Ngày giao T+2 để không vướng giờ chốt 20:00.
+                DateTime deliver = clock.Today.AddDays(2);
                 (await prService.ConvertToPurchaseOrder(new PurchaseRequestConvertRequest { Id = pr })).ResponseCode.Should().Be(400);
-                var prSubmitted = await prService.Submit(new PurchaseActionRequest { Id = pr, Note = "[DEMO]" });
-                prSubmitted.ResponseCode.Should().Be(200, prSubmitted.ResponseMessage);
-                prSubmitted.Data!.PendingApproval!.StepCount.Should().Be(2);
-                (await prService.Decide(new PurchaseActionRequest { Id = pr, Note = "[DEMO] cấp 1" }, true)).ResponseCode.Should().Be(200);
-                (await prService.GetDetail(pr)).Data!.PendingApproval!.ScreenId.Should().Be("scm-pr-l2");
-                (await prService.Decide(new PurchaseActionRequest { Id = pr, Note = "[DEMO] cấp 2" }, true)).ResponseCode.Should().Be(200);
-                (await prService.GetDetail(pr)).Data!.PurchaseRequest.Status.Should().Be("Converted", "UI-6.18 B: duyệt cấp cuối → hệ thống tự lập PO; Lập PO tay trả PO đã có");
-                var converted = await prService.ConvertToPurchaseOrder(new PurchaseRequestConvertRequest { Id = pr, Note = "[DEMO]" });
-                converted.ResponseCode.Should().Be(200, converted.ResponseMessage);
-                var poBrief = converted.Data!.ListPurchaseOrder.Single();
+                (await prService.Submit(new PurchaseActionRequest { Id = pr, Note = "[DEMO]" })).ResponseCode.Should().Be(400);
+                var slip = await prService.CreateSlip(new PurchaseSlipCreateRequest
+                {
+                    Note = "[DEMO] phiếu mua T15",
+                    ListLine = [new PurchaseSlipLineInput { IngredientId = ingredient, RequiredDate = deliver, Quantity = 10, UnitId = kg, SupplierId = supplier }],
+                });
+                slip.ResponseCode.Should().Be(200, slip.ResponseMessage);
+                slip.Data!.Slip.Number.Should().MatchRegex(@"^PM-\d{6}-\d{4}$");
+                var decided = await prService.DecideSlip(new PurchaseSlipDecideRequest { Id = slip.Data.Slip.Id, Approve = true });
+                decided.ResponseCode.Should().Be(200, decided.ResponseMessage);
+                var poBrief = await db.PurchaseOrder.AsNoTracking().Where(p => p.PurchaseRequestId == slip.Data.Slip.Id && !p.IsDeleted)
+                    .Select(p => new { p.Id, p.PurchaseOrderNumber, p.TotalAmount, p.Status }).SingleAsync();
                 poBrief.PurchaseOrderNumber.Should().MatchRegex(@"^PO-\d{6}-\d{4}$");
                 poBrief.TotalAmount.Should().Be(1_000_000m);
-
-                // BIZ-2.2: đúng đề nghị, < 50 triệu → tự Đã duyệt.
                 poBrief.Status.Should().Be("Approved");
 
                 var detail = (await poService.GetDetail(poBrief.Id)).Data!;
@@ -100,7 +102,7 @@ namespace AppDelicare.Tests.Purchasing
                 (await db.InventoryBalance.AsNoTracking().Where(b => b.MaterialLotId == lot.Id).SumAsync(b => b.AvailableQuantity)).Should().Be(8);
                 (await db.TemperatureLog.AsNoTracking().CountAsync(t => t.MaterialLotId == lot.Id && t.MeasurementType == "RECEIVING")).Should().Be(1);
                 (await db.PurchaseOrder.AsNoTracking().SingleAsync(p => p.Id == poBrief.Id)).Status.Should().Be("PartiallyReceived");
-                (await db.ApprovalRequest.AsNoTracking().CountAsync(a => a.BusinessId == poBrief.Id)).Should().Be(0, "BIZ-2.2: PO tự duyệt – không qua yêu cầu duyệt");
+                (await db.ApprovalRequest.AsNoTracking().CountAsync(a => a.BusinessId == poBrief.Id)).Should().Be(0, "PM-1: đơn mua không có yêu cầu duyệt riêng – duyệt ở phiếu mua");
                 await tx.RollbackAsync();
             }
 

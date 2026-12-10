@@ -90,6 +90,11 @@ namespace AppDelicare.Services.Implement
         /// <summary>Lập PO từ các dòng đã chọn NCC: mỗi NCC 1 PO Nháp (giá theo bảng giá hiện hành, làm tròn tối thiểu); mọi dòng NCC ưu tiên + đủ điều kiện + tổng &lt; ngưỡng GĐ → tự duyệt; không thì gửi duyệt.</summary>
         public async Task<IResult<PurchaseRequestConvertResultModel>> CreateFromPick(PurchasePickCreateRequest request)
         {
+            if (request != null)
+            {
+                // PM-1.4 (D-180 h): đơn mua chỉ sinh từ phiếu mua đã duyệt (PurchaseRequest/CreateSlip → DecideSlip).
+                return Result<PurchaseRequestConvertResultModel>.Fail(ConstantHelper.Message.PurchaseOrderUseSlip);
+            }
             var created = new List<Guid>();
             var toSubmit = new HashSet<Guid>();
             var result = new PurchaseRequestConvertResultModel();

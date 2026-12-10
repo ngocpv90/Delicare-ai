@@ -27,7 +27,7 @@ namespace AppDelicare.Services.Implement
                 return Result<MinStockBoardModel>.Success(new MinStockBoardModel
                 {
                     BelowCount = list.Count(x => !x.Ordered), OrderedCount = list.Count(x => x.Ordered), ListItem = list,
-                    CanCreatePurchaseRequest = _permissionService.IsAllowed(perms, "scm-pr", PermissionAction.Add),
+                    CanCreatePurchaseRequest = _permissionService.IsAllowed(perms, "scm-purchase", PermissionAction.Add),
                 }, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
@@ -46,7 +46,7 @@ namespace AppDelicare.Services.Implement
                 var ws = wb.AddWorksheet("Duoi ton toi thieu");
                 ws.Cell(1, 1).Value = $"Nguyên liệu dưới tồn tối thiểu – {_clock.Now:dd/MM/yyyy HH:mm} (tồn = Kho + kho bảo quản chưa nấu)";
                 ws.Cell(1, 1).Style.Font.Bold = true;
-                string[] head = ["Mã", "Nguyên liệu", "ĐVT", "Tồn Kho", "Tồn kho bảo quản", "Tổng tồn", "Tối thiểu", "Thiếu so tối thiểu", "Tối đa", "Gợi ý đề nghị mua", "NCC ưu tiên", "Trạng thái", "Đơn mua chờ về"];
+                string[] head = ["Mã", "Nguyên liệu", "ĐVT", "Tồn Kho", "Tồn kho bảo quản", "Tổng tồn", "Tối thiểu", "Thiếu so tối thiểu", "Tối đa", "Gợi ý mua", "NCC ưu tiên", "Trạng thái", "Đơn mua chờ về"];
                 for (int c = 0; c < head.Length; c++)
                 {
                     ws.Cell(3, c + 1).Value = head[c];

@@ -15,7 +15,7 @@ namespace AppDelicare.Services.Implement.Approval
     public class OrderChangeAfterCutoffApprovalHandler(IUnitOfWork unitOfWork, IOrderService orderService, IServiceProvider serviceProvider) : IApprovalHandler
     {
         /// <summary>KD-1.7 s6: duyệt khi thiếu nguyên liệu → Bếp trưởng (công thức / thay thế) + Mua hàng (kế hoạch mua) – không lập đề nghị NCC.</summary>
-        private static readonly string[] ShortMenus = ["#/menu-recipe", "#/scm-requirement"];
+        private static readonly string[] ShortMenus = ["#/menu-recipe", "#/scm-purchase"];
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IOrderService _orderService = orderService;
 

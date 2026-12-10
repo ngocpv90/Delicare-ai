@@ -220,12 +220,14 @@ namespace AppDelicare.Tests.Purchasing
             edgeDetail.GetProperty("needsDirectorApproval").GetBoolean().Should().BeTrue("tổng = ngưỡng → GĐ duyệt (≥)");
             edgeDetail.GetProperty("approvalScreenId").GetString().Should().Be("scm-po-director");
 
-            var bigSubmit = await admin.PostFormAsync("/api/PurchaseOrder/Submit", ("Id", big.PurchaseOrder));
-            bigSubmit.Message.Should().Contain("Giám đốc");
-            var bigDetail = bigSubmit.Ok();
+            // PM-1 (D-180 h): không gửi duyệt đơn mua lẻ nữa – dựng đơn cũ đang chờ duyệt (gửi trước PM-1) để kiểm quyền GĐ theo ngưỡng vẫn giữ cho đơn cũ.
+            (await admin.PostFormAsync("/api/PurchaseOrder/Submit", ("Id", big.PurchaseOrder))).Fail("phiếu mua");
+            await _factory.LegacySubmitAsync("PURCHASE_ORDER", big.PurchaseOrder);
+            var bigDetail = (await admin.GetResultAsync($"/api/PurchaseOrder/GetDetail?id={big.PurchaseOrder}")).Ok();
             bigDetail.GetProperty("needsDirectorApproval").GetBoolean().Should().BeTrue();
             bigDetail.GetProperty("approvalScreenId").GetString().Should().Be("scm-po-director");
-            (await admin.PostFormAsync("/api/PurchaseOrder/Submit", ("Id", small.PurchaseOrder))).Ok()
+            await _factory.LegacySubmitAsync("PURCHASE_ORDER", small.PurchaseOrder);
+            (await admin.GetResultAsync($"/api/PurchaseOrder/GetDetail?id={small.PurchaseOrder}")).Ok()
                 .GetProperty("approvalScreenId").GetString().Should().Be("scm-po");
             var bigRequest = await _factory.QueryAsync(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == big.PurchaseOrder));
             var smallRequest = await _factory.QueryAsync(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == small.PurchaseOrder));

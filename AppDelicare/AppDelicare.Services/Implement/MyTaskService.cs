@@ -23,7 +23,7 @@ namespace AppDelicare.Services.Implement
     /// </summary>
     public class MyTaskService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissionService, IOrderService orderService,
         IApprovalRequestService approvals, ICommonService common, IClock clock, IWarehouseTodayService warehouseToday, IKitchenStoreService kitchenStore,
-        Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.PurchasePlanOptions> purchasePlan) : IMyTaskService
+        Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.PurchasePlanOptions> purchasePlan, Lazy<IPurchasePlanService> purchasePlanService) : IMyTaskService
     {
         public const string SourceSales = "SALES", SourceSalesHead = "SALES_HEAD", SourcePurchase = "PURCHASE", SourceWarehouse = "WAREHOUSE";
         private static readonly Dictionary<string, string> SourceNames = new()
@@ -60,7 +60,7 @@ namespace AppDelicare.Services.Implement
                 board.ListSource.Add(SourceSalesHead);
                 await SalesHeadAsync(board);
             }
-            if (permissionService.IsAllowed(perms, "scm-po", PermissionAction.Edit))
+            if (permissionService.IsAllowed(perms, PurchaseSlipRules.ScreenId, PermissionAction.Edit)) // PM-1.6 (D-180): việc Mua hàng theo màn Mua hàng
             {
                 board.ListSource.Add(SourcePurchase);
                 await PurchaseAsync(board);
@@ -393,14 +393,26 @@ namespace AppDelicare.Services.Implement
             // KD-1.7: đơn giao ngày mai phải gửi trước giờ chốt đặt NCC (20:00 hôm nay).
             string cutText = purchasePlan.Value.SupplierCutoffTime;
             DateTime cutoff = today + AppDelicare.Services.Implement.PurchasePlan.PurchasePlanRules.ParseTime(cutText, new TimeSpan(20, 0, 0));
-            foreach (var o in pos.Where(o => !(sendState.TryGetValue(o.Id, out var st) && st.ConfirmedAt != null)).OrderBy(o => o.Due))
+            // PM-1.6 (D-180 e): một thẻ / NCC × ngày giao (gộp mọi đơn đã duyệt chưa gửi) – mở tab Gửi NCC.
+            foreach (var g in pos.Where(o => !(sendState.TryGetValue(o.Id, out var st) && st.ConfirmedAt != null))
+                .GroupBy(o => (o.SupplierId, Day: (o.Due ?? today).Date, Send: o.Status == PurchaseOrderStatus.Approved)).OrderBy(g => g.Key.Day))
             {
-                bool toSend = o.Status == PurchaseOrderStatus.Approved, beforeCut = toSend && o.Due?.Date == today.AddDays(1);
+                bool toSend = g.Key.Send, beforeCut = toSend && g.Key.Day == today.AddDays(1);
+                string sup = g.First().Supplier ?? string.Empty, nos = string.Join(", ", g.Select(o => o.No));
                 var t = New(SourcePurchase, toSend ? "PO_TO_SEND" : "PO_SUPPLIER_CONFIRM",
-                    toSend ? $"Gửi đơn {o.No} cho {o.Supplier}" + (beforeCut ? $" trước {cutText}" : string.Empty) : $"Gọi {o.Supplier} xác nhận đơn {o.No} (giao {o.Due:dd/MM})", toSend ? MyTaskUrgency.High : MyTaskUrgency.Normal);
-                t.DueAt = beforeCut ? cutoff : o.Due; t.ObjectType = "PURCHASE_ORDER"; t.ObjectId = o.Id; t.ObjectNo = o.No;
-                // KHM-1.2 (D-166 h): mở thẳng khối NCC × ngày giao ở Kế hoạch mua.
-                t.ActionCode = toSend ? "SEND" : "CONFIRM"; t.ActionLabel = toSend ? "Sao chép & gửi" : "NCC xác nhận"; t.Link = AppDelicare.Services.Implement.PurchasePlan.PurchasePlanService.BlockLink(o.SupplierId, (o.Due ?? today).Date); t.CanAct = true;
+                    toSend ? $"Gửi NCC {sup} – giao {g.Key.Day:dd/MM}" + (beforeCut ? $" trước {cutText}" : string.Empty) : $"Gọi {sup} xác nhận đơn giao {g.Key.Day:dd/MM}", toSend ? MyTaskUrgency.High : MyTaskUrgency.Normal);
+                t.Description = (g.Count() > 1 ? "Gộp " : "Đơn ") + nos;
+                t.DueAt = beforeCut ? cutoff : g.Key.Day; t.ObjectType = "PURCHASE_ORDER"; t.ObjectId = g.First().Id; t.ObjectNo = nos;
+                t.ActionCode = "OPEN"; t.ActionLabel = toSend ? "Mở Gửi NCC" : "NCC xác nhận"; t.Link = AppDelicare.Services.Implement.PurchasePlan.PurchasePlanService.BlockLink(g.Key.SupplierId, g.Key.Day); t.CanAct = true;
+                board.ListTask.Add(t);
+            }
+            // PM-1.6 (D-180 b): ngày mai còn thiếu chưa lên phiếu (trước giờ chốt) – cùng số tab Kế hoạch mua.
+            var gap = await purchasePlanService.Value.TomorrowGapAsync();
+            if (gap.Count > 0)
+            {
+                var t = New(SourcePurchase, "PURCHASE_TOMORROW_GAP", $"Ngày mai còn thiếu {gap.Count} nguyên liệu chưa lên phiếu mua – lập trước {cutText}", MyTaskUrgency.High);
+                t.Description = string.Join(", ", gap.Take(4).Select(x => $"{x.Ingredient} {x.Short:0.##} {x.Unit}"));
+                t.DueAt = cutoff; t.ActionCode = "OPEN"; t.ActionLabel = "Lập phiếu mua"; t.Link = "#/" + PurchaseSlipRules.ScreenId + "?view=new&scope=TOMORROW"; t.CanAct = true;
                 board.ListTask.Add(t);
             }
             // KD-1.7 s4 / s5: kết quả lần chạy kế hoạch mua hôm nay – thiếu sau giờ chốt NCC, dòng đơn đã gửi đang dư (báo NCC giảm).
@@ -409,7 +421,7 @@ namespace AppDelicare.Services.Implement
             {
                 var t = New(SourcePurchase, "PURCHASE_LATE_SHORTAGE", $"Ngày {g.Key:dd/MM} thiếu {g.Count()} nguyên liệu sau giờ chốt NCC", MyTaskUrgency.High);
                 t.Description = string.Join(", ", g.OrderByDescending(x => x.Quantity).Take(4).Select(x => $"{x.IngredientName} {x.Quantity:0.##} {x.UnitName}")) + " – dùng tồn / thay thế hoặc mua ngoài";
-                t.DueAt = g.Key; t.ActionCode = "OPEN"; t.ActionLabel = "Xem kế hoạch mua"; t.Link = $"#/scm-requirement?day={g.Key:yyyy-MM-dd}"; t.CanAct = true;
+                t.DueAt = g.Key; t.ActionCode = "OPEN"; t.ActionLabel = "Xem kế hoạch mua"; t.Link = "#/" + PurchaseSlipRules.ScreenId + "?tab=plan"; t.CanAct = true;
                 board.ListTask.Add(t);
             }
             if (decrease.Count > 0)

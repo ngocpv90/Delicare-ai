@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using AppDelicare.Model.Entity;
 using AppDelicare.Services.Implement;
 using AppDelicare.Tests.Integration;
@@ -8,8 +7,8 @@ using Microsoft.EntityFrameworkCore;
 namespace AppDelicare.Tests.Purchasing
 {
     /// <summary>
-    /// PUR-MERGE-1 (D-152 a, b – GAP-PUR-11): lập PO gộp theo NCC + ngày giao vào PO đang mở chưa gửi NCC; khác ngày giao → PO khác;
-    /// PO đã gửi → "Đơn bổ sung" [BO_SUNG:…]; gộp vượt ngưỡng Giám đốc → về Nháp duyệt lại theo tổng mới; dấu vết đề nghị nguồn trên dòng PO.
+    /// PUR-MERGE-1 (D-152 a, b – GAP-PUR-11) theo luồng PM-1 (D-180): duyệt phiếu mua gộp vào đơn Đã duyệt chưa gửi cùng NCC + ngày giao; khác ngày giao → đơn khác;
+    /// đơn đã gửi → "Đơn bổ sung" [BO_SUNG:…]; bỏ cấp Giám đốc (gộp ≥ 50 triệu vẫn Đã duyệt); dấu vết phiếu nguồn trên dòng đơn.
     /// </summary>
     public class PurchaseOrderMergeTests : IClassFixture<InMemoryApiFactory>
     {
@@ -42,17 +41,9 @@ namespace AppDelicare.Tests.Purchasing
             return new Seed(kg, meat, veg, s);
         }
 
-        private async Task<Guid> RequestAsync(Seed s, string no, DateTime required, params (Guid Ingredient, decimal Qty)[] lines)
-        {
-            Guid pr = Guid.NewGuid();
-            await _factory.SeedAsync(db =>
-            {
-                db.PurchaseRequest.Add(new PurchaseRequest { Id = pr, RequestNumber = no, RequestNo = no, RequestDate = Today, RequiredDate = required, Status = "Draft" });
-                db.PurchaseRequestLine.AddRange(lines.Select(l => new PurchaseRequestLine { Id = Guid.NewGuid(), PurchaseRequestId = pr, IngredientId = l.Ingredient, Quantity = l.Qty, UnitId = s.Kg, UomId = s.Kg }));
-                return Task.CompletedTask;
-            });
-            return pr;
-        }
+        /// <summary>PM-1 (D-180): lập phiếu mua 1 dòng / nguyên liệu rồi admin duyệt cả phiếu – trả Id phiếu (nguồn [PR:] trên dòng đơn).</summary>
+        private async Task<Guid> SlipAsync(HttpClient c, Seed s, DateTime day, params (Guid Ingredient, decimal Qty)[] lines)
+            => (await c.CreateApprovedSlipAsync(lines.Select(l => new PurchaseSlipTestHelpers.SlipLine(l.Ingredient, day, l.Qty, s.Kg, s.Supplier)).ToArray())).SlipId();
 
         private static System.Text.Json.JsonElement Ov(System.Text.Json.JsonElement x) => x.TryGetProperty("detail", out var d) ? d : x;
 
@@ -63,51 +54,33 @@ namespace AppDelicare.Tests.Purchasing
             => _factory.QueryAsync(db => db.PurchaseOrderLine.AsNoTracking().Where(l => l.PurchaseOrderId == po && !l.IsDeleted).ToListAsync());
 
         [Fact]
-        public async Task Three_requests_same_supplier_same_day_make_one_po_with_traced_lines()
+        public async Task Three_slips_same_supplier_same_day_make_one_po_with_traced_lines()
         {
             using var c = _factory.CreateAuthorizedClient();
             var s = await SeedAsync("PM1");
             DateTime day = Today.AddDays(2);
-            var pr1 = await RequestAsync(s, "PH-PM1-1", day, (s.Meat, 10m));
-            var pr2 = await RequestAsync(s, "PH-PM1-2", day, (s.Meat, 5m), (s.Veg, 10m));
-            var pr3 = await RequestAsync(s, "PH-PM1-3", day, (s.Veg, 4m));
-            await c.ApprovePurchaseRequestAsync(pr1); // duyệt cấp cuối → tự lập PO
-            await c.ApprovePurchaseRequestAsync(pr2);
-            await c.ApprovePurchaseRequestAsync(pr3);
+            var pr1 = await SlipAsync(c, s, day, (s.Meat, 10m));
+            var pr2 = await SlipAsync(c, s, day, (s.Meat, 5m), (s.Veg, 10m));
+            var pr3 = await SlipAsync(c, s, day, (s.Veg, 4m));
 
             var pos = await PosAsync(s.Supplier);
-            pos.Should().ContainSingle("3 đề nghị cùng NCC + ngày giao → 1 PO");
+            pos.Should().ContainSingle("3 phiếu cùng NCC + ngày giao, đơn chưa gửi → 1 đơn");
             var po = pos[0];
-            (po.Status, po.TotalAmount).Should().Be(("Approved", 1_780_000m), "15 kg thịt × 100k + 14 kg rau × 20k, phần gộp đủ điều kiện tự duyệt → giữ Đã duyệt");
+            (po.Status, po.TotalAmount).Should().Be(("Approved", 1_780_000m), "15 kg thịt × 100k + 14 kg rau × 20k");
             po.Note.Should().Contain("Gộp thêm");
             var lines = await LinesAsync(po.Id);
-            lines.Should().HaveCount(2, "1 PO giữ 1 dòng / nguyên liệu (phiếu nhập đếm theo nguyên liệu)");
+            lines.Should().HaveCount(2, "1 đơn giữ 1 dòng / nguyên liệu (phiếu nhập đếm theo nguyên liệu)");
             var meat = lines.Single(l => l.IngredientId == s.Meat);
             meat.Quantity.Should().Be(15m);
             PurchaseOrderMerge.Sources(meat.Note).Should().BeEquivalentTo([pr1, pr2]);
             PurchaseOrderMerge.Sources(lines.Single(l => l.IngredientId == s.Veg).Note).Should().BeEquivalentTo([pr2, pr3]);
 
-            // Chi tiết: đủ 3 đề nghị nguồn, ghi chú dòng không lộ thẻ.
+            // Chi tiết: đủ 3 phiếu nguồn, ghi chú dòng không lộ thẻ; chi tiết phiếu 3 thấy đơn gộp.
             var detail = Ov((await c.GetResultAsync($"/api/PurchaseOrder/GetOverview?id={po.Id}")).Ok());
-            detail.GetProperty("listSourceRequestNumber").EnumerateArray().Select(x => x.GetString()).Should().BeEquivalentTo(["PH-PM1-1", "PH-PM1-2", "PH-PM1-3"]);
+            detail.GetProperty("listSourceRequestNumber").EnumerateArray().Select(x => x.GetString()).Should().HaveCount(3).And.OnlyContain(x => x!.StartsWith("PM-"));
             detail.GetProperty("listLine").EnumerateArray().Should().OnlyContain(l => l.GetProperty("note").ValueKind == System.Text.Json.JsonValueKind.Null || !l.GetProperty("note").GetString()!.Contains("[PR:"));
-
-            // Dấu vết: đề nghị 2, 3 đã "Đã lập đơn mua", không hiện lại ở "Chọn nhà cung cấp"; chi tiết đề nghị 3 thấy PO gộp.
-            (await _factory.QueryAsync(db => db.PurchaseRequest.AsNoTracking().Where(p => p.Id == pr2 || p.Id == pr3).Select(p => p.Status).ToListAsync())).Should().OnlyContain(x => x == "Converted");
-            var board = (await c.GetResultAsync("/api/PurchaseOrder/GetSupplierPickBoard")).Ok().GetProperty("listLine").EnumerateArray();
-            board.Should().NotContain(l => l.GetProperty("purchaseRequestId").GetGuid() == pr3);
-            var prDetail = Ov((await c.GetResultAsync($"/api/PurchaseRequest/GetOverview?id={pr3}")).Ok());
-            prDetail.GetProperty("listPurchaseOrder").EnumerateArray().Select(x => x.GetProperty("id").GetGuid()).Should().Contain(po.Id);
-
-            // Sửa dòng PO (UpdateLines) giữ thẻ nguồn.
-            (await LegacyResult.ReadAsync(await c.PutAsJsonAsync("/api/PurchaseOrder/UpdateLines", new
-            {
-                id = po.Id,
-                listLine = new object[] { new { id = meat.Id, ingredientId = s.Meat, quantity = 16m, note = "giao sáng" }, new { id = lines.Single(l => l.IngredientId == s.Veg).Id, ingredientId = s.Veg, quantity = 14m } },
-            }))).Ok();
-            var after = (await LinesAsync(po.Id)).Single(l => l.IngredientId == s.Meat);
-            PurchaseOrderMerge.Sources(after.Note).Should().BeEquivalentTo([pr1, pr2]);
-            PurchaseOrderMerge.Clean(after.Note).Should().Be("giao sáng");
+            var slip3 = (await c.GetResultAsync($"/api/PurchaseRequest/GetSlip?id={pr3}")).Ok();
+            slip3.GetProperty("listGroup").EnumerateArray().Single().GetProperty("purchaseOrderNumber").GetString().Should().Be(po.PurchaseOrderNumber);
         }
 
         [Fact]
@@ -115,10 +88,8 @@ namespace AppDelicare.Tests.Purchasing
         {
             using var c = _factory.CreateAuthorizedClient();
             var s = await SeedAsync("PM2");
-            var pr1 = await RequestAsync(s, "PH-PM2-1", Today.AddDays(2), (s.Meat, 10m));
-            var pr2 = await RequestAsync(s, "PH-PM2-2", Today.AddDays(3), (s.Meat, 10m));
-            await c.ApprovePurchaseRequestAsync(pr1);
-            await c.ApprovePurchaseRequestAsync(pr2);
+            await SlipAsync(c, s, Today.AddDays(2), (s.Meat, 10m));
+            await SlipAsync(c, s, Today.AddDays(3), (s.Meat, 10m));
             var pos = await PosAsync(s.Supplier);
             pos.Should().HaveCount(2);
             pos.Select(p => PurchaseOrderMerge.DeliveryDay(p)).Should().BeEquivalentTo(new DateTime?[] { Today.AddDays(2), Today.AddDays(3) });
@@ -130,50 +101,39 @@ namespace AppDelicare.Tests.Purchasing
         {
             using var c = _factory.CreateAuthorizedClient();
             var s = await SeedAsync("PM3");
-            DateTime day = Today.AddDays(1);
-            var pr1 = await RequestAsync(s, "PH-PM3-1", day, (s.Meat, 10m));
-            await c.ApprovePurchaseRequestAsync(pr1);
+            DateTime day = Today.AddDays(2);
+            await SlipAsync(c, s, day, (s.Meat, 10m));
             var first = (await PosAsync(s.Supplier)).Single();
-            (await c.PostFormAsync("/api/PurchaseOrder/Send", ("Id", first.Id))).Ok();
+            (await c.PostFormAsync("/api/PurchaseOrder/MarkSent", ("Id", first.Id), ("Channel", "ZALO"))).Ok();
 
-            // Bù thiếu 20:30 (đề nghị mới cùng NCC + ngày giao) sau khi PO gốc đã gửi → đơn bổ sung gửi riêng.
-            var pr2 = await RequestAsync(s, "PH-PM3-2", day, (s.Meat, 3m));
-            await c.ApprovePurchaseRequestAsync(pr2);
+            // Phiếu bù sau khi đơn gốc đã gửi → đơn bổ sung gửi riêng.
+            await SlipAsync(c, s, day, (s.Meat, 3m));
             var pos = await PosAsync(s.Supplier);
             pos.Should().HaveCount(2);
             var sup = pos.Single(p => p.Id != first.Id);
             PurchaseOrderMerge.SupplementOf(sup.Note).Should().Be(first.PurchaseOrderNumber);
             sup.TotalAmount.Should().Be(300_000m);
-            (await LinesAsync(first.Id)).Single().Quantity.Should().Be(10m, "PO đã gửi không bị sửa");
+            (await LinesAsync(first.Id)).Single().Quantity.Should().Be(10m, "đơn đã gửi không bị sửa");
             var detail = Ov((await c.GetResultAsync($"/api/PurchaseOrder/GetOverview?id={sup.Id}")).Ok());
             detail.GetProperty("supplementOf").GetString().Should().Be(first.PurchaseOrderNumber);
 
-            // Đơn bổ sung chưa gửi → lần bù sau cùng ngày gộp vào đơn bổ sung, không lập đơn thứ 3.
-            var pr3 = await RequestAsync(s, "PH-PM3-3", day, (s.Veg, 5m));
-            await c.ApprovePurchaseRequestAsync(pr3);
+            // Đơn bổ sung chưa gửi → phiếu sau cùng ngày gộp vào đơn bổ sung, không lập đơn thứ 3.
+            await SlipAsync(c, s, day, (s.Veg, 5m));
             (await PosAsync(s.Supplier)).Should().HaveCount(2);
             (await LinesAsync(sup.Id)).Should().HaveCount(2);
         }
 
         [Fact]
-        public async Task Merge_reaching_director_threshold_goes_back_to_draft_for_director_approval()
+        public async Task Merge_above_old_director_threshold_stays_approved()
         {
+            // PM-1 (D-180 f): bỏ cấp Giám đốc cho đơn ≥ 50 triệu – người duyệt phiếu đã xem tổng tiền phiếu; gộp không đưa đơn về Nháp.
             using var c = _factory.CreateAuthorizedClient();
             var s = await SeedAsync("PM4");
             DateTime day = Today.AddDays(2);
-            var pr1 = await RequestAsync(s, "PH-PM4-1", day, (s.Meat, 300m));
-            await c.ApprovePurchaseRequestAsync(pr1);
-            var po = (await PosAsync(s.Supplier)).Single();
-            (po.Status, po.TotalAmount).Should().Be(("Approved", 30_000_000m));
-
-            var pr2 = await RequestAsync(s, "PH-PM4-2", day, (s.Meat, 300m));
-            await c.ApprovePurchaseRequestAsync(pr2);
-            var pos = await PosAsync(s.Supplier);
-            pos.Should().ContainSingle("không lách ngưỡng bằng tách đơn");
-            (pos[0].Status, pos[0].TotalAmount).Should().Be(("Draft", 60_000_000m), "tổng sau gộp ≥ 50 triệu → duyệt lại theo tổng mới");
-            pos[0].Note.Should().Contain("Về Nháp để duyệt lại");
-            var detail = Ov((await c.GetResultAsync($"/api/PurchaseOrder/GetOverview?id={po.Id}")).Ok());
-            detail.GetProperty("needsDirectorApproval").GetBoolean().Should().BeTrue();
+            await SlipAsync(c, s, day, (s.Meat, 300m));
+            await SlipAsync(c, s, day, (s.Meat, 300m));
+            var po = (await PosAsync(s.Supplier)).Should().ContainSingle().Subject;
+            (po.Status, po.TotalAmount).Should().Be(("Approved", 60_000_000m));
         }
 
         [Fact]

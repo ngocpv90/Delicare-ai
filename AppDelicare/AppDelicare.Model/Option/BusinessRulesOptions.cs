@@ -94,13 +94,15 @@ namespace AppDelicare.Model.Option
         /// </summary>
         public decimal PurchaseOrderDirectorApprovalAmount { get; set; } = 50_000_000m;
         /// <summary>BIZ-2.2 (D-77 – B3, C2): PO lập từ đề nghị mua Đã duyệt tự Đã duyệt khi đúng NCC gợi ý, đơn giá = bảng giá, số ≤ đề nghị, tổng &lt; ngưỡng Giám đốc.</summary>
-        public bool PurchaseOrderAutoApproveFromRequest { get; set; } = true;
+        public bool PurchaseOrderAutoApproveFromRequest { get; set; }
+        /// <summary>PM-1 (D-180 d, anh chốt 2026-12-10): phiếu mua tổng ≤ ngưỡng (&gt; 0, không có dòng giảm) tự duyệt; 0 (mặc định) = mọi phiếu qua người có quyền Duyệt phiếu mua. PROPOSED.</summary>
+        public decimal PurchaseSlipAutoApproveMaxAmount { get; set; }
         /// <summary>PUR-MERGE-1 (D-152 a): lập PO (tự động / từ đề nghị / màn Chọn NCC) gộp vào PO đang mở chưa gửi NCC cùng NCC + ngày giao; PO đã gửi → "Đơn bổ sung". false = mỗi lần lập 1 PO như cũ.</summary>
         public bool PurchaseOrderMergeBySupplierDay { get; set; } = true;
         /// <summary>UI-6.18 B (D-99): duyệt cấp cuối đề nghị mua → hệ thống tự lập đơn mua (NCC theo quy tắc gợi ý chung).</summary>
-        public bool PurchaseAutoCreatePoOnApprove { get; set; } = true;
+        public bool PurchaseAutoCreatePoOnApprove { get; set; }
         /// <summary>UI-6.18 B (D-99): đơn mua tự lập từ đề nghị đã duyệt được tự duyệt khi mọi dòng NCC ưu tiên + giá không cao hơn ước tính + tổng &lt; ngưỡng Giám đốc.</summary>
-        public bool PurchaseOrderAutoApproveFromApprovedRequest { get; set; } = true;
+        public bool PurchaseOrderAutoApproveFromApprovedRequest { get; set; }
         /// <summary>BIZ-2.4 (D-77 – B5, C3): sau chốt đơn theo ngày → tự lập kế hoạch SX, tự duyệt + phát hành (trừ trường hợp phải chờ COO).</summary>
         public bool ProductionAutoReleaseAfterLock { get; set; } = true;
         /// <summary>BIZ-2.5 (D-77 – C4): phát hành lệnh → tự tạo phiếu xuất Nháp theo ca (số = giữ chỗ, lô FEFO).</summary>

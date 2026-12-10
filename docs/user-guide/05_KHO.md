@@ -1,5 +1,5 @@
 ---
-screens: [hr-my, dash-exec, kpi-daily, ai-tasks, menu-menu, menu-recipe, scm-requirement, scm-pr, scm-po, scm-supplier, scm-supplier-material, scm-ingredient, scm-gr, scm-supplier-return, scm-issue, scm-inv-balance, scm-stockcount, prod-plan, qc-inspection, qc-supplier-issue, log-packaging-norm, scm-uom, scm-warehouse, knowledge, knowledge?folder=30, knowledge?folder=40, knowledge?folder=45, knowledge?folder=60, knowledge?folder=70, knowledge?folder=80, knowledge?folder=99, knowledge?folder=15, knowledge?folder=40-hd, knowledge?folder=80-hdsd]
+screens: [hr-my, dash-exec, kpi-daily, ai-tasks, menu-menu, menu-recipe, scm-purchase, scm-po, scm-supplier, scm-supplier-material, scm-ingredient, scm-gr, scm-supplier-return, scm-issue, scm-inv-balance, scm-stockcount, prod-plan, qc-inspection, qc-supplier-issue, log-packaging-norm, scm-uom, scm-warehouse, knowledge, knowledge?folder=30, knowledge?folder=40, knowledge?folder=45, knowledge?folder=60, knowledge?folder=70, knowledge?folder=80, knowledge?folder=99, knowledge?folder=15, knowledge?folder=40-hd, knowledge?folder=80-hdsd]
 roles: [OPS-WH, OPS-SCM-HEAD]
 updated: 2026-11-28
 ---
@@ -23,7 +23,6 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Menu › Mục | screen-id | OPS-WH | OPS-KSTORE | OPS-SCM-HEAD |
 |---|---|---|---|---|
 | Việc của tôi › Việc của tôi | `hr-my` | X | X | X |
-| Phê duyệt › Đề nghị mua – cấp 1 | `wf-inbox?type=scm-pr-l1` | — | — | Duyệt |
 | Phê duyệt › Phiếu kiểm kê – cấp 1 | `wf-inbox?type=scm-stockcount` | — | — | Duyệt |
 | Phê duyệt › Xếp xe chưa đủ hàng | `wf-inbox?type=log-load-short` | — | — | Duyệt |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — | Duyệt |
@@ -36,11 +35,10 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | — | — | X |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | — | — | X |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | — | — | X |
-| Mua hàng › Kế hoạch mua | `scm-requirement` | — | — | S (IX) |
-| Mua hàng › Đơn mua hàng | `scm-po` | X | — | S (IX) |
+| Mua hàng › Mua hàng | `scm-purchase` | — | — | S (IX) |
+| Mua hàng › Đơn mua hàng | `scm-po` | X | — | X (IX) |
 | Mua hàng › Nhà cung cấp | `scm-supplier` | X | — | Q |
 | Mua hàng › Bảng giá nhà cung cấp | `scm-supplier-material` | — | — | Q |
-| Mua hàng › Đề nghị mua hàng | `scm-pr` | — | — | S (IX) |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X | X | Q |
 | Quản lý Kho › Kho hôm nay | `scm-today` | X | — | X |
 | Quản lý Kho › Kho bảo quản hôm nay | `scm-kstore` | — | S | X |
@@ -92,7 +90,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | 09:30 / 15:30 | Xuất kho theo ca (đã trừ phần kho bảo quản cấp cho mẻ) | thẻ **Soạn hàng** → **Ghi sổ cả ca** · 2 bấm |
 | Khi QA báo | Trả hàng NCC (điền sẵn) | thẻ **Trả hàng** (§8) |
 | Khi có | Nhận lại hàng nguyên bao từ kho bảo quản | thẻ **Nhận lại** → hộp nhận (số điền sẵn) → **Nhận lại vào Kho** · 2 bấm |
-| 17:00 | Kiểm nhanh Kho · đề xuất hủy · xem dưới tồn tối thiểu (đề nghị mua do Mua hàng lập – KHO-2.4-Q1) | thẻ **Kiểm nhanh**; ô **dưới tồn tối thiểu** đầu màn |
+| 17:00 | Kiểm nhanh Kho · đề xuất hủy · xem dưới tồn tối thiểu (yêu cầu mua không bắt buộc – Mua hàng lập phiếu mua, PM-1) | thẻ **Kiểm nhanh**; ô **dưới tồn tối thiểu** đầu màn |
 
 Không làm: kết luận QA, đặt mua, duyệt hủy, quản lý kho bảo quản.
 
@@ -274,7 +272,7 @@ Trả lại NCC hàng **đã nhập kho** bị hỏng, sai quy cách, gần / qu
 
 - Khi Bếp ghi kết quả đóng gói, hệ thống lập **phiếu xuất Nháp "Xuất bao bì"** theo ca = suất đạt × định mức (Đóng gói & Giao hàng › Định mức bao bì). Phiếu nằm ở **Kho › Xuất kho**, ghi chú bắt đầu `[XUAT_BB:…]`.
 - Nhân viên kho kiểm, **sửa số** nếu dùng thực tế khác, rồi Ghi sổ; không làm gì thì **23:30** job tự ghi sổ phiếu của ca đã hết giờ (lỗi thì bot báo Nhân viên kho).
-- Vật tư thiếu tồn không đưa vào phiếu, bot báo Mua hàng lập đề nghị mua.
+- Vật tư thiếu tồn không đưa vào phiếu, bot báo Mua hàng (nút 🛒 Tạo yêu cầu mua → Mua hàng đưa vào phiếu mua).
 
 ## 10. Nhận hàng theo nhà cung cấp (UI-6.50, D-132)
 
@@ -315,7 +313,7 @@ Chỉ có khi bản cài bật sơ chế (cấu hình **Chỉ đo** hoặc **Đ�
 - **Tắt** (về **Tắt**): màn Sơ chế hôm nay báo "Chưa bật sơ chế", phiếu nhận không còn nút Giao sơ chế, luồng nhận → xuất sản xuất chạy như cũ; phiếu và số đo cũ vẫn giữ trên màn Hao hụt.
 - Chạy thử trên máy UAT: `tools/uat/start-uat.ps1 -PrepMode MEASURE` (hoặc `FULL`, `OFF`).
 
-## 12. Dưới tồn tối thiểu + đề nghị mua (SCB-1.4b → KHO-2.4, D-164 i)
+## 12. Dưới tồn tối thiểu + yêu cầu mua (SCB-1.4b → KHO-2.4, D-164 i, PM-1)
 **Cách tính (một quy tắc cho mọi nơi – chuông, Việc của tôi, Kho hôm nay, Excel, bản tin kho sáng):**
 - Theo **mã gốc**: nguyên liệu thô + dạng **đã sơ chế** của nó ở Kho, cộng phần **chưa nấu** ở **kho bảo quản**; món / thành phẩm **đã nấu không tính**. Chỉ tính kho trong phạm vi nhà máy của mình.
 - Mức tối thiểu: lấy **Định mức theo kho** (cộng các Kho có định mức); nguyên liệu chưa có định mức theo kho → lấy *Tồn tối thiểu* ở danh mục nguyên liệu. Ví dụ: gà tối thiểu 10 kg, còn 4 kg thô + 3 kg sơ chế ở Kho + 2 kg ở kho bảo quản = 9 kg → **Dưới tối thiểu**.
@@ -323,10 +321,10 @@ Chỉ có khi bản cài bật sơ chế (cấu hình **Chỉ đo** hoặc **Đ�
 
 **Báo 1 lần:** khi nguyên liệu vừa tụt dưới mức (sau khi ghi sổ xuất kho, và lần quét 05:20 hằng ngày), bot Vận hành gửi **một tin** cho nhóm cấu hình `Inventory:MinStockAlertGroups` (mặc định Nhân viên kho, Mua hàng, Trưởng mua hàng & kho + khối Kinh doanh). Còn dưới mức thì không nhắc lại; nhập hàng rồi lại tụt dưới mức → báo lần mới.
 
-**Xem và tạo đề nghị mua:**
+**Xem và tạo yêu cầu mua:**
 1. **Kho hôm nay** → ô đầu màn **N dưới tồn tối thiểu · M đã đặt, chờ về** → hộp **Nguyên liệu dưới tồn tối thiểu**: tồn (Kho + kho bảo quản), tối thiểu / tối đa, trạng thái, NCC ưu tiên.
-2. Người có quyền **Thêm Đề nghị mua hàng** (Mua hàng, Trưởng mua hàng & kho) thấy cột **Đề nghị mua**: số điền sẵn = **tối đa − tồn**; chưa có mức tối đa thì ô trống – tự nhập. Tích dòng cần → **Tạo đề nghị mua** → đề nghị **Nháp** (số `MH-…`), vào màn Đề nghị mua hàng để sửa / gửi duyệt. **Không bắt buộc** – Mua hàng vẫn tự đặt như thường.
-3. **Tải Excel** (quyền Xuất Tồn kho) – cũng có ở Tồn kho › nút **Excel dưới tối thiểu**: cột Tồn Kho, Tồn kho bảo quản, Tổng tồn, Tối thiểu, Thiếu so tối thiểu, Tối đa, Gợi ý đề nghị mua, NCC ưu tiên, Trạng thái, Đơn mua chờ về.
+2. Người có quyền **Thêm** ở màn **Mua hàng** (Mua hàng, Trưởng mua hàng & kho) thấy cột **Yêu cầu mua**: số điền sẵn = **tối đa − tồn**; chưa có mức tối đa thì ô trống – tự nhập. Tích dòng cần → **Tạo yêu cầu mua** → yêu cầu mua (số `MH-…`) hiện ở ô **thiếu** của Mua hàng › Kế hoạch mua tuần kèm nguồn; Mua hàng đưa vào phiếu mua (PM-1, D-180 i). **Không bắt buộc** – Mua hàng vẫn tự rà và lập phiếu.
+3. **Tải Excel** (quyền Xuất Tồn kho) – cũng có ở Tồn kho › nút **Excel dưới tối thiểu**: cột Tồn Kho, Tồn kho bảo quản, Tổng tồn, Tối thiểu, Thiếu so tối thiểu, Tối đa, Gợi ý mua, NCC ưu tiên, Trạng thái, Đơn mua chờ về.
 - Tồn kho › tick **Chỉ nguyên liệu dưới mức tồn** vẫn xem theo **từng kho** (mức tồn của kho đó) – dùng để soát từng kho; cảnh báo chung theo mã gốc như trên.
 - **Bot sáng:** bản tin kho 05:30 – khối "Dưới tồn tối thiểu" dùng cùng quy tắc (cột Tồn, Tối thiểu, Kho / Kho + kho bảo quản).
 

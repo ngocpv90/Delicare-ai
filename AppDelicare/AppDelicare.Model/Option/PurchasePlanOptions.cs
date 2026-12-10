@@ -36,7 +36,7 @@ namespace AppDelicare.Model.Option
         public int SupplierConfirmHours { get; set; } = 12;
 
         /// <summary>Tự gửi duyệt đề nghị do job lập (false = để Nháp cho người mua gửi).</summary>
-        public bool AutoSubmit { get; set; } = true;
+        public bool AutoSubmit { get; set; }
 
         /// <summary>KD-1.7 (D-165 bổ sung 2): giờ chốt đặt NCC ngày trước ngày giao (HH:mm) – sau giờ này không lập đề nghị gửi NCC cho ngày mai (job 20:15, MRP 20:30).</summary>
         public string SupplierCutoffTime { get; set; } = "20:00";

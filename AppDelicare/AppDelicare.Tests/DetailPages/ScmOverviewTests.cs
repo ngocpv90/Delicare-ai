@@ -167,7 +167,7 @@ namespace AppDelicare.Tests.DetailPages
             e.GetProperty("requesterName").ValueKind.Should().Be(JsonValueKind.Null);
             (await admin.GetResultAsync($"/api/PurchaseRequest/GetOverview?id={Guid.NewGuid()}")).Fail("Không tìm thấy");
 
-            await PermissionAsync($"/api/PurchaseRequest/GetOverview?id={pr}", "scm-pr", "scm-gr");
+            await PermissionAsync($"/api/PurchaseRequest/GetOverview?id={pr}", "scm-purchase", "scm-gr"); // PM-1 (D-180): đề nghị / phiếu mua thuộc màn Mua hàng
         }
 
         [Fact]

@@ -20,7 +20,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
     /// </summary>
     public sealed partial class PurchasePlanService
     {
-        private static readonly string[] ChefBuyerMenus = ["#/menu-recipe", "#/scm-requirement"];
+        private static readonly string[] ChefBuyerMenus = ["#/menu-recipe", "#/" + PurchaseSlipRules.ScreenId];
 
         private TimeSpan SupplierCutoff => PurchasePlanRules.ParseTime(_plan.SupplierCutoffTime, new TimeSpan(20, 0, 0));
 
@@ -45,11 +45,12 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 await BusinessNotifier.ToMenusAsync(notifications, db, NotificationCatalog.PurchaseSendFailed, BuyerMenus, new
                 {
                     title = $"Gửi bổ sung {toSend.Count} đơn mua giao {Day(tomorrow)} trước {cut}",
-                    detail = "Sau giờ chốt không đặt NCC cho ngày mai nữa – mở Kế hoạch mua › khối NCC → Xem tin & gửi NCC",
+                    detail = "Sau giờ chốt không đặt NCC cho ngày mai nữa – mở Mua hàng › Gửi NCC",
                     lines = toSend.Take(10).Select(n => "📦 " + n).ToList(),
-                    link = $"#/scm-requirement?day={tomorrow:yyyy-MM-dd}",
-                }, $"{NotificationCatalog.PurchaseSendFailed}:SUPPLEMENT:{clock.Today:yyyyMMdd}", buttons: BlockButtons(null, tomorrow), requireAdd: true);
+                    link = "#/" + PurchaseSlipRules.ScreenId + "?tab=send",
+                }, $"{NotificationCatalog.PurchaseSendFailed}:SUPPLEMENT:{clock.Today:yyyyMMdd}", requireAdd: true);
             }
+            await RemindSlipsAsync("3");
             if (result!.ListDecrease.Count > 0)
             {
                 await BusinessNotifier.ToMenusAsync(notifications, db, NotificationCatalog.PurchaseSendFailed, BuyerMenus, new

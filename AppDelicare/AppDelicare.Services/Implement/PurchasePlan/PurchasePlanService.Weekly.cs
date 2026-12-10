@@ -66,9 +66,9 @@ namespace AppDelicare.Services.Implement.PurchasePlan
         {
             try
             {
-                var (r, error) = await LockWeekCoreAsync(request.WeekStart, request.OrganizationUnitId, "Người dùng chốt đơn tuần");
-                return error != null ? Result<PurchaseWeeklyLockResultModel>.Fail(error)
-                    : Result<PurchaseWeeklyLockResultModel>.Success(r!, string.Format(ConstantHelper.Message.PurchaseWeeklyLocked, r!.WeeklyOrderNo, r.Suppliers, r.PurchaseOrders));
+                // PM-1 (D-180 g): bỏ chốt đơn tuần (tự / tay) – đơn mua chỉ sinh từ phiếu mua; phiếu duyệt trước Thứ 2 tuần giao = đơn tuần, sau đó = phát sinh.
+                _ = request;
+                return await Task.FromResult(Result<PurchaseWeeklyLockResultModel>.Fail(ConstantHelper.Message.PurchaseWeeklyLockRemoved));
             }
             catch (Exception ex)
             {
@@ -79,6 +79,13 @@ namespace AppDelicare.Services.Implement.PurchasePlan
 
         /// <summary>Job: đúng giờ chốt của tuần sau → chốt (đã chốt / chưa tới giờ / công tắc tắt → bỏ qua).</summary>
         public async Task<(bool Done, string Summary)> LockWeekJobAsync()
+        {
+            // PM-1 (D-180 g): bỏ job tự chốt / tự lập đơn tuần Thứ 7.
+            return await Task.FromResult((false, ConstantHelper.Message.PurchaseWeeklyLockRemoved));
+        }
+
+        /// <summary>SCB-3.2 cũ (giữ để tham khảo – không còn gọi từ job / API sau PM-1).</summary>
+        private async Task<(bool Done, string Summary)> LockWeekJobLegacyAsync()
         {
             if (!WeeklyOn)
             {
@@ -195,7 +202,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 title = $"Đã chốt đơn mua tuần {no} ({Day(ws)} – {Day(we)}): {result.Suppliers} NCC · {result.PurchaseOrders} đơn · {PurchasingRules.Money(result.TotalAmount)}",
                 detail = "Mở Kế hoạch mua › tab Đơn tuần → Xuất Excel gửi NCC → Ghi đã gửi NCC" + (run.Submitted > 0 ? $" · {run.Submitted} đề nghị vượt định mức chờ Trưởng mua hàng duyệt" : string.Empty),
                 lines = warnings.Take(3).Select(w => "⚠️ " + w).ToList(),
-                link = $"#/scm-requirement?tab=weekly&week={ws:yyyy-MM-dd}",
+                link = $"#/scm-purchase?tab=plan&from={ws:yyyy-MM-dd}",
             }, $"PURCHASE_WEEKLY:{no}", requireAdd: true);
             return (result, null);
         }
@@ -509,11 +516,16 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             {
                 var db = unitOfWork.DbContext;
                 DateTime ws = WeeklyPurchaseRules.MondayOf(request.WeekStart);
-                var log = await WeeklyPurchaseRules.LockOfAsync(db, ws);
-                if (log?.No == null)
+                // PM-1 (D-180 g): không còn chốt tuần – số đơn tuần lấy từ đơn tuần đã duyệt của tuần (cấp khi duyệt phiếu); bản chốt cũ (SCB-3) vẫn đọc được.
+                DateTime we = ws.AddDays(7);
+                string? no = (await WeeklyPurchaseRules.LockOfAsync(db, ws))?.No
+                    ?? await db.PurchaseOrder.AsNoTracking().Where(o => !o.IsDeleted && o.WeeklyOrderNo != null && o.OrderKind == PurchaseOrderKind.Weekly
+                        && (o.ExpectedDeliveryDate ?? o.ExpectedDate) >= ws && (o.ExpectedDeliveryDate ?? o.ExpectedDate) < we).Select(o => o.WeeklyOrderNo).FirstOrDefaultAsync();
+                if (no == null)
                 {
-                    return Result<int>.Fail(string.Format(ConstantHelper.Message.PurchaseWeeklyNotLocked, Day(ws)));
+                    return Result<int>.Fail(ConstantHelper.Message.PurchaseWeeklyNothingToSend);
                 }
+                var log = new { No = no };
                 var ids = await db.PurchaseOrder.AsNoTracking().Where(o => !o.IsDeleted && o.WeeklyOrderNo == log.No && o.OrderKind == PurchaseOrderKind.Weekly
                     && o.Status == PurchaseOrderStatus.Approved && (request.SupplierId == null || o.SupplierId == request.SupplierId)).Select(o => o.Id).ToListAsync();
                 if (ids.Count == 0)

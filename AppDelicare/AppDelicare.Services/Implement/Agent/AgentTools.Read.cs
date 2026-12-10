@@ -132,7 +132,7 @@ namespace AppDelicare.Services.Implement.Agent
             },
             new AgentToolDef
             {
-                Name = "du_bao_thieu_hut", ScreenId = "scm-requirement", Agents = ["VIVI", "WH", "KITCHEN", "PROC", "PLAN"],
+                Name = "du_bao_thieu_hut", ScreenId = "scm-purchase", Agents = ["VIVI", "WH", "KITCHEN", "PROC", "PLAN"],
                 Description = "Nhu cầu nguyên liệu N ngày tới (mặc định 7) so tồn lũy kế: thiếu gì, ngày nào phải đặt (như màn Nhu cầu nguyên liệu 7 ngày).",
                 InputSchemaJson = Schema(("tu_ngay", "string", "Từ ngày (trống = ngày mai)"), ("so_ngay", "integer", "Số ngày (mặc định 7, tối đa 14)")),
                 RunAsync = async (ctx, a) => Data(await Svc<IMaterialRequirementService>(ctx).GetHorizon(new MaterialHorizonRequest

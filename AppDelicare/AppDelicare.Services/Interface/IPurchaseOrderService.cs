@@ -49,5 +49,10 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<PurchaseOrderDetailModel>> MarkSent(AppDelicare.Model.Request.Custom.PurchaseOrderMarkSentRequest request);
         public Task<IResult<PurchaseOrderDetailModel>> MarkSupplierConfirmed(PurchaseActionRequest request);
         public Task<IResult<PurchaseOrderDetailModel>> DecreaseLine(AppDelicare.Model.Request.Custom.PurchaseOrderLineDecreaseRequest request);
+        public Task<IResult<AppDelicare.Model.Model.PurchaseSendBoardModel>> GetSendBoard();
+        public Task<IResult<AppDelicare.Model.Model.PurchaseOrderSendTextModel>> GetGroupSendText(List<Guid> ids);
+        public Task<IResult<(byte[] File, string Name)>> ExportGroup(List<Guid> ids);
+        public Task<IResult<int>> MarkSentGroup(AppDelicare.Model.Request.Custom.PurchaseSendGroupRequest request);
+        public Task<IResult<PurchaseOrderDetailModel>> SupplierShort(AppDelicare.Model.Request.Custom.PurchaseSupplierShortRequest request);
     }
 }

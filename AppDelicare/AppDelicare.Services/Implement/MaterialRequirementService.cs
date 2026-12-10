@@ -1224,8 +1224,18 @@ namespace AppDelicare.Services.Implement
                 // 2) Đã đề nghị (chưa hủy / từ chối) và đã nhận đạt qua phiếu nhập đã ghi sổ.
                 var activeIds = activePrs.Select(p => p.Id).ToList();
                 var prLines = await db.PurchaseRequestLine.AsNoTracking().Where(l => activeIds.Contains(l.PurchaseRequestId) && !l.IsDeleted).ToListAsync();
+                // PM-1 (D-180 i, j): dòng yêu cầu đã lên phiếu mua ([LEN_PHIEU:PM-…]) → đơn mua gắn với phiếu, không với yêu cầu → nối thêm phiếu để trừ hàng đã nhận
+                // và không tính đơn đó là "hàng sắp về" lần nữa. PROPOSED – BA/PO CONFIRM (phiếu gom nhiều yêu cầu: cả phiếu được coi là của kế hoạch).
+                var slipNos = PurchaseSlipRules.ConsumedSlipNumbers(prLines.Select(l => l.Note));
+                var linkedIds = activeIds.ToList();
+                if (slipNos.Count > 0)
+                {
+                    linkedIds.AddRange(await db.PurchaseRequest.AsNoTracking()
+                        .Where(p => !p.IsDeleted && p.RequestNumber != null && slipNos.Contains(p.RequestNumber) && p.Note != null && p.Note.StartsWith(PurchaseSlipRules.Marker))
+                        .Select(p => p.Id).ToListAsync());
+                }
                 // PUR-MERGE-1: PO chứa dòng của các đề nghị (thẻ nguồn trên dòng PO gộp hoặc đầu PO).
-                var poIds = (await PurchaseOrderMerge.LinksAsync(db, activeIds, includeCancelled: true)).Select(l => l.PurchaseOrderId).Distinct().ToList();
+                var poIds = (await PurchaseOrderMerge.LinksAsync(db, linkedIds, includeCancelled: true)).Select(l => l.PurchaseOrderId).Distinct().ToList();
                 var grIds = await db.GoodsReceipt.AsNoTracking()
                     .Where(g => g.PurchaseOrderId != null && poIds.Contains(g.PurchaseOrderId.Value) && !g.IsDeleted && g.Status == GoodsReceiptStatus.Posted).Select(g => g.Id).ToListAsync();
                 var grLines = await db.GoodsReceiptLine.AsNoTracking().Where(l => grIds.Contains(l.GoodsReceiptId) && !l.IsDeleted && l.AcceptedQuantity > 0).ToListAsync();
@@ -1240,7 +1250,7 @@ namespace AppDelicare.Services.Implement
                 {
                     extras.TryAdd(line.IngredientId, UnitOf(line.UnitId, line.UomId));
                 }
-                var (calc, error) = await ComputeAsync(date, unitId, warehouseId, extras, activeIds);
+                var (calc, error) = await ComputeAsync(date, unitId, warehouseId, extras, linkedIds);
                 if (calc == null)
                 {
                     return Fail(error!);

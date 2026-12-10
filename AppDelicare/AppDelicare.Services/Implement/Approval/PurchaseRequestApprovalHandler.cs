@@ -15,9 +15,10 @@ namespace AppDelicare.Services.Implement.Approval
 
         public string BusinessType => PurchaseRequestStatus.BusinessType;
 
-        public string ScreenId => PurchaseRequestStatus.Level1ScreenId;
+        public string ScreenId => PurchaseSlipRules.ApprovalScreenId;
 
-        public IReadOnlyCollection<string> ApprovalScreenIds { get; } = [PurchaseRequestStatus.Level1ScreenId, PurchaseRequestStatus.Level2ScreenId];
+        /// <summary>PM-1 (D-180 d): thêm mục "Phê duyệt › Phiếu mua" (scm-pm) – phiếu mua 1 cấp; 2 cấp cũ giữ cho đề nghị cũ còn đang chờ.</summary>
+        public IReadOnlyCollection<string> ApprovalScreenIds { get; } = [PurchaseSlipRules.ApprovalScreenId, PurchaseRequestStatus.Level1ScreenId, PurchaseRequestStatus.Level2ScreenId];
 
         public Task<IReadOnlyList<string>> StepScreenIdsAsync(Guid businessId)
             => _purchaseRequestService.ApprovalStepScreenIdsAsync(businessId);

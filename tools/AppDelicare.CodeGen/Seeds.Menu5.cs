@@ -59,7 +59,9 @@ public static partial class Seeds
         [
             "wf-inbox?type=wf-inbox", "wf-inbox?type=crm-contract", "wf-inbox?type=crm-price-policy", "wf-inbox?type=crm-order", "wf-inbox?type=menu-recipe",
             "wf-inbox?type=menu-recipe-l1", // FIX-E2E-1.7 (D-163 j): công thức cấp 1 bếp trưởng – chỉ dùng khi bật ApprovalSteps:RECIPE_VERSION
-            "wf-inbox?type=menu-menu", "wf-inbox?type=menu-change-request", "wf-inbox?type=scm-pr-l1", "wf-inbox?type=scm-pr-l2", "wf-inbox?type=scm-po",
+            "wf-inbox?type=menu-menu", "wf-inbox?type=menu-change-request",
+            "wf-inbox?type=scm-pm", // PM-1 (D-180 d): Phê duyệt › Phiếu mua – một cấp, mặc định COO + CEO; 4 mục duyệt mua cũ dưới đây ẩn + thu quyền
+            "wf-inbox?type=scm-pr-l1", "wf-inbox?type=scm-pr-l2", "wf-inbox?type=scm-po",
             "wf-inbox?type=scm-po-director", "wf-inbox?type=scm-stockcount", "wf-inbox?type=scm-stockcount-l2", "wf-inbox?type=scm-adjustment",
             "wf-inbox?type=prod-plan", "wf-inbox?type=qc-inspection", "wf-inbox?type=prod-batch", "wf-inbox?type=scm-lot", "wf-inbox?type=hr-leave",
             "wf-inbox?type=hr-swap", "wf-inbox?type=scm-pr", "wf-inbox?type=adm-user",
@@ -80,7 +82,7 @@ public static partial class Seeds
         new("#/group/02c", "Bán lẻ", [], 260, "retail", ["sal-retail-order", "sal-retail-product"]),
         new("#/group/03", "Thực đơn & Món ăn", [], 300, "menu", ["menu-menu", "menu-assignment", "menu-change-request", "menu-recipe", "menu-dish", "menu-dish-cat"]),
         new("#/group/04", "Mua hàng", ["Mua hàng & Kho"], 400, "scm",
-            ["scm-requirement", "scm-po", "scm-supplier", "scm-supplier-material", "scm-pr", "scm-ingredient", "scm-ingredient-cat"]), // KHM-1.3 (D-166 g, k): Đề nghị mua xuống sau Bảng giá NCC (tra cứu – đề nghị vẫn là chứng từ duyệt dưới khối NCC); quyền giữ
+            ["scm-purchase", "scm-po", "scm-supplier", "scm-supplier-material", "scm-ingredient", "scm-ingredient-cat", "scm-requirement", "scm-pr"]), // PM-1 (D-180 f): một màn "Mua hàng" (3 tab) thay Kế hoạch mua + Đề nghị mua (ẩn + thu quyền); Đơn mua giữ để tra cứu (chỉ xem) // KHM-1.3 (D-166 g, k): Đề nghị mua xuống sau Bảng giá NCC (tra cứu – đề nghị vẫn là chứng từ duyệt dưới khối NCC); quyền giữ
         new("#/group/04b", "Quản lý Kho", ["Kho"], 450, "wh",
             ["scm-today", "scm-kstore", "scm-label", "scm-gr", "scm-prep", "scm-supplier-return", "scm-issue", "scm-transfer", "scm-inv-balance", "scm-lot", "scm-inv-txn", "scm-reservation", "scm-stockcount", "scm-consumption-var", "scm-inv-policy"]),
         new("#/group/05", "Sản xuất", ["Sản xuất & Giá thành"], 500, "production", ["prod-plan", "prod-order", "prod-batch", "prod-output", "prod-waste"]),
@@ -175,6 +177,8 @@ public static partial class Seeds
         ["wf-inbox?type=acc-period-unlock"] = ("Mở khóa kỳ", "ACC"), // ACC-4 (D-131 h)
         ["wf-inbox?type=scm-disposal"] = ("Đề xuất hủy hàng", "KHO"), // KHO-2.4b (D-164 g)
         ["wf-inbox?type=dash-waste-std"] = ("Chuẩn hao hụt", "SCB"), // SCB-4.2 (D-161 j)
+        ["scm-purchase"] = ("Mua hàng", "PM"), // PM-1 (D-180 f): Kế hoạch mua tuần · Phiếu mua · Gửi NCC
+        ["wf-inbox?type=scm-pm"] = ("Phiếu mua", "PM"), // PM-1 (D-180 d)
         ["wf-inbox?type=ai-agent-cmd"] = ("Lệnh của agent", "AI"), // AI-9 (D-133)
         ["wf-inbox?type=kb-sop"] = ("Duyệt SOP", "AI"), // AI-12 (D-133)
         ["ai-tasks"] = ("Giao việc", "AI"), // AI-12 (D-133); AI-21 (D-138 b): tab Giao việc của Trung tâm Agent
@@ -258,7 +262,9 @@ public static partial class Seeds
     /// <c>scm-pr</c> cũ (D-52 a) và <c>crm-price-policy</c> (MENU-5.3: không có IApprovalHandler / action Duyệt nào dùng – ghi PROGRESS).
     /// </summary>
     /// <remarks>UI-6.4 (D-83): "#/wf-inbox?type=crm-price-policy" mở lại – nay là quyền duyệt Phụ lục điều chỉnh giá (PriceAdjustmentApprovalHandler).</remarks>
-    public static readonly string[] Menu5HiddenLinks = ["#/crm-contact", "#/wf-inbox?type=scm-pr", "#/crm-forecast"]; // DBX-1.2 (D-175 a): bỏ màn Độ chính xác dự báo – ẩn + thu quyền mọi vai trò (API Forecast theo màn Đăng ký suất tuần – ScreenMap.ParentByClass)
+    public static readonly string[] Menu5HiddenLinks = ["#/crm-contact", "#/wf-inbox?type=scm-pr", "#/crm-forecast",
+        // PM-1 (D-180 d, f): Kế hoạch mua / Đề nghị mua → màn Mua hàng; duyệt đề nghị 2 cấp, duyệt đơn mua (COO / CEO ≥ 50 tr) → Phê duyệt › Phiếu mua.
+        "#/scm-requirement", "#/scm-pr", "#/wf-inbox?type=scm-pr-l1", "#/wf-inbox?type=scm-pr-l2", "#/wf-inbox?type=scm-po", "#/wf-inbox?type=scm-po-director"]; // DBX-1.2 (D-175 a): bỏ màn Độ chính xác dự báo – ẩn + thu quyền mọi vai trò (API Forecast theo màn Đăng ký suất tuần – ScreenMap.ParentByClass)
 
     /// <summary>Mục đang ẩn trên menu = MENU-5 + UI-6.x (<see cref="Ui6HiddenLinks"/> – D-90 / D-83 / D-91). Ma trận quyền vẫn dùng <see cref="Menu5HiddenLinks"/>: ẩn UI-6 KHÔNG thu quyền (giữ dòng + quyền, chỉ IsActive = 0).</summary>
     public static string[] HiddenNow => [.. Menu5HiddenLinks, .. Ui6HiddenLinks];
@@ -324,12 +330,13 @@ public static partial class Seeds
         G("OPS-PLAN", OwnR, L("menu-dish-cat menu-dish menu-menu menu-assignment menu-change-request prod-line prod-workstation"));
         G("OPS-PLAN", ViewR, ["menu-recipe"]); // FIX-E2E-1.7 (D-163 i a): công thức do bếp trưởng lập – kế hoạch xem + dùng
         G("OPS-PLAN", EditR, L("prod-plan prod-order cost-standard scm-ingredient"));
-        G("OPS-PLAN", ViewR, L("crm-customer crm-location crm-price-policy crm-order crm-order-week prod-batch prod-output prod-waste scm-requirement scm-pr scm-inv-balance scm-lot"));
+        G("OPS-PLAN", ViewR, L("crm-customer crm-location crm-price-policy crm-order crm-order-week prod-batch prod-output prod-waste scm-purchase scm-inv-balance scm-lot"));
         G("OPS-PLAN", ix, L("cost-actual cost-meal"));
         G("OPS-PLAN", ViewR, [.. L("qc-inspection qc-checklist-result qc-temperature qc-cleaning qc-cleaning-result qc-supplier-issue qc-checklist"), .. Kpi]);
 
         G("OPS-SCM", OwnR, L("scm-supplier scm-supplier-material scm-ingredient scm-ingredient-cat scm-uom scm-uom-conversion"));
-        G("OPS-SCM", EditR.Or(ix), L("scm-requirement scm-pr scm-po"));
+        G("OPS-SCM", EditR.Or(ix), ["scm-purchase"]); // PM-1 (D-180): lập phiếu mua, gửi NCC, ghi đã gửi, Excel
+        G("OPS-SCM", ViewR.Or(ix), ["scm-po"]); // PM-1 (D-180 f, h): Đơn mua chỉ tra cứu – đơn sinh từ phiếu đã duyệt
         G("OPS-SCM", ViewR, L("scm-gr scm-inv-balance scm-lot scm-inv-txn scm-issue scm-warehouse qc-supplier-issue qc-inspection prod-plan menu-recipe menu-menu"));
         G("OPS-SCM", ViewR.Or(ix), ["scm-inv-balance"]); // SCB-1.4b (D-162 j): Mua hàng xuất Excel Dưới tồn tối thiểu để lên đề nghị mua bổ sung
 
@@ -574,10 +581,10 @@ public static partial class Seeds
     /// <summary>D-79 (d): mục duyệt → nhóm duyệt (AllowAccess + AllowEdit). <c>crm-price-policy</c> giữ CEO cho khi có loại duyệt (mục đang ẩn).</summary>
     public static readonly (string Screen, string[] Roles)[] Approvers5 =
     [
-        ("crm-contract", ["CEO"]), ("crm-price-policy", ["CEO"]), ("scm-po-director", ["CEO"]),
+        ("crm-contract", ["CEO"]), ("crm-price-policy", ["CEO"]),
+        ("scm-pm", ["COO", "CEO"]), // PM-1 (D-180 d): Phê duyệt › Phiếu mua – lãnh đạo; muốn người khác duyệt thay → gán thêm quyền
         ("crm-order", ["SAL-HEAD", "COO"]),
-        ("menu-recipe", ["COO"]), ("menu-recipe-l1", ["OPS-KIT"]), ("menu-menu", ["COO"]), ("menu-change-request", ["COO"]), ("prod-plan", ["COO"]), ("scm-adjustment", ["COO"]), ("scm-po", ["COO"]),
-        ("scm-pr-l1", ["OPS-SCM-HEAD"]), ("scm-pr-l2", ["COO"]),
+        ("menu-recipe", ["COO"]), ("menu-recipe-l1", ["OPS-KIT"]), ("menu-menu", ["COO"]), ("menu-change-request", ["COO"]), ("prod-plan", ["COO"]), ("scm-adjustment", ["COO"]),
         ("scm-stockcount", ["OPS-SCM-HEAD", "COO"]), ("scm-stockcount-l2", ["FIN-ACC"]),
         ("hr-leave", ["FIN-HR", "COO"]), ("hr-swap", ["FIN-HR", "COO"]),
         ("qc-inspection", ["QA"]), ("prod-batch", ["QA"]), ("scm-lot", ["QA"]),

@@ -413,11 +413,11 @@ namespace AppDelicare.Services.Implement
                     return;
                 }
                 string text = $"📦 Thiếu vật tư bao bì cho {label} ca {shiftCode} ngày {day:dd/MM}: " + string.Join("; ", lines.Select(l => $"{names.GetValueOrDefault(l.IngredientId)} cần {l.Qty:0.##}"))
-                    + ".\nBấm 🛒 để lập đề nghị mua nháp phần thiếu · định mức: #/" + ScreenId;
+                    + ".\nBấm 🛒 để tạo yêu cầu mua phần thiếu (Mua hàng đưa vào phiếu mua) · định mức: #/" + ScreenId;
                 await BusinessNotifier.SafeEnqueueAsync(_notifications, new NotificationRequest
                 {
                     Template = NotificationCatalog.ManualText, UserIds = [.. users], BotCode = MessagingCode.BotVanHanh, Data = new { text },
-                    Buttons = new[] { new NotificationButton("🛒 Tạo đề nghị mua", $"op:bpr:{day:yyyyMMdd}.{shiftCode}") }, // ACC-6: ThaoTacActions → PackagingNorm/CreateShortagePr
+                    Buttons = new[] { new NotificationButton("🛒 Tạo yêu cầu mua", $"op:bpr:{day:yyyyMMdd}.{shiftCode}") }, // ACC-6: ThaoTacActions → PackagingNorm/CreateShortagePr
                     IdempotencyKey = $"PACKAGING_SHORT:{day:yyyyMMdd}:{shiftCode}:{string.Join(",", ids.OrderBy(x => x).Select(x => x.ToString("N")[..6]))}",
                 });
             }
@@ -568,10 +568,10 @@ namespace AppDelicare.Services.Implement
             public const string DraftFailed = "Không lập được phiếu xuất bao bì {0}: {1}";
             public const string DraftCreated = "Đã lập phiếu xuất bao bì nháp {0} ({1}, {2} suất)";
             public const string AutoFailed = "Không tự lập được phiếu xuất bao bì – kho lập tay";
-            public const string PrExists = "Đã có đề nghị mua bao bì {0} cho ca này";
-            public const string PrNoShift = "Không xác định được ca / buổi để lập đề nghị mua";
-            public const string PrNothing = "Tồn hiện đủ – không cần đề nghị mua thêm";
-            public const string PrCreated = "Đã lập đề nghị mua nháp {0} ({1} vật tư bao bì) – Mua hàng kiểm rồi gửi duyệt";
+            public const string PrExists = "Đã có yêu cầu mua bao bì {0} cho ca này";
+            public const string PrNoShift = "Không xác định được ca / buổi để tạo yêu cầu mua";
+            public const string PrNothing = "Tồn hiện đủ – không cần mua thêm";
+            public const string PrCreated = "Đã tạo yêu cầu mua {0} ({1} vật tư bao bì) – Mua hàng đưa vào phiếu mua ở màn Mua hàng";
         }
     }
 }

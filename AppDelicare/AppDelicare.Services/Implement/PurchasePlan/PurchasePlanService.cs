@@ -34,7 +34,8 @@ namespace AppDelicare.Services.Implement.PurchasePlan
     {
         private readonly BusinessRulesOptions _rules = rules.Value;
         private readonly PurchasePlanOptions _plan = plan.Value;
-        private static readonly string[] BuyerMenus = ["#/scm-requirement", "#/scm-pr", "#/scm-po"];
+        private static readonly string[] BuyerMenus = ["#/" + PurchaseSlipRules.ScreenId]; // PM-1.4: Mua hàng = màn Mua hàng
+        private static readonly string[] SlipApproverMenus = ["#/wf-inbox?type=" + PurchaseSlipRules.ApprovalScreenId];
 
         /// <summary>KHM-1.1 (D-167 f): nút mở đúng khối NCC ở Kế hoạch mua (khi đã cấu hình Agent:WebBaseUrl).</summary>
         private NotificationButton[]? BlockButtons(Guid? supplierId, DateTime date)
@@ -89,74 +90,29 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             var db = unitOfWork.DbContext;
             DateTime today = clock.Today;
             var result = new PurchasePlanRunResultModel();
-            var drafts = await db.PurchaseRequest.Where(p => !p.IsDeleted && p.Status == PurchaseRequestStatus.Draft && p.Note != null && p.Note.StartsWith(PurchasePlanRules.Marker)).ToListAsync();
+            // PM-1.4: yêu cầu mua Nháp (mọi nguồn) không trừ nhu cầu – cùng số tab Kế hoạch mua (D-180 j).
+            var drafts = await db.PurchaseRequest.AsNoTracking().Where(p => !p.IsDeleted && p.Status == PurchaseRequestStatus.Draft && (p.Note == null || !p.Note.StartsWith(PurchaseSlipRules.Marker))).ToListAsync();
             var (model, error) = await materialRequirementService.PlanHorizonAsync(horizon ?? new MaterialHorizonRequest { OrganizationUnitId = request.OrganizationUnitId }, [.. drafts.Select(d => d.Id)]);
             if (model == null)
             {
                 return (null, error);
             }
-            bool single = request.IngredientId != null || only != null;
-            var targets = new Dictionary<DateTime, Dictionary<Guid, (decimal Qty, MaterialHorizonItemModel Item, MaterialHorizonCellModel Cell)>>();
+            // PM-1.4 (D-180 h): job / "Tính lại" CHỈ TÍNH + NHẮC – không lập đề nghị / đơn mua (Mua hàng lập phiếu mua ở màn Mua hàng). Giữ: phần thiếu của ngày đã quá
+            // giờ chốt NCC (báo Bếp trưởng + Mua), đề xuất giảm, bản ghi lần chạy (thẻ Việc của tôi). Tham số only / skip / NeedDate giữ chữ ký cũ, không còn tác dụng lập.
+            _ = only;
             foreach (var item in model.ListItem)
             {
-                foreach (var cell in item.ListDay.Where(c => c.Shortage > 0))
+                foreach (var cell in item.ListDay.Where(c => c.Shortage > 0 && (skip == null || !skip(c))))
                 {
-                    if (skip != null && skip(cell))
-                    {
-                        continue;
-                    }
-                    bool due = (cell.OrderByDate ?? cell.Date) <= today;
                     if (request.MinNeedDate is { } min && cell.Date.Date < min.Date)
                     {
-                        // KD-1.7 s4: quá giờ chốt NCC của ngày này – không đặt, ghi thiếu.
                         result.ListLate.Add(new PurchasePlanLateModel { Date = cell.Date.Date, IngredientId = item.IngredientId, IngredientName = item.IngredientName, Quantity = Ceil4(cell.Shortage), UnitName = item.UnitName });
-                        continue;
                     }
-                    bool take = only != null ? only(item.IngredientId, cell)
-                        : single ? item.IngredientId == request.IngredientId && (request.NeedDate == null || request.NeedDate.Value.Date == cell.Date.Date)
-                        : !request.OnlyDue || due;
-                    if (take)
-                    {
-                        (targets.TryGetValue(cell.Date.Date, out var t) ? t : targets[cell.Date.Date] = [])[item.IngredientId] = (Ceil4(cell.Shortage), item, cell);
-                    }
-                }
-            }
-            var dates = targets.Keys.ToHashSet();
-            if (!single)
-            {
-                dates.UnionWith(drafts.Where(d => d.RequiredDate != null && (request.MinNeedDate == null || d.RequiredDate.Value.Date >= request.MinNeedDate.Value.Date)).Select(d => d.RequiredDate!.Value.Date));
-            }
-            var touched = new List<Guid>();
-            foreach (DateTime date in dates.Order())
-            {
-                var want = targets.GetValueOrDefault(date) ?? [];
-                var (prId, created, changed) = await UpsertDayAsync(date, want, drafts.FirstOrDefault(d => d.RequiredDate?.Date == date), single, model, request.Note, trigger);
-                if (prId is { } id && want.Count > 0)
-                {
-                    touched.Add(id);
-                }
-                result.Created += created ? 1 : 0;
-                result.Updated += !created && changed ? 1 : 0;
-            }
-            foreach (Guid id in touched.Distinct())
-            {
-                var pr = await db.PurchaseRequest.AsNoTracking().FirstAsync(p => p.Id == id);
-                result.ListRequestNumber.Add(pr.RequestNumber ?? pr.RequestNo ?? string.Empty);
-                if (_plan.AutoSubmit && pr.Status == PurchaseRequestStatus.Draft)
-                {
-                    await ProcessAsync(id, result);
                 }
             }
             if (request.SuggestDecrease)
             {
                 result.ListDecrease = await DecreaseSuggestionsAsync(model);
-            }
-            if (_plan.AutoSend && clock.Now.TimeOfDay >= PurchasePlanRules.ParseTime(_plan.SendTime, new TimeSpan(15, 0, 0)))
-            {
-                foreach (Guid id in touched.Distinct())
-                {
-                    result.Sent += await SendForRequestAsync(id);
-                }
             }
             db.AuditChange.Add(new AuditChange
             {
@@ -407,15 +363,18 @@ namespace AppDelicare.Services.Implement.PurchasePlan
         {
             var db = unitOfWork.DbContext;
             int reminded = 0, simulated = 0;
-            var ids = await (from o in db.PurchaseOrder.AsNoTracking()
-                             join p in db.PurchaseRequest.AsNoTracking() on o.PurchaseRequestId equals p.Id
-                             where !o.IsDeleted && o.Status == PurchaseOrderStatus.Approved && p.Note != null && p.Note.StartsWith(PurchasePlanRules.Marker)
-                             select o.Id).ToListAsync();
-            foreach (Guid id in ids)
+            // PM-1.4 (D-180 h): nhắc Mua hàng gửi các nhóm NCC × ngày đã duyệt chưa gửi (tab Gửi NCC) – không tự gửi.
+            reminded = await PurchaseOrderService.ToSendCountAsync(db, clock.Today);
+            if (reminded > 0)
             {
-                reminded++;
-                simulated += await SendOneAsync(id) ? 1 : 0;
+                await BusinessNotifier.ToMenusAsync(notifications, db, NotificationCatalog.PurchaseSendFailed, BuyerMenus, new
+                {
+                    title = $"{reminded} nhóm đơn mua đã duyệt chưa gửi NCC",
+                    detail = $"Mở Mua hàng › Gửi NCC – sao chép tin / tải Excel gửi NCC rồi ghi đã gửi (hạn {_plan.SupplierCutoffTime} ngày trước ngày giao)",
+                    link = "#/" + PurchaseSlipRules.ScreenId + "?tab=send",
+                }, $"{NotificationCatalog.PurchaseSendFailed}:SEND:{clock.Today:yyyyMMdd}", requireAdd: true);
             }
+            _ = simulated;
             // Đơn đã gửi, sắp tới giờ giao (< SupplierConfirmHours), NCC chưa xác nhận (KD-1.6 – GAP-PUR-13) → nhắc Mua hàng gọi NCC xác nhận.
             DateTime limit = clock.Now.AddHours(Math.Max(1, _plan.SupplierConfirmHours));
             var soon = await db.PurchaseOrder.AsNoTracking()
@@ -442,20 +401,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
         private async Task AlertAfterRunAsync(bool first)
         {
             var db = unitOfWork.DbContext;
-            var board = await BuildBoardAsync(new PurchasePlanBoardRequest(), false);
-            if (board == null)
-            {
-                return;
-            }
-            var open = board.ListRow.SelectMany(r => r.ListCell.Where(c => c.Status is "DUE_TODAY" or "LATE" or "DRAFT" or "NEED_PICK").Select(c => (r, c))).ToList();
-            if (first && open.Count > 0)
-            {
-                await BusinessNotifier.ToMenusAsync(notifications, db, NotificationCatalog.PurchaseDueNoOrder, BuyerMenus, new
-                {
-                    title = $"{open.Select(x => x.r.IngredientId).Distinct().Count()} nguyên liệu tới hạn đặt chưa có đơn mua",
-                    lines = open.Take(12).Select(x => $"{(x.c.Status == "LATE" ? "🔴" : "🟠")} {x.r.IngredientName}: {Qty(x.c.Quantity)} {x.r.UnitName} cần {Day(x.c.Date)} – {x.c.StatusName}").ToList(),
-                }, $"{NotificationCatalog.PurchaseDueNoOrder}:{clock.Today:yyyyMMdd}", requireAdd: true);
-            }
+            await RemindSlipsAsync(first ? "1" : "2");
             var model = await materialRequirementService.PlanHorizonAsync(new MaterialHorizonRequest());
             foreach (var g in (model.Model?.ListSubstitution ?? []).Where(s => s.Stored && s.ListDish.Any(d => d.SubGross > 0)).GroupBy(s => s.Date.Date))
             {

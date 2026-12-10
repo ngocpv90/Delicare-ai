@@ -16,7 +16,8 @@ namespace AppDelicare.WebApi.Security
             ["OrderLine"] = ("crm-order", true),
             ["RecipeLine"] = ("menu-recipe", true),
             ["MenuLine"] = ("menu-menu", true),
-            ["PurchaseRequestLine"] = ("scm-pr", true),
+            ["PurchaseRequestLine"] = ("scm-purchase", true),
+            ["PurchaseRequest"] = ("scm-purchase", false), // PM-1 (D-180 f): phiếu mua / yêu cầu mua theo màn Mua hàng (Đề nghị mua ẩn)
             ["PurchaseOrderLine"] = ("scm-po", true),
             ["GoodsReceiptLine"] = ("scm-gr", true),
             ["MaterialIssueLine"] = ("scm-issue", true),
@@ -85,7 +86,7 @@ namespace AppDelicare.WebApi.Security
         public static readonly IReadOnlyDictionary<string, string> HiddenScreenParent = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["crm-contract-meal"] = "crm-contract", ["crm-order-line"] = "crm-order", ["menu-recipe-line"] = "menu-recipe", ["menu-menu-line"] = "menu-menu",
-            ["scm-pr-line"] = "scm-pr", ["scm-po-line"] = "scm-po", ["scm-gr-line"] = "scm-gr", ["scm-issue-line"] = "scm-issue",
+            ["scm-pr-line"] = "scm-purchase", ["scm-po-line"] = "scm-po", ["scm-gr-line"] = "scm-gr", ["scm-issue-line"] = "scm-issue",
             ["scm-stockcount-line"] = "scm-stockcount", ["prod-plan-line"] = "prod-plan", ["qc-inspection-line"] = "qc-inspection", ["qc-checklist-item"] = "qc-checklist",
             ["log-stop"] = "log-route", ["log-event"] = "log-execution", ["log-complaint-history"] = "log-complaint",
             ["wf-step"] = "wf-inbox", ["wf-decision"] = "wf-inbox", ["wf-item"] = "wf-inbox", ["adm-person"] = "adm-user",
