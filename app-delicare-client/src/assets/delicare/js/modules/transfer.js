@@ -203,7 +203,7 @@
     const p = Store.perm(ID);
     // DMTC-4.9 (D-174 h): khuôn danh sách gọn (list2) – tải 1 lần (máy chủ lọc phạm vi kho, tối đa 500 phiếu), lọc / tìm tại trình duyệt; tab Tất cả · Chờ nhận · Nháp.
     el.innerHTML = APP.header(f, p.add !== false ? '<button class="btn primary" id="tfAdd">+ Tạo phiếu chuyển</button>' : '', { noNote: true, sub: 'Chuyển hàng giữa các kho: kho đi xuất chuyển, kho đến cân rồi nhận.' })
-      + '<div class="tabs dl-tabs" role="tablist" data-dltabs></div><div class="card panel dl-card"><div id="tfList"><div class="muted small">Đang tải…</div></div></div>';
+      + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="tfList"><div class="muted small">Đang tải…</div></div></div>';
     const add = el.querySelector('#tfAdd'); if (add) add.onclick = () => create(rerender);
     st.tbl = null;
     const load = () => Store.query('StockTransfer/GetList', { page: 1, pageSize: 500 }).then(x => {

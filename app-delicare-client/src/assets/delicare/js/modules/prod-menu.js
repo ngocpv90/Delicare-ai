@@ -85,7 +85,7 @@
       if (!x.ok || !x.data) { body.innerHTML = `<div class="muted small">${esc((x.res && x.res.responseMessage) || 'Không tải được dây chuyền')}</div>`; return; }
       const ov = x.data, lines = ov.listLine || [], edit = p.edit !== false;
       body.innerHTML = (ov.unassignedCategoryCount ? `<div class="notice warn mb">${I('alert')}<div><b>${U.num(ov.unassignedCategoryCount)} nhóm món chưa gán dây chuyền</b> – ${U.num(ov.unassignedDishCount)} món của các nhóm này sẽ nấu 1 mẻ khi ra lệnh sản xuất.${edit ? ' <button class="btn xs" id="plQa">Gán nhanh</button>' : ''}</div></div>` : '<div class="notice ok mb">' + I('check') + '<div>Mọi nhóm món đã gán dây chuyền – ra lệnh sản xuất chia mẻ theo công suất của dây chuyền.</div></div>')
-        + '<div class="tabs dl-tabs" role="tablist" data-dltabs></div><div class="card panel dl-card"><div id="plTbl"></div></div>';
+        + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="plTbl"></div></div>';
       // DMTC-4.14 (D-174 h): khuôn danh sách gọn – tab Tất cả · Đang hoạt động · Ngừng hoạt động, lọc Trạng thái · Nhóm món; giữ khung nhóm chưa gán + Gán nhanh, nút Sửa.
       const rows = lines.map(l => Object.assign({ Id: l.id }, l)), on = l => l.status !== 'Inactive';
       UI.table(body.querySelector('#plTbl'), {

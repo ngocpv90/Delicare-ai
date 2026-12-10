@@ -78,7 +78,7 @@
         : r.userId && canSeeAcc && accK(r) !== 'PENDING' ? `<button class="btn sm" data-acx="view" data-id="${r.id}">Xem tài khoản ›</button>` : '';
       const draw = d => {
         el.innerHTML = APP.header(f, `${d.unlinkedCount ? `<button class="btn" id="emLink">${I('link')} Đối chiếu tài khoản · ${U.num(d.unlinkedCount)}</button>` : ''}${canImp ? `<button class="btn" id="emImp">${I('file')} Nhập từ Excel</button>` : ''}${canEdit ? `<button class="btn primary" id="emNew">${I('plus')} Thêm nhân viên</button>` : ''}`, { noNote: true, noSub: true })
-          + '<div class="tabs dl-tabs" role="tablist" data-dltabs></div><div class="card panel dl-card"><div id="emBody"></div></div>';
+          + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="emBody"></div></div>';
         const ni = el.querySelector('#emNew'); if (ni) ni.onclick = () => APP.employeeForm(null, {});
         const ii = el.querySelector('#emImp'); if (ii) ii.onclick = importDlg;
         const lk = el.querySelector('#emLink'); if (lk) lk.onclick = () => APP.go('adm-employee?tab=link');

@@ -130,7 +130,7 @@
   // ---------- Bảng dữ liệu: tìm kiếm, sắp xếp, phân trang, lọc ----------
   /* DMTC-1.1 (D-168 b): MỌI bảng tìm không dấu theo từ ("ca chim kho" → Cá chim kho tộ; dòng khớp khi chứa đủ các từ) + tô vàng chữ khớp.
    * cfg.list2 (mặc định tắt – chỉ màn bật mới đổi): khung danh sách gọn của phần mềm quản trị –
-   *   { item: 'món', placeholder, tabs: [{ k, label, pred(r), warn } | { k, label, go(), count, warn } (tab liên kết – DMTC-4.4)], tabsEl (chỗ vẽ tab ngoài thẻ bảng),
+   *   { item: 'món', placeholder, tabs: [{ k, label, pred(r), warn } | { k, label, go(), count, warn } (tab liên kết – DMTC-4.4)], tabsEl (chỗ vẽ tab – DMTC-2.6: đặt TRONG khung .dl-card.dl-in, trước bảng),
    *     filters: [{ k, label, get(r) → giá trị | [giá trị], order: [giá trị…], fmt(v) → nhãn, foot: html chân danh sách }], searchText(r) → chữ tìm thêm }
    *   → ô tìm ~300 px · nút lọc thả xuống chọn nhiều (đếm theo các lọc khác, ô tìm khi > 8 lựa chọn, Bỏ chọn) · thẻ lọc ✕ + Xóa tất cả · tab lọc nhanh có số
    *   · số kết quả · chân bảng D-173 e: trái "1–20 / 651 món" (list2.unit), phải "Số dòng" 10 / 20 / 50 / 100 (mặc định 20, nhớ theo màn: localStorage dl.size.<navKey>) + nút trang. cfg.navKey: lưu danh sách id đang lọc + sắp xếp (UI._nav[navKey]) cho nút ‹ › của trang chi tiết.

@@ -549,7 +549,7 @@
     if (!Store.isLive) return onlyLive(el, f);
     // DMTC-4.24 (D-174 h): khuôn danh sách gọn – tab Tất cả · Đang hoạt động · Ngừng hoạt động (cờ bật / tắt job); lọc Cách chạy · Kết quả gần nhất; Kết quả tiếng Việt;
     // giữ Chạy ngay (+ hộp kết quả). Không có trang chi tiết.
-    el.innerHTML = APP.header(f, '', { noNote: true, sub: 'Các job chạy theo giờ (khóa đơn, tính nhu cầu nguyên liệu, làm mới KPI…) và các nhắc việc chạy trong vòng kiểm bot (mỗi phút). Chạy tay job khi cần – chỉ quản trị.' }) + '<div class="tabs dl-tabs" role="tablist" data-dltabs></div><div class="card panel dl-card"><div id="jobList">' + LOADING + '</div></div>';
+    el.innerHTML = APP.header(f, '', { noNote: true, sub: 'Các job chạy theo giờ (khóa đơn, tính nhu cầu nguyên liệu, làm mới KPI…) và các nhắc việc chạy trong vòng kiểm bot (mỗi phút). Chạy tay job khi cần – chỉ quản trị.' }) + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="jobList">' + LOADING + '</div></div>';
     const box = el.querySelector('#jobList'), view = { rows: [], tbl: null };
     const runVi = v => (v ? UI.STATUS_VI[v] || v : ''), runTone = v => (/Succeeded|Success/i.test(v) ? 'green' : /Fail/i.test(v) ? 'red' : 'orange'), on = j => j.enabled !== false;
     const load = () => Store.query('Job/GetAll').then(x => {

@@ -336,12 +336,12 @@
     const closedIn = sc && opt.openChip !== false ? statusChips.map(([k]) => k).filter(k => CLOSED_ST.has(k)) : [];
     const openChip = closedIn.length && closedIn.length < statusChips.length ? '__notin:' + closedIn.join('|') : '';
     const openCount = openChip ? rowsFn().filter(r => !closedIn.includes(String(r[sc]))).length : 0;
-    // DMTC-1.1 (D-168 b): opt.list2 = khung danh sách gọn (UI.table cfg.list2) – tab lọc nhanh dưới tiêu đề thay thẻ chỉ số + chip trạng thái;
+    // DMTC-1.1 (D-168 b): opt.list2 = khung danh sách gọn (UI.table cfg.list2) – tab lọc nhanh nằm TRONG khung bảng (DMTC-2.6, D-173 b2: tab → thông báo aboveTable → thanh công cụ → bảng) thay thẻ chỉ số + chip trạng thái;
     // opt.headBtns (nút thêm ở đầu trang, vd. Quản lý nhóm), opt.headSub (dòng phụ dưới tiêu đề), opt.addLabel, opt.aboveTable (thông báo đặt trên bảng).
     const L2 = opt.list2 || null;
     if (L2) {
       el.innerHTML = APP.header(f, `${opt.headBtns || ''}${perm.exp !== false ? `<button class="btn" data-act="export">${I('export')} Xuất CSV</button>` : ''}${opt.noAdd || UI.viewOnly(t) || perm.add === false ? '' : `<button class="btn primary" data-act="add">${I('plus')} ${esc(opt.addLabel || 'Tạo mới')}</button>`}`, opt.headSub ? { sub: opt.headSub } : (L2.tabs ? { noSub: true } : {}))
-        + (opt.top || '') + `${L2.tabs ? '<div class="tabs dl-tabs" role="tablist" data-dltabs></div>' : ''}${opt.aboveTable || ''}<div class="card panel dl-card"><div id="gt"></div></div>`;
+        + (opt.top || '') + `<div class="card panel dl-card${L2.tabs ? ' dl-in' : ''}">${L2.tabs ? '<div class="tabs dl-tabs" role="tablist" data-dltabs></div>' : ''}${opt.aboveTable ? '<div class="dl-above">' + opt.aboveTable + '</div>' : ''}<div id="gt"></div></div>`;
     } else el.innerHTML = APP.header(f, `${perm.exp !== false ? `<button class="btn" data-act="export">${I('export')} Xuất CSV</button>` : ''}${opt.noAdd || UI.viewOnly(t) || perm.add === false ? '' : `<button class="btn primary" data-act="add">${I('plus')} Tạo mới</button>`}`) + (opt.top || '') +
       `<div class="kpis" data-kpis>${opt.kpis !== undefined ? opt.kpis : APP.defaultKpis(t, rowsFn(), sc, statusChips)}</div>
       <div class="card panel">${sc ? `<div class="row-flex mb"><span class="small muted">${LIVE() ? 'Lọc nhanh:' : 'Lọc nhanh ' + sc + ':'}</span>${openChip ? `<button class="chip active" data-st="${openChip}">Còn hiệu lực · ${openCount}</button>` : ''}<button class="chip ${openChip ? '' : 'active'}" data-st="">Tất cả</button>${statusChips.map(([k, v]) => `<button class="chip" data-st="${esc(k)}">${esc(UI.statusVi(t, sc, k) || '(trống)')} · ${v.length}</button>`).join('')}</div>` : ''}<div id="gt"></div></div>`;
