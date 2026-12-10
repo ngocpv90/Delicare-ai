@@ -130,7 +130,7 @@ Mở **Việc của tôi** là thấy việc cần làm, làm xong ngay trên th
 ### 4.3 Hợp đồng – `crm-contract`
 - **Khách chỉ dùng nguyên liệu chuẩn (UI-6.51, D-137 f):** ô chọn trong form tạo hợp đồng và khối **Nguyên liệu thay thế** ở trang hợp đồng (nút **Chỉ dùng nguyên liệu chuẩn / Cho phép thay thế**, quyền Sửa). Bật thì phần suất của khách này không bao giờ dùng nguyên liệu thay thế.
 **Tạo hợp đồng**
-1. **Tạo mới** → hộp **Tạo hợp đồng**.
+1. **Tạo hợp đồng** (đầu trang) → hộp **Tạo hợp đồng**.
 2. Nhập: **Khách hàng***, **Tên hợp đồng***, Số hợp đồng (máy chủ tự sinh `HD-…`; số hợp đồng giấy của khách ghi ở Ghi chú), Ngày ký, **Hiệu lực từ***, Hiệu lực đến, Điều khoản thanh toán, Giá trị hợp đồng, Ghi chú.
 3. Bảng **Loại suất & đơn giá***: mỗi dòng **Loại suất** (gợi ý mã có sẵn, vd. SANG / TRUA / TOI / DEM), Tên suất, Đơn giá. **Thêm loại suất** để thêm dòng, 🗑 để bỏ dòng.
 4. **Tạo hợp đồng** → hợp đồng ở **Nháp**.
@@ -140,7 +140,7 @@ Mở **Việc của tôi** là thấy việc cần làm, làm xong ngay trên th
 
 **Xem chi tiết:** tab **Loại suất & đơn giá** (khách, trạng thái, yêu cầu duyệt đang chờ, số đơn đang mở, cảnh báo). Chỉ **Chỉnh sửa** được khi Nháp.
 
-**Danh sách hợp đồng (FIX-E2E-1.6):** 4 thẻ **Đang hiệu lực · Sắp hết hạn 30 ngày · Chờ duyệt · Nháp**; mặc định chỉ hiện hợp đồng còn hiệu lực (Hiệu lực / Chờ duyệt / Nháp), mới nhất lên đầu; ngày Bắt đầu / Kết thúc dạng dd/MM/yyyy; khách đã xóa hiện **(đã xóa)**.
+**Danh sách hợp đồng (DMTC-4.1, D-174 – theo khuôn Khách hàng / Món ăn):** tab **Tất cả · Chờ duyệt · Nháp · Sắp hết hạn** (đang hiệu lực, còn ≤ 60 ngày) – thay 4 thẻ cũ. Ô tìm không dấu theo số, tên hợp đồng, tên khách. Lọc thả xuống: **Trạng thái · Khách hàng · Thời hạn** (có / không thời hạn). Cột **Số hợp đồng** (+ tên hợp đồng) · **Khách hàng** · **Hiệu lực** (từ – đến, "không thời hạn", nhãn **còn n ngày** khi ≤ 60) · **Loại suất** · **Trạng thái**; mới nhất lên đầu; ngày dạng dd/MM/yyyy. Nút **Gửi duyệt** (Nháp) / **Thanh lý** (Đang hiệu lực) vẫn ở ⋯ trên dòng. Bấm dòng → trang chi tiết hợp đồng có **‹ n / N ›** (phím ← →) và **Danh sách** quay về đúng tab / lọc / trang.
 
 **Trang chi tiết hợp đồng (UI-6):** bấm 1 dòng hợp đồng (ở danh sách hoặc hồ sơ khách 360) → **trang riêng** `#/crm-contract-detail?id=…` thay ngăn trượt (chế độ DEMO vẫn ngăn trượt). Phần đầu: số hợp đồng + trạng thái + "Chờ duyệt …" / "Còn N ngày"; thanh bước **Nháp → Chờ duyệt → Hiệu lực → Hết hạn** (Chấm dứt tô đỏ); nút theo trạng thái – **Gửi duyệt**, **Sửa** (Nháp), **Duyệt / Từ chối** (Chờ duyệt), ⋯ **Thanh lý hợp đồng** (Hiệu lực), **Mở màn Phê duyệt**, **Hồ sơ khách hàng** – đúng các thao tác như ở danh sách. 4 thẻ: **Giá trị hợp đồng**, **Còn hiệu lực** (ngày), **Đơn hàng** (chưa giao · suất 30 ngày), **Đã đối soát** (Σ tiền chốt). Tab **Tổng quan** (thông tin · loại suất & đơn giá · cách tính tiền đối soát – đổi được khi có quyền Sửa) · **Đơn hàng** (20 đơn gần nhất) · **Duyệt** (khi đã gửi duyệt: các cấp, cảnh báo) · **Chứng từ liên quan** · **Tài liệu** · **Lịch sử**.
 

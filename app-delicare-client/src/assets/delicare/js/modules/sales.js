@@ -906,11 +906,31 @@
   }
   // ---------- Hợp đồng: gửi phê duyệt ----------
   APP.register('crm-contract', (el, f) => {
-    // FIX-E2E-1.6 #49: chỉ số hợp đồng mang thông tin – Hiệu lực · Sắp hết hạn 30 ngày · Chờ duyệt · Nháp (thay Tổng / Thêm mới 30 ngày).
-    const cs = Store.rows('Contract').filter(r => !r.IsDeleted), d0 = Store.ctx.date, d30 = U.addDays(d0, 30);
-    const act = cs.filter(r => r.Status === 'Active'), soon = act.filter(r => r.EndDate && U.day(r.EndDate) >= d0 && U.day(r.EndDate) <= d30);
-    APP.genericList(el, f, { noTransit: true, kpis: [UI.kpi('Đang hiệu lực', U.num(act.length), '', 'file', 'green'), UI.kpi('Sắp hết hạn 30 ngày', U.num(soon.length), '', 'calendar', soon.length ? 'orange' : 'green'),
-      UI.kpi('Chờ duyệt', U.num(cs.filter(r => r.Status === 'PendingApproval').length), '', 'approve', 'blue'), UI.kpi('Nháp', U.num(cs.filter(r => r.Status === 'Draft').length), '', 'edit', 'gray')].join('') });
+    // DMTC-4.1 (D-174 b, h): danh sách gọn theo khuôn Món ăn / Khách hàng – 4 thẻ (FIX-E2E-1.6 #49) chuyển thành tab việc; giữ nút dòng Gửi duyệt / Thanh lý,
+    // Quét hợp đồng hết hạn, form Tạo mới; bấm dòng → trang chi tiết hợp đồng (‹ n / N ›).
+    const today = Store.ctx.date, to = r => r.EffectiveTo || r.EndDate || null;
+    const left = r => (to(r) ? Math.round((new Date(U.day(to(r))) - new Date(today)) / 864e5) : null);
+    const stVi = v => UI.statusVi('Contract', 'Status', v) || v, cusName = id => (id ? Store.label('Customer', id) : '');
+    let meals = null;
+    const mealsOf = r => { if (!meals) { meals = {}; Store.rows('ContractMeal').filter(m => !m.Status || m.Status === 'Active').forEach(m => { (meals[m.ContractId] = meals[m.ContractId] || new Set()).add(m.MealType); }); } return [...(meals[r.Id] || [])].filter(Boolean).sort((a, b) => mealRank(a) - mealRank(b)); };
+    const mealVi = v => UI.statusVi('ContractMeal', 'MealType', v) || v;
+    const tabs = [{ k: 'all', label: 'Tất cả', pred: () => true },
+      { k: 'pend', label: stVi('PendingApproval'), pred: r => r.Status === 'PendingApproval', warn: true },
+      { k: 'draft', label: stVi('Draft'), pred: r => r.Status === 'Draft', warn: true },
+      { k: 'exp', label: 'Sắp hết hạn', pred: r => r.Status === 'Active' && left(r) !== null && left(r) >= 0 && left(r) <= CONTRACT_EXPIRING_DAYS, warn: true }];
+    const filters = [{ k: 'st', label: 'Trạng thái', get: r => r.Status, fmt: stVi },
+      { k: 'cus', label: 'Khách hàng', get: r => r.CustomerId, fmt: cusName },
+      { k: 'term', label: 'Thời hạn', get: r => (to(r) ? 'yes' : 'no'), order: ['yes', 'no'], fmt: v => (v === 'yes' ? 'Có thời hạn' : 'Không thời hạn') }];
+    APP.genericList(el, f, {
+      noTransit: true, addLabel: 'Tạo hợp đồng',
+      list2: { item: 'hợp đồng', unit: 'hợp đồng', placeholder: 'Tìm số, tên hợp đồng, khách hàng…', tabs, filters, searchText: r => [r.ContractNumber, r.Name, cusName(r.CustomerId)].join(' ') },
+      cols: [{ k: 'ContractNumber', label: 'Số hợp đồng', text: r => (r.ContractNumber || '') + ' ' + (r.Name || ''), render: r => `<span class="dl-nm">${esc(r.ContractNumber || '')}</span>${r.Name ? `<div class="muted small">${esc(r.Name)}</div>` : ''}` },
+        { k: 'CustomerId', label: 'Khách hàng', text: r => cusName(r.CustomerId), sortv: r => cusName(r.CustomerId), render: r => esc(cusName(r.CustomerId)) },
+        { k: 'EffectiveTo', label: 'Hiệu lực', text: () => '', sortv: r => (to(r) ? U.day(to(r)) : '9999'),
+          render: r => { const n = left(r); return `<span class="nw">${r.EffectiveFrom ? 'từ ' + U.date(r.EffectiveFrom) : ''}</span><div class="muted small">${to(r) ? 'đến ' + U.date(to(r)) : 'không thời hạn'}${r.Status === 'Active' && n !== null && n >= 0 && n <= CONTRACT_EXPIRING_DAYS ? ' ' + UI.tag('còn ' + n + ' ngày', 'orange') : ''}</div>`; } },
+        { k: 'meal', label: 'Loại suất', col: false, text: r => mealsOf(r).map(mealVi).join(' '), sortv: r => mealsOf(r).length, render: r => (mealsOf(r).length ? mealsOf(r).map(v => esc(mealVi(v))).join(', ') : '<span class="muted">–</span>') },
+        { k: 'Status', label: 'Trạng thái', text: r => stVi(r.Status), render: r => UI.badge(r.Status, 'Contract', 'Status') }],
+    });
     if (Store.isLive) {
       const perm = Store.perm(f.id), add = el.querySelector('[data-act="add"]'), ha = el.querySelector('.heading-actions');
       if (add) add.onclick = newContract;
