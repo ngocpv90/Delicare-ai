@@ -20,4 +20,8 @@ Màn `crm-order-week` (engine `app-delicare-client/src/assets/delicare/js/module
 `Order/GetWeekOverview` · `SendWeek` (mỗi khách 1 lệnh, danh sách điểm) · `ConfirmWeekPoints` (danh sách điểm + kênh – dùng cho xác nhận nhiều điểm) · `SaveWeekTotals` · `GetWeek` · `SaveWeek` · `CopyPreviousWeek` · `ImportWeekSlips` · `ExportWeekSlip` · `Common/GetHistory`.
 
 ## Chưa làm
-- Nút lọc **Buổi** của mô phỏng: `GetWeekOverview` chỉ trả số cả ngày theo điểm giao, không theo buổi; D-177 (g) giữ API → chưa làm, xem số theo buổi ở trang chi tiết.
+- (Đã làm ở DKT-2.2, 11/12/2026 – xem mục dưới.)
+
+## DKT-2.2 – lọc Buổi (11/12/2026, anh đồng ý đổi API thêm trường)
+- `Order/GetWeekOverview` thêm (chỉ thêm trường, không đổi trường cũ): `listMealType` (buổi của tuần theo hợp đồng hiệu lực / dòng đơn / dự báo, thứ tự SANG, TRUA, TOI, DEM) và mỗi ô `listCell[].listMeal[] = { mealType, quantity, forecast }` – `quantity` = Σ dòng đơn của buổi (null = ô chưa có đơn), `forecast` = dự báo đã công bố của buổi (null = không có).
+- Giao diện `orderweek.js`: nút **Buổi** sau Khách hàng (chỉ khi ≥ 2 buổi), chọn nhiều. Đang lọc: ô / Cả tuần / tổng tính theo buổi chọn (có đơn mà không có buổi đó = 0), ẩn điểm giao không có số của buổi đó, tạm khóa sửa tại ô (`SaveWeekTotals` là số cả ngày); Gửi khách / Xác nhận / nhãn "Đã nhập số" vẫn tính cả ngày. Trang chi tiết điểm giao không chịu lọc Buổi. Đổi tuần: bỏ buổi không còn trong tuần mới.

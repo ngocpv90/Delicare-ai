@@ -104,6 +104,17 @@ namespace AppDelicare.Tests.Sales
             b.GetProperty("listCell")[0].GetProperty("forecast").GetDecimal().Should().Be(500, "ô chưa đăng ký hiện số dự báo đã công bố");
             cust.GetProperty("listTotal")[0].GetDecimal().Should().Be(440);
             ov.GetProperty("forecastDeviationPct").GetDecimal().Should().BeGreaterThan(0, "440 so dự báo 400 (chỉ tính ô có cả hai)");
+            // DKT-2.2: buổi của tuần (hợp đồng SANG + TRUA) + số theo buổi trong ô (đơn có TRUA 440, không có SANG = 0; điểm B chỉ có gợi ý TRUA 500).
+            ov.GetProperty("listMealType").EnumerateArray().Select(x => x.GetString()).Should().Equal("SANG", "TRUA");
+            var aMeals = a.GetProperty("listCell")[0].GetProperty("listMeal").EnumerateArray().ToList();
+            aMeals.Select(m => m.GetProperty("mealType").GetString()).Should().Equal("TRUA");
+            aMeals[0].GetProperty("quantity").GetDecimal().Should().Be(440);
+            aMeals[0].GetProperty("forecast").GetDecimal().Should().Be(400);
+            var bMeal = b.GetProperty("listCell")[0].GetProperty("listMeal").EnumerateArray().Single();
+            bMeal.GetProperty("mealType").GetString().Should().Be("TRUA");
+            bMeal.GetProperty("quantity").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null, "chưa có đơn");
+            bMeal.GetProperty("forecast").GetDecimal().Should().Be(500);
+            a.GetProperty("listCell")[2].GetProperty("listMeal").GetArrayLength().Should().Be(0);
 
             var conf = (await PostJson(c, "/api/Order/ConfirmWeekPoints", new { weekStart = Monday, listDeliveryLocationId = new[] { s.LocA, s.LocB } })).Ok();
             conf.GetProperty("confirmed").GetInt32().Should().Be(2);

@@ -222,7 +222,8 @@ Mỗi tuần KD đi **4 bước: Gợi ý → Gửi khách → Xác nhận → C
 
 **Khung bảng:**
 - **Tab = việc cần làm**, có số đếm (cam khi còn việc): **Chưa có số** (khách mới – chỉ hiện khi có) · **Chưa gửi** · **Khách sửa số** · **Chờ khách** · **Đã xác nhận** · **Tất cả**. Số trên tab thay cho dòng tiến độ 4 bước cũ. Thẻ việc ở **Việc của tôi** mở thẳng đúng tab.
-- **Thanh công cụ một hàng:** ô **tìm khách, điểm giao** (gõ không dấu được) → **Tuần ‹ ›** (mặc định tuần sau) → **Khách hàng** (chọn nhiều) → bên phải **tổng suất tuần** (rê chuột: thành tiền chưa VAT các ô đã có đơn + số điểm giao; màn hẹp dưới 1180 px ẩn tổng).
+- **Thanh công cụ một hàng:** ô **tìm khách, điểm giao** (gõ không dấu được) → **Tuần ‹ ›** (mặc định tuần sau) → **Khách hàng** (chọn nhiều) → **Buổi** (Sáng / Trưa / Tối / Đêm, chọn nhiều – chỉ hiện khi tuần có từ 2 buổi) → bên phải **tổng suất tuần** (rê chuột: thành tiền chưa VAT các ô đã có đơn + số điểm giao; màn hẹp dưới 1180 px ẩn tổng).
+  - **Lọc Buổi:** mỗi ô, cột *Cả tuần* và tổng chỉ tính **các buổi đã chọn** (số đơn của buổi đó; ngày chưa có đơn lấy số gợi ý của buổi); điểm giao không có buổi đó bị ẩn. Khi đang lọc Buổi **không sửa số tại ô được** (số sửa tại ô là số cả ngày) – bỏ lọc Buổi để sửa, hoặc bấm tên điểm giao → trang chi tiết sửa từng buổi. Gửi khách / Xác nhận vẫn tính cả ngày của điểm giao.
 - **Tích chọn điểm giao** (hoặc ô đầu bảng = chọn cả bảng) → thanh thao tác **Gửi khách n điểm** (chỉ điểm Chưa gửi đã có số) · **Xác nhận thay khách** (điểm Chờ khách / Khách sửa số – chọn *Khách báo qua* một lần cho cả nhóm) · **Bỏ chọn**.
 - Chân khung: chú giải màu ô + **Mở tất cả / Thu gọn**. Không phân trang (trên 80 điểm giao các khách mặc định thu gọn).
 
