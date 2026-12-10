@@ -56,3 +56,9 @@ Khuôn: `list2` của `APP.genericList` (mẫu Món ăn / Nguyên liệu `group-
 - Lọc **Trạng thái · Kho** (gộp theo tên kho – kho đã xóa chung 1 dòng) **· Loại** **· Phụ trách** (`__none` = "Chưa giao người"). Tìm: số phiếu, kho, người phụ trách. Sắp Ngày KK giảm dần.
 - `COUNT_TYPE_VI` (ADHOC Đột xuất · DAILY Hằng ngày · WEEKLY Hằng tuần · MONTHLY Hằng tháng) dùng chung cho form Tạo phiếu, cột Loại, lọc Loại – cột trước đây in mã.
 - Cột giữ; Giá trị chênh lệch tính 1 lần từ `StockCountLine`. Nút dòng (In · Kiểm đếm · Ghi sổ · Chờ duyệt →) + đầu trang Tạo phiếu kiểm kê giữ. `scm-stockcount-detail` thêm `nav: true`. Không đổi API.
+
+## 4.9 Chuyển kho – `scm-transfer` (`modules/transfer.js`, 10/12/2026)
+- Danh sách: bỏ chip trạng thái + ô chọn kho + tìm gọi lại máy chủ (50 phiếu / lần) → tải 1 lần `StockTransfer/GetList { page: 1, pageSize: 500 }` (máy chủ vẫn lọc phạm vi kho) → `UI.table` list2, `navKey: 'scm-transfer'`.
+- Tab **Tất cả · Chờ nhận** (InTransit, cảnh báo) **· Nháp** (Draft). Lọc **Trạng thái · Kho đi · Kho đến** (theo tên) **· Loại** (Chuyển kho / Trả về Kho – chỉ khi có `kind = RETURN`). Tìm: số phiếu, mặt hàng (`itemSummary`), kho, ghi chú.
+- Cột giữ (bỏ STT, Số phiếu dạng mã + nhãn Trả về Kho); nút dòng **Nhận / Nhận lại** khi `canReceive` (hộp `receive` cũ, xong tải lại giữ tab / lọc); "Xem" → bấm dòng. Đầu trang + Tạo phiếu chuyển giữ.
+- Chi tiết vẫn vẽ trong màn (`st.id`, `?id=`): thêm ‹ n / N › (`APP.D360.navOf('scm-transfer', id)`, `APP._dpNav` cho phím ← →); ← Danh sách phiếu đặt `APP._restoreList` để bảng khôi phục tab / lọc / trang. Không đổi API.
