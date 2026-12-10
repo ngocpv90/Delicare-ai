@@ -15,7 +15,8 @@ namespace AppDelicare.Services.Implement
     {
         private const string Inactive = "Inactive";
 
-        public static string Qty(decimal value) => value.ToString("0.####", CultureInfo.InvariantCulture);
+        // GAP-DMTC-4.10 (D-88 c – PROPOSED – BA/PO CONFIRM): số lượng / nhiệt độ trong câu máy chủ tự ghi theo kiểu Việt Nam (1.234,5) như Money.
+        public static string Qty(decimal value) => value.ToString("#,0.####", CultureInfo.GetCultureInfo("vi-VN"));
 
         public static string Money(decimal value) => value.ToString("#,0.##", CultureInfo.GetCultureInfo("vi-VN")); // FIX-E2E-1.6 #21: số kiểu Việt Nam (D-88 c)
 
