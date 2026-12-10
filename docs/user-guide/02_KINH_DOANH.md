@@ -363,6 +363,7 @@ Tạo / sửa đơn chỉ làm trên web.
 
 ## Bán lẻ – ảnh sản phẩm và doanh thu bán lẻ (RETAIL-1 §8, 28/11/2026)
 
+- **Danh sách Sản phẩm bán lẻ (DMTC-4.2, 10/12/2026):** tab **Tất cả · Đang bán · Ngừng bán** (số trên tab); ô tìm mã, tên món, mô tả; nút lọc **Nhóm · Bữa bán · Nhãn** (món không chọn bữa = bán mọi bữa, hiện ở mọi lựa chọn bữa). Cột Giá bán kèm đơn vị ("35.000 ₫ / suất"). Nút trên dòng giữ nguyên (**Thêm / Đổi ảnh · Sửa · Ngừng bán / Bán lại**, trên màn hẹp nằm trong **⋯**); bấm xong màn giữ đúng tab / lọc / trang đang xem.
 - **Bán lẻ › Sản phẩm bán lẻ** → **Thêm ảnh / Đổi ảnh** trên dòng sản phẩm (quyền Sửa): chọn ảnh **jpg / png ≤ 2 MB** → ảnh hiện ở danh sách và trên **trang khách lẻ** (thay biểu tượng). Sản phẩm **Ngừng bán** thì ảnh không còn trên trang khách.
 - **Trạng thái Hết hạn (FIX-E2E-1.2):** đơn **Mới** mà quá ngày nhận vẫn chưa xác nhận → hệ thống tự chuyển **Hết hạn** (mỗi giờ). Đơn Hết hạn không tính doanh thu, không xếp tuyến giao, không đổi trạng thái được nữa; lọc bằng nút **Hết hạn** trên danh sách. Khách vẫn cần → lập đơn mới.
 - **Giao sớm và thu tiền mặt (FIX-E2E-1.4):** chuyển **Đang giao** / **Hoàn thành** khi chưa tới ngày nhận → hệ thống hỏi **"Đã gọi khách đồng ý giao sớm?"**; đồng ý thì ghi vào ghi chú đơn. Đơn thu tiền khi nhận (không chuyển khoản) chưa thanh toán → bấm **Hoàn thành** phải xác nhận **"Đã thu đủ N đ"**; ghi chú đơn lưu người thu và giờ thu. Máy chủ chặn nếu thiếu xác nhận (kể cả gọi qua bot / API).
