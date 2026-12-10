@@ -160,7 +160,7 @@
     el.querySelector('#avNext').onclick = () => { st.month = shift(st.month, 1); st.sel.clear(); rerender(); };
     Store.query('AccountingVoucher/GetMonth', { month: st.month, tab: st.tab }).then(x => {
       if (!el.isConnected) return;
-      const hd = el.querySelector('#avHead'), body = el.querySelector('#avBody');
+      const hd = el.querySelector('#avHead'), body = el.querySelector('#avBody'); if (!hd || !body) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
       if (!x.ok || !x.data) { hd.innerHTML = ''; body.innerHTML = `<div class="muted small">${esc(x.message || 'Không tải được chứng từ')}</div>`; return; }
       const m = x.data, list = m.listVoucher || [], tc = m.tabCount || {};
       el.querySelector('#avSteps').innerHTML = '<div class="acc-steps">'
@@ -240,7 +240,7 @@
     el.querySelector('#apNext').onclick = () => { st.month = shift(st.month, 1); rerender(); };
     Store.query('AccountingPeriod/GetOverview', { month: st.month }).then(x => {
       if (!el.isConnected) return;
-      const box = el.querySelector('#apBody');
+      const box = el.querySelector('#apBody'); if (!box) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
       if (!x.ok || !x.data) { box.innerHTML = `<div class="muted small">${esc(x.message || 'Không tải được kỳ kế toán')}</div>`; return; }
       const d = x.data, conds = d.listCondition || [];
       const head = d.locked
@@ -384,7 +384,7 @@
     s.onkeydown = e => { if (e.key === 'Enter') { st.q = s.value.trim(); rerender(); } };
     Store.query('SupplierReturn/GetList', { state: 'all', search: st.q }).then(x => {
       if (!el.isConnected) return;
-      const head = el.querySelector('#srHead'), body = el.querySelector('#srBody');
+      const head = el.querySelector('#srHead'), body = el.querySelector('#srBody'); if (!head || !body) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
       if (!x.ok || !x.data) { head.innerHTML = ''; body.innerHTML = `<div class="muted small">${esc(x.message || 'Không tải được phiếu trả')}</div>`; return; }
       const m = x.data, all = m.listData || [];
       head.innerHTML = UI.kpis([
@@ -445,7 +445,7 @@
       + '<div id="pnBody"><div class="muted small">Đang tải…</div></div>';
     Store.query('PackagingNorm/GetMatrix', {}).then(x => {
       if (!el.isConnected) return;
-      const box = el.querySelector('#pnBody');
+      const box = el.querySelector('#pnBody'); if (!box) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
       if (!x.ok || !x.data) { box.innerHTML = `<div class="muted small">${esc(x.message || 'Không tải được định mức')}</div>`; return; }
       const d = x.data, meals = d.listMeal || [], rows = (d.listRow || []).concat(st.extra.filter(e => !(d.listRow || []).some(r => r.ingredientId === e.ingredientId)));
       const locked = m => m.workStatus === 'PendingApproval' || m.workStatus === 'Approved';
@@ -532,7 +532,7 @@
     el.querySelector('#arNext').onclick = () => { st.month = shift(st.month, 1); rerender(); };
     Store.query('AmisRecon/GetMonth', { month: st.month }).then(x => {
       if (!el.isConnected) return;
-      const box = el.querySelector('#arBody');
+      const box = el.querySelector('#arBody'); if (!box) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
       if (!x.ok || !x.data) { box.innerHTML = `<div class="muted small">${esc(x.message || 'Không tải được đối chiếu')}</div>`; return; }
       const d = x.data, rows = d.listRow || [];
       el.querySelector('#arSrc').innerHTML = `<span class="muted">${d.amisAt ? `Số AMIS: ${esc(d.amisSource || '')} · ${U.dt(d.amisAt)}${d.amisBy ? ' · ' + esc(d.amisBy) : ''}` : 'Chưa có số AMIS của kỳ'}</span>`
@@ -592,7 +592,7 @@
     const add = el.querySelector('#ptAdd'); if (add) add.onclick = () => edit(null, perm, reload);
     Store.query('PackagingType/GetAll', { Page: 1, PageSize: 200 }).then(x => {
       if (!el.isConnected) return;
-      const box = el.querySelector('#ptBody');
+      const box = el.querySelector('#ptBody'); if (!box) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
       if (!x.ok) { box.innerHTML = `<div class="muted small">${esc(x.message || 'Không tải được danh mục')}</div>`; return; }
       const rows = (x.list || []).map(r => r.packagingType || r).sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999) || String(a.code).localeCompare(String(b.code)));
       // DMTC-4.11 (D-174 h): khuôn danh sách gọn – thẻ "Loại đang dùng" → tab Đang hoạt động / Ngừng hoạt động; thẻ "Chưa đặt phí" → tab cảnh báo (chỉ loại đang hoạt động);

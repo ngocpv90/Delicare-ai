@@ -65,7 +65,7 @@ public static partial class Seeds
 
             IF NOT EXISTS (SELECT 1 FROM [dbo].[IntegrationChannel] WHERE ChannelCode = N'HERMES' AND IsDeleted = 0)
                 INSERT INTO [dbo].[IntegrationChannel] (Id, ChannelCode, ChannelName, ProviderCode, EnvironmentCode, ChannelStatus, ConfigJson, SecretReference, Note, CreatedDate, CreatedBy, IsDeleted)
-                VALUES (NEWID(), N'HERMES', N'Hermes – Trợ lý AI (agent)', N'HERMES', N'Development', N'Active', N'{}', NULL, N'AI-2 seed (D-133) – danh mục agent = BotConfiguration của kênh này', @Now, @SeedBy, 0);
+                VALUES (NEWID(), N'HERMES', N'Hermes – Trợ lý AI (agent)', N'HERMES', N'Development', N'Active', N'{}', NULL, N'Kênh của trợ lý AI – danh sách agent là các bot thuộc kênh này', @Now, @SeedBy, 0);
             DECLARE @Ch UNIQUEIDENTIFIER = (SELECT TOP (1) Id FROM [dbo].[IntegrationChannel] WHERE ChannelCode = N'HERMES' AND IsDeleted = 0);
 
             DECLARE @A TABLE (Code NVARCHAR(50), Name NVARCHAR(255), Audience NVARCHAR(100), Status NVARCHAR(30), UserId UNIQUEIDENTIFIER);
@@ -90,9 +90,15 @@ public static partial class Seeds
             WHERE NOT EXISTS (SELECT 1 FROM [dbo].[UserClaim] c WHERE c.UserId = a.UserId AND c.UserGroupId = g.Id AND c.IsDeleted = 0);
 
             INSERT INTO [dbo].[BotConfiguration] (Id, IntegrationChannelId, BotCode, BotName, TargetAudience, WebhookPath, BotStatus, SecretReference, Note, CreatedDate, CreatedBy, IsDeleted)
-            SELECT NEWID(), @Ch, a.Code, a.Name, a.Audience, NULL, a.Status, N'AGENT_KEY_' + a.Code, N'AI-2 seed (D-133) – tài khoản agent.' + LOWER(a.Code), @Now, @SeedBy, 0
+            SELECT NEWID(), @Ch, a.Code, a.Name, a.Audience, NULL, a.Status, N'AGENT_KEY_' + a.Code, N'Tài khoản agent.' + LOWER(a.Code), @Now, @SeedBy, 0
             FROM @A a
             WHERE NOT EXISTS (SELECT 1 FROM [dbo].[BotConfiguration] b WHERE b.IntegrationChannelId = @Ch AND b.BotCode = a.Code AND b.IsDeleted = 0);
+            -- DMTC-4.21 / 4.22 (D-88 c): ghi chú seed cũ "AI-2 seed (D-133)…" → câu tiếng Việt; chỉ dòng còn nguyên chữ cũ.
+            UPDATE [dbo].[IntegrationChannel] SET Note = N'Kênh của trợ lý AI – danh sách agent là các bot thuộc kênh này', ModifiedDate = @Now, ModifiedBy = @SeedBy
+            WHERE Id = @Ch AND Note = N'AI-2 seed (D-133) – danh mục agent = BotConfiguration của kênh này';
+            UPDATE b SET Note = N'Tài khoản agent.' + LOWER(a.Code), ModifiedDate = @Now, ModifiedBy = @SeedBy
+            FROM [dbo].[BotConfiguration] b JOIN @A a ON a.Code = b.BotCode
+            WHERE b.IntegrationChannelId = @Ch AND b.IsDeleted = 0 AND b.Note = N'AI-2 seed (D-133) – tài khoản agent.' + LOWER(a.Code);
 
             INSERT INTO [dbo].[UserExternalIdentity] (Id, UserId, IntegrationChannelId, ExternalUserId, ExternalUsername, DisplayName, LinkedAt, IdentityStatus, CreatedDate, CreatedBy, IsDeleted)
             SELECT NEWID(), a.UserId, @Ch, a.Code, N'agent.' + LOWER(a.Code), a.Name, @Now, N'Active', @Now, @SeedBy, 0
