@@ -157,3 +157,20 @@ Vai trò: `uat.ops-wh` (Nhân viên kho), `uat.ops-kstore` (Nhân viên kho bả
 | 8 | Tab Nháp → chi tiết → Danh sách | Về đúng tab Nháp | 0 / 7, tab Nháp đang chọn | Đạt |
 
 responsive-audit `scm-transfer` × mọi vai trò × 390 / 820 / 1180: **32 lượt, 0 lỗi**.
+
+## 4.10 Sự cố NCC – `qc-supplier-issue` · 8 / 8 bước đạt, audit còn 1 lỗi dữ liệu có sẵn (PARTIAL)
+
+Vai trò: `uat.qa` (QA – xử lý), `uat.ops-scm` (Mua hàng – xem). SQL DB dev: 14 sự cố / 9 NCC – Mới 7 (6 quá hạn) · Đã xử lý 1 · Đóng 6.
+
+| # | Việc | Kỳ vọng | Thực tế | Kết quả |
+|---|---|---|---|---|
+| 1 | Mở màn | 4 tab, không thẻ | Tất cả 14 · Mới 7 · Đang xử lý 0 · Quá hạn 6 – khớp SQL / máy chủ | Đạt |
+| 2 | Bảng 1024 px | Không tràn | QA lần đầu 1021 / 987 → mô tả 200 px → 987 / 987; Mua hàng 987 / 987 | Đạt |
+| 3 | Nút dòng | QA: Nhận xử lý · Đã xử lý; Mua hàng: không | Đúng theo quyền | Đạt |
+| 4 | Tab Quá hạn | 6, quá hạn lên đầu | 6 / 14, nhãn Quá hạn đỏ | Đạt |
+| 5 | Lọc Trạng thái / NCC / Loại / Mức độ / Thời gian báo | Tiếng Việt, có số | Mới 7 · Đang xử lý 0 · Đã xử lý 1 · Đóng 6; 8+ NCC có số; Chất lượng 6 · Giao thiếu 3 · Nhiệt độ 2 · Trả hàng NCC 2 · Giao trễ 1; Cao 8 · Trung bình 6 · Thấp 0; 30 ngày qua 14 | Đạt |
+| 6 | Mô tả phiếu trả NCC | Không hiện JSON / mã | lần đầu audit thấy mã GUID trong `[TRA_NCC:{…}]` → bỏ thẻ khi hiển thị | Đạt |
+| 7 | Bấm dòng | Ngăn chi tiết | Chi tiết · Lịch sử, đủ chứng từ, hạn xử lý | Đạt |
+| 8 | Mở từ hồ sơ NCC (`?supplier=`) | Lọc sẵn NCC | 4 / 14 sự cố | Đạt |
+
+responsive-audit `qc-supplier-issue` × mọi vai trò × 390 / 820 / 1180: **48 lượt, 24 lượt còn 1 lỗi «628.7»** (mô tả máy chủ tự ghi – có sẵn ở bản cũ, GAP-DMTC-4.10).

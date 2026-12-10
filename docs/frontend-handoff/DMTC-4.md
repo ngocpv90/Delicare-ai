@@ -62,3 +62,10 @@ Khuôn: `list2` của `APP.genericList` (mẫu Món ăn / Nguyên liệu `group-
 - Tab **Tất cả · Chờ nhận** (InTransit, cảnh báo) **· Nháp** (Draft). Lọc **Trạng thái · Kho đi · Kho đến** (theo tên) **· Loại** (Chuyển kho / Trả về Kho – chỉ khi có `kind = RETURN`). Tìm: số phiếu, mặt hàng (`itemSummary`), kho, ghi chú.
 - Cột giữ (bỏ STT, Số phiếu dạng mã + nhãn Trả về Kho); nút dòng **Nhận / Nhận lại** khi `canReceive` (hộp `receive` cũ, xong tải lại giữ tab / lọc); "Xem" → bấm dòng. Đầu trang + Tạo phiếu chuyển giữ.
 - Chi tiết vẫn vẽ trong màn (`st.id`, `?id=`): thêm ‹ n / N › (`APP.D360.navOf('scm-transfer', id)`, `APP._dpNav` cho phím ← →); ← Danh sách phiếu đặt `APP._restoreList` để bảng khôi phục tab / lọc / trang. Không đổi API.
+
+## 4.10 Sự cố NCC – `qc-supplier-issue` (`modules/qc-issue.js`, 10/12/2026)
+- Chế độ thật: bỏ 4 thẻ + chip trạng thái + ô tìm / chọn NCC / Loại / Mức độ / chip kỳ gọi lại máy chủ → tải 1 lần `SupplierIssue/GetList { Page: 1, PageSize: 500 }` (giữ thứ tự máy chủ: quá hạn lên đầu) → `UI.table` list2. DEMO giữ màn cũ.
+- Tab **Tất cả · Mới · Đang xử lý · Quá hạn** (`isOverdue` máy chủ, trừ Resolved / Closed). Lọc **Trạng thái · Nhà cung cấp** (theo `supplierId`, có số) **· Loại · Mức độ · Thời gian báo** (`reportedAt`: 30 ngày / 31–90 / trước). `?supplier=` → `setMulti('sup', [id])` + form Lập sự cố chọn sẵn NCC.
+- Cột giữ (Mô tả 1 dòng ≤ 200 px). Mô tả hiển thị qua `descOf` – bỏ thẻ máy cuối câu `[XXX:{json}]` (phiếu trả NCC ACC-5 lưu `[TRA_NCC:{…}]`), cả ngăn chi tiết; máy chủ không đổi.
+- Nút dòng theo `allowedTransitions` (Nhận xử lý · Đã xử lý – hộp hướng xử lý D-114 · Đóng · Mở lại) + bấm dòng → ngăn chi tiết (Chi tiết · Lịch sử · Sửa) + Lập sự cố giữ; không xóa. Không có trang chi tiết → không ‹ ›. Không đổi API.
+- Còn: GAP-DMTC-4.10 – số trong mô tả máy chủ tự ghi kiểu `628.7` (`PurchasingRules.Qty`).
