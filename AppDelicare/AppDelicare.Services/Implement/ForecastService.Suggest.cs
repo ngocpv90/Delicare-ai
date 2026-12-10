@@ -493,6 +493,15 @@ namespace AppDelicare.Services.Implement
                 var customerIds = forecasts.Select(f => f.CustomerId).Distinct().ToList();
                 var dates = Enumerable.Range(0, (int)(to - from).TotalDays + 1).Select(i => from.AddDays(i)).ToList();
                 var actual = customerIds.Count == 0 ? [] : await ActualAsync(db, dates, customerIds);
+                // DBX-1.1 (D-175 d): ngày đã qua mà khách còn đơn CHƯA CHỐT (Nháp / Đã gửi / Đã xác nhận – chưa có số thực nhận theo BIZ-1.4) → bỏ ngày đó khỏi phép so
+                // (cả gợi ý lẫn thực nhận), không coi là thực nhận 0. Ngày không có đơn / chỉ có đơn hủy vẫn tính thực nhận 0. Trước đây 120 đơn 01–07/12 còn "Đã xác nhận"
+                // trên DB dev làm mọi khách sai số đúng 150 %.
+                DateTime fromDay = from, endDay = to.AddDays(1);
+                var pendingDays = customerIds.Count == 0 ? [] : (await db.Order.AsNoTracking()
+                        .Where(o => !o.IsDeleted && customerIds.Contains(o.CustomerId) && o.MealDate >= fromDay && o.MealDate < endDay
+                            && o.Status != OrderStatus.Cancelled && (o.Status == null || !ActualOrderStatuses.Contains(o.Status)))
+                        .Select(o => new { o.CustomerId, o.MealDate }).ToListAsync())
+                    .Select(o => (o.CustomerId, Date: o.MealDate.Date)).ToHashSet();
                 var model = new ForecastAccuracyModel { From = from, To = to, WarningPct = _rules.ForecastVariancePctWarning };
                 static DateTime WeekOf(DateTime d) => d.AddDays(-(((int)d.DayOfWeek + 6) % 7));
                 var points = customerIds.SelectMany(c => dates.Select(d => (Customer: c, Date: d,
@@ -500,7 +509,7 @@ namespace AppDelicare.Services.Implement
                         HasForecast: forecasts.Any(f => f.CustomerId == c && f.ForecastDate.Date == d),
                         Actual: actual.Where(a => a.Key.CustomerId == c && a.Key.Date == d).Sum(a => a.Value),
                         HasActual: actual.Keys.Any(a => a.CustomerId == c && a.Date == d))))
-                    .Where(p => p.HasForecast || p.HasActual).ToList();
+                    .Where(p => (p.HasForecast || p.HasActual) && !pendingDays.Contains((p.Customer, p.Date))).ToList();
                 foreach (var g in points.GroupBy(p => (p.Customer, Week: WeekOf(p.Date))).OrderBy(g => names.GetValueOrDefault(g.Key.Customer).Name, StringComparer.CurrentCulture).ThenBy(g => g.Key.Week))
                 {
                     model.ListWeek.Add(Row(g.Key.Customer, g.Key.Week, g.Select(p => (p.Forecast, p.Actual)).ToList()));

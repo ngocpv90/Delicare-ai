@@ -156,6 +156,31 @@ namespace AppDelicare.Tests.Sales
         }
 
         [Fact]
+        public async Task Accuracy_skips_days_with_unlocked_orders()
+        {
+            // DBX-1.1 (D-175 d): ngày còn đơn chưa chốt (Đã xác nhận) = chưa có số thực nhận → bỏ cả gợi ý lẫn thực nhận; ngày không đơn → thực nhận 0 (vẫn tính).
+            var s = await SeedAsync("FV" + Guid.NewGuid().ToString("N")[..4]);
+            await _factory.SeedAsync(db =>
+            {
+                Forecast F(DateTime d) => new() { Id = Guid.NewGuid(), CustomerId = s.A, DeliveryLocationId = s.L1, ForecastDate = d, MealType = "TRUA", ForecastQuantity = 100, Quantity = 100, VersionNo = 1, Status = "Published" };
+                db.Forecast.AddRange(F(new DateTime(2027, 3, 30)), F(new DateTime(2027, 3, 31)), F(new DateTime(2027, 4, 1)));
+                foreach (var (d, st, q) in new[] { (new DateTime(2027, 3, 30), "Confirmed", 100m), (new DateTime(2027, 4, 1), "Locked", 80m) })
+                {
+                    Guid id = Guid.NewGuid(); string no = $"DH-FV-{id.ToString("N")[..6]}";
+                    db.Order.Add(new Order { Id = id, OrderNumber = no, OrderNo = no, CustomerId = s.A, DeliveryLocationId = s.L1, OrderDate = d.AddDays(-1), MealDate = d, DeliveryDate = d, Status = st, TotalQuantity = q });
+                    db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = id, MealType = "TRUA", Quantity = q });
+                }
+                return Task.CompletedTask;
+            });
+            using var c = _factory.CreateAuthorizedClient();
+            var acc = (await c.GetResultAsync($"/api/Forecast/GetAccuracy?From=2027-03-29&To=2027-04-04&CustomerId={s.A}")).Ok();
+            // 30/03 bỏ (đơn Đã xác nhận) · 31/03: 100 vs 0 · 01/04: 100 vs 80 → (100 + 20) / 80 = 150 %.
+            (acc.GetProperty("forecastTotal").GetDecimal(), acc.GetProperty("actualTotal").GetDecimal()).Should().Be((200m, 80m));
+            acc.GetProperty("errorPct").GetDecimal().Should().Be(150m);
+            acc.GetProperty("listCustomer").EnumerateArray().Single().GetProperty("days").GetInt32().Should().Be(2);
+        }
+
+        [Fact]
         public async Task Suggest_ahead_saves_published_last_week_number_once_and_skips_new_customer()
         {
             var s = await SeedAsync("FA" + Guid.NewGuid().ToString("N")[..4]);

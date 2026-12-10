@@ -77,6 +77,8 @@ namespace AppDelicare.WebApi.Security
             ["ShiftSwapRequest"] = ("hr-leave", false),
             // UI-6.43 (D-124): mục menu Phân quyền ẩn – phân quyền là tab của trang Nhóm quyền (ghi quyền = Sửa nhóm quyền).
             ["UserRole"] = ("adm-usergroup", true),
+            // DBX-1.2 (D-175 a): bỏ màn "Độ chính xác dự báo" (crm-forecast ẩn + thu quyền) – dự báo / gợi ý dùng ở Đăng ký suất tuần, tab Dự báo hồ sơ khách, Bảng điều hành → quyền API theo crm-order-week.
+            ["Forecast"] = ("crm-order-week", false),
         };
 
         /// <summary>Màn hình ẩn khỏi menu (MENU-4) – link tới đây mở màn cha. Dùng cho test / tài liệu.</summary>
@@ -87,7 +89,7 @@ namespace AppDelicare.WebApi.Security
             ["scm-stockcount-line"] = "scm-stockcount", ["prod-plan-line"] = "prod-plan", ["qc-inspection-line"] = "qc-inspection", ["qc-checklist-item"] = "qc-checklist",
             ["log-stop"] = "log-route", ["log-event"] = "log-execution", ["log-complaint-history"] = "log-complaint",
             ["wf-step"] = "wf-inbox", ["wf-decision"] = "wf-inbox", ["wf-item"] = "wf-inbox", ["adm-person"] = "adm-user",
-            ["scm-transfer"] = "scm-inv-balance", ["scm-adjustment"] = "scm-inv-balance", ["crm-contact"] = "crm-customer", ["crm-location"] = "crm-customer", ["scm-ingredient-cat"] = "scm-ingredient", ["menu-dish-cat"] = "menu-dish", ["scm-uom-conversion"] = "scm-uom",
+            ["scm-transfer"] = "scm-inv-balance", ["scm-adjustment"] = "scm-inv-balance", ["crm-contact"] = "crm-customer", ["crm-forecast"] = "crm-order-week", ["crm-location"] = "crm-customer", ["scm-ingredient-cat"] = "scm-ingredient", ["menu-dish-cat"] = "menu-dish", ["scm-uom-conversion"] = "scm-uom",
             ["prod-order"] = "prod-plan", ["prod-output"] = "prod-batch", ["prod-workstation"] = "prod-line",
             ["cost-standard"] = "cost-meal", ["cost-actual"] = "cost-meal",
             ["scm-zone"] = "scm-warehouse", ["scm-location"] = "scm-warehouse", ["scm-lot"] = "scm-inv-balance", ["scm-inv-txn"] = "scm-inv-balance", ["scm-inv-policy"] = "scm-inv-balance",

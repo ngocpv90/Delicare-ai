@@ -303,7 +303,7 @@
   function forecastTab(box, d, id) {
     if (!live()) { box.innerHTML = demoNote; return; }
     const today = Store.ctx.date, to = addD(today, 13);
-    box.innerHTML = `<h3>Dự báo suất 14 ngày tới</h3><div data-fc>${loading}</div>`;
+    box.innerHTML = `<h3>Dự báo suất 14 ngày tới</h3><div data-fc>${loading}</div><h3 class="mt">Lệch gợi ý 4 tuần</h3><div data-fd>${loading}</div>`;
     const fc = box.querySelector('[data-fc]');
     run(fc, Store.query('Forecast/GetMatrix', { from: today, to, customerId: id }), x => {
       const m = x.data || {}, dates = m.dates || [], row = (m.rows || [])[0];
@@ -312,7 +312,20 @@
       fc.innerHTML = UI.bars(dates.map(dt => U.date(dt).slice(0, 5)), [{ name: 'Dự báo', role: 'plan', values: dates.map(dt => v(dt) || 0) }], { h: 200, title: 'Dự báo suất', unit: 'suất' })
         + `<div class="small muted">Tổng ${U.num(row.total || 0)} suất</div>`;
     });
-    // UI-6.12 (D-90): không còn thực đơn riêng theo khách – bỏ khối "Thực đơn được gán".
+    // DBX-1.3 (D-175 b): màn Độ chính xác dự báo đã bỏ – số lệch gợi ý 4 tuần của khách xem tại đây (Forecast/GetAccuracy lọc khách; ngày còn đơn chưa chốt không tính – DBX-1.1).
+    const fd = box.querySelector('[data-fd]');
+    run(fd, (APP.fcAccuracy ? APP.fcAccuracy(id) : Store.query('Forecast/GetAccuracy', { CustomerId: id })), x => {
+      const a = x.data || {}, warn = a.warningPct, r = (a.listCustomer || []).find(c => c.customerId === id);
+      if (!r) { fd.innerHTML = '<div class="small muted">Chưa có ngày nào để so trong 4 tuần qua (cần số gợi ý đã công bố và đơn đã chốt).</div>'; return; }
+      const pct = v => (v === null || v === undefined ? '–' : U.num(v) + '%');
+      const err = v => (v !== null && v !== undefined && v > warn ? `<b style="color:var(--red,#D64545)">${pct(v)}</b>` : pct(v));
+      const lean = v => (v === null || v === undefined || v === 0 ? '' : v > 0 ? 'gợi ý cao hơn ' + pct(v) : 'gợi ý thấp hơn ' + pct(-v));
+      const weeks = (a.listWeek || []).filter(w => w.customerId === id).map(w => Object.assign({ label: 'Tuần ' + U.date(U.day(w.weekStart)).slice(0, 5) }, w));
+      fd.innerHTML = `<div class="small muted mb">${U.date(U.day(a.from))} – ${U.date(U.day(a.to))} · sai số = tổng chênh lệch từng ngày / tổng suất thực nhận · ngưỡng cảnh báo ${U.num(warn)}%</div>`
+        + table([Object.assign({ label: '4 tuần', total: true }, r), ...weeks], [{ label: 'Kỳ', html: w => (w.total ? `<b>${esc(w.label)}</b>` : esc(w.label)) }, { label: 'Số ngày', num: true, html: w => U.num(w.days) },
+          { label: 'Gợi ý', num: true, html: w => U.num(w.forecast) }, { label: 'Thực nhận', num: true, html: w => U.num(w.actual) }, { label: 'Sai số', num: true, html: w => err(w.errorPct) },
+          { label: 'Lệch', html: w => esc(lean(w.biasPct)) }], true);
+    });
 
   }
   const documentsTab = (box, d, id) => APP.D360.documentsTab('Customer', Store.perm('crm-customer').edit !== false)(box, d, id);
@@ -326,7 +339,7 @@
     { label: 'Đối soát', screen: 'crm-reconciliation', render: reconTab },
     { label: 'Khay hộp', screen: 'log-container-return', render: packagingTab },
     { label: 'Phản ánh', screen: 'log-complaint', render: complaintTab },
-    { label: 'Dự báo', screen: 'crm-forecast', render: forecastTab }, // UI-6.12 (D-90): bỏ khối thực đơn riêng
+    { label: 'Dự báo', screen: 'crm-order-week', render: forecastTab }, // UI-6.12 (D-90): bỏ khối thực đơn riêng · DBX-1.3 (D-175 b): hiện theo quyền Đăng ký suất tuần
     { label: 'Tri thức', render: (box, d, id) => APP.D360.knowledgeTab('customer')(box, d, id) }, // AI-17 (D-133)
     { label: 'Tài liệu', render: documentsTab },
     { label: 'Lịch sử', render: historyTab },

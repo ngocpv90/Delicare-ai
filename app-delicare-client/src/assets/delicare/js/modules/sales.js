@@ -1212,7 +1212,7 @@
   // FC-1.5: độ chính xác dự báo – 4 tuần đã qua gần nhất, theo khách (sai số % = Σ|dự báo − thực nhận| / Σ thực nhận).
   function loadAccuracy() {
     const box = document.getElementById('fcAcc'); if (!box) return;
-    cq('fcacc|' + (Store.ctx.branch || ''), () => Store.query('Forecast/GetAccuracy', { BranchId: Store.ctx.branch })).then(x => {
+    APP.fcAccuracy().then(x => {
       const el = document.getElementById('fcAcc'); if (!el) return;
       if (!x.ok || !x.data) { el.innerHTML = failBox(x.message); return; }
       const a = x.data, rows = a.listCustomer || [], warn = a.warningPct;
@@ -1265,23 +1265,10 @@
       }
     });
   }
-  // DKT-1.5 (D-169 j): số gợi ý tạo tự động hằng đêm (số tuần gần nhất – ForecastAutoSuggest) và gửi khách ở Đăng ký suất tuần → màn này chỉ xem độ chính xác dự báo (Trưởng phòng KD / COO / Kế hoạch).
-  APP.register('crm-forecast', (el, f) => {
-    if (Store.isLive) {
-      if (fw.tab !== 'acc' && fw.tab !== 'hist') fw.tab = 'acc';
-      el.innerHTML = APP.header(f, '', { noNote: true })
-        + `<div class="notice info mb">${I('help')}<div>Số gợi ý mỗi tuần do hệ thống tự tạo hằng đêm (số đơn cùng thứ của tuần gần nhất) và nhân viên kinh doanh gửi khách xác nhận ở màn <a href="#/crm-order-week">Đăng ký suất tuần</a>. Màn này để xem số gợi ý lệch bao nhiêu so với suất thực nhận.</div></div>
-        <div class="card panel"><div class="tabs"><button class="tab" data-fwtab="acc">Độ chính xác</button><button class="tab" data-fwtab="hist">Số gợi ý đã công bố</button></div><div id="fwBody"></div></div>`;
-      el.querySelectorAll('[data-fwtab]').forEach(t => t.onclick = () => { fw.tab = t.dataset.fwtab; fwTab(el, f); });
-      fwTab(el, f);
-      return;
-    }
-    const rows = Store.rows('Forecast'); const days = [...new Set(rows.map(r => U.day(r.ForecastDate)))].sort();
-    const cus = Store.rows('Customer');
-    APP.genericList(el, f, {
-      top: `<div class="card panel mb"><div class="panel-title mb">Ma trận dự báo suất ăn (Σ ForecastQuantity theo khách hàng × ngày)</div><div class="table-wrap"><table class="table dc-table dt"><thead><tr><th>Khách hàng</th>${days.map(d => `<th class="num">${U.date(d).slice(0, 5)}</th>`).join('')}</tr></thead><tbody>${cus.map(c => `<tr><td>${esc(c.DisplayName)}</td>${days.map(d => `<td class="num">${U.num(U.sum(rows.filter(r => r.CustomerId === c.Id && U.day(r.ForecastDate) === d), 'ForecastQuantity'))}</td>`).join('')}</tr>`).join('')}<tr><td><b>Tổng</b></td>${days.map(d => `<td class="num"><b>${U.num(U.sum(rows.filter(r => U.day(r.ForecastDate) === d), 'ForecastQuantity'))}</b></td>`).join('')}</tr></tbody></table></div></div>`
-    });
-  });
+  // DBX-1.2 (D-175 a): bỏ màn "Độ chính xác dự báo" (crm-forecast) – link cũ #/crm-forecast chuyển sang Đăng ký suất tuần (core/app.js renderScreen).
+  // Số lệch gợi ý 4 tuần dùng chung cho tab Dự báo hồ sơ khách (DBX-1.3) và ô Bảng điều hành (DBX-1.4) – cache 60 giây theo chi nhánh / khách.
+  APP.fcAccuracy = customerId => cq('fcacc|' + (Store.ctx.branch || '') + '|' + (customerId || ''),
+    () => Store.query('Forecast/GetAccuracy', customerId ? { CustomerId: customerId } : { BranchId: Store.ctx.branch }), 60000);
   // ---------- Chính sách giá: tra đơn giá áp dụng ----------
   // Chế độ API: PricePolicy/Resolve trả đơn giá áp dụng cho (khách, hợp đồng, loại suất, ngày) – ưu tiên chính sách theo hợp đồng → theo khách → đơn giá trong hợp đồng.
   function resolvePrice() {

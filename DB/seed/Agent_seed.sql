@@ -81,7 +81,6 @@ INSERT INTO @R VALUES
     (N'AGENT_VIVI', N'#/crm-billing'),
     (N'AGENT_VIVI', N'#/crm-contract'),
     (N'AGENT_VIVI', N'#/crm-customer'),
-    (N'AGENT_VIVI', N'#/crm-forecast'),
     (N'AGENT_VIVI', N'#/crm-location'),
     (N'AGENT_VIVI', N'#/crm-order'),
     (N'AGENT_VIVI', N'#/crm-order-week'),
@@ -192,7 +191,6 @@ INSERT INTO @R VALUES
     (N'AGENT_SALES', N'#/crm-billing'),
     (N'AGENT_SALES', N'#/crm-contract'),
     (N'AGENT_SALES', N'#/crm-customer'),
-    (N'AGENT_SALES', N'#/crm-forecast'),
     (N'AGENT_SALES', N'#/crm-location'),
     (N'AGENT_SALES', N'#/crm-order'),
     (N'AGENT_SALES', N'#/crm-order-week'),
@@ -229,7 +227,6 @@ INSERT INTO @R VALUES
     (N'AGENT_PLAN', N'#/cost-meal'),
     (N'AGENT_PLAN', N'#/cost-standard'),
     (N'AGENT_PLAN', N'#/crm-customer'),
-    (N'AGENT_PLAN', N'#/crm-forecast'),
     (N'AGENT_PLAN', N'#/crm-location'),
     (N'AGENT_PLAN', N'#/crm-order'),
     (N'AGENT_PLAN', N'#/crm-order-week'),
@@ -465,11 +462,11 @@ INSERT INTO @R VALUES
     (N'AGENT_PKG', N'#/knowledge'),
     (N'AGENT_PKG', N'#/knowledge?folder=15'),
     (N'AGENT_PKG', N'#/knowledge?folder=30'),
-    (N'AGENT_PKG', N'#/knowledge?folder=45');
-INSERT INTO @R VALUES
+    (N'AGENT_PKG', N'#/knowledge?folder=45'),
     (N'AGENT_PKG', N'#/knowledge?folder=50'),
     (N'AGENT_PKG', N'#/knowledge?folder=70'),
-    (N'AGENT_PKG', N'#/knowledge?folder=80'),
+    (N'AGENT_PKG', N'#/knowledge?folder=80');
+INSERT INTO @R VALUES
     (N'AGENT_PKG', N'#/knowledge?folder=80-hdsd'),
     (N'AGENT_PKG', N'#/knowledge?folder=99'),
     (N'AGENT_PKG', N'#/log-packaging-norm'),
