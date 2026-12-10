@@ -50,3 +50,9 @@ Khuôn: `list2` của `APP.genericList` (mẫu Món ăn / Nguyên liệu `group-
 - Tab **Tất cả · Mới · Đang xử lý** (`UI.statusVi`) **· Quá hạn** (chưa Resolved / Closed / Rejected và `isOverdue` của `CustomerComplaint/GetList` – hạn theo mức độ do máy chủ tính, BUSINESS_FLOW_MAP 7.1).
 - Lọc **Trạng thái · Mức độ** (Cao / Trung bình / Thấp) **· Phân loại** (danh mục `ComplaintCategory`) **· Kênh tiếp nhận** (`ComplaintChannel`) **· Khách hàng**. Tìm: số, khách, nội dung. Sắp Tiếp nhận giảm dần.
 - Cột giữ; Khách hàng thêm nội dung 1 dòng (≤ 260 px, cắt …); "Hạn SLA" → "Hạn xử lý". Nút dòng (→ bước tiếp, Tạo đơn bù) + Tạo phản ánh giữ. `log-complaint-detail` thêm `nav: true`.
+
+## 4.8 Kiểm kê – `scm-stockcount` (`modules/scm.js` + `detail-stockcount.js`, 10/12/2026)
+- Chế độ thật: genericList bật `list2` (DEMO giữ cũ). Tab **Tất cả · Đang kiểm** (Draft + Counting – đúng điều kiện nút Kiểm đếm) **· Chờ duyệt chênh lệch** (PendingApproval).
+- Lọc **Trạng thái · Kho** (gộp theo tên kho – kho đã xóa chung 1 dòng) **· Loại** **· Phụ trách** (`__none` = "Chưa giao người"). Tìm: số phiếu, kho, người phụ trách. Sắp Ngày KK giảm dần.
+- `COUNT_TYPE_VI` (ADHOC Đột xuất · DAILY Hằng ngày · WEEKLY Hằng tuần · MONTHLY Hằng tháng) dùng chung cho form Tạo phiếu, cột Loại, lọc Loại – cột trước đây in mã.
+- Cột giữ; Giá trị chênh lệch tính 1 lần từ `StockCountLine`. Nút dòng (In · Kiểm đếm · Ghi sổ · Chờ duyệt →) + đầu trang Tạo phiếu kiểm kê giữ. `scm-stockcount-detail` thêm `nav: true`. Không đổi API.

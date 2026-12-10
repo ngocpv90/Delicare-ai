@@ -123,3 +123,20 @@ Vai trò: `uat.sal-cs` (CSKH), `uat.qa` (QA). SQL DB dev: 51 phản ánh – M�
 | 8 | Danh sách | Về tab Quá hạn | 17 / 51, tab Quá hạn | Đạt |
 
 responsive-audit `log-complaint` × mọi vai trò × 390 / 820 / 1180: **75 lượt, 0 lỗi**.
+
+## 4.8 Kiểm kê – `scm-stockcount` · 8 / 8 bước đạt
+
+Vai trò: `uat.ops-wh` (Nhân viên kho). SQL DB dev: 7 phiếu – Nháp 1 · Đã ghi sổ 6, cả 7 loại ADHOC.
+
+| # | Việc | Kỳ vọng | Thực tế | Kết quả |
+|---|---|---|---|---|
+| 1 | Mở màn | 3 tab, không thẻ | Tất cả 7 · Đang kiểm 1 · Chờ duyệt chênh lệch 0 – khớp SQL | Đạt |
+| 2 | Bảng 1024 px | Không tràn | 992 / 992 | Đạt |
+| 3 | Nút dòng | Nháp: Kiểm đếm · In; Đã ghi sổ: In | KK-261126-0001 Kiểm đếm · In; PH-… In | Đạt |
+| 4 | Tab Đang kiểm | 1 phiếu, nút Kiểm đếm | KK-261126-0001 | Đạt |
+| 5 | Lọc Kho / Loại / Phụ trách | Tiếng Việt, không lặp | lần đầu Kho 6 dòng "(đã xóa)" + Loại hiện ADHOC → gộp theo tên, dịch loại: (đã xóa) 6 · Kho khô 1; Đột xuất 7; Chưa giao người 7 | Đạt |
+| 6 | Tạo phiếu kiểm kê | Form mở, Loại tiếng Việt | Đột xuất · Hằng ngày · Hằng tuần · Hằng tháng | Đạt |
+| 7 | Bấm dòng | Chi tiết ‹ 1 / 7 › | scm-stockcount-detail "1 / 7" | Đạt |
+| 8 | Danh sách | Về danh sách | 7 phiếu kiểm kê | Đạt |
+
+responsive-audit `scm-stockcount` × mọi vai trò × 390 / 820 / 1180: **72 lượt, 0 lỗi**.

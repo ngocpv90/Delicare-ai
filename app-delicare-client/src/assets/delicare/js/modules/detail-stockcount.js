@@ -18,6 +18,7 @@
 
   D.page({
     id: 'scm-stockcount-detail', screen: 'scm-stockcount', table: 'StockCount', kind: 'doc', api: 'StockCount/GetOverview', resource: 'StockCount', related: false,
+    nav: true, // DMTC-4.8: ‹ n / N › theo danh sách phiếu kiểm kê đang lọc
     head: o => {
       const d = o.detail || {}, sc = d.stockCount || {}, acts = d.allowedActions || [];
       return {
