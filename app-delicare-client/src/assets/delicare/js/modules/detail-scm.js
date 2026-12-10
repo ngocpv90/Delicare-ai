@@ -52,6 +52,7 @@
   ]);
   D.page({
     id: 'scm-po-detail', screen: 'scm-po', table: 'PurchaseOrder', kind: 'doc', api: 'PurchaseOrder/GetOverview', resource: 'PurchaseOrder',
+    nav: true, // DMTC-4.5: ‹ n / N › theo danh sách đơn mua đang lọc
     head: o => {
       const d = o.detail || {}, po = d.purchaseOrder || {}, acts = d.allowedActions || [], edit = D.can('scm-po', 'edit');
       return {

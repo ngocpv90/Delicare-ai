@@ -71,3 +71,21 @@ Vai trò: `uat.fin-it` (Quản trị hệ thống, không phải admin). `uat.fi
 | 10 | Tab Chờ IT xử lý | Mở trang yêu cầu | `adm-user?tab=pending`, tab "Tài khoản \| Chờ IT xử lý · 1", 1 thẻ | Đạt |
 
 responsive-audit `adm-user` × mọi vai trò có quyền × 390 / 820 / 1180 (gồm chi tiết dòng đầu): **9 lượt, 0 lỗi**; hồi quy Nhân viên, Món ăn × 390 / 1180: 8 lượt, 0 lỗi.
+
+## 4.5 Đơn mua – `scm-po` · 9 / 9 bước đạt (mỗi vai trò)
+
+Vai trò: `uat.ops-scm` (Thu mua), `uat.ops-scm-head` (Trưởng thu mua). SQL DB dev: 486 đơn – Nhận đủ 443 · Đã gửi NCC 11 · Nhận một phần 9 · Nháp 6 · Hủy 17; chờ nhận 20, trong đó hẹn giao trước 10/12: 11.
+
+| # | Việc | Kỳ vọng | Thực tế | Kết quả |
+|---|---|---|---|---|
+| 1 | Mở màn | 4 tab, không thẻ / chip | Tất cả 486 · Chờ duyệt 0 · Chờ nhận hàng 20 · Quá hẹn giao 11 – khớp SQL | Đạt |
+| 2 | Bảng 1024 px | Không tràn | 987 / 987 | Đạt |
+| 3 | Tab Chờ nhận hàng | Nút dòng giữ | ⋯ Nhận hàng · Hủy · In (Đã gửi NCC) / Nhận hàng · Đóng · In (Nhận một phần) | Đạt |
+| 4 | Tab Quá hẹn giao | Nhãn trễ | PO-261208-0034 giao 09/12 "trễ 1 ngày" | Đạt |
+| 5 | Lọc Ngày giao | Có số | Trước hôm nay 72 · Hôm nay 15 · Ngày mai 2 · Từ ngày kia 397 | Đạt |
+| 6 | Lọc Loại đơn | Có số | Đơn thường 445 · Đơn bổ sung 39 · Đơn gộp 4 | Đạt |
+| 7 | Lọc theo nguyên liệu (MENU-4.7) | Còn chạy, thêm cột SL | 2 đơn, cột "SL nguyên liệu" | Đạt |
+| 8 | Bấm dòng (tab Chờ nhận hàng) | Chi tiết ‹ 1 / 20 › | scm-po-detail "1 / 20" | Đạt |
+| 9 | Danh sách | Về tab Chờ nhận hàng | 20 / 486, tab đang chọn Chờ nhận hàng | Đạt |
+
+responsive-audit `scm-po` × mọi vai trò × 390 / 820 / 1180: **54 lượt, 0 lỗi**; hồi quy Đề nghị mua (dùng chung `ingList`) 4 lượt 0 lỗi.

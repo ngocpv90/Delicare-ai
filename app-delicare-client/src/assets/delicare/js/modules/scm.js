@@ -70,9 +70,7 @@
   function poLive(el) {
     APP.rowExtra(el, tr => {
       const r = Store.get('PurchaseOrder', tr.dataset.row), td = tr.querySelector('.actions'); if (!r || !td || td.dataset.live) return; td.dataset.live = '1';
-      // PUR-MERGE-1 (D-152 a): nhãn Đơn bổ sung (PO gốc cùng NCC + ngày giao đã gửi) / Gộp (nhiều đề nghị cùng NCC + ngày giao).
-      const no = [...tr.children].find(c => c.textContent.trim() === (r.PurchaseOrderNumber || '-')), sup = APP.poSupplementOf(r.Note);
-      if (no && (sup || /Gộp thêm/.test(r.Note || ''))) no.insertAdjacentHTML('beforeend', (sup ? ' ' + UI.tag('Bổ sung cho ' + esc(sup), 'orange') : '') + (/Gộp thêm/.test(r.Note || '') ? ' ' + UI.tag('Gộp', 'blue') : ''));
+      // PUR-MERGE-1 (D-152 a): nhãn Đơn bổ sung / Gộp – DMTC-4.5 vẽ thẳng trong cột Số PO (APP.register('scm-po')).
       rowBtn(td, '', 'In', () => poAct.print(r));
       if (['Draft', 'Approved', 'Sent'].includes(r.Status)) rowBtn(td, 'danger', 'Hủy', () => poAct.cancel(r));
       if (['PartiallyReceived', 'Received'].includes(r.Status)) rowBtn(td, '', 'Đóng', () => poAct.close(r));
@@ -249,7 +247,30 @@
   }
   // ---------- Đơn mua: nhận hàng ----------
   APP.register('scm-po', (el, f) => {
-    ingList(el, f, { cols: [{ k: 'PurchaseOrderNumber', label: 'Số PO' }, { k: 'SupplierId', label: 'Nhà cung cấp' }, { k: 'PurchaseRequestId', label: 'Đề nghị mua' }, { k: 'OrderDate', label: 'Ngày đặt' }, { k: 'ExpectedDeliveryDate', label: 'Giao dự kiến' }, { k: 'TotalAmount', label: 'Giá trị', num: true }, { k: 'Status', label: 'Trạng thái' }] });
+    if (!Store.isLive) ingList(el, f, { cols: [{ k: 'PurchaseOrderNumber', label: 'Số PO' }, { k: 'SupplierId', label: 'Nhà cung cấp' }, { k: 'PurchaseRequestId', label: 'Đề nghị mua' }, { k: 'OrderDate', label: 'Ngày đặt' }, { k: 'ExpectedDeliveryDate', label: 'Giao dự kiến' }, { k: 'TotalAmount', label: 'Giá trị', num: true }, { k: 'Status', label: 'Trạng thái' }] });
+    // DMTC-4.5 (D-174 h): khuôn danh sách gọn – thẻ / chip trạng thái → tab; giữ khung lọc theo nguyên liệu (MENU-4.7) và mọi nút dòng (poLive).
+    else {
+      const today = Store.ctx.date, tmr = U.addDays(today, 1);
+      const due = r => (r.ExpectedDeliveryDate ? U.day(r.ExpectedDeliveryDate) : null), open = r => PO_OPEN.includes(r.Status);
+      const late = r => open(r) && due(r) && due(r) < today, lateDays = r => Math.round((new Date(today) - new Date(due(r))) / 864e5);
+      const stVi = v => UI.statusVi('PurchaseOrder', 'Status', v) || v, supName = id => (id ? Store.label('Supplier', id) : '');
+      const kindOf = r => { const k = []; if (APP.poSupplementOf(r.Note)) k.push('sup'); if (/Gộp thêm/.test(r.Note || '')) k.push('merge'); return k.length ? k : ['normal']; };
+      const filters = [{ k: 'st', label: 'Trạng thái', get: r => r.Status, fmt: stVi },
+        { k: 'sup', label: 'Nhà cung cấp', get: r => r.SupplierId, fmt: v => supName(v) || 'Chưa có nhà cung cấp' },
+        { k: 'day', label: 'Ngày giao', get: r => (!due(r) ? 'none' : due(r) < today ? 'past' : due(r) === today ? 'today' : due(r) === tmr ? 'tmr' : 'later'), order: ['past', 'today', 'tmr', 'later', 'none'], fmt: v => ({ past: 'Trước hôm nay', today: 'Hôm nay', tmr: 'Ngày mai', later: 'Từ ngày kia', none: 'Chưa hẹn ngày' })[v] }];
+      if (Store.rows('PurchaseOrder').some(r => kindOf(r)[0] !== 'normal')) filters.push({ k: 'kind', label: 'Loại đơn', get: kindOf, order: ['normal', 'sup', 'merge'], fmt: v => ({ normal: 'Đơn thường', sup: 'Đơn bổ sung', merge: 'Đơn gộp' })[v] });
+      ingList(el, f, { noTransit: true, addLabel: 'Tạo đơn mua', sort: 'ExpectedDeliveryDate', dir: -1,
+        list2: { item: 'đơn mua', unit: 'đơn', placeholder: 'Tìm số PO, nhà cung cấp…', filters, searchText: r => [r.PurchaseOrderNumber, supName(r.SupplierId)].join(' '),
+          tabs: [{ k: 'all', label: 'Tất cả', pred: () => true }, { k: 'pend', label: stVi('PendingApproval'), pred: r => r.Status === 'PendingApproval' },
+            { k: 'open', label: 'Chờ nhận hàng', pred: open }, { k: 'late', label: 'Quá hẹn giao', warn: true, pred: late }] },
+        cols: [{ k: 'PurchaseOrderNumber', label: 'Số PO', render: r => { const sp = APP.poSupplementOf(r.Note); return `<span class="dl-code">${esc(r.PurchaseOrderNumber || '')}</span>${sp ? ' ' + UI.tag('Bổ sung cho ' + esc(sp), 'orange') : ''}${/Gộp thêm/.test(r.Note || '') ? ' ' + UI.tag('Gộp', 'blue') : ''}`; } },
+          { k: 'SupplierId', label: 'Nhà cung cấp', text: r => supName(r.SupplierId), sortv: r => supName(r.SupplierId) || 'zz', render: r => `<span class="dl-nm">${esc(supName(r.SupplierId))}</span>` },
+          { k: 'OrderDate', label: 'Ngày đặt', text: r => (r.OrderDate ? U.date(r.OrderDate) : ''), sortv: r => r.OrderDate || '', render: r => (r.OrderDate ? U.date(r.OrderDate) : '') },
+          { k: 'ExpectedDeliveryDate', label: 'Giao dự kiến', text: r => (due(r) ? U.date(due(r)) : ''), sortv: r => due(r) || '', render: r => (due(r) ? U.date(due(r)) + (late(r) ? `<div>${UI.tag('trễ ' + U.num(lateDays(r)) + ' ngày', 'red')}</div>` : '') : '<span class="muted">–</span>') },
+          { k: 'TotalAmount', label: 'Giá trị', num: true, text: () => '', sortv: r => +r.TotalAmount || 0, render: r => U.money(r.TotalAmount || 0) },
+          { k: 'Status', label: 'Trạng thái', text: r => stVi(r.Status), render: r => UI.badge(r.Status, 'PurchaseOrder', 'Status') },
+          { k: 'PurchaseRequestId', label: 'Đề nghị mua', minor: true, text: r => (r.PurchaseRequestId ? Store.label('PurchaseRequest', r.PurchaseRequestId) : ''), sortv: r => (r.PurchaseRequestId ? Store.label('PurchaseRequest', r.PurchaseRequestId) : 'zz'), render: r => (r.PurchaseRequestId ? esc(Store.label('PurchaseRequest', r.PurchaseRequestId)) : '<span class="muted">–</span>') }] });
+    }
     if (Store.isLive) return poLive(el);
     APP.rowExtra(el, tr => { const r = Store.get('PurchaseOrder', tr.dataset.row); const td = tr.querySelector('.actions');
       if (['Sent', 'Approved'].includes(r.Status)) { td.insertAdjacentHTML('afterbegin', `<button class="btn xs primary" data-gr>Nhận hàng</button> `); td.querySelector('[data-gr]').onclick = () => receive(r); } });
