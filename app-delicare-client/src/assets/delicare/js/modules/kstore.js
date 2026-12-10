@@ -115,7 +115,7 @@
     el.innerHTML = APP.header(f, '', { noNote: true }) + '<div id="ksBody"><div class="muted small">Đang tải…</div></div>';
     Store.query('KitchenStore/GetToday', st.wh ? { warehouseId: st.wh } : {}).then(x => {
       if (!el.isConnected) return;
-      const body = el.querySelector('#ksBody');
+      const body = el.querySelector('#ksBody'); if (!body) return;   // đã rời màn trước khi tải xong (el dùng chung #content) – DMTC-4.13
       if (!x.ok || !x.data) { body.innerHTML = `<div class="card panel muted">${esc(x.message || 'Không tải được việc kho bảo quản hôm nay')}</div>`; return; }
       const m = x.data, stages = m.listStage || [], hold = m.listHolding || [];
       if (!m.warehouseId) { body.innerHTML = '<div class="card panel muted">Chưa có kho bảo quản nào trong phạm vi của anh/chị.</div>'; return; }

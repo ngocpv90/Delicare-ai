@@ -141,7 +141,7 @@
       + '<div id="ppBody"><div class="muted small">Đang tải…</div></div>';
     Store.query('PrepOrder/GetBoard', {}).then(x => {
       if (!el.isConnected) return;
-      const body = el.querySelector('#ppBody');
+      const body = el.querySelector('#ppBody'); if (!body) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
       if (!x.ok || !x.data) { body.innerHTML = `<div class="card panel muted">${esc(x.message || 'Không tải được phiếu sơ chế')}</div>`; return; }
       const b = x.data;
       if (!b.enabled) { body.innerHTML = '<div class="card panel"><b>Chưa bật sơ chế trên bản cài này.</b><div class="small muted mt">Phiếu sơ chế dùng khi bếp cân hàng sau sơ chế để tính hao hụt theo nhà cung cấp. Liên hệ quản trị viên để bật.</div></div>'; return; }

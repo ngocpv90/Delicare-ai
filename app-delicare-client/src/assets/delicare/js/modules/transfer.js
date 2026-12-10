@@ -140,7 +140,7 @@
     APP._dpNav = nv ? { el, page: ID, prev: nv.prev, next: nv.next } : null;
     Store.query('StockTransfer/GetDetail', { id: st.id }).then(x => {
       if (!el.isConnected) return;
-      const body = el.querySelector('#tfBody');
+      const body = el.querySelector('#tfBody'); if (!body) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
       if (!x.ok || !x.data) { body.innerHTML = `<div class="card panel muted">${esc(x.message || 'Không tải được phiếu chuyển')}</div>`; return; }
       const d = x.data, lines = d.listLine || [], draft = d.status === 'Draft', transit = d.status === 'InTransit', done = d.status === 'Received';
       let html = `<div class="card panel mb"><div class="spread mb" style="flex-wrap:wrap;gap:8px"><div><b style="font-size:18px">${esc(d.transferNumber || '')}</b> ${UI.badge(d.status, 'StockTransfer', 'Status')}${kindTag(d)}`
@@ -208,7 +208,7 @@
     st.tbl = null;
     const load = () => Store.query('StockTransfer/GetList', { page: 1, pageSize: 500 }).then(x => {
       if (!el.isConnected) return;
-      const box = el.querySelector('#tfList');
+      const box = el.querySelector('#tfList'); if (!box) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
       if (!x.ok) { box.innerHTML = `<div class="muted">${esc(x.message || 'Không tải được danh sách phiếu')}</div>`; return; }
       st.rows = (x.list || []).map(r => Object.assign({ Id: r.id }, r));
       if (st.tbl) { st.tbl.render(); return; }

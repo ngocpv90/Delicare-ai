@@ -19,16 +19,24 @@ INSERT INTO @B VALUES
 
 INSERT INTO [dbo].[IntegrationChannel] (Id, ChannelCode, ChannelName, ProviderCode, EnvironmentCode, ChannelStatus, ConfigJson, SecretReference, Note, CreatedDate, CreatedBy, IsDeleted)
 SELECT NEWID(), b.ChannelCode, b.ChannelName, N'TELEGRAM', N'Development', b.Status, N'{}',
-       N'Telegram__Bots__' + b.BotCode + N'__Token', N'BOT-1.1 seed (D-62)', @Now, @SeedBy, 0
+       N'Telegram__Bots__' + b.BotCode + N'__Token', N'Kênh Telegram nội bộ – tạo sẵn khi cài đặt', @Now, @SeedBy, 0
 FROM @B b
 WHERE NOT EXISTS (SELECT 1 FROM [dbo].[IntegrationChannel] c WHERE c.ChannelCode = b.ChannelCode AND c.IsDeleted = 0);
 
 INSERT INTO [dbo].[BotConfiguration] (Id, IntegrationChannelId, BotCode, BotName, TargetAudience, WebhookPath, BotStatus, SecretReference, Note, CreatedDate, CreatedBy, IsDeleted)
 SELECT NEWID(), c.Id, b.BotCode, b.BotName, b.Audience, N'/tg/' + b.BotCode, b.Status,
-       N'Telegram__Bots__' + b.BotCode + N'__Token', N'BOT-1.1 seed (D-62) – webhook secret: Telegram__Bots__' + b.BotCode + N'__WebhookSecret', @Now, @SeedBy, 0
+       N'Telegram__Bots__' + b.BotCode + N'__Token', N'Khóa webhook ở biến môi trường Telegram__Bots__' + b.BotCode + N'__WebhookSecret', @Now, @SeedBy, 0
 FROM @B b
 JOIN [dbo].[IntegrationChannel] c ON c.ChannelCode = b.ChannelCode AND c.IsDeleted = 0
 WHERE NOT EXISTS (SELECT 1 FROM [dbo].[BotConfiguration] x WHERE x.BotCode = b.BotCode AND x.IsDeleted = 0);
+
+-- DMTC-4.21 / 4.22 (D-88 c): ghi chú cũ "BOT-1.1 seed (D-62)…" hiện ở ngăn chi tiết Kênh / Bot → câu tiếng Việt. Chỉ đổi dòng còn nguyên chữ seed cũ (không ghi đè ghi chú admin đã sửa).
+UPDATE c SET Note = N'Kênh Telegram nội bộ – tạo sẵn khi cài đặt', ModifiedDate = @Now, ModifiedBy = @SeedBy
+FROM [dbo].[IntegrationChannel] c JOIN @B b ON b.ChannelCode = c.ChannelCode
+WHERE c.IsDeleted = 0 AND c.Note = N'BOT-1.1 seed (D-62)';
+UPDATE x SET Note = N'Khóa webhook ở biến môi trường Telegram__Bots__' + b.BotCode + N'__WebhookSecret', ModifiedDate = @Now, ModifiedBy = @SeedBy
+FROM [dbo].[BotConfiguration] x JOIN @B b ON b.BotCode = x.BotCode
+WHERE x.IsDeleted = 0 AND x.Note = N'BOT-1.1 seed (D-62) – webhook secret: Telegram__Bots__' + b.BotCode + N'__WebhookSecret';
 
 -- Quyền vào bot: mục menu cấp 2 trong nhóm "Tích hợp & KPI" (#/group/09). IsActive = 1 vì PermissionService bỏ qua menu tắt; FE không có màn cho 2 mục này (chỉ dùng cho ma trận quyền).
 DECLARE @Parent UNIQUEIDENTIFIER = (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/09' AND IsDeleted = 0);

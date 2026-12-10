@@ -14,20 +14,37 @@ updated: 2026-11-28
 ## 2. Màn hình được dùng
 
 <!-- MENU5:BEGIN – bảng sinh từ ma trận D-79 (tools/AppDelicare.CodeGen --layers security), không sửa tay -->
-Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
+Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 | Menu › Mục | screen-id | OPS-LOG |
 |---|---|---|
 | Việc của tôi › Việc của tôi | `hr-my` | X |
+| Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt |
+| Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt |
+| Điều hành › Giao việc | `ai-tasks` | S |
+| Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X |
 | Kinh doanh › Khách hàng | `crm-customer` | X |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | X |
+| Bán lẻ › Đơn khách lẻ | `sal-retail-order` | Sửa (In) |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X |
 | Chất lượng & ATTP › Nhật ký nhiệt độ | `qc-temperature` | X |
 | Đóng gói & Giao hàng › Chia suất & đóng gói | `log-packing-order` | X |
 | Đóng gói & Giao hàng › Điều phối giao hàng | `log-route` | S |
 | Đóng gói & Giao hàng › Theo dõi giao hàng | `log-execution` | S |
 | Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | S |
-| Danh mục hệ thống › Xe giao hàng (có **tài xế mặc định** – tự lập chuyến gán sẵn, D-128) | `log-vehicle` | Q |
+| Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | S |
+| Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | X |
+| Danh mục hệ thống › Xe giao hàng | `log-vehicle` | Q |
+| Tài liệu & Tri thức › Kho tri thức | `knowledge` | X |
+| Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X |
+| Tài liệu & Tri thức › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | X |
+| Tài liệu & Tri thức › 45 ATTP | `knowledge?folder=45` | X |
+| Tài liệu & Tri thức › 55 Giao vận | `knowledge?folder=55` | S |
+| Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | X |
+| Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X |
+| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | X |
+| Tài liệu & Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | X (IX) |
+| Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X |
 <!-- MENU5:END -->
 
 ## 3. Việc trong ngày

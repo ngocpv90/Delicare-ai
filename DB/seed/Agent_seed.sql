@@ -14,7 +14,7 @@ BEGIN TRAN;
 
 IF NOT EXISTS (SELECT 1 FROM [dbo].[IntegrationChannel] WHERE ChannelCode = N'HERMES' AND IsDeleted = 0)
     INSERT INTO [dbo].[IntegrationChannel] (Id, ChannelCode, ChannelName, ProviderCode, EnvironmentCode, ChannelStatus, ConfigJson, SecretReference, Note, CreatedDate, CreatedBy, IsDeleted)
-    VALUES (NEWID(), N'HERMES', N'Hermes – Trợ lý AI (agent)', N'HERMES', N'Development', N'Active', N'{}', NULL, N'AI-2 seed (D-133) – danh mục agent = BotConfiguration của kênh này', @Now, @SeedBy, 0);
+    VALUES (NEWID(), N'HERMES', N'Hermes – Trợ lý AI (agent)', N'HERMES', N'Development', N'Active', N'{}', NULL, N'Kênh của trợ lý AI – danh sách agent là các bot thuộc kênh này', @Now, @SeedBy, 0);
 DECLARE @Ch UNIQUEIDENTIFIER = (SELECT TOP (1) Id FROM [dbo].[IntegrationChannel] WHERE ChannelCode = N'HERMES' AND IsDeleted = 0);
 
 DECLARE @A TABLE (Code NVARCHAR(50), Name NVARCHAR(255), Audience NVARCHAR(100), Status NVARCHAR(30), UserId UNIQUEIDENTIFIER);
@@ -49,9 +49,15 @@ FROM @A a JOIN [dbo].[UserGroup] g ON ISNULL(NULLIF(g.Code, N''), g.Name) = N'AG
 WHERE NOT EXISTS (SELECT 1 FROM [dbo].[UserClaim] c WHERE c.UserId = a.UserId AND c.UserGroupId = g.Id AND c.IsDeleted = 0);
 
 INSERT INTO [dbo].[BotConfiguration] (Id, IntegrationChannelId, BotCode, BotName, TargetAudience, WebhookPath, BotStatus, SecretReference, Note, CreatedDate, CreatedBy, IsDeleted)
-SELECT NEWID(), @Ch, a.Code, a.Name, a.Audience, NULL, a.Status, N'AGENT_KEY_' + a.Code, N'AI-2 seed (D-133) – tài khoản agent.' + LOWER(a.Code), @Now, @SeedBy, 0
+SELECT NEWID(), @Ch, a.Code, a.Name, a.Audience, NULL, a.Status, N'AGENT_KEY_' + a.Code, N'Tài khoản agent.' + LOWER(a.Code), @Now, @SeedBy, 0
 FROM @A a
 WHERE NOT EXISTS (SELECT 1 FROM [dbo].[BotConfiguration] b WHERE b.IntegrationChannelId = @Ch AND b.BotCode = a.Code AND b.IsDeleted = 0);
+-- DMTC-4.21 / 4.22 (D-88 c): ghi chú seed cũ "AI-2 seed (D-133)…" → câu tiếng Việt; chỉ dòng còn nguyên chữ cũ.
+UPDATE [dbo].[IntegrationChannel] SET Note = N'Kênh của trợ lý AI – danh sách agent là các bot thuộc kênh này', ModifiedDate = @Now, ModifiedBy = @SeedBy
+WHERE Id = @Ch AND Note = N'AI-2 seed (D-133) – danh mục agent = BotConfiguration của kênh này';
+UPDATE b SET Note = N'Tài khoản agent.' + LOWER(a.Code), ModifiedDate = @Now, ModifiedBy = @SeedBy
+FROM [dbo].[BotConfiguration] b JOIN @A a ON a.Code = b.BotCode
+WHERE b.IntegrationChannelId = @Ch AND b.IsDeleted = 0 AND b.Note = N'AI-2 seed (D-133) – tài khoản agent.' + LOWER(a.Code);
 
 INSERT INTO [dbo].[UserExternalIdentity] (Id, UserId, IntegrationChannelId, ExternalUserId, ExternalUsername, DisplayName, LinkedAt, IdentityStatus, CreatedDate, CreatedBy, IsDeleted)
 SELECT NEWID(), a.UserId, @Ch, a.Code, N'agent.' + LOWER(a.Code), a.Name, @Now, N'Active', @Now, @SeedBy, 0
@@ -160,6 +166,8 @@ INSERT INTO @R VALUES
     (N'AGENT_VIVI', N'#/scm-inv-policy'),
     (N'AGENT_VIVI', N'#/scm-inv-txn'),
     (N'AGENT_VIVI', N'#/scm-issue'),
+    (N'AGENT_VIVI', N'#/scm-kstore'),
+    (N'AGENT_VIVI', N'#/scm-label'),
     (N'AGENT_VIVI', N'#/scm-location'),
     (N'AGENT_VIVI', N'#/scm-lot'),
     (N'AGENT_VIVI', N'#/scm-po'),
@@ -171,6 +179,8 @@ INSERT INTO @R VALUES
     (N'AGENT_VIVI', N'#/scm-supplier'),
     (N'AGENT_VIVI', N'#/scm-supplier-material'),
     (N'AGENT_VIVI', N'#/scm-supplier-return'),
+    (N'AGENT_VIVI', N'#/scm-today'),
+    (N'AGENT_VIVI', N'#/scm-transfer'),
     (N'AGENT_VIVI', N'#/scm-uom'),
     (N'AGENT_VIVI', N'#/scm-uom-conversion'),
     (N'AGENT_VIVI', N'#/scm-warehouse'),
@@ -318,6 +328,7 @@ INSERT INTO @R VALUES
     (N'AGENT_WH', N'#/scm-inv-policy'),
     (N'AGENT_WH', N'#/scm-inv-txn'),
     (N'AGENT_WH', N'#/scm-issue'),
+    (N'AGENT_WH', N'#/scm-label'),
     (N'AGENT_WH', N'#/scm-location'),
     (N'AGENT_WH', N'#/scm-lot'),
     (N'AGENT_WH', N'#/scm-po'),
@@ -326,6 +337,8 @@ INSERT INTO @R VALUES
     (N'AGENT_WH', N'#/scm-stockcount'),
     (N'AGENT_WH', N'#/scm-supplier'),
     (N'AGENT_WH', N'#/scm-supplier-return'),
+    (N'AGENT_WH', N'#/scm-today'),
+    (N'AGENT_WH', N'#/scm-transfer'),
     (N'AGENT_WH', N'#/scm-warehouse'),
     (N'AGENT_WH', N'#/scm-zone'),
     (N'AGENT_WH', N'#/user-guide'),
@@ -368,6 +381,7 @@ INSERT INTO @R VALUES
     (N'AGENT_KITCHEN', N'#/sal-retail-order'),
     (N'AGENT_KITCHEN', N'#/scm-inv-balance'),
     (N'AGENT_KITCHEN', N'#/scm-issue'),
+    (N'AGENT_KITCHEN', N'#/scm-kstore'),
     (N'AGENT_KITCHEN', N'#/scm-prep'),
     (N'AGENT_KITCHEN', N'#/user-guide'),
     (N'AGENT_QA', N'#/ai-tasks'),
@@ -451,7 +465,8 @@ INSERT INTO @R VALUES
     (N'AGENT_PKG', N'#/knowledge'),
     (N'AGENT_PKG', N'#/knowledge?folder=15'),
     (N'AGENT_PKG', N'#/knowledge?folder=30'),
-    (N'AGENT_PKG', N'#/knowledge?folder=45'),
+    (N'AGENT_PKG', N'#/knowledge?folder=45');
+INSERT INTO @R VALUES
     (N'AGENT_PKG', N'#/knowledge?folder=50'),
     (N'AGENT_PKG', N'#/knowledge?folder=70'),
     (N'AGENT_PKG', N'#/knowledge?folder=80'),
@@ -459,8 +474,7 @@ INSERT INTO @R VALUES
     (N'AGENT_PKG', N'#/knowledge?folder=99'),
     (N'AGENT_PKG', N'#/log-packaging-norm'),
     (N'AGENT_PKG', N'#/log-packaging-type'),
-    (N'AGENT_PKG', N'#/log-packing-order');
-INSERT INTO @R VALUES
+    (N'AGENT_PKG', N'#/log-packing-order'),
     (N'AGENT_PKG', N'#/log-packing-result'),
     (N'AGENT_PKG', N'#/log-return-inspection'),
     (N'AGENT_PKG', N'#/menu-dish'),
@@ -481,6 +495,7 @@ INSERT INTO @R VALUES
     (N'AGENT_PKG', N'#/sal-retail-order'),
     (N'AGENT_PKG', N'#/scm-inv-balance'),
     (N'AGENT_PKG', N'#/scm-issue'),
+    (N'AGENT_PKG', N'#/scm-kstore'),
     (N'AGENT_PKG', N'#/scm-prep'),
     (N'AGENT_PKG', N'#/user-guide'),
     (N'AGENT_PKG', N'#/log-packaging-ledger'),
@@ -548,6 +563,7 @@ INSERT INTO @R VALUES
     (N'AGENT_ACC', N'#/scm-supplier'),
     (N'AGENT_ACC', N'#/scm-supplier-material'),
     (N'AGENT_ACC', N'#/scm-supplier-return'),
+    (N'AGENT_ACC', N'#/scm-transfer'),
     (N'AGENT_ACC', N'#/user-guide'),
     (N'AGENT_CSKH', N'#/crm-customer'),
     (N'AGENT_CSKH', N'#/crm-location'),

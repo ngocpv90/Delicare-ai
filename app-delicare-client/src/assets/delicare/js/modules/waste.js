@@ -34,7 +34,7 @@
     if (st.tab === 'loss') return lossTab(el.querySelector('#wsBody'), rerender);
     Store.query('WasteReport/GetDashboard', q).then(x => {
       if (!el.isConnected) return;
-      const body = el.querySelector('#wsBody');
+      const body = el.querySelector('#wsBody'); if (!body) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
       if (!x.ok || !x.data) { body.innerHTML = `<div class="card panel muted">${esc(x.message || 'Không tải được số liệu hao hụt')}</div>`; return; }
       const d = x.data, month = new Date(d.month);
       st.month = ym(d.month);

@@ -27,7 +27,7 @@
     el.innerHTML = APP.header(f, '', { noNote: true }) + '<div id="lqBody"><div class="muted small">Đang tải…</div></div>';
     Store.query('MaterialLot/GetLabelQueue', { tab: st.tab, source: st.source === 'all' ? '' : st.source, keyword: st.q }).then(x => {
       if (!el.isConnected) return;
-      const body = el.querySelector('#lqBody');
+      const body = el.querySelector('#lqBody'); if (!body) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
       if (!x.ok || !x.data) { body.innerHTML = `<div class="card panel muted">${esc(x.message || 'Không tải được danh sách chờ in tem')}</div>`; return; }
       const m = x.data, groups = m.listGroup || [], max = m.maxLabels || 500;
       const items = {}; groups.forEach(g => (g.listItem || []).forEach(i => { items[i.materialLotId] = i; }));

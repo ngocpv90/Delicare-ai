@@ -110,7 +110,7 @@
     const group = st.tab === 'dish' ? 'dish' : st.tab === 'trend' ? 'day' : 'customer';
     load(group).then(x => {
       if (!el.isConnected) return;
-      const body = el.querySelector('#cmBody'), hd = el.querySelector('#cmHead');
+      const body = el.querySelector('#cmBody'), hd = el.querySelector('#cmHead'); if (!body || !hd) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
       if (!x.ok || !x.data) { hd.innerHTML = ''; body.innerHTML = `<div class="muted small">${esc((x.res && x.res.responseMessage) || 'Không tải được báo cáo')}</div>`; return; }
       const m = x.data; hd.innerHTML = head(m);
       (st.tab === 'dish' ? dishTab : st.tab === 'trend' ? trendTab : customerTab)(body, m);

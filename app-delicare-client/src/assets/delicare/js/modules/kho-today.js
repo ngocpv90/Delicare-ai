@@ -155,7 +155,7 @@
     el.innerHTML = APP.header(f, '', { noNote: true }) + '<div id="ktBody"><div class="muted small">Đang tải…</div></div>';
     Store.query('WarehouseToday/GetToday', st.wh ? { warehouseId: st.wh } : {}).then(x => {
       if (!el.isConnected) return;
-      const body = el.querySelector('#ktBody');
+      const body = el.querySelector('#ktBody'); if (!body) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
       if (!x.ok || !x.data) { body.innerHTML = `<div class="card panel muted">${esc(x.message || 'Không tải được việc kho hôm nay')}</div>`; return; }
       const m = x.data, stages = m.listStage || [];
       if (!st.stage || !stages.some(s => s.code === st.stage)) {

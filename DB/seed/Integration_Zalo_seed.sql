@@ -9,9 +9,14 @@ DECLARE @Now DATETIME2 = SYSDATETIME();
 BEGIN TRAN;
 IF NOT EXISTS (SELECT 1 FROM [dbo].[IntegrationChannel] WHERE ChannelCode = N'ZALO_OA' AND IsDeleted = 0)
     INSERT INTO [dbo].[IntegrationChannel] (Id, ChannelCode, ChannelName, ProviderCode, EnvironmentCode, ChannelStatus, ConfigJson, SecretReference, Note, CreatedDate, CreatedBy, IsDeleted)
-    VALUES (NEWID(), N'ZALO_OA', N'Zalo OA – Delicare (khách hàng)', N'ZALO', N'Development', N'Inactive', N'{}', N'Zalo__AppSecret', N'AI-19 seed (D-06) – token làm mới lưu mã hóa ở ConfigJson', @Now, @SeedBy, 0);
+    VALUES (NEWID(), N'ZALO_OA', N'Zalo OA – Delicare (khách hàng)', N'ZALO', N'Development', N'Inactive', N'{}', N'Zalo__AppSecret', N'Mã làm mới của Zalo được lưu mã hóa trong cấu hình kênh', @Now, @SeedBy, 0);
 INSERT INTO [dbo].[BotConfiguration] (Id, IntegrationChannelId, BotCode, BotName, TargetAudience, WebhookPath, BotStatus, SecretReference, Note, CreatedDate, CreatedBy, IsDeleted)
-SELECT NEWID(), c.Id, N'ZALO_KH', N'Delicare – Zalo khách hàng', N'CUSTOMER', N'/zalo/ZALO_KH', N'Inactive', N'Zalo__OaSecretKey', N'AI-19 seed (D-06) – bot khách: xem đơn / thực đơn, xác nhận suất, báo thiếu, phản ánh, đổi món', @Now, @SeedBy, 0
+SELECT NEWID(), c.Id, N'ZALO_KH', N'Delicare – Zalo khách hàng', N'CUSTOMER', N'/zalo/ZALO_KH', N'Inactive', N'Zalo__OaSecretKey', N'Bot khách: xem đơn / thực đơn, xác nhận suất, báo thiếu, phản ánh, đổi món', @Now, @SeedBy, 0
 FROM [dbo].[IntegrationChannel] c
 WHERE c.ChannelCode = N'ZALO_OA' AND c.IsDeleted = 0 AND NOT EXISTS (SELECT 1 FROM [dbo].[BotConfiguration] x WHERE x.BotCode = N'ZALO_KH' AND x.IsDeleted = 0);
+-- DMTC-4.21 / 4.22 (D-88 c): ghi chú seed cũ → câu tiếng Việt; chỉ dòng còn nguyên chữ cũ.
+UPDATE [dbo].[IntegrationChannel] SET Note = N'Mã làm mới của Zalo được lưu mã hóa trong cấu hình kênh', ModifiedDate = @Now, ModifiedBy = @SeedBy
+WHERE ChannelCode = N'ZALO_OA' AND IsDeleted = 0 AND Note = N'AI-19 seed (D-06) – token làm mới lưu mã hóa ở ConfigJson';
+UPDATE [dbo].[BotConfiguration] SET Note = N'Bot khách: xem đơn / thực đơn, xác nhận suất, báo thiếu, phản ánh, đổi món', ModifiedDate = @Now, ModifiedBy = @SeedBy
+WHERE BotCode = N'ZALO_KH' AND IsDeleted = 0 AND Note = N'AI-19 seed (D-06) – bot khách: xem đơn / thực đơn, xác nhận suất, báo thiếu, phản ánh, đổi món';
 COMMIT;
