@@ -40,7 +40,8 @@ namespace AppDelicare.Services.Implement
             // UI-6.4 (D-83): file phụ lục đã ký gắn theo dòng điều chỉnh giá – quyền theo màn Hợp đồng.
             R<PricePolicy>("Phụ lục điều chỉnh giá", "crm-contract", "Status", "EffectiveFrom", "Code,Name,MealType",
                 "Code:Số phụ lục,MealType:Loại suất,UnitPrice:Đơn giá mới,EffectiveFrom:Áp dụng từ,EffectiveTo:Đến ngày,Status,Name:Lý do", attachable: true),
-            R<Forecast>("Dự báo suất ăn", "crm-forecast", "Status", "ForecastDate", "MealType,Note",
+            R<Forecast>("Dự báo suất ăn", "crm-order-week", // DBX-1.2 (D-175 a): bỏ màn crm-forecast – quyền theo Đăng ký suất tuần
+                "Status", "ForecastDate", "MealType,Note",
                 "ForecastDate:Ngày,CustomerId,ShiftId,MealType:Bữa,ForecastQuantity:Số suất dự báo,VersionNo,Status,Note"),
             // RETAIL-1 §8: ảnh sản phẩm bán lẻ (nhóm photo) – quyền theo màn Sản phẩm bán lẻ.
             R<RetailProduct>("Sản phẩm bán lẻ", "sal-retail-product", "Status", null, "Code,Name",

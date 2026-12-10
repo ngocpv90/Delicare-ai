@@ -3,6 +3,7 @@ using AppDelicare.Model.Entity;
 using AppDelicare.Model.Helper;
 using AppDelicare.Services.Interface;
 using AppDelicare.Tests.Integration;
+using AppDelicare.WebApi.Controllers;
 using AppDelicare.WebApi.Security;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -72,6 +73,10 @@ namespace AppDelicare.Tests.Admin
         public void Child_tables_map_to_existing_parent_screens()
         {
             var screens = ScreenMap.ByClass.Values.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            // DBX-1.2 (D-175 a): màn cha có thể là màn nghiệp vụ không gắn bảng (vd Forecast → crm-order-week) – được nếu API đã gắn [Permission] cho màn đó.
+            screens.UnionWith(typeof(BaseController).Assembly.GetTypes().Where(t => typeof(BaseController).IsAssignableFrom(t))
+                .SelectMany(t => t.GetMethods().SelectMany(m => m.GetCustomAttributes(typeof(PermissionAttribute), true)).Concat(t.GetCustomAttributes(typeof(PermissionAttribute), true)))
+                .Cast<PermissionAttribute>().Select(x => x.ScreenId));
             foreach (var (cls, parent) in ScreenMap.ParentByClass)
             {
                 ScreenMap.ByClass.Should().ContainKey(cls);

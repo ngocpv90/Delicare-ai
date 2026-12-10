@@ -11,7 +11,7 @@ updated: 2026-11-28
 |---|---|---|
 | Đơn hàng | Nháp → Đã gửi → Đã xác nhận → Đã chốt → Đang sản xuất → Đã giao → Đã đối soát; Hủy | `crm-order` |
 | Hợp đồng | Nháp → Chờ duyệt → Hiệu lực → Hết hạn / Chấm dứt | `crm-contract` |
-| Dự báo | Nháp → Đã công bố; Bị thay thế | `crm-forecast` |
+| Dự báo | Nháp → Đã công bố; Bị thay thế | `crm-order-week` |
 | Thực đơn | Nháp → Đã duyệt → Đã công bố → Hết hiệu lực | `menu-menu` |
 | Yêu cầu đổi thực đơn | Chờ duyệt → Đã duyệt / Từ chối; Đã hủy | `menu-change-request` |
 | Đối soát | Mở → Khớp / Chênh lệch → Đóng | `crm-reconciliation` |

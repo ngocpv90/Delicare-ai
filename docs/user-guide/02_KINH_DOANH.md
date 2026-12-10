@@ -1,5 +1,5 @@
 ---
-screens: [hr-my, dash-exec, kpi-daily, cost-meal, ai-tasks, crm-customer, crm-contract, crm-order-week, crm-order, crm-forecast, crm-reconciliation, log-complaint, crm-billing, sal-retail-order, sal-retail-product, menu-menu, menu-dish, log-route, log-execution, log-packaging-ledger, log-packaging-type, knowledge, knowledge?folder=20, knowledge?folder=30, knowledge?folder=55, knowledge?folder=70, knowledge?folder=80, knowledge?folder=99, knowledge?folder=15, knowledge?folder=20-hd, knowledge?folder=80-hdsd, crm-contact, crm-location]
+screens: [hr-my, dash-exec, kpi-daily, cost-meal, ai-tasks, crm-customer, crm-contract, crm-order-week, crm-order, crm-reconciliation, log-complaint, crm-billing, sal-retail-order, sal-retail-product, menu-menu, menu-dish, log-route, log-execution, log-packaging-ledger, log-packaging-type, knowledge, knowledge?folder=20, knowledge?folder=30, knowledge?folder=55, knowledge?folder=70, knowledge?folder=80, knowledge?folder=99, knowledge?folder=15, knowledge?folder=20-hd, knowledge?folder=80-hdsd, crm-contact, crm-location]
 roles: [SAL-SALES, SAL-CON, SAL-HEAD, SAL-CS]
 updated: 2026-11-28
 ---
@@ -32,7 +32,6 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kinh doanh › Hợp đồng | `crm-contract` | S | Q (IX) | Q (IX) | — |
 | Kinh doanh › Đăng ký suất tuần | `crm-order-week` | S (Xuất) | Q (IX) | Q (IX) | — |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | S | Q (IX) | Q (IX) | X |
-| Kinh doanh › Độ chính xác dự báo | `crm-forecast` | — | — | X | — |
 | Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | X | X | X | X |
 | Kinh doanh › Phản ánh khách hàng | `log-complaint` | X + Thêm | X | S | S |
 | Kế toán › Bảng kê thanh toán | `crm-billing` | X (IX) | X (IX) | Q (IX) | — |
@@ -64,7 +63,7 @@ Mặc định nhóm KD **không có quyền duyệt** (lệch suất, sửa đơ
 | Giờ | Việc | Màn |
 |---|---|---|
 | Đầu kỳ | Tạo / gia hạn hợp đồng, gửi duyệt | `crm-contract` |
-| Thứ Năm – trước 16:00 thứ Sáu | Xem gợi ý dự báo tuần sau, sửa ô cần, Công bố (quá 16:00 thứ Sáu hệ thống tự công bố) | `crm-forecast` |
+| Thứ Năm – trước 16:00 thứ Sáu | Xem gợi ý dự báo tuần sau, sửa ô cần, Công bố (quá 16:00 thứ Sáu hệ thống tự công bố) | `crm-order-week` |
 | 07:00 | **Thẻ ngày** (bot, ghim): việc của tôi hôm nay + việc chờ tôi duyệt – ai có việc đều nhận | bot |
 | Hằng ngày, trước 20:00 | Nhập số ngày mai → khách xác nhận → báo suất (làm ở **Việc của tôi**) | `hr-my`, `crm-order` |
 | **18:00** | **Thẻ việc Kinh doanh** (bot + chuông 🔔): còn bao nhiêu việc trước 20:00 – điểm giao chưa có số, đơn chưa xác nhận, khách chưa báo suất, khách / agent gửi đề xuất chờ duyệt – xử lý nốt | bot, chuông |
@@ -149,12 +148,14 @@ Mở **Việc của tôi** là thấy việc cần làm, làm xong ngay trên th
 
 **Quét hợp đồng hết hạn:** nút đầu trang → hệ thống liệt kê hợp đồng Hiệu lực đã quá ngày hết hiệu lực → **Chuyển sang Hết hạn** (không hoàn tác). Job 00:30 cũng tự làm việc này.
 
-### 4.4 Độ chính xác dự báo – `crm-forecast` (chỉ xem – DKT-1.5, D-169 j)
+### 4.4 Số gợi ý và độ lệch gợi ý (DBX-1, D-175)
 Số gợi ý hằng tuần **không còn nhập / công bố tay**: mỗi đêm 22:00 hệ thống tự tạo số gợi ý cho 14 ngày tới = **số đơn cùng thứ của tuần gần nhất** (trong 4 tuần, bỏ đơn đã hủy; tuần nghỉ lễ thì lấy tuần trước đó) và lưu bản **Đã công bố**; ô đã có đơn / đã gửi khách giữ nguyên; khách chưa có đơn nào = **khách mới** – không có gợi ý, KD nhập số ở Đăng ký suất tuần. Nhân viên kinh doanh làm việc với số gợi ý ở **Đăng ký suất tuần** (4.5b).
 
-Màn này chỉ để **Trưởng phòng KD, COO, Kế hoạch** xem số gợi ý lệch bao nhiêu (NV KD không còn mục này trên menu; tab Dự báo trong Hồ sơ khách hàng 360 vẫn xem được):
-- **Tab Độ chính xác:** thẻ **Sai số dự báo** (Σ |gợi ý − thực nhận| / Σ thực nhận, 4 tuần đã qua), **Lệch chung** (dương = gợi ý cao), **Khách sai số > 10%**; bảng theo khách (rê chuột xem từng tuần).
-- **Tab Số gợi ý đã công bố:** các số gợi ý hệ thống đã lưu, mới nhất trước.
+Màn riêng "Độ chính xác dự báo" **đã bỏ** (link cũ tự mở **Đăng ký suất tuần**). Ai có quyền xem **Đăng ký suất tuần** xem độ lệch ở 2 chỗ:
+- **Bảng điều hành – thẻ "Lệch gợi ý 4 tuần":** sai số chung 4 tuần đã qua (Σ |gợi ý − thực nhận| / Σ thực nhận) + số khách vượt ngưỡng 10%. Bấm thẻ → danh sách khách vượt ngưỡng; bấm một khách → Hồ sơ khách hàng 360, tab **Dự báo**. Không tải được số → thẻ hiện "–".
+- **Hồ sơ khách hàng 360 – tab Dự báo, khối "Lệch gợi ý 4 tuần":** dòng 4 tuần + từng tuần: số ngày so, gợi ý, thực nhận, sai số % (đỏ khi vượt ngưỡng), lệch (gợi ý cao / thấp hơn bao nhiêu %).
+
+Chỉ so những ngày **đơn đã chốt** (Đã khóa / Đang sản xuất / Đã giao / Đã đối soát); ngày còn đơn chưa chốt chưa tính – tránh coi là "thực nhận 0".
 
 Số gợi ý được dùng: (1) điền sẵn số gửi khách ở Đăng ký suất tuần; (2) kế hoạch mua cho ngày chưa có đơn (sau đơn đã chốt → đã xác nhận → đơn chờ khách xác nhận).
 

@@ -61,7 +61,6 @@ INSERT INTO @Allow VALUES
     (N'CEO', N'#/crm-price-policy', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/crm-order-week', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/crm-order', 1, 0, 0, 0, 0, 0, 0),
-    (N'CEO', N'#/crm-forecast', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/crm-reconciliation', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/log-complaint', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/crm-location', 1, 0, 0, 0, 0, 0, 0),
@@ -186,7 +185,6 @@ INSERT INTO @Allow VALUES
     (N'CEO-PMO', N'#/crm-price-policy', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/crm-order-week', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/crm-order', 1, 0, 0, 0, 0, 0, 0),
-    (N'CEO-PMO', N'#/crm-forecast', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/crm-reconciliation', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/log-complaint', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/crm-location', 1, 0, 0, 0, 0, 0, 0),
@@ -333,7 +331,6 @@ INSERT INTO @Allow VALUES
     (N'COO', N'#/crm-price-policy', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/crm-order-week', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/crm-order', 1, 0, 0, 0, 0, 0, 0),
-    (N'COO', N'#/crm-forecast', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/crm-reconciliation', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/log-complaint', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/crm-location', 1, 0, 0, 0, 0, 0, 0),
@@ -453,7 +450,6 @@ INSERT INTO @Allow VALUES
     (N'OPS-PLAN', N'#/crm-price-policy', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/crm-order-week', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/crm-order', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-PLAN', N'#/crm-forecast', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/crm-location', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/sal-retail-order', 1, 0, 0, 0, 1, 0, 0),
     (N'OPS-PLAN', N'#/menu-menu', 1, 1, 1, 1, 0, 0, 1),
@@ -533,12 +529,12 @@ INSERT INTO @Allow VALUES
     (N'OPS-WH', N'#/wf-inbox?type=ai-agent-cmd', 1, 0, 1, 0, 0, 0, 0),
     (N'OPS-WH', N'#/wf-inbox?type=kb-sop', 1, 0, 1, 0, 0, 0, 0),
     (N'OPS-WH', N'#/dash-waste', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/ai-tasks', 1, 1, 1, 0, 0, 0, 0);
-INSERT INTO @Allow VALUES
+    (N'OPS-WH', N'#/ai-tasks', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-WH', N'#/ai-ban-tin-kho', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/scm-po', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/scm-supplier', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/scm-ingredient', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-WH', N'#/scm-ingredient', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @Allow VALUES
     (N'OPS-WH', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/scm-label', 1, 0, 0, 0, 1, 0, 0),
     (N'OPS-WH', N'#/scm-gr', 1, 1, 1, 0, 1, 1, 0),
@@ -826,7 +822,6 @@ INSERT INTO @Allow VALUES
     (N'SAL-HEAD', N'#/crm-price-policy', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/crm-order-week', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/crm-order', 1, 1, 1, 1, 1, 1, 1),
-    (N'SAL-HEAD', N'#/crm-forecast', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/crm-reconciliation', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/log-complaint', 1, 1, 1, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/crm-location', 1, 1, 1, 1, 1, 1, 1),
@@ -977,7 +972,6 @@ INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/crm-price-policy', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/crm-order-week', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/crm-order', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/crm-forecast', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/crm-reconciliation', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-complaint', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/crm-location', 1, 0, 0, 0, 0, 0, 0),
@@ -1034,14 +1028,14 @@ INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/log-packing-result', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-delivery-order', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-route', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/log-loading', 1, 0, 0, 0, 0, 0, 0);
-INSERT INTO @Allow VALUES
+    (N'FIN-IT', N'#/log-loading', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-execution', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-gps', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-pod', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-container-return', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-return-inspection', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/log-packaging-ledger', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/log-packaging-ledger', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/log-packaging-type', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-packaging-norm', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/adm-employee', 1, 0, 0, 0, 0, 0, 0),

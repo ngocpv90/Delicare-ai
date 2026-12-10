@@ -258,7 +258,7 @@ public static partial class Seeds
     /// <c>scm-pr</c> cũ (D-52 a) và <c>crm-price-policy</c> (MENU-5.3: không có IApprovalHandler / action Duyệt nào dùng – ghi PROGRESS).
     /// </summary>
     /// <remarks>UI-6.4 (D-83): "#/wf-inbox?type=crm-price-policy" mở lại – nay là quyền duyệt Phụ lục điều chỉnh giá (PriceAdjustmentApprovalHandler).</remarks>
-    public static readonly string[] Menu5HiddenLinks = ["#/crm-contact", "#/wf-inbox?type=scm-pr"];
+    public static readonly string[] Menu5HiddenLinks = ["#/crm-contact", "#/wf-inbox?type=scm-pr", "#/crm-forecast"]; // DBX-1.2 (D-175 a): bỏ màn Độ chính xác dự báo – ẩn + thu quyền mọi vai trò (API Forecast theo màn Đăng ký suất tuần – ScreenMap.ParentByClass)
 
     /// <summary>Mục đang ẩn trên menu = MENU-5 + UI-6.x (<see cref="Ui6HiddenLinks"/> – D-90 / D-83 / D-91). Ma trận quyền vẫn dùng <see cref="Menu5HiddenLinks"/>: ẩn UI-6 KHÔNG thu quyền (giữ dòng + quyền, chỉ IsActive = 0).</summary>
     public static string[] HiddenNow => [.. Menu5HiddenLinks, .. Ui6HiddenLinks];
@@ -324,7 +324,7 @@ public static partial class Seeds
         G("OPS-PLAN", OwnR, L("menu-dish-cat menu-dish menu-menu menu-assignment menu-change-request prod-line prod-workstation"));
         G("OPS-PLAN", ViewR, ["menu-recipe"]); // FIX-E2E-1.7 (D-163 i a): công thức do bếp trưởng lập – kế hoạch xem + dùng
         G("OPS-PLAN", EditR, L("prod-plan prod-order cost-standard scm-ingredient"));
-        G("OPS-PLAN", ViewR, L("crm-customer crm-location crm-price-policy crm-forecast crm-order crm-order-week prod-batch prod-output prod-waste scm-requirement scm-pr scm-inv-balance scm-lot"));
+        G("OPS-PLAN", ViewR, L("crm-customer crm-location crm-price-policy crm-order crm-order-week prod-batch prod-output prod-waste scm-requirement scm-pr scm-inv-balance scm-lot"));
         G("OPS-PLAN", ix, L("cost-actual cost-meal"));
         G("OPS-PLAN", ViewR, [.. L("qc-inspection qc-checklist-result qc-temperature qc-cleaning qc-cleaning-result qc-supplier-issue qc-checklist"), .. Kpi]);
 
@@ -427,7 +427,7 @@ public static partial class Seeds
         }
         // SAL-HEAD = SAL-CON + tạo đơn bù (MENU-5.2: Thêm Phản ánh + Thêm Đơn đặt suất) + xem giá vốn, giá thành chuẩn, chỉ số.
         G("SAL-HEAD", EditR, ["log-complaint"]);
-        G("SAL-HEAD", ViewR, [.. L("cost-meal cost-standard crm-forecast"), .. Kpi]); // DKT-1.5: Độ chính xác dự báo – chỉ xem
+        G("SAL-HEAD", ViewR, [.. L("cost-meal cost-standard"), .. Kpi]); // DBX-1.2 (D-175 a): bỏ Độ chính xác dự báo (DKT-1.5) – số lệch xem ở hồ sơ khách / Bảng điều hành
 
         G("SAL-CS", EditR, L("log-complaint menu-change-request"));
         G("SAL-CS", ViewR, L("crm-customer crm-location crm-order menu-menu menu-dish log-execution log-pod crm-reconciliation"));

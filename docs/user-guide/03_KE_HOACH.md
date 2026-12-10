@@ -1,5 +1,5 @@
 ---
-screens: [hr-my, dash-exec, kpi-daily, cost-meal, crm-customer, crm-order-week, crm-order, crm-forecast, sal-retail-order, menu-menu, menu-recipe, menu-dish, scm-requirement, scm-pr, scm-ingredient, scm-inv-balance, prod-plan, prod-batch, prod-waste, qc-inspection, qc-checklist-result, qc-temperature, qc-cleaning, qc-supplier-issue, qc-checklist, log-packaging-norm, prod-line, knowledge, knowledge?folder=30, knowledge?folder=40, knowledge?folder=50, knowledge?folder=70, knowledge?folder=80, knowledge?folder=99, knowledge?folder=80-hdsd, cost-standard, cost-actual]
+screens: [hr-my, dash-exec, kpi-daily, cost-meal, crm-customer, crm-order-week, crm-order, sal-retail-order, menu-menu, menu-recipe, menu-dish, scm-requirement, scm-pr, scm-ingredient, scm-inv-balance, prod-plan, prod-batch, prod-waste, qc-inspection, qc-checklist-result, qc-temperature, qc-cleaning, qc-supplier-issue, qc-checklist, log-packaging-norm, prod-line, knowledge, knowledge?folder=30, knowledge?folder=40, knowledge?folder=50, knowledge?folder=70, knowledge?folder=80, knowledge?folder=99, knowledge?folder=80-hdsd, cost-standard, cost-actual]
 roles: [OPS-PLAN]
 updated: 2026-11-28
 ---
@@ -29,7 +29,6 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kinh doanh › Khách hàng | `crm-customer` | X |
 | Kinh doanh › Đăng ký suất tuần | `crm-order-week` | X |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | X |
-| Kinh doanh › Độ chính xác dự báo | `crm-forecast` | X |
 | Bán lẻ › Đơn khách lẻ | `sal-retail-order` | X (In) |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | Q |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X |
