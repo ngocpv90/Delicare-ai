@@ -38,6 +38,8 @@ namespace AppDelicare.Services.Implement
             [DocumentKind.Menu] = new("NU", 3, false, [new(typeof(Menu), ["Code"])]),
             [DocumentKind.MenuChange] = new("DM", 4, false, [new(typeof(MenuChangeRequest), ["RequestNo"])]),
             [DocumentKind.PurchaseRequest] = new("MH", 4, false, [new(typeof(PurchaseRequest), ["RequestNumber", "RequestNo"])]),
+            // PM-1 (D-180 c): phiếu mua cùng bảng PurchaseRequest – tiền tố riêng, dãy riêng (yêu cầu mua / đề nghị cũ giữ MH).
+            [DocumentKind.PurchaseSlip] = new("PM", 4, false, [new(typeof(PurchaseRequest), ["RequestNumber", "RequestNo"])]),
             [DocumentKind.PurchaseOrder] = new("PO", 4, false, [new(typeof(PurchaseOrder), ["PurchaseOrderNumber", "PONo"])]),
             [DocumentKind.GoodsReceipt] = new("PN", 4, false, [new(typeof(GoodsReceipt), ["ReceiptNumber", "ReceiptNo"])]),
             [DocumentKind.MaterialIssue] = new("PX", 4, false, [new(typeof(MaterialIssue), ["IssueNumber", "IssueNo"])]),

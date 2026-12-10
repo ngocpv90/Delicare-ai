@@ -109,11 +109,13 @@ namespace AppDelicare.Tests.Security
                 return Task.CompletedTask;
             });
             // Người lập đề nghị có cả quyền duyệt cấp 1 và cấp 2 (vd. nhóm vừa lập vừa duyệt) – vẫn không được tự duyệt cấp nào.
-            using var requester = factory.CreateAuthorizedClient(await UserAsync("OPS-SCM-HEAD", new R("#/scm-pr", true, true),
-                new R("#/wf-inbox?type=scm-pr-l1", Edit: true), new R("#/wf-inbox?type=scm-pr-l2", Edit: true)));
+            Guid requesterId = await UserAsync("OPS-SCM-HEAD", new R("#/scm-purchase", true, true),
+                new R("#/wf-inbox?type=scm-pr-l1", Edit: true), new R("#/wf-inbox?type=scm-pr-l2", Edit: true));
+            using var requester = factory.CreateAuthorizedClient(requesterId);
             using var head = factory.CreateAuthorizedClient(await UserAsync("OPS-SCM-HEAD", new R("#/wf-inbox?type=scm-pr-l1", Edit: true)));
 
-            (await requester.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", pr))).Ok();
+            // PM-1 (D-180): đề nghị cũ đang chờ duyệt 2 cấp (gửi trước PM-1 – Submit nay bị chặn). Phiếu mua mới: PurchaseSlipTests.
+            await factory.LegacySubmitAsync("PURCHASE_REQUEST", pr, requesterId);
             Guid request = await factory.QueryAsync(db => db.ApprovalRequest.AsNoTracking().Where(a => a.BusinessId == pr).Select(a => a.Id).SingleAsync());
 
             (await requester.GetResultAsync("/api/ApprovalRequest/GetMyPending")).ListData.EnumerateArray()

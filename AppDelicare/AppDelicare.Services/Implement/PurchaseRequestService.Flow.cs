@@ -211,6 +211,11 @@ namespace AppDelicare.Services.Implement
         {
             var db = _unitOfWork.DbContext;
             var pr = await db.PurchaseRequest.AsNoTracking().FirstOrDefaultAsync(p => p.Id == id);
+            if (PurchaseSlipRules.IsSlip(pr))
+            {
+                // PM-1 (D-180 d): phiếu mua – một cấp, quyền Duyệt trên "Phê duyệt › Phiếu mua" (không theo chức danh, không theo ngưỡng tiền).
+                return [PurchaseSlipRules.ApprovalScreenId];
+            }
             if (!PurchasePlan.PurchasePlanRules.IsSystem(pr))
             {
                 return [PurchaseRequestStatus.Level1ScreenId, PurchaseRequestStatus.Level2ScreenId];

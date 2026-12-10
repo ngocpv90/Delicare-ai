@@ -16,20 +16,20 @@ const T = today();
 
 // Loại duyệt theo nhóm (Seeds.Menu5.cs Approvers5 – D-79 d) – để ghi tài liệu.
 const APPROVE = {
-  CEO: ['Hợp đồng', 'Chính sách giá', 'PO ≥ 50 triệu (Giám đốc)', 'Duyệt SOP'],
-  COO: ['Đơn sửa sau chốt', 'Công thức', 'Thực đơn', 'Đổi món', 'Kế hoạch SX', 'Điều chỉnh tồn', 'PO < 50 triệu', 'Đề nghị mua cấp 2', 'Kiểm kê cấp 1', 'Nghỉ / đổi ca', 'Mở lại đối soát', 'Mở khóa kỳ', 'Xếp xe thiếu thực đơn', 'Lệnh agent', 'Duyệt SOP'],
-  'SAL-HEAD': ['Đơn sửa sau chốt', 'Lệnh agent', 'Duyệt SOP'], 'OPS-SCM-HEAD': ['Đề nghị mua cấp 1', 'Kiểm kê cấp 1', 'Xếp xe thiếu thực đơn', 'Lệnh agent', 'Duyệt SOP'],
+  CEO: ['Hợp đồng', 'Chính sách giá', 'Phiếu mua', 'Duyệt SOP'],
+  COO: ['Đơn sửa sau chốt', 'Công thức', 'Thực đơn', 'Đổi món', 'Kế hoạch SX', 'Điều chỉnh tồn', 'Phiếu mua', 'Kiểm kê cấp 1', 'Nghỉ / đổi ca', 'Mở lại đối soát', 'Mở khóa kỳ', 'Xếp xe thiếu thực đơn', 'Lệnh agent', 'Duyệt SOP'],
+  'SAL-HEAD': ['Đơn sửa sau chốt', 'Lệnh agent', 'Duyệt SOP'], 'OPS-SCM-HEAD': ['Kiểm kê cấp 1', 'Xếp xe thiếu thực đơn', 'Lệnh agent', 'Duyệt SOP'],
   'FIN-ACC': ['Kiểm kê cấp 2', 'Duyệt SOP'], 'FIN-HR': ['Nghỉ / đổi ca', 'Lệnh agent', 'Duyệt SOP'], 'FIN-IT': ['Tài khoản (tạo / mở lại / đổi nhóm)'],
   QA: ['Kiểm tra hàng nhập', 'Mẻ nấu (QC)', 'Lô nguyên liệu', 'Lệnh agent', 'Duyệt SOP'], 'OPS-WH': ['Lệnh agent', 'Duyệt SOP'], 'OPS-KIT': ['Lệnh agent', 'Duyệt SOP'],
   'OPS-LOG': ['Lệnh agent', 'Duyệt SOP'], 'OPS-SCM': ['Lệnh agent'], 'OPS-PLAN': ['Lệnh agent'], 'OPS-POS': ['Lệnh agent'], 'SAL-SALES': ['Lệnh agent'], 'SAL-CON': ['Lệnh agent'], 'SAL-CS': ['Lệnh agent'],
 };
 // Luồng cần thử (UAT_CHECKLIST.md) + chứng từ [UAT] chờ sẵn (tools/uat/seed-pending.mjs).
 const FLOW = {
-  CEO: ['Duyệt PO ≥ 50 tr [UAT-L3POGD] (Phê duyệt › Đơn mua – Giám đốc)', 'Bảng điều hành, Trung tâm Agent'],
+  CEO: ['Duyệt / từ chối phiếu mua [UAT-L3PM] (Phê duyệt › Phiếu mua)', 'Bảng điều hành, Trung tâm Agent'],
   'CEO-PMO': ['Xem Bảng điều hành / báo cáo (chỉ xem)'],
-  COO: ['Duyệt kế hoạch SX bị giữ lại (D+3)', 'Duyệt PO < 50 tr [UAT-L3PO]', 'Duyệt đơn sửa sau chốt [UAT-L1] (cùng Trưởng KD)', 'Duyệt / từ chối đơn nghỉ (cùng Nhân sự)'],
-  'OPS-PLAN': ['Kế hoạch sản xuất 7 ngày, phát hành kế hoạch đã duyệt'], 'OPS-SCM': ['Lập đề nghị mua / PO (người gửi – không tự duyệt)'],
-  'OPS-WH': ['Nhận hàng PO [UAT-L4NHAN] (đã gửi NCC)', 'Xuất kho, tồn kho, lô'], 'OPS-SCM-HEAD': ['Duyệt đề nghị mua cấp 1 [UAT-L3PR]'],
+  COO: ['Duyệt kế hoạch SX bị giữ lại (D+3)', 'Duyệt từng phần / từ chối phiếu mua [UAT-L3PM]', 'Duyệt đơn sửa sau chốt [UAT-L1] (cùng Trưởng KD)', 'Duyệt / từ chối đơn nghỉ (cùng Nhân sự)'],
+  'OPS-PLAN': ['Kế hoạch sản xuất 7 ngày, phát hành kế hoạch đã duyệt'], 'OPS-SCM': ['Lập phiếu mua, gửi NCC gộp, Excel (người lập – không tự duyệt)'],
+  'OPS-WH': ['Nhận hàng PO [UAT-L4NHAN] (đã gửi NCC)', 'Xuất kho, tồn kho, lô'], 'OPS-SCM-HEAD': ['Xem phiếu mua, nhận hàng / kiểm kê'],
   'OPS-KIT': ['Mẻ nấu, công đoạn, nhiệt độ lõi, lưu mẫu', 'Đơn nghỉ của mình đang chờ Nhân sự'], 'OPS-LOG': ['Chuyến giao D+1 đang Kế hoạch – xếp xe, xuất phát'],
   'OPS-POS': ['Điểm phát: nhận hàng, đối soát suất, phản ánh'], 'OPS-MNT': ['Thiết bị / bảo trì (chỉ màn được cấp)'],
   'SAL-SALES': ['Đơn hàng (người gửi đơn sau chốt [UAT-L1])', 'Đơn khách lẻ [UAT] chờ xác nhận'], 'SAL-CON': ['Hợp đồng, đơn hàng tuần'],
@@ -130,8 +130,8 @@ if (process.argv.includes('--doc')) {
   L.push('| Luồng | Người gửi | Đang chờ | Nhãn |', '|---|---|---|---|');
   L.push('| L1 đơn sau giờ chốt | uat.sal-sales | SAL-HEAD / COO (Phê duyệt › Đơn hàng) | [UAT-L1] |');
   L.push('| L2 kế hoạch SX bị giữ lại (D+3) | hệ thống (chốt đơn + tính kế hoạch) | COO (Phê duyệt › Kế hoạch sản xuất) | – |');
-  L.push('| L3 đề nghị mua · PO < 50 tr · PO ≥ 50 tr | uat.ops-scm | OPS-SCM-HEAD · COO · CEO | [UAT-L3PR] · [UAT-L3PO] · [UAT-L3POGD] |');
-  L.push('| L4 PO đã gửi NCC · phiếu nhận | uat.ops-scm → uat.coo duyệt · uat.ops-wh nhận | nhân viên kho nhận · QA kiểm tra hàng nhập | [UAT-L4NHAN] · [UAT-L4QC] |');
+  L.push('| L3 phiếu mua (PM-1) | uat.ops-scm | COO · CEO (Phê duyệt › Phiếu mua) | [UAT-L3PM] |');
+  L.push('| L4 PO đã gửi NCC · phiếu nhận | uat.ops-scm lập phiếu → uat.coo duyệt phiếu · uat.ops-wh nhận | nhân viên kho nhận · QA kiểm tra hàng nhập | [UAT-L4NHAN] · [UAT-L4QC] |');
   L.push('| L5 kế hoạch D+1 phát hành → chuyến | uat.coo duyệt · uat.ops-plan phát hành | OPS-LOG xếp xe / xuất phát | – |');
   L.push('| Đơn nghỉ | uat.ops-kit | FIN-HR / COO | [UAT] |');
   L.push('| Yêu cầu tài khoản | uat.fin-hr | FIN-IT | [UAT] Ứng viên chờ tài khoản |');

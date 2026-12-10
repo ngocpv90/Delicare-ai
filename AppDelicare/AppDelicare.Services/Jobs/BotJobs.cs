@@ -315,7 +315,7 @@ namespace AppDelicare.Services.Jobs
             var lines = new List<string> { $"🥬 Cần {items.Select(i => i.Name).Distinct().Count()} nguyên liệu", $"🧾 {pos} PO hẹn giao ngày mai" };
             lines.Add(shortage.Count == 0 ? "✅ Đủ nguyên liệu (theo MRP)" : $"⚠️ Còn thiếu {shortage.Count} nguyên liệu:");
             lines.AddRange(shortage.Take(10).Select(i => $"• {i.Name}: thiếu {i.PurchaseQuantity:0.##} {i.Unit}"));
-            int sent = await BusinessNotifier.ToMenusAsync(notifications, db, NotificationCatalog.IngredientsTonight, ["#/scm-issue", "#/scm-requirement"],
+            int sent = await BusinessNotifier.ToMenusAsync(notifications, db, NotificationCatalog.IngredientsTonight, ["#/scm-issue", "#/scm-purchase"],
                 new { title = $"Sản xuất ngày {tomorrow:dd/MM}", lines }, $"{NotificationCatalog.IngredientsTonight}:{tomorrow:yyyyMMdd}", requireAdd: true);
             return new JobOutcome(JobRunStatus.Succeeded, sent, tomorrow, $"{items.Count} dòng nhu cầu, thiếu {shortage.Count}, {sent} tin");
         }

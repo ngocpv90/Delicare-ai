@@ -8,6 +8,7 @@
 //   tùy chọn: --sizes 390,820,1180,1440 · --fe http://localhost:4200 · --out docs/claude/RESP_AUDIT.md
 //             --shots docs/frontend-handoff/assets/resp-1 · --json <tệp> · --all-users (mỗi màn quét với MỌI vai trò có màn đó;
 //             mặc định chỉ vai trò đầu tiên) · --no-tabs · --no-detail · --no-dialog · --max <số màn>
+//             --routes "<màn>?<tham số>,…" (PM-1: quét thêm trang con của màn trong menu, vd scm-purchase?view=new, wf-inbox?type=scm-pm)
 //
 // Mỗi màn quét các biến thể: màn gốc · từng tab (≤ 8) · trang / ngăn chi tiết của dòng đầu tiên · hộp thoại Thêm chính
 // (chỉ mở rồi đóng – KHÔNG lưu gì). Ở mỗi cỡ: lỗi JS, API 4xx / 5xx, tràn ngang cấp trang, phần tử ra ngoài màn,
@@ -35,6 +36,7 @@ const MAX = +arg('--max', '0') || Infinity;
 const SIZES_ALL = { 390: { w: 390, h: 844, touch: true, label: 'điện thoại 390' }, 820: { w: 820, h: 1180, touch: true, label: 'iPad dọc 820' }, 1180: { w: 1180, h: 820, touch: true, label: 'iPad ngang 1180' }, 1440: { w: 1440, h: 900, touch: false, label: 'máy tính 1440' } };
 const SIZES = arg('--sizes', '390,820,1180,1440').split(',').map(s => SIZES_ALL[s.trim()]).filter(Boolean);
 const ONLY_SCREENS = arg('--screen', '') ? arg('--screen').split(',').map(s => s.trim()) : null;
+const EXTRA_ROUTES = arg('--routes', '') ? arg('--routes').split(',').map(s => s.trim()).filter(Boolean) : [];
 const PASS = process.env.UAT_PASSWORD;
 if (!PASS) { console.error('Thiếu UAT_PASSWORD (hoặc tools/uat/uat.local.env)'); process.exit(2); }
 const ALL_USERS = [...ROLES.map(r => ({ user: r.user, group: r.group })), { user: RETAIL.user, group: 'RETAIL' }, ...MULTI.map(m => ({ user: m.user, group: m.groups.join('+'), multi: true }))]; // ROLE-MULTI-1.5: tài khoản kiêm nhiệm chỉ đo khi chỉ định --user
@@ -322,6 +324,7 @@ try {
         if (!flag('--no-tabs')) for (const t of d.tabs) if (t.split('?')[0] === id.split('?')[0] && t !== id) variants.push({ label: 'tab ' + (t.match(/tab=([^&]+)/) || [])[1], route: ROUTE(t), slug: (t).replace(/[^a-z0-9-]+/gi, '-').toLowerCase() });
         if (d.detail && !flag('--no-detail')) variants.push({ label: 'chi tiết dòng đầu', route: ROUTE(id), slug: slug0 + '-chi-tiet', act: ACT_DETAIL });
         if (d.add && !flag('--no-dialog')) variants.push({ label: 'hộp thoại Thêm', route: ROUTE(id), slug: slug0 + '-them', act: ACT_ADD });
+        for (const x of EXTRA_ROUTES) if (x.split('?')[0] === id) variants.push({ label: x.slice(id.length + 1), route: ROUTE(x), slug: x.replace(/[^a-z0-9-]+/gi, '-').toLowerCase().slice(0, 60) });
       }
       for (const v of variants) for (const s of SIZES) {
         const r = await auditVariant(v, s);

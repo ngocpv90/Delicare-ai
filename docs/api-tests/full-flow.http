@@ -544,64 +544,37 @@ Content-Type: application/x-www-form-urlencoded
 
 Id={{orderId}}
 
-########## 4. HÀNG SẮP VỀ: ĐỀ NGHỊ MUA ĐỊNH KỲ 50 kg GẠO → DUYỆT 2 CẤP → PO (< 50 triệu, 1 cấp) → GỬI NCC (chưa nhận)
-### 4.1 Đề nghị mua tay (Nháp), cần hàng ngày @day
-POST {{base}}/api/PurchaseRequest/Insert
+########## 4. HÀNG SẮP VỀ (PM-1, D-180): PHIẾU MUA 50 kg GẠO → DUYỆT MỘT CẤP → ĐƠN MUA ĐÃ DUYỆT → GỬI NCC (chưa nhận)
+### 4.1 Lập phiếu mua (Mua hàng, màn Mua hàng › Lập phiếu mua) → PM-YYMMDD-NNNN Chờ duyệt + đơn Nháp NCC × ngày giao @day
+# @name slipDk
+# @expect data.slip.number ~ PM-
+# @expect data.listGroup[0].amount == 1000000
+POST {{base}}/api/PurchaseRequest/CreateSlip
 Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
+Content-Type: application/json
 
-RequestNumber={{code}}-DK&RequestDate={{$datetime "YYYY-MM-DD"}}&RequiredDate={{day}}&Note=[DEMO] {{code}}-DK mua gạo định kỳ
+{"note":"[DEMO] {{code}}-DK mua gạo định kỳ","listLine":[{"ingredientId":"{{riceId}}","requiredDate":"{{day}}","quantity":50,"unitId":"{{kgId}}","supplierId":"{{supplierId}}"}]}
 
 ###
-# @name prDk
-GET {{base}}/api/PurchaseRequest/GetAll?Note={{code}}-DK&Page=1&PageSize=5
+@slipDkId = {{slipDk.response.body.data.slip.id}}
+
+### 4.2 Duyệt cả phiếu (Phê duyệt › Phiếu mua – admin miễn luật người lập không tự duyệt) → đơn Đã duyệt
+POST {{base}}/api/PurchaseRequest/DecideSlip
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"id":"{{slipDkId}}","approve":true,"listGroupKey":[]}
+
+###
+# @name poDkList
+GET {{base}}/api/PurchaseOrder/GetAll?PurchaseRequestId={{slipDkId}}&Status=Approved&Page=1&PageSize=5
 Authorization: Bearer {{token}}
 
 ###
-@prDkId = {{prDk.response.body.listData[0].id}}
-
-###
-POST {{base}}/api/PurchaseRequestLine/Insert
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-PurchaseRequestId={{prDkId}}&IngredientId={{riceId}}&Quantity=50&UnitId={{kgId}}&Note=[DEMO]
-
-### 4.2 Gửi duyệt → cấp 1 (scm-pr-l1) → cấp 2 (scm-pr-l2) – admin chạy thay cả 2 cấp (admin miễn luật "mỗi cấp 1 người")
-POST {{base}}/api/PurchaseRequest/Submit
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{prDkId}}&Note=[DEMO]
-
-###
-POST {{base}}/api/PurchaseRequest/Approve
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{prDkId}}&Note=[DEMO] cấp 1
-
-###
-POST {{base}}/api/PurchaseRequest/Approve
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{prDkId}}&Note=[DEMO] cấp 2
-
-### 4.3 Lập PO (1.000.000 đ, ngày giao dự kiến = @day) → BIZ-2.2 tự Đã duyệt (< 50 triệu, đúng bảng giá) → gửi NCC
-# @name convertDk
-POST {{base}}/api/PurchaseRequest/ConvertToPurchaseOrder
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{prDkId}}&Note=[DEMO]
-
-###
-@poDkId = {{convertDk.response.body.data.listPurchaseOrder[0].id}}
+@poDkId = {{poDkList.response.body.listData[0].id}}
 
 ###
 # @expect data.purchaseOrder.totalAmount == 1000000
-# @expect data.needsDirectorApproval == false
 # @expect data.purchaseOrder.status == Approved
 GET {{base}}/api/PurchaseOrder/GetDetail?id={{poDkId}}
 Authorization: Bearer {{token}}
@@ -613,7 +586,7 @@ Content-Type: application/x-www-form-urlencoded
 
 Id={{poDkId}}&Channel=ZALO
 
-########## 5. TÍNH NHU CẦU NGUYÊN LIỆU (MRP) → KẾ HOẠCH KH- + ĐỀ NGHỊ MUA NHÁP PH-
+########## 5. TÍNH NHU CẦU NGUYÊN LIỆU (MRP) → KẾ HOẠCH KH- + YÊU CẦU MUA (chờ Mua hàng đưa vào phiếu – PM-1)
 ### Bò: cần 200 kg (1000 × 20 / 100), bị chặn 80 (lô hết hạn + KHONG_DAT), mua 200. Gạo: cần 120, hàng sắp về 50 (PO mục 4), mua 70.
 # @name mrp
 # @expect data.listItem[ingredientId={{beefId}}].requiredQuantity == 200
@@ -636,86 +609,60 @@ ProductionDate={{day}}&WarehouseId={{warehouseId}}&Note=[DEMO]
 GET {{base}}/api/MaterialRequirement/ExportPreProduction?id={{planId}}
 Authorization: Bearer {{token}}
 
-########## 6. ĐỀ NGHỊ MUA 2 CẤP (D-46) → PO ≥ 50 TRIỆU → GIÁM ĐỐC DUYỆT → GỬI NCC
-### 6.1 CHỐT AN TOÀN → 400: đề nghị mua còn Nháp không lập PO được (chỉ Đã duyệt)
-POST {{base}}/api/PurchaseRequest/ConvertToPurchaseOrder
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{prId}}
-
-### 6.2 Gửi duyệt → XN- PURCHASE_REQUEST 2 cấp
+########## 6. YÊU CẦU MUA (MRP) → PHIẾU MUA → DUYỆT MỘT CẤP (bỏ 2 cấp + ngưỡng 50 triệu – PM-1) → ĐƠN BỔ SUNG → GỬI NCC
+### 6.1 CHỐT AN TOÀN → 400: yêu cầu mua không gửi duyệt riêng, không lập PO riêng
 POST {{base}}/api/PurchaseRequest/Submit
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
 Id={{prId}}&Note=[DEMO] gửi duyệt
 
-### 6.3 Hộp duyệt cấp 1 (mục #/wf-inbox?type=scm-pr-l1): stepNo 1 / stepCount 2, hạn +48 giờ
-GET {{base}}/api/ApprovalRequest/GetMyPending?type=scm-pr-l1
-Authorization: Bearer {{token}}
-
-### 6.4 Duyệt cấp 1 → yêu cầu InProgress, chờ cấp 2
-POST {{base}}/api/PurchaseRequest/Approve
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{prId}}&Note=[DEMO] cấp 1 – đúng nhu cầu
-
-###
-# @expect data.pendingApproval.stepNo == 2
-GET {{base}}/api/PurchaseRequest/GetDetail?id={{prId}}
-Authorization: Bearer {{token}}
-
-### 6.5 Duyệt cấp 2 → Đã duyệt
-POST {{base}}/api/PurchaseRequest/Approve
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{prId}}&Note=[DEMO] cấp 2 – đồng ý
-
-### 6.6 Lập PO theo NCC ưu tiên → PO-YYMMDD-NNNN Nháp, tổng 61.400.000 (200 × 300.000 + 70 × 20.000)
-# @name convert
+### 6.1b CHỐT AN TOÀN → 400: yêu cầu mua không lập PO riêng
 POST {{base}}/api/PurchaseRequest/ConvertToPurchaseOrder
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
-Id={{prId}}&Note=[DEMO]
+Id={{prId}}
+
+### 6.2 Lập phiếu mua bò 200 + gạo 70 → tổng 61.400.000 (200 × 300.000 + 70 × 20.000)
+# @name slip
+# @expect data.listGroup[0].amount == 61400000
+POST {{base}}/api/PurchaseRequest/CreateSlip
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"note":"[DEMO] {{code}} phiếu mua theo MRP","listLine":[{"ingredientId":"{{beefId}}","requiredDate":"{{day}}","quantity":200,"unitId":"{{kgId}}","supplierId":"{{supplierId}}"},{"ingredientId":"{{riceId}}","requiredDate":"{{day}}","quantity":70,"unitId":"{{kgId}}","supplierId":"{{supplierId}}"}]}
 
 ###
-@poId = {{convert.response.body.data.listPurchaseOrder[0].id}}
+@slipId = {{slip.response.body.data.slip.id}}
 
-### 6.7 needsDirectorApproval = true (≥ 50 triệu), approvalScreenId = scm-po-director
+### 6.3 Hộp duyệt Phiếu mua (mục #/wf-inbox?type=scm-pm) có phiếu này
+# @expect listData contains {{slipId}}
+GET {{base}}/api/ApprovalRequest/GetMyPending?type=scm-pm
+Authorization: Bearer {{token}}
+
+### 6.4 Duyệt cả phiếu → đơn Đã duyệt (NCC × ngày đã gửi ở mục 4 → đơn bổ sung)
+POST {{base}}/api/PurchaseRequest/DecideSlip
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"id":"{{slipId}}","approve":true,"listGroupKey":[]}
+
+###
+# @name poList
+GET {{base}}/api/PurchaseOrder/GetAll?PurchaseRequestId={{slipId}}&Status=Approved&Page=1&PageSize=5
+Authorization: Bearer {{token}}
+
+###
+@poId = {{poList.response.body.listData[0].id}}
+
+###
 # @expect data.purchaseOrder.totalAmount == 61400000
-# @expect data.needsDirectorApproval == true
+# @expect data.purchaseOrder.status == Approved
 GET {{base}}/api/PurchaseOrder/GetDetail?id={{poId}}
 Authorization: Bearer {{token}}
 
-###
-POST {{base}}/api/PurchaseOrder/Submit
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{poId}}&Note=[DEMO] gửi duyệt
-
-### 6.8 CHỐT AN TOÀN – hộp duyệt thường (scm-po) KHÔNG có PO này; hộp Giám đốc (scm-po-director) có
-# @expect listData !contains {{poId}}
-GET {{base}}/api/ApprovalRequest/GetMyPending?type=scm-po
-Authorization: Bearer {{token}}
-
-###
-# @expect listData contains {{poId}}
-GET {{base}}/api/ApprovalRequest/GetMyPending?type=scm-po-director
-Authorization: Bearer {{token}}
-
-### 6.9 Giám đốc duyệt → gửi NCC → in đơn đặt hàng (.xlsx)
-POST {{base}}/api/PurchaseOrder/Approve
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{poId}}&Note=[DEMO] GĐ duyệt
-
-###
+### 6.5 Gửi NCC → in đơn đặt hàng (.xlsx)
 POST {{base}}/api/PurchaseOrder/MarkSent
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded

@@ -19,6 +19,7 @@ namespace AppDelicare.Tests.Purchasing
     /// <summary>
     /// SCB-3.4 (D-161 f, g; D-162 h, i): đơn mua tuần + đơn phát sinh + báo giá tháng + khóa thực đơn + điều chỉnh % dự kiến.
     /// Thứ 7 06/03/2027; tuần giao 08 – 14/03. Thịt vai (NCC A) + rau (NCC B), 10 kg / 100 suất mỗi thứ; đơn chốt T2 100 suất, T4 50 suất.
+    /// PM-1 (D-180 g): bỏ chốt đơn tuần tự động / bằng nút; phiếu mua duyệt trước Thứ 2 tuần giao = đơn tuần (số DT-…), sau đó = phát sinh (cùng số tuần).
     /// </summary>
     public class WeeklyPurchaseScb3Tests
     {
@@ -84,75 +85,57 @@ namespace AppDelicare.Tests.Purchasing
             => AsSystemAsync(f, sp => sp.GetRequiredService<IPurchasePlanService>().GetWeeklyOrder(new PurchaseWeeklyOrderRequest { WeekStart = Mon }));
 
         [Fact]
-        public async Task Saturday_lock_makes_daily_pos_per_supplier_and_day_then_midweek_increase_is_adhoc_with_reason()
+        public async Task Slip_approved_before_monday_is_weekly_per_supplier_and_day_and_midweek_slip_is_adhoc_same_week_number()
         {
             var (f, w) = await SetupAsync();
             using var _ = f;
+            using var c = f.CreateAuthorizedClient();
 
-            // 14:00 Thứ 7 (trước giờ chốt 17:00): job ngày không đặt cho tuần sau – để đơn tuần lập.
+            // 14:00 Thứ 7: job chỉ tính; bảng đơn tuần vẫn xem trước được nhu cầu tuần sau.
             f.Clock.FixedNow = Sat.AddHours(14);
-            await AsSystemAsync(f, sp => sp.GetRequiredService<IPurchasePlanService>().RunJobAsync(true));
+            (await AsSystemAsync(f, sp => sp.GetRequiredService<IPurchasePlanService>().RunJobAsync(true))).Created.Should().Be(0);
             (await f.QueryAsync(db => db.PurchaseOrder.CountAsync())).Should().Be(0);
             var preview = (await WeekAsync(f)).Data!;
             preview.Locked.Should().BeFalse();
-            preview.ListSupplier.Should().HaveCount(2);
             var vai = preview.ListSupplier.Single(s => s.SupplierName == "Thịt sạch S3").ListLine.Single();
             (vai.ListQuantity[0], vai.ListQuantity[2], vai.Total).Should().Be((10m, 5m, 15m));
-            vai.Amount.Should().Be(1_500_000m);
-            vai.Explain.Should().Contain("nhu cầu thô lũy kế");
 
-            // 17:00 job chốt đơn tuần → PO theo NCC × ngày giao (2 NCC × 2 ngày), cùng số đơn tuần.
-            f.Clock.FixedNow = Sat.AddHours(17);
-            var (done, summary) = await AsSystemAsync(f, sp => sp.GetRequiredService<IPurchasePlanService>().LockWeekJobAsync());
-            done.Should().BeTrue(summary);
+            // Bỏ chốt đơn tuần (job + nút).
+            (await c.PostFormAsync("/api/PurchasePlan/LockWeek", ("WeekStart", Mon.ToString("yyyy-MM-dd")))).Fail("Không còn chốt đơn tuần");
+            (await AsSystemAsync(f, sp => sp.GetRequiredService<IPurchasePlanService>().LockWeekJobAsync())).Done.Should().BeFalse();
+
+            // Mua hàng lập phiếu tuần sau, duyệt Thứ 7 → 4 đơn (2 NCC × 2 ngày giao) loại đơn tuần, cùng số DT.
+            await c.CreateApprovedSlipAsync(
+                new PurchaseSlipTestHelpers.SlipLine(w.Vai, Mon, 10m, w.Kg, w.SupA), new PurchaseSlipTestHelpers.SlipLine(w.Vai, Wed, 5m, w.Kg, w.SupA),
+                new PurchaseSlipTestHelpers.SlipLine(w.Rau, Mon, 10m, w.Kg, w.SupB), new PurchaseSlipTestHelpers.SlipLine(w.Rau, Wed, 5m, w.Kg, w.SupB));
             var pos = await f.QueryAsync(db => db.PurchaseOrder.AsNoTracking().ToListAsync());
             pos.Should().HaveCount(4);
-            pos.Should().OnlyContain(p => p.OrderKind == PurchaseOrderKind.Weekly && p.WeeklyOrderNo == "DT-270308-001");
+            pos.Should().OnlyContain(p => p.OrderKind == PurchaseOrderKind.Weekly && p.WeeklyOrderNo == "DT-270308-001" && p.Status == PurchaseOrderStatus.Approved);
             pos.Select(p => (p.SupplierId, p.ExpectedDeliveryDate!.Value.Date)).Should().BeEquivalentTo(new[] { (w.SupA, Mon), (w.SupA, Wed), (w.SupB, Mon), (w.SupB, Wed) });
-            (await AsSystemAsync(f, sp => sp.GetRequiredService<IPurchasePlanService>().LockWeekJobAsync())).Done.Should().BeFalse("đã chốt – chạy lại không lập số thứ hai");
-            var week = (await WeekAsync(f)).Data!;
-            (week.Locked, week.WeeklyOrderNo, week.ListSupplier.Count).Should().Be((true, "DT-270308-001", 2));
-            week.TotalAmount.Should().Be(1_800_000m);
-
-            // Gửi NCC hàng loạt (đơn Đã duyệt).
-            using var c = f.CreateAuthorizedClient();
-            int approved = pos.Count(p => p.Status == PurchaseOrderStatus.Approved);
-            approved.Should().Be(4, "đúng định mức → hệ thống tự duyệt");
             (await c.PostFormAsync("/api/PurchasePlan/MarkWeekSent", ("WeekStart", Mon.ToString("yyyy-MM-dd")), ("Channel", "ZALO"))).Ok().GetInt32().Should().Be(4);
             (await f.QueryAsync(db => db.PurchaseOrder.CountAsync(p => p.Status == PurchaseOrderStatus.Sent))).Should().Be(4);
 
-            // Thứ 3 14:00: khách tăng T4 50 → 80 suất → đơn phát sinh 3 kg mỗi NCC, cùng số tuần, nêu lý do.
-            await f.SeedAsync(async db =>
-            {
-                (await db.OrderLine.SingleAsync(l => l.Id == w.WedLine)).Quantity = 80;
-                // Hàng thứ 2 đã nhận đủ và dùng hết trong ngày (không còn là hàng sắp về).
-                foreach (var p in await db.PurchaseOrder.Where(p => p.ExpectedDeliveryDate == Mon).ToListAsync())
-                {
-                    p.Status = PurchaseOrderStatus.Received;
-                }
-            });
+            // Thứ 3: khách tăng T4 50 → 80 suất → phiếu bổ sung 3 kg mỗi NCC → đơn phát sinh, cùng số tuần.
+            await f.SeedAsync(async db => (await db.OrderLine.SingleAsync(l => l.Id == w.WedLine)).Quantity = 80);
             f.Clock.FixedNow = Mon.AddDays(1).AddHours(14);
-            var mid = await AsSystemAsync(f, sp => sp.GetRequiredService<IPurchasePlanService>().RunJobAsync(true));
+            await c.CreateApprovedSlipAsync(new PurchaseSlipTestHelpers.SlipLine(w.Vai, Wed, 3m, w.Kg, w.SupA), new PurchaseSlipTestHelpers.SlipLine(w.Rau, Wed, 3m, w.Kg, w.SupB));
             var adhoc = await f.QueryAsync(db => db.PurchaseOrder.AsNoTracking().Where(p => p.OrderKind == PurchaseOrderKind.Adhoc).ToListAsync());
-            adhoc.Should().HaveCount(2, mid.Summary);
-            adhoc.Should().OnlyContain(p => p.WeeklyOrderNo == "DT-270308-001" && p.ExpectedDeliveryDate!.Value.Date == Wed && p.Note!.Contains("Khách Samsung S3 +30 suất"));
-            var after = (await WeekAsync(f)).Data!;
-            after.ListAdhoc.Where(a => !a.IsDecrease).Should().HaveCount(2).And.OnlyContain(a => a.Reason!.Contains("+30 suất"));
-            after.ListSupplier.Sum(s => s.ListLine.Sum(l => l.Total)).Should().Be(30m, "bảng đơn tuần giữ số đã chốt – phần tăng nằm ở đơn phát sinh");
+            adhoc.Should().HaveCount(2);
+            adhoc.Should().OnlyContain(p => p.WeeklyOrderNo == "DT-270308-001" && p.ExpectedDeliveryDate!.Value.Date == Wed);
         }
 
         [Fact]
-        public async Task Switch_off_keeps_rolling_daily_orders_and_weekly_api_refuses()
+        public async Task Switch_off_keeps_daily_orders_and_weekly_lock_is_removed()
         {
-            var (f, _) = await SetupAsync(weekly: false);
+            var (f, w) = await SetupAsync(weekly: false);
             using var x = f;
             f.Clock.FixedNow = Sat.AddHours(14);
-            await AsSystemAsync(f, sp => sp.GetRequiredService<IPurchasePlanService>().RunJobAsync(true));
-            var pos = await f.QueryAsync(db => db.PurchaseOrder.AsNoTracking().ToListAsync());
-            pos.Should().NotBeEmpty("cuốn chiếu D-137: thứ 2 đến hạn đặt hôm nay");
-            pos.Should().OnlyContain(p => p.OrderKind == PurchaseOrderKind.Daily && p.WeeklyOrderNo == null);
             using var c = f.CreateAuthorizedClient();
-            (await c.PostFormAsync("/api/PurchasePlan/LockWeek", ("WeekStart", Mon.ToString("yyyy-MM-dd")))).Fail("đang tắt");
+            await c.CreateApprovedSlipAsync(new PurchaseSlipTestHelpers.SlipLine(w.Vai, Mon, 10m, w.Kg, w.SupA));
+            var pos = await f.QueryAsync(db => db.PurchaseOrder.AsNoTracking().ToListAsync());
+            pos.Should().ContainSingle().Which.OrderKind.Should().Be(PurchaseOrderKind.Daily, "công tắc đơn tuần tắt → đơn ngày");
+            pos[0].WeeklyOrderNo.Should().BeNull();
+            (await c.PostFormAsync("/api/PurchasePlan/LockWeek", ("WeekStart", Mon.ToString("yyyy-MM-dd")))).Fail("Không còn chốt đơn tuần");
             (await AsSystemAsync(f, sp => sp.GetRequiredService<IPurchasePlanService>().LockWeekJobAsync())).Done.Should().BeFalse();
         }
 

@@ -52,8 +52,8 @@ namespace AppDelicare.Tests.Agent
         {
             using var f = await AgentToolsAi3Tests.FactoryAsync();
             f.CreateAuthorizedClient().Dispose();
-            await SeedRecipientAsync(f, "scm-requirement");
-            var args = new { khoa_su_kien = "ALERT:STOCK_BELOW_MIN:20261128:3", man = "scm-requirement", tieu_de = "3 nguyên liệu dưới tồn tối thiểu", nhan_xet = "Thịt vai còn 2 kg, cần 40 kg ngày mai", phuong_an = new[] { "Đặt ngay 40 kg NCC Sơn Lâm", "Dùng nạc vai tươi thay 50%" }, muc_do = "CAO" };
+            await SeedRecipientAsync(f, "scm-purchase");
+            var args = new { khoa_su_kien = "ALERT:STOCK_BELOW_MIN:20261128:3", man = "scm-purchase", tieu_de = "3 nguyên liệu dưới tồn tối thiểu", nhan_xet = "Thịt vai còn 2 kg, cần 40 kg ngày mai", phuong_an = new[] { "Đặt ngay 40 kg NCC Sơn Lâm", "Dùng nạc vai tươi thay 50%" }, muc_do = "CAO" };
             var r1 = await CallAsync(f, "PROC", "gui_canh_bao", args, "flow-a11");
             r1.Status.Should().Be(200, r1.Message);
             ((JsonNode)r1.Data!)["daGui"]!.GetValue<bool>().Should().BeTrue();

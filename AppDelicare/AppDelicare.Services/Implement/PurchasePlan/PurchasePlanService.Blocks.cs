@@ -24,7 +24,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
         };
 
         /// <summary>Deep link mở đúng khối NCC ở Kế hoạch mua (D-166 h).</summary>
-        public static string BlockLink(Guid? supplierId, DateTime date) => $"#/scm-requirement?sup={(supplierId is { } s ? s.ToString("N") : "none")}&day={date:yyyy-MM-dd}";
+        public static string BlockLink(Guid? supplierId, DateTime date) => $"#/scm-purchase?tab=send&sup={(supplierId is { } s ? s.ToString("N") : "none")}&day={date:yyyy-MM-dd}";
 
         private sealed class BlockAcc
         {
@@ -58,6 +58,9 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             var poIds = pos.Select(p => p.PoId).Distinct().ToList();
             var sendState = await PurchaseOrderSendLog.StateAsync(db, poIds);
             var (_, decreases) = await PurchasePlanRunLog.TodayAsync(db, today);
+            // PM-1 (D-180 c, d): đơn Nháp sinh từ phiếu mua = phần phiếu chờ duyệt (không gửi duyệt lẻ) → "Chờ duyệt".
+            var poPrIds = pos.Where(p => p.PrId != null).Select(p => p.PrId!.Value).Distinct().ToList();
+            var slipIds = (await db.PurchaseRequest.AsNoTracking().Where(r => poPrIds.Contains(r.Id) && r.Note != null && r.Note.StartsWith(PurchaseSlipRules.Marker)).Select(r => r.Id).ToListAsync()).ToHashSet();
             foreach (var p in pos.Where(p => ingNames.ContainsKey(p.IngredientId)))
             {
                 var b = Get(p.SupplierId, p.Date);
@@ -65,7 +68,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 string part = p.Status switch
                 {
                     PurchaseOrderStatus.Approved => "TO_SEND",
-                    PurchaseOrderStatus.Draft => "DRAFT",
+                    PurchaseOrderStatus.Draft => p.PrId is { } sp && slipIds.Contains(sp) ? "PENDING" : "DRAFT",
                     PurchaseOrderStatus.PendingApproval => "PENDING",
                     PurchaseOrderStatus.Sent or PurchaseOrderStatus.PartiallyReceived => confirmed ? "CONFIRMED" : "SENT",
                     _ => "CONFIRMED", // Đã nhận / Đóng

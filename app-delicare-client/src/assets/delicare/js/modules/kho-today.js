@@ -127,10 +127,10 @@
       UI.modal({
         title: 'Nguyên liệu dưới tồn tối thiểu', size: 'lg',
         sub: `${U.num(d.belowCount || 0)} cần đặt · ${U.num(d.orderedCount || 0)} đã đặt, chờ về – tồn tính cả kho bảo quản (chưa nấu), không tính món đã nấu`,
-        body: list.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th></th><th>Nguyên liệu</th><th class="num">Tồn</th><th class="num">Tối thiểu</th><th>Trạng thái</th><th>${canPr ? 'Đề nghị mua' : ''}</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`
-          + (canPr ? '<div class="small muted mt">Đề nghị mua không bắt buộc – Mua hàng vẫn tự đặt. Số điền sẵn = tối đa − tồn; chưa có mức tối đa thì tự nhập.</div>' : '')
+        body: list.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th></th><th>Nguyên liệu</th><th class="num">Tồn</th><th class="num">Tối thiểu</th><th>Trạng thái</th><th>${canPr ? 'Yêu cầu mua' : ''}</th></tr></thead><tbody>${list.map(row).join('')}</tbody></table></div>`
+          + (canPr ? '<div class="small muted mt">Yêu cầu mua không bắt buộc – hiện ở ô thiếu của Mua hàng › Kế hoạch mua tuần để Mua hàng đưa vào phiếu mua. Số điền sẵn = tối đa − tồn; chưa có mức tối đa thì tự nhập.</div>' : '')
           : '<div class="muted">Không có nguyên liệu dưới tồn tối thiểu.</div>',
-        foot: `<button class="btn" data-close>Đóng</button>${canX && list.length ? '<button class="btn" id="bmX">Tải Excel</button>' : ''}${canPr && list.some(r => !r.ordered) ? '<button class="btn primary" id="bmPr">Tạo đề nghị mua</button>' : ''}`,
+        foot: `<button class="btn" data-close>Đóng</button>${canX && list.length ? '<button class="btn" id="bmX">Tải Excel</button>' : ''}${canPr && list.some(r => !r.ordered) ? '<button class="btn primary" id="bmPr">Tạo yêu cầu mua</button>' : ''}`,
         onMount: (m, close) => {
           const xb = m.querySelector('#bmX'); if (xb) xb.onclick = () => Store.download('InventoryBalance/ExportBelowMin', {}).then(r => { if (r.ok) UI.toast('Đã tải file Excel dưới tồn tối thiểu', 'ok'); });
           const pb = m.querySelector('#bmPr');
@@ -139,10 +139,10 @@
               const r = list[c.dataset.bm], q = parse(m.querySelector(`[data-bq="${c.dataset.bm}"]`).value);
               return { r, q };
             });
-            if (!lines.length) return UI.toast('Tích nguyên liệu cần đề nghị mua', 'warn');
-            const bad = lines.find(l => !(l.q > 0)); if (bad) return UI.toast(`Nhập số đề nghị mua cho ${esc(bad.r.ingredientName || '')}`, 'warn');
+            if (!lines.length) return UI.toast('Tích nguyên liệu cần yêu cầu mua', 'warn');
+            const bad = lines.find(l => !(l.q > 0)); if (bad) return UI.toast(`Nhập số yêu cầu mua cho ${esc(bad.r.ingredientName || '')}`, 'warn');
             Store.act('PurchaseRequest/Create', { json: { note: 'Dưới tồn tối thiểu (Kho hôm nay)', submit: false, listLine: lines.map(l => ({ ingredientId: l.r.ingredientId, quantity: l.q, unitId: l.r.unitId, note: `Tồn ${U.num(l.r.quantity, 3)} / tối thiểu ${U.num(l.r.minimumStock, 3)}` })) }, tables: ['PurchaseRequest', 'PurchaseRequestLine'] })
-              .then(r => { if (!r.ok) return; close(); const no = r.data && r.data.purchaseRequest && (r.data.purchaseRequest.requestNumber || r.data.purchaseRequest.prNo); UI.toast(`Đã tạo đề nghị mua${no ? ' ' + esc(no) : ''} (Nháp) – Mua hàng xem và gửi duyệt`, 'ok'); if (after) after(); });
+              .then(r => { if (!r.ok) return; close(); const no = r.data && r.data.purchaseRequest && (r.data.purchaseRequest.requestNumber || r.data.purchaseRequest.prNo); UI.toast(`Đã tạo yêu cầu mua${no ? ' ' + esc(no) : ''} – Mua hàng đưa vào phiếu mua`, 'ok'); if (after) after(); });
           };
         },
       });

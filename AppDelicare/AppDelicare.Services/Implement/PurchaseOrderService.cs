@@ -110,6 +110,11 @@ namespace AppDelicare.Services.Implement
 
         public async Task<IResult<bool>> Save(PurchaseOrderRequest request, string typeSave)
         {
+            if (typeSave == ConstantHelper.TypeSave.Insert)
+            {
+                // PM-1.4 (D-180 h): đơn mua chỉ sinh từ phiếu mua đã duyệt (PurchaseRequest/CreateSlip → DecideSlip).
+                return Result<bool>.Fail(ConstantHelper.Message.PurchaseOrderUseSlip);
+            }
             using var tran = await _unitOfWork.OpenTransaction();
             try
             {
@@ -314,6 +319,11 @@ namespace AppDelicare.Services.Implement
         /// </summary>
         public async Task<IResult<PurchaseOrderDetailModel>> UpdateLines(PurchaseOrderUpdateLinesRequest request)
         {
+            // PM-1 (D-180 e): đơn Nháp thuộc phiếu mua đang chờ duyệt, đơn đã duyệt đổi qua phiếu bổ sung / giảm – không sửa dòng trực tiếp (giữ khớp phiếu ↔ đơn).
+            if (request != null)
+            {
+                return Result<PurchaseOrderDetailModel>.Fail(ConstantHelper.Message.PurchaseOrderEditUseSlip);
+            }
             using var tran = await _unitOfWork.OpenTransaction();
             try
             {
@@ -421,6 +431,11 @@ namespace AppDelicare.Services.Implement
         /// </summary>
         public async Task<IResult<PurchaseOrderDetailModel>> Submit(PurchaseActionRequest request)
         {
+            if (request != null)
+            {
+                // PM-1.4 (D-180 h): đơn mua chỉ sinh từ phiếu mua đã duyệt (PurchaseRequest/CreateSlip → DecideSlip).
+                return Result<PurchaseOrderDetailModel>.Fail(ConstantHelper.Message.PurchaseOrderUseSlip);
+            }
             using var tran = await _unitOfWork.OpenTransaction();
             try
             {
@@ -859,103 +874,110 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<byte[]>.Fail(ConstantHelper.Message.PurchaseOrderNeedsLine);
                 }
-                var company = await _unitOfWork.DbContext.Company.AsNoTracking().Where(c => !c.IsDeleted).OrderBy(c => c.CreatedDate).FirstOrDefaultAsync();
-                var po = detail.PurchaseOrder;
-                const string brand = "#91AF42";
-                const int lastCol = 10;
-
-                using var wb = new XLWorkbook();
-                var ws = wb.Worksheets.Add("Don dat hang");
-                ws.Cell(1, 1).Value = company?.Name ?? "DELICARE";
-                ws.Cell(1, 1).Style.Font.Bold = true;
-                ws.Cell(2, 1).Value = "Địa chỉ: " + (company?.Address ?? string.Empty);
-                ws.Cell(3, 1).Value = string.Join(" | ", new[] { string.IsNullOrWhiteSpace(company?.Phone) ? null : "Tel: " + company!.Phone, company?.Email }.Where(x => !string.IsNullOrWhiteSpace(x)));
-                ws.Range(5, 1, 5, lastCol).Merge().Value = "ĐƠN ĐẶT HÀNG";
-                ws.Range(5, 1, 5, lastCol).Style.Font.SetBold().Font.SetFontSize(16).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
-                ws.Range(6, 1, 6, lastCol).Merge().Value = $"Số: {Number(po)} – Ngày {po.OrderDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}";
-                ws.Range(6, 1, 6, lastCol).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center).Font.SetItalic();
-                ws.Cell(8, 1).Value = "Tên nhà cung cấp: " + detail.SupplierName;
-                ws.Cell(8, 6).Value = "Số điện thoại nhận hàng: " + (company?.Phone ?? string.Empty);
-                ws.Cell(9, 1).Value = "Địa chỉ: " + (detail.SupplierAddress ?? string.Empty);
-                ws.Cell(10, 1).Value = "Địa điểm giao hàng: Tại kho " + (company?.Name ?? string.Empty);
-                ws.Cell(10, 6).Value = "Thời gian giao hàng: " + (po.ExpectedDeliveryDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? string.Empty);
-
-                int header = 12;
-                // T15.1 (VAT phương án A): thêm cột % VAT + Tiền VAT mỗi dòng, chân bảng: tổng chưa VAT / tiền VAT / tổng gồm VAT (tính khi in, không lưu).
-                string[] titles = ["STT", "Mã", "Tên", "Đơn vị tính chính", "Số lượng", "Đơn giá\n(chưa VAT)", "Thành tiền\n(chưa VAT)", "% VAT", "Tiền VAT", "Ghi chú"];
-                for (int c = 0; c < titles.Length; c++)
-                {
-                    ws.Cell(header, c + 1).Value = titles[c];
-                }
-                ws.Range(header, 1, header, lastCol).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml(brand))
-                    .Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center).Alignment.SetVertical(XLAlignmentVerticalValues.Center).Alignment.SetWrapText(true);
-                int row = header + 1;
-                int stt = 0;
-                foreach (var l in detail.ListLine)
-                {
-                    ws.Cell(row, 1).Value = ++stt;
-                    ws.Cell(row, 2).Value = l.IngredientCode ?? string.Empty;
-                    ws.Cell(row, 3).Value = l.IngredientName ?? string.Empty;
-                    ws.Cell(row, 4).Value = l.UnitName ?? string.Empty;
-                    ws.Cell(row, 5).Value = l.Quantity;
-                    ws.Cell(row, 6).Value = l.UnitPrice;
-                    ws.Cell(row, 7).Value = l.LineAmount;
-                    ws.Cell(row, 8).Value = l.VatPct;
-                    ws.Cell(row, 9).Value = l.VatAmount;
-                    ws.Cell(row, 10).Value = l.Note ?? string.Empty;
-                    row++;
-                }
-                int firstTotal = row;
-                foreach (var (label, value) in new[]
-                {
-                    ("Tổng cộng (chưa VAT)", detail.SubtotalAmount), ("Tiền thuế VAT", detail.VatAmount), ("Tổng cộng (gồm VAT)", detail.TotalAmountInclVat),
-                })
-                {
-                    ws.Range(row, 1, row, 6).Merge().Value = label;
-                    ws.Range(row, 1, row, 6).Style.Font.SetBold().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
-                    ws.Cell(row, 7).Value = value;
-                    ws.Cell(row, 7).Style.Font.Bold = true;
-                    row++;
-                }
-                row--;
-                ws.Range(header, 1, row, lastCol).Style.Border.SetInsideBorder(XLBorderStyleValues.Thin).Border.SetOutsideBorder(XLBorderStyleValues.Thin);
-                ws.Range(header + 1, 5, row, 5).Style.NumberFormat.Format = "#,##0.####";
-                ws.Range(header + 1, 6, row, 7).Style.NumberFormat.Format = "#,##0";
-                ws.Range(header + 1, 8, firstTotal - 1, 8).Style.NumberFormat.Format = "0.##\"%\"";
-                ws.Range(header + 1, 9, firstTotal - 1, 9).Style.NumberFormat.Format = "#,##0";
-
-                int sign = row + 2;
-                ws.Range(sign, 1, sign, 3).Merge().Value = "Người lập";
-                ws.Range(sign, 4, sign, 6).Merge().Value = "Người duyệt";
-                ws.Range(sign, 7, sign, lastCol).Merge().Value = "Nhà cung cấp xác nhận";
-                ws.Range(sign, 1, sign, lastCol).Style.Font.SetBold().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
-                ws.Range(sign + 1, 1, sign + 1, 3).Merge().Value = "(Ký, ghi rõ họ tên)";
-                ws.Range(sign + 1, 4, sign + 1, 6).Merge().Value = "(Ký, ghi rõ họ tên)";
-                ws.Range(sign + 1, 7, sign + 1, lastCol).Merge().Value = "(Ký, ghi rõ họ tên)";
-                ws.Range(sign + 1, 1, sign + 1, lastCol).Style.Font.SetItalic().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
-
-                ws.Column(1).Width = 6;
-                ws.Column(2).Width = 12;
-                ws.Column(3).Width = 32;
-                ws.Column(4).Width = 12;
-                ws.Column(5).Width = 12;
-                ws.Column(6).Width = 14;
-                ws.Column(7).Width = 16;
-                ws.Column(8).Width = 8;
-                ws.Column(9).Width = 14;
-                ws.Column(10).Width = 22;
-                ws.PageSetup.PageOrientation = XLPageOrientation.Portrait;
-                ws.PageSetup.FitToPages(1, 0);
-
-                using var stream = new MemoryStream();
-                wb.SaveAs(stream);
-                return Result<byte[]>.Success(stream.ToArray(), ConstantHelper.Message.GetAllSuccessfully);
+                return Result<byte[]>.Success(await BuildOrderWorkbookAsync([detail]), ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " ExportOrder: ", ex.ToString()));
                 throw;
             }
+        }
+
+        /// <summary>Excel mẫu đơn đặt hàng gửi NCC – một đơn (ExportOrder) hoặc cả nhóm NCC × ngày giao (PM-1.3 ExportGroup: dòng các đơn nối tiếp, tổng cộng dồn).</summary>
+        private async Task<byte[]> BuildOrderWorkbookAsync(List<PurchaseOrderDetailModel> details)
+        {
+            var company = await _unitOfWork.DbContext.Company.AsNoTracking().Where(c => !c.IsDeleted).OrderBy(c => c.CreatedDate).FirstOrDefaultAsync();
+            var detail = details[0];
+            var po = detail.PurchaseOrder;
+            const string brand = "#91AF42";
+            const int lastCol = 10;
+
+            using var wb = new XLWorkbook();
+            var ws = wb.Worksheets.Add("Don dat hang");
+            ws.Cell(1, 1).Value = company?.Name ?? "DELICARE";
+            ws.Cell(1, 1).Style.Font.Bold = true;
+            ws.Cell(2, 1).Value = "Địa chỉ: " + (company?.Address ?? string.Empty);
+            ws.Cell(3, 1).Value = string.Join(" | ", new[] { string.IsNullOrWhiteSpace(company?.Phone) ? null : "Tel: " + company!.Phone, company?.Email }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            ws.Range(5, 1, 5, lastCol).Merge().Value = "ĐƠN ĐẶT HÀNG";
+            ws.Range(5, 1, 5, lastCol).Style.Font.SetBold().Font.SetFontSize(16).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+            ws.Range(6, 1, 6, lastCol).Merge().Value = $"Số: {string.Join(", ", details.Select(d => Number(d.PurchaseOrder)))} – Ngày {po.OrderDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}";
+            ws.Range(6, 1, 6, lastCol).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center).Font.SetItalic();
+            ws.Cell(8, 1).Value = "Tên nhà cung cấp: " + detail.SupplierName;
+            ws.Cell(8, 6).Value = "Số điện thoại nhận hàng: " + (company?.Phone ?? string.Empty);
+            ws.Cell(9, 1).Value = "Địa chỉ: " + (detail.SupplierAddress ?? string.Empty);
+            ws.Cell(10, 1).Value = "Địa điểm giao hàng: Tại kho " + (company?.Name ?? string.Empty);
+            ws.Cell(10, 6).Value = "Thời gian giao hàng: " + (po.ExpectedDeliveryDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? string.Empty);
+
+            int header = 12;
+            // T15.1 (VAT phương án A): thêm cột % VAT + Tiền VAT mỗi dòng, chân bảng: tổng chưa VAT / tiền VAT / tổng gồm VAT (tính khi in, không lưu).
+            string[] titles = ["STT", "Mã", "Tên", "Đơn vị tính chính", "Số lượng", "Đơn giá\n(chưa VAT)", "Thành tiền\n(chưa VAT)", "% VAT", "Tiền VAT", "Ghi chú"];
+            for (int c = 0; c < titles.Length; c++)
+            {
+                ws.Cell(header, c + 1).Value = titles[c];
+            }
+            ws.Range(header, 1, header, lastCol).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml(brand))
+                .Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center).Alignment.SetVertical(XLAlignmentVerticalValues.Center).Alignment.SetWrapText(true);
+            int row = header + 1;
+            int stt = 0;
+            foreach (var l in details.SelectMany(d => d.ListLine))
+            {
+                ws.Cell(row, 1).Value = ++stt;
+                ws.Cell(row, 2).Value = l.IngredientCode ?? string.Empty;
+                ws.Cell(row, 3).Value = l.IngredientName ?? string.Empty;
+                ws.Cell(row, 4).Value = l.UnitName ?? string.Empty;
+                ws.Cell(row, 5).Value = l.Quantity;
+                ws.Cell(row, 6).Value = l.UnitPrice;
+                ws.Cell(row, 7).Value = l.LineAmount;
+                ws.Cell(row, 8).Value = l.VatPct;
+                ws.Cell(row, 9).Value = l.VatAmount;
+                ws.Cell(row, 10).Value = l.Note ?? string.Empty;
+                row++;
+            }
+            int firstTotal = row;
+            foreach (var (label, value) in new[]
+            {
+                ("Tổng cộng (chưa VAT)", details.Sum(d => d.SubtotalAmount)), ("Tiền thuế VAT", details.Sum(d => d.VatAmount)), ("Tổng cộng (gồm VAT)", details.Sum(d => d.TotalAmountInclVat)),
+            })
+            {
+                ws.Range(row, 1, row, 6).Merge().Value = label;
+                ws.Range(row, 1, row, 6).Style.Font.SetBold().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
+                ws.Cell(row, 7).Value = value;
+                ws.Cell(row, 7).Style.Font.Bold = true;
+                row++;
+            }
+            row--;
+            ws.Range(header, 1, row, lastCol).Style.Border.SetInsideBorder(XLBorderStyleValues.Thin).Border.SetOutsideBorder(XLBorderStyleValues.Thin);
+            ws.Range(header + 1, 5, row, 5).Style.NumberFormat.Format = "#,##0.####";
+            ws.Range(header + 1, 6, row, 7).Style.NumberFormat.Format = "#,##0";
+            ws.Range(header + 1, 8, firstTotal - 1, 8).Style.NumberFormat.Format = "0.##\"%\"";
+            ws.Range(header + 1, 9, firstTotal - 1, 9).Style.NumberFormat.Format = "#,##0";
+
+            int sign = row + 2;
+            ws.Range(sign, 1, sign, 3).Merge().Value = "Người lập";
+            ws.Range(sign, 4, sign, 6).Merge().Value = "Người duyệt";
+            ws.Range(sign, 7, sign, lastCol).Merge().Value = "Nhà cung cấp xác nhận";
+            ws.Range(sign, 1, sign, lastCol).Style.Font.SetBold().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+            ws.Range(sign + 1, 1, sign + 1, 3).Merge().Value = "(Ký, ghi rõ họ tên)";
+            ws.Range(sign + 1, 4, sign + 1, 6).Merge().Value = "(Ký, ghi rõ họ tên)";
+            ws.Range(sign + 1, 7, sign + 1, lastCol).Merge().Value = "(Ký, ghi rõ họ tên)";
+            ws.Range(sign + 1, 1, sign + 1, lastCol).Style.Font.SetItalic().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+
+            ws.Column(1).Width = 6;
+            ws.Column(2).Width = 12;
+            ws.Column(3).Width = 32;
+            ws.Column(4).Width = 12;
+            ws.Column(5).Width = 12;
+            ws.Column(6).Width = 14;
+            ws.Column(7).Width = 16;
+            ws.Column(8).Width = 8;
+            ws.Column(9).Width = 14;
+            ws.Column(10).Width = 22;
+            ws.PageSetup.PageOrientation = XLPageOrientation.Portrait;
+            ws.PageSetup.FitToPages(1, 0);
+
+            using var stream = new MemoryStream();
+            wb.SaveAs(stream);
+            return stream.ToArray();
         }
     }
 }

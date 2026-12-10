@@ -4,6 +4,7 @@ using System.Text.Json;
 using AppDelicare.Data.Share;
 using AppDelicare.Model.Entity;
 using AppDelicare.Model.Helper;
+using AppDelicare.Model.Model;
 using AppDelicare.Model.Request.Custom;
 using AppDelicare.Services.Implement.PurchasePlan;
 using AppDelicare.Services.Interface;
@@ -18,6 +19,7 @@ namespace AppDelicare.Tests.Purchasing
     /// UI-6.54 (D-149 g, h) – đổi / chia NCC ngay trên màn Kế hoạch mua + dải lịch tự động / nguồn số liệu / hạn đặt (D-149 b, d).
     /// Hôm nay = thứ Hai 01/03/2027 10:00; thịt vai 100 suất ngày 03/03 (đơn đã chốt) → 10 kg tinh ÷ 0,92 – phải đặt hôm nay.
     /// NCC Hà Nội (ưu tiên, 128.000) có giá; HTX Đông Anh (126.000) có giá nhưng CHƯA có tỷ lệ chia (NCC mới với kế hoạch).
+    /// PM-1 (D-180): phần chia NCC chỉ là gợi ý cho trang Lập phiếu mua – không tự lập / hủy / gửi duyệt đề nghị; đơn mua chỉ sinh từ phiếu đã duyệt.
     /// </summary>
     public class PurchasePlanUi654Tests
     {
@@ -71,7 +73,8 @@ namespace AppDelicare.Tests.Purchasing
             return await run(scope.ServiceProvider);
         }
 
-        private static Task RunJobAsync(InMemoryApiFactory f) => AsSystemAsync(f, sp => sp.GetRequiredService<IPurchasePlanService>().RunJobAsync(true));
+        private static Task<PurchaseSlipDraftModel> DraftAsync(InMemoryApiFactory f)
+            => AsSystemAsync(f, async sp => (await sp.GetRequiredService<IPurchasePlanService>().GetSlipDraft(new PurchaseSlipDraftRequest { Scope = "ALL" })).Data!);
 
         private static async Task<LegacyResult> SplitAsync(HttpClient c, World w, string scope, Dictionary<Guid, decimal>? pct, string? reason)
             => await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/PurchasePlan/OverrideSplit", new { needDate = Need, ingredientId = w.Vai, pct, reason, scope }));
@@ -92,7 +95,7 @@ namespace AppDelicare.Tests.Purchasing
         // ---------------------------------------------------------------- Chỉ lần này
 
         [Fact]
-        public async Task Once_new_supplier_without_allocation_due_today_creates_request_for_head_buyer_and_po_goes_to_that_supplier()
+        public async Task Once_new_supplier_without_allocation_is_used_by_slip_draft_and_order_goes_to_that_supplier()
         {
             var (f, w) = await SetupAsync();
             using var _ = f;
@@ -105,63 +108,53 @@ namespace AppDelicare.Tests.Purchasing
 
             var r = await SplitAsync(c, w, PurchasePlanService.ScopeOnce, new() { [w.SupDa] = 100m }, "NCC Hà Nội báo thiếu hàng");
             r.Ok();
-            r.Message.Should().Contain("chờ Trưởng mua hàng duyệt", "ô đã đến hạn đặt → lưu và gửi duyệt ngay");
-            var pr = await f.QueryAsync(db => db.PurchaseRequest.SingleAsync());
-            pr.Status.Should().Be(PurchaseRequestStatus.PendingApproval, "phần chia sửa tay không tự duyệt");
-            pr.Note.Should().Contain("người mua sửa phần chia NCC");
-            (await StepsAsync(f, pr.Id)).Should().Equal(PurchaseRequestStatus.Level1ScreenId);
-            (await f.QueryAsync(db => db.PurchaseRequestLine.SingleAsync(l => !l.IsDeleted))).Quantity.Should().Be(ToBuy, "số phải mua không đổi khi đổi NCC");
-
-            var after = await CellAsync(c, w);
-            var split = after.GetProperty("listSplit")[0];
+            r.Message.Should().Contain("lập phiếu mua");
+            (await f.QueryAsync(db => db.PurchaseRequest.CountAsync())).Should().Be(0, "PM-1: không tự lập đề nghị");
+            var split = (await CellAsync(c, w)).GetProperty("listSplit")[0];
             split.GetProperty("manual").GetBoolean().Should().BeTrue();
             split.GetProperty("listPart").EnumerateArray().Select(p => (p.GetProperty("supplierId").GetGuid(), p.GetProperty("pct").GetDecimal())).Should().Equal((w.SupDa, 100m));
 
-            // Trưởng mua hàng duyệt → đơn mua lập cho NCC mới theo phần chia sửa tay.
-            await f.SeedAsync(async db => (await db.PurchaseRequest.SingleAsync()).Status = PurchaseRequestStatus.Approved);
-            var conv = await AsSystemAsync(f, sp => sp.GetRequiredService<IPurchaseRequestService>().ConvertToPurchaseOrder(new PurchaseRequestConvertRequest { Id = pr.Id }));
-            conv.ResponseCode.Should().Be(200, conv.ResponseMessage);
+            // Trang Lập phiếu gợi ý NCC mới → lập phiếu + duyệt → đơn mua cho NCC đó, số phải mua không đổi.
+            var line = (await DraftAsync(f)).ListLine.Single(l => l.IngredientId == w.Vai && l.Date == Need);
+            line.SupplierId.Should().Be(w.SupDa);
+            await c.CreateApprovedSlipAsync(new PurchaseSlipTestHelpers.SlipLine(w.Vai, Need, line.Quantity, line.UnitId, line.SupplierId!.Value));
             (await f.QueryAsync(db => db.PurchaseOrder.SingleAsync())).SupplierId.Should().Be(w.SupDa);
+            line.Quantity.Should().BeApproximately(ToBuy, 0.01m);
         }
 
         [Fact]
-        public async Task Once_cancels_unsent_order_recreates_for_approval_and_keeps_split_under_minimum_with_note()
+        public async Task Once_keeps_split_under_minimum_with_note_and_slip_draft_has_one_line_per_supplier()
         {
             var (f, w) = await SetupAsync(daMinimum: 20m);
             using var _ = f;
             using var c = f.CreateAuthorizedClient();
-            await RunJobAsync(f);
-            var oldPo = await f.QueryAsync(db => db.PurchaseOrder.SingleAsync());
-            oldPo.Status.Should().Be(PurchaseOrderStatus.Approved, "đúng định mức → tự duyệt, chờ gửi 15:00");
-            decimal oldQty = (await f.QueryAsync(db => db.PurchaseRequestLine.SingleAsync(l => !l.IsDeleted))).Quantity;
-
-            var r = await SplitAsync(c, w, PurchasePlanService.ScopeOnce, new() { [w.SupHn] = 60m, [w.SupDa] = 40m }, "Chia đôi rủi ro");
-            r.Ok();
-            r.Message.Should().Contain("đã hủy đơn chưa gửi").And.Contain(oldPo.PurchaseOrderNumber);
-            (await f.QueryAsync(db => db.PurchaseOrder.SingleAsync(o => o.Id == oldPo.Id))).Status.Should().Be(PurchaseOrderStatus.Cancelled);
-            var prs = await f.QueryAsync(db => db.PurchaseRequest.OrderBy(p => p.CreatedDate).ToListAsync());
-            prs.Should().HaveCount(2);
-            var fresh = prs.Single(p => p.Status == PurchaseRequestStatus.PendingApproval);
-            (await StepsAsync(f, fresh.Id)).Should().Equal(PurchaseRequestStatus.Level1ScreenId);
-            (await f.QueryAsync(db => db.PurchaseRequestLine.SingleAsync(l => !l.IsDeleted && l.PurchaseRequestId == fresh.Id))).Quantity.Should().Be(oldQty, "lập lại đúng số phải mua cũ");
-
+            (await SplitAsync(c, w, PurchasePlanService.ScopeOnce, new() { [w.SupHn] = 60m, [w.SupDa] = 40m }, "Chia đôi rủi ro")).Ok();
             var split = (await CellAsync(c, w)).GetProperty("listSplit")[0];
             var parts = split.GetProperty("listPart").EnumerateArray().ToList();
             parts.Should().HaveCount(2, "người mua chọn tỷ lệ → giữ phần chia dù dưới mức tối thiểu");
             parts.Sum(p => p.GetProperty("quantity").GetDecimal()).Should().Be(ToBuy);
             split.GetProperty("note").GetString().Should().Contain("dưới mức tối thiểu");
+            var lines = (await DraftAsync(f)).ListLine.Where(l => l.IngredientId == w.Vai && l.Date == Need).ToList();
+            lines.Select(l => l.SupplierId).Should().BeEquivalentTo(new Guid?[] { w.SupHn, w.SupDa });
+            lines.Sum(l => l.Quantity).Should().BeApproximately(ToBuy, 0.01m);
         }
 
         [Fact]
-        public async Task Once_is_blocked_when_order_already_sent_to_supplier()
+        public async Task Once_is_blocked_when_legacy_plan_order_already_sent_to_supplier()
         {
+            // Đơn của kế hoạch mua cũ (đề nghị hệ thống lập trước PM-1) đã gửi NCC → không đổi NCC "chỉ lần này" (đổi bằng phiếu bổ sung / báo giảm).
             var (f, w) = await SetupAsync();
             using var _ = f;
             using var c = f.CreateAuthorizedClient();
-            await RunJobAsync(f);
-            var po = await f.QueryAsync(db => db.PurchaseOrder.SingleAsync());
-            (await AsSystemAsync(f, sp => sp.GetRequiredService<IPurchaseOrderService>().Send(new PurchaseActionRequest { Id = po.Id }))).ResponseCode.Should().Be(200);
-
+            Guid pr = Guid.NewGuid(), po = Guid.NewGuid();
+            await f.SeedAsync(db =>
+            {
+                db.PurchaseRequest.Add(new PurchaseRequest { Id = pr, RequestNumber = "PH-OLD", RequestDate = Today, RequiredDate = Need, Status = PurchaseRequestStatus.Converted, Note = PurchasePlanRules.Marker + " [DEMO]" });
+                db.PurchaseRequestLine.Add(new PurchaseRequestLine { Id = Guid.NewGuid(), PurchaseRequestId = pr, IngredientId = w.Vai, Quantity = ToBuy, UnitId = w.Kg, UomId = w.Kg, RequiredDate = Need });
+                db.PurchaseOrder.Add(new PurchaseOrder { Id = po, PurchaseOrderNumber = "PO-OLD", PONo = "PO-OLD", SupplierId = w.SupHn, PurchaseRequestId = pr, OrderDate = Today, ExpectedDeliveryDate = Need, ExpectedDate = Need, Status = PurchaseOrderStatus.Sent, TotalAmount = 1 });
+                db.PurchaseOrderLine.Add(new PurchaseOrderLine { Id = Guid.NewGuid(), PurchaseOrderId = po, IngredientId = w.Vai, Quantity = ToBuy, UnitId = w.Kg, UomId = w.Kg, UnitPrice = 128_000m, LineAmount = 1, Amount = 1 });
+                return Task.CompletedTask;
+            });
             (await CellAsync(c, w)).GetProperty("listSplit")[0].GetProperty("lockedMessage").GetString().Should().Contain("đã gửi NCC");
             (await SplitAsync(c, w, PurchasePlanService.ScopeOnce, new() { [w.SupDa] = 100m }, "Đổi NCC")).Fail("đã gửi NCC");
             (await f.QueryAsync(db => db.PurchaseOrder.SingleAsync())).Status.Should().Be(PurchaseOrderStatus.Sent);
@@ -176,7 +169,7 @@ namespace AppDelicare.Tests.Purchasing
             var (f, w) = await SetupAsync();
             using var _ = f;
             using var c = f.CreateAuthorizedClient();
-            await RunJobAsync(f);
+            await c.CreateApprovedSlipAsync(new PurchaseSlipTestHelpers.SlipLine(w.Vai, Need, ToBuy, w.Kg, w.SupHn));
             var po = await f.QueryAsync(db => db.PurchaseOrder.SingleAsync());
 
             (await SplitAsync(c, w, PurchasePlanService.ScopeAlways, new() { [w.SupHn] = 70m, [w.SupDa] = 30m }, "Hợp đồng khung 2027")).Ok();
@@ -206,7 +199,7 @@ namespace AppDelicare.Tests.Purchasing
                 db.User.Add(new User { Id = user, UserName = "buyer-654", IsActive = true });
                 db.UserGroup.Add(new UserGroup { Id = group, Name = "OPS-SCM-654" });
                 db.UserClaim.Add(new UserClaim { Id = Guid.NewGuid(), UserId = user, UserGroupId = group });
-                foreach (var (link, edit) in new[] { ("#/scm-requirement", true), ("#/scm-supplier-material", false) })
+                foreach (var (link, edit) in new[] { ("#/scm-purchase", true), ("#/scm-supplier-material", false) })
                 {
                     var menu = await db.ObjectMenu.FirstOrDefaultAsync(m => m.MetaLink == link) ?? new ObjectMenu { Id = Guid.NewGuid(), Name = link, MetaLink = link, IsActive = true, LevelShow = 2 };
                     if (db.Entry(menu).State == EntityState.Detached)
@@ -295,7 +288,7 @@ namespace AppDelicare.Tests.Purchasing
                 b.GetProperty("itemCount").GetInt32().Should().Be(1);
                 b.GetProperty("cutoffAt").GetDateTime().Should().Be(Need.AddDays(-1).AddHours(20));
             }
-            hn.GetProperty("link").GetString().Should().Be($"#/scm-requirement?sup={w.SupHn:N}&day={Need:yyyy-MM-dd}");
+            hn.GetProperty("link").GetString().Should().Be($"#/scm-purchase?tab=send&sup={w.SupHn:N}&day={Need:yyyy-MM-dd}");
             var lh = hn.GetProperty("listLine")[0];
             var ld = da.GetProperty("listLine")[0];
             lh.GetProperty("splitPct").GetDecimal().Should().Be(60m);
@@ -331,12 +324,9 @@ namespace AppDelicare.Tests.Purchasing
             board.GetProperty("head").GetProperty("toSend").GetInt32().Should().Be(1, "lập đơn mua là việc của người mua");
             board.GetProperty("head").GetProperty("pending").GetInt32().Should().Be(0);
 
-            (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/PurchaseOrder/CreateFromPick", new { listLine = new[] { new { purchaseRequestLineId = line, supplierId = w.SupHn } } }))).Ok();
-            var po = await f.QueryAsync(db => db.PurchaseOrder.SingleAsync(o => o.PurchaseRequestId == pr));
-            po.SupplierId.Should().Be(w.SupHn);
-            b = Block((await c.GetResultAsync("/api/PurchasePlan/GetBoard")).Ok(), w.SupHn);
-            b.GetProperty("listPurchaseOrderId").EnumerateArray().Select(x => x.GetGuid()).Should().Contain(po.Id);
-            b.GetProperty("needPick").GetBoolean().Should().BeFalse();
+            // PM-1 (D-180 h): không lập đơn mua tay từ khối – đưa phần này vào phiếu mua ở màn Mua hàng.
+            (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/PurchaseOrder/CreateFromPick", new { listLine = new[] { new { purchaseRequestLineId = line, supplierId = w.SupHn } } }))).Fail("phiếu mua");
+            (await f.QueryAsync(db => db.PurchaseOrder.CountAsync())).Should().Be(0);
         }
 
         [Fact]
@@ -345,9 +335,9 @@ namespace AppDelicare.Tests.Purchasing
             var (f, w) = await SetupAsync();
             using var _ = f;
             using var c = f.CreateAuthorizedClient();
-            await RunJobAsync(f);
+            await c.CreateApprovedSlipAsync(new PurchaseSlipTestHelpers.SlipLine(w.Vai, Need, ToBuy, w.Kg, w.SupHn));
             var po = await f.QueryAsync(db => db.PurchaseOrder.SingleAsync());
-            po.Status.Should().Be(PurchaseOrderStatus.Approved, "đúng định mức → tự duyệt");
+            po.Status.Should().Be(PurchaseOrderStatus.Approved, "phiếu mua đã duyệt");
 
             async Task<JsonElement> BoardAsync() => (await c.GetResultAsync("/api/PurchasePlan/GetBoard")).Ok();
             var board = await BoardAsync();
@@ -373,14 +363,14 @@ namespace AppDelicare.Tests.Purchasing
             board = await BoardAsync();
             Block(board, w.SupHn).GetProperty("status").GetString().Should().Be("PENDING");
             board.GetProperty("head").GetProperty("pending").GetInt32().Should().Be(1);
-            // Đơn Nháp (chưa gửi duyệt) → nút Gửi duyệt, đếm vào "Cần gửi NCC" (việc của người mua) chứ không phải Chờ duyệt.
+            // PM-1: đơn Nháp của phiếu mua = phần phiếu chờ duyệt → "Chờ duyệt" (không có nút Gửi duyệt lẻ).
             await f.SeedAsync(async db => (await db.PurchaseOrder.SingleAsync()).Status = PurchaseOrderStatus.Draft);
             board = await BoardAsync();
             b = Block(board, w.SupHn);
-            b.GetProperty("primaryAction").GetString().Should().Be("submit");
-            b.GetProperty("statusName").GetString().Should().Be("Nháp – chờ gửi duyệt");
-            board.GetProperty("head").GetProperty("pending").GetInt32().Should().Be(0);
-            board.GetProperty("head").GetProperty("toSend").GetInt32().Should().Be(1);
+            b.GetProperty("status").GetString().Should().Be("PENDING");
+            b.GetProperty("needSubmit").GetBoolean().Should().BeFalse();
+            board.GetProperty("head").GetProperty("pending").GetInt32().Should().Be(1);
+            board.GetProperty("head").GetProperty("toSend").GetInt32().Should().Be(0);
             await f.SeedAsync(async db => (await db.PurchaseOrder.SingleAsync()).Status = PurchaseOrderStatus.Approved);
 
             // Đã gửi – chờ NCC xác nhận → NCC đã xác nhận (KD-1.6).

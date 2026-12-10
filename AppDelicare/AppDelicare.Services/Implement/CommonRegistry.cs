@@ -64,7 +64,7 @@ namespace AppDelicare.Services.Implement
                 "Code:Mã NL,Name:Tên nguyên liệu,IngredientCategoryId:Nhóm NL,BaseUnitId:ĐVT,StorageType:Bảo quản,ShelfLifeDays:Hạn dùng (ngày),SafetyStock:Tồn an toàn,Status,Note", attachable: true),
             R<Supplier>("Nhà cung cấp", "scm-supplier", "Status", null, "Code,Name,Phone,TaxCode",
                 "Code:Mã NCC,Name:Tên nhà cung cấp,SupplierType:Loại NCC,TaxCode:Mã số thuế,Phone,Email,Address,ContactName:Người liên hệ,Status,Note", attachable: true),
-            R<PurchaseRequest>("Đề nghị mua", "scm-pr", "Status", "RequestDate", "RequestNumber,Note",
+            R<PurchaseRequest>("Đề nghị mua", "scm-purchase", "Status", "RequestDate", "RequestNumber,Note",
                 "RequestNumber:Số đề nghị,RequestDate:Ngày đề nghị,RequiredDate:Ngày cần hàng,RequestedByEmployeeId:Người đề nghị,Status,Note",
                 attachable: true, children: [C<PurchaseRequestLine>("PurchaseRequestId")]),
             R<PurchaseOrder>("Đơn mua hàng", "scm-po", "Status", "OrderDate", "PurchaseOrderNumber,Note",

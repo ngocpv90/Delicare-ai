@@ -160,7 +160,7 @@ Mọi chứng từ cần duyệt đều đi qua **Yêu cầu phê duyệt** (`wf
 | 17:00 | Báo cáo cuối ngày (bot Điều hành) | Quản lý |
 | 19:00 | Nhắc nhân viên KD: đơn ngày mai chưa xác nhận (bot) | Kinh doanh |
 | **20:00** | **Chốt đơn**: đơn Đã xác nhận của ngày mai → **Đã chốt**; sau giờ này mọi thay đổi đơn ngày mai phải qua duyệt | Kinh doanh, Kế hoạch |
-| 20:30 | Tính **nhu cầu nguyên liệu (MRP)** ngày mai + lập đề nghị mua nháp | Kế hoạch, Mua hàng |
+| 20:30 | Tính **nhu cầu nguyên liệu (MRP)** ngày mai – phần thiếu thành yêu cầu mua chờ Mua hàng đưa vào phiếu mua (PM-1) | Kế hoạch, Mua hàng |
 | 21:00 | Gửi nhân viên kho nguyên liệu cần cho ngày mai (bot) | Kho |
 | 22:00 | Đóng lệnh sản xuất đã xong + **giải phóng giữ chỗ nguyên liệu còn lại** của lệnh các ngày trước (FIX-E2E-1.2) | Bếp, Kho |
 
@@ -172,7 +172,7 @@ Hệ thống tự sinh số, dạng `<tiền tố>-<YYMMDD>-<số>`:
 
 | Tiền tố | Chứng từ |
 |---|---|
-| DH- / PN- / PX- / KK- / MH- / LS- / DG- / GH- / DM- / DC- / GD- | Đơn hàng / phiếu nhập / phiếu xuất / kiểm kê / đề nghị mua / lệnh SX / lệnh đóng gói / đơn giao / đổi món / đổi ca / giao dịch kho tay (trước 19/11/2026 dùng chung `PH-`) – bảng đủ: 91_PHU_LUC.md §2 |
+| DH- / PN- / PX- / KK- / MH- / LS- / DG- / GH- / DM- / DC- / GD- | Đơn hàng / phiếu nhập / phiếu xuất / kiểm kê / yêu cầu mua / lệnh SX / lệnh đóng gói / đơn giao / đổi món / đổi ca / giao dịch kho tay (trước 19/11/2026 dùng chung `PH-`) – bảng đủ: 91_PHU_LUC.md §2 |
 | HD- | Hợp đồng |
 | KS- | Kế hoạch sản xuất (1 kế hoạch / ngày; trước 19/11/2026: `KH-`) |
 | PO- | Đơn mua hàng |

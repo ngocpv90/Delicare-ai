@@ -533,12 +533,34 @@
             public static readonly string MrpHorizonForecastNoMenu = "Dự báo khách {0} – loại suất {1} ngày {2} chưa có thực đơn (phân công / thực đơn chung) – không tính được nguyên liệu";
             public static readonly string MrpHorizonNothingDue = "Không có nguyên liệu nào phải đặt tới hôm nay";
             public static readonly string MrpHorizonNothingToOrder = "Không có nguyên liệu nào cần mua thêm trong kỳ";
-            public static readonly string MrpHorizonPrCreated = "Đã lập đề nghị mua nháp – {0} dòng theo ngày cần hàng. Gửi duyệt ở màn Đề nghị mua.";
+            public static readonly string MrpHorizonPrCreated = "Đã tạo yêu cầu mua – {0} dòng theo ngày cần hàng. Mua hàng đưa vào phiếu mua ở màn Mua hàng › Kế hoạch mua tuần.";
             public static readonly string MrpNoSupplier = "Chưa có NCC đang hiệu lực cho nguyên liệu này";
             public static readonly string MrpLeadTimeWarning = "Cảnh báo: NCC {0} cần {1} ngày giao – đặt hôm nay không kịp ngày {2}";
             // T15 – mua hàng, nhận hàng, QC đầu vào (P6)
             public static readonly string PurchaseRequestStatusLocked = "Trạng thái đề nghị mua chỉ đổi qua thao tác nghiệp vụ (Submit / Approve / Reject / ConvertToPurchaseOrder / Cancel)";
             public static readonly string PurchaseRequestNeedsLine = "Đề nghị mua chưa có dòng nguyên liệu";
+            // PM-1 (D-180): phiếu mua – lập tay từ kế hoạch mua tuần, một điểm duyệt, gửi NCC gộp.
+            public static readonly string PurchaseRequestUseSlip = "Yêu cầu mua không gửi duyệt riêng – Mua hàng đưa vào phiếu mua ở màn Mua hàng › Kế hoạch mua tuần";
+            public static readonly string PurchaseSlipEmpty = "Phiếu mua chưa có dòng nào có số lượng – nhập số cần mua thêm (hoặc số âm để giảm)";
+            public static readonly string PurchaseSlipNeedSupplier = "Mỗi dòng phiếu mua phải chọn nhà cung cấp";
+            public static readonly string PurchaseSlipPastDay = "Ngày giao {0} đã qua – chỉ lập phiếu cho ngày giao từ ngày mai";
+            public static readonly string PurchaseSlipAfterCutoff = "Đã quá hạn gửi NCC cho hàng giao {0} ({1}) – phần thiếu xử lý theo thẻ \"thiếu sau giờ chốt\" (tồn / thay thế / mua ngoài)";
+            public static readonly string PurchaseSlipNoPrice = "{0} chưa có giá hiệu lực cho {1} ngày giao {2} – chọn NCC khác hoặc cập nhật Bảng giá NCC";
+            public static readonly string PurchaseSlipCreated = "Đã lập phiếu mua {0} ({1} dòng) – đã gửi người có quyền duyệt ({2})";
+            public static readonly string PurchaseSlipAutoApproved = "Đã lập phiếu mua {0} – tự duyệt (dưới ngưỡng cấu hình), phần duyệt chuyển sang Gửi NCC";
+            public static readonly string PurchaseSlipNotPending = "Phiếu mua {0} không còn chờ duyệt";
+            public static readonly string PurchaseSlipGroupInvalid = "Phần chọn không còn chờ duyệt – tải lại phiếu";
+            public static readonly string PurchaseSlipGroupsApproved = "Đã duyệt {0} phần của phiếu {1}";
+            public static readonly string PurchaseSlipAllApproved = "Đã duyệt phiếu mua {0}";
+            public static readonly string PurchaseSlipAllRejected = "Đã từ chối phiếu mua {0}";
+            public static readonly string PurchaseSlipGroupsRejected = "Đã từ chối {0} phần của phiếu {1}";
+            public static readonly string PurchaseSlipStillPending = " – còn {0} phần chờ duyệt";
+            public static readonly string PurchaseSlipDecreaseLeft = "{0}: còn {1} chưa giảm được (đơn đã nhận hàng hoặc không có dòng) – báo NCC / Kho";
+            public static readonly string PurchaseOrderUseSlip = "Đơn mua chỉ sinh từ phiếu mua đã duyệt – lập phiếu mua ở màn Mua hàng";
+            public static readonly string PurchaseOrderEditUseSlip = "Không sửa dòng đơn mua trực tiếp – đổi số / nhà cung cấp bằng phiếu mua (bổ sung hoặc giảm) ở màn Mua hàng";
+            public static readonly string PurchaseSendGroupEmpty = "Chưa chọn đơn mua để gửi";
+            public static readonly string PurchaseSendGroupDone = "Đã ghi gửi {0} đơn cho {1} qua {2}";
+            public static readonly string PurchaseSupplierShortDone = "Đã ghi NCC báo thiếu {0}: {1} → {2} – phần thiếu hiện lại trên kế hoạch mua";
             public static readonly string PurchaseRequestNoSupplier = "Chưa có NCC đang hiệu lực (SupplierMaterial) cho: {0} – thêm bảng giá NCC rồi lập PO";
             public static readonly string PurchaseRequestLineLocked = "Chỉ sửa dòng của đề nghị mua Nháp (đề nghị hiện ở trạng thái {0})";
             public static readonly string PurchaseOrderStatusLocked = "Trạng thái, số và tổng tiền của PO chỉ đổi qua thao tác nghiệp vụ (UpdateLines / Submit / Approve / Send / Cancel / Close)";
@@ -1114,6 +1136,8 @@
             public static readonly string ForecastAdjustAfterLock = " – tuần đã chốt đơn tuần {0}: phần chênh đi bằng đơn phát sinh ở lần tính kế hoạch mua sau";
             // SCB-3.2 (D-161 f): đơn mua tuần.
             public static readonly string PurchaseWeeklyOff = "Đơn mua tuần đang tắt – kế hoạch mua chạy theo ngày như cũ";
+            /// <summary>PM-1 (D-180 g): bỏ chốt đơn tuần tự động / bằng nút.</summary>
+            public static readonly string PurchaseWeeklyLockRemoved = "Không còn chốt đơn tuần – Mua hàng lập phiếu mua ở màn Mua hàng; phiếu duyệt trước Thứ 2 tuần giao là đơn tuần, sau đó là đơn phát sinh";
             public static readonly string PurchaseWeeklyPastWeek = "Chỉ chốt đơn tuần cho tuần giao chưa bắt đầu";
             public static readonly string PurchaseWeeklyTooFar = "Chỉ chốt được đơn tuần của tuần sau";
             public static readonly string PurchaseWeeklyAlreadyLocked = "Tuần {1} đã chốt đơn tuần {0} – phần tăng / giảm trong tuần đi bằng đơn phát sinh";

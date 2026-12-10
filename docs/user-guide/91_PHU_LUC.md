@@ -16,10 +16,11 @@ updated: 2026-11-28
 | Yêu cầu đổi thực đơn | Chờ duyệt → Đã duyệt / Từ chối; Đã hủy | `menu-change-request` |
 | Đối soát | Mở → Khớp / Chênh lệch → Đóng | `crm-reconciliation` |
 | Phản ánh khách hàng | Mới → Đang xử lý → Đã xử lý → Đóng; Từ chối | `log-complaint` |
-| Đề nghị mua (PR) | Nháp → Chờ duyệt → Đã duyệt → Đã lập PO; Từ chối; Hủy | `scm-pr` |
-| Đơn mua (PO) | Nháp → Chờ duyệt → Đã duyệt → Đã gửi NCC → Nhận một phần → Đã nhận đủ → Đóng; Hủy | `scm-po` |
+| Phiếu mua (PM-…) | Chờ duyệt → Đã duyệt / Duyệt một phần / Từ chối | `scm-purchase` |
+| Yêu cầu mua (MH-…, hệ thống ghi) | Nháp → đã lên phiếu PM-… | `scm-purchase` |
+| Đơn mua (PO) | Nháp (trong phiếu chờ duyệt) → Đã duyệt → Đã gửi NCC → Nhận một phần → Đã nhận đủ → Đóng; Hủy | `scm-po` |
 | Phiếu nhập | Chờ QC → Đạt / Đạt một phần / Không đạt → Đã ghi sổ; Hủy | `scm-gr` |
-| Nhu cầu nguyên liệu | Đã tính → Thiếu / Đủ → Đã đề nghị mua | `scm-requirement` |
+| Ô kế hoạch mua tuần | Đủ / Chờ duyệt / Thiếu / Dư | `scm-purchase` |
 | Giữ hàng | Đã giữ → Đã xuất một phần → Đã xuất; Đã giải phóng | `scm-reservation` |
 | Lô nguyên liệu | Khả dụng · Tạm giữ · Hết hạn · Đã dùng hết | `scm-lot` |
 | Phiếu xuất | Nháp → Đã xuất; Hủy | `scm-issue` |

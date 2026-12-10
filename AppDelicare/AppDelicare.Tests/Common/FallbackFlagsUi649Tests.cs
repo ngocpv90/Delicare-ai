@@ -10,10 +10,10 @@ namespace AppDelicare.Tests.Common
     /// </summary>
     public class FallbackFlagsUi649Tests
     {
-        /// <summary>Cờ → giá trị hành vi mới.</summary>
+        /// <summary>Cờ → giá trị hành vi mới. PM-1 (D-180): đề nghị duyệt không còn tự lập / tự duyệt đơn mua – đơn chỉ sinh từ phiếu mua → 2 cờ mua hàng mới = false.</summary>
         public static readonly (string Key, bool New)[] Flags =
         [
-            ("PurchaseAutoCreatePoOnApprove", true), ("PurchaseOrderAutoApproveFromApprovedRequest", true), ("ProductionAutoCloseOrder", true),
+            ("PurchaseAutoCreatePoOnApprove", false), ("PurchaseOrderAutoApproveFromApprovedRequest", false), ("ProductionAutoCloseOrder", true),
             ("ProductionAutoRecordOverProduction", true), ("PackingManualCreate", false), ("DeliveryAutoPlanAfterLock", true), ("PackagingManualOutIn", false),
             ("EmployeeStatusViaUpdate", false), ("SwapConsentRequired", true), ("AutoMarkAbsent", true), ("ForecastAutoSuggest", true), ("OrderWeekAutoConfirm", true),
         ];

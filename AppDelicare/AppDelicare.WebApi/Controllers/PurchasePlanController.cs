@@ -14,7 +14,8 @@ namespace AppDelicare.WebApi.Controllers
     /// </summary>
     public class PurchasePlanController(IPurchasePlanService service) : BaseController
     {
-        private const string Screen = "scm-requirement";
+        private const string Screen = "scm-purchase"; // PM-1 (D-180 f): Kế hoạch mua → màn Mua hàng
+        private const string SlipScreen = "scm-purchase";
         private readonly IPurchasePlanService _service = service;
 
         private async Task<IActionResult> Call<T>(string name, Func<Task<T>> call)
@@ -70,6 +71,16 @@ namespace AppDelicare.WebApi.Controllers
         [HttpPost("SetForecastAdjust")]
         [Permission(Screen, PermissionAction.Edit)]
         public Task<IActionResult> SetForecastAdjust([FromForm] PurchaseWeeklyAdjustRequest request) => Call(nameof(SetForecastAdjust), () => _service.SetForecastAdjust(request));
+
+        /// <summary>PM-1.1 (D-180 b): tab "Kế hoạch mua" màn Mua hàng – lưới nguyên liệu × ngày giao (thiếu / dư / chờ duyệt / đủ).</summary>
+        [HttpGet("GetWeekPlan")]
+        [Permission(SlipScreen, PermissionAction.View)]
+        public Task<IActionResult> GetWeekPlan([FromQuery] AppDelicare.Model.Request.Custom.PurchaseWeekPlanRequest request) => Call(nameof(GetWeekPlan), () => _service.GetWeekPlan(request ?? new()));
+
+        /// <summary>PM-1.1: gợi ý dòng trang Lập phiếu (ngày mai / mọi ô thiếu / ô chọn) + NCC gợi ý, giá. [FromBody] vì có danh sách ô.</summary>
+        [HttpPost("GetSlipDraft")]
+        [Permission(SlipScreen, PermissionAction.View)]
+        public Task<IActionResult> GetSlipDraft([FromBody] AppDelicare.Model.Request.Custom.PurchaseSlipDraftRequest request) => Call(nameof(GetSlipDraft), () => _service.GetSlipDraft(request ?? new()));
 
         /// <summary>SCB-3.2: Excel đơn tuần – mỗi NCC một trang.</summary>
         [HttpGet("ExportWeek")]

@@ -17,8 +17,8 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 |---|---|---|---|---|
 | `BusinessRules:Hr:SwapConsentRequired` | true | false | UI-6.39 | Bỏ cờ sau UAT |
 | `BusinessRules:Hr:AutoMarkAbsent` | true | false | UI-6.38 | Bỏ cờ sau UAT |
-| `BusinessRules:PurchaseAutoCreatePoOnApprove` | true | false | UI-6.18 | Bỏ cờ sau UAT |
-| `BusinessRules:PurchaseOrderAutoApproveFromApprovedRequest` | true | false | UI-6.18 | Bỏ cờ sau UAT |
+| `BusinessRules:PurchaseAutoCreatePoOnApprove` | false | false | UI-6.18 | PM-1: đã tắt (phiếu mua lập sẵn đơn Nháp) |
+| `BusinessRules:PurchaseOrderAutoApproveFromApprovedRequest` | false | false | UI-6.18 | PM-1: đã tắt |
 | `BusinessRules:ProductionAutoCloseOrder` | true | false | UI-6.24 | Bỏ cờ sau UAT |
 | `BusinessRules:ProductionAutoRecordOverProduction` | true | false | UI-6.49 | Bỏ cờ sau UAT |
 | `BusinessRules:PackingManualCreate` | false | true | UI-6.34 | Bỏ cờ sau UAT |
@@ -159,8 +159,8 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:KitchenStore:DefaultYieldRatio` | decimal | 1 | SCB-2.3 (D-161 e): hệ số chín mặc định (kg sau nấu ÷ kg sơ chế) khi chưa có số cân KitchenYieldLog trong Waste:AvgDays ngày. | SCB-2 |
 | `BusinessRules:KitchenStore:AlertGroups` | string[] | ["OPS-KSTORE","OPS-KIT"] | SCB-2.2: mã nhóm nhận cảnh báo lô kho bảo quản quá hạn giữ (job `KitchenHoldAlert`, bot Vận hành). | SCB-2 |
 | `BusinessRules:Leftover:Enabled` | bool | false | SCB-2 (D-161 d): nhận thành phẩm dư đã nấu vào kho bảo quản (mã Đã nấu, kg). Tắt: chỉ nhận nguyên liệu dư. | SCB-2 |
-| `BusinessRules:Purchase:WeeklyOrder` | bool | false | D-161 f / SCB-3: bật đơn mua tuần – job `PurchaseWeeklyOrder` chốt tuần sau (số `DT`), job 14:00 / 15:00 / 20:30 bỏ qua tuần sau tới khi chốt rồi chỉ tạo đơn phát sinh; tab **Đơn tuần** ở Kế hoạch mua. | SCB-3 |
-| `BusinessRules:Purchase:WeeklyCutoff` | string | "Saturday 17:00" | Giờ chốt đơn tuần: "&lt;thứ&gt; HH:mm" – mặc định Thứ 7 17:00. | – |
+| `BusinessRules:Purchase:WeeklyOrder` | bool | false | D-161 f / SCB-3: bật đơn mua tuần – job `PurchaseWeeklyOrder` chốt tuần sau (số `DT`), job 14:00 / 15:00 / 20:30 bỏ qua tuần sau tới khi chốt rồi chỉ tạo đơn phát sinh; tab **Đơn tuần** ở Kế hoạch mua. | SCB-3 
+| `BusinessRules:Purchase:WeeklyCutoff` | string | "Saturday 17:00" | **PM-1 (D-180 g): không còn dùng – bỏ tự chốt đơn tuần.** Giờ chốt đơn tuần cũ: "&lt;thứ&gt; HH:mm" – mặc định Thứ 7 17:00. | – |
 | `BusinessRules:Purchase:MonthlyQuoteReminderDay` | int | 25 | D-161 g: nhắc báo giá tháng trước ngày này của tháng. | D-161 |
 | `BusinessRules:Waste:AlertDeltaPct` | decimal | 5m | D-161 i: cảnh báo khi hao hụt lệch TB &gt; số điểm % này (chưa đủ mẫu / chưa có chuẩn). | D-161 |
 | `BusinessRules:Waste:AvgDays` | int | 30 | D-161 b: số ngày lấy trung bình hao hụt đo. | D-161 |
@@ -200,12 +200,13 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:MrpIncludeSafetyStock` | bool | true | T14 / D-12: MRP cộng tồn an toàn (InventoryPolicie.SafetyStock, không có thì Ingredient.SafetyStock) vào nhu cầu (PROPOSED – BA/PO CONFIRM). | T14 |
 | `BusinessRules:MrpOptionBufferPct` | decimal | 15m | T14.1 (anh chốt 2026-11-16, GAP-MRP-03): thực đơn có ≥ 2 lựa chọn cho cùng loại suất → số suất chia đều cho các lựa chọn rồi cộng thêm % dự phòng này cho mỗi lựa chọn (0 = tắt). Thực đơn 1 lựa chọn không cộng. | T14.1 |
 | `BusinessRules:MrpOptionQtyBufferPct` | decimal | – | ORD-OPT-1.6 (D-74 e, anh chốt 2026-11-22): % dự phòng cho dòng đơn ĐÃ đăng ký theo lựa chọn (OrderLine.MenuOptionNo) – suất món = suất lựa chọn × (1 + % ÷ 100). Mặc định 0 (số khách đăng ký là số thật). Dòng cũ NULL v… | D-74 |
-| `BusinessRules:PurchaseOrderAutoApproveMaxAmount` | decimal | – | T15: PO có tổng tiền ≤ ngưỡng này được tự duyệt khi gửi (0 = mọi PO phải duyệt) – PROPOSED – BA/PO CONFIRM (GAP-PUR-03). | T15 |
-| `BusinessRules:PurchaseOrderDirectorApprovalAmount` | decimal | 50_000_000m | T15.1 / D-11 (anh chốt 2026-11-16): PO có tổng tiền ≥ ngưỡng này phải do Giám đốc duyệt – quyền Duyệt trên mục menu #/wf-inbox?type=scm-po-director; dưới ngưỡng duyệt trên #/wf-inbox?type=scm-po. Vẫn duyệt 1 cấp. | T15.1 |
-| `BusinessRules:PurchaseOrderAutoApproveFromRequest` | bool | true | BIZ-2.2 (D-77 – B3, C2): PO lập từ đề nghị mua Đã duyệt tự Đã duyệt khi đúng NCC gợi ý, đơn giá = bảng giá, số ≤ đề nghị, tổng &lt; ngưỡng Giám đốc. | BIZ-2.2 |
+| `BusinessRules:PurchaseSlipAutoApproveMaxAmount` | decimal | 0 | **PM-1 (D-180 d, anh chốt 2026-12-10):** phiếu mua có tổng ≤ ngưỡng (> 0, không có dòng giảm) tự duyệt; **0 = mọi phiếu qua người có quyền Duyệt phiếu mua** (Phê duyệt › Phiếu mua, mặc định COO, CEO). PROPOSED – BA/PO CONFIRM khi nâng ngưỡng. | PM-1 |
+| `BusinessRules:PurchaseOrderAutoApproveMaxAmount` | decimal | – | **PM-1: không dùng (đơn mua không gửi duyệt riêng).** T15: PO có tổng tiền ≤ ngưỡng này được tự duyệt khi gửi (0 = mọi PO phải duyệt) – PROPOSED – BA/PO CONFIRM (GAP-PUR-03). | T15 |
+| `BusinessRules:PurchaseOrderDirectorApprovalAmount` | decimal | 50_000_000m | **PM-1 (D-180 l): không dùng – bỏ duyệt Giám đốc ≥ 50 triệu.** T15.1 / D-11 (anh chốt 2026-11-16): PO có tổng tiền ≥ ngưỡng này phải do Giám đốc duyệt – quyền Duyệt trên mục menu #/wf-inbox?type=scm-po-director; dưới ngưỡng duyệt trên #/wf-inbox?type=scm-po. Vẫn duyệt 1 cấp. | T15.1 |
+| `BusinessRules:PurchaseOrderAutoApproveFromRequest` | bool | false | **PM-1: tắt.** BIZ-2.2 (D-77 – B3, C2): PO lập từ đề nghị mua Đã duyệt tự Đã duyệt khi đúng NCC gợi ý, đơn giá = bảng giá, số ≤ đề nghị, tổng &lt; ngưỡng Giám đốc. | BIZ-2.2 |
 | `BusinessRules:PurchaseOrderMergeBySupplierDay` | bool | true | PUR-MERGE-1 (D-152 a): lập PO (tự động / từ đề nghị / màn Chọn NCC) gộp vào PO đang mở chưa gửi NCC cùng NCC + ngày giao; PO đã gửi → "Đơn bổ sung". false = mỗi lần lập 1 PO như cũ. | D-152 |
-| `BusinessRules:PurchaseAutoCreatePoOnApprove` | bool | true | UI-6.18 B (D-99): duyệt cấp cuối đề nghị mua → hệ thống tự lập đơn mua (NCC theo quy tắc gợi ý chung). | UI-6.18 |
-| `BusinessRules:PurchaseOrderAutoApproveFromApprovedRequest` | bool | true | UI-6.18 B (D-99): đơn mua tự lập từ đề nghị đã duyệt được tự duyệt khi mọi dòng NCC ưu tiên + giá không cao hơn ước tính + tổng &lt; ngưỡng Giám đốc. | UI-6.18 |
+| `BusinessRules:PurchaseAutoCreatePoOnApprove` | bool | false | **PM-1: tắt.** UI-6.18 B (D-99): duyệt cấp cuối đề nghị mua → hệ thống tự lập đơn mua (NCC theo quy tắc gợi ý chung). | UI-6.18 |
+| `BusinessRules:PurchaseOrderAutoApproveFromApprovedRequest` | bool | false | **PM-1: tắt.** UI-6.18 B (D-99): đơn mua tự lập từ đề nghị đã duyệt được tự duyệt khi mọi dòng NCC ưu tiên + giá không cao hơn ước tính + tổng &lt; ngưỡng Giám đốc. | UI-6.18 |
 | `BusinessRules:ProductionAutoReleaseAfterLock` | bool | true | BIZ-2.4 (D-77 – B5, C3): sau chốt đơn theo ngày → tự lập kế hoạch SX, tự duyệt + phát hành (trừ trường hợp phải chờ COO). | BIZ-2.4 |
 | `BusinessRules:ProductionAutoDraftIssueOnRelease` | bool | true | BIZ-2.5 (D-77 – C4): phát hành lệnh → tự tạo phiếu xuất Nháp theo ca (số = giữ chỗ, lô FEFO). | BIZ-2.5 |
 | `BusinessRules:PackagingIssueAutoDraft` | bool | true | ACC-6 (D-131 j): ghi kết quả đóng gói → tự lập phiếu xuất bao bì Nháp theo ca = suất đạt × định mức (công thức món bao bì BB-&lt;buổi&gt;). | D-131 |
@@ -426,12 +427,12 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `PurchasePlan:TolerancePct` | decimal | 10m | Đề nghị do hệ thống lập: số lượng ≤ nhu cầu tính × (1 + % này) mới coi là đúng định mức. | – |
 | `PurchasePlan:SplitMaxCorrectionPct` | decimal | 15m | Chia NCC: tỷ lệ lần này = mục tiêu + (mục tiêu − lũy kế tháng), chặn trong ± số điểm này. | – |
 | `PurchasePlan:SupplierConfirmHours` | int | 12 | Đơn đã gửi mà NCC chưa xác nhận trước giờ giao ít hơn số giờ này → bot báo Mua hàng. | – |
-| `PurchasePlan:AutoSubmit` | bool | true | Tự gửi duyệt đề nghị do job lập (false = để Nháp cho người mua gửi). | – |
+| `PurchasePlan:AutoSubmit` | bool | false | **PM-1 (D-180 i): false – job chỉ tính + nhắc.** Tự gửi duyệt đề nghị do job lập (false = để Nháp cho người mua gửi). | – |
 | `PurchasePlan:SupplierCutoffTime` | string | "20:00" | KD-1.7 (D-165 bổ sung 2): giờ chốt đặt NCC ngày trước ngày giao (HH:mm) – sau giờ này không lập đề nghị gửi NCC cho ngày mai (job 20:15, MRP 20:30). | D-165 |
 | `PurchasePlan:DecreaseNotifyPct` | decimal | 10m | KD-1.7 s5: dòng đơn mua đã gửi dư ≥ % này so với nhu cầu tính lại → thẻ việc "báo NCC giảm trước 20:00"; dưới ngưỡng giữ nguyên. | – |
 | `Jobs:WasteAlertDaily` | object | Enabled true, At "07:30" | SCB-4.2: hao hụt ngoài dải của hôm qua → 1 tin / ngày cho nhóm `Waste:AlertGroups` (khóa WASTEALERT:yyyyMMdd). | SCB-4 |
 | `Jobs:KitchenHoldAlert` | object | Enabled true, At "13:30" | SCB-2.2: báo lô kho bảo quản quá hạn giữ cho nhóm `KitchenStore:AlertGroups` (mỗi lô 1 lần – khóa KSHOLD). | SCB-2 |
-| `Jobs:PurchaseWeeklyOrder:Enabled` | bool | true | SCB-3.2: chốt đơn mua tuần sau đúng thứ + giờ của `BusinessRules:Purchase:WeeklyCutoff`. | SCB-3 |
+| `Jobs:PurchaseWeeklyOrder:Enabled` | bool | true | **PM-1: job chỉ ghi "Không còn chốt đơn tuần" (không lập đơn).** SCB-3.2: chốt đơn mua tuần sau đúng thứ + giờ của `BusinessRules:Purchase:WeeklyCutoff`. | SCB-3 |
 | `Jobs:SupplierQuoteMonthReminder:Enabled` / `At` | bool / string | true / "09:00" | SCB-3.3: nhắc lấy / chốt báo giá tháng sau (ngày `MonthlyQuoteReminderDay` + ngày cuối tháng). | SCB-3 |
 | `Jobs:MenuWeekLockReminder:Enabled` / `At` | bool / string | true / "09:00" | SCB-3.3b: nhắc hoàn tất thực đơn hôm trước + ngày khóa (`Menu:WeeklyLockTime`). | SCB-3 |
 | `Jobs:PurchasePlanSupplement:Enabled` | bool | true | KD-1.7 s2: job 19:30 (giờ = `PurchasePlan:RunTimes[2]`) – bổ sung trước giờ chốt NCC 20:00, nhắc gửi bổ sung, đề xuất giảm dòng đơn mua đã gửi. | KD-1.7 |

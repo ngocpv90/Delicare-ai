@@ -61,7 +61,7 @@ Các màn `dbx-explorer`, `dbx-gap` **đang ẩn** ở chế độ dữ liệu t
 | Loại suất & đơn giá | Form + tab chi tiết **Hợp đồng** |
 | Chi tiết đơn đặt suất | **Đơn đặt suất** / Đăng ký suất tuần |
 | Chi tiết định lượng · Chi tiết thực đơn | **Công thức chế biến** · **Thực đơn tuần** |
-| Chi tiết đề nghị mua / đơn mua / phiếu nhập / phiếu xuất / kiểm kê | Màn chứng từ tương ứng (danh sách có **Lọc theo nguyên liệu**) |
+| Chi tiết phiếu mua / đơn mua / phiếu nhập / phiếu xuất / kiểm kê | Màn chứng từ tương ứng (danh sách có **Lọc theo nguyên liệu**) |
 | Chi tiết kế hoạch sản xuất · Chi tiết kiểm tra hàng nhập | **Kế hoạch sản xuất** · **Kiểm tra hàng nhập** |
 | Tiêu chí kiểm tra | **Bộ kiểm tra ATTP** → tab **Tiêu chí** |
 | Điểm dừng · Diễn biến giao hàng · Lịch sử xử lý phản ánh | **Chuyến giao hàng** · **Theo dõi chuyến giao** · **Phản ánh khách hàng** |
@@ -158,8 +158,7 @@ Mục menu "Phân quyền" đã bỏ (link cũ `#/adm-permission` mở trang Nh�
 | Phê duyệt › Công thức chế biến (`menu-recipe`) | Phiên bản công thức |
 | Phê duyệt › Thực đơn tuần (`menu-menu`) | (có mục quyền) |
 | Phê duyệt › Yêu cầu đổi món (`menu-change-request`) | Đổi món |
-| Phê duyệt › Đề nghị mua hàng cấp 1 / cấp 2 (`scm-pr-l1`, `scm-pr-l2`) | Đề nghị mua 2 cấp |
-| Phê duyệt › Đơn mua hàng (`scm-po`) / (Giám đốc) (`scm-po-director`) | PO dưới / từ 50 triệu |
+| Phê duyệt › Phiếu mua (`scm-pm`) | Phiếu mua – một cấp, duyệt cả phiếu / từng NCC × ngày giao (PM-1, mặc định COO, CEO). 4 mục cũ *Đề nghị mua cấp 1 / cấp 2*, *Đơn mua hàng (Giám đốc)* đã ẩn |
 | Phê duyệt › Phiếu kiểm kê / (cấp 2 – Kế toán) | Kiểm kê lệch > 2% |
 | Phê duyệt › Phiếu điều chỉnh tồn (`scm-adjustment`) | Điều chỉnh tồn tay |
 | Phê duyệt › Kế hoạch sản xuất (`prod-plan`) | Nút **Duyệt** kế hoạch SX |

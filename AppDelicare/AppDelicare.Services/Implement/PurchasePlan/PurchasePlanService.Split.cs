@@ -146,12 +146,9 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 cancelled.Add(po.Number ?? string.Empty);
                 redo.UnionWith(pos.Where(p => p.PoId == po.PoId).Select(p => p.IngredientId));
             }
-            // Lập lại: nguyên liệu của đơn vừa hủy + ô đang sửa nếu đã đến hạn đặt (đề nghị có phần chia sửa tay → Trưởng mua hàng duyệt).
-            var (run, error) = await RunCoreAsync(new PurchasePlanRunRequest { OnlyDue = false, NeedDate = date, Note = "Đổi / chia NCC" }, "Đổi NCC",
-                (id, cell) => cell.Date.Date == date && (redo.Contains(id) || (id == request.IngredientId && (cell.OrderByDate ?? cell.Date).Date <= today)));
-            string tail = error != null ? " – chưa lập lại được đề nghị: " + error
-                : run!.Created + run.Updated == 0 ? (pct.Count > 0 ? " – khi đến hạn đặt, đề nghị cần Trưởng mua hàng duyệt" : string.Empty)
-                : $" – đã lập {string.Join(", ", run.ListRequestNumber)}" + (run.Submitted > 0 ? " chờ Trưởng mua hàng duyệt" : string.Empty);
+            // PM-1 (D-180 c, h): không tự lập lại đề nghị – phần chia sửa tay dùng làm gợi ý NCC khi Mua hàng lập phiếu mua (phần đơn vừa hủy hiện lại "thiếu").
+            _ = today;
+            string tail = pct.Count > 0 || cancelled.Count > 0 ? " – lập phiếu mua ở màn Mua hàng sẽ chia NCC theo phần này" : string.Empty;
             string head = pct.Count > 0 ? $"Đã lưu phần chia NCC ngày {date:dd/MM}" : $"Đã bỏ phần chia sửa tay ngày {date:dd/MM} – về tỷ lệ tính";
             return Result<bool>.Success(true, head + (cancelled.Count > 0 ? $" · đã hủy đơn chưa gửi {string.Join(", ", cancelled)}" : string.Empty) + tail);
         }

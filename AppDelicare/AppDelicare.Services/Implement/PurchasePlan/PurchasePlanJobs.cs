@@ -88,7 +88,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
     {
         public string Code => "PurchaseWeeklyOrder";
         public string Name => "Chốt đơn mua tuần";
-        public string Description => "Đúng giờ chốt đơn tuần (mặc định 17:00 Thứ 7): tính nhu cầu tuần sau theo thực đơn + lịch tuần đã chốt Thứ 6 (điểm chưa đăng ký dùng dự báo), trừ tồn Kho + kho bảo quản, lập đơn mua theo nhà cung cấp × ngày giao gom số đơn tuần; trong tuần job ngày chỉ lập đơn phát sinh cho phần chênh. Tắt công tắc đơn tuần → bỏ qua.";
+        public string Description => "PM-1 (D-180 g): đã bỏ chốt đơn tuần tự động – job luôn bỏ qua. Đơn mua chỉ sinh từ phiếu mua; phiếu duyệt trước Thứ 2 tuần giao là đơn tuần, sau đó là đơn phát sinh.";
         public string DefaultAt
         {
             get

@@ -445,6 +445,19 @@ namespace AppDelicare.Services.Implement
         /// <summary>
         /// BE2.3: yêu cầu đang mở của 1 chứng từ + cấp đang chờ (cho chi tiết đề nghị mua, kiểm kê, PO…). Không có → null.
         /// </summary>
+        public async Task<(bool Can, string? Reason)> CanDecideAsync(string businessType, Guid businessId)
+        {
+            var p = await OpenProgressAsync(businessType, businessId);
+            if (p == null || _currentActor.Actor is not { } me)
+            {
+                return (false, null);
+            }
+            var perms = await _permissionService.GetAsync(me.UserId);
+            return !_permissionService.IsAllowed(perms, p.ScreenId ?? string.Empty, PermissionAction.Approve) ? (false, ConstantHelper.Message.ApprovalNoRight)
+                : p.SelfBlocked ? (false, ConstantHelper.Message.ApprovalSelfBlocked)
+                : (true, null);
+        }
+
         public async Task<ApprovalProgressModel?> OpenProgressAsync(string businessType, Guid businessId)
         {
             var db = _unitOfWork.DbContext;

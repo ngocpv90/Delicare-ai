@@ -307,6 +307,7 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>KD-1.6: "Sao chép &amp; ghi đã gửi" – kênh (ZALO / PHONE / EMAIL / OTHER), người, giờ; Đã duyệt → Đã gửi NCC. Quyền Sửa.</summary>
+        [Security.Permission("scm-purchase", PermissionAction.Edit, OrScreens = ["scm-po"])] // PM-1 (D-180 e): thao tác gửi / NCC xác nhận ở màn Mua hàng › Gửi NCC (Đơn mua chỉ còn tra cứu)
         [HttpPost("MarkSent")]
         public async Task<IActionResult> MarkSent([FromForm] AppDelicare.Model.Request.Custom.PurchaseOrderMarkSentRequest request)
         {
@@ -326,6 +327,7 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>KD-1.7 s5: giảm số lượng dòng đơn mua đã gửi NCC (chưa nhận hàng), lý do bắt buộc, không duyệt. Quyền Sửa.</summary>
+        [Security.Permission("scm-purchase", PermissionAction.Edit, OrScreens = ["scm-po"])] // PM-1 (D-180 e): thao tác gửi / NCC xác nhận ở màn Mua hàng › Gửi NCC (Đơn mua chỉ còn tra cứu)
         [HttpPost("DecreaseLine")]
         public async Task<IActionResult> DecreaseLine([FromForm] AppDelicare.Model.Request.Custom.PurchaseOrderLineDecreaseRequest request)
         {
@@ -345,6 +347,7 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>KD-1.6: ghi "NCC đã xác nhận" đơn đã gửi. Quyền Sửa.</summary>
+        [Security.Permission("scm-purchase", PermissionAction.Edit, OrScreens = ["scm-po"])] // PM-1 (D-180 e): thao tác gửi / NCC xác nhận ở màn Mua hàng › Gửi NCC (Đơn mua chỉ còn tra cứu)
         [HttpPost("MarkSupplierConfirmed")]
         public async Task<IActionResult> MarkSupplierConfirmed([FromForm] PurchaseActionRequest request)
         {
@@ -397,6 +400,99 @@ namespace AppDelicare.WebApi.Controllers
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " Close: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>PM-1.3 (D-180 e): tab "Gửi NCC" màn Mua hàng – nhóm NCC × ngày giao cần gửi (Đơn mới / Đơn bổ sung / Báo giảm) + đã gửi chờ NCC xác nhận.</summary>
+        [Security.Permission("scm-purchase", PermissionAction.View)]
+        [HttpGet("GetSendBoard")]
+        public async Task<IActionResult> GetSendBoard()
+        {
+            try
+            {
+                return Ok(await _service.GetSendBoard());
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetSendBoard: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>PM-1.3: tin gộp gửi NCC cho cả nhóm (sao chép Zalo / email).</summary>
+        [Security.Permission("scm-purchase", PermissionAction.View)]
+        [HttpGet("GetGroupSendText")]
+        public async Task<IActionResult> GetGroupSendText([FromQuery] List<Guid> ids)
+        {
+            try
+            {
+                return Ok(await _service.GetGroupSendText(ids));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetGroupSendText: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>PM-1.3: Excel mẫu gửi NCC cho cả nhóm NCC × ngày giao.</summary>
+        [Security.Permission("scm-purchase", PermissionAction.Export)]
+        [HttpGet("ExportGroup")]
+        public async Task<IActionResult> ExportGroup([FromQuery] List<Guid> ids)
+        {
+            try
+            {
+                var result = await _service.ExportGroup(ids);
+                if (result.ResponseCode != Convert.ToInt32(HttpStatusCode.OK))
+                {
+                    return Ok(result);
+                }
+                return File(result.Data.File, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", result.Data.Name);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ExportGroup: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>PM-1.3: ghi đã gửi cả nhóm (kênh + ghi chú). [FromBody] vì có danh sách đơn.</summary>
+        [Security.Permission("scm-purchase", PermissionAction.Edit)]
+        [HttpPost("MarkSentGroup")]
+        public async Task<IActionResult> MarkSentGroup([FromBody] PurchaseSendGroupRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.MarkSentGroup(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " MarkSentGroup: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>PM-1.3: NCC báo thiếu một dòng đơn đã gửi – phần thiếu hiện lại trên kế hoạch mua.</summary>
+        [Security.Permission("scm-purchase", PermissionAction.Edit)]
+        [HttpPost("SupplierShort")]
+        public async Task<IActionResult> SupplierShort([FromForm] PurchaseSupplierShortRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.SupplierShort(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SupplierShort: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }

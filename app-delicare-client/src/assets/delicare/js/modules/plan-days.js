@@ -152,7 +152,7 @@
         <div class="small muted mb">Duyệt khi chấp nhận thiếu: lệnh sản xuất vẫn ra, phần thiếu kho giữ chỗ bổ sung khi hàng về.</div>` : ''}
       <h3>Theo ca</h3>${shiftTbl}`;
     const btn = [];
-    if (held) btn.push(`<button class="btn" data-go="#/scm-requirement">Mở tính nhu cầu nguyên liệu</button>`);
+    if (held) btn.push(`<button class="btn" data-go="#/scm-purchase?tab=plan">Mở kế hoạch mua tuần</button>`);
     if (x.planId) btn.push(`<button class="btn" data-go="${planHref(x.planId)}">Mở kế hoạch</button>`);
     if (held && canApprove()) btn.push('<button class="btn primary" data-ok="approve">Vẫn duyệt</button>');
     else if (x.action === 'recalc' && canEdit()) btn.push(`<button class="btn orange" data-ok="recalc">${x.planId ? 'Tính lại' : 'Lập trước'}</button>`);

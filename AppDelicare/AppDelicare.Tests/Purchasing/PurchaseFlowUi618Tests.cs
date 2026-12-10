@@ -68,21 +68,21 @@ namespace AppDelicare.Tests.Purchasing
             (await _factory.QueryAsync(db => db.PurchaseRequestLine.AsNoTracking().Where(l => l.PurchaseRequestId == pr && !l.IsDeleted).ToListAsync()))
                 .Should().HaveCount(3).And.Contain(l => l.IngredientId == beef && l.Quantity == 10);
 
-            // Duyệt 2 cấp → hệ thống tự lập PO cho bò (B) + cá (A); gạo chờ chọn NCC.
-            await c.ApprovePurchaseRequestAsync(pr);
-            var pos = await _factory.QueryAsync(db => db.PurchaseOrder.AsNoTracking().Where(p => p.PurchaseRequestId == pr).ToListAsync());
+            // PM-1 (D-180 i, h): yêu cầu mua không gửi duyệt riêng, không chọn NCC lập đơn tay – Mua hàng đưa vào phiếu mua (NCC theo gợi ý), duyệt → đơn theo NCC.
+            (await c.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", pr))).Fail("phiếu mua");
+            var riceLineId = await _factory.QueryAsync(db => db.PurchaseRequestLine.AsNoTracking().Where(l => l.PurchaseRequestId == pr && l.IngredientId == rice).Select(l => l.Id).SingleAsync());
+            (await Post(c, "/api/PurchaseOrder/CreateFromPick", new { listLine = new[] { new { purchaseRequestLineId = riceLineId, supplierId = slow } } })).Fail("phiếu mua");
+            var raw = await c.CreateSlipAsyncRaw(new PurchaseSlipTestHelpers.SlipLine(beef, need, 10m, kg, b), new PurchaseSlipTestHelpers.SlipLine(fish, need, 12m, kg, a));
+            raw.Message.Should().Contain("dưới mức đặt tối thiểu 20", "Mua hàng quyết số – cảnh báo dưới mức tối thiểu NCC");
+            var slip = raw.Ok();
+            (await c.DecideSlipAsync(slip.SlipId(), true)).Ok();
+            var pos = await _factory.QueryAsync(db => db.PurchaseOrder.AsNoTracking().Where(p => p.PurchaseRequestId == slip.SlipId() && p.Status == "Approved").ToListAsync());
             pos.Select(p => p.SupplierId).Should().BeEquivalentTo([a, b]);
-            (await _factory.QueryAsync(db => db.PurchaseRequest.AsNoTracking().SingleAsync(p => p.Id == pr))).Status.Should().Be("Approved", "còn dòng gạo chờ chọn NCC");
-            pos.Single(p => p.SupplierId == a).Status.Should().Be("Approved", "mọi dòng NCC ưu tiên, dưới 50 triệu → tự duyệt");
-            pos.Single(p => p.SupplierId == b).Status.Should().Be("Draft", "NCC không ưu tiên → phải duyệt");
-
-            var board = (await c.GetResultAsync("/api/PurchaseOrder/GetSupplierPickBoard")).Ok();
-            var riceLine = board.GetProperty("listLine").EnumerateArray().Single(l => l.GetProperty("purchaseRequestId").GetGuid() == pr);
-            riceLine.GetProperty("ingredientId").GetGuid().Should().Be(rice);
-            Guid riceLineId = riceLine.GetProperty("purchaseRequestLineId").GetGuid();
-            var fromPick = (await Post(c, "/api/PurchaseOrder/CreateFromPick", new { listLine = new[] { new { purchaseRequestLineId = riceLineId, supplierId = slow } } })).Ok();
-            fromPick.GetProperty("listPurchaseOrder").GetArrayLength().Should().Be(1);
-            (await _factory.QueryAsync(db => db.PurchaseRequest.AsNoTracking().SingleAsync(p => p.Id == pr))).Status.Should().Be("Converted", "hết dòng chờ chọn NCC");
+            Guid poOfA = pos.Single(p => p.SupplierId == a).Id;
+            (await _factory.QueryAsync(db => db.PurchaseOrderLine.AsNoTracking().SingleAsync(l => l.PurchaseOrderId == poOfA))).Quantity.Should().Be(12, "giữ số Mua hàng nhập");
+            var left = await _factory.QueryAsync(db => db.PurchaseRequestLine.AsNoTracking().Where(l => l.PurchaseRequestId == pr && !l.IsDeleted).ToListAsync());
+            left.Where(l => l.IngredientId != rice).Should().OnlyContain(l => l.Note!.Contains("[LEN_PHIEU:"), "dòng đã lên phiếu");
+            (await _factory.QueryAsync(db => db.PurchaseRequest.AsNoTracking().SingleAsync(p => p.Id == pr))).Status.Should().Be("Draft", "còn dòng gạo chưa lên phiếu");
 
             var poA = pos.Single(p => p.SupplierId == a).Id;
             // KD-1.6: "Ghi đã gửi tất cả" sau khi Mua hàng sao chép tin gửi tay – mỗi đơn ghi dấu gửi (kênh Zalo) + chuyển Đã gửi NCC.
