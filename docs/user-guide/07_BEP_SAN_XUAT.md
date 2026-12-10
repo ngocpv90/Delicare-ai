@@ -144,6 +144,9 @@ Xem `03_KE_HOACH.md` mục 4.9. Hao hụt gắn mẻ nên ghi ngay trên mẻ (n
 ### 4.6 Checklist, nhiệt độ, vệ sinh
 Xem `06_QC_ATTP.md` mục 4.3, 4.4, 4.6.
 
+### 4.7 Thực đơn tuần – `menu-menu` (TDT-1, D-179)
+Bếp trưởng lập / sửa thực đơn tuần sau theo HDSD Kế hoạch **03 §4.4**. Tóm tắt: mở màn → nút **Gửi duyệt (còn n việc)** mờ → bấm **Cần xử lý · n** chọn *Ô trống* (hoặc loại khác) → bấm ô cam / nét đứt → chọn món gợi ý → số việc giảm; nút **↓** nhảy ô cần xử lý tiếp; gõ tên món ở ô tìm để tô vàng các ô khớp. Hết việc → **Gửi duyệt** bật. Khóa sửa Thứ 6 17:00 (nhãn cạnh tên màn); sau đó chỉ đổi món có duyệt.
+
 ## 5. Trạng thái
 
 | Chứng từ | Luồng |

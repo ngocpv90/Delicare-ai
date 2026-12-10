@@ -201,7 +201,7 @@
   // ---------- UI-6.11 (D-89): Thực đơn tuần – hệ thống tự lập nháp, bếp chỉ sửa chỗ được đánh dấu (mô phỏng menu-week-mockup.html) ----------
   // Tuần ◀ ▶ (mặc định tuần sau) · 1 thực đơn chung / tuần (D-90) · 4 bước · 4 chỉ số · lưới buổi → lựa chọn (giá vốn + FC%) → nhóm món × 7 ngày ·
   // bấm ô → 5 gợi ý (Enter lưu + sang ngày kế, Delete xóa, gõ để tìm) · ⋯ Điền cả hàng · Chép ngày · Gửi duyệt khóa khi còn đánh dấu.
-  const mw = { week: '', data: null, key: '', tab: 'cal', closed: new Set(), focus: -1, hist: null };
+  const mw = { week: '', data: null, key: '', tab: 'cal', closed: new Set(), focus: -1, hist: null, q: '', meals: new Set(), flags: new Set() };
   const MW_DOW = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
   // RESP-1.5: khung chọn / đổi món luôn nằm trong màn – mở xuống nếu đủ chỗ (≥ 380 px hoặc nhiều hơn phía trên), không thì mở lên trên ô;
   // cao tối đa = phần còn trống, cuộn trong khung; không tràn mép phải / trái (điện thoại, máy tính bảng dọc).
@@ -221,84 +221,164 @@
     mw.key = key;
     return Store.query('Menu/GetWeek', { WeekStart: mw.week }).then(x => { if (mw.key !== key) return null; mw.data = x.ok ? x.data : null; if (!x.ok) UI.toast(esc(x.message || 'Không tải được thực đơn tuần'), 'err'); return mw.data; });
   }
-  function menuWeek(el, f) {
+  // TDT-1 (D-179): khuôn màn Nguyên liệu – đầu trang = tên + "?" + nhãn trạng thái / hạn + 1 nút chính theo bước + ⋯ (respHead);
+  // tab trong khung (Lịch tuần · n cần xử lý / Đổi món · n chờ duyệt / Duyệt & lịch sử); thanh công cụ một hàng: tìm món → Tuần ‹ › → Buổi → Cần xử lý · n + ↓ → FC TB.
+  // Lọc chỉ ẩn / hiện hàng, không đổi dữ liệu; lưới, hộp gợi ý, chép ngày, Điền cả hàng, đổi món sau công bố giữ nguyên (D-179 e).
+  const MW_NEED = [['EMPTY', 'Ô trống', 'emptyCells'], ['NO_RECIPE', 'Món chưa có công thức khóa', 'missingRecipe'], ['FC', 'Suất FC vượt mục tiêu', 'fcOver'], ['DUPLICATE', 'Món chính trùng trong 7 ngày', 'duplicateMain']];
+  const mwNeed = d => d && d.menuId ? (d.emptyCells || 0) + (d.missingRecipe || 0) + (d.fcOver || 0) + (d.duplicateMain || 0) : 0;
+  const mwDow = s => MW_DOW[(new Date(U.day(s) + 'T00:00').getDay() + 6) % 7];
+  function menuWeek(el, f, keep) {
+    if (!keep) {
+      // Địa chỉ: ?week=YYYY-MM-DD (tuần chứa ngày) · ?tab=cal|chg|hist · ?flag=need (mọi loại) hoặc EMPTY,NO_RECIPE,FC,DUPLICATE – cho thẻ việc / bot nhắc.
+      const hp = Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''));
+      if (/^\d{4}-\d{2}-\d{2}$/.test(hp.week || '')) { const w = mwMonday(hp.week); if (w !== mw.week) { mw.week = w; mw.data = null; mw.hist = null; } }
+      if (['cal', 'chg', 'hist'].includes(hp.tab)) mw.tab = hp.tab;
+      if (hp.flag) { mw.tab = 'cal'; mw.flags = new Set(hp.flag === 'need' ? MW_NEED.map(x => x[0]) : hp.flag.split(',').filter(k => MW_NEED.some(x => x[0] === k))); }
+    }
     if (!mw.week) mw.week = U.addDays(mwMonday(Store.ctx.date), 7);
-    el.innerHTML = APP.header(f, '', { noNote: true }) + `
-      <div class="notice info mb">${I('help')}<div>Mỗi tuần một thực đơn chung cho mọi khách. Thứ Hai 06:00 hệ thống tự lập bản nháp tuần sau (nhân bản tuần cùng vị trí trong chu kỳ 4 tuần) – bếp chỉ sửa các ô được đánh dấu, gửi duyệt, công bố trước thứ Năm.</div></div>
-      <div class="card panel mb"><div class="spread" style="flex-wrap:wrap;gap:8px"><div class="fw-week"><button class="btn sm" id="mwPrev" aria-label="Tuần trước">◀</button><span id="mwLbl"></span><button class="btn sm" id="mwNext" aria-label="Tuần sau">▶</button><button class="btn sm" id="mwNow">Tuần sau</button></div><div id="mwStatus"></div></div>
-        <div class="fw-steps ow-steps" id="mwSteps"></div><div id="mwKpis"></div></div>
-      <div class="card panel"><div class="tabs"><button class="tab" data-mwt="cal">Lịch tuần</button><button class="tab" data-mwt="chg">Đổi món</button><button class="tab" data-mwt="hist">Duyệt &amp; lịch sử</button></div><div id="mwBody"><div class="muted small">Đang tải…</div></div></div>`;
-    const go = w => { mw.week = w; mw.data = null; mw.focus = -1; mw.hist = null; menuWeek(el, f); };
-    el.querySelector('#mwPrev').onclick = () => go(U.addDays(mw.week, -7));
-    el.querySelector('#mwNext').onclick = () => go(U.addDays(mw.week, 7));
-    el.querySelector('#mwNow').onclick = () => go(U.addDays(mwMonday(Store.ctx.date), 7));
-    el.querySelectorAll('[data-mwt]').forEach(t => t.onclick = () => { mw.tab = t.dataset.mwt; mwDraw(el, f); });
+    el.innerHTML = APP.header(f, `<button class="btn primary hide" id="mwMain"></button><button class="btn hide" id="mwXlsOut">${I('down')} Tải mẫu Excel</button><button class="btn hide" id="mwXlsIn">${I('file')} Tải Excel lên</button><button class="btn hide" id="mwExp">${I('export')} Xuất gửi khách</button><button class="btn hide" id="mwNow">Về tuần sau</button>`, { noNote: true, noSub: true }) + `
+      <div class="card panel dl-card dl-in ow4-card mw2-card"><div class="tabs dl-tabs" id="mwTabs" role="tablist"></div><div id="mwTool"></div><div id="mwBody"><div class="muted small ow4-pad">Đang tải…</div></div><input type="file" id="mwXlsFile" accept=".xlsx" hidden></div>`;
+    const h1 = el.querySelector('.page-heading h1'); if (h1) h1.insertAdjacentHTML('beforeend', '<span id="mwCut" class="ow4-cut mw-cut"></span>');
+    const g = s => el.querySelector(s);
+    g('#mwNow').onclick = () => mwGo(el, f, U.addDays(mwMonday(Store.ctx.date), 7));
+    g('#mwXlsOut').onclick = () => Store.download('Menu/GetWeekTemplate', { WeekStart: mw.week });
+    const fileIn = g('#mwXlsFile');
+    g('#mwXlsIn').onclick = () => fileIn.click();
+    fileIn.onchange = () => { const fl = fileIn.files[0]; fileIn.value = ''; if (fl && mw.data && mw.data.menuId) mwImport(el, f, fl); };
+    g('#mwExp').onclick = () => mw.data && mw.data.menuId && Store.download('Menu/ExportForCustomer', { id: mw.data.menuId });
+    g('#mwMain').onclick = () => mwMain(el, f);
+    if (mw.data) mwDraw(el, f); else { mwHead(el, f); mwTool(el, f); }
     mwLoad(el, f).then(() => el.isConnected && mwDraw(el, f));
   }
-  function mwDraw(el, f) {
+  const mwGo = (el, f, w) => { mw.week = w; mw.data = null; mw.focus = -1; mw.hist = null; menuWeek(el, f, true); };
+  // Nút chính theo bước + vai trò (D-179 b) – dùng lại các lệnh cũ: CreateWeek / SubmitWeek / Approve / Publish / sang Đăng ký suất tuần.
+  function mwMainState(f) {
     const d = mw.data, perm = Store.perm(f.id), canEdit = perm.edit !== false, canApprove = Store.canApprove(f.id);
-    el.querySelectorAll('[data-mwt]').forEach(t => t.classList.toggle('active', t.dataset.mwt === mw.tab));
-    const nm = U.addDays(mwMonday(Store.ctx.date), 7);
-    el.querySelector('#mwLbl').innerHTML = `Tuần ${U.date(mw.week).slice(0, 5)} – ${U.date(U.addDays(mw.week, 6))} <span class="small muted" style="font-weight:400">${mw.week === nm ? 'tuần sau' : ''}</span>`;
-    if (!d) { el.querySelector('#mwBody').innerHTML = '<div class="empty">Không tải được thực đơn tuần.</div>'; return; }
+    if (!d) return null;
+    if (!d.menuId) return perm.add !== false ? { act: 'create', label: `${I('plus')} Tạo thực đơn tuần` } : null;
+    const n = (d.emptyCells || 0) + (d.missingRecipe || 0) + (d.fcOver || 0), more = n ? ` (còn ${U.num(n)} việc)` : '', tip = n ? `Còn ${d.emptyCells} ô trống · ${d.missingRecipe} món thiếu công thức · ${d.fcOver} suất FC vượt – xử lý hết mới gửi / duyệt được` : '';
+    if (d.status === 'Draft') {
+      if (canApprove && (d.canSubmit || !canEdit)) return { act: 'approve', label: `${I('check')} Duyệt${more}`, off: !d.canSubmit, tip };
+      if (canEdit) return { act: 'submit', label: `${I('approve')} Gửi duyệt${more}`, off: !d.canSubmit, tip };
+      return null;
+    }
+    if (d.status === 'Approved') return canApprove ? { act: 'publish', label: `${I('approve')} Công bố` } : null;
+    if (d.status === 'Published' && Store.perm('crm-order-week').access !== false) return { act: 'slip', label: `${I('down')} Gửi phiếu đăng ký` };
+    return null;
+  }
+  function mwMain(el, f) {
+    const s = mwMainState(f), d = mw.data; if (!s || s.off) return;
+    const reload = msg => { UI.toast(msg, 'ok'); mwLoad(el, f, true).then(() => el.isConnected && mwDraw(el, f)); };
+    if (s.act === 'create') return mwCreate(el, f);
+    if (s.act === 'submit') return Store.act('Menu/SubmitWeek', { form: { Id: d.menuId } }).then(x => { if (x.ok) UI.toast(esc(x.res.responseMessage || 'Đã gửi duyệt'), 'ok'); });
+    if (s.act === 'approve') return UI.confirm(`Duyệt thực đơn <b>${esc(d.menuCode)}</b>?`, () => Store.act('Menu/Approve', { form: { Id: d.menuId }, tables: ['Menu'] }).then(x => { if (x.ok) reload('Đã duyệt'); }), { ok: 'Duyệt' });
+    if (s.act === 'publish') return UI.confirm(`Công bố thực đơn <b>${esc(d.menuCode)}</b>? Khách đăng ký suất theo thực đơn này.`, () => Store.act('Menu/Publish', { form: { Id: d.menuId }, tables: ['Menu'] }).then(x => { if (x.ok) reload('Đã công bố'); }), { ok: 'Công bố' });
+    if (s.act === 'slip') return APP.go('crm-order-week?week=' + mw.week);
+  }
+  function mwHead(el, f) {
+    const d = mw.data, g = s => el.querySelector(s), edit = Store.perm(f.id).edit !== false && d && d.menuId && d.editable;
+    const s = mwMainState(f), main = g('#mwMain');
+    if (main) { main.classList.toggle('hide', !s); if (s) { main.innerHTML = s.label; main.disabled = !!s.off; main.title = s.tip || ''; const og = s.act === 'approve' || s.act === 'publish'; main.classList.toggle('orange', og); main.classList.toggle('primary', !og); } }
+    g('#mwXlsOut').classList.toggle('hide', !edit); g('#mwXlsIn').classList.toggle('hide', !edit);
+    g('#mwExp').classList.toggle('hide', !(d && d.menuId && (d.status === 'Approved' || d.status === 'Published')));
+    g('#mwNow').classList.toggle('hide', mw.week === U.addDays(mwMonday(Store.ctx.date), 7));
+    const cut = g('#mwCut'); if (!cut) return;
+    if (!d) { cut.innerHTML = ''; return; }
+    const pub = d.publishDeadline ? `Công bố trước ${mwDow(d.publishDeadline)} ${U.date(U.day(d.publishDeadline)).slice(0, 5)}` : '';
+    const lock = d.lockAt ? `khóa sửa ${mwDow(d.lockAt)} ${U.date(String(d.lockAt).slice(0, 10)).slice(0, 5)} ${String(d.lockAt).slice(11, 16)}` : '';
     const st = { Draft: 'orange', Approved: 'blue', Published: 'green', Expired: 'gray' }[d.status] || 'gray';
-    el.querySelector('#mwStatus').innerHTML = d.menuId ? `<span class="badge ${st}">${esc(d.statusName || '')}</span> <b>${esc(d.menuCode || '')}</b> <span class="small muted">· hạn công bố thứ Năm ${U.date(U.day(d.publishDeadline)).slice(0, 5)}</span>` : `<span class="small muted">Chưa có thực đơn · hạn công bố thứ Năm ${U.date(U.day(d.publishDeadline)).slice(0, 5)}</span>`;
-    const need = d.emptyCells + d.missingRecipe + d.fcOver;
-    const s1 = !!d.menuId, s2 = s1 && need === 0, s3 = d.status === 'Approved' || d.status === 'Published', s4 = d.status === 'Published';
-    const dot = ok => ok ? '<span class="mw-ok">✓</span>' : '';
-    el.querySelector('#mwSteps').innerHTML = `
-      <div class="fw-step"><span class="n s1">1</span><div><b>Lập thực đơn ${dot(s1)}</b><span class="small muted">${s1 ? esc(d.sourceNote || 'Đã có thực đơn tuần') : 'Tự lập 06:00 thứ Hai – hoặc tạo tay'}</span></div>${!s1 && perm.add !== false ? `<button class="btn sm primary" id="mwCreate">${I('plus')} Tạo thực đơn tuần</button>` : ''}</div>
-      <div class="fw-step"><span class="n s2">2</span><div><b>Hoàn thiện món ${dot(s2)}</b><span class="small muted">${d.emptyCells} ô trống · ${d.missingRecipe} thiếu công thức · ${d.fcOver} suất FC vượt · ${d.duplicateMain} trùng món</span></div>${s1 && (need + d.duplicateMain) > 0 ? `<button class="btn sm" id="mwNextFlag">${I('search')} Đến ô cần xử lý</button>` : ''}</div>
-      <div class="fw-step"><span class="n s3">3</span><div><b>Gửi duyệt ${dot(s3)}</b><span class="small muted">${d.status === 'Draft' ? (d.canSubmit ? 'Đủ điều kiện – COO duyệt' : 'Khóa tới khi hết ô trống / thiếu công thức / FC vượt') : esc(d.statusName || '')}</span></div>${d.status === 'Draft' && canEdit ? `<button class="btn sm primary" id="mwSubmit" ${d.canSubmit ? '' : 'disabled'}>${I('approve')} Gửi duyệt</button>` : ''}${d.status === 'Draft' && canApprove && d.canSubmit ? `<button class="btn sm orange" id="mwApprove">${I('check')} Duyệt</button>` : ''}</div>
-      <div class="fw-step"><span class="n s4">4</span><div><b>Công bố &amp; gửi phiếu ${dot(s4)}</b><span class="small muted">Công bố trước thứ Năm → gửi phiếu đăng ký cho khách</span></div>${d.status === 'Approved' && canApprove ? `<button class="btn sm orange" id="mwPublish">${I('approve')} Công bố</button>` : ''}${s4 ? `<button class="btn sm" id="mwSlip">${I('down')} Gửi phiếu đăng ký</button>` : ''}</div>`;
-    el.querySelector('#mwKpis').innerHTML = UI.kpis([
-      UI.kpi('Ô còn trống', U.num(d.emptyCells), 'cần chọn món', 'alert', d.emptyCells ? 'orange' : 'green'),
-      UI.kpi('Món thiếu công thức', U.num(d.missingRecipe), 'chưa khóa công thức', 'utensils', d.missingRecipe ? 'red' : 'green'),
-      UI.kpi('FC% TB tuần', d.avgFcPct != null ? U.num(d.avgFcPct) + '%' : '–', 'mục tiêu ≤ ' + U.num(d.fcTargetPct) + '%', 'chart', d.avgFcPct != null && d.avgFcPct > d.fcTargetPct ? 'red' : 'green'),
-      UI.kpi('Khách áp dụng', U.num(d.customerCount), 'hợp đồng hiệu lực', 'users', 'blue')], 'compact');
-    const b = id => el.querySelector(id);
-    if (b('#mwCreate')) b('#mwCreate').onclick = () => mwCreate(el, f);
-    if (b('#mwSubmit')) b('#mwSubmit').onclick = () => Store.act('Menu/SubmitWeek', { form: { Id: d.menuId } }).then(x => { if (x.ok) { UI.toast(esc(x.res.responseMessage || 'Đã gửi duyệt'), 'ok'); } });
-    if (b('#mwApprove')) b('#mwApprove').onclick = () => UI.confirm(`Duyệt thực đơn <b>${esc(d.menuCode)}</b>?`, () => Store.act('Menu/Approve', { form: { Id: d.menuId }, tables: ['Menu'] }).then(x => { if (x.ok) { UI.toast('Đã duyệt', 'ok'); mwLoad(el, f, true).then(() => mwDraw(el, f)); } }), { ok: 'Duyệt' });
-    if (b('#mwPublish')) b('#mwPublish').onclick = () => UI.confirm(`Công bố thực đơn <b>${esc(d.menuCode)}</b>? Khách đăng ký suất theo thực đơn này.`, () => Store.act('Menu/Publish', { form: { Id: d.menuId }, tables: ['Menu'] }).then(x => { if (x.ok) { UI.toast('Đã công bố', 'ok'); mwLoad(el, f, true).then(() => mwDraw(el, f)); } }), { ok: 'Công bố' });
-    if (b('#mwSlip')) b('#mwSlip').onclick = () => APP.go('crm-order-week');
-    if (b('#mwNextFlag')) b('#mwNextFlag').onclick = () => { if (mw.tab !== 'cal') { mw.tab = 'cal'; mwDraw(el, f); } const cs = [...el.querySelectorAll('.mw-cell.mw-empty, .mw-cell.mw-norec, .mw-cell.mw-dup, .mw-fc.bad')]; if (!cs.length) return; mw.focus = (mw.focus + 1) % cs.length; const c = cs[mw.focus]; c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.add('mw-pulse'); setTimeout(() => c.classList.remove('mw-pulse'), 1200); };
+    const badge = d.menuId ? `<span class="badge ${st}" title="${esc(d.menuCode || '')}">${esc(d.statusName || '')}</span>` : '<span class="badge gray">Chưa có thực đơn</span>';
+    const dl = d.lockNote ? `<span class="ow3-tag od-x2" title="${esc(d.lockNote)}">Đã khóa sửa – chỉ đổi món có duyệt</span>`
+      : d.status === 'Published' || d.status === 'Expired' ? '' : `<span class="ow3-tag" title="Thứ Hai 06:00 hệ thống tự lập nháp tuần sau (chu kỳ 4 tuần) – bếp sửa ô được đánh dấu, gửi duyệt, COO duyệt, công bố trước thứ Năm; khóa sửa để chốt đơn mua tuần.">${esc([pub, lock].filter(Boolean).join(' · '))}</span>`;
+    cut.innerHTML = badge + dl;
+  }
+  function mwDraw(el, f) {
+    const d = mw.data, canEdit = Store.perm(f.id).edit !== false;
+    mwHead(el, f);
+    const need = mwNeed(d), pend = d && d.menuId ? d.listMeal.reduce((s, m) => s + m.listOption.reduce((s2, o) => s2 + o.listRow.reduce((s3, r) => s3 + r.listCell.filter(c => c.changePending).length, 0), 0), 0) : 0;
+    const tabs = el.querySelector('#mwTabs');
+    tabs.innerHTML = [['cal', 'Lịch tuần', d && d.menuId ? `<span class="dl-c ${need ? 'w' : ''}">${U.num(need)} cần xử lý</span>` : ''], ['chg', 'Đổi món', d && d.menuId ? `<span class="dl-c ${pend ? 'w' : ''}">${U.num(pend)} chờ duyệt</span>` : ''], ['hist', 'Duyệt &amp; lịch sử', '']]
+      .map(t => `<button type="button" class="tab ${mw.tab === t[0] ? 'active' : ''}" data-mwt="${t[0]}" role="tab" aria-selected="${mw.tab === t[0]}">${t[1]}${t[2]}</button>`).join('');
+    tabs.querySelectorAll('[data-mwt]').forEach(t => t.onclick = () => { mw.tab = t.dataset.mwt; try { history.replaceState(history.state, '', APP.href('menu-menu?week=' + mw.week + (mw.tab !== 'cal' ? '&tab=' + mw.tab : ''))); } catch (_) { } mwDraw(el, f); });
+    mwTool(el, f);
+    if (!d) { el.querySelector('#mwBody').innerHTML = '<div class="empty">Không tải được thực đơn tuần.</div>'; return; }
     if (mw.tab === 'hist') return mwHist(el, f);
     if (mw.tab === 'chg') return mwChanges(el, f);
     mwGrid(el, f, canEdit);
+  }
+  function mwTool(el, f) {
+    const box = el.querySelector('#mwTool'), d = mw.data, cal = mw.tab === 'cal' && d && d.menuId, need = mwNeed(d);
+    const nm = U.addDays(mwMonday(Store.ctx.date), 7);
+    const dd = (id, label, n, cls) => `<button type="button" class="dl-dd${n ? ' on' : ''}${cls ? ' ' + cls : ''}" id="${id}" aria-haspopup="dialog">${label}${n ? ` <span class="n">${n}</span>` : ''} <span class="dl-car">▾</span></button>`;
+    const fcBad = d && d.avgFcPct != null && d.avgFcPct > d.fcTargetPct;
+    box.innerHTML = `<div class="toolbar dl-tool ow4-tool">${cal ? `<div class="dl-search">${I('search')}<input class="input" id="mwFind" placeholder="Tìm món trong tuần…" value="${esc(mw.q)}" aria-label="Tìm món trong tuần">${mw.q ? '<button type="button" class="dl-qx" id="mwFindX" aria-label="Xóa tìm">✕</button>' : ''}</div>` : ''}
+      <span class="ow4-wk"><button class="btn sm icon" id="mwPrev" title="Tuần trước" aria-label="Tuần trước">‹</button><span class="ow4-wl">Tuần ${U.date(mw.week).slice(0, 5)} – ${U.date(U.addDays(mw.week, 6)).slice(0, 5)}${mw.week === nm ? ' <span class="small muted">tuần sau</span>' : ''}</span><button class="btn sm icon" id="mwNext" title="Tuần sau" aria-label="Tuần sau">›</button></span>
+      ${cal ? `${dd('mwMealDd', 'Buổi', mw.meals.size)}<span class="mw-needg">${dd('mwFlagDd', 'Cần xử lý · ' + U.num(need), 0, (need ? 'mw-warn' : '') + (mw.flags.size ? ' on' : ''))}${need ? `<button type="button" class="btn sm icon" id="mwDown" title="Đến ô cần xử lý tiếp theo" aria-label="Đến ô cần xử lý tiếp theo">↓</button>` : ''}</span>` : ''}
+      <span class="grow"></span>${d && d.menuId ? `<span class="dl-res ow4-res" title="FC% trung bình tuần so với mục tiêu · ${U.num(d.customerCount)} khách áp dụng (hợp đồng hiệu lực)">FC TB <b class="${fcBad ? 'bad' : ''}">${d.avgFcPct != null ? U.num(d.avgFcPct) + '%' : '–'}</b> <span class="small muted">/ ≤ ${U.num(d.fcTargetPct)}%</span></span>` : ''}
+      <div class="dl-pop hide" id="mwPop" role="dialog"></div></div>`;
+    const g = s => box.querySelector(s);
+    g('#mwPrev').onclick = () => mwGo(el, f, U.addDays(mw.week, -7)); g('#mwNext').onclick = () => mwGo(el, f, U.addDays(mw.week, 7));
+    if (!cal) return;
+    let tq; g('#mwFind').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { mw.q = e.target.value; mwTool(el, f); mwGrid(el, f, Store.perm(f.id).edit !== false); const n = el.querySelector('#mwFind'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 200); };
+    if (g('#mwFindX')) g('#mwFindX').onclick = () => { mw.q = ''; mwDraw(el, f); };
+    if (g('#mwDown')) g('#mwDown').onclick = () => { const SEL = { EMPTY: '.mw-cell.mw-empty', NO_RECIPE: '.mw-cell.mw-norec', DUPLICATE: '.mw-cell.mw-dup', FC: '.mw-fc.bad' }; const cs = [...el.querySelectorAll((mw.flags.size ? [...mw.flags] : Object.keys(SEL)).map(k => SEL[k]).join(', '))]; if (!cs.length) return; mw.focus = (mw.focus + 1) % cs.length; const c = cs[mw.focus]; c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.classList.add('mw-pulse'); setTimeout(() => c.classList.remove('mw-pulse'), 1200); };
+    const pop = g('#mwPop'); pop.onclick = e => e.stopPropagation();
+    const open = (btn, set, opts) => e => {
+      e.stopPropagation();
+      if (!pop.classList.contains('hide') && pop.dataset.k === btn.id) { pop.classList.add('hide'); return; }
+      pop.dataset.k = btn.id;
+      pop.innerHTML = `<div class="dl-pl">${opts.map(o => `<label class="${o[2] || set.has(o[0]) ? '' : 'dis'}"><input type="checkbox" value="${esc(o[0])}" ${set.has(o[0]) ? 'checked' : ''}><span>${esc(o[1])}</span><span class="n">${o[2] === '' ? '' : U.num(o[2])}</span></label>`).join('')}</div><div class="dl-pf"><button type="button" class="lk" data-clr>Bỏ chọn</button><button type="button" class="btn sm primary" data-ok>Xong</button></div>`;
+      const tb = box.querySelector('.ow4-tool').getBoundingClientRect(), b = btn.getBoundingClientRect();
+      pop.style.left = Math.max(0, Math.min(b.left - tb.left, tb.width - 300)) + 'px'; pop.style.top = (b.bottom - tb.top + 6) + 'px';
+      pop.classList.remove('hide');
+      pop.querySelectorAll('.dl-pl input').forEach(c => c.onchange = () => { c.checked ? set.add(c.value) : set.delete(c.value); });
+      const done = () => { pop.classList.add('hide'); mw.focus = -1; mwTool(el, f); mwGrid(el, f, Store.perm(f.id).edit !== false); };
+      pop.querySelector('[data-clr]').onclick = () => { set.clear(); done(); };
+      pop.querySelector('[data-ok]').onclick = done;
+      document.addEventListener('click', () => { if (pop.isConnected && !pop.classList.contains('hide')) done(); }, { once: true });
+    };
+    g('#mwMealDd').onclick = open(g('#mwMealDd'), mw.meals, d.listMeal.map(m => [m.mealType, m.mealName || m.mealType, '']));
+    g('#mwFlagDd').onclick = open(g('#mwFlagDd'), mw.flags, MW_NEED.map(x => [x[0], x[1], d[x[2]] || 0]));
   }
   function mwGrid(el, f, canEdit) {
     const d = mw.data, box = el.querySelector('#mwBody'), edit = canEdit && d.editable;
     // UI-6.13 (D-91): thực đơn đã công bố / đã duyệt → bấm ô món để "Đổi món ngày này" (quyền Thêm của màn Thực đơn tuần).
     const changeable = !d.editable && (d.status === 'Published' || d.status === 'Approved') && Store.perm(f.id).add !== false;
-    if (!d.menuId) { box.innerHTML = `<div class="empty">Tuần này chưa có thực đơn chung. ${Store.perm(f.id).add !== false ? 'Bấm <b>Tạo thực đơn tuần</b> ở bước 1.' : ''}</div>`; return; }
+    if (!d.menuId) { box.innerHTML = `<div class="empty">Tuần này chưa có thực đơn chung. ${Store.perm(f.id).add !== false ? 'Bấm <b>Tạo thực đơn tuần</b> ở đầu trang.' : ''}</div>`; return; }
     const days = d.listDate.map(U.day);
-    // SCB-3.3b (D-161 f): khóa thực đơn theo giờ (trước khi chốt đơn mua tuần) – đã khóa thì chỉ còn "Đổi món ngày này" có duyệt.
-    const lockAt = d.lockAt ? `${String(d.lockAt).slice(11, 16)} ${U.date(String(d.lockAt).slice(0, 10))}` : '';
-    let h = (d.lockNote ? `<div class="notice warn small mb">${I('alert')}<div>${esc(d.lockNote)}</div></div>` : lockAt && d.editable ? `<div class="notice info small mb">${I('help')}<div>Thực đơn tuần này khóa sửa lúc <b>${esc(lockAt)}</b> để chốt đơn mua tuần – sau mốc này chỉ đổi món có duyệt.</div></div>` : '')
-      + `<div class="fw-legend"><span><i class="mw-sw mw-empty"></i>Ô trống</span><span><i class="mw-sw mw-norec"></i>Món chưa có công thức khóa</span><span><i class="mw-sw mw-fcbad"></i>Suất FC vượt mục tiêu</span><span><i class="mw-sw mw-dup"></i>Món chính trùng trong 7 ngày</span><span><i class="mw-sw mw-chg"></i>Ô vừa sửa</span>${d.editable ? '' : '<span><b>Đã duyệt / công bố</b> – bấm ô món để <b>đổi món ngày này</b> (mọi khách)</span><span><span class="mw-tag">đã đổi</span> món đã đổi</span>'}</div>
-      <div class="table-wrap"><table class="mw-table"><colgroup><col class="name">${days.map(() => '<col>').join('')}<col style="width:40px"></colgroup><thead><tr><th class="l">Buổi · lựa chọn · nhóm món</th>${days.map((k, i) => `<th>${MW_DOW[i]} ${U.date(k).slice(0, 5)}${edit ? ` <button class="btn xs mw-copy" data-mwcd="${i + 1}" title="Chép cả ngày này sang ngày khác" aria-label="Chép ngày">⧉</button>` : ''}</th>`).join('')}<th></th></tr></thead><tbody>`;
+    // TDT-1.2: lọc Buổi / Cần xử lý / tìm món – chỉ ẩn hàng (chỉ số ô giữ nguyên để hộp gợi ý, Điền cả hàng dùng đúng ô).
+    const toks = U.foldToks(mw.q), flt = mw.flags.size > 0 || toks.length > 0;
+    const hitOf = c => toks.length > 0 && !!(c.changedDishName || c.dishName) && toks.every(t => U.fold(c.changedDishName || c.dishName).includes(t));
+    let shown = 0;
+    let h = `<div class="table-wrap"><table class="mw-table"><colgroup><col class="name">${days.map(() => '<col>').join('')}<col style="width:40px"></colgroup><thead><tr><th class="l">Buổi · lựa chọn · nhóm món</th>${days.map((k, i) => `<th>${MW_DOW[i]} ${U.date(k).slice(0, 5)}${edit ? ` <button class="btn xs mw-copy" data-mwcd="${i + 1}" title="Chép cả ngày này sang ngày khác" aria-label="Chép ngày">⧉</button>` : ''}</th>`).join('')}<th></th></tr></thead><tbody>`;
     d.listMeal.forEach((m, mi) => {
+      if (mw.meals.size && !mw.meals.has(m.mealType)) return;
       const closed = mw.closed.has(m.mealType);
-      h += `<tr class="mw-meal ${closed ? 'closed' : ''}" data-mwm="${esc(m.mealType)}"><td class="l" colspan="9"><span class="fw-chev">▾</span> <b>${esc(m.mealName || m.mealType)}</b> <span class="small muted">· ${m.price != null ? 'giá bán ' + U.money(m.price) : 'chưa có giá bán'} · ${m.listOption.length} lựa chọn</span></td></tr>`;
-      if (closed) return;
+      let mh = '';
       m.listOption.forEach((o, oi) => {
-        h += `<tr class="mw-opt"><td class="l">${m.listOption.length > 1 ? 'Lựa chọn ' + o.optionNo : 'Giá vốn / FC%'}</td>${o.listCost.map((c, i) => { const fc = o.listFcPct[i], bad = fc != null && fc > d.fcTargetPct, miss = (o.listMissingCost || [])[i] || 0; return `<td class="mw-fc ${bad ? 'bad' : fc != null ? 'good' : ''}" ${bad && edit ? `data-mwfc="${mi}|${oi}|${i}" title="Vượt ngưỡng – bấm để đổi món đắt nhất của ngày (gợi ý món rẻ hơn cùng nhóm trước)" style="cursor:pointer"` : ''}>${miss ? '–' : c ? U.num(c) : '–'}<div class="small">${miss ? `<span class="muted">thiếu giá ${miss} món</span>` : fc != null ? U.num(fc) + '%' : ''}</div></td>`; }).join('')}<td></td></tr>`;
+        const fcBadOpt = o.listFcPct.some(fc => fc != null && fc > d.fcTargetPct);
+        let rh = '';
         o.listRow.forEach((r, ri) => {
-          h += `<tr><td class="l mw-cat">${esc(r.categoryName || 'Món')}${r.slot ? ' ' + (r.slot + 1) : ''}</td>${r.listCell.map((c, di) => { const fl = MW_FLAG[c.flag]; const canChg = changeable && c.dishId && !c.changePending; const tip = c.changedDishName ? c.changeNote || '' : (c.dishName || '') + (c.cost != null ? ' · giá vốn ' + U.num(c.cost) : '') + (fl ? ' · ' + fl[1] : '') + (canChg ? ' · bấm để đổi món ngày này' : '');
-            return `<td><button class="mw-cell ${fl && !c.changedDishName ? fl[0] : ''} ${c.changedDishName ? 'mw-changed' : ''}" data-mwc="${mi}|${oi}|${ri}|${di}" title="${esc(tip)}" ${edit || canChg ? '' : 'disabled'}>${c.changedDishName ? `${esc(c.changedDishName)}<span class="mw-tag">đã đổi</span>` : c.dishName ? esc(c.dishName) : '<span class="muted">+ chọn món</span>'}${c.changePending ? '<span class="mw-tag pend">chờ duyệt đổi</span>' : ''}</button></td>`; }).join('')}<td>${edit ? `<button class="btn xs" data-mwf="${mi}|${oi}|${ri}" title="Điền cả hàng (7 ngày cùng món)" aria-label="Điền cả hàng">⋯</button>` : ''}</td></tr>`;
+          const vis = !flt || ((!mw.flags.size || (mw.flags.has('FC') && fcBadOpt) || r.listCell.some(c => !c.changedDishName && mw.flags.has(c.flag))) && (!toks.length || r.listCell.some(hitOf)));
+          if (!vis) return;
+          shown++;
+          rh += `<tr><td class="l mw-cat">${esc(r.categoryName || 'Món')}${r.slot ? ' ' + (r.slot + 1) : ''}</td>${r.listCell.map((c, di) => { const fl = MW_FLAG[c.flag]; const canChg = changeable && c.dishId && !c.changePending; const tip = c.changedDishName ? c.changeNote || '' : (c.dishName || '') + (c.cost != null ? ' · giá vốn ' + U.num(c.cost) : '') + (fl ? ' · ' + fl[1] : '') + (canChg ? ' · bấm để đổi món ngày này' : '');
+            return `<td><button class="mw-cell ${fl && !c.changedDishName ? fl[0] : ''} ${c.changedDishName ? 'mw-changed' : ''} ${hitOf(c) ? 'mw-hl' : ''}" data-mwc="${mi}|${oi}|${ri}|${di}" title="${esc(tip)}" ${edit || canChg ? '' : 'disabled'}>${c.changedDishName ? `${esc(c.changedDishName)}<span class="mw-tag">đã đổi</span>` : c.dishName ? esc(c.dishName) : '<span class="muted">+ chọn món</span>'}${c.changePending ? '<span class="mw-tag pend">chờ duyệt đổi</span>' : ''}</button></td>`; }).join('')}<td>${edit ? `<button class="btn xs" data-mwf="${mi}|${oi}|${ri}" title="Điền cả hàng (7 ngày cùng món)" aria-label="Điền cả hàng">⋯</button>` : ''}</td></tr>`;
         });
+        if (flt && !rh) return;
+        mh += `<tr class="mw-opt"><td class="l">${m.listOption.length > 1 ? 'Lựa chọn ' + o.optionNo : 'Giá vốn / FC%'}</td>${o.listCost.map((c, i) => { const fc = o.listFcPct[i], bad = fc != null && fc > d.fcTargetPct, miss = (o.listMissingCost || [])[i] || 0; return `<td class="mw-fc ${bad ? 'bad' : fc != null ? 'good' : ''}" ${bad && edit ? `data-mwfc="${mi}|${oi}|${i}" title="Vượt ngưỡng – bấm để đổi món đắt nhất của ngày (gợi ý món rẻ hơn cùng nhóm trước)" style="cursor:pointer"` : ''}>${miss ? '–' : c ? U.num(c) : '–'}<div class="small">${miss ? `<span class="muted">thiếu giá ${miss} món</span>` : fc != null ? U.num(fc) + '%' : ''}</div></td>`; }).join('')}<td></td></tr>` + rh;
       });
+      if (flt && !mh) return;
+      h += `<tr class="mw-meal ${closed ? 'closed' : ''}" data-mwm="${esc(m.mealType)}"><td class="l" colspan="9"><span class="fw-chev">▾</span> <b>${esc(m.mealName || m.mealType)}</b> <span class="small muted">· ${m.price != null ? 'giá bán ' + U.money(m.price) : 'chưa có giá bán'} · ${m.listOption.length} lựa chọn</span></td></tr>` + (closed ? '' : mh);
     });
-    const xl = edit ? `<div class="row-flex mb"><button class="btn sm" id="mwXlsOut">${I('down')} Tải mẫu Excel</button><button class="btn sm" id="mwXlsIn">${I('file')} Tải Excel lên</button><input type="file" id="mwXlsFile" accept=".xlsx" hidden><span class="small muted">Mẫu sheet "1. Menu": Buổi · Lựa chọn · Nhóm món · T2…CN – ghi tên món, hệ thống tự khớp danh mục</span></div>` : '';
-    box.innerHTML = xl + h + '</tbody></table></div><div class="small muted mt">Bấm ô → 5 gợi ý (cùng nhóm → có công thức → chưa dùng 14 ngày → giữ FC); gõ để tìm món khác; <b>Enter</b> lưu và sang ngày kế; phím <b>xóa</b> để bỏ món; <b>Esc</b> đóng. ⧉ ở đầu cột = chép cả ngày.</div>';
+    if (flt && !shown) h += `<tr><td class="l muted ow4-pad" colspan="9">Không có ô phù hợp bộ lọc / từ tìm.</td></tr>`;
+    // Chú giải màu ô + hướng dẫn xuống chân khung (D-179 d).
+    const foot = `<div class="ow4-foot"><span class="fw-legend mw-leg"><span><i class="mw-sw mw-empty"></i>Ô trống</span><span><i class="mw-sw mw-norec"></i>Món chưa có công thức khóa</span><span><i class="mw-sw mw-fcbad"></i>Suất FC vượt mục tiêu</span><span><i class="mw-sw mw-dup"></i>Món chính trùng trong 7 ngày</span><span><i class="mw-sw mw-chg"></i>Ô vừa sửa</span>${toks.length ? '<span><i class="mw-sw mw-hlsw"></i>Món khớp từ tìm</span>' : ''}${d.editable ? '' : '<span><span class="mw-tag">đã đổi</span> món đã đổi</span>'}</span>
+      <span class="small muted ow4-hint">${d.editable ? 'Bấm ô → 5 gợi ý (cùng nhóm → có công thức → chưa dùng 14 ngày → giữ FC); gõ để tìm món khác; <b>Enter</b> lưu và sang ngày kế; phím <b>xóa</b> bỏ món; <b>Esc</b> đóng. ⧉ ở đầu cột = chép cả ngày.' : changeable ? 'Đã duyệt / công bố – bấm ô món để <b>đổi món ngày này</b> (mọi khách, có duyệt).' : ''}</span></div>`;
+    box.innerHTML = h + '</tbody></table></div>' + foot;
     box.querySelectorAll('[data-mwm]').forEach(tr => tr.onclick = () => { const k = tr.dataset.mwm; mw.closed.has(k) ? mw.closed.delete(k) : mw.closed.add(k); mwGrid(el, f, canEdit); });
     if (changeable) box.querySelectorAll('[data-mwc]:not([disabled])').forEach(btn => btn.onclick = () => mwChange(el, f, btn));
     if (!edit) return;
-    box.querySelector('#mwXlsOut').onclick = () => Store.download('Menu/GetWeekTemplate', { WeekStart: mw.week });
-    const fileIn = box.querySelector('#mwXlsFile');
-    box.querySelector('#mwXlsIn').onclick = () => fileIn.click();
-    fileIn.onchange = () => { const fl = fileIn.files[0]; fileIn.value = ''; if (fl) mwImport(el, f, fl); };
     box.querySelectorAll('[data-mwc]').forEach(btn => btn.onclick = () => mwPick(el, f, canEdit, btn, false));
     // UI-6.27 (D-108): ngày vượt ngưỡng FC → mở chọn món cho món đắt nhất của ngày, gợi ý món rẻ hơn cùng nhóm trước.
     box.querySelectorAll('[data-mwfc]').forEach(td => td.onclick = () => {
@@ -334,7 +414,7 @@
     document.addEventListener('mousedown', outside, true);
     const paint = () => { pop.querySelector('#mwList').innerHTML = items.length ? items.map((s, i) => `<button class="mw-opt-btn ${i === sel ? 'on' : ''}" data-i="${i}"><b>${esc(s.dishName)}</b><span class="small muted">${s.hasRecipe ? '' : '⚠ chưa có công thức · '}giá vốn ${mwNum(s.cost)}${s.newFcPct != null ? ` · FC <span class="${s.newFcPct > d.fcTargetPct ? 'bad' : 'up'}">${U.num(s.newFcPct)}%</span>` : ''}${s.daysSinceUsed != null ? ' · dùng ' + s.daysSinceUsed + ' ngày trước' : ''}</span></button>`).join('') : '<div class="muted small">Không có món phù hợp</div>'; pop.querySelectorAll('[data-i]').forEach(b => b.onmousedown = e => { e.preventDefault(); sel = +b.dataset.i; choose(); }); };
     const load = () => Store.query('Menu/SuggestDish', { MenuId: d.menuId, WeekStart: mw.week, MealType: meal.mealType, OptionNo: opt.optionNo, CategoryId: row.categoryId, Day: di + 1, Search: q.value.trim() || null, CheaperFirst: cheaper || null }).then(x => { items = x.ok ? x.list || [] : []; sel = 0; paint(); });
-    const after = x => { if (!x.ok) return; mw.data = x.data; mwGrid(el, f, canEdit); el.querySelector('#mwKpis') && mwDraw(el, f); };
+    const after = x => { if (!x.ok) return; mw.data = x.data; mwDraw(el, f); }; // TDT-1: vẽ lại cả tab / thanh công cụ (số cần xử lý) + lưới
     const save = dishId => Store.act('Menu/SaveCell', { json: { menuId: d.menuId, mealType: meal.mealType, optionNo: opt.optionNo, categoryId: row.categoryId, slot: row.slot || 0, day: di + 1, dishId }, tables: ['MenuLine'] });
     function choose() {
       const s = items[sel]; if (!s) return;
