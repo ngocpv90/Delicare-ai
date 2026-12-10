@@ -180,7 +180,9 @@ Không làm: kết luận QA, đặt mua, duyệt hủy, quản lý kho bảo qu
 4. Nếu có dòng lệch **> 2%** → **Gửi duyệt** (2 cấp: Quản lý kho → Kế toán). Chờ duyệt xong mới ghi sổ.
 5. **Ghi sổ** → mỗi dòng lệch tạo một bút toán điều chỉnh; tồn = số đếm. Không hoàn tác.
 6. **In** biên bản kiểm kê bất kỳ lúc nào.
-- Trên danh sách: **Kiểm đếm** (Nháp / Đang kiểm), **Ghi sổ** (đã duyệt), "Chờ duyệt →" (đang chờ), **In**.
+- **Danh sách (DMTC-4.8):** tab **Tất cả · Đang kiểm** (phiếu Nháp / Đang kiểm – còn phải đếm) **· Chờ duyệt chênh lệch**; lọc **Trạng thái · Kho · Loại · Phụ trách** (có "Chưa giao người"); ô tìm số phiếu, kho, người phụ trách.
+- Nút trên từng dòng: **Kiểm đếm** (Nháp / Đang kiểm), **Ghi sổ** (đã duyệt), "Chờ duyệt →" (đang chờ), **In**.
+- Bấm dòng → chi tiết phiếu; **‹ n / N ›** chuyển phiếu kế trong danh sách đang lọc, **Danh sách** quay về đúng tab / bộ lọc.
 
 ### 4.10 Chênh lệch tiêu hao (mục menu đã ẩn – xem ở Giá vốn & lãi gộp tab Theo món, Bảng sản xuất ngày)
 Màn cũ (link `#/scm-consumption-var` mở Giá vốn & lãi gộp): chọn khoảng ngày, tick **Chỉ dòng vượt ngưỡng cảnh báo** (> 5%) → **Tải lại**. Số liệu sinh khi **đóng lệnh sản xuất**.
