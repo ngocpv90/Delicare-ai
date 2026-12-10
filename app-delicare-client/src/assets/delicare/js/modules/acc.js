@@ -588,29 +588,41 @@
     const perm = Store.perm('log-packaging-type'), reload = () => APP.SCREENS['log-packaging-type'](el, f, {});
     el.innerHTML = APP.header(f, perm.add !== false ? `<button class="btn primary" id="ptAdd">${I('plus')} Thêm loại</button>` : '', { noNote: true })
       + '<div class="small muted mb">Danh mục loại hộp / khay dùng khi giao, thu hồi, ghi thất thoát; <b>phí thất thoát / cái</b> áp vào bảng kê thanh toán cho phần vượt ngưỡng.</div>'
-      + '<div id="ptBody"><div class="muted small">Đang tải…</div></div>';
+      + '<div class="tabs dl-tabs" role="tablist" data-dltabs></div><div class="card panel dl-card"><div id="ptBody"><div class="muted small">Đang tải…</div></div></div>';
     const add = el.querySelector('#ptAdd'); if (add) add.onclick = () => edit(null, perm, reload);
     Store.query('PackagingType/GetAll', { Page: 1, PageSize: 200 }).then(x => {
       if (!el.isConnected) return;
       const box = el.querySelector('#ptBody');
       if (!x.ok) { box.innerHTML = `<div class="muted small">${esc(x.message || 'Không tải được danh mục')}</div>`; return; }
       const rows = (x.list || []).map(r => r.packagingType || r).sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999) || String(a.code).localeCompare(String(b.code)));
-      const active = rows.filter(r => r.status === 'Active'), noFee = active.filter(r => !(+r.lossFee > 0));
-      box.innerHTML = UI.kpis([
-        UI.kpi('Loại đang dùng', U.num(active.length), rows.length - active.length ? (rows.length - active.length) + ' loại ngừng dùng' : 'tất cả đang dùng', 'package', 'blue'),
-        UI.kpi('Chưa đặt phí', U.num(noFee.length), noFee.length ? 'bảng kê chưa tính phí các loại này' : 'mọi loại đã có phí', 'alert', noFee.length ? 'orange' : 'green'),
-      ]) + '<div class="card panel"><div class="table-wrap"><table class="table dc-table"><thead><tr><th>Mã</th><th>Tên loại</th><th class="num">Phí thất thoát / cái</th><th class="num">Thứ tự</th><th>Trạng thái</th><th>Ghi chú</th><th></th></tr></thead><tbody>'
-        + (rows.length ? rows.map((r, i) => `<tr><td><b>${esc(r.code)}</b></td><td>${esc(r.name || '')}</td><td class="num">${+r.lossFee > 0 ? money(r.lossFee) : '<span class="txt-orange">chưa đặt</span>'}</td>
-            <td class="num">${r.sortOrder ?? ''}</td><td>${UI.tag(r.status === 'Active' ? 'Đang dùng' : 'Ngừng dùng', r.status === 'Active' ? 'green' : '')}</td><td class="small">${esc(r.note || '')}</td>
-            <td class="num" style="white-space:nowrap">${perm.edit !== false ? `<button class="btn xs" data-e="${i}">Sửa</button>` : ''}${perm.edit !== false && perm.add !== false ? `<button class="btn xs" data-t="${i}">${r.status === 'Active' ? 'Ngừng dùng' : 'Dùng lại'}</button>` : ''}</td></tr>`).join('')
-          : '<tr><td colspan="7" class="muted small">Chưa có loại hộp – bấm "Thêm loại".</td></tr>')
-        + '</tbody></table></div></div>';
-      box.querySelectorAll('[data-e]').forEach(b => b.onclick = () => edit(rows[+b.dataset.e], perm, reload));
-      box.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
-        const r = rows[+b.dataset.t];
+      // DMTC-4.11 (D-174 h): khuôn danh sách gọn – thẻ "Loại đang dùng" → tab Đang hoạt động / Ngừng hoạt động; thẻ "Chưa đặt phí" → tab cảnh báo (chỉ loại đang hoạt động);
+      // lọc Trạng thái · Phí thất thoát; giữ Thêm loại, Sửa, Ngừng dùng / Dùng lại.
+      const on = r => r.status === 'Active', fee = r => +r.lossFee > 0;
+      rows.forEach(r => { r.Id = r.id; });
+      UI.table(box, {
+        rows: () => rows, navKey: 'log-packaging-type', sort: 'ord', dir: 1,
+        list2: { item: 'loại hộp / khay', unit: 'loại', placeholder: 'Tìm mã, tên loại, ghi chú…', tabsEl: el.querySelector('[data-dltabs]'),
+          tabs: [{ k: 'all', label: 'Tất cả', pred: () => true }, { k: 'on', label: UI.STATUS_VI.Active, pred: on }, { k: 'off', label: UI.STATUS_VI.Inactive, pred: r => !on(r) },
+            { k: 'nofee', label: 'Chưa đặt phí', warn: true, pred: r => on(r) && !fee(r) }],
+          filters: [{ k: 'st', label: 'Trạng thái', get: r => (on(r) ? 'Active' : 'Inactive'), order: ['Active', 'Inactive'], fmt: v => UI.STATUS_VI[v] },
+            { k: 'fee', label: 'Phí thất thoát', get: r => (fee(r) ? 'Đã đặt phí' : 'Chưa đặt phí'), order: ['Đã đặt phí', 'Chưa đặt phí'] }],
+          searchText: r => [r.code, r.name, r.note].join(' ') },
+        cols: [{ k: 'code', label: 'Mã', render: r => `<span class="dl-code">${esc(r.code || '')}</span>` },
+          { k: 'name', label: 'Tên loại', text: r => r.name || '', sortv: r => r.name || '', render: r => esc(r.name || '') },
+          { k: 'fee', label: 'Phí thất thoát / cái', num: true, text: () => '', sortv: r => +r.lossFee || 0, render: r => (fee(r) ? money(r.lossFee) : '<span class="txt-orange">chưa đặt</span>') },
+          { k: 'ord', label: 'Thứ tự', num: true, text: () => '', sortv: r => (r.sortOrder ?? 999), render: r => esc(r.sortOrder ?? '') },
+          { k: 'status', label: 'Trạng thái', text: r => UI.STATUS_VI[on(r) ? 'Active' : 'Inactive'], sortv: r => (on(r) ? 0 : 1), render: r => UI.tag(UI.STATUS_VI[on(r) ? 'Active' : 'Inactive'], on(r) ? 'green' : '') },
+          { k: 'note', label: 'Ghi chú', text: r => r.note || '', sortv: r => r.note || 'zz', render: r => `<span class="small">${esc(r.note || '')}</span>` }],
+        actions: perm.edit !== false ? r => `<button class="btn xs" data-e="${esc(r.id)}">Sửa</button>${perm.add !== false ? ` <button class="btn xs" data-t="${esc(r.id)}">${on(r) ? 'Ngừng dùng' : 'Dùng lại'}</button>` : ''}` : null,
+        after: tb => {
+          tb.querySelectorAll('[data-e]').forEach(b => b.onclick = () => edit(rows.find(r => r.id === b.dataset.e), perm, reload));
+          tb.querySelectorAll('[data-t]').forEach(b => b.onclick = () => toggle(rows.find(r => r.id === b.dataset.t)));
+        },
+      });
+      function toggle(r) {
         Store.act('PackagingType/Update', { method: 'PUT', form: { Id: r.id, Code: r.code, Name: r.name, LossFee: r.lossFee || 0, SortOrder: r.sortOrder ?? '', Status: r.status === 'Active' ? 'Inactive' : 'Active', Note: r.note || '' } })
           .then(x => { if (x.ok) reload(); });
-      });
+      }
     });
   });
 })();
