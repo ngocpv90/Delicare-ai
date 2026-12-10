@@ -32,3 +32,23 @@ Vai trò: `uat.sal-head` (Trưởng kinh doanh – quyền đủ), `uat.fin-acc`
 | 8 | uat.sal-head | Sửa trên dòng | Mở form có dữ liệu | Form "[UAT] Suất cơm trưa thử" | Đạt |
 
 responsive-audit `sal-retail-product` × mọi vai trò × 390 / 820 / 1180: **27 lượt, 0 lỗi**; hồi quy `sal-retail-order` (cùng file) 1180: 11 lượt, 0 lỗi.
+
+## 4.3 Nhân viên – `adm-employee` · 11 / 11 bước đạt (mỗi vai trò)
+
+Vai trò: `uat.fin-hr` (Nhân sự), `uat.fin-it` (Quản trị hệ thống – cấp tài khoản). DB dev: 209 người, cả 209 Đang làm việc. Số máy chủ (`Employee/GetList`): chưa có tài khoản 178, chưa liên kết bot 209, vào làm trong 30 ngày 51, chưa gắn 178.
+
+| # | Vai trò | Việc | Kỳ vọng | Thực tế | Kết quả |
+|---|---|---|---|---|---|
+| 1 | cả 2 | Mở màn | Không thẻ, 4 tab, mặc định lọc Đang làm việc | Tất cả 209 · Chưa có tài khoản 178 · Chưa liên kết bot 209 · Mới vào (≤ 30 ngày) 51 – khớp máy chủ; thẻ lọc "Trạng thái: Đang làm việc" | Đạt |
+| 2 | cả 2 | Bảng 1024 px | Không tràn | 987 / 987 px | Đạt |
+| 3 | cả 2 | Nút đầu trang | Theo quyền | NS: Đối chiếu tài khoản · 178 / Thêm nhân viên; IT: Đối chiếu tài khoản · 178 | Đạt |
+| 4 | cả 2 | Tích 1 dòng | Thanh hàng loạt theo quyền | NS: Đề nghị cấp tài khoản · Tạo mã liên kết bot · Xuất Excel · Bỏ chọn; IT: Tạo tài khoản cho 0 người · Xuất Excel · Bỏ chọn | Đạt |
+| 5 | cả 2 | Chọn cả trang | "Đã chọn 20" + "Chọn cả 209 người đang lọc" | Đúng (IT: Tạo tài khoản cho 6 người) | Đạt |
+| 6 | cả 2 | Chọn cả 209 đang lọc → Bỏ chọn | 209 → thanh ẩn | Đúng (IT: Tạo tài khoản cho 177 người) | Đạt |
+| 7 | cả 2 | Tab Chưa có tài khoản | 178, nút dòng theo quyền | NS: Yêu cầu cấp tài khoản; IT: Tạo tài khoản | Đạt |
+| 8 | cả 2 | Lọc Đơn vị | Đơn vị cha đếm gồm con | Công ty 171 · Tổng giám đốc 169 · Khối Vận hành 141 · Bếp trung tâm 92 … | Đạt |
+| 9 | cả 2 | Tìm "nguyen" → bấm dòng | Hồ sơ có ‹ 1 / 103 › | adm-employee-360 "1 / 103" | Đạt |
+| 10 | cả 2 | Danh sách | Về giữ tìm + lọc | 103 / 209, "nguyen", Trạng thái: Đang làm việc | Đạt |
+| 11 | uat.fin-hr | Đối chiếu tài khoản → Danh sách | Trang đối chiếu 178 dòng, quay lại danh sách | Đúng | Đạt |
+
+Điện thoại 390: thẻ có ô tích góc trái, ô Tài khoản xuống dòng, không tràn (358 / 358). responsive-audit `adm-employee` × mọi vai trò × 390 / 820 / 1180: **36 lượt, 0 lỗi** (lần đầu 5 lỗi vùng chạm ô tích 40 px → sửa 44 px). Hồi quy khung list2: Món ăn, Khách hàng, NCC, Hợp đồng × 390 / 1180 – 16 lượt, 0 lỗi.

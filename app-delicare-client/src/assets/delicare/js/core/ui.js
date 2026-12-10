@@ -133,10 +133,13 @@
    *   { item: 'món', placeholder, tabs: [{ k, label, pred(r), warn }], tabsEl (chỗ vẽ tab ngoài thẻ bảng),
    *     filters: [{ k, label, get(r) → giá trị | [giá trị], order: [giá trị…], fmt(v) → nhãn, foot: html chân danh sách }], searchText(r) → chữ tìm thêm }
    *   → ô tìm ~300 px · nút lọc thả xuống chọn nhiều (đếm theo các lọc khác, ô tìm khi > 8 lựa chọn, Bỏ chọn) · thẻ lọc ✕ + Xóa tất cả · tab lọc nhanh có số
-   *   · số kết quả · chân bảng D-173 e: trái "1–20 / 651 món" (list2.unit), phải "Số dòng" 10 / 20 / 50 / 100 (mặc định 20, nhớ theo màn: localStorage dl.size.<navKey>) + nút trang. cfg.navKey: lưu danh sách id đang lọc + sắp xếp (UI._nav[navKey]) cho nút ‹ › của trang chi tiết. */
+   *   · số kết quả · chân bảng D-173 e: trái "1–20 / 651 món" (list2.unit), phải "Số dòng" 10 / 20 / 50 / 100 (mặc định 20, nhớ theo màn: localStorage dl.size.<navKey>) + nút trang. cfg.navKey: lưu danh sách id đang lọc + sắp xếp (UI._nav[navKey]) cho nút ‹ › của trang chi tiết.
+   * cfg.select (DMTC-4.3, list2): chọn nhiều dòng – { set (Set id, tùy chọn), bar(ids) → html nút thao tác hàng loạt, wire(barEl, ids, clear) }
+   *   → cột ô tích đầu bảng + ô "chọn cả trang"; thanh "Đã chọn n … · Chọn cả N đang lọc · Bỏ chọn" hiện trên bảng khi có dòng chọn; chọn giữ qua lọc / trang. */
   UI._nav = UI._nav || {};
   UI.table = (el, cfg) => {
     const L2 = cfg.list2 || null;
+    const SEL = L2 && cfg.select ? cfg.select : null, selSet = SEL ? (SEL.set || new Set()) : null;
     const L2_SIZES = [10, 20, 50, 100], sizeKey = L2 && cfg.navKey ? 'dl.size.' + cfg.navKey : null;
     const savedSize = (() => { try { const v = sizeKey ? +localStorage.getItem(sizeKey) : 0; return L2_SIZES.includes(v) ? v : 0; } catch (e) { return 0; } })();
     const st = { q: '', sort: cfg.sort || null, dir: cfg.dir || 1, page: 1, size: L2 ? (savedSize || cfg.pageSize || 20) : (cfg.pageSize || 10), f: Object.assign({}, cfg.initFilter || {}), tab: L2 && L2.tabs && L2.tabs.length ? L2.tabs[0].k : '', mf: {}, open: null };
@@ -219,10 +222,13 @@
         }
       } else if (cfg.toolbar !== false) tool = `<div class="toolbar"><input class="input search-in" placeholder="Tìm trong ${total} dòng…" value="${esc(st.q)}" data-q>${filters}<span class="grow"></span>${cfg.tools || ''}</div>`;
       const empty = L2 ? `Không có ${esc(L2.item || 'dòng')} nào khớp tìm kiếm / bộ lọc.${st.q || Object.values(st.mf).some(a => a && a.length) || (L2.tabs && st.tab !== L2.tabs[0].k) ? ' <button type="button" class="lk" data-clrall>Xóa tìm kiếm và bộ lọc</button>' : ''}` : 'Không có dữ liệu phù hợp bộ lọc';
+      // DMTC-4.3: thanh thao tác hàng loạt (chỉ khi có dòng chọn)
+      const pageSel = SEL && view.length && view.every(r => selSet.has(String(r.Id)));
+      const bulk = SEL && selSet.size ? `<div class="dl-bulk" data-bulk><span class="dl-bn">Đã chọn <b>${U.num(selSet.size)}</b> ${esc(L2.unit || L2.item || 'dòng')}</span>${pageSel && total > view.length && !rows.every(r => selSet.has(String(r.Id))) ? `<button type="button" class="lk" data-ckfilt>Chọn cả ${U.num(total)} ${esc(L2.unit || L2.item || 'dòng')} đang lọc</button>` : ''}<span class="dl-bb">${SEL.bar ? SEL.bar([...selSet]) : ''}</span><button type="button" class="btn sm" data-ckclr>Bỏ chọn</button></div>` : '';
       el.classList.toggle('dl-host', !!L2);
-      el.innerHTML = `${tool}
-      <div class="table-wrap table-responsive"><table class="table dc-table dt"><thead><tr>${cfg.cols.map(c => `<th class="${c.num ? 'num' : ''} ${c.nosort ? '' : 'sortable'}${c.minor ? ' dt-minor' : ''}" data-sort="${c.k}">${c.label}${st.sort === c.k ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}${c.col !== false && cfg.table && Store.colmeta[cfg.table][c.col || c.k] ? `<small>${c.col || c.k}</small>` : ''}</th>`).join('')}${cfg.actions ? '<th></th>' : ''}</tr></thead>
-      <tbody>${view.length ? view.map(r => `<tr class="${cfg.onRow ? 'clickable' : ''}" data-row="${esc(r.Id)}">${cfg.cols.map(c => `<td class="${c.num ? 'num' : ''}${c.minor ? ' dt-minor' : ''}">${c.render ? c.render(r) : (cfg.table ? UI.val(cfg.table, c.k, r[c.k], r) : esc(r[c.k]))}</td>`).join('')}${cfg.actions ? `<td class="actions">${cfg.actions(r)}</td>` : ''}</tr>`).join('') : `<tr><td colspan="${cfg.cols.length + 1}" class="empty">${empty}</td></tr>`}</tbody></table></div>
+      el.innerHTML = `${tool}${bulk}
+      <div class="table-wrap table-responsive"><table class="table dc-table dt"><thead><tr>${SEL ? `<th class="dl-ck"><input type="checkbox" data-ckall ${pageSel ? 'checked' : ''} aria-label="Chọn cả trang"></th>` : ''}${cfg.cols.map(c => `<th class="${c.num ? 'num' : ''} ${c.nosort ? '' : 'sortable'}${c.minor ? ' dt-minor' : ''}" data-sort="${c.k}">${c.label}${st.sort === c.k ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}${c.col !== false && cfg.table && Store.colmeta[cfg.table][c.col || c.k] ? `<small>${c.col || c.k}</small>` : ''}</th>`).join('')}${cfg.actions ? '<th></th>' : ''}</tr></thead>
+      <tbody>${view.length ? view.map(r => `<tr class="${cfg.onRow ? 'clickable' : ''}${SEL && selSet.has(String(r.Id)) ? ' dl-on' : ''}" data-row="${esc(r.Id)}">${SEL ? `<td class="dl-ck"><input type="checkbox" data-ck="${esc(r.Id)}" ${selSet.has(String(r.Id)) ? 'checked' : ''} aria-label="Chọn"></td>` : ''}${cfg.cols.map(c => `<td class="${c.num ? 'num' : ''}${c.minor ? ' dt-minor' : ''}">${c.render ? c.render(r) : (cfg.table ? UI.val(cfg.table, c.k, r[c.k], r) : esc(r[c.k]))}</td>`).join('')}${cfg.actions ? `<td class="actions">${cfg.actions(r)}</td>` : ''}</tr>`).join('') : `<tr><td colspan="${cfg.cols.length + 1 + (SEL ? 1 : 0)}" class="empty">${empty}</td></tr>`}</tbody></table></div>
       ${cfg.pager === false ? '' : pagerHtml(total, pages)}`;
       if (st.q) U.markIn(el.querySelector('tbody'), U.foldToks(st.q));
       const qi = el.querySelector('[data-q]'); if (qi) { qi.oninput = e => { st.q = e.target.value; st.page = 1; const pos = e.target.selectionStart; render(); const n = el.querySelector('[data-q]'); n.focus(); n.setSelectionRange(pos, pos); }; }
@@ -230,7 +236,7 @@
       el.querySelectorAll('th.sortable').forEach(th => th.onclick = () => { const k = th.dataset.sort; if (st.sort === k) st.dir *= -1; else { st.sort = k; st.dir = 1; } render(); });
       el.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { st.page = +b.dataset.pg; render(); if (L2) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
       const sz = el.querySelector('[data-size]'); if (sz) sz.onchange = e => { st.size = +e.target.value; st.page = 1; if (sizeKey) { try { localStorage.setItem(sizeKey, String(st.size)); } catch (x) { /* bỏ qua */ } } render(); };
-      if (cfg.onRow) el.querySelectorAll('tr[data-row]').forEach(tr => tr.onclick = e => { if (e.target.closest('button,a,input,select')) return; cfg.onRow(tr.dataset.row); });
+      if (cfg.onRow) el.querySelectorAll('tr[data-row]').forEach(tr => tr.onclick = e => { if (e.target.closest('button,a,input,select,label,.dl-ck')) return; cfg.onRow(tr.dataset.row); });
       if (L2) {
         const qx = el.querySelector('[data-qx]'); if (qx) qx.onclick = () => { st.q = ''; st.page = 1; render(); el.querySelector('[data-q]').focus(); };
         el.querySelectorAll('[data-dd]').forEach(b => b.onclick = e => { e.stopPropagation(); if (st.open === b.dataset.dd) { st.open = null; el.querySelector('[data-dlpop]').classList.add('hide'); return; } openPop(b.dataset.dd, all); });
@@ -240,10 +246,17 @@
         el._dlClose = () => { st.open = null; if (pop) pop.classList.add('hide'); };
         if (st.open) openPop(st.open, all, popQ);
       }
+      if (SEL) {
+        el.querySelectorAll('[data-ck]').forEach(c => c.onchange = () => { if (c.checked) selSet.add(c.dataset.ck); else selSet.delete(c.dataset.ck); render(); });
+        const ca = el.querySelector('[data-ckall]'); if (ca) ca.onchange = () => { view.forEach(r => (ca.checked ? selSet.add(String(r.Id)) : selSet.delete(String(r.Id)))); render(); };
+        const cf = el.querySelector('[data-ckfilt]'); if (cf) cf.onclick = () => { rows.forEach(r => selSet.add(String(r.Id))); render(); };
+        const cc = el.querySelector('[data-ckclr]'); if (cc) cc.onclick = () => { selSet.clear(); render(); };
+        const bb = el.querySelector('[data-bulk]'); if (bb && SEL.wire) SEL.wire(bb, [...selSet], () => { selSet.clear(); render(); });
+      }
       cfg.after && cfg.after(el, rows);
     };
     render();
-    return { render, state: st, setFilter(k, v) { st.f[k] = v; st.page = 1; render(); }, setMulti(k, arr) { st.mf[k] = arr; st.page = 1; render(); } };
+    return { render, state: st, selected: () => (selSet ? [...selSet] : []), clearSel() { if (selSet) { selSet.clear(); render(); } }, setFilter(k, v) { st.f[k] = v; st.page = 1; render(); }, setMulti(k, arr) { st.mf[k] = arr; st.page = 1; render(); } };
   };
   // Bấm ra ngoài → đóng nút lọc thả xuống đang mở (mọi bảng list2); Esc cũng đóng.
   document.addEventListener('click', () => document.querySelectorAll('.dl-host').forEach(h => h._dlClose && h._dlClose()));
