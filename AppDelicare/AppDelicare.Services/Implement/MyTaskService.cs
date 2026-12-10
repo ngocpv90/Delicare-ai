@@ -278,7 +278,7 @@ namespace AppDelicare.Services.Implement
                     }
                     t.Description = desc + " · " + string.Join(", ", customers.Take(5)) + (customers.Count > 5 ? "…" : string.Empty);
                     t.DueAt = weekLock;
-                    t.ObjectType = "CUSTOMER"; t.ActionCode = "OPEN"; t.ActionLabel = action; t.Link = $"#/crm-order-week?week={monday:yyyy-MM-dd}"; t.CanAct = canEditWeek;
+                    t.ObjectType = "CUSTOMER"; t.ActionCode = "OPEN"; t.ActionLabel = action; t.Link = $"#/crm-order-week?week={monday:yyyy-MM-dd}&tab={(state == "NEW" ? "NEED" : state)}"; t.CanAct = canEditWeek; // DKT-2.1 (D-177 b): mở đúng tab việc
                     board.ListTask.Add(t);
                 }
             }
