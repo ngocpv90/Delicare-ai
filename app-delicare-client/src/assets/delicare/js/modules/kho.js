@@ -23,7 +23,20 @@
   const resultTag = r => (r && RESULT[r] ? UI.tag(RESULT[r][1], RESULT[r][0]) : UI.tag('Chờ kết luận', 'orange'));
   const zoneTag = z => (z && ZONE[z] && z !== 'NOT_CHECKED' ? UI.tag(ZONE[z][1], ZONE[z][0]) : '');
   const tabsHtml = (key, list) => `<div class="tabs mb" data-khtabs>${list.map(([k, l]) => `<button class="tab ${st[key] === k ? 'active' : ''}" data-kh="${k}">${l}</button>`).join('')}</div>`;
-  const placeTabs = (el, html) => { const h = el.querySelector('.page-heading'); if (h && !el.querySelector('[data-khtabs]')) h.insertAdjacentHTML('afterend', html); };
+  // KHO-3 (D-173, mockup bản 4 "tab trong khung"): thanh tab màn đặt TRONG khung danh sách (.dl-card.dl-in); màn kiểu cũ chưa có khung → gói các khối sau
+  // tiêu đề vào một khung, khối con bỏ viền (dl-flat).
+  const placeTabs = (el, html) => {
+    const h = el.querySelector('.page-heading'); if (!h || el.querySelector('[data-khtabs]')) return;
+    const tmp = document.createElement('div'); tmp.innerHTML = html; const tabs = tmp.firstElementChild;
+    tabs.classList.remove('mb'); tabs.classList.add('dl-tabs');
+    let card = el.querySelector('.dl-card');
+    if (!card) {
+      card = document.createElement('div'); card.className = 'card panel dl-card dl-wrap';
+      const rest = []; for (let n = h.nextElementSibling; n; n = n.nextElementSibling) rest.push(n);
+      h.after(card); rest.forEach(x => { if (x.classList.contains('card')) x.classList.add('dl-flat'); card.appendChild(x); });
+    }
+    card.classList.add('dl-in'); card.insertBefore(tabs, card.firstChild);
+  };
   const bindTabs = (el, key, rerender) => el.querySelectorAll('[data-kh]').forEach(b => b.onclick = () => { st[key] = b.dataset.kh; rerender(); });
   const asList = (el, f, id, top) => {
     const meta = Object.assign({}, APP.FN[id], { name: f.name });
@@ -224,13 +237,13 @@
   });
   // KHO-3.3: tab "Đang nhập – sơ chế" – InventoryBalance/GetSummary?intake=true (máy chủ tách hàng chưa nhập kho khỏi tồn khả dụng).
   function intakeTab(el, f, tabs, rerender) {
-    el.innerHTML = APP.header(f, '', { noNote: true }) + '<div id="ivIn"><div class="card panel small muted">Đang tải…</div></div>';
+    el.innerHTML = APP.header(f, '', { noNote: true }) + '<div id="ivIn"><div class="small muted">Đang tải…</div></div>';
     placeTabs(el, tabs); bindTabs(el, 'inv', rerender);
     Store.query('InventoryBalance/GetSummary', { intake: true }).then(x => {
       const box = el.querySelector('#ivIn'); if (!box) return;
       if (!x.ok) { box.innerHTML = `<div class="card panel muted">${esc(x.message || 'Không tải được')}</div>`; return; }
       const rows = (x.list && x.list.length ? x.list : Array.isArray(x.data) ? x.data : (x.data && x.data.listData) || []).map((r, i) => Object.assign({ Id: String(i) }, r));
-      box.innerHTML = '<div class="card panel"><div id="ivInT"></div><div class="small muted mt">Hàng đã nhận, đang chờ QA / sơ chế / nhập kho – chưa tính vào tồn khả dụng, không xuất, không chuyển được. Theo dõi tiến độ ở Kho hôm nay.</div></div>';
+      box.innerHTML = '<div><div id="ivInT"></div><div class="small muted mt">Hàng đã nhận, đang chờ QA / sơ chế / nhập kho – chưa tính vào tồn khả dụng, không xuất, không chuyển được. Theo dõi tiến độ ở Kho hôm nay.</div></div>';
       UI.table(box.querySelector('#ivInT'), { rows,
         cols: [{ k: 'ingredientName', label: 'Mặt hàng', render: r => `<b>${esc(r.ingredientName || '')}</b><div class="small muted">${esc(r.ingredientCode || '')}</div>` }, { k: 'warehouseName', label: 'Kho' },
           { k: 'onHandQuantity', label: 'Số lượng', num: true, render: r => `${U.num(r.onHandQuantity, 2)} ${esc(r.unitName || '')}` }, { k: 'lotCount', label: 'Số lô', num: true },

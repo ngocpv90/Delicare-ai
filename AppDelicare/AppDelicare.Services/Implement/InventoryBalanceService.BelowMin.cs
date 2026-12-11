@@ -22,7 +22,7 @@ namespace AppDelicare.Services.Implement
                 var actor = _currentActor.RequireActor();
                 var db = _unitOfWork.DbContext;
                 var allowed = await WarehouseScope.AllowedWarehouseIdsAsync(db, actor.UserId);
-                var list = await MinStockRules.LoadAsync(db, allowed);
+                var list = await MinStockRules.LoadAsync(db, allowed, true, _rules, _clock.Today);
                 var perms = await _permissionService.GetAsync(actor.UserId);
                 return Result<MinStockBoardModel>.Success(new MinStockBoardModel
                 {

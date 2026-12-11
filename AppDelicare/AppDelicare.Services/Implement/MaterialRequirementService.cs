@@ -674,7 +674,9 @@ namespace AppDelicare.Services.Implement
                 var rowForm = items.ContainsKey(row.IngredientId) ? null : prepForms[row.IngredientId];
                 var item = items[rowForm?.RootId ?? row.IngredientId];
                 bool usable = row.BlockReason == null;
-                decimal quantity = usable ? Math.Max(row.AvailableQuantity, 0) : Math.Max(row.OnHandQuantity, 0);
+                // KHO-3 (D-182 r): hàng đã nhận đang sơ chế / chờ nhập kho (Prep FULL) = "đang về" – không phải tồn bị chặn, không mua thêm.
+                bool intake = row.IsIntake;
+                decimal quantity = usable ? Math.Max(row.AvailableQuantity, 0) : intake ? Math.Max(row.IntakeQuantity, 0) : Math.Max(row.OnHandQuantity, 0);
                 if (rowForm != null)
                 {
                     quantity = WasteRules.Gross(quantity, PrepDemandRules.LossPct(rowForm, null), null); // tồn sơ chế → lượng thô tương đương
@@ -697,6 +699,10 @@ namespace AppDelicare.Services.Implement
                 if (usable)
                 {
                     item.Available += converted.Value;
+                }
+                else if (intake)
+                {
+                    item.Incoming += converted.Value;
                 }
                 else
                 {

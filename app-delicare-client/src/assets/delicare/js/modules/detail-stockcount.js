@@ -51,7 +51,7 @@
         + (d.pendingApproval ? D.block('Đang chờ duyệt', D.kv([['Cấp', `${d.pendingApproval.stepNo}/${d.pendingApproval.stepCount} – ${esc(d.pendingApproval.stepName || '')}`], ['Hạn', d.pendingApproval.dueAt ? esc(U.dt(d.pendingApproval.dueAt)) : '']])) : ''));
     },
     tabs: [
-      { label: 'Chi tiết dòng', render: (box, o) => { const lines = (o.detail || {}).listLine || []; box.innerHTML = lines.length ? lineTable(lines) : D.none; } },
+      { label: 'Chi tiết dòng', render: (box, o) => { const lines = (o.detail || {}).listLine || []; box.innerHTML = (lines.length ? lineTable(lines) : D.none) + (APP.countIntakeHtml ? APP.countIntakeHtml((o.detail || {}).listIntake) : ''); } },
       { label: 'Bút toán điều chỉnh', render: (box, o) => {
         const tx = (o.detail || {}).listTransaction || [];
         box.innerHTML = tx.length ? D.table(tx, [{ label: 'Số bút toán', html: t => esc(t.transactionNo || t.transactionNumber || '') }, { label: 'Loại', html: t => esc(UI.statusVi('InventoryTransaction', 'TransactionType', t.transactionType) || t.transactionType || '') },

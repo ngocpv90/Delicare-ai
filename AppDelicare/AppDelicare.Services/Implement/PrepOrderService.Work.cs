@@ -234,7 +234,8 @@ namespace AppDelicare.Services.Implement
                     decimal unitCost = Math.Round(amount / output, 2);
                     // KHO-3 (D-182 h): hạn lô sau sơ chế = sớm hơn của (hạn lô nhận sớm nhất, giờ nhập kho + hạn dùng mã sơ chế; thiếu → Prep:DefaultShelfHours).
                     var srcExpiry = await db.MaterialLot.AsNoTracking().Where(m => lines.Select(l => l.LotId).Contains(m.Id) && m.ExpiryDate != null).MinAsync(m => m.ExpiryDate);
-                    DateTime expiry = prepped.KitchenHoldHours is > 0 ? now.AddHours(prepped.KitchenHoldHours.Value) : prepped.ShelfLifeDays is > 0 ? now.AddDays(prepped.ShelfLifeDays.Value) : now.AddHours(Math.Max(ing.KitchenHoldHours ?? _rules.Prep.DefaultShelfHours, 1));
+                    // KitchenHoldHours chỉ dùng cho kho bảo quản (D-182 h) – không áp cho lô nhập Kho.
+                    DateTime expiry = prepped.ShelfLifeDays is > 0 ? now.AddDays(prepped.ShelfLifeDays.Value) : now.AddHours(Math.Max(_rules.Prep.DefaultShelfHours, 1));
                     if (srcExpiry != null && srcExpiry < expiry)
                     {
                         expiry = srcExpiry.Value;

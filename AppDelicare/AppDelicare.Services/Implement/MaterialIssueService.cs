@@ -725,7 +725,7 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
-                await MinStockRules.NotifyNewAsync(_unitOfWork.DbContext, _notifications, _rules.Inventory.MinStockAlertGroups);
+                await MinStockRules.NotifyNewAsync(_unitOfWork.DbContext, _notifications, _rules.Inventory.MinStockAlertGroups, default, _rules, _clock.Today);
             }
             catch (Exception ex)
             {

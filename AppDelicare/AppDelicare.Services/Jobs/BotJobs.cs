@@ -334,7 +334,7 @@ namespace AppDelicare.Services.Jobs
 
         public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)
         {
-            int sent = await AppDelicare.Services.Implement.MinStockRules.NotifyNewAsync(unitOfWork.DbContext, notifications, rules.Value.Inventory.MinStockAlertGroups, cancellationToken);
+            int sent = await AppDelicare.Services.Implement.MinStockRules.NotifyNewAsync(unitOfWork.DbContext, notifications, rules.Value.Inventory.MinStockAlertGroups, cancellationToken, rules.Value, now.Date);
             return new JobOutcome(JobRunStatus.Succeeded, sent, now.Date, $"{sent} nguyên liệu mới dưới tối thiểu đã báo");
         }
     }

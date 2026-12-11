@@ -65,7 +65,7 @@ namespace AppDelicare.Services.Implement
                 }
 
                 // 3. Dưới tồn tối thiểu (quy về mã gốc như MinStockRules) + hẹn giao (đơn mua còn mở) + đang nhập – sơ chế.
-                var below = await MinStockRules.LoadAsync(db, allowed, onlyBelow: true);
+                var below = await MinStockRules.LoadAsync(db, allowed, true, _rules, clock.Today);
                 if (below.Count != 0)
                 {
                     var ids = below.Select(b => b.IngredientId).ToList();

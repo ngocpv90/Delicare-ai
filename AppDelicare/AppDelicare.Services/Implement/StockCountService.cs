@@ -277,6 +277,12 @@ namespace AppDelicare.Services.Implement
                     .ToListAsync();
                 // KHO-2.2 (D-164 h): phần đang ở khu sơ chế không kiểm (vẫn trong sổ tới khi nhập kho sau sơ chế) → tồn hệ thống = sổ − đang sơ chế.
                 var inPrep = await InventoryLotRules.InPrepByLotAsync(db, request.WarehouseId);
+                // KHO-3 (D-182 b, r): hàng "Đang nhập – sơ chế" (Prep FULL) chưa nhập kho → không vào dòng kiểm, không ghi chênh lệch (xem riêng ở ListIntake).
+                if (_rules.Prep.IsFull)
+                {
+                    var intake = await InventoryLotRules.IntakeIngredientIdsAsync(db, [.. balances.Select(b => b.IngredientId).Distinct()]);
+                    balances = [.. balances.Where(b => !intake.Contains(b.IngredientId))];
+                }
                 var lotIds = balances.Where(b => b.MaterialLotId != null).Select(b => b.MaterialLotId!.Value).Distinct().ToList();
                 var costs = await db.MaterialLot.AsNoTracking().Where(l => lotIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id, l => l.UnitCost);
                 var count = new StockCount
@@ -370,6 +376,10 @@ namespace AppDelicare.Services.Implement
                         else
                         {
                             (var ingredient, lot, error) = await InventoryLotRules.CheckIngredientLotAsync(db, item.IngredientId.Value, item.MaterialLotId);
+                            if (error == null && _rules.Prep.IsFull && (await InventoryLotRules.IntakeIngredientIdsAsync(db, [item.IngredientId.Value])).Count > 0)
+                            {
+                                error = string.Format(ConstantHelper.Message.CountIntakeNotCounted, ingredient?.Name);
+                            }
                             line = lines.FirstOrDefault(l => l.IngredientId == item.IngredientId && l.MaterialLotId == item.MaterialLotId);
                             if (error == null && line == null)
                             {
@@ -794,6 +804,10 @@ namespace AppDelicare.Services.Implement
                     ? await _approvalRequestService.OpenProgressAsync(StockCountStatus.BusinessType, id) : null,
                 WarehouseName = await db.Warehouse.AsNoTracking().Where(w => w.Id == count.WarehouseId).Select(w => w.Name).FirstOrDefaultAsync(),
                 ListLine = detailLines,
+                // KHO-3: hàng Đang nhập – sơ chế của kho (Prep FULL) – đếm riêng, chỉ đọc, không vào chênh lệch; chỉ khi phiếu còn mở.
+                ListIntake = open && _rules.Prep.IsFull
+                    ? [.. (await InventoryLotRules.LoadAsync(db, _clock.Today, _rules.ExpiringLotDays, count.WarehouseId, prepFull: true)).Where(r => r.IsIntake && r.IntakeQuantity > 0)]
+                    : [],
                 MaxVariancePercent = detailLines.Count == 0 ? 0 : detailLines.Max(l => l.VariancePercent),
                 VarianceThresholdPercent = threshold,
                 NeedsApproval = needsApproval,
