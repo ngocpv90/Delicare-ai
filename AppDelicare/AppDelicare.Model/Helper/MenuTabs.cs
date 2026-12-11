@@ -30,6 +30,13 @@ namespace AppDelicare.Model.Helper
             // PM-2 (D-183 c, e): bỏ màn Bảng giá NCC – giá NCC làm ở trang Nhà cung cấp / Nguyên liệu; mã quyền giữ (IsActive = 1 để quyền máy chủ
             // + người nhận tin job báo giá tháng còn hiệu lực), không lên thanh bên, không tính là màn.
             ["#/scm-supplier-material"] = ("#/scm-supplier", "Nhà cung cấp"),
+            // KHO-4.3 (D-185 d, e): 6 loại chứng từ kho = tab của Chứng từ kho – giữ dòng quyền (IsActive = 1), không lên thanh bên.
+            ["#/scm-gr"] = ("#/scm-docs", "Chứng từ kho"),
+            ["#/scm-issue"] = ("#/scm-docs", "Chứng từ kho"),
+            ["#/scm-transfer"] = ("#/scm-docs", "Chứng từ kho"),
+            ["#/scm-stockcount"] = ("#/scm-docs", "Chứng từ kho"),
+            ["#/scm-supplier-return"] = ("#/scm-docs", "Chứng từ kho"),
+            ["#/scm-disposal"] = ("#/scm-docs", "Chứng từ kho"),
         };
 
         public static bool IsTab(string? metaLink) => metaLink != null && ParentOf.ContainsKey(metaLink.Split('?')[0]);

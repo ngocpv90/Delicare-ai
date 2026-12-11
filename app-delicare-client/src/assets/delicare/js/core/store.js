@@ -258,6 +258,8 @@
   AGENT_TABS.forEach(t => TAB_OF[t] = 'ai-agents');
   // AI-25.4 (D-143): mục quyền nhận bản tin – hiện dưới Trung tâm Agent ở màn phân quyền; KHÔNG nằm trong AGENT_TABS (không mở quyền vào Trung tâm Agent).
   BRIEF_TABS.forEach(t => TAB_OF[t] = 'ai-agents');
+  const KHO_DOC_TABS = ['scm-gr', 'scm-issue', 'scm-transfer', 'scm-stockcount', 'scm-supplier-return', 'scm-disposal']; // KHO-4.3 (D-185 d): tab của Chứng từ kho (khớp MenuTabs)
+  KHO_DOC_TABS.forEach(t => TAB_OF[t] = 'scm-docs');
   TAB_OF['scm-supplier-material'] = 'scm-supplier'; // PM-2 (D-183 e): quyền Bảng giá NCC = tab của trang Nhà cung cấp (khớp MenuTabs)
   const idOfLink = l => String(l || '').replace(/^#\//, '').split('?')[0];
   const PERM_ALIAS = { 'crm-customer-360': 'crm-customer', 'scm-supplier-360': 'scm-supplier', 'adm-employee-360': 'adm-employee',
@@ -509,6 +511,7 @@
         // UI-6.52 (D-139): Bảng điều hành – không có quyền tab Tổng quan nhưng có quyền Chỉ số / Giá vốn / Kết quả kinh doanh → vào màn, chỉ thấy tab đó.
         if (screen === 'dash-exec' && !hp.access && DASH_TABS.some(s => HOST.perm(s).access)) return { access: true, tabsOnly: true };
         if (screen === 'ai-agents' && !hp.access && AGENT_TABS.some(s => HOST.perm(s).access)) return { access: true, tabsOnly: true };
+        if (screen === 'scm-docs' && !hp.access && KHO_DOC_TABS.some(s => HOST.perm(s).access)) return { access: true, tabsOnly: true }; // KHO-4.3: thiếu dòng quyền mục mới vẫn vào được khi có Xem 1 loại
         return hp;
       }
       const g = Store.one('UserGroup', 'Name', Store.user.group);

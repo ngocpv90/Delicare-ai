@@ -43,15 +43,16 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X | X | Q |
 | Quản lý Kho › Kho hôm nay | `scm-today` | S (In) | — | S (In) |
 | Quản lý Kho › Kho bảo quản hôm nay | `scm-kstore` | — | S | X |
-| Quản lý Kho › Nhận hàng | `scm-gr` | S (IX) | — | S (IX) |
 | Quản lý Kho › Sơ chế hôm nay | `scm-prep` | X | — | X |
-| Quản lý Kho › Trả hàng NCC | `scm-supplier-return` | S (IX) | — | S (IX) |
-| Quản lý Kho › Xuất kho | `scm-issue` | S (IX) | — | S (IX) |
-| Quản lý Kho › Chuyển kho | `scm-transfer` | S (IX) | S | S (IX) |
 | Quản lý Kho › Tồn kho | `scm-inv-balance` | Q (IX) | X (IX) | Q (IX) |
-| Quản lý Kho › Kiểm kê | `scm-stockcount` | S (IX) | S (IX) | S (IX) |
-| Quản lý Kho › Hủy hàng | `scm-disposal` | S | S | S |
+| Quản lý Kho › Chứng từ kho | `scm-docs` | X (IX) | X (IX) | X (IX) |
 | Quản lý Kho › Tình trạng kho | `scm-wh-status` | — | — | X |
+| Quản lý Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | S (IX) | — | S (IX) |
+| Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | S (IX) | — | S (IX) |
+| Quản lý Kho › Chuyển kho (tab của Chứng từ kho, không lên menu) | `scm-transfer` | S (IX) | S | S (IX) |
+| Quản lý Kho › Kiểm kê (tab của Chứng từ kho, không lên menu) | `scm-stockcount` | S (IX) | S (IX) | S (IX) |
+| Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | S (IX) | — | S (IX) |
+| Quản lý Kho › Hủy hàng (tab của Chứng từ kho, không lên menu) | `scm-disposal` | S | S | S |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X | X |
 | Sản xuất › Mẻ nấu | `prod-batch` | — | X | — |
 | Chất lượng & ATTP › Sổ kiểm tra hàng nhập | `qc-inspection` | — | — | X |
@@ -73,7 +74,9 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X | X |
 <!-- MENU5:END -->
 
-**UI-6.29 (D-110): menu Kho còn 5 mục** – Nhận hàng · Xuất kho · Tồn kho · Kiểm kê · Kho & vị trí. Các mục cũ đã ẩn và mở đúng chỗ: Lô hàng & hạn dùng (`scm-lot`) → Tồn kho tab **Theo lô & hạn dùng**; Sổ kho (`scm-inv-txn`) → Tồn kho tab **Sổ kho**; Định mức tồn kho (`scm-inv-policy`) → Tồn kho tab **Định mức theo kho**; Khu bảo quản / Vị trí kệ → Kho & vị trí tab tương ứng; Giữ chỗ nguyên liệu → Xuất kho tab **Giữ chỗ nguyên liệu**; Chênh lệch tiêu hao → Giá vốn & lãi gộp tab Theo món / Bảng sản xuất ngày. Quyền ở mục cũ được gộp vào mục cha (không ai mất quyền xem). Chuyển kho / Điều chỉnh tồn chỉ còn ở Tồn kho tab đầu (`scm-transfer`, `scm-adjustment` ẩn từ MENU-4). Các mục "Chi tiết phiếu nhập / phiếu xuất / kiểm kê" cũng đã bỏ: xem dòng trong chi tiết phiếu, hoặc **Nguyên liệu › tab Đơn mua & nhận hàng** (PM-2 bỏ khung *Lọc theo nguyên liệu* trên danh sách Phiếu nhập / Phiếu xuất).
+**KHO-4 (D-185, 11/12/2026): menu Quản lý Kho còn 6 mục** – Kho hôm nay · Kho bảo quản hôm nay · Sơ chế hôm nay · Tồn kho · **Chứng từ kho** · Tình trạng kho. Nhận hàng, Xuất kho, Chuyển kho, Kiểm kê, Trả NCC, Hủy hàng thành **tab của Chứng từ kho** (quyền từng loại giữ nguyên; link cũ mở đúng tab / chi tiết) – xem mục 17.
+
+*(Lịch sử)* **UI-6.29 (D-110): menu Kho còn 5 mục** – Nhận hàng · Xuất kho · Tồn kho · Kiểm kê · Kho & vị trí. Các mục cũ đã ẩn và mở đúng chỗ: Lô hàng & hạn dùng (`scm-lot`) → Tồn kho tab **Theo lô & hạn dùng**; Sổ kho (`scm-inv-txn`) → Tồn kho tab **Sổ kho**; Định mức tồn kho (`scm-inv-policy`) → Tồn kho tab **Định mức theo kho**; Khu bảo quản / Vị trí kệ → Kho & vị trí tab tương ứng; Giữ chỗ nguyên liệu → Xuất kho tab **Giữ chỗ nguyên liệu**; Chênh lệch tiêu hao → Giá vốn & lãi gộp tab Theo món / Bảng sản xuất ngày. Quyền ở mục cũ được gộp vào mục cha (không ai mất quyền xem). Chuyển kho / Điều chỉnh tồn chỉ còn ở Tồn kho tab đầu (`scm-transfer`, `scm-adjustment` ẩn từ MENU-4). Các mục "Chi tiết phiếu nhập / phiếu xuất / kiểm kê" cũng đã bỏ: xem dòng trong chi tiết phiếu, hoặc **Nguyên liệu › tab Đơn mua & nhận hàng** (PM-2 bỏ khung *Lọc theo nguyên liệu* trên danh sách Phiếu nhập / Phiếu xuất).
 
 ## 3. Việc trong ngày
 
@@ -110,7 +113,7 @@ Không làm: kết luận QA, đặt mua, duyệt hủy, quản lý kho bảo qu
 ## 4. Thao tác từng bước
 
 ### 4.1 Nhận hàng – ở **Kho hôm nay** (KHO-3.6, D-184)
-1. **Kho hôm nay › tab Chờ nhận**: mỗi NCC hẹn giao hôm nay / quá hẹn → **Nhận hàng**. Đơn khác: nút đầu trang **Nhận theo số đơn / hóa đơn…** (gõ số đơn mua hoặc số hóa đơn NCC), hoặc gõ ở ô tìm của màn. Menu **Quản lý Kho › Nhận hàng** nay là danh sách phiếu nhận – chỉ tra cứu, không nhận hàng ở đó (KHO-4.3 chuyển thành tab Nhận hàng của Chứng từ kho).
+1. **Kho hôm nay › tab Chờ nhận**: mỗi NCC hẹn giao hôm nay / quá hẹn → **Nhận hàng**. Đơn khác: nút đầu trang **Nhận theo số đơn / hóa đơn…** (gõ số đơn mua hoặc số hóa đơn NCC), hoặc gõ ở ô tìm của màn. Danh sách phiếu nhận nằm ở **Chứng từ kho › tab Nhận hàng** – chỉ tra cứu, không nhận hàng ở đó.
 2. Form nhận (gộp mọi đơn còn mở của NCC, bỏ tick đơn không giao hôm nay). Cột: **Mặt hàng · Còn phải nhận · Cân nhận \* · Giao sơ chế · Nhiệt độ · Lô NCC / HSD**.
    - **Cân nhận** để trống – cân rồi ghi số thật (không tự điền số đặt). Hàng cần sơ chế (thịt, rau…) **bắt buộc cân**; để trống → *Chưa cân … – nhập số cân thực tế*.
    - **Nhận đủ hàng đóng gói**: điền số còn phải nhận cho các dòng **không cần sơ chế**; dòng cần sơ chế vẫn phải cân.
@@ -121,7 +124,7 @@ Không làm: kết luận QA, đặt mua, duyệt hủy, quản lý kho bảo qu
 - ⛔ Không nhận hàng NCC thẳng vào **kho bảo quản** (kho bếp): *Không nhận hàng nhà cung cấp thẳng vào kho bảo quản – chọn kho nhận hàng…*; hàng sang kho bảo quản bằng **Chuyển kho**.
 - Nhận vượt tối đa 10% số đặt mỗi dòng: *… vượt số còn được nhận …*. Nhận thiếu → hỏi giao bù / đóng dòng + sự cố Giao thiếu.
 
-### 4.2 Danh sách phiếu nhận – Quản lý Kho › Nhận hàng `scm-gr` (chỉ tra cứu)
+### 4.2 Danh sách phiếu nhận – Chứng từ kho › tab Nhận hàng `scm-gr` (chỉ tra cứu)
 - Tab: **Tất cả · Hôm nay · Chờ QA · Đang nhập – sơ chế · Đã nhập kho** (+ **Không nhập kho** = phiếu bị loại / đã hủy, khi có). Ô tìm: số phiếu, NCC, số hóa đơn NCC, số đơn mua, mặt hàng; lọc **NCC**, **Ngày nhận**. Hiện phiếu 90 ngày gần nhất.
 - Cột: Số phiếu (+ số đơn mua) · NCC · Nhận lúc · Mặt hàng · Cân nhận · Nhập kho · Trạng thái. Bấm dòng → trang chi tiết phiếu (‹ n / N › để chuyển phiếu).
 - Ở trang chi tiết (thao tác theo quyền):
@@ -412,3 +415,27 @@ Phiếu chuyển **2 bước** vì hai người chịu trách nhiệm: kho đi *
 | Đang chuyển | Đã trừ kho đi, chờ kho đến nhận |
 | Đã nhận | Đã cộng kho đến (thiếu = hao hụt vận chuyển) |
 | Đã hủy | Không chuyển; nếu đã xuất thì hàng đã về lại kho đi |
+
+## 17. Bắt đầu việc từ Tồn kho · Việc khác · Chứng từ kho (KHO-4, D-185)
+**Tồn kho › tab Lô & hạn dùng = chỗ bắt đầu việc.**
+1. Lọc **Kho** (Kho hàng hóa / Kho bảo quản), **Hạn dùng** "Sắp / quá hạn (< 48 giờ)", **Nhà cung cấp**; ô tìm mặt hàng / lô.
+2. Tích ô các lô (hoặc ô đầu bảng = cả trang). Lô **Đang nhập – sơ chế** không tích được.
+3. Thanh chọn (nút theo quyền của bạn):
+   - **Chuyển kho n** – phiếu 2 bước: chọn kho đến, sửa số nếu chuyển một phần → **Xuất chuyển** (trừ kho đi ngay). Kho đến bấm **Nhận chuyển** ở mục Việc khác. Lô phải cùng một kho: *Chọn lô của cùng một kho đi.*
+   - **Đề xuất hủy n** – số hủy (≤ tồn), lý do, ảnh → gửi COO duyệt; duyệt xong mới hủy (mục 14).
+   - **Kiểm kê n** – lập phiếu kiểm kê Đột xuất cho các lô chọn, nhập số đếm ngay; các lô cùng một kho.
+   - **Trả NCC n** – chỉ khi các lô cùng một NCC (nút mờ nếu khác NCC); lý do → phiếu trả chờ NCC đồng ý (mục 8).
+   - **In tem n**.
+4. Nút đầu trang **Kiểm kê…**: phiếu kiểm kê định kỳ theo kho (ngày / tuần / tháng) – như mục 4.9.
+5. Không sửa / chuyển tồn trực tiếp ở Tồn kho (chỉ quản trị); sửa tồn qua Kiểm kê.
+
+**Việc khác** – việc dở của các chứng từ khác ở kho của bạn:
+- **Kho hôm nay › tab Việc khác** (Kho hàng hóa) và khối **Việc khác** ở **Kho bảo quản hôm nay** (chỉ hiện khi có việc).
+- Loại việc: **Nhận chuyển** (hoặc **Nhận lại** hàng bếp trả về) · **Kiểm kê đang đếm** → **Đếm tiếp** · **Chờ hủy** (đã duyệt) → **Xác nhận đã hủy** · **Trả NCC** NCC đã đồng ý → **NCC đã nhận**.
+
+**Chứng từ kho** `scm-docs` – tra cứu mọi phiếu kho:
+- Tab (chỉ hiện tab bạn có quyền xem): **Nhận hàng · Xuất kho · Chuyển kho · Kiểm kê · Trả NCC · Hủy hàng**; số trên tab = phiếu đang dở.
+- Ô tìm số chứng từ / NCC / mặt hàng; lọc **Kho**, **Trạng thái** (Đang dở / Đã xong), **Ngày**. **Xuất Excel** theo tab (cần quyền Xuất).
+- Bấm dòng → trang / hộp chi tiết của loại phiếu đó (‹ › chuyển phiếu); quay lại đúng tab.
+- **Hủy hàng**: COO duyệt / từ chối ngay trên hộp chi tiết; người đề xuất rút được khi chưa duyệt; nhân viên kho **Xác nhận đã hủy** khi đã đổ bỏ.
+- Ai thấy gì: Nhân viên kho / Trưởng kho 6 tab; Nhân viên kho bảo quản: Chuyển kho, Kiểm kê, Hủy hàng; Kế toán: 5 tab (không Hủy hàng); QA: Nhận hàng, Trả NCC; COO: 6 tab.

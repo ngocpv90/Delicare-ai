@@ -257,7 +257,9 @@
         list2: { item: 'mặt hàng', unit: 'mặt hàng', placeholder: 'Tìm mặt hàng, NCC, số đơn mua, số phiếu…', tabsEl: el.querySelector('[data-dltabs]'), pre,
           searchText: r => [r.supplierName, r.purchaseOrderNumber, r.goodsReceiptNumber, r.prepOrderNumber].filter(Boolean).join(' '),
           res: (shown, all) => `<span class="kt-res">${U.num(all.filter(r => r.stage === 'POSTED').length)}/${U.num(all.length)} mặt hàng đã nhập kho</span>`,
-          tabs: STAGES.map(([k, l, w]) => ({ k, label: l, warn: w, pred: r => r.stage === k })).concat([{ k: 'all', label: 'Tất cả', pred: () => true }]),
+          // KHO-4.2 (D-185 c): tab "Việc khác" – việc dở của chứng từ khác ở kho mình (Nhận chuyển, Kiểm kê đang đếm, Chờ hủy, Trả NCC) – modules/kho-docs.js.
+          tabs: STAGES.map(([k, l, w]) => ({ k, label: l, warn: w, pred: r => r.stage === k })).concat([{ k: 'all', label: 'Tất cả', pred: () => true }],
+            APP.khoOtherWork ? [{ k: 'other', label: 'Việc khác', warn: true, get count() { return st.otherN || 0; }, go: () => showOther(true) }] : []),
           filters: [{ k: 'sup', label: 'Nhà cung cấp', get: r => r.supplierName || '' },
             { k: 'tem', label: 'Tem', get: r => (r.labelLotId ? (r.labelPrinted ? 'Đã in tem' : 'Chưa in tem') : null), order: ['Chưa in tem', 'Đã in tem'] }] },
         after: root => {
@@ -273,6 +275,19 @@
       if (pk && st.pKey !== pk) { st.pKey = pk; st.tabSet = true; if (STAGES.some(s => s[0] === p.tab) || p.tab === 'all') tbl.state.tab = p.tab; if (p.sup) tbl.state.mf.sup = [String(p.sup)]; tbl.render(); }
       else if (!pk) st.pKey = '';
       if (!st.tabSet) { st.tabSet = true; const first = STAGES.find(s => s[2] && rows.some(r => r.stage === s[0])); tbl.state.tab = first ? first[0] : 'all'; tbl.render(); }
+      // KHO-4.2: Việc khác – khung riêng thay bảng khi chọn tab (tab liên kết của list2); tab thường → về bảng.
+      const tabsEl = el.querySelector('[data-dltabs]'), other = document.createElement('div'); other.id = 'ktOther'; other.className = 'hide'; body.after(other);
+      const showOther = on => {
+        st.other = !!on; body.classList.toggle('hide', st.other); other.classList.toggle('hide', !st.other);
+        tabsEl.querySelectorAll('[data-dltab]').forEach(b => b.classList.toggle('active', st.other ? b.dataset.dltab === 'other' : b.dataset.dltab === tbl.state.tab));
+        if (st.other) APP.khoOtherWork(other, { done: rerender }).then(n => setOther(n));
+      };
+      const setOther = n => { st.otherN = n; const c = tabsEl.querySelector('[data-dltab="other"] .dl-c'); if (c) { c.textContent = U.num(n); c.classList.toggle('w', n > 0); } };
+      tabsEl.addEventListener('click', e => { const b = e.target.closest('[data-dltab]'); if (b && b.dataset.dltab !== 'other' && st.other) showOther(false); }, true);
+      if (APP.khoOtherWork) {
+        if ((p && p.tab === 'other') || st.other) showOther(true);
+        else APP.khoOtherWork(null, {}).then(n => { if (n !== st.otherN) setOther(n); });
+      }
       body.insertAdjacentHTML('afterend', '<div class="small muted mt">Tiến độ: Nhận · Giao sơ chế · Sơ chế · Nhập kho (hàng không cần sơ chế: Nhận → Nhập kho). Lưu phiếu nhận = ghi số cân + in tem (nếu bật) + giao sơ chế (mặc định) – không có hộp xác nhận, có Hoàn tác. Hàng chưa “Đã nhập kho” chưa tính vào tồn, chưa xuất được.</div>');
     });
   });

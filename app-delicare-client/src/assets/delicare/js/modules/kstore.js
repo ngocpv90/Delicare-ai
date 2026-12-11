@@ -114,7 +114,9 @@
   APP.register(ID, (el, f) => {
     f = f || FN[ID];
     const rerender = () => APP.SCREENS[ID](el, f, {});
-    el.innerHTML = APP.header(f, '<span id="ksHead"></span>', { noNote: true, noSub: true }) + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" id="ksTabs"></div><div id="ksBody"><div class="muted small">Đang tải…</div></div></div>';
+    el.innerHTML = APP.header(f, '<span id="ksHead"></span>', { noNote: true, noSub: true }) + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" id="ksTabs"></div><div id="ksBody"><div class="muted small">Đang tải…</div></div></div><div class="card panel mt hide" id="ksOther"><div class="panel-title mb">Việc khác</div><div id="ksOtherB"></div></div>';
+    // KHO-4.2 (D-185 c): việc dở của chứng từ khác ở kho bảo quản (Nhận chuyển, Kiểm kê đang đếm, Chờ hủy, Trả NCC) – chỉ hiện khi có việc.
+    if (APP.khoOtherWork) APP.khoOtherWork(el.querySelector('#ksOtherB'), { kitchen: true, done: () => APP.SCREENS[ID](el, f) }).then(n => { const b = el.querySelector('#ksOther'); if (b) b.classList.toggle('hide', !n); });
     Store.query('KitchenStore/GetToday', st.wh ? { warehouseId: st.wh } : {}).then(x => {
       if (!el.isConnected) return;
       const body = el.querySelector('#ksBody'); if (!body) return;   // đã rời màn trước khi tải xong (el dùng chung #content) – DMTC-4.13

@@ -855,7 +855,7 @@
     }));
   }
   // UI-6 (D-80): trang chi tiết phiếu kiểm kê (modules/detail-stockcount.js) gọi lại đúng các thao tác này.
-  APP.scmStockCount = { countModal: id => countModal(id), postCountAsk: (r, after) => postCountAsk(r, after) };
+  APP.scmStockCount = { countModal: id => countModal(id), postCountAsk: (r, after) => postCountAsk(r, after), create: () => countCreate() }; // KHO-4.1: nút "Kiểm kê…" ở Tồn kho
   const countSeen = {};
   // KHO-3 (D-182 b): hàng Đang nhập – sơ chế trong kho (máy chủ trả listIntake khi bật sơ chế đầy đủ) – đếm riêng, không ghi chênh lệch tồn.
   APP.countIntakeHtml = list => (list && list.length ? `<div class="panel-title mt">Đang nhập – sơ chế <span class="small muted">(đếm riêng, không ghi chênh lệch tồn)</span></div>`
