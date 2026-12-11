@@ -245,6 +245,16 @@ namespace AppDelicare.Services.Implement
                 warnings.Add(Msg.NoConcludeRight);
             }
             var inputsByIng = (request.ListLine ?? []).GroupBy(l => l.IngredientId).ToDictionary(g => g.Key, g => g.First());
+            // KHO-3 (D-182 c): dòng Kho bỏ tích "Giao sơ chế" → ghi nhật ký để lại trước khi ghi sổ / QA (tự giao bỏ qua dòng này).
+            var heldIngs = inputsByIng.Where(x => x.Value.SendToPrep == false).Select(x => x.Key).ToList();
+            if (_rules.Prep.Enabled && heldIngs.Count > 0)
+            {
+                var db = _unitOfWork.DbContext;
+                var receiptIds = created.Select(c => c.ReceiptId).ToList();
+                var heldLines = await db.GoodsReceiptLine.AsNoTracking().Where(l => receiptIds.Contains(l.GoodsReceiptId) && !l.IsDeleted && heldIngs.Contains(l.IngredientId)).Select(l => l.Id).ToListAsync();
+                PrepHoldLog.Add(db, heldLines, _currentActor.Actor?.UserId, _clock.Now);
+                await db.SaveChangesAsync();
+            }
             foreach (var (id, allAuto, parts) in created)
             {
                 IResult<GoodsReceiptDetailModel> r;

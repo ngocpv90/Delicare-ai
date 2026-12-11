@@ -192,13 +192,15 @@ namespace AppDelicare.Services.Implement
             {
                 var db = _unitOfWork.DbContext;
                 var rows = await InventoryLotRules.LoadAsync(db, _clock.Today, _rules.ExpiringLotDays, request.WarehouseId, request.IngredientId,
-                    includeZero: request.IncludeZero == true);
+                    includeZero: request.IncludeZero == true, prepFull: _rules.Prep.IsFull);
                 // REAL-1 (D-129): màn tồn kho bỏ dòng của kho / nguyên liệu đã xóa mềm (danh mục [DEMO] đã dọn) – sổ kho giữ nguyên; giao diện không xóa được kho / NL còn tồn.
                 var whIds = rows.Select(r => r.WarehouseId).Distinct().ToList();
                 var ingIds = rows.Select(r => r.IngredientId).Distinct().ToList();
                 var liveWh = (await db.Warehouse.AsNoTracking().Where(w => whIds.Contains(w.Id) && !w.IsDeleted).Select(w => w.Id).ToListAsync()).ToHashSet();
                 var liveIng = (await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id) && !i.IsDeleted).Select(i => i.Id).ToListAsync()).ToHashSet();
                 rows = [.. rows.Where(r => liveWh.Contains(r.WarehouseId) && liveIng.Contains(r.IngredientId))];
+                // KHO-3 (D-182 b): hàng Đang nhập – sơ chế không vào tồn hiển thị; tab riêng lọc Intake = true.
+                rows = [.. rows.Where(r => r.IsIntake == (request.Intake == true))];
                 if (request.IngredientCategoryId != null)
                 {
                     var ids = rows.Select(r => r.IngredientId).Distinct().ToList();
@@ -239,6 +241,7 @@ namespace AppDelicare.Services.Implement
                         ReservedQuantity = group.Sum(r => r.ReservedQuantity),
                         AvailableQuantity = group.Sum(r => r.AvailableQuantity),
                         UsableQuantity = usable,
+                        IntakeQuantity = group.Sum(r => r.IntakeQuantity),
                         BlockedQuantity = group.Where(r => r.IsBlocked).Sum(r => r.OnHandQuantity),
                         ExpiredQuantity = group.Where(r => r.IsExpired).Sum(r => r.OnHandQuantity),
                         LotCount = lotRows.Count,
@@ -281,7 +284,7 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var rows = await InventoryLotRules.LoadAsync(_unitOfWork.DbContext, _clock.Today, _rules.ExpiringLotDays,
-                    request.WarehouseId, request.IngredientId, request.MaterialLotId, request.IncludeZero == true);
+                    request.WarehouseId, request.IngredientId, request.MaterialLotId, request.IncludeZero == true, prepFull: _rules.Prep.IsFull);
                 if (request.ExpiringWithinDays is { } days)
                 {
                     rows = [.. rows.Where(r => r.DaysToExpiry != null && r.DaysToExpiry <= days)];

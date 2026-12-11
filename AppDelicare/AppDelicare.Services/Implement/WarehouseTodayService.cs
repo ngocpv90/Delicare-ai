@@ -19,7 +19,7 @@ namespace AppDelicare.Services.Implement
     /// Mỗi việc chỉ thành thẻ khi người dùng có quyền làm (Nhận hàng: Thêm Nhận hàng; Sơ chế: Sửa Sơ chế hôm nay; Xuất: Sửa Xuất kho; Trả: Sửa Trả hàng NCC;
     /// Kiểm: Thêm Kiểm kê). Phạm vi kho theo nhà máy (<see cref="WarehouseScope"/>). Đề xuất hủy (KHO-2.4b), Nhận lại / Nhận chuyển (KHO-2.5 – <see cref="IStockTransferService.IncomingTasksAsync"/>), tem (KHO-2.3).
     /// </summary>
-    public class WarehouseTodayService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissionService, IClock clock,
+    public partial class WarehouseTodayService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissionService, IClock clock,
         IOptions<BusinessRulesOptions> rules, IReceivingService receiving, IPrepOrderService prep, IMaterialIssueService issues,
         ISupplierReturnService returns, IMaterialLotService lots, IStockDisposalService disposals, IStockTransferService transfers) : IWarehouseTodayService
     {
@@ -138,6 +138,21 @@ namespace AppDelicare.Services.Implement
             if (canPrint && LabelTask(await lots.CountLabelPendingAsync(userId), canPrint) is { } lt)
             {
                 list.Add(lt);
+            }
+            // KHO-3 (D-182 c): FULL – hàng cần sơ chế nhận quá Prep:UnsentAlertHours chưa giao (Kho để lại) → 1 việc gom.
+            if (_rules.Prep.IsFull && permissionService.IsAllowed(perms, "scm-today", PermissionAction.Edit))
+            {
+                var intake = (await GetIntake(null, null)).Data;
+                int unsent = intake?.ListRow.Count(r => r.Stage == WarehouseIntakeModel.WaitGive && !r.QcPending && r.ListAttention.Count != 0) ?? 0;
+                if (unsent > 0)
+                {
+                    list.Add(new MyTaskModel
+                    {
+                        Source = MyTaskService.SourceWarehouse, SourceName = "Kho", Kind = "WH_PREP_UNSENT", Title = $"{unsent} mặt hàng nhận > {_rules.Prep.UnsentAlertHours:0.#} giờ chưa giao sơ chế",
+                        Description = "Giao sơ chế ở tab Chờ giao sơ chế – Kho hôm nay", Urgency = MyTaskUrgency.High, ObjectType = "PREP", ActionCode = "OPEN", ActionLabel = "Giao sơ chế",
+                        Link = "#/scm-today", CanAct = true,
+                    });
+                }
             }
             if (rights.Count && DisposalTask(await disposals.WaitingAsync(userId)) is { } dt)
             {
@@ -310,7 +325,7 @@ namespace AppDelicare.Services.Implement
         {
             var db = unitOfWork.DbContext;
             DateTime today = clock.Today;
-            var rows = await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, warehouseId);
+            var rows = await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, warehouseId, prepFull: _rules.Prep.IsFull);
             var stock = rows.GroupBy(r => r.IngredientId).Select(g => new
             {
                 Id = g.Key, g.First().IngredientCode, g.First().IngredientName, g.First().UnitName,

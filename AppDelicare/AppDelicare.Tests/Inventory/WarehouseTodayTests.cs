@@ -57,7 +57,7 @@ namespace AppDelicare.Tests.Inventory
             recv.GetProperty("done").GetInt32().Should().Be(1, "NCC gà đã nhận đủ");
             recv.GetProperty("listItem")[0].GetProperty("actionCode").GetString().Should().Be("RECEIVE");
 
-            (await PostJson(c, "/api/GoodsReceipt/SendToPrep", new { id = receipt.Id })).Ok();
+            // KHO-3 (D-182 c): FULL – nhập kho phiếu nhận tự giao sơ chế (không cần bấm Giao sơ chế).
             var order = await f.QueryAsync(db => db.PrepOrder.AsNoTracking().SingleAsync());
             // CreatedDate do DbContext ghi theo giờ máy thật – đưa về giờ giả lập của test (giao sơ chế 06:00).
             await f.SeedAsync(async db => { var o = await db.PrepOrder.SingleAsync(); o.CreatedDate = Today.AddHours(6); });

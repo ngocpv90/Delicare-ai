@@ -146,6 +146,8 @@ namespace AppDelicare.Model.Request.Custom
     public sealed class ReceivingLineInput
     {
         public Guid IngredientId { get; set; }
+        /// <summary>KHO-3 (D-182 c): ô "Giao sơ chế" của dòng cần sơ chế – mặc định có (null / true); false = Kho để lại, giao sau.</summary>
+        public bool? SendToPrep { get; set; }
         public List<Guid> ListPurchaseOrderLineId { get; set; } = [];
         public decimal ReceivedQuantity { get; set; }
         public string? SupplierLotNumber { get; set; }

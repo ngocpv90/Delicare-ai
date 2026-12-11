@@ -69,6 +69,8 @@ namespace AppDelicare.Model.Request.Custom
         public Guid? IngredientCategoryId { get; set; }
         /// <summary>Chỉ nguyên liệu mức "critical" / "reorder".</summary>
         public bool? BelowMin { get; set; }
+        /// <summary>KHO-3 (D-182 b): true = chỉ hàng "Đang nhập – sơ chế" (tab riêng); mặc định bỏ hàng này khỏi tồn hiển thị.</summary>
+        public bool? Intake { get; set; }
         /// <summary>Có lấy dòng tồn = 0 không (mặc định không).</summary>
         public bool? IncludeZero { get; set; }
     }

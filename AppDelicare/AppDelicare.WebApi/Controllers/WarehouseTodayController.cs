@@ -27,5 +27,20 @@ namespace AppDelicare.WebApi.Controllers
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
+
+        /// <summary>KHO-3 (D-182 a): bảng mặt hàng NCC × tiến độ (Chờ nhận → … → Đã nhập kho) của ngày (trống = hôm nay) + phiếu ngày trước còn dở.</summary>
+        [HttpGet("GetIntake")]
+        public async Task<IActionResult> GetIntake([FromQuery] DateTime? date, [FromQuery] Guid? warehouseId)
+        {
+            try
+            {
+                return Ok(await _service.GetIntake(date, warehouseId));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetIntake: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
     }
 }

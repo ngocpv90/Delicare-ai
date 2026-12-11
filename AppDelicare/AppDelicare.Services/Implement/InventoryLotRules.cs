@@ -89,7 +89,7 @@ namespace AppDelicare.Services.Implement
         /// <paramref name="defaultExpiringDays"/> = BusinessRules:ExpiringLotDays (chính sách tồn có ExpiryWarningDays thì dùng số đó).
         /// </summary>
         public static async Task<List<InventoryLotBalanceModel>> LoadAsync(DatabaseContext db, DateTime today, int defaultExpiringDays,
-            Guid? warehouseId = null, Guid? ingredientId = null, Guid? materialLotId = null, bool includeZero = false)
+            Guid? warehouseId = null, Guid? ingredientId = null, Guid? materialLotId = null, bool includeZero = false, bool prepFull = false)
         {
             today = today.Date;
             var balances = await db.InventoryBalance.AsNoTracking()
@@ -188,6 +188,19 @@ namespace AppDelicare.Services.Implement
                 }
             }
 
+            // KHO-3 (D-182 b): chế độ Đầy đủ – lô mã thô cần sơ chế (có mã sơ chế) = "Đang nhập – sơ chế": chưa nhập kho, không khả dụng.
+            if (prepFull)
+            {
+                var intake = await IntakeIngredientIdsAsync(db, ingredientIds);
+                foreach (var row in rows.Where(r => intake.Contains(r.IngredientId)))
+                {
+                    row.IsIntake = true;
+                    row.IntakeQuantity = row.OnHandQuantity - row.InPrepQuantity;
+                    row.AvailableQuantity = 0;
+                    row.BlockReason ??= IntakeBlockReason;
+                }
+            }
+
             // Thứ tự xuất theo lô trong từng (kho, nguyên liệu): các dòng cùng lô (khác vị trí) cùng thứ tự.
             foreach (var group in rows.Where(r => r.BlockReason == null).GroupBy(r => (r.WarehouseId, r.IngredientId)))
             {
@@ -258,6 +271,42 @@ namespace AppDelicare.Services.Implement
             result.PickedQuantity = quantity - Math.Max(remaining, 0);
             result.ShortQuantity = Math.Max(remaining, 0);
             return result;
+        }
+
+        /// <summary>KHO-3 (D-182 b): lý do chặn lô hàng nhận chưa nhập kho (chế độ Đầy đủ).</summary>
+        public const string IntakeBlockReason = "Đang nhập – sơ chế";
+
+        /// <summary>
+        /// KHO-3 (D-182 b): nguyên liệu mà lô của nó là "Đang nhập – sơ chế" khi chế độ Đầy đủ = mã thô (RAW) có <c>RequiresPrep</c> và đã có mã
+        /// sơ chế (PREPPED trỏ về qua <c>SourceIngredientId</c>). Suy ra từ dữ liệu sẵn có – không cột trạng thái.
+        /// </summary>
+        public static async Task<HashSet<Guid>> IntakeIngredientIdsAsync(DatabaseContext db, IReadOnlyCollection<Guid>? ingredientIds = null)
+        {
+            var withPrepped = db.Ingredient.AsNoTracking()
+                .Where(p => !p.IsDeleted && p.ProcessState == "PREPPED" && p.SourceIngredientId != null)
+                .Select(p => p.SourceIngredientId!.Value);
+            var ids = await db.Ingredient.AsNoTracking()
+                .Where(i => !i.IsDeleted && i.RequiresPrep && i.ProcessState == "RAW" && withPrepped.Contains(i.Id)
+                    && (ingredientIds == null || ingredientIds.Contains(i.Id)))
+                .Select(i => i.Id).ToListAsync();
+            return [.. ids];
+        }
+
+        /// <summary>
+        /// KHO-3 (D-182 b, j): khả dụng theo (kho, nguyên liệu) qua cùng quy tắc <see cref="LoadAsync"/> (trừ Đang sơ chế, chặn lô hết hạn / QC /
+        /// Đang nhập – sơ chế). Một hàm cho chuyển kho, hủy hàng, dưới tồn tối thiểu, kế hoạch mua – thay cộng thẳng <c>InventoryBalance.AvailableQuantity</c>.
+        /// </summary>
+        public static async Task<Dictionary<(Guid WarehouseId, Guid IngredientId), StockAvailability>> AvailabilityAsync(DatabaseContext db, DateTime today,
+            int defaultExpiringDays, bool prepFull, Guid? warehouseId = null, IReadOnlyCollection<Guid>? ingredientIds = null)
+        {
+            var rows = await LoadAsync(db, today, defaultExpiringDays, warehouseId, prepFull: prepFull);
+            return rows.Where(r => ingredientIds == null || ingredientIds.Contains(r.IngredientId))
+                .GroupBy(r => (r.WarehouseId, r.IngredientId))
+                .ToDictionary(g => g.Key, g => new StockAvailability(
+                    g.Where(r => r.BlockReason == null).Sum(r => r.AvailableQuantity),
+                    g.Sum(r => r.IntakeQuantity),
+                    g.Sum(r => r.InPrepQuantity),
+                    g.Where(r => !r.IsIntake).Sum(r => r.OnHandQuantity - r.InPrepQuantity)));
         }
 
         /// <summary>KHO-2.2: lý do chặn lô đang ở khu sơ chế.</summary>
@@ -368,4 +417,7 @@ namespace AppDelicare.Services.Implement
             return remaining > 0 ? [] : result;
         }
     }
+
+    /// <summary>KHO-3: khả dụng (xuất được) · Đang nhập – sơ chế · Đang sơ chế · tồn hiển thị (không gồm Đang nhập).</summary>
+    public readonly record struct StockAvailability(decimal Available, decimal Intake, decimal InPrep, decimal OnHand);
 }
