@@ -1,0 +1,315 @@
+using System.Globalization;
+using AppDelicare.Data.Interface;
+using AppDelicare.Data.Repositories;
+using AppDelicare.Model.Entity;
+using AppDelicare.Model.Helper;
+using AppDelicare.Model.Model;
+using AppDelicare.Model.Request.Custom;
+using AppDelicare.Services.Implement.Messaging;
+using Microsoft.EntityFrameworkCore;
+using Serilog;
+
+namespace AppDelicare.Services.Implement
+{
+    /// <summary>
+    /// SCB-2.3 / 2.4b (D-161 e, D-162 g, D-164 e): màn "Bếp hôm nay" (prod-kitchen-today) của tổ bếp – mỗi mẻ một dòng, nút theo bước:
+    /// ① Nhận hàng cho mẻ (điểm cân D, chỉ khi bật Prep:KitchenReceiveWeigh) → ② Bắt đầu nấu (Start – chưa xuất đủ hỏi lý do, D-163 c)
+    /// → ③ Kết thúc mẻ (Complete + RecordYield + khai dư) → ④ Nhân viên kho bảo quản cân và nhận dư (màn Kho bảo quản hôm nay).
+    /// Lưu số cân / bản khai: xem <see cref="KitchenReceiveTags"/>, <see cref="KitchenLeftoverLog"/> (GAP-SCB-11 PROPOSED).
+    /// </summary>
+    public partial class ProductionBatchService
+    {
+        private static readonly string[] KitchenFinished = [ProductionBatchStatus.QcPending, ProductionBatchStatus.Passed, ProductionBatchStatus.Failed, ProductionBatchStatus.Packed];
+
+        public async Task<IResult<KitchenTodayModel>> GetKitchenToday(ProductionBoardRequest request)
+        {
+            try
+            {
+                var shift = request.ShiftId is { } s && s != Guid.Empty ? s : (Guid?)null;
+                // Cả ngày để có danh sách ca + số mẻ mỗi ca; tiến độ từng bước chỉ tính cho ca đang xem (mỗi mẻ đọc bảng nguyên liệu).
+                var full = await GetBoard(new ProductionBoardRequest { ProductionDate = request.ProductionDate, Status = request.Status, LineCode = request.LineCode });
+                if (full.ResponseCode != 200 || full.Data == null)
+                {
+                    return Result<KitchenTodayModel>.Fail(full.ResponseMessage);
+                }
+                var board = full.Data;
+                if (shift != null)
+                {
+                    board.ListBatch = [.. board.ListBatch.Where(b => b.ShiftId == shift)];
+                }
+                var model = new KitchenTodayModel
+                {
+                    Board = board, ReceiveWeigh = _rules.Prep.KitchenReceiveWeigh, ReceiveTolerancePercent = _rules.Prep.KitchenReceiveTolerancePercent,
+                };
+                var db = _unitOfWork.DbContext;
+                var ids = board.ListBatch.Where(b => b.Status != ProductionBatchStatus.Cancelled).Select(b => b.Id).ToList();
+                var declared = await KitchenLeftoverLog.DeclaredAsync(db, ids);
+                var done = await KitchenLeftoverLog.DoneAsync(db, ids);
+                var entities = await db.ProductionBatch.AsNoTracking().Where(b => ids.Contains(b.Id)).ToDictionaryAsync(b => b.Id);
+                foreach (var id in ids)
+                {
+                    var step = new KitchenTodayStepModel { ProductionBatchId = id };
+                    var mat = await MaterialBoardAsync(id);
+                    if (mat != null)
+                    {
+                        step.LinesTotal = mat.CountTotal;
+                        step.LinesIssued = mat.CountReceived;
+                    }
+                    if (entities.TryGetValue(id, out var batch))
+                    {
+                        var lines = await IssuedLinesAsync(batch);
+                        step.IssueLines = lines.Count;
+                        step.LinesReceived = lines.Count(l => KitchenReceiveTags.Received(l.Note) != null);
+                        step.LinesDeviation = lines.Count(l => IsDeviation(l.Quantity, KitchenReceiveTags.Received(l.Note)));
+                    }
+                    if (done.Contains(id))
+                    {
+                        step.Leftover = "DONE";
+                        step.LeftoverText = "Kho bảo quản đã nhận dư / không có dư";
+                    }
+                    else if (declared.TryGetValue(id, out var d))
+                    {
+                        step.Leftover = "DECLARED";
+                        step.LeftoverText = $"Đã giao dư {d.Lines.Count} mặt hàng lúc {d.At:HH:mm} – chờ kho bảo quản cân";
+                    }
+                    model.ListStep.Add(step);
+                }
+                return Result<KitchenTodayModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetKitchenToday: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        /// <summary>Bước ① – dòng phiếu xuất đã ghi sổ của mẻ (số bếp cân lần trước nếu có) + hàng kho bảo quản đã cấp.</summary>
+        public async Task<IResult<KitchenReceiveModel>> GetKitchenReceive(Guid id)
+        {
+            try
+            {
+                var db = _unitOfWork.DbContext;
+                var batch = await db.ProductionBatch.AsNoTracking().FirstOrDefaultAsync(b => b.Id == id && !b.IsDeleted);
+                if (batch == null)
+                {
+                    return Result<KitchenReceiveModel>.Fail(ConstantHelper.Message.BatchNotFound);
+                }
+                var model = new KitchenReceiveModel
+                {
+                    ProductionBatchId = batch.Id, BatchNumber = Number(batch), PlannedPortions = batch.PlannedQuantity ?? batch.PlannedQty ?? 0m,
+                    DishName = await db.Dish.AsNoTracking().Where(d => d.Id == batch.DishId).Select(d => d.Name).FirstOrDefaultAsync(),
+                    TolerancePercent = _rules.Prep.KitchenReceiveTolerancePercent,
+                };
+                var issues = await ProductionRules.IssuesOf(db, batch).Where(i => i.Status == MaterialIssueStatus.Issued).ToListAsync();
+                model.ListIssueNumber = [.. issues.Select(i => i.IssueNumber ?? i.IssueNo ?? string.Empty).Where(x => x.Length > 0)];
+                var lines = await IssuedLinesAsync(batch);
+                var ingIds = lines.Select(l => l.IngredientId).Distinct().ToList();
+                var ings = await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => new { i.Name, i.StorageType });
+                var lotIds = lines.Select(l => l.MaterialLotId ?? l.LotId).Where(x => x != null).Select(x => x!.Value).Distinct().ToList();
+                var lots = await db.MaterialLot.AsNoTracking().Where(l => lotIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id, l => l.LotNumber ?? l.LotNo);
+                var unitIds = lines.Select(l => l.UnitId != Guid.Empty ? l.UnitId : l.UomId).Distinct().ToList();
+                var units = await db.UnitMeasure.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name ?? u.Code);
+                var whIds = issues.Select(i => i.WarehouseId).Distinct().ToList();
+                var whs = await db.Warehouse.AsNoTracking().Where(w => whIds.Contains(w.Id)).ToDictionaryAsync(w => w.Id, w => w.Name ?? w.Code);
+                var issueWh = issues.ToDictionary(i => i.Id, i => i.WarehouseId);
+                foreach (var l in lines)
+                {
+                    var ing = ings.GetValueOrDefault(l.IngredientId);
+                    Guid? lot = l.MaterialLotId ?? l.LotId;
+                    model.ListLine.Add(new KitchenReceiveLineModel
+                    {
+                        MaterialIssueLineId = l.Id, IngredientId = l.IngredientId, IngredientName = ing?.Name, StorageType = ing?.StorageType,
+                        Frozen = KitchenReceiveTags.IsFrozen(ing?.StorageType), LotNumber = lot != null ? lots.GetValueOrDefault(lot.Value) : null,
+                        WarehouseName = issueWh.TryGetValue(l.MaterialIssueId, out var wh) ? whs.GetValueOrDefault(wh) : null,
+                        IssuedQuantity = l.Quantity, UnitName = units.GetValueOrDefault(l.UnitId != Guid.Empty ? l.UnitId : l.UomId),
+                        ReceivedQuantity = KitchenReceiveTags.Received(l.Note), ThawedQuantity = KitchenReceiveTags.Thawed(l.Note),
+                    });
+                }
+                model.ListLine = [.. model.ListLine.OrderBy(x => x.Frozen).ThenBy(x => x.IngredientName)];
+                model.ListSupply = await (from t in db.InventoryTransaction.AsNoTracking()
+                                          join i in db.Ingredient.AsNoTracking() on t.IngredientId equals i.Id
+                                          join m in db.MaterialLot.AsNoTracking() on t.MaterialLotId equals m.Id into mj
+                                          from m in mj.DefaultIfEmpty()
+                                          join u in db.UnitMeasure.AsNoTracking() on t.UnitId equals u.Id into uj
+                                          from u in uj.DefaultIfEmpty()
+                                          where !t.IsDeleted && t.ReferenceType == InventoryReferenceType.KitchenSupply && t.ReferenceId == batch.Id
+                                          select new KitchenReceiveSupplyModel
+                                          {
+                                              IngredientName = i.Name, LotNumber = m != null ? m.LotNumber ?? m.LotNo : null, Quantity = t.QuantityOut,
+                                              UnitName = u != null ? u.Name : null, ExpiryDate = m != null ? m.ExpiryDate : null,
+                                          }).ToListAsync();
+                return Result<KitchenReceiveModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetKitchenReceive: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Bước ① ghi số bếp cân (điểm D): mỗi dòng phiếu xuất đã ghi sổ của mẻ – kg nhận (+ sau rã đông hàng đông lạnh). Không đổi tồn kho (số Kho xuất giữ nguyên);
+        /// lệch quá <c>Prep:KitchenReceiveTolerancePercent</c> → cảnh báo + báo nhóm <c>Prep:KitchenReceiveAlertGroups</c>. Hao hụt rã đông lên Hao hụt &amp; NCC (khâu Rã đông).
+        /// </summary>
+        public async Task<IResult<KitchenReceiveResultModel>> KitchenReceive(KitchenReceiveRequest request)
+        {
+            if (!_rules.Prep.KitchenReceiveWeigh)
+            {
+                return Result<KitchenReceiveResultModel>.Fail(ConstantHelper.Message.KitchenReceiveOff);
+            }
+            using var tran = await _unitOfWork.OpenTransaction();
+            try
+            {
+                currentActor.RequireActor();
+                var db = _unitOfWork.DbContext;
+                var batch = await db.ProductionBatch.AsNoTracking().FirstOrDefaultAsync(b => b.Id == request.ProductionBatchId && !b.IsDeleted);
+                if (batch == null)
+                {
+                    _unitOfWork.RollbackTransaction();
+                    return Result<KitchenReceiveResultModel>.Fail(ConstantHelper.Message.BatchNotFound);
+                }
+                var input = (request.ListLine ?? []).GroupBy(l => l.MaterialIssueLineId).Select(g => g.Last()).ToList();
+                if (input.Count == 0)
+                {
+                    _unitOfWork.RollbackTransaction();
+                    return Result<KitchenReceiveResultModel>.Fail(ConstantHelper.Message.KitchenStoreNoLines);
+                }
+                var allowed = (await IssuedLinesAsync(batch)).Select(l => l.Id).ToHashSet();
+                if (input.Any(l => !allowed.Contains(l.MaterialIssueLineId)))
+                {
+                    _unitOfWork.RollbackTransaction();
+                    return Result<KitchenReceiveResultModel>.Fail(ConstantHelper.Message.KitchenReceiveLineInvalid);
+                }
+                if (input.Any(l => l.ReceivedQuantity <= 0))
+                {
+                    _unitOfWork.RollbackTransaction();
+                    return Result<KitchenReceiveResultModel>.Fail(ConstantHelper.Message.KitchenStoreQtyInvalid);
+                }
+                if (input.Any(l => l.ThawedQuantity is { } t && (t <= 0 || t > l.ReceivedQuantity)))
+                {
+                    _unitOfWork.RollbackTransaction();
+                    return Result<KitchenReceiveResultModel>.Fail(ConstantHelper.Message.KitchenReceiveThawInvalid);
+                }
+                var ids = input.Select(l => l.MaterialIssueLineId).ToList();
+                var rows = await db.MaterialIssueLine.Where(l => ids.Contains(l.Id)).ToListAsync();
+                var ingIds = rows.Select(r => r.IngredientId).Distinct().ToList();
+                var ings = await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => new { i.Name, i.StorageType });
+                var unitIds = rows.Select(r => r.UnitId).Distinct().ToList();
+                var units = await db.UnitMeasure.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name ?? u.Code);
+                var result = new KitchenReceiveResultModel { Lines = rows.Count };
+                var vi = CultureInfo.GetCultureInfo("vi-VN");
+                foreach (var row in rows)
+                {
+                    var x = input.First(l => l.MaterialIssueLineId == row.Id);
+                    var ing = ings.GetValueOrDefault(row.IngredientId);
+                    decimal? thawed = KitchenReceiveTags.IsFrozen(ing?.StorageType) ? x.ThawedQuantity : null;
+                    row.Note = KitchenReceiveTags.Write(row.Note, x.ReceivedQuantity, thawed);
+                    if (IsDeviation(row.Quantity, x.ReceivedQuantity))
+                    {
+                        result.Deviations++;
+                        decimal pct = (x.ReceivedQuantity - row.Quantity) / row.Quantity * 100m;
+                        result.ListWarning.Add(string.Format(ConstantHelper.Message.KitchenReceiveDeviation, ing?.Name, x.ReceivedQuantity.ToString("#,0.##", vi),
+                            row.Quantity.ToString("#,0.##", vi), units.GetValueOrDefault(row.UnitId), (pct > 0 ? "+" : "") + pct.ToString("0.#", vi)));
+                    }
+                }
+                await db.SaveChangesAsync();
+                _unitOfWork.CommitTransaction();
+                if (result.ListWarning.Count != 0)
+                {
+                    var users = await RecipientResolver.UsersInGroupsAsync(db, _rules.Prep.KitchenReceiveAlertGroups ?? []);
+                    if (users.Count != 0)
+                    {
+                        await BusinessNotifier.SafeEnqueueAsync(notifications, new NotificationRequest
+                        {
+                            Template = NotificationCatalog.ManualText, UserIds = users, BotCode = MessagingCode.BotVanHanh,
+                            Data = new { text = $"⚖️ Bếp cân lệch khi nhận hàng cho mẻ {Number(batch)}:\n- " + string.Join("\n- ", result.ListWarning) },
+                            IdempotencyKey = $"KRECV:{batch.Id:N}:{_clock.Now:yyyyMMddHHmm}", CorrelationId = $"krecv:{batch.Id:N}",
+                        });
+                    }
+                }
+                return Result<KitchenReceiveResultModel>.Success(result, string.Format(ConstantHelper.Message.KitchenReceiveDone, Number(batch), rows.Count));
+            }
+            catch (Exception ex)
+            {
+                _unitOfWork.RollbackTransaction();
+                Log.Error(string.Concat("[", GetType().Name, "]", " KitchenReceive: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// Bước ③ (sau Kết thúc mẻ): bếp khai hàng dư – trống = không có dư (đóng việc Nhận dư ngay, như KitchenStore/MarkNoLeftover);
+        /// có dòng → nhật ký bản khai + báo Nhân viên kho bảo quản (nhóm KitchenStore:AlertGroups); hàng chỉ vào tồn khi kho bảo quản cân và nhận (D-164 e).
+        /// </summary>
+        public async Task<IResult<string>> DeclareLeftover(KitchenLeftoverDeclareRequest request)
+        {
+            try
+            {
+                Guid userId = currentActor.RequireActor().UserId;
+                var db = _unitOfWork.DbContext;
+                var batch = await db.ProductionBatch.AsNoTracking().FirstOrDefaultAsync(b => b.Id == request.ProductionBatchId && !b.IsDeleted);
+                if (batch == null)
+                {
+                    return Result<string>.Fail(ConstantHelper.Message.BatchNotFound);
+                }
+                if (batch.Status == null || !KitchenFinished.Contains(batch.Status))
+                {
+                    return Result<string>.Fail(string.Format(ConstantHelper.Message.KitchenLeftoverNotFinished, Number(batch)));
+                }
+                if ((await KitchenLeftoverLog.DoneAsync(db, [batch.Id])).Count != 0)
+                {
+                    return Result<string>.Fail(string.Format(ConstantHelper.Message.KitchenLeftoverAlreadyDone, Number(batch)));
+                }
+                var lines = (request.ListLine ?? []).Where(l => l.Quantity != 0).ToList();
+                if (lines.Any(l => l.Quantity < 0 || (l.Kind != KitchenStoreService.KindReturn && l.Kind != KitchenStoreService.KindCooked)))
+                {
+                    return Result<string>.Fail(ConstantHelper.Message.KitchenStoreQtyInvalid);
+                }
+                var ingIds = lines.Select(l => l.IngredientId).Distinct().ToList();
+                if (await db.Ingredient.AsNoTracking().CountAsync(i => ingIds.Contains(i.Id)) != ingIds.Count)
+                {
+                    return Result<string>.Fail(ConstantHelper.Message.KitchenStoreNoLines);
+                }
+                DateTime now = _clock.Now;
+                db.AuditChange.Add(new AuditChange
+                {
+                    Id = Guid.NewGuid(), IdChange = batch.Id, EntityName = KitchenLeftoverLog.Entity,
+                    Action = lines.Count == 0 ? KitchenLeftoverLog.ActionNoLeftover : KitchenLeftoverLog.ActionDeclared,
+                    Changes = lines.Count == 0 ? $"- Bếp ghi: mẻ {Number(batch)} không có hàng dư" : KitchenLeftoverLog.Serialize(lines),
+                    CreatedDate = now, CreatedBy = userId, IsDeleted = false,
+                });
+                await db.SaveChangesAsync();
+                if (lines.Count == 0)
+                {
+                    return Result<string>.Success(batch.Id.ToString(), string.Format(ConstantHelper.Message.KitchenLeftoverNone, Number(batch)));
+                }
+                var users = await RecipientResolver.UsersInGroupsAsync(db, _rules.KitchenStore.AlertGroups ?? []);
+                if (users.Count != 0)
+                {
+                    await BusinessNotifier.SafeEnqueueAsync(notifications, new NotificationRequest
+                    {
+                        Template = NotificationCatalog.ManualText, UserIds = users, BotCode = MessagingCode.BotVanHanh,
+                        Data = new { text = $"📦 Bếp giao dư mẻ {Number(batch)}: {lines.Count} mặt hàng – cân và nhận ở màn Kho bảo quản hôm nay." },
+                        IdempotencyKey = $"KLEFT:{batch.Id:N}:{now:yyyyMMddHHmm}", CorrelationId = $"kleft:{batch.Id:N}",
+                    });
+                }
+                return Result<string>.Success(batch.Id.ToString(), string.Format(ConstantHelper.Message.KitchenLeftoverDeclared, Number(batch), lines.Count));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " DeclareLeftover: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        private async Task<List<MaterialIssueLine>> IssuedLinesAsync(ProductionBatch batch)
+        {
+            var db = _unitOfWork.DbContext;
+            var issueIds = await ProductionRules.IssuesOf(db, batch).Where(i => i.Status == MaterialIssueStatus.Issued).Select(i => i.Id).ToListAsync();
+            return await db.MaterialIssueLine.AsNoTracking().Where(l => issueIds.Contains(l.MaterialIssueId) && !l.IsDeleted && l.Quantity > 0).ToListAsync();
+        }
+
+        private bool IsDeviation(decimal issued, decimal? received)
+            => received is { } r && issued > 0 && Math.Abs(r - issued) / issued * 100m > Math.Max(0m, _rules.Prep.KitchenReceiveTolerancePercent);
+    }
+}

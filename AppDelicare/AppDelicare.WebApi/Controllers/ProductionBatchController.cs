@@ -576,5 +576,69 @@ namespace AppDelicare.WebApi.Controllers
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
+
+        /// <summary>SCB-2.3 (D-161 e): Bếp hôm nay – mẻ trong ngày (theo ca) + tiến độ 4 bước – quyền Xem prod-kitchen-today.</summary>
+        [HttpGet("GetKitchenToday")]
+        [AppDelicare.WebApi.Security.Permission("prod-kitchen-today", PermissionAction.View)]
+        public async Task<IActionResult> GetKitchenToday([FromQuery] ProductionBoardRequest request)
+        {
+            try
+            {
+                return Ok(await _service.GetKitchenToday(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetKitchenToday: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>SCB-2.4b (D-162 g): bước ① Nhận hàng – dòng phiếu xuất đã ghi sổ của mẻ + hàng kho bảo quản đã cấp.</summary>
+        [HttpGet("GetKitchenReceive")]
+        [AppDelicare.WebApi.Security.Permission("prod-kitchen-today", PermissionAction.View)]
+        public async Task<IActionResult> GetKitchenReceive(Guid id)
+        {
+            try
+            {
+                return Ok(await _service.GetKitchenReceive(id));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetKitchenReceive: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>SCB-2.4b: ghi số bếp cân (+ sau rã đông) – [FromBody] vì danh sách dòng lồng nhau – quyền Sửa prod-kitchen-today.</summary>
+        [HttpPost("KitchenReceive")]
+        [AppDelicare.WebApi.Security.Permission("prod-kitchen-today", PermissionAction.Edit)]
+        public async Task<IActionResult> KitchenReceive([FromBody] KitchenReceiveRequest request)
+        {
+            try
+            {
+                return Ok(await _service.KitchenReceive(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " KitchenReceive: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>SCB-2.3 (D-164 e): bếp khai hàng dư cuối mẻ (trống = không có dư) – [FromBody] vì danh sách dòng lồng nhau – quyền Sửa prod-kitchen-today.</summary>
+        [HttpPost("DeclareLeftover")]
+        [AppDelicare.WebApi.Security.Permission("prod-kitchen-today", PermissionAction.Edit)]
+        public async Task<IActionResult> DeclareLeftover([FromBody] KitchenLeftoverDeclareRequest request)
+        {
+            try
+            {
+                return Ok(await _service.DeclareLeftover(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " DeclareLeftover: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
     }
 }

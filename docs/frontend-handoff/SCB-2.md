@@ -35,7 +35,7 @@ Ngày: 2026-12-09 · Nhánh `feat/SCB-2-kitchen-store`
 - `core/app.js` `APP.home`: không có Kho hôm nay mà được Sửa `scm-kstore` → vào `scm-kstore`.
 
 ## Còn chờ
-- Màn cân tỷ lệ chín + xác nhận kg nhận (điểm D, E) phía bếp: chờ mockup "Bếp hôm nay" (D-164 o) – API `RecordYield` đã có.
+- ~~Màn cân tỷ lệ chín + xác nhận kg nhận phía bếp~~ → xong ở SCB-2.3 (mục dưới).
 - SCB-2.4 (gộp 2 ô hao hụt ở công thức, nguyên liệu công thức chỉ dạng sơ chế, giá vốn theo chuỗi trừ trả dư) – làm ở bước sau.
 
 ## SCB-2.4 – Công thức trỏ dạng sơ chế + giá vốn theo chuỗi (D-161 b, D-163 #17)
@@ -46,3 +46,16 @@ Ngày: 2026-12-09 · Nhánh `feat/SCB-2-kitchen-store`
 | `menu-dish-detail` tab Công thức | Tách 2 cột: **Hao hụt chế biến %** (sửa, ghi `ExpectedWasteRate`) · **Hao hụt sơ chế %** (chỉ đọc, từ máy chủ, "đo"); Lượng cần mua theo máy chủ + tên mã thô; lưu không còn ghi cùng số vào `WastePercent` (trước đây hao hụt bị tính 2 lần); dòng mới `WastePercent` trống (= chuẩn nguyên liệu) | `Recipe/CalculateCost` – dòng thêm `priceIngredientId`, `priceIngredientName`, `prepWasteSource` (MEASURED / LINE / INGREDIENT) |
 
 Máy chủ dùng chung `PrepDemandRules` cho MRP / kế hoạch mua (quy về mã thô, tồn sơ chế quy ra thô), nguyên liệu của mẻ + nhu cầu lệnh SX (Prep FULL giữ mã sơ chế, chế độ khác quy về thô), giá vốn công thức. Giá thành mẻ (`CostingRules`) cộng KitchenSupply, trừ KitchenReturn / KitchenLeftover. Script `DB/scripts/SCB24_recipe_to_prepped.sql` (once.order) chuyển dòng công thức sang mã sơ chế đã có.
+
+## SCB-2.3 / 2.4b – Màn "Bếp hôm nay" (`prod-kitchen-today`, 11/12/2026)
+
+| Màn | Việc | API (`ProductionBatch/…`, quyền `prod-kitchen-today`) |
+|---|---|---|
+| `prod-kitchen-today` | Ngày + ca, cảnh báo đầu màn, chuỗi 4 bước, danh sách mẻ (bước: nhận / chờ kho / sẵn sàng / đang nấu / kết thúc / giao dư / xong) | `GetKitchenToday?date=&shift=` (GET) – `board` (= GetBoard của ca), `receiveWeigh`, `receiveTolerancePercent`, `listStep[]` (`linesTotal/Issued/Received/Deviation`, `leftover` NONE / DECLARED / DONE, `leftoverText`) |
+| Hộp Nhận hàng | Điền sẵn SL Kho xuất, cột rã đông với hàng đông lạnh, tô cam dòng lệch > ngưỡng | `GetKitchenReceive?id=` (GET), `KitchenReceive` (POST JSON `{productionBatchId, listLine:[{materialIssueLineId, receivedQuantity, thawedQuantity?}]}`) → `{lines, deviations, listWarning}`; tắt `Prep:KitchenReceiveWeigh` → 400 |
+| Hộp Kết thúc mẻ | Suất, nhiệt độ lõi, lưu mẫu, tỷ lệ chín NL chính, trả dư theo NL (nguyên bao), thành phẩm dư | `Complete` (cũ) → `RecordYield` (cũ, SCB-2.1) → `DeclareLeftover` (POST JSON `{productionBatchId, listLine:[{ingredientId, kind: RETURN/COOKED, quantity, unopened}], note}`; danh sách rỗng = không có dư) |
+| `scm-kstore` hộp Nhận dư | Điền sẵn số bếp khai, chip *Giữ tại bếp* chọn sẵn với hàng nguyên bao, tiêu đề "bếp đã giao dư hh:mm" | `KitchenStore/GetToday` – mẻ thêm `declaredAt`, dòng thêm `declaredQuantity`, `declaredUnopened` |
+
+Lưu trữ (GAP-SCB-11, không thêm cột): kg bếp cân / sau rã đông ghi thẻ `[NHAN:x][RD:y]` đầu `MaterialIssueLine.Note`; khai dư ghi `AuditChange` (`ProductionBatche` / `KitchenLeftoverDeclared` | `KitchenNoLeftover`, JSON dòng). Hao hụt rã đông = giai đoạn `THAW` tính từ thẻ (màn Hao hụt, cảnh báo), không có định mức duyệt.
+Cấu hình: `Prep:KitchenReceiveWeigh` (mặc định tắt), `Prep:KitchenReceiveTolerancePercent` = 2, `Prep:KitchenReceiveAlertGroups` = `["OPS-WH"]`; báo kho bảo quản dùng `KitchenStore:AlertGroups`.
+Tệp: `modules/kitchen-today.js` (nạp trước `prep.js`), `modules/kstore.js`.

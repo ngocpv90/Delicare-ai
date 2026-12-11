@@ -142,6 +142,7 @@ INSERT INTO @R VALUES
     (N'AGENT_VIVI', N'#/menu-menu'),
     (N'AGENT_VIVI', N'#/menu-recipe'),
     (N'AGENT_VIVI', N'#/prod-batch'),
+    (N'AGENT_VIVI', N'#/prod-kitchen-today'),
     (N'AGENT_VIVI', N'#/prod-line'),
     (N'AGENT_VIVI', N'#/prod-order'),
     (N'AGENT_VIVI', N'#/prod-output'),
@@ -362,6 +363,7 @@ INSERT INTO @R VALUES
     (N'AGENT_KITCHEN', N'#/menu-menu'),
     (N'AGENT_KITCHEN', N'#/menu-recipe'),
     (N'AGENT_KITCHEN', N'#/prod-batch'),
+    (N'AGENT_KITCHEN', N'#/prod-kitchen-today'),
     (N'AGENT_KITCHEN', N'#/prod-line'),
     (N'AGENT_KITCHEN', N'#/prod-order'),
     (N'AGENT_KITCHEN', N'#/prod-output'),
@@ -463,10 +465,10 @@ INSERT INTO @R VALUES
     (N'AGENT_PKG', N'#/knowledge?folder=45'),
     (N'AGENT_PKG', N'#/knowledge?folder=50'),
     (N'AGENT_PKG', N'#/knowledge?folder=70'),
-    (N'AGENT_PKG', N'#/knowledge?folder=80'),
-    (N'AGENT_PKG', N'#/knowledge?folder=80-hdsd'),
-    (N'AGENT_PKG', N'#/knowledge?folder=99');
+    (N'AGENT_PKG', N'#/knowledge?folder=80');
 INSERT INTO @R VALUES
+    (N'AGENT_PKG', N'#/knowledge?folder=80-hdsd'),
+    (N'AGENT_PKG', N'#/knowledge?folder=99'),
     (N'AGENT_PKG', N'#/log-packaging-norm'),
     (N'AGENT_PKG', N'#/log-packaging-type'),
     (N'AGENT_PKG', N'#/log-packing-order'),
@@ -476,6 +478,7 @@ INSERT INTO @R VALUES
     (N'AGENT_PKG', N'#/menu-menu'),
     (N'AGENT_PKG', N'#/menu-recipe'),
     (N'AGENT_PKG', N'#/prod-batch'),
+    (N'AGENT_PKG', N'#/prod-kitchen-today'),
     (N'AGENT_PKG', N'#/prod-line'),
     (N'AGENT_PKG', N'#/prod-order'),
     (N'AGENT_PKG', N'#/prod-output'),

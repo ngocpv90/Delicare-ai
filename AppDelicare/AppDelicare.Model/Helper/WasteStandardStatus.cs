@@ -12,7 +12,9 @@ namespace AppDelicare.Model.Helper
         public const string ScreenId = "dash-waste-std";
         /// <summary>Khâu: sơ chế (thô → sau sơ chế) · giao A → B (phiếu giao NCC → cân nhận).</summary>
         public const string Prep = "PREP", Delivery = "DELIVERY";
+        /// <summary>SCB-2.4b (D-162 g): rã đông C → D (bếp cân nhận → sau rã đông). Chỉ để xem / cảnh báo – không có chuẩn duyệt (CHECK bảng WasteStandard chỉ PREP / DELIVERY; GAP-SCB-11).</summary>
+        public const string Thaw = "THAW";
 
-        public static string StageName(string? stage) => stage == Delivery ? "Giao" : "Sơ chế";
+        public static string StageName(string? stage) => stage == Delivery ? "Giao" : stage == Thaw ? "Rã đông" : "Sơ chế";
     }
 }

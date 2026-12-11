@@ -1112,6 +1112,16 @@
             public static readonly string KitchenStoreQtyInvalid = "Số lượng phải lớn hơn 0";
             public static readonly string KitchenStoreReceived = "Đã nhận dư {0} mặt hàng vào kho bảo quản ({1})";
             public static readonly string KitchenStoreNoLeftoverDone = "Đã ghi \"không có dư\" cho {0} mẻ";
+            // SCB-2.3 / 2.4b: Bếp hôm nay – bếp cân nhận hàng (điểm D) + khai dư cuối mẻ.
+            public static readonly string KitchenReceiveOff = "Chưa bật bước bếp cân nhận hàng – liên hệ quản trị viên";
+            public static readonly string KitchenReceiveLineInvalid = "Dòng phiếu xuất không thuộc mẻ này hoặc chưa ghi sổ";
+            public static readonly string KitchenReceiveThawInvalid = "Số sau rã đông phải lớn hơn 0 và không lớn hơn số bếp cân";
+            public static readonly string KitchenReceiveDone = "Đã ghi nhận hàng cho mẻ {0}: {1} dòng";
+            public static readonly string KitchenReceiveDeviation = "{0}: bếp cân {1} so với Kho xuất {2} {3} (lệch {4}%)";
+            public static readonly string KitchenLeftoverNotFinished = "Mẻ {0} chưa kết thúc – kết thúc mẻ rồi mới khai dư";
+            public static readonly string KitchenLeftoverAlreadyDone = "Mẻ {0} đã được kho bảo quản nhận dư / ghi không có dư";
+            public static readonly string KitchenLeftoverDeclared = "Đã giao dư mẻ {0}: {1} mặt hàng – chờ kho bảo quản cân và nhận";
+            public static readonly string KitchenLeftoverNone = "Đã ghi mẻ {0} không có dư";
             public static readonly string KitchenStoreBatchNotPlanned = "Mẻ {0} đã nấu xong / đã hủy – không cấp thêm được";
             public static readonly string KitchenStoreLotNotHere = "Lô {0} không còn trong kho bảo quản này";
             public static readonly string KitchenStoreLotShort = "Lô {0} chỉ còn {1} – không đủ cấp {2}";

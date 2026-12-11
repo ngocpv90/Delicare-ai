@@ -31,13 +31,13 @@
     const batches = (task.listBatch || []).filter(b => !b.done);
     if (!batches.length) return UI.toast('Ca này đã nhận dư xong', 'ok');
     const lines = [];
-    const body = batches.map(b => `<div class="ks-b"><h4>${esc(b.dishName || '')} <span class="small muted">· mẻ ${esc(b.batchNumber || '')}${b.endTime ? ' · xong ' + hm(b.endTime) : ''}</span></h4>`
+    const body = batches.map(b => `<div class="ks-b"><h4>${esc(b.dishName || '')} <span class="small muted">· mẻ ${esc(b.batchNumber || '')}${b.endTime ? ' · xong ' + hm(b.endTime) : ''}${b.declaredAt ? ' · bếp đã giao dư ' + hm(b.declaredAt) : ''}</span></h4>`
       + ((b.listLine || []).map(l => {
         const i = lines.push({ b, l }) - 1, cooked = l.kind === 'COOKED';
         return `<div class="ks-ln"><div class="w"><b>${esc(l.ingredientName || '')}</b><span>${cooked ? 'Thành phẩm dư · giữ tối đa ' + U.num(l.holdHours) + ' giờ'
-          : `Kho đã xuất ${U.num(l.issuedQuantity, 3)} ${esc(l.unitName || '')}${l.sourceLotNumber ? ' · lô ' + esc(l.sourceLotNumber) : ''}`}</span>`
-          + (cooked || !l.sourceLotId ? '' : `<div class="chips ks-uo" data-uo="${i}" data-v="">${UO.map(([k, t]) => `<button type="button" class="chip ${k ? '' : 'active'}" data-k="${k}">${t}</button>`).join('')}</div>`)
-          + `</div><input class="input" data-q="${i}" inputmode="decimal" placeholder="${esc(l.unitName || 'kg')}"></div>`;
+          : `Kho đã xuất ${U.num(l.issuedQuantity, 3)} ${esc(l.unitName || '')}${l.sourceLotNumber ? ' · lô ' + esc(l.sourceLotNumber) : ''}`}${l.declaredQuantity != null ? ' · <b>bếp khai ' + U.num(l.declaredQuantity, 3) + ' ' + esc(l.unitName || 'kg') + (l.declaredUnopened ? ' nguyên bao' : '') + '</b> – cân lại rồi sửa nếu khác' : ''}</span>`
+          + (cooked || !l.sourceLotId ? '' : `<div class="chips ks-uo" data-uo="${i}" data-v="${l.declaredUnopened ? 'keep' : ''}">${UO.map(([k, t]) => `<button type="button" class="chip ${k === (l.declaredUnopened ? 'keep' : '') ? 'active' : ''}" data-k="${k}">${t}</button>`).join('')}</div>`)
+          + `</div><input class="input" data-q="${i}" inputmode="decimal" placeholder="${esc(l.unitName || 'kg')}" value="${l.declaredQuantity != null ? String(l.declaredQuantity).replace('.', ',') : ''}"></div>`;
       }).join('') || '<div class="small muted">Mẻ chưa có phiếu xuất đã ghi sổ.</div>') + '</div>').join('');
     UI.modal({
       title: `Nhận dư – ${esc(task.shiftName || '')}`, size: 'lg',

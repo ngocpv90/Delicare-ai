@@ -124,7 +124,7 @@ namespace AppDelicare.Services.Implement
             try
             {
                 DateTime to = clock.Now.Date, from = to.AddDays(-Math.Max(_waste.StandardDays, 1));
-                var samples = (await WasteStats.SamplesAsync(Db, from, to)).Where(s => (stage == null || s.Stage == stage) && (ingredientId == null || s.IngredientId == ingredientId)).ToList();
+                var samples = (await WasteStats.SamplesAsync(Db, from, to)).Where(s => s.Stage != WasteStandardStatus.Thaw && (stage == null || s.Stage == stage) && (ingredientId == null || s.IngredientId == ingredientId)).ToList();
                 var standards = (await WasteStats.StandardsAsync(Db, to, to.AddDays(1))).Where(s => (stage == null || s.StageCode == stage) && (ingredientId == null || s.IngredientId == ingredientId)).ToList();
                 var keys = samples.Select(s => (s.IngredientId, s.SupplierId, s.Stage)).Concat(standards.Select(s => (s.IngredientId, s.SupplierId, Stage: s.StageCode ?? WasteStandardStatus.Prep))).Distinct().ToList();
                 var pending = await PendingKeysAsync();

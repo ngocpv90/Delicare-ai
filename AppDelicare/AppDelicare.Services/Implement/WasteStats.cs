@@ -61,6 +61,33 @@ namespace AppDelicare.Services.Implement
                 result.Add(new Sample(x.IngredientId, x.SupplierId, WasteStandardStatus.Delivery, x.ReceiptDate.Date, v, x.Declared, x.Id));
                 result.Add(new Sample(x.IngredientId, null, WasteStandardStatus.Delivery, x.ReceiptDate.Date, v, x.Declared, x.Id));
             }
+            foreach (var t in await ThawRowsAsync(db, from, to))
+            {
+                result.Add(new Sample(t.IngredientId, t.SupplierId, WasteStandardStatus.Thaw, t.Date, t.Value, t.Received, t.IssueId));
+                result.Add(new Sample(t.IngredientId, null, WasteStandardStatus.Thaw, t.Date, t.Value, t.Received, t.IssueId));
+            }
+            return result;
+        }
+
+        public sealed record ThawRow(Guid IssueId, string? IssueNumber, DateTime Date, Guid IngredientId, Guid? SupplierId, decimal Received, decimal Thawed, decimal Value);
+
+        /// <summary>SCB-2.4b: dòng phiếu xuất đã ghi sổ có thẻ bếp cân + sau rã đông (KitchenReceiveTags) – hao hụt rã đông = (nhận − sau rã đông) ÷ nhận.</summary>
+        public static async Task<List<ThawRow>> ThawRowsAsync(DatabaseContext db, DateTime from, DateTime to)
+        {
+            var rows = await (from l in db.MaterialIssueLine.AsNoTracking()
+                              join i in db.MaterialIssue.AsNoTracking() on l.MaterialIssueId equals i.Id
+                              join m in db.MaterialLot.AsNoTracking() on l.MaterialLotId equals m.Id into mj
+                              from m in mj.DefaultIfEmpty()
+                              where !l.IsDeleted && !i.IsDeleted && i.Status == MaterialIssueStatus.Issued && i.IssueDate >= @from && i.IssueDate < to
+                                    && l.Note != null && l.Note.Contains(KitchenReceiveTags.ThawedPrefix)
+                              select new { IssueId = i.Id, No = i.IssueNumber ?? i.IssueNo, i.IssueDate, l.IngredientId, SupplierId = m != null ? m.SupplierId : null, l.Note }).ToListAsync();
+            var result = new List<ThawRow>();
+            foreach (var r in rows)
+            {
+                decimal? rec = KitchenReceiveTags.Received(r.Note), th = KitchenReceiveTags.Thawed(r.Note);
+                if (rec is not > 0 || th == null) continue;
+                result.Add(new ThawRow(r.IssueId, r.No, r.IssueDate.Date, r.IngredientId, r.SupplierId, rec.Value, th.Value, (rec.Value - th.Value) / rec.Value * 100m));
+            }
             return result;
         }
 

@@ -20,6 +20,11 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AppDelicare.Model.Model.TraceModel>> Trace(Guid id);
         // T17 (Pilot P7): bảng mẻ, chi tiết, xuất NL cho mẻ (FEFO), bắt đầu / xong, nhiệt độ lõi, lưu mẫu, sản lượng, hao hụt, QC đạt / giữ / loại, đóng gói, in Phiếu sản xuất.
         public Task<IResult<ProductionBoardModel>> GetBoard(ProductionBoardRequest request);
+        // SCB-2.3 / 2.4b: Bếp hôm nay
+        public Task<IResult<KitchenTodayModel>> GetKitchenToday(ProductionBoardRequest request);
+        public Task<IResult<KitchenReceiveModel>> GetKitchenReceive(Guid id);
+        public Task<IResult<KitchenReceiveResultModel>> KitchenReceive(KitchenReceiveRequest request);
+        public Task<IResult<string>> DeclareLeftover(KitchenLeftoverDeclareRequest request);
         public Task<IResult<ProductionBatchDetailModel>> GetDetail(Guid id);
         /// <summary>UI-6 (D-80): trang chi tiết toàn màn (…/GetOverview).</summary>
         public Task<IResult<ProductionBatchOverviewModel>> GetOverview(Guid id);
