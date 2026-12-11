@@ -33,7 +33,7 @@ const OUT = path.resolve(REPO, arg('--out', 'docs/claude/RESP_AUDIT.md'));
 const SHOTS = path.resolve(REPO, arg('--shots', 'docs/frontend-handoff/assets/resp-1'));
 const JSON_OUT = arg('--json', '');
 const MAX = +arg('--max', '0') || Infinity;
-const SIZES_ALL = { 390: { w: 390, h: 844, touch: true, label: 'điện thoại 390' }, 820: { w: 820, h: 1180, touch: true, label: 'iPad dọc 820' }, 1180: { w: 1180, h: 820, touch: true, label: 'iPad ngang 1180' }, 1440: { w: 1440, h: 900, touch: false, label: 'máy tính 1440' } };
+const SIZES_ALL = { 390: { w: 390, h: 844, touch: true, label: 'điện thoại 390' }, 768: { w: 768, h: 1024, touch: true, label: 'máy tính bảng dọc 768' }, 900: { w: 900, h: 1200, touch: true, label: 'máy tính bảng 900' }, 1024: { w: 1024, h: 768, touch: true, label: 'máy tính bảng ngang 1024' }, 1366: { w: 1366, h: 768, touch: false, label: 'máy tính 1366' }, 820: { w: 820, h: 1180, touch: true, label: 'iPad dọc 820' }, 1180: { w: 1180, h: 820, touch: true, label: 'iPad ngang 1180' }, 1440: { w: 1440, h: 900, touch: false, label: 'máy tính 1440' } };
 const SIZES = arg('--sizes', '390,820,1180,1440').split(',').map(s => SIZES_ALL[s.trim()]).filter(Boolean);
 const ONLY_SCREENS = arg('--screen', '') ? arg('--screen').split(',').map(s => s.trim()) : null;
 const EXTRA_ROUTES = arg('--routes', '') ? arg('--routes').split(',').map(s => s.trim()).filter(Boolean) : [];

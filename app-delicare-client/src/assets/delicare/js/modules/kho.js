@@ -209,25 +209,35 @@
   const baseInv = APP.SCREENS['scm-inv-balance'];
   APP.register('scm-inv-balance', (el, f, p) => {
     if (!Store.isLive) return baseInv(el, f, p);
-    if (p && ['ing', 'lot', 'txn', 'policy'].includes(p.tab)) st.inv = p.tab;
-    const tabs = tabsHtml('inv', [['ing', 'Theo nguyên liệu'], ['lot', 'Theo lô & hạn dùng'], ['txn', 'Sổ kho'], ['policy', 'Định mức theo kho']]);
+    if (p && ['ing', 'lot', 'intake', 'txn', 'policy'].includes(p.tab)) st.inv = p.tab;
+    // KHO-3.3 (D-182, mockup bản 4): 5 tab – thêm "Đang nhập – sơ chế" (hàng đã nhận, chưa nhập kho – không khả dụng, không xuất / chuyển được).
+    const tabs = tabsHtml('inv', [['ing', 'Theo mặt hàng'], ['lot', 'Lô & hạn dùng'], ['intake', 'Đang nhập – sơ chế'], ['txn', 'Sổ kho'], ['policy', 'Định mức theo kho']]);
     const rerender = () => APP.SCREENS['scm-inv-balance'](el, f, {});
-    if (p && p.dispose && APP.disposalList) setTimeout(() => APP.disposalList(rerender), 300); // KHO-2.4b: link thẻ việc "Xác nhận hủy"
+    if (p && p.dispose) return APP.go('scm-disposal'); // KHO-3.3: Hủy hàng thành mục menu riêng (link thẻ việc cũ)
+    if (st.inv === 'intake') return intakeTab(el, f, tabs, rerender);
     if (st.inv === 'lot') return asList(el, f, 'scm-lot', tabs).then(() => { bindTabs(el, 'inv', rerender); if (p && p.id && APP.scmLot) setTimeout(() => APP.scmLot.trace(p.id), 50); });
     if (st.inv === 'txn') return asList(el, f, 'scm-inv-txn', tabs).then(() => { ['#txTr', '#txAdj'].forEach(s => { const b = el.querySelector(s); if (b) b.remove(); }); bindTabs(el, 'inv', rerender); });
     if (st.inv === 'policy') return asList(el, f, 'scm-inv-policy', tabs + '<div class="notice info mb">' + I('info') + '<div>Chỉ cần khai báo khi một kho cần mức tồn tối thiểu / an toàn khác mức chung của nguyên liệu; trống = dùng mức của nguyên liệu.</div></div>').then(() => bindTabs(el, 'inv', rerender));
     baseInv(el, f, p);
     el.querySelectorAll('.heading-actions a[href="#/scm-inv-txn"]').forEach(a => a.remove());
     placeTabs(el, tabs); bindTabs(el, 'inv', rerender);
-    // KHO-2.4b (D-164 g): Hủy hàng (đề xuất / Chờ hủy → Xác nhận hủy); link thẻ việc #/scm-inv-balance?dispose=1 mở thẳng danh sách.
-    if (APP.disposalList && APP.canDispose()) {
-      const h = el.querySelector('.heading-actions');
-      if (h) {
-        h.insertAdjacentHTML('afterbegin', `<button class="btn" id="invDisp">${I('trash')} Hủy hàng</button>`);
-        h.querySelector('#invDisp').onclick = () => APP.disposalList(rerender);
-      }
-    }
   });
+  // KHO-3.3: tab "Đang nhập – sơ chế" – InventoryBalance/GetSummary?intake=true (máy chủ tách hàng chưa nhập kho khỏi tồn khả dụng).
+  function intakeTab(el, f, tabs, rerender) {
+    el.innerHTML = APP.header(f, '', { noNote: true }) + '<div id="ivIn"><div class="card panel small muted">Đang tải…</div></div>';
+    placeTabs(el, tabs); bindTabs(el, 'inv', rerender);
+    Store.query('InventoryBalance/GetSummary', { intake: true }).then(x => {
+      const box = el.querySelector('#ivIn'); if (!box) return;
+      if (!x.ok) { box.innerHTML = `<div class="card panel muted">${esc(x.message || 'Không tải được')}</div>`; return; }
+      const rows = (x.list && x.list.length ? x.list : Array.isArray(x.data) ? x.data : (x.data && x.data.listData) || []).map((r, i) => Object.assign({ Id: String(i) }, r));
+      box.innerHTML = '<div class="card panel"><div id="ivInT"></div><div class="small muted mt">Hàng đã nhận, đang chờ QA / sơ chế / nhập kho – chưa tính vào tồn khả dụng, không xuất, không chuyển được. Theo dõi tiến độ ở Kho hôm nay.</div></div>';
+      UI.table(box.querySelector('#ivInT'), { rows,
+        cols: [{ k: 'ingredientName', label: 'Mặt hàng', render: r => `<b>${esc(r.ingredientName || '')}</b><div class="small muted">${esc(r.ingredientCode || '')}</div>` }, { k: 'warehouseName', label: 'Kho' },
+          { k: 'onHandQuantity', label: 'Số lượng', num: true, render: r => `${U.num(r.onHandQuantity, 2)} ${esc(r.unitName || '')}` }, { k: 'lotCount', label: 'Số lô', num: true },
+          { k: 'nearestExpiryDate', label: 'Hạn gần nhất', render: r => (r.nearestExpiryDate ? U.date(r.nearestExpiryDate) : '–') }],
+        list2: { item: 'mặt hàng', unit: 'mặt hàng', placeholder: 'Tìm mặt hàng…' } });
+    });
+  }
 
   // ================= Kho & vị trí – 3 tab =================
   const baseWh = APP.SCREENS['scm-warehouse'];

@@ -1,4 +1,4 @@
-namespace AppDelicare.Model.Model
+﻿namespace AppDelicare.Model.Model
 {
     /// <summary>UI-6.50 (D-132): thẻ nhà cung cấp trên màn Nhận hàng.</summary>
     public sealed class ReceivingSupplierCardModel
@@ -89,6 +89,8 @@ namespace AppDelicare.Model.Model
         public string? MatchedText { get; set; }
         public Guid? DefaultWarehouseId { get; set; }
         public bool NeedsVehicleTemperature { get; set; }
+        /// <summary>KHO-3 (D-182 c): chế độ sơ chế đầy đủ – form nhận hiện ô "Giao sơ chế" ở dòng cần sơ chế (mặc định tích).</summary>
+        public bool PrepFull { get; set; }
         public List<ReceivingOrderModel> ListOrder { get; set; } = [];
         public List<ReceivingLineModel> ListLine { get; set; } = [];
     }

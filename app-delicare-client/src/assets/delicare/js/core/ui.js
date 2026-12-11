@@ -94,6 +94,15 @@
     el.className = 'dc-toast ' + (kind || ''); el.innerHTML = I(kind === 'err' ? 'alert' : kind === 'warn' ? 'alert' : 'ok') + '<div>' + msg + '</div>';
     box.appendChild(el); setTimeout(() => el.remove(), 3600);
   };
+  /* KHO-3.3 (D-182 b): thao tác ghi sổ làm ngay, không hộp "Bạn chắc chắn?" – thông báo kèm nút "Hoàn tác (n)" đếm lùi (UndoSeconds máy chủ trả, mặc định 10).
+   * onUndo() → Promise; hết giờ thì nút biến mất (máy chủ vẫn chặn quá giờ / đã sang bước sau). */
+  UI.undoToast = (msg, onUndo, seconds) => {
+    let n = Math.max(1, Math.round(seconds || 10)), box = document.getElementById('toasts'); const el = document.createElement('div');
+    el.className = 'dc-toast ok dc-undo'; el.innerHTML = I('ok') + `<div>${msg}</div><button type="button" class="btn sm" data-undo>Hoàn tác (${n})</button>`;
+    box.appendChild(el);
+    const b = el.querySelector('[data-undo]'), t = setInterval(() => { n--; if (n <= 0) { clearInterval(t); el.remove(); } else b.textContent = `Hoàn tác (${n})`; }, 1000);
+    b.onclick = () => { clearInterval(t); b.disabled = true; Promise.resolve(onUndo && onUndo()).finally(() => el.remove()); };
+  };
   // Chế độ thật: hộp thoại / ngăn chi tiết cũng bỏ chữ kỹ thuật của mockup như vùng nội dung chính (APP.cleanDemoText nạp sau ui.js).
   const cleanTech = root => { try { if (window.APP && APP.cleanDemoText) APP.cleanDemoText(root); } catch (e) { console.warn(e); } };
   // ---------- Modal ----------
@@ -204,6 +213,8 @@
         const c = cfg.cols.find(x => x.k === st.sort); const g = c && c.sortv ? c.sortv : (r => r[st.sort]);
         rows = rows.slice().sort((a, b) => { const x = g(a), y = g(b); if (L2 && typeof x === 'string' && typeof y === 'string') return x.localeCompare(y, 'vi') * st.dir; return (x > y ? 1 : x < y ? -1 : 0) * st.dir; });
       }
+      // KHO-3.3: cfg.group = { key(r), head(r, rowsOfGroup) → html, order(r) } – dòng tiêu đề nhóm (vd. NCC ở Kho hôm nay); dòng giữ thứ tự nhóm (sắp xếp ổn định).
+      if (cfg.group) { const go = cfg.group.order || cfg.group.key; rows = rows.map((r, i) => [r, i]).sort((a, b) => { const x = go(a[0]), y = go(b[0]); return (x > y ? 1 : x < y ? -1 : 0) || a[1] - b[1]; }).map(z => z[0]); }
       if (cfg.navKey) UI._nav[cfg.navKey] = rows.map(r => r.Id);
       const total = rows.length, pages = Math.max(1, Math.ceil(total / st.size)); if (st.page > pages) st.page = pages;
       const view = rows.slice((st.page - 1) * st.size, st.page * st.size);
@@ -213,7 +224,7 @@
         const fullN = (typeof cfg.rows === 'function' ? cfg.rows() : cfg.rows).length;
         const dds = (L2.filters || []).map(fl => { const n = (st.mf[fl.k] || []).length; return `<button type="button" class="dl-dd ${n ? 'on' : ''}" data-dd="${esc(fl.k)}" aria-haspopup="true" aria-expanded="${st.open === fl.k}">${esc(fl.label)}${n ? `<span class="n">${n}</span>` : ''}<span class="dl-car" aria-hidden="true">▾</span></button>`; }).join('');
         const toks = (L2.filters || []).flatMap(fl => (st.mf[fl.k] || []).map(v => `<span class="dl-tok"><b>${esc(fl.label)}:</b> <span>${esc(fmt(fl, v))}</span><button type="button" data-rm="${esc(fl.k)}" data-v="${esc(v)}" aria-label="Bỏ lọc">✕</button></span>`));
-        tool = `<div class="toolbar dl-tool"><div class="dl-search">${U.icon('search')}<input class="input" data-q placeholder="${esc(L2.placeholder || 'Tìm…')}" value="${esc(st.q)}" aria-label="Tìm kiếm">${st.q ? '<button type="button" class="dl-qx" data-qx aria-label="Xóa tìm">✕</button>' : ''}</div>${dds}${filters}<span class="grow"></span><span class="dl-res">${total === fullN ? U.num(total) : U.num(total) + ' / ' + U.num(fullN)} ${esc(L2.item || 'dòng')}</span>${cfg.tools || ''}</div>
+        tool = `<div class="toolbar dl-tool"><div class="dl-search">${U.icon('search')}<input class="input" data-q placeholder="${esc(L2.placeholder || 'Tìm…')}" value="${esc(st.q)}" aria-label="Tìm kiếm">${st.q ? '<button type="button" class="dl-qx" data-qx aria-label="Xóa tìm">✕</button>' : ''}</div>${L2.pre || ''}${dds}${filters}<span class="grow"></span><span class="dl-res">${L2.res ? L2.res(rows, all) : (total === fullN ? U.num(total) : U.num(total) + ' / ' + U.num(fullN)) + ' ' + esc(L2.item || 'dòng')}</span>${cfg.tools || ''}</div>
           ${toks.length ? `<div class="dl-toks">${toks.join('')}<button type="button" class="lk" data-clrall>Xóa tất cả</button></div>` : ''}<div class="dl-pop hide" data-dlpop role="dialog"></div>`;
         if (L2.tabs && L2.tabsEl) {
           const tb = all.filter(r => pass(r, 'tab'));
@@ -229,7 +240,7 @@
       el.classList.toggle('dl-host', !!L2);
       el.innerHTML = `${tool}${bulk}
       <div class="table-wrap table-responsive"><table class="table dc-table dt"><thead><tr>${SEL ? `<th class="dl-ck"><input type="checkbox" data-ckall ${pageSel ? 'checked' : ''} aria-label="Chọn cả trang"></th>` : ''}${cfg.cols.map(c => `<th class="${c.num ? 'num' : ''} ${c.nosort ? '' : 'sortable'}${c.minor ? ' dt-minor' : ''}" data-sort="${c.k}">${c.label}${st.sort === c.k ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}${c.col !== false && cfg.table && Store.colmeta[cfg.table][c.col || c.k] ? `<small>${c.col || c.k}</small>` : ''}</th>`).join('')}${cfg.actions ? '<th></th>' : ''}</tr></thead>
-      <tbody>${view.length ? view.map(r => `<tr class="${cfg.onRow ? 'clickable' : ''}${SEL && selSet.has(String(r.Id)) ? ' dl-on' : ''}" data-row="${esc(r.Id)}">${SEL ? `<td class="dl-ck"><input type="checkbox" data-ck="${esc(r.Id)}" ${selSet.has(String(r.Id)) ? 'checked' : ''} aria-label="Chọn"></td>` : ''}${cfg.cols.map(c => `<td class="${c.num ? 'num' : ''}${c.minor ? ' dt-minor' : ''}">${c.render ? c.render(r) : (cfg.table ? UI.val(cfg.table, c.k, r[c.k], r) : esc(r[c.k]))}</td>`).join('')}${cfg.actions ? `<td class="actions">${cfg.actions(r)}</td>` : ''}</tr>`).join('') : `<tr><td colspan="${cfg.cols.length + 1 + (SEL ? 1 : 0)}" class="empty">${empty}</td></tr>`}</tbody></table></div>
+      <tbody>${view.length ? view.map((r, vi) => (cfg.group && (vi === 0 || cfg.group.key(view[vi - 1]) !== cfg.group.key(r)) ? `<tr class="dl-grp" data-grp="${esc(cfg.group.key(r))}"><td colspan="${cfg.cols.length + (cfg.actions ? 1 : 0) + (SEL ? 1 : 0)}">${cfg.group.head(r, rows.filter(x => cfg.group.key(x) === cfg.group.key(r)))}</td></tr>` : '') + `<tr class="${cfg.onRow ? 'clickable' : ''}${SEL && selSet.has(String(r.Id)) ? ' dl-on' : ''}" data-row="${esc(r.Id)}">${SEL ? `<td class="dl-ck"><input type="checkbox" data-ck="${esc(r.Id)}" ${selSet.has(String(r.Id)) ? 'checked' : ''} aria-label="Chọn"></td>` : ''}${cfg.cols.map(c => `<td class="${c.num ? 'num' : ''}${c.minor ? ' dt-minor' : ''}">${c.render ? c.render(r) : (cfg.table ? UI.val(cfg.table, c.k, r[c.k], r) : esc(r[c.k]))}</td>`).join('')}${cfg.actions ? `<td class="actions">${cfg.actions(r)}</td>` : ''}</tr>`).join('') : `<tr><td colspan="${cfg.cols.length + 1 + (SEL ? 1 : 0)}" class="empty">${empty}</td></tr>`}</tbody></table></div>
       ${cfg.pager === false ? '' : pagerHtml(total, pages)}`;
       if (st.q) U.markIn(el.querySelector('tbody'), U.foldToks(st.q));
       const qi = el.querySelector('[data-q]'); if (qi) { qi.oninput = e => { st.q = e.target.value; st.page = 1; const pos = e.target.selectionStart; render(); const n = el.querySelector('[data-q]'); n.focus(); n.setSelectionRange(pos, pos); }; }
