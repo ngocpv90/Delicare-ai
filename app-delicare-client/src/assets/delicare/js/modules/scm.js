@@ -13,31 +13,9 @@
   const askReason = (title, fn) => UI.confirm(title, note => fn(note), { input: 'Lý do', required: true, ok: 'Xác nhận', danger: true });
   const rowBtn = (td, cls, text, fn) => { const b = document.createElement('button'); b.className = 'btn xs ' + cls; b.textContent = text; b.onclick = e => { e.stopPropagation(); fn(); }; td.insertBefore(document.createTextNode(' '), td.firstChild); td.insertBefore(b, td.firstChild); };
 
-  // ---------- MENU-4.7 (D-75 f3): lọc Đề nghị mua / Đơn mua / Phiếu nhập / Phiếu xuất theo nguyên liệu (thay tra cứu ở bảng con đã ẩn) ----------
-  // Lọc ở máy chủ: <Ctrl>/GetAll?IngredientId= trả chứng từ có dòng chứa nguyên liệu + tổng số lượng; danh sách hiện thêm cột số lượng.
-  const ingF = {};
-  function ingList(el, f, opt) {
-    if (!Store.isLive) return APP.genericList(el, f, opt);
-    const t = f.table, s = ingF[f.id], out = Object.assign({}, opt);
-    if (s && s.map) {
-      out.rows = () => Store.rows(t).filter(r => s.map.has(r.Id));
-      out.cols = (opt.cols || APP.pickCols(t)).concat([{ k: 'ingQty', label: 'SL nguyên liệu', num: true, col: false, sortv: r => (s.map.get(r.Id) || {}).q || 0, text: r => String((s.map.get(r.Id) || {}).q || ''), render: r => { const v = s.map.get(r.Id); return v ? '<b>' + U.num(v.q, 2) + '</b> ' + esc(v.u || '') : ''; } }]);
-    }
-    out.top = (opt.top || '') + `<div class="card panel mb"><div class="row-flex"><span class="small muted">Lọc theo nguyên liệu:</span><select class="select" data-ingf style="max-width:340px"><option value="">Tất cả nguyên liệu</option>${Store.rows('Ingredient').slice().sort((a, b) => String(a.Name).localeCompare(String(b.Name))).map(g => `<option value="${g.Id}" ${s && s.id === g.Id ? 'selected' : ''}>${esc(Store.label('Ingredient', g))}</option>`).join('')}</select>${s ? (s.map ? `<span class="small muted">${s.map.size} chứng từ có nguyên liệu này</span>` : '<span class="small muted">Đang lọc…</span>') : ''}</div></div>`;
-    const tbl = APP.genericList(el, f, out);
-    const sel = el.querySelector('[data-ingf]');
-    if (sel) sel.onchange = () => {
-      const id = sel.value; if (!id) { delete ingF[f.id]; return APP.refresh(); }
-      ingF[f.id] = { id, map: null }; APP.refresh();
-      Store.query(Store.controllerOf(t) + '/GetAll', { IngredientId: id, Page: 1, PageSize: 1000 }).then(x => {
-        const cur = ingF[f.id]; if (!cur || cur.id !== id) return;
-        if (!x.ok) { delete ingF[f.id]; UI.toast(esc(x.message || 'Không lọc được theo nguyên liệu'), 'err'); return APP.refresh(); }
-        cur.map = new Map((x.list || []).map(r => [r.id, { q: r.ingredientQuantity, u: r.ingredientUnitName }])); if (APP.current === f.id) APP.refresh();
-      });
-    };
-    if (!Store.rows('Ingredient').length) Store.ensure('Ingredient');
-    return tbl;
-  }
+  // ---------- MENU-4.7 (D-75 f3) → PM-2 (D-183 a): BỎ khung "Lọc theo nguyên liệu" ở Đề nghị mua / Đơn mua / Nhận hàng / Xuất kho – câu hỏi "nguyên liệu này
+  // đang đặt / nhận ở đâu" trả lời ở Nguyên liệu › tab Đơn mua & nhận hàng (máy chủ giữ tham số GetAll?IngredientId=). Giữ tên hàm để 4 danh sách gọi như cũ.
+  const ingList = (el, f, opt) => APP.genericList(el, f, opt);
 
   // ---------- Kế hoạch mua (UI-6.54, D-149 a): MỘT màn – modules/purchase-plan.js (bỏ tab "Tính nhu cầu theo ngày sản xuất" + nút Tính nhu cầu;
   // xem món / suất / nguyên liệu theo ngày sản xuất, In phiếu trước sản xuất, Tính bổ sung ở khung ngày bên phải). Link ?date=yyyy-mm-dd mở khung ngày đó.
@@ -72,13 +50,15 @@
       const r = Store.get('PurchaseOrder', tr.dataset.row), td = tr.querySelector('.actions'); if (!r || !td || td.dataset.live) return; td.dataset.live = '1';
       // PUR-MERGE-1 (D-152 a): nhãn Đơn bổ sung / Gộp – DMTC-4.5 vẽ thẳng trong cột Số PO (APP.register('scm-po')).
       rowBtn(td, '', 'In', () => poAct.print(r));
-      if (['Draft', 'Approved', 'Sent'].includes(r.Status)) rowBtn(td, 'danger', 'Hủy', () => poAct.cancel(r));
-      if (['PartiallyReceived', 'Received'].includes(r.Status)) rowBtn(td, '', 'Đóng', () => poAct.close(r));
-      if (['Approved', 'Sent', 'PartiallyReceived'].includes(r.Status)) rowBtn(td, 'primary', 'Nhận hàng', () => poAct.receive(r));
-      if (r.Status === 'Approved') rowBtn(td, 'orange', 'Gửi NCC', () => poAct.copySend(r));
+      const gk = tr.querySelector('[data-gokho]');
+      if (gk) gk.onclick = e => { e.preventDefault(); e.stopPropagation(); APP.goToday(r.SupplierId); };
+      // PM-2 (D-183 d): dòng chỉ còn In – Hủy / Gửi NCC / Đóng ở trang chi tiết đơn theo quyền; nhận hàng ở Kho hôm nay (cột Nhận hàng).
       // PM-1 (D-180): đơn nháp sinh từ phiếu mua – duyệt ở Phê duyệt › Phiếu mua, không gửi duyệt từng đơn.
     });
   }
+  // PM-2 (D-183 d): "Nhận ở Kho hôm nay ›" – mở Kho hôm nay tab Chờ nhận, lọc NCC của đơn (Kho hôm nay lọc theo tên NCC).
+  const canToday = () => !Store.isLive || Store.perm('scm-today').access !== false;
+  APP.goToday = (supId, supName) => { const s = supId && Store.get('Supplier', supId), n = supName || (s && s.Name); APP.go('scm-today?tab=WAIT_RECEIVE' + (n ? '&sup=' + encodeURIComponent(n) : '')); };
   // UI-6 (D-80) nhóm B: thao tác dùng chung danh sách + trang chi tiết – r = { Id, PurchaseOrderNumber }.
   const poNo = r => esc(r.PurchaseOrderNumber || '');
   const poAct = {
@@ -88,7 +68,6 @@
     deliveryNote: r => Store.download('PurchaseOrder/DeliveryNoteTemplate', { purchaseOrderId: r.Id }).then(x => { if (x.ok) UI.toast('Đã tải mẫu phiếu giao hàng – gửi NCC điền số giao, lô, hạn dùng', 'ok'); }),
     cancel: r => askReason(`Hủy đơn mua <b>${poNo(r)}</b>?`, note => run('PurchaseOrder/Cancel', { Id: r.Id, Reason: note }, 'Đã hủy đơn mua')),
     close: r => UI.confirm(`Đóng đơn mua <b>${poNo(r)}</b>?`, () => run('PurchaseOrder/Close', { Id: r.Id }, 'Đã đóng đơn mua'), { ok: 'Đóng PO' }),
-    receive: r => receiveLive(r),
     // KD-1.6 (D-165 l): gửi NCC kiểu sao chép – tin soạn sẵn + PDF → sao chép dán Zalo / email → ghi đã gửi (kênh, người, giờ); không còn nút chỉ đổi trạng thái.
     // KHM-1.3 (D-166 g): "Gửi NCC" ở danh sách / chi tiết đơn mua mở khối NCC × ngày giao ở Kế hoạch mua (gửi cả khối một lần); không có quyền Kế hoạch mua → hộp sao chép như cũ.
     copySend: r => {
@@ -126,35 +105,7 @@
       } });
   });
   APP.poSupplementOf = note => { const m = /\[BO_SUNG:([^\]]+)\]/.exec(note || ''); return m ? m[1] : null; };
-  // Nhận hàng theo PO: số nhận, số lô NCC, hạn dùng, nhiệt độ từng dòng → GoodsReceipt/Create (JSON) → sinh phiếu QC.
-  function receiveLive(po) {
-    Promise.all([Store.query('PurchaseOrder/GetDetail', { id: po.Id }), Store.ensure('Warehouse')]).then(([x]) => {
-      if (!x.ok) return UI.toast(esc(x.message || 'Không tải được đơn mua'), 'err');
-      const d = x.data || {};
-      const remain = l => (l.remainingQuantity === undefined || l.remainingQuantity === null ? l.quantity : l.remainingQuantity);
-      const lines = (d.listLine || []).filter(l => remain(l) > 0);
-      if (!lines.length) return UI.toast('Đơn mua này không còn dòng nào chờ nhận', 'warn');
-      const whs = Store.rows('Warehouse'), defWh = APP.rawWarehouseId();
-      UI.modal({
-        title: 'Nhận hàng – ' + esc(po.PurchaseOrderNumber || ''), sub: esc(d.supplierName || ''), size: 'lg',
-        body: `<div class="field mb"><label>Kho nhận</label><select class="select" id="grWh">${whs.map(w => `<option value="${w.Id}" ${w.Id === defWh ? 'selected' : ''}>${esc(Store.label('Warehouse', w))}</option>`).join('')}</select></div>
-          <div class="table-wrap"><table class="table dc-table dt"><thead><tr><th>Nguyên liệu</th><th class="num">Còn lại</th><th>Số nhận</th><th>Số lô NCC</th><th>Hạn dùng</th><th>Nhiệt độ °C</th></tr></thead><tbody>${lines.map(l => `<tr data-l="${l.id}"><td><b>${esc(l.ingredientName || '')}</b><span class="sub">${esc(l.unitName || '')}</span></td><td class="num">${U.num(remain(l), 2)}</td><td><input class="input" type="number" step="0.01" min="0" data-f="q" value="${remain(l)}" style="width:100px"></td><td><input class="input" data-f="lot" placeholder="Số lô" style="width:130px"></td><td><input class="input" type="date" data-f="exp" style="width:150px"></td><td><input class="input" type="number" step="0.1" data-f="t" style="width:90px"></td></tr>`).join('')}</tbody></table></div>
-          <div class="small muted mt">Dòng không nhận lần này: nhập số nhận = 0. Hạn dùng để trống = ngày nhận + hạn bảo quản của nguyên liệu.</div>`,
-        foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="grSave">Tạo phiếu nhập</button>',
-        onMount: (m, close) => m.querySelector('#grSave').onclick = () => {
-          const listLine = [...m.querySelectorAll('tr[data-l]')].map(tr => {
-            const v = k => tr.querySelector('[data-f="' + k + '"]').value; const q = Number(v('q')) || 0;
-            return q > 0 ? { purchaseOrderLineId: tr.dataset.l, receivedQuantity: q, supplierLotNumber: v('lot') || null, expiryDate: v('exp') || null, temperatureC: v('t') === '' ? null : Number(v('t')) } : null;
-          }).filter(Boolean);
-          if (!listLine.length) return UI.toast('Nhập số nhận cho ít nhất một dòng', 'err');
-          Store.act('GoodsReceipt/Create', { json: { purchaseOrderId: po.Id, warehouseId: m.querySelector('#grWh').value, receiptDate: U.iso(new Date()), listLine }, tables: PUR_TABLES }).then(r => {
-            if (!r.ok) return; close(); const w = (r.data && r.data.listWarning) || [];
-            UI.toast('Đã tạo phiếu nhập – chờ QC kết luận' + (w.length ? '<br><span class="small">' + w.map(s => esc(s)).join('<br>') + '</span>' : ''), w.length ? 'warn' : 'ok'); APP.go('qc-inspection');
-          });
-        }
-      });
-    });
-  }
+  // PM-2 (D-183 d): bỏ form nhận hàng theo đơn mua (receiveLive) – nhận hàng chỉ ở Kho hôm nay (cân bắt buộc, giao sơ chế, Hoàn tác – D-182).
 
   // ---------- Phiếu nhập kho: ghi sổ sau khi QC kết luận ----------
   function grLive(el) {
@@ -281,8 +232,8 @@
       const late = r => open(r) && due(r) && due(r) < today, lateDays = r => Math.round((new Date(today) - new Date(due(r))) / 864e5);
       const stVi = v => UI.statusVi('PurchaseOrder', 'Status', v) || v, supName = id => (id ? Store.label('Supplier', id) : '');
       const kindOf = r => { const k = []; if (APP.poSupplementOf(r.Note)) k.push('sup'); if (/Gộp thêm/.test(r.Note || '')) k.push('merge'); return k.length ? k : ['normal']; };
-      const filters = [{ k: 'st', label: 'Trạng thái', get: r => r.Status, fmt: stVi },
-        { k: 'sup', label: 'Nhà cung cấp', get: r => r.SupplierId, fmt: v => supName(v) || 'Chưa có nhà cung cấp' },
+      // PM-2 (D-183 d): bỏ lọc Trạng thái (trùng tab).
+      const filters = [{ k: 'sup', label: 'Nhà cung cấp', get: r => r.SupplierId, fmt: v => supName(v) || 'Chưa có nhà cung cấp' },
         { k: 'day', label: 'Ngày giao', get: r => (!due(r) ? 'none' : due(r) < today ? 'past' : due(r) === today ? 'today' : due(r) === tmr ? 'tmr' : 'later'), order: ['past', 'today', 'tmr', 'later', 'none'], fmt: v => ({ past: 'Trước hôm nay', today: 'Hôm nay', tmr: 'Ngày mai', later: 'Từ ngày kia', none: 'Chưa hẹn ngày' })[v] }];
       if (Store.rows('PurchaseOrder').some(r => kindOf(r)[0] !== 'normal')) filters.push({ k: 'kind', label: 'Loại đơn', get: kindOf, order: ['normal', 'sup', 'merge'], fmt: v => ({ normal: 'Đơn thường', sup: 'Đơn bổ sung', merge: 'Đơn gộp' })[v] });
       ingList(el, f, { noTransit: true, noAdd: true, sort: 'ExpectedDeliveryDate', dir: -1,
@@ -295,6 +246,9 @@
           { k: 'ExpectedDeliveryDate', label: 'Giao dự kiến', text: r => (due(r) ? U.date(due(r)) : ''), sortv: r => due(r) || '', render: r => (due(r) ? U.date(due(r)) + (late(r) ? `<div>${UI.tag('trễ ' + U.num(lateDays(r)) + ' ngày', 'red')}</div>` : '') : '<span class="muted">–</span>') },
           { k: 'TotalAmount', label: 'Giá trị', num: true, text: () => '', sortv: r => +r.TotalAmount || 0, render: r => U.money(r.TotalAmount || 0) },
           { k: 'Status', label: 'Trạng thái', text: r => stVi(r.Status), render: r => UI.badge(r.Status, 'PurchaseOrder', 'Status') },
+          // PM-2 (D-183 d): đơn còn chờ nhận → liên kết sang Kho hôm nay (tab Chờ nhận, lọc NCC); không có quyền Kho hôm nay → chữ thường.
+          { k: 'rcv', label: 'Nhận hàng', nosort: true, text: () => '', render: r => (!PO_OPEN.includes(r.Status) ? '<span class="muted">–</span>'
+            : canToday() ? `<a class="lk" data-gokho="${esc(r.SupplierId || '')}">Nhận ở Kho hôm nay ›</a>` : '<span class="small muted">Nhận ở Kho hôm nay</span>') },
           { k: 'PurchaseRequestId', label: 'Đề nghị mua', minor: true, text: r => (r.PurchaseRequestId ? Store.label('PurchaseRequest', r.PurchaseRequestId) : ''), sortv: r => (r.PurchaseRequestId ? Store.label('PurchaseRequest', r.PurchaseRequestId) : 'zz'), render: r => (r.PurchaseRequestId ? esc(Store.label('PurchaseRequest', r.PurchaseRequestId)) : '<span class="muted">–</span>') }] });
     }
     if (Store.isLive) return poLive(el);
@@ -504,20 +458,22 @@
   const SUP_ST_VI = { Active: 'Đang giao dịch', Inactive: 'Ngừng giao dịch' };
   const PO_OPEN = ['Approved', 'Sent', 'PartiallyReceived'], ISSUE_OPEN = ['Open', 'InProgress'];
   const SUP_PRICE_EXPIRING_DAYS = 7, SUP_ONLY_WARN = 10;
-  APP.register('scm-supplier', (el, f) => {
+  APP.register('scm-supplier', (el, f, p) => {
     if (!f.table) return APP.gapScreen(el, f);
     const today = Store.ctx.date, soon = U.addDays(today, SUP_PRICE_EXPIRING_DAYS);
+    // PM-2 (D-183 c, e): giá NCC theo quyền scm-supplier-material (tab ẩn của trang này) – không có quyền thì không hiện cột / lọc / nút về giá.
+    const canPrice = Store.perm('scm-supplier-material').access !== false;
     let ix = null;
     const index = () => {
       if (ix) return ix;
-      const s = {}, by = id => s[id] || (s[id] = { ing: new Set(), pref: new Set(), cat: {}, exp: false, po: 0, iss: 0, only: 0 });
+      const s = {}, by = id => s[id] || (s[id] = { ing: new Set(), pref: new Set(), cat: {}, exp: false, expN: 0, po: 0, iss: 0, only: 0 });
       const ingCat = {}; Store.rows('Ingredient').forEach(i => { ingCat[i.Id] = i.IngredientCategoryId || i.CategoryId || null; });
       const supsOfIng = {};
       // Dòng giá hiệu lực: đang dùng, EffectiveFrom ≤ hôm nay, EffectiveTo trống hoặc ≥ hôm nay.
       Store.rows('SupplierMaterial').filter(m => (!m.Status || m.Status === 'Active') && (!m.EffectiveFrom || U.day(m.EffectiveFrom) <= today) && (!m.EffectiveTo || U.day(m.EffectiveTo) >= today)).forEach(m => {
         const o = by(m.SupplierId); o.ing.add(m.IngredientId); if (m.IsPreferred) o.pref.add(m.IngredientId);
         const c = ingCat[m.IngredientId]; if (c) o.cat[c] = (o.cat[c] || 0) + 1;
-        if (m.EffectiveTo && U.day(m.EffectiveTo) <= soon) o.exp = true;
+        if (m.EffectiveTo && U.day(m.EffectiveTo) <= soon) { o.exp = true; o.expN++; }
         (supsOfIng[m.IngredientId] = supsOfIng[m.IngredientId] || new Set()).add(m.SupplierId);
       });
       Object.values(supsOfIng).forEach(set => { if (set.size === 1) by([...set][0]).only++; });
@@ -526,28 +482,41 @@
       Object.values(s).forEach(o => { o.cats = Object.entries(o.cat).sort((a, b) => b[1] - a[1]).map(x => x[0]); });
       return (ix = s);
     };
-    const NO = { ing: new Set(), pref: new Set(), cats: [], exp: false, po: 0, iss: 0, only: 0 };
+    const NO = { ing: new Set(), pref: new Set(), cats: [], exp: false, expN: 0, po: 0, iss: 0, only: 0 };
     const of = r => index()[r.Id] || NO, cat = id => Store.label('IngredientCategorie', id), stVi = v => SUP_ST_VI[v] || UI.statusVi('Supplier', 'Status', v) || v;
+    // PM-2 (D-183 c): tab theo trạng thái giao dịch; việc về giá chuyển vào ô lọc "Bảng giá" (theo quyền giá); bỏ ô lọc Trạng thái (trùng tab).
     const tabs = [{ k: 'all', label: 'Tất cả', pred: () => true },
-      { k: 'np', label: 'Chưa có bảng giá', pred: r => !of(r).ing.size, warn: true },
-      { k: 'iss', label: 'Sự cố đang mở', pred: r => of(r).iss > 0, warn: true },
-      { k: 'exp', label: 'Giá sắp hết hiệu lực', pred: r => of(r).exp, warn: true }];
-    const filters = [{ k: 'g', label: 'Nhóm hàng', get: r => (of(r).cats.length ? of(r).cats : ['__none']), fmt: v => (v === '__none' ? 'Chưa có bảng giá' : cat(v)) },
-      { k: 'st', label: 'Trạng thái', get: r => r.Status, fmt: stVi },
-      { k: 'po', label: 'Đơn mua', get: r => (of(r).po ? 'yes' : 'no'), order: ['yes', 'no'], fmt: v => (v === 'yes' ? 'Có đơn mua đang mở' : 'Không có đơn đang mở') }];
+      { k: 'act', label: stVi('Active'), pred: r => r.Status !== 'Inactive' },
+      { k: 'off', label: stVi('Inactive'), pred: r => r.Status === 'Inactive' },
+      { k: 'iss', label: 'Sự cố đang mở', pred: r => of(r).iss > 0, warn: true }];
+    const filters = [{ k: 'g', label: 'Nhóm hàng', get: r => (of(r).cats.length ? of(r).cats : ['__none']), fmt: v => (v === '__none' ? 'Chưa có bảng giá' : cat(v)) }]
+      .concat(canPrice ? [{ k: 'bg', label: 'Bảng giá', get: r => [of(r).exp ? 'exp' : null, of(r).ing.size ? null : 'none'], order: ['exp', 'none'], fmt: v => ({ exp: 'Có giá sắp hết hạn (' + SUP_PRICE_EXPIRING_DAYS + ' ngày)', none: 'Chưa có giá' })[v] }] : [])
+      .concat([{ k: 'po', label: 'Đơn mua', get: r => (of(r).po ? 'yes' : 'no'), order: ['yes', 'no'], fmt: v => (v === 'yes' ? 'Có đơn mua đang mở' : 'Không có đơn đang mở') }]);
+    // Nút đầu trang (D-172: tối đa 3 + ⋯): Báo giá tháng (nhãn Đã chốt / Chưa chốt), Xuất bảng giá nguyên liệu × NCC.
+    const headBtns = canPrice && APP.quoteMonth ? `<button class="btn" data-qmon>${I('calendar')} Báo giá tháng <span class="badge gray" data-qmst>…</span></button><button class="btn" data-pexp>${I('export')} Xuất bảng giá</button>` : '';
     APP.genericList(el, f, {
       list2: { item: 'nhà cung cấp', unit: 'nhà cung cấp', placeholder: 'Tìm tên, mã nhà cung cấp…', tabs, filters, searchText: r => [r.Code, r.Name].join(' ') },
-      addLabel: 'Thêm nhà cung cấp', sort: 'Code', dir: 1,
+      addLabel: 'Thêm nhà cung cấp', sort: 'Code', dir: 1, headBtns,
       onRow: id => { if (APP.D360.rememberList) APP.D360.rememberList(); APP.go('scm-supplier-360?id=' + encodeURIComponent(id)); },
       cols: [{ k: 'Code', label: 'Mã', render: r => `<span class="dl-code">${esc(r.Code || '')}</span>` },
         { k: 'Name', label: 'Nhà cung cấp', text: r => r.Name || '', render: r => `<span class="dl-nm">${esc(r.Name || '')}</span>${r.Address ? `<div class="muted small dl-one" title="${esc(r.Address)}">${esc(r.Address)}</div>` : ''}` },
         { k: 'grp', label: 'Nhóm hàng chính', col: false, text: r => of(r).cats.slice(0, 2).map(cat).join(' '), sortv: r => (of(r).cats[0] ? cat(of(r).cats[0]) : 'zz'), render: r => (of(r).cats.length ? of(r).cats.slice(0, 2).map(c => esc(cat(c))).join('<br>') : '<span class="muted">–</span>') },
-        { k: 'items', label: 'Mặt hàng có giá', col: false, num: true, text: () => '', sortv: r => of(r).ing.size, render: r => { const o = of(r); return o.ing.size ? `${U.num(o.ing.size)}<div class="muted small">${U.num(o.pref.size)} ưu tiên</div>` : UI.tag('0', 'orange'); } },
-        { k: 'only', label: 'NL chỉ NCC này cấp', col: false, num: true, text: () => '', sortv: r => of(r).only, render: r => { const n = of(r).only; return n ? (n >= SUP_ONLY_WARN ? UI.tag(U.num(n), 'orange') : U.num(n)) : '<span class="muted">0</span>'; } },
+      ].concat(canPrice ? [
+        { k: 'items', label: 'Giá đang hiệu lực', col: false, num: true, text: () => '', sortv: r => of(r).ing.size, render: r => { const o = of(r); return o.ing.size ? `${U.num(o.ing.size)}<div class="muted small">${U.num(o.pref.size)} ưu tiên</div>${o.expN ? UI.tag(U.num(o.expN) + ' sắp hết hạn', 'orange') : ''}` : UI.tag('Chưa có giá', 'orange'); } },
+        { k: 'only', label: 'NL chỉ NCC này cấp', col: false, num: true, text: () => '', sortv: r => of(r).only, render: r => { const n = of(r).only; return n ? (n >= SUP_ONLY_WARN ? UI.tag(U.num(n), 'orange') : U.num(n)) : '<span class="muted">0</span>'; } }] : []).concat([
         { k: 'po', label: 'Đơn mua đang mở', col: false, num: true, text: () => '', sortv: r => of(r).po, render: r => (of(r).po ? U.num(of(r).po) : '<span class="muted">0</span>') },
         { k: 'iss', label: 'Sự cố đang mở', col: false, num: true, text: () => '', sortv: r => of(r).iss, render: r => (of(r).iss ? UI.tag(U.num(of(r).iss), 'red') : '<span class="muted">0</span>') },
-        { k: 'Status', label: 'Trạng thái', text: r => stVi(r.Status), render: r => UI.tag(stVi(r.Status) || '', r.Status === 'Active' ? 'green' : 'gray') }],
+        { k: 'Status', label: 'Trạng thái', text: r => stVi(r.Status), render: r => UI.tag(stVi(r.Status) || '', r.Status === 'Active' ? 'green' : 'gray') }]),
     });
+    const qb = el.querySelector('[data-qmon]');
+    if (qb) {
+      qb.onclick = () => APP.quoteMonth();
+      APP.quoteMonthState().then(d => { const b = el.querySelector('[data-qmst]'); if (!b) return; if (!d) return b.remove(); b.className = 'badge ' + (d.locked ? 'green' : 'orange'); b.textContent = d.locked ? 'Đã chốt' : 'Chưa chốt'; });
+    }
+    const pe = el.querySelector('[data-pexp]'); if (pe) pe.onclick = () => APP.priceExportCsv();
+    // Job nhắc báo giá tháng (#/scm-supplier?tab=month) → mở hộp Báo giá tháng 1 lần.
+    if (p && p.tab === 'month' && canPrice && APP.quoteMonth && !APP._qmOpened) { APP._qmOpened = true; setTimeout(() => APP.quoteMonth(), 0); }
+    if (!(p && p.tab === 'month')) APP._qmOpened = false;
   });
 
   // ---------- Kho: sơ đồ khu bảo quản → vị trí ----------

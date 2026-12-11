@@ -162,7 +162,7 @@
       const box = el.querySelector('#pmNewBox');
       if (!x.ok) { box.innerHTML = `<div class="pm-pad muted">${esc(x.message || 'Không tải được phần thiếu')}</div>`; return; }
       const d = x.data, tomorrow = U.addDays(ymd(d.today), 1);
-      const lines = d.listLine.map((l, i) => Object.assign({ key: i, qty: l.supplierId ? l.quantity : 0, sup: l.supplierId, price: l.unitPrice }, l)); // chưa có giá NCC → để 0 (không lên phiếu), người dùng thêm giá ở Bảng giá NCC rồi tính lại
+      const lines = d.listLine.map((l, i) => Object.assign({ key: i, qty: l.supplierId ? l.quantity : 0, sup: l.supplierId, price: l.unitPrice }, l)); // chưa có giá NCC → để 0 (không lên phiếu), người dùng thêm giá ở Nguyên liệu › Giá NCC rồi tính lại
       const has = new Set(lines.map(l => ymd(l.date)));
       const daysOpen = d.listDay.filter(x => !x.isLate).map(x => ymd(x.date));
       const pick = new Set(scope === 'TOMORROW' ? [tomorrow].filter(x => has.has(x)) : [...has]);
@@ -192,7 +192,7 @@
           <td class="r"><input class="input pm-qty" type="number" step="0.01" data-q="${l.key}" value="${esc(l.qty)}" aria-label="Số lên phiếu ${esc(l.ingredientName || '')}"> ${esc(l.unitName || '')}</td>
           <td><select class="input pm-sup" data-s="${l.key}" aria-label="Nhà cung cấp ${esc(l.ingredientName || '')}">${l.listSupplier.length ? '' : '<option value="">Chưa có giá NCC</option>'}${l.listSupplier.map(o => `<option value="${esc(o.supplierId)}" ${o.supplierId === l.sup ? 'selected' : ''}>${esc(o.supplierName || '')}${o.suggested ? ' (gợi ý)' : ''}</option>`).join('')}</select></td>
           <td class="r">${l.price != null ? money(l.price) : '–'}</td><td class="r">${l.price != null ? money(amt(l)) : '–'}</td></tr>`).join('')}</tbody></table></div>
-        <div class="pm-bar"><span>${U.num(vis.length)} dòng · <b>${money(total)} đ</b>${noSup ? ` · <span class="pm-reason">${noSup} dòng chưa chọn nhà cung cấp – bỏ số hoặc thêm giá ở Bảng giá NCC</span>` : noPrice ? ` · <span class="small muted">${noPrice} dòng chưa có giá nhà cung cấp – không lên phiếu</span>` : ''}</span><span class="grow"></span><button class="btn" id="pnCancel">Hủy</button><button class="btn primary" id="pnOk" ${noSup || !vis.some(l => Number(l.qty)) ? 'disabled' : ''}>Lập phiếu &amp; gửi duyệt</button></div>`
+        <div class="pm-bar"><span>${U.num(vis.length)} dòng · <b>${money(total)} đ</b>${noSup ? ` · <span class="pm-reason">${noSup} dòng chưa chọn nhà cung cấp – bỏ số hoặc thêm giá ở ${Store.perm('scm-ingredient').access !== false ? `<a class="lk" href="${APP.href('scm-ingredient')}">Nguyên liệu › Giá nhà cung cấp</a>` : 'Nguyên liệu › Giá nhà cung cấp'}</span>` : noPrice ? ` · <span class="small muted">${noPrice} dòng chưa có giá nhà cung cấp – không lên phiếu</span>` : ''}</span><span class="grow"></span><button class="btn" id="pnCancel">Hủy</button><button class="btn primary" id="pnOk" ${noSup || !vis.some(l => Number(l.qty)) ? 'disabled' : ''}>Lập phiếu &amp; gửi duyệt</button></div>`
         : `<div class="empty pm-pad">${I('ok')}<p class="mt">Không còn dòng thiếu / dư ở các ngày đã chọn.</p></div>`}`;
     const g = s => box.querySelector(s);
     box.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { const k = b.dataset.day; P.pick.has(k) ? P.pick.delete(k) : P.pick.add(k); newDraw(el, f); });

@@ -63,6 +63,12 @@ namespace AppDelicare.Services.Implement
                 if (byIngredient != null)
                 {
                     list = IngredientDocumentFilter.Apply(list, byIngredient, request.Page, request.PageSize);
+                    // PM-2 (D-183 b): số đã nhận của nguyên liệu đang lọc theo từng đơn (cùng quy tắc tiến độ nhận của đơn).
+                    foreach (var x in list)
+                    {
+                        var totals = await PurchasingRules.ReceiptTotalsAsync(_unitOfWork.DbContext, x.Id);
+                        x.IngredientReceivedQuantity = totals.TryGetValue(request.IngredientId!.Value, out var t) ? t.Received + t.Pending : 0m;
+                    }
                 }
                 if (list.Count != 0)
                 {

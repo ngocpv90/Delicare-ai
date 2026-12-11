@@ -1042,6 +1042,10 @@ public static partial class Seeds
         return r.P && r.X ? b + " (IX)" : r.X ? b + " (Xuất)" : r.P ? b + " (In)" : b;
     }
 
+    /// <summary>PM-2 (D-183 e): mục quyền là TAB của màn khác – giữ dòng quyền + IsActive = 1 (quyền máy chủ, người nhận tin), không lên thanh bên.
+    /// Khớp <c>AppDelicare.Model.Helper.MenuTabs.ParentOf</c> + FE <c>CHILD</c> / <c>TAB_OF</c>. Nhóm Mua hàng: 5 → 4 mục trên menu.</summary>
+    public static readonly Dictionary<string, string> TabItems = new() { ["scm-supplier-material"] = "Nhà cung cấp" };
+
     /// <summary>Bảng markdown: Menu › Mục | screen-id | quyền từng vai trò. <paramref name="hideViewOnly"/> = bỏ dòng mọi vai trò chỉ Xem.</summary>
     public static string RoleTableMd(string[] roles, List<Screen> screens, bool hideViewOnly = false)
     {
@@ -1057,7 +1061,7 @@ public static partial class Seeds
                 {
                     continue;
                 }
-                sb.AppendLine($"| {g.Name} › {ItemName(item, screens)} | `{item}` | " + string.Join(" | ", roles.Select((r, i) => RightLabel(item, rights[i]))) + " |");
+                sb.AppendLine($"| {g.Name} › {ItemName(item, screens)}{(TabItems.TryGetValue(item, out var tabOf) ? $" (tab của {tabOf}, không lên menu)" : "")} | `{item}` | " + string.Join(" | ", roles.Select((r, i) => RightLabel(item, rights[i]))) + " |");
             }
         }
         return sb.ToString();

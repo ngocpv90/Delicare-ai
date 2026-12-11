@@ -70,7 +70,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Mua hàng › Mua hàng | `scm-purchase` | X | X | X | X | S (IX) | — | — | S (IX) | — | — | — | — | — | — | — | — | — | — | X | — |
 | Mua hàng › Đơn mua hàng | `scm-po` | X | X | X | — | X (IX) | X | — | X (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | — |
 | Mua hàng › Nhà cung cấp | `scm-supplier` | X | X | X | — | Q | X | — | Q | — | — | — | — | — | — | — | — | X | — | X | X |
-| Mua hàng › Bảng giá nhà cung cấp | `scm-supplier-material` | X | X | X | — | Q | — | — | Q | — | — | — | — | — | — | — | — | X | — | X | — |
+| Mua hàng › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | X | X | X | — | Q | — | — | Q | — | — | — | — | — | — | — | — | X | — | X | — |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X | X | X | S | Q | X | X | Q | — | — | — | — | — | — | — | — | — | — | X | X |
 | Quản lý Kho › Kho hôm nay | `scm-today` | X | X | X | — | — | S (In) | — | S (In) | — | — | — | — | — | — | — | — | — | — | X | — |
 | Quản lý Kho › Kho bảo quản hôm nay | `scm-kstore` | X | X | X | — | — | — | S | X | X | — | — | — | — | — | — | — | — | — | X | — |

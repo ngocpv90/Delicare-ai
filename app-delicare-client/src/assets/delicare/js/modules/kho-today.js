@@ -254,6 +254,10 @@
         },
       });
       // Mở sẵn tab có việc đầu tiên (Chờ nhận → … ); không có việc → Tất cả.
+      // PM-2 (D-183 d): mở từ Đơn mua "Nhận ở Kho hôm nay ›" – ?tab=WAIT_RECEIVE&sup=<tên NCC> → mở sẵn tab + lọc NCC (mỗi liên kết áp 1 lần).
+      const pk = p && (p.tab || p.sup) ? (p.tab || '') + '|' + (p.sup || '') : '';
+      if (pk && st.pKey !== pk) { st.pKey = pk; st.tabSet = true; if (STAGES.some(s => s[0] === p.tab) || p.tab === 'all') tbl.state.tab = p.tab; if (p.sup) tbl.state.mf.sup = [String(p.sup)]; tbl.render(); }
+      else if (!pk) st.pKey = '';
       if (!st.tabSet) { st.tabSet = true; const first = STAGES.find(s => s[2] && rows.some(r => r.stage === s[0])); tbl.state.tab = first ? first[0] : 'all'; tbl.render(); }
       body.insertAdjacentHTML('afterend', '<div class="small muted mt">Tiến độ: Nhận · Giao sơ chế · Sơ chế · Nhập kho (hàng không cần sơ chế: Nhận → Nhập kho). Lưu phiếu nhận = ghi số cân + in tem (nếu bật) + giao sơ chế (mặc định) – không có hộp xác nhận, có Hoàn tác. Hàng chưa “Đã nhập kho” chưa tính vào tồn, chưa xuất được.</div>');
     });

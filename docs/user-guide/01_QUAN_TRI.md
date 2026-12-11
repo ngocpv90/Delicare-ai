@@ -61,7 +61,7 @@ Các màn `dbx-explorer`, `dbx-gap` **đang ẩn** ở chế độ dữ liệu t
 | Loại suất & đơn giá | Form + tab chi tiết **Hợp đồng** |
 | Chi tiết đơn đặt suất | **Đơn đặt suất** / Đăng ký suất tuần |
 | Chi tiết định lượng · Chi tiết thực đơn | **Công thức chế biến** · **Thực đơn tuần** |
-| Chi tiết phiếu mua / đơn mua / phiếu nhập / phiếu xuất / kiểm kê | Màn chứng từ tương ứng (danh sách có **Lọc theo nguyên liệu**) |
+| Chi tiết phiếu mua / đơn mua / phiếu nhập / phiếu xuất / kiểm kê | Màn chứng từ tương ứng; tra theo nguyên liệu: **Nguyên liệu › tab Đơn mua & nhận hàng** (PM-2) |
 | Chi tiết kế hoạch sản xuất · Chi tiết kiểm tra hàng nhập | **Kế hoạch sản xuất** · **Kiểm tra hàng nhập** |
 | Tiêu chí kiểm tra | **Bộ kiểm tra ATTP** → tab **Tiêu chí** |
 | Điểm dừng · Diễn biến giao hàng · Lịch sử xử lý phản ánh | **Chuyến giao hàng** · **Theo dõi chuyến giao** · **Phản ánh khách hàng** |

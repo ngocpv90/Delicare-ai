@@ -7,6 +7,8 @@ namespace AppDelicare.Model.ViewModels
 		/// <summary>MENU-4.7: tổng số lượng của nguyên liệu đang lọc trên chứng từ (chỉ có khi lọc IngredientId).</summary>
 		public decimal? IngredientQuantity { get; set; }
 		public string? IngredientUnitName { get; set; }
+		/// <summary>PM-2 (D-183 b): số đã nhận của nguyên liệu đang lọc (phiếu đã ghi sổ: SL đạt + phiếu chưa ghi sổ: SL nhận) – tab Đơn mua &amp; nhận hàng ở trang Nguyên liệu.</summary>
+		public decimal? IngredientReceivedQuantity { get; set; }
 		public Guid SupplierId { get; set; }
 		public string? SupplierName { get; set; }
 		public Guid? PurchaseRequestId { get; set; }
