@@ -559,6 +559,11 @@ namespace AppDelicare.Services.Implement
             var balances = await db.InventoryBalance.AsNoTracking()
                 .Where(b => !b.IsDeleted && b.WarehouseId == t.FromWarehouseId && b.IngredientId == ing.Id && (lotId == null || b.MaterialLotId == lotId))
                 .Select(b => new { b.AvailableQuantity, b.UnitId }).ToListAsync();
+            // KHO-3 (D-182 a): FULL – hàng thô cần sơ chế là "Đang nhập – sơ chế", chưa chuyển được (chỉ hàng đã nhập kho sau sơ chế).
+            if (_rules.Prep.IsFull && (await InventoryLotRules.IntakeIngredientIdsAsync(db, [ing.Id])).Contains(ing.Id))
+            {
+                return (Guid.Empty, string.Format(ConstantHelper.Message.IntakeNotAvailable, ing.Name));
+            }
             decimal available = balances.Sum(b => b.AvailableQuantity);
             if (lot != null && InventoryLotRules.BlockReason(lot, _clock.Today) is { } block)
             {

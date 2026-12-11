@@ -24,6 +24,8 @@ namespace AppDelicare.Model.Option
         public PlRulesOptions Pl { get; set; } = new();
         /// <summary>SCB (D-161 k, D-162 a, g): sơ chế – <c>BusinessRules:Prep</c>. Mode OFF (mặc định) = chạy như trước D-161.</summary>
         public PrepRulesOptions Prep { get; set; } = new();
+        /// <summary>KHO-3 (D-182 e): giao diện – <c>BusinessRules:Ui</c> (thời gian Hoàn tác).</summary>
+        public UiRulesOptions Ui { get; set; } = new();
         /// <summary>KHO-2 (D-164 i): cảnh báo dưới tồn tối thiểu – nhóm nhận.</summary>
         public InventoryRulesOptions Inventory { get; set; } = new();
         /// <summary>SCB-2 (D-161 d): kho bảo quản bếp – <c>BusinessRules:KitchenStore</c> (mặc định tắt).</summary>
@@ -402,6 +404,14 @@ namespace AppDelicare.Model.Option
         public int DefaultHoldHoursCooked { get; set; } = 24;
         /// <summary>KHO-2 (D-164 h): hàng "Đang sơ chế" (Kho đã giao bếp, chưa nhập lại) quá số giờ này → cảnh báo Nhân viên kho.</summary>
         public int OverdueHours { get; set; } = 4;
+        /// <summary>KHO-3 (D-182 c): giao sơ chế ghép vào phiếu đang mở cùng nguyên liệu, chưa cân, giao trong vòng số giờ này.</summary>
+        public decimal MergeWindowHours { get; set; } = 2m;
+        /// <summary>KHO-3 (D-182 h): hạn dùng lô sau sơ chế khi mã sơ chế chưa cài ShelfLifeDays (giờ).</summary>
+        public int DefaultShelfHours { get; set; } = 48;
+        /// <summary>KHO-3 (D-182 c): hàng cần sơ chế để lại quá số giờ này chưa giao → cảnh báo "Nhận &gt; n giờ chưa giao sơ chế".</summary>
+        public decimal UnsentAlertHours { get; set; } = 2m;
+        /// <summary>KHO-3 (D-182 g): nhóm nhận tin khi phải cân kiểm sơ chế (mặc định Trưởng mua hàng &amp; kho); ngưỡng lệch / số ngày dùng Waste:AlertDeltaPct / AvgDays.</summary>
+        public string[] CheckAlertGroups { get; set; } = ["OPS-SCM-HEAD"];
         public bool Enabled => Mode is Measure or Full;
         public bool IsFull => Mode == Full;
     }
@@ -411,6 +421,14 @@ namespace AppDelicare.Model.Option
     {
         /// <summary>Mặc định: Nhân viên kho, Mua hàng, Trưởng mua hàng & kho + các nhóm khối Kinh doanh (D-164 i).</summary>
         public string[] MinStockAlertGroups { get; set; } = ["OPS-WH", "OPS-SCM", "OPS-SCM-HEAD", "SAL-SALES", "SAL-CON", "SAL-HEAD", "SAL-CS"];
+    }
+
+    /// <summary>KHO-3 (D-182 e): thao tác ghi sổ làm ngay, thông báo có nút Hoàn tác trong số giây này (máy chủ cho thêm 20 giây trễ mạng).</summary>
+    public sealed class UiRulesOptions
+    {
+        public int UndoSeconds { get; set; } = 10;
+        /// <summary>Giây cộng thêm ở máy chủ cho trễ mạng / bấm sát giờ.</summary>
+        public const int UndoGraceSeconds = 20;
     }
 
     public sealed class SwitchOptions

@@ -460,7 +460,7 @@ namespace AppDelicare.Services.Implement
                 var db = _unitOfWork.DbContext;
                 DateTime today = _clock.Today;
                 Guid? warehouseId = request.WarehouseId is { } w && w != Guid.Empty ? w : null;
-                var rows = await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, warehouseId);
+                var rows = await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, warehouseId, prepFull: _rules.Prep.IsFull);
                 var result = new LotExpiryResultModel { Preview = request.Preview, Today = today };
                 // SCB-2.2 (D-164 g): kho bảo quản không tự hủy – lô quá hạn giữ đi qua Đề xuất hủy có duyệt (màn Kho bảo quản hôm nay). PROPOSED – BA/PO CONFIRM.
                 // Chạy cho một kho cụ thể (người dùng chọn) thì vẫn xử lý; chạy cho mọi kho (job) thì bỏ qua kho bảo quản.

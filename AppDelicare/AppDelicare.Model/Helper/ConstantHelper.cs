@@ -703,9 +703,19 @@
             public static readonly string PrepLineAlreadySent = "{0}: dòng phiếu nhập này đã giao sơ chế (phiếu {1})";
             public static readonly string PrepNoPreppedForm = "{0}: chưa có mã dạng Đã sơ chế – tạo ở trang nguyên liệu (tab Dạng & sơ chế)";
             public static readonly string PrepSent = "Đã giao sơ chế {0} dòng → {1}";
+            public static readonly string PrepGiveNothing = "Không có dòng nào chờ giao sơ chế trong các dòng đã chọn";
             // SCB-1.4 (D-161 c): phiếu sơ chế – cân sau / nhập kho / hủy.
             public static readonly string PrepNotDraft = "Phiếu sơ chế {0} đang {1} – chỉ sửa / nhập kho / hủy phiếu Nháp";
             public static readonly string PrepNoInput = "Phiếu sơ chế {0} chưa có dòng nguyên liệu trước sơ chế";
+            public static readonly string IntakeNotAvailable = "{0} đang nhập – sơ chế, chưa nhập kho nên chưa dùng được";
+            public static readonly string PrepPostWarehouseOnly = "Nhập kho phiếu sơ chế {0} do Kho làm ở màn Kho hôm nay";
+            public static readonly string PrepSelfPost = "Người cân sau không được tự nhập kho phiếu {0} – nhờ người khác nhập kho";
+            public static readonly string PrepCheckInvalid = "Số cân kiểm phải lớn hơn 0 và không vượt số giao ({0})";
+            public static readonly string PrepNeedCheck = "Phiếu {0}: hao hụt {1} % lệch nhiều so với trung bình 30 ngày ({2} %) – cân kiểm lại rồi nhập số cân kiểm";
+            public static readonly string PrepWeighedLocked = "Phiếu {0} đã cân sau – hoàn tác cân trước khi thêm / bớt hàng";
+            public static readonly string PrepDefectInvalid = "Số hàng lỗi phải lớn hơn 0 và nhỏ hơn số giao của dòng ({0})";
+            public static readonly string PrepDefectDone = "Đã tách {0} hàng lỗi khỏi phiếu {1} và ghi sự cố NCC";
+            public static readonly string PrepPostManyDone = "Đã nhập kho {0} phiếu; {1} phiếu chưa nhập";
             public static readonly string PrepOutputMissing = "Nhập số cân sau sơ chế trước khi nhập kho (phiếu {0})";
             public static readonly string PrepOutputInvalid = "Số cân sau sơ chế phải lớn hơn 0 và không vượt số trước sơ chế ({0} kg)";
             public static readonly string PrepControlLineMissing = "Đo đối chứng: nhập số cân sau cho từng nhà cung cấp / lô";

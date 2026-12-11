@@ -8,6 +8,10 @@ namespace AppDelicare.Services.Interface
     public interface IPrepOrderService
     {
         Task<IResult<PrepSendResultModel>> CreateFromReceipt(GoodsReceiptSendToPrepRequest request);
+        /// <summary>KHO-3 (D-182 c): tự giao sơ chế sau khi phiếu nhận ghi sổ (lưu tự đạt / QA Đạt) – bỏ dòng Kho để lại.</summary>
+        Task<IResult<PrepSendResultModel>?> GiveAfterReceiptPost(Guid goodsReceiptId);
+        /// <summary>KHO-3 (D-182 c): giao sơ chế nhiều dòng (hàng để lại) – nhiều phiếu nhận, gom theo nguyên liệu.</summary>
+        Task<IResult<PrepSendResultModel>> GiveLines(PrepGiveLinesRequest request);
         Task<IResult<PrepBoardModel>> GetBoard(DateTime? date, Guid? warehouseId);
         Task<IResult<PrepOrderModel>> GetDetail(Guid id);
         Task<IResults<PrepOrderModel>> GetList(PrepOrderListRequest request);
@@ -18,5 +22,7 @@ namespace AppDelicare.Services.Interface
         /// <summary>SCB-1.4b (D-162 e): quét tem lô thô để giao sơ chế.</summary>
         Task<IResult<PrepOrderModel>> ScanLot(PrepOrderScanLotRequest request);
         Task<IResult<PrepOrderModel>> RemoveLine(PrepOrderRemoveLineRequest request);
+        Task<IResult<PrepPostManyResultModel>> PostMany(PrepOrderPostManyRequest request);
+        Task<IResult<PrepOrderModel>> SplitDefect(PrepOrderSplitDefectRequest request);
     }
 }

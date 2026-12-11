@@ -89,6 +89,14 @@ namespace AppDelicare.Model.Model
         public List<PrepControlModel> ListControl { get; set; } = [];
     }
 
+    /// <summary>KHO-3 (D-182 g): kết quả Nhập kho nhiều phiếu.</summary>
+    public sealed class PrepPostManyResultModel
+    {
+        public int Posted { get; set; }
+        public List<Guid> ListPostedId { get; set; } = [];
+        public List<string> ListWarning { get; set; } = [];
+    }
+
     /// <summary>D-162 b: 1 nguyên liệu phải sơ chế riêng từng NCC hôm nay.</summary>
     public sealed class PrepControlModel
     {

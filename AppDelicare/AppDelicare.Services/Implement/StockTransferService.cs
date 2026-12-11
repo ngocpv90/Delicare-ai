@@ -17,10 +17,12 @@ namespace AppDelicare.Services.Implement
 {
     /// <summary>Sinh bằng CodeGen, bổ sung tay KHO-2.5 (nghiệp vụ ở <c>StockTransferService.Flow.cs</c>). Insert / Update chung bị chặn – phiếu chỉ đổi qua nút nghiệp vụ.</summary>
     public partial class StockTransferService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper, IReferenceGuard referenceGuard,
-        ICurrentActor currentActor, IClock clock, IDocumentNumberService documentNumberService, IInventoryLedgerService ledger, IPermissionService permissionService) : IStockTransferService
+        ICurrentActor currentActor, IClock clock, IDocumentNumberService documentNumberService, IInventoryLedgerService ledger, IPermissionService permissionService,
+        Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.BusinessRulesOptions> rules) : IStockTransferService
     {
         private readonly ICurrentActor _currentActor = currentActor;
         private readonly IClock _clock = clock;
+        private readonly AppDelicare.Model.Option.BusinessRulesOptions _rules = rules.Value;
         private readonly IDocumentNumberService _documentNumberService = documentNumberService;
         private readonly IInventoryLedgerService _ledger = ledger;
         private readonly IPermissionService _permissionService = permissionService;

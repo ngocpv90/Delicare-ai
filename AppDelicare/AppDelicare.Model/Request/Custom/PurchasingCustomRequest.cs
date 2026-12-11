@@ -98,6 +98,14 @@ namespace AppDelicare.Model.Request.Custom
     /// SCB-1.3 (D-161 h): nút "Giao sơ chế" trên phiếu nhập đã nhập kho – JSON (danh sách). Dòng trống = mọi dòng Cần sơ chế đã nhập kho (có lô, có số đạt) chưa giao.
     /// Gom vào phiếu sơ chế Nháp cùng ngày / nguyên liệu / kho, không có thì lập phiếu SC- mới.
     /// </summary>
+    /// <summary>KHO-3 (D-182 c): giao sơ chế nhiều dòng phiếu nhận cùng lúc (hàng để lại – chọn nhiều ở Kho hôm nay / quét tem).</summary>
+    public class PrepGiveLinesRequest
+    {
+        public List<Guid> ListGoodsReceiptLineId { get; set; } = [];
+        /// <summary>Chọn bằng tem lô (quét) – quy về dòng phiếu nhận của lô.</summary>
+        public List<Guid> ListMaterialLotId { get; set; } = [];
+    }
+
     public class GoodsReceiptSendToPrepRequest
     {
         [Required]

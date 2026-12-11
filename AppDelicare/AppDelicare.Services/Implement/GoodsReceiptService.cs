@@ -14,6 +14,7 @@ using AppDelicare.Model.SearchRequest;
 using AppDelicare.Model.ViewModels;
 using AppDelicare.Services.Interface;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Serilog;
 using System.Globalization;
@@ -581,9 +582,20 @@ namespace AppDelicare.Services.Implement
                 await _unitOfWork.GoodsReceiptRepository.CommitAsync(ConstantHelper.TypeSave.Update);
                 await _purchaseOrderService.RefreshReceiptStatusAsync(po!.Id);
                 _unitOfWork.CommitTransaction();
+                // KHO-3 (D-182 c): ghi sổ xong → tự giao sơ chế dòng cần sơ chế (trừ dòng Kho để lại); lỗi giao không làm hỏng lần ghi sổ.
+                string message = ConstantHelper.Message.SaveSuccess;
+                var give = await _services.GetRequiredService<IPrepOrderService>().GiveAfterReceiptPost(receipt.Id);
+                if (give is { ResponseCode: 200 })
+                {
+                    message = give.ResponseMessage ?? message;
+                }
                 var detail = await DetailAsync(receipt.Id);
                 detail!.SupplierIssueId = issueId ?? detail.SupplierIssueId;
-                return Result<GoodsReceiptDetailModel>.Success(detail, ConstantHelper.Message.SaveSuccess);
+                if (give is { ResponseCode: not 200 })
+                {
+                    detail.ListWarning.Add(give.ResponseMessage ?? string.Empty);
+                }
+                return Result<GoodsReceiptDetailModel>.Success(detail, message);
             }
             catch (BusinessRuleException ex)
             {

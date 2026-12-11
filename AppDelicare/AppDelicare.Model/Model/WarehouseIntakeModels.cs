@@ -1,0 +1,76 @@
+namespace AppDelicare.Model.Model
+{
+    /// <summary>KHO-3 (D-182 a): bảng "Kho hôm nay" – mặt hàng NCC × tiến độ (Chờ nhận → Chờ giao sơ chế → Đang sơ chế → Chờ nhập kho → Đã nhập kho).</summary>
+    public sealed class WarehouseIntakeModel
+    {
+        public const string WaitReceive = "WAIT_RECEIVE", WaitGive = "WAIT_GIVE", InPrep = "IN_PREP", WaitPost = "WAIT_POST", Posted = "POSTED";
+        public DateTime Date { get; set; }
+        public DateTime Now { get; set; }
+        /// <summary>Chế độ sơ chế FULL (có các chặng sơ chế); khác FULL: Chờ nhận → Đã nhập kho.</summary>
+        public bool PrepFull { get; set; }
+        public int UndoSeconds { get; set; }
+        public bool CanReceive { get; set; }
+        public bool CanGive { get; set; }
+        public bool CanPost { get; set; }
+        public int CountWaitReceive { get; set; }
+        public int CountWaitGive { get; set; }
+        public int CountInPrep { get; set; }
+        public int CountWaitPost { get; set; }
+        public int CountPosted { get; set; }
+        public int CountAll { get; set; }
+        public List<WarehouseIntakeSupplierModel> ListSupplier { get; set; } = [];
+        public List<WarehouseIntakeRowModel> ListRow { get; set; } = [];
+    }
+
+    public sealed class WarehouseIntakeSupplierModel
+    {
+        public Guid SupplierId { get; set; }
+        public string? SupplierName { get; set; }
+        public DateTime? EarliestExpected { get; set; }
+        public int? OverdueMinutes { get; set; }
+        public int LineCount { get; set; }
+        public int WaitReceiveCount { get; set; }
+    }
+
+    public sealed class WarehouseIntakeRowModel
+    {
+        /// <summary>Khóa dòng: Id dòng phiếu nhập; dòng chưa nhận = Id dòng đơn mua.</summary>
+        public Guid Key { get; set; }
+        public string? Stage { get; set; }
+        public string? StageName { get; set; }
+        public Guid SupplierId { get; set; }
+        public string? SupplierName { get; set; }
+        public Guid? PurchaseOrderId { get; set; }
+        public string? PurchaseOrderNumber { get; set; }
+        public Guid IngredientId { get; set; }
+        public string? IngredientName { get; set; }
+        public string? UnitName { get; set; }
+        public bool RequiresPrep { get; set; }
+        public decimal? OrderedQuantity { get; set; }
+        public decimal? ReceivedQuantity { get; set; }
+        public decimal? OutputQuantity { get; set; }
+        public decimal? WastePercent { get; set; }
+        public DateTime? ExpectedAt { get; set; }
+        public Guid? GoodsReceiptId { get; set; }
+        public string? GoodsReceiptNumber { get; set; }
+        public Guid? GoodsReceiptLineId { get; set; }
+        public DateTime? ReceivedAt { get; set; }
+        public bool QcPending { get; set; }
+        public Guid? LotId { get; set; }
+        public Guid? PrepOrderId { get; set; }
+        public string? PrepOrderNumber { get; set; }
+        public DateTime? GivenAt { get; set; }
+        public DateTime? WeighedAt { get; set; }
+        public string? WeighedByName { get; set; }
+        /// <summary>Lô của tem cần in ở chặng hiện tại (lô nhận / lô sau sơ chế).</summary>
+        public Guid? LabelLotId { get; set; }
+        /// <summary>null = chưa có lô để in; true / false = đã / chưa in tem.</summary>
+        public bool? LabelPrinted { get; set; }
+        /// <summary>Hao hụt lệch TB – nhập kho phải cân kiểm.</summary>
+        public bool NeedsCheck { get; set; }
+        public decimal? AverageWastePercent { get; set; }
+        /// <summary>Kho bỏ tích "giao sơ chế" khi nhận (để lại).</summary>
+        public bool Held { get; set; }
+        public List<string> ListAttention { get; set; } = [];
+    }
+}

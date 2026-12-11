@@ -51,7 +51,7 @@ namespace AppDelicare.Tests.Purchasing
                 });
                 (await PostJson(c, "/api/GoodsReceipt/CreateMany", new { warehouseId = wh, listLine = new object[] { new { ingredientId = chicken, listPurchaseOrderLineId = new[] { line }, receivedQuantity = qty } } })).Ok();
                 var receipt = await f.QueryAsync(db => db.GoodsReceipt.AsNoTracking().Where(r => r.PurchaseOrderId == po).SingleAsync());
-                (await PostJson(c, "/api/GoodsReceipt/SendToPrep", new { id = receipt.Id })).Ok();
+                if (mode != "FULL") (await PostJson(c, "/api/GoodsReceipt/SendToPrep", new { id = receipt.Id })).Ok(); // KHO-3: FULL tự giao khi nhập kho phiếu nhận
             }
             var order = await f.QueryAsync(db => db.PrepOrder.AsNoTracking().SingleAsync());
             return new Ctx(f, wh, kg, a, b, chicken, prepped, order.Id);
@@ -95,7 +95,7 @@ namespace AppDelicare.Tests.Purchasing
             lot.UnitCost.Should().Be(Math.Round(amount / 64m, 2));
             (lot.UnitCost!.Value * 64m).Should().BeApproximately(amount, 64m * 0.005m, "giữ tổng tiền (sai số làm tròn đơn giá 2 số lẻ)");
             lot.ExpiryDate.Should().Be(Today.AddHours(6 + 12), "hạn giữ theo mã sơ chế");
-            lot.SupplierId.Should().BeNull("lô gộp 2 NCC");
+            lot.SupplierId.Should().Be(x.SupA, "KHO-3 (D-182 h): lô gộp 2 NCC ghi NCC chính (giao nhiều nhất) – tem \"NCC chính +n NCC\"");
             var txCount = await f.QueryAsync(db => db.InventoryTransaction.AsNoTracking().CountAsync(t => t.ReferenceType == "PrepOrder"));
             txCount.Should().Be(3, "2 bút toán xuất lô thô + 1 nhập lô sơ chế");
 

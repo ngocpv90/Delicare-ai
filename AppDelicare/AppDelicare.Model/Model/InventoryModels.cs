@@ -6,6 +6,8 @@ namespace AppDelicare.Model.Model
     public class InventorySummaryModel
     {
         public int STT { get; set; }
+        /// <summary>KHO-3: lượng Đang nhập – sơ chế (chỉ khi lọc Intake).</summary>
+        public decimal IntakeQuantity { get; set; }
         public Guid WarehouseId { get; set; }
         public string? WarehouseName { get; set; }
         public Guid IngredientId { get; set; }
@@ -65,6 +67,9 @@ namespace AppDelicare.Model.Model
         public decimal AvailableQuantity { get; set; }
         /// <summary>KHO-2.2 (D-164 h): phần của dòng tồn đang ở khu sơ chế (phiếu sơ chế Nháp, chế độ Đầy đủ) – đã trừ khỏi khả dụng, không xuất / không kiểm kê.</summary>
         public decimal InPrepQuantity { get; set; }
+        /// <summary>KHO-3 (D-182 b): lượng "Đang nhập – sơ chế" (lô mã thô cần sơ chế khi FULL) – không khả dụng, không vào tồn hiển thị.</summary>
+        public decimal IntakeQuantity { get; set; }
+        public bool IsIntake { get; set; }
         /// <summary>KHO-2.3 (D-164 k): lô chưa in tem (LabelPrintedAt null) – xuất vẫn được, có cảnh báo.</summary>
         public bool LabelPending { get; set; }
         public int? DaysToExpiry { get; set; }
