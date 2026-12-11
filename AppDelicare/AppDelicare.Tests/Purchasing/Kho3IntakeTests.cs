@@ -1,6 +1,8 @@
 using System.Net.Http.Json;
 using AppDelicare.Model.Entity;
+using AppDelicare.Model.Model;
 using AppDelicare.Services.Implement;
+using AppDelicare.Services.Interface;
 using AppDelicare.Tests.Integration;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
@@ -33,7 +35,7 @@ namespace AppDelicare.Tests.Purchasing
                 db.UnitMeasure.Add(new UnitMeasure { Id = kg, Code = "KG-K3", Name = "kg" });
                 db.Supplier.Add(new Supplier { Id = sup, Code = "SK3", Name = "NCC K3", Status = "Active" });
                 db.Ingredient.Add(new Ingredient { Id = chicken, Code = "GAK3", Name = "Gà K3", BaseUnitId = kg, StorageType = "DRY", QcRequired = false, LotControl = true, Status = "Active", ProcessState = "RAW", RequiresPrep = true });
-                db.Ingredient.Add(new Ingredient { Id = prepped, Code = "GAK3-SC", Name = "Gà K3 (sơ chế)", BaseUnitId = kg, StorageType = "DRY", ProcessState = "PREPPED", SourceIngredientId = chicken, Status = "Active", KitchenHoldHours = 12 });
+                db.Ingredient.Add(new Ingredient { Id = prepped, Code = "GAK3-SC", Name = "Gà K3 (sơ chế)", BaseUnitId = kg, StorageType = "DRY", ProcessState = "PREPPED", SourceIngredientId = chicken, Status = "Active", KitchenHoldHours = 12, ShelfLifeDays = 1 });
                 db.PurchaseOrder.Add(new PurchaseOrder { Id = po, PurchaseOrderNumber = "PO-K3", PONo = "PO-K3", SupplierId = sup, OrderDate = Today.AddDays(-2), ExpectedDeliveryDate = Today.AddHours(9), Status = "Approved" });
                 db.PurchaseOrderLine.Add(new PurchaseOrderLine { Id = line, PurchaseOrderId = po, IngredientId = chicken, Quantity = 100m, UnitId = kg, UomId = kg, UnitPrice = 70_000m, LineAmount = 7_000_000m, Amount = 7_000_000m });
                 return Task.CompletedTask;
@@ -121,9 +123,9 @@ namespace AppDelicare.Tests.Purchasing
             var row = board.GetProperty("listRow")[0];
             row.GetProperty("labelPrinted").GetBoolean().Should().BeFalse("lô sau sơ chế chưa in tem");
 
-            // Lô sau sơ chế: hạn = sớm hơn (hạn lô nhận, nhập kho + hạn mã sơ chế 12 giờ); NCC chính.
+            // Lô sau sơ chế: hạn = sớm hơn (hạn lô nhận, nhập kho + hạn dùng mã sơ chế 1 ngày – KitchenHoldHours chỉ cho kho bảo quản); NCC chính.
             var lot = await f.QueryAsync(db => db.MaterialLot.AsNoTracking().SingleAsync(m => m.IngredientId == x.Prepped));
-            lot.ExpiryDate.Should().Be(Today.AddHours(7 + 12));
+            lot.ExpiryDate.Should().Be(Today.AddHours(7 + 24));
             lot.SupplierId.Should().Be(x.Sup);
         }
 
@@ -187,6 +189,43 @@ namespace AppDelicare.Tests.Purchasing
             var posted = (await PostJson(c, "/api/PrepOrder/Post", new { id = order.Id, checkOutputQuantity = 85m })).Ok();
             posted.GetProperty("outputQuantity").GetDecimal().Should().Be(85m);
             posted.GetProperty("status").GetString().Should().Be("Posted");
+        }
+            /// <summary>
+        /// KHO-3 (D-182 b, r): hàng Đang nhập – sơ chế không vào dòng kiểm kê (xem riêng ListIntake, quét lô báo rõ); dưới tồn tối thiểu tính tồn sơ chế
+        /// quy về kg nhận (÷ (1 − hao hụt chuẩn)), hàng Đang nhập = "đang về" (không báo dưới mức).
+        /// </summary>
+        [Fact]
+        public async Task Stock_count_skips_intake_and_min_stock_converts_prepped_and_counts_intake_as_incoming()
+        {
+            var x = await ArrangeAsync();
+            using var f = x.F;
+            using var c = f.CreateAuthorizedClient();
+            await f.SeedAsync(async db =>
+            {
+                var root = await db.Ingredient.SingleAsync(i => i.Id == x.Chicken);
+                root.MinimumStock = 50m;
+                root.StandardWastePercent = 20m;
+                await new InventoryLedgerService(db).PostAsync(new InventoryPostRequest { TransactionType = "RECEIPT", TransactionNumber = "NK-K3SC", WarehouseId = x.Wh, IngredientId = x.Prepped, UnitId = x.Kg, QuantityIn = 8m, UnitCost = 1000 });
+            });
+            await ReceiveAsync(x, c, 40m, sendToPrep: false);
+
+            // Dưới tối thiểu: 8 kg sơ chế ÷ (1 − 20 %) = 10 kg nhận < 50; 40 kg Đang nhập = đang về → "Đã đặt, chờ về".
+            var item = (await c.GetResultAsync("/api/InventoryBalance/GetBelowMin")).Ok().GetProperty("listItem").EnumerateArray().Single(i => i.GetProperty("ingredientId").GetGuid() == x.Chicken);
+            item.GetProperty("mainQuantity").GetDecimal().Should().Be(10m, "dạng sơ chế quy về kg nhận");
+            item.GetProperty("statusText").GetString().Should().Be(MinStockRules.StatusOrdered);
+            item.GetProperty("orderedDetail").GetString().Should().Contain("Đang nhập – sơ chế 40");
+
+            // Kiểm kê: chỉ có dòng hàng sơ chế (8 kg); hàng Đang nhập ở ListIntake.
+            var count = (await c.PostFormAsync("/api/StockCount/Create", ("WarehouseId", x.Wh), ("CountType", "ADHOC"))).Ok();
+            var lines = count.GetProperty("listLine").EnumerateArray().ToList();
+            lines.Should().ContainSingle().Which.GetProperty("ingredientId").GetGuid().Should().Be(x.Prepped);
+            var intake = count.GetProperty("listIntake").EnumerateArray().ToList();
+            intake.Should().ContainSingle();
+            intake[0].GetProperty("intakeQuantity").GetDecimal().Should().Be(40m);
+
+            // Quét / thêm dòng hàng Đang nhập vào phiếu kiểm → báo rõ, không ghi chênh lệch.
+            Guid countId = count.GetProperty("stockCount").GetProperty("id").GetGuid();
+            (await LegacyResult.ReadAsync(await c.PutAsJsonAsync("/api/StockCount/RecordCounts", new { id = countId, listLine = new[] { new { ingredientId = x.Chicken, physicalQuantity = 40m } } }))).Fail("Đang nhập – sơ chế");
         }
     }
 }

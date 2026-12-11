@@ -157,6 +157,8 @@ namespace AppDelicare.Model.Model
         public string? StatusName { get; set; }
         public string? WarehouseName { get; set; }
         public List<StockCountLineDetailModel> ListLine { get; set; } = [];
+        /// <summary>KHO-3 (D-182 b): hàng "Đang nhập – sơ chế" trong kho (Prep FULL, phiếu còn mở) – đếm riêng, chỉ đọc, không ghi chênh lệch.</summary>
+        public List<InventoryLotBalanceModel> ListIntake { get; set; } = [];
         /// <summary>% chênh lệch lớn nhất trong các dòng.</summary>
         public decimal MaxVariancePercent { get; set; }
         /// <summary>Ngưỡng BusinessRules:StockCountVariancePctNeedApproval.</summary>

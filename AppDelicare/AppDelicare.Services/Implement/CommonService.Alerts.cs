@@ -417,7 +417,7 @@ namespace AppDelicare.Services.Implement
             var db = _unitOfWork.DbContext;
             List<Guid>? allowed = otherWarehouses == null ? null
                 : await db.Warehouse.AsNoTracking().Where(w => !w.IsDeleted && !otherWarehouses.Contains(w.Id)).Select(w => w.Id).ToListAsync();
-            return (await MinStockRules.LoadAsync(db, allowed)).Count(x => !x.Ordered);
+            return (await MinStockRules.LoadAsync(db, allowed, true, _bizRules, _clock.Today)).Count(x => !x.Ordered);
         }
 
         /// <summary>

@@ -77,7 +77,7 @@ namespace AppDelicare.Services.Implement
 
                 // Đầu màn (chỉ xem).
                 // KHO-2.4 (D-164 i): dưới tồn tối thiểu theo mã gốc (Kho + kho bảo quản chưa nấu) – cùng hàm với chuông / báo cáo; có PO chờ về tách riêng.
-                var low = await MinStockRules.LoadAsync(db, allowed);
+                var low = await MinStockRules.LoadAsync(db, allowed, true, _rules, clock.Today);
                 var lowOpen = low.Where(x => !x.Ordered).ToList();
                 model.BelowMinCount = lowOpen.Count;
                 model.BelowMinOrderedCount = low.Count - lowOpen.Count;

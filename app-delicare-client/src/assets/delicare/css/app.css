@@ -2133,6 +2133,9 @@ textarea.vc-int{font-style:italic;color:#5E6853}
 .dl-card.dl-in{padding-top:6px!important}
 .dl-in>.dl-tabs{margin:0 16px}
 .dl-in>.dl-tabs .tab{padding:12px 14px}
+.dl-in>.dl-tabs[data-khtabs]{border-bottom:1px solid var(--line,#E8ECE5);margin-bottom:8px}
+.dl-wrap>.card.dl-flat,.dl-wrap .card.dl-flat{border:0;box-shadow:none;margin:0 0 8px;background:transparent}
+.dl-in>.dl-tabs[data-khtabs]+.dl-tabs[data-dltabs]{margin-top:0}
 .dl-card .dl-above .notice{margin:10px 16px}
 .dc-body .page-heading:has(+ .dl-in){margin-bottom:8px}
 @media(min-width:768px){.dc-body .page-heading:has(+ .dl-in){align-items:center}}

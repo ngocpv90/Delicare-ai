@@ -413,12 +413,13 @@
     let vv = null; const vOf = r => { if (!vv) { vv = {}; Store.rows('StockCountLine').forEach(l => { vv[l.StockCountId] = (vv[l.StockCountId] || 0) + (+l.VarianceValue || 0); }); } return vv[r.Id] || 0; };
     const L2 = Store.isLive ? { item: 'phiếu kiểm kê', unit: 'phiếu', placeholder: 'Tìm số phiếu, kho…', searchText: r => [r.CountNumber, wh(r), who(r)].join(' '),
       tabs: [{ k: 'all', label: 'Tất cả', pred: () => true }, { k: 'count', label: stVi('Counting'), pred: r => ['Draft', 'Counting'].includes(r.Status) }, { k: 'pend', label: 'Chờ duyệt chênh lệch', warn: true, pred: r => r.Status === 'PendingApproval' }],
-      filters: [{ k: 'st', label: 'Trạng thái', get: r => r.Status, order: ['Draft', 'Counting', 'PendingApproval', 'Posted'], fmt: stVi },
-        { k: 'wh', label: 'Kho', get: r => wh(r) || 'Khác' },  // gộp theo tên – nhiều kho đã xóa cùng hiện 1 dòng "(đã xóa)"
+      // KHO-3 (mockup bản 4): bỏ ô lọc Trạng thái (trùng tab) – chỉ Kho, Loại, Phụ trách.
+      filters: [{ k: 'wh', label: 'Kho', get: r => wh(r) || 'Khác' },  // gộp theo tên – nhiều kho đã xóa cùng hiện 1 dòng "(đã xóa)"
         { k: 'type', label: 'Loại', get: r => r.CountType, fmt: ctVi },
         { k: 'who', label: 'Phụ trách', get: r => r.ResponsibleEmployeeId || '__none', fmt: v => (v === '__none' ? 'Chưa giao người' : Store.label('Employee', v) || 'Khác') }] } : null;
+    const live0 = Store.isLive;
     APP.genericList(el, f, { noTransit: true, list2: L2, sort: Store.isLive ? 'CountDate' : undefined, dir: -1,
-      cols: [{ k: 'CountNumber', label: 'Số phiếu', render: r => `<span class="dl-code">${esc(r.CountNumber || '')}</span>` }, { k: 'WarehouseId', label: 'Kho' }, { k: 'CountType', label: 'Loại', text: r => ctVi(r.CountType), render: r => UI.tag(ctVi(r.CountType)) }, { k: 'CountDate', label: 'Ngày KK' }, { k: 'ResponsibleEmployeeId', label: 'Phụ trách', text: who, sortv: r => who(r) || 'zz', render: r => esc(who(r)) }, { k: 'v', label: 'Giá trị chênh lệch', col: false, num: true, text: () => '', sortv: vOf, render: r => { const v = vOf(r); return `<span class="${v < 0 ? 'bad' : ''}">${U.money(v)}</span>`; } }, { k: 'Status', label: 'Trạng thái' }] });
+      cols: [{ k: 'CountNumber', label: 'Số phiếu', sortv: r => r.CountDate || '', render: r => `<span class="dl-code">${esc(r.CountNumber || '')}</span>${r.CountDate ? `<div class="small muted">${U.date(r.CountDate)}</div>` : ''}` }, { k: 'WarehouseId', label: 'Kho' }, { k: 'CountType', label: 'Loại', text: r => ctVi(r.CountType), render: r => UI.tag(ctVi(r.CountType)) + (live0 && r.Note ? `<div class="small muted">${esc(r.Note)}</div>` : '') }, { k: 'ResponsibleEmployeeId', label: 'Phụ trách', text: who, sortv: r => who(r) || 'zz', render: r => esc(who(r)) }, { k: 'v', label: 'Giá trị chênh lệch', col: false, num: true, text: () => '', sortv: vOf, render: r => { const v = vOf(r); return `<span class="${v < 0 ? 'bad' : ''}">${U.money(v)}</span>`; } }, { k: 'Status', label: 'Trạng thái' }] });
     const live = Store.isLive;
     if (live) {
       // Phiếu kiểm kê tạo qua StockCount/Create (sinh dòng từ tồn hệ thống) – thay nút "Tạo mới" chung.
@@ -887,6 +888,10 @@
   // UI-6 (D-80): trang chi tiết phiếu kiểm kê (modules/detail-stockcount.js) gọi lại đúng các thao tác này.
   APP.scmStockCount = { countModal: id => countModal(id), postCountAsk: (r, after) => postCountAsk(r, after) };
   const countSeen = {};
+  // KHO-3 (D-182 b): hàng Đang nhập – sơ chế trong kho (máy chủ trả listIntake khi bật sơ chế đầy đủ) – đếm riêng, không ghi chênh lệch tồn.
+  APP.countIntakeHtml = list => (list && list.length ? `<div class="panel-title mt">Đang nhập – sơ chế <span class="small muted">(đếm riêng, không ghi chênh lệch tồn)</span></div>`
+    + tbl([['Mặt hàng'], ['Lô'], ['Số đã nhận', 1], ['Đang ở bước']], list.map(r => `<tr><td><b>${esc(r.ingredientName || '')}</b><span class="sub">${esc(r.ingredientCode || '')}</span></td><td class="small">${esc(r.lotNumber || '–')}${r.expiryDate ? `<span class="sub">HSD ${U.date(r.expiryDate)}</span>` : ''}</td><td class="num">${U.num(r.intakeQuantity, 3)} ${esc(r.unitName || '')}</td><td class="small">${r.inPrepQuantity > 0 ? 'Đang sơ chế' : 'Chờ giao sơ chế / nhập kho'}</td></tr>`))
+    + '<div class="small muted mt">Hàng đã nhận chưa nhập kho: đếm để đối chiếu, không vào chênh lệch. Chênh lệch xử lý khi cân sau sơ chế / nhập kho ở Kho hôm nay.</div>' : '');
   function countModal(id) {
     Store.query('StockCount/GetDetail', { id }).then(x => {
       if (!x.ok || !x.data) return UI.toast(esc(x.message || 'Không tải được phiếu kiểm kê'), 'err');
@@ -897,7 +902,8 @@
         body: (d.isApproved ? `<div class="notice info">${I('check')}<div><b>Phiếu đã được duyệt</b>Bấm Ghi sổ để điều chỉnh tồn theo số đếm.</div></div>` : d.needsApproval ? `<div class="notice warn">${I('alert')}<div><b>Có dòng lệch vượt ngưỡng</b>Phiếu phải gửi duyệt và được duyệt xong mới ghi sổ được.</div></div>` : '')
           + (edit && APP.lotScanBox ? '<div class="card panel mb"><div id="cmScan"></div><div class="small mt" id="cmMiss"></div></div>' : '')
           + tbl([['Nguyên liệu'], ['Lô'], ['Tồn hệ thống', 1], ['Số đếm thực tế'], ['Chênh lệch', 1], ['Lý do chênh lệch']], lines.map(l => `<tr data-l="${l.id}" data-sys="${l.systemQuantity}"><td><b>${esc(l.ingredientName || '')}</b><span class="sub">${esc(l.unitName || '')}</span></td><td class="small">${esc(l.lotNumber || '–')}${l.expiryDate ? `<span class="sub">HSD ${U.date(l.expiryDate)}</span>` : ''}</td><td class="num">${U.num(l.systemQuantity, 3)}</td><td><input class="input" type="number" min="0" step="0.001" data-f="q" value="${l.physicalQuantity}" style="width:120px" ${edit ? '' : 'disabled'}></td><td class="num" data-v>${vr(l)}</td><td><input class="input" data-f="r" value="${esc(l.varianceReason || '')}" placeholder="Bắt buộc khi có chênh lệch" ${edit ? '' : 'disabled'}></td></tr>`), 'Phiếu không có dòng kiểm kê')
-          + `<div class="small muted mt">Tổng giá trị chênh lệch: <b>${U.money(d.totalVarianceValue || 0)}</b>.${edit ? ' Lưu số đếm trước khi gửi duyệt hoặc ghi sổ.' : ''}</div>`,
+          + `<div class="small muted mt">Tổng giá trị chênh lệch: <b>${U.money(d.totalVarianceValue || 0)}</b>.${edit ? ' Lưu số đếm trước khi gửi duyệt hoặc ghi sổ.' : ''}</div>`
+          + APP.countIntakeHtml(d.listIntake),
         foot: `<button class="btn" data-close>Đóng</button><button class="btn" id="cmPrint">${I('export')} In</button>${edit ? '<button class="btn primary" id="cmSave">Lưu số đếm</button>' : ''}${acts.includes('submit') && d.needsApproval ? '<button class="btn orange" id="cmSubmit">Gửi duyệt</button>' : ''}${acts.includes('post') ? '<button class="btn primary" id="cmPost">Ghi sổ</button>' : ''}`,
         onMount: (m, close) => {
           const next = ['#cmSubmit', '#cmPost'].map(s => m.querySelector(s)).filter(Boolean);
