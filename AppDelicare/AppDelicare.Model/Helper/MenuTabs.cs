@@ -27,6 +27,9 @@ namespace AppDelicare.Model.Helper
             ["#/kpi-monthly"] = ("#/dash-exec", "Bảng điều hành"),
             ["#/cost-meal"] = ("#/dash-exec", "Bảng điều hành"),
             ["#/dash-pl"] = ("#/dash-exec", "Bảng điều hành"),
+            // PM-2 (D-183 c, e): bỏ màn Bảng giá NCC – giá NCC làm ở trang Nhà cung cấp / Nguyên liệu; mã quyền giữ (IsActive = 1 để quyền máy chủ
+            // + người nhận tin job báo giá tháng còn hiệu lực), không lên thanh bên, không tính là màn.
+            ["#/scm-supplier-material"] = ("#/scm-supplier", "Nhà cung cấp"),
         };
 
         public static bool IsTab(string? metaLink) => metaLink != null && ParentOf.ContainsKey(metaLink.Split('?')[0]);

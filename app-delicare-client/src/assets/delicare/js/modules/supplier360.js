@@ -24,6 +24,8 @@
     const id = params && params.id ? String(params.id).toLowerCase() : '';   // Guid từ máy chủ là chữ thường – so sánh nhất quán
     if (!id) { el.innerHTML = APP.header(f, '', { noNote: true }) + failBox('Chưa chọn nhà cung cấp – mở từ danh sách nhà cung cấp.'); return; }
     const local = Store.get('Supplier', id);
+    // PM-2 (D-183 g): ?tab=price[&eff=exp] (cảnh báo Giá sắp hết hạn) → mở thẳng tab Bảng giá nguyên liệu, lọc hiệu lực.
+    if (params.tab === 'price') { APP._wantTab = 'Bảng giá nguyên liệu'; APP._wantTabAt = Date.now(); if (APP.supplierPriceEff) APP.supplierPriceEff(params.eff === 'exp' ? 'exp' : 'act'); }
     el.innerHTML = `<div class="page-head"><div><div class="breadcrumb small"><a href="javascript:void 0" data-back>${I('down')} Danh sách nhà cung cấp</a> / <span data-s360code>${esc(local ? local.Code || '' : '')}</span></div></div></div>
       <!-- UI-2R fix (D-80 d): 1 khung bọc dòng tên + hàng chỉ số gọn (.kpis.compact) --><div class="card d360-top"><div data-s360head>${local ? headHtml({ supplier: local }, true) : loading}</div>
       <div class="kpis compact" data-s360kpi>${APP.supplierKpis(null)}</div></div>
@@ -54,16 +56,17 @@
       title: `${esc(s.Name || '')} ${s.SupplierType ? UI.tag(s.SupplierType, 'blue') : ''} ${s.Status ? UI.tag(s.Status === 'Inactive' ? 'Ngừng giao dịch' : s.Status === 'Active' ? 'Đang giao dịch' : s.Status, s.Status === 'Inactive' ? 'gray' : 'green') : ''}`,
       meta: [esc(s.Code || ''), s.TaxCode && esc('MST ' + s.TaxCode), s.ContactName && esc('Liên hệ: ' + [s.ContactName, s.ContactPhone].filter(Boolean).join(' – ')),
         s.Phone && `${I('phone')} ${esc(s.Phone)}`, s.Email && esc(s.Email)],
-      buttons: [{ act: 'edit', icon: 'settings', label: 'Sửa', ok: p.edit !== false }, { act: 'price', icon: 'plus', label: 'Thêm giá NL', ok: can('scm-supplier-material', 'add'), primary: true },
+      buttons: [{ act: 'edit', icon: 'settings', label: 'Sửa', ok: p.edit !== false }, { act: 'quote', icon: 'file', label: 'Nhập báo giá Excel', ok: !!APP.quoteImport && (can('scm-supplier-material', 'edit') || can('scm-supplier-material', 'imp')) }, { act: 'price', icon: 'plus', label: 'Thêm giá', ok: can('scm-supplier-material', 'add'), primary: true }, // PM-2 (D-183 c)
         { act: 'issue', icon: 'alert', label: 'Ghi sự cố', ok: can('qc-supplier-issue', 'add') }],
       more: ['<button data-h="print">In hồ sơ</button>', p.edit !== false && s.Status !== 'Inactive' && '<button data-h="inactive">Ngừng giao dịch</button>'] });
   }
-  const priceForm = (id, row) => UI.form('SupplierMaterial', row || null, { title: 'Giá nguyên liệu của NCC', defaults: row ? undefined : { SupplierId: id, IsPreferred: false, Status: 'Active', EffectiveFrom: today() }, onSave: () => APP.refresh() });
+  const priceForm = (id, row) => UI.form('SupplierMaterial', row || null, { title: 'Giá nguyên liệu của NCC', defaults: row ? undefined : { SupplierId: id, IsPreferred: false, Status: 'Active', EffectiveFrom: today() }, onSave: () => { if (APP.priceMatrix) APP.priceMatrix(true); APP.refresh(); } });
   function bindHead(el, d, id) {
     APP.D360.bindMore(el.querySelector('[data-s360head]'), act => {
       const row = Store.get('Supplier', id) || sup(d);
       if (act === 'edit') UI.form('Supplier', row, { title: 'Nhà cung cấp', onSave: () => APP.refresh() });
       else if (act === 'price') priceForm(id);
+      else if (act === 'quote') APP.quoteImport({ id, name: row.Name || '' }, () => APP.refresh());
       else if (act === 'issue') UI.form('SupplierIssue', null, { title: 'Ghi sự cố nhà cung cấp', defaults: { SupplierId: id, IssueStatus: 'Open' }, onSave: () => APP.refresh() });
       else if (act === 'print') window.print();
       else if (act === 'inactive') UI.confirm(`Ngừng giao dịch với <b>${esc(row.Name || '')}</b>? NCC ngừng giao dịch không lập đơn mua mới được.`, () => {
@@ -167,37 +170,60 @@
   }
 
   // ---------- Các tab còn lại (D-67 e) ----------
+  // PM-2 (D-183 c): tab Bảng giá nguyên liệu nhận chức năng của màn Bảng giá NCC đã bỏ – Hiệu lực (đang / sắp hết hạn / tăng giá / tất cả), quy về ĐVT kho,
+  // thấp nhất NCC khác, so giá trước, chọn dòng → Gia hạn, Mẫu báo giá. Nguồn: SupplierMaterial/GetMatrix (giá hôm nay); "Tất cả" = GetAll của NCC (cả giá cũ).
+  const pst = { eff: 'act', q: '', sel: new Set(), sup: '' };
+  APP.supplierPriceEff = v => { pst.eff = v || 'act'; };
   function priceTab(box, d, id) {
     if (!live()) { box.innerHTML = demoNote; return; }
-    const canAdd = can('scm-supplier-material', 'add'), canEdit = can('scm-supplier-material', 'edit');
-    filterBar(box, { dates: false, extra: [['active', 'Đang hiệu lực'], ['all', 'Tất cả']], extraDefault: 'active', tools: canAdd ? `<span class="grow"></span><button class="btn primary" data-addp>${I('plus')} Thêm giá NL</button>` : '' }, (st, body) => {
-      body.innerHTML = loading;
-      const on = st.extra === 'active' ? today() : undefined;
-      // So giá: giá đang hiệu lực thấp nhất của NCC khác cùng nguyên liệu.
-      Promise.all([Store.query('SupplierMaterial/GetAll', { SupplierId: id, EffectiveOn: on, Page: 1, PageSize: 500 }), Store.query('SupplierMaterial/GetAll', { EffectiveOn: today(), Page: 1, PageSize: 1000 })]).then(([x, all]) => {
-        if (!body.isConnected) return;
-        if (!x.ok) { body.innerHTML = failBox(x.message); return; }
-        const other = {};
-        (all.ok ? all.list || [] : []).filter(r => String(r.supplierId).toLowerCase() !== id && r.unitPrice).forEach(r => { const o = other[r.ingredientId]; if (!o || r.unitPrice < o.unitPrice) other[r.ingredientId] = r; });
-        const rows = (x.list || []).sort((a, b) => String(a.ingredientName || '').localeCompare(b.ingredientName || ''));
-        body.innerHTML = table(rows, [{ label: 'Nguyên liệu', html: r => `<b>${esc(r.ingredientName || '')}</b>${r.isPreferred ? ' ' + UI.tag('Ưu tiên', 'green') : ''}` },
-          { label: 'Đơn giá', num: true, html: r => U.money(r.unitPrice || 0) },
-          { label: 'Thấp nhất NCC khác', num: true, html: r => { const o = other[r.ingredientId]; if (!o) return '<span class="muted">–</span>'; const cheaper = o.unitPrice < (r.unitPrice || 0); return `<span class="${cheaper ? 'bad' : ''}" title="${esc(o.supplierName || '')}">${U.money(o.unitPrice)}</span><span class="sub">${esc(o.supplierName || '')}</span>`; } },
-          { label: 'Hiệu lực', html: r => `${dmy(r.effectiveFrom) || '…'} – ${r.effectiveTo ? dmy(r.effectiveTo) : 'không hạn'}` },
-          { label: 'Đặt tối thiểu', num: true, html: r => (r.minimumOrderQuantity ? U.num(r.minimumOrderQuantity) : '') }, { label: 'Giao sau (ngày)', num: true, html: r => (r.leadTimeDays ?? '') },
-          { label: '', html: r => (canEdit ? `${r.isPreferred ? '' : `<button class="btn xs" data-pref="${esc(r.id)}">Ưu tiên</button> `}<button class="btn xs" data-ep="${esc(r.id)}">Sửa</button>` : '') }], true);
-        const byId = {}; rows.forEach(r => byId[r.id] = r);
-        const entity = r => Object.assign(pas(r), Store.get('SupplierMaterial', r.id) || {});
-        body.querySelectorAll('[data-ep]').forEach(b => b.onclick = () => priceForm(id, entity(byId[b.dataset.ep])));
-        body.querySelectorAll('[data-pref]').forEach(b => b.onclick = () => {
-          const r = byId[b.dataset.pref];
-          UI.confirm(`Đặt <b>${esc(r.ingredientName || '')}</b> của NCC này là <b>ưu tiên</b>? Mỗi nguyên liệu chỉ có 1 NCC ưu tiên.`, () =>
-            Store.save('SupplierMaterial', 'Update', Object.assign(entity(r), { IsPreferred: true })).then(x2 => { if (!x2.ok) { UI.toast(esc(x2.message || 'Không lưu được'), 'err'); return; } UI.toast('Đã đặt NCC ưu tiên', 'ok'); APP.refresh(); }), { ok: 'Đặt ưu tiên' });
-        });
-        bindRows(body, rows, r => APP.openDetail('SupplierMaterial', r.id));
-      });
-    });
-    const add = box.querySelector('[data-addp]'); if (add) add.onclick = () => priceForm(id);
+    if (pst.sup !== id) { pst.sup = id; pst.sel.clear(); pst.q = ''; }
+    const canEdit = can('scm-supplier-material', 'edit'), soon = U.addDays(today(), 7), upPct = (APP.rules && APP.rules.approvalFlagPricePct) || 10;
+    const EFF = [['act', 'Đang hiệu lực'], ['exp', 'Sắp hết hạn (7 ngày)'], ['up', 'Tăng ≥ ' + upPct + '% so giá trước'], ['all', 'Tất cả (cả giá cũ)']];
+    const done = () => APP.refresh();
+    box.innerHTML = `<div class="row-flex mb" style="flex-wrap:wrap;gap:8px" data-ptool><input class="input" data-pq placeholder="Tìm nguyên liệu…" value="${esc(pst.q)}" style="max-width:240px" aria-label="Tìm nguyên liệu">
+      <select class="select" data-peff style="max-width:240px" aria-label="Hiệu lực">${EFF.map(([k, l]) => `<option value="${k}" ${pst.eff === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>
+      ${canEdit && APP.quoteTemplate ? `<button class="btn sm" data-ptpl>${I('down')} Mẫu báo giá</button>` : ''}<span class="grow"></span><span class="small muted" data-pcount></span></div>
+      <div class="row-flex mb hide" data-psel style="flex-wrap:wrap;gap:8px"><span class="small" data-pseln></span><button class="btn sm primary" data-pext>Gia hạn</button><button class="btn sm" data-pclr>Bỏ chọn</button></div><div data-pbody>${loading}</div>`;
+    const body = box.querySelector('[data-pbody]');
+    const tp = box.querySelector('[data-ptpl]'); if (tp) tp.onclick = () => APP.quoteTemplate(id);
+    let rows = [];
+    const selBar = () => { const n = [...pst.sel].filter(k => rows.some(r => r.id === k)).length, bar = box.querySelector('[data-psel]'); bar.classList.toggle('hide', !n || !canEdit); box.querySelector('[data-pseln]').innerHTML = `Đã chọn <b>${U.num(n)}</b> dòng giá`; box.querySelector('[data-pext]').textContent = 'Gia hạn ' + U.num(n); };
+    const draw = () => {
+      const q = pst.q.toLowerCase(), list = rows.filter(r => !q || String(r.name || '').toLowerCase().includes(q) || String(r.code || '').toLowerCase().includes(q));
+      box.querySelector('[data-pcount]').textContent = U.num(list.length) + ' dòng giá';
+      const chg = r => (r.chg == null ? '<span class="muted">mới</span>' : r.chg > 0 ? UI.tag('+' + U.num(r.chg, 1) + '%', r.chg >= upPct ? 'red' : 'orange') : r.chg < 0 ? UI.tag(U.num(r.chg, 1) + '%', 'green') : '<span class="muted">giữ giá</span>');
+      body.innerHTML = table(list, [
+        ...(canEdit ? [{ label: '', html: r => `<input type="checkbox" data-psel1="${esc(r.id)}" ${pst.sel.has(r.id) ? 'checked' : ''} aria-label="Chọn dòng giá">` }] : []),
+        { label: 'Nguyên liệu', html: r => `<b>${esc(r.name || '')}</b>${r.pref ? ' ' + UI.tag('Ưu tiên', 'green') : ''}${r.old ? ' ' + UI.tag('Hết hiệu lực', 'gray') : ''}` },
+        { label: 'Đơn giá NCC', num: true, html: r => `${U.money(r.price || 0)}<span class="sub">/ ${esc(r.unit || '')}</span>` },
+        { label: 'Quy về ĐVT kho', num: true, html: r => (r.noConv ? UI.tag('Chưa quy đổi', 'red') : r.perBase == null ? '<span class="muted">–</span>' : `${U.money(r.perBase)}<span class="sub">/ ${esc(r.base || '')}</span>`) },
+        { label: 'Thấp nhất NCC khác', num: true, html: r => (r.other ? `<span class="${r.perBase != null && r.other.p < r.perBase ? 'bad' : ''}" title="${esc(r.other.n)}">${U.money(r.other.p)}</span><span class="sub">${esc(r.other.n)}</span>` : '<span class="muted">–</span>') },
+        { label: 'So giá trước', html: chg },
+        { label: 'Hiệu lực', html: r => `${dmy(r.from) || '…'} – ${r.to ? dmy(r.to) : 'không hạn'}${!r.old && r.to && U.day(r.to) <= soon ? ' ' + UI.tag('sắp hết hạn', 'orange') : ''}` },
+        { label: 'Đặt tối thiểu', num: true, html: r => (r.min ? U.num(r.min) : '') }, { label: 'Giao sau (ngày)', num: true, html: r => (r.lead ?? '') },
+        { label: '', html: r => (canEdit ? `${r.pref || r.old ? '' : `<button class="btn xs" data-pref="${esc(r.id)}">Ưu tiên</button> `}<button class="btn xs" data-ep="${esc(r.id)}">Sửa</button>` : '') }], true);
+      body.querySelectorAll('[data-ep]').forEach(b => b.onclick = () => APP.priceOpen(b.dataset.ep, done));
+      body.querySelectorAll('[data-pref]').forEach(b => b.onclick = () => APP.pricePref(b.dataset.pref, done));
+      body.querySelectorAll('[data-psel1]').forEach(c => c.onchange = () => { if (c.checked) pst.sel.add(c.dataset.psel1); else pst.sel.delete(c.dataset.psel1); selBar(); });
+      bindRows(body, list, r => (canEdit ? APP.priceOpen(r.id, done) : APP.openDetail('SupplierMaterial', r.id)));
+      selBar();
+    };
+    let tq; box.querySelector('[data-pq]').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { pst.q = e.target.value.trim(); draw(); }, 200); };
+    box.querySelector('[data-peff]').onchange = e => { pst.eff = e.target.value; pst.sel.clear(); priceTab(box, d, id); };
+    box.querySelector('[data-pclr]').onclick = () => { pst.sel.clear(); draw(); };
+    box.querySelector('[data-pext]').onclick = () => { const ids = [...pst.sel].filter(k => rows.some(r => r.id === k)); if (ids.length) APP.priceExtend(ids, () => { pst.sel.clear(); done(); }); };
+    const same = x => String(x || '').toLowerCase() === id;
+    const load = pst.eff === 'all'
+      ? Store.query('SupplierMaterial/GetAll', { SupplierId: id, Page: 1, PageSize: 1000 }).then(x => { if (!x.ok) throw new Error(x.message || 'Không tải được bảng giá'); const t = today();
+        return (x.list || []).map(r => ({ id: r.id, name: r.ingredientName, code: r.ingredientCode, price: r.unitPrice, unit: (r.purchaseUomId && Store.label('UnitMeasure', r.purchaseUomId)) || '', perBase: null, pref: r.isPreferred, chg: null, from: r.effectiveFrom, to: r.effectiveTo, min: r.minimumOrderQuantity, lead: r.leadTimeDays,
+          old: (r.status && r.status !== 'Active') || (r.effectiveTo && U.day(r.effectiveTo) < t) || (r.effectiveFrom && U.day(r.effectiveFrom) > t) })).sort((a, b) => String(a.name || '').localeCompare(b.name || '') || String(b.from || '').localeCompare(a.from || '')); })
+      : APP.priceMatrix().then(m => { if (!m) throw new Error('Không tải được bảng giá'); const sn = {}; m.listSupplier.forEach(s => { sn[String(s.supplierId).toLowerCase()] = s.supplierName; });
+        const out = []; m.listRow.forEach(r => { const c = r.listCell.find(x => same(x.supplierId)); if (!c) return;
+          const o = r.listCell.filter(x => !same(x.supplierId) && x.pricePerBase != null).sort((x, y) => x.pricePerBase - y.pricePerBase)[0];
+          out.push({ id: c.priceId, name: r.ingredientName, code: r.ingredientCode, price: c.unitPrice, unit: c.unitName, perBase: c.pricePerBase, base: r.baseUnitName, noConv: c.noConversion, pref: c.isPreferred, chg: c.changePct, from: c.effectiveFrom, to: c.effectiveTo, min: c.minimumOrderQty, lead: c.leadTimeDays,
+            other: o ? { p: o.pricePerBase, n: sn[String(o.supplierId).toLowerCase()] || '' } : null }); });
+        return out.filter(r => pst.eff === 'act' || (pst.eff === 'exp' && r.to && U.day(r.to) <= soon) || (pst.eff === 'up' && r.chg != null && r.chg >= upPct)).sort((a, b) => String(a.name || '').localeCompare(b.name || '')); });
+    return load.then(r => { if (!body.isConnected) return; rows = r; draw(); }, e => { if (body.isConnected) body.innerHTML = failBox(e && e.message); });
   }
   function poTab(box, d, id) {
     if (!live()) { box.innerHTML = demoNote; return; }

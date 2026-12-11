@@ -66,6 +66,22 @@ namespace AppDelicare.Services.Implement
                 if (byIngredient != null)
                 {
                     list = IngredientDocumentFilter.Apply(list, byIngredient, request.Page, request.PageSize);
+                    // PM-2 (D-183 b): "Đang nhập – sơ chế" (Prep FULL – KHO-3): lô thô của dòng phiếu còn tồn = chưa nhập kho sau sơ chế.
+                    if (_rules.Prep.IsFull && list.Count != 0)
+                    {
+                        var db = _unitOfWork.DbContext;
+                        Guid ing = request.IngredientId!.Value;
+                        if ((await InventoryLotRules.IntakeIngredientIdsAsync(db, [ing])).Count > 0)
+                        {
+                            var ids = list.Select(x => x.Id).ToList();
+                            var open = await (from l in db.GoodsReceiptLine.AsNoTracking()
+                                              join m in db.MaterialLot.AsNoTracking() on l.Id equals m.GoodsReceiptLineId
+                                              join b in db.InventoryBalance.AsNoTracking() on m.Id equals b.MaterialLotId
+                                              where ids.Contains(l.GoodsReceiptId) && l.IngredientId == ing && !l.IsDeleted && !b.IsDeleted && b.OnHandQuantity > 0
+                                              select l.GoodsReceiptId).Distinct().ToListAsync();
+                            list.ForEach(x => x.IngredientInIntake = open.Contains(x.Id));
+                        }
+                    }
                 }
                 if (list.Count != 0)
                 {

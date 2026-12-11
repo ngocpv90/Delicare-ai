@@ -1,6 +1,6 @@
 /* KHM-1.2 (D-166): màn "Kế hoạch mua" sắp xếp theo NHÀ CUNG CẤP – route / quyền scm-requirement giữ; mockup docs/frontend-handoff/assets/ke-hoach-mua-ncc/.
  * Đầu màn: tiêu đề nói việc ("Còn N NCC cần gửi · M báo giảm") · 1 dòng mốc giờ (14:00 · 15:00 nhắc gửi · 19:30 tính lần cuối · 20:00 NCC chốt – nhật ký job)
- *   · 3 số dẫn tới việc, bấm để lọc (Cần gửi NCC · Chờ duyệt · NCC chưa xác nhận) · ? Cách tính · ⋯ (Tính lại ngay, Lập đơn phần hôm nay, Bảng giá NCC, Đề nghị mua, Đơn mua hàng).
+ *   · 3 số dẫn tới việc, bấm để lọc (Cần gửi NCC · Chờ duyệt · NCC chưa xác nhận) · ? Cách tính · ⋯ (Tính lại ngay, Lập đơn phần hôm nay, Đề nghị mua, Đơn mua hàng).
  * Tab "Gửi theo nhà cung cấp" (mặc định, cả điện thoại): mỗi khối = một NCC × một ngày giao – trạng thái 5 bước, tổng tiền, một nút chính
  *   (Xem tin & gửi NCC = sao chép KD-1.6 · NCC đã xác nhận · Báo NCC giảm KD-1.7 · Lập đơn ngay), dòng nguyên liệu hiện sẵn; ⋯ trên dòng → ngăn phải Chuyển NCC / Chia nhiều NCC
  *   (OverrideSplit, lý do, Chỉ lần này / Từ nay về sau); Cách tính = ngăn phải chỉ đọc. Deep link #/scm-requirement?sup=<id>&day=<yyyy-MM-dd> mở đúng khối (D-166 h).
@@ -106,7 +106,7 @@
     const p = perm(), menu = [], h = (d && d.head) || {};
     if (p.add) menu.push(['run', `${I('reset')} Tính lại ngay`, true]);
     if (p.add) menu.push(['today', `Lập đơn phần đến hạn hôm nay (${(d && d.dueCount) || 0})`, !!(d && d.dueCount)]);
-    if ((Store.perm(PRICE) || {}).access) menu.push(['go:' + PRICE, 'Bảng giá & thời gian NCC giao', true]);
+    // PM-2 (D-183 g): bỏ mục "Bảng giá & thời gian NCC giao" – giá NCC xem ở trang Nhà cung cấp / Nguyên liệu.
     if ((Store.perm('scm-pr') || {}).access) menu.push(['go:scm-pr', 'Đề nghị mua (tra cứu)', true]);
     if ((Store.perm('scm-po') || {}).access) menu.push(['go:scm-po', 'Đơn mua hàng', true]);
     const act = `<button class="btn" data-a="help">? Cách tính</button>`
@@ -382,7 +382,7 @@
         const paint = () => {
           const locked = ed.scope === 'once' && sp.lockedMessage;
           const opts = L.map(o => `<label class="pp3-opt ${ed.pick === o.supplierId ? 'on' : ''}"><input type="radio" name="ppPick" value="${o.supplierId}" ${ed.pick === o.supplierId ? 'checked' : ''}><span class="nm"><b title="${esc(o.supplierName || '')}">${esc(sn(o.supplierName))}</b>
-            <small>${o.unitPrice ? money(o.unitPrice) + ' đ / ' + esc(sp.unitName || '') : 'chưa có giá'}${o.minQuantity ? ' · mua tối thiểu ' + num(o.minQuantity) : ''}${o.isPreferred ? ' · ưu tiên' : ''}${o.supplierId === b.supplierId ? ' · đang chọn' : ''}${o.eligible === false && o.reason ? ' · ' + esc(o.reason) : ''}</small></span><span class="small">${o.unitPrice ? tr(sp.quantity * o.unitPrice) : ''}</span></label>`).join('') || '<div class="muted small">Chưa có nhà cung cấp có giá còn hiệu lực – bổ sung ở Bảng giá NCC.</div>';
+            <small>${o.unitPrice ? money(o.unitPrice) + ' đ / ' + esc(sp.unitName || '') : 'chưa có giá'}${o.minQuantity ? ' · mua tối thiểu ' + num(o.minQuantity) : ''}${o.isPreferred ? ' · ưu tiên' : ''}${o.supplierId === b.supplierId ? ' · đang chọn' : ''}${o.eligible === false && o.reason ? ' · ' + esc(o.reason) : ''}</small></span><span class="small">${o.unitPrice ? tr(sp.quantity * o.unitPrice) : ''}</span></label>`).join('') || '<div class="muted small">Chưa có nhà cung cấp có giá còn hiệu lực – bổ sung ở Nguyên liệu › Giá nhà cung cấp.</div>';
           const rows = L.map((o, k) => { const q = Math.round(sp.quantity * (Number(ed.pct[o.supplierId]) || 0)) / 100, low = q > 0 && o.minQuantity && q < o.minQuantity;
             return `<tr><td><span class="pp2-dot" style="--c:${COL[k % 4]}"></span>${esc(sn(o.supplierName))}</td><td class="num"><input class="input" type="number" min="0" max="100" step="5" data-sup="${o.supplierId}" value="${Number(ed.pct[o.supplierId]) || 0}" aria-label="Tỷ lệ ${esc(o.supplierName || '')}"> %</td><td class="num">${num(q)}${low ? '<div class="small" style="color:#A12B1F">dưới mức tối thiểu</div>' : ''}</td></tr>`; }).join('');
           pane.innerHTML = `<div class="pp3-dw"><div class="small muted mb">Đang ở: <b>${esc(b.supplierName || '')}</b> · giao ${wd(date)} ${dd(date)} · cần ${num(sp.quantity)} ${esc(sp.unitName || '')}${sp.manual ? ' · người mua đã sửa phần chia ngày này' : ''}</div>
@@ -393,8 +393,8 @@
               <div class="small" style="margin-top:6px;color:${total() === 100 ? '#2E6B12' : '#A12B1F'}">Tổng ${num(total(), 0)} %${total() === 100 ? ' ✓' : ' – phải bằng 100 %'}</div></details>
             <div class="field mt"><label for="ppWhy">Lý do <span class="req">*</span></label><input class="input" id="ppWhy" value="${esc(ed.why)}" placeholder="Ví dụ: nhà cung cấp ưu tiên hết hàng"></div>
             <div class="pp2-scope" role="radiogroup" aria-label="Phạm vi"><label><input type="radio" name="ppScope" value="once" ${ed.scope === 'once' ? 'checked' : ''}> Chỉ lần này (ngày ${dd(date)})</label>
-              <label title="${canAlways ? '' : 'Cần quyền sửa Bảng giá nhà cung cấp'}"><input type="radio" name="ppScope" value="always" ${ed.scope === 'always' ? 'checked' : ''} ${canAlways ? '' : 'disabled'}> Từ nay về sau (lưu vào Bảng giá NCC)</label></div>
-            <div class="notice ${locked ? 'warn' : 'info'} small mt"><div>${locked ? esc(sp.lockedMessage) : ed.scope === 'always' ? 'Lưu tỷ lệ cố định vào Bảng giá NCC – áp dụng cho các lần tính sau, đơn đã lập không đổi.'
+              <label title="${canAlways ? '' : 'Cần quyền sửa giá nhà cung cấp'}"><input type="radio" name="ppScope" value="always" ${ed.scope === 'always' ? 'checked' : ''} ${canAlways ? '' : 'disabled'}> Từ nay về sau (lưu vào giá NCC)</label></div>
+            <div class="notice ${locked ? 'warn' : 'info'} small mt"><div>${locked ? esc(sp.lockedMessage) : ed.scope === 'always' ? 'Lưu tỷ lệ cố định vào giá NCC (Nguyên liệu › Giá nhà cung cấp) – áp dụng cho các lần tính sau, đơn đã lập không đổi.'
               : 'Phần chia sửa tay cần <b>Trưởng mua hàng</b> duyệt.' + (sp.unsentOrderText ? ` Đơn mua <b>${esc(sp.unsentOrderText)}</b> chưa gửi NCC sẽ được hủy và lập lại.` : '')}</div></div></div>`;
           const ok = ed.mode === 'split' ? total() === 100 : !!ed.pick && (ed.pick !== b.supplierId || ed.scope === 'always');
           save.disabled = !(ok && !locked);

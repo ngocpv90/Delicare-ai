@@ -162,6 +162,7 @@
 
   // ---------- DMTC-1.3 (D-168 d): Màn Nguyên liệu (scm-ingredient) – danh sách gọn ----------
   const base = APP.SCREENS['scm-ingredient'];
+  const ingMx = { data: null, at: 0 }; // PM-2 (D-183 c): cờ giá NCC theo nguyên liệu (SupplierMaterial/GetMatrix) – tải sau, vẽ lại 1 lần
   APP.register('scm-ingredient', (el, f, p) => {
     if (!Store.isLive) return base ? base(el, f, p) : APP.genericList(el, f);
     const canPrice = Store.perm('scm-supplier-material').access !== false, canRecipe = Store.perm('menu-recipe').access !== false;
@@ -182,13 +183,16 @@
     const multi = all.some(r => psOf(r) !== 'RAW'), anyPrep = multi || all.some(r => r.RequiresPrep);
     const catName = id => (id === '__none' ? NONE : Store.label('IngredientCategorie', id));
     const unitOf = id => Store.label('UnitMeasure', id) || '';
+    // PM-2 (D-183 c): "Chưa có giá NCC" chuyển vào ô lọc Giá NCC (6 cờ việc cần làm về giá – trước ở màn Bảng giá NCC đã bỏ).
+    const flagsOf = r => { const m = ingMx.data && ingMx.data[String(r.Id).toLowerCase()]; return m || []; };
+    const FL = APP.PRICE_FLAGS || [];
     const tabs = [{ k: 'all', label: 'Tất cả', pred: () => true }]
-      .concat(canPrice ? [{ k: 'np', label: 'Chưa có giá NCC', pred: r => !(prices[r.Id] || []).length, warn: true }] : [])
       .concat(canRecipe ? [{ k: 'nu', label: 'Chưa dùng trong công thức', pred: r => !nUsed(r.Id), warn: true }] : [])
       .concat(canPrice ? [{ k: 'n1', label: 'Chỉ 1 NCC', pred: r => supsOf(r.Id).length === 1, warn: true }] : []);
     const filters = [{ k: 'g', label: 'Nhóm', get: r => catOf(r, 'IngredientCategoryId', 'CategoryId'), fmt: catName, foot: Store.perm(f.id).edit !== false || Store.perm(f.id).add !== false ? '<button type="button" class="lk" data-gmng>Quản lý nhóm…</button>' : '' },
       { k: 'sn', label: 'Bảo quản', get: stName, order: ['Mát', 'Đông lạnh', 'Khô / thường', 'Chưa đặt'] }]
       .concat(canPrice ? [{ k: 'sup', label: 'Nhà cung cấp', get: r => supsOf(r.Id), fmt: id => supName(id) }] : [])
+      .concat(canPrice && FL.length ? [{ k: 'gp', label: 'Giá NCC', get: flagsOf, order: FL.map(x => x[0]), fmt: v => { const x = FL.find(y => y[0] === v); return x ? x[1] : v; } }] : [])
       .concat(multi ? [{ k: 'ps', label: 'Dạng', get: psOf, order: ['RAW', 'PREPPED', 'COOKED'], fmt: v => (v === 'RAW' ? 'Thô' : UI.statusVi('Ingredient', 'ProcessState', v) || v) }] : [])
       .concat([actFilter]);
     const grp = { fields: ['IngredientCategoryId', 'CategoryId'], api: 'IngredientCategory/GetWithCount', ctl: 'IngredientCategory', table: 'IngredientCategorie', screen: 'scm-ingredient', label: 'Nhóm nguyên liệu', itemLabel: 'nguyên liệu' };
@@ -206,6 +210,8 @@
             render: r => { const m = prefOf(r.Id), n = supsOf(r.Id).length; return m ? `${esc(supName(m.SupplierId))}${n > 1 ? ` <span class="muted small">+${n - 1}</span>` : ''}` : UI.tag('Chưa có giá', 'orange'); } },
           { k: 'price', label: 'Đơn giá', col: false, num: true, sortv: r => { const m = prefOf(r.Id); return m ? +m.UnitPrice : -1; }, text: () => '',
             render: r => { const m = prefOf(r.Id); return m ? `<span class="nw">${U.money(m.UnitPrice)}</span><span class="muted small"> / ${esc(unitOf(m.PurchaseUomId || m.PurchaseUnitId || r.BaseUnitId))}</span>` : '<span class="muted">–</span>'; } }] : [])
+        .concat(canPrice && APP.priceFlagTag ? [{ k: 'att', label: 'Cần chú ý (giá)', col: false, nosort: true, text: r => flagsOf(r).map(k => (FL.find(y => y[0] === k) || [k, k])[1]).join(' '),
+          render: r => (ingMx.data ? flagsOf(r).map(APP.priceFlagTag).join(' ') || '<span class="muted">–</span>' : '<span class="muted small">…</span>') }] : [])
         .concat(canRecipe ? [{ k: 'used', label: 'Dùng trong', col: false, num: true, sortv: r => nUsed(r.Id), text: () => '', render: r => (nUsed(r.Id) ? U.num(nUsed(r.Id)) + ' món' : '<span class="muted">–</span>') }] : []),
       onEdit: id => Store.query('Ingredient/GetById', { id }).then(x => { if (!x.ok || !x.data) return UI.toast(esc(x.message || 'Không tải được nguyên liệu'), 'err'); const row = {}; Object.keys(x.data).forEach(k => { row[k.charAt(0).toUpperCase() + k.slice(1)] = x.data[k]; }); APP.ingredientForm ? APP.ingredientForm(row, { onSave: () => APP.refresh() }) : UI.form('Ingredient', Store.get('Ingredient', id), { title: f.name, onSave: () => APP.refresh() }); }),
     });
@@ -218,6 +224,11 @@
       if (!d || !box || !box.isConnected || !d.prepMode || d.prepMode === 'OFF' || !d.missingPreppedCount) return;
       box.innerHTML = `<div class="notice warn mb">${I('alert')}<div>${U.num(d.missingPreppedCount)} nguyên liệu thô cần sơ chế chưa có mã dạng Đã sơ chế. <button class="btn sm primary" data-mkprep>${I('plus')} Tạo mã sơ chế (${U.num(d.missingPreppedCount)})</button></div></div>`;
       box.querySelector('[data-mkprep]').onclick = ev => { ev.target.disabled = true; Store.act('Ingredient/CreatePreppedForms', { form: {}, tables: ['Ingredient'] }).then(r => { if (r.ok) UI.toast(esc((r.res && r.res.responseMessage) || 'Đã tạo mã sơ chế'), 'ok'); APP.refresh(); }); };
+    });
+    if (canPrice && APP.priceMatrix && (!ingMx.data || Date.now() - ingMx.at > 20000)) APP.priceMatrix().then(d => {
+      if (!d) return; const mp = {}; d.listRow.forEach(r => { mp[String(r.ingredientId).toLowerCase()] = r.listFlag || []; });
+      const first = !ingMx.data; ingMx.data = mp; ingMx.at = Date.now();
+      if (APP.current === 'scm-ingredient') { APP._restoreList = 'scm-ingredient'; APP.refresh(); } else if (first) ingMx.at = 0;
     });
     const need = ['IngredientCategorie', 'UnitMeasure'].concat(canPrice ? ['SupplierMaterial', 'Supplier'] : []).concat(canRecipe ? ['Recipe', 'RecipeLine'] : []);
     if (!APP._ingLoaded) { APP._ingLoaded = true; Promise.all(need.map(t => Store.ensure(t))).then(() => { if (APP.current === 'scm-ingredient') { APP._restoreList = 'scm-ingredient'; APP.refresh(); } }); }

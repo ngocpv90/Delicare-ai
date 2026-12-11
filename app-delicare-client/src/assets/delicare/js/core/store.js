@@ -258,6 +258,7 @@
   AGENT_TABS.forEach(t => TAB_OF[t] = 'ai-agents');
   // AI-25.4 (D-143): mục quyền nhận bản tin – hiện dưới Trung tâm Agent ở màn phân quyền; KHÔNG nằm trong AGENT_TABS (không mở quyền vào Trung tâm Agent).
   BRIEF_TABS.forEach(t => TAB_OF[t] = 'ai-agents');
+  TAB_OF['scm-supplier-material'] = 'scm-supplier'; // PM-2 (D-183 e): quyền Bảng giá NCC = tab của trang Nhà cung cấp (khớp MenuTabs)
   const idOfLink = l => String(l || '').replace(/^#\//, '').split('?')[0];
   const PERM_ALIAS = { 'crm-customer-360': 'crm-customer', 'scm-supplier-360': 'scm-supplier', 'adm-employee-360': 'adm-employee',
     // MENU-4.3 (D-75 e): bảng con không còn mục menu → quyền của màn cha (khớp máy chủ ScreenMap.ParentByClass).

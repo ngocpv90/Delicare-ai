@@ -44,10 +44,10 @@ namespace AppDelicare.Services.Jobs
             int sent = await BusinessNotifier.ToMenusAsync(notifications, db, NotificationCatalog.PurchaseSendFailed, Menus, new
             {
                 title = remindDay ? $"📋 Xin NCC báo giá {label}" : $"⏰ Hôm nay hết tháng – bảng giá {label} chưa chốt",
-                detail = remindDay ? "Gửi mẫu báo giá Excel cho từng NCC (Bảng giá NCC › Mẫu báo giá), nhập lại khi NCC gửi, so tháng trước rồi Chốt bảng giá tháng – đơn mua tuần dùng giá đã chốt."
-                    : "Mở Bảng giá NCC › Báo giá tháng: so tháng trước, xử lý mặt hàng thiếu giá rồi Chốt bảng giá tháng.",
+                detail = remindDay ? "Gửi mẫu báo giá Excel cho từng NCC (trang Nhà cung cấp › tab Bảng giá › Mẫu báo giá), nhập lại khi NCC gửi (Nhập báo giá Excel), so tháng trước rồi Chốt bảng giá tháng – đơn mua tuần dùng giá đã chốt."
+                    : "Mở Nhà cung cấp › Báo giá tháng: so tháng trước, xử lý mặt hàng thiếu giá rồi Chốt bảng giá tháng.",
                 lines = new List<string>(),
-                link = "#/scm-supplier-material?tab=month",
+                link = "#/scm-supplier?tab=month", // PM-2 (D-183 g): mở hộp Báo giá tháng trên danh sách Nhà cung cấp; người nhận vẫn theo quyền #/scm-supplier-material (tab ẩn, giữ quyền)
             }, $"SUPPLIER_QUOTE_MONTH:{SupplierPriceMonth.Key(next)}:{today:yyyyMMdd}", requireAdd: true);
             return new JobOutcome(JobRunStatus.Succeeded, sent, next, $"Nhắc báo giá {label} – {sent} tin");
         }

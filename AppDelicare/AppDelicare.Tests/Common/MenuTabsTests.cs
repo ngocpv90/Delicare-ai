@@ -17,6 +17,16 @@ namespace AppDelicare.Tests.Common
         public MenuTabsTests(InMemoryApiFactory factory) => _factory = factory;
 
         [Fact]
+        public void Supplier_price_menu_is_a_tab_of_supplier_screen()
+        {
+            // PM-2 (D-183 e): Bảng giá NCC không còn là màn – mục quyền giữ (IsActive = 1), là tab của Nhà cung cấp.
+            AppDelicare.Model.Helper.MenuTabs.IsTab("#/scm-supplier-material").Should().BeTrue();
+            AppDelicare.Model.Helper.MenuTabs.IsTab("#/scm-supplier-material?tab=month").Should().BeTrue();
+            AppDelicare.Model.Helper.MenuTabs.ParentOf["#/scm-supplier-material"].Parent.Should().Be("#/scm-supplier");
+            AppDelicare.Model.Helper.MenuTabs.IsTab("#/scm-supplier").Should().BeFalse();
+        }
+
+        [Fact]
         public async Task Agent_tabs_keep_their_permission_rows_but_are_not_counted_as_screens_and_search_shows_parent()
         {
             Guid group = Guid.NewGuid(), root = Guid.NewGuid();

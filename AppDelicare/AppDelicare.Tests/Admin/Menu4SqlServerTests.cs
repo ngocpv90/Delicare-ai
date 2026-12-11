@@ -52,6 +52,19 @@ namespace AppDelicare.Tests.Admin
             await Check<MaterialIssueSearchRequest>(db.MaterialIssueLine.Where(l => !l.IsDeleted && db.MaterialIssue.Any(p => p.Id == l.MaterialIssueId && !p.IsDeleted)).Select(l => ValueTuple.Create(l.MaterialIssueId, l.IngredientId, l.Quantity)),
                 async id => { var r = await sp.GetRequiredService<IMaterialIssueService>().GetAll(new MaterialIssueSearchRequest { IngredientId = id, PageSize = 500 }); return (r.ListData!.Select(x => x.Id).ToList(), r.ListData!.Select(x => x.IngredientQuantity).ToList(), r.TotalRecords); });
 
+            // PM-2 (D-183 b): tab "Đơn mua & nhận hàng" của trang Nguyên liệu – đơn mua lọc theo nguyên liệu kèm số đã nhận (đã ghi sổ + chờ ghi sổ).
+            var poIng = await db.PurchaseOrderLine.Where(l => !l.IsDeleted).GroupBy(l => l.IngredientId).OrderByDescending(g => g.Count()).Select(g => (Guid?)g.Key).FirstOrDefaultAsync();
+            if (poIng != null)
+            {
+                var r = await sp.GetRequiredService<IPurchaseOrderService>().GetAll(new PurchaseOrderSearchRequest { IngredientId = poIng, PageSize = 50 });
+                foreach (var po in r.ListData!)
+                {
+                    var totals = await AppDelicare.Services.Implement.PurchasingRules.ReceiptTotalsAsync(db, po.Id);
+                    po.IngredientReceivedQuantity.Should().Be(totals.TryGetValue(poIng.Value, out var t) ? t.Received + t.Pending : 0m);
+                }
+                (await sp.GetRequiredService<IPurchaseOrderService>().GetAll(new PurchaseOrderSearchRequest { PageSize = 5 })).ListData!.Should().OnlyContain(x => x.IngredientReceivedQuantity == null, "không lọc nguyên liệu thì không tính");
+            }
+
             Skip.If(checkedLists == 0, "DB dev chưa có chứng từ mua / kho nào");
         }
     }
