@@ -151,6 +151,26 @@ namespace AppDelicare.Tests.Purchasing
         }
 
         [Fact]
+        public async Task Warehouse_can_post_again_after_undoing_a_post_with_check_weight()
+        {
+            // KHO-3.5: Kho cân kiểm + nhập kho → Hoàn tác → Kho nhập kho lại được (số cân kiểm không biến Kho thành "người cân"); người cân vẫn bị chặn.
+            var x = await ArrangeAsync();
+            using var f = x.F;
+            using var admin = f.CreateAuthorizedClient();
+            await ReceiveAsync(x, admin, 100m);
+            var orderId = await f.QueryAsync(db => db.PrepOrder.Select(p => p.Id).SingleAsync());
+            using var kitchen = f.CreateAuthorizedClient(await UserAsync(f, "k35.prep", "scm-prep"));
+            using var weigherWh = f.CreateAuthorizedClient(await UserAsync(f, "k35.whw", "scm-today", "scm-prep"));
+            using var wh = f.CreateAuthorizedClient(await UserAsync(f, "k35.wh", "scm-today"));
+
+            (await PostJson(weigherWh, "/api/PrepOrder/SetOutput", new { id = orderId, outputQuantity = 80m })).Ok();
+            (await PostJson(wh, "/api/PrepOrder/Post", new { id = orderId, checkOutputQuantity = 79m })).Ok();
+            (await wh.PostFormAsync("/api/PrepOrder/UndoPost", ("id", orderId))).Ok();
+            (await PostJson(weigherWh, "/api/PrepOrder/Post", new { id = orderId })).Fail("không được tự nhập kho");
+            (await PostJson(wh, "/api/PrepOrder/Post", new { id = orderId, checkOutputQuantity = 79m })).Ok();
+        }
+
+        [Fact]
         public async Task Waste_far_from_average_needs_check_weight_and_defect_split_opens_supplier_issue()
         {
             var x = await ArrangeAsync();

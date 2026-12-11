@@ -61,3 +61,25 @@ Lần quét đầu phát hiện vai không có quyền QA (ops-wh, fin-acc) mở
 
 ### 3. Còn lại
 - Form nhận / hộp "Không đạt…" kiểm bằng quét giao diện + API, chưa bấm tay đủ trên trình duyệt ở chế độ FULL.
+
+### 4. KHO-3.5 – đóng vai trọn luồng FULL (11/12/2026 tối, UAT `-PrepMode FULL -KitchenStore`)
+
+| # | Ai | Bước | Kết quả |
+|---|---|---|---|
+| 1 | `uat.ops-scm` | Lập phiếu mua Thịt đùi gà 10 kg giao ngày mai | PM-261211-0019 chờ duyệt |
+| 2 | `uat.coo` | Duyệt phiếu mua | PO-261210-0017 Đã duyệt |
+| 3 | `uat.ops-wh` | Nhận hàng 10 kg, −18 °C, Lưu | PN-261211-0023 chờ QA (không tự kết luận) |
+| 4 | `uat.qa` | Đạt | Tự giao sơ chế SC-261211-0002 |
+| 5 | `uat.ops-wh` | Ghi số cân sơ chế | 403 (không phải việc của Kho) |
+| 6 | `uat.ops-kit` | Cân 9 kg | "hao hụt 10 %" → Chờ nhập kho |
+| 7 | `uat.ops-kit` | Tự nhập kho | Chặn "do Kho làm ở Kho hôm nay" |
+| 8 | `uat.ops-wh` | Nhập kho | Hỏi cân kiểm (10 % lệch TB 17 %) |
+| 9 | `uat.ops-wh` | Nhập số cân kiểm 8,4 → Nhập kho | LO-261211-SC-02, hao hụt 16 % |
+| 10 | `uat.ops-wh` | Hoàn tác (≤ 10 giây) | Về Chờ nhập kho |
+| 11 | `uat.ops-wh` | Nhập kho lại | **Lỗi** "Người cân sau không được tự nhập kho" → đã sửa (`WeigherAsync`) → kiểm lại: Đã nhập kho LO-261211-SC-03 |
+| 12 | `uat.ops-wh` | Hoàn tác sau 30 giây | Chặn (hết thời gian) |
+| 13 | `uat.coo` | Tình trạng kho | 200 (hạn dùng, hàng kẹt, dưới mức, hao hụt) |
+| 14 | `uat.fin-acc` | Tra phiếu nhận PN-261211-0023 | Đã nhập kho |
+
+Thao tác NV kho cho 1 lô: Nhận hàng → Lưu → Nhập kho = **3 bấm** (+ 1 ô số khi phải cân kiểm). Phụ: nguyên liệu bật "Cần sơ chế" nhưng chưa có mã sơ chế (Hành lá) → form không còn đòi cân / ô Giao sơ chế (sửa cùng đợt). `responsive-audit` 6 màn Kho × 6 vai × 7 cỡ ở FULL: 245 lượt, 3 lượt = thông báo khách lẻ toàn cục (có từ trước). UAT trả về MEASURE; full-flow 226 / 226.
+

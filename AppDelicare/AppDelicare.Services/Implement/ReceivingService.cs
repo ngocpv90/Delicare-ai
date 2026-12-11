@@ -186,6 +186,8 @@ namespace AppDelicare.Services.Implement
                 var order = pos.Select((p, i) => (p.Id, i)).ToDictionary(x => x.Id, x => x.i);
                 var ingIds = open.Select(l => l.IngredientId).Distinct().ToList();
                 var ings = await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
+                // KHO-3.5: FULL – "cần sơ chế" cùng quy tắc với Kho hôm nay / tồn kho (có mã sơ chế tương ứng); MEASURE giữ cờ RequiresPrep.
+                var intakeIds = _rules.Prep.IsFull ? await InventoryLotRules.IntakeIngredientIdsAsync(db, ingIds) : null;
                 var unitIds = open.Select(l => l.UnitId).Distinct().ToList();
                 var units = await db.UnitMeasure.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name ?? u.Code);
                 var codes = (await db.SupplierMaterial.AsNoTracking().Where(m => !m.IsDeleted && m.SupplierId == supplierId && ingIds.Contains(m.IngredientId) && m.SupplierMaterialCode != null)
@@ -215,7 +217,7 @@ namespace AppDelicare.Services.Implement
                         LotControl = ing?.LotControl == true, ExpiryControl = ing?.ExpiryControl == true || ing?.IsExpiryManaged == true, QcRequired = ing?.QcRequired != false,
                         ShelfLifeDays = ing?.ShelfLifeDays, TempAcceptMax = rule?.AcceptMax, TempConditionalMax = rule?.ConditionalMax,
                         Ordered = g.Sum(l => l.Ordered), Remaining = g.Sum(l => l.Remaining), DueRemaining = g.Where(l => duePo.Contains(l.PurchaseOrderId)).Sum(l => l.Remaining),
-                        DefaultWarehouseId = WarehouseFor(whByStorage, ing?.StorageType), RequiresPrep = _rules.Prep.Enabled && ing?.RequiresPrep == true && ing.ProcessState == "RAW",
+                        DefaultWarehouseId = WarehouseFor(whByStorage, ing?.StorageType), RequiresPrep = _rules.Prep.Enabled && ing?.RequiresPrep == true && ing.ProcessState == "RAW" && (intakeIds == null || intakeIds.Contains(g.Key.IngredientId)),
                         ListPart = [.. g.OrderBy(l => order[l.PurchaseOrderId]).Select(l => new ReceivingPartModel
                         {
                             PurchaseOrderId = l.PurchaseOrderId, PurchaseOrderNumber = poNo2[l.PurchaseOrderId], PurchaseOrderLineId = l.LineId, Ordered = l.Ordered, Remaining = l.Remaining,

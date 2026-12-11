@@ -19,7 +19,7 @@ namespace AppDelicare.Tests.Purchasing
 
         private sealed record Ctx(InMemoryApiFactory F, Guid Wh, Guid Kitchen, Guid Chicken, Guid Rice, Guid ChickenLine, Guid RiceLine, Guid Po);
 
-        private static async Task<Ctx> ArrangeAsync(string prepMode = "FULL", bool riceQc = false, bool adminSelfApprove = true)
+        private static async Task<Ctx> ArrangeAsync(string prepMode = "FULL", bool riceQc = false, bool adminSelfApprove = true, bool withPrepped = true)
         {
             var f = new InMemoryApiFactory();
             f.Clock.FixedNow = Today.AddHours(7);
@@ -36,6 +36,11 @@ namespace AppDelicare.Tests.Purchasing
                 db.UnitMeasure.Add(new UnitMeasure { Id = kg, Code = "KG-K36", Name = "kg" });
                 db.Supplier.Add(new Supplier { Id = sup, Code = "SK36", Name = "NCC K36", Status = "Active" });
                 db.Ingredient.Add(new Ingredient { Id = chicken, Code = "GAK36", Name = "Gà K36", BaseUnitId = kg, StorageType = "DRY", QcRequired = false, Status = "Active", ProcessState = "RAW", RequiresPrep = true });
+                if (withPrepped)
+                {
+                    // FULL: "cần sơ chế" = có mã sơ chế tương ứng (InventoryLotRules.IntakeIngredientIdsAsync).
+                    db.Ingredient.Add(new Ingredient { Id = Guid.NewGuid(), Code = "GAK36-SC", Name = "Gà K36 (sơ chế)", BaseUnitId = kg, ProcessState = "PREPPED", SourceIngredientId = chicken, Status = "Active" });
+                }
                 db.Ingredient.Add(new Ingredient { Id = rice, Code = "GAOK36", Name = "Gạo K36", BaseUnitId = kg, StorageType = "DRY", QcRequired = riceQc, Status = "Active", ProcessState = "RAW" });
                 db.PurchaseOrder.Add(new PurchaseOrder { Id = po, PurchaseOrderNumber = "PO-K36", PONo = "PO-K36", SupplierId = sup, OrderDate = Today.AddDays(-2), ExpectedDeliveryDate = Today.AddHours(6), Status = "Approved" });
                 db.PurchaseOrderLine.Add(new PurchaseOrderLine { Id = l1, PurchaseOrderId = po, IngredientId = chicken, Quantity = 100m, UnitId = kg, UomId = kg, UnitPrice = 70_000m, LineAmount = 7_000_000m, Amount = 7_000_000m });
@@ -78,6 +83,25 @@ namespace AppDelicare.Tests.Purchasing
                 },
             })).Ok();
             (await ReceiptCountAsync(f)).Should().Be(1);
+        }
+
+        [Fact]
+        public async Task Full_mode_flag_without_prepped_item_is_not_treated_as_prep()
+        {
+            // KHO-3.5: cờ "Cần sơ chế" bật nhưng chưa có mã sơ chế → luồng FULL coi là hàng vào tồn thẳng; form nhận + chặn "chưa cân" theo cùng quy tắc.
+            var x = await ArrangeAsync(withPrepped: false);
+            using var f = x.F;
+            using var c = f.CreateAuthorizedClient();
+            var bundle = (await c.GetResultAsync("/api/PurchaseOrder/GetReceivingBundle?keyword=PO-K36")).Ok();
+            bundle.GetProperty("listLine").EnumerateArray().Single(l => l.GetProperty("ingredientId").GetGuid() == x.Chicken).GetProperty("requiresPrep").GetBoolean().Should().BeFalse();
+            (await PostJson(c, "/api/GoodsReceipt/CreateMany", new
+            {
+                warehouseId = x.Wh, listLine = new object[]
+                {
+                    new { ingredientId = x.Chicken, listPurchaseOrderLineId = new[] { x.ChickenLine }, receivedQuantity = 0m, supplierDeclaredQuantity = 100m },
+                    new { ingredientId = x.Rice, listPurchaseOrderLineId = new[] { x.RiceLine }, receivedQuantity = 50m, supplierDeclaredQuantity = 50m },
+                },
+            })).Ok();
         }
 
         [Fact]

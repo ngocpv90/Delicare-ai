@@ -282,15 +282,22 @@ namespace AppDelicare.Services.Implement
         /// KHO-3.6 (D-184 c): chế độ sơ chế đầy đủ – dòng hàng cần sơ chế có "số trên phiếu giao NCC" mà số nhận = 0 (chưa cân) → tên mặt hàng (từ chối lưu).
         /// Hàng cần sơ chế phải cân số thực nhận; số trên phiếu giao NCC chỉ để đối chiếu.
         /// </summary>
-        private string? UnweighedPrepName(IEnumerable<(Guid IngredientId, decimal Received, decimal? Declared)> lines, IReadOnlyDictionary<Guid, Ingredient> ingredients)
+        private async Task<string?> UnweighedPrepNameAsync(AppDelicare.Data.Connection.DatabaseContext db, IEnumerable<(Guid IngredientId, decimal Received, decimal? Declared)> lines, IReadOnlyDictionary<Guid, Ingredient> ingredients)
         {
             if (!_rules.Prep.IsFull)
             {
                 return null;
             }
-            var hit = lines.FirstOrDefault(l => l.Received <= 0 && l.Declared > 0 && ingredients.GetValueOrDefault(l.IngredientId) is { } i
-                && i.RequiresPrep && i.ProcessState == IngredientService.ProcessStates.Raw);
-            return hit.IngredientId == Guid.Empty ? null : ingredients[hit.IngredientId].Name;
+            var hits = lines.Where(l => l.Received <= 0 && l.Declared > 0 && ingredients.GetValueOrDefault(l.IngredientId) is { } i
+                && i.RequiresPrep && i.ProcessState == IngredientService.ProcessStates.Raw).Select(l => l.IngredientId).Distinct().ToList();
+            if (hits.Count == 0)
+            {
+                return null;
+            }
+            // KHO-3.5: cùng quy tắc "cần sơ chế" với luồng FULL (có mã sơ chế tương ứng – InventoryLotRules.IntakeIngredientIdsAsync); cờ bật mà chưa có mã sơ chế = hàng vào tồn thẳng.
+            var intake = await InventoryLotRules.IntakeIngredientIdsAsync(db, hits);
+            var hit = hits.FirstOrDefault(intake.Contains);
+            return hit == Guid.Empty ? null : ingredients[hit].Name;
         }
 
         private async Task<(Guid ReceiptId, bool AllAuto, string? Error)> CreateCoreAsync(GoodsReceiptCreateRequest request, List<string> warnings, bool validateOnly = false, bool counter = false)
@@ -317,7 +324,7 @@ namespace AppDelicare.Services.Implement
                 var ingredientIds = poLines.Values.Select(l => l.IngredientId).Distinct().ToList();
                 var ingredients = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
                 DateTime receiptDate = request.ReceiptDate ?? _clock.Now;
-                if (error == null && UnweighedPrepName((request.ListLine ?? []).Select(l => (poLines.TryGetValue(l.PurchaseOrderLineId, out var pl) ? pl.IngredientId : Guid.Empty, l.ReceivedQuantity, l.SupplierDeclaredQuantity)), ingredients) is { } unweighed)
+                if (error == null && await UnweighedPrepNameAsync(db, (request.ListLine ?? []).Select(l => (poLines.TryGetValue(l.PurchaseOrderLineId, out var pl) ? pl.IngredientId : Guid.Empty, l.ReceivedQuantity, l.SupplierDeclaredQuantity)), ingredients) is { } unweighed)
                 {
                     error = string.Format(ConstantHelper.Message.ReceivingPrepNotWeighed, unweighed);
                 }
