@@ -1,4 +1,4 @@
-// Sinh bởi tools/AppDelicare.CodeGen (T05), nay là file của dev (T15: nhận hàng theo PO, ghi sổ sau QC) – CodeGen không ghi đè.
+﻿// Sinh bởi tools/AppDelicare.CodeGen (T05), nay là file của dev (T15: nhận hàng theo PO, ghi sổ sau QC) – CodeGen không ghi đè.
 using AutoMapper;
 using Dapper;
 using AppDelicare.Data.Interface;
@@ -52,6 +52,8 @@ namespace AppDelicare.Services.Implement
                 dynamicParameters.Add("@Status", request.Status);
                 dynamicParameters.Add("@FromReceiptDate", request.FromReceiptDate?.Date);
                 dynamicParameters.Add("@ToReceiptDate", request.ToReceiptDate?.Date);
+                dynamicParameters.Add("@Stage", string.IsNullOrWhiteSpace(request.Stage) ? null : request.Stage.Trim().ToUpperInvariant());
+                dynamicParameters.Add("@PrepFull", _rules.Prep.IsFull);
                 // MENU-4.7: lọc theo nguyên liệu (dòng chứng từ) – lấy hết kết quả thủ tục rồi lọc / phân trang ở IngredientDocumentFilter.
                 var byIngredient = request.IngredientId is { } ingredientId && ingredientId != Guid.Empty
                     ? await IngredientDocumentFilter.SummarizeAsync(_unitOfWork.DbContext, await _unitOfWork.DbContext.GoodsReceiptLine.AsNoTracking()
@@ -272,6 +274,25 @@ namespace AppDelicare.Services.Implement
         /// Mọi dòng đã có kết quả tự động (tự đạt / tự Không đạt) → phiếu tự kết luận (Đạt / Đạt một phần / Không đạt); Không đạt cả phiếu → lập sự cố NCC ngay.
         /// GoodsReceipt/Create (API cũ T15) giữ hành vi cũ (vùng loại chỉ cảnh báo, QA kết luận).
         /// </param>
+        /// <summary>KHO-3.6 (D-184 d): kho bảo quản (<c>WarehouseType = KITCHEN</c>) – không nhận hàng NCC thẳng vào.</summary>
+        private static Task<bool> IsKitchenStoreAsync(AppDelicare.Data.Connection.DatabaseContext db, Guid warehouseId)
+            => db.Warehouse.AsNoTracking().AnyAsync(w => w.Id == warehouseId && w.WarehouseType == WarehouseTodayService.KitchenStoreType);
+
+        /// <summary>
+        /// KHO-3.6 (D-184 c): chế độ sơ chế đầy đủ – dòng hàng cần sơ chế có "số trên phiếu giao NCC" mà số nhận = 0 (chưa cân) → tên mặt hàng (từ chối lưu).
+        /// Hàng cần sơ chế phải cân số thực nhận; số trên phiếu giao NCC chỉ để đối chiếu.
+        /// </summary>
+        private string? UnweighedPrepName(IEnumerable<(Guid IngredientId, decimal Received, decimal? Declared)> lines, IReadOnlyDictionary<Guid, Ingredient> ingredients)
+        {
+            if (!_rules.Prep.IsFull)
+            {
+                return null;
+            }
+            var hit = lines.FirstOrDefault(l => l.Received <= 0 && l.Declared > 0 && ingredients.GetValueOrDefault(l.IngredientId) is { } i
+                && i.RequiresPrep && i.ProcessState == IngredientService.ProcessStates.Raw);
+            return hit.IngredientId == Guid.Empty ? null : ingredients[hit.IngredientId].Name;
+        }
+
         private async Task<(Guid ReceiptId, bool AllAuto, string? Error)> CreateCoreAsync(GoodsReceiptCreateRequest request, List<string> warnings, bool validateOnly = false, bool counter = false)
         {
             {
@@ -284,7 +305,9 @@ namespace AppDelicare.Services.Implement
                     : !PurchaseOrderStatus.Receivable.Contains(po.Status)
                         ? string.Format(ConstantHelper.Message.GoodsReceiptPoNotReceivable, po.PurchaseOrderNumber ?? po.PONo, PurchaseOrderStatus.Label(po.Status))
                     : inputs.Count == 0 || inputs.Any(l => l.ReceivedQuantity < 0) ? ConstantHelper.Message.GoodsReceiptNeedsLine
-                    : await InventoryLotRules.CheckPlaceAsync(db, request.WarehouseId, null);
+                    : await InventoryLotRules.CheckPlaceAsync(db, request.WarehouseId, null)
+                    // KHO-3.6 (D-184 d): hàng NCC chỉ nhận vào kho nhận hàng – không nhận thẳng vào kho bảo quản (áp cả bot).
+                    ?? (await IsKitchenStoreAsync(db, request.WarehouseId) ? ConstantHelper.Message.ReceivingKitchenStoreBlocked : null);
                 var duplicate = inputs.GroupBy(l => l.PurchaseOrderLineId).FirstOrDefault(g => g.Count() > 1);
                 if (error == null && duplicate != null)
                 {
@@ -294,6 +317,10 @@ namespace AppDelicare.Services.Implement
                 var ingredientIds = poLines.Values.Select(l => l.IngredientId).Distinct().ToList();
                 var ingredients = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
                 DateTime receiptDate = request.ReceiptDate ?? _clock.Now;
+                if (error == null && UnweighedPrepName((request.ListLine ?? []).Select(l => (poLines.TryGetValue(l.PurchaseOrderLineId, out var pl) ? pl.IngredientId : Guid.Empty, l.ReceivedQuantity, l.SupplierDeclaredQuantity)), ingredients) is { } unweighed)
+                {
+                    error = string.Format(ConstantHelper.Message.ReceivingPrepNotWeighed, unweighed);
+                }
                 if (error == null)
                 {
                     var totals = await PurchasingRules.ReceiptTotalsAsync(db, po!.Id);

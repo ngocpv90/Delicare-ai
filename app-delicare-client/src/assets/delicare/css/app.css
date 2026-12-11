@@ -973,6 +973,9 @@ tr.bb-late td{background:#FFF5F4}
 .rcv-table tr.rcv-need td{background:#fff8e1}
 .rcv-table tr.rcv-bad td{background:#ffebee}
 .rcv-table td .input,.rcv-table td .select{min-width:0}
+.rcv-mwrap{position:relative;display:inline-flex}.rcv-pop{display:none;position:absolute;right:0;top:calc(100% + 4px);z-index:30;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);min-width:260px;padding:4px}
+.rcv-pop.on{display:block}.rcv-pop button{display:flex;gap:8px;align-items:center;width:100%;min-height:40px;padding:8px 12px;border:0;background:none;text-align:left;font-size:14px;border-radius:8px;cursor:pointer}.rcv-pop button:hover{background:var(--green-soft,#EFF5E5)}
+.rcv-table tr.rcv-more td{background:#FAFBF8;border-top:0}.rcv-more-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 16px}.rcv-more-grid label{display:flex;flex-direction:column;gap:4px}
 @media(max-width:767.98px){
   .rcv-bar .rcv-all{margin-left:0;width:100%;height:48px;font-size:16px}
   .rcv-bar label{min-width:0;flex:1 1 45%}

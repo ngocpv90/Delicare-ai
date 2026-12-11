@@ -213,6 +213,20 @@
       if (p && p.key) return detail(el, f, m, p.key, rerender);
       const body = el.querySelector('#ktBody'); if (!body) return;
       const ab = el.querySelector('#ktAuto'); if (ab) ab.onchange = () => { APP.autoLabelSet(ab.checked); UI.toast(ab.checked ? 'Bật tự in tem khi lưu / nhập kho' : 'Tắt tự in tem – in sau: chọn dòng → In tem', 'ok'); };
+      // KHO-3.6 (D-184 b): nhận hàng chỉ mở ở đây – tìm theo số đơn mua / số hóa đơn NCC / tên NCC (cả đơn đã quá ngày) → form nhận gộp các đơn còn mở của NCC đó.
+      const hd = el.querySelector('.heading-actions');
+      if (hd && m.canReceive && APP.rcvOpen && !el.querySelector('#ktFind')) {
+        hd.insertAdjacentHTML('afterbegin', `<button class="btn" id="ktFind">${I('search')} Nhận theo số đơn / hóa đơn…</button>`);
+        el.querySelector('#ktFind').onclick = () => UI.modal({
+          title: 'Nhận hàng theo số đơn mua / hóa đơn NCC', size: 'sm',
+          body: '<input class="input" id="ktQ" placeholder="Số đơn mua, số hóa đơn NCC hoặc tên NCC" autocomplete="off"><div class="small muted mt">Hệ thống gom mọi đơn còn mở của cùng nhà cung cấp, kể cả đơn đã quá ngày hẹn.</div>',
+          foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="ktGo">Mở form nhận</button>',
+          onMount: (mm, cl) => {
+            const q = mm.querySelector('#ktQ'), go = () => { const v = q.value.trim(); if (!v) return UI.toast('Gõ số đơn mua, số hóa đơn NCC hoặc tên NCC', 'warn'); cl(); APP.rcvOpen({ keyword: v, date: st.day || today() }); };
+            setTimeout(() => q.focus(), 0); q.onkeydown = e => { if (e.key === 'Enter') go(); }; mm.querySelector('#ktGo').onclick = go;
+          },
+        });
+      }
       const day = st.day || today(), sups = m.listSupplier || [];
       const supOf = id => sups.find(s => s.supplierId === id) || {};
       [...st.sel].forEach(k => { if (!rows.some(r => r.key === k)) st.sel.delete(k); });
@@ -240,7 +254,7 @@
           bar: ids => { const sel = rows.filter(r => ids.includes(r.key)), g = sel.filter(r => r.stage === 'WAIT_GIVE').length, po = sel.filter(r => r.stage === 'WAIT_POST').length, lb = sel.filter(r => r.labelLotId).length;
             return (g && m.canGive ? `<button class="btn sm" data-bk="give">Giao sơ chế ${U.num(g)}</button>` : '') + (po && m.canPost ? `<button class="btn sm primary" data-bk="post">Nhập kho ${U.num(po)}</button>` : '') + (lb && canPrint() ? `<button class="btn sm" data-bk="label">In tem ${U.num(lb)}</button>` : ''); },
           wire: (bar, ids, clear) => bar.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => { const sel = rows.filter(r => ids.includes(r.key)); clear(); if (b.dataset.bk === 'give') give(sel, m, rerender); else if (b.dataset.bk === 'post') postAll(sel, m, rerender); else printRows(sel, rerender); }) },
-        list2: { item: 'mặt hàng', unit: 'mặt hàng', placeholder: 'Tìm mặt hàng, NCC, số đơn…', tabsEl: el.querySelector('[data-dltabs]'), pre,
+        list2: { item: 'mặt hàng', unit: 'mặt hàng', placeholder: 'Tìm mặt hàng, NCC, số đơn mua, số phiếu…', tabsEl: el.querySelector('[data-dltabs]'), pre,
           searchText: r => [r.supplierName, r.purchaseOrderNumber, r.goodsReceiptNumber, r.prepOrderNumber].filter(Boolean).join(' '),
           res: (shown, all) => `<span class="kt-res">${U.num(all.filter(r => r.stage === 'POSTED').length)}/${U.num(all.length)} mặt hàng đã nhập kho</span>`,
           tabs: STAGES.map(([k, l, w]) => ({ k, label: l, warn: w, pred: r => r.stage === k })).concat([{ k: 'all', label: 'Tất cả', pred: () => true }]),

@@ -76,11 +76,12 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 ## 4. Thao tác từng bước
 
 ### 4.1 Kiểm tra hàng nhập – hàng chờ ở **Phê duyệt › Kiểm tra hàng nhập** + **Sổ kiểm tra hàng nhập** (`qc-inspection`, UI-6.29)
-**Kết luận (QA):**
-1. Mở **Phê duyệt › Kiểm tra hàng nhập** (`#/wf-inbox?type=qc-inspection`; sổ hiện khung vàng *N phiếu nhận hàng chờ kết luận → Mở hàng chờ*). Mỗi phiếu: số phiếu nhập, NCC, giờ nhận, nguyên liệu + vùng nhiệt độ.
-2. **Kiểm tra & kết luận** → **cùng form Nhận hàng** đã điền sẵn số nhận, lô, hạn dùng, nhiệt độ do kho nhập. Chỉ sửa dòng có vấn đề: Nhiệt độ, Cảm quan, Bao bì, **Kết quả** (Đạt / Đạt một phần / Không đạt – điền sẵn theo gợi ý), Số đạt, Nhận xét (bắt buộc khi không Đạt).
-3. **Kết luận & nhập kho** → hệ thống ghi sổ phần đạt, lập lô; dòng không đạt → tự lập **Sự cố NCC**. **Người kiểm** = nhân viên gắn với tài khoản đang kết luận (tự ghi, FIX-E2E-1.3); thông báo "đã lập sự cố" chỉ hiện khi hệ thống thật sự lập.
-- QA đứng ở cửa kho: mở **Nhận hàng** → form có nút **Kết luận & nhập kho** (tạo phiếu + kết luận một lần).
+**Kết luận (QA)** – KHO-3.6 (D-184):
+1. Mở **Phê duyệt › Kiểm tra hàng nhập** (`#/wf-inbox?type=qc-inspection`; sổ hiện khung vàng *N phiếu nhận hàng chờ kết luận → Mở hàng chờ*). Tab **Chờ kết luận** / **Đã kết luận (7 ngày)**, lọc NCC. Mỗi dòng = một phiếu nhận: số phiếu, NCC, giờ nhận, mặt hàng + nhiệt độ.
+2. **Đạt** (một bấm) → mọi dòng của phiếu Đạt, hệ thống ghi sổ, lập lô; hàng cần sơ chế mà Kho để tích *Giao sơ chế* → tự sang Tổ sơ chế. Có **Hoàn tác** ngay sau khi bấm. Phiếu có dòng *Có điều kiện* / vượt ngưỡng / cần xác nhận không rã đông → **Đạt** mở form đầy đủ để xác nhận từng dòng.
+3. **Không đạt…** → hộp chọn kết quả từng dòng (Không đạt / Đạt một phần + số đạt), **lý do** + ghi chú → hệ thống ghi sổ phần đạt, dòng không đạt tự lập **Sự cố NCC**.
+4. Form kết luận đầy đủ: trang chi tiết phiếu nhận → **Kiểm tra & kết luận**.
+- **Người kiểm** = nhân viên gắn với tài khoản đang kết luận (tự ghi). ⛔ **Người đã nhận hàng (lập phiếu) không được kết luận QA phiếu đó** – kể cả khi có quyền QA; QA đứng ở cửa kho không tự nhận hàng rồi tự kết luận.
 
 **Sổ kiểm tra hàng nhập (chỉ xem):** mỗi dòng = một nguyên liệu trong phiếu nhận, **gom theo ngày** (mở / gập; "N phiếu · M dòng · K không đạt"; nút **In ngày**). Cột Giờ · Nguyên liệu (bảo quản) · NCC (+ số phiếu) · Lô kho · Hạn dùng · Nhận / đạt · Nhiệt độ (màu theo vùng + ngưỡng) · Cảm quan / bao bì · Kết quả · Người kiểm (hoặc **Tự đạt**) · In.
 - Lọc: ô tìm (nguyên liệu, NCC, số lô, số phiếu); kỳ **Hôm nay · 7 ngày · Tháng này · Chọn khoảng**; Kết quả (gồm *Nhận có điều kiện*, *Chờ kết luận*); Bảo quản; NCC; **Chỉ nhiệt độ ngoài ngưỡng**. 4 thẻ: Lượt kiểm · Tỷ lệ đạt · Có điều kiện / Không đạt · Nhiệt độ ngoài ngưỡng.

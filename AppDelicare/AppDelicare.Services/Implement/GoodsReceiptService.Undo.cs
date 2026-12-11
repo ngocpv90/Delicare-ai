@@ -51,6 +51,19 @@ namespace AppDelicare.Services.Implement
                     _unitOfWork.RollbackTransaction();
                     return Result<int>.Fail(error);
                 }
+                // KHO-3.6 (D-184 g): sự cố NCC do chính lần lưu này tự lập (giao thiếu, chất lượng / nhiệt độ – còn Mới, chưa ai xử lý) → hủy (xóa mềm) cùng phiếu.
+                var receiptIds = receipts.Select(r => r.Id).ToList();
+                var receiptPoIds = receipts.Where(r => r.PurchaseOrderId != null).Select(r => r.PurchaseOrderId!.Value).Distinct().ToList();
+                DateTime since = receipts.Min(r => r.CreatedDate).AddSeconds(-5);
+                var autoIssues = await db.SupplierIssue.Where(s => !s.IsDeleted && s.IssueStatus == ReceivingCode.IssueOpen && s.CreatedBy == me && s.CreatedDate >= since
+                        && s.IssueType != SupplierReturnService.IssueType
+                        && ((s.GoodsReceiptId != null && receiptIds.Contains(s.GoodsReceiptId.Value)) || (s.GoodsReceiptId == null && s.PurchaseOrderId != null && receiptPoIds.Contains(s.PurchaseOrderId.Value))))
+                    .ToListAsync();
+                foreach (var s in autoIssues)
+                {
+                    s.IsDeleted = true;
+                    s.Resolution = PurchasingRules.AppendNote(s.Resolution, "Hủy do hoàn tác phiếu nhận");
+                }
                 await _unitOfWork.GoodsReceiptRepository.CommitAsync(ConstantHelper.TypeSave.Update);
                 foreach (var poId in receipts.Where(r => r.PurchaseOrderId != null).Select(r => r.PurchaseOrderId!.Value).Distinct())
                 {

@@ -101,7 +101,7 @@ Không làm: kết luận QA, đặt mua, duyệt hủy, quản lý kho bảo qu
 |---|---|---|
 | 00:15 | Hệ thống tự chuyển lô quá hạn → **Hết hạn** + ghi hủy tồn | tự động |
 | Sáng | Xem cận date / dưới tồn tối thiểu (chuông, bot) | Tồn kho (tab Theo nguyên liệu / Theo lô) |
-| Khi hàng về | **Nhận hàng & kiểm tra** trên một form (tự đạt → nhập kho ngay; cần QA → Gửi QA) | `scm-gr` |
+| Khi hàng về | **Kho hôm nay › Chờ nhận** → **Nhận hàng** (cân, nhiệt độ, lô) → **Lưu**; QA kết luận sau | `scm-today` |
 | Trước giờ nấu | **Xuất kho** phần nguyên liệu đã giữ chỗ cho lệnh SX | `scm-issue` |
 | Khi hàng về sau | **Giữ chỗ bổ sung** cho lệnh còn thiếu | Xuất kho › tab Giữ chỗ nguyên liệu |
 | Định kỳ | **Kiểm kê** | `scm-stockcount` |
@@ -109,19 +109,26 @@ Không làm: kết luận QA, đặt mua, duyệt hủy, quản lý kho bảo qu
 
 ## 4. Thao tác từng bước
 
-### 4.1 Nhận hàng & kiểm tra – `scm-gr` (UI-6.29)
-1. Đầu màn **Nhận hàng**: khối **Đơn mua hẹn giao hôm nay + quá hẹn chưa nhận đủ** (◀ ▶ hoặc chọn ngày; nhãn đỏ **Quá hẹn**). Đơn khác: gõ số đơn mua ở ô **Đơn mua khác** → **Nhận hàng**. Nút **Nhận hàng** ở màn Đơn mua mở **cùng form**. Màn không còn nút "Tạo mới" chung.
-2. Form **Nhận hàng & kiểm tra – PO…**: chọn **Kho nhận**; mỗi dòng còn chờ nhận: **Số nhận** (mặc định = còn lại; 0 = không nhận lần này), **Lô NCC**, **Hạn dùng** (trống = ngày nhận + hạn bảo quản), **Nhiệt độ °C** (không bắt buộc – có đo thì nhập; hàng Mát / Đông lạnh có số đo thì dưới ô hiện vùng *Đạt nhiệt độ / Nhận có điều kiện / Vượt ngưỡng – loại* và ngưỡng), **Cảm quan**, **Bao bì** (mặc định Đạt – chỉ đổi khi có vấn đề), **Kết quả** (tự điền theo gợi ý: vùng loại / quá hạn dùng / cảm quan, bao bì không đạt → Không đạt), **Số đạt** (khi Đạt một phần), **Nhận xét** (bắt buộc khi không Đạt). Hàng đông lạnh nhận có điều kiện → tick **Không có dấu hiệu rã đông**.
-3. Nút cuối form:
-   - Người có quyền Duyệt "Kiểm tra hàng nhập" (QA): **Kết luận & nhập kho** – tạo phiếu, kết luận và tự ghi sổ (lập lô, nhập phần đạt, cập nhật đơn mua) một lần.
-   - Nhân viên kho: **Gửi QA** – phiếu ở **Chờ QC**, vào **Phê duyệt › Kiểm tra hàng nhập** để QA xác nhận (QA mở cùng form đã điền sẵn, không nhập lại).
-   - **Mọi dòng tự đạt** (nguyên liệu không yêu cầu kiểm tra + nhiệt độ đạt / không kiểm): hệ thống **nhập kho ngay** – *Mọi dòng tự đạt – hệ thống đã nhập kho*.
-- Nhận vượt tối đa 10% số đặt mỗi dòng: *… nhận … vượt số còn được nhận …*. Dòng không đạt → hệ thống tự lập **Sự cố nhà cung cấp**.
+### 4.1 Nhận hàng – ở **Kho hôm nay** (KHO-3.6, D-184)
+1. **Kho hôm nay › tab Chờ nhận**: mỗi NCC hẹn giao hôm nay / quá hẹn → **Nhận hàng**. Đơn khác: nút đầu trang **Nhận theo số đơn / hóa đơn…** (gõ số đơn mua hoặc số hóa đơn NCC), hoặc gõ ở ô tìm của màn. Menu **Quản lý Kho › Nhận hàng** nay là danh sách phiếu nhận – chỉ tra cứu, không nhận hàng ở đó (KHO-4.3 chuyển thành tab Nhận hàng của Chứng từ kho).
+2. Form nhận (gộp mọi đơn còn mở của NCC, bỏ tick đơn không giao hôm nay). Cột: **Mặt hàng · Còn phải nhận · Cân nhận \* · Giao sơ chế · Nhiệt độ · Lô NCC / HSD**.
+   - **Cân nhận** để trống – cân rồi ghi số thật (không tự điền số đặt). Hàng cần sơ chế (thịt, rau…) **bắt buộc cân**; để trống → *Chưa cân … – nhập số cân thực tế*.
+   - **Nhận đủ hàng đóng gói**: điền số còn phải nhận cho các dòng **không cần sơ chế**; dòng cần sơ chế vẫn phải cân.
+   - **Giao sơ chế** (dòng cần sơ chế): mặc định tích – sau khi QA Đạt hàng tự sang Tổ sơ chế; bỏ tích = để lại kho.
+   - Dòng **Thêm thông tin** (bấm ▸ ở dòng): Số trên phiếu giao NCC, Kho nhận riêng dòng này, Nhận xét. Tự mở khi nhiệt độ vượt ngưỡng loại hoặc số cân khác số trên phiếu giao.
+   - Trên form: **Kho nhận** (chỉ kho nhận hàng NCC; chỉ có 1 kho thì ẩn), **Số hóa đơn NCC**, **Nhiệt độ thùng xe** (áp cho hàng mát / đông, dòng nào đo riêng thì sửa ở dòng). Nút **⋯**: tải Excel mẫu phiếu giao / tải lên – chỉ điền *Số trên phiếu giao NCC* (+ lô, HSD), **không** điền số cân.
+3. **Lưu** (tùy chọn **In tem khi lưu**). Hệ thống tách mỗi đơn mua một phiếu nhập. Hàng không cần QA, nhiệt độ đạt → **nhập kho ngay**; hàng cần QA → phiếu **Chờ QC**, QA kết luận ở *Phê duyệt › Kiểm tra hàng nhập*. **Người nhận không tự kết luận QA** (kể cả khi có quyền QA) – *Người nhận hàng không tự kết luận QA – phiếu đã gửi QA*. Sau khi lưu có **Hoàn tác** 10 giây (hủy phiếu và sự cố NCC do chính lần lưu đó tự lập).
+- ⛔ Không nhận hàng NCC thẳng vào **kho bảo quản** (kho bếp): *Không nhận hàng nhà cung cấp thẳng vào kho bảo quản – chọn kho nhận hàng…*; hàng sang kho bảo quản bằng **Chuyển kho**.
+- Nhận vượt tối đa 10% số đặt mỗi dòng: *… vượt số còn được nhận …*. Nhận thiếu → hỏi giao bù / đóng dòng + sự cố Giao thiếu.
 
-### 4.2 Danh sách phiếu nhận – `scm-gr`
+### 4.2 Danh sách phiếu nhận – Quản lý Kho › Nhận hàng `scm-gr` (chỉ tra cứu)
+- Tab: **Tất cả · Hôm nay · Chờ QA · Đang nhập – sơ chế · Đã nhập kho** (+ **Không nhập kho** = phiếu bị loại / đã hủy, khi có). Ô tìm: số phiếu, NCC, số hóa đơn NCC, số đơn mua, mặt hàng; lọc **NCC**, **Ngày nhận**. Hiện phiếu 90 ngày gần nhất.
+- Cột: Số phiếu (+ số đơn mua) · NCC · Nhận lúc · Mặt hàng · Cân nhận · Nhập kho · Trạng thái. Bấm dòng → trang chi tiết phiếu (‹ n / N › để chuyển phiếu).
+- Ở trang chi tiết (thao tác theo quyền):
+
 | Nút | Khi nào | Kết quả |
 |---|---|---|
-| **Kiểm tra & kết luận** | Chờ QC – chỉ QA | Mở form nhận hàng đã điền sẵn để kết luận |
+| **Kiểm tra & kết luận** | Chờ QC – chỉ QA | Mở form kết luận đầy đủ (từng dòng) |
 | **Ghi sổ** | Đạt / Đạt một phần / Từ chối (tự ghi sổ lỗi) | Ghi sổ tay – tạo **lô** `LO-…`, nhập kho **phần đạt**, cập nhật PO |
 | **In** | Đạt / Đạt một phần / Từ chối / Đã ghi sổ | Phiếu nhập kho PDF |
 | **Hủy** | Chưa ghi sổ, chưa hủy | Bắt buộc lý do |
@@ -276,15 +283,11 @@ Trả lại NCC hàng **đã nhập kho** bị hỏng, sai quy cách, gần / qu
 - Nhân viên kho kiểm, **sửa số** nếu dùng thực tế khác, rồi Ghi sổ; không làm gì thì **23:30** job tự ghi sổ phiếu của ca đã hết giờ (lỗi thì bot báo Nhân viên kho).
 - Vật tư thiếu tồn không đưa vào phiếu, bot báo Mua hàng (nút 🛒 Tạo yêu cầu mua → Mua hàng đưa vào phiếu mua).
 
-## 10. Nhận hàng theo nhà cung cấp (UI-6.50, D-132)
+## 10. Nhận hàng theo nhà cung cấp (UI-6.50, D-132 → KHO-3.6)
 
-1. **Kho › Nhận hàng**: thẻ mỗi NCC hẹn giao hôm nay (số đơn, số dòng, giờ hẹn; quá hẹn tô đỏ). Xe NCC đến → bấm **Nhận hàng** trên thẻ NCC. Đơn khác ngày / NCC khác → gõ tên NCC, số đơn mua hoặc số hóa đơn NCC ở ô tìm → Enter.
-2. Form gộp mọi đơn còn mở của NCC: bỏ tick đơn không giao hôm nay. Chọn **Kho nhận**, ghi **Số hóa đơn / phiếu giao NCC** (tùy chọn), **Nhiệt độ thùng xe** (một lần cho mọi hàng mát / đông; dòng nào đo riêng bấm "sửa").
-3. Bấm **✓ Nhận đủ – Đạt tất cả** → mọi dòng = số còn phải nhận, kết quả Đạt; sửa dòng thiếu / hỏng (số nhận, kết quả, nhận xét bắt buộc khi không Đạt). Lô NCC / Hạn dùng chỉ hỏi với nguyên liệu quản lý lô / hạn; để trống = lô nội bộ / hạn tự tính; "↓ áp dòng dưới" chép cho các dòng dưới.
-4. NCC gửi **Excel phiếu giao**: bấm **Mẫu** (gửi NCC điền) / **Tải lên** → form tự điền số giao, lô, hạn dùng; dòng không khớp hiện để nhập tay.
-5. Bấm **Nhận hàng (N phiếu)** – hệ thống tách mỗi đơn mua một phiếu nhập (đơn cũ trước), tự đạt nhập kho ngay, cần QA gửi QA; QA đứng tại kho thấy **Kết luận & nhập kho (N phiếu)**.
-- **Điện thoại:** dòng hiện dạng thẻ, nút to "Nhận đủ – Đạt tất cả". Web không dùng camera.
-- **QR trên đơn mua in:** Mua hàng in đơn (PDF – nút "In đơn (PDF, có QR)" ở trang đơn mua) gửi NCC, đề nghị NCC in kèm khi giao. Nhân viên kho mở camera điện thoại quét QR → bot Vận hành mở nhận hàng của NCC đó → **✓ Nhận đủ – Đạt tất cả** (bot hỏi nhiệt độ thùng xe nếu có hàng mát / đông). Lệch số / lô → làm trên web. Hoặc trên bot: 📦 Nhận hàng theo NCC (`/nhanhang`).
+Làm theo **mục 4.1** (Kho hôm nay › Chờ nhận → Nhận hàng). Form gộp mọi đơn còn mở của NCC; mỗi đơn mua một phiếu nhập (đơn cũ trước).
+- **Điện thoại:** dòng hiện dạng thẻ. Web không dùng camera.
+- **QR trên đơn mua in:** Mua hàng in đơn (PDF – "In đơn (PDF, có QR)") gửi NCC in kèm khi giao. Nhân viên kho quét QR → bot Vận hành mở nhận hàng của NCC đó (hoặc 📦 Nhận hàng theo NCC – `/nhanhang`). Lệch số / lô → làm trên web. Bot cũng áp các chặn ở 4.1 (kho bảo quản, người nhận không tự kết luận QA).
 - Nút **Phiếu giao NCC (Excel)** ở trang đơn mua: tải mẫu để thu mua gửi NCC.
 
 ## 11. Sơ chế hôm nay (SCB-1.4, D-161 c) – `scm-prep`

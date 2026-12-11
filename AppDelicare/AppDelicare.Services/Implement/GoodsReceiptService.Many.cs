@@ -46,6 +46,16 @@ namespace AppDelicare.Services.Implement
                 try
                 {
                     var db = _unitOfWork.DbContext;
+                    // KHO-3.6 (D-184 c): FULL – dòng cần sơ chế chỉ có số trên phiếu giao NCC, chưa cân → từ chối có tên mặt hàng (kiểm trước "chưa có dòng").
+                    if (_rules.Prep.IsFull)
+                    {
+                        var declaredOnly = (request.ListLine ?? []).Where(l => l.ReceivedQuantity <= 0 && l.SupplierDeclaredQuantity > 0).Select(l => l.IngredientId).Distinct().ToList();
+                        var declaredIngs = declaredOnly.Count == 0 ? [] : await db.Ingredient.AsNoTracking().Where(i => declaredOnly.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
+                        if (UnweighedPrepName((request.ListLine ?? []).Select(l => (l.IngredientId, l.ReceivedQuantity, l.SupplierDeclaredQuantity)), declaredIngs) is { } unweighed)
+                        {
+                            return Fail(string.Format(ConstantHelper.Message.ReceivingPrepNotWeighed, unweighed));
+                        }
+                    }
                     var inputs = (request.ListLine ?? []).Where(l => l.ReceivedQuantity != 0).ToList();
                     if (inputs.Count == 0 || inputs.Any(l => l.ReceivedQuantity < 0 || l.ListPurchaseOrderLineId.Count == 0))
                     {
@@ -243,6 +253,13 @@ namespace AppDelicare.Services.Implement
             if (request.Conclude && !canConclude)
             {
                 warnings.Add(Msg.NoConcludeRight);
+            }
+            // KHO-3.6 (D-184 e, D-163 K): người lập phiếu nhận không tự kết luận QA (ApprovalBlockSelfApproval; quản trị viên chỉ khi ApprovalAdminSelfApproveAllowed) – áp cả bot.
+            else if (canConclude && _rules.ApprovalBlockSelfApproval && _currentActor.Actor is { } who
+                && !(_rules.ApprovalAdminSelfApproveAllowed && await _unitOfWork.DbContext.User.AsNoTracking().AnyAsync(u => u.Id == who.UserId && u.IsAdmin == true)))
+            {
+                canConclude = false;
+                warnings.Add(ConstantHelper.Message.ReceivingNoSelfConclude);
             }
             var inputsByIng = (request.ListLine ?? []).GroupBy(l => l.IngredientId).ToDictionary(g => g.Key, g => g.First());
             // KHO-3 (D-182 c): dòng Kho bỏ tích "Giao sơ chế" → ghi nhật ký để lại trước khi ghi sổ / QA (tự giao bỏ qua dòng này).

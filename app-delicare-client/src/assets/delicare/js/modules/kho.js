@@ -1,9 +1,8 @@
-/* UI-6.29 (D-110): Kho gọn 12 → 5 mục + "Nhận hàng & kiểm tra" một form + "Sổ kiểm tra hàng nhập" chỉ xem.
- * - Nhận hàng (scm-gr): khối "Đơn mua hẹn giao" (PurchaseOrder/GetDueForReceiving, chọn ngày ◀ ▶) + danh sách phiếu (không có "Tạo mới" chung).
- *   Form một trang cho mỗi dòng đơn mua còn chờ nhận: số nhận, lô NCC, hạn dùng, nhiệt độ (báo vùng ngay), cảm quan, bao bì, kết quả gợi ý, số đạt, nhận xét.
- *   Có quyền Duyệt "Kiểm tra hàng nhập" → "Kết luận & nhập kho" (GoodsReceipt/Create rồi QcInspection/Conclude – tự ghi sổ); không có → "Gửi QA".
- *   Mọi dòng tự đạt → máy chủ tự ghi sổ ngay. Không còn tự chuyển sang màn kiểm tra.
- * - Hàng chờ QA (#/wf-inbox?type=qc-inspection): phiếu chờ kết luận → mở CÙNG form đã điền sẵn số liệu kho nhập, QA chỉ xác nhận / sửa dòng có vấn đề.
+/* UI-6.29 (D-110) → KHO-3.6 (D-184): Kho.
+ * - Nhận hàng: chỉ ở Kho hôm nay (APP.rcvOpen trong receive.js – người kho cân, không kết luận QA).
+ *   Phiếu nhận hàng (scm-gr) = danh sách chỉ xem theo chặng (APP.grBook, receive.js); chi tiết ở scm-gr-detail.
+ * - Kiểm tra hàng nhập (#/wf-inbox?type=qc-inspection): QA kết luận theo phiếu – "Đạt" một chạm, "Không đạt…" ghi lý do;
+ *   dòng có điều kiện / cần xác nhận rã đông → mở form đầy đủ (receiveForm, chỉ dùng cho QA). Người nhận không tự kết luận.
  * - Tồn kho: tab Theo nguyên liệu · Theo lô & hạn dùng · Sổ kho · Định mức theo kho (Chuyển kho / Điều chỉnh tồn chỉ ở tab đầu).
  * - Kho & vị trí: tab Kho · Khu bảo quản · Vị trí kệ (In QR vị trí). Xuất kho: tab Phiếu xuất · Giữ chỗ nguyên liệu.
  * - Sổ kiểm tra hàng nhập (qc-inspection): QcInspection/GetBook + GetSupplierSummary – gom theo ngày, lọc, 4 chỉ số, ngăn chi tiết + "Lô này đã đi đâu".
@@ -11,7 +10,7 @@
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
   const has = v => v !== null && v !== undefined && v !== '';
-  const st = { inv: 'ing', wh: 'wh', iss: 'doc', dueDay: null, book: { tab: 'book', period: '7d', from: null, to: null, q: '', result: '', storage: '', supplier: '', out: false } };
+  const st = { inv: 'ing', wh: 'wh', iss: 'doc', book: { tab: 'book', period: '7d', from: null, to: null, q: '', result: '', storage: '', supplier: '', out: false } };
   const STORAGE = { CHILLED: 'Mát', FROZEN: 'Đông lạnh', DRY: 'Khô', AMBIENT: 'Khô' };
   const RESULT = { DAT: ['green', 'Đạt'], DAT_MOT_PHAN: ['orange', 'Đạt một phần'], KHONG_DAT: ['red', 'Không đạt'] };
   const ZONE = { ACCEPT: ['green', 'Đạt nhiệt độ'], CONDITIONAL: ['orange', 'Nhận có điều kiện'], REJECT: ['red', 'Vượt ngưỡng – loại'], MISSING: ['', 'Chưa đo'], NOT_CHECKED: ['', 'Không kiểm'] };
@@ -152,71 +151,102 @@
   }
   APP.khoReceive = receiveForm;
 
-  // ================= Nhận hàng (scm-gr) =================
-  const baseGr = APP.SCREENS['scm-gr'];
-  APP.register('scm-gr', (el, f, p) => {
-    if (!Store.isLive) return baseGr(el, f, p);
-    baseGr(el, f, p);
-    const add = el.querySelector('[data-act="add"]'); if (add) add.remove();
-    const note = el.querySelector('.notice.info'); if (note) note.remove();
-    const h = el.querySelector('.page-heading');
-    if (h && !el.querySelector('#grDue')) h.insertAdjacentHTML('afterend', '<div class="card panel mb" id="grDue"><div class="small muted">Đang tải đơn mua hẹn giao…</div></div>');
-    if (APP.rcvDue) APP.rcvDue(el); else drawDue(el); // UI-6.50: thẻ NCC (receive.js)
-    // Phiếu chờ kết luận: QA mở cùng form; kho chỉ thấy trạng thái.
-    const qa = Store.canApprove('qc-inspection');
-    APP.rowExtra(el, tr => tr.querySelectorAll('.actions button').forEach(b => {
-      if (b.textContent.trim() !== 'Mở QC') return;
-      if (!qa) { b.remove(); return; }
-      b.textContent = 'Kiểm tra & kết luận';
-      b.onclick = e => { e.stopPropagation(); const q = Store.one('QCInspection', 'GoodsReceiptId', tr.dataset.row); if (q) receiveForm({ inspectionId: q.Id }); else Store.ensure('QCInspection').then(() => { const q2 = Store.one('QCInspection', 'GoodsReceiptId', tr.dataset.row); if (q2) receiveForm({ inspectionId: q2.Id }); }); };
-    }));
-  });
-  function drawDue(el) {
-    const box = el.querySelector('#grDue'); if (!box) return;
-    const day = st.dueDay || today();
-    Store.query('PurchaseOrder/GetDueForReceiving', { date: day }).then(x => {
-      if (!box.isConnected) return;
-      const rows = x.ok ? (x.list && x.list.length ? x.list : Array.isArray(x.data) ? x.data : []) : [];
-      const isToday = day === today();
-      box.innerHTML = `<div class="spread mb"><div><div class="panel-title">Đơn mua hẹn giao ${isToday ? 'hôm nay' : U.date(day)} + quá hẹn chưa nhận đủ</div><div class="panel-desc">Bấm "Nhận hàng" để nhập số nhận, nhiệt độ, lô và kết quả kiểm tra trên cùng một form.</div></div>
-        <div class="row-flex"><button class="btn sm" data-dd="-1" aria-label="Ngày trước">◀</button><input type="date" class="input" id="grDay" value="${day}" style="width:150px"><button class="btn sm" data-dd="1" aria-label="Ngày sau">▶</button>${isToday ? '' : '<button class="btn sm" data-dd="0">Hôm nay</button>'}</div></div>
-        ${!x.ok ? `<div class="muted small">${esc(x.message || 'Không tải được đơn mua hẹn giao')}</div>` : rows.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Đơn mua</th><th>Nhà cung cấp</th><th>Hẹn giao</th><th class="num">Dòng còn chờ</th><th class="num">Giá trị</th><th></th></tr></thead><tbody>${rows.map((r, i) => `<tr><td><b>${esc(r.purchaseOrderNumber || '')}</b>${r.overdue ? ' ' + UI.tag('Quá hẹn', 'red') : ''}</td><td>${esc(r.supplierName || '')}</td><td>${r.expectedDate ? U.date(r.expectedDate) : '<span class="muted">Chưa hẹn</span>'}</td><td class="num">${U.num(r.remainingLines)} / ${U.num(r.lineCount)}</td><td class="num">${has(r.totalAmount) ? U.money(r.totalAmount) : '–'}</td><td><button class="btn xs primary" data-rcv="${i}">Nhận hàng</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="muted small">Không có đơn mua hẹn giao / quá hẹn chưa nhận.</div>'}
-        <div class="row-flex mt"><span class="small muted">Đơn mua khác:</span><input class="input" id="grFind" list="grPoList" placeholder="Gõ số đơn mua" style="width:220px"><datalist id="grPoList"></datalist><button class="btn sm" id="grFindGo">Nhận hàng</button></div>`;
-      box.querySelectorAll('[data-dd]').forEach(b => b.onclick = () => { const n = +b.dataset.dd; st.dueDay = n === 0 ? null : dayAdd(day, n); drawDue(el); });
-      box.querySelector('#grDay').onchange = e => { st.dueDay = e.target.value || null; drawDue(el); };
-      box.querySelectorAll('[data-rcv]').forEach(b => b.onclick = () => { const r = rows[+b.dataset.rcv]; receiveForm({ po: { Id: r.purchaseOrderId, PurchaseOrderNumber: r.purchaseOrderNumber } }, () => APP.refresh()); });
-      Store.ensure('PurchaseOrder').then(() => {
-        const open = Store.rows('PurchaseOrder').filter(r => ['Approved', 'Sent', 'PartiallyReceived'].includes(r.Status));
-        const dl = box.querySelector('#grPoList'); if (dl) dl.innerHTML = open.map(r => `<option value="${esc(r.PurchaseOrderNumber || '')}">${esc(Store.label('Supplier', r.SupplierId))}</option>`).join('');
-        const go = box.querySelector('#grFindGo'); if (go) go.onclick = () => {
-          const v = box.querySelector('#grFind').value.trim().toUpperCase(), r = open.find(z => String(z.PurchaseOrderNumber || '').toUpperCase() === v);
-          if (!r) return UI.toast('Không tìm thấy đơn mua đang chờ nhận với số này', 'err');
-          receiveForm({ po: r }, () => APP.refresh());
-        };
-      }, () => {});
-    });
-  }
-  // Nút "Nhận hàng" ở màn Đơn mua / trang chi tiết đơn mua → cùng form.
-  if (APP.scmPo) APP.scmPo.receive = r => (APP.rcvOpen ? APP.rcvOpen({ purchaseOrderId: r.Id || r.purchaseOrderId }) : receiveForm({ po: r })); // UI-6.50: form gộp theo NCC
-  if (APP.scmGr) APP.scmGr.qc = r => { const q = r && Store.one('QCInspection', 'GoodsReceiptId', r.Id); if (q && Store.canApprove('qc-inspection')) receiveForm({ inspectionId: q.Id }); else UI.toast('Phiếu đang chờ QA kết luận', 'warn'); };
+  // KHO-3.6 (D-184 a, b, e): màn "Phiếu nhận hàng" (scm-gr) chỉ tra cứu – vẽ ở receive.js (APP.grBook); nhận hàng chỉ ở Kho hôm nay (+ bot QR).
+  // Form đầy đủ của QA (receiveForm – số liệu kho điền sẵn) chỉ mở từ trang chi tiết phiếu nhận ("Kiểm tra & kết luận").
+  if (APP.scmGr) APP.scmGr.qc = r => { const q = r && Store.one('QCInspection', 'GoodsReceiptId', r.Id); if (!Store.canApprove('qc-inspection')) return UI.toast('Phiếu đang chờ QA kết luận', 'warn');
+    if (q) return receiveForm({ inspectionId: q.Id }, () => APP.refresh());
+    Store.ensure('QCInspection').then(() => { const q2 = Store.one('QCInspection', 'GoodsReceiptId', r.Id); if (q2) receiveForm({ inspectionId: q2.Id }, () => APP.refresh()); else UI.toast('Không tìm thấy phiếu kiểm tra của phiếu nhận này', 'err'); }); };
 
-  // ================= Hàng chờ QA – Phê duyệt › Kiểm tra hàng nhập =================
+  // ================= Phê duyệt › Kiểm tra hàng nhập (KHO-3.6 – D-184 e, mockup bản 4) =================
+  // Khuôn danh sách: tab Chờ kết luận · Đã kết luận (7 ngày), ô tìm → NCC. "Đạt" 1 bấm (mọi dòng của phiếu Đạt – QcInspection/Conclude) + Hoàn tác 10 giây
+  // (QcInspection/UndoConclude); "Không đạt…" mở hộp từng dòng (Đạt / Đạt một phần + số đạt / Không đạt, lý do bắt buộc). Dòng nhiệt độ có điều kiện / vượt ngưỡng,
+  // hàng đông lạnh cần xác nhận không rã đông → mở form đầy đủ. Người lập phiếu nhận không tự kết luận (máy chủ chặn – ApprovalBlockSelfApproval).
   const baseInbox = APP.SCREENS['wf-inbox'];
+  const qa = { tab: null, tbl: null };
   APP.register('wf-inbox', (el, f, p) => {
     if (!Store.isLive || !p || p.type !== 'qc-inspection') return baseInbox(el, f, p);
-    el.innerHTML = APP.header(Object.assign({}, f, { name: 'Kiểm tra hàng nhập – chờ kết luận' }), `<a class="btn" href="${APP.href('wf-inbox')}">${I('approve')} Tất cả phê duyệt</a><a class="btn" href="${APP.href('qc-inspection')}">${I('eye')} Sổ kiểm tra hàng nhập</a>`, { noNote: true }) + '<div class="card panel" id="qaQ"><div class="small muted">Đang tải…</div></div>';
-    const to = today();
-    Store.query('QcInspection/GetBook', { From: dayAdd(to, -31), To: to, Result: 'PENDING' }).then(x => {
+    el.innerHTML = APP.header(Object.assign({}, f, { name: 'Kiểm tra hàng nhập' }), `<a class="btn" href="${APP.href('qc-inspection')}">${I('eye')} Sổ kiểm tra hàng nhập</a>`,
+      { noNote: true, sub: 'QA kết luận chất lượng hàng Kho đã cân nhận. Đạt → hàng nhập kho (hàng cần sơ chế đã tích “Giao sơ chế” tự sang Tổ sơ chế). Không đạt → sự cố nhà cung cấp.' })
+      + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="qaQ"><div class="small muted">Đang tải…</div></div></div>';
+    const re = () => APP.SCREENS['wf-inbox'](el, f, p), to = today();
+    // KHO-3.6: không có quyền xem Sổ kiểm tra / duyệt QA → báo, không gọi API (tránh 403).
+    if (!Store.canApprove('qc-inspection') && !Store.perm('qc-inspection').access) { el.querySelector('#qaQ').innerHTML = '<div class="muted">Bạn không có quyền xem hàng chờ kiểm tra hàng nhập.</div>'; return; }
+    Promise.all([Store.query('QcInspection/GetBook', { From: dayAdd(to, -31), To: to, Result: 'PENDING' }), Store.query('QcInspection/GetBook', { From: dayAdd(to, -6), To: to }), loadRules()]).then(([w, d]) => {
       const box = el.querySelector('#qaQ'); if (!box) return;
-      if (!x.ok) { box.innerHTML = `<div class="muted">${esc(x.message || 'Không tải được hàng chờ')}</div>`; return; }
-      const rows = ((x.data || {}).listDay || []).flatMap(d => d.listRow || []), by = {};
-      rows.forEach(r => { (by[r.inspectionId] = by[r.inspectionId] || { r, lines: [] }).lines.push(r); });
-      const list = Object.values(by);
-      box.innerHTML = list.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Phiếu nhập</th><th>Nhà cung cấp</th><th>Nhận lúc</th><th>Nguyên liệu chờ kết luận</th><th></th></tr></thead><tbody>${list.map((g, i) => `<tr><td><b>${esc(g.r.receiptNumber || '')}</b><br><span class="small muted">${esc(g.r.inspectionNumber || '')}</span></td><td>${esc(g.r.supplierName || '')}</td><td>${U.date(g.r.inspectionDate)} ${String(g.r.inspectionDate || '').slice(11, 16)}</td><td>${g.lines.map(l => `${esc(l.ingredientName || '')} ${zoneTag(l.tempZone)}`).join('<br>')}</td><td><button class="btn xs primary" data-qa="${i}">Kiểm tra & kết luận</button></td></tr>`).join('')}</tbody></table></div>`
-        : `<div class="empty">${I('check')}<p class="mt">Không có phiếu nhận hàng nào chờ kết luận.</p></div>`;
-      box.querySelectorAll('[data-qa]').forEach(b => b.onclick = () => receiveForm({ inspectionId: list[+b.dataset.qa].r.inspectionId }, () => APP.SCREENS['wf-inbox'](el, f, p)));
+      if (!w.ok) { box.innerHTML = `<div class="muted">${esc(w.message || 'Không tải được hàng chờ')}</div>`; return; }
+      const group = (x, pending) => { const by = {}; ((x && x.ok && x.data && x.data.listDay) || []).flatMap(dd => dd.listRow || []).forEach(r => { if (!pending && !r.result) return; (by[r.inspectionId] = by[r.inspectionId] || { Id: r.inspectionId, r, lines: [], pending }).lines.push(r); }); return Object.values(by); };
+      const wait = group(w, true), done = group(d, false).filter(g => !wait.some(x => x.Id === g.Id));
+      const rows = wait.concat(done);
+      const res = g => (g.pending ? UI.tag('Chờ kết luận', 'orange') : g.lines.every(l => l.result === 'DAT') ? UI.tag('Đạt', 'green') : g.lines.every(l => l.result === 'KHONG_DAT') ? UI.tag('Không đạt', 'red') : UI.tag('Đạt một phần', 'orange'));
+      const temp = l => (has(l.temperature) ? U.num(l.temperature, 1) + ' °C' + (l.tempZone && l.tempZone !== 'ACCEPT' && l.tempZone !== 'NOT_CHECKED' ? ' ' + zoneTag(l.tempZone) : '') : ruleOf(l.storageType) ? '<span class="muted">chưa đo</span>' : '–');
+      const tbl = UI.table(box, {
+        rows, navKey: 'qa-inbox', sort: 'when', dir: -1,
+        list2: { item: 'phiếu', unit: 'phiếu', placeholder: 'Tìm NCC, mặt hàng, phiếu nhận…', tabsEl: el.querySelector('[data-dltabs]'),
+          tabs: [{ k: 'wait', label: 'Chờ kết luận', warn: true, pred: g => g.pending }, { k: 'done', label: 'Đã kết luận (7 ngày)', pred: g => !g.pending }],
+          filters: [{ k: 'sup', label: 'Nhà cung cấp', get: g => g.r.supplierName || 'Khác' }],
+          searchText: g => [g.r.receiptNumber, g.r.supplierName, ...g.lines.map(l => l.ingredientName)].join(' ') },
+        cols: [{ k: 'when', label: 'Phiếu nhận', sortv: g => g.r.inspectionDate || '', text: g => g.r.receiptNumber || '',
+            render: g => `<a href="${APP.href('scm-gr-detail?id=' + g.r.goodsReceiptId)}" class="dl-code">${esc(g.r.receiptNumber || '')}</a><div class="small muted">${esc(U.date(g.r.inspectionDate).slice(0, 5))} ${g.r.inspectionDate ? esc(String(g.r.inspectionDate).slice(11, 16)) : ''}</div>` },
+          { k: 'sup', label: 'Nhà cung cấp', text: g => g.r.supplierName || '', render: g => esc(g.r.supplierName || '') },
+          { k: 'item', label: 'Mặt hàng', text: g => g.lines.map(l => l.ingredientName).join(' '), render: g => g.lines.map(l => `<div><b>${esc(l.ingredientName || '')}</b> <span class="small muted">${U.num(l.receivedQuantity, 2)}</span></div>`).join('') },
+          { k: 'temp', label: 'Nhiệt độ', text: () => '', render: g => g.lines.map(l => `<div class="small">${temp(l)}</div>`).join('') },
+          { k: 'res', label: 'Kết quả', text: g => (g.pending ? 'Chờ kết luận' : ''), render: res }],
+        actions: g => (g.pending && Store.canApprove('qc-inspection') ? `<button class="btn xs primary" data-qok="${esc(g.Id)}">Đạt</button> <button class="btn xs danger" data-qng="${esc(g.Id)}">Không đạt…</button>` : ''),
+        onRow: id => { const g = rows.find(x => String(x.Id) === String(id)); if (g) APP.go('scm-gr-detail?id=' + g.r.goodsReceiptId); },
+        after: root => {
+          root.querySelectorAll('[data-qok]').forEach(b => b.onclick = e => { e.stopPropagation(); qaPass(rows.find(g => g.Id === b.dataset.qok), re); });
+          root.querySelectorAll('[data-qng]').forEach(b => b.onclick = e => { e.stopPropagation(); qaFail(rows.find(g => g.Id === b.dataset.qng), re); });
+        },
+      });
+      const want = qa.tab || (wait.length ? 'wait' : 'done');
+      if (tbl.state.tab !== want && APP._restoreList !== 'qa-inbox') { tbl.state.tab = want; tbl.render(); }
     });
   });
+  // Dòng QC của phiếu (QcInspection/GetDetail – mã dòng phiếu nhận, nhiệt độ + vùng, cần xác nhận không rã đông).
+  const qcLines = id => Store.query('QcInspection/GetDetail', { id }).then(x => { if (!x.ok || !x.data) throw x.message || 'Không tải được phiếu kiểm tra'; return x.data.listLine || []; });
+  const conclude = (g, listLine, okMsg, re) => Store.act('QcInspection/Conclude', { json: { id: g.Id, listLine }, tables: PUR_TABLES }).then(z => {
+    if (!z.ok) return;
+    re();
+    UI.undoToast(esc(okMsg), () => Store.act('QcInspection/UndoConclude', { form: { id: g.Id }, tables: PUR_TABLES }).then(u => { if (u.ok) re(); }), 10);
+  });
+  function qaPass(g, re) {
+    if (!g) return;
+    qcLines(g.Id).then(lines => {
+      // Có điều kiện / vượt ngưỡng / cần xác nhận không rã đông → cần lý do → form đầy đủ (điền sẵn số liệu kho).
+      if (lines.some(l => ['CONDITIONAL', 'REJECT', 'MISSING'].includes(l.temperatureZone) || l.noThawConfirmationRequired || l.qualityStatus === 'KHONG_DAT'))
+        return receiveForm({ inspectionId: g.Id }, re);
+      conclude(g, lines.map(l => ({ goodsReceiptLineId: l.id, result: 'DAT', temperature: has(l.temperature) ? l.temperature : null, appearance: l.appearance || null, packaging: l.packaging || null })),
+        `Đạt – ${g.r.receiptNumber || ''}: hàng nhập kho${lines.some(l => l.requiresPrep) ? ', hàng cần sơ chế tự sang Tổ sơ chế' : ''}.`, re);
+    }, msg => UI.toast(esc(msg), 'err'));
+  }
+  function qaFail(g, re) {
+    if (!g) return;
+    qcLines(g.Id).then(lines => UI.modal({
+      title: 'Không đạt / Đạt một phần – ' + esc(g.r.receiptNumber || ''), size: 'lg', sub: esc(g.r.supplierName || ''),
+      body: `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Mặt hàng</th><th class="num">Cân nhận</th><th>Kết quả</th><th>Số đạt</th></tr></thead><tbody>${lines.map((l, i) => `<tr>
+          <td><b>${esc(l.ingredientName || '')}</b>${has(l.temperature) ? `<div class="small muted">${U.num(l.temperature, 1)} °C</div>` : ''}</td><td class="num">${U.num(l.receivedQuantity, 2)} ${esc(l.unitName || '')}</td>
+          <td><select class="select" data-r="${i}"><option value="KHONG_DAT">Không đạt</option><option value="DAT_MOT_PHAN">Đạt một phần</option><option value="DAT">Đạt</option></select></td>
+          <td><input class="input" type="number" min="0" step="any" data-a="${i}" placeholder="số đạt" style="width:100px;display:none"></td></tr>`).join('')}</tbody></table></div>
+        <label class="small mt" style="display:flex;flex-direction:column;gap:4px">Lý do <span class="req">*</span><select class="select" id="qfWhy"><option>Nhiệt độ vượt ngưỡng</option><option>Biến màu / mùi lạ</option><option>Dập / hư hỏng</option><option>Bao bì rách / phồng</option><option>Sai quy cách</option><option>Hết / sắp hết hạn dùng</option><option value="">Khác…</option></select></label>
+        <input class="input mt" id="qfNote" placeholder="Ghi rõ thêm (bắt buộc khi chọn Khác)">
+        <div class="small muted mt">Không đạt → hệ thống lập sự cố nhà cung cấp; hàng không đạt không nhập kho (trả NCC ở chi tiết phiếu nhận).</div>`,
+      foot: '<button class="btn" data-close>Hủy</button><button class="btn danger" id="qfOk">Lưu kết luận</button>',
+      onMount: (m, close) => {
+        m.querySelectorAll('[data-r]').forEach(s => s.onchange = () => { m.querySelector(`[data-a="${s.dataset.r}"]`).style.display = s.value === 'DAT_MOT_PHAN' ? '' : 'none'; });
+        m.querySelector('#qfOk').onclick = () => {
+          const why = [m.querySelector('#qfWhy').value, m.querySelector('#qfNote').value.trim()].filter(Boolean).join(' – ');
+          if (why.length < 3) return UI.toast('Nhập lý do', 'warn');
+          const out = [];
+          for (let i = 0; i < lines.length; i++) {
+            const l = lines[i], r = m.querySelector(`[data-r="${i}"]`).value, a = Number(m.querySelector(`[data-a="${i}"]`).value);
+            if (r === 'DAT_MOT_PHAN' && !(a > 0 && a < Number(l.receivedQuantity))) return UI.toast(`${esc(l.ingredientName || '')}: số đạt phải lớn hơn 0 và nhỏ hơn số nhận`, 'warn');
+            out.push({ goodsReceiptLineId: l.id, result: r, acceptedQuantity: r === 'DAT_MOT_PHAN' ? a : null, temperature: has(l.temperature) ? l.temperature : null, remark: r === 'DAT' ? null : why, noThawConfirmed: l.noThawConfirmationRequired ? true : null });
+          }
+          close(); conclude(g, out, `Đã kết luận ${g.r.receiptNumber || ''} – hàng không đạt đã lập sự cố nhà cung cấp.`, re);
+        };
+      },
+    }), msg => UI.toast(esc(msg), 'err'));
+  }
 
   // ================= Tồn kho – 4 tab =================
   const baseInv = APP.SCREENS['scm-inv-balance'];

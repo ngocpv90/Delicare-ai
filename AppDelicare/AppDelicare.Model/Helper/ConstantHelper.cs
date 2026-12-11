@@ -697,6 +697,10 @@
             public static readonly string ReceivingShortTopUp = "chờ NCC giao bù";
             public static readonly string ReceivingShortClose = "đóng phần thiếu (không nhận thêm)";
             public static readonly string ReceivingWarehouseInvalid = "Kho nhận của dòng {0} không còn hoạt động";
+            /// <summary>KHO-3.6 (D-184 c, d, e).</summary>
+            public static readonly string ReceivingKitchenStoreBlocked = "Không nhận hàng nhà cung cấp thẳng vào kho bảo quản – chọn kho nhận hàng (Kho hàng hóa); hàng sang kho bảo quản bằng phiếu chuyển kho";
+            public static readonly string ReceivingPrepNotWeighed = "Chưa cân {0} – hàng cần sơ chế phải cân số thực nhận, không lưu theo số trên phiếu giao NCC";
+            public static readonly string ReceivingNoSelfConclude = "Người nhận hàng không tự kết luận QA – phiếu đã gửi QA (Phê duyệt › Kiểm tra hàng nhập)";
             public static readonly string PrepModeOff = "Bản cài chưa bật sơ chế. Vui lòng liên hệ quản trị viên.";
             public static readonly string PrepReceiptNotPosted = "Chỉ giao sơ chế từ phiếu nhập đã nhập kho (phiếu {0} đang {1})";
             public static readonly string PrepNoLine = "Chọn ít nhất một dòng cần sơ chế đã nhập kho (có số đạt, có lô)";
