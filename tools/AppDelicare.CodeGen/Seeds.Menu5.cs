@@ -85,7 +85,7 @@ public static partial class Seeds
             ["scm-purchase", "scm-po", "scm-supplier", "scm-supplier-material", "scm-ingredient", "scm-ingredient-cat", "scm-requirement", "scm-pr"]), // PM-1 (D-180 f): một màn "Mua hàng" (3 tab) thay Kế hoạch mua + Đề nghị mua (ẩn + thu quyền); Đơn mua giữ để tra cứu (chỉ xem) // KHM-1.3 (D-166 g, k): Đề nghị mua xuống sau Bảng giá NCC (tra cứu – đề nghị vẫn là chứng từ duyệt dưới khối NCC); quyền giữ
         new("#/group/04b", "Quản lý Kho", ["Kho"], 450, "wh",
             ["scm-today", "scm-kstore", "scm-label", "scm-gr", "scm-prep", "scm-supplier-return", "scm-issue", "scm-transfer", "scm-inv-balance", "scm-lot", "scm-inv-txn", "scm-reservation", "scm-stockcount", "scm-consumption-var", "scm-inv-policy"]),
-        new("#/group/05", "Sản xuất", ["Sản xuất & Giá thành"], 500, "production", ["prod-plan", "prod-order", "prod-batch", "prod-output", "prod-waste"]),
+        new("#/group/05", "Sản xuất", ["Sản xuất & Giá thành"], 500, "production", ["prod-kitchen-today", "prod-plan", "prod-order", "prod-batch", "prod-output", "prod-waste"]),
         new("#/group/05b", "Giá thành", [], 550, "cost", ["cost-standard", "cost-actual"]), // UI-6.27 (D-108): nhóm ẩn – 2 mục ẩn, quyền theo cost-meal
         new("#/group/06", "Chất lượng & ATTP", ["QC & An toàn thực phẩm"], 600, "qc",
             ["qc-inspection", "qc-checklist-result", "qc-temperature", "qc-cleaning", "qc-cleaning-result", "qc-supplier-issue", "qc-checklist"]),
@@ -199,6 +199,7 @@ public static partial class Seeds
         ["scm-today"] = ("Kho hôm nay", "KHO"), // KHO-2.2 (D-164 c): trang đầu Nhân viên kho – chuỗi 5 chặng + việc cần làm
         ["scm-transfer"] = ("Chuyển kho", "KHO"), // KHO-2.5 (D-164 f, l): phiếu chuyển kho 2 bước (Xuất chuyển → Nhận chuyển), trả nguyên bao kho bảo quản → Kho
         ["scm-kstore"] = ("Kho bảo quản hôm nay", "KHO"), // SCB-2.2 (D-164 d): trang đầu Nhân viên kho bảo quản – Nhận dư · Cấp cho mẻ · Hạn giữ · Cuối ngày
+        ["prod-kitchen-today"] = ("Bếp hôm nay", "SCB"), // SCB-2.3 / 2.4b (D-161 e, D-162 g): tổ bếp – nhận hàng cho mẻ · nấu · kết thúc mẻ · giao dư
         ["scm-prep"] = ("Sơ chế hôm nay", "SCB"), // SCB-1.4 (D-161 c): phiếu sơ chế – máy tính bảng khu sơ chế (Kho › Sơ chế hôm nay)
         ["dash-waste"] = ("Hao hụt & nhà cung cấp", "SCB"), // SCB-1.5 (D-161 i): Điều hành › Hao hụt & nhà cung cấp (mockup M6)
         ["log-packaging-type"] = ("Loại hộp / khay", "ACC"), // PKG-FEE (anh duyệt 2026-11-28): danh mục loại hộp / khay + phí thất thoát / cái
@@ -393,6 +394,7 @@ public static partial class Seeds
         G("OPS-KIT", ViewR, ["log-packaging-norm"]); // ACC-6
         G("OPS-KIT", EditR.Or(new Right(true, false, false, false, true, false, false)), ["scm-prep"]); // SCB-1.4: bếp cân sau sơ chế + nhập kho
         G("OPS-KIT", EditR, L("prod-batch prod-waste log-packing-order log-packing-result qc-checklist-result qc-temperature qc-cleaning qc-cleaning-result log-return-inspection"));
+        G("OPS-KIT", EditR, ["prod-kitchen-today"]); // SCB-2.3: Bếp hôm nay – bếp cân nhận hàng, khai dư cuối mẻ
         G("OPS-KIT", EditR, ["menu-recipe"]); // FIX-E2E-1.7 (D-163 i a): bếp trưởng lập / sửa công thức, gửi duyệt – COO duyệt
         G("OPS-KIT", ViewR, L("prod-plan prod-order prod-output prod-line prod-workstation menu-dish menu-menu scm-issue scm-inv-balance qc-checklist hr-shift hr-shift-assign hr-attendance hr-leave hr-swap"));
 

@@ -36,6 +36,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Quản lý Kho › Sơ chế hôm nay | `scm-prep` | S (In) | — |
 | Quản lý Kho › Xuất kho | `scm-issue` | X | — |
 | Quản lý Kho › Tồn kho | `scm-inv-balance` | X | — |
+| Sản xuất › Bếp hôm nay | `prod-kitchen-today` | S | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | — |
 | Sản xuất › Mẻ nấu | `prod-batch` | S | X |
 | Sản xuất › Hao hụt | `prod-waste` | S | — |
@@ -147,6 +148,19 @@ Xem `06_QC_ATTP.md` mục 4.3, 4.4, 4.6.
 ### 4.7 Thực đơn tuần – `menu-menu` (TDT-1, D-179)
 Bếp trưởng lập / sửa thực đơn tuần sau theo HDSD Kế hoạch **03 §4.4**. Tóm tắt: mở màn → nút **Gửi duyệt (còn n việc)** mờ → bấm **Cần xử lý · n** chọn *Ô trống* (hoặc loại khác) → bấm ô cam / nét đứt → chọn món gợi ý → số việc giảm; nút **↓** nhảy ô cần xử lý tiếp; gõ tên món ở ô tìm để tô vàng các ô khớp. Hết việc → **Gửi duyệt** bật. Khóa sửa Thứ 6 17:00 (nhãn cạnh tên màn); sau đó chỉ đổi món có duyệt.
 
+
+### 4.8 Bếp hôm nay – `prod-kitchen-today` (SCB-2.3, SCB-2.4b)
+Màn chính của tổ bếp trên máy tính bảng: **một mẻ một dòng, nút đổi theo bước**.
+1. Chọn ngày (‹ ›) và **ca** (Sáng / Trưa / Tối / Đêm – mặc định ca đầu tiên chưa xong). Đầu màn báo: mẻ đến giờ nấu nhưng chưa nhận đủ hàng, dòng bếp cân lệch so với Kho xuất, mẻ đã giao dư đang chờ kho bảo quản cân.
+2. Chuỗi 4 bước: **① Nhận hàng cho mẻ → ② Đang nấu → ③ Kết thúc mẻ → ④ Giao dư cho kho bảo quản**.
+3. **Nhận hàng** (khi bản cài bật bếp cân nhận hàng): số Kho xuất điền sẵn, bếp chỉ sửa dòng cân khác. Hàng đông lạnh nhập thêm **kg sau rã đông** – hao hụt rã đông vào màn Hao hụt (giai đoạn *Rã đông*). Lệch quá ngưỡng (mặc định 2 %) → dòng tô cam, báo Nhân viên kho.
+4. **Bắt đầu nấu**: kho chưa xuất đủ thì hỏi lý do trước khi cho nấu.
+5. **Kết thúc mẻ** (một hộp): suất ra thực tế (điền sẵn kế hoạch), **nhiệt độ lõi** (bắt buộc, dưới ngưỡng phải ghi hành động khắc phục), đã lưu mẫu, **cân tỷ lệ chín** nguyên liệu chính (không bắt buộc), **trả dư nguyên liệu** (tích *nguyên bao chưa mở* nếu còn nguyên bao) và **thành phẩm dư** (kg món đã nấu).
+   - *Kết thúc & giao dư* → kho bảo quản thấy số bếp khai ở hộp Nhận dư (điền sẵn), cân lại và xác nhận mới vào tồn.
+   - *Kết thúc · không có dư* → mẻ ghi không có dư, xong bước ④.
+   - *Để sau* → mẻ đã kết thúc vẫn còn nút **Giao dư** trên dòng.
+6. Bếp không tự nhập tồn kho bảo quản – chỉ khai; Nhân viên kho bảo quản cân và xác nhận (HDSD 05 mục 15).
+
 ## 5. Trạng thái
 
 | Chứng từ | Luồng |
@@ -204,5 +218,5 @@ Phân hệ **🍳 Bếp** (bot Vận hành):
 - **Cuối ca:** nộp lại hàng dư cho **Nhân viên kho bảo quản** – nguyên liệu chưa dùng (nguyên bao chưa mở giữ lô gốc; đã mở thì kho bảo quản lập lô mới, hạn giữ ngắn) và – khi bản cài bật – **thành phẩm đã nấu** (cân kg). Kho bảo quản ghi ở màn **Kho bảo quản hôm nay** (HDSD 05 mục 15); mẻ không có dư được ghi *không có dư*.
 - **Trước khi nấu:** mẻ cần nguyên liệu mà kho bảo quản đang giữ thì kho bảo quản **cấp hàng dư trước** (thành phẩm quy đổi theo hệ số chín); phiếu xuất của Kho cho mẻ giảm tương ứng (khi bật kho bảo quản).
 - Bếp **xem** được màn Kho bảo quản hôm nay (hàng đang giữ, hạn giữ) để biết dùng gì trước. Lô quá hạn giữ không được cấp – kho bảo quản đề xuất hủy.
-- **Tỷ lệ chín:** khi kết thúc mẻ, cân kg sơ chế đưa vào và kg sau nấu – dùng tính hệ số quy đổi thành phẩm dư và giá vốn (màn cân của bếp làm theo mockup "Bếp hôm nay").
+- **Tỷ lệ chín:** khi kết thúc mẻ, cân kg sơ chế đưa vào và kg sau nấu – dùng tính hệ số quy đổi thành phẩm dư và giá vốn (ở hộp Kết thúc mẻ của màn **Bếp hôm nay** – mục 4.8).
 - **Giá thành mẻ (SCB-2.4):** nguyên liệu tính cả phần kho bảo quản cấp cho mẻ (theo giá lô) và **trừ** phần hàng dư / thành phẩm dư đã nộp lại kho bảo quản – mẻ chỉ chịu phần thực dùng.

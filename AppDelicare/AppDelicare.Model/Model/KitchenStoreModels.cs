@@ -87,6 +87,8 @@ namespace AppDelicare.Model.Model
         /// <summary>Đã nhận dư (có bút toán) hoặc đã ghi "không có dư".</summary>
         public bool Done { get; set; }
         public string? DoneText { get; set; }
+        /// <summary>SCB-2.3: bếp đã khai dư (màn Bếp hôm nay) – giờ khai; số khai điền sẵn ở DeclaredQuantity từng dòng.</summary>
+        public DateTime? DeclaredAt { get; set; }
         public List<KitchenReturnLineModel> ListLine { get; set; } = [];
     }
 
@@ -105,6 +107,9 @@ namespace AppDelicare.Model.Model
         public string? SourceLotNumber { get; set; }
         public DateTime? SourceExpiryDate { get; set; }
         public int HoldHours { get; set; }
+        /// <summary>SCB-2.3: số bếp khai (kho bảo quản cân lại rồi nhận); null = bếp chưa khai dòng này.</summary>
+        public decimal? DeclaredQuantity { get; set; }
+        public bool DeclaredUnopened { get; set; }
     }
 
     /// <summary>Cấp cho mẻ: mẻ sắp nấu cần nguyên liệu đang có ở kho bảo quản (cùng mã, hoặc thành phẩm quy đổi theo hệ số chín).</summary>

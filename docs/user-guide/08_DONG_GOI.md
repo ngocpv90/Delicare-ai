@@ -37,6 +37,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Quản lý Kho › Sơ chế hôm nay | `scm-prep` | S (In) | — |
 | Quản lý Kho › Xuất kho | `scm-issue` | X | — |
 | Quản lý Kho › Tồn kho | `scm-inv-balance` | X | — |
+| Sản xuất › Bếp hôm nay | `prod-kitchen-today` | S | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X |
 | Sản xuất › Mẻ nấu | `prod-batch` | S | — |
 | Sản xuất › Hao hụt | `prod-waste` | S | — |

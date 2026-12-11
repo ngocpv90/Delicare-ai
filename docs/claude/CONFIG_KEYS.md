@@ -149,7 +149,9 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Pl:UnclassifiedWarnPct` | decimal | 15m | RPT-1.5 đối chiếu: phần "khác / chưa phân loại" của 1 tài khoản (621, 627, 641, 642) từ bao nhiêu % số của tài khoản thì cảnh báo. | – |
 | `BusinessRules:Pl:EstRevenueGapPct` | decimal | 5m | RPT-1.5 đối chiếu: doanh thu sổ AMIS lệch doanh thu Delicare (tạm tính) từ bao nhiêu % thì cảnh báo. | – |
 | `BusinessRules:Prep:Mode` | string | Off | – | – |
-| `BusinessRules:Prep:KitchenReceiveWeigh` | bool | – | D-162 g: bếp xác nhận kg nhận (+ kg sau rã đông hàng đông lạnh) từ phiếu xuất cho mẻ – điểm cân D. | D-162 |
+| `BusinessRules:Prep:KitchenReceiveWeigh` | bool | – | D-162 g: bếp xác nhận kg nhận (+ kg sau rã đông hàng đông lạnh) từ phiếu xuất cho mẻ – điểm cân D; bật → màn Bếp hôm nay có bước ① Nhận hàng cho mẻ (SCB-2.4b). | D-162 |
+| `BusinessRules:Prep:KitchenReceiveTolerancePercent` | decimal | 2 | SCB-2.4b: bếp cân lệch so với số Kho xuất quá % này → tô cam + báo nhóm KitchenReceiveAlertGroups. PROPOSED – BA/PO CONFIRM. | D-162 |
+| `BusinessRules:Prep:KitchenReceiveAlertGroups` | string[] | ["OPS-WH"] | SCB-2.4b: nhóm quyền nhận tin bot khi bếp cân lệch. | D-162 |
 | `BusinessRules:Prep:DefaultHoldHoursPrepped` | int | 24 | Hạn giữ kho bảo quản mặc định (giờ) khi tạo mã PREPPED / COOKED mà nguyên liệu gốc chưa cài. | – |
 | `BusinessRules:Prep:DefaultHoldHoursCooked` | int | 24 | SCB-2: hạn giữ (giờ) thành phẩm dư ở kho bảo quản khi mã Đã nấu và mã gốc chưa cài Giờ giữ tối đa. | SCB-2 |
 | `BusinessRules:Prep:OverdueHours` | int | 4 | KHO-2 (D-164 h): hàng "Đang sơ chế" (Kho đã giao bếp, chưa nhập lại) quá số giờ này → cảnh báo Nhân viên kho. | D-164 |

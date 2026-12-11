@@ -150,6 +150,7 @@ INSERT INTO @R VALUES
     (N'CEO', N'#/scm-stockcount', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/scm-consumption-var', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/scm-inv-policy', 1, 0, 0, 0, 0, 0, 0),
+    (N'CEO', N'#/prod-kitchen-today', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/prod-plan', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/prod-order', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/prod-batch', 1, 0, 0, 0, 0, 0, 0),
@@ -336,6 +337,7 @@ INSERT INTO @R VALUES
     (N'CEO-PMO', N'#/scm-stockcount', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/scm-consumption-var', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/scm-inv-policy', 1, 0, 0, 0, 0, 0, 0),
+    (N'CEO-PMO', N'#/prod-kitchen-today', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/prod-plan', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/prod-order', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/prod-batch', 1, 0, 0, 0, 0, 0, 0),
@@ -522,6 +524,7 @@ INSERT INTO @R VALUES
     (N'COO', N'#/scm-stockcount', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-consumption-var', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/scm-inv-policy', 1, 0, 0, 0, 0, 0, 0),
+    (N'COO', N'#/prod-kitchen-today', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/prod-plan', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/prod-order', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/prod-batch', 1, 0, 0, 0, 0, 0, 0),
@@ -550,11 +553,11 @@ INSERT INTO @R VALUES
     (N'COO', N'#/log-packaging-type', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/log-packaging-norm', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/adm-employee', 1, 0, 0, 0, 0, 0, 0),
-    (N'COO', N'#/hr-shift-assign', 1, 0, 0, 0, 0, 0, 0),
+    (N'COO', N'#/hr-shift-assign', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'COO', N'#/hr-attendance', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/hr-leave', 1, 0, 0, 0, 0, 0, 0),
-    (N'COO', N'#/hr-swap', 1, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'COO', N'#/hr-swap', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/wf-inbox', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/adm-orgunit', 0, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/adm-company', 0, 0, 0, 0, 0, 0, 0),
@@ -709,6 +712,7 @@ INSERT INTO @R VALUES
     (N'OPS-PLAN', N'#/scm-stockcount', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/scm-consumption-var', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/scm-inv-policy', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-PLAN', N'#/prod-kitchen-today', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/prod-plan', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/prod-order', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/prod-batch', 1, 0, 0, 0, 0, 0, 0),
@@ -895,6 +899,7 @@ INSERT INTO @R VALUES
     (N'OPS-SCM', N'#/scm-stockcount', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/scm-consumption-var', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/scm-inv-policy', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-SCM', N'#/prod-kitchen-today', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/prod-plan', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/prod-order', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/prod-batch', 0, 0, 0, 0, 0, 0, 0),
@@ -1049,13 +1054,13 @@ INSERT INTO @R VALUES
     (N'OPS-WH', N'#/crm-billing', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/acc-amis-code', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/acc-amis-recon', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/acc-period', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-WH', N'#/acc-period', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'OPS-WH', N'#/sal-retail-order', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/sal-retail-product', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/menu-menu', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/menu-assignment', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-WH', N'#/menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/menu-recipe', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/menu-dish', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/menu-dish-cat', 0, 0, 0, 0, 0, 0, 0),
@@ -1082,6 +1087,7 @@ INSERT INTO @R VALUES
     (N'OPS-WH', N'#/scm-stockcount', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-WH', N'#/scm-consumption-var', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/scm-inv-policy', 1, 1, 1, 1, 0, 0, 1),
+    (N'OPS-WH', N'#/prod-kitchen-today', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/prod-plan', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/prod-order', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/prod-batch', 0, 0, 0, 0, 0, 0, 0),
@@ -1268,6 +1274,7 @@ INSERT INTO @R VALUES
     (N'OPS-KSTORE', N'#/scm-stockcount', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-KSTORE', N'#/scm-consumption-var', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-inv-policy', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KSTORE', N'#/prod-kitchen-today', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/prod-plan', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/prod-order', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/prod-batch', 1, 0, 0, 0, 0, 0, 0),
@@ -1454,6 +1461,7 @@ INSERT INTO @R VALUES
     (N'OPS-SCM-HEAD', N'#/scm-stockcount', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-SCM-HEAD', N'#/scm-consumption-var', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/scm-inv-policy', 1, 1, 1, 1, 0, 0, 1),
+    (N'OPS-SCM-HEAD', N'#/prod-kitchen-today', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/prod-plan', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/prod-order', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM-HEAD', N'#/prod-batch', 0, 0, 0, 0, 0, 0, 0),
@@ -1547,7 +1555,8 @@ INSERT INTO @R VALUES
     (N'OPS-KIT', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/wf-inbox?type=wf-inbox', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/wf-inbox?type=crm-contract', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-KIT', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KIT', N'#/wf-inbox?type=crm-price-policy', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'OPS-KIT', N'#/wf-inbox?type=crm-order', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/wf-inbox?type=menu-recipe', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/wf-inbox?type=menu-recipe-l1', 1, 0, 1, 0, 0, 0, 0),
@@ -1555,8 +1564,7 @@ INSERT INTO @R VALUES
     (N'OPS-KIT', N'#/wf-inbox?type=menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/wf-inbox?type=scm-pm', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/wf-inbox?type=scm-pr-l1', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-KIT', N'#/wf-inbox?type=scm-pr-l2', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-KIT', N'#/wf-inbox?type=scm-pr-l2', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/wf-inbox?type=scm-po', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/wf-inbox?type=scm-po-director', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/wf-inbox?type=scm-stockcount', 0, 0, 0, 0, 0, 0, 0),
@@ -1641,6 +1649,7 @@ INSERT INTO @R VALUES
     (N'OPS-KIT', N'#/scm-stockcount', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/scm-consumption-var', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/scm-inv-policy', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KIT', N'#/prod-kitchen-today', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/prod-plan', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/prod-order', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/prod-batch', 1, 1, 1, 0, 0, 0, 0),
@@ -1827,6 +1836,7 @@ INSERT INTO @R VALUES
     (N'OPS-LOG', N'#/scm-stockcount', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/scm-consumption-var', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/scm-inv-policy', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-LOG', N'#/prod-kitchen-today', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/prod-plan', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/prod-order', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-LOG', N'#/prod-batch', 0, 0, 0, 0, 0, 0, 0),
@@ -2013,6 +2023,7 @@ INSERT INTO @R VALUES
     (N'OPS-POS', N'#/scm-stockcount', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/scm-consumption-var', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/scm-inv-policy', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-POS', N'#/prod-kitchen-today', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/prod-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/prod-order', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/prod-batch', 0, 0, 0, 0, 0, 0, 0),
@@ -2045,7 +2056,8 @@ INSERT INTO @R VALUES
     (N'OPS-POS', N'#/hr-attendance', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/hr-leave', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/hr-swap', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-POS', N'#/wf-inbox', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-POS', N'#/wf-inbox', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'OPS-POS', N'#/adm-orgunit', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/adm-company', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/adm-position', 0, 0, 0, 0, 0, 0, 0),
@@ -2056,8 +2068,7 @@ INSERT INTO @R VALUES
     (N'OPS-POS', N'#/scm-zone', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/scm-location', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/prod-line', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-POS', N'#/prod-workstation', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'OPS-POS', N'#/prod-workstation', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/log-vehicle', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/adm-reference', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-POS', N'#/adm-admin-unit', 0, 0, 0, 0, 0, 0, 0),
@@ -2200,6 +2211,7 @@ INSERT INTO @R VALUES
     (N'OPS-MNT', N'#/scm-stockcount', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/scm-consumption-var', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/scm-inv-policy', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-MNT', N'#/prod-kitchen-today', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/prod-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/prod-order', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-MNT', N'#/prod-batch', 1, 0, 0, 0, 0, 0, 0),
@@ -2386,6 +2398,7 @@ INSERT INTO @R VALUES
     (N'SAL-SALES', N'#/scm-stockcount', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/scm-consumption-var', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/scm-inv-policy', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-SALES', N'#/prod-kitchen-today', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/prod-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/prod-order', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/prod-batch', 0, 0, 0, 0, 0, 0, 0),
@@ -2544,7 +2557,8 @@ INSERT INTO @R VALUES
     (N'SAL-CON', N'#/sal-retail-order', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/sal-retail-product', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
-    (N'SAL-CON', N'#/menu-assignment', 1, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CON', N'#/menu-assignment', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'SAL-CON', N'#/menu-change-request', 1, 1, 1, 0, 0, 0, 0),
     (N'SAL-CON', N'#/menu-recipe', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
@@ -2557,8 +2571,7 @@ INSERT INTO @R VALUES
     (N'SAL-CON', N'#/scm-ingredient-cat', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/scm-requirement', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/scm-pr', 0, 0, 0, 0, 0, 0, 0),
-    (N'SAL-CON', N'#/scm-today', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'SAL-CON', N'#/scm-today', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/scm-kstore', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/scm-label', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/scm-gr', 0, 0, 0, 0, 0, 0, 0),
@@ -2573,6 +2586,7 @@ INSERT INTO @R VALUES
     (N'SAL-CON', N'#/scm-stockcount', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/scm-consumption-var', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/scm-inv-policy', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CON', N'#/prod-kitchen-today', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/prod-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/prod-order', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CON', N'#/prod-batch', 0, 0, 0, 0, 0, 0, 0),
@@ -2759,6 +2773,7 @@ INSERT INTO @R VALUES
     (N'SAL-HEAD', N'#/scm-stockcount', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/scm-consumption-var', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/scm-inv-policy', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-HEAD', N'#/prod-kitchen-today', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/prod-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/prod-order', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/prod-batch', 0, 0, 0, 0, 0, 0, 0),
@@ -2945,6 +2960,7 @@ INSERT INTO @R VALUES
     (N'SAL-CS', N'#/scm-stockcount', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/scm-consumption-var', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/scm-inv-policy', 0, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CS', N'#/prod-kitchen-today', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/prod-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/prod-order', 0, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/prod-batch', 0, 0, 0, 0, 0, 0, 0),
@@ -3042,7 +3058,8 @@ INSERT INTO @R VALUES
     (N'FIN-ACC', N'#/wf-inbox?type=crm-order', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/wf-inbox?type=menu-recipe', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/wf-inbox?type=menu-recipe-l1', 0, 0, 0, 0, 0, 0, 0),
-    (N'FIN-ACC', N'#/wf-inbox?type=menu-menu', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-ACC', N'#/wf-inbox?type=menu-menu', 0, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'FIN-ACC', N'#/wf-inbox?type=menu-change-request', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/wf-inbox?type=scm-pm', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/wf-inbox?type=scm-pr-l1', 0, 0, 0, 0, 0, 0, 0),
@@ -3058,8 +3075,7 @@ INSERT INTO @R VALUES
     (N'FIN-ACC', N'#/wf-inbox?type=scm-lot', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/wf-inbox?type=hr-leave', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/wf-inbox?type=hr-swap', 0, 0, 0, 0, 0, 0, 0),
-    (N'FIN-ACC', N'#/wf-inbox?type=scm-pr', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'FIN-ACC', N'#/wf-inbox?type=scm-pr', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/wf-inbox?type=adm-user', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/wf-inbox?type=log-load-short', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/wf-inbox?type=crm-recon-reopen', 0, 0, 0, 0, 0, 0, 0),
@@ -3132,6 +3148,7 @@ INSERT INTO @R VALUES
     (N'FIN-ACC', N'#/scm-stockcount', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/scm-consumption-var', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/scm-inv-policy', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-ACC', N'#/prod-kitchen-today', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/prod-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/prod-order', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/prod-batch', 0, 0, 0, 0, 0, 0, 0),
@@ -3318,6 +3335,7 @@ INSERT INTO @R VALUES
     (N'FIN-HR', N'#/scm-stockcount', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/scm-consumption-var', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/scm-inv-policy', 0, 0, 0, 0, 0, 0, 0),
+    (N'FIN-HR', N'#/prod-kitchen-today', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/prod-plan', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/prod-order', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-HR', N'#/prod-batch', 0, 0, 0, 0, 0, 0, 0),
@@ -3504,6 +3522,7 @@ INSERT INTO @R VALUES
     (N'FIN-IT', N'#/scm-stockcount', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-consumption-var', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-inv-policy', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/prod-kitchen-today', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/prod-plan', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/prod-order', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/prod-batch', 1, 0, 0, 0, 0, 0, 0),
@@ -3540,7 +3559,8 @@ INSERT INTO @R VALUES
     (N'FIN-IT', N'#/adm-orgunit', 1, 1, 1, 1, 1, 1, 1),
     (N'FIN-IT', N'#/adm-company', 1, 1, 1, 1, 1, 1, 1),
     (N'FIN-IT', N'#/adm-position', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/hr-shift', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/hr-shift', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @R VALUES
     (N'FIN-IT', N'#/scm-uom', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-uom-conversion', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-warehouse', 1, 0, 0, 0, 0, 0, 0),
@@ -3559,8 +3579,7 @@ INSERT INTO @R VALUES
     (N'FIN-IT', N'#/knowledge?folder=30', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/knowledge?folder=40', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/knowledge?folder=45', 0, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/knowledge?folder=50', 0, 0, 0, 0, 0, 0, 0);
-INSERT INTO @R VALUES
+    (N'FIN-IT', N'#/knowledge?folder=50', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/knowledge?folder=55', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/knowledge?folder=60', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/knowledge?folder=70', 1, 0, 0, 0, 0, 0, 0),
@@ -3691,6 +3710,7 @@ INSERT INTO @R VALUES
     (N'QA', N'#/scm-stockcount', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/scm-consumption-var', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/scm-inv-policy', 0, 0, 0, 0, 0, 0, 0),
+    (N'QA', N'#/prod-kitchen-today', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/prod-plan', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/prod-order', 0, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/prod-batch', 1, 0, 0, 0, 0, 0, 0),

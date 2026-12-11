@@ -580,6 +580,7 @@ namespace AppDelicare.Services.Implement
             var lotInfo = await db.MaterialLot.AsNoTracking().Where(m => lotIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => new { No = m.LotNumber ?? m.LotNo, m.ExpiryDate });
             var batchIds = batchRows.Select(b => b.Id).ToList();
             var doneReturn = (await DoneBatchIdsAsync(batchIds)).ToHashSet();
+            var declared = await KitchenLeftoverLog.DeclaredAsync(db, batchIds);
             var supplied = await db.InventoryTransaction.AsNoTracking()
                 .Where(t => !t.IsDeleted && t.ReferenceType == InventoryReferenceType.KitchenSupply && t.ReferenceId != null && batchIds.Contains(t.ReferenceId.Value))
                 .GroupBy(t => t.ReferenceId!.Value).Select(g => new { g.Key, N = g.Count(), No = g.Max(x => x.TransactionNumber) }).ToDictionaryAsync(x => x.Key);
@@ -622,6 +623,17 @@ namespace AppDelicare.Services.Implement
                                 IngredientId = f.IngredientId, IngredientName = f.IngName + " – thành phẩm đã nấu",
                                 ProcessState = ProcessStates.Cooked, Kind = KindCooked, UnitId = f.UnitId, UnitName = f.UnitName, HoldHours = _rules.Prep.DefaultHoldHoursCooked,
                             });
+                        }
+                    }
+                    if (declared.TryGetValue(b.Id, out var dec))
+                    {
+                        rb.DeclaredAt = dec.At;
+                        foreach (var d in dec.Lines)
+                        {
+                            var hit = rb.ListLine.FirstOrDefault(x => x.IngredientId == d.IngredientId && x.Kind == d.Kind);
+                            if (hit == null) continue;
+                            hit.DeclaredQuantity = d.Quantity;
+                            hit.DeclaredUnopened = d.Unopened;
                         }
                     }
                     task.ListBatch.Add(rb);

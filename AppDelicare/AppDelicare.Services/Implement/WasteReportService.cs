@@ -471,6 +471,24 @@ namespace AppDelicare.Services.Implement
                     Detail = $"phiếu giao {x.Declared:0.###}, cân {x.ReceivedQuantity:0.###}",
                 });
             }
+            // SCB-2.4b (D-162 g): khâu rã đông C → D – dòng phiếu xuất bếp đã cân nhận + sau rã đông; dải theo mẫu (không có chuẩn duyệt) / ngưỡng cố định.
+            var thaw = await WasteStats.ThawRowsAsync(db, from, to);
+            var thawSup = await db.Supplier.AsNoTracking().Where(s => thaw.Select(x => x.SupplierId).Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name ?? s.Code);
+            var thawIng = await IngredientNamesAsync(thaw.Select(x => x.IngredientId));
+            foreach (var x in thaw.OrderByDescending(x => x.Date))
+            {
+                var stats = WasteStats.Compute(samples.Where(s => s.IngredientId == x.IngredientId && s.SupplierId == null && s.Stage == WasteStandardStatus.Thaw
+                    && s.Date < x.Date && s.Date >= x.Date.AddDays(-stdDays)));
+                var band = WasteStats.Band(null, stats, _rules.Waste, null) ?? new WasteStats.BandResult(null, delta, 0m, $"ngưỡng rã đông {WasteStats.F(delta)}%");
+                if (x.Value <= band.High) continue;
+                model.ListAlert.Add(new WasteAlertModel
+                {
+                    Stage = WasteStandardStatus.Thaw, StageName = WasteStandardStatus.StageName(WasteStandardStatus.Thaw), Date = x.Date, IngredientId = x.IngredientId,
+                    IngredientName = thawIng.GetValueOrDefault(x.IngredientId), SupplierName = x.SupplierId is { } sid ? thawSup.GetValueOrDefault(sid) : null,
+                    DocumentNumber = x.IssueNumber, DocumentId = x.IssueId, Value = x.Value, Average = band.Center, BandLow = band.Low, BandHigh = band.High, Basis = band.Basis,
+                    Detail = $"bếp cân {x.Received:0.###}, sau rã đông {x.Thawed:0.###} kg",
+                });
+            }
             model.ListAlert = [.. model.ListAlert.OrderByDescending(a => a.Date)];
             return model;
         }
