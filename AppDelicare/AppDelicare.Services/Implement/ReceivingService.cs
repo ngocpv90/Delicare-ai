@@ -1,4 +1,4 @@
-using System.Globalization;
+﻿using System.Globalization;
 using AppDelicare.Data.Connection;
 using AppDelicare.Data.Interface;
 using AppDelicare.Data.Repositories;
@@ -192,7 +192,7 @@ namespace AppDelicare.Services.Implement
                     .Select(m => new { m.IngredientId, m.SupplierMaterialCode }).ToListAsync()).GroupBy(m => m.IngredientId).ToDictionary(g => g.Key, g => g.First().SupplierMaterialCode);
                 var model = new ReceivingBundleModel
                 {
-                    SupplierId = supplierId.Value, SupplierCode = sup?.Code, SupplierName = sup?.Name, MatchedBy = matchedBy, MatchedText = q,
+                    SupplierId = supplierId.Value, SupplierCode = sup?.Code, SupplierName = sup?.Name, MatchedBy = matchedBy, MatchedText = q, PrepFull = _rules.Prep.IsFull,
                     DefaultWarehouseId = await db.GoodsReceipt.AsNoTracking().Where(r => !r.IsDeleted && r.SupplierId == supplierId && r.Status != GoodsReceiptStatus.Cancelled)
                         .OrderByDescending(r => r.ReceiptDate).Select(r => (Guid?)r.WarehouseId).FirstOrDefaultAsync(),
                     ListOrder = [.. pos.Select(p => new ReceivingOrderModel

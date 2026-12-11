@@ -131,9 +131,10 @@
       if (!l.materialLotId || seen[l.materialLotId]) return; seen[l.materialLotId] = 1;
       lots.push({ id: l.materialLotId, lotNumber: l.lotNumber, ingredientName: l.ingredientName, expiryDate: l.expiryDate });
     }));
-    if (!lots.length || !(Store.perm('scm-gr').print || Store.perm('scm-lot').print || Store.perm('scm-inv-balance').print)) return;
-    // KHO-2.3 (D-164 k): không bắt in ngay – lô mới vào "Chờ in tem", cân xong cả loạt rồi in một lần.
-    setTimeout(() => UI.toast(`Đã tạo ${lots.length} lô – vào <b>Chờ in tem</b>, in loạt khi xong.`, "ok"), 300);
+    if (!lots.length || !(Store.perm('scm-today').print || Store.perm('scm-gr').print || Store.perm('scm-lot').print || Store.perm('scm-inv-balance').print)) return;
+    // KHO-3.3 (D-182, mockup bản 4): in tem là thao tác, không phải bước – bật "Tự in tem" (nhớ theo người dùng) → tải PDF ngay; tắt → in sau ở Kho hôm nay (lọc Tem: Chưa in tem).
+    if (APP.autoLabelOn && APP.autoLabelOn() && APP.printLotIds) return setTimeout(() => APP.printLotIds(lots.map(l => l.id)), 300);
+    setTimeout(() => UI.toast(`Đã tạo ${lots.length} lô – in tem sau ở <b>Kho hôm nay</b> (lọc Tem: Chưa in tem).`, 'ok'), 300);
   };
 
   /** Trang lô mở từ QR (điện thoại): quét lô vào phiếu xuất đang soạn. */

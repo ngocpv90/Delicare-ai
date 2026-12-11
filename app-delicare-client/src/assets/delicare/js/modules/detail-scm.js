@@ -169,10 +169,10 @@
         steps: grSteps(gr.status),
         buttons: [
           { act: 'post', icon: 'check', label: 'Ghi sổ nhập kho', ok: edit && acts.includes('post'), primary: true },
-          { act: 'prep', icon: 'package', label: 'Giao sơ chế', ok: edit && !!d.canSendToPrep, primary: true }, // SCB-1.3
+          // KHO-3.3 (D-182 c): bỏ nút "Giao sơ chế" ở chi tiết phiếu nhận – tự giao khi lưu / QA Đạt, giao sau ở Kho hôm nay (dòng / chọn nhiều).
           { act: 'qc', icon: 'shield', label: 'Mở phiếu QC', ok: gr.status === 'QCPending' && D.can('qc-inspection'), primary: true },
           { act: 'print', icon: 'export', label: 'In phiếu', ok: ['Accepted', 'PartiallyAccepted', 'Rejected', 'Posted'].includes(gr.status) },
-          { act: 'labels', icon: 'lot', label: 'In tem lô', ok: !!APP.lotLabels && (d.listLine || []).some(l => l.materialLotId) && (D.can('scm-gr', 'print') || D.can('scm-lot', 'print')) }, // LOT-TAG-1 (D-152 d)
+          // KHO-3.3 (mockup bản 4 – gom "In tem"): bỏ nút In tem lô ở chi tiết phiếu – in ở Kho hôm nay (tự in khi lưu / nhập kho, hoặc chọn dòng → In tem, kể cả in lại).
           { act: 'supplierReturn', icon: 'down', label: 'Trả hàng NCC', ok: gr.status === 'Posted' && D.can('scm-supplier-return', 'add') }, // ACC-5
         ],
         more: [edit && acts.includes('cancel') ? `<button data-h="cancel">Hủy phiếu nhập</button>` : ''],

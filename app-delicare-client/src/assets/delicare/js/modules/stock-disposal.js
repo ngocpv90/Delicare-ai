@@ -3,7 +3,7 @@
  * COO duyệt ở Phê duyệt › Đề xuất hủy hàng (#/wf-inbox?type=scm-disposal) → "Chờ hủy" (thẻ việc ở Kho hôm nay / Việc của tôi)
  * → nhân viên kho đổ bỏ thật rồi bấm "Xác nhận hủy" → máy chủ ghi bút toán hủy có giá vốn.
  * Máy chủ: StockDisposal/Propose (JSON) · StockDisposal/GetList · StockDisposal/Confirm (form Id, Note) · ApprovalRequest/Cancel (người gửi rút đề xuất).
- * Dùng chung: Tồn kho (nút đầu trang + nút dòng lô), Kho hôm nay (thẻ "Xác nhận hủy"). */
+ * KHO-3.3: màn Hủy hàng (#/scm-disposal) – tab Chờ duyệt · Chờ hủy · Đã hủy · Tất cả; nút cũ ở Tồn kho / Kho hôm nay / Kho bảo quản bỏ, link thẻ việc mở màn. */
 (function () {
   if (!window.APP || !window.Store) return;
   const U = UTIL, I = U.icon, esc = U.esc;
@@ -20,8 +20,8 @@
     document.head.appendChild(s);
   }
 
-  /** Quyền đề xuất / xác nhận hủy = Sửa ở Kiểm kê hoặc Sổ kho (khớp [Permission] của StockDisposalController). */
-  APP.canDispose = () => Store.perm('scm-stockcount').edit === true || Store.perm('scm-inv-txn').edit === true;
+  /** KHO-3.2 (D-182 g): quyền riêng "Hủy hàng" = Sửa ở mục scm-disposal (khớp [Permission] của StockDisposalController). */
+  APP.canDispose = () => Store.perm('scm-disposal').edit === true;
 
   /** Mở form đề xuất hủy. pre = { ingredientId, materialLotId, warehouseId } để chọn sẵn dòng tồn. */
   APP.disposalPropose = (pre, after) => {
@@ -78,46 +78,52 @@
     });
   };
 
-  /** Danh sách đề xuất hủy (mặc định "Chờ hủy") – Xác nhận hủy (đã đổ bỏ thật) / Rút đề xuất đang chờ duyệt. */
-  APP.disposalList = (after, tab) => {
-    let cur = tab || 'Approved';
-    const draw = (m, close) => {
-      Store.query('StockDisposal/GetList', cur === 'all' ? {} : { status: cur }).then(x => {
-        const body = m.querySelector('#sdBody'); if (!body) return;
-        if (!x.ok || !x.data) { body.innerHTML = `<div class="muted">${esc(x.message || 'Không tải được danh sách')}</div>`; return; }
-        const d = x.data, items = d.listItem || [];
-        m.querySelectorAll('[data-sdt]').forEach(b => {
-          const k = b.dataset.sdt, n = k === 'Approved' ? d.approvedCount : k === 'Pending' ? d.pendingCount : null;
-          b.classList.toggle('active', k === cur); b.textContent = b.dataset.lb + (n ? ` (${n})` : '');
-        });
-        body.innerHTML = items.length ? items.map((r, i) => `<div class="sd-row"><div class="w"><b>${esc(r.ingredientName || '')} – ${U.num(r.quantity, 3)} ${esc(r.unitName || '')}</b>`
-          + `<span>${esc(r.warehouseName || '')}${r.lotNumber ? ' · lô ' + esc(r.lotNumber) : ''}${r.amount != null ? ' · ' + U.num(r.amount) + ' đ' : ''}</span>`
-          + `<span>Lý do: ${esc(r.reason || '')}</span><span>${esc(r.requestNo || '')} · ${esc(r.requestedByName || '')} · ${U.date(r.requestedAt)}${r.transactionNumber ? ' · sổ ' + esc(r.transactionNumber) : ''}</span></div>`
-          + `<span class="badge ${TONE[r.status] || 'gray'}">${esc(r.statusName || '')}</span>`
-          + (r.canConfirm ? `<button class="btn primary" data-sdc="${i}">Xác nhận hủy</button>` : '') + (r.canCancel ? `<button class="btn" data-sdx="${i}">Rút đề xuất</button>` : '') + '</div>').join('')
-          : `<div class="muted" style="padding:10px 0">${cur === 'Approved' ? 'Không có hàng nào chờ hủy.' : 'Không có đề xuất nào.'}</div>`;
-        const reload = () => { draw(m, close); if (after) after(); };
-        body.querySelectorAll('[data-sdc]').forEach(b => b.onclick = () => {
-          const r = items[+b.dataset.sdc];
-          UI.confirm(`Đã đổ bỏ <b>${U.num(r.quantity, 3)} ${esc(r.unitName || '')} ${esc(r.ingredientName || '')}</b>${r.lotNumber ? ' (lô ' + esc(r.lotNumber) + ')' : ''}?<br><span class="small muted">Máy chủ ghi sổ hủy và trừ tồn ngay.</span>`,
-            () => Store.act('StockDisposal/Confirm', { form: { Id: r.id }, tables: TABLES }).then(z => { if (!z.ok) return; UI.toast(esc((z.res && z.res.responseMessage) || 'Đã hủy và ghi sổ'), 'ok'); reload(); }),
-            { title: 'Xác nhận hủy hàng', ok: 'Đã hủy – ghi sổ' });
-        });
-        body.querySelectorAll('[data-sdx]').forEach(b => b.onclick = () => {
-          const r = items[+b.dataset.sdx];
-          UI.confirm(`Rút đề xuất hủy <b>${esc(r.ingredientName || '')}</b>?`, () => Store.act('ApprovalRequest/Cancel', { form: { Id: r.id, Reason: 'Người đề xuất rút lại' }, tables: ['ApprovalRequest'] }).then(z => { if (!z.ok) return; UI.toast('Đã rút đề xuất', 'ok'); reload(); }), { title: 'Rút đề xuất hủy', ok: 'Rút đề xuất' });
-        });
+  /** KHO-3.3 (D-182 g, mockup bản 4): Hủy hàng thành mục menu riêng (#/scm-disposal, quyền riêng "Hủy hàng") – link / nút cũ mở thẳng màn. */
+  APP.disposalList = (after, tab) => APP.go('scm-disposal' + (tab ? '?tab=' + encodeURIComponent(tab) : ''));
+
+  const FN = APP.FN || (APP.FN = {}), SID = 'scm-disposal';
+  if (!FN[SID]) FN[SID] = { extra: true, ph: 'KHO', grp: 'Quản lý Kho', fn: 'Hủy hàng', id: SID, name: 'Hủy hàng', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
+  const hmd = v => (v ? `${new Date(v).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })} ${U.date(v).slice(0, 5)}` : '');
+  APP.register(SID, (el, f, p) => {
+    f = f || FN[SID];
+    const re = () => APP.SCREENS[SID](el, f, {});
+    el.innerHTML = APP.header(f, APP.canDispose() ? `<button class="btn primary" id="sdNew">${I('plus')} Đề xuất hủy</button>` : '', { noNote: true, noSub: true })
+      + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="sdBody"><div class="muted small">Đang tải…</div></div></div>';
+    const nb = el.querySelector('#sdNew'); if (nb) nb.onclick = () => APP.disposalPropose({}, re);
+    Store.query('StockDisposal/GetList', {}).then(x => {
+      const body = el.querySelector('#sdBody'); if (!body) return;
+      if (!x.ok || !x.data) { body.innerHTML = `<div class="muted">${esc(x.message || 'Không tải được danh sách')}</div>`; return; }
+      const items = (x.data.listItem || []).map(r => Object.assign({ Id: r.id }, r));
+      const tbl = UI.table(body, {
+        rows: items, sort: 'requestedAt', dir: -1,
+        cols: [{ k: 'requestNo', label: 'Số phiếu', render: r => `<b>${esc(r.requestNo || '')}</b><div class="small muted">${hmd(r.requestedAt)}</div>`, sortv: r => r.requestedAt || '' },
+          { k: 'warehouseName', label: 'Kho' },
+          { k: 'ingredientName', label: 'Mặt hàng', render: r => `${esc(r.ingredientName || '')}${r.lotNumber ? `<div class="small muted">Lô ${esc(r.lotNumber)}</div>` : ''}` },
+          { k: 'quantity', label: 'Số lượng', num: true, render: r => `${U.num(r.quantity, 3)} ${esc(r.unitName || '')}${r.amount != null ? `<div class="small muted">${U.num(r.amount)} ₫</div>` : ''}` },
+          { k: 'reason', label: 'Lý do' },
+          { k: 'requestedByName', label: 'Đề xuất' },
+          { k: 'status', label: 'Trạng thái', render: r => `<span class="badge ${TONE[r.status] || 'gray'}">${esc(r.statusName || '')}</span>` }],
+        actions: r => (r.canConfirm ? `<button class="btn xs primary" data-sdc="${esc(r.id)}">Xác nhận hủy</button>` : '') + (r.canCancel ? `<button class="btn xs" data-sdx="${esc(r.id)}">Rút đề xuất</button>` : ''),
+        list2: { item: 'phiếu', unit: 'phiếu', placeholder: 'Tìm số phiếu, mặt hàng, lý do…', tabsEl: el.querySelector('[data-dltabs]'),
+          tabs: [{ k: 'Pending', label: 'Chờ duyệt', warn: true, pred: r => r.status === 'Pending' }, { k: 'Approved', label: 'Chờ hủy', warn: true, pred: r => r.status === 'Approved' },
+            { k: 'Done', label: 'Đã hủy', pred: r => r.status === 'Done' }, { k: 'all', label: 'Tất cả', pred: () => true }],
+          filters: [{ k: 'wh', label: 'Kho', get: r => r.warehouseName || '' }, { k: 'why', label: 'Lý do', get: r => r.reason || '' }] },
+        after: root => {
+          root.querySelectorAll('[data-sdc]').forEach(b => b.onclick = e => {
+            e.stopPropagation(); const r = items.find(z => z.id === b.dataset.sdc);
+            // Hủy là việc vật lý đã làm (đổ bỏ) – chưa có API hoàn tác → giữ hộp xác nhận (PROGRESS KHO-3.3 "còn rủi ro").
+            UI.confirm(`Đã đổ bỏ <b>${U.num(r.quantity, 3)} ${esc(r.unitName || '')} ${esc(r.ingredientName || '')}</b>${r.lotNumber ? ' (lô ' + esc(r.lotNumber) + ')' : ''}?<br><span class="small muted">Máy chủ ghi sổ hủy và trừ tồn ngay.</span>`,
+              () => Store.act('StockDisposal/Confirm', { form: { Id: r.id }, tables: TABLES }).then(z => { if (!z.ok) return; UI.toast(esc((z.res && z.res.responseMessage) || 'Đã hủy và ghi sổ'), 'ok'); re(); }),
+              { title: 'Xác nhận hủy hàng', ok: 'Đã hủy – ghi sổ' });
+          });
+          root.querySelectorAll('[data-sdx]').forEach(b => b.onclick = e => {
+            e.stopPropagation(); const r = items.find(z => z.id === b.dataset.sdx);
+            Store.act('ApprovalRequest/Cancel', { form: { Id: r.id, Reason: 'Người đề xuất rút lại' }, tables: ['ApprovalRequest'] }).then(z => { if (!z.ok) return; UI.toast('Đã rút đề xuất', 'ok'); re(); });
+          });
+        },
       });
-    };
-    UI.modal({
-      title: 'Hủy hàng', size: 'lg', sub: 'Đề xuất được duyệt → đổ bỏ thật → bấm Xác nhận hủy để trừ tồn',
-      body: `<div class="sd-chips">${[['Approved', 'Chờ hủy'], ['Pending', 'Chờ duyệt'], ['all', 'Tất cả (90 ngày)']].map(([k, l]) => `<button class="chip" data-sdt="${k}" data-lb="${l}">${l}</button>`).join('')}</div><div id="sdBody"><div class="muted small">Đang tải…</div></div>`,
-      foot: `<button class="btn" data-close>Đóng</button>${APP.canDispose() ? '<button class="btn" id="sdNew">Đề xuất hủy mới</button>' : ''}`,
-      onMount: (m, close) => {
-        m.querySelectorAll('[data-sdt]').forEach(b => b.onclick = () => { cur = b.dataset.sdt; draw(m, close); });
-        const nb = m.querySelector('#sdNew'); if (nb) nb.onclick = () => { close(); APP.disposalPropose({}, after); };
-        draw(m, close);
-      },
+      const want = p && p.tab ? p.tab : (items.some(r => r.status === 'Approved') && APP.canDispose() ? 'Approved' : items.some(r => r.status === 'Pending') ? 'Pending' : 'all');
+      if (tbl.state.tab !== want && APP._restoreList !== SID) { tbl.state.tab = want; tbl.render(); }
     });
-  };
+  });
 })();

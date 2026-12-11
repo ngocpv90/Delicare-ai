@@ -1,4 +1,5 @@
-/* SCB-2.2 / 2.3 (D-161 d, e; D-164 d, e, f, j – mockup docs/frontend-handoff/assets/quan-ly-kho tab ②): Quản lý Kho › Kho bảo quản hôm nay (#/scm-kstore)
+/* KHO-3.3 (D-182, mockup nhap-hang-so-che-kho bản 4): khuôn danh sách – tab Chờ nhận dư · Cấp cho mẻ · Đang giữ · Sắp hết hạn giữ; bỏ Chờ in tem, dải nút đi tới; Kiểm kê cuối ngày ở đầu trang.
+ * SCB-2.2 / 2.3 (D-161 d, e; D-164 d, e, f, j – mockup docs/frontend-handoff/assets/quan-ly-kho tab ②): Quản lý Kho › Kho bảo quản hôm nay (#/scm-kstore)
  * – trang đầu Nhân viên kho bảo quản. Chuỗi 4 chặng Nhận dư · Cấp cho mẻ · Hạn giữ · Cuối ngày (số xong / tổng), "Việc cần làm bây giờ" (cùng hàm với Việc của tôi –
  * KitchenStore/GetToday.listNow), bảng Đang giữ (hạn giữ: quá hạn đỏ, sắp hết cam, nguyên bao theo hạn lô). Thao tác: Nhận dư theo ca (KitchenStore/ReceiveLeftover;
  * mẻ không nhập số = không có dư → KitchenStore/MarkNoLeftover), Cấp cho mẻ (KitchenStore/Supply – số gợi ý điền sẵn, thành phẩm quy đổi theo hệ số chín),
@@ -8,14 +9,15 @@
   const U = UTIL, esc = U.esc, FN = APP.FN || (APP.FN = {});
   const ID = 'scm-kstore', TABLES = ['InventoryBalance', 'InventoryTransaction', 'MaterialLot', 'MaterialIssue', 'MaterialIssueLine', 'StockCount'];
   if (!FN[ID]) FN[ID] = { extra: true, ph: 'KHO', grp: 'Quản lý Kho', fn: 'Việc kho bảo quản trong ngày', id: ID, name: 'Kho bảo quản hôm nay', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
-  const st = { stage: null, wh: null };
+  const st = { tab: null, wh: null };
   const hm = v => (v ? new Date(v).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '');
   const dhm = v => (v ? `${hm(v)} ${U.date(v).slice(0, 5)}` : '');
   const parse = v => { let t = String(v == null ? '' : v).trim().replace(/\s/g, ''); if (!t) return null; t = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t; const n = Number(t); return isFinite(n) ? n : null; };
   const KIND = { COOKED: 'Thành phẩm đã nấu', LEFTOVER: 'Nguyên liệu dư' };
   const HOLD = { OVERDUE: 'red', SOON: 'orange', LOT: 'gray', OK: 'green' };
   // KHO-2.5 (D-164 f): hàng nguyên bao chưa mở – giữ tại bếp (hạn gốc lô) hoặc trả về Kho (phiếu chuyển, Kho bấm "Nhận lại").
-  const UO = [['', 'Đã mở'], ['keep', 'Nguyên bao – giữ tại bếp'], ['back', 'Nguyên bao – trả về Kho']];
+  // KHO-3.3 (D-182, mockup bản 4 #9): "chưa động tới" gồm cả hàng sơ chế bếp chưa dùng (giữ lô gốc) – trả về Kho bằng phiếu chuyển 2 bước.
+  const UO = [['', 'Đã mở / đã dùng'], ['keep', 'Chưa động tới – giữ tại bếp'], ['back', 'Chưa động tới – trả về Kho']];
 
   if (!document.getElementById('ksStyle')) {
     const s = document.createElement('style'); s.id = 'ksStyle';
@@ -112,85 +114,54 @@
   APP.register(ID, (el, f) => {
     f = f || FN[ID];
     const rerender = () => APP.SCREENS[ID](el, f, {});
-    el.innerHTML = APP.header(f, '', { noNote: true }) + '<div id="ksBody"><div class="muted small">Đang tải…</div></div>';
+    el.innerHTML = APP.header(f, '<span id="ksHead"></span>', { noNote: true, noSub: true }) + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" id="ksTabs"></div><div id="ksBody"><div class="muted small">Đang tải…</div></div></div>';
     Store.query('KitchenStore/GetToday', st.wh ? { warehouseId: st.wh } : {}).then(x => {
       if (!el.isConnected) return;
       const body = el.querySelector('#ksBody'); if (!body) return;   // đã rời màn trước khi tải xong (el dùng chung #content) – DMTC-4.13
-      if (!x.ok || !x.data) { body.innerHTML = `<div class="card panel muted">${esc(x.message || 'Không tải được việc kho bảo quản hôm nay')}</div>`; return; }
-      const m = x.data, stages = m.listStage || [], hold = m.listHolding || [];
-      if (!m.warehouseId) { body.innerHTML = '<div class="card panel muted">Chưa có kho bảo quản nào trong phạm vi của anh/chị.</div>'; return; }
-      if (!st.stage || !stages.some(s => s.code === st.stage)) {
-        const first = stages.find(s => s.total > s.done) || stages[0];
-        st.stage = first ? first.code : null;
-      }
-      const acts = {};
-      const card = (o, key) => { acts[key] = o.run; return APP.taskCard({ time: o.time, title: o.title, detail: o.detail, tag: o.tag, tagTone: o.tone, hot: o.hot, done: o.done, label: o.label, key }); };
-      const whSel = (m.listWarehouse || []).length > 1 ? `<select class="input" id="ksWh" style="max-width:240px">${m.listWarehouse.map(w => `<option value="${esc(w.id)}" ${w.id === m.warehouseId ? 'selected' : ''}>${esc(w.name || w.code || '')}</option>`).join('')}</select>` : '';
-      let html = `<div class="card panel mb spread" style="flex-wrap:wrap;gap:8px"><div><b style="font-size:16px">${esc(m.fullName || '')}</b><div class="small muted">${esc(m.plantName || '')}${m.plantName ? ' · ' : ''}${U.date(m.date)}</div></div>${whSel}</div>`;
-      html += '<div class="kt-alerts">'
-        + `<button class="kt-al ${m.overdueCount ? 'r' : ''}" data-st="han"><b>${U.num(m.overdueCount || 0)}</b> lô quá hạn giữ</button>`
-        + `<button class="kt-al ${m.soonCount ? 'o' : ''}" data-st="han"><b>${U.num(m.soonCount || 0)}</b> lô sắp hết hạn (dưới ${U.num(m.soonHours)} giờ)</button>`
-        + `<button class="kt-al ${m.labelPendingCount ? 'o' : ''}" data-go2="scm-label">Chờ in tem <b>${U.num(m.labelPendingCount || 0)}</b> lô</button></div>`;
-      html += '<div class="kt-chain ks-chain">' + stages.map((s, i) => `<button class="kt-st ${s.code === st.stage ? 'on' : ''}" data-st="${esc(s.code)}"><div class="n">${i + 1} · ${esc(s.description || '')}</div><div class="t">${esc(s.name)}</div>`
-        + `<div class="c"><b>${U.num(s.done)}/${U.num(s.total)}</b> xong</div><div class="bar"><i style="width:${s.total ? Math.round(s.done / s.total * 100) : 0}%"></i></div></button>`).join('') + '</div>';
-
-      const runOf = t => {
-        const p = t.actionParams || {};
-        if (t.actionCode === 'KS_RECEIVE') { const g = (m.listReturn || []).find(r => r.key === p.key); return () => g ? receive(m, g, rerender) : rerender(); }
-        if (t.actionCode === 'KS_SUPPLY') { const s = (m.listSupply || []).find(r => r.productionBatchId === p.batchId); return () => s ? supply(m, s, rerender) : rerender(); }
-        if (t.actionCode === 'KS_DISPOSE') return () => dispose(m, hold.find(h => h.holdState === 'OVERDUE' && !h.disposalPending), rerender);
-        if (t.actionCode === 'DISPOSE_CONFIRM' && APP.disposalList) return () => APP.disposalList(rerender);
-        if (p.id && (t.link || '').startsWith('#/scm-transfer?') && APP.transferReceive) return () => APP.transferReceive(p.id, rerender); // KHO-2.5: nhận hàng chuyển tới
-        return () => { st.stage = 'han'; rerender(); };
-      };
-      const now = (m.listNow || []).slice(0, 3);
-      html += '<div class="kt-h2">Việc cần làm bây giờ</div>' + (now.length ? now.map((t, i) => card({ time: t.dueAt ? hm(t.dueAt) : '', title: t.title, detail: t.description, hot: t.urgency === 'HIGH', label: t.actionLabel, run: runOf(t) }, 'n' + i)).join('')
-        : '<div class="card panel muted">Không còn việc gấp.</div>');
-
-      const cur = stages.find(s => s.code === st.stage);
-      if (cur) {
-        html += `<div class="kt-h2">${esc(cur.name)} – cả ngày</div>`;
-        let part = '';
-        if (cur.code === 'du') {
-          part = (m.listReturn || []).map((r, i) => card({
-            time: r.at ? hm(r.at) : '', title: `Nhận dư ${r.shiftName || ''}`, done: r.done,
-            detail: (r.listBatch || []).map(b => `${b.dishName || ''}${b.done ? ' ✓' : ''}`).join(' · '),
-            label: m.canReceive ? 'Nhận dư' : '', run: () => receive(m, r, rerender),
-          }, 'r' + i)).join('');
-        } else if (cur.code === 'cap') {
-          part = (m.listSupply || []).map((s, i) => card({
-            time: s.at ? hm(s.at) : '', title: `${s.dishName || ''} · mẻ ${s.batchNumber || ''}`, done: s.done,
-            detail: s.done ? s.doneText : (s.listLine || []).map(l => `${l.ingredientName} cần ${U.num(l.needQuantity, 3)} ${l.unitName || ''}`).join(' · '),
-            label: m.canSupply ? 'Cấp cho mẻ' : '', run: () => supply(m, s, rerender),
-          }, 'c' + i)).join('');
-        } else if (cur.code === 'han') {
-          part = hold.filter(h => h.holdState === 'OVERDUE' || h.holdState === 'SOON').map((h, i) => card({
-            title: `${h.ingredientName || ''} · ${U.num(h.quantity, 3)} ${h.unitName || ''}`, detail: `Lô ${h.lotNumber || ''} · ${h.holdText || ''}`,
-            tag: h.disposalPending ? 'Chờ duyệt hủy' : h.holdState === 'OVERDUE' ? 'Quá hạn giữ' : 'Sắp hết hạn', tone: h.disposalPending ? 'muted' : h.holdState === 'OVERDUE' ? 'danger' : 'warn',
-            hot: h.holdState === 'OVERDUE' && !h.disposalPending, label: m.canDispose && !h.disposalPending ? 'Đề xuất hủy' : '', run: () => dispose(m, h, rerender),
-          }, 'h' + i)).join('');
-        } else if (cur.code === 'bqend') {
-          const done = cur.done > 0;
-          part = card({ title: `Kiểm kê kho bảo quản · ${U.num(new Set(hold.map(h => h.ingredientId)).size)} mặt hàng`, detail: done ? 'Đã gửi phiếu kiểm kê hôm nay' : 'Đếm toàn bộ hàng đang giữ trước khi hết ca',
-            done, label: m.canCount && !done ? 'Bắt đầu kiểm' : '', run: () => endCount(m, rerender) }, 'e0');
-        }
-        html += part || '<div class="card panel muted">Hôm nay chưa có việc ở chặng này.</div>';
-      }
-
-      html += `<div class="kt-h2">Đang giữ · ${U.num(hold.length)} lô</div>`;
-      html += hold.length ? `<div class="card panel"><div class="table-wrap"><table class="table dc-table"><thead><tr><th>Mặt hàng</th><th>Loại</th><th class="num">Còn</th><th>Hạn giữ</th><th></th></tr></thead><tbody>`
-        + hold.map((h, i) => `<tr><td><b>${esc(h.ingredientName || '')}</b><div class="small muted">Lô ${esc(h.lotNumber || '')}</div></td><td>${esc(KIND[h.kind] || '')}</td>`
-          + `<td class="num">${U.num(h.quantity, 3)} ${esc(h.unitName || '')}</td><td><span class="badge ${HOLD[h.holdState] || 'gray'}">${esc(h.holdText || '')}</span></td>`
-          + `<td>${h.disposalPending ? '<span class="badge gray">Chờ duyệt hủy</span>' : m.canDispose && (h.holdState === 'OVERDUE' || h.holdState === 'SOON') ? `<button class="btn" data-dp="${i}">Đề xuất hủy</button>` : ''}</td></tr>`).join('')
-        + '</tbody></table></div></div>' : '<div class="card panel muted">Kho bảo quản đang trống.</div>';
-      const more = [['scm-label', 'Chờ in tem'], ['scm-inv-balance', 'Tồn kho & lô'], ['scm-stockcount', 'Kiểm kê'], ['scm-transfer', 'Chuyển kho'], ['hr-my', 'Việc của tôi']].filter(([k]) => Store.perm(k).access !== false);
-      html += '<div class="kt-more">' + more.map(([k, l]) => `<button class="btn" data-go2="${k}">${esc(l)}</button>`).join('') + '</div>';
-      body.innerHTML = html;
-      body.querySelectorAll('[data-st]').forEach(b => b.onclick = () => { st.stage = b.dataset.st; rerender(); });
-      body.querySelectorAll('[data-go2]').forEach(b => b.onclick = () => APP.go(b.dataset.go2));
-      body.querySelectorAll('[data-kt]').forEach(b => b.onclick = () => { const fn = acts[b.dataset.kt]; if (fn) fn(); });
-      body.querySelectorAll('[data-dp]').forEach(b => b.onclick = () => dispose(m, hold[+b.dataset.dp], rerender));
-      const sel = body.querySelector('#ksWh'); if (sel) sel.onchange = () => { st.wh = sel.value; rerender(); };
+      if (!x.ok || !x.data) { body.innerHTML = `<div class="muted">${esc(x.message || 'Không tải được việc kho bảo quản hôm nay')}</div>`; return; }
+      const m = x.data, hold = (m.listHolding || []).map((h, i) => Object.assign({ Id: 'h' + i }, h));
+      if (!m.warehouseId) { body.innerHTML = '<div class="muted">Chưa có kho bảo quản nào trong phạm vi của anh/chị.</div>'; return; }
+      // Đầu trang: chọn kho (nhiều kho) + Kiểm kê cuối ngày (giữ chức năng – D-174 h quy tắc 2).
+      const bq = (m.listStage || []).find(s => s.code === 'bqend'), counted = bq && bq.done > 0;
+      el.querySelector('#ksHead').innerHTML = ((m.listWarehouse || []).length > 1 ? `<select class="select" id="ksWh" style="max-width:220px" aria-label="Kho bảo quản">${m.listWarehouse.map(w => `<option value="${esc(w.id)}" ${w.id === m.warehouseId ? 'selected' : ''}>${esc(w.name || w.code || '')}</option>`).join('')}</select>` : '')
+        + (m.canCount ? `<button class="btn" id="ksCount" ${counted ? 'disabled' : ''}>${counted ? 'Đã kiểm kê hôm nay' : 'Kiểm kê cuối ngày'}</button>` : '');
+      const ws = el.querySelector('#ksWh'); if (ws) ws.onchange = () => { st.wh = ws.value; rerender(); };
+      const cb = el.querySelector('#ksCount'); if (cb) cb.onclick = () => endCount(m, rerender);
+      // Chờ nhận dư: mỗi mẻ một dòng; "Cân và nhận" mở form nhận dư của cả ca (receive).
+      const ret = [];
+      (m.listReturn || []).forEach((g, gi) => (g.listBatch || []).forEach((b, bi) => ret.push({ Id: `r${gi}_${bi}`, g, b, done: b.done || g.done })));
+      const sup = (m.listSupply || []).map((s2, i) => Object.assign({ Id: 's' + i }, s2));
+      const soon = hold.filter(h => h.holdState === 'OVERDUE' || h.holdState === 'SOON');
+      const TABS = [['ret', 'Chờ nhận dư', ret.filter(r => !r.done).length, true], ['sup', 'Cấp cho mẻ', sup.filter(s2 => !s2.done).length, true], ['hold', 'Đang giữ', hold.length, false], ['soon', 'Sắp hết hạn giữ', soon.length, true]]
+        .filter(t => t[0] !== 'sup' || sup.length);
+      if (!st.tab || !TABS.some(t => t[0] === st.tab)) st.tab = (TABS.find(t => t[3] && t[2]) || TABS[0])[0];
+      const tabsEl = el.querySelector('#ksTabs');
+      tabsEl.innerHTML = TABS.map(([k, l, n, w]) => `<button type="button" class="tab ${st.tab === k ? 'active' : ''}" data-kst="${k}">${esc(l)}<span class="dl-c ${w && n ? 'w' : ''}">${U.num(n)}</span></button>`).join('');
+      tabsEl.querySelectorAll('[data-kst]').forEach(b => b.onclick = () => { st.tab = b.dataset.kst; rerender(); });
+      const holdCols = [{ k: 'ingredientName', label: 'Mặt hàng', render: h => `<b>${esc(h.ingredientName || '')}</b><div class="small muted">Lô ${esc(h.lotNumber || '')}</div>` },
+        { k: 'kind', label: 'Loại', render: h => esc(KIND[h.kind] || '') }, { k: 'quantity', label: 'Còn', num: true, render: h => `${U.num(h.quantity, 3)} ${esc(h.unitName || '')}` },
+        { k: 'holdText', label: 'Hạn giữ', render: h => `<span class="badge ${HOLD[h.holdState] || 'gray'}">${esc(h.holdText || '')}</span>` }];
+      const holdAct = h => (h.disposalPending ? '<span class="badge gray">Chờ duyệt hủy</span>' : m.canDispose && (h.holdState === 'OVERDUE' || h.holdState === 'SOON') ? `<button class="btn xs" data-dp="${esc(h.Id)}">Đề xuất hủy</button>` : '');
+      const wireHold = root => root.querySelectorAll('[data-dp]').forEach(b => b.onclick = e => { e.stopPropagation(); dispose(m, hold.find(h => h.Id === b.dataset.dp), rerender); });
+      if (st.tab === 'ret') UI.table(body, { rows: ret,
+        cols: [{ k: 'mẻ', label: 'Mẻ', render: r => `<b>${esc(r.b.batchNumber || '')}</b>`, sortv: r => r.b.batchNumber || '' },
+          { k: 'mon', label: 'Món · ca', render: r => `${esc(r.b.dishName || '')}${r.g.shiftName ? ' · ' + esc(r.g.shiftName) : ''}`, sortv: r => r.b.dishName || '' },
+          { k: 'bep', label: 'Bếp giao lại', nosort: true, render: r => esc((r.b.listLine || []).filter(l => l.declaredQuantity != null).map(l => `${l.ingredientName || ''} ${U.num(l.declaredQuantity, 3)} ${l.unitName || ''}`).join(' · ') || '–') },
+          { k: 'at', label: 'Giao lúc', render: r => hm(r.b.declaredAt || r.b.endTime || r.g.at), sortv: r => r.b.declaredAt || r.b.endTime || '' },
+          { k: 'done', label: 'Trạng thái', render: r => (r.done ? UI.tag('Đã nhận', 'green') : UI.tag('Chờ nhận', 'orange')), sortv: r => (r.done ? 1 : 0) }],
+        actions: r => (!r.done && m.canReceive ? `<button class="btn xs primary" data-rc="${esc(r.Id)}">Cân và nhận</button>` : ''),
+        list2: { item: 'mẻ', unit: 'mẻ', placeholder: 'Tìm mẻ, món…', searchText: r => [r.b.batchNumber, r.b.dishName, r.g.shiftName].filter(Boolean).join(' ') },
+        after: root => root.querySelectorAll('[data-rc]').forEach(b => b.onclick = e => { e.stopPropagation(); const r = ret.find(z => z.Id === b.dataset.rc); if (r) receive(m, r.g, rerender); }) });
+      else if (st.tab === 'sup') UI.table(body, { rows: sup,
+        cols: [{ k: 'batchNumber', label: 'Mẻ', render: s2 => `<b>${esc(s2.batchNumber || '')}</b>` }, { k: 'dishName', label: 'Món' },
+          { k: 'need', label: 'Cần cấp', nosort: true, render: s2 => esc(s2.done ? (s2.doneText || '') : (s2.listLine || []).map(l => `${l.ingredientName} ${U.num(l.needQuantity, 3)} ${l.unitName || ''}`).join(' · ')) },
+          { k: 'at', label: 'Giờ', render: s2 => (s2.at ? hm(s2.at) : '') }, { k: 'done', label: 'Trạng thái', render: s2 => (s2.done ? UI.tag('Đã cấp', 'green') : UI.tag('Chờ cấp', 'orange')) }],
+        actions: s2 => (!s2.done && m.canSupply ? `<button class="btn xs primary" data-sp="${esc(s2.Id)}">Cấp cho mẻ</button>` : ''),
+        list2: { item: 'mẻ', unit: 'mẻ', placeholder: 'Tìm mẻ, món…' },
+        after: root => root.querySelectorAll('[data-sp]').forEach(b => b.onclick = e => { e.stopPropagation(); supply(m, sup.find(z => z.Id === b.dataset.sp), rerender); }) });
+      else UI.table(body, { rows: st.tab === 'soon' ? soon : hold, cols: holdCols, actions: holdAct,
+        list2: { item: 'lô', unit: 'lô', placeholder: 'Tìm mặt hàng, lô…', filters: [{ k: 'kind', label: 'Loại', get: h => h.kind, fmt: v => KIND[v] || v }] }, after: wireHold });
+      body.insertAdjacentHTML('afterend', '<div class="small muted mt">Hàng chưa động tới (nguyên bao, hàng sơ chế bếp chưa dùng) trả về Kho bằng phiếu chuyển 2 bước – chọn khi Cân và nhận. Hủy hàng ở mục Hủy hàng.</div>');
     });
   });
 })();
