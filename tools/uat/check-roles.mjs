@@ -29,13 +29,14 @@ const FLOW = {
   'CEO-PMO': ['Xem Bảng điều hành / báo cáo (chỉ xem)'],
   COO: ['Duyệt kế hoạch SX bị giữ lại (D+3)', 'Duyệt từng phần / từ chối phiếu mua [UAT-L3PM]', 'Duyệt đơn sửa sau chốt [UAT-L1] (cùng Trưởng KD)', 'Duyệt / từ chối đơn nghỉ (cùng Nhân sự)'],
   'OPS-PLAN': ['Kế hoạch sản xuất 7 ngày, phát hành kế hoạch đã duyệt'], 'OPS-SCM': ['Lập phiếu mua, gửi NCC gộp, Excel (người lập – không tự duyệt)'],
-  'OPS-WH': ['Nhận hàng PO [UAT-L4NHAN] (đã gửi NCC)', 'Xuất kho, tồn kho, lô'], 'OPS-SCM-HEAD': ['Xem phiếu mua, nhận hàng / kiểm kê'],
-  'OPS-KIT': ['Mẻ nấu, công đoạn, nhiệt độ lõi, lưu mẫu', 'Đơn nghỉ của mình đang chờ Nhân sự'], 'OPS-LOG': ['Chuyến giao D+1 đang Kế hoạch – xếp xe, xuất phát'],
+  'OPS-WH': ['Nhận hàng PO [UAT-L4NHAN] (đã gửi NCC)', 'Xuất kho, tồn kho, lô', 'KHO-3 (Prep:Mode = FULL): Kho hôm nay – nhận → tự giao sơ chế, nhập kho sau sơ chế (không tự cân), Hoàn tác 10 giây, Hủy hàng'], 'OPS-SCM-HEAD': ['Xem phiếu mua, nhận hàng / kiểm kê', 'KHO-3: Tình trạng kho (4 câu hỏi), cân kiểm hao hụt lệch'],
+  'OPS-KIT': ['Mẻ nấu, công đoạn, nhiệt độ lõi, lưu mẫu', 'Đơn nghỉ của mình đang chờ Nhân sự', 'KHO-3 (FULL): Sơ chế hôm nay – gõ số cân sau, tách hàng lỗi (không còn Nhập kho)'], 'OPS-LOG': ['Chuyến giao D+1 đang Kế hoạch – xếp xe, xuất phát'],
+  'OPS-KSTORE': ['Kho bảo quản hôm nay – nhận dư, cấp cho mẻ, trả về Kho hàng sơ chế chưa động tới (KHO-3)', 'Hủy hàng (mục riêng)'],
   'OPS-POS': ['Điểm phát: nhận hàng, đối soát suất, phản ánh'], 'OPS-MNT': ['Thiết bị / bảo trì (chỉ màn được cấp)'],
   'SAL-SALES': ['Đơn hàng (người gửi đơn sau chốt [UAT-L1])', 'Đơn khách lẻ [UAT] chờ xác nhận'], 'SAL-CON': ['Hợp đồng, đơn hàng tuần'],
   'SAL-HEAD': ['Duyệt đơn sửa sau chốt [UAT-L1]'], 'SAL-CS': ['Phản ánh khách, đơn khách lẻ'],
   'FIN-ACC': ['Chứng từ kế toán, đối soát, khóa kỳ'], 'FIN-HR': ['Duyệt đơn nghỉ của uat.ops-kit', 'Nhân viên, phân ca, chấm công'],
-  'FIN-IT': ['Duyệt yêu cầu tài khoản "[UAT] Ứng viên chờ tài khoản"', 'Tài khoản, nhóm quyền, cấu hình menu'], QA: ['Kiểm tra hàng nhập (phiếu nhận [UAT-L4QC])', 'QC mẻ, nhiệt độ, vệ sinh khay'],
+  'FIN-IT': ['Duyệt yêu cầu tài khoản "[UAT] Ứng viên chờ tài khoản"', 'Tài khoản, nhóm quyền, cấu hình menu'], QA: ['Kiểm tra hàng nhập (phiếu nhận [UAT-L4QC])', 'QC mẻ, nhiệt độ, vệ sinh khay', 'KHO-3 (FULL): Đạt → hàng tự sang sơ chế (nếu Kho để tích), Hoàn tác kết luận'],
 };
 const CHECK_LINK = 'docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN';
 

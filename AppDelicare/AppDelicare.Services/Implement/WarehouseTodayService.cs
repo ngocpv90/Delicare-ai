@@ -100,7 +100,7 @@ namespace AppDelicare.Services.Implement
                 model.ListQuickCount = data.QuickCount;
                 (model.QuickCountId, model.QuickCountNumber, model.QuickCountStatus) = (data.CountId, data.CountNumber, data.CountStatus);
                 model.LabelPendingCount = await lots.CountLabelPendingAsync(userId);
-                model.CanPrintLabel = permissionService.IsAllowed(perms, "scm-label", PermissionAction.Print);
+                model.CanPrintLabel = permissionService.IsAllowed(perms, "scm-today", PermissionAction.Print) || permissionService.IsAllowed(perms, "scm-label", PermissionAction.Print);
                 model.ListNow = ToTasks(data.Stages, rights);
                 if (LabelTask(model.LabelPendingCount, model.CanPrintLabel) is { } lt)
                 {
@@ -134,7 +134,7 @@ namespace AppDelicare.Services.Implement
             var allowed = await WarehouseScope.AllowedWarehouseIdsAsync(db, userId);
             var data = await BuildAsync(allowed, null);
             var list = ToTasks(data.Stages, rights);
-            bool canPrint = permissionService.IsAllowed(perms, "scm-label", PermissionAction.Print);
+            bool canPrint = permissionService.IsAllowed(perms, "scm-today", PermissionAction.Print) || permissionService.IsAllowed(perms, "scm-label", PermissionAction.Print); // KHO-3.2: in tem ở Kho hôm nay
             if (canPrint && LabelTask(await lots.CountLabelPendingAsync(userId), canPrint) is { } lt)
             {
                 list.Add(lt);
@@ -395,8 +395,8 @@ namespace AppDelicare.Services.Implement
         /// <summary>KHO-2.3 (D-164 k): nhắc in loạt – không bắt in ngay sau nhận hàng / sơ chế.</summary>
         private static MyTaskModel? LabelTask(int pending, bool canPrint) => pending <= 0 || !canPrint ? null : new MyTaskModel
         {
-            Source = MyTaskService.SourceWarehouse, SourceName = "Kho", Kind = "WH_LABEL", Title = $"Còn {pending} lô chưa in tem", Description = "In loạt một lần ở màn Chờ in tem",
-            Urgency = MyTaskUrgency.Normal, ObjectType = "LABEL", ActionCode = "OPEN", ActionLabel = "In tem", Link = "#/scm-label", CanAct = true,
+            Source = MyTaskService.SourceWarehouse, SourceName = "Kho", Kind = "WH_LABEL", Title = $"Còn {pending} lô chưa in tem", Description = "Kho hôm nay › lọc Tem: Chưa in tem › chọn → In tem",
+            Urgency = MyTaskUrgency.Normal, ObjectType = "LABEL", ActionCode = "OPEN", ActionLabel = "In tem", Link = "#/scm-today", CanAct = true,
         };
 
         private static string TaskTitle(string stage, WarehouseTodayItemModel i) => stage switch

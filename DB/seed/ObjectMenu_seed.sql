@@ -451,7 +451,7 @@ UPDATE [dbo].[ObjectMenu] SET Name = N'Công ty & đơn vị', ModifiedDate = @N
 UPDATE [dbo].[ObjectMenu] SET Name = N'Kế hoạch mua', ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink = N'#/scm-requirement' AND IsDeleted = 0 AND Name IN (N'Tính nhu cầu nguyên liệu', N'Duyệt – Tính nhu cầu nguyên liệu');
 UPDATE [dbo].[ObjectMenu] SET Name = N'Xuất kho', ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink = N'#/scm-issue' AND IsDeleted = 0 AND Name IN (N'Xuất kho sản xuất', N'Duyệt – Xuất kho sản xuất');
 -- MENU-2 / D-58: ẩn nhóm Database Architecture và 2 màn tra cứu cấu trúc DB; MENU-4 (D-75 e): ẩn bảng con, màn chưa làm, mục trùng (IsActive = 0, không xóa).
-UPDATE [dbo].[ObjectMenu] SET IsActive = 0, ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink IN (N'#/group/11', N'#/dbx-explorer', N'#/dbx-gap', N'#/crm-contract-meal', N'#/crm-order-line', N'#/menu-recipe-line', N'#/menu-menu-line', N'#/scm-pr-line', N'#/scm-po-line', N'#/scm-gr-line', N'#/scm-issue-line', N'#/scm-stockcount-line', N'#/prod-plan-line', N'#/qc-inspection-line', N'#/qc-checklist-item', N'#/log-stop', N'#/log-event', N'#/log-complaint-history', N'#/wf-step', N'#/wf-decision', N'#/wf-item', N'#/scm-adjustment', N'#/adm-person', N'#/menu-assignment', N'#/crm-price-policy', N'#/menu-change-request', N'#/crm-location', N'#/scm-ingredient-cat', N'#/menu-dish-cat', N'#/scm-uom-conversion', N'#/prod-order', N'#/prod-output', N'#/prod-workstation', N'#/cost-standard', N'#/cost-actual', N'#/group/05b', N'#/kpi-monthly', N'#/scm-zone', N'#/scm-location', N'#/scm-lot', N'#/scm-inv-txn', N'#/scm-inv-policy', N'#/scm-reservation', N'#/scm-consumption-var', N'#/qc-cleaning-result', N'#/log-return-inspection', N'#/log-packing-result', N'#/log-delivery-order', N'#/log-loading', N'#/log-gps', N'#/log-pod', N'#/log-container-return', N'#/hr-swap', N'#/wf-inbox?type=hr-swap', N'#/adm-company', N'#/adm-permission', N'#/group/14') AND IsDeleted = 0 AND IsActive = 1;
+UPDATE [dbo].[ObjectMenu] SET IsActive = 0, ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink IN (N'#/group/11', N'#/dbx-explorer', N'#/dbx-gap', N'#/crm-contract-meal', N'#/crm-order-line', N'#/menu-recipe-line', N'#/menu-menu-line', N'#/scm-pr-line', N'#/scm-po-line', N'#/scm-gr-line', N'#/scm-issue-line', N'#/scm-stockcount-line', N'#/prod-plan-line', N'#/qc-inspection-line', N'#/qc-checklist-item', N'#/log-stop', N'#/log-event', N'#/log-complaint-history', N'#/wf-step', N'#/wf-decision', N'#/wf-item', N'#/scm-adjustment', N'#/adm-person', N'#/scm-label', N'#/menu-assignment', N'#/crm-price-policy', N'#/menu-change-request', N'#/crm-location', N'#/scm-ingredient-cat', N'#/menu-dish-cat', N'#/scm-uom-conversion', N'#/prod-order', N'#/prod-output', N'#/prod-workstation', N'#/cost-standard', N'#/cost-actual', N'#/group/05b', N'#/kpi-monthly', N'#/scm-zone', N'#/scm-location', N'#/scm-lot', N'#/scm-inv-txn', N'#/scm-inv-policy', N'#/scm-reservation', N'#/scm-consumption-var', N'#/qc-cleaning-result', N'#/log-return-inspection', N'#/log-packing-result', N'#/log-delivery-order', N'#/log-loading', N'#/log-gps', N'#/log-pod', N'#/log-container-return', N'#/hr-swap', N'#/wf-inbox?type=hr-swap', N'#/adm-company', N'#/adm-permission', N'#/group/14') AND IsDeleted = 0 AND IsActive = 1;
 -- MENU-5 (D-79): 14 nhóm theo vai trò. Seed CHỈ THÊM nhóm / mục mới (đặt thẳng vào chỗ mới); chuyển nhóm / thứ tự / đổi tên / ẩn – mở CHỈ áp cho dòng do chính lần chạy
 -- này tạo (DB mới). DB đang chạy: sắp lại bằng DB/scripts/D79_menu_regroup.sql (DryRun, AuditChange). Nguồn: tools/AppDelicare.CodeGen/Seeds.Menu5.cs.
 DECLARE @By UNIQUEIDENTIFIER = @SeedBy;
@@ -551,19 +551,21 @@ INSERT INTO @P VALUES
     (N'#/group/04b', 1, NULL, -1, -1, N'Kho', NULL, 450, N'Quản lý Kho', N'wh', NULL),
     (N'#/scm-today', 2, NULL, 0, -1, N'', N'#/group/04b', 451, N'Kho hôm nay', N'KHO', NULL),
     (N'#/scm-kstore', 2, NULL, 0, -1, N'', N'#/group/04b', 452, N'Kho bảo quản hôm nay', N'KHO', NULL),
-    (N'#/scm-label', 2, NULL, 0, -1, N'', N'#/group/04b', 453, N'Chờ in tem', N'KHO', NULL),
-    (N'#/scm-gr', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 454, N'', N'', NULL),
-    (N'#/scm-prep', 2, NULL, 0, -1, N'', N'#/group/04b', 455, N'Sơ chế hôm nay', N'SCB', NULL),
-    (N'#/scm-supplier-return', 2, NULL, 0, -1, N'', N'#/group/04b', 456, N'Trả hàng NCC', N'ACC', NULL),
-    (N'#/scm-issue', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 457, N'', N'', NULL),
-    (N'#/scm-transfer', 2, NULL, 0, -1, N'', N'#/group/04b', 458, N'Chuyển kho', N'KHO', 1),
-    (N'#/scm-inv-balance', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 459, N'', N'', NULL),
-    (N'#/scm-lot', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 460, N'', N'', 0),
-    (N'#/scm-inv-txn', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 461, N'', N'', 0),
-    (N'#/scm-reservation', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 462, N'', N'', 0),
-    (N'#/scm-stockcount', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 463, N'', N'', NULL),
-    (N'#/scm-consumption-var', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 464, N'', N'', 0),
-    (N'#/scm-inv-policy', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 465, N'', N'', 0),
+    (N'#/scm-gr', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 453, N'', N'', NULL),
+    (N'#/scm-prep', 2, NULL, 0, -1, N'', N'#/group/04b', 454, N'Sơ chế hôm nay', N'SCB', NULL),
+    (N'#/scm-supplier-return', 2, NULL, 0, -1, N'', N'#/group/04b', 455, N'Trả hàng NCC', N'ACC', NULL),
+    (N'#/scm-issue', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 456, N'', N'', NULL),
+    (N'#/scm-transfer', 2, NULL, 0, -1, N'', N'#/group/04b', 457, N'Chuyển kho', N'KHO', 1),
+    (N'#/scm-inv-balance', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 458, N'', N'', NULL),
+    (N'#/scm-stockcount', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 459, N'', N'', NULL),
+    (N'#/scm-disposal', 2, NULL, 0, -1, N'', N'#/group/04b', 460, N'Hủy hàng', N'KHO', NULL),
+    (N'#/scm-wh-status', 2, NULL, 0, -1, N'', N'#/group/04b', 461, N'Tình trạng kho', N'KHO', NULL),
+    (N'#/scm-label', 2, NULL, 0, -1, N'', N'#/group/04b', 462, N'Chờ in tem', N'KHO', 0),
+    (N'#/scm-lot', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 463, N'', N'', 0),
+    (N'#/scm-inv-txn', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 464, N'', N'', 0),
+    (N'#/scm-reservation', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 465, N'', N'', 0),
+    (N'#/scm-consumption-var', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 466, N'', N'', 0),
+    (N'#/scm-inv-policy', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 467, N'', N'', 0),
     (N'#/group/05', 1, NULL, 500, 500, N'Sản xuất & Giá thành', NULL, 500, N'Sản xuất', N'production', NULL),
     (N'#/prod-kitchen-today', 2, NULL, 0, -1, N'', N'#/group/05', 501, N'Bếp hôm nay', N'SCB', NULL),
     (N'#/prod-plan', 2, N'#/group/05', 501, 599, N'', N'#/group/05', 502, N'', N'', NULL),

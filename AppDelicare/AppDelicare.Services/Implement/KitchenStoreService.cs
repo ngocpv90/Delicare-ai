@@ -27,7 +27,7 @@ namespace AppDelicare.Services.Implement
     /// </list>
     /// Quyền: Nhận / Cấp = Sửa scm-kstore; Hủy = như Đề xuất hủy (Sửa Kiểm kê / Giao dịch kho); Kiểm = Thêm Kiểm kê. PROPOSED – BA/PO CONFIRM.
     /// </summary>
-    public class KitchenStoreService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissionService, IClock clock,
+    public partial class KitchenStoreService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissionService, IClock clock,
         IOptions<BusinessRulesOptions> rules, IInventoryLedgerService ledger, IDocumentNumberService documentNumberService, IIngredientService ingredients,
         IMaterialLotService lots, IStockDisposalService disposals, INotificationService notifications, IStockTransferService transfers) : IKitchenStoreService
     {

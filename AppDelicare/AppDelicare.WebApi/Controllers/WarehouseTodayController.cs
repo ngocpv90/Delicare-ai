@@ -1,3 +1,4 @@
+using AppDelicare.WebApi.Security;
 using System.Net;
 using AppDelicare.Model.Helper;
 using AppDelicare.Services.Interface;
@@ -39,6 +40,22 @@ namespace AppDelicare.WebApi.Controllers
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " GetIntake: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>KHO-3.2 (D-182 i): Tình trạng kho – 4 câu hỏi (sắp hết hạn · hàng nhập kẹt · dưới tối thiểu · hao hụt / sự cố NCC). Quyền Xem màn scm-wh-status.</summary>
+        [HttpGet("GetStatus")]
+        [Permission("scm-wh-status", PermissionAction.View)]
+        public async Task<IActionResult> GetStatus()
+        {
+            try
+            {
+                return Ok(await _service.GetStatus());
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetStatus: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }

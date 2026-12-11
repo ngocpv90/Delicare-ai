@@ -20,5 +20,6 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<GoodsReceiptDetailModel>> GetDetail(Guid id);
         /// <summary>T15 (spec 9.1 conclude): kết luận QC từng dòng DAT / DAT_MOT_PHAN / KHONG_DAT.</summary>
         public Task<IResult<GoodsReceiptDetailModel>> Conclude(QcInspectionConcludeRequest request);
+        public Task<IResult<int>> UndoConclude(Guid id);
     }
 }

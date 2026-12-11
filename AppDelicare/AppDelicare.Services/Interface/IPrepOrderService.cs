@@ -24,5 +24,8 @@ namespace AppDelicare.Services.Interface
         Task<IResult<PrepOrderModel>> RemoveLine(PrepOrderRemoveLineRequest request);
         Task<IResult<PrepPostManyResultModel>> PostMany(PrepOrderPostManyRequest request);
         Task<IResult<PrepOrderModel>> SplitDefect(PrepOrderSplitDefectRequest request);
+        Task<IResult<int>> UndoGive(UndoRequest request);
+        Task<IResult<PrepOrderModel>> UndoWeigh(Guid id);
+        Task<IResult<PrepOrderModel>> UndoPost(Guid id);
     }
 }

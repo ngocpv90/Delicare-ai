@@ -208,4 +208,10 @@ namespace AppDelicare.Model.Request.Custom
         [MaxLength(1000)]
         public string? VarianceReason { get; set; }
     }
+
+    /// <summary>KHO-3.2 (D-182 b): Hoàn tác ngay sau thao tác – danh sách Id chứng từ / dòng vừa ghi (máy chủ kiểm giờ, người làm, chưa có bước sau).</summary>
+    public sealed class UndoRequest
+    {
+        public List<Guid> ListId { get; set; } = [];
+    }
 }

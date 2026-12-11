@@ -16,7 +16,7 @@ namespace AppDelicare.WebApi.Controllers
         private readonly IStockDisposalService _service = stockDisposalService;
 
         /// <summary>Gửi đề xuất hủy (JSON). Ảnh tùy chọn: sau khi gửi, DocumentFile/Upload với Resource = ApprovalRequest, RecordId = id đề xuất.</summary>
-        [Security.Permission("scm-stockcount", PermissionAction.Edit, OrScreens = ["scm-inv-txn"])]
+        [Security.Permission("scm-disposal", PermissionAction.Add, OrActions = [PermissionAction.Edit])] // KHO-3.2 (D-182 f): mục quyền riêng Hủy hàng
         [HttpPost("Propose")]
         public async Task<IActionResult> Propose([FromBody] StockDisposalProposeRequest request)
         {
@@ -31,7 +31,7 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
-        [Security.Permission("scm-inv-balance", PermissionAction.View, OrScreens = ["scm-stockcount", "scm-today"])]
+        [Security.Permission("scm-disposal", PermissionAction.View, OrScreens = ["scm-inv-balance", "scm-stockcount", "scm-today", "scm-kstore"])]
         [HttpGet("GetList")]
         public async Task<IActionResult> GetList([FromQuery] string? status)
         {
@@ -47,7 +47,7 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>Nhân viên của kho xác nhận đã hủy đề xuất đã duyệt → bút toán WASTE có giá vốn.</summary>
-        [Security.Permission("scm-stockcount", PermissionAction.Edit, OrScreens = ["scm-inv-txn"])]
+        [Security.Permission("scm-disposal", PermissionAction.Edit)] // KHO-3.2 (D-182 f)
         [HttpPost("Confirm")]
         public async Task<IActionResult> Confirm([FromForm] StockDisposalActionRequest request)
         {

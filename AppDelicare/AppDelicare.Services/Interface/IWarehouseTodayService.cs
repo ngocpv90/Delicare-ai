@@ -8,6 +8,7 @@ namespace AppDelicare.Services.Interface
     {
         Task<IResult<WarehouseTodayModel>> GetToday(Guid? warehouseId);
         Task<IResult<WarehouseIntakeModel>> GetIntake(DateTime? date, Guid? warehouseId);
+        Task<IResult<WarehouseStatusModel>> GetStatus();
 
         /// <summary>Thẻ việc Kho (nguồn WAREHOUSE) của người dùng – dùng cho MyTask/GetMine và "Việc cần làm bây giờ" của Kho hôm nay.</summary>
         Task<List<MyTaskModel>> GetTasksAsync(Guid userId, UserPermissions perms);
