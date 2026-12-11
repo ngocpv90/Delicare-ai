@@ -51,7 +51,7 @@ namespace AppDelicare.Services.Implement
                     {
                         var declaredOnly = (request.ListLine ?? []).Where(l => l.ReceivedQuantity <= 0 && l.SupplierDeclaredQuantity > 0).Select(l => l.IngredientId).Distinct().ToList();
                         var declaredIngs = declaredOnly.Count == 0 ? [] : await db.Ingredient.AsNoTracking().Where(i => declaredOnly.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
-                        if (UnweighedPrepName((request.ListLine ?? []).Select(l => (l.IngredientId, l.ReceivedQuantity, l.SupplierDeclaredQuantity)), declaredIngs) is { } unweighed)
+                        if (await UnweighedPrepNameAsync(db, (request.ListLine ?? []).Select(l => (l.IngredientId, l.ReceivedQuantity, l.SupplierDeclaredQuantity)), declaredIngs) is { } unweighed)
                         {
                             return Fail(string.Format(ConstantHelper.Message.ReceivingPrepNotWeighed, unweighed));
                         }

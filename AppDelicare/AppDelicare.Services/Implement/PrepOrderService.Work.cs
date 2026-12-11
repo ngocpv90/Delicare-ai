@@ -107,6 +107,34 @@ namespace AppDelicare.Services.Implement
             }
         }
 
+        /// <summary>
+        /// KHO-3.5: người cân sau của phiếu = người của lần ghi số cân (OutputQuantity) gần nhất trong nhật ký AuditChange, bỏ qua lần ghi cùng lượt
+        /// "Nhập kho" (số cân kiểm của Kho – cùng CorrelationId với dòng đổi trạng thái Nháp → Đã nhập kho). Trước đây lấy ModifiedBy → sau khi Kho
+        /// cân kiểm + nhập kho rồi Hoàn tác, chính người Kho bị coi là người cân và không nhập kho lại được. Không có nhật ký → ModifiedBy như cũ.
+        /// </summary>
+        private static async Task<Guid?> WeigherAsync(AppDelicare.Data.Connection.DatabaseContext db, PrepOrder order)
+        {
+            var logs = await db.AuditChange.AsNoTracking()
+                .Where(a => a.IdChange == order.Id && a.EntityName == nameof(PrepOrder) && a.Changes != null)
+                .OrderByDescending(a => a.CreatedDate).Select(a => a.Changes!).Take(200).ToListAsync();
+            static string? Tag(string text, string key)
+            {
+                var m = System.Text.RegularExpressions.Regex.Match(text, key + @"\s*([0-9A-Za-z:-]+)");
+                return m.Success ? m.Groups[1].Value : null;
+            }
+            string postMark = $"Status: From '{PrepOrderStatus.Draft}' to '{PrepOrderStatus.Posted}'";
+            var postRuns = logs.Where(c => c.Contains(postMark)).Select(c => Tag(c, "CorrelationId:")).Where(c => c != null).ToHashSet();
+            foreach (var c in logs)
+            {
+                if (!c.Contains("- OutputQuantity:") || postRuns.Contains(Tag(c, "CorrelationId:")))
+                {
+                    continue;
+                }
+                return Tag(c, "Actor: USER:") is { } u && Guid.TryParse(u, out var id) ? id : order.ModifiedBy;
+            }
+            return order.ModifiedBy;
+        }
+
         // ------------------------------------------------------------------ ghi
         /// <summary>Ghi số cân sau (chưa nhập kho) – để máy tính bảng lưu dở / xem hao hụt + chia NCC trước khi bấm Nhập kho.</summary>
         public Task<IResult<PrepOrderModel>> SetOutput(PrepOrderOutputRequest request)
@@ -121,8 +149,8 @@ namespace AppDelicare.Services.Implement
             => RunAsync(request.Id, "Post", async (order, lines) =>
             {
                 var db = _unitOfWork.DbContext;
-                // KHO-3 (D-182 g): người cân sau = người ghi số gần nhất (sau khi cân, phiếu chỉ còn Nhập kho / Hoàn tác cân → ModifiedBy là người cân).
-                Guid? weigher = order.OutputQuantity != null ? order.ModifiedBy : null;
+                // KHO-3 (D-182 g): người cân sau = người ghi số cân gần nhất ngoài lượt nhập kho (KHO-3.5: số cân kiểm của Kho lúc nhập kho / Hoàn tác không tính – xem WeigherAsync).
+                Guid? weigher = order.OutputQuantity != null ? await WeigherAsync(db, order) : null;
                 var me = _currentActor.RequireActor().UserId;
                 if (request.OutputQuantity != null || request.ListLine.Count > 0)
                 {
