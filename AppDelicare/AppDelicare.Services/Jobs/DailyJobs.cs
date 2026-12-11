@@ -130,6 +130,26 @@ namespace AppDelicare.Services.Jobs
         }
     }
 
+    /// <summary>
+    /// GAP-PREP-1 (anh chốt 11/12/2026 "tự sinh mã khi bật cờ"): 05:00 – mọi nguyên liệu gốc có cờ Cần sơ chế mà chưa có mã Đã sơ chế
+    /// (vd. cờ bật hàng loạt bằng script / nhập Excel, không qua form Lưu) → tạo mã (như nút "Tạo mã sơ chế còn thiếu"). Sơ chế tắt (R11) → bỏ qua. Chạy lại = 0 việc.
+    /// </summary>
+    public sealed class PreppedFormsJob(IIngredientService ingredientService,
+        Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.BusinessRulesOptions> rules) : IScheduledJob
+    {
+        public string Code => "PreppedForms";
+        public string Name => "Tạo mã sơ chế còn thiếu";
+        public string Description => "Nguyên liệu có cờ Cần sơ chế mà chưa có mã Đã sơ chế → tự tạo mã (như nút Tạo mã sơ chế còn thiếu ở màn Nguyên liệu). Sơ chế đang tắt thì bỏ qua.";
+        public string DefaultAt => "05:00";
+
+        public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)
+        {
+            if (!rules.Value.Prep.Enabled) return new JobOutcome(JobRunStatus.Skipped, 0, now.Date, "Bản cài không dùng sơ chế");
+            var result = await ingredientService.CreatePreppedForms();
+            return JobOutcome.From(result, now.Date, n => n, n => $"{n} mã sơ chế đã tạo");
+        }
+    }
+
     /// <summary>00:30 – hợp đồng Hiệu lực quá ngày hết hiệu lực → Hết hạn (spec 6.1 ContractExpiryJob, Catalog 81).</summary>
     public sealed class ContractExpiryJob(IContractService contractService) : IScheduledJob
     {
