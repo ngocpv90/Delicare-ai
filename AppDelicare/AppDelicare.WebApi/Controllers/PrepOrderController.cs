@@ -247,5 +247,52 @@ namespace AppDelicare.WebApi.Controllers
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
+
+        /// <summary>KHO-3.2 (D-182 b): Hoàn tác ngay sau thao tác (trong Ui:UndoSeconds + 20 giây, chỉ người vừa làm, chưa có bước sau) – giao sơ chế (Id dòng phiếu nhận).</summary>
+        [HttpPost("UndoGive")]
+        [Permission("scm-today", PermissionAction.Edit, OrScreens = ["scm-gr"])]
+        public async Task<IActionResult> UndoGive([FromBody] UndoRequest request)
+        {
+            try
+            {
+                return Ok(await _service.UndoGive(request ?? new UndoRequest()));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " UndoGive: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>KHO-3.2 (D-182 b): Hoàn tác ngay sau thao tác (trong Ui:UndoSeconds + 20 giây, chỉ người vừa làm, chưa có bước sau) – số cân sau.</summary>
+        [HttpPost("UndoWeigh")]
+        public async Task<IActionResult> UndoWeigh([FromForm] Guid id)
+        {
+            try
+            {
+                return Ok(await _service.UndoWeigh(id));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " UndoWeigh: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>KHO-3.2 (D-182 b): Hoàn tác ngay sau thao tác (trong Ui:UndoSeconds + 20 giây, chỉ người vừa làm, chưa có bước sau) – nhập kho sau sơ chế.</summary>
+        [HttpPost("UndoPost")]
+        [Permission("scm-prep", PermissionAction.Edit, OrScreens = ["scm-today"])]
+        public async Task<IActionResult> UndoPost([FromForm] Guid id)
+        {
+            try
+            {
+                return Ok(await _service.UndoPost(id));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " UndoPost: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
     }
 }

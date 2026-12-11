@@ -30,5 +30,8 @@ namespace AppDelicare.Model.Option
 
         /// <summary>Danh mục AMIS lưu tối đa N bản chụp (cũ hơn vẫn còn trong tài liệu đính kèm, chỉ không đọc).</summary>
         public int SnapshotKeep { get; set; } = 30;
+
+        /// <summary>KHO-3.2 (D-182 j): chứng từ "Chuyển đổi sơ chế" (xuất mã nhận / nhập mã sơ chế cùng tổng tiền) – tắt tới khi Kế toán xác nhận cách hạch toán (PROPOSED – BA/PO CONFIRM).</summary>
+        public bool PrepConversionEnabled { get; set; }
     }
 }

@@ -327,10 +327,13 @@ namespace AppDelicare.Tests.Approval
                 return Task.CompletedTask;
             });
             using var keeper = _factory.CreateAuthorizedClient(await UserAsync(_factory, [], ["scm-inv-balance"]) /* UI-6.29: Sổ kho gộp vào Tồn kho */);
+            // KHO-3.2 (D-182 d): Điều chỉnh tồn trực tiếp chỉ quản trị (nhân viên sửa tồn qua Kiểm kê đột xuất) – nhân viên kho bị chặn 403.
+            using var admin = _factory.CreateAuthorizedClient();
+            (await keeper.PostAsync("/api/InventoryTransaction/Adjust", new FormUrlEncodedContent(new Dictionary<string, string> { ["WarehouseId"] = warehouse.ToString(), ["IngredientId"] = ingredient.ToString(), ["Quantity"] = "50", ["Reason"] = "x" })))
+                .StatusCode.Should().Be(System.Net.HttpStatusCode.Forbidden);
             using var manager = _factory.CreateAuthorizedClient(await UserAsync(_factory, ["scm-adjustment"]));
 
-            (await keeper.PostFormAsync("/api/InventoryTransaction/Adjust", ("WarehouseId", warehouse), ("IngredientId", ingredient), ("Quantity", -1m), ("Reason", "Hỏng"))).Fail("Không đủ tồn");
-            var pending = await keeper.PostFormAsync("/api/InventoryTransaction/Adjust", ("WarehouseId", warehouse), ("IngredientId", ingredient), ("Quantity", 50m), ("Reason", "Tồn đầu kỳ"));
+            var pending = await admin.PostFormAsync("/api/InventoryTransaction/Adjust", ("WarehouseId", warehouse), ("IngredientId", ingredient), ("Quantity", 50m), ("Reason", "Tồn đầu kỳ"));
             pending.Message.Should().Contain("gửi duyệt");
             var data = pending.Ok();
             Guid approval = data.GetProperty("approvalRequestId").GetGuid();
@@ -350,7 +353,7 @@ namespace AppDelicare.Tests.Approval
             detail.GetProperty("business").GetProperty("lines").GetArrayLength().Should().Be(1);
             detail.GetProperty("proposalJson").GetString().Should().Contain("Tồn đầu kỳ");
 
-            var rejected = (await keeper.PostFormAsync("/api/InventoryTransaction/Adjust", ("WarehouseId", warehouse), ("IngredientId", ingredient), ("Quantity", -20m), ("Reason", "Hao hụt"))).Ok();
+            var rejected = (await admin.PostFormAsync("/api/InventoryTransaction/Adjust", ("WarehouseId", warehouse), ("IngredientId", ingredient), ("Quantity", -20m), ("Reason", "Hao hụt"))).Ok();
             (await manager.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", rejected.GetProperty("approvalRequestId").GetGuid()), ("Approve", false), ("Note", "Chưa có biên bản"))).Ok();
             Guid rejectedRef = rejected.GetProperty("referenceId").GetGuid();
             (await _factory.QueryAsync(db => db.InventoryTransaction.CountAsync(t => t.ReferenceId == rejectedRef))).Should().Be(0);

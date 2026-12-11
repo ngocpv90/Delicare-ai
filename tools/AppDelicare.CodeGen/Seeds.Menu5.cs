@@ -84,7 +84,7 @@ public static partial class Seeds
         new("#/group/04", "Mua hàng", ["Mua hàng & Kho"], 400, "scm",
             ["scm-purchase", "scm-po", "scm-supplier", "scm-supplier-material", "scm-ingredient", "scm-ingredient-cat", "scm-requirement", "scm-pr"]), // PM-1 (D-180 f): một màn "Mua hàng" (3 tab) thay Kế hoạch mua + Đề nghị mua (ẩn + thu quyền); Đơn mua giữ để tra cứu (chỉ xem) // KHM-1.3 (D-166 g, k): Đề nghị mua xuống sau Bảng giá NCC (tra cứu – đề nghị vẫn là chứng từ duyệt dưới khối NCC); quyền giữ
         new("#/group/04b", "Quản lý Kho", ["Kho"], 450, "wh",
-            ["scm-today", "scm-kstore", "scm-label", "scm-gr", "scm-prep", "scm-supplier-return", "scm-issue", "scm-transfer", "scm-inv-balance", "scm-lot", "scm-inv-txn", "scm-reservation", "scm-stockcount", "scm-consumption-var", "scm-inv-policy"]),
+            ["scm-today", "scm-kstore", "scm-gr", "scm-prep", "scm-supplier-return", "scm-issue", "scm-transfer", "scm-inv-balance", "scm-stockcount", "scm-disposal", "scm-wh-status", "scm-label", "scm-lot", "scm-inv-txn", "scm-reservation", "scm-consumption-var", "scm-inv-policy"]),
         new("#/group/05", "Sản xuất", ["Sản xuất & Giá thành"], 500, "production", ["prod-kitchen-today", "prod-plan", "prod-order", "prod-batch", "prod-output", "prod-waste"]),
         new("#/group/05b", "Giá thành", [], 550, "cost", ["cost-standard", "cost-actual"]), // UI-6.27 (D-108): nhóm ẩn – 2 mục ẩn, quyền theo cost-meal
         new("#/group/06", "Chất lượng & ATTP", ["QC & An toàn thực phẩm"], 600, "qc",
@@ -198,6 +198,8 @@ public static partial class Seeds
         ["acc-amis-recon"] = ("Đối chiếu với AMIS", "ACC"),
         ["acc-period"] = ("Khóa kỳ", "ACC"),
         ["scm-supplier-return"] = ("Trả hàng NCC", "ACC"),
+        ["scm-disposal"] = ("Hủy hàng", "KHO"), // KHO-3.2 (D-182 f): mục quyền riêng Hủy hàng (thay mượn quyền Kiểm kê / Sổ kho)
+        ["scm-wh-status"] = ("Tình trạng kho", "KHO"), // KHO-3.2 (D-182 i): Trưởng kho / COO – 4 câu hỏi
         ["scm-label"] = ("Chờ in tem", "KHO"), // KHO-2.3 (D-164 k): lô chưa in tem – in loạt một PDF (Nhân viên kho + Nhân viên kho bảo quản)
         ["scm-today"] = ("Kho hôm nay", "KHO"), // KHO-2.2 (D-164 c): trang đầu Nhân viên kho – chuỗi 5 chặng + việc cần làm
         ["scm-transfer"] = ("Chuyển kho", "KHO"), // KHO-2.5 (D-164 f, l): phiếu chuyển kho 2 bước (Xuất chuyển → Nhận chuyển), trả nguyên bao kho bảo quản → Kho
@@ -357,7 +359,7 @@ public static partial class Seeds
         G("OPS-SCM", ViewR, ["log-packaging-norm"]);
         G("OPS-SCM", new Right(true, false, true, false, false, false, false), ["scm-supplier-return"]);
         // SCB-1.4 (D-161 c): Sơ chế hôm nay – nhân viên kho + bếp cân sau / nhập kho (Thêm + Sửa); Mua hàng, QA xem.
-        G("OPS-WH", EditR.Or(new Right(true, false, false, false, true, false, false)), ["scm-prep"]); // + In: tem lô sơ chế (LOT-TAG-1)
+        G("OPS-WH", ViewR, ["scm-prep"]); // KHO-3.2 (D-182 d): Kho chỉ xem Sơ chế hôm nay – nhập kho + in tem ở Kho hôm nay (trước: Sửa + In)
         G("OPS-SCM", ViewR, ["scm-prep"]);
         // SCB-1.5 (D-161 i): Hao hụt & NCC – Mua hàng / Trưởng Mua hàng / Kế toán / CEO xem + Excel (đàm phán NCC); kho, bếp, QA, kế hoạch xem.
         G("OPS-SCM", ix.Or(new Right(true, true, false, false, false, false, false)), ["dash-waste"]); // SCB-4.2: + Thêm = đề xuất chuẩn hao hụt (lãnh đạo duyệt)
@@ -374,7 +376,12 @@ public static partial class Seeds
         G("OPS-KSTORE", EditR.Or(ix), ["scm-stockcount"]);
         G("OPS-KSTORE", ViewR, L("scm-ingredient prod-plan prod-order prod-batch dash-waste"));
         // KHO-2.2 (D-164 c): Kho hôm nay – Nhân viên kho (trang đầu; thao tác kiểm quyền theo từng màn nghiệp vụ); Trưởng mua hàng & kho nhận qua vòng gộp dưới.
-        G("OPS-WH", ViewR, ["scm-today"]);
+        // KHO-3.2 (D-182 d): Kho hôm nay là nơi giao sơ chế / nhập kho sau sơ chế / in tem → Nhân viên kho Xem + Sửa + In.
+        G("OPS-WH", EditR.Or(new Right(true, false, false, false, true, false, false)), ["scm-today"]);
+        // KHO-3.2 (D-182 f): Hủy hàng – Nhân viên kho + Nhân viên kho bảo quản đề xuất / xác nhận; duyệt vẫn ở Phê duyệt (COO). Tình trạng kho – Trưởng mua hàng & kho (COO xem qua toàn bộ màn nghiệp vụ).
+        G("OPS-WH", EditR, ["scm-disposal"]);
+        G("OPS-KSTORE", EditR, ["scm-disposal"]);
+        G("OPS-SCM-HEAD", ViewR, ["scm-wh-status"]);
         // KHO-2.3 (D-164 k): Chờ in tem dùng chung 2 vai trò – Xem + In.
         G("OPS-WH", new Right(true, false, false, false, true, false, false), ["scm-label"]);
         G("OPS-KSTORE", new Right(true, false, false, false, true, false, false), ["scm-label"]);
@@ -396,7 +403,7 @@ public static partial class Seeds
         G("OPS-SCM-HEAD", ViewR, ["scm-kstore"]); // SCB-2.2: xem Kho bảo quản hôm nay (không cộng quyền Sửa của OPS-KSTORE)
 
         G("OPS-KIT", ViewR, ["log-packaging-norm"]); // ACC-6
-        G("OPS-KIT", EditR.Or(new Right(true, false, false, false, true, false, false)), ["scm-prep"]); // SCB-1.4: bếp cân sau sơ chế + nhập kho
+        G("OPS-KIT", EditR.Or(new Right(true, false, false, false, true, false, false)), ["scm-prep"]); // SCB-1.4: bếp cân sau sơ chế (KHO-3: FULL – nhập kho do Kho ở Kho hôm nay, máy chủ chặn)
         G("OPS-KIT", EditR, L("prod-batch prod-waste log-packing-order log-packing-result qc-checklist-result qc-temperature qc-cleaning qc-cleaning-result log-return-inspection"));
         G("OPS-KIT", EditR, ["prod-kitchen-today"]); // SCB-2.3: Bếp hôm nay – bếp cân nhận hàng, khai dư cuối mẻ
         G("OPS-KIT", EditR, ["menu-recipe"]); // FIX-E2E-1.7 (D-163 i a): bếp trưởng lập / sửa công thức, gửi duyệt – COO duyệt

@@ -29,5 +29,6 @@ namespace AppDelicare.Services.Interface
         public Task<(Guid Id, string Number)> CreateShippedAsync(Guid fromWarehouseId, Guid toWarehouseId, IReadOnlyList<StockTransferShipLine> lines, string? note);
         /// <summary>Thẻ việc "Nhận chuyển" / "Nhận lại" của kho đến.</summary>
         public Task<List<MyTaskModel>> IncomingTasksAsync(Guid userId, UserPermissions perms, bool kitchen, Guid? warehouseId = null);
+        Task<IResult<bool>> UndoReceive(Guid id);
     }
 }

@@ -22,7 +22,7 @@ using AppDelicare.Services.Implement.Messaging;
 
 namespace AppDelicare.Services.Implement
 {
-    public class QcInspectionService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
+    public partial class QcInspectionService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
         , IAuditChangeService auditChangeService, IGoodsReceiptService goodsReceiptService, IClock clock, IOptions<BusinessRulesOptions> rules, INotificationService notifications, ICurrentActor currentActor) : IQcInspectionService
     {
         private readonly INotificationService _notifications = notifications; // BOT-1.7

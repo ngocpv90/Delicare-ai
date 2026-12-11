@@ -74,3 +74,32 @@ namespace AppDelicare.Model.Model
         public List<string> ListAttention { get; set; } = [];
     }
 }
+
+namespace AppDelicare.Model.Model
+{
+    /// <summary>KHO-3.2 (D-182 i): màn Tình trạng kho (Trưởng kho / COO) – 4 câu hỏi, mỗi câu 1 danh sách ngắn.</summary>
+    public sealed class WarehouseStatusModel
+    {
+        public DateTime Now { get; set; }
+        public int ExpiryHours { get; set; }
+        /// <summary>1. Hàng sắp hết hạn / quá hạn giữ.</summary>
+        public List<WarehouseStatusItemModel> ListExpiry { get; set; } = [];
+        /// <summary>2. Hàng nhập bị kẹt (quá hẹn chưa nhận, chưa giao sơ chế, giao chưa cân, cân chưa nhập kho).</summary>
+        public List<WarehouseStatusItemModel> ListStuck { get; set; } = [];
+        /// <summary>3. Dưới tồn tối thiểu (kèm hẹn giao + đang nhập – sơ chế).</summary>
+        public List<WarehouseStatusItemModel> ListMinStock { get; set; } = [];
+        /// <summary>4. Hao hụt sơ chế lệch TB + sự cố NCC trong 7 ngày.</summary>
+        public List<WarehouseStatusItemModel> ListWaste { get; set; } = [];
+        public int SupplierIssueCount7 { get; set; }
+    }
+
+    public sealed class WarehouseStatusItemModel
+    {
+        public string? Title { get; set; }
+        public string? Detail { get; set; }
+        /// <summary>danger / warn / ok.</summary>
+        public string? Tone { get; set; }
+        public string? Link { get; set; }
+        public DateTime? At { get; set; }
+    }
+}

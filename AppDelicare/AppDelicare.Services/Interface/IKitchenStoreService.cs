@@ -16,5 +16,6 @@ namespace AppDelicare.Services.Interface
         Task<List<MyTaskModel>> GetTasksAsync(Guid userId, UserPermissions perms);
         /// <summary>Job KitchenHoldAlert: lô kho bảo quản quá hạn giữ → tin bot Vận hành 1 lần / lô cho nhóm KitchenStore:AlertGroups. Trả số lô đã báo.</summary>
         Task<int> NotifyOverdueAsync(CancellationToken cancellationToken = default);
+        Task<IResult<int>> UndoReceive(string number);
     }
 }

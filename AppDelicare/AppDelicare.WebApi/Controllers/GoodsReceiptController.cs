@@ -1,3 +1,4 @@
+using AppDelicare.WebApi.Security;
 using Microsoft.AspNetCore.Mvc;
 using AppDelicare.Model.Helper;
 using AppDelicare.Model.Request;
@@ -257,6 +258,22 @@ namespace AppDelicare.WebApi.Controllers
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " Print: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>KHO-3.2 (D-182 b): Hoàn tác ngay sau thao tác (trong Ui:UndoSeconds + 20 giây, chỉ người vừa làm, chưa có bước sau) – phiếu nhận vừa lưu (JSON vì danh sách).</summary>
+        [HttpPost("Undo")]
+        [Permission("scm-gr", PermissionAction.Add, OrActions = [PermissionAction.Edit])]
+        public async Task<IActionResult> Undo([FromBody] UndoRequest request)
+        {
+            try
+            {
+                return Ok(await _service.Undo(request ?? new UndoRequest()));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " Undo: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }

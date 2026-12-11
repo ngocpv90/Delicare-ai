@@ -238,7 +238,7 @@ namespace AppDelicare.WebApi.Controllers
 
         /// <summary>LOT-TAG-1: xem trước nội dung tem (JSON { listItem:[{ materialLotId, copies }], baseUrl }). Quyền In lô / Nhận hàng / Tồn kho.</summary>
         /// <summary>KHO-2.3 (D-164 k): Chờ in tem (tab pending) / Đã in hôm nay (tab printed) – nhóm theo phiên, lọc nguồn / kho / từ khóa.</summary>
-        [Security.Permission("scm-label", PermissionAction.View, OrScreens = ["scm-inv-balance"])]
+        [Security.Permission("scm-label", PermissionAction.View, OrScreens = ["scm-inv-balance", "scm-today", "scm-kstore"])]
         [HttpGet("GetLabelQueue")]
         public async Task<IActionResult> GetLabelQueue([FromQuery] string? tab, [FromQuery] string? source, [FromQuery] Guid? warehouseId, [FromQuery] string? keyword)
         {
@@ -252,7 +252,7 @@ namespace AppDelicare.WebApi.Controllers
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
-        [Security.Permission("scm-inv-balance", PermissionAction.Print, OrScreens = ["scm-gr", "scm-prep", "scm-label"])] // SCB-1.4: in tem lô sơ chế ngay sau nhập kho
+        [Security.Permission("scm-inv-balance", PermissionAction.Print, OrScreens = ["scm-gr", "scm-prep", "scm-label", "scm-today", "scm-kstore"])] // SCB-1.4 + KHO-3.2: in tem ở Kho hôm nay / Kho bảo quản
         [HttpPost("GetLabels")]
         public async Task<IActionResult> GetLabels([FromBody] AppDelicare.Model.Model.LotLabelRequest request)
         {
@@ -268,7 +268,7 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>LOT-TAG-1 (D-152 c, d): PDF tem lô 50 × 30 mm (mỗi tem 1 trang, máy in nhiệt). Lỗi → JSON { responseCode, responseMessage }.</summary>
-        [Security.Permission("scm-inv-balance", PermissionAction.Print, OrScreens = ["scm-gr", "scm-prep", "scm-label"])] // SCB-1.4: in tem lô sơ chế ngay sau nhập kho
+        [Security.Permission("scm-inv-balance", PermissionAction.Print, OrScreens = ["scm-gr", "scm-prep", "scm-label", "scm-today", "scm-kstore"])] // SCB-1.4 + KHO-3.2: in tem ở Kho hôm nay / Kho bảo quản
         [HttpPost("PrintLabels")]
         public async Task<IActionResult> PrintLabels([FromBody] AppDelicare.Model.Model.LotLabelRequest request)
         {

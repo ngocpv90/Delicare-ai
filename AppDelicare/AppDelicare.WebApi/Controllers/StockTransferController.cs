@@ -1,3 +1,5 @@
+using AppDelicare.Model.Request.Custom;
+using AppDelicare.WebApi.Security;
 #nullable enable
 using Microsoft.AspNetCore.Mvc;
 using AppDelicare.Model.Helper;
@@ -243,6 +245,21 @@ namespace AppDelicare.WebApi.Controllers
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " Cancel: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>KHO-3.2 (D-182 b): Hoàn tác ngay sau thao tác (trong Ui:UndoSeconds + 20 giây, chỉ người vừa làm, chưa có bước sau) – nhận phiếu chuyển.</summary>
+        [HttpPost("UndoReceive")]
+        public async Task<IActionResult> UndoReceive([FromForm] Guid id)
+        {
+            try
+            {
+                return Ok(await _service.UndoReceive(id));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " UndoReceive: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }

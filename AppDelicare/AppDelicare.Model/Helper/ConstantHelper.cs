@@ -708,6 +708,10 @@
             public static readonly string PrepNotDraft = "Phiếu sơ chế {0} đang {1} – chỉ sửa / nhập kho / hủy phiếu Nháp";
             public static readonly string PrepNoInput = "Phiếu sơ chế {0} chưa có dòng nguyên liệu trước sơ chế";
             public static readonly string IntakeNotAvailable = "{0} đang nhập – sơ chế, chưa nhập kho nên chưa dùng được";
+            public static readonly string UndoNotOwner = "Chỉ người vừa thao tác mới hoàn tác được";
+            public static readonly string UndoExpired = "Đã quá {0} giây – không hoàn tác được, dùng chứng từ điều chỉnh / kiểm kê";
+            public static readonly string UndoHasNextStep = "Hàng đã có bước sau ({0}) – không hoàn tác được";
+            public static readonly string UndoDone = "Đã hoàn tác {0}";
             public static readonly string PrepPostWarehouseOnly = "Nhập kho phiếu sơ chế {0} do Kho làm ở màn Kho hôm nay";
             public static readonly string PrepSelfPost = "Người cân sau không được tự nhập kho phiếu {0} – nhờ người khác nhập kho";
             public static readonly string PrepCheckInvalid = "Số cân kiểm phải lớn hơn 0 và không vượt số giao ({0})";

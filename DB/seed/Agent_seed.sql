@@ -160,6 +160,7 @@ INSERT INTO @R VALUES
     (N'AGENT_VIVI', N'#/sal-retail-order'),
     (N'AGENT_VIVI', N'#/sal-retail-product'),
     (N'AGENT_VIVI', N'#/scm-consumption-var'),
+    (N'AGENT_VIVI', N'#/scm-disposal'),
     (N'AGENT_VIVI', N'#/scm-gr'),
     (N'AGENT_VIVI', N'#/scm-ingredient'),
     (N'AGENT_VIVI', N'#/scm-ingredient-cat'),
@@ -184,6 +185,7 @@ INSERT INTO @R VALUES
     (N'AGENT_VIVI', N'#/scm-uom'),
     (N'AGENT_VIVI', N'#/scm-uom-conversion'),
     (N'AGENT_VIVI', N'#/scm-warehouse'),
+    (N'AGENT_VIVI', N'#/scm-wh-status'),
     (N'AGENT_VIVI', N'#/scm-zone'),
     (N'AGENT_VIVI', N'#/user-guide'),
     (N'AGENT_SALES', N'#/ai-tasks'),
@@ -320,6 +322,7 @@ INSERT INTO @R VALUES
     (N'AGENT_WH', N'#/prod-order'),
     (N'AGENT_WH', N'#/prod-plan'),
     (N'AGENT_WH', N'#/scm-consumption-var'),
+    (N'AGENT_WH', N'#/scm-disposal'),
     (N'AGENT_WH', N'#/scm-gr'),
     (N'AGENT_WH', N'#/scm-ingredient'),
     (N'AGENT_WH', N'#/scm-inv-balance'),
@@ -462,11 +465,11 @@ INSERT INTO @R VALUES
     (N'AGENT_PKG', N'#/hr-shift-assign'),
     (N'AGENT_PKG', N'#/hr-swap'),
     (N'AGENT_PKG', N'#/knowledge'),
-    (N'AGENT_PKG', N'#/knowledge?folder=15'),
+    (N'AGENT_PKG', N'#/knowledge?folder=15');
+INSERT INTO @R VALUES
     (N'AGENT_PKG', N'#/knowledge?folder=30'),
     (N'AGENT_PKG', N'#/knowledge?folder=45'),
-    (N'AGENT_PKG', N'#/knowledge?folder=50');
-INSERT INTO @R VALUES
+    (N'AGENT_PKG', N'#/knowledge?folder=50'),
     (N'AGENT_PKG', N'#/knowledge?folder=70'),
     (N'AGENT_PKG', N'#/knowledge?folder=80'),
     (N'AGENT_PKG', N'#/knowledge?folder=80-hdsd'),
