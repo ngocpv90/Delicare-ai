@@ -35,9 +35,11 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X |
 | Mua hàng › Nhà cung cấp | `scm-supplier` | X |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X |
-| Quản lý Kho › Nhận hàng | `scm-gr` | X |
 | Quản lý Kho › Sơ chế hôm nay | `scm-prep` | X |
 | Quản lý Kho › Tồn kho | `scm-inv-balance` | X |
+| Quản lý Kho › Chứng từ kho | `scm-docs` | X |
+| Quản lý Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | X |
+| Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | X |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X |
 | Sản xuất › Mẻ nấu | `prod-batch` | X |
 | Chất lượng & ATTP › Sổ kiểm tra hàng nhập | `qc-inspection` | S (IX) |
@@ -208,3 +210,6 @@ Phân hệ **🧽 ATTP / QC** (bot Vận hành):
 - 🌡 **Cảnh báo ATTP** (`/canhbao`) – nhiệt độ ngoài ngưỡng, lô giữ / cận date.
 - QR khu vệ sinh (`?start=CLEAN`) – xem lô vệ sinh hôm nay (ghi kết quả trên web).
 - Thông báo 🔴: lỗi trọng yếu checklist, nhiệt độ lõi < 70 °C, nhiệt độ kho (IoT) ngoài ngưỡng, QC đầu vào không đạt – thẻ có **🛠 Nhận xử lý / ✅ Đã xử lý**, quá 10′ chưa ai nhận thì leo thang COO.
+
+## 8. Chứng từ kho (KHO-4, D-185) – `scm-docs`
+- QA thấy 2 tab: **Nhận hàng** (phiếu nhận, kết quả QC) và **Trả NCC** (hàng Không đạt trả nhà cung cấp) – chỉ xem. Kết luận QA vẫn ở Phê duyệt › Kiểm tra hàng nhập.

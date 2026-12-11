@@ -258,11 +258,18 @@
     const rerender = () => APP.SCREENS['scm-inv-balance'](el, f, {});
     if (p && p.dispose) return APP.go('scm-disposal'); // KHO-3.3: Hủy hàng thành mục menu riêng (link thẻ việc cũ)
     if (st.inv === 'intake') return intakeTab(el, f, tabs, rerender);
+    // KHO-4.1 (D-185 b): Lô & hạn dùng = chỗ bắt đầu việc – chọn lô → Chuyển kho / Đề xuất hủy / Kiểm kê / Trả NCC / In tem (modules/kho-docs.js).
+    if (st.inv === 'lot' && APP.khoLotTab && !(p && p.id)) {
+      el.innerHTML = APP.header(f, APP.khoLotHead(), { noNote: true }) + '<div class="card panel"><div id="ivLot"><div class="small muted">Đang tải…</div></div></div>';
+      placeTabs(el, tabs); bindTabs(el, 'inv', rerender); APP.khoLotHeadWire(el);
+      return APP.khoLotTab(el.querySelector('#ivLot'), el);
+    }
     if (st.inv === 'lot') return asList(el, f, 'scm-lot', tabs).then(() => { bindTabs(el, 'inv', rerender); if (p && p.id && APP.scmLot) setTimeout(() => APP.scmLot.trace(p.id), 50); });
     if (st.inv === 'txn') return asList(el, f, 'scm-inv-txn', tabs).then(() => { ['#txTr', '#txAdj'].forEach(s => { const b = el.querySelector(s); if (b) b.remove(); }); bindTabs(el, 'inv', rerender); });
     if (st.inv === 'policy') return asList(el, f, 'scm-inv-policy', tabs + '<div class="notice info mb">' + I('info') + '<div>Chỉ cần khai báo khi một kho cần mức tồn tối thiểu / an toàn khác mức chung của nguyên liệu; trống = dùng mức của nguyên liệu.</div></div>').then(() => bindTabs(el, 'inv', rerender));
     baseInv(el, f, p);
-    el.querySelectorAll('.heading-actions a[href="#/scm-inv-txn"]').forEach(a => a.remove());
+    el.querySelectorAll('.heading-actions a[href="#/scm-inv-txn"]' + (APP.khoLotHead ? ', .heading-actions a[href="#/scm-stockcount"]' : '')).forEach(a => a.remove()); // KHO-4.1: "Kiểm kê…" thay link Kiểm kê cũ
+    if (APP.khoLotHead) { const ha = el.querySelector('.heading-actions'); if (ha && !ha.querySelector('#ivCount')) { ha.insertAdjacentHTML('afterbegin', APP.khoLotHead()); APP.khoLotHeadWire(el); } } // KHO-4.1: nút Kiểm kê…
     placeTabs(el, tabs); bindTabs(el, 'inv', rerender);
   });
   // KHO-3.3: tab "Đang nhập – sơ chế" – InventoryBalance/GetSummary?intake=true (máy chủ tách hàng chưa nhập kho khỏi tồn khả dụng).

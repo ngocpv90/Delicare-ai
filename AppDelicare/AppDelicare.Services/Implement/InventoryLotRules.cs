@@ -113,7 +113,9 @@ namespace AppDelicare.Services.Implement
             var ingredients = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id))
                 .Select(i => new { i.Id, i.Code, i.Name }).ToDictionaryAsync(i => i.Id);
             var warehouses = await db.Warehouse.AsNoTracking().Where(w => warehouseIds.Contains(w.Id))
-                .Select(w => new { w.Id, w.Name }).ToDictionaryAsync(w => w.Id);
+                .Select(w => new { w.Id, w.Name, w.WarehouseType }).ToDictionaryAsync(w => w.Id);
+            var supplierIds = lots.Values.Where(l => l.SupplierId != null).Select(l => l.SupplierId!.Value).Distinct().ToList();
+            var suppliers = await db.Supplier.AsNoTracking().Where(x => supplierIds.Contains(x.Id)).Select(x => new { x.Id, x.Name }).ToDictionaryAsync(x => x.Id);
             var locations = await db.StorageLocation.AsNoTracking().Where(s => locationIds.Contains(s.Id))
                 .Select(s => new { s.Id, s.Name }).ToDictionaryAsync(s => s.Id);
             var units = await db.UnitMeasure.AsNoTracking().Where(u => unitIds.Contains(u.Id))
@@ -139,6 +141,9 @@ namespace AppDelicare.Services.Implement
                     BalanceId = b.Id,
                     WarehouseId = b.WarehouseId,
                     WarehouseName = warehouses.GetValueOrDefault(b.WarehouseId)?.Name,
+                    WarehouseType = warehouses.GetValueOrDefault(b.WarehouseId)?.WarehouseType,
+                    SupplierId = lot?.SupplierId,
+                    SupplierName = lot?.SupplierId != null ? suppliers.GetValueOrDefault(lot.SupplierId.Value)?.Name : null,
                     StorageLocationId = b.StorageLocationId,
                     StorageLocationName = b.StorageLocationId != null ? locations.GetValueOrDefault(b.StorageLocationId.Value)?.Name : null,
                     IngredientId = b.IngredientId,

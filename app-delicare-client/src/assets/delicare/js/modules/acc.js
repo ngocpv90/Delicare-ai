@@ -370,6 +370,8 @@
     });
   }
 
+  APP.srDetail = (id, after) => detailDlg(id, Store.perm('scm-supplier-return'), after || (() => APP.refresh())); // KHO-4: Chứng từ kho / Việc khác mở thẳng hộp chi tiết phiếu trả
+  APP.srCreate = (reasons, done, find) => createDlg(reasons, done, find);
   APP.register('scm-supplier-return', (el, f, p) => {
     f = f || FN['scm-supplier-return'];
     if (p && TABS.some(([k]) => k === p.tab)) st.tab = p.tab;

@@ -198,6 +198,7 @@
   // → Nhà cung cấp → Ngày nhận; bấm dòng → trang chi tiết phiếu (‹ n / N ›). Tải 1 lần phiếu 90 ngày gần nhất (GoodsReceipt/GetAll – tối đa 500), lọc tại trình duyệt.
   const STAGE = { QC: 'Chờ QA', INTAKE: 'Đang nhập – sơ chế', POSTED: 'Đã nhập kho', CANCELLED: 'Không nhập kho' };
   const stageOf = r => (r.status === 'Cancelled' || r.status === 'Rejected' ? 'CANCELLED' : r.status === 'QCPending' ? 'QC' : r.inIntake || r.status === 'Accepted' || r.status === 'PartiallyAccepted' ? 'INTAKE' : r.status === 'Posted' ? 'POSTED' : 'OTHER');
+  APP.grStage = { of: r => stageOf(r), label: STAGE }; // KHO-4.3: Chứng từ kho › Nhận hàng dùng chung chặng
   const hm = d => (d ? String(d).slice(11, 16) : '');
   APP.grBook = (body, tabsEl, opt) => {
     opt = opt || {};

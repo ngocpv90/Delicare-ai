@@ -60,12 +60,13 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Bán lẻ › Đơn khách lẻ | `sal-retail-order` | X (IX) | X | X (IX) | X (IX) |
 | Bán lẻ › Sản phẩm bán lẻ | `sal-retail-product` | X (IX) | X | X (IX) | X (IX) |
 | Mua hàng › Đơn mua hàng | `scm-po` | X | X | X | X (IX) |
-| Quản lý Kho › Nhận hàng | `scm-gr` | X | X | X | X (IX) |
-| Quản lý Kho › Trả hàng NCC | `scm-supplier-return` | X | X | X | X (IX) |
-| Quản lý Kho › Xuất kho | `scm-issue` | X | X | X | X (IX) |
-| Quản lý Kho › Chuyển kho | `scm-transfer` | X | X | X | X (IX) |
 | Quản lý Kho › Tồn kho | `scm-inv-balance` | X | X | X | X (IX) |
-| Quản lý Kho › Kiểm kê | `scm-stockcount` | X | X | X | X (IX) |
+| Quản lý Kho › Chứng từ kho | `scm-docs` | X | X | X | X (IX) |
+| Quản lý Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | X | X | X | X (IX) |
+| Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | X | X | X (IX) |
+| Quản lý Kho › Chuyển kho (tab của Chứng từ kho, không lên menu) | `scm-transfer` | X | X | X | X (IX) |
+| Quản lý Kho › Kiểm kê (tab của Chứng từ kho, không lên menu) | `scm-stockcount` | X | X | X | X (IX) |
+| Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | X | X | X | X (IX) |
 | Sản xuất › Hao hụt | `prod-waste` | X | X | X | X (IX) |
 | Đóng gói & Giao hàng › Theo dõi giao hàng | `log-execution` | X | X | X | X (IX) |
 | Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | X | X | X | X (IX) |
@@ -263,3 +264,7 @@ Tab gồm 5 khối; màn 1440 thấy trọn 3 khối đầu không cần cuộn:
 - Bảng KQKD thêm **ROA / ROE quy năm (tháng × 12)** cạnh ROA / ROE tháng – để so với mức năm (không phải số thực tế cả năm).
 - Cách tính hệ thống (đã soát với file kế toán 08/2026): ROA / ROE = lợi nhuận trước thuế ÷ **bình quân** (đầu kỳ + cuối kỳ) tổng tài sản / vốn chủ sở hữu; lợi nhuận thuần theo quý = lợi nhuận gộp − chi phí bán hàng & quản lý (không trừ chi phí khác 811); % tăng so tháng trước chia cho **tháng trước**. Số trên file Excel có thể khác ở 3 chỗ này cho đến khi Kế toán sửa công thức file.
 - Ngưỡng ở `BusinessRules:Pl`: `UnclassifiedWarnPct` (15), `EstRevenueGapPct` (5).
+
+## Chứng từ kho (KHO-4, D-185) – `scm-docs`
+- Quản lý Kho › **Chứng từ kho**: tra mọi phiếu kho theo 6 tab (Nhận hàng · Xuất kho · Chuyển kho · Kiểm kê · Trả NCC · Hủy hàng), lọc Kho / Trạng thái / Ngày, Xuất Excel.
+- **Duyệt hủy hàng:** tab **Hủy hàng** → bấm phiếu **Chờ duyệt** → **Duyệt** / **Từ chối** (lý do) ngay trên hộp chi tiết – cùng quyền với Phê duyệt › Đề xuất hủy hàng. Nhân viên kho đề xuất từ Tồn kho, xác nhận đã hủy ở Kho hôm nay › Việc khác.

@@ -84,7 +84,7 @@ public static partial class Seeds
         new("#/group/04", "Mua hàng", ["Mua hàng & Kho"], 400, "scm",
             ["scm-purchase", "scm-po", "scm-supplier", "scm-supplier-material", "scm-ingredient", "scm-ingredient-cat", "scm-requirement", "scm-pr"]), // PM-1 (D-180 f): một màn "Mua hàng" (3 tab) thay Kế hoạch mua + Đề nghị mua (ẩn + thu quyền); Đơn mua giữ để tra cứu (chỉ xem) // KHM-1.3 (D-166 g, k): Đề nghị mua xuống sau Bảng giá NCC (tra cứu – đề nghị vẫn là chứng từ duyệt dưới khối NCC); quyền giữ
         new("#/group/04b", "Quản lý Kho", ["Kho"], 450, "wh",
-            ["scm-today", "scm-kstore", "scm-gr", "scm-prep", "scm-supplier-return", "scm-issue", "scm-transfer", "scm-inv-balance", "scm-stockcount", "scm-disposal", "scm-wh-status", "scm-label", "scm-lot", "scm-inv-txn", "scm-reservation", "scm-consumption-var", "scm-inv-policy"]),
+            ["scm-today", "scm-kstore", "scm-prep", "scm-inv-balance", "scm-docs", "scm-wh-status", "scm-gr", "scm-issue", "scm-transfer", "scm-stockcount", "scm-supplier-return", "scm-disposal", "scm-label", "scm-lot", "scm-inv-txn", "scm-reservation", "scm-consumption-var", "scm-inv-policy"]), // KHO-4.3 (D-185 e): Kho 11 → 6 mục hiện – 6 loại chứng từ thành tab của Chứng từ kho (MenuTabs, giữ quyền)
         new("#/group/05", "Sản xuất", ["Sản xuất & Giá thành"], 500, "production", ["prod-kitchen-today", "prod-plan", "prod-order", "prod-batch", "prod-output", "prod-waste"]),
         new("#/group/05b", "Giá thành", [], 550, "cost", ["cost-standard", "cost-actual"]), // UI-6.27 (D-108): nhóm ẩn – 2 mục ẩn, quyền theo cost-meal
         new("#/group/06", "Chất lượng & ATTP", ["QC & An toàn thực phẩm"], 600, "qc",
@@ -199,6 +199,7 @@ public static partial class Seeds
         ["acc-period"] = ("Khóa kỳ", "ACC"),
         ["scm-supplier-return"] = ("Trả hàng NCC", "ACC"),
         ["scm-disposal"] = ("Hủy hàng", "KHO"), // KHO-3.2 (D-182 f): mục quyền riêng Hủy hàng (thay mượn quyền Kiểm kê / Sổ kho)
+        ["scm-docs"] = ("Chứng từ kho", "KHO"), // KHO-4.3 (D-185 d): một màn tra cứu 6 loại chứng từ kho – tab theo quyền Xem từng loại; quyền = hợp quyền Xem 6 mã
         ["scm-wh-status"] = ("Tình trạng kho", "KHO"), // KHO-3.2 (D-182 i): Trưởng kho / COO – 4 câu hỏi
         ["scm-label"] = ("Chờ in tem", "KHO"), // KHO-2.3 (D-164 k): lô chưa in tem – in loạt một PDF (Nhân viên kho + Nhân viên kho bảo quản)
         ["scm-today"] = ("Kho hôm nay", "KHO"), // KHO-2.2 (D-164 c): trang đầu Nhân viên kho – chuỗi 5 chặng + việc cần làm
@@ -478,6 +479,7 @@ public static partial class Seeds
         G("QA", OwnR, L("qc-checklist qc-supplier-issue"));
         G("QA", EditR.Or(ix), L("qc-inspection qc-checklist-result qc-temperature qc-cleaning qc-cleaning-result log-return-inspection log-complaint"));
         G("QA", ViewR, [.. L("scm-supplier scm-ingredient scm-gr scm-prep scm-lot scm-inv-balance prod-batch prod-output prod-plan menu-dish menu-recipe menu-menu log-delivery-order log-execution"), .. Kpi]);
+        G("QA", ViewR, ["scm-supplier-return"]); // KHO-4 (D-185, mockup bản 6): QA xem tab Trả NCC của Chứng từ kho (hàng Không đạt trả NCC) – chỉ Xem
 
         // RETAIL-1 (D-135, PROPOSED – BA/PO CONFIRM): quyền Bán lẻ đúng như DB/seed/ObjectMenu_retail_seed.sql (cờ A Ad E D P X I).
         foreach (var (role, link, flags) in RetailRights)
@@ -570,6 +572,15 @@ public static partial class Seeds
             foreach (var role in m.Values.Where(r => r.ContainsKey(child)).ToList())
             {
                 role[parent] = role.TryGetValue(parent, out var cur) ? cur.Or(role[child]) : role[child];
+            }
+        }
+        // KHO-4.3 (D-185 e): Chứng từ kho hiện khi có Xem ≥ 1 trong 6 mã chứng từ kho – chỉ Xem / In / Xuất (thao tác theo quyền từng loại).
+        foreach (var role in m.Values)
+        {
+            var kids = KhoDocTabs.Where(role.ContainsKey).Select(k => role[k]).Where(r => r.A).ToList();
+            if (kids.Count > 0)
+            {
+                role["scm-docs"] = new Right(true, false, false, false, kids.Any(r => r.P), kids.Any(r => r.X), false);
             }
         }
         return m.ToDictionary(kv => kv.Key, kv => (IReadOnlyDictionary<string, Right>)kv.Value);
@@ -1044,7 +1055,10 @@ public static partial class Seeds
 
     /// <summary>PM-2 (D-183 e): mục quyền là TAB của màn khác – giữ dòng quyền + IsActive = 1 (quyền máy chủ, người nhận tin), không lên thanh bên.
     /// Khớp <c>AppDelicare.Model.Helper.MenuTabs.ParentOf</c> + FE <c>CHILD</c> / <c>TAB_OF</c>. Nhóm Mua hàng: 5 → 4 mục trên menu.</summary>
-    public static readonly Dictionary<string, string> TabItems = new() { ["scm-supplier-material"] = "Nhà cung cấp" };
+    /// <summary>KHO-4.3 (D-185 d, e): 6 mã chứng từ kho = tab của Chứng từ kho (khớp MenuTabs.ParentOf, FE TAB_OF).</summary>
+    public static readonly string[] KhoDocTabs = ["scm-gr", "scm-issue", "scm-transfer", "scm-stockcount", "scm-supplier-return", "scm-disposal"];
+    public static readonly Dictionary<string, string> TabItems = new Dictionary<string, string> { ["scm-supplier-material"] = "Nhà cung cấp" }
+        .Concat(KhoDocTabs.Select(k => new KeyValuePair<string, string>(k, "Chứng từ kho"))).ToDictionary(kv => kv.Key, kv => kv.Value);
 
     /// <summary>Bảng markdown: Menu › Mục | screen-id | quyền từng vai trò. <paramref name="hideViewOnly"/> = bỏ dòng mọi vai trò chỉ Xem.</summary>
     public static string RoleTableMd(string[] roles, List<Screen> screens, bool hideViewOnly = false)

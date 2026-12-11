@@ -9,26 +9,26 @@ Kết quả kiểm tra: **25/25 tài khoản đạt** (đăng nhập được, k
 
 | Vai trò (nhóm) | Tài khoản | Nhân viên | Đơn vị | Số màn | Kiểm |
 |---|---|---|---|---|---|
-| CEO – Tổng giám đốc | `uat.ceo` | NV-00156 [UAT] Nguyễn Văn An | CEO | 78 | Đạt |
-| CEO-PMO – Trợ lý TGĐ / PMO | `uat.ceo-pmo` | NV-00157 [UAT] Trần Thị Bình | CEO-PMO | 70 | Đạt |
-| COO – Giám đốc vận hành | `uat.coo` | NV-00158 [UAT] Lê Văn Cường | OPS | 77 | Đạt |
+| CEO – Tổng giám đốc | `uat.ceo` | NV-00156 [UAT] Nguyễn Văn An | CEO | 82 | Đạt |
+| CEO-PMO – Trợ lý TGĐ / PMO | `uat.ceo-pmo` | NV-00157 [UAT] Trần Thị Bình | CEO-PMO | 73 | Đạt |
+| COO – Giám đốc vận hành | `uat.coo` | NV-00158 [UAT] Lê Văn Cường | OPS | 81 | Đạt |
 | OPS-PLAN – Kế hoạch vận hành | `uat.ops-plan` | NV-00159 [UAT] Phạm Thị Dung | OPS-PLAN | 31 | Đạt |
-| OPS-SCM – Mua hàng | `uat.ops-scm` | NV-00160 [UAT] Hoàng Văn Em | OPS-SCM | 25 | Đạt |
-| OPS-WH – Nhân viên kho | `uat.ops-wh` | NV-00161 [UAT] Vũ Thị Giang | OPS-SCM | 21 | Đạt |
-| OPS-SCM-HEAD – Trưởng mua hàng & kho | `uat.ops-scm-head` | NV-00162 [UAT] Đặng Văn Hải | OPS-SCM | 32 | Đạt |
-| OPS-KIT – Bếp | `uat.ops-kit` | NV-00163 [UAT] Bùi Thị Hoa | OPS-KIT | 31 | Đạt |
+| OPS-SCM – Mua hàng | `uat.ops-scm` | NV-00160 [UAT] Hoàng Văn Em | OPS-SCM | 26 | Đạt |
+| OPS-WH – Nhân viên kho | `uat.ops-wh` | NV-00161 [UAT] Vũ Thị Giang | OPS-SCM | 22 | Đạt |
+| OPS-SCM-HEAD – Trưởng mua hàng & kho | `uat.ops-scm-head` | NV-00162 [UAT] Đặng Văn Hải | OPS-SCM | 34 | Đạt |
+| OPS-KIT – Bếp | `uat.ops-kit` | NV-00163 [UAT] Bùi Thị Hoa | OPS-KIT | 33 | Đạt |
 | OPS-LOG – Điều phối giao hàng | `uat.ops-log` | NV-00164 [UAT] Đỗ Văn Khánh | OPS-LOG | 18 | Đạt |
 | OPS-POS – Điểm phát suất | `uat.ops-pos` | NV-00165 [UAT] Ngô Thị Lan | OPS-POS | 15 | Đạt |
 | OPS-MNT – Bảo trì | `uat.ops-mnt` | NV-00166 [UAT] Dương Văn Minh | OPS-MNT | 7 | Đạt |
 | SAL-SALES – Kinh doanh | `uat.sal-sales` | NV-00167 [UAT] Lý Thị Ngọc | SAL-SALES | 13 | Đạt |
 | SAL-CON – Hợp đồng & đơn hàng | `uat.sal-con` | NV-00168 [UAT] Trịnh Văn Phúc | SAL-CON | 17 | Đạt |
-| SAL-HEAD – Trưởng kinh doanh | `uat.sal-head` | NV-00169 [UAT] Mai Thị Quỳnh | SAL | 24 | Đạt |
-| SAL-CS – Chăm sóc khách hàng | `uat.sal-cs` | NV-00170 [UAT] Phan Văn Sơn | SAL-CS | 13 | Đạt |
-| FIN-ACC – Kế toán | `uat.fin-acc` | NV-00171 [UAT] Cao Thị Thảo | FIN-ACC | 37 | Đạt |
+| SAL-HEAD – Trưởng kinh doanh | `uat.sal-head` | NV-00169 [UAT] Mai Thị Quỳnh | SAL | 25 | Đạt |
+| SAL-CS – Chăm sóc khách hàng | `uat.sal-cs` | NV-00170 [UAT] Phan Văn Sơn | SAL-CS | 14 | Đạt |
+| FIN-ACC – Kế toán | `uat.fin-acc` | NV-00171 [UAT] Cao Thị Thảo | FIN-ACC | 38 | Đạt |
 | FIN-HR – Nhân sự | `uat.fin-hr` | NV-00172 [UAT] Hồ Văn Tuấn | FIN-HR | 14 | Đạt |
-| FIN-IT – Quản trị hệ thống | `uat.fin-it` | NV-00173 [UAT] Tạ Thị Uyên | FIN-IT | 93 | Đạt |
-| QA – QA / ATTP | `uat.qa` | NV-00174 [UAT] Lương Văn Việt | QA-PROC | 28 | Đạt |
-| OPS-KSTORE – Nhân viên kho bảo quản | `uat.ops-kstore` | NV-00175 [UAT] Kiều Thị Xuân | OPS-KIT | 12 | Đạt |
+| FIN-IT – Quản trị hệ thống | `uat.fin-it` | NV-00173 [UAT] Tạ Thị Uyên | FIN-IT | 96 | Đạt |
+| QA – QA / ATTP | `uat.qa` | NV-00174 [UAT] Lương Văn Việt | QA-PROC | 30 | Đạt |
+| OPS-KSTORE – Nhân viên kho bảo quản | `uat.ops-kstore` | NV-00175 [UAT] Kiều Thị Xuân | OPS-KIT | 13 | Đạt |
 | Khách lẻ | `uat.khachle` (đăng nhập cổng khách lẻ bằng SĐT 0899000020) | – | – | – | Đạt |
 
 ## Tài khoản kiêm nhiệm (ROLE-MULTI-1, D-163 l)
@@ -50,7 +50,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 ### CEO · `uat.ceo`
 
 - **Nhân viên:** NV-00156 [UAT] Nguyễn Văn An · đơn vị CEO · Tổng giám đốc
-- **Menu thấy (16 nhóm, 78 màn):** Việc của tôi · Phê duyệt · Điều hành · Kinh doanh · Kế toán · Bán lẻ · Thực đơn & Món ăn · Mua hàng · Quản lý Kho · Sản xuất · Chất lượng & ATTP · Đóng gói & Giao hàng · Nhân sự · Danh mục hệ thống · Tài liệu & Tri thức · Nhật ký & Tích hợp
+- **Menu thấy (16 nhóm, 82 màn):** Việc của tôi · Phê duyệt · Điều hành · Kinh doanh · Kế toán · Bán lẻ · Thực đơn & Món ăn · Mua hàng · Quản lý Kho · Sản xuất · Chất lượng & ATTP · Đóng gói & Giao hàng · Nhân sự · Danh mục hệ thống · Tài liệu & Tri thức · Nhật ký & Tích hợp
 - **Không thấy nhóm:** Quản trị hệ thống
 - **Việc duyệt:** Hợp đồng · Chính sách giá · Phiếu mua · Duyệt SOP
 - **Chứng từ đang chờ (lúc sinh tài liệu):** Đề nghị mua PM-261210-0012 – cần ngày 12/12/2026 – 1 dòng – ước tính 200.000 đ
@@ -59,7 +59,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 ### CEO-PMO · `uat.ceo-pmo`
 
 - **Nhân viên:** NV-00157 [UAT] Trần Thị Bình · đơn vị CEO-PMO · Trợ lý TGĐ / PMO
-- **Menu thấy (16 nhóm, 70 màn):** Việc của tôi · Phê duyệt · Điều hành · Kinh doanh · Kế toán · Bán lẻ · Thực đơn & Món ăn · Mua hàng · Quản lý Kho · Sản xuất · Chất lượng & ATTP · Đóng gói & Giao hàng · Nhân sự · Danh mục hệ thống · Tài liệu & Tri thức · Nhật ký & Tích hợp
+- **Menu thấy (16 nhóm, 73 màn):** Việc của tôi · Phê duyệt · Điều hành · Kinh doanh · Kế toán · Bán lẻ · Thực đơn & Món ăn · Mua hàng · Quản lý Kho · Sản xuất · Chất lượng & ATTP · Đóng gói & Giao hàng · Nhân sự · Danh mục hệ thống · Tài liệu & Tri thức · Nhật ký & Tích hợp
 - **Không thấy nhóm:** Quản trị hệ thống
 - **Việc duyệt:** –
 - **Chứng từ đang chờ (lúc sinh tài liệu):** –
@@ -68,7 +68,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 ### COO · `uat.coo`
 
 - **Nhân viên:** NV-00158 [UAT] Lê Văn Cường · đơn vị OPS · Giám đốc vận hành
-- **Menu thấy (16 nhóm, 77 màn):** Việc của tôi · Phê duyệt · Điều hành · Kinh doanh · Kế toán · Bán lẻ · Thực đơn & Món ăn · Mua hàng · Quản lý Kho · Sản xuất · Chất lượng & ATTP · Đóng gói & Giao hàng · Nhân sự · Danh mục hệ thống · Tài liệu & Tri thức · Nhật ký & Tích hợp
+- **Menu thấy (16 nhóm, 81 màn):** Việc của tôi · Phê duyệt · Điều hành · Kinh doanh · Kế toán · Bán lẻ · Thực đơn & Món ăn · Mua hàng · Quản lý Kho · Sản xuất · Chất lượng & ATTP · Đóng gói & Giao hàng · Nhân sự · Danh mục hệ thống · Tài liệu & Tri thức · Nhật ký & Tích hợp
 - **Không thấy nhóm:** Quản trị hệ thống
 - **Việc duyệt:** Đơn sửa sau chốt · Công thức · Thực đơn · Đổi món · Kế hoạch SX · Điều chỉnh tồn · Phiếu mua · Kiểm kê cấp 1 · Nghỉ / đổi ca · Mở lại đối soát · Mở khóa kỳ · Xếp xe thiếu thực đơn · Lệnh agent · Duyệt SOP
 - **Chứng từ đang chờ (lúc sinh tài liệu):** Đơn nghỉ DN-261208-0001: [UAT] Bùi Thị Hoa – Việc riêng (có lương) – 13/12/2026 → 13/12/2026 (1 ngày) – bỏ 1 ca đã phân · Ngày 12/12 · 3.990 phần món · 7 món · Đề nghị mua PM-261210-0012 – cần ngày 12/12/2026 – 1 dòng – ước tính 200.000 đ
@@ -86,7 +86,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 ### OPS-SCM · `uat.ops-scm`
 
 - **Nhân viên:** NV-00160 [UAT] Hoàng Văn Em · đơn vị OPS-SCM · Mua hàng
-- **Menu thấy (12 nhóm, 25 màn):** Việc của tôi · Phê duyệt · Điều hành · Thực đơn & Món ăn · Mua hàng · Quản lý Kho · Sản xuất · Chất lượng & ATTP · Đóng gói & Giao hàng · Danh mục hệ thống · Tài liệu & Tri thức · Nhật ký & Tích hợp
+- **Menu thấy (12 nhóm, 26 màn):** Việc của tôi · Phê duyệt · Điều hành · Thực đơn & Món ăn · Mua hàng · Quản lý Kho · Sản xuất · Chất lượng & ATTP · Đóng gói & Giao hàng · Danh mục hệ thống · Tài liệu & Tri thức · Nhật ký & Tích hợp
 - **Không thấy nhóm:** Kinh doanh · Kế toán · Bán lẻ · Nhân sự · Quản trị hệ thống
 - **Việc duyệt:** Lệnh agent
 - **Chứng từ đang chờ (lúc sinh tài liệu):** –
@@ -95,29 +95,29 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 ### OPS-WH · `uat.ops-wh`
 
 - **Nhân viên:** NV-00161 [UAT] Vũ Thị Giang · đơn vị OPS-SCM · Nhân viên kho
-- **Menu thấy (9 nhóm, 21 màn):** Việc của tôi · Phê duyệt · Điều hành · Mua hàng · Quản lý Kho · Sản xuất · Đóng gói & Giao hàng · Danh mục hệ thống · Tài liệu & Tri thức
+- **Menu thấy (9 nhóm, 22 màn):** Việc của tôi · Phê duyệt · Điều hành · Mua hàng · Quản lý Kho · Sản xuất · Đóng gói & Giao hàng · Danh mục hệ thống · Tài liệu & Tri thức
 - **Không thấy nhóm:** Kinh doanh · Kế toán · Bán lẻ · Thực đơn & Món ăn · Chất lượng & ATTP · Nhân sự · Nhật ký & Tích hợp · Quản trị hệ thống
 - **Việc duyệt:** Lệnh agent · Duyệt SOP
-- **Chứng từ đang chờ (lúc sinh tài liệu):** PO chờ nhận PO-261117-0022 (quá hạn) · PO chờ nhận PO-261117-0019 (quá hạn) · PO chờ nhận PO-261129-0028 (quá hạn) · PO chờ nhận PO-261205-0001 (quá hạn) · PO chờ nhận PO-261205-0003 (quá hạn) · PO chờ nhận PO-261207-0002 (quá hạn) · PO chờ nhận PO-261207-0008 (quá hạn) · PO chờ nhận PO-261207-0009 (quá hạn) … (+20)
-- **Luồng cần thử:** Nhận hàng PO [UAT-L4NHAN] (đã gửi NCC) · Xuất kho, tồn kho, lô – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
+- **Chứng từ đang chờ (lúc sinh tài liệu):** PO chờ nhận PO-261117-0022 (quá hạn) · PO chờ nhận PO-261117-0019 (quá hạn) · PO chờ nhận PO-261129-0028 (quá hạn) · PO chờ nhận PO-261205-0001 (quá hạn) · PO chờ nhận PO-261205-0003 (quá hạn) · PO chờ nhận PO-261207-0002 (quá hạn) · PO chờ nhận PO-261207-0008 (quá hạn) · PO chờ nhận PO-261207-0009 (quá hạn) … (+19)
+- **Luồng cần thử:** Nhận hàng PO [UAT-L4NHAN] (đã gửi NCC) · Xuất kho, tồn kho, lô · KHO-3 (Prep:Mode = FULL): Kho hôm nay – nhận → tự giao sơ chế, nhập kho sau sơ chế (không tự cân), Hoàn tác 10 giây, Hủy hàng – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
 
 ### OPS-SCM-HEAD · `uat.ops-scm-head`
 
 - **Nhân viên:** NV-00162 [UAT] Đặng Văn Hải · đơn vị OPS-SCM · Trưởng mua hàng & kho
-- **Menu thấy (11 nhóm, 32 màn):** Việc của tôi · Phê duyệt · Điều hành · Thực đơn & Món ăn · Mua hàng · Quản lý Kho · Sản xuất · Chất lượng & ATTP · Đóng gói & Giao hàng · Danh mục hệ thống · Tài liệu & Tri thức
+- **Menu thấy (11 nhóm, 34 màn):** Việc của tôi · Phê duyệt · Điều hành · Thực đơn & Món ăn · Mua hàng · Quản lý Kho · Sản xuất · Chất lượng & ATTP · Đóng gói & Giao hàng · Danh mục hệ thống · Tài liệu & Tri thức
 - **Không thấy nhóm:** Kinh doanh · Kế toán · Bán lẻ · Nhân sự · Nhật ký & Tích hợp · Quản trị hệ thống
 - **Việc duyệt:** Kiểm kê cấp 1 · Xếp xe thiếu thực đơn · Lệnh agent · Duyệt SOP
 - **Chứng từ đang chờ (lúc sinh tài liệu):** –
-- **Luồng cần thử:** Xem phiếu mua, nhận hàng / kiểm kê – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
+- **Luồng cần thử:** Xem phiếu mua, nhận hàng / kiểm kê · KHO-3: Tình trạng kho (4 câu hỏi), cân kiểm hao hụt lệch – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
 
 ### OPS-KIT · `uat.ops-kit`
 
 - **Nhân viên:** NV-00163 [UAT] Bùi Thị Hoa · đơn vị OPS-KIT · Bếp
-- **Menu thấy (13 nhóm, 31 màn):** Việc của tôi · Phê duyệt · Điều hành · Bán lẻ · Thực đơn & Món ăn · Quản lý Kho · Sản xuất · Chất lượng & ATTP · Đóng gói & Giao hàng · Nhân sự · Danh mục hệ thống · Tài liệu & Tri thức · Nhật ký & Tích hợp
+- **Menu thấy (13 nhóm, 33 màn):** Việc của tôi · Phê duyệt · Điều hành · Bán lẻ · Thực đơn & Món ăn · Quản lý Kho · Sản xuất · Chất lượng & ATTP · Đóng gói & Giao hàng · Nhân sự · Danh mục hệ thống · Tài liệu & Tri thức · Nhật ký & Tích hợp
 - **Không thấy nhóm:** Kinh doanh · Kế toán · Mua hàng · Quản trị hệ thống
 - **Việc duyệt:** Lệnh agent · Duyệt SOP
 - **Chứng từ đang chờ (lúc sinh tài liệu):** –
-- **Luồng cần thử:** Mẻ nấu, công đoạn, nhiệt độ lõi, lưu mẫu · Đơn nghỉ của mình đang chờ Nhân sự – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
+- **Luồng cần thử:** Mẻ nấu, công đoạn, nhiệt độ lõi, lưu mẫu · Đơn nghỉ của mình đang chờ Nhân sự · KHO-3 (FULL): Sơ chế hôm nay – gõ số cân sau, tách hàng lỗi (không còn Nhập kho) – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
 
 ### OPS-LOG · `uat.ops-log`
 
@@ -167,7 +167,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 ### SAL-HEAD · `uat.sal-head`
 
 - **Nhân viên:** NV-00169 [UAT] Mai Thị Quỳnh · đơn vị SAL · Trưởng kinh doanh
-- **Menu thấy (9 nhóm, 24 màn):** Việc của tôi · Phê duyệt · Điều hành · Kinh doanh · Kế toán · Bán lẻ · Thực đơn & Món ăn · Đóng gói & Giao hàng · Tài liệu & Tri thức
+- **Menu thấy (9 nhóm, 25 màn):** Việc của tôi · Phê duyệt · Điều hành · Kinh doanh · Kế toán · Bán lẻ · Thực đơn & Món ăn · Đóng gói & Giao hàng · Tài liệu & Tri thức
 - **Không thấy nhóm:** Mua hàng · Quản lý Kho · Sản xuất · Chất lượng & ATTP · Nhân sự · Danh mục hệ thống · Nhật ký & Tích hợp · Quản trị hệ thống
 - **Việc duyệt:** Đơn sửa sau chốt · Lệnh agent · Duyệt SOP
 - **Chứng từ đang chờ (lúc sinh tài liệu):** –
@@ -176,7 +176,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 ### SAL-CS · `uat.sal-cs`
 
 - **Nhân viên:** NV-00170 [UAT] Phan Văn Sơn · đơn vị SAL-CS · Chăm sóc khách hàng
-- **Menu thấy (8 nhóm, 13 màn):** Việc của tôi · Phê duyệt · Kinh doanh · Bán lẻ · Thực đơn & Món ăn · Đóng gói & Giao hàng · Tài liệu & Tri thức · Nhật ký & Tích hợp
+- **Menu thấy (8 nhóm, 14 màn):** Việc của tôi · Phê duyệt · Kinh doanh · Bán lẻ · Thực đơn & Món ăn · Đóng gói & Giao hàng · Tài liệu & Tri thức · Nhật ký & Tích hợp
 - **Không thấy nhóm:** Điều hành · Kế toán · Mua hàng · Quản lý Kho · Sản xuất · Chất lượng & ATTP · Nhân sự · Danh mục hệ thống · Quản trị hệ thống
 - **Việc duyệt:** Lệnh agent
 - **Chứng từ đang chờ (lúc sinh tài liệu):** Đơn khách lẻ BL-261210-0001 chờ xác nhận
@@ -185,7 +185,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 ### FIN-ACC · `uat.fin-acc`
 
 - **Nhân viên:** NV-00171 [UAT] Cao Thị Thảo · đơn vị FIN-ACC · Kế toán
-- **Menu thấy (13 nhóm, 37 màn):** Việc của tôi · Phê duyệt · Điều hành · Kinh doanh · Kế toán · Bán lẻ · Mua hàng · Quản lý Kho · Sản xuất · Đóng gói & Giao hàng · Nhân sự · Tài liệu & Tri thức · Nhật ký & Tích hợp
+- **Menu thấy (13 nhóm, 38 màn):** Việc của tôi · Phê duyệt · Điều hành · Kinh doanh · Kế toán · Bán lẻ · Mua hàng · Quản lý Kho · Sản xuất · Đóng gói & Giao hàng · Nhân sự · Tài liệu & Tri thức · Nhật ký & Tích hợp
 - **Không thấy nhóm:** Thực đơn & Món ăn · Chất lượng & ATTP · Danh mục hệ thống · Quản trị hệ thống
 - **Việc duyệt:** Kiểm kê cấp 2 · Duyệt SOP
 - **Chứng từ đang chờ (lúc sinh tài liệu):** –
@@ -203,7 +203,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 ### FIN-IT · `uat.fin-it`
 
 - **Nhân viên:** NV-00173 [UAT] Tạ Thị Uyên · đơn vị FIN-IT · Quản trị hệ thống
-- **Menu thấy (17 nhóm, 93 màn):** Việc của tôi · Phê duyệt · Điều hành · Kinh doanh · Kế toán · Bán lẻ · Thực đơn & Món ăn · Mua hàng · Quản lý Kho · Sản xuất · Chất lượng & ATTP · Đóng gói & Giao hàng · Nhân sự · Danh mục hệ thống · Tài liệu & Tri thức · Quản trị hệ thống · Nhật ký & Tích hợp
+- **Menu thấy (17 nhóm, 96 màn):** Việc của tôi · Phê duyệt · Điều hành · Kinh doanh · Kế toán · Bán lẻ · Thực đơn & Món ăn · Mua hàng · Quản lý Kho · Sản xuất · Chất lượng & ATTP · Đóng gói & Giao hàng · Nhân sự · Danh mục hệ thống · Tài liệu & Tri thức · Quản trị hệ thống · Nhật ký & Tích hợp
 - **Không thấy nhóm:** –
 - **Việc duyệt:** Tài khoản (tạo / mở lại / đổi nhóm)
 - **Chứng từ đang chờ (lúc sinh tài liệu):** Cấp tài khoản – NV-00152 Nguyễn Văn A
@@ -212,20 +212,20 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 ### QA · `uat.qa`
 
 - **Nhân viên:** NV-00174 [UAT] Lương Văn Việt · đơn vị QA-PROC · QA / ATTP
-- **Menu thấy (12 nhóm, 28 màn):** Việc của tôi · Phê duyệt · Điều hành · Kinh doanh · Thực đơn & Món ăn · Mua hàng · Quản lý Kho · Sản xuất · Chất lượng & ATTP · Đóng gói & Giao hàng · Tài liệu & Tri thức · Nhật ký & Tích hợp
+- **Menu thấy (12 nhóm, 30 màn):** Việc của tôi · Phê duyệt · Điều hành · Kinh doanh · Thực đơn & Món ăn · Mua hàng · Quản lý Kho · Sản xuất · Chất lượng & ATTP · Đóng gói & Giao hàng · Tài liệu & Tri thức · Nhật ký & Tích hợp
 - **Không thấy nhóm:** Kế toán · Bán lẻ · Nhân sự · Danh mục hệ thống · Quản trị hệ thống
 - **Việc duyệt:** Kiểm tra hàng nhập · Mẻ nấu (QC) · Lô nguyên liệu · Lệnh agent · Duyệt SOP
-- **Chứng từ đang chờ (lúc sinh tài liệu):** Phiếu nhận chờ kiểm tra PN-261210-0039 · Phiếu nhận chờ kiểm tra PN-261208-0008 · Phiếu nhận chờ kiểm tra PN-261129-0017
-- **Luồng cần thử:** Kiểm tra hàng nhập (phiếu nhận [UAT-L4QC]) · QC mẻ, nhiệt độ, vệ sinh khay – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
+- **Chứng từ đang chờ (lúc sinh tài liệu):** Phiếu nhận chờ kiểm tra PN-261211-0017 · Phiếu nhận chờ kiểm tra PN-261208-0008 · Phiếu nhận chờ kiểm tra PN-261129-0017
+- **Luồng cần thử:** Kiểm tra hàng nhập (phiếu nhận [UAT-L4QC]) · QC mẻ, nhiệt độ, vệ sinh khay · KHO-3 (FULL): Đạt → hàng tự sang sơ chế (nếu Kho để tích), Hoàn tác kết luận – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
 
 ### OPS-KSTORE · `uat.ops-kstore`
 
 - **Nhân viên:** NV-00175 [UAT] Kiều Thị Xuân · đơn vị OPS-KIT · Nhân viên kho bảo quản
-- **Menu thấy (6 nhóm, 12 màn):** Việc của tôi · Điều hành · Mua hàng · Quản lý Kho · Sản xuất · Tài liệu & Tri thức
+- **Menu thấy (6 nhóm, 13 màn):** Việc của tôi · Điều hành · Mua hàng · Quản lý Kho · Sản xuất · Tài liệu & Tri thức
 - **Không thấy nhóm:** Phê duyệt · Kinh doanh · Kế toán · Bán lẻ · Thực đơn & Món ăn · Chất lượng & ATTP · Đóng gói & Giao hàng · Nhân sự · Danh mục hệ thống · Nhật ký & Tích hợp · Quản trị hệ thống
 - **Việc duyệt:** –
 - **Chứng từ đang chờ (lúc sinh tài liệu):** –
-- **Luồng cần thử:**  – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
+- **Luồng cần thử:** Kho bảo quản hôm nay – nhận dư, cấp cho mẻ, trả về Kho hàng sơ chế chưa động tới (KHO-3) · Hủy hàng (mục riêng) – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
 
 ## Luồng liên phòng có sẵn chứng từ chờ
 

@@ -47,6 +47,11 @@ namespace AppDelicare.Model.Model
         public Guid BalanceId { get; set; }
         public Guid WarehouseId { get; set; }
         public string? WarehouseName { get; set; }
+        /// <summary>KHO-4.1 (D-185 b): loại kho (RAW / COLD / KITCHEN…) – lọc Kho hàng hóa / Kho bảo quản ở Tồn kho.</summary>
+        public string? WarehouseType { get; set; }
+        /// <summary>KHO-4.1: NCC của lô (MaterialLot.SupplierId) – Trả NCC chỉ khi các lô chọn cùng 1 NCC; lô sản xuất (đã nấu) = null.</summary>
+        public Guid? SupplierId { get; set; }
+        public string? SupplierName { get; set; }
         public Guid? StorageLocationId { get; set; }
         public string? StorageLocationName { get; set; }
         public Guid IngredientId { get; set; }
