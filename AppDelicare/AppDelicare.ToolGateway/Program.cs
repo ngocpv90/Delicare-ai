@@ -24,6 +24,9 @@ namespace AppDelicare.ToolGateway
             string environment = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") ?? Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
             var builder = WebApplication.CreateBuilder(new WebApplicationOptions { Args = args, ContentRootPath = AppContext.BaseDirectory, EnvironmentName = environment });
             builder.Configuration.Sources.Clear();
+            // Sources.Clear() bỏ luôn nguồn ASPNETCORE_* mặc định → ASPNETCORE_HTTP_PORTS=8080 (Dockerfile) bị bỏ qua, app nghe localhost:5000
+            // (healthcheck mãi "starting", Hermes không nối được /mcp). Nạp lại để cổng / URL theo biến môi trường.
+            builder.Configuration.AddEnvironmentVariables(prefix: "ASPNETCORE_");
             builder.Configuration.SetBasePath(AppContext.BaseDirectory)
                 .AddJsonFile("appsettings.shared.json", optional: false)
                 .AddJsonFile($"appsettings.shared.{environment}.json", optional: true)

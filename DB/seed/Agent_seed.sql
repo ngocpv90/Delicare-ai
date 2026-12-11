@@ -156,6 +156,7 @@ INSERT INTO @R VALUES
     (N'AGENT_VIVI', N'#/qc-inspection'),
     (N'AGENT_VIVI', N'#/qc-supplier-issue'),
     (N'AGENT_VIVI', N'#/qc-temperature'),
+    (N'AGENT_VIVI', N'#/sal-portal-content'),
     (N'AGENT_VIVI', N'#/sal-retail-order'),
     (N'AGENT_VIVI', N'#/sal-retail-product'),
     (N'AGENT_VIVI', N'#/scm-consumption-var'),
@@ -220,6 +221,7 @@ INSERT INTO @R VALUES
     (N'AGENT_SALES', N'#/menu-change-request'),
     (N'AGENT_SALES', N'#/menu-dish'),
     (N'AGENT_SALES', N'#/menu-menu'),
+    (N'AGENT_SALES', N'#/sal-portal-content'),
     (N'AGENT_SALES', N'#/sal-retail-order'),
     (N'AGENT_SALES', N'#/sal-retail-product'),
     (N'AGENT_SALES', N'#/user-guide'),
@@ -463,10 +465,10 @@ INSERT INTO @R VALUES
     (N'AGENT_PKG', N'#/knowledge?folder=15'),
     (N'AGENT_PKG', N'#/knowledge?folder=30'),
     (N'AGENT_PKG', N'#/knowledge?folder=45'),
-    (N'AGENT_PKG', N'#/knowledge?folder=50'),
-    (N'AGENT_PKG', N'#/knowledge?folder=70'),
-    (N'AGENT_PKG', N'#/knowledge?folder=80');
+    (N'AGENT_PKG', N'#/knowledge?folder=50');
 INSERT INTO @R VALUES
+    (N'AGENT_PKG', N'#/knowledge?folder=70'),
+    (N'AGENT_PKG', N'#/knowledge?folder=80'),
     (N'AGENT_PKG', N'#/knowledge?folder=80-hdsd'),
     (N'AGENT_PKG', N'#/knowledge?folder=99'),
     (N'AGENT_PKG', N'#/log-packaging-norm'),
@@ -580,6 +582,7 @@ INSERT INTO @R VALUES
     (N'AGENT_CSKH', N'#/menu-change-request'),
     (N'AGENT_CSKH', N'#/menu-dish'),
     (N'AGENT_CSKH', N'#/menu-menu'),
+    (N'AGENT_CSKH', N'#/sal-portal-content'),
     (N'AGENT_CSKH', N'#/sal-retail-order'),
     (N'AGENT_CSKH', N'#/sal-retail-product'),
     (N'AGENT_CSKH', N'#/user-guide');

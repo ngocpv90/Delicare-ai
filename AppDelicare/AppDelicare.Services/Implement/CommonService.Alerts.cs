@@ -43,6 +43,8 @@ namespace AppDelicare.Services.Implement
             public const string RouteNotReady = "ROUTE_NOT_READY";
             // KD-1.8 (D-165 m): việc Kinh doanh trước giờ chốt (nguồn việc "Việc của tôi") – từ giờ thẻ việc 18:00 tới giờ chốt.
             public const string SalesTasks = "SALES_TASKS";
+            /// <summary>RETAIL-2: đơn khách lẻ trạng thái Mới chờ nhân viên gọi xác nhận (anh báo 2026-11-27: đặt đơn xong trang quản trị không có thông báo).</summary>
+            public const string RetailOrderNew = "RETAIL_ORDER_NEW";
         }
 
         /// <summary>Màn hình (screen-id) chịu quyền Xem + route của từng cảnh báo. Cảnh báo duyệt không cần quyền màn (hộp duyệt của chính người dùng).</summary>
@@ -62,12 +64,19 @@ namespace AppDelicare.Services.Implement
             [AlertCode.CleanTraysShort] = "qc-cleaning", // UI-6.32
             [AlertCode.RouteNotReady] = "log-route", // UI-6.34
             [AlertCode.SalesTasks] = "hr-my", // KD-1.8 – mọi người Xem; chỉ tính cho người có Sửa đơn hàng
+            [AlertCode.RetailOrderNew] = "sal-retail-order", // RETAIL-2
         };
 
         private const string OutboundFailedStatus = "Failed";
         private const string InactiveStatus = "Inactive";
 
-        private static string CacheKeyOfAlerts(Guid userId, Guid? branchId) => $"common-alerts:{userId:N}:{branchId?.ToString("N") ?? "all"}";
+        /// <summary>Thế hệ bộ đệm chuông: đổi → mọi kết quả chuông đã đệm bỏ qua (RETAIL-2: đơn khách lẻ mới báo ngay, không chờ hết 60 giây).</summary>
+        private const string AlertsGenerationKey = "common-alerts:gen";
+
+        public static void InvalidateAlerts(IMemoryCache cache) => cache.Set(AlertsGenerationKey, Guid.NewGuid().ToString("N"));
+
+        private string CacheKeyOfAlerts(Guid userId, Guid? branchId)
+            => $"common-alerts:{(_cache.TryGetValue(AlertsGenerationKey, out string? gen) ? gen : "0")}:{userId:N}:{branchId?.ToString("N") ?? "all"}";
 
         /// <summary>
         /// Catalog 18: cảnh báo cho chuông (chỉ cảnh báo có số &gt; 0, chỉ màn người dùng có quyền Xem; duyệt = hộp duyệt của chính người đó).
@@ -198,6 +207,7 @@ namespace AppDelicare.Services.Implement
                 }
 
                 await NewAlertsAsync(Can, Add, branchId, now, today);
+                await RetailAlertAsync(Can, Add);
 
                 list = [.. list.OrderBy(a => SeverityRank(a.Severity)).ThenBy(a => a.Code, StringComparer.Ordinal)];
                 if (_alertRules.CacheSeconds > 0)
@@ -278,6 +288,31 @@ namespace AppDelicare.Services.Implement
                 int n = await _services.GetRequiredService<IMyTaskService>().CountSalesAsync(_currentActor.RequireActor().UserId);
                 add(AlertCode.SalesTasks, SeverityHigh, n, "Việc kinh doanh trước giờ chốt", $"{n} việc phải xong trước {cutoff:HH:mm}: nhập số, khách xác nhận, báo suất");
             });
+        }
+
+        /// <summary>RETAIL-2: đơn khách lẻ Mới (đặt trên web) chờ gọi xác nhận – quyền Xem màn Đơn khách lẻ. Không lọc chi nhánh (đơn lẻ chưa gắn đơn vị).</summary>
+        private async Task RetailAlertAsync(Func<string, bool> can, Action<string, string, int, string, string> add)
+        {
+            if (!can(AlertCode.RetailOrderNew))
+            {
+                return;
+            }
+            try
+            {
+                var news = await _unitOfWork.DbContext.RetailOrder.AsNoTracking().Where(o => !o.IsDeleted && o.OrderStatus == RetailOrderStatus.New)
+                    .Select(o => o.CreatedDate).ToListAsync();
+                if (news.Count == 0)
+                {
+                    return;
+                }
+                DateTime oldest = news.Min();
+                add(AlertCode.RetailOrderNew, SeverityHigh, news.Count, "Đơn khách lẻ mới chờ xác nhận",
+                    $"{news.Count} đơn đặt trên web chờ gọi khách xác nhận · đơn cũ nhất lúc {oldest:HH:mm dd/MM}");
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "[CommonService] GetAlerts {Code}: bỏ qua", AlertCode.RetailOrderNew);
+            }
         }
 
         private static int SeverityRank(string severity) => severity switch { SeverityHigh => 0, SeverityMedium => 1, _ => 2 };

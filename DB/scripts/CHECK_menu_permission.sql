@@ -79,6 +79,7 @@ INSERT INTO @T VALUES
     (N'#/group/02c', 1, NULL, 260, N'Bán lẻ', N'retail', 1),
     (N'#/sal-retail-order', 2, N'#/group/02c', 261, N'Đơn khách lẻ', N'RETAIL', 1),
     (N'#/sal-retail-product', 2, N'#/group/02c', 262, N'Sản phẩm bán lẻ', N'RETAIL', 1),
+    (N'#/sal-portal-content', 2, N'#/group/02c', 263, N'Nội dung trang khách', N'RETAIL', 1),
     (N'#/group/03', 1, NULL, 300, N'Thực đơn & Món ăn', N'menu', 1),
     (N'#/menu-menu', 2, N'#/group/03', 301, N'Thực đơn tuần', N'', 1),
     (N'#/menu-assignment', 2, N'#/group/03', 302, N'Thực đơn riêng cho khách', N'', 0),
@@ -289,6 +290,7 @@ INSERT INTO @Allow VALUES
     (N'CEO', N'#/acc-period', 1, 0, 0, 0, 1, 1, 0),
     (N'CEO', N'#/sal-retail-order', 1, 0, 0, 0, 1, 1, 0),
     (N'CEO', N'#/sal-retail-product', 1, 0, 0, 0, 1, 1, 0),
+    (N'CEO', N'#/sal-portal-content', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/menu-assignment', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/menu-change-request', 1, 0, 0, 0, 0, 0, 0),
@@ -558,6 +560,7 @@ INSERT INTO @Allow VALUES
     (N'COO', N'#/acc-period', 1, 0, 0, 0, 1, 1, 0),
     (N'COO', N'#/sal-retail-order', 1, 0, 0, 0, 1, 1, 0),
     (N'COO', N'#/sal-retail-product', 1, 0, 0, 0, 1, 1, 0),
+    (N'COO', N'#/sal-portal-content', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/menu-assignment', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/menu-change-request', 1, 0, 0, 0, 0, 0, 0),
@@ -749,10 +752,10 @@ INSERT INTO @Allow VALUES
     (N'OPS-WH', N'#/ai-ban-tin-kho', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/scm-po', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/scm-supplier', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/scm-ingredient', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/scm-label', 1, 0, 0, 0, 1, 0, 0);
+    (N'OPS-WH', N'#/scm-ingredient', 1, 0, 0, 0, 0, 0, 0);
 INSERT INTO @Allow VALUES
+    (N'OPS-WH', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-WH', N'#/scm-label', 1, 0, 0, 0, 1, 0, 0),
     (N'OPS-WH', N'#/scm-gr', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-WH', N'#/scm-prep', 1, 1, 1, 0, 1, 0, 0),
     (N'OPS-WH', N'#/scm-supplier-return', 1, 1, 1, 0, 1, 1, 0),
@@ -1044,6 +1047,7 @@ INSERT INTO @Allow VALUES
     (N'SAL-HEAD', N'#/crm-billing', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/sal-retail-order', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/sal-retail-product', 1, 1, 1, 1, 1, 1, 1),
+    (N'SAL-HEAD', N'#/sal-portal-content', 1, 1, 1, 1, 0, 0, 0),
     (N'SAL-HEAD', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/menu-assignment', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/menu-change-request', 1, 1, 1, 0, 0, 0, 0),
@@ -1075,6 +1079,7 @@ INSERT INTO @Allow VALUES
     (N'SAL-CS', N'#/crm-location', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/sal-retail-order', 1, 1, 1, 0, 1, 1, 0),
     (N'SAL-CS', N'#/sal-retail-product', 1, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CS', N'#/sal-portal-content', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/menu-change-request', 1, 1, 1, 0, 0, 0, 0),
     (N'SAL-CS', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
@@ -1248,12 +1253,12 @@ INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/log-execution', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-gps', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-pod', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/log-container-return', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/log-container-return', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/log-return-inspection', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-packaging-ledger', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-packaging-type', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/log-packaging-norm', 1, 0, 0, 0, 0, 0, 0);
-INSERT INTO @Allow VALUES
+    (N'FIN-IT', N'#/log-packaging-norm', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/adm-employee', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/hr-shift-assign', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/hr-attendance', 1, 0, 0, 0, 0, 0, 0),

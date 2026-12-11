@@ -16,7 +16,8 @@ namespace AppDelicare.WebApi.Controllers
     /// Đơn ghi dưới tài khoản system (SystemUsers:JobUserId).
     /// </summary>
     [AllowAnonymous]
-    public class RetailPortalController(IRetailPortalService service, IRetailAccountService account, AppDelicare.Services.Implement.IRetailProductImageService image) : BaseController
+    public class RetailPortalController(IRetailPortalService service, IRetailAccountService account, AppDelicare.Services.Implement.IRetailProductImageService image,
+        IPortalContentService content) : BaseController
     {
         private readonly AppDelicare.Services.Implement.IRetailProductImageService _image = image;
 
@@ -38,6 +39,10 @@ namespace AppDelicare.WebApi.Controllers
 
         [HttpGet("GetCatalog")]
         public Task<IActionResult> GetCatalog() => Run(nameof(GetCatalog), () => _service.GetCatalog());
+
+        /// <summary>PORTAL-CONTENT-1: nội dung trang khách đã soạn trên #/sal-portal-content (phần chưa soạn không có khóa → trang khách dùng file mặc định).</summary>
+        [HttpGet("GetContent")]
+        public Task<IActionResult> GetContent() => Run(nameof(GetContent), () => content.GetPublic());
 
         [HttpGet("GetWeeklyMenu")]
         public Task<IActionResult> GetWeeklyMenu() => Run(nameof(GetWeeklyMenu), () => _service.GetWeeklyMenu());

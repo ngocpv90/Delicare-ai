@@ -185,6 +185,7 @@ namespace AppDelicare.Services.Implement.Retail
                         await RetailNotify.NewOrderAsync(notifications, db, entity, o.Lines);
                     }
                     unitOfWork.CommitTransaction();
+                    CommonService.InvalidateAlerts(cache); // chuông trang quản trị thấy đơn mới ở lần hỏi kế tiếp
                     Log.Information("[RetailPortal] Đơn khách lẻ mới {OrderNumber} ({Total})", entity.OrderNumber, entity.TotalAmount);
                     return Result<RetailSubmitResultModel>.Success(ToSubmitResult(entity), RetailMessage.OrderSubmitted);
                 }

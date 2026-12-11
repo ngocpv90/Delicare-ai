@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, TimeoutError, catchError, map, of, timeout } from 'rxjs';
 import { URL_API } from '../helpers/constant-helper';
 import { CustomerAccountService, OrderDetail } from './account.service';
+import { PortalCompany, PortalData, PortalIconText, PortalPolicy } from './portal.model';
 
 /**
  * Kết quả gửi đơn:
@@ -33,6 +34,17 @@ export interface RetailCatalogDto {
     /** RETAIL-1 §8: ảnh sản phẩm (đường dẫn công khai). */
     imageUrl?: string;
   }[];
+}
+
+/** PORTAL-CONTENT-1: nội dung trang khách soạn trên màn quản trị (#/sal-portal-content). Phần chưa soạn không có khóa → dùng file cấu hình. */
+export interface PortalContentDto {
+  company?: Partial<PortalCompany>;
+  hero?: PortalData['hero'];
+  highlights?: PortalIconText[];
+  steps?: PortalIconText[];
+  about?: PortalData['about'];
+  menuNote?: string;
+  policies?: PortalPolicy[];
 }
 
 export interface WeeklyMenuDto {
@@ -86,6 +98,11 @@ export class RetailApiService {
   /** Danh mục sản phẩm từ máy chủ; null khi API chưa có / lỗi → trang dùng file cấu hình. */
   public catalog(): Observable<RetailCatalogDto | null> {
     return this.read<RetailCatalogDto>('RetailPortal/GetCatalog').pipe(map((d) => (d && Array.isArray(d.products) && d.products.length ? d : null)));
+  }
+
+  /** PORTAL-CONTENT-1: nội dung trang khách đã soạn trên hệ thống; null khi API chưa có / lỗi → toàn bộ dùng file cấu hình. */
+  public content(): Observable<PortalContentDto | null> {
+    return this.read<PortalContentDto>('RetailPortal/GetContent');
   }
 
   /** Thực đơn tuần đã công bố trên hệ thống; null → dùng thực đơn trong file cấu hình. */

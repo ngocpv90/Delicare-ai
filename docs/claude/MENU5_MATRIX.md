@@ -63,6 +63,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Kế toán › Khóa kỳ | `acc-period` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | X | — |
 | Bán lẻ › Đơn khách lẻ | `sal-retail-order` | X (IX) | X | X (IX) | X (In) | — | — | — | — | X (In) | Sửa (In) | S (IX) | — | — | — | Q (IX) | S (IX) | X (IX) | — | X | — |
 | Bán lẻ › Sản phẩm bán lẻ | `sal-retail-product` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | X | — | — | — | Q (IX) | X | X (IX) | — | X | — |
+| Bán lẻ › Nội dung trang khách | `sal-portal-content` | X | — | X | — | — | — | — | — | — | — | — | — | — | — | S | X | — | — | — | — |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | X | X | Q | X | — | — | X | X | — | X | — | X | X | X | X | — | — | X | X |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | X | X | X | X | — | — | X | S | — | — | — | — | — | — | — | — | — | X | X |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | X | X | Q | X | — | — | X | X | — | — | — | — | X | X | X | — | — | X | X |
@@ -157,9 +158,9 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 ## Số mục được vào / số ô quyền
 
 ```
-  CEO           vào 136 mục · ô quyền  194
+  CEO           vào 137 mục · ô quyền  195
   CEO-PMO       vào 121 mục · ô quyền  140
-  COO           vào 145 mục · ô quyền  207
+  COO           vào 146 mục · ô quyền  208
   OPS-PLAN      vào  51 mục · ô quyền   95
   OPS-SCM       vào  36 mục · ô quyền   77
   OPS-WH        vào  38 mục · ô quyền  102
@@ -171,8 +172,8 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
   OPS-MNT       vào  11 mục · ô quyền   17
   SAL-SALES     vào  22 mục · ô quyền   41
   SAL-CON       vào  29 mục · ô quyền   75
-  SAL-HEAD      vào  44 mục · ô quyền  119
-  SAL-CS        vào  22 mục · ô quyền   31
+  SAL-HEAD      vào  45 mục · ô quyền  123
+  SAL-CS        vào  23 mục · ô quyền   32
   FIN-ACC       vào  56 mục · ô quyền  172
   FIN-HR        vào  24 mục · ô quyền   70
   FIN-IT        vào 133 mục · ô quyền  260

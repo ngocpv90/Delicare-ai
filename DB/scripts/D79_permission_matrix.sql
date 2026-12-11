@@ -71,6 +71,7 @@ INSERT INTO @Allow VALUES
     (N'CEO', N'#/acc-period', 1, 0, 0, 0, 1, 1, 0),
     (N'CEO', N'#/sal-retail-order', 1, 0, 0, 0, 1, 1, 0),
     (N'CEO', N'#/sal-retail-product', 1, 0, 0, 0, 1, 1, 0),
+    (N'CEO', N'#/sal-portal-content', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/menu-assignment', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/menu-change-request', 1, 0, 0, 0, 0, 0, 0),
@@ -340,6 +341,7 @@ INSERT INTO @Allow VALUES
     (N'COO', N'#/acc-period', 1, 0, 0, 0, 1, 1, 0),
     (N'COO', N'#/sal-retail-order', 1, 0, 0, 0, 1, 1, 0),
     (N'COO', N'#/sal-retail-product', 1, 0, 0, 0, 1, 1, 0),
+    (N'COO', N'#/sal-portal-content', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/menu-assignment', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/menu-change-request', 1, 0, 0, 0, 0, 0, 0),
@@ -531,10 +533,10 @@ INSERT INTO @Allow VALUES
     (N'OPS-WH', N'#/ai-ban-tin-kho', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/scm-po', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/scm-supplier', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/scm-ingredient', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-WH', N'#/scm-label', 1, 0, 0, 0, 1, 0, 0);
+    (N'OPS-WH', N'#/scm-ingredient', 1, 0, 0, 0, 0, 0, 0);
 INSERT INTO @Allow VALUES
+    (N'OPS-WH', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-WH', N'#/scm-label', 1, 0, 0, 0, 1, 0, 0),
     (N'OPS-WH', N'#/scm-gr', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-WH', N'#/scm-prep', 1, 1, 1, 0, 1, 0, 0),
     (N'OPS-WH', N'#/scm-supplier-return', 1, 1, 1, 0, 1, 1, 0),
@@ -826,6 +828,7 @@ INSERT INTO @Allow VALUES
     (N'SAL-HEAD', N'#/crm-billing', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/sal-retail-order', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/sal-retail-product', 1, 1, 1, 1, 1, 1, 1),
+    (N'SAL-HEAD', N'#/sal-portal-content', 1, 1, 1, 1, 0, 0, 0),
     (N'SAL-HEAD', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/menu-assignment', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/menu-change-request', 1, 1, 1, 0, 0, 0, 0),
@@ -857,6 +860,7 @@ INSERT INTO @Allow VALUES
     (N'SAL-CS', N'#/crm-location', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/sal-retail-order', 1, 1, 1, 0, 1, 1, 0),
     (N'SAL-CS', N'#/sal-retail-product', 1, 0, 0, 0, 0, 0, 0),
+    (N'SAL-CS', N'#/sal-portal-content', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-CS', N'#/menu-change-request', 1, 1, 1, 0, 0, 0, 0),
     (N'SAL-CS', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
@@ -1030,12 +1034,12 @@ INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/log-execution', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-gps', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-pod', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/log-container-return', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/log-container-return', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/log-return-inspection', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-packaging-ledger', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/log-packaging-type', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/log-packaging-norm', 1, 0, 0, 0, 0, 0, 0);
-INSERT INTO @Allow VALUES
+    (N'FIN-IT', N'#/log-packaging-norm', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/adm-employee', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/hr-shift-assign', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/hr-attendance', 1, 0, 0, 0, 0, 0, 0),

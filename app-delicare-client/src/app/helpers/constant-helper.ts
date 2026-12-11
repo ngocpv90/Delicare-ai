@@ -5,6 +5,9 @@ export const PROJECT_SHORT_NAME = 'DELI-CARE';
 export const LEGAL_NAME = 'CÔNG TY CỔ PHẦN THƯƠNG MẠI DỊCH VỤ DELICARE VN';
 export const PROJECT_NAME = LEGAL_NAME;
 export const DOMAIN_ROUTER = 'quan-tri';
+// Tên miền quản trị (vd. admin.delicare.vn): cùng ứng dụng, cùng API, nhưng không hiện trang khách lẻ – mở là vào thẳng hệ thống.
+// Nhận theo tiền tố tên máy chủ nên không cần cấu hình riêng cho từng môi trường; localhost / IP / tên miền chính không đổi hành vi.
+export const IS_ADMIN_HOST = typeof location !== 'undefined' && location.hostname.toLowerCase().startsWith('admin.');
 // Home screen inside DOMAIN_ROUTER: always allowed, not an ObjectMenu row
 export const HOME_ROUTE = 'trang-chu';
 // Selected branch of the header branch selector (api/OrganizationUnit/GetBranches)
