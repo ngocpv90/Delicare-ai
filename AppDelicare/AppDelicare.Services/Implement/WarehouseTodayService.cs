@@ -186,7 +186,7 @@ namespace AppDelicare.Services.Implement
                     Tag = c.ReceivedFull ? null : c.OverdueMinutes != null ? "Quá giờ hẹn" : null, TagTone = "danger",
                     ActionCode = c.ReceivedFull ? null : "RECEIVE", ActionLabel = c.ReceivedFull ? null : "Nhận hàng",
                     ActionParams = new() { ["supplierId"] = c.SupplierId.ToString(), ["date"] = today.ToString("yyyy-MM-dd") },
-                    Link = "#/scm-gr",
+                    Link = "#/scm-today?tab=WAIT_RECEIVE", // KHO-3.6 (D-184 b): nhận hàng làm ở Kho hôm nay – "Phiếu nhận hàng" (#/scm-gr) chỉ tra cứu
                 };
                 recv.ListItem.Add(item);
             }

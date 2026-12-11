@@ -50,12 +50,12 @@ Authorization: Bearer {{token}}
 ###
 @kgId = {{kg.response.body.listData[0].id}}
 
-### 0.2 Kho bếp
+### 0.2 Kho hàng hóa (KHO-3.6 – D-184 d: hàng NCC không nhận thẳng vào kho bảo quản → kho dùng chung của kịch bản là kho nhận hàng RAW)
 POST {{base}}/api/Warehouse/Insert
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
-Code={{code}}K&Name=[DEMO] Kho bếp {{code}}K&WarehouseType=KITCHEN&Status=Active
+Code={{code}}K&Name=[DEMO] Kho hàng hóa {{code}}K&WarehouseType=RAW&Status=Active
 
 ###
 # @name wh

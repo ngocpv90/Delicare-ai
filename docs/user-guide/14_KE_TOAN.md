@@ -91,5 +91,6 @@ Mở **Đối soát suất ăn**: màn vào thẳng tab **Có chênh lệch**. K
 
 ## 7. Liên quan màn khác
 
+- **Quản lý Kho › Nhận hàng** – danh sách phiếu nhận (`scm-gr`, `05_KHO.md` mục 4.2 – chỉ tra cứu, KHO-3.6): tìm theo số phiếu, NCC, **số hóa đơn NCC**, số đơn mua, mặt hàng; tab Đã nhập kho = phiếu đã ghi sổ (sinh chứng từ **Nhập mua**); cột Cân nhận / Nhập kho để đối chiếu với hóa đơn NCC. Kế toán không nhận hàng, không kết luận QA.
 - **Kho › Trả hàng NCC** (`05_KHO.md`): phiếu trả đã ghi sổ → chứng từ **Trả lại hàng mua** (đối tượng = NCC).
 - **Đóng gói & Giao hàng › Định mức bao bì** (`08_DONG_GOI.md`): phiếu xuất bao bì theo ca → chứng từ **Xuất bao bì** theo buổi.

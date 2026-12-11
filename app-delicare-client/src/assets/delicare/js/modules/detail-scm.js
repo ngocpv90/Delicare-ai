@@ -162,6 +162,7 @@
   };
   D.page({
     id: 'scm-gr-detail', screen: 'scm-gr', table: 'GoodsReceipt', kind: 'doc', api: 'GoodsReceipt/GetOverview', resource: 'GoodsReceipt',
+    nav: true, // KHO-3.6 (D-184 a): ‹ n / N › theo sổ Phiếu nhận hàng đang lọc
     head: o => {
       const d = o.detail || {}, gr = d.goodsReceipt || {}, acts = d.allowedActions || [], edit = D.can('scm-gr', 'edit');
       return {
@@ -172,7 +173,8 @@
         buttons: [
           { act: 'post', icon: 'check', label: 'Ghi sổ nhập kho', ok: edit && acts.includes('post'), primary: true },
           // KHO-3.3 (D-182 c): bỏ nút "Giao sơ chế" ở chi tiết phiếu nhận – tự giao khi lưu / QA Đạt, giao sau ở Kho hôm nay (dòng / chọn nhiều).
-          { act: 'qc', icon: 'shield', label: 'Mở phiếu QC', ok: gr.status === 'QCPending' && D.can('qc-inspection'), primary: true },
+          // KHO-3.6 (D-184 e): form kết luận đầy đủ của QA chỉ mở ở đây (người có quyền Duyệt Kiểm tra hàng nhập; người lập phiếu bị máy chủ chặn).
+          { act: 'qc', icon: 'shield', label: 'Kiểm tra & kết luận', ok: gr.status === 'QCPending' && Store.canApprove('qc-inspection'), primary: true },
           { act: 'print', icon: 'export', label: 'In phiếu', ok: ['Accepted', 'PartiallyAccepted', 'Rejected', 'Posted'].includes(gr.status) },
           // KHO-3.3 (mockup bản 4 – gom "In tem"): bỏ nút In tem lô ở chi tiết phiếu – in ở Kho hôm nay (tự in khi lưu / nhập kho, hoặc chọn dòng → In tem, kể cả in lại).
           { act: 'supplierReturn', icon: 'down', label: 'Trả hàng NCC', ok: gr.status === 'Posted' && D.can('scm-supplier-return', 'add') }, // ACC-5

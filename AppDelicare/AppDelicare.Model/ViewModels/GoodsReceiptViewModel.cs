@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 
 namespace AppDelicare.Model.ViewModels
 {
@@ -21,5 +21,13 @@ namespace AppDelicare.Model.ViewModels
 		public string? Note { get; set; }
 		// T45R: cột bổ sung theo DDL 124 bảng (tools/AppDelicare.CodeGen --merge).
 		public DateTime? CreatedDate { get; set; }
+		/// <summary>KHO-3.6 (D-184 a): cột sổ Phiếu nhận hàng (uspGoodsReceipt_GetAll) – số đơn mua, mặt hàng, cân nhận, nhập kho (đơn vị chung nếu một đơn vị), Đang nhập – sơ chế.</summary>
+		public string? PurchaseOrderNumber { get; set; }
+		public int LineCount { get; set; }
+		public string? ItemNames { get; set; }
+		public decimal? ReceivedTotal { get; set; }
+		public decimal? AcceptedTotal { get; set; }
+		public string? UnitName { get; set; }
+		public bool InIntake { get; set; }
 	}
 }

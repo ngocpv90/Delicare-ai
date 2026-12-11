@@ -33,3 +33,31 @@ Sau kiểm: UAT trả về `Prep:Mode = MEASURE` (mặc định appsettings).
 | Tồn kho – tab trong khung; Kiểm kê theo khuôn (uat.ops-wh) | responsive-audit 1440 / 1024 / 390 – 15 lượt | 0 lỗi |
 | full-flow.http | 226/226 | Đạt |
 Còn lại: bấm tay trọn luồng FULL nhiều tài khoản (chưa làm).
+
+## Bổ sung 11/12/2026 – KHO-3.6 (D-184): Phiếu nhận hàng chỉ tra cứu, form nhận không bỏ qua cân, QA Đạt 1 bấm
+
+Môi trường như trên, `Prep:Mode = MEASURE`. Chưa kiểm SQL Server 2022 thật.
+
+### 1. Đóng vai qua API (tài khoản `uat.*`, PO-261210-0039 – [DEMO] Gạo, 250 kg)
+| Bước | Vai | Kết quả |
+|---|---|---|
+| 1 | Kho `uat.ops-wh` nhận vào **kho bếp** (KITCHEN) | 400 *Không nhận hàng nhà cung cấp thẳng vào kho bảo quản – chọn kho nhận hàng…* ✓ |
+| 2 | Kho nhận vào Kho khô, gửi `conclude: true` | 200, phiếu **Chờ QC** + cảnh báo *không có quyền kết luận – đã gửi QA* ✓ |
+| 3 | QA `uat.qa` mở hàng chờ (GetBook PENDING) | thấy phiếu vừa nhận ✓ |
+| 4 | Kho gọi `QcInspection/Conclude` | 403 ✓ |
+| 5 | QA kết luận Đạt | 200 *Đã kết luận QC – hệ thống đã tự ghi sổ phần đạt* ✓ |
+| 6 | Danh sách phiếu nhận | **Đã ghi sổ**, Cân nhận 250, Nhập kho 250 ✓ |
+- `GoodsReceipt/GetAll?Stage=`: Tất cả 502 = Chờ QA 3 + Đang nhập 0 (MEASURE) + Đã nhập kho 494 + Không nhập kho 5 (Bị loại) – ops-wh / fin-acc / qa đều 200.
+- Test tự động `Kho36ReceivingGuardTests` (5): FULL dòng cần sơ chế chưa cân → từ chối có tên mặt hàng (CreateMany + Create); MEASURE giữ như cũ; chặn kho bảo quản (kho chung, kho từng dòng, Create); người nhận có quyền QA vẫn không tự kết luận → Chờ QC + cảnh báo; Hoàn tác hủy sự cố Giao thiếu do chính lần lưu tự lập. Người kết luận ≠ người lập ở `QcInspection/Conclude` đã có (ROLE-MULTI-1.2, `IsSelfConcludeAsync`).
+
+### 2. Quét giao diện (responsive-audit, 7 cỡ 1366 · 1180 · 1024 · 900 · 820 · 768 · 390; Nhận hàng + chi tiết, Kho hôm nay, Phê duyệt, `wf-inbox?type=qc-inspection`)
+| Vai | Lượt | Lỗi |
+|---|---:|---:|
+| uat.ops-wh | 42 | 0 |
+| uat.qa | 28 | 0 |
+| uat.fin-acc | 28 | 1 – hộp nổi "Có đơn khách lẻ mới" (có sẵn, không thuộc KHO-3.6) che tab chi tiết ở 390 |
+| uat.coo | 42 | 2 – cùng hộp nổi trên (Phê duyệt 1024, chi tiết phiếu 390) |
+Lần quét đầu phát hiện vai không có quyền QA (ops-wh, fin-acc) mở `wf-inbox?type=qc-inspection` → 403 GetBook → đã sửa (màn báo không có quyền, không gọi API); lần 2: 0 lỗi API.
+
+### 3. Còn lại
+- Form nhận / hộp "Không đạt…" kiểm bằng quét giao diện + API, chưa bấm tay đủ trên trình duyệt ở chế độ FULL.

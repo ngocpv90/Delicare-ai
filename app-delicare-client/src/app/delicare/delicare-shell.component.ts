@@ -75,7 +75,7 @@ const SCRIPTS = [
   'modules/menu-config.js', // UI-6.53 (D-144): Cấu hình menu dạng cây – nháp, lưu một lần, lịch sử – sau admin.js (giữ màn cũ cho DEMO)
   'modules/lot-tag.js', // LOT-TAG-1 (D-152 c–g): tem lô QR, ô quét, quét tem trên phiếu xuất – trước kho.js, receive.js (mời in tem sau nhận hàng)
   'modules/kho.js', // UI-6.29 (D-110): Kho 12 → 5 mục, Nhận hàng & kiểm tra, Sổ kiểm tra hàng nhập – sau scm.js, qc.js, approval.js, ghep.js
-  'modules/receive.js', // UI-6.50 (D-132): Nhận hàng theo NCC – thẻ NCC, ô tìm, form gộp nhiều đơn mua – sau kho.js
+  'modules/receive.js', // UI-6.50 (D-132) + KHO-3.6 (D-184): form nhận hàng theo NCC (gộp nhiều đơn mua) + sổ Phiếu nhận hàng (APP.grBook) – sau kho.js
   'modules/label-queue.js', // KHO-2.3 (D-164 d): Quản lý Kho › Chờ in tem – in tem lô theo đợt (dùng MaterialLot/PrintLabels)
   'modules/stock-disposal.js', // KHO-2.4b (D-164 g): đề xuất hủy hàng / xác nhận hủy – trước kho-today.js
   'modules/kho-today.js', // KHO-2.2 (D-164 c): Quản lý Kho › Kho hôm nay – trang đầu Nhân viên kho (sau receive.js – APP.rcvOpen; acc.js – APP.srDetail gọi lúc bấm)
