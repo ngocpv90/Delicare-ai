@@ -217,6 +217,20 @@ const CHECK = touch => `(()=>{
       if (w.length >= 2 && w.every(x => /^\\p{Lu}\\p{Ll}/u.test(x)) && !seenK.has('th:' + w.join(' '))) { seenK.add('th:' + w.join(' ')); out.tech.push('Tiêu đề cột viết hoa từng chữ «' + w.join(' ') + '»'); }
     }
   }
+  // D-189 c (PM-2.5): phần tử của engine không dùng lớp trùng lưới / khung của giao diện nền style.css (Bootstrap): row, col, col-*, container(-fluid).
+  // Dòng / ô bảng mang lớp này → mỗi ô thành một dòng, chữ lệch mép (lỗi Phiếu mua 12/12). Chỉ xét trong #content và lớp nổi của engine.
+  out.bsclass = [];
+  {
+    const BS = /^(row|col|col-[a-z0-9-]+|container|container-fluid)$/;
+    const seenB = new Set();
+    for (const e of all) {
+      if (out.bsclass.length >= 8) break;
+      const cls = typeof e.className === 'string' ? e.className.trim().split(/\s+/).filter(c => BS.test(c)) : [];
+      if (!cls.length || !(e.matches('tr, td, th, thead, tbody') || e.closest('#content'))) continue;
+      const k = e.tagName + '.' + cls.join('.'); if (seenB.has(k)) continue; seenB.add(k);
+      out.bsclass.push(nm(e) + ' – lớp «' + cls.join(' ') + '» trùng giao diện nền');
+    }
+  }
   // UI-6.10: hàng thẻ chỉ số co giãn theo số thẻ ở máy tính (≥ 1200): 1 thẻ ẩn · 2 → 2 cột · 3 → 3 · 4 → 4 · ≥ 5 → 4 / hàng
   out.kpi = [];
   if (W >= 1200) for (const k of [...document.querySelectorAll('#content .kpis')].filter(vis)) {
@@ -234,7 +248,7 @@ const CHECK = touch => `(()=>{
 const CHECKS = [
   ['js', 'Lỗi JS'], ['api', 'API 4xx/5xx'], ['overflow', 'Tràn ngang trang'], ['offscreen', 'Ra ngoài màn'], ['clipped', 'Chữ bị cắt'], ['overlap', 'Chồng nhau'],
   ['small', 'Vùng chạm < 44'], ['font', 'Ô nhập < 16 px'], ['hover', 'Chỉ khi rê chuột'], ['dialog', 'Hộp thoại vượt màn'], ['covered', 'Lớp nổi che nút'], ['tabwrap', 'Tab xuống dòng'],
-  ['lang', 'Chữ tiếng Anh / mã (D-88)'], ['tech', 'Chữ kỹ thuật (D-163 g)'], ['kpi', 'Thẻ chỉ số (UI-6.10)'],
+  ['lang', 'Chữ tiếng Anh / mã (D-88)'], ['tech', 'Chữ kỹ thuật (D-163 g)'], ['kpi', 'Thẻ chỉ số (UI-6.10)'], ['bsclass', 'Lớp trùng giao diện nền (D-189)'],
 ];
 
 // ---------------- Biến thể của 1 màn ----------------

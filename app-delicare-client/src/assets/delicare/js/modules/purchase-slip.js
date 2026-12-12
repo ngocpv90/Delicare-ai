@@ -15,7 +15,7 @@
   const hm = v => String(v || '').slice(11, 16);
   const qty = v => U.num(Math.round((v || 0) * 100) / 100);
   const money = v => U.num(Math.round(v || 0));
-  const st = { tab: 'plan', plan: null, slips: null, send: null, q: '', sup: '', only: false, pf: { status: '', q: '', page: 1 }, order: [], draft: null, pick: null, open: new Set(), sel: null, msg: new Set(), aq: { status: 'PENDING', q: '', page: 1 } };
+  const st = { tab: 'plan', plan: null, slips: null, send: null, q: '', sup: '', only: false, pf: { status: '', q: '', page: 1, size: 20 }, order: [], draft: null, pick: null, open: new Set(), sel: null, msg: new Set(), aq: { status: 'PENDING', q: '', page: 1, size: 20 } };
   const ST_COLOR = { PENDING: 'orange', APPROVED: 'green', PARTIAL: 'blue', REJECTED: 'red' };
   const hashParams = () => Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''));
   const perm = () => Store.perm(SCREEN) || {};
@@ -29,7 +29,13 @@
 .pm-tbl{width:100%;border-collapse:collapse;font-size:13px}.pm-tbl th,.pm-tbl td{padding:8px 10px;border-bottom:1px solid #EEF1EA;text-align:left;vertical-align:middle;height:44px}
 .pm-tbl th{font-size:12px;color:#5E6853;font-weight:600;background:#FAFBF7;white-space:nowrap;height:auto}
 .pm-tbl .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.pm-tbl tr.grp td{background:#F5F8EF;font-weight:600;color:#3A5115;height:36px}
-.pm-tbl tr.sub td{background:#FCFDFB;color:#37412F}.pm-tbl tr.sub td:first-child{padding-left:42px}.pm-tbl tr.row{cursor:pointer}.pm-tbl tr.row:hover td{background:#F7FAF1}
+.pm-tbl tr.sub td{background:#FCFDFB;color:#37412F}.pm-tbl tr.sub td:first-child{padding-left:42px}
+.pm-tbl th:first-child,.pm-tbl td:first-child{padding-left:16px}.pm-tbl th:last-child,.pm-tbl td:last-child{padding-right:16px}
+.pm-dt .r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.pm-dt tr.pm-row{cursor:pointer}
+.dl-card .pm-dt>tbody>tr.sub>td{background:#FCFDFB;color:#37412F}.dl-card .pm-dt>tbody>tr.sub>td:first-child{padding-left:58px}
+.pm-day+.pm-day{border-top:1px solid #EEF1EA}.pm-day .pm-sec{background:#FAFBF7}
+.pm-grid thead th:first-child{position:sticky;left:0;z-index:2;background:#FAFBF7;box-shadow:1px 0 0 #EEF1EA}.pm-grid td.ing{box-shadow:1px 0 0 #EEF1EA}
+.pm-grid tr.grp td>span{position:sticky;left:16px}
 .pm-grid th.dh{text-align:center;min-width:92px}.pm-grid th.dh small{display:block;font-weight:400;font-size:11px;color:#7A846F}.pm-grid th.dh.tm{color:#A12B1F}.pm-grid th.dh.tm small{color:#C8372A;font-weight:600}.pm-grid th.dh.late small{color:#9AA391}
 .pm-grid td.ing{white-space:nowrap;position:sticky;left:0;background:#fff;z-index:1}.pm-grid td.ing small{color:#7A846F;margin-left:4px}
 .pm-cell{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:84px;border:1px solid transparent;border-radius:8px;padding:3px 4px;background:none;font:inherit;cursor:default;width:100%}
@@ -48,7 +54,6 @@
 .pm-msg{width:100%;min-height:150px;font-family:inherit;font-size:13px;border:1px solid #DCE2D3;border-radius:8px;padding:8px}
 .pm-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.pm-head h1{font-size:20px;margin:0}.pm-head .grow{flex:1}.pm-nav{display:flex;gap:6px;align-items:center;font-size:13px;color:#5E6853}
 .pm-reason{font-size:12px;color:#A12B1F}
-.pm-pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;padding:10px 16px;font-size:13px;color:#5E6853}
 @media (max-width:640px){.pm-qty{width:72px}.pm-sup{min-width:140px}}`;
     document.head.appendChild(s);
   }
@@ -56,7 +61,7 @@
   // ------------------------------------------------------------------ tải dữ liệu
   const loadPlan = () => Store.query('PurchasePlan/GetWeekPlan', {}).then(x => { st.plan = x; return x; });
   const loadSend = () => Store.query('PurchaseOrder/GetSendBoard', {}).then(x => { st.send = x; return x; });
-  const loadSlips = (o) => Store.query('PurchaseRequest/GetSlips', { SearchText: o.q, Status: o.status, Page: o.page, PageSize: 20 }).then(x => { st.slips = x; st.order = (x.list || []).map(r => r.id); return x; });
+  const loadSlips = (o) => Store.query('PurchaseRequest/GetSlips', { SearchText: o.q, Status: o.status, Page: o.page, PageSize: o.size || 20 }).then(x => { st.slips = x; st.order = (x.list || []).map(r => r.id); return x; });
   const plan = () => (st.plan && st.plan.ok && st.plan.data) || null;
 
   function setUrl(q) { try { history.replaceState(history.state, '', APP.href(SCREEN + (q ? '?' + q : ''))); } catch (_) { } }
@@ -138,14 +143,14 @@
     const days = d.listDay;
     const head = `<tr><th>Nguyên liệu</th>${days.map(x => `<th class="dh ${x.isTomorrow && !x.isLate ? 'tm' : ''} ${x.isLate ? 'late' : ''}">${dl(x.date)}<small>${x.isLate ? 'đã quá hạn gửi' : 'hạn ' + hm(x.deadlineAt) + ' ' + dd(x.deadlineAt)}</small></th>`).join('')}</tr>`;
     const late = new Set(days.filter(x => x.isLate).map(x => ymd(x.date)));
-    const html = Object.keys(by).sort().map(s => `<tr class="grp"><td colspan="${days.length + 1}">${esc(s)}</td></tr>` + by[s].map(r => `<tr><td class="ing">${esc(r.ingredientName || '')}<small>${esc(r.unitName || '')}</small></td>${r.listCell.map(c => {
+    const html = Object.keys(by).sort().map(s => `<tr class="grp"><td colspan="${days.length + 1}"><span>${esc(s)}</span></td></tr>` + by[s].map(r => `<tr><td class="ing">${esc(r.ingredientName || '')}<small>${esc(r.unitName || '')}</small></td>${r.listCell.map(c => {
       const act = canAdd && !late.has(ymd(c.date)) && (c.status === 'SHORT' || c.status === 'SURPLUS');
       return `<td><button type="button" class="pm-cell ${act ? 'act' : ''}" ${act ? `data-cell="${esc(r.ingredientId + '|' + ymd(c.date))}"` : 'tabindex="-1"'} title="${esc(cellTip(r, c))}"><b>${c.need ? qty(c.need) : (c.listRequest || []).length ? qty(c.listRequest.reduce((a, q) => a + (q.quantity || 0), 0)) : c.short ? qty(c.short) : '–'}</b>${TAG(c)}${(c.listRequest || []).length ? `<span class="pm-t rq">yêu cầu ${c.listRequest.length}</span>` : ''}</button></td>`;
     }).join('')}</tr>`).join('')).join('');
     body.innerHTML = rows.length ? `<div class="table-wrap"><table class="pm-tbl pm-grid">${'<thead>' + head + '</thead>'}<tbody>${html}</tbody></table></div>
       <div class="pm-legend">Giao ${dd(d.fromDate)} – ${dd(d.toDate)} · hạn gửi nhà cung cấp ${esc(d.cutoffTime)} ngày trước ngày giao. Số lớn = cần mua theo suất đã chốt (đơn vị của nguyên liệu). <span class="pm-t o">✓ đủ</span> đã có đơn duyệt · <span class="pm-t p">chờ duyệt</span> đã lên phiếu · <span class="pm-t s">thiếu</span> chưa lên phiếu – bấm ô để lập phiếu · <span class="pm-t x">dư</span> đã đặt nhiều hơn cần – bấm ô để lập phiếu giảm · <span class="pm-t rq">yêu cầu</span> có yêu cầu mua (kho / kế hoạch) – rê chuột để xem</div>`
       : `<div class="empty pm-pad">${I('ok')}<p class="mt">${d.listRow.length ? 'Không có dòng khớp bộ lọc' : 'Chưa có nhu cầu nguyên liệu trong kỳ'}</p></div>`;
-    if (d.listWarning && d.listWarning.length && !rows.length) body.insertAdjacentHTML('afterbegin', `<div class="notice pm-note">${I('alert')}<div>${d.listWarning.slice(0, 3).map(esc).join('<br>')}</div></div>`);
+    if (d.listWarning && d.listWarning.length && !rows.length) body.insertAdjacentHTML('afterbegin', `<div class="notice warn pm-note">${I('alert')}<div>${d.listWarning.slice(0, 3).map(esc).join('<br>')}</div></div>`);
     body.querySelectorAll('[data-cell]').forEach(b => b.onclick = () => APP.go(SCREEN + '?view=new&cells=' + encodeURIComponent(b.dataset.cell)));
   }
 
@@ -186,7 +191,7 @@
       <div class="toolbar dl-tool ow4-tool"><div class="dl-search">${I('search')}<input class="input" id="pnQ" placeholder="Tìm nguyên liệu…" value="${esc(P.q)}" aria-label="Tìm nguyên liệu"></div>
         <select class="input" id="pnSup" style="max-width:240px" aria-label="Nhà cung cấp"><option value="">Nhà cung cấp: tất cả</option>${sups.map(s => `<option ${P.sup === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
         <span class="grow"></span><input class="input" id="pnNote" placeholder="Ghi chú phiếu (không bắt buộc)" value="${esc(P.note)}" style="max-width:320px" aria-label="Ghi chú phiếu"></div>
-      ${vis.length ? `<div class="table-wrap"><table class="pm-tbl"><thead><tr><th>Ngày giao</th><th>Nguyên liệu</th><th class="r">Cần</th><th class="r">Đã có phiếu</th><th class="r">Lên phiếu này</th><th>Nhà cung cấp</th><th class="r">Đơn giá (đ)</th><th class="r">Thành tiền (đ)</th></tr></thead><tbody>
+      ${vis.length ? `<div class="table-wrap"><table class="dt pm-dt"><thead><tr><th>Ngày giao</th><th>Nguyên liệu</th><th class="r">Cần</th><th class="r">Đã có phiếu</th><th class="r">Lên phiếu này</th><th>Nhà cung cấp</th><th class="r">Đơn giá (đ)</th><th class="r">Thành tiền (đ)</th></tr></thead><tbody>
         ${vis.map(l => `<tr><td>${dl(l.date)}</td><td>${esc(l.ingredientName || '')}${l.qty < 0 ? ' <span class="pm-t x">Giảm</span>' : ''}${(l.listRequest || []).length ? ` <span class="pm-t rq" title="${esc(l.listRequest.map(q => (q.number || '') + ' · ' + (q.sourceName || '') + ': ' + qty(q.quantity)).join('\n'))}">yêu cầu ${l.listRequest.length}</span>` : ''}</td>
           <td class="r">${qty(l.need)}</td><td class="r">${qty(l.covered)}</td>
           <td class="r"><input class="input pm-qty" type="number" step="0.01" data-q="${l.key}" value="${esc(l.qty)}" aria-label="Số lên phiếu ${esc(l.ingredientName || '')}"> ${esc(l.unitName || '')}</td>
@@ -224,14 +229,24 @@
     let tq; tool.querySelector('#psQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { o.q = e.target.value; o.page = 1; reload(); }, 350); };
     tool.querySelector('#psSt').onchange = e => { o.status = e.target.value; o.page = 1; reload(); };
     if (!x.ok) { body.innerHTML = `<div class="pm-pad muted">${esc(x.message || 'Không tải được danh sách phiếu')}</div>`; return; }
-    const list = x.list || [], total = (x.res && x.res.totalRecords) || list.length, pages = Math.max(1, Math.ceil(total / 20));
-    body.innerHTML = list.length ? `<div class="table-wrap"><table class="pm-tbl"><thead><tr><th>Số phiếu</th><th>Lập lúc</th><th>Người lập</th><th>Ngày giao</th><th class="r">NCC × ngày</th><th class="r">Tổng tiền (đ)</th><th>Trạng thái</th></tr></thead><tbody>
-      ${list.map(r => `<tr class="row" data-id="${esc(r.id)}"><td><b>${esc(r.number || '')}</b>${r.hasDecrease ? ' <span class="pm-t x">Có giảm</span>' : ''}</td><td>${U.dt(r.createdDate)}</td><td>${esc(r.createdByName || '')}</td><td>${(r.listDate || []).map(dd).join(', ')}</td><td class="r">${U.num(r.groupCount)}</td><td class="r">${money(r.totalAmount)}</td><td><span class="badge ${ST_COLOR[r.status] || 'gray'}">${esc(r.statusName || '')}</span></td></tr>`).join('')}</tbody></table></div>
-      <div class="pm-pager">${U.num((o.page - 1) * 20 + 1)}–${U.num(Math.min(total, o.page * 20))} / ${U.num(total)} phiếu<button class="btn sm icon" id="psPrev" ${o.page > 1 ? '' : 'disabled'} aria-label="Trang trước">‹</button><span>${o.page} / ${pages}</span><button class="btn sm icon" id="psNext" ${o.page < pages ? '' : 'disabled'} aria-label="Trang sau">›</button></div>`
+    const list = x.list || [], total = (x.res && x.res.totalRecords) || list.length;
+    // D-189 (PM-2.5): khuôn danh sách chung table.dt trong .dl-card (cột đầu / cuối 16 px) + chân bảng D-177; dòng dùng lớp riêng pm-row – không dùng "row" (trùng .row Bootstrap của style.css → mỗi ô thành một dòng).
+    body.innerHTML = list.length ? `<div class="table-wrap"><table class="dt pm-dt"><thead><tr><th>Số phiếu</th><th>Lập lúc</th><th>Người lập</th><th>Ngày giao</th><th class="r">NCC × ngày</th><th class="r">Tổng tiền (đ)</th><th>Trạng thái</th></tr></thead><tbody>
+      ${list.map(r => `<tr class="pm-row clickable" data-id="${esc(r.id)}"><td><b>${esc(r.number || '')}</b>${r.hasDecrease ? ' <span class="pm-t x">Có giảm</span>' : ''}</td><td class="nw">${U.dt(r.createdDate)}</td><td>${esc(r.createdByName || '')}</td><td>${(r.listDate || []).map(dd).join(', ')}</td><td class="r">${U.num(r.groupCount)}</td><td class="r">${money(r.totalAmount)}</td><td><span class="badge ${ST_COLOR[r.status] || 'gray'}">${esc(r.statusName || '')}</span></td></tr>`).join('')}</tbody></table></div>
+      ${pagerHtml(o, total, 'phiếu')}`
       : `<div class="empty pm-pad">${I('ok')}<p class="mt">${approver && o.status === 'PENDING' ? 'Không còn phiếu mua chờ duyệt' : 'Chưa có phiếu mua khớp bộ lọc'}</p></div>`;
-    body.querySelectorAll('tr.row').forEach(tr => tr.onclick = () => APP.go(approver ? `wf-inbox?type=${APPROVAL}&pm=${tr.dataset.id}` : `${SCREEN}?pm=${tr.dataset.id}`));
-    const pv = body.querySelector('#psPrev'), nx = body.querySelector('#psNext');
-    if (pv) pv.onclick = () => { o.page--; reload(); }; if (nx) nx.onclick = () => { o.page++; reload(); };
+    body.querySelectorAll('tr.pm-row').forEach(tr => tr.onclick = () => APP.go(approver ? `wf-inbox?type=${APPROVAL}&pm=${tr.dataset.id}` : `${SCREEN}?pm=${tr.dataset.id}`));
+    body.querySelectorAll('.dl-pager [data-pg]').forEach(b => b.onclick = () => { o.page = +b.dataset.pg; reload(); });
+    const sz = body.querySelector('.dl-pager [data-size]'); if (sz) sz.onchange = () => { o.size = +sz.value; o.page = 1; reload(); };
+  }
+  // Chân bảng D-177 (như UI.table list2): trái "1–20 / n phiếu · [20▾] dòng/trang", phải nút trang; ≤ 10 dòng chỉ dòng đếm (D-173 e).
+  function pagerHtml(o, total, unit) {
+    const size = o.size || 20, pages = Math.max(1, Math.ceil(total / size)), from = total ? (o.page - 1) * size + 1 : 0, to = Math.min(o.page * size, total);
+    const cnt = `<span class="dl-cnt"><b>${U.num(from)}–${U.num(to)}</b> / ${U.num(total)} ${unit}</span>`;
+    if (total <= 10) return `<div class="pager dl-pager">${cnt}</div>`;
+    const nums = Array.from({ length: pages }, (_, i) => i + 1).filter(p => p === 1 || p === pages || Math.abs(p - o.page) <= 1).map((p, i, a) => (i && p - a[i - 1] > 1 ? '<span>…</span>' : '') + `<button data-pg="${p}" class="${p === o.page ? 'active' : ''}">${p}</button>`).join('');
+    return `<div class="pager dl-pager"><span class="dl-left">${cnt}<span class="dl-sep">·</span><select class="select" data-size aria-label="Số dòng mỗi trang">${[10, 20, 50, 100].map(s => `<option ${s === size ? 'selected' : ''}>${s}</option>`).join('')}</select> dòng/trang</span>`
+      + `<span class="pages"><button data-pg="${o.page - 1}" ${o.page <= 1 ? 'disabled' : ''} aria-label="Trang trước">‹</button>${nums}<button data-pg="${o.page + 1}" ${o.page >= pages ? 'disabled' : ''} aria-label="Trang sau">›</button></span></div>`;
   }
 
   // ------------------------------------------------------------------ chi tiết phiếu (Mua hàng xem · người duyệt duyệt)
@@ -267,8 +282,8 @@
     const selAmt = sel.reduce((a, g) => a + (g.amount || 0), 0);
     box.innerHTML = `<div class="pm-head"><button class="btn sm" id="psBack">‹ ${approver ? 'Phiếu mua chờ duyệt' : 'Phiếu mua'}</button><h1>Phiếu mua ${esc(s.number || '')}</h1><span class="badge ${ST_COLOR[s.status] || 'gray'}">${esc(s.statusName || '')}</span><span class="small muted">Lập ${U.dt(s.createdDate)} · ${esc(s.createdByName || '')}</span><span class="grow"></span>
         ${ix >= 0 ? `<span class="pm-nav"><button class="btn sm icon" id="psP" ${ix > 0 ? '' : 'disabled'} aria-label="Phiếu trước">‹</button>${ix + 1} / ${st.order.length}<button class="btn sm icon" id="psN" ${ix < st.order.length - 1 ? '' : 'disabled'} aria-label="Phiếu sau">›</button></span>` : ''}</div>
-      ${kp}${d.note ? `<div class="notice pm-note" style="margin:0 0 12px">${I('info')}<div>${esc(d.note)}</div></div>` : ''}
-      <div class="card panel dl-card"><div class="table-wrap"><table class="pm-tbl"><thead><tr><th>Nhà cung cấp</th><th>Ngày giao</th><th class="r">Dòng</th><th class="r">Thành tiền (đ)</th><th>Ghi chú</th><th>Quyết định</th></tr></thead><tbody>${rows}</tbody></table></div>
+      ${kp}${d.note ? `<div class="notice info pm-note" style="margin:0 0 12px">${I('info')}<div>${esc(d.note)}</div></div>` : ''}
+      <div class="card panel dl-card"><div class="table-wrap"><table class="dt pm-dt"><thead><tr><th>Nhà cung cấp</th><th>Ngày giao</th><th class="r">Dòng</th><th class="r">Thành tiền (đ)</th><th>Ghi chú</th><th>Quyết định</th></tr></thead><tbody>${rows}</tbody></table></div>
       ${wait ? `<div class="pm-bar"><span>Đã chọn <b>${sel.length} / ${pend.length}</b> · <b>${money(selAmt)} đ</b></span><span class="grow"></span><button class="btn danger" id="psRej" ${sel.length ? '' : 'disabled'}>Từ chối phần đã chọn</button><button class="btn" id="psOkSel" ${sel.length && sel.length < pend.length ? '' : 'disabled'}>Duyệt phần đã chọn</button><button class="btn primary" id="psOkAll">Duyệt tất cả</button></div>`
         : s.status === 'PENDING' ? `<div class="pm-bar"><span class="muted">${esc(d.decideBlockReason || 'Đang chờ người có quyền "Phê duyệt › Phiếu mua" duyệt. Mua hàng chỉ xem.')}</span></div>`
         : `<div class="pm-bar"><span class="muted">Đã quyết định – phần đã duyệt chuyển sang tab Gửi NCC.</span><span class="grow"></span>${!approver && perm().access !== false ? `<button class="btn" id="psToSend">Tới Gửi NCC →</button>` : ''}</div>`}</div>`;
@@ -314,13 +329,13 @@
     };
     const sec = day => {
       const xs = ts.filter(gp => ymd(gp.date) === day), urgent = day === tomorrow, dline = xs[0] && xs[0].deadlineAt;
-      return `<div class="card panel dl-card" style="margin-bottom:14px;padding:0"><div class="pm-sec">Giao ${dl(day)}<span class="badge ${urgent ? 'red' : 'gray'}">Hạn gửi ${hm(dline)} ${dd(dline)}${urgent ? ' (hôm nay)' : ''}</span><span class="grow"></span><span class="muted small">${xs.length} NCC · ${money(xs.reduce((a, gp) => a + gp.totalAmount, 0))} đ</span>${canEdit && xs.length > 1 ? `<button class="btn sm" data-sentday="${day}">Ghi đã gửi cả ngày</button>` : ''}</div>
-        <div class="table-wrap"><table class="pm-tbl"><thead><tr><th>Nhà cung cấp</th><th>Loại</th><th>Gộp từ phiếu</th><th class="r">Dòng</th><th class="r">Tổng (đ)</th><th></th></tr></thead><tbody>${xs.map(row).join('')}</tbody></table></div></div>`;
+      return `<div class="pm-day"><div class="pm-sec">Giao ${dl(day)}<span class="badge ${urgent ? 'red' : 'gray'}">Hạn gửi ${hm(dline)} ${dd(dline)}${urgent ? ' (hôm nay)' : ''}</span><span class="grow"></span><span class="muted small">${xs.length} NCC · ${money(xs.reduce((a, gp) => a + gp.totalAmount, 0))} đ</span>${canEdit && xs.length > 1 ? `<button class="btn sm" data-sentday="${day}">Ghi đã gửi cả ngày</button>` : ''}</div>
+        <div class="table-wrap"><table class="dt pm-dt"><thead><tr><th>Nhà cung cấp</th><th>Loại</th><th>Gộp từ phiếu</th><th class="r">Dòng</th><th class="r">Tổng (đ)</th><th></th></tr></thead><tbody>${xs.map(row).join('')}</tbody></table></div></div>`;
     };
     body.innerHTML = `${d.pendingSlipCount ? `<div class="notice warn pm-note">${I('alert')}<div>${U.num(d.pendingSlipCount)} phiếu mua còn chờ duyệt – phần đó chưa hiện ở đây.</div></div>` : ''}
-      <div class="notice pm-note" style="margin-bottom:12px">${I('info')}<div>Mỗi dòng = 1 nhà cung cấp × 1 ngày giao, <b>gộp mọi phần đã duyệt chưa gửi</b> từ các phiếu → nhà cung cấp nhận 1 tin. Đã gửi rồi thì phần duyệt sau là <b>Đơn bổ sung</b> / <b>Báo giảm</b>. Xếp theo hạn gửi.</div></div>
-      <div class="pm-pad" style="padding-top:0">${ts.length ? days.map(sec).join('') : `<div class="empty">${I('ok')}<p class="mt">Không còn phần nào chờ gửi nhà cung cấp.</p></div>`}
-      ${sent.length ? `<div class="card panel dl-card" style="padding:0"><div class="pm-sec">Đã gửi – chờ nhà cung cấp xác nhận</div><div class="table-wrap"><table class="pm-tbl"><tbody>${sent.map(gp => `<tr><td><b>${esc(gp.supplierName || '')}</b> · ${dl(gp.date)} <span class="badge gray">${esc(gp.kindName || '')}</span><div class="small muted">${esc((gp.listPurchaseOrderNumber || []).join(', '))}${gp.sentAt ? ` · gửi ${U.dt(gp.sentAt)}${gp.sentChannelName ? ' qua ' + esc(gp.sentChannelName) : ''}${gp.sentByName ? ' · ' + esc(gp.sentByName) : ''}` : ''}</div></td>
+      <div class="notice info pm-note" style="margin-bottom:12px">${I('info')}<div>Mỗi dòng = 1 nhà cung cấp × 1 ngày giao, <strong>gộp mọi phần đã duyệt chưa gửi</strong> từ các phiếu → nhà cung cấp nhận 1 tin. Đã gửi rồi thì phần duyệt sau là <strong>Đơn bổ sung</strong> / <strong>Báo giảm</strong>. Xếp theo hạn gửi.</div></div>
+      <div class="pm-days">${ts.length ? days.map(sec).join('') : `<div class="empty pm-pad">${I('ok')}<p class="mt">Không còn phần nào chờ gửi nhà cung cấp.</p></div>`}
+      ${sent.length ? `<div class="pm-day"><div class="pm-sec">Đã gửi – chờ nhà cung cấp xác nhận</div><div class="table-wrap"><table class="dt pm-dt"><tbody>${sent.map(gp => `<tr><td><b>${esc(gp.supplierName || '')}</b> · ${dl(gp.date)} <span class="badge gray">${esc(gp.kindName || '')}</span><div class="small muted">${esc((gp.listPurchaseOrderNumber || []).join(', '))}${gp.sentAt ? ` · gửi ${U.dt(gp.sentAt)}${gp.sentChannelName ? ' qua ' + esc(gp.sentChannelName) : ''}${gp.sentByName ? ' · ' + esc(gp.sentByName) : ''}` : ''}</div></td>
         <td class="r" style="white-space:nowrap">${canEdit ? `<button class="btn sm primary" data-cf="${esc(gp.key)}">Nhà cung cấp đã xác nhận</button> <button class="btn sm danger" data-short="${esc(gp.key)}">Báo thiếu</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>` : ''}</div>`;
     const all = [...ts, ...sent], byKey = k => all.find(gp => gp.key === k);
     body.querySelectorAll('[data-tog]').forEach(b => b.onclick = () => { const k = b.dataset.tog; st.open.has(k) ? st.open.delete(k) : st.open.add(k); sendBody(el, f, body); });
