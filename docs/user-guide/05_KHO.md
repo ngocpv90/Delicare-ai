@@ -6,7 +6,7 @@ updated: 2026-11-28
 # 05 – Kho (nhận hàng, tồn kho, lô, xuất kho, kiểm kê)
 
 ## 1. Bạn là ai
-> **BIZ-2.5 – Phiếu xuất theo ca:** phát hành lệnh SX → hệ thống tạo sẵn **phiếu xuất Nháp** cho mọi lệnh của ca (số = số đã giữ chỗ, lô FEFO phân bổ sẵn), bot kho nhận "Phiếu xuất ca … sẵn sàng". Màn **Xuất kho** có khối **Phiếu xuất theo ca**: kiểm / sửa từng phiếu như phiếu thường rồi bấm **Ghi sổ cả ca** một lần. Kho xuất = kho có nhiều tồn nhất cho nguyên liệu của lệnh.
+> **BIZ-2.5 – Phiếu xuất theo ca:** phát hành lệnh SX → hệ thống tạo sẵn **phiếu xuất Nháp** cho mọi lệnh của ca (số = số đã giữ chỗ, lô FEFO phân bổ sẵn), bot kho nhận "Phiếu xuất ca … sẵn sàng". **Chứng từ kho › tab Xuất kho** (người có quyền Sửa xuất kho – KHO-5.0) có khối **Phiếu xuất theo ca** (ca chưa ghi sổ trong 7 ngày): quét lô / ghi sổ / hủy từng phiếu Nháp ở bảng dưới rồi bấm **Ghi sổ cả ca** một lần; người chỉ Xem không thấy các nút này. Kho xuất = kho có nhiều tồn nhất cho nguyên liệu của lệnh.
 
 
 - Nhóm quyền: **Nhân viên kho** (OPS-WH – ghi sổ nhập / xuất, kiểm kê; MENU-5 D-79); **Nhân viên kho bảo quản** (OPS-KSTORE – KHO-2.1, D-164 a: giữ kho bán thành phẩm / đồ sơ chế ở nhà máy; xem tồn, lô, sổ kho, kiểm kê kho mình; nhận / giao hàng chuyển kho khi có màn Chuyển kho – KHO-2.5); **Trưởng mua hàng & kho** (OPS-SCM-HEAD) duyệt kiểm kê cấp 1. Quyền từng màn: `docs/claude/MENU5_MATRIX.md`.

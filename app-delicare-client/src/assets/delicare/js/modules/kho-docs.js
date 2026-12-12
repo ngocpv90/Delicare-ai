@@ -90,6 +90,39 @@
   const TYPE_OF_SCREEN = Object.fromEntries(TYPES.map(t => [t.screen, t]));
   APP.khoDocTypes = TYPES;
 
+  // KHO-5.0: Ghi sổ / Hủy / Quét lô phiếu xuất Nháp + Ghi sổ cả ca (cùng API như scm.js issueScreenLive).
+  const ISS_TABLES = ['MaterialLot', 'InventoryBalance', 'InventoryTransaction', 'MaterialIssue', 'MaterialIssueLine', 'MaterialReservation', 'ProductionOrder', 'ProductionBatche'];
+  const issMsg = (z, def) => { const m = z.res && z.res.responseMessage; return esc(m && m !== 'Lưu thông tin thành công' ? m : def); };
+  function issueAct(a, r, re) {
+    const no = esc(r.no || '');
+    if (a === 'scan') return APP.issueScan(r.Id);
+    if (a === 'post') return UI.confirm(`Ghi sổ phiếu xuất <b>${no}</b>? Tồn kho bị trừ theo từng lô, không sửa được sau khi ghi.`,
+      () => Store.act('MaterialIssue/Post', { form: { Id: r.Id }, tables: ISS_TABLES }).then(z => { if (!z.ok) return; UI.toast(issMsg(z, 'Đã ghi sổ xuất kho'), 'ok'); re(); }), { ok: 'Ghi sổ xuất kho' });
+    if (a === 'cancel') return UI.confirm(`Hủy phiếu xuất nháp <b>${no}</b>?`,
+      note => Store.act('MaterialIssue/Cancel', { form: { Id: r.Id, Reason: note }, tables: ISS_TABLES }).then(z => { if (!z.ok) return; UI.toast(issMsg(z, 'Đã hủy phiếu xuất'), 'ok'); re(); }),
+      { input: 'Lý do', required: true, ok: 'Xác nhận', danger: true });
+  }
+  function issueShiftBox(box, re) {
+    if (!box) return;
+    box.innerHTML = '<div class="card panel mb"><div class="panel-title">Phiếu xuất theo ca</div><div class="small muted">Đang tải…</div></div>';
+    Store.query('MaterialIssue/GetShiftGroups', { fromDate: U.addDays(today(), -7) }).then(x => { // 7 ngày: ca quá hạn chưa ghi sổ vẫn hiện
+      if (!box.isConnected) return;
+      const rows = (x && (x.list || x.listData || (Array.isArray(x.data) ? x.data : null))) || [];
+      const open = rows.filter(g => g.draftCount);
+      if (!open.length) { box.innerHTML = ''; return; } // không có ca chờ ghi sổ → không chiếm chỗ
+      const MAXR = 5, more = open.length - MAXR;
+      const drafts = g => (g.listIssue || []).filter(it => it.status !== 'Issued').map(it => esc(it.issueNumber || '') + ' · ' + esc(it.productionOrderNumber || '') + ' (' + it.lineCount + ' dòng)').join('<br>');
+      box.innerHTML = `<div class="card panel mb"><div class="panel-title">Phiếu xuất theo ca – Ghi sổ cả ca</div><div class="panel-desc">Phiếu Nháp do hệ thống tạo khi phát hành kế hoạch sản xuất. Kiểm (quét lô từng phiếu ở bảng dưới) rồi Ghi sổ cả ca.</div><div class="table-wrap mt"><table class="table dc-table"><thead><tr><th>Kế hoạch</th><th>Ca</th><th>Phiếu</th><th class="num">Nháp</th><th class="num">Đã xuất</th><th></th></tr></thead><tbody>${open.map((g, i) => `<tr${i >= MAXR ? ' data-more hidden' : ''}><td>${esc(g.planNumber || '')}</td><td><b>${esc(g.shiftName || g.shiftCode || '')}</b></td><td class="small">${drafts(g)}</td><td class="num">${U.num(g.draftCount)}</td><td class="num">${U.num(g.issuedCount)}</td><td class="actions"><button class="btn xs primary" data-shp="${i}">Ghi sổ cả ca</button></td></tr>`).join('')}</tbody></table></div>${more > 0 ? `<button type="button" class="btn sm mt" id="cdShMore">Xem tất cả ${U.num(open.length)} ca</button>` : ''}</div>`;
+      const mb = box.querySelector('#cdShMore');
+      if (mb) mb.onclick = () => { box.querySelectorAll('[data-more]').forEach(tr => tr.hidden = false); mb.remove(); };
+      box.querySelectorAll('[data-shp]').forEach(b => b.onclick = () => {
+        const g = open[+b.dataset.shp];
+        UI.confirm(`Ghi sổ <b>${U.num(g.draftCount)}</b> phiếu xuất Nháp của ca <b>${esc(g.shiftName || g.shiftCode || '')}</b> (kế hoạch ${esc(g.planNumber || '')})? Tồn kho bị trừ, giữ chỗ giảm theo số xuất.`,
+          () => Store.act('MaterialIssue/PostShift', { form: { Tag: g.tag }, tables: ISS_TABLES }).then(z => { if (!z.ok) return; const m = (z.res && z.res.responseMessage) || z.message || 'Đã ghi sổ cả ca'; UI.toast(esc(m), /lỗi/.test(m) || (z.res && z.res.data === 0) ? 'warn' : 'ok'); re(); }), { ok: 'Ghi sổ cả ca' });
+      });
+    });
+  }
+
   function issueDlg(r) {
     const lines = r.lines || [];
     UI.modal({ title: 'Phiếu xuất kho ' + esc(r.no || ''), sub: esc([r.wh, r.c3, dhm(r.at)].filter(Boolean).join(' · ')), size: 'lg',
@@ -130,7 +163,7 @@
   const st = { tab: null, cache: {}, at: {} };
   const visibleTypes = () => TYPES.filter(t => can(t.screen));
   const loadType = (t, force) => {
-    if (!force && st.cache[t.k] && Date.now() - st.at[t.k] < 30000) return st.cache[t.k];
+    if (!force && t.k !== 'issue' && st.cache[t.k] && Date.now() - st.at[t.k] < 30000) return st.cache[t.k];
     st.at[t.k] = Date.now();
     return (st.cache[t.k] = t.load().catch(e => { delete st.cache[t.k]; throw e; }));
   };
@@ -157,8 +190,12 @@
       body.innerHTML = '<div class="muted small">Đang tải…</div>';
       loadType(t).then(rows => {
         if (!el.isConnected || cur !== t) return;
+        // KHO-5.0 (D-188 o): người có quyền Sửa Xuất kho thấy lại khối Phiếu xuất theo ca + nút trên dòng phiếu Nháp (bỏ khi KHO-5.3 xong).
+        const issEdit = t.k === 'issue' && can('scm-issue', 'edit');
+        let host = body;
+        if (issEdit) { body.innerHTML = '<div id="cdShift"></div><div id="cdTbl"></div>'; host = body.querySelector('#cdTbl'); issueShiftBox(body.querySelector('#cdShift'), re); }
         const stOrder = [OPEN, DONE, ...new Set(rows.map(r => r.st))];
-        tbl = UI.table(body, {
+        tbl = UI.table(host, {
           rows, navKey: t.nav || null, sort: 'at', dir: -1,
           list2: { item: 'chứng từ', unit: 'chứng từ', placeholder: 'Tìm số chứng từ, NCC, mặt hàng…',
             searchText: r => [r.no, r.c3, r.wh, r.text, r.st].join(' '),
@@ -173,6 +210,8 @@
             { k: 'st', label: 'Trạng thái', sortv: r => (r.open ? 0 : 1) + r.st, render: r => UI.tag(esc(r.st || ''), r.tone) }],
           onRow: id => { const r = rows.find(x => String(x.Id) === String(id)); if (!r) return;
             if (t.nav) APP._back = { screen: t.nav, hash: location.hash, scroll: window.scrollY }; t.open(r, re); },
+          actions: issEdit ? r => (r.raw.Status === 'Draft' ? `${APP.issueScan ? `<button class="btn xs orange" data-ia="scan" data-id="${esc(r.Id)}">Quét lô</button>` : ''}<button class="btn xs primary" data-ia="post" data-id="${esc(r.Id)}">Ghi sổ</button><button class="btn xs danger" data-ia="cancel" data-id="${esc(r.Id)}">Hủy</button>` : '') : null,
+          after: issEdit ? root => root.querySelectorAll('[data-ia]').forEach(b => b.onclick = e => { e.stopPropagation(); const r = rows.find(x => String(x.Id) === b.dataset.id); if (r) issueAct(b.dataset.ia, r, re); }) : null,
         });
         if (p && p.st === 'open' && !st.stApplied) { st.stApplied = true; tbl.setMulti('st', [OPEN]); }
       }, msg => { if (el.isConnected && cur === t) body.innerHTML = `<div class="muted">${esc(msg || 'Không tải được danh sách')}</div>`; });
