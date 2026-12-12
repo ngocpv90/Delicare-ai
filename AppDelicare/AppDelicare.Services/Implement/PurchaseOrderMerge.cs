@@ -14,9 +14,10 @@ namespace AppDelicare.Services.Implement
     /// <list type="bullet">
     /// <item>Có PO đang mở chưa gửi NCC (Nháp / Đã duyệt, chưa có phiếu nhập) cùng NCC + ngày giao → thêm dòng vào PO đó; cùng nguyên liệu → cộng vào dòng sẵn có
     /// (quy đổi về đơn vị của dòng – phiếu nhập đếm theo nguyên liệu nên 1 PO giữ 1 dòng / nguyên liệu); tính lại tổng. Người gọi quyết trạng thái theo tổng mới.</item>
-    /// <item>Không có PO mở nhưng đã có PO đã gửi NCC cùng NCC + ngày giao → PO mới là <b>"Đơn bổ sung"</b>: ghi chú <c>[BO_SUNG:&lt;số PO gốc&gt;]</c>, gửi riêng.</item>
-    /// <item>Dấu vết (D-152 b): <c>PurchaseOrderLine</c> chưa có cột nối dòng đề nghị → không thêm cột; mỗi dòng PO ghi thẻ <c>[PR:&lt;Id đề nghị&gt;]</c> trong ghi chú dòng
-    /// (nhiều thẻ khi cộng dòng). PO cũ không có thẻ → theo <c>PurchaseOrder.PurchaseRequestId</c>. GAP-PUR-12 PROPOSED: cột nối dòng đề nghị thay thẻ.</item>
+    /// <item>Không có PO mở nhưng đã có PO đã gửi NCC cùng NCC + ngày giao → PO mới là <b>"Đơn bổ sung"</b>: cột <c>PurchaseOrder.SupplementOfId</c> = PO gốc (GAP-COL-1), gửi riêng.</item>
+    /// <item>Dấu vết (D-152 b, GAP-COL-1): nguồn chính của dòng PO ở cột <c>PurchaseOrderLine.PurchaseRequestId</c>. Dòng cộng thêm từ đề nghị khác (nguồn thứ 2 trở đi)
+    /// vẫn ghi thẻ <c>[PR:&lt;Id&gt;]</c> – chỉ qua lớp này (<see cref="AddSource"/> / <see cref="SourcesOf"/>); GAP-COL-1b PROPOSED: bảng nối dòng PO × đề nghị.
+    /// PO cũ không có nguồn trên dòng → theo <c>PurchaseOrder.PurchaseRequestId</c>.</item>
     /// <item>Khóa <c>sp_getapplock</c> theo NCC + ngày giao trong giao dịch: 2 job / 2 người lập cùng lúc không tạo 2 PO.</item>
     /// </list>
     /// </summary>
@@ -40,11 +41,27 @@ namespace AppDelicare.Services.Implement
         public static List<Guid> Sources(string? lineNote)
             => string.IsNullOrEmpty(lineNote) ? [] : [.. SourceRx().Matches(lineNote).Select(m => Guid.Parse(m.Groups[1].Value)).Distinct()];
 
-        /// <summary>Đề nghị nguồn của 1 dòng PO: thẻ trong ghi chú dòng; dòng cũ không thẻ → đề nghị ở đầu PO.</summary>
-        public static List<Guid> SourcesOf(string? lineNote, Guid? headerPurchaseRequestId)
+        /// <summary>Đề nghị nguồn của 1 dòng PO: cột nguồn chính + thẻ nguồn phụ trong ghi chú dòng; dòng cũ không có → đề nghị ở đầu PO.</summary>
+        public static List<Guid> SourcesOf(Guid? lineSource, string? lineNote, Guid? headerPurchaseRequestId)
         {
-            var tags = Sources(lineNote);
-            return tags.Count > 0 ? tags : headerPurchaseRequestId is { } h ? [h] : [];
+            var list = lineSource is { } s ? new List<Guid> { s } : [];
+            list.AddRange(Sources(lineNote).Where(t => !list.Contains(t)));
+            return list.Count > 0 ? list : headerPurchaseRequestId is { } h ? [h] : [];
+        }
+
+        public static List<Guid> SourcesOf(PurchaseOrderLine line, Guid? headerPurchaseRequestId) => SourcesOf(line.PurchaseRequestId, line.Note, headerPurchaseRequestId);
+
+        /// <summary>Gắn đề nghị nguồn vào dòng PO: chưa có → cột nguồn chính; đã có nguồn khác → thẻ nguồn phụ (GAP-COL-1b).</summary>
+        public static void AddSource(PurchaseOrderLine line, Guid purchaseRequestId)
+        {
+            if (line.PurchaseRequestId == null)
+            {
+                line.PurchaseRequestId = purchaseRequestId;
+            }
+            else if (line.PurchaseRequestId != purchaseRequestId)
+            {
+                line.Note = WithSource(line.Note, purchaseRequestId);
+            }
         }
 
         /// <summary>Thêm thẻ nguồn (nếu chưa có) vào cuối ghi chú dòng.</summary>
@@ -76,16 +93,13 @@ namespace AppDelicare.Services.Implement
             return s;
         }
 
-        /// <summary>Số PO gốc khi PO là đơn bổ sung (ghi chú đầu PO), null nếu không.</summary>
-        public static string? SupplementOf(string? poNote)
-        {
-            if (string.IsNullOrEmpty(poNote))
-            {
-                return null;
-            }
-            var m = SupplementRx().Match(poNote);
-            return m.Success ? m.Groups[1].Value : null;
-        }
+        /// <summary>PO là đơn bổ sung (cột SupplementOfId – GAP-COL-1).</summary>
+        public static bool IsSupplement(PurchaseOrder po) => po.SupplementOfId != null;
+
+        /// <summary>Số PO gốc khi PO là đơn bổ sung, null nếu không.</summary>
+        public static async Task<string?> SupplementNumberAsync(DatabaseContext db, PurchaseOrder po)
+            => po.SupplementOfId is not { } id ? null
+                : await db.PurchaseOrder.AsNoTracking().Where(o => o.Id == id).Select(o => o.PurchaseOrderNumber ?? o.PONo).FirstOrDefaultAsync();
 
         /// <summary>Ghi chú đầu PO để in (bỏ thẻ [BO_SUNG:…] – nhãn in riêng).</summary>
         public static string? CleanHeaderNote(string? poNote)
@@ -123,10 +137,10 @@ namespace AppDelicare.Services.Implement
                 .Where(g => g.PurchaseOrderId != null && ids.Contains(g.PurchaseOrderId.Value) && !g.IsDeleted && g.Status != GoodsReceiptStatus.Cancelled)
                 .Select(g => g.PurchaseOrderId!.Value).ToListAsync()).ToHashSet();
             var open = list.Where(o => (o.Status == PurchaseOrderStatus.Draft || o.Status == PurchaseOrderStatus.Approved) && !withReceipt.Contains(o.Id))
-                .OrderBy(o => SupplementOf(o.Note) == null ? 0 : 1).ThenBy(o => o.CreatedDate).FirstOrDefault();
+                .OrderBy(o => o.SupplementOfId == null ? 0 : 1).ThenBy(o => o.CreatedDate).FirstOrDefault();
             var sent = list.Where(o => o.Status is PurchaseOrderStatus.Sent or PurchaseOrderStatus.PartiallyReceived or PurchaseOrderStatus.Received or PurchaseOrderStatus.Closed
                     || (o.Status == PurchaseOrderStatus.Approved && withReceipt.Contains(o.Id)))
-                .OrderBy(o => SupplementOf(o.Note) == null ? 0 : 1).ThenBy(o => o.CreatedDate).FirstOrDefault();
+                .OrderBy(o => o.SupplementOfId == null ? 0 : 1).ThenBy(o => o.CreatedDate).FirstOrDefault();
             return (open, sent);
         }
 
@@ -143,6 +157,7 @@ namespace AppDelicare.Services.Implement
             /// <summary>Cộng vào dòng sẵn có nhưng đơn giá khác → cần duyệt lại.</summary>
             public bool PriceChanged { get; set; }
             public string? SupplementOf { get; set; }
+            public Guid? SupplementOfId { get; set; }
             public int LineCount { get; set; }
             public List<string> ListWarning { get; } = [];
         }
@@ -164,6 +179,7 @@ namespace AppDelicare.Services.Implement
                 if (open == null && sent != null)
                 {
                     res.SupplementOf = sent.PurchaseOrderNumber ?? sent.PONo;
+                    res.SupplementOfId = sent.Id;
                 }
             }
             List<PurchaseOrderLine> existing = [];
@@ -179,8 +195,8 @@ namespace AppDelicare.Services.Implement
                 res.Created = true;
                 if (res.SupplementOf != null)
                 {
-                    target.Note = PurchasingRules.AppendNote(
-                        $"{SupplementPrefix}{res.SupplementOf}] Đơn bổ sung cho {res.SupplementOf} (đơn gốc đã gửi NCC) – gửi riêng", target.Note);
+                    target.SupplementOfId = res.SupplementOfId;
+                    target.Note = PurchasingRules.AppendNote($"Đơn bổ sung cho {res.SupplementOf} (đơn gốc đã gửi NCC) – gửi riêng", target.Note);
                 }
                 db.PurchaseOrder.Add(target);
             }
@@ -208,7 +224,8 @@ namespace AppDelicare.Services.Implement
                     {
                         cur = KeepSources(cur, PurchasingRules.AppendNote(Clean(cur), extra));
                     }
-                    same.Note = WithSource(cur, l.PurchaseRequestId);
+                    same.Note = cur;
+                    AddSource(same, l.PurchaseRequestId);
                     continue;
                 }
                 if (same != null)
@@ -219,7 +236,7 @@ namespace AppDelicare.Services.Implement
                 var line = new PurchaseOrderLine
                 {
                     Id = Guid.NewGuid(), PurchaseOrderId = target.Id, IngredientId = l.IngredientId, Quantity = l.Quantity, UnitId = l.UnitId, UomId = l.UnitId,
-                    UnitPrice = l.UnitPrice, LineAmount = amount, Amount = amount, Note = WithSource(l.Note, l.PurchaseRequestId),
+                    UnitPrice = l.UnitPrice, LineAmount = amount, Amount = amount, Note = Clean(l.Note), PurchaseRequestId = l.PurchaseRequestId,
                 };
                 db.PurchaseOrderLine.Add(line);
                 existing.Add(line);
@@ -253,10 +270,11 @@ namespace AppDelicare.Services.Implement
                               join l in db.PurchaseOrderLine.AsNoTracking() on o.Id equals l.PurchaseOrderId
                               where !o.IsDeleted && !l.IsDeleted && (includeCancelled || o.Status != PurchaseOrderStatus.Cancelled)
                                     && ((o.PurchaseRequestId != null && ids.Contains(o.PurchaseRequestId.Value))
+                                        || (l.PurchaseRequestId != null && ids.Contains(l.PurchaseRequestId.Value))
                                         || (l.Note != null && l.Note.Contains(SourcePrefix) && o.CreatedDate >= since))
-                              select new { o.Id, o.PurchaseRequestId, o.Status, l.IngredientId, l.Note }).ToListAsync();
+                              select new { o.Id, o.PurchaseRequestId, o.Status, l.IngredientId, LineSource = l.PurchaseRequestId, l.Note }).ToListAsync();
             var set = ids.ToHashSet();
-            return [.. rows.SelectMany(r => SourcesOf(r.Note, r.PurchaseRequestId).Where(set.Contains).Select(p => new PoLink(r.Id, p, r.IngredientId, r.Status))).Distinct()];
+            return [.. rows.SelectMany(r => SourcesOf(r.LineSource, r.Note, r.PurchaseRequestId).Where(set.Contains).Select(p => new PoLink(r.Id, p, r.IngredientId, r.Status))).Distinct()];
         }
     }
 }

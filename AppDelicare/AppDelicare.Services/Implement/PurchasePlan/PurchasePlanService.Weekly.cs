@@ -143,11 +143,10 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             }
             // Cấp số DT + ghi nhận chốt + gắn thẻ đề nghị Nháp trong một transaction (sinh số giữ khóa tới khi ghi xong – D-63);
             // phần lập đơn bên dưới (RunCoreAsync) tự mở transaction riêng.
-            string no, tag;
+            string no;
             using (var tran = await unitOfWork.OpenTransaction())
             {
                 no = await documentNumberService.NextAsync(DocumentKind.WeeklyPurchaseOrder, ws);
-                tag = WeeklyPurchaseRules.Tag(no);
                 DateTime now = clock.Now;
                 Guid? by = currentActor.Actor?.UserId;
                 if (await WeeklyPurchaseRules.LockOfAsync(db, ws) is { } race)
@@ -162,18 +161,18 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                     Id = Guid.NewGuid(), IdChange = Guid.NewGuid(), EntityName = WeeklyPurchaseRules.LogEntity, Action = WeeklyPurchaseRules.LockAction(ws), CreatedDate = now, CreatedBy = by, IsDeleted = false,
                     Changes = JsonConvert.SerializeObject(log),
                 });
-                // Đề nghị Nháp của kế hoạch mua cho ngày trong tuần → mang thẻ đơn tuần (lần chạy dưới ghi đè số lượng).
-                var drafts = await db.PurchaseRequest.Where(p => !p.IsDeleted && p.Status == PurchaseRequestStatus.Draft && p.Note != null && p.Note.StartsWith(PurchasePlanRules.Marker)
+                // Đề nghị Nháp của kế hoạch mua cho ngày trong tuần → gắn số đơn tuần (cột WeeklyOrderNo) (lần chạy dưới ghi đè số lượng).
+                var drafts = await db.PurchaseRequest.Where(p => !p.IsDeleted && p.Status == PurchaseRequestStatus.Draft && p.RequestKind == PurchaseRequestKind.PlanAuto
                     && p.RequiredDate >= ws && p.RequiredDate < we.AddDays(1)).ToListAsync();
-                foreach (var d in drafts.Where(d => WeeklyPurchaseRules.NoOf(d.Note) == null))
+                foreach (var d in drafts.Where(d => d.WeeklyOrderNo == null))
                 {
-                    d.Note = PurchasingRules.AppendNote(d.Note, tag);
+                    d.WeeklyOrderNo = no;
                 }
                 await db.SaveChangesAsync(ConstantHelper.TypeSave.Update);
                 unitOfWork.CommitTransaction();
             }
 
-            var (run, error) = await RunCoreAsync(new PurchasePlanRunRequest { OnlyDue = false, OrganizationUnitId = organizationUnitId, Note = tag }, trigger,
+            var (run, error) = await RunCoreAsync(new PurchasePlanRunRequest { OnlyDue = false, OrganizationUnitId = organizationUnitId, Note = no }, trigger,
                 (_, cell) => cell.Date.Date >= ws && cell.Date.Date <= we,
                 new MaterialHorizonRequest { FromDate = today.AddDays(1), Days = days, OrganizationUnitId = organizationUnitId });
             if (error != null)

@@ -8,37 +8,27 @@ using Microsoft.EntityFrameworkCore;
 namespace AppDelicare.Services.Implement
 {
     /// <summary>
-    /// SCB-2.4b (D-162 g) – điểm cân D: bếp cân hàng nhận từ phiếu xuất cho mẻ. PROPOSED – BA/PO CONFIRM (GAP-SCB-11): không có cột → thẻ ở đầu
-    /// <c>MaterialIssueLine.Note</c> (cùng cách thẻ <c>[LO_OK]</c> của LOT-TAG-1): <c>[NHAN:42.5]</c> = kg bếp cân, <c>[RD:16.5]</c> = kg sau rã đông (hàng đông lạnh).
-    /// Số dùng dấu chấm thập phân (InvariantCulture). Ghi lại thì thay thẻ cũ.
+    /// SCB-2.4b (D-162 g) – điểm cân D: bếp cân hàng nhận từ phiếu xuất cho mẻ. GAP-COL-1 (D-182 q – anh duyệt 12/12/2026): cột
+    /// <c>MaterialIssueLine.ReceivedQuantity</c> = kg bếp cân, <c>ThawedQuantity</c> = kg sau rã đông (hàng đông lạnh). Thẻ cũ <c>[NHAN:]</c> / <c>[RD:]</c>
+    /// đã đổ sang cột bằng migration 20261212_01; ghi lại thì gỡ thẻ cũ khỏi ghi chú.
     /// </summary>
     public static class KitchenReceiveTags
     {
         public const string ReceivedPrefix = "[NHAN:", ThawedPrefix = "[RD:";
 
-        public static decimal? Received(string? note) => Read(note, ReceivedPrefix);
+        public static decimal? Received(AppDelicare.Model.Entity.MaterialIssueLine l) => l.ReceivedQuantity;
 
-        public static decimal? Thawed(string? note) => Read(note, ThawedPrefix);
+        public static decimal? Thawed(AppDelicare.Model.Entity.MaterialIssueLine l) => l.ThawedQuantity;
 
-        public static string Write(string? note, decimal received, decimal? thawed)
+        public static void Write(AppDelicare.Model.Entity.MaterialIssueLine l, decimal received, decimal? thawed)
         {
-            string rest = Strip(Strip(note, ReceivedPrefix), ThawedPrefix).Trim();
-            string tags = ReceivedPrefix + received.ToString("0.####", CultureInfo.InvariantCulture) + "]"
-                          + (thawed is { } t ? ThawedPrefix + t.ToString("0.####", CultureInfo.InvariantCulture) + "]" : string.Empty);
-            return rest.Length == 0 ? tags : tags + " " + rest;
+            l.ReceivedQuantity = received;
+            l.ThawedQuantity = thawed;
+            string rest = Strip(Strip(l.Note, ReceivedPrefix), ThawedPrefix).Trim();
+            l.Note = rest.Length == 0 ? null : rest;
         }
 
         public static bool IsFrozen(string? storageType) => (storageType ?? string.Empty).ToUpperInvariant() is "FROZEN" or "DONG";
-
-        private static decimal? Read(string? note, string prefix)
-        {
-            if (note == null) return null;
-            int at = note.IndexOf(prefix, StringComparison.Ordinal);
-            if (at < 0) return null;
-            int end = note.IndexOf(']', at);
-            if (end < 0) return null;
-            return decimal.TryParse(note.AsSpan(at + prefix.Length, end - at - prefix.Length), NumberStyles.Number, CultureInfo.InvariantCulture, out var v) ? v : null;
-        }
 
         private static string Strip(string? note, string prefix)
         {

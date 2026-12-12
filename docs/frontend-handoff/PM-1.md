@@ -27,3 +27,10 @@ Màn: `scm-purchase` (engine `modules/purchase-slip.js`, 3 tab: Kế hoạch mua
 ## Link
 
 Link cũ `#/scm-requirement`, `#/scm-pr`, 4 mục duyệt mua cũ (`wf-inbox?type=scm-pr-l1/l2`, `scm-po`, `scm-po-director`) chuyển về tab tương ứng (`core/app.js`). Thẻ việc / bot / agent mở `#/scm-purchase?tab=send&sup=<NCC>&day=yyyy-mm-dd`, `#/scm-purchase?pm=<id>`.
+
+
+## GAP-COL-1 (12/12/2026) – trường mới, API không đổi nghĩa
+
+- `PurchaseOrder/GetAll`: thêm `supplementOfId`, `supplementOfNumber` (đơn bổ sung của đơn gốc) – `APP.poSupplementOf(r)` đọc trường này, thẻ `[BO_SUNG:]` trong ghi chú chỉ còn dự phòng cho dữ liệu cũ.
+- `GoodsReceipt/GetAll`: thêm `supplierInvoiceNo`; ô tìm khớp cả số hóa đơn NCC. `GoodsReceipt/Create` / `CreateMany`: số hóa đơn NCC lưu vào cột (không còn "[HĐ NCC]" trong ghi chú).
+- Dòng giảm của phiếu mua vẫn trả `quantity` âm như cũ (máy chủ lưu `LineKind = DECREASE` + số dương).

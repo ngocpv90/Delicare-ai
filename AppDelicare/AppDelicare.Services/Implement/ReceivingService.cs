@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using AppDelicare.Data.Connection;
 using AppDelicare.Data.Interface;
 using AppDelicare.Data.Repositories;
@@ -25,11 +25,10 @@ namespace AppDelicare.Services.Implement
 
     /// <summary>
     /// UI-6.50 (D-132 – anh chốt 2026-11-26). Không bảng / cột mới. "Còn phải nhận" của dòng đơn mua = số đặt − đã nhận (phiếu đã ghi sổ: số đạt) − đang chờ (phiếu chưa ghi sổ:
-    /// số nhận) – cùng cách tính với kiểm "nhận vượt" của GoodsReceipt/Create. Số hóa đơn NCC nằm trong ghi chú phiếu nhập dạng "[HĐ NCC] số".
+    /// số nhận) – cùng cách tính với kiểm "nhận vượt" của GoodsReceipt/Create. Số hóa đơn NCC ở cột GoodsReceipt.SupplierInvoiceNo (GAP-COL-1, thay thẻ "[HĐ NCC]" trong ghi chú).
     /// </summary>
     public class ReceivingService(IUnitOfWork unitOfWork, IClock clock, IOptions<BusinessRulesOptions> rules, Microsoft.Extensions.Configuration.IConfiguration? configuration = null) : IReceivingService
     {
-        public const string InvoiceTag = "[HĐ NCC]";
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IClock _clock = clock;
         private readonly BusinessRulesOptions _rules = rules.Value;
@@ -150,8 +149,7 @@ namespace AppDelicare.Services.Implement
                     }
                     else
                     {
-                        string tag = InvoiceTag + " " + q;
-                        var byInvoice = await db.GoodsReceipt.AsNoTracking().Where(r => !r.IsDeleted && r.Note != null && r.Note.Contains(tag)).OrderByDescending(r => r.ReceiptDate)
+                        var byInvoice = await db.GoodsReceipt.AsNoTracking().Where(r => !r.IsDeleted && r.SupplierInvoiceNo == q).OrderByDescending(r => r.ReceiptDate)
                             .Select(r => (Guid?)r.SupplierId).FirstOrDefaultAsync();
                         if (byInvoice != null)
                         {

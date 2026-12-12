@@ -102,9 +102,10 @@ namespace AppDelicare.Tests.Production
             ok.GetProperty("lines").GetInt32().Should().Be(2);
             ok.GetProperty("deviations").GetInt32().Should().Be(1);
             ok.GetProperty("listWarning")[0].GetString().Should().Contain("Sườn non đông lạnh KT").And.Contain("-3,3%");
-            var notes = await f.QueryAsync(db => db.MaterialIssueLine.AsNoTracking().Where(l => l.Id == x.LinePrepped || l.Id == x.LineFrozen).ToDictionaryAsync(l => l.Id, l => l.Note));
-            notes[x.LinePrepped].Should().Be("[NHAN:42.5] [LO_OK]", "giữ thẻ quét lô sẵn có");
-            notes[x.LineFrozen].Should().Be("[NHAN:17.4][RD:16.5]");
+            // GAP-COL-1: kg bếp cân / sau rã đông ở cột, không ghi thẻ vào ghi chú.
+            var rows = await f.QueryAsync(db => db.MaterialIssueLine.AsNoTracking().Where(l => l.Id == x.LinePrepped || l.Id == x.LineFrozen).ToDictionaryAsync(l => l.Id));
+            (rows[x.LinePrepped].ReceivedQuantity, rows[x.LinePrepped].ThawedQuantity, rows[x.LinePrepped].Note).Should().Be((42.5m, (decimal?)null, "[LO_OK]"), "ghi chú cũ giữ nguyên");
+            (rows[x.LineFrozen].ReceivedQuantity, rows[x.LineFrozen].ThawedQuantity, rows[x.LineFrozen].Note).Should().Be((17.4m, 16.5m, (string?)null));
             (await f.QueryAsync(db => db.MaterialIssueLine.AsNoTracking().Where(l => l.Id == x.LineFrozen).Select(l => l.Quantity).SingleAsync())).Should().Be(18m, "số Kho xuất giữ nguyên");
 
             // Cân lại thay thẻ cũ.

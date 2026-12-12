@@ -71,7 +71,7 @@ namespace AppDelicare.Services.Implement
 
         public sealed record ThawRow(Guid IssueId, string? IssueNumber, DateTime Date, Guid IngredientId, Guid? SupplierId, decimal Received, decimal Thawed, decimal Value);
 
-        /// <summary>SCB-2.4b: dòng phiếu xuất đã ghi sổ có thẻ bếp cân + sau rã đông (KitchenReceiveTags) – hao hụt rã đông = (nhận − sau rã đông) ÷ nhận.</summary>
+        /// <summary>SCB-2.4b: dòng phiếu xuất đã ghi sổ có kg bếp cân + sau rã đông (cột ReceivedQuantity / ThawedQuantity – GAP-COL-1) – hao hụt rã đông = (nhận − sau rã đông) ÷ nhận.</summary>
         public static async Task<List<ThawRow>> ThawRowsAsync(DatabaseContext db, DateTime from, DateTime to)
         {
             var rows = await (from l in db.MaterialIssueLine.AsNoTracking()
@@ -79,12 +79,12 @@ namespace AppDelicare.Services.Implement
                               join m in db.MaterialLot.AsNoTracking() on l.MaterialLotId equals m.Id into mj
                               from m in mj.DefaultIfEmpty()
                               where !l.IsDeleted && !i.IsDeleted && i.Status == MaterialIssueStatus.Issued && i.IssueDate >= @from && i.IssueDate < to
-                                    && l.Note != null && l.Note.Contains(KitchenReceiveTags.ThawedPrefix)
-                              select new { IssueId = i.Id, No = i.IssueNumber ?? i.IssueNo, i.IssueDate, l.IngredientId, SupplierId = m != null ? m.SupplierId : null, l.Note }).ToListAsync();
+                                    && l.ThawedQuantity != null
+                              select new { IssueId = i.Id, No = i.IssueNumber ?? i.IssueNo, i.IssueDate, l.IngredientId, SupplierId = m != null ? m.SupplierId : null, l.ReceivedQuantity, l.ThawedQuantity }).ToListAsync();
             var result = new List<ThawRow>();
             foreach (var r in rows)
             {
-                decimal? rec = KitchenReceiveTags.Received(r.Note), th = KitchenReceiveTags.Thawed(r.Note);
+                decimal? rec = r.ReceivedQuantity, th = r.ThawedQuantity;
                 if (rec is not > 0 || th == null) continue;
                 result.Add(new ThawRow(r.IssueId, r.No, r.IssueDate.Date, r.IngredientId, r.SupplierId, rec.Value, th.Value, (rec.Value - th.Value) / rec.Value * 100m));
             }

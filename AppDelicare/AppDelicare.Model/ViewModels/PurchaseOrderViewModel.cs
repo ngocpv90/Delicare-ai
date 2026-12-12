@@ -22,6 +22,9 @@ namespace AppDelicare.Model.ViewModels
 		/// <summary>SCB-3 (GAP-SCB-06): số đơn mua tuần + loại đơn (DAILY / WEEKLY / ADHOC).</summary>
 		public string? WeeklyOrderNo { get; set; }
 		public string? OrderKind { get; set; }
+		/// <summary>GAP-COL-1: đơn gốc mà đơn này bổ sung (PurchaseOrder.SupplementOfId) + số đơn gốc.</summary>
+		public Guid? SupplementOfId { get; set; }
+		public string? SupplementOfNumber { get; set; }
 		// T45R: cột bổ sung theo DDL 124 bảng (tools/AppDelicare.CodeGen --merge).
 		public DateTime? CreatedDate { get; set; }
 	}

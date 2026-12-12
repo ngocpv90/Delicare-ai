@@ -7,16 +7,16 @@ using AppDelicare.Model.Helper;
 namespace AppDelicare.Services.Implement
 {
     /// <summary>
-    /// PM-1 (D-180, anh chốt 2026-12-10) – quy ước phiếu mua trên bảng sẵn có (không thêm cột – D-180 k):
+    /// PM-1 (D-180, anh chốt 2026-12-10) – phiếu mua; GAP-COL-1 (anh duyệt 12/12/2026) chuyển các thẻ ghi chú sang cột thật:
     /// <list type="bullet">
-    /// <item><b>Phiếu mua</b> = <c>PurchaseRequest</c> có <see cref="Marker"/> đầu Note, số PM-YYMMDD-NNNN; mỗi dòng ghi NCC <c>[NCC:&lt;Id&gt;]</c> + đơn giá <c>[GIA:&lt;số&gt;]</c>
+    /// <item><b>Phiếu mua</b> = <c>PurchaseRequest.RequestKind = SLIP</c>, số PM-YYMMDD-NNNN; mỗi dòng có <c>SupplierId</c> + <c>UnitPrice</c>
     ///   (đơn giá bảng giá quy về đơn vị dòng lúc lập) → nhóm NCC × ngày giao (<c>RequiredDate</c> của dòng) tính lại được.</item>
-    /// <item><b>Dòng giảm</b> = số âm (không có CHECK trên PurchaseRequestLine.Quantity); mọi chỗ tính "đề nghị mở" chỉ cộng dòng &gt; 0.</item>
-    /// <item><b>Quyết định nhóm</b>: thẻ <see cref="ApprovedTag"/> / <see cref="RejectedTag"/> trên dòng; lý do từ chối ghi Note phiếu.</item>
-    /// <item><b>Yêu cầu mua</b> (D-180 i) = PurchaseRequest Nháp không có Marker; dòng đã đưa vào phiếu ghi <c>[LEN_PHIEU:PM-…]</c>.</item>
-    /// <item>Đơn mua đã gửi bị giảm theo phiếu → thẻ <see cref="DecreaseTag"/> trên Note đơn (tab Gửi NCC "Báo giảm"); ghi đã gửi gỡ thẻ.</item>
+    /// <item><b>Dòng giảm</b> = <c>LineKind = DECREASE</c>, <c>Quantity</c> luôn dương; API vẫn trả số âm cho dòng giảm (<see cref="Signed"/>).</item>
+    /// <item><b>Quyết định nhóm</b>: <c>DecisionStatus</c> / <c>DecidedBy</c> / <c>DecidedDate</c> trên dòng; lý do từ chối ghi Note phiếu.</item>
+    /// <item><b>Yêu cầu mua</b> (D-180 i) = PurchaseRequest Nháp <c>RequestKind = REQUEST</c>; dòng đã đưa vào phiếu có <c>SlipRequestId</c>.</item>
+    /// <item>Đơn mua đã gửi bị giảm theo phiếu → <c>PurchaseOrder.DecreasePending</c> (tab Gửi NCC "Báo giảm"); ghi đã gửi xóa cờ.</item>
     /// </list>
-    /// PROPOSED – BA/PO CONFIRM (GAP-PM-01: thẻ ghi chú thay cột NCC / đơn giá / quyết định trên dòng phiếu).
+    /// Các hằng thẻ dưới đây chỉ còn để đọc / làm sạch dữ liệu cũ (<see cref="Clean"/>); không ghi thẻ mới.
     /// </summary>
     public static partial class PurchaseSlipRules
     {
@@ -36,38 +36,31 @@ namespace AppDelicare.Services.Implement
         public const string Partial = "PARTIAL";
         public const string Rejected = "REJECTED";
 
-        [GeneratedRegex(@"\[NCC:([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})\]")]
-        private static partial Regex SupplierRx();
-
-        [GeneratedRegex(@"\[GIA:(-?[0-9]+(?:\.[0-9]+)?)\]")]
-        private static partial Regex PriceRx();
-
         [GeneratedRegex(@"[ \t]*\[(?:NCC:[0-9a-fA-F-]{36}|GIA:-?[0-9.]+|DUYET|TU_CHOI|PHIEU_MUA|BAO_GIAM|LEN_PHIEU:[^\]]*)\]")]
         private static partial Regex TagStripRx();
 
-        public static bool IsSlip(PurchaseRequest? pr) => pr?.Note?.StartsWith(Marker, StringComparison.Ordinal) == true;
+        /// <summary>GAP-COL-1: phiếu mua = <c>RequestKind = SLIP</c> (thay thẻ <see cref="Marker"/> đầu Note).</summary>
+        public static bool IsSlip(PurchaseRequest? pr) => pr?.RequestKind == PurchaseRequestKind.Slip;
 
-        public static bool IsSlipNote(string? note) => note?.StartsWith(Marker, StringComparison.Ordinal) == true;
+        public static Guid? SupplierOf(PurchaseRequestLine l) => l.SupplierId;
 
-        public static string LineNote(Guid supplierId, decimal unitPrice, string? text)
-            => $"[NCC:{supplierId}] [GIA:{Math.Round(unitPrice, 4).ToString("0.####", CultureInfo.InvariantCulture)}]" + (string.IsNullOrWhiteSpace(text) ? string.Empty : " " + text.Trim());
+        public static decimal? PriceOf(PurchaseRequestLine l) => l.UnitPrice;
 
-        public static Guid? SupplierOf(string? lineNote)
+        public static bool IsDecrease(PurchaseRequestLine l) => l.LineKind == PurchaseLineKind.Decrease;
+
+        /// <summary>Số lượng có dấu (dòng giảm âm) – để cộng tổng tiền / số đặt của phiếu.</summary>
+        public static decimal Signed(PurchaseRequestLine l) => IsDecrease(l) ? -l.Quantity : l.Quantity;
+
+        /// <summary>PENDING / APPROVED / REJECTED của một dòng phiếu (cột DecisionStatus).</summary>
+        public static string DecisionOf(PurchaseRequestLine l) => l.DecisionStatus ?? Pending;
+
+        /// <summary>Ghi quyết định lên dòng phiếu (người / giờ quyết định).</summary>
+        public static void Decide(PurchaseRequestLine l, string decision, Guid? by, DateTime at)
         {
-            var m = lineNote == null ? null : SupplierRx().Match(lineNote);
-            return m is { Success: true } ? Guid.Parse(m.Groups[1].Value) : null;
+            l.DecisionStatus = decision;
+            l.DecidedBy = by;
+            l.DecidedDate = at;
         }
-
-        public static decimal? PriceOf(string? lineNote)
-        {
-            var m = lineNote == null ? null : PriceRx().Match(lineNote);
-            return m is { Success: true } && decimal.TryParse(m.Groups[1].Value, NumberStyles.Number, CultureInfo.InvariantCulture, out var v) ? v : null;
-        }
-
-        /// <summary>PENDING / APPROVED / REJECTED của một dòng phiếu.</summary>
-        public static string DecisionOf(string? lineNote)
-            => lineNote?.Contains(RejectedTag, StringComparison.Ordinal) == true ? Rejected
-                : lineNote?.Contains(ApprovedTag, StringComparison.Ordinal) == true ? Approved : Pending;
 
         public static string WithTag(string? note, string tag)
             => string.IsNullOrWhiteSpace(note) ? tag : note.Contains(tag, StringComparison.Ordinal) ? note : $"{note.TrimEnd()} {tag}";
@@ -83,13 +76,6 @@ namespace AppDelicare.Services.Implement
             return s.Length == 0 ? null : s;
         }
 
-        [GeneratedRegex(@"\[LEN_PHIEU:([^\]]+)\]")]
-        private static partial Regex ConsumedRx();
-
-        /// <summary>Số phiếu mua (PM-…) đã nhận các dòng yêu cầu mua này (thẻ [LEN_PHIEU:PM-…]).</summary>
-        public static List<string> ConsumedSlipNumbers(IEnumerable<string?> lineNotes)
-            => [.. lineNotes.Where(n => n != null).SelectMany(n => ConsumedRx().Matches(n!).Select(m => m.Groups[1].Value.Trim())).Distinct()];
-
         public static string Key(Guid supplierId, DateTime day) => $"{supplierId:N}|{day:yyyy-MM-dd}";
 
         public static (Guid SupplierId, DateTime Day)? ParseKey(string? key)
@@ -103,13 +89,13 @@ namespace AppDelicare.Services.Implement
         public static DateTime DeadlineOf(DateTime day, TimeSpan cutoff) => day.Date.AddDays(-1) + cutoff;
 
         /// <summary>Trạng thái hiển thị của phiếu (PARTIAL là nhãn tính – cột Status giữ giá trị STATUS_CATALOG).</summary>
-        public static string StatusOf(string? prStatus, IEnumerable<string?> lineNotes)
+        public static string StatusOf(string? prStatus, IEnumerable<PurchaseRequestLine> lines)
         {
             if (prStatus == PurchaseRequestStatus.PendingApproval)
             {
                 return Pending;
             }
-            var ds = lineNotes.Select(DecisionOf).ToList();
+            var ds = lines.Select(DecisionOf).ToList();
             if (prStatus == PurchaseRequestStatus.Rejected || prStatus == PurchaseRequestStatus.Cancelled || (ds.Count > 0 && ds.All(d => d == Rejected)))
             {
                 return Rejected;
@@ -127,10 +113,11 @@ namespace AppDelicare.Services.Implement
         };
 
         /// <summary>Nguồn của yêu cầu mua (đề nghị Nháp) – đọc từ ghi chú sẵn có (D-180 i).</summary>
-        public static string SourceName(string? requestNote)
+        public static string SourceName(string? requestKind, string? requestNote)
         {
             string n = requestNote ?? string.Empty;
-            return n.StartsWith(PurchasePlan.PurchasePlanRules.Marker, StringComparison.Ordinal) ? "Kế hoạch mua"
+            return requestKind == PurchaseRequestKind.PlanAuto ? "Kế hoạch mua"
+                : requestKind == PurchaseRequestKind.Packaging ? "Bao bì thiếu"
                 : n.Contains("bao bì", StringComparison.OrdinalIgnoreCase) ? "Bao bì thiếu"
                 : n.Contains("thay thế", StringComparison.OrdinalIgnoreCase) ? "Thay thế nguyên liệu"
                 : n.Contains("tồn tối thiểu", StringComparison.OrdinalIgnoreCase) ? "Dưới tồn tối thiểu"

@@ -81,7 +81,7 @@ namespace AppDelicare.Tests.Purchasing
             Guid poOfA = pos.Single(p => p.SupplierId == a).Id;
             (await _factory.QueryAsync(db => db.PurchaseOrderLine.AsNoTracking().SingleAsync(l => l.PurchaseOrderId == poOfA))).Quantity.Should().Be(12, "giữ số Mua hàng nhập");
             var left = await _factory.QueryAsync(db => db.PurchaseRequestLine.AsNoTracking().Where(l => l.PurchaseRequestId == pr && !l.IsDeleted).ToListAsync());
-            left.Where(l => l.IngredientId != rice).Should().OnlyContain(l => l.Note!.Contains("[LEN_PHIEU:"), "dòng đã lên phiếu");
+            left.Where(l => l.IngredientId != rice).Should().OnlyContain(l => l.SlipRequestId != null, "dòng đã lên phiếu (cột SlipRequestId – GAP-COL-1)");
             (await _factory.QueryAsync(db => db.PurchaseRequest.AsNoTracking().SingleAsync(p => p.Id == pr))).Status.Should().Be("Draft", "còn dòng gạo chưa lên phiếu");
 
             var poA = pos.Single(p => p.SupplierId == a).Id;

@@ -132,13 +132,13 @@ namespace AppDelicare.Services.Implement
                         issued += q.Value;
                         Guid? lotId = l.MaterialLotId ?? l.LotId;
                         var lot = lotId != null ? lots.GetValueOrDefault(lotId.Value) : null;
-                        string? dev = LotScanTags.Deviation(l.Note);
+                        string? dev = LotScanTags.Deviation(l);
                         lotRows.Add(new BatchMaterialLotModel
                         {
                             MaterialLotId = lotId, LotNumber = lot?.LotNumber ?? lot?.LotNo, SupplierName = lot?.SupplierId != null ? suppliers.GetValueOrDefault(lot.SupplierId.Value) : null,
                             ReceivedDate = lot?.ReceivedDate, ExpiryDate = lot?.ExpiryDate, Quantity = ProductionRules.Round4(q.Value),
                             IssueId = issue.Id, IssueNumber = issue.IssueNumber ?? issue.IssueNo,
-                            Scan = dev != null ? "dev" : LotScanTags.IsConfirmed(l.Note) ? "ok" : "none", ScanReason = dev,
+                            Scan = dev != null ? "dev" : LotScanTags.IsConfirmed(l) ? "ok" : "none", ScanReason = dev,
                         });
                     }
                     else

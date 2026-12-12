@@ -28,3 +28,4 @@ DB/scripts/SCB1_requires_prep.sql                 # SCB-1.2 (D-161 a, GAP-SCB-02
 DB/scripts/SCB24_recipe_to_prepped.sql             # SCB-2.4 (D-161 b): chuyển dòng công thức (chưa Obsolete) trỏ mã thô cần sơ chế sang mã sơ chế đã có + ảnh chụp công thức khóa – không đổi định lượng; tạo thêm mã sơ chế thì chạy lại tay
 DB/scripts/DBX1_crm_forecast_off.sql             # DBX-1.2 (D-175 a): bỏ màn Độ chính xác dự báo – thu quyền #/crm-forecast mọi nhóm (về 0, không xóa dòng) + tắt mục menu
 DB/scripts/PM1_purchase_menu_off.sql              # PM-1 (D-180 d, f, h): thu quyền + tắt menu Kế hoạch mua / Đề nghị mua / 4 mục duyệt mua cũ; Đơn mua chỉ tra cứu (bỏ Thêm / Sửa / Xóa / Nhập)
+DB/scripts/GAPCOL1_strip_note_tags.sql          # GAP-COL-1.2 (D-182 q): gỡ thẻ máy cũ khỏi Ghi chú khi cột thật (migration 20261212_01) đã có giá trị – giữ thẻ nguồn phụ [PR:] + [DN_BB:]; chạy lại 0

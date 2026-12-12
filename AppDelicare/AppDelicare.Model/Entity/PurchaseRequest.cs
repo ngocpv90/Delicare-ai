@@ -22,5 +22,12 @@ namespace AppDelicare.Model.Entity
         public string? RequestNumber { get; set; }
         public Guid? RequestedByEmployeeId { get; set; }
         public DateTime? RequiredDate { get; set; }
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. REQUEST (yêu cầu mua) / SLIP (phiếu mua) / PLAN_AUTO (kế hoạch mua tự động) / AUTO / PACKAGING (thiếu bao bì) – <see cref="AppDelicare.Model.Helper.PurchaseRequestKind"/>.</summary>
+        [Required]
+        [MaxLength(20)]
+        public string RequestKind { get; set; } = "REQUEST";
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Số đơn mua tuần DT-… của đề nghị kế hoạch mua đã chốt tuần (thay thẻ [ĐƠN TUẦN]).</summary>
+        [MaxLength(30)]
+        public string? WeeklyOrderNo { get; set; }
     }
 }

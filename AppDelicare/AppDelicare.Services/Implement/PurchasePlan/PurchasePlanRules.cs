@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using AppDelicare.Model.Entity;
+using AppDelicare.Model.Helper;
 
 namespace AppDelicare.Services.Implement.PurchasePlan
 {
@@ -9,13 +10,13 @@ namespace AppDelicare.Services.Implement.PurchasePlan
     /// </summary>
     public static partial class PurchasePlanRules
     {
-        /// <summary>Đầu ghi chú đề nghị do hệ thống lập (job / nút "Tính lại ngay" / "Đặt phần hôm nay").</summary>
+        /// <summary>Thẻ cũ đầu ghi chú đề nghị do hệ thống lập – GAP-COL-1: thay bằng <c>RequestKind = PLAN_AUTO</c>, chỉ còn để nhận dữ liệu cũ.</summary>
         public const string Marker = "[Kế hoạch mua tự động]";
 
         /// <summary>Ghi chú khi đề nghị / đơn mua đúng định mức được hệ thống tự duyệt.</summary>
         public const string AutoApprovedNote = "Hệ thống tự duyệt – đúng định mức";
 
-        public static bool IsSystem(PurchaseRequest? pr) => pr?.Note?.StartsWith(Marker, StringComparison.Ordinal) == true;
+        public static bool IsSystem(PurchaseRequest? pr) => pr?.RequestKind == PurchaseRequestKind.PlanAuto;
 
         public static bool IsAutoApproved(PurchaseRequest? pr) => IsSystem(pr) && pr!.Note!.Contains(AutoApprovedNote, StringComparison.Ordinal);
 
@@ -51,7 +52,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             BusinessRulesOptions rules, PurchasePlanOptions plan, DateTime today, Guid purchaseRequestId)
         {
             var pr = await db.PurchaseRequest.AsNoTracking().FirstOrDefaultAsync(p => p.Id == purchaseRequestId);
-            var lines = await db.PurchaseRequestLine.AsNoTracking().Where(l => l.PurchaseRequestId == purchaseRequestId && !l.IsDeleted && l.Quantity > 0).ToListAsync();
+            var lines = await db.PurchaseRequestLine.AsNoTracking().Where(l => l.PurchaseRequestId == purchaseRequestId && !l.IsDeleted && l.Quantity > 0 && l.LineKind != PurchaseLineKind.Decrease).ToListAsync();
             var picks = await SupplierPick.SuggestAsync(db, uom, rules, today,
                 lines.Select(l => new SupplierPick.Need(l.Id, l.IngredientId, l.Quantity, l.UnitId != Guid.Empty ? l.UnitId : l.UomId, (l.RequiredDate ?? pr?.RequiredDate ?? today).Date)).ToList(),
                 plan.SplitMaxCorrectionPct);

@@ -32,7 +32,7 @@ namespace AppDelicare.Services.Implement
         /// UI-6.50 (D-132): nhận gộp nhiều đơn mua của 1 NCC. Mỗi dòng gộp (nguyên liệu) chia số nhận về từng dòng đơn mua – <b>đơn cũ trước</b>, không vượt "còn phải nhận";
         /// phần dư dồn vào đơn mới nhất (kiểm "nhận vượt" như GoodsReceipt/Create). Mỗi đơn mua <b>một</b> phiếu nhập (luật Create giữ nguyên) trong <b>một giao dịch</b> – lỗi bất kỳ
         /// → không lập phiếu nào. Nhiệt độ dòng trống + hàng mát / đông → nhiệt độ thùng xe. Lô / hạn dùng chỉ nhận khi nguyên liệu quản lý lô / hạn (khác → lô nội bộ, hạn tự tính).
-        /// Số hóa đơn NCC → ghi chú "[HĐ NCC] số". Sau khi lưu: phiếu tự đạt → tự ghi sổ (UI-6.29); <c>Conclude</c> + quyền Duyệt Kiểm tra hàng nhập → kết luận ngay
+        /// Số hóa đơn NCC → cột GoodsReceipt.SupplierInvoiceNo (GAP-COL-1). Sau khi lưu: phiếu tự đạt → tự ghi sổ (UI-6.29); <c>Conclude</c> + quyền Duyệt Kiểm tra hàng nhập → kết luận ngay
         /// (Đạt một phần / Không đạt: số không đạt trừ vào <b>đơn mới nhất trước</b>); còn lại chờ QA.
         /// </summary>
         public async Task<IResult<ReceivingManyResultModel>> CreateMany(GoodsReceiptCreateManyRequest request)
@@ -175,7 +175,7 @@ namespace AppDelicare.Services.Implement
                             warnings.Add(string.Format(Msg.ExpiryAuto, name));
                         }
                     }
-                    string invoice = string.IsNullOrWhiteSpace(request.SupplierInvoiceNo) ? string.Empty : $"{ReceivingService.InvoiceTag} {request.SupplierInvoiceNo.Trim()}";
+                    string? invoice = string.IsNullOrWhiteSpace(request.SupplierInvoiceNo) ? null : request.SupplierInvoiceNo.Trim();
                     int poCount = perPo.Keys.Select(k => k.Po).Distinct().Count();
                     string merged = poCount > 1 ? "Nhận gộp " + poCount + " đơn: " + string.Join(", ", perPo.Keys.Select(k => k.Po).Distinct().OrderBy(k => orderIdx[k]).Select(k => pos[k].PurchaseOrderNumber ?? pos[k].PONo)) : string.Empty;
                     var requests = new List<(Guid PoId, GoodsReceiptCreateRequest Req, List<(Part Part, ReceivingLineInput Input)> Rows)>();
@@ -183,8 +183,8 @@ namespace AppDelicare.Services.Implement
                     {
                         var req = new GoodsReceiptCreateRequest
                         {
-                            PurchaseOrderId = key.Po, WarehouseId = key.Wh, ReceiptDate = receiptDate,
-                            Note = string.Join(" · ", new[] { invoice, merged, request.Note?.Trim() }.Where(x => !string.IsNullOrEmpty(x))),
+                            PurchaseOrderId = key.Po, WarehouseId = key.Wh, ReceiptDate = receiptDate, SupplierInvoiceNo = invoice,
+                            Note = string.Join(" · ", new[] { merged, request.Note?.Trim() }.Where(x => !string.IsNullOrEmpty(x))),
                             ListLine = [.. rows.Select(x =>
                             {
                                 var ing = ings.GetValueOrDefault(x.Input.IngredientId);
@@ -225,7 +225,7 @@ namespace AppDelicare.Services.Implement
                         receiptByPo.TryAdd(poId, id);
                     }
                     // SCB-1.3 (D-163 c #24): giao thiếu so với đơn đã đến hẹn → sự cố NCC "Giao thiếu" mỗi đơn (không trùng); CLOSE → đánh dấu đóng phần thiếu
-                    // vào PurchaseOrder.Note (không có cột đóng theo dòng) – PurchaseOrderService.RefreshReceiptStatusAsync đóng đơn khi các phiếu đã ghi sổ.
+                    // vào cột PurchaseOrder.ShortClosed (GAP-COL-1; không có cột đóng theo dòng) – PurchaseOrderService.RefreshReceiptStatusAsync đóng đơn khi các phiếu đã ghi sổ.
                     bool close = string.Equals(request.ShortDecision?.Trim(), ShortClose, StringComparison.OrdinalIgnoreCase);
                     foreach (var g in shortParts.GroupBy(x => x.Part.PoId).OrderBy(g => orderIdx[g.Key]))
                     {
@@ -244,10 +244,7 @@ namespace AppDelicare.Services.Implement
                         if (close)
                         {
                             var tracked = await db.PurchaseOrder.FirstAsync(p => p.Id == po.Id);
-                            if (tracked.Note?.Contains(ReceivingCode.ShortCloseMarker) != true)
-                            {
-                                tracked.Note = string.IsNullOrWhiteSpace(tracked.Note) ? ReceivingCode.ShortCloseMarker : tracked.Note + " " + ReceivingCode.ShortCloseMarker;
-                            }
+                            tracked.ShortClosed = true;
                         }
                     }
                     await _unitOfWork.SupplierIssueRepository.CommitAsync(ConstantHelper.TypeSave.Update);
@@ -302,7 +299,7 @@ namespace AppDelicare.Services.Implement
                 var db = _unitOfWork.DbContext;
                 var receiptIds = created.Select(c => c.ReceiptId).ToList();
                 var heldLines = await db.GoodsReceiptLine.AsNoTracking().Where(l => receiptIds.Contains(l.GoodsReceiptId) && !l.IsDeleted && heldIngs.Contains(l.IngredientId)).Select(l => l.Id).ToListAsync();
-                PrepHoldLog.Add(db, heldLines, _currentActor.Actor?.UserId, _clock.Now);
+                await PrepHoldLog.AddAsync(db, heldLines, _currentActor.Actor?.UserId, _clock.Now);
                 await db.SaveChangesAsync();
             }
             foreach (var (id, allAuto, parts) in created)

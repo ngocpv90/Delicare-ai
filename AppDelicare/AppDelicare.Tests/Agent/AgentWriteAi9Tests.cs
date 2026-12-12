@@ -127,11 +127,11 @@ namespace AppDelicare.Tests.Agent
             var ok = await DecideAsync(f, RequestIdOf(r), InMemoryApiFactory.UserId);
             ok.ResponseCode.Should().Be(200, ok.ResponseMessage);
             var slip = await f.QueryAsync(db => db.PurchaseRequest.SingleAsync());
-            slip.Note.Should().StartWith("[PHIEU_MUA]");
+            slip.RequestKind.Should().Be("SLIP");
             slip.Status.Should().Be("PendingApproval");
             var line = await f.QueryAsync(db => db.PurchaseRequestLine.SingleAsync(l => l.PurchaseRequestId == slip.Id));
             (line.Quantity, line.RequiredDate).Should().Be((200m, new DateTime(2026, 12, 12)));
-            line.Note.Should().Contain("[GIA:120000]", "giá Bảng giá NCC, bỏ qua don_gia agent gửi");
+            line.UnitPrice.Should().Be(120000m, "giá Bảng giá NCC, bỏ qua don_gia agent gửi");
             (await f.QueryAsync(db => db.PurchaseOrder.Where(p => p.PurchaseRequestId == slip.Id).Select(p => p.Status).SingleAsync())).Should().Be("Draft");
             using (var scope = f.Services.CreateScope())
             {

@@ -385,7 +385,7 @@ namespace AppDelicare.Services.Implement
             {
                 var pr = _unitOfWork.PurchaseRequestRepository.GetSingle(x => x.Id == request.Id && !x.IsDeleted);
                 bool hasLine = pr != null && await _unitOfWork.DbContext.PurchaseRequestLine.AsNoTracking()
-                    .AnyAsync(l => l.PurchaseRequestId == pr.Id && !l.IsDeleted && l.Quantity > 0);
+                    .AnyAsync(l => l.PurchaseRequestId == pr.Id && !l.IsDeleted && l.Quantity > 0 && l.LineKind != PurchaseLineKind.Decrease);
                 // PM-1 (D-180 i): đề nghị Nháp = yêu cầu mua chờ Mua hàng đưa vào phiếu mua (màn Mua hàng) – không gửi duyệt riêng nữa.
                 string? error = pr == null ? ConstantHelper.Message.RecordNotFoundMessage
                     : pr.Status == PurchaseRequestStatus.Draft ? ConstantHelper.Message.PurchaseRequestUseSlip
@@ -535,7 +535,7 @@ namespace AppDelicare.Services.Implement
                 }
                 var coveredIngredients = links.Select(x => x.IngredientId).Distinct().ToList();
                 List<PurchaseRequestLine> lines = pr == null ? [] : await db.PurchaseRequestLine.AsNoTracking()
-                    .Where(l => l.PurchaseRequestId == pr.Id && !l.IsDeleted && l.Quantity > 0 && !coveredIngredients.Contains(l.IngredientId)).OrderBy(l => l.CreatedDate).ToListAsync();
+                    .Where(l => l.PurchaseRequestId == pr.Id && !l.IsDeleted && l.Quantity > 0 && l.LineKind != PurchaseLineKind.Decrease && !coveredIngredients.Contains(l.IngredientId)).OrderBy(l => l.CreatedDate).ToListAsync();
                 string? error = pr == null ? ConstantHelper.Message.RecordNotFoundMessage
                     : pr.Status != PurchaseRequestStatus.Approved
                         ? InvalidStatus(pr, "lập PO từ đề nghị mua", PurchaseRequestStatus.Approved)
@@ -655,7 +655,7 @@ namespace AppDelicare.Services.Implement
                     }, newLines, date);
                     var po = merge.Po;
                     // SCB-3.2 (D-161 f): đề nghị của đơn tuần → WEEKLY; PO mới của tuần đã chốt → đơn phát sinh (ADHOC) + lý do.
-                    await PurchasePlan.WeeklyPurchaseRules.ApplyAsync(db, _rules, po, pr.Note, merge.Created);
+                    await PurchasePlan.WeeklyPurchaseRules.ApplyAsync(db, _rules, po, pr.WeeklyOrderNo, merge.Created);
                     result.ListWarning.AddRange(merge.ListWarning);
                     decimal total = po.TotalAmount ?? 0m;
                     // BIZ-2.2 (D-77 – B3, C2): PO lập đúng đề nghị (NCC gợi ý = NCC ưu tiên / bảng giá hiệu lực, giá bảng giá, số = đề nghị quy đổi, không cảnh báo đơn vị)
@@ -676,6 +676,7 @@ namespace AppDelicare.Services.Implement
                         else if (requestOk)
                         {
                             po.Status = PurchaseOrderStatus.Approved;
+                            po.AutoApproved = true;
                             po.Note = PurchasingRules.AppendNote(po.Note, string.Format(ConstantHelper.Message.PurchaseOrderAutoApprovedFromRequest, prNumber,
                                 PurchasingRules.Money(total), PurchasingRules.Money(_rules.PurchaseOrderDirectorApprovalAmount)));
                         }

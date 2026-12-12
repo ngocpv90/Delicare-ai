@@ -54,6 +54,28 @@ namespace AppDelicare.Tests.Purchasing
             => _factory.QueryAsync(db => db.PurchaseOrderLine.AsNoTracking().Where(l => l.PurchaseOrderId == po && !l.IsDeleted).ToListAsync());
 
         [Fact]
+        public async Task Gapcol1_slip_and_po_write_columns_not_note_tags()
+        {
+            // GAP-COL-1 (D-182 q): NCC / đơn giá / quyết định / loại dòng / loại đề nghị / nguồn dòng PO là cột thật – không ghi thẻ vào ghi chú.
+            using var c = _factory.CreateAuthorizedClient();
+            var s = await SeedAsync("PM9");
+            DateTime day = Today.AddDays(2);
+            var slip = await SlipAsync(c, s, day, (s.Meat, 10m));
+            var pr = await _factory.QueryAsync(db => db.PurchaseRequest.AsNoTracking().SingleAsync(p => p.Id == slip));
+            pr.RequestKind.Should().Be("SLIP");
+            pr.Note.Should().NotContain("[PHIEU_MUA]");
+            var line = await _factory.QueryAsync(db => db.PurchaseRequestLine.AsNoTracking().SingleAsync(l => l.PurchaseRequestId == slip));
+            (line.SupplierId, line.UnitPrice, line.DecisionStatus, line.LineKind, line.Quantity).Should().Be((s.Supplier, 100_000m, "APPROVED", "INCREASE", 10m));
+            line.DecidedDate.Should().NotBeNull();
+            (line.Note ?? string.Empty).Should().NotContainAny("[NCC:", "[GIA:", "[DUYET]", "[TU_CHOI]");
+            var po = (await PosAsync(s.Supplier)).Single();
+            po.Note.Should().NotContainAny("[BO_SUNG:", "[BAO_GIAM]", "[TU_DUYET]");
+            var poLine = (await LinesAsync(po.Id)).Single();
+            poLine.PurchaseRequestId.Should().Be(slip);
+            (poLine.Note ?? string.Empty).Should().NotContain("[PR:");
+        }
+
+        [Fact]
         public async Task Three_slips_same_supplier_same_day_make_one_po_with_traced_lines()
         {
             using var c = _factory.CreateAuthorizedClient();
@@ -72,8 +94,8 @@ namespace AppDelicare.Tests.Purchasing
             lines.Should().HaveCount(2, "1 đơn giữ 1 dòng / nguyên liệu (phiếu nhập đếm theo nguyên liệu)");
             var meat = lines.Single(l => l.IngredientId == s.Meat);
             meat.Quantity.Should().Be(15m);
-            PurchaseOrderMerge.Sources(meat.Note).Should().BeEquivalentTo([pr1, pr2]);
-            PurchaseOrderMerge.Sources(lines.Single(l => l.IngredientId == s.Veg).Note).Should().BeEquivalentTo([pr2, pr3]);
+            PurchaseOrderMerge.SourcesOf(meat, null).Should().BeEquivalentTo([pr1, pr2]);
+            PurchaseOrderMerge.SourcesOf(lines.Single(l => l.IngredientId == s.Veg), null).Should().BeEquivalentTo([pr2, pr3]);
 
             // Chi tiết: đủ 3 phiếu nguồn, ghi chú dòng không lộ thẻ; chi tiết phiếu 3 thấy đơn gộp.
             var detail = Ov((await c.GetResultAsync($"/api/PurchaseOrder/GetOverview?id={po.Id}")).Ok());
@@ -111,7 +133,8 @@ namespace AppDelicare.Tests.Purchasing
             var pos = await PosAsync(s.Supplier);
             pos.Should().HaveCount(2);
             var sup = pos.Single(p => p.Id != first.Id);
-            PurchaseOrderMerge.SupplementOf(sup.Note).Should().Be(first.PurchaseOrderNumber);
+            sup.SupplementOfId.Should().Be(first.Id, "GAP-COL-1: đơn gốc ở cột SupplementOfId");
+            sup.Note.Should().NotContain("[BO_SUNG:");
             sup.TotalAmount.Should().Be(300_000m);
             (await LinesAsync(first.Id)).Single().Quantity.Should().Be(10m, "đơn đã gửi không bị sửa");
             var detail = Ov((await c.GetResultAsync($"/api/PurchaseOrder/GetOverview?id={sup.Id}")).Ok());
@@ -145,8 +168,15 @@ namespace AppDelicare.Tests.Purchasing
             PurchaseOrderMerge.WithSource(n, a).Should().Be(n, "không ghi trùng thẻ");
             PurchaseOrderMerge.Clean(n).Should().Be("Chia NCC 60%");
             PurchaseOrderMerge.KeepSources(n, "ghi chú mới").Should().Be($"ghi chú mới [PR:{a}] [PR:{b}]");
-            PurchaseOrderMerge.SourcesOf(null, a).Should().Equal(a);
-            PurchaseOrderMerge.SupplementOf("[BO_SUNG:PO-2703-001] Đơn bổ sung").Should().Be("PO-2703-001");
+            PurchaseOrderMerge.SourcesOf(null, null, a).Should().Equal(a);
+            // GAP-COL-1: nguồn chính ở cột, nguồn thứ 2 trở đi là thẻ phụ.
+            var line = new PurchaseOrderLine();
+            PurchaseOrderMerge.AddSource(line, a);
+            PurchaseOrderMerge.AddSource(line, a);
+            PurchaseOrderMerge.AddSource(line, b);
+            (line.PurchaseRequestId, line.Note).Should().Be((a, $"[PR:{b}]"));
+            PurchaseOrderMerge.SourcesOf(line, Guid.NewGuid()).Should().Equal(a, b);
+            PurchaseOrderMerge.IsSupplement(new PurchaseOrder { SupplementOfId = a }).Should().BeTrue();
             PurchaseOrderMerge.CleanHeaderNote("[BO_SUNG:PO-1] Đơn bổ sung cho PO-1").Should().Be("Đơn bổ sung cho PO-1");
         }
     }

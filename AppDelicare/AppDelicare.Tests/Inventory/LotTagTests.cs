@@ -46,7 +46,7 @@ namespace AppDelicare.Tests.Inventory
                     {
                         Id = ids[l.Name], IngredientId = ingredient, LotNumber = l.Name, LotNo = l.Name, ExpiryDate = Today.AddDays(l.ExpiryInDays),
                         ReceivedDate = Today.AddDays(-1), QcStatus = "DAT", QualityStatus = "DAT", Status = "Available", UnitCost = 1000,
-                        Note = l.Name.EndsWith("-UF") ? ReceivingCodeMarker : null,
+                        Note = l.Name.EndsWith("-UF") ? "Nhận có điều kiện" : null, UseFirst = l.Name.EndsWith("-UF"),
                     });
                     await ledger.PostAsync(new InventoryPostRequest
                     {
@@ -57,8 +57,6 @@ namespace AppDelicare.Tests.Inventory
             });
             return new Scenario(warehouse, ingredient, ids);
         }
-
-        private static string ReceivingCodeMarker => AppDelicare.Model.Helper.ReceivingCode.UseFirstMarker + " Nhận có điều kiện";
 
         private static async Task<LegacyResult> PostJson(HttpClient c, string url, object body) => await LegacyResult.ReadAsync(await c.PostAsJsonAsync(url, body));
 
@@ -79,8 +77,14 @@ namespace AppDelicare.Tests.Inventory
             LotCodeRules.Parse("   ").Should().BeNull();
             LotCodeRules.CleanBaseUrl("javascript:alert(1)").Should().BeNull();
             LotCodeRules.CleanBaseUrl("https://app.delicare.vn/?a=1").Should().Be("https://app.delicare.vn");
-            LotScanTags.Clean(LotScanTags.Mark("Ghi chú cũ", "BROKEN", "Bao rách")).Should().Be("Ghi chú cũ · Lệch FEFO: Bao rách");
-            LotScanTags.Deviation(LotScanTags.Mark(null, "NOT_FOUND", null)).Should().Be("Không tìm thấy lô gợi ý");
+            // GAP-COL-1: xác nhận lô / lệch FEFO ở cột, ghi chú chỉ còn chữ người dùng (thẻ cũ được gỡ).
+            var l1 = new MaterialIssueLine();
+            LotScanTags.Mark(l1, "[LO_OK] Ghi chú cũ", "broken", "Bao rách");
+            (l1.LotConfirmed, l1.FefoDeviationReason, l1.Note).Should().Be((true, "BROKEN", "Ghi chú cũ · Lệch FEFO: Bao rách"));
+            var l2 = new MaterialIssueLine();
+            LotScanTags.Mark(l2, null, "NOT_FOUND", null);
+            LotScanTags.Deviation(l2).Should().Be("Không tìm thấy lô gợi ý");
+            LotScanTags.IsConfirmed(new MaterialIssueLine { Note = "[LO_OK]" }).Should().BeFalse("chỉ đọc cột, không đọc thẻ");
         }
 
         [Fact]

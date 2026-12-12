@@ -472,6 +472,12 @@ namespace AppDelicare.Services.Implement
             {
                 return Result<string>.Fail(r.ResponseMessage ?? Msg.PrNothing);
             }
+            // GAP-COL-1: loại đề nghị ở cột RequestKind (thẻ [DN_BB:ngày|ca] chỉ còn là khóa chống lập trùng của ngày × ca – xem GAP-COL-1 còn lại).
+            if (await db.PurchaseRequest.FirstOrDefaultAsync(p => p.Id == r.Data.PurchaseRequest.Id) is { } created)
+            {
+                created.RequestKind = PurchaseRequestKind.Packaging;
+                await db.SaveChangesAsync(ConstantHelper.TypeSave.Update);
+            }
             string number = r.Data.PurchaseRequest.RequestNumber ?? r.Data.PurchaseRequest.RequestNo ?? string.Empty;
             return Result<string>.Success(number, string.Format(Msg.PrCreated, number, lines.Count));
         }

@@ -30,16 +30,16 @@ namespace AppDelicare.Services.Implement
 
         private sealed record SendPo(PurchaseOrder Po, string Kind, DateTime Day);
 
-        /// <summary>Đơn cần gửi NCC (ngày giao từ hôm nay): Đã duyệt chưa có phiếu nhập; đã gửi + thẻ Báo giảm chưa nhận. Dùng chung cho số trên tab.</summary>
+        /// <summary>Đơn cần gửi NCC (ngày giao từ hôm nay): Đã duyệt chưa có phiếu nhập; đã gửi + cờ Báo giảm (DecreasePending) chưa nhận. Dùng chung cho số trên tab.</summary>
         private static async Task<List<SendPo>> ToSendAsync(DatabaseContext db, DateTime today)
         {
             var pos = await db.PurchaseOrder.AsNoTracking().Where(o => !o.IsDeleted && (o.ExpectedDeliveryDate ?? o.ExpectedDate) >= today
-                && (o.Status == PurchaseOrderStatus.Approved || (o.Status == PurchaseOrderStatus.Sent && o.Note != null && o.Note.Contains(PurchaseSlipRules.DecreaseTag)))).ToListAsync();
+                && (o.Status == PurchaseOrderStatus.Approved || (o.Status == PurchaseOrderStatus.Sent && o.DecreasePending))).ToListAsync();
             var ids = pos.Select(o => o.Id).ToList();
             var received = (await db.GoodsReceipt.AsNoTracking().Where(g => g.PurchaseOrderId != null && ids.Contains(g.PurchaseOrderId.Value) && !g.IsDeleted && g.Status != GoodsReceiptStatus.Cancelled)
                 .Select(g => g.PurchaseOrderId!.Value).Distinct().ToListAsync()).ToHashSet();
             return [.. pos.Where(o => !received.Contains(o.Id)).Select(o => new SendPo(o,
-                o.Status == PurchaseOrderStatus.Sent ? KindDecrease : PurchaseOrderMerge.SupplementOf(o.Note) != null ? KindSupplement : KindNew, PurchaseOrderMerge.DeliveryDay(o)!.Value))];
+                o.Status == PurchaseOrderStatus.Sent ? KindDecrease : PurchaseOrderMerge.IsSupplement(o) ? KindSupplement : KindNew, PurchaseOrderMerge.DeliveryDay(o)!.Value))];
         }
 
         /// <summary>Số nhóm NCC × ngày × loại chờ gửi (số trên tab Gửi NCC).</summary>
@@ -55,12 +55,12 @@ namespace AppDelicare.Services.Implement
                 var plan = _serviceProvider.GetService<IOptions<PurchasePlanOptions>>()?.Value ?? new PurchasePlanOptions();
                 TimeSpan cutoff = PurchasePlan.PurchasePlanRules.ParseTime(plan.SupplierCutoffTime, new TimeSpan(20, 0, 0));
                 var board = new PurchaseSendBoardModel { Today = today, CutoffTime = plan.SupplierCutoffTime };
-                board.PendingSlipCount = await db.PurchaseRequest.AsNoTracking().CountAsync(p => !p.IsDeleted && p.Status == PurchaseRequestStatus.PendingApproval && p.Note != null && p.Note.StartsWith(PurchaseSlipRules.Marker));
+                board.PendingSlipCount = await db.PurchaseRequest.AsNoTracking().CountAsync(p => !p.IsDeleted && p.Status == PurchaseRequestStatus.PendingApproval && p.RequestKind == PurchaseRequestKind.Slip);
                 var toSend = await ToSendAsync(db, today);
                 var sentPos = await db.PurchaseOrder.AsNoTracking().Where(o => !o.IsDeleted && o.Status == PurchaseOrderStatus.Sent && (o.ExpectedDeliveryDate ?? o.ExpectedDate) >= today).ToListAsync();
                 var state = await PurchaseOrderSendLog.StateAsync(db, sentPos.Select(o => o.Id).ToList());
                 var waiting = sentPos.Where(o => !(state.TryGetValue(o.Id, out var s) && s.ConfirmedAt != null) && !toSend.Any(t => t.Po.Id == o.Id))
-                    .Select(o => new SendPo(o, PurchaseOrderMerge.SupplementOf(o.Note) != null ? KindSupplement : KindNew, PurchaseOrderMerge.DeliveryDay(o)!.Value)).ToList();
+                    .Select(o => new SendPo(o, PurchaseOrderMerge.IsSupplement(o) ? KindSupplement : KindNew, PurchaseOrderMerge.DeliveryDay(o)!.Value)).ToList();
                 var all = toSend.Concat(waiting).ToList();
                 var poIds = all.Select(x => x.Po.Id).ToList();
                 var lines = await db.PurchaseOrderLine.AsNoTracking().Where(l => poIds.Contains(l.PurchaseOrderId) && !l.IsDeleted).ToListAsync();
@@ -69,8 +69,8 @@ namespace AppDelicare.Services.Implement
                 var units = await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Symbol ?? u.Name ?? u.Code ?? string.Empty);
                 var supIds = all.Select(x => x.Po.SupplierId).Distinct().ToList();
                 var sups = await db.Supplier.AsNoTracking().Where(s => supIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id);
-                var prIds = lines.SelectMany(l => PurchaseOrderMerge.SourcesOf(l.Note, all.First(x => x.Po.Id == l.PurchaseOrderId).Po.PurchaseRequestId)).Distinct().ToList();
-                var slipNos = await db.PurchaseRequest.AsNoTracking().Where(p => prIds.Contains(p.Id) && p.Note != null && p.Note.StartsWith(PurchaseSlipRules.Marker))
+                var prIds = lines.SelectMany(l => PurchaseOrderMerge.SourcesOf(l, all.First(x => x.Po.Id == l.PurchaseOrderId).Po.PurchaseRequestId)).Distinct().ToList();
+                var slipNos = await db.PurchaseRequest.AsNoTracking().Where(p => prIds.Contains(p.Id) && p.RequestKind == PurchaseRequestKind.Slip)
                     .ToDictionaryAsync(p => p.Id, p => p.RequestNumber ?? p.RequestNo ?? string.Empty);
                 var users = await CommonAccess.UserNamesAsync(db, state.Values.Select(s => s.SentBy));
                 PurchaseSendGroupModel Build(IGrouping<(Guid Sup, DateTime Day, string Kind), SendPo> g)
@@ -84,7 +84,7 @@ namespace AppDelicare.Services.Implement
                         Key = $"{g.Key.Sup:N}|{g.Key.Day:yyyy-MM-dd}|{g.Key.Kind}", SupplierId = g.Key.Sup, SupplierName = sup?.Name ?? sup?.Code, SupplierPhone = sup?.Phone, SupplierEmail = sup?.Email,
                         Date = g.Key.Day, DeadlineAt = deadline, IsLate = deadline <= _clock.Now, Kind = g.Key.Kind, KindName = KindName(g.Key.Kind),
                         ListPurchaseOrderId = [.. g.Select(x => x.Po.Id)], ListPurchaseOrderNumber = [.. g.Select(x => Number(x.Po))],
-                        ListSlipNumber = [.. mine.SelectMany(l => PurchaseOrderMerge.SourcesOf(l.Note, g.First(x => x.Po.Id == l.PurchaseOrderId).Po.PurchaseRequestId))
+                        ListSlipNumber = [.. mine.SelectMany(l => PurchaseOrderMerge.SourcesOf(l, g.First(x => x.Po.Id == l.PurchaseOrderId).Po.PurchaseRequestId))
                             .Where(slipNos.ContainsKey).Select(id => slipNos[id]).Distinct().Order()],
                         TotalAmount = Math.Round(mine.Sum(l => l.LineAmount), 0),
                         SentAt = st.SentAt, SentChannelName = st.Channel != null ? PurchaseOrderSendLog.Channels.GetValueOrDefault(st.Channel, st.Channel) : null,
@@ -139,8 +139,8 @@ namespace AppDelicare.Services.Implement
                 var first = details[0];
                 var po = first.PurchaseOrder;
                 DateTime? day = po.ExpectedDeliveryDate ?? po.ExpectedDate;
-                bool decrease = details.Any(d => d.PurchaseOrder.Status == PurchaseOrderStatus.Sent && d.PurchaseOrder.Note?.Contains(PurchaseSlipRules.DecreaseTag) == true);
-                bool supplement = details.Any(d => PurchaseOrderMerge.SupplementOf(d.PurchaseOrder.Note) != null);
+                bool decrease = details.Any(d => d.PurchaseOrder.Status == PurchaseOrderStatus.Sent && d.PurchaseOrder.DecreasePending);
+                bool supplement = details.Any(d => PurchaseOrderMerge.IsSupplement(d.PurchaseOrder));
                 var sb = new StringBuilder();
                 sb.Append("Kính gửi ").Append(first.SupplierName ?? "Quý nhà cung cấp").AppendLine(",");
                 sb.Append("DELI-CARE ").Append(decrease ? "BÁO GIẢM đơn" : supplement ? "đặt BỔ SUNG theo đơn" : "đặt hàng theo đơn").Append(' ').Append(string.Join(", ", details.Select(d => Number(d.PurchaseOrder))));
@@ -233,9 +233,9 @@ namespace AppDelicare.Services.Implement
                 supplier ??= r.Data?.SupplierName;
                 var db = _unitOfWork.DbContext;
                 var po = await db.PurchaseOrder.FirstOrDefaultAsync(o => o.Id == id);
-                if (po?.Note?.Contains(PurchaseSlipRules.DecreaseTag) == true)
+                if (po?.DecreasePending == true)
                 {
-                    po.Note = po.Note.Replace(" " + PurchaseSlipRules.DecreaseTag, string.Empty).Replace(PurchaseSlipRules.DecreaseTag, string.Empty);
+                    po.DecreasePending = false;
                     po.Note = PurchasingRules.AppendNote(po.Note, $"Đã báo NCC phần giảm ({_clock.Now:HH:mm dd/MM})");
                     await db.SaveChangesAsync(ConstantHelper.TypeSave.Update);
                 }

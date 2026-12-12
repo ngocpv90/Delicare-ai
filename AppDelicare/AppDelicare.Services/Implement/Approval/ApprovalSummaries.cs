@@ -237,11 +237,11 @@ namespace AppDelicare.Services.Implement.Approval
         {
             var db = ctx.Db;
             var lines = await db.PurchaseRequestLine.AsNoTracking().Where(l => l.PurchaseRequestId == pr.Id && !l.IsDeleted).ToListAsync();
-            var supIds = lines.Select(l => PurchaseSlipRules.SupplierOf(l.Note)).Where(x => x != null).Select(x => x!.Value).Distinct().ToList();
+            var supIds = lines.Select(l => PurchaseSlipRules.SupplierOf(l)).Where(x => x != null).Select(x => x!.Value).Distinct().ToList();
             var sups = await db.Supplier.AsNoTracking().Where(x => supIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name ?? x.Code ?? string.Empty);
-            var groups = lines.GroupBy(l => (Sup: PurchaseSlipRules.SupplierOf(l.Note) ?? Guid.Empty, Day: (l.RequiredDate ?? pr.RequiredDate ?? pr.RequestDate).Date))
-                .Select(g => (g.Key.Sup, g.Key.Day, Lines: g.ToList(), Decision: PurchaseSlipRules.DecisionOf(g.First().Note),
-                    Amount: g.Sum(l => l.Quantity * (PurchaseSlipRules.PriceOf(l.Note) ?? 0m))))
+            var groups = lines.GroupBy(l => (Sup: PurchaseSlipRules.SupplierOf(l) ?? Guid.Empty, Day: (l.RequiredDate ?? pr.RequiredDate ?? pr.RequestDate).Date))
+                .Select(g => (g.Key.Sup, g.Key.Day, Lines: g.ToList(), Decision: PurchaseSlipRules.DecisionOf(g.First()),
+                    Amount: g.Sum(l => PurchaseSlipRules.Signed(l) * (PurchaseSlipRules.PriceOf(l) ?? 0m))))
                 .OrderBy(g => g.Day).ThenBy(g => sups.GetValueOrDefault(g.Sup)).ToList();
             var pending = groups.Where(g => g.Decision == PurchaseSlipRules.Pending).ToList();
             string no = pr.RequestNumber ?? pr.RequestNo ?? string.Empty;
@@ -257,7 +257,7 @@ namespace AppDelicare.Services.Implement.Approval
             var rows = new List<ApprovalLineModel>();
             foreach (var g in pending)
             {
-                bool decrease = g.Lines.Any(l => l.Quantity < 0);
+                bool decrease = g.Lines.Any(PurchaseSlipRules.IsDecrease);
                 if (decrease)
                 {
                     Flag(s, $"{sups.GetValueOrDefault(g.Sup)} giao {Day(g.Day)}: có dòng giảm số đã đặt");

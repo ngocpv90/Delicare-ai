@@ -28,7 +28,7 @@ namespace AppDelicare.Services.Implement
             var db = _unitOfWork.DbContext;
             var rows = await (from l in db.PurchaseRequestLine.AsNoTracking()
                               join p in db.PurchaseRequest.AsNoTracking() on l.PurchaseRequestId equals p.Id
-                              where !l.IsDeleted && !p.IsDeleted && l.Quantity > 0 && p.Status == PurchaseRequestStatus.Approved
+                              where !l.IsDeleted && !p.IsDeleted && l.Quantity > 0 && l.LineKind != PurchaseLineKind.Decrease && p.Status == PurchaseRequestStatus.Approved
                                     && (fromDay == null || (l.RequiredDate ?? p.RequiredDate) >= fromDay) && (toDay == null || (l.RequiredDate ?? p.RequiredDate) <= toDay)
                               select new { l, p }).ToListAsync();
             var prIds = rows.Select(r => r.p.Id).Distinct().ToList();
@@ -150,7 +150,7 @@ namespace AppDelicare.Services.Implement
                         }, newLines, _clock.Today);
                         var po = merge.Po;
                         // SCB-3.2 (D-161 f): PO mới của tuần đã chốt đơn tuần → đơn phát sinh (ADHOC) + lý do.
-                        await PurchasePlan.WeeklyPurchaseRules.ApplyAsync(db, _rules, po, first.Pr.Note, merge.Created);
+                        await PurchasePlan.WeeklyPurchaseRules.ApplyAsync(db, _rules, po, first.Pr.WeeklyOrderNo, merge.Created);
                         decimal total = po.TotalAmount ?? 0m;
                         result.ListWarning.AddRange(merge.ListWarning);
                         bool autoOk = _rules.PurchaseOrderAutoApproveFromApprovedRequest && allPreferred && priced && total > 0 && total < _rules.PurchaseOrderDirectorApprovalAmount;

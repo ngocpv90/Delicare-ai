@@ -50,8 +50,12 @@ namespace AppDelicare.Services.Implement
         [
             // ORD-OPT-1 (D-74): số lựa chọn của thực đơn trên dòng đơn – không phải mã định danh.
             (typeof(OrderLine), "MenuOptionNo"),
-            // SCB-4.1 (D-161 j): khâu của chuẩn hao hụt PREP / DELIVERY – mã loại.
+            // SCB-4.1 (D-161 j): khâu của chuẩn hao hụt PREP / DELIVERY / THAW – mã loại.
             (typeof(WasteStandard), "StageCode"),
+            // GAP-COL-1: số hóa đơn / phiếu giao của NCC sao chép vào phiếu nhập – tham chiếu ngoài, không phải mã định danh.
+            (typeof(GoodsReceipt), "SupplierInvoiceNo"),
+            // GAP-COL-1: số đơn tuần DT-… (G1 cấp cho PurchaseOrder.WeeklyOrderNo) sao chép lên đề nghị kế hoạch mua lúc chốt tuần – tham chiếu.
+            (typeof(PurchaseRequest), "WeeklyOrderNo"),
             // Mã loại / trạng thái / tiền tệ / đơn vị.
             (typeof(ApprovalItem), "ActionCode"), (typeof(KpiMetricDefinition), "AggregationCode"), (typeof(ApprovalStep), "ApproverRoleCode"),
             (typeof(FoodSafetyChecklist), "AreaCode"), (typeof(CustomerComplaint), "CategoryCode"), (typeof(PackagingLedger), "ConditionCode"),
