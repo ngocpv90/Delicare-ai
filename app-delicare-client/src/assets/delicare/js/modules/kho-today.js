@@ -79,7 +79,8 @@
   st.sel = st.sel || new Set();
   const today = () => U.day(Store.ctx.date || new Date());
   const q3 = v => (v == null ? '–' : U.num(v, 2));
-  const stageTag = r => UI.tag(r.stageName || r.stage || '', STAGE_TONE[r.stage] || '');
+  // KHO-5.3 (D-188 e): hàng đã nhận còn chờ QA kết luận → nhãn "Chờ QA" (QA kết luận ở Phê duyệt), không phải "Chờ nhập kho".
+  const stageTag = r => (r.qcPending && r.stage !== 'POSTED' ? UI.tag('Chờ QA', 'blue') : UI.tag(r.stageName || r.stage || '', STAGE_TONE[r.stage] || ''));
   const tem = r => (!r.labelLotId ? '<span class="muted">–</span>' : r.labelPrinted ? UI.tag('Đã in', 'green') : UI.tag('Chưa in', 'orange'));
   const waste = r => (r.wastePercent == null ? '<span class="muted">–</span>'
     : `<b class="${r.needsCheck ? 'bad' : ''}">${U.num(r.wastePercent, 1)} %</b>${r.averageWastePercent != null ? `<div class="small muted">TB ${U.num(r.averageWastePercent, 1)} %</div>` : ''}`);
@@ -162,7 +163,7 @@
   const rowActs = (r, m) => {
     const b = [];
     if (r.stage === 'WAIT_GIVE' && m.canGive) b.push(`<button class="btn xs" data-ka="give" data-k="${esc(r.key)}">Giao sơ chế</button>`);
-    if (r.stage === 'WAIT_POST' && m.canPost) b.push(`<button class="btn xs primary" data-ka="post" data-k="${esc(r.key)}">${r.needsCheck ? 'Cân kiểm' : 'Nhập kho'}</button>`);
+    if (r.stage === 'WAIT_POST' && r.prepOrderId && m.canPost) b.push(`<button class="btn xs primary" data-ka="post" data-k="${esc(r.key)}">${r.needsCheck ? 'Cân kiểm' : 'Nhập kho'}</button>`);
     if (r.labelLotId && !r.labelPrinted && canPrint() && r.stage === 'POSTED') b.push(`<button class="btn xs" data-ka="label" data-k="${esc(r.key)}">In tem</button>`);
     return b.join('');
   };
@@ -203,7 +204,7 @@
   // KHO-5.3 (D-188 e, g): p.embed = 'rcv' | 'post' – vẽ trong tab Nhận hàng / Nhập kho của Việc kho hôm nay (không đầu trang, không dải tab riêng);
   // p.headEl = khung nút đầu trang của Việc kho hôm nay (nút "Nhận theo số đơn / hóa đơn…"). Nhận hàng = Chờ nhận + Đã nhận – còn việc (Chờ QA, Để lại chưa giao sơ chế);
   // Nhập kho = đã cân chờ nhập (chỉ sơ chế Đầy đủ). Đang sơ chế ở tab Sơ chế; đã nhập kho ở tab Đã xong.
-  const EMBED = { rcv: r => r.stage === 'WAIT_RECEIVE' || r.stage === 'WAIT_GIVE' || (r.qcPending && r.stage !== 'POSTED'), post: r => r.stage === 'WAIT_POST' };
+  const EMBED = { rcv: r => r.stage === 'WAIT_RECEIVE' || r.stage === 'WAIT_GIVE' || (r.qcPending && r.stage !== 'POSTED'), post: r => r.stage === 'WAIT_POST' && !!r.prepOrderId && !r.qcPending }; // WAIT_POST không phiếu sơ chế = hàng không sơ chế chờ QA (thuộc Nhận hàng)
   const intakeView = (el, f, p) => {
     f = f || FN[ID];
     const embed = p && !p.key && EMBED[p.embed] ? p.embed : null;
@@ -241,8 +242,11 @@
       const tbl = UI.table(body, {
         rows, navKey: ID,
         onRow: k => APP.go(ID + '?key=' + encodeURIComponent(k)),
-        group: { key: r => r.supplierId, order: r => (supOf(r.supplierId).earliestExpected || '9') + '|' + (r.supplierName || ''),
-          head: (r, g) => { const s = supOf(r.supplierId), wait = g.filter(x => x.stage === 'WAIT_RECEIVE').length;
+        // KHO-5.3 (D-188 e): tab Nhận hàng – NCC chờ nhận trước, cuối cùng nhóm "Đã nhận – còn việc" (Chờ QA · Để lại – chưa giao sơ chế).
+        group: { key: r => (embed === 'rcv' && r.stage !== 'WAIT_RECEIVE' ? '~left' : r.supplierId),
+          order: r => (embed === 'rcv' && r.stage !== 'WAIT_RECEIVE' ? '~' : (supOf(r.supplierId).earliestExpected || '9') + '|' + (r.supplierName || '')),
+          head: (r, g) => { if (embed === 'rcv' && r.stage !== 'WAIT_RECEIVE') return `<div class="kt-gh"><b>Đã nhận – còn việc</b><span class="small muted">${U.num(g.filter(x => x.qcPending).length)} chờ QA · ${U.num(g.filter(x => x.stage === 'WAIT_GIVE' && !x.qcPending).length)} để lại – chưa giao sơ chế</span></div>`;
+            const s = supOf(r.supplierId), wait = g.filter(x => x.stage === 'WAIT_RECEIVE').length;
             return `<div class="kt-gh"><b>${esc(r.supplierName || '')}</b><span class="small muted">${s.earliestExpected && hm(s.earliestExpected) !== '00:00' ? 'hẹn ' + hm(s.earliestExpected) + ' · ' : ''}${U.num(g.length)} mặt hàng</span>`
               + (s.overdueMinutes > 0 && wait ? UI.tag('Quá giờ hẹn', 'red') : wait ? `<span class="small">Còn ${U.num(wait)} mặt hàng chưa nhận</span>` : '')
               + `<span class="grow"></span>${wait && m.canReceive ? `<button class="btn xs primary" data-rcv="${esc(r.supplierId)}">Nhận hàng</button>` : ''}</div>`; } },
@@ -258,7 +262,7 @@
         ],
         actions: r => rowActs(r, m),
         select: { set: st.sel,
-          bar: ids => { const sel = rows.filter(r => ids.includes(r.key)), g = sel.filter(r => r.stage === 'WAIT_GIVE').length, po = sel.filter(r => r.stage === 'WAIT_POST').length, lb = sel.filter(r => r.labelLotId).length;
+          bar: ids => { const sel = rows.filter(r => ids.includes(r.key)), g = sel.filter(r => r.stage === 'WAIT_GIVE').length, po = sel.filter(r => r.stage === 'WAIT_POST' && r.prepOrderId).length, lb = sel.filter(r => r.labelLotId).length;
             return (g && m.canGive ? `<button class="btn sm" data-bk="give">Giao sơ chế ${U.num(g)}</button>` : '') + (po && m.canPost ? `<button class="btn sm primary" data-bk="post">Nhập kho ${U.num(po)}</button>` : '') + (lb && canPrint() ? `<button class="btn sm" data-bk="label">In tem ${U.num(lb)}</button>` : ''); },
           wire: (bar, ids, clear) => bar.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => { const sel = rows.filter(r => ids.includes(r.key)); clear(); if (b.dataset.bk === 'give') give(sel, m, rerender); else if (b.dataset.bk === 'post') postAll(sel, m, rerender); else printRows(sel, rerender); }) },
         list2: { item: 'mặt hàng', unit: 'mặt hàng', placeholder: 'Tìm mặt hàng, NCC, số đơn mua, số phiếu…', tabsEl: embed ? null : el.querySelector('[data-dltabs]'), pre,

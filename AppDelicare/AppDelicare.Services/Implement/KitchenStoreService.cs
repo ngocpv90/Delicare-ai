@@ -141,7 +141,7 @@ namespace AppDelicare.Services.Implement
                 int n = await BusinessNotifier.SafeEnqueueAsync(notifications, new NotificationRequest
                 {
                     Template = NotificationCatalog.ManualText, UserIds = users, BotCode = MessagingCode.BotVanHanh,
-                    Data = new { text = $"⏰ Quá hạn giữ ở {r.Wh}: {r.Ing} {Num(r.OnHandQuantity)} {r.Unit} – lô {r.Lot} (hạn {r.ExpiryDate:HH:mm dd/MM}). Không cấp cho mẻ – đề xuất hủy ở màn Kho bảo quản hôm nay." },
+                    Data = new { text = $"⏰ Quá hạn giữ ở {r.Wh}: {r.Ing} {Num(r.OnHandQuantity)} {r.Unit} – lô {r.Lot} (hạn {r.ExpiryDate:HH:mm dd/MM}). Không cấp cho mẻ – đề xuất hủy ở Việc kho hôm nay › Nhận dư & hạn giữ." },
                     IdempotencyKey = $"KSHOLD:{r.Id:N}", CorrelationId = $"kshold:{r.Id:N}",
                 });
                 if (n > 0) sent++;

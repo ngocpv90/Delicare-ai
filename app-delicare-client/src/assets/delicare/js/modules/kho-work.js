@@ -16,9 +16,11 @@
   const can = (s, a) => Store.perm(s)[a || 'access'] === true;
   const today = () => U.day(Store.ctx.date || new Date());
   const hm = v => (v ? new Date(v).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '');
-  const q3 = v => (v == null ? '–' : U.num(v, 3));
+  const q3 = v => (v == null ? '–' : U.num(v, 2)); // 2 chữ số thập phân như Kho hôm nay (3 chữ số dễ đọc nhầm kiểu Anh – D-163 g)
   const lead = () => can('scm-wh-status');
   const worker = () => lead() || can('scm-today', 'edit') || can('scm-issue', 'edit') || can('scm-kstore', 'edit');
+  // Nhân viên kho hàng hóa (Nhận hàng · Nhập kho · Kiểm nhanh): Sửa scm-today – quyền Xem scm-today được cộng cho mọi vai có tab (Seeds.Menu5 KhoWorkTabs) nên không dùng Xem.
+  const mainKho = () => lead() || can('scm-today', 'edit');
 
   if (!document.getElementById('kwStyle')) {
     const s = document.createElement('style'); s.id = 'kwStyle';
@@ -33,12 +35,12 @@
   // ---------------------------------------------------------------- tab theo quyền + cấu hình
   const TABS = [
     { k: 'all', label: 'Tất cả', who: 'Trưởng kho / COO xem tổng mỗi bước', show: () => lead() },
-    { k: 'rcv', label: 'Nhận hàng', who: 'Nhân viên kho', show: () => worker() && can('scm-today') },
+    { k: 'rcv', label: 'Nhận hàng', who: 'Nhân viên kho', show: () => mainKho() },
     { k: 'prep', label: 'Sơ chế', who: 'Tổ sơ chế cân sau sơ chế', show: s => can('scm-prep') && s.prepMode !== 'OFF' },
-    { k: 'post', label: 'Nhập kho', who: 'Nhân viên kho', show: s => worker() && can('scm-today') && s.prepMode === 'FULL' },
+    { k: 'post', label: 'Nhập kho', who: 'Nhân viên kho', show: s => mainKho() && s.prepMode === 'FULL' },
     { k: 'out', label: 'Xuất cho bếp', who: 'Kho bảo quản cấp trước · Nhân viên kho xuất phần thiếu', show: () => worker() && (can('scm-issue') || can('scm-kstore')) },
     { k: 'keep', label: 'Nhận dư & hạn giữ', who: 'Nhân viên kho bảo quản', show: s => worker() && can('scm-kstore') && s.hasKitchenStore },
-    { k: 'end', label: 'Cuối ngày', who: 'Kho kiểm nhanh · Kho bảo quản kiểm kê', show: s => worker() && (can('scm-today') || (can('scm-kstore') && s.hasKitchenStore)) },
+    { k: 'end', label: 'Cuối ngày', who: 'Kho kiểm nhanh · Kho bảo quản kiểm kê', show: s => worker() && (mainKho() || (can('scm-kstore') && s.hasKitchenStore)) },
     { k: 'other', label: 'Việc khác', who: 'Theo từng loại chứng từ', show: () => worker() && !!APP.khoOtherWork },
     { k: 'done', label: 'Đã xong', who: 'Việc đã làm trong ngày', show: () => true },
   ];
@@ -64,13 +66,15 @@
 
   // ---------------------------------------------------------------- đếm việc mỗi tab (song song, lỗi = bỏ qua)
   const safe = p => p.then(x => x, () => null);
+  // Results<T> (ListData) – Store.query trả danh sách ở list / listData (như MaterialIssue/GetShiftGroups ở kho-docs.js).
+  const listOf = x => (x && (x.list || x.listData || (Array.isArray(x.data) ? x.data : null))) || [];
   function loadCounts(s, list) {
     const has = k => list.some(t => t.k === k), day = st.day || today(), out = {};
     const jobs = [];
     if (has('rcv') || has('post')) jobs.push(safe(Store.query('WarehouseToday/GetIntake', { date: day })).then(x => {
       const rows = (x && x.ok && x.data && x.data.listRow) || [];
       out.rcv = rows.filter(r => r.stage === 'WAIT_RECEIVE' || r.stage === 'WAIT_GIVE' || (r.qcPending && r.stage !== 'POSTED')).length;
-      out.post = rows.filter(r => r.stage === 'WAIT_POST').length;
+      out.post = rows.filter(r => r.stage === 'WAIT_POST' && r.prepOrderId && !r.qcPending).length;
       out.overdue = rows.filter(r => r.stage !== 'POSTED' && (r.listAttention || []).some(a => /quá/i.test(a))).length;
     }));
     if (has('prep')) jobs.push(safe(Store.query('PrepOrder/GetBoard', { date: day })).then(x => {
@@ -85,12 +89,12 @@
       const ret = [].concat(...(m.listReturn || []).map(g => (g.listBatch || []).filter(b => !(b.done || g.done))));
       out.keep = ret.length + (m.listHolding || []).filter(h => h.holdState === 'OVERDUE' || h.holdState === 'SOON').length;
     }));
-    if (has('end') && can('scm-today')) jobs.push(safe(Store.query('WarehouseToday/GetToday', {})).then(x => {
+    if (has('end') && mainKho()) jobs.push(safe(Store.query('WarehouseToday/GetToday', {})).then(x => {
       const m = (x && x.ok && x.data) || {};
       out.end = m.quickCountStatus === 'Posted' || m.quickCountStatus === 'Approved' ? 0 : (m.listQuickCount || []).length ? 1 : 0;
     }));
     if (has('other')) jobs.push(APP.khoOtherWork(null, { all: true }).then(n => { out.other = n; }, () => null));
-    if (has('done')) jobs.push(safe(Store.query('WarehouseToday/GetDone', { date: day })).then(x => { out.done = ((x && x.ok && x.data) || []).length; }));
+    if (has('done')) jobs.push(safe(Store.query('WarehouseToday/GetDone', { date: day })).then(x => { out.done = listOf(x).length; }));
     if (lead()) jobs.push(safe(Store.query('WarehouseToday/GetStatus', {})).then(x => {
       out.weighing = ((x && x.ok && x.data && x.data.listWeighing) || []).filter(i => i.tone === 'danger');
     }));
@@ -259,7 +263,7 @@
   // ---------------------------------------------------------------- Cuối ngày
   function drawEnd(box) {
     box.innerHTML = '<div class="muted small">Đang tải…</div>';
-    const doKho = can('scm-today'), doKs = can('scm-kstore') && st.setup && st.setup.hasKitchenStore;
+    const doKho = mainKho(), doKs = can('scm-kstore') && st.setup && st.setup.hasKitchenStore;
     Promise.all([doKho ? safe(Store.query('WarehouseToday/GetToday', {})) : null, doKs ? safe(Store.query('KitchenStore/GetToday', {})) : null]).then(([a, b]) => {
       if (!box.isConnected) return;
       const re = () => drawEnd(box), parts = [];
@@ -302,7 +306,7 @@
     Store.query('WarehouseToday/GetDone', { date: day }).then(x => {
       if (!box.isConnected) return;
       if (!x.ok) { box.innerHTML = `<div class="muted">${esc(x.message || 'Không tải được việc đã xong')}</div>`; return; }
-      const rows = (x.data || []).map((r, i) => Object.assign({ Id: 'd' + i }, r)), re = () => drawDone(box), ksOn = st.setup && st.setup.hasKitchenStore;
+      const rows = listOf(x).map((r, i) => Object.assign({ Id: 'd' + i }, r)), re = () => drawDone(box), ksOn = st.setup && st.setup.hasKitchenStore;
       const pre = `<span class="row-flex" style="gap:4px"><button type="button" class="btn sm" data-kd="-1" aria-label="Ngày trước">‹</button><input type="date" class="input" id="kwDay" value="${day}" style="width:150px" aria-label="Ngày"><button type="button" class="btn sm" data-kd="1" aria-label="Ngày sau">›</button></span>`;
       UI.table(box, { rows, sort: 'at', dir: -1,
         cols: [{ k: 'at', label: 'Lúc', render: r => esc(hm(r.at)), sortv: r => r.at || '' },

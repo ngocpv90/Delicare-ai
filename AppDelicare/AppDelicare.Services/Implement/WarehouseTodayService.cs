@@ -155,7 +155,7 @@ namespace AppDelicare.Services.Implement
                     list.Add(new MyTaskModel
                     {
                         Source = MyTaskService.SourceWarehouse, SourceName = "Kho", Kind = "WH_PREP_UNSENT", Title = $"{unsent} mặt hàng nhận > {_rules.Prep.UnsentAlertHours:0.#} giờ chưa giao sơ chế",
-                        Description = "Giao sơ chế ở tab Chờ giao sơ chế – Kho hôm nay", Urgency = MyTaskUrgency.High, ObjectType = "PREP", ActionCode = "OPEN", ActionLabel = "Giao sơ chế",
+                        Description = "Giao sơ chế ở Việc kho hôm nay › Nhận hàng", Urgency = MyTaskUrgency.High, ObjectType = "PREP", ActionCode = "OPEN", ActionLabel = "Giao sơ chế",
                         Link = "#/scm-today?tab=rcv", CanAct = true,
                     });
                 }
@@ -401,7 +401,7 @@ namespace AppDelicare.Services.Implement
         /// <summary>KHO-2.3 (D-164 k): nhắc in loạt – không bắt in ngay sau nhận hàng / sơ chế.</summary>
         private static MyTaskModel? LabelTask(int pending, bool canPrint) => pending <= 0 || !canPrint ? null : new MyTaskModel
         {
-            Source = MyTaskService.SourceWarehouse, SourceName = "Kho", Kind = "WH_LABEL", Title = $"Còn {pending} lô chưa in tem", Description = "Kho hôm nay › lọc Tem: Chưa in tem › chọn → In tem",
+            Source = MyTaskService.SourceWarehouse, SourceName = "Kho", Kind = "WH_LABEL", Title = $"Còn {pending} lô chưa in tem", Description = "Việc kho hôm nay › Nhận hàng / Đã xong › lọc Tem: Chưa in tem › chọn → In tem",
             Urgency = MyTaskUrgency.Normal, ObjectType = "LABEL", ActionCode = "OPEN", ActionLabel = "In tem", Link = "#/scm-today?tab=rcv", CanAct = true,
         };
 

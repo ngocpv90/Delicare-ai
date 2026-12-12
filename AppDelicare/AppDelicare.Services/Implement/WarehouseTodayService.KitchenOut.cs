@@ -22,6 +22,9 @@ namespace AppDelicare.Services.Implement
     /// </summary>
     public partial class WarehouseTodayService
     {
+        /// <summary>Số trong tiêu đề việc "Đã xong" viết kiểu Việt (1,35).</summary>
+        private static readonly System.Globalization.CultureInfo ViNum = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+
         public async Task<IResult<WarehouseTodaySetupModel>> GetSetup()
         {
             try
@@ -243,11 +246,11 @@ namespace AppDelicare.Services.Implement
                 {
                     if (p.PostedAt is { } pa)
                     {
-                        Add(pa, "POST", $"Nhập kho {p.Name} {p.OutputQuantity:0.###} – {p.PrepOrderNumber}", p.WarehouseId, p.PostedBy, "#/scm-today?tab=post");
+                        Add(pa, "POST", string.Create(ViNum, $"Nhập kho {p.Name} {p.OutputQuantity:0.###} – {p.PrepOrderNumber}"), p.WarehouseId, p.PostedBy, "#/scm-today?tab=post");
                     }
                     else if (p.ModifiedDate is { } md)
                     {
-                        Add(md, "WEIGH", $"Cân sau {p.PrepOrderNumber} {p.Name} {p.OutputQuantity:0.###}{(p.WastePercent is { } wp ? $" (hao hụt {wp:0.#} %)" : string.Empty)}", p.WarehouseId, p.ModifiedBy, "#/scm-today?tab=prep");
+                        Add(md, "WEIGH", string.Create(ViNum, $"Cân sau {p.PrepOrderNumber} {p.Name} {p.OutputQuantity:0.###}{(p.WastePercent is { } wp ? string.Create(ViNum, $" (hao hụt {wp:0.#} %)") : string.Empty)}"), p.WarehouseId, p.ModifiedBy, "#/scm-today?tab=prep");
                     }
                 }
 

@@ -101,7 +101,7 @@ namespace AppDelicare.Messaging.Audiences.Internal.VanHanh
             {
                 m.Lines.Add($"⚖️ Cân thật (hệ thống chọn ngẫu nhiên): {string.Join(", ", spot)} – bot sẽ hỏi số cân thực tế.");
             }
-            m.Lines.Add("Nhận đủ: các dòng khác = số còn phải nhận (xác nhận theo đặt), kết quả Đạt; tự đạt nhập kho ngay, cần QA gửi QA. Lệch số / lô / không đạt → web Kho hôm nay › Nhận hàng.");
+            m.Lines.Add("Nhận đủ: các dòng khác = số còn phải nhận (xác nhận theo đặt), kết quả Đạt; tự đạt nhập kho ngay, cần QA gửi QA. Lệch số / lô / không đạt → web Việc kho hôm nay › Nhận hàng.");
             m.Buttons.Add(new NeutralButton("✓ Nhận đủ – Đạt tất cả", CallbackData.Build(Kind, "rca", key)));
             await ShowAsync(ctx, m, ct);
             return true;
