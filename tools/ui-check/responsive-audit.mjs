@@ -197,7 +197,7 @@ const CHECK = touch => `(()=>{
     const GUID = /\\b[0-9a-f]{8}(?:-[0-9a-f]{4}-|…|\\.\\.\\.)/i;
     const DOT = /\\b[A-Z][a-z]+(?:[A-Z][a-z0-9]*)*\\.[A-Z][A-Za-z]+\\b/;
     const ENW = /(?<![\\p{L}\\d_])(Low|Medium|High|Critical|Planned|Completed|InProgress|Open|Closed|Yield|Location Name|Actor|Payload|Seed|seed|MealType|VersionNo)(?![\\p{L}\\d_])/u;
-    const ENNUM = /(?<![\\d.,])\\d{1,3}(?:,\\d{3})+(?![\\d,])|(?<![\\d.,\\-\\p{L}])\\d+\\.\\d{1,2}(?![\\d.]|\\s\\p{Lu})/u; // bỏ số mục "1.2 Mua hàng", mã "APR-UI-2.0"
+    const ENNUM = /(?<![\\d.,])\\d{1,3}(?:,\\d{3})+(?![\\d,])|(?<![\\d.,\\-\\p{L}])\\d+\\.\\d{1,2}(?![\\d.]|\\s\\p{Lu}|(?:kg|g|ml|l|L|lít)(?![\\p{L}]))/u; // bỏ số mục "1.2 Mua hàng", mã "APR-UI-2.0", quy cách trong tên hàng "can 4.8L" (KHO-3.7)
     // KHO-2.0 (D-164 a): từ ngữ cũ của kho – "Quản lý Kho" / "Xuất kho" / "kho bảo quản" / "Nhân viên kho" / "Kho" (bỏ qua tên dữ liệu demo "[DEMO] …").
     const OLDW = /(?<![\\p{L}])(thủ kho|kho bếp|xuất kho sản xuất|kho thô|kho trung tâm|kho hàng)(?![\\p{L}])/iu;
     const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);

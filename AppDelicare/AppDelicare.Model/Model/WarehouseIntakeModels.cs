@@ -91,6 +91,11 @@ namespace AppDelicare.Model.Model
         /// <summary>4. Hao hụt sơ chế lệch TB + sự cố NCC trong 7 ngày.</summary>
         public List<WarehouseStatusItemModel> ListWaste { get; set; } = [];
         public int SupplierIssueCount7 { get; set; }
+        /// <summary>
+        /// 5. KHO-3.7 (D-186 d): cách ghi số cân 7 ngày theo người nhận (đọc nhật ký cách nhập) – % dòng cân "xác nhận theo đặt", chênh lệch TB của dòng Cân thật;
+        /// Tone danger = "nghi không cân" (dòng Cân thật hay lệch mà dòng xác nhận luôn khớp).
+        /// </summary>
+        public List<WarehouseStatusItemModel> ListWeighing { get; set; } = [];
     }
 
     public sealed class WarehouseStatusItemModel

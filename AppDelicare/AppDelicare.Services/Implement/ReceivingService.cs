@@ -27,7 +27,7 @@ namespace AppDelicare.Services.Implement
     /// UI-6.50 (D-132 – anh chốt 2026-11-26). Không bảng / cột mới. "Còn phải nhận" của dòng đơn mua = số đặt − đã nhận (phiếu đã ghi sổ: số đạt) − đang chờ (phiếu chưa ghi sổ:
     /// số nhận) – cùng cách tính với kiểm "nhận vượt" của GoodsReceipt/Create. Số hóa đơn NCC nằm trong ghi chú phiếu nhập dạng "[HĐ NCC] số".
     /// </summary>
-    public class ReceivingService(IUnitOfWork unitOfWork, IClock clock, IOptions<BusinessRulesOptions> rules) : IReceivingService
+    public class ReceivingService(IUnitOfWork unitOfWork, IClock clock, IOptions<BusinessRulesOptions> rules, Microsoft.Extensions.Configuration.IConfiguration? configuration = null) : IReceivingService
     {
         public const string InvoiceTag = "[HĐ NCC]";
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
@@ -206,6 +206,10 @@ namespace AppDelicare.Services.Implement
                 var poNo2 = pos.ToDictionary(p => p.Id, p => p.PurchaseOrderNumber ?? p.PONo);
                 var duePo = pos.Where(p => Expected(p) == null || Expected(p) < end).Select(p => p.Id).ToHashSet();
                 var whByStorage = await StorageWarehousesAsync(db, _rules);
+                // KHO-3.7 (D-186 a, c): loại dòng + dòng Cân thật (chọn phía máy chủ, CreateMany tính lại cùng kết quả).
+                var weighKeys = await ReceivingEntry.WeighKeysAsync(db, open.Select(l => (l.IngredientId, l.UnitId)), _rules.Receiving);
+                var spotKeys = await ReceivingEntry.PickOpenAsync(db, open, supplierId.Value, day, _rules.Receiving, ReceivingEntry.Key(configuration));
+                model.SpotCheckCount = _rules.Receiving.SpotCheckCount;
                 foreach (var g in open.GroupBy(l => (l.IngredientId, l.UnitId)))
                 {
                     var ing = ings.GetValueOrDefault(g.Key.IngredientId);
@@ -217,6 +221,7 @@ namespace AppDelicare.Services.Implement
                         LotControl = ing?.LotControl == true, ExpiryControl = ing?.ExpiryControl == true || ing?.IsExpiryManaged == true, QcRequired = ing?.QcRequired != false,
                         ShelfLifeDays = ing?.ShelfLifeDays, TempAcceptMax = rule?.AcceptMax, TempConditionalMax = rule?.ConditionalMax,
                         Ordered = g.Sum(l => l.Ordered), Remaining = g.Sum(l => l.Remaining), DueRemaining = g.Where(l => duePo.Contains(l.PurchaseOrderId)).Sum(l => l.Remaining),
+                        Weigh = weighKeys.Contains(ReceivingEntry.LineKey(g.Key.IngredientId, g.Key.UnitId)), SpotCheck = spotKeys.Contains(ReceivingEntry.LineKey(g.Key.IngredientId, g.Key.UnitId)),
                         DefaultWarehouseId = WarehouseFor(whByStorage, ing?.StorageType), RequiresPrep = _rules.Prep.Enabled && ing?.RequiresPrep == true && ing.ProcessState == "RAW" && (intakeIds == null || intakeIds.Contains(g.Key.IngredientId)),
                         ListPart = [.. g.OrderBy(l => order[l.PurchaseOrderId]).Select(l => new ReceivingPartModel
                         {
@@ -224,7 +229,8 @@ namespace AppDelicare.Services.Implement
                         })],
                     });
                 }
-                model.ListLine = [.. model.ListLine.OrderBy(l => l.IngredientName)];
+                // D-186 a: hàng cân trên, đóng gói dưới.
+                model.ListLine = [.. model.ListLine.OrderByDescending(l => l.Weigh).ThenBy(l => l.IngredientName)];
                 model.NeedsVehicleTemperature = model.ListLine.Any(l => l.TempAcceptMax != null);
                 return Result<ReceivingBundleModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
