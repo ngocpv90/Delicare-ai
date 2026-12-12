@@ -27,7 +27,10 @@
   const expOf = (v, expired) => { if (expired) return ['Quá hạn']; const h = hrs(v); if (h == null) return []; if (h < 0) return ['Quá hạn']; return h < 24 ? EXP.slice(1) : h < 48 ? EXP.slice(2) : h <= 168 ? EXP.slice(3) : []; };
   const expTag = (v, expired) => { const b = expOf(v, expired)[0]; return b ? ' ' + UI.tag(b, b === '≤ 7 ngày' ? 'gray' : b === '< 48 giờ' ? 'orange' : 'red') : ''; };
   const soon = (v, expired) => { const b = expOf(v, expired)[0]; return b === 'Quá hạn' || b === '< 24 giờ' || b === '< 48 giờ'; };
-  const kindTag = s => (s === 'PREPPED' ? ' ' + UI.tag('Sau sơ chế', 'green') : s === 'COOKED' ? ' ' + UI.tag('Đã nấu', 'orange') : '');
+  const kindTag = s => (s === 'PREPPED' ? ' ' + UI.tag('Đã sơ chế', 'green') : s === 'COOKED' ? ' ' + UI.tag('Đã nấu', 'orange') : '');
+  // KHO-5.4 (D-188 m): lọc Dạng hàng theo Ingredient.ProcessState (RAW / PREPPED / COOKED – máy chủ trả processState).
+  const PS = { RAW: 'Thô', PREPPED: 'Đã sơ chế', COOKED: 'Đã nấu (thành phẩm)' };
+  const psF = { k: 'ps', label: 'Dạng hàng', get: r => PS[r.processState || 'RAW'] || PS.RAW, order: Object.values(PS) };
   const LEVEL = { critical: ['Dưới tối thiểu', 'red'], reorder: ['Sắp chạm', 'orange'] };
   const ST = { low: 'Dưới tối thiểu', soon: 'Có lô quá / sắp hết hạn', block: 'Có hàng bị chặn', out: 'Hết hàng' };
 
@@ -115,7 +118,7 @@
       rows, navKey: ID,
       list2: { item: 'mặt hàng', unit: 'mặt hàng', placeholder: 'Tìm mặt hàng, mã…', searchText: r => [r.ingredientCode, r.categoryName].join(' '),
         filters: [{ k: 'kho', label: 'Kho', get: r => [whKind(r.warehouseType), r.warehouseName], order: ['Kho hàng hóa', 'Kho bảo quản'] },
-          { k: 'grp', label: 'Nhóm hàng', get: r => r.categoryName || null },
+          psF, { k: 'grp', label: 'Nhóm hàng', get: r => r.categoryName || null },
           { k: 'st', label: 'Tình trạng', order: Object.values(ST),
             get: r => [r.level === 'critical' ? ST.low : null, r.soonN ? ST.soon : null, r.blockedQuantity > 0 ? ST.block : null, r.usableQuantity <= 0 ? ST.out : null] }] },
       cols: [{ k: 'ingredientName', label: 'Mặt hàng', render: r => `<b>${esc(r.ingredientName || '')}</b>${kindTag(r.processState)}<div class="small muted">${esc([r.ingredientCode, r.categoryName].filter(Boolean).join(' · '))}</div>` },
@@ -176,7 +179,7 @@
       rows, sort: 'expiryDate', dir: 1,
       list2: { item: 'lô', unit: 'lô', placeholder: 'Tìm lô, mặt hàng, NCC…', searchText: r => [r.lotNumber, r.ingredientName, r.ingredientCode, r.supplierName].join(' '),
         filters: [{ k: 'kho', label: 'Kho', get: r => [whKind(r.warehouseType), r.warehouseName], order: ['Kho hàng hóa', 'Kho bảo quản'] },
-          { k: 'hsd', label: 'Hạn dùng', get: r => expOf(r.expiryDate, r.isExpired), order: EXP },
+          psF, { k: 'hsd', label: 'Hạn dùng', get: r => expOf(r.expiryDate, r.isExpired), order: EXP },
           { k: 'tem', label: 'Tem', get: r => (r.materialLotId ? (r.labelPending ? 'Chưa in' : 'Đã in') : null), order: ['Chưa in', 'Đã in'] }] },
       cols: lotCols(true),
       onRow: id => { const r = rows.find(z => String(z.Id) === String(id)); if (r && r.materialLotId) { D.rememberList(); APP.go('scm-lot-detail?id=' + r.materialLotId); } },
@@ -187,7 +190,7 @@
   }
   const lotCols = withItem => [
     { k: 'lotNumber', label: 'Lô', render: r => `<b>${esc(r.lotNumber || 'Không lô')}</b>${r.pickRank === 1 ? ' ' + UI.tag('Xuất trước', 'green') : ''}${r.isBlocked && !r.isExpired ? `<div class="small bad">${esc(r.blockReason)}</div>` : ''}` },
-    ...(withItem ? [{ k: 'ingredientName', label: 'Mặt hàng', render: r => esc(r.ingredientName || '') }] : []),
+    ...(withItem ? [{ k: 'ingredientName', label: 'Mặt hàng', render: r => esc(r.ingredientName || '') + kindTag(r.processState) }] : []),
     { k: 'warehouseName', label: 'Kho · vị trí', render: r => `${esc(r.warehouseName || '')}${r.storageLocationName ? `<div class="small muted">${esc(r.storageLocationName)}</div>` : ''}` },
     { k: 'onHandQuantity', label: 'Tồn', num: true, render: r => `<b>${q2(r.onHandQuantity)}</b> <span class="small muted">${esc(r.unitName || '')}</span>` },
     { k: 'reservedQuantity', label: 'Đã giữ', num: true, render: r => (r.reservedQuantity ? q2(r.reservedQuantity) : '<span class="muted">–</span>') },

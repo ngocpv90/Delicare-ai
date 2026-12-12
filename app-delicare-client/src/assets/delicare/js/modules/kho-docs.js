@@ -102,27 +102,6 @@
       note => Store.act('MaterialIssue/Cancel', { form: { Id: r.Id, Reason: note }, tables: ISS_TABLES }).then(z => { if (!z.ok) return; UI.toast(issMsg(z, 'Đã hủy phiếu xuất'), 'ok'); re(); }),
       { input: 'Lý do', required: true, ok: 'Xác nhận', danger: true });
   }
-  function issueShiftBox(box, re) {
-    if (!box) return;
-    box.innerHTML = '<div class="card panel mb"><div class="panel-title">Phiếu xuất theo ca</div><div class="small muted">Đang tải…</div></div>';
-    Store.query('MaterialIssue/GetShiftGroups', { fromDate: U.addDays(today(), -7) }).then(x => { // 7 ngày: ca quá hạn chưa ghi sổ vẫn hiện
-      if (!box.isConnected) return;
-      const rows = (x && (x.list || x.listData || (Array.isArray(x.data) ? x.data : null))) || [];
-      const open = rows.filter(g => g.draftCount);
-      if (!open.length) { box.innerHTML = ''; return; } // không có ca chờ ghi sổ → không chiếm chỗ
-      const MAXR = 5, more = open.length - MAXR;
-      const drafts = g => (g.listIssue || []).filter(it => it.status !== 'Issued').map(it => esc(it.issueNumber || '') + ' · ' + esc(it.productionOrderNumber || '') + ' (' + it.lineCount + ' dòng)').join('<br>');
-      box.innerHTML = `<div class="card panel mb"><div class="panel-title">Phiếu xuất theo ca – Ghi sổ cả ca</div><div class="panel-desc">Phiếu Nháp do hệ thống tạo khi phát hành kế hoạch sản xuất. Kiểm (quét lô từng phiếu ở bảng dưới) rồi Ghi sổ cả ca.</div><div class="table-wrap mt"><table class="table dc-table"><thead><tr><th>Kế hoạch</th><th>Ca</th><th>Phiếu</th><th class="num">Nháp</th><th class="num">Đã xuất</th><th></th></tr></thead><tbody>${open.map((g, i) => `<tr${i >= MAXR ? ' data-more hidden' : ''}><td>${esc(g.planNumber || '')}</td><td><b>${esc(g.shiftName || g.shiftCode || '')}</b></td><td class="small">${drafts(g)}</td><td class="num">${U.num(g.draftCount)}</td><td class="num">${U.num(g.issuedCount)}</td><td class="actions"><button class="btn xs primary" data-shp="${i}">Ghi sổ cả ca</button></td></tr>`).join('')}</tbody></table></div>${more > 0 ? `<button type="button" class="btn sm mt" id="cdShMore">Xem tất cả ${U.num(open.length)} ca</button>` : ''}</div>`;
-      const mb = box.querySelector('#cdShMore');
-      if (mb) mb.onclick = () => { box.querySelectorAll('[data-more]').forEach(tr => tr.hidden = false); mb.remove(); };
-      box.querySelectorAll('[data-shp]').forEach(b => b.onclick = () => {
-        const g = open[+b.dataset.shp];
-        UI.confirm(`Ghi sổ <b>${U.num(g.draftCount)}</b> phiếu xuất Nháp của ca <b>${esc(g.shiftName || g.shiftCode || '')}</b> (kế hoạch ${esc(g.planNumber || '')})? Tồn kho bị trừ, giữ chỗ giảm theo số xuất.`,
-          () => Store.act('MaterialIssue/PostShift', { form: { Tag: g.tag }, tables: ISS_TABLES }).then(z => { if (!z.ok) return; const m = (z.res && z.res.responseMessage) || z.message || 'Đã ghi sổ cả ca'; UI.toast(esc(m), /lỗi/.test(m) || (z.res && z.res.data === 0) ? 'warn' : 'ok'); re(); }), { ok: 'Ghi sổ cả ca' });
-      });
-    });
-  }
-
   function issueDlg(r) {
     const lines = r.lines || [];
     UI.modal({ title: 'Phiếu xuất kho ' + esc(r.no || ''), sub: esc([r.wh, r.c3, dhm(r.at)].filter(Boolean).join(' · ')), size: 'lg',
@@ -190,10 +169,11 @@
       body.innerHTML = '<div class="muted small">Đang tải…</div>';
       loadType(t).then(rows => {
         if (!el.isConnected || cur !== t) return;
-        // KHO-5.0 (D-188 o): người có quyền Sửa Xuất kho thấy lại khối Phiếu xuất theo ca + nút trên dòng phiếu Nháp (bỏ khi KHO-5.3 xong).
+        // KHO-5.0 (D-188 o) → KHO-5.3: khối "Phiếu xuất theo ca" chuyển sang Việc kho hôm nay › Xuất cho bếp (Ghi sổ xuất Ca n); ở đây giữ nút trên dòng phiếu Nháp
+        // (phiếu lẻ ngoài ca – Quét lô / Ghi sổ / Hủy) + liên kết sang tab Xuất cho bếp.
         const issEdit = t.k === 'issue' && can('scm-issue', 'edit');
         let host = body;
-        if (issEdit) { body.innerHTML = '<div id="cdShift"></div><div id="cdTbl"></div>'; host = body.querySelector('#cdTbl'); issueShiftBox(body.querySelector('#cdShift'), re); }
+        if (issEdit) { body.innerHTML = '<div class="small muted mb">Ghi sổ xuất kho cả ca: <a href="#" id="cdOut">Việc kho hôm nay › Xuất cho bếp ›</a></div><div id="cdTbl"></div>'; host = body.querySelector('#cdTbl'); body.querySelector('#cdOut').onclick = e => { e.preventDefault(); APP.go('scm-today?tab=out'); }; }
         const stOrder = [OPEN, DONE, ...new Set(rows.map(r => r.st))];
         tbl = UI.table(host, {
           rows, navKey: t.nav || null, sort: 'at', dir: -1,
@@ -247,7 +227,7 @@
   // kitchen = true: việc của kho bảo quản (WarehouseType KITCHEN); false: các kho còn lại. Trả về Promise<số việc>.
   APP.khoOtherWork = (box, opt) => {
     opt = opt || {};
-    const mine = type => (String(type || '').toUpperCase() === KITCHEN) === !!opt.kitchen;
+    const mine = type => opt.all || (String(type || '').toUpperCase() === KITCHEN) === !!opt.kitchen; // KHO-5.3: all = cả 2 loại kho (Việc kho hôm nay › Việc khác)
     const jobs = [];
     const q = (screen, fn) => (can(screen) ? fn().catch(() => []) : Promise.resolve([]));
     return Promise.all([
@@ -267,7 +247,7 @@
     ]).then(([, ...lists]) => {
       lists.forEach(l => jobs.push(...l));
       if (box && box.isConnected) {
-        const where = opt.kitchen ? 'Kho bảo quản' : 'Kho';
+        const where = opt.all ? 'các kho của anh/chị' : opt.kitchen ? 'Kho bảo quản' : 'Kho';
         box.innerHTML = `<div class="small muted mb">Việc dở của các chứng từ khác ở ${where} – bấm để làm tiếp; tra lại ở Chứng từ kho.</div><div data-ow></div>`;
         UI.table(box.querySelector('[data-ow]'), { rows: jobs, sort: 'at', dir: -1,
           list2: { item: 'việc', unit: 'việc', placeholder: 'Tìm chứng từ, mặt hàng…', searchText: r => [r.kind, r.no, r.text].join(' ') },

@@ -88,6 +88,7 @@ const SCRIPTS = [
   'modules/waste.js', // SCB-1.5 (D-161 i): Điều hành › Hao hụt & nhà cung cấp – hao hụt sơ chế theo NCC, giá thực, cảnh báo
   'modules/acc.js', // ACC-1 (D-131): nhóm Kế toán – thanh chuyển nhanh, Khớp mã AMIS, bọc Bảng kê (crm-billing)
   'modules/kho-docs.js', // KHO-4 (D-185): Chứng từ kho (6 tab, route cũ → tab), Việc khác, Tồn kho chọn lô → hành động – sau acc.js, transfer.js, kho.js, receive.js, stock-disposal.js
+  'modules/kho-work.js', // KHO-5.3 (D-188): Quản lý Kho › Việc kho hôm nay – một màn tab theo bước (nhúng kho-today / prep / kstore, Việc khác của kho-docs) – sau kho-docs.js, prep.js, kstore.js, lot-tag.js
   'modules/kho-stock.js', // KHO-4.6 (D-187): Tồn kho viết lại (4 tab khuôn danh sách mới) + trang chi tiết mặt hàng tồn scm-inv-detail – sau kho-docs.js (APP.khoLotSelect, APP.khoCountLots)
   'modules/retail.js', // RETAIL-1: nhóm Bán lẻ – Đơn khách lẻ, Sản phẩm bán lẻ (tách khỏi đơn doanh nghiệp) – sau acc.js
   'modules/dash-tabs.js', // UI-6.52 (D-139): Bảng điều hành 3 tab – sau dashboard / be3 / cost-margin

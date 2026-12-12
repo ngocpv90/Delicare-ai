@@ -37,6 +37,10 @@ namespace AppDelicare.Model.Helper
             ["#/scm-stockcount"] = ("#/scm-docs", "Chứng từ kho"),
             ["#/scm-supplier-return"] = ("#/scm-docs", "Chứng từ kho"),
             ["#/scm-disposal"] = ("#/scm-docs", "Chứng từ kho"),
+            // KHO-5.5 (D-188 b): 3 màn việc kho cũ = tab của Việc kho hôm nay – giữ dòng quyền (IsActive = 1), không lên thanh bên.
+            ["#/scm-kstore"] = ("#/scm-today", "Việc kho hôm nay"),
+            ["#/scm-prep"] = ("#/scm-today", "Việc kho hôm nay"),
+            ["#/scm-wh-status"] = ("#/scm-today", "Việc kho hôm nay"),
         };
 
         public static bool IsTab(string? metaLink) => metaLink != null && ParentOf.ContainsKey(metaLink.Split('?')[0]);

@@ -35,8 +35,9 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X |
 | Mua hàng › Nhà cung cấp | `scm-supplier` | X |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X |
-| Quản lý Kho › Sơ chế hôm nay | `scm-prep` | X |
-| Quản lý Kho › Tồn kho | `scm-inv-balance` | X |
+| Quản lý Kho › Việc kho hôm nay | `scm-today` | X |
+| Quản lý Kho › Sơ chế hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-prep` | X |
+| Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X |
 | Quản lý Kho › Chứng từ kho | `scm-docs` | X |
 | Quản lý Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | X |
 | Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | X |

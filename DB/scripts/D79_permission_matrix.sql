@@ -511,6 +511,7 @@ INSERT INTO @Allow VALUES
     (N'OPS-SCM', N'#/scm-supplier-material', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM', N'#/scm-ingredient', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM', N'#/scm-ingredient-cat', 1, 1, 1, 1, 0, 0, 1),
+    (N'OPS-SCM', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/scm-prep', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/scm-inv-balance', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-SCM', N'#/scm-docs', 1, 0, 0, 0, 0, 0, 0),
@@ -532,9 +533,9 @@ INSERT INTO @Allow VALUES
     (N'OPS-SCM', N'#/knowledge?folder=40', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/knowledge?folder=70', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/knowledge?folder=80', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM', N'#/knowledge?folder=99', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM', N'#/knowledge?folder=40-hd', 1, 0, 0, 0, 1, 1, 0);
+    (N'OPS-SCM', N'#/knowledge?folder=99', 1, 0, 0, 0, 0, 0, 0);
 INSERT INTO @Allow VALUES
+    (N'OPS-SCM', N'#/knowledge?folder=40-hd', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-SCM', N'#/knowledge?folder=80-hdsd', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/wf-inbox?type=ai-agent-cmd', 1, 0, 1, 0, 0, 0, 0),
@@ -579,6 +580,7 @@ INSERT INTO @Allow VALUES
     (N'OPS-KSTORE', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/dash-waste', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-ingredient', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KSTORE', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-kstore', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-inv-balance', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-KSTORE', N'#/scm-docs', 1, 0, 0, 0, 1, 1, 0),
@@ -668,6 +670,7 @@ INSERT INTO @Allow VALUES
     (N'OPS-KIT', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/menu-recipe', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KIT', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/scm-kstore', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/scm-prep', 1, 1, 1, 0, 1, 0, 0),
     (N'OPS-KIT', N'#/scm-inv-balance', 1, 0, 0, 0, 0, 0, 0),
@@ -1031,11 +1034,11 @@ INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/scm-lot', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-inv-txn', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-reservation', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/scm-consumption-var', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/scm-consumption-var', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/scm-inv-policy', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/prod-kitchen-today', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/prod-plan', 1, 0, 0, 0, 0, 0, 0);
-INSERT INTO @Allow VALUES
+    (N'FIN-IT', N'#/prod-plan', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/prod-order', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/prod-batch', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/prod-output', 1, 0, 0, 0, 0, 0, 0),
@@ -1128,6 +1131,7 @@ INSERT INTO @Allow VALUES
     (N'QA', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/scm-supplier', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/scm-ingredient', 1, 0, 0, 0, 0, 0, 0),
+    (N'QA', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/scm-prep', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/scm-inv-balance', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/scm-docs', 1, 0, 0, 0, 0, 0, 0),

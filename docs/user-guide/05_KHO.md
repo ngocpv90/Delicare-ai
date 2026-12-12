@@ -41,12 +41,12 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Mua hàng › Nhà cung cấp | `scm-supplier` | X | — | Q |
 | Mua hàng › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | — | — | Q |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X | X | Q |
-| Quản lý Kho › Kho hôm nay | `scm-today` | S (In) | — | S (In) |
-| Quản lý Kho › Kho bảo quản hôm nay | `scm-kstore` | — | S | X |
-| Quản lý Kho › Sơ chế hôm nay | `scm-prep` | X | — | X |
-| Quản lý Kho › Tồn kho | `scm-inv-balance` | Q (IX) | X (IX) | Q (IX) |
+| Quản lý Kho › Việc kho hôm nay | `scm-today` | S (In) | X | S (In) |
+| Quản lý Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | — | S | X |
+| Quản lý Kho › Sơ chế hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-prep` | X | — | X |
+| Quản lý Kho › Tình trạng kho | `scm-inv-balance` | Q (IX) | X (IX) | Q (IX) |
 | Quản lý Kho › Chứng từ kho | `scm-docs` | X (IX) | X (IX) | X (IX) |
-| Quản lý Kho › Tình trạng kho | `scm-wh-status` | — | — | X |
+| Quản lý Kho › Tổng quan kho (Trưởng kho) (tab của Việc kho hôm nay, không lên menu) | `scm-wh-status` | — | — | X |
 | Quản lý Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | S (IX) | — | S (IX) |
 | Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | S (IX) | — | S (IX) |
 | Quản lý Kho › Chuyển kho (tab của Chứng từ kho, không lên menu) | `scm-transfer` | S (IX) | S | S (IX) |

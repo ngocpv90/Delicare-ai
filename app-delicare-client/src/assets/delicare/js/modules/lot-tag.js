@@ -63,7 +63,7 @@
   };
 
   // ================= Quét tem trên phiếu xuất Nháp =================
-  APP.issueScan = id => {
+  APP.issueScan = (id, done) => { // KHO-5.3: done = vẽ lại tab Xuất cho bếp sau khi ghi sổ (mặc định APP.refresh)
     Store.query('MaterialIssue/GetDetail', { id }).then(x => {
       if (!x.ok || !x.data) return UI.toast(esc(x.message || 'Không tải được phiếu xuất'), 'err');
       let d = x.data;
@@ -116,7 +116,7 @@
                 if (!r.ok) return;
                 clearActive(id); close();
                 const w = (r.data && r.data.listWarning) || [];
-                UI.toast('Đã ghi sổ xuất kho' + (w.length ? ' – ' + esc(w.join('; ')) : ''), w.length ? 'warn' : 'ok'); APP.refresh();
+                UI.toast('Đã ghi sổ xuất kho' + (w.length ? ' – ' + esc(w.join('; ')) : ''), w.length ? 'warn' : 'ok'); (done || APP.refresh)();
               }), { ok: 'Ghi sổ xuất kho' });
           };
         }

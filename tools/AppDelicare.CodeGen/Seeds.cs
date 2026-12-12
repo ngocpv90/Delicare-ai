@@ -386,6 +386,8 @@ public static partial class Seeds
         ("#/scm-requirement", "Tính nhu cầu nguyên liệu", "Kế hoạch mua"),
         // KHO-2.0 (D-164 a): "Xuất kho sản xuất" → "Xuất kho".
         ("#/scm-issue", "Xuất kho sản xuất", "Xuất kho"),
+        // KHO-5.5 (D-188 b, m): "Tồn kho" → "Tình trạng kho" (tra cứu tồn + bắt đầu việc từ lô); màn 5 câu hỏi cũ thành mục quyền "Tổng quan kho (Trưởng kho)".
+        ("#/scm-inv-balance", "Tồn kho", "Tình trạng kho"),
     ];
 
     /// <summary>

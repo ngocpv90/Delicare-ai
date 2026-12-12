@@ -104,12 +104,12 @@ INSERT INTO @T VALUES
     (N'#/scm-requirement', 2, N'#/group/04', 407, N'Kế hoạch mua', N'', 0),
     (N'#/scm-pr', 2, N'#/group/04', 408, N'Đề nghị mua hàng', N'', 0),
     (N'#/group/04b', 1, NULL, 450, N'Quản lý Kho', N'wh', 1),
-    (N'#/scm-today', 2, N'#/group/04b', 451, N'Kho hôm nay', N'KHO', 1),
+    (N'#/scm-today', 2, N'#/group/04b', 451, N'Việc kho hôm nay', N'KHO', 1),
     (N'#/scm-kstore', 2, N'#/group/04b', 452, N'Kho bảo quản hôm nay', N'KHO', 1),
     (N'#/scm-prep', 2, N'#/group/04b', 453, N'Sơ chế hôm nay', N'SCB', 1),
-    (N'#/scm-inv-balance', 2, N'#/group/04b', 454, N'Tồn kho', N'', 1),
+    (N'#/scm-inv-balance', 2, N'#/group/04b', 454, N'Tình trạng kho', N'', 1),
     (N'#/scm-docs', 2, N'#/group/04b', 455, N'Chứng từ kho', N'KHO', 1),
-    (N'#/scm-wh-status', 2, N'#/group/04b', 456, N'Tình trạng kho', N'KHO', 1),
+    (N'#/scm-wh-status', 2, N'#/group/04b', 456, N'Tổng quan kho (Trưởng kho)', N'KHO', 1),
     (N'#/scm-gr', 2, N'#/group/04b', 457, N'Nhận hàng', N'', 1),
     (N'#/scm-issue', 2, N'#/group/04b', 458, N'Xuất kho', N'', 1),
     (N'#/scm-transfer', 2, N'#/group/04b', 459, N'Chuyển kho', N'KHO', 1),
@@ -740,6 +740,7 @@ INSERT INTO @Allow VALUES
     (N'OPS-SCM', N'#/scm-supplier-material', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM', N'#/scm-ingredient', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-SCM', N'#/scm-ingredient-cat', 1, 1, 1, 1, 0, 0, 1),
+    (N'OPS-SCM', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/scm-prep', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/scm-inv-balance', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-SCM', N'#/scm-docs', 1, 0, 0, 0, 0, 0, 0),
@@ -761,9 +762,9 @@ INSERT INTO @Allow VALUES
     (N'OPS-SCM', N'#/knowledge?folder=40', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/knowledge?folder=70', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/knowledge?folder=80', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM', N'#/knowledge?folder=99', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM', N'#/knowledge?folder=40-hd', 1, 0, 0, 0, 1, 1, 0);
+    (N'OPS-SCM', N'#/knowledge?folder=99', 1, 0, 0, 0, 0, 0, 0);
 INSERT INTO @Allow VALUES
+    (N'OPS-SCM', N'#/knowledge?folder=40-hd', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-SCM', N'#/knowledge?folder=80-hdsd', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-WH', N'#/wf-inbox?type=ai-agent-cmd', 1, 0, 1, 0, 0, 0, 0),
@@ -808,6 +809,7 @@ INSERT INTO @Allow VALUES
     (N'OPS-KSTORE', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/dash-waste', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-ingredient', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KSTORE', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-kstore', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-inv-balance', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-KSTORE', N'#/scm-docs', 1, 0, 0, 0, 1, 1, 0),
@@ -897,6 +899,7 @@ INSERT INTO @Allow VALUES
     (N'OPS-KIT', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/menu-recipe', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KIT', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/scm-kstore', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/scm-prep', 1, 1, 1, 0, 1, 0, 0),
     (N'OPS-KIT', N'#/scm-inv-balance', 1, 0, 0, 0, 0, 0, 0),
@@ -1260,11 +1263,11 @@ INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/scm-lot', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-inv-txn', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/scm-reservation', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/scm-consumption-var', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/scm-consumption-var', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/scm-inv-policy', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/prod-kitchen-today', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/prod-plan', 1, 0, 0, 0, 0, 0, 0);
-INSERT INTO @Allow VALUES
+    (N'FIN-IT', N'#/prod-plan', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/prod-order', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/prod-batch', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/prod-output', 1, 0, 0, 0, 0, 0, 0),
@@ -1357,6 +1360,7 @@ INSERT INTO @Allow VALUES
     (N'QA', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/scm-supplier', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/scm-ingredient', 1, 0, 0, 0, 0, 0, 0),
+    (N'QA', N'#/scm-today', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/scm-prep', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/scm-inv-balance', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/scm-docs', 1, 0, 0, 0, 0, 0, 0),
@@ -1437,7 +1441,9 @@ INSERT INTO @Once VALUES
     (N'SCB1_requires_prep.sql'),
     (N'SCB24_recipe_to_prepped.sql'),
     (N'DBX1_crm_forecast_off.sql'),
-    (N'PM1_purchase_menu_off.sql');
+    (N'PM1_purchase_menu_off.sql'),
+    (N'GAPCOL1_strip_note_tags.sql'),
+    (N'GAPCOL1_strip_note_tags_p2.sql');
 INSERT INTO @Out
 SELECT N'Chuyển đổi – chưa chạy', o.FileName, N'chưa ghi nhận DelicareOnce (chạy Deploy-Database / db-init)' FROM @Once o
 WHERE NOT EXISTS (SELECT 1 FROM sys.extended_properties p WHERE p.class = 0 AND p.name = N'DelicareOnce:' + o.FileName);

@@ -306,6 +306,7 @@ INSERT INTO @R VALUES
     (N'AGENT_PROC', N'#/scm-supplier'),
     (N'AGENT_PROC', N'#/scm-supplier-material'),
     (N'AGENT_PROC', N'#/scm-supplier-return'),
+    (N'AGENT_PROC', N'#/scm-today'),
     (N'AGENT_PROC', N'#/scm-uom'),
     (N'AGENT_PROC', N'#/scm-uom-conversion'),
     (N'AGENT_PROC', N'#/scm-warehouse'),
@@ -389,6 +390,7 @@ INSERT INTO @R VALUES
     (N'AGENT_KITCHEN', N'#/scm-issue'),
     (N'AGENT_KITCHEN', N'#/scm-kstore'),
     (N'AGENT_KITCHEN', N'#/scm-prep'),
+    (N'AGENT_KITCHEN', N'#/scm-today'),
     (N'AGENT_KITCHEN', N'#/user-guide'),
     (N'AGENT_QA', N'#/ai-tasks'),
     (N'AGENT_QA', N'#/dash-exec'),
@@ -432,6 +434,7 @@ INSERT INTO @R VALUES
     (N'AGENT_QA', N'#/scm-prep'),
     (N'AGENT_QA', N'#/scm-supplier'),
     (N'AGENT_QA', N'#/scm-supplier-return'),
+    (N'AGENT_QA', N'#/scm-today'),
     (N'AGENT_QA', N'#/user-guide'),
     (N'AGENT_LOG', N'#/ai-tasks'),
     (N'AGENT_LOG', N'#/crm-customer'),
@@ -462,11 +465,11 @@ INSERT INTO @R VALUES
     (N'AGENT_LOG', N'#/prod-plan'),
     (N'AGENT_LOG', N'#/qc-temperature'),
     (N'AGENT_LOG', N'#/sal-retail-order'),
-    (N'AGENT_LOG', N'#/user-guide'),
+    (N'AGENT_LOG', N'#/user-guide');
+INSERT INTO @R VALUES
     (N'AGENT_PKG', N'#/ai-tasks'),
     (N'AGENT_PKG', N'#/dash-waste'),
-    (N'AGENT_PKG', N'#/hr-attendance');
-INSERT INTO @R VALUES
+    (N'AGENT_PKG', N'#/hr-attendance'),
     (N'AGENT_PKG', N'#/hr-leave'),
     (N'AGENT_PKG', N'#/hr-shift'),
     (N'AGENT_PKG', N'#/hr-shift-assign'),
@@ -507,6 +510,7 @@ INSERT INTO @R VALUES
     (N'AGENT_PKG', N'#/scm-issue'),
     (N'AGENT_PKG', N'#/scm-kstore'),
     (N'AGENT_PKG', N'#/scm-prep'),
+    (N'AGENT_PKG', N'#/scm-today'),
     (N'AGENT_PKG', N'#/user-guide'),
     (N'AGENT_PKG', N'#/log-packaging-ledger'),
     (N'AGENT_HR', N'#/ai-tasks'),
