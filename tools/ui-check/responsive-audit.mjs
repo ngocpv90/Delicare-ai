@@ -140,7 +140,8 @@ const CHECK = touch => `(()=>{
   // nút / ô chồng nhau
   // Có hộp thoại / ngăn chi tiết đang mở → chỉ xét phần tử của lớp trên cùng (phần dưới lớp phủ không bấm được, không tính chồng / nhỏ).
   const topLayer = [...document.querySelectorAll('.modal.overlay, .drawer-wrap')].filter(vis).pop();
-  const ctl = all.filter(e => e.matches('button, a[href], [role=button], input:not([type=hidden]), select, textarea, .btn') && vis(e) && (!topLayer || topLayer.contains(e)));
+  // KHO-4.6: thông báo nổi (toast – vd "Có đơn khách lẻ chờ xác nhận") nổi trên trang theo thiết kế, bấm Để sau là tắt → không tính chồng với nội dung màn.
+  const ctl = all.filter(e => e.matches('button, a[href], [role=button], input:not([type=hidden]), select, textarea, .btn') && vis(e) && (!topLayer || topLayer.contains(e)) && !e.closest('#toasts, .dc-toast'));
   // vùng chạm thật của ô chọn = nhãn bọc ngoài / ô bảng dt-sel (bấm nhãn / ô cũng chọn – RESP-1.3)
   const hit = e => (e.matches('input[type=checkbox], input[type=radio]') && (e.closest('label') || e.closest('td.dt-sel, th.dt-sel'))) || e;
   // khung NHÌN THẤY: cắt theo cha có overflow ẩn / cuộn (liên kết trong dòng chữ bị "…" không tính phần đã bị cắt)

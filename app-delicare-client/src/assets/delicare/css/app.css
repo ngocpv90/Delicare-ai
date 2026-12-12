@@ -462,6 +462,7 @@ body.dc-live #helpBtn{display:none !important}
 .d360-top .c360-actions{align-items:center}
 .d360-top .c360-actions>.btn{height:38px;min-height:38px;display:inline-flex;align-items:center;gap:6px}
 .c360-more .mob-only{display:none}
+.c360-actions>.btn.more.mob-more{display:none} /* KHO-4.6: ⋯ chỉ chứa bản sao nút phụ → chỉ điện thoại */
 .kpis.compact{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0 0;padding-top:16px;border-top:1px solid var(--line,#E6E9E4)}
 .kpis.compact .card.kpi{padding:12px 14px;gap:12px;border-radius:12px;border-color:var(--kpi-line,#E6E9E4);min-width:0}
 .kpis.compact .card.kpi:focus{outline:none}
@@ -484,6 +485,7 @@ body.dc-live #helpBtn{display:none !important}
   .d360-top .c360-actions>.btn.sec{display:none}
   .d360-top .c360-actions>.btn.primary{flex:1;justify-content:center}
   .c360-more .mob-only{display:block}
+  .c360-actions>.btn.more.mob-more{display:inline-flex}
   .kpis.compact{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .kpis.compact .card.kpi{padding:10px;gap:10px}
   .kpis.compact .kpi-icon{width:36px;height:36px;border-radius:10px}
@@ -2405,3 +2407,16 @@ body.dc-navdrawer .dc-side-collapse{display:none}
   .rcv8 tr.rcv-ex{display:block}.rcv8 tr.rcv-ex td{display:block}.rcv8 .rcv-exg{grid-template-columns:1fr}
   .rcv8-dlg .rcv-prog{width:100%;margin-right:0}.rcv8-dlg .modal-footer .btn{flex:1;min-height:44px}
 }
+
+/* KHO-4.6 (D-187, mockup ton-kho bản 9): Tồn kho – chỉ số bấm-lọc cạnh tên màn, chú thích cuối khung, số nhập / xuất sổ kho */
+.ks-chips{display:inline-flex;gap:6px;margin-left:10px;vertical-align:middle;flex-wrap:wrap}
+.ks-chip{border:0;border-radius:14px;padding:3px 11px;font-size:12.5px;font-weight:600;cursor:pointer;line-height:1.5}
+.ks-chip.r{background:#FDECEA;color:#B42318}.ks-chip.o{background:#FFF4E5;color:#B45309}
+.ks-chip:hover{filter:brightness(.96)}
+.ks-leg{display:flex;gap:14px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid #EEF1E9}
+.ks-leg:empty{display:none}
+.ks-in{color:#1E7A3A}.ks-out{color:#B42318}.ks-warn{color:#B45309}
+.ks-doc{font-weight:600}
+.ks-xl{display:flex;flex-direction:column;gap:8px}.ks-xl .btn{justify-content:flex-start;min-height:40px}
+.nw{white-space:nowrap}
+@media (max-width:759.98px){.ks-chips{display:flex;margin:6px 0 0}}

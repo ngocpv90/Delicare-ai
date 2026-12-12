@@ -35,6 +35,8 @@ namespace AppDelicare.WebApi.Controllers
 
         /// <summary>UI-6.18 A (D-99): tạo đề nghị mua kèm dòng (số / ngày lập / người đề nghị máy chủ điền, Nháp; Submit = gửi duyệt luôn). JSON. Quyền Thêm.</summary>
         [HttpPost("Create")]
+        // KHO-4.6 (D-187 i): NV kho (quyền Thêm Kiểm kê) lập yêu cầu mua Nháp từ Tồn kho / Kho hôm nay – service không cho gửi duyệt nếu thiếu quyền Thêm Mua hàng.
+        [Security.Permission(PurchaseSlipScreen, PermissionAction.Add, OrScreens = ["scm-stockcount"])]
         public async Task<IActionResult> Create([FromBody] AppDelicare.Model.Request.Custom.PurchaseRequestCreateRequest request)
         {
             try

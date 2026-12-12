@@ -138,12 +138,16 @@ Không làm: kết luận QA, đặt mua, duyệt hủy, quản lý kho bảo qu
 | **In** | Đạt / Đạt một phần / Từ chối / Đã ghi sổ | Phiếu nhập kho PDF |
 | **Hủy** | Chưa ghi sổ, chưa hủy | Bắt buộc lý do |
 
-### 4.3 Tồn kho – `scm-inv-balance` (4 tab: Theo nguyên liệu · Theo lô & hạn dùng · Sổ kho · Định mức theo kho)
-1. Lọc **Kho** (Tất cả kho) và tick **Chỉ nguyên liệu dưới mức tồn**.
-2. Thẻ: Nguyên liệu có tồn, **Dưới tồn tối thiểu**, **Dưới điểm đặt hàng**, **Lô sắp hết hạn** (+ số lô đã hết hạn).
-3. Bảng: Mã, Nguyên liệu, Kho, Tồn thực, Đã giữ, **Xuất được** (+ "bị chặn"), ĐVT, Tối thiểu / an toàn / đặt hàng, **Mức tồn** (Dưới tối thiểu / Cần đặt hàng / Đủ hàng), Số lô, Sắp hết hạn (+ ngày hết hạn gần nhất).
-4. Bấm một dòng → **Tồn theo lô** (sắp theo thứ tự nên xuất trước, nhãn **Xuất trước**, lý do bị chặn, còn / quá hạn N ngày) với nút **Chuyển** / **Điều chỉnh** trên từng lô.
-5. **Tính lại tồn** (chỉ quản trị): tính lại số tồn từ sổ cái, ghi đè số hiện tại.
+### 4.3 Tồn kho – `scm-inv-balance` (KHO-4.6, D-187 – 4 tab: Theo mặt hàng · Theo lô · Đang nhập – sơ chế · Sổ kho)
+1. **Cạnh tên màn**: nhãn **n dưới tối thiểu** (đỏ) và **n lô quá / sắp hết hạn** (cam) – bấm nhãn = lọc ngay danh sách tương ứng.
+2. **Nút đầu trang**: **Kiểm kê…** (phiếu kiểm kê) · **Xuất Excel** (3 loại: danh sách đang xem · Dưới tối thiểu – gợi ý mua tới mức an toàn · Tồn theo lô) · **Tính lại tồn** (chỉ quản trị, nằm trong ⋯).
+3. **Tab Theo mặt hàng** – lọc Kho · Nhóm hàng · Tình trạng (Dưới tối thiểu · Có lô quá / sắp hết hạn · Có hàng bị chặn · Hết hàng). Cột: **Mặt hàng** (nhãn *Sau sơ chế* / *Đã nấu*, dòng phụ mã · nhóm) · Kho · **Xuất được** (đỏ "bị chặn x" khi có lô quá hạn / QC không đạt / tạm giữ) · Đã giữ · Tồn thực · **Tối thiểu** (nhãn *Dưới tối thiểu* / *Sắp chạm*) · **Hạn gần nhất** (nhãn *Quá hạn* / *< 24 giờ* / *< 48 giờ* / *≤ 7 ngày*) · **Giá trị** (chỉ người có quyền xem giá NCC – Thu mua, Kế toán, Ban điều hành; NV kho, Bếp không thấy). Dòng dưới tối thiểu lên đầu.
+   - Kho chưa đặt mức riêng → dùng **mức chung** của nguyên liệu (Danh mục › Nguyên liệu), trừ kho bảo quản.
+   - Tick nhiều dòng → **Kiểm kê n** (phiếu kiểm kê đột xuất mọi lô của các mặt hàng) · **Yêu cầu mua n** (NV kho – thành yêu cầu Nháp chờ Mua hàng, hiện ở ô thiếu của Kế hoạch mua tuần) hoặc **Lập phiếu mua n** (Thu mua – mở Mua hàng › Lập phiếu mua) · **Xuất Excel n**. Số gợi ý = mức an toàn (hoặc tối thiểu) − xuất được, sửa được trước khi gửi.
+4. **Tab Theo lô** – lọc Kho · Hạn dùng · Tem; xếp theo hạn, nhãn **Xuất trước**, lý do bị chặn. Tick lô → Chuyển kho · Đề xuất hủy · Kiểm kê · Trả NCC · In tem.
+5. **Tab Đang nhập – sơ chế** – lô đã nhận nhưng chưa vào kho: *Đang sơ chế* / *Chờ QA* / *Chờ nhập kho*, "Đã chờ" (nhãn *Lâu* khi > 12 giờ).
+6. **Tab Sổ kho** – mọi giao dịch 90 ngày gần nhất (mặc định 7 ngày): Lúc · Chứng từ (bấm mở phiếu) · Loại · Mặt hàng · Lô · Nhập + · Xuất − · **Người** làm.
+7. **Bấm một dòng mặt hàng → trang chi tiết** (‹ n / N › theo danh sách đang lọc, phím ← →): nút **Kiểm kê** · **Yêu cầu mua** / **Lập phiếu mua**; dải số Xuất được · Đã giữ cho mẻ · Bị chặn (quá hạn) · Tồn thực · Tối thiểu (*mức chung* / *mức riêng kho*) · Đang về · Giá trị (vai xem giá); tab **Lô (FEFO)** (chọn lô → thao tác như bước 4) · **Biến động** (sổ kho của mặt hàng ở kho này) · **Đang về** (đơn mua đang mở còn chờ nhận) · **Định mức** (mức chung + **Đặt / Sửa mức riêng cho kho này** – thay tab "Định mức theo kho" cũ).
 
 ### 4.4 Chuyển kho / vị trí – nút **Chuyển kho**
 > Nút này chuyển **ngay một bước** (đổi kệ / đổi kho ngay tại chỗ). Hàng đi đường giữa **Kho ↔ kho bảo quản** hoặc giữa nhà máy → dùng **phiếu chuyển 2 bước** (Xuất chuyển → Nhận) ở §16 để có số hao hụt vận chuyển.
@@ -156,7 +160,7 @@ Không làm: kết luận QA, đặt mua, duyệt hủy, quản lý kho bảo qu
 1. Chọn Nguyên liệu*, Lô, Kho*, Vị trí, **Số lượng điều chỉnh** (+ tăng / − giảm, khác 0), Đơn giá (khi nhập thêm), **Lý do***, Ghi chú → **Ghi điều chỉnh** → xác nhận.
 2. Mặc định điều chỉnh tay **phải được duyệt** ("Phê duyệt › Phiếu điều chỉnh tồn") trước khi ghi sổ: *Đã gửi duyệt điều chỉnh tồn (yêu cầu …) – chỉ ghi sổ khi được duyệt*.
 
-### 4.6 Lô nguyên liệu – Tồn kho › tab **Theo lô & hạn dùng** (link cũ `#/scm-lot` mở tab này)
+### 4.6 Lô nguyên liệu – màn Lô hàng & hạn dùng (từ KHO-4.6 tab **Theo lô** của Tồn kho là cách xem nhanh; link cũ `#/scm-lot` vẫn mở được)
 - Chip lọc: **Tất cả / Còn tồn / Hết hạn trong 3 ngày / Trong 7 ngày / Trong 30 ngày**.
 - Bấm một dòng → **trang chi tiết lô** (mục 4.12).
 - Cột: Số lô, Nguyên liệu, NCC, Ngày nhận, HSD (đỏ nếu sắp hết), Tồn, Khả dụng, QC, Trạng thái.

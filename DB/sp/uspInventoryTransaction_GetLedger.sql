@@ -53,6 +53,7 @@ BEGIN
 			, u.[Name] AS [UnitName]
 			, t.[Reason]
 			, t.[CreatedDate]
+			, t.[CreatedBy] -- KHO-4.6 (D-187 g): cột "Người" ở Tồn kho › Sổ kho
 		FROM [dbo].[InventoryTransaction] AS t
 		LEFT JOIN [dbo].[Warehouse] AS w ON w.[Id] = t.[WarehouseId]
 		LEFT JOIN [dbo].[StorageLocation] AS sl ON sl.[Id] = t.[StorageLocationId]

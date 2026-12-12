@@ -67,8 +67,10 @@
     const parts = (meta || []).filter(x => x !== null && x !== undefined && String(x).trim() !== '');
     const plain = parts.map(x => String(x).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim()).join(' · ');
     const btns = (buttons || []).filter(b => b.ok);
+    // KHO-4.6: ⋯ chỉ hiện khi menu có mục – không có mục nào → không vẽ; chỉ có bản sao nút phụ (mob-only) → chỉ hiện trên điện thoại (mob-more).
+    const moreN = (more || []).filter(Boolean).length, secN = btns.filter(b => !b.primary).length;
     const acts = actions === false ? '' : `<div class="c360-actions">${btns.map(b => `<button class="btn ${b.primary ? 'primary' : 'sec'}" data-h="${b.act}">${I(b.icon)} ${b.label}</button>`).join('')}
-      <button class="btn more" data-h="more" aria-label="Thêm thao tác">⋯</button>
+      ${moreN || secN ? `<button class="btn more${moreN ? '' : ' mob-more'}" data-h="more" aria-label="Thêm thao tác">⋯</button>` : ''}
       <div class="c360-more hide" data-hmore>${btns.filter(b => !b.primary).map(b => `<button class="mob-only" data-h="${b.act}">${b.label}</button>`).join('')}${(more || []).filter(Boolean).join('')}</div></div>`;
     let back = '', nav = '';
     if (navKey && D.navOf) {
