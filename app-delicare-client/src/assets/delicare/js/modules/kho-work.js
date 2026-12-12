@@ -26,7 +26,7 @@
     const s = document.createElement('style'); s.id = 'kwStyle';
     s.textContent = `.kw-chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}.kw-chip{border:1px solid var(--line,#E8ECE5);background:#fff;border-radius:999px;padding:4px 12px;font-size:13px;min-height:32px;cursor:pointer}
 .kw-chip.r{border-color:#f3c2c2;background:#fdf2f2;color:#b42318}.kw-chip.o{border-color:#f7d3b4;background:#fff6ee;color:#b54708}
-.kw-who{font-size:12px;color:#6b7a70;margin:0 0 8px}.kw-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.kw-who{font-size:12px;color:#6b7a70;margin:0 0 8px;padding:8px 16px 0}.kw-who:empty{display:none}.kw-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .kw-gh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.kw-foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-top:12px}
 .kw-st{font-size:12px}.kw-sec{margin-bottom:16px}.kw-sec h3{font-size:15px;font-weight:600;margin:0 0 6px}`;
     document.head.appendChild(s);

@@ -261,7 +261,8 @@
           { k: 'listAttention', label: 'Cần chú ý', nosort: true, render: attn, text: r => (r.listAttention || []).join(' ') },
         ],
         actions: r => rowActs(r, m),
-        select: { set: st.sel,
+        // Anh báo 12/12: tab Nhận hàng (Việc kho hôm nay) – ô chọn không có tác dụng (nhận hàng mở form theo NCC, Giao sơ chế có nút trên dòng) → bỏ; tab Nhập kho giữ chọn nhiều.
+        select: embed === 'rcv' ? undefined : { set: st.sel,
           bar: ids => { const sel = rows.filter(r => ids.includes(r.key)), g = sel.filter(r => r.stage === 'WAIT_GIVE').length, po = sel.filter(r => r.stage === 'WAIT_POST' && r.prepOrderId).length, lb = sel.filter(r => r.labelLotId).length;
             return (g && m.canGive ? `<button class="btn sm" data-bk="give">Giao sơ chế ${U.num(g)}</button>` : '') + (po && m.canPost ? `<button class="btn sm primary" data-bk="post">Nhập kho ${U.num(po)}</button>` : '') + (lb && canPrint() ? `<button class="btn sm" data-bk="label">In tem ${U.num(lb)}</button>` : ''); },
           wire: (bar, ids, clear) => bar.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => { const sel = rows.filter(r => ids.includes(r.key)); clear(); if (b.dataset.bk === 'give') give(sel, m, rerender); else if (b.dataset.bk === 'post') postAll(sel, m, rerender); else printRows(sel, rerender); }) },
