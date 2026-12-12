@@ -82,6 +82,19 @@ namespace AppDelicare.Services.Implement
                     var ingIds = inputs.Select(i => i.IngredientId).Distinct().ToList();
                     var ings = await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
                     DateTime receiptDate = request.ReceiptDate ?? _clock.Now;
+                    // KHO-3.7 (D-186 c): dòng "Cân thật" (máy chủ chọn ngẫu nhiên lúc mở form, tính lại ở đây) phải gõ số cân – gửi "xác nhận theo đặt" → từ chối (cả bot).
+                    Guid UnitOf(Guid poLineId) => poLines[poLineId].UnitId != Guid.Empty ? poLines[poLineId].UnitId : poLines[poLineId].UomId;
+                    string KeyOf(ReceivingLineInput i) => ReceivingEntry.LineKey(i.IngredientId, UnitOf(i.ListPurchaseOrderLineId[0]));
+                    var spotKeys = await ReceivingEntry.SpotKeysAsync(db, pos.Values.First().SupplierId, receiptDate.Date, _rules.Receiving,
+                        ReceivingEntry.Key(_services.GetService<Microsoft.Extensions.Configuration.IConfiguration>()));
+                    var weighKeys = await ReceivingEntry.WeighKeysAsync(db, inputs.Select(i => (i.IngredientId, UnitOf(i.ListPurchaseOrderLineId[0]))), _rules.Receiving);
+                    var spotConfirmed = inputs.Where(i => spotKeys.Contains(KeyOf(i)) && ReceivingEntry.Normalize(i.EntryMethod) == ReceivingEntry.Confirmed)
+                        .Select(i => ings.GetValueOrDefault(i.IngredientId)?.Name ?? i.IngredientId.ToString()).ToList();
+                    if (spotConfirmed.Count > 0)
+                    {
+                        return Fail(string.Format(ConstantHelper.Message.ReceivingSpotNotTyped, string.Join(", ", spotConfirmed)));
+                    }
+                    var expectedOf = new Dictionary<ReceivingLineInput, decimal>();
                     // SCB-1.3 (#6): kho nhận theo dòng (trống = kho chung) – kiểm kho còn hoạt động.
                     var whIds = inputs.Select(i => i.WarehouseId ?? request.WarehouseId).Append(request.WarehouseId).Distinct().ToList();
                     var activeWh = await db.Warehouse.AsNoTracking().Where(w => whIds.Contains(w.Id) && !w.IsDeleted && (w.Status == null || w.Status == "Active")).Select(w => w.Id).ToListAsync();
@@ -108,6 +121,7 @@ namespace AppDelicare.Services.Implement
                                 Due = (pos[l.PurchaseOrderId].ExpectedDeliveryDate ?? pos[l.PurchaseOrderId].ExpectedDate) is not { } exp || exp < dueEnd, WarehouseId = wh,
                             })
                             .OrderBy(p => p.PoOrder).ToList();
+                        expectedOf[input] = parts.Sum(p => p.Remaining);
                         // Chia số nhận: đơn cũ trước, không vượt còn phải nhận; dư → đơn mới nhất (Create kiểm nhận vượt).
                         decimal left = input.ReceivedQuantity;
                         foreach (var p in parts)
@@ -237,6 +251,25 @@ namespace AppDelicare.Services.Implement
                         }
                     }
                     await _unitOfWork.SupplierIssueRepository.CommitAsync(ConstantHelper.TypeSave.Update);
+                    // KHO-3.7 (D-186 d) – sau khi lưu sự cố (CommitAsync gán người lập): cách nhập từng dòng → nhật ký (gắn dòng phiếu nhập đầu tiên của dòng gộp) – Tình trạng kho đọc "nghi không cân".
+                    {
+                        var createdIds = created.Select(c => c.ReceiptId).ToList();
+                        var grLines = await db.GoodsReceiptLine.AsNoTracking().Where(l => createdIds.Contains(l.GoodsReceiptId) && !l.IsDeleted)
+                            .Select(l => new { l.Id, l.GoodsReceiptId, l.IngredientId, l.CreatedDate }).ToListAsync();
+                        var receiptOrder = createdIds.Select((id, k) => (id, k)).ToDictionary(x => x.id, x => x.k);
+                        foreach (var input in inputs)
+                        {
+                            var first = grLines.Where(l => l.IngredientId == input.IngredientId).OrderBy(l => receiptOrder[l.GoodsReceiptId]).ThenBy(l => l.CreatedDate).FirstOrDefault();
+                            if (first == null)
+                            {
+                                continue;
+                            }
+                            string key = KeyOf(input);
+                            string method = spotKeys.Contains(key) ? ReceivingEntry.Spot : ReceivingEntry.Normalize(input.EntryMethod);
+                            ReceivingEntry.Log(db, first.Id, method, weighKeys.Contains(key), expectedOf.GetValueOrDefault(input), input.ReceivedQuantity, _currentActor.Actor?.UserId, _clock.Now);
+                        }
+                        await db.SaveChangesAsync();
+                    }
                     _unitOfWork.CommitTransaction();
                 }
                 catch (Exception ex)

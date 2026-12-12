@@ -292,7 +292,7 @@
     });
   });
 
-  // ================= KHO-3.3: Tình trạng kho (#/scm-wh-status) – Trưởng kho / COO, 4 câu hỏi (WarehouseToday/GetStatus) =================
+  // ================= KHO-3.3: Tình trạng kho (#/scm-wh-status) – Trưởng kho / COO, 5 câu hỏi (KHO-3.7 thêm câu 5) (WarehouseToday/GetStatus) =================
   const WS = 'scm-wh-status';
   if (!FN[WS]) FN[WS] = { extra: true, ph: 'KHO', grp: 'Quản lý Kho', fn: 'Tình trạng kho', id: WS, name: 'Tình trạng kho', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
   APP.register(WS, (el, f) => {
@@ -309,7 +309,9 @@
       body.innerHTML = q(1, 'Có hàng sắp hết hạn / quá hạn giữ không?', `${U.num((d.listExpiry || []).length)} lô`, d.listExpiry, `Không có lô hết hạn trong ${U.num(d.expiryHours || 24)} giờ tới.`, { danger: 'Quá hạn', warn: 'Sắp hết hạn' })
         + q(2, 'Hàng nhập có bị kẹt không?', `${U.num((d.listStuck || []).length)} việc`, d.listStuck, 'Hàng nhập đang chạy đúng giờ.', { danger: 'Quá giờ' })
         + q(3, 'Có đủ hàng cho ngày mai không?', `${U.num(minBad)} mặt hàng dưới tối thiểu (quy về hàng nhận)`, d.listMinStock, 'Không có mặt hàng dưới tồn tối thiểu.', { danger: 'Thiếu', warn: 'Đủ khi hàng về', ok: 'Đủ' })
-        + q(4, 'Hao hụt và chất lượng NCC có bất thường?', `${U.num((d.listWaste || []).length)} phiếu sơ chế · ${U.num(d.supplierIssueCount7 || 0)} sự cố NCC (7 ngày)`, d.listWaste, 'Hao hụt trong ngưỡng.', { danger: 'Lệch cao' });
+        + q(4, 'Hao hụt và chất lượng NCC có bất thường?', `${U.num((d.listWaste || []).length)} phiếu sơ chế · ${U.num(d.supplierIssueCount7 || 0)} sự cố NCC (7 ngày)`, d.listWaste, 'Hao hụt trong ngưỡng.', { danger: 'Lệch cao' })
+        // KHO-3.7 (D-186 d): cách ghi số cân 7 ngày theo người nhận – dòng Cân thật hay lệch mà dòng xác nhận luôn khớp → "Nghi không cân".
+        + q(5, 'Người nhận hàng có cân thật không?', `${U.num((d.listWeighing || []).filter(i => i.tone === 'danger').length)} người nghi không cân (7 ngày)`, d.listWeighing, 'Chưa có lần nhận hàng cân nào trong 7 ngày.', { danger: 'Nghi không cân' });
       body.querySelectorAll('[data-ln]').forEach(r => r.onclick = () => APP.go(r.dataset.ln.replace(/^#\//, '')));
     });
   });

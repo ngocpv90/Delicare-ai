@@ -110,6 +110,41 @@ namespace AppDelicare.Services.Implement
                     }
                 }
                 model.SupplierIssueCount7 = await db.SupplierIssue.AsNoTracking().CountAsync(i => !i.IsDeleted && i.CreatedDate >= from7);
+
+                // 5. KHO-3.7 (D-186 d): người nhận có cân thật không – nhật ký cách nhập 7 ngày (phiếu nhập không hủy), chỉ dòng hàng cân.
+                var logs = await (from a in db.AuditChange.AsNoTracking()
+                                  join l in db.GoodsReceiptLine.AsNoTracking() on a.IdChange equals l.Id
+                                  join r in db.GoodsReceipt.AsNoTracking() on l.GoodsReceiptId equals r.Id
+                                  where !a.IsDeleted && a.EntityName == ReceivingEntry.Entity && a.Action == ReceivingEntry.Action && a.CreatedDate >= from7
+                                        && !r.IsDeleted && r.Status != GoodsReceiptStatus.Cancelled && (allowed == null || allowed.Contains(r.WarehouseId))
+                                  select new { l.Id, a.CreatedBy, a.Changes }).ToListAsync();
+                var entries = logs.Select(x => ReceivingEntry.Parse(x.Id, x.CreatedBy, x.Changes)).Where(e => e is { Weigh: true }).Select(e => e!).ToList();
+                if (entries.Count != 0)
+                {
+                    var rcv = _rules.Receiving;
+                    var who = entries.Where(e => e.UserId != null).Select(e => e.UserId!.Value).Distinct().ToList();
+                    var names = await (from u in db.User.AsNoTracking()
+                                       join p in db.Person.AsNoTracking() on u.PersonId equals p.Id into pp
+                                       from p in pp.DefaultIfEmpty()
+                                       where who.Contains(u.Id)
+                                       select new { u.Id, Name = p != null && p.FullName != null ? p.FullName : u.UserName }).ToDictionaryAsync(x => x.Id, x => x.Name);
+                    foreach (var g in entries.GroupBy(e => e.UserId))
+                    {
+                        int total = g.Count(), confirmed = g.Count(e => e.Method == ReceivingEntry.Confirmed);
+                        var spots = g.Where(e => e.Method == ReceivingEntry.Spot && e.Expected > 0).ToList();
+                        decimal confirmPct = Math.Round(confirmed * 100m / total, 0);
+                        decimal? spotDiff = spots.Count == 0 ? null : Math.Round(spots.Average(e => Math.Abs(e.Received - e.Expected) / e.Expected * 100m), 1);
+                        bool suspect = spots.Count >= rcv.SuspectMinSpot && spotDiff >= rcv.SuspectSpotDiffPct && confirmPct >= rcv.SuspectConfirmPct;
+                        model.ListWeighing.Add(new WarehouseStatusItemModel
+                        {
+                            Title = (g.Key is { } uid ? names.GetValueOrDefault(uid) : null) ?? "Không rõ người nhận",
+                            Detail = $"{total} dòng hàng cân · {Num(confirmPct)} % xác nhận theo đặt · "
+                                     + (spotDiff is { } sd ? $"Cân thật lệch TB {Num(sd)} % ({spots.Count} dòng)" : "chưa có dòng Cân thật"),
+                            Tone = suspect ? "danger" : "ok", Link = "#/scm-docs",
+                        });
+                    }
+                    model.ListWeighing = [.. model.ListWeighing.OrderBy(i => i.Tone == "danger" ? 0 : 1).ThenBy(i => i.Title)];
+                }
                 return Result<WarehouseStatusModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)

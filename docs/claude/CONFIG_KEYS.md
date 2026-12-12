@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **363 khóa** trong 14 section.
+Tổng: **368 khóa** trong 14 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -157,6 +157,11 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Prep:DefaultShelfHours` | int | 48 | KHO-3 (D-182 h): hạn dùng lô sau sơ chế khi mã sơ chế chưa cài ShelfLifeDays (giờ). | D-182 |
 | `BusinessRules:Prep:UnsentAlertHours` | decimal | 2m | KHO-3 (D-182 c): hàng cần sơ chế để lại quá số giờ này chưa giao → cảnh báo "Nhận &gt; n giờ chưa giao sơ chế". | D-182 |
 | `BusinessRules:Prep:CheckAlertGroups` | string[] | ["OPS-SCM-HEAD"] | KHO-3 (D-182 g): nhóm nhận tin khi phải cân kiểm sơ chế (mặc định Trưởng mua hàng &amp; kho); ngưỡng lệch / số ngày dùng Waste:AlertDeltaPct / AvgDays. | D-182 |
+| `BusinessRules:Receiving:SpotCheckCount` | int | 2 | D-186 c: số dòng hàng cân hệ thống chọn ngẫu nhiên "Cân thật" mỗi lần nhận (bắt buộc gõ số cân; ≤ số này dòng cân → tất cả). 0 = tắt. | D-186 |
+| `BusinessRules:Receiving:WeighUnitCodes` | List<string> | ["kg", "g", "gam", "gram", "lang", "tan", "yen"] | D-186 a: mã đơn vị tính theo khối lượng (không phân biệt hoa thường) – dòng nhận theo các đơn vị này là hàng cân; nguyên liệu Cần sơ chế luôn là hàng cân; đơn vị trống → hàng cân. | D-186 |
+| `BusinessRules:Receiving:SuspectSpotDiffPct` | decimal | 2m | D-186 d (PROPOSED – BA/PO CONFIRM): cảnh báo "nghi không cân" khi 7 ngày dòng Cân thật lệch TB ≥ % này … | D-186 |
+| `BusinessRules:Receiving:SuspectConfirmPct` | decimal | 80m | … và người nhận "xác nhận theo đặt" ≥ % này dòng cân … | – |
+| `BusinessRules:Receiving:SuspectMinSpot` | int | 3 | … với ít nhất ngần này dòng Cân thật. | – |
 | `BusinessRules:Ui:UndoSeconds` | int | 10 | – | – |
 | `BusinessRules:Inventory:MinStockAlertGroups` | string[] | ["OPS-WH", "OPS-SCM", "OPS-SCM-HEAD", "SAL-SALES", "SAL-C… | Mặc định: Nhân viên kho, Mua hàng, Trưởng mua hàng & kho + các nhóm khối Kinh doanh (D-164 i). | D-164 |
 | `BusinessRules:KitchenStore:Enabled` | bool | – | Bật: "Cấp cho mẻ" trừ dòng phiếu xuất Nháp của Kho (số Xuất kho đã trừ phần kho bảo quản cấp). Tắt: màn kho bảo quản vẫn dùng được, Kho xuất như cũ. | – |

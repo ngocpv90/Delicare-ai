@@ -112,14 +112,16 @@ Không làm: kết luận QA, đặt mua, duyệt hủy, quản lý kho bảo qu
 
 ## 4. Thao tác từng bước
 
-### 4.1 Nhận hàng – ở **Kho hôm nay** (KHO-3.6, D-184)
+### 4.1 Nhận hàng – ở **Kho hôm nay** – "nhận theo ngoại lệ" (KHO-3.7, D-186)
 1. **Kho hôm nay › tab Chờ nhận**: mỗi NCC hẹn giao hôm nay / quá hẹn → **Nhận hàng**. Đơn khác: nút đầu trang **Nhận theo số đơn / hóa đơn…** (gõ số đơn mua hoặc số hóa đơn NCC), hoặc gõ ở ô tìm của màn. Danh sách phiếu nhận nằm ở **Chứng từ kho › tab Nhận hàng** – chỉ tra cứu, không nhận hàng ở đó.
-2. Form nhận (gộp mọi đơn còn mở của NCC, bỏ tick đơn không giao hôm nay). Cột: **Mặt hàng · Còn phải nhận · Cân nhận \* · Giao sơ chế · Nhiệt độ · Lô NCC / HSD**.
-   - **Cân nhận** để trống – cân rồi ghi số thật (không tự điền số đặt). Hàng cần sơ chế (thịt, rau…) **bắt buộc cân**; để trống → *Chưa cân … – nhập số cân thực tế*.
-   - **Nhận đủ hàng đóng gói**: điền số còn phải nhận cho các dòng **không cần sơ chế**; dòng cần sơ chế vẫn phải cân.
+2. Form nhận gộp mọi đơn còn mở của NCC (có từ 2 đơn thì hiện ô chọn đơn – bỏ tick đơn không giao hôm nay). Đơn đã quá hẹn: nhãn đỏ **Quá hẹn n ngày** ở tiêu đề. Đầu form 3 ô: **Kho nhận** (chỉ kho nhận hàng NCC), **Số hóa đơn / phiếu giao NCC**, **Nhiệt độ thùng xe** (khi có hàng mát / đông).
+   - **① Hàng cân** (hàng tính theo kg / g…, hàng cần sơ chế): ô **Thực nhận** đã điền sẵn số còn phải nhận (chữ xám, *chờ xác nhận*). Cân xong, đúng số → bấm **✓ khớp** ở dòng, hoặc **Đã cân – khớp n dòng** cho mọi dòng còn chờ. Lệch → gõ số cân thật (gõ số = đã xác nhận). Cột **Chênh lệch** tự tính.
+   - Dòng có nhãn đỏ **Cân thật**: hệ thống chọn ngẫu nhiên 2 dòng mỗi NCC mỗi ngày – ô để trống, **bắt buộc gõ số cân**, "Đã cân – khớp" không điền dòng này. Cố gửi theo số đặt → *Dòng Cân thật phải gõ số cân thực tế, không xác nhận theo số đặt: …* (cả trên bot).
+   - **② Hàng đóng gói** (cái / hộp / gói…): đã điền sẵn theo **số còn phải nhận** hoặc **phiếu giao NCC** (đổi ở ô "Đã điền sẵn theo"; phiếu giao NCC = tải Excel mẫu đã điền). Dòng đúng không cần làm gì. Đơn nhiều dòng thì khối gập lại – bấm **Xem / sửa**; ô **Tìm** (Enter nhảy tới ô số), **Chỉ dòng chênh lệch (n)**, **Dán cột số từ Excel…** (2 cột mã hàng hoặc tên + số thực nhận; xem trước, mã không khớp bỏ qua). Mỗi lần hiện tối đa 60 dòng – dùng ô tìm để tới dòng khác.
    - **Giao sơ chế** (dòng cần sơ chế): mặc định tích – sau khi QA Đạt hàng tự sang Tổ sơ chế; bỏ tích = để lại kho.
-   - Dòng **Thêm thông tin** (bấm ▸ ở dòng): Số trên phiếu giao NCC, Kho nhận riêng dòng này, Nhận xét. Tự mở khi nhiệt độ vượt ngưỡng loại hoặc số cân khác số trên phiếu giao.
-   - Trên form: **Kho nhận** (chỉ kho nhận hàng NCC; chỉ có 1 kho thì ẩn), **Số hóa đơn NCC**, **Nhiệt độ thùng xe** (áp cho hàng mát / đông, dòng nào đo riêng thì sửa ở dòng). Nút **⋯**: tải Excel mẫu phiếu giao / tải lên – chỉ điền *Số trên phiếu giao NCC* (+ lô, HSD), **không** điền số cân.
+   - Nút **⋯** ở dòng: Lô NCC, Hạn dùng, Số trên phiếu giao, Nhiệt độ riêng dòng, Kho nhận riêng (khi có nhiều kho), Nhận xét. Tự mở khi thiếu hạn dùng hoặc nhiệt độ vùng loại.
+   - Phím: **Enter** sang ô dưới, **Ctrl + Enter** lưu. Chân form: tiến độ "n/N mặt hàng có số". Nút **Lưu n mặt hàng** khóa khi còn dòng hàng cân chờ xác nhận / số sai.
+   - Hệ thống ghi lại cách nhập từng dòng (gõ / xác nhận theo đặt / cân thật) – **Tình trạng kho** theo dõi người nhận "nghi không cân" (xem mục 18).
 3. **Lưu** (tùy chọn **In tem khi lưu**). Hệ thống tách mỗi đơn mua một phiếu nhập. Hàng không cần QA, nhiệt độ đạt → **nhập kho ngay**; hàng cần QA → phiếu **Chờ QC**, QA kết luận ở *Phê duyệt › Kiểm tra hàng nhập*. **Người nhận không tự kết luận QA** (kể cả khi có quyền QA) – *Người nhận hàng không tự kết luận QA – phiếu đã gửi QA*. Sau khi lưu có **Hoàn tác** 10 giây (hủy phiếu và sự cố NCC do chính lần lưu đó tự lập).
 - ⛔ Không nhận hàng NCC thẳng vào **kho bảo quản** (kho bếp): *Không nhận hàng nhà cung cấp thẳng vào kho bảo quản – chọn kho nhận hàng…*; hàng sang kho bảo quản bằng **Chuyển kho**.
 - Nhận vượt tối đa 10% số đặt mỗi dòng: *… vượt số còn được nhận …*. Nhận thiếu → hỏi giao bù / đóng dòng + sự cố Giao thiếu.
@@ -286,11 +288,11 @@ Trả lại NCC hàng **đã nhập kho** bị hỏng, sai quy cách, gần / qu
 - Nhân viên kho kiểm, **sửa số** nếu dùng thực tế khác, rồi Ghi sổ; không làm gì thì **23:30** job tự ghi sổ phiếu của ca đã hết giờ (lỗi thì bot báo Nhân viên kho).
 - Vật tư thiếu tồn không đưa vào phiếu, bot báo Mua hàng (nút 🛒 Tạo yêu cầu mua → Mua hàng đưa vào phiếu mua).
 
-## 10. Nhận hàng theo nhà cung cấp (UI-6.50, D-132 → KHO-3.6)
+## 10. Nhận hàng theo nhà cung cấp (UI-6.50, D-132 → KHO-3.6 → KHO-3.7)
 
 Làm theo **mục 4.1** (Kho hôm nay › Chờ nhận → Nhận hàng). Form gộp mọi đơn còn mở của NCC; mỗi đơn mua một phiếu nhập (đơn cũ trước).
 - **Điện thoại:** dòng hiện dạng thẻ. Web không dùng camera.
-- **QR trên đơn mua in:** Mua hàng in đơn (PDF – "In đơn (PDF, có QR)") gửi NCC in kèm khi giao. Nhân viên kho quét QR → bot Vận hành mở nhận hàng của NCC đó (hoặc 📦 Nhận hàng theo NCC – `/nhanhang`). Lệch số / lô → làm trên web. Bot cũng áp các chặn ở 4.1 (kho bảo quản, người nhận không tự kết luận QA).
+- **QR trên đơn mua in:** Mua hàng in đơn (PDF – "In đơn (PDF, có QR)") gửi NCC in kèm khi giao. Nhân viên kho quét QR → bot Vận hành mở nhận hàng của NCC đó (hoặc 📦 Nhận hàng theo NCC – `/nhanhang`). **Nhận đủ** trên bot hỏi số cân từng dòng **Cân thật** (trả lời tin nhắn bằng số kg) rồi mới lưu. Lệch số / lô → làm trên web. Bot cũng áp các chặn ở 4.1 (kho bảo quản, người nhận không tự kết luận QA).
 - Nút **Phiếu giao NCC (Excel)** ở trang đơn mua: tải mẫu để thu mua gửi NCC.
 
 ## 11. Sơ chế hôm nay (SCB-1.4, D-161 c) – `scm-prep`
@@ -439,3 +441,9 @@ Phiếu chuyển **2 bước** vì hai người chịu trách nhiệm: kho đi *
 - Bấm dòng → trang / hộp chi tiết của loại phiếu đó (‹ › chuyển phiếu); quay lại đúng tab.
 - **Hủy hàng**: COO duyệt / từ chối ngay trên hộp chi tiết; người đề xuất rút được khi chưa duyệt; nhân viên kho **Xác nhận đã hủy** khi đã đổ bỏ.
 - Ai thấy gì: Nhân viên kho / Trưởng kho 6 tab; Nhân viên kho bảo quản: Chuyển kho, Kiểm kê, Hủy hàng; Kế toán: 5 tab (không Hủy hàng); QA: Nhận hàng, Trả NCC; COO: 6 tab.
+
+## 18. Người nhận hàng có cân thật không? – Tình trạng kho (KHO-3.7, D-186 e)
+
+**Quản lý Kho › Tình trạng kho** (`scm-wh-status` – COO, Trưởng kho) có câu hỏi **"Người nhận hàng có cân thật không?"**: 7 ngày gần nhất, mỗi người nhận một dòng – *số dòng hàng cân · % xác nhận theo đặt · Cân thật lệch trung bình x % (n dòng)*.
+- Nhãn đỏ **Nghi không cân** khi: có ít nhất 3 dòng Cân thật, lệch trung bình ≥ 2 % **và** ≥ 80 % dòng hàng cân bấm "khớp" theo số đặt (cân thật thường lệch nhưng lại xác nhận gần hết theo số đặt). Ngưỡng ở cấu hình `BusinessRules:Receiving` (SuspectMinSpot / SuspectSpotDiffPct / SuspectConfirmPct).
+- Phiếu đã hủy / Hoàn tác không tính.

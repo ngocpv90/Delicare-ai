@@ -75,6 +75,10 @@
         public Guid? DefaultWarehouseId { get; set; }
         /// <summary>SCB-1.3: nguyên liệu thô có đánh dấu Cần sơ chế (nút Giao sơ chế sau khi nhập kho – khi bật Prep:Mode).</summary>
         public bool RequiresPrep { get; set; }
+        /// <summary>KHO-3.7 (D-186 a): hàng cân (Cần sơ chế / đơn vị khối lượng / thiếu đơn vị) – false = hàng đóng gói / đếm.</summary>
+        public bool Weigh { get; set; }
+        /// <summary>KHO-3.7 (D-186 c): dòng "Cân thật" do máy chủ chọn ngẫu nhiên – bắt buộc gõ số cân (không "xác nhận theo đặt").</summary>
+        public bool SpotCheck { get; set; }
         /// <summary>Dòng đơn mua – đơn cũ trước.</summary>
         public List<ReceivingPartModel> ListPart { get; set; } = [];
     }
@@ -91,6 +95,8 @@
         public bool NeedsVehicleTemperature { get; set; }
         /// <summary>KHO-3 (D-182 c): chế độ sơ chế đầy đủ – form nhận hiện ô "Giao sơ chế" ở dòng cần sơ chế (mặc định tích).</summary>
         public bool PrepFull { get; set; }
+        /// <summary>KHO-3.7 (D-186 c): <c>Receiving:SpotCheckCount</c>.</summary>
+        public int SpotCheckCount { get; set; }
         public List<ReceivingOrderModel> ListOrder { get; set; } = [];
         public List<ReceivingLineModel> ListLine { get; set; } = [];
     }
@@ -167,6 +173,11 @@ namespace AppDelicare.Model.Request.Custom
         public decimal? SupplierDeclaredQuantity { get; set; }
         /// <summary>SCB-1.3 (D-163 c #6): kho nhận của dòng (trống = kho chung của form). Mặc định FE = kho theo kiểu bảo quản (ReceivingLineModel.DefaultWarehouseId).</summary>
         public Guid? WarehouseId { get; set; }
+        /// <summary>
+        /// KHO-3.7 (D-186 b, c, d): cách nhập số – <c>TYPED</c> (gõ số / cân) hoặc <c>CONFIRMED</c> (xác nhận số điền sẵn theo đặt / phiếu giao). Trống = gõ số.
+        /// Dòng "Cân thật" gửi <c>CONFIRMED</c> → máy chủ từ chối. Ghi vào nhật ký (AuditChange).
+        /// </summary>
+        public string? EntryMethod { get; set; }
     }
 
     public sealed class GoodsReceiptCreateManyRequest

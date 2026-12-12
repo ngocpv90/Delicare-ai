@@ -24,6 +24,8 @@ namespace AppDelicare.Model.Option
         public PlRulesOptions Pl { get; set; } = new();
         /// <summary>SCB (D-161 k, D-162 a, g): sơ chế – <c>BusinessRules:Prep</c>. Mode OFF (mặc định) = chạy như trước D-161.</summary>
         public PrepRulesOptions Prep { get; set; } = new();
+        /// <summary>KHO-3.7 (D-186): <c>BusinessRules:Receiving</c> – form nhận hàng "nhận theo ngoại lệ" (hàng cân / đóng gói, dòng Cân thật ngẫu nhiên, cảnh báo nghi không cân).</summary>
+        public ReceivingRulesOptions Receiving { get; set; } = new();
         /// <summary>KHO-3 (D-182 e): giao diện – <c>BusinessRules:Ui</c> (thời gian Hoàn tác).</summary>
         public UiRulesOptions Ui { get; set; } = new();
         /// <summary>KHO-2 (D-164 i): cảnh báo dưới tồn tối thiểu – nhóm nhận.</summary>
@@ -457,6 +459,21 @@ namespace AppDelicare.Model.Option
         public string WeeklyCutoff { get; set; } = "Saturday 17:00";
         /// <summary>D-161 g: nhắc báo giá tháng trước ngày này của tháng.</summary>
         public int MonthlyQuoteReminderDay { get; set; } = 25;
+    }
+
+    /// <summary>KHO-3.7 (D-186 a – d): nhận hàng theo ngoại lệ.</summary>
+    public sealed class ReceivingRulesOptions
+    {
+        /// <summary>D-186 c: số dòng hàng cân hệ thống chọn ngẫu nhiên "Cân thật" mỗi lần nhận (bắt buộc gõ số cân; ≤ số này dòng cân → tất cả). 0 = tắt.</summary>
+        public int SpotCheckCount { get; set; } = 2;
+        /// <summary>D-186 a: mã đơn vị tính theo khối lượng (không phân biệt hoa thường) – dòng nhận theo các đơn vị này là hàng cân; nguyên liệu Cần sơ chế luôn là hàng cân; đơn vị trống → hàng cân.</summary>
+        public List<string> WeighUnitCodes { get; set; } = ["kg", "g", "gam", "gram", "lang", "tan", "yen"];
+        /// <summary>D-186 d (PROPOSED – BA/PO CONFIRM): cảnh báo "nghi không cân" khi 7 ngày dòng Cân thật lệch TB ≥ % này …</summary>
+        public decimal SuspectSpotDiffPct { get; set; } = 2m;
+        /// <summary>… và người nhận "xác nhận theo đặt" ≥ % này dòng cân …</summary>
+        public decimal SuspectConfirmPct { get; set; } = 80m;
+        /// <summary>… với ít nhất ngần này dòng Cân thật.</summary>
+        public int SuspectMinSpot { get; set; } = 3;
     }
 
     public sealed class WasteRulesOptions
