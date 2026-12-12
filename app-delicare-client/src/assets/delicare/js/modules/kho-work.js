@@ -12,7 +12,7 @@
   const ID = 'scm-today';
   const TABLES = ['GoodsReceipt', 'PrepOrder', 'MaterialIssue', 'MaterialIssueLine', 'StockCount', 'StockCountLine', 'InventoryBalance', 'InventoryTransaction', 'MaterialLot'];
   FN[ID] = Object.assign(FN[ID] || {}, { extra: true, ph: 'KHO', grp: 'Quản lý Kho', fn: 'Việc kho trong ngày theo bước đi của hàng', id: ID, name: 'Việc kho hôm nay', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' });
-  const st = { tab: null, day: null, shift: null, setup: null, counts: {}, pKey: '' };
+  const st = { tab: null, day: null, shift: null, setup: null, counts: {}, pKey: '', outClosed: new Set() };
   const can = (s, a) => Store.perm(s)[a || 'access'] === true;
   const today = () => U.day(Store.ctx.date || new Date());
   const hm = v => (v ? new Date(v).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '');
@@ -220,7 +220,8 @@
       cols.push({ k: 'iss', label: '② Kho xuất', render: issueCell, sortv: r => r.l.issueQuantity || 0 },
         { k: 'rcv', label: 'Bếp nhận', num: true, render: r => (r.empty || r.l.receivedQuantity == null ? '<span class="muted">Chưa cân</span>' : `<b class="${r.l.deviation ? 'orange' : ''}">${q3(r.l.receivedQuantity)}</b>${r.l.deviation ? `<div class="small orange">lệch ${U.num(r.l.deviationPercent, 1)} %</div>` : ''}`), sortv: r => r.l.receivedQuantity || 0 });
       const tbl = UI.table(box, { rows,
-        group: { key: r => r.b.productionBatchId, order: r => (r.b.startAt || '9') + '|' + (r.b.batchNumber || ''),
+        // Anh báo 12/12: nhóm mẻ nấu mở / gập như tab Nhận hàng (▾ + dòng con thụt lề), nhớ mẻ đang gập khi vẽ lại.
+        group: { fold: true, closed: st.outClosed, key: r => r.b.productionBatchId, order: r => (r.b.startAt || '9') + '|' + (r.b.batchNumber || ''),
           head: (r, g) => { const b = r.b, sp = supOf(b.productionBatchId), dev = g.some(z => z.l.deviation);
             return `<div class="kw-gh"><b>${esc(b.batchNumber || '')}</b><span>${esc(b.dishName || '')}</span><span class="small muted">${b.startAt ? 'nấu ' + hm(b.startAt) + ' · ' : ''}${esc(b.productionOrderNumber || '')}</span>`
               + (dev ? `<button class="btn xs" data-kv="${esc(b.productionBatchId)}">Xem lệch</button>` : '') + '<span class="grow"></span>'
