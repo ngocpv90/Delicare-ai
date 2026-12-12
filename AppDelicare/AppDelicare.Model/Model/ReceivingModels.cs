@@ -186,7 +186,7 @@ namespace AppDelicare.Model.Request.Custom
         public DateTime? ReceiptDate { get; set; }
         /// <summary>Nhiệt độ thùng xe – áp cho dòng mát / đông lạnh không đo riêng.</summary>
         public decimal? VehicleTemperatureC { get; set; }
-        /// <summary>Số hóa đơn / phiếu giao NCC – ghi chú mỗi phiếu nhập dạng "[HĐ NCC] số".</summary>
+        /// <summary>Số hóa đơn / phiếu giao NCC – cột GoodsReceipt.SupplierInvoiceNo của mỗi phiếu nhập (GAP-COL-1).</summary>
         public string? SupplierInvoiceNo { get; set; }
         public string? Note { get; set; }
         /// <summary>true = kết luận kiểm tra ngay (QA tại cửa kho – quyền Duyệt qc-inspection); false = gửi QA như UI-6.29.</summary>

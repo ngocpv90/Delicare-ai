@@ -85,6 +85,36 @@ namespace AppDelicare.Model.Helper
         public const string Adhoc = "ADHOC";
     }
 
+    /// <summary>GAP-COL-1 (D-182 q): <c>PurchaseRequest.RequestKind</c> – thay tiền tố thẻ trong Note.</summary>
+    public static class PurchaseRequestKind
+    {
+        /// <summary>Yêu cầu mua / đề nghị lập tay, từ tồn tối thiểu, thay thế nguyên liệu… (mặc định).</summary>
+        public const string Request = "REQUEST";
+        /// <summary>Phiếu mua (PM-…) – trước đây thẻ [PHIEU_MUA].</summary>
+        public const string Slip = "SLIP";
+        /// <summary>Đề nghị do kế hoạch mua tự động lập – trước đây "[Kế hoạch mua tự động]".</summary>
+        public const string PlanAuto = "PLAN_AUTO";
+        /// <summary>Hệ thống tự lập khác – trước đây [TU_LAP].</summary>
+        public const string Auto = "AUTO";
+        /// <summary>Đề nghị mua bao bì thiếu (ACC-6) – trước đây [DN_BB:].</summary>
+        public const string Packaging = "PACKAGING";
+    }
+
+    /// <summary>GAP-COL-1: <c>PurchaseRequestLine.LineKind</c> – dòng giảm không còn là số âm.</summary>
+    public static class PurchaseLineKind
+    {
+        public const string Increase = "INCREASE";
+        public const string Decrease = "DECREASE";
+    }
+
+    /// <summary>GAP-COL-1: <c>PurchaseRequestLine.DecisionStatus</c> – quyết định nhóm NCC × ngày của dòng phiếu mua.</summary>
+    public static class PurchaseLineDecision
+    {
+        public const string Pending = "PENDING";
+        public const string Approved = "APPROVED";
+        public const string Rejected = "REJECTED";
+    }
+
     public static class PurchaseOrderStatus
     {
         public const string Draft = "Draft";

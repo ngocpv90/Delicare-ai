@@ -161,7 +161,7 @@ namespace AppDelicare.Services.Implement
             [
                 GoodsReceipts((db, id) => db.GoodsReceipt.Where(x => x.PurchaseOrderId == id)),
                 G<PurchaseRequest>("PurchaseRequest", "Status", (db, id) => db.PurchaseRequest.Where(x => !x.IsDeleted && (db.PurchaseOrder.Any(p => p.Id == id && p.PurchaseRequestId == x.Id)
-                    || db.PurchaseOrderLine.Any(l => l.PurchaseOrderId == id && !l.IsDeleted && l.Note != null && l.Note.Contains("[PR:" + x.Id.ToString() + "]")))) /* PUR-MERGE-1: PO gộp nhiều đề nghị */
+                    || db.PurchaseOrderLine.Any(l => l.PurchaseOrderId == id && !l.IsDeleted && (l.PurchaseRequestId == x.Id || (l.Note != null && l.Note.Contains("[PR:" + x.Id.ToString() + "]")))))) /* PUR-MERGE-1: PO gộp nhiều đề nghị (cột nguồn chính + thẻ nguồn phụ – GAP-COL-1) */
                     .Select(x => new CommonRow { Id = x.Id, Code = x.RequestNumber ?? x.RequestNo, Status = x.Status, At = x.RequestDate }), withDate: true),
                 SupplierIssues((db, id) => db.SupplierIssue.Where(x => x.PurchaseOrderId == id)),
             ],
@@ -191,7 +191,7 @@ namespace AppDelicare.Services.Implement
             ["PurchaseRequest"] =
             [
                 PurchaseOrders((db, id) => db.PurchaseOrder.Where(x => x.PurchaseRequestId == id
-                    || db.PurchaseOrderLine.Any(l => l.PurchaseOrderId == x.Id && !l.IsDeleted && l.Note != null && l.Note.Contains("[PR:" + id.ToString() + "]")))), // PUR-MERGE-1
+                    || db.PurchaseOrderLine.Any(l => l.PurchaseOrderId == x.Id && !l.IsDeleted && (l.PurchaseRequestId == id || (l.Note != null && l.Note.Contains("[PR:" + id.ToString() + "]")))))), // PUR-MERGE-1 + GAP-COL-1
             ],
             ["CustomerComplaint"] =
             [

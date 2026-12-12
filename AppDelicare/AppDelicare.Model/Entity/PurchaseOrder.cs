@@ -33,5 +33,13 @@ namespace AppDelicare.Model.Entity
         [Required]
         [MaxLength(20)]
         public string OrderKind { get; set; } = "DAILY";
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Đơn gốc đã gửi NCC mà đơn này bổ sung (thay thẻ [BO_SUNG:]).</summary>
+        public Guid? SupplementOfId { get; set; }
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Đơn đã gửi bị giảm theo phiếu, chờ báo NCC (thay thẻ [BAO_GIAM]).</summary>
+        public bool DecreasePending { get; set; }
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Hệ thống tự duyệt (thay thẻ [TU_DUYET]).</summary>
+        public bool AutoApproved { get; set; }
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Đóng phần thiếu – không nhận thêm (thay thẻ [DONG_PHAN_THIEU]).</summary>
+        public bool ShortClosed { get; set; }
     }
 }

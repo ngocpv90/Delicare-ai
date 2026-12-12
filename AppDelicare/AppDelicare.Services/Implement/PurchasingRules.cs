@@ -85,9 +85,19 @@ namespace AppDelicare.Services.Implement
                 ? IncomingQcResult.KhongDat
                 : IncomingQcResult.Dat;
 
-        /// <summary>Ghi chú "nhận có điều kiện – ưu tiên dùng trước" (QCInspectionLine.Note / MaterialLot.Note – GAP-PUR-10).</summary>
+        public const string ConditionalPrefix = "Nhận có điều kiện:";
+
+        /// <summary>Ghi chú QC là ghi chú "nhận có điều kiện" (bản mới không thẻ, bản cũ có thẻ [UU_TIEN_DUNG_TRUOC]).</summary>
+        public static bool IsConditionalNote(string? note)
+            => note != null && (note.Contains(ConditionalPrefix, StringComparison.Ordinal) || note.Contains(ReceivingCode.UseFirstMarker, StringComparison.Ordinal));
+
+        /// <summary>Bỏ thẻ cũ [UU_TIEN_DUNG_TRUOC] khỏi ghi chú (hiển thị).</summary>
+        public static string? StripUseFirst(string? note)
+            => note?.Replace(ReceivingCode.UseFirstMarker, string.Empty, StringComparison.Ordinal).Trim() is { Length: > 0 } s ? s : null;
+
+        /// <summary>Ghi chú "nhận có điều kiện – ưu tiên dùng trước" (QCInspectionLine.Note / MaterialLot.Note – GAP-PUR-10). Cờ ưu tiên dùng trước ở cột MaterialLot.UseFirst (GAP-COL-1).</summary>
         public static string ConditionalNote(ReceivingTempRule rule, decimal temperature, bool noThawConfirmed)
-            => $"{ReceivingCode.UseFirstMarker} Nhận có điều kiện: nhiệt độ {Qty(temperature)} °C (đạt ≤ {Qty(rule.AcceptMax)} °C, có điều kiện ≤ {Qty(rule.ConditionalMax)} °C) – ưu tiên dùng trước"
+            => $"{ConditionalPrefix} nhiệt độ {Qty(temperature)} °C (đạt ≤ {Qty(rule.AcceptMax)} °C, có điều kiện ≤ {Qty(rule.ConditionalMax)} °C) – ưu tiên dùng trước"
                 + (noThawConfirmed ? "; đã xác nhận không có dấu hiệu rã đông" : string.Empty);
 
         /// <summary>

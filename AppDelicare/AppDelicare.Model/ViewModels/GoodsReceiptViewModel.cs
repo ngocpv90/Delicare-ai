@@ -19,6 +19,8 @@ namespace AppDelicare.Model.ViewModels
 		public string? WarehouseName { get; set; }
 		public string? Status { get; set; }
 		public string? Note { get; set; }
+		/// <summary>GAP-COL-1: số hóa đơn / phiếu giao NCC (GoodsReceipt.SupplierInvoiceNo).</summary>
+		public string? SupplierInvoiceNo { get; set; }
 		// T45R: cột bổ sung theo DDL 124 bảng (tools/AppDelicare.CodeGen --merge).
 		public DateTime? CreatedDate { get; set; }
 		/// <summary>KHO-3.6 (D-184 a): cột sổ Phiếu nhận hàng (uspGoodsReceipt_GetAll) – số đơn mua, mặt hàng, cân nhận, nhập kho (đơn vị chung nếu một đơn vị), Đang nhập – sơ chế.</summary>

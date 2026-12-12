@@ -59,8 +59,8 @@ namespace AppDelicare.Services.Implement
                     {
                         var lines = await IssuedLinesAsync(batch);
                         step.IssueLines = lines.Count;
-                        step.LinesReceived = lines.Count(l => KitchenReceiveTags.Received(l.Note) != null);
-                        step.LinesDeviation = lines.Count(l => IsDeviation(l.Quantity, KitchenReceiveTags.Received(l.Note)));
+                        step.LinesReceived = lines.Count(l => KitchenReceiveTags.Received(l) != null);
+                        step.LinesDeviation = lines.Count(l => IsDeviation(l.Quantity, KitchenReceiveTags.Received(l)));
                     }
                     if (done.Contains(id))
                     {
@@ -122,7 +122,7 @@ namespace AppDelicare.Services.Implement
                         Frozen = KitchenReceiveTags.IsFrozen(ing?.StorageType), LotNumber = lot != null ? lots.GetValueOrDefault(lot.Value) : null,
                         WarehouseName = issueWh.TryGetValue(l.MaterialIssueId, out var wh) ? whs.GetValueOrDefault(wh) : null,
                         IssuedQuantity = l.Quantity, UnitName = units.GetValueOrDefault(l.UnitId != Guid.Empty ? l.UnitId : l.UomId),
-                        ReceivedQuantity = KitchenReceiveTags.Received(l.Note), ThawedQuantity = KitchenReceiveTags.Thawed(l.Note),
+                        ReceivedQuantity = KitchenReceiveTags.Received(l), ThawedQuantity = KitchenReceiveTags.Thawed(l),
                     });
                 }
                 model.ListLine = [.. model.ListLine.OrderBy(x => x.Frozen).ThenBy(x => x.IngredientName)];
@@ -203,7 +203,7 @@ namespace AppDelicare.Services.Implement
                     var x = input.First(l => l.MaterialIssueLineId == row.Id);
                     var ing = ings.GetValueOrDefault(row.IngredientId);
                     decimal? thawed = KitchenReceiveTags.IsFrozen(ing?.StorageType) ? x.ThawedQuantity : null;
-                    row.Note = KitchenReceiveTags.Write(row.Note, x.ReceivedQuantity, thawed);
+                    KitchenReceiveTags.Write(row, x.ReceivedQuantity, thawed);
                     if (IsDeviation(row.Quantity, x.ReceivedQuantity))
                     {
                         result.Deviations++;

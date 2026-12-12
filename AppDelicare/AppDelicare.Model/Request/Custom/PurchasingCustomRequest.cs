@@ -72,6 +72,9 @@ namespace AppDelicare.Model.Request.Custom
         public DateTime? ReceiptDate { get; set; }
         [MaxLength(2000)]
         public string? Note { get; set; }
+        /// <summary>GAP-COL-1: số hóa đơn / phiếu giao NCC → cột GoodsReceipt.SupplierInvoiceNo.</summary>
+        [MaxLength(50)]
+        public string? SupplierInvoiceNo { get; set; }
         public List<GoodsReceiptLineInput> ListLine { get; set; } = [];
     }
 

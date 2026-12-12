@@ -40,6 +40,7 @@ BEGIN
 			, t.[ReceiptDate]
 			, t.[Status]
 			, t.[Note]
+			, t.[SupplierInvoiceNo]  -- GAP-COL-1: số hóa đơn NCC (cột thật)
 			, t.[ReceiptNumber]
 			, t.[CreatedDate]
 			-- KHO-3.6 (D-184 a): cột của sổ Phiếu nhận hàng.
@@ -68,8 +69,9 @@ BEGIN
 				WHERE l.[GoodsReceiptId] = t.[Id] AND l.[IsDeleted] = 0 AND i.[RequiresPrep] = 1 AND i.[ProcessState] = 'RAW' AND b.[IsDeleted] = 0 AND b.[OnHandQuantity] > 0)
 				THEN 1 ELSE 0 END AS BIT) AS [InIntake]) AS k
 		WHERE (ISNULL(@SearchText, '') = '' OR t.[ReceiptNumber] LIKE CONCAT('%', @SearchText, '%')
-				-- KHO-3.6: tìm cả NCC, số hóa đơn NCC (ghi chú "[HĐ NCC]"), số đơn mua, mặt hàng
+				-- KHO-3.6: tìm cả NCC, số hóa đơn NCC (cột SupplierInvoiceNo – GAP-COL-1; ghi chú cho phiếu cũ), số đơn mua, mặt hàng
 				OR j2.[Name] LIKE CONCAT('%', @SearchText, '%') OR t.[Note] LIKE CONCAT('%', @SearchText, '%')
+				OR t.[SupplierInvoiceNo] LIKE CONCAT('%', @SearchText, '%')
 				OR j1.[PurchaseOrderNumber] LIKE CONCAT('%', @SearchText, '%') OR j1.[PONo] LIKE CONCAT('%', @SearchText, '%')
 				OR a.[ItemNames] LIKE CONCAT('%', @SearchText, '%'))
 			AND (ISNULL(@Stage, '') = ''

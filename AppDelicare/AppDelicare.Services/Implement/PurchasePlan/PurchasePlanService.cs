@@ -91,7 +91,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             DateTime today = clock.Today;
             var result = new PurchasePlanRunResultModel();
             // PM-1.4: yêu cầu mua Nháp (mọi nguồn) không trừ nhu cầu – cùng số tab Kế hoạch mua (D-180 j).
-            var drafts = await db.PurchaseRequest.AsNoTracking().Where(p => !p.IsDeleted && p.Status == PurchaseRequestStatus.Draft && (p.Note == null || !p.Note.StartsWith(PurchaseSlipRules.Marker))).ToListAsync();
+            var drafts = await db.PurchaseRequest.AsNoTracking().Where(p => !p.IsDeleted && p.Status == PurchaseRequestStatus.Draft && p.RequestKind != PurchaseRequestKind.Slip).ToListAsync();
             var (model, error) = await materialRequirementService.PlanHorizonAsync(horizon ?? new MaterialHorizonRequest { OrganizationUnitId = request.OrganizationUnitId }, [.. drafts.Select(d => d.Id)]);
             if (model == null)
             {
@@ -144,13 +144,13 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 }
                 if (draft == null)
                 {
-                    bool supplement = await db.PurchaseRequest.AnyAsync(p => !p.IsDeleted && p.RequiredDate == date && p.Note != null && p.Note.StartsWith(PurchasePlanRules.Marker)
+                    bool supplement = await db.PurchaseRequest.AnyAsync(p => !p.IsDeleted && p.RequiredDate == date && p.RequestKind == PurchaseRequestKind.PlanAuto
                         && p.Status != PurchaseRequestStatus.Draft && p.Status != PurchaseRequestStatus.Cancelled && p.Status != PurchaseRequestStatus.Rejected);
                     string number = await documentNumberService.NextAsync(DocumentKind.PurchaseRequest, clock.Today);
                     draft = new PurchaseRequest
                     {
-                        Id = Guid.NewGuid(), RequestNumber = number, RequestNo = number, RequestDate = now, RequiredDate = date, Status = PurchaseRequestStatus.Draft,
-                        Note = $"{PurchasePlanRules.Marker} Ngày cần {date:dd/MM/yyyy}{(supplement ? " – BỔ SUNG phần tăng thêm" : string.Empty)} ({trigger})"
+                        Id = Guid.NewGuid(), RequestNumber = number, RequestNo = number, RequestDate = now, RequiredDate = date, Status = PurchaseRequestStatus.Draft, RequestKind = PurchaseRequestKind.PlanAuto,
+                        Note = $"Kế hoạch mua tự động – Ngày cần {date:dd/MM/yyyy}{(supplement ? " – BỔ SUNG phần tăng thêm" : string.Empty)} ({trigger})"
                             + (string.IsNullOrWhiteSpace(note) ? string.Empty : " – " + note.Trim()),
                     };
                     db.PurchaseRequest.Add(draft);

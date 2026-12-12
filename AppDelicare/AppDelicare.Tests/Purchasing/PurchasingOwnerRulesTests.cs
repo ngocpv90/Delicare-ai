@@ -164,16 +164,17 @@ namespace AppDelicare.Tests.Purchasing
             LineOf(concluded, s.Ingredients["C4"]).GetProperty("useFirst").GetBoolean().Should().BeFalse();
             LineOf(concluded, s.Ingredients["CMISS"]).GetProperty("temperatureZone").GetString().Should().Be("MISSING");
             var qcNotes = await _factory.QueryAsync(db => db.QcInspectionLine.AsNoTracking().Where(q => q.QCInspectionId == inspection).ToListAsync());
-            qcNotes.Single(q => q.IngredientId == s.Ingredients["F16"]).Note.Should().Contain("[UU_TIEN_DUNG_TRUOC]").And.Contain("không có dấu hiệu rã đông");
+            qcNotes.Single(q => q.IngredientId == s.Ingredients["F16"]).Note.Should().Contain("Nhận có điều kiện").And.Contain("không có dấu hiệu rã đông").And.NotContain("[UU_TIEN_DUNG_TRUOC]");
 
             var posted = (await admin.PostFormAsync("/api/GoodsReceipt/Post", ("Id", receiptId))).Ok();
             var lots = await _factory.QueryAsync(db => db.MaterialLot.AsNoTracking().Where(l => l.SupplierId == s.Supplier).ToListAsync());
             MaterialLot Lot(string key) => lots.Single(l => l.IngredientId == s.Ingredients[key]);
             Lot("C7").Status.Should().Be("Available");
             Lot("C7").QcStatus.Should().Be("DAT");
-            Lot("C7").Note.Should().Contain("[UU_TIEN_DUNG_TRUOC]").And.Contain("7 °C");
-            Lot("F16").Note.Should().Contain("[UU_TIEN_DUNG_TRUOC]").And.Contain("rã đông");
-            Lot("C4").Note.Should().NotContain("[UU_TIEN_DUNG_TRUOC]");
+            // GAP-COL-1: ưu tiên dùng trước ở cột MaterialLot.UseFirst; ghi chú chỉ còn lời giải thích.
+            (Lot("C7").UseFirst, Lot("F16").UseFirst, Lot("C4").UseFirst).Should().Be((true, true, false));
+            Lot("C7").Note.Should().Contain("7 °C").And.NotContain("[UU_TIEN_DUNG_TRUOC]");
+            Lot("F16").Note.Should().Contain("rã đông");
             foreach (string rejected in new[] { "C9", "F12" })
             {
                 Lot(rejected).QcStatus.Should().Be("KHONG_DAT");

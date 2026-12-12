@@ -24,5 +24,7 @@ namespace AppDelicare.Model.Entity
         public Guid UnitId { get; set; }
         [Column(TypeName = "decimal(18,4)")]
         public decimal LineAmount { get; set; }
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Đề nghị / phiếu mua nguồn của dòng (thay thẻ [PR:]).</summary>
+        public Guid? PurchaseRequestId { get; set; }
     }
 }

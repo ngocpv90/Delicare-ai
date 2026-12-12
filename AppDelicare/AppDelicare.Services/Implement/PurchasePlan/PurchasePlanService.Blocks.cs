@@ -60,7 +60,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             var (_, decreases) = await PurchasePlanRunLog.TodayAsync(db, today);
             // PM-1 (D-180 c, d): đơn Nháp sinh từ phiếu mua = phần phiếu chờ duyệt (không gửi duyệt lẻ) → "Chờ duyệt".
             var poPrIds = pos.Where(p => p.PrId != null).Select(p => p.PrId!.Value).Distinct().ToList();
-            var slipIds = (await db.PurchaseRequest.AsNoTracking().Where(r => poPrIds.Contains(r.Id) && r.Note != null && r.Note.StartsWith(PurchaseSlipRules.Marker)).Select(r => r.Id).ToListAsync()).ToHashSet();
+            var slipIds = (await db.PurchaseRequest.AsNoTracking().Where(r => poPrIds.Contains(r.Id) && r.RequestKind == PurchaseRequestKind.Slip).Select(r => r.Id).ToListAsync()).ToHashSet();
             foreach (var p in pos.Where(p => ingNames.ContainsKey(p.IngredientId)))
             {
                 var b = Get(p.SupplierId, p.Date);

@@ -337,7 +337,7 @@ namespace AppDelicare.Services.Implement
                 var po = _unitOfWork.PurchaseOrderRepository.GetSingle(x => x.Id == request.Id && !x.IsDeleted);
                 var inputs = request.ListLine ?? [];
                 // BIZ-2.2: PO hệ thống tự duyệt (chưa gửi NCC / chưa nhập) sửa dòng được – về Nháp, phải gửi duyệt lại.
-                bool autoApproved = po != null && po.Status == PurchaseOrderStatus.Approved && (po.Note ?? string.Empty).Contains("[TU_DUYET]")
+                bool autoApproved = po != null && po.Status == PurchaseOrderStatus.Approved && po.AutoApproved
                     && !await db.GoodsReceipt.AsNoTracking().AnyAsync(g => g.PurchaseOrderId == po.Id && !g.IsDeleted);
                 string? error = po == null ? ConstantHelper.Message.RecordNotFoundMessage
                     : po.Status != PurchaseOrderStatus.Draft && !autoApproved ? InvalidStatus(po, "sửa dòng PO", PurchaseOrderStatus.Draft)
@@ -677,8 +677,8 @@ namespace AppDelicare.Services.Implement
             string status = lines.Count != 0 && lines.All(l => Received(l.IngredientId) >= l.Quantity) ? PurchaseOrderStatus.Received
                 : lines.Any(l => Received(l.IngredientId) > 0) ? PurchaseOrderStatus.PartiallyReceived
                 : po.Status!;
-            // SCB-1.3 (D-163 c #24): kho đã chọn "Đóng phần thiếu" khi nhận thiếu (dấu trong Note) → Nhận một phần tự Đóng khi không còn phiếu nhập đang chờ.
-            if (status == PurchaseOrderStatus.PartiallyReceived && po.Note?.Contains(ReceivingCode.ShortCloseMarker) == true
+            // SCB-1.3 (D-163 c #24): kho đã chọn "Đóng phần thiếu" khi nhận thiếu (cột ShortClosed – GAP-COL-1) → Nhận một phần tự Đóng khi không còn phiếu nhập đang chờ.
+            if (status == PurchaseOrderStatus.PartiallyReceived && po.ShortClosed
                 && !(await ReceiptsAsync(id)).Any(r => r.Status != GoodsReceiptStatus.Posted && r.Status != GoodsReceiptStatus.Cancelled && r.Status != GoodsReceiptStatus.Rejected))
             {
                 status = PurchaseOrderStatus.Closed;
@@ -813,11 +813,11 @@ namespace AppDelicare.Services.Implement
                     ReceivedQuantity = received, PendingQuantity = pendingQty, RemainingQuantity = Math.Max(0m, l.Quantity - received - pendingQty),
                 });
             }
-            // PUR-MERGE-1 (D-152 a, b): đề nghị nguồn của từng dòng (thẻ [PR:…] / đầu PO) + nhãn đơn bổ sung.
-            var srcIds = lines.SelectMany(l => PurchaseOrderMerge.SourcesOf(l.Note, po.PurchaseRequestId)).Distinct().ToList();
+            // PUR-MERGE-1 (D-152 a, b): đề nghị nguồn của từng dòng (cột / thẻ nguồn phụ / đầu PO) + nhãn đơn bổ sung.
+            var srcIds = lines.SelectMany(l => PurchaseOrderMerge.SourcesOf(l, po.PurchaseRequestId)).Distinct().ToList();
             detail.ListSourceRequestNumber = srcIds.Count == 0 ? [] : await db.PurchaseRequest.AsNoTracking().Where(p => srcIds.Contains(p.Id))
                 .OrderBy(p => p.CreatedDate).Select(p => p.RequestNumber ?? p.RequestNo ?? string.Empty).ToListAsync();
-            detail.SupplementOf = PurchaseOrderMerge.SupplementOf(po.Note);
+            detail.SupplementOf = await PurchaseOrderMerge.SupplementNumberAsync(db, po);
             detail.SubtotalAmount = detail.ListLine.Sum(l => l.LineAmount);
             detail.VatAmount = detail.ListLine.Sum(l => l.VatAmount);
             detail.TotalAmountInclVat = detail.SubtotalAmount + detail.VatAmount;

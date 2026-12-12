@@ -1,4 +1,4 @@
-﻿namespace AppDelicare.Model.Helper
+namespace AppDelicare.Model.Helper
 {
     public class ConstantHelper
     {
@@ -586,7 +586,7 @@
             public static readonly string PurchaseOrderHasReceipt = "PO đã có phiếu nhập {0} – không hủy được (đóng PO bằng Close)";
             public static readonly string PurchaseOrderPendingReceipt = "PO còn phiếu nhập chưa ghi sổ: {0}";
             public static readonly string PurchaseOrderNotPending = "PO không có yêu cầu duyệt đang chờ";
-            public static readonly string PurchaseOrderAutoApprovedFromRequest = "[TU_DUYET] Hệ thống tự duyệt: đúng đề nghị mua {0} (NCC gợi ý, đơn giá bảng giá, số lượng ≤ đề nghị, tổng {1} < {2})";
+            public static readonly string PurchaseOrderAutoApprovedFromRequest = "Hệ thống tự duyệt: đúng đề nghị mua {0} (NCC gợi ý, đơn giá bảng giá, số lượng ≤ đề nghị, tổng {1} < {2})";
             public static readonly string PurchaseOrderAutoApprovedReverted = "Sửa dòng PO đã tự duyệt – về Nháp, cần gửi duyệt lại";
             public static readonly string PurchaseOrderAutoApproved = "PO tổng {0} ≤ ngưỡng tự duyệt {1} – đã duyệt tự động";
             public static readonly string PurchaseOrderSubmitted = "Đã gửi duyệt PO (yêu cầu {0})";

@@ -196,7 +196,7 @@ namespace AppDelicare.Services.Implement
                         ReceivedDate = lot.ReceivedDate ?? lot.CreatedDate, ExpiryDate = lot.ExpiryDate, QuantityText = qtyText,
                         StorageType = ing?.StorageType, StorageName = LotLabelRenderer.ZoneName(ing?.StorageType),
                         LocationName = place?.StorageLocationId is { } lid ? locations.GetValueOrDefault(lid) : null,
-                        UseFirst = lot.Note?.Contains(ReceivingCode.UseFirstMarker) ?? false,
+                        UseFirst = lot.UseFirst,
                         CopyNo = c, Copies = item.Copies,
                     });
                 }

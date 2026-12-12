@@ -19,5 +19,24 @@ namespace AppDelicare.Model.Entity
         public DateTime? RequiredDate { get; set; }
         public string? Note { get; set; }
         public Guid UnitId { get; set; }
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. NCC của dòng phiếu mua (thay thẻ [NCC:]).</summary>
+        public Guid? SupplierId { get; set; }
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Đơn giá bảng giá quy về đơn vị dòng lúc lập phiếu (thay thẻ [GIA:]).</summary>
+        [Column(TypeName = "decimal(18,4)")]
+        public decimal? UnitPrice { get; set; }
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Quyết định nhóm NCC × ngày: PENDING / APPROVED / REJECTED – <see cref="AppDelicare.Model.Helper.PurchaseLineDecision"/>; null = không phải dòng phiếu mua.</summary>
+        [MaxLength(20)]
+        public string? DecisionStatus { get; set; }
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Người quyết định (User).</summary>
+        public Guid? DecidedBy { get; set; }
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Giờ quyết định (giờ Việt Nam).</summary>
+        [Column(TypeName = "datetime2(0)")]
+        public DateTime? DecidedDate { get; set; }
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. INCREASE (mặc định) / DECREASE – dòng giảm, Quantity luôn dương (thay số âm).</summary>
+        [Required]
+        [MaxLength(20)]
+        public string LineKind { get; set; } = "INCREASE";
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Phiếu mua (PurchaseRequest) đã nhận dòng yêu cầu mua này (thay thẻ [LEN_PHIEU:]).</summary>
+        public Guid? SlipRequestId { get; set; }
     }
 }

@@ -56,7 +56,7 @@ namespace AppDelicare.Services.Implement
                         order.Note = Trim(PurchasingRules.AppendNote(order.Note, "Hủy: hoàn tác giao sơ chế") ?? string.Empty, 1000);
                     }
                 }
-                PrepHoldLog.Add(db, rows.Select(r => r.Line.GoodsReceiptLineId!.Value), me, now);
+                await PrepHoldLog.AddAsync(db, rows.Select(r => r.Line.GoodsReceiptLineId!.Value), me, now);
                 await db.SaveChangesAsync();
                 _unitOfWork.CommitTransaction();
                 return Result<int>.Success(rows.Count, string.Format(ConstantHelper.Message.UndoDone, $"giao sơ chế {rows.Count} dòng"));

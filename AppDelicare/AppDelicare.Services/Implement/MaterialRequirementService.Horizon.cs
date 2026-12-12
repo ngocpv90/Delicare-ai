@@ -260,7 +260,7 @@ namespace AppDelicare.Services.Implement
             var exclude = excludePurchaseRequestIds?.ToList() ?? [];
             var rows = await (from l in db.PurchaseRequestLine.AsNoTracking()
                               join p in db.PurchaseRequest.AsNoTracking() on l.PurchaseRequestId equals p.Id
-                              where !l.IsDeleted && !p.IsDeleted && p.Status != null && openStatuses.Contains(p.Status) && l.Quantity > 0 && !exclude.Contains(p.Id)
+                              where !l.IsDeleted && !p.IsDeleted && p.Status != null && openStatuses.Contains(p.Status) && l.Quantity > 0 && l.LineKind != PurchaseLineKind.Decrease && !exclude.Contains(p.Id)
                                     // PM-1 (D-180 j): dòng phiếu mua đã quyết (duyệt → tính ở đơn mua / hàng về; từ chối → không tính) và dòng yêu cầu đã lên phiếu → không cộng hai lần.
                                     && (l.Note == null || (!l.Note.Contains("[DUYET]") && !l.Note.Contains("[TU_CHOI]") && !l.Note.Contains("[LEN_PHIEU:")))
                               select new { l.IngredientId, l.Quantity, Unit = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, Date = l.RequiredDate ?? p.RequiredDate ?? p.RequestDate, PrId = p.Id, p.Status })

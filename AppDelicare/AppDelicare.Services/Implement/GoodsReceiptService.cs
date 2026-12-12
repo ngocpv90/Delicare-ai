@@ -1,4 +1,4 @@
-﻿// Sinh bởi tools/AppDelicare.CodeGen (T05), nay là file của dev (T15: nhận hàng theo PO, ghi sổ sau QC) – CodeGen không ghi đè.
+// Sinh bởi tools/AppDelicare.CodeGen (T05), nay là file của dev (T15: nhận hàng theo PO, ghi sổ sau QC) – CodeGen không ghi đè.
 using AutoMapper;
 using Dapper;
 using AppDelicare.Data.Interface;
@@ -374,7 +374,7 @@ namespace AppDelicare.Services.Implement
                 var receipt = new GoodsReceipt
                 {
                     Id = Guid.NewGuid(), ReceiptNumber = number, ReceiptNo = number, PurchaseOrderId = po!.Id, SupplierId = po.SupplierId, WarehouseId = request.WarehouseId,
-                    ReceiptDate = receiptDate, Status = GoodsReceiptStatus.QcPending,
+                    ReceiptDate = receiptDate, Status = GoodsReceiptStatus.QcPending, SupplierInvoiceNo = string.IsNullOrWhiteSpace(request.SupplierInvoiceNo) ? null : request.SupplierInvoiceNo.Trim(),
                     Note = PurchasingRules.AppendNote($"Nhận theo PO {po.PurchaseOrderNumber ?? po.PONo}", request.Note),
                 };
                 // MA-1.7 (D-63): phiếu QC có số riêng QC-YYMMDD-NNNN (trước đây dùng chung số phiếu nhập).
@@ -557,16 +557,16 @@ namespace AppDelicare.Services.Implement
                     var qc = qcLines.FirstOrDefault(q => q.GoodsReceiptLineId == line.Id);
                     var tempRule = PurchasingRules.ReceivingTempRuleOf(_rules, ingredient?.StorageType);
                     string zone = PurchasingRules.TempZone(tempRule, qc?.Temperature);
-                    // T15.1: nhận có điều kiện nhiệt độ (không phải KHONG_DAT) → lô "ưu tiên dùng trước" (Note – GAP-PUR-10) + sự cố NCC.
+                    // T15.1: nhận có điều kiện nhiệt độ (không phải KHONG_DAT) → lô "ưu tiên dùng trước" (cột MaterialLot.UseFirst – GAP-COL-1) + sự cố NCC.
                     bool conditional = zone == ReceivingTempZone.Conditional && result != IncomingQcResult.KhongDat;
                     string? conditionalNote = conditional
-                        ? (qc?.Note?.Contains(ReceivingCode.UseFirstMarker) == true ? qc.Note : PurchasingRules.ConditionalNote(tempRule!, qc!.Temperature!.Value, false))
+                        ? (PurchasingRules.IsConditionalNote(qc?.Note) ? PurchasingRules.StripUseFirst(qc!.Note) : PurchasingRules.ConditionalNote(tempRule!, qc!.Temperature!.Value, false))
                         : null;
                     var lot = new MaterialLot
                     {
                         Id = Guid.NewGuid(), LotNumber = lotNumber, LotNo = lotNumber, IngredientId = line.IngredientId, SupplierId = receipt.SupplierId,
                         ManufactureDate = line.ManufactureDate, ExpiryDate = line.ExpiryDate, ReceivedDate = receipt.ReceiptDate, UnitCost = line.UnitCost,
-                        QcStatus = result, QualityStatus = result, GoodsReceiptLineId = line.Id,
+                        QcStatus = result, QualityStatus = result, GoodsReceiptLineId = line.Id, UseFirst = conditional,
                         Status = result == IncomingQcResult.KhongDat ? MaterialLotStatus.OnHold : MaterialLotStatus.Available,
                         Note = PurchasingRules.AppendNote(
                             PurchasingRules.AppendNote($"Phiếu nhập {number}", string.IsNullOrWhiteSpace(line.LotNumber) ? null : $"Lô NCC: {line.LotNumber}"),
@@ -809,7 +809,7 @@ namespace AppDelicare.Services.Implement
                     TemperatureWithinRange = qc?.Temperature is { } temp && max != null ? temp <= max : null,
                     ConditionalMaxTemperature = tempRule?.ConditionalMax, TemperatureZone = zone, TemperatureZoneName = ReceivingTempZone.Label(zone),
                     NoThawConfirmationRequired = zone == ReceivingTempZone.Conditional && tempRule!.RequireNoThawConfirmation,
-                    UseFirst = (qc?.Note?.Contains(ReceivingCode.UseFirstMarker) ?? false) || (lot?.Note?.Contains(ReceivingCode.UseFirstMarker) ?? false),
+                    UseFirst = lot != null ? lot.UseFirst : PurchasingRules.IsConditionalNote(qc?.Note),
                     SuggestedResult = PurchasingRules.SuggestResult(zone, l.ExpiryDate, receipt.ReceiptDate),
                     Weight = qc?.Weight, Appearance = qc?.Appearance, Packaging = qc?.Packaging, Remark = qc?.Remark,
                     MaterialLotId = lot?.Id, LotNumber = lot?.LotNumber ?? lot?.LotNo, LotStatus = lot?.Status,

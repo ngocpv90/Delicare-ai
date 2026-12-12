@@ -14,7 +14,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
     /// SCB-3.2 (D-161 f, GAP-SCB-06): quy ước đơn mua tuần – không thêm bảng / cột ngoài PurchaseOrder.WeeklyOrderNo / OrderKind.
     /// <list type="bullet">
     /// <item>Chốt đơn tuần (job giờ <c>Purchase:WeeklyCutoff</c> – mặc định 17:00 Thứ 7, hoặc nút "Chốt đơn tuần"): đề nghị mua của kế hoạch mua cho các ngày của tuần giao
-    ///   mang thẻ <c>[ĐƠN TUẦN DT-…]</c> trong ghi chú → PO lập ra (mới hoặc gộp) nhận OrderKind = WEEKLY + WeeklyOrderNo.</item>
+    ///   có số đơn tuần ở cột <c>PurchaseRequest.WeeklyOrderNo</c> (GAP-COL-1, trước đây thẻ <c>[ĐƠN TUẦN DT-…]</c>) → PO lập ra (mới hoặc gộp) nhận OrderKind = WEEKLY + WeeklyOrderNo.</item>
     /// <item>Tuần đã chốt: PO mới lập cho ngày của tuần đó (job 14:00 / 19:30 / 20:15, đề nghị tay) = <b>đơn phát sinh</b> (ADHOC) cùng số tuần, ghi lý do
     ///   (khách / suất tăng giảm so với lúc chốt – ảnh chụp suất theo khách lưu ở AuditChange <c>PurchaseWeeklyOrder</c>).</item>
     /// <item>Công tắc <c>Purchase:WeeklyOrder</c> tắt → không gắn gì (DAILY – cuốn chiếu như D-137).</item>
@@ -25,17 +25,6 @@ namespace AppDelicare.Services.Implement.PurchasePlan
     {
         /// <summary>AuditChange.EntityName của bản ghi chốt tuần (Action = "LOCK yyyy-MM-dd" Thứ 2 tuần giao; Changes = số tuần + suất theo khách lúc chốt).</summary>
         public const string LogEntity = "PurchaseWeeklyOrder";
-
-        public static string Tag(string weeklyNo) => $"[ĐƠN TUẦN {weeklyNo}]";
-
-        public static string? NoOf(string? note)
-        {
-            var m = TagRx().Match(note ?? string.Empty);
-            return m.Success ? m.Groups[1].Value : null;
-        }
-
-        [GeneratedRegex(@"\[ĐƠN TUẦN (DT-[0-9]{6}-[0-9]+)\]")]
-        private static partial Regex TagRx();
 
         public static DateTime MondayOf(DateTime d) => d.Date.AddDays(-(((int)d.DayOfWeek + 6) % 7));
 
@@ -165,11 +154,11 @@ namespace AppDelicare.Services.Implement.PurchasePlan
 
         /// <summary>
         /// Gắn loại đơn khi lập / gộp PO từ đề nghị mua (PurchaseRequestService.ConvertToPurchaseOrder, chọn NCC tay):
-        /// đề nghị mang thẻ đơn tuần → WEEKLY + số tuần; PO mới cho ngày của tuần đã chốt (công tắc bật) → ADHOC + số tuần + lý do.
+        /// đề nghị có số đơn tuần (cột PurchaseRequest.WeeklyOrderNo – GAP-COL-1) → WEEKLY + số tuần; PO mới cho ngày của tuần đã chốt (công tắc bật) → ADHOC + số tuần + lý do.
         /// </summary>
-        public static async Task ApplyAsync(DatabaseContext db, BusinessRulesOptions rules, PurchaseOrder po, string? requestNote, bool created)
+        public static async Task ApplyAsync(DatabaseContext db, BusinessRulesOptions rules, PurchaseOrder po, string? requestWeeklyNo, bool created)
         {
-            if (NoOf(requestNote) is { } no)
+            if (!string.IsNullOrWhiteSpace(requestWeeklyNo) && requestWeeklyNo is { } no)
             {
                 if (po.OrderKind != PurchaseOrderKind.Adhoc || po.WeeklyOrderNo == null)
                 {

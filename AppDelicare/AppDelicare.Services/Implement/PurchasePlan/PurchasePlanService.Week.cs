@@ -60,13 +60,13 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             // vẫn là nhu cầu của ô: phiếu / đơn đã phủ → không thiếu, không tính dư; phiếu bị từ chối → hiện lại thiếu (D-180 j – một nguồn số).
             var requestRows = await (from l in db.PurchaseRequestLine.AsNoTracking()
                                      join p in db.PurchaseRequest.AsNoTracking() on l.PurchaseRequestId equals p.Id
-                                     where !l.IsDeleted && !p.IsDeleted && l.Quantity > 0
-                                         && (p.Status == PurchaseRequestStatus.Draft || (p.Status == PurchaseRequestStatus.Converted && l.Note != null && l.Note.Contains(PurchaseSlipRules.ConsumedPrefix)))
-                                         && (p.Note == null || !p.Note.StartsWith(PurchaseSlipRules.Marker))
-                                     select new { PrId = p.Id, LineId = l.Id, Number = p.RequestNumber ?? p.RequestNo, PrNote = p.Note, l.IngredientId, l.Quantity,
+                                     where !l.IsDeleted && !p.IsDeleted && l.Quantity > 0 && l.LineKind != PurchaseLineKind.Decrease
+                                         && (p.Status == PurchaseRequestStatus.Draft || (p.Status == PurchaseRequestStatus.Converted && l.SlipRequestId != null))
+                                         && p.RequestKind != PurchaseRequestKind.Slip
+                                     select new { PrId = p.Id, LineId = l.Id, Number = p.RequestNumber ?? p.RequestNo, PrKind = p.RequestKind, PrNote = p.Note, l.IngredientId, l.Quantity,
                                          Unit = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, Day = (l.RequiredDate ?? p.RequiredDate ?? p.RequestDate).Date }).ToListAsync();
             var draftIds = await db.PurchaseRequest.AsNoTracking().Where(p => !p.IsDeleted && p.Status == PurchaseRequestStatus.Draft
-                && (p.Note == null || !p.Note.StartsWith(PurchaseSlipRules.Marker))).Select(p => p.Id).ToListAsync();
+                && p.RequestKind != PurchaseRequestKind.Slip).Select(p => p.Id).ToListAsync();
 
             var (horizon, error) = await materialRequirementService.PlanHorizonAsync(
                 new MaterialHorizonRequest { FromDate = start, Days = days, OrganizationUnitId = request.OrganizationUnitId }, draftIds);
@@ -98,10 +98,10 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             // Dòng phiếu mua chờ duyệt (chưa quyết): dương = chờ duyệt, âm = chờ duyệt giảm.
             var pendingRows = (await (from l in db.PurchaseRequestLine.AsNoTracking()
                                       join p in db.PurchaseRequest.AsNoTracking() on l.PurchaseRequestId equals p.Id
-                                      where !l.IsDeleted && !p.IsDeleted && p.Status == PurchaseRequestStatus.PendingApproval && p.Note != null && p.Note.StartsWith(PurchaseSlipRules.Marker)
+                                      where !l.IsDeleted && !p.IsDeleted && p.Status == PurchaseRequestStatus.PendingApproval && p.RequestKind == PurchaseRequestKind.Slip
                                           && l.RequiredDate >= start && l.RequiredDate <= to
-                                      select new { l.IngredientId, l.Quantity, Unit = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, l.Note, Day = l.RequiredDate!.Value }).ToListAsync())
-                .Where(l => PurchaseSlipRules.DecisionOf(l.Note) == PurchaseSlipRules.Pending).ToList();
+                                      select new { l.IngredientId, Quantity = l.LineKind == PurchaseLineKind.Decrease ? -l.Quantity : l.Quantity, Unit = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, l.DecisionStatus, Day = l.RequiredDate!.Value }).ToListAsync())
+                .Where(l => (l.DecisionStatus ?? PurchaseSlipRules.Pending) == PurchaseSlipRules.Pending).ToList();
 
             var items = horizon.ListItem.ToDictionary(i => i.IngredientId);
             var extraIds = orderRows.Select(x => x.IngredientId).Concat(pendingRows.Select(x => x.IngredientId)).Concat(requestRows.Where(r => r.Day >= start && r.Day <= to).Select(x => x.IngredientId))
@@ -154,7 +154,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                     {
                         decimal qq = await ToRowUnit(q.Quantity, q.Unit, r.UnitId, d);
                         requested += qq;
-                        cell.ListRequest.Add(new PurchaseRequestSourceModel { Id = q.PrId, LineId = q.LineId, Number = q.Number, SourceName = PurchaseSlipRules.SourceName(q.PrNote), Quantity = Round4(qq) });
+                        cell.ListRequest.Add(new PurchaseRequestSourceModel { Id = q.PrId, LineId = q.LineId, Number = q.Number, SourceName = PurchaseSlipRules.SourceName(q.PrKind, q.PrNote), Quantity = Round4(qq) });
                     }
                     // Ô thiếu = max(thiếu tính, phần yêu cầu chưa được đơn / phiếu chờ duyệt phủ).
                     decimal reqGap = Math.Max(0m, requested - cell.Approved - cell.Pending);
@@ -209,7 +209,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             var lateDays = m.ListDay.Where(d => d.IsLate).Select(d => d.Date).ToHashSet();
             m.GapCount = m.ListRow.Sum(r => r.ListCell.Count(c => c.Status == "SHORT" && !lateDays.Contains(c.Date)));
             m.TomorrowGapCount = m.ListRow.Sum(r => r.ListCell.Count(c => c.Status == "SHORT" && c.Date == today.AddDays(1)));
-            m.PendingSlipCount = await db.PurchaseRequest.AsNoTracking().CountAsync(p => !p.IsDeleted && p.Status == PurchaseRequestStatus.PendingApproval && p.Note != null && p.Note.StartsWith(PurchaseSlipRules.Marker));
+            m.PendingSlipCount = await db.PurchaseRequest.AsNoTracking().CountAsync(p => !p.IsDeleted && p.Status == PurchaseRequestStatus.PendingApproval && p.RequestKind == PurchaseRequestKind.Slip);
             m.ToSendCount = await PurchaseOrderService.ToSendCountAsync(db, today);
             m.RequestCount = requestRows.Where(r => r.Day >= today).Select(r => r.PrId).Distinct().Count();
             return (run, null);
@@ -356,10 +356,10 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             }
             var pending = await (from l in db.PurchaseRequestLine.AsNoTracking()
                                  join p in db.PurchaseRequest.AsNoTracking() on l.PurchaseRequestId equals p.Id
-                                 where !l.IsDeleted && !p.IsDeleted && p.Status == PurchaseRequestStatus.PendingApproval && p.Note != null && p.Note.StartsWith(PurchaseSlipRules.Marker)
+                                 where !l.IsDeleted && !p.IsDeleted && p.Status == PurchaseRequestStatus.PendingApproval && p.RequestKind == PurchaseRequestKind.Slip
                                      && l.RequiredDate == tomorrow
-                                 select new { p.Id, No = p.RequestNumber ?? p.RequestNo, l.Note }).ToListAsync();
-            var slips = pending.Where(x => PurchaseSlipRules.DecisionOf(x.Note) == PurchaseSlipRules.Pending).Select(x => (x.Id, x.No)).Distinct().ToList();
+                                 select new { p.Id, No = p.RequestNumber ?? p.RequestNo, l.DecisionStatus }).ToListAsync();
+            var slips = pending.Where(x => (x.DecisionStatus ?? PurchaseSlipRules.Pending) == PurchaseSlipRules.Pending).Select(x => (x.Id, x.No)).Distinct().ToList();
             if (slips.Count > 0)
             {
                 await BusinessNotifier.ToMenusAsync(notifications, db, NotificationCatalog.ApprovalPending, SlipApproverMenus, new

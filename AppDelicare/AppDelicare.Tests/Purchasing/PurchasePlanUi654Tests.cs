@@ -149,7 +149,7 @@ namespace AppDelicare.Tests.Purchasing
             Guid pr = Guid.NewGuid(), po = Guid.NewGuid();
             await f.SeedAsync(db =>
             {
-                db.PurchaseRequest.Add(new PurchaseRequest { Id = pr, RequestNumber = "PH-OLD", RequestDate = Today, RequiredDate = Need, Status = PurchaseRequestStatus.Converted, Note = PurchasePlanRules.Marker + " [DEMO]" });
+                db.PurchaseRequest.Add(new PurchaseRequest { Id = pr, RequestNumber = "PH-OLD", RequestDate = Today, RequiredDate = Need, Status = PurchaseRequestStatus.Converted, RequestKind = PurchaseRequestKind.PlanAuto, Note = "[DEMO] Kế hoạch mua cũ" });
                 db.PurchaseRequestLine.Add(new PurchaseRequestLine { Id = Guid.NewGuid(), PurchaseRequestId = pr, IngredientId = w.Vai, Quantity = ToBuy, UnitId = w.Kg, UomId = w.Kg, RequiredDate = Need });
                 db.PurchaseOrder.Add(new PurchaseOrder { Id = po, PurchaseOrderNumber = "PO-OLD", PONo = "PO-OLD", SupplierId = w.SupHn, PurchaseRequestId = pr, OrderDate = Today, ExpectedDeliveryDate = Need, ExpectedDate = Need, Status = PurchaseOrderStatus.Sent, TotalAmount = 1 });
                 db.PurchaseOrderLine.Add(new PurchaseOrderLine { Id = Guid.NewGuid(), PurchaseOrderId = po, IngredientId = w.Vai, Quantity = ToBuy, UnitId = w.Kg, UomId = w.Kg, UnitPrice = 128_000m, LineAmount = 1, Amount = 1 });

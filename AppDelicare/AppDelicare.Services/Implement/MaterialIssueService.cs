@@ -564,7 +564,7 @@ namespace AppDelicare.Services.Implement
                 await NotifyMinStockAsync();
                 var posted = await DetailAsync(issue.Id);
                 // LOT-TAG-1 (D-152 e): không chặn ghi sổ – báo dòng chưa quét tem (thống kê ở MaterialIssue/GetLotScanStats).
-                int unconfirmed = lines.Count(l => l.MaterialLotId != null && !LotScanTags.IsConfirmed(l.Note));
+                int unconfirmed = lines.Count(l => l.MaterialLotId != null && !LotScanTags.IsConfirmed(l));
                 if (posted != null && unconfirmed > 0)
                 {
                     posted.ListWarning.Add($"{unconfirmed} dòng chưa xác nhận lô (chưa quét tem) – đã ghi sổ theo lô gợi ý");
@@ -706,8 +706,8 @@ namespace AppDelicare.Services.Implement
                         UnitId = l.UnitId,
                         UnitName = units.GetValueOrDefault(l.UnitId),
                         Note = LotScanTags.Clean(l.Note),
-                        LotConfirmed = LotScanTags.IsConfirmed(l.Note),
-                        LotDeviation = LotScanTags.Deviation(l.Note),
+                        LotConfirmed = LotScanTags.IsConfirmed(l),
+                        LotDeviation = LotScanTags.Deviation(l),
                     };
                 })],
                 AllowedActions = issue.Status switch

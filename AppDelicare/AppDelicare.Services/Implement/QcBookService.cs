@@ -69,7 +69,7 @@ namespace AppDelicare.Services.Implement
             var sups = await db.Supplier.AsNoTracking().Where(x => supIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name);
             var grls = await db.GoodsReceiptLine.AsNoTracking().Where(x => grlIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id);
             var lots = (await db.MaterialLot.AsNoTracking().Where(x => !x.IsDeleted && x.GoodsReceiptLineId != null && grlIds.Contains(x.GoodsReceiptLineId.Value))
-                .Select(x => new { x.Id, x.GoodsReceiptLineId, x.LotNo, x.LotNumber }).ToListAsync())
+                .Select(x => new { x.Id, x.GoodsReceiptLineId, x.LotNo, x.LotNumber, x.UseFirst }).ToListAsync())
                 .GroupBy(x => x.GoodsReceiptLineId!.Value).ToDictionary(g => g.Key, g => g.First());
             var emps = await db.Employee.AsNoTracking().Where(x => empIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.FullName);
             var users = await db.User.AsNoTracking().Where(x => userIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.UserName);
@@ -84,7 +84,7 @@ namespace AppDelicare.Services.Implement
                 string? inspector = x.i.InspectorEmployeeId is { } e && emps.TryGetValue(e, out var en) ? en
                     : x.i.InspectorId is { } u && users.TryGetValue(u, out var un) ? un : null;
                 bool conditional = x.l.Result != IncomingQcResult.KhongDat && x.l.Result != null
-                                   && (zone == ReceivingTempZone.Conditional || (x.l.Note?.Contains(ReceivingCode.UseFirstMarker) ?? false));
+                                   && (zone == ReceivingTempZone.Conditional || lot?.UseFirst == true || PurchasingRules.IsConditionalNote(x.l.Note));
                 rows.Add(new QcBookRowModel
                 {
                     InspectionId = x.i.Id, InspectionLineId = x.l.Id, InspectionNumber = x.i.InspectionNumber, InspectionDate = x.i.InspectionDate,
@@ -94,7 +94,7 @@ namespace AppDelicare.Services.Implement
                     Temperature = x.l.Temperature, TempZone = zone, TempZoneLabel = ReceivingTempZone.Label(zone),
                     ExpiryDate = x.l.ExpiryDate, Appearance = x.l.Appearance, Packaging = x.l.Packaging,
                     Result = x.l.Result, Conditional = conditional, AutoPass = x.i.InspectorId == null && x.i.InspectorEmployeeId == null && x.l.Result == IncomingQcResult.Dat,
-                    Remark = PurchasingRules.AppendNote(x.l.Remark, x.l.Note?.Replace(ReceivingCode.UseFirstMarker, string.Empty).Trim()),
+                    Remark = PurchasingRules.AppendNote(x.l.Remark, PurchasingRules.StripUseFirst(x.l.Note)),
                     Inspector = inspector,
                     ReceivedQuantity = grl?.Received ?? 0m, AcceptedQuantity = grl?.Accepted ?? 0m, RejectedQuantity = grl?.Rejected ?? 0m,
                     LotId = lot?.Id, LotNo = lot?.LotNo ?? lot?.LotNumber,

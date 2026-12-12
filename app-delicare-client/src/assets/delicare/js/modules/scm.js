@@ -104,7 +104,8 @@
         }); };
       } });
   });
-  APP.poSupplementOf = note => { const m = /\[BO_SUNG:([^\]]+)\]/.exec(note || ''); return m ? m[1] : null; };
+  // GAP-COL-1: số đơn gốc của đơn bổ sung lấy từ cột (SupplementOfNumber); đơn cũ trước migration còn thẻ [BO_SUNG:] trong ghi chú.
+  APP.poSupplementOf = r => { if (r && r.SupplementOfNumber) return r.SupplementOfNumber; const m = /\[BO_SUNG:([^\]]+)\]/.exec((r && r.Note) || ''); return m ? m[1] : null; };
   // PM-2 (D-183 d): bỏ form nhận hàng theo đơn mua (receiveLive) – nhận hàng chỉ ở Kho hôm nay (cân bắt buộc, giao sơ chế, Hoàn tác – D-182).
 
   // ---------- Phiếu nhập kho: ghi sổ sau khi QC kết luận ----------
@@ -231,7 +232,7 @@
       const due = r => (r.ExpectedDeliveryDate ? U.day(r.ExpectedDeliveryDate) : null), open = r => PO_OPEN.includes(r.Status);
       const late = r => open(r) && due(r) && due(r) < today, lateDays = r => Math.round((new Date(today) - new Date(due(r))) / 864e5);
       const stVi = v => UI.statusVi('PurchaseOrder', 'Status', v) || v, supName = id => (id ? Store.label('Supplier', id) : '');
-      const kindOf = r => { const k = []; if (APP.poSupplementOf(r.Note)) k.push('sup'); if (/Gộp thêm/.test(r.Note || '')) k.push('merge'); return k.length ? k : ['normal']; };
+      const kindOf = r => { const k = []; if (APP.poSupplementOf(r)) k.push('sup'); if (/Gộp thêm/.test(r.Note || '')) k.push('merge'); return k.length ? k : ['normal']; };
       // PM-2 (D-183 d): bỏ lọc Trạng thái (trùng tab).
       const filters = [{ k: 'sup', label: 'Nhà cung cấp', get: r => r.SupplierId, fmt: v => supName(v) || 'Chưa có nhà cung cấp' },
         { k: 'day', label: 'Ngày giao', get: r => (!due(r) ? 'none' : due(r) < today ? 'past' : due(r) === today ? 'today' : due(r) === tmr ? 'tmr' : 'later'), order: ['past', 'today', 'tmr', 'later', 'none'], fmt: v => ({ past: 'Trước hôm nay', today: 'Hôm nay', tmr: 'Ngày mai', later: 'Từ ngày kia', none: 'Chưa hẹn ngày' })[v] }];
@@ -240,7 +241,7 @@
         list2: { item: 'đơn mua', unit: 'đơn', placeholder: 'Tìm số PO, nhà cung cấp…', filters, searchText: r => [r.PurchaseOrderNumber, supName(r.SupplierId)].join(' '),
           tabs: [{ k: 'all', label: 'Tất cả', pred: () => true }, { k: 'pend', label: stVi('PendingApproval'), pred: r => r.Status === 'PendingApproval' },
             { k: 'open', label: 'Chờ nhận hàng', pred: open }, { k: 'late', label: 'Quá hẹn giao', warn: true, pred: late }] },
-        cols: [{ k: 'PurchaseOrderNumber', label: 'Số PO', render: r => { const sp = APP.poSupplementOf(r.Note); return `<span class="dl-code">${esc(r.PurchaseOrderNumber || '')}</span>${sp ? ' ' + UI.tag('Bổ sung cho ' + esc(sp), 'orange') : ''}${/Gộp thêm/.test(r.Note || '') ? ' ' + UI.tag('Gộp', 'blue') : ''}`; } },
+        cols: [{ k: 'PurchaseOrderNumber', label: 'Số PO', render: r => { const sp = APP.poSupplementOf(r); return `<span class="dl-code">${esc(r.PurchaseOrderNumber || '')}</span>${sp ? ' ' + UI.tag('Bổ sung cho ' + esc(sp), 'orange') : ''}${/Gộp thêm/.test(r.Note || '') ? ' ' + UI.tag('Gộp', 'blue') : ''}`; } },
           { k: 'SupplierId', label: 'Nhà cung cấp', text: r => supName(r.SupplierId), sortv: r => supName(r.SupplierId) || 'zz', render: r => `<span class="dl-nm">${esc(supName(r.SupplierId))}</span>` },
           { k: 'OrderDate', label: 'Ngày đặt', text: r => (r.OrderDate ? U.date(r.OrderDate) : ''), sortv: r => r.OrderDate || '', render: r => (r.OrderDate ? U.date(r.OrderDate) : '') },
           { k: 'ExpectedDeliveryDate', label: 'Giao dự kiến', text: r => (due(r) ? U.date(due(r)) : ''), sortv: r => due(r) || '', render: r => (due(r) ? U.date(due(r)) + (late(r) ? `<div>${UI.tag('trễ ' + U.num(lateDays(r)) + ' ngày', 'red')}</div>` : '') : '<span class="muted">–</span>') },

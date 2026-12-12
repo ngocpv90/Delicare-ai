@@ -97,17 +97,22 @@ namespace AppDelicare.Services.Implement
     }
 
     /// <summary>
-    /// KHO-3 (D-182 c): Kho bỏ tích "Giao sơ chế" ở dòng có QA (để lại, vd. đông lạnh dự trữ) – ý định phải giữ tới lúc QA Đạt. Không có cột → nhật ký
-    /// <c>AuditChange</c> (EntityName "GoodsReceiptLine", Action <see cref="Action"/>). PROPOSED – BA/PO CONFIRM: GAP-COL-1 đề xuất cột
-    /// <c>GoodsReceiptLine.SendToPrep</c> (bit); không dùng thẻ Ghi chú (D-182 q).
+    /// KHO-3 (D-182 c): Kho bỏ tích "Giao sơ chế" ở dòng có QA (để lại, vd. đông lạnh dự trữ) – ý định phải giữ tới lúc QA Đạt.
+    /// GAP-COL-1 (D-182 q – anh duyệt 12/12/2026): cột <c>GoodsReceiptLine.PrepHeld</c> (bit, 0 = giao sơ chế như mặc định) là nguồn tính;
+    /// nhật ký <c>AuditChange</c> (EntityName "GoodsReceiptLine", Action <see cref="Action"/>) giữ để tra lại ai / lúc nào để lại.
     /// </summary>
     public static class PrepHoldLog
     {
         public const string Entity = "GoodsReceiptLine", Action = "PrepHold";
 
-        public static void Add(DatabaseContext db, IEnumerable<Guid> lineIds, Guid? userId, DateTime now)
+        public static async Task AddAsync(DatabaseContext db, IEnumerable<Guid> lineIds, Guid? userId, DateTime now)
         {
-            foreach (var id in lineIds.Distinct())
+            var ids = lineIds.Distinct().ToList();
+            foreach (var line in await db.GoodsReceiptLine.Where(l => ids.Contains(l.Id)).ToListAsync())
+            {
+                line.PrepHeld = true;
+            }
+            foreach (var id in ids)
             {
                 db.AuditChange.Add(new AuditChange
                 {
@@ -124,9 +129,7 @@ namespace AppDelicare.Services.Implement
             {
                 return [];
             }
-            var ids = await db.AuditChange.AsNoTracking()
-                .Where(a => !a.IsDeleted && a.EntityName == Entity && a.Action == Action && a.IdChange != null && lineIds.Contains(a.IdChange.Value))
-                .Select(a => a.IdChange!.Value).ToListAsync();
+            var ids = await db.GoodsReceiptLine.AsNoTracking().Where(l => l.PrepHeld && lineIds.Contains(l.Id)).Select(l => l.Id).ToListAsync();
             return [.. ids];
         }
     }

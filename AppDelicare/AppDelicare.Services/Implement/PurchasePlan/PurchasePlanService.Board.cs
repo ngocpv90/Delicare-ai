@@ -55,7 +55,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             var open = new[] { PurchaseRequestStatus.Draft, PurchaseRequestStatus.PendingApproval, PurchaseRequestStatus.Approved };
             var prs = await (from l in db.PurchaseRequestLine.AsNoTracking()
                              join p in db.PurchaseRequest.AsNoTracking() on l.PurchaseRequestId equals p.Id
-                             where !l.IsDeleted && !p.IsDeleted && p.Status != null && open.Contains(p.Status) && l.Quantity > 0
+                             where !l.IsDeleted && !p.IsDeleted && p.Status != null && open.Contains(p.Status) && l.Quantity > 0 && l.LineKind != PurchaseLineKind.Decrease
                                 && (l.RequiredDate ?? p.RequiredDate) >= begin && (l.RequiredDate ?? p.RequiredDate) < end
                              select new PrLine(p.Id, p.RequestNumber ?? p.RequestNo, p.Status, p.Note, (l.RequiredDate ?? p.RequiredDate)!.Value, l.IngredientId, l.Quantity,
                                  l.UnitId != Guid.Empty ? l.UnitId : l.UomId, l.Id)).ToListAsync();
@@ -336,7 +336,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             return m.Success && int.TryParse(m.Groups[1].Value, out int n) ? n : 0;
         }
 
-        /// <summary>Trong các đề nghị đã cho, đề nghị do kế hoạch mua lập (ghi chú bắt đầu <see cref="PurchasePlanRules.Marker"/>).</summary>
+        /// <summary>Trong các đề nghị đã cho, đề nghị do kế hoạch mua lập (<c>RequestKind = PLAN_AUTO</c>).</summary>
         private async Task<HashSet<Guid>> SystemRequestIdsAsync(IEnumerable<Guid> ids)
         {
             var list = ids.Distinct().ToList();
@@ -344,8 +344,8 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             {
                 return [];
             }
-            var rows = await unitOfWork.DbContext.PurchaseRequest.AsNoTracking().Where(p => list.Contains(p.Id)).Select(p => new { p.Id, p.Note }).ToListAsync();
-            return [.. rows.Where(p => p.Note?.StartsWith(PurchasePlanRules.Marker, StringComparison.Ordinal) == true).Select(p => p.Id)];
+            var rows = await unitOfWork.DbContext.PurchaseRequest.AsNoTracking().Where(p => list.Contains(p.Id)).Select(p => new { p.Id, p.RequestKind }).ToListAsync();
+            return [.. rows.Where(p => p.RequestKind == PurchaseRequestKind.PlanAuto).Select(p => p.Id)];
         }
 
         private static string? Short(string? name) => name?.Replace("Công ty ", string.Empty, StringComparison.OrdinalIgnoreCase).Replace("TNHH ", string.Empty, StringComparison.OrdinalIgnoreCase).Trim();
@@ -379,7 +379,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 }
                 k.DueTodayAmount = Math.Round(todo.Where(x => x.Cell.Status == "DUE_TODAY").Sum(x => { var p = picks[x.Key]; return (p.OrderQuantity ?? p.Quantity) * (p.UnitPrice ?? 0m); }), 0);
             }
-            var pending = await db.PurchaseRequest.AsNoTracking().Where(p => !p.IsDeleted && p.Status == PurchaseRequestStatus.PendingApproval && p.Note != null && p.Note.StartsWith(PurchasePlanRules.Marker))
+            var pending = await db.PurchaseRequest.AsNoTracking().Where(p => !p.IsDeleted && p.Status == PurchaseRequestStatus.PendingApproval && p.RequestKind == PurchaseRequestKind.PlanAuto)
                 .Select(p => p.Note).ToListAsync();
             k.PendingApproval = pending.Count;
             k.PendingNote = pending.Select(n => n!.Contains("Cần duyệt:", StringComparison.Ordinal) ? Trim(n[(n.IndexOf("Cần duyệt:", StringComparison.Ordinal) + 10)..], 50) : null).FirstOrDefault(x => x != null) ?? "không có";
