@@ -39,6 +39,12 @@ namespace AppDelicare.Services.Implement
             permissionService.IsAllowed(p, "scm-supplier-return", PermissionAction.Edit),
             permissionService.IsAllowed(p, "scm-stockcount", PermissionAction.Add));
 
+        /// <summary>KHO-5.2 (D-188 q): thẻ Việc của tôi / chuông mở đúng tab của màn Việc kho hôm nay.</summary>
+        private static string TabLink(string? stage, string? action) => "#/scm-today?tab=" + (action == "PREP_POST" ? "post" : stage switch
+        {
+            StageReceive => "rcv", StagePrep => "prep", StageIssue => "out", StageEnd => "end", StageReturn => "other", _ => "rcv",
+        });
+
         public async Task<IResult<WarehouseTodayModel>> GetToday(Guid? warehouseId)
         {
             try
@@ -149,8 +155,8 @@ namespace AppDelicare.Services.Implement
                     list.Add(new MyTaskModel
                     {
                         Source = MyTaskService.SourceWarehouse, SourceName = "Kho", Kind = "WH_PREP_UNSENT", Title = $"{unsent} mặt hàng nhận > {_rules.Prep.UnsentAlertHours:0.#} giờ chưa giao sơ chế",
-                        Description = "Giao sơ chế ở tab Chờ giao sơ chế – Kho hôm nay", Urgency = MyTaskUrgency.High, ObjectType = "PREP", ActionCode = "OPEN", ActionLabel = "Giao sơ chế",
-                        Link = "#/scm-today", CanAct = true,
+                        Description = "Giao sơ chế ở Việc kho hôm nay › Nhận hàng", Urgency = MyTaskUrgency.High, ObjectType = "PREP", ActionCode = "OPEN", ActionLabel = "Giao sơ chế",
+                        Link = "#/scm-today?tab=rcv", CanAct = true,
                     });
                 }
             }
@@ -186,7 +192,7 @@ namespace AppDelicare.Services.Implement
                     Tag = c.ReceivedFull ? null : c.OverdueMinutes != null ? "Quá giờ hẹn" : null, TagTone = "danger",
                     ActionCode = c.ReceivedFull ? null : "RECEIVE", ActionLabel = c.ReceivedFull ? null : "Nhận hàng",
                     ActionParams = new() { ["supplierId"] = c.SupplierId.ToString(), ["date"] = today.ToString("yyyy-MM-dd") },
-                    Link = "#/scm-today?tab=WAIT_RECEIVE", // KHO-3.6 (D-184 b): nhận hàng làm ở Kho hôm nay – "Phiếu nhận hàng" (#/scm-gr) chỉ tra cứu
+                    Link = "#/scm-today?tab=rcv", // KHO-3.6 (D-184 b): nhận hàng làm ở Kho hôm nay – "Phiếu nhận hàng" (#/scm-gr) chỉ tra cứu
                 };
                 recv.ListItem.Add(item);
             }
@@ -220,7 +226,7 @@ namespace AppDelicare.Services.Implement
                         Hot = weighed || overdue,
                         ActionCode = weighed && !o.IsControl ? "PREP_POST" : "OPEN", ActionLabel = weighed ? "Nhập Kho" : "Xem phiếu",
                         ActionParams = new() { ["id"] = o.Id.ToString(), ["outputQuantity"] = o.OutputQuantity?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty },
-                        Link = "#/scm-prep",
+                        Link = weighed ? "#/scm-today?tab=post" : "#/scm-today?tab=prep",
                     });
                 }
                 foreach (var o in (board?.ListPosted ?? []).Where(o => InScope(o.WarehouseId)))
@@ -228,7 +234,7 @@ namespace AppDelicare.Services.Implement
                     prepStage.ListItem.Add(new WarehouseTodayItemModel
                     {
                         Key = "prep:" + o.Id, At = o.CreatedDate, Title = $"{o.IngredientName} · {Num(o.InputQuantity)} {o.UnitName}", Done = true,
-                        Detail = o.OutputQuantity is { } q ? $"Đã nhập Kho {Num(q)} {o.UnitName}" : "Đã nhập Kho", Link = "#/scm-prep",
+                        Detail = o.OutputQuantity is { } q ? $"Đã nhập Kho {Num(q)} {o.UnitName}" : "Đã nhập Kho", Link = "#/scm-today?tab=done",
                     });
                 }
             }
@@ -246,7 +252,7 @@ namespace AppDelicare.Services.Implement
                     Detail = done ? $"Đã ghi sổ {g.IssuedCount} phiếu" : $"{g.DraftCount} phiếu chờ soạn · kế hoạch {g.PlanNumber}",
                     Hot = late, Tag = late ? "Trễ" : null, TagTone = "danger",
                     ActionCode = done ? null : "SHIFT_POST", ActionLabel = done ? null : "Soạn hàng",
-                    ActionParams = new() { ["tag"] = g.Tag }, Link = "#/scm-issue",
+                    ActionParams = new() { ["tag"] = g.Tag }, Link = "#/scm-today?tab=out",
                 });
             }
 
@@ -289,7 +295,7 @@ namespace AppDelicare.Services.Implement
                         Detail = done ? $"Đã gửi phiếu {existing!.CountNumber}" : string.Join(", ", quick.Take(5).Select(q => q.IngredientName)) + (quick.Count > 5 ? "… – hệ thống chọn sẵn" : " – hệ thống chọn sẵn"),
                         At = today.AddHours(17), Done = done,
                         ActionCode = done ? null : "QUICK_COUNT", ActionLabel = done ? null : existing != null ? "Tiếp tục kiểm" : "Bắt đầu kiểm",
-                        ActionParams = new() { ["warehouseId"] = w.ToString(), ["countId"] = existing?.Id.ToString() ?? string.Empty }, Link = "#/scm-stockcount",
+                        ActionParams = new() { ["warehouseId"] = w.ToString(), ["countId"] = existing?.Id.ToString() ?? string.Empty }, Link = "#/scm-today?tab=end",
                     });
                 }
             }
@@ -377,7 +383,7 @@ namespace AppDelicare.Services.Implement
                         {
                             "PREP_POST" => "PrepOrder/Post", "SHIFT_POST" => "MaterialIssue/PostShift", "QUICK_COUNT" => "StockCount/Create", _ => null,
                         },
-                        Link = "#/scm-today", CanAct = true,
+                        Link = TabLink(s.Code, i.ActionCode), CanAct = true,
                     });
                 }
             }
@@ -395,8 +401,8 @@ namespace AppDelicare.Services.Implement
         /// <summary>KHO-2.3 (D-164 k): nhắc in loạt – không bắt in ngay sau nhận hàng / sơ chế.</summary>
         private static MyTaskModel? LabelTask(int pending, bool canPrint) => pending <= 0 || !canPrint ? null : new MyTaskModel
         {
-            Source = MyTaskService.SourceWarehouse, SourceName = "Kho", Kind = "WH_LABEL", Title = $"Còn {pending} lô chưa in tem", Description = "Kho hôm nay › lọc Tem: Chưa in tem › chọn → In tem",
-            Urgency = MyTaskUrgency.Normal, ObjectType = "LABEL", ActionCode = "OPEN", ActionLabel = "In tem", Link = "#/scm-today", CanAct = true,
+            Source = MyTaskService.SourceWarehouse, SourceName = "Kho", Kind = "WH_LABEL", Title = $"Còn {pending} lô chưa in tem", Description = "Việc kho hôm nay › Nhận hàng / Đã xong › lọc Tem: Chưa in tem › chọn → In tem",
+            Urgency = MyTaskUrgency.Normal, ObjectType = "LABEL", ActionCode = "OPEN", ActionLabel = "In tem", Link = "#/scm-today?tab=rcv", CanAct = true,
         };
 
         private static string TaskTitle(string stage, WarehouseTodayItemModel i) => stage switch

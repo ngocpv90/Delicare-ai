@@ -200,9 +200,9 @@ public static partial class Seeds
         ["scm-supplier-return"] = ("Trả hàng NCC", "ACC"),
         ["scm-disposal"] = ("Hủy hàng", "KHO"), // KHO-3.2 (D-182 f): mục quyền riêng Hủy hàng (thay mượn quyền Kiểm kê / Sổ kho)
         ["scm-docs"] = ("Chứng từ kho", "KHO"), // KHO-4.3 (D-185 d): một màn tra cứu 6 loại chứng từ kho – tab theo quyền Xem từng loại; quyền = hợp quyền Xem 6 mã
-        ["scm-wh-status"] = ("Tình trạng kho", "KHO"), // KHO-3.2 (D-182 i): Trưởng kho / COO – 4 câu hỏi
+        ["scm-wh-status"] = ("Tổng quan kho (Trưởng kho)", "KHO"), // KHO-3.2 (D-182 i) → KHO-5.5 (D-188 b, n): mục quyền ẩn – tab Tất cả + chỉ số "nghi không cân" của Việc kho hôm nay
         ["scm-label"] = ("Chờ in tem", "KHO"), // KHO-2.3 (D-164 k): lô chưa in tem – in loạt một PDF (Nhân viên kho + Nhân viên kho bảo quản)
-        ["scm-today"] = ("Kho hôm nay", "KHO"), // KHO-2.2 (D-164 c): trang đầu Nhân viên kho – chuỗi 5 chặng + việc cần làm
+        ["scm-today"] = ("Việc kho hôm nay", "KHO"), // KHO-2.2 (D-164 c) → KHO-5.5 (D-188 c): một màn tab theo bước đi của hàng (gộp Kho hôm nay · Kho bảo quản hôm nay · Sơ chế hôm nay)
         ["scm-transfer"] = ("Chuyển kho", "KHO"), // KHO-2.5 (D-164 f, l): phiếu chuyển kho 2 bước (Xuất chuyển → Nhận chuyển), trả nguyên bao kho bảo quản → Kho
         ["scm-kstore"] = ("Kho bảo quản hôm nay", "KHO"), // SCB-2.2 (D-164 d): trang đầu Nhân viên kho bảo quản – Nhận dư · Cấp cho mẻ · Hạn giữ · Cuối ngày
         ["prod-kitchen-today"] = ("Bếp hôm nay", "SCB"), // SCB-2.3 / 2.4b (D-161 e, D-162 g): tổ bếp – nhận hàng cho mẻ · nấu · kết thúc mẻ · giao dư
@@ -256,6 +256,9 @@ public static partial class Seeds
     public static readonly IReadOnlyDictionary<string, (string[] Old, string New)> Menu5Renames = new Dictionary<string, (string[], string)>
     {
         ["wf-inbox?type=crm-order"] = (["Đơn đặt suất", "Đơn đặt suất ăn"], "Đơn đặt suất (sửa sau chốt)"),
+        // KHO-5.5 (D-188 b, m): Quản lý Kho 6 → 3 mục – đổi tên khi admin chưa đổi (tên cũ khớp).
+        ["scm-today"] = (["Kho hôm nay"], "Việc kho hôm nay"),
+        ["scm-wh-status"] = (["Tình trạng kho"], "Tổng quan kho (Trưởng kho)"),
         ["wf-inbox?type=scm-pr-l1"] = (["Đề nghị mua hàng (cấp 1 – Trưởng bộ phận Mua hàng)", "Đề nghị mua hàng (cấp 1 - Trưởng bộ phận Mua hàng)"], "Đề nghị mua – cấp 1"),
         ["wf-inbox?type=scm-pr-l2"] = (["Đề nghị mua hàng (cấp 2 – Giám đốc vận hành)", "Đề nghị mua hàng (cấp 2 - Giám đốc vận hành)"], "Đề nghị mua – cấp 2"),
         ["wf-inbox?type=scm-po-director"] = (["Đơn mua hàng (Giám đốc)"], "Đơn mua hàng ≥ 50 triệu"),
@@ -572,6 +575,15 @@ public static partial class Seeds
             foreach (var role in m.Values.Where(r => r.ContainsKey(child)).ToList())
             {
                 role[parent] = role.TryGetValue(parent, out var cur) ? cur.Or(role[child]) : role[child];
+            }
+        }
+        // KHO-5.5 (D-188 b, d): Việc kho hôm nay hiện khi có Xem ≥ 1 trong 3 mã việc kho (Sơ chế · Kho bảo quản · Tổng quan kho) – cộng quyền Xem, giữ quyền riêng.
+        foreach (var role in m.Values)
+        {
+            if (KhoWorkTabs.Any(k => role.TryGetValue(k, out var r) && r.A))
+            {
+                var view = new Right(true, false, false, false, false, false, false);
+                role["scm-today"] = role.TryGetValue("scm-today", out var cur) ? cur.Or(view) : view;
             }
         }
         // KHO-4.3 (D-185 e): Chứng từ kho hiện khi có Xem ≥ 1 trong 6 mã chứng từ kho – chỉ Xem / In / Xuất (thao tác theo quyền từng loại).
@@ -1057,8 +1069,11 @@ public static partial class Seeds
     /// Khớp <c>AppDelicare.Model.Helper.MenuTabs.ParentOf</c> + FE <c>CHILD</c> / <c>TAB_OF</c>. Nhóm Mua hàng: 5 → 4 mục trên menu.</summary>
     /// <summary>KHO-4.3 (D-185 d, e): 6 mã chứng từ kho = tab của Chứng từ kho (khớp MenuTabs.ParentOf, FE TAB_OF).</summary>
     public static readonly string[] KhoDocTabs = ["scm-gr", "scm-issue", "scm-transfer", "scm-stockcount", "scm-supplier-return", "scm-disposal"];
+    /// <summary>KHO-5.5 (D-188 b): 3 mã màn việc kho cũ = mục quyền (tab / nút) của Việc kho hôm nay – ẩn khỏi menu, giữ dòng quyền (khớp MenuTabs.ParentOf, FE TAB_OF / CHILD).</summary>
+    public static readonly string[] KhoWorkTabs = ["scm-kstore", "scm-prep", "scm-wh-status"];
     public static readonly Dictionary<string, string> TabItems = new Dictionary<string, string> { ["scm-supplier-material"] = "Nhà cung cấp" }
-        .Concat(KhoDocTabs.Select(k => new KeyValuePair<string, string>(k, "Chứng từ kho"))).ToDictionary(kv => kv.Key, kv => kv.Value);
+        .Concat(KhoDocTabs.Select(k => new KeyValuePair<string, string>(k, "Chứng từ kho")))
+        .Concat(KhoWorkTabs.Select(k => new KeyValuePair<string, string>(k, "Việc kho hôm nay"))).ToDictionary(kv => kv.Key, kv => kv.Value);
 
     /// <summary>Bảng markdown: Menu › Mục | screen-id | quyền từng vai trò. <paramref name="hideViewOnly"/> = bỏ dòng mọi vai trò chỉ Xem.</summary>
     public static string RoleTableMd(string[] roles, List<Screen> screens, bool hideViewOnly = false)

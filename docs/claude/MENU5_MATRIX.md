@@ -72,12 +72,12 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Mua hàng › Nhà cung cấp | `scm-supplier` | X | X | X | — | Q | X | — | Q | — | — | — | — | — | — | — | — | X | — | X | X |
 | Mua hàng › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | X | X | X | — | Q | — | — | Q | — | — | — | — | — | — | — | — | X | — | X | — |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X | X | X | S | Q | X | X | Q | — | — | — | — | — | — | — | — | — | — | X | X |
-| Quản lý Kho › Kho hôm nay | `scm-today` | X | X | X | — | — | S (In) | — | S (In) | — | — | — | — | — | — | — | — | — | — | X | — |
-| Quản lý Kho › Kho bảo quản hôm nay | `scm-kstore` | X | X | X | — | — | — | S | X | X | — | — | — | — | — | — | — | — | — | X | — |
-| Quản lý Kho › Sơ chế hôm nay | `scm-prep` | X | X | X | — | X | X | — | X | S (In) | — | — | — | — | — | — | — | — | — | X | X |
-| Quản lý Kho › Tồn kho | `scm-inv-balance` | X | X | X | X | X (IX) | Q (IX) | X (IX) | Q (IX) | X | — | — | — | — | — | — | — | X (IX) | — | X | X |
+| Quản lý Kho › Việc kho hôm nay | `scm-today` | X | X | X | — | X | S (In) | X | S (In) | X | — | — | — | — | — | — | — | — | — | X | X |
+| Quản lý Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | X | X | X | — | — | — | S | X | X | — | — | — | — | — | — | — | — | — | X | — |
+| Quản lý Kho › Sơ chế hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-prep` | X | X | X | — | X | X | — | X | S (In) | — | — | — | — | — | — | — | — | — | X | X |
+| Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X | X | X | X | X (IX) | Q (IX) | X (IX) | Q (IX) | X | — | — | — | — | — | — | — | X (IX) | — | X | X |
 | Quản lý Kho › Chứng từ kho | `scm-docs` | X | X | X | — | X | X (IX) | X (IX) | X (IX) | X | — | — | — | — | — | — | — | X (IX) | — | X | X |
-| Quản lý Kho › Tình trạng kho | `scm-wh-status` | X | X | X | — | — | — | — | X | — | — | — | — | — | — | — | — | — | — | X | — |
+| Quản lý Kho › Tổng quan kho (Trưởng kho) (tab của Việc kho hôm nay, không lên menu) | `scm-wh-status` | X | X | X | — | — | — | — | X | — | — | — | — | — | — | — | — | — | — | X | — |
 | Quản lý Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | X | X | X | — | X | S (IX) | — | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | X |
 | Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | X | X | — | X | S (IX) | — | S (IX) | X | — | — | — | — | — | — | — | X (IX) | — | X | — |
 | Quản lý Kho › Chuyển kho (tab của Chứng từ kho, không lên menu) | `scm-transfer` | X | X | X | — | — | S (IX) | S | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | — |
@@ -164,11 +164,11 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
   CEO-PMO       vào 124 mục · ô quyền  143
   COO           vào 149 mục · ô quyền  211
   OPS-PLAN      vào  51 mục · ô quyền   95
-  OPS-SCM       vào  37 mục · ô quyền   78
+  OPS-SCM       vào  38 mục · ô quyền   79
   OPS-WH        vào  40 mục · ô quyền  108
-  OPS-KSTORE    vào  21 mục · ô quyền   40
+  OPS-KSTORE    vào  22 mục · ô quyền   41
   OPS-SCM-HEAD  vào  59 mục · ô quyền  170
-  OPS-KIT       vào  50 mục · ô quyền   90
+  OPS-KIT       vào  51 mục · ô quyền   91
   OPS-LOG       vào  34 mục · ô quyền   64
   OPS-POS       vào  22 mục · ô quyền   39
   OPS-MNT       vào  11 mục · ô quyền   17
@@ -179,6 +179,6 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
   FIN-ACC       vào  57 mục · ô quyền  175
   FIN-HR        vào  24 mục · ô quyền   70
   FIN-IT        vào 136 mục · ô quyền  263
-  QA            vào  50 mục · ô quyền  100
+  QA            vào  51 mục · ô quyền  101
   Duyệt: crm-contract = CEO; crm-price-policy = CEO; scm-pm = COO, CEO; crm-order = SAL-HEAD, COO; menu-recipe = COO; menu-recipe-l1 = OPS-KIT; menu-menu = COO; menu-change-request = COO; prod-plan = COO; scm-adjustment = COO; scm-stockcount = OPS-SCM-HEAD, COO; scm-stockcount-l2 = FIN-ACC; hr-leave = FIN-HR, COO; hr-swap = FIN-HR, COO; qc-inspection = QA; prod-batch = QA; scm-lot = QA; adm-user = FIN-IT; crm-recon-reopen = COO; acc-period-unlock = COO; scm-disposal = COO; dash-waste-std = COO, CEO; ai-agent-cmd = OPS-WH, OPS-KIT, QA, OPS-SCM, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-HR, COO, OPS-PLAN, OPS-POS, SAL-SALES, SAL-CON, SAL-CS; kb-sop = CEO, COO, OPS-KIT, QA, OPS-WH, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-ACC, FIN-HR; log-load-short = COO, OPS-SCM-HEAD
 ```

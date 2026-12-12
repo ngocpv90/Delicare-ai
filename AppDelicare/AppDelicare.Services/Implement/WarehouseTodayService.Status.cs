@@ -49,18 +49,18 @@ namespace AppDelicare.Services.Implement
                 {
                     foreach (var s in intake.ListSupplier.Where(s => s.OverdueMinutes != null && s.WaitReceiveCount > 0))
                     {
-                        model.ListStuck.Add(new WarehouseStatusItemModel { Title = $"Quá giờ hẹn chưa nhận: {s.SupplierName}", Detail = $"{s.WaitReceiveCount} mặt hàng", Tone = "danger", Link = "#/scm-today" });
+                        model.ListStuck.Add(new WarehouseStatusItemModel { Title = $"Quá giờ hẹn chưa nhận: {s.SupplierName}", Detail = $"{s.WaitReceiveCount} mặt hàng", Tone = "danger", Link = "#/scm-today?tab=rcv" });
                     }
                     foreach (var r in intake.ListRow.Where(r => r.Stage != WarehouseIntakeModel.WaitReceive && r.ListAttention.Count != 0))
                     {
                         model.ListStuck.Add(new WarehouseStatusItemModel
                         {
-                            Title = $"{r.ListAttention[0]}: {r.IngredientName}", Detail = $"{Num(r.ReceivedQuantity ?? 0m)} {r.UnitName} · {r.StageName}", Tone = "warn", Link = "#/scm-today",
+                            Title = $"{r.ListAttention[0]}: {r.IngredientName}", Detail = $"{Num(r.ReceivedQuantity ?? 0m)} {r.UnitName} · {r.StageName}", Tone = "warn", Link = "#/scm-today?tab=rcv",
                         });
                     }
                     foreach (var r in intake.ListRow.Where(r => r.Stage == WarehouseIntakeModel.WaitPost && r.ListAttention.Count == 0 && !r.QcPending))
                     {
-                        model.ListStuck.Add(new WarehouseStatusItemModel { Title = $"Bếp đã cân, chưa nhập kho: {r.IngredientName}", Detail = $"{Num(r.OutputQuantity ?? 0m)} {r.UnitName}", Tone = "warn", Link = "#/scm-today" });
+                        model.ListStuck.Add(new WarehouseStatusItemModel { Title = $"Bếp đã cân, chưa nhập kho: {r.IngredientName}", Detail = $"{Num(r.OutputQuantity ?? 0m)} {r.UnitName}", Tone = "warn", Link = "#/scm-today?tab=post" });
                     }
                 }
 
@@ -105,7 +105,7 @@ namespace AppDelicare.Services.Implement
                         model.ListWaste.Add(new WarehouseStatusItemModel
                         {
                             Title = $"{p.PrepOrderNumber} · {names.GetValueOrDefault(p.PreppedIngredientId ?? p.IngredientId)}",
-                            Detail = $"{Num(Math.Round(p.WastePercent.Value, 1))} % (TB {Num(avg)} %)", Tone = "warn", Link = "#/scm-prep", At = p.PostedAt,
+                            Detail = $"{Num(Math.Round(p.WastePercent.Value, 1))} % (TB {Num(avg)} %)", Tone = "warn", Link = "#/scm-today?tab=prep", At = p.PostedAt,
                         });
                     }
                 }

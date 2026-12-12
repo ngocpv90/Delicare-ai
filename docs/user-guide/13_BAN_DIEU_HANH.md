@@ -60,7 +60,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Bán lẻ › Đơn khách lẻ | `sal-retail-order` | X (IX) | X | X (IX) | X (IX) |
 | Bán lẻ › Sản phẩm bán lẻ | `sal-retail-product` | X (IX) | X | X (IX) | X (IX) |
 | Mua hàng › Đơn mua hàng | `scm-po` | X | X | X | X (IX) |
-| Quản lý Kho › Tồn kho | `scm-inv-balance` | X | X | X | X (IX) |
+| Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X | X | X | X (IX) |
 | Quản lý Kho › Chứng từ kho | `scm-docs` | X | X | X | X (IX) |
 | Quản lý Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | X | X | X | X (IX) |
 | Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | X | X | X (IX) |

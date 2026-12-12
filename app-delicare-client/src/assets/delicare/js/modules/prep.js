@@ -145,10 +145,13 @@
   }
 
   const today = () => U.day(Store.ctx.date || new Date());
-  APP.register(ID, (el, f) => {
+  // KHO-5.3 (D-188 f): p.embed = true – vẽ trong tab "Sơ chế" của Việc kho hôm nay: không đầu trang / dải tab riêng, chỉ phiếu chờ cân sau
+  // (đã cân → tab Nhập kho; đã nhập kho / đã ghi số → tab Đã xong).
+  const view = (el, f, p) => {
     f = f || FN[ID];
-    const perm = Store.perm(ID), rerender = () => APP.SCREENS[ID](el, f, {});
-    el.innerHTML = APP.header(f, '', { noNote: true, noSub: true }) + '<div id="ppTop"></div><div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="ppBody"><div class="muted small">Đang tải…</div></div></div><div class="small muted mt" id="ppFoot"></div>';
+    const embed = !!(p && p.embed), perm = Store.perm(ID), rerender = () => view(el, f, p || {});
+    el.innerHTML = embed ? '<div id="ppTop"></div><div id="ppBody"><div class="muted small">Đang tải…</div></div><div class="small muted mt" id="ppFoot"></div>'
+      : APP.header(f, '', { noNote: true, noSub: true }) + '<div id="ppTop"></div><div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="ppBody"><div class="muted small">Đang tải…</div></div></div><div class="small muted mt" id="ppFoot"></div>';
     const day = st.day || today();
     Store.query('PrepOrder/GetBoard', { date: day }).then(x => {
       if (!el.isConnected) return;
@@ -156,8 +159,10 @@
       if (!x.ok || !x.data) { body.innerHTML = `<div class="card panel muted">${esc(x.message || 'Không tải được phiếu sơ chế')}</div>`; return; }
       const b = x.data, full = b.mode === 'FULL', canEdit = perm.edit !== false;
       if (!b.enabled) { body.innerHTML = '<div><b>Chưa bật sơ chế trên bản cài này.</b><div class="small muted mt">Phiếu sơ chế dùng khi bếp cân hàng sau sơ chế để tính hao hụt theo nhà cung cấp. Liên hệ quản trị viên để bật.</div></div>'; return; }
-      const seen = new Set(), rows = [];
-      [].concat(b.listWaiting || [], b.listMissing || [], b.listPosted || []).forEach(o => { if (seen.has(o.id)) return; seen.add(o.id); rows.push(Object.assign({ Id: o.id, stg: o.status === 'Posted' ? 'POSTED' : full && o.outputQuantity != null ? 'WEIGHED' : 'WAIT' }, o)); });
+      const seen = new Set(), all = [];
+      [].concat(b.listWaiting || [], b.listMissing || [], b.listPosted || []).forEach(o => { if (seen.has(o.id)) return; seen.add(o.id); all.push(Object.assign({ Id: o.id, stg: o.status === 'Posted' ? 'POSTED' : full && o.outputQuantity != null ? 'WEIGHED' : 'WAIT' }, o)); });
+      const rows = embed ? all.filter(o => o.stg === 'WAIT') : all;
+      if (embed && APP.khoTabCount) APP.khoTabCount('prep', rows.length);
       // D-162 b: lịch đo đối chứng hôm nay (giữ) · chế độ Chỉ đo giữ ô quét tem lô thô để giao sơ chế (chế độ Đầy đủ: Kho giao ở Kho hôm nay).
       const ctl = b.listControl || [];
       let top = !full && perm.add !== false && APP.lotScanBox ? '<div class="card panel mb" id="ppScan"></div>' : '';
@@ -192,10 +197,10 @@
           { k: 'stg', label: 'Trạng thái', render: stTag }],
         actions: o => (editable(o) ? `<button class="btn xs primary" data-pg="${esc(o.id)}">Ghi</button>` : '') + (o.stg !== 'POSTED' && canEdit ? `<button class="btn xs" data-px="${esc(o.id)}">Tách lỗi…</button>` : '')
           + (o.stg === 'POSTED' && o.outputLotId && APP.lotLabels && perm.print !== false ? `<button class="btn xs" data-tag="${esc(o.id)}">${I('lot')} Tem</button>` : ''),
-        list2: { item: 'phiếu', unit: 'phiếu', placeholder: 'Tìm phiếu, nguyên liệu, NCC…', tabsEl: el.querySelector('[data-dltabs]'), pre,
+        list2: Object.assign({ item: 'phiếu', unit: 'phiếu', placeholder: 'Tìm phiếu, nguyên liệu, NCC…', pre,
           searchText: o => [o.preppedIngredientName].concat((o.listLine || []).map(l => l.supplierName)).filter(Boolean).join(' '),
-          tabs: tabs.concat([{ k: 'all', label: 'Tất cả', pred: () => true }]),
-          filters: [{ k: 'ing', label: 'Nguyên liệu', get: o => o.ingredientName || '' }] },
+        }, embed ? {} : { tabsEl: el.querySelector('[data-dltabs]'), tabs: tabs.concat([{ k: 'all', label: 'Tất cả', pred: () => true }]) }, {
+          filters: [{ k: 'ing', label: 'Nguyên liệu', get: o => o.ingredientName || '' }] }),
         after: root => {
           root.querySelectorAll('[data-pw]').forEach(i => i.onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); const o = rows.find(z => z.id === i.dataset.pw); save(o, parse(i.value)); });
           root.querySelectorAll('[data-pg]').forEach(bt => bt.onclick = e => { e.stopPropagation(); const o = rows.find(z => z.id === bt.dataset.pg), i = root.querySelector(`[data-pw="${bt.dataset.pg}"]`); if (o.controlRequired && (o.listLine || []).length > 1) return openCard(o, b, perm, rerender); save(o, parse(i && i.value)); });
@@ -215,5 +220,7 @@
         }), { focus: false, keepFocus: false, placeholder: 'Quét tem lô hàng thô để giao sơ chế (hoặc gõ mã lô) rồi Enter' });
       }
     });
-  });
+  };
+  APP.register(ID, view);
+  APP.khoViews = Object.assign(APP.khoViews || {}, { prep: view });
 })();

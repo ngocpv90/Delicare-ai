@@ -27,6 +27,19 @@ namespace AppDelicare.Tests.Common
         }
 
         [Fact]
+        public void Kho_work_screens_are_tabs_of_viec_kho_hom_nay()
+        {
+            // KHO-5.5 (D-188 b): Kho bảo quản hôm nay · Sơ chế hôm nay · Tổng quan kho = mục quyền (tab / nút) của Việc kho hôm nay – không lên menu, giữ quyền.
+            foreach (string link in new[] { "#/scm-kstore", "#/scm-prep", "#/scm-wh-status" })
+            {
+                AppDelicare.Model.Helper.MenuTabs.IsTab(link).Should().BeTrue(link);
+                AppDelicare.Model.Helper.MenuTabs.ParentOf[link].Parent.Should().Be("#/scm-today");
+            }
+            AppDelicare.Model.Helper.MenuTabs.IsTab("#/scm-today").Should().BeFalse();
+            AppDelicare.Model.Helper.MenuTabs.IsTab("#/scm-inv-balance").Should().BeFalse();
+        }
+
+        [Fact]
         public async Task Agent_tabs_keep_their_permission_rows_but_are_not_counted_as_screens_and_search_shows_parent()
         {
             Guid group = Guid.NewGuid(), root = Guid.NewGuid();

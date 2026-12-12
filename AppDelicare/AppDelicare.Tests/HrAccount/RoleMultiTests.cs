@@ -34,7 +34,7 @@ namespace AppDelicare.Tests.HrAccount
                         menu = new ObjectMenu { Id = Guid.NewGuid(), Name = s, MetaLink = "#/" + s, IsActive = true, LevelShow = 2 };
                         db.ObjectMenu.Add(menu);
                     }
-                    db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = id, ObjectMenuId = menu.Id, AllowAccess = true });
+                    db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = id, ObjectMenuId = menu.Id, AllowAccess = true, AllowEdit = true }); // KHO-5.5: Việc kho hôm nay là trang đầu của người được Sửa
                 }
             });
             return id;
@@ -83,14 +83,14 @@ namespace AppDelicare.Tests.HrAccount
         [Fact]
         public async Task Primary_role_decides_home_screen_and_is_returned_by_get_current()
         {
-            Guid kit = await CodedGroupAsync("OPS-KIT-RM", "Bếp RM", "scm-today"), plan = await CodedGroupAsync("OPS-PLAN-RM", "Kế hoạch RM", "dash-exec");
+            Guid kit = await CodedGroupAsync("OPS-WH-RM", "Kho RM", "scm-today"), plan = await CodedGroupAsync("OPS-PLAN-RM", "Kế hoạch RM", "dash-exec");
             Guid user = await UserAsync("rm.kitplan");
             using var admin = _factory.CreateAuthorizedClient();
             (await admin.PutFormAsync("/api/User/Update", UpdateForm(user, "rm.kitplan", $"{kit},{plan}", kit))).Ok();
             using var me = _factory.CreateAuthorizedClient(user);
             var cur = (await me.GetResultAsync("/api/User/GetCurrent")).Ok();
             cur.GetProperty("primaryGroupId").GetGuid().Should().Be(kit);
-            cur.GetProperty("homeScreen").GetString().Should().Be("scm-today", "trang đầu theo riêng vai trò chính (Bếp), không theo hợp quyền");
+            cur.GetProperty("homeScreen").GetString().Should().Be("scm-today", "trang đầu theo riêng vai trò chính (Kho), không theo hợp quyền");
 
             (await admin.PutFormAsync("/api/User/Update", UpdateForm(user, "rm.kitplan", $"{kit},{plan}", plan))).Ok();
             (await me.GetResultAsync("/api/User/GetCurrent")).Ok().GetProperty("homeScreen").GetString().Should().Be("dash-exec");

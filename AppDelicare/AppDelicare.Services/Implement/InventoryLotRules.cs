@@ -111,7 +111,7 @@ namespace AppDelicare.Services.Implement
 
             var lots = await db.MaterialLot.AsNoTracking().Where(l => lotIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id);
             var ingredients = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id))
-                .Select(i => new { i.Id, i.Code, i.Name }).ToDictionaryAsync(i => i.Id);
+                .Select(i => new { i.Id, i.Code, i.Name, i.ProcessState }).ToDictionaryAsync(i => i.Id);
             var warehouses = await db.Warehouse.AsNoTracking().Where(w => warehouseIds.Contains(w.Id))
                 .Select(w => new { w.Id, w.Name, w.WarehouseType }).ToDictionaryAsync(w => w.Id);
             var supplierIds = lots.Values.Where(l => l.SupplierId != null).Select(l => l.SupplierId!.Value).Distinct().ToList();
@@ -149,6 +149,7 @@ namespace AppDelicare.Services.Implement
                     IngredientId = b.IngredientId,
                     IngredientCode = ingredient?.Code,
                     IngredientName = ingredient?.Name,
+                    ProcessState = ingredient?.ProcessState,
                     MaterialLotId = b.MaterialLotId,
                     LotNumber = lot?.LotNumber ?? lot?.LotNo,
                     ExpiryDate = lot?.ExpiryDate,

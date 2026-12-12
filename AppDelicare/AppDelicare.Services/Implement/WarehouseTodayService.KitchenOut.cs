@@ -1,0 +1,297 @@
+using AppDelicare.Data.Interface;
+using AppDelicare.Data.Repositories;
+using AppDelicare.Data.Share;
+using AppDelicare.Model.Helper;
+using AppDelicare.Model.Model;
+using AppDelicare.Services.Interface;
+using Microsoft.EntityFrameworkCore;
+using Serilog;
+
+namespace AppDelicare.Services.Implement
+{
+    /// <summary>
+    /// KHO-5.2 (D-188 c, h, k, l): API đọc cho màn "Việc kho hôm nay" một màn tab theo bước đi của hàng – ghép từ dữ liệu sẵn có, không bảng / cột mới.
+    /// <list type="bullet">
+    /// <item><see cref="GetSetup"/>: cờ màn (Prep:Mode, có kho bảo quản trong phạm vi, KitchenStore / Leftover, Hoàn tác) + số dòng bếp nhận lệch hôm nay.</item>
+    /// <item><see cref="GetKitchenOut"/>: tab "Xuất cho bếp" – mẻ của ngày theo ca × nguyên liệu: ① kho bảo quản đã cấp (bút toán KitchenSupply của mẻ) ·
+    /// ② dòng phiếu Kho của lệnh (Nháp / đã ghi sổ, lô, đã quét) · bếp nhận (<c>MaterialIssueLine.ReceivedQuantity</c>, lệch theo Prep:KitchenReceiveTolerancePercent).
+    /// Phiếu ↔ mẻ nối theo <c>ProductionOrderId</c> (phiếu xuất ca lập theo lệnh × kho). Kèm khóa nhóm ca còn Nháp cho <c>MaterialIssue/PostShift</c>.</item>
+    /// <item><see cref="GetDone"/>: tab "Đã xong" – việc kho đã làm trong ngày: phiếu nhận, cân sau, nhập kho sau sơ chế, bút toán kho theo chứng từ (xuất kho,
+    /// cấp cho mẻ, nhận dư, chuyển kho, kiểm kê, hủy) – người làm = người tạo bút toán / chứng từ.</item>
+    /// </list>
+    /// </summary>
+    public partial class WarehouseTodayService
+    {
+        /// <summary>Số trong tiêu đề việc "Đã xong" viết kiểu Việt (1,35).</summary>
+        private static readonly System.Globalization.CultureInfo ViNum = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+
+        public async Task<IResult<WarehouseTodaySetupModel>> GetSetup()
+        {
+            try
+            {
+                var db = unitOfWork.DbContext;
+                Guid userId = currentActor.RequireActor().UserId;
+                var allowed = await WarehouseScope.AllowedWarehouseIdsAsync(db, userId);
+                DateTime now = clock.Now, today = clock.Today;
+                var model = new WarehouseTodaySetupModel
+                {
+                    Date = today, Now = now, PrepMode = _rules.Prep.Mode, KitchenStoreEnabled = _rules.KitchenStore.Enabled, LeftoverEnabled = _rules.Leftover.Enabled,
+                    UndoSeconds = _rules.Ui.UndoSeconds, PrepOverdueHours = _rules.Prep.OverdueHours, KitchenReceiveTolerancePercent = _rules.Prep.KitchenReceiveTolerancePercent,
+                    HasKitchenStore = await WarehouseScope.Apply(db.Warehouse.AsNoTracking().Where(w => !w.IsDeleted && w.WarehouseType == KitchenStoreType), allowed, w => w.Id).AnyAsync(),
+                };
+                var received = await WarehouseScope.Apply(
+                        from i in db.MaterialIssue.AsNoTracking()
+                        join l in db.MaterialIssueLine.AsNoTracking() on i.Id equals l.MaterialIssueId
+                        where !i.IsDeleted && !l.IsDeleted && i.Status == MaterialIssueStatus.Issued && l.ReceivedQuantity != null && i.IssueDate >= today.AddDays(-1)
+                        select new { i.WarehouseId, l.Quantity, l.ReceivedQuantity }, allowed, x => x.WarehouseId)
+                    .ToListAsync();
+                model.KitchenDeviationCount = received.Count(x => IsKitchenDeviation(x.Quantity, x.ReceivedQuantity));
+                return new Result<WarehouseTodaySetupModel> { ResponseCode = 200, Data = model };
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetSetup: ", ex.ToString()));
+                return new Result<WarehouseTodaySetupModel> { ResponseCode = 500, ResponseMessage = ConstantHelper.Message.InternalServer };
+            }
+        }
+
+        private bool IsKitchenDeviation(decimal issued, decimal? received)
+            => received is { } r && issued > 0 && Math.Abs(r - issued) / issued * 100m > Math.Max(0m, _rules.Prep.KitchenReceiveTolerancePercent);
+
+        public async Task<IResult<WarehouseKitchenOutModel>> GetKitchenOut(DateTime? date, string? shiftCode)
+        {
+            try
+            {
+                var db = unitOfWork.DbContext;
+                Guid userId = currentActor.RequireActor().UserId;
+                var perms = await permissionService.GetAsync(userId);
+                var allowed = await WarehouseScope.AllowedWarehouseIdsAsync(db, userId);
+                DateTime day = (date ?? clock.Today).Date, end = day.AddDays(1);
+                var model = new WarehouseKitchenOutModel
+                {
+                    Date = day, ShiftCode = string.IsNullOrWhiteSpace(shiftCode) ? null : shiftCode.Trim(), KitchenStoreEnabled = _rules.KitchenStore.Enabled,
+                    TolerancePercent = _rules.Prep.KitchenReceiveTolerancePercent,
+                    CanPost = permissionService.IsAllowed(perms, "scm-issue", PermissionAction.Edit),
+                    CanSupply = permissionService.IsAllowed(perms, "scm-kstore", PermissionAction.Edit),
+                    HasKitchenStore = await WarehouseScope.Apply(db.Warehouse.AsNoTracking().Where(w => !w.IsDeleted && w.WarehouseType == KitchenStoreType), allowed, w => w.Id).AnyAsync(),
+                };
+
+                // Mẻ của ngày, thuộc lệnh có phiếu xuất ở kho trong phạm vi.
+                var scopedOrders = WarehouseScope.Apply(db.MaterialIssue.AsNoTracking().Where(i => !i.IsDeleted), allowed, i => i.WarehouseId).Select(i => i.ProductionOrderId);
+                var batches = await (from b in db.ProductionBatch.AsNoTracking()
+                                     join o in db.ProductionOrder.AsNoTracking() on b.ProductionOrderId equals o.Id
+                                     join d in db.Dish.AsNoTracking() on b.DishId equals d.Id into dj
+                                     from d in dj.DefaultIfEmpty()
+                                     join s in db.Shift.AsNoTracking() on o.ShiftId equals s.Id into sj
+                                     from s in sj.DefaultIfEmpty()
+                                     where !b.IsDeleted && !o.IsDeleted && b.Status != ProductionBatchStatus.Cancelled && b.StartDate >= day && b.StartDate < end
+                                           && scopedOrders.Contains(o.Id)
+                                     select new
+                                     {
+                                         b.Id, No = b.BatchNumber ?? b.BatchNo, b.ProductionOrderId, OrderNo = o.ProductionOrderNumber ?? o.ProductionOrderNo, o.ProductionPlanId,
+                                         DishName = d != null ? d.Name : null, b.Status, At = b.StartTime ?? b.StartDate,
+                                         ShiftCode = s != null ? s.Code : null, ShiftName = s != null ? s.Name : null, ShiftStart = s != null ? s.StartTime : null,
+                                     }).ToListAsync();
+                var orderIds = batches.Select(b => b.ProductionOrderId).Distinct().ToList();
+                var lines = orderIds.Count == 0 ? [] : await WarehouseScope.Apply(
+                        from i in db.MaterialIssue.AsNoTracking()
+                        join l in db.MaterialIssueLine.AsNoTracking() on i.Id equals l.MaterialIssueId
+                        where orderIds.Contains(i.ProductionOrderId) && !i.IsDeleted && !l.IsDeleted
+                              && (i.Status == MaterialIssueStatus.Draft || i.Status == MaterialIssueStatus.Issued)
+                        select new
+                        {
+                            i.WarehouseId, i.ProductionOrderId, i.ProductionPlanId, i.IssueKind, i.ShiftCode, IssueId = i.Id, IssueNo = i.IssueNumber ?? i.IssueNo, i.Status,
+                            l.IngredientId, l.Quantity, l.UnitId, LotId = l.MaterialLotId ?? l.LotId, l.LotConfirmed, l.FefoDeviationReason, l.ReceivedQuantity,
+                        }, allowed, x => x.WarehouseId).ToListAsync();
+                var batchIds = batches.Select(b => b.Id).ToList();
+                var supplied = batchIds.Count == 0 ? [] : await db.InventoryTransaction.AsNoTracking()
+                    .Where(t => !t.IsDeleted && t.ReferenceType == InventoryReferenceType.KitchenSupply && t.ReferenceId != null && batchIds.Contains(t.ReferenceId.Value))
+                    .GroupBy(t => new { Batch = t.ReferenceId!.Value, t.IngredientId, t.UnitId })
+                    .Select(g => new { g.Key.Batch, g.Key.IngredientId, g.Key.UnitId, Qty = g.Sum(x => x.QuantityOut - x.QuantityIn) }).ToListAsync();
+                var ingIds = lines.Select(l => l.IngredientId).Concat(supplied.Select(s => s.IngredientId)).Distinct().ToList();
+                var ings = await db.Ingredient.AsNoTracking().Where(g => ingIds.Contains(g.Id)).ToDictionaryAsync(g => g.Id, g => new { g.Name, g.SourceIngredientId });
+                var unitIds = lines.Select(l => l.UnitId).Concat(supplied.Select(s => s.UnitId)).Distinct().ToList();
+                var units = await db.UnitMeasure.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name);
+                var lotIds = lines.Where(l => l.LotId != null).Select(l => l.LotId!.Value).Distinct().ToList();
+                var lotNos = await db.MaterialLot.AsNoTracking().Where(m => lotIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => m.LotNumber ?? m.LotNo);
+
+                // Danh sách ca của ngày (đếm mẻ + dòng Nháp) – trước khi lọc theo ca.
+                model.ListShift = [.. batches.GroupBy(b => b.ShiftCode ?? string.Empty)
+                    .Select(g => new WarehouseKitchenOutShiftModel
+                    {
+                        ShiftCode = g.Key.Length == 0 ? null : g.Key, ShiftName = g.First().ShiftName ?? "Ngoài ca", BatchCount = g.Count(),
+                        DraftLineCount = lines.Count(l => l.Status == MaterialIssueStatus.Draft && g.Any(b => b.ProductionOrderId == l.ProductionOrderId)),
+                    })
+                    .OrderBy(s => batches.Where(b => (b.ShiftCode ?? string.Empty) == (s.ShiftCode ?? string.Empty)).Min(b => b.ShiftStart ?? TimeSpan.MaxValue))
+                    .ThenBy(s => s.ShiftName)];
+                model.ShiftCode ??= model.ListShift.FirstOrDefault(s => s.DraftLineCount > 0)?.ShiftCode ?? model.ListShift.FirstOrDefault()?.ShiftCode;
+                var pick = batches.Where(b => (b.ShiftCode ?? string.Empty) == (model.ShiftCode ?? string.Empty)).OrderBy(b => b.At).ThenBy(b => b.No).ToList();
+
+                // Một lệnh có thể có nhiều mẻ: dòng phiếu Kho gắn với mẻ đầu của lệnh trong ca (phiếu lập theo lệnh).
+                var firstBatchOfOrder = pick.GroupBy(b => b.ProductionOrderId).ToDictionary(g => g.Key, g => g.First().Id);
+                foreach (var b in pick)
+                {
+                    var bm = new WarehouseKitchenOutBatchModel
+                    {
+                        ProductionBatchId = b.Id, BatchNumber = b.No, DishName = b.DishName, Status = b.Status, StartAt = b.At, ShiftCode = b.ShiftCode, ShiftName = b.ShiftName,
+                        ProductionOrderId = b.ProductionOrderId, ProductionOrderNumber = b.OrderNo,
+                    };
+                    var own = firstBatchOfOrder[b.ProductionOrderId] == b.Id ? lines.Where(l => l.ProductionOrderId == b.ProductionOrderId).ToList() : [];
+                    var sup = supplied.Where(s => s.Batch == b.Id).ToList();
+                    foreach (var g in own.GroupBy(l => l.IngredientId))
+                    {
+                        var f = g.OrderBy(x => x.Status == MaterialIssueStatus.Draft ? 0 : 1).First();
+                        decimal issue = g.Sum(x => x.Quantity);
+                        decimal sq = sup.Where(s => s.IngredientId == g.Key).Sum(s => s.Qty);
+                        decimal? recv = g.All(x => x.ReceivedQuantity != null) ? g.Sum(x => x.ReceivedQuantity!.Value) : null;
+                        decimal issuedQty = g.Where(x => x.Status == MaterialIssueStatus.Issued).Sum(x => x.Quantity);
+                        var lm = new WarehouseKitchenOutLineModel
+                        {
+                            IngredientId = g.Key, IngredientName = ings.GetValueOrDefault(g.Key)?.Name, UnitName = units.GetValueOrDefault(f.UnitId),
+                            IssueQuantity = issue, SuppliedQuantity = sq, NeedQuantity = issue + sq,
+                            MaterialIssueId = f.IssueId, MaterialIssueNumber = f.IssueNo, IssueStatus = g.Any(x => x.Status == MaterialIssueStatus.Draft) ? MaterialIssueStatus.Draft : MaterialIssueStatus.Issued,
+                            LotNumber = string.Join(", ", g.Where(x => x.LotId != null).Select(x => lotNos.GetValueOrDefault(x.LotId!.Value)).Where(x => x != null).Distinct()),
+                            LotConfirmed = g.All(x => x.LotId == null || x.LotConfirmed), FefoDeviationReason = g.Select(x => x.FefoDeviationReason).FirstOrDefault(x => x != null),
+                            ReceivedQuantity = recv,
+                        };
+                        if (recv is { } r && issuedQty > 0)
+                        {
+                            lm.DeviationPercent = Math.Round((r - issuedQty) / issuedQty * 100m, 1);
+                            lm.Deviation = IsKitchenDeviation(issuedQty, r);
+                        }
+                        bm.ListLine.Add(lm);
+                    }
+                    // Kho bảo quản cấp mã khác (vd. thành phẩm đã nấu thay mã sơ chế) hoặc cấp đủ cả dòng → dòng chỉ có ①.
+                    foreach (var s in sup.Where(s => !bm.ListLine.Any(l => l.IngredientId == s.IngredientId)))
+                    {
+                        bm.ListLine.Add(new WarehouseKitchenOutLineModel
+                        {
+                            IngredientId = s.IngredientId, IngredientName = ings.GetValueOrDefault(s.IngredientId)?.Name, UnitName = units.GetValueOrDefault(s.UnitId),
+                            SuppliedQuantity = s.Qty, NeedQuantity = s.Qty,
+                        });
+                    }
+                    bm.ListLine = [.. bm.ListLine.OrderBy(l => l.IngredientName)];
+                    model.ListBatch.Add(bm);
+                }
+
+                // Nhóm phiếu xuất ca còn Nháp của ca đang chọn → nút "Ghi sổ xuất ca" (PostShift theo khóa nhóm kế hoạch × ca).
+                var pickOrders = pick.Select(b => b.ProductionOrderId).ToHashSet();
+                var drafts = lines.Where(l => l.Status == MaterialIssueStatus.Draft && l.IssueKind == MaterialIssueKind.Shift && pickOrders.Contains(l.ProductionOrderId)).ToList();
+                var planIds = drafts.Where(l => l.ProductionPlanId != null).Select(l => l.ProductionPlanId!.Value).Distinct().ToList();
+                var planNos = await db.ProductionPlan.AsNoTracking().Where(p => planIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.PlanNumber ?? p.PlanNo);
+                model.ListPost = [.. drafts.GroupBy(l => (l.ProductionPlanId, l.ShiftCode))
+                    .Select(g =>
+                    {
+                        string? plan = g.Key.ProductionPlanId is { } pid ? planNos.GetValueOrDefault(pid) : null;
+                        return new WarehouseKitchenOutPostModel
+                        {
+                            Tag = ProductionPlanService.ShiftIssueTag(plan, g.Key.ShiftCode), PlanNumber = plan, DraftCount = g.Select(x => x.IssueId).Distinct().Count(),
+                            DraftLineCount = g.Count(), UnconfirmedLineCount = g.Count(x => x.LotId != null && !x.LotConfirmed),
+                        };
+                    }).Where(p => p.Tag != null)];
+                return new Result<WarehouseKitchenOutModel> { ResponseCode = 200, Data = model };
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetKitchenOut: ", ex.ToString()));
+                return new Result<WarehouseKitchenOutModel> { ResponseCode = 500, ResponseMessage = ConstantHelper.Message.InternalServer };
+            }
+        }
+
+        public async Task<IResults<WarehouseDoneModel>> GetDone(DateTime? date)
+        {
+            try
+            {
+                var db = unitOfWork.DbContext;
+                Guid userId = currentActor.RequireActor().UserId;
+                var allowed = await WarehouseScope.AllowedWarehouseIdsAsync(db, userId);
+                DateTime day = (date ?? clock.Today).Date, end = day.AddDays(1);
+                var whs = await WarehouseScope.Apply(db.Warehouse.AsNoTracking().Where(w => !w.IsDeleted), allowed, w => w.Id)
+                    .ToDictionaryAsync(w => w.Id, w => new { w.Name, Kitchen = w.WarehouseType == KitchenStoreType });
+                var whIds = whs.Keys.ToList();
+                var list = new List<(WarehouseDoneModel Row, Guid? By)>();
+                void Add(DateTime at, string kind, string title, Guid? wh, Guid? by, string? link)
+                {
+                    var w = wh is { } id ? whs.GetValueOrDefault(id) : null;
+                    list.Add((new WarehouseDoneModel { At = at, Kind = kind, Title = title, WarehouseName = w?.Name, KitchenStore = w?.Kitchen == true, Link = link }, by));
+                }
+
+                // 1) Phiếu nhận hàng lập trong ngày.
+                var receipts = await (from r in db.GoodsReceipt.AsNoTracking()
+                                      join s in db.Supplier.AsNoTracking() on r.SupplierId equals s.Id into sj
+                                      from s in sj.DefaultIfEmpty()
+                                      where !r.IsDeleted && r.Status != GoodsReceiptStatus.Cancelled && r.CreatedDate >= day && r.CreatedDate < end && whIds.Contains(r.WarehouseId)
+                                      select new { r.Id, No = r.ReceiptNumber ?? r.ReceiptNo, r.WarehouseId, r.CreatedDate, r.CreatedBy, Supplier = s != null ? s.Name : null }).ToListAsync();
+                var rIds = receipts.Select(r => r.Id).ToList();
+                var rItems = (await (from l in db.GoodsReceiptLine.AsNoTracking()
+                                     join g in db.Ingredient.AsNoTracking() on l.IngredientId equals g.Id
+                                     where rIds.Contains(l.GoodsReceiptId) && !l.IsDeleted
+                                     select new { l.GoodsReceiptId, g.Name }).ToListAsync())
+                    .GroupBy(x => x.GoodsReceiptId).ToDictionary(g => g.Key, g => g.Select(x => x.Name).Distinct().ToList());
+                foreach (var r in receipts)
+                {
+                    var items = rItems.GetValueOrDefault(r.Id) ?? [];
+                    string what = items.Count == 0 ? string.Empty : string.Join(", ", items.Take(3)) + (items.Count > 3 ? $" +{items.Count - 3}" : string.Empty);
+                    Add(r.CreatedDate, "RECEIVE", $"Nhận hàng {r.No}{(r.Supplier != null ? " – " + r.Supplier : string.Empty)}{(what.Length > 0 ? ": " + what : string.Empty)}", r.WarehouseId, r.CreatedBy, "#/scm-gr-detail?id=" + r.Id);
+                }
+
+                // 2) Sơ chế: cân sau (phiếu còn Nháp đã có số cân) + nhập kho sau sơ chế.
+                var preps = await (from p in db.PrepOrder.AsNoTracking()
+                                   join g in db.Ingredient.AsNoTracking() on (p.PreppedIngredientId ?? p.IngredientId) equals g.Id into gj
+                                   from g in gj.DefaultIfEmpty()
+                                   where !p.IsDeleted && p.OutputQuantity != null && p.WarehouseId != null && whIds.Contains(p.WarehouseId.Value)
+                                         && ((p.PostedAt >= day && p.PostedAt < end) || (p.PostedAt == null && p.ModifiedDate >= day && p.ModifiedDate < end))
+                                   select new { p.PrepOrderNumber, p.WarehouseId, p.OutputQuantity, p.WastePercent, p.PostedAt, p.PostedBy, p.ModifiedDate, p.ModifiedBy, Name = g != null ? g.Name : null }).ToListAsync();
+                foreach (var p in preps)
+                {
+                    if (p.PostedAt is { } pa)
+                    {
+                        Add(pa, "POST", string.Create(ViNum, $"Nhập kho {p.Name} {p.OutputQuantity:0.###} – {p.PrepOrderNumber}"), p.WarehouseId, p.PostedBy, "#/scm-today?tab=post");
+                    }
+                    else if (p.ModifiedDate is { } md)
+                    {
+                        Add(md, "WEIGH", string.Create(ViNum, $"Cân sau {p.PrepOrderNumber} {p.Name} {p.OutputQuantity:0.###}{(p.WastePercent is { } wp ? string.Create(ViNum, $" (hao hụt {wp:0.#} %)") : string.Empty)}"), p.WarehouseId, p.ModifiedBy, "#/scm-today?tab=prep");
+                    }
+                }
+
+                // 3) Bút toán kho theo chứng từ (không gồm phiếu nhận / phiếu sơ chế – đã có ở trên).
+                var refTypes = new[] { InventoryReferenceType.MaterialIssue, InventoryReferenceType.KitchenSupply, InventoryReferenceType.KitchenReturn, InventoryReferenceType.KitchenLeftover,
+                    InventoryReferenceType.StockTransfer, InventoryReferenceType.StockCount, StockDisposalStatus.ReferenceType };
+                var txns = await db.InventoryTransaction.AsNoTracking()
+                    .Where(t => !t.IsDeleted && t.CreatedDate >= day && t.CreatedDate < end && t.ReferenceType != null && refTypes.Contains(t.ReferenceType) && whIds.Contains(t.WarehouseId))
+                    .GroupBy(t => new { t.ReferenceType, t.ReferenceId, t.WarehouseId, t.CreatedBy })
+                    .Select(g => new { g.Key.ReferenceType, g.Key.ReferenceId, g.Key.WarehouseId, g.Key.CreatedBy, At = g.Max(x => x.CreatedDate), N = g.Count() }).ToListAsync();
+                var refIds = txns.Where(t => t.ReferenceId != null).Select(t => t.ReferenceId!.Value).Distinct().ToList();
+                var issueNos = await db.MaterialIssue.AsNoTracking().Where(i => refIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.IssueNumber ?? i.IssueNo);
+                var batchNos = await db.ProductionBatch.AsNoTracking().Where(b => refIds.Contains(b.Id)).ToDictionaryAsync(b => b.Id, b => b.BatchNumber ?? b.BatchNo);
+                var transferNos = await db.StockTransfer.AsNoTracking().Where(s => refIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.TransferNumber);
+                var countNos = await db.StockCount.AsNoTracking().Where(s => refIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.CountNumber ?? s.CountNo);
+                foreach (var t in txns)
+                {
+                    Guid rid = t.ReferenceId ?? Guid.Empty;
+                    string lines = $"{t.N} dòng";
+                    (string kind, string title, string? link) = t.ReferenceType switch
+                    {
+                        InventoryReferenceType.MaterialIssue => ("ISSUE", $"Ghi sổ xuất kho {issueNos.GetValueOrDefault(rid)} ({lines})", (string?)"#/scm-issue?id=" + rid),
+                        InventoryReferenceType.KitchenSupply => ("SUPPLY", $"Cấp cho mẻ {batchNos.GetValueOrDefault(rid)} ({lines})", "#/scm-today?tab=out"),
+                        InventoryReferenceType.KitchenReturn or InventoryReferenceType.KitchenLeftover => ("LEFTOVER", $"Nhận dư mẻ {batchNos.GetValueOrDefault(rid)} ({lines})", "#/scm-today?tab=keep"),
+                        InventoryReferenceType.StockTransfer => ("TRANSFER", $"Chuyển kho {transferNos.GetValueOrDefault(rid)} ({lines})", "#/scm-transfer?id=" + rid),
+                        InventoryReferenceType.StockCount => ("COUNT", $"Ghi sổ kiểm kê {countNos.GetValueOrDefault(rid)} ({lines})", "#/scm-stockcount-detail?id=" + rid),
+                        _ => ("DISPOSAL", $"Xác nhận hủy hàng ({lines})", "#/scm-docs?tab=disposal"),
+                    };
+                    Add(t.At, kind, title, t.WarehouseId, t.CreatedBy, link);
+                }
+
+                var names = await CommonAccess.UserNamesAsync(db, list.Select(x => x.By));
+                var rows = list.Select(x => { x.Row.ByName = x.By is { } b ? names.GetValueOrDefault(b) : null; return x.Row; })
+                    .OrderByDescending(x => x.At).ToList();
+                return new Results<WarehouseDoneModel> { ResponseCode = 200, ListData = rows, TotalRecords = rows.Count };
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetDone: ", ex.ToString()));
+                return new Results<WarehouseDoneModel> { ResponseCode = 500, ResponseMessage = ConstantHelper.Message.InternalServer };
+            }
+        }
+    }
+}

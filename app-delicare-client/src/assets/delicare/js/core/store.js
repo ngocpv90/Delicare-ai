@@ -260,6 +260,7 @@
   BRIEF_TABS.forEach(t => TAB_OF[t] = 'ai-agents');
   const KHO_DOC_TABS = ['scm-gr', 'scm-issue', 'scm-transfer', 'scm-stockcount', 'scm-supplier-return', 'scm-disposal']; // KHO-4.3 (D-185 d): tab của Chứng từ kho (khớp MenuTabs)
   KHO_DOC_TABS.forEach(t => TAB_OF[t] = 'scm-docs');
+  ['scm-kstore', 'scm-prep', 'scm-wh-status'].forEach(t => TAB_OF[t] = 'scm-today'); // KHO-5.5 (D-188 b): mục quyền tab / nút của Việc kho hôm nay (khớp MenuTabs)
   TAB_OF['scm-supplier-material'] = 'scm-supplier'; // PM-2 (D-183 e): quyền Bảng giá NCC = tab của trang Nhà cung cấp (khớp MenuTabs)
   const idOfLink = l => String(l || '').replace(/^#\//, '').split('?')[0];
   const PERM_ALIAS = { 'crm-customer-360': 'crm-customer', 'scm-supplier-360': 'scm-supplier', 'adm-employee-360': 'adm-employee',

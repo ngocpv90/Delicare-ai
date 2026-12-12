@@ -98,7 +98,7 @@ IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/scm-lot' AN
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/scm-inv-txn' AND IsDeleted = 0)
     INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Sổ kho', N'P4', N'#/scm-inv-txn', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/04' AND IsDeleted = 0), 2, 419, 0, 0, @Now, @SeedBy, 0);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/scm-inv-balance' AND IsDeleted = 0)
-    INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Tồn kho', N'P4', N'#/scm-inv-balance', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/04' AND IsDeleted = 0), 2, 420, 1, 0, @Now, @SeedBy, 0);
+    INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Tình trạng kho', N'P4', N'#/scm-inv-balance', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/04' AND IsDeleted = 0), 2, 420, 1, 0, @Now, @SeedBy, 0);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/scm-transfer' AND IsDeleted = 0)
     INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Phiếu chuyển kho', N'P4', N'#/scm-transfer', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/04' AND IsDeleted = 0), 2, 421, 1, 0, @Now, @SeedBy, 0);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/scm-adjustment' AND IsDeleted = 0)
@@ -450,6 +450,7 @@ UPDATE [dbo].[ObjectMenu] SET Name = N'Nghỉ & đổi ca', ModifiedDate = @Now,
 UPDATE [dbo].[ObjectMenu] SET Name = N'Công ty & đơn vị', ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink = N'#/adm-orgunit' AND IsDeleted = 0 AND Name IN (N'Sơ đồ tổ chức', N'Duyệt – Sơ đồ tổ chức');
 UPDATE [dbo].[ObjectMenu] SET Name = N'Kế hoạch mua', ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink = N'#/scm-requirement' AND IsDeleted = 0 AND Name IN (N'Tính nhu cầu nguyên liệu', N'Duyệt – Tính nhu cầu nguyên liệu');
 UPDATE [dbo].[ObjectMenu] SET Name = N'Xuất kho', ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink = N'#/scm-issue' AND IsDeleted = 0 AND Name IN (N'Xuất kho sản xuất', N'Duyệt – Xuất kho sản xuất');
+UPDATE [dbo].[ObjectMenu] SET Name = N'Tình trạng kho', ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink = N'#/scm-inv-balance' AND IsDeleted = 0 AND Name IN (N'Tồn kho', N'Duyệt – Tồn kho');
 -- MENU-2 / D-58: ẩn nhóm Database Architecture và 2 màn tra cứu cấu trúc DB; MENU-4 (D-75 e): ẩn bảng con, màn chưa làm, mục trùng (IsActive = 0, không xóa).
 UPDATE [dbo].[ObjectMenu] SET IsActive = 0, ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink IN (N'#/group/11', N'#/dbx-explorer', N'#/dbx-gap', N'#/crm-contract-meal', N'#/crm-order-line', N'#/menu-recipe-line', N'#/menu-menu-line', N'#/scm-pr-line', N'#/scm-po-line', N'#/scm-gr-line', N'#/scm-issue-line', N'#/scm-stockcount-line', N'#/prod-plan-line', N'#/qc-inspection-line', N'#/qc-checklist-item', N'#/log-stop', N'#/log-event', N'#/log-complaint-history', N'#/wf-step', N'#/wf-decision', N'#/wf-item', N'#/scm-adjustment', N'#/adm-person', N'#/scm-label', N'#/menu-assignment', N'#/crm-price-policy', N'#/menu-change-request', N'#/crm-location', N'#/scm-ingredient-cat', N'#/menu-dish-cat', N'#/scm-uom-conversion', N'#/prod-order', N'#/prod-output', N'#/prod-workstation', N'#/cost-standard', N'#/cost-actual', N'#/group/05b', N'#/kpi-monthly', N'#/scm-zone', N'#/scm-location', N'#/scm-lot', N'#/scm-inv-txn', N'#/scm-inv-policy', N'#/scm-reservation', N'#/scm-consumption-var', N'#/qc-cleaning-result', N'#/log-return-inspection', N'#/log-packing-result', N'#/log-delivery-order', N'#/log-loading', N'#/log-gps', N'#/log-pod', N'#/log-container-return', N'#/hr-swap', N'#/wf-inbox?type=hr-swap', N'#/adm-company', N'#/adm-permission', N'#/group/14') AND IsDeleted = 0 AND IsActive = 1;
 -- MENU-5 (D-79): 14 nhóm theo vai trò. Seed CHỈ THÊM nhóm / mục mới (đặt thẳng vào chỗ mới); chuyển nhóm / thứ tự / đổi tên / ẩn – mở CHỈ áp cho dòng do chính lần chạy
@@ -549,12 +550,12 @@ INSERT INTO @P VALUES
     (N'#/scm-requirement', 2, N'#/group/04', 401, 499, N'', N'#/group/04', 407, N'', N'', 0),
     (N'#/scm-pr', 2, N'#/group/04', 401, 499, N'', N'#/group/04', 408, N'', N'', 0),
     (N'#/group/04b', 1, NULL, -1, -1, N'Kho', NULL, 450, N'Quản lý Kho', N'wh', NULL),
-    (N'#/scm-today', 2, NULL, 0, -1, N'', N'#/group/04b', 451, N'Kho hôm nay', N'KHO', NULL),
+    (N'#/scm-today', 2, NULL, 0, -1, N'Kho hôm nay', N'#/group/04b', 451, N'Việc kho hôm nay', N'KHO', NULL),
     (N'#/scm-kstore', 2, NULL, 0, -1, N'', N'#/group/04b', 452, N'Kho bảo quản hôm nay', N'KHO', NULL),
     (N'#/scm-prep', 2, NULL, 0, -1, N'', N'#/group/04b', 453, N'Sơ chế hôm nay', N'SCB', NULL),
     (N'#/scm-inv-balance', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 454, N'', N'', NULL),
     (N'#/scm-docs', 2, NULL, 0, -1, N'', N'#/group/04b', 455, N'Chứng từ kho', N'KHO', NULL),
-    (N'#/scm-wh-status', 2, NULL, 0, -1, N'', N'#/group/04b', 456, N'Tình trạng kho', N'KHO', NULL),
+    (N'#/scm-wh-status', 2, NULL, 0, -1, N'Tình trạng kho', N'#/group/04b', 456, N'Tổng quan kho (Trưởng kho)', N'KHO', NULL),
     (N'#/scm-gr', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 457, N'', N'', NULL),
     (N'#/scm-issue', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 458, N'', N'', NULL),
     (N'#/scm-transfer', 2, NULL, 0, -1, N'', N'#/group/04b', 459, N'Chuyển kho', N'KHO', 1),

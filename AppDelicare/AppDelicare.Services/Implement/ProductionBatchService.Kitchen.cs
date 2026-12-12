@@ -289,7 +289,7 @@ namespace AppDelicare.Services.Implement
                     await BusinessNotifier.SafeEnqueueAsync(notifications, new NotificationRequest
                     {
                         Template = NotificationCatalog.ManualText, UserIds = users, BotCode = MessagingCode.BotVanHanh,
-                        Data = new { text = $"📦 Bếp giao dư mẻ {Number(batch)}: {lines.Count} mặt hàng – cân và nhận ở màn Kho bảo quản hôm nay." },
+                        Data = new { text = $"📦 Bếp giao dư mẻ {Number(batch)}: {lines.Count} mặt hàng – cân và nhận ở Việc kho hôm nay › Nhận dư & hạn giữ." },
                         IdempotencyKey = $"KLEFT:{batch.Id:N}:{now:yyyyMMddHHmm}", CorrelationId = $"kleft:{batch.Id:N}",
                     });
                 }

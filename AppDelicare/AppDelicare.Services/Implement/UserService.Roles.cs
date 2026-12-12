@@ -20,7 +20,7 @@ namespace AppDelicare.Services.Implement
     public partial class UserService
     {
         /// <summary>Thứ tự trang đầu theo quyền của vai trò chính (khớp APP.home của giao diện).</summary>
-        public static readonly string[] HomeScreens = ["dash-exec", "scm-today", "scm-kstore", "hr-my"]; // SCB-2.2: + Kho bảo quản hôm nay
+        public static readonly string[] HomeScreens = ["dash-exec", "scm-today", "hr-my"]; // KHO-5.5 (D-188 q): Kho bảo quản hôm nay gộp vào Việc kho hôm nay
 
         private static readonly JsonSerializerOptions ReadableJson = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
         private BusinessRulesOptions Rules => _services.GetRequiredService<IOptions<BusinessRulesOptions>>().Value;
@@ -127,9 +127,10 @@ namespace AppDelicare.Services.Implement
                                join m in db.ObjectMenu.AsNoTracking() on r.ObjectMenuId equals m.Id
                                where r.UserGroupId == primary && r.AllowAccess && !r.IsDeleted && !m.IsDeleted
                                select new { m.MetaLink, r.AllowEdit }).ToListAsync();
-            // SCB-2.2: Kho bảo quản hôm nay chỉ là trang đầu của vai trò được Sửa (bếp chỉ xem → không).
-            var screens = links.Where(l => l.MetaLink != null).Select(l => (Screen: l.MetaLink!.Replace("#/", string.Empty).Split('?')[0], l.AllowEdit))
-                .Where(l => l.AllowEdit || !string.Equals(l.Screen, "scm-kstore", StringComparison.OrdinalIgnoreCase)).Select(l => l.Screen).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            // KHO-5.5 (D-188 q): Việc kho hôm nay chỉ là trang đầu của người làm kho – Sửa scm-today / scm-kstore (bếp, tổ sơ chế, chỉ xem → không).
+            var pairs = links.Where(l => l.MetaLink != null).Select(l => (Screen: l.MetaLink!.Replace("#/", string.Empty).Split('?')[0], l.AllowEdit)).ToList();
+            bool khoWorker = pairs.Any(l => l.AllowEdit && (string.Equals(l.Screen, "scm-today", StringComparison.OrdinalIgnoreCase) || string.Equals(l.Screen, "scm-kstore", StringComparison.OrdinalIgnoreCase)));
+            var screens = pairs.Where(l => khoWorker || !string.Equals(l.Screen, "scm-today", StringComparison.OrdinalIgnoreCase)).Select(l => l.Screen).ToHashSet(StringComparer.OrdinalIgnoreCase);
             return (primary, name, HomeScreens.FirstOrDefault(screens.Contains) ?? "hr-my");
         }
     }

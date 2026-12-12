@@ -100,6 +100,8 @@ namespace AppDelicare.Model.Model
         public Guid IngredientId { get; set; }
         public string? IngredientCode { get; set; }
         public string? IngredientName { get; set; }
+        /// <summary>KHO-5.4 (D-188 m): Dạng hàng của mã (Ingredient.ProcessState RAW / PREPPED / COOKED) – lọc Dạng hàng ở Tình trạng kho.</summary>
+        public string? ProcessState { get; set; }
         public Guid? MaterialLotId { get; set; }
         public string? LotNumber { get; set; }
         public DateTime? ExpiryDate { get; set; }

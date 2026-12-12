@@ -35,7 +35,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | Q |
 | Mua hàng › Mua hàng | `scm-purchase` | X |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | S |
-| Quản lý Kho › Tồn kho | `scm-inv-balance` | X |
+| Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | S |
 | Sản xuất › Mẻ nấu | `prod-batch` | X |
 | Sản xuất › Hao hụt | `prod-waste` | X |

@@ -141,7 +141,7 @@ namespace AppDelicare.Services.Implement
                 int n = await BusinessNotifier.SafeEnqueueAsync(notifications, new NotificationRequest
                 {
                     Template = NotificationCatalog.ManualText, UserIds = users, BotCode = MessagingCode.BotVanHanh,
-                    Data = new { text = $"⏰ Quá hạn giữ ở {r.Wh}: {r.Ing} {Num(r.OnHandQuantity)} {r.Unit} – lô {r.Lot} (hạn {r.ExpiryDate:HH:mm dd/MM}). Không cấp cho mẻ – đề xuất hủy ở màn Kho bảo quản hôm nay." },
+                    Data = new { text = $"⏰ Quá hạn giữ ở {r.Wh}: {r.Ing} {Num(r.OnHandQuantity)} {r.Unit} – lô {r.Lot} (hạn {r.ExpiryDate:HH:mm dd/MM}). Không cấp cho mẻ – đề xuất hủy ở Việc kho hôm nay › Nhận dư & hạn giữ." },
                     IdempotencyKey = $"KSHOLD:{r.Id:N}", CorrelationId = $"kshold:{r.Id:N}",
                 });
                 if (n > 0) sent++;
@@ -824,7 +824,7 @@ namespace AppDelicare.Services.Implement
         private static MyTaskModel Task(string kind, string title, string? description, string urgency, DateTime? due, string action, string label, Dictionary<string, string> p) => new()
         {
             Source = MyTaskService.SourceWarehouse, SourceName = "Kho bảo quản", Kind = kind, Title = title, Description = description, Urgency = urgency, DueAt = due,
-            ObjectType = "KSTORE", ActionCode = action, ActionLabel = label, ActionParams = p, Link = "#/" + ScreenId, CanAct = true,
+            ObjectType = "KSTORE", ActionCode = action, ActionLabel = label, ActionParams = p, Link = "#/scm-today?tab=" + (kind == "KS_SUPPLY" ? "out" : "keep"), CanAct = true, // KHO-5.2 (D-188 q): tab của Việc kho hôm nay
         };
 
         private static MyTaskModel? DisposalTask(List<StockDisposalItemModel> waiting) => waiting.Count == 0 ? null : new MyTaskModel

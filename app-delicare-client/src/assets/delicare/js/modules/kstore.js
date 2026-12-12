@@ -111,12 +111,16 @@
     APP.disposalPropose({ materialLotId: h ? h.materialLotId : null, warehouseId: m.warehouseId }, rerender);
   }
 
-  APP.register(ID, (el, f) => {
+  // KHO-5.3 (D-188 i, h, j): dùng chung cho Việc kho hôm nay – Cấp cho mẻ (tab Xuất cho bếp), Kiểm kê cuối ngày kho bảo quản (tab Cuối ngày).
+  APP.kstoreApi = { supply, endCount };
+  // p.embed = true: vẽ trong tab "Nhận dư & hạn giữ" của Việc kho hôm nay (không đầu trang, không Cấp cho mẻ / Việc khác / Kiểm kê cuối ngày – có tab riêng; lọc bằng ô chọn).
+  const view = (el, f, p) => {
     f = f || FN[ID];
-    const rerender = () => APP.SCREENS[ID](el, f, {});
-    el.innerHTML = APP.header(f, '<span id="ksHead"></span>', { noNote: true, noSub: true }) + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" id="ksTabs"></div><div id="ksBody"><div class="muted small">Đang tải…</div></div></div><div class="card panel mt hide" id="ksOther"><div class="panel-title mb">Việc khác</div><div id="ksOtherB"></div></div>';
+    const embed = !!(p && p.embed), rerender = () => view(el, f, p || {});
+    el.innerHTML = embed ? '<div class="row-flex mb" id="ksHead" style="gap:8px;flex-wrap:wrap"></div><div id="ksTabs" class="hide"></div><div id="ksBody"><div class="muted small">Đang tải…</div></div>'
+      : APP.header(f, '<span id="ksHead"></span>', { noNote: true, noSub: true }) + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" id="ksTabs"></div><div id="ksBody"><div class="muted small">Đang tải…</div></div></div><div class="card panel mt hide" id="ksOther"><div class="panel-title mb">Việc khác</div><div id="ksOtherB"></div></div>';
     // KHO-4.2 (D-185 c): việc dở của chứng từ khác ở kho bảo quản (Nhận chuyển, Kiểm kê đang đếm, Chờ hủy, Trả NCC) – chỉ hiện khi có việc.
-    if (APP.khoOtherWork) APP.khoOtherWork(el.querySelector('#ksOtherB'), { kitchen: true, done: () => APP.SCREENS[ID](el, f) }).then(n => { const b = el.querySelector('#ksOther'); if (b) b.classList.toggle('hide', !n); });
+    if (!embed && APP.khoOtherWork) APP.khoOtherWork(el.querySelector('#ksOtherB'), { kitchen: true, done: rerender }).then(n => { const b = el.querySelector('#ksOther'); if (b) b.classList.toggle('hide', !n); });
     Store.query('KitchenStore/GetToday', st.wh ? { warehouseId: st.wh } : {}).then(x => {
       if (!el.isConnected) return;
       const body = el.querySelector('#ksBody'); if (!body) return;   // đã rời màn trước khi tải xong (el dùng chung #content) – DMTC-4.13
@@ -126,7 +130,7 @@
       // Đầu trang: chọn kho (nhiều kho) + Kiểm kê cuối ngày (giữ chức năng – D-174 h quy tắc 2).
       const bq = (m.listStage || []).find(s => s.code === 'bqend'), counted = bq && bq.done > 0;
       el.querySelector('#ksHead').innerHTML = ((m.listWarehouse || []).length > 1 ? `<select class="select" id="ksWh" style="max-width:220px" aria-label="Kho bảo quản">${m.listWarehouse.map(w => `<option value="${esc(w.id)}" ${w.id === m.warehouseId ? 'selected' : ''}>${esc(w.name || w.code || '')}</option>`).join('')}</select>` : '')
-        + (m.canCount ? `<button class="btn" id="ksCount" ${counted ? 'disabled' : ''}>${counted ? 'Đã kiểm kê hôm nay' : 'Kiểm kê cuối ngày'}</button>` : '');
+        + (m.canCount && !embed ? `<button class="btn" id="ksCount" ${counted ? 'disabled' : ''}>${counted ? 'Đã kiểm kê hôm nay' : 'Kiểm kê cuối ngày'}</button>` : '');
       const ws = el.querySelector('#ksWh'); if (ws) ws.onchange = () => { st.wh = ws.value; rerender(); };
       const cb = el.querySelector('#ksCount'); if (cb) cb.onclick = () => endCount(m, rerender);
       // Chờ nhận dư: mỗi mẻ một dòng; "Cân và nhận" mở form nhận dư của cả ca (receive).
@@ -135,11 +139,18 @@
       const sup = (m.listSupply || []).map((s2, i) => Object.assign({ Id: 's' + i }, s2));
       const soon = hold.filter(h => h.holdState === 'OVERDUE' || h.holdState === 'SOON');
       const TABS = [['ret', 'Chờ nhận dư', ret.filter(r => !r.done).length, true], ['sup', 'Cấp cho mẻ', sup.filter(s2 => !s2.done).length, true], ['hold', 'Đang giữ', hold.length, false], ['soon', 'Sắp hết hạn giữ', soon.length, true]]
-        .filter(t => t[0] !== 'sup' || sup.length);
+        .filter(t => t[0] !== 'sup' || (sup.length && !embed));
       if (!st.tab || !TABS.some(t => t[0] === st.tab)) st.tab = (TABS.find(t => t[3] && t[2]) || TABS[0])[0];
       const tabsEl = el.querySelector('#ksTabs');
-      tabsEl.innerHTML = TABS.map(([k, l, n, w]) => `<button type="button" class="tab ${st.tab === k ? 'active' : ''}" data-kst="${k}">${esc(l)}<span class="dl-c ${w && n ? 'w' : ''}">${U.num(n)}</span></button>`).join('');
-      tabsEl.querySelectorAll('[data-kst]').forEach(b => b.onclick = () => { st.tab = b.dataset.kst; rerender(); });
+      if (embed && APP.khoTabCount) APP.khoTabCount('keep', ret.filter(r => !r.done).length + soon.length);
+      if (embed) {
+        // D-188 i: lọc Chờ nhận dư / Đang giữ – hạn giữ bằng ô chọn (dải tab là của Việc kho hôm nay).
+        el.querySelector('#ksHead').insertAdjacentHTML('afterbegin', `<select class="select" id="ksPick" style="max-width:260px" aria-label="Việc">${TABS.map(([k, l, n]) => `<option value="${k}" ${st.tab === k ? 'selected' : ''}>${esc(l)} (${U.num(n)})</option>`).join('')}</select>`);
+        el.querySelector('#ksPick').onchange = e => { st.tab = e.target.value; rerender(); };
+      } else {
+        tabsEl.innerHTML = TABS.map(([k, l, n, w]) => `<button type="button" class="tab ${st.tab === k ? 'active' : ''}" data-kst="${k}">${esc(l)}<span class="dl-c ${w && n ? 'w' : ''}">${U.num(n)}</span></button>`).join('');
+        tabsEl.querySelectorAll('[data-kst]').forEach(b => b.onclick = () => { st.tab = b.dataset.kst; rerender(); });
+      }
       const holdCols = [{ k: 'ingredientName', label: 'Mặt hàng', render: h => `<b>${esc(h.ingredientName || '')}</b><div class="small muted">Lô ${esc(h.lotNumber || '')}</div>` },
         { k: 'kind', label: 'Loại', render: h => esc(KIND[h.kind] || '') }, { k: 'quantity', label: 'Còn', num: true, render: h => `${U.num(h.quantity, 3)} ${esc(h.unitName || '')}` },
         { k: 'holdText', label: 'Hạn giữ', render: h => `<span class="badge ${HOLD[h.holdState] || 'gray'}">${esc(h.holdText || '')}</span>` }];
@@ -165,5 +176,7 @@
         list2: { item: 'lô', unit: 'lô', placeholder: 'Tìm mặt hàng, lô…', filters: [{ k: 'kind', label: 'Loại', get: h => h.kind, fmt: v => KIND[v] || v }] }, after: wireHold });
       body.insertAdjacentHTML('afterend', '<div class="small muted mt">Hàng chưa động tới (nguyên bao, hàng sơ chế bếp chưa dùng) trả về Kho bằng phiếu chuyển 2 bước – chọn khi Cân và nhận. Hủy hàng ở mục Hủy hàng.</div>');
     });
-  });
+  };
+  APP.register(ID, view);
+  APP.khoViews = Object.assign(APP.khoViews || {}, { keep: view });
 })();
