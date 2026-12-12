@@ -46,6 +46,8 @@
 .pp2-tabs{display:flex;gap:4px;border-bottom:1px solid #E4E9DC;padding:0 12px;overflow-x:auto}.pp2-tabs button{padding:12px 14px;min-height:44px;border:0;background:none;font:inherit;font-size:14px;color:#5E6853;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
 .pp2-tabs button.on{color:#3A5115;font-weight:600;border-bottom-color:#4F6B1F}
 .pp2-tbl{width:100%;border-collapse:collapse}.pp2-tbl th,.pp2-tbl td{padding:9px 12px;border-bottom:1px solid #F0F3EB;text-align:left;vertical-align:middle}.pp2-tbl th{font-size:12px;color:#5E6853;font-weight:600;background:#FAFBF7;white-space:nowrap}
+.pp2-tbl th:first-child,.pp2-tbl td:first-child{padding-left:16px}.pp2-tbl th:last-child,.pp2-tbl td:last-child{padding-right:16px}
+.pp2-grid th:first-child,.pp2-grid td:first-child{position:sticky;left:0;z-index:1;background:#fff;box-shadow:1px 0 0 #F0F3EB}.pp2-grid thead th:first-child{background:#FAFBF7;z-index:2}.pp2-grid tr.grp td:first-child{background:#F7FAF1}
 .pp2-tbl td.num,.pp2-tbl th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.pp2-tbl tr.grp td{background:#F7FAF1;font-weight:600;color:#3A5115;font-size:13px}
 .pp2-dot{width:10px;height:10px;border-radius:50%;background:var(--c);display:inline-block;flex:none;margin-right:8px;vertical-align:-1px}
 .pp2-tag{font-size:11px;font-weight:600;border-radius:999px;padding:2px 8px;white-space:nowrap;background:var(--bg);color:var(--tx);display:inline-block}
@@ -211,7 +213,7 @@
     }).join('');
     const chips = ['todo', 'doing', 'done', 'plan'].map(k => `<button class="g-${k} ${st.filter === k ? 'on' : ''}" data-f="${k}" aria-pressed="${st.filter === k}"><span class="pp2-dot"></span>${GN[k]}</button>`).join('');
     return `<div class="pp2-legend">${chips}<span class="muted">· ● đơn chốt · ◐ đơn xác nhận · ○ dự báo · bấm tiêu đề ngày để xem theo ngày sản xuất</span></div>
-      <div class="table-wrap"><table class="pp2-tbl"><thead><tr><th>Nguyên liệu</th>${days.map(dy => `<th><button class="pp2-thd" data-day="${ymd(dy.date)}"><b>${wd(dy.date)} ${dd(dy.date)}</b>${dy.isToday ? ' <span class="pp2-tag g-doing">hôm nay</span>' : ''}<small>ngày cần hàng ›</small></button></th>`).join('')}</tr></thead>
+      <div class="table-wrap"><table class="pp2-tbl pp2-grid"><thead><tr><th>Nguyên liệu</th>${days.map(dy => `<th><button class="pp2-thd" data-day="${ymd(dy.date)}"><b>${wd(dy.date)} ${dd(dy.date)}</b>${dy.isToday ? ' <span class="pp2-tag g-doing">hôm nay</span>' : ''}<small>ngày cần hàng ›</small></button></th>`).join('')}</tr></thead>
       <tbody>${body || `<tr><td colspan="${days.length + 1}" class="empty">Không có nhu cầu nguyên liệu trong 7 ngày</td></tr>`}</tbody></table></div>`;
   }
 
