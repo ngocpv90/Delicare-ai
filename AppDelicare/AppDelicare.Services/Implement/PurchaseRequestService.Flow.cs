@@ -94,6 +94,11 @@ namespace AppDelicare.Services.Implement
                     throw;
                 }
             }
+            // KHO-4.6 (D-187 c, i; D-180 i): người không có quyền Thêm Mua hàng (NV kho – vào bằng quyền Thêm Kiểm kê) chỉ lập yêu cầu mua Nháp chờ Mua hàng, không gửi duyệt.
+            if (request.Submit && !await CanBuyAsync())
+            {
+                request.Submit = false;
+            }
             if (request.Submit)
             {
                 var sub = await Submit(new PurchaseActionRequest { Id = id });
@@ -105,6 +110,16 @@ namespace AppDelicare.Services.Implement
                 return sub;
             }
             return Result<PurchaseRequestDetailModel>.Success((await DetailAsync(id))!, ConstantHelper.Message.SaveSuccess);
+        }
+
+        /// <summary>KHO-4.6: người thao tác có quyền Thêm trên Mua hàng (lập / gửi phiếu mua); job / agent dùng user dịch vụ – theo quyền của user đó.</summary>
+        private async Task<bool> CanBuyAsync()
+        {
+            if (_currentActor.Actor?.UserId is not { } uid || uid == Guid.Empty)
+            {
+                return true;
+            }
+            return _permissionService.IsAllowed(await _permissionService.GetAsync(uid), "scm-purchase", PermissionAction.Add);
         }
 
         /// <summary>Sửa dòng đề nghị Nháp (thay toàn bộ dòng – cùng luật tạo mới).</summary>

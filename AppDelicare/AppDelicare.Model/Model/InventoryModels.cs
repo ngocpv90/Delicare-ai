@@ -38,6 +38,49 @@ namespace AppDelicare.Model.Model
         public string Level { get; set; } = "ok";
         /// <summary>true = FEFO, false = FIFO (InventoryPolicie.UseFefo; không có chính sách = FEFO, D-24).</summary>
         public bool UseFefo { get; set; }
+        /// <summary>KHO-4.6 (D-187 c): loại kho (KITCHEN = kho bảo quản) – lọc Kho hàng hóa / Kho bảo quản.</summary>
+        public string? WarehouseType { get; set; }
+        /// <summary>KHO-4.6: nhóm hàng (IngredientCategoryId → CategoryId cũ).</summary>
+        public Guid? CategoryId { get; set; }
+        public string? CategoryName { get; set; }
+        /// <summary>KHO-4.6: RAW / PREPPED (Sau sơ chế) / COOKED (Đã nấu).</summary>
+        public string? ProcessState { get; set; }
+        /// <summary>KHO-4.6 (D-187 i): giá trị tồn = Σ tồn thực × đơn giá nhập của lô – null khi người xem không có quyền xem giá (Xem "Bảng giá nhà cung cấp").</summary>
+        public decimal? StockValue { get; set; }
+        /// <summary>KHO-4.6 (D-187 d): còn phải nhận của đơn mua đang mở (Đã duyệt / Đã gửi / Nhận một phần) – theo nguyên liệu, mọi kho.</summary>
+        public decimal IncomingQuantity { get; set; }
+        /// <summary>KHO-4.6: true = mức tối thiểu lấy từ mức chung của nguyên liệu (kho không đặt mức riêng).</summary>
+        public bool MinimumIsGeneral { get; set; }
+    }
+
+    /// <summary>KHO-4.6 (D-187 d): trang chi tiết mặt hàng tồn (kho × nguyên liệu) – InventoryBalance/GetItemOverview?id=&lt;kho&gt;_&lt;nguyên liệu&gt;.</summary>
+    public class InventoryItemOverviewModel
+    {
+        public InventorySummaryModel Item { get; set; } = new();
+        public bool CanSeeValue { get; set; }
+        public List<InventoryLotBalanceModel> ListLot { get; set; } = [];
+        public List<InventoryIncomingModel> ListIncoming { get; set; } = [];
+        /// <summary>Mức chung của nguyên liệu (Ingredient.MinimumStock / SafetyStock).</summary>
+        public decimal? GeneralMinimumStock { get; set; }
+        public decimal? GeneralSafetyStock { get; set; }
+        /// <summary>Mức riêng của kho (InventoryPolicie mới nhất) – null = chưa đặt.</summary>
+        public Guid? PolicyId { get; set; }
+        public decimal? PolicyMinimumStock { get; set; }
+        public decimal? PolicySafetyStock { get; set; }
+        public decimal? PolicyReorderPoint { get; set; }
+        public decimal? PolicyMaximumStock { get; set; }
+    }
+
+    /// <summary>KHO-4.6: dòng đơn mua đang mở có nguyên liệu (còn phải nhận &gt; 0).</summary>
+    public class InventoryIncomingModel
+    {
+        public Guid PurchaseOrderId { get; set; }
+        public string? PurchaseOrderNumber { get; set; }
+        public string? SupplierName { get; set; }
+        public DateTime? ExpectedDate { get; set; }
+        public string? Status { get; set; }
+        public decimal Ordered { get; set; }
+        public decimal Remaining { get; set; }
     }
 
     /// <summary>T16 (spec 7.6 by-lot / 7.5 lots): 1 dòng tồn theo (kho, vị trí, nguyên liệu, lô) + thông tin lô.</summary>

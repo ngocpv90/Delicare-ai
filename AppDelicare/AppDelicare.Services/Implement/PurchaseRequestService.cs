@@ -20,8 +20,9 @@ namespace AppDelicare.Services.Implement
     public partial class PurchaseRequestService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
         , IAuditChangeService auditChangeService, IDocumentNumberService documentNumberService, IUomConversionService uomConversionService
         , IClock clock, IApprovalRequestService approvalRequestService, Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.BusinessRulesOptions> rules, INotificationService notifications, AppDelicare.Data.Share.ICurrentActor currentActor
-        , Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.PurchasePlanOptions> purchasePlan, IMaterialRequirementService materialRequirementService) : IPurchaseRequestService
+        , Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.PurchasePlanOptions> purchasePlan, IMaterialRequirementService materialRequirementService, IPermissionService permissionService) : IPurchaseRequestService
     {
+        private readonly IPermissionService _permissionService = permissionService;
         private readonly IMaterialRequirementService _materialRequirementService = materialRequirementService;
         private readonly AppDelicare.Model.Option.PurchasePlanOptions _plan = purchasePlan.Value;
         private readonly INotificationService _notifications = notifications;

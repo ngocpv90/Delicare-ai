@@ -243,6 +243,30 @@
 
   // ================= Tồn kho › Lô & hạn dùng: chọn lô → hành động =================
   const lotSel = new Set();
+  // KHO-4.6 (D-187 d, e): cấu hình "chọn lô → thao tác" dùng chung – tab Theo lô (kho-stock.js) + trang chi tiết mặt hàng tồn › Lô (FEFO).
+  // rows: dòng GetByLot có Id; null = tài khoản không có thao tác nào.
+  APP.khoLotSelect = (rows, reload, set) => {
+    const pT = can('scm-transfer', 'add') || can('scm-transfer', 'edit'), pD = APP.canDispose && APP.canDispose(), pC = can('scm-stockcount', 'add'), pR = can('scm-supplier-return', 'add');
+    const pP = !!(APP.lotLabels && (Store.perm('scm-lot').print || Store.perm('scm-inv-balance').print || Store.perm('scm-gr').print));
+    if (!(pT || pD || pC || pR || pP)) return null;
+    const pick = ids => rows.filter(r => ids.includes(String(r.Id)));
+    const oneSup = s => s.length && s.every(r => r.supplierId) && new Set(s.map(r => r.supplierId)).size === 1;
+    return { set: set || new Set(), can: r => !r.isIntake,
+      bar: ids => { const s = pick(ids), n = U.num(s.length), sup = oneSup(s);
+        return (pT ? `<button class="btn sm primary" data-lb="tf">Chuyển kho ${n}</button>` : '') + (pD ? `<button class="btn sm" data-lb="dp">Đề xuất hủy ${n}</button>` : '')
+          + (pC ? `<button class="btn sm" data-lb="sc">Kiểm kê ${n}</button>` : '') + (pR ? `<button class="btn sm" data-lb="sr" ${sup ? '' : 'disabled title="Chỉ lô cùng 1 NCC, chưa nấu"'}>Trả NCC${sup ? ' ' + n : ''}</button>` : '')
+          + (pP ? `<button class="btn sm" data-lb="lb">In tem ${n}</button>` : ''); },
+      wire: (bar, ids, clear) => bar.querySelectorAll('[data-lb]').forEach(b => b.onclick = () => {
+        const s = pick(ids), a = b.dataset.lb;
+        if (a === 'tf') return transferLots(s, () => { clear(); reload(); });
+        if (a === 'dp') return disposeLots(s, () => { clear(); reload(); });
+        if (a === 'sc') return countLots(s, () => { clear(); reload(); });
+        if (a === 'sr') return returnLots(s, () => { clear(); reload(); });
+        if (a === 'lb') { const l = s.filter(r => r.materialLotId); if (!l.length) return UI.toast('Các dòng chọn không có lô để in tem', 'warn'); APP.lotLabels(l.map(r => ({ id: r.materialLotId, lotNumber: r.lotNumber, ingredientName: r.ingredientName, expiryDate: r.expiryDate }))); clear(); }
+      }) };
+  };
+  // KHO-4.6 (D-187 c): Kiểm kê n mặt hàng = phiếu Đột xuất mọi lô của các mặt hàng chọn (cùng hộp với chọn lô).
+  APP.khoCountLots = (s, done) => countLots(s, done);
   APP.khoLotTab = (box, el) => {
     const pT = can('scm-transfer', 'add') || can('scm-transfer', 'edit'), pD = APP.canDispose && APP.canDispose(), pC = can('scm-stockcount', 'add'), pR = can('scm-supplier-return', 'add');
     const pP = !!(APP.lotLabels && (Store.perm('scm-lot').print || Store.perm('scm-inv-balance').print || Store.perm('scm-gr').print));

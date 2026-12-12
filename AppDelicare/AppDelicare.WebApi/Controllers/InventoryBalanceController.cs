@@ -191,6 +191,25 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>KHO-4.6 (D-187 d): trang chi tiết mặt hàng tồn – id = "&lt;kho&gt;_&lt;nguyên liệu&gt;".</summary>
+        [HttpGet("GetItemOverview")]
+        public async Task<IActionResult> GetItemOverview(string id)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(id))
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.GetItemOverview(id));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetItemOverview: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>T16: quản trị – tính lại tồn từ sổ cái.</summary>
         [Security.AdminOnly]
         [HttpPost("RebuildBalance")]

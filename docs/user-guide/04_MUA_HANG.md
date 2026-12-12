@@ -186,7 +186,9 @@ Bấm một dòng ở **Phiếu mua**, **Đơn mua** hoặc **Nguyên liệu** �
 
 **Mua thẳng mã sơ chế sẵn (SCB-1.4b, D-162 f):** NCC giao hàng đã sơ chế → ô chọn nguyên liệu ở form **giá NCC**, **Lập phiếu mua** cho chọn cả mã **… (sơ chế)** (không cho mã đã nấu). Nhận hàng mã sơ chế nhập kho thẳng, không qua phiếu sơ chế. So sánh: hồ sơ nguyên liệu tab **Dạng & sơ chế** – thẻ mã sơ chế hiện **Mua sơ chế sẵn** (giá NCC thấp nhất đang hiệu lực) và **Mua thô ÷ (1 − hao hụt)** (giá thô thấp nhất ÷ (1 − hao hụt TB 30 ngày)), kèm dòng "… đang rẻ hơn". Màn Hao hụt & nhà cung cấp có dòng nhãn **mua sơ chế sẵn** (hao hụt 0, giá thực = giá mua) cạnh các NCC hàng thô.
 
-**Excel dưới tồn tối thiểu (SCB-1.4b, D-162 j):** Kho › Tồn kho → nút **Excel dưới tối thiểu** (gợi ý mua tới mức an toàn, NCC ưu tiên) – dùng để lập phiếu mua bổ sung. Chi tiết: HDSD Kho mục 12.
+**Excel dưới tồn tối thiểu (SCB-1.4b, D-162 j):** Kho › Tồn kho → **Xuất Excel › Dưới tối thiểu** (gợi ý mua tới mức an toàn, NCC ưu tiên) – dùng để lập phiếu mua bổ sung. Chi tiết: HDSD Kho mục 12.
+
+**Lập phiếu mua từ Tồn kho (KHO-4.6, D-187):** Kho › Tồn kho → bấm nhãn **n dưới tối thiểu** → tick mặt hàng → **Lập phiếu mua n** (số gợi ý = mức an toàn − xuất được, sửa được) → hệ thống ghi yêu cầu mua rồi mở **Lập phiếu mua** – dòng thiếu hiện sẵn trong ô thiếu của kế hoạch tuần. Cột / ô **Giá trị** tồn chỉ hiện cho người có quyền xem giá NCC. Nhân viên kho bấm **Yêu cầu mua n** → yêu cầu Nháp chờ Mua hàng (cùng chỗ hiện), không tự gửi duyệt được.
 
 ### 4.8 Đơn mua tuần, đơn phát sinh, báo giá tháng (SCB-3, sửa theo PM-1)
 Chỉ có khi công ty bật **đặt hàng theo tuần** (quản trị bật `Purchase:WeeklyOrder`). Tắt thì mọi đơn là đơn theo ngày.

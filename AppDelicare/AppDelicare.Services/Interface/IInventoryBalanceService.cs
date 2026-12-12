@@ -24,6 +24,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<MinStockBoardModel>> GetBelowMin();
         /// <summary>T16: tồn theo lô, sắp FEFO / FIFO, lý do chặn xuất.</summary>
         public Task<IResults<InventoryLotBalanceModel>> GetByLot(InventoryByLotRequest request);
+        /// <summary>KHO-4.6 (D-187 d): trang chi tiết mặt hàng tồn (id = kho_nguyên liệu).</summary>
+        public Task<IResult<InventoryItemOverviewModel>> GetItemOverview(string? id);
         /// <summary>T16: tính lại tồn từ sổ cái (chỉ admin).</summary>
         public Task<IResult<InventoryRebuildModel>> RebuildBalance(InventoryRebuildRequest request);
     }
