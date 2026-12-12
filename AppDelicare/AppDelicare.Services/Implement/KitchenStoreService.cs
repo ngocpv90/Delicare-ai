@@ -824,7 +824,7 @@ namespace AppDelicare.Services.Implement
         private static MyTaskModel Task(string kind, string title, string? description, string urgency, DateTime? due, string action, string label, Dictionary<string, string> p) => new()
         {
             Source = MyTaskService.SourceWarehouse, SourceName = "Kho bảo quản", Kind = kind, Title = title, Description = description, Urgency = urgency, DueAt = due,
-            ObjectType = "KSTORE", ActionCode = action, ActionLabel = label, ActionParams = p, Link = "#/" + ScreenId, CanAct = true,
+            ObjectType = "KSTORE", ActionCode = action, ActionLabel = label, ActionParams = p, Link = "#/scm-today?tab=" + (kind == "KS_SUPPLY" ? "out" : "keep"), CanAct = true, // KHO-5.2 (D-188 q): tab của Việc kho hôm nay
         };
 
         private static MyTaskModel? DisposalTask(List<StockDisposalItemModel> waiting) => waiting.Count == 0 ? null : new MyTaskModel

@@ -68,7 +68,7 @@ namespace AppDelicare.Tests.Inventory
             today.GetProperty("canPrintLabel").GetBoolean().Should().BeTrue();
             today.GetProperty("listNow").EnumerateArray().Select(t => t.GetProperty("kind").GetString()).Should().Contain("WH_LABEL");
             (await c.GetResultAsync("/api/MyTask/GetMine")).Ok().GetProperty("listTask").EnumerateArray()
-                .Should().Contain(t => t.GetProperty("kind").GetString() == "WH_LABEL" && t.GetProperty("link").GetString() == "#/scm-today"); // KHO-3.2: in tem ở Kho hôm nay
+                .Should().Contain(t => t.GetProperty("kind").GetString() == "WH_LABEL" && t.GetProperty("link").GetString() == "#/scm-today?tab=rcv"); // KHO-3.2 / KHO-5.2: in tem ở Việc kho hôm nay › Nhận hàng
 
             // In loạt: lô nhận hàng 2 tem + lô sơ chế 1 tem → ghi đã in, rời hàng chờ.
             var pdf = await c.PostAsJsonAsync("/api/MaterialLot/PrintLabels", new { baseUrl = "https://app.test", listItem = new object[] { new { materialLotId = lotRcv, copies = 2 }, new { materialLotId = lotPrep, copies = 1 } } });
