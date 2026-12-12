@@ -186,7 +186,7 @@ namespace AppDelicare.Tests.Sales
                 db.Order.Add(new Order { Id = o2, CustomerId = c1.Id, DeliveryLocationId = c1.LocB, OrderNumber = "DH-KD13-2", OrderDate = Today, MealDate = Day, DeliveryDate = Day, Status = OrderStatus.Draft, TotalQuantity = 1230 });
                 db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = o2, MealType = "TRUA", ContractMealId = c1.Meal, ShiftId = db.Shift.Local.Concat(db.Shift).First(x => x.Code == "TRUA").Id, MenuId = menu, MenuOptionNo = 1, Quantity = 1230 });
                 Guid o1b = Guid.NewGuid(); // đơn phát sinh cùng điểm A → gộp một dòng
-                db.Order.Add(new Order { Id = o1b, CustomerId = c1.Id, DeliveryLocationId = c1.LocA, OrderNumber = "DH-KD13-1B", OrderDate = Today, MealDate = Day, DeliveryDate = Day, Status = OrderStatus.Confirmed, TotalQuantity = 10, Note = "[PHAT_SINH:EVENT]" });
+                db.Order.Add(new Order { Id = o1b, CustomerId = c1.Id, DeliveryLocationId = c1.LocA, OrderNumber = "DH-KD13-1B", OrderDate = Today, MealDate = Day, DeliveryDate = Day, Status = OrderStatus.Confirmed, TotalQuantity = 10, ExtraReasonCode = "EVENT" });
                 db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = o1b, MealType = "TRUA", ContractMealId = c1.Meal, MenuId = menu, MenuOptionNo = 1, Quantity = 10 });
                 db.Order.Add(new Order { Id = o3, CustomerId = c3.Id, DeliveryLocationId = c3.LocA, OrderNumber = "DH-KD13-3", OrderDate = Today, MealDate = Day, DeliveryDate = Day, Status = OrderStatus.Confirmed, TotalQuantity = 20 });
                 db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = o3, MealType = "TRUA", ContractMealId = c3.Meal, MenuId = menu, MenuOptionNo = 1, Quantity = 20 });

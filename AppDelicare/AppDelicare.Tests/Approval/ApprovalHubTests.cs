@@ -180,8 +180,9 @@ namespace AppDelicare.Tests.Approval
                 db.ProductionPlan.Add(new ProductionPlan
                 {
                     Id = plan, PlanNumber = "KH-AH3", ProductionDate = Today.AddDays(1), PlanDate = Today.AddDays(1), Status = ProductionPlanStatus.Draft,
-                    Note = "{\"Source\":\"GENERATE\",\"AutoRun\":\"20:02 10/12/2026 Hệ thống KHÔNG tự phát hành – chờ COO duyệt: Thiếu 35 kg ức gà cho ca trưa\"}",
+                    Note = "{\"Source\":\"GENERATE\"}",
                 });
+                db.AuditChange.Add(new AuditChange { Id = Guid.NewGuid(), IdChange = plan, EntityName = "ProductionPlan", Action = "AutoRun", Changes = "20:02 10/12/2026 Hệ thống KHÔNG tự phát hành – chờ COO duyệt: Thiếu 35 kg ức gà cho ca trưa", CreatedDate = new DateTime(2026, 12, 10, 20, 2, 0), IsDeleted = false }); // GAP-COL-1 P2: nhật ký tự chạy
                 db.ProductionPlanLine.Add(new ProductionPlanLine { Id = Guid.NewGuid(), ProductionPlanId = plan, DishId = dish, PlannedQuantity = 120, PlannedQty = 120 });
                 return Task.CompletedTask;
             });
@@ -310,8 +311,9 @@ namespace AppDelicare.Tests.Approval
                 db.ProductionPlan.Add(new ProductionPlan
                 {
                     Id = plan, PlanNumber = "KH-AH10", ProductionDate = Today.AddDays(2), PlanDate = Today.AddDays(2), Status = ProductionPlanStatus.Draft,
-                    Note = "{\"Source\":\"GENERATE\",\"AutoRun\":\"20:02 Hệ thống KHÔNG tự phát hành – chờ COO duyệt: thiếu nguyên liệu\"}",
+                    Note = "{\"Source\":\"GENERATE\"}",
                 });
+                db.AuditChange.Add(new AuditChange { Id = Guid.NewGuid(), IdChange = plan, EntityName = "ProductionPlan", Action = "AutoRun", Changes = "20:02 Hệ thống KHÔNG tự phát hành – chờ COO duyệt: thiếu nguyên liệu", CreatedDate = new DateTime(2026, 12, 10, 20, 2, 0), IsDeleted = false }); // GAP-COL-1 P2: nhật ký tự chạy
                 db.ProductionPlanLine.Add(new ProductionPlanLine { Id = Guid.NewGuid(), ProductionPlanId = plan, DishId = dish, PlannedQuantity = 50, PlannedQty = 50 });
                 return Task.CompletedTask;
             });

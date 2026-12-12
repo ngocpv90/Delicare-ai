@@ -14,12 +14,11 @@ namespace AppDelicare.Services.Implement
     /// D-78 (1) – anh chốt 2026-11-23: đơn chốt SAU khi kế hoạch của ngày đã duyệt / phát hành (duyệt sửa / thêm đơn sau giờ chốt, đơn bù BIZ-3.1) →
     /// giữ 1 KH / ngày, hệ thống tự sinh <b>lệnh SX + mẻ bổ sung</b> gắn kế hoạch đó cho riêng đơn này (công thức khóa tại ngày, lịch ngược theo giờ xuất bếp của ca;
     /// không kịp → bắt đầu ngay), cộng vào dòng kế hoạch, giữ chỗ nguyên liệu, phiếu xuất Nháp theo ca, đơn → Đang sản xuất. Lệnh ghi
-    /// <c>[BO_SUNG:&lt;số đơn&gt;]</c> + nhãn 🔴 (Đơn bù / Bổ sung sau chốt) – bảng điều độ hiện nhãn, xếp ưu tiên. Kế hoạch còn Nháp / chưa có → tự lập như sau chốt (BIZ-2.4).
+    /// cột <c>ProductionOrder.SourceOrderId</c> (GAP-COL-1 P2 – trước là thẻ [BO_SUNG:] trong Note) + nhãn 🔴 (Đơn bù / Bổ sung sau chốt) – bảng điều độ hiện nhãn, xếp ưu tiên. Kế hoạch còn Nháp / chưa có → tự lập như sau chốt (BIZ-2.4).
     /// Thiếu công thức khóa → không sinh, bot 🔴 báo Kế hoạch + COO.
     /// </summary>
     public partial class ProductionPlanService
     {
-        public const string SupplementTag = "[BO_SUNG:";
 
         public async Task<ProductionAutoPlanModel> SupplementForOrderAsync(Guid orderId, string? reason)
         {
@@ -51,8 +50,7 @@ namespace AppDelicare.Services.Implement
                     result.ListReason.Add(string.Format(ConstantHelper.Message.AutoPlanAlreadyApproved, result.PlanNumber, ProductionPlanStatus.Label(plan.Status)));
                     return result;
                 }
-                string tag = SupplementTag + orderNo + "]";
-                if (await db.ProductionOrder.AsNoTracking().AnyAsync(p => !p.IsDeleted && p.Note != null && p.Note.Contains(tag) && p.Status != ProductionOrderStatus.Cancelled))
+                if (await db.ProductionOrder.AsNoTracking().AnyAsync(p => !p.IsDeleted && p.SourceOrderId == order.Id && p.Status != ProductionOrderStatus.Cancelled))
                 {
                     result.Status = AutoSkipped;
                     result.ListReason.Add(string.Format(ConstantHelper.Message.SupplementExists, orderNo));
@@ -81,7 +79,7 @@ namespace AppDelicare.Services.Implement
                     }
                     recipes[dishId] = (recipe, !snapshot.Any(l => l.Substituted) && ProductionRules.ParseSnapshot(recipe.SnapshotJson).Count != 0 ? recipe.SnapshotJson! : Newtonsoft.Json.JsonConvert.SerializeObject(snapshot));
                 }
-                bool compensation = order.Note?.Contains("[DON_BU:", StringComparison.Ordinal) == true;
+                bool compensation = order.CustomerComplaintId != null;
                 string label = compensation ? "🔴 Đơn bù" : "🔴 Bổ sung sau chốt";
                 if (missing.Count != 0)
                 {
@@ -132,7 +130,8 @@ namespace AppDelicare.Services.Implement
                                     Id = Guid.NewGuid(), ProductionOrderNumber = number, ProductionOrderNo = number, ProductionPlanId = plan.Id, DishId = item.DishId, RecipeId = recipe.Id,
                                     ShiftId = shift.Id, ProductionLineId = itemLine?.Id, PlannedQty = item.Quantity, Status = ProductionOrderStatus.Released,
                                     PlannedStartDate = batches.Min(b => b.Start), StartTime = batches.Min(b => b.Start), EndTime = batches.Max(b => b.End), RecipeSnapshotJson = snapshot,
-                                    Note = $"{tag} {label} – đơn {orderNo} – ca {shift.Code} – kế hoạch {result.PlanNumber}" + (string.IsNullOrWhiteSpace(reason) ? string.Empty : " – " + reason.Trim()),
+                                    SourceOrderId = order.Id,
+                                    Note = $"{label} – đơn {orderNo} – ca {shift.Code} – kế hoạch {result.PlanNumber}" + (string.IsNullOrWhiteSpace(reason) ? string.Empty : " – " + reason.Trim()),
                                 };
                                 _unitOfWork.ProductionOrderRepository.Add(po);
                                 newOrders.Add(po);

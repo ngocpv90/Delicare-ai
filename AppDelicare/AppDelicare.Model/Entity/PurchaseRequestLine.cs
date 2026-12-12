@@ -38,5 +38,10 @@ namespace AppDelicare.Model.Entity
         public string LineKind { get; set; } = "INCREASE";
         /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Phiếu mua (PurchaseRequest) đã nhận dòng yêu cầu mua này (thay thẻ [LEN_PHIEU:]).</summary>
         public Guid? SlipRequestId { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Nhu cầu hệ thống tính lúc lập (thay thẻ [tính=]).</summary>
+        [Column(TypeName = "decimal(18,4)")]
+        public decimal? ComputedQuantity { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Người mua đổi tỷ lệ thay thế vượt % tối đa của công thức → không tự duyệt (thay thẻ [vượt tỷ lệ thay thế…]).</summary>
+        public bool OverShare { get; set; }
     }
 }

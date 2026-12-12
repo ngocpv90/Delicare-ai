@@ -69,14 +69,14 @@ namespace AppDelicare.Tests.Production
             auto.GetProperty("productionOrderCount").GetInt32().Should().Be(1);
             var plan = await PlanAsync(day);
             plan.Status.Should().Be("Released");
-            plan.Note.Should().Contain("Hệ thống tự duyệt + phát hành");
+            string.Join("\n", await _factory.QueryAsync(db => db.AuditChange.AsNoTracking().Where(a => a.IdChange == plan.Id && a.Action == "AutoRun").Select(a => a.Changes).ToListAsync())).Should().Contain("Hệ thống tự duyệt + phát hành", "GAP-COL-1 P2: nhật ký tự chạy");
             (await _factory.QueryAsync(db => db.Order.AsNoTracking().SingleAsync(o => o.Id == order))).Status.Should().Be("InProduction");
 
             // BIZ-2.5: phiếu xuất Nháp theo ca (số = giữ chỗ 10 kg) → Ghi sổ cả ca.
             var group = (await c.GetResultAsync("/api/MaterialIssue/GetShiftGroups?fromDate=2027-06-01")).ListData.EnumerateArray().Single(g => g.GetProperty("shiftCode").GetString() == "TAP1");
             group.GetProperty("draftCount").GetInt32().Should().Be(1);
             string tag = group.GetProperty("tag").GetString()!;
-            var issueLine = await _factory.QueryAsync(db => db.MaterialIssueLine.AsNoTracking().SingleAsync(l => db.MaterialIssue.Any(i => i.Id == l.MaterialIssueId && i.Note!.StartsWith(tag))));
+            var issueLine = await _factory.QueryAsync(db => db.MaterialIssueLine.AsNoTracking().SingleAsync(l => db.MaterialIssue.Any(i => i.Id == l.MaterialIssueId && i.IssueKind == "SHIFT" && i.ShiftCode == "TAP1" && i.ProductionPlanId == plan.Id)));
             issueLine.Quantity.Should().Be(10);
             issueLine.MaterialLotId.Should().NotBeNull("lô FEFO phân bổ sẵn");
             (await c.PostFormAsync("/api/MaterialIssue/PostShift", ("Tag", tag))).Ok().GetInt32().Should().Be(1);
@@ -103,7 +103,7 @@ namespace AppDelicare.Tests.Production
                     (await plans.SupplementForOrderAsync(late, "test")).ProductionOrderCount.Should().Be(0, "đơn đã Đang sản xuất – không sinh trùng");
                 }
             }
-            var po = await _factory.QueryAsync(db => db.ProductionOrder.AsNoTracking().SingleAsync(p => p.Note!.Contains("[BO_SUNG:DH-AP1-LATE]")));
+            var po = await _factory.QueryAsync(db => db.ProductionOrder.AsNoTracking().SingleAsync(p => p.SourceOrderId == late)); // GAP-COL-1 P2: cột thay thẻ [BO_SUNG:]
             (po.PlannedQty, po.ProductionPlanId).Should().Be((40m, plan.Id));
             po.Note.Should().Contain("Bổ sung sau chốt");
             (await _factory.QueryAsync(db => db.ProductionBatch.CountAsync(b => b.ProductionOrderId == po.Id))).Should().BeGreaterThan(0);
@@ -122,7 +122,8 @@ namespace AppDelicare.Tests.Production
             auto.GetProperty("listReason").EnumerateArray().Select(x => x.GetString()).Should().Contain(r => r!.Contains("Món chưa có công thức khóa: Món AP2"));
             var plan = await PlanAsync(day);
             plan.Status.Should().Be("Draft");
-            plan.Note.Should().Contain("KHÔNG tự phát hành");
+            string.Join("\n", await _factory.QueryAsync(db => db.AuditChange.AsNoTracking().Where(a => a.IdChange == plan.Id && a.Action == "AutoRun").Select(a => a.Changes).ToListAsync())).Should().Contain("KHÔNG tự phát hành");
+            (plan.Note ?? string.Empty).Should().NotContain("AutoRun");
         }
 
         [Fact]

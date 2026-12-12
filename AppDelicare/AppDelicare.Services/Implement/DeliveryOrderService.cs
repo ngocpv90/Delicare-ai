@@ -155,10 +155,8 @@ namespace AppDelicare.Services.Implement
             {
                 return ConstantHelper.Message.RecordNotFoundMessage;
             }
-            // BE2.1: giữ tag số suất [SUAT:n] (GAP-DLV-08) khi sửa ghi chú.
-            decimal? meals = DeliveryRules.TaggedMeals(exist.Note);
-            string? note = string.IsNullOrWhiteSpace(request.Note) ? exist.Note : request.Note.Trim();
-            exist.Note = meals is { } m ? DeliveryRules.WithMeals(DeliveryRules.NoteText(note), m) : note;
+            // BE2.1 / GAP-COL-1 P2: số suất ở cột MealQuantity – sửa ghi chú không đụng số suất.
+            exist.Note = string.IsNullOrWhiteSpace(request.Note) ? exist.Note : request.Note.Trim();
             _unitOfWork.DeliveryOrderRepository.Update(exist);
             await _unitOfWork.DeliveryOrderRepository.CommitAsync(typeSave);
             return string.Empty;
@@ -169,7 +167,7 @@ namespace AppDelicare.Services.Implement
             => Task.FromResult(string.Format(ConstantHelper.Message.DeliveryCrudBlocked, "Đơn giao", "DeliveryOrder/Cancel, DeliveryRoute/Delete (chuyến Kế hoạch) hoặc DeliveryStop/Fail"));
 
         // ============================================================ BE2.1 (spec 10.2 – đơn giao thủ công): lập / tách / gán – chuyển chuyến / hủy
-        // 1 đơn hàng có thể có nhiều đơn giao (BRD). DeliveryOrder không có cột số suất / dòng đơn giao → số suất ở tag [SUAT:n] trong Note,
+        // 1 đơn hàng có thể có nhiều đơn giao (BRD). số suất của đơn giao ở cột DeliveryOrder.MealQuantity (GAP-COL-1 P2 – trước là thẻ [SUAT:n] trong Note),
         // đã gán chuyến thì DeliveryStop.PlannedMealQty (GAP-DLV-08, PROPOSED – BA/PO CONFIRM). Σ suất các đơn giao còn hiệu lực ≤ tổng suất đơn hàng.
 
         private static readonly string[] EligibleOrderStatus = [OrderStatus.Locked, OrderStatus.InProduction];
@@ -364,7 +362,7 @@ namespace AppDelicare.Services.Implement
                     DeliveryDate = date,
                     PlannedDeliveryTime = PlannedTime(date, request.PlannedDeliveryTime, location),
                     Status = DeliveryOrderStatus.Planned,
-                    Note = DeliveryRules.WithMeals(DeliveryRules.Clean(request.Note) ?? "Lập tay", quantity),
+                    Note = DeliveryRules.Clean(request.Note) ?? "Lập tay", MealQuantity = quantity,
                 };
                 _unitOfWork.DeliveryOrderRepository.Add(deliveryOrder);
                 await _unitOfWork.DeliveryOrderRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
@@ -464,7 +462,8 @@ namespace AppDelicare.Services.Implement
                 deliveryOrder.CustomerDeliveryLocationId = locations[0]?.Id ?? deliveryOrder.CustomerDeliveryLocationId;
                 deliveryOrder.DeliveryLocationId = deliveryOrder.CustomerDeliveryLocationId;
                 deliveryOrder.PlannedDeliveryTime = first.PlannedDeliveryTime ?? deliveryOrder.PlannedDeliveryTime;
-                deliveryOrder.Note = DeliveryRules.WithMeals(DeliveryRules.NoteText(deliveryOrder.Note), first.MealQuantity);
+                deliveryOrder.Note = DeliveryRules.NoteText(deliveryOrder.Note);
+                deliveryOrder.MealQuantity = first.MealQuantity;
                 _unitOfWork.DeliveryOrderRepository.Update(deliveryOrder);
                 var stop = _unitOfWork.DeliveryStopRepository.GetSingle(s => s.DeliveryOrderId == deliveryOrder.Id && !s.IsDeleted && s.StopStatus != DeliveryStopStatus.Failed); // UI-6.49 (2): điểm thất bại cũ giữ làm lịch sử (giao lại)
                 if (stop != null)
@@ -492,7 +491,7 @@ namespace AppDelicare.Services.Implement
                         DeliveryDate = date,
                         PlannedDeliveryTime = PlannedTime(date, part.PlannedDeliveryTime, locations[i]),
                         Status = DeliveryOrderStatus.Planned,
-                        Note = DeliveryRules.WithMeals("Tách từ " + Number(deliveryOrder), part.MealQuantity),
+                        Note = "Tách từ " + Number(deliveryOrder), MealQuantity = part.MealQuantity,
                     };
                     _unitOfWork.DeliveryOrderRepository.Add(created);
                     ids.Add(created.Id);
@@ -598,7 +597,8 @@ namespace AppDelicare.Services.Implement
                     await DeliveryRules.ResequenceAsync(_unitOfWork, target.Id, targetStops);
                 }
                 deliveryOrder.DeliveryRouteId = target.Id;
-                deliveryOrder.Note = DeliveryRules.RouteNote(DeliveryRules.RouteNumber(target), deliveryOrder.Note, meals);
+                deliveryOrder.Note = DeliveryRules.RouteNote(DeliveryRules.RouteNumber(target), deliveryOrder.Note);
+                deliveryOrder.MealQuantity = meals;
                 _unitOfWork.DeliveryOrderRepository.Update(deliveryOrder);
                 await _unitOfWork.DeliveryOrderRepository.CommitAsync(ConstantHelper.TypeSave.Update);
                 var vehicle = target.VehicleId is { } vid ? await db.Vehicle.AsNoTracking().FirstOrDefaultAsync(v => v.Id == vid) : null;

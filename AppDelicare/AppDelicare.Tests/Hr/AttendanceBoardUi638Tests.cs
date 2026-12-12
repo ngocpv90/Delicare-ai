@@ -56,7 +56,9 @@ namespace AppDelicare.Tests.Hr
             (await Post(c, "/api/AttendanceEvent/Supplement", new { employeeId = w.Emp, shiftAssignmentId = w.MissingOut, eventType = "CHECK_OUT", eventAt = y.AddHours(22), reasonCode = "FORGOT" })).Should().Contain("đã có lần");
             var detail = (await c.GetResultAsync($"/api/AttendanceEvent/GetTimesheetDetail?FromDate={y:yyyy-MM-dd}&ToDate={y:yyyy-MM-dd}&EmployeeId={w.Emp}&Page=1&PageSize=10")).ListData[0];
             detail.GetProperty("workedMinutes").GetInt32().Should().Be(551, "12:54 → 22:05");
-            (await f.QueryAsync(db => db.AttendanceEvent.AsNoTracking().Where(e => e.ShiftAssignmentId == w.MissingOut && e.EventType == "CHECK_OUT").Select(e => e.Note).SingleAsync())).Should().StartWith("[BỔ SUNG] Quên chấm công");
+            (await f.QueryAsync(db => db.AttendanceEvent.AsNoTracking().Where(e => e.ShiftAssignmentId == w.MissingOut && e.EventType == "CHECK_OUT").Select(e => e.Note).SingleAsync())).Should().StartWith("Bổ sung giờ: Quên chấm công");
+            (await f.QueryAsync(db => db.AuditChange.CountAsync(a => a.EntityName == "AttendanceEvent" && a.Action == "Supplement"
+                && db.AttendanceEvent.Any(e => e.Id == a.IdChange && e.ShiftAssignmentId == w.MissingOut)))).Should().Be(1, "GAP-COL-1 P2: bổ sung giờ ghi nhật ký, không còn thẻ");
 
             // Ca Vắng: bổ sung vào + ra → Hoàn thành.
             DateTime d2 = Now.Date.AddDays(-2);

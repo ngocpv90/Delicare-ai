@@ -98,14 +98,14 @@ namespace AppDelicare.Tests.Sales
                 .Should().Equal(98m, 105m, null, 120m);
             preview.GetProperty("listCell").EnumerateArray().Single(x => x.GetProperty("date").GetDateTime() == new DateTime(2027, 5, 12))
                 .GetProperty("suggested").GetDecimal().Should().Be(50, "thứ Tư gần nhất 28/04 đặt 50");
-            (await _factory.QueryAsync(db => db.Forecast.CountAsync(f => f.CustomerId == s.A && f.Note != null && f.Note.StartsWith("[GOI_Y=")))).Should().Be(0);
+            (await _factory.QueryAsync(db => db.Forecast.CountAsync(f => f.CustomerId == s.A && f.SuggestedQuantity != null))).Should().Be(0);
 
             // Ghi: bản Nháp nhập tay 11/05 được giữ.
             var run = (await c.PostFormAsync("/api/Forecast/Suggest", ("CustomerId", s.A))).Ok();
             run.GetProperty("skippedEdited").GetInt32().Should().Be(1);
             run.GetProperty("created").GetInt32().Should().Be(3, "thứ Ba 18/05 + thứ Tư 12/05, 19/05 (thứ Ba 11/05 có Nháp nhập tay; các thứ khác không có đơn)");
             var d18 = await _factory.QueryAsync(db => db.Forecast.AsNoTracking().SingleAsync(f => f.CustomerId == s.A && f.ForecastDate == new DateTime(2027, 5, 18) && f.Status == "Draft"));
-            (d18.ForecastQuantity, d18.DeliveryLocationId, d18.ShiftId, ForecastService.SuggestedOf(d18.Note)).Should().Be((100m, s.L1, (Guid?)null, 100m));
+            (d18.ForecastQuantity, d18.DeliveryLocationId, d18.ShiftId, d18.SuggestedQuantity).Should().Be((100m, s.L1, (Guid?)null, 100m));
             d18.Note.Should().Contain("Tuần gần nhất: 100 (27/04)");
 
             // Ghi đè khi người dùng đồng ý; lần sau cùng số → giữ nguyên.

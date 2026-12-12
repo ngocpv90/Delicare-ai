@@ -82,7 +82,7 @@ namespace AppDelicare.Services.Implement
                 .Where(o => !o.IsDeleted && o.MealDate >= from && o.MealDate < end && (customerId == null || o.CustomerId == customerId) && (contractId == null || o.ContractId == contractId)
                             && (branchCustomers == null || branchCustomers.Contains(o.CustomerId))
                             && db.MealCost.Any(m => !m.IsDeleted && m.OrderId == o.Id))
-                .Select(o => new { o.Id, o.MealDate, o.CustomerId, o.ContractId, o.Note, o.TotalAmount }).ToListAsync();
+                .Select(o => new { o.Id, o.MealDate, o.CustomerId, o.ContractId, o.Note, o.CustomerComplaintId, o.TotalAmount }).ToListAsync();
             var ids = orders.Select(o => o.Id).ToList();
             var rows = await db.MealCost.AsNoTracking().Where(m => !m.IsDeleted && ids.Contains(m.OrderId))
                 .Select(m => new { m.OrderId, m.OrderLineId, m.DishId, m.AcceptedMealQuantity, m.TotalActualCost, m.Revenue }).ToListAsync();
@@ -93,7 +93,7 @@ namespace AppDelicare.Services.Implement
             {
                 var mine = byOrder.GetValueOrDefault(o.Id) ?? [];
                 decimal meals = mine.GroupBy(r => r.OrderLineId).Sum(g => g.First().AcceptedMealQuantity);
-                bool fault = o.Note?.Contains("[DON_BU:", StringComparison.Ordinal) == true && (o.TotalAmount ?? 0m) == 0m;
+                bool fault = o.CustomerComplaintId != null && (o.TotalAmount ?? 0m) == 0m;
                 return new OrderAgg(o.Id, o.MealDate.Date, o.CustomerId, o.ContractId, fault, meals, mine.Sum(r => r.Revenue ?? 0m), mine.Sum(r => r.TotalActualCost), provisional.Contains(o.Id));
             })];
         }

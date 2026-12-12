@@ -62,7 +62,7 @@ Trạng thái mẻ (STATUS_CATALOG chưa có – PROPOSED D-54): `InProgress` Đ
 | Ghi thu hồi | `POST ContainerReturn/Record` (quyền Thêm) | `DeliveryOrderId, ReturnedQuantity, DamagedQuantity?, ExpectedQuantity?, ReturnDate?, PackagingType?, Note?` | Đơn giao **Đã giao**. Loại trống = loại đã giao (OUT) của đơn giao (nhiều loại → bắt buộc chọn). Không thu quá số khay loại đó còn ở khách. Phiếu Chờ thu hồi → **Đã thu hồi** (không có thì lập phiếu mới). Sổ bao bì **IN**: phần tốt (GOOD) + phần hỏng (DAMAGED). Còn khay ở khách → cảnh báo |
 | Kiểm tra | `POST ContainerReturn/Inspect` (quyền Thêm `#/log-return-inspection`) | `Id, InspectionResult: OK\|SHORTAGE\|DAMAGED\|DIRTY\|REJECTED, DamagedQty?, MissingQty?, InspectorEmployeeId?, ResponsibleEmployeeId?, Note?` | Phiếu **Đã thu hồi** → **Đã kiểm tra** + `ReturnInspection`. Khác OK bắt buộc `Note`. Hỏng trống = hỏng lúc thu; thiếu trống = phải thu − trả về. Khay dùng được (trả về − hỏng; REJECTED = 0) → **tự lập mẻ vệ sinh** (`listCleaningBatch`) |
 
-Trạng thái phiếu (STATUS_CATALOG): `Expected` Chờ thu hồi → `Returned` Đã thu hồi → `Inspected` Đã kiểm tra. Loại bao bì lưu ở tag `[BAO_BI:<loại>]` đầu `return.note` (GAP-PKG-02) – FE hiển thị `packagingType`, không tự tách tag.
+Trạng thái phiếu (STATUS_CATALOG): `Expected` Chờ thu hồi → `Returned` Đã thu hồi → `Inspected` Đã kiểm tra. Loại bao bì lưu ở cột `return.packagingType` (GAP-COL-1 P2 – trước là tag `[BAO_BI:<loại>]` đầu `return.note`, GAP-PKG-02) – FE hiển thị `packagingType`, không tự tách tag.
 
 ## 4. Sổ bao bì theo khách `#/log-packaging-ledger` (Catalog 196)
 

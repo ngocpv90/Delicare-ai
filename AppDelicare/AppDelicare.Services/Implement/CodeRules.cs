@@ -56,6 +56,11 @@ namespace AppDelicare.Services.Implement
             (typeof(GoodsReceipt), "SupplierInvoiceNo"),
             // GAP-COL-1: số đơn tuần DT-… (G1 cấp cho PurchaseOrder.WeeklyOrderNo) sao chép lên đề nghị kế hoạch mua lúc chốt tuần – tham chiếu.
             (typeof(PurchaseRequest), "WeeklyOrderNo"),
+            // GAP-COL-1 P2: mã ca (Shift.Code) sao chép lên phiếu xuất theo ca / xuất bao bì – tham chiếu, không phải mã định danh.
+            (typeof(Model.Entity.SupplierIssue), "ReasonCode"), // GAP-COL-1 P2: mã loại / lý do sao chép – không phải mã định danh
+            (typeof(MaterialIssue), "ShiftCode"), (typeof(PurchaseRequest), "ShiftCode"),
+            // GAP-COL-1 P2: lý do đơn phát sinh (mã danh mục OrderExtraReason) – mã loại.
+            (typeof(Model.Entity.Order), "ExtraReasonCode"),
             // Mã loại / trạng thái / tiền tệ / đơn vị.
             (typeof(ApprovalItem), "ActionCode"), (typeof(KpiMetricDefinition), "AggregationCode"), (typeof(ApprovalStep), "ApproverRoleCode"),
             (typeof(FoodSafetyChecklist), "AreaCode"), (typeof(CustomerComplaint), "CategoryCode"), (typeof(PackagingLedger), "ConditionCode"),

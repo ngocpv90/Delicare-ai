@@ -23,14 +23,14 @@ namespace AppDelicare.Tests.Delivery
                 db.ContractMeal.Add(new ContractMeal { Id = meal, ContractId = contract, MealType = "TRUA", MealName = "Suất trưa", UnitPrice = 40000 });
                 void Order(Guid id, DateTime day, string status, decimal amount, string? note = null)
                 {
-                    db.Order.Add(new Order { Id = id, OrderNumber = $"DH-{k}-{day:dd}", OrderNo = $"DH-{k}-{day:dd}", CustomerId = customer, ContractId = contract, OrderDate = day.AddDays(-1), MealDate = day, DeliveryDate = day, Status = status, TotalQuantity = 100, TotalAmount = amount, Note = note });
+                    db.Order.Add(new Order { Id = id, OrderNumber = $"DH-{k}-{day:dd}", OrderNo = $"DH-{k}-{day:dd}", CustomerId = customer, ContractId = contract, OrderDate = day.AddDays(-1), MealDate = day, DeliveryDate = day, Status = status, TotalQuantity = 100, TotalAmount = amount, Note = note, CustomerComplaintId = note == "BU" ? Guid.NewGuid() : null });
                     db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = id, ContractMealId = meal, MealType = "TRUA", Quantity = 100, UnitPrice = amount == 0 ? 0 : 40000, LineAmount = amount });
                 }
                 Order(o1, new DateTime(2032, 4, 5), "Reconciled", 4_000_000);
                 db.OrderReconciliation.Add(new OrderReconciliation { Id = Guid.NewGuid(), OrderId = o1, Status = "Closed", ReconciliationDate = new DateTime(2032, 4, 5), OrderedQuantity = 100, DeliveredQuantity = 100, AcceptedQuantity = 95,
                     FinalAmount = 3_920_000, Note = "{\"podAccepted\":100,\"fault\":2,\"billingBasis\":\"RECEIVED\",\"billingQuantity\":98}" });
                 Order(o2, new DateTime(2032, 4, 6), "Delivered", 4_000_000);
-                Order(o3, new DateTime(2032, 4, 7), "Reconciled", 0, "[DON_BU:DH-X|PA-1]");
+                Order(o3, new DateTime(2032, 4, 7), "Reconciled", 0, "BU"); // đơn bù (GAP-COL-1 P2: CustomerComplaintId)
                 return Task.CompletedTask;
             });
             using var c = factory.CreateAuthorizedClient();

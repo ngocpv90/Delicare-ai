@@ -182,7 +182,7 @@ namespace AppDelicare.Services.Implement
                 }
                 Guid? shiftId = shiftOfPo.GetValueOrDefault(i.ProductionOrderId);
                 var sh = shiftId is { } sid ? shifts.GetValueOrDefault(sid) : null;
-                var bb = PackagingNormService.ParseTag(i.Note); // ACC-6: phiếu xuất bao bì theo ca → loại Xuất bao bì
+                var bb = PackagingNormService.TagOf(i); // ACC-6: phiếu xuất bao bì theo ca → loại Xuất bao bì
                 string? meal = bb?.Meal ?? MealOfShift(sh?.Code, sh?.Name);
                 string? target = ProductCode(meal);
                 string vType = bb != null ? VoucherType.Packaging : VoucherType.Issue;
@@ -222,10 +222,10 @@ namespace AppDelicare.Services.Implement
             // (e) Thành phẩm theo ngày × buổi: nhập kho = suất đã giao (gồm suất bù) + suất hủy / dư; xuất khác = suất bù (đơn bù giá 0) + hủy / dư.
             var orders = await db.Order.AsNoTracking().Where(o => !o.IsDeleted && o.MealDate >= from && o.MealDate < end
                     && (o.Status == OrderStatus.Delivered || o.Status == OrderStatus.Reconciled))
-                .Select(o => new { o.Id, o.MealDate, o.Note, o.TotalAmount }).ToListAsync();
+                .Select(o => new { o.Id, o.MealDate, o.Note, o.CustomerComplaintId, o.TotalAmount }).ToListAsync();
             var oIds = orders.Select(o => o.Id).ToList();
             var oLines = await db.OrderLine.AsNoTracking().Where(l => !l.IsDeleted && oIds.Contains(l.OrderId)).Select(l => new { l.OrderId, l.MealType, l.Quantity }).ToListAsync();
-            var comp = orders.Where(o => (o.Note ?? string.Empty).Contains("[DON_BU:", StringComparison.Ordinal) && (o.TotalAmount ?? 0m) == 0m).Select(o => o.Id).ToHashSet();
+            var comp = orders.Where(o => o.CustomerComplaintId != null && (o.TotalAmount ?? 0m) == 0m).Select(o => o.Id).ToHashSet();
             var orderDate = orders.ToDictionary(o => o.Id, o => o.MealDate.Date);
             var waste = (await db.MealWasteRecord.AsNoTracking().Where(w => !w.IsDeleted && w.OccurredAt >= from && w.OccurredAt < end && w.QuantityMeals != null && w.QuantityMeals > 0)
                 .Select(w => new { w.OccurredAt, w.ShiftId, w.QuantityMeals, w.WasteType }).ToListAsync())

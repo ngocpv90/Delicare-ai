@@ -15,7 +15,7 @@
   const sevTag = s => { const x = SEV.find(v => v[0] === s); return x ? UI.tag(x[1], x[2]) : esc(s || ''); };
   const stTag = s => { const x = STATUS.find(v => v[0] === s); return x ? UI.tag(x[1], x[2]) : esc(s || ''); };
   const TABLES = ['SupplierIssue'];
-  // DMTC-4.10: bỏ thẻ dữ liệu máy cuối mô tả (vd [TRA_NCC:{json}] của phiếu trả NCC – ACC-5) khi hiển thị; máy chủ vẫn đọc thẻ từ Description.
+  // DMTC-4.10: bỏ thẻ dữ liệu máy cuối mô tả (vd [TRA_NCC:{json}] của phiếu trả NCC – ACC-5) khi hiển thị; phiếu mới không còn thẻ (GAP-COL-1 P2 – dữ liệu ở cột), giữ để hiển thị sạch dữ liệu cũ.
   const descOf = s => String((s && s.description) || '').replace(/\s*\[[A-Z_]+:\{[\s\S]*\}\]\s*$/, '');
 
   // ================= A. Sự cố nhà cung cấp =================

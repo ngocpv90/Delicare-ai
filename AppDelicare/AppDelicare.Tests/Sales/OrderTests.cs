@@ -235,7 +235,7 @@ namespace AppDelicare.Tests.Sales
             (await LinesAsync(id))[0].Quantity.Should().Be(200);
             var order = await OrderAsync(id);
             (order.TotalQuantity, order.Status).Should().Be((200m, "Confirmed"));
-            order.Note.Should().Contain("[LECH_TB_4_TUAN]");
+            string.Join("\n", await _factory.QueryAsync(db => db.AuditChange.AsNoTracking().Where(a => a.IdChange == id && a.Action == "HistoryVariance").Select(a => a.Changes).ToListAsync())).Should().Contain("lệch 100%", "GAP-COL-1 P2: nhật ký đơn");
             (await _factory.QueryAsync(db => db.ApprovalRequest.CountAsync(a => a.BusinessId == id))).Should().Be(0);
         }
 

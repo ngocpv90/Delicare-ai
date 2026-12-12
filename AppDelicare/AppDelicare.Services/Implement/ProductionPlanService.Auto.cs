@@ -182,27 +182,20 @@ namespace AppDelicare.Services.Implement
             return result;
         }
 
-        /// <summary>Ghi lịch sử "Hệ thống tự …" vào Note JSON của kế hoạch (khóa AutoRun) – AuditChange ghi lần sửa.</summary>
+        /// <summary>Ghi lịch sử "Hệ thống tự …" vào nhật ký AuditChange của kế hoạch (<see cref="AutoRunAction"/> – GAP-COL-1 P2, trước là khóa AutoRun trong Note JSON).</summary>
         private async Task MarkAutoAsync(Guid planId, string text)
         {
-            var plan = _unitOfWork.ProductionPlanRepository.GetSingle(p => p.Id == planId && !p.IsDeleted);
-            if (plan == null)
+            var db = _unitOfWork.DbContext;
+            if (!await db.ProductionPlan.AnyAsync(p => p.Id == planId && !p.IsDeleted))
             {
                 return;
             }
-            JObject json;
-            try
+            db.AuditChange.Add(new Model.Entity.AuditChange
             {
-                json = !string.IsNullOrWhiteSpace(plan.Note) && plan.Note.TrimStart().StartsWith('{') ? JObject.Parse(plan.Note) : new JObject { ["UserNote"] = plan.Note };
-            }
-            catch (Newtonsoft.Json.JsonException)
-            {
-                json = new JObject { ["UserNote"] = plan.Note };
-            }
-            json["AutoRun"] = $"{_clock.Now:HH:mm dd/MM/yyyy} {text}";
-            plan.Note = json.ToString(Newtonsoft.Json.Formatting.None);
-            _unitOfWork.ProductionPlanRepository.Update(plan);
-            await _unitOfWork.ProductionPlanRepository.CommitAsync(ConstantHelper.TypeSave.Update);
+                Id = Guid.NewGuid(), IdChange = planId, EntityName = nameof(Model.Entity.ProductionPlan), Action = AutoRunAction, IsDeleted = false,
+                Changes = $"{_clock.Now:HH:mm dd/MM/yyyy} {text}", CreatedDate = _clock.Now, CreatedBy = _currentActor.Actor?.UserId,
+            });
+            await db.SaveChangesAsync();
         }
 
         /// <summary>CSDL không có transaction (InMemory): phát hành lỗi sau khi đã duyệt → trả kế hoạch về Nháp.</summary>

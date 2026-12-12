@@ -34,5 +34,7 @@ namespace AppDelicare.Model.Entity
         public Guid? ResponsibleEmployeeId { get; set; }
         public Guid? ProductionLineId { get; set; }
         public string? RecipeSnapshotJson { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Đơn hàng mà lệnh bổ sung sau chốt phục vụ (thay thẻ [BO_SUNG:<số đơn>]).</summary>
+        public Guid? SourceOrderId { get; set; }
     }
 }

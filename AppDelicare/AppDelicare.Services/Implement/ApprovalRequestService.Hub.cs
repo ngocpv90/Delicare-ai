@@ -88,28 +88,27 @@ namespace AppDelicare.Services.Implement
 
         private const string HeldMarker = "chờ COO duyệt";
 
-        /// <summary>Kế hoạch Nháp mà lần tự chạy sau chốt đơn ghi "KHÔNG tự phát hành – chờ COO duyệt" (Note JSON AutoRun – BIZ-2.4).</summary>
+        /// <summary>Kế hoạch Nháp mà lần tự chạy sau chốt đơn ghi "KHÔNG tự phát hành – chờ COO duyệt" (nhật ký tự chạy AuditChange – BIZ-2.4, GAP-COL-1 P2).</summary>
         private async Task<List<(ProductionPlan Plan, string AutoRun)>> HeldPlansAsync(Guid? planId = null)
         {
             // FIX-E2E-1.2 (D-163 b, #4): kế hoạch bị giữ đã qua giờ bắt đầu nấu của ngày SX → hết ý nghĩa duyệt, rời hộp duyệt (kế hoạch giữ nguyên trạng thái).
             DateTime fromDay = _rules.ApprovalMilestone.Enabled && _clock.Now >= ApprovalMilestones.CookStartOf(_rules, _clock.Today) ? _clock.Today.AddDays(1) : _clock.Today;
-            var rows = await _unitOfWork.DbContext.ProductionPlan.AsNoTracking()
-                .Where(p => !p.IsDeleted && p.Status == ProductionPlanStatus.Draft && p.Note != null && p.Note.Contains(HeldMarker) && (planId == null || p.Id == planId)
+            var db = _unitOfWork.DbContext;
+            var heldIds = await db.AuditChange.AsNoTracking()
+                .Where(a => !a.IsDeleted && a.EntityName == nameof(ProductionPlan) && a.Action == ProductionPlanService.AutoRunAction && a.IdChange != null
+                    && a.Changes != null && a.Changes.Contains(HeldMarker) && (planId == null || a.IdChange == planId))
+                .Select(a => a.IdChange!.Value).Distinct().ToListAsync();
+            var rows = heldIds.Count == 0 ? [] : await db.ProductionPlan.AsNoTracking()
+                .Where(p => !p.IsDeleted && p.Status == ProductionPlanStatus.Draft && heldIds.Contains(p.Id)
                     && (!_rules.ApprovalMilestone.Enabled || p.ProductionDate >= fromDay))
                 .OrderBy(p => p.ProductionDate).Take(50).ToListAsync();
+            var autos = await ProductionPlanService.AutoRunsAsync(db, [.. rows.Select(p => p.Id)]);
             var result = new List<(ProductionPlan, string)>();
             foreach (var p in rows)
             {
-                try
+                if (autos.GetValueOrDefault(p.Id) is { } auto && auto.Contains(HeldMarker, StringComparison.Ordinal))
                 {
-                    string? auto = (string?)JObject.Parse(p.Note!)["AutoRun"];
-                    if (auto != null && auto.Contains(HeldMarker, StringComparison.Ordinal))
-                    {
-                        result.Add((p, auto));
-                    }
-                }
-                catch (Newtonsoft.Json.JsonException)
-                {
+                    result.Add((p, auto));
                 }
             }
             return result;

@@ -138,7 +138,7 @@ namespace AppDelicare.Tests.Sales
                 var lateOrder = await db.Order.AsNoTracking().SingleAsync(o => o.Id == lateId);
                 lateOrder.Status.Should().Be("Locked");
                 lateOrder.TotalAmount.Should().Be(35 * 38000m);
-                (await db.Order.AsNoTracking().SingleAsync(o => o.Id == orderId)).Note.Should().Contain("[LECH_DU_BAO]");
+                (await db.AuditChange.AsNoTracking().CountAsync(a => a.IdChange == orderId && a.Action == "ForecastVariance")).Should().Be(1, "GAP-COL-1 P2: lệch dự báo ghi nhật ký đơn");
                 await tx.RollbackAsync();
             }
 

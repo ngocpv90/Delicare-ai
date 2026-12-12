@@ -7,7 +7,7 @@ namespace AppDelicare.Tests.Delivery
 {
     /// <summary>
     /// BIZ-3.1 (D-77 – A6): phản ánh thiếu suất của đơn đã giao (POD khách từ chối 10) → Tạo đơn bù: đơn mới cùng ngày ăn / điểm giao / loại suất, 10 suất, Đã chốt,
-    /// giá 0, Note [DON_BU:&lt;đơn gốc&gt;|&lt;PA&gt;]; phản ánh → Đang xử lý; tạo lần 2 bị chặn; phản ánh loại Chất lượng không tạo được; "Khách trả tiền" → giá dòng gốc.
+    /// giá 0, cột CustomerComplaintId = phản ánh (GAP-COL-1 P2, trước là thẻ [DON_BU:]); phản ánh → Đang xử lý; tạo lần 2 bị chặn; phản ánh loại Chất lượng không tạo được; "Khách trả tiền" → giá dòng gốc.
     /// </summary>
     public class CompensationOrderTests(InMemoryApiFactory factory) : IClassFixture<InMemoryApiFactory>
     {
@@ -42,7 +42,9 @@ namespace AppDelicare.Tests.Delivery
             var created = await c.PostFormAsync("/api/CustomerComplaint/CreateCompensationOrder", ("Id", s.Complaint));
             created.Ok().GetProperty("complaint").GetProperty("complaintStatus").GetString().Should().Be("InProgress");
             created.Message.Should().Contain("Đã tạo đơn bù");
-            var order = await factory.QueryAsync(db => db.Order.AsNoTracking().SingleAsync(o => o.Note!.Contains("[DON_BU:" + s.SourceNo + "|PA-" + k + "]")));
+            var order = await factory.QueryAsync(db => db.Order.AsNoTracking().SingleAsync(o => o.CustomerComplaintId == s.Complaint));
+            order.ExtraReasonCode.Should().Be("COMPENSATION");
+            (order.Note ?? string.Empty).Should().NotContain("[DON_BU");
             (order.Status, order.TotalQuantity, order.TotalAmount, order.MealDate, order.DeliveryLocationId).Should().Be(("Locked", 10m, 0m, new DateTime(2032, 6, 8), (Guid?)s.Location));
             var lines = await factory.QueryAsync(db => db.OrderLine.AsNoTracking().Where(l => l.OrderId == order.Id).OrderBy(l => l.MenuOptionNo).ToListAsync());
             lines.Select(l => (l.MenuOptionNo, l.Quantity, l.UnitPrice)).Should().Equal((1, 6m, 0m), (2, 4m, 0m));
@@ -59,7 +61,7 @@ namespace AppDelicare.Tests.Delivery
             string k = Guid.NewGuid().ToString("N")[..5];
             var s = await SeedAsync(k, "DAMAGED");
             (await c.PostFormAsync("/api/CustomerComplaint/CreateCompensationOrder", ("Id", s.Complaint), ("Quantity", 5m), ("ChargeCustomer", true))).Ok();
-            var order = await factory.QueryAsync(db => db.Order.AsNoTracking().SingleAsync(o => o.Note!.Contains("|PA-" + k + "]")));
+            var order = await factory.QueryAsync(db => db.Order.AsNoTracking().SingleAsync(o => o.CustomerComplaintId == s.Complaint));
             (order.TotalQuantity, order.TotalAmount).Should().Be((5m, 200_000m));
         }
         /// <summary>D-78 (3): giá vốn đơn bù giá 0 gắn nhãn Chi phí lỗi (tách khỏi giá vốn suất bán).</summary>
@@ -75,7 +77,7 @@ namespace AppDelicare.Tests.Delivery
                 db.Customer.Add(new Customer { Id = customer, Code = "CF" + k, Name = "Khách " + k, DisplayName = "Khách " + k, CIF = "CF" + k, CustomerType = "FACTORY", Status = "Active" });
                 db.Dish.Add(new Dish { Id = dish, Code = "MF" + k, Name = "Món " + k, Status = "Active" });
                 db.Order.AddRange(
-                    new Order { Id = bu, OrderNumber = "DH-BU-" + k, CustomerId = customer, OrderDate = day, MealDate = day, DeliveryDate = day, Status = "Delivered", TotalQuantity = 5, TotalAmount = 0, Note = "[DON_BU:DH-X|PA-" + k + "] Đơn bù" },
+                    new Order { Id = bu, OrderNumber = "DH-BU-" + k, CustomerId = customer, OrderDate = day, MealDate = day, DeliveryDate = day, Status = "Delivered", TotalQuantity = 5, TotalAmount = 0, Note = "Đơn bù", CustomerComplaintId = Guid.NewGuid(), ExtraReasonCode = "COMPENSATION" },
                     new Order { Id = normal, OrderNumber = "DH-N-" + k, CustomerId = customer, OrderDate = day, MealDate = day, DeliveryDate = day, Status = "Delivered", TotalQuantity = 50, TotalAmount = 2_000_000 });
                 foreach (var o in new[] { bu, normal })
                 {

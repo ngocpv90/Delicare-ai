@@ -288,7 +288,7 @@ Trả lại NCC hàng **đã nhập kho** bị hỏng, sai quy cách, gần / qu
 
 ## 9. Phiếu xuất bao bì tự lập (ACC-6, D-131 j)
 
-- Khi Bếp ghi kết quả đóng gói, hệ thống lập **phiếu xuất Nháp "Xuất bao bì"** theo ca = suất đạt × định mức (Đóng gói & Giao hàng › Định mức bao bì). Phiếu nằm ở **Kho › Xuất kho**, ghi chú bắt đầu `[XUAT_BB:…]`.
+- Khi Bếp ghi kết quả đóng gói, hệ thống lập **phiếu xuất Nháp "Xuất bao bì"** theo ca = suất đạt × định mức (Đóng gói & Giao hàng › Định mức bao bì). Phiếu nằm ở **Kho › Xuất kho**, ghi chú "Xuất bao bì <buổi> ca … ngày … – … suất đạt × định mức".
 - Nhân viên kho kiểm, **sửa số** nếu dùng thực tế khác, rồi Ghi sổ; không làm gì thì **23:30** job tự ghi sổ phiếu của ca đã hết giờ (lỗi thì bot báo Nhân viên kho).
 - Vật tư thiếu tồn không đưa vào phiếu, bot báo Mua hàng (nút 🛒 Tạo yêu cầu mua → Mua hàng đưa vào phiếu mua).
 

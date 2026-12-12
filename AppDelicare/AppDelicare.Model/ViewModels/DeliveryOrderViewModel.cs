@@ -15,6 +15,8 @@ namespace AppDelicare.Model.ViewModels
 		public DateTime? ActualDeliveryTime { get; set; }
 		public string? Status { get; set; }
 		public string? Note { get; set; }
+		/// <summary>GAP-COL-1 P2: số suất của đơn giao (cột thật thay thẻ [SUAT:n]).</summary>
+		public decimal? MealQuantity { get; set; }
 		// T45R: cột bổ sung theo DDL 124 bảng (tools/AppDelicare.CodeGen --merge).
 		public Guid? CustomerId { get; set; }
 		public string? CustomerName { get; set; }

@@ -44,8 +44,8 @@ namespace AppDelicare.Services.Implement
                 var open = (await (from c in db.ContainerReturn.AsNoTracking()
                                    join d in db.DeliveryOrder.AsNoTracking() on c.DeliveryOrderId equals d.Id
                                    where !c.IsDeleted && c.CustomerId == current.CustomerId && c.Status == ContainerReturnStatus.Expected
-                                   select new { c.Id, c.ReturnDate, c.Note, c.ExpectedQuantity, Location = d.CustomerDeliveryLocationId ?? d.DeliveryLocationId, Delivery = d }).ToListAsync())
-                    .Where(x => string.Equals(PackagingRules.TypeOf(x.Note) ?? _rules.PackagingDefaultType, type, StringComparison.OrdinalIgnoreCase))
+                                   select new { c.Id, c.ReturnDate, c.PackagingType, c.ExpectedQuantity, Location = d.CustomerDeliveryLocationId ?? d.DeliveryLocationId, Delivery = d }).ToListAsync())
+                    .Where(x => string.Equals(x.PackagingType ?? _rules.PackagingDefaultType, type, StringComparison.OrdinalIgnoreCase))
                     .OrderBy(x => x.Location == locationId ? 0 : 1).ThenBy(x => x.ReturnDate).ToList();
                 int remaining = item.ReturnedQty, damagedLeft = item.DamagedQty;
                 foreach (var x in open)
@@ -109,7 +109,7 @@ namespace AppDelicare.Services.Implement
                 var rows = await db.PackagingLedger.AsNoTracking().Where(l => !l.IsDeleted && l.CustomerId == d.CustomerId).Select(l => new { l.PackagingType, l.TransactionType, l.Quantity }).ToListAsync();
                 var model = new StopHandoverModel
                 {
-                    StopId = stop.Id, CustomerName = customer?.DisplayName ?? customer?.Name, LocationName = loc?.Name, PlannedMeals = stop.PlannedMealQty ?? DeliveryRules.TaggedMeals(d.Note) ?? 0m,
+                    StopId = stop.Id, CustomerName = customer?.DisplayName ?? customer?.Name, LocationName = loc?.Name, PlannedMeals = stop.PlannedMealQty ?? d.MealQuantity ?? 0m,
                     ContactName = loc?.ContactName, ContactPhone = loc?.ContactPhone, DefaultPackagingType = await PackagingRules.DefaultTypeAsync(db, d.OrderId, _rules),
                     TempMinC = _rules.DeliveryTempMinC, PackagingUnitsPerMeal = _rules.PackagingOutOnDelivery ? _rules.PackagingUnitsPerMeal : 0m,
                     ListTray = [.. rows.Where(r => r.PackagingType != null).GroupBy(r => r.PackagingType!).Select(g => new StopTrayModel

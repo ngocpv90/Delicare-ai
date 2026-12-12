@@ -287,7 +287,7 @@ namespace AppDelicare.Services.Implement
                         row.Drafts[g.Key] = [.. g.Select(f => new ForecastDraftCellModel
                         {
                             Id = f.Id, DeliveryLocationId = f.DeliveryLocationId, DeliveryLocationName = f.DeliveryLocationId is { } l ? locationNames.GetValueOrDefault(l) : null,
-                            ShiftId = f.ShiftId, MealType = f.MealType, ForecastQuantity = f.ForecastQuantity, Note = f.Note, Suggested = SuggestedOf(f.Note), Edited = IsEditedDraft(f),
+                            ShiftId = f.ShiftId, MealType = f.MealType, ForecastQuantity = f.ForecastQuantity, Note = f.Note, Suggested = f.SuggestedQuantity, Edited = IsEditedDraft(f),
                         }).OrderBy(x => x.DeliveryLocationName).ThenBy(x => x.MealType)];
                     }
                     row.Total = row.Values.Values.Sum();

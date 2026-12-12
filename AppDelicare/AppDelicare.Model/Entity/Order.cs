@@ -28,5 +28,10 @@ namespace AppDelicare.Model.Entity
         public string? Note { get; set; }
         public string? OrderNumber { get; set; }
         public DateTime DeliveryDate { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Lý do đơn phát sinh (EVENT / ADDON / COMPENSATION / OTHER – thay [PHAT_SINH:]); null = đơn tuần.</summary>
+        [MaxLength(30)]
+        public string? ExtraReasonCode { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Phản ánh mà đơn bù này xử lý (thay thẻ [DON_BU:<đơn gốc>|<số PA>]; đơn gốc = CustomerComplaint.OrderId); null = không phải đơn bù.</summary>
+        public Guid? CustomerComplaintId { get; set; }
     }
 }

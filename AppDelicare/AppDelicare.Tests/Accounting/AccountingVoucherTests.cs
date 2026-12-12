@@ -65,7 +65,7 @@ namespace AppDelicare.Tests.Accounting
                 });
                 db.Customer.Add(new Customer { Id = cus, Code = "KHV1", CIF = "KHV1", Name = "Khách V", DisplayName = "Khách V", CustomerType = "BUSINESS", Status = "Active" });
                 db.Order.Add(new Order { Id = o1, OrderNumber = "DH-V1", CustomerId = cus, OrderDate = Day, MealDate = Day, DeliveryDate = Day, Status = "Delivered", TotalAmount = 4000000 });
-                db.Order.Add(new Order { Id = o2, OrderNumber = "DH-V2", CustomerId = cus, OrderDate = Day, MealDate = Day, DeliveryDate = Day, Status = "Delivered", TotalAmount = 0, Note = "[DON_BU:DH-V1|PA-1] suất bù" });
+                db.Order.Add(new Order { Id = o2, OrderNumber = "DH-V2", CustomerId = cus, OrderDate = Day, MealDate = Day, DeliveryDate = Day, Status = "Delivered", TotalAmount = 0, Note = "suất bù", CustomerComplaintId = Guid.NewGuid(), ExtraReasonCode = "COMPENSATION" });
                 db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = o1, MealType = "TRUA", Quantity = 100, UnitPrice = 40000, LineAmount = 4000000 });
                 db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = o2, MealType = "TRUA", Quantity = 3, UnitPrice = 0, LineAmount = 0 });
                 return Task.CompletedTask;

@@ -71,8 +71,8 @@ namespace AppDelicare.Services.Implement
 
         // ============================================================ BE2.1 – số suất của đơn giao (GAP-DLV-08), suất còn lại của đơn hàng
 
-        /// <summary>Số suất ghi trong tag <c>[SUAT:n]</c> ở đầu DeliveryOrder.Note (null = không có tag – đơn giao T19 lấy từ điểm dừng).</summary>
-        public static decimal? TaggedMeals(string? note)
+        /// <summary>Thẻ số suất cũ <c>[SUAT:n]</c> ở đầu Note (GAP-COL-1 P2: số suất nay ở cột DeliveryOrder.MealQuantity) – chỉ để bỏ thẻ khi hiển thị dữ liệu cũ.</summary>
+        private static decimal? LegacyMealTag(string? note)
         {
             if (string.IsNullOrEmpty(note) || !note.StartsWith(DeliveryCode.MealTagPrefix, StringComparison.Ordinal))
             {
@@ -83,20 +83,8 @@ namespace AppDelicare.Services.Implement
                 && decimal.TryParse(note[DeliveryCode.MealTagPrefix.Length..end], NumberStyles.Number, CultureInfo.InvariantCulture, out decimal value) ? value : null;
         }
 
-        /// <summary>Ghi / thay tag số suất ở đầu ghi chú, giữ phần chữ phía sau.</summary>
-        public static string WithMeals(string? note, decimal meals)
-        {
-            string rest = note ?? string.Empty;
-            if (TaggedMeals(rest) != null)
-            {
-                rest = rest[(rest.IndexOf(']') + 1)..].TrimStart();
-            }
-            string tag = DeliveryCode.MealTagPrefix + Num(meals) + "]";
-            return string.IsNullOrEmpty(rest) ? tag : tag + " " + rest;
-        }
-
-        /// <summary>Ghi chú đơn giao khi gán chuyến: <c>[SUAT:n] Chuyến CX-… – &lt;ghi chú cũ bỏ phần "Chuyến …" cũ&gt;</c>.</summary>
-        public static string RouteNote(string routeNo, string? note, decimal meals)
+        /// <summary>Ghi chú đơn giao khi gán chuyến: <c>Chuyến CX-… – &lt;ghi chú cũ bỏ phần "Chuyến …" cũ&gt;</c> (số suất ở cột MealQuantity).</summary>
+        public static string RouteNote(string routeNo, string? note)
         {
             string? rest = NoteText(note);
             if (rest != null && rest.StartsWith("Chuyến ", StringComparison.Ordinal))
@@ -104,21 +92,21 @@ namespace AppDelicare.Services.Implement
                 int cut = rest.IndexOf(" – ", StringComparison.Ordinal);
                 rest = cut < 0 ? null : Clean(rest[(cut + 3)..]);
             }
-            return WithMeals(rest == null ? "Chuyến " + routeNo : "Chuyến " + routeNo + " – " + rest, meals);
+            return rest == null ? "Chuyến " + routeNo : "Chuyến " + routeNo + " – " + rest;
         }
 
         /// <summary>Ghi chú không có tag số suất (hiển thị).</summary>
         public static string? NoteText(string? note)
-            => TaggedMeals(note) == null ? note : Clean(note![(note!.IndexOf(']') + 1)..]);
+            => LegacyMealTag(note) == null ? note : Clean(note![(note!.IndexOf(']') + 1)..]);
 
-        /// <summary>Số suất của từng đơn giao: điểm dừng còn hiệu lực (PlannedMealQty) → tag trong Note → 0.</summary>
+        /// <summary>Số suất của từng đơn giao: điểm dừng còn hiệu lực (PlannedMealQty) → cột MealQuantity → 0.</summary>
         public static async Task<Dictionary<Guid, decimal>> DeliveryOrderMealsAsync(DatabaseContext db, IReadOnlyCollection<DeliveryOrder> deliveryOrders)
         {
             var ids = deliveryOrders.Select(d => d.Id).ToList();
             var stops = await db.DeliveryStop.AsNoTracking().Where(s => !s.IsDeleted && s.DeliveryOrderId != null && ids.Contains(s.DeliveryOrderId.Value))
                 .Select(s => new { DeliveryOrderId = s.DeliveryOrderId!.Value, s.PlannedMealQty }).ToListAsync();
             return deliveryOrders.ToDictionary(d => d.Id,
-                d => stops.FirstOrDefault(s => s.DeliveryOrderId == d.Id)?.PlannedMealQty ?? TaggedMeals(d.Note) ?? 0m);
+                d => stops.FirstOrDefault(s => s.DeliveryOrderId == d.Id)?.PlannedMealQty ?? d.MealQuantity ?? 0m);
         }
 
         /// <summary>Suất đã nằm trong đơn giao còn hiệu lực (Kế hoạch / Đang giao / Đã giao) của từng đơn hàng; <paramref name="exceptId"/> = bỏ qua 1 đơn giao.</summary>

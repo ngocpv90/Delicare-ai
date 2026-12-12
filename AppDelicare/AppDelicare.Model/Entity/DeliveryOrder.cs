@@ -26,5 +26,8 @@ namespace AppDelicare.Model.Entity
         public DateTime PlannedDeliveryTime { get; set; }
         public DateTime? ActualDeliveryTime { get; set; }
         public string? Note { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Số suất của đơn giao (thay thẻ [SUAT:n]).</summary>
+        [Column(TypeName = "decimal(18,3)")]
+        public decimal? MealQuantity { get; set; }
     }
 }

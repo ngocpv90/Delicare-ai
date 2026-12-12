@@ -158,7 +158,7 @@ namespace AppDelicare.Tests.DetailPages
                 db.User.Add(new User { Id = actor, UserName = "cskh-dpa3", IsActive = true });
                 db.Order.AddRange(
                     new Order { Id = order, OrderNumber = "DH-DPA3", OrderNo = "DH-DPA3", CustomerId = cus, DeliveryLocationId = loc, OrderDate = now.Date.AddDays(-1), MealDate = now.Date, DeliveryDate = now.Date, Status = "Delivered", TotalQuantity = 100 },
-                    new Order { Id = Guid.NewGuid(), OrderNumber = "DH-DPA3-BU", OrderNo = "DH-DPA3-BU", CustomerId = cus, DeliveryLocationId = loc, OrderDate = now.Date, MealDate = now.Date, DeliveryDate = now.Date, Status = "Locked", TotalQuantity = 5, TotalAmount = 0, Note = "[DON_BU:DH-DPA3|PA-DPA3]" });
+                    new Order { Id = Guid.NewGuid(), OrderNumber = "DH-DPA3-BU", OrderNo = "DH-DPA3-BU", CustomerId = cus, DeliveryLocationId = loc, OrderDate = now.Date, MealDate = now.Date, DeliveryDate = now.Date, Status = "Locked", TotalQuantity = 5, TotalAmount = 0, Note = "Đơn bù", CustomerComplaintId = cp, ExtraReasonCode = "COMPENSATION" });
                 db.CustomerComplaint.AddRange(
                     new CustomerComplaint { Id = cp, ComplaintNo = "PA-DPA3", CustomerId = cus, OrderId = order, CategoryCode = "SHORTAGE", Severity = "High", Description = "Thiếu 5 suất", ReceivedAt = now.AddHours(-2), SlaDueAt = now.AddHours(2), ComplaintStatus = "InProgress", AssignedTo = actor },
                     new CustomerComplaint { Id = bare, ComplaintNo = "PA-DPA3-2", CustomerId = cus, CategoryCode = "OTHER", Severity = "Low", Description = "Góp ý", ReceivedAt = now.AddHours(-1), ComplaintStatus = "Open" });
