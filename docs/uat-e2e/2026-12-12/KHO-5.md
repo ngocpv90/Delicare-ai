@@ -68,3 +68,6 @@ Lần chạy đầu có 8 lượt lỗi "chữ kỹ thuật" – đã sửa: s�
 ## 6. Xanh toàn bộ
 - `dotnet test`: 1090/1090 + 70/70 (SqlServer / Schema). `full-flow.http`: **226/226** (chế độ mặc định). Ở chế độ FULL full-flow lỗi 5 bước công đoạn Sơ chế của mẻ – đúng thiết kế SCB-1.4 (FULL bỏ công đoạn SO_CHE), kịch bản viết cho chế độ Tắt.
 - FE `npm run build` đạt.
+
+## 7. Bổ sung – chế độ Chỉ đo (`-PrepMode MEASURE`, chạy sau merge)
+6 vai (ops-wh, ops-kit, ops-kstore, ops-scm-head, coo, qa) – 43 bước **Đạt**: Trưởng kho / COO thấy Tổng quan · Nhận hàng · Sơ chế · Xuất cho bếp · Nhận dư & hạn giữ · Cuối ngày · Việc khác · Đã xong, **không có tab Nhập kho** (đúng D-188 l – Chỉ đo hàng vào tồn khi nhận); QA chỉ Sơ chế + Đã xong; mọi tab mở được, không lỗi JS / 500.
