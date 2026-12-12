@@ -17,7 +17,6 @@ namespace AppDelicare.Services.Implement
     /// </summary>
     public partial class OrderService
     {
-        public const string ExtraMarker = "[PHAT_SINH";
         public static readonly string[] ExtraReasons = ["EVENT", "ADDON", "COMPENSATION", "OTHER"];
 
         public static string ExtraReasonLabel(string? code) => code switch
@@ -28,21 +27,8 @@ namespace AppDelicare.Services.Implement
             _ => "Khác",
         };
 
-        /// <summary>Lý do đơn phát sinh trong ghi chú ("[PHAT_SINH:EVENT] …"); null = đơn tuần.</summary>
-        public static string? ExtraReasonOf(string? note)
-        {
-            if (note == null)
-            {
-                return null;
-            }
-            int i = note.IndexOf(ExtraMarker, StringComparison.Ordinal);
-            if (i < 0)
-            {
-                return null;
-            }
-            int colon = note.IndexOf(':', i), end = note.IndexOf(']', i);
-            return colon > i && end > colon ? note[(colon + 1)..end].Trim() : "OTHER";
-        }
+        /// <summary>Lý do đơn phát sinh – cột Order.ExtraReasonCode (GAP-COL-1 P2, trước là thẻ "[PHAT_SINH:…]" trong ghi chú); null = đơn tuần.</summary>
+        public static string? ExtraReasonOf(Model.Entity.Order order) => order.ExtraReasonCode;
 
         private static int ProgressOf(string? status) => status switch
         {
@@ -77,7 +63,7 @@ namespace AppDelicare.Services.Implement
                 var customerIds = points.Select(p => p.CustomerId).Distinct().ToList();
                 var orders = await db.Order.AsNoTracking()
                     .Where(o => !o.IsDeleted && o.MealDate == day && (request.BranchId == null || db.Customer.Any(c => c.Id == o.CustomerId && c.BranchId == request.BranchId)))
-                    .Select(o => new { o.Id, o.CustomerId, o.DeliveryLocationId, o.Status, Qty = o.TotalQuantity ?? 0m, Amount = o.TotalAmount ?? 0m, No = o.OrderNumber ?? o.OrderNo, o.Note, o.CreatedDate })
+                    .Select(o => new { o.Id, o.CustomerId, o.DeliveryLocationId, o.Status, Qty = o.TotalQuantity ?? 0m, Amount = o.TotalAmount ?? 0m, No = o.OrderNumber ?? o.OrderNo, o.Note, o.ExtraReasonCode, o.CreatedDate })
                     .ToListAsync();
                 var orderIds = orders.Select(o => o.Id).ToList();
                 var lines = await db.OrderLine.AsNoTracking().Where(l => orderIds.Contains(l.OrderId) && !l.IsDeleted && l.Quantity > 0)
@@ -99,8 +85,8 @@ namespace AppDelicare.Services.Implement
                 DateTime prevDay = day.AddDays(-7);
                 var prevOrders = await db.Order.AsNoTracking()
                     .Where(o => !o.IsDeleted && o.MealDate == prevDay && o.Status != OrderStatus.Cancelled && o.DeliveryLocationId != null && customerIds.Contains(o.CustomerId))
-                    .Select(o => new { o.DeliveryLocationId, Qty = o.TotalQuantity ?? 0m, o.Note }).ToListAsync();
-                var lastWeek = prevOrders.Where(o => ExtraReasonOf(o.Note) == null).GroupBy(o => o.DeliveryLocationId!.Value).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
+                    .Select(o => new { o.DeliveryLocationId, Qty = o.TotalQuantity ?? 0m, o.ExtraReasonCode }).ToListAsync();
+                var lastWeek = prevOrders.Where(o => o.ExtraReasonCode == null).GroupBy(o => o.DeliveryLocationId!.Value).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
                 // DNG-1.1 (D-169 g): trạng thái gửi khách của tuần chứa ngày (nhật ký tuần) cho điểm chưa có đơn.
                 DateTime dayMonday = MondayOf(day);
                 var weekSent = await OrderWeekLog.StateAsync(db, points.Select(p => p.LocationId).Distinct().ToList(), dayMonday, [OrderWeekLog.Sent], dayMonday);
@@ -137,7 +123,7 @@ namespace AppDelicare.Services.Implement
                     foreach (var p in group)
                     {
                         decimal? fc = forecasts.Where(f => f.CustomerId == p.CustomerId && f.DeliveryLocationId == p.LocationId).Select(f => (decimal?)f.Qty).FirstOrDefault();
-                        var pointOrders = orders.Where(o => o.DeliveryLocationId == p.LocationId).OrderBy(o => ExtraReasonOf(o.Note) == null ? 0 : 1).ThenBy(o => o.CreatedDate).ToList();
+                        var pointOrders = orders.Where(o => o.DeliveryLocationId == p.LocationId).OrderBy(o => o.ExtraReasonCode == null ? 0 : 1).ThenBy(o => o.CreatedDate).ToList();
                         customer.PointCount++;
                         model.PointCount++;
                         if (pointOrders.Any(o => o.Status != OrderStatus.Cancelled))
@@ -166,7 +152,7 @@ namespace AppDelicare.Services.Implement
                         bool firstWeekOrder = true;
                         foreach (var o in pointOrders)
                         {
-                            string? extra = ExtraReasonOf(o.Note);
+                            string? extra = o.ExtraReasonCode;
                             var row = new OrderDayRowModel
                             {
                                 DeliveryLocationId = p.LocationId, LocationCode = p.LocationCode, LocationName = p.LocationName,
@@ -288,9 +274,15 @@ namespace AppDelicare.Services.Implement
                 var created = await CreateCoreAsync(new OrderCreateRequest
                 {
                     CustomerId = request.CustomerId, DeliveryLocationId = request.DeliveryLocationId, MealDate = request.MealDate,
-                    Note = $"{ExtraMarker}:{reason}] {text}", ListLine = request.ListLine ?? [],
+                    Note = text, ListLine = request.ListLine ?? [],
                     AfterCutoffReason = IsAfterCutoff(request.MealDate.Date) ? "Đơn phát sinh: " + text : null,
                 }, true);
+                if (created.ResponseCode == (int)HttpStatusCode.OK && created.Data?.Order?.Id is { } newId && await _unitOfWork.DbContext.Order.FirstOrDefaultAsync(o => o.Id == newId) is { } extraOrder)
+                {
+                    extraOrder.ExtraReasonCode = reason; // GAP-COL-1 P2: lý do đơn phát sinh ở cột
+                    await _unitOfWork.DbContext.SaveChangesAsync(ConstantHelper.TypeSave.Update);
+                    created.Data.Order.ExtraReasonCode = reason;
+                }
                 if (created.ResponseCode != (int)HttpStatusCode.OK || created.Data?.Order == null || created.Data.ApprovalRequested)
                 {
                     return created;

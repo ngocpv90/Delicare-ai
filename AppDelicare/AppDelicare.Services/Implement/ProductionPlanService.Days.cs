@@ -69,14 +69,29 @@ namespace AppDelicare.Services.Implement
             }
         }
 
-        /// <summary>Lý do giữ lại của hệ thống (Note.AutoRun "… chờ COO duyệt: …") – chỉ khi kế hoạch còn Nháp.</summary>
-        public static string? HeldReasonOf(ProductionPlan plan)
+        /// <summary>Nhật ký "Hệ thống tự …" của lần tự chạy sau chốt đơn (AuditChange – GAP-COL-1 P2, trước là khóa AutoRun trong Note JSON).</summary>
+        public const string AutoRunAction = "AutoRun";
+
+        /// <summary>Lời ghi tự chạy mới nhất của từng kế hoạch ("HH:mm dd/MM/yyyy Hệ thống …").</summary>
+        public static async Task<Dictionary<Guid, string>> AutoRunsAsync(Data.Connection.DatabaseContext db, IReadOnlyCollection<Guid> planIds)
+        {
+            if (planIds.Count == 0)
+            {
+                return [];
+            }
+            var rows = await db.AuditChange.AsNoTracking()
+                .Where(a => !a.IsDeleted && a.EntityName == nameof(ProductionPlan) && a.Action == AutoRunAction && a.IdChange != null && planIds.Contains(a.IdChange.Value))
+                .Select(a => new { Id = a.IdChange!.Value, a.CreatedDate, a.Changes }).ToListAsync();
+            return rows.GroupBy(r => r.Id).ToDictionary(g => g.Key, g => g.OrderByDescending(r => r.CreatedDate).First().Changes ?? string.Empty);
+        }
+
+        /// <summary>Lý do giữ lại của hệ thống (lời ghi tự chạy "… chờ COO duyệt: …") – chỉ khi kế hoạch còn Nháp.</summary>
+        public static string? HeldReasonOf(ProductionPlan plan, string? auto)
         {
             if (plan.Status != ProductionPlanStatus.Draft)
             {
                 return null;
             }
-            string? auto = (string?)NoteJson(plan.Note)?["AutoRun"];
             if (auto == null || !auto.Contains(HeldMarker, StringComparison.Ordinal))
             {
                 return null;
@@ -126,6 +141,7 @@ namespace AppDelicare.Services.Implement
                 var prodOrders = await db.ProductionOrder.AsNoTracking()
                     .Where(o => planIds.Contains(o.ProductionPlanId) && !o.IsDeleted && o.Status != ProductionOrderStatus.Cancelled)
                     .Select(o => new { PlanId = o.ProductionPlanId, o.ShiftId }).ToListAsync();
+                var autoRuns = await AutoRunsAsync(db, planIds);
 
                 var shiftIds = lockedLines.Select(l => l.ShiftId ?? fallback?.Id).Where(s => s != null).Select(s => s!.Value)
                     .Concat(prodOrders.Where(o => o.ShiftId != null).Select(o => o.ShiftId!.Value)).Distinct().ToList();
@@ -159,8 +175,8 @@ namespace AppDelicare.Services.Implement
                         x.PlanPortions = mine.Sum(l => l.PlannedQuantity);
                         x.ProductionOrderCount = prodOrders.Count(o => o.PlanId == plan.Id);
                         var json = NoteJson(plan.Note);
-                        x.AutoRun = (string?)json?["AutoRun"];
-                        x.HeldReason = HeldReasonOf(plan);
+                        x.AutoRun = autoRuns.GetValueOrDefault(plan.Id);
+                        x.HeldReason = HeldReasonOf(plan, x.AutoRun);
                         if (plan.Status == ProductionPlanStatus.Draft && json?["TotalMeals"] is { } tm && tm.Type is JTokenType.Integer or JTokenType.Float)
                         {
                             x.LateMeals = Math.Max(0m, x.LockedMeals - (decimal)tm);
@@ -293,7 +309,7 @@ namespace AppDelicare.Services.Implement
                     return Result<ProductionPlanShortageModel>.Fail(ConstantHelper.Message.RecordNotFoundMessage);
                 }
                 DateTime date = plan.ProductionDate.Date;
-                var model = new ProductionPlanShortageModel { PlanId = plan.Id, PlanNumber = plan.PlanNumber ?? plan.PlanNo, ProductionDate = date, HeldReason = HeldReasonOf(plan) };
+                var model = new ProductionPlanShortageModel { PlanId = plan.Id, PlanNumber = plan.PlanNumber ?? plan.PlanNo, ProductionDate = date, HeldReason = HeldReasonOf(plan, (await AutoRunsAsync(db, [plan.Id])).GetValueOrDefault(plan.Id)) };
                 var lines = await db.ProductionPlanLine.AsNoTracking().Where(l => l.ProductionPlanId == id && !l.IsDeleted && l.PlannedQuantity > 0).ToListAsync();
                 var existingOrders = await db.ProductionOrder.AsNoTracking().Where(o => o.ProductionPlanId == id && !o.IsDeleted && o.Status != ProductionOrderStatus.Cancelled).ToListAsync();
                 var releasedShifts = existingOrders.Where(o => o.ShiftId != null).Select(o => o.ShiftId!.Value).ToHashSet();

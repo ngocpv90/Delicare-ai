@@ -43,6 +43,7 @@ BEGIN
 			, t.[PlannedDeliveryTime]
 			, t.[ActualDeliveryTime]
 			, t.[Note]
+			, t.[MealQuantity] -- GAP-COL-1 P2: số suất (cột thật thay thẻ [SUAT:n])
 			, t.[CreatedDate]
 		FROM [dbo].[DeliveryOrder] AS t
 		LEFT JOIN [dbo].[Order] AS j1 ON j1.[Id] = t.[OrderId]

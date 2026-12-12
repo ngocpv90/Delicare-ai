@@ -670,7 +670,7 @@ namespace AppDelicare.Services.Implement
 
         /// <summary>
         /// UI-6 (D-80): trang chi tiết toàn màn kế hoạch SX – dùng lại DetailAsync (GetDetail) + đơn vị / ca + đếm món, lệnh, mẻ, giữ chỗ thiếu.
-        /// Tab Duyệt: kế hoạch Nháp giữ chờ COO (D-81 g – Note JSON AutoRun "… chờ COO duyệt") → ApprovalRequestId = Id kế hoạch (ApprovalRequest/GetDetail nhận Id này).
+        /// Tab Duyệt: kế hoạch Nháp giữ chờ COO (D-81 g – nhật ký tự chạy "… chờ COO duyệt", GAP-COL-1 P2) → ApprovalRequestId = Id kế hoạch (ApprovalRequest/GetDetail nhận Id này).
         /// </summary>
         public async Task<IResult<ProductionPlanOverviewModel>> GetOverview(Guid id)
         {
@@ -684,16 +684,10 @@ namespace AppDelicare.Services.Implement
                 var db = _unitOfWork.DbContext;
                 var plan = detail.ProductionPlan;
                 string? held = null;
-                if (plan.Status == ProductionPlanStatus.Draft && plan.Note != null && plan.Note.Contains("chờ COO duyệt", StringComparison.Ordinal))
+                if (plan.Status == ProductionPlanStatus.Draft)
                 {
-                    try
-                    {
-                        string? auto = (string?)Newtonsoft.Json.Linq.JObject.Parse(plan.Note)["AutoRun"];
-                        held = auto != null && auto.Contains("chờ COO duyệt", StringComparison.Ordinal) ? auto : null;
-                    }
-                    catch (Newtonsoft.Json.JsonException)
-                    {
-                    }
+                    string? auto = (await AutoRunsAsync(db, [plan.Id])).GetValueOrDefault(plan.Id);
+                    held = auto != null && auto.Contains(HeldMarker, StringComparison.Ordinal) ? auto : null;
                 }
                 return Result<ProductionPlanOverviewModel>.Success(new ProductionPlanOverviewModel
                 {

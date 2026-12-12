@@ -120,7 +120,7 @@ namespace AppDelicare.Services.Implement
                 Batch = batch,
                 StatusName = CleaningBatchStatus.Label(batch.Status),
                 QcResultName = batch.QcResult == null ? null : CleaningBatchStatus.QcLabel(batch.QcResult),
-                PackagingType = PackagingRules.TypeOf(containerReturn?.Note),
+                PackagingType = containerReturn?.PackagingType,
                 ResponsibleName = responsible,
                 Inspection = inspection,
                 ContainerReturn = containerReturn,

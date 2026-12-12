@@ -47,7 +47,7 @@ namespace AppDelicare.Services.Implement
                     {
                         DeliveryOrderId = d.Id, OrderId = d.OrderId, DeliveryNumber = d.DeliveryNumber ?? d.DeliveryNo, CustomerName = custs.GetValueOrDefault(d.CustomerId),
                         LocationName = (d.CustomerDeliveryLocationId ?? d.DeliveryLocationId) is { } l ? locs.GetValueOrDefault(l) : null,
-                        Meals = stop?.PlannedMealQty ?? DeliveryRules.TaggedMeals(d.Note) ?? 0m, PlannedTime = d.PlannedDeliveryTime, Complete = miss.Count == 0, ListMissing = miss,
+                        Meals = stop?.PlannedMealQty ?? d.MealQuantity ?? 0m, PlannedTime = d.PlannedDeliveryTime, Complete = miss.Count == 0, ListMissing = miss,
                     };
                 }
                 var model = new DispatchBoardModel { Date = day };

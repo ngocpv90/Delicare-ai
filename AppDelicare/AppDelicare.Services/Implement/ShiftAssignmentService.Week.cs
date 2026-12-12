@@ -16,36 +16,34 @@ namespace AppDelicare.Services.Implement
     /// </summary>
     public partial class ShiftAssignmentService
     {
-        /// <summary>Dấu "đổi sau chốt" ghi vào Note của dòng ca đã Xác nhận bị đổi / bỏ: [Đổi sau chốt: SANG→TRUA] / [Đổi sau chốt: SANG→hủy]. Gửi xong → [Đã báo đổi: …].</summary>
-        internal const string ChangedMark = "[Đổi sau chốt: ";
-        internal const string NotifiedMark = "[Đã báo đổi: ";
-
         public static DateTime WeekStartOf(DateTime d) => d.Date.AddDays(-(((int)d.DayOfWeek + 6) % 7));
 
+        /// <summary>
+        /// Ca đã Xác nhận bị đổi / bỏ sau chốt → cột ChangedAfterLock (GAP-COL-1 P2 – trước là thẻ [Đổi sau chốt: …] trong Note); gửi báo xong → ChangeNotifiedDate
+        /// (trước là [Đã báo đổi: …]). Đổi tiếp sau khi đã báo → đánh dấu lại (chưa báo).
+        /// </summary>
         private static void MarkChanged(ShiftAssignment a, Shift? oldShift, Shift? newShift)
         {
-            if (a.AssignmentStatus != ShiftAssignmentStatus.Confirmed || (a.Note ?? string.Empty).Contains(ChangedMark))
+            if (a.AssignmentStatus != ShiftAssignmentStatus.Confirmed || (a.ChangedAfterLock && a.ChangeNotifiedDate == null))
             {
                 return;
             }
-            string to = newShift == null ? "hủy" : newShift.Id == oldShift?.Id ? (newShift.Code + " đổi giờ") : newShift.Code ?? string.Empty;
-            a.Note = HrRules.AppendNote(a.Note, $"{ChangedMark}{oldShift?.Code}→{to}]");
+            a.ChangedAfterLock = true;
+            a.ChangeNotifiedDate = null;
         }
 
-        private static string? ChangedText(string? note)
+        /// <summary>Chữ "ca cũ → ca mới" của dòng đổi sau chốt, tính từ dòng ca (dòng cũ giữ ShiftId cũ; đổi giờ tại chỗ → "… đổi giờ"; không còn ca → "hủy").</summary>
+        private static string ChangedText(ShiftAssignment changed, ShiftAssignment? current, IReadOnlyDictionary<Guid, Shift> shifts)
         {
-            int i = note?.IndexOf(ChangedMark, StringComparison.Ordinal) ?? -1;
-            if (i < 0)
-            {
-                return null;
-            }
-            int j = note!.IndexOf(']', i);
-            return j < 0 ? null : note[(i + ChangedMark.Length)..j];
+            string? from = shifts.GetValueOrDefault(changed.ShiftId)?.Code;
+            string to = current == null ? "hủy" : current.Id == changed.Id || current.ShiftId == changed.ShiftId ? $"{shifts.GetValueOrDefault(current.ShiftId)?.Code} đổi giờ"
+                : shifts.GetValueOrDefault(current.ShiftId)?.Code ?? string.Empty;
+            return $"{from}→{to}";
         }
 
-        /// <summary>Dòng ca (kể cả đã xóa mềm) mang dấu đổi sau chốt chưa báo, trong khoảng ngày.</summary>
+        /// <summary>Dòng ca (kể cả đã xóa mềm) đổi sau chốt chưa báo, trong khoảng ngày.</summary>
         private async Task<List<ShiftAssignment>> ChangedRowsAsync(DateTime from, DateTime to, IReadOnlyCollection<Guid>? employeeIds)
-            => await _unitOfWork.DbContext.ShiftAssignment.Where(a => a.WorkDate >= from && a.WorkDate <= to && a.Note != null && a.Note.Contains(ChangedMark)
+            => await _unitOfWork.DbContext.ShiftAssignment.Where(a => a.WorkDate >= from && a.WorkDate <= to && a.ChangedAfterLock && a.ChangeNotifiedDate == null
                                                                     && (employeeIds == null || employeeIds.Contains(a.EmployeeId))).ToListAsync();
 
         // ================================================================ Lưới tuần
@@ -59,8 +57,11 @@ namespace AppDelicare.Services.Implement
                 model.WeekStart = from;
             }
             var empIds = employees.Select(e => e.Id).ToList();
-            var changed = await db.ShiftAssignment.AsNoTracking().Where(a => a.WorkDate >= from && a.WorkDate <= to && a.Note != null && a.Note.Contains(ChangedMark) && empIds.Contains(a.EmployeeId))
-                .Select(a => new { a.EmployeeId, a.WorkDate, a.Note }).ToListAsync();
+            var changed = await db.ShiftAssignment.AsNoTracking().Where(a => a.WorkDate >= from && a.WorkDate <= to && a.ChangedAfterLock && a.ChangeNotifiedDate == null && empIds.Contains(a.EmployeeId))
+                .ToListAsync();
+            var currentRows = changed.Count == 0 ? [] : await db.ShiftAssignment.AsNoTracking()
+                .Where(a => !a.IsDeleted && a.WorkDate >= from && a.WorkDate <= to && empIds.Contains(a.EmployeeId)).ToListAsync();
+            var shiftById = shifts.GroupBy(s => s.Id).ToDictionary(g => g.Key, g => g.First());
             var unitCodes = await db.OrganizationUnit.AsNoTracking().Where(o => !o.IsDeleted).ToDictionaryAsync(o => o.Id, o => o.Code);
             var activeShifts = shifts.Where(ShiftActive).OrderBy(s => s.StartTime).ToList();
             foreach (var row in model.Employees)
@@ -72,7 +73,7 @@ namespace AppDelicare.Services.Implement
                     if (changed.FirstOrDefault(c => c.EmployeeId == row.Id && Key(c.WorkDate) == day) is { } ch)
                     {
                         cell.ChangedAfterConfirm = true;
-                        cell.ChangedFrom = ChangedText(ch.Note);
+                        cell.ChangedFrom = ChangedText(ch, currentRows.FirstOrDefault(a => a.EmployeeId == ch.EmployeeId && a.WorkDate.Date == ch.WorkDate.Date), shiftById);
                     }
                     if (cell.AssignmentId != null && cell.Status != ShiftAssignmentStatus.Absent)
                     {
@@ -299,7 +300,7 @@ namespace AppDelicare.Services.Implement
                 }) > 0 ? 1 : 0;
                 foreach (var r in g)
                 {
-                    r.Note = r.Note!.Replace(ChangedMark, NotifiedMark);
+                    r.ChangeNotifiedDate = _clock.Now;
                 }
             }
             await db.SaveChangesAsync();

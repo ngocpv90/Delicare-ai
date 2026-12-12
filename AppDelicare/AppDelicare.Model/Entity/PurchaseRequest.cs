@@ -29,5 +29,11 @@ namespace AppDelicare.Model.Entity
         /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Số đơn mua tuần DT-… của đề nghị kế hoạch mua đã chốt tuần (thay thẻ [ĐƠN TUẦN]).</summary>
         [MaxLength(30)]
         public string? WeeklyOrderNo { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Mã ca của đề nghị mua bao bì thiếu (khóa chống lập trùng ngày × ca – thay [DN_BB:]).</summary>
+        [MaxLength(50)]
+        public string? ShiftCode { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Ngày ca của đề nghị mua bao bì thiếu.</summary>
+        [Column(TypeName = "date")]
+        public DateTime? ShiftDate { get; set; }
     }
 }

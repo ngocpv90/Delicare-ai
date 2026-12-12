@@ -40,6 +40,14 @@ namespace AppDelicare.Model.Helper
         public static bool IsBlocked(string? qcStatus) => !string.IsNullOrWhiteSpace(qcStatus) && Blocked.Contains(qcStatus.Trim());
     }
 
+    /// <summary>GAP-COL-1 P2: loại phiếu xuất kho (cột MaterialIssue.IssueKind – thay thẻ [XUAT_CA:] / [XUAT_BB:] trong Note).</summary>
+    public static class MaterialIssueKind
+    {
+        public const string Normal = "NORMAL";
+        public const string Shift = "SHIFT";
+        public const string Packaging = "PACKAGING";
+    }
+
     /// <summary>T16 – trạng thái phiếu xuất kho (STATUS_CATALOG: MaterialIssue.Status, PROPOSED – BA/PO CONFIRM).</summary>
     public static class MaterialIssueStatus
     {

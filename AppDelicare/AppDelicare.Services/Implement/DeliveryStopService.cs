@@ -466,7 +466,7 @@ namespace AppDelicare.Services.Implement
                     bool othersOpen = await db.DeliveryOrder.AsNoTracking().AnyAsync(d => d.OrderId == order.Id && !d.IsDeleted && d.Id != deliveryOrder.Id
                         && d.Status != DeliveryOrderStatus.Delivered && d.Status != DeliveryOrderStatus.Failed && d.Status != DeliveryOrderStatus.Cancelled);
                     // BE2.1: đơn hàng có nhiều đơn giao (lập tay / tách) – chỉ Đã giao khi mọi suất đã nằm trong đơn giao (không còn phần chưa lập đơn giao).
-                    bool unallocated = (await DeliveryRules.RemainingMealsAsync(db, [order], deliveryOrder.Id))[order.Id] - (stop.PlannedMealQty ?? DeliveryRules.TaggedMeals(deliveryOrder.Note) ?? 0m) > 0;
+                    bool unallocated = (await DeliveryRules.RemainingMealsAsync(db, [order], deliveryOrder.Id))[order.Id] - (stop.PlannedMealQty ?? deliveryOrder.MealQuantity ?? 0m) > 0;
                     if (!othersOpen && !unallocated)
                     {
                         order.Status = OrderStatus.Delivered;
@@ -500,7 +500,7 @@ namespace AppDelicare.Services.Implement
                         ReturnDate = deliveryOrder.DeliveryDate.Date,
                         ExpectedQuantity = (int)qty,
                         Status = ContainerReturnStatus.Expected,
-                        Note = PackagingRules.WithType(null, type),
+                        PackagingType = type,
                     });
                     ctx.Warnings.Add(string.Format(ConstantHelper.Message.PackagingOutRecorded, DeliveryRules.Num(qty), type));
                 }

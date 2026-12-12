@@ -22,5 +22,10 @@ namespace AppDelicare.Model.Entity
         public Guid? AssignedBy { get; set; }
         [MaxLength(1000)]
         public string? Note { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Ca đã Xác nhận bị đổi / hủy sau chốt (thay [Đổi sau chốt: …]).</summary>
+        public bool ChangedAfterLock { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Giờ đã báo nhân viên việc đổi ca (thay [Đã báo đổi: …]); null = chưa báo.</summary>
+        [Column(TypeName = "datetime2(0)")]
+        public DateTime? ChangeNotifiedDate { get; set; }
     }
 }

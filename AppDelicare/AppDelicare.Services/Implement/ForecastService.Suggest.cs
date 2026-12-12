@@ -15,7 +15,7 @@ namespace AppDelicare.Services.Implement
 {
     /// <summary>
     /// FC-1 (D-76, anh chốt 2026-11-23): dự báo do hệ thống tự gợi ý → Kinh doanh sửa chỗ cần → Công bố. Không thêm bảng / cột (GAP-FC-01):
-    /// gợi ý ghi thành bản <b>Nháp</b> của <c>Forecast</c>, nguồn đánh dấu trong <c>Note</c> = <c>[GOI_Y=&lt;số&gt;] TB 4 tuần cùng thứ: …</c>.
+    /// gợi ý ghi thành bản <b>Nháp</b> của <c>Forecast</c>, số gợi ý ở cột <c>SuggestedQuantity</c> (GAP-COL-1 P2 – trước là thẻ [GOI_Y=] trong Note), Note chỉ còn lời nguồn "Tuần gần nhất: …".
     /// <list type="bullet">
     /// <item>Khóa = (khách, điểm giao, ngày, loại suất), ca trống (dự báo theo buổi – Σ các lựa chọn, D-74).</item>
     /// <item>Số gợi ý = trung bình "suất thực nhận" cùng thứ trong <c>ForecastLookbackWeeks</c> (4) tuần gần nhất trước hôm nay, làm tròn lên;
@@ -28,7 +28,6 @@ namespace AppDelicare.Services.Implement
     /// </summary>
     public partial class ForecastService
     {
-        public const string SuggestTag = "[GOI_Y=";
         private static readonly string[] ActualOrderStatuses = [OrderStatus.Locked, OrderStatus.InProduction, OrderStatus.Delivered, OrderStatus.Reconciled];
 
         internal sealed record SuggestKey(Guid CustomerId, Guid? LocationId, DateTime Date, string MealType);
@@ -50,19 +49,8 @@ namespace AppDelicare.Services.Implement
         private static string Meal(string? s) => ForecastRules.Norm(s);
         private static string Dm(DateTime d) => d.ToString("dd/MM", CultureInfo.InvariantCulture);
 
-        /// <summary>Số suất gợi ý ghi trong Note của bản Nháp do hệ thống tạo (null = bản người nhập).</summary>
-        public static decimal? SuggestedOf(string? note)
-        {
-            if (string.IsNullOrEmpty(note) || !note.StartsWith(SuggestTag, StringComparison.Ordinal))
-            {
-                return null;
-            }
-            int end = note.IndexOf(']');
-            return end > SuggestTag.Length && decimal.TryParse(note[SuggestTag.Length..end], NumberStyles.Number, CultureInfo.InvariantCulture, out var v) ? v : null;
-        }
-
-        /// <summary>Bản Nháp người đã sửa (hoặc nhập tay) = không có thẻ gợi ý, hoặc số khác số gợi ý.</summary>
-        public static bool IsEditedDraft(Forecast f) => SuggestedOf(f.Note) is not { } s || s != f.ForecastQuantity;
+        /// <summary>Bản Nháp đã bị sửa (không còn đúng số hệ thống gợi ý ở cột SuggestedQuantity – GAP-COL-1 P2) hoặc bản người nhập.</summary>
+        public static bool IsEditedDraft(Forecast f) => f.SuggestedQuantity is not { } s || s != f.ForecastQuantity;
 
         /// <summary>Mặc định: thứ Hai tuần sau → Chủ nhật tuần kế tiếp (14 ngày).</summary>
         private (DateTime From, DateTime To) DefaultSuggestRange()
@@ -249,7 +237,7 @@ namespace AppDelicare.Services.Implement
         public const string LastWeekSource = "Tuần gần nhất";
 
         private static string NoteOf(SuggestCell cell, int weeks)
-            => $"{SuggestTag}{cell.Suggested!.Value.ToString(CultureInfo.InvariantCulture)}] {LastWeekSource}: {DeliveryRules.Num(cell.Suggested.Value)} ({Dm(cell.SourceDate ?? cell.Key.Date.AddDays(-7))})";
+            => $"{LastWeekSource}: {DeliveryRules.Num(cell.Suggested.Value)} ({Dm(cell.SourceDate ?? cell.Key.Date.AddDays(-7))})";
 
         /// <summary>DKT-1.1: số suất ĐẶT theo (khách, điểm giao, ngày, loại suất) – mọi đơn chưa hủy (Nháp trở lên) trong các ngày cho trước.</summary>
         internal static async Task<Dictionary<SuggestKey, decimal>> OrderedAsync(DatabaseContext db, IReadOnlyCollection<DateTime> dates, IReadOnlyCollection<Guid>? customerIds)
@@ -321,7 +309,7 @@ namespace AppDelicare.Services.Implement
                     _unitOfWork.ForecastRepository.Add(new Forecast
                     {
                         Id = Guid.NewGuid(), CustomerId = k.CustomerId, DeliveryLocationId = k.LocationId, ForecastDate = k.Date, MealType = cell.MealType,
-                        ForecastQuantity = cell.Suggested!.Value, Quantity = cell.Suggested.Value, VersionNo = 1, Status = ForecastStatus.Published, Note = NoteOf(cell, result.LookbackWeeks),
+                        ForecastQuantity = cell.Suggested!.Value, Quantity = cell.Suggested.Value, VersionNo = 1, Status = ForecastStatus.Published, Note = NoteOf(cell, result.LookbackWeeks), SuggestedQuantity = cell.Suggested.Value,
                     });
                     result.Created++;
                 }
@@ -431,7 +419,7 @@ namespace AppDelicare.Services.Implement
                     {
                         Id = Guid.NewGuid(), CustomerId = cell.Key.CustomerId, DeliveryLocationId = cell.Key.LocationId, ForecastDate = cell.Key.Date, MealType = cell.MealType,
                         ForecastQuantity = cell.Suggested!.Value, Quantity = cell.Suggested.Value, VersionNo = (same.Count == 0 ? 0 : same.Max(f => f.VersionNo)) + 1,
-                        Status = ForecastStatus.Draft, Note = NoteOf(cell, result.LookbackWeeks),
+                        Status = ForecastStatus.Draft, Note = NoteOf(cell, result.LookbackWeeks), SuggestedQuantity = cell.Suggested.Value,
                     };
                     _unitOfWork.ForecastRepository.Add(row);
                     existing.Add(row);

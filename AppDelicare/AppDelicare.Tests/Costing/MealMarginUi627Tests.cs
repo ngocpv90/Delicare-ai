@@ -30,7 +30,7 @@ namespace AppDelicare.Tests.Costing
                     new StandardCost { Id = Guid.NewGuid(), DishId = dishY, RecipeId = Guid.NewGuid(), CostPerServing = 5000, Status = "Active", EffectiveFrom = day.AddDays(-30) });
                 db.Order.AddRange(new Order { Id = oA, OrderNumber = "DH-MA", CustomerId = cusA, OrderDate = day.AddDays(-2), MealDate = day, DeliveryDate = day, Status = "Reconciled", TotalQuantity = 100, TotalAmount = 3_000_000 },
                     new Order { Id = oB, OrderNumber = "DH-MB", CustomerId = cusB, OrderDate = day.AddDays(-2), MealDate = day.AddDays(1), DeliveryDate = day.AddDays(1), Status = "Reconciled", TotalQuantity = 50, TotalAmount = 1_500_000 },
-                    new Order { Id = oFault, OrderNumber = "DH-MF", CustomerId = cusA, OrderDate = day, MealDate = day, DeliveryDate = day, Status = "Reconciled", TotalQuantity = 5, TotalAmount = 0, Note = "[DON_BU:DH-MA] bù thiếu" });
+                    new Order { Id = oFault, OrderNumber = "DH-MF", CustomerId = cusA, OrderDate = day, MealDate = day, DeliveryDate = day, Status = "Reconciled", TotalQuantity = 5, TotalAmount = 0, Note = "bù thiếu", CustomerComplaintId = Guid.NewGuid(), ExtraReasonCode = "COMPENSATION" });
                 db.OrderLine.AddRange(new OrderLine { Id = lA, OrderId = oA, MealType = "TRUA", Quantity = 100, LineAmount = 3_000_000 }, new OrderLine { Id = lB, OrderId = oB, MealType = "TRUA", Quantity = 50, LineAmount = 1_500_000 },
                     new OrderLine { Id = lF, OrderId = oFault, MealType = "TRUA", Quantity = 5, LineAmount = 0 });
                 // A: X 100 phần (thực tế 1.1 tr) + Y 100 phần (tạm tính 0,5 tr); B: X 50 phần 0,55 tr; bù: X 5 phần.

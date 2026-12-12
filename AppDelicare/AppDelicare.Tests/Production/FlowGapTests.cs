@@ -376,7 +376,7 @@ namespace AppDelicare.Tests.Production
                     new OrderLine { Id = Guid.NewGuid(), OrderId = orderB, MenuId = menu, MealType = "TRUA", ShiftId = shift, Quantity = 40, LineAmount = 0 });
                 // Mẻ 1 có lệnh đóng gói cho đơn A (liên kết trực tiếp); mẻ 2 đóng gói thẳng (đơn suy ra).
                 db.PackingOrder.Add(new PackingOrder { Id = Guid.NewGuid(), PackingOrderNumber = "PH-DG-TR", ProductionBatchId = batch1, OrderId = orderA, PlannedQty = 50, PackingDate = day.AddHours(9), Status = "Packed" });
-                db.DeliveryOrder.Add(new DeliveryOrder { Id = Guid.NewGuid(), DeliveryNumber = "PH-GH-TR-A", OrderId = orderA, CustomerId = customerA, DeliveryDate = day, PlannedDeliveryTime = day.AddHours(11), Status = "Delivered", Note = "[SUAT:60]" });
+                db.DeliveryOrder.Add(new DeliveryOrder { Id = Guid.NewGuid(), DeliveryNumber = "PH-GH-TR-A", OrderId = orderA, CustomerId = customerA, DeliveryDate = day, PlannedDeliveryTime = day.AddHours(11), Status = "Delivered", MealQuantity = 60 });
                 return Task.CompletedTask;
             });
             using var c = _factory.CreateAuthorizedClient();

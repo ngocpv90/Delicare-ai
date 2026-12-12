@@ -253,7 +253,7 @@ namespace AppDelicare.Tests.Sales
             detail.GetProperty("forecastVariancePercent").GetDecimal().Should().Be(12.5m);
             detail.GetProperty("forecastVarianceExceeded").GetBoolean().Should().BeTrue();
             detail.GetProperty("listLine")[0].GetProperty("forecastQuantity").GetDecimal().Should().Be(120);
-            (await Q(db => db.Order.AsNoTracking().SingleAsync(o => o.Id == orderA))).Note.Should().Contain("[LECH_DU_BAO]");
+            string.Join("\n", await Q(db => db.AuditChange.AsNoTracking().Where(a => a.IdChange == orderA && a.Action == "ForecastVariance").Select(a => a.Changes).ToListAsync())).Should().Contain("Lệch dự báo +12.5%", "GAP-COL-1 P2: nhật ký đơn");
             Guid orderB = (await PostJson(c, "/api/Order/Create", new { customerId = s.Customer, deliveryLocationId = s.LocB, mealDate = MealDate, listLine = new[] { new { contractMealId = s.MealTrua, quantity = 55m } } }))
                 .Ok().GetProperty("order").GetProperty("id").GetGuid();
             (await c.PostFormAsync("/api/Order/Submit", ("Id", orderB))).Ok();
@@ -408,14 +408,14 @@ namespace AppDelicare.Tests.Sales
             saved.Status.Should().Be("Locked");
             saved.TotalQuantity.Should().Be(140);
             saved.TotalAmount.Should().Be(120 * 40000m + 20 * 20000m);
-            saved.Note.Should().Contain("[SAU_GIO_CHOT] Duyệt sửa đơn sau giờ chốt");
+            string.Join("\n", await Q(db => db.AuditChange.AsNoTracking().Where(a => a.IdChange == order && a.Action == "ChangeAfterCutoff").Select(a => a.Changes).ToListAsync())).Should().Contain("Duyệt sửa đơn sau giờ chốt");
 
             // Lần 2: từ chối → không đổi số.
             (await PostJson(c, "/api/Order/RequestChange", Change(90))).Ok();
             var second = await Q(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == order && a.RequestStatus == "Pending"));
             (await c.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", second.Id), ("Approve", false), ("Note", "Bếp không kịp"))).Ok();
             (await Q(db => db.OrderLine.SingleAsync(l => l.Id == line))).Quantity.Should().Be(120);
-            (await Q(db => db.Order.AsNoTracking().SingleAsync(o => o.Id == order))).Note.Should().Contain("Từ chối sửa đơn sau giờ chốt: Bếp không kịp");
+            string.Join("\n", await Q(db => db.AuditChange.AsNoTracking().Where(a => a.IdChange == order && a.Action == "ChangeAfterCutoff").Select(a => a.Changes).ToListAsync())).Should().Contain("Từ chối sửa đơn sau giờ chốt: Bếp không kịp");
         }
 
         // ------------------------------------------------------------------ KD-1.1 (D-165 e, h): một hàm mốc – 3 khung giờ
@@ -522,7 +522,7 @@ namespace AppDelicare.Tests.Sales
                 }
                 (await Q(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.Id == approval.Id))).RequestStatus.Should().Be("Expired");
                 (await Q(db => db.OrderLine.AsNoTracking().SingleAsync(l => l.Id == line))).Quantity.Should().Be(100, "hết hạn = không ghi số mới");
-                (await Q(db => db.Order.AsNoTracking().SingleAsync(o => o.Id == order))).Note.Should().Contain("hạn sửa sau giờ chốt 23:59 09/12/2026");
+                string.Join("\n", await Q(db => db.AuditChange.AsNoTracking().Where(a => a.IdChange == order && a.Action == "ChangeAfterCutoff").Select(a => a.Changes).ToListAsync())).Should().Contain("hạn sửa sau giờ chốt 23:59 09/12/2026");
                 (await PostJson(c, "/api/Order/RequestChange", Change(120))).Fail("Đã quá thời gian thay đổi");
             }
             finally
@@ -554,7 +554,7 @@ namespace AppDelicare.Tests.Sales
             (await c.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", r.Id), ("Approve", false), ("Note", "Hết nguyên liệu"))).Ok();
             var order = await Q(db => db.Order.AsNoTracking().SingleAsync(o => o.Id == rejected));
             order.Status.Should().Be("Cancelled");
-            order.Note.Should().Contain("Từ chối thêm đơn sau giờ chốt");
+            string.Join("\n", await Q(db => db.AuditChange.AsNoTracking().Where(a => a.IdChange == rejected && a.Action == "ChangeAfterCutoff").Select(a => a.Changes).ToListAsync())).Should().Contain("Từ chối thêm đơn sau giờ chốt");
         }
     }
 }

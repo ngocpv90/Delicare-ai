@@ -25,5 +25,8 @@ namespace AppDelicare.Model.Entity
         public string? Note { get; set; }
         [Column(TypeName = "decimal(18,4)")]
         public decimal ForecastQuantity { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Số suất hệ thống gợi ý cho bản Nháp tự sinh (thay thẻ [GOI_Y=]); null = bản người nhập.</summary>
+        [Column(TypeName = "decimal(18,4)")]
+        public decimal? SuggestedQuantity { get; set; }
     }
 }

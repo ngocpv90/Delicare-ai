@@ -15,7 +15,7 @@ namespace AppDelicare.Services.Implement
     /// BIZ-3.1 (D-77 – A6, C14): <c>CustomerComplaint/CreateCompensationOrder</c> – từ phản ánh loại thiếu suất / hỏng / không đạt nhiệt độ (kể cả phản ánh tự tạo từ POD)
     /// có đơn gốc → đơn bù cùng ngày ăn, cùng điểm giao, loại suất / lựa chọn theo đơn gốc (chia theo tỷ lệ dòng), số suất = số khách từ chối ở POD (sửa được),
     /// <b>Đã chốt ngay</b> (tự duyệt – lý do = phản ánh), <b>giá 0</b> (lỗi Delicare) trừ khi chọn "Khách trả tiền" (giá dòng đơn gốc).
-    /// Liên kết bằng Note <c>[DON_BU:&lt;số đơn gốc&gt;|&lt;số PA&gt;]</c> (không có cột liên kết). Phản ánh Mới → Đang xử lý + lịch sử; bot 🔴 Kế hoạch + điều phối.
+    /// Liên kết bằng cột <c>Order.CustomerComplaintId</c> + <c>ExtraReasonCode = COMPENSATION</c> (GAP-COL-1 P2 – trước là thẻ [DON_BU:] trong Note; đơn gốc = CustomerComplaint.OrderId). Phản ánh Mới → Đang xử lý + lịch sử; bot 🔴 Kế hoạch + điều phối.
     /// Mỗi phản ánh 1 đơn bù. Bảng kê thanh toán bỏ đơn bù giá 0; giá cố định lúc chốt không áp cho đơn bù.
     /// </summary>
     public partial class CustomerComplaintService
@@ -38,8 +38,7 @@ namespace AppDelicare.Services.Implement
                     return ConstantHelper.Message.CompensationNoSourceOrder;
                 }
                 string sourceNo = source.OrderNumber ?? source.OrderNo ?? string.Empty;
-                string tag = $"[DON_BU:{sourceNo}|{complaint.ComplaintNo}]";
-                var existing = await db.Order.AsNoTracking().FirstOrDefaultAsync(o => !o.IsDeleted && o.Status != OrderStatus.Cancelled && o.Note != null && o.Note.Contains(tag));
+                var existing = await db.Order.AsNoTracking().FirstOrDefaultAsync(o => !o.IsDeleted && o.Status != OrderStatus.Cancelled && o.CustomerComplaintId == complaint.Id);
                 if (existing != null)
                 {
                     return string.Format(ConstantHelper.Message.CompensationExists, existing.OrderNumber ?? existing.OrderNo);
@@ -66,7 +65,8 @@ namespace AppDelicare.Services.Implement
                 {
                     Id = Guid.NewGuid(), OrderNumber = number, OrderNo = number, CustomerId = source.CustomerId, ContractId = source.ContractId, DeliveryLocationId = source.DeliveryLocationId,
                     OrderDate = at, MealDate = source.MealDate, DeliveryDate = source.DeliveryDate, Status = OrderStatus.Locked,
-                    Note = $"{tag} Đơn bù phản ánh {complaint.ComplaintNo} ({(DeliveryCode.FaultReasons.GetValueOrDefault(complaint.CategoryCode ?? string.Empty) ?? complaint.CategoryCode)}) cho đơn {sourceNo} – hệ thống tự duyệt"
+                    CustomerComplaintId = complaint.Id, ExtraReasonCode = "COMPENSATION",
+                    Note = $"Đơn bù phản ánh {complaint.ComplaintNo} ({(DeliveryCode.FaultReasons.GetValueOrDefault(complaint.CategoryCode ?? string.Empty) ?? complaint.CategoryCode)}) cho đơn {sourceNo} – hệ thống tự duyệt"
                         + (request.ChargeCustomer ? " – khách trả tiền" : " – lỗi Delicare, giá 0") + (string.IsNullOrWhiteSpace(request.Note) ? string.Empty : " – " + request.Note.Trim()),
                 };
                 decimal amount = 0m, qtyTotal = 0m;

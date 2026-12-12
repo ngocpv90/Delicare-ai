@@ -14,20 +14,31 @@ namespace AppDelicare.Services.Implement
 {
     /// <summary>
     /// UI-6.38 (D-119): Chấm công – tab Hôm nay (theo ca), Bảng công tháng (ma trận + Excel), Bổ sung giờ thực tế (quên vào / ra ca),
-    /// xác nhận chấm ngoài bán kính, báo vắng. Sổ vẫn chỉ ghi thêm: bổ sung = thêm 1 dòng PROXY có giờ quá khứ; xác nhận = dấu "[ĐÃ XÁC NHẬN]" trong Note.
+    /// xác nhận chấm ngoài bán kính, báo vắng. Sổ vẫn chỉ ghi thêm: bổ sung = thêm 1 dòng PROXY có giờ quá khứ + nhật ký AuditChange
+    /// "<see cref="SupplementAction"/>"; xác nhận = nhật ký AuditChange "<see cref="ConfirmAction"/>" (GAP-COL-1 P2 – không còn thẻ máy trong Note; dòng cũ có thẻ "[BỔ SUNG]" vẫn đọc được).
     /// </summary>
     public partial class AttendanceEventService
     {
-        internal const string SupplementMark = "[BỔ SUNG]";
-        internal const string ConfirmedMark = "[ĐÃ XÁC NHẬN]";
+        /// <summary>Thẻ cũ trong Note của dòng bổ sung (trước GAP-COL-1 P2) – chỉ còn đọc; sổ chỉ ghi thêm nên không gỡ.</summary>
+        private const string LegacySupplementMark = "[BỔ SUNG]";
 
         internal const string ConfirmAction = "ConfirmValid";
+        internal const string SupplementAction = "Supplement";
+
+        /// <summary>Lần chấm là bổ sung giờ (nhật ký "Supplement", hoặc dòng cũ có thẻ trong Note).</summary>
+        internal static async Task<HashSet<Guid>> SupplementIdsAsync(Data.Connection.DatabaseContext db, IReadOnlyCollection<AttendanceEvent> events)
+        {
+            var ids = events.Where(e => e.SourceChannel == AttendanceSource.Proxy).Select(e => e.Id).ToList();
+            var set = ids.Count == 0 ? [] : (await db.AuditChange.AsNoTracking().Where(a => !a.IsDeleted && a.EntityName == nameof(AttendanceEvent) && a.Action == SupplementAction && a.IdChange != null && ids.Contains(a.IdChange.Value))
+                .Select(a => a.IdChange!.Value).ToListAsync()).ToHashSet();
+            set.UnionWith(events.Where(e => e.Note != null && e.Note.Contains(LegacySupplementMark, StringComparison.Ordinal)).Select(e => e.Id));
+            return set;
+        }
 
         /// <summary>Lần chấm ngoài bán kính đã xác nhận (sổ chỉ ghi thêm – xác nhận ghi ở lịch sử thay đổi, không sửa dòng gốc).</summary>
         internal static async Task<HashSet<Guid>> ConfirmedIdsAsync(Data.Connection.DatabaseContext db, IReadOnlyCollection<Guid> eventIds)
             => eventIds.Count == 0 ? [] : (await db.AuditChange.AsNoTracking().Where(a => !a.IsDeleted && a.EntityName == nameof(AttendanceEvent) && a.Action == ConfirmAction && a.IdChange != null && eventIds.Contains(a.IdChange.Value))
                 .Select(a => a.IdChange!.Value).ToListAsync()).ToHashSet();
-        internal static bool IsSupplement(string? note) => note != null && note.Contains(SupplementMark, StringComparison.Ordinal);
 
         private string ReasonLabel(string? code)
             => _services.GetRequiredService<IOptions<ReferenceListsOptions>>().Value.Lists.TryGetValue("AttendanceSupplementReason", out var l)
@@ -94,7 +105,8 @@ namespace AppDelicare.Services.Implement
                 int late = type == AttendanceEventType.CheckIn ? Minutes(at - start) : 0, early = type == AttendanceEventType.CheckOut ? Minutes(end - at) : 0;
                 late = late > _hr.LateGraceMinutes ? late : 0;
                 early = early > _hr.EarlyLeaveGraceMinutes ? early : 0;
-                var notes = new List<string> { $"{SupplementMark} {ReasonLabel(request.ReasonCode)} – ghi bởi {await ActorNameAsync()}" };
+                string actorName = await ActorNameAsync() ?? string.Empty;
+                var notes = new List<string> { $"Bổ sung giờ: {ReasonLabel(request.ReasonCode)} – ghi bởi {actorName}" };
                 if (late > 0)
                 {
                     notes.Add($"Đi muộn {late} phút");
@@ -114,6 +126,11 @@ namespace AppDelicare.Services.Implement
                     Note = note.Length <= 1000 ? note : note[..1000],
                 };
                 _unitOfWork.AttendanceEventRepository.Add(ev);
+                _unitOfWork.DbContext.AuditChange.Add(new AuditChange
+                {
+                    Id = Guid.NewGuid(), IdChange = ev.Id, EntityName = nameof(AttendanceEvent), Action = SupplementAction, CreatedDate = _clock.Now, CreatedBy = _currentActor.RequireActor().UserId, IsDeleted = false,
+                    Changes = $"- Bổ sung {AttendanceEventType.Label(type).ToLowerInvariant()} {at:HH:mm dd/MM/yyyy}: {ReasonLabel(request.ReasonCode)} – bởi {actorName} {ConstantHelper.Break}",
+                });
                 bool hasIn = inEv != null || type == AttendanceEventType.CheckIn, hasOut = outEv != null || type == AttendanceEventType.CheckOut;
                 a.AssignmentStatus = hasIn && hasOut ? ShiftAssignmentStatus.Completed : hasIn ? ShiftAssignmentStatus.CheckedIn : a.AssignmentStatus;
                 _unitOfWork.ShiftAssignmentRepository.Update(a);
@@ -162,7 +179,7 @@ namespace AppDelicare.Services.Implement
             db.AuditChange.Add(new AuditChange
             {
                 Id = Guid.NewGuid(), IdChange = ev.Id, EntityName = nameof(AttendanceEvent), Action = ConfirmAction, CreatedDate = _clock.Now, CreatedBy = actor.UserId, IsDeleted = false,
-                Changes = $"- {ConfirmedMark} {request.Note.Trim()} – bởi {await ActorNameAsync()} {ConstantHelper.Break}",
+                Changes = $"- Đã xác nhận: {request.Note.Trim()} – bởi {await ActorNameAsync()} {ConstantHelper.Break}",
             });
             await db.SaveChangesAsync();
             return Result<bool>.Success(true, ConstantHelper.Message.HrConfirmValidDone);
@@ -322,6 +339,7 @@ namespace AppDelicare.Services.Implement
                 var leaves = await HrRules.LeavesAsync(db, empIds, from, to, true);
                 var units = await db.OrganizationUnit.AsNoTracking().ToDictionaryAsync(o => o.Id, o => o.Name);
                 var confirmed = await ConfirmedIdsAsync(db, [.. events.Where(e => e.IsValid == false).Select(e => e.Id)]);
+                var supplemented = await SupplementIdsAsync(db, events);
                 var m = new AttendanceMonthGridModel { Month = key, From = from, To = to };
                 for (DateTime d = from; d <= to; d = d.AddDays(1))
                 {
@@ -354,7 +372,7 @@ namespace AppDelicare.Services.Implement
                             var evs = events.Where(v => v.ShiftAssignmentId == x.AssignmentId).ToList();
                             var outside = evs.FirstOrDefault(v => v.IsValid == false && !confirmed.Contains(v.Id));
                             cell.AssignmentId = x.AssignmentId; cell.ShiftCode = x.ShiftCode; cell.CheckInAt = x.CheckInAt; cell.CheckOutAt = x.CheckOutAt;
-                            cell.LateMinutes = x.LateMinutes; cell.EarlyLeaveMinutes = x.EarlyLeaveMinutes; cell.Supplemented = evs.Any(v => IsSupplement(v.Note)); cell.OutsideEventId = outside?.Id;
+                            cell.LateMinutes = x.LateMinutes; cell.EarlyLeaveMinutes = x.EarlyLeaveMinutes; cell.Supplemented = evs.Any(v => supplemented.Contains(v.Id)); cell.OutsideEventId = outside?.Id;
                             bool missing = x.MissingCheckOut || (x.CheckInAt == null && x.CheckOutAt != null);
                             cell.Symbol = x.CheckInAt == null && x.IsAbsent ? (leave ? "P" : "V")
                                 : x.CheckInAt == null ? (x.PlannedStart is { } ps && ps.Date == today && x.PlannedEnd > now ? "…" : string.Empty)

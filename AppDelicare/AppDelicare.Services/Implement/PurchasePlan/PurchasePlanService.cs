@@ -165,7 +165,8 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 }
                 foreach (var (ingredientId, (qty, item, cell)) in want)
                 {
-                    string lineNote = $"{PurchasePlanRules.ComputedTag(qty)} " + (item.SupplierName == null ? "Chưa có NCC đạt" : $"NCC gợi ý: {item.SupplierName}")
+                    bool overShare = IsOverShare(model, date, ingredientId);
+                    string lineNote = (item.SupplierName == null ? "Chưa có NCC đạt" : $"NCC gợi ý: {item.SupplierName}")
                         + (cell.OrderByDate is { } ob ? $" – đặt trước {ob:dd/MM}" : string.Empty)
                         + SubstituteNote(model, date, ingredientId);
                     var line = lines.FirstOrDefault(l => l.IngredientId == ingredientId);
@@ -174,13 +175,16 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                         db.PurchaseRequestLine.Add(new PurchaseRequestLine
                         {
                             Id = Guid.NewGuid(), PurchaseRequestId = draft.Id, IngredientId = ingredientId, Quantity = qty, UnitId = item.UnitId, UomId = item.UnitId, RequiredDate = date, Note = lineNote,
+                            ComputedQuantity = qty, OverShare = overShare,
                         });
                         changed = true;
                     }
-                    else if (line.Quantity != qty || line.Note != lineNote)
+                    else if (line.Quantity != qty || line.Note != lineNote || line.ComputedQuantity != qty || line.OverShare != overShare)
                     {
                         line.Quantity = qty;
                         line.Note = lineNote;
+                        line.ComputedQuantity = qty;
+                        line.OverShare = overShare;
                         changed = true;
                     }
                 }
@@ -213,12 +217,15 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             {
                 return string.Empty;
             }
-            string over = s.Source == "OVERRIDE" && s.SharePct > (s.MaxSharePct ?? 0m) ? " " + OverShareTag : string.Empty;
+            string over = IsOver(s) ? " (vượt tỷ lệ thay thế của công thức)" : string.Empty;
             return $" – thay thế: {s.SubIngredientName} {s.SharePct:0.#}% thay {s.StdIngredientName}" + over;
         }
 
-        /// <summary>Thẻ trên ghi chú dòng: người mua đổi tỷ lệ thay thế vượt % tối đa của công thức → không tự duyệt.</summary>
-        public const string OverShareTag = "[vượt tỷ lệ thay thế của công thức]";
+        private static bool IsOver(MaterialHorizonSubstitutionModel s) => s.Source == "OVERRIDE" && s.SharePct > (s.MaxSharePct ?? 0m);
+
+        /// <summary>Người mua đổi tỷ lệ thay thế vượt % tối đa của công thức → không tự duyệt (cột PurchaseRequestLine.OverShare – GAP-COL-1 P2, trước là thẻ trong ghi chú).</summary>
+        private static bool IsOverShare(MaterialHorizonModel model, DateTime date, Guid ingredientId)
+            => model.ListSubstitution.FirstOrDefault(x => x.Date.Date == date && (x.StdIngredientId == ingredientId || x.SubIngredientId == ingredientId) && x.ListDish.Any(d => d.SubGross > 0)) is { } s && IsOver(s);
 
         internal static SubstitutionRules.Decision DecisionOf(MaterialHorizonSubstitutionModel s) => new()
         {
@@ -242,7 +249,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             foreach (var (line, pick) in lines)
             {
                 string name = names.GetValueOrDefault(line.IngredientId) ?? string.Empty;
-                decimal? computed = PurchasePlanRules.ComputedOf(line.Note);
+                decimal? computed = PurchasePlanRules.ComputedOf(line);
                 if (computed == null)
                 {
                     reasons.Add($"{name}: dòng thêm tay");
@@ -264,7 +271,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 {
                     reasons.Add($"{name}: giá NCC tăng {up:0.#}%");
                 }
-                if (line.Note?.Contains(OverShareTag, StringComparison.Ordinal) == true)
+                if (line.OverShare)
                 {
                     reasons.Add($"{name}: tỷ lệ thay thế vượt mức công thức");
                 }

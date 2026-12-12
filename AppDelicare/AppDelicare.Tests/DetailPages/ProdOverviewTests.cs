@@ -74,8 +74,8 @@ namespace AppDelicare.Tests.DetailPages
                     new ProductionPlan
                     {
                         Id = emptyPlan, PlanNumber = "KH-" + code + "-RONG", PlanNo = "KH-" + code + "-RONG", ProductionDate = Day.AddDays(1), PlanDate = Day, Status = "Draft",
-                        Note = "{\"AutoRun\":\"Hệ thống KHÔNG tự phát hành – chờ COO duyệt: lệch suất lớn\"}",
                     });
+                db.AuditChange.Add(new AuditChange { Id = Guid.NewGuid(), IdChange = emptyPlan, EntityName = "ProductionPlan", Action = "AutoRun", Changes = "Hệ thống KHÔNG tự phát hành – chờ COO duyệt: lệch suất lớn", CreatedDate = new DateTime(2026, 12, 10, 20, 2, 0), IsDeleted = false }); // GAP-COL-1 P2: nhật ký tự chạy
                 db.ProductionPlanLine.Add(new ProductionPlanLine { Id = Guid.NewGuid(), ProductionPlanId = plan, DishId = dish, PlannedQuantity = 200, PlannedQty = 200, Status = "Released" });
                 db.ProductionOrder.AddRange(
                     new ProductionOrder

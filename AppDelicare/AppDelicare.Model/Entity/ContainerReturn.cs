@@ -21,5 +21,8 @@ namespace AppDelicare.Model.Entity
         public int ExpectedQuantity { get; set; }
         public int ReturnedQuantity { get; set; }
         public int DamagedQuantity { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Loại bao bì của phiếu thu hồi (thay thẻ [BAO_BI:]).</summary>
+        [MaxLength(100)]
+        public string? PackagingType { get; set; }
     }
 }

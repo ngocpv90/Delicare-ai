@@ -36,7 +36,7 @@ namespace AppDelicare.Services.Implement
     /// <summary>
     /// BIZ-3.2 (D-77 – A7): bảng kê thanh toán theo khách × kỳ (mặc định tháng trước), lọc hợp đồng. Chỉ đơn có đối soát <b>Đã chốt</b>:
     /// theo ngày × buổi (loại suất): suất tính tiền (BIZ-1.4, JSON Note của đối soát; bản cũ: suất phục vụ), đơn giá đã cố định lúc chốt (BIZ-1.5), thành tiền
-    /// (= tiền chốt của đối soát chia theo tỷ lệ dòng). Suất lỗi Delicare hiện để đối chiếu (đã trừ khỏi suất tính tiền). Đơn bù giá 0 (<c>[DON_BU:</c>) không tính.
+    /// (= tiền chốt của đối soát chia theo tỷ lệ dòng). Suất lỗi Delicare hiện để đối chiếu (đã trừ khỏi suất tính tiền). Đơn bù giá 0 (Order.CustomerComplaintId – GAP-COL-1 P2) không tính.
     /// Phí thất thoát khay = (khay mất trong kỳ − số giao × ngưỡng %) × <c>ContainerLossFee</c>[loại] (mặc định 0 = chưa tính – PROPOSED).
     /// VAT bán hàng <c>SalesVatPct</c> (8 %). Đơn chưa chốt đối soát liệt kê riêng "chờ đối soát". Không lưu dữ liệu mới.
     /// </summary>
@@ -113,7 +113,7 @@ namespace AppDelicare.Services.Implement
             foreach (var order in orders)
             {
                 string no = order.OrderNumber ?? order.OrderNo ?? string.Empty;
-                if (order.Note?.Contains("[DON_BU:", StringComparison.Ordinal) == true && (order.TotalAmount ?? 0m) == 0m)
+                if (order.CustomerComplaintId != null && (order.TotalAmount ?? 0m) == 0m)
                 {
                     model.CompensationOrderCount++;
                     continue;

@@ -231,7 +231,7 @@ namespace AppDelicare.Services.Implement
             var deliveryOrder = await db.DeliveryOrder.AsNoTracking().FirstOrDefaultAsync(d => d.Id == cr.DeliveryOrderId);
             var customer = cr.CustomerId is { } cid ? await db.Customer.AsNoTracking().FirstOrDefaultAsync(c => c.Id == cid) : null;
             string? number = deliveryOrder?.DeliveryNumber ?? deliveryOrder?.DeliveryNo;
-            string? type = PackagingRules.TypeOf(cr.Note);
+            string? type = cr.PackagingType;
             var inspections = await db.ReturnInspection.AsNoTracking().Where(r => !r.IsDeleted && r.ContainerReturnId == cr.Id).OrderBy(r => r.InspectionDate).ToListAsync();
             var inspectionIds = inspections.Select(i => i.Id).ToList();
             var detail = new ContainerReturnDetailModel
@@ -311,7 +311,7 @@ namespace AppDelicare.Services.Implement
                             StatusName = ContainerReturnStatus.Label(c.Status),
                             CustomerName = c.CustomerId is { } k ? customers.GetValueOrDefault(k) : null,
                             DeliveryNumber = deliveries.GetValueOrDefault(c.DeliveryOrderId),
-                            PackagingType = PackagingRules.TypeOf(c.Note),
+                            PackagingType = c.PackagingType,
                             InspectionResult = ins?.InspectionResult,
                             InspectionResultName = ins == null ? null : ReturnInspectionResult.Label(ins.InspectionResult),
                         };
@@ -435,7 +435,8 @@ namespace AppDelicare.Services.Implement
                 cr.DamagedQuantity = damaged;
                 cr.Quantity = returned;
                 cr.Status = ContainerReturnStatus.Returned;
-                cr.Note = PackagingRules.WithType(DeliveryRules.Clean(request.Note) ?? PackagingRules.NoteText(cr.Note), type);
+                cr.Note = DeliveryRules.Clean(request.Note) ?? PackagingRules.NoteText(cr.Note);
+                cr.PackagingType = type;
                 string note = $"Thu hồi đơn giao {number}" + (DeliveryRules.Clean(request.Note) is { } n ? " – " + n : string.Empty);
                 if (returned - damaged > 0)
                 {
@@ -526,7 +527,7 @@ namespace AppDelicare.Services.Implement
                     warnings.Add(ConstantHelper.Message.ContainerNoUsable);
                 }
                 var deliveryOrder = await db.DeliveryOrder.AsNoTracking().FirstOrDefaultAsync(d => d.Id == cr.DeliveryOrderId);
-                string? type = PackagingRules.TypeOf(cr.Note);
+                string? type = cr.PackagingType;
                 string? number = deliveryOrder?.DeliveryNumber ?? deliveryOrder?.DeliveryNo;
                 if (missing > 0 && type != null && number != null && cr.CustomerId is { } cid
                     && await PackagingRules.OutstandingAsync(db, cid, type, number) is var left and > 0)

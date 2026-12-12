@@ -114,7 +114,7 @@
 
   // ---------- Đơn giao: DeliveryOrder/GetList · Create · Split · AssignRoute · Cancel ----------
   // d: { id, no, day, meal, routeId }
-  const mealOf = r => U.sum(Store.by('DeliveryStop', 'DeliveryOrderId', r.Id), 'PlannedMealQty') || Number((/\[SUAT:([\d.]+)\]/.exec(r.Note || '') || [])[1]) || 0;
+  const mealOf = r => U.sum(Store.by('DeliveryStop', 'DeliveryOrderId', r.Id), 'PlannedMealQty') || Number(r.MealQuantity) || Number((/\[SUAT:([\d.]+)\]/.exec(r.Note || '') || [])[1]) || 0; // GAP-COL-1 P2: cột MealQuantity; thẻ cũ dự phòng
   const doOf = r => ({ id: r.Id, no: r.DeliveryNumber || r.DeliveryNo || '', day: U.day(r.DeliveryDate), meal: mealOf(r), routeId: r.DeliveryRouteId || null });
   function doCreate(date) {
     const all = Store.rows('Order').filter(o => ['Locked', 'InProduction'].includes(o.Status)), same = all.filter(o => U.day(o.DeliveryDate || o.MealDate) === date), os = same.length ? same : all;

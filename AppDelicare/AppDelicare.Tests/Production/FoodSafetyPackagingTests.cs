@@ -198,8 +198,8 @@ namespace AppDelicare.Tests.Production
                     db.PackagingLedger.Add(new PackagingLedger { Id = Guid.NewGuid(), CustomerId = s.Customer, TransactionType = "OUT", PackagingType = s.Type, Quantity = id == old1 ? 10 : 8, TransactionAt = d, ReferenceNo = n });
                 }
                 db.ContainerReturn.AddRange(
-                    new ContainerReturn { Id = cr1, DeliveryOrderId = old1, CustomerId = s.Customer, ReturnDate = Day.AddDays(-3), ExpectedQuantity = 10, Status = "Expected", Note = AppDelicare.Services.Implement.PackagingRules.WithType(null, s.Type) },
-                    new ContainerReturn { Id = cr2, DeliveryOrderId = old2, CustomerId = s.Customer, ReturnDate = Day.AddDays(-2), ExpectedQuantity = 8, Status = "Expected", Note = AppDelicare.Services.Implement.PackagingRules.WithType(null, s.Type) });
+                    new ContainerReturn { Id = cr1, DeliveryOrderId = old1, CustomerId = s.Customer, ReturnDate = Day.AddDays(-3), ExpectedQuantity = 10, Status = "Expected", PackagingType = s.Type },
+                    new ContainerReturn { Id = cr2, DeliveryOrderId = old2, CustomerId = s.Customer, ReturnDate = Day.AddDays(-2), ExpectedQuantity = 8, Status = "Expected", PackagingType = s.Type });
                 return Task.CompletedTask;
             });
             using var c = _factory.CreateAuthorizedClient();

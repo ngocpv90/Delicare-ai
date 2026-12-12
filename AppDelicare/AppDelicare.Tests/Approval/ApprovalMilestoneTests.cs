@@ -171,11 +171,13 @@ namespace AppDelicare.Tests.Approval
             using var f = new InMemoryApiFactory();
             f.Clock.FixedNow = Now; // 10/12 09:00 – đã qua 05:00 hôm nay
             Guid today = Guid.NewGuid(), tomorrow = Guid.NewGuid();
-            const string held = "{\"AutoRun\":\"Kế hoạch bị giữ – chờ COO duyệt (thiếu công thức)\"}";
+            const string held = "Kế hoạch bị giữ – chờ COO duyệt (thiếu công thức)"; // GAP-COL-1 P2: nhật ký tự chạy (AuditChange)
             await f.SeedAsync(db =>
             {
-                db.ProductionPlan.Add(new ProductionPlan { Id = today, PlanNo = "KS-MS-T0", PlanNumber = "KS-MS-T0", ProductionDate = Now.Date, PlanDate = Now.Date, Status = "Draft", Note = held });
-                db.ProductionPlan.Add(new ProductionPlan { Id = tomorrow, PlanNo = "KS-MS-T1", PlanNumber = "KS-MS-T1", ProductionDate = Now.Date.AddDays(1), PlanDate = Now.Date.AddDays(1), Status = "Draft", Note = held });
+                db.ProductionPlan.Add(new ProductionPlan { Id = today, PlanNo = "KS-MS-T0", PlanNumber = "KS-MS-T0", ProductionDate = Now.Date, PlanDate = Now.Date, Status = "Draft" });
+                db.AuditChange.Add(new AuditChange { Id = Guid.NewGuid(), IdChange = today, EntityName = "ProductionPlan", Action = "AutoRun", Changes = held, CreatedDate = new DateTime(2026, 12, 10, 20, 2, 0), IsDeleted = false }); // GAP-COL-1 P2: nhật ký tự chạy
+                db.ProductionPlan.Add(new ProductionPlan { Id = tomorrow, PlanNo = "KS-MS-T1", PlanNumber = "KS-MS-T1", ProductionDate = Now.Date.AddDays(1), PlanDate = Now.Date.AddDays(1), Status = "Draft", });
+                db.AuditChange.Add(new AuditChange { Id = Guid.NewGuid(), IdChange = tomorrow, EntityName = "ProductionPlan", Action = "AutoRun", Changes = held, CreatedDate = new DateTime(2026, 12, 10, 20, 2, 0), IsDeleted = false }); // GAP-COL-1 P2: nhật ký tự chạy
                 return Task.CompletedTask;
             });
             using var admin = f.CreateAuthorizedClient();

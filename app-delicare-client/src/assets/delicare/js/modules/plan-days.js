@@ -1,6 +1,6 @@
 /* UI-6.23 (D-104): Kế hoạch sản xuất – màn "7 ngày tới" (mô phỏng docs/frontend-handoff/assets/production-plan-days-mockup.html).
  * Một kế hoạch / ngày; hệ thống tự lập, tự duyệt và ra lệnh sau chốt đơn – màn này chỉ cho thấy ngày nào cần người bấm.
- * 3 tab: 7 ngày tới (mặc định) · Danh sách kế hoạch (APP.prodPlanList – modules/production.js) · Nhật ký tự động (Note.AutoRun).
+ * 3 tab: 7 ngày tới (mặc định) · Danh sách kế hoạch (APP.prodPlanList – modules/production.js) · Nhật ký tự động (autoRun của GetDays – nhật ký AuditChange, GAP-COL-1 P2).
  * API: ProductionPlan/GetDays (From, To ≤ 14 ngày) · Recalculate (Lập / Tính lại – máy chủ tự quyết) · GetShortage (chỉ đọc) · Approve (Vẫn duyệt) · Release (Ra lệnh n ca).
  * Ô KHÔNG sửa trực tiếp (sửa tay làm hệ thống không tự ra lệnh – BIZ-2.4); bấm ô → hộp chi tiết ngày. */
 (function () {
@@ -173,7 +173,7 @@
       } });
   }
 
-  // ----- Tab Nhật ký tự động: Note.AutoRun của kế hoạch 14 ngày (7 ngày trước + kỳ đang xem) -----
+  // ----- Tab Nhật ký tự động: lời ghi tự chạy (autoRun – nhật ký AuditChange) của kế hoạch 14 ngày (7 ngày trước + kỳ đang xem) -----
   function logTab(el) {
     const body = el.querySelector('#pdBody'); body.innerHTML = '<div class="muted small">Đang tải…</div>';
     const from = U.addDays(pd.from || U.day(new Date().toISOString()), -7);

@@ -20,17 +20,8 @@ namespace AppDelicare.Services.Implement.PurchasePlan
 
         public static bool IsAutoApproved(PurchaseRequest? pr) => IsSystem(pr) && pr!.Note!.Contains(AutoApprovedNote, StringComparison.Ordinal);
 
-        /// <summary>Ghi chú dòng: "[tính=12.5]" = nhu cầu hệ thống tính lúc lập (so định mức khi gửi duyệt).</summary>
-        public static string ComputedTag(decimal quantity) => "[tính=" + quantity.ToString("0.####", CultureInfo.InvariantCulture) + "]";
-
-        public static decimal? ComputedOf(string? note)
-        {
-            var m = ComputedRx().Match(note ?? string.Empty);
-            return m.Success && decimal.TryParse(m.Groups[1].Value, NumberStyles.Number, CultureInfo.InvariantCulture, out var v) ? v : null;
-        }
-
-        [GeneratedRegex(@"\[tính=([0-9.]+)\]")]
-        private static partial Regex ComputedRx();
+        /// <summary>Nhu cầu hệ thống tính lúc lập (so định mức khi gửi duyệt) – cột PurchaseRequestLine.ComputedQuantity (GAP-COL-1 P2, trước là thẻ [tính=]); null = dòng thêm tay.</summary>
+        public static decimal? ComputedOf(PurchaseRequestLine line) => line.ComputedQuantity;
 
         public static TimeSpan ParseTime(string? value, TimeSpan fallback)
             => TimeSpan.TryParseExact((value ?? string.Empty).Trim(), [@"hh\:mm", @"h\:mm"], CultureInfo.InvariantCulture, out var t) ? t : fallback;

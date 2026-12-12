@@ -674,8 +674,8 @@ namespace AppDelicare.Services.Implement
                 return new ProductionBatchBriefModel
                 {
                     Id = b.Id,
-                    PriorityLabel = order?.Note?.Contains("[BO_SUNG:", StringComparison.Ordinal) == true
-                        ? (order.Note.Contains("Đơn bù", StringComparison.Ordinal) ? "🔴 Đơn bù" : "🔴 Bổ sung sau chốt") : null,
+                    PriorityLabel = order?.SourceOrderId != null // GAP-COL-1 P2: lệnh bổ sung sau chốt (cột thay thẻ [BO_SUNG:])
+                        ? (order.Note?.Contains("Đơn bù", StringComparison.Ordinal) == true ? "🔴 Đơn bù" : "🔴 Bổ sung sau chốt") : null,
                     BatchNumber = b.BatchNumber ?? b.BatchNo,
                     ProductionOrderId = b.ProductionOrderId,
                     ProductionOrderNumber = order?.ProductionOrderNumber ?? order?.ProductionOrderNo,

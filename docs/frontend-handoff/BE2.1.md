@@ -68,7 +68,7 @@ Trạng thái lệnh: `Planned` Kế hoạch → `Packing` Đang đóng gói →
 Trạng thái đơn giao: `Planned` Kế hoạch → `InTransit` Đang giao → `Delivered` Đã giao / `Failed` Thất bại; `Cancelled` Hủy (PROPOSED).
 
 ### 3.1 `DeliveryOrderItemModel`
-`deliveryOrder` (bản ghi; `note` có tag `[SUAT:n]` ở đầu – dùng `noteText` để hiển thị), `statusName, mealQuantity, orderNumber, orderStatus, customerName, locationName, address, area, deliveryRouteId, routeNo, routeStatus, deliveryStopId, sequenceNo, loadedQty, isLoaded, noteText`, `allowedActions[]` (`split, assignRoute, cancel` khi Kế hoạch chưa xếp).
+`deliveryOrder` (bản ghi; `note` chỉ còn lời ghi – số suất ở cột `mealQuantity`, GAP-COL-1 P2), `statusName, mealQuantity, orderNumber, orderStatus, customerName, locationName, address, area, deliveryRouteId, routeNo, routeStatus, deliveryStopId, sequenceNo, loadedQty, isLoaded, noteText`, `allowedActions[]` (`split, assignRoute, cancel` khi Kế hoạch chưa xếp).
 
 ### 3.2 Kết quả thao tác (`DeliveryOrderActionModel`)
 `listDeliveryOrder[]` (mục 3.1 – các đơn giao liên quan), `listRoute[]` (chi tiết các chuyến bị ảnh hưởng, không có `listBatch`), `listWarning[]`.

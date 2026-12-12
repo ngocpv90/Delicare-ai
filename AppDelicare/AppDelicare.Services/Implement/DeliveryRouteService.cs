@@ -338,7 +338,7 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>
-        /// Lập 1 chuyến (trong transaction đang mở, có lưu): số CX-, đơn giao PH- cho phần suất mới (tag [SUAT:n] – GAP-DLV-08) hoặc gắn đơn giao có sẵn, điểm dừng theo giờ giao;
+        /// Lập 1 chuyến (trong transaction đang mở, có lưu): số CX-, đơn giao PH- cho phần suất mới (cột MealQuantity – GAP-COL-1 P2) hoặc gắn đơn giao có sẵn, điểm dừng theo giờ giao;
         /// cảnh báo vượt tải / xe bận / sản xuất chưa sẵn sàng vào <paramref name="warnings"/>.
         /// </summary>
         private async Task<DeliveryRoute> BuildRouteAsync(DateTime date, Vehicle vehicle, string vehicleCode, Guid? driverId, Shift? shift, List<RouteItem> items,
@@ -419,7 +419,7 @@ namespace AppDelicare.Services.Implement
                         DeliveryRouteId = route.Id,
                         PlannedDeliveryTime = s.Arrival ?? date,
                         Status = DeliveryOrderStatus.Planned,
-                        Note = DeliveryRules.WithMeals("Chuyến " + routeNo, s.Item.Quantity),
+                        Note = "Chuyến " + routeNo, MealQuantity = s.Item.Quantity,
                     };
                     _unitOfWork.DeliveryOrderRepository.Add(deliveryOrder);
                 }
@@ -428,7 +428,8 @@ namespace AppDelicare.Services.Implement
                     deliveryOrder = _unitOfWork.DeliveryOrderRepository.GetSingle(d => d.Id == deliveryOrder.Id)!;
                     deliveryOrder.DeliveryRouteId = route.Id;
                     deliveryOrder.PlannedDeliveryTime = s.Arrival ?? deliveryOrder.PlannedDeliveryTime;
-                    deliveryOrder.Note = DeliveryRules.RouteNote(routeNo, deliveryOrder.Note, s.Item.Quantity);
+                    deliveryOrder.Note = DeliveryRules.RouteNote(routeNo, deliveryOrder.Note);
+                    deliveryOrder.MealQuantity = s.Item.Quantity;
                     _unitOfWork.DeliveryOrderRepository.Update(deliveryOrder);
                 }
                 _unitOfWork.DeliveryStopRepository.Add(new DeliveryStop
@@ -859,7 +860,7 @@ namespace AppDelicare.Services.Implement
                 foreach (var deliveryOrder in targets.OrderBy(d => stops.First(s => s.DeliveryOrderId == d.Id).SequenceNo))
                 {
                     var stop = stops.First(s => s.DeliveryOrderId == deliveryOrder.Id);
-                    decimal planned = stop.PlannedMealQty ?? DeliveryRules.TaggedMeals(deliveryOrder.Note) ?? 0m;
+                    decimal planned = stop.PlannedMealQty ?? deliveryOrder.MealQuantity ?? 0m;
                     decimal qty = wanted.GetValueOrDefault(deliveryOrder.Id) ?? planned;
                     string number = deliveryOrder.DeliveryNumber ?? deliveryOrder.DeliveryNo ?? deliveryOrder.Id.ToString("N")[..8];
                     if (qty <= 0)

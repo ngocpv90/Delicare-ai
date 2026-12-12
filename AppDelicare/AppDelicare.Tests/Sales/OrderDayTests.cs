@@ -90,6 +90,10 @@ namespace AppDelicare.Tests.Sales
             var extra = (await PostJson(c, "/api/Order/CreateExtra", new { customerId = s.Customer, deliveryLocationId = s.LocA, mealDate = Day, reason = "EVENT", note = "Tiệc 10 năm",
                 listLine = new object[] { new { contractMealId = s.MealTrua, menuOptionNo = 1, quantity = 30 } } })).Ok();
             extra.GetProperty("order").GetProperty("status").GetString().Should().Be("Confirmed");
+            Guid extraId = extra.GetProperty("order").GetProperty("id").GetGuid();
+            var extraRow = await _factory.QueryAsync(db => db.Order.AsNoTracking().SingleAsync(o => o.Id == extraId));
+            extraRow.ExtraReasonCode.Should().Be("EVENT", "GAP-COL-1 P2: lý do ở cột");
+            (extraRow.Note ?? string.Empty).Should().NotContain("[PHAT_SINH");
             extra.GetProperty("listWarning").EnumerateArray().Select(w => w.GetString()).Should().Contain(w => w!.Contains("đơn thêm"));
             (await PostJson(c, "/api/Order/CreateExtra", new { customerId = s.Customer, deliveryLocationId = s.LocA, mealDate = Day, reason = "XYZ",
                 listLine = new object[] { new { contractMealId = s.MealTrua, quantity = 5 } } })).Fail("Lý do");
