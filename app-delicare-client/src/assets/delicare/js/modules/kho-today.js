@@ -9,7 +9,7 @@
   const U = UTIL, I = U.icon, esc = U.esc, FN = APP.FN || (APP.FN = {});
   const ID = 'scm-today', TABLES = ['GoodsReceipt', 'PrepOrder', 'MaterialIssue', 'SupplierIssue', 'StockCount', 'StockCountLine', 'InventoryBalance', 'InventoryTransaction', 'MaterialLot'];
   if (!FN[ID]) FN[ID] = { extra: true, ph: 'KHO', grp: 'Quản lý Kho', fn: 'Việc kho trong ngày', id: ID, name: 'Kho hôm nay', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
-  const st = { day: null, sel: new Set(), tabSet: false };
+  const st = { day: null, sel: new Set(), tabSet: false, closed: new Set() };
   const hm = v => (v ? new Date(v).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '');
   const parse = v => { let t = String(v == null ? '' : v).trim().replace(/\s/g, ''); if (!t) return null; t = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t; const n = Number(t); return isFinite(n) ? n : null; };
   const TONE = { info: 'blue', warn: 'orange', danger: 'red', muted: 'gray', ok: 'green' };
@@ -243,7 +243,8 @@
         rows, navKey: ID,
         onRow: k => APP.go(ID + '?key=' + encodeURIComponent(k)),
         // KHO-5.3 (D-188 e): tab Nhận hàng – NCC chờ nhận trước, cuối cùng nhóm "Đã nhận – còn việc" (Chờ QA · Để lại – chưa giao sơ chế).
-        group: { key: r => (embed === 'rcv' && r.stage !== 'WAIT_RECEIVE' ? '~left' : r.supplierId),
+        // Anh báo 12/12: tab Nhận hàng – nhóm NCC mở / gập như bảng Kế hoạch sản xuất (▾ + dòng con thụt lề); nhớ nhóm đang gập qua lần vẽ lại.
+        group: { fold: embed === 'rcv', closed: st.closed, key: r => (embed === 'rcv' && r.stage !== 'WAIT_RECEIVE' ? '~left' : r.supplierId),
           order: r => (embed === 'rcv' && r.stage !== 'WAIT_RECEIVE' ? '~' : (supOf(r.supplierId).earliestExpected || '9') + '|' + (r.supplierName || '')),
           head: (r, g) => { if (embed === 'rcv' && r.stage !== 'WAIT_RECEIVE') return `<div class="kt-gh"><b>Đã nhận – còn việc</b><span class="small muted">${U.num(g.filter(x => x.qcPending).length)} chờ QA · ${U.num(g.filter(x => x.stage === 'WAIT_GIVE' && !x.qcPending).length)} để lại – chưa giao sơ chế</span></div>`;
             const s = supOf(r.supplierId), wait = g.filter(x => x.stage === 'WAIT_RECEIVE').length;

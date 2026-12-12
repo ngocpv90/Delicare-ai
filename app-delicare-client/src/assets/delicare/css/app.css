@@ -166,7 +166,13 @@ table.dt td.empty{height:auto}
 .dc-toast{background:#26352A;color:#fff;padding:11px 15px;border-radius:10px;font-size:13px;box-shadow:var(--shadow);animation:pop .2s ease;display:flex;gap:9px;align-items:flex-start}
 .dc-toast.ok{background:#3F6420}.dc-toast.err{background:#9C3A30}.dc-toast.warn{background:#A2561A}
 .dc-toast.dc-undo{align-items:center}.dc-toast.dc-undo>div{flex:1}.dc-toast.dc-undo .btn{background:#fff;color:#263238;border-color:#fff;min-height:36px;white-space:nowrap}
-.dl-grp td{background:#F6F8F4;font-size:13px;padding:8px 12px!important}.dl-grp .kt-gh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.dl-grp .kt-gh .grow{flex:1}
+.dl-grp td{background:#F6F8F4;font-size:13px;padding:8px 16px!important}
+/* Nhóm mở / gập (UI.table group.fold) – mẫu nhóm dòng ▾ của Kế hoạch sản xuất (.fw-cus / .fw-chev / .fw-sub): bấm dòng nhóm ẩn / hiện dòng con, dòng con thụt lề */
+.dl-grp.dl-fold td{cursor:pointer;font-weight:700}.dl-grp.dl-fold:hover td{background:#F0F4EA}
+.dl-gfold{display:flex;align-items:center;gap:8px}.dl-gfold>.fw-chev{flex:none;width:14px;text-align:center}.dl-gbody{flex:1;min-width:0}
+.dl-grp.dl-fold.closed .fw-chev{transform:rotate(-90deg)}
+.dl-card .dt>tbody>tr.dl-sub>td:first-child{padding-left:38px}
+@media(max-width:767.98px){.dl-gfold{align-items:flex-start}.dl-gfold>.fw-chev{margin-top:1px}}.dl-grp .kt-gh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.dl-grp .kt-gh .grow{flex:1}
 /* ---------- Gỡ xung đột với Bootstrap ---------- */
 .dc-body .toolbar{height:auto;border-top:0;padding-top:0}
 .alert-list .alert{margin:0;border:0;border-bottom:1px solid #F0F2ED;border-radius:0;background:transparent;color:inherit}
