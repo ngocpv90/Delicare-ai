@@ -83,7 +83,7 @@
     UI.table(el.querySelector('#dOrders'), {
       pageSize: 6, toolbar: false, pager: false /* FIX-E2E-1.6 #67: khối tóm tắt – không phân trang, "Xem tất cả" mở danh sách đủ */, rows: (d.orders || []).map(o => Object.assign({ Id: o.id }, o)), onRow: id => APP.go('crm-order?id=' + id),
       cols: [{ k: 'orderNumber', label: 'Mã đơn' }, { k: 'customerName', label: 'Khách hàng' }, { k: 'totalQuantity', label: 'Suất ăn', num: true, render: r => U.num(r.totalQuantity || 0) }, { k: 'status', label: 'Đơn hàng', render: r => UI.badge(r.status, 'Order', 'Status') },
-        { k: 'x', label: 'Giao hàng', nosort: true, render: r => (r.listDelivery || []).length ? r.listDelivery.map(x => UI.badge(x.status, 'DeliveryExecution', 'Status')).join(' ') : '<span class="muted small">Chưa giao</span>' }]
+        { k: 'x', label: 'Giao hàng', nosort: true, render: r => (r.listDelivery || []).length ? '<span style="display:inline-flex;flex-wrap:wrap;gap:4px;white-space:normal">' + r.listDelivery.map(x => UI.badge(x.status, 'DeliveryExecution', 'Status')).join('') + '</span>' : '<span class="muted small">Chưa giao</span>' }]
     });
     return true;
   }

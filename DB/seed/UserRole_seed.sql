@@ -3180,7 +3180,7 @@ INSERT INTO @R VALUES
     (N'FIN-ACC', N'#/wf-inbox?type=dash-waste-std', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/wf-inbox?type=ai-agent-cmd', 0, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/wf-inbox?type=kb-sop', 1, 0, 1, 0, 0, 0, 0),
-    (N'FIN-ACC', N'#/dash-exec', 1, 0, 0, 0, 1, 1, 0),
+    (N'FIN-ACC', N'#/dash-exec', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/kpi-daily', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/kpi-monthly', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/cost-meal', 1, 0, 0, 0, 1, 1, 0),

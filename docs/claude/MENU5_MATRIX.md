@@ -33,7 +33,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Phê duyệt › Chuẩn hao hụt | `wf-inbox?type=dash-waste-std` | Duyệt | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | — | — | Duyệt | Duyệt | Duyệt | Duyệt | — | Duyệt | Duyệt | Duyệt | Duyệt | — | Duyệt | Duyệt | Duyệt | Duyệt | — | Duyệt | — | Duyệt |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — | Duyệt | — | — | Duyệt | — | Duyệt | Duyệt | Duyệt | — | — | — | — | Duyệt | — | Duyệt | Duyệt | — | Duyệt |
-| Điều hành › Bảng điều hành | `dash-exec` | X (IX) | X (IX) | X (IX) | X | — | — | — | X | — | — | — | — | — | — | X | — | X (IX) | — | X | X |
+| Điều hành › Bảng điều hành | `dash-exec` | X (IX) | X (IX) | X (IX) | X | — | — | — | X | — | — | — | — | — | — | X | — | X | — | X | X |
 | Điều hành › Chỉ số kinh doanh | `kpi-daily` | X (IX) | X (IX) | X (IX) | X | — | — | — | X | — | — | — | — | — | — | X | — | X (IX) | — | X | X |
 | Điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) | X | X | X (IX) | — | — | — | — | — | — | — | — | — | — | X | — | X (IX) | — | X | — |
 | Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X (IX) | X | X | X | X + Thêm (IX) | X | X | X + Thêm (IX) | X | — | — | — | — | — | — | — | X (IX) | — | X | X |
@@ -176,7 +176,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
   SAL-CON       vào  29 mục · ô quyền   75
   SAL-HEAD      vào  45 mục · ô quyền  123
   SAL-CS        vào  23 mục · ô quyền   32
-  FIN-ACC       vào  58 mục · ô quyền  178
+  FIN-ACC       vào  58 mục · ô quyền  176
   FIN-HR        vào  24 mục · ô quyền   70
   FIN-IT        vào 138 mục · ô quyền  267
   QA            vào  52 mục · ô quyền  104

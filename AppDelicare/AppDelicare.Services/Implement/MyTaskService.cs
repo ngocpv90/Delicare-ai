@@ -22,14 +22,16 @@ namespace AppDelicare.Services.Implement
     /// <item>WAREHOUSE – có Xem "Tồn kho": cảnh báo dưới tồn tối thiểu (chỉ xem – D-164 i) + việc Kho hôm nay theo quyền từng màn (KHO-2.2 – <see cref="IWarehouseTodayService.GetTasksAsync"/>).</item>
     /// </list>
     /// </summary>
-    public class MyTaskService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissionService, IOrderService orderService,
+    public partial class MyTaskService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissionService, IOrderService orderService,
         IApprovalRequestService approvals, ICommonService common, IClock clock, IWarehouseTodayService warehouseToday, IKitchenStoreService kitchenStore,
-        Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.PurchasePlanOptions> purchasePlan, Lazy<IPurchasePlanService> purchasePlanService, Lazy<IProductionPlanService> productionPlans) : IMyTaskService
+        Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.PurchasePlanOptions> purchasePlan, Lazy<IPurchasePlanService> purchasePlanService, Lazy<IProductionPlanService> productionPlans,
+        Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.BusinessRulesOptions> prepRules, Lazy<IDeliveryRouteService> routes) : IMyTaskService
     {
         public const string SourceSales = "SALES", SourceSalesHead = "SALES_HEAD", SourcePurchase = "PURCHASE", SourceWarehouse = "WAREHOUSE", SourceRecipe = "RECIPE_REVIEW", SourceProduction = "PRODUCTION";
         private static readonly Dictionary<string, string> SourceNames = new()
         {
             [SourceSales] = "Kinh doanh", [SourceSalesHead] = "Duyệt đơn hàng", [SourcePurchase] = "Mua hàng", [SourceWarehouse] = "Kho", [SourceRecipe] = "Hậu kiểm công thức", [SourceProduction] = "Sản xuất",
+            [SourcePrep] = "Sơ chế", [SourceApproval] = "Chờ tôi duyệt", [SourceComplaint] = "Phản ánh", [SourceContract] = "Hợp đồng", [SourceDispatch] = "Điều phối giao hàng",
         };
         private static readonly string[] ConfirmedStatuses = [OrderStatus.Confirmed, OrderStatus.Locked, OrderStatus.InProduction, OrderStatus.Delivered, OrderStatus.Reconciled];
 
@@ -93,8 +95,12 @@ namespace AppDelicare.Services.Implement
                 await ProductionAsync(board, planner, chef);
                 if (board.ListTask.Count > before) board.ListSource.Add(SourceProduction);
             }
+            // VCT-1 (D-194 gói 5): bàn giao cho mọi vai + Chờ người khác + Tin báo.
+            await HandoffAsync(board, userId, perms);
+            await WaitAsync(board);
+            await NewsAsync(board, userId);
             board.ListTask = [.. board.ListTask.OrderBy(t => MyTaskUrgency.Rank(t.Urgency)).ThenBy(t => t.DueAt ?? DateTime.MaxValue).ThenBy(t => t.CustomerName).ThenBy(t => t.Title)];
-            if (board.ListSource.Count > 0)
+            if (board.ListSource.Count > 0 || board.ListWait.Count > 0 || board.ListNews.Count > 0)
             {
                 board.ListDone = await DoneAsync(userId);
             }

@@ -460,7 +460,8 @@ public static partial class Seeds
         G("SAL-CS", EditR, L("log-complaint menu-change-request"));
         G("SAL-CS", ViewR, L("crm-customer crm-location crm-order menu-menu menu-dish log-execution log-pod crm-reconciliation"));
 
-        G("FIN-ACC", ix, [.. L("crm-customer crm-contract crm-price-policy crm-order crm-reconciliation crm-billing scm-po scm-gr scm-issue scm-transfer scm-inv-balance scm-inv-txn scm-lot scm-stockcount scm-consumption-var cost-standard cost-actual cost-meal prod-waste log-packaging-ledger log-pod hr-attendance scm-supplier-return log-packaging-norm"), .. Kpi]);
+        G("FIN-ACC", ix, [.. L("crm-customer crm-contract crm-price-policy crm-order crm-reconciliation crm-billing scm-po scm-gr scm-issue scm-transfer scm-inv-balance scm-inv-txn scm-lot scm-stockcount scm-consumption-var cost-standard cost-actual cost-meal prod-waste log-packaging-ledger log-pod hr-attendance scm-supplier-return log-packaging-norm"), "kpi-daily", "kpi-monthly"]);
+        G("FIN-ACC", ViewR, ["dash-exec"]); // VCT-1 (D-194 gói 5): Kế toán xem Bảng điều hành, không Xuất – trang đầu = Việc của tôi (Xuất Bảng điều hành = Ban điều hành)
         G("FIN-ACC", new Right(true, false, true, false, false, true, false), ["log-packaging-type"]); // PKG-FEE: Kế toán sửa phí thất thoát / cái (không thêm / xóa loại)
         G("FIN-ACC", ViewR, L("scm-supplier scm-supplier-material"));
         // UI-6.8 (D-86, anh duyệt 2026-11-24): Kế toán chốt đối soát còn lại (dòng khớp tự chốt 24 giờ) → Thêm + Sửa màn Đối soát.

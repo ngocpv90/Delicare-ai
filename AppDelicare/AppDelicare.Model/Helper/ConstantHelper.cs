@@ -922,6 +922,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string AlertStockBelowMinDetail = "{0} nguyên liệu có tồn khả dụng dưới mức tối thiểu";
             public static readonly string AlertApprovalTitle = "Yêu cầu chờ bạn duyệt";
             public static readonly string AlertApprovalDetail = "{0} yêu cầu đang chờ bạn duyệt, {1} đã quá hạn";
+            public static readonly string AlertMyNewsTitle = "Kết quả yêu cầu của bạn";
+            public static readonly string AlertMyNewsDetail = "{0} yêu cầu bạn gửi đã được duyệt / từ chối trong 24 giờ";
             public static readonly string AlertQcPendingTitle = "Phiếu nhập chờ kết luận QC";
             public static readonly string AlertQcPendingDetail = "{0} phiếu nhập ({1} dòng) chưa kết luận QC đầu vào";
             public static readonly string AlertLotOnHoldTitle = "Lô nguyên liệu đang tạm giữ";

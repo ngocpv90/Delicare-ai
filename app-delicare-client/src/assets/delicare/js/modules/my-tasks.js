@@ -74,7 +74,7 @@
       const late = win === 'AFTER_CUTOFF', off = win === 'CLOSED';
       const rows = ds.flatMap(d => (d.listLine || []).map(l => ({ d, l })));
       const old = rows.reduce((a, { l }) => a + (Number(l.quantity) || 0), 0);
-      const lineHtml = ({ d, l }) => `<div class="mt-sub"><div class="nm">${esc(l.mealName || l.mealType || '')}${l.menuOptionNo ? ' · Lựa chọn ' + esc(l.menuOptionNo) : ''}<small>${esc(d.locationName || '')}${l.shiftName ? ' · ' + esc(l.shiftName) : ''}${ds.length > 1 && d.order.orderNumber ? ' · đơn ' + esc(d.order.orderNumber) : ''} · hiện ${U.num(Number(l.quantity) || 0)}</small></div>${ocStep(`data-o="${esc(d.order.id)}" data-l="${esc(l.id)}" data-q="${Number(l.quantity) || 0}"`, Number(l.quantity) || 0, off)}</div>`;
+      const lineHtml = ({ d, l }) => `<div class="mt-sub"><div class="nm">${esc(l.mealName || l.mealType || '')}${l.menuOptionNo ? ' · Lựa chọn ' + esc(l.menuOptionNo) : ''}<small>${esc(d.locationName || '')}${l.shiftName ? ' · ' + esc(l.shiftName) : ''}${ds.length > 1 && d.order.orderNumber ? ' · đơn ' + esc(d.order.orderNumber) : ''} · hiện ${U.num(Number(l.quantity) || 0)}</small></div>${ocStep(`data-o="${esc(d.order.id)}" data-lb="${esc(l.id)}" data-q="${Number(l.quantity) || 0}"`, Number(l.quantity) || 0, off)}</div>`;
       ocOpen({ title, sub, okText: off ? 'Không thể lưu' : late ? 'Gửi duyệt' : 'Lưu', okOff: off,
         body: ocBanner(win) + rows.map(lineHtml).join('') + `<div class="spread mt"><span class="muted">Tổng</span><span><b id="ocTot">${U.num(old)} → ${U.num(old)}</b> <span class="tag" id="ocPct">0%</span></span></div>` + (late ? ocReason() : ''),
         onMount: (m, close) => {
@@ -115,7 +115,9 @@
 .mt-res{position:absolute;left:0;right:0;top:52px;background:#fff;border:1px solid #E8ECE5;border-radius:12px;box-shadow:0 12px 30px rgba(30,50,20,.12);z-index:5;overflow:hidden}
 .mt-res button{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;border:0;background:#fff;padding:12px 16px;min-height:44px;cursor:pointer;text-align:left;border-bottom:1px solid #F1F3EE;font-size:14px}
 .oc-drw .drawer-body>.tabs{display:none}.oc-drw .mt-step button{min-width:44px;min-height:44px}
-.mt-h{font-size:13px;font-weight:700;color:#6b7a70;margin:18px 0 8px;text-transform:none}
+.mt-frame{padding:0;margin-top:12px}.mt-frame .tabs{padding:0 12px}.mt-frame .tab .badge{margin-left:4px}.mt-tool{display:flex;gap:10px;align-items:center;padding:10px 12px;flex-wrap:wrap}.mt-tool .select{max-width:280px}.mt-tb{width:100%;margin:0;color:#4C584F}.mt-tb thead th{font-size:12px;font-weight:700;color:#7E887F;background:#FBFCFA;border-bottom:1px solid #EDF0EA;padding:10px 12px;white-space:nowrap}.mt-tb tbody td{font-size:13px;padding:10px 12px;border-top:1px solid #F0F2ED;vertical-align:middle}.mt-tb td:nth-child(n+2){white-space:nowrap}.mt-tb td .sub{display:block;font-size:12px;color:var(--muted,#6b7a72);margin-top:2px;white-space:normal}
+    @media (max-width:767px){.mt-tb,.mt-tb tbody{display:block;width:100%}.mt-tb thead{display:none}.mt-tb tr{display:block;border-top:1px solid #F0F2ED;padding:8px 0}.mt-tb tbody td{display:block;border:0;padding:2px 12px;white-space:normal;overflow-wrap:anywhere;height:auto !important;min-height:0;max-width:none;width:auto}.mt-tb tbody td *{white-space:normal}.mt-tb tbody tr{height:auto !important}.mt-tb td[data-lb="Từ"]:empty{display:none}.mt-tb td[data-lb="Từ"]::before,.mt-tb td[data-lb="Hạn"]::before,.mt-tb td[data-lb="Lúc"]::before,.mt-tb td[data-lb="Gửi lúc"]::before,.mt-tb td[data-lb="Đang chờ"]::before{content:attr(data-lb) ": ";color:#7E887F}.mt-tb td.mt-act{text-align:left !important;padding-top:6px}.mt-tb tr.mt-hot td:first-child{box-shadow:none}.mt-tb tr.mt-hot{box-shadow:inset 3px 0 0 #E5484D}.mt-frame .tabs{overflow-x:auto;white-space:nowrap}}.mt-tb .mt-src{display:inline-block;font-size:11px;background:#EFF5E5;color:#6F9131;border-radius:10px;padding:1px 8px;margin-top:4px}.mt-tb tr.mt-hot td:first-child{box-shadow:inset 3px 0 0 #E5484D}.mt-tb .mt-late{color:#C62828;font-weight:600}.mt-tb td.mt-act{white-space:nowrap;text-align:right}.mt-ok{color:#6F9131;font-weight:700}.mt-frame .mt-empty{margin:12px}
+    .mt-h{font-size:13px;font-weight:700;color:#6b7a70;margin:18px 0 8px;text-transform:none}
 .mt-hs{font-size:13px;font-weight:600;color:#6F9131;margin:12px 0 6px;padding-left:8px;border-left:3px solid #91AF42}
 .mt-dn{display:flex;align-items:center;gap:10px;padding:8px 4px;color:#6b7a70;font-size:14px;border-bottom:1px solid #E8ECE5}.mt-dn b{color:#263238;font-weight:600}
 .mt-dn .ok{width:22px;height:22px;border-radius:50%;background:#EFF5E5;color:#6F9131;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
@@ -141,8 +143,8 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
   const userName = () => { const u = (window.DC_HOST && window.DC_HOST.user) || {}; return u.fullName || u.displayName || u.userName || Store.user.label || ''; };
 
   /** host = khung đầu trang hr-my; me = <details> phần cá nhân (mở sẵn khi tài khoản không có nguồn việc). */
-  APP.myTasks = (host, me) => {
-    const st = { board: null, notice: [], team: null, openNotice: false };
+  APP.myTasks = (host, me, opt) => {
+    const st = { board: null, notice: [], team: null, openNotice: false, tab: ['todo', 'wait', 'news', 'done'].includes((opt || {}).tab) ? opt.tab : 'todo', src: '', more: false };
     const reload = () => load();
     function load() {
       return Store.query('MyTask/GetMine').then(x => {
@@ -193,35 +195,58 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
     }
 
     // Thẻ việc → nút: APPROVE (Từ chối / Duyệt) · CONFIRM · NOTICE (sao chép cả loạt + từng khách) · INPUT / OPEN / SEND (mở màn) · BOT_REFUSED (gửi duyệt sửa sau chốt).
-    function card(t, i, multi) {
+    // VCT-1: nút của một việc (dùng cho dòng bảng). TAKE = nhận xử lý phản ánh tại chỗ.
+    function actsOf(t, i) {
       const acts = [];
+      if (t.actionCode === 'TAKE' && t.canAct) { acts.push({ label: 'Xem', key: 'go:' + i }, { label: t.actionLabel || 'Nhận xử lý', key: 'take:' + i, primary: true }); return acts; }
       if (t.actionCode === 'APPROVE' && t.canAct) acts.push({ label: 'Từ chối', key: 'no:' + i }, { label: 'Duyệt', key: 'yes:' + i, primary: true });
       else if (t.actionCode === 'SEND' && t.canAct && t.objectType === 'PURCHASE_ORDER' && APP.poCopySend) acts.push({ label: 'Mở khối NCC', key: 'go:' + i }, { label: t.actionLabel || 'Sao chép & gửi', key: 'posend:' + i, primary: true });
       else if (t.actionCode === 'DECREASE' && t.canAct) acts.push({ label: 'Xem đơn', key: 'go:' + i }, { label: t.actionLabel || 'Giảm & báo NCC', key: 'decrease:' + i, primary: true });
       else if (t.actionCode === 'CONFIRM' && t.canAct) acts.push({ label: t.actionLabel || 'Khách xác nhận', key: 'confirm:' + i, primary: true });
       else if (t.actionCode === 'NOTICE' && t.canAct) acts.push({ label: st.openNotice ? 'Thu gọn' : 'Từng khách', key: 'each:' + i }, { label: t.actionLabel || 'Sao chép', key: 'copyall:' + i, primary: true });
       else if (t.kind === 'BOT_REFUSED' && t.customerId) acts.push({ label: 'Gửi duyệt', key: 'change:' + i, primary: true });
-      else if (t.link && t.canAct) acts.push({ label: t.actionLabel || 'Mở', key: 'go:' + i, primary: t.urgency === 'HIGH' });
-      const tag = t.urgency === 'HIGH' && t.dueAt ? 'Hạn ' + hm(t.dueAt) : '';
-      let html = APP.taskCard({ time: t.dueAt ? hm(t.dueAt) : '', title: t.title, detail: t.description || (t.customerName && !String(t.title).includes(t.customerName) ? t.customerName : ''), tag, tagTone: t.urgency === 'HIGH' ? 'warn' : 'muted', hot: t.urgency === 'HIGH', acts });
+      else if (t.link && t.canAct) acts.push({ label: t.actionLabel || 'Mở', key: 'go:' + i, primary: true });
+      return acts;
+    }
+
+    // VCT-1 (D-194 gói 5 – mockup viec-cua-toi-ban-giao): khung 4 tab (Cần làm / Chờ người khác / Tin báo / Đã xong), bảng dòng sắp theo hạn,
+    // lọc nhóm việc; dòng NOTICE của Kinh doanh giữ phần mở từng khách (KD-1.5).
+    function row(t, i) {
+      const acts = actsOf(t, i).map(a => `<button class="btn sm ${a.primary ? 'primary' : ''}" data-kt="${a.key}">${esc(a.label)}</button>`).join(' ');
+      const late = t.dueAt && d0(t.dueAt) < d0(st.board.now);
+      const due = t.dueAt ? (U.day(t.dueAt) === U.day(st.board.now) ? hm(t.dueAt) : dm(t.dueAt) + (hm(t.dueAt) !== '00:00' ? ' ' + hm(t.dueAt) : '')) : '–';
+      let html = `<tr class="${t.urgency === 'HIGH' ? 'mt-hot' : ''}"><td data-lb="Việc"><b>${esc(t.title)}</b>${t.description ? `<span class="sub">${esc(t.description)}</span>` : ''}<span class="mt-src">${esc(t.sourceName || '')}</span></td>`
+        + `<td data-lb="Từ">${esc(t.from || t.customerName || '')}</td><td data-lb="Hạn" class="${late || t.urgency === 'HIGH' ? 'mt-late' : ''}">${esc(due)}</td><td class="mt-act">${acts}</td></tr>`;
       if (t.actionCode === 'NOTICE' && st.openNotice) {
         const ids = String((t.actionParams || {}).ListCustomerId || '').split(',').filter(Boolean);
         const list = st.notice.filter(c => ids.includes(c.customerId));
-        html += `<div class="mt-more">${list.map(c => `<div class="mt-sub"><div class="nm">${esc(c.customerName)}<small>${U.num(c.total)} suất</small></div><button class="btn sm" data-mt="view:${esc(c.customerId)}">Xem tin</button><button class="btn sm primary" data-mt="copy1:${esc(c.customerId)}">Sao chép</button></div>`).join('')}</div>`;
+        html += `<tr><td colspan="4"><div class="mt-more">${list.map(c => `<div class="mt-sub"><div class="nm">${esc(c.customerName)}<small>${U.num(c.total)} suất</small></div><button class="btn sm" data-mt="view:${esc(c.customerId)}">Xem tin</button><button class="btn sm primary" data-mt="copy1:${esc(c.customerId)}">Sao chép</button></div>`).join('')}</div></td></tr>`;
       }
       return html;
     }
+    const MAX_ROWS = 20;
+    const simple = (rows, heads, empty) => rows.length ? `<div class="table-wrap"><table class="table mt-tb"><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>` : `<div class="mt-empty">${empty}</div>`;
 
     function render() {
-      const b = st.board, tasks = b.listTask || [], multi = new Set(tasks.map(t => t.source)).size > 1;
+      const b = st.board, tasks = b.listTask || [], wait = b.listWait || [], news = b.listNews || [], done = b.listDone || [];
       let html = hero(b, tasks) + meter(b);
-      // ROLE-MULTI-1.4 (D-163 l): kiêm nhiệm (≥ 2 nguồn việc) → chia nhóm theo vai trò, mỗi nhóm có tiêu đề + số việc (thứ tự nguồn theo máy chủ).
-      const order = [...new Set([...(b.listSource || []), ...tasks.map(t => t.source)])].filter(x => tasks.some(t => t.source === x));
-      const byRole = () => order.map(sv => { const its = tasks.map((t, i) => [t, i]).filter(([t]) => t.source === sv); return `<div class="mt-hs">${esc(its[0][0].sourceName || sv)} · ${its.length}</div>` + its.map(([t, i]) => card(t, i, multi)).join(''); }).join('');
-      html += tasks.length ? `<div class="mt-h">CẦN LÀM · ${tasks.length}</div>` + (multi ? byRole() : tasks.map((t, i) => card(t, i, multi)).join(''))
-        : `<div class="mt-empty"><b>Không còn việc cần làm</b>${isSales(b) ? 'Khách gọi điều chỉnh? Gõ tên khách ở ô trên.' : ''}</div>`;
-      const done = b.listDone || [];
-      if (done.length) html += `<div class="mt-h">ĐÃ XONG · ${done.length}</div>` + done.slice(0, 8).map(d => `<div class="mt-dn"><span class="ok">✓</span><span><b>${esc(d.title)}</b> · ${esc(hm(d.at))}</span></div>`).join('');
+      const srcs = [...new Set(tasks.map(t => t.source))].map(k => [k, (tasks.find(t => t.source === k) || {}).sourceName || k]);
+      if (st.src && !srcs.some(x => x[0] === st.src)) st.src = '';
+      const list = tasks.map((t, i) => [t, i]).filter(([t]) => !st.src || t.source === st.src);
+      const tabs = [['todo', 'Cần làm', tasks.length], ['wait', 'Chờ người khác', wait.length], ['news', 'Tin báo', news.length], ['done', 'Đã xong hôm nay', done.length]];
+      let body;
+      if (st.tab === 'todo') {
+        body = (srcs.length > 1 ? `<div class="mt-tool"><select class="select" id="mtSrc" aria-label="Nhóm việc"><option value="">Mọi nhóm việc (${tasks.length})</option>${srcs.map(([k, n]) => `<option value="${esc(k)}" ${st.src === k ? 'selected' : ''}>${esc(n)} (${tasks.filter(t => t.source === k).length})</option>`).join('')}</select><span class="small muted">Sắp theo hạn – gấp lên đầu</span></div>` : '')
+          + (list.length ? `<div class="table-wrap"><table class="table mt-tb"><thead><tr><th>Việc</th><th>Từ</th><th>Hạn</th><th></th></tr></thead><tbody>${list.slice(0, st.more ? list.length : MAX_ROWS).map(([t, i]) => row(t, i)).join('')}</tbody></table></div>${!st.more && list.length > MAX_ROWS ? `<div class="mt-tool"><button type="button" class="btn sm" data-mtmore>Hiện thêm ${U.num(list.length - MAX_ROWS)} việc</button></div>` : ''}`
+            : `<div class="mt-empty"><b>Không còn việc cần làm${st.src ? ' trong nhóm này' : ''}</b>${isSales(b) ? 'Khách gọi điều chỉnh? Gõ tên khách ở ô trên.' : ''}</div>`);
+      } else if (st.tab === 'wait') {
+        body = simple(wait.map(w => `<tr><td data-lb="Việc bạn đã gửi"><b>${esc(w.title)}</b></td><td data-lb="Đang chờ">${esc(w.holder || '–')}${w.isOverdue ? ' ' + UI.tag('Quá hạn', 'red') : ''}</td><td data-lb="Gửi lúc">${esc(dm(w.at) + ' ' + hm(w.at))}</td></tr>`), ['Việc bạn đã gửi', 'Đang chờ', 'Gửi lúc'], 'Không có việc nào đang chờ người khác.');
+      } else if (st.tab === 'news') {
+        body = simple(news.map(n => `<tr><td data-lb="Tin">${UI.tag(n.tone === 'ok' ? 'Đã duyệt' : n.tone === 'bad' ? 'Từ chối' : 'Tin', n.tone === 'ok' ? 'green' : n.tone === 'bad' ? 'red' : 'gray')} <b>${esc(n.title)}</b>${n.detail ? `<span class="sub">${esc(n.detail)}</span>` : ''}</td><td data-lb="Lúc">${esc(dm(n.at) + ' ' + hm(n.at))}</td></tr>`), ['Tin', 'Lúc'], 'Không có tin mới trong 24 giờ.');
+      } else {
+        body = simple(done.map(d => `<tr><td data-lb="Đã làm"><span class="mt-ok">✓</span> ${esc(d.title)}</td><td data-lb="Lúc">${esc(hm(d.at))}</td></tr>`), ['Đã làm', 'Lúc'], 'Chưa có việc xong hôm nay.');
+      }
+      html += `<div class="card panel mt-frame"><div class="tabs" role="tablist">${tabs.map(([k, l, n]) => `<button type="button" class="tab ${st.tab === k ? 'active' : ''}" data-mtab="${k}">${l} <span class="badge">${U.num(n)}</span></button>`).join('')}</div>${body}</div>`;
       if (st.team && (st.team.listMember || []).length) {
         html += `<div class="mt-h">TIẾN ĐỘ ĐỘI · SUẤT NGÀY ${esc(dm(st.team.mealDate))}</div><div class="table-wrap"><table class="table dc-table dt"><thead><tr><th>Nhân viên</th><th class="num">Khách</th><th class="num">Điểm có số</th><th class="num">Đã báo khách</th><th class="num">Đơn đã xác nhận</th></tr></thead><tbody>`
           + st.team.listMember.map(m => `<tr><td><b>${esc(m.fullName || m.userName || 'Chưa phân công')}</b></td><td class="num">${U.num(m.customerCount)}</td><td class="num">${U.num(m.pointsWithOrder)}/${U.num(m.pointCount)}</td><td class="num">${U.num(m.noticedCount)}/${U.num(m.customerCount)}</td><td class="num">${U.num(m.confirmedCount)}/${U.num(m.orderCount)}</td></tr>`).join('') + '</tbody></table></div>';
@@ -232,6 +257,9 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
 
     function bind() {
       const tasks = st.board.listTask || [];
+      host.querySelectorAll('[data-mtab]').forEach(b => b.onclick = () => { st.tab = b.dataset.mtab; render(); });
+      const more = host.querySelector('[data-mtmore]'); if (more) more.onclick = () => { st.more = true; render(); };
+      const sel = host.querySelector('#mtSrc'); if (sel) sel.onchange = () => { st.src = sel.value; st.more = false; render(); };
       host.querySelectorAll('[data-kt]').forEach(btn => btn.onclick = () => { const [a, i] = btn.dataset.kt.split(':'); act(a, tasks[+i]); });
       host.querySelectorAll('[data-mt]').forEach(btn => btn.onclick = () => { const [a, id] = btn.dataset.mt.split(':'); const c = st.notice.find(x => x.customerId === id); if (a === 'view') return preview(c); if (a === 'copy1') return sendNotice([c]); });
       const q = host.querySelector('#mtQ'), res = host.querySelector('#mtRes');
@@ -251,6 +279,7 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
       if (!t) return;
       const p = t.actionParams || {};
       if (a === 'go') return APP.go(String(t.link).replace(/^#\//, ''));
+      if (a === 'take') return Store.act(t.actionApi || 'CustomerComplaint/Assign', { form: { Id: p.Id || t.objectId }, tables: ['CustomerComplaint'] }).then(r => { if (r.ok) { UI.toast('Đã nhận xử lý ' + esc(t.objectNo || '') + ' – mở Phản ánh để xử lý', 'ok'); reload(); } });
       if (a === 'yes' || a === 'no') return UI.confirm(`${a === 'yes' ? 'Duyệt' : 'Từ chối'} <b>${esc(t.title)}</b>?`, note => Store.act('ApprovalRequest/Decide', { form: { Id: p.Id || t.objectId, Approve: a === 'yes', Note: note || '' }, tables: ['ApprovalRequest', 'ApprovalDecision', 'Order', 'OrderLine'] })
         .then(r => { if (r.ok) { UI.toast(a === 'yes' ? 'Đã duyệt' : 'Đã từ chối', 'ok'); reload(); } }), a === 'yes' ? { input: 'Ghi chú', ok: 'Duyệt' } : { input: 'Lý do', required: true, danger: true, ok: 'Từ chối' });
       if (a === 'posend') return APP.poCopySend(t.objectId, reload); // KD-1.6

@@ -37,7 +37,7 @@ updated: 2026-12-04
 
 | Vùng | Nội dung |
 |---|---|
-| Thanh menu trái | 14 nhóm theo vai trò (MENU-5, D-79): **Việc của tôi** (luôn đầu – thẻ việc theo vai trò: Kinh doanh, Trưởng KD, Mua hàng, Kho – làm xong ngay trên thẻ, mục Đã xong; phần cá nhân chấm công, đơn nghỉ / đổi ca thu gọn dưới "Của riêng tôi") · Điều hành (Bảng điều hành · **Phê duyệt** · chỉ số ngày / tháng – D-93; người chỉ có quyền duyệt vẫn thấy nhóm Điều hành với mục Phê duyệt) · Kinh doanh · Thực đơn & Món ăn · **Mua hàng** · **Kho** · Sản xuất · **Giá thành** · Chất lượng & ATTP · Đóng gói & Giao hàng · Nhân sự · Quản trị hệ thống · **Nhật ký & Tích hợp** (chỉ quản trị). Trong nhóm: việc hằng ngày trước, danh mục sau. **Chỉ hiện mục bạn có quyền Truy cập** – quyền theo từng màn (`docs/claude/MENU5_MATRIX.md`). Nút thu gọn menu ở đầu thanh; trên điện thoại bấm ☰. Mở web: vào **Bảng điều hành** nếu bạn có quyền xem, không thì vào **Việc của tôi**. |
+| Thanh menu trái | 14 nhóm theo vai trò (MENU-5, D-79): **Việc của tôi** (luôn đầu – thẻ việc theo vai trò: Kinh doanh, Trưởng KD, Mua hàng, Kho – làm xong ngay trên thẻ, mục Đã xong; phần cá nhân chấm công, đơn nghỉ / đổi ca thu gọn dưới "Của riêng tôi") · Điều hành (Bảng điều hành · **Phê duyệt** · chỉ số ngày / tháng – D-93; người chỉ có quyền duyệt vẫn thấy nhóm Điều hành với mục Phê duyệt) · Kinh doanh · Thực đơn & Món ăn · **Mua hàng** · **Kho** · Sản xuất · **Giá thành** · Chất lượng & ATTP · Đóng gói & Giao hàng · Nhân sự · Quản trị hệ thống · **Nhật ký & Tích hợp** (chỉ quản trị). Trong nhóm: việc hằng ngày trước, danh mục sau. **Chỉ hiện mục bạn có quyền Truy cập** – quyền theo từng màn (`docs/claude/MENU5_MATRIX.md`). Nút thu gọn menu ở đầu thanh; trên điện thoại bấm ☰. Mở web: **Việc của tôi** cho mọi vai nghiệp vụ; **Bảng điều hành** chỉ là trang đầu của vai điều hành (được Xem + Xuất Bảng điều hành trên ma trận quyền – CEO / COO / CEO-PMO), có nút **Việc của tôi: n (n gấp)** ở đầu trang (VCT-1). Người kiêm nhiệm: theo vai trò chính. |
 | Ô tìm kiếm trên cùng | Tìm chức năng + chứng từ (xem mục 4) |
 | **Đơn vị làm việc** (góc trên) | Chọn chi nhánh / đơn vị → các màn lọc số liệu theo đơn vị đó. "Tất cả đơn vị" = không lọc |
 | Chuông 🔔 | Cảnh báo & công việc (mục 5) |
@@ -69,6 +69,29 @@ updated: 2026-12-04
 - Mỗi đợt sửa giao diện được kiểm bằng công cụ quét tự động ở 4 cỡ màn (điện thoại 390, iPad dọc 820, iPad ngang 1180, máy tính 1440) cho từng vai trò – kết quả mới nhất ở `docs/claude/RESP_AUDIT.md`.
 
 Mỗi màn có địa chỉ riêng `…/#/quan-tri/<screen-id>` (vd. `#/quan-tri/crm-order`). Có thể đánh dấu trang để mở nhanh. Màn bạn không có quyền sẽ báo *"Vai trò … không có quyền truy cập màn hình này"*.
+
+## 2b. Việc của tôi – nơi bàn giao việc (VCT-1, D-194 gói 5)
+
+Việc chuyển từ người này sang người kia hiện thành **một dòng "Cần làm"** cho người **có quyền làm bước tiếp theo** (theo ma trận quyền, không theo tên nhóm). Làm xong thì dòng tự mất.
+
+| Tab | Nội dung |
+|---|---|
+| **Cần làm** | Bảng dòng: Việc (tiêu đề, mô tả, nhãn nhóm việc) · Từ · Hạn · nút. Gấp (viền đỏ) lên đầu, sau đó theo hạn. Ô **Nhóm việc** lọc khi bạn có ≥ 2 nhóm. Danh sách dài hiện 20 dòng đầu + **Hiện thêm n việc**. |
+| **Chờ người khác** | Yêu cầu bạn đã gửi đang chờ duyệt: đang ở bước nào, ai giữ, quá hạn. |
+| **Tin báo** | Yêu cầu của bạn đã được **duyệt / từ chối** trong 24 giờ (kèm người duyệt, lý do từ chối). Chuông có mục **Kết quả yêu cầu của bạn** mở thẳng tab này. |
+| **Đã xong hôm nay** | Việc bạn đã làm hôm nay (báo suất, duyệt, xác nhận đơn…). |
+
+Nhóm việc mới (ngoài Kinh doanh, Duyệt đơn hàng, Mua hàng, Kho, Kho bảo quản, Sản xuất, Hậu kiểm công thức đã có):
+
+| Nhóm | Ai thấy (quyền) | Dòng | Nút |
+|---|---|---|---|
+| Sơ chế | Sửa **Sơ chế** (chế độ sơ chế Đầy đủ) | Cân sau sơ chế – n phiếu | **Cân ngay** → Việc kho hôm nay › Sơ chế |
+| Chờ tôi duyệt | Người được duyệt bước đó | Duyệt … (gộp theo loại) | Việc nhỏ: **Duyệt / Từ chối** tại chỗ; phiếu lớn: **Xem & duyệt** / **Mở Phê duyệt** |
+| Phản ánh | Sửa **Phản ánh khách hàng** | Phản ánh mới chưa ai nhận (5 dòng gần hạn nhất + 1 dòng gộp phần còn lại); phản ánh của bạn còn ≤ 4 giờ / quá hạn | **Nhận xử lý** tại chỗ (giao cho chính bạn) · **Xử lý** |
+| Hợp đồng | Sửa **Hợp đồng** | Hợp đồng đang hiệu lực hết hạn trong 30 ngày | **Gia hạn** |
+| Điều phối giao hàng | Sửa **Điều phối giao hàng** | Hôm nay: đơn giao chưa xếp chuyến · chuyến chưa có tài xế · chuyến đủ hàng – xếp lên xe · điểm giao thất bại cần giao lại | **Mở Giao hàng hôm nay** |
+
+Chuông **Phản ánh** chỉ báo người được **Sửa** Phản ánh khách hàng (người xử lý), không báo người chỉ xem (vd. Hợp đồng).
 
 ## 3. Màn danh sách chung (dùng cho mọi danh mục và nhiều chứng từ)
 
@@ -129,8 +152,9 @@ Bấm 🔔 → ngăn **Cảnh báo & công việc**, cập nhật mỗi 60 giây
 | Phiếu nhập chờ kết luận QC | Phiếu kiểm tra QC `qc-inspection` |
 | Lô nguyên liệu đang tạm giữ | Lô nguyên liệu `scm-lot` |
 | Nhiệt độ ngoài ngưỡng (kể cả cảm biến IoT) | Nhật ký nhiệt độ `qc-temperature` |
-| Phản ánh quá hạn xử lý / Phản ánh đang mở | Phản ánh khách hàng `log-complaint` |
+| Phản ánh quá hạn xử lý / Phản ánh đang mở (người được Sửa Phản ánh) | Phản ánh khách hàng `log-complaint` |
 | Lô sắp hết hạn | Lô nguyên liệu `scm-lot` |
+| Kết quả yêu cầu của bạn (đã duyệt / từ chối trong 24 giờ) | Việc của tôi › Tin báo `hr-my` |
 | Tin nhắn gửi lỗi | (màn tin nhắn ra đang ẩn – báo IT) |
 
 ## 6. Duyệt và hủy yêu cầu duyệt (dùng chung)
