@@ -118,11 +118,14 @@ namespace AppDelicare.Services.Implement
             {
                 if (x.LockedOrderCount > 0)
                 {
+                    // PLAN-E07-4: nêu đúng lý do – thực đơn chưa có / còn Nháp / chưa công bố (kế hoạch chỉ dùng thực đơn Đã công bố).
+                    var gap = await ProductionRules.MenuGapAsync(db, x.Date);
                     model.ListTodo.Add(new ProductionPlanTodoModel
                     {
                         Date = x.Date, Kind = "NO_PLAN", KindName = "Chưa có kế hoạch", Urgent = true, Owner = "Kế hoạch", Action = "recalc", PlanId = plan?.Id, PlanNumber = x.PlanNumber,
-                        Text = $"Đơn đã chốt {ProductionRules.NumVi(x.LockedMeals)} suất ({x.LockedOrderCount} đơn) nhưng chưa có kế hoạch sản xuất – thường do ngày chưa có thực đơn",
-                        SystemNote = "Kiểm thực đơn ngày này rồi bấm Lập lại – hệ thống tự duyệt và ra lệnh",
+                        Text = $"Đơn đã chốt {ProductionRules.NumVi(x.LockedMeals)} suất ({x.LockedOrderCount} đơn) nhưng chưa có kế hoạch sản xuất – "
+                            + (gap?.Reason ?? "bấm Lập lại để lập kế hoạch"),
+                        SystemNote = gap?.Action ?? "Kiểm thực đơn ngày này rồi bấm Lập lại – hệ thống tự duyệt và ra lệnh",
                     });
                 }
                 return;

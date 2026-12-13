@@ -1,5 +1,7 @@
 using AppDelicare.Data.Interface;
+using AppDelicare.Model.Model;
 using AppDelicare.Model.Request.Custom;
+using AppDelicare.Services.Implement;
 using AppDelicare.Services.Implement.Messaging;
 using AppDelicare.Services.Interface;
 
@@ -76,6 +78,26 @@ namespace AppDelicare.Services.Jobs
                             .Select(i => $"⚠️ {i.IngredientName}: thiếu {i.ShortageQuantity:0.##} {i.UnitName}").ToList(),
                     },
                     $"{NotificationCatalog.ShortageMrp}:{mrp.ProductionPlanId:N}:{productionDate:yyyyMMdd}", requireAdd: true);
+            }
+            if (result.ResponseCode == 200 && result.Data is { OrderCount: > 0, DishCount: 0 } empty)
+            {
+                // PLAN-E07-4 / COO-E07-1 (UAT 13/12): đơn đã chốt mà kế hoạch 0 món (thực đơn chưa có / chưa công bố) → báo người làm thực đơn, Kế hoạch, người duyệt kế hoạch (COO).
+                var db = unitOfWork.DbContext;
+                var gap = await ProductionRules.MenuGapAsync(db, productionDate);
+                var users = new HashSet<Guid>(await RecipientResolver.UsersWithMenuOnlyAsync(db, "#/menu-menu", true, cancellationToken));
+                users.UnionWith(await RecipientResolver.UsersWithMenuOnlyAsync(db, "#/prod-plan", true, cancellationToken));
+                users.UnionWith(await RecipientResolver.UsersWithApproveAsync(db, "prod-plan", cancellationToken));
+                await BusinessNotifier.SafeEnqueueAsync(notifications, new NotificationRequest
+                {
+                    Template = NotificationCatalog.MenuMissing, UserIds = [.. users],
+                    Data = new
+                    {
+                        title = $"⛔ Ngày {productionDate:dd/MM}: {ProductionRules.NumVi(empty.TotalMeals)} suất đã chốt nhưng kế hoạch sản xuất không có món",
+                        detail = (gap?.Reason ?? "Kế hoạch không có món") + " – " + (gap?.Action ?? "mở Kế hoạch sản xuất › Cần xử lý"),
+                        lines = new List<string> { $"📋 {empty.PlanNumber}: {empty.OrderCount} đơn" },
+                    },
+                    IdempotencyKey = $"MRP_NO_DISH:{productionDate:yyyyMMdd}",
+                });
             }
             return JobOutcome.From(result, productionDate, r => r.OrderCount,
                 r => $"Kế hoạch {r.PlanNumber}: {r.OrderCount} đơn, {r.TotalMeals:0.##} suất, {r.DishCount} món, thiếu {r.ShortageCount} nguyên liệu");

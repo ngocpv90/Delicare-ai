@@ -90,10 +90,12 @@ namespace AppDelicare.Services.Implement
             // SX-1 (D-191 e + D-194 PLAN-E07-2): Cần xử lý của Kế hoạch sản xuất – Kế hoạch (Sửa prod-plan): chưa có kế hoạch / chưa phát hành / chưa ra lệnh;
             // Bếp trưởng (Sửa công thức): món chờ công thức. Cùng hàm với tab Cần xử lý (GetDays) – không hai cách tính.
             bool planner = permissionService.IsAllowed(perms, "prod-plan", PermissionAction.Edit), chef = permissionService.IsAllowed(perms, RecipeService.ScreenId, PermissionAction.Edit);
-            if (planner || chef)
+            // COO-E07-1 (UAT 13/12): người duyệt kế hoạch sản xuất (COO) thấy "Chưa có kế hoạch" của hôm nay / ngày mai – sau giờ chốt là việc dừng sản xuất.
+            bool lead = permissionService.IsAllowed(perms, "prod-plan", PermissionAction.Approve);
+            if (planner || chef || lead)
             {
                 int before = board.ListTask.Count;
-                await ProductionAsync(board, planner, chef);
+                await ProductionAsync(board, planner, chef, lead);
                 if (board.ListTask.Count > before) board.ListSource.Add(SourceProduction);
             }
             // VCT-1 (D-194 gói 5): bàn giao cho mọi vai + Chờ người khác + Tin báo.
@@ -403,13 +405,13 @@ namespace AppDelicare.Services.Implement
         }
 
         // ------------------------------------------------------------------ Sản xuất (SX-1)
-        private async Task ProductionAsync(MyTaskBoardModel board, bool planner, bool chef)
+        private async Task ProductionAsync(MyTaskBoardModel board, bool planner, bool chef, bool lead = false)
         {
             var days = await productionPlans.Value.GetDays(new ProductionPlanDaysRequest { From = clock.Today, To = clock.Today.AddDays(6) });
             foreach (var x in days.Data?.ListTodo ?? [])
             {
                 // SX-1.1b (PLAN-E07-2): đơn đã chốt mà ngày chưa có kế hoạch (thường do chưa có thực đơn) – thẻ cho cả Kế hoạch và Bếp trưởng.
-                bool mine = x.Kind switch { "RECIPE_WAIT" => chef, "NO_PLAN" => planner || chef, "DRAFT" or "DRAFT_EDITED" or "NOT_RELEASED" => planner, _ => false };
+                bool mine = x.Kind switch { "RECIPE_WAIT" => chef, "NO_PLAN" => planner || chef || (lead && x.Date <= clock.Today.AddDays(1)), "DRAFT" or "DRAFT_EDITED" or "NOT_RELEASED" => planner, _ => false };
                 if (!mine)
                 {
                     continue;
