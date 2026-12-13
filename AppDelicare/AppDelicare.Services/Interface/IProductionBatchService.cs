@@ -14,6 +14,8 @@ namespace AppDelicare.Services.Interface
     {
         public Task<IResults<ProductionBatchViewModel>> GetAll(ProductionBatchSearchRequest request);
         public Task<IResult<bool>> Save(ProductionBatchRequest request, string typeSave);
+        /// <summary>QA-1.1 (D-190 j): mẻ Chờ QC (không giữ) → tự Đạt nếu đủ điều kiện (chạy thử / thật).</summary>
+        public Task<IResult<QcReleasePendingModel>> ReleaseQcPending(bool dryRun);
         public IResults<ProductionBatch> GetAllData();
         public Task<IResult<ProductionBatch>> GetById(Guid id);
         /// <summary>BE2.1 (spec 7.5 trace – chiều ngược từ mẻ).</summary>

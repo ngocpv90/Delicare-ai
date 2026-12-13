@@ -28,6 +28,12 @@ namespace AppDelicare.Model.Option
         public ReceivingRulesOptions Receiving { get; set; } = new();
         /// <summary>KHO-3 (D-182 e): giao diện – <c>BusinessRules:Ui</c> (thời gian Hoàn tác).</summary>
         public UiRulesOptions Ui { get; set; } = new();
+        /// <summary>QA-1 (D-190 k): <c>BusinessRules:Qc</c> – QA hậu kiểm (POST_REVIEW, mặc định) hay chặn luồng như trước (GATE).</summary>
+        public QcRulesOptions Qc { get; set; } = new();
+        /// <summary>QA-1.1 (D-190 b ⑤): tiêu chí trọng yếu Không đạt giữ mẻ / chặn đạt QC – đóng gói – xuất chuyến – chỉ ở chế độ GATE.</summary>
+        public bool CriticalFailHoldsBatchNow => FoodSafetyCriticalFailHoldsBatch && !Qc.IsPostReview;
+        /// <summary>QA-1.1 (D-190 b ④): mẻ đủ điều kiện tự Đạt – POST_REVIEW luôn bật (không chờ QA).</summary>
+        public bool BatchAutoPassNow => BatchAutoPass || Qc.IsPostReview;
         /// <summary>KHO-2 (D-164 i): cảnh báo dưới tồn tối thiểu – nhóm nhận.</summary>
         public InventoryRulesOptions Inventory { get; set; } = new();
         /// <summary>SCB-2 (D-161 d): kho bảo quản bếp – <c>BusinessRules:KitchenStore</c> (mặc định tắt).</summary>
@@ -423,6 +429,24 @@ namespace AppDelicare.Model.Option
     {
         /// <summary>Mặc định: Nhân viên kho, Mua hàng, Trưởng mua hàng & kho + các nhóm khối Kinh doanh (D-164 i).</summary>
         public string[] MinStockAlertGroups { get; set; } = ["OPS-WH", "OPS-SCM", "OPS-SCM-HEAD", "SAL-SALES", "SAL-CON", "SAL-HEAD", "SAL-CS"];
+    }
+
+    /// <summary>
+    /// QA-1 (D-190 k): QA là hậu kiểm. <c>POST_REVIEW</c> (mặc định) – vận hành tự kiểm theo ngưỡng, ngoài ngưỡng bắt buộc ghi khắc phục, việc đi tiếp; QA xem lại sau.
+    /// <c>GATE</c> – hành vi trước D-190 (hàng nhập / mẻ / trọng yếu chờ QA kết luận), để quay lại khi cần.
+    /// </summary>
+    public sealed class QcRulesOptions
+    {
+        public const string PostReview = "POST_REVIEW";
+        public const string Gate = "GATE";
+        public string Mode { get; set; } = PostReview;
+        public bool IsPostReview => !string.Equals(Mode?.Trim(), Gate, StringComparison.OrdinalIgnoreCase);
+        /// <summary>Hạn hậu kiểm = hết ca + số giờ này.</summary>
+        public int ReviewHours { get; set; } = 2;
+        /// <summary>Tạm giữ khẩn cấp: COO quyết Thả / Đề xuất hủy trong số giờ này – quá hạn nhắc COO + CEO.</summary>
+        public int HoldDecideHours { get; set; } = 2;
+        /// <summary>Nhóm nhận nhắc quá hạn hậu kiểm.</summary>
+        public string[] ReviewAlertGroups { get; set; } = ["QA", "COO"];
     }
 
     /// <summary>KHO-3 (D-182 e): thao tác ghi sổ làm ngay, thông báo có nút Hoàn tác trong số giây này (máy chủ cho thêm 20 giây trễ mạng).</summary>

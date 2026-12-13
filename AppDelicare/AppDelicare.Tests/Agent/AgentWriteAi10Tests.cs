@@ -34,7 +34,7 @@ namespace AppDelicare.Tests.Agent
 
         private static async Task<InMemoryApiFactory> NewAsync()
         {
-            var f = await AgentToolsAi3Tests.FactoryAsync();
+            var f = await AgentToolsAi3Tests.FactoryAsync(("BusinessRules:Qc:Mode", "GATE")); // QA-1.1: đề xuất kết luận QC hàng nhập = hành vi GATE
             f.Clock.FixedNow = Now;
             return f;
         }

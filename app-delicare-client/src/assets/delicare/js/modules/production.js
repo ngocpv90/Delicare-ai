@@ -123,7 +123,7 @@
     const temps = Store.by('TemperatureLog', 'ProductionBatchId', id);
     const fsr = Store.by('FoodSafetyChecklistResult', 'ProductionBatchId', id);
     // MENU-5.2 (D-79): Đạt / Tạm giữ / Loại mẻ làm tay = quyền Duyệt "Phê duyệt › Mẻ nấu" (#/wf-inbox?type=prod-batch – QA), không còn là quyền Sửa mẻ.
-    const qcOk = Store.canApprove('prod-batch');
+    const qcOk = Store.canApprove('prod-batch') || Store.perm('prod-batch').edit === true; // QA-1.1 (D-190 b ④): + Bếp trưởng (Sửa Mẻ nấu)
     UI.detail('ProductionBatche', id, { screen: 'prod-batch',
       // Chế độ API: ProductionBatch/GetDetail – điều kiện còn thiếu, công đoạn, nguyên liệu theo định lượng, phiếu xuất, nhiệt độ, lưu mẫu, sản lượng, hao hụt.
       tabs: Store.isLive ? [{ label: 'Nguyên liệu & an toàn', html: p => { Store.query('ProductionBatch/GetDetail', { id }).then(x => { if (p.isConnected) p.innerHTML = x.ok && x.data ? batchDetailHtml(x.data) : failHtml(x, 'chi tiết mẻ'); }); return LOADING; } },

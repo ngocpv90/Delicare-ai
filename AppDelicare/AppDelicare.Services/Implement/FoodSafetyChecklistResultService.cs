@@ -399,7 +399,7 @@ namespace AppDelicare.Services.Implement
                 var affectedIds = (request.ListProductionBatchId ?? []).Where(x => x != Guid.Empty && x != batchInfo?.Id).Distinct().ToList();
                 string? noBatchReason = FoodSafetyRules.Clean(request.NoBatchReason);
                 var affected = new List<ProductionBatch>();
-                if (criticalRows.Count != 0 && _rules.FoodSafetyCriticalFailHoldsBatch)
+                if (criticalRows.Count != 0 && _rules.CriticalFailHoldsBatchNow)
                 {
                     if (batchInfo == null && affectedIds.Count == 0 && noBatchReason == null)
                     {
@@ -481,11 +481,15 @@ namespace AppDelicare.Services.Implement
                 if (critical.Count != 0)
                 {
                     string names = string.Join(", ", critical.Select(r => r.Item.ItemName ?? r.Item.ItemCode));
-                    if (batchInfo != null && _rules.FoodSafetyCriticalFailHoldsBatch)
+                    if (batchInfo != null && _rules.CriticalFailHoldsBatchNow)
                     {
                         var batch = _unitOfWork.ProductionBatchRepository.GetSingle(x => x.Id == batchInfo.Id && !x.IsDeleted)!;
                         batchAction = HoldBatch(batch);
                         model.ListWarning.Add(string.Format(ConstantHelper.Message.CriticalFailHoldBatch, batchNumber, names, batchAction));
+                    }
+                    else if (_rules.Qc.IsPostReview)
+                    {
+                        model.ListWarning.Add(string.Format(ConstantHelper.Message.CriticalFailPostReview, names) + (batchNumber == null ? string.Empty : " (mẻ " + batchNumber + ")"));
                     }
                     else if (affected.Count == 0)
                     {
@@ -502,7 +506,10 @@ namespace AppDelicare.Services.Implement
                     {
                         model.ListHeldBatch.Insert(0, batchNumber + " – " + batchAction);
                     }
-                    model.ListWarning.Add(ConstantHelper.Message.CriticalFailAlertLater);
+                    if (!_rules.Qc.IsPostReview)
+                    {
+                        model.ListWarning.Add(ConstantHelper.Message.CriticalFailAlertLater);
+                    }
                 }
                 model.ListCriticalFailure = [.. critical.Select(r => new ChecklistCriticalFailureModel
                 {

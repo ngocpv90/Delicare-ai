@@ -26,6 +26,7 @@ namespace AppDelicare.Tests.Purchasing
             _factory = factory;
             _factory.Clock.FixedNow = Today.AddHours(10);
             _factory.Settings["BusinessRules:GoodsReceiptAutoPostAfterQc"] = "false";
+            _factory.Settings["BusinessRules:Qc:Mode"] = "GATE"; // QA-1.1 (D-190 k): kiểm hành vi cũ – QA chặn luồng (POST_REVIEW kiểm ở QcPostReviewQa11Tests)
         }
 
         private sealed record Item(string Key, string? StorageType, decimal Quantity, decimal UnitPrice, Guid? CategoryId = null);

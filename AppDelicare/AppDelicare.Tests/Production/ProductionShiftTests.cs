@@ -26,6 +26,7 @@ namespace AppDelicare.Tests.Production
             _factory = factory;
             _factory.Clock.FixedNow = Today.AddHours(10);
             _factory.Settings["BusinessRules:BatchAutoPass"] = "false"; // kiểm luồng QC / đóng gói tay (BIZ-2.7 / 2.8 tự Đạt + tự lệnh đóng gói: kiểm ở ProductionSqlServerTests / luồng SQL)
+            _factory.Settings["BusinessRules:Qc:Mode"] = "GATE"; // QA-1.1 (D-190 k): kiểm hành vi cũ – QA chặn luồng (POST_REVIEW kiểm ở QcPostReviewQa11Tests)
             _factory.Settings["BusinessRules:PackingAutoGenerateOnPass"] = "false";
         }
 

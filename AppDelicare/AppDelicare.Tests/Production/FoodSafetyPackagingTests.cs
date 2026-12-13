@@ -25,6 +25,7 @@ namespace AppDelicare.Tests.Production
             _factory = factory;
             _factory.Clock.FixedNow = Day.AddHours(10);
             _factory.Settings["BusinessRules:PackagingManualOutIn"] = "true"; // UI-6.35: thử ghi tay tồn đầu kỳ OUT (mặc định tắt)
+            _factory.Settings["BusinessRules:Qc:Mode"] = "GATE"; // QA-1.1 (D-190 k): kiểm hành vi cũ – QA chặn luồng (POST_REVIEW kiểm ở QcPostReviewQa11Tests)
         }
 
         private static async Task<LegacyResult> PostJson(HttpClient c, string url, object body) => await LegacyResult.ReadAsync(await c.PostAsJsonAsync(url, body));
@@ -175,7 +176,7 @@ namespace AppDelicare.Tests.Production
                 new { itemCode = "LUU_MAU_KY", resultCode = "PASS" } } })).Ok();
             packed.GetProperty("listCriticalFailure")[0].GetProperty("batchAction").GetString().Should().Be("Đã đóng gói – chặn xuất chuyến");
             (await _factory.QueryAsync(db => db.ProductionBatch.AsNoTracking().SingleAsync(b => b.Id == s.Batch))).Status.Should().Be("Packed");
-            var rules = new BusinessRulesOptions();
+            var rules = new BusinessRulesOptions { Qc = { Mode = "GATE" } };
             var blockers = await _factory.QueryAsync(async db => DeliveryRules.ProductionBlockers(await DeliveryRules.BatchesAsync(db, Day, [s.Shift]), rules));
             blockers.Should().Contain($"Mẻ có tiêu chí ATTP trọng yếu chưa đạt: {s.BatchNumber} (Trọng lượng suất)");
             (await PostJson(c, "/api/FoodSafetyChecklistResult/Record", new { checklistId = s.Checklist, productionBatchId = s.Batch,

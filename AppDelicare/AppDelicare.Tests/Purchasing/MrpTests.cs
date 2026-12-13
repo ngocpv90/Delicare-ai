@@ -36,6 +36,7 @@ namespace AppDelicare.Tests.Purchasing
         public MrpTests(InMemoryApiFactory factory)
         {
             _factory = factory;
+            _factory.Settings["BusinessRules:Qc:Mode"] = "GATE"; // QA-1.1 (D-190 k): kiểm hành vi cũ – QA chặn luồng (POST_REVIEW kiểm ở QcPostReviewQa11Tests)
             _factory.Clock.FixedNow = Today.AddHours(10);
         }
 

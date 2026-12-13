@@ -19,7 +19,11 @@ namespace AppDelicare.Tests.Production
     {
         private readonly InMemoryApiFactory _factory;
 
-        public ProductionBatchCompleteUi625Tests(InMemoryApiFactory factory) => _factory = factory;
+        public ProductionBatchCompleteUi625Tests(InMemoryApiFactory factory)
+        {
+            _factory = factory;
+            _factory.Settings["BusinessRules:Qc:Mode"] = "GATE"; // QA-1.1 (D-190 k): kiểm hành vi cũ – QA chặn luồng (POST_REVIEW kiểm ở QcPostReviewQa11Tests)
+        }
 
         private static int MenuDay(DateTime d) => d.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)d.DayOfWeek;
 

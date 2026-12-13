@@ -25,6 +25,8 @@ namespace AppDelicare.Services.Interface
         /// <summary>T15: hủy phiếu chưa ghi sổ (lý do bắt buộc).</summary>
         public Task<IResult<GoodsReceiptDetailModel>> Cancel(PurchaseCancelRequest request);
         public Task<IResult<int>> Undo(UndoRequest request);
+        /// <summary>QA-1.1 (D-190 j): phiếu "Chờ QA" → tự đánh giá + ghi sổ (chạy thử / thật).</summary>
+        public Task<IResult<QcReleasePendingModel>> ReleaseQcPending(bool dryRun);
         public Task<string> UnpostAsync(GoodsReceipt receipt);
         public Task<IResult<GoodsReceiptDetailModel>> GetDetail(Guid id);
         /// <summary>UI-6 (D-80): trang chi tiết toàn màn – chi tiết + số dòng loại / lệch nhiệt độ + số lô + giá trị.</summary>

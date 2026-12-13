@@ -28,7 +28,7 @@
   D.page({
     id: 'prod-batch-detail', screen: 'prod-batch', table: 'ProductionBatche', kind: 'doc', api: 'ProductionBatch/GetOverview', resource: 'ProductionBatch',
     head: o => {
-      const d = o.detail || {}, b = d.batch || {}, s = b.status, edit = D.can('prod-batch', 'edit'), qc = Store.canApprove('prod-batch');
+      const d = o.detail || {}, b = d.batch || {}, s = b.status, edit = D.can('prod-batch', 'edit'), qc = Store.canApprove('prod-batch') || edit; // QA-1.1 (D-190 b ④): + Bếp trưởng
       return {
         title: 'Mẻ ' + (b.batchNumber || ''), no: b.batchNumber, avatar: 'ME', avatarCls: 'biz',
         tags: [s ? UI.badge(s, 'ProductionBatche', 'Status') : '', b.qcStatus ? UI.badge(b.qcStatus, 'ProductionBatche', 'QcStatus') : '', b.priorityLabel ? UI.tag(b.priorityLabel + ' – ưu tiên', 'red') : ''],
