@@ -2,6 +2,24 @@
   "_ghiChu": "Nội dung trang khách lẻ (cổng công khai). Sản phẩm, giá, thực đơn, chính sách là BẢN NHÁP – PROPOSED, chờ anh (PO) duyệt. portalEnabled = true: trang khách lẻ BẬT (anh bật lại 2026-11-27); đặt false thì vào / về trang đăng nhập, xem trước bằng /?xemtruoc=1. Khi có API RETAIL-1, sản phẩm + thực đơn tuần đọc từ máy chủ; file này là dự phòng. Trong Docker file nằm trong image web – sửa xong phải build lại web.",
   "portalEnabled": true,
 
+  "texts": {
+    "homeProductsTitle": "Món được đặt nhiều",
+    "homeProductsText": "Suất ăn nấu trong ngày, đóng hộp kín, giao theo buổi.",
+    "homeStepsTitle": "",
+    "homeStepsText": "",
+    "homePoliciesTitle": "Chính sách mua hàng",
+    "homePoliciesText": "Rõ ràng trước khi đặt – đổi, hủy, giao nhận và thanh toán.",
+    "ctaTitle": "Đặt suất ăn cho văn phòng, nhà máy?",
+    "ctaText": "Gọi cho chúng tôi để nhận báo giá theo số suất và thực đơn riêng.",
+    "productsTitle": "Sản phẩm",
+    "productsText": "Chọn suất ăn, combo và thêm vào giỏ. Giá đã gồm hộp đựng, chưa gồm phí giao với đơn nhỏ lẻ.",
+    "contactTitle": "Liên hệ đặt hàng",
+    "contactZaloText": "Gửi món, số suất, địa chỉ và giờ nhận – nhân viên trả lời trong giờ làm việc.",
+    "contactAddressTitle": "Bếp trung tâm",
+    "b2bTitle": "Khách hàng doanh nghiệp",
+    "b2bText": "Nhà máy, văn phòng, trường học đặt suất ăn hằng ngày theo hợp đồng: thực đơn theo tuần, giao theo ca, đối soát và xuất hóa đơn theo kỳ."
+  },
+
   "company": {
     "brand": "DELI-CARE",
     "legalName": "CÔNG TY CỔ PHẦN THƯƠNG MẠI DỊCH VỤ DELICARE VN",

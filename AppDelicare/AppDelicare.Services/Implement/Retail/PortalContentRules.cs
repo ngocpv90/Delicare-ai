@@ -31,6 +31,7 @@ namespace AppDelicare.Services.Implement.Retail
             PortalSections.About => "Giới thiệu",
             PortalSections.MenuNote => "Ghi chú thực đơn tuần",
             PortalSections.Policy => "Chính sách",
+            PortalSections.Texts => "Chữ trên các trang",
             _ => key ?? string.Empty,
         };
 
@@ -64,6 +65,7 @@ namespace AppDelicare.Services.Implement.Retail
                     PortalSections.About => About(node.AsObject()),
                     PortalSections.MenuNote => MenuNote(node.AsObject()),
                     PortalSections.Policy => Policy(node.AsObject()),
+                    PortalSections.Texts => Texts(node.AsObject()),
                     _ => (PortalContentMessage.SectionInvalid, null),
                 };
                 return error != null ? (error, null) : (null, result!.ToJsonString(Json));
@@ -98,11 +100,12 @@ namespace AppDelicare.Services.Implement.Retail
                 return (PortalContentMessage.PhoneInvalid, null);
             }
             r["phoneHref"] = digits;   // tel: – máy chủ tự tính từ số điện thoại
-            string zalo = r["zalo"]!.GetValue<string>();
-            if (zalo.Length > 0 && !zalo.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+            string? zalo = ZaloLink(r["zalo"]!.GetValue<string>());
+            if (zalo == null)
             {
                 return (PortalContentMessage.ZaloInvalid, null);
             }
+            r["zalo"] = zalo;
             string email = r["email"]!.GetValue<string>();
             if (email.Length > 0 && !EmailPattern().IsMatch(email))
             {
@@ -186,6 +189,51 @@ namespace AppDelicare.Services.Implement.Retail
                 return (error, null);
             }
             return (null, new JsonObject { ["title"] = title, ["paragraphs"] = ToArray(paragraphs), ["values"] = values });
+        }
+
+        /// <summary>
+        /// Zalo: người dùng gõ số điện thoại (vd. "0934 660 640") → https://zalo.me/0934660640; "zalo.me/…" → thêm https://;
+        /// đường dẫn https:// giữ nguyên. Trống → "". Sai → null.
+        /// </summary>
+        public static string? ZaloLink(string? value)
+        {
+            string v = (value ?? string.Empty).Trim();
+            if (v.Length == 0)
+            {
+                return string.Empty;
+            }
+            string digits = Regex.Replace(v, @"[\s.\-()]", string.Empty);
+            if (Regex.IsMatch(digits, @"^\+?\d{8,15}$"))
+            {
+                return "https://zalo.me/" + digits.TrimStart('+');
+            }
+            if (v.StartsWith("zalo.me/", StringComparison.OrdinalIgnoreCase))
+            {
+                v = "https://" + v;
+            }
+            return v.StartsWith("https://", StringComparison.OrdinalIgnoreCase) && !v.Any(char.IsWhiteSpace) ? v : null;
+        }
+
+        /// <summary>Chữ trên các trang (PORTAL-CONTENT-2): chỉ giữ khóa đã biết; ô trống bị bỏ → trang khách dùng chữ mặc định.</summary>
+        public static readonly (string Key, int Max)[] TextKeys =
+        [
+            ("homeProductsTitle", 300), ("homeProductsText", LongText), ("homeStepsTitle", 300), ("homeStepsText", LongText),
+            ("homePoliciesTitle", 300), ("homePoliciesText", LongText), ("ctaTitle", 300), ("ctaText", LongText),
+            ("productsTitle", 300), ("productsText", LongText),
+            ("contactTitle", 300), ("contactZaloText", LongText), ("contactAddressTitle", 300), ("b2bTitle", 300), ("b2bText", LongText),
+        ];
+
+        private static (string?, JsonNode?) Texts(JsonObject o)
+        {
+            var r = new JsonObject();
+            foreach (var (key, max) in TextKeys)
+            {
+                if (Text(o, key, max) is { } v)
+                {
+                    r[key] = v;
+                }
+            }
+            return (null, r);
         }
 
         private static (string?, JsonNode?) MenuNote(JsonObject o)

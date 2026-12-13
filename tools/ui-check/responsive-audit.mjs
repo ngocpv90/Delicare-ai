@@ -37,12 +37,16 @@ const SIZES_ALL = { 390: { w: 390, h: 844, touch: true, label: 'điện thoại 
 const SIZES = arg('--sizes', '390,820,1180,1440').split(',').map(s => SIZES_ALL[s.trim()]).filter(Boolean);
 const ONLY_SCREENS = arg('--screen', '') ? arg('--screen').split(',').map(s => s.trim()) : null;
 const EXTRA_ROUTES = arg('--routes', '') ? arg('--routes').split(',').map(s => s.trim()).filter(Boolean) : [];
-const PASS = process.env.UAT_PASSWORD;
-if (!PASS) { console.error('Thiếu UAT_PASSWORD (hoặc tools/uat/uat.local.env)'); process.exit(2); }
+// --admin (product REVIEW-1208): quét bằng tài khoản quản trị (DC_USER, mặc định admin; mật khẩu DC_PASS) – kiểm vỡ giao diện / lỗi API,
+// KHÔNG thay kiểm theo vai trò (DoD §4.6 điểm 5).
+const AS_ADMIN = flag('--admin');
+const PASS = AS_ADMIN ? process.env.DC_PASS : process.env.UAT_PASSWORD;
+if (!PASS) { console.error(AS_ADMIN ? 'Thiếu DC_PASS (mật khẩu quản trị)' : 'Thiếu UAT_PASSWORD (hoặc tools/uat/uat.local.env)'); process.exit(2); }
 const ALL_USERS = [...ROLES.map(r => ({ user: r.user, group: r.group })), { user: RETAIL.user, group: 'RETAIL' }, ...MULTI.map(m => ({ user: m.user, group: m.groups.join('+'), multi: true }))]; // ROLE-MULTI-1.5: tài khoản kiêm nhiệm chỉ đo khi chỉ định --user
 // --user admin: chỉ khi chỉ định rõ + DC_PASS (kiểm nút theo quyền đầy đủ, vd. đầu trang tối đa 3 nút); mật khẩu không in ra.
 if (process.env.DC_PASS) ALL_USERS.push({ user: process.env.DC_USER || 'admin', group: 'ADMIN', multi: true, pass: process.env.DC_PASS });
-const USERS = arg('--user', '') ? ALL_USERS.filter(u => arg('--user').split(',').map(s => s.trim()).includes(u.user)) : ALL_USERS.filter(u => !u.multi);
+const USERS = AS_ADMIN ? [{ user: process.env.DC_USER || 'admin', group: 'ADMIN', pass: process.env.DC_PASS }]
+  : arg('--user', '') ? ALL_USERS.filter(u => arg('--user').split(',').map(s => s.trim()).includes(u.user)) : ALL_USERS.filter(u => !u.multi);
 
 /** Nhóm ưu tiên D-156 (i): 1 = hiện trường, 2 = quản lý trên máy tính bảng, 3 = còn lại. */
 const GROUP_OF = id => {

@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, TimeoutError, catchError, map, of, timeout } from 'rxjs';
 import { URL_API } from '../helpers/constant-helper';
 import { CustomerAccountService, OrderDetail } from './account.service';
-import { PortalCompany, PortalData, PortalIconText, PortalPolicy } from './portal.model';
+import { PortalCompany, PortalData, PortalIconText, PortalPolicy, PortalTexts } from './portal.model';
 
 /**
  * Kết quả gửi đơn:
@@ -45,6 +45,7 @@ export interface PortalContentDto {
   about?: PortalData['about'];
   menuNote?: string;
   policies?: PortalPolicy[];
+  texts?: Partial<PortalTexts>;
 }
 
 export interface WeeklyMenuDto {
