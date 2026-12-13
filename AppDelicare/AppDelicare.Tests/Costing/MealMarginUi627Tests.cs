@@ -56,7 +56,7 @@ namespace AppDelicare.Tests.Costing
             sum.GetProperty("faultCost").GetDecimal().Should().Be(55_000m);
             sum.GetProperty("ratioPct").GetDecimal().Should().Be(47.8m);
             m.GetProperty("laborIncluded").GetBoolean().Should().BeFalse();
-            m.GetProperty("to").GetDateTime().Date.Should().Be(new DateTime(2033, 3, 25), "tháng hiện tại tính tới hôm nay");
+            m.GetProperty("to").GetDateTime().Date.Should().Be(new DateTime(2033, 3, 31), "KTS-1 (ACC-E23-2): kỳ = cả tháng như Bảng kê thanh toán");
             var rows = m.GetProperty("listRow").EnumerateArray().ToList();
             var a = rows.Single(r => r.GetProperty("customerId").GetGuid() == cusA);
             (a.GetProperty("revenue").GetDecimal(), a.GetProperty("cost").GetDecimal(), a.GetProperty("faultCost").GetDecimal(), a.GetProperty("provisionalOrders").GetInt32()).Should().Be((3_000_000m, 1_600_000m, 55_000m, 1));

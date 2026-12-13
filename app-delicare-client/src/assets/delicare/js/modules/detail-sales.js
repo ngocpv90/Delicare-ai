@@ -317,6 +317,9 @@
       const d = x.detail || {}, c = d.complaint || {}, acts = d.allowedActions || [], ed = D.can('log-complaint', 'edit');
       const nx = APP.nextStatus('CustomerComplaint', 'ComplaintStatus', c.complaintStatus);
       const canBu = x.canCompensate && Store.perm('log-complaint').add === true && Store.perm('crm-order').add === true && !!APP.logComplaint;
+      // KTS-1 (CS-E21-2): Ghi giảm trừ vào đối soát – phản ánh lỗi Delicare có đơn gốc, người có Sửa Đối soát suất ăn.
+      const canDeduct = !!c.orderId && ['SHORTAGE', 'DAMAGED', 'TEMPERATURE'].includes(String(c.categoryCode || '').toUpperCase()) && !['Closed', 'Rejected'].includes(c.complaintStatus)
+        && Store.perm('crm-reconciliation').edit === true && !!APP.reconDeduct;
       return {
         title: 'Phản ánh ' + (c.complaintNo || ''), no: c.complaintNo, avatar: 'PA', avatarCls: 'biz',
         tags: [UI.badge(c.complaintStatus, 'CustomerComplaint', 'ComplaintStatus'), c.severity ? UI.badge(c.severity) : '', d.isOverdue ? UI.tag('Quá hạn xử lý', 'red') : ''],
@@ -325,6 +328,7 @@
         buttons: [
           { act: 'next', icon: 'approve', label: nx ? '→ ' + esc(UI.statusVi('CustomerComplaint', 'ComplaintStatus', nx)) : '', ok: ed && !!nx && !!APP.logComplaint, primary: true },
           { act: 'compensate', icon: 'plus', label: 'Tạo đơn bù', ok: canBu },
+          { act: 'deduct', icon: 'calc', label: 'Ghi giảm trừ', ok: canDeduct },
           { act: 'comment', icon: 'msg', label: 'Thêm ghi chú', ok: ed && acts.includes('addComment') && !!UI.liveAct },
           { act: 'edit', icon: 'edit', label: 'Sửa', ok: ed && acts.includes('update') },
         ],
@@ -364,6 +368,7 @@
       if (act === 'next' && APP.logComplaint) APP.logComplaint.next(row, APP.nextStatus('CustomerComplaint', 'ComplaintStatus', c.complaintStatus));
       else if (act === 'reject' && APP.logComplaint) APP.logComplaint.next(row, 'Rejected');
       else if (act === 'compensate' && APP.logComplaint) APP.logComplaint.compensate(row);
+      else if (act === 'deduct' && APP.reconDeduct) APP.reconDeduct(row);
       else if (act === 'comment' && UI.liveAct) UI.liveAct('gx-comment', row, noop, 'CustomerComplaint');
       else if (act === 'edit') editRow('CustomerComplaint', id);
       else if (act === 'customer') APP.go('crm-customer-360?id=' + encodeURIComponent(c.customerId));

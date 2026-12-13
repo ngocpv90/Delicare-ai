@@ -26,6 +26,9 @@ Mỗi màn có thanh chuyển nhanh 5 mục ở đầu trang.
 | Kế toán › Khớp mã AMIS | `acc-amis-code` | Nhận danh mục AMIS (Excel), ghép mã Delicare theo mã AMIS, xuất mã cần tạo trên AMIS |
 | Kế toán › Đối chiếu với AMIS | `acc-amis-recon` | So 8 chỉ tiêu Delicare ↔ AMIS của kỳ |
 | Kế toán › Khóa kỳ | `acc-period` | 5 điều kiện, khóa kỳ, xin mở khóa (COO duyệt), chứng từ điều chỉnh |
+| Điều hành › Giá vốn & lãi gộp | `cost-meal` | Giá vốn suất theo khách / món / ngày của **cả tháng**; dòng phạm vi đầu trang: số đơn đã chốt đối soát + doanh thu chốt (trước VAT – bằng tiền suất ăn của Bảng kê), đơn chốt chưa tính giá vốn, đơn còn tạm tính (KTS-1) |
+| Sản xuất › Kế hoạch sản xuất (chỉ xem) | `prod-plan` | Xem giá thành thực tế theo kế hoạch / lệnh sản xuất – tab **Chênh lệch & giá thành** (KTS-1, ACC-E23-1) |
+| Kinh doanh › Phản ánh khách hàng (chỉ xem) | `log-complaint` | Phản ánh Thiếu suất / Hỏng / Không đạt nhiệt độ có đơn → **Ghi giảm trừ** vào đối soát (KTS-1, CS-E21-2) |
 | Phê duyệt › Mở lại đối soát | `wf-inbox?type=crm-recon-reopen` | (COO) duyệt mở lại đối soát đã chốt |
 | Phê duyệt › Mở khóa kỳ | `wf-inbox?type=acc-period-unlock` | (COO) duyệt mở khóa kỳ |
 
@@ -55,6 +58,12 @@ Mỗi màn có thanh chuyển nhanh 5 mục ở đầu trang.
 ### 4.2b Đối soát suất ăn – chốt trước bảng kê (DSX-1, D-176)
 Mở **Đối soát suất ăn**: màn vào thẳng tab **Có chênh lệch**. Kiểm từng đơn (khách nhận ≠ đặt hoặc có lỗi Delicare – lỗi > 0 bắt buộc chọn lý do) → chọn dòng → **Xác nhận N đơn**. Khối **Việc đối soát** có nút **Chốt N đơn – số tiền** (chốt mọi đơn đã xác nhận trong kỳ; ghi chú bắt buộc khi chênh lệch vượt ngưỡng). Khối **Doanh thu đối soát** cho biết đã chốt / chờ chốt / còn treo; bảng kê tháng chỉ lấy đơn **đã chốt** (số Đã chốt của tháng = tổng tiền suất ăn trên Bảng kê tháng cùng kỳ). Biểu đồ và 2 khối Điểm giao hụt / Lý do lỗi bấm được để lọc bảng. Chi tiết: `10_DIEM_PHAT.md` mục 4.2.
 
+### 4.2c Ghi giảm trừ từ phản ánh khách (KTS-1, CS-E21-2)
+1. Mở **Phản ánh khách hàng** (hoặc trang chi tiết phản ánh) → phản ánh **Thiếu suất / Hỏng / Không đạt nhiệt độ** có đơn gốc, chưa Đóng → nút **Ghi giảm trừ**.
+2. Form **Ghi suất thực tế phục vụ** của đơn mở sẵn: lý do lỗi Delicare theo phân loại phản ánh, ghi chú "Giảm trừ theo phản ánh PA-…". Nhập **Suất trả lại / hủy do lỗi Delicare** = số suất giảm trừ → **Lưu đối soát**. Số tính tiền = khách nhận − suất lỗi → Bảng kê trừ tương ứng.
+3. Đối soát của đơn **đã chốt** → hệ thống báo và mở **Đối soát suất ăn**: gửi **Mở lại** (COO duyệt) rồi ghi giảm trừ.
+4. Muốn giao bù suất (thay vì trừ tiền) → **Tạo đơn bù** (Trưởng KD).
+
 ### 4.3 Bảng kê thanh toán (bước 4 – khách xác nhận)
 1. Khách có đơn đã đối soát hết → **Gửi khách xác nhận** (email: chưa được nâng cấp – gửi bảng kê qua kênh thường).
 2. Khách đồng ý → tích khách → **Ghi nhận khách xác nhận**; khách báo lệch → **Phản hồi lệch** (ghi chú bắt buộc) → sửa đối soát (đối soát đã chốt: **Mở lại** – COO duyệt).
@@ -66,7 +75,7 @@ Mở **Đối soát suất ăn**: màn vào thẳng tab **Có chênh lệch**. K
 3. Nút **Lấy lại** (API AMIS) báo "chưa được nâng cấp" tới khi làm ACC-7.
 
 ### 4.5 Khóa kỳ
-1. Chọn tháng (mặc định tháng trước). 5 điều kiện: đối soát chốt hết · bảng kê khách xác nhận · kiểm kê cuối tháng ghi sổ (mọi kho) · mọi chứng từ đã lập trên AMIS · không còn chứng từ lỗi / cần điều chỉnh. Mỗi điều kiện chưa đạt có nút **Xem / Xử lý**.
+1. Chọn tháng (mặc định tháng trước). 5 điều kiện: đối soát chốt hết (**cùng cách đếm "đơn chờ đối soát" với Bảng kê** – mọi đơn không Hủy / Nháp đã qua ngày ăn mà đối soát chưa chốt, kể cả đơn chưa Đã giao – KTS-1) · bảng kê khách xác nhận (**mọi khách phát sinh trong tháng** – khách có đơn chờ / đã chốt; 0 khách xác nhận khi có khách phát sinh = Chưa đạt) · kiểm kê cuối tháng ghi sổ (mọi kho) · mọi chứng từ đã lập trên AMIS · không còn chứng từ lỗi / cần điều chỉnh. Mỗi điều kiện chưa đạt có nút **Xem / Xử lý**.
 2. Kỳ đã hết + đủ điều kiện → **Khóa kỳ** (ghi chú tùy chọn).
 3. Cần sửa kỳ đã khóa → **Xin mở khóa** (lý do bắt buộc) → COO duyệt; hoặc để hệ thống lập **chứng từ điều chỉnh ĐC-…** vào kỳ đang mở.
 

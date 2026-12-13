@@ -1742,3 +1742,14 @@ Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
 Id={{batch1}}&Decision=KEEP
+
+########## 20. KTS-1 (D-194 gói 7): KẾ TOÁN KHỚP SỐ – Bảng kê · Khóa kỳ · Giá vốn cùng nguồn
+### 20.1 Giá vốn & lãi gộp: có phạm vi đơn đã chốt đối soát (cùng nguồn Bảng kê) – test BE: KtsKhopSoTests
+# @expect data.summary.closedOrders >= 0
+GET {{base}}/api/MealCost/GetMargin
+Authorization: Bearer {{token}}
+
+### 20.2 Khóa kỳ tháng trước: điều kiện RECON đếm cùng định nghĩa đơn chờ đối soát với Bảng kê
+# @expect data.listCondition length == 5
+GET {{base}}/api/AccountingPeriod/GetOverview
+Authorization: Bearer {{token}}

@@ -328,7 +328,7 @@ public static partial class Seeds
         string[] business = Business();
         var ix = PrintR;
 
-        // Ban điều hành – chỉ xem (D-79 c). Mọi nhóm xem "Việc của tôi".
+        // Ban điều hành – chỉ xem; CS-E21-2: xem Phản ánh khách hàng để Ghi giảm trừ vào đối soát (Kế toán đã có Sửa Đối soát) (D-79 c). Mọi nhóm xem "Việc của tôi".
         G("CEO", ViewR, business);
         G("CEO", ix, [.. Kpi, "crm-billing", "cost-meal"]);
         // RPT-1.1 (D-140 a): Kết quả kinh doanh (số tài chính) – chỉ CEO, COO, FIN-IT, FIN-ACC: Xem + In + Xuất.
@@ -471,6 +471,7 @@ public static partial class Seeds
         G("FIN-ACC", ViewR, ["dash-exec"]); // VCT-1 (D-194 gói 5): Kế toán xem Bảng điều hành, không Xuất – trang đầu = Việc của tôi (Xuất Bảng điều hành = Ban điều hành)
         G("FIN-ACC", new Right(true, false, true, false, false, true, false), ["log-packaging-type"]); // PKG-FEE: Kế toán sửa phí thất thoát / cái (không thêm / xóa loại)
         G("FIN-ACC", ViewR, L("scm-supplier scm-supplier-material"));
+        G("FIN-ACC", ViewR, L("prod-plan prod-order log-complaint")); // KTS-1 (D-194 gói 7, ACC-E23-1): Kế toán xem giá thành thực tế theo kế hoạch / lệnh SX (tab Chênh lệch & giá thành) – chỉ xem
         // UI-6.8 (D-86, anh duyệt 2026-11-24): Kế toán chốt đối soát còn lại (dòng khớp tự chốt 24 giờ) → Thêm + Sửa màn Đối soát.
         G("FIN-ACC", EditR, L("crm-reconciliation"));
 

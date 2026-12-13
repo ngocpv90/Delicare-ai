@@ -1010,6 +1010,9 @@
         <div class="small muted mt">Tính tiền theo <b>số khách ký nhận trừ suất lỗi Delicare</b> (thiếu, hỏng, không đạt nhiệt độ, sai món); khách không dùng hết không giảm tiền. Suất phục vụ thực tế chỉ để tham khảo và làm dự báo.${byLine ? ' Suất phục vụ = tổng các lựa chọn; tiền = Σ suất phục vụ × giá buổi.' : ''} Có thể ghi lại cho tới khi chốt đối soát.</div>`,
       foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" id="rcSave">${I('ok')} Lưu đối soát</button>`,
       onMount: (m, close) => {
+        // KTS-1 (CS-E21-2): mở từ phản ánh (Ghi giảm trừ) / ghi lại đối soát – điền sẵn số đã ghi + lý do + ghi chú.
+        const pre = (sel, v) => { if (has(v) && v !== '') m.querySelector(sel).value = v; };
+        pre('#rcRet', o.ret); pre('#rcWaste', o.waste); pre('#rcFault', o.fault); pre('#rcFaultReason', o.faultReason); pre('#rcNote', o.note);
         const lineInputs = [...m.querySelectorAll('[data-rcl]')];
         const sumLines = () => { m.querySelector('#rcServed').value = lineInputs.reduce((a, x) => a + (Number(x.value) || 0), 0); };
         if (lineInputs.length) { m.querySelector('#rcServed').readOnly = true; lineInputs.forEach(x => x.addEventListener('input', sumLines)); sumLines(); }
@@ -1032,6 +1035,22 @@
       }
     });
   }
+  // KTS-1 (D-194 gói 7, CS-E21-2): phản ánh Thiếu suất / Hỏng / Không đạt nhiệt độ có đơn gốc → "Ghi giảm trừ": mở form đối soát của đơn, lý do lỗi Delicare
+  // theo phân loại phản ánh, ghi chú số phản ánh – người dùng nhập số suất giảm trừ (trừ khỏi số tính tiền của Bảng kê). Đối soát đã chốt → phải mở lại ở Đối soát suất ăn.
+  APP.reconDeduct = c => {
+    if (!c || !c.OrderId) return UI.toast('Phản ánh chưa gắn đơn hàng – không ghi giảm trừ được', 'warn');
+    const reason = String(c.CategoryCode || '').toUpperCase(), code = RC_FAULT.some(x => x[0] === reason) ? reason : 'SHORTAGE';
+    Store.query('OrderReconciliation/GetByOrder', { orderId: c.OrderId }).then(x => {
+      const d = x.ok ? x.data : null, rec = d && d.reconciliation;
+      if (rec && rec.status === 'Closed') { UI.toast('Đối soát đơn ' + esc(d.orderNumber || '') + ' đã chốt – vào Đối soát suất ăn gửi yêu cầu mở lại rồi ghi giảm trừ', 'warn'); return APP.go('crm-reconciliation'); }
+      const tag = 'Giảm trừ theo phản ánh ' + (c.ComplaintNo || '');
+      const old = rec && rec.remark ? String(rec.remark) : '';
+      const note = old ? (old.includes(tag) ? old : old + ' · ' + tag) : tag;
+      reconcileForm({ orderId: c.OrderId, label: (d && d.orderNumber) || Store.label('Order', c.OrderId), ordered: d ? d.orderedQuantity : undefined, delivered: d ? d.deliveredQuantity : undefined,
+        pod: d ? d.podAcceptedQuantity : undefined, served: d ? d.servedQuantity : undefined, ret: d ? d.returnedQuantity : undefined, waste: d ? d.wastedQuantity : undefined,
+        fault: d ? d.delicareFaultQuantity : undefined, faultReason: (d && d.faultReason) || code, note });
+    });
+  };
   // Chế độ API: tạo hợp đồng kèm các loại suất trong 1 lần (Contract/Create) – hợp đồng luôn bắt đầu ở Nháp, số tự sinh nếu để trống.
   // Lỗi UAT 2026-11-21: loại suất chọn từ danh mục ReferenceLists:MealType (không gõ chữ tự do); Tên suất tự điền theo loại suất, sửa được.
   function newContract() {

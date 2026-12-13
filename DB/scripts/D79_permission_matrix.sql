@@ -951,6 +951,7 @@ INSERT INTO @Allow VALUES
     (N'FIN-ACC', N'#/crm-price-policy', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/crm-order', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/crm-reconciliation', 1, 1, 1, 0, 1, 1, 0),
+    (N'FIN-ACC', N'#/log-complaint', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/acc-voucher', 1, 1, 1, 1, 1, 1, 1),
     (N'FIN-ACC', N'#/crm-billing', 1, 1, 1, 1, 1, 1, 1),
     (N'FIN-ACC', N'#/acc-amis-code', 1, 1, 1, 1, 1, 1, 1),
@@ -971,7 +972,9 @@ INSERT INTO @Allow VALUES
     (N'FIN-ACC', N'#/scm-lot', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/scm-inv-txn', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/scm-consumption-var', 1, 0, 0, 0, 1, 1, 0),
+    (N'FIN-ACC', N'#/prod-plan', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/prod-book', 1, 0, 0, 0, 1, 1, 0),
+    (N'FIN-ACC', N'#/prod-order', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/prod-waste', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/cost-standard', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/cost-actual', 1, 0, 0, 0, 1, 1, 0),
@@ -1031,11 +1034,11 @@ INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/ai-flow', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/ai-tasks', 1, 1, 1, 0, 0, 0, 0),
     (N'FIN-IT', N'#/ai-schedule', 1, 1, 1, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/ai-cost', 1, 1, 1, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/ai-cost', 1, 1, 1, 0, 0, 0, 0);
+INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/crm-customer', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/crm-contract', 1, 0, 0, 0, 0, 0, 0);
-INSERT INTO @Allow VALUES
+    (N'FIN-IT', N'#/crm-contract', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/crm-price-policy', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/crm-order-week', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/crm-order', 1, 0, 0, 0, 0, 0, 0),
