@@ -52,7 +52,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Kinh doanh › Đăng ký suất tuần | `crm-order-week` | X | X | X | X | — | — | — | — | — | — | X | — | S (Xuất) | Q (IX) | Q (IX) | — | — | — | X | — |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | X | X | X | X | — | — | — | — | — | X | X | — | S | Q (IX) | Q (IX) | X | X (IX) | — | X | — |
 | Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | X | X | X | — | — | — | — | — | — | — | S | — | X | X | X | X | S (IX) | — | X | — |
-| Kinh doanh › Phản ánh khách hàng | `log-complaint` | X | X | X | — | — | — | — | — | — | — | S | — | X + Thêm | X | S | S | — | — | X | S (IX) |
+| Kinh doanh › Phản ánh khách hàng | `log-complaint` | X | X | X | — | — | — | — | — | — | — | S | — | X + Thêm | X | S | S | X | — | X | S (IX) |
 | Kế toán › Chứng từ kế toán | `acc-voucher` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | X | — |
 | Kế toán › Bảng kê thanh toán | `crm-billing` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | X (IX) | X (IX) | Q (IX) | — | Q (IX) | — | X | — |
 | Kế toán › Khớp mã AMIS | `acc-amis-code` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | X | — |
@@ -82,7 +82,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | X | X | X | — | Sửa | S (IX) | — | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | X |
 | Quản lý Kho › Hủy hàng (tab của Chứng từ kho, không lên menu) | `scm-disposal` | X | X | X | — | — | S | S | S | — | — | — | — | — | — | — | — | — | — | X | — |
 | Sản xuất › Bếp hôm nay | `prod-kitchen-today` | X | X | X | X | — | — | — | — | S | — | — | — | — | — | — | — | — | — | X | — |
-| Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X | X | S | X | X | X | X | X | X | — | — | — | — | — | — | — | — | X | X |
+| Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X | X | S | X | X | X | X | X | X | — | — | — | — | — | — | X | — | X | X |
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | X (IX) | X (IX) | X (IX) | — | — | X (IX) | — | X (IX) | — | — | X (IX) | — | — | — | — | X (IX) | — | X (IX) | X (IX) |
 | Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | X | X | X | X | — | S | — | — | S | S | — | S | — | — | — | — | — | — | X | S |
 | Chất lượng & ATTP › Hậu kiểm QA | `qc-review` | X | X | X | X | X | — | — | X | — | — | — | — | — | — | — | — | — | — | X | S (IX) |
@@ -176,7 +176,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
   SAL-CON       vào  29 mục · ô quyền   75
   SAL-HEAD      vào  45 mục · ô quyền  123
   SAL-CS        vào  23 mục · ô quyền   32
-  FIN-ACC       vào  58 mục · ô quyền  176
+  FIN-ACC       vào  61 mục · ô quyền  179
   FIN-HR        vào  24 mục · ô quyền   70
   FIN-IT        vào 141 mục · ô quyền  272
   QA            vào  55 mục · ô quyền  115

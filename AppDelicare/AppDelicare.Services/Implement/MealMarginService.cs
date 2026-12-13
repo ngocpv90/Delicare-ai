@@ -65,11 +65,8 @@ namespace AppDelicare.Services.Implement
         private static (DateTime From, DateTime To, string Month) Period(string? month, DateTime today)
         {
             DateTime first = DateTime.TryParseExact(month ?? string.Empty, "yyyy-MM", CultureInfo.InvariantCulture, DateTimeStyles.None, out var m) ? m : new DateTime(today.Year, today.Month, 1);
+            // KTS-1 (ACC-E23-2): kỳ = cả tháng như Bảng kê thanh toán (trước cắt tới hôm nay → lệch đơn đã chốt đối soát của các ngày sau).
             DateTime last = first.AddMonths(1).AddDays(-1);
-            if (last > today && first <= today)
-            {
-                last = today;
-            }
             return (first, last, first.ToString("yyyy-MM", CultureInfo.InvariantCulture));
         }
 
@@ -96,6 +93,41 @@ namespace AppDelicare.Services.Implement
                 bool fault = o.CustomerComplaintId != null && (o.TotalAmount ?? 0m) == 0m;
                 return new OrderAgg(o.Id, o.MealDate.Date, o.CustomerId, o.ContractId, fault, meals, mine.Sum(r => r.Revenue ?? 0m), mine.Sum(r => r.TotalActualCost), provisional.Contains(o.Id));
             })];
+        }
+
+        /// <summary>KTS-1 (ACC-E23-2): phạm vi so với Bảng kê – đơn đã chốt đối soát (cùng ReconciliationPendingRules), doanh thu chốt, đơn chốt chưa có giá vốn, đơn tạm tính.</summary>
+        private async Task ScopeAsync(DatabaseContext db, MealMarginSummaryModel summary, DateTime from, DateTime to, Guid? customerId, Guid? contractId, List<Guid>? units, List<OrderAgg> aggs)
+        {
+            var q = ReconciliationPendingRules.Billable(db, from, to, customerId, contractId);
+            if (units != null)
+            {
+                var branchCustomers = db.Customer.AsNoTracking().Where(c => c.BranchId != null && units.Contains(c.BranchId.Value)).Select(c => c.Id);
+                q = q.Where(o => branchCustomers.Contains(o.CustomerId));
+            }
+            var orders = await q.ToListAsync();
+            var latest = await ReconciliationPendingRules.LatestAsync(db, orders.Select(o => o.Id).ToList());
+            var costed = aggs.Select(a => a.OrderId).ToHashSet();
+            var closed = new HashSet<Guid>();
+            foreach (var o in orders)
+            {
+                var rec = latest.GetValueOrDefault(o.Id);
+                switch (ReconciliationPendingRules.Classify(o, rec, _clock.Today))
+                {
+                    case ReconciliationPendingRules.Kind.Closed:
+                        closed.Add(o.Id);
+                        summary.ClosedRevenue += rec?.FinalAmount ?? 0m;
+                        if (!costed.Contains(o.Id))
+                        {
+                            summary.UncostedClosedOrders++;
+                        }
+                        break;
+                    case ReconciliationPendingRules.Kind.Pending:
+                        summary.PendingReconOrders++;
+                        break;
+                }
+            }
+            summary.ClosedOrders = closed.Count;
+            summary.UnclosedOrders = aggs.Count(a => !a.Fault && !closed.Contains(a.OrderId));
         }
 
         private static decimal? Pct(decimal num, decimal den) => den != 0 ? Math.Round(num / den * 100m, 1) : null;
@@ -134,6 +166,7 @@ namespace AppDelicare.Services.Implement
                     FaultCost = aggs.Where(a => a.Fault).Sum(a => a.Cost), FaultMeals = aggs.Where(a => a.Fault).Sum(a => a.Meals),
                     ProvisionalOrders = aggs.Count(a => a.Provisional), ProvisionalMealsPct = Pct(aggs.Where(a => a.Provisional).Sum(a => a.Meals), aggs.Sum(a => a.Meals)),
                 };
+                await ScopeAsync(db, model.Summary, from, to, request.CustomerId, request.ContractId, units, aggs);
                 model.ListDay = [.. aggs.GroupBy(a => a.Date).OrderBy(g => g.Key).Select(g =>
                 {
                     var s = g.Where(a => !a.Fault).ToList();
@@ -225,13 +258,18 @@ namespace AppDelicare.Services.Implement
             return [.. list.OrderByDescending(d => Math.Abs(d.VariancePct ?? 0m)).ThenBy(d => d.DishName)];
         }
 
-        /// <summary>Tính lại giá vốn suất các đơn đã đối soát trong khoảng còn tạm tính theo giá chuẩn (MealCost/Calculate cập nhật tại chỗ – idempotent).</summary>
+        /// <summary>Tính lại giá vốn suất các đơn đã đối soát trong khoảng còn tạm tính theo giá chuẩn + đơn đã đối soát chưa có giá vốn (KTS-1) – MealCost/Calculate cập nhật tại chỗ, idempotent.</summary>
         public async Task<int> RecalcProvisionalAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default)
         {
             var db = _unitOfWork.DbContext;
             var aggs = await AggregateAsync(db, from.Date, to.Date, null, null);
             var ids = aggs.Where(a => a.Provisional).Select(a => a.OrderId).ToList();
             var reconciled = await db.Order.AsNoTracking().Where(o => ids.Contains(o.Id) && o.Status == OrderStatus.Reconciled).Select(o => o.Id).ToListAsync(cancellationToken);
+            // KTS-1 (ACC-E23-2): đơn đã đối soát mà chưa có giá vốn suất (vd. đối soát tay / dữ liệu cũ) → tính luôn để Giá vốn khớp Bảng kê.
+            DateTime end = to.Date.AddDays(1);
+            reconciled.AddRange(await db.Order.AsNoTracking()
+                .Where(o => !o.IsDeleted && o.Status == OrderStatus.Reconciled && o.MealDate >= from.Date && o.MealDate < end && !db.MealCost.Any(m => !m.IsDeleted && m.OrderId == o.Id))
+                .Select(o => o.Id).ToListAsync(cancellationToken));
             int n = 0;
             foreach (Guid id in reconciled)
             {

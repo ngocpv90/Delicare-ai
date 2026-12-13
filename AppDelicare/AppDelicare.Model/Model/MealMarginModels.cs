@@ -42,6 +42,16 @@ namespace AppDelicare.Model.Model
         /// <summary>Đơn đang tạm tính theo giá thành chuẩn (lệnh SX của món chưa có giá thành thực tế) – tự tính lại khi lệnh đóng.</summary>
         public int ProvisionalOrders { get; set; }
         public decimal? ProvisionalMealsPct { get; set; }
+        /// <summary>KTS-1 (ACC-E23-2) phạm vi – cùng nguồn Bảng kê thanh toán: số đơn đã chốt đối soát trong kỳ (không gồm đơn bù giá 0).</summary>
+        public int ClosedOrders { get; set; }
+        /// <summary>Doanh thu đã chốt đối soát (trước VAT, Σ FinalAmount) = tiền suất ăn của Bảng kê.</summary>
+        public decimal ClosedRevenue { get; set; }
+        /// <summary>Đơn đã chốt đối soát nhưng chưa tính giá vốn suất (không có trong số liệu trên).</summary>
+        public int UncostedClosedOrders { get; set; }
+        /// <summary>Đơn trong số liệu nhưng chưa chốt đối soát – doanh thu tạm tính (đơn giá × suất khách nhận).</summary>
+        public int UnclosedOrders { get; set; }
+        /// <summary>Đơn còn chờ đối soát trong kỳ (cùng định nghĩa Bảng kê / Khóa kỳ).</summary>
+        public int PendingReconOrders { get; set; }
     }
 
     public class MealMarginRowModel

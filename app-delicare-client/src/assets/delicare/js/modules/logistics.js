@@ -411,6 +411,13 @@ Store.by('DeliveryOrder', 'DeliveryRouteId', r.Id).forEach(d => { if (!Store.one
       td.insertAdjacentHTML('afterbegin', '<button class="btn xs danger" data-bu>Tạo đơn bù</button> ');
       td.querySelector('[data-bu]').onclick = e => { e.stopPropagation(); complaintCompensate(r); };
     });
+    // KTS-1 (D-194 gói 7, CS-E21-2): Ghi giảm trừ vào đối soát của đơn gốc (suất lỗi Delicare – trừ khỏi số tính tiền Bảng kê) – người có Sửa Đối soát suất ăn.
+    if (Store.isLive && Store.perm('crm-reconciliation').edit === true && APP.reconDeduct) APP.rowExtra(el, tr => {
+      const r = Store.get('CustomerComplaint', tr.dataset.row); if (!r || !r.OrderId || !['SHORTAGE', 'DAMAGED', 'TEMPERATURE'].includes(String(r.CategoryCode || '').toUpperCase()) || ['Closed', 'Rejected'].includes(r.ComplaintStatus)) return;
+      const td = tr.querySelector('.actions'); if (!td || td.querySelector('[data-gt]')) return;
+      td.insertAdjacentHTML('afterbegin', '<button class="btn xs" data-gt>Ghi giảm trừ</button> ');
+      td.querySelector('[data-gt]').onclick = e => { e.stopPropagation(); APP.reconDeduct(r); };
+    });
     APP.rowExtra(el, tr => { const r = Store.get('CustomerComplaint', tr.dataset.row); const nx = APP.nextStatus('CustomerComplaint', 'ComplaintStatus', r.ComplaintStatus); if (!nx) return; const td = tr.querySelector('.actions'); td.insertAdjacentHTML('afterbegin', `<button class="btn xs orange" data-nx>→ ${esc(UI.statusVi('CustomerComplaint', 'ComplaintStatus', nx))}</button> `); td.querySelector('[data-nx]').onclick = () => complaintNext(r, nx); });
   });
   // Tạo đơn bù / chuyển bước xử lý – dùng chung cho danh sách và trang chi tiết (UI-6, modules/detail-sales.js gọi qua APP.logComplaint).

@@ -264,12 +264,13 @@
     const sel = pend.filter(g => st.sel.keys.has(g.key));
     const ix = st.order.indexOf(s.id), back = approver ? `wf-inbox?type=${APPROVAL}` : `${SCREEN}?tab=slips`;
     const go = i => APP.go(approver ? `wf-inbox?type=${APPROVAL}&pm=${st.order[i]}` : `${SCREEN}?pm=${st.order[i]}`);
-    const first = G[0];
+    // KTS-1 (COO-E09-2): giao sớm nhất tính cùng tập phần với hạn gửi (máy chủ FirstDeadlineAt = phần còn chờ duyệt; hết phần chờ → mọi phần).
+    const first = (pend.length ? pend : G).reduce((a, g) => (!a || String(g.date) < String(a.date) ? g : a), null), partial = pend.length && pend.length < G.length;
     const kp = UI.kpis([
       UI.kpi('Tổng tiền phiếu', money(s.totalAmount) + ' đ', s.hasDecrease ? 'có dòng giảm' : '', 'money', 'green'),
       UI.kpi('NCC × ngày giao', U.num(G.length), `${pend.length} phần chờ duyệt`, 'truck', pend.length ? 'orange' : 'green'),
       UI.kpi('Dòng hàng', U.num(s.lineCount), '', 'list', 'blue'),
-      UI.kpi('Giao sớm nhất', first ? dd(first.date) : '–', d.firstDeadlineAt ? `hạn gửi ${hm(d.firstDeadlineAt)} ${dd(d.firstDeadlineAt)}` : '', 'clock', 'orange'),
+      UI.kpi('Giao sớm nhất', first ? dd(first.date) : '–', (partial ? 'phần còn chờ · ' : '') + (d.firstDeadlineAt ? `hạn gửi ${hm(d.firstDeadlineAt)} ${dd(d.firstDeadlineAt)}` : ''), 'clock', 'orange'),
     ], 'compact');
     const rows = G.map(g => {
       const open = st.open.has(g.key), dec = g.decision;
