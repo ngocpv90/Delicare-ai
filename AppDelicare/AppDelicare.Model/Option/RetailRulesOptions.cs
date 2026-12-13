@@ -6,6 +6,14 @@ namespace AppDelicare.Model.Option
     /// </summary>
     public sealed class RetailRulesOptions
     {
+        /// <summary>
+        /// GOLIVE-1.1 (D-194 gói 8): bật / tắt Bán lẻ giai đoạn này. Tắt (false) → trang khách lẻ hiện "Tạm ngừng nhận đơn" (RetailPortal/GetStatus),
+        /// máy chủ từ chối gửi đơn / đăng ký / nhận đơn; chuông "Đơn khách lẻ mới" + job hết hạn đơn khách lẻ dừng. Không xóa dữ liệu, giữ mã quyền.
+        /// Menu Bán lẻ tắt riêng bằng DB/scripts/GOLIVE1_retail_off.sql (ObjectMenu.IsActive = 0) – bật lại: đặt true + bật 3 mục ở Quản trị › Menu.
+        /// </summary>
+        public bool Enabled { get; set; } = true;
+        /// <summary>GOLIVE-1.1: lời báo trên trang khách lẻ khi tạm ngừng (trống → câu mặc định RetailMessage.PortalPaused).</summary>
+        public string? PausedMessage { get; set; }
         /// <summary>Giờ chốt: đặt trước giờ này → nhận sớm nhất ngày mai; sau → ngày kia.</summary>
         public int OrderCutoffHour { get; set; } = 20;
         /// <summary>Đặt trước tối đa bao nhiêu ngày.</summary>

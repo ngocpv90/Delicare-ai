@@ -178,7 +178,7 @@
   // UI-4: eid → chọn sẵn nhân viên (màn chi tiết nhân viên).
   function proxyCheck(eid) {
     UI.modal({ title: 'Chấm công hộ', sub: 'Ghi thêm một lần chấm cho nhân viên – không sửa, không xóa được', size: 'sm',
-      body: `<div class="field"><label>Nhân viên <span class="req">*</span></label><select class="select" id="pE"><option value="">— Chọn nhân viên —</option>${Store.rows('Employee').map(e => `<option value="${e.Id}">${esc(Store.label('Employee', e))}</option>`).join('')}</select></div>
+      body: `<div class="field"><label>Nhân viên <span class="req">*</span></label><select class="select" id="pE"><option value="">— Chọn nhân viên —</option>${UI.liveRows('Employee').map(e => `<option value="${e.Id}">${esc(Store.label('Employee', e))}</option>`).join('')}</select></div>
         <div class="field"><label>Loại <span class="req">*</span></label><select class="select" id="pT"><option value="in">Vào ca</option><option value="out">Ra ca</option></select></div>
         <div class="field"><label>Lý do chấm hộ <span class="req">*</span></label><textarea class="input" rows="3" id="pN" maxlength="500"></textarea></div>`,
       foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" id="pOk">${I('ok')} Ghi nhận</button>`,

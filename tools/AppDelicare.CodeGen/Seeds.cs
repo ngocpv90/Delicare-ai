@@ -225,7 +225,7 @@ public static partial class Seeds
         sb.AppendLine("BEGIN TRAN;");
         sb.AppendLine("-- Company (OrganizationUnit.CompanyId là NOT NULL)");
         sb.AppendLine($"IF NOT EXISTS (SELECT 1 FROM [dbo].[Company] WHERE Code = {Sql(company.Code)} AND IsDeleted = 0)");
-        sb.AppendLine($"    INSERT INTO [dbo].[Company] (Id, Code, Name, Status, Note, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), {Sql(company.Code)}, {Sql(company.Name)}, N'Active', N'Seed T07 – ORG_STRUCTURE.md', @Now, @SeedBy, 0);");
+        sb.AppendLine($"    INSERT INTO [dbo].[Company] (Id, Code, Name, Status, Note, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), {Sql(company.Code)}, {Sql(company.Name)}, N'Active', NULL, @Now, @SeedBy, 0);");
         sb.AppendLine($"DECLARE @CompanyId UNIQUEIDENTIFIER = (SELECT TOP (1) Id FROM [dbo].[Company] WHERE Code = {Sql(company.Code)} AND IsDeleted = 0);");
         sb.AppendLine();
         sb.AppendLine("-- OrganizationUnit: thêm nếu chưa có, cập nhật tên / loại / cha nếu đã có (theo Code)");
@@ -233,7 +233,7 @@ public static partial class Seeds
         {
             string parent = u.Parent == null ? "NULL" : $"(SELECT TOP (1) Id FROM [dbo].[OrganizationUnit] WHERE Code = {Sql(u.Parent)} AND IsDeleted = 0)";
             sb.AppendLine($"IF NOT EXISTS (SELECT 1 FROM [dbo].[OrganizationUnit] WHERE Code = {Sql(u.Code)} AND IsDeleted = 0)");
-            sb.AppendLine($"    INSERT INTO [dbo].[OrganizationUnit] (Id, CompanyId, Code, Name, UnitType, ParentId, Status, Note, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), @CompanyId, {Sql(u.Code)}, {Sql(u.Name)}, {Sql(u.UnitType)}, {parent}, N'Active', N'Seed T07 – ORG_STRUCTURE.md', @Now, @SeedBy, 0);");
+            sb.AppendLine($"    INSERT INTO [dbo].[OrganizationUnit] (Id, CompanyId, Code, Name, UnitType, ParentId, Status, Note, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), @CompanyId, {Sql(u.Code)}, {Sql(u.Name)}, {Sql(u.UnitType)}, {parent}, N'Active', NULL, @Now, @SeedBy, 0);");
             sb.AppendLine("ELSE");
             sb.AppendLine($"    UPDATE [dbo].[OrganizationUnit] SET Name = {Sql(u.Name)}, UnitType = {Sql(u.UnitType)}, ParentId = {parent}, ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE Code = {Sql(u.Code)} AND IsDeleted = 0 AND (ISNULL(Name, N'') <> {Sql(u.Name)} OR ISNULL(UnitType, N'') <> {Sql(u.UnitType)} OR ISNULL(ParentId, '00000000-0000-0000-0000-000000000000') <> ISNULL({parent}, '00000000-0000-0000-0000-000000000000'));");
         }
@@ -242,7 +242,7 @@ public static partial class Seeds
         foreach (var u in units.Where(u => u.UnitType == "TEAM" && u.Parent == "OPS-KIT"))
         {
             sb.AppendLine($"IF NOT EXISTS (SELECT 1 FROM [dbo].[KitchenWorkstation] WHERE Code = {Sql(u.Code)} AND IsDeleted = 0)");
-            sb.AppendLine($"    INSERT INTO [dbo].[KitchenWorkstation] (Id, CompanyId, OrganizationUnitId, Code, Name, Status, Note, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), @CompanyId, (SELECT TOP (1) Id FROM [dbo].[OrganizationUnit] WHERE Code = {Sql(u.Code)} AND IsDeleted = 0), {Sql(u.Code)}, {Sql(u.Name)}, N'Active', N'Seed T07 – ORG_STRUCTURE.md', SYSDATETIME(), @SeedBy, 0);");
+            sb.AppendLine($"    INSERT INTO [dbo].[KitchenWorkstation] (Id, CompanyId, OrganizationUnitId, Code, Name, Status, Note, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), @CompanyId, (SELECT TOP (1) Id FROM [dbo].[OrganizationUnit] WHERE Code = {Sql(u.Code)} AND IsDeleted = 0), {Sql(u.Code)}, {Sql(u.Name)}, N'Active', NULL, SYSDATETIME(), @SeedBy, 0);");
         }
         sb.AppendLine("COMMIT;");
         return sb.ToString();
@@ -417,6 +417,7 @@ public static partial class Seeds
         "#/wf-inbox?type=qc-inspection", "#/wf-inbox?type=prod-batch", "#/wf-inbox?type=scm-lot", "#/wf-inbox?type=qc-hold", // QA-1.5: 3 mục duyệt QA + tạm giữ khẩn cấp là quyền, không phải yêu cầu duyệt
         "#/prod-batch", "#/prod-waste", // SX-1.4 (D-191): Mẻ nấu gộp vào Bếp hôm nay, Hao hụt vào Sổ sản xuất – ẩn menu, giữ mã quyền (Bắt đầu / Xong mẻ = Sửa prod-batch, Ghi hao hụt = Thêm prod-waste)
         "#/cost-standard", "#/cost-actual", "#/group/05b",
+        "#/group/02c", "#/sal-retail-order", "#/sal-retail-product", "#/sal-portal-content", // GOLIVE-1.1 (D-194 gói 8): tạm tắt Bán lẻ (BusinessRules:Retail:Enabled = false) – giữ quyền; bật lại = bỏ 4 dòng này + Enabled = true
         "#/kpi-monthly", // UI-6.28 (D-109): gộp vào Chỉ số kinh doanh
         "#/scm-zone", "#/scm-location", "#/scm-lot", "#/scm-inv-txn", "#/scm-inv-policy", "#/scm-reservation", "#/scm-consumption-var", // UI-6.29 (D-110): Kho 12 → 5 mục
         "#/qc-cleaning-result", "#/log-return-inspection", // UI-6.32 (D-113)

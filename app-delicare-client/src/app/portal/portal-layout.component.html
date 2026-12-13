@@ -115,6 +115,28 @@
         <span>{{ cart.count() }} món · Xem giỏ hàng</span>
       </a>
     }
+  } @else if (vm.paused) {
+  @if (vm.paused; as p) {
+    <div class="pt-paused">
+      <div class="pt-paused-card">
+        <a class="pt-logo" routerLink="/" aria-label="DELI-CARE">
+          <span class="pt-logo-mark">D</span>
+          <span class="pt-logo-text">DELI<b>-</b>CARE</span>
+        </a>
+        <h1>Tạm ngừng nhận đơn</h1>
+        <p>{{ p.retailPausedMessage }}</p>
+        <a class="pt-btn" [href]="'tel:' + p.company.phoneHref"><i class="material-icons">call</i>Gọi {{ p.company.phone }}</a>
+        <div class="pt-paused-foot">
+          <span>{{ p.company.legalName }}</span>
+          @if (staffLoggedIn) {
+            <a [routerLink]="appLink">Vào hệ thống</a>
+          } @else {
+            <a routerLink="/dang-nhap">Đăng nhập nội bộ</a>
+          }
+        </div>
+      </div>
+    </div>
+  }
   } @else if (vm.off) {
     <div class="pt-loading">Đang chuyển…</div>
   } @else {

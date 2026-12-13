@@ -346,7 +346,7 @@
   extend('int-outbound', el => { if (canEdit('int-outbound')) headBtn(el, `<button class="btn primary">${I('msg')} Gửi tin</button>`, () => Store.reload(['User', 'Employee']).then(() => sendMessage())); });
   extend('int-identity', el => { if (!canEdit('int-identity')) return; headBtn(el, `<button class="btn primary">${I('plus')} Liên kết tay</button>`, () => Store.reload(['User', 'Employee']).then(() => dialog('Liên kết tài khoản bot (đã xác minh trực tiếp)',
     fld('Bot *', '<select class="select" id="gxB"><option value="VH">Vận hành (VH)</option><option value="DH">Điều hành (DH)</option></select>') +
-    fld('Nhân viên', `<select class="select" id="gxE"><option value="">— Chọn —</option>${Store.rows('Employee').slice(0, 500).map(e => `<option value="${esc(e.Id)}">${esc(Store.label('Employee', e))}</option>`).join('')}</select>`) +
+    fld('Nhân viên', `<select class="select" id="gxE"><option value="">— Chọn —</option>${UI.liveRows('Employee').slice(0, 500).map(e => `<option value="${esc(e.Id)}">${esc(Store.label('Employee', e))}</option>`).join('')}</select>`) +
     fld('Tài khoản', `<select class="select" id="gxU"><option value="">— Chọn —</option>${Store.rows('User').slice(0, 500).map(u => `<option value="${esc(u.Id)}">${esc(Store.label('User', u))}</option>`).join('')}</select>`) +
     fld('Telegram user id *', '<input class="input" id="gxX" maxlength="100">') + fld('Tên người dùng Telegram', '<input class="input" id="gxN" maxlength="100">') + fld('Tên hiển thị', '<input class="input" id="gxDn" maxlength="200">'), 'Liên kết', (m, close) => {
       if (!val(m, 'gxX')) return UI.toast('Nhập Telegram user id', 'err');

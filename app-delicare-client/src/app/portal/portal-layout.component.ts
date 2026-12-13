@@ -45,8 +45,10 @@ export class PortalLayoutComponent implements OnInit {
       }
       this.cart.sync(d.products, d.catalogSource === 'api');
     }),
-    map((d): { d: PortalData | null; off?: boolean } => (d.portalEnabled === false && !this.preview() ? { d: null, off: true } : { d })),
-    catchError(() => of({ d: null, off: false })),
+    // GOLIVE-1.1 (D-194 gói 8): Bán lẻ tạm ngừng (máy chủ) → trang "Tạm ngừng nhận đơn" thay toàn bộ cổng (xem trước #/?xemtruoc=1 vẫn mở).
+    map((d): { d: PortalData | null; off?: boolean; paused?: PortalData } =>
+      d.portalEnabled === false && !this.preview() ? { d: null, off: true } : d.retailPaused && !this.preview() ? { d: null, paused: d } : { d }),
+    catchError(() => of<{ d: PortalData | null; off?: boolean; paused?: PortalData }>({ d: null, off: false })),
   );
 
   public readonly nav = [

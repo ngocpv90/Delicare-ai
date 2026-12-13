@@ -1008,6 +1008,23 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 - **Kiểm:** `dotnet test` 1178 / 1178 (chạy `MaxParallelThreads=4` – mặc định máy này nghẽn HttpClient 100 s); full-flow 241 / 241 (thêm mục 19); `ng build` đạt; UAT bấm tay 4 vai (bảng B 14 dòng đạt, đóng QA-E14-1/2/3/4); responsive-audit 7 cỡ × 5 màn × 4 vai: **56 lượt, 0 lỗi** (docs/uat-e2e/2026-12-13/QA-1/RESP.md).
 - **Chưa làm / còn rủi ro:** GAP-QA-01 (kho chưa có bộ kiểm tra khu WAREHOUSE – tab Kiểm tra theo ca của Kho trống); `uat.ops-log` giao < 60 °C chỉ kiểm bằng test / API (UAT-FULL-2 chạy lại); HDSD Kho / Bếp / COO chưa viết lại theo vai, UAT_ROLES chưa cập nhật; chưa kiểm SQL Server 2022 thật.
 
+### GOLIVE-1 – Quyền, chữ, dữ liệu, tạm tắt Bán lẻ (D-194 gói 8, nhánh `feat/GOLIVE-1-golive`, 13/12/2026) · 1.1 → 1.4 `DONE` · 1.5 `PARTIAL`
+
+**GOLIVE-1.0 Phương án (ghi trước khi sửa – quyền tự quyết 3 phương án, chọn tốt nhất)**
+- **Tắt Bán lẻ:** (1) cờ cấu hình `BusinessRules:Retail:Enabled` + script tắt menu giữ quyền ← **chọn** (đảo lại được, không mất dữ liệu); (2) thu quyền mọi vai trò (mất cấu hình quyền); (3) gỡ route (phải build lại để bật).
+- **403 / chậm khi mở app (G7-1, G-TB-1):** (1) bỏ lượt dò quyền lúc mở app, quyền lấy từ `listMenu` ← **chọn**; (2) dò lười theo màn; (3) API quyền gộp mới (thêm API).
+- **Ô chọn dài (G-UX-2):** (1) bộ tăng cường dùng chung `UI.enhanceSelects` (MutationObserver) ← **chọn**; (2) sửa từng form; (3) thư viện ô chọn mới (cấm thêm thư viện).
+- **Dữ liệu [DEMO]:** (1) danh mục [DEMO] → Ngừng hoạt động + ô chọn bỏ mục ngừng ← **chọn**; (2) xóa cứng (cấm DELETE hàng loạt); (3) chỉ lọc giao diện (dữ liệu vẫn lẫn ở báo cáo).
+- **POS-E20-1:** (1) lọc ô chọn đơn ≤ hôm nay ← **chọn**; (2) thêm luật máy chủ – đã thử, bỏ: chặn khách Zalo phản ánh đơn ngày mai + 4 test luồng; (3) chỉ cảnh báo.
+
+**Kết quả** – biên bản `docs/uat-e2e/2026-12-13/GOLIVE-1.md`
+- **Máy chủ:** `RetailRulesOptions.Enabled / PausedMessage`; `RetailPortal/GetStatus`; SubmitOrder / Register / ClaimOrder trả lỗi khi tắt; job hết hạn + chuông Bán lẻ dừng; `StatusLabels` thêm `AUTO KD REFUSED AGREE EDIT`; `appsettings.json` `Retail.Enabled = false`.
+- **Quyền / menu:** CodeGen `Seeds.Ui6HiddenLinks` + 4 mục Bán lẻ (ẩn, giữ quyền); Seeds tổ chức bỏ Ghi chú "Seed T07"; `--layers security`; seed 4 tệp + Z_Menu_sync; D79 lần 1 = 0, lần 2 = 0; CHECK = 0.
+- **Script DB (DB dev, DryRun=0):** `GOLIVE1_retail_off` 4 / 0, `GOLIVE1_seed_notes` 34 / 0, `GOLIVE1_issue_numbers` 5 / 0 (once.order, đã ghi `DelicareOnce` ADOPT); `GOLIVE1_demo_inactive` 1.516 / 0 (scripts.merged); `CHECK_menu_dish_recipe` (chỉ đọc) 1 món.
+- **Giao diện:** cổng khách lẻ "Tạm ngừng nhận đơn"; `core/app.js` bỏ dò quyền, chip cùng nhãn gộp, nút ? theo HDSD, "Yêu cầu đã gửi", đổi khóa nhớ bảng theo màn; `core/ui.js` từ điển trạng thái, `UI.enhanceSelects`, `UI.liveRows`, sổ chỉ ghi thêm chỉ xem; `admin-org.js`, `group-panel.js`, `sales.js`, `purchase-slip.js`, `hr-request.js`, `logistics.js`, `log-track.js`, `ghep.js`, `hr.js`, `qc.js`, `menu.js`, `acc.js`.
+- **Kiểm:** `dotnet test` 1181 / 1181; full-flow 243 / 243; `ng build` đạt; responsive-audit 10 màn × 8 vai × 7 cỡ **140 lượt, 0 lỗi**; Playwright uat.acc-hr / sal-con / ceo-pmo / fin-it / ops-pos / sal-sales / ops-scm: 0 lượt 4xx (sal-con Món ăn trước 2 lượt 403 → 0).
+- **Chưa làm / còn rủi ro:** luật máy chủ chặn phản ánh đơn tương lai không làm (PROPOSED); Món ăn còn hiện món [DEMO] Ngừng dùng trên DB dev; bật lại Bán lẻ cần sửa nguồn CodeGen + cấu hình; chưa kiểm SQL Server 2022 thật (Docker); Catalog xlsx không đổi (không thêm API spec); UAT-FULL-2 chạy sau khi gộp; responsive-audit đủ 24 vai chạy trong UAT-FULL-2 (GOLIVE-1.5 PARTIAL). UAT 21:57 thấy thêm PLAN-E07-4 🔴 (thực đơn tuần 14/12 Nháp → Mrp 0 món) + COO-E07-1 🟠 – đưa vào UAT-FULL-2 / việc dữ liệu trước go-live.
+
 ### KTS-1 – Kế toán khớp số (D-194 gói 7, nhánh `feat/KTS-1-khop-so`, 13/12/2026) · `DONE`
 
 **KTS-1.0 Rà + phương án (ghi trước khi sửa)**

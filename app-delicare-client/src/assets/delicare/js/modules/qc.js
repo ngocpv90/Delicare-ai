@@ -187,7 +187,7 @@
   const CLEAN_TABLES = ['CleaningBatche', 'CleaningChecklistResult', 'PackagingLedger'];
   const RETURN_RESULTS = [['OK', 'Đủ'], ['SHORTAGE', 'Thiếu'], ['DAMAGED', 'Hỏng'], ['DIRTY', 'Bẩn'], ['REJECTED', 'Không đạt']];
   const returnLabel = c => [Store.label('Customer', c.CustomerId), U.date(c.ReturnDate), 'trả ' + U.num(c.ReturnedQuantity) + (c.DamagedQuantity ? ', hỏng ' + U.num(c.DamagedQuantity) : '')].filter(Boolean).join(' · ');
-  const empOptions = () => '<option value="">—</option>' + options('Employee', Store.rows('Employee').slice(0, 400));
+  const empOptions = () => '<option value="">—</option>' + options('Employee', UI.liveRows('Employee').slice(0, 400));
   const numOrNull = v => v === '' || isNaN(Number(v)) ? null : Number(v);
   // Mẻ vệ sinh: xem 6 bước (CleaningBatch/GetDetail), ghi bước (CleaningBatch/RecordResults), kết luận (CleaningBatch/Complete).
   function openCleaning(id, loaded) {

@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **373 khóa** trong 14 section.
+Tổng: **382 khóa** trong 14 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -123,6 +123,8 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Dashboard:ChartDays` | int | 7 | Biểu đồ suất ăn: số ngày tính tới ngày chọn (spec 12.1: 7 ngày). | – |
 | `BusinessRules:Dashboard:OrdersTake` | int | 6 | Khối "đơn hàng trong ngày": số đơn đầu tiên trả về (spec 12.1: 6). | – |
 | `BusinessRules:Dashboard:JourneyMaxDocuments` | int | 20 | Hành trình đơn: tối đa N chứng từ mỗi chặng (tổng vẫn trả ở documentCount). | – |
+| `BusinessRules:Retail:Enabled` | bool | true | GOLIVE-1.1 (D-194 gói 8): bật / tắt Bán lẻ giai đoạn này. Tắt (false) → trang khách lẻ hiện "Tạm ngừng nhận đơn" (RetailPortal/GetStatus), máy chủ từ chối gửi đơn / đăng ký / nhận đơn; chuông "Đơn khách lẻ mới" + job … | D-194 |
+| `BusinessRules:Retail:PausedMessage` | string? | – | GOLIVE-1.1: lời báo trên trang khách lẻ khi tạm ngừng (trống → câu mặc định RetailMessage.PortalPaused). | – |
 | `BusinessRules:Retail:OrderCutoffHour` | int | 20 | Giờ chốt: đặt trước giờ này → nhận sớm nhất ngày mai; sau → ngày kia. | – |
 | `BusinessRules:Retail:MaxDaysAhead` | int | 14 | Đặt trước tối đa bao nhiêu ngày. | – |
 | `BusinessRules:Retail:MaxLines` | int | 20 | – | – |
@@ -146,13 +148,8 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Pl:FoodCostWarnPct` | decimal | 55m | % NVL / doanh thu (lớp tạm tính) trên bao nhiêu thì cảnh báo. | – |
 | `BusinessRules:Pl:UnclassifiedWarnPct` | decimal | 15m | RPT-1.5 đối chiếu: phần "khác / chưa phân loại" của 1 tài khoản (621, 627, 641, 642) từ bao nhiêu % số của tài khoản thì cảnh báo. | – |
 | `BusinessRules:Pl:EstRevenueGapPct` | decimal | 5m | RPT-1.5 đối chiếu: doanh thu sổ AMIS lệch doanh thu Delicare (tạm tính) từ bao nhiêu % thì cảnh báo. | – |
-| `BusinessRules:Prep:Mode` | string | Off | KHO-6 (D-192 a): `FULL` = chế độ vận hành chuẩn (appsettings gốc) – nhận hàng cần sơ chế → tự giao Tổ sơ chế → cân sau → Kho (khác người cân) nhập kho dạng sơ chế; `MEASURE` chỉ đo hao hụt, `OFF` tắt – giữ cho bản cài chưa có tổ sơ chế (form nhận + Việc kho hôm nay có dòng báo). Mặc định trong mã `OFF` (test đặt rõ chế độ). | D-192 |
-| `BusinessRules:Prep:FullSince` | date? | null | KHO-6 (D-192 e): ngày bật `FULL` – lô mã thô cần sơ chế nhận trước ngày này giữ là tồn thô dùng được (không "Đang nhập – sơ chế", không hiện "Chờ giao sơ chế"); trống = mọi lô thô cần sơ chế đi luồng sơ chế. appsettings gốc: `2026-12-13`. | D-192 |
-| `BusinessRules:Qc:Mode` | string | POST_REVIEW | QA-1 (D-190 k): `POST_REVIEW` – QA hậu kiểm, không chặn luồng (lưu phiếu nhận = ghi sổ + giao sơ chế; vùng nhiệt độ có điều kiện bắt buộc khắc phục; mẻ tự Đạt khi đủ lõi + sản lượng; trọng yếu Không đạt không giữ mẻ). `GATE` – hành vi trước D-190. | QA-1.1 |
-| `BusinessRules:Qc:ReviewHours` | int | 2 | Hạn hậu kiểm = hết ca + số giờ này. | QA-1 |
-| `BusinessRules:Qc:HoldDecideHours` | int | 2 | Tạm giữ khẩn cấp: COO quyết trong số giờ này, quá hạn nhắc COO + CEO. | QA-1 |
-| `BusinessRules:Qc:ReviewAlertGroups` | string[] | QA, COO | **Không dùng** (QA-1.2): nhắc quá hạn hậu kiểm gửi người có quyền Sửa Hậu kiểm QA; tạm giữ khẩn cấp gửi người có quyền Duyệt `#/wf-inbox?type=qc-hold` (COO, CEO) – theo quyền, không theo tên nhóm (D-31). | QA-1 |
-| `BusinessRules:Qc:ReviewDays` | int | 7 | QA-1.2: Hậu kiểm QA / Sổ ATTP (Lưu mẫu, Hậu kiểm QA) đọc dữ liệu vận hành trong số ngày gần nhất này. | QA-1.2 |
+| `BusinessRules:Prep:Mode` | string | Off | – | – |
+| `BusinessRules:Prep:FullSince` | DateTime? | – | KHO-6 (D-192 a, e): ngày bắt đầu chạy FULL – chỉ lô mã thô cần sơ chế nhận TỪ ngày này là "Đang nhập – sơ chế"; lô nhận trước đó (chế độ OFF / MEASURE, đã vào kho thô) giữ là tồn thô xuất được – không chuyển ngược. Tr… | D-192 |
 | `BusinessRules:Prep:KitchenReceiveWeigh` | bool | – | D-162 g: bếp xác nhận kg nhận (+ kg sau rã đông hàng đông lạnh) từ phiếu xuất cho mẻ – điểm cân D. | D-162 |
 | `BusinessRules:Prep:KitchenReceiveTolerancePercent` | decimal | 2m | SCB-2.4b: bếp cân lệch so với số Kho xuất quá % này → tô cam + báo Nhân viên kho (PROPOSED – BA/PO CONFIRM, mặc định 2). | – |
 | `BusinessRules:Prep:KitchenReceiveAlertGroups` | string[] | ["OPS-WH"] | SCB-2.4b: nhóm nhận tin khi bếp cân lệch (mặc định Nhân viên kho). | – |
@@ -163,17 +160,22 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Prep:DefaultShelfHours` | int | 48 | KHO-3 (D-182 h): hạn dùng lô sau sơ chế khi mã sơ chế chưa cài ShelfLifeDays (giờ). | D-182 |
 | `BusinessRules:Prep:UnsentAlertHours` | decimal | 2m | KHO-3 (D-182 c): hàng cần sơ chế để lại quá số giờ này chưa giao → cảnh báo "Nhận &gt; n giờ chưa giao sơ chế". | D-182 |
 | `BusinessRules:Prep:CheckAlertGroups` | string[] | ["OPS-SCM-HEAD"] | KHO-3 (D-182 g): nhóm nhận tin khi phải cân kiểm sơ chế (mặc định Trưởng mua hàng &amp; kho); ngưỡng lệch / số ngày dùng Waste:AlertDeltaPct / AvgDays. | D-182 |
-| `BusinessRules:Prep:NoHistoryMaxWastePercent` | decimal | 25m | PREP-2.1 (WH-E13-3, PROPOSED – BA/PO CONFIRM): nguyên liệu chưa có phiếu sơ chế trong Waste:AvgDays ngày → so hao hụt định mức (Ingredient.StandardWastePercent); chưa cài định mức → hao hụt &gt; % này phải cân kiểm. | D-194 |
+| `BusinessRules:Prep:NoHistoryMaxWastePercent` | decimal | 25m | PREP-2.1 (WH-E13-3, PROPOSED – BA/PO CONFIRM): nguyên liệu chưa có phiếu sơ chế trong Waste:AvgDays ngày và chưa cài hao hụt định mức → hao hụt &gt; % này phải cân kiểm. | – |
 | `BusinessRules:Receiving:SpotCheckCount` | int | 2 | D-186 c: số dòng hàng cân hệ thống chọn ngẫu nhiên "Cân thật" mỗi lần nhận (bắt buộc gõ số cân; ≤ số này dòng cân → tất cả). 0 = tắt. | D-186 |
 | `BusinessRules:Receiving:WeighUnitCodes` | List<string> | ["kg", "g", "gam", "gram", "lang", "tan", "yen"] | D-186 a: mã đơn vị tính theo khối lượng (không phân biệt hoa thường) – dòng nhận theo các đơn vị này là hàng cân; nguyên liệu Cần sơ chế luôn là hàng cân; đơn vị trống → hàng cân. | D-186 |
 | `BusinessRules:Receiving:SuspectSpotDiffPct` | decimal | 2m | D-186 d (PROPOSED – BA/PO CONFIRM): cảnh báo "nghi không cân" khi 7 ngày dòng Cân thật lệch TB ≥ % này … | D-186 |
 | `BusinessRules:Receiving:SuspectConfirmPct` | decimal | 80m | … và người nhận "xác nhận theo đặt" ≥ % này dòng cân … | – |
 | `BusinessRules:Receiving:SuspectMinSpot` | int | 3 | … với ít nhất ngần này dòng Cân thật. | – |
-| `BusinessRules:Receiving:RoundingQuantity` | decimal | 0.001m | PREP-2.1 (WH-E11-1, PROPOSED – BA/PO CONFIRM): phần còn phải nhận của dòng đơn mua ≤ max(số này, RoundingPercent % số đặt) → coi như đã nhận đủ (không còn "Chờ nhận" số lẻ, đơn mua đóng). Dòng nhập phiếu sơ chế ≤ số này = dòng số lẻ (chuyển đổi `PrepOrder/RepairLines` gỡ). | D-194 |
-| `BusinessRules:Receiving:RoundingPercent` | decimal | 0.1m | … phần trăm số đặt dùng cho ngưỡng làm tròn trên. | D-194 |
-| `BusinessRules:Receiving:ShortIncidentQuantity` | decimal | 0.1m | PREP-2.1 (QA-E14-3, PROPOSED): chỉ lập sự cố NCC "Giao thiếu" khi phần thiếu &gt; ngưỡng làm tròn, &gt; số này (đơn vị dòng) **và** &gt; ShortIncidentPercent % số còn phải nhận. | D-194 |
-| `BusinessRules:Receiving:ShortIncidentPercent` | decimal | 0.5m | … phần trăm cho ngưỡng sự cố giao thiếu trên. | D-194 |
+| `BusinessRules:Receiving:RoundingQuantity` | decimal | 0.001m | PREP-2.1 (WH-E11-1, PROPOSED – BA/PO CONFIRM): phần còn phải nhận của dòng đơn mua ≤ max(số này, RoundingPercent % số đặt) → coi như đã nhận đủ (số lẻ do quy đổi / làm tròn). | – |
+| `BusinessRules:Receiving:RoundingPercent` | decimal | 0.1m | – | – |
+| `BusinessRules:Receiving:ShortIncidentQuantity` | decimal | 0.1m | PREP-2.1 (QA-E14-3, PROPOSED): không lập sự cố NCC "Giao thiếu" khi phần thiếu ≤ số này (đơn vị của dòng) HOẶC ≤ ShortIncidentPercent % số còn phải nhận. | – |
+| `BusinessRules:Receiving:ShortIncidentPercent` | decimal | 0.5m | – | – |
 | `BusinessRules:Ui:UndoSeconds` | int | 10 | – | – |
+| `BusinessRules:Qc:Mode` | string | PostReview | – | – |
+| `BusinessRules:Qc:ReviewHours` | int | 2 | Hạn hậu kiểm = hết ca + số giờ này. | – |
+| `BusinessRules:Qc:HoldDecideHours` | int | 2 | Tạm giữ khẩn cấp: COO quyết Thả / Đề xuất hủy trong số giờ này – quá hạn nhắc COO + CEO. | – |
+| `BusinessRules:Qc:ReviewAlertGroups` | string[] | ["QA", "COO"] | Nhóm nhận nhắc quá hạn hậu kiểm. KHÔNG DÙNG (QA-1.2): nhắc hậu kiểm gửi theo quyền Sửa màn qc-review / Duyệt qc-hold, không theo tên nhóm (D-31). Giữ khóa để cấu hình cũ không lỗi. | D-31 |
+| `BusinessRules:Qc:ReviewDays` | int | 7 | QA-1.2: bảng Hậu kiểm QA đọc bản ghi của số ngày gần nhất này (thấy cả việc quá hạn hôm trước). | – |
 | `BusinessRules:Inventory:MinStockAlertGroups` | string[] | ["OPS-WH", "OPS-SCM", "OPS-SCM-HEAD", "SAL-SALES", "SAL-C… | Mặc định: Nhân viên kho, Mua hàng, Trưởng mua hàng & kho + các nhóm khối Kinh doanh (D-164 i). | D-164 |
 | `BusinessRules:KitchenStore:Enabled` | bool | – | Bật: "Cấp cho mẻ" trừ dòng phiếu xuất Nháp của Kho (số Xuất kho đã trừ phần kho bảo quản cấp). Tắt: màn kho bảo quản vẫn dùng được, Kho xuất như cũ. | – |
 | `BusinessRules:KitchenStore:SoonHours` | int | 4 | Còn ≤ số giờ này tới hạn giữ → "sắp hết hạn giữ" (vàng, Dùng trước). | – |
@@ -195,6 +197,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Menu:WeeklyLockTime` | string | "Friday 17:00" | D-162 h: "&lt;thứ&gt; HH:mm" – khóa thực đơn tuần sau (mặc định Thứ 6 17:00); trống = không khóa. | D-162 |
 | `BusinessRules:Menu:WeeklyLockEnabled` | bool | – | Tắt (mặc định) = không khóa / không nhắc – chạy như trước D-162. | D-162 |
 | `BusinessRules:Order:WeeklyLockTime` | string | "Friday 20:00" | KD-1.4 (D-165 i): "&lt;thứ&gt; HH:mm" – chốt lịch tuần sau (mặc định Thứ 6 20:00; mốc lập đơn mua tuần). Chỉ ghi nhận + nhãn, KHÔNG khóa sửa (sửa vẫn theo giờ chốt từng ngày). Trống = không có mốc. | D-165 |
+| `BusinessRules:Delivery:ArriveBeforeShiftMinutes` | int | 30 | GH-1.1 ④: giờ giao dự kiến của điểm = giờ bắt đầu ca − số phút này (khi khung giờ nhận của điểm không nằm trong ca). PROPOSED – BA/PO CONFIRM. | – |
 | `BusinessRules:OrderCutoffHourPreviousDay` | int | 20 | – | – |
 | `BusinessRules:OrderLockJobTime` | string | "20:00" | – | – |
 | `BusinessRules:MrpJobTime` | string | "20:30" | – | – |
@@ -202,7 +205,6 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:StockCountVariancePctNeedApproval` | decimal | 2.0m | – | – |
 | `BusinessRules:PortionDeviationPctNeedApproval` | decimal | 30.0m | – | – |
 | `BusinessRules:TransportMinutesBeforeCutoff` | int | 60 | – | – |
-| `BusinessRules:Delivery:ArriveBeforeShiftMinutes` | int | 30 | GH-1.1 ④ (PROPOSED – BA/PO CONFIRM): chuyến của ca – giờ giao dự kiến của điểm = giờ bắt đầu ca − số phút này khi khung giờ nhận của điểm không nằm trong ca. | D-194 |
 | `BusinessRules:CoreTempMinC` | decimal | 70.0m | – | – |
 | `BusinessRules:MaterialIssueTolerancePercent` | decimal | 2.0m | UI-6.56 (D-154 d): dung sai % khi đối chiếu Cần / Đã xuất của mẻ (trong dung sai = Đủ; vượt trên = Dư). Đơn vị đếm so số nguyên. | UI-6.56 |
 | `BusinessRules:DeliveryTempMinC` | decimal | 60.0m | – | – |
@@ -234,7 +236,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:PackagingIssueAutoDraft` | bool | true | ACC-6 (D-131 j): ghi kết quả đóng gói → tự lập phiếu xuất bao bì Nháp theo ca = suất đạt × định mức (công thức món bao bì BB-&lt;buổi&gt;). | D-131 |
 | `BusinessRules:PackagingIssueAutoPost` | bool | true | ACC-6 (D-131 j): job PackagingIssueAutoPost tự ghi sổ phiếu xuất bao bì Nháp sau khi hết ca (kho không sửa / ghi sổ tay). | D-131 |
 | `BusinessRules:GoodsReceiptAutoPostAfterQc` | bool | true | BIZ-2.6 (D-77 – C5): QC đầu vào kết luận Đạt / Đạt một phần → tự ghi sổ phiếu nhập (phần đạt). | BIZ-2.6 |
-| `BusinessRules:BatchAutoPass` | bool | true | BIZ-2.7 (D-77 – C6): mẻ đủ điều kiện (lõi, sản lượng, lưu mẫu, không lỗi trọng yếu) tự Đạt QC. QA-1.1: `Qc:Mode = POST_REVIEW` luôn tự Đạt khi đủ lõi + sản lượng (bỏ qua cờ này và lưu mẫu). | BIZ-2.7 |
+| `BusinessRules:BatchAutoPass` | bool | true | BIZ-2.7 (D-77 – C6): mẻ đủ điều kiện (lõi, sản lượng, lưu mẫu, không lỗi trọng yếu) tự Đạt QC. | BIZ-2.7 |
 | `BusinessRules:PackingAutoGenerateOnPass` | bool | true | BIZ-2.8 (D-77 – C7): mẻ Đạt → tự sinh lệnh đóng gói (PackingOrder/GenerateFromBatch). | BIZ-2.8 |
 | `BusinessRules:ProductionAutoCloseOrder` | bool | true | UI-6.24 (D-105): lệnh SX chuyển Hoàn thành (mẻ cuối đóng gói / loại) → hệ thống tự Đóng (chênh lệch tiêu hao, giá thành thực tế, giải phóng giữ chỗ dư). Tắt → đóng tay. | UI-6.24 |
 | `BusinessRules:ProductionAutoRecordOverProduction` | bool | true | UI-6.49 (3) (QĐ-26): job đóng lệnh 22:00 tự ghi Nấu dư = suất đạt − đã chia − hỏng / loại − nấu dư đã ghi (mẻ có kết quả đóng gói). false = ghi tay như cũ (đường lùi – bỏ cờ sau UAT). | UI-6.49 |

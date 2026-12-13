@@ -305,7 +305,9 @@
       if (r.status === 'Cancelled') return '<span class="od-cancel">Đã hủy</span>';
       if (!r.orderId) return '<span class="small muted">Chưa có đơn</span>';
       if (r.progress === 0) return '<span class="small muted">—</span>';
-      return `<span class="od-prog" title="${esc(OD_STEPS[r.progress - 1] || '')}">${OD_STEPS.map((s, i) => `<i class="${i < r.progress ? 'on' : ''}"></i>`).join('')}</span> <span class="small">${esc(OD_STEPS[r.progress - 1] || '')}</span>`;
+      // GOLIVE-1.3 (SALES-E05-1): "chốt tuần" (thứ Sáu) khác "chốt ngày" (20:00 hôm trước) – trước giờ chốt ngày đơn vẫn sửa thẳng được → nhãn rõ.
+      const lb = r.progress === 2 && win === 'FREE' ? `Đã chốt tuần · sửa tới ${odHm(d.cutoffAt)}` : OD_STEPS[r.progress - 1] || '';
+      return `<span class="od-prog" title="${esc(lb)}">${OD_STEPS.map((s, i) => `<i class="${i < r.progress ? 'on' : ''}"></i>`).join('')}</span> <span class="small">${esc(lb)}</span>`;
     };
     // KD-1.0 (D-165 ③): "Hết hạn duyệt" (nhãn thường) · "Bot đã từ chối" (đỏ).
     const attTone = a => a.code === 'BOT_REFUSED' ? 'red' : a.code === 'APPROVAL_EXPIRED' ? '' : a.tone === 'info' ? 'blue' : 'orange';
@@ -1145,7 +1147,8 @@
       if (add) add.onclick = newContract;
       if (ha && perm.edit !== false && !ha.querySelector('#ctExp')) { ha.insertAdjacentHTML('afterbegin', `<button class="btn" id="ctExp" title="Chuyển hợp đồng Hiệu lực đã quá ngày hết hiệu lực sang Hết hạn">${I('calendar')} Quét hợp đồng hết hạn</button>`); ha.querySelector('#ctExp').onclick = expireContracts; }
     }
-    APP.rowExtra(el, tr => { const r = Store.get('Contract', tr.dataset.row); if (r.Status === 'Draft') { const td = tr.querySelector('.actions'); td.insertAdjacentHTML('afterbegin', `<button class="btn xs orange" data-sub="${r.Id}">Gửi duyệt</button> `); td.querySelector('[data-sub]').onclick = () => contractSubmit(r); }
+    // GOLIVE-1.2 (PMO-3.12-1): Gửi duyệt / Thanh lý chỉ hiện khi có quyền Sửa Hợp đồng (máy chủ cũng chặn 403 – Contract/Submit, Terminate = Sửa).
+    APP.rowExtra(el, tr => { const r = Store.get('Contract', tr.dataset.row); if (Store.perm(f.id).edit === false) return; if (r.Status === 'Draft') { const td = tr.querySelector('.actions'); td.insertAdjacentHTML('afterbegin', `<button class="btn xs orange" data-sub="${r.Id}">Gửi duyệt</button> `); td.querySelector('[data-sub]').onclick = () => contractSubmit(r); }
       if (r.Status === 'Active' && Store.isLive) { const td = tr.querySelector('.actions'); td.insertAdjacentHTML('afterbegin', `<button class="btn xs danger" data-term="${r.Id}">Thanh lý</button> `); td.querySelector('[data-term]').onclick = () => contractTerminate(r); } });
   });
   // Gửi duyệt / thanh lý / đổi cách tính tiền đối soát – dùng chung cho danh sách và trang chi tiết (UI-6, modules/detail-sales.js gọi qua APP.crmContract).
@@ -1481,7 +1484,7 @@
   // ---------- Chính sách giá: tra đơn giá áp dụng ----------
   // Chế độ API: PricePolicy/Resolve trả đơn giá áp dụng cho (khách, hợp đồng, loại suất, ngày) – ưu tiên chính sách theo hợp đồng → theo khách → đơn giá trong hợp đồng.
   function resolvePrice() {
-    const cus = Store.rows('Customer');
+    const cus = UI.liveRows('Customer'); // GOLIVE-1.4: bỏ khách Ngừng hoạt động
     const SRC = { 'PricePolicy:Contract': 'Chính sách giá theo hợp đồng', 'PricePolicy:Customer': 'Chính sách giá theo khách hàng', ContractMeal: 'Đơn giá loại suất trong hợp đồng' };
     UI.modal({
       title: 'Tra đơn giá áp dụng', sub: 'Đơn giá hệ thống sẽ dùng khi tạo dòng đơn hàng',

@@ -25,7 +25,6 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X |
 | Kinh doanh › Khách hàng | `crm-customer` | X |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | X |
-| Bán lẻ › Đơn khách lẻ | `sal-retail-order` | Sửa (In) |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X |
 | Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | S |
 | Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) |

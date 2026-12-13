@@ -366,8 +366,14 @@ Store.by('DeliveryOrder', 'DeliveryRouteId', r.Id).forEach(d => { if (!Store.one
   // ---------- Khiếu nại ----------
   // Tạo phản ánh qua CustomerComplaint/Create: máy chủ tự sinh số, tính hạn xử lý theo mức độ và ghi lịch sử.
   function complaintCreate() {
-    const cs = Store.rows('Customer'); if (!cs.length) return UI.toast('Chưa có khách hàng', 'warn');
-    const orders = cid => opt('', '— Không gắn đơn hàng —', true) + Store.by('Order', 'CustomerId', cid).sort((a, b) => String(b.DeliveryDate || b.MealDate || '').localeCompare(String(a.DeliveryDate || a.MealDate || ''))).slice(0, 100).map(o => opt(o.Id, (o.OrderNumber || o.OrderNo || '') + ' · ' + U.date(o.DeliveryDate || o.MealDate))).join('');
+    const cs = UI.liveRows('Customer'); // GOLIVE-1.4: bỏ khách Ngừng hoạt động if (!cs.length) return UI.toast('Chưa có khách hàng', 'warn');
+    // GOLIVE-1.3 (POS-E20-1): chỉ đơn đã tới ngày ăn (hôm nay trở về trước – phản ánh là về suất đã giao), mới nhất lên đầu (hôm nay, hôm qua…);
+    // đơn tương lai / đã hủy không có trong danh sách → không gắn nhầm. Ô chọn dài tự có ô tìm (UI.enhanceSelects).
+    const dayOf = o => U.day(o.DeliveryDate || o.MealDate || '');
+    const orders = cid => opt('', '— Không gắn đơn hàng —', true) + Store.by('Order', 'CustomerId', cid)
+      .filter(o => dayOf(o) && dayOf(o) <= Store.ctx.date && !['Cancelled', 'Canceled', 'Draft'].includes(o.Status))
+      .sort((a, b) => dayOf(b).localeCompare(dayOf(a))).slice(0, 100)
+      .map(o => opt(o.Id, (o.OrderNumber || o.OrderNo || '') + ' · ' + U.date(o.DeliveryDate || o.MealDate) + (dayOf(o) === Store.ctx.date ? ' (hôm nay)' : dayOf(o) === U.addDays(Store.ctx.date, -1) ? ' (hôm qua)' : ''))).join('');
     dlg('Tạo phản ánh của khách hàng', fld('Khách hàng *', `<select class="select" id="ccC">${cs.map(c => opt(c.Id, Store.label('Customer', c))).join('')}</select>`, true) + fld('Đơn hàng liên quan', `<select class="select" id="ccO">${orders(cs[0].Id)}</select>`, true) +
       fld('Kênh tiếp nhận', UI.refSelect('ccS', 'ComplaintChannel', { placeholder: '— Chọn kênh —' })) + fld('Phân loại', UI.refSelect('ccK', 'ComplaintCategory', { placeholder: '— Chọn phân loại —' })) +
       fld('Mức độ', `<select class="select" id="ccV">${opt('High', 'Cao')}${opt('Medium', 'Trung bình', true)}${opt('Low', 'Thấp')}</select>`, true) + fld('Nội dung phản ánh *', '<textarea class="input" rows="3" id="ccD" maxlength="1800"></textarea>', true),
@@ -505,7 +511,7 @@ Store.by('DeliveryOrder', 'DeliveryRouteId', r.Id).forEach(d => { if (!Store.one
 
   // ---------- Sổ bao bì theo khách: PackagingLedger/GetBalance · Record (sổ chỉ ghi thêm – không sửa / xóa) ----------
   function ledgerRecord() {
-    const cs = Store.rows('Customer'); if (!cs.length) return UI.toast('Chưa có khách hàng', 'warn');
+    const cs = UI.liveRows('Customer'); if (!cs.length) return UI.toast('Chưa có khách hàng', 'warn');
     dlg('Ghi sổ bao bì', fld('Khách hàng *', `<select class="select" id="plC">${cs.map(c => opt(c.Id, Store.label('Customer', c))).join('')}</select>`, true) +
       fld('Loại ghi sổ *', `<select class="select" id="plT">${opt('OUT', 'Giao cho khách (tồn đầu kỳ ở khách)')}${opt('IN', 'Khách trả lại')}${opt('LOSS', 'Thất thoát')}</select>`, true) +
       fld('Loại khay / hộp *', UI.refSelect('plP', 'PackagingType', { required: true, placeholder: '— Chọn loại khay / hộp —' })) + fld('Số lượng *', '<input type="number" min="1" class="input" id="plQ">') +

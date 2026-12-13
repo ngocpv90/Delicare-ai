@@ -137,7 +137,9 @@
     const aprTypes = (window.DC_HOST && DC_HOST.menu || []).flatMap(g => g.items).filter(i => i.link.startsWith('wf-inbox?type=') && i.link !== 'wf-inbox?type=wf-inbox' && DC_HOST.perm(i.link).edit === true).map(i => i.link);
     const agentOnly = Store.perm('wf-inbox').approverOnly && !window.DC_APR_SENT && aprTypes.length > 0 && aprTypes.every(l => l === 'wf-inbox?type=ai-agent-cmd') && Store.perm('crm-order').edit === true;
     if (FN['wf-inbox'] && Store.perm('wf-inbox').access !== false && !agentOnly) {
-      const apr = { f: FN['wf-inbox'], label: 'Phê duyệt', link: 'wf-inbox' };
+      // GOLIVE-1.2 (G-QY-3): người chỉ GỬI yêu cầu (không duyệt loại nào, không quyền Hộp phê duyệt) → mục "Yêu cầu đã gửi" (màn mở tab Tôi đã gửi) – menu khớp quyền vào màn.
+      const sentOnly = !aprTypes.length && !(window.DC_HOST && DC_HOST.perm('wf-inbox').access) && !!window.DC_APR_SENT;
+      const apr = { f: FN['wf-inbox'], label: sentOnly ? 'Yêu cầu đã gửi' : 'Phê duyệt', link: 'wf-inbox' };
       const g = res.find(x => x.items.some(i => i.link === 'dash-exec')) || res.find(x => x.name === 'Điều hành');
       // UI-6.28 (D-109): Phê duyệt xuống CUỐI nhóm Điều hành (Bảng điều hành · Chỉ số kinh doanh · Giá vốn & lãi gộp · Phê duyệt).
       if (g) g.items.push(apr);
@@ -335,7 +337,7 @@
   // Sửa gần nhất (ModifiedDate); tối đa 4 thẻ; bảng chỉ ra < 2 chỉ số thì hàng chỉ số tự ẩn (CSS data-n).
   APP.defaultKpis = (t, rows, sc, statusChips) => {
     const cards = [UI.kpi('Tổng bản ghi', U.num(rows.length), '', 'clipboard', 'green')];
-    (statusChips || []).slice(0, 2).forEach(([k, v], i) => cards.push(UI.kpi(UI.statusVi(t, sc, k) || '(trống)', U.num(v.length), '', 'layers', ['blue', 'orange'][i])));
+    (statusChips || []).slice(0, 2).forEach(([k, v], i) => cards.push(UI.kpi(UI.statusVi(t, sc, String(k).startsWith('__in:') ? String(k).slice(5).split('|')[0] : k) || '(trống)', U.num(v.length), '', 'layers', ['blue', 'orange'][i])));
     const since = U.addDays(Store.ctx.date, -30);
     if (rows.some(r => r.CreatedDate)) cards.push(UI.kpi('Thêm mới 30 ngày', U.num(rows.filter(r => r.CreatedDate && U.day(r.CreatedDate) >= since).length), '', 'plus', 'purple'));
     const mod = rows.map(r => r.ModifiedDate).filter(Boolean).sort().pop();
@@ -371,10 +373,12 @@
     const rowsFn = opt.rows || (() => Store.rows(t));
     const cols = opt.cols || APP.pickCols(t);
     const stat = sc ? U.group(rowsFn(), sc) : {};
-    const statusChips = sc ? Object.entries(stat).sort((a, b) => b[1].length - a[1].length) : [];
+    // GOLIVE-1.3 (IT-3.19-1): mã khác nhau cùng nhãn tiếng Việt (vd Success / Succeeded = Thành công) → một chip (lọc '__in:a|b').
+    const statusChips = sc ? Object.values(Object.entries(stat).reduce((m, [k, v]) => { const lb = UI.statusVi(t, sc, k) || k; (m[lb] = m[lb] || [[], []])[0].push(k); m[lb][1].push(...v); return m; }, {}))
+      .map(([ks, v]) => [ks.length > 1 ? '__in:' + ks.join('|') : ks[0], v]).sort((a, b) => b[1].length - a[1].length) : [];
     // FIX-E2E-1.6 (D-163 f – #12, #60): chứng từ có trạng thái đóng (chấm dứt / hủy / nhận đủ…) → mặc định chip "Còn hiệu lực" (ẩn đã đóng), mới nhất lên đầu.
-    const closedIn = sc && opt.openChip !== false ? statusChips.map(([k]) => k).filter(k => CLOSED_ST.has(k)) : [];
-    const openChip = closedIn.length && closedIn.length < statusChips.length ? '__notin:' + closedIn.join('|') : '';
+    const closedIn = sc && opt.openChip !== false ? Object.keys(stat).filter(k => CLOSED_ST.has(k)) : [];
+    const openChip = closedIn.length && closedIn.length < Object.keys(stat).length ? '__notin:' + closedIn.join('|') : '';
     const openCount = openChip ? rowsFn().filter(r => !closedIn.includes(String(r[sc]))).length : 0;
     // DMTC-1.1 (D-168 b): opt.list2 = khung danh sách gọn (UI.table cfg.list2) – tab lọc nhanh nằm TRONG khung bảng (DMTC-2.6, D-173 b2: tab → thông báo aboveTable → thanh công cụ → bảng) thay thẻ chỉ số + chip trạng thái;
     // opt.headBtns (nút thêm ở đầu trang, vd. Quản lý nhóm), opt.headSub (dòng phụ dưới tiêu đề), opt.addLabel, opt.aboveTable (thông báo đặt trên bảng).
@@ -384,7 +388,7 @@
         + (opt.top || '') + `<div class="card panel dl-card${L2.tabs ? ' dl-in' : ''}">${L2.tabs ? '<div class="tabs dl-tabs" role="tablist" data-dltabs></div>' : ''}${opt.aboveTable ? '<div class="dl-above">' + opt.aboveTable + '</div>' : ''}<div id="gt"></div></div>`;
     } else el.innerHTML = APP.header(f, `${perm.exp !== false ? `<button class="btn" data-act="export">${I('export')} Xuất CSV</button>` : ''}${opt.noAdd || UI.viewOnly(t) || perm.add === false ? '' : `<button class="btn primary" data-act="add">${I('plus')} Tạo mới</button>`}`) + (opt.top || '') +
       `<div class="kpis" data-kpis>${opt.kpis !== undefined ? opt.kpis : APP.defaultKpis(t, rowsFn(), sc, statusChips)}</div>
-      <div class="card panel">${sc ? `<div class="row-flex mb"><span class="small muted">${LIVE() ? 'Lọc nhanh:' : 'Lọc nhanh ' + sc + ':'}</span>${openChip ? `<button class="chip active" data-st="${openChip}">Còn hiệu lực · ${openCount}</button>` : ''}<button class="chip ${openChip ? '' : 'active'}" data-st="">Tất cả</button>${statusChips.map(([k, v]) => `<button class="chip" data-st="${esc(k)}">${esc(UI.statusVi(t, sc, k) || '(trống)')} · ${v.length}</button>`).join('')}</div>` : ''}<div id="gt"></div></div>`;
+      <div class="card panel">${sc ? `<div class="row-flex mb"><span class="small muted">${LIVE() ? 'Lọc nhanh:' : 'Lọc nhanh ' + sc + ':'}</span>${openChip ? `<button class="chip active" data-st="${openChip}">Còn hiệu lực · ${openCount}</button>` : ''}<button class="chip ${openChip ? '' : 'active'}" data-st="">Tất cả</button>${statusChips.map(([k, v]) => `<button class="chip" data-st="${esc(k)}">${esc(UI.statusVi(t, sc, k.startsWith('__in:') ? k.slice(5).split('|')[0] : k) || '(trống)')} · ${v.length}</button>`).join('')}</div>` : ''}<div id="gt"></div></div>`;
     const fks = cols.filter(c => Store.target(t, c.k)).slice(0, 1).map(c => { const vals = [...new Set(rowsFn().map(r => r[c.k]).filter(Boolean))]; return { k: c.k, label: c.label, options: vals.map(v => ({ v, l: Store.label(Store.target(t, c.k), v) })).sort((a, b) => a.l.localeCompare(b.l)) }; });
     const ref = {}; APP._lastTbl = ref;
     const tbl = UI.table(el.querySelector('#gt'), {
@@ -473,7 +477,7 @@
   // Tải nhanh: nhớ các bảng mỗi màn đã đọc (localStorage, chỉ tên bảng) → lần sau mở màn đó gọi API TẤT CẢ một lượt
   // trước khi vẽ, thay vì vẽ → thấy thiếu bảng → tải → vẽ lại → thấy thêm bảng khóa ngoại… (tối đa 6 vòng nối đuôi).
   // FIX-E2E-1.5: nhớ theo từng tài khoản (máy dùng chung – người sau không tải trước bảng của người trước → 403); bỏ bảng đã lỗi / không có quyền.
-  const TABLES_KEY = 'dc-screen-tables:' + (((window.DC_HOST || {}).user || {}).userId || ((window.DC_HOST || {}).user || {}).userName || '');
+  const TABLES_KEY = 'dc-screen-tables2:' /* GOLIVE-1.2: đổi khóa – bỏ bảng đã nhớ nhầm (tải không có quyền → 403) */ + (((window.DC_HOST || {}).user || {}).userId || ((window.DC_HOST || {}).user || {}).userName || '');
   let screenMemo = {};
   try { screenMemo = JSON.parse(localStorage.getItem(TABLES_KEY) || '{}') || {}; } catch (e) { screenMemo = {}; }
   let memoTimer = null;
@@ -822,7 +826,7 @@
     document.getElementById('branchSelect').onclick = chooseBranch;
     // FIX-E2E-1.1 (D-163 h, #2): bản cài 0 – 1 chi nhánh → ẩn ô "Đơn vị làm việc" (không có gì để chọn; số liệu không lọc).
     if (LIVE() && !forcedPwd()) Store.query('OrganizationUnit/GetBranches').then(x => { const n = x.ok ? (Array.isArray(x.data) ? x.data : (x.data && (x.data.listItem || x.data.listData)) || x.list || []).length : 2; const el = document.getElementById('branchSelect'); if (el && n <= 1) { el.style.display = 'none'; Store.ctx.branch = null; } });
-    document.getElementById('notificationBtn').onclick = notifications; document.getElementById('helpBtn').onclick = help;
+    document.getElementById('notificationBtn').onclick = notifications; document.getElementById('helpBtn').onclick = () => (API_MODE() && APP.help ? APP.help(APP.current || '') : help()); // GOLIVE-1.3 (G8-2): chế độ thật → Hướng dẫn sử dụng của màn đang mở (HDSD, modules/help.js) – hộp "Kịch bản demo / nguồn dữ liệu" chỉ còn ở chế độ trình diễn
     document.querySelectorAll('[data-role-btn]').forEach(b => b.onclick = roleOrAccount);
     onDoc(document, 'click', e => { if (e.target.closest('[data-role]')) chooseRole(); const sr = document.getElementById('searchResults'); if (sr && !e.target.closest('.dc-search-area')) sr.classList.remove('show'); });
     const gs = document.getElementById('globalSearch'); gs.oninput = e => search(e.target.value); gs.onkeydown = e => { if (e.key === 'Escape') { gs.value = ''; search(''); } };
@@ -839,16 +843,11 @@
     if (Store.isLive) alertTimer = setInterval(() => { if (!document.hidden) pullAlerts(); }, ALERT_TTL);
     onDoc(window, 'hashchange', guardedRoute); guardHash = location.hash;
     onDoc(window, 'beforeunload', e => { if (typeof APP.leaveGuard === 'function' && APP.leaveGuard()) { e.preventDefault(); e.returnValue = ''; } });
-    // Dò API của mọi màn hình trước khi vẽ màn đầu tiên: backend đang nối thiếu controller nào thì ẩn menu của nó.
-    // Vẽ màn hình đầu tiên NGAY; dò API chạy nền, xong thì dựng lại menu (và vẽ lại nếu màn đang xem thuộc bảng vừa bị ẩn).
     route();
-    // Dò API SAU khi màn đầu đã có dữ liệu (không tranh kết nối với dữ liệu người dùng đang chờ).
-    Store.idle().then(() => new Promise(r => setTimeout(r, 400))).then(() => Store.probe(Object.values(FN).filter(f => f.table && !CHILD.has(f.id) && !HIDDEN_LIVE.has(f.id)).map(f => f.table)).then(() => {
-      const before = document.querySelectorAll('[data-nav]').length;
-      buildNav();
-      const cur = FN[APP.current];
-      if (document.querySelectorAll('[data-nav]').length !== before && cur && cur.table && Store.isMissing(cur.table) && !overlayOpen()) route();
-    }));
+    // GOLIVE-1.2 (D-194 gói 8 – G7-1, G-TB-1): BỎ lượt dò API mọi màn lúc mở app (~70–100 lượt <Controller>/GetById?id=0… mỗi lần nạp,
+    // 403 / 400 nền ở vai trò không có quyền, tranh kết nối làm Phê duyệt / đăng nhập tài khoản nhiều nhóm > 3 giây). Backend R1 đã đủ controller;
+    // màn nào API trả 404 khi mở vẫn được đánh dấu thiếu (Store.ensure) như trước. Store.probe giữ để chẩn đoán tay: APP.probeAll().
+    APP.probeAll = () => Store.probe(Object.values(FN).filter(f => f.table && !CHILD.has(f.id) && !HIDDEN_LIVE.has(f.id)).map(f => f.table)).then(() => buildNav());
   };
   window.APP = APP;
 })();

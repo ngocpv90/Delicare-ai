@@ -72,6 +72,9 @@ export interface PortalData {
   catalogSource?: 'api' | 'file';
   /** false: trang khách lẻ tắt – vào #/ về trang đăng nhập (xem trước: #/?xemtruoc=1). Mặc định bật khi thiếu. */
   portalEnabled?: boolean;
+  /** GOLIVE-1.1 (D-194 gói 8): máy chủ báo Bán lẻ tạm ngừng → trang "Tạm ngừng nhận đơn" (xem trước vẫn mở bằng #/?xemtruoc=1). */
+  retailPaused?: boolean;
+  retailPausedMessage?: string;
   /** Nguồn thực đơn tuần: 'api' (thực đơn đã công bố trên hệ thống) hoặc 'file'. */
   menuSource?: 'api' | 'file';
 }

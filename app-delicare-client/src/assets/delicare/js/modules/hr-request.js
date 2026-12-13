@@ -70,13 +70,16 @@
     Store.query('LeaveRequest/GetDetail', { id }).then(x => {
       if (!x.ok) return UI.toast(esc(x.message || 'Không tải được đơn'), 'err');
       const d = x.data || {}, r = d.request || {}, can = (d.allowedActions || []).includes('approve'), drops = ((d.impact || {}).listShiftDrop || []).length;
+      // GOLIVE-1.3 (HR-3.18-1): ca bị bỏ đã qua / đang trong hôm nay → cảnh báo trước khi duyệt (UAT duyệt 12:00 đơn nghỉ ca sáng cùng ngày không có cảnh báo).
+      const today = U.day(Store.ctx.date), past = ((d.impact || {}).listStaffing || []).filter(s => s.day && U.day(s.day) <= today);
+      const pastHtml = can && past.length ? `<div class="notice warn mt">${I('alert')}<div><b>${U.num(past.length)} ca bị bỏ đã qua hoặc đang trong hôm nay</b>: ${past.map(s => esc(s.shiftCode || '') + ' ' + dmy(s.day).slice(0, 5)).join(', ')}. Kiểm chấm công của người này trước khi duyệt – duyệt sẽ bỏ cả ca đã làm.</div></div>` : '';
       UI.modal({ title: 'Đơn nghỉ ' + esc(r.requestNo || ''), sub: `${esc(d.employeeName || '')} · ${esc(d.leaveTypeName || '')} · ${dmy(r.fromDate)} – ${dmy(r.toDate)} (${U.num(d.days)} ngày) · ${esc(d.statusName || '')}`, size: 'md',
-        body: `<div class="small mb">Lý do: ${esc(r.reason || '')}</div>${impactHtml(d.impact, true)}${can ? `<div class="field mt"><label>Ý kiến (bắt buộc khi từ chối)</label><input class="input" id="lvN"></div>${drops ? '<label class="row-flex mt" style="gap:6px"><input type="checkbox" id="lvGo" checked> Duyệt xong mở Phân ca</label>' : ''}` : ''}`,
+        body: `<div class="small mb">Lý do: ${esc(r.reason || '')}</div>${impactHtml(d.impact, true)}${pastHtml}${can ? `<div class="field mt"><label>Ý kiến (bắt buộc khi từ chối)</label><input class="input" id="lvN"></div>${drops ? '<label class="row-flex mt" style="gap:6px"><input type="checkbox" id="lvGo"> Duyệt xong mở Phân ca để xếp người thay</label>' : ''}` : ''}`,
         foot: `<button class="btn" data-close>Đóng</button>${can ? '<button class="btn danger" id="lvRj">Từ chối</button><button class="btn primary" id="lvOk">Duyệt</button>' : ''}`,
         onMount: (m, close) => {
           if (!can) return;
           const dec = ok => { const note = m.querySelector('#lvN').value.trim(); if (!ok && note.length < 2) return UI.toast('Ghi ý kiến khi từ chối', 'err');
-            Store.act(ok ? 'LeaveRequest/Approve' : 'LeaveRequest/Reject', { form: { Id: id, Note: note }, tables: T }).then(z => { if (!z.ok) return; close(); UI.toast(ok ? 'Đã duyệt đơn nghỉ' : 'Đã từ chối', 'ok'); const g = m.querySelector('#lvGo'); if (ok && g && g.checked) APP.go('hr-shift-assign?date=' + U.day(r.fromDate)); else re(); }); };
+            Store.act(ok ? 'LeaveRequest/Approve' : 'LeaveRequest/Reject', { form: { Id: id, Note: note }, tables: T }).then(z => { if (!z.ok) return; close(); UI.toast(ok ? `Đã duyệt đơn nghỉ ${esc(r.requestNo || '')} của ${esc(d.employeeName || '')}${drops ? ` – đã bỏ ${U.num(drops)} ca khỏi lịch, cần xếp người thay` : ''}` : `Đã từ chối đơn nghỉ ${esc(r.requestNo || '')}`, ok && drops ? 'warn' : 'ok'); const g = m.querySelector('#lvGo'); if (ok && g && g.checked) APP.go('hr-shift-assign?date=' + U.day(r.fromDate)); else re(); }); };
           m.querySelector('#lvOk').onclick = () => dec(true); m.querySelector('#lvRj').onclick = () => dec(false);
         } });
     });

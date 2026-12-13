@@ -33,6 +33,7 @@ namespace AppDelicare.Model.Helper
             ["Inbound"] = "Đến", ["Outbound"] = "Đi", ["True"] = "Có", ["False"] = "Không",
             ["RAW"] = "Thô", ["PREPPED"] = "Đã sơ chế", ["COOKED"] = "Đã nấu", ["MEASURE"] = "Chỉ đo hao hụt", ["FULL"] = "Đầy đủ", // SCB-1 (D-161)
             ["Denied"] = "Bị từ chối", ["Recorded"] = "Đã ghi nhận", // AI-2 / AI-4 (D-133): nhật ký agent
+            ["AUTO"] = "Hệ thống tự xác nhận", ["KD"] = "Kinh doanh xác nhận thay khách", ["REFUSED"] = "Bot từ chối", ["AGREE"] = "Khách đồng ý", ["EDIT"] = "Khách sửa số", // GOLIVE-1.3 (IT-3.19-1): nhật ký tích hợp (SENT / CONFIRMED / CLOSED đã có – so không phân biệt hoa thường)
         };
 
         /// <summary>Biến thể cũ của Active / Inactive trong STATUS_CATALOG → thống nhất (D-88).</summary>
