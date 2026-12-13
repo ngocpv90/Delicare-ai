@@ -63,6 +63,11 @@ namespace AppDelicare.Model.Option
         public decimal DeliveryTempMinC { get; set; } = 60.0m;
         public decimal KpiOnTimeDeliveryTargetPct { get; set; } = 95.0m;
         public decimal KpiIngredientToRevenueMaxPct { get; set; } = 55.0m;
+        /// <summary>
+        /// MENU-FC (13/12/2026 – PROPOSED – BA/PO CONFIRM): suất FC% vượt <see cref="KpiIngredientToRevenueMaxPct"/> có khóa Gửi duyệt / Duyệt thực đơn tuần không.
+        /// true = khóa (D-179 c như cũ); false = chỉ cảnh báo – COO thấy FC từng ô + FC TB khi duyệt. Ô trống / thiếu công thức vẫn khóa.
+        /// </summary>
+        public bool MenuFcBlocksSubmit { get; set; } = true;
         public decimal KpiContainerLossMaxPct { get; set; } = 3.0m;
         public Dictionary<string, int> ComplaintSlaHours { get; set; } = new() { ["HIGH"] = 4, ["MEDIUM"] = 24, ["LOW"] = 72 };
         public Dictionary<string, int> ChecklistOffsetsMinutes { get; set; } = new()

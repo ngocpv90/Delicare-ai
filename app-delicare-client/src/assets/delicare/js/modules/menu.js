@@ -270,7 +270,9 @@
     const d = mw.data, perm = Store.perm(f.id), canEdit = perm.edit !== false, canApprove = Store.canApprove(f.id);
     if (!d) return null;
     if (!d.menuId) return perm.add !== false ? { act: 'create', label: `${I('plus')} Tạo thực đơn tuần` } : null;
-    const n = (d.emptyCells || 0) + (d.missingRecipe || 0) + (d.fcOver || 0), more = n ? ` (còn ${U.num(n)} việc)` : '', tip = n ? `Còn ${d.emptyCells} ô trống · ${d.missingRecipe} món thiếu công thức · ${d.fcOver} suất FC vượt – xử lý hết mới gửi / duyệt được` : '';
+    // MENU-FC: máy chủ cho gửi / duyệt khi chỉ còn FC vượt (cờ MenuFcBlocksSubmit = false) → nút mở, ghi số suất FC vượt để COO xem khi duyệt.
+    const fcWarn = d.canSubmit && (d.fcOver || 0) > 0;
+    const n = (d.emptyCells || 0) + (d.missingRecipe || 0) + (fcWarn ? 0 : (d.fcOver || 0)), more = n ? ` (còn ${U.num(n)} việc)` : fcWarn ? ` · ${U.num(d.fcOver)} suất FC vượt` : '', tip = n ? `Còn ${d.emptyCells} ô trống · ${d.missingRecipe} món thiếu công thức · ${d.fcOver} suất FC vượt – xử lý hết mới gửi / duyệt được` : fcWarn ? `${d.fcOver} suất FC vượt mục tiêu ${d.fcTargetPct} % – vẫn gửi / duyệt được, người duyệt xem FC từng ô trước khi duyệt` : '';
     if (d.status === 'Draft') {
       if (canApprove && (d.canSubmit || !canEdit)) return { act: 'approve', label: `${I('check')} Duyệt${more}`, off: !d.canSubmit, tip };
       if (canEdit) return { act: 'submit', label: `${I('approve')} Gửi duyệt${more}`, off: !d.canSubmit, tip };

@@ -1008,6 +1008,12 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 - **Kiểm:** `dotnet test` 1178 / 1178 (chạy `MaxParallelThreads=4` – mặc định máy này nghẽn HttpClient 100 s); full-flow 241 / 241 (thêm mục 19); `ng build` đạt; UAT bấm tay 4 vai (bảng B 14 dòng đạt, đóng QA-E14-1/2/3/4); responsive-audit 7 cỡ × 5 màn × 4 vai: **56 lượt, 0 lỗi** (docs/uat-e2e/2026-12-13/QA-1/RESP.md).
 - **Chưa làm / còn rủi ro:** GAP-QA-01 (kho chưa có bộ kiểm tra khu WAREHOUSE – tab Kiểm tra theo ca của Kho trống); `uat.ops-log` giao < 60 °C chỉ kiểm bằng test / API (UAT-FULL-2 chạy lại); HDSD Kho / Bếp / COO chưa viết lại theo vai, UAT_ROLES chưa cập nhật; chưa kiểm SQL Server 2022 thật.
 
+### MENU-FC – xử lý 33 điểm Cần xử lý thực đơn tuần 14/12 (anh giao 13/12 tối, nhánh `fix/MENU-FC-canh-bao`) · `DONE` (chờ COO duyệt + công bố)
+- **Dữ liệu (API SaveCell, uat.ops-plan):** 2 trùng, 2 trống, 1 thiếu công thức, 1 lỗi giá vốn (Xôi thịt kho 530.040 đ / suất) → món gợi ý có công thức; FC TB 102,2 % → 59,3 %.
+- **28 FC vượt (3 phương án – chọn 1, PROPOSED):** cờ `BusinessRules:MenuFcBlocksSubmit` (mặc định code true; appsettings false) – FC vượt chỉ cảnh báo, COO xem khi duyệt; FE nút "Gửi duyệt · n suất FC vượt". Không thay món rẻ (21 bữa sáng thành 1 món – thực đơn giả).
+- **Kiểm:** MenuFcWarnTests 2; nhóm Menu 93 / 93; dotnet test 1183 / 1186 (3 test chậm chạy lại riêng đạt); uat.ops-plan bấm Gửi duyệt (biên bản `docs/uat-e2e/2026-12-13/MENU-FC.md`).
+- **Chưa làm / còn rủi ro:** COO Duyệt + Công bố, Kế hoạch Lập lại 14/12 + 16/12; Bếp trưởng sửa công thức Xôi thịt kho + công thức giá vốn quá thấp; anh chốt luật FC.
+
 ### Sửa PLAN-E07-4 🔴 + COO-E07-1 🟠 – ngày mai chưa có kế hoạch vì thực đơn chưa công bố (UAT 13/12 21:57, nhánh `fix/PLAN-E07-4-thuc-don-chua-cong-bo`) · `DONE`
 - **Phương án (3 – chọn 1):** nêu đúng lý do + thẻ COO hôm nay / mai + tin MENU_MISSING khi Mrp 0 món ← chọn; (2) Mrp dùng thực đơn Nháp – sai luật; (3) job kiểm thực đơn riêng – trùng việc.
 - **Đã làm:** `ProductionRules.MenuGapAsync` (dùng chung) → `ProductionPlanService.Days` NO_PLAN nêu mã thực đơn + trạng thái + việc cần làm; `MyTaskService` người duyệt kế hoạch (Approve prod-plan) thấy NO_PLAN hôm nay / mai; `MrpJob` 0 món + có đơn → tin `MENU_MISSING` (thực đơn + Kế hoạch + người duyệt kế hoạch).

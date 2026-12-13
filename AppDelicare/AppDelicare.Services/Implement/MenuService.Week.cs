@@ -239,7 +239,7 @@ namespace AppDelicare.Services.Implement
             model.MissingRecipe = cells.Count(c => c.Flag == FlagNoRecipe);
             model.DuplicateMain = cells.Count(c => c.Flag == FlagDuplicate);
             model.AvgFcPct = fcN > 0 ? Math.Round(fcSum / fcN, 1) : null;
-            model.CanSubmit = menu != null && model.Editable && model.EmptyCells == 0 && model.MissingRecipe == 0 && model.FcOver == 0;
+            model.CanSubmit = menu != null && model.Editable && model.EmptyCells == 0 && model.MissingRecipe == 0 && (model.FcOver == 0 || !_rules.MenuFcBlocksSubmit); // MENU-FC: FC vượt chỉ cảnh báo khi tắt cờ
             return model;
         }
 

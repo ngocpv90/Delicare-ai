@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **382 khóa** trong 14 section.
+Tổng: **383 khóa** trong 14 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -210,6 +210,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:DeliveryTempMinC` | decimal | 60.0m | – | – |
 | `BusinessRules:KpiOnTimeDeliveryTargetPct` | decimal | 95.0m | – | – |
 | `BusinessRules:KpiIngredientToRevenueMaxPct` | decimal | 55.0m | – | – |
+| `BusinessRules:MenuFcBlocksSubmit` | bool | true | MENU-FC (13/12/2026 – PROPOSED – BA/PO CONFIRM): suất FC% vượt có khóa Gửi duyệt / Duyệt thực đơn tuần không. true = khóa (D-179 c như cũ); false = chỉ cảnh báo – COO thấy FC từng ô + FC TB khi duyệt. Ô trống / thiếu … | D-179 |
 | `BusinessRules:KpiContainerLossMaxPct` | decimal | 3.0m | – | – |
 | `BusinessRules:ComplaintSlaHours` | Dictionary<string, int> | new() { ["HIGH"] = 4, ["MEDIUM"] = 24, ["LOW"] = 72 } | – | – |
 | `BusinessRules:ChecklistOffsetsMinutes` | Dictionary<string, int> | – | – | – |
