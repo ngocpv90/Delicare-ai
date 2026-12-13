@@ -74,7 +74,7 @@
       const late = win === 'AFTER_CUTOFF', off = win === 'CLOSED';
       const rows = ds.flatMap(d => (d.listLine || []).map(l => ({ d, l })));
       const old = rows.reduce((a, { l }) => a + (Number(l.quantity) || 0), 0);
-      const lineHtml = ({ d, l }) => `<div class="mt-sub"><div class="nm">${esc(l.mealName || l.mealType || '')}${l.menuOptionNo ? ' · Lựa chọn ' + esc(l.menuOptionNo) : ''}<small>${esc(d.locationName || '')}${l.shiftName ? ' · ' + esc(l.shiftName) : ''}${ds.length > 1 && d.order.orderNumber ? ' · đơn ' + esc(d.order.orderNumber) : ''} · hiện ${U.num(Number(l.quantity) || 0)}</small></div>${ocStep(`data-o="${esc(d.order.id)}" data-lb="${esc(l.id)}" data-q="${Number(l.quantity) || 0}"`, Number(l.quantity) || 0, off)}</div>`;
+      const lineHtml = ({ d, l }) => `<div class="mt-sub"><div class="nm">${esc(l.mealName || l.mealType || '')}${l.menuOptionNo ? ' · Lựa chọn ' + esc(l.menuOptionNo) : ''}<small>${esc(d.locationName || '')}${l.shiftName ? ' · ' + esc(l.shiftName) : ''}${ds.length > 1 && d.order.orderNumber ? ' · đơn ' + esc(d.order.orderNumber) : ''} · hiện ${U.num(Number(l.quantity) || 0)}</small></div>${ocStep(`data-o="${esc(d.order.id)}" data-l="${esc(l.id)}" data-q="${Number(l.quantity) || 0}"`, Number(l.quantity) || 0, off)}</div>`;
       ocOpen({ title, sub, okText: off ? 'Không thể lưu' : late ? 'Gửi duyệt' : 'Lưu', okOff: off,
         body: ocBanner(win) + rows.map(lineHtml).join('') + `<div class="spread mt"><span class="muted">Tổng</span><span><b id="ocTot">${U.num(old)} → ${U.num(old)}</b> <span class="tag" id="ocPct">0%</span></span></div>` + (late ? ocReason() : ''),
         onMount: (m, close) => {
