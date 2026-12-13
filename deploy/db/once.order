@@ -33,3 +33,4 @@ DB/scripts/GAPCOL1_strip_note_tags_p2.sql       # GAP-COL-1 P2 (D-182 q): gỡ t
 DB/scripts/GOLIVE1_retail_off.sql               # GOLIVE-1.1 (D-194 gói 8): tạm tắt Bán lẻ – tắt menu nhóm Bán lẻ + Đơn khách lẻ / Sản phẩm bán lẻ / Nội dung trang khách (giữ quyền, không xóa dữ liệu); bật lại ở Quản trị › Menu + BusinessRules:Retail:Enabled
 DB/scripts/GOLIVE1_seed_notes.sql               # GOLIVE-1.3 (D-194 gói 8, G8-1): gỡ ghi chú kỹ thuật "Seed T07 – ORG_STRUCTURE.md" khỏi Công ty / đơn vị / trạm bếp (chỉ đúng chuỗi seed cũ) – chạy lại 0
 DB/scripts/GOLIVE1_issue_numbers.sql            # GOLIVE-1.3 (D-194 gói 8, G8-1): mô tả tự sinh Sự cố NCC cũ – số "628.7" → "628,7" (kiểu Việt Nam; bỏ dòng [DEMO]) – chạy lại 0
+DB/scripts/PLANMRP_attach_menu.sql         # PLAN-MRP (13/12): dòng đơn tạo khi tuần chưa có thực đơn chung công bố (MenuId trống) → gắn thực đơn chung Đã công bố hiệu lực đúng loại suất / thứ (đơn chưa vào SX); từ nay Menu/Publish tự gắn – chạy lại 0

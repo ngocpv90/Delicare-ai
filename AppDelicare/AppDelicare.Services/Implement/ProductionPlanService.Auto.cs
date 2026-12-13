@@ -345,11 +345,14 @@ namespace AppDelicare.Services.Implement
                 if (!string.IsNullOrWhiteSpace(plan.Note) && plan.Note.TrimStart().StartsWith('{'))
                 {
                     var json = JObject.Parse(plan.Note);
-                    if ((string?)json["Source"] != "GENERATE")
+                    // PLAN-MRP: kế hoạch do job Tính nhu cầu NL tạo / cập nhật (Source = MRP, mốc CalculatedAt) cũng là máy lập – trước đây bị coi là "sửa tay"
+                    // nên Lập lại không dựng lại món (vd. MRP chạy khi thực đơn tuần chưa công bố → kế hoạch 0 món, kẹt mãi).
+                    var source = (string?)json["Source"];
+                    if (source != "GENERATE" && source != "MRP")
                     {
                         return true;
                     }
-                    generatedAt = (DateTime?)json["GeneratedAt"];
+                    generatedAt = (DateTime?)(source == "MRP" ? json["CalculatedAt"] : json["GeneratedAt"]);
                 }
                 else
                 {
