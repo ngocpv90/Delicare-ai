@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using AppDelicare.Data.Interface;
 using AppDelicare.Data.Repositories;
 using AppDelicare.Model.Entity;
@@ -32,11 +33,21 @@ namespace AppDelicare.Services.Implement
         private const int ImpactMaxDays = 21;
 
         /// <summary>Ngày sớm nhất được áp dụng công thức: sau ngày cuối cùng (từ hôm nay) đã có kế hoạch sản xuất Đã phát hành / Hoàn thành.</summary>
-        public async Task<DateTime> EarliestApplyDateAsync()
+        public async Task<DateTime> EarliestApplyDateAsync(Guid? dishId = null)
         {
             DateTime today = _clock.Today;
-            var released = await _unitOfWork.DbContext.ProductionPlan.AsNoTracking()
-                .Where(p => !p.IsDeleted && p.PlanDate >= today && ReleasedPlanStatus.Contains(p.Status!)).Select(p => p.PlanDate).ToListAsync();
+            var db = _unitOfWork.DbContext;
+            var plans = db.ProductionPlan.AsNoTracking().Where(p => !p.IsDeleted && p.PlanDate >= today && ReleasedPlanStatus.Contains(p.Status!));
+            var released = await plans.Select(p => p.PlanDate).ToListAsync();
+            if (dishId is { } dish)
+            {
+                // SX-1 (D-191 b ①): ngày chỉ "đã chốt công thức" với món khi đã có lệnh SX (chưa hủy) của CHÍNH món đó – món chờ công thức ở kế hoạch đã phát hành
+                // (một phần) khóa được cho đúng ngày đó để hệ thống tự ra lệnh. Ngày đã phát hành đủ mà món không có trong kế hoạch → không chặn.
+                released = await (from p in db.ProductionPlan.AsNoTracking()
+                                  join o in db.ProductionOrder.AsNoTracking() on p.Id equals o.ProductionPlanId
+                                  where !p.IsDeleted && !o.IsDeleted && p.PlanDate >= today && o.DishId == dish && o.Status != ProductionOrderStatus.Cancelled
+                                  select p.PlanDate).ToListAsync();
+            }
             return released.Count == 0 ? today : released.Max().Date.AddDays(1);
         }
 
@@ -65,7 +76,7 @@ namespace AppDelicare.Services.Implement
         /// </summary>
         public async Task<RecipeApplyCheckModel> CheckApplyAsync(Recipe recipe, DateTime? effectiveFrom)
         {
-            DateTime today = _clock.Today, earliest = await EarliestApplyDateAsync();
+            DateTime today = _clock.Today, earliest = await EarliestApplyDateAsync(recipe.DishId);
             DateTime from = (effectiveFrom ?? earliest).Date;
             var active = await _unitOfWork.RecipeRepository.GetAll().AsNoTracking()
                 .Where(r => r.DishId == recipe.DishId && r.Id != recipe.Id && r.IsActive && !r.IsDeleted).OrderByDescending(r => r.VersionNo).FirstOrDefaultAsync();
@@ -269,6 +280,8 @@ namespace AppDelicare.Services.Implement
                     return Result<bool>.Fail(error, false);
                 }
                 _unitOfWork.CommitTransaction();
+                // SX-1 (D-191 b ①): món đang chờ công thức ở kế hoạch đã duyệt → tự ra lệnh (lỗi chỉ ghi log).
+                await _services.GetRequiredService<IProductionPlanService>().ReleaseWaitingForRecipeAsync(recipe.Id);
                 string code = recipe.VersionCode ?? "V" + recipe.VersionNo;
                 return Result<bool>.Success(true, string.Format(review ? ConstantHelper.Message.RecipeAppliedReview : ConstantHelper.Message.RecipeApplied, code, from.ToString("dd/MM/yyyy")));
             }
@@ -306,7 +319,7 @@ namespace AppDelicare.Services.Implement
             {
                 return ConstantHelper.Message.RecipeUndoNoPrevious;
             }
-            DateTime earliest = await EarliestApplyDateAsync();
+            DateTime earliest = await EarliestApplyDateAsync(recipe.DishId);
             DateTime back = applied >= earliest ? applied : earliest;
             recipe.IsActive = false;
             recipe.Status = RecipeStatus.Obsolete;

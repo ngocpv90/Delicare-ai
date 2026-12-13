@@ -1,3 +1,4 @@
+using AppDelicare.Model.Request.Custom;
 using System.Text.Json.Nodes;
 using AppDelicare.Data.Interface;
 using AppDelicare.Data.Repositories;
@@ -23,12 +24,12 @@ namespace AppDelicare.Services.Implement
     /// </summary>
     public class MyTaskService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissionService, IOrderService orderService,
         IApprovalRequestService approvals, ICommonService common, IClock clock, IWarehouseTodayService warehouseToday, IKitchenStoreService kitchenStore,
-        Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.PurchasePlanOptions> purchasePlan, Lazy<IPurchasePlanService> purchasePlanService) : IMyTaskService
+        Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.PurchasePlanOptions> purchasePlan, Lazy<IPurchasePlanService> purchasePlanService, Lazy<IProductionPlanService> productionPlans) : IMyTaskService
     {
-        public const string SourceSales = "SALES", SourceSalesHead = "SALES_HEAD", SourcePurchase = "PURCHASE", SourceWarehouse = "WAREHOUSE", SourceRecipe = "RECIPE_REVIEW";
+        public const string SourceSales = "SALES", SourceSalesHead = "SALES_HEAD", SourcePurchase = "PURCHASE", SourceWarehouse = "WAREHOUSE", SourceRecipe = "RECIPE_REVIEW", SourceProduction = "PRODUCTION";
         private static readonly Dictionary<string, string> SourceNames = new()
         {
-            [SourceSales] = "Kinh doanh", [SourceSalesHead] = "Duyệt đơn hàng", [SourcePurchase] = "Mua hàng", [SourceWarehouse] = "Kho", [SourceRecipe] = "Hậu kiểm công thức",
+            [SourceSales] = "Kinh doanh", [SourceSalesHead] = "Duyệt đơn hàng", [SourcePurchase] = "Mua hàng", [SourceWarehouse] = "Kho", [SourceRecipe] = "Hậu kiểm công thức", [SourceProduction] = "Sản xuất",
         };
         private static readonly string[] ConfirmedStatuses = [OrderStatus.Confirmed, OrderStatus.Locked, OrderStatus.InProduction, OrderStatus.Delivered, OrderStatus.Reconciled];
 
@@ -82,6 +83,15 @@ namespace AppDelicare.Services.Implement
                 int before = board.ListTask.Count;
                 await RecipeReviewAsync(board, userId);
                 if (board.ListTask.Count > before) board.ListSource.Add(SourceRecipe);
+            }
+            // SX-1 (D-191 e + D-194 PLAN-E07-2): Cần xử lý của Kế hoạch sản xuất – Kế hoạch (Sửa prod-plan): chưa có kế hoạch / chưa phát hành / chưa ra lệnh;
+            // Bếp trưởng (Sửa công thức): món chờ công thức. Cùng hàm với tab Cần xử lý (GetDays) – không hai cách tính.
+            bool planner = permissionService.IsAllowed(perms, "prod-plan", PermissionAction.Edit), chef = permissionService.IsAllowed(perms, RecipeService.ScreenId, PermissionAction.Edit);
+            if (planner || chef)
+            {
+                int before = board.ListTask.Count;
+                await ProductionAsync(board, planner, chef);
+                if (board.ListTask.Count > before) board.ListSource.Add(SourceProduction);
             }
             board.ListTask = [.. board.ListTask.OrderBy(t => MyTaskUrgency.Rank(t.Urgency)).ThenBy(t => t.DueAt ?? DateTime.MaxValue).ThenBy(t => t.CustomerName).ThenBy(t => t.Title)];
             if (board.ListSource.Count > 0)
@@ -381,6 +391,29 @@ namespace AppDelicare.Services.Implement
                 t.DueAt = p.DueAt; t.ObjectType = "APPROVAL"; t.ObjectId = p.Id; t.ObjectNo = p.RequestNo;
                 t.ActionCode = "APPROVE"; t.ActionLabel = "Duyệt"; t.ActionApi = "ApprovalRequest/Decide"; t.ActionParams["Id"] = p.Id.ToString();
                 t.Link = "#/wf-inbox?type=crm-order"; t.CanAct = true;
+                board.ListTask.Add(t);
+            }
+        }
+
+        // ------------------------------------------------------------------ Sản xuất (SX-1)
+        private async Task ProductionAsync(MyTaskBoardModel board, bool planner, bool chef)
+        {
+            var days = await productionPlans.Value.GetDays(new ProductionPlanDaysRequest { From = clock.Today, To = clock.Today.AddDays(6) });
+            foreach (var x in days.Data?.ListTodo ?? [])
+            {
+                bool mine = x.Kind == "RECIPE_WAIT" ? chef : x.Kind is "NO_PLAN" or "DRAFT" or "DRAFT_EDITED" or "NOT_RELEASED" && planner;
+                if (!mine)
+                {
+                    continue;
+                }
+                var t = New(SourceProduction, "PLAN_" + x.Kind, $"{x.KindName} – ngày {x.Date:dd/MM}", x.Urgent ? MyTaskUrgency.High : MyTaskUrgency.Normal);
+                t.Description = x.Text + " · " + x.SystemNote;
+                t.DueAt = x.Date; t.ObjectType = "PRODUCTION_PLAN"; t.ObjectId = x.PlanId; t.ObjectNo = x.PlanNumber;
+                t.ActionCode = "OPEN";
+                (t.ActionLabel, t.Link) = x.Kind == "RECIPE_WAIT"
+                    ? ("Mở công thức", $"#/{RecipeService.ScreenId}?dishId={x.DishId}")
+                    : ("Mở Cần xử lý", $"#/prod-plan?tab=todo&date={x.Date:yyyy-MM-dd}");
+                t.CanAct = true;
                 board.ListTask.Add(t);
             }
         }

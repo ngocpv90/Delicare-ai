@@ -13,6 +13,30 @@ namespace AppDelicare.Model.Model
         /// <summary>Ca có số liệu trong kỳ (sắp theo giờ bắt đầu) – mỗi ca một dòng của nhóm "Kế hoạch theo ca".</summary>
         public List<ProductionPlanDayShiftModel> ListShift { get; set; } = [];
         public List<ProductionPlanDayModel> ListDay { get; set; } = [];
+        /// <summary>SX-1 (D-191 e): tab "Cần xử lý" – ngoại lệ còn chờ người (món chờ công thức · chưa ra lệnh · kế hoạch sửa tay · thiếu NL · đơn chốt chưa có kế hoạch).</summary>
+        public List<ProductionPlanTodoModel> ListTodo { get; set; } = [];
+    }
+
+    /// <summary>SX-1 (D-191 e): một dòng "Cần xử lý" – ngày · việc · ai xử lý · hệ thống làm gì · nút.</summary>
+    public class ProductionPlanTodoModel
+    {
+        public DateTime Date { get; set; }
+        /// <summary>RECIPE_WAIT · NOT_RELEASED · DRAFT_EDITED · DRAFT · SHORTAGE · NO_PLAN.</summary>
+        public string Kind { get; set; } = string.Empty;
+        public string KindName { get; set; } = string.Empty;
+        public string Text { get; set; } = string.Empty;
+        /// <summary>Người xử lý (tên vai nghiệp vụ: Bếp trưởng / Kế hoạch / Mua hàng – Kho).</summary>
+        public string Owner { get; set; } = string.Empty;
+        /// <summary>Hệ thống sẽ làm gì nếu chưa ai xử lý.</summary>
+        public string SystemNote { get; set; } = string.Empty;
+        /// <summary>openRecipe · publish · shortage · recalc.</summary>
+        public string Action { get; set; } = string.Empty;
+        public Guid? PlanId { get; set; }
+        public string? PlanNumber { get; set; }
+        public Guid? DishId { get; set; }
+        public string? DishName { get; set; }
+        /// <summary>true = đỏ (chặn ra lệnh một phần), false = vàng (đã ra lệnh, cần theo dõi).</summary>
+        public bool Urgent { get; set; }
     }
 
     public class ProductionPlanDayModel
@@ -33,6 +57,8 @@ namespace AppDelicare.Model.Model
         public int ProductionOrderCount { get; set; }
         public int ShiftReleased { get; set; }
         public int ShiftTotal { get; set; }
+        /// <summary>SX-1: món đã ra lệnh đủ mọi ca / tổng món (chỉ số "x / y món").</summary>
+        public int DishReleased { get; set; }
         /// <summary>Suất của đơn chốt sau lần lập kế hoạch (so <c>Note.GeneratedAt</c>) – chữ "+N suất chốt sau lần lập".</summary>
         public decimal LateMeals { get; set; }
         /// <summary>Lý do hệ thống giữ lại (Note.AutoRun) khi kế hoạch Nháp chờ COO.</summary>

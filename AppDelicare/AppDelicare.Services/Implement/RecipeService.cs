@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using AutoMapper;
 using AppDelicare.Model.Request.Custom;
 using AppDelicare.Model.Model;
@@ -24,8 +25,9 @@ namespace AppDelicare.Services.Implement
         , IAuditChangeService auditChangeService
         , IUomConversionService uomConversionService, IClock clock, ICurrentActor currentActor, IOptions<BusinessRulesOptions> rules
         , IDocumentNumberService documentNumberService, IApprovalRequestService approvalRequestService
-        , IPermissionService permissionService, IOptions<PurchasePlanOptions> purchasePlan) : IRecipeService
+        , IPermissionService permissionService, IOptions<PurchasePlanOptions> purchasePlan, IServiceProvider services) : IRecipeService
     {
+        private readonly IServiceProvider _services = services;
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IDapperRepository _dapperRepository = dapperRepository;
         private readonly IMapper _mapper = mapper;
@@ -462,7 +464,9 @@ namespace AppDelicare.Services.Implement
                     return Result<bool>.Fail(error, false);
                 }
                 _unitOfWork.CommitTransaction();
-                return Result<bool>.Success(true, ConstantHelper.Message.SaveSuccess);
+                // SX-1 (D-191 b ①): món đang chờ công thức ở kế hoạch đã duyệt → tự ra lệnh (lỗi chỉ ghi log).
+                int added = await _services.GetRequiredService<IProductionPlanService>().ReleaseWaitingForRecipeAsync(recipe.Id);
+                return Result<bool>.Success(true, added > 0 ? string.Format(ConstantHelper.Message.RecipeLockedReleased, added) : ConstantHelper.Message.SaveSuccess);
             }
             catch (Exception ex)
             {

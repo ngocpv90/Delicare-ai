@@ -629,6 +629,15 @@ namespace AppDelicare.Model.Helper
             public static readonly string AutoPlanAlreadyApproved = "Kế hoạch {0} đã ở trạng thái {1} – hệ thống không tự lập lại";
             public static readonly string AutoPlanEditedByHand = "Kế hoạch {0} đã được sửa tay – giữ bản sửa, chờ COO duyệt / phát hành";
             public static readonly string AutoPlanNoLockedRecipe = "Món chưa có công thức khóa: {0}";
+            // SX-1 (D-191): luôn ra lệnh phần làm được.
+            public static readonly string ReleaseDishWaitRecipe = "Món chờ công thức khóa – chưa ra lệnh (khóa công thức thì hệ thống tự ra lệnh): {0}";
+            public static readonly string AutoPlanEditedWait = "Kế hoạch {0} đã được sửa tay – chờ Kế hoạch bấm Phát hành (chưa bấm thì hệ thống tự phát hành bản sửa lúc {2} ngày {1})";
+            public static readonly string AutoPlanEditedReleased = "Kế hoạch {0} đã được sửa tay – hệ thống phát hành bản đã sửa";
+            public static readonly string AutoPlanDishWaitRecipe = "Món chờ công thức: {0}";
+            public static readonly string RecipeLockedReleased = "Đã khóa công thức – hệ thống đã tự ra {0} lệnh sản xuất cho món đang chờ công thức";
+            public static readonly string PlanPublished = "Đã phát hành {0}: {1} / {2} món đã ra lệnh ({3} lệnh sản xuất)";
+            public static readonly string PlanPublishedPartial = "Đã phát hành {0}: {1} / {2} món đã ra lệnh ({3} lệnh sản xuất) – còn chờ: {4}";
+            public static readonly string PlanPublishNothing = "Chưa ra lệnh được món nào của {0}: {1}";
             public static readonly string ContractBillingBasisInvalid = "Cách tính tiền không hợp lệ (RECEIVED / SERVED / ORDERED / DELIVERED / ACCEPTED hoặc để trống)";
             public static readonly string CompensationCategoryInvalid = "Chỉ tạo đơn bù cho phản ánh loại Thiếu suất / Hỏng – đổ vỡ / Không đạt nhiệt độ";
             public static readonly string CompensationNoSourceOrder = "Phản ánh chưa gắn đơn hàng (hoặc đơn đã hủy) – không tạo được đơn bù";

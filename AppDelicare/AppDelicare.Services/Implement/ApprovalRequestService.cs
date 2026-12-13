@@ -597,6 +597,11 @@ namespace AppDelicare.Services.Implement
                 if (request.Approve)
                 {
                     var done = await _unitOfWork.ApprovalRequestRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(a => a.Id == request.Id);
+                    // SX-1 (D-191 b ①): công thức duyệt cấp cuối (= khóa) → món đang chờ công thức ở kế hoạch đã duyệt tự ra lệnh.
+                    if (done is { RequestStatus: Approved, BusinessType: RecipeStatus.BusinessType } && done.BusinessId is { } recipeId)
+                    {
+                        await _serviceProvider.GetRequiredService<IProductionPlanService>().ReleaseWaitingForRecipeAsync(recipeId);
+                    }
                     // UI-6.18 B (D-99): đề nghị mua duyệt cấp cuối → hệ thống tự lập đơn mua (lỗi chỉ báo, không hỏng việc duyệt).
                     if (done is { RequestStatus: Approved, BusinessType: PurchaseRequestStatus.BusinessType } && done.BusinessId is { } prId)
                     {

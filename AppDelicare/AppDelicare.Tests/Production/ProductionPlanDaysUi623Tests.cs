@@ -106,19 +106,18 @@ namespace AppDelicare.Tests.Production
             (d2.GetProperty("shiftReleased").GetInt32(), d2.GetProperty("shiftTotal").GetInt32(), d2.GetProperty("productionOrderCount").GetInt32()).Should().Be((1, 1, 1));
 
             var r3 = (await c.PostFormAsync("/api/ProductionPlan/Recalculate", ("ProductionDate", held))).Ok();
+            // SX-1 (D-191): không còn "ngày bị giữ lại" – kế hoạch vẫn duyệt, món thiếu công thức chờ ở Cần xử lý (Bếp trưởng).
             r3.GetProperty("status").GetString().Should().Be("HELD");
+            r3.GetProperty("message").GetString().Should().Contain("Chưa ra lệnh được món nào").And.Contain("Món chờ công thức: Món D3");
             var d3 = await DayAsync(c, held);
-            (d3.GetProperty("dayStatus").GetString(), d3.GetProperty("action").GetString()).Should().Be(("held", "viewReason"));
-            d3.GetProperty("heldReason").GetString().Should().Contain("công thức khóa");
+            (d3.GetProperty("dayStatus").GetString(), d3.GetProperty("action").GetString(), d3.GetProperty("planStatus").GetString()).Should().Be(("draft", "recalc", "Draft"), "không món nào ra lệnh được → Nháp, còn sinh lại được");
+            var todo3 = (await c.GetResultAsync($"/api/ProductionPlan/GetDays?from={held:yyyy-MM-dd}&to={held:yyyy-MM-dd}")).Data.GetProperty("listTodo").EnumerateArray().Single();
+            (todo3.GetProperty("kind").GetString(), todo3.GetProperty("dishName").GetString(), todo3.GetProperty("owner").GetString()).Should().Be(("RECIPE_WAIT", "Món D3", "Bếp trưởng"));
             Guid heldPlan = d3.GetProperty("planId").GetGuid();
             int reservations = await _factory.QueryAsync(db => db.MaterialReservation.CountAsync());
             var shortage = (await c.GetResultAsync($"/api/ProductionPlan/GetShortage?id={heldPlan}")).Ok();
             shortage.GetProperty("listWarning").EnumerateArray().Select(w => w.GetString()).Should().Contain(w => w!.Contains("Món D3"));
             (await _factory.QueryAsync(db => db.MaterialReservation.CountAsync())).Should().Be(reservations, "GetShortage chỉ đọc");
-            // Vẫn duyệt (quyền Duyệt prod-plan) → Đã duyệt, việc tiếp theo là Ra lệnh.
-            (await c.PostFormAsync("/api/ProductionPlan/Approve", ("Id", heldPlan))).Ok();
-            d3 = await DayAsync(c, held);
-            (d3.GetProperty("dayStatus").GetString(), d3.GetProperty("action").GetString()).Should().Be(("approved", "release"));
 
             var r4 = (await c.PostFormAsync("/api/ProductionPlan/Recalculate", ("ProductionDate", mixed))).Ok();
             r4.GetProperty("status").GetString().Should().Be("DRAFT", "còn đơn chưa chốt → chỉ lập Nháp");

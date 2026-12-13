@@ -163,6 +163,25 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>SX-1 (D-191 b ⑤ ⑥): nút Phát hành ở Cần xử lý – Nháp (sửa tay) → duyệt + ra lệnh mọi (ca × món) còn chờ; lỗi ca nào chỉ ca đó (quyền Sửa prod-plan).</summary>
+        [HttpPost("Publish")]
+        public async Task<IActionResult> Publish([FromForm] ProductionActionRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.Publish(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " Publish: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>T17: phát hành kế hoạch Đã duyệt → lệnh SX PH- theo món + mẻ ME-yyMMdd-&lt;CA&gt;-NN, lịch ngược từ giờ xuất bếp (quyền Sửa prod-plan).</summary>
         [HttpPost("Release")]
         public async Task<IActionResult> Release([FromForm] ProductionPlanReleaseRequest request)
