@@ -92,7 +92,7 @@ namespace AppDelicare.Tests.Security
                 var wrong = actual.Where(kv => kv.Value != expected.GetValueOrDefault(kv.Key, "0000000")).Select(kv => $"{kv.Key.Item1} × {kv.Key.Item2}: {kv.Value} (đích {expected.GetValueOrDefault(kv.Key, "0000000")})").ToList();
                 wrong.Should().BeEmpty("quyền 20 nhóm sau khi chạy script phải khớp ma trận MENU-5.1");
                 expected.Where(kv => kv.Value[0] == '1').Select(kv => kv.Key).Where(k => !actual.ContainsKey(k))
-                    .Where(k => k.Item2 is not ("#/crm-price-policy" or "#/menu-assignment" or "#/menu-change-request" or "#/crm-location" or "#/scm-ingredient-cat" or "#/menu-dish-cat" or "#/prod-order" or "#/prod-output" or "#/prod-workstation" or "#/scm-uom-conversion" or "#/scm-label" or "#/cost-standard" or "#/cost-actual" or "#/kpi-monthly" or "#/scm-zone" or "#/scm-location" or "#/scm-lot" or "#/scm-inv-txn" or "#/scm-inv-policy" or "#/scm-reservation" or "#/scm-consumption-var" or "#/qc-cleaning-result" or "#/log-return-inspection" or "#/log-packing-result" or "#/log-delivery-order" or "#/log-loading" or "#/log-gps" or "#/log-pod" or "#/log-container-return" or "#/hr-swap" or "#/wf-inbox?type=hr-swap" or "#/adm-company" or "#/adm-permission")).Should().BeEmpty("mọi mục được cấp trong ma trận (đang bật) đều có dòng quyền – #/menu-assignment (UI-6.12, D-90), #/crm-price-policy (UI-6.4, D-83), #/menu-change-request (UI-6.13, D-91), #/crm-location (UI-6.16, D-97) ẩn nhưng giữ quyền");
+                    .Where(k => k.Item2 is not ("#/crm-price-policy" or "#/menu-assignment" or "#/menu-change-request" or "#/crm-location" or "#/scm-ingredient-cat" or "#/menu-dish-cat" or "#/prod-order" or "#/prod-output" or "#/prod-workstation" or "#/prod-batch" or "#/prod-waste" /* SX-1.4 (D-191) */ or "#/scm-uom-conversion" or "#/scm-label" or "#/cost-standard" or "#/cost-actual" or "#/kpi-monthly" or "#/scm-zone" or "#/scm-location" or "#/scm-lot" or "#/scm-inv-txn" or "#/scm-inv-policy" or "#/scm-reservation" or "#/scm-consumption-var" or "#/qc-cleaning-result" or "#/log-return-inspection" or "#/log-packing-result" or "#/log-delivery-order" or "#/log-loading" or "#/log-gps" or "#/log-pod" or "#/log-container-return" or "#/hr-swap" or "#/wf-inbox?type=hr-swap" or "#/adm-company" or "#/adm-permission")).Should().BeEmpty("mọi mục được cấp trong ma trận (đang bật) đều có dòng quyền – #/menu-assignment (UI-6.12, D-90), #/crm-price-policy (UI-6.4, D-83), #/menu-change-request (UI-6.13, D-91), #/crm-location (UI-6.16, D-97) ẩn nhưng giữ quyền");
 
                 // Kiểm tay các ô đại diện của bảng ROADMAP MENU-5.1 (độc lập với bộ sinh). Cờ: Xem Thêm Sửa Xóa In Xuất Nhập.
                 string F(string role, string link) => actual.GetValueOrDefault((role, link), "0000000");
@@ -105,7 +105,8 @@ namespace AppDelicare.Tests.Security
                 F("QA", "#/wf-inbox?type=prod-batch").Should().Be("1010000", "QA Giữ / Loại mẻ");
                 F("QA", "#/wf-inbox?type=scm-lot").Should().Be("1010000");
                 F("QA", "#/wf-inbox?type=qc-inspection").Should().Be("1010000");
-                F("OPS-KIT", "#/prod-batch").Should().Be("1110000");
+                expected.GetValueOrDefault(("OPS-KIT", "#/prod-batch"), "0000000").Should().Be("1110000", "SX-1.4 (D-191): Mẻ ẩn menu nhưng giữ quyền Bắt đầu / Xong mẻ");
+                F("OPS-KIT", "#/prod-book").Should().Be("1000110", "SX-1.4: Sổ sản xuất Xem + In + Xuất");
                 F("OPS-KIT", "#/wf-inbox?type=prod-batch").Should().Be("0000000", "bếp không Đạt mẻ tay");
                 F("OPS-KIT", "#/wf-inbox?type=qc-inspection").Should().Be("0000000", "bếp không kết luận QC");
                 F("OPS-KIT", "#/cost-meal").Should().Be("0000000", "giá vốn không lộ cho bếp");

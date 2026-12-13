@@ -36,9 +36,9 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Mua hàng › Mua hàng | `scm-purchase` | X |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | S |
 | Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X |
+| Sản xuất › Bếp hôm nay | `prod-kitchen-today` | X |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | S |
-| Sản xuất › Mẻ nấu | `prod-batch` | X |
-| Sản xuất › Hao hụt | `prod-waste` | X |
+| Sản xuất › Sổ sản xuất | `prod-book` | X (IX) |
 | Chất lượng & ATTP › Sổ kiểm tra hàng nhập | `qc-inspection` | X |
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ | `qc-checklist-result` | X |
 | Chất lượng & ATTP › Nhật ký nhiệt độ | `qc-temperature` | X |
@@ -196,6 +196,15 @@ Hệ thống tự xác định ngày, buổi, lựa chọn và **mọi đơn c�
 **Quyền:** người có quyền Thêm ở màn Thực đơn tuần (Kế hoạch – OPS-PLAN); duyệt: COO.
 
 ### 4.7 Kế hoạch sản xuất – `prod-plan`
+**SX-1 (D-191, 13/12/2026) – luôn ra lệnh phần làm được (thay phần "Bị giữ lại / Xem lý do / Vẫn duyệt" bên dưới):**
+- Job sau chốt đơn (20:00) tự lập → duyệt → **ra lệnh theo (ca × món)**. Món chưa có công thức khóa **chỉ món đó chờ** (Bếp trưởng khóa công thức → hệ thống tự ra lệnh món đó); thiếu nguyên liệu / thiếu quy đổi đơn vị → **vẫn ra lệnh** + cảnh báo + thẻ việc Mua hàng / Kho; giờ ca đã qua → vẫn ra lệnh, mẻ đánh dấu trễ. Không còn giữ cả ngày chờ COO.
+- Đầu màn: chỉ số gọn *Hôm nay dd/MM: n lệnh · x / y món* · *n việc cần xử lý* · *Chốt đơn dd/MM lúc HH:mm*; nút **Tính lại ngày…** (quyền Sửa).
+- Tab **Cần xử lý** (mở mặc định khi có việc): mỗi dòng một việc – **Món chờ** (nút *Mở công thức* – Bếp trưởng) · **Thiếu NL** (nút *Xem thiếu* – bảng nguyên liệu cần / đã giữ / thiếu, số kiểu Việt 486,68 kg) · **Chưa phát hành / Sửa tay** (nút *Phát hành*) · **Chưa có kế hoạch** (đơn đã chốt nhưng ngày chưa có thực đơn – kiểm thực đơn rồi *Lập lại*). Lọc *Loại việc*, *Ai xử lý*. Việc cũng hiện ở **Việc của tôi** của Kế hoạch / Bếp trưởng.
+- Tab **7 ngày tới**: bảng ca × ngày – ô xanh = đã ra lệnh (suất đã chốt), cam = ra lệnh một phần, xám = số dự kiến (đơn chưa tới giờ chốt – bình thường); dòng *Trạng thái* + *Tổng suất*; bấm ngày → Bảng sản xuất ngày.
+- Tab **Danh sách kế hoạch** (trạng thái "Ra lệnh một phần (x/y món)") · **Nhật ký tự động** (14 ngày).
+- **Bảng sản xuất ngày** (trang chi tiết): đầu trang ghi **suất ăn đã chốt** (cùng số màn 7 ngày) và phụ "n phần món" (tổng suất từng món – một suất ăn gồm nhiều món); sau **Duyệt / Ra lệnh** trang giữ nguyên + thông báo.
+
+**(Cách cũ trước SX-1 – tham khảo)**
 **Tự lập, tự phát hành (BIZ-2.4):** chốt đơn (job 20:00 hoặc nút **Chốt đơn theo ngày**) → hệ thống tự **lập kế hoạch → duyệt → phát hành** mọi ca có nhu cầu (lịch ngược, mẻ, giữ chỗ như phát hành tay) và tạo **phiếu xuất Nháp theo ca** cho kho (BIZ-2.5). **Không tự phát hành** (kế hoạch giữ Nháp, bot 🔴 báo Kế hoạch + COO kèm lý do) khi: kế hoạch đã **sửa tay**, món **chưa có công thức khóa**, **thiếu nguyên liệu** sau giữ chỗ, mẻ **không kịp giờ xuất bếp**. Kế hoạch đã duyệt / phát hành tay trước đó → hệ thống không lập lại. Ghi chú kế hoạch có dòng "Hệ thống tự …".
 **Đơn chốt muộn (D-78):** đơn được duyệt sửa / thêm sau giờ chốt hoặc đơn bù khi kế hoạch đã phát hành → hệ thống tự sinh **lệnh + mẻ bổ sung** gắn kế hoạch đó (nhãn 🔴 *Bổ sung sau chốt* / *Đơn bù*, xếp đầu ô trên bảng điều độ, không kịp lịch → bắt đầu ngay), giữ chỗ nguyên liệu và tạo phiếu xuất Nháp; bot báo Kế hoạch, bếp, điều phối.
 
@@ -246,7 +255,7 @@ Không còn mục menu riêng: mở lệnh từ **Bảng sản xuất ngày** (b
 
 **Trang chi tiết (UI-6):** chế độ dữ liệu thật, bấm 1 lệnh → trang `#/prod-order-detail?id=…` thay ngăn chi tiết: thanh bước Kế hoạch → Phát hành → Đang SX → Hoàn thành → Đóng; cùng 3 nút trên; 4 chỉ số Mẻ đạt, Suất đạt, Giữ chỗ thiếu, Giá thành / phần (đỏ khi cao hơn chuẩn); Tổng quan có bảng mẻ (bấm → trang mẻ); 2 tab như trên. "← Danh sách" quay lại đúng bộ lọc / trang / vị trí cuộn; Ctrl + bấm hoặc chuột giữa → mở tab mới; tab chung **Chứng từ liên quan / Tài liệu / Lịch sử**. Quyền = quyền xem màn danh sách. Chế độ DEMO vẫn mở ngăn chi tiết.
 
-### 4.9 Hao hụt – `prod-waste`
+### 4.9 Hao hụt – `prod-waste` (mục menu đã ẩn – SX-1.4: xem / ghi / xuất Excel ở **Sản xuất › Sổ sản xuất › Hao hụt suất**, HDSD 07 mục 4.00)
 - Lọc **Kỳ** từ – đến (mặc định 30 ngày), **Loại hao hụt**; tổng suất / kg + top loại.
 - Khối **Tổng hợp hao hụt 30 ngày**: chip **Theo loại / Theo món / Theo ca / Theo ngày** + biểu đồ.
 - **Tạo mới** → hộp **Ghi hao hụt**: Mẻ / Lệnh / Món (chọn ít nhất 1), Ca, **Loại hao hụt*** (Nấu dư, QC loại, Hư hỏng, Hao hụt sơ chế, Khách trả lại, Hỏng / loại khi đóng gói), Số suất và / hoặc Khối lượng (kg), Lý do, Cách xử lý → **Ghi hao hụt**.

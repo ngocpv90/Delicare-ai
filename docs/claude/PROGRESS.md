@@ -759,7 +759,7 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 **PM-2.3 / 2.4 – test, tài liệu, đóng vai.** HDSD 01 / 04 / 05 (mục 4.4 viết lại, bỏ đoạn ma trận), BUSINESS_FLOW_MAP 1.15 ✓ PM-2, handoff `docs/frontend-handoff/PM-2.md`, biên bản `docs/uat-e2e/2026-12-12/PM-2.md` (5 vai). responsive-audit 7 cỡ (390 / 768 / 820 / 900 / 1024 / 1180 / 1366): ops-scm 70 lượt 0 lỗi · ops-wh 91 / 0 · ops-scm-head 105 / 0 · fin-acc 63 / 3 (cả 3 do hộp thông báo nổi "Có đơn khách lẻ chờ xác nhận" có sẵn che nút – không thuộc PM-2). full-flow (MEASURE) **226/226**; build FE đạt. Chưa kiểm SQL Server 2022 thật.
 *Chưa làm / còn rủi ro:* (1) lọc NCC ở Kho hôm nay theo tên NCC (bộ lọc sẵn có của màn) – NCC trùng tên sẽ gộp; (2) bộ lọc NCC áp 1 lần, Kho hôm nay vẽ lại sau thao tác (lưu nhận, đổi ngày) thì bỏ lọc; (3) ma trận giá (GetMatrix) dùng lại 20 giây giữa các màn – lưu giá ở form có sẵn đã làm mới; (4) dữ liệu bảng SupplierMaterial vẫn được tải về trình duyệt cho vai có quyền đọc danh mục (như cũ – chỉ ẩn trên giao diện).
 
-### SX-1 – Sản xuất "luôn ra lệnh, chỉ giữ phần không làm được" (D-191 + D-194 gói 2, nhánh `feat/SX-1-san-xuat-luon-ra-lenh`, 13/12/2026) · `ĐANG LÀM`
+### SX-1 – Sản xuất "luôn ra lệnh, chỉ giữ phần không làm được" (D-191 + D-194 gói 2, nhánh `feat/SX-1-san-xuat-luon-ra-lenh`, 13/12/2026) · `DONE`
 
 **SX-1.0 – rà + phương án (ghi trước khi sửa).**
 1. *Lý do giữ thật trên DB dev:* KS-261213-2 (13/12) bị giữ lúc 20:26 12/12 vì **giữ chỗ thiếu** (Bánh giò 0 / 932, Bánh mì que 0 / 958 …) – `AutoPlanAfterLockAsync` coi `ReservationShort` là lý do chặn rồi rollback, dù thông báo ghi "(vẫn phát hành)" → **lỗi logic**, không phải dữ liệu (COO phát hành tay 11:15 13/12). Các lần giữ trước: KS-261211 cùng lý do; KS-261209 / KS-261202 / KS-261207 do sửa tay / món thiếu công thức khóa (Canh me chua, Sườn BBQ). KS-261212-2 Nháp, không có lần tự chạy (ngày đã qua).
@@ -778,6 +778,30 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 - (c) 22:00 giải phóng giữ chỗ: đã có (`ProductionAutoCloseJob` + `ReleaseStaleReservationsAsync`, FIX-E2E-1.2 + test) – không sửa.
 - Test: `AutoPlanAfterLockTests` 5 (món chờ một mình + khóa công thức tự ra lệnh; mọi món chờ → Nháp + khóa → phát hành; sửa tay PENDING → phát hành lúc chốt; nút Phát hành), `ProductionPlanDaysUi623Tests`, `RecipeApplyCt1Tests` (chặn theo món). `dotnet test` 1162 / 1163 (1 lỗi `IotRateLimitTests` do thời gian khi chạy chung – chạy riêng đạt), full-flow 238 / 238.
 - FE tạm: `plan-days.js` hiểu trạng thái `partial` (màn khuôn mới ở SX-1.3).
+
+**SX-1.2 → 1.6 – đã làm**
+- **Bếp hôm nay (1.2):** `kitchen-today.js` viết lại – tab Theo giờ (dùng `APP.batchTimeline` của `batch-board.js`) · Nhận hàng cho mẻ · Nấu (+ hàng "Món chờ công thức", nút Mở công thức `#/menu-recipe?dishId=`) · Giao dư · Đã xong; lọc ngày / ca / dây chuyền (nhớ `dc.ktLine`); chỉ số gọn x / y mẻ xong · mẻ trễ · món chờ công thức; **Bắt đầu cả n mẻ chờ** (KIT-E16-7). Máy chủ: `GetKitchenToday.listWaitRecipe`. `menu.js` mở công thức theo `?dishId=`.
+- **Kế hoạch sản xuất (1.3):** `plan-days.js` khuôn mới – Cần xử lý (Mở công thức / Phát hành / Xem thiếu / Lập lại) · 7 ngày tới (ca × ngày) · Danh sách · Nhật ký; bỏ dải 4 bước + 4 thẻ. Trang chi tiết: đầu trang **suất ăn đã chốt** + "n phần món" (`GetOverview.mealCount` – COO-E06-2); thông báo Duyệt kèm số kế hoạch (COO-E06-3 – trang đã giữ sau thao tác). Cảnh báo giữ chỗ số kiểu Việt 2 số lẻ (`ReservationRules.Num` – PLAN-E07-1). `MyTaskService` NO_PLAN cho Kế hoạch + Bếp trưởng (PLAN-E07-2).
+- **Sổ sản xuất (1.3):** màn mới `prod-book.js` + `ProductionBatch/GetBook`, `ExportBook` (ClosedXML 4 sheet, ≤ 62 ngày).
+- **Menu + quyền (1.4):** `Seeds.Menu5` Sản xuất 3 mục; `prod-batch` / `prod-waste` vào `Ui6HiddenLinks` (ẩn, giữ dòng quyền); `prod-book` Xem + In + Xuất cho mọi vai đang xem Mẻ nấu / Sản lượng / Hao hụt; OPS-PLAN Xem Bếp hôm nay (Theo giờ – mockup mục C). **Phát hiện:** máy chủ chỉ tính quyền mục đang bật → thêm `IPermissionService.HiddenKeepRights` (`#/prod-batch`, `#/prod-waste`) để ẩn mà vẫn giữ quyền; FE `Store.perm` gộp quyền cho 2 mã này; link cũ qua `KHO_OLD` (`core/app.js`). Sinh lại `--layers security`; DB dev: ObjectMenu_seed, UserRole_seed, Z_Menu_sync (lần 2 = 0), D79 DryRun=0 (lần 2 = 0), CHECK = 0.
+- **Sửa khi nghiệm thu:** thanh Theo giờ chồng nhau trên máy cảm ứng (vùng chạm 44 px > làn 30 px → làn 48 px, xếp làn theo độ rộng hiển thị); `U.qty` cho lượng nguyên liệu (≥ 1 → 2 số lẻ).
+- **Test:** `ProductionBookSx1Tests` (sổ 4 phần + giới hạn 62 ngày + Excel; mục ẩn giữ quyền / mục ẩn khác không cấp; món chờ công thức ở Bếp hôm nay); `D79MatrixSqlTests` cập nhật (prod-batch ẩn giữ quyền, prod-book).
+- **Tài liệu:** HDSD 07 mục 4.00, HDSD 03 mục 4.7 + 4.9; handoff `docs/frontend-handoff/SX-1.md`; biên bản **`docs/uat-e2e/2026-12-13/SX-1.md`** + 21 ảnh.
+
+**Kiểm tra (DoD §4.6)**
+1. DB dev: seed / D79 / Z_Menu_sync chạy thật, lần 2 = 0; CHECK_menu_permission = 0.
+2. Giao diện: Playwright có giao diện 5 vai không admin; ảnh 1366 + 390 cạnh mockup; responsive-audit 7 cỡ × 3 màn × 3 vai **35 lượt 0 lỗi**.
+3. AC: bảng A1–A7, B, C mockup – biên bản mục 3.
+4. Nguồn trùng: CodeGen sinh seed / D79 / CHECK / catalog.js / HDSD bảng màn; `CatalogMenuTests` đạt.
+5. Không admin: `uat.ops-kit`, `uat.ops-plan`, `uat.coo`, `uat.qa`, `uat.ops-kstore`; biên: mục ẩn khác vẫn 403 (test).
+6. `dotnet test` 1165 / 1166 (1 lỗi thời gian `AgentEventsAi4Tests` khi chạy chung – chạy riêng đạt); full-flow 238 / 238; `ng build` đạt.
+8. Không script DB mới (chỉ sinh lại script đã khai báo).
+9. UAT-E2E: E06, E07, E16, E19 chạy lại – biên bản SX-1.md.
+
+**Chưa làm / còn rủi ro**
+- KIT-E18-1: tổng phần / suất đúng (3 phần / suất ca Sáng); phân bổ theo **điểm giao** lệch (điểm 5 suất nhận 9 bánh mì que) → GH-1.
+- Quyền mục ẩn `prod-batch` / `prod-waste` không còn chỉnh trên màn ma trận quyền (màn chỉ hiện mục đang bật) – đổi ở nguồn CodeGen `Seeds.Menu5`.
+- Màn cũ `batch-board.js` (Mẻ nấu) / `production.js` `prod-waste` còn mã cho chế độ DEMO – không xóa.
 
 ### KBEP-1 – Nối Kho ↔ Bếp (D-194 gói 1, nhánh `feat/KBEP-1-noi-kho-bep`, 13/12/2026) · `DONE`
 

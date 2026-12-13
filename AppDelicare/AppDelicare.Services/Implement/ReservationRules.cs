@@ -22,7 +22,8 @@ namespace AppDelicare.Services.Implement
     /// </summary>
     public static class ReservationRules
     {
-        private static string Num(decimal value) => value.ToString("0.####", CultureInfo.InvariantCulture);
+        // SX-1.1b (PLAN-E07-1): số kiểu Việt (486,68 kg), tối đa 2 số lẻ – người đọc không hiểu nhầm "486.675" là bốn trăm nghìn.
+        private static string Num(decimal value) => value.ToString("#,##0.##", CultureInfo.GetCultureInfo("vi-VN"));
 
         /// <summary>Giữ chỗ còn hiệu lực (Đã giữ / Đã xuất một phần).</summary>
         public static IQueryable<MaterialReservation> Open(DatabaseContext db)

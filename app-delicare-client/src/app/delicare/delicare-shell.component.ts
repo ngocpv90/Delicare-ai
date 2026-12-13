@@ -84,6 +84,7 @@ const SCRIPTS = [
   'modules/my-tasks.js', // KD-1.5 (D-165 c): phần việc đầu Việc của tôi (hr-my) – sau kho-today.js (APP.taskCard)
   'modules/purchase-slip.js', // PM-1 (D-180): Mua hàng 3 tab (Kế hoạch mua tuần · Phiếu mua · Gửi NCC) + Phê duyệt › Phiếu mua – sau kho.js (bọc wf-inbox)
   'modules/kitchen-today.js', // SCB-2.3 / 2.4b (D-161 e, D-162 g): Sản xuất › Bếp hôm nay – sau production.js (APP.batchStart)
+  'modules/prod-book.js', // SX-1.3 / 1.4 (D-191): Sản xuất › Sổ sản xuất + chuyển link cũ Mẻ nấu → Bếp hôm nay, Hao hụt → Sổ sản xuất – sau prod-menu.js
   'modules/prep.js', // SCB-1.4 (D-161 c): Kho › Sơ chế hôm nay – cân sau sơ chế, hao hụt, chia NCC, nhập kho dạng sơ chế
   'modules/waste.js', // SCB-1.5 (D-161 i): Điều hành › Hao hụt & nhà cung cấp – hao hụt sơ chế theo NCC, giá thực, cảnh báo
   'modules/acc.js', // ACC-1 (D-131): nhóm Kế toán – thanh chuyển nhanh, Khớp mã AMIS, bọc Bảng kê (crm-billing)

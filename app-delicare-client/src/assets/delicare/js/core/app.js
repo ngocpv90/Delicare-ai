@@ -545,7 +545,9 @@
       'log-gps': 'log-execution?tab=map', 'log-pod': 'log-execution?tab=pod', 'log-container-return': 'log-packaging-ledger?tab=returns', // UI-6.35 (D-116)
       'hr-swap': 'hr-leave?type=SWAP', // UI-6.39 (D-120)
       'adm-company': 'adm-orgunit?company=1', // UI-6.41 (D-122)
-      'adm-permission': 'adm-usergroup' }; // UI-6.43 (D-124)
+      'adm-permission': 'adm-usergroup', // UI-6.43 (D-124)
+      'prod-batch': 'prod-kitchen-today?tab=time', 'prod-waste': 'prod-book?tab=waste' }; // SX-1.4 (D-191): Mẻ nấu → Bếp hôm nay (Theo giờ), Hao hụt → Sổ sản xuất
+    if (Store.isLive && id === 'prod-batch' && (params.id || params.date)) { location.replace(APP.href(params.id ? 'prod-batch-detail?id=' + encodeURIComponent(params.id) : 'prod-kitchen-today?tab=time&date=' + encodeURIComponent(params.date))); return; } // SX-1.4
     if (Store.isLive && KHO_OLD[id]) { location.replace(APP.href(KHO_OLD[id] + (params.id && id === 'scm-lot' ? '&id=' + encodeURIComponent(params.id) : params.id && id === 'hr-swap' ? '&swap=' + encodeURIComponent(params.id) : ''))); return; }
     if (Store.isLive && id === 'prod-workstation') { location.replace(APP.href('prod-line?tab=ws' + (params.id ? '&id=' + encodeURIComponent(params.id) : ''))); return; }
     const up = Store.isLive && PARENT_OF[id];

@@ -71,7 +71,7 @@
           ['Lưu mẫu thức ăn', b.sampleRetained ? 'Đã lưu mẫu' : '<span class="muted">Chưa lưu mẫu</span>'], ['Xuất nguyên liệu', b.materialIssued ? 'Đã xuất kho' : '<span class="muted">Chưa xuất kho</span>'],
           ['Sản lượng', out ? `${U.num(out.producedQuantity)} phần · đạt ${U.num(out.acceptedQuantity || 0)} · loại ${U.num(out.rejectedQuantity || 0)}` : '<span class="muted">Chưa ghi</span>']]))
         + D.block('Nguyên liệu theo định lượng', D.table(d.listMaterial || [], [{ label: 'Nguyên liệu', html: m => esc(m.ingredientName || m.ingredientCode || '') },
-          { label: 'Cần', num: true, html: m => U.num(m.requiredQuantity, 3) + ' ' + esc(m.recipeUnitName || '') }, { label: 'Đã xuất', num: true, html: m => U.num(m.issuedQuantity, 3) + ' ' + esc(m.issuedUnitName || '') }])));
+          { label: 'Cần', num: true, html: m => U.qty(m.requiredQuantity) + ' ' + esc(m.recipeUnitName || '') }, { label: 'Đã xuất', num: true, html: m => U.qty(m.issuedQuantity) + ' ' + esc(m.issuedUnitName || '') }])));
     },
     tabs: [
       { label: 'QC & an toàn', render: (box, o) => {
@@ -176,7 +176,8 @@
       return {
         title: 'Kế hoạch ' + no, no, avatar: 'KH', avatarCls: 'biz',
         tags: [p.status ? UI.badge(p.status, 'ProductionPlan', 'Status') : '', o.heldReason ? UI.tag('Chờ COO duyệt', 'orange') : ''],
-        meta: ['Bảng sản xuất ngày ' + D.dmy(p.productionDate), U.num(d.totalPortions || 0) + ' suất · ' + U.num(o.dishCount || 0) + ' món'],
+        // SX-1.1b (COO-E06-2): suất ăn = đơn đã chốt ngày ăn (cùng số màn Kế hoạch 7 ngày); tổng phần món ghi phụ.
+        meta: ['Bảng sản xuất ngày ' + D.dmy(p.productionDate), (o.mealCount ? U.num(o.mealCount) + ' suất ăn · ' : '') + U.num(d.totalPortions || 0) + ' phần món · ' + U.num(o.dishCount || 0) + ' món'],
         steps: D.stepsOf(PFLOW, p.status, ['Cancelled'], st('ProductionPlan', 'Status')),
         buttons: [
           { act: 'approve', icon: 'approve', label: 'Duyệt kế hoạch', ok: has(d, 'approve') && Store.canApprove('prod-plan'), primary: true },
@@ -189,7 +190,7 @@
     // UI-6.24 (D-105): trang kế hoạch = "Bảng sản xuất ngày" (modules/prod-board.js) – 4 chỉ số gọn, ma trận Món × Ca, tab Nguyên liệu & giữ chỗ / Chênh lệch & giá thành.
     kpis: o => {
       const d = o.detail || {};
-      return UI.kpi('Suất kế hoạch', U.num(d.totalPortions || 0), U.num(o.dishCount || 0) + ' món', 'utensils', 'blue')
+      return (o.mealCount ? UI.kpi('Suất ăn đã chốt', U.num(o.mealCount), U.num(d.totalPortions || 0) + ' phần món · ' + U.num(o.dishCount || 0) + ' món', 'utensils', 'blue') : UI.kpi('Phần món kế hoạch', U.num(d.totalPortions || 0), U.num(o.dishCount || 0) + ' món', 'utensils', 'blue'))
         + UI.kpi('Mẻ xong', `${U.num(o.batchDoneCount || 0)} / ${U.num(o.batchCount || 0)}`, '', 'chef', o.batchCount && o.batchDoneCount === o.batchCount ? 'green' : 'blue')
         + UI.kpi('Mẻ chờ QC / bị loại', U.num(o.batchQcOrProblemCount || 0), o.shortReservationCount ? U.num(o.shortReservationCount) + ' dòng thiếu nguyên liệu' : '', 'alert', o.batchQcOrProblemCount ? 'orange' : 'green')
         + UI.kpi('Lệnh đã đóng', `${U.num(o.orderClosedCount || 0)} / ${U.num(o.orderCount || 0)}`, '', 'clipboard', o.orderCount && o.orderClosedCount === o.orderCount ? 'green' : 'blue');
@@ -225,8 +226,8 @@
   const canCostD = () => (APP.canCost ? APP.canCost() : true);
   const costCols = cost => [
     { label: 'Nguyên liệu', html: l => `<b>${ingLink(l.ingredientId, l.ingredientName)}</b>${l.priceIngredientId && l.priceIngredientId !== l.ingredientId ? `<span class="sub">giá theo ${ingLink(l.priceIngredientId, l.priceIngredientName)}</span>` : ''}${l.warning ? `<span class="sub bad">${esc(l.warning)}</span>` : ''}` },
-    { label: 'Định lượng tinh', num: true, html: l => U.num(l.quantity, 3) + ' ' + esc(Store.label('UnitMeasure', l.unitId) || '') },
-    { label: 'Lượng mua', num: true, html: l => U.num(l.grossQuantity, 3) },
+    { label: 'Định lượng tinh', num: true, html: l => U.qty(l.quantity) + ' ' + esc(Store.label('UnitMeasure', l.unitId) || '') },
+    { label: 'Lượng mua', num: true, html: l => U.qty(l.grossQuantity) },
   ].concat(cost ? [
     { label: 'Đơn giá', num: true, html: l => (nil(l.unitPrice) ? '–' : U.money(l.unitPrice)) },
     { label: 'Thành tiền', num: true, html: l => (nil(l.amount) ? '–' : U.money(l.amount)) },

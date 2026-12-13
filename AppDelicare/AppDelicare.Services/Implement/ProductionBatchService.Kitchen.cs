@@ -77,6 +77,7 @@ namespace AppDelicare.Services.Implement
                     }
                     model.ListStep.Add(step);
                 }
+                model.ListWaitRecipe = await WaitRecipeDishesAsync(board.ProductionDate, shift);
                 return Result<KitchenTodayModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
@@ -84,6 +85,46 @@ namespace AppDelicare.Services.Implement
                 Log.Error(string.Concat("[", GetType().Name, "]", " GetKitchenToday: ", ex.ToString()));
                 throw;
             }
+        }
+
+        /// <summary>
+        /// SX-1.2 (D-191 b): món trong kế hoạch ngày (chưa hủy) chưa có lệnh SX nào vì chưa có công thức khóa – hiện ở tab Nấu "Món chờ công thức".
+        /// </summary>
+        private async Task<List<KitchenWaitDishModel>> WaitRecipeDishesAsync(DateTime date, Guid? shift)
+        {
+            var db = _unitOfWork.DbContext;
+            DateTime day = date.Date, next = day.AddDays(1);
+            var planIds = await db.ProductionPlan.AsNoTracking()
+                .Where(p => !p.IsDeleted && p.ProductionDate >= day && p.ProductionDate < next)
+                .Select(p => p.Id).ToListAsync();
+            if (planIds.Count == 0)
+            {
+                return [];
+            }
+            var lines = await db.ProductionPlanLine.AsNoTracking()
+                .Where(l => planIds.Contains(l.ProductionPlanId) && !l.IsDeleted && l.PlannedQuantity > 0)
+                .Select(l => new { l.DishId, l.ShiftId, l.PlannedQuantity }).ToListAsync();
+            var ordered = (await db.ProductionOrder.AsNoTracking()
+                .Where(o => planIds.Contains(o.ProductionPlanId) && !o.IsDeleted && o.Status != ProductionOrderStatus.Cancelled)
+                .Select(o => o.DishId).Distinct().ToListAsync()).ToHashSet();
+            var result = new List<KitchenWaitDishModel>();
+            foreach (var g in lines.Where(l => !ordered.Contains(l.DishId) && (shift == null || l.ShiftId == null || l.ShiftId == shift)).GroupBy(l => l.DishId))
+            {
+                var (recipe, _, snapshot) = await ProductionRules.SelectRecipeAsync(db, g.Key, day);
+                if (recipe != null && snapshot.Count > 0)
+                {
+                    continue;
+                }
+                var shifts = g.Select(l => l.ShiftId).Distinct().ToList();
+                result.Add(new KitchenWaitDishModel { DishId = g.Key, ShiftId = shifts.Count == 1 ? shifts[0] : null, Meals = g.Sum(l => l.PlannedQuantity) });
+            }
+            if (result.Count != 0)
+            {
+                var ids = result.Select(r => r.DishId).ToList();
+                var names = await db.Dish.AsNoTracking().Where(d => ids.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
+                result.ForEach(r => r.DishName = names.GetValueOrDefault(r.DishId));
+            }
+            return result;
         }
 
         /// <summary>Bước ① – dòng phiếu xuất đã ghi sổ của mẻ (số bếp cân lần trước nếu có) + hàng kho bảo quản đã cấp.</summary>

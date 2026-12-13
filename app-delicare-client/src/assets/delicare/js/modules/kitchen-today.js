@@ -1,42 +1,38 @@
-/* SCB-2.3 / 2.4b (D-161 e, D-162 g, D-164 e – mockup docs/frontend-handoff/assets/bep-hom-nay): Sản xuất › Bếp hôm nay (#/prod-kitchen-today) – máy tính bảng tổ bếp.
- * Chọn ca → dải 4 bước (① Nhận hàng cho mẻ · ② Đang nấu · ③ Kết thúc mẻ · ④ Giao dư cho kho bảo quản) → mỗi mẻ một dòng, nút đổi theo bước:
- * ① Nhận hàng (chỉ khi bật cân nhận – điểm D): số nhận điền sẵn = số Kho xuất, chỉ sửa dòng lệch; hàng đông lạnh thêm ô "Sau rã đông"; lệch > ngưỡng tô cam (máy chủ báo Nhân viên kho).
- * ② Bắt đầu nấu (APP.batchStart – chưa xuất đủ thì hỏi lý do, D-163 c).
- * ③ Kết thúc mẻ: nhiệt độ lõi + suất ra + lưu mẫu (ProductionBatch/Complete) · cân tỷ lệ chín nguyên liệu chính (KitchenStore/RecordYield) · trả dư + thành phẩm dư
- *   (ProductionBatch/DeclareLeftover – trống = không có dư) → việc "Nhận dư" của Nhân viên kho bảo quản điền sẵn số bếp khai (hàng vào tồn khi kho bảo quản cân và nhận).
- * API: ProductionBatch/GetKitchenToday · GetKitchenReceive · KitchenReceive · DeclareLeftover · Start · Complete · KitchenStore/RecordYield. */
+/* SX-1.2 (D-191, D-194 gói 2 – mockup docs/frontend-handoff/assets/san-xuat › Bếp hôm nay): Sản xuất › Bếp hôm nay (#/prod-kitchen-today) – một màn cho mọi việc của bếp trong ca
+ * (gộp Mẻ nấu – Điều độ, UI-6.25). Khuôn danh sách gọn: tab Theo giờ (Bếp trưởng / Kế hoạch / COO) · Nhận hàng cho mẻ (chỉ khi bật Prep:KitchenReceiveWeigh) · Nấu · Giao dư · Đã xong;
+ * thanh công cụ: tìm · Ngày ‹ › · Ca · Dây chuyền (nhớ theo máy – máy tính bảng tại dây chuyền); chỉ số cạnh tên: x / y mẻ xong · n mẻ trễ · n món chờ công thức.
+ * Nhận hàng: số nhận điền sẵn = số Kho xuất, chỉ sửa dòng lệch (SCB-2.3). Nấu: Bắt đầu nấu (APP.batchStart – chưa xuất đủ hỏi lý do, D-163 c) · Bắt đầu cả n mẻ chờ (Bếp trưởng – StartMany)
+ * · Xong mẻ… một hộp: nhiệt độ lõi + suất ra + lưu mẫu + hao hụt trong mẻ → đủ điều kiện tự Đạt, chia suất ngay (D-190) · Món chờ công thức (chỉ món đó chờ – D-191 b; Bếp trưởng mở công thức).
+ * Giao dư: cân tỷ lệ chín + trả dư + thành phẩm dư → việc "Nhận dư" của Nhân viên kho bảo quản (D-161 / D-188).
+ * API: ProductionBatch/GetKitchenToday (+ listWaitRecipe) · GetKitchenReceive · KitchenReceive · Start · StartMany · Complete · DeclareLeftover · KitchenStore/RecordYield. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc, FN = APP.FN || (APP.FN = {});
   const ID = 'prod-kitchen-today';
   const TABLES = ['ProductionBatche', 'ProductionOrder', 'MaterialIssue', 'MaterialIssueLine', 'TemperatureLog', 'ProductionOutput', 'MealWasteRecord', 'InventoryTransaction'];
   if (!FN[ID]) FN[ID] = { extra: true, ph: 'SCB', grp: 'Sản xuất', fn: 'Bếp hôm nay', id: ID, name: 'Bếp hôm nay', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
-  const st = { date: '', shift: '', data: null };
+  const LS = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* máy chặn lưu */ } } };
+  const st = { date: '', shift: '', line: LS.get('dc.ktLine') || '', data: null, time: null, tab: null };
   const FINISHED = ['QCPending', 'Passed', 'Failed', 'Packed'];
+  const WASTE = [['SPOILAGE', 'Hư hỏng'], ['PREP_LOSS', 'Hao hụt sơ chế'], ['PACKING_DAMAGE', 'Hỏng khi đóng gói']];
   const parse = v => { let t = String(v == null ? '' : v).trim().replace(/\s/g, ''); if (!t) return null; t = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t; const n = Number(t); return isFinite(n) ? n : null; };
   const kg = (v, d) => (v === null || v === undefined || v === '' ? '–' : U.num(v, d === undefined ? 2 : d));
   const inVal = v => (v === null || v === undefined ? '' : String(Math.round(v * 1000) / 1000).replace('.', ','));
   const hm = v => (v ? new Date(v).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '');
   const ms = v => (v ? new Date(v).getTime() : 0);
+  const today = () => U.iso(new Date()).slice(0, 10);
 
   function css() {
-    if (document.getElementById('ktCss')) return;
-    const s = document.createElement('style'); s.id = 'ktCss';
-    s.textContent = `.kt-shift{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.kt-shift .chip{min-height:40px;font-size:14px;padding:8px 14px}
-.kt-chain{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;background:#fff;margin-bottom:12px;overflow:hidden}
-.kt-st{padding:12px 14px;min-width:0}.kt-st+.kt-st{border-left:1px solid var(--line)}.kt-st b{display:block;font-size:14px}.kt-st .n{font-size:13px;color:var(--muted)}
-.kt-st .bar{height:6px;border-radius:4px;background:#EEF1EA;margin-top:8px;overflow:hidden}.kt-st .bar i{display:block;height:100%;background:var(--primary,#91AF42)}
-.kt-list{background:#fff;border:1px solid var(--line);border-radius:14px}.kt-row{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--line);min-height:64px}
-.kt-row:last-child{border-bottom:0}.kt-tm{font-size:18px;font-weight:700;line-height:1.1}.kt-tm span{display:block;font-size:11px;font-weight:400;color:var(--muted)}
-.kt-row .d{font-size:15px;font-weight:600}.kt-row .act{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.kt-row .act .btn{min-height:44px;font-size:14px}
+    if (document.getElementById('ktCss2')) return;
+    const s = document.createElement('style'); s.id = 'ktCss2';
+    s.textContent = `
 .kt-ln{display:grid;grid-template-columns:minmax(0,1fr) 110px 120px 110px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 .kt-ln.h{font-size:12px;color:var(--muted);border-bottom:1px solid var(--line)}.kt-ln input.input{width:100%;min-width:0;box-sizing:border-box;height:48px;font-size:18px;font-weight:700;text-align:right}
 .kt-ln input.input.warn{border-color:#F07825;background:#FFF3E8}.kt-ln .res{grid-column:1/-1;font-size:12px;color:#C05A12;margin-top:-4px}.kt-ln .res:empty{display:none}
 .kt-ln input[type=checkbox]{width:18px;height:18px;min-width:18px;margin:0;flex:none}
 .kt-big{display:flex;gap:12px;align-items:center;background:#EFF5E5;border-radius:12px;padding:12px 14px;flex-wrap:wrap}.kt-big input.input{width:150px;height:56px;font-size:24px;font-weight:700;text-align:right}
-.kt-sec{margin-top:16px}.kt-sec h4{margin:0 0 6px;font-size:14px}
-@media(max-width:860px){.kt-chain{grid-template-columns:repeat(2,minmax(0,1fr))}.kt-st+.kt-st{border-left:0}.kt-st{border-bottom:1px solid var(--line)}
-.kt-row{grid-template-columns:60px minmax(0,1fr)}.kt-row .act{grid-column:1/-1;justify-content:stretch}.kt-row .act .btn{flex:1}
-.kt-ln{grid-template-columns:minmax(0,1fr) 100px 110px}.kt-ln .x3{display:none}.kt-ln.fz .x3{display:block;grid-column:2/-1}
+.kt-g2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.kt-g2 h4,.kt-sec h4{margin:0 0 6px;font-size:14px}.kt-sec{margin-top:16px}
+.kt-time{padding:8px 16px 16px}.kt-sel{height:36px;min-width:0;max-width:220px;width:auto}
+@media(max-width:860px){.kt-g2{grid-template-columns:1fr}.kt-ln{grid-template-columns:minmax(0,1fr) 100px 110px}.kt-ln .x3{display:none}.kt-ln.fz .x3{display:block;grid-column:2/-1}
 .modal-footer:has(#ktGo){flex-wrap:wrap}.modal-footer:has(#ktGo) .btn{flex:1 1 auto;min-height:44px}.modal-footer:has(#ktGo) #ktGo{flex-basis:100%;order:-1}}`;
     document.head.appendChild(s);
   }
@@ -49,29 +45,6 @@
     if (d.receiveWeigh && s.issueLines > 0 && s.linesReceived < s.issueLines) return 'recv';
     if (s.issueLines === 0 && s.linesTotal > 0 && s.linesIssued < s.linesTotal) return 'wait';
     return 'ready';
-  }
-  const TAG = { recv: ['orange', 'Đang nhận hàng'], wait: ['gray', 'Chờ Kho xuất'], ready: ['blue', 'Sẵn sàng nấu'], cook: ['blue', 'Đang nấu'], end: ['orange', 'Chưa giao dư'], left: ['blue', 'Chờ kho bảo quản cân'], done: ['green', 'Xong'], cancel: ['gray', 'Đã hủy'] };
-
-  function row(b, s, d, canEdit, now) {
-    const k = stepOf(b, s, d), [c, t] = TAG[k];
-    const late = (k === 'recv' || k === 'wait' || k === 'ready') && ms(b.plannedStart) && ms(b.plannedStart) <= now;
-    const prog = k === 'cancel' ? '' : FINISHED.includes(b.status) ? (s.leftoverText || (b.actualEnd ? 'Kết thúc ' + hm(b.actualEnd) : ''))
-      : d.receiveWeigh && s.issueLines ? `Đã nhận ${U.num(s.linesReceived)}/${U.num(s.issueLines)} dòng phiếu xuất${s.linesDeviation ? ` · <span class="bad">${U.num(s.linesDeviation)} dòng lệch</span>` : ''}`
-        : s.linesTotal ? `Kho đã xuất đủ ${U.num(s.linesIssued)}/${U.num(s.linesTotal)} nguyên liệu` : '';
-    const started = b.actualStart ? ' · bắt đầu ' + hm(b.actualStart) : '';
-    // KBEP-1 (KIT-E16-4): mẻ đã xong hiện suất thực / kế hoạch; (KIT-E16-1) mẻ bắt đầu khi chưa xuất đủ gắn nhãn riêng.
-    const qty = FINISHED.includes(b.status) && b.actualQuantity != null ? `${U.num(b.actualQuantity)}/${U.num(b.plannedQuantity)} suất` : `${U.num(b.plannedQuantity)} suất`;
-    const shortTag = s.startedShort && k !== 'cancel' ? ' ' + UI.tag('Nấu khi thiếu NL', 'orange') : '';
-    const btn = (a, label, primary) => canEdit ? `<button class="btn ${primary ? 'primary' : ''}" data-a="${a}" data-id="${esc(b.id)}">${label}</button>` : '';
-    const act = k === 'recv' ? btn('recv', 'Nhận hàng', true) + (late ? btn('start', 'Bắt đầu nấu') : '')
-      : k === 'wait' ? `<button class="btn" disabled>Chờ Kho xuất</button>${late ? btn('start', 'Bắt đầu nấu') : ''}`
-        : k === 'ready' ? btn('start', 'Bắt đầu nấu', true) + (d.receiveWeigh && s.issueLines ? btn('recv', 'Xem hàng đã nhận') : '')
-          : k === 'cook' ? btn('end', 'Kết thúc mẻ', true)
-            : k === 'end' ? btn('left', 'Giao dư', true) : '';
-    return `<div class="kt-row"><div class="kt-tm">${esc(hm(b.plannedStart))}<span>giờ nấu</span></div>
-      <div style="min-width:0"><div class="d">${esc(b.dishName || '')} ${UI.tag(t, c)}${shortTag}${late ? ' ' + UI.tag('Đến giờ nấu', 'red') : ''}</div>
-      <div class="small muted">${esc(b.batchNumber || '')} · ${qty}${started}</div>${prog ? `<div class="small">${prog}</div>` : ''}</div>
-      <div class="act">${act}</div></div>`;
   }
 
   // ---------------------------------------------------------------- ① Nhận hàng cho mẻ (điểm cân D)
@@ -129,8 +102,49 @@
     });
   }
 
-  // ---------------------------------------------------------------- ③ Kết thúc mẻ + giao dư
-  function finish(b, reload, onlyLeftover) {
+  // ---------------------------------------------------------------- Xong mẻ… (một hộp: lõi + suất ra + lưu mẫu + hao hụt trong mẻ)
+  function doneDlg(b, reload) {
+    const minC = Number((st.data && st.data.board && st.data.board.coreTempMinC) || 70);
+    UI.modal({
+      title: 'Xong mẻ ' + esc(b.batchNumber || '') + ' · ' + esc(b.dishName || ''), size: 'md',
+      sub: `${b.actualStart ? 'Bắt đầu ' + hm(b.actualStart) + ' · ' : ''}${U.num(b.plannedQuantity)} suất kế hoạch`,
+      body: `<div class="kt-g2"><div><h4>Nhiệt độ lõi (°C) ${b.isPrep ? '<span class="small muted">– món chuẩn bị, không bắt buộc</span>' : '<span class="req">*</span>'}</h4><div class="kt-big"><input class="input" id="ktT" inputmode="decimal" autocomplete="off" placeholder="≥ ${U.num(minC)}"><span id="ktTs" class="small muted">Đạt khi ≥ ${U.num(minC)} °C</span></div></div>
+        <div><h4>Suất ra</h4><div class="kt-big"><input class="input" id="ktQ" inputmode="numeric" value="${esc(b.plannedQuantity)}"><span class="small muted">Điền sẵn = kế hoạch</span></div></div></div>
+        <div class="field mt hide" id="ktCa"><label>Hành động khắc phục <span class="req">*</span></label><textarea class="input" id="ktCaT" rows="2" placeholder="vd Gia nhiệt lại 10 phút, đo lại"></textarea>
+          <label class="mt" style="display:block">Đo lại sau khắc phục (°C)</label><div class="kt-big" style="margin-top:4px"><input class="input" id="ktT2" inputmode="decimal" placeholder="${U.num(minC)}"><span class="small muted">Lưu cả 2 lần đo vào nhật ký nhiệt độ</span></div></div>
+        ${b.isPrep ? '' : b.sampleRetained ? `<div class="small mt">${UI.tag('Đã lưu mẫu món này trong ca' + (b.sampleRetainedAt ? ' lúc ' + hm(b.sampleRetainedAt) : ''), 'green')}</div>` : '<label class="row-flex mt" style="gap:8px"><input type="checkbox" id="ktS" style="width:20px;height:20px"> Đã lưu mẫu món này cho ca (hồ sơ ATTP – chỉ tích khi đã lưu thật)</label>'}
+        <div class="kt-sec"><h4>Hao hụt trong mẻ (nếu có)</h4><div class="row-flex" style="gap:6px;flex-wrap:wrap">${WASTE.map(([c, l]) => `<button type="button" class="chip" data-w="${c}">${l}</button>`).join('')}</div><input class="input mt hide" id="ktW" inputmode="numeric" placeholder="Số suất hao hụt" style="max-width:180px"></div>
+        <div class="notice info mt">${I('help')}<div>Lõi dưới ${U.num(minC)} °C → bắt buộc ghi khắc phục (đun lại, đo lại) – mẻ vẫn của bếp. Đủ điều kiện thì hệ thống <b>tự Đạt</b>, chia suất ngay (không chờ QA). Dư nguyên liệu / thành phẩm giao ở tab <b>Giao dư</b>.</div></div>`,
+      foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="ktGo">Xong mẻ</button>',
+      onMount: (mm, close) => {
+        const t = mm.querySelector('#ktT'), ts = mm.querySelector('#ktTs'), ca = mm.querySelector('#ktCa');
+        t.oninput = () => { const v = parse(t.value), ok = v != null && v >= minC; ts.textContent = v == null ? `Đạt khi ≥ ${U.num(minC)} °C` : ok ? 'Đạt' : 'Dưới ngưỡng'; ts.className = v == null ? 'small muted' : ok ? 'good' : 'bad'; ca.classList.toggle('hide', v == null || ok); };
+        setTimeout(() => t.focus(), 50);
+        let waste = null;
+        mm.querySelectorAll('[data-w]').forEach(k => k.onclick = () => { waste = waste === k.dataset.w ? null : k.dataset.w; mm.querySelectorAll('[data-w]').forEach(x => x.classList.toggle('active', x.dataset.w === waste)); mm.querySelector('#ktW').classList.toggle('hide', !waste); });
+        mm.querySelector('#ktGo').onclick = () => {
+          const v = parse(t.value);
+          if (v == null && !b.isPrep) return UI.toast('Nhập nhiệt độ lõi', 'warn');
+          const caT = (mm.querySelector('#ktCaT').value || '').trim();
+          if (v != null && v < minC && !caT) return UI.toast('Dưới ngưỡng – nhập hành động khắc phục', 'warn');
+          const q = parse(mm.querySelector('#ktQ').value), wq = parse(mm.querySelector('#ktW').value) || 0, sEl = mm.querySelector('#ktS');
+          if (q != null && q < 0) return UI.toast('Suất ra không được âm', 'warn');
+          Store.act('ProductionBatch/Complete', { json: { id: b.id, coreTemperatureC: v, correctiveAction: caT || null, recheckTemperatureC: v != null && v < minC ? parse(mm.querySelector('#ktT2').value) : null,
+            retainSample: !!(sEl && sEl.checked), producedQuantity: q || null, listWaste: waste && wq > 0 ? [{ wasteType: waste, quantityMeals: wq }] : [] }, tables: TABLES }).then(r => {
+            if (!r.ok) return;
+            close();
+            const bt = (r.data && r.data.batch) || {}, w = (r.data && r.data.listWarning) || [];
+            const ok = bt.status === 'Passed' || bt.status === 'Packed';
+            UI.toast(esc([ok ? `Xong mẻ ${bt.batchNumber || ''} – hệ thống tự Đạt, chia suất ngay` : 'Xong mẻ – chờ QC: ' + ((bt.listAutoPassMissing || []).join('; ') || 'chờ xem')].concat(w.filter(x => /2 lần đo/.test(x))).join(' · ')) + '<br>Giao dư ở tab Giao dư.', ok ? 'ok' : 'warn');
+            reload();
+          });
+        };
+      },
+    });
+  }
+
+  // ---------------------------------------------------------------- Giao dư (cân tỷ lệ chín + trả dư nguyên liệu + thành phẩm dư)
+  function leftDlg(b, reload) {
     Store.query('ProductionBatch/GetKitchenReceive', { id: b.id }).then(x => {
       const m = x.ok && x.data ? x.data : { listLine: [] };
       // Gộp dòng phiếu xuất theo nguyên liệu; nguyên liệu chính = số đã nhận lớn nhất (cân tỷ lệ chín + quy đổi thành phẩm dư).
@@ -144,27 +158,20 @@
         g.qty += l.isCountUnit ? Math.round(part) : part; g.count = g.count || !!l.isCountUnit;
       });
       const main = byIng.slice().sort((p, q) => q.qty - p.qty)[0];
-      const minC = Number((st.data && st.data.board && st.data.board.coreTempMinC) || 70);
-      const top = onlyLeftover ? '' : `<div class="kt-sec" style="margin-top:0"><h4>Suất ra thực tế</h4><div class="kt-big"><input class="input" id="ktQ" inputmode="numeric" value="${esc(b.plannedQuantity)}"><span class="small muted">Điền sẵn bằng kế hoạch – sửa nếu khác</span></div></div>
-        <div class="kt-sec"><h4>Nhiệt độ lõi (°C) ${b.isPrep ? '<span class="small muted">– món chuẩn bị, không bắt buộc</span>' : '<span class="req">*</span>'}</h4><div class="kt-big"><input class="input" id="ktT" inputmode="decimal" placeholder="${minC}"><span id="ktTs" class="small muted">Ngưỡng đạt ≥ ${U.num(minC)} °C</span></div>
-          <div class="field mt hide" id="ktCa"><label>Hành động khắc phục <span class="req">*</span></label><textarea class="input" id="ktCaT" rows="2" placeholder="vd Gia nhiệt lại 10 phút, đo lại"></textarea>
-            <label class="mt" style="display:block">Đo lại sau khắc phục (°C)</label><div class="kt-big" style="margin-top:4px"><input class="input" id="ktT2" inputmode="decimal" placeholder="${minC}"><span id="ktT2s" class="small muted">Lưu cả 2 lần đo vào nhật ký nhiệt độ</span></div></div>
-          ${b.isPrep || b.sampleRetained ? '' : '<label class="row-flex mt" style="gap:8px"><input type="checkbox" id="ktS" style="width:20px;height:20px"> Đã lưu mẫu món này trong ca</label>'}</div>
-        ${main ? `<div class="kt-sec"><h4>Cân tỷ lệ chín (nguyên liệu chính)</h4><div class="kt-ln h"><span>Nguyên liệu</span><span class="num">Sống vào nồi</span><span>Chín cân được</span><span class="x3">Tỷ lệ</span></div>
+      const body = (main ? `<div class="kt-sec" style="margin-top:0"><h4>Cân tỷ lệ chín (nguyên liệu chính)</h4><div class="kt-ln h"><span>Nguyên liệu</span><span class="num">Sống vào nồi</span><span>Chín cân được</span><span class="x3">Tỷ lệ</span></div>
           <div class="kt-ln"><div><b>${esc(main.name || '')}</b><div class="small muted">sống = đã nhận − trả dư</div></div><input class="input" id="ktYi" inputmode="decimal" value="${inVal(main.qty)}"><input class="input" id="ktYo" inputmode="decimal" placeholder="kg chín"><b class="x3" id="ktYr" style="display:block">–</b></div>
-          <div class="small muted">Không bắt buộc – tỷ lệ chín dùng quy đổi thành phẩm dư và để kho bảo quản cấp đúng số cho mẻ sau.</div></div>` : ''}`;
-      const left = byIng.length ? `<div class="kt-sec"><h4>Trả dư nguyên liệu</h4><div class="kt-ln h"><span>Nguyên liệu</span><span class="num">Đã nhận</span><span>Trả dư</span><span class="x3"></span></div>
-        ${byIng.map((g, i) => `<div class="kt-ln"><div><b>${esc(g.name || '')}</b><label class="small muted row-flex" style="gap:6px;margin-top:4px"><input type="checkbox" data-u="${i}"> nguyên bao chưa mở</label></div><div class="num">${kg(g.qty)} <span class="small muted">${esc(g.unit)}</span></div><input class="input" data-ret="${i}" inputmode="decimal" placeholder="0"><span class="x3"></span></div>`).join('')}</div>
-        ${main ? `<div class="kt-sec"><h4>Thành phẩm dư (món đã nấu)</h4><div class="kt-big"><input class="input" id="ktC" inputmode="decimal" placeholder="0"><span class="small muted">kg ${esc(b.dishName || '')} – đã nấu · <span id="ktCq"></span></span></div></div>` : ''}`
-        : '<div class="small muted mt">Mẻ chưa có phiếu xuất đã ghi sổ – không có nguyên liệu để trả dư.</div>';
+          <div class="small muted">Không bắt buộc – tỷ lệ chín dùng quy đổi thành phẩm dư và để kho bảo quản cấp đúng số cho mẻ sau.</div></div>` : '')
+        + (byIng.length ? `<div class="kt-sec"><h4>Trả dư nguyên liệu</h4><div class="kt-ln h"><span>Nguyên liệu</span><span class="num">Đã nhận</span><span>Trả dư</span><span class="x3"></span></div>
+          ${byIng.map((g, i) => `<div class="kt-ln"><div><b>${esc(g.name || '')}</b><label class="small muted row-flex" style="gap:6px;margin-top:4px"><input type="checkbox" data-u="${i}"> nguyên bao chưa mở</label></div><div class="num">${kg(g.qty)} <span class="small muted">${esc(g.unit)}</span></div><input class="input" data-ret="${i}" inputmode="decimal" placeholder="0"><span class="x3"></span></div>`).join('')}</div>
+          ${main ? `<div class="kt-sec"><h4>Thành phẩm dư (món đã nấu)</h4><div class="kt-big"><input class="input" id="ktC" inputmode="decimal" placeholder="0"><span class="small muted">kg ${esc(b.dishName || '')} – đã nấu · <span id="ktCq"></span></span></div></div>` : ''}`
+          : '<div class="small muted">Mẻ chưa có phiếu xuất đã ghi sổ – không có nguyên liệu để trả dư.</div>')
+        + '<div class="notice info mt">' + I('help') + '<div>Giao dư → tạo việc "Nhận dư" cho Nhân viên kho bảo quản. Hàng chỉ vào tồn kho bảo quản khi Nhân viên kho bảo quản cân và xác nhận.</div></div>';
       UI.modal({
-        title: (onlyLeftover ? 'Giao dư · ' : 'Kết thúc mẻ · ') + esc(b.dishName || ''), size: 'lg',
-        sub: `${esc(b.batchNumber || '')}${b.actualStart ? ' · bắt đầu ' + hm(b.actualStart) : ''} · ${U.num(b.plannedQuantity)} suất kế hoạch`,
-        body: top + left + '<div class="notice info mt">' + I('help') + '<div>Giao dư → tạo việc "Nhận dư" cho Nhân viên kho bảo quản. Hàng chỉ vào tồn kho bảo quản khi Nhân viên kho bảo quản cân và xác nhận.</div></div>',
-        foot: `<button class="btn" data-close>Để sau</button><button class="btn" id="ktNone">${onlyLeftover ? 'Không có dư' : 'Kết thúc · không có dư'}</button><button class="btn primary" id="ktGo">${onlyLeftover ? 'Giao dư' : 'Kết thúc &amp; giao dư'}</button>`,
+        title: 'Giao dư · ' + esc(b.dishName || ''), size: 'lg',
+        sub: `${esc(b.batchNumber || '')}${b.actualQuantity != null ? ' · suất ra ' + U.num(b.actualQuantity) + ' / ' + U.num(b.plannedQuantity) : ''}`,
+        body,
+        foot: '<button class="btn" data-close>Để sau</button><button class="btn" id="ktNone">Không có dư</button><button class="btn primary" id="ktGo">Giao kho bảo quản</button>',
         onMount: (mm, close) => {
-          const t = mm.querySelector('#ktT'), ts = mm.querySelector('#ktTs'), ca = mm.querySelector('#ktCa');
-          if (t) t.oninput = () => { const v = parse(t.value), ok = v != null && v >= minC; ts.textContent = v == null ? `Ngưỡng đạt ≥ ${U.num(minC)} °C` : ok ? 'Đạt' : 'Dưới ngưỡng'; ts.className = v == null ? 'small muted' : ok ? 'good' : 'bad'; ca.classList.toggle('hide', v == null || ok); };
           const yi = mm.querySelector('#ktYi'), yo = mm.querySelector('#ktYo'), yr = mm.querySelector('#ktYr'), cq = mm.querySelector('#ktCq'), cc = mm.querySelector('#ktC');
           const ratio = () => { const a = parse(yi && yi.value), o = parse(yo && yo.value); return a > 0 && o > 0 ? o / a : null; };
           const sync = () => { const r = ratio(); if (yr) yr.textContent = r ? U.num(r, 2) : '–'; const c = parse(cc && cc.value); if (cq) cq.textContent = c > 0 && r ? `quy về nguyên liệu ≈ ${U.num(c, 2)} ÷ ${U.num(r, 2)} = ${U.num(c / r, 2)} kg ${main.name || ''}` : c > 0 ? 'cân tỷ lệ chín để quy đổi' : ''; };
@@ -182,29 +189,13 @@
             if (c > 0) list.push({ ingredientId: main.ingredientId, kind: 'COOKED', quantity: c, unopened: false });
             return list;
           };
-          const declare = lines => Store.act('ProductionBatch/DeclareLeftover', { json: { productionBatchId: b.id, listLine: lines }, tables: TABLES, quiet: true });
           const run = none => {
             const lines = none ? [] : collect();
             if (lines == null) return UI.toast('Số dư phải lớn hơn 0', 'warn');
-            if (!none && !lines.length) return UI.toast('Chưa nhập số dư nào – bấm "' + (onlyLeftover ? 'Không có dư' : 'Kết thúc · không có dư') + '" nếu không có hàng dư', 'warn');
-            const after = msg => declare(lines).then(z => {
-              close();
-              UI.toast(esc([msg, z.ok ? z.res && z.res.responseMessage : z.message].filter(Boolean).join(' · ')), z.ok ? 'ok' : 'warn');
-              reload();
-            });
-            if (onlyLeftover) return after('');
-            const v = parse(t && t.value);
-            if (v == null && !b.isPrep) return UI.toast('Nhập nhiệt độ lõi', 'warn');
-            const caT = (mm.querySelector('#ktCaT') || {}).value || '';
-            if (v != null && v < minC && !caT.trim()) return UI.toast('Dưới ngưỡng – nhập hành động khắc phục', 'warn');
-            const sEl = mm.querySelector('#ktS'), v2 = v != null && v < minC ? parse((mm.querySelector('#ktT2') || {}).value) : null;
-            Store.act('ProductionBatch/Complete', { json: { id: b.id, coreTemperatureC: v, correctiveAction: caT.trim() || null, recheckTemperatureC: v2, retainSample: !!(sEl && sEl.checked), producedQuantity: parse(mm.querySelector('#ktQ').value) || null, listWaste: [] }, tables: TABLES }).then(r => {
-              if (!r.ok) return;
-              const bt = (r.data && r.data.batch) || {}, a = parse(yi && yi.value), o = parse(yo && yo.value);
-              const qcMsg = [bt.status === 'Passed' || bt.status === 'Packed' ? 'Xong mẻ – hệ thống tự Đạt QC' : 'Xong mẻ – chờ QC'].concat(((r.data && r.data.listWarning) || []).filter(w => /2 lần đo/.test(w))).join(' · ');
-              const yieldGo = main && a > 0 && o > 0 ? Store.act('KitchenStore/RecordYield', { json: { productionBatchId: b.id, listLine: [{ ingredientId: main.ingredientId, inputQuantity: a, outputQuantity: o }] }, tables: TABLES, quiet: true }) : Promise.resolve({ ok: true });
-              yieldGo.then(() => after(qcMsg));
-            });
+            if (!none && !lines.length) return UI.toast('Chưa nhập số dư nào – bấm "Không có dư" nếu không có hàng dư', 'warn');
+            const a = parse(yi && yi.value), o = parse(yo && yo.value);
+            const yieldGo = main && a > 0 && o > 0 ? Store.act('KitchenStore/RecordYield', { json: { productionBatchId: b.id, listLine: [{ ingredientId: main.ingredientId, inputQuantity: a, outputQuantity: o }] }, tables: TABLES, quiet: true }) : Promise.resolve({ ok: true });
+            yieldGo.then(() => declare(b, lines).then(z => { if (z.ok) close(); reload(); }));
           };
           mm.querySelector('#ktGo').onclick = () => run(false);
           mm.querySelector('#ktNone').onclick = () => run(true);
@@ -212,70 +203,174 @@
       });
     });
   }
+  const declare = (b, lines) => Store.act('ProductionBatch/DeclareLeftover', { json: { productionBatchId: b.id, listLine: lines }, tables: TABLES, quiet: true }).then(z => {
+    UI.toast(esc((z.ok ? z.res && z.res.responseMessage : z.message) || (lines.length ? 'Đã giao dư' : 'Đã ghi không có dư')), z.ok ? 'ok' : 'warn');
+    return z;
+  });
 
-  function draw(el, f) {
-    const d = st.data, body = el.querySelector('#ktBody'); if (!body) return;
-    if (!d) { body.innerHTML = '<div class="muted small">Đang tải…</div>'; return; }
-    const board = d.board || {}, shifts = (board.listShift || []).filter(s => s.batchTotal > 0);
-    const canEdit = Store.perm(ID).edit !== false, now = Date.now();
-    const batches = (board.listBatch || []).filter(b => b.status !== 'Cancelled').sort((p, q) => ms(p.plannedStart) - ms(q.plannedStart));
+  // ---------------------------------------------------------------- Danh sách
+  const TAG = { recv: ['Chờ nhận hàng', 'orange'], wait: ['Chờ nấu', 'gray'], ready: ['Chờ nấu', 'gray'], cook: ['Đang nấu', 'blue'], end: ['Chưa giao dư', 'orange'], left: ['Chờ kho bảo quản cân', 'blue'], recipe: ['Món chờ công thức', 'red'] };
+  const RESULT = { Passed: ['Tự Đạt → chia suất', 'green'], Packed: ['Đã đóng gói', 'green'], QCPending: ['Chờ QC', 'orange'], Failed: ['Loại', 'red'] };
+  const ORDER = ['recv', 'wait', 'ready', 'cook', 'recipe', 'end', 'left', 'done'];
+
+  function draw(el, f, p) {
+    const d = st.data, body = el.querySelector('#ktBody'); if (!body || !d) return;
+    const board = d.board || {}, now = ms(board.now) || Date.now();
+    const canEdit = Store.perm(ID).edit !== false, chef = Store.perm('menu-recipe').edit === true;
+    // Theo giờ cho Bếp trưởng (Sửa công thức) và người chỉ xem (Kế hoạch / COO); tổ bếp vào thẳng việc của mình.
+    const showTime = chef || !canEdit;
+    const shifts = (board.listShift || []).filter(s => s.batchTotal > 0), lines = board.listLine || [];
+    if (st.line && !lines.some(l => (l.id || '') === st.line)) st.line = '';
     const stepMap = {}; (d.listStep || []).forEach(s => { stepMap[s.productionBatchId] = s; });
     const sOf = b => stepMap[b.id] || { linesTotal: 0, linesIssued: 0, linesReceived: 0, linesDeviation: 0, issueLines: 0, leftover: 'NONE' };
-    const ks = batches.map(b => stepOf(b, sOf(b), d)), n = a => ks.filter(k => a.includes(k)).length, tot = batches.length || 1;
-    const lateRecv = batches.filter((b, i) => ['recv', 'wait'].includes(ks[i]) && ms(b.plannedStart) <= now).length;
-    const dev = batches.reduce((a, b) => a + (sOf(b).linesDeviation || 0), 0), waitLeft = n(['left']), needLeft = n(['end']);
-    const notes = [lateRecv && `${U.num(lateRecv)} mẻ đến giờ nấu nhưng chưa nhận đủ hàng`, dev && `${U.num(dev)} dòng bếp cân lệch so với Kho xuất quá ${U.num(d.receiveTolerancePercent, 1)}%`,
-      needLeft && `${U.num(needLeft)} mẻ đã kết thúc chưa giao dư`, waitLeft && `${U.num(waitLeft)} mẻ đã giao dư – chờ kho bảo quản cân`].filter(Boolean);
-    // KBEP-1 (KIT-E16-1): bước ① chỉ đếm mẻ đã có đủ hàng thật (đã nhận đủ / Kho xuất đủ) – mẻ "Nấu khi thiếu NL" không tính.
-    const recvDone = batches.filter((b, i) => { const s = sOf(b); return ks[i] !== 'cancel' && !['recv', 'wait'].includes(ks[i]) && !s.startedShort && (!s.linesTotal || s.linesIssued >= s.linesTotal); }).length;
-    const chain = [['①', d.receiveWeigh ? 'Nhận hàng cho mẻ' : 'Kho xuất cho mẻ', `${U.num(recvDone)}/${U.num(batches.length)} mẻ đã ${d.receiveWeigh ? 'nhận đủ' : 'có hàng'}`, recvDone / tot],
-      ['②', 'Đang nấu', `${U.num(n(['cook']))} mẻ`, n(['end', 'left', 'done']) / tot],
-      ['③', 'Kết thúc mẻ', `${U.num(n(['end', 'left', 'done']))}/${U.num(batches.length)} mẻ`, n(['end', 'left', 'done']) / tot],
-      ['④', 'Giao dư cho kho bảo quản', `${U.num(waitLeft)} chờ cân · ${U.num(n(['done']))} đã nhận`, n(['done']) / tot]];
-    body.innerHTML = `<div class="row-flex mb" style="gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sm icon" id="ktPrev" title="Ngày trước" aria-label="Ngày trước">‹</button><b>${esc(U.date(st.date))}</b><button class="btn sm icon" id="ktNext" title="Ngày sau" aria-label="Ngày sau">›</button>${st.date !== U.iso(new Date()).slice(0, 10) ? '<button class="btn sm" id="ktToday">Hôm nay</button>' : ''}</div>`
-      + (shifts.length ? `<div class="kt-shift" role="tablist">${shifts.map(s => `<button type="button" class="chip ${s.shiftId === st.shift ? 'active' : ''}" data-sh="${esc(s.shiftId)}">${esc(s.shiftName || s.shiftCode || '')} · ${U.num(s.batchTotal)} mẻ</button>`).join('')}</div>` : '')
-      + (notes.length ? `<div class="notice warn mb">${I('alert')}<div>${notes.join('<br>')}</div></div>` : '')
-      + (batches.length ? `<div class="kt-chain">${chain.map(c => `<div class="kt-st"><b>Bước ${c[0]} ${c[1]}</b><span class="n">${c[2]}</span><div class="bar"><i style="width:${Math.round(Math.min(1, c[3]) * 100)}%"></i></div></div>`).join('')}</div>`
-        + `<div class="kt-list">${batches.map((b, i) => row(b, sOf(b), d, canEdit, now)).join('')}</div>`
-        : `<div class="card panel empty">${shifts.length ? 'Ca này chưa có mẻ nấu.' : 'Ngày này chưa có kế hoạch sản xuất đã phát hành.'}</div>`);
+    const shiftName = id => { const s = (board.listShift || []).find(x => x.shiftId === id); return s ? s.shiftName || s.shiftCode || '' : ''; };
+    const batches = (board.listBatch || []).filter(b => b.status !== 'Cancelled').sort((x, y) => ms(x.plannedStart) - ms(y.plannedStart));
+    const inLine = b => !st.line || (b.productionLineId || '') === st.line;
+    const waits = (d.listWaitRecipe || []).filter(w => !w.shiftId || !st.shift || w.shiftId === st.shift);
+    const rows = batches.filter(inLine).map(b => { const s = sOf(b); return { Id: b.id, b, s, k: stepOf(b, s, d), late: (b.lateStart || b.lateFinish) && !FINISHED.includes(b.status) }; })
+      .concat(st.line ? [] : waits.map(w => ({ Id: 'w:' + w.dishId, w, k: 'recipe' })));
+    const doneN = batches.filter(b => FINISHED.includes(b.status)).length, lateN = rows.filter(r => r.late).length;
+    const due = rows.filter(r => (r.k === 'ready' || r.k === 'wait' || r.k === 'recv') && ms(r.b.plannedStart) <= now);
+    // Chỉ số cạnh tên (mockup): x / y mẻ xong · n mẻ trễ · n món chờ công thức.
+    const h1 = el.querySelector('.page-heading h1');
+    if (h1) {
+      let c = h1.querySelector('#ktChips'); if (!c) { h1.insertAdjacentHTML('beforeend', '<span class="ks-chips" id="ktChips"></span>'); c = h1.querySelector('#ktChips'); }
+      c.innerHTML = (batches.length ? `<span class="ks-chip g">${esc(shiftName(st.shift) || 'Ca')}: ${U.num(doneN)} / ${U.num(batches.length)} mẻ xong</span>` : '')
+        + (lateN ? `<button type="button" class="ks-chip r" data-kc="late">${U.num(lateN)} mẻ trễ</button>` : '')
+        + (waits.length ? `<button type="button" class="ks-chip o" data-kc="recipe">${U.num(waits.length)} món chờ công thức</button>` : '');
+    }
+    const hd = el.querySelector('.heading-actions');
+    if (hd) hd.innerHTML = chef && canEdit && due.length > 1 ? `<button class="btn" id="ktStartAll">Bắt đầu cả ${U.num(due.length)} mẻ chờ</button>` : '';
+
     const reload = () => load(el, f, true);
-    body.querySelector('#ktPrev').onclick = () => { st.date = U.addDays(st.date, -1); st.shift = ''; load(el, f, true); };
-    body.querySelector('#ktNext').onclick = () => { st.date = U.addDays(st.date, 1); st.shift = ''; load(el, f, true); };
-    const td = body.querySelector('#ktToday'); if (td) td.onclick = () => { st.date = U.iso(new Date()).slice(0, 10); st.shift = ''; load(el, f, true); };
-    body.querySelectorAll('[data-sh]').forEach(c => c.onclick = () => { st.shift = c.dataset.sh; load(el, f, true); });
-    body.querySelectorAll('[data-a]').forEach(btn => btn.onclick = () => {
-      const b = batches.find(z => z.id === btn.dataset.id); if (!b) return;
-      const a = btn.dataset.a;
-      if (a === 'recv') return receive(b.id, reload);
-      if (a === 'start') return APP.batchStart(b.id, TABLES, r => { UI.toast(esc((r.res && r.res.responseMessage) || 'Đã bắt đầu nấu'), 'ok'); reload(); });
-      if (a === 'end') return finish(b, reload, false);
-      if (a === 'left') return finish(b, reload, true);
+    const ingCell = r => {
+      if (r.w) return '<span class="muted">–</span>';
+      if (FINISHED.includes(r.b.status)) return r.b.lastCoreTemperatureC != null ? `Lõi ${U.num(r.b.lastCoreTemperatureC, 1)} °C` : '<span class="muted">–</span>';
+      const s = r.s;
+      if (s.startedShort) return UI.tag('Nấu khi thiếu NL', 'orange');
+      if (d.receiveWeigh && s.issueLines) return s.linesReceived >= s.issueLines ? (s.linesDeviation ? UI.tag(`Lệch ${U.num(s.linesDeviation)} dòng`, 'orange') : UI.tag('Đủ', 'green')) : `<span class="small">Đã nhận ${U.num(s.linesReceived)}/${U.num(s.issueLines)} dòng</span>`;
+      if (!s.linesTotal) return '<span class="muted">–</span>';
+      return s.linesIssued >= s.linesTotal ? UI.tag('Đủ', 'green') : UI.tag(`Chờ Kho xuất ${U.num(s.linesIssued)}/${U.num(s.linesTotal)}`, 'gray');
+    };
+    const stTag = r => {
+      if (r.w) return UI.tag(TAG.recipe[0], TAG.recipe[1]);
+      if (r.k === 'done') { const x = RESULT[r.b.status] || ['Xong', 'green']; return UI.tag(x[0], x[1]); }
+      const t = TAG[r.k] || ['', 'gray']; return UI.tag(t[0], t[1]) + (r.late ? ' ' + UI.tag('Trễ', 'red') : '');
+    };
+    const btn = (a, id, label, primary) => `<button class="btn xs ${primary ? 'primary' : ''}" data-a="${a}" data-id="${esc(id)}">${label}</button>`;
+    const acts = r => {
+      if (r.w) return chef ? `<a class="btn xs" href="#/menu-recipe?dishId=${esc(r.w.dishId)}">Mở công thức</a>` : '<span class="small muted">Bếp trưởng khóa công thức</span>';
+      if (!canEdit) return '';
+      const b = r.b, lateNow = ms(b.plannedStart) && ms(b.plannedStart) <= now;
+      if (r.k === 'recv') return btn('recv', b.id, 'Nhận hàng', true) + (lateNow ? btn('start', b.id, 'Bắt đầu nấu') : '');
+      if (r.k === 'wait' || r.k === 'ready') return btn('start', b.id, 'Bắt đầu nấu', true) + (d.receiveWeigh && r.s.issueLines ? btn('recv', b.id, 'Xem hàng đã nhận') : '');
+      if (r.k === 'cook') return btn('end', b.id, 'Xong mẻ…', true);
+      if (r.k === 'end') return btn('left', b.id, 'Giao dư', true) + btn('none', b.id, 'Không có dư');
+      return '';
+    };
+    const tabs = (showTime ? [{ k: 'time', label: 'Theo giờ', count: batches.filter(inLine).length, pred: () => true, go: () => st.show(true) }] : [])
+      .concat(d.receiveWeigh ? [{ k: 'recv', label: 'Nhận hàng cho mẻ', warn: true, pred: r => r.k === 'recv' }] : [])
+      .concat([{ k: 'cook', label: 'Nấu', warn: true, pred: r => ['wait', 'ready', 'cook', 'recipe'].includes(r.k) || (!d.receiveWeigh && r.k === 'recv') },
+        { k: 'left', label: 'Giao dư', warn: true, pred: r => r.k === 'end' || r.k === 'left' },
+        { k: 'done', label: 'Đã xong', pred: r => !!r.b && FINISHED.includes(r.b.status) }]);
+    const tabsEl = el.querySelector('[data-dltabs]');
+    const pre = `<span class="row-flex" style="gap:4px"><button type="button" class="btn sm" data-dd2="-1" aria-label="Ngày trước">‹</button><span class="small" style="min-width:92px;text-align:center"><b>${st.date === today() ? 'Hôm nay ' : ''}${esc(U.date(st.date).slice(0, 5))}</b></span><button type="button" class="btn sm" data-dd2="1" aria-label="Ngày sau">›</button></span>`
+      + (shifts.length ? `<select class="input kt-sel" id="ktShift" aria-label="Ca">${shifts.map(s => `<option value="${esc(s.shiftId)}"${s.shiftId === st.shift ? ' selected' : ''}>${esc(s.shiftName || s.shiftCode || '')} · ${U.num(s.batchTotal)} mẻ</option>`).join('')}</select>` : '')
+      + (lines.length > 1 ? `<select class="input kt-sel" id="ktLine" aria-label="Dây chuyền"><option value="">Mọi dây chuyền</option>${lines.map(l => `<option value="${esc(l.id || '')}"${(l.id || '') === st.line ? ' selected' : ''}>${esc(l.name || 'Chưa gán dây chuyền')}</option>`).join('')}</select>` : '');
+    const tbl = UI.table(body, {
+      rows, navKey: ID,
+      onRow: k => { if (!String(k).startsWith('w:')) APP.go('prod-batch-detail?id=' + encodeURIComponent(k)); },
+      cols: [
+        { k: 'dish', label: 'Mẻ · món', render: r => r.w ? `<b>${esc(r.w.dishName || '')}</b><div class="small muted">Chưa có công thức khóa – chỉ món này chờ${r.w.shiftId ? ' · ' + esc(shiftName(r.w.shiftId)) : ''}</div>`
+          : `<b>${esc(r.b.batchNumber || '')} ${esc(r.b.dishName || '')}</b>${r.b.isExtra ? ' <span class="small muted">· nấu thêm</span>' : ''}${r.s.leftoverText ? `<div class="small muted">${esc(r.s.leftoverText)}</div>` : ''}`,
+          text: r => r.w ? r.w.dishName || '' : [r.b.batchNumber, r.b.dishName].join(' ') },
+        { k: 'line', label: 'Dây chuyền', render: r => r.b ? esc(r.b.productionLineName || 'Chưa gán') : '<span class="muted">–</span>', text: r => (r.b && r.b.productionLineName) || '' },
+        { k: 'qty', label: 'Suất', num: true, render: r => r.w ? U.num(r.w.meals) : FINISHED.includes(r.b.status) && r.b.actualQuantity != null ? `${U.num(r.b.actualQuantity)}<span class="small muted"> / ${U.num(r.b.plannedQuantity)}</span>` : U.num(r.b.plannedQuantity), sortv: r => r.w ? r.w.meals : r.b.plannedQuantity },
+        { k: 'time', label: 'Giờ kế hoạch', render: r => r.b ? `${esc(hm(r.b.plannedStart))}${r.b.plannedEnd ? ' – ' + esc(hm(r.b.plannedEnd)) : ''}${r.b.actualStart ? `<div class="small muted">bắt đầu ${esc(hm(r.b.actualStart))}</div>` : ''}` : '<span class="muted">–</span>', sortv: r => r.b ? ms(r.b.plannedStart) : 9e15 },
+        { k: 'ing', label: 'Nguyên liệu · lõi', nosort: true, render: ingCell },
+        { k: 'st', label: 'Trạng thái', render: stTag, text: r => r.w ? TAG.recipe[0] : r.k === 'done' ? (RESULT[r.b.status] || [''])[0] : (TAG[r.k] || [''])[0], sortv: r => ORDER.indexOf(r.k) },
+      ],
+      actions: acts,
+      list2: { item: 'dòng', unit: 'dòng', placeholder: 'Tìm mẻ, món…', tabsEl, tabs, pre },
+      after: root => {
+        root.querySelectorAll('[data-dd2]').forEach(b => b.onclick = () => { st.date = U.addDays(st.date, +b.dataset.dd2); st.shift = ''; load(el, f, true); });
+        const sh = root.querySelector('#ktShift'); if (sh) sh.onchange = () => { st.shift = sh.value; load(el, f, true); };
+        const ln = root.querySelector('#ktLine'); if (ln) ln.onchange = () => { st.line = ln.value; LS.set('dc.ktLine', st.line); draw(el, f); };
+        root.querySelectorAll('[data-a]').forEach(x => x.onclick = e => {
+          e.stopPropagation();
+          const b = batches.find(z => z.id === x.dataset.id); if (!b) return;
+          const a = x.dataset.a;
+          if (a === 'recv') return receive(b.id, reload);
+          if (a === 'start') return APP.batchStart(b.id, TABLES, r => { UI.toast(esc((r.res && r.res.responseMessage) || 'Đã bắt đầu nấu'), 'ok'); reload(); });
+          if (a === 'end') return doneDlg(b, reload);
+          if (a === 'left') return leftDlg(b, reload);
+          if (a === 'none') return declare(b, []).then(reload);
+        });
+        root.querySelectorAll('a.btn').forEach(x => x.addEventListener('click', e => e.stopPropagation()));
+      },
     });
+    // Theo giờ: khung riêng thay bảng (thanh mẻ theo dây chuyền, vạch Bây giờ / Hạn xong nấu – giữ UI-6.25 chế độ Bếp trưởng).
+    let tv = el.querySelector('#ktTime'); if (!tv) { tv = document.createElement('div'); tv.id = 'ktTime'; tv.className = 'kt-time hide'; body.after(tv); }
+    st.show = on => {
+      st.time = !!on; if (on) st.tab = 'time';
+      body.classList.toggle('hide', st.time); tv.classList.toggle('hide', !st.time);
+      if (st.time) tv.innerHTML = APP.batchTimeline ? APP.batchTimeline(batches.filter(inLine), now, board, st.date, st.shift) : '<div class="muted small">Chưa nạp bảng theo giờ</div>';
+      tabsEl.querySelectorAll('[data-dltab]').forEach(b => b.classList.toggle('active', st.time ? b.dataset.dltab === 'time' : b.dataset.dltab === tbl.state.tab));
+    };
+    if (!tabsEl._kt) { tabsEl._kt = true; tabsEl.addEventListener('click', e => { const b = e.target.closest('[data-dltab]'); if (b && b.dataset.dltab !== 'time') { st.tab = b.dataset.dltab; if (st.time) st.show(false); } }, true); }
+    const deflt = d.receiveWeigh && rows.some(r => r.k === 'recv') ? 'recv' : 'cook';
+    const want = (p && p.tab) || st.tab || (showTime ? 'time' : deflt);
+    if (want === 'time' && showTime) { tbl.state.tab = deflt; tbl.render(); st.show(true); }
+    else { tbl.state.tab = tabs.some(t => t.k === want && !t.go) ? want : deflt; st.tab = tbl.state.tab; tbl.render(); st.show(false); }
+    el.querySelectorAll('[data-kc]').forEach(c => c.onclick = () => { st.tab = 'cook'; tbl.state.tab = 'cook'; tbl.render(); st.show(false); });
+    const sa = el.querySelector('#ktStartAll');
+    if (sa) sa.onclick = () => {
+      const many = (list, note) => Store.act('ProductionBatch/StartMany', { json: { listId: list, note: note || null }, tables: TABLES }).then(r => {
+        if (!r.ok) return;
+        UI.toast(esc((r.res && r.res.responseMessage) || 'Đã bắt đầu'), 'ok'); reload();
+        const short = ((r.data && r.data.listFailed) || []).filter(x => /chưa xuất đủ nguyên liệu/.test(x.message || ''));
+        if (!note && short.length) UI.confirm(short.map(x => esc(x.message)).join('<br>'), why => many(short.map(x => x.id), why), { title: 'Bắt đầu nấu khi chưa xuất đủ', input: 'Lý do (vd. kho đang soạn, dùng hàng kho bảo quản)', required: true, ok: 'Vẫn bắt đầu nấu' });
+      });
+      many(due.map(r => r.b.id));
+    };
   }
 
-  function load(el, f, force) {
+  function load(el, f, force, p) {
     const key = st.date + '|' + st.shift;
-    if (!force && st.key === key && st.data) return draw(el, f);
-    st.key = key; st.data = null; draw(el, f);
+    if (!force && st.key === key && st.data) return draw(el, f, p);
+    st.key = key; st.data = null;
+    const body = el.querySelector('#ktBody'); if (body) { body.classList.remove('hide'); body.innerHTML = '<div class="muted small" style="padding:16px">Đang tải…</div>'; }
+    const tv = el.querySelector('#ktTime'); if (tv) tv.classList.add('hide');
     Store.query('ProductionBatch/GetKitchenToday', { ProductionDate: st.date, ShiftId: st.shift || null }).then(x => {
       if (st.key !== key || !el.isConnected) return;
-      const body = el.querySelector('#ktBody'); if (!body) return;
-      if (!x.ok || !x.data) { body.innerHTML = `<div class="card panel muted">${esc(x.message || 'Không tải được mẻ trong ngày')}</div>`; return; }
+      const b = el.querySelector('#ktBody'); if (!b) return;
+      if (!x.ok || !x.data) { b.innerHTML = `<div class="muted" style="padding:16px">${esc(x.message || 'Không tải được mẻ trong ngày')}</div>`; return; }
       const shifts = ((x.data.board || {}).listShift || []).filter(s => s.batchTotal > 0);
       if (!st.shift && shifts.length) {
         // Mặc định ca đang chạy: ca đầu tiên còn mẻ chưa xong; hết thì ca cuối.
         const pick = shifts.find(s => s.batchDone < s.batchTotal) || shifts[shifts.length - 1];
-        st.shift = pick.shiftId; return load(el, f, true);
+        st.shift = pick.shiftId; return load(el, f, true, p);
       }
-      st.data = x.data; draw(el, f);
+      st.data = x.data;
+      if (!shifts.length && !(x.data.listWaitRecipe || []).length) {
+        b.innerHTML = `<div class="empty" style="padding:28px 16px">Ngày ${esc(U.date(st.date))} chưa có lệnh sản xuất đã phát hành.</div><div class="row-flex" style="gap:6px;padding:0 16px 16px;justify-content:center"><button type="button" class="btn sm" data-e2="-1">‹ Ngày trước</button><button type="button" class="btn sm" data-e2="1">Ngày sau ›</button></div>`;
+        b.querySelectorAll('[data-e2]').forEach(z => z.onclick = () => { st.date = U.addDays(st.date, +z.dataset.e2); st.shift = ''; load(el, f, true); });
+        const c = el.querySelector('#ktChips'); if (c) c.innerHTML = '';
+        const t = el.querySelector('[data-dltabs]'); if (t) t.innerHTML = '';
+        return;
+      }
+      draw(el, f, p);
     });
   }
 
-  APP.register(ID, (el, f) => {
+  APP.register(ID, (el, f, p) => {
     f = f || FN[ID]; css();
-    if (!st.date) st.date = U.iso(new Date()).slice(0, 10);
-    el.innerHTML = APP.header(f, '', { noNote: true })
-      + '<div class="small muted mb">Tổ bếp: nhận hàng → nấu → kết thúc mẻ → giao dư cho kho bảo quản. Một mẻ một dòng, nút đổi theo bước.</div><div id="ktBody"></div>';
-    st.key = ''; load(el, f, true);
+    if (!st.date) st.date = today();
+    if (p && /^\d{4}-\d{2}-\d{2}$/.test(p.date || '')) { if (p.date !== st.date) st.shift = ''; st.date = p.date; }
+    if (p && p.tab) st.tab = p.tab;
+    el.innerHTML = APP.header(f, '', { noNote: true, noSub: true })
+      + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="ktBody"><div class="muted small" style="padding:16px">Đang tải…</div></div></div>'
+      + '<div class="small muted mt">Bắt đầu nấu khi chưa xuất đủ nguyên liệu → hỏi lý do, không chặn. Xong mẻ: nhiệt độ lõi + suất ra + lưu mẫu + hao hụt trên một hộp → đủ điều kiện hệ thống tự Đạt, chia suất ngay. Giao dư → Nhân viên kho bảo quản cân và nhận ở Việc kho hôm nay.</div>';
+    st.key = ''; st.time = null; load(el, f, true, p);
   });
 })();

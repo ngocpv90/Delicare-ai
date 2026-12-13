@@ -121,7 +121,7 @@ namespace AppDelicare.Services.Implement
                     model.ListTodo.Add(new ProductionPlanTodoModel
                     {
                         Date = x.Date, Kind = "NO_PLAN", KindName = "Chưa có kế hoạch", Urgent = true, Owner = "Kế hoạch", Action = "recalc", PlanId = plan?.Id, PlanNumber = x.PlanNumber,
-                        Text = $"Đơn đã chốt {ProductionRules.Num(x.LockedMeals)} suất ({x.LockedOrderCount} đơn) nhưng chưa có kế hoạch sản xuất – thường do ngày chưa có thực đơn",
+                        Text = $"Đơn đã chốt {ProductionRules.NumVi(x.LockedMeals)} suất ({x.LockedOrderCount} đơn) nhưng chưa có kế hoạch sản xuất – thường do ngày chưa có thực đơn",
                         SystemNote = "Kiểm thực đơn ngày này rồi bấm Lập lại – hệ thống tự duyệt và ra lệnh",
                     });
                 }

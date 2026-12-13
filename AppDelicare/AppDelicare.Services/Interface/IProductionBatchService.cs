@@ -24,6 +24,9 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<ProductionBoardModel>> GetBoard(ProductionBoardRequest request);
         // SCB-2.3 / 2.4b: Bếp hôm nay
         public Task<IResult<KitchenTodayModel>> GetKitchenToday(ProductionBoardRequest request);
+        /// <summary>SX-1.3: Sổ sản xuất (prod-book) – mẻ · sản lượng · hao hụt suất · lệnh SX theo khoảng ngày.</summary>
+        public Task<IResult<ProductionBookModel>> GetBook(ProductionBookRequest request);
+        public Task<IResult<byte[]>> ExportBook(ProductionBookRequest request);
         public Task<IResult<KitchenReceiveModel>> GetKitchenReceive(Guid id);
         public Task<IResult<KitchenReceiveResultModel>> KitchenReceive(KitchenReceiveRequest request);
         public Task<IResult<string>> DeclareLeftover(KitchenLeftoverDeclareRequest request);

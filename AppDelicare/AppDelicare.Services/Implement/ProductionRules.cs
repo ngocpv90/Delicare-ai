@@ -216,6 +216,8 @@ namespace AppDelicare.Services.Implement
         public static string Day(DateTime date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
         public static string Time(DateTime date) => date.ToString("HH:mm dd/MM", CultureInfo.InvariantCulture);
         public static string Num(decimal value) => value.ToString("0.####", CultureInfo.InvariantCulture);
+        /// <summary>SX-1.1b (PLAN-E07-1): số hiển thị cho người dùng – nhóm nghìn kiểu vi-VN (1.234,5).</summary>
+        public static string NumVi(decimal value) => value.ToString("#,##0.####", CultureInfo.GetCultureInfo("vi-VN"));
         public static decimal Round4(decimal value) => Math.Round(value, 4, MidpointRounding.AwayFromZero);
         public static decimal Ceil4(decimal value) => Math.Ceiling(value * 10000m) / 10000m;
 

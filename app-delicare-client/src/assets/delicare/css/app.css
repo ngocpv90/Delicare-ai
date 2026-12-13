@@ -936,7 +936,7 @@ tr.bb-late td{background:#FFF5F4}
 .bb-tl-row{display:flex;border-bottom:1px solid var(--line)}.bb-tl-name{width:180px;flex:none;padding:8px;font-size:13px;font-weight:600;position:sticky;left:0;background:#fff;z-index:2}
 .bb-tl-track{position:relative;flex:1;min-height:36px}.bb-tl-head .bb-tl-track{height:24px}
 .bb-tl-hour{position:absolute;top:4px;font-size:11px;color:#6b756e;transform:translateX(-50%)}
-.bb-tl-bar{position:absolute;height:26px;border-radius:6px;font-size:11px;line-height:24px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid transparent;color:#1E2620;text-decoration:none}
+.bb-tl-bar{position:absolute;box-sizing:border-box;height:26px;border-radius:6px;font-size:11px;line-height:24px;padding:0 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid transparent;color:#1E2620;text-decoration:none}
 .bb-tl-bar.wait,.bb-sw.wait{background:#E6F1FB;border-color:#A9C7EA}.bb-tl-bar.cook,.bb-sw.cook{background:#FDF0E6;border-color:#F2B98A}.bb-tl-bar.qc,.bb-sw.qc{background:#FFF8DC;border-color:#E9D27A}
 .bb-tl-bar.ok,.bb-sw.ok{background:#EFF5E5;border-color:#B9CB97}.bb-tl-bar.bad,.bb-sw.bad{background:#FDECEA;border-color:#E9A8A1}.bb-tl-bar.late{border:2px solid #B42318}.bb-tl-bar.extra{border-style:dashed}
 .bb-sw{display:inline-block;width:12px;height:12px;border-radius:3px;border:1px solid;vertical-align:-2px;margin-right:4px}
@@ -2420,6 +2420,7 @@ body.dc-navdrawer .dc-side-collapse{display:none}
 .ks-chips{display:inline-flex;gap:6px;margin-left:10px;vertical-align:middle;flex-wrap:wrap}
 .ks-chip{border:0;border-radius:14px;padding:3px 11px;font-size:12.5px;font-weight:600;cursor:pointer;line-height:1.5}
 .ks-chip.r{background:#FDECEA;color:#B42318}.ks-chip.o{background:#FFF4E5;color:#B45309}
+.ks-chip.g{background:#EFF5E5;color:#4E6B1F;cursor:default}span.ks-chip:hover{filter:none}
 .ks-chip:hover{filter:brightness(.96)}
 .ks-leg{display:flex;gap:14px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid #EEF1E9}
 .ks-leg:empty{display:none}

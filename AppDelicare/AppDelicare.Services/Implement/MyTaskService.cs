@@ -401,7 +401,8 @@ namespace AppDelicare.Services.Implement
             var days = await productionPlans.Value.GetDays(new ProductionPlanDaysRequest { From = clock.Today, To = clock.Today.AddDays(6) });
             foreach (var x in days.Data?.ListTodo ?? [])
             {
-                bool mine = x.Kind == "RECIPE_WAIT" ? chef : x.Kind is "NO_PLAN" or "DRAFT" or "DRAFT_EDITED" or "NOT_RELEASED" && planner;
+                // SX-1.1b (PLAN-E07-2): đơn đã chốt mà ngày chưa có kế hoạch (thường do chưa có thực đơn) – thẻ cho cả Kế hoạch và Bếp trưởng.
+                bool mine = x.Kind switch { "RECIPE_WAIT" => chef, "NO_PLAN" => planner || chef, "DRAFT" or "DRAFT_EDITED" or "NOT_RELEASED" => planner, _ => false };
                 if (!mine)
                 {
                     continue;

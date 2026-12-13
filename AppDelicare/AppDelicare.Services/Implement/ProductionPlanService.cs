@@ -685,6 +685,17 @@ namespace AppDelicare.Services.Implement
         /// UI-6 (D-80): trang chi tiết toàn màn kế hoạch SX – dùng lại DetailAsync (GetDetail) + đơn vị / ca + đếm món, lệnh, mẻ, giữ chỗ thiếu.
         /// Tab Duyệt: kế hoạch Nháp giữ chờ COO (D-81 g – nhật ký tự chạy "… chờ COO duyệt", GAP-COL-1 P2) → ApprovalRequestId = Id kế hoạch (ApprovalRequest/GetDetail nhận Id này).
         /// </summary>
+        /// <summary>SX-1.1b (COO-E06-2): suất ăn đơn đã chốt của ngày ăn (như cột Tổng suất màn Kế hoạch 7 ngày).</summary>
+        private static async Task<decimal> LockedMealsAsync(Data.Connection.DatabaseContext db, DateTime? productionDate)
+        {
+            if (productionDate is not { } d)
+            {
+                return 0m;
+            }
+            DateTime day = d.Date, next = day.AddDays(1);
+            return await db.Order.AsNoTracking().Where(o => !o.IsDeleted && o.MealDate >= day && o.MealDate < next && LockedStatuses.Contains(o.Status)).SumAsync(o => o.TotalQuantity ?? 0m);
+        }
+
         public async Task<IResult<ProductionPlanOverviewModel>> GetOverview(Guid id)
         {
             try
@@ -710,6 +721,7 @@ namespace AppDelicare.Services.Implement
                     OrganizationUnitName = plan.OrganizationUnitId is { } ou ? await db.OrganizationUnit.AsNoTracking().Where(u => u.Id == ou).Select(u => u.Name).FirstOrDefaultAsync() : null,
                     ShiftName = plan.ShiftId is { } sid ? await db.Shift.AsNoTracking().Where(s => s.Id == sid).Select(s => s.Name ?? s.Code).FirstOrDefaultAsync() : null,
                     DishCount = detail.ListLine.Select(l => l.DishId).Distinct().Count(),
+                    MealCount = await LockedMealsAsync(db, plan.ProductionDate),
                     OrderCount = detail.ListOrder.Count(o => o.Status != ProductionOrderStatus.Cancelled),
                     BatchCount = detail.ListBatch.Count(b => b.Status != ProductionBatchStatus.Cancelled),
                     BatchDoneCount = detail.ListBatch.Count(b => b.Status is ProductionBatchStatus.Passed or ProductionBatchStatus.Packed),
