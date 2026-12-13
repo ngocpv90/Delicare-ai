@@ -78,7 +78,7 @@ namespace AppDelicare.Services.Implement
                         return Fail(Msg.OneSupplier);
                     }
                     var orderIdx = pos.Values.OrderBy(p => p.OrderDate).ThenBy(p => p.CreatedDate).ThenBy(p => p.PurchaseOrderNumber).Select((p, i) => (p.Id, i)).ToDictionary(x => x.Id, x => x.i);
-                    var remaining = (await ReceivingService.OpenLinesAsync(db, poIds)).ToDictionary(l => l.LineId, l => l.Remaining);
+                    var remaining = (await ReceivingService.OpenLinesAsync(db, poIds, _rules.Receiving)).ToDictionary(l => l.LineId, l => l.Remaining);
                     var ingIds = inputs.Select(i => i.IngredientId).Distinct().ToList();
                     var ings = await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
                     DateTime receiptDate = request.ReceiptDate ?? _clock.Now;
@@ -145,7 +145,8 @@ namespace AppDelicare.Services.Implement
                             }
                         }
                         // SCB-1.3 (#24): đơn đã đến hẹn còn thiếu sau khi chia → giao thiếu.
-                        shortParts.AddRange(parts.Where(p => p.Due && p.Remaining - p.Qty > 0.0005m).Select(p => (p, input)));
+                        // PREP-2.1 (QA-E14-3): thiếu dưới ngưỡng (số lẻ cân / quy đổi) không lập sự cố.
+                        shortParts.AddRange(parts.Where(p => p.Due && _rules.Receiving.IsShortIncident(p.Remaining, p.Qty)).Select(p => (p, input)));
                         // Kết luận: Không đạt cả dòng / Đạt một phần – số không đạt trừ đơn mới nhất trước.
                         string result = IncomingQcResult.Normalize(input.Result) ?? IncomingQcResult.Dat;
                         if (request.Conclude && result == IncomingQcResult.DatMotPhan)

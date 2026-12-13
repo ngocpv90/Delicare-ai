@@ -166,3 +166,12 @@ namespace AppDelicare.Model.Request.Custom
         public bool? NoThawConfirmed { get; set; }
     }
 }
+
+namespace AppDelicare.Model.Request.Custom
+{
+    /// <summary>PREP-2.1: chuyển đổi một lần – mặc định chạy thử.</summary>
+    public class PrepRepairRequest
+    {
+        public bool DryRun { get; set; } = true;
+    }
+}

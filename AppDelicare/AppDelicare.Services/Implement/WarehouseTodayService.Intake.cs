@@ -39,7 +39,7 @@ namespace AppDelicare.Services.Implement
                 var receivable = PurchaseOrderStatus.Receivable.ToList();
                 var pos = await db.PurchaseOrder.AsNoTracking().Where(p => !p.IsDeleted && p.Status != null && receivable.Contains(p.Status)
                     && ((p.ExpectedDeliveryDate ?? p.ExpectedDate) == null || (p.ExpectedDeliveryDate ?? p.ExpectedDate) < end)).ToListAsync();
-                var open = (await ReceivingService.OpenLinesAsync(db, [.. pos.Select(p => p.Id)])).Where(l => l.Remaining > 0).ToList();
+                var open = (await ReceivingService.OpenLinesAsync(db, [.. pos.Select(p => p.Id)], _rules.Receiving)).Where(l => l.Remaining > 0).ToList();
                 var poById = pos.ToDictionary(p => p.Id);
                 foreach (var l in open)
                 {
@@ -83,6 +83,7 @@ namespace AppDelicare.Services.Implement
                     .GroupBy(p => p.IngredientId)
                     .Select(g => new { g.Key, In = g.Sum(p => p.InputQuantity!.Value), Out = g.Sum(p => p.OutputQuantity!.Value) })
                     .ToDictionaryAsync(x => x.Key, x => x.In > 0 ? Math.Round((x.In - x.Out) / x.In * 100m, 2) : (decimal?)null);
+                var standards = await db.Ingredient.AsNoTracking().Where(i => prepIngIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.StandardWastePercent);
                 var weighers = await CommonAccess.UserNamesAsync(db, prepLines.Where(x => x.Order.OutputQuantity != null).Select(x => x.Order.ModifiedBy));
 
                 foreach (var x in lines)
@@ -104,8 +105,9 @@ namespace AppDelicare.Services.Implement
                         row.Stage = needPrep ? WarehouseIntakeModel.WaitGive : WarehouseIntakeModel.WaitPost;
                         row.ListAttention.Add("Chờ QA kết luận");
                     }
-                    else if (!needPrep || gl.AcceptedQuantity <= 0)
+                    else if (!needPrep || gl.AcceptedQuantity <= _rules.Receiving.RoundingQuantity && !prepByLine.ContainsKey(gl.Id))
                     {
+                        // PREP-2.1 (WH-E13-1): dòng nhận số lẻ (≤ Receiving:RoundingQuantity) không đi luồng sơ chế – coi như xong.
                         row.Stage = WarehouseIntakeModel.Posted;
                         if (gl.AcceptedQuantity <= 0) row.ListAttention.Add("Không đạt – trả NCC");
                     }
@@ -134,8 +136,10 @@ namespace AppDelicare.Services.Implement
                             row.Stage = WarehouseIntakeModel.WaitPost;
                             row.WeighedAt = p.Order.ModifiedDate;
                             row.WeighedByName = p.Order.ModifiedBy is { } wb ? weighers.GetValueOrDefault(wb) : null;
-                            row.NeedsCheck = row.AverageWastePercent is { } a && p.Order.WastePercent is { } w && Math.Abs(w - a) > _rules.Waste.AlertDeltaPct;
-                            if (row.NeedsCheck) row.ListAttention.Add($"Hao hụt lệch TB {Math.Round(row.AverageWastePercent!.Value, 1)} % – cân kiểm");
+                            // PREP-2.1 (WH-E13-3): chưa có lịch sử → so hao hụt định mức / ngưỡng chung (cùng quy tắc chặn nhập kho).
+                            var chk = p.Order.WastePercent is { } w ? PrepOrderService.CheckBaseline(w, row.AverageWastePercent, standards.GetValueOrDefault(p.Order.IngredientId), _rules) : null;
+                            row.NeedsCheck = chk != null;
+                            if (chk is { } c) row.ListAttention.Add($"Hao hụt {(c.Basis.StartsWith("ngưỡng") ? "vượt" : "lệch")} {c.Basis} {Math.Round(c.Baseline, 1).ToString("0.#", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))} % – cân kiểm");
                             row.LabelPrinted = null;
                         }
                     }

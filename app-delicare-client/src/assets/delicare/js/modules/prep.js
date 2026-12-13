@@ -178,7 +178,7 @@
         Store.act(full ? 'PrepOrder/SetOutput' : 'PrepOrder/Post', { json: { id: o.id, isControl: false, outputQuantity: v, listLine: [] }, tables: TABLES, quiet: true }).then(r => {
           if (!r.ok) return UI.toast(esc(r.message || 'Không ghi được số cân'), 'err');
           rerender();
-          if (full) UI.undoToast(`Đã ghi ${kg(v)} ${esc(o.unitName || 'kg')} ${esc(o.ingredientName || '')} – chờ Kho nhập kho`, () => Store.act('PrepOrder/UndoWeigh', { form: { id: o.id }, tables: TABLES }).then(u => { if (u.ok) rerender(); }), b.undoSeconds || 10);
+          if (full) UI.undoToast(esc((r.res && r.res.responseMessage) || `Đã ghi ${kg(v)} ${o.unitName || 'kg'} ${o.ingredientName || ''}`) + ' – chờ Kho nhập kho', () => Store.act('PrepOrder/UndoWeigh', { form: { id: o.id }, tables: TABLES }).then(u => { if (u.ok) rerender(); }), b.undoSeconds || 10);
           else UI.toast(esc((r.res && r.res.responseMessage) || 'Đã ghi số'), 'ok');
         });
       };
@@ -189,7 +189,7 @@
         rows, navKey: ID, onRow: id => { const o = rows.find(z => z.Id === id); if (o) openCard(o, b, perm, rerender); },
         cols: [{ k: 'prepOrderNumber', label: 'Phiếu', render: o => `<b>${esc(o.prepOrderNumber || '')}</b>` },
           { k: 'ingredientName', label: 'Nguyên liệu → dạng sơ chế', render: o => `${esc(o.ingredientName || '')}${o.preppedIngredientName ? ` → ${esc(o.preppedIngredientName)}` : ''}${o.controlRequired ? '<div class="small warn">Đo đối chứng – bấm dòng để cân riêng từng NCC</div>' : ''}` },
-          { k: 'sup', label: 'Nhà cung cấp', render: o => esc((o.listLine || []).map(l => l.supplierName || '').filter(Boolean).join(', ')), sortv: o => ((o.listLine || [])[0] || {}).supplierName || '' },
+          { k: 'sup', label: 'Nhà cung cấp', render: o => esc([...new Set((o.listLine || []).map(l => l.supplierName || '').filter(Boolean))].join(', ')), sortv: o => ((o.listLine || [])[0] || {}).supplierName || '' },
           { k: 'inputQuantity', label: 'Cân trước (Kho)', num: true, render: o => `${kg(o.inputQuantity)} ${esc(o.unitName || 'kg')}` },
           { k: 'outputQuantity', label: 'Cân sau', num: true, render: o => (editable(o) ? `<input class="input" data-pw="${esc(o.id)}" inputmode="decimal" placeholder="0,0" style="width:100px;text-align:right" aria-label="Cân sau sơ chế">` : o.outputQuantity != null ? `${kg(o.outputQuantity)} ${esc(o.unitName || 'kg')}` : '–') },
           { k: 'wastePercent', label: 'Hao hụt', num: true, render: o => (o.wastePercent != null ? `<span class="${o.wasteAlert ? 'bad' : ''}">${kg(o.wastePercent)} %</span>` : '–') },

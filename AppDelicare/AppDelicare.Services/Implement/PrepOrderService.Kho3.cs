@@ -4,6 +4,7 @@ using AppDelicare.Model.Entity;
 using AppDelicare.Model.Helper;
 using AppDelicare.Model.Model;
 using AppDelicare.Model.Request.Custom;
+using AppDelicare.Model.Option;
 using AppDelicare.Services.Implement.Messaging;
 using Microsoft.EntityFrameworkCore;
 using Serilog;
@@ -87,7 +88,9 @@ namespace AppDelicare.Services.Implement
                     await SupplierIssueRules.EnsureAsync(_unitOfWork, sid, receipt?.PurchaseOrderId, receipt?.Id, ReceivingCode.IssueTypeQuality, ReceivingCode.SeverityMedium,
                         desc, _clock.Now, _rules.SupplierIssueDueDays);
                 }
-                return (string.Empty, string.Format(ConstantHelper.Message.PrepDefectDone, Fmt(qty, 3), order.PrepOrderNumber));
+                string unitName = await _unitOfWork.DbContext.Ingredient.AsNoTracking().Where(i => i.Id == order.IngredientId)
+                    .Join(_unitOfWork.DbContext.UnitMeasure.AsNoTracking(), i => i.BaseUnitId, u => (Guid?)u.Id, (i, u) => u.Name).FirstOrDefaultAsync() ?? "kg";
+                return (string.Empty, string.Format(ConstantHelper.Message.PrepDefectDone, Fmt(qty, 3) + " " + unitName, order.PrepOrderNumber));
             });
 
         /// <summary>Số cân kiểm thay số cân sau: chia lại theo tỷ lệ số cân từng dòng (dòng cuối nhận phần làm tròn), tính lại hao hụt.</summary>
@@ -112,7 +115,36 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>TB hao hụt Waste:AvgDays ngày của nguyên liệu (phiếu đã nhập kho, theo khối lượng); trả TB khi phiếu lệch &gt; Waste:AlertDeltaPct điểm, null = không lệch / chưa có mẫu.</summary>
-        private async Task<(decimal Average, int Samples)?> WasteDeviationAsync(PrepOrder order)
+        /// <summary>
+        /// PREP-2.1 (WH-E13-3): mốc so hao hụt – TB <c>Waste:AvgDays</c> ngày; chưa có lịch sử → hao hụt định mức của nguyên liệu (lệch &gt; Waste:AlertDeltaPct);
+        /// không có định mức → ngưỡng chung <c>Prep:NoHistoryMaxWastePercent</c> (vượt mới cân kiểm). Trả null = không phải cân kiểm.
+        /// </summary>
+        public static (decimal Baseline, string Basis)? CheckBaseline(decimal waste, decimal? average, decimal? standard, BusinessRulesOptions rules)
+        {
+            if (average is { } a)
+            {
+                return Math.Abs(waste - a) > rules.Waste.AlertDeltaPct ? (a, $"trung bình {Math.Max(rules.Waste.AvgDays, 1)} ngày") : null;
+            }
+            if (standard is { } s && s > 0)
+            {
+                return Math.Abs(waste - s) > rules.Waste.AlertDeltaPct ? (s, "định mức") : null;
+            }
+            return waste > rules.Prep.NoHistoryMaxWastePercent ? (rules.Prep.NoHistoryMaxWastePercent, "ngưỡng chung") : null;
+        }
+
+        /// <summary>TB hao hụt Waste:AvgDays ngày của nguyên liệu (phiếu khác đã nhập kho); null = chưa có lịch sử.</summary>
+        private async Task<decimal?> WasteAverageAsync(PrepOrder order)
+        {
+            var db = _unitOfWork.DbContext;
+            DateTime from = _clock.Now.Date.AddDays(-Math.Max(_rules.Waste.AvgDays, 1));
+            var h = await db.PrepOrder.AsNoTracking()
+                .Where(p => !p.IsDeleted && p.Id != order.Id && p.Status == PrepOrderStatus.Posted && p.IngredientId == order.IngredientId && p.PrepDate >= from
+                    && p.InputQuantity > 0 && p.OutputQuantity != null)
+                .GroupBy(p => 1).Select(g => new { In = g.Sum(p => p.InputQuantity!.Value), Out = g.Sum(p => p.OutputQuantity!.Value) }).FirstOrDefaultAsync();
+            return h == null || h.In <= 0 ? null : Math.Round((h.In - h.Out) / h.In * 100m, 2);
+        }
+
+        private async Task<(decimal Average, string Basis)?> WasteDeviationAsync(PrepOrder order)
         {
             if (order.WastePercent is not { } waste)
             {
@@ -126,12 +158,9 @@ namespace AppDelicare.Services.Implement
                 .GroupBy(p => 1)
                 .Select(g => new { In = g.Sum(p => p.InputQuantity!.Value), Out = g.Sum(p => p.OutputQuantity!.Value), N = g.Count() })
                 .FirstOrDefaultAsync();
-            if (h == null || h.In <= 0)
-            {
-                return null;
-            }
-            decimal avg = Math.Round((h.In - h.Out) / h.In * 100m, 2);
-            return Math.Abs(waste - avg) > _rules.Waste.AlertDeltaPct ? (avg, h.N) : null;
+            decimal? avg = h == null || h.In <= 0 ? null : Math.Round((h.In - h.Out) / h.In * 100m, 2);
+            decimal? standard = avg == null ? await db.Ingredient.AsNoTracking().Where(i => i.Id == order.IngredientId).Select(i => i.StandardWastePercent).FirstOrDefaultAsync() : null;
+            return CheckBaseline(waste, avg, standard, _rules);
         }
 
         /// <summary>Báo Trưởng kho (Prep:CheckAlertGroups) khi Nhân viên kho cân kiểm thay số cân sau.</summary>

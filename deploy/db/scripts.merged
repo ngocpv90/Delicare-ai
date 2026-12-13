@@ -41,6 +41,7 @@ DB/scripts/UI64_hide_price_policy_menu.sql  # đã gộp – D-134
 DB/scripts/CHECK_menu_permission.sql        # tự kiểm – D-134 (SYNC-1.5)
 DB/scripts/CHECK_sidebar_fingerprint.sql    # công cụ so 2 DB – dấu vân tay sidebar theo vai trò (SYNC-1.6, chỉ đọc)
 DB/scripts/CHECK_count_unit_recipe.sql      # chỉ đọc – KBEP-1: định mức đơn vị đếm bất thường gửi Bếp trưởng
+DB/scripts/CHECK_prep_integrity.sql         # chỉ đọc – PREP-2: dòng nhập trùng / số lẻ phiếu sơ chế, đơn mua kẹt số lẻ (kỳ vọng 0)
 #
 # ---- Chỉ báo cáo / quy trình riêng ----
 DB/scripts/UI624_close_completed_orders.sql # chỉ báo cáo – CHỈ LIỆT KÊ lệnh hoàn thành chưa đóng (không ghi)

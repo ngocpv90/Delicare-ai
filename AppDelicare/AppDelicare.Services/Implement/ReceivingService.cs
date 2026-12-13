@@ -34,11 +34,15 @@ namespace AppDelicare.Services.Implement
         private readonly BusinessRulesOptions _rules = rules.Value;
         private static readonly CultureInfo Vi = CultureInfo.GetCultureInfo("vi-VN");
 
+        /// <summary>Ngưỡng mặc định khi nơi gọi không có cấu hình (giá trị như appsettings).</summary>
+        internal static readonly ReceivingRulesOptions DefaultRules = new();
+
         public sealed record OpenLine(Guid PurchaseOrderId, Guid LineId, Guid IngredientId, Guid UnitId, decimal Ordered, decimal Remaining);
 
         /// <summary>Dòng đơn mua kèm số còn phải nhận (nhiều dòng cùng nguyên liệu trong 1 đơn: trừ lần lượt theo thứ tự dòng).</summary>
-        public static async Task<List<OpenLine>> OpenLinesAsync(DatabaseContext db, IReadOnlyCollection<Guid> poIds)
+        public static async Task<List<OpenLine>> OpenLinesAsync(DatabaseContext db, IReadOnlyCollection<Guid> poIds, ReceivingRulesOptions? rules = null)
         {
+            rules ??= DefaultRules;
             var lines = await db.PurchaseOrderLine.AsNoTracking().Where(l => !l.IsDeleted && poIds.Contains(l.PurchaseOrderId)).OrderBy(l => l.CreatedDate).ToListAsync();
             var used = (await (from r in db.GoodsReceipt.AsNoTracking()
                                join l in db.GoodsReceiptLine.AsNoTracking() on r.Id equals l.GoodsReceiptId
@@ -51,7 +55,9 @@ namespace AppDelicare.Services.Implement
                 decimal u = used.GetValueOrDefault((l.PurchaseOrderId, l.IngredientId));
                 decimal take = Math.Min(u, l.Quantity);
                 used[(l.PurchaseOrderId, l.IngredientId)] = u - take;
-                list.Add(new OpenLine(l.PurchaseOrderId, l.Id, l.IngredientId, l.UnitId != Guid.Empty ? l.UnitId : l.UomId, l.Quantity, Math.Max(0m, l.Quantity - take)));
+                decimal rest = Math.Max(0m, l.Quantity - take);
+                // PREP-2.1 (WH-E11-1): số lẻ còn sót (0,0001 kg …) ≤ ngưỡng làm tròn → coi như đã nhận đủ, không còn "Chờ nhận".
+                list.Add(new OpenLine(l.PurchaseOrderId, l.Id, l.IngredientId, l.UnitId != Guid.Empty ? l.UnitId : l.UomId, l.Quantity, rest <= rules.Tolerance(l.Quantity) ? 0m : rest));
             }
             return list;
         }
@@ -67,7 +73,7 @@ namespace AppDelicare.Services.Implement
                 var receivable = PurchaseOrderStatus.Receivable.ToList();
                 var pos = await db.PurchaseOrder.AsNoTracking().Where(p => !p.IsDeleted && p.Status != null && receivable.Contains(p.Status)
                     && ((p.ExpectedDeliveryDate ?? p.ExpectedDate) == null || (p.ExpectedDeliveryDate ?? p.ExpectedDate) < end)).ToListAsync();
-                var open = (await OpenLinesAsync(db, [.. pos.Select(p => p.Id)])).Where(l => l.Remaining > 0).ToList();
+                var open = (await OpenLinesAsync(db, [.. pos.Select(p => p.Id)], _rules.Receiving)).Where(l => l.Remaining > 0).ToList();
                 var duePos = pos.Where(p => open.Any(l => l.PurchaseOrderId == p.Id)).ToList();
                 var receipts = await db.GoodsReceipt.AsNoTracking().Where(r => !r.IsDeleted && r.Status != GoodsReceiptStatus.Cancelled && r.ReceiptDate >= day && r.ReceiptDate < end)
                     .Select(r => new { r.Id, r.SupplierId, r.ReceiptDate }).ToListAsync();
@@ -174,7 +180,7 @@ namespace AppDelicare.Services.Implement
                 }
                 var sup = await db.Supplier.AsNoTracking().FirstOrDefaultAsync(s => s.Id == supplierId);
                 var pos = await db.PurchaseOrder.AsNoTracking().Where(p => !p.IsDeleted && p.SupplierId == supplierId && p.Status != null && receivable.Contains(p.Status)).ToListAsync();
-                var open = (await OpenLinesAsync(db, [.. pos.Select(p => p.Id)])).Where(l => l.Remaining > 0).ToList();
+                var open = (await OpenLinesAsync(db, [.. pos.Select(p => p.Id)], _rules.Receiving)).Where(l => l.Remaining > 0).ToList();
                 pos = [.. pos.Where(p => open.Any(l => l.PurchaseOrderId == p.Id)).OrderBy(p => p.OrderDate).ThenBy(p => p.CreatedDate).ThenBy(p => p.PurchaseOrderNumber)];
                 if (pos.Count == 0)
                 {
@@ -293,7 +299,7 @@ namespace AppDelicare.Services.Implement
                 return Result<FileContentModel>.Fail(Msg.NeedSupplier);
             }
             Guid sid = pos[0].SupplierId;
-            var open = (await OpenLinesAsync(db, [.. pos.Select(p => p.Id)])).Where(l => l.Remaining > 0 || purchaseOrderId != null).ToList();
+            var open = (await OpenLinesAsync(db, [.. pos.Select(p => p.Id)], _rules.Receiving)).Where(l => l.Remaining > 0 || purchaseOrderId != null).ToList();
             var ingIds = open.Select(l => l.IngredientId).Distinct().ToList();
             var ings = await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.Name);
             var units = await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Name ?? u.Code);
@@ -407,7 +413,7 @@ namespace AppDelicare.Services.Implement
             }
             var receivable = PurchaseOrderStatus.Receivable.ToList();
             var pos = await db.PurchaseOrder.AsNoTracking().Where(p => !p.IsDeleted && p.SupplierId == supplierId && p.Status != null && receivable.Contains(p.Status)).ToListAsync();
-            var open = await OpenLinesAsync(db, [.. pos.Select(p => p.Id)]);
+            var open = await OpenLinesAsync(db, [.. pos.Select(p => p.Id)], _rules.Receiving);
             var poByNo = pos.GroupBy(p => (p.PurchaseOrderNumber ?? p.PONo ?? string.Empty).ToUpperInvariant()).ToDictionary(g => g.Key, g => g.First().Id);
             var ingIds = open.Select(l => l.IngredientId).Distinct().ToList();
             var ingNames = await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => Norm(i.Name));

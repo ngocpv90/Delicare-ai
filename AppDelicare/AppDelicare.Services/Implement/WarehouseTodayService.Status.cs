@@ -71,7 +71,7 @@ namespace AppDelicare.Services.Implement
                     var ids = below.Select(b => b.IngredientId).ToList();
                     var receivable = PurchaseOrderStatus.Receivable.ToList();
                     var poIds = await db.PurchaseOrder.AsNoTracking().Where(p => !p.IsDeleted && p.Status != null && receivable.Contains(p.Status)).Select(p => p.Id).ToListAsync();
-                    var incoming = (await ReceivingService.OpenLinesAsync(db, poIds)).Where(l => ids.Contains(l.IngredientId))
+                    var incoming = (await ReceivingService.OpenLinesAsync(db, poIds, _rules.Receiving)).Where(l => ids.Contains(l.IngredientId))
                         .GroupBy(l => l.IngredientId).ToDictionary(g => g.Key, g => g.Sum(l => l.Remaining));
                     var inIntake = intake?.ListRow.Where(r => r.Stage is WarehouseIntakeModel.WaitGive or WarehouseIntakeModel.InPrep or WarehouseIntakeModel.WaitPost)
                         .GroupBy(r => r.IngredientId).ToDictionary(g => g.Key, g => g.Sum(r => r.ReceivedQuantity ?? 0m)) ?? [];
