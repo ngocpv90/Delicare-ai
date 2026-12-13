@@ -91,8 +91,9 @@ public static partial class Seeds
             ["qc-inspection", "qc-checklist-result", "qc-temperature", "qc-cleaning", "qc-cleaning-result", "qc-supplier-issue", "qc-checklist"]),
         new("#/group/07", "Đóng gói & Giao hàng", ["Đóng gói & Giao nhận"], 700, "logistics",
         [
-            "log-packing-order", "log-packing-result", "log-delivery-order", "log-route", "log-loading", "log-execution", "log-gps", "log-pod",
-            "log-container-return", "log-return-inspection", "log-packaging-ledger", "log-packaging-type", "log-packaging-norm",
+            // GH-1.3 (D-194 gói 3): hiện Chia suất & đóng gói · Giao hàng hôm nay · Chuyến của tôi · Sổ giao hàng · Khay hộp theo khách (mục ẩn đi sau)
+            "log-packing-order", "log-route", "log-my-trip", "log-execution", "log-packaging-ledger", "log-packing-result", "log-delivery-order", "log-loading", "log-gps", "log-pod",
+            "log-container-return", "log-return-inspection", "log-packaging-type", "log-packaging-norm",
         ]),
         // #/wf-inbox (Hộp phê duyệt cũ) giữ dòng – là quyền của API duyệt (xem chi tiết mọi yêu cầu); FE bỏ khỏi sidebar khi có "Tất cả yêu cầu duyệt".
         new("#/group/08", "Nhân sự", ["Nhân sự & Phê duyệt"], 800, "hr", ["adm-employee", "hr-shift-assign", "hr-attendance", "hr-leave", "hr-swap", "wf-inbox"]),
@@ -205,6 +206,7 @@ public static partial class Seeds
         ["scm-today"] = ("Việc kho hôm nay", "KHO"), // KHO-2.2 (D-164 c) → KHO-5.5 (D-188 c): một màn tab theo bước đi của hàng (gộp Kho hôm nay · Kho bảo quản hôm nay · Sơ chế hôm nay)
         ["scm-transfer"] = ("Chuyển kho", "KHO"), // KHO-2.5 (D-164 f, l): phiếu chuyển kho 2 bước (Xuất chuyển → Nhận chuyển), trả nguyên bao kho bảo quản → Kho
         ["scm-kstore"] = ("Kho bảo quản hôm nay", "KHO"), // SCB-2.2 (D-164 d): trang đầu Nhân viên kho bảo quản – Nhận dư · Cấp cho mẻ · Hạn giữ · Cuối ngày
+        ["log-my-trip"] = ("Chuyến của tôi", "LOG"), // GH-1.2 (D-194 gói 3): tài xế – chuyến theo ca trên điện thoại (Đã đến · Bàn giao · Giao thất bại · Xuất bến)
         ["prod-book"] = ("Sổ sản xuất", "SX"), // SX-1.3 (D-191): tra cứu mẻ · sản lượng · hao hụt suất · lệnh SX (thay tab Sản lượng của Mẻ nấu + màn Hao hụt)
         ["prod-kitchen-today"] = ("Bếp hôm nay", "SCB"), // SCB-2.3 / 2.4b (D-161 e, D-162 g): tổ bếp – nhận hàng cho mẻ · nấu · kết thúc mẻ · giao dư
         ["scm-prep"] = ("Sơ chế hôm nay", "SCB"), // SCB-1.4 (D-161 c): phiếu sơ chế – máy tính bảng khu sơ chế (Kho › Sơ chế hôm nay)
@@ -609,6 +611,14 @@ public static partial class Seeds
         if (m.TryGetValue("OPS-PLAN", out var planRole) && !(planRole.TryGetValue("prod-kitchen-today", out var kt) && kt.A))
         {
             planRole["prod-kitchen-today"] = new Right(true, false, false, false, false, false, false);
+        }
+        // GH-1.3 (D-194 gói 3): Chuyến của tôi cho vai Sửa được chuyến giao (điều phối / tài xế thuộc OPS-LOG) – Xem + Sửa (Đã đến / Bàn giao / Giao thất bại).
+        foreach (var role in m.Values)
+        {
+            if (role.TryGetValue("log-route", out var lr) && lr.A && lr.E)
+            {
+                role["log-my-trip"] = new Right(true, false, true, false, false, false, false);
+            }
         }
         return m.ToDictionary(kv => kv.Key, kv => (IReadOnlyDictionary<string, Right>)kv.Value);
     }

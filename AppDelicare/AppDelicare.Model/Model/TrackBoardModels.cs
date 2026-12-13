@@ -59,6 +59,9 @@ namespace AppDelicare.Model.Model
         public string? StatusName { get; set; }
         public string? LastPosition { get; set; }
         public DateTime? LastPositionAt { get; set; }
+        /// <summary>GH-1.1: ca của chuyến / điểm (DeliveryOrder.ShiftId; trống = chuyến cũ cả ngày).</summary>
+        public Guid? ShiftId { get; set; }
+        public string? ShiftName { get; set; }
         public List<TrackStopModel> ListStop { get; set; } = [];
     }
 

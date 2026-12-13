@@ -47,8 +47,9 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Vệ sinh khay hộp | `qc-cleaning` | S | — |
 | Chất lượng & ATTP › Bộ kiểm tra ATTP | `qc-checklist` | X | — |
 | Đóng gói & Giao hàng › Chia suất & đóng gói | `log-packing-order` | S | X |
-| Đóng gói & Giao hàng › Điều phối giao hàng | `log-route` | — | S |
-| Đóng gói & Giao hàng › Theo dõi giao hàng | `log-execution` | — | S |
+| Đóng gói & Giao hàng › Giao hàng hôm nay | `log-route` | — | S |
+| Đóng gói & Giao hàng › Chuyến của tôi | `log-my-trip` | — | Sửa |
+| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | — | S |
 | Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | — | S |
 | Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X | S |
 | Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | X | X |
@@ -86,7 +87,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 ### 4.1 Chia suất & đóng gói – `log-packing-order` (UI-6.34)
 **Luật:** một thực đơn nhiều món, mỗi món nhiều mẻ – **chỉ giao khi điểm giao đã đủ toàn bộ thực đơn** (không giao theo món / mẻ xong trước). Lệnh đóng gói vẫn **tự sinh theo mẻ** khi mẻ đạt (dữ liệu nền); không lập tay.
 1. Chọn **ngày** (◀ ▶) và **ca**. Dải 4 bước + 4 thẻ: Món sẵn sàng chia · Điểm giao đủ thực đơn x/y · Phần đã chia % · Hỏng / thiếu khi chia.
-2. **Ma trận:** dòng = điểm giao (nhóm theo chuyến, cuối "Chưa gán chuyến"), cột = món của ca (đầu cột "x/y mẻ đạt").
+2. **Ma trận:** dòng = điểm giao **nhóm theo chuyến của ca** (tiêu đề nhóm: số chuyến · giờ xuất bến, sắp theo giờ xuất bến – chia chuyến đi sớm trước; cuối "Chưa gán chuyến"), cột = món của ca (đầu cột "x/y mẻ đạt"). Điểm xong → "Đủ thực đơn" cho chuyến **của ca đó** (GH-1).
    - Ô **chờ** (xám): món chưa đủ mẻ đạt – khóa. Mẻ nấu thêm chưa đạt → món quay lại chờ cho điểm còn thiếu phần.
    - Ô **sẵn sàng** (viền xanh): bấm → hộp nhỏ, mặc định đủ số; chỉ gõ khi **hỏng / thiếu** (số + lý do).
    - Ô **đã chia** (xanh nhạt) · **hỏng / thiếu** (đỏ, "thiếu N") · **không áp dụng** (món không thuộc lựa chọn của điểm).

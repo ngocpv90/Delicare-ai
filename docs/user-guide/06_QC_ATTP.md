@@ -49,8 +49,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Vệ sinh khay hộp | `qc-cleaning` | S (IX) |
 | Chất lượng & ATTP › Sự cố nhà cung cấp | `qc-supplier-issue` | Q |
 | Chất lượng & ATTP › Bộ kiểm tra ATTP | `qc-checklist` | Q |
-| Đóng gói & Giao hàng › Điều phối giao hàng | `log-route` | X |
-| Đóng gói & Giao hàng › Theo dõi giao hàng | `log-execution` | X |
+| Đóng gói & Giao hàng › Giao hàng hôm nay | `log-route` | X |
+| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | X |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X |
 | Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X |
 | Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | X |

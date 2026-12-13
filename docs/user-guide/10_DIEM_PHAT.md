@@ -30,7 +30,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Bán lẻ › Đơn khách lẻ | `sal-retail-order` | S (IX) |
 | Bán lẻ › Sản phẩm bán lẻ | `sal-retail-product` | X |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X |
-| Đóng gói & Giao hàng › Theo dõi giao hàng | `log-execution` | S |
+| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | S |
 | Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | S |
 | Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X |

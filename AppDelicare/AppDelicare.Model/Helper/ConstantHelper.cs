@@ -809,6 +809,10 @@ namespace AppDelicare.Model.Helper
             public static readonly string VehicleNotFound = "Không tìm thấy xe";
             public static readonly string VehicleUnavailable = "Xe {0} đang ở trạng thái {1} – không xếp chuyến được";
             public static readonly string DriverNotFound = "Không tìm thấy tài xế (nhân viên)";
+            /// <summary>GH-1.1 ②: 1 chuyến chỉ chở hàng của 1 ca.</summary>
+            public static readonly string RouteMultiShift = "Mỗi chuyến chỉ chở suất của một ca. Hàng đã chọn thuộc nhiều ca – vui lòng chọn ca (hoặc dùng Lập tự động để tách chuyến theo ca)";
+            /// <summary>GH-1.1 ③: chuyển điểm / gán chuyến khác ca.</summary>
+            public static readonly string RouteShiftMismatch = "Đơn giao {0} thuộc ca {1}, chuyến {2} chở ca {3} – chỉ chuyển sang chuyến cùng ca";
             public static readonly string RouteNoOrders = "Không có đơn hàng Đang sản xuất nào của ngày {0} chưa được xếp chuyến";
             public static readonly string RouteOrderInvalid = "Đơn {0} không xếp chuyến được: {1}";
             public static readonly string RouteOverCapacity = "Tổng {0} suất vượt tải xe {1} ({2} suất)";

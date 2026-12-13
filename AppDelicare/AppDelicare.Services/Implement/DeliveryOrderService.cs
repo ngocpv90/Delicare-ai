@@ -349,6 +349,13 @@ namespace AppDelicare.Services.Implement
                     return Fail(string.Format(ConstantHelper.Message.DeliveryOrderOverQuantity, OrderNumber(order), DeliveryRules.Num(remaining), DeliveryRules.Num(quantity)));
                 }
                 DateTime date = order.MealDate.Date;
+                // GH-1.1: đơn giao lập tay thuộc 1 ca khi các dòng (chọn / cả đơn) cùng 1 ca (dòng chưa gán ca → ca mặc định); nhiều ca → để trống (cách cũ).
+                Guid? fallbackShift = await DeliveryRules.DefaultShiftIdAsync(db, _rules);
+                var lineIds = request.ListLine.Select(l => l.OrderLineId).ToList();
+                var lineShifts = await db.OrderLine.AsNoTracking().Where(l => l.OrderId == order.Id && !l.IsDeleted && (lineIds.Count == 0 || lineIds.Contains(l.Id)))
+                    .Select(l => l.ShiftId).Distinct().ToListAsync();
+                var shiftSet = lineShifts.Select(s => s ?? fallbackShift).Distinct().ToList();
+                Guid? doShift = shiftSet.Count == 1 ? shiftSet[0] : null;
                 string number = await _documentNumberService.NextAsync(DocumentKind.DeliveryOrder, date);
                 var deliveryOrder = new DeliveryOrder
                 {
@@ -362,7 +369,7 @@ namespace AppDelicare.Services.Implement
                     DeliveryDate = date,
                     PlannedDeliveryTime = PlannedTime(date, request.PlannedDeliveryTime, location),
                     Status = DeliveryOrderStatus.Planned,
-                    Note = DeliveryRules.Clean(request.Note) ?? "Lập tay", MealQuantity = quantity,
+                    Note = DeliveryRules.Clean(request.Note) ?? "Lập tay", MealQuantity = quantity, ShiftId = doShift,
                 };
                 _unitOfWork.DeliveryOrderRepository.Add(deliveryOrder);
                 await _unitOfWork.DeliveryOrderRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
@@ -491,7 +498,7 @@ namespace AppDelicare.Services.Implement
                         DeliveryDate = date,
                         PlannedDeliveryTime = PlannedTime(date, part.PlannedDeliveryTime, locations[i]),
                         Status = DeliveryOrderStatus.Planned,
-                        Note = "Tách từ " + Number(deliveryOrder), MealQuantity = part.MealQuantity,
+                        Note = "Tách từ " + Number(deliveryOrder), MealQuantity = part.MealQuantity, ShiftId = deliveryOrder.ShiftId,
                     };
                     _unitOfWork.DeliveryOrderRepository.Add(created);
                     ids.Add(created.Id);
@@ -550,6 +557,19 @@ namespace AppDelicare.Services.Implement
                 if (!EligibleOrderStatus.Contains(order.Status))
                 {
                     return Fail(string.Format(ConstantHelper.Message.PackingOrderNotEligible, OrderNumber(order), OrderStatus.Label(order.Status)));
+                }
+                // GH-1.1 ③: chuyến của ca chỉ nhận đơn giao cùng ca (chuyến / đơn giao cũ chưa có ca → không chặn).
+                var targetShifts = await db.DeliveryOrder.AsNoTracking()
+                    .Where(d => !d.IsDeleted && d.DeliveryRouteId == target.Id && d.Id != deliveryOrder.Id && d.ShiftId != null).Select(d => d.ShiftId!.Value).Distinct().ToListAsync();
+                if (deliveryOrder.ShiftId is { } doShift && targetShifts.Count != 0 && !targetShifts.Contains(doShift))
+                {
+                    var names = await db.Shift.AsNoTracking().Where(s => s.Id == doShift || targetShifts.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name ?? s.Code ?? string.Empty);
+                    return Fail(string.Format(ConstantHelper.Message.RouteShiftMismatch, Number(deliveryOrder), names.GetValueOrDefault(doShift),
+                        DeliveryRules.RouteNumber(target), string.Join(", ", targetShifts.Select(t => names.GetValueOrDefault(t)))));
+                }
+                if (deliveryOrder.ShiftId == null && targetShifts.Count == 1)
+                {
+                    deliveryOrder.ShiftId = targetShifts[0];
                 }
                 decimal meals = (await DeliveryRules.DeliveryOrderMealsAsync(db, [deliveryOrder]))[deliveryOrder.Id];
                 var oldStop = _unitOfWork.DeliveryStopRepository.GetSingle(s => s.DeliveryOrderId == deliveryOrder.Id && !s.IsDeleted && s.StopStatus != DeliveryStopStatus.Failed); // UI-6.49 (2): điểm thất bại cũ giữ làm lịch sử (giao lại)
