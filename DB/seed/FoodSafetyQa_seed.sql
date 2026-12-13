@@ -14,7 +14,7 @@ DECLARE @C TABLE (Code NVARCHAR(50), Name NVARCHAR(255), AreaCode NVARCHAR(50), 
 INSERT INTO @C VALUES
     (N'VS-KHAY', N'Vệ sinh khay / hộp – 6 bước', N'PACKAGING', N'BATCH',
         N'BE2.5 – PROPOSED (D-54 f). Mỗi mục = 1 bước của mẻ vệ sinh VS-, đi lần lượt; ghi qua CleaningBatch/RecordResults, kết luận CleaningBatch/Complete.'),
-    (N'QA_FG', N'Kiểm soát thành phẩm (QA 4.3)', N'KITCHEN', N'BATCH',
+    (N'QA_FG', N'Kiểm soát thành phẩm', N'KITCHEN', N'BATCH',
         N'BE2.5 – PROPOSED (D-54 c). Theo mẻ: cảm quan, trọng lượng suất, lưu mẫu + người ký. Ghi qua FoodSafetyChecklistResult/Record kèm mẻ.'),
     (N'PREP', N'Kiểm tra sơ chế', N'KITCHEN', N'SHIFT',
         N'BE2.5 – PROPOSED. Hạn = giờ xuất bếp − 150 phút (ChecklistOffsetsMinutes).'),
@@ -22,7 +22,7 @@ INSERT INTO @C VALUES
         N'BE2.5 – PROPOSED. Hạn = giờ xuất bếp − 90 phút.'),
     (N'BLAST_CHILL', N'Xả nguội / làm lạnh nhanh', N'KITCHEN', N'SHIFT',
         N'BE2.5 – PROPOSED. Hạn = giờ xuất bếp − 20 phút.'),
-    (N'KITCHEN_CLEAN', N'Vệ sinh bếp – 5S sau ca (QA 4.4)', N'KITCHEN', N'SHIFT',
+    (N'KITCHEN_CLEAN', N'Vệ sinh bếp – 5S sau ca', N'KITCHEN', N'SHIFT',
         N'BE2.5 – PROPOSED. Hạn = giờ xuất bếp + 90 phút.');
 
 DECLARE @I TABLE (Code NVARCHAR(50), ItemCode NVARCHAR(50), ItemName NVARCHAR(500), Description NVARCHAR(1000), SortOrder INT, IsCritical BIT, ExpectedValue NVARCHAR(500), UnitCode NVARCHAR(30));
@@ -51,6 +51,11 @@ INSERT INTO @I VALUES
     (N'KITCHEN_CLEAN', N'TU_LANH_NHIET_DO', N'Tủ lạnh / kho mát đúng nhiệt độ (đã ghi nhật ký)', N'Nhật ký nhiệt độ ở TemperatureLog/Record.', 5, 0, NULL, NULL);
 
 BEGIN TRAN;
+-- QA-1.3 (D-190, D-163 g): bỏ mã mục tài liệu "(QA 4.x)" khỏi tên hiển thị – chỉ đổi khi tên còn đúng giá trị seed cũ (không ghi đè tên người dùng đã sửa).
+UPDATE x SET x.Name = c.Name, x.ModifiedDate = @Now, x.ModifiedBy = @SeedBy
+FROM [dbo].[FoodSafetyChecklist] x JOIN @C c ON c.Code = x.Code
+WHERE x.IsDeleted = 0 AND x.Name = c.Name + CASE c.Code WHEN N'QA_FG' THEN N' (QA 4.3)' WHEN N'KITCHEN_CLEAN' THEN N' (QA 4.4)' END;
+
 INSERT INTO [dbo].[FoodSafetyChecklist] (Id, Code, Name, VersionNo, AreaCode, FrequencyCode, EffectiveFrom, Status, Note, CreatedDate, CreatedBy, IsDeleted)
 SELECT NEWID(), c.Code, c.Name, 1, c.AreaCode, c.FrequencyCode, CAST(@Now AS DATE), N'Active', c.Note, @Now, @SeedBy, 0
 FROM @C c

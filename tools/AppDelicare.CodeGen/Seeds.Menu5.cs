@@ -63,7 +63,7 @@ public static partial class Seeds
             "wf-inbox?type=scm-pm", // PM-1 (D-180 d): Phê duyệt › Phiếu mua – một cấp, mặc định COO + CEO; 4 mục duyệt mua cũ dưới đây ẩn + thu quyền
             "wf-inbox?type=scm-pr-l1", "wf-inbox?type=scm-pr-l2", "wf-inbox?type=scm-po",
             "wf-inbox?type=scm-po-director", "wf-inbox?type=scm-stockcount", "wf-inbox?type=scm-stockcount-l2", "wf-inbox?type=scm-adjustment",
-            "wf-inbox?type=prod-plan", "wf-inbox?type=qc-inspection", "wf-inbox?type=prod-batch", "wf-inbox?type=scm-lot", "wf-inbox?type=hr-leave",
+            "wf-inbox?type=prod-plan", "wf-inbox?type=qc-inspection", "wf-inbox?type=prod-batch", "wf-inbox?type=scm-lot", "wf-inbox?type=qc-hold", "wf-inbox?type=hr-leave",
             "wf-inbox?type=hr-swap", "wf-inbox?type=scm-pr", "wf-inbox?type=adm-user",
             "wf-inbox?type=log-load-short", // UI-6.49 (6) (D-127 e): xếp xe khi chuyến chưa đủ thực đơn
             "wf-inbox?type=crm-recon-reopen", // ACC-3 (D-131 g): mở lại đối soát đã chốt
@@ -88,7 +88,8 @@ public static partial class Seeds
         new("#/group/05", "Sản xuất", ["Sản xuất & Giá thành"], 500, "production", ["prod-kitchen-today", "prod-plan", "prod-book", "prod-order", "prod-batch", "prod-output", "prod-waste"]), // SX-1.4 (D-191): hiện 3 mục – Bếp hôm nay · Kế hoạch sản xuất · Sổ sản xuất
         new("#/group/05b", "Giá thành", [], 550, "cost", ["cost-standard", "cost-actual"]), // UI-6.27 (D-108): nhóm ẩn – 2 mục ẩn, quyền theo cost-meal
         new("#/group/06", "Chất lượng & ATTP", ["QC & An toàn thực phẩm"], 600, "qc",
-            ["qc-inspection", "qc-checklist-result", "qc-temperature", "qc-cleaning", "qc-cleaning-result", "qc-supplier-issue", "qc-checklist"]),
+            ["qc-record", "qc-review", "qc-supplier-issue", "qc-book", "qc-checklist", // QA-1.5 (D-190): hiện 5 mục – Ghi ATTP hôm nay · Hậu kiểm QA · Sự cố NCC · Sổ ATTP · Bộ kiểm tra
+             "qc-inspection", "qc-checklist-result", "qc-temperature", "qc-cleaning", "qc-cleaning-result"]), // tab (QcTabs – giữ dòng quyền IsActive = 1, không lên thanh bên): form ghi + API cũ
         new("#/group/07", "Đóng gói & Giao hàng", ["Đóng gói & Giao nhận"], 700, "logistics",
         [
             // GH-1.3 (D-194 gói 3): hiện Chia suất & đóng gói · Giao hàng hôm nay · Chuyến của tôi · Sổ giao hàng · Khay hộp theo khách (mục ẩn đi sau)
@@ -215,6 +216,10 @@ public static partial class Seeds
         ["log-packaging-norm"] = ("Định mức bao bì", "ACC"), // ACC-6 (D-131 j): Đóng gói & Giao hàng › Định mức bao bì // ACC-5 (D-131 i): Kho › Trả hàng NCC
         ["wf-inbox?type=prod-batch"] = ("Mẻ nấu", "P5"),
         ["wf-inbox?type=scm-lot"] = ("Giữ / thả lô", "P4"),
+        ["wf-inbox?type=qc-hold"] = ("Tạm giữ khẩn cấp", "P5"), // QA-1.2 (D-190 – mockup qa-hau-kiem): COO / CEO quyết Thả / Đề xuất hủy lô / mẻ QA tạm giữ khẩn cấp – mục quyền ẩn
+        ["qc-record"] = ("Ghi ATTP hôm nay", "QA"), // QA-1.3 (D-190): vận hành tự kiểm – kiểm tra theo ca · nhiệt độ · vệ sinh khay, chỉ khu của vai
+        ["qc-review"] = ("Hậu kiểm QA", "QA"), // QA-1.3 (D-190): trang đầu QA – hậu kiểm 8 loại, sự cố & tạm giữ khẩn cấp
+        ["qc-book"] = ("Sổ ATTP", "QA"), // QA-1.4 (D-190): tra cứu 6 tab (thay Kiểm tra hàng nhập + tab Sổ của 3 màn ghi)
         // UI-6.49 (6) (D-127 e): xếp xe có điều kiện khi chuyến chưa đủ thực đơn (DeliveryRoute/Load + OverrideReason).
         ["wf-inbox?type=log-load-short"] = ("Xếp xe chưa đủ hàng", "P6"),
         // HR-ACC-1.6 (D-82 f–h): cấp / đổi nhóm / mở lại tài khoản – người duyệt FIN-IT.
@@ -284,7 +289,7 @@ public static partial class Seeds
     public static string[] HiddenNow => [.. Menu5HiddenLinks, .. Ui6HiddenLinks];
 
     /// <summary>MENU-5.2: mở lại mục duyệt "Kiểm tra hàng nhập" (BIZ-3.7 đã ẩn) – nay là quyền Kết luận QC đầu vào.</summary>
-    public static readonly string[] Menu5ShownLinks = ["#/wf-inbox?type=qc-inspection", "#/wf-inbox?type=crm-price-policy", "#/scm-transfer"]; // KHO-2.5: Chuyển kho (MENU-4 đã ẩn) mở lại
+    public static readonly string[] Menu5ShownLinks = ["#/wf-inbox?type=crm-price-policy", "#/scm-transfer", "#/qc-inspection", "#/qc-checklist-result", "#/qc-temperature", "#/qc-cleaning", "#/qc-cleaning-result"]; // QA-1.5 (D-190): Kiểm tra hàng nhập lại ẩn – quyền hậu kiểm (Ui6HiddenLinks) // KHO-2.5: Chuyển kho (MENU-4 đã ẩn) mở lại
 
     // ------------------------------------------------------------------ tập màn
     private static readonly string[] Kpi = ["dash-exec", "kpi-daily", "kpi-monthly"];
@@ -424,7 +429,9 @@ public static partial class Seeds
         G("OPS-LOG", ViewR, ["log-packaging-norm"]); // ACC-6
         G("OPS-LOG", EditR, L("log-delivery-order log-route log-loading log-execution log-pod log-container-return"));
         // UI-6.16 / UI-6.44 (D-125 a): mục Điểm giao ẩn → OPS-LOG được Xem ở màn cha Khách hàng (không mất lối vào điểm giao).
-        G("OPS-LOG", ViewR, L("log-packing-order log-packing-result log-gps log-packaging-ledger crm-customer crm-location crm-order prod-plan qc-temperature"));
+        G("OPS-LOG", ViewR, L("log-packing-order log-packing-result log-gps log-packaging-ledger crm-customer crm-location crm-order prod-plan"));
+        G("OPS-LOG", EditR, L("qc-temperature qc-checklist-result")); // QA-1.5 (D-190 b): giao hàng ghi ATTP khu mình (Ghi ATTP hôm nay)
+        G("OPS-WH", EditR, L("qc-temperature qc-checklist-result")); // QA-1.5 (D-190 b): kho ghi ATTP khu mình
 
         G("OPS-POS", EditR, L("crm-reconciliation log-pod log-container-return log-complaint"));
         G("OPS-POS", ViewR, L("crm-customer crm-location crm-order crm-order-week menu-menu log-execution log-packaging-ledger"));
@@ -485,6 +492,7 @@ public static partial class Seeds
 
         G("QA", OwnR, L("qc-checklist qc-supplier-issue"));
         G("QA", EditR.Or(ix), L("qc-inspection qc-checklist-result qc-temperature qc-cleaning qc-cleaning-result log-return-inspection log-complaint"));
+        G("QA", EditR.Or(ix), ["qc-review"]); // QA-1.2 (D-190): Hậu kiểm QA – Đạt / Không đạt / tạm giữ khẩn cấp
         G("QA", ViewR, [.. L("scm-supplier scm-ingredient scm-gr scm-prep scm-lot scm-inv-balance prod-batch prod-output prod-plan menu-dish menu-recipe menu-menu log-delivery-order log-execution"), .. Kpi]);
         G("QA", ViewR, ["scm-supplier-return"]); // KHO-4 (D-185, mockup bản 6): QA xem tab Trả NCC của Chứng từ kho (hàng Không đạt trả NCC) – chỉ Xem
 
@@ -613,6 +621,25 @@ public static partial class Seeds
         {
             planRole["prod-kitchen-today"] = new Right(true, false, false, false, false, false, false);
         }
+        // QA-1.5 (D-190): Ghi ATTP hôm nay = hợp quyền 3 màn ghi (kiểm tra ca · nhiệt độ · vệ sinh khay); Sổ ATTP = Xem + In + Xuất cho vai xem bất kỳ màn ATTP;
+        // Hậu kiểm QA = Xem cho vai đang xem Kiểm tra hàng nhập (COO, Kế hoạch…) – Sửa chỉ QA (gán riêng).
+        foreach (var role in m.Values)
+        {
+            var rec = new[] { "qc-checklist-result", "qc-temperature", "qc-cleaning" }.Where(role.ContainsKey).Select(k => role[k]).Where(r => r.A).ToList();
+            if (rec.Count > 0)
+            {
+                role["qc-record"] = new Right(true, rec.Any(r => r.Ad), rec.Any(r => r.E), false, false, false, false);
+            }
+            var book = new[] { "qc-inspection", "qc-checklist-result", "qc-temperature", "qc-cleaning", "qc-cleaning-result" }.Where(role.ContainsKey).Select(k => role[k]).Where(r => r.A).ToList();
+            if (book.Count > 0)
+            {
+                role["qc-book"] = new Right(true, false, false, false, true, true, false);
+            }
+            if (!role.ContainsKey("qc-review") && role.TryGetValue("qc-inspection", out var qi) && qi.A)
+            {
+                role["qc-review"] = ViewR;
+            }
+        }
         // GH-1.3 (D-194 gói 3): Chuyến của tôi cho vai Sửa được chuyến giao (điều phối / tài xế thuộc OPS-LOG) – Xem + Sửa (Đã đến / Bàn giao / Giao thất bại).
         foreach (var role in m.Values)
         {
@@ -651,6 +678,7 @@ public static partial class Seeds
         ("scm-stockcount", ["OPS-SCM-HEAD", "COO"]), ("scm-stockcount-l2", ["FIN-ACC"]),
         ("hr-leave", ["FIN-HR", "COO"]), ("hr-swap", ["FIN-HR", "COO"]),
         ("qc-inspection", ["QA"]), ("prod-batch", ["QA"]), ("scm-lot", ["QA"]),
+        ("qc-hold", ["COO", "CEO"]), // QA-1.2 (D-190): quyết tạm giữ khẩn cấp (COO quyết ≤ Qc:HoldDecideHours, quá hạn nhắc COO + CEO)
         ("adm-user", ["FIN-IT"]), // HR-ACC-1.6 (D-82 f)
         ("crm-recon-reopen", ["COO"]), // ACC-3 (D-131 g): mở lại đối soát đã chốt
         ("acc-period-unlock", ["COO"]), // ACC-4 (D-131 h): mở khóa kỳ kế toán
@@ -1097,7 +1125,10 @@ public static partial class Seeds
     public static readonly string[] KhoDocTabs = ["scm-gr", "scm-issue", "scm-transfer", "scm-stockcount", "scm-supplier-return", "scm-disposal"];
     /// <summary>KHO-5.5 (D-188 b): 3 mã màn việc kho cũ = mục quyền (tab / nút) của Việc kho hôm nay – ẩn khỏi menu, giữ dòng quyền (khớp MenuTabs.ParentOf, FE TAB_OF / CHILD).</summary>
     public static readonly string[] KhoWorkTabs = ["scm-kstore", "scm-prep", "scm-wh-status"];
-    public static readonly Dictionary<string, string> TabItems = new Dictionary<string, string> { ["scm-supplier-material"] = "Nhà cung cấp" }
+    /// <summary>QA-1.5 (D-190 – mockup qa-hau-kiem mục C): 4 mã ghi ATTP = tab của Ghi ATTP hôm nay; Kiểm tra hàng nhập = tab của Sổ ATTP – giữ dòng quyền (IsActive = 1, D79 quản), không lên thanh bên.</summary>
+    public static readonly string[] QcRecordTabs = ["qc-checklist-result", "qc-temperature", "qc-cleaning", "qc-cleaning-result"];
+    public static readonly Dictionary<string, string> TabItems = new Dictionary<string, string> { ["scm-supplier-material"] = "Nhà cung cấp", ["qc-inspection"] = "Sổ ATTP" }
+        .Concat(QcRecordTabs.Select(k => new KeyValuePair<string, string>(k, "Ghi ATTP hôm nay")))
         .Concat(KhoDocTabs.Select(k => new KeyValuePair<string, string>(k, "Chứng từ kho")))
         .Concat(KhoWorkTabs.Select(k => new KeyValuePair<string, string>(k, "Việc kho hôm nay"))).ToDictionary(kv => kv.Key, kv => kv.Value);
 

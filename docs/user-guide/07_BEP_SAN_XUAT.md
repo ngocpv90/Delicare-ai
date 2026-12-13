@@ -41,10 +41,12 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Sản xuất › Bếp hôm nay | `prod-kitchen-today` | S | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | — |
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | X (IX) |
-| Chất lượng & ATTP › Kiểm tra theo ca / mẻ | `qc-checklist-result` | S | — |
-| Chất lượng & ATTP › Nhật ký nhiệt độ | `qc-temperature` | S | S |
-| Chất lượng & ATTP › Vệ sinh khay hộp | `qc-cleaning` | S | — |
+| Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | S | S |
+| Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) | X (IX) |
 | Chất lượng & ATTP › Bộ kiểm tra ATTP | `qc-checklist` | X | — |
+| Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | S | — |
+| Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S | S |
+| Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | S | — |
 | Đóng gói & Giao hàng › Chia suất & đóng gói | `log-packing-order` | S | — |
 | Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X | — |
 | Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | X | — |

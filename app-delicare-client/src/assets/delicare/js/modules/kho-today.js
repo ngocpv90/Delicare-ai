@@ -206,7 +206,8 @@
   // KHO-5.3 (D-188 e, g): p.embed = 'rcv' | 'post' – vẽ trong tab Nhận hàng / Nhập kho của Việc kho hôm nay (không đầu trang, không dải tab riêng);
   // p.headEl = khung nút đầu trang của Việc kho hôm nay (nút "Nhận theo số đơn / hóa đơn…"). Nhận hàng = Chờ nhận + Đã nhận – còn việc (Chờ QA, Để lại chưa giao sơ chế);
   // Nhập kho = đã cân chờ nhập (chỉ sơ chế Đầy đủ). Đang sơ chế ở tab Sơ chế; đã nhập kho ở tab Đã xong.
-  const EMBED = { rcv: r => r.stage === 'WAIT_RECEIVE' || r.stage === 'WAIT_GIVE' || (r.qcPending && r.stage !== 'POSTED'), post: r => r.stage === 'WAIT_POST' && !!r.prepOrderId && !r.qcPending }; // WAIT_POST không phiếu sơ chế = hàng không sơ chế chờ QA (thuộc Nhận hàng)
+  // QA-1.3 (D-190): bỏ nhóm "Chờ QA" – hàng nhận đi tiếp ngay, QA hậu kiểm ở màn riêng.
+  const EMBED = { rcv: r => r.stage === 'WAIT_RECEIVE' || r.stage === 'WAIT_GIVE', post: r => r.stage === 'WAIT_POST' && !!r.prepOrderId && !r.qcPending }; // WAIT_POST không phiếu sơ chế = hàng không sơ chế chờ QA (thuộc Nhận hàng)
   const intakeView = (el, f, p) => {
     f = f || FN[ID];
     const embed = p && !p.key && EMBED[p.embed] ? p.embed : null;
@@ -248,7 +249,7 @@
         // Anh báo 12/12: tab Nhận hàng – nhóm NCC mở / gập như bảng Kế hoạch sản xuất (▾ + dòng con thụt lề); nhớ nhóm đang gập qua lần vẽ lại.
         group: { fold: embed === 'rcv', closed: st.closed, key: r => (embed === 'rcv' && r.stage !== 'WAIT_RECEIVE' ? '~left' : r.supplierId),
           order: r => (embed === 'rcv' && r.stage !== 'WAIT_RECEIVE' ? '~' : (supOf(r.supplierId).earliestExpected || '9') + '|' + (r.supplierName || '')),
-          head: (r, g) => { if (embed === 'rcv' && r.stage !== 'WAIT_RECEIVE') { const nq = g.filter(x => x.qcPending).length, nh = g.filter(x => x.stage === 'WAIT_GIVE' && !x.qcPending).length; return `<div class="kt-gh"><b>Đã nhận – còn việc</b><span class="small muted">${[nq ? U.num(nq) + ' chờ QA' : '', nh ? U.num(nh) + ' để lại – chưa giao sơ chế' : ''].filter(Boolean).join(' · ')}</span></div>`; }
+          head: (r, g) => { if (embed === 'rcv' && r.stage !== 'WAIT_RECEIVE') { const nh = g.filter(x => x.stage === 'WAIT_GIVE').length; return `<div class="kt-gh"><b>Đã nhận – còn việc</b><span class="small muted">${[nh ? U.num(nh) + ' để lại – chưa giao sơ chế' : ''].filter(Boolean).join(' · ')}</span></div>`; }
             const s = supOf(r.supplierId), wait = g.filter(x => x.stage === 'WAIT_RECEIVE').length;
             return `<div class="kt-gh"><b>${esc(r.supplierName || '')}</b><span class="small muted">${s.earliestExpected && hm(s.earliestExpected) !== '00:00' ? 'hẹn ' + hm(s.earliestExpected) + ' · ' : ''}${U.num(g.length)} mặt hàng</span>`
               + (s.overdueMinutes > 0 && wait ? UI.tag('Quá giờ hẹn', 'red') : wait ? `<span class="small">Còn ${U.num(wait)} mặt hàng chưa nhận</span>` : '')

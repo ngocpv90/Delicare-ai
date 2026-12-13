@@ -926,6 +926,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string AlertMyNewsDetail = "{0} yêu cầu bạn gửi đã được duyệt / từ chối trong 24 giờ";
             public static readonly string AlertQcPendingTitle = "Phiếu nhập chờ kết luận QC";
             public static readonly string AlertQcPendingDetail = "{0} phiếu nhập ({1} dòng) chưa kết luận QC đầu vào";
+            public static readonly string AlertQcReviewTitle = "Chờ QA hậu kiểm";
+            public static readonly string AlertQcReviewDetail = "{0} bản ghi vận hành chờ hậu kiểm, {1} quá hạn";
             public static readonly string AlertLotOnHoldTitle = "Lô nguyên liệu đang tạm giữ";
             public static readonly string AlertLotOnHoldDetail = "{0} lô còn tồn đang tạm giữ / QC HOLD – chưa được xuất dùng";
             public static readonly string AlertTemperatureTitle = "Nhiệt độ ngoài ngưỡng";
@@ -1344,6 +1346,24 @@ namespace AppDelicare.Model.Helper
             /// <summary>QA-1.1 (D-190 j): chuyển đổi việc đang chờ QA.</summary>
             public static readonly string QcReviewPassed = "Đã hậu kiểm: Đạt";
             public static readonly string QcReviewHeld = "Đã hậu kiểm: có dòng không đạt – lô phần còn lại tạm giữ, đã lập sự cố nhà cung cấp";
+            // QA-1.2 (D-190): Hậu kiểm QA
+            public static readonly string QcReviewPassDone = "Đã hậu kiểm Đạt {0} dòng";
+            public static readonly string QcReviewNothing = "Không có dòng nào được hậu kiểm";
+            public static readonly string QcReviewUndoExpired = "Quá thời gian hoàn tác hoặc không phải lượt Đạt của anh/chị";
+            public static readonly string QcReviewFailReasonRequired = "Nhập lý do không đạt (ít nhất 3 ký tự)";
+            public static readonly string QcReviewActionRequired = "Chọn ít nhất một hành động: lập sự cố / trả NCC, giao việc khắc phục hoặc tạm giữ khẩn cấp";
+            public static readonly string QcReviewAlready = "Bản ghi đã được hậu kiểm";
+            public static readonly string QcReviewAssigneeInvalid = "Nhóm nhận việc khắc phục không phụ trách khu này";
+            public static readonly string QcReviewSupplierOnlyLot = "Sự cố / trả nhà cung cấp chỉ áp cho hàng nhập và sơ chế";
+            public static readonly string QcReviewHoldNoTarget = "Bản ghi này không có lô / mẻ để tạm giữ";
+            public static readonly string QcReviewFailDone = "Đã ghi hậu kiểm Không đạt";
+            public static readonly string QcHoldNotFound = "Không tìm thấy lô / mẻ đang tạm giữ khẩn cấp chờ quyết";
+            public static readonly string QcHoldDecisionInvalid = "Chọn Thả hoặc Đề xuất hủy";
+            public static readonly string QcHoldReleased = "Đã thả {0}";
+            public static readonly string QcHoldDisposeProposed = "Đã đề xuất hủy {0}";
+            public static readonly string QcFixNotFound = "Không tìm thấy việc khắc phục (hoặc đã ghi xong / không thuộc nhóm của anh/chị)";
+            public static readonly string QcFixNoteRequired = "Nhập việc đã khắc phục (ít nhất 3 ký tự)";
+            public static readonly string QcFixDone = "Đã ghi khắc phục – QA sẽ thấy ở Hậu kiểm QA";
             public static readonly string QcReleaseNeedsPostReview = "Chỉ chạy khi QA hậu kiểm (cấu hình BusinessRules:Qc:Mode = POST_REVIEW)";
             public static readonly string QcReleaseDone = "{0}: {1} việc đang chờ QA – đi tiếp {2}, lỗi / còn thiếu điều kiện {3}";
             /// <summary>QA-1.1 (D-190 b ⑤): POST_REVIEW – trọng yếu Không đạt đã ghi khắc phục, mẻ không bị giữ.</summary>

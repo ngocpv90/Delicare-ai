@@ -55,7 +55,7 @@
     Store.query('FoodSafetyChecklistResult/GetDayBoard', { date: day }).then(x => {
       const body = el.querySelector('#qsBody'); if (!body) return;
       if (!x.ok) { body.innerHTML = `<div class="card panel muted">${esc(x.message || 'Không tải được bảng kiểm tra')}</div>`; return; }
-      const b = st.board = x.data || {}, shifts = b.listShift || [], rows = b.listChecklist || [];
+      const b = st.board = x.data || {}, shifts = b.listShift || [], rows = (b.listChecklist || []).filter(r => !APP.qcAreaOk || APP.qcAreaOk(r.areaCode)); // QA-1.3: Ghi ATTP hôm nay – chỉ bộ kiểm tra thuộc khu của vai
       const canRecord = Store.perm('qc-checklist-result').add !== false;
       body.innerHTML = `<div class="kpis">${UI.kpi('Lượt đến hạn', U.num(b.dueCount || 0), `${rows.length} bộ × ${shifts.length} ca`, 'clipboard', 'blue')}${UI.kpi('Đã làm', U.num(b.doneCount || 0), '', 'check', 'green')}${UI.kpi('Quá hạn', U.num(b.overdueCount || 0), b.overdueCount ? '<span class="bad">cần làm ngay</span>' : 'Không có', 'alert', 'red')}${UI.kpi('Lỗi trọng yếu đang mở', U.num(b.openCriticalCount || 0), b.openCriticalCount ? '<span class="bad">kiểm lại sau khắc phục</span>' : 'Không có', 'shield', 'orange')}</div>
         <style>.qs-m th.cur,.qs-m td.cur{background:rgba(94,155,58,.08)}.qs-c{display:block;width:100%;min-width:110px;border:1px solid var(--line,#e5e7eb);border-left-width:4px;border-radius:8px;padding:6px 8px;background:#fff;text-align:left;cursor:pointer}.qs-c b{font-size:15px}.qs-c.green{border-left-color:#5E9B3A}.qs-c.red{border-left-color:#D64545;background:#fff5f5}.qs-c.orange{border-left-color:#E8892B}.qs-c.blue{border-left-color:#2F6FC4}.qs-m td:first-child,.qs-m th:first-child{position:sticky;left:0;background:#fff;z-index:1}</style>

@@ -178,6 +178,7 @@
           { act: 'print', icon: 'export', label: 'In phiếu', ok: ['Accepted', 'PartiallyAccepted', 'Rejected', 'Posted'].includes(gr.status) },
           // KHO-3.3 (mockup bản 4 – gom "In tem"): bỏ nút In tem lô ở chi tiết phiếu – in ở Kho hôm nay (tự in khi lưu / nhập kho, hoặc chọn dòng → In tem, kể cả in lại).
           { act: 'supplierReturn', icon: 'down', label: 'Trả hàng NCC', ok: gr.status === 'Posted' && D.can('scm-supplier-return', 'add') }, // ACC-5
+          { act: 'issue', icon: 'alert', label: 'Lập sự cố NCC', ok: !!gr.supplierId && !!APP.qcIssueNew && D.can('qc-supplier-issue', 'add') }, // QA-1.2b (QA-E14-4)
         ],
         more: [edit && acts.includes('cancel') ? `<button data-h="cancel">Hủy phiếu nhập</button>` : ''],
       };
@@ -214,6 +215,7 @@
     onAct: (act, o) => {
       if (act === 'labels') { const seen = {}; return APP.lotLabels(((o.detail || {}).listLine || []).filter(l => l.materialLotId && !seen[l.materialLotId] && (seen[l.materialLotId] = 1)).map(l => ({ id: l.materialLotId, lotNumber: l.lotNumber, ingredientName: l.ingredientName, expiryDate: l.expiryDate }))); }
       if (act === 'prep') return grPrep(o.detail || {});
+      if (act === 'issue') { const g = (o.detail || {}).goodsReceipt || {}; return APP.qcIssueNew({ supplierId: g.supplierId, goodsReceiptId: g.id, purchaseOrderId: g.purchaseOrderId, description: 'Phiếu nhập ' + (g.receiptNumber || '') + ': ' }); }
       if (act === 'supplierReturn') { const g = (o.detail || {}).goodsReceipt || {}; APP.go('scm-supplier-return?find=' + encodeURIComponent(g.receiptNumber || '')); return; } const A = APP.scmGr; if (A && A[act]) A[act](grRef(o.detail || {})); },
   });
 
@@ -300,6 +302,7 @@
           { act: 'hold', icon: 'alert', label: 'Tạm giữ', ok: canQa && l.status === 'Available' },
           { act: 'release', icon: 'check', label: 'Mở tạm giữ', ok: canQa && l.status === 'OnHold' },
           { act: 'supplierReturn', icon: 'down', label: 'Trả hàng NCC', ok: (o.onHandQuantity || 0) > 0 && !!l.supplierId && D.can('scm-supplier-return', 'add') }, // ACC-5
+          { act: 'issue', icon: 'alert', label: 'Lập sự cố NCC', ok: !!o.supplierId && !!APP.qcIssueNew && D.can('qc-supplier-issue', 'add') }, // QA-1.2b (QA-E14-4): điền sẵn NCC + phiếu nhập + lô
         ],
       };
     },
@@ -332,6 +335,7 @@
       else if (act === 'labels') APP.lotLabels([{ id, lotNumber: l.lotNumber || l.lotNo, ingredientName: o.ingredientName, expiryDate: l.expiryDate }]);
       else if (act === 'scanIssue') APP.lotScanToActive(l.lotNumber || l.lotNo || id, () => APP.refresh());
       else if (act === 'supplierReturn') APP.go('scm-supplier-return?find=' + encodeURIComponent(l.lotNumber || l.lotNo || ''));
+      else if (act === 'issue') APP.qcIssueNew({ supplierId: o.supplierId, goodsReceiptId: o.goodsReceiptId, purchaseOrderId: o.purchaseOrderId, description: 'Lô ' + (l.lotNumber || l.lotNo || '') + ' – ' + (o.ingredientName || '') + ': ' });
       else if (A[act]) A[act]({ Id: id, LotNumber: l.lotNumber || l.lotNo });
     },
   });

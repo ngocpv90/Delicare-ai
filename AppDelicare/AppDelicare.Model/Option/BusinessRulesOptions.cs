@@ -462,7 +462,10 @@ namespace AppDelicare.Model.Option
         /// <summary>Tạm giữ khẩn cấp: COO quyết Thả / Đề xuất hủy trong số giờ này – quá hạn nhắc COO + CEO.</summary>
         public int HoldDecideHours { get; set; } = 2;
         /// <summary>Nhóm nhận nhắc quá hạn hậu kiểm.</summary>
+        /// <summary>KHÔNG DÙNG (QA-1.2): nhắc hậu kiểm gửi theo quyền Sửa màn qc-review / Duyệt qc-hold, không theo tên nhóm (D-31). Giữ khóa để cấu hình cũ không lỗi.</summary>
         public string[] ReviewAlertGroups { get; set; } = ["QA", "COO"];
+        /// <summary>QA-1.2: bảng Hậu kiểm QA đọc bản ghi của số ngày gần nhất này (thấy cả việc quá hạn hôm trước).</summary>
+        public int ReviewDays { get; set; } = 7;
     }
 
     /// <summary>KHO-3 (D-182 e): thao tác ghi sổ làm ngay, thông báo có nút Hoàn tác trong số giây này (máy chủ cho thêm 20 giây trễ mạng).</summary>

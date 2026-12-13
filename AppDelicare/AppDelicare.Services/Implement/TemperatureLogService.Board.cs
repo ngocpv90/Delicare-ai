@@ -329,14 +329,23 @@ namespace AppDelicare.Services.Implement
             var due = board.ListZone.Where(z => z.Status == "DUE").ToList();
             if (due.Count != 0 && board.ShiftId != null)
             {
-                sent += await BusinessNotifier.ToMenusAsync(_notifications, db, NotificationCatalog.TemperatureDue, ["#/qc-temperature"],
-                    new
-                    {
-                        title = $"Ca {board.ShiftName}: {due.Count} khu chưa đo nhiệt độ",
-                        detail = $"Quá {_rules.TemperatureManualDueMinutes} phút đầu ca chưa có lần đo – mở Nhật ký nhiệt độ › Ghi một lượt",
-                        lines = due.Select(z => $"🌡 {z.ZoneName}" + (z.WarehouseName == null ? string.Empty : $" ({z.WarehouseName})")).ToList(),
-                    },
-                    $"{NotificationCatalog.TemperatureDue}:{now:yyyyMMdd}:{board.ShiftId:N}");
+                // QA-1.3 (D-190): gửi theo khu – khu của kho bảo quản bếp / giữ nóng / đóng gói → Bếp; khu kho hàng → Kho.
+                var zoneIds = due.Select(z => z.StorageZoneId).ToList();
+                var kitchenZones = (await (from z in db.StorageZone.AsNoTracking()
+                                           join w in db.Warehouse.AsNoTracking() on z.WarehouseId equals w.Id
+                                           where zoneIds.Contains(z.Id) && w.WarehouseType == WarehouseTodayService.KitchenStoreType
+                                           select z.Id).ToListAsync()).ToHashSet();
+                foreach (var g in due.GroupBy(z => kitchenZones.Contains(z.StorageZoneId) || z.MeasurementType != "STORAGE" ? QcReviewService.AreaKitchen : QcReviewService.AreaWarehouse))
+                {
+                    sent += await BusinessNotifier.ToMenusAsync(_notifications, db, NotificationCatalog.TemperatureDue, [QcReviewService.RecordMenuOf(g.Key)],
+                        new
+                        {
+                            title = $"Ca {board.ShiftName}: {g.Count()} khu chưa đo nhiệt độ",
+                            detail = $"Quá {_rules.TemperatureManualDueMinutes} phút đầu ca chưa có lần đo – mở Ghi ATTP hôm nay › Nhiệt độ › Ghi một lượt",
+                            lines = g.Select(z => $"🌡 {z.ZoneName}" + (z.WarehouseName == null ? string.Empty : $" ({z.WarehouseName})")).ToList(),
+                        },
+                        $"{NotificationCatalog.TemperatureDue}:{now:yyyyMMdd}:{board.ShiftId:N}" + (g.Key == QcReviewService.AreaKitchen ? ":K" : string.Empty));
+                }
             }
             foreach (var z in board.ListZone.Where(z => z.Status == "SILENT"))
             {

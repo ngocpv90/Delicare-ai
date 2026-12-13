@@ -39,12 +39,15 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Sản xuất › Bếp hôm nay | `prod-kitchen-today` | X |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | S |
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) |
-| Chất lượng & ATTP › Sổ kiểm tra hàng nhập | `qc-inspection` | X |
-| Chất lượng & ATTP › Kiểm tra theo ca / mẻ | `qc-checklist-result` | X |
-| Chất lượng & ATTP › Nhật ký nhiệt độ | `qc-temperature` | X |
-| Chất lượng & ATTP › Vệ sinh khay hộp | `qc-cleaning` | X |
+| Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | X |
+| Chất lượng & ATTP › Hậu kiểm QA | `qc-review` | X |
 | Chất lượng & ATTP › Sự cố nhà cung cấp | `qc-supplier-issue` | X |
+| Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) |
 | Chất lượng & ATTP › Bộ kiểm tra ATTP | `qc-checklist` | X |
+| Chất lượng & ATTP › Sổ kiểm tra hàng nhập (tab của Sổ ATTP, không lên menu) | `qc-inspection` | X |
+| Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | X |
+| Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | X |
+| Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | X |
 | Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | S |
 | Danh mục hệ thống › Dây chuyền & trạm bếp | `prod-line` | Q |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X |

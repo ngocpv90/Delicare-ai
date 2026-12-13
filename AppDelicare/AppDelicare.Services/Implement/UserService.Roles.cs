@@ -20,7 +20,7 @@ namespace AppDelicare.Services.Implement
     public partial class UserService
     {
         /// <summary>Thứ tự trang đầu theo quyền của vai trò chính (khớp APP.home của giao diện).</summary>
-        public static readonly string[] HomeScreens = ["dash-exec", "hr-my"]; // VCT-1 (D-194 gói 5): Bảng điều hành (vai được Xuất) hoặc Việc của tôi
+        public static readonly string[] HomeScreens = ["dash-exec", "qc-review", "hr-my"]; // VCT-1 (D-194 gói 5): Bảng điều hành (vai được Xuất) · QA-1.5 (D-190): Hậu kiểm QA (vai Sửa được) · còn lại Việc của tôi
 
         private static readonly JsonSerializerOptions ReadableJson = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
         private BusinessRulesOptions Rules => _services.GetRequiredService<IOptions<BusinessRulesOptions>>().Value;
@@ -130,7 +130,16 @@ namespace AppDelicare.Services.Implement
                                join m in db.ObjectMenu.AsNoTracking() on r.ObjectMenuId equals m.Id
                                where r.UserGroupId == primary && r.AllowAccess && r.AllowExport && !r.IsDeleted && !m.IsDeleted && m.MetaLink == "#/" + HomeScreens[0]
                                select r.Id).AnyAsync();
-            return (primary, name, exec ? HomeScreens[0] : "hr-my");
+            if (exec)
+            {
+                return (primary, name, HomeScreens[0]);
+            }
+            // QA-1.5 (D-190): vai chính hậu kiểm được (Sửa Hậu kiểm QA) → trang đầu Hậu kiểm QA.
+            bool reviewer = await (from r in db.UserRole.AsNoTracking()
+                                   join m in db.ObjectMenu.AsNoTracking() on r.ObjectMenuId equals m.Id
+                                   where r.UserGroupId == primary && r.AllowAccess && r.AllowEdit && !r.IsDeleted && !m.IsDeleted && m.MetaLink == "#/" + HomeScreens[1]
+                                   select r.Id).AnyAsync();
+            return (primary, name, reviewer ? HomeScreens[1] : "hr-my");
         }
     }
 }

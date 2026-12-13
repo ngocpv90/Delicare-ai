@@ -52,8 +52,10 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | Sửa | S (IX) |
 | Quản lý Kho › Hủy hàng (tab của Chứng từ kho, không lên menu) | `scm-disposal` | — | S |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X |
-| Chất lượng & ATTP › Sổ kiểm tra hàng nhập | `qc-inspection` | X | X |
+| Chất lượng & ATTP › Hậu kiểm QA | `qc-review` | X | X |
 | Chất lượng & ATTP › Sự cố nhà cung cấp | `qc-supplier-issue` | X | X |
+| Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) | X (IX) |
+| Chất lượng & ATTP › Sổ kiểm tra hàng nhập (tab của Sổ ATTP, không lên menu) | `qc-inspection` | X | X |
 | Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | X | X |
 | Danh mục hệ thống › Đơn vị tính | `scm-uom` | Q | Q |
 | Danh mục hệ thống › Kho & vị trí | `scm-warehouse` | X | Q |

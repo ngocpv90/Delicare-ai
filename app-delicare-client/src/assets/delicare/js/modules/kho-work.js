@@ -73,7 +73,7 @@
     const jobs = [];
     if (has('rcv') || has('post')) jobs.push(safe(Store.query('WarehouseToday/GetIntake', { date: day })).then(x => {
       const rows = (x && x.ok && x.data && x.data.listRow) || [];
-      out.rcv = rows.filter(r => r.stage === 'WAIT_RECEIVE' || r.stage === 'WAIT_GIVE' || (r.qcPending && r.stage !== 'POSTED')).length;
+      out.rcv = rows.filter(r => r.stage === 'WAIT_RECEIVE' || r.stage === 'WAIT_GIVE').length; // QA-1.3: bỏ "Chờ QA"
       out.post = rows.filter(r => r.stage === 'WAIT_POST' && r.prepOrderId && !r.qcPending).length;
       out.overdue = rows.filter(r => r.stage !== 'POSTED' && (r.listAttention || []).some(a => /quá/i.test(a))).length;
     }));
@@ -143,7 +143,8 @@
     if (s.kitchenDeviationCount && (lead() || can('scm-today', 'edit') || can('scm-issue', 'edit'))) c.push(`<button type="button" class="kw-chip o" data-kc="out">${U.num(s.kitchenDeviationCount)} dòng bếp nhận lệch</button>`);
     const w = st.counts.weighing || [];
     if (lead() && w.length) c.push(`<button type="button" class="kw-chip o" data-kc="weigh">${U.num(w.length)} người nghi không cân (7 ngày)</button>`);
-    box.innerHTML = c.join('');
+    box.innerHTML = c.join('') + '<span id="kwQcDue"></span>';
+    if (APP.qcDueChip) APP.qcDueChip(box.querySelector('#kwQcDue'), 'kw-chip'); // QA-1.3: n lượt ATTP đến hạn → Ghi ATTP hôm nay
     box.querySelectorAll('[data-kc]').forEach(b => b.onclick = () => {
       if (b.dataset.kc === 'weigh') return weighList(w);
       const t = el.querySelector(`[data-kwt="${b.dataset.kc}"]`); if (t) t.click();

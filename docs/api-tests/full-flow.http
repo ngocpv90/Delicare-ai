@@ -1722,3 +1722,23 @@ Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
 Id={{routeId}}&Note=[DEMO] thử đổi xe
+
+########## 19. QA-1 (D-190): VẬN HÀNH TỰ KIỂM · QA HẬU KIỂM (không chặn luồng)
+### 19.1 Hậu kiểm QA: bảng 8 loại trong Qc:ReviewDays ngày (hàng nhập, sơ chế, mẻ, lưu mẫu, kiểm tra ca, nhiệt độ, vệ sinh khay, giao hàng)
+# @expect data.canReview == true
+GET {{base}}/api/QcReview/GetBoard
+Authorization: Bearer {{token}}
+
+### 19.2 CHỐT AN TOÀN → 400: Không đạt phải có lý do (≥ 3 ký tự) và ít nhất 1 hành động (test BE: QcReviewQa1Tests)
+POST {{base}}/api/QcReview/Fail
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "item": { "kind": "TEMP", "listId": [] }, "reason": "x" }
+
+### 19.3 CHỐT AN TOÀN → 400: quyết định tạm giữ khẩn cấp sai mã (chỉ RELEASE / DISPOSE – COO / CEO)
+POST {{base}}/api/QcReview/DecideHold
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+Id={{batch1}}&Decision=KEEP

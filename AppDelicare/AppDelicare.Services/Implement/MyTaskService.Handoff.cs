@@ -16,12 +16,16 @@ namespace AppDelicare.Services.Implement
     /// <item>COMPLAINT – Sửa <c>log-complaint</c>: phản ánh mới chưa giao → "Nhận xử lý" tại chỗ; phản ánh của mình sắp / quá hạn (CS-E21-1).</item>
     /// <item>CONTRACT – Sửa <c>crm-contract</c>: hợp đồng đang hiệu lực hết hạn trong 30 ngày.</item>
     /// <item>DISPATCH – Sửa <c>log-route</c>: hôm nay – đơn giao chưa xếp chuyến, chuyến chưa có tài xế, điểm giao thất bại chưa giao lại (LOG-E19).</item>
+    /// <item>QA_REVIEW (QA-1.2) – Sửa <c>qc-review</c>: số bản ghi chờ hậu kiểm / quá hạn → mở Hậu kiểm QA.</item>
+    /// <item>QA_HOLD – Duyệt mục ẩn <c>qc-hold</c> (COO / CEO): tạm giữ khẩn cấp chờ Thả / Đề xuất hủy.</item>
+    /// <item>QA_FIX – người trong nhóm được QA giao khắc phục: "Ghi khắc phục" tại chỗ (QcReview/FixDone).</item>
     /// </list>
     /// "Chờ người khác" = <see cref="IApprovalRequestService.GetMySent"/>; "Tin báo" = yêu cầu của mình đã duyệt / từ chối trong 24 giờ.
     /// </summary>
     public partial class MyTaskService
     {
         public const string SourcePrep = "PREP", SourceApproval = "APPROVAL", SourceComplaint = "COMPLAINT", SourceContract = "CONTRACT", SourceDispatch = "DISPATCH";
+        public const string SourceQaReview = "QA_REVIEW", SourceQaHold = "QA_HOLD", SourceQaFix = "QA_FIX";
         /// <summary>Hợp đồng sắp hết hạn: số ngày báo trước (PROPOSED – BA/PO CONFIRM).</summary>
         public const int ContractExpiryDays = 30;
         /// <summary>Phản ánh của mình còn ≤ số giờ này tới hạn xử lý → dòng gấp.</summary>
@@ -47,6 +51,53 @@ namespace AppDelicare.Services.Implement
             if (permissionService.IsAllowed(perms, "log-route", PermissionAction.Edit))
             {
                 await Add(board, SourceDispatch, () => DispatchAsync(board));
+            }
+            if (prepRules.Value.Qc.IsPostReview && permissionService.IsAllowed(perms, QcReviewService.Screen, PermissionAction.Edit))
+            {
+                await Add(board, SourceQaReview, () => QaReviewAsync(board));
+            }
+            if (permissionService.IsAllowed(perms, QcReviewService.HoldScreen, PermissionAction.Approve))
+            {
+                await Add(board, SourceQaHold, () => QaHoldAsync(board));
+            }
+            await Add(board, SourceQaFix, () => QaFixAsync(board, me));
+        }
+
+        private async Task QaReviewAsync(MyTaskBoardModel board)
+        {
+            var (pending, overdue, oldest) = await qcReviews.Value.CountPendingAsync();
+            if (pending == 0)
+            {
+                return;
+            }
+            var t = New(SourceQaReview, "QA_REVIEW", $"Hậu kiểm – {pending} bản ghi chờ" + (overdue > 0 ? $" ({overdue} quá hạn)" : string.Empty), overdue > 0 ? MyTaskUrgency.High : MyTaskUrgency.Normal);
+            t.Description = "Hàng nhập, sơ chế, mẻ nấu, lưu mẫu, kiểm tra ca, nhiệt độ, vệ sinh khay, giao hàng";
+            t.DueAt = oldest; t.From = "Vận hành";
+            t.ActionCode = "OPEN"; t.ActionLabel = "Hậu kiểm"; t.Link = "#/qc-review"; t.CanAct = true;
+            board.ListTask.Add(t);
+        }
+
+        private async Task QaHoldAsync(MyTaskBoardModel board)
+        {
+            foreach (var h in await qcReviews.Value.OpenHoldsAsync())
+            {
+                var t = New(SourceQaHold, "QA_HOLD_DECIDE", "Quyết định tạm giữ – " + h.Item, MyTaskUrgency.High);
+                t.Description = h.Who; t.DueAt = h.DueAt; t.From = "QA";
+                t.ObjectType = h.TargetType == "LOT" ? "LOT" : "BATCH"; t.ObjectId = h.Id;
+                t.ActionCode = "OPEN"; t.ActionLabel = "Thả / Đề xuất hủy"; t.Link = "#/qc-review?tab=issue"; t.CanAct = true;
+                board.ListTask.Add(t);
+            }
+        }
+
+        private async Task QaFixAsync(MyTaskBoardModel board, Guid me)
+        {
+            foreach (var f in await qcReviews.Value.OpenFixTasksAsync(me))
+            {
+                var t = New(SourceQaFix, "QA_FIX", "Ghi khắc phục – " + f.Item, f.DueAt < clock.Now.AddHours(1) ? MyTaskUrgency.High : MyTaskUrgency.Normal);
+                t.Description = "QA hậu kiểm không đạt: " + f.Reason; t.DueAt = f.DueAt; t.From = f.From;
+                t.ObjectType = "QA_FIX"; t.ObjectId = f.Id;
+                t.ActionCode = "FIX"; t.ActionLabel = "Ghi khắc phục"; t.ActionApi = "QcReview/FixDone"; t.ActionParams["Id"] = f.Id.ToString(); t.CanAct = true;
+                board.ListTask.Add(t);
             }
         }
 

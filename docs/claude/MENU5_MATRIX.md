@@ -21,9 +21,6 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Phê duyệt › Phiếu kiểm kê – cấp 2 | `wf-inbox?type=scm-stockcount-l2` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Duyệt | — | — | — |
 | Phê duyệt › Phiếu điều chỉnh tồn | `wf-inbox?type=scm-adjustment` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Kế hoạch sản xuất | `wf-inbox?type=prod-plan` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
-| Phê duyệt › Kiểm tra hàng nhập | `wf-inbox?type=qc-inspection` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Duyệt |
-| Phê duyệt › Mẻ nấu | `wf-inbox?type=prod-batch` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Duyệt |
-| Phê duyệt › Giữ / thả lô | `wf-inbox?type=scm-lot` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Duyệt |
 | Phê duyệt › Nghỉ & đổi ca | `wf-inbox?type=hr-leave` | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Duyệt | — | — |
 | Phê duyệt › Tài khoản | `wf-inbox?type=adm-user` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Duyệt | — |
 | Phê duyệt › Xếp xe chưa đủ hàng | `wf-inbox?type=log-load-short` | — | — | Duyệt | — | — | — | — | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -87,12 +84,15 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Sản xuất › Bếp hôm nay | `prod-kitchen-today` | X | X | X | X | — | — | — | — | S | — | — | — | — | — | — | — | — | — | X | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X | X | S | X | X | X | X | X | X | — | — | — | — | — | — | — | — | X | X |
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | X (IX) | X (IX) | X (IX) | — | — | X (IX) | — | X (IX) | — | — | X (IX) | — | — | — | — | X (IX) | — | X (IX) | X (IX) |
-| Chất lượng & ATTP › Sổ kiểm tra hàng nhập | `qc-inspection` | X | X | X | X | X | — | — | X | — | — | — | — | — | — | — | — | — | — | X | S (IX) |
-| Chất lượng & ATTP › Kiểm tra theo ca / mẻ | `qc-checklist-result` | X | X | X | X | — | — | — | — | S | — | — | — | — | — | — | — | — | — | X | S (IX) |
-| Chất lượng & ATTP › Nhật ký nhiệt độ | `qc-temperature` | X | X | X | X | — | — | — | — | S | X | — | S | — | — | — | — | — | — | X | S (IX) |
-| Chất lượng & ATTP › Vệ sinh khay hộp | `qc-cleaning` | X | X | X | X | — | — | — | — | S | — | — | — | — | — | — | — | — | — | X | S (IX) |
+| Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | X | X | X | X | — | S | — | — | S | S | — | S | — | — | — | — | — | — | X | S |
+| Chất lượng & ATTP › Hậu kiểm QA | `qc-review` | X | X | X | X | X | — | — | X | — | — | — | — | — | — | — | — | — | — | X | S (IX) |
 | Chất lượng & ATTP › Sự cố nhà cung cấp | `qc-supplier-issue` | X | X | X | X | X | — | — | X | — | — | — | — | — | — | — | — | — | — | X | Q |
+| Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) | X (IX) | X (IX) | X (IX) | X (IX) | X (IX) | — | X (IX) | X (IX) | X (IX) | — | X (IX) | — | — | — | — | — | — | X (IX) | X (IX) |
 | Chất lượng & ATTP › Bộ kiểm tra ATTP | `qc-checklist` | X | X | X | X | — | — | — | — | X | — | — | — | — | — | — | — | — | — | X | Q |
+| Chất lượng & ATTP › Sổ kiểm tra hàng nhập (tab của Sổ ATTP, không lên menu) | `qc-inspection` | X | X | X | X | X | — | — | X | — | — | — | — | — | — | — | — | — | — | X | S (IX) |
+| Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | X | X | X | X | — | S | — | — | S | S | — | — | — | — | — | — | — | — | X | S (IX) |
+| Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | X | X | X | X | — | S | — | — | S | S | — | S | — | — | — | — | — | — | X | S (IX) |
+| Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | X | X | X | X | — | — | — | — | S | — | — | — | — | — | — | — | — | — | X | S (IX) |
 | Đóng gói & Giao hàng › Chia suất & đóng gói | `log-packing-order` | X | X | X | — | — | — | — | — | S | X | — | — | — | — | — | — | — | — | X | — |
 | Đóng gói & Giao hàng › Giao hàng hôm nay | `log-route` | X | X | X | — | — | — | — | — | — | S | — | — | — | X | X | — | — | — | X | X |
 | Đóng gói & Giao hàng › Chuyến của tôi | `log-my-trip` | X | X | X | — | — | — | — | — | — | Sửa | — | — | — | — | — | — | — | — | X | — |
@@ -160,25 +160,25 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 ## Số mục được vào / số ô quyền
 
 ```
-  CEO           vào 142 mục · ô quyền  202
-  CEO-PMO       vào 126 mục · ô quyền  147
-  COO           vào 151 mục · ô quyền  215
-  OPS-PLAN      vào  53 mục · ô quyền   99
-  OPS-SCM       vào  38 mục · ô quyền   79
-  OPS-WH        vào  40 mục · ô quyền  108
+  CEO           vào 146 mục · ô quyền  209
+  CEO-PMO       vào 129 mục · ô quyền  152
+  COO           vào 155 mục · ô quyền  222
+  OPS-PLAN      vào  56 mục · ô quyền  104
+  OPS-SCM       vào  40 mục · ô quyền   83
+  OPS-WH        vào  44 mục · ô quyền  120
   OPS-KSTORE    vào  23 mục · ô quyền   44
-  OPS-SCM-HEAD  vào  59 mục · ô quyền  170
-  OPS-KIT       vào  52 mục · ô quyền   94
-  OPS-LOG       vào  35 mục · ô quyền   66
+  OPS-SCM-HEAD  vào  61 mục · ô quyền  174
+  OPS-KIT       vào  54 mục · ô quyền  100
+  OPS-LOG       vào  38 mục · ô quyền   77
   OPS-POS       vào  22 mục · ô quyền   39
-  OPS-MNT       vào  12 mục · ô quyền   20
+  OPS-MNT       vào  14 mục · ô quyền   26
   SAL-SALES     vào  22 mục · ô quyền   41
   SAL-CON       vào  29 mục · ô quyền   75
   SAL-HEAD      vào  45 mục · ô quyền  123
   SAL-CS        vào  23 mục · ô quyền   32
   FIN-ACC       vào  58 mục · ô quyền  176
   FIN-HR        vào  24 mục · ô quyền   70
-  FIN-IT        vào 138 mục · ô quyền  267
-  QA            vào  52 mục · ô quyền  104
-  Duyệt: crm-contract = CEO; crm-price-policy = CEO; scm-pm = COO, CEO; crm-order = SAL-HEAD, COO; menu-recipe = COO; menu-recipe-l1 = OPS-KIT; menu-menu = COO; menu-change-request = COO; prod-plan = COO; scm-adjustment = COO; scm-stockcount = OPS-SCM-HEAD, COO; scm-stockcount-l2 = FIN-ACC; hr-leave = FIN-HR, COO; hr-swap = FIN-HR, COO; qc-inspection = QA; prod-batch = QA; scm-lot = QA; adm-user = FIN-IT; crm-recon-reopen = COO; acc-period-unlock = COO; scm-disposal = COO; dash-waste-std = COO, CEO; ai-agent-cmd = OPS-WH, OPS-KIT, QA, OPS-SCM, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-HR, COO, OPS-PLAN, OPS-POS, SAL-SALES, SAL-CON, SAL-CS; kb-sop = CEO, COO, OPS-KIT, QA, OPS-WH, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-ACC, FIN-HR; log-load-short = COO, OPS-SCM-HEAD
+  FIN-IT        vào 141 mục · ô quyền  272
+  QA            vào  55 mục · ô quyền  115
+  Duyệt: crm-contract = CEO; crm-price-policy = CEO; scm-pm = COO, CEO; crm-order = SAL-HEAD, COO; menu-recipe = COO; menu-recipe-l1 = OPS-KIT; menu-menu = COO; menu-change-request = COO; prod-plan = COO; scm-adjustment = COO; scm-stockcount = OPS-SCM-HEAD, COO; scm-stockcount-l2 = FIN-ACC; hr-leave = FIN-HR, COO; hr-swap = FIN-HR, COO; qc-inspection = QA; prod-batch = QA; scm-lot = QA; qc-hold = COO, CEO; adm-user = FIN-IT; crm-recon-reopen = COO; acc-period-unlock = COO; scm-disposal = COO; dash-waste-std = COO, CEO; ai-agent-cmd = OPS-WH, OPS-KIT, QA, OPS-SCM, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-HR, COO, OPS-PLAN, OPS-POS, SAL-SALES, SAL-CON, SAL-CS; kb-sop = CEO, COO, OPS-KIT, QA, OPS-WH, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-ACC, FIN-HR; log-load-short = COO, OPS-SCM-HEAD
 ```

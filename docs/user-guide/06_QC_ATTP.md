@@ -19,9 +19,6 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Menu › Mục | screen-id | QA |
 |---|---|---|
 | Việc của tôi › Việc của tôi | `hr-my` | X |
-| Phê duyệt › Kiểm tra hàng nhập | `wf-inbox?type=qc-inspection` | Duyệt |
-| Phê duyệt › Mẻ nấu | `wf-inbox?type=prod-batch` | Duyệt |
-| Phê duyệt › Giữ / thả lô | `wf-inbox?type=scm-lot` | Duyệt |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt |
 | Điều hành › Bảng điều hành | `dash-exec` | X |
@@ -43,12 +40,15 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | X |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X |
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) |
-| Chất lượng & ATTP › Sổ kiểm tra hàng nhập | `qc-inspection` | S (IX) |
-| Chất lượng & ATTP › Kiểm tra theo ca / mẻ | `qc-checklist-result` | S (IX) |
-| Chất lượng & ATTP › Nhật ký nhiệt độ | `qc-temperature` | S (IX) |
-| Chất lượng & ATTP › Vệ sinh khay hộp | `qc-cleaning` | S (IX) |
+| Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | S |
+| Chất lượng & ATTP › Hậu kiểm QA | `qc-review` | S (IX) |
 | Chất lượng & ATTP › Sự cố nhà cung cấp | `qc-supplier-issue` | Q |
+| Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) |
 | Chất lượng & ATTP › Bộ kiểm tra ATTP | `qc-checklist` | Q |
+| Chất lượng & ATTP › Sổ kiểm tra hàng nhập (tab của Sổ ATTP, không lên menu) | `qc-inspection` | S (IX) |
+| Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | S (IX) |
+| Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S (IX) |
+| Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | S (IX) |
 | Đóng gói & Giao hàng › Giao hàng hôm nay | `log-route` | X |
 | Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | X |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X |
@@ -75,6 +75,21 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Sau nấu | QC thành phẩm từng mẻ (sau khi bếp đo nhiệt độ lõi, ghi sản lượng) | `prod-batch` |
 | Có sự cố NCC | Xử lý trong hạn (mặc định 2 ngày) | `qc-supplier-issue` |
 | Khay thu hồi về | Kiểm tra → vệ sinh 6 bước → kết luận | `qc-cleaning` |
+
+## 3b. Từ QA-1 (D-190): vận hành tự kiểm · QA hậu kiểm
+Menu **Chất lượng & ATTP** còn 5 mục: **Ghi ATTP hôm nay** · **Hậu kiểm QA** · **Sự cố nhà cung cấp** · **Sổ ATTP** · Bộ kiểm tra. Hàng nhập, mẻ nấu, kiểm tra ca, nhiệt độ, vệ sinh khay **không chờ QA** – vận hành tự kiểm, QA hậu kiểm sau (không chặn hàng). Các mục 4.1 / 4.3 / 4.4 / 4.6 bên dưới giờ là tab của *Ghi ATTP hôm nay* (ghi) và *Sổ ATTP* (tra cứu); link cũ tự mở đúng tab.
+
+**Hậu kiểm QA** (`#/qc-review` – trang đầu của QA):
+1. Đầu trang: *n chờ hậu kiểm · n quá hạn (qua ca) · Hậu kiểm 7 ngày %*. 4 tab: **Cần hậu kiểm** · **Ngoài ngưỡng & khắc phục** · **Sự cố & phản ánh** · **Đã hậu kiểm**. Lọc Loại (Hàng nhập, Sơ chế, Mẻ nấu, Lưu mẫu, Kiểm tra ca, Nhiệt độ, Vệ sinh khay, Giao hàng), Ưu tiên; ‹ › đổi ngày.
+2. Xem nhanh: chọn nhiều dòng → **Đạt n**; một dòng → **Đạt**. Bấm nhầm → **Hoàn tác** trên thông báo (trong vài giây) hoặc ở tab Đã hậu kiểm. Dòng do chính mình ghi không hậu kiểm được (người khác hậu kiểm). Bấm dòng → chứng từ gốc.
+3. **Không đạt…** → nhập lý do + chọn ít nhất 1 hành động: *Lập sự cố NCC* / *Trả NCC phần còn lại* (hàng nhập, sơ chế – lô còn lại tự Tạm giữ); *Giao việc khắc phục* cho nhóm phụ trách khu (hạn 2 giờ / hết ca / 24 giờ – người nhận thấy thẻ "Khắc phục ATTP" ở Việc của tôi, bấm **Đã khắc phục** ghi đã làm gì); *Tạm giữ khẩn cấp* lô / mẻ – báo COO kèm truy xuất đơn / chuyến / khách.
+4. Tab **Sự cố & phản ánh**: tạm giữ khẩn cấp (COO bấm **Thả** hoặc **Đề xuất hủy**, hạn 2 giờ), sự cố NCC đang mở, phản ánh khách về chất lượng / vệ sinh → **Mở** màn xử lý.
+
+**Ghi ATTP hôm nay** (`#/qc-record` – Bếp, Kho, Tổ khay): tab Kiểm tra theo ca · Nhiệt độ · Vệ sinh khay – chỉ hiện tab / bộ kiểm tra của khu mình. Cách ghi như mục 4.3 / 4.4 / 4.6 (mặc định Đạt, "Đạt tất cả", Không đạt bắt buộc khắc phục). Việc kho hôm nay / Bếp hôm nay hiện chỉ số **n lượt ATTP đến hạn** – bấm mở Ghi ATTP hôm nay. Bot nhắc lượt đến hạn gửi theo khu.
+
+**Sổ ATTP** (`#/qc-book`): 6 tab Hàng nhập · Kiểm tra ca / mẻ · Nhiệt độ · Vệ sinh khay · Lưu mẫu · Hậu kiểm QA; In sổ / Xuất Excel trong từng tab.
+
+**Lô tạm giữ**: trang lô hiện *Khả dụng 0* (không xuất được). Trang lô / phiếu nhập có nút **Lập sự cố NCC** điền sẵn NCC + phiếu nhập + lô; ô Nhà cung cấp có ô tìm. Danh sách sự cố xếp Mới + quá hạn lên đầu, mới báo trước.
 
 ## 4. Thao tác từng bước
 

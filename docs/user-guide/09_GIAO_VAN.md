@@ -27,7 +27,10 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | X |
 | Bán lẻ › Đơn khách lẻ | `sal-retail-order` | Sửa (In) |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X |
-| Chất lượng & ATTP › Nhật ký nhiệt độ | `qc-temperature` | X |
+| Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | S |
+| Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) |
+| Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | S |
+| Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S |
 | Đóng gói & Giao hàng › Chia suất & đóng gói | `log-packing-order` | X |
 | Đóng gói & Giao hàng › Giao hàng hôm nay | `log-route` | S |
 | Đóng gói & Giao hàng › Chuyến của tôi | `log-my-trip` | Sửa |
