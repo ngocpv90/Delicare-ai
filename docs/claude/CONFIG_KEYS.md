@@ -146,7 +146,8 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Pl:FoodCostWarnPct` | decimal | 55m | % NVL / doanh thu (lớp tạm tính) trên bao nhiêu thì cảnh báo. | – |
 | `BusinessRules:Pl:UnclassifiedWarnPct` | decimal | 15m | RPT-1.5 đối chiếu: phần "khác / chưa phân loại" của 1 tài khoản (621, 627, 641, 642) từ bao nhiêu % số của tài khoản thì cảnh báo. | – |
 | `BusinessRules:Pl:EstRevenueGapPct` | decimal | 5m | RPT-1.5 đối chiếu: doanh thu sổ AMIS lệch doanh thu Delicare (tạm tính) từ bao nhiêu % thì cảnh báo. | – |
-| `BusinessRules:Prep:Mode` | string | Off | – | – |
+| `BusinessRules:Prep:Mode` | string | Off | KHO-6 (D-192 a): `FULL` = chế độ vận hành chuẩn (appsettings gốc) – nhận hàng cần sơ chế → tự giao Tổ sơ chế → cân sau → Kho (khác người cân) nhập kho dạng sơ chế; `MEASURE` chỉ đo hao hụt, `OFF` tắt – giữ cho bản cài chưa có tổ sơ chế (form nhận + Việc kho hôm nay có dòng báo). Mặc định trong mã `OFF` (test đặt rõ chế độ). | D-192 |
+| `BusinessRules:Prep:FullSince` | date? | null | KHO-6 (D-192 e): ngày bật `FULL` – lô mã thô cần sơ chế nhận trước ngày này giữ là tồn thô dùng được (không "Đang nhập – sơ chế", không hiện "Chờ giao sơ chế"); trống = mọi lô thô cần sơ chế đi luồng sơ chế. appsettings gốc: `2026-12-13`. | D-192 |
 | `BusinessRules:Qc:Mode` | string | POST_REVIEW | QA-1 (D-190 k): `POST_REVIEW` – QA hậu kiểm, không chặn luồng (lưu phiếu nhận = ghi sổ + giao sơ chế; vùng nhiệt độ có điều kiện bắt buộc khắc phục; mẻ tự Đạt khi đủ lõi + sản lượng; trọng yếu Không đạt không giữ mẻ). `GATE` – hành vi trước D-190. | QA-1.1 |
 | `BusinessRules:Qc:ReviewHours` | int | 2 | Hạn hậu kiểm = hết ca + số giờ này. | QA-1 |
 | `BusinessRules:Qc:HoldDecideHours` | int | 2 | Tạm giữ khẩn cấp: COO quyết trong số giờ này, quá hạn nhắc COO + CEO. | QA-1 |

@@ -60,6 +60,8 @@ namespace AppDelicare.Tests.Integration
                     ["Agent:ModelAccess"] = "ApiKey",
                     // ROLE-MULTI-1.2 (D-163 k): môi trường dev / test cho quản trị viên tự duyệt (production false) – test chặn admin bật qua Settings.
                     ["BusinessRules:ApprovalAdminSelfApproveAllowed"] = "true",
+                    // KHO-6 (D-192 a): appsettings gốc chạy FULL – test cũ viết theo OFF giữ OFF; test sơ chế đặt Prep:Mode rõ qua Settings.
+                    ["BusinessRules:Prep:Mode"] = "OFF",
                 });
                 // BE2.3: cấu hình riêng của 1 test (vd. BusinessRules:ApprovalSteps:CONTRACT:0) – đặt trước lần gọi CreateClient đầu tiên.
                 if (Settings.Count > 0)

@@ -99,7 +99,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 - **Không thấy nhóm:** Kinh doanh · Kế toán · Bán lẻ · Thực đơn & Món ăn · Chất lượng & ATTP · Nhân sự · Nhật ký & Tích hợp · Quản trị hệ thống
 - **Việc duyệt:** Lệnh agent · Duyệt SOP
 - **Chứng từ đang chờ (lúc sinh tài liệu):** PO chờ nhận PO-261117-0022 (quá hạn) · PO chờ nhận PO-261117-0019 (quá hạn) · PO chờ nhận PO-261129-0028 (quá hạn) · PO chờ nhận PO-261205-0001 (quá hạn) · PO chờ nhận PO-261205-0003 (quá hạn) · PO chờ nhận PO-261207-0002 (quá hạn) · PO chờ nhận PO-261207-0008 (quá hạn) · PO chờ nhận PO-261207-0009 (quá hạn) … (+19)
-- **Luồng cần thử:** Nhận hàng PO [UAT-L4NHAN] (đã gửi NCC) · Xuất kho, tồn kho, lô · KHO-3 (Prep:Mode = FULL): Kho hôm nay – nhận → tự giao sơ chế, nhập kho sau sơ chế (không tự cân), Hoàn tác 10 giây, Hủy hàng – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
+- **Luồng cần thử:** Nhận hàng PO [UAT-L4NHAN] (đã gửi NCC) · Xuất kho, tồn kho, lô · KHO-6 (Đầy đủ là chuẩn, D-192): Việc kho hôm nay – nhận (cả Hậu kiểm ưu tiên) → tự giao Tổ sơ chế khi Lưu, để lại rồi giao sau, nhập kho sau sơ chế (khác người cân – thử thêm uat.wh-scm), Hoàn tác 10 giây, Hủy hàng – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
 
 ### OPS-SCM-HEAD · `uat.ops-scm-head`
 
@@ -117,7 +117,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 - **Không thấy nhóm:** Kinh doanh · Kế toán · Mua hàng · Quản trị hệ thống
 - **Việc duyệt:** Lệnh agent · Duyệt SOP
 - **Chứng từ đang chờ (lúc sinh tài liệu):** –
-- **Luồng cần thử:** Mẻ nấu, công đoạn, nhiệt độ lõi, lưu mẫu · Đơn nghỉ của mình đang chờ Nhân sự · KHO-3 (FULL): Sơ chế hôm nay – gõ số cân sau, tách hàng lỗi (không còn Nhập kho) – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
+- **Luồng cần thử:** Mẻ nấu, công đoạn, nhiệt độ lõi, lưu mẫu · Đơn nghỉ của mình đang chờ Nhân sự · KHO-6 (Đầy đủ là chuẩn): Việc kho hôm nay › tab Sơ chế – gõ số cân sau, tách hàng lỗi (không có Nhập kho) – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
 
 ### OPS-LOG · `uat.ops-log`
 

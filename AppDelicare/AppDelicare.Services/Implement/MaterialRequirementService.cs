@@ -666,7 +666,7 @@ namespace AppDelicare.Services.Implement
                 : unitId != null ? await db.Warehouse.AsNoTracking().Where(w => w.OrganizationUnitId == unitId && !w.IsDeleted).Select(w => w.Id).ToListAsync()
                 : null;
             DateTime stockDay = date > _clock.Today ? date : _clock.Today;
-            var stockRows = (await InventoryLotRules.LoadAsync(db, stockDay, _rules.ExpiringLotDays, warehouseId, prepFull: _rules.Prep.IsFull))
+            var stockRows = (await InventoryLotRules.LoadAsync(db, stockDay, _rules.ExpiringLotDays, warehouseId, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince))
                 .Where(r => (items.ContainsKey(r.IngredientId) || prepForms.TryGetValue(r.IngredientId, out var pf) && items.ContainsKey(pf.RootId))
                     && (warehouseIds == null || warehouseIds.Contains(r.WarehouseId))).ToList();
             foreach (var row in stockRows)

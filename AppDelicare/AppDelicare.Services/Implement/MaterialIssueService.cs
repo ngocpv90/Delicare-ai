@@ -253,7 +253,7 @@ namespace AppDelicare.Services.Implement
                 }
                 var db = _unitOfWork.DbContext;
                 bool useFefo = await InventoryLotRules.UseFefoAsync(db, request.WarehouseId, request.IngredientId);
-                var rows = await InventoryLotRules.LoadAsync(db, _clock.Today, _rules.ExpiringLotDays, request.WarehouseId, request.IngredientId, prepFull: _rules.Prep.IsFull);
+                var rows = await InventoryLotRules.LoadAsync(db, _clock.Today, _rules.ExpiringLotDays, request.WarehouseId, request.IngredientId, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince);
                 var suggestion = InventoryLotRules.Suggest(rows, request.WarehouseId, request.IngredientId, request.Quantity, useFefo);
                 return Result<LotSuggestionModel>.Success(suggestion, ConstantHelper.Message.GetAllSuccessfully);
             }
@@ -351,7 +351,7 @@ namespace AppDelicare.Services.Implement
                 }
                 if (!stock.TryGetValue(item.IngredientId, out var s))
                 {
-                    s = (await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, request.WarehouseId, item.IngredientId, prepFull: _rules.Prep.IsFull),
+                    s = (await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, request.WarehouseId, item.IngredientId, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince),
                         await InventoryLotRules.UseFefoAsync(db, request.WarehouseId, item.IngredientId));
                     // BE2.4: xuất cho lệnh SX đã giữ chỗ → được dùng phần lệnh đã giữ (khả dụng = tồn − giữ chỗ của lệnh khác).
                     var own = await ReservationRules.AvailableForOrderAsync(db, [item.IngredientId], today, request.ProductionOrderId);

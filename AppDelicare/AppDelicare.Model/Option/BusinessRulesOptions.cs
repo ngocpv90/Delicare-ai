@@ -401,6 +401,11 @@ namespace AppDelicare.Model.Option
     {
         public const string Off = "OFF", Measure = "MEASURE", Full = "FULL";
         public string Mode { get; set; } = Off;
+        /// <summary>
+        /// KHO-6 (D-192 a, e): ngày bắt đầu chạy FULL – chỉ lô mã thô cần sơ chế nhận TỪ ngày này là "Đang nhập – sơ chế"; lô nhận trước đó (chế độ OFF / MEASURE,
+        /// đã vào kho thô) giữ là tồn thô xuất được – không chuyển ngược. Trống = mọi lô (như KHO-3).
+        /// </summary>
+        public DateTime? FullSince { get; set; }
         /// <summary>D-162 g: bếp xác nhận kg nhận (+ kg sau rã đông hàng đông lạnh) từ phiếu xuất cho mẻ – điểm cân D.</summary>
         public bool KitchenReceiveWeigh { get; set; }
         /// <summary>SCB-2.4b: bếp cân lệch so với số Kho xuất quá % này → tô cam + báo Nhân viên kho (PROPOSED – BA/PO CONFIRM, mặc định 2).</summary>

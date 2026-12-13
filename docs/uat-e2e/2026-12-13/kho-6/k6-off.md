@@ -1,0 +1,2 @@
+| 1 | uat.ops-wh | Việc kho hôm nay (chế độ khác FULL): dòng báo | Bản cài chưa bật sơ chế đầy đủ – hàng nhận xong vào thẳng kho hàng hóa, không có bước giao Tổ sơ chế (quản trị viên bật trong cài đặt Sơ chế). | Đạt |
+| 2 | uat.ops-wh | Form nhận hàng PO-261208-0005 (chế độ khác FULL): dòng báo | Bản cài chưa bật sơ chế đầy đủ – hàng nhận xong vào thẳng kho hàng hóa, không có bước giao Tổ sơ chế (quản trị viên bật trong cài đặt Sơ chế). | Đạt |

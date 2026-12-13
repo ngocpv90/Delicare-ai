@@ -192,7 +192,7 @@ namespace AppDelicare.Services.Implement
             {
                 var db = _unitOfWork.DbContext;
                 var rows = await InventoryLotRules.LoadAsync(db, _clock.Today, _rules.ExpiringLotDays, request.WarehouseId, request.IngredientId,
-                    includeZero: request.IncludeZero == true, prepFull: _rules.Prep.IsFull);
+                    includeZero: request.IncludeZero == true, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince);
                 // REAL-1 (D-129): màn tồn kho bỏ dòng của kho / nguyên liệu đã xóa mềm (danh mục [DEMO] đã dọn) – sổ kho giữ nguyên; giao diện không xóa được kho / NL còn tồn.
                 var whIds = rows.Select(r => r.WarehouseId).Distinct().ToList();
                 var ingIds = rows.Select(r => r.IngredientId).Distinct().ToList();
@@ -396,7 +396,7 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var rows = await InventoryLotRules.LoadAsync(_unitOfWork.DbContext, _clock.Today, _rules.ExpiringLotDays,
-                    request.WarehouseId, request.IngredientId, request.MaterialLotId, request.IncludeZero == true, prepFull: _rules.Prep.IsFull);
+                    request.WarehouseId, request.IngredientId, request.MaterialLotId, request.IncludeZero == true, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince);
                 if (request.ExpiringWithinDays is { } days)
                 {
                     rows = [.. rows.Where(r => r.DaysToExpiry != null && r.DaysToExpiry <= days)];

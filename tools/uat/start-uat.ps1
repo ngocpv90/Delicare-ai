@@ -7,7 +7,7 @@
 #   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -NoBuild   # chạy lại, không build
 #   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -Stop      # chỉ tắt
 #   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -NoHttps   # không chạy cổng https LAN
-#   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -PrepMode FULL   # SCB-1.6: bật sơ chế cho API + Job (OFF / MEASURE / FULL; trống = theo appsettings)
+#   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -PrepMode FULL   # SCB-1.6: chế độ sơ chế cho API + Job (OFF / MEASURE / FULL; trống = theo appsettings – gốc FULL từ KHO-6, D-192)
 #   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -NoJob     # FIX-E2E-1.1 (D-163 h): không chạy AppDelicare.Job (mặc định CÓ chạy – job hẹn giờ 20:00 khóa đơn, 21:00 nguyên liệu…)
 #   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -PrepMode FULL -KitchenStore   # SCB-2: bật kho bảo quản (cấp cho mẻ trừ phiếu xuất) + nhận thành phẩm dư
 #   powershell -ExecutionPolicy Bypass -File tools/uat/start-uat.ps1 -KitchenReceive   # SCB-2.4b: Bếp hôm nay có bước ① bếp cân nhận hàng cho mẻ (điểm D)

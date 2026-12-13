@@ -196,7 +196,7 @@ namespace AppDelicare.Services.Implement
                 {
                     // Lô FEFO đầu tiên còn tồn thực, không bị chặn (hết hạn / QC không đạt / tạm giữ) – tồn đã giữ chỗ cho chính các mẻ của lệnh vẫn tính.
                     bool fefo = await InventoryLotRules.UseFefoAsync(db, warehouse.Value, group.Key);
-                    var rows = await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, warehouse.Value, group.Key, prepFull: _rules.Prep.IsFull);
+                    var rows = await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, warehouse.Value, group.Key, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince);
                     var pick = InventoryLotRules.OrderForPick(rows.Where(r => r.BlockReason == null && r.MaterialLotId != null && r.OnHandQuantity > 0), fefo).FirstOrDefault();
                     if (pick != null)
                     {
