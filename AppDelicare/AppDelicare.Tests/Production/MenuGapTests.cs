@@ -39,7 +39,7 @@ namespace AppDelicare.Tests.Production
             using var db = Db();
             var gap = await ProductionRules.MenuGapAsync(db, Day);
             gap.Should().NotBeNull();
-            gap!.Value.Reason.Should().Be("Chưa có thực đơn chung ngày 14/12");
+            gap!.Value.Reason.Should().Be("Chưa có thực đơn tuần cho ngày 14/12");
         }
 
         [Fact]
@@ -48,8 +48,8 @@ namespace AppDelicare.Tests.Production
             using var db = Db();
             await AddMenu(db, "NU-261214-002", MenuStatus.Draft, Day);
             var gap = await ProductionRules.MenuGapAsync(db, Day);
-            gap!.Value.Reason.Should().Be("Thực đơn NU-261214-002 còn nháp – kế hoạch chỉ dùng thực đơn đã công bố");
-            gap.Value.Action.Should().Contain("Duyệt và công bố thực đơn NU-261214-002");
+            gap!.Value.Reason.Should().Be("Thực đơn tuần 14/12 – 20/12 còn nháp – kế hoạch chỉ dùng thực đơn đã công bố");
+            gap.Value.Action.Should().Contain("Thực đơn & Món ăn › Thực đơn tuần (tuần 14/12 – 20/12) → Gửi duyệt → COO Duyệt và Công bố");
         }
 
         [Fact]
@@ -57,7 +57,7 @@ namespace AppDelicare.Tests.Production
         {
             using var db = Db();
             await AddMenu(db, "NU-A", MenuStatus.Approved, Day);
-            (await ProductionRules.MenuGapAsync(db, Day))!.Value.Reason.Should().Contain("NU-A đã duyệt nhưng chưa công bố");
+            (await ProductionRules.MenuGapAsync(db, Day))!.Value.Reason.Should().Contain("tuần 14/12 – 20/12 đã duyệt nhưng chưa công bố");
             await AddMenu(db, "NU-B", MenuStatus.Published, Day.AddDays(-1));
             (await ProductionRules.MenuGapAsync(db, Day)).Should().BeNull("đã có thực đơn công bố – lý do khác, bấm Lập lại");
         }

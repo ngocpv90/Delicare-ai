@@ -151,18 +151,23 @@ namespace AppDelicare.Services.Implement
                 .Where(m => !m.IsDeleted && m.MenuType == MenuScope.Common && m.Status != MenuStatus.Expired
                     && (m.EffectiveFrom == null || m.EffectiveFrom <= day) && (m.EffectiveTo == null || m.EffectiveTo >= day))
                 .OrderByDescending(m => m.EffectiveFrom).ThenByDescending(m => m.CreatedDate)
-                .Select(m => new { m.Code, m.Status }).ToListAsync();
+                .Select(m => new { m.Code, m.Status, m.EffectiveFrom, m.EffectiveTo }).ToListAsync();
             if (menus.Any(m => m.Status == MenuStatus.Published))
             {
                 return null;
             }
             if (menus.Count == 0)
             {
-                return ($"Chưa có thực đơn chung ngày {day:dd/MM}", "Lập thực đơn tuần, duyệt và công bố rồi bấm Lập lại");
+                return ($"Chưa có thực đơn tuần cho ngày {day:dd/MM}", "Kế hoạch lập thực đơn ở Thực đơn & Món ăn › Thực đơn tuần → Gửi duyệt → COO Duyệt và Công bố → bấm Lập lại");
             }
+            // PLAN-E07-4b: màn Thực đơn tuần không hiện mã NU-… → gọi theo tuần + nói rõ ai bấm gì.
             var m0 = menus[0];
-            string state = m0.Status == MenuStatus.Approved ? "đã duyệt nhưng chưa công bố" : "còn " + MenuStatus.Label(m0.Status).ToLowerInvariant();
-            return ($"Thực đơn {m0.Code} {state} – kế hoạch chỉ dùng thực đơn đã công bố", $"Duyệt và công bố thực đơn {m0.Code} (Thực đơn tuần) rồi bấm Lập lại – hệ thống tự duyệt và ra lệnh");
+            string week = m0.EffectiveFrom is { } f ? (m0.EffectiveTo is { } t ? $"tuần {f:dd/MM} – {t:dd/MM}" : $"từ {f:dd/MM}") : $"ngày {day:dd/MM}";
+            bool approved = m0.Status == MenuStatus.Approved;
+            string state = approved ? "đã duyệt nhưng chưa công bố" : "còn " + MenuStatus.Label(m0.Status).ToLowerInvariant();
+            return ($"Thực đơn {week} {state} – kế hoạch chỉ dùng thực đơn đã công bố",
+                approved ? $"COO bấm Công bố ở Thực đơn & Món ăn › Thực đơn tuần ({week}) → bấm Lập lại"
+                         : $"Kế hoạch xử lý hết ô Cần xử lý ở Thực đơn & Món ăn › Thực đơn tuần ({week}) → Gửi duyệt → COO Duyệt và Công bố → bấm Lập lại");
         }
 
         /// <summary>BE2.2: yêu cầu đổi món Đã duyệt (MenuChangeRequest.RequestStatus = Approved) của ngày ăn, theo thứ tự duyệt.</summary>

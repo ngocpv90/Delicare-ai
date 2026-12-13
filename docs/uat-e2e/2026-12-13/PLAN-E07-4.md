@@ -7,7 +7,7 @@
 | Hạng mục | Kết quả |
 |---|---|
 | `ProductionRules.MenuGapAsync` (mới, dùng chung) | Chưa có thực đơn / còn Nháp / đã duyệt chưa công bố → câu lý do + việc cần làm; đã có thực đơn công bố → null |
-| Kế hoạch › Cần xử lý + Việc của tôi (uat.ops-plan) | "…chưa có kế hoạch sản xuất – Thực đơn NU-261214-002 còn nháp – kế hoạch chỉ dùng thực đơn đã công bố · Duyệt và công bố thực đơn NU-261214-002 (Thực đơn tuần) rồi bấm Lập lại" – `PLAN-E07-4/ops-plan-*.png` |
+| Kế hoạch › Cần xử lý + Việc của tôi (uat.ops-plan) | "…chưa có kế hoạch sản xuất – Thực đơn tuần 14/12 – 20/12 còn nháp – kế hoạch chỉ dùng thực đơn đã công bố · Kế hoạch xử lý hết ô Cần xử lý ở Thực đơn & Món ăn › Thực đơn tuần (tuần 14/12 – 20/12) → Gửi duyệt → COO Duyệt và Công bố → bấm Lập lại" (PLAN-E07-4b: gọi theo tuần – màn Thực đơn tuần không hiện mã NU-…) – `PLAN-E07-4/ops-plan-*.png` |
 | Việc của tôi uat.coo (người duyệt kế hoạch) | Thẻ "Chưa có kế hoạch – ngày 14/12" (chỉ hôm nay / ngày mai; 16/12 không lên) – `PLAN-E07-4/coo-viec-cua-toi-*.png` |
 | Mrp ra 0 món mà có đơn đã chốt | Tin `MENU_MISSING` "⛔ Ngày dd/MM: n suất đã chốt nhưng kế hoạch sản xuất không có món" → người làm thực đơn + Kế hoạch + người duyệt kế hoạch (khóa chống trùng `MRP_NO_DISH:<ngày>`) |
 | `dotnet test` | 1184 / 1184 (thêm `MenuGapTests` 3 ca) |
