@@ -279,7 +279,8 @@ namespace AppDelicare.Services.Implement
 
             // Sau khi lưu (đã commit): tự đạt → ghi sổ; QA tại cửa kho → kết luận ngay; còn lại chờ QA.
             var model = new ReceivingManyResultModel();
-            bool canConclude = request.Conclude && await CommonAccess.DenyAsync(_services.GetRequiredService<IPermissionService>(), _currentActor, "qc-inspection", PermissionAction.Approve) == null;
+            // QA-1.1 (D-190 b ①): POST_REVIEW – phiếu đã tự đánh giá + ghi sổ khi lưu, QA hậu kiểm sau (không kết luận tại cửa kho).
+            bool canConclude = request.Conclude && !_rules.Qc.IsPostReview && await CommonAccess.DenyAsync(_services.GetRequiredService<IPermissionService>(), _currentActor, "qc-inspection", PermissionAction.Approve) == null;
             if (request.Conclude && !canConclude)
             {
                 warnings.Add(Msg.NoConcludeRight);

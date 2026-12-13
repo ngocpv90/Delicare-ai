@@ -370,7 +370,7 @@ namespace AppDelicare.WebApi.Controllers
         /// T17: Chờ QC → Đạt – chặn khi nhiệt độ lõi &lt; 70 °C, chưa lưu mẫu, chưa ghi sản lượng.
         /// MENU-5.2 (D-79 a3): làm tay = quyền Duyệt "Phê duyệt › Mẻ nấu" (#/wf-inbox?type=prod-batch – QA). Đường tự Đạt của hệ thống (BIZ-2.7) gọi service, không qua quyền này.
         /// </summary>
-        [Security.Permission("prod-batch", PermissionAction.Approve)]
+        [Security.Permission("prod-batch", PermissionAction.Approve, OrActions = [PermissionAction.Edit])] // QA-1.1 (D-190 b ④): Bếp trưởng (Sửa Mẻ nấu) làm tay; QA giữ quyền Duyệt (tạm giữ khẩn cấp).
         [HttpPost("Release")]
         public async Task<IActionResult> Release([FromForm] ProductionActionRequest request)
         {
@@ -390,7 +390,7 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>T17: tạm giữ mẻ chờ QC (nhận xét bắt buộc). MENU-5.2 (D-79): quyền Duyệt prod-batch.</summary>
-        [Security.Permission("prod-batch", PermissionAction.Approve)]
+        [Security.Permission("prod-batch", PermissionAction.Approve, OrActions = [PermissionAction.Edit])] // QA-1.1 (D-190 b ④): Bếp trưởng (Sửa Mẻ nấu) làm tay; QA giữ quyền Duyệt (tạm giữ khẩn cấp).
         [HttpPost("Hold")]
         public async Task<IActionResult> Hold([FromForm] ProductionActionRequest request)
         {
@@ -410,7 +410,7 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>T17: loại mẻ → Không đạt (lý do bắt buộc, hao hụt QC_REJECT). MENU-5.2 (D-79): quyền Duyệt prod-batch.</summary>
-        [Security.Permission("prod-batch", PermissionAction.Approve)]
+        [Security.Permission("prod-batch", PermissionAction.Approve, OrActions = [PermissionAction.Edit])] // QA-1.1 (D-190 b ④): Bếp trưởng (Sửa Mẻ nấu) làm tay; QA giữ quyền Duyệt (tạm giữ khẩn cấp).
         [HttpPost("Reject")]
         public async Task<IActionResult> Reject([FromForm] ProductionActionRequest request)
         {
@@ -638,6 +638,22 @@ namespace AppDelicare.WebApi.Controllers
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " DeclareLeftover: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>QA-1.1 (D-190 j): chuyển đổi một lần – mẻ Chờ QC → tự Đạt nếu đủ điều kiện (QA hậu kiểm). dryRun = true chỉ đếm. Chạy lại được (lần 2 = 0). Chỉ quản trị viên.</summary>
+        [Security.AdminOnly]
+        [HttpPost("ReleaseQcPending")]
+        public async Task<IActionResult> ReleaseQcPending([FromForm] bool dryRun = true)
+        {
+            try
+            {
+                return Ok(await _service.ReleaseQcPending(dryRun));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ReleaseQcPending: ", ex.ToString()));
+                return StatusCode(500, ConstantHelper.Message.InternalServer);
             }
         }
     }

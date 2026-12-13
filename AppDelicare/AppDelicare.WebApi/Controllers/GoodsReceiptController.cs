@@ -277,5 +277,21 @@ namespace AppDelicare.WebApi.Controllers
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
+
+        /// <summary>QA-1.1 (D-190 j): chuyển đổi một lần – phiếu nhận "Chờ QA" → tự đánh giá + ghi sổ + giao sơ chế (QA hậu kiểm). dryRun = true chỉ đếm. Chạy lại được (lần 2 = 0). Chỉ quản trị viên.</summary>
+        [AdminOnly]
+        [HttpPost("ReleaseQcPending")]
+        public async Task<IActionResult> ReleaseQcPending([FromForm] bool dryRun = true)
+        {
+            try
+            {
+                return Ok(await _service.ReleaseQcPending(dryRun));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ReleaseQcPending: ", ex.ToString()));
+                return StatusCode(500, ConstantHelper.Message.InternalServer);
+            }
+        }
     }
 }

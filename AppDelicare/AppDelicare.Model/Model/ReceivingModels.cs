@@ -93,6 +93,8 @@
         public string? MatchedText { get; set; }
         public Guid? DefaultWarehouseId { get; set; }
         public bool NeedsVehicleTemperature { get; set; }
+        /// <summary>QA-1.1 (D-190 b ②): QA hậu kiểm (Qc:Mode POST_REVIEW) – vùng nhiệt độ có điều kiện bắt buộc ghi khắc phục, lưu = ghi sổ ngay.</summary>
+        public bool QcPostReview { get; set; }
         /// <summary>KHO-3 (D-182 c): chế độ sơ chế đầy đủ – form nhận hiện ô "Giao sơ chế" ở dòng cần sơ chế (mặc định tích).</summary>
         public bool PrepFull { get; set; }
         /// <summary>KHO-3.7 (D-186 c): <c>Receiving:SpotCheckCount</c>.</summary>

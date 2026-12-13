@@ -399,7 +399,7 @@ namespace AppDelicare.Services.Implement
                     blockers.Add(string.Format(ConstantHelper.Message.BatchesNoSample, string.Join(", ", noSample.Select(b => b.BatchNumber))));
                 }
             }
-            if (rules.FoodSafetyCriticalFailHoldsBatch)
+            if (rules.CriticalFailHoldsBatchNow)
             {
                 var failing = batches.Where(b => b.Status != ProductionBatchStatus.Failed && b.OpenCriticalFailures.Count != 0).ToList();
                 if (failing.Count != 0)

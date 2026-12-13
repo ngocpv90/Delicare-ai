@@ -13,7 +13,7 @@ namespace AppDelicare.Tests.Integration
     /// Không có secret / DB thì <see cref="SkipReason"/> có giá trị và test DB được bỏ qua (Skippable).
     /// Tài khoản đăng nhập test: biến môi trường DELICARE_TEST_USER / DELICARE_TEST_PASSWORD, mặc định tài khoản dev (LOCAL_DEV.local.md).
     /// </summary>
-    public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+    public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         private string? _token;
 
@@ -30,8 +30,15 @@ namespace AppDelicare.Tests.Integration
                 {
                     config.AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:MainConnectionString"] = testDb });
                 }
+                if (ExtraSettings is { Count: > 0 } extra)
+                {
+                    config.AddInMemoryCollection(extra);
+                }
             });
         }
+
+        /// <summary>Cấu hình thêm cho host test (lớp con – vd GateApiFactory).</summary>
+        protected virtual Dictionary<string, string?>? ExtraSettings => null;
 
         public string? SkipReason { get; private set; }
 
@@ -78,6 +85,21 @@ namespace AppDelicare.Tests.Integration
     public sealed class ApiCollection : ICollectionFixture<ApiFactory>
     {
         public const string Name = "api";
+    }
+
+    /// <summary>
+    /// QA-1.1 (D-190 k): host SQL Server chạy <c>Qc:Mode = GATE</c> (hành vi QA chặn luồng trước D-190) cho các luồng toàn phần viết theo luồng cũ.
+    /// POST_REVIEW kiểm ở QcPostReviewQa11Tests; chuyển các luồng này sang hậu kiểm ở QA-1.6.
+    /// </summary>
+    public sealed class GateApiFactory : ApiFactory
+    {
+        protected override Dictionary<string, string?>? ExtraSettings => new() { ["BusinessRules:Qc:Mode"] = "GATE" };
+    }
+
+    [CollectionDefinition(Name, DisableParallelization = true)] // cùng DB với "api" – không chạy song song (tránh khóa chéo)
+    public sealed class ApiGateCollection : ICollectionFixture<GateApiFactory>
+    {
+        public const string Name = "api-gate";
     }
 }
 

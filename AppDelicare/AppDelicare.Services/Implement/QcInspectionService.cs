@@ -238,6 +238,11 @@ namespace AppDelicare.Services.Implement
                 var db = _unitOfWork.DbContext;
                 var inspection = _unitOfWork.QcInspectionRepository.GetSingle(q => q.Id == request.Id && !q.IsDeleted);
                 var receipt = inspection == null ? null : _unitOfWork.GoodsReceiptRepository.GetSingle(r => r.Id == inspection.GoodsReceiptId && !r.IsDeleted);
+                // QA-1.1 (D-190 c): phiếu đã ghi sổ khi lưu (POST_REVIEW) → hậu kiểm (không đổi số đã nhập kho).
+                if (receipt?.Status == GoodsReceiptStatus.Posted && _rules.Qc.IsPostReview)
+                {
+                    return await ReviewPostedAsync(inspection!, receipt, request);
+                }
                 string? error = inspection == null || receipt == null ? ConstantHelper.Message.RecordNotFoundMessage
                     : receipt.Status != GoodsReceiptStatus.QcPending && !GoodsReceiptStatus.Concluded.Contains(receipt.Status)
                         ? string.Format(ConstantHelper.Message.StatusActionInvalid, "kết luận QC", "phiếu nhập",

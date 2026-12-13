@@ -12,7 +12,8 @@
   const hm = v => (v ? U.time(v) : '');
   const ms = v => (v ? new Date(String(v).replace(' ', 'T')).getTime() : NaN);
   const canEdit = () => Store.perm('prod-batch').edit !== false;
-  const canQa = () => Store.canApprove('prod-batch');
+  // QA-1.1 (D-190 b ④): Đạt / Tạm giữ / Loại mẻ tay – Bếp trưởng (Sửa Mẻ nấu) hoặc quyền Duyệt Mẻ nấu (QA – tạm giữ khẩn cấp).
+  const canQa = () => Store.canApprove('prod-batch') || Store.perm('prod-batch').edit === true;
   const CLS = { Planned: 'wait', Cooking: 'cook', QCPending: 'qc', Passed: 'ok', Packed: 'ok', Failed: 'bad', Cancelled: 'off' };
   const LBL = { Planned: 'Chờ nấu', Cooking: 'Đang nấu', QCPending: 'Chờ QC', Passed: 'Đạt', Packed: 'Đã đóng gói', Failed: 'Không đạt', Cancelled: 'Hủy' };
   const late = b => b.lateStart || b.lateFinish || b.qcWaitLong;

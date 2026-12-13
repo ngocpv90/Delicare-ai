@@ -42,13 +42,14 @@ namespace AppDelicare.Services.Implement
         /// </summary>
         private async Task AutoPassAsync(ProductionBatch batch, List<string> warnings)
         {
-            if (!_rules.BatchAutoPass || batch.Status != ProductionBatchStatus.QcPending || batch.QcStatus == BatchQcStatus.Hold)
+            // QA-1.1 (D-190 b ④): POST_REVIEW – luôn tự Đạt khi đủ lõi + sản lượng (+ không trọng yếu mở ở GATE); lưu mẫu không phải điều kiện (D-42 – chặn ở xuất chuyến).
+            if (!_rules.BatchAutoPassNow || batch.Status != ProductionBatchStatus.QcPending || batch.QcStatus == BatchQcStatus.Hold)
             {
                 return;
             }
             var db = _unitOfWork.DbContext;
             var missing = await ProductionRules.SafetyBlockersAsync(db, batch, _rules, needOutput: true);
-            if (!await ProductionRules.IsPrepDishAsync(db, _rules, batch.DishId)
+            if (!_rules.Qc.IsPostReview && !await ProductionRules.IsPrepDishAsync(db, _rules, batch.DishId)
                 && !await ProductionRules.OrderSampledAsync(db, batch.ProductionOrderId) && !missing.Contains(ConstantHelper.Message.SampleMissing))
             {
                 missing.Add(ConstantHelper.Message.SampleMissing);
@@ -61,7 +62,9 @@ namespace AppDelicare.Services.Implement
             batch.Status = ProductionBatchStatus.Passed;
             batch.QcStatus = BatchQcStatus.Pass;
             batch.QualityStatus = BatchQcStatus.Pass;
-            SetOutputQuality(batch, BatchQcStatus.Pass, "Hệ thống tự Đạt – đủ điều kiện (lõi, sản lượng, lưu mẫu, không lỗi trọng yếu)");
+            SetOutputQuality(batch, BatchQcStatus.Pass, _rules.Qc.IsPostReview
+                ? "Hệ thống tự Đạt – đủ điều kiện (lõi, sản lượng) – chờ QA hậu kiểm"
+                : "Hệ thống tự Đạt – đủ điều kiện (lõi, sản lượng, lưu mẫu, không lỗi trọng yếu)");
             warnings.Add(string.Format(ConstantHelper.Message.BatchAutoPassed, Number(batch)));
         }
         /// <summary>

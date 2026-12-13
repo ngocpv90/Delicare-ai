@@ -15,8 +15,8 @@ namespace AppDelicare.Tests.Production
     /// Đã đóng gói → xuất chuyến bị chặn → kiểm lại ĐẠT → xuất phát → bàn giao (sổ bao bì OUT + phiếu Chờ thu hồi) → thu hồi (IN tốt / hỏng) → kiểm tra (tự lập mẻ VS-)
     /// → 6 bước vệ sinh → đạt (AVAILABLE) → số dư / thất thoát → sự cố NCC Mới → Đang xử lý → Đã xử lý → Đóng. Dữ liệu thử gắn nhãn [DEMO], ngày 30/12/2099.
     /// </summary>
-    [Collection(ApiCollection.Name)]
-    public class FoodSafetyPackagingSqlServerTests(ApiFactory factory)
+    [Collection(ApiGateCollection.Name)] // QA-1.1: luồng cũ (GATE)
+    public class FoodSafetyPackagingSqlServerTests(GateApiFactory factory)
     {
         [SkippableFact]
         public async Task Checklist_hold_delivery_packaging_cleaning_and_supplier_issue_on_sql_server_inside_outer_transaction()

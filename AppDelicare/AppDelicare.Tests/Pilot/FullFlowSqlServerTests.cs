@@ -25,8 +25,8 @@ namespace AppDelicare.Tests.Pilot
     /// Không gọi các danh sách đọc bằng Dapper (kết nối riêng – sẽ chờ khóa của transaction ngoài); Id lấy bằng DbContext dùng chung.
     /// Cách giữ transaction qua nhiều request: như <see cref="PilotFlowSqlServerTests"/> (scope DI dùng chung qua IStartupFilter).
     /// </summary>
-    [Collection(ApiCollection.Name)]
-    public class FullFlowSqlServerTests(ApiFactory factory)
+    [Collection(ApiGateCollection.Name)] // QA-1.1: luồng cũ (GATE)
+    public class FullFlowSqlServerTests(GateApiFactory factory)
     {
         private sealed class SharedScope
         {

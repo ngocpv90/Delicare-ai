@@ -691,6 +691,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string GoodsReceiptAutoPosted = "Mọi dòng tự đạt – hệ thống đã nhập kho (ghi sổ, lập lô, cập nhật đơn mua)";
             // SCB-1.3 (D-161 h, D-163 c / d – #6, #7, #24): nhận hàng điểm A.
             public static readonly string QcConcludedIssueCreated = "Đã kết luận kiểm tra – đã lập sự cố nhà cung cấp";
+            /// <summary>QA-1.1 (D-190 b ②): POST_REVIEW – nhận vùng có điều kiện phải ghi khắc phục.</summary>
+            public static readonly string ReceivingConditionalRemarkRequired = "{0}: nhiệt độ {1} °C vượt ngưỡng {2} °C (nhận có điều kiện) – ghi khắc phục (vd chuyển tủ đông, dùng trước ca) hoặc bỏ dòng này";
             public static readonly string ReceivingRejectRemarkRequired = "{0}: nhiệt độ {1} °C vượt ngưỡng {2} °C (vùng loại) – hàng tự Không đạt, ghi nhận xét (tình trạng hàng, đã báo NCC…)";
             public static readonly string ReceivingAutoRejectRemark = "Hệ thống: nhiệt độ {0} °C vượt ngưỡng {1} °C (vùng loại) – tự Không đạt";
             public static readonly string ReceivingShortIssue = "Giao thiếu {0} – {1}{2}. Kho chọn: {3}";
@@ -1312,6 +1314,13 @@ namespace AppDelicare.Model.Helper
             public static readonly string ChecklistShiftNotFound = "Không tìm thấy ca làm việc";
             public static readonly string ChecklistBatchClosed = "Mẻ {0} đã hủy – không ghi checklist";
             public static readonly string CriticalFailHoldBatch = "Mẻ {0}: tiêu chí trọng yếu KHÔNG ĐẠT ({1}) – {2}; đạt QC / đóng gói / xuất chuyến bị chặn tới khi kiểm lại ĐẠT";
+            /// <summary>QA-1.1 (D-190 j): chuyển đổi việc đang chờ QA.</summary>
+            public static readonly string QcReviewPassed = "Đã hậu kiểm: Đạt";
+            public static readonly string QcReviewHeld = "Đã hậu kiểm: có dòng không đạt – lô phần còn lại tạm giữ, đã lập sự cố nhà cung cấp";
+            public static readonly string QcReleaseNeedsPostReview = "Chỉ chạy khi QA hậu kiểm (cấu hình BusinessRules:Qc:Mode = POST_REVIEW)";
+            public static readonly string QcReleaseDone = "{0}: {1} việc đang chờ QA – đi tiếp {2}, lỗi / còn thiếu điều kiện {3}";
+            /// <summary>QA-1.1 (D-190 b ⑤): POST_REVIEW – trọng yếu Không đạt đã ghi khắc phục, mẻ không bị giữ.</summary>
+            public static readonly string CriticalFailPostReview = "Tiêu chí trọng yếu KHÔNG ĐẠT: {0} – đã ghi khắc phục, mẻ đi tiếp. Lỗi nghiêm trọng: Bếp trưởng Tạm giữ / Loại mẻ; QA hậu kiểm sau";
             public static readonly string CriticalFailNoBatch = "Tiêu chí trọng yếu KHÔNG ĐẠT: {0} – QA xử lý ngay";
             public static readonly string CriticalFailAlertLater = "Đã gửi cảnh báo qua bot Telegram cho QA / trưởng ca (người đã liên kết bot) – chi tiết trong danh sách lỗi trọng yếu";
             public static readonly string CriticalFailOpen = "Tiêu chí ATTP trọng yếu chưa đạt (kiểm lại sau khắc phục): {0}";

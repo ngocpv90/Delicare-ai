@@ -358,9 +358,16 @@ namespace AppDelicare.Services.Implement
                             break;
                         }
                         var rule = PurchasingRules.ReceivingTempRuleOf(_rules, ingredients.GetValueOrDefault(poLine.IngredientId)?.StorageType);
-                        if (counter && PurchasingRules.TempZone(rule, input.TemperatureC) == ReceivingTempZone.Reject && (input.Remark?.Trim().Length ?? 0) < 3)
+                        string zoneIn = PurchasingRules.TempZone(rule, input.TemperatureC);
+                        if ((counter || _rules.Qc.IsPostReview) && zoneIn == ReceivingTempZone.Reject && (input.Remark?.Trim().Length ?? 0) < 3)
                         {
                             error = string.Format(ConstantHelper.Message.ReceivingRejectRemarkRequired, name, PurchasingRules.Qty(input.TemperatureC!.Value), PurchasingRules.Qty(rule!.ConditionalMax));
+                            break;
+                        }
+                        // QA-1.1 (D-190 b ②): POST_REVIEW – kho tự xử lý vùng có điều kiện: bắt buộc ghi khắc phục (không chờ QA).
+                        if (_rules.Qc.IsPostReview && zoneIn == ReceivingTempZone.Conditional && (input.Remark?.Trim().Length ?? 0) < 3)
+                        {
+                            error = string.Format(ConstantHelper.Message.ReceivingConditionalRemarkRequired, name, PurchasingRules.Qty(input.TemperatureC!.Value), PurchasingRules.Qty(rule!.AcceptMax));
                             break;
                         }
                     }
@@ -383,6 +390,8 @@ namespace AppDelicare.Services.Implement
                 _unitOfWork.GoodsReceiptRepository.Add(receipt);
                 _unitOfWork.QcInspectionRepository.Add(inspection);
                 bool allAuto = true, allDecided = true, anyRejected = false;
+                // QA-1.1 (D-190 b ①): POST_REVIEW – mọi nguyên liệu tự đánh giá theo ngưỡng (QcRequired = "Hậu kiểm ưu tiên", không chặn); phiếu QC để trống = chờ QA hậu kiểm.
+                bool postReview = _rules.Qc.IsPostReview;
                 var rejectNotes = new List<string>();
                 foreach (var input in inputs)
                 {
@@ -393,9 +402,11 @@ namespace AppDelicare.Services.Implement
                     string zone = PurchasingRules.TempZone(tempRule, input.TemperatureC);
                     // spec 7.3: không yêu cầu QC → tự đạt (PROPOSED); GAP-MAP-01 (anh chốt 07/12/2026): nhiệt độ nhận không bắt buộc – chưa đo vẫn tự đạt,
                     // đã đo thì phải trong vùng đạt.
-                    bool autoPass = ingredient?.QcRequired == false && zone is ReceivingTempZone.Accept or ReceivingTempZone.NotChecked or ReceivingTempZone.Missing;
+                    bool autoPass = postReview
+                        ? zone is ReceivingTempZone.Accept or ReceivingTempZone.NotChecked or ReceivingTempZone.Missing or ReceivingTempZone.Conditional
+                        : ingredient?.QcRequired == false && zone is ReceivingTempZone.Accept or ReceivingTempZone.NotChecked or ReceivingTempZone.Missing;
                     // SCB-1.3 (#6): nhận tại quầy – vùng loại → tự Không đạt (không nhập kho), kho đã ghi nhận xét.
-                    bool autoReject = counter && zone == ReceivingTempZone.Reject;
+                    bool autoReject = (counter || postReview) && zone == ReceivingTempZone.Reject;
                     allAuto &= autoPass;
                     allDecided &= autoPass || autoReject;
                     anyRejected |= autoReject;
@@ -424,7 +435,10 @@ namespace AppDelicare.Services.Implement
                             ? $"Nhiệt độ nhận ({ingredient?.StorageType}): đạt ≤ {PurchasingRules.Qty(tempRule.AcceptMax)} °C, có điều kiện ≤ {PurchasingRules.Qty(tempRule.ConditionalMax)} °C, lớn hơn → loại"
                             : null,
                         Result = autoPass ? IncomingQcResult.Dat : autoReject ? IncomingQcResult.KhongDat : null,
-                        Remark = autoPass ? "Nguyên liệu không yêu cầu QC – tự đạt" : remark,
+                        Remark = !autoPass ? remark
+                            : !postReview ? "Nguyên liệu không yêu cầu QC – tự đạt"
+                            : zone == ReceivingTempZone.Conditional ? "Nhận có điều kiện – khắc phục: " + input.Remark!.Trim()
+                            : "Vận hành tự đánh giá theo ngưỡng – chờ QA hậu kiểm",
                     });
                     switch (zone)
                     {
@@ -441,14 +455,14 @@ namespace AppDelicare.Services.Implement
                 if (allAuto)
                 {
                     receipt.Status = GoodsReceiptStatus.Accepted;
-                    inspection.Result = IncomingQcResult.Dat;
+                    inspection.Result = postReview ? null : IncomingQcResult.Dat;
                 }
                 else if (allDecided)
                 {
                     // SCB-1.3: mọi dòng có kết quả tự động, có dòng tự Không đạt → phiếu tự kết luận (không cần QA quyết định chất lượng).
                     bool allRejected = inputs.All(i => PurchasingRules.TempZone(PurchasingRules.ReceivingTempRuleOf(_rules, ingredients.GetValueOrDefault(poLines[i.PurchaseOrderLineId].IngredientId)?.StorageType), i.TemperatureC) == ReceivingTempZone.Reject);
                     receipt.Status = allRejected ? GoodsReceiptStatus.Rejected : GoodsReceiptStatus.PartiallyAccepted;
-                    inspection.Result = allRejected ? IncomingQcResult.KhongDat : IncomingQcResult.DatMotPhan;
+                    inspection.Result = postReview ? null : allRejected ? IncomingQcResult.KhongDat : IncomingQcResult.DatMotPhan;
                 }
                 if (anyRejected && (receipt.Status == GoodsReceiptStatus.Rejected || receipt.Status == GoodsReceiptStatus.QcPending || !_rules.GoodsReceiptAutoPostAfterQc))
                 {

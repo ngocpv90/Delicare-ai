@@ -15,8 +15,8 @@ namespace AppDelicare.Tests.Purchasing
     /// → phiếu nhập (PH-) → QC DAT_MOT_PHAN → ghi sổ (lô NL-, nhập kho phần đạt, nhiệt độ nhận, sự cố NCC), trong 1 transaction ngoài rồi ROLLBACK
     /// (không để lại dữ liệu). Dữ liệu thử gắn nhãn [DEMO].
     /// </summary>
-    [Collection(ApiCollection.Name)]
-    public class PurchasingSqlServerTests(ApiFactory factory)
+    [Collection(ApiGateCollection.Name)] // QA-1.1: luồng cũ (GATE)
+    public class PurchasingSqlServerTests(GateApiFactory factory)
     {
         [SkippableFact]
         public async Task Request_to_po_to_receipt_to_qc_to_stock_on_sql_server_inside_outer_transaction()

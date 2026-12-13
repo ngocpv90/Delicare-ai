@@ -20,8 +20,8 @@ namespace AppDelicare.Tests.Pilot
     /// Kiểm luôn các chốt an toàn: lô hết hạn / KHONG_DAT, nhiệt độ nhận 3 vùng, Giám đốc duyệt PO ≥ 50 triệu, nhiệt độ lõi &lt; 70 °C,
     /// lưu mẫu trước khi giao (D-42), nhiệt độ giao &lt; 60 °C.
     /// </summary>
-    [Collection(ApiCollection.Name)]
-    public class PilotFlowSqlServerTests(ApiFactory factory)
+    [Collection(ApiGateCollection.Name)] // QA-1.1: luồng cũ (GATE)
+    public class PilotFlowSqlServerTests(GateApiFactory factory)
     {
         /// <summary>Giữ scope DI dùng chung cho mọi request (null = request dùng scope riêng như bình thường).</summary>
         private sealed class SharedScope
