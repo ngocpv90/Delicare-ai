@@ -1,0 +1,3 @@
+| 1 | uat.ops-wh | Tồn kho (tìm "Mướp đắng"): có dòng "Mướp đắng (sơ chế)" | ô tìm: true · Mướp đắng (sơ chế) Đã sơ chế NL-00439 · Rau củ quả | Đạt |
+| 2 | uat.ops-wh | Số dư: mã sơ chế khả dụng; "Đang nhập – sơ chế" của Mướp đắng về 0 | tồn: Mướp đắng @Kho khô: tồn 7, khả dụng 7; Mướp đắng (sơ chế) @Kho mát: tồn 5.7, khả dụng 5.7 · đang nhập – sơ chế: Mướp đắng: 0.3 | Đạt |
+| 3 | uat.ops-wh | Xuất cho bếp mở được (hàng đã sơ chế có trong tồn khả dụng để xuất) | Trang chủ › Quản lý Kho › Việc kho hôm nay Việc kho hôm nay? Tự in tem khi lưu Nhận hàng 15 Sơ chế 1 Nhập kho 0 Xuất cho bếp 0 Cuối ngày 1 Việc khác 2 Đã xong 49 Người làm: Kho bảo quản cấp trước · Nh | Đạt |

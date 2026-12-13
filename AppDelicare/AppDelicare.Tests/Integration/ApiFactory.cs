@@ -30,6 +30,8 @@ namespace AppDelicare.Tests.Integration
                 {
                     config.AddInMemoryCollection(new Dictionary<string, string?> { ["ConnectionStrings:MainConnectionString"] = testDb });
                 }
+                // KHO-6 (D-192 a): appsettings gốc chạy FULL – luồng SQL Server viết theo OFF giữ OFF.
+                config.AddInMemoryCollection(new Dictionary<string, string?> { ["BusinessRules:Prep:Mode"] = "OFF" });
                 if (ExtraSettings is { Count: > 0 } extra)
                 {
                     config.AddInMemoryCollection(extra);

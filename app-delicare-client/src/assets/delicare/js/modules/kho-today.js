@@ -246,7 +246,7 @@
         // Anh báo 12/12: tab Nhận hàng – nhóm NCC mở / gập như bảng Kế hoạch sản xuất (▾ + dòng con thụt lề); nhớ nhóm đang gập qua lần vẽ lại.
         group: { fold: embed === 'rcv', closed: st.closed, key: r => (embed === 'rcv' && r.stage !== 'WAIT_RECEIVE' ? '~left' : r.supplierId),
           order: r => (embed === 'rcv' && r.stage !== 'WAIT_RECEIVE' ? '~' : (supOf(r.supplierId).earliestExpected || '9') + '|' + (r.supplierName || '')),
-          head: (r, g) => { if (embed === 'rcv' && r.stage !== 'WAIT_RECEIVE') return `<div class="kt-gh"><b>Đã nhận – còn việc</b><span class="small muted">${U.num(g.filter(x => x.qcPending).length)} chờ QA · ${U.num(g.filter(x => x.stage === 'WAIT_GIVE' && !x.qcPending).length)} để lại – chưa giao sơ chế</span></div>`;
+          head: (r, g) => { if (embed === 'rcv' && r.stage !== 'WAIT_RECEIVE') { const nq = g.filter(x => x.qcPending).length, nh = g.filter(x => x.stage === 'WAIT_GIVE' && !x.qcPending).length; return `<div class="kt-gh"><b>Đã nhận – còn việc</b><span class="small muted">${[nq ? U.num(nq) + ' chờ QA' : '', nh ? U.num(nh) + ' để lại – chưa giao sơ chế' : ''].filter(Boolean).join(' · ')}</span></div>`; }
             const s = supOf(r.supplierId), wait = g.filter(x => x.stage === 'WAIT_RECEIVE').length;
             return `<div class="kt-gh"><b>${esc(r.supplierName || '')}</b><span class="small muted">${s.earliestExpected && hm(s.earliestExpected) !== '00:00' ? 'hẹn ' + hm(s.earliestExpected) + ' · ' : ''}${U.num(g.length)} mặt hàng</span>`
               + (s.overdueMinutes > 0 && wait ? UI.tag('Quá giờ hẹn', 'red') : wait ? `<span class="small">Còn ${U.num(wait)} mặt hàng chưa nhận</span>` : '')

@@ -96,7 +96,9 @@ namespace AppDelicare.Tests.Purchasing
             (await PostJson(c, "/api/GoodsReceipt/CreateMany", new { warehouseId = x.Wh, listLine = Lines(null) })).Fail("ghi khắc phục");
             (await f.QueryAsync(db => db.GoodsReceipt.CountAsync())).Should().Be(0);
 
-            var saved = (await PostJson(c, "/api/GoodsReceipt/CreateMany", new { warehouseId = x.Wh, listLine = Lines("Chuyển tủ đông, dùng trước ca") })).Ok();
+            var savedRes = await PostJson(c, "/api/GoodsReceipt/CreateMany", new { warehouseId = x.Wh, listLine = Lines("Chuyển tủ đông, dùng trước ca") });
+            var saved = savedRes.Ok();
+            savedRes.Message.Should().Be("Đã lập 1 phiếu nhập: 1 đã ghi sổ, 1 dòng đã giao Tổ sơ chế", "KHO-6: thông báo theo luồng thật, không còn 'chờ QA'");
             saved.GetProperty("qcPendingCount").GetInt32().Should().Be(0, "① không còn phiếu chờ QA");
 
             var receipt = await f.QueryAsync(db => db.GoodsReceipt.AsNoTracking().SingleAsync());

@@ -139,7 +139,8 @@ Không làm: kết luận QA, đặt mua, duyệt hủy, quản lý kho bảo qu
    - **① Hàng cân** (hàng tính theo kg / g…, hàng cần sơ chế): ô **Thực nhận** đã điền sẵn số còn phải nhận (chữ xám, *chờ xác nhận*). Cân xong, đúng số → bấm **✓ khớp** ở dòng, hoặc **Đã cân – khớp n dòng** cho mọi dòng còn chờ. Lệch → gõ số cân thật (gõ số = đã xác nhận). Cột **Chênh lệch** tự tính.
    - Dòng có nhãn đỏ **Cân thật**: hệ thống chọn ngẫu nhiên 2 dòng mỗi NCC mỗi ngày – ô để trống, **bắt buộc gõ số cân**, "Đã cân – khớp" không điền dòng này. Cố gửi theo số đặt → *Dòng Cân thật phải gõ số cân thực tế, không xác nhận theo số đặt: …* (cả trên bot).
    - **② Hàng đóng gói** (cái / hộp / gói…): đã điền sẵn theo **số còn phải nhận** hoặc **phiếu giao NCC** (đổi ở ô "Đã điền sẵn theo"; phiếu giao NCC = tải Excel mẫu đã điền). Dòng đúng không cần làm gì. Đơn nhiều dòng thì khối gập lại – bấm **Xem / sửa**; ô **Tìm** (Enter nhảy tới ô số), **Chỉ dòng chênh lệch (n)**, **Dán cột số từ Excel…** (2 cột mã hàng hoặc tên + số thực nhận; xem trước, mã không khớp bỏ qua). Mỗi lần hiện tối đa 60 dòng – dùng ô tìm để tới dòng khác.
-   - **Giao sơ chế** (dòng cần sơ chế): mặc định tích – sau khi QA Đạt hàng tự sang Tổ sơ chế; bỏ tích = để lại kho.
+   - **Giao sơ chế** (dòng cần sơ chế): mặc định tích – **Lưu là hàng sang Tổ sơ chế ngay**, kể cả hàng có nhãn **Hậu kiểm ưu tiên** (QA kiểm sau, không chờ QA – KHO-6, D-192 c). Bỏ tích = để lại kho, giao sau bằng nút **Giao sơ chế** trên dòng ở tab Nhận hàng (có **Hoàn tác** 10 giây). Thông báo sau khi lưu: *Đã lập n phiếu nhập: n đã ghi sổ, n dòng đã giao Tổ sơ chế*.
+   - Bản cài **chưa bật sơ chế đầy đủ** (Tắt / Chỉ đo): form nhận và Việc kho hôm nay có dòng báo *Bản cài chưa bật sơ chế đầy đủ – hàng nhận xong vào thẳng kho hàng hóa, không có bước giao Tổ sơ chế…* – hàng cần sơ chế nhập kho như hàng thường.
    - Nút **⋯** ở dòng: Lô NCC, Hạn dùng, Số trên phiếu giao, Nhiệt độ riêng dòng, Kho nhận riêng (khi có nhiều kho), Nhận xét. Tự mở khi thiếu hạn dùng hoặc nhiệt độ vùng loại.
    - Phím: **Enter** sang ô dưới, **Ctrl + Enter** lưu. Chân form: tiến độ "n/N mặt hàng có số". Nút **Lưu n mặt hàng** khóa khi còn dòng hàng cân chờ xác nhận / số sai.
    - Hệ thống ghi lại cách nhập từng dòng (gõ / xác nhận theo đặt / cân thật) – **Tình trạng kho** theo dõi người nhận "nghi không cân" (xem mục 18).
@@ -347,6 +348,13 @@ Chỉ có khi bản cài bật sơ chế (cấu hình **Chỉ đo** hoặc **Đ�
 - Lô thô **đã ghi số ở chế độ Chỉ đo** không quét / giao sơ chế lại được (tránh đo hai lần) – sau khi bật Đầy đủ, lô đó dùng như hàng thô (xuất sản xuất mã thô).
 - **Tắt** (về **Tắt**): màn Sơ chế hôm nay báo "Chưa bật sơ chế", phiếu nhận không còn nút Giao sơ chế, luồng nhận → xuất sản xuất chạy như cũ; phiếu và số đo cũ vẫn giữ trên màn Hao hụt.
 - Chạy thử trên máy UAT: `tools/uat/start-uat.ps1 -PrepMode MEASURE` (hoặc `FULL`, `OFF`).
+
+**Đầy đủ là chế độ vận hành chuẩn (KHO-6, D-192 – từ 13/12/2026):** cấu hình gốc `Prep:Mode = FULL` (trống tham số `-PrepMode` = Đầy đủ). Luồng hằng ngày:
+1. **Nhân viên kho** nhận hàng (mục 4.1) – hàng cần sơ chế tự giao Tổ sơ chế khi Lưu (hàng thường nhập kho ngay). Trong kho: hàng đã nhận chưa sơ chế = **Đang nhập – sơ chế** (Tồn kho › tab riêng), **chưa xuất được cho bếp**.
+2. **Tổ sơ chế** (Việc kho hôm nay › tab **Sơ chế**): gõ số **cân sau** trên dòng → Enter / **Ghi**; hàng lỗi của NCC → **Tách lỗi…** (số kg + lý do → sự cố NCC, không tính vào hao hụt). Tổ sơ chế **không có nút Nhập kho**.
+3. **Nhân viên kho khác người cân** (tab **Nhập kho**): **Nhập kho** trên dòng hoặc chọn nhiều → **Nhập kho n**; hao hụt lệch trung bình → hộp **Cân kiểm** trước khi nhập. Người vừa cân tự nhập kho → *Người cân sau không được tự nhập kho phiếu … – nhờ người khác nhập kho*. Nhập xong: lô dạng sơ chế khả dụng, in tem (tự in nếu bật), **Xuất cho bếp** lấy được.
+- **Tồn thô cũ không chuyển ngược:** lô nhận **trước ngày bật Đầy đủ** (`Prep:FullSince`) giữ là tồn thô dùng được, không hiện "Chờ giao sơ chế"; chỉ hàng nhận từ ngày đó đi luồng sơ chế. Muốn đưa tồn thô cũ đi sơ chế: quét tem lô ở tab Sơ chế.
+- Mẻ nấu ở chế độ Đầy đủ **không có công đoạn Sơ chế** – mẻ bắt đầu ở Nấu (sơ chế đã làm ở phiếu sơ chế).
 
 ## 12. Dưới tồn tối thiểu + yêu cầu mua (SCB-1.4b → KHO-2.4, D-164 i, PM-1)
 **Cách tính (một quy tắc cho mọi nơi – chuông, Việc của tôi, Kho hôm nay, Excel, bản tin kho sáng):**

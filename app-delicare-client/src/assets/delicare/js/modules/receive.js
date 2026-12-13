@@ -80,7 +80,7 @@
           <td class="num" data-l="Còn phải nhận">${U.num(remainOf(r), 2)} ${esc(unit(r))}</td>
           <td data-l="Thực nhận"><span class="${qcls(r, s)}"><input inputmode="decimal" autocomplete="off" data-q="${r.k}" value="${esc(r.q)}" placeholder="${r.w ? 'Cân' : ''}" aria-label="Thực nhận ${esc(r.l.ingredientName || '')}"><span>${esc(unit(r))}</span></span>${s.k === 'pre' ? `<button type="button" class="rcv-mini" data-ok="${r.k}" title="Đã cân, khớp số này">✓ khớp</button>` : ''}<span class="rcv-msg">${msgOf(r, s)}</span></td>
           <td class="rcv-d" data-l="Chênh lệch">${diffHtml(r, s)}</td>
-          ${r.w && prepCol ? `<td data-l="Giao sơ chế">${r.l.requiresPrep ? `<input type="checkbox" class="rcv-chk" data-prep="${r.k}" ${r.prep ? 'checked' : ''} title="${r.l.qcRequired && !pr ? 'Giao sơ chế khi QA Đạt' : 'Giao sơ chế khi lưu'}" aria-label="Giao sơ chế">` : ''}</td>` : ''}
+          ${r.w && prepCol ? `<td data-l="Giao sơ chế">${r.l.requiresPrep ? `<input type="checkbox" class="rcv-chk" data-prep="${r.k}" ${r.prep ? 'checked' : ''} title="${r.l.qcRequired && !pr ? 'Giao sơ chế khi QA Đạt' : 'Giao Tổ sơ chế ngay khi lưu'}" aria-label="Giao sơ chế">` : ''}</td>` : ''}
           <td class="rcv-mc"><button type="button" class="rcv-more ${needRm(z) ? 'on' : ''}" data-more="${r.k}" title="Lô NCC, hạn dùng, số trên phiếu giao, nhận xét" aria-label="Thông tin thêm">⋯</button></td></tr>`
           + (moreOpen(r) ? `<tr class="rcv-ex" data-x="${r.k}"><td colspan="${cols}"><div class="rcv-exg">
             ${r.l.lotControl ? `<label>Lô NCC<input class="input" data-f="lot" data-i="${r.k}" value="${esc(r.lot)}" placeholder="Trống = lô nội bộ"></label>` : ''}
@@ -133,6 +133,8 @@
                   <label>Số hóa đơn / phiếu giao NCC<input class="input" id="rcvInv" value="${esc(S.inv)}" placeholder="Không bắt buộc"></label>
                   ${b.needsVehicleTemperature ? `<label>Nhiệt độ thùng xe (°C)<input class="input" id="rcvVt" inputmode="decimal" value="${esc(S.vt)}" placeholder="Hàng mát / đông"></label>` : '<span></span>'}
                 </div>`
+              // KHO-6.2 (D-192 d): bản cài chưa bật FULL → báo rõ ở form nhận.
+              + (b.prepFull ? '' : `<div class="notice info rcv-prepoff">${I('info')}<div>Bản cài chưa bật sơ chế đầy đủ – hàng nhận xong vào thẳng kho hàng hóa, không có bước giao Tổ sơ chế (quản trị viên bật trong cài đặt Sơ chế).</div></div>`)
               + (vis.length ? '' : '<div class="small muted">Chọn ít nhất một đơn mua.</div>')
               + (W.length ? `<div class="rcv-sec" id="rcvW"><div class="rcv-th"><h3>① Hàng cân · ${W.length} mặt hàng</h3><span class="rcv-pill" id="rcvWPill"></span><span class="rcv-sp"></span><span id="rcvOkAll"></span><span class="rcv-kbd">Gõ số · <kbd>Enter</kbd> sang dòng dưới</span></div>
                   <div class="rcv-hint">Điền sẵn theo số đặt (chữ xám). Cân xong bấm “Đã cân – khớp”, chỉ gõ dòng lệch. Dòng <b>“Cân thật”</b> do hệ thống chọn ngẫu nhiên – bắt buộc gõ số cân.</div>
@@ -291,7 +293,7 @@
               if (!r.ok) { sums(); return; }
               const d = (r.res && r.res.data) || r.data || {}, w = d.listWarning || [], iss = d.listIssue || [];
               const issTxt = iss.length ? '<br>Đã lập sự cố nhà cung cấp: ' + iss.map(i => esc((i.issueTypeName || i.issueType || '') + (i.purchaseOrderNumber ? ' – ' + i.purchaseOrderNumber : ''))).join(', ') : '';
-              const prepTxt = b.prepFull && out.some(o => o.sendToPrep) ? '<br>Hàng cần sơ chế đã giao Tổ sơ chế (hàng chờ QA: giao khi QA Đạt)' : '';
+              const prepTxt = b.prepFull && !pr && out.some(o => o.sendToPrep) ? '<br>Hàng cần sơ chế đã giao Tổ sơ chế (hàng chờ QA: giao khi QA Đạt)' : ''; // KHO-6: POST_REVIEW – máy chủ báo "n dòng đã giao Tổ sơ chế"
               const msg = esc(`Đã lưu ${out.length} mặt hàng`) + ' · ' + esc((r.res && r.res.responseMessage) || '') + issTxt + prepTxt + (w.length ? '<br><span class="small">' + w.slice(0, 6).map(esc).join('<br>') + '</span>' : '');
               close(); APP.refresh();
               // D-184 g / D-182 e: Hoàn tác 10 giây cả khi có cảnh báo / sự cố tự lập (máy chủ hủy luôn sự cố do chính lần lưu lập, chưa ai xử lý).

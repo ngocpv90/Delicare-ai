@@ -57,7 +57,7 @@ namespace AppDelicare.Services.Implement
             DateTime day = (today ?? DateTime.Today).Date;
             if (rules != null)
             {
-                var avail = await InventoryLotRules.AvailabilityAsync(db, day, rules.ExpiringLotDays, rules.Prep.IsFull);
+                var avail = await InventoryLotRules.AvailabilityAsync(db, day, rules.ExpiringLotDays, rules.Prep.IsFull, fullSince: rules.Prep.FullSince);
                 balances = [.. avail.Where(a => scopeSet.Contains(a.Key.WarehouseId)).Select(a => (a.Key.WarehouseId, a.Key.IngredientId, a.Value.Available, a.Value.Intake))];
             }
             else

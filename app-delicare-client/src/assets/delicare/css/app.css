@@ -2344,6 +2344,7 @@ body.dc-navdrawer .dc-side-collapse{display:none}
 .rcv8-dlg{max-width:min(980px,96vw)}
 .rcv8{font-size:14px}
 .rcv8 .rcv-alert{margin-bottom:12px;font-size:13px}
+.rcv8 .rcv-prepoff{margin-bottom:12px;font-size:13px}.kw-prepoff{margin-bottom:12px}
 .rcv8 .rcv-pos{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
 .rcv8 .rcv-po{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:8px;padding:4px 10px;background:#fff;cursor:pointer;font-size:13px;min-height:36px}
 .rcv8 .rcv-po.on{border-color:var(--green);background:var(--green-soft)}

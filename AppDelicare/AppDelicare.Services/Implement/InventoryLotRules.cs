@@ -89,7 +89,7 @@ namespace AppDelicare.Services.Implement
         /// <paramref name="defaultExpiringDays"/> = BusinessRules:ExpiringLotDays (chính sách tồn có ExpiryWarningDays thì dùng số đó).
         /// </summary>
         public static async Task<List<InventoryLotBalanceModel>> LoadAsync(DatabaseContext db, DateTime today, int defaultExpiringDays,
-            Guid? warehouseId = null, Guid? ingredientId = null, Guid? materialLotId = null, bool includeZero = false, bool prepFull = false)
+            Guid? warehouseId = null, Guid? ingredientId = null, Guid? materialLotId = null, bool includeZero = false, bool prepFull = false, DateTime? fullSince = null)
         {
             today = today.Date;
             var balances = await db.InventoryBalance.AsNoTracking()
@@ -198,7 +198,8 @@ namespace AppDelicare.Services.Implement
             if (prepFull)
             {
                 var intake = await IntakeIngredientIdsAsync(db, ingredientIds);
-                foreach (var row in rows.Where(r => intake.Contains(r.IngredientId)))
+                // KHO-6 (D-192 e): lô nhận trước ngày bật FULL = tồn thô cũ, không chuyển ngược.
+                foreach (var row in rows.Where(r => intake.Contains(r.IngredientId) && (fullSince == null || r.ReceivedDate is { } rd && rd >= fullSince.Value.Date)))
                 {
                     row.IsIntake = true;
                     row.IntakeQuantity = row.OnHandQuantity - row.InPrepQuantity;
@@ -303,9 +304,9 @@ namespace AppDelicare.Services.Implement
         /// Đang nhập – sơ chế). Một hàm cho chuyển kho, hủy hàng, dưới tồn tối thiểu, kế hoạch mua – thay cộng thẳng <c>InventoryBalance.AvailableQuantity</c>.
         /// </summary>
         public static async Task<Dictionary<(Guid WarehouseId, Guid IngredientId), StockAvailability>> AvailabilityAsync(DatabaseContext db, DateTime today,
-            int defaultExpiringDays, bool prepFull, Guid? warehouseId = null, IReadOnlyCollection<Guid>? ingredientIds = null)
+            int defaultExpiringDays, bool prepFull, Guid? warehouseId = null, IReadOnlyCollection<Guid>? ingredientIds = null, DateTime? fullSince = null)
         {
-            var rows = await LoadAsync(db, today, defaultExpiringDays, warehouseId, prepFull: prepFull);
+            var rows = await LoadAsync(db, today, defaultExpiringDays, warehouseId, prepFull: prepFull, fullSince: fullSince);
             return rows.Where(r => ingredientIds == null || ingredientIds.Contains(r.IngredientId))
                 .GroupBy(r => (r.WarehouseId, r.IngredientId))
                 .ToDictionary(g => g.Key, g => new StockAvailability(

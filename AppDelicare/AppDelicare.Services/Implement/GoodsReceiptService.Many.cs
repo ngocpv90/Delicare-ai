@@ -371,7 +371,20 @@ namespace AppDelicare.Services.Implement
                 }
             }
             model.ListWarning = [.. warnings.Distinct()];
-            string msg = string.Format(Msg.Saved, model.ListReceipt.Count, model.PostedCount, model.QcPendingCount);
+            // KHO-6 (D-192 c): thông báo theo luồng thật – số dòng đã giao Tổ sơ chế (FULL); "chờ QA" chỉ khi còn (Qc:Mode GATE).
+            int prepGiven = 0;
+            if (_rules.Prep.IsFull && created.Count != 0)
+            {
+                var ids = created.Select(c => c.ReceiptId).ToList();
+                var db = _unitOfWork.DbContext;
+                prepGiven = await (from pl in db.PrepOrderLine.AsNoTracking()
+                               join gl in db.GoodsReceiptLine.AsNoTracking() on pl.GoodsReceiptLineId equals gl.Id
+                               where !pl.IsDeleted && ids.Contains(gl.GoodsReceiptId)
+                               select pl.Id).CountAsync();
+            }
+            string msg = string.Format(Msg.Saved, model.ListReceipt.Count, model.PostedCount)
+                + (prepGiven > 0 ? string.Format(Msg.SavedPrep, prepGiven) : string.Empty)
+                + (model.QcPendingCount > 0 ? string.Format(Msg.SavedQc, model.QcPendingCount) : string.Empty);
             return Result<ReceivingManyResultModel>.Success(model, msg);
 
             Result<ReceivingManyResultModel> Fail(string m)
@@ -391,7 +404,9 @@ namespace AppDelicare.Services.Implement
             public const string ExpiryAuto = "{0}: chưa nhập hạn dùng – hệ thống tự tính = ngày nhận + hạn bảo quản";
             public const string NoConcludeRight = "Bạn không có quyền kết luận kiểm tra – phiếu đã gửi QA";
             public const string ConcludeFailed = "Đã lập phiếu nhưng chưa kết luận được ({0}) – phiếu chờ ở Phê duyệt › Kiểm tra hàng nhập";
-            public const string Saved = "Đã lập {0} phiếu nhập: {1} đã nhập kho, {2} chờ QA";
+            public const string Saved = "Đã lập {0} phiếu nhập: {1} đã ghi sổ";
+            public const string SavedPrep = ", {0} dòng đã giao Tổ sơ chế";
+            public const string SavedQc = ", {0} chờ QA";
         }
     }
 }

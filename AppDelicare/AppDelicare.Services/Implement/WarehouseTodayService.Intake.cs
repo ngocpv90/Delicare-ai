@@ -88,7 +88,9 @@ namespace AppDelicare.Services.Implement
                 foreach (var x in lines)
                 {
                     var gl = x.Line;
-                    bool needPrep = intake.Contains(gl.IngredientId);
+                    // KHO-6 (D-192 e): dòng nhận trước Prep:FullSince = tồn thô cũ (đã dùng được) – không đưa vào luồng giao sơ chế, trừ dòng Kho đã giao.
+                    bool needPrep = intake.Contains(gl.IngredientId)
+                        && (_rules.Prep.FullSince == null || x.ReceiptDate >= _rules.Prep.FullSince.Value.Date || prepByLine.ContainsKey(gl.Id));
                     var row = new WarehouseIntakeRowModel
                     {
                         Key = gl.Id, SupplierId = x.SupplierId, PurchaseOrderId = x.PurchaseOrderId, IngredientId = gl.IngredientId, RequiresPrep = needPrep,
