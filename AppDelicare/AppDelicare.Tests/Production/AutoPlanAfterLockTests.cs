@@ -207,6 +207,28 @@ namespace AppDelicare.Tests.Production
             (await _factory.QueryAsync(db => db.ProductionOrder.AsNoTracking().Where(o => o.ProductionPlanId == planId).SumAsync(o => o.PlannedQty))).Should().Be(120);
         }
 
+        /// <summary>PLAN-MRP: kế hoạch 0 món do job Tính nhu cầu NL tạo (thực đơn chưa công bố lúc chạy) không phải "sửa tay" → Lập lại dựng lại món và phát hành.</summary>
+        [Fact]
+        public async Task Mrp_created_empty_plan_is_rebuilt_not_treated_as_hand_edited()
+        {
+            var day = new DateTime(2027, 7, 12);
+            _factory.Clock.FixedNow = day.AddDays(-1).AddHours(23);
+            var (order, _) = await SeedAsync("AP6", day, lockedRecipe: true, stockKg: 30);
+            await _factory.SeedAsync(db => { db.Order.Single(o => o.Id == order).Status = "Locked"; return Task.CompletedTask; });
+            Guid planId = Guid.NewGuid();
+            await _factory.SeedAsync(db =>
+            {
+                db.ProductionPlan.Add(new ProductionPlan { Id = planId, PlanNumber = "KS-AP6", PlanNo = "KS-AP6", ProductionDate = day, PlanDate = day.AddDays(-1), Status = "Draft",
+                    Note = JsonSerializer.Serialize(new { Source = "MRP", CalculatedAt = day.AddDays(-1).AddHours(20).AddMinutes(30), OrderCount = 1, TotalMeals = 100m }) });
+                return Task.CompletedTask;
+            });
+            using var c = _factory.CreateAuthorizedClient();
+            var res = (await c.PostFormAsync("/api/ProductionPlan/Recalculate", ("ProductionDate", day))).Ok();
+            res.GetProperty("status").GetString().Should().Be("RELEASED", res.ToString());
+            string.Join("; ", res.GetProperty("listWarning").EnumerateArray().Select(x => x.GetString())).Should().NotContain("sửa tay");
+            (await _factory.QueryAsync(db => db.ProductionPlanLine.AsNoTracking().Where(l => l.ProductionPlanId == planId && !l.IsDeleted).SumAsync(l => l.PlannedQuantity))).Should().Be(100);
+        }
+
         /// <summary>SX-1 (D-191 b ⑤): nút Phát hành (ProductionPlan/Publish) cho kế hoạch Nháp sửa tay.</summary>
         [Fact]
         public async Task Publish_button_releases_a_hand_edited_draft()
