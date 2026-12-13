@@ -40,8 +40,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Bán lẻ › Nội dung trang khách | `sal-portal-content` | — | — | S | X |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | X | X | X |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | — | X | X | X |
-| Đóng gói & Giao hàng › Điều phối giao hàng | `log-route` | — | X | X | — |
-| Đóng gói & Giao hàng › Theo dõi giao hàng | `log-execution` | — | X | X | X |
+| Đóng gói & Giao hàng › Giao hàng hôm nay | `log-route` | — | X | X | — |
+| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | — | X | X | X |
 | Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | — | X | X | — |
 | Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | — | X | X | — |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X | X | X |

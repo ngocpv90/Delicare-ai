@@ -3,6 +3,14 @@ using System.ComponentModel.DataAnnotations;
 namespace AppDelicare.Model.Request.Custom
 {
     /// <summary>T19: lọc theo ngày giao (+ ca) – danh sách chuyến của ngày / đơn hàng chờ xếp chuyến.</summary>
+    /// <summary>GH-1.1 ⑨: chuyển đổi một lần 1 ngày giao sang giao theo ca (DryRun mặc định = chạy thử).</summary>
+    public class DeliveryShiftConvertRequest
+    {
+        [Required]
+        public DateTime DeliveryDate { get; set; }
+        public bool DryRun { get; set; } = true;
+    }
+
     public class DeliveryDateRequest
     {
         [Required]

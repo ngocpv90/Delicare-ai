@@ -29,7 +29,7 @@ namespace AppDelicare.Services.Implement
                     .OrderBy(r => r.PlannedStart).ThenBy(r => r.RouteNo).ToListAsync();
                 var dos = await db.DeliveryOrder.AsNoTracking().Where(d => !d.IsDeleted && d.DeliveryDate >= day && d.DeliveryDate < next && d.Status != DeliveryOrderStatus.Cancelled).ToListAsync();
                 var stops = await db.DeliveryStop.AsNoTracking().Where(s => !s.IsDeleted && s.DeliveryOrderId != null && dos.Select(d => d.Id).Contains(s.DeliveryOrderId.Value)).ToListAsync();
-                var missing = await PackingReadiness.MissingByOrderAsync(db, _rules, day, [.. dos.Select(d => d.OrderId).Distinct()]);
+                var missing = await PackingReadiness.MissingByDeliveryAsync(db, _rules, day, dos);
                 var custIds = dos.Select(d => d.CustomerId).Distinct().ToList();
                 var custs = await db.Customer.AsNoTracking().Where(c => custIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.DisplayName ?? c.Name);
                 var locIds = dos.Select(d => d.CustomerDeliveryLocationId ?? d.DeliveryLocationId).Where(x => x != null).Select(x => x!.Value).Distinct().ToList();
@@ -38,16 +38,21 @@ namespace AppDelicare.Services.Implement
                 var vehs = await db.Vehicle.AsNoTracking().Where(v => vehIds.Contains(v.Id)).ToDictionaryAsync(v => v.Id, v => (v.LicensePlate ?? v.Code) + (v.VehicleType == null ? string.Empty : " · " + v.VehicleType));
                 var drvIds = routes.Where(r => r.DriverId != null).Select(r => r.DriverId!.Value).Distinct().ToList();
                 var drvs = await db.Employee.AsNoTracking().Where(e => drvIds.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => e.FullName);
+                var shiftIds = dos.Where(d => d.ShiftId != null).Select(d => d.ShiftId!.Value).Distinct().ToList();
+                var shifts = await db.Shift.AsNoTracking().Where(s => shiftIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id);
+                string? ShiftName(Guid? id) => id is { } k && shifts.TryGetValue(k, out var s) ? s.Name ?? s.Code : null;
+                Guid? RouteShift(Guid routeId) { var ids = dos.Where(d => d.DeliveryRouteId == routeId && d.ShiftId != null).Select(d => d.ShiftId!.Value).Distinct().ToList(); return ids.Count == 1 ? ids[0] : null; }
                 var loadedIds = (await db.DeliveryLoading.AsNoTracking().Where(l => !l.IsDeleted && l.Status == DeliveryLoadingStatus.Loaded).Select(l => l.DeliveryOrderId).ToListAsync()).ToHashSet();
                 DispatchPointModel Point(Model.Entity.DeliveryOrder d)
                 {
                     var stop = stops.FirstOrDefault(s => s.DeliveryOrderId == d.Id);
-                    var miss = missing.GetValueOrDefault(d.OrderId) ?? [];
+                    var miss = missing.GetValueOrDefault(d.Id) ?? [];
                     return new DispatchPointModel
                     {
                         DeliveryOrderId = d.Id, OrderId = d.OrderId, DeliveryNumber = d.DeliveryNumber ?? d.DeliveryNo, CustomerName = custs.GetValueOrDefault(d.CustomerId),
                         LocationName = (d.CustomerDeliveryLocationId ?? d.DeliveryLocationId) is { } l ? locs.GetValueOrDefault(l) : null,
                         Meals = stop?.PlannedMealQty ?? d.MealQuantity ?? 0m, PlannedTime = d.PlannedDeliveryTime, Complete = miss.Count == 0, ListMissing = miss,
+                        ShiftId = d.ShiftId, ShiftName = ShiftName(d.ShiftId),
                     };
                 }
                 var model = new DispatchBoardModel { Date = day };
@@ -57,6 +62,7 @@ namespace AppDelicare.Services.Implement
                     model.ListRoute.Add(new DispatchRouteModel
                     {
                         Id = r.Id, RouteNo = DeliveryRules.RouteNumber(r), Name = r.Name, VehicleName = r.VehicleId is { } v ? vehs.GetValueOrDefault(v) : null,
+                        VehicleId = r.VehicleId, DriverId = r.DriverId, ShiftId = RouteShift(r.Id), ShiftName = ShiftName(RouteShift(r.Id)),
                         DriverName = r.DriverId is { } dr ? drvs.GetValueOrDefault(dr) : null, PlannedStart = r.PlannedStart, Status = r.Status, StatusName = DeliveryRouteStatus.Label(r.Status),
                         PointsComplete = points.Count(p => p.Complete), CanLoad = points.Count != 0 && points.All(p => p.Complete) && OpenRoute.Contains(r.Status),
                         Loaded = points.Count != 0 && dos.Where(d => d.DeliveryRouteId == r.Id).All(d => loadedIds.Contains(d.Id)), ListPoint = points,
@@ -68,6 +74,11 @@ namespace AppDelicare.Services.Implement
                 var allPoints = model.ListRoute.SelectMany(r => r.ListPoint).Concat(model.ListUnassigned).ToList();
                 model.PointsTotal = allPoints.Count;
                 model.PointsComplete = allPoints.Count(p => p.Complete);
+                model.ListShift = [.. shifts.Values.OrderBy(s => s.StartTime ?? TimeSpan.MaxValue).ThenBy(s => s.Code, StringComparer.Ordinal).Select(s => new DispatchShiftModel
+                {
+                    Id = s.Id, Code = s.Code, Name = s.Name ?? s.Code, StartTime = s.StartTime, EndTime = s.EndTime,
+                    RouteCount = model.ListRoute.Count(r => r.ShiftId == s.Id), PointCount = dos.Count(d => d.ShiftId == s.Id),
+                })];
                 return Result<DispatchBoardModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
@@ -111,7 +122,7 @@ namespace AppDelicare.Services.Implement
                 if (vehicles.Count == 0)
                 {
                     await BusinessNotifier.ToMenusAsync(_notifications, db, NotificationCatalog.RouteReady, ["#/log-route"],
-                        new { title = $"Chưa tự lập chuyến ngày {date:dd/MM}", detail = "Chưa có xe sẵn sàng – điểm giao nằm ở \"Chưa gán chuyến\" của Điều phối giao hàng" },
+                        new { title = $"Chưa tự lập chuyến ngày {date:dd/MM}", detail = "Chưa có xe sẵn sàng – điểm giao nằm ở \"Chưa gán chuyến\" của Giao hàng hôm nay" },
                         $"{NotificationCatalog.RouteReady}:NOVEH:{date:yyyyMMdd}");
                     return "Chưa có xe sẵn sàng – chưa tự lập chuyến";
                 }
@@ -128,7 +139,7 @@ namespace AppDelicare.Services.Implement
                 if (noDriver.Count != 0)
                 {
                     await BusinessNotifier.ToMenusAsync(_notifications, db, NotificationCatalog.RouteReady, ["#/log-route"],
-                        new { title = $"{noDriver.Count} chuyến ngày {date:dd/MM} chưa có tài xế", detail = "Xe chưa có tài xế mặc định / tài xế đã nghỉ – gán ở Điều phối giao hàng, đặt tài xế mặc định ở Xe giao hàng", lines = noDriver.Take(10).ToList() },
+                        new { title = $"{noDriver.Count} chuyến ngày {date:dd/MM} chưa có tài xế", detail = "Xe chưa có tài xế mặc định / tài xế đã nghỉ – gán ở Giao hàng hôm nay, đặt tài xế mặc định ở Xe giao hàng", lines = noDriver.Take(10).ToList() },
                         $"{NotificationCatalog.RouteReady}:NODRV:{date:yyyyMMdd}");
                 }
                 return r.ResponseMessage;

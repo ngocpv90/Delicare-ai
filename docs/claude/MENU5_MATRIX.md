@@ -94,8 +94,9 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Chất lượng & ATTP › Sự cố nhà cung cấp | `qc-supplier-issue` | X | X | X | X | X | — | — | X | — | — | — | — | — | — | — | — | — | — | X | Q |
 | Chất lượng & ATTP › Bộ kiểm tra ATTP | `qc-checklist` | X | X | X | X | — | — | — | — | X | — | — | — | — | — | — | — | — | — | X | Q |
 | Đóng gói & Giao hàng › Chia suất & đóng gói | `log-packing-order` | X | X | X | — | — | — | — | — | S | X | — | — | — | — | — | — | — | — | X | — |
-| Đóng gói & Giao hàng › Điều phối giao hàng | `log-route` | X | X | X | — | — | — | — | — | — | S | — | — | — | X | X | — | — | — | X | X |
-| Đóng gói & Giao hàng › Theo dõi giao hàng | `log-execution` | X | X | X | — | — | — | — | — | — | S | S | — | — | X | X | X | X (IX) | — | X | X |
+| Đóng gói & Giao hàng › Giao hàng hôm nay | `log-route` | X | X | X | — | — | — | — | — | — | S | — | — | — | X | X | — | — | — | X | X |
+| Đóng gói & Giao hàng › Chuyến của tôi | `log-my-trip` | X | X | X | — | — | — | — | — | — | Sửa | — | — | — | — | — | — | — | — | X | — |
+| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | X | X | X | — | — | — | — | — | — | S | S | — | — | X | X | X | X (IX) | — | X | X |
 | Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | X | X | X | — | — | — | — | — | — | S | S | — | — | X | X | — | X (IX) | — | X | — |
 | Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X | X | X | — | — | — | — | — | X | S | X | — | — | X | X | — | Sửa (Xuất) | — | X | — |
 | Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | X | X | X | S | X | X | — | X | X | X | — | — | — | — | — | — | X (IX) | — | X | — |
@@ -159,16 +160,16 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 ## Số mục được vào / số ô quyền
 
 ```
-  CEO           vào 141 mục · ô quyền  201
-  CEO-PMO       vào 125 mục · ô quyền  146
-  COO           vào 150 mục · ô quyền  214
+  CEO           vào 142 mục · ô quyền  202
+  CEO-PMO       vào 126 mục · ô quyền  147
+  COO           vào 151 mục · ô quyền  215
   OPS-PLAN      vào  53 mục · ô quyền   99
   OPS-SCM       vào  38 mục · ô quyền   79
   OPS-WH        vào  40 mục · ô quyền  108
   OPS-KSTORE    vào  23 mục · ô quyền   44
   OPS-SCM-HEAD  vào  59 mục · ô quyền  170
   OPS-KIT       vào  52 mục · ô quyền   94
-  OPS-LOG       vào  34 mục · ô quyền   64
+  OPS-LOG       vào  35 mục · ô quyền   66
   OPS-POS       vào  22 mục · ô quyền   39
   OPS-MNT       vào  12 mục · ô quyền   20
   SAL-SALES     vào  22 mục · ô quyền   41
@@ -177,7 +178,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
   SAL-CS        vào  23 mục · ô quyền   32
   FIN-ACC       vào  58 mục · ô quyền  178
   FIN-HR        vào  24 mục · ô quyền   70
-  FIN-IT        vào 137 mục · ô quyền  266
+  FIN-IT        vào 138 mục · ô quyền  267
   QA            vào  52 mục · ô quyền  104
   Duyệt: crm-contract = CEO; crm-price-policy = CEO; scm-pm = COO, CEO; crm-order = SAL-HEAD, COO; menu-recipe = COO; menu-recipe-l1 = OPS-KIT; menu-menu = COO; menu-change-request = COO; prod-plan = COO; scm-adjustment = COO; scm-stockcount = OPS-SCM-HEAD, COO; scm-stockcount-l2 = FIN-ACC; hr-leave = FIN-HR, COO; hr-swap = FIN-HR, COO; qc-inspection = QA; prod-batch = QA; scm-lot = QA; adm-user = FIN-IT; crm-recon-reopen = COO; acc-period-unlock = COO; scm-disposal = COO; dash-waste-std = COO, CEO; ai-agent-cmd = OPS-WH, OPS-KIT, QA, OPS-SCM, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-HR, COO, OPS-PLAN, OPS-POS, SAL-SALES, SAL-CON, SAL-CS; kb-sop = CEO, COO, OPS-KIT, QA, OPS-WH, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-ACC, FIN-HR; log-load-short = COO, OPS-SCM-HEAD
 ```

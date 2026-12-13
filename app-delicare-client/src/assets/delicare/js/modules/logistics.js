@@ -177,6 +177,8 @@
     return (d.length ? d : all).sort((a, b) => String(a.FullName || '').localeCompare(String(b.FullName || ''), 'vi'));
   };
   const driverOpts = () => opt('', '— Chưa chọn tài xế —', true) + drivers().map(e => opt(e.Id, Store.label('Employee', e))).join('');
+  // GH-1.2: màn Giao hàng hôm nay (log-today.js) dùng chung nguồn xe / tài xế.
+  APP.logPick = { vehicles, vehLabel, drivers };
   function routePlan(date) {
     const vs = vehicles(); if (!vs.length) return UI.toast('Chưa có xe nào sẵn sàng', 'warn');
     UI.modal({ title: 'Lập chuyến theo khu vực', sub: 'Ngày giao ' + U.date(date),

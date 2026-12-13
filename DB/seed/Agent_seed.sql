@@ -126,6 +126,7 @@ INSERT INTO @R VALUES
     (N'AGENT_VIVI', N'#/log-execution'),
     (N'AGENT_VIVI', N'#/log-gps'),
     (N'AGENT_VIVI', N'#/log-loading'),
+    (N'AGENT_VIVI', N'#/log-my-trip'),
     (N'AGENT_VIVI', N'#/log-packaging-ledger'),
     (N'AGENT_VIVI', N'#/log-packaging-norm'),
     (N'AGENT_VIVI', N'#/log-packaging-type'),
@@ -459,14 +460,15 @@ INSERT INTO @R VALUES
     (N'AGENT_LOG', N'#/log-execution'),
     (N'AGENT_LOG', N'#/log-gps'),
     (N'AGENT_LOG', N'#/log-loading'),
+    (N'AGENT_LOG', N'#/log-my-trip'),
     (N'AGENT_LOG', N'#/log-packaging-ledger'),
     (N'AGENT_LOG', N'#/log-packaging-norm'),
     (N'AGENT_LOG', N'#/log-packaging-type'),
     (N'AGENT_LOG', N'#/log-packing-order'),
-    (N'AGENT_LOG', N'#/log-packing-result'),
-    (N'AGENT_LOG', N'#/log-pod'),
-    (N'AGENT_LOG', N'#/log-route');
+    (N'AGENT_LOG', N'#/log-packing-result');
 INSERT INTO @R VALUES
+    (N'AGENT_LOG', N'#/log-pod'),
+    (N'AGENT_LOG', N'#/log-route'),
     (N'AGENT_LOG', N'#/log-vehicle'),
     (N'AGENT_LOG', N'#/prod-plan'),
     (N'AGENT_LOG', N'#/qc-temperature'),

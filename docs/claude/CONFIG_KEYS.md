@@ -196,6 +196,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:StockCountVariancePctNeedApproval` | decimal | 2.0m | – | – |
 | `BusinessRules:PortionDeviationPctNeedApproval` | decimal | 30.0m | – | – |
 | `BusinessRules:TransportMinutesBeforeCutoff` | int | 60 | – | – |
+| `BusinessRules:Delivery:ArriveBeforeShiftMinutes` | int | 30 | GH-1.1 ④ (PROPOSED – BA/PO CONFIRM): chuyến của ca – giờ giao dự kiến của điểm = giờ bắt đầu ca − số phút này khi khung giờ nhận của điểm không nằm trong ca. | D-194 |
 | `BusinessRules:CoreTempMinC` | decimal | 70.0m | – | – |
 | `BusinessRules:MaterialIssueTolerancePercent` | decimal | 2.0m | UI-6.56 (D-154 d): dung sai % khi đối chiếu Cần / Đã xuất của mẻ (trong dung sai = Đủ; vượt trên = Dư). Đơn vị đếm so số nguyên. | UI-6.56 |
 | `BusinessRules:DeliveryTempMinC` | decimal | 60.0m | – | – |

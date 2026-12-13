@@ -388,6 +388,9 @@ public static partial class Seeds
         ("#/scm-issue", "Xuất kho sản xuất", "Xuất kho"),
         // KHO-5.5 (D-188 b, m): "Tồn kho" → "Tình trạng kho" (tra cứu tồn + bắt đầu việc từ lô); màn 5 câu hỏi cũ thành mục quyền "Tổng quan kho (Trưởng kho)".
         ("#/scm-inv-balance", "Tồn kho", "Tình trạng kho"),
+        // GH-1.3 (D-194 gói 3): giao hàng theo ca – Điều phối → "Giao hàng hôm nay" (4 tab theo ca), Theo dõi → "Sổ giao hàng" (tra cứu); giữ mã / quyền log-route, log-execution.
+        ("#/log-route", "Điều phối giao hàng", "Giao hàng hôm nay"),
+        ("#/log-execution", "Theo dõi giao hàng", "Sổ giao hàng"),
     ];
 
     /// <summary>

@@ -10,6 +10,7 @@ CREATE OR ALTER PROCEDURE [dbo].[uspDeliveryOrder_GetAll] (
 	, @Status NVARCHAR(MAX) = NULL
 	, @CustomerDeliveryLocationId UNIQUEIDENTIFIER = NULL
 	, @DeliveryRouteId UNIQUEIDENTIFIER = NULL
+	, @ShiftId UNIQUEIDENTIFIER = NULL
 	, @DeliveryNumber NVARCHAR(MAX) = NULL
 	, @PlannedDeliveryTime DATETIME2 = NULL
 	, @ActualDeliveryTime DATETIME2 = NULL
@@ -43,7 +44,8 @@ BEGIN
 			, t.[PlannedDeliveryTime]
 			, t.[ActualDeliveryTime]
 			, t.[Note]
-			, t.[MealQuantity] -- GAP-COL-1 P2: số suất (cột thật thay thẻ [SUAT:n])
+			, t.[MealQuantity]
+			, t.[ShiftId]
 			, t.[CreatedDate]
 		FROM [dbo].[DeliveryOrder] AS t
 		LEFT JOIN [dbo].[Order] AS j1 ON j1.[Id] = t.[OrderId]
@@ -56,6 +58,7 @@ BEGIN
 			AND (ISNULL(@Status, '') = '' OR t.[Status] = @Status)
 			AND (@CustomerDeliveryLocationId IS NULL OR t.[CustomerDeliveryLocationId] = @CustomerDeliveryLocationId)
 			AND (@DeliveryRouteId IS NULL OR t.[DeliveryRouteId] = @DeliveryRouteId)
+			AND (@ShiftId IS NULL OR t.[ShiftId] = @ShiftId)
 			AND (ISNULL(@DeliveryNumber, '') = '' OR t.[DeliveryNumber] LIKE CONCAT('%', @DeliveryNumber, '%'))
 			AND (@PlannedDeliveryTime IS NULL OR t.[PlannedDeliveryTime] = @PlannedDeliveryTime)
 			AND (@ActualDeliveryTime IS NULL OR t.[ActualDeliveryTime] = @ActualDeliveryTime)
@@ -94,6 +97,10 @@ BEGIN
 		CASE WHEN @SortOrder = 'descend' AND @SortField = 'actualDeliveryTime' THEN r.[ActualDeliveryTime] END DESC,
 		CASE WHEN @SortOrder = 'ascend' AND @SortField = 'note' THEN r.[Note] END ASC,
 		CASE WHEN @SortOrder = 'descend' AND @SortField = 'note' THEN r.[Note] END DESC,
+		CASE WHEN @SortOrder = 'ascend' AND @SortField = 'mealQuantity' THEN r.[MealQuantity] END ASC,
+		CASE WHEN @SortOrder = 'descend' AND @SortField = 'mealQuantity' THEN r.[MealQuantity] END DESC,
+		CASE WHEN @SortOrder = 'ascend' AND @SortField = 'shiftId' THEN r.[ShiftId] END ASC,
+		CASE WHEN @SortOrder = 'descend' AND @SortField = 'shiftId' THEN r.[ShiftId] END DESC,
 		CASE WHEN @SortOrder = 'ascend' AND @SortField = 'createdDate' THEN r.[CreatedDate] END ASC,
 		CASE WHEN @SortOrder = 'descend' AND @SortField = 'createdDate' THEN r.[CreatedDate] END DESC,
 		r.[CreatedDate] DESC

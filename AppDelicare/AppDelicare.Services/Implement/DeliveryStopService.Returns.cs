@@ -132,7 +132,7 @@ namespace AppDelicare.Services.Implement
             try
             {
                 await BusinessNotifier.ToMenusAsync(_notifications, _unitOfWork.DbContext, NotificationCatalog.RouteReady, ["#/log-route"],
-                    new { title = $"Giao thất bại – chuyến {DeliveryRules.RouteNumber(route)} điểm #{stop.SequenceNo}", detail = $"{reason}. Điểm ở cột \"Cần giao lại\" của Điều phối giao hàng – gán chuyến khác" },
+                    new { title = $"Giao thất bại – chuyến {DeliveryRules.RouteNumber(route)} điểm #{stop.SequenceNo}", detail = $"{reason}. Điểm ở tab \"Cần giao lại\" của Giao hàng hôm nay – gán chuyến cùng ca" },
                     $"{NotificationCatalog.RouteReady}:FAIL:{stop.Id:N}");
             }
             catch (Exception ex)

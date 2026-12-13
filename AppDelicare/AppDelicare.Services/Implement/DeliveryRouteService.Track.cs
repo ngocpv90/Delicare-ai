@@ -47,23 +47,35 @@ namespace AppDelicare.Services.Implement
                 var refs = dos.Values.Select(d => d.DeliveryNumber ?? d.DeliveryNo).Where(n => n != null).ToList();
                 var trays = (await db.PackagingLedger.AsNoTracking().Where(l => !l.IsDeleted && l.TransactionType == PackagingTransactionType.In && l.TransactionAt >= day && l.TransactionAt < next)
                     .Select(l => new { l.Note, l.Quantity }).ToListAsync());
+                var shiftIds = dos.Values.Where(d => d.ShiftId != null).Select(d => d.ShiftId!.Value).Distinct().ToList();
+                var shifts = await db.Shift.AsNoTracking().Where(s => shiftIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id);
                 var model = new TrackBoardModel { Date = day };
                 foreach (var r in routes)
                 {
                     var rStops = stops.Where(s => s.DeliveryRouteId == r.Id).ToList();
                     var last = events.LastOrDefault(e => e.DeliveryRouteId == r.Id);
-                    var dispatch = events.FirstOrDefault(e => e.DeliveryRouteId == r.Id && e.TemperatureC != null);
+                    // GH-1 (UAT E19): nhiệt độ xuất bến = lần đo cấp chuyến CUỐI trước giờ xuất bến (đo lại sau khắc phục), không phải lần đầu.
+                    var dispatch = events.LastOrDefault(e => e.DeliveryRouteId == r.Id && e.TemperatureC != null && e.DeliveryOrderId == null && (r.ActualStart == null || e.EventAt <= r.ActualStart.Value.AddMinutes(1)))
+                        ?? events.FirstOrDefault(e => e.DeliveryRouteId == r.Id && e.TemperatureC != null);
                     var tr = new TrackRouteModel
                     {
                         Id = r.Id, RouteNo = DeliveryRules.RouteNumber(r), VehicleName = r.VehicleId is { } v ? vehs.GetValueOrDefault(v) : null, DriverId = r.DriverId,
                         DriverName = r.DriverId is { } dr ? drvs.GetValueOrDefault(dr) : null, PlannedStart = r.PlannedStart, ActualStart = r.ActualStart, DispatchTemperature = dispatch?.TemperatureC,
                         Status = r.Status, StatusName = DeliveryRouteStatus.Label(r.Status), LastPosition = last?.Description, LastPositionAt = last?.EventAt,
                     };
+                    var rShift = rStops.Select(s => s.DeliveryOrderId is { } x ? dos.GetValueOrDefault(x)?.ShiftId : null).Where(x => x != null).Distinct().ToList();
+                    if (rShift.Count == 1 && shifts.TryGetValue(rShift[0]!.Value, out var rs))
+                    {
+                        tr.ShiftId = rs.Id;
+                        tr.ShiftName = rs.Name ?? rs.Code;
+                    }
                     foreach (var s in rStops)
                     {
                         var d = s.DeliveryOrderId is { } did ? dos.GetValueOrDefault(did) : null;
                         var loc = s.DeliveryLocationId is { } lid ? locs.GetValueOrDefault(lid) : null;
-                        DateTime? windowEnd = loc?.DeliveryWindowTo is { } w ? day + w : null;
+                        // GH-1.1 ⑧: trễ so với giờ của ca (khung nhận của điểm nếu nằm trong ca, không thì giờ bắt đầu ca); đơn giao cũ không ca → khung nhận cả ngày.
+                        var dShift = d?.ShiftId is { } dsid ? shifts.GetValueOrDefault(dsid) : null;
+                        DateTime? windowEnd = DeliveryRules.ShiftDeadline(day, dShift, loc?.DeliveryWindowTo, _rules);
                         var pod = s.DeliveryOrderId is { } pid ? pods.GetValueOrDefault(pid) : null;
                         string code = StopCode(s.StopStatus);
                         bool late = windowEnd != null && ((code is "PLANNED" or "ARRIVED" && now > windowEnd) || (code == "DELIVERED" && (pod?.ReceivedAt ?? s.ActualArrival) > windowEnd));

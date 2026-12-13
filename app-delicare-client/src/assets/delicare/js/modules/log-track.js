@@ -107,6 +107,8 @@
       body.querySelectorAll('[data-hand]').forEach(b => b.onclick = () => handover(b.dataset.hand, re));
     });
   }
+  // GH-1.2: Giao hàng hôm nay / Chuyến của tôi / Sổ giao hàng (log-today.js) dùng lại hộp bàn giao + sổ giao nhận + bản đồ.
+  APP.logTrack = { handover: (id, re) => handover(id, re), podBook: (b, d) => podBook(b, d), mapTab: (b, d) => mapTab(b, d), geo: () => geo() };
   function handover(stopId, re) {
     Store.query('DeliveryStop/GetHandover', { id: stopId }).then(x => {
       if (!x.ok) return UI.toast(esc(x.message || 'Không tải được dữ liệu bàn giao'), 'err');

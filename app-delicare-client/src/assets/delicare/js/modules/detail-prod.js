@@ -324,7 +324,7 @@
           { act: 'print', icon: 'export', label: 'In phiếu giao (PDF)', ok: true },
           { act: 'note', icon: 'export', label: 'Biên bản giao hàng', ok: true },
         ],
-        more: [D.can('log-execution') ? `<button data-h="exec">Theo dõi giao hàng</button>` : ''],
+        more: [D.can('log-execution') ? `<button data-h="exec">Sổ giao hàng</button>` : ''],
       };
     },
     kpis: o => {

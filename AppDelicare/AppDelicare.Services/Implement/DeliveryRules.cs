@@ -127,6 +127,84 @@ namespace AppDelicare.Services.Implement
             return orders.ToDictionary(o => o.Id, o => OrderQuantity(o, lines) - allocated.GetValueOrDefault(o.Id));
         }
 
+        // ============================================================ GH-1.1 (D-194 gói 3) – giao hàng theo ca
+
+        /// <summary>Ca mặc định (<c>ProductionDefaultShiftCode</c>) cho dòng đơn chưa gán ca.</summary>
+        public static async Task<Guid?> DefaultShiftIdAsync(DatabaseContext db, BusinessRulesOptions rules)
+            => await db.Shift.AsNoTracking().Where(s => s.Code == rules.ProductionDefaultShiftCode && !s.IsDeleted).Select(s => (Guid?)s.Id).FirstOrDefaultAsync();
+
+        /// <summary>
+        /// GH-1.1 ①: suất còn lại của từng (đơn hàng × ca). Ca = <c>OrderLine.ShiftId</c>, dòng chưa gán ca → ca mặc định; Σ dòng lệch tổng đơn → phần lệch dồn vào ca nhiều suất nhất.
+        /// Trừ suất đơn giao còn hiệu lực CÙNG ca (<c>DeliveryOrder.ShiftId</c>). Đơn đã có đơn giao cũ không ca (trước GH-1) → giữ cách cũ: 1 dòng ca trống = tổng − đã lập.
+        /// </summary>
+        public static async Task<List<(Order Order, Guid? ShiftId, decimal Quantity)>> RemainingByShiftAsync(DatabaseContext db, IReadOnlyCollection<Order> orders, BusinessRulesOptions rules,
+            Guid? exceptDeliveryOrderId = null)
+        {
+            var orderIds = orders.Select(o => o.Id).ToList();
+            var lines = await db.OrderLine.AsNoTracking().Where(l => !l.IsDeleted && orderIds.Contains(l.OrderId)).ToListAsync();
+            var active = await db.DeliveryOrder.AsNoTracking()
+                .Where(d => !d.IsDeleted && orderIds.Contains(d.OrderId) && DeliveryOrderStatus.Active.Contains(d.Status!) && d.Id != exceptDeliveryOrderId).ToListAsync();
+            var meals = await DeliveryOrderMealsAsync(db, active);
+            Guid? fallback = await DefaultShiftIdAsync(db, rules);
+            var result = new List<(Order, Guid?, decimal)>();
+            foreach (var order in orders)
+            {
+                decimal total = OrderQuantity(order, lines);
+                var dos = active.Where(d => d.OrderId == order.Id).ToList();
+                if (dos.Any(d => d.ShiftId == null))
+                {
+                    result.Add((order, null, total - dos.Sum(d => meals[d.Id])));
+                    continue;
+                }
+                var byShift = lines.Where(l => l.OrderId == order.Id).GroupBy(l => l.ShiftId ?? fallback)
+                    .Select(g => (ShiftId: g.Key, Quantity: g.Sum(l => l.Quantity))).OrderByDescending(g => g.Quantity).ToList();
+                if (byShift.Count == 0)
+                {
+                    byShift.Add((fallback, total));
+                }
+                else if (byShift.Sum(g => g.Quantity) != total)
+                {
+                    byShift[0] = (byShift[0].ShiftId, Math.Max(0m, byShift[0].Quantity + total - byShift.Sum(g => g.Quantity)));
+                }
+                foreach (var g in byShift)
+                {
+                    result.Add((order, g.ShiftId, g.Quantity - dos.Where(d => d.ShiftId == g.ShiftId).Sum(d => meals[d.Id])));
+                }
+            }
+            return result;
+        }
+
+        /// <summary>
+        /// GH-1.1 ④: giờ giao dự kiến của điểm trên chuyến của ca – khung giờ nhận của điểm nếu nằm trong ca; không thì giờ bắt đầu ca − <c>Delivery.ArriveBeforeShiftMinutes</c>.
+        /// Ca không có giờ bắt đầu → khung giờ của điểm (cách cũ).
+        /// </summary>
+        public static DateTime? ShiftArrival(DateTime date, Shift? shift, TimeSpan? windowFrom, BusinessRulesOptions rules)
+        {
+            if (shift?.StartTime is not { } start)
+            {
+                return windowFrom is { } w ? date.Add(w) : null;
+            }
+            TimeSpan end = shift.EndTime is { } e && e > start ? e : start.Add(TimeSpan.FromHours(4));
+            if (windowFrom is { } from && from >= start.Subtract(TimeSpan.FromMinutes(rules.Delivery.ArriveBeforeShiftMinutes)) && from <= end)
+            {
+                return date.Add(from);
+            }
+            return date.Add(start).AddMinutes(-rules.Delivery.ArriveBeforeShiftMinutes);
+        }
+
+        /// <summary>
+        /// GH-1.1 ⑧: hạn giao của điểm để tính "trễ" – khung nhận (đến) của điểm nếu nằm trong ca; không thì giờ bắt đầu ca. Không ca → khung nhận cả ngày (cách cũ).
+        /// </summary>
+        public static DateTime? ShiftDeadline(DateTime day, Shift? shift, TimeSpan? windowTo, BusinessRulesOptions rules)
+        {
+            if (shift?.StartTime is not { } start)
+            {
+                return windowTo is { } w ? day + w : null;
+            }
+            TimeSpan end = shift.EndTime is { } e && e > start ? e : start.Add(TimeSpan.FromHours(4));
+            return windowTo is { } to && to >= start.Subtract(TimeSpan.FromMinutes(rules.Delivery.ArriveBeforeShiftMinutes)) && to <= end ? day + to : day + start;
+        }
+
         /// <summary>Đơn giao đã có dòng xếp hàng Loaded (đã lên xe).</summary>
         /// <summary>
         /// Đã xếp lên xe của CHUYẾN HIỆN TẠI. UI-6.49 (2): đơn giao thất bại mở lại (Cần giao lại – bỏ chuyến cũ) không còn tính là đã xếp → gán sang chuyến khác
@@ -307,11 +385,17 @@ namespace AppDelicare.Services.Implement
                 SourceChannel = DeliveryCode.SourceManual,
             });
 
-        /// <summary>Ca của các đơn trên chuyến (OrderLine.ShiftId) – chuyến không có cột ca (GAP-DLV-04).</summary>
+        /// <summary>
+        /// Ca của chuyến. GH-1.1: ca = <c>DeliveryOrder.ShiftId</c> của các đơn giao trên chuyến (chuyến của ca); chuyến cũ (đơn giao chưa có ca) → ca theo dòng đơn hàng như trước (GAP-DLV-04).
+        /// </summary>
         public static async Task<List<Guid>> RouteShiftIdsAsync(DatabaseContext db, Guid routeId, BusinessRulesOptions rules)
         {
-            var orderIds = await db.DeliveryOrder.AsNoTracking().Where(d => !d.IsDeleted && d.DeliveryRouteId == routeId).Select(d => d.OrderId).ToListAsync();
-            return await OrderShiftIdsAsync(db, orderIds, rules);
+            var dos = await db.DeliveryOrder.AsNoTracking().Where(d => !d.IsDeleted && d.DeliveryRouteId == routeId).Select(d => new { d.OrderId, d.ShiftId }).ToListAsync();
+            if (dos.Count != 0 && dos.All(d => d.ShiftId != null))
+            {
+                return [.. dos.Select(d => d.ShiftId!.Value).Distinct()];
+            }
+            return await OrderShiftIdsAsync(db, [.. dos.Select(d => d.OrderId)], rules);
         }
 
         /// <summary>

@@ -100,6 +100,19 @@ namespace AppDelicare.Services.Implement
             }
             return result;
         }
+
+        /// <summary>
+        /// GH-1.1 ⑥: món chưa đóng đủ của từng ĐƠN GIAO – đơn giao có ca chỉ xét ô (đơn × ca × món) của ca đó; đơn giao cũ không ca → mọi ca của đơn (như MissingByOrderAsync).
+        /// </summary>
+        public static async Task<Dictionary<Guid, List<string>>> MissingByDeliveryAsync(DatabaseContext db, BusinessRulesOptions rules, DateTime date, IReadOnlyCollection<DeliveryOrder> deliveryOrders)
+        {
+            var orderIds = deliveryOrders.Select(d => d.OrderId).Distinct().ToList();
+            var cells = (await CellsAsync(db, rules, date, orderIds)).Where(c => c.Status is not ("PACKED" or "DAMAGED")).ToList();
+            var dishIds = cells.Select(c => c.DishId).Distinct().ToList();
+            var names = await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name ?? d.Code);
+            return deliveryOrders.ToDictionary(d => d.Id, d => cells.Where(c => c.OrderId == d.OrderId && (d.ShiftId == null || c.ShiftId == d.ShiftId))
+                .Select(c => names.GetValueOrDefault(c.DishId) ?? "?").Distinct().ToList());
+        }
     }
 
     public partial class PackingOrderService
@@ -124,9 +137,13 @@ namespace AppDelicare.Services.Implement
                 var custs = await db.Customer.AsNoTracking().Where(c => custIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.DisplayName ?? c.Name);
                 var locIds = orders.Values.Where(o => o.DeliveryLocationId != null).Select(o => o.DeliveryLocationId!.Value).Distinct().ToList();
                 var locs = await db.CustomerDeliveryLocation.AsNoTracking().Where(l => locIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id, l => l.Name);
-                var dos = await db.DeliveryOrder.AsNoTracking().Where(d => !d.IsDeleted && orderIds.Contains(d.OrderId)).Select(d => new { d.OrderId, d.DeliveryRouteId }).ToListAsync();
+                // GH-1.2 (5.4): chuyến của ĐÚNG ca đang xem (đơn giao cùng ca; đơn giao cũ không ca → chuyến bất kỳ) + giờ xuất bến để chia chuyến đi sớm trước.
+                var dos = await db.DeliveryOrder.AsNoTracking().Where(d => !d.IsDeleted && orderIds.Contains(d.OrderId) && d.Status != DeliveryOrderStatus.Cancelled)
+                    .Select(d => new { d.OrderId, d.DeliveryRouteId, d.ShiftId }).ToListAsync();
+                dos = [.. dos.OrderByDescending(d => d.ShiftId != null && d.ShiftId == sid)];
                 var routeIds = dos.Where(d => d.DeliveryRouteId != null).Select(d => d.DeliveryRouteId!.Value).Distinct().ToList();
-                var routes = await db.DeliveryRoute.AsNoTracking().Where(r => routeIds.Contains(r.Id)).ToDictionaryAsync(r => r.Id, r => r.Name ?? r.RouteNo ?? r.Code);
+                var routeRows = await db.DeliveryRoute.AsNoTracking().Where(r => routeIds.Contains(r.Id)).ToDictionaryAsync(r => r.Id);
+                var routes = routeRows.ToDictionary(r => r.Key, r => r.Value.Name ?? r.Value.RouteNo ?? r.Value.Code);
                 var model = new PackingBoardModel
                 {
                     Date = day, ShiftId = sid, ShiftName = shifts.FirstOrDefault(s => s.Id == sid)?.Name,
@@ -144,12 +161,14 @@ namespace AppDelicare.Services.Implement
                 foreach (var o in orderIds)
                 {
                     orders.TryGetValue(o, out var ord);
-                    var route = dos.FirstOrDefault(x => x.OrderId == o)?.DeliveryRouteId;
+                    var route = dos.FirstOrDefault(x => x.OrderId == o && (x.ShiftId == null || x.ShiftId == sid))?.DeliveryRouteId;
                     var mine = cells.Where(c => c.OrderId == o).ToList();
                     model.ListRow.Add(new PackingBoardRowModel
                     {
                         OrderId = o, OrderNumber = ord?.OrderNumber ?? ord?.OrderNo, CustomerName = ord == null ? null : custs.GetValueOrDefault(ord.CustomerId),
                         LocationName = ord?.DeliveryLocationId is { } l ? locs.GetValueOrDefault(l) : null, DeliveryRouteId = route, RouteName = route is { } r ? routes.GetValueOrDefault(r) : null,
+                        RouteNo = route is { } rn && routeRows.TryGetValue(rn, out var rr) ? rr.RouteNo ?? rr.Code : null,
+                        RoutePlannedStart = route is { } rp && routeRows.TryGetValue(rp, out var rr2) ? rr2.PlannedStart : null,
                         DishesTotal = mine.Count, DishesDone = mine.Count(c => c.Status is "PACKED" or "DAMAGED"),
                         ListCell = [.. model.ListDish.Select(d => mine.FirstOrDefault(c => c.DishId == d.DishId) is { } c
                             ? new PackingBoardCellModel { DishId = d.DishId, Status = c.Status, Quantity = c.Quantity, Damaged = c.Damaged }

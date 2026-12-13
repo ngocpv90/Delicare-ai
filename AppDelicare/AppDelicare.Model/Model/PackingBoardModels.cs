@@ -41,6 +41,9 @@ namespace AppDelicare.Model.Model
         public string? LocationName { get; set; }
         public Guid? DeliveryRouteId { get; set; }
         public string? RouteName { get; set; }
+        /// <summary>GH-1.2 (5.4): số chuyến + giờ xuất bến kế hoạch của chuyến cùng ca – nhóm điểm theo chuyến, chuyến đi sớm trước.</summary>
+        public string? RouteNo { get; set; }
+        public DateTime? RoutePlannedStart { get; set; }
         public int DishesDone { get; set; }
         public int DishesTotal { get; set; }
         public bool Complete { get; set; }

@@ -48,6 +48,8 @@ namespace AppDelicare.Model.Option
         public MenuLockOptions Menu { get; set; } = new();
         /// <summary>KD-1.4 (D-165 i): mốc chốt lịch tuần – <c>BusinessRules:Order</c>.</summary>
         public OrderWeekOptions Order { get; set; } = new();
+        /// <summary>GH-1 (D-194): giao hàng theo ca – BusinessRules:Delivery.</summary>
+        public DeliveryRulesOptions Delivery { get; set; } = new();
         public int OrderCutoffHourPreviousDay { get; set; } = 20;
         public string OrderLockJobTime { get; set; } = "20:00";
         public string MrpJobTime { get; set; } = "20:30";
@@ -397,6 +399,13 @@ namespace AppDelicare.Model.Option
     }
 
     /// <summary>D-162 a: OFF = như cũ · MEASURE = phiếu sơ chế chỉ ghi số (không đổi tồn) · FULL = xuất thô / nhập đã sơ chế (D-161 c).</summary>
+    /// <summary>GH-1 (D-194 gói 3): cấu hình giao hàng theo ca.</summary>
+    public sealed class DeliveryRulesOptions
+    {
+        /// <summary>GH-1.1 ④: giờ giao dự kiến của điểm = giờ bắt đầu ca − số phút này (khi khung giờ nhận của điểm không nằm trong ca). PROPOSED – BA/PO CONFIRM.</summary>
+        public int ArriveBeforeShiftMinutes { get; set; } = 30;
+    }
+
     public sealed class PrepRulesOptions
     {
         public const string Off = "OFF", Measure = "MEASURE", Full = "FULL";
