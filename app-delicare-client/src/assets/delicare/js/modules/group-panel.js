@@ -131,7 +131,9 @@
   const catMain = cat => { const m = CAT_MAIN.find(([rx]) => rx.test(cat || '')); return m ? m[1] : null; };
   /** Món → { main, nameMain, mismatch, lines }: dòng công thức đang dùng nặng nhất thuộc nhóm thịt / cá / trứng / giò chả; không có → theo tên món. */
   APP.dishMainBuilder = () => {
-    const catName = {}; Store.rows('IngredientCategorie').forEach(c => { catName[c.Id] = c.Name || ''; });
+    // GOLIVE-1.2 (G-QY-2): không có quyền Công thức → không đọc Nhóm NL / Công thức / Dòng công thức (máy chủ 403) – nhóm chính theo tên món.
+    const canR = Store.perm('menu-recipe').access !== false;
+    const catName = {}; if (canR) Store.rows('IngredientCategorie').forEach(c => { catName[c.Id] = c.Name || ''; });
     const ingMain = {};
     const ingLabel = id => {
       if (ingMain[id] !== undefined) return ingMain[id];
@@ -140,7 +142,7 @@
       // Có nhóm → theo nhóm (nước mắm cá ở nhóm Gia vị không tính); chưa phân nhóm → theo tên nguyên liệu.
       return (ingMain[id] = cat ? catMain(cat) : APP.mainOfText(i.Name, true));
     };
-    const active = {}; Store.rows('Recipe').filter(r => r.IsActive).forEach(r => { active[r.DishId] = r; });
+    const active = {}; if (canR) Store.rows('Recipe').filter(r => r.IsActive).forEach(r => { active[r.DishId] = r; });
     const memo = {};
     return d => {
       if (memo[d.Id]) return memo[d.Id];
@@ -240,14 +242,17 @@
   APP.register('menu-dish', (el, f, p) => {
     if (!Store.isLive || !APP.dishListOpt) return baseDish(el, f, p);
     const all = Store.rows('Dishe'), cost = APP.canCost ? APP.canCost() : false;
+    // GOLIVE-1.2 (G-QY-2): vai không xem được Công thức (Kinh doanh) → không tải công thức / nhóm nguyên liệu (trước: 403 nền), bỏ tab / cột / lọc theo công thức.
+    const canRecipe = Store.perm('menu-recipe').access !== false;
     const mainOf = APP.dishMainBuilder();
     const catName = id => (id === '__none' ? NONE : Store.label('DishCategorie', id));
     const missingPrice = d => { const m = mainOf(d); return !!m.recipe && m.lines.some(l => !APP.lineHasPrice(l)); };
-    const tabs = [{ k: 'all', label: 'Tất cả', pred: () => true }, { k: 'nr', label: 'Chưa có công thức', pred: d => !mainOf(d).recipe, warn: true }, { k: 'nw', label: 'Tên lệch công thức', pred: d => mainOf(d).mismatch, warn: true }]
-      .concat(cost ? [{ k: 'nc', label: 'Thiếu giá NCC', pred: missingPrice, warn: true }] : []);
+    const tabs = [{ k: 'all', label: 'Tất cả', pred: () => true }].concat(canRecipe ? [{ k: 'nr', label: 'Chưa có công thức', pred: d => !mainOf(d).recipe, warn: true }, { k: 'nw', label: 'Tên lệch công thức', pred: d => mainOf(d).mismatch, warn: true }] : [])
+      .concat(cost && canRecipe ? [{ k: 'nc', label: 'Thiếu giá NCC', pred: missingPrice, warn: true }] : []);
     const filters = [{ k: 'g', label: 'Nhóm món', get: r => catOf(r, 'DishCategoryId', 'CategoryId'), fmt: catName, foot: Store.perm(f.id).edit !== false || Store.perm(f.id).add !== false ? '<button type="button" class="lk" data-gmng>Quản lý nhóm…</button>' : '' },
       { k: 'm', label: 'Nguyên liệu chính', get: r => mainOf(r).main, order: MAIN_ORDER },
-      { k: 'rc', label: 'Công thức', get: r => (mainOf(r).recipe ? 'yes' : 'no'), order: ['yes', 'no'], fmt: v => (v === 'yes' ? 'Có công thức' : 'Chưa có công thức') }, actFilter];
+      { k: 'rc', label: 'Công thức', get: r => (mainOf(r).recipe ? 'yes' : 'no'), order: ['yes', 'no'], fmt: v => (v === 'yes' ? 'Có công thức' : 'Chưa có công thức') }, actFilter]
+      .filter(x => canRecipe || x.k !== 'rc');
     const grp = { fields: ['DishCategoryId', 'CategoryId'], api: 'DishCategory/GetWithCount', ctl: 'DishCategory', table: 'DishCategorie', screen: 'menu-dish', label: 'Nhóm món', itemLabel: 'món', lineAssign: true };
     const tbl = APP.genericList(el, f, Object.assign({}, APP.dishListOpt, {
       list2: { item: 'món', unit: 'món', placeholder: 'Tìm tên món, mã món…', tabs, filters },
@@ -258,12 +263,12 @@
         { k: 'DishCategoryId', label: 'Nhóm món', text: r => catName(catOf(r, 'DishCategoryId', 'CategoryId')), sortv: r => catName(catOf(r, 'DishCategoryId', 'CategoryId')), render: r => esc(catName(catOf(r, 'DishCategoryId', 'CategoryId'))) },
         { k: 'main', label: 'Nguyên liệu chính', col: false, text: r => mainOf(r).main, sortv: r => MAIN_ORDER.indexOf(mainOf(r).main), render: r => { const m = mainOf(r); return esc(m.main) + (m.mismatch ? ` <span class="tag orange" title="Tên món gợi ý ${esc(m.nameMain)}, công thức dùng chủ yếu ${esc(m.recipeMain)}">lệch tên</span>` : ''); } },
         { k: 'rcp', label: 'Công thức', col: false, text: () => '', sortv: r => mainOf(r).lines.length, render: r => { const m = mainOf(r); return m.recipe ? UI.tag(U.num(m.lines.length) + ' nguyên liệu', 'green') : UI.tag('Chưa có', 'orange'); } }]
-        .concat(cost ? [{ k: 'cpp', label: 'CP NVL / suất', col: false, num: true, text: () => '', sortv: r => { const m = mainOf(r); return m.recipe && !missingPrice(r) ? APP.recipeCost(m.recipe.Id) : -1; }, render: r => { const m = mainOf(r); return !m.recipe ? '<span class="muted">–</span>' : missingPrice(r) ? '<span class="muted">thiếu giá</span>' : U.money(APP.recipeCost(m.recipe.Id)); } }] : []),
+        .filter(c => canRecipe || c.k !== 'rcp').concat(cost && canRecipe ? [{ k: 'cpp', label: 'CP NVL / suất', col: false, num: true, text: () => '', sortv: r => { const m = mainOf(r); return m.recipe && !missingPrice(r) ? APP.recipeCost(m.recipe.Id) : -1; }, render: r => { const m = mainOf(r); return !m.recipe ? '<span class="muted">–</span>' : missingPrice(r) ? '<span class="muted">thiếu giá</span>' : U.money(APP.recipeCost(m.recipe.Id)); } }] : []),
     }));
     const openG = () => APP.groupsModal(grp, id => tbl.setMulti('g', [id]));
     const gm = el.querySelector('[data-gm]'); if (gm) gm.onclick = openG;
     el.addEventListener('click', e => { if (e.target.closest('[data-gmng]')) { e.stopPropagation(); el.querySelector('#gt')._dlClose && el.querySelector('#gt')._dlClose(); openG(); } });
-    const need = ['DishCategorie', 'Recipe', 'RecipeLine', 'Ingredient', 'IngredientCategorie'].concat(cost ? ['SupplierMaterial'] : []);
+    const need = ['DishCategorie'].concat(canRecipe ? ['Recipe', 'RecipeLine', 'Ingredient', 'IngredientCategorie'] : []).concat(cost && canRecipe ? ['SupplierMaterial'] : []);
     if (!APP._dishLoaded) { APP._dishLoaded = true; Promise.all(need.map(t => Store.ensure(t))).then(() => { if (APP.current === 'menu-dish') { APP._restoreList = 'menu-dish'; APP.refresh(); } }); }
   });
 })();

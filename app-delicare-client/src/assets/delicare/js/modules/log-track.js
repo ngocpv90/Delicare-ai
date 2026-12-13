@@ -172,7 +172,7 @@
     });
   });
   function lossForm(re) {
-    const cs = Store.rows('Customer');
+    const cs = UI.liveRows('Customer');
     UI.modal({ title: 'Ghi thất thoát khay hộp', size: 'sm',
       body: `<div class="field"><label>Khách hàng *</label><select class="select" id="lsC">${cs.map(c => `<option value="${c.Id}">${esc(Store.label('Customer', c))}</option>`).join('')}</select></div><div class="field mt"><label>Loại *</label>${UI.refSelect('lsP', 'PackagingType', { required: true, placeholder: '— Chọn loại —' })}</div><div class="field mt"><label>Số lượng *</label><input class="input" type="number" min="1" id="lsQ"></div><div class="field mt"><label>Lý do *</label><textarea class="input" rows="2" id="lsR" maxlength="1000"></textarea></div><div class="small muted mt">Dòng sổ không sửa / xóa được.</div>`,
       foot: '<button class="btn" data-close>Hủy</button><button class="btn danger" id="lsGo">Ghi thất thoát</button>',

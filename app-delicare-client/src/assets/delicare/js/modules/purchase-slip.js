@@ -74,7 +74,7 @@
     if (hp.view === 'new') return newPage(el, f, hp);
     if (['plan', 'slips', 'send'].includes(hp.tab)) st.tab = hp.tab;
     const p = perm();
-    el.innerHTML = APP.header(f, `${p.add !== false ? `<button class="btn primary" id="pmNew">${I('plus')} Lập phiếu mua</button>` : ''}<button class="btn" id="pmReload">${I('refresh')} Tính lại</button>`, { noNote: true, noSub: true })
+    el.innerHTML = APP.header(f, `${p.add !== false ? `<button class="btn primary" id="pmNew">${I('plus')} Lập phiếu mua</button>` : ''}<button class="btn" id="pmReload" title="Tải lại kế hoạch mua, phiếu mua và việc gửi NCC (không ghi gì)">${I('refresh')} Tải lại</button>`, { noNote: true, noSub: true })
       + `<div class="card panel dl-card dl-in ow4-card"><div class="tabs dl-tabs" id="pmTabs" role="tablist"></div><div id="pmTool"></div><div id="pmBody">${LOADING}</div></div>`;
     const h1 = el.querySelector('.page-heading h1'); if (h1) h1.insertAdjacentHTML('beforeend', '<span id="pmCut" class="ow4-cut"></span>');
     const nb = el.querySelector('#pmNew'); if (nb) nb.onclick = () => APP.go(SCREEN + '?view=new');
@@ -330,7 +330,7 @@
     };
     const sec = day => {
       const xs = ts.filter(gp => ymd(gp.date) === day), urgent = day === tomorrow, dline = xs[0] && xs[0].deadlineAt;
-      return `<div class="pm-day"><div class="pm-sec">Giao ${dl(day)}<span class="badge ${urgent ? 'red' : 'gray'}">Hạn gửi ${hm(dline)} ${dd(dline)}${urgent ? ' (hôm nay)' : ''}</span><span class="grow"></span><span class="muted small">${xs.length} NCC · ${money(xs.reduce((a, gp) => a + gp.totalAmount, 0))} đ</span>${canEdit && xs.length > 1 ? `<button class="btn sm" data-sentday="${day}">Ghi đã gửi cả ngày</button>` : ''}</div>
+      return `<div class="pm-day"><div class="pm-sec">Giao ${dl(day)}<span class="badge ${urgent ? 'red' : 'gray'}">Hạn gửi ${hm(dline)} ${dd(dline)}${urgent ? ' (hôm nay)' : ''}</span><span class="grow"></span><span class="muted small">${xs.length} NCC · ${money(xs.reduce((a, gp) => a + gp.totalAmount, 0))} đ</span>${canEdit && xs.length > 1 ? `<button class="btn sm" data-copyday="${day}" title="Sao chép tin của ${xs.length} nhà cung cấp (nối liền) và ghi đã gửi qua Zalo">Sao chép cả ngày & ghi đã gửi</button> <button class="btn sm" data-sentday="${day}">Ghi đã gửi cả ngày</button>` : ''}</div>
         <div class="table-wrap"><table class="dt pm-dt"><thead><tr><th>Nhà cung cấp</th><th>Loại</th><th>Gộp từ phiếu</th><th class="r">Dòng</th><th class="r">Tổng (đ)</th><th></th></tr></thead><tbody>${xs.map(row).join('')}</tbody></table></div></div>`;
     };
     body.innerHTML = `${d.pendingSlipCount ? `<div class="notice warn pm-note">${I('alert')}<div>${U.num(d.pendingSlipCount)} phiếu mua còn chờ duyệt – phần đó chưa hiện ở đây.</div></div>` : ''}
@@ -340,7 +340,8 @@
         <td class="r" style="white-space:nowrap">${canEdit ? `<button class="btn sm primary" data-cf="${esc(gp.key)}">Nhà cung cấp đã xác nhận</button> <button class="btn sm danger" data-short="${esc(gp.key)}">Báo thiếu</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>` : ''}</div>`;
     const all = [...ts, ...sent], byKey = k => all.find(gp => gp.key === k);
     body.querySelectorAll('[data-tog]').forEach(b => b.onclick = () => { const k = b.dataset.tog; st.open.has(k) ? st.open.delete(k) : st.open.add(k); sendBody(el, f, body); });
-    body.querySelectorAll('[data-msg]').forEach(b => b.onclick = () => msgModal(byKey(b.dataset.msg)));
+    body.querySelectorAll('[data-msg]').forEach(b => b.onclick = () => msgModal(byKey(b.dataset.msg), canEdit && ts.includes(byKey(b.dataset.msg)) ? () => { st.send = null; st.plan = null; draw(el, f); } : null));
+    body.querySelectorAll('[data-copyday]').forEach(b => b.onclick = () => copyAndMark(ts.filter(gp => ymd(gp.date) === b.dataset.copyday), () => { st.send = null; st.plan = null; draw(el, f); }));
     body.querySelectorAll('[data-xls]').forEach(b => b.onclick = () => Store.download('PurchaseOrder/ExportGroup?' + idsQ(byKey(b.dataset.xls).listPurchaseOrderId)));
     body.querySelectorAll('[data-sent]').forEach(b => b.onclick = () => sentModal([byKey(b.dataset.sent)], el, f));
     body.querySelectorAll('[data-sentday]').forEach(b => b.onclick = () => sentModal(ts.filter(gp => ymd(gp.date) === b.dataset.sentday), el, f));
@@ -353,10 +354,28 @@
     });
     body.querySelectorAll('[data-short]').forEach(b => b.onclick = () => shortModal(byKey(b.dataset.short), el, f));
   }
-  function msgModal(gp) {
+  // GOLIVE-1.3 (SCM-E10-1): sao chép tin + ghi đã gửi (Zalo) trong 1 lần bấm – một NCC (hộp tin nhắn) hoặc cả ngày (nối tin các NCC).
+  const copyText = text => { try { return navigator.clipboard.writeText(text).then(() => true, () => false); } catch (_) { return Promise.resolve(false); } };
+  function copyAndMark(list, after) {
+    Promise.all(list.map(gp => Store.query('PurchaseOrder/GetGroupSendText?' + idsQ(gp.listPurchaseOrderId)))).then(xs => {
+      const bad = xs.findIndex(x => !x.ok);
+      if (bad >= 0) { UI.toast(xs[bad].message || 'Không soạn được tin', 'err'); return; }
+      const text = xs.map(x => x.data.text).join('\n\n────────\n\n');
+      copyText(text).then(ok => {
+        if (!ok) { UI.modal({ title: 'Sao chép tin nhắn', body: `<textarea class="pm-msg" readonly>${esc(text)}</textarea><div class="small muted mt">Trình duyệt chặn sao chép tự động – chọn toàn bộ rồi sao chép, sau đó bấm Ghi đã gửi.</div>`, foot: '<button class="btn primary" data-close>Đóng</button>' }); return; }
+        Promise.all(list.map(gp => Store.act('PurchaseOrder/MarkSentGroup', { json: { listPurchaseOrderId: gp.listPurchaseOrderId, channel: 'ZALO', note: '' }, quiet: true }))).then(rs => {
+          const n = rs.filter(r => r.ok).length;
+          UI.toast(`Đã sao chép tin và ghi đã gửi qua Zalo: ${n} / ${list.length} nhà cung cấp – dán vào Zalo để gửi`, n === list.length ? 'ok' : 'warn');
+          after && after();
+        });
+      });
+    });
+  }
+  function msgModal(gp, afterSent) {
     UI.modal({ title: 'Tin nhắn gửi ' + esc(gp.supplierName || ''), sub: `${esc(gp.kindName)} · giao ${dl(gp.date)}${gp.supplierPhone ? ' · ' + esc(gp.supplierPhone) : ''}${gp.supplierEmail ? ' · ' + esc(gp.supplierEmail) : ''}`,
-      body: `<textarea class="pm-msg" id="pmMsg" readonly>Đang soạn tin…</textarea>`, foot: '<button class="btn" data-close>Đóng</button><button class="btn primary" id="pmCopy">Sao chép</button>',
-      onMount: m => {
+      body: `<textarea class="pm-msg" id="pmMsg" readonly>Đang soạn tin…</textarea>`, foot: '<button class="btn" data-close>Đóng</button><button class="btn" id="pmCopy">Sao chép</button>' + (afterSent ? '<button class="btn primary" id="pmCopySent">Sao chép & ghi đã gửi (Zalo)</button>' : ''),
+      onMount: (m, close) => {
+        const cs = m.querySelector('#pmCopySent'); if (cs) cs.onclick = () => { close(); copyAndMark([gp], afterSent); };
         Store.query('PurchaseOrder/GetGroupSendText?' + idsQ(gp.listPurchaseOrderId)).then(x => { const t = m.querySelector('#pmMsg'); if (t) t.value = x.ok ? x.data.text : (x.message || 'Không soạn được tin'); });
         m.querySelector('#pmCopy').onclick = () => { const t = m.querySelector('#pmMsg'); t.select(); try { navigator.clipboard.writeText(t.value).then(() => UI.toast('Đã sao chép tin nhắn', 'ok'), () => { document.execCommand('copy'); UI.toast('Đã sao chép tin nhắn', 'ok'); }); } catch (_) { document.execCommand('copy'); UI.toast('Đã sao chép tin nhắn', 'ok'); } };
       } });

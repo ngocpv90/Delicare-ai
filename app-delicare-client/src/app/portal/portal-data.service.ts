@@ -24,9 +24,11 @@ export class PortalDataService {
     this.api.catalog(),
     this.api.weeklyMenu(),
     this.api.content(),
+    this.api.status(),
   ]).pipe(
-    map(([file, catalog, menu, content]) => {
+    map(([file, catalog, menu, content, status]) => {
       let d: PortalData = { ...file, catalogSource: 'file', menuSource: 'file' };
+      if (status && status.enabled === false) d = { ...d, retailPaused: true, retailPausedMessage: status.message || '' };
       if (content) d = this.withContent(d, content);
       if (catalog) d = this.withCatalog(d, catalog);
       if (menu) d = this.withMenu(d, menu);

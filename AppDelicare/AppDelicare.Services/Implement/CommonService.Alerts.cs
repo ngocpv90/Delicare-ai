@@ -313,7 +313,7 @@ namespace AppDelicare.Services.Implement
         /// <summary>RETAIL-2: đơn khách lẻ Mới (đặt trên web) chờ gọi xác nhận – quyền Xem màn Đơn khách lẻ. Không lọc chi nhánh (đơn lẻ chưa gắn đơn vị).</summary>
         private async Task RetailAlertAsync(Func<string, bool> can, Action<string, string, int, string, string> add)
         {
-            if (!can(AlertCode.RetailOrderNew))
+            if (!_bizRules.Retail.Enabled || !can(AlertCode.RetailOrderNew)) // GOLIVE-1.1: Bán lẻ tạm tắt → không chuông
             {
                 return;
             }

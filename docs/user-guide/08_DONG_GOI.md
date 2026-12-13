@@ -29,7 +29,6 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X | X |
 | Kinh doanh › Khách hàng | `crm-customer` | — | X |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | — | X |
-| Bán lẻ › Đơn khách lẻ | `sal-retail-order` | X (In) | Sửa (In) |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | — |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | S | — |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | — |

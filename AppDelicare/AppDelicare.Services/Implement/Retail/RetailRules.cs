@@ -61,6 +61,9 @@ namespace AppDelicare.Services.Implement.Retail
             => DateTime.TryParseExact(s?.Trim(), ["yyyy-MM-dd", "yyyy-MM-ddTHH:mm:ss", "dd/MM/yyyy"], CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) ? d.Date : null;
 
         /// <summary>Ngày nhận sớm nhất: trước giờ chốt → ngày mai; từ giờ chốt → ngày kia.</summary>
+        /// <summary>GOLIVE-1.1: lời báo tạm ngừng (cấu hình PausedMessage, trống → câu mặc định).</summary>
+        public static string PausedMessage(RetailRulesOptions rules) => string.IsNullOrWhiteSpace(rules.PausedMessage) ? RetailMessage.PortalPaused : rules.PausedMessage.Trim();
+
         public static DateTime EarliestDate(DateTime now, RetailRulesOptions rules) => now.Date.AddDays(now.Hour < rules.OrderCutoffHour ? 1 : 2);
 
         /// <summary>Kiểm ngày nhận theo giờ chốt + số ngày đặt trước tối đa; trả lỗi hoặc null.</summary>

@@ -93,6 +93,8 @@ namespace AppDelicare.Model.Helper
         public const string TrackTooMany = "Bạn đã tra cứu quá nhiều lần – vui lòng thử lại sau ít phút.";
         public const string TrackNotFound = "Không tìm thấy đơn – kiểm tra lại số đơn và số điện thoại đã dùng khi đặt.";
         public const string OrderSubmitted = "Đã gửi đơn – nhân viên sẽ gọi xác nhận.";
+        /// <summary>GOLIVE-1.1 (D-194 gói 8): Bán lẻ tạm tắt (BusinessRules:Retail:Enabled = false).</summary>
+        public const string PortalPaused = "DELI-CARE tạm ngừng nhận đơn khách lẻ trên trang web. Quý khách vui lòng gọi điện để được hỗ trợ.";
         public const string OrderNotFound = "Không tìm thấy đơn khách lẻ.";
         public const string ChannelInvalid = "Kênh đặt hàng chưa đúng (Điện thoại hoặc Zalo).";
         public const string PaymentInvalid = "Hình thức thanh toán chưa đúng.";

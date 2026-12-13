@@ -524,7 +524,7 @@ namespace AppDelicare.Services.Implement.Retail
         /// <summary>RETAIL-2: gán / bỏ chuyến giao (đơn chưa xong / chưa hủy). Khách thấy xe, tài xế, giờ xuất phát, vị trí gần nhất của chuyến.</summary>
         public async Task<List<string>> ExpireUnconfirmedAsync()
         {
-            if (!_milestone.Enabled || !_milestone.RetailExpire)
+            if (!_milestone.Enabled || !_milestone.RetailExpire || !_rules.Enabled) // GOLIVE-1.1: Bán lẻ tạm tắt → job không chạm đơn khách lẻ
             {
                 return [];
             }

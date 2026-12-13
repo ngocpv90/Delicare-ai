@@ -40,6 +40,8 @@
     Created: 'Tạo', Updated: 'Sửa', Update: 'Sửa', Saved: 'Lưu', Imported: 'Nhập file', Export: 'Xuất file', Print: 'In', MenuSync: 'Đồng bộ menu', AutoApprove: 'Tự duyệt', Manifest: 'Lập bảng kê', Executed: 'Đã thực hiện', Override: 'Ghi đè', Decide: 'Quyết định duyệt', ChangePasswordOnBehalf: 'Đổi mật khẩu hộ', ZaloLinkCode: 'Mã liên kết Zalo', AttendanceQrRotate: 'Đổi mã QR chấm công', AttendancePointSave: 'Lưu điểm chấm công', WEEK_ZERO: 'Xác nhận tuần 0 suất', SCB1_RequiresPrep: 'Đổi cần sơ chế', ORGLOC1_WorkstationKind: 'Đổi loại vị trí', UI655_GroupBlock: 'Đổi khối nhóm quyền',
     Low: 'Thấp', Medium: 'Trung bình', High: 'Cao', Critical: 'Nghiêm trọng', // FIX-E2E-1.6 (#30): mức độ phản ánh / sự cố
     Inbound: 'Đến', Outbound: 'Đi', IN: 'Đến', OUT: 'Đi', true: 'Có', false: 'Không',
+    // GOLIVE-1.3 (IT-3.19-1): mã trạng thái nhật ký tích hợp (đăng ký tuần / gửi NCC / báo suất / bot từ chối sau giờ chốt) – khớp StatusLabels.Common.
+    SENT: 'Đã gửi', AUTO: 'Hệ thống tự xác nhận', KD: 'Kinh doanh xác nhận thay khách', REFUSED: 'Bot từ chối', CONFIRMED: 'Đã xác nhận', CLOSED: 'Đã đóng', AGREE: 'Khách đồng ý', EDIT: 'Khách sửa số',
     Denied: 'Bị từ chối', Recorded: 'Đã ghi nhận', RAW: 'Thô', PREPPED: 'Đã sơ chế', COOKED: 'Đã nấu', MEASURE: 'Chỉ đo hao hụt', FULL: 'Đầy đủ', // SCB-1 (D-161): dạng nguyên liệu / chế độ phiếu sơ chế
     // AI-2 / AI-4 (D-133): nhật ký agent – bị từ chối quyền / sự cố gấp đã ghi (chưa đẩy Hermes)
   };
@@ -170,7 +172,7 @@
     const baseRows = () => {
       let rows = typeof cfg.rows === 'function' ? cfg.rows() : cfg.rows;
       // FIX-E2E-1.6: '__notin:a|b' = trừ các giá trị (chip "Còn hiệu lực").
-      Object.entries(st.f).forEach(([k, v]) => { if (!v) return; if (String(v).startsWith('__notin:')) { const ex = String(v).slice(8).split('|'); rows = rows.filter(r => !ex.includes(String(r[k]))); } else rows = rows.filter(r => String(r[k]) === v); });
+      Object.entries(st.f).forEach(([k, v]) => { if (!v) return; if (String(v).startsWith('__notin:')) { const ex = String(v).slice(8).split('|'); rows = rows.filter(r => !ex.includes(String(r[k]))); } else if (String(v).startsWith('__in:')) { const inc = String(v).slice(5).split('|'); rows = rows.filter(r => inc.includes(String(r[k]))); } else rows = rows.filter(r => String(r[k]) === v); });
       return searched(rows);
     };
     const pagerHtml = (total, pages) => {
@@ -313,7 +315,7 @@
     const id = 'f_' + m.name, req = !m.nullable && !m.def;
     if (m.name.endsWith('Id')) {
       const dst = Store.target(t, m.name);
-      if (dst) return `<select class="select" id="${id}" name="${m.name}" ${req ? 'required' : ''}><option value="">— Chọn ${esc(UI.tableVi(dst))} —</option>${Store.rows(dst).slice(0, 400).map(r => `<option value="${esc(r.Id)}" ${r.Id === v ? 'selected' : ''}>${esc(Store.label(dst, r))}</option>`).join('')}</select>`;
+      if (dst) return `<select class="select" id="${id}" name="${m.name}" ${req ? 'required' : ''}><option value="">— Chọn ${esc(UI.tableVi(dst))} —</option>${UI.liveRows(dst, v).slice(0, 400).map(r => `<option value="${esc(r.Id)}" ${r.Id === v ? 'selected' : ''}>${esc(Store.label(dst, r))}</option>`).join('')}</select>`;
       return `<input class="input mono" id="${id}" name="${m.name}" value="${esc(v || '')}" placeholder="Tham chiếu chưa xác định bảng đích (GAP)" ${req ? 'required' : ''}>`;
     }
     const sd = Store.statusDef(t, m.name);
@@ -738,7 +740,8 @@
     'OrderReconciliation']);
   // MENU-4 nhóm C (D-75 e): dữ liệu sinh từ thao tác nghiệp vụ – chỉ xem, không Thêm / Sửa tay: Sản lượng (ghi khi kết thúc mẻ nấu),
   // Xếp hàng lên xe (DeliveryRoute/Load), Xác nhận đã giao (màn Theo dõi chuyến / bot), Liên kết tài khoản chat (mã liên kết D-62 + nút Liên kết / Gỡ ở modules/ghep.js).
-  UI.VIEW_ONLY = new Set(['ProductionOrder', 'ProductionOutput', 'DeliveryLoading', 'ProofOfDeliverie', 'UserExternalIdentity']);
+  UI.VIEW_ONLY = new Set(['ProductionOrder', 'ProductionOutput', 'DeliveryLoading', 'ProofOfDeliverie', 'UserExternalIdentity',
+    'AuditChange', 'IntegrationLog']); // GOLIVE-1.2 (IT-3.19-2): sổ do hệ thống tự ghi – không có nút Tạo mới
   UI.viewOnly = t => Store.isLive && UI.VIEW_ONLY.has(t);
   UI.readOnly = t => Store.isLive && (UI.APPEND_ONLY.has(t) || UI.VIEW_ONLY.has(t));
   UI.detail = (t, id, opt = {}) => {
@@ -1115,5 +1118,33 @@
     addEventListener('scroll', onScroll, true);
     const gc = setInterval(() => { if (!input.isConnected) { pop.remove(); clearInterval(gc); removeEventListener('scroll', onScroll, true); } }, 2000);
   };
+  // GOLIVE-1.4 (G-DL-1): ô chọn danh mục bỏ dòng Ngừng hoạt động (Status Inactive / IsActive = 0 – vd dữ liệu [DEMO] đã ngừng), giữ dòng đang được chọn.
+  UI.isInactive = r => !!r && (r.Status === 'Inactive' || r.IsActive === false || r.IsActive === 0);
+  UI.liveRows = (t, keep) => Store.rows(t).filter(r => !UI.isInactive(r) || (keep && r.Id === keep));
+  // GOLIVE-1.3 (G-UX-2, SALCON-E01-1, POS-E20-1 – luật 4.5 mục 10 "ô chọn có tìm"): MỌI ô chọn trong form / hộp thoại / ngăn kéo có > UI.SEARCH_MIN mục
+  // (khách hàng, NCC, đơn hàng liên quan, nguyên liệu…) tự có ô tìm phía trên – gõ không dấu để lọc, còn đúng 1 mục thì tự chọn. Ô đã có tìm riêng (.pick-search)
+  // hoặc gắn data-no-search thì bỏ qua. Theo dõi DOM (MutationObserver) nên form dựng sau (vẽ lại ô) cũng được gắn – không phải sửa từng màn.
+  UI.SEARCH_MIN = 15;
+  const foldS = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+  UI.enhanceSelects = root => {
+    (root || document).querySelectorAll('.modal select, .dc-modal select, .drawer select, .form-grid select').forEach(sel => {
+      if (sel.dataset.ss || sel.multiple || sel.hasAttribute('data-no-search') || sel.options.length <= UI.SEARCH_MIN + 1) return;
+      sel.dataset.ss = '1';
+      if (sel.closest('.pick-search') || sel.closest('table')) return;
+      const box = document.createElement('div'); box.className = 'pick-search ss-auto';
+      const inp = document.createElement('input');
+      inp.type = 'search'; inp.className = 'input'; inp.autocomplete = 'off'; inp.placeholder = 'Gõ để tìm trong ' + U.num(sel.options.length - 1) + ' mục…';
+      inp.setAttribute('aria-label', 'Tìm trong danh sách');
+      sel.parentNode.insertBefore(box, sel); box.appendChild(inp); box.appendChild(sel);
+      inp.addEventListener('input', () => {
+        const q = foldS(inp.value.trim()), hits = [];
+        [...sel.options].forEach((o, i) => { const keep = !q || (i === 0 && o.value === '') || o.selected || foldS(o.textContent).includes(q); o.hidden = !keep; if (keep && o.value !== '') hits.push(o); });
+        if (q && hits.length === 1 && sel.value !== hits[0].value) { sel.value = hits[0].value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+      });
+    });
+  };
+  let ssQueued = false;
+  new MutationObserver(() => { if (ssQueued) return; ssQueued = true; requestAnimationFrame(() => { ssQueued = false; UI.enhanceSelects(document); }); })
+    .observe(document.documentElement, { childList: true, subtree: true });
   window.UI = UI;
 })();

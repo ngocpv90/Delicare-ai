@@ -84,10 +84,10 @@ INSERT INTO @T VALUES
     (N'#/acc-amis-code', 2, N'#/group/02b', 253, N'Khớp mã AMIS', N'ACC', 1),
     (N'#/acc-amis-recon', 2, N'#/group/02b', 254, N'Đối chiếu với AMIS', N'ACC', 1),
     (N'#/acc-period', 2, N'#/group/02b', 255, N'Khóa kỳ', N'ACC', 1),
-    (N'#/group/02c', 1, NULL, 260, N'Bán lẻ', N'retail', 1),
-    (N'#/sal-retail-order', 2, N'#/group/02c', 261, N'Đơn khách lẻ', N'RETAIL', 1),
-    (N'#/sal-retail-product', 2, N'#/group/02c', 262, N'Sản phẩm bán lẻ', N'RETAIL', 1),
-    (N'#/sal-portal-content', 2, N'#/group/02c', 263, N'Nội dung trang khách', N'RETAIL', 1),
+    (N'#/group/02c', 1, NULL, 260, N'Bán lẻ', N'retail', 0),
+    (N'#/sal-retail-order', 2, N'#/group/02c', 261, N'Đơn khách lẻ', N'RETAIL', 0),
+    (N'#/sal-retail-product', 2, N'#/group/02c', 262, N'Sản phẩm bán lẻ', N'RETAIL', 0),
+    (N'#/sal-portal-content', 2, N'#/group/02c', 263, N'Nội dung trang khách', N'RETAIL', 0),
     (N'#/group/03', 1, NULL, 300, N'Thực đơn & Món ăn', N'menu', 1),
     (N'#/menu-menu', 2, N'#/group/03', 301, N'Thực đơn tuần', N'', 1),
     (N'#/menu-assignment', 2, N'#/group/03', 302, N'Thực đơn riêng cho khách', N'', 0),
@@ -1503,7 +1503,10 @@ INSERT INTO @Once VALUES
     (N'DBX1_crm_forecast_off.sql'),
     (N'PM1_purchase_menu_off.sql'),
     (N'GAPCOL1_strip_note_tags.sql'),
-    (N'GAPCOL1_strip_note_tags_p2.sql');
+    (N'GAPCOL1_strip_note_tags_p2.sql'),
+    (N'GOLIVE1_retail_off.sql'),
+    (N'GOLIVE1_seed_notes.sql'),
+    (N'GOLIVE1_issue_numbers.sql');
 INSERT INTO @Out
 SELECT N'Chuyển đổi – chưa chạy', o.FileName, N'chưa ghi nhận DelicareOnce (chạy Deploy-Database / db-init)' FROM @Once o
 WHERE NOT EXISTS (SELECT 1 FROM sys.extended_properties p WHERE p.class = 0 AND p.name = N'DelicareOnce:' + o.FileName);
