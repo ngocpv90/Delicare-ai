@@ -119,9 +119,10 @@
       const d = r.data || {}, ok = d.listPostedId || [], w = d.listWarning || [];
       rerender();
       const lots = go.filter(x => ok.includes(x.prepOrderId));
+      let undone = false; // PREP-2.2 (như WH-E11-4): tem tự in chờ hết thời gian hoàn tác, đã hoàn tác thì không in
       UI.undoToast(`Đã nhập kho ${U.num(ok.length)} mặt hàng${w.length ? '<br><span class="small">' + w.slice(0, 4).map(esc).join('<br>') + '</span>' : ''}${check.length ? `<br><span class="small">${U.num(check.length)} mặt hàng hao hụt lệch – cần cân kiểm trước khi nhập</span>` : ''}`,
-        () => Promise.all(ok.map(id => Store.act('PrepOrder/UndoPost', { form: { id }, tables: TABLES, quiet: true }))).then(rs => { const bad = rs.find(x => !x.ok); if (bad) UI.toast(esc(bad.message || 'Không hoàn tác được'), 'err'); rerender(); }), m.undoSeconds);
-      if (ok.length && APP.autoLabelOn() && canPrint()) setTimeout(() => reloadLots(lots, rerender), 400);
+        () => { undone = true; return Promise.all(ok.map(id => Store.act('PrepOrder/UndoPost', { form: { id }, tables: TABLES, quiet: true }))).then(rs => { const bad = rs.find(x => !x.ok); if (bad) { undone = false; UI.toast(esc(bad.message || 'Không hoàn tác được'), 'err'); } else UI.toast('Đã hoàn tác nhập kho – hàng về Chờ nhập kho, tem chưa in', 'ok'); rerender(); }); }, m.undoSeconds);
+      if (ok.length && APP.autoLabelOn() && canPrint()) setTimeout(() => { if (!undone) reloadLots(lots, rerender); }, (m.undoSeconds || 10) * 1000 + 500);
     });
   }
   // Sau nhập kho máy chủ lập lô sơ chế → tải lại để lấy labelLotId rồi in.
@@ -135,7 +136,7 @@
   function checkPost(r, m, rerender) {
     UI.modal({
       title: 'Cân kiểm trước khi nhập kho', sub: esc(r.ingredientName || ''), size: 'sm',
-      body: `<div class="notice warn mb">${I('alert')}<div>Hao hụt <b>${U.num(r.wastePercent, 1)} %</b>${r.averageWastePercent != null ? ` – trung bình ${U.num(r.averageWastePercent, 1)} %` : ''}. Cân lại hàng sau sơ chế; số cân kiểm thay số tổ sơ chế đã cân và báo Trưởng kho.</div></div>`
+      body: `<div class="notice warn mb">${I('alert')}<div>Hao hụt <b>${U.num(r.wastePercent, 1)} %</b>${(() => { const t = (r.listAttention || []).find(x => /^Hao hụt (lệch|vượt) /.test(x)); return t ? ' – ' + esc(t.replace(/^Hao hụt /, '').replace(/ – cân kiểm$/, '')) : r.averageWastePercent != null ? ` – trung bình ${U.num(r.averageWastePercent, 1)} %` : ''; })()}. Cân lại hàng sau sơ chế; số cân kiểm thay số tổ sơ chế đã cân và báo Trưởng kho.</div></div>`
         + `<label class="small">Số cân kiểm (${esc(r.unitName || 'kg')})<input class="input" id="ktChk" inputmode="decimal" placeholder="${q3(r.outputQuantity)}"></label>`,
       foot: '<button class="btn" data-close>Để sau</button><button class="btn primary" id="ktChkGo">Nhập kho</button>',
       onMount: (mm, close) => {
@@ -145,8 +146,9 @@
           Store.act('PrepOrder/Post', { json: { id: r.prepOrderId, isControl: false, checkOutputQuantity: v, listLine: [] }, tables: TABLES, quiet: true }).then(x => {
             if (!x.ok) return UI.toast(esc(x.message || 'Không nhập kho được'), 'err');
             close(); rerender();
-            UI.undoToast(`Đã nhập kho ${esc(r.ingredientName || '')} theo số cân kiểm ${U.num(v, 2)}`, () => Store.act('PrepOrder/UndoPost', { form: { id: r.prepOrderId }, tables: TABLES }).then(u => { if (u.ok) rerender(); }), m.undoSeconds);
-            if (APP.autoLabelOn() && canPrint()) setTimeout(() => reloadLots([r], rerender), 400);
+            let undone = false;
+            UI.undoToast(`Đã nhập kho ${esc(r.ingredientName || '')} theo số cân kiểm ${U.num(v, 2)}`, () => { undone = true; return Store.act('PrepOrder/UndoPost', { form: { id: r.prepOrderId }, tables: TABLES }).then(u => { if (u.ok) { UI.toast('Đã hoàn tác nhập kho – hàng về Chờ nhập kho, tem chưa in', 'ok'); rerender(); } else undone = false; }); }, m.undoSeconds);
+            if (APP.autoLabelOn() && canPrint()) setTimeout(() => { if (!undone) reloadLots([r], rerender); }, (m.undoSeconds || 10) * 1000 + 500);
           });
         };
         mm.querySelector('#ktChkGo').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };

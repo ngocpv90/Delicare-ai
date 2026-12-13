@@ -434,6 +434,8 @@ namespace AppDelicare.Model.Option
         public decimal UnsentAlertHours { get; set; } = 2m;
         /// <summary>KHO-3 (D-182 g): nhóm nhận tin khi phải cân kiểm sơ chế (mặc định Trưởng mua hàng &amp; kho); ngưỡng lệch / số ngày dùng Waste:AlertDeltaPct / AvgDays.</summary>
         public string[] CheckAlertGroups { get; set; } = ["OPS-SCM-HEAD"];
+        /// <summary>PREP-2.1 (WH-E13-3, PROPOSED – BA/PO CONFIRM): nguyên liệu chưa có phiếu sơ chế trong Waste:AvgDays ngày và chưa cài hao hụt định mức → hao hụt &gt; % này phải cân kiểm.</summary>
+        public decimal NoHistoryMaxWastePercent { get; set; } = 25m;
         public bool Enabled => Mode is Measure or Full;
         public bool IsFull => Mode == Full;
     }
@@ -512,6 +514,21 @@ namespace AppDelicare.Model.Option
         public decimal SuspectConfirmPct { get; set; } = 80m;
         /// <summary>… với ít nhất ngần này dòng Cân thật.</summary>
         public int SuspectMinSpot { get; set; } = 3;
+        /// <summary>PREP-2.1 (WH-E11-1, PROPOSED – BA/PO CONFIRM): phần còn phải nhận của dòng đơn mua ≤ max(số này, RoundingPercent % số đặt) → coi như đã nhận đủ (số lẻ do quy đổi / làm tròn).</summary>
+        public decimal RoundingQuantity { get; set; } = 0.001m;
+        public decimal RoundingPercent { get; set; } = 0.1m;
+        /// <summary>PREP-2.1 (QA-E14-3, PROPOSED): không lập sự cố NCC "Giao thiếu" khi phần thiếu ≤ số này (đơn vị của dòng) HOẶC ≤ ShortIncidentPercent % số còn phải nhận.</summary>
+        public decimal ShortIncidentQuantity { get; set; } = 0.1m;
+        public decimal ShortIncidentPercent { get; set; } = 0.5m;
+
+        /// <summary>Ngưỡng làm tròn của một dòng đặt <paramref name="ordered"/>.</summary>
+        public decimal Tolerance(decimal ordered) => Math.Max(RoundingQuantity, Math.Abs(ordered) * RoundingPercent / 100m);
+        /// <summary>Thiếu đáng lập sự cố: thiếu &gt; ngưỡng làm tròn và vượt cả 2 ngưỡng sự cố.</summary>
+        public bool IsShortIncident(decimal expected, decimal received)
+        {
+            decimal shortQty = expected - received;
+            return shortQty > Tolerance(expected) && shortQty > ShortIncidentQuantity && (expected <= 0 || shortQty * 100m / expected > ShortIncidentPercent);
+        }
     }
 
     public sealed class WasteRulesOptions

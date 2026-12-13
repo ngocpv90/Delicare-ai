@@ -674,7 +674,7 @@ namespace AppDelicare.Services.Implement
             var lines = await _unitOfWork.DbContext.PurchaseOrderLine.AsNoTracking().Where(l => l.PurchaseOrderId == id && !l.IsDeleted).ToListAsync();
             var totals = await PurchasingRules.ReceiptTotalsAsync(_unitOfWork.DbContext, id);
             decimal Received(Guid ingredientId) => totals.TryGetValue(ingredientId, out var t) ? t.Received : 0m;
-            string status = lines.Count != 0 && lines.All(l => Received(l.IngredientId) >= l.Quantity) ? PurchaseOrderStatus.Received
+            string status = lines.Count != 0 && lines.All(l => Received(l.IngredientId) >= l.Quantity - _rules.Receiving.Tolerance(l.Quantity)) ? PurchaseOrderStatus.Received
                 : lines.Any(l => Received(l.IngredientId) > 0) ? PurchaseOrderStatus.PartiallyReceived
                 : po.Status!;
             // SCB-1.3 (D-163 c #24): kho đã chọn "Đóng phần thiếu" khi nhận thiếu (cột ShortClosed – GAP-COL-1) → Nhận một phần tự Đóng khi không còn phiếu nhập đang chờ.

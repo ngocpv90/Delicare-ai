@@ -218,7 +218,7 @@ Phân hệ **🍳 Bếp** (bot Vận hành):
 
 ## 8. Sơ chế trước khi nấu (SCB-1.4, D-161 c)
 
-- Sơ chế **Đầy đủ** là chế độ chuẩn (KHO-6, D-192): **Tổ sơ chế** cân hàng sau sơ chế ở **Việc kho hôm nay › tab Sơ chế** (xem HDSD 05 – Kho, mục 11): gõ số kg sau sơ chế trên dòng → hao hụt, chia NCC; hàng lỗi NCC → **Tách lỗi…**. Tổ sơ chế không nhập kho – Nhân viên kho (khác người cân) nhập kho dạng sơ chế, rồi mới xuất cho bếp. Mẻ nấu không còn công đoạn Sơ chế, bắt đầu ở Nấu.
+- Sơ chế **Đầy đủ** là chế độ chuẩn (KHO-6, D-192): **Tổ sơ chế** cân hàng sau sơ chế ở **Việc kho hôm nay › tab Sơ chế** (xem HDSD 05 – Kho, mục 11): gõ số kg sau sơ chế trên dòng → hao hụt, chia NCC; thông báo sau khi ghi nêu số + đơn vị + hao hụt và mốc so (PREP-2), vd *Đã ghi 95 kg Gà sau sơ chế – hao hụt 9,8 % (trung bình 30 ngày 8,1 %) – chờ Kho nhập kho*; cột Nhà cung cấp gộp tên trùng; hàng lỗi NCC → **Tách lỗi…**. Tổ sơ chế không nhập kho – Nhân viên kho (khác người cân) nhập kho dạng sơ chế, rồi mới xuất cho bếp. Mẻ nấu không còn công đoạn Sơ chế, bắt đầu ở Nấu.
 - Khi đó **mẻ nấu bỏ công đoạn Sơ chế** – mẻ bắt đầu ở **Nấu** (trên web và bot, dòng công đoạn không còn "Sơ chế").
 - **Ngày đo đối chứng (SCB-1.4b):** màn Sơ chế hôm nay báo "Hôm nay đo đối chứng: … – sơ chế riêng NCC A / NCC B" → sơ chế riêng hàng từng NCC, cân riêng, nhập số sau từng dòng. Không làm được → bấm Nhập kho, nhập lý do bỏ qua.
 - Có thể **quét tem lô** hàng thô ngay tại khu sơ chế để đưa lô vào phiếu (ô quét đầu màn).

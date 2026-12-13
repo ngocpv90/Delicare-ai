@@ -369,7 +369,7 @@ namespace AppDelicare.Services.Implement
                                  join p in db.PurchaseOrder.AsNoTracking() on l.PurchaseOrderId equals p.Id
                                  where !l.IsDeleted && !p.IsDeleted && p.Status != null && receivable.Contains(p.Status) && l.IngredientId == ingId
                                  select p).Distinct().ToListAsync();
-                var open = (await ReceivingService.OpenLinesAsync(db, [.. pos.Select(p => p.Id)])).Where(l => l.IngredientId == ingId).ToList();
+                var open = (await ReceivingService.OpenLinesAsync(db, [.. pos.Select(p => p.Id)], _rules.Receiving)).Where(l => l.IngredientId == ingId).ToList();
                 var supIds = pos.Select(p => p.SupplierId).Distinct().ToList();
                 var sups = await db.Supplier.AsNoTracking().Where(x => supIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name);
                 model.ListIncoming = [.. pos.Select(p => new InventoryIncomingModel

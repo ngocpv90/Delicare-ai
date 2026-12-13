@@ -201,3 +201,25 @@ namespace AppDelicare.Model.Request.Custom
         public List<ReceivingLineInput> ListLine { get; set; } = [];
     }
 }
+
+namespace AppDelicare.Model.Model
+{
+    /// <summary>PREP-2.1: kết quả chuyển đổi gỡ dòng trùng / số lẻ trong phiếu sơ chế.</summary>
+    public class PrepRepairModel
+    {
+        public bool DryRun { get; set; }
+        public int DuplicateRemoved { get; set; }
+        public int DustRemoved { get; set; }
+        public int OrderCancelled { get; set; }
+        public int Skipped { get; set; }
+        public List<string> ListMessage { get; set; } = [];
+    }
+
+    /// <summary>PREP-2.1: kết quả đóng dòng đơn mua còn số lẻ.</summary>
+    public class PurchaseOrderSettleModel
+    {
+        public bool DryRun { get; set; }
+        public int OrderClosed { get; set; }
+        public List<string> ListMessage { get; set; } = [];
+    }
+}

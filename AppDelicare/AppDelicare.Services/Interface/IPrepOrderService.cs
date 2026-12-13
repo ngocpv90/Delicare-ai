@@ -12,6 +12,8 @@ namespace AppDelicare.Services.Interface
         Task<IResult<PrepSendResultModel>?> GiveAfterReceiptPost(Guid goodsReceiptId);
         /// <summary>KHO-3 (D-182 c): giao sơ chế nhiều dòng (hàng để lại) – nhiều phiếu nhận, gom theo nguyên liệu.</summary>
         Task<IResult<PrepSendResultModel>> GiveLines(PrepGiveLinesRequest request);
+        /// <summary>PREP-2.1: chuyển đổi một lần gỡ dòng trùng / số lẻ trong phiếu sơ chế (chạy thử mặc định).</summary>
+        Task<IResult<PrepRepairModel>> RepairLines(PrepRepairRequest request);
         Task<IResult<PrepBoardModel>> GetBoard(DateTime? date, Guid? warehouseId);
         Task<IResult<PrepOrderModel>> GetDetail(Guid id);
         Task<IResults<PrepOrderModel>> GetList(PrepOrderListRequest request);

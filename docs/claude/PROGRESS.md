@@ -759,6 +759,33 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 **PM-2.3 / 2.4 – test, tài liệu, đóng vai.** HDSD 01 / 04 / 05 (mục 4.4 viết lại, bỏ đoạn ma trận), BUSINESS_FLOW_MAP 1.15 ✓ PM-2, handoff `docs/frontend-handoff/PM-2.md`, biên bản `docs/uat-e2e/2026-12-12/PM-2.md` (5 vai). responsive-audit 7 cỡ (390 / 768 / 820 / 900 / 1024 / 1180 / 1366): ops-scm 70 lượt 0 lỗi · ops-wh 91 / 0 · ops-scm-head 105 / 0 · fin-acc 63 / 3 (cả 3 do hộp thông báo nổi "Có đơn khách lẻ chờ xác nhận" có sẵn che nút – không thuộc PM-2). full-flow (MEASURE) **226/226**; build FE đạt. Chưa kiểm SQL Server 2022 thật.
 *Chưa làm / còn rủi ro:* (1) lọc NCC ở Kho hôm nay theo tên NCC (bộ lọc sẵn có của màn) – NCC trùng tên sẽ gộp; (2) bộ lọc NCC áp 1 lần, Kho hôm nay vẽ lại sau thao tác (lưu nhận, đổi ngày) thì bỏ lọc; (3) ma trận giá (GetMatrix) dùng lại 20 giây giữa các màn – lưu giá ở form có sẵn đã làm mới; (4) dữ liệu bảng SupplierMaterial vẫn được tải về trình duyệt cho vai có quyền đọc danh mục (như cũ – chỉ ẩn trên giao diện).
 
+### PREP-2 – Toàn vẹn sơ chế & số lẻ khi nhận (D-194 gói 4, nhánh `feat/PREP-2-so-che-so-le`, 13/12/2026) · `DONE`
+**Rà (PREP-2.0):** SC-261213-0009 có 2 dòng cùng GoodsReceiptLine (tạo cách nhau 1 giây, mỗi dòng 148,6598 kg) + 1 dòng số lẻ 0,0002 – nhóm trùng duy nhất trên DB dev. Gốc lỗi: `CreateFromReceipt` / `AddLotLineAsync` kiểm "đã giao" không khóa → 2 yêu cầu song song cùng qua. Dòng đơn mua còn số lẻ (0,0001…) làm PO kẹt `PartiallyReceived` và sinh sự cố "Giao thiếu" vài gam.
+
+**Phương án (3 hướng, chọn A):**
+- **A (chọn):** khóa ứng dụng `Prep:GiveLine` (sp_getapplock) quanh mọi đường giao dòng nhập + kiểm trùng theo lô HOẶC dòng phiếu nhận; khóa chứng từ khi chạy phiếu; chuyển đổi `PrepOrder/RepairLines` (chạy thử → thật, chạy lại = 0) gỡ dòng trùng / số lẻ ở phiếu nháp; ngưỡng làm tròn `Receiving:RoundingQuantity/RoundingPercent` đóng dòng đơn mua + chuyển đổi `PurchaseOrder/SettleRemainders`; ngưỡng sự cố giao thiếu `Receiving:ShortIncidentQuantity/Percent`; hao hụt chưa có lịch sử so `Ingredient.StandardWastePercent` rồi `Prep:NoHistoryMaxWastePercent`. Không bảng / cột mới; ngưỡng PROPOSED trong BusinessRules + CONFIG_KEYS.
+- B: chỉ mục unique (PrepOrderId, GoodsReceiptLineId) – cấm (index unique không được phép theo §3.1 khi chưa duyệt, và dữ liệu xóa mềm vẫn đụng).
+- C: chỉ sửa giao diện chặn bấm đôi – không chặn được 2 máy / 2 tab.
+
+**Giao diện (PREP-2.2):** khắc phục nhiệt độ chung cho cả xe (WH-E11-2); hoàn tác phiếu nhận có thông báo, tem chờ hết hạn hoàn tác (WH-E11-4); thông báo cân sơ chế kèm hao hụt + mốc so; NCC không lặp; tiêu đề "Đơn mua chờ nhận"; ẩn kho [DEMO] khỏi chọn kho nhận.
+
+**Đã làm:**
+- Máy chủ: khóa `Prep:GiveLine` ở `CreateFromReceipt` / `AddLotLineAsync`, khóa chứng từ khi chạy phiếu; kiểm "đã giao" theo lô HOẶC dòng phiếu nhận; nhập kho kiểm tồn từng lô trước → `PrepLotShort` (lô, còn, cần, lý do, cách gỡ); `SetOutput` báo số + đơn vị + hao hụt + mốc; `CheckBaseline` (TB 30 ngày → định mức → `Prep:NoHistoryMaxWastePercent` 25 %); ngưỡng `Receiving:RoundingQuantity/RoundingPercent` (đóng dòng đơn mua, `OpenLinesAsync`, `RefreshReceiptStatusAsync`), `Receiving:ShortIncidentQuantity/Percent` (sự cố Giao thiếu); dòng nhận ≤ 0,001 không đi luồng sơ chế. Chuyển đổi `PrepOrder/RepairLines`, `PurchaseOrder/SettleRemainders` (chạy thử mặc định). Tất cả ngưỡng PROPOSED – BA/PO CONFIRM.
+- Giao diện: `receive.js` (khắc phục chung cả xe, hoàn tác có thông báo + tem chờ hết hoàn tác, tiêu đề "Đơn mua chờ nhận", ẩn kho [DEMO] theo tên), `prep.js` (thông báo cân sau từ máy chủ, NCC không lặp), `kho-today.js` (hộp cân kiểm nêu mốc, tem nhập kho chờ hết hoàn tác).
+- `DB/scripts/CHECK_prep_integrity.sql` (chỉ đọc, khai báo `deploy/db/scripts.merged`); CONFIG_KEYS + appsettings 5 khóa; HDSD 05 / 07; test `Purchasing/Prep2IntegrityTests` (4).
+
+**Kiểm tra (DoD):**
+1. DB dev chạy thật: CHECK trước 1 / 1 / 4 → RepairLines + SettleRemainders thật (gỡ 1 dòng trùng + 1 dòng số lẻ ở SC-261213-0009, đóng 4 đơn mua) → lần 2 = 0 → CHECK 0 / 0 / 0.
+2. Giao diện thật: UAT E11 → E13 bằng Playwright (uat.ops-wh, uat.ops-kit) – biên bản `docs/uat-e2e/2026-12-13/PREP-2.md`, ảnh 1366 + 390; responsive-audit scm-today, scm-prep × 2 vai × 7 cỡ: 14 lượt, 0 lỗi.
+3. Đóng KIT-E12-2/3/4, WH-E11-1/2/3/4, WH-E13-1/2/3; QA-E14-3 phần ngưỡng (phần sắp xếp → QA-1).
+5. Vai không admin: uat.ops-wh / uat.ops-kit; lệnh chuyển đổi chặn 403 với nhân viên kho.
+6. `dotnet test` 1172+ xanh; full-flow 238/238; ng build đạt.
+
+**Chưa làm / còn rủi ro:**
+- PREP-2-N1 (mới, ngoài phạm vi): phiếu sơ chế lập từ quét tem lô (không có dòng phiếu nhận) không hiện ở Kho hôm nay › Nhập kho – chế độ Đầy đủ ẩn ô quét nên bình thường không phát sinh; chuyển KTS-1 / UAT-FULL-2.
+- Tem nhập kho sau sơ chế chờ hết hoàn tác: kiểm bằng đọc mã (không còn dòng để thao tác giao diện).
+- Ngưỡng làm tròn / sự cố / 25 % chờ anh chốt (PROPOSED).
+
 ### GH-1 – Giao hàng theo ca (D-194 gói 3, nhánh `feat/GH-1-giao-hang-theo-ca`, 13/12/2026) · `DONE`
 
 **GH-1.0 – rà + phương án (ghi trước khi sửa).**

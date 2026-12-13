@@ -366,6 +366,26 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>PREP-2.1 (D-194 gói 4): chuyển đổi một lần – đơn mua "Nhận một phần" chỉ còn số lẻ → Đã nhận đủ (DryRun mặc định true).</summary>
+        [HttpPost("SettleRemainders")]
+        [Security.Permission("scm-po", PermissionAction.Edit)]
+        public async Task<IActionResult> SettleRemainders([FromForm] PrepRepairRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.SettleRemainders(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SettleRemainders: ", ex.ToString()));
+                return StatusCode(500, ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>T15: hủy PO chưa có phiếu nhập (lý do bắt buộc).</summary>
         [HttpPost("Cancel")]
         public async Task<IActionResult> Cancel([FromForm] PurchaseCancelRequest request)

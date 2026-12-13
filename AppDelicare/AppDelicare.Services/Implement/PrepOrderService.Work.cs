@@ -141,7 +141,18 @@ namespace AppDelicare.Services.Implement
             => RunAsync(request.Id, "SetOutput", async (order, lines) =>
             {
                 string err = ApplyOutput(order, lines, request);
-                return (err, string.IsNullOrEmpty(err) ? string.Format(ConstantHelper.Message.PrepOutputSaved, Fmt(order.WastePercent, 1)) : err);
+                if (!string.IsNullOrEmpty(err))
+                {
+                    return (err, err);
+                }
+                // PREP-2.2 (KIT-E12-3): thông báo kèm số + đơn vị + hao hụt + mốc so (TB 30 ngày / định mức).
+                var db = _unitOfWork.DbContext;
+                var ingInfo = await db.Ingredient.AsNoTracking().Where(i => i.Id == order.IngredientId).Select(i => new { i.Name, i.BaseUnitId, i.StandardWastePercent }).FirstOrDefaultAsync();
+                string unit = ingInfo?.BaseUnitId is { } bu ? await db.UnitMeasure.AsNoTracking().Where(u => u.Id == bu).Select(u => u.Name).FirstOrDefaultAsync() ?? "kg" : "kg";
+                var dev = await WasteAverageAsync(order);
+                string basis = dev is { } a ? $" (trung bình {Math.Max(_rules.Waste.AvgDays, 1)} ngày {Fmt(a, 1)} %)"
+                    : ingInfo?.StandardWastePercent is { } s && s > 0 ? $" (định mức {Fmt(s, 1)} %)" : string.Empty;
+                return (string.Empty, string.Format(ConstantHelper.Message.PrepOutputSaved, Fmt(order.OutputQuantity, 3), unit, ingInfo?.Name, Fmt(order.WastePercent, 1), basis));
             });
 
         /// <summary>Nhập kho: (có số gửi kèm thì ghi số trước) → bắt buộc có số sau → FULL: xuất lô thô + nhập lô Đã sơ chế; MEASURE: chỉ ghi số. Phiếu → Đã nhập kho / Đã ghi số.</summary>
@@ -199,7 +210,7 @@ namespace AppDelicare.Services.Implement
                 }
                 else if (_rules.Prep.IsFull && await WasteDeviationAsync(order) is { } dev)
                 {
-                    string m = string.Format(ConstantHelper.Message.PrepNeedCheck, order.PrepOrderNumber, Fmt(order.WastePercent, 1), Fmt(dev.Average, 1));
+                    string m = string.Format(ConstantHelper.Message.PrepNeedCheck, order.PrepOrderNumber, Fmt(order.WastePercent, 1), Fmt(dev.Average, 1), dev.Basis);
                     return (m, m);
                 }
                 // D-162 b: ngày đo đối chứng, phiếu ≥ 2 NCC → cân riêng từng NCC hoặc ghi lý do bỏ qua.
@@ -225,6 +236,31 @@ namespace AppDelicare.Services.Implement
                     var prepped = await db.Ingredient.AsNoTracking().FirstAsync(i => i.Id == order.PreppedIngredientId);
                     var grUnits = await db.GoodsReceiptLine.AsNoTracking().Where(g => lines.Select(l => l.GoodsReceiptLineId).Contains(g.Id)).ToDictionaryAsync(g => g.Id, g => g.UnitId);
                     Guid rawUnit = ing.BaseUnitId ?? grUnits.Values.FirstOrDefault();
+                    // PREP-2.1 (WH-E13-2, D-88 c): kiểm tồn từng lô TRƯỚC khi ghi sổ – thiếu thì báo rõ lô / số / phiếu khác đang giữ dòng + cách gỡ (không ném lỗi sổ kho thô).
+                    foreach (var g in lines.Where(l => l.LotId != null).GroupBy(l => l.LotId!.Value))
+                    {
+                        decimal need = g.Sum(l => l.InputQuantity);
+                        decimal have = await db.InventoryBalance.AsNoTracking()
+                            .Where(b => !b.IsDeleted && b.WarehouseId == order.WarehouseId && b.IngredientId == order.IngredientId && b.MaterialLotId == g.Key && b.OnHandQuantity > 0)
+                            .SumAsync(b => (decimal?)b.OnHandQuantity) ?? 0m;
+                        if (have + 0.0005m >= need)
+                        {
+                            continue;
+                        }
+                        string lotNo = await db.MaterialLot.AsNoTracking().Where(m => m.Id == g.Key).Select(m => m.LotNumber ?? m.LotNo).FirstOrDefaultAsync() ?? string.Empty;
+                        string unitName = await db.UnitMeasure.AsNoTracking().Where(u => u.Id == ing.BaseUnitId).Select(u => u.Name).FirstOrDefaultAsync() ?? string.Empty;
+                        var grlIds = g.Where(l => l.GoodsReceiptLineId != null).Select(l => l.GoodsReceiptLineId!.Value).ToList();
+                        var others = await (from pl in db.PrepOrderLine.AsNoTracking()
+                                            join po in db.PrepOrder.AsNoTracking() on pl.PrepOrderId equals po.Id
+                                            where !pl.IsDeleted && !po.IsDeleted && po.Status != PrepOrderStatus.Cancelled && po.Id != order.Id
+                                                && (pl.LotId == g.Key || (pl.GoodsReceiptLineId != null && grlIds.Contains(pl.GoodsReceiptLineId.Value)))
+                                            select po.PrepOrderNumber).Distinct().ToListAsync();
+                        string why = g.Count() > 1 ? string.Format(ConstantHelper.Message.PrepLotWhyDuplicate, order.PrepOrderNumber)
+                            : others.Count > 0 ? string.Format(ConstantHelper.Message.PrepLotWhyOther, string.Join(", ", others))
+                            : ConstantHelper.Message.PrepLotWhyIssued;
+                        string m = string.Format(ConstantHelper.Message.PrepLotShort, lotNo, Fmt(have, 3), Fmt(need, 3), unitName, why, order.PrepOrderNumber);
+                        return (m, m);
+                    }
                     // 1) Xuất lô thô theo từng dòng (lô có thể nằm ở nhiều vị trí trong kho → trừ lần lượt).
                     foreach (var l in lines.Where(l => l.LotId != null))
                     {
@@ -319,6 +355,7 @@ namespace AppDelicare.Services.Implement
         private async Task<(string Error, string Message)> AddLotLineAsync(PrepOrder order, List<PrepOrderLine> lines, Guid lotId, decimal inputQuantity, string note)
         {
             var db = _unitOfWork.DbContext;
+            await DbLocks.AcquireAsync(db, PrepGiveLock);
             var lot = await db.MaterialLot.AsNoTracking().FirstOrDefaultAsync(m => m.Id == lotId && !m.IsDeleted && m.IngredientId == order.IngredientId);
             var ingName = await db.Ingredient.AsNoTracking().Where(i => i.Id == order.IngredientId).Select(i => i.Name).FirstOrDefaultAsync();
             if (lot == null)
@@ -335,7 +372,8 @@ namespace AppDelicare.Services.Implement
             }
             var used = await (from pl in db.PrepOrderLine.AsNoTracking()
                               join po in db.PrepOrder.AsNoTracking() on pl.PrepOrderId equals po.Id
-                              where !pl.IsDeleted && !po.IsDeleted && po.Status != PrepOrderStatus.Cancelled && pl.LotId == lot.Id
+                              where !pl.IsDeleted && !po.IsDeleted && po.Status != PrepOrderStatus.Cancelled
+                                  && (pl.LotId == lot.Id || (lot.GoodsReceiptLineId != null && pl.GoodsReceiptLineId == lot.GoodsReceiptLineId))
                               select po.PrepOrderNumber).FirstOrDefaultAsync();
             if (used != null)
             {
@@ -474,6 +512,7 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var db = _unitOfWork.DbContext;
+                await DbLocks.DocumentAsync(db, "PrepOrder", id); // PREP-2.1: thao tác trên cùng phiếu chạy lần lượt
                 var order = await db.PrepOrder.FirstOrDefaultAsync(p => p.Id == id && !p.IsDeleted);
                 if (order == null)
                 {

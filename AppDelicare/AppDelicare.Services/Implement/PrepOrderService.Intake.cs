@@ -83,6 +83,7 @@ namespace AppDelicare.Services.Implement
         internal static async Task<List<Guid>> PendingLineIdsAsync(DatabaseContext db, IReadOnlyCollection<Guid> receiptIds)
         {
             var intake = await InventoryLotRules.IntakeIngredientIdsAsync(db);
+            decimal dust = ReceivingService.DefaultRules.RoundingQuantity; // PREP-2.1: dòng số lẻ không giao sơ chế
             var sent = from pl in db.PrepOrderLine
                        join po in db.PrepOrder on pl.PrepOrderId equals po.Id
                        where !pl.IsDeleted && !po.IsDeleted && po.Status != PrepOrderStatus.Cancelled && pl.GoodsReceiptLineId != null
@@ -90,7 +91,7 @@ namespace AppDelicare.Services.Implement
             var rows = await (from l in db.GoodsReceiptLine.AsNoTracking()
                               join r in db.GoodsReceipt.AsNoTracking() on l.GoodsReceiptId equals r.Id
                               where receiptIds.Contains(r.Id) && !l.IsDeleted && !r.IsDeleted && r.Status == GoodsReceiptStatus.Posted
-                                  && l.LotId != null && l.AcceptedQuantity > 0 && !sent.Contains(l.Id)
+                                  && l.LotId != null && l.AcceptedQuantity > dust && !sent.Contains(l.Id)
                               select new { l.Id, l.IngredientId }).ToListAsync();
             return [.. rows.Where(r => intake.Contains(r.IngredientId)).Select(r => r.Id)];
         }

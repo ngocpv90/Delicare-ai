@@ -229,6 +229,26 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>PREP-2.1 (D-194 gói 4): chuyển đổi một lần – gỡ dòng nhập trùng / dòng số lẻ trong phiếu sơ chế Nháp (DryRun mặc định true).</summary>
+        [HttpPost("RepairLines")]
+        [Permission("scm-prep", PermissionAction.Edit)]
+        public async Task<IActionResult> RepairLines([FromForm] PrepRepairRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.RepairLines(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " RepairLines: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>KHO-3 (D-182 h): tách hàng lỗi khỏi dòng phiếu sơ chế + ghi sự cố NCC (quyền Sửa scm-prep).</summary>
         [HttpPost("SplitDefect")]
         public async Task<IActionResult> SplitDefect([FromForm] PrepOrderSplitDefectRequest request)

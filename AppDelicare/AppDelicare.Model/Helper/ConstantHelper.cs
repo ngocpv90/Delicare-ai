@@ -733,7 +733,12 @@ namespace AppDelicare.Model.Helper
             public static readonly string PrepPostWarehouseOnly = "Nhập kho phiếu sơ chế {0} do Kho làm ở màn Kho hôm nay";
             public static readonly string PrepSelfPost = "Người cân sau không được tự nhập kho phiếu {0} – nhờ người khác nhập kho";
             public static readonly string PrepCheckInvalid = "Số cân kiểm phải lớn hơn 0 và không vượt số giao ({0})";
-            public static readonly string PrepNeedCheck = "Phiếu {0}: hao hụt {1} % lệch nhiều so với trung bình 30 ngày ({2} %) – cân kiểm lại rồi nhập số cân kiểm";
+            /// <summary>PREP-2.1 (WH-E13-2): {0} lô, {1} còn, {2} cần, {3} đơn vị, {4} lý do, {5} số phiếu.</summary>
+            public static readonly string PrepLotShort = "Lô {0} chỉ còn {1} {3} để sơ chế (cần {2} {3}) – {4}. Cách gỡ: Bếp hủy phiếu {5} rồi Kho giao lại.";
+            public static readonly string PrepLotWhyDuplicate = "phiếu {0} có cùng lô hai lần (trùng dòng)";
+            public static readonly string PrepLotWhyOther = "lô đang nằm trong phiếu sơ chế khác: {0}";
+            public static readonly string PrepLotWhyIssued = "lô đã bị xuất / điều chỉnh sau khi giao sơ chế";
+            public static readonly string PrepNeedCheck = "Phiếu {0}: hao hụt {1} % lệch nhiều so với {3} ({2} %) – cân kiểm lại rồi nhập số cân kiểm";
             public static readonly string PrepWeighedLocked = "Phiếu {0} đã cân sau – hoàn tác cân trước khi thêm / bớt hàng";
             public static readonly string PrepDefectInvalid = "Số hàng lỗi phải lớn hơn 0 và nhỏ hơn số giao của dòng ({0})";
             public static readonly string PrepDefectDone = "Đã tách {0} hàng lỗi khỏi phiếu {1} và ghi sự cố NCC";
@@ -742,7 +747,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string PrepOutputInvalid = "Số cân sau sơ chế phải lớn hơn 0 và không vượt số trước sơ chế ({0} kg)";
             public static readonly string PrepControlLineMissing = "Đo đối chứng: nhập số cân sau cho từng nhà cung cấp / lô";
             public static readonly string PrepControlLineInvalid = "{0}: số cân sau phải lớn hơn 0 và không vượt số trước sơ chế ({1} kg)";
-            public static readonly string PrepOutputSaved = "Đã ghi số cân sau sơ chế – hao hụt {0} %";
+            public static readonly string PrepOutputSaved = "Đã ghi {0} {1} {2} sau sơ chế – hao hụt {3} %{4}";
             public static readonly string PrepPostedFull = "Đã nhập kho {0} kg {1} – lô {2}, hao hụt {3} %";
             public static readonly string PrepPostedMeasure = "Đã ghi số sơ chế {0} kg {1} – hao hụt {2} % (chế độ Chỉ đo: tồn kho không đổi)";
             public static readonly string PrepCancelled = "Đã hủy phiếu sơ chế {0}";

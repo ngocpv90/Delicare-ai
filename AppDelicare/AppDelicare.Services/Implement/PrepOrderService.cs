@@ -28,6 +28,8 @@ namespace AppDelicare.Services.Implement
         private readonly ICurrentActor _currentActor = currentActor;
         private readonly IPermissionService _permissionService = permissionService;
         private readonly INotificationService _notifications = notifications;
+        /// <summary>PREP-2.1: khóa chung mọi đường đưa dòng nhập / lô vào phiếu sơ chế (giao từ phiếu nhập, giao sau, thêm lô tay).</summary>
+        internal const string PrepGiveLock = "Prep:GiveLine";
 
         /// <summary>
         /// Giao sơ chế từ phiếu nhập đã nhập kho: dòng nguyên liệu Thô có đánh dấu Cần sơ chế, có lô, số đạt &gt; 0, chưa giao (phiếu sơ chế chưa hủy). Mỗi nguyên liệu
@@ -44,6 +46,9 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var db = _unitOfWork.DbContext;
+                // PREP-2.1 (KIT-E12-4): hai lần giao cùng lúc (bấm 2 lần / tự giao + giao tay) từng lọt kiểm "đã giao" → cùng dòng nhập nằm 2 lần trong SC-261213-0009.
+                // Khóa ứng dụng giữ tới hết transaction: lần sau chờ lần trước ghi xong rồi mới đọc "đã giao".
+                await DbLocks.AcquireAsync(db, PrepGiveLock);
                 var receipt = await db.GoodsReceipt.AsNoTracking().FirstOrDefaultAsync(r => r.Id == request.Id && !r.IsDeleted);
                 if (receipt == null)
                 {
@@ -68,7 +73,7 @@ namespace AppDelicare.Services.Implement
                 {
                     var ing = ings.GetValueOrDefault(l.IngredientId);
                     string name = ing?.Name ?? l.IngredientId.ToString();
-                    bool eligible = ing != null && ing.RequiresPrep && ing.ProcessState == IngredientService.ProcessStates.Raw && l.LotId != null && l.AcceptedQuantity > 0;
+                    bool eligible = ing != null && ing.RequiresPrep && ing.ProcessState == IngredientService.ProcessStates.Raw && l.LotId != null && l.AcceptedQuantity > _rules.Receiving.RoundingQuantity; // PREP-2.1: dòng số lẻ không giao sơ chế
                     var already = sent.FirstOrDefault(s => s.LineId == l.Id);
                     if (asked.Count > 0 && !eligible)
                     {
