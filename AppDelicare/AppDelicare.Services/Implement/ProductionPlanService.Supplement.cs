@@ -81,9 +81,17 @@ namespace AppDelicare.Services.Implement
                 }
                 bool compensation = order.CustomerComplaintId != null;
                 string label = compensation ? "🔴 Đơn bù" : "🔴 Bổ sung sau chốt";
+                // SX-1 (D-191 b ①): món thiếu công thức chỉ món đó chờ (báo Bếp trưởng + COO), món khác vẫn bổ sung lệnh.
                 if (missing.Count != 0)
                 {
-                    return await HoldAsync(result, [string.Format(ConstantHelper.Message.AutoPlanNoLockedRecipe, string.Join(", ", missing)) + $" – {label} {orderNo}"]);
+                    result.ListReason.Add(string.Format(ConstantHelper.Message.AutoPlanDishWaitRecipe, string.Join(", ", missing)) + $" – {label} {orderNo}");
+                    await NotifyWaitingRecipeAsync(date, missing, $"SUP:{orderId:N}");
+                    mine = [.. mine.Where(m => recipes.ContainsKey(m.DishId))];
+                    if (mine.Count == 0)
+                    {
+                        result.Status = AutoHeld;
+                        return result;
+                    }
                 }
 
                 var newOrders = new List<ProductionOrder>();

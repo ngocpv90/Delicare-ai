@@ -129,11 +129,16 @@ namespace AppDelicare.Tests.Menu
 
                 // Kế hoạch SX đã phát hành chặn áp dụng các ngày tới hết ngày kế hoạch.
                 DateTime planned = earliest.AddDays(10);
-                db.ProductionPlan.Add(new ProductionPlan { Id = Guid.NewGuid(), PlanNo = "[DEMO]-CT1", PlanDate = planned, ProductionDate = planned, Status = "Released", Note = "[DEMO] CT-1" });
+                Guid ct1Plan = Guid.NewGuid();
+                db.ProductionPlan.Add(new ProductionPlan { Id = ct1Plan, PlanNo = "[DEMO]-CT1", PlanDate = planned, ProductionDate = planned, Status = "Released", Note = "[DEMO] CT-1" });
+                // SX-1 (D-191 b ①): chặn theo món – ngày đã có lệnh SX của chính món này.
+                db.ProductionOrder.Add(new ProductionOrder { Id = Guid.NewGuid(), ProductionPlanId = ct1Plan, DishId = dish, RecipeId = v1, ProductionOrderNo = "[DEMO]-CT1", ProductionOrderNumber = "[DEMO]-CT1", PlannedQty = 1, PlannedStartDate = planned, Status = "Released", Note = "[DEMO] CT-1" });
                 using (actor.BeginScope(ActorInfo.ForUser(admin))) { await db.SaveChangesAsync("Insert"); }
                 using (actor.BeginScope(ActorInfo.ForUser(admin)))
                 {
                     (await recipes.EarliestApplyDateAsync()).Should().Be(planned.AddDays(1));
+                    (await recipes.EarliestApplyDateAsync(dish)).Should().Be(planned.AddDays(1), "món đã có lệnh ngày đó");
+                    (await recipes.EarliestApplyDateAsync(Guid.NewGuid())).Should().Be(clock.Today, "món chưa có lệnh – món chờ công thức khóa được cho ngày đã phát hành");
                     var blocked = await recipes.CheckApply(v2, planned);
                     blocked.Data!.Blocked.Should().BeTrue();
                     blocked.Data.BlockMessage.Should().Contain(planned.AddDays(1).ToString("dd/MM/yyyy"));

@@ -10,8 +10,8 @@
   const dd = v => { const s = U.day(v); return s ? s.slice(8, 10) + '/' + s.slice(5, 7) : ''; };
   const dow = v => DOW[new Date(U.day(v) + 'T00:00').getDay()];
   // Màu theo trạng thái ngày / ca (chú thích màu bên dưới): đã ra lệnh · đã duyệt · nháp · bị giữ lại · chưa có kế hoạch.
-  const CLS = { released: 'pub', approved: 'reg', draft: 'draft', held: 'held', none: 'miss', open: 'miss', empty: 'miss' };
-  const TAG = { released: 'green', approved: 'blue', draft: 'orange', held: 'red', none: '', open: '', empty: '' };
+  const CLS = { released: 'pub', partial: 'reg', approved: 'reg', draft: 'draft', held: 'held', none: 'miss', open: 'miss', empty: 'miss' };
+  const TAG = { released: 'green', partial: 'orange', approved: 'blue', draft: 'orange', held: 'red', none: '', open: '', empty: '' };
   const chip = x => UI.tag(x.dayStatusName, TAG[x.dayStatus] || '');
   const canEdit = () => Store.perm('prod-plan').edit !== false;
   const canApprove = () => Store.canApprove('prod-plan');
@@ -40,6 +40,7 @@
     if (x.dayStatus === 'held') return '<span class="fw-hint bad">Hệ thống giữ lại</span>';
     if (x.dayStatus === 'draft' && x.lateMeals > 0) return `<span class="fw-hint">+${U.num(x.lateMeals)} suất chốt sau lần lập</span>`;
     if (x.dayStatus === 'none' && x.openMeals > 0) return `<span class="fw-hint">Còn ${U.num(x.openMeals)} suất chưa chốt</span>`;
+    if (x.dayStatus === 'partial') return `<span class="fw-hint">${x.dishReleased}/${x.dishCount} món đã ra lệnh</span>`;
     if (x.dayStatus === 'approved') return x.shiftTotal ? `<span class="fw-hint">${x.shiftReleased}/${x.shiftTotal} ca đã ra lệnh</span>` : '<span class="fw-hint">Chưa có suất chốt theo ca</span>';
     return '<span class="fw-hint">&nbsp;</span>';
   }
@@ -145,7 +146,7 @@
   // ----- Hộp chi tiết ngày -----
   function dayBox(el, f, x) {
     const held = x.dayStatus === 'held';
-    const shifts = (x.listShift || []).map(s => `<tr><td>${esc(s.shiftName || s.shiftCode || '')}</td><td class="num">${U.num(s.meals)}</td><td class="num">${s.productionOrderCount || '–'}</td><td>${UI.tag(({ released: 'Đã ra lệnh', approved: 'Đã duyệt', draft: 'Nháp', held: 'Bị giữ lại' })[s.status] || 'Chưa có kế hoạch', TAG[s.status] || '')}</td></tr>`).join('');
+    const shifts = (x.listShift || []).map(s => `<tr><td>${esc(s.shiftName || s.shiftCode || '')}</td><td class="num">${U.num(s.meals)}</td><td class="num">${s.productionOrderCount || '–'}</td><td>${UI.tag(({ released: 'Đã ra lệnh', partial: 'Ra lệnh một phần', approved: 'Đã duyệt', draft: 'Nháp', held: 'Bị giữ lại' })[s.status] || 'Chưa có kế hoạch', TAG[s.status] || '')}</td></tr>`).join('');
     const shiftTbl = shifts ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Ca</th><th class="num">Suất</th><th class="num">Lệnh SX</th><th>Trạng thái</th></tr></thead><tbody>${shifts}</tbody></table></div>` : '<div class="muted small">Chưa có suất đã chốt theo ca</div>';
     const body = `<div class="small muted mb">${U.num(x.lockedMeals)} suất đã chốt${x.openMeals ? ` · ${U.num(x.openMeals)} suất chưa chốt` : ''}${x.dishCount ? ` · ${x.dishCount} món` : ''}${x.productionOrderCount ? ` · ${x.productionOrderCount} lệnh SX` : ''} · ${chip(x)}</div>
       ${held ? `<div class="notice danger mb">${I('alert')}<div><b>Hệ thống giữ lại, chưa tự duyệt:</b><br>${esc(x.heldReason || '')}</div></div><div id="pdShort" class="mb">${'<div class="muted small">Đang kiểm nguyên liệu…</div>'}</div>

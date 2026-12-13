@@ -27,6 +27,8 @@ namespace AppDelicare.Services.Implement
         public const string DayApproved = "approved";
         public const string DayDraft = "draft";
         public const string DayHeld = "held";
+        /// <summary>SX-1 (D-191): đã ra lệnh một phần (ca × món) – phần còn lại ở Cần xử lý.</summary>
+        public const string DayPartial = "partial";
         public const string DayNone = "none";
         public const string DayOpen = "open";
         public const string DayEmpty = "empty";
@@ -42,6 +44,7 @@ namespace AppDelicare.Services.Implement
             DayApproved => "Đã duyệt",
             DayDraft => "Nháp",
             DayHeld => "Bị giữ lại",
+            DayPartial => "Ra lệnh một phần",
             DayNone => "Chưa có kế hoạch",
             DayOpen => "Chưa chốt đơn",
             _ => "Không có đơn",
@@ -101,6 +104,96 @@ namespace AppDelicare.Services.Implement
             return reason.Length == 0 ? auto : reason;
         }
 
+        /// <summary>
+        /// SX-1 (D-191 e) – dòng "Cần xử lý" của một ngày, tính từ dữ liệu (không lưu trạng thái riêng): món chờ công thức (Bếp trưởng) · (ca × món) chưa ra lệnh
+        /// (Kế hoạch – Phát hành) · kế hoạch Nháp / sửa tay chưa phát hành (tự phát hành lúc chốt đơn ngày trước) · thiếu NL sau giữ chỗ (Mua hàng / Kho) ·
+        /// đơn đã chốt mà chưa có kế hoạch – thường do ngày chưa có thực đơn (PLAN-E07-2).
+        /// </summary>
+        private async Task AddTodosAsync(ProductionPlanDaysModel model, ProductionPlanDayModel x, ProductionPlan? plan, List<(Guid ShiftId, Guid DishId)> pendingPairs,
+            Dictionary<Guid, string> dishNames, List<Guid> orderIds, Dictionary<Guid, List<Guid>> shortByOrder)
+        {
+            var db = _unitOfWork.DbContext;
+            string day = ProductionRules.Day(x.Date);
+            if (plan == null || x.DishCount == 0)
+            {
+                if (x.LockedOrderCount > 0)
+                {
+                    model.ListTodo.Add(new ProductionPlanTodoModel
+                    {
+                        Date = x.Date, Kind = "NO_PLAN", KindName = "Chưa có kế hoạch", Urgent = true, Owner = "Kế hoạch", Action = "recalc", PlanId = plan?.Id, PlanNumber = x.PlanNumber,
+                        Text = $"Đơn đã chốt {ProductionRules.Num(x.LockedMeals)} suất ({x.LockedOrderCount} đơn) nhưng chưa có kế hoạch sản xuất – thường do ngày chưa có thực đơn",
+                        SystemNote = "Kiểm thực đơn ngày này rồi bấm Lập lại – hệ thống tự duyệt và ra lệnh",
+                    });
+                }
+                return;
+            }
+            string planNo = x.PlanNumber ?? string.Empty;
+            bool edited = plan.Status == ProductionPlanStatus.Draft && await ManuallyEditedAsync(plan);
+            if (plan.Status == ProductionPlanStatus.Draft && x.LockedOrderCount > 0 && !edited)
+            {
+                // Nháp sau chốt đơn = chưa ra lệnh được món nào: món thiếu công thức → Bếp trưởng; còn lại → Kế hoạch bấm Phát hành.
+                var draftDishes = await db.ProductionPlanLine.AsNoTracking().Where(l => l.ProductionPlanId == plan.Id && !l.IsDeleted && l.PlannedQuantity > 0).Select(l => l.DishId).Distinct().ToListAsync();
+                int waiting = 0;
+                foreach (var dish in draftDishes)
+                {
+                    var (recipe, _, snapshot) = await ProductionRules.SelectRecipeAsync(db, dish, x.Date);
+                    if (recipe == null || snapshot.Count == 0)
+                    {
+                        waiting++;
+                        string name = dishNames.GetValueOrDefault(dish) ?? string.Empty;
+                        model.ListTodo.Add(new ProductionPlanTodoModel
+                        {
+                            Date = x.Date, Kind = "RECIPE_WAIT", KindName = "Món chờ công thức", Urgent = true, Owner = "Bếp trưởng", Action = "openRecipe",
+                            PlanId = plan.Id, PlanNumber = planNo, DishId = dish, DishName = name,
+                            Text = $"{name}: chưa có công thức khóa – món này chưa ra lệnh", SystemNote = "Khóa công thức → hệ thống tự ra lệnh món này",
+                        });
+                    }
+                }
+                if (waiting == draftDishes.Count)
+                {
+                    return;
+                }
+            }
+            if (plan.Status == ProductionPlanStatus.Draft && (x.LockedOrderCount > 0 || edited))
+            {
+                model.ListTodo.Add(new ProductionPlanTodoModel
+                {
+                    Date = x.Date, Kind = edited ? "DRAFT_EDITED" : "DRAFT", KindName = edited ? "Kế hoạch sửa tay" : "Chưa phát hành", Urgent = true, Owner = "Kế hoạch", Action = "publish",
+                    PlanId = plan.Id, PlanNumber = planNo,
+                    Text = edited ? $"Kế hoạch {planNo} đã được sửa tay – chưa phát hành" : $"Kế hoạch {planNo} còn Nháp – chưa ra lệnh sản xuất",
+                    SystemNote = $"Chưa bấm thì hệ thống tự phát hành lúc {LockAt()} ngày {ProductionRules.Day(x.Date.AddDays(-1))}",
+                });
+                return;
+            }
+            if (pendingPairs.Count != 0)
+            {
+                var date = x.Date;
+                foreach (var dish in pendingPairs.Select(p => p.DishId).Distinct())
+                {
+                    var (recipe, _, snapshot) = await ProductionRules.SelectRecipeAsync(db, dish, date);
+                    string name = dishNames.GetValueOrDefault(dish) ?? string.Empty;
+                    bool noRecipe = recipe == null || snapshot.Count == 0;
+                    model.ListTodo.Add(new ProductionPlanTodoModel
+                    {
+                        Date = x.Date, Kind = noRecipe ? "RECIPE_WAIT" : "NOT_RELEASED", KindName = noRecipe ? "Món chờ công thức" : "Chưa ra lệnh", Urgent = true,
+                        Owner = noRecipe ? "Bếp trưởng" : "Kế hoạch", Action = noRecipe ? "openRecipe" : "publish", PlanId = plan.Id, PlanNumber = planNo, DishId = dish, DishName = name,
+                        Text = noRecipe ? $"{name}: chưa có công thức khóa – món này chưa ra lệnh (món khác đã ra lệnh)" : $"{name}: chưa ra lệnh ở {pendingPairs.Count(p => p.DishId == dish)} ca",
+                        SystemNote = noRecipe ? "Khóa công thức → hệ thống tự ra lệnh món này" : "Bấm Phát hành để ra lệnh phần còn lại",
+                    });
+                }
+            }
+            var shortIngredients = orderIds.SelectMany(id => shortByOrder.GetValueOrDefault(id) ?? []).Distinct().Count();
+            if (shortIngredients > 0)
+            {
+                model.ListTodo.Add(new ProductionPlanTodoModel
+                {
+                    Date = x.Date, Kind = "SHORTAGE", KindName = "Thiếu nguyên liệu", Urgent = false, Owner = "Mua hàng – Kho", Action = "shortage", PlanId = plan.Id, PlanNumber = planNo,
+                    Text = $"{shortIngredients} nguyên liệu chưa giữ đủ cho lệnh đã ra – lệnh vẫn chạy",
+                    SystemNote = "Đã có thẻ việc cho Mua hàng / Kho – lệnh vẫn chạy",
+                });
+            }
+        }
+
         public async Task<IResult<ProductionPlanDaysModel>> GetDays(ProductionPlanDaysRequest request)
         {
             try
@@ -140,7 +233,7 @@ namespace AppDelicare.Services.Implement
                     .Select(l => new { l.ProductionPlanId, l.DishId, l.PlannedQuantity }).ToListAsync();
                 var prodOrders = await db.ProductionOrder.AsNoTracking()
                     .Where(o => planIds.Contains(o.ProductionPlanId) && !o.IsDeleted && o.Status != ProductionOrderStatus.Cancelled)
-                    .Select(o => new { PlanId = o.ProductionPlanId, o.ShiftId }).ToListAsync();
+                    .Select(o => new { o.Id, PlanId = o.ProductionPlanId, o.ShiftId, o.DishId, o.Status }).ToListAsync();
                 var autoRuns = await AutoRunsAsync(db, planIds);
 
                 var shiftIds = lockedLines.Select(l => l.ShiftId ?? fallback?.Id).Where(s => s != null).Select(s => s!.Value)
@@ -148,6 +241,12 @@ namespace AppDelicare.Services.Implement
                 var shifts = await db.Shift.AsNoTracking().Where(s => shiftIds.Contains(s.Id)).ToListAsync();
                 model.ListShift = [.. shifts.OrderBy(s => s.StartTime ?? TimeSpan.MaxValue).ThenBy(s => s.Code)
                     .Select(s => new ProductionPlanDayShiftModel { ShiftId = s.Id, ShiftCode = s.Code, ShiftName = s.Name ?? s.Code, StartTime = s.StartTime })];
+
+                // SX-1 (D-191): chia (ca × món) của kế hoạch đã duyệt / phát hành để đếm đúng ca / món đã ra lệnh + Cần xử lý.
+                var fullLines = await db.ProductionPlanLine.AsNoTracking().Where(l => planIds.Contains(l.ProductionPlanId) && !l.IsDeleted && l.PlannedQuantity > 0).ToListAsync();
+                var dishNameOf = await db.Dish.AsNoTracking().Where(d => fullLines.Select(l => l.DishId).Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name ?? d.Code ?? string.Empty);
+                var activeOrderIds = prodOrders.Where(o => o.Status != ProductionOrderStatus.Closed && o.Status != ProductionOrderStatus.Completed).Select(o => o.Id).ToList();
+                var shortByOrder = (await ReservationRules.ModelsAsync(db, activeOrderIds)).Where(r => r.ShortQuantity > 0).GroupBy(r => r.ProductionOrderId).ToDictionary(g => g.Key, g => g.Select(r => r.IngredientId).ToList());
 
                 for (DateTime day = from; day < end; day = day.AddDays(1))
                 {
@@ -203,6 +302,27 @@ namespace AppDelicare.Services.Implement
                             Status = n > 0 || planState == DayReleased ? DayReleased : planState,
                         });
                     }
+                    // SX-1: ca "đã ra lệnh" chỉ khi mọi món của ca có lệnh; ca có lệnh nhưng thiếu món = Ra lệnh một phần.
+                    var pendingPairs = new List<(Guid ShiftId, Guid DishId)>();
+                    if (plan != null && plan.Status is ProductionPlanStatus.Approved or ProductionPlanStatus.Released)
+                    {
+                        var mineLines = fullLines.Where(l => l.ProductionPlanId == plan.Id).ToList();
+                        var pairs = prodOrders.Where(o => o.PlanId == plan.Id && o.ShiftId != null).Select(o => (o.ShiftId!.Value, o.DishId)).ToHashSet();
+                        var (parts, _, _, _) = await ProductionRules.SplitByShiftAsync(db, day, mineLines, _rules);
+                        foreach (var part in parts)
+                        {
+                            pendingPairs.AddRange(part.Lines.Where(l => !pairs.Contains((part.Shift.Id, l.Line.DishId))).Select(l => (part.Shift.Id, l.Line.DishId)));
+                        }
+                        foreach (var s in x.ListShift.Where(s => s.Status == DayReleased && pendingPairs.Any(p => p.ShiftId == s.ShiftId)))
+                        {
+                            s.Status = s.ProductionOrderCount > 0 ? DayPartial : planState;
+                        }
+                        x.DishReleased = mineLines.Select(l => l.DishId).Distinct().Count(d => !pendingPairs.Any(p => p.DishId == d));
+                        if (plan.Status == ProductionPlanStatus.Released && pendingPairs.Count == 0)
+                        {
+                            x.DishReleased = x.DishCount;
+                        }
+                    }
                     x.ShiftTotal = x.ListShift.Count;
                     x.ShiftReleased = x.ListShift.Count(s => s.Status == DayReleased);
                     if (plan == null)
@@ -213,20 +333,24 @@ namespace AppDelicare.Services.Implement
                     {
                         // Đã duyệt mà mọi ca đã có lệnh → coi như đã ra lệnh (kế hoạch chuyển Đã phát hành ở lần ra lệnh ca cuối). Không còn suất đã chốt theo ca
                         // (đơn bị mở lại / hủy sau khi duyệt) mà đã có lệnh → đã ra lệnh; chưa có lệnh → vẫn "Ra lệnh" (máy chủ chia ca khi phát hành).
-                        bool allOut = x.ShiftTotal > 0 ? x.ShiftReleased == x.ShiftTotal : x.ProductionOrderCount > 0;
-                        x.DayStatus = planState == DayApproved && allOut ? DayReleased : planState;
+                        bool allOut = (x.ShiftTotal > 0 ? x.ShiftReleased == x.ShiftTotal : x.ProductionOrderCount > 0) && pendingPairs.Count == 0;
+                        x.DayStatus = planState == DayApproved && allOut ? DayReleased : planState == DayApproved && x.ProductionOrderCount > 0 ? DayPartial : planState;
                     }
                     x.DayStatusName = DayLabel(x.DayStatus);
                     (x.Action, x.AllowedActions) = x.DayStatus switch
                     {
                         DayHeld => ("viewReason", new List<string> { "viewReason", "approve", "recalc" }),
                         DayDraft => ("recalc", ["recalc", "approve"]),
-                        DayApproved => ("release", ["release"]),
+                        DayApproved or DayPartial => ("release", ["release"]),
                         DayReleased => ("view", []),
                         DayNone => ("recalc", ["recalc"]),
                         _ => ("none", []),
                     };
                     model.ListDay.Add(x);
+                    if (day >= today)
+                    {
+                        await AddTodosAsync(model, x, plan, pendingPairs, dishNameOf, prodOrders.Where(o => plan != null && o.PlanId == plan.Id).Select(o => o.Id).ToList(), shortByOrder);
+                    }
                 }
                 return Result<ProductionPlanDaysModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
@@ -262,7 +386,7 @@ namespace AppDelicare.Services.Implement
                     result.Message = auto.Status switch
                     {
                         AutoReleased => string.Format(ConstantHelper.Message.PlanRecalcReleased, auto.PlanNumber, auto.ProductionOrderCount),
-                        AutoHeld => string.Format(ConstantHelper.Message.PlanRecalcHeld, auto.PlanNumber, string.Join("; ", auto.ListReason)),
+                        AutoPartial or AutoHeld or AutoPending when auto.PlanId != null => auto.Status == AutoPending ? string.Join("; ", auto.ListReason) : PublishMessage(auto),
                         _ => string.Join("; ", auto.ListReason),
                     };
                     if (auto.Status == AutoNone || (auto.Status == AutoSkipped && auto.PlanId == null))
