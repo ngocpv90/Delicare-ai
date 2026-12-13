@@ -6,6 +6,8 @@
     uuid() { return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }); },
     iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); },
     esc(s) { return s === null || s === undefined ? '' : String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); },
+    // SX-1 (D-163 g): lượng nguyên liệu – ≥ 1 hiện tối đa 2 số lẻ ("162,23 kg", không "162,225" dễ đọc thành nghìn), < 1 giữ 3 số lẻ (gia vị theo gam).
+    qty(v) { if (v === null || v === undefined || v === '') return ''; const n = Number(v); return isNaN(n) ? UTIL.esc(v) : UTIL.num(n, Math.abs(n) >= 1 ? 2 : 3); },
     num(v, dg) { if (v === null || v === undefined || v === '') return ''; const n = Number(v); if (isNaN(n)) return UTIL.esc(v); return n.toLocaleString('vi-VN', { maximumFractionDigits: dg === undefined ? 2 : dg }); },
     money(v) { if (v === null || v === undefined || v === '') return ''; return Number(v).toLocaleString('vi-VN', { maximumFractionDigits: 0 }) + ' ₫'; },
     // UI-2R fix (D-80 d): thẻ chỉ số gọn – tiền ≥ 10 triệu rút gọn "34,65 tr ₫" (≥ 1 tỷ: "1,25 tỷ ₫"), title hiện số đầy đủ. Trả HTML.

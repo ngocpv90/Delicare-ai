@@ -85,7 +85,7 @@ public static partial class Seeds
             ["scm-purchase", "scm-po", "scm-supplier", "scm-supplier-material", "scm-ingredient", "scm-ingredient-cat", "scm-requirement", "scm-pr"]), // PM-1 (D-180 f): một màn "Mua hàng" (3 tab) thay Kế hoạch mua + Đề nghị mua (ẩn + thu quyền); Đơn mua giữ để tra cứu (chỉ xem) // KHM-1.3 (D-166 g, k): Đề nghị mua xuống sau Bảng giá NCC (tra cứu – đề nghị vẫn là chứng từ duyệt dưới khối NCC); quyền giữ
         new("#/group/04b", "Quản lý Kho", ["Kho"], 450, "wh",
             ["scm-today", "scm-kstore", "scm-prep", "scm-inv-balance", "scm-docs", "scm-wh-status", "scm-gr", "scm-issue", "scm-transfer", "scm-stockcount", "scm-supplier-return", "scm-disposal", "scm-label", "scm-lot", "scm-inv-txn", "scm-reservation", "scm-consumption-var", "scm-inv-policy"]), // KHO-4.3 (D-185 e): Kho 11 → 6 mục hiện – 6 loại chứng từ thành tab của Chứng từ kho (MenuTabs, giữ quyền)
-        new("#/group/05", "Sản xuất", ["Sản xuất & Giá thành"], 500, "production", ["prod-kitchen-today", "prod-plan", "prod-order", "prod-batch", "prod-output", "prod-waste"]),
+        new("#/group/05", "Sản xuất", ["Sản xuất & Giá thành"], 500, "production", ["prod-kitchen-today", "prod-plan", "prod-book", "prod-order", "prod-batch", "prod-output", "prod-waste"]), // SX-1.4 (D-191): hiện 3 mục – Bếp hôm nay · Kế hoạch sản xuất · Sổ sản xuất
         new("#/group/05b", "Giá thành", [], 550, "cost", ["cost-standard", "cost-actual"]), // UI-6.27 (D-108): nhóm ẩn – 2 mục ẩn, quyền theo cost-meal
         new("#/group/06", "Chất lượng & ATTP", ["QC & An toàn thực phẩm"], 600, "qc",
             ["qc-inspection", "qc-checklist-result", "qc-temperature", "qc-cleaning", "qc-cleaning-result", "qc-supplier-issue", "qc-checklist"]),
@@ -205,6 +205,7 @@ public static partial class Seeds
         ["scm-today"] = ("Việc kho hôm nay", "KHO"), // KHO-2.2 (D-164 c) → KHO-5.5 (D-188 c): một màn tab theo bước đi của hàng (gộp Kho hôm nay · Kho bảo quản hôm nay · Sơ chế hôm nay)
         ["scm-transfer"] = ("Chuyển kho", "KHO"), // KHO-2.5 (D-164 f, l): phiếu chuyển kho 2 bước (Xuất chuyển → Nhận chuyển), trả nguyên bao kho bảo quản → Kho
         ["scm-kstore"] = ("Kho bảo quản hôm nay", "KHO"), // SCB-2.2 (D-164 d): trang đầu Nhân viên kho bảo quản – Nhận dư · Cấp cho mẻ · Hạn giữ · Cuối ngày
+        ["prod-book"] = ("Sổ sản xuất", "SX"), // SX-1.3 (D-191): tra cứu mẻ · sản lượng · hao hụt suất · lệnh SX (thay tab Sản lượng của Mẻ nấu + màn Hao hụt)
         ["prod-kitchen-today"] = ("Bếp hôm nay", "SCB"), // SCB-2.3 / 2.4b (D-161 e, D-162 g): tổ bếp – nhận hàng cho mẻ · nấu · kết thúc mẻ · giao dư
         ["scm-prep"] = ("Sơ chế hôm nay", "SCB"), // SCB-1.4 (D-161 c): phiếu sơ chế – máy tính bảng khu sơ chế (Kho › Sơ chế hôm nay)
         ["dash-waste"] = ("Hao hụt & nhà cung cấp", "SCB"), // SCB-1.5 (D-161 i): Điều hành › Hao hụt & nhà cung cấp (mockup M6)
@@ -594,6 +595,20 @@ public static partial class Seeds
             {
                 role["scm-docs"] = new Right(true, false, false, false, kids.Any(r => r.P), kids.Any(r => r.X), false);
             }
+        }
+        // SX-1.4 (D-191): Sổ sản xuất cho mọi vai đang xem Mẻ nấu / Sản lượng / Hao hụt – Xem + In + Xuất; Ghi hao hụt trên sổ = Thêm prod-waste (giữ mã ẩn).
+        foreach (var role in m.Values)
+        {
+            var kids = new[] { "prod-batch", "prod-output", "prod-waste" }.Where(role.ContainsKey).Select(k => role[k]).Where(r => r.A).ToList();
+            if (kids.Count > 0)
+            {
+                role["prod-book"] = new Right(true, false, false, false, true, true, false);
+            }
+        }
+        // SX-1.4 (mockup san-xuat mục C): Bếp hôm nay › Theo giờ cho Bếp trưởng / Kế hoạch / COO – Kế hoạch trước xem tiến độ mẻ ở Mẻ nấu (nay ẩn) → Xem Bếp hôm nay.
+        if (m.TryGetValue("OPS-PLAN", out var planRole) && !(planRole.TryGetValue("prod-kitchen-today", out var kt) && kt.A))
+        {
+            planRole["prod-kitchen-today"] = new Right(true, false, false, false, false, false, false);
         }
         return m.ToDictionary(kv => kv.Key, kv => (IReadOnlyDictionary<string, Right>)kv.Value);
     }

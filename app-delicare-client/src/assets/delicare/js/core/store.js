@@ -512,6 +512,11 @@
         // UI-6.52 (D-139): Bảng điều hành – không có quyền tab Tổng quan nhưng có quyền Chỉ số / Giá vốn / Kết quả kinh doanh → vào màn, chỉ thấy tab đó.
         if (screen === 'dash-exec' && !hp.access && DASH_TABS.some(s => HOST.perm(s).access)) return { access: true, tabsOnly: true };
         if (screen === 'ai-agents' && !hp.access && AGENT_TABS.some(s => HOST.perm(s).access)) return { access: true, tabsOnly: true };
+        // SX-1.4 (D-191): Mẻ nấu / Hao hụt ẩn menu (listMenu không có dòng) nhưng giữ quyền ở máy chủ → Xem = Sổ sản xuất hoặc Bếp hôm nay; Thêm / Sửa = Bếp hôm nay.
+        if ((screen === 'prod-batch' || screen === 'prod-waste') && !hp.access) {
+          const bk = HOST.perm('prod-book'), kt = HOST.perm('prod-kitchen-today');
+          return { access: !!(bk.access || kt.access), add: kt.add === true, edit: kt.edit === true, del: false, exp: bk.exp === true, print: bk.print === true, imp: false };
+        }
         if (screen === 'scm-docs' && !hp.access && KHO_DOC_TABS.some(s => HOST.perm(s).access)) return { access: true, tabsOnly: true }; // KHO-4.3: thiếu dòng quyền mục mới vẫn vào được khi có Xem 1 loại
         return hp;
       }

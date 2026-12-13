@@ -42,7 +42,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Quản lý Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | X |
 | Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | X |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X |
-| Sản xuất › Mẻ nấu | `prod-batch` | X |
+| Sản xuất › Sổ sản xuất | `prod-book` | X (IX) |
 | Chất lượng & ATTP › Sổ kiểm tra hàng nhập | `qc-inspection` | S (IX) |
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ | `qc-checklist-result` | S (IX) |
 | Chất lượng & ATTP › Nhật ký nhiệt độ | `qc-temperature` | S (IX) |

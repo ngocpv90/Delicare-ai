@@ -42,6 +42,10 @@ namespace AppDelicare.Services.Interface
         /// <summary>Tiền tố MetaLink của mục menu duyệt.</summary>
         public const string ApproveMenuPrefix = "#/wf-inbox?type=";
 
+        /// <summary>SX-1.4 (D-191): mục menu ẩn (IsActive = 0) nhưng GIỮ quyền – thao tác của màn đã gộp vào màn khác (Mẻ nấu → Bếp hôm nay, Hao hụt → Sổ sản xuất)
+        /// mà API vẫn kiểm theo mã màn cũ. Mục ẩn khác không tính quyền (MENU-4.3).</summary>
+        public static readonly string[] HiddenKeepRights = ["#/prod-batch", "#/prod-waste"];
+
         /// <summary>
         /// UI-6.46 (D-125 c): mục quyền duyệt đã gộp (mục cũ ẩn – IsActive = 0, quyền đã hợp vào mục mới) → mục còn hiện. Áp cho kiểm quyền Duyệt và tìm người duyệt,
         /// cả yêu cầu cũ đã lưu quy trình theo mục cũ. UI-6.39: "Phê duyệt › Đơn đổi ca" gộp vào "Phê duyệt › Nghỉ &amp; đổi ca".

@@ -41,8 +41,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | — |
 | Sản xuất › Bếp hôm nay | `prod-kitchen-today` | S | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X |
-| Sản xuất › Mẻ nấu | `prod-batch` | S | — |
-| Sản xuất › Hao hụt | `prod-waste` | S | — |
+| Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | — |
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ | `qc-checklist-result` | S | — |
 | Chất lượng & ATTP › Nhật ký nhiệt độ | `qc-temperature` | S | X |
 | Chất lượng & ATTP › Vệ sinh khay hộp | `qc-cleaning` | S | — |

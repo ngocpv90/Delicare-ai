@@ -40,8 +40,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | — |
 | Sản xuất › Bếp hôm nay | `prod-kitchen-today` | S | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | — |
-| Sản xuất › Mẻ nấu | `prod-batch` | S | X |
-| Sản xuất › Hao hụt | `prod-waste` | S | — |
+| Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | X (IX) |
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ | `qc-checklist-result` | S | — |
 | Chất lượng & ATTP › Nhật ký nhiệt độ | `qc-temperature` | S | S |
 | Chất lượng & ATTP › Vệ sinh khay hộp | `qc-cleaning` | S | — |
@@ -80,6 +79,21 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Ra ca | **📍 Chấm công** ra ca | bot |
 
 ## 4. Thao tác từng bước
+
+### 4.00 Menu Sản xuất sau SX-1 (D-191, 13/12/2026) – đọc trước
+Menu **Sản xuất** còn 3 mục: **Bếp hôm nay** (làm) · **Kế hoạch sản xuất** (việc cần xử lý + tra cứu kế hoạch) · **Sổ sản xuất** (tra cứu). Mục **Mẻ nấu** và **Hao hụt** đã ẩn khỏi menu nhưng **giữ quyền** (Bắt đầu / Xong mẻ vẫn cần quyền Sửa Mẻ nấu); link cũ `#/prod-batch` mở **Bếp hôm nay › Theo giờ**, `#/prod-waste` mở **Sổ sản xuất › Hao hụt suất**. Các mục 4.0, 4.1, 4.3, 4.5 bên dưới mô tả cách cũ – chỉ còn đúng phần trang chi tiết mẻ / lệnh.
+
+**Bếp hôm nay – các tab:**
+- **Theo giờ** (Bếp trưởng, Kế hoạch, COO): thanh mẻ theo dây chuyền, vạch *Bây giờ* và *Hạn xong nấu*, viền đỏ = mẻ trễ; bấm thanh → trang chi tiết mẻ.
+- **Nhận hàng cho mẻ** (khi bản cài bật bếp cân nhận hàng) – như mục 4.8 bước 3.
+- **Nấu**: mẻ chờ / đang nấu; dòng đầu **Món chờ công thức** – món có trong kế hoạch ngày nhưng chưa có công thức khóa nên chưa ra lệnh (các món khác vẫn ra lệnh bình thường). Bếp trưởng bấm **Mở công thức** → khóa công thức → hệ thống **tự ra lệnh** món đó.
+- **Giao dư**: mẻ đã xong chưa khai dư – **Giao dư** hoặc **Không có dư**.
+- **Đã xong**: mẻ đã xong trong ca.
+- Đầu trang: ‹ Ngày › · chọn **Ca** · chọn **Dây chuyền** (máy tính bảng đặt tại dây chuyền nhớ lựa chọn); chỉ số gọn *x / y mẻ xong · n mẻ trễ · n món chờ công thức*.
+- Nút **Bắt đầu cả n mẻ chờ** (Bếp trưởng): bắt đầu mọi mẻ chờ của ca đang xem trong 1 lần; mẻ thiếu nguyên liệu → nhập **một lý do chung** cho cả nhóm.
+- **Xong mẻ…** (một hộp): nhiệt độ lõi (dưới ngưỡng → hành động khắc phục + đo lại; lưu cả 2 lần đo), suất ra, lưu mẫu, hao hụt trong mẻ → đủ điều kiện hệ thống tự Đạt (QA hậu kiểm – D-190).
+
+**Sổ sản xuất (`prod-book`) – tra cứu:** kỳ 7 ngày / 30 ngày / Tháng này / Khoảng… (tối đa 62 ngày) + Ca; 4 tab **Mẻ** (lõi đầu → cuối, suất ra, trạng thái, "có khắc phục") · **Sản lượng** (món: mẻ xong / tổng, kế hoạch, thực ra, chênh, dư giao kho bảo quản) · **Hao hụt suất** (lúc, loại, món, mẻ, số suất / kg, người ghi, lý do) · **Lệnh SX**. Bấm dòng → trang chi tiết mẻ / lệnh. Nút **+ Ghi hao hụt** (bếp – chọn mẻ trong kỳ, loại, số suất, lý do) và **Xuất Excel** (4 sheet cùng 4 tab, tên `So_san_xuat_yyyyMMdd.xlsx`). Quyền: mọi vai trước đây xem Mẻ nấu / Sản lượng / Hao hụt được Xem + In + Xuất Sổ sản xuất.
 
 ### 4.0 Mẻ nấu – 1 chạm mỗi mẻ (UI-6.25, D-106)
 Màn **Mẻ nấu** xem **một ngày** (◀ ngày ▶ hoặc chọn ngày) và **một ca** (4 thẻ ca: giờ xuất bếp, x/y mẻ xong, số mẻ trễ, thanh tiến độ – mặc định ca đang chạy). Công tắc **Dây chuyền / Bếp trưởng** (máy nhớ lựa chọn).
@@ -141,7 +155,7 @@ Màn **Mẻ nấu** xem **một ngày** (◀ ngày ▶ hoặc chọn ngày) và 
 ### 4.4 Kế hoạch sản xuất – `prod-plan`
 Bếp xem kế hoạch ngày, **Xuất phiếu sản xuất** (nút xuất trên dòng). Lập / ra lệnh xem `03_KE_HOACH.md` mục 4.7.
 
-### 4.5 Hao hụt – `prod-waste`
+### 4.5 Hao hụt – `prod-waste` (mục menu đã ẩn – SX-1.4: xem / ghi ở **Sổ sản xuất › Hao hụt suất**, mục 4.00)
 Xem `03_KE_HOACH.md` mục 4.9. Hao hụt gắn mẻ nên ghi ngay trên mẻ (nút **Ghi hao hụt**) để số hao hụt của mẻ được cập nhật.
 
 ### 4.6 Checklist, nhiệt độ, vệ sinh

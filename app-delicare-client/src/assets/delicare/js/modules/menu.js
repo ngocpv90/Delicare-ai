@@ -137,6 +137,9 @@
       // Lúc tải trang khung Angular có thể chuẩn hóa địa chỉ và vẽ lại màn KHÔNG còn ?id= → nhớ lượt mở có id (5 giây) và chờ lượt tra cứu đó, không về danh sách.
       if (rid) APP._rtGo = { rid, at: Date.now() };
       const open = dish => { APP._rtGo = null; if (!dish) return APP.go('menu-dish'); APP._wantTab = 'Công thức'; APP._wantTabAt = Date.now(); location.replace(APP.href('menu-dish-detail?id=' + encodeURIComponent(dish))); };
+      // SX-1 (D-191 b): thẻ việc "Món chờ công thức" / Bếp hôm nay / Kế hoạch sản xuất mở theo món (#/menu-recipe?dishId=<món>).
+      const did = APP.params && APP.params.dishId;
+      if (did && !rid) return open(did);
       if (!rid) { if (!(APP._rtGo && Date.now() - APP._rtGo.at < 5000)) setTimeout(() => open(null)); return; }
       Store.query('Recipe/GetById', { id: rid }).then(x => { if (APP._rtGo && APP._rtGo.rid === rid) open(x && x.ok && x.data ? (x.data.dishId || x.data.DishId) : null); });
       return;

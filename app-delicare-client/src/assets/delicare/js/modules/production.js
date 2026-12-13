@@ -219,7 +219,7 @@
   };
   APP.register('prod-plan', (el, f) => APP.prodPlanList(el, f));
   function approvePlan(r) {
-    UI.confirm('Duyệt kế hoạch ' + esc(r.PlanNumber) + '?', () => Store.act('ProductionPlan/Approve', { form: { Id: r.Id }, tables: ['ProductionPlan', 'ApprovalRequest'], demo: () => Store.update('ProductionPlan', r.Id, { Status: 'Approved' }) }).then(x => { if (x.ok) { UI.toast('Đã duyệt kế hoạch', 'ok'); APP.refresh(); } }));
+    UI.confirm('Duyệt kế hoạch ' + esc(r.PlanNumber) + '?', () => Store.act('ProductionPlan/Approve', { form: { Id: r.Id }, tables: ['ProductionPlan', 'ApprovalRequest'], demo: () => Store.update('ProductionPlan', r.Id, { Status: 'Approved' }) }).then(x => { if (x.ok) { UI.toast('Đã duyệt kế hoạch ' + (r.PlanNumber || '') + ' – bấm "Ra lệnh" để phát hành cho bếp', 'ok'); APP.refresh(); } }));
   }
   // UI-6 (D-80): trang chi tiết kế hoạch (modules/detail-prod.js) gọi lại đúng các thao tác của danh sách. r / pl = { Id, PlanNumber }.
   APP.prodPlan = { approve: r => approvePlan(r), release: pl => release(pl), exportSheet: id => Store.download('ProductionPlan/ExportProductionSheet', { id }) };

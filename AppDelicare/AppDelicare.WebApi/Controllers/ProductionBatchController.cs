@@ -593,6 +593,43 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>SX-1.3 (D-191): Sổ sản xuất – mẻ · sản lượng · hao hụt suất · lệnh SX theo khoảng ngày (≤ 62 ngày) – quyền Xem prod-book.</summary>
+        [HttpGet("GetBook")]
+        [AppDelicare.WebApi.Security.Permission("prod-book", PermissionAction.View)]
+        public async Task<IActionResult> GetBook([FromQuery] ProductionBookRequest request)
+        {
+            try
+            {
+                return Ok(await _service.GetBook(request ?? new ProductionBookRequest()));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetBook: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>SX-1.3: Xuất Excel Sổ sản xuất (4 sheet) – quyền Xuất prod-book.</summary>
+        [HttpGet("ExportBook")]
+        [AppDelicare.WebApi.Security.Permission("prod-book", PermissionAction.Export)]
+        public async Task<IActionResult> ExportBook([FromQuery] ProductionBookRequest request)
+        {
+            try
+            {
+                var result = await _service.ExportBook(request ?? new ProductionBookRequest());
+                if (result.ResponseCode != Convert.ToInt32(HttpStatusCode.OK) || result.Data == null)
+                {
+                    return Ok(result);
+                }
+                return File(result.Data, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"So_san_xuat_{DateTime.Now:yyyyMMdd}.xlsx");
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ExportBook: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>SCB-2.4b (D-162 g): bước ① Nhận hàng – dòng phiếu xuất đã ghi sổ của mẻ + hàng kho bảo quản đã cấp.</summary>
         [HttpGet("GetKitchenReceive")]
         [AppDelicare.WebApi.Security.Permission("prod-kitchen-today", PermissionAction.View)]

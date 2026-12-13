@@ -11,6 +11,16 @@ namespace AppDelicare.Model.Model
         public bool ReceiveWeigh { get; set; }
         public decimal ReceiveTolerancePercent { get; set; }
         public List<KitchenTodayStepModel> ListStep { get; set; } = [];
+        /// <summary>SX-1.2 (D-191 b): món của kế hoạch ngày chưa ra lệnh vì chưa có công thức khóa – chỉ món đó chờ (Bếp trưởng khóa công thức → tự ra lệnh).</summary>
+        public List<KitchenWaitDishModel> ListWaitRecipe { get; set; } = [];
+    }
+
+    public class KitchenWaitDishModel
+    {
+        public Guid DishId { get; set; }
+        public string? DishName { get; set; }
+        public Guid? ShiftId { get; set; }
+        public decimal Meals { get; set; }
     }
 
     public class KitchenTodayStepModel
