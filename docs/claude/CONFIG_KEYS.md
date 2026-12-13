@@ -151,7 +151,8 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Qc:Mode` | string | POST_REVIEW | QA-1 (D-190 k): `POST_REVIEW` – QA hậu kiểm, không chặn luồng (lưu phiếu nhận = ghi sổ + giao sơ chế; vùng nhiệt độ có điều kiện bắt buộc khắc phục; mẻ tự Đạt khi đủ lõi + sản lượng; trọng yếu Không đạt không giữ mẻ). `GATE` – hành vi trước D-190. | QA-1.1 |
 | `BusinessRules:Qc:ReviewHours` | int | 2 | Hạn hậu kiểm = hết ca + số giờ này. | QA-1 |
 | `BusinessRules:Qc:HoldDecideHours` | int | 2 | Tạm giữ khẩn cấp: COO quyết trong số giờ này, quá hạn nhắc COO + CEO. | QA-1 |
-| `BusinessRules:Qc:ReviewAlertGroups` | string[] | QA, COO | Nhóm nhận nhắc quá hạn hậu kiểm. | QA-1 |
+| `BusinessRules:Qc:ReviewAlertGroups` | string[] | QA, COO | **Không dùng** (QA-1.2): nhắc quá hạn hậu kiểm gửi người có quyền Sửa Hậu kiểm QA; tạm giữ khẩn cấp gửi người có quyền Duyệt `#/wf-inbox?type=qc-hold` (COO, CEO) – theo quyền, không theo tên nhóm (D-31). | QA-1 |
+| `BusinessRules:Qc:ReviewDays` | int | 7 | QA-1.2: Hậu kiểm QA / Sổ ATTP (Lưu mẫu, Hậu kiểm QA) đọc dữ liệu vận hành trong số ngày gần nhất này. | QA-1.2 |
 | `BusinessRules:Prep:KitchenReceiveWeigh` | bool | – | D-162 g: bếp xác nhận kg nhận (+ kg sau rã đông hàng đông lạnh) từ phiếu xuất cho mẻ – điểm cân D. | D-162 |
 | `BusinessRules:Prep:KitchenReceiveTolerancePercent` | decimal | 2m | SCB-2.4b: bếp cân lệch so với số Kho xuất quá % này → tô cam + báo Nhân viên kho (PROPOSED – BA/PO CONFIRM, mặc định 2). | – |
 | `BusinessRules:Prep:KitchenReceiveAlertGroups` | string[] | ["OPS-WH"] | SCB-2.4b: nhóm nhận tin khi bếp cân lệch (mặc định Nhân viên kho). | – |

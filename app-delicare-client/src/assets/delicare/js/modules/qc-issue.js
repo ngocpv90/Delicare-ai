@@ -113,24 +113,32 @@
     });
   }
   // Form lập / sửa: NCC, Loại (danh mục), Mức độ, Mô tả, chứng từ của NCC; trạng thái / xử lý / ngày do máy chủ.
+  // QA-1.2b (QA-E14-4): mở từ trang lô / phiếu nhập – điền sẵn NCC + chứng từ + mô tả (preset { supplierId, goodsReceiptId, purchaseOrderId, description }).
+  APP.qcIssueNew = (preset, done) => Promise.all([Store.ensure('Supplier'), Store.loadRefLists ? Store.loadRefLists() : Promise.resolve()])
+    .then(() => issueForm({ issue: {}, preset: preset || {} }, done || (() => APP.refresh && APP.refresh())));
+  const fold = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
   function issueForm(i, done) {
-    const s = (i && i.issue) || {}, editing = !!s.id;
+    const pre = (i && i.preset) || {}, s = Object.assign({}, pre, (i && i.issue) || {}), editing = !!s.id;
     Promise.all([Store.ensure('GoodsReceipt'), Store.ensure('PurchaseOrder')]).then(() => {
       let sev = s.severity || 'Medium';
-      const docs = sup => `<option value="">Không gắn</option>` + Store.rows('GoodsReceipt').filter(r => r.SupplierId === sup).slice(-60).reverse().map(r => `<option value="gr:${r.Id}" ${s.goodsReceiptId === r.Id ? 'selected' : ''}>Phiếu nhập ${esc(r.ReceiptNumber || '')}</option>`).join('')
+      const docs = sup => `<option value="">Không gắn</option>` + Store.rows('GoodsReceipt').filter(r => r.SupplierId === sup).filter((r, k, a) => k >= a.length - 60 || r.Id === s.goodsReceiptId).reverse().map(r => `<option value="gr:${r.Id}" ${s.goodsReceiptId === r.Id ? 'selected' : ''}>Phiếu nhập ${esc(r.ReceiptNumber || '')}</option>`).join('')
         + Store.rows('PurchaseOrder').filter(r => r.SupplierId === sup).slice(-60).reverse().map(r => `<option value="po:${r.Id}" ${s.purchaseOrderId === r.Id && !s.goodsReceiptId ? 'selected' : ''}>Đơn mua ${esc(r.PurchaseOrderNumber || '')}</option>`).join('');
       UI.modal({
         title: editing ? 'Sửa sự cố nhà cung cấp' : 'Lập sự cố nhà cung cấp', size: 'md',
-        body: `<div class="field"><label>Nhà cung cấp <span class="req">*</span></label><select class="select" id="ifSup" ${editing ? 'disabled' : ''}><option value="">Chọn nhà cung cấp</option>${Store.rows('Supplier').map(r => `<option value="${r.Id}" ${(s.supplierId || st.supplier) === r.Id ? 'selected' : ''}>${esc(Store.label('Supplier', r))}</option>`).join('')}</select></div>
+        body: `<div class="field"><label>Nhà cung cấp <span class="req">*</span></label>${editing || pre.supplierId ? '' : '<input type="search" class="input mb" id="ifSupQ" placeholder="Tìm nhà cung cấp…" autocomplete="off">'}<select class="select" id="ifSup" ${editing ? 'disabled' : ''}><option value="">Chọn nhà cung cấp</option>${Store.rows('Supplier').map(r => `<option value="${r.Id}" ${(s.supplierId || st.supplier) === r.Id ? 'selected' : ''}>${esc(Store.label('Supplier', r))}</option>`).join('')}</select></div>
           <div class="field mt"><label>Loại <span class="req">*</span></label><select class="select" id="ifType"><option value="">Chọn loại</option>${ref('SupplierIssueType').map(r => `<option value="${esc(r.code)}" ${s.issueType === r.code ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></div>
           <div class="field mt"><label>Mức độ</label><div class="row-flex" style="gap:6px">${SEV.map(v => `<button type="button" class="chip ${sev === v[0] ? 'active' : ''}" data-sv="${v[0]}">${v[1]}</button>`).join('')}</div></div>
-          <div class="field mt"><label>Mô tả <span class="req">*</span></label><textarea class="input" rows="3" id="ifDesc">${esc(s.description || '')}</textarea></div>
+          <div class="field mt"><label>Mô tả <span class="req">*</span></label><textarea class="input" rows="3" id="ifDesc">${esc(s.description || pre.description || '')}</textarea></div>
           <div class="field mt"><label>Phiếu nhập / đơn mua</label><select class="select" id="ifDoc">${docs(s.supplierId || st.supplier)}</select></div>
           <div class="small muted mt">${editing ? 'Hạn xử lý: ' + U.date(s.dueAt) : 'Trạng thái Mới; hạn xử lý tính tự động từ lúc lập.'}</div>`,
         foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="ifGo">Lưu</button>',
         onMount: (m, close) => {
           m.querySelectorAll('[data-sv]').forEach(b => b.onclick = () => { sev = b.dataset.sv; m.querySelectorAll('[data-sv]').forEach(x => x.classList.toggle('active', x === b)); });
           m.querySelector('#ifSup').onchange = e => { m.querySelector('#ifDoc').innerHTML = docs(e.target.value); };
+          const sq = m.querySelector('#ifSupQ'); if (sq) sq.oninput = () => { const sel = m.querySelector('#ifSup'), q = fold(sq.value.trim());
+            [...sel.options].forEach((o, k) => { o.hidden = k > 0 && !!q && !fold(o.textContent).includes(q) && !o.selected; });
+            const hits = [...sel.options].filter((o, k) => k > 0 && !o.hidden); if (q && hits.length === 1 && sel.value !== hits[0].value) { sel.value = hits[0].value; sel.onchange({ target: sel }); } };
+          if (!editing && pre.description) { const d = m.querySelector('#ifDesc'); d.focus(); d.setSelectionRange(d.value.length, d.value.length); }
           m.querySelector('#ifGo').onclick = () => {
             const sup = m.querySelector('#ifSup').value, type = m.querySelector('#ifType').value, desc = m.querySelector('#ifDesc').value.trim(), doc = m.querySelector('#ifDoc').value;
             if (!sup) return UI.toast('Chọn nhà cung cấp', 'err');

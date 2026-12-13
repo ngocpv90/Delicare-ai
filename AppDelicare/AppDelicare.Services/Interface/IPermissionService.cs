@@ -44,7 +44,9 @@ namespace AppDelicare.Services.Interface
 
         /// <summary>SX-1.4 (D-191): mục menu ẩn (IsActive = 0) nhưng GIỮ quyền – thao tác của màn đã gộp vào màn khác (Mẻ nấu → Bếp hôm nay, Hao hụt → Sổ sản xuất)
         /// mà API vẫn kiểm theo mã màn cũ. Mục ẩn khác không tính quyền (MENU-4.3).</summary>
-        public static readonly string[] HiddenKeepRights = ["#/prod-batch", "#/prod-waste"];
+        public static readonly string[] HiddenKeepRights = ["#/prod-batch", "#/prod-waste",
+            // QA-1.5 (D-190 – mockup qa-hau-kiem mục C): 3 mục duyệt QA + Tạm giữ khẩn cấp không còn trên Phê duyệt (không phải yêu cầu duyệt) – giữ làm quyền hậu kiểm / tạm giữ.
+            "#/wf-inbox?type=qc-inspection", "#/wf-inbox?type=prod-batch", "#/wf-inbox?type=scm-lot", "#/wf-inbox?type=qc-hold"];
 
         /// <summary>
         /// UI-6.46 (D-125 c): mục quyền duyệt đã gộp (mục cũ ẩn – IsActive = 0, quyền đã hợp vào mục mới) → mục còn hiện. Áp cho kiểm quyền Duyệt và tìm người duyệt,

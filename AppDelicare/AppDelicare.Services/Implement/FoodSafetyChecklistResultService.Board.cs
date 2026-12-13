@@ -83,7 +83,7 @@ namespace AppDelicare.Services.Implement
                 foreach (var c in checklists)
                 {
                     var its = items.Where(i => i.ChecklistId == c.Id).ToList();
-                    var row = new ChecklistBoardRowModel { ChecklistId = c.Id, Code = c.Code, Name = c.Name, ItemCount = its.Count, RequiredCount = its.Count(i => i.IsRequired) };
+                    var row = new ChecklistBoardRowModel { ChecklistId = c.Id, Code = c.Code, Name = c.Name, AreaCode = c.AreaCode, ItemCount = its.Count, RequiredCount = its.Count(i => i.IsRequired) };
                     foreach (var s in shifts)
                     {
                         var run = FoodSafetyRules.Latest(results.Where(r => r.ChecklistId == c.Id && r.ShiftId == s.Id && r.ProductionBatchId == null), r => r.ChecklistItemId);
@@ -276,20 +276,20 @@ namespace AppDelicare.Services.Implement
             int sent = 0;
             foreach (var shift in board.ListShift)
             {
-                var late = board.ListChecklist.Select(c => (c, cell: c.ListCell.First(x => x.ShiftId == shift.Id))).Where(x => x.cell.Status == "OVERDUE").ToList();
-                if (late.Count == 0)
+                var lateAll = board.ListChecklist.Select(c => (c, cell: c.ListCell.First(x => x.ShiftId == shift.Id))).Where(x => x.cell.Status == "OVERDUE").ToList();
+                // QA-1.3 (D-190): gửi theo khu của bộ kiểm tra – Bếp nhận bộ của bếp, Kho nhận bộ của kho (không gửi chung QA: QA hậu kiểm sau).
+                foreach (var late in lateAll.GroupBy(x => QcReviewService.RecordMenuOf(x.c.AreaCode)))
                 {
-                    continue;
+                    string ids = string.Join(".", late.Select(x => x.c.ChecklistId.ToString("N")[..6]).OrderBy(x => x));
+                    sent += await BusinessNotifier.ToMenusAsync(_notifications, _unitOfWork.DbContext, NotificationCatalog.ChecklistDue, [late.Key],
+                        new
+                        {
+                            title = $"Ca {shift.Name ?? shift.Code}: {late.Count()} lượt kiểm tra ATTP quá hạn",
+                            detail = "Mở Ghi ATTP hôm nay › Kiểm tra theo ca để ghi kết quả",
+                            lines = late.Select(x => $"⏰ {x.c.Name} – hạn {x.cell.DueAt:HH:mm}, đã ghi {x.cell.Done}/{x.cell.Total}").ToList(),
+                        },
+                        $"{NotificationCatalog.ChecklistDue}:{now:yyyyMMdd}:{shift.Id:N}:{ids}");
                 }
-                string ids = string.Join(".", late.Select(x => x.c.ChecklistId.ToString("N")[..6]).OrderBy(x => x));
-                sent += await BusinessNotifier.ToMenusAsync(_notifications, _unitOfWork.DbContext, NotificationCatalog.ChecklistDue, ["#/qc-checklist-result"],
-                    new
-                    {
-                        title = $"Ca {shift.Name ?? shift.Code}: {late.Count} lượt kiểm tra ATTP quá hạn",
-                        detail = "Mở Kiểm tra theo ca / mẻ để ghi kết quả",
-                        lines = late.Select(x => $"⏰ {x.c.Name} – hạn {x.cell.DueAt:HH:mm}, đã ghi {x.cell.Done}/{x.cell.Total}").ToList(),
-                    },
-                    $"{NotificationCatalog.ChecklistDue}:{now:yyyyMMdd}:{shift.Id:N}:{ids}");
             }
             return sent;
         }

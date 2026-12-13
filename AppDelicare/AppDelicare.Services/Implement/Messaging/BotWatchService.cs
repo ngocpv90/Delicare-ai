@@ -29,7 +29,7 @@ namespace AppDelicare.Services.Implement.Messaging
     /// </list>
     /// </summary>
     public class BotWatchService(IUnitOfWork unitOfWork, IClock clock, IConfiguration configuration, ICurrentActor currentActor,
-        IOptionsMonitor<MessagingOptions> options, INotificationService notifications, IApprovalRequestService approvals, IFoodSafetyChecklistResultService checklists, ITemperatureLogService temperatures, ISupplierIssueService supplierIssues, IDeliveryRouteService routes, IPackagingLedgerService packaging, IShiftAssignmentService shifts, IShiftSwapRequestService swaps) : IBotWatchService
+        IOptionsMonitor<MessagingOptions> options, INotificationService notifications, IApprovalRequestService approvals, IFoodSafetyChecklistResultService checklists, ITemperatureLogService temperatures, ISupplierIssueService supplierIssues, IDeliveryRouteService routes, IPackagingLedgerService packaging, IShiftAssignmentService shifts, IShiftSwapRequestService swaps, IQcReviewService qcReviews) : IBotWatchService
     {
         /// <summary>UI-6.49 (5) (D-127 d): các việc trong vòng kiểm bot – tên tiếng Việt cho màn Job tự động (mã = tên dùng trong SafeAsync).</summary>
         public static readonly (string Code, string Name, string Description)[] Checks =
@@ -42,6 +42,7 @@ namespace AppDelicare.Services.Implement.Messaging
             ("PoLate", "Đơn mua trễ hẹn giao", "Đơn mua quá ngày hẹn giao → mua hàng, nhân viên kho (1 lần / đơn)."),
             ("ChecklistOverdue", "Kiểm tra ATTP quá hạn", "Lượt kiểm tra ATTP theo ca quá hạn → trưởng ca, QA."),
             ("TemperatureDue", "Đến giờ đo nhiệt độ", "Khu đo tay đến giờ chưa đo / cảm biến mất tín hiệu → QA, nhân viên kho."),
+            ("QcReviewOverdue", "Hậu kiểm ATTP quá hạn / tạm giữ chờ COO", "Việc hậu kiểm quá hạn → QA; tạm giữ khẩn cấp quá hạn quyết → COO, CEO."),
             ("SupplierIssueOverdue", "Sự cố nhà cung cấp quá hạn", "Sự cố NCC chưa xử lý quá hạn → mua hàng."),
             ("RouteReady", "Chuyến đủ hàng / sắp xuất bến chưa đủ", "Chuyến đủ thực đơn để xếp xe, hoặc sắp xuất bến mà chưa đủ → điều phối."),
             ("ContainerOverdue", "Khay quá hạn thu hồi", "Phiếu chờ thu hồi khay quá số ngày → điều phối (tin gộp / ngày)."),
@@ -77,6 +78,8 @@ namespace AppDelicare.Services.Implement.Messaging
             sent += await SafeAsync("PoLate", () => PoLateAsync(now));
             sent += await SafeAsync("ChecklistOverdue", () => checklists.RemindOverdueAsync(now));
             sent += await SafeAsync("TemperatureDue", () => temperatures.RemindAsync(now));
+            // QA-1.2 (D-190): hậu kiểm quá hạn + tạm giữ khẩn cấp quá Qc:HoldDecideHours.
+            sent += await SafeAsync("QcReviewOverdue", () => qcReviews.RemindOverdueAsync(now));
             sent += await SafeAsync("SupplierIssueOverdue", () => supplierIssues.RemindOverdueAsync(now));
             sent += await SafeAsync("RouteReady", () => routes.RemindDispatchAsync(now));
             sent += await SafeAsync("StopLate", () => routes.RemindLateStopsAsync(now));

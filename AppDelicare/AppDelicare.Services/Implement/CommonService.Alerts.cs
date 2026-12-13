@@ -54,7 +54,7 @@ namespace AppDelicare.Services.Implement
         {
             [AlertCode.StockBelowMin] = "scm-inv-balance",
             [AlertCode.ApprovalPending] = "wf-inbox",
-            [AlertCode.QcIncomingPending] = "qc-inspection",
+            [AlertCode.QcIncomingPending] = "qc-review", // QA-1.2 (D-190): chờ hậu kiểm 8 loại → Hậu kiểm QA
             [AlertCode.LotOnHold] = "scm-inv-balance", // UI-6.29: tab Theo lô
             [AlertCode.TemperatureOutOfRange] = "qc-temperature",
             [AlertCode.ComplaintOverdue] = "log-complaint",
@@ -149,7 +149,14 @@ namespace AppDelicare.Services.Implement
                 }
 
                 // 3. QC đầu vào chưa kết luận: phiếu nhập Chờ QC (kết luận DAT / DAT_MOT_PHAN / KHONG_DAT – HOLD được quy về DAT_MOT_PHAN khi kết luận, T15).
-                if (Can(AlertCode.QcIncomingPending))
+                if (Can(AlertCode.QcIncomingPending) && _bizRules.Qc.IsPostReview)
+                {
+                    // QA-1.2: vận hành đã đi tiếp – chuông đếm việc chờ hậu kiểm (quá hạn → mức cao).
+                    var (qaPending, qaOverdue, _) = await services.GetRequiredService<IQcReviewService>().CountPendingAsync();
+                    Add(AlertCode.QcIncomingPending, qaOverdue > 0 ? SeverityHigh : SeverityMedium, qaPending, ConstantHelper.Message.AlertQcReviewTitle,
+                        string.Format(ConstantHelper.Message.AlertQcReviewDetail, qaPending, qaOverdue));
+                }
+                else if (Can(AlertCode.QcIncomingPending))
                 {
                     var receipts = db.GoodsReceipt.AsNoTracking().Where(g => !g.IsDeleted && g.Status == GoodsReceiptStatus.QcPending);
                     if (otherWarehouses != null)

@@ -202,6 +202,7 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
       if (t.actionCode === 'APPROVE' && t.canAct) acts.push({ label: 'Từ chối', key: 'no:' + i }, { label: 'Duyệt', key: 'yes:' + i, primary: true });
       else if (t.actionCode === 'SEND' && t.canAct && t.objectType === 'PURCHASE_ORDER' && APP.poCopySend) acts.push({ label: 'Mở khối NCC', key: 'go:' + i }, { label: t.actionLabel || 'Sao chép & gửi', key: 'posend:' + i, primary: true });
       else if (t.actionCode === 'DECREASE' && t.canAct) acts.push({ label: 'Xem đơn', key: 'go:' + i }, { label: t.actionLabel || 'Giảm & báo NCC', key: 'decrease:' + i, primary: true });
+      else if (t.actionCode === 'FIX' && t.canAct) acts.push({ label: 'Xem', key: 'go:' + i }, { label: t.actionLabel || 'Đã khắc phục', key: 'fix:' + i, primary: true }); // QA-1.3: việc khắc phục QA giao
       else if (t.actionCode === 'CONFIRM' && t.canAct) acts.push({ label: t.actionLabel || 'Khách xác nhận', key: 'confirm:' + i, primary: true });
       else if (t.actionCode === 'NOTICE' && t.canAct) acts.push({ label: st.openNotice ? 'Thu gọn' : 'Từng khách', key: 'each:' + i }, { label: t.actionLabel || 'Sao chép', key: 'copyall:' + i, primary: true });
       else if (t.kind === 'BOT_REFUSED' && t.customerId) acts.push({ label: 'Gửi duyệt', key: 'change:' + i, primary: true });
@@ -279,6 +280,8 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
       if (!t) return;
       const p = t.actionParams || {};
       if (a === 'go') return APP.go(String(t.link).replace(/^#\//, ''));
+      // QA-1.3 (D-190): QA hậu kiểm Không đạt → giao việc khắc phục cho nhóm của khu; người trong nhóm ghi đã làm gì (bắt buộc) → QcReview/FixDone, báo QA.
+      if (a === 'fix') return UI.confirm(`${esc(t.title)}<div class="small muted mt">${esc(t.description || '')}</div>`, note => Store.act(t.actionApi || 'QcReview/FixDone', { form: { Id: p.Id || t.objectId, Note: note } }).then(r => { if (r.ok) { UI.toast('Đã ghi khắc phục – QA được báo', 'ok'); reload(); } }), { title: 'Ghi đã khắc phục', input: 'Đã làm gì', required: true, placeholder: 'Vd: đã lau lại thớt khu cá, khử trùng, đo lại đạt', ok: 'Ghi đã khắc phục' });
       if (a === 'take') return Store.act(t.actionApi || 'CustomerComplaint/Assign', { form: { Id: p.Id || t.objectId }, tables: ['CustomerComplaint'] }).then(r => { if (r.ok) { UI.toast('Đã nhận xử lý ' + esc(t.objectNo || '') + ' – mở Phản ánh để xử lý', 'ok'); reload(); } });
       if (a === 'yes' || a === 'no') return UI.confirm(`${a === 'yes' ? 'Duyệt' : 'Từ chối'} <b>${esc(t.title)}</b>?`, note => Store.act('ApprovalRequest/Decide', { form: { Id: p.Id || t.objectId, Approve: a === 'yes', Note: note || '' }, tables: ['ApprovalRequest', 'ApprovalDecision', 'Order', 'OrderLine'] })
         .then(r => { if (r.ok) { UI.toast(a === 'yes' ? 'Đã duyệt' : 'Đã từ chối', 'ok'); reload(); } }), a === 'yes' ? { input: 'Ghi chú', ok: 'Duyệt' } : { input: 'Lý do', required: true, danger: true, ok: 'Từ chối' });

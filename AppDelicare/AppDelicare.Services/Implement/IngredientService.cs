@@ -395,7 +395,7 @@ namespace AppDelicare.Services.Implement
                 decimal? minimum = ingredient.MinimumStock ?? policies.Select(p => p.MinimumStock ?? p.MinStock).Where(v => v != null).Max();
                 decimal? safety = ingredient.SafetyStock ?? policies.Select(p => p.SafetyStock).Where(v => v != null).Max();
 
-                var balances = await ScmOverviewRules.BalancesAsync(db, db.InventoryBalance.AsNoTracking().Where(b => b.IngredientId == id));
+                var balances = await ScmOverviewRules.BalancesAsync(db, db.InventoryBalance.AsNoTracking().Where(b => b.IngredientId == id), _clock.Today);
                 var lotRows = await db.InventoryBalance.AsNoTracking().Where(b => b.IngredientId == id && !b.IsDeleted && (b.MaterialLotId != null || b.LotId != null))
                     .Select(b => new { LotId = b.MaterialLotId ?? b.LotId, b.OnHandQuantity, b.AvailableQuantity }).ToListAsync();
                 var lots = await db.MaterialLot.AsNoTracking().Where(l => l.IngredientId == id && !l.IsDeleted).ToListAsync();

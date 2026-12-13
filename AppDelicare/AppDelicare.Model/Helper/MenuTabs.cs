@@ -41,6 +41,12 @@ namespace AppDelicare.Model.Helper
             ["#/scm-kstore"] = ("#/scm-today", "Việc kho hôm nay"),
             ["#/scm-prep"] = ("#/scm-today", "Việc kho hôm nay"),
             ["#/scm-wh-status"] = ("#/scm-today", "Việc kho hôm nay"),
+            // QA-1.5 (D-190): 4 màn ghi ATTP cũ = tab của Ghi ATTP hôm nay; Kiểm tra hàng nhập = tab của Sổ ATTP – giữ dòng quyền (IsActive = 1), không lên thanh bên.
+            ["#/qc-checklist-result"] = ("#/qc-record", "Ghi ATTP hôm nay"),
+            ["#/qc-temperature"] = ("#/qc-record", "Ghi ATTP hôm nay"),
+            ["#/qc-cleaning"] = ("#/qc-record", "Ghi ATTP hôm nay"),
+            ["#/qc-cleaning-result"] = ("#/qc-record", "Ghi ATTP hôm nay"),
+            ["#/qc-inspection"] = ("#/qc-book", "Sổ ATTP"),
         };
 
         public static bool IsTab(string? metaLink) => metaLink != null && ParentOf.ContainsKey(metaLink.Split('?')[0]);

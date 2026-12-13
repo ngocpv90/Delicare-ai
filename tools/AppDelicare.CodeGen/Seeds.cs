@@ -414,6 +414,7 @@ public static partial class Seeds
     /// <remarks>UI-6.4 (D-83): + "#/crm-price-policy" – điều chỉnh giá làm trong tab giá của hợp đồng (phụ lục), script DB/scripts/UI64_hide_price_policy_menu.sql.</remarks>
     public static readonly string[] Ui6HiddenLinks = ["#/scm-label", /* KHO-3.2 (D-182): bỏ màn Chờ in tem – in ở Kho hôm nay (lọc Tem: Chưa in tem); giữ quyền */ "#/menu-assignment", "#/crm-price-policy", "#/menu-change-request", "#/crm-location", "#/scm-ingredient-cat", "#/menu-dish-cat", "#/scm-uom-conversion",
         "#/prod-order", "#/prod-output", "#/prod-workstation",
+        "#/wf-inbox?type=qc-inspection", "#/wf-inbox?type=prod-batch", "#/wf-inbox?type=scm-lot", "#/wf-inbox?type=qc-hold", // QA-1.5: 3 mục duyệt QA + tạm giữ khẩn cấp là quyền, không phải yêu cầu duyệt
         "#/prod-batch", "#/prod-waste", // SX-1.4 (D-191): Mẻ nấu gộp vào Bếp hôm nay, Hao hụt vào Sổ sản xuất – ẩn menu, giữ mã quyền (Bắt đầu / Xong mẻ = Sửa prod-batch, Ghi hao hụt = Thêm prod-waste)
         "#/cost-standard", "#/cost-actual", "#/group/05b",
         "#/kpi-monthly", // UI-6.28 (D-109): gộp vào Chỉ số kinh doanh

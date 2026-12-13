@@ -282,7 +282,7 @@ namespace AppDelicare.Services.Implement
                     IngredientName = ingredients.GetValueOrDefault(l.IngredientId)?.Name,
                     SupplierName = l.SupplierId is { } s ? suppliers.GetValueOrDefault(s) : null,
                     OnHandQuantity = balances.Where(b => b.LotId == l.Id).Sum(b => b.OnHandQuantity),
-                    AvailableQuantity = balances.Where(b => b.LotId == l.Id).Sum(b => b.AvailableQuantity),
+                    AvailableQuantity = InventoryLotRules.BlockReason(l, today) != null ? 0 : balances.Where(b => b.LotId == l.Id).Sum(b => b.AvailableQuantity), // QA-1.2b (QA-E14-2)
                     DaysToExpiry = l.ExpiryDate is { } e ? (int)(e.Date - today).TotalDays : null,
                     IsExpired = l.ExpiryDate is { } x && x.Date < today,
                     IsBlocked = InventoryLotRules.BlockReason(l, today) != null,
@@ -336,7 +336,7 @@ namespace AppDelicare.Services.Implement
                 var receipt = grLine == null ? null : await db.GoodsReceipt.AsNoTracking().FirstOrDefaultAsync(r => r.Id == grLine.GoodsReceiptId);
                 var po = receipt?.PurchaseOrderId is { } poId ? await db.PurchaseOrder.AsNoTracking().FirstOrDefaultAsync(p => p.Id == poId) : null;
                 Guid? supplierId = lot.SupplierId ?? receipt?.SupplierId;
-                var balances = await ScmOverviewRules.BalancesAsync(db, db.InventoryBalance.AsNoTracking().Where(b => b.MaterialLotId == id || (b.MaterialLotId == null && b.LotId == id)));
+                var balances = await ScmOverviewRules.BalancesAsync(db, db.InventoryBalance.AsNoTracking().Where(b => b.MaterialLotId == id || (b.MaterialLotId == null && b.LotId == id)), today);
                 var txQuery = db.InventoryTransaction.AsNoTracking().Where(t => t.MaterialLotId == id || (t.MaterialLotId == null && t.LotId == id));
                 return Result<MaterialLotOverviewModel>.Success(new MaterialLotOverviewModel
                 {

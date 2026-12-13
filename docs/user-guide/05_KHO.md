@@ -55,8 +55,13 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Quản lý Kho › Hủy hàng (tab của Chứng từ kho, không lên menu) | `scm-disposal` | S | S | S |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X | X |
 | Sản xuất › Sổ sản xuất | `prod-book` | — | X (IX) | — |
-| Chất lượng & ATTP › Sổ kiểm tra hàng nhập | `qc-inspection` | — | — | X |
+| Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | S | — | — |
+| Chất lượng & ATTP › Hậu kiểm QA | `qc-review` | — | — | X |
 | Chất lượng & ATTP › Sự cố nhà cung cấp | `qc-supplier-issue` | — | — | X |
+| Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) | — | X (IX) |
+| Chất lượng & ATTP › Sổ kiểm tra hàng nhập (tab của Sổ ATTP, không lên menu) | `qc-inspection` | — | — | X |
+| Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | S | — | — |
+| Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S | — | — |
 | Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | X | — | X |
 | Danh mục hệ thống › Đơn vị tính | `scm-uom` | — | — | Q |
 | Danh mục hệ thống › Kho & vị trí | `scm-warehouse` | Q | — | Q |

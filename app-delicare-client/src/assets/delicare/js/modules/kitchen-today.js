@@ -237,7 +237,8 @@
       let c = h1.querySelector('#ktChips'); if (!c) { h1.insertAdjacentHTML('beforeend', '<span class="ks-chips" id="ktChips"></span>'); c = h1.querySelector('#ktChips'); }
       c.innerHTML = (batches.length ? `<span class="ks-chip g">${esc(shiftName(st.shift) || 'Ca')}: ${U.num(doneN)} / ${U.num(batches.length)} mẻ xong</span>` : '')
         + (lateN ? `<button type="button" class="ks-chip r" data-kc="late">${U.num(lateN)} mẻ trễ</button>` : '')
-        + (waits.length ? `<button type="button" class="ks-chip o" data-kc="recipe">${U.num(waits.length)} món chờ công thức</button>` : '');
+        + (waits.length ? `<button type="button" class="ks-chip o" data-kc="recipe">${U.num(waits.length)} món chờ công thức</button>` : '') + '<span id="ktQcDue"></span>';
+      if (APP.qcDueChip) APP.qcDueChip(c.querySelector('#ktQcDue')); // QA-1.3: n lượt ATTP đến hạn → Ghi ATTP hôm nay
     }
     const hd = el.querySelector('.heading-actions');
     if (hd) hd.innerHTML = chef && canEdit && due.length > 1 ? `<button class="btn" id="ktStartAll">Bắt đầu cả ${U.num(due.length)} mẻ chờ</button>` : '';
