@@ -2127,6 +2127,8 @@ textarea.vc-int{font-style:italic;color:#5E6853}
 .od2-day{position:relative;display:inline-flex;align-items:center;gap:6px;cursor:pointer;margin:0;min-height:38px}.od2-day svg{width:16px;height:16px;color:var(--green-dark)}
 .od2-day input[type=date]{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0}
 .od-table th.dl-ck,.od-table td.dl-ck{width:44px;text-align:center;padding-left:6px!important;padding-right:0!important}
+/* Anh báo 13/12: không có đơn chờ xác nhận → ẩn cột ô chọn (cột đầu là ô chọn / ô trống od-mt), cột Khách hàng lề 16 px thẳng ô tìm */
+.od-table.od-nock tr>:first-child{display:none}@media(min-width:768px){.od-table.od-nock tr>:nth-child(2){padding-left:16px}}
 .od-table td.dl-ck input,.od-table th.dl-ck input{width:18px;height:18px;cursor:pointer;accent-color:var(--green-dark)}
 .od-table tr.dl-on td{background:#F7FAF0}
 .ow3-tag.od-x2{background:#F1F3EE;color:#6F7866}

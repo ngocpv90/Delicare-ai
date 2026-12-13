@@ -323,11 +323,15 @@
     const list = odRows();
     // ‹ n / N › của trang chi tiết đơn: các đơn đang hiện theo tab / lọc (D-178 f).
     UI._nav = UI._nav || {}; UI._nav['crm-order'] = list.flatMap(x => x.rows.filter(r => r.orderId).map(r => r.orderId));
-    const selable = r => !!r.orderId && r.status !== 'Cancelled';
+    // Anh báo 13/12: ô chọn chỉ có tác dụng cho "Xác nhận n đơn chưa xác nhận" (Xuất Excel đã có ở đầu trang) → chỉ đơn chờ xác nhận mới chọn được;
+    // không có đơn nào như vậy (vd tab Tất cả của ngày đã quá giờ) thì ẩn cả cột ô chọn.
+    const selable = r => canEdit && !!r.orderId && r.status !== 'Cancelled' && (r.listAttention || []).some(a => a.action === 'CONFIRM');
+    const showCk = list.some(x => x.rows.some(selable));
+    if (!showCk && od.sel.size) od.sel = new Set();
     const vis = list.flatMap(x => od.closed.has(x.c.customerId) ? [] : x.rows.filter(selable));
     const allSel = vis.length && vis.every(r => od.sel.has(r.orderId));
     const colN = meals.length + 6;
-    let h = `<div class="table-wrap"><table class="table dc-table od-table no-card"><thead><tr><th class="dl-ck">${vis.length ? `<label class="ow4-ck"><input type="checkbox" id="odSelAll" ${allSel ? 'checked' : ''} aria-label="Chọn cả bảng"></label>` : ''}</th><th>Khách hàng / điểm giao</th>${meals.map(m => `<th class="num">${OD_MEAL[m] || m}</th>`).join('')}<th class="num">Tổng</th><th>Tiến độ</th><th>Cần chú ý</th><th class="od-actc"></th></tr></thead><tbody>`;
+    let h = `<div class="table-wrap"><table class="table dc-table od-table no-card${showCk ? '' : ' od-nock'}"><thead><tr><th class="dl-ck">${vis.length ? `<label class="ow4-ck"><input type="checkbox" id="odSelAll" ${allSel ? 'checked' : ''} aria-label="Chọn cả bảng"></label>` : ''}</th><th>Khách hàng / điểm giao</th>${meals.map(m => `<th class="num">${OD_MEAL[m] || m}</th>`).join('')}<th class="num">Tổng</th><th>Tiến độ</th><th>Cần chú ý</th><th class="od-actc"></th></tr></thead><tbody>`;
     list.forEach(({ c, rows }) => {
       const closed = od.closed.has(c.customerId);
       h += `<tr class="od-grp ${closed ? 'closed' : ''}" data-odg="${esc(c.customerId)}"><td class="od-mt"></td><td><span class="od-caret">${closed ? '▸' : '▾'}</span> <b>${esc(c.customerName || '')}</b> <span class="small muted">· ${U.num(c.pointCount)} điểm giao</span></td>${meals.map(m => `<td class="num od-mt"><b>${c.mealTotal[m] ? U.num(c.mealTotal[m]) : '–'}</b></td>`).join('')}<td class="num"><b>${U.num(c.total)}</b></td><td class="od-mt"></td><td class="od-mt"></td><td class="od-mt"></td></tr>`;
