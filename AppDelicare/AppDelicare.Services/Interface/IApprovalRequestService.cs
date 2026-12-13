@@ -51,6 +51,9 @@ namespace AppDelicare.Services.Interface
         // APR-UI-1 (D-81) – màn Phê duyệt tổng.
         /// <summary>APR-1.3: yêu cầu tôi gửi còn mở – cấp, người / nhóm đang giữ, đã chờ, nhắc được không.</summary>
         public Task<IResults<ApprovalSentModel>> GetMySent();
+
+        /// <summary>VCT-1: mô tả chứng từ của yêu cầu (số + tên, theo handler của loại) – null khi không có handler.</summary>
+        public Task<string?> DescribeAsync(string? businessType, Guid? businessId);
         /// <summary>APR-1.3: yêu cầu tôi đã duyệt / từ chối (mới nhất trước, phân trang).</summary>
         public Task<IResults<ApprovalDecidedModel>> GetMyDecided(int page, int pageSize);
         /// <summary>APR-UI-2.3 (D-145 d): duyệt / từ chối nhiều – mọi loại (trừ loại khai BulkBlockReason); từ chối bắt lý do chung; cảnh báo phải xác nhận đã xem; kết quả từng id.</summary>

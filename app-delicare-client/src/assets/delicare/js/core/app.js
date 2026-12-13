@@ -48,7 +48,7 @@
   // KHO-2.2 (D-164 c): không có Bảng điều hành mà vào được Kho hôm nay (Nhân viên kho) → trang đầu = Kho hôm nay.
   // ROLE-MULTI-1.4 (D-163 l): người kiêm nhiệm – trang đầu theo Vai trò chính (User.PrimaryGroupId → homeScreen máy chủ tính), còn quyền mới dùng.
   // KHO-5.5 (D-188 q): Kho hôm nay / Kho bảo quản hôm nay gộp thành Việc kho hôm nay – trang đầu của người làm kho (Sửa scm-today / scm-kstore); tab mở sẵn theo vai (kho-work.js).
-  APP.home = () => { let hs = ((window.DC_HOST || {}).user || {}).homeScreen; if (hs === 'scm-kstore') hs = 'scm-today'; if (hs && FN[hs] && Store.perm(hs).access !== false) return hs; return Store.perm('dash-exec').access !== false ? 'dash-exec' : Store.perm('scm-today').edit === true || Store.perm('scm-kstore').edit === true ? 'scm-today' : 'hr-my'; };
+  APP.home = () => { let hs = ((window.DC_HOST || {}).user || {}).homeScreen; if (hs === 'scm-kstore') hs = 'scm-today'; if (hs && FN[hs] && Store.perm(hs).access !== false) return hs; return Store.perm('dash-exec').access !== false ? 'dash-exec' : 'hr-my'; }; // VCT-1: máy chủ quyết trang đầu (Bảng điều hành chỉ khi Xem + Xuất, còn lại Việc của tôi)
   // ---------- Sidebar ----------
   function buildNav() {
     const nav = document.getElementById('navGroups');

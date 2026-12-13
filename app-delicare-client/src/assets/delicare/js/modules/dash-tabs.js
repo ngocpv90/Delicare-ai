@@ -49,12 +49,15 @@
     if (p.tab && p.tab !== t[0] && TABS.some(x => x[0] === p.tab)) UI.toast('Anh / chị chưa có quyền xem tab này', 'warn');
     const shifts = Store.rows('Shift');
     const branch = Store.ctx.branch ? Store.label('OrganizationUnit', Store.ctx.branch) : 'Toàn công ty';
-    el.innerHTML = APP.header(Object.assign({}, f, { name: 'Bảng điều hành', grp: 'Điều hành' }), `<a class="btn" href="#/flow-e2e">${I('flow')} 9 luồng nghiệp vụ</a>`, { noNote: true, title: 'Bảng điều hành', sub: 'Theo dõi toàn bộ hoạt động bếp trung tâm, kho, QC, giao nhận, chỉ số kinh doanh và giá vốn theo ngày / ca / đơn vị.' })
+    el.innerHTML = APP.header(Object.assign({}, f, { name: 'Bảng điều hành', grp: 'Điều hành' }), (Store.perm('hr-my').access !== false ? `<a class="btn primary" href="#/hr-my" id="dxMine" hidden></a>` : '') + `<a class="btn" href="#/flow-e2e">${I('flow')} 9 luồng nghiệp vụ</a>`, { noNote: true, title: 'Bảng điều hành', sub: 'Theo dõi toàn bộ hoạt động bếp trung tâm, kho, QC, giao nhận, chỉ số kinh doanh và giá vốn theo ngày / ca / đơn vị.' })
       + `<div class="card dx-bar" data-help="dash-filter">${APP.dateBar(date)}
           <label class="dx-f ${t[3] ? '' : 'off'}"><span>Ca</span><select class="select" id="dxShift" ${t[3] ? '' : 'disabled'}><option value="">Tất cả ca</option>${shifts.map(s => `<option value="${s.Id}" ${s.Id === DX.shift ? 'selected' : ''}>${esc(s.Name)}</option>`).join('')}</select>${t[3] ? '' : '<span class="small muted">Không chia theo ca</span>'}</label>
           <span class="dx-f"><span>Chi nhánh</span><b class="small" title="Đổi ở ô Đơn vị làm việc trên thanh trên cùng">${esc(branch)}</b></span></div>
         <nav class="ac-tabs" aria-label="Bảng điều hành">${list.map(x => `<a class="ac-tab ${x === t ? 'on' : ''}" href="${href(x[0], date, DX.shift)}" ${x === t ? 'aria-current="page"' : ''}>${esc(x[1])}</a>`).join('')}</nav><div id="dxBody"></div>`;
     APP.bindDateBar(el, date, d => { location.hash = href(t[0], d, DX.shift); });
+    // VCT-1: người điều hành vào Bảng điều hành nhưng vẫn thấy việc của mình (một chạm sang Việc của tôi).
+    const mine = el.querySelector('#dxMine');
+    if (mine) Store.query('MyTask/GetMine').then(r => { const ts = (r.ok && r.data && r.data.listTask) || []; if (!mine.isConnected || !ts.length) return; const hot = ts.filter(x => x.urgency === 'HIGH').length; mine.textContent = `Việc của tôi: ${ts.length}${hot ? ` (${hot} gấp)` : ''}`; mine.hidden = false; });
     el.querySelector('#dxShift').onchange = e => { DX.shift = e.target.value; location.hash = href(t[0], date, DX.shift); };
     t[4](el.querySelector('#dxBody'), Object.assign({}, p, { _embed: true, _date: date, _shift: t[3] ? DX.shift : '' }));
   });

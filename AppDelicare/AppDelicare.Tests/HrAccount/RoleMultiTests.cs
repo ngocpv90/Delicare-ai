@@ -34,7 +34,7 @@ namespace AppDelicare.Tests.HrAccount
                         menu = new ObjectMenu { Id = Guid.NewGuid(), Name = s, MetaLink = "#/" + s, IsActive = true, LevelShow = 2 };
                         db.ObjectMenu.Add(menu);
                     }
-                    db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = id, ObjectMenuId = menu.Id, AllowAccess = true, AllowEdit = true }); // KHO-5.5: Việc kho hôm nay là trang đầu của người được Sửa
+                    db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = id, ObjectMenuId = menu.Id, AllowAccess = true, AllowEdit = true, AllowExport = s == "dash-exec" }); // VCT-1: trang đầu Bảng điều hành chỉ khi được Xem + Xuất (người điều hành)
                 }
             });
             return id;
@@ -90,7 +90,7 @@ namespace AppDelicare.Tests.HrAccount
             using var me = _factory.CreateAuthorizedClient(user);
             var cur = (await me.GetResultAsync("/api/User/GetCurrent")).Ok();
             cur.GetProperty("primaryGroupId").GetGuid().Should().Be(kit);
-            cur.GetProperty("homeScreen").GetString().Should().Be("scm-today", "trang đầu theo riêng vai trò chính (Kho), không theo hợp quyền");
+            cur.GetProperty("homeScreen").GetString().Should().Be("hr-my", "VCT-1: vai trò chính (Kho) vào Việc của tôi, không theo hợp quyền của nhóm Kế hoạch");
 
             (await admin.PutFormAsync("/api/User/Update", UpdateForm(user, "rm.kitplan", $"{kit},{plan}", plan))).Ok();
             (await me.GetResultAsync("/api/User/GetCurrent")).Ok().GetProperty("homeScreen").GetString().Should().Be("dash-exec");

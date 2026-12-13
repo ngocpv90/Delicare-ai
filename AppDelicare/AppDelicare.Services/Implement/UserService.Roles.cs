@@ -20,7 +20,7 @@ namespace AppDelicare.Services.Implement
     public partial class UserService
     {
         /// <summary>Thứ tự trang đầu theo quyền của vai trò chính (khớp APP.home của giao diện).</summary>
-        public static readonly string[] HomeScreens = ["dash-exec", "scm-today", "hr-my"]; // KHO-5.5 (D-188 q): Kho bảo quản hôm nay gộp vào Việc kho hôm nay
+        public static readonly string[] HomeScreens = ["dash-exec", "hr-my"]; // VCT-1 (D-194 gói 5): Bảng điều hành (vai được Xuất) hoặc Việc của tôi
 
         private static readonly JsonSerializerOptions ReadableJson = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
         private BusinessRulesOptions Rules => _services.GetRequiredService<IOptions<BusinessRulesOptions>>().Value;
@@ -119,19 +119,18 @@ namespace AppDelicare.Services.Implement
                 return (null, null, null);
             }
             string? name = await db.UserGroup.AsNoTracking().Where(g => g.Id == primary).Select(g => g.Name).FirstOrDefaultAsync();
-            if (user.IsAdmin || groups.Count < 2)
+            if (user.IsAdmin)
             {
                 return (primary, name, null);
             }
-            var links = await (from r in db.UserRole.AsNoTracking()
+            // VCT-1 (D-194 gói 5 – G-UX-1): trang đầu = Việc của tôi cho mọi vai nghiệp vụ (cả người một vai); chỉ vai được XUẤT Bảng điều hành
+            // (Ban điều hành – CEO / COO / CEO-PMO theo ma trận quyền, không theo tên nhóm – D-31) vào Bảng điều hành. Thay KHO-5.5 (Việc kho hôm nay là
+            // trang đầu người làm kho): việc kho đã nằm trong Việc của tôi (nguồn Kho).
+            bool exec = await (from r in db.UserRole.AsNoTracking()
                                join m in db.ObjectMenu.AsNoTracking() on r.ObjectMenuId equals m.Id
-                               where r.UserGroupId == primary && r.AllowAccess && !r.IsDeleted && !m.IsDeleted
-                               select new { m.MetaLink, r.AllowEdit }).ToListAsync();
-            // KHO-5.5 (D-188 q): Việc kho hôm nay chỉ là trang đầu của người làm kho – Sửa scm-today / scm-kstore (bếp, tổ sơ chế, chỉ xem → không).
-            var pairs = links.Where(l => l.MetaLink != null).Select(l => (Screen: l.MetaLink!.Replace("#/", string.Empty).Split('?')[0], l.AllowEdit)).ToList();
-            bool khoWorker = pairs.Any(l => l.AllowEdit && (string.Equals(l.Screen, "scm-today", StringComparison.OrdinalIgnoreCase) || string.Equals(l.Screen, "scm-kstore", StringComparison.OrdinalIgnoreCase)));
-            var screens = pairs.Where(l => khoWorker || !string.Equals(l.Screen, "scm-today", StringComparison.OrdinalIgnoreCase)).Select(l => l.Screen).ToHashSet(StringComparer.OrdinalIgnoreCase);
-            return (primary, name, HomeScreens.FirstOrDefault(screens.Contains) ?? "hr-my");
+                               where r.UserGroupId == primary && r.AllowAccess && r.AllowExport && !r.IsDeleted && !m.IsDeleted && m.MetaLink == "#/" + HomeScreens[0]
+                               select r.Id).AnyAsync();
+            return (primary, name, exec ? HomeScreens[0] : "hr-my");
         }
     }
 }

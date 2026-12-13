@@ -45,6 +45,8 @@ namespace AppDelicare.Services.Implement
             public const string SalesTasks = "SALES_TASKS";
             /// <summary>RETAIL-2: đơn khách lẻ trạng thái Mới chờ nhân viên gọi xác nhận (anh báo 2026-11-27: đặt đơn xong trang quản trị không có thông báo).</summary>
             public const string RetailOrderNew = "RETAIL_ORDER_NEW";
+            /// <summary>VCT-1 (SALCON-E02-1): yêu cầu của chính mình đã có kết luận trong 24 giờ → Tin báo ở Việc của tôi.</summary>
+            public const string MyNews = "MY_NEWS";
         }
 
         /// <summary>Màn hình (screen-id) chịu quyền Xem + route của từng cảnh báo. Cảnh báo duyệt không cần quyền màn (hộp duyệt của chính người dùng).</summary>
@@ -65,6 +67,7 @@ namespace AppDelicare.Services.Implement
             [AlertCode.RouteNotReady] = "log-route", // UI-6.34
             [AlertCode.SalesTasks] = "hr-my", // KD-1.8 – mọi người Xem; chỉ tính cho người có Sửa đơn hàng
             [AlertCode.RetailOrderNew] = "sal-retail-order", // RETAIL-2
+            [AlertCode.MyNews] = "hr-my", // VCT-1 – kết quả yêu cầu của chính mình (không cần quyền màn)
         };
 
         private const string OutboundFailedStatus = "Failed";
@@ -136,6 +139,15 @@ namespace AppDelicare.Services.Implement
                 Add(AlertCode.ApprovalPending, pendingOverdue > 0 ? SeverityHigh : SeverityMedium, pendingCount, ConstantHelper.Message.AlertApprovalTitle,
                     string.Format(ConstantHelper.Message.AlertApprovalDetail, pendingCount, pendingOverdue));
 
+                // 2b. VCT-1 (SALCON-E02-1): người gửi được báo kết quả (hợp đồng, đơn mua, đơn nghỉ… đã duyệt / từ chối trong 24 giờ) – mở tab Tin báo.
+                DateTime newsSince = now.AddHours(-24);
+                int myNews = await db.ApprovalRequest.AsNoTracking().CountAsync(a => !a.IsDeleted && a.RequestedBy == actor.UserId && a.CompletedAt != null && a.CompletedAt >= newsSince
+                    && (a.RequestStatus == ApprovalRequestService.Approved || a.RequestStatus == ApprovalRequestService.Rejected));
+                if (myNews > 0)
+                {
+                    list.Add(new AlertModel { Code = AlertCode.MyNews, Severity = SeverityLow, Title = ConstantHelper.Message.AlertMyNewsTitle, Detail = string.Format(ConstantHelper.Message.AlertMyNewsDetail, myNews), Route = "#/hr-my?tab=news", Count = myNews });
+                }
+
                 // 3. QC đầu vào chưa kết luận: phiếu nhập Chờ QC (kết luận DAT / DAT_MOT_PHAN / KHONG_DAT – HOLD được quy về DAT_MOT_PHAN khi kết luận, T15).
                 if (Can(AlertCode.QcIncomingPending))
                 {
@@ -190,7 +202,8 @@ namespace AppDelicare.Services.Implement
                 }
 
                 // 6. Phản ánh đang mở (Mới / Đang xử lý): quá hạn SLA (như CustomerComplaint/GetList isOverdue) và chưa quá hạn – 2 cảnh báo không trùng nhau.
-                if (Can(AlertCode.ComplaintOpen))
+                // VCT-1 (D-194 SALCON-E02-2): chuông phản ánh chỉ cho vai XỬ LÝ phản ánh (Sửa log-complaint) – người chỉ xem (Hợp đồng…) không nhận việc người khác.
+                if (_permissionService.IsAllowed(perms, AlertScreens[AlertCode.ComplaintOpen], PermissionAction.Edit))
                 {
                     var open = OpenComplaints(units);
                     int overdue = await open.CountAsync(c => c.SlaDueAt != null && c.SlaDueAt < now);
