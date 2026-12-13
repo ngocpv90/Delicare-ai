@@ -140,6 +140,31 @@ namespace AppDelicare.Services.Implement
         /// <summary>BE2.2 (spec 6.4): yêu cầu đổi món Đã duyệt – đổi <see cref="Quantity"/> suất (null = tất cả) món cũ → món mới, trong phạm vi đơn / ca nếu có.</summary>
         public sealed record MenuChange(Guid? OrderId, Guid? ShiftId, Guid OriginalDishId, Guid RequestedDishId, decimal? Quantity);
 
+        /// <summary>
+        /// PLAN-E07-4 (UAT 13/12): vì sao ngày có đơn đã chốt mà kế hoạch không có món – kế hoạch / MRP chỉ dùng thực đơn chung <b>Đã công bố</b>
+        /// (MenuAssignmentService.CommonMenuAsync). Trả null khi đã có thực đơn công bố (lý do khác – bấm Lập lại); ngược lại (câu lý do, việc cần làm).
+        /// </summary>
+        public static async Task<(string Reason, string Action)?> MenuGapAsync(DatabaseContext db, DateTime date)
+        {
+            DateTime day = date.Date;
+            var menus = await db.Menu.AsNoTracking()
+                .Where(m => !m.IsDeleted && m.MenuType == MenuScope.Common && m.Status != MenuStatus.Expired
+                    && (m.EffectiveFrom == null || m.EffectiveFrom <= day) && (m.EffectiveTo == null || m.EffectiveTo >= day))
+                .OrderByDescending(m => m.EffectiveFrom).ThenByDescending(m => m.CreatedDate)
+                .Select(m => new { m.Code, m.Status }).ToListAsync();
+            if (menus.Any(m => m.Status == MenuStatus.Published))
+            {
+                return null;
+            }
+            if (menus.Count == 0)
+            {
+                return ($"Chưa có thực đơn chung ngày {day:dd/MM}", "Lập thực đơn tuần, duyệt và công bố rồi bấm Lập lại");
+            }
+            var m0 = menus[0];
+            string state = m0.Status == MenuStatus.Approved ? "đã duyệt nhưng chưa công bố" : "còn " + MenuStatus.Label(m0.Status).ToLowerInvariant();
+            return ($"Thực đơn {m0.Code} {state} – kế hoạch chỉ dùng thực đơn đã công bố", $"Duyệt và công bố thực đơn {m0.Code} (Thực đơn tuần) rồi bấm Lập lại – hệ thống tự duyệt và ra lệnh");
+        }
+
         /// <summary>BE2.2: yêu cầu đổi món Đã duyệt (MenuChangeRequest.RequestStatus = Approved) của ngày ăn, theo thứ tự duyệt.</summary>
         public static async Task<List<MenuChange>> ApprovedMenuChangesAsync(DatabaseContext db, DateTime date)
         {

@@ -1008,6 +1008,12 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 - **Kiểm:** `dotnet test` 1178 / 1178 (chạy `MaxParallelThreads=4` – mặc định máy này nghẽn HttpClient 100 s); full-flow 241 / 241 (thêm mục 19); `ng build` đạt; UAT bấm tay 4 vai (bảng B 14 dòng đạt, đóng QA-E14-1/2/3/4); responsive-audit 7 cỡ × 5 màn × 4 vai: **56 lượt, 0 lỗi** (docs/uat-e2e/2026-12-13/QA-1/RESP.md).
 - **Chưa làm / còn rủi ro:** GAP-QA-01 (kho chưa có bộ kiểm tra khu WAREHOUSE – tab Kiểm tra theo ca của Kho trống); `uat.ops-log` giao < 60 °C chỉ kiểm bằng test / API (UAT-FULL-2 chạy lại); HDSD Kho / Bếp / COO chưa viết lại theo vai, UAT_ROLES chưa cập nhật; chưa kiểm SQL Server 2022 thật.
 
+### Sửa PLAN-E07-4 🔴 + COO-E07-1 🟠 – ngày mai chưa có kế hoạch vì thực đơn chưa công bố (UAT 13/12 21:57, nhánh `fix/PLAN-E07-4-thuc-don-chua-cong-bo`) · `DONE`
+- **Phương án (3 – chọn 1):** nêu đúng lý do + thẻ COO hôm nay / mai + tin MENU_MISSING khi Mrp 0 món ← chọn; (2) Mrp dùng thực đơn Nháp – sai luật; (3) job kiểm thực đơn riêng – trùng việc.
+- **Đã làm:** `ProductionRules.MenuGapAsync` (dùng chung) → `ProductionPlanService.Days` NO_PLAN nêu mã thực đơn + trạng thái + việc cần làm; `MyTaskService` người duyệt kế hoạch (Approve prod-plan) thấy NO_PLAN hôm nay / mai; `MrpJob` 0 món + có đơn → tin `MENU_MISSING` (thực đơn + Kế hoạch + người duyệt kế hoạch).
+- **Kiểm:** dotnet test 1184 / 1184 (MenuGapTests 3); full-flow 243 / 243; responsive-audit 14 lượt 0 lỗi; uat.ops-plan + uat.coo thấy đúng câu (biên bản `docs/uat-e2e/2026-12-13/PLAN-E07-4.md`).
+- **Chưa làm / còn rủi ro:** tin MENU_MISSING chưa thấy chạy thật (bộ hẹn giờ Job chạy bản cũ từ 10:31); thực đơn NU-261214-002 vẫn Nháp – việc dữ liệu của Bếp trưởng / COO.
+
 ### GOLIVE-1 – Quyền, chữ, dữ liệu, tạm tắt Bán lẻ (D-194 gói 8, nhánh `feat/GOLIVE-1-golive`, 13/12/2026) · 1.1 → 1.4 `DONE` · 1.5 `PARTIAL`
 
 **GOLIVE-1.0 Phương án (ghi trước khi sửa – quyền tự quyết 3 phương án, chọn tốt nhất)**
