@@ -26,6 +26,8 @@ namespace AppDelicare.Model.Model
         /// <summary>NONE (chưa khai) · DECLARED (bếp đã khai dư – chờ kho bảo quản cân) · DONE (kho bảo quản đã nhận / không có dư).</summary>
         public string Leftover { get; set; } = "NONE";
         public string? LeftoverText { get; set; }
+        /// <summary>KBEP-1 (KIT-E16-1): mẻ đã bắt đầu nấu khi chưa xuất đủ nguyên liệu (nhật ký StartNotIssued) – không tính "đã nhận đủ".</summary>
+        public bool StartedShort { get; set; }
     }
 
     /// <summary>Bước ① – dòng phiếu xuất đã ghi sổ của mẻ + hàng kho bảo quản đã cấp.</summary>
@@ -37,6 +39,8 @@ namespace AppDelicare.Model.Model
         public decimal PlannedPortions { get; set; }
         public decimal TolerancePercent { get; set; }
         public List<string> ListIssueNumber { get; set; } = [];
+        /// <summary>KBEP-1: phiếu xuất cả ca dùng chung cho các mẻ của lệnh – câu ghi chú cho hộp nhận hàng (null = phiếu riêng của mẻ).</summary>
+        public string? SharedNote { get; set; }
         public List<KitchenReceiveLineModel> ListLine { get; set; } = [];
         public List<KitchenReceiveSupplyModel> ListSupply { get; set; } = [];
     }
@@ -52,6 +56,10 @@ namespace AppDelicare.Model.Model
         /// <summary>Hàng đông lạnh → thêm ô "Sau rã đông".</summary>
         public bool Frozen { get; set; }
         public decimal IssuedQuantity { get; set; }
+        /// <summary>KBEP-1: phần của mẻ này (phiếu xuất ca × tỷ lệ suất; phiếu riêng = IssuedQuantity) – trần số trả dư.</summary>
+        public decimal BatchQuantity { get; set; }
+        /// <summary>Đơn vị đếm được (không nhận số lẻ).</summary>
+        public bool IsCountUnit { get; set; }
         public string? UnitName { get; set; }
         public decimal? ReceivedQuantity { get; set; }
         public decimal? ThawedQuantity { get; set; }

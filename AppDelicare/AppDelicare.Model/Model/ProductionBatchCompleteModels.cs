@@ -10,6 +10,8 @@ namespace AppDelicare.Model.Model
         public decimal? CoreTemperatureC { get; set; }
         [MaxLength(1000)]
         public string? CorrectiveAction { get; set; }
+        /// <summary>KBEP-1: nhiệt độ đo lại sau khắc phục (khi lần đo đầu dưới ngưỡng) – ghi thêm một dòng nhật ký nhiệt độ.</summary>
+        public decimal? RecheckTemperatureC { get; set; }
         /// <summary>Người dùng xác nhận đã lưu mẫu món này trong ca (không tích sẵn – hồ sơ ATTP). Món × ca đã có mẫu → bỏ qua.</summary>
         public bool RetainSample { get; set; }
         [MaxLength(500)]

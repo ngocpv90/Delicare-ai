@@ -28,6 +28,7 @@ namespace AppDelicare.Tests.Production
             _factory.Clock.FixedNow = Today.AddHours(10);
             _factory.Settings["BusinessRules:BatchAutoPass"] = "false";
             _factory.Settings["BusinessRules:PackingAutoGenerateOnPass"] = "false";
+            _factory.Settings["BusinessRules:ProductionAutoDraftIssueOnRelease"] = "false"; // KBEP-1: màn này kiểm xuất kho tay theo mẻ (phiếu ca chung test riêng ở Kbep1ShiftIssueTests)
         }
 
         private sealed record Scenario(Guid ShiftId, Guid Line, Guid Warehouse, Guid Meat, Guid Egg, Guid Plan);

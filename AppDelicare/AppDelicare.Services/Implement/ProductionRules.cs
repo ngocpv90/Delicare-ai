@@ -427,11 +427,93 @@ namespace AppDelicare.Services.Implement
             return (null, string.Empty);
         }
 
-        /// <summary>Phiếu xuất của mẻ: MaterialIssue của lệnh SX có ghi số mẻ trong Note (không có cột ProductionBatchId – GAP-PRD-04).</summary>
+        /// <summary>
+        /// Phiếu xuất của mẻ: MaterialIssue của lệnh SX có ghi số mẻ trong Note (không có cột ProductionBatchId – GAP-PRD-04)
+        /// + KBEP-1 (D-194 gói 1): <b>phiếu xuất ca</b> của lệnh (<c>IssueKind = SHIFT</c>, lập theo lệnh, không số mẻ) – dùng chung cho mọi mẻ của lệnh,
+        /// số của mẻ = số phiếu × <see cref="ShiftShareAsync"/> (một cách tính cho Kho + Bếp – xem <see cref="IssueSharesAsync"/>).
+        /// </summary>
         public static IQueryable<MaterialIssue> IssuesOf(DatabaseContext db, ProductionBatch batch)
         {
             string number = batch.BatchNumber ?? batch.BatchNo ?? batch.Id.ToString();
-            return db.MaterialIssue.AsNoTracking().Where(i => !i.IsDeleted && i.ProductionOrderId == batch.ProductionOrderId && i.Note != null && i.Note.Contains(number));
+            return db.MaterialIssue.AsNoTracking().Where(i => !i.IsDeleted && i.ProductionOrderId == batch.ProductionOrderId
+                && ((i.Note != null && i.Note.Contains(number)) || i.IssueKind == MaterialIssueKind.Shift));
+        }
+
+        /// <summary>KBEP-1: tỷ lệ phiếu xuất ca của lệnh thuộc về mẻ = suất kế hoạch mẻ ÷ Σ suất kế hoạch các mẻ chưa hủy của lệnh (lệnh không có suất → chia đều).</summary>
+        public static decimal ShiftShare(decimal mine, decimal total, int count)
+            => total > 0 ? Math.Min(1m, Math.Max(0m, mine / total)) : count > 0 ? 1m / count : 1m;
+
+        public static async Task<decimal> ShiftShareAsync(DatabaseContext db, ProductionBatch batch)
+        {
+            var planned = await db.ProductionBatch.AsNoTracking()
+                .Where(b => b.ProductionOrderId == batch.ProductionOrderId && !b.IsDeleted && b.Status != ProductionBatchStatus.Cancelled)
+                .Select(b => new { b.Id, Qty = b.PlannedQuantity ?? b.PlannedQty ?? 0m }).ToListAsync();
+            if (batch.Status == ProductionBatchStatus.Cancelled || !planned.Any(p => p.Id == batch.Id))
+            {
+                return 0m;
+            }
+            return ShiftShare(batch.PlannedQuantity ?? batch.PlannedQty ?? 0m, planned.Sum(p => p.Qty), planned.Count);
+        }
+
+        /// <summary>KBEP-1: tỷ lệ từng phiếu của <see cref="IssuesOf"/> tính cho mẻ – phiếu riêng của mẻ = 1, phiếu xuất ca = <see cref="ShiftShareAsync"/>.</summary>
+        public static async Task<Dictionary<Guid, decimal>> IssueSharesAsync(DatabaseContext db, ProductionBatch batch, IEnumerable<MaterialIssue> issues)
+        {
+            var result = new Dictionary<Guid, decimal>();
+            decimal? share = null;
+            foreach (var issue in issues)
+            {
+                if (issue.IssueKind == MaterialIssueKind.Shift)
+                {
+                    share ??= await ShiftShareAsync(db, batch);
+                    result[issue.Id] = share.Value;
+                }
+                else
+                {
+                    result[issue.Id] = 1m;
+                }
+            }
+            return result;
+        }
+
+        /// <summary>D-194 d ③: đơn vị đếm được (<c>UnitMeasure.DecimalPrecision = 0</c>) làm tròn lên số nguyên; đơn vị khác 4 số lẻ (Ceil4).</summary>
+        public static decimal CeilForUnit(decimal quantity, bool countUnit) => countUnit ? Math.Ceiling(quantity) : Ceil4(quantity);
+
+        /// <summary>Đơn vị đếm được (cái, hộp, hũ…) – <c>DecimalPrecision = 0</c>.</summary>
+        public static async Task<HashSet<Guid>> CountUnitIdsAsync(DatabaseContext db)
+            => [.. await db.UnitMeasure.AsNoTracking().Where(u => u.DecimalPrecision == 0).Select(u => u.Id).ToListAsync()];
+
+        /// <summary>D-194 d ③: số lẻ ở đơn vị đếm được → câu báo lỗi (null = hợp lệ).</summary>
+        public static string? FractionalCountError(decimal quantity, bool countUnit, string? itemName, string? unitName)
+            => countUnit && quantity != Math.Floor(quantity)
+                ? string.Format(ConstantHelper.Message.CountUnitFraction, itemName, quantity.ToString("#,##0.####", ViCulture), unitName)
+                : null;
+
+        private static readonly CultureInfo ViCulture = CultureInfo.GetCultureInfo("vi-VN");
+
+        /// <summary>
+        /// D-194 d ③ (KBEP-1): kiểm số lẻ ở đơn vị đếm được cho danh sách (nguyên liệu, đơn vị, số) – đơn vị trống lấy đơn vị cơ bản của nguyên liệu.
+        /// Trả câu lỗi đầu tiên (null = hợp lệ). Dùng cho phiếu xuất, nhận dư, dòng công thức.
+        /// </summary>
+        public static async Task<string?> CountFractionErrorAsync(DatabaseContext db, IEnumerable<(Guid IngredientId, Guid? UnitId, decimal Quantity)> rows)
+        {
+            var list = rows.Where(r => r.Quantity != Math.Floor(r.Quantity)).ToList();
+            if (list.Count == 0)
+            {
+                return null;
+            }
+            var ingIds = list.Select(r => r.IngredientId).Distinct().ToList();
+            var ings = await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id)).Select(i => new { i.Id, i.Name, Unit = i.BaseUnitId ?? i.BaseUomId }).ToDictionaryAsync(i => i.Id);
+            var countUnits = await db.UnitMeasure.AsNoTracking().Where(u => u.DecimalPrecision == 0).ToDictionaryAsync(u => u.Id, u => u.Name ?? u.Code);
+            foreach (var r in list)
+            {
+                var ing = ings.GetValueOrDefault(r.IngredientId);
+                Guid? unit = r.UnitId is { } u && u != Guid.Empty ? u : ing?.Unit;
+                if (unit is { } id && countUnits.TryGetValue(id, out var unitName))
+                {
+                    return FractionalCountError(r.Quantity, true, ing?.Name, unitName);
+                }
+            }
+            return null;
         }
 
         /// <summary>Nhiệt độ lõi đo gần nhất của mẻ (TemperatureLog CORE – sổ chỉ ghi thêm, lần đo sau thay lần trước).</summary>
@@ -534,7 +616,10 @@ namespace AppDelicare.Services.Implement
             var ingredientIds = lines.Select(l => l.IngredientId).Distinct().ToList();
             var ingredients = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
             var units = await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Name ?? u.Code);
-            var issueIds = await IssuesOf(db, batch).Where(i => i.Status == MaterialIssueStatus.Issued).Select(i => i.Id).ToListAsync();
+            var issuedIssues = await IssuesOf(db, batch).Where(i => i.Status == MaterialIssueStatus.Issued).ToListAsync();
+            var shares = await IssueSharesAsync(db, batch, issuedIssues);
+            var countUnits = await CountUnitIdsAsync(db);
+            var issueIds = issuedIssues.Select(i => i.Id).ToList();
             var issued = await db.MaterialIssueLine.AsNoTracking().Where(l => issueIds.Contains(l.MaterialIssueId) && !l.IsDeleted).ToListAsync();
             // SCB-2.4 (D-161 b): dòng trỏ mã sơ chế – Prep FULL xuất lô sơ chế (không áp % sơ chế), chế độ khác Kho xuất hàng thô của mã gốc (quy theo hao hụt sơ chế đo).
             var prepForms = await PrepDemandRules.LoadAsync(db, ingredientIds, rules, order.PlannedStartDate.Date);
@@ -567,8 +652,8 @@ namespace AppDelicare.Services.Implement
                     RecipeUnitId = group.Key.UnitId,
                     RecipeUnitName = units.GetValueOrDefault(group.Key.UnitId),
                     WastePercent = waste,
-                    RequiredQuantity = Ceil4(group.Sum(n => n.Gross)),
-                    IssuedQuantity = mineIssued.Sum(l => l.Quantity),
+                    RequiredQuantity = CeilForUnit(group.Sum(n => n.Gross), countUnits.Contains(group.Key.UnitId)),
+                    IssuedQuantity = Round4(mineIssued.Sum(l => l.Quantity * shares.GetValueOrDefault(l.MaterialIssueId, 1m))),
                     IssuedUnitName = mineIssued.Count == 0 ? null : units.GetValueOrDefault(mineIssued[0].UnitId),
                 });
             }

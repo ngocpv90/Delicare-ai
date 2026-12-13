@@ -1145,6 +1145,12 @@ namespace AppDelicare.Model.Helper
             public static readonly string KitchenLeftoverAlreadyDone = "Mẻ {0} đã được kho bảo quản nhận dư / ghi không có dư";
             public static readonly string KitchenLeftoverDeclared = "Đã giao dư mẻ {0}: {1} mặt hàng – chờ kho bảo quản cân và nhận";
             public static readonly string KitchenLeftoverNone = "Đã ghi mẻ {0} không có dư";
+            // KBEP-1 (D-194 gói 1)
+            public static readonly string CountUnitFraction = "{0}: {1} {2} – đơn vị đếm được không nhận số lẻ, nhập số nguyên";
+            public static readonly string KitchenLeftoverOverIssued = "{0}: dư {1} {2} nhiều hơn số đã xuất cho mẻ ({3} {2})";
+            public static readonly string BatchStartedAt = "Đã bắt đầu nấu mẻ {0} lúc {1:HH:mm}";
+            public static readonly string CoreTempRechecked = "Đã ghi 2 lần đo lõi: {0} °C (dưới ngưỡng, đã khắc phục) → đo lại {1} °C";
+            public static readonly string KitchenReceiveShared = "Phiếu xuất cả ca của lệnh {0} – nhận một lần cho {1} mẻ của món";
             public static readonly string KitchenStoreBatchNotPlanned = "Mẻ {0} đã nấu xong / đã hủy – không cấp thêm được";
             public static readonly string KitchenStoreLotNotHere = "Lô {0} không còn trong kho bảo quản này";
             public static readonly string KitchenStoreLotShort = "Lô {0} chỉ còn {1} – không đủ cấp {2}";

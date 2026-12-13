@@ -449,7 +449,8 @@ namespace AppDelicare.Services.Implement
                 {
                     return Fail(ConstantHelper.Message.ProductionOrderNotFound);
                 }
-                var existing = await ProductionRules.IssuesOf(db, batch).Where(i => i.Status != MaterialIssueStatus.Cancelled).FirstOrDefaultAsync();
+                // Chỉ chặn phiếu riêng của mẻ (số mẻ trong Note); phiếu xuất ca của lệnh (KBEP-1 – tính chung cho các mẻ) không chặn lập phiếu riêng như trước.
+                var existing = await ProductionRules.IssuesOf(db, batch).Where(i => i.Status != MaterialIssueStatus.Cancelled && i.IssueKind != MaterialIssueKind.Shift).FirstOrDefaultAsync();
                 if (existing != null)
                 {
                     return Fail(string.Format(ConstantHelper.Message.BatchIssueExists, Number(batch), existing.IssueNumber ?? existing.IssueNo, MaterialIssueStatus.Label(existing.Status)));
@@ -523,7 +524,18 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>T17 (spec 8.3 start): Kế hoạch → Đang nấu, giờ bắt đầu thực tế (StartTime); lệnh SX Phát hành → Đang SX. Chưa xuất NL → cảnh báo (không chặn).</summary>
-        public Task<IResult<ProductionBatchDetailModel>> Start(ProductionBatchStartRequest request)
+        public async Task<IResult<ProductionBatchDetailModel>> Start(ProductionBatchStartRequest request)
+        {
+            var result = await StartCoreAsync(request);
+            // KBEP-1 (KIT-E16-2): thông báo cụ thể thay "Lưu thông tin thành công".
+            if (result is Result<ProductionBatchDetailModel> ok && ok.ResponseCode == 200 && ok.Data?.Batch is { } started)
+            {
+                ok.ResponseMessage = string.Format(ConstantHelper.Message.BatchStartedAt, started.BatchNumber, started.ActualStart ?? _clock.Now);
+            }
+            return result;
+        }
+
+        private Task<IResult<ProductionBatchDetailModel>> StartCoreAsync(ProductionBatchStartRequest request)
             => RunAsync(request.Id, "bắt đầu nấu", [ProductionBatchStatus.Planned], async (batch, order, actor, warnings) =>
             {
                 var db = _unitOfWork.DbContext;
@@ -652,6 +664,20 @@ namespace AppDelicare.Services.Implement
                         Id = Guid.NewGuid(), ProductionBatchId = batch.Id, MeasurementType = ProductionCode.CoreMeasurement, TemperatureC = temp, MinAllowedC = min, IsWithinRange = within,
                         MeasuredAt = now, SourceChannel = "MANUAL", RecordedBy = actor.UserId, CorrectiveAction = corrective,
                     });
+                }
+                // KBEP-1 (KIT-E16-5): lần đo lại sau khắc phục – dòng nhật ký thứ hai (sổ chỉ ghi thêm), lần đo dưới ngưỡng + hành động vẫn giữ.
+                if (measured && !within && request.RecheckTemperatureC is { } recheck)
+                {
+                    bool recheckOk = recheck >= min;
+                    _unitOfWork.TemperatureLogRepository.Add(new TemperatureLog
+                    {
+                        Id = Guid.NewGuid(), ProductionBatchId = batch.Id, MeasurementType = ProductionCode.CoreMeasurement, TemperatureC = recheck, MinAllowedC = min, IsWithinRange = recheckOk,
+                        MeasuredAt = now.AddSeconds(1), SourceChannel = "MANUAL", RecordedBy = actor.UserId, CorrectiveAction = recheckOk ? null : corrective,
+                    });
+                    if (recheckOk)
+                    {
+                        warnings.Add(string.Format(ConstantHelper.Message.CoreTempRechecked, ProductionRules.Num(temp), ProductionRules.Num(recheck)));
+                    }
                 }
                 if (!within)
                 {

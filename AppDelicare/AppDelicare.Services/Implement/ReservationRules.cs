@@ -191,6 +191,7 @@ namespace AppDelicare.Services.Implement
             var ingredients = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
             var units = await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Name ?? u.Code);
             var usable = await UsableRowsAsync(db, ingredientIds, day);
+            var countUnits = await ProductionRules.CountUnitIdsAsync(db);
             var orderIds = orders.Select(o => o.Id).ToList();
             var openRows = await Open(db).Where(r => ingredientIds.Contains(r.IngredientId)).ToListAsync();
             // Khả dụng còn giữ được theo (nguyên liệu, đơn vị) = Σ OnHand lô xuất được − Σ đang giữ (mọi lệnh, kể cả dòng cũ của chính các lệnh này).
@@ -226,7 +227,8 @@ namespace AppDelicare.Services.Implement
                         units.GetValueOrDefault(group.First().RecipeUnitId), units.GetValueOrDefault(stockUnit)));
                     continue;
                 }
-                required = ProductionRules.Ceil4(required);
+                // KBEP-1 (D-194 d ③): đơn vị đếm được (cái, hộp, hũ) giữ số nguyên – không còn "220,71 Cái" trên phiếu xuất ca.
+                required = ProductionRules.CeilForUnit(required, countUnits.Contains(stockUnit));
                 var existing = openRows.FirstOrDefault(r => r.ProductionOrderId == group.Key.Id && r.IngredientId == ingredient.Id && r.UnitId == stockUnit);
                 if (existing != null && existing.Status != MaterialReservationStatus.Reserved)
                 {
@@ -235,6 +237,10 @@ namespace AppDelicare.Services.Implement
                 decimal current = existing?.ReservedQuantity ?? 0m;
                 decimal free = Math.Max(0m, pool.GetValueOrDefault((ingredient.Id, stockUnit)));
                 decimal reserve = Math.Min(Math.Max(0m, required - current), free);
+                if (countUnits.Contains(stockUnit))
+                {
+                    reserve = Math.Floor(reserve);
+                }
                 pool[(ingredient.Id, stockUnit)] = pool.GetValueOrDefault((ingredient.Id, stockUnit)) - reserve;
                 decimal held = current + reserve;
                 if (existing == null)

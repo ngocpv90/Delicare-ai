@@ -89,7 +89,7 @@ namespace AppDelicare.Services.Implement
                                      select new
                                      {
                                          b.Id, No = b.BatchNumber ?? b.BatchNo, b.ProductionOrderId, OrderNo = o.ProductionOrderNumber ?? o.ProductionOrderNo, o.ProductionPlanId,
-                                         DishName = d != null ? d.Name : null, b.Status, At = b.StartTime ?? b.StartDate,
+                                         DishName = d != null ? d.Name : null, b.Status, At = b.StartTime ?? b.StartDate, Planned = b.PlannedQuantity ?? b.PlannedQty ?? 0m,
                                          ShiftCode = s != null ? s.Code : null, ShiftName = s != null ? s.Name : null, ShiftStart = s != null ? s.StartTime : null,
                                      }).ToListAsync();
                 var orderIds = batches.Select(b => b.ProductionOrderId).Distinct().ToList();
@@ -127,24 +127,40 @@ namespace AppDelicare.Services.Implement
                 model.ShiftCode ??= model.ListShift.FirstOrDefault(s => s.DraftLineCount > 0)?.ShiftCode ?? model.ListShift.FirstOrDefault()?.ShiftCode;
                 var pick = batches.Where(b => (b.ShiftCode ?? string.Empty) == (model.ShiftCode ?? string.Empty)).OrderBy(b => b.At).ThenBy(b => b.No).ToList();
 
-                // Một lệnh có thể có nhiều mẻ: dòng phiếu Kho gắn với mẻ đầu của lệnh trong ca (phiếu lập theo lệnh).
-                var firstBatchOfOrder = pick.GroupBy(b => b.ProductionOrderId).ToDictionary(g => g.Key, g => g.First().Id);
+                // KBEP-1 (D-194 gói 1): một lệnh nhiều mẻ – phiếu xuất ca (lập theo lệnh) chia cho từng mẻ theo tỷ lệ suất (ProductionRules.ShiftShare),
+                // cùng số Bếp hôm nay thấy; phiếu riêng của mẻ (số mẻ trong Note) giữ cho đúng mẻ đó. Mẻ của món không cần nguyên liệu (công thức không có dòng) không hiện.
+                var orderBatches = batches.GroupBy(b => b.ProductionOrderId).ToDictionary(g => g.Key, g => (Total: g.Sum(x => x.Planned), Count: g.Count()));
+                var issueNotes = lines.Count == 0 ? [] : await db.MaterialIssue.AsNoTracking().Where(i => orderIds.Contains(i.ProductionOrderId) && !i.IsDeleted && i.IssueKind != MaterialIssueKind.Shift)
+                    .Select(i => new { i.Id, i.Note }).ToDictionaryAsync(i => i.Id, i => i.Note ?? string.Empty);
+                var countUnits = await ProductionRules.CountUnitIdsAsync(db);
+                var snapshots = await db.ProductionOrder.AsNoTracking().Where(o => orderIds.Contains(o.Id)).Select(o => new { o.Id, o.RecipeSnapshotJson }).ToListAsync();
+                var noMaterial = snapshots.Where(o => !ProductionRules.ParseSnapshot(o.RecipeSnapshotJson).Any(l => l.Quantity > 0)).Select(o => o.Id).ToHashSet();
                 foreach (var b in pick)
                 {
+                    decimal share = orderBatches.TryGetValue(b.ProductionOrderId, out var ob) ? ProductionRules.ShiftShare(b.Planned, ob.Total, ob.Count) : 1m;
                     var bm = new WarehouseKitchenOutBatchModel
                     {
                         ProductionBatchId = b.Id, BatchNumber = b.No, DishName = b.DishName, Status = b.Status, StartAt = b.At, ShiftCode = b.ShiftCode, ShiftName = b.ShiftName,
                         ProductionOrderId = b.ProductionOrderId, ProductionOrderNumber = b.OrderNo,
                     };
-                    var own = firstBatchOfOrder[b.ProductionOrderId] == b.Id ? lines.Where(l => l.ProductionOrderId == b.ProductionOrderId).ToList() : [];
+                    string no = b.No ?? b.Id.ToString();
+                    var own = lines.Where(l => l.ProductionOrderId == b.ProductionOrderId
+                        && (l.IssueKind == MaterialIssueKind.Shift || issueNotes.GetValueOrDefault(l.IssueId, string.Empty).Contains(no))).ToList();
                     var sup = supplied.Where(s => s.Batch == b.Id).ToList();
+                    if (own.Count == 0 && sup.Count == 0 && noMaterial.Contains(b.ProductionOrderId))
+                    {
+                        continue;
+                    }
+                    decimal Part(decimal qty, string kind, Guid unit)
+                        => kind != MaterialIssueKind.Shift || share >= 1m ? qty
+                            : countUnits.Contains(unit) ? Math.Round(qty * share, 0, MidpointRounding.AwayFromZero) : ProductionRules.Round4(qty * share);
                     foreach (var g in own.GroupBy(l => l.IngredientId))
                     {
                         var f = g.OrderBy(x => x.Status == MaterialIssueStatus.Draft ? 0 : 1).First();
-                        decimal issue = g.Sum(x => x.Quantity);
+                        decimal issue = g.Sum(x => Part(x.Quantity, x.IssueKind, x.UnitId));
                         decimal sq = sup.Where(s => s.IngredientId == g.Key).Sum(s => s.Qty);
-                        decimal? recv = g.All(x => x.ReceivedQuantity != null) ? g.Sum(x => x.ReceivedQuantity!.Value) : null;
-                        decimal issuedQty = g.Where(x => x.Status == MaterialIssueStatus.Issued).Sum(x => x.Quantity);
+                        decimal? recv = g.All(x => x.ReceivedQuantity != null) ? g.Sum(x => Part(x.ReceivedQuantity!.Value, x.IssueKind, x.UnitId)) : null;
+                        decimal issuedQty = g.Where(x => x.Status == MaterialIssueStatus.Issued).Sum(x => Part(x.Quantity, x.IssueKind, x.UnitId));
                         var lm = new WarehouseKitchenOutLineModel
                         {
                             IngredientId = g.Key, IngredientName = ings.GetValueOrDefault(g.Key)?.Name, UnitName = units.GetValueOrDefault(f.UnitId),
@@ -153,6 +169,7 @@ namespace AppDelicare.Services.Implement
                             LotNumber = string.Join(", ", g.Where(x => x.LotId != null).Select(x => lotNos.GetValueOrDefault(x.LotId!.Value)).Where(x => x != null).Distinct()),
                             LotConfirmed = g.All(x => x.LotId == null || x.LotConfirmed), FefoDeviationReason = g.Select(x => x.FefoDeviationReason).FirstOrDefault(x => x != null),
                             ReceivedQuantity = recv,
+                            SharedBatchCount = share < 1m && g.Any(x => x.IssueKind == MaterialIssueKind.Shift) ? ob.Count : 0,
                         };
                         if (recv is { } r && issuedQty > 0)
                         {

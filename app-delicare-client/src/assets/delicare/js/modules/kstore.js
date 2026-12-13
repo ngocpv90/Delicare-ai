@@ -28,10 +28,11 @@
     document.head.appendChild(s);
   }
 
-  // ---------------------------------------------------------------- Nhận dư theo ca
-  function receive(m, task, rerender) {
-    const batches = (task.listBatch || []).filter(b => !b.done);
-    if (!batches.length) return UI.toast('Ca này đã nhận dư xong', 'ok');
+  // ---------------------------------------------------------------- Nhận dư: một mẻ (nút "Cân và nhận" trên dòng) hoặc cả ca (nút "Nhận cả ca" – KBEP-1, KSTORE-E17-1)
+  function receive(m, task, rerender, onlyBatchId) {
+    const batches = (task.listBatch || []).filter(b => !b.done && (!onlyBatchId || b.productionBatchId === onlyBatchId));
+    if (!batches.length) return UI.toast(onlyBatchId ? 'Mẻ này đã nhận dư xong' : 'Ca này đã nhận dư xong', 'ok');
+    const one = !!onlyBatchId;
     const lines = [];
     const body = batches.map(b => `<div class="ks-b"><h4>${esc(b.dishName || '')} <span class="small muted">· mẻ ${esc(b.batchNumber || '')}${b.endTime ? ' · xong ' + hm(b.endTime) : ''}${b.declaredAt ? ' · bếp đã giao dư ' + hm(b.declaredAt) : ''}</span></h4>`
       + ((b.listLine || []).map(l => {
@@ -42,8 +43,9 @@
           + `</div><input class="input" data-q="${i}" inputmode="decimal" placeholder="${esc(l.unitName || 'kg')}" value="${l.declaredQuantity != null ? String(l.declaredQuantity).replace('.', ',') : ''}"></div>`;
       }).join('') || '<div class="small muted">Mẻ chưa có phiếu xuất đã ghi sổ.</div>') + '</div>').join('');
     UI.modal({
-      title: `Nhận dư – ${esc(task.shiftName || '')}`, size: 'lg',
-      sub: 'Cân hàng bếp nộp lại cuối ca. Hàng đã mở / thành phẩm: lô mới, hạn giữ ngắn. Hàng nguyên bao: giữ tại bếp (hạn gốc) hoặc trả về Kho (Kho bấm Nhận lại). Mẻ không nhập số nào = không có dư.',
+      title: one ? `Cân và nhận dư – mẻ ${esc(batches[0].batchNumber || '')}` : `Nhận dư cả ca – ${esc(task.shiftName || '')}`, size: 'lg',
+      sub: 'Cân hàng bếp nộp lại. Hàng đã mở / thành phẩm: lô mới, hạn giữ ngắn. Hàng nguyên bao: giữ tại bếp (hạn gốc) hoặc trả về Kho (Kho bấm Nhận lại). Cái / hộp / hũ nhập số nguyên.'
+        + (one ? ' Không nhập số nào = mẻ không có dư.' : ` Nhận cả ca: mẻ không nhập số nào (${U.num(batches.length)} mẻ trong ca) được ghi không có dư.`),
       body: (m.leftoverEnabled ? '' : '<div class="notice info mb">Chưa bật nhận thành phẩm dư – chỉ nhận nguyên liệu dư.</div>') + body,
       foot: '<button class="btn" data-close>Để sau</button><button class="btn primary" id="ksRcv">Nhận dư</button>',
       onMount: (mm, close) => { mm.querySelectorAll('.ks-uo').forEach(g => g.querySelectorAll('[data-k]').forEach(c => c.onclick = () => {
@@ -61,8 +63,8 @@
         const markNone = () => none.length ? Store.act('KitchenStore/MarkNoLeftover', { json: { listProductionBatchId: none }, tables: TABLES, quiet: !!list.length }) : Promise.resolve({ ok: true });
         const go = () => (list.length ? Store.act('KitchenStore/ReceiveLeftover', { json: { warehouseId: m.warehouseId, listLine: list }, tables: TABLES }) : Promise.resolve({ ok: true }))
           .then(r => { if (!r.ok) return; return markNone().then(z => { if (!z.ok) return; close(); UI.toast(esc((r.res && r.res.responseMessage) || `Đã ghi không có dư cho ${none.length} mẻ`), 'ok'); rerender(); }); });
-        if (!list.length) return UI.confirm(`Ghi <b>không có dư</b> cho ${none.length} mẻ của ${esc(task.shiftName || 'ca')}?`, go, { title: 'Không có dư', ok: 'Ghi không có dư' });
-        if (none.length) return UI.confirm(`${none.length} mẻ không nhập số sẽ được ghi <b>không có dư</b>.`, go, { title: 'Nhận dư', ok: 'Đồng ý' });
+        if (!list.length) return UI.confirm(one ? `Ghi mẻ <b>${esc(batches[0].batchNumber || '')}</b> <b>không có dư</b>?` : `Ghi <b>không có dư</b> cho ${none.length} mẻ của ${esc(task.shiftName || 'ca')}?`, go, { title: 'Không có dư', ok: 'Ghi không có dư' });
+        if (none.length) return UI.confirm(`${none.length} mẻ không nhập số sẽ được ghi <b>không có dư</b>: ${esc(batches.filter(b => none.includes(b.productionBatchId)).map(b => b.batchNumber).join(', '))}.`, go, { title: 'Nhận dư cả ca', ok: 'Đồng ý' });
         go();
       }; },
     });
@@ -133,7 +135,7 @@
         + (m.canCount && !embed ? `<button class="btn" id="ksCount" ${counted ? 'disabled' : ''}>${counted ? 'Đã kiểm kê hôm nay' : 'Kiểm kê cuối ngày'}</button>` : '');
       const ws = el.querySelector('#ksWh'); if (ws) ws.onchange = () => { st.wh = ws.value; rerender(); };
       const cb = el.querySelector('#ksCount'); if (cb) cb.onclick = () => endCount(m, rerender);
-      // Chờ nhận dư: mỗi mẻ một dòng; "Cân và nhận" mở form nhận dư của cả ca (receive).
+      // Chờ nhận dư: mỗi mẻ một dòng; "Cân và nhận" chỉ mở mẻ đó; "Nhận cả ca …" (đầu bảng) mở cả ca – KBEP-1 (KSTORE-E17-1).
       const ret = [];
       (m.listReturn || []).forEach((g, gi) => (g.listBatch || []).forEach((b, bi) => ret.push({ Id: `r${gi}_${bi}`, g, b, done: b.done || g.done })));
       const sup = (m.listSupply || []).map((s2, i) => Object.assign({ Id: 's' + i }, s2));
@@ -163,8 +165,13 @@
           { k: 'at', label: 'Giao lúc', render: r => hm(r.b.declaredAt || r.b.endTime || r.g.at), sortv: r => r.b.declaredAt || r.b.endTime || '' },
           { k: 'done', label: 'Trạng thái', render: r => (r.done ? UI.tag('Đã nhận', 'green') : UI.tag('Chờ nhận', 'orange')), sortv: r => (r.done ? 1 : 0) }],
         actions: r => (!r.done && m.canReceive ? `<button class="btn xs primary" data-rc="${esc(r.Id)}">Cân và nhận</button>` : ''),
-        list2: { item: 'mẻ', unit: 'mẻ', placeholder: 'Tìm mẻ, món…', searchText: r => [r.b.batchNumber, r.b.dishName, r.g.shiftName].filter(Boolean).join(' ') },
-        after: root => root.querySelectorAll('[data-rc]').forEach(b => b.onclick = e => { e.stopPropagation(); const r = ret.find(z => z.Id === b.dataset.rc); if (r) receive(m, r.g, rerender); }) });
+        list2: { item: 'mẻ', unit: 'mẻ', placeholder: 'Tìm mẻ, món…', searchText: r => [r.b.batchNumber, r.b.dishName, r.g.shiftName].filter(Boolean).join(' '),
+          pre: m.canReceive ? (m.listReturn || []).map((g, gi) => ({ g, gi, n: (g.listBatch || []).filter(b => !b.done).length })).filter(x => x.n > 1)
+            .map(x => `<button type="button" class="btn sm" data-rca="${x.gi}">Nhận cả ca ${esc(x.g.shiftName || '')} (${U.num(x.n)} mẻ)</button>`).join('') : '' },
+        after: root => {
+          root.querySelectorAll('[data-rc]').forEach(b => b.onclick = e => { e.stopPropagation(); const r = ret.find(z => z.Id === b.dataset.rc); if (r) receive(m, r.g, rerender, r.b.productionBatchId); });
+          root.querySelectorAll('[data-rca]').forEach(b => b.onclick = e => { e.stopPropagation(); const g = (m.listReturn || [])[+b.dataset.rca]; if (g) receive(m, g, rerender); });
+        } });
       else if (st.tab === 'sup') UI.table(body, { rows: sup,
         cols: [{ k: 'batchNumber', label: 'Mẻ', render: s2 => `<b>${esc(s2.batchNumber || '')}</b>` }, { k: 'dishName', label: 'Món' },
           { k: 'need', label: 'Cần cấp', nosort: true, render: s2 => esc(s2.done ? (s2.doneText || '') : (s2.listLine || []).map(l => `${l.ingredientName} ${U.num(l.needQuantity, 3)} ${l.unitName || ''}`).join(' · ')) },
