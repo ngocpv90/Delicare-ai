@@ -80,6 +80,8 @@ namespace AppDelicare.Model.Model
         public decimal SuppliedQuantity { get; set; }
         /// <summary>② Phần Kho xuất (dòng phiếu xuất của lệnh).</summary>
         public decimal IssueQuantity { get; set; }
+        /// <summary>KBEP-1: phiếu xuất ca dùng chung cho n mẻ của lệnh (số trên dòng = phần của mẻ theo tỷ lệ suất); 0 = phiếu riêng.</summary>
+        public int SharedBatchCount { get; set; }
         public Guid? MaterialIssueId { get; set; }
         public string? MaterialIssueNumber { get; set; }
         /// <summary>Draft / Issued (trạng thái phiếu Kho của dòng).</summary>

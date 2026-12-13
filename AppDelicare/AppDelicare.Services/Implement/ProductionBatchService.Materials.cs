@@ -61,6 +61,8 @@ namespace AppDelicare.Services.Implement
             var materials = await ProductionRules.MaterialsAsync(db, order, batch, _rules);
             var issues = await ProductionRules.IssuesOf(db, batch).Where(i => i.Status != MaterialIssueStatus.Cancelled).OrderBy(i => i.CreatedDate).ToListAsync();
             var issueIds = issues.Select(i => i.Id).ToList();
+            // KBEP-1: phiếu xuất ca của lệnh tính cho mẻ theo tỷ lệ suất (ProductionRules.IssueSharesAsync) – cùng số với Kho (WarehouseToday/GetKitchenOut).
+            var shares = await ProductionRules.IssueSharesAsync(db, batch, issues);
             var issueLines = await db.MaterialIssueLine.AsNoTracking().Where(l => issueIds.Contains(l.MaterialIssueId) && !l.IsDeleted).ToListAsync();
             var ingredientIds = materials.Select(m => m.IngredientId).Distinct().ToList();
             var ingredients = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
@@ -121,7 +123,7 @@ namespace AppDelicare.Services.Implement
                 {
                     var issue = issueById[l.MaterialIssueId];
                     Guid from = l.UnitId != Guid.Empty ? l.UnitId : l.UomId != Guid.Empty ? l.UomId : unit.Value;
-                    decimal? q = await ProductionRules.ToUnitAsync(_uomConversionService, l.Quantity, from, unit.Value, today);
+                    decimal? q = await ProductionRules.ToUnitAsync(_uomConversionService, l.Quantity * shares.GetValueOrDefault(issue.Id, 1m), from, unit.Value, today);
                     if (q == null)
                     {
                         missing = true;
@@ -163,9 +165,16 @@ namespace AppDelicare.Services.Implement
                 }
                 var u = units.GetValueOrDefault(unit.Value);
                 bool count = u?.DecimalPrecision == 0;
+                // KBEP-1: dòng có phiếu xuất ca chia cho nhiều mẻ – đơn vị đếm hiện số nguyên, lệch dưới 1 đơn vị do chia không coi là thiếu.
+                bool sharedLine = mine.Any(l => issueById[l.MaterialIssueId].IssueKind == MaterialIssueKind.Shift && shares.GetValueOrDefault(l.MaterialIssueId, 1m) < 1m);
                 if (count)
                 {
                     required = Math.Ceiling(required);
+                    if (sharedLine)
+                    {
+                        issued = Math.Round(issued, 0, MidpointRounding.AwayFromZero);
+                        draft = Math.Round(draft, 0, MidpointRounding.AwayFromZero);
+                    }
                 }
                 var draftIssue = mine.Select(l => issueById[l.MaterialIssueId]).FirstOrDefault(i => i.Status == MaterialIssueStatus.Draft);
                 var first = group.First();
@@ -181,7 +190,7 @@ namespace AppDelicare.Services.Implement
                     DraftIssueId = draftIssue?.Id, DraftIssueNumber = draftIssue?.IssueNumber ?? draftIssue?.IssueNo,
                     ListLot = lotRows,
                 };
-                decimal tolQty = count ? 0 : required * tol / 100m;
+                decimal tolQty = count ? (sharedLine ? 1m : 0m) : required * tol / 100m;
                 line.Status = missing ? "unit"
                     : issued <= 0 ? (draft > 0 ? "draft" : "none")
                     : issued < required - tolQty ? (draft > 0 ? "draft" : "short")
@@ -242,7 +251,9 @@ namespace AppDelicare.Services.Implement
                 }
                 decimal portions = batch.PlannedQuantity ?? batch.PlannedQty ?? 0m;
                 decimal? std = await CostingRules.StandardPerPortionAsync(db, batch.DishId);
-                var issueIds = await ProductionRules.IssuesOf(db, batch).Where(i => i.Status == MaterialIssueStatus.Issued).Select(i => i.Id).ToListAsync();
+                var costIssues = await ProductionRules.IssuesOf(db, batch).Where(i => i.Status == MaterialIssueStatus.Issued).ToListAsync();
+                var costShares = await ProductionRules.IssueSharesAsync(db, batch, costIssues);
+                var issueIds = costIssues.Select(i => i.Id).ToList();
                 var lines = await db.MaterialIssueLine.AsNoTracking().Where(l => issueIds.Contains(l.MaterialIssueId) && !l.IsDeleted).ToListAsync();
                 var model = new BatchMaterialCostModel
                 {
@@ -267,7 +278,7 @@ namespace AppDelicare.Services.Implement
                         model.LinesWithoutPrice++;
                         continue;
                     }
-                    byIngredient[l.IngredientId] = byIngredient.GetValueOrDefault(l.IngredientId) + l.Quantity * price.Value;
+                    byIngredient[l.IngredientId] = byIngredient.GetValueOrDefault(l.IngredientId) + l.Quantity * costShares.GetValueOrDefault(l.MaterialIssueId, 1m) * price.Value;
                 }
                 decimal total = Math.Round(byIngredient.Values.Sum(), 0);
                 model.IssuedCost = total;

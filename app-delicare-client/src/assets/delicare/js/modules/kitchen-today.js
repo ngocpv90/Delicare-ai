@@ -59,6 +59,9 @@
       : d.receiveWeigh && s.issueLines ? `Đã nhận ${U.num(s.linesReceived)}/${U.num(s.issueLines)} dòng phiếu xuất${s.linesDeviation ? ` · <span class="bad">${U.num(s.linesDeviation)} dòng lệch</span>` : ''}`
         : s.linesTotal ? `Kho đã xuất đủ ${U.num(s.linesIssued)}/${U.num(s.linesTotal)} nguyên liệu` : '';
     const started = b.actualStart ? ' · bắt đầu ' + hm(b.actualStart) : '';
+    // KBEP-1 (KIT-E16-4): mẻ đã xong hiện suất thực / kế hoạch; (KIT-E16-1) mẻ bắt đầu khi chưa xuất đủ gắn nhãn riêng.
+    const qty = FINISHED.includes(b.status) && b.actualQuantity != null ? `${U.num(b.actualQuantity)}/${U.num(b.plannedQuantity)} suất` : `${U.num(b.plannedQuantity)} suất`;
+    const shortTag = s.startedShort && k !== 'cancel' ? ' ' + UI.tag('Nấu khi thiếu NL', 'orange') : '';
     const btn = (a, label, primary) => canEdit ? `<button class="btn ${primary ? 'primary' : ''}" data-a="${a}" data-id="${esc(b.id)}">${label}</button>` : '';
     const act = k === 'recv' ? btn('recv', 'Nhận hàng', true) + (late ? btn('start', 'Bắt đầu nấu') : '')
       : k === 'wait' ? `<button class="btn" disabled>Chờ Kho xuất</button>${late ? btn('start', 'Bắt đầu nấu') : ''}`
@@ -66,8 +69,8 @@
           : k === 'cook' ? btn('end', 'Kết thúc mẻ', true)
             : k === 'end' ? btn('left', 'Giao dư', true) : '';
     return `<div class="kt-row"><div class="kt-tm">${esc(hm(b.plannedStart))}<span>giờ nấu</span></div>
-      <div style="min-width:0"><div class="d">${esc(b.dishName || '')} ${UI.tag(t, c)}${late ? ' ' + UI.tag('Đến giờ nấu', 'red') : ''}</div>
-      <div class="small muted">${esc(b.batchNumber || '')} · ${U.num(b.plannedQuantity)} suất${started}</div>${prog ? `<div class="small">${prog}</div>` : ''}</div>
+      <div style="min-width:0"><div class="d">${esc(b.dishName || '')} ${UI.tag(t, c)}${shortTag}${late ? ' ' + UI.tag('Đến giờ nấu', 'red') : ''}</div>
+      <div class="small muted">${esc(b.batchNumber || '')} · ${qty}${started}</div>${prog ? `<div class="small">${prog}</div>` : ''}</div>
       <div class="act">${act}</div></div>`;
   }
 
@@ -83,7 +86,7 @@
         ${l.frozen ? `<input class="input x3" data-t inputmode="decimal" aria-label="Sau rã đông ${esc(l.ingredientName || '')}" placeholder="sau rã đông" value="${inVal(l.thawedQuantity)}">` : '<span class="x3"></span>'}
         <div class="res"></div></div>`;
       const head = c3 => `<div class="kt-ln h"><span>Nguyên liệu · lô</span><span class="num">Kho xuất</span><span>Bếp cân</span><span class="x3">${c3 || ''}</span></div>`;
-      const body = `<div class="notice info mb">${I('help')}<div>Số bếp cân đã điền sẵn bằng số Kho xuất – chỉ sửa dòng cân thấy lệch. Lệch quá ${U.num(tol, 1)}% sẽ tô cam và báo Nhân viên kho.</div></div>`
+      const body = `<div class="notice info mb">${I('help')}<div>${m.sharedNote ? '<b>' + esc(m.sharedNote) + '.</b> ' : ''}Số bếp cân đã điền sẵn bằng số Kho xuất – chỉ sửa dòng cân thấy lệch. Lệch quá ${U.num(tol, 1)}% sẽ tô cam và báo Nhân viên kho.</div></div>`
         + (lines.length ? '' : '<div class="empty">Mẻ chưa có phiếu xuất đã ghi sổ – chờ Kho xuất.</div>')
         + (normal.length ? `<div class="kt-sec"><h4>Hàng từ kho</h4>${head()}${normal.map(ln).join('')}</div>` : '')
         + (frozen.length ? `<div class="kt-sec"><h4>Hàng đông lạnh – cân thêm sau rã đông</h4>${head('Sau rã đông')}${frozen.map(ln).join('')}</div>` : '')
@@ -135,13 +138,17 @@
       (m.listLine || []).forEach(l => {
         let g = byIng.find(z => z.ingredientId === l.ingredientId);
         if (!g) byIng.push(g = { ingredientId: l.ingredientId, name: l.ingredientName, unit: l.unitName || 'kg', qty: 0 });
-        g.qty += Number(l.thawedQuantity != null ? l.thawedQuantity : l.receivedQuantity != null ? l.receivedQuantity : l.issuedQuantity) || 0;
+        // KBEP-1: phiếu xuất cả ca – "đã nhận" của mẻ = phần của mẻ (batchQuantity) theo tỷ lệ số bếp cân / Kho xuất.
+        const got = Number(l.thawedQuantity != null ? l.thawedQuantity : l.receivedQuantity != null ? l.receivedQuantity : l.issuedQuantity) || 0;
+        const part = l.batchQuantity != null && l.issuedQuantity > 0 ? got * l.batchQuantity / l.issuedQuantity : got;
+        g.qty += l.isCountUnit ? Math.round(part) : part; g.count = g.count || !!l.isCountUnit;
       });
       const main = byIng.slice().sort((p, q) => q.qty - p.qty)[0];
       const minC = Number((st.data && st.data.board && st.data.board.coreTempMinC) || 70);
       const top = onlyLeftover ? '' : `<div class="kt-sec" style="margin-top:0"><h4>Suất ra thực tế</h4><div class="kt-big"><input class="input" id="ktQ" inputmode="numeric" value="${esc(b.plannedQuantity)}"><span class="small muted">Điền sẵn bằng kế hoạch – sửa nếu khác</span></div></div>
         <div class="kt-sec"><h4>Nhiệt độ lõi (°C) ${b.isPrep ? '<span class="small muted">– món chuẩn bị, không bắt buộc</span>' : '<span class="req">*</span>'}</h4><div class="kt-big"><input class="input" id="ktT" inputmode="decimal" placeholder="${minC}"><span id="ktTs" class="small muted">Ngưỡng đạt ≥ ${U.num(minC)} °C</span></div>
-          <div class="field mt hide" id="ktCa"><label>Hành động khắc phục <span class="req">*</span></label><textarea class="input" id="ktCaT" rows="2" placeholder="vd Gia nhiệt lại 10 phút, đo lại"></textarea></div>
+          <div class="field mt hide" id="ktCa"><label>Hành động khắc phục <span class="req">*</span></label><textarea class="input" id="ktCaT" rows="2" placeholder="vd Gia nhiệt lại 10 phút, đo lại"></textarea>
+            <label class="mt" style="display:block">Đo lại sau khắc phục (°C)</label><div class="kt-big" style="margin-top:4px"><input class="input" id="ktT2" inputmode="decimal" placeholder="${minC}"><span id="ktT2s" class="small muted">Lưu cả 2 lần đo vào nhật ký nhiệt độ</span></div></div>
           ${b.isPrep || b.sampleRetained ? '' : '<label class="row-flex mt" style="gap:8px"><input type="checkbox" id="ktS" style="width:20px;height:20px"> Đã lưu mẫu món này trong ca</label>'}</div>
         ${main ? `<div class="kt-sec"><h4>Cân tỷ lệ chín (nguyên liệu chính)</h4><div class="kt-ln h"><span>Nguyên liệu</span><span class="num">Sống vào nồi</span><span>Chín cân được</span><span class="x3">Tỷ lệ</span></div>
           <div class="kt-ln"><div><b>${esc(main.name || '')}</b><div class="small muted">sống = đã nhận − trả dư</div></div><input class="input" id="ktYi" inputmode="decimal" value="${inVal(main.qty)}"><input class="input" id="ktYo" inputmode="decimal" placeholder="kg chín"><b class="x3" id="ktYr" style="display:block">–</b></div>
@@ -190,11 +197,11 @@
             if (v == null && !b.isPrep) return UI.toast('Nhập nhiệt độ lõi', 'warn');
             const caT = (mm.querySelector('#ktCaT') || {}).value || '';
             if (v != null && v < minC && !caT.trim()) return UI.toast('Dưới ngưỡng – nhập hành động khắc phục', 'warn');
-            const sEl = mm.querySelector('#ktS');
-            Store.act('ProductionBatch/Complete', { json: { id: b.id, coreTemperatureC: v, correctiveAction: caT.trim() || null, retainSample: !!(sEl && sEl.checked), producedQuantity: parse(mm.querySelector('#ktQ').value) || null, listWaste: [] }, tables: TABLES }).then(r => {
+            const sEl = mm.querySelector('#ktS'), v2 = v != null && v < minC ? parse((mm.querySelector('#ktT2') || {}).value) : null;
+            Store.act('ProductionBatch/Complete', { json: { id: b.id, coreTemperatureC: v, correctiveAction: caT.trim() || null, recheckTemperatureC: v2, retainSample: !!(sEl && sEl.checked), producedQuantity: parse(mm.querySelector('#ktQ').value) || null, listWaste: [] }, tables: TABLES }).then(r => {
               if (!r.ok) return;
               const bt = (r.data && r.data.batch) || {}, a = parse(yi && yi.value), o = parse(yo && yo.value);
-              const qcMsg = bt.status === 'Passed' || bt.status === 'Packed' ? 'Xong mẻ – hệ thống tự Đạt QC' : 'Xong mẻ – chờ QC';
+              const qcMsg = [bt.status === 'Passed' || bt.status === 'Packed' ? 'Xong mẻ – hệ thống tự Đạt QC' : 'Xong mẻ – chờ QC'].concat(((r.data && r.data.listWarning) || []).filter(w => /2 lần đo/.test(w))).join(' · ');
               const yieldGo = main && a > 0 && o > 0 ? Store.act('KitchenStore/RecordYield', { json: { productionBatchId: b.id, listLine: [{ ingredientId: main.ingredientId, inputQuantity: a, outputQuantity: o }] }, tables: TABLES, quiet: true }) : Promise.resolve({ ok: true });
               yieldGo.then(() => after(qcMsg));
             });
@@ -219,7 +226,8 @@
     const dev = batches.reduce((a, b) => a + (sOf(b).linesDeviation || 0), 0), waitLeft = n(['left']), needLeft = n(['end']);
     const notes = [lateRecv && `${U.num(lateRecv)} mẻ đến giờ nấu nhưng chưa nhận đủ hàng`, dev && `${U.num(dev)} dòng bếp cân lệch so với Kho xuất quá ${U.num(d.receiveTolerancePercent, 1)}%`,
       needLeft && `${U.num(needLeft)} mẻ đã kết thúc chưa giao dư`, waitLeft && `${U.num(waitLeft)} mẻ đã giao dư – chờ kho bảo quản cân`].filter(Boolean);
-    const recvDone = batches.filter((b, i) => !['recv', 'wait'].includes(ks[i])).length;
+    // KBEP-1 (KIT-E16-1): bước ① chỉ đếm mẻ đã có đủ hàng thật (đã nhận đủ / Kho xuất đủ) – mẻ "Nấu khi thiếu NL" không tính.
+    const recvDone = batches.filter((b, i) => { const s = sOf(b); return ks[i] !== 'cancel' && !['recv', 'wait'].includes(ks[i]) && !s.startedShort && (!s.linesTotal || s.linesIssued >= s.linesTotal); }).length;
     const chain = [['①', d.receiveWeigh ? 'Nhận hàng cho mẻ' : 'Kho xuất cho mẻ', `${U.num(recvDone)}/${U.num(batches.length)} mẻ đã ${d.receiveWeigh ? 'nhận đủ' : 'có hàng'}`, recvDone / tot],
       ['②', 'Đang nấu', `${U.num(n(['cook']))} mẻ`, n(['end', 'left', 'done']) / tot],
       ['③', 'Kết thúc mẻ', `${U.num(n(['end', 'left', 'done']))}/${U.num(batches.length)} mẻ`, n(['end', 'left', 'done']) / tot],

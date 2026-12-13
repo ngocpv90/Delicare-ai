@@ -156,8 +156,10 @@ Màn chính của tổ bếp trên máy tính bảng: **một mẻ một dòng, 
 1. Chọn ngày (‹ ›) và **ca** (Sáng / Trưa / Tối / Đêm – mặc định ca đầu tiên chưa xong). Đầu màn báo: mẻ đến giờ nấu nhưng chưa nhận đủ hàng, dòng bếp cân lệch so với Kho xuất, mẻ đã giao dư đang chờ kho bảo quản cân.
 2. Chuỗi 4 bước: **① Nhận hàng cho mẻ → ② Đang nấu → ③ Kết thúc mẻ → ④ Giao dư cho kho bảo quản**.
 3. **Nhận hàng** (khi bản cài bật bếp cân nhận hàng): số Kho xuất điền sẵn, bếp chỉ sửa dòng cân khác. Hàng đông lạnh nhập thêm **kg sau rã đông** – hao hụt rã đông vào màn Hao hụt (giai đoạn *Rã đông*). Lệch quá ngưỡng (mặc định 2 %) → dòng tô cam, báo Nhân viên kho.
-4. **Bắt đầu nấu**: kho chưa xuất đủ thì hỏi lý do trước khi cho nấu.
-5. **Kết thúc mẻ** (một hộp): suất ra thực tế (điền sẵn kế hoạch), **nhiệt độ lõi** (bắt buộc, dưới ngưỡng phải ghi hành động khắc phục), đã lưu mẫu, **cân tỷ lệ chín** nguyên liệu chính (không bắt buộc), **trả dư nguyên liệu** (tích *nguyên bao chưa mở* nếu còn nguyên bao) và **thành phẩm dư** (kg món đã nấu).
+   - **Phiếu xuất cả ca (KBEP-1):** Kho lập một phiếu xuất cho cả lệnh (món × ca), lệnh có nhiều mẻ thì số của từng mẻ = số phiếu chia theo suất kế hoạch của mẻ (vd 25 kg gạo cho 3 mẻ 100 / 100 / 50 suất → 10 / 10 / 5 kg). Kho (tab Xuất cho bếp) và Bếp thấy cùng số. Bếp **nhận hàng một lần cho cả lệnh** – hộp ghi "Phiếu xuất cả ca của lệnh … – nhận một lần cho n mẻ của món"; mẻ sau của cùng lệnh thấy đã nhận.
+4. **Bắt đầu nấu**: kho chưa xuất đủ phần của mẻ thì hỏi lý do trước khi cho nấu; mẻ đó gắn nhãn **Nấu khi thiếu NL** và không tính vào "đã nhận đủ" ở bước ①. Bắt đầu xong báo "Đã bắt đầu nấu mẻ ME-… lúc HH:mm".
+5. **Kết thúc mẻ** (một hộp): suất ra thực tế (điền sẵn kế hoạch – dòng mẻ đã xong hiện **suất thực / kế hoạch**, vd 930/932 suất), **nhiệt độ lõi** (bắt buộc; dưới ngưỡng phải ghi hành động khắc phục và nhập **Đo lại sau khắc phục** – hệ thống lưu **cả 2 lần đo** vào nhật ký nhiệt độ cho QA xem), đã lưu mẫu, **cân tỷ lệ chín** nguyên liệu chính (không bắt buộc), **trả dư nguyên liệu** (tích *nguyên bao chưa mở* nếu còn nguyên bao) và **thành phẩm dư** (kg món đã nấu).
+   - Trả dư nguyên liệu tối đa bằng **phần đã xuất cho mẻ**; cái / hộp / hũ… (đơn vị đếm) chỉ nhận **số nguyên**.
    - *Kết thúc & giao dư* → kho bảo quản thấy số bếp khai ở hộp Nhận dư (điền sẵn), cân lại và xác nhận mới vào tồn.
    - *Kết thúc · không có dư* → mẻ ghi không có dư, xong bước ④.
    - *Để sau* → mẻ đã kết thúc vẫn còn nút **Giao dư** trên dòng.

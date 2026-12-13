@@ -282,6 +282,11 @@ namespace AppDelicare.Services.Implement
                 {
                     return ConstantHelper.Message.QuantityMustBePositive;
                 }
+                // KBEP-1 (D-194 d ③): định lượng ở đơn vị đếm được (cái, hộp, hũ – theo suất chuẩn của công thức) là số nguyên.
+                if (await ProductionRules.CountFractionErrorAsync(_unitOfWork.DbContext, [(request.IngredientId, request.UnitId, request.Quantity)]) is { } fraction)
+                {
+                    return fraction;
+                }
             }
             if ((request.WastePercent is { } w && (w < 0 || w >= 100)) || (request.ExpectedWasteRate is { } cw && (cw < 0 || cw >= 100)))
             {

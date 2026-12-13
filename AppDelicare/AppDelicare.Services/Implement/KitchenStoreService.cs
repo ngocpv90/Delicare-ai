@@ -169,6 +169,8 @@ namespace AppDelicare.Services.Implement
                 var batchIds = lines.Select(l => l.ProductionBatchId).Distinct().ToList();
                 var batches = await db.ProductionBatch.AsNoTracking().Where(b => batchIds.Contains(b.Id) && !b.IsDeleted).ToDictionaryAsync(b => b.Id);
                 if (error == null && batches.Count != batchIds.Count) error = ConstantHelper.Message.KitchenStoreBatchNotFound;
+                // KBEP-1 (D-194 d ③ – KSTORE-E17-2 "0,1 Cái"): đơn vị đếm được không nhận số lẻ.
+                if (error == null) error = await ProductionRules.CountFractionErrorAsync(db, lines.Select(l => (l.IngredientId, l.UnitId, l.Quantity)));
                 if (error != null)
                 {
                     unitOfWork.RollbackTransaction();

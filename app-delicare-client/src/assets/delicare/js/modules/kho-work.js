@@ -214,7 +214,8 @@
         const l = r.l; if (r.empty) return '<span class="muted">Chưa có phiếu xuất</span>';
         if (!l.materialIssueId) return showKs ? '<span class="small muted">Kho bảo quản cấp đủ</span>' : '<span class="muted">–</span>';
         const tg = ISS_TAG[l.issueStatus] || [l.issueStatus || '', 'gray'];
-        return `${q3(l.issueQuantity)} <span class="small muted">${esc(l.materialIssueNumber || '')}</span><div class="small">${l.lotNumber ? 'Lô ' + esc(l.lotNumber) + (l.lotConfirmed ? ' ✓' : '') : '<span class="muted">Không theo lô</span>'}${l.fefoDeviationReason ? ' · lệch hạn: ' + esc(l.fefoDeviationReason) : ''}</div>${UI.tag(tg[0], tg[1])}`;
+        // KBEP-1: phiếu xuất cả ca lập theo lệnh – số trên dòng là phần của mẻ (chia theo suất), cùng số Bếp hôm nay.
+        return `${q3(l.issueQuantity)} <span class="small muted">${esc(l.materialIssueNumber || '')}${l.sharedBatchCount ? ` · phiếu ca chung ${U.num(l.sharedBatchCount)} mẻ` : ''}</span><div class="small">${l.lotNumber ? 'Lô ' + esc(l.lotNumber) + (l.lotConfirmed ? ' ✓' : '') : '<span class="muted">Không theo lô</span>'}${l.fefoDeviationReason ? ' · lệch hạn: ' + esc(l.fefoDeviationReason) : ''}</div>${UI.tag(tg[0], tg[1])}`;
       };
       const cols = [{ k: 'ing', label: 'Nguyên liệu', render: r => (r.empty ? '<span class="muted">Mẻ chưa có dòng nguyên liệu</span>' : `<b>${esc(r.l.ingredientName || '')}</b>`), sortv: r => r.l.ingredientName || '' },
         { k: 'need', label: 'Cần cho mẻ', num: true, render: r => (r.empty ? '' : `${q3(r.l.needQuantity)} ${esc(r.l.unitName || '')}`), sortv: r => r.l.needQuantity || 0 }];

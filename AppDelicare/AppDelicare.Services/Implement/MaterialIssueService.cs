@@ -326,6 +326,11 @@ namespace AppDelicare.Services.Implement
             {
                 return (null, null, ConstantHelper.Message.QuantityPositive);
             }
+            // KBEP-1 (D-194 d ③): đơn vị đếm được (cái, hộp, hũ) không xuất số lẻ.
+            if (await ProductionRules.CountFractionErrorAsync(db, request.ListLine.Select(l => (l.IngredientId, l.UnitId, l.Quantity))) is { } fraction)
+            {
+                return (null, null, fraction);
+            }
 
             var issue = new MaterialIssue
             {

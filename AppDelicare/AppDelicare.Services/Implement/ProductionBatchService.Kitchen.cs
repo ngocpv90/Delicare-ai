@@ -1,4 +1,5 @@
 using System.Globalization;
+using AppDelicare.Data.Connection;
 using AppDelicare.Data.Interface;
 using AppDelicare.Data.Repositories;
 using AppDelicare.Model.Entity;
@@ -46,9 +47,11 @@ namespace AppDelicare.Services.Implement
                 var declared = await KitchenLeftoverLog.DeclaredAsync(db, ids);
                 var done = await KitchenLeftoverLog.DoneAsync(db, ids);
                 var entities = await db.ProductionBatch.AsNoTracking().Where(b => ids.Contains(b.Id)).ToDictionaryAsync(b => b.Id);
+                var startedShort = (await db.AuditChange.AsNoTracking().Where(a => a.EntityName == "ProductionBatche" && a.Action == "StartNotIssued" && a.IdChange != null && ids.Contains(a.IdChange.Value))
+                    .Select(a => a.IdChange!.Value).ToListAsync()).ToHashSet();
                 foreach (var id in ids)
                 {
-                    var step = new KitchenTodayStepModel { ProductionBatchId = id };
+                    var step = new KitchenTodayStepModel { ProductionBatchId = id, StartedShort = startedShort.Contains(id) };
                     var mat = await MaterialBoardAsync(id);
                     if (mat != null)
                     {
@@ -102,6 +105,15 @@ namespace AppDelicare.Services.Implement
                 };
                 var issues = await ProductionRules.IssuesOf(db, batch).Where(i => i.Status == MaterialIssueStatus.Issued).ToListAsync();
                 model.ListIssueNumber = [.. issues.Select(i => i.IssueNumber ?? i.IssueNo ?? string.Empty).Where(x => x.Length > 0)];
+                // KBEP-1: phiếu xuất ca của lệnh – bếp nhận một lần cho mọi mẻ của lệnh; phần của mẻ = số × tỷ lệ suất (trần trả dư).
+                var shares = await ProductionRules.IssueSharesAsync(db, batch, issues);
+                if (shares.Values.Any(v => v < 1m))
+                {
+                    int batchCount = await db.ProductionBatch.AsNoTracking().CountAsync(b => b.ProductionOrderId == batch.ProductionOrderId && !b.IsDeleted && b.Status != ProductionBatchStatus.Cancelled);
+                    string? orderNo = await db.ProductionOrder.AsNoTracking().Where(o => o.Id == batch.ProductionOrderId).Select(o => o.ProductionOrderNumber ?? o.ProductionOrderNo).FirstOrDefaultAsync();
+                    model.SharedNote = string.Format(ConstantHelper.Message.KitchenReceiveShared, orderNo, batchCount);
+                }
+                var countUnits = await ProductionRules.CountUnitIdsAsync(db);
                 var lines = await IssuedLinesAsync(batch);
                 var ingIds = lines.Select(l => l.IngredientId).Distinct().ToList();
                 var ings = await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => new { i.Name, i.StorageType });
@@ -122,6 +134,8 @@ namespace AppDelicare.Services.Implement
                         Frozen = KitchenReceiveTags.IsFrozen(ing?.StorageType), LotNumber = lot != null ? lots.GetValueOrDefault(lot.Value) : null,
                         WarehouseName = issueWh.TryGetValue(l.MaterialIssueId, out var wh) ? whs.GetValueOrDefault(wh) : null,
                         IssuedQuantity = l.Quantity, UnitName = units.GetValueOrDefault(l.UnitId != Guid.Empty ? l.UnitId : l.UomId),
+                        IsCountUnit = countUnits.Contains(l.UnitId != Guid.Empty ? l.UnitId : l.UomId),
+                        BatchQuantity = BatchPart(l.Quantity, shares.GetValueOrDefault(l.MaterialIssueId, 1m), countUnits.Contains(l.UnitId != Guid.Empty ? l.UnitId : l.UomId)),
                         ReceivedQuantity = KitchenReceiveTags.Received(l), ThawedQuantity = KitchenReceiveTags.Thawed(l),
                     });
                 }
@@ -270,6 +284,12 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<string>.Fail(ConstantHelper.Message.KitchenStoreNoLines);
                 }
+                // KBEP-1 (D-194 d ③): nguyên liệu trả dư ≤ phần đã xuất cho mẻ (phiếu xuất ca × tỷ lệ suất); đơn vị đếm được không nhận số lẻ.
+                string? leftoverError = await LeftoverErrorAsync(db, batch, lines);
+                if (leftoverError != null)
+                {
+                    return Result<string>.Fail(leftoverError);
+                }
                 DateTime now = _clock.Now;
                 db.AuditChange.Add(new AuditChange
                 {
@@ -300,6 +320,48 @@ namespace AppDelicare.Services.Implement
                 Log.Error(string.Concat("[", GetType().Name, "]", " DeclareLeftover: ", ex.ToString()));
                 throw;
             }
+        }
+
+        /// <summary>KBEP-1: phần của mẻ trong một dòng phiếu (đơn vị đếm làm tròn số nguyên).</summary>
+        private static decimal BatchPart(decimal quantity, decimal share, bool countUnit)
+            => countUnit && share < 1m ? Math.Round(quantity * share, 0, MidpointRounding.AwayFromZero) : ProductionRules.Round4(quantity * share);
+
+        private async Task<string?> LeftoverErrorAsync(DatabaseContext db, ProductionBatch batch, List<KitchenLeftoverDeclareLine> lines)
+        {
+            if (lines.Count == 0)
+            {
+                return null;
+            }
+            var issues = await ProductionRules.IssuesOf(db, batch).Where(i => i.Status == MaterialIssueStatus.Issued).ToListAsync();
+            var shares = await ProductionRules.IssueSharesAsync(db, batch, issues);
+            var issued = await IssuedLinesAsync(batch);
+            var countUnits = await ProductionRules.CountUnitIdsAsync(db);
+            var ingIds = lines.Select(l => l.IngredientId).Distinct().ToList();
+            var names = await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.Name);
+            var unitIds = issued.Select(l => l.UnitId).Distinct().ToList();
+            var unitNames = await db.UnitMeasure.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name ?? u.Code);
+            var vi = CultureInfo.GetCultureInfo("vi-VN");
+            foreach (var g in lines.Where(l => l.Kind == KitchenStoreService.KindReturn).GroupBy(l => l.IngredientId))
+            {
+                var mine = issued.Where(l => l.IngredientId == g.Key).ToList();
+                if (mine.Count == 0)
+                {
+                    continue;
+                }
+                Guid unit = mine[0].UnitId;
+                bool count = countUnits.Contains(unit);
+                decimal qty = g.Sum(l => l.Quantity);
+                if (ProductionRules.FractionalCountError(qty, count, names.GetValueOrDefault(g.Key), unitNames.GetValueOrDefault(unit)) is { } fraction)
+                {
+                    return fraction;
+                }
+                decimal part = mine.Sum(l => BatchPart(l.Quantity, shares.GetValueOrDefault(l.MaterialIssueId, 1m), count));
+                if (qty > part)
+                {
+                    return string.Format(ConstantHelper.Message.KitchenLeftoverOverIssued, names.GetValueOrDefault(g.Key), qty.ToString("#,0.####", vi), unitNames.GetValueOrDefault(unit), part.ToString("#,0.####", vi));
+                }
+            }
+            return null;
         }
 
         private async Task<List<MaterialIssueLine>> IssuedLinesAsync(ProductionBatch batch)
