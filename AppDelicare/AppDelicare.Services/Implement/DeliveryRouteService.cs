@@ -1353,8 +1353,12 @@ namespace AppDelicare.Services.Implement
                                             ComplaintStatus = c.ComplaintStatus, ReceivedAt = c.ReceivedAt, Description = c.Description,
                                         }).ToListAsync();
                 var stops = detail.ListStop;
-                // Chuyến không có cột ca → suy từ ca của các dòng đơn trên các phiếu giao của chuyến (OrderLine.ShiftId).
+                // Chuyến không có cột ca → ca của các phiếu giao trên chuyến (GH-1: DeliveryOrder.ShiftId – chuyến chở 1 ca); phiếu cũ chưa ghi ca → suy từ dòng đơn (OrderLine.ShiftId).
                 var shiftNames = await (from d in db.DeliveryOrder.AsNoTracking()
+                                        where !d.IsDeleted && d.DeliveryRouteId == id && d.ShiftId != null
+                                        join sh in db.Shift.AsNoTracking() on d.ShiftId equals sh.Id
+                                        select sh.Name ?? sh.Code).Distinct().ToListAsync();
+                if (shiftNames.Count == 0) shiftNames = await (from d in db.DeliveryOrder.AsNoTracking()
                                         where !d.IsDeleted && d.DeliveryRouteId == id
                                         join l in db.OrderLine.AsNoTracking() on d.OrderId equals l.OrderId
                                         where !l.IsDeleted && l.ShiftId != null

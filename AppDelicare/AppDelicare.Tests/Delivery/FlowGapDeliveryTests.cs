@@ -133,6 +133,46 @@ namespace AppDelicare.Tests.Delivery
             (await c.PostFormAsync("/api/PackingResult/Insert", ("PackingOrderId", poA))).Fail("PackingOrder/RecordResult");
         }
 
+        /// <summary>UAT-FULL-2 (E18): mẻ sau chia theo phần còn thiếu của đơn (đơn nhỏ không bị làm tròn 0 ở mọi mẻ); ô chờ dù món đủ mẻ → "Xong" chuyển phần dư chưa đóng gói sang.</summary>
+        [Fact]
+        public async Task Packing_allocates_by_need_and_tops_up_starved_order_from_surplus()
+        {
+            var day = new DateTime(2026, 12, 29);
+            _factory.Clock.FixedNow = day.AddHours(9);
+            var k = await SeedKitchenAsync("UF2", day, batchStatus: "Passed");
+            using var c = _factory.CreateAuthorizedClient();
+            (await c.PostFormAsync("/api/PackingOrder/GenerateFromBatch", ("ProductionBatchId", k.Batch))).Ok();
+            // giả lập đơn B bị làm tròn 0 ở mẻ 1: lệnh của B chuyển sang A (A được 100 / cần 60, B 0 / cần 40)
+            await _factory.SeedAsync(async db => { foreach (var p in await db.PackingOrder.Where(p => p.OrderId == k.OrderB).ToListAsync()) p.OrderId = k.OrderA; });
+            string Status(System.Text.Json.JsonElement b, Guid order) => b.GetProperty("listRow").EnumerateArray().Single(r => r.GetProperty("orderId").GetGuid() == order).GetProperty("listCell")[0].GetProperty("status").GetString()!;
+            var board = (await c.GetResultAsync($"/api/PackingOrder/GetBoard?date={day:yyyy-MM-dd}&shiftId={k.Shift}")).Ok();
+            Status(board, k.OrderB).Should().Be("WAITING");
+            var many = (await PostJson(c, "/api/PackingOrder/RecordResultMany", new { date = day, shiftId = k.Shift, listCell = new[] { new { orderId = k.OrderA, dishId = k.Dish }, new { orderId = k.OrderB, dishId = k.Dish } } })).Ok();
+            many.GetProperty("cells").GetInt32().Should().Be(2, "ô chờ của B lấy phần dư trước khi ô A (xếp trước) đóng gói hết");
+            many.GetProperty("listWarning").EnumerateArray().Select(w => w.GetString()).Should().Contain(w => w!.Contains("đã chuyển phần dư"));
+            var planned = await _factory.QueryAsync(db => db.PackingOrder.AsNoTracking().Where(p => p.Status != "Cancelled").GroupBy(p => p.OrderId).Select(g => new { g.Key, Q = g.Sum(p => p.PlannedQty) }).ToListAsync());
+            planned.Single(p => p.Key == k.OrderB).Q.Should().Be(40);
+            planned.Single(p => p.Key == k.OrderA).Q.Should().Be(60);
+            board = (await c.GetResultAsync($"/api/PackingOrder/GetBoard?date={day:yyyy-MM-dd}&shiftId={k.Shift}")).Ok();
+            Status(board, k.OrderB).Should().Be("PACKED");
+
+            // Mẻ 2 cùng lệnh SX: B đã đủ, A thiếu 10 (hủy 10 phần của A) → mẻ 2 (10 phần) dồn hết cho A, không chia theo tỉ lệ 6 / 4.
+            Guid batch2 = Guid.NewGuid();
+            await _factory.SeedAsync(async db =>
+            {
+                var a = await db.PackingOrder.Where(p => p.OrderId == k.OrderA).OrderByDescending(p => p.PlannedQty).FirstAsync();
+                a.PlannedQty -= 10;
+                var b0 = await db.ProductionBatch.AsNoTracking().SingleAsync(b => b.Id == k.Batch);
+                db.ProductionBatch.Add(new ProductionBatch { Id = batch2, ProductionOrderId = b0.ProductionOrderId, DishId = k.Dish, BatchNumber = "ME-UF2-02", BatchNo = "ME-UF2-02", StartDate = day.AddHours(8),
+                    PlannedQuantity = 10, ActualQuantity = 10, AcceptedQty = 10, Status = "Passed", QcStatus = "PASS" });
+                db.ProductionOutput.Add(new ProductionOutput { Id = Guid.NewGuid(), ProductionBatchId = batch2, DishId = k.Dish, ProducedQuantity = 10, AcceptedQuantity = 10, QualityStatus = "PASS" });
+                db.TemperatureLog.Add(new TemperatureLog { Id = Guid.NewGuid(), ProductionBatchId = batch2, MeasurementType = "CORE", TemperatureC = 80, MinAllowedC = 70, IsWithinRange = true, MeasuredAt = day.AddHours(8) });
+            });
+            (await c.PostFormAsync("/api/PackingOrder/GenerateFromBatch", ("ProductionBatchId", batch2))).Ok();
+            var second = await _factory.QueryAsync(db => db.PackingOrder.AsNoTracking().Where(p => p.ProductionBatchId == batch2).Select(p => new { p.OrderId, p.PlannedQty }).ToListAsync());
+            second.Should().ContainSingle().Which.OrderId.Should().Be(k.OrderA);
+        }
+
         /// <summary>UI-6.34 (D-115): ô chờ khi món chưa đủ mẻ đạt; đủ → ghi hàng loạt mọi lệnh theo mẻ, ghi lại không nhân đôi; mẻ nấu thêm → món quay lại chờ.</summary>
         [Fact]
         public async Task Packing_board_cells_wait_for_all_batches_and_record_many_is_idempotent()
