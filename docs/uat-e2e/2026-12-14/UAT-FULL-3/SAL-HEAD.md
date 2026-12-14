@@ -1,6 +1,6 @@
 # UAT-FULL-3 – SAL-HEAD (uat.sal-head) – 14/12/2026
 
-**Kết luận vai:** Đạt – quét màn + quyền âm đạt
+**Kết luận vai:** Đạt – E05 duyệt Đơn phát sinh sau chốt có cảnh báo (bắt tích đã xem); quét màn + quyền âm đạt
 
 ## Quét màn (3.Z)
 
