@@ -16,6 +16,22 @@ namespace AppDelicare.Tests.Purchasing
         private static readonly DateTime Day = Now.Date.AddDays(2);
 
         [Fact]
+        public async Task Count_unit_quantity_rounds_up_and_line_amount_rounds_to_whole_dong()
+        {
+            // UF2-Y (SCM2-E10-1): "Bánh mì 3.261,4 Cái × 3.522,5 = 11.486.650,8 đ" → đặt 3.262 Cái, thành tiền làm tròn đồng.
+            using var f = new InMemoryApiFactory();
+            f.Clock.FixedNow = Now;
+            using var admin = f.CreateAuthorizedClient();
+            var s = await f.SeedPricedAsync("CNT1", 1, 1, 3522.5m);
+            await f.SeedAsync(async db => { (await db.UnitMeasure.SingleAsync(u => u.Id == s.Unit)).DecimalPrecision = 0; });
+            var slip = await admin.CreateSlipAsync(new SlipLine(s.Ingredients[0], Day, 3261.4m, s.Unit, s.Suppliers[0]));
+            var line = await f.QueryAsync(db => (from l in db.PurchaseOrderLine.AsNoTracking() join o in db.PurchaseOrder.AsNoTracking() on l.PurchaseOrderId equals o.Id where o.PurchaseRequestId == slip.SlipId() select l).SingleAsync());
+            line.Quantity.Should().Be(3262m);
+            line.LineAmount.Should().Be(Math.Round(3262m * 3522.5m, 0, MidpointRounding.AwayFromZero));
+            (line.LineAmount % 1m).Should().Be(0m);
+        }
+
+        [Fact]
         public async Task Draft_order_uses_price_of_the_chosen_supplier_and_supplier_without_price_is_refused()
         {
             using var f = new InMemoryApiFactory();

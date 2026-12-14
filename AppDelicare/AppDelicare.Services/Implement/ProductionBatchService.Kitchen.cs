@@ -146,7 +146,7 @@ namespace AppDelicare.Services.Implement
                 }
                 var model = new KitchenReceiveModel
                 {
-                    ProductionBatchId = batch.Id, BatchNumber = Number(batch), PlannedPortions = batch.PlannedQuantity ?? batch.PlannedQty ?? 0m,
+                    ProductionBatchId = batch.Id, BatchNumber = Number(batch), LeftoverEnabled = _rules.Leftover.Enabled, PlannedPortions = batch.PlannedQuantity ?? batch.PlannedQty ?? 0m,
                     DishName = await db.Dish.AsNoTracking().Where(d => d.Id == batch.DishId).Select(d => d.Name).FirstOrDefaultAsync(),
                     TolerancePercent = _rules.Prep.KitchenReceiveTolerancePercent,
                 };
@@ -325,6 +325,11 @@ namespace AppDelicare.Services.Implement
                 if (lines.Any(l => l.Quantity < 0 || (l.Kind != KitchenStoreService.KindReturn && l.Kind != KitchenStoreService.KindCooked)))
                 {
                     return Result<string>.Fail(ConstantHelper.Message.KitchenStoreQtyInvalid);
+                }
+                // UF2-Y (KSTORE2-E17-1): chưa bật nhận thành phẩm dư (BusinessRules:Leftover:Enabled) → không nhận khai thành phẩm dư (kho bảo quản không có chỗ nhận, số dư mất).
+                if (!_rules.Leftover.Enabled && lines.Any(l => l.Kind == KitchenStoreService.KindCooked))
+                {
+                    return Result<string>.Fail(ConstantHelper.Message.KitchenStoreLeftoverOff);
                 }
                 var ingIds = lines.Select(l => l.IngredientId).Distinct().ToList();
                 if (await db.Ingredient.AsNoTracking().CountAsync(i => ingIds.Contains(i.Id)) != ingIds.Count)

@@ -140,6 +140,11 @@ namespace AppDelicare.WebApi.Security
             ["DeliveryOrder"] = ["crm-customer"],
             ["PackagingLedger"] = ["crm-customer"],
             ["ContainerReturn"] = ["crm-customer"],
+            // UF2-Y (ACC2-E23-1): SX-1.4 ẩn menu Mẻ nấu / Sản lượng / Hao hụt (D79 không chỉnh dòng quyền menu ẩn) – Xem = Sổ sản xuất hoặc Bếp hôm nay,
+            // cùng quy tắc giao diện (core/store.js perm). Chỉ thao tác XEM; ghi vẫn theo màn gốc.
+            ["ProductionBatch"] = ["prod-book", "prod-kitchen-today"],
+            ["ProductionOutput"] = ["prod-book", "prod-kitchen-today"],
+            ["MealWasteRecord"] = ["prod-book", "prod-kitchen-today"],
             // DBX-1.3 (D-175 b): bỏ ["Forecast"] = ["crm-customer"] (DKT-1.5) – tab Dự báo Khách hàng 360 nay theo quyền Đăng ký suất tuần (ScreenMap.ParentByClass).
         };
 
@@ -220,7 +225,10 @@ namespace AppDelicare.WebApi.Security
             foreach (var (cls, extra) in new (string, string[])[] { ("DeliveryOrder", ["log-return-inspection"]), ("MaterialReservation", ["scm-issue"]),
                 // FIX-E2E-1.5 (#61, #71, #76 – quét 403 theo vai trò): tên người đề nghị / phụ trách kiểm kê; kế hoạch của mẻ (OPS-MNT xem mẻ).
                 ("Employee", ["scm-purchase", "scm-stockcount"]), ("ProductionPlan", ["prod-batch"]),
-                ("Position", ["log-route"]) }) // FIX-E2E-1.6 (#25): ô Tài xế lọc theo chức vụ
+                ("Position", ["log-route"]), // FIX-E2E-1.6 (#25): ô Tài xế lọc theo chức vụ
+                // UF2-Y (G2-QY-2): ReferenceMap chưa có ChecklistId → FoodSafetyChecklist; màn ghi / sổ ATTP đọc tên bộ kiểm tra + mục kiểm tra.
+                ("FoodSafetyChecklist", ["qc-checklist-result", "qc-cleaning-result", "qc-record", "qc-book", "qc-review"]),
+                ("FoodSafetyChecklistItem", ["qc-checklist-result", "qc-cleaning-result", "qc-record", "qc-book", "qc-review"]) })
             {
                 result[cls] = [.. (result.TryGetValue(cls, out var cur) ? cur : []).Concat(extra).Distinct().OrderBy(s => s, StringComparer.Ordinal)];
             }

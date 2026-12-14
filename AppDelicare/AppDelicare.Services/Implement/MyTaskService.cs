@@ -165,6 +165,9 @@ namespace AppDelicare.Services.Implement
             return [.. done.OrderByDescending(d => d.At).Take(20)];
         }
 
+        /// <summary>UF2-Y (SCM2-E08-1): số trong chữ thẻ việc viết kiểu Việt Nam (3.261,4) như màn Mua hàng – không theo văn hóa máy chủ.</summary>
+        private static string Vn(decimal value, int decimals = 2) => ProductionRules.NumVi(Math.Round(value, decimals));
+
         private static MyTaskModel New(string source, string kind, string title, string urgency) => new()
         {
             Source = source, SourceName = SourceNames.GetValueOrDefault(source, source), Kind = kind, Title = title, Urgency = urgency,
@@ -323,7 +326,7 @@ namespace AppDelicare.Services.Implement
                     t.Link = $"#/crm-order?date={board.MealDate:yyyy-MM-dd}&tab=need";
                     break;
                 case "UNCONFIRMED":
-                    t = New(SourceSales, "ORDER_UNCONFIRMED", $"{where}: đơn {row.OrderNumber} chưa xác nhận ({row.Total:0.##} suất)", MyTaskUrgency.High);
+                    t = New(SourceSales, "ORDER_UNCONFIRMED", $"{where}: đơn {row.OrderNumber} chưa xác nhận ({Vn(row.Total)} suất)", MyTaskUrgency.High);
                     t.DueAt = board.CutoffAt; t.ActionCode = "CONFIRM"; t.ActionLabel = "Khách xác nhận"; t.ActionApi = "Order/Confirm"; t.CanAct = a.Action != null;
                     t.Description = t.CanAct ? "Khách đồng ý số suất thì bấm xác nhận" : "Đã qua giờ chốt – đơn chốt theo số hiện có; cần đổi số thì gửi duyệt sửa sau chốt";
                     if (row.OrderId is { } id)
@@ -480,7 +483,7 @@ namespace AppDelicare.Services.Implement
             if (gap.Count > 0)
             {
                 var t = New(SourcePurchase, "PURCHASE_TOMORROW_GAP", $"Ngày mai còn thiếu {gap.Count} nguyên liệu chưa lên phiếu mua – lập trước {cutText}", MyTaskUrgency.High);
-                t.Description = string.Join(", ", gap.Take(4).Select(x => $"{x.Ingredient} {x.Short:0.##} {x.Unit}"));
+                t.Description = string.Join(", ", gap.Take(4).Select(x => $"{x.Ingredient} {Vn(x.Short)} {x.Unit}"));
                 t.DueAt = cutoff; t.ActionCode = "OPEN"; t.ActionLabel = "Lập phiếu mua"; t.Link = "#/" + PurchaseSlipRules.ScreenId + "?view=new&scope=TOMORROW"; t.CanAct = true;
                 board.ListTask.Add(t);
             }
@@ -518,7 +521,7 @@ namespace AppDelicare.Services.Implement
             foreach (var g in late.Where(x => x.Date >= today).GroupBy(x => x.Date))
             {
                 var t = New(SourcePurchase, "PURCHASE_LATE_SHORTAGE", $"Ngày {g.Key:dd/MM} thiếu {g.Count()} nguyên liệu sau giờ chốt NCC", MyTaskUrgency.High);
-                t.Description = string.Join(", ", g.OrderByDescending(x => x.Quantity).Take(4).Select(x => $"{x.IngredientName} {x.Quantity:0.##} {x.UnitName}")) + " – dùng tồn / thay thế hoặc mua ngoài";
+                t.Description = string.Join(", ", g.OrderByDescending(x => x.Quantity).Take(4).Select(x => $"{x.IngredientName} {Vn(x.Quantity)} {x.UnitName}")) + " – dùng tồn / thay thế hoặc mua ngoài";
                 t.DueAt = g.Key; t.ActionCode = "OPEN"; t.ActionLabel = "Xem kế hoạch mua"; t.Link = "#/" + PurchaseSlipRules.ScreenId + "?tab=plan"; t.CanAct = true;
                 board.ListTask.Add(t);
             }
@@ -531,8 +534,8 @@ namespace AppDelicare.Services.Implement
                                   select new { l.Id, l.Quantity, o.SupplierId }).ToDictionaryAsync(x => x.Id);
                 foreach (var x in decrease.Where(x => live.TryGetValue(x.PurchaseOrderLineId, out var q) && q.Quantity > x.NewQuantity))
                 {
-                    var t = New(SourcePurchase, "PO_DECREASE", $"Báo {x.SupplierName} giảm {x.IngredientName} {x.DecreaseQuantity:0.##} {x.UnitName} trước {cutText}", MyTaskUrgency.High);
-                    t.Description = $"Đơn {x.PurchaseOrderNumber} giao {x.DeliveryDate:dd/MM}: {x.OrderedQuantity:0.##} → {x.NewQuantity:0.##} {x.UnitName} (dư {x.Pct:0.#} % sau khi khách giảm)";
+                    var t = New(SourcePurchase, "PO_DECREASE", $"Báo {x.SupplierName} giảm {x.IngredientName} {Vn(x.DecreaseQuantity)} {x.UnitName} trước {cutText}", MyTaskUrgency.High);
+                    t.Description = $"Đơn {x.PurchaseOrderNumber} giao {x.DeliveryDate:dd/MM}: {Vn(x.OrderedQuantity)} → {Vn(x.NewQuantity)} {x.UnitName} (dư {Vn(x.Pct, 1)} % sau khi khách giảm)";
                     t.DueAt = x.DeliveryDate.Date == today.AddDays(1) ? cutoff : x.DeliveryDate.Date.AddDays(-1) + (cutoff - today);
                     t.ObjectType = "PURCHASE_ORDER_LINE"; t.ObjectId = x.PurchaseOrderLineId; t.ObjectNo = x.PurchaseOrderNumber;
                     t.ActionCode = "DECREASE"; t.ActionLabel = "Giảm & báo NCC"; t.ActionApi = "PurchaseOrder/DecreaseLine";

@@ -1164,7 +1164,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string KitchenStoreNotKitchen = "Kho đã chọn không phải kho bảo quản";
             public static readonly string KitchenStoreNoLines = "Chưa nhập số lượng nào";
             public static readonly string KitchenStoreBatchNotFound = "Không tìm thấy mẻ sản xuất";
-            public static readonly string KitchenStoreLeftoverOff = "Bản cài chưa bật nhận thành phẩm dư (BusinessRules:Leftover)";
+            public static readonly string KitchenStoreLeftoverOff = "Kho bảo quản chưa nhận thành phẩm dư – chỉ giao dư nguyên liệu; món đã nấu còn thừa ghi vào hao hụt";
             public static readonly string KitchenStoreQtyInvalid = "Số lượng phải lớn hơn 0";
             public static readonly string KitchenStoreReceived = "Đã nhận dư {0} mặt hàng vào kho bảo quản ({1})";
             public static readonly string KitchenStoreNoLeftoverDone = "Đã ghi \"không có dư\" cho {0} mẻ";

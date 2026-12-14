@@ -267,7 +267,7 @@ namespace AppDelicare.Services.Implement
                 decimal old = line!.Quantity;
                 string ingredient = await db.Ingredient.AsNoTracking().Where(i => i.Id == line.IngredientId).Select(i => i.Name).FirstOrDefaultAsync() ?? string.Empty;
                 line.Quantity = request.Quantity;
-                line.LineAmount = Math.Round(request.Quantity * line.UnitPrice, 2, MidpointRounding.AwayFromZero);
+                line.LineAmount = Math.Round(request.Quantity * line.UnitPrice, 0, MidpointRounding.AwayFromZero); // UF2-Y (SCM2-E10-1): thành tiền làm tròn đồng
                 line.Amount = line.LineAmount;
                 po!.TotalAmount = await db.PurchaseOrderLine.Where(l => l.PurchaseOrderId == po.Id && !l.IsDeleted && l.Id != line.Id).SumAsync(l => l.LineAmount) + line.LineAmount;
                 po.Note = PurchasingRules.AppendNote(po.Note, $"NCC báo thiếu {ingredient}: {PurchasingRules.Qty(old)} → {PurchasingRules.Qty(request.Quantity)}"

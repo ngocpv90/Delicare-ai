@@ -55,6 +55,8 @@ namespace AppDelicare.Model.Model
         public string? SharedNote { get; set; }
         public List<KitchenReceiveLineModel> ListLine { get; set; } = [];
         public List<KitchenReceiveSupplyModel> ListSupply { get; set; } = [];
+        /// <summary>UF2-Y (KSTORE2-E17-1): kho bảo quản có nhận thành phẩm dư không – false thì hộp Giao dư ẩn ô Thành phẩm dư.</summary>
+        public bool LeftoverEnabled { get; set; }
     }
 
     public class KitchenReceiveLineModel
