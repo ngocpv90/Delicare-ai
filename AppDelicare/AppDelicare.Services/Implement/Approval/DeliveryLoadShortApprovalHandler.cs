@@ -30,6 +30,45 @@ namespace AppDelicare.Services.Implement.Approval
             return r == null ? null : $"Xếp xe chưa đủ hàng – chuyến {DeliveryRules.RouteNumber(r)} ngày {r.DeliveryDate:dd/MM/yyyy}";
         }
 
+        /// <summary>Khuôn tóm tắt: lý do người điều phối ghi + từng điểm giao còn thiếu món (đọc từ đề xuất {reason, lacks}) – người duyệt không phải mở chuyến.</summary>
+        public async Task<AppDelicare.Model.Model.ApprovalSummaryModel?> GetSummaryAsync(Guid businessId, ApprovalSummaryContext ctx)
+        {
+            var r = await ctx.Db.DeliveryRoute.AsNoTracking().FirstOrDefaultAsync(x => x.Id == businessId);
+            if (r == null)
+            {
+                return null;
+            }
+            string? reason = null;
+            var lacks = new List<string>();
+            if (!string.IsNullOrWhiteSpace(ctx.ProposalJson))
+            {
+                try
+                {
+                    var j = Newtonsoft.Json.Linq.JObject.Parse(ctx.ProposalJson);
+                    reason = (string?)j["reason"];
+                    lacks = j["lacks"]?.Values<string>().Where(x => !string.IsNullOrWhiteSpace(x)).Select(x => x!).ToList() ?? [];
+                }
+                catch (Newtonsoft.Json.JsonException)
+                {
+                    // đề xuất hỏng → khuôn không có dòng, vẫn duyệt được
+                }
+            }
+            var s = new AppDelicare.Model.Model.ApprovalSummaryModel
+            {
+                Title = $"Xếp xe chưa đủ hàng – chuyến {DeliveryRules.RouteNumber(r)} ngày {r.DeliveryDate:dd/MM/yyyy}",
+                Reason = string.IsNullOrWhiteSpace(reason) ? null : $"Lý do người điều phối: {reason}",
+                MainValue = lacks.Count == 0 ? null : $"{lacks.Count} điểm giao chưa đủ thực đơn",
+                LineHeaders = ["Điểm giao", "Món còn thiếu"],
+                LineCount = lacks.Count,
+            };
+            foreach (string l in lacks.Take(20))
+            {
+                int k = l.IndexOf(": thiếu ", StringComparison.Ordinal);
+                s.Lines.Add(new AppDelicare.Model.Model.ApprovalLineModel { Cells = k < 0 ? [l, null] : [l[..k], l[(k + 8)..]] });
+            }
+            return s;
+        }
+
         public Task<string?> ApproveAsync(Guid businessId, Guid actorUserId, string? note) => Task.FromResult<string?>(null);
 
         public Task<string?> ApproveAsync(Guid businessId, Guid actorUserId, string? note, string? proposalJson) => Task.FromResult<string?>(null);

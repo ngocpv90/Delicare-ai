@@ -723,6 +723,30 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 - Ghi **GAP-COL-1 PROPOSED** ở DECISIONS mục B + khối chi tiết cuối DECISIONS (cột, kiểu, NULL / mặc định, chỉ mục, cách đổ dữ liệu, chỗ đọc phải đổi).
 - **Chưa làm / còn rủi ro:** không thêm cột, không migration (chờ anh duyệt); trong lúc chờ, KHO-3 dùng cách tạm (AuditChange PrepHold, ModifiedBy là người cân).
 
+### UAT-FULL-2 – sửa 4 lỗi 🔴 / 🟠 (nhánh `feat/UAT-FULL-2-fix`, 14/12/2026) · `PARTIAL` (chờ chạy lại cả lượt UAT-FULL-2)
+Kế hoạch: sửa từng lỗi + test → kiểm giao diện thật trên DB dev bằng tài khoản `uat.*` → full-flow / build / responsive → gộp main → chạy lại UAT-FULL-2.
+
+| Lỗi | Đã làm | File chính |
+|---|---|---|
+| WH2-E15-1 🔴 ghi sổ xuất ca lỗi khi lô gắn sẵn đã bị lệnh khác dùng | Ghi sổ tự chia lại sang lô khả dụng (FEFO, cùng đơn vị), ghi chú "Đổi lô X → Y" trên dòng + cảnh báo; số kiểu vi-VN; lỗi dùng số phiếu thay mã máy | `MaterialIssueService.Rebalance.cs` (mới), `MaterialIssueService.cs`, `.Shift.cs`; test `Inventory/IssueRebalanceUf2Tests` |
+| QA2-E14-1 🟠 sự cố NCC gộp mất nội dung | Gộp vào sự cố đang mở = nối mô tả có giờ (≤ 2000 ký tự), nâng mức nghiêm trọng, TEMPERATURE → QUALITY | `SupplierIssueRules.cs`; test `Purchasing/SupplierIssueAppendUf2Tests` |
+| WH2-E15-3 🟠 định lượng đơn vị đếm sai 100 lần | Gửi duyệt công thức cảnh báo (không chặn) khi nguyên liệu đơn vị đếm có định lượng / suất ngoài 0,1–10 (`BusinessRules:RecipeCountUnitPerPortionMin/Max`, PROPOSED); giao diện hiện câu cảnh báo; DB dev: MON-0553 V2 100 Hũ / 100 suất, MON-0292 V3 200 Cái / 100 suất | `RecipeService.Portion.cs` (mới), `RecipeService.cs`, `menu.js`; test `Menu/RecipeCountUnitUf2Tests` |
+| LOG2-E19-1 🔴 điều phối không xếp được chuyến thiếu món, chuyến cũ gộp ca | Không có quyền duyệt → "Gửi duyệt xếp có điều kiện" tạo yêu cầu `DELIVERY_LOAD_SHORT` (Phê duyệt › Xếp xe chưa đủ hàng; chi tiết có lý do + bảng điểm thiếu món); duyệt xong bấm Xếp lại là xếp; nút "Tách chuyến cũ theo ca" (xem trước → tách); hộp duyệt thêm chip Giao hàng / Kế toán, nhãn lọc tiếng Việt | `DeliveryRouteService.cs`, `Approval/DeliveryLoadShortApprovalHandler.cs` (mới), `ApprovalSummaries.cs`, `log-today.js`, `approval.js`; test `Delivery/FlowGapDeliveryTests` |
+
+Kiểm tra (DoD §4.6):
+- Test: Inventory 36 · Production 66 · Purchasing 133 · Delivery 26 · Sales 93 · Common 97 · Menu / Approval 107 · Security 54 · Schema 34 · Notifications 43 · Agent 98 · FlowGapDelivery + ApprovalHub 11 – xanh.
+- full-flow 250/250 (2028-07-08) trên API nhánh sửa · ng build đạt.
+- responsive-audit 0 lượt lỗi: log-route / uat.ops-log (4 lượt), wf-inbox / uat.coo (4), scm-today / uat.ops-wh (8), menu-dish / uat.ops-kit (8).
+- Giao diện thật, vai không phải admin (ops-log, coo, ops-wh, ops-kit): biên bản `docs/uat-e2e/2026-12-14/UAT-FULL-2-FIX.md` (10 bước, ảnh 003–037).
+- DB dev: tách chuyến cũ theo ca ngày 14/12 (7 đơn ghi ca, 17 đơn tách); 2 chuyến mới (Trưa đã xếp có điều kiện, Tối bị từ chối); PX-261213-0071 đã ghi sổ (tự đổi lô Gạo Nhật); sửa chữ lỗi mã hóa lý do hủy của PX-261214-0011 / 0015 / 0022.
+
+Chưa làm / còn rủi ro:
+- QA2-E14-1 chỉ kiểm bằng test (DB dev không còn lệnh sơ chế chưa ghi sổ để báo lỗi hàng thật).
+- MON-0423 Chả rim mắm dùng Nem rán 5 Cái / 100 suất – đã gửi duyệt MON-0423-V2 để bếp trưởng xác nhận (PROPOSED); kế hoạch đã lập bằng công thức cũ cần Lập lại.
+- "Lập lại kế hoạch không lấy giữ chỗ của phiếu nháp" chưa làm.
+- Job PID 15796 đang chạy bản cũ (lập chuyến cả ngày) – cần anh khởi động lại Job bản mới.
+- Chưa chạy lại cả lượt UAT-FULL-2 (AC: 0 🔴, 0 🟠).
+
 ### XK-1 – Kho tách nhập / xuất, mọi lần xuất có phiếu, bếp xin xuất thêm (D-195, nhánh `feat/XK-1-nhap-xuat-kho`, 14/12/2026) · `DONE`
 **Kế hoạch:** (1) rà `MaterialIssueService` / `ProductionBatchService.Materials` / `WarehouseTodayService.KitchenOut` / `MyTaskService.Handoff` / `kho-work.js` / `kho-docs.js`; (2) migration chỉ đổi CHECK `IssueKind` (+EXTRA, OTHER – D-195 b); (3) API bếp xin thêm + kho sửa / ghi sổ phiếu Nháp + kiểm vượt định mức; (4) form Lập phiếu xuất dùng chung (Việc kho hôm nay, Chứng từ kho, Tình trạng kho); (5) Chứng từ kho tab Nhập kho 4 nguồn, Xuất kho lọc nguồn / định mức; (6) quyền OPS-KSTORE `scm-issue`; (7) test + full-flow + UAT theo vai + responsive-audit.
 

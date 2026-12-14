@@ -183,7 +183,7 @@
         foot: `<button class="btn" data-close>Hủy</button><button class="btn orange" id="sbOk">Gửi duyệt</button>`,
         onMount: (m, close) => m.querySelector('#sbOk').onclick = () => { const from = m.querySelector('#sbFrom').value; if (!from) return UI.toast('Chọn ngày áp dụng', 'err'); close();
         Store.act('Recipe/Submit', { form: { id, effectiveFrom: from }, tables: ['Recipe', 'ApprovalRequest', 'ApprovalStep', 'ApprovalItem'], demo: () => { Store.update('Recipe', id, { Status: 'PendingApproval' }); APP.submitApproval('RECIPE_VERSION', 'Recipe', id, [['Quản lý bếp']], 'Duyệt phiên bản công thức'); } })
-          .then(x => { if (!x.ok) return; if (!x.demo) UI.toast('Đã gửi duyệt phiên bản công thức – duyệt xong tự áp dụng', 'ok'); APP.refresh(); }); } });
+          .then(x => { if (!x.ok) return; if (!x.demo) { const w = x.res && /Cảnh báo/.test(x.res.responseMessage || '') ? x.res.responseMessage : ''; UI.toast(w ? esc(w) : 'Đã gửi duyệt phiên bản công thức – duyệt xong tự áp dụng', w ? 'warn' : 'ok'); } APP.refresh(); }); } });
     });
     // Khóa & áp dụng – chế độ API: Recipe/Lock (chỉ bản Đã duyệt; bản đang dùng ngừng áp dụng, tính lại giá thành chuẩn của món).
     el.querySelectorAll('[data-lock]').forEach(b => b.onclick = () => {
@@ -938,7 +938,7 @@
         if (a === 'submit') {
           if (!v.lines.length) return UI.toast('Công thức phải có ít nhất 1 nguyên liệu', 'err');
           return saveDraft(v.r.Id).then(ok => ok && UI.confirm('Gửi duyệt phiên bản ' + esc(vcode(v.r)) + '? Sau khi gửi không sửa được định lượng; duyệt xong là áp dụng.',
-            () => Store.act('Recipe/Submit', { form: { id: v.r.Id, effectiveFrom: U.addDays(today, 1) }, tables: ['Recipe', 'ApprovalRequest'] }).then(x => x.ok && after('Đã gửi duyệt')), { ok: 'Gửi duyệt' }));
+            () => Store.act('Recipe/Submit', { form: { id: v.r.Id, effectiveFrom: U.addDays(today, 1) }, tables: ['Recipe', 'ApprovalRequest'] }).then(x => { if (!x.ok) return; const w = x.res && /Cảnh báo/.test(x.res.responseMessage || '') ? x.res.responseMessage : ''; if (w) UI.toast(esc(w), 'warn'); return after(w ? '' : 'Đã gửi duyệt'); }), { ok: 'Gửi duyệt' }));
         }
       });
       box.querySelectorAll('[data-del]').forEach(b => b.onclick = e => { e.stopPropagation(); UI.confirm('Bỏ nguyên liệu này khỏi công thức?', () => Store.act('RecipeLine/Delete?id=' + encodeURIComponent(b.dataset.del), { method: 'DELETE', tables: ['RecipeLine'] }).then(x => x.ok && after()), { danger: true, ok: 'Bỏ' }); });

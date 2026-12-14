@@ -317,6 +317,9 @@ namespace AppDelicare.Tests.Delivery
             approval.RequestStatus.Should().Be("Pending");
             (await PostJson(dispatcher, "/api/DeliveryRoute/Load", new { id = routeId, overrideReason = "Thử luồng giao tay" })).Fail("đang chờ duyệt xếp có điều kiện");
             using var boss = _factory.CreateAuthorizedClient(UserWith("ls.coo", "#/log-route", "#/wf-inbox?type=log-load-short"));
+            var pend = (await boss.GetResultAsync("/api/ApprovalRequest/GetMyPending")).ListData.EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == approval.Id).GetProperty("summary");
+            pend.GetProperty("reason").GetString().Should().Be("Lý do người điều phối: Thử luồng giao tay");
+            pend.GetProperty("lines").GetArrayLength().Should().BeGreaterThan(0, "người duyệt thấy điểm giao nào thiếu món nào");
             (await boss.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", approval.Id), ("Approve", true), ("Note", "đồng ý giao tay"))).Ok();
             var loaded = (await PostJson(dispatcher, "/api/DeliveryRoute/Load", new { id = routeId, employeeId = driver, overrideReason = "Thử luồng giao tay", listItem = new[] { new { deliveryOrderId = doA, loadedQty = 34m } } })).Ok();
             loaded.GetProperty("route").GetProperty("route").GetProperty("status").GetString().Should().Be("Loading");
