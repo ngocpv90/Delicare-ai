@@ -29,9 +29,32 @@ namespace AppDelicare.Model.Model
         public decimal? AvgFcPct { get; set; }
         public decimal FcTargetPct { get; set; }
         public int CustomerCount { get; set; }
-        /// <summary>Gửi duyệt được khi không còn ô trống / món thiếu công thức / FC vượt (trùng món chỉ cảnh báo).</summary>
+        /// <summary>Gửi duyệt được khi không còn ô trống / món thiếu công thức (FC vượt + trùng món chỉ cảnh báo – D-196; cờ MenuFcBlocksSubmit = true thì FC vượt cũng khóa).</summary>
         public bool CanSubmit { get; set; }
         public string? SourceNote { get; set; }
+        /// <summary>MENU-FC-1 (D-196): FC% cao nhất trong các suất vượt mục tiêu (null = không có suất vượt).</summary>
+        public decimal? FcOverMaxPct { get; set; }
+        /// <summary>MENU-FC-1: câu tóm tắt dùng chung (màn, Việc của tôi, bot): "n suất FC vượt mục tiêu (cao nhất x % – buổi thứ ngày)".</summary>
+        public string? FcOverSummary { get; set; }
+        /// <summary>MENU-FC-1: chi tiết từng suất (ngày × buổi × lựa chọn) FC vượt mục tiêu, cao nhất trước.</summary>
+        public List<MenuWeekFcOverModel> ListFcOver { get; set; } = [];
+        /// <summary>MENU-FC-1: lần gửi duyệt gần nhất (ghi ở Menu.Note – không thêm cột): thời điểm + ghi chú người gửi cho COO.</summary>
+        public DateTime? SubmittedAt { get; set; }
+        public string? SubmitNote { get; set; }
+    }
+
+    /// <summary>MENU-FC-1 (D-196): một suất (ngày × buổi × lựa chọn) có FC% vượt mục tiêu.</summary>
+    public class MenuWeekFcOverModel
+    {
+        public DateTime Date { get; set; }
+        public string? MealType { get; set; }
+        public string? MealName { get; set; }
+        public int OptionNo { get; set; }
+        public decimal Cost { get; set; }
+        public decimal? Price { get; set; }
+        public decimal FcPct { get; set; }
+        /// <summary>Chênh so với mục tiêu (điểm %).</summary>
+        public decimal DiffPct { get; set; }
     }
 
     public class MenuWeekMealModel

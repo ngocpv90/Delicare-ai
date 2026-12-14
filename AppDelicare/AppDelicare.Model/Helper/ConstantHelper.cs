@@ -664,7 +664,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string MenuImportApplied = "Đã ghi {0} ô vào thực đơn ({1} ô chưa khớp bỏ qua)";
             public static readonly string MenuWeekNotDraft = "Thực đơn không còn ở Nháp – chỉ đọc; đổi món sau công bố qua Yêu cầu đổi món";
             public static readonly string MenuCellInvalid = "Ô thực đơn không hợp lệ (buổi / ngày)";
-            public static readonly string MenuWeekBlocked = "Chưa gửi duyệt được: còn {0} ô trống, {1} món chưa có công thức khóa, {2} suất FC% vượt mục tiêu";
+            public static readonly string MenuWeekBlocked = "Chưa gửi duyệt được: còn {0} ô trống, {1} món chưa có công thức khóa{2}";
+            public static readonly string MenuWeekBlockedFc = ", {0} suất FC% vượt mục tiêu";
             public static readonly string MenuWeekSubmitted = "Đã gửi duyệt thực đơn {0} – đã báo người duyệt";
             public static readonly string MenuWeekExists = "Tuần này đã có thực đơn chung {0}";
             public static readonly string MenuWeekDrafted = "Đã tạo nháp {0} (nhân bản {1})";

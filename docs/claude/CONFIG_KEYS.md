@@ -211,7 +211,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:DeliveryTempMinC` | decimal | 60.0m | – | – |
 | `BusinessRules:KpiOnTimeDeliveryTargetPct` | decimal | 95.0m | – | – |
 | `BusinessRules:KpiIngredientToRevenueMaxPct` | decimal | 55.0m | – | – |
-| `BusinessRules:MenuFcBlocksSubmit` | bool | true | MENU-FC (13/12/2026 – PROPOSED – BA/PO CONFIRM): suất FC% vượt có khóa Gửi duyệt / Duyệt thực đơn tuần không. true = khóa (D-179 c như cũ); false = chỉ cảnh báo – COO thấy FC từng ô + FC TB khi duyệt. Ô trống / thiếu … | D-179 |
+| `BusinessRules:MenuFcBlocksSubmit` | bool | false | MENU-FC-1 (D-196, anh chốt 14/12/2026): suất FC% vượt mục tiêu chỉ **cảnh báo** – vẫn Gửi duyệt / Duyệt; COO thấy số suất vượt, mức cao nhất, bảng chi tiết, ghi chú người gửi (màn Thực đơn tuần, Việc của tôi, tin bot); Duyệt lưu vết "Duyệt với n suất FC vượt mục tiêu" vào `Menu.Note`. true = khóa như D-179 c cũ. Ô trống / thiếu công thức luôn khóa Gửi duyệt. |
 | `BusinessRules:KpiContainerLossMaxPct` | decimal | 3.0m | – | – |
 | `BusinessRules:ComplaintSlaHours` | Dictionary<string, int> | new() { ["HIGH"] = 4, ["MEDIUM"] = 24, ["LOW"] = 72 } | – | – |
 | `BusinessRules:ChecklistOffsetsMinutes` | Dictionary<string, int> | – | – | – |

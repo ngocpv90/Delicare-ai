@@ -286,8 +286,12 @@
     const s = mwMainState(f), d = mw.data; if (!s || s.off) return;
     const reload = msg => { UI.toast(msg, 'ok'); mwLoad(el, f, true).then(() => el.isConnected && mwDraw(el, f)); };
     if (s.act === 'create') return mwCreate(el, f);
-    if (s.act === 'submit') return Store.act('Menu/SubmitWeek', { form: { Id: d.menuId } }).then(x => { if (x.ok) UI.toast(esc(x.res.responseMessage || 'Đã gửi duyệt'), 'ok'); });
-    if (s.act === 'approve') return UI.confirm(`Duyệt thực đơn <b>${esc(d.menuCode)}</b>?`, () => Store.act('Menu/Approve', { form: { Id: d.menuId }, tables: ['Menu'] }).then(x => { if (x.ok) reload('Đã duyệt'); }), { ok: 'Duyệt' });
+    // MENU-FC-1 (D-196): Gửi duyệt khi còn FC vượt → hộp tóm tắt + ô ghi chú cho COO (không bắt buộc, MenuActionRequest.Note); Duyệt → COO thấy số suất vượt, cao nhất, bảng chi tiết, ghi chú người gửi.
+    const fcBox = d.fcOver > 0 ? `<div class="notice warn mt small">${I('alert')}<div><b>${esc(d.fcOverSummary || U.num(d.fcOver) + ' suất FC vượt mục tiêu')}</b>Chỉ cảnh báo – vẫn gửi / duyệt được.</div></div>` : '';
+    if (s.act === 'submit') return UI.confirm(`Gửi COO duyệt thực đơn <b>${esc(d.menuCode)}</b>?${fcBox}`, note => Store.act('Menu/SubmitWeek', { form: { Id: d.menuId, Note: note || null } }).then(x => { if (x.ok) { if (x.data) mw.data = x.data; reload(esc(x.res.responseMessage || 'Đã gửi duyệt')); } }),
+      { ok: 'Gửi duyệt', input: 'Ghi chú cho COO (không bắt buộc)', placeholder: d.fcOver > 0 ? 'Vì sao giữ các suất FC vượt (vd. món đặc biệt, giá bán tăng từ tuần sau…)' : '' });
+    if (s.act === 'approve') return UI.confirm(`Duyệt thực đơn <b>${esc(d.menuCode)}</b>?${fcBox}${d.submitNote ? `<div class="small mt"><b>Ghi chú người gửi:</b> ${esc(d.submitNote)}</div>` : ''}${d.fcOver > 0 ? mwFcTable(d) + '<div class="small muted mt">Hệ thống lưu vết "Duyệt với ' + U.num(d.fcOver) + ' suất FC vượt mục tiêu".</div>' : ''}`,
+      () => Store.act('Menu/Approve', { form: { Id: d.menuId }, tables: ['Menu'] }).then(x => { if (x.ok) reload('Đã duyệt'); }), { ok: 'Duyệt', title: d.fcOver > 0 ? 'Duyệt thực đơn còn suất FC vượt' : undefined, size: d.fcOver > 0 ? 'md' : 'sm' });
     if (s.act === 'publish') return UI.confirm(`Công bố thực đơn <b>${esc(d.menuCode)}</b>? Khách đăng ký suất theo thực đơn này.`, () => Store.act('Menu/Publish', { form: { Id: d.menuId }, tables: ['Menu'] }).then(x => { if (x.ok) reload('Đã công bố'); }), { ok: 'Công bố' });
     if (s.act === 'slip') return APP.go('crm-order-week?week=' + mw.week);
   }
@@ -391,7 +395,8 @@
     // Chú giải màu ô + hướng dẫn xuống chân khung (D-179 d).
     const foot = `<div class="ow4-foot"><span class="fw-legend mw-leg"><span><i class="mw-sw mw-empty"></i>Ô trống</span><span><i class="mw-sw mw-norec"></i>Món chưa có công thức khóa</span><span><i class="mw-sw mw-fcbad"></i>Suất FC vượt mục tiêu</span><span><i class="mw-sw mw-dup"></i>Món chính trùng trong 7 ngày</span><span><i class="mw-sw mw-chg"></i>Ô vừa sửa</span>${toks.length ? '<span><i class="mw-sw mw-hlsw"></i>Món khớp từ tìm</span>' : ''}${d.editable ? '' : '<span><span class="mw-tag">đã đổi</span> món đã đổi</span>'}</span>
       <span class="small muted ow4-hint">${d.editable ? 'Bấm ô → 5 gợi ý (cùng nhóm → có công thức → chưa dùng 14 ngày → giữ FC); gõ để tìm món khác; <b>Enter</b> lưu và sang ngày kế; phím <b>xóa</b> bỏ món; <b>Esc</b> đóng. ⧉ ở đầu cột = chép cả ngày.' : changeable ? 'Đã duyệt / công bố – bấm ô món để <b>đổi món ngày này</b> (mọi khách, có duyệt).' : ''}</span></div>`;
-    box.innerHTML = h + '</tbody></table></div>' + foot;
+    box.innerHTML = mwFcBand(d) + h + '</tbody></table></div>' + foot;
+    mwFcBandBind(el, f, box);
     box.querySelectorAll('[data-mwm]').forEach(tr => tr.onclick = () => { const k = tr.dataset.mwm; mw.closed.has(k) ? mw.closed.delete(k) : mw.closed.add(k); mwGrid(el, f, canEdit); });
     if (changeable) box.querySelectorAll('[data-mwc]:not([disabled])').forEach(btn => btn.onclick = () => mwChange(el, f, btn));
     if (!edit) return;
@@ -410,6 +415,25 @@
         foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="mwCdOk">Chép</button>',
         onMount: (mm, close) => mm.querySelector('#mwCdOk').onclick = () => Store.act('Menu/CopyDay', { json: { menuId: mw.data.menuId, fromDay: from, toDay: +mm.querySelector('#mwTo').value }, tables: ['MenuLine'] }).then(x => { if (!x.ok) return; close(); mw.data = x.data; UI.toast('Đã chép ngày', 'ok'); mwDraw(el, f); }) });
     });
+  }
+  // MENU-FC-1 (D-196): FC vượt chỉ cảnh báo – dải trên lưới: số suất vượt · FC tuần / mục tiêu · cao nhất (câu máy chủ fcOverSummary – cùng câu Việc của tôi / bot),
+  // nút "Xem n suất vượt" (lọc ?flag=FC), "Chi tiết" (bảng ngày · buổi · lựa chọn · giá vốn · giá bán · FC % · chênh), ghi chú người gửi cho COO.
+  const mwCap = s => s ? s.charAt(0) + s.slice(1).toLocaleLowerCase('vi') : '';
+  const mwFcRows = d => (d.listFcOver || []).map(x => `<tr><td class="l">${mwDow(x.date)} ${U.date(U.day(x.date)).slice(0, 5)}</td><td class="l">${esc(mwCap(x.mealName))}</td><td>Lựa chọn ${x.optionNo}</td><td class="r">${U.money(x.cost)}</td><td class="r">${x.price != null ? U.money(x.price) : '–'}</td><td class="r"><b class="bad">${U.num(x.fcPct)}%</b></td><td class="r">+${U.num(x.diffPct)} điểm</td></tr>`).join('');
+  const mwFcTable = d => `<div class="table-wrap mt"><table class="table mw-fct"><thead><tr><th class="l">Ngày</th><th class="l">Buổi</th><th>Lựa chọn</th><th class="r">Giá vốn / suất</th><th class="r">Giá bán</th><th class="r">FC</th><th class="r">Chênh mục tiêu</th></tr></thead><tbody>${mwFcRows(d)}</tbody></table></div>`;
+  const mwSubmitLine = d => d.submittedAt ? `<div class="small mt">Gửi duyệt lúc ${String(d.submittedAt).slice(11, 16)} ${U.date(U.day(d.submittedAt)).slice(0, 5)}${d.submitNote ? ` · <strong>Ghi chú người gửi:</strong> ${esc(d.submitNote)}` : ''}</div>` : '';
+  function mwFcBand(d) {
+    if (!d || !d.menuId || !(d.fcOver > 0)) return d && d.menuId && d.status === 'Draft' ? mwSubmitLine(d).replace('small mt', 'small muted ow4-pad') : '';
+    const open = mw.fcOpen;
+    return `<div class="notice warn mw-fcband" role="status">${I('alert')}<div class="grow"><b>${U.num(d.fcOver)} suất FC vượt mục tiêu</b>FC tuần ${d.avgFcPct != null ? U.num(d.avgFcPct) + '%' : '–'} / mục tiêu ≤ ${U.num(d.fcTargetPct)}%${d.listFcOver && d.listFcOver[0] ? ` · cao nhất <strong>${U.num(d.listFcOver[0].fcPct)}%</strong> (${esc(mwCap(d.listFcOver[0].mealName))} ${mwDow(d.listFcOver[0].date)} ${U.date(U.day(d.listFcOver[0].date)).slice(0, 5)})` : ''}
+      <span class="small muted"> – chỉ cảnh báo, vẫn gửi / duyệt được.</span>${mwSubmitLine(d)}
+      <div class="row-flex mt"><button type="button" class="btn sm" id="mwFcOnly">${mw.flags.has('FC') && mw.flags.size === 1 ? 'Hiện cả tuần' : `Xem ${U.num(d.fcOver)} suất vượt`}</button><button type="button" class="btn sm" id="mwFcDet" aria-expanded="${!!open}">${open ? 'Ẩn chi tiết' : 'Chi tiết'}</button></div>
+      ${open ? mwFcTable(d) : ''}</div></div>`;
+  }
+  function mwFcBandBind(el, f, box) {
+    const only = box.querySelector('#mwFcOnly'), det = box.querySelector('#mwFcDet'), redraw = () => { mwTool(el, f); mwGrid(el, f, Store.perm(f.id).edit !== false); };
+    if (only) only.onclick = () => { if (mw.flags.has('FC') && mw.flags.size === 1) mw.flags.clear(); else mw.flags = new Set(['FC']); redraw(); };
+    if (det) det.onclick = () => { mw.fcOpen = !mw.fcOpen; redraw(); };
   }
   // Hộp chọn món ngay dưới ô (không hộp thoại): 5 gợi ý + tìm; Enter lưu + sang ngày kế; Delete xóa.
   function mwPick(el, f, canEdit, anchor, fillRow) {

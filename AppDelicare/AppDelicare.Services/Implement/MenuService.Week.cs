@@ -201,6 +201,11 @@ namespace AppDelicare.Services.Implement
                             if (f > model.FcTargetPct)
                             {
                                 model.FcOver++;
+                                model.ListFcOver.Add(new MenuWeekFcOverModel
+                                {
+                                    Date = monday.AddDays(day - 1), MealType = mealType, MealName = meal.MealName, OptionNo = option.OptionNo,
+                                    Cost = Math.Round(cost, 0), Price = meal.Price, FcPct = f, DiffPct = f - model.FcTargetPct,
+                                });
                             }
                         }
                     }
@@ -239,6 +244,14 @@ namespace AppDelicare.Services.Implement
             model.MissingRecipe = cells.Count(c => c.Flag == FlagNoRecipe);
             model.DuplicateMain = cells.Count(c => c.Flag == FlagDuplicate);
             model.AvgFcPct = fcN > 0 ? Math.Round(fcSum / fcN, 1) : null;
+            model.ListFcOver = [.. model.ListFcOver.OrderByDescending(x => x.FcPct).ThenBy(x => x.Date).ThenBy(x => MealRank(x.MealType)).ThenBy(x => x.OptionNo)];
+            model.FcOverMaxPct = model.ListFcOver.FirstOrDefault()?.FcPct;
+            model.FcOverSummary = FcOverText(model);
+            if (menu != null)
+            {
+                (model.SubmittedAt, model.SubmitNote) = LastSubmit(menu.Note);
+                model.SourceNote = StripMarks(menu.Note);
+            }
             model.CanSubmit = menu != null && model.Editable && model.EmptyCells == 0 && model.MissingRecipe == 0 && (model.FcOver == 0 || !_rules.MenuFcBlocksSubmit); // MENU-FC: FC vượt chỉ cảnh báo khi tắt cờ
             return model;
         }
@@ -247,6 +260,90 @@ namespace AppDelicare.Services.Implement
         private static bool IsDuplicateMain(Guid dishId, int day, string mealType, List<MenuLine> week, List<MenuLine> prev)
             => week.Any(l => l.DishId == dishId && l.DayOfWeek != day && string.Equals(l.MealType, mealType, StringComparison.OrdinalIgnoreCase))
                || prev.Any(l => l.DishId == dishId && string.Equals(l.MealType, mealType, StringComparison.OrdinalIgnoreCase) && day + 7 - (l.DayOfWeek ?? 0) < 7);
+
+        // ------------------------------------------------------------------ MENU-FC-1 (D-196): FC vượt chỉ cảnh báo – COO thấy ở mọi chỗ duyệt
+        /// <summary>Dấu dòng gửi duyệt / duyệt ghi trong Menu.Note (không thêm cột – GAP: Menu chưa có cột ghi chú gửi duyệt).</summary>
+        internal const string SubmitMark = "[Gửi duyệt ", ApproveMark = "[Duyệt ";
+        private static readonly string[] DayNames = ["thứ Hai", "thứ Ba", "thứ Tư", "thứ Năm", "thứ Sáu", "thứ Bảy", "Chủ nhật"];
+
+        /// <summary>Câu dùng chung cho màn duyệt, Việc của tôi, bot: "n suất FC vượt mục tiêu y % (cao nhất x % – Trưa thứ Tư 17/12)"; không vượt → null.</summary>
+        public static string? FcOverText(MenuWeekModel w)
+        {
+            var top = w.ListFcOver.FirstOrDefault();
+            if (w.FcOver <= 0 || top == null)
+            {
+                return null;
+            }
+            int dow = ((int)top.Date.DayOfWeek + 6) % 7;
+            string meal = string.IsNullOrEmpty(top.MealName) ? string.Empty : char.ToUpper(top.MealName[0]) + top.MealName[1..].ToLower(System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
+            return $"{w.FcOver} suất FC vượt mục tiêu {ProductionRules.NumVi(w.FcTargetPct)} % (cao nhất {ProductionRules.NumVi(top.FcPct)} % – {meal} {DayNames[dow]} {top.Date:dd/MM})";
+        }
+
+        /// <summary>Tin bot / chuông gửi COO khi Kế hoạch gửi duyệt – cùng câu FC với màn duyệt.</summary>
+        public static string SubmitText(MenuWeekModel w, string? code)
+        {
+            var sb = new System.Text.StringBuilder($"🍽 Thực đơn chung tuần {w.WeekStart:dd/MM} ({code}) đã hoàn thiện – mời duyệt trước thứ Năm {w.PublishDeadline:dd/MM}.");
+            if (w.FcOverSummary != null)
+            {
+                sb.Append(" FC vượt: ").Append(w.FcOverSummary).Append(" – xem chi tiết trước khi Duyệt.");
+            }
+            if (w.DuplicateMain > 0)
+            {
+                sb.Append($" Lưu ý {w.DuplicateMain} ô món chính trùng.");
+            }
+            if (!string.IsNullOrWhiteSpace(w.SubmitNote))
+            {
+                sb.Append(" Ghi chú người gửi: ").Append(w.SubmitNote);
+            }
+            return sb.ToString();
+        }
+
+        /// <summary>Lần gửi duyệt gần nhất trong Menu.Note: dòng "[Gửi duyệt dd/MM/yyyy HH:mm] ghi chú".</summary>
+        internal static (DateTime? At, string? Note) LastSubmit(string? note)
+        {
+            var line = (note ?? string.Empty).Split('\n').Select(l => l.Trim()).LastOrDefault(l => l.StartsWith(SubmitMark, StringComparison.Ordinal));
+            if (line == null)
+            {
+                return (null, null);
+            }
+            int close = line.IndexOf(']');
+            if (close < 0)
+            {
+                return (null, null);
+            }
+            DateTime? at = DateTime.TryParseExact(line[SubmitMark.Length..close], "dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var t) ? t : null;
+            string rest = line[(close + 1)..].Trim();
+            return (at, rest.Length > 0 ? rest : null);
+        }
+
+        /// <summary>Ghi chú thực đơn bỏ các dòng gửi duyệt / duyệt (đã hiện riêng).</summary>
+        internal static string? StripMarks(string? note)
+        {
+            var keep = (note ?? string.Empty).Split('\n').Where(l => !l.TrimStart().StartsWith(SubmitMark, StringComparison.Ordinal) && !l.TrimStart().StartsWith(ApproveMark, StringComparison.Ordinal));
+            string s = string.Join("\n", keep).Trim();
+            return s.Length > 0 ? s : null;
+        }
+
+        /// <summary>
+        /// Duyệt thực đơn chung tuần còn FC vượt (chỉ cảnh báo) → câu lưu vết ghi vào Menu.Note (AuditChange tự ghi).
+        /// Không chặn ô trống / thiếu công thức ở máy chủ (giữ hành vi cũ của Menu/Approve – thực đơn chung chỉ vài ngày vẫn duyệt được từ danh sách);
+        /// màn Thực đơn tuần khóa nút Duyệt theo CanSubmit, Gửi duyệt chặn ở máy chủ.
+        /// </summary>
+        private async Task<(string? Error, string? FcNote)> ApproveWeekCheckAsync(Menu menu)
+        {
+            if (!MenuScope.IsCommon(menu.MenuType) || menu.EffectiveFrom == null)
+            {
+                return (null, null);
+            }
+            var w = await BuildWeekAsync(OrderService.MondayOf(menu.EffectiveFrom.Value));
+            if (w.MenuId != menu.Id)
+            {
+                return (null, null);
+            }
+            return (null, w.FcOverSummary != null
+                ? $"{ApproveMark}{_clock.Now.ToString("dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)}] Duyệt với {w.FcOverSummary}"
+                : null);
+        }
 
         /// <param name="edit">SCB-3.3b (D-162 h): sửa ô / chép / điền dòng – chặn sau giờ khóa thực đơn tuần; gửi duyệt (false) vẫn được.</param>
         private async Task<(Menu? Menu, string? Error)> EditableMenuAsync(Guid menuId, bool edit = true)
@@ -481,18 +578,32 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<MenuWeekModel>.Fail(error);
                 }
-                var w = await BuildWeekAsync(OrderService.MondayOf(menu!.EffectiveFrom ?? _clock.Today));
+                DateTime monday = OrderService.MondayOf(menu!.EffectiveFrom ?? _clock.Today);
+                var w = await BuildWeekAsync(monday);
                 if (!w.CanSubmit)
                 {
-                    return Result<MenuWeekModel>.Fail(string.Format(ConstantHelper.Message.MenuWeekBlocked, w.EmptyCells, w.MissingRecipe, w.FcOver), w);
+                    string fcPart = _rules.MenuFcBlocksSubmit && w.FcOver > 0 ? string.Format(ConstantHelper.Message.MenuWeekBlockedFc, w.FcOver) : string.Empty;
+                    return Result<MenuWeekModel>.Fail(string.Format(ConstantHelper.Message.MenuWeekBlocked, w.EmptyCells, w.MissingRecipe, fcPart), w);
                 }
+                // MENU-FC-1 (D-196): ghi lần gửi + ghi chú người gửi vào Menu.Note (cột sẵn có, AuditChange tự ghi) – COO thấy ở màn duyệt / Việc của tôi.
+                string? note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
+                using (var tran = await _unitOfWork.OpenTransaction())
+                {
+                    var entity = _unitOfWork.MenuRepository.GetSingle(m => m.Id == menu.Id && !m.IsDeleted);
+                    string line = $"{SubmitMark}{_clock.Now.ToString("dd/MM/yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)}] {note}".TrimEnd();
+                    entity!.Note = string.IsNullOrWhiteSpace(entity.Note) ? line : $"{entity.Note}\n{line}";
+                    _unitOfWork.MenuRepository.Update(entity);
+                    await _unitOfWork.MenuRepository.CommitAsync(ConstantHelper.TypeSave.Update);
+                    _unitOfWork.CommitTransaction();
+                }
+                w = await BuildWeekAsync(monday);
                 var approvers = await Messaging.RecipientResolver.UsersInGroupsAsync(_unitOfWork.DbContext, ["COO"]);
                 if (approvers.Count > 0)
                 {
                     await Messaging.BusinessNotifier.SafeEnqueueAsync(_notifications, new NotificationRequest
                     {
                         Template = Messaging.NotificationCatalog.ManualText, UserIds = [.. approvers], BotCode = MessagingCode.BotDieuHanh,
-                        Data = new { text = $"🍽 Thực đơn chung tuần {w.WeekStart:dd/MM} ({menu.Code}) đã hoàn thiện – mời duyệt trước thứ Năm {w.PublishDeadline:dd/MM}." + (w.DuplicateMain > 0 ? $" Lưu ý {w.DuplicateMain} ô món chính trùng." : string.Empty) },
+                        Data = new { text = SubmitText(w, menu.Code) },
                         IdempotencyKey = $"MENU_SUBMIT:{menu.Id:N}:{_clock.Now:yyyyMMddHHmm}",
                     });
                 }

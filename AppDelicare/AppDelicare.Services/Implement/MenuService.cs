@@ -474,10 +474,28 @@ namespace AppDelicare.Services.Implement
             }
         }
 
-        /// <summary>Spec 6.2: Draft → Approved (≥ 1 món).</summary>
+        /// <summary>
+        /// Spec 6.2: Draft → Approved (≥ 1 món). MENU-FC-1 (D-196): thực đơn chung tuần còn ô trống / món thiếu công thức → khóa như Gửi duyệt;
+        /// còn suất FC vượt (cờ MenuFcBlocksSubmit = false) → vẫn duyệt, lưu vết "Duyệt với n suất FC vượt mục tiêu …" vào Menu.Note (AuditChange tự ghi).
+        /// </summary>
         public Task<IResult<bool>> Approve(MenuActionRequest request)
             => ChangeStatus(request, [MenuStatus.Draft], MenuStatus.Approved, "duyệt", async menu =>
-                await _unitOfWork.MenuLineRepository.GetAll().AnyAsync(l => l.MenuId == menu.Id && !l.IsDeleted) ? string.Empty : ConstantHelper.Message.MenuNeedsLine);
+            {
+                if (!await _unitOfWork.MenuLineRepository.GetAll().AnyAsync(l => l.MenuId == menu.Id && !l.IsDeleted))
+                {
+                    return ConstantHelper.Message.MenuNeedsLine;
+                }
+                var (error, fcNote) = await ApproveWeekCheckAsync(menu);
+                if (error != null)
+                {
+                    return error;
+                }
+                if (fcNote != null)
+                {
+                    menu.Note = string.IsNullOrWhiteSpace(menu.Note) ? fcNote : $"{menu.Note}\n{fcNote}";
+                }
+                return string.Empty;
+            });
 
         /// <summary>
         /// Spec 6.2: Approved → Published. Mỗi thứ trong hiệu lực (hiệu lực dưới 7 ngày: các thứ trong khoảng; còn lại: đủ 7 thứ) phải có ≥ 1 món

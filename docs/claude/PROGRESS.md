@@ -723,6 +723,29 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 - Ghi **GAP-COL-1 PROPOSED** ở DECISIONS mục B + khối chi tiết cuối DECISIONS (cột, kiểu, NULL / mặc định, chỉ mục, cách đổ dữ liệu, chỗ đọc phải đổi).
 - **Chưa làm / còn rủi ro:** không thêm cột, không migration (chờ anh duyệt); trong lúc chờ, KHO-3 dùng cách tạm (AuditChange PrepHold, ModifiedBy là người cân).
 
+### MENU-FC-1 (D-196) – FC vượt chỉ cảnh báo, COO thấy thông tin vượt ngưỡng ở mọi chỗ duyệt (nhánh `feat/MENU-FC-1`, 14/12/2026) · `DONE`
+**Kế hoạch:** (1) cờ `MenuFcBlocksSubmit` mặc định false; (2) `MenuWeekModel` thêm tóm tắt FC vượt + chi tiết + lần gửi; (3) `SubmitWeek` lưu ghi chú người gửi, tin bot dùng cùng câu; (4) `Approve` lưu vết "Duyệt với n suất FC vượt"; (5) thẻ Việc của tôi cho người duyệt; (6) FE dải cảnh báo / hộp gửi / hộp duyệt; (7) test + UAT vai + biên bản.
+**Rà code cũ:** `MenuService.Week.cs` (`BuildWeekAsync`, `SubmitWeek`), `MenuService.cs` (`Approve` → `ChangeStatus`, đã ghi `request.Note` vào `Menu.Note`), `MenuActionRequest.Note` sẵn có, `MyTaskService.Handoff.cs` (nhóm "Chờ tôi duyệt"), `menu.js` (`mwMainState` / `mwMain` / `mwGrid`). Thực đơn tuần không qua `ApprovalRequest`.
+**Đã làm:**
+- `BusinessRulesOptions.MenuFcBlocksSubmit` mặc định false (appsettings vốn false); `CONFIG_KEYS.md`, `BUSINESS_RULES.md` (UI-6.11) cập nhật.
+- `MenuWeekModel`: `FcOverMaxPct`, `FcOverSummary` (câu dùng chung "n suất FC vượt mục tiêu y % (cao nhất x % – Trưa thứ Tư 17/12)" – `MenuService.FcOverText`), `ListFcOver` (`MenuWeekFcOverModel`: ngày · buổi · lựa chọn · giá vốn · giá bán · FC · chênh), `SubmittedAt`, `SubmitNote`; `SourceNote` bỏ các dòng dấu.
+- `SubmitWeek`: ghi dòng `[Gửi duyệt dd/MM/yyyy HH:mm] <ghi chú>` vào `Menu.Note` (transaction, AuditChange tự ghi); tin bot COO = `MenuService.SubmitText` (câu FC + ghi chú người gửi). Câu lỗi `MenuWeekBlocked` chỉ nhắc FC khi cờ khóa bật (`MenuWeekBlockedFc`).
+- `Approve`: thực đơn chung tuần còn FC vượt → thêm dòng `[Duyệt …] Duyệt với <câu FC>` vào `Menu.Note`. Không chặn ô trống ở máy chủ (giữ hành vi cũ – `MenuCalendarTests` / seed duyệt thực đơn chung vài ngày); màn khóa nút Duyệt theo `canSubmit`.
+- `MyTaskService`: thẻ `APPROVE_MENU_WEEK` (nhóm "Chờ tôi duyệt") cho người có quyền Duyệt `menu-menu`: thực đơn chung Nháp đã gửi, tuần chưa qua; mô tả "Gửi lúc … · FC vượt: … · Ghi chú: …", nút "Xem & duyệt" → `#/menu-menu?week=…&flag=FC`. Inject `Lazy<IMenuService>`.
+- FE `menu.js`: dải cảnh báo trên lưới (số suất · FC tuần / mục tiêu · cao nhất · ghi chú người gửi · "Xem n suất vượt" · "Chi tiết" bảng), hộp Gửi duyệt có tóm tắt + ô "Ghi chú cho COO (không bắt buộc)", hộp Duyệt có tóm tắt + ghi chú + bảng + dòng lưu vết; `ui.js` `UI.confirm` nhận `opt.size`.
+**Kiểm tra (DoD):**
+1. DB dev: không có script DB (không đổi bảng / menu / quyền). Dữ liệu thử NU-270412-001 (tuần 12/04/2027) tạo qua API `Menu/CreateWeek` bởi `uat.ops-plan`, ghi chú gắn `[DEMO] MENU-FC-1`.
+2. Giao diện thật: `uat.ops-plan` gửi → `uat.coo` thấy thẻ Việc của tôi, dải + chi tiết, hộp duyệt → duyệt; ảnh 1366 + 390 ở `docs/uat-e2e/2026-12-14/MENU-FC-1/img/` (077–090). `responsive-audit` `menu-menu` × ops-plan / coo, `hr-my` × coo: 12 lượt, **0 lỗi**.
+3. AC từng dòng: `docs/uat-e2e/2026-12-14/MENU-FC-1.md`.
+4. Nguồn trùng: CONFIG_KEYS, BUSINESS_RULES cập nhật; không đổi catalog / CodeGen.
+5. Không admin: `uat.ops-plan`, `uat.coo`.
+6. `dotnet test` 1.210/1.210 (20 test hết thời gian chờ khi chạy 4 luồng → chạy lại riêng 20/20); full-flow 2028-07-11 250/250; `ng build` đạt.
+7–9. Không script DB; luồng chạm = thực đơn tuần (UAT vai ở trên).
+**Chưa làm / còn rủi ro:**
+- Dòng gửi / duyệt lưu ở `Menu.Note` bằng dấu `[Gửi duyệt …]` / `[Duyệt …]` – cùng loại "thẻ máy trong Note" của **GAP-COL-1**; anh duyệt cột (vd. `Menu.SubmittedAt`, `SubmitNote`) thì chuyển sang cột.
+- Tin bot báo COO không ra trên DB dev vì 2 tài khoản nhóm COO chưa liên kết bot (log "không có người nhận đã liên kết bot") – nội dung kiểm bằng test.
+- Thực đơn tuần không nằm trong hộp Phê duyệt (`wf-inbox`) – COO thấy ở Việc của tôi.
+
 ### UF2-Y – sửa vấn đề 🟡 của UAT-FULL-2 + GOLIVE-1.5 quét 24 vai (nhánh `feat/UF2-Y-van-de-vang`, 14/12/2026) · `PARTIAL` (G2-HN-1 chưa làm)
 Kế hoạch: rà 14 vấn đề 🟡 → mỗi vấn đề chọn phương án tốt nhất (ủy quyền 3 phương án) → sửa + test → kiểm API / Playwright bằng `uat.*` → responsive màn đã sửa → full-flow / ng build → quét GOLIVE-1.5 24 vai × 7 cỡ. Biên bản: `docs/uat-e2e/2026-12-14/UF2-Y.md`, `docs/uat-e2e/2026-12-14/GOLIVE-1.5.md`.
 - **Quyền:** `PermissionFilter` – tra cứu bộ / mục kiểm tra ATTP cho màn ghi / sổ ATTP (G2-QY-2); Xem mẻ / sản lượng / hao hụt mở bằng Xem Sổ sản xuất hoặc Bếp hôm nay (ACC2-E23-1 – menu ẩn SX-1.4 không được D79 chỉnh); `Seeds.Menu5.cs` FIN-ACC Xem `prod-batch` `prod-output` → CodeGen `--layers security` (UserRole_seed, D79, CHECK, Agent_seed, MENU5_MATRIX, ConfigCheckSql). D79 DryRun=0 × 2 = 0 đổi; CHECK_menu_permission = 0.
