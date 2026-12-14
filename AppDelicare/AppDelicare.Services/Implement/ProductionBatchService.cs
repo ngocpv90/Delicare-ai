@@ -450,7 +450,7 @@ namespace AppDelicare.Services.Implement
                     return Fail(ConstantHelper.Message.ProductionOrderNotFound);
                 }
                 // Chỉ chặn phiếu riêng của mẻ (số mẻ trong Note); phiếu xuất ca của lệnh (KBEP-1 – tính chung cho các mẻ) không chặn lập phiếu riêng như trước.
-                var existing = await ProductionRules.IssuesOf(db, batch).Where(i => i.Status != MaterialIssueStatus.Cancelled && i.IssueKind != MaterialIssueKind.Shift).FirstOrDefaultAsync();
+                var existing = await ProductionRules.IssuesOf(db, batch).Where(i => i.Status != MaterialIssueStatus.Cancelled && i.IssueKind != MaterialIssueKind.Shift && i.IssueKind != MaterialIssueKind.Extra).FirstOrDefaultAsync();
                 if (existing != null)
                 {
                     return Fail(string.Format(ConstantHelper.Message.BatchIssueExists, Number(batch), existing.IssueNumber ?? existing.IssueNo, MaterialIssueStatus.Label(existing.Status)));

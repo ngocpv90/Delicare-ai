@@ -113,6 +113,10 @@ namespace AppDelicare.Model.Request.Custom
         [Required]
         public Guid IngredientId { get; set; }
         public decimal Quantity { get; set; }
+        /// <summary>XK-1: gợi ý cho phiếu gắn lệnh SX (phiếu bổ sung của mẻ) – được dùng phần lệnh đã giữ chỗ, giống lúc lập phiếu. Bỏ trống = tồn khả dụng chung.</summary>
+        public Guid? ProductionOrderId { get; set; }
+        /// <summary>XK-1: như ProductionOrderId – máy chủ lấy lệnh của mẻ.</summary>
+        public Guid? ProductionBatchId { get; set; }
     }
 
     /// <summary>
@@ -137,7 +141,30 @@ namespace AppDelicare.Model.Request.Custom
         public DateTime? IssueDate { get; set; }
         [MaxLength(2000)]
         public string? Note { get; set; }
+        /// <summary>
+        /// XK-1 (D-195 b): loại phiếu lập tay – <c>EXTRA</c> (Bổ sung cho bếp, bắt buộc <see cref="ProductionBatchId"/>) · <c>OTHER</c> (Khác, bắt buộc <see cref="Reason"/>).
+        /// Bỏ trống = NORMAL (phiếu cũ, giữ tương thích).
+        /// </summary>
+        [MaxLength(20)]
+        public string? IssueKind { get; set; }
+        /// <summary>XK-1: mẻ nhận hàng bổ sung (EXTRA) – máy chủ tự lấy lệnh SX của mẻ, ghi số mẻ vào Ghi chú như phiếu riêng của mẻ.</summary>
+        public Guid? ProductionBatchId { get; set; }
+        /// <summary>XK-1 (D-195 d): lý do – bắt buộc khi loại Khác hoặc xuất vượt định mức của mẻ.</summary>
+        [MaxLength(500)]
+        public string? Reason { get; set; }
         public List<MaterialIssueCreateLineRequest> ListLine { get; set; } = [];
+    }
+
+    /// <summary>XK-1: kho sửa dòng / lô / số của phiếu xuất Nháp (xử lý yêu cầu bếp xin xuất thêm, đổi lô thiếu tồn của phiếu ca) – JSON (dòng lồng nhau).</summary>
+    public class MaterialIssueUpdateDraftRequest
+    {
+        [Required]
+        public Guid Id { get; set; }
+        [MaxLength(500)]
+        public string? Reason { get; set; }
+        public List<MaterialIssueCreateLineRequest> ListLine { get; set; } = [];
+        /// <summary>true = sửa xong ghi sổ luôn (nút "Lưu &amp; ghi sổ").</summary>
+        public bool Post { get; set; }
     }
 
     public class MaterialIssueCreateLineRequest

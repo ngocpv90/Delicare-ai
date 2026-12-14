@@ -73,7 +73,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Quản lý Kho › Chứng từ kho | `scm-docs` | X | X | X | — | X | X (IX) | X (IX) | X (IX) | X | — | — | — | — | — | — | — | X (IX) | — | X | X |
 | Quản lý Kho › Tổng quan kho (Trưởng kho) (tab của Việc kho hôm nay, không lên menu) | `scm-wh-status` | X | X | X | — | — | — | — | X | — | — | — | — | — | — | — | — | — | — | X | — |
 | Quản lý Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | X | X | X | — | X | S (IX) | — | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | X |
-| Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | X | X | — | X | S (IX) | — | S (IX) | X | — | — | — | — | — | — | — | X (IX) | — | X | — |
+| Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | X | X | — | X | S (IX) | S (IX) | S (IX) | X | — | — | — | — | — | — | — | X (IX) | — | X | — |
 | Quản lý Kho › Chuyển kho (tab của Chứng từ kho, không lên menu) | `scm-transfer` | X | X | X | — | — | S (IX) | S | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | — |
 | Quản lý Kho › Kiểm kê (tab của Chứng từ kho, không lên menu) | `scm-stockcount` | X | X | X | — | — | S (IX) | S (IX) | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | — |
 | Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | X | X | X | — | Sửa | S (IX) | — | S (IX) | — | — | — | — | — | — | — | — | X (IX) | — | X | X |
@@ -163,7 +163,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
   OPS-PLAN      vào  56 mục · ô quyền  104
   OPS-SCM       vào  40 mục · ô quyền   83
   OPS-WH        vào  44 mục · ô quyền  120
-  OPS-KSTORE    vào  23 mục · ô quyền   44
+  OPS-KSTORE    vào  24 mục · ô quyền   49
   OPS-SCM-HEAD  vào  61 mục · ô quyền  174
   OPS-KIT       vào  54 mục · ô quyền  100
   OPS-LOG       vào  38 mục · ô quyền   77

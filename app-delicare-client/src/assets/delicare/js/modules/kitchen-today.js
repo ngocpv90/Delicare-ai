@@ -213,6 +213,22 @@
   const RESULT = { Passed: ['Tự Đạt → chia suất', 'green'], Packed: ['Đã đóng gói', 'green'], QCPending: ['Chờ QC', 'orange'], Failed: ['Loại', 'red'] };
   const ORDER = ['recv', 'wait', 'ready', 'cook', 'recipe', 'end', 'left', 'done'];
 
+  // XK-1 (D-195 c): bếp xin xuất thêm cho mẻ đang nấu – nguyên liệu của mẻ đưa lên đầu ô chọn (đọc được bảng nguyên liệu mẻ thì dùng, không thì chọn trong danh mục).
+  function extraAsk(b, reload) {
+    Store.query('ProductionBatch/GetMaterialBoard', { id: b.id }).then(x => {
+      const lines = ((x.ok && x.data && x.data.listLine) || []).map(l => ({ ingredientId: l.ingredientId, name: l.ingredientName, unitName: l.unitName }));
+      APP.issueExtraAsk({ id: b.id, batchNumber: b.batchNumber, dishName: b.dishName, lines }, reload);
+    });
+  }
+  const XTAG = { Draft: 'orange', Issued: 'green', Cancelled: 'gray' };
+  function drawMyExtra(el, list) {
+    let box = el.querySelector('#ktExtra');
+    if (!box) { const card = el.querySelector('.dl-card'); if (!card) return; card.insertAdjacentHTML('afterend', '<div id="ktExtra"></div>'); box = el.querySelector('#ktExtra'); }
+    box.innerHTML = list && list.length ? `<div class="card panel mt"><div class="panel-title">Yêu cầu xin xuất thêm của tôi (24 giờ)</div><div class="table-wrap"><table class="table dc-table"><thead><tr><th>Mẻ</th><th>Xin thêm</th><th>Lý do</th><th>Kho</th><th>Trạng thái</th></tr></thead><tbody>`
+      + list.map(r => `<tr><td><b>${esc(r.batchNumber || '')}</b><div class="small muted">${esc(r.dishName || '')} · ${esc(hm(r.requestedAt))}</div></td><td>${esc(r.items || '')}</td><td>${esc(r.reason || '')}${r.rejectReason ? `<div class="small bad">Kho không xuất: ${esc(r.rejectReason)}</div>` : ''}</td><td>${esc(r.warehouseName || '')}</td><td>${UI.tag(esc(r.status === 'Issued' ? 'Kho đã xuất' : r.statusName || ''), XTAG[r.status] || 'gray')}${r.doneAt ? `<div class="small muted">${esc(hm(r.doneAt))}</div>` : ''}</td></tr>`).join('')
+      + '</tbody></table></div></div>' : '';
+  }
+
   function draw(el, f, p) {
     const d = st.data, body = el.querySelector('#ktBody'); if (!body || !d) return;
     const board = d.board || {}, now = ms(board.now) || Date.now();
@@ -244,6 +260,7 @@
     if (hd) hd.innerHTML = chef && canEdit && due.length > 1 ? `<button class="btn" id="ktStartAll">Bắt đầu cả ${U.num(due.length)} mẻ chờ</button>` : '';
 
     const reload = () => load(el, f, true);
+    drawMyExtra(el, d.listMyExtra);
     const ingCell = r => {
       if (r.w) return '<span class="muted">–</span>';
       if (FINISHED.includes(r.b.status)) return r.b.lastCoreTemperatureC != null ? `Lõi ${U.num(r.b.lastCoreTemperatureC, 1)} °C` : '<span class="muted">–</span>';
@@ -264,8 +281,8 @@
       if (!canEdit) return '';
       const b = r.b, lateNow = ms(b.plannedStart) && ms(b.plannedStart) <= now;
       if (r.k === 'recv') return btn('recv', b.id, 'Nhận hàng', true) + (lateNow ? btn('start', b.id, 'Bắt đầu nấu') : '');
-      if (r.k === 'wait' || r.k === 'ready') return btn('start', b.id, 'Bắt đầu nấu', true) + (d.receiveWeigh && r.s.issueLines ? btn('recv', b.id, 'Xem hàng đã nhận') : '');
-      if (r.k === 'cook') return btn('end', b.id, 'Xong mẻ…', true);
+      if (r.k === 'wait' || r.k === 'ready') return btn('start', b.id, 'Bắt đầu nấu', true) + (d.receiveWeigh && r.s.issueLines ? btn('recv', b.id, 'Xem hàng đã nhận') : '') + (APP.issueExtraAsk ? btn('extra', b.id, 'Xin xuất thêm') : '');
+      if (r.k === 'cook') return btn('end', b.id, 'Xong mẻ…', true) + (APP.issueExtraAsk ? btn('extra', b.id, 'Xin xuất thêm') : '');
       if (r.k === 'end') return btn('left', b.id, 'Giao dư', true) + btn('none', b.id, 'Không có dư');
       return '';
     };
@@ -306,6 +323,7 @@
           if (a === 'end') return doneDlg(b, reload);
           if (a === 'left') return leftDlg(b, reload);
           if (a === 'none') return declare(b, []).then(reload);
+          if (a === 'extra') return extraAsk(b, reload);
         });
         root.querySelectorAll('a.btn').forEach(x => x.addEventListener('click', e => e.stopPropagation()));
       },

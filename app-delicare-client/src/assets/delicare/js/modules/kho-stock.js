@@ -113,6 +113,7 @@
     const order = r => (r.level === 'critical' ? 0 : r.level === 'reorder' ? 1 : 2);
     // Xếp dưới tối thiểu lên đầu (D-187 c), rồi theo tên – thứ tự mặc định, bấm tiêu đề cột để xếp khác.
     const rows = d.items.slice().sort((a, b) => order(a) - order(b) || String(a.ingredientName || '').localeCompare(String(b.ingredientName || ''), 'vi')), val = d.canValue;
+    const canIss = can('scm-issue', 'add') && !!APP.issueForm; // XK-1: chọn mặt hàng → Xuất kho n (phiếu Bổ sung / Khác)
     const canCount = can('scm-stockcount', 'add') && !!APP.khoCountLots, canBuy = can('scm-purchase', 'add'), canPr = canBuy || can('scm-stockcount', 'add'), buy = canBuy && val;
     const t = UI.table(box, {
       rows, navKey: ID,
@@ -131,14 +132,15 @@
         ...(val ? [{ k: 'stockValue', label: 'Giá trị (đ)', num: true, render: r => U.num(Math.round(r.stockValue || 0)) }] : []),
         { k: 'go', label: '', nosort: true, text: () => '', render: () => '<span class="muted">›</span>' }],
       onRow: id => { D.rememberList(); location.hash = APP.href(DET + '?id=' + id); },
-      select: canCount || canPr || Store.perm(ID).exp !== false ? { set: st.sel,
+      select: canIss || canCount || canPr || Store.perm(ID).exp !== false ? { set: st.sel,
         bar: ids => { const n = U.num(ids.length);
-          return (canCount ? `<button class="btn sm primary" data-ib="cnt">Kiểm kê ${n}</button>` : '') + (canPr ? `<button class="btn sm" data-ib="buy">${buy ? 'Lập phiếu mua' : 'Yêu cầu mua'} ${n}</button>` : '')
+          return (canIss ? `<button class="btn sm primary" data-ib="iss">Xuất kho ${n}</button>` : '') + (canCount ? `<button class="btn sm ${canIss ? '' : 'primary'}" data-ib="cnt">Kiểm kê ${n}</button>` : '') + (canPr ? `<button class="btn sm" data-ib="buy">${buy ? 'Lập phiếu mua' : 'Yêu cầu mua'} ${n}</button>` : '')
             + (Store.perm(ID).exp !== false ? `<button class="btn sm" data-ib="xls">Xuất Excel ${n}</button>` : ''); },
         wire: (bar, ids, clear) => bar.querySelectorAll('[data-ib]').forEach(b => b.onclick = () => {
           const s = rows.filter(r => ids.includes(String(r.Id)));
           if (b.dataset.ib === 'cnt') { const ls = s.flatMap(r => r.lots); if (!ls.length) return UI.toast('Các mặt hàng chọn không còn lô để kiểm kê', 'warn'); return APP.khoCountLots(ls, () => { clear(); re(); }); }
           if (b.dataset.ib === 'buy') return buyDlg(s, buy, () => { clear(); re(); });
+          if (b.dataset.ib === 'iss') { if (new Set(s.map(r => r.warehouseId)).size > 1) return UI.toast('Chọn mặt hàng của cùng một kho để lập một phiếu xuất', 'warn'); return APP.issueForm({ warehouseId: s[0].warehouseId, lines: s.map(r => ({ ingredientId: r.ingredientId, qty: '', unitId: r.unitId, unitName: r.unitName })), done: () => { clear(); re(); } }); }
           csvItems(s, val); clear();
         }) } : null,
     });

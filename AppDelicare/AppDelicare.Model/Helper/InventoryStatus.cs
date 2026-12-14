@@ -46,6 +46,23 @@ namespace AppDelicare.Model.Helper
         public const string Normal = "NORMAL";
         public const string Shift = "SHIFT";
         public const string Packaging = "PACKAGING";
+        /// <summary>XK-1 (D-195 b): Bổ sung cho bếp – gắn lệnh + mẻ, tính vào giá thành mẻ; bếp "Xin xuất thêm" = phiếu EXTRA Nháp.</summary>
+        public const string Extra = "EXTRA";
+        /// <summary>XK-1 (D-195 b): Khác – không gắn mẻ, lý do bắt buộc, không tính giá thành mẻ.</summary>
+        public const string Other = "OTHER";
+
+        /// <summary>Các loại lập tay được (hộp Lập phiếu xuất kho dùng chung).</summary>
+        public static readonly IReadOnlySet<string> Manual = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Extra, Other };
+
+        /// <summary>Nhãn "Nguồn" ở Chứng từ kho › Xuất kho (D-195 f). Phiếu cũ NORMAL: có lệnh → "Theo lệnh", không lệnh → "Khác".</summary>
+        public static string Label(string? kind, bool hasOrder = true) => kind switch
+        {
+            Shift => "Theo ca",
+            Extra => "Bổ sung",
+            Other => "Khác",
+            Packaging => "Bao bì",
+            _ => hasOrder ? "Theo lệnh" : "Khác",
+        };
     }
 
     /// <summary>T16 – trạng thái phiếu xuất kho (STATUS_CATALOG: MaterialIssue.Status, PROPOSED – BA/PO CONFIRM).</summary>

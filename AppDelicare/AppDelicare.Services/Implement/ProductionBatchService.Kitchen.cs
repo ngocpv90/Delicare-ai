@@ -78,6 +78,12 @@ namespace AppDelicare.Services.Implement
                     model.ListStep.Add(step);
                 }
                 model.ListWaitRecipe = await WaitRecipeDishesAsync(board.ProductionDate, shift);
+                // XK-1 (D-195 e): yêu cầu xin xuất thêm của tôi trong 24 giờ.
+                if (_currentActor.Actor?.UserId is { } me)
+                {
+                    DateTime since = _clock.Now.AddHours(-24);
+                    model.ListMyExtra = await IssueExtraRules.ListAsync(db, db.MaterialIssue.AsNoTracking().Where(i => i.CreatedBy == me && i.IssueDate >= since && i.IssueKind == MaterialIssueKind.Extra), 30);
+                }
                 return Result<KitchenTodayModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)

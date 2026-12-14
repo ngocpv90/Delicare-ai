@@ -233,6 +233,29 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>
+        /// XK-1 (D-195 e): Bếp hôm nay › Xin xuất thêm – nguyên liệu, số, lý do → phiếu Bổ sung Nháp cho kho (JSON vì có danh sách dòng – CLAUDE.md 4.2).
+        /// Quyền Sửa Bếp hôm nay hoặc Sửa mẻ; người xin không tự ghi sổ (ghi sổ cần Sửa scm-issue).
+        /// </summary>
+        [HttpPost("RequestExtra")]
+        [Security.Permission("prod-kitchen-today", Services.Interface.PermissionAction.Edit, OrGrants = ["prod-batch:Edit"])]
+        public async Task<IActionResult> RequestExtra([FromBody] AppDelicare.Model.Model.BatchExtraRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.RequestExtra(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " RequestExtra: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>T17: Kế hoạch → Đang nấu.</summary>
         [HttpPost("Start")]
         public async Task<IActionResult> Start([FromForm] ProductionBatchStartRequest request)

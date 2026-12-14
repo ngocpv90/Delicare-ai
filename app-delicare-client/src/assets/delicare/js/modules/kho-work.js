@@ -28,7 +28,7 @@
 .kw-chip.r{border-color:#f3c2c2;background:#fdf2f2;color:#b42318}.kw-chip.o{border-color:#f7d3b4;background:#fff6ee;color:#b54708}
 .kw-who{font-size:12px;color:#6b7a70;margin:0 0 8px;padding:8px 16px 0}.kw-who:empty{display:none}.kw-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .kw-gh{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.kw-foot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end;margin-top:12px}
-.kw-st{font-size:12px}.kw-sec{margin-bottom:16px}.kw-sec h3{font-size:15px;font-weight:600;margin:0 0 6px}`;
+.kw-st{font-size:12px}.kw-grp{align-self:center;font-size:11px;font-weight:700;letter-spacing:.04em;color:#6F9131;background:#EFF5E5;border-radius:6px;padding:2px 8px;margin:0 2px 0 10px;white-space:nowrap}.kw-sec{margin-bottom:16px}#kwExtra .kw-sec{padding:0 16px}.kw-sec h3{font-size:15px;font-weight:600;margin:0 0 6px}#kwOutT .tag,#kwExtra .tag{white-space:normal;max-width:100%}`;
     document.head.appendChild(s);
   }
 
@@ -48,6 +48,9 @@
   // Tab cũ của Kho hôm nay / liên kết cũ → tab mới (PM-2 "Nhận ở Kho hôm nay ›", thẻ Việc của tôi).
   const OLD = { WAIT_RECEIVE: 'rcv', WAIT_GIVE: 'rcv', IN_PREP: 'prep', WAIT_POST: 'post', POSTED: 'done', sup: 'out', ret: 'keep', hold: 'keep', soon: 'keep' };
   const visible = s => TABS.filter(t => t.show(s));
+  // D-195 a: tab chia nhóm NHẬP (Nhận hàng · Sơ chế · Nhập kho) và XUẤT (Xuất cho bếp · Nhận dư & hạn giữ) – nhãn trước tab đầu của nhóm.
+  const GRP = { rcv: 'NHẬP', prep: 'NHẬP', post: 'NHẬP', out: 'XUẤT', keep: 'XUẤT' };
+  const grpHead = (list, t) => { const g = GRP[t.k]; if (!g) return ''; const first = list.find(z => GRP[z.k] === g); return first === t ? `<span class="kw-grp" aria-hidden="true">${g}</span>` : ''; };
   const defTab = list => {
     const has = k => list.some(t => t.k === k);
     if (lead() && has('all')) return 'all';
@@ -110,6 +113,7 @@
     const pk = (p.tab || '') + '|' + (p.sup || '');
     if (p.tab && st.pKey !== pk) { st.pKey = pk; st.tab = OLD[p.tab] || p.tab; }
     else if (!p.tab) st.pKey = '';
+    if (p.req && st.reqSeen !== p.req) { st.reqSeen = p.req; st.req = p.req; st.tab = 'out'; } // XK-1: thẻ Việc của tôi "Bếp xin xuất thêm" → mở form
     Store.query('WarehouseToday/GetSetup', {}).then(x => {
       if (!el.isConnected) return;
       const s = st.setup = (x && x.ok && x.data) || { prepMode: 'OFF', hasKitchenStore: false };
@@ -121,7 +125,7 @@
       el.innerHTML = APP.header(f, head, { noNote: true, sub: '<div class="kw-chips" id="kwChips"></div>' })
         // KHO-6.2 (D-192 d): bản cài chưa bật FULL → báo rõ, không ẩn im lặng.
         + (s.prepMode !== 'FULL' && mainKho() ? `<div class="notice info kw-prepoff">${I('info')}<div>Bản cài chưa bật sơ chế đầy đủ – hàng nhận xong vào thẳng kho hàng hóa, không có bước giao Tổ sơ chế (quản trị viên bật trong cài đặt Sơ chế).</div></div>` : '')
-        + `<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" id="kwTabs">${list.map(t => `<button type="button" class="tab ${t.k === st.tab ? 'active' : ''}" data-kwt="${t.k}">${esc(t.label)}<span class="dl-c ${WARN.has(t.k) && st.counts[t.k] ? 'w' : ''}">${st.counts[t.k] != null ? U.num(st.counts[t.k]) : ''}</span></button>`).join('')}</div>`
+        + `<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" id="kwTabs">${list.map(t => grpHead(list, t) + `<button type="button" class="tab ${t.k === st.tab ? 'active' : ''}" data-kwt="${t.k}">${esc(t.label)}<span class="dl-c ${WARN.has(t.k) && st.counts[t.k] ? 'w' : ''}">${st.counts[t.k] != null ? U.num(st.counts[t.k]) : ''}</span></button>`).join('')}</div>`
         + `<div class="kw-who" id="kwWho"></div><div id="kwBody"><div class="muted small">Đang tải…</div></div></div>`;
       const ab = el.querySelector('#kwAuto'); if (ab) ab.onchange = () => { APP.autoLabelSet(ab.checked); UI.toast(ab.checked ? 'Bật tự in tem khi lưu / nhập kho' : 'Tắt tự in tem – in sau: chọn dòng → In tem', 'ok'); };
       el.querySelectorAll('[data-kwt]').forEach(b => b.onclick = () => { if (st.tab === b.dataset.kwt) return; st.tab = b.dataset.kwt; showTab(el, f, p, list); });
@@ -164,6 +168,8 @@
     const t = TABS.find(z => z.k === st.tab) || {};
     el.querySelector('#kwWho').textContent = t.who ? 'Người làm: ' + t.who : '';
     const hd = el.querySelector('.heading-actions'), fb = hd && hd.querySelector('#ktFind'); if (fb && st.tab !== 'rcv') fb.remove();
+    const ob = hd && hd.querySelector('#kwIssue'); if (ob && st.tab !== 'out') ob.remove();
+    if (st.tab === 'out' && hd && !ob && can('scm-issue', 'add') && APP.issueForm) { hd.insertAdjacentHTML('afterbegin', `<button class="btn primary" id="kwIssue">${I('plus')} Lập phiếu xuất</button>`); hd.querySelector('#kwIssue').onclick = () => APP.issueForm({ kind: 'EXTRA', batches: st.outBatches, done: () => { const b2 = document.querySelector('[data-kwt="out"]'); if (b2) { st.tab = ''; b2.click(); } } }); }
     const V = APP.khoViews || {};
     body.innerHTML = '';
     const sub = document.createElement('div'); body.appendChild(sub);
@@ -203,6 +209,10 @@
       if (!box.isConnected) return;
       if (!x.ok || !x.data) { box.innerHTML = `<div class="muted">${esc(x.message || 'Không tải được việc xuất cho bếp')}</div>`; return; }
       const m = x.data, ks = k && k.ok && k.data && k.data.warehouseId ? k.data : null, re = () => drawOut(box);
+      st.outBatches = m.listBatch || [];
+      box.innerHTML = '<div id="kwExtra"></div><div id="kwOutT"></div>';
+      drawExtra(box.querySelector('#kwExtra'), m, re);
+      const tbox = box.querySelector('#kwOutT');
       st.shift = m.shiftCode || st.shift;
       const showKs = m.hasKitchenStore, canScan = can('scm-issue', 'edit') && !!APP.issueScan;
       const supOf = id => ks && (ks.listSupply || []).find(s2 => s2.productionBatchId === id && !s2.done);
@@ -223,7 +233,7 @@
       if (showKs) cols.push({ k: 'sup', label: '① Kho bảo quản cấp', num: true, render: r => (r.empty ? '' : r.l.suppliedQuantity ? `<b>${q3(r.l.suppliedQuantity)}</b>` : supOf(r.b.productionBatchId) ? '<span class="small orange">Chờ cấp</span>' : '<span class="muted">Không có</span>'), sortv: r => r.l.suppliedQuantity || 0 });
       cols.push({ k: 'iss', label: '② Kho xuất', render: issueCell, sortv: r => r.l.issueQuantity || 0 },
         { k: 'rcv', label: 'Bếp nhận', num: true, render: r => (r.empty || r.l.receivedQuantity == null ? '<span class="muted">Chưa cân</span>' : `<b class="${r.l.deviation ? 'orange' : ''}">${q3(r.l.receivedQuantity)}</b>${r.l.deviation ? `<div class="small orange">lệch ${U.num(r.l.deviationPercent, 1)} %</div>` : ''}`), sortv: r => r.l.receivedQuantity || 0 });
-      const tbl = UI.table(box, { rows,
+      const tbl = UI.table(tbox, { rows,
         // Anh báo 12/12: nhóm mẻ nấu mở / gập như tab Nhận hàng (▾ + dòng con thụt lề), nhớ mẻ đang gập khi vẽ lại.
         group: { fold: true, closed: st.outClosed, key: r => r.b.productionBatchId, order: r => (r.b.startAt || '9') + '|' + (r.b.batchNumber || ''),
           head: (r, g) => { const b = r.b, sp = supOf(b.productionBatchId), dev = g.some(z => z.l.deviation);
@@ -260,9 +270,25 @@
         });
       }
       box.insertAdjacentHTML('beforeend', `<div class="small muted mt">${showKs ? 'Thứ tự: ① kho bảo quản cấp hàng dư trước' + (m.kitchenStoreEnabled ? ' (số cấp trừ vào phiếu Nháp của Kho)' : '') + ' → ② Kho xuất phần thiếu. ' : ''}Bếp nhận lệch quá ${U.num(m.tolerancePercent || 2, 1)} % tô cam – bấm Xem lệch mở mẻ.</div>`);
-      APP.khoTabCount('out', shifts.reduce((a, sh) => a + (sh.draftLineCount || 0), 0));
+      APP.khoTabCount('out', shifts.reduce((a, sh) => a + (sh.draftLineCount || 0), 0) + (m.listExtraRequest || []).length);
       return tbl;
     });
+  }
+
+  // XK-1 (D-195 c, e): Bếp xin xuất thêm (phiếu Nháp loại Bổ sung bếp lập) + Phiếu xuất bổ sung / khác hôm nay.
+  function drawExtra(el, m, re) {
+    const reqs = m.listExtraRequest || [], done = m.listExtraToday || [], canIss = can('scm-issue', 'edit') && !!APP.issueForm;
+    const hmS = v => (v ? new Date(v).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '');
+    const parts = [];
+    if (reqs.length) parts.push(`<div class="kw-sec"><h3>Bếp xin xuất thêm <span class="badge orange">${U.num(reqs.length)}</span></h3><div class="table-wrap"><table class="table dc-table"><thead><tr><th>Mẻ</th><th>Xin thêm</th><th>Lý do</th><th>Người xin</th><th></th></tr></thead><tbody>`
+      + reqs.map((r, i) => `<tr><td><b>${esc(r.batchNumber || '')}</b><div class="small muted">${esc(r.dishName || '')}</div></td><td>${esc(r.items || '')}${r.isOverNorm ? ' <span class="badge red">Vượt định mức</span>' : ''}<div class="small muted">${esc(r.warehouseName || '')}</div></td><td>${esc(r.reason || '')}</td><td>${esc(r.requestedByName || '')}<div class="small muted">${hmS(r.requestedAt)}</div></td>`
+        + `<td style="white-space:nowrap">${canIss ? `<button class="btn xs primary" data-xr="${i}">Lập phiếu xuất</button> <button class="btn xs" data-xn="${i}">Không xuất</button>` : '<span class="small muted">Nhân viên kho làm</span>'}</td></tr>`).join('') + '</tbody></table></div></div>');
+    if (done.length) parts.push(`<div class="kw-sec"><h3>Phiếu xuất bổ sung / khác hôm nay</h3><div class="table-wrap"><table class="table dc-table"><thead><tr><th>Số phiếu</th><th>Loại</th><th>Mẻ / lý do</th><th>Hàng xuất</th><th>Trạng thái</th></tr></thead><tbody>`
+      + done.map(r => `<tr><td><a href="#/scm-issue?id=${esc(r.id)}">${esc(r.issueNumber || '')}</a><div class="small muted">${hmS(r.requestedAt)} · ${esc(r.requestedByName || '')}</div></td><td>${esc(r.kindName || '')}</td><td>${r.batchNumber ? '<b>' + esc(r.batchNumber) + '</b> ' + esc(r.dishName || '') : ''}<div class="small muted">${esc(r.reason || '')}${r.rejectReason ? ' · Không xuất: ' + esc(r.rejectReason) : ''}</div></td><td>${esc(r.items || '')}${r.isOverNorm ? ' <span class="badge red">Vượt định mức</span>' : ''}</td><td>${UI.tag(esc(r.statusName || ''), r.status === 'Issued' ? 'green' : r.status === 'Cancelled' ? 'gray' : 'orange')}</td></tr>`).join('') + '</tbody></table></div></div>');
+    el.innerHTML = parts.join('');
+    el.querySelectorAll('[data-xr]').forEach(b => b.onclick = () => APP.issueForm({ req: reqs[+b.dataset.xr], done: re }));
+    el.querySelectorAll('[data-xn]').forEach(b => b.onclick = () => APP.issueReject(reqs[+b.dataset.xn], re));
+    if (st.req) { const r = reqs.find(z => z.id === st.req); st.req = null; if (r && canIss) APP.issueForm({ req: r, done: re }); else if (!r) UI.toast('Yêu cầu xin xuất thêm đã được xử lý', 'info'); }
   }
 
   // ---------------------------------------------------------------- Cuối ngày

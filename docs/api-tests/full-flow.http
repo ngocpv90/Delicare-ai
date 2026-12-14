@@ -1116,6 +1116,58 @@ Content-Type: application/x-www-form-urlencoded
 
 Id={{batch2}}
 
+########## 11b. XK-1 (D-195): MỌI LẦN XUẤT CÓ PHIẾU – BẾP XIN XUẤT THÊM → KHO LẬP PHIẾU BỔ SUNG; PHIẾU KHÁC BẮT LÝ DO
+### 11b.1 Bếp xin xuất thêm 1 kg rau cải (sơ chế) cho mẻ Cơm – ngoài định mức nên bắt lý do, được nhận (phiếu Bổ sung Nháp, chưa chọn lô)
+# @name xk1req
+# @expect data.listCreated length == 1
+POST {{base}}/api/ProductionBatch/RequestExtra
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "id": "{{batch2}}", "reason": "[DEMO] rơi vãi khi nấu", "listLine": [ { "ingredientId": "{{prepRc.response.body.listData[0].preppedIngredientId}}", "quantity": 1, "warehouseId": "{{warehouseId}}" } ] }
+
+### 11b.1b CHỐT AN TOÀN → 400: xin xuất thêm ngoài định mức mà không ghi lý do
+POST {{base}}/api/ProductionBatch/RequestExtra
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "id": "{{batch2}}", "listLine": [ { "ingredientId": "{{prepRc.response.body.listData[0].preppedIngredientId}}", "quantity": 1, "warehouseId": "{{warehouseId}}" } ] }
+
+### 11b.2 CHỐT AN TOÀN → 400: phiếu bếp xin chưa chọn lô không ghi sổ thẳng
+POST {{base}}/api/MaterialIssue/Post
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+Id={{xk1req.response.body.data.listCreated[0].id}}
+
+### 11b.3 Kho lập phiếu xuất (FEFO chọn lô) và ghi sổ luôn
+# @expect data.materialIssue.status == Issued
+# @expect data.materialIssue.note contains Vượt định mức
+POST {{base}}/api/MaterialIssue/UpdateDraft
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "id": "{{xk1req.response.body.data.listCreated[0].id}}", "post": true, "reason": "[DEMO] hao hụt khi nấu", "listLine": [ { "ingredientId": "{{prepRc.response.body.listData[0].preppedIngredientId}}", "quantity": 1 } ] }
+
+### 11b.4 CHỐT AN TOÀN → 400: phiếu xuất Khác không ghi lý do
+POST {{base}}/api/MaterialIssue/Create
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "warehouseId": "{{warehouseId}}", "issueKind": "OTHER", "listLine": [ { "ingredientId": "{{prepRc.response.body.listData[0].preppedIngredientId}}", "quantity": 0.5 } ] }
+
+### 11b.5 Phiếu xuất Khác có lý do (Nháp)
+# @expect data.materialIssue.issueKind == OTHER
+POST {{base}}/api/MaterialIssue/Create
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "warehouseId": "{{warehouseId}}", "issueKind": "OTHER", "reason": "[DEMO] mẫu thử QC", "listLine": [ { "ingredientId": "{{prepRc.response.body.listData[0].preppedIngredientId}}", "quantity": 0.5 } ] }
+
+### 11b.6 Xuất cho bếp: phiếu bổ sung / khác trong ngày
+GET {{base}}/api/WarehouseToday/GetKitchenOut?date={{day}}
+Authorization: Bearer {{token}}
+
 ### UI-6.25 (D-106): XONG MẺ một chạm – lõi 82 °C + 1000 suất + kết thúc nấu trong 1 giao dịch; QA-1: chưa lưu mẫu vẫn tự Đạt (D-42 chặn ở xuất chuyến) → tự lệnh đóng gói
 # @expect data.batch.status == Passed
 POST {{base}}/api/ProductionBatch/Complete
@@ -1515,8 +1567,8 @@ Content-Type: application/x-www-form-urlencoded
 
 Id={{poDone.response.body.listData[0].id}}
 
-### 14.2 Giá thành thực tế theo lệnh (NVL: bò 200 × 300.000 = 60.000.000; gạo 120 × 20.000 = 2.400.000) + chênh lệch tiêu hao
-# @expect data.breakdown.materialCost == 62400000
+### 14.2 Giá thành thực tế theo lệnh (NVL: bò 200 × 300.000 = 60.000.000; gạo 120 × 20.000 = 2.400.000; XK-1 bước 11b: rau cải sơ chế xuất thêm 1 kg × 16.666,67 = 16.666,67) + chênh lệch tiêu hao
+# @expect data.breakdown.materialCost == 62416666.67
 # @expect data.listData[dishId={{dishBeefId}}].costPerPortion == 60000
 GET {{base}}/api/ActualCost/GetList?From={{day}}&To={{day}}
 Authorization: Bearer {{token}}
@@ -1532,9 +1584,9 @@ Content-Type: application/x-www-form-urlencoded
 
 OrderId={{orderId}}
 
-### Giá vốn 62.400.000 cho 990 suất nhận (63.030,30 đ / suất – phần không phục vụ tính vào suất nhận); doanh thu 34.930.000 = tiền đã chốt đối soát, cùng nguồn Bảng kê (FIX-E2E-1.3 #37; giá bán [DEMO] thấp hơn giá vốn do số liệu thử)
+### Giá vốn 62.416.666,67 (gồm 1 kg rau cải xuất thêm ở 11b) cho 990 suất nhận (63.047,14 đ / suất – phần không phục vụ tính vào suất nhận); doanh thu 34.930.000 = tiền đã chốt đối soát, cùng nguồn Bảng kê (FIX-E2E-1.3 #37; giá bán [DEMO] thấp hơn giá vốn do số liệu thử)
 # @expect listData[0].acceptedMeals == 990
-# @expect listData[0].totalActualCost == 62400000
+# @expect listData[0].totalActualCost == 62416666.67
 # @expect listData[0].revenue == 34930000
 GET {{base}}/api/MealCost/GetList?OrderId={{orderId}}
 Authorization: Bearer {{token}}

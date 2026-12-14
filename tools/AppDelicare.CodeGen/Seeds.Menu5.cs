@@ -403,6 +403,8 @@ public static partial class Seeds
         // KHO-2.5 (D-164 f, l): Chuyển kho – nhân viên của kho đi soạn + Xuất chuyển, nhân viên kho đến Nhận chuyển (Thêm + Sửa); Trưởng mua hàng & kho nhận qua vòng gộp OPS-WH.
         G("OPS-WH", EditR.Or(ix), ["scm-transfer"]);
         G("OPS-KSTORE", EditR, ["scm-transfer"]);
+        // XK-1 (D-195 h): Nhân viên kho bảo quản lập / ghi sổ phiếu xuất (Bổ sung cho bếp từ kho bảo quản, Khác) – Thêm + Sửa + In phiếu xuất.
+        G("OPS-KSTORE", EditR.Or(ix), ["scm-issue"]);
 
         foreach (string src in new[] { "OPS-SCM", "OPS-WH" })
         {

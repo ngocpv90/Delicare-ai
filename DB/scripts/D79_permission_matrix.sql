@@ -612,6 +612,7 @@ INSERT INTO @Allow VALUES
     (N'OPS-KSTORE', N'#/scm-kstore', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-inv-balance', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-KSTORE', N'#/scm-docs', 1, 0, 0, 0, 1, 1, 0),
+    (N'OPS-KSTORE', N'#/scm-issue', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-KSTORE', N'#/scm-transfer', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-stockcount', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-KSTORE', N'#/scm-disposal', 1, 1, 1, 0, 0, 0, 0),
@@ -1033,9 +1034,9 @@ INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/ai-agent-log', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/ai-flow', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/ai-tasks', 1, 1, 1, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/ai-schedule', 1, 1, 1, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/ai-cost', 1, 1, 1, 0, 0, 0, 0);
+    (N'FIN-IT', N'#/ai-schedule', 1, 1, 1, 0, 0, 0, 0);
 INSERT INTO @Allow VALUES
+    (N'FIN-IT', N'#/ai-cost', 1, 1, 1, 0, 0, 0, 0),
     (N'FIN-IT', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/crm-customer', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/crm-contract', 1, 0, 0, 0, 0, 0, 0),

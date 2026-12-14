@@ -21,7 +21,7 @@ namespace AppDelicare.Services.Implement
 {
     public partial class MaterialIssueService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
         , IAuditChangeService auditChangeService, IInventoryLedgerService inventoryLedgerService, IDocumentNumberService documentNumberService
-        , IClock clock, IOptions<BusinessRulesOptions> rules, INotificationService notifications) : IMaterialIssueService
+        , IClock clock, IOptions<BusinessRulesOptions> rules, INotificationService notifications, Lazy<IProductionBatchService> batches) : IMaterialIssueService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IDapperRepository _dapperRepository = dapperRepository;
@@ -32,6 +32,8 @@ namespace AppDelicare.Services.Implement
         private readonly IClock _clock = clock;
         private readonly BusinessRulesOptions _rules = rules.Value;
         private readonly INotificationService _notifications = notifications;
+        /// <summary>XK-1: kiểm mẻ + định mức của phiếu Bổ sung (Lazy – ProductionBatchService cũng dùng IMaterialIssueService).</summary>
+        private readonly Lazy<IProductionBatchService> _batches = batches;
 
         public async Task<IResults<MaterialIssueViewModel>> GetAll(MaterialIssueSearchRequest request)
         {
@@ -254,6 +256,24 @@ namespace AppDelicare.Services.Implement
                 var db = _unitOfWork.DbContext;
                 bool useFefo = await InventoryLotRules.UseFefoAsync(db, request.WarehouseId, request.IngredientId);
                 var rows = await InventoryLotRules.LoadAsync(db, _clock.Today, _rules.ExpiringLotDays, request.WarehouseId, request.IngredientId, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince);
+                // XK-1: phiếu gắn lệnh (bổ sung cho mẻ) dùng được phần lệnh đã giữ chỗ – cùng cách tính với BuildIssueAsync.
+                Guid? orderId = request.ProductionOrderId;
+                if (orderId == null && request.ProductionBatchId is { } batchId)
+                {
+                    orderId = await db.ProductionBatch.AsNoTracking().Where(b => b.Id == batchId).Select(b => (Guid?)b.ProductionOrderId).FirstOrDefaultAsync();
+                }
+                if (orderId != null)
+                {
+                    var own = await ReservationRules.AvailableForOrderAsync(db, [request.IngredientId], _clock.Today, orderId);
+                    if (own != null)
+                    {
+                        foreach (var row in rows.Where(r => own.ContainsKey(r.BalanceId)))
+                        {
+                            row.AvailableQuantity = own[row.BalanceId];
+                            row.ReservedQuantity = row.OnHandQuantity - row.AvailableQuantity;
+                        }
+                    }
+                }
                 var suggestion = InventoryLotRules.Suggest(rows, request.WarehouseId, request.IngredientId, request.Quantity, useFefo);
                 return Result<LotSuggestionModel>.Success(suggestion, ConstantHelper.Message.GetAllSuccessfully);
             }
@@ -276,11 +296,28 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var warnings = new List<string>();
+                // XK-1 (D-195 b): loại lập tay EXTRA / OTHER – kiểm mẻ, lý do, định mức trước khi phân bổ lô.
+                string? manualNote = null;
+                if (!string.IsNullOrWhiteSpace(request.IssueKind) && !string.Equals(request.IssueKind.Trim(), MaterialIssueKind.Normal, StringComparison.OrdinalIgnoreCase))
+                {
+                    var (note, manualError) = await PrepareManualAsync(request);
+                    if (manualError != null)
+                    {
+                        _unitOfWork.RollbackTransaction();
+                        return Result<MaterialIssueDetailModel>.Fail(manualError);
+                    }
+                    manualNote = note;
+                }
                 var (issue, lines, error) = await BuildIssueAsync(request, warnings);
                 if (error != null)
                 {
                     _unitOfWork.RollbackTransaction();
                     return Result<MaterialIssueDetailModel>.Fail(error);
+                }
+                if (manualNote != null)
+                {
+                    issue!.IssueKind = request.IssueKind!;
+                    issue.Note = manualNote;
                 }
                 string number = await _documentNumberService.NextAsync(DocumentKind.MaterialIssue, _clock.Today);
                 issue!.IssueNumber = number;
@@ -475,6 +512,18 @@ namespace AppDelicare.Services.Implement
                 {
                     _unitOfWork.RollbackTransaction();
                     return Result<MaterialIssueDetailModel>.Fail(ConstantHelper.Message.IssueNeedsLine);
+                }
+                // XK-1: yêu cầu bếp xin xuất thêm còn dòng chưa chọn lô (nguyên liệu có tồn theo lô) → kho chọn lô trước khi ghi sổ.
+                foreach (var noLot in lines.Where(l => l.MaterialLotId == null).Select(l => l.IngredientId).Distinct())
+                {
+                    bool lotTracked = await db.InventoryBalance.AsNoTracking().AnyAsync(b => !b.IsDeleted && b.WarehouseId == issue.WarehouseId && b.IngredientId == noLot && b.MaterialLotId != null && b.OnHandQuantity > 0);
+                    bool lotless = await db.InventoryBalance.AsNoTracking().AnyAsync(b => !b.IsDeleted && b.WarehouseId == issue.WarehouseId && b.IngredientId == noLot && b.MaterialLotId == null && b.AvailableQuantity > 0);
+                    if (lotTracked && !lotless)
+                    {
+                        string name = await db.Ingredient.AsNoTracking().Where(i => i.Id == noLot).Select(i => i.Name).FirstOrDefaultAsync() ?? string.Empty;
+                        _unitOfWork.RollbackTransaction();
+                        return Result<MaterialIssueDetailModel>.Fail(string.Format(ConstantHelper.Message.IssueLineNeedsLot, issue.IssueNumber ?? issue.IssueNo, name));
+                    }
                 }
                 DateTime today = _clock.Today;
                 // BE2.4: phiếu của lệnh SX đã giữ chỗ → khả dụng = tồn − giữ chỗ của lệnh khác (phần lệnh đã giữ được xuất).
