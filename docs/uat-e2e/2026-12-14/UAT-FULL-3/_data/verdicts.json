@@ -54,15 +54,15 @@
   },
   {
    "id": "E06",
-   "role": "COO",
-   "verdict": "Không cần",
-   "note": "Yêu cầu sau chốt do Trưởng phòng KD duyệt (E05); COO không phải bước bắt buộc"
+   "role": "Job 20:15–21:00 / (COO)",
+   "verdict": "Đạt (có vấn đề)",
+   "note": "PurchasePlanEvening 20:15 (0 đề nghị mới), Mrp 20:30 Skipped vì KS-261215 đã phát hành, IngredientsTonight 21:00 \"0 dòng nhu cầu, thiếu 0\" – sai so với 20 / 7 NL thiếu ở màn khác (PLAN3-E06-1 🟠). Duyệt sau chốt do SAL-HEAD làm ở E05. Chạy lại tay 21:06 cùng kết quả"
   },
   {
    "id": "E07",
    "role": "OPS-PLAN",
-   "verdict": "Một phần",
-   "note": "KH 15/12 KS-261215 job tạo 20:00:28 + tự phát hành 20:00:30; KS-261214 / KS-261216 có thẻ thiếu. Tuần 21/12 \"Đã công bố\" chỉ nhờ thực đơn [DEMO] (PLAN3-E07-1)"
+   "verdict": "Đạt (có vấn đề)",
+   "note": "KS-261215 tự lập 20:00:28 + tự phát hành 20:00:30; 15/12 \"20 NL chưa giữ đủ – lệnh vẫn chạy\", thẻ Mua hàng \"thiếu 7 NL\" (PLAN3-E06-1). COO không có thẻ Chưa có kế hoạch (đúng). Tuần 21/12 \"Đã công bố\" chỉ nhờ thực đơn [DEMO] (PLAN3-E07-1)"
   },
   {
    "id": "E08",
@@ -180,7 +180,7 @@
   {
    "id": "ops-plan",
    "code": "OPS-PLAN",
-   "verdict": "Một phần – xem kế hoạch / thực đơn được; lập kế hoạch 15/12 chờ 20:00; tuần sau \"Đã công bố\" nhờ [DEMO]"
+   "verdict": "Đạt (có vấn đề) – KH 15/12 tự lập + phát hành lúc chốt, ngoại lệ thiếu NL có thẻ Mua hàng; số thiếu lệch giữa các màn (PLAN3-E06-1); tuần sau \"Đã công bố\" nhờ [DEMO]"
   },
   {
    "id": "ops-scm",

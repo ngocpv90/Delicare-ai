@@ -35,7 +35,7 @@
 
 ## 7. Chưa làm / còn rủi ro
 
-- **E22 (job đêm) chưa chạy**; E04–E05 đã chạy lượt tối 20:04–20:12. Chưa kiểm khách GIẢM suất sau chốt (không có đường – SALES3-E05-1).
+- **E22 (job đêm) chưa chạy**; E04–E07 đã chạy lượt tối 20:04–21:10. Chưa kiểm khách GIẢM suất sau chốt (không có đường – SALES3-E05-1).
 - **E20 / E23 chưa kiểm trọn:** chưa có đơn nào "Đã giao" (cần giao đủ mọi ca) → Đối soát, Bảng kê, Chứng từ doanh thu chưa có dữ liệu thật của lượt này. Cần tài khoản tài xế `uat.*` hoặc cách cho điều phối ghi bàn giao thay.
 - **E12–E13 (sơ chế, tách lỗi)** không chạy → QA2-E14-1 chưa kiểm lại.
 - Dữ liệu [DEMO] của full-flow nằm chung DB dev làm sai nhiều số / thẻ (G5) – nên dọn trước UAT với người dùng thật.
