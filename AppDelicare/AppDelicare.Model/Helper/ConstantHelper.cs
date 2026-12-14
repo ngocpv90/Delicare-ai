@@ -1331,6 +1331,9 @@ namespace AppDelicare.Model.Helper
             public static readonly string VoucherMarkedCreated = "Đã đánh dấu {0} chứng từ đã lập trên AMIS";
             public static readonly string AmisNothingMissing = "Không còn mã nào cần tạo trên AMIS";
             public static readonly string VehicleDriverInvalid = "Tài xế mặc định phải là nhân viên đang làm việc";
+            /// <summary>LOG2-E19-1: người điều phối không có quyền duyệt → đã gửi yêu cầu xếp có điều kiện.</summary>
+            public static readonly string LoadOverrideSent = "Chuyến {0} chưa đủ thực đơn – đã gửi yêu cầu xếp có điều kiện {1} cho Phê duyệt › Xếp xe chưa đủ hàng. Duyệt xong bấm Xếp lên xe lại.";
+            public static readonly string LoadOverridePending = "Chuyến {0} đang chờ duyệt xếp có điều kiện – duyệt xong bấm Xếp lên xe lại.";
             public static readonly string LoadOverrideNoRight = "Chỉ người có quyền \"Phê duyệt › Xếp xe chưa đủ hàng\" được xếp xe khi chuyến chưa đủ thực đơn";
             public static readonly string LoadOverrideReasonRequired = "Xếp có điều kiện phải ghi lý do";
             public static readonly string ChecklistVersionDuplicate = "Bộ kiểm tra {0} đã có phiên bản {1}.";

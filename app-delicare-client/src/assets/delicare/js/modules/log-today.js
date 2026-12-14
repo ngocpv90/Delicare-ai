@@ -104,7 +104,9 @@
     chipsInto(el, (st.shift ? `<span class="ks-chip g">${esc(shiftName(st.shift))}: ${U.num(okN)} / ${U.num(caPts.length)} điểm đủ thực đơn</span><span class="ks-chip b">${U.num(goneN)} / ${U.num(caRoutes.length)} chuyến đã xuất bến</span>` : '')
       + (lateN ? `<button type="button" class="ks-chip o" data-lc="run">${U.num(lateN)} điểm trễ</button>` : ''));
     const hd = el.querySelector('.heading-actions');
-    if (hd) { hd.innerHTML = canAdd ? `<button class="btn primary" id="ltdNew">${I('plus')} Lập chuyến</button>` : ''; const nb = hd.querySelector('#ltdNew'); if (nb) nb.onclick = () => createDlg(el, f); }
+    // LOG2-E19-1 (UAT-FULL-2): còn chuyến / điểm cũ gộp cả ngày (lập trước GH-1) → nút Tách chuyến cũ theo ca (DeliveryRoute/ConvertToShifts, chạy thử rồi mới làm).
+    const hasLegacy = shifts.some(s => s.id === NOSHIFT);
+    if (hd) { hd.innerHTML = (canAdd ? `<button class="btn primary" id="ltdNew">${I('plus')} Lập chuyến</button>` : '') + (hasLegacy && canEdit ? '<button class="btn" id="ltdConv">Tách chuyến cũ theo ca</button>' : ''); const nb = hd.querySelector('#ltdNew'); if (nb) nb.onclick = () => createDlg(el, f); const cb = hd.querySelector('#ltdConv'); if (cb) cb.onclick = () => convertDlg(el, f); }
     const reload = () => load(el, f);
     const moveOpts = cur => R.open.filter(r => r.id !== cur).map(r => `<option value="${esc(r.id)}">${esc(r.routeNo || '')}${r.vehicleName ? ' · ' + esc(String(r.vehicleName).split(' · ')[0]) : ''}</option>`).join('');
     const tabsEl = el.querySelector('[data-dltabs]');
@@ -181,11 +183,26 @@
   function loadRoute(r, reload) {
     if (!r) return;
     if (r.canLoad) return Store.act('DeliveryRoute/Load', { json: { id: r.id }, tables: TABLES }).then(x => { if (x.ok) { UI.toast('Đã xếp ' + esc(r.routeNo || '') + ' lên xe', 'ok'); reload(); } });
+    // LOG2-E19-1: không có quyền duyệt "Xếp xe chưa đủ hàng" → nút gửi yêu cầu duyệt (máy chủ lập yêu cầu DELIVERY_LOAD_SHORT).
+    const canOk = Store.perm('log-load-short').approve === true || Store.perm('wf-inbox?type=log-load-short').edit === true;
     const lacks = (r.listPoint || []).filter(pt => !pt.complete).map(pt => `${esc(pt.customerName || '')}: thiếu ${(pt.listMissing || []).map(esc).join(', ')}`);
     UI.modal({ title: 'Chuyến ' + esc(r.routeNo || '') + ' chưa đủ thực đơn của ca', size: 'md',
-      body: `<div class="notice warn">${I('alert')}<div>${lacks.join('<br>')}</div></div><div class="field mt"><label>Xếp có điều kiện – lý do (chỉ người có quyền duyệt điều phối)</label><textarea class="input" rows="2" id="ltdWhy"></textarea></div>`,
-      foot: '<button class="btn" data-close>Đóng</button><button class="btn danger" id="ltdForce">Xếp có điều kiện</button>',
-      onMount: (m, close) => m.querySelector('#ltdForce').onclick = () => { const why = m.querySelector('#ltdWhy').value.trim(); if (why.length < 3) return UI.toast('Ghi lý do xếp có điều kiện', 'err'); Store.act('DeliveryRoute/Load', { json: { id: r.id, overrideReason: why }, tables: TABLES }).then(x => { if (x.ok) { UI.toast('Đã xếp ' + esc(r.routeNo || '') + ' có điều kiện', 'warn'); close(); reload(); } }); } });
+      body: `<div class="notice warn">${I('alert')}<div>${lacks.join('<br>')}</div></div><div class="field mt"><label>${canOk ? 'Xếp có điều kiện – lý do' : 'Lý do xếp có điều kiện – gửi Phê duyệt › Xếp xe chưa đủ hàng (COO duyệt xong bấm Xếp lên xe lại)'}</label><textarea class="input" rows="2" id="ltdWhy"></textarea></div>`,
+      foot: `<button class="btn" data-close>Đóng</button><button class="btn danger" id="ltdForce">${canOk ? 'Xếp có điều kiện' : 'Gửi duyệt xếp có điều kiện'}</button>`,
+      onMount: (m, close) => m.querySelector('#ltdForce').onclick = () => { const why = m.querySelector('#ltdWhy').value.trim(); if (why.length < 3) return UI.toast('Ghi lý do xếp có điều kiện', 'err'); Store.act('DeliveryRoute/Load', { json: { id: r.id, overrideReason: why }, tables: TABLES, quiet: true }).then(x => { if (x.ok) { UI.toast('Đã xếp ' + esc(r.routeNo || '') + ' có điều kiện', 'warn'); close(); reload(); return; } const sentReq = /gửi yêu cầu xếp có điều kiện|đang chờ duyệt xếp có điều kiện/.test(x.message || ''); UI.toast(esc(x.message || 'Không xếp được'), sentReq ? 'info' : 'err'); if (sentReq) { close(); reload(); } }); } });
+  }
+  // LOG2-E19-1: tách chuyến / đơn giao cũ gộp cả ngày theo ca – chạy thử (DryRun) để xem số thay đổi, xác nhận mới ghi.
+  function convertDlg(el, f) {
+    const run = dry => Store.act('DeliveryRoute/ConvertToShifts', { form: { DeliveryDate: st.date, DryRun: dry }, tables: TABLES, quiet: true });
+    run(true).then(x => {
+      if (!x.ok) return UI.toast(esc(x.message || 'Không chạy thử được'), 'err');
+      const m = x.data || {}, msgs = (m.listMessage || []).slice(0, 8).map(esc);
+      UI.modal({ title: 'Tách chuyến cũ theo ca – ' + esc(st.date.split('-').reverse().join('/')), size: 'md',
+        body: `<p class="small muted">Chuyến lập trước khi giao theo ca gộp mọi ca trong ngày. Hệ thống ghi ca cho đơn giao, tách đơn nhiều ca; chuyến còn Kế hoạch giữ ca nhiều suất nhất – điểm của ca khác trả về "chưa gán chuyến" để Lập chuyến theo ca. Chuyến đã xếp / đã chạy giữ nguyên.</p>
+          <ul class="small"><li>Đơn giao được ghi ca: <b>${U.num(m.deliveryOrderSet || 0)}</b></li><li>Đơn giao tách theo ca: <b>${U.num(m.deliveryOrderSplit || 0)}</b></li><li>Chuyến lẫn nhiều ca: <b>${U.num(m.routeMixed || 0)}</b> · điểm trả về chưa gán: <b>${U.num(m.pointDetached || 0)}</b></li><li>Giữ nguyên (đã xếp / đã chạy): <b>${U.num(m.skipped || 0)}</b></li></ul>${msgs.length ? '<div class="small muted">' + msgs.join('<br>') + '</div>' : ''}`,
+        foot: '<button class="btn" data-close>Đóng</button><button class="btn primary" id="ltdConvGo">Tách theo ca</button>',
+        onMount: (mm, close) => mm.querySelector('#ltdConvGo').onclick = () => run(false).then(y => { if (!y.ok) return UI.toast(esc(y.message || 'Không tách được'), 'err'); UI.toast('Đã tách chuyến cũ theo ca', 'ok'); close(); load(el, f); }) });
+    });
   }
   // Đổi xe / gán tài xế cho chuyến chưa xuất bến (mockup: chuyến chưa có tài xế) – DeliveryRoute/Reassign.
   function reassignDlg(r, reload) {

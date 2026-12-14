@@ -212,6 +212,8 @@ namespace AppDelicare.Services.Implement
         /// </summary>
         /// <summary>UI-6.49 (6) (D-127 e): mục duyệt "Phê duyệt › Xếp xe chưa đủ hàng" (#/wf-inbox?type=log-load-short) – Load kèm OverrideReason khi chuyến chưa đủ thực đơn.</summary>
         public const string LoadShortApproveScreen = "log-load-short";
+        /// <summary>LOG2-E19-1: loại yêu cầu duyệt "Xếp xe chưa đủ hàng" (BusinessId = chuyến).</summary>
+        public const string LoadShortBusinessType = "DELIVERY_LOAD_SHORT";
 
         public static Task<bool> IsLoadedAsync(DatabaseContext db, Guid deliveryOrderId)
             => db.DeliveryLoading.AsNoTracking().AnyAsync(l => !l.IsDeleted && l.DeliveryOrderId == deliveryOrderId && l.Status == DeliveryLoadingStatus.Loaded
