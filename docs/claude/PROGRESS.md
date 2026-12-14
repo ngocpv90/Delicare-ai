@@ -745,7 +745,9 @@ Chưa làm / còn rủi ro:
 - MON-0423 Chả rim mắm dùng Nem rán 5 Cái / 100 suất – đã gửi duyệt MON-0423-V2 để bếp trưởng xác nhận (PROPOSED); kế hoạch đã lập bằng công thức cũ cần Lập lại.
 - "Lập lại kế hoạch không lấy giữ chỗ của phiếu nháp" chưa làm.
 - Job PID 15796 đang chạy bản cũ (lập chuyến cả ngày) – cần anh khởi động lại Job bản mới.
-- Chưa chạy lại cả lượt UAT-FULL-2 (AC: 0 🔴, 0 🟠).
+- Lượt chạy lại (14/12 chiều, biên bản mục 11–20): E15 / E18 Trưa / E19 đạt; phát sinh và đã sửa: 🔴 chia suất đơn nhỏ bị làm tròn 0 ở mọi mẻ (`PackingOrderService` ShareByNeedAsync + `.TopUp.cs` + `log-dispatch.js`; test `Packing_allocates_by_need_and_tops_up_starved_order_from_surplus`), 🟡 số kiểu máy trong câu thiếu nguyên liệu (`ProductionBatchService`), 🟡 trang chuyến ghi đủ 4 ca (`DeliveryRouteService` lấy ca của phiếu giao). Test Delivery + Production + SqlServer2022 141 xanh, full-flow 250/250 (2028-07-09), responsive log-packing-order / log-route 0 lỗi.
+- E20 (đối soát) chưa chạy lại được trong ngày: màn chỉ lấy đơn đã giao xong mọi ca; không có tài khoản UAT tài xế để bàn giao chuyến Trưa.
+- DB dev: 2 ô Cá chiên vừng ca Trưa 14/12 (NEOIMPLANT, VIn ngoài) thiếu thật vì đã đóng gói trước khi sửa.
 
 ### XK-1 – Kho tách nhập / xuất, mọi lần xuất có phiếu, bếp xin xuất thêm (D-195, nhánh `feat/XK-1-nhap-xuat-kho`, 14/12/2026) · `DONE`
 **Kế hoạch:** (1) rà `MaterialIssueService` / `ProductionBatchService.Materials` / `WarehouseTodayService.KitchenOut` / `MyTaskService.Handoff` / `kho-work.js` / `kho-docs.js`; (2) migration chỉ đổi CHECK `IssueKind` (+EXTRA, OTHER – D-195 b); (3) API bếp xin thêm + kho sửa / ghi sổ phiếu Nháp + kiểm vượt định mức; (4) form Lập phiếu xuất dùng chung (Việc kho hôm nay, Chứng từ kho, Tình trạng kho); (5) Chứng từ kho tab Nhập kho 4 nguồn, Xuất kho lọc nguồn / định mức; (6) quyền OPS-KSTORE `scm-issue`; (7) test + full-flow + UAT theo vai + responsive-audit.

@@ -554,7 +554,7 @@ namespace AppDelicare.Services.Implement
                 DateTime now = _clock.Now;
                 if (shortLines.Count > 0)
                 {
-                    string list = string.Join(", ", shortLines.Take(4).Select(l => $"{l.IngredientName} thiếu {l.Shortage.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)} {l.UnitName}"))
+                    string list = string.Join(", ", shortLines.Take(4).Select(l => $"{l.IngredientName} thiếu {ProductionRules.NumVi(Math.Round(l.Shortage, 3))} {l.UnitName}"))
                         + (shortLines.Count > 4 ? $"… (+{shortLines.Count - 4})" : string.Empty);
                     string? reason = request.Note?.Trim();
                     if (string.IsNullOrEmpty(reason) || reason.Length < 3)

@@ -217,11 +217,26 @@ namespace AppDelicare.Services.Implement
                 var dishIds = inputs.Select(i => i.DishId).Distinct().ToList();
                 var dishNames = await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name ?? d.Code);
                 var model = new PackingResultManyModel();
+                // UAT-FULL-2 (E18): ô chờ xử lý trước – lấy phần dư của lệnh chưa đóng gói trước khi các ô khác trong cùng lượt ghi đóng gói hết
+                inputs = [.. inputs.OrderByDescending(i => cells.Any(c => c.OrderId == i.OrderId && c.DishId == i.DishId && c.Status == "WAITING"))];
                 foreach (var input in inputs)
                 {
                     var cell = cells.FirstOrDefault(c => c.OrderId == input.OrderId && c.DishId == input.DishId && (request.ShiftId == null || c.ShiftId == request.ShiftId));
                     if (cell == null || cell.Status is "PACKED" or "DAMAGED")
                     {
+                        continue;
+                    }
+                    if (cell.Status == "WAITING" && await TopUpAsync(db, day, cell))
+                    {
+                        // UAT-FULL-2 (E18): đơn nhỏ chưa được chia → đã chuyển phần dư sang, đọc lại ô
+                        cells = await PackingReadiness.CellsAsync(db, _rules, day, [.. inputs.Select(i => i.OrderId).Distinct()]);
+                        cell = cells.FirstOrDefault(c => c.OrderId == input.OrderId && c.DishId == input.DishId && (request.ShiftId == null || c.ShiftId == request.ShiftId)) ?? cell;
+                        model.ListWarning.Add($"{dishNames.GetValueOrDefault(input.DishId)}: đã chuyển phần dư của đơn được chia thừa sang đơn chưa được chia");
+                    }
+                    if (cell.Status == "WAITING" && (await PackingReadiness.DishStatesAsync(db, day)).TryGetValue((cell.DishId, cell.ShiftId), out var ds) && ds.Ready)
+                    {
+                        // món đủ mẻ nhưng không còn phần dư chưa đóng gói để chuyển → thiếu thật: báo, ghi tiếp các ô khác
+                        model.ListWarning.Add($"{dishNames.GetValueOrDefault(input.DishId)}: một điểm giao chưa được chia (mẻ không còn phần dư) – nấu thêm hoặc ghi hỏng / thiếu");
                         continue;
                     }
                     if (cell.Status == "WAITING")
