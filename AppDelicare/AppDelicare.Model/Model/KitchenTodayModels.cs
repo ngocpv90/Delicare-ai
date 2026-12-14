@@ -13,6 +13,8 @@ namespace AppDelicare.Model.Model
         public List<KitchenTodayStepModel> ListStep { get; set; } = [];
         /// <summary>SX-1.2 (D-191 b): món của kế hoạch ngày chưa ra lệnh vì chưa có công thức khóa – chỉ món đó chờ (Bếp trưởng khóa công thức → tự ra lệnh).</summary>
         public List<KitchenWaitDishModel> ListWaitRecipe { get; set; } = [];
+        /// <summary>XK-1 (D-195 e): "Yêu cầu xin thêm của tôi" – phiếu Bổ sung do mình xin, trong 24 giờ (Chờ kho / Đã xuất / Kho không xuất + lý do).</summary>
+        public List<IssueExtraRequestModel> ListMyExtra { get; set; } = [];
     }
 
     public class KitchenWaitDishModel

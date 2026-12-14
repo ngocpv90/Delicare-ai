@@ -206,6 +206,11 @@ namespace AppDelicare.Services.Implement
                             DraftLineCount = g.Count(), UnconfirmedLineCount = g.Count(x => x.LotId != null && !x.LotConfirmed),
                         };
                     }).Where(p => p.Tag != null)];
+                // XK-1 (D-195 e): bếp xin xuất thêm còn chờ kho + phiếu Bổ sung / Khác lập trong ngày (phạm vi kho).
+                var scopedIssues = WarehouseScope.Apply(db.MaterialIssue.AsNoTracking(), allowed, i => i.WarehouseId);
+                // Khối "Bếp xin xuất thêm" chỉ lấy phiếu Nháp do bếp xin (Ghi chú có "Bếp xin xuất thêm"); phiếu Bổ sung kho tự lập (kể cả Nháp) vào "Phiếu xuất bổ sung / khác hôm nay".
+                model.ListExtraRequest = [.. (await IssueExtraRules.ListAsync(db, scopedIssues.Where(i => i.Status == MaterialIssueStatus.Draft && i.IssueKind == MaterialIssueKind.Extra))).Where(r => r.IsKitchenRequest)];
+                model.ListExtraToday = [.. (await IssueExtraRules.ListAsync(db, scopedIssues.Where(i => i.IssueDate >= day && i.IssueDate < end))).Where(r => !(r.Status == MaterialIssueStatus.Draft && r.IsKitchenRequest))];
                 return new Result<WarehouseKitchenOutModel> { ResponseCode = 200, Data = model };
             }
             catch (Exception ex)

@@ -167,6 +167,8 @@
     if (r.stage === 'WAIT_GIVE' && m.canGive) b.push(`<button class="btn xs" data-ka="give" data-k="${esc(r.key)}">Giao sơ chế</button>`);
     if (r.stage === 'WAIT_POST' && r.prepOrderId && m.canPost) b.push(`<button class="btn xs primary" data-ka="post" data-k="${esc(r.key)}">${r.needsCheck ? 'Cân kiểm' : 'Nhập kho'}</button>`);
     if (r.labelLotId && !r.labelPrinted && canPrint() && r.stage === 'POSTED') b.push(`<button class="btn xs" data-ka="label" data-k="${esc(r.key)}">In tem</button>`);
+    // XK-1 (D-195, mockup bảng B 4.8): dòng đã nhập kho → Xuất cho bếp… (hộp Lập phiếu xuất điền sẵn kho, mặt hàng, lô).
+    if (r.stage === 'POSTED' && r.labelLotId && APP.issueForm && Store.perm('scm-issue').add === true) b.push(`<button class="btn xs" data-ka="iss" data-k="${esc(r.key)}">Xuất cho bếp…</button>`);
     return b.join('');
   };
 
@@ -193,6 +195,18 @@
     wireActs(el, m, rows, rerender);
   }
 
+  // XK-1: lấy tồn của lô vừa nhập (kho, số khả dụng) rồi mở APP.issueForm loại Bổ sung cho bếp (chọn mẻ trong hộp).
+  function issueRow(r, rerender) {
+    Store.query('InventoryBalance/GetByLot', { MaterialLotId: r.labelLotId, IncludeZero: false }).then(x => {
+      if (!x.ok) return UI.toast(x.message || 'Không tải được tồn của lô', 'error');
+      const l = (x.list && x.list.length ? x.list : (x.data && x.data.listData) || x.listData || []).find(z => z.onHandQuantity > 0 && !z.isIntake);
+      if (!l) return UI.toast('Lô này không còn tồn để xuất', 'warn');
+      if (l.isBlocked) return UI.toast('Lô đang bị chặn xuất (tạm giữ / hết hạn / chưa đạt kiểm tra)', 'warn');
+      const q = l.availableQuantity > 0 ? l.availableQuantity : l.onHandQuantity;
+      APP.issueForm({ kind: 'EXTRA', warehouseId: l.warehouseId, done: rerender, lines: [{ ingredientId: l.ingredientId, qty: q, unitId: l.unitId, unitName: l.unitName, materialLotId: l.materialLotId, lot: { materialLotId: l.materialLotId, lotNumber: l.lotNumber, expiryDate: l.expiryDate, availableQuantity: q } }] });
+    });
+  }
+
   function wireActs(root, m, rows, rerender) {
     root.querySelectorAll('[data-ka]').forEach(b => b.onclick = e => {
       e.stopPropagation();
@@ -200,6 +214,7 @@
       if (b.dataset.ka === 'give') give([r], m, rerender);
       else if (b.dataset.ka === 'post') (r.needsCheck ? checkPost(r, m, rerender) : postAll([r], m, rerender));
       else if (b.dataset.ka === 'label') printRows([r], rerender);
+      else if (b.dataset.ka === 'iss') issueRow(r, rerender);
     });
   }
 
@@ -207,7 +222,7 @@
   // p.headEl = khung nút đầu trang của Việc kho hôm nay (nút "Nhận theo số đơn / hóa đơn…"). Nhận hàng = Chờ nhận + Đã nhận – còn việc (Chờ QA, Để lại chưa giao sơ chế);
   // Nhập kho = đã cân chờ nhập (chỉ sơ chế Đầy đủ). Đang sơ chế ở tab Sơ chế; đã nhập kho ở tab Đã xong.
   // QA-1.3 (D-190): bỏ nhóm "Chờ QA" – hàng nhận đi tiếp ngay, QA hậu kiểm ở màn riêng.
-  const EMBED = { rcv: r => r.stage === 'WAIT_RECEIVE' || r.stage === 'WAIT_GIVE', post: r => r.stage === 'WAIT_POST' && !!r.prepOrderId && !r.qcPending }; // WAIT_POST không phiếu sơ chế = hàng không sơ chế chờ QA (thuộc Nhận hàng)
+  const EMBED = { rcv: r => r.stage === 'WAIT_RECEIVE' || r.stage === 'WAIT_GIVE', post: r => (r.stage === 'WAIT_POST' && !!r.prepOrderId && !r.qcPending) || (r.stage === 'POSTED' && !!r.prepOrderId) }; // XK-1: dòng đã nhập kho hôm nay ở lại tab Nhập kho (nút Xuất cho bếp…), số trên tab chỉ đếm dòng chờ // WAIT_POST không phiếu sơ chế = hàng không sơ chế chờ QA (thuộc Nhận hàng)
   const intakeView = (el, f, p) => {
     f = f || FN[ID];
     const embed = p && !p.key && EMBED[p.embed] ? p.embed : null;
@@ -220,7 +235,7 @@
       if (!el.isConnected) return;
       if (!x.ok || !x.data) { (el.querySelector('#ktBody') || el).innerHTML = `<div class="card panel muted">${esc(x.message || 'Không tải được hàng nhập hôm nay')}</div>`; return; }
       const m = x.data, rows = (m.listRow || []).map(r => Object.assign({ Id: r.key }, r)).filter(r => !embed || EMBED[embed](r));
-      if (embed && APP.khoTabCount) APP.khoTabCount(embed, rows.length);
+      if (embed && APP.khoTabCount) APP.khoTabCount(embed, rows.filter(r => r.stage !== 'POSTED').length);
       if (p && p.key) return detail(el, f, m, p.key, rerender);
       const body = el.querySelector('#ktBody'); if (!body) return;
       const ab = el.querySelector('#ktAuto'); if (ab) ab.onchange = () => { APP.autoLabelSet(ab.checked); UI.toast(ab.checked ? 'Bật tự in tem khi lưu / nhập kho' : 'Tắt tự in tem – in sau: chọn dòng → In tem', 'ok'); };

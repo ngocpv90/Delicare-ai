@@ -50,6 +50,8 @@ namespace AppDelicare.Model.Option
         public OrderWeekOptions Order { get; set; } = new();
         /// <summary>GH-1 (D-194): giao hàng theo ca – BusinessRules:Delivery.</summary>
         public DeliveryRulesOptions Delivery { get; set; } = new();
+        /// <summary>XK-1 (D-195 d): cấu hình phiếu xuất kho lập tay – <c>BusinessRules:Issue</c>.</summary>
+        public IssueRulesOptions Issue { get; set; } = new();
         public int OrderCutoffHourPreviousDay { get; set; } = 20;
         public string OrderLockJobTime { get; set; } = "20:00";
         public string MrpJobTime { get; set; } = "20:30";
@@ -409,6 +411,16 @@ namespace AppDelicare.Model.Option
     {
         /// <summary>GH-1.1 ④: giờ giao dự kiến của điểm = giờ bắt đầu ca − số phút này (khi khung giờ nhận của điểm không nằm trong ca). PROPOSED – BA/PO CONFIRM.</summary>
         public int ArriveBeforeShiftMinutes { get; set; } = 30;
+    }
+
+    /// <summary>XK-1 (D-195 d): phiếu xuất kho bổ sung / khác.</summary>
+    public sealed class IssueRulesOptions
+    {
+        /// <summary>
+        /// XK-1 (D-195 d): số xuất (ca + bổ sung) của mẻ vượt định mức mẻ × (1 + % này) → vẫn xuất được nhưng bắt lý do, ghi "Vượt định mức" để Trưởng kho / COO hậu kiểm.
+        /// PROPOSED – BA/PO CONFIRM (mặc định 5).
+        /// </summary>
+        public decimal ExtraWarnPercent { get; set; } = 5m;
     }
 
     public sealed class PrepRulesOptions

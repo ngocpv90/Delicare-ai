@@ -48,7 +48,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Quản lý Kho › Chứng từ kho | `scm-docs` | X (IX) | X (IX) | X (IX) |
 | Quản lý Kho › Tổng quan kho (Trưởng kho) (tab của Việc kho hôm nay, không lên menu) | `scm-wh-status` | — | — | X |
 | Quản lý Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | S (IX) | — | S (IX) |
-| Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | S (IX) | — | S (IX) |
+| Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | S (IX) | S (IX) | S (IX) |
 | Quản lý Kho › Chuyển kho (tab của Chứng từ kho, không lên menu) | `scm-transfer` | S (IX) | S | S (IX) |
 | Quản lý Kho › Kiểm kê (tab của Chứng từ kho, không lên menu) | `scm-stockcount` | S (IX) | S (IX) | S (IX) |
 | Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | S (IX) | — | S (IX) |
@@ -206,6 +206,12 @@ Không làm: kết luận QA, đặt mua, duyệt hủy, quản lý kho bảo qu
    - **Xuất kho cho lệnh** → mở hộp xuất kho (4.8).
 
 ### 4.8 Xuất nguyên liệu cho sản xuất – `scm-issue`
+> **XK-1 (D-195, 14/12/2026): mọi lần hàng ra khỏi kho đều có phiếu xuất.** Ngoài phiếu theo ca, có 2 loại phiếu tay: **Bổ sung cho bếp** (gắn mẻ; bếp xin hoặc kho tự lập) và **Khác** (mẫu QC, hủy mẫu, xuất nội bộ… – **lý do bắt buộc**). Lập ở: nút **Xuất cho bếp…** trên dòng đã nhập kho (Việc kho hôm nay › Nhập kho – hàng sơ chế vừa nhập, bếp cần ngay); nút đầu trang **+ Lập phiếu xuất** (Việc kho hôm nay › Xuất cho bếp, Chứng từ kho › Xuất kho); **Tình trạng kho** chọn dòng / lô → **Xuất kho n** (điền sẵn kho, lô, số khả dụng; cùng một kho, bỏ lô bị chặn). Form: loại phiếu · kho (NV kho bảo quản mặc định kho của mình) · mẻ (phiếu Bổ sung) · dòng nguyên liệu + số lượng + **lô** (mặc định *Tự chọn theo hạn dùng gần nhất*; lô Tạm giữ / hết hạn chỉ hiện số, không chọn được) · lý do → **Lưu nháp** hoặc **Lưu & ghi sổ** (có quyền In thì hỏi **In phiếu** ngay). Xuất bổ sung vượt định mức mẻ quá 5 % → bắt lý do, phiếu gắn nhãn **Vượt định mức**.
+>
+> **Bếp xin xuất thêm:** khối **Bếp xin xuất thêm** ở Việc kho hôm nay › Xuất cho bếp (và thẻ ở Việc của tôi – quá 30 phút thành Gấp): **Lập phiếu xuất** (mở form điền sẵn mẻ, kho, dòng – chọn lô rồi **Lưu & ghi sổ**) hoặc **Không xuất** (ghi lý do – bếp thấy ngay). Phiếu bếp xin chưa chọn lô không ghi sổ thẳng ở danh sách. Khối **Phiếu xuất bổ sung / khác hôm nay** liệt kê phiếu đã lập trong ngày.
+>
+> **Chứng từ kho › Xuất kho:** lọc **Nguồn** (Theo ca · Bổ sung · Khác · Bao bì) và **Định mức** (Vượt định mức). **Chứng từ kho › Nhập kho** (tên mới của tab Nhận hàng): gồm phiếu nhận NCC và mọi lần ghi tăng tồn khác – **Sau sơ chế**, **Nhận dư** (bếp giao dư), **Trả về kho**, **Chuyển kho đến**; lọc **Nguồn**, bấm dòng xem các dòng nhập.
+
 **Cách 1 – theo lệnh đã giữ chỗ**
 1. Khối **Lệnh sản xuất đã giữ chỗ – chờ xuất kho**: bấm nút lệnh (`LS-…` · món).
 2. Hộp **Xuất kho cho lệnh …**: chọn **Kho xuất***, Ghi chú; bảng nguyên liệu + **Số lượng xuất** (mặc định = đang giữ).

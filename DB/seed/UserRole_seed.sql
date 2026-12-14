@@ -1328,7 +1328,7 @@ INSERT INTO @R VALUES
     (N'OPS-KSTORE', N'#/scm-docs', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-KSTORE', N'#/scm-wh-status', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-gr', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-KSTORE', N'#/scm-issue', 0, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KSTORE', N'#/scm-issue', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-KSTORE', N'#/scm-transfer', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-stockcount', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-KSTORE', N'#/scm-supplier-return', 0, 0, 0, 0, 0, 0, 0),

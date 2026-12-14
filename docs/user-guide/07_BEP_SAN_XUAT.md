@@ -179,6 +179,7 @@ Màn chính của tổ bếp trên máy tính bảng: **một mẻ một dòng, 
    - *Kết thúc · không có dư* → mẻ ghi không có dư, xong bước ④.
    - *Để sau* → mẻ đã kết thúc vẫn còn nút **Giao dư** trên dòng.
 6. Bếp không tự nhập tồn kho bảo quản – chỉ khai; Nhân viên kho bảo quản cân và xác nhận (HDSD 05 mục 15).
+7. **Xin xuất thêm** (XK-1, D-195 – mẻ chờ nấu / đang nấu): thiếu nguyên liệu (hao hụt, rơi vãi, cân thiếu…) **không lấy hàng ngoài phiếu** – bấm **Xin xuất thêm** trên dòng mẻ → chọn nguyên liệu (mặc định các nguyên liệu của mẻ, thêm được dòng ngoài công thức), số lượng, **lý do** → **Gửi kho**. Kho nhận thẻ *Bếp xin xuất thêm* ở Việc của tôi / Việc kho hôm nay. Tổng đã xuất + xin thêm vượt định mức mẻ quá 5 % (cấu hình `Issue:ExtraWarnPercent`) hoặc nguyên liệu ngoài công thức → **bắt ghi lý do**, phiếu gắn nhãn **Vượt định mức** để hậu kiểm. Bảng **Yêu cầu xin xuất thêm của tôi (24 giờ)** dưới màn: *Chờ kho* · *Kho đã xuất* (số phiếu, lô) · *Kho không xuất* + lý do kho ghi.
 
 ## 5. Trạng thái
 

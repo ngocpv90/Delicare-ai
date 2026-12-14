@@ -36,6 +36,10 @@ namespace AppDelicare.Model.Model
         public List<WarehouseKitchenOutBatchModel> ListBatch { get; set; } = [];
         /// <summary>Nhóm phiếu xuất ca còn Nháp của ca đang chọn – khóa cho <c>MaterialIssue/PostShift</c>.</summary>
         public List<WarehouseKitchenOutPostModel> ListPost { get; set; } = [];
+        /// <summary>XK-1 (D-195 e): bếp xin xuất thêm còn chờ kho (phiếu Bổ sung Nháp) – trong phạm vi kho.</summary>
+        public List<IssueExtraRequestModel> ListExtraRequest { get; set; } = [];
+        /// <summary>XK-1: phiếu xuất Bổ sung / Khác lập trong ngày (đã ghi sổ / nháp kho tự lập / không xuất).</summary>
+        public List<IssueExtraRequestModel> ListExtraToday { get; set; } = [];
     }
 
     public sealed class WarehouseKitchenOutShiftModel

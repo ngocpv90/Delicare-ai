@@ -723,6 +723,38 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 - Ghi **GAP-COL-1 PROPOSED** ở DECISIONS mục B + khối chi tiết cuối DECISIONS (cột, kiểu, NULL / mặc định, chỉ mục, cách đổ dữ liệu, chỗ đọc phải đổi).
 - **Chưa làm / còn rủi ro:** không thêm cột, không migration (chờ anh duyệt); trong lúc chờ, KHO-3 dùng cách tạm (AuditChange PrepHold, ModifiedBy là người cân).
 
+### XK-1 – Kho tách nhập / xuất, mọi lần xuất có phiếu, bếp xin xuất thêm (D-195, nhánh `feat/XK-1-nhap-xuat-kho`, 14/12/2026) · `DONE`
+**Kế hoạch:** (1) rà `MaterialIssueService` / `ProductionBatchService.Materials` / `WarehouseTodayService.KitchenOut` / `MyTaskService.Handoff` / `kho-work.js` / `kho-docs.js`; (2) migration chỉ đổi CHECK `IssueKind` (+EXTRA, OTHER – D-195 b); (3) API bếp xin thêm + kho sửa / ghi sổ phiếu Nháp + kiểm vượt định mức; (4) form Lập phiếu xuất dùng chung (Việc kho hôm nay, Chứng từ kho, Tình trạng kho); (5) Chứng từ kho tab Nhập kho 4 nguồn, Xuất kho lọc nguồn / định mức; (6) quyền OPS-KSTORE `scm-issue`; (7) test + full-flow + UAT theo vai + responsive-audit.
+
+**Phương án (3 hướng – chọn A):**
+- **A (chọn):** yêu cầu xin thêm = **phiếu xuất Nháp loại EXTRA do bếp tạo** (dòng chưa chọn lô); kho mở phiếu đó chọn lô rồi ghi sổ (`UpdateDraft`) hoặc Không xuất (`Cancel` + lý do). Một chứng từ đi suốt, không bảng mới, bếp / kho / chứng từ kho cùng thấy một số phiếu.
+- B: dùng `ApprovalRequest` loại mới → phải dựng lại dòng xuất khi duyệt, 2 chứng từ cho 1 việc.
+- C: thẻ trong `Note` của mẻ → không tra được ở Chứng từ kho, trái GAP-COL-1.
+
+**Đã làm:**
+- DB: `DB/migrations/20261214_01_material_issue_kind_extra.sql` (chỉ đổi CHECK `MaterialIssue.IssueKind`: NORMAL / SHIFT / PACKAGING / **EXTRA / OTHER**; chạy lại được).
+- Máy chủ: `ProductionBatch/RequestExtra` (Sửa `prod-kitchen-today` / `prod-batch`) – mỗi kho 1 phiếu EXTRA Nháp; `MaterialIssue/UpdateDraft` (thay dòng phiếu Nháp, chọn / chia lô, `post`); `MaterialIssue/Create` nhận `issueKind` / `productionBatchId` / `reason` (EXTRA phải có mẻ, OTHER phải có lý do); `Post` chặn phiếu bếp xin chưa chọn lô. Vượt định mức = đã xuất + Nháp (trừ phiếu đang sửa) + xin thêm > định mức × (1 + `Issue:ExtraWarnPercent` % = 5) hoặc ngoài công thức → bắt lý do, ghi cờ "Vượt định mức: …" vào `Note` (`IssueExtraRules`, `ProductionBatchService.Extra.ExtraCheckAsync`). `WarehouseToday/GetKitchenOut` + `listExtraRequest` / `listExtraToday`; `ProductionBatch/GetKitchenToday` + `listMyExtra` (24 giờ, lọc theo `IssueDate`); `MyTask` thẻ `ISSUE_EXTRA` (Sửa `scm-issue`, quá 30 phút = Gấp) + tin cho bếp; `SuggestLots` thêm `productionOrderId` / `productionBatchId` (khả dụng cho lệnh, như lúc ghi sổ).
+- Giao diện: MỚI `modules/kho-issue-form.js` (`APP.issueForm` / `issueReject` / `issueExtraAsk`); `kho-today.js` (tab Nhập kho giữ dòng đã nhập kho + nút **Xuất cho bếp…** điền sẵn lô); `kho-work.js` (nút Lập phiếu xuất, khối Bếp xin xuất thêm + Phiếu bổ sung / khác hôm nay, nhóm tab NHẬP / XUẤT, `?req=`); `kitchen-today.js` (Xin xuất thêm ở mẻ chờ nấu / đang nấu, bảng yêu cầu của tôi); `kho-docs.js` (tab **Nhập kho**: NCC + sổ kho ghi tăng – Sau sơ chế · Nhận dư · Trả về kho · Chuyển kho đến; Xuất kho lọc Nguồn + Định mức, nhãn Vượt định mức; Xuất kho n từ chọn lô); `kho-stock.js` (Xuất kho n theo mặt hàng).
+- Quyền (`Seeds.Menu5.cs`, sinh lại `--layers security`): OPS-KSTORE + Xem / Thêm / Sửa / In / Xuất `scm-issue`.
+- Cấu hình `BusinessRules:Issue:ExtraWarnPercent` = 5 (appsettings + CONFIG_KEYS). HDSD `05_KHO.md` mục 4.8, `07_BEP_SAN_XUAT.md` mục 4.8 bước 7; handoff `docs/frontend-handoff/XK-1.md`; `full-flow.http` mục **11b** (6 bước) + giá thành mục 14 cộng 1 kg rau cải xuất thêm; README seed-demo sửa ghi chú chế độ sơ chế (full-flow chạy ở FULL, 250 request).
+- Test MỚI `Tests/Production/IssueExtraXk1Tests.cs` (5).
+
+**Kiểm (DoD §4.6):**
+1. DB dev: migration lần 1 = 1 việc, lần 2 = 0; `D79_permission_matrix.sql` DryRun=0 cấp 1 dòng (OPS-KSTORE `#/scm-issue` 1110110), lần 2 = 0; `UserRole_seed.sql` 2 lần không thêm; `CHECK_menu_permission.sql` = 0 lệch.
+2. Giao diện thật (API 5135 + FE 4210 trên DB dev): biên bản `docs/uat-e2e/2026-12-14/XK-1.md` (43 ảnh 1440 / 390). `responsive-audit` scm-today (ops-wh, ops-kstore), prod-kitchen-today (ops-kit), scm-docs (ops-wh, coo), scm-inv-balance (ops-wh) → **0 lượt lỗi** (sửa nhãn trạng thái tràn 390 ở bảng Xuất cho bếp).
+3. AC D-195 a–h: bảng ở biên bản mục 1 (11 bước đạt).
+4. Nguồn trùng: Seeds.Menu5 → seed / D79 / CHECK / ConfigCheckSql / MENU5_MATRIX / HDSD sinh lại cùng lúc.
+5. Vai không admin: uat.ops-kit, uat.ops-wh, uat.ops-kstore, uat.coo (chỉ xem – không có nút lập phiếu); biên: thiếu lý do, phiếu Khác hết tồn, lô bị chặn, ghi sổ thẳng phiếu bếp xin.
+6. `dotnet test` theo 33 nhóm **1200 / 1200**; `full-flow.http` **250 / 250**; `ng build` đạt.
+8. Script DB: migration tự chạy theo thứ tự tên (`deploy/db`), D79 / UserRole_seed đã có trong `scripts.order`.
+9. UAT-E2E theo vai các luồng bị chạm (bếp xin thêm, kho xuất, chứng từ kho) – biên bản trên.
+
+**Chưa làm / còn rủi ro:**
+- `dotnet test` chạy **một lần cả bộ** trên máy này bị hết giờ 100 s (TaskCanceledException – nhánh main `96025417` cũng vậy, do máy bận); đã chạy theo nhóm thư mục, xanh hết.
+- Cờ "Vượt định mức" nằm trong `Note` (không có cột) và ngưỡng 5 % – PROPOSED, chờ anh xác nhận khi UAT.
+- Tên mục menu / quyền `scm-gr` vẫn là "Nhận hàng" (tab đã đổi thành "Nhập kho") – chưa đổi `ObjectMenu.Name` để không làm lệch ma trận quyền đang dùng.
+- Chưa kiểm trên SQL Server 2022 thật (Docker) – migration chỉ đổi CHECK, cú pháp 2022.
+
 ### KHO-3.3 → 3.5 – Giao diện nhập hàng có sơ chế (11/12/2026) · `PARTIAL`
 - **Kho hôm nay** (`kho-today.js`) viết lại theo mockup bản 4: một bảng mặt hàng NCC × tiến độ (`WarehouseToday/GetIntake`), dòng nhóm NCC có "Nhận hàng", 6 tab trong khung (Chờ nhận · Chờ giao sơ chế · Đang sơ chế · Chờ nhập kho · Đã nhập kho · Tất cả), Ngày ‹ ›, lọc NCC / Tem, chỉ số "x/y đã nhập kho"; chọn nhiều → Giao sơ chế n · Nhập kho n · In tem n; cân kiểm khi hao hụt lệch; trang chi tiết mặt hàng (dòng thời gian, ‹ n / N ›); "Tự in tem khi lưu / nhập kho" nhớ theo người dùng. Bỏ chuỗi 5 chặng, thẻ việc, dải nút đi tới, "Chờ in tem".
 - **Tình trạng kho** (`scm-wh-status`, 4 câu hỏi – `GetStatus`), **Hủy hàng** (`scm-disposal`, tab Chờ duyệt · Chờ hủy · Đã hủy · Tất cả; quyền riêng).

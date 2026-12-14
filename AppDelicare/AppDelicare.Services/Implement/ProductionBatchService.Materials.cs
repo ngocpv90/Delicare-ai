@@ -366,7 +366,9 @@ namespace AppDelicare.Services.Implement
                 {
                     var created = await _materialIssueService.Create(new MaterialIssueCreateRequest
                     {
-                        WarehouseId = g.Key, ProductionOrderId = order.Id, IssueDate = _clock.Now, Note = note, ListLine = [.. g.Select(p => p.Line)],
+                        WarehouseId = g.Key, ProductionOrderId = order.Id, IssueDate = _clock.Now, ListLine = [.. g.Select(p => p.Line)],
+                        // XK-1 (D-195 b): xuất phần còn thiếu của mẻ = phiếu Bổ sung (gắn mẻ) – Chứng từ kho lọc Nguồn "Bổ sung".
+                        IssueKind = MaterialIssueKind.Extra, ProductionBatchId = batch.Id, Reason = "xuất phần còn thiếu",
                     });
                     if (created.ResponseCode != Convert.ToInt32(HttpStatusCode.OK) || created.Data?.MaterialIssue == null)
                     {

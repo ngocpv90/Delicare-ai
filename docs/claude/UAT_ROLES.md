@@ -99,7 +99,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 - **Không thấy nhóm:** Kinh doanh · Kế toán · Bán lẻ · Thực đơn & Món ăn · Chất lượng & ATTP · Nhân sự · Nhật ký & Tích hợp · Quản trị hệ thống
 - **Việc duyệt:** Lệnh agent · Duyệt SOP
 - **Chứng từ đang chờ (lúc sinh tài liệu):** PO chờ nhận PO-261117-0022 (quá hạn) · PO chờ nhận PO-261117-0019 (quá hạn) · PO chờ nhận PO-261129-0028 (quá hạn) · PO chờ nhận PO-261205-0001 (quá hạn) · PO chờ nhận PO-261205-0003 (quá hạn) · PO chờ nhận PO-261207-0002 (quá hạn) · PO chờ nhận PO-261207-0008 (quá hạn) · PO chờ nhận PO-261207-0009 (quá hạn) … (+19)
-- **Luồng cần thử:** Nhận hàng PO [UAT-L4NHAN] (đã gửi NCC) · Xuất kho, tồn kho, lô · KHO-6 (Đầy đủ là chuẩn, D-192): Việc kho hôm nay – nhận (cả Hậu kiểm ưu tiên) → tự giao Tổ sơ chế khi Lưu, để lại rồi giao sau, nhập kho sau sơ chế (khác người cân – thử thêm uat.wh-scm), Hoàn tác 10 giây, Hủy hàng – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
+- **Luồng cần thử:** Nhận hàng PO [UAT-L4NHAN] (đã gửi NCC) · XK-1 (D-195): Việc kho hôm nay › Xuất cho bếp – khối Bếp xin xuất thêm (Lập phiếu xuất / Không xuất), + Lập phiếu xuất (Bổ sung / Khác), Nhập kho › Xuất cho bếp…; Tình trạng kho › Xuất kho n · Xuất kho, tồn kho, lô · KHO-6 (Đầy đủ là chuẩn, D-192): Việc kho hôm nay – nhận (cả Hậu kiểm ưu tiên) → tự giao Tổ sơ chế khi Lưu, để lại rồi giao sau, nhập kho sau sơ chế (khác người cân – thử thêm uat.wh-scm), Hoàn tác 10 giây, Hủy hàng – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
 
 ### OPS-SCM-HEAD · `uat.ops-scm-head`
 
@@ -117,7 +117,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 - **Không thấy nhóm:** Kinh doanh · Kế toán · Mua hàng · Quản trị hệ thống
 - **Việc duyệt:** Lệnh agent · Duyệt SOP
 - **Chứng từ đang chờ (lúc sinh tài liệu):** –
-- **Luồng cần thử:** Mẻ nấu, công đoạn, nhiệt độ lõi, lưu mẫu · Đơn nghỉ của mình đang chờ Nhân sự · KHO-6 (Đầy đủ là chuẩn): Việc kho hôm nay › tab Sơ chế – gõ số cân sau, tách hàng lỗi (không có Nhập kho) – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
+- **Luồng cần thử:** Mẻ nấu, công đoạn, nhiệt độ lõi, lưu mẫu · XK-1 (D-195): Bếp hôm nay › Xin xuất thêm (vượt định mức phải ghi lý do) → xem Chờ kho / Kho đã xuất / Kho không xuất · Đơn nghỉ của mình đang chờ Nhân sự · KHO-6 (Đầy đủ là chuẩn): Việc kho hôm nay › tab Sơ chế – gõ số cân sau, tách hàng lỗi (không có Nhập kho) – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
 
 ### OPS-LOG · `uat.ops-log`
 
@@ -225,7 +225,7 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 - **Không thấy nhóm:** Phê duyệt · Kinh doanh · Kế toán · Bán lẻ · Thực đơn & Món ăn · Chất lượng & ATTP · Đóng gói & Giao hàng · Nhân sự · Danh mục hệ thống · Nhật ký & Tích hợp · Quản trị hệ thống
 - **Việc duyệt:** –
 - **Chứng từ đang chờ (lúc sinh tài liệu):** –
-- **Luồng cần thử:** Kho bảo quản hôm nay – nhận dư, cấp cho mẻ, trả về Kho hàng sơ chế chưa động tới (KHO-3) · Hủy hàng (mục riêng) – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
+- **Luồng cần thử:** Kho bảo quản hôm nay – nhận dư, cấp cho mẻ, trả về Kho hàng sơ chế chưa động tới (KHO-3) · Hủy hàng (mục riêng) · XK-1 (D-195): Việc kho hôm nay › Lập phiếu xuất (kho bảo quản mặc định) – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
 
 ## Luồng liên phòng có sẵn chứng từ chờ
 

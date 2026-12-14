@@ -42,6 +42,10 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<BatchMaterialBoardModel>> GetMaterialBoard(Guid id);
         public Task<IResult<BatchMaterialCostModel>> GetMaterialCost(Guid id);
         public Task<IResult<BatchIssueShortageResult>> IssueShortage(BatchIssueShortageRequest request);
+        /// <summary>XK-1 (D-195 e): Bếp hôm nay › Xin xuất thêm.</summary>
+        public Task<IResult<BatchIssueShortageResult>> RequestExtra(BatchExtraRequest request);
+        /// <summary>XK-1 (D-195 d): kiểm mẻ + vượt định mức cho phiếu Bổ sung.</summary>
+        public Task<BatchExtraCheckModel?> ExtraCheckAsync(Guid batchId, IEnumerable<(Guid IngredientId, decimal Quantity)> lines, Guid? excludeIssueId = null);
         public Task<IResult<ProductionBatchDetailModel>> Start(ProductionBatchStartRequest request);
         public Task<IResult<ProductionBatchDetailModel>> Finish(ProductionBatchFinishRequest request);
         public Task<IResult<ProductionBatchDetailModel>> Complete(AppDelicare.Model.Model.ProductionBatchCompleteRequest request);

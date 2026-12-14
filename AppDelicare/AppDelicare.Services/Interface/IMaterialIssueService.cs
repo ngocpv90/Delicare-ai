@@ -34,5 +34,9 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<MaterialIssueDetailModel>> Cancel(MaterialIssueCancelRequest request);
         /// <summary>T16: chi tiết phiếu xuất.</summary>
         public Task<IResult<MaterialIssueDetailModel>> GetDetail(Guid id);
+        /// <summary>XK-1 (D-195): sửa dòng / lô / số phiếu xuất Nháp (+ ghi sổ ngay nếu Post).</summary>
+        public Task<IResult<MaterialIssueDetailModel>> UpdateDraft(MaterialIssueUpdateDraftRequest request);
+        /// <summary>XK-1 (D-195 e): bếp xin xuất thêm = phiếu Bổ sung Nháp chưa chọn lô (gọi trong transaction của ProductionBatchService).</summary>
+        public Task<IResult<MaterialIssueDetailModel>> CreateExtraRequestAsync(Guid batchId, Guid warehouseId, string reason, List<MaterialIssueCreateLineRequest> lines);
     }
 }

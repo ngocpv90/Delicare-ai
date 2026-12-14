@@ -840,6 +840,7 @@ INSERT INTO @Allow VALUES
     (N'OPS-KSTORE', N'#/scm-kstore', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-inv-balance', 1, 0, 0, 0, 1, 1, 0),
     (N'OPS-KSTORE', N'#/scm-docs', 1, 0, 0, 0, 1, 1, 0),
+    (N'OPS-KSTORE', N'#/scm-issue', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-KSTORE', N'#/scm-transfer', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-KSTORE', N'#/scm-stockcount', 1, 1, 1, 0, 1, 1, 0),
     (N'OPS-KSTORE', N'#/scm-disposal', 1, 1, 1, 0, 0, 0, 0),
@@ -1261,9 +1262,9 @@ INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/ai-agent-log', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/ai-flow', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/ai-tasks', 1, 1, 1, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/ai-schedule', 1, 1, 1, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/ai-cost', 1, 1, 1, 0, 0, 0, 0);
+    (N'FIN-IT', N'#/ai-schedule', 1, 1, 1, 0, 0, 0, 0);
 INSERT INTO @Allow VALUES
+    (N'FIN-IT', N'#/ai-cost', 1, 1, 1, 0, 0, 0, 0),
     (N'FIN-IT', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/crm-customer', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/crm-contract', 1, 0, 0, 0, 0, 0, 0),
@@ -1499,7 +1500,8 @@ INSERT INTO @Once VALUES
     (N'GAPCOL1_strip_note_tags_p2.sql'),
     (N'GOLIVE1_retail_off.sql'),
     (N'GOLIVE1_seed_notes.sql'),
-    (N'GOLIVE1_issue_numbers.sql');
+    (N'GOLIVE1_issue_numbers.sql'),
+    (N'PLANMRP_attach_menu.sql');
 INSERT INTO @Out
 SELECT N'Chuyển đổi – chưa chạy', o.FileName, N'chưa ghi nhận DelicareOnce (chạy Deploy-Database / db-init)' FROM @Once o
 WHERE NOT EXISTS (SELECT 1 FROM sys.extended_properties p WHERE p.class = 0 AND p.name = N'DelicareOnce:' + o.FileName);

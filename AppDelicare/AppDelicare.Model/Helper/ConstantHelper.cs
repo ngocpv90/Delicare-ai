@@ -485,6 +485,14 @@ namespace AppDelicare.Model.Helper
             public static readonly string AdjustQuantityNonZero = "Số lượng điều chỉnh phải khác 0 (dương = tăng, âm = giảm)";
             public static readonly string TransferSameLocation = "Kho / vị trí nhận phải khác kho / vị trí chuyển";
             public static readonly string InsufficientAvailable = "Không đủ tồn khả dụng của {0}: còn {1}, cần {2}";
+            // XK-1 (D-195): phiếu xuất Bổ sung / Khác, bếp xin xuất thêm.
+            public static readonly string IssueKindInvalid = "Loại phiếu xuất không hợp lệ – chọn Bổ sung cho bếp hoặc Khác";
+            public static readonly string IssueOtherReasonRequired = "Phiếu xuất Khác cần ghi lý do (ít nhất 3 ký tự)";
+            public static readonly string IssueExtraBatchRequired = "Phiếu xuất Bổ sung cần chọn mẻ nhận hàng";
+            public static readonly string IssueOverNormReasonRequired = "Xuất vượt định mức của mẻ: {0}. Vẫn xuất được – ghi lý do để Trưởng kho / COO hậu kiểm";
+            public static readonly string IssueLineNeedsLot = "Phiếu {0}: dòng {1} chưa chọn lô – bấm \"Lập phiếu xuất\" để chọn lô rồi ghi sổ";
+            public static readonly string IssueExtraReasonRequired = "Ghi lý do xin xuất thêm (ít nhất 3 ký tự)";
+            public static readonly string IssueExtraRequested = "Đã gửi yêu cầu xin xuất thêm cho {0} – kho sẽ lập phiếu xuất hoặc trả lời";
             public static readonly string LotHoldInvalid = "Chỉ tạm giữ lô đang khả dụng (hiện tại: {0})";
             public static readonly string LotReleaseInvalid = "Chỉ mở lô đang tạm giữ (hiện tại: {0})";
             public static readonly string LotNumberRequired = "Nhập số lô (hoặc chọn nhà cung cấp có mã để sinh số NL-)";

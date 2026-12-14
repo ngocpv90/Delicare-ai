@@ -19,13 +19,14 @@ namespace AppDelicare.Services.Implement
     /// <item>QA_REVIEW (QA-1.2) – Sửa <c>qc-review</c>: số bản ghi chờ hậu kiểm / quá hạn → mở Hậu kiểm QA.</item>
     /// <item>QA_HOLD – Duyệt mục ẩn <c>qc-hold</c> (COO / CEO): tạm giữ khẩn cấp chờ Thả / Đề xuất hủy.</item>
     /// <item>QA_FIX – người trong nhóm được QA giao khắc phục: "Ghi khắc phục" tại chỗ (QcReview/FixDone).</item>
+    /// <item>ISSUE_EXTRA (XK-1, D-195 e) – Sửa <c>scm-issue</c>: bếp xin xuất thêm còn chờ kho (trong phạm vi kho) → "Lập phiếu xuất" ở Việc kho hôm nay › Xuất cho bếp.</item>
     /// </list>
     /// "Chờ người khác" = <see cref="IApprovalRequestService.GetMySent"/>; "Tin báo" = yêu cầu của mình đã duyệt / từ chối trong 24 giờ.
     /// </summary>
     public partial class MyTaskService
     {
         public const string SourcePrep = "PREP", SourceApproval = "APPROVAL", SourceComplaint = "COMPLAINT", SourceContract = "CONTRACT", SourceDispatch = "DISPATCH";
-        public const string SourceQaReview = "QA_REVIEW", SourceQaHold = "QA_HOLD", SourceQaFix = "QA_FIX";
+        public const string SourceQaReview = "QA_REVIEW", SourceQaHold = "QA_HOLD", SourceQaFix = "QA_FIX", SourceIssueExtra = "ISSUE_EXTRA";
         /// <summary>Hợp đồng sắp hết hạn: số ngày báo trước (PROPOSED – BA/PO CONFIRM).</summary>
         public const int ContractExpiryDays = 30;
         /// <summary>Phản ánh của mình còn ≤ số giờ này tới hạn xử lý → dòng gấp.</summary>
@@ -61,6 +62,35 @@ namespace AppDelicare.Services.Implement
                 await Add(board, SourceQaHold, () => QaHoldAsync(board));
             }
             await Add(board, SourceQaFix, () => QaFixAsync(board, me));
+            if (permissionService.IsAllowed(perms, "scm-issue", PermissionAction.Edit))
+            {
+                await Add(board, SourceIssueExtra, () => IssueExtraAsync(board, me));
+            }
+        }
+
+        /// <summary>XK-1 (D-195 e): mỗi yêu cầu bếp xin xuất thêm còn chờ = 1 dòng (≤ 5, còn lại gộp) – mở tab Xuất cho bếp, hộp Lập phiếu xuất điền sẵn.</summary>
+        private async Task IssueExtraAsync(MyTaskBoardModel board, Guid me)
+        {
+            var db = unitOfWork.DbContext;
+            var allowed = await WarehouseScope.AllowedWarehouseIdsAsync(db, me);
+            var rows = await IssueExtraRules.ListAsync(db, WarehouseScope.Apply(db.MaterialIssue.AsNoTracking(), allowed, i => i.WarehouseId)
+                .Where(i => i.Status == MaterialIssueStatus.Draft && i.IssueKind == MaterialIssueKind.Extra && i.CreatedBy != me), 50);
+            rows = [.. rows.Where(r => r.IsKitchenRequest).OrderBy(r => r.RequestedAt)];
+            foreach (var r in rows.Take(5))
+            {
+                var t = New(SourceIssueExtra, "ISSUE_EXTRA", $"{MaterialIssueService.ExtraRequestText} – {r.Items}", (clock.Now - r.RequestedAt).TotalMinutes > 30 ? MyTaskUrgency.High : MyTaskUrgency.Normal);
+                t.Description = string.Join(" · ", new[] { r.BatchNumber is null ? null : $"Mẻ {r.BatchNumber}" + (r.DishName is null ? string.Empty : " " + r.DishName), r.Reason is null ? null : "Lý do: " + r.Reason, r.WarehouseName }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                t.DueAt = r.RequestedAt.AddMinutes(30); t.From = r.RequestedByName ?? "Bếp";
+                t.ObjectType = "MATERIAL_ISSUE"; t.ObjectId = r.Id; t.ObjectNo = r.IssueNumber;
+                t.ActionCode = "OPEN"; t.ActionLabel = "Lập phiếu xuất"; t.Link = "#/scm-today?tab=out&req=" + r.Id; t.CanAct = true;
+                board.ListTask.Add(t);
+            }
+            if (rows.Count > 5)
+            {
+                var t = New(SourceIssueExtra, "ISSUE_EXTRA_MORE", $"Còn {rows.Count - 5} yêu cầu bếp xin xuất thêm", MyTaskUrgency.Normal);
+                t.ActionCode = "OPEN"; t.ActionLabel = "Mở Xuất cho bếp"; t.Link = "#/scm-today?tab=out"; t.CanAct = true;
+                board.ListTask.Add(t);
+            }
         }
 
         private async Task QaReviewAsync(MyTaskBoardModel board)
@@ -300,6 +330,23 @@ namespace AppDelicare.Services.Implement
         {
             var db = unitOfWork.DbContext;
             DateTime since = clock.Now.AddHours(-24);
+            // XK-1 (D-195 e): bếp xin xuất thêm – kho đã xuất / không xuất (lý do); còn chờ → "Chờ người khác".
+            foreach (var r in (await IssueExtraRules.ListAsync(db, db.MaterialIssue.AsNoTracking().Where(i => i.CreatedBy == me && i.IssueDate >= since && i.IssueKind == MaterialIssueKind.Extra), 30)).Where(r => r.IsKitchenRequest))
+            {
+                string what = $"{MaterialIssueService.ExtraRequestText}: {r.Items}" + (r.BatchNumber is null ? string.Empty : $" (mẻ {r.BatchNumber})");
+                if (r.Status == MaterialIssueStatus.Draft)
+                {
+                    board.ListWait.Add(new MyTaskWaitModel { Id = r.Id, Title = what, Holder = "Kho – " + r.WarehouseName, At = r.RequestedAt, DueAt = r.RequestedAt.AddMinutes(30), IsOverdue = clock.Now > r.RequestedAt.AddMinutes(30), Link = "#/prod-kitchen-today" });
+                    continue;
+                }
+                bool ok = r.Status == MaterialIssueStatus.Issued;
+                board.ListNews.Add(new MyTaskNewsModel
+                {
+                    Title = ok ? $"Kho đã xuất {r.IssueNumber} – {what}" : $"Kho không xuất – {what}",
+                    Detail = ok ? null : r.RejectReason is null ? null : "Lý do: " + Short(r.RejectReason, 160),
+                    At = r.DoneAt ?? r.RequestedAt, Tone = ok ? "ok" : "bad", Link = "#/prod-kitchen-today",
+                });
+            }
             var rows = await db.ApprovalRequest.AsNoTracking()
                 .Where(a => !a.IsDeleted && a.RequestedBy == me && a.CompletedAt != null && a.CompletedAt >= since
                     && (a.RequestStatus == ApprovalRequestService.Approved || a.RequestStatus == ApprovalRequestService.Rejected))
