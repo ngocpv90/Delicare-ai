@@ -289,14 +289,19 @@ namespace AppDelicare.Services.Implement
         /// </summary>
         public static async Task<HashSet<Guid>> IntakeIngredientIdsAsync(DatabaseContext db, IReadOnlyCollection<Guid>? ingredientIds = null)
         {
-            var withPrepped = db.Ingredient.AsNoTracking()
+            // G2-HN-1: 2 truy vấn đơn giản trên danh mục nguyên liệu + lọc trong bộ nhớ (trước: 1 câu lồng IN (OPENJSON danh sách dài) ~60 ms / lần, gọi mỗi ngày khi tính nhu cầu).
+            var withPrepped = (await db.Ingredient.AsNoTracking()
                 .Where(p => !p.IsDeleted && p.ProcessState == "PREPPED" && p.SourceIngredientId != null)
-                .Select(p => p.SourceIngredientId!.Value);
-            var ids = await db.Ingredient.AsNoTracking()
-                .Where(i => !i.IsDeleted && i.RequiresPrep && i.ProcessState == "RAW" && withPrepped.Contains(i.Id)
-                    && (ingredientIds == null || ingredientIds.Contains(i.Id)))
+                .Select(p => p.SourceIngredientId!.Value).Distinct().ToListAsync()).ToHashSet();
+            if (withPrepped.Count == 0)
+            {
+                return [];
+            }
+            var raw = await db.Ingredient.AsNoTracking()
+                .Where(i => !i.IsDeleted && i.RequiresPrep && i.ProcessState == "RAW")
                 .Select(i => i.Id).ToListAsync();
-            return [.. ids];
+            var filter = ingredientIds as ISet<Guid> ?? ingredientIds?.ToHashSet();
+            return [.. raw.Where(id => withPrepped.Contains(id) && (filter == null || filter.Contains(id)))];
         }
 
         /// <summary>

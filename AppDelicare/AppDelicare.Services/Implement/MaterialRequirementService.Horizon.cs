@@ -149,9 +149,10 @@ namespace AppDelicare.Services.Implement
             var cumRequired = new Dictionary<Guid, decimal>();
             var maxShort = new Dictionary<Guid, decimal>();
             var seen = new Dictionary<Guid, Guid>();
+            var adjustOfWeek = new Dictionary<DateTime, Dictionary<Guid, ForecastAdjust.Entry>>();
             for (DateTime d = from; d <= to; d = d.AddDays(1))
             {
-                var (lines, labels, customers, dayModel) = await HorizonDemandAsync(db, d);
+                var (lines, labels, customers, dayModel) = await HorizonDemandAsync(db, d, adjustOfWeek);
                 m.ListDay.Add(dayModel);
                 if (lines.Count == 0 && seen.Count == 0)
                 {
@@ -273,7 +274,7 @@ namespace AppDelicare.Services.Implement
 
         /// <summary>Nhu cầu 1 ngày: dòng đơn chốt / đăng ký, dự báo đã công bố quy ra dòng (thực đơn theo phân công) – theo (khách, điểm giao, loại suất).
         /// DKT-1.5 (D-169 i): thứ tự nguồn mỗi (khách, điểm giao, loại suất) = Đã chốt → Đã xác nhận → Nháp / chờ khách xác nhận (đã gửi khách, khách sửa số) → gợi ý (dự báo Đã công bố).</summary>
-        private async Task<(List<OrderLine> Lines, Dictionary<Guid, string> Labels, Dictionary<Guid, Guid> Customers, MaterialHorizonDayModel Day)> HorizonDemandAsync(DatabaseContext db, DateTime d)
+        private async Task<(List<OrderLine> Lines, Dictionary<Guid, string> Labels, Dictionary<Guid, Guid> Customers, MaterialHorizonDayModel Day)> HorizonDemandAsync(DatabaseContext db, DateTime d, Dictionary<DateTime, Dictionary<Guid, ForecastAdjust.Entry>>? adjustOfWeek = null)
         {
             var day = new MaterialHorizonDayModel { Date = d };
             DateTime next = d.AddDays(1);
@@ -316,7 +317,15 @@ namespace AppDelicare.Services.Implement
                 var customerIds = forecasts.Select(f => f.CustomerId).Distinct().ToList();
                 var customers = await db.Customer.AsNoTracking().Where(x => customerIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Code ?? x.Name);
                 // SCB-3.3b (D-162 i): điều chỉnh % dự kiến theo khách × tuần áp lên dự báo trước khi tính nhu cầu.
-                var adjust = await ForecastAdjust.LoadAsync(db, MenuWeekLock.MondayOf(d));
+                // G2-HN-1: điều chỉnh % theo tuần – đọc 1 lần / tuần trong cùng lượt tính (trước: mỗi ngày quét AuditChange).
+                adjustOfWeek ??= [];
+                DateTime monday = MenuWeekLock.MondayOf(d);
+                if (!adjustOfWeek.TryGetValue(monday, out var adjust))
+                {
+                    adjust = await ForecastAdjust.LoadAsync(db, monday);
+                    adjustOfWeek[monday] = adjust;
+                }
+                var menuOfMeal = new Dictionary<string, MenuResolveModel?>();
                 foreach (var f in forecasts)
                 {
                     decimal qty = f.ForecastQuantity > 0 ? f.ForecastQuantity : f.Quantity;
@@ -331,7 +340,13 @@ namespace AppDelicare.Services.Implement
                         continue;
                     }
                     string who = (customers.GetValueOrDefault(f.CustomerId) ?? f.CustomerId.ToString("N")[..8]) + adjText;
-                    var menu = await MenuAssignmentService.ResolveAsync(db, f.CustomerId, f.DeliveryLocationId, f.MealType, d);
+                    // G2-HN-1: thực đơn chung chỉ phụ thuộc buổi + ngày (UI-6.12 / D-90) → tra 1 lần / buổi / ngày (trước: 2 truy vấn / dự báo).
+                    string mealKey = Meal(f.MealType);
+                    if (!menuOfMeal.TryGetValue(mealKey, out var menu))
+                    {
+                        menu = await MenuAssignmentService.ResolveAsync(db, f.CustomerId, f.DeliveryLocationId, f.MealType, d);
+                        menuOfMeal[mealKey] = menu;
+                    }
                     if (menu == null)
                     {
                         day.ListWarning.Add(string.Format(ConstantHelper.Message.MrpHorizonForecastNoMenu, who, f.MealType, Day(d)));

@@ -62,6 +62,23 @@ namespace AppDelicare.Services.Implement
                 g.Where(x => x.Status != GoodsReceiptStatus.Posted).Sum(x => x.ReceivedQuantity)));
         }
 
+        /// <summary>G2-HN-1: như <see cref="ReceiptTotalsAsync(DatabaseContext, Guid, Guid?)"/> cho nhiều PO trong 1 truy vấn (tính nhu cầu nhiều ngày) – PO → nguyên liệu → (đã nhận đạt, chờ ghi sổ).</summary>
+        public static async Task<Dictionary<Guid, Dictionary<Guid, (decimal Received, decimal Pending)>>> ReceiptTotalsAsync(DatabaseContext db, IReadOnlyCollection<Guid> purchaseOrderIds)
+        {
+            if (purchaseOrderIds.Count == 0)
+            {
+                return [];
+            }
+            var ids = purchaseOrderIds.ToList();
+            var rows = await (from r in db.GoodsReceipt.AsNoTracking()
+                              join l in db.GoodsReceiptLine.AsNoTracking() on r.Id equals l.GoodsReceiptId
+                              where r.PurchaseOrderId != null && ids.Contains(r.PurchaseOrderId.Value) && !r.IsDeleted && !l.IsDeleted && r.Status != GoodsReceiptStatus.Cancelled
+                              select new { PoId = r.PurchaseOrderId!.Value, l.IngredientId, r.Status, l.ReceivedQuantity, l.AcceptedQuantity }).ToListAsync();
+            return rows.GroupBy(r => r.PoId).ToDictionary(p => p.Key, p => p.GroupBy(r => r.IngredientId).ToDictionary(g => g.Key, g => (
+                g.Where(x => x.Status == GoodsReceiptStatus.Posted).Sum(x => x.AcceptedQuantity),
+                g.Where(x => x.Status != GoodsReceiptStatus.Posted).Sum(x => x.ReceivedQuantity))));
+        }
+
         /// <summary>T15.1: ngưỡng nhiệt độ nhận theo kiểu bảo quản (<c>BusinessRules:ReceivingTemp</c>); null = không kiểm (DRY / AMBIENT / trống).</summary>
         public static ReceivingTempRule? ReceivingTempRuleOf(BusinessRulesOptions rules, string? storageType)
             => !string.IsNullOrWhiteSpace(storageType) && rules.ReceivingTemp.TryGetValue(storageType.Trim(), out var rule) ? rule : null;

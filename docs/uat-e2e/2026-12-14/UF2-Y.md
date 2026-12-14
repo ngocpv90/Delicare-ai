@@ -20,7 +20,7 @@ Nhánh `feat/UF2-Y-van-de-vang`. Kiểm trên DB dev bằng tài khoản `uat.*`
 | WH2-E15-2 | Xuất cho bếp lẫn phiếu [DEMO] 17/11 | Phiếu đã ghi sổ quá 3 ngày trước ngày xem không hiện | Test WarehouseToday*; responsive scm-today 0 lỗi |
 | SCM2-E10-1 | Phiếu mua / tin NCC giữ số lẻ | Đơn vị đếm (DecimalPrecision = 0) làm tròn lên số nguyên khi lập phiếu (cả sau quy đổi sang đơn vị mua); thành tiền dòng đơn mua làm tròn đồng | Test `Count_unit_quantity_rounds_up_and_line_amount_rounds_to_whole_dong` (3.261,4 → 3.262) |
 | CEO2-E24-1 | 3 số tiến độ không khớp | Tiến độ theo ca dùng cùng định nghĩa ô Tiến độ sản xuất (phần đạt ÷ phần kế hoạch của ca, kể cả món chưa tạo mẻ); ghi cách tính ở mô tả khung | API 14/12: ngày 60 %, Sáng 100 %, Trưa 100 %, Tối 0 % (0/30.149) – khớp nhau; responsive dash-exec 24 lượt 0 lỗi |
-| G2-HN-1 | Mua hàng mở 3,6–4,2 s | **Chưa sửa** – đo: `PurchasePlan/GetWeekPlan` 2,9 s (các API khác < 0,1 s), chủ yếu tính nhu cầu kỳ (MRP). Cần đo từng bước trước khi cache | – |
+| G2-HN-1 | Mua hàng mở 3,6–4,2 s | **Đã sửa sau (G2-HN-1.md)** – 966 → 339 câu SQL, GetWeekPlan 1,4 s, màn mở 2,4 – 2,5 s. Đo ban đầu: `PurchasePlan/GetWeekPlan` 2,9 s (các API khác < 0,1 s), chủ yếu tính nhu cầu kỳ (MRP). Cần đo từng bước trước khi cache | – |
 
 ## Kiểm chung
 - `dotnet test`: 1206/1208 khi giới hạn 4 luồng song song; 2 test còn lại (IoT giới hạn tần suất, Hermes tắt) xanh khi chạy riêng. Chạy song song tối đa trên máy đang mở API + ng + Chrome: ~100 test hết thời gian chờ 100 s (cùng test xanh khi chạy riêng – quá tải máy, không phải lỗi logic).

@@ -723,6 +723,14 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 - Ghi **GAP-COL-1 PROPOSED** ở DECISIONS mục B + khối chi tiết cuối DECISIONS (cột, kiểu, NULL / mặc định, chỉ mục, cách đổ dữ liệu, chỗ đọc phải đổi).
 - **Chưa làm / còn rủi ro:** không thêm cột, không migration (chờ anh duyệt); trong lúc chờ, KHO-3 dùng cách tạm (AuditChange PrepHold, ModifiedBy là người cân).
 
+### G2-HN-1 – Mua hàng mở chậm (UAT-FULL-2 G7) (nhánh `feat/G2-HN-1-mua-hang-cham`, 14/12/2026) · `DONE`
+**Kế hoạch:** đo từng bước `PurchasePlan/GetWeekPlan` (log EF theo CorrelationId) → bỏ truy vấn lặp (N+1) trong tính nhu cầu nhiều ngày, không đổi kết quả → đo lại API + màn.
+**Đo:** 966 câu SQL / lần gọi (~2,1 s SQL): thực đơn chung tra theo từng dòng dự báo (541 câu), số đã nhận theo từng PO × ngày (146), `IntakeIngredientIdsAsync` câu lồng 60 ms × 9, `ForecastAdjust.LoadAsync` quét AuditChange mỗi ngày (80 ms × 7).
+**Đã làm:** `MaterialRequirementService.Horizon.cs` (thực đơn 1 lần / buổi / ngày; ForecastAdjust 1 lần / tuần), `PurchasingRules.ReceiptTotalsAsync` bản nhiều PO + dùng ở `MaterialRequirementService.ComputeAsync`, `InventoryLotRules.IntakeIngredientIdsAsync` 2 truy vấn đơn + lọc bộ nhớ. Test `Purchasing/G2Hn1BatchTotalsTests` (2).
+**Kết quả:** 339 câu SQL; `GetWeekPlan` 2,5 – 2,7 s → 1,4 s; mở màn Mua hàng 3,6 – 4,2 s → 2,4 – 2,5 s; phản hồi giống hệt (136.355 byte). Biên bản `docs/uat-e2e/2026-12-14/G2-HN-1.md`.
+**Kiểm tra (DoD):** không script DB; `dotnet test` toàn bộ đạt (lượt 4 luồng 1.093 + chạy lại riêng 98 timeout / 41 SQL Server bị bỏ qua do LocalDB quá tải → đạt hết); full-flow 2028-07-12 250/250; `responsive-audit` `scm-purchase` × ops-scm 16 lượt 0 lỗi; không đổi FE.
+**Chưa làm / còn rủi ro:** 3 lần quét `AuditChange` (~80 ms / lần – `EntityName` / `Action` là `nvarchar(max)`, không index được nếu không đổi kiểu cột → đi cùng GAP-COL-1); `PurchaseOrderLine` đọc lại mỗi ngày (9 × ~20 ms).
+
 ### MENU-FC-1 (D-196) – FC vượt chỉ cảnh báo, COO thấy thông tin vượt ngưỡng ở mọi chỗ duyệt (nhánh `feat/MENU-FC-1`, 14/12/2026) · `DONE`
 **Kế hoạch:** (1) cờ `MenuFcBlocksSubmit` mặc định false; (2) `MenuWeekModel` thêm tóm tắt FC vượt + chi tiết + lần gửi; (3) `SubmitWeek` lưu ghi chú người gửi, tin bot dùng cùng câu; (4) `Approve` lưu vết "Duyệt với n suất FC vượt"; (5) thẻ Việc của tôi cho người duyệt; (6) FE dải cảnh báo / hộp gửi / hộp duyệt; (7) test + UAT vai + biên bản.
 **Rà code cũ:** `MenuService.Week.cs` (`BuildWeekAsync`, `SubmitWeek`), `MenuService.cs` (`Approve` → `ChangeStatus`, đã ghi `request.Note` vào `Menu.Note`), `MenuActionRequest.Note` sẵn có, `MyTaskService.Handoff.cs` (nhóm "Chờ tôi duyệt"), `menu.js` (`mwMainState` / `mwMain` / `mwGrid`). Thực đơn tuần không qua `ApprovalRequest`.
@@ -746,7 +754,7 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 - Tin bot báo COO không ra trên DB dev vì 2 tài khoản nhóm COO chưa liên kết bot (log "không có người nhận đã liên kết bot") – nội dung kiểm bằng test.
 - Thực đơn tuần không nằm trong hộp Phê duyệt (`wf-inbox`) – COO thấy ở Việc của tôi.
 
-### UF2-Y – sửa vấn đề 🟡 của UAT-FULL-2 + GOLIVE-1.5 quét 24 vai (nhánh `feat/UF2-Y-van-de-vang`, 14/12/2026) · `PARTIAL` (G2-HN-1 chưa làm)
+### UF2-Y – sửa vấn đề 🟡 của UAT-FULL-2 + GOLIVE-1.5 quét 24 vai (nhánh `feat/UF2-Y-van-de-vang`, 14/12/2026) · `DONE` (G2-HN-1 làm ở mục riêng bên trên)
 Kế hoạch: rà 14 vấn đề 🟡 → mỗi vấn đề chọn phương án tốt nhất (ủy quyền 3 phương án) → sửa + test → kiểm API / Playwright bằng `uat.*` → responsive màn đã sửa → full-flow / ng build → quét GOLIVE-1.5 24 vai × 7 cỡ. Biên bản: `docs/uat-e2e/2026-12-14/UF2-Y.md`, `docs/uat-e2e/2026-12-14/GOLIVE-1.5.md`.
 - **Quyền:** `PermissionFilter` – tra cứu bộ / mục kiểm tra ATTP cho màn ghi / sổ ATTP (G2-QY-2); Xem mẻ / sản lượng / hao hụt mở bằng Xem Sổ sản xuất hoặc Bếp hôm nay (ACC2-E23-1 – menu ẩn SX-1.4 không được D79 chỉnh); `Seeds.Menu5.cs` FIN-ACC Xem `prod-batch` `prod-output` → CodeGen `--layers security` (UserRole_seed, D79, CHECK, Agent_seed, MENU5_MATRIX, ConfigCheckSql). D79 DryRun=0 × 2 = 0 đổi; CHECK_menu_permission = 0.
 - **Việc của tôi:** số kiểu Việt Nam (`MyTaskService.Vn`); phản ánh mới trong hạn lên trước; OPS-LOG thẻ chuyến tới giờ chưa đủ hàng / chuyến gộp nhiều ca + sửa liên kết `#/log-today` → `#/log-route?tab=run` (cả ApprovalSummaries Xếp xe chưa đủ hàng); Kho bảo quản ghi tên kho khi nhiều kho.
