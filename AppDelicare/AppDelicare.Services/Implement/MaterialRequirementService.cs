@@ -724,6 +724,8 @@ namespace AppDelicare.Services.Implement
                 var poLines = (await db.PurchaseOrderLine.AsNoTracking().Where(l => poIds.Contains(l.PurchaseOrderId) && !l.IsDeleted && itemIds.Contains(l.IngredientId)).ToListAsync())
                     .Where(l => exclude.Count == 0 || !PurchaseOrderMerge.SourcesOf(l, headerOf[l.PurchaseOrderId]).Any(exclude.Contains)).ToList();
                 var incomingPos = new List<string>();
+                // G2-HN-1: số đã nhận của mọi PO trong 1 truy vấn (trước: 1 truy vấn / PO / ngày khi tính nhu cầu nhiều ngày).
+                var receiptTotals = await PurchasingRules.ReceiptTotalsAsync(db, pos.Where(p => poLines.Any(l => l.PurchaseOrderId == p.Id)).Select(p => p.Id).ToList());
                 foreach (var po in pos.Where(p => poLines.Any(l => l.PurchaseOrderId == p.Id)).OrderBy(p => p.PurchaseOrderNumber ?? p.PONo))
                 {
                     string poNo = po.PurchaseOrderNumber ?? po.PONo ?? po.Id.ToString("N")[..8];
@@ -737,7 +739,7 @@ namespace AppDelicare.Services.Implement
                     {
                         continue;
                     }
-                    var totals = await PurchasingRules.ReceiptTotalsAsync(db, po.Id);
+                    var totals = receiptTotals.GetValueOrDefault(po.Id) ?? [];
                     bool counted = false;
                     foreach (var line in poLines.Where(l => l.PurchaseOrderId == po.Id))
                     {
