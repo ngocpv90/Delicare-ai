@@ -1,0 +1,97 @@
+[
+ {
+  "group": "",
+  "name": "Việc của tôi",
+  "screen": "hr-my"
+ },
+ {
+  "group": "Điều hành",
+  "name": "Phê duyệt0",
+  "screen": "wf-inbox"
+ },
+ {
+  "group": "Điều hành",
+  "name": "Trung tâm Agent",
+  "screen": "ai-agents"
+ },
+ {
+  "group": "Kinh doanh",
+  "name": "Khách hàng",
+  "screen": "crm-customer"
+ },
+ {
+  "group": "Kinh doanh",
+  "name": "Đơn hàng theo ngày",
+  "screen": "crm-order"
+ },
+ {
+  "group": "Sản xuất",
+  "name": "Kế hoạch sản xuất",
+  "screen": "prod-plan"
+ },
+ {
+  "group": "Chất lượng & ATTP",
+  "name": "Ghi ATTP hôm nay",
+  "screen": "qc-record"
+ },
+ {
+  "group": "Chất lượng & ATTP",
+  "name": "Sổ ATTP",
+  "screen": "qc-book"
+ },
+ {
+  "group": "Đóng gói & Giao hàng",
+  "name": "Chia suất & đóng gói",
+  "screen": "log-packing-order"
+ },
+ {
+  "group": "Đóng gói & Giao hàng",
+  "name": "Giao hàng hôm nay",
+  "screen": "log-route"
+ },
+ {
+  "group": "Đóng gói & Giao hàng",
+  "name": "Chuyến của tôi",
+  "screen": "log-my-trip"
+ },
+ {
+  "group": "Đóng gói & Giao hàng",
+  "name": "Sổ giao hàng",
+  "screen": "log-execution"
+ },
+ {
+  "group": "Đóng gói & Giao hàng",
+  "name": "Khay hộp theo khách",
+  "screen": "log-packaging-ledger"
+ },
+ {
+  "group": "Đóng gói & Giao hàng",
+  "name": "Loại hộp / khay",
+  "screen": "log-packaging-type"
+ },
+ {
+  "group": "Đóng gói & Giao hàng",
+  "name": "Định mức bao bì",
+  "screen": "log-packaging-norm"
+ },
+ {
+  "group": "Danh mục hệ thống",
+  "name": "Tổng quan danh mục",
+  "screen": "sys-catalog"
+ },
+ {
+  "group": "Danh mục hệ thống",
+  "name": "Xe giao hàng",
+  "screen": "log-vehicle"
+ },
+ {
+  "group": "Tài liệu & Tri thức",
+  "name": "Kho tri thức",
+  "screen": "knowledge"
+ },
+ {
+  "group": "Tài liệu & Tri thức",
+  "name": "Hướng dẫn sử dụng",
+  "screen": "user-guide"
+ }
+]
