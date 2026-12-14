@@ -15,7 +15,7 @@
 | Ảnh | 1366 + 390 cho bước luồng (`img/flow/`, đánh số toàn cục); ảnh quét từng vai ở `img/<vai>/` |
 | Dữ liệu thô | `_data/flow.jsonl`, `_data/issues.jsonl`, `_data/sweep-*.jsonl` + `menu-*.json` |
 
-**Phạm vi lượt ban ngày (14/12, 15:30 → 17:00):** E01→E03, E07→E11, E14→E21, E23, E24 + kịch bản từng vai 3.1→3.21 (lượt kiểm màn + quyền âm) + 3.Z quét 24 vai. **Lượt tối 14/12 20:04–21:10:** E04 (chốt đơn), E05 (sửa sau chốt → SAL-HEAD duyệt → người gửi nhận tin), E06 (job mua / MRP / nguyên liệu tối), E07 (kế hoạch 15/12, Việc của tôi COO / Mua hàng). **E22 (job đêm) chưa chạy** – ghi "Chờ lượt đêm". **Bán lẻ đang tạm tắt (GOLIVE-1)** → 3.13 B5, 3.16 B2, 3.21 không áp dụng.
+**Phạm vi lượt ban ngày (14/12, 15:30 → 17:00):** E01→E03, E07→E11, E14→E21, E23, E24 + kịch bản từng vai 3.1→3.21 (lượt kiểm màn + quyền âm) + 3.Z quét 24 vai. **Lượt tối 14/12 20:04–21:10:** E04 (chốt đơn), E05 (sửa sau chốt → SAL-HEAD duyệt → người gửi nhận tin), E06 (job mua / MRP / nguyên liệu tối), E07 (kế hoạch 15/12, Việc của tôi COO / Mua hàng). **Lượt đêm 15/12 00:21:** E22 (job 22:00 / 23:30 / 00:15 + chạy lại tay). **Bán lẻ đang tạm tắt (GOLIVE-1)** → 3.13 B5, 3.16 B2, 3.21 không áp dụng.
 
 **Kết luận nhanh:** luồng chính từ hợp đồng → đơn → mua → nhận → xuất → nấu → chia → giao → phản ánh **chạy thông**, không còn 🔴. Lỗi 🔴 của UAT-FULL-2 (WH2-E15-1 ghi sổ xuất, LOG2-E19-1 chuyến cũ cả ngày) **đã đóng**. Còn **5 🟠**: PLAN3-E06-1 (job 21:00 báo "0 nguyên liệu thiếu" vì bảng nhu cầu rỗng, trong khi màn Kế hoạch báo 20, Mua hàng báo 7), SALES3-E05-1 (sau 20:00 đơn đã "Đang sản xuất" nên không xin sửa số được – chỉ thêm được bằng Đơn phát sinh), KSTORE3-E17-1 (khai cơm dư đã nấu bị mất), KIT3-E16-1 (định mức Sa tế 1 lọ / suất) và G3-HN-1 (chuông cảnh báo quét AuditChange → 500 khi 24 phiên cùng mở). Đối soát → bảng kê → kế toán (E20 sau POD, E23) **chưa kiểm được trọn** vì đơn chỉ sang "Đã giao" khi giao đủ mọi ca, mà tài xế ca Trưa / Tối không có tài khoản `uat.*`.
 
@@ -43,7 +43,7 @@
 | E19 | OPS-LOG | Đạt (có vấn đề) | Chuyến theo ca (LOG2-E19-1 🔴 đóng); lập CX-261214-XE00107-02, xếp + xuất bến 2 chuyến 66 °C. Cho chở quá tải 1.531 / 1.060 suất (LOG3-E19-1, LOG3-E20-2) |
 | E20 | Tài xế / OPS-POS | Một phần | Tài xế uat.ops-log giao đủ 17 điểm chuyến Sáng (1 bấm / điểm, ~1,7 s), KM12 khách trả 2 suất → tự sinh PA-261214-0029. Ca Trưa / Tối: tài xế không có tài khoản → đơn chưa "Đã giao", Đối soát trống (POS3-E20-1) |
 | E21 | SAL-CS | Đạt (có vấn đề) | PA-261214-0029 Mới → Đang xử lý → Đã xử lý → Đóng. Việc của tôi xếp PA cũ / [DEMO] lên đầu (CS3-E21-1) |
-| E22 | Job đêm | Chờ lượt đêm | Hết hạn lô 00:15, KPI, nhắc… – chạy đêm nay |
+| E22 | Job 22:00 – 00:15 | Đạt (có vấn đề) | Lịch Job chạy đủ (đóng lệnh 22:00, bao bì 23:30, lô hết hạn 00:15 – 17 lô, GD-261215-0001); chạy lại tay 00:21 giải phóng giữ chỗ 2 lệnh 14/12, lô hết hạn 0 (không lặp). Lệnh ngày cũ chưa xong vẫn mở (PLAN3-E22-1); bao bì 0 phiếu Nháp (chưa có định mức – KIT3-E18-1); lô kho bảo quản quá hạn không có thẻ (KSTORE3-E15-1) |
 | E23 | FIN-ACC | Chưa đạt | 1.162 / 1.169 chứng từ cần xử lý (chưa có danh mục AMIS – ACC3-E23-1); bảng kê / khóa kỳ T11 kẹt 20 đơn chưa đối soát (ACC3-E23-2); không xem giá thành mẻ (ACC3-E23-3); suất ra số lẻ (PROD3-E23-1) |
 | E24 | CEO | Một phần | Xem được đủ 4 tab. Tiến độ SX 99 % vs Hoàn thành KH SX 0,8 % (CEO3-E24-1); cảnh báo khay / QA / nhiệt độ phồng do [DEMO] (CEO3-E24-2); Phản ánh đúng hạn 100 % sai (CEO3-E24-3) |
 
@@ -89,7 +89,7 @@
 | G7 Hiệu năng | Chưa đạt | Mua hàng nay < 3 s (G2-HN-1 đóng). Mới: GetAlerts quét AuditChange → 500 khi 24 phiên, Việc của tôi 16–41 s (G3-HN-1 🟠) |
 | G8 Nhật ký / lịch sử | Đạt | Phản ánh ghi diễn biến từng bước có người + giờ; chuyến ghi giờ thực tế / nhiệt độ |
 
-## 5. Danh sách vấn đề (39: 🔴 0 · 🟠 5 · 🟡 29 · ⚪ 5)
+## 5. Danh sách vấn đề (40: 🔴 0 · 🟠 5 · 🟡 30 · ⚪ 5)
 
 Sắp theo mức. Loại: NV nghiệp vụ · UX trải nghiệm · QY quyền · DL dữ liệu / số liệu · GD giao diện · TB thông báo · HN hiệu năng.
 
@@ -118,6 +118,7 @@ Sắp theo mức. Loại: NV nghiệp vụ · UX trải nghiệm · QY quyền �
 | LOG3-E20-1 | UX | 🟡 | Giao hàng hôm nay → Chi tiết chuyến (ngăn kéo) → "Mở trang chuyến": trang chuyến mở nhưng ngăn kéo vẫn phủ lên, che tab và nút; phải tự đóng (X). | Đóng ngăn kéo khi điều hướng (đổi route). | [e20-trang-chuyen](img/flow/150-ops-log-e20-trang-chuyen-1366.png) |
 | LOG3-E20-2 | NV | 🟡 | Chuyến CX-261214-XE00108-01 (xe 1.060 suất) chở 1.531 suất – Tải xe 144%; trang chuyến chỉ hiện số %, không cảnh báo màu/không chặn khi xếp xe (cùng gốc LOG3-E19-1). | Cảnh báo quá tải khi tạo/xếp chuyến; tô đỏ chỉ số Tải xe > 100%. | [e20-trang-chuyen](img/flow/150-ops-log-e20-trang-chuyen-1366.png) |
 | PLAN3-E07-1 | DL | 🟡 | Thực đơn tuần 21–27/12 hiện "Đã công bố", "133 cần xử lý", "FC TB 171,8 %" nhưng thực chất chỉ có 5 thực đơn [DEMO] một ngày (NU-261221-003 … NU-261225-003, 2 dòng / ngày, do full-flow tạo 09–10/12). Thực đơn chung thật của tuần 21/12 chưa lập; vì cờ "Đã công bố" nên OPS-PLAN không có thẻ nhắc lập / công bố, còn Kinh doanh gửi khách số tuần kèm món [DEMO] (SALES3-E03-2). | Thực đơn [DEMO] không tính là thực đơn chung của tuần thật (hoặc dọn); nhắc OPS-PLAN khi tuần sau chưa có thực đơn chung của người thật. | [036-ops-plan-e07-tuan-21-demo-1366](img/flow/036-ops-plan-e07-tuan-21-demo-1366.png) |
+| PLAN3-E22-1 | NV | 🟡 | Lệnh sản xuất của ngày đã qua mà chưa xong vẫn mở mãi: sau job đóng lệnh 22:00 (14/12) và chạy lại 00:21 (15/12), ngày 13/12 còn 14 lệnh "Đã phát hành" + 2 "Đang làm", ngày 14/12 còn 2 "Đã phát hành". Job chỉ đóng lệnh "Hoàn thành" và giải phóng giữ chỗ nguyên liệu (đúng FIX-E2E-1.2), không hủy / không nhắc ai xử lý lệnh bỏ dở → kế hoạch ngày cũ không bao giờ hoàn tất, số "lệnh chưa xong" và tiến độ sản xuất bị kéo sai (liên quan CEO3-E24-1). | Cuối ngày: lệnh ngày đã qua chưa bắt đầu → tự chuyển "Đã hủy" (lý do "không sản xuất"), lệnh đang làm → thẻ Việc của tôi Bếp trưởng / Kế hoạch "n lệnh ngày cũ chưa kết thúc – kết thúc hoặc hủy" (làm hàng loạt). |  |
 | POS3-E20-1 | DL | 🟡 | Đối soát suất kỳ 08–14/12 trống: 0 đơn "Đã giao" (93 đơn ngày 08–13/12 còn "Đã khóa", 24 đơn 14/12 "Đang sản xuất"). Chuyến Trưa/Tối 14/12 gán tài xế không có tài khoản (Cao Đình Nghĩa, Nguyễn Văn Đức, Chu Văn Lợi) nên không ai ghi bàn giao → đối soát, bảng kê E23 không có dữ liệu thật. Đơn quá ngày không được nhắc. | Tạo tài khoản uat.tai-xe cho các tài xế; nhắc điều phối các đơn quá ngày chưa giao xong (hoặc cho điều phối ghi bàn giao thay tài xế có lý do). | [e20-doi-soat-pos-sau](img/flow/167-ops-pos-e20-doi-soat-pos-sau-1366.png) |
 | PROD3-E23-1 | HT | 🟡 | Sổ sản xuất: "Suất ra" có số lẻ – ME-261214-SANG6H-04/05/06/07 = 1.630,7 suất, SANG6H-09 = 1.630,4 suất (suất phải là số nguyên). | Làm tròn / nhập suất ra số nguyên; số lẻ chỉ cho kg. | [e23-prod-book](img/flow/188-fin-acc-e23-prod-book-1366.png) |
 | QA3-E14-1 | DL | 🟡 | QA2-E14-2 vẫn còn: Hậu kiểm QA 395–396 dòng chờ, 322 quá hạn – phần lớn [DEMO] do full-flow trên DB dev; QA phải dùng ô tìm mới thấy lô thật (Quýt PN-261214-0042). Chuông QA: "65 phản ánh đã quá hạn SLA". | Dọn [DEMO] trước go-live; lọc mặc định "hôm nay / lô thật". | [e14-hau-kiem](img/flow/081-qa-e14-hau-kiem-1366.png) |
@@ -137,7 +138,7 @@ Sắp theo mức. Loại: NV nghiệp vụ · UX trải nghiệm · QY quyền �
 
 ## 6. Đối chiếu 28 mã còn mở của UAT-FULL-2
 
-**Đã đóng:** 11 · **Đóng một phần:** 3 · **Còn:** 11 · **Không áp dụng:** 1 · **Chưa kiểm lại / chờ lượt đêm:** 2
+**Đã đóng:** 11 · **Đóng một phần:** 3 · **Còn:** 12 · **Không áp dụng:** 1 · **Chưa kiểm lại:** 1
 
 | Mã cũ | Mức | Trạng thái 14/12 (UAT-FULL-3) | Bằng chứng / mã mới |
 |---|---|---|---|
@@ -161,7 +162,7 @@ Sắp theo mức. Loại: NV nghiệp vụ · UX trải nghiệm · QY quyền �
 | KSTORE2-E15-1 | 🟡 | Còn | KSTORE3-E15-1 |
 | KSTORE2-E17-1 | 🟡 | Còn (dạng khác, nặng hơn) | KSTORE3-E17-1 🟠 – cơm đã nấu khai dư không tới kho |
 | KSTORE2-E17-2 | 🟡 | Còn | KSTORE3-E17-2 |
-| KSTORE2-E17-3 | 🟡 | Chờ lượt đêm | Cần job hết hạn lô 00:15 + hàng "giữ tại bếp" – lượt này trả kho |
+| KSTORE2-E17-3 | 🟡 | Còn | Job 00:15 15/12 coi HSD 14/12 dùng được hết ngày (17 lô → Hết hạn); kho bảo quản vẫn tính quá hạn giữ từ giờ ghi trên lô – chưa sửa |
 | SCM2-E10-2 | ⚪ | Còn | SCM3-E10-2 |
 | ACC2-E23-1 | 🟡 | Còn | ACC3-E23-3 |
 | ACC2-E23-3 | 🟡 | Còn (tăng 720 → 1.162 dòng) | ACC3-E23-1 |
@@ -172,7 +173,7 @@ Sắp theo mức. Loại: NV nghiệp vụ · UX trải nghiệm · QY quyền �
 
 ## 7. Chưa làm / còn rủi ro
 
-- **E22 (job đêm) chưa chạy**; E04–E07 đã chạy lượt tối 20:04–21:10. Chưa kiểm khách GIẢM suất sau chốt (không có đường – SALES3-E05-1).
+- E04–E07 chạy lượt tối 20:04–21:10, E22 lượt đêm 00:21 15/12. Chưa kiểm khách GIẢM suất sau chốt (không có đường – SALES3-E05-1).
 - **E20 / E23 chưa kiểm trọn:** chưa có đơn nào "Đã giao" (cần giao đủ mọi ca) → Đối soát, Bảng kê, Chứng từ doanh thu chưa có dữ liệu thật của lượt này. Cần tài khoản tài xế `uat.*` hoặc cách cho điều phối ghi bàn giao thay.
 - **E12–E13 (sơ chế, tách lỗi)** không chạy → QA2-E14-1 chưa kiểm lại.
 - Dữ liệu [DEMO] của full-flow nằm chung DB dev làm sai nhiều số / thẻ (G5) – nên dọn trước UAT với người dùng thật.

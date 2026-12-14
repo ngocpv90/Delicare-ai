@@ -1,6 +1,6 @@
 ## 6. Đối chiếu 28 mã còn mở của UAT-FULL-2
 
-**Đã đóng:** 11 · **Đóng một phần:** 3 · **Còn:** 11 · **Không áp dụng:** 1 · **Chưa kiểm lại / chờ lượt đêm:** 2
+**Đã đóng:** 11 · **Đóng một phần:** 3 · **Còn:** 12 · **Không áp dụng:** 1 · **Chưa kiểm lại:** 1
 
 | Mã cũ | Mức | Trạng thái 14/12 (UAT-FULL-3) | Bằng chứng / mã mới |
 |---|---|---|---|
@@ -24,7 +24,7 @@
 | KSTORE2-E15-1 | 🟡 | Còn | KSTORE3-E15-1 |
 | KSTORE2-E17-1 | 🟡 | Còn (dạng khác, nặng hơn) | KSTORE3-E17-1 🟠 – cơm đã nấu khai dư không tới kho |
 | KSTORE2-E17-2 | 🟡 | Còn | KSTORE3-E17-2 |
-| KSTORE2-E17-3 | 🟡 | Chờ lượt đêm | Cần job hết hạn lô 00:15 + hàng "giữ tại bếp" – lượt này trả kho |
+| KSTORE2-E17-3 | 🟡 | Còn | Job 00:15 15/12 coi HSD 14/12 dùng được hết ngày (17 lô → Hết hạn); kho bảo quản vẫn tính quá hạn giữ từ giờ ghi trên lô – chưa sửa |
 | SCM2-E10-2 | ⚪ | Còn | SCM3-E10-2 |
 | ACC2-E23-1 | 🟡 | Còn | ACC3-E23-3 |
 | ACC2-E23-3 | 🟡 | Còn (tăng 720 → 1.162 dòng) | ACC3-E23-1 |
@@ -35,7 +35,7 @@
 
 ## 7. Chưa làm / còn rủi ro
 
-- **E22 (job đêm) chưa chạy**; E04–E07 đã chạy lượt tối 20:04–21:10. Chưa kiểm khách GIẢM suất sau chốt (không có đường – SALES3-E05-1).
+- E04–E07 chạy lượt tối 20:04–21:10, E22 lượt đêm 00:21 15/12. Chưa kiểm khách GIẢM suất sau chốt (không có đường – SALES3-E05-1).
 - **E20 / E23 chưa kiểm trọn:** chưa có đơn nào "Đã giao" (cần giao đủ mọi ca) → Đối soát, Bảng kê, Chứng từ doanh thu chưa có dữ liệu thật của lượt này. Cần tài khoản tài xế `uat.*` hoặc cách cho điều phối ghi bàn giao thay.
 - **E12–E13 (sơ chế, tách lỗi)** không chạy → QA2-E14-1 chưa kiểm lại.
 - Dữ liệu [DEMO] của full-flow nằm chung DB dev làm sai nhiều số / thẻ (G5) – nên dọn trước UAT với người dùng thật.
