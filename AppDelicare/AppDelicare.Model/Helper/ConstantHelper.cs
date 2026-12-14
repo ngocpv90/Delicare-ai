@@ -484,6 +484,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string QuantityPositive = "Số lượng phải lớn hơn 0";
             public static readonly string AdjustQuantityNonZero = "Số lượng điều chỉnh phải khác 0 (dương = tăng, âm = giảm)";
             public static readonly string TransferSameLocation = "Kho / vị trí nhận phải khác kho / vị trí chuyển";
+            /// <summary>WH2-E15-3: gửi duyệt công thức có nguyên liệu đơn vị đếm định lượng / suất bất thường (không chặn).</summary>
+            public static readonly string RecipeCountUnitWarning = "Đã gửi duyệt. Cảnh báo định lượng – kiểm lại đơn vị: {0}";
             public static readonly string InsufficientAvailable = "Không đủ tồn khả dụng của {0}: còn {1}, cần {2}";
             // XK-1 (D-195): phiếu xuất Bổ sung / Khác, bếp xin xuất thêm.
             public static readonly string IssueKindInvalid = "Loại phiếu xuất không hợp lệ – chọn Bổ sung cho bếp hoặc Khác";

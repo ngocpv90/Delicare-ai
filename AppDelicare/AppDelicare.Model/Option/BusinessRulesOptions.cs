@@ -88,6 +88,9 @@ namespace AppDelicare.Model.Option
         public decimal RecipeOverheadCostPerServing { get; set; }
         /// <summary>Số suất chuẩn của định lượng công thức khi Recipe.StandardOutputQty trống (spec 5.2: 100 suất).</summary>
         public decimal RecipeStandardServings { get; set; } = 100;
+        /// <summary>WH2-E15-3 (UAT-FULL-2): nguyên liệu đơn vị đếm (Cái / Hũ / Cốc… – UnitMeasure.DecimalPrecision = 0) có định lượng / suất ngoài [Min; Max] → cảnh báo khi gửi duyệt công thức (vd 100 Hũ / suất do nhập nhầm g). PROPOSED – BA/PO CONFIRM.</summary>
+        public decimal RecipeCountUnitPerPortionMin { get; set; } = 0.1m;
+        public decimal RecipeCountUnitPerPortionMax { get; set; } = 10m;
         /// <summary>T13: ca giao mặc định theo loại suất (MealType → Shift.Code), D-19 / BUSINESS_RULES mục 0 (PROPOSED – BA/PO CONFIRM).</summary>
         public Dictionary<string, string> MealTypeDefaultShift { get; set; } = new(StringComparer.OrdinalIgnoreCase)
         {
