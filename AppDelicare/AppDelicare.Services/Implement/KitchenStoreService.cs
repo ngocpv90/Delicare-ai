@@ -112,9 +112,13 @@ namespace AppDelicare.Services.Implement
             }
             var db = unitOfWork.DbContext;
             var allowed = await WarehouseScope.AllowedWarehouseIdsAsync(db, userId);
-            foreach (var k in await KitchensAsync(allowed))
+            var kitchens = await KitchensAsync(allowed);
+            foreach (var k in kitchens)
             {
-                list.AddRange(ToTasks(await BuildAsync(k.Id, allowed), rights));
+                var tasks = ToTasks(await BuildAsync(k.Id, allowed), rights);
+                // UF2-Y (KSTORE2-E15-1): phụ trách nhiều kho bảo quản → tiêu đề thẻ ghi tên kho (trước đây các thẻ "Nhận dư Sáng" của từng kho trùng tên nhau).
+                if (kitchens.Count > 1) tasks.ForEach(t => t.Title = $"{t.Title} · {k.Name}");
+                list.AddRange(tasks);
             }
             return list;
         }
@@ -129,7 +133,7 @@ namespace AppDelicare.Services.Implement
                               join i in db.Ingredient.AsNoTracking() on b.IngredientId equals i.Id
                               join u in db.UnitMeasure.AsNoTracking() on b.UnitId equals u.Id into uj
                               from u in uj.DefaultIfEmpty()
-                              where !b.IsDeleted && b.OnHandQuantity > 0 && w.WarehouseType == WarehouseTodayService.KitchenStoreType && l.ExpiryDate != null && l.ExpiryDate < now
+                              where !b.IsDeleted && b.OnHandQuantity > 0 && w.WarehouseType == WarehouseTodayService.KitchenStoreType && l.ExpiryDate != null && (l.ExpiryDate < now.Date || (l.ExpiryDate < now && l.ExpiryDate != l.ExpiryDate.Value.Date)) // UF2-Y (KSTORE2-E17-3): HSD ngày = hết ngày
                               select new { l.Id, Lot = l.LotNumber ?? l.LotNo, l.ExpiryDate, Wh = w.Name, Ing = i.Name, b.OnHandQuantity, Unit = u != null ? u.Name : null })
                 .ToListAsync(cancellationToken);
             if (rows.Count == 0) return 0;
@@ -498,6 +502,9 @@ namespace AppDelicare.Services.Implement
             return ok ? null : ConstantHelper.Message.KitchenStoreNotKitchen;
         }
 
+        /// <summary>UF2-Y (KSTORE2-E17-3): HSD dạng ngày (00:00) của lô không phải hạn giữ kho bảo quản → hết hạn lúc hết ngày (00:00 hôm sau).</summary>
+        public static DateTime? EffectiveExpiry(DateTime? expiry, bool holdLot) => expiry is { } x && !holdLot && x.TimeOfDay == TimeSpan.Zero ? x.Date.AddDays(1) : expiry;
+
         private async Task<DayData> BuildAsync(Guid warehouseId, HashSet<Guid>? allowed)
         {
             var db = unitOfWork.DbContext;
@@ -526,12 +533,15 @@ namespace AppDelicare.Services.Implement
             {
                 bool bq = (h.LotNumber ?? string.Empty).Contains("-" + LotSuffix + "-", StringComparison.OrdinalIgnoreCase);
                 h.DisposalPending = pending.Contains(h.MaterialLotId);
-                if (h.ExpiryDate is { } e && e < now)
+                // UF2-Y (KSTORE2-E17-3): HSD lô gốc là NGÀY (00:00) = dùng được hết ngày đó – cùng quy ước FEFO / job LotExpiry (hết hạn khi HSD < hôm nay);
+                // hạn giữ kho bảo quản (lô -BQ-) là thời điểm thật, giữ nguyên.
+                DateTime? eff = EffectiveExpiry(h.ExpiryDate, bq);
+                if (eff is { } e && e < now)
                 {
                     h.HoldState = "OVERDUE";
                     h.HoldText = $"Quá hạn giữ {Ago(now - e)}";
                 }
-                else if (h.ExpiryDate is { } e2 && e2 < now.AddHours(soon))
+                else if (eff is { } e2 && e2 < now.AddHours(soon))
                 {
                     h.HoldState = "SOON";
                     h.HoldText = $"Còn {Ago(e2 - now)}";

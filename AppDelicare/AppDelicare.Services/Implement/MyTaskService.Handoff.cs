@@ -222,7 +222,13 @@ namespace AppDelicare.Services.Implement
                                   || (c.AssignedTo == me && (c.ComplaintStatus == ComplaintStatus.Open || c.ComplaintStatus == ComplaintStatus.InProgress) && c.SlaDueAt != null && c.SlaDueAt <= soon))
                               select new { c.Id, c.ComplaintNo, c.Description, c.SlaDueAt, c.ReceivedAt, c.AssignedTo, c.Severity, Customer = k.DisplayName ?? k.Name }).ToListAsync();
             var ordered = rows.OrderBy(r => r.SlaDueAt ?? DateTime.MaxValue).ToList();
-            var freshAll = ordered.Where(r => r.AssignedTo == null).ToList();
+            // UF2-Y (CS2-E21-1): phản ánh mới còn trong hạn lên trước (sắp hết hạn trước), phản ánh đã quá hạn sau – mới nhận trước;
+            // trước đây xếp theo hạn tăng dần nên phản ánh cũ quá hạn từ lâu chiếm hết thẻ, phản ánh vừa nhận nằm trong dòng gộp.
+            var freshAll = rows.Where(r => r.AssignedTo == null)
+                .OrderBy(r => r.SlaDueAt is { } d && d < now ? 1 : 0)
+                .ThenBy(r => r.SlaDueAt is { } d && d < now ? DateTime.MaxValue : r.SlaDueAt ?? DateTime.MaxValue)
+                .ThenByDescending(r => r.ReceivedAt)
+                .ToList();
             var rest = freshAll.Skip(ComplaintNewRows).ToList();
             foreach (var x in ordered.Where(r => r.AssignedTo != null).Concat(freshAll.Take(ComplaintNewRows)))
             {
@@ -298,14 +304,25 @@ namespace AppDelicare.Services.Implement
                 }
                 var t = New(SourceDispatch, kind, title, urgent ? MyTaskUrgency.High : MyTaskUrgency.Normal);
                 t.Description = detail; t.DueAt = due; t.ObjectType = "DELIVERY";
-                t.ActionCode = "OPEN"; t.ActionLabel = "Mở Giao hàng hôm nay"; t.Link = "#/log-today"; t.CanAct = true;
+                t.ActionCode = "OPEN"; t.ActionLabel = "Mở Giao hàng hôm nay"; t.Link = "#/log-route?tab=run"; t.CanAct = true; // UF2-Y: id màn Giao hàng hôm nay = log-route
                 board.ListTask.Add(t);
             }
             DateTime? first(IEnumerable<DateTime?> xs) => xs.Where(x => x != null).OrderBy(x => x).FirstOrDefault();
             // Chuyến đủ thực đơn mọi điểm, chưa xếp xe → "xếp lên xe" (cùng điều kiện tin bot RouteReady – DeliveryRouteService.GetDispatchBoard).
-            var ready = ((await routes.Value.GetDispatchBoard(today)).Data?.ListRoute ?? []).Where(r => r.CanLoad && !r.Loaded).ToList();
+            var boardRoutes = (await routes.Value.GetDispatchBoard(today)).Data?.ListRoute ?? [];
+            var ready = boardRoutes.Where(r => r.CanLoad && !r.Loaded).ToList();
+            // UF2-Y (LOG2-3.7-1): chuyến chưa xếp xe vì còn điểm thiếu món, tới giờ xuất bến trong 2 giờ (hoặc đã quá giờ) → điều phối thúc bếp / gửi duyệt xếp thiếu;
+            // chuyến gộp điểm của nhiều ca → tách theo ca (GH-1: chuyến một ca).
+            DateTime now = clock.Now;
+            var waiting = boardRoutes.Where(r => !r.CanLoad && !r.Loaded && r.PlannedStart is { } ps && ps <= now.AddHours(2)).OrderBy(r => r.PlannedStart).ToList();
+            var mixed = boardRoutes.Where(r => !r.Loaded && r.ListPoint.Select(pt => pt.ShiftId).Where(x => x != null).Distinct().Count() > 1).ToList();
             Row("DISPATCH_READY", ready.Count, ready.Count == 1 ? $"Chuyến {ready[0].RouteNo} đủ hàng – xếp lên xe" : $"{ready.Count} chuyến đủ hàng – xếp lên xe",
                 string.Join(", ", ready.Take(4).Select(r => r.RouteNo + (r.PlannedStart == null ? string.Empty : $" ({r.PlannedStart:HH:mm})"))), first(ready.Select(r => r.PlannedStart)), false);
+            Row("DISPATCH_WAITING", waiting.Count, waiting.Count == 1 ? $"Chuyến {waiting[0].RouteNo} tới giờ xuất bến chưa đủ hàng" : $"{waiting.Count} chuyến tới giờ xuất bến chưa đủ hàng",
+                string.Join(", ", waiting.Take(4).Select(r => $"{r.RouteNo} ({r.PlannedStart:HH:mm}, {r.ListPoint.Count(pt => !pt.Complete)} điểm thiếu món)")) + " – báo bếp hoặc gửi duyệt xếp xe chưa đủ hàng",
+                first(waiting.Select(r => r.PlannedStart)), true);
+            Row("DISPATCH_MIXED_SHIFT", mixed.Count, mixed.Count == 1 ? $"Chuyến {mixed[0].RouteNo} gộp điểm của nhiều ca – tách theo ca" : $"{mixed.Count} chuyến gộp điểm của nhiều ca – tách theo ca",
+                "Mỗi chuyến chỉ giao một ca – kéo điểm sang chuyến đúng ca", first(mixed.Select(r => r.PlannedStart)), true);
             Row("DISPATCH_UNROUTED", unrouted.Count, $"{unrouted.Count} đơn giao hôm nay chưa xếp chuyến", "Xếp chuyến theo ca (Lập chuyến / kéo điểm vào chuyến)",
                 unrouted.Count == 0 ? null : unrouted.Min(), true);
             Row("DISPATCH_NO_DRIVER", noDriver.Count, $"{noDriver.Count} chuyến hôm nay chưa có tài xế", "Gán xe / tài xế trước giờ xuất bến", first(noDriver), true);

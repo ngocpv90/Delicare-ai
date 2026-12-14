@@ -976,6 +976,8 @@ INSERT INTO @Allow VALUES
     (N'FIN-ACC', N'#/prod-plan', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/prod-book', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/prod-order', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-ACC', N'#/prod-batch', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-ACC', N'#/prod-output', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/prod-waste', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/cost-standard', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/cost-actual', 1, 0, 0, 0, 1, 1, 0),
@@ -1032,10 +1034,10 @@ INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/dash-pl', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-IT', N'#/ai-agents', 1, 1, 1, 0, 0, 0, 0),
     (N'FIN-IT', N'#/ai-agent-log', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/ai-flow', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/ai-tasks', 1, 1, 1, 0, 0, 0, 0),
-    (N'FIN-IT', N'#/ai-schedule', 1, 1, 1, 0, 0, 0, 0);
+    (N'FIN-IT', N'#/ai-flow', 1, 0, 0, 0, 0, 0, 0);
 INSERT INTO @Allow VALUES
+    (N'FIN-IT', N'#/ai-tasks', 1, 1, 1, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/ai-schedule', 1, 1, 1, 0, 0, 0, 0),
     (N'FIN-IT', N'#/ai-cost', 1, 1, 1, 0, 0, 0, 0),
     (N'FIN-IT', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/crm-customer', 1, 0, 0, 0, 0, 0, 0),

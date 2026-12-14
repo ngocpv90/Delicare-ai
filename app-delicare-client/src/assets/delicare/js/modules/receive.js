@@ -67,7 +67,9 @@
         if (s.k !== 'ok') return '<span class="rcv-nil">—</span>';
         if (eq0(s.d)) return '<span class="rcv-dok">✓ Đủ</span>';
         const p = Math.round(Math.abs(s.pct) * 10) / 10;
-        return `<span class="${s.d < 0 && p >= 5 ? 'rcv-dbad' : 'rcv-dwarn'} num">${s.d > 0 ? '+' : '−'}${U.num(Math.abs(s.d), 2)} ${esc(unit(r))}<small>${s.d < 0 ? 'thiếu' : 'dư'} ${U.num(p, 1)}%</small></span>`;
+        // UF2-Y (WH2-E11-2): thiếu nhưng phần đã tới hẹn đã đủ (giao sớm một phần) → máy chủ không lập sự cố Giao thiếu (SCB-1.3) – ghi rõ để kho không chờ sự cố.
+        const early = s.d < 0 && r.l.dueRemaining != null && s.v >= Number(r.l.dueRemaining) - 1e-6;
+        return `<span class="${s.d < 0 && p >= 5 && !early ? 'rcv-dbad' : 'rcv-dwarn'} num">${s.d > 0 ? '+' : '−'}${U.num(Math.abs(s.d), 2)} ${esc(unit(r))}<small>${s.d < 0 ? 'thiếu' : 'dư'} ${U.num(p, 1)}%${early ? ' · chưa tới hẹn giao – chưa lập sự cố' : ''}</small></span>`;
       };
       const needExp = r => r.l.expiryControl && !r.exp && (parse(r.q) || 0) > 0;
       // QA-1.1 (D-190 b ②): QA hậu kiểm – vùng có điều kiện kho tự xử lý, bắt buộc ghi khắc phục.
@@ -205,7 +207,8 @@
             $('#rcvInv').oninput = e => { S.inv = e.target.value; };
             if ($('#rcvVt')) $('#rcvVt').oninput = e => { S.vt = e.target.value; visible().filter(cold).forEach(updRow); };
             if ($('#rcvVt')) $('#rcvVt').onchange = () => render();
-            if ($('#rcvVca')) { $('#rcvVca').oninput = e => { S.vca = e.target.value; visible().filter(cold).forEach(updRow); }; $('#rcvVca').onchange = () => render(); }
+            // UF2-Y (WH2-E11-1): không vẽ lại cả form khi rời ô (change) – vẽ lại lúc bấm Lưu làm mất cú bấm đầu; cập nhật dòng + tổng tại chỗ.
+            if ($('#rcvVca')) { $('#rcvVca').oninput = e => { S.vca = e.target.value; visible().filter(cold).forEach(updRow); sums(); }; }
             const tg = $('#rcvTog'); if (tg) tg.onclick = () => { const P = visible().filter(r => !r.w); if (packOpen(P)) { S.open = false; S.q = ''; S.onlyDiff = false; } else S.open = true; render(); };
             const only = $('#rcvOnly'); if (only) only.onchange = () => { S.onlyDiff = only.checked; renderPack(); };
             const q = $('#rcvQ');

@@ -473,7 +473,7 @@ public static partial class Seeds
         G("FIN-ACC", ViewR, ["dash-exec"]); // VCT-1 (D-194 gói 5): Kế toán xem Bảng điều hành, không Xuất – trang đầu = Việc của tôi (Xuất Bảng điều hành = Ban điều hành)
         G("FIN-ACC", new Right(true, false, true, false, false, true, false), ["log-packaging-type"]); // PKG-FEE: Kế toán sửa phí thất thoát / cái (không thêm / xóa loại)
         G("FIN-ACC", ViewR, L("scm-supplier scm-supplier-material"));
-        G("FIN-ACC", ViewR, L("prod-plan prod-order log-complaint")); // KTS-1 (D-194 gói 7, ACC-E23-1): Kế toán xem giá thành thực tế theo kế hoạch / lệnh SX (tab Chênh lệch & giá thành) – chỉ xem
+        G("FIN-ACC", ViewR, L("prod-plan prod-order prod-batch prod-output log-complaint")); // KTS-1 (D-194 gói 7, ACC-E23-1): Kế toán xem giá thành thực tế theo kế hoạch / lệnh SX (tab Chênh lệch & giá thành) – chỉ xem UF2-Y (ACC2-E23-1): + Mẻ nấu / Sản lượng (giá thành từng mẻ, chỉ xem) → Sổ sản xuất tự cấp (SX-1.4)
         // UI-6.8 (D-86, anh duyệt 2026-11-24): Kế toán chốt đối soát còn lại (dòng khớp tự chốt 24 giờ) → Thêm + Sửa màn Đối soát.
         G("FIN-ACC", EditR, L("crm-reconciliation"));
 

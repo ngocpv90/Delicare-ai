@@ -60,6 +60,9 @@ namespace AppDelicare.Services.Implement
             // Gộp dòng trùng (nguyên liệu × ngày × NCC × đơn vị).
             var lines = input.GroupBy(l => (l.IngredientId, Day: l.RequiredDate.Date, l.SupplierId, Unit: UnitOf(l)))
                 .Select(g => (g.Key.IngredientId, g.Key.Day, g.Key.SupplierId, g.Key.Unit, Qty: Math.Round(g.Sum(x => x.Quantity), 4))).Where(x => x.Qty != 0).ToList();
+            // UF2-Y (SCM2-E10-1): đơn vị đếm được (cái, suất, hộp – DecimalPrecision = 0) làm tròn lên số nguyên – không đặt NCC "3.261,4 Cái".
+            var countUnits = await ProductionRules.CountUnitIdsAsync(db);
+            lines = [.. lines.Select(l => countUnits.Contains(l.Unit) ? l with { Qty = Math.Sign(l.Qty) * Math.Ceiling(Math.Abs(l.Qty)) } : l)];
             // Đơn giá bảng giá của đúng NCC đã chọn tại ngày giao (quy về đơn vị dòng) – cùng nguồn gợi ý NCC (SupplierPick).
             var keyed = lines.Select(l => (Key: Guid.NewGuid(), L: l)).ToList();
             var picks = await SupplierPick.SuggestAsync(db, _uomConversionService, _rules, today,
@@ -138,6 +141,7 @@ namespace AppDelicare.Services.Implement
                     {
                         var offer = p.PriceId is { } pid ? offers.GetValueOrDefault(pid) : null;
                         var (unit, qty, price, warn) = await PurchaseQtyAsync(p.Unit, p.Qty, p.Price, offer, p.Day, ings[p.IngredientId].Name);
+                        if (countUnits.Contains(unit)) qty = Math.Ceiling(qty); // UF2-Y (SCM2-E10-1): quy sang đơn vị mua đếm được → số nguyên
                         if (warn != null)
                         {
                             warnings.Add(warn);
@@ -146,7 +150,7 @@ namespace AppDelicare.Services.Implement
                         {
                             warnings.Add($"{ings[p.IngredientId].Name}: {PurchasingRules.Qty(qty)} dưới mức đặt tối thiểu {PurchasingRules.Qty(offer.MinimumOrderQuantity.Value)} của NCC");
                         }
-                        decimal amount = Math.Round(qty * price, 2, MidpointRounding.AwayFromZero);
+                        decimal amount = Math.Round(qty * price, 0, MidpointRounding.AwayFromZero);
                         total += amount;
                         db.PurchaseOrderLine.Add(new PurchaseOrderLine
                         {
@@ -411,7 +415,7 @@ namespace AppDelicare.Services.Implement
                             if (same != null && q is > 0)
                             {
                                 same.Quantity += q.Value;
-                                same.LineAmount = Math.Round(same.Quantity * same.UnitPrice, 2, MidpointRounding.AwayFromZero);
+                                same.LineAmount = Math.Round(same.Quantity * same.UnitPrice, 0, MidpointRounding.AwayFromZero);
                                 same.Amount = same.LineAmount;
                                 PurchaseOrderMerge.AddSource(same, pr.Id);
                             }
@@ -514,7 +518,7 @@ namespace AppDelicare.Services.Implement
                     decimal cut = Math.Min(l.Quantity, Ceil4(inLine.Value));
                     decimal old = l.Quantity;
                     l.Quantity -= cut;
-                    l.LineAmount = Math.Round(l.Quantity * l.UnitPrice, 2, MidpointRounding.AwayFromZero);
+                    l.LineAmount = Math.Round(l.Quantity * l.UnitPrice, 0, MidpointRounding.AwayFromZero);
                     l.Amount = l.LineAmount;
                     PurchaseOrderMerge.AddSource(l, dec.PurchaseRequestId);
                     if (l.Quantity <= 0)

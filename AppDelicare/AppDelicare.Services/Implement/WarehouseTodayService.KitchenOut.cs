@@ -22,6 +22,9 @@ namespace AppDelicare.Services.Implement
     /// </summary>
     public partial class WarehouseTodayService
     {
+        /// <summary>UF2-Y (WH2-E15-2): phiếu xuất đã ghi sổ quá số ngày này trước ngày xem không hiện ở Xuất cho bếp (phiếu ca lập trước tối đa 1–2 ngày).</summary>
+        private const int IssueLookbackDays = 3;
+
         /// <summary>Số trong tiêu đề việc "Đã xong" viết kiểu Việt (1,35).</summary>
         private static readonly System.Globalization.CultureInfo ViNum = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
 
@@ -98,6 +101,8 @@ namespace AppDelicare.Services.Implement
                         join l in db.MaterialIssueLine.AsNoTracking() on i.Id equals l.MaterialIssueId
                         where orderIds.Contains(i.ProductionOrderId) && !i.IsDeleted && !l.IsDeleted
                               && (i.Status == MaterialIssueStatus.Draft || i.Status == MaterialIssueStatus.Issued)
+                              // UF2-Y (WH2-E15-2): phiếu đã ghi sổ từ lâu (lệnh SX cũ có mẻ dời ngày) không hiện lẫn vào ngày đang xem.
+                              && (i.Status == MaterialIssueStatus.Draft || i.IssueDate >= day.AddDays(-IssueLookbackDays))
                         select new
                         {
                             i.WarehouseId, i.ProductionOrderId, i.ProductionPlanId, i.IssueKind, i.ShiftCode, IssueId = i.Id, IssueNo = i.IssueNumber ?? i.IssueNo, i.Status,

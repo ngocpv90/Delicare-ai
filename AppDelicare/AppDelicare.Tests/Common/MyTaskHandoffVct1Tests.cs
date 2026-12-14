@@ -46,6 +46,31 @@ namespace AppDelicare.Tests.Common
         }
 
         [Fact]
+        public async Task New_complaints_in_sla_come_before_long_overdue_ones()
+        {
+            // UF2-Y (CS2-E21-1): 6 phản ánh tháng trước đã quá hạn + 1 phản ánh vừa nhận → phản ánh vừa nhận có thẻ riêng, không bị gộp.
+            using var f = new InMemoryApiFactory();
+            f.Clock.FixedNow = Today.AddHours(9);
+            Guid cus = Guid.NewGuid();
+            await f.SeedAsync(db =>
+            {
+                db.Customer.Add(new Customer { Id = cus, Code = "KH-CS2", Name = "Công ty CS2", DisplayName = "Công ty CS2", CIF = "KH-CS2", CustomerType = "B2B", Status = "Active" });
+                for (int i = 0; i < MyTaskService.ComplaintNewRows + 1; i++)
+                {
+                    db.CustomerComplaint.Add(new CustomerComplaint { Id = Guid.NewGuid(), ComplaintNo = "PA-CS2-OLD-" + i, CustomerId = cus, Description = "Cũ", ReceivedAt = Today.AddDays(-30 + i), SlaDueAt = Today.AddDays(-29 + i), ComplaintStatus = ComplaintStatus.Open });
+                }
+                db.CustomerComplaint.Add(new CustomerComplaint { Id = Guid.NewGuid(), ComplaintNo = "PA-CS2-NEW", CustomerId = cus, Description = "Vừa nhận", ReceivedAt = Today.AddHours(8), SlaDueAt = Today.AddDays(1), ComplaintStatus = ComplaintStatus.Open });
+                return Task.CompletedTask;
+            });
+            Guid cs = await UserAsync(f, "cs2.cs", ("log-complaint", true, false), ("hr-my", false, false));
+            using var c = f.CreateAuthorizedClient(cs);
+            var fresh = Tasks((await c.GetResultAsync("/api/MyTask/GetMine")).Ok()).Where(t => t.GetProperty("kind").GetString() == "COMPLAINT_NEW").Select(t => t.GetProperty("objectNo").GetString()).ToList();
+            fresh.Should().HaveCount(MyTaskService.ComplaintNewRows);
+            fresh.Should().Contain("PA-CS2-NEW", "phản ánh vừa nhận có thẻ Nhận xử lý riêng");
+            fresh.Should().NotContain(["PA-CS2-OLD-0", "PA-CS2-OLD-1"], "quá hạn lâu nhất vào dòng gộp");
+        }
+
+        [Fact]
         public async Task Complaint_contract_and_dispatch_rows_follow_edit_rights_and_disappear_when_done()
         {
             using var f = new InMemoryApiFactory();

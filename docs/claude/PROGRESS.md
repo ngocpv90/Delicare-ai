@@ -723,6 +723,20 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 - Ghi **GAP-COL-1 PROPOSED** ở DECISIONS mục B + khối chi tiết cuối DECISIONS (cột, kiểu, NULL / mặc định, chỉ mục, cách đổ dữ liệu, chỗ đọc phải đổi).
 - **Chưa làm / còn rủi ro:** không thêm cột, không migration (chờ anh duyệt); trong lúc chờ, KHO-3 dùng cách tạm (AuditChange PrepHold, ModifiedBy là người cân).
 
+### UF2-Y – sửa vấn đề 🟡 của UAT-FULL-2 + GOLIVE-1.5 quét 24 vai (nhánh `feat/UF2-Y-van-de-vang`, 14/12/2026) · `PARTIAL` (G2-HN-1 chưa làm)
+Kế hoạch: rà 14 vấn đề 🟡 → mỗi vấn đề chọn phương án tốt nhất (ủy quyền 3 phương án) → sửa + test → kiểm API / Playwright bằng `uat.*` → responsive màn đã sửa → full-flow / ng build → quét GOLIVE-1.5 24 vai × 7 cỡ. Biên bản: `docs/uat-e2e/2026-12-14/UF2-Y.md`, `docs/uat-e2e/2026-12-14/GOLIVE-1.5.md`.
+- **Quyền:** `PermissionFilter` – tra cứu bộ / mục kiểm tra ATTP cho màn ghi / sổ ATTP (G2-QY-2); Xem mẻ / sản lượng / hao hụt mở bằng Xem Sổ sản xuất hoặc Bếp hôm nay (ACC2-E23-1 – menu ẩn SX-1.4 không được D79 chỉnh); `Seeds.Menu5.cs` FIN-ACC Xem `prod-batch` `prod-output` → CodeGen `--layers security` (UserRole_seed, D79, CHECK, Agent_seed, MENU5_MATRIX, ConfigCheckSql). D79 DryRun=0 × 2 = 0 đổi; CHECK_menu_permission = 0.
+- **Việc của tôi:** số kiểu Việt Nam (`MyTaskService.Vn`); phản ánh mới trong hạn lên trước; OPS-LOG thẻ chuyến tới giờ chưa đủ hàng / chuyến gộp nhiều ca + sửa liên kết `#/log-today` → `#/log-route?tab=run` (cả ApprovalSummaries Xếp xe chưa đủ hàng); Kho bảo quản ghi tên kho khi nhiều kho.
+- **Kho / bếp:** HSD ngày = hết ngày ở kho bảo quản (`KitchenStoreService.EffectiveExpiry`); Xuất cho bếp bỏ phiếu đã ghi sổ > 3 ngày; Giao dư ẩn Thành phẩm dư khi `Leftover` tắt + máy chủ từ chối; form nhận hàng không vẽ lại khi rời ô khắc phục chung, dòng thiếu chưa tới hẹn ghi "chưa tới hẹn giao – chưa lập sự cố".
+- **Mua hàng:** đơn vị đếm làm tròn lên số nguyên khi lập phiếu (cả sau quy đổi), thành tiền dòng đơn mua làm tròn đồng (`PurchaseRequestService.Slip`, `PurchaseOrderService.SendGroup`).
+- **Điều hành:** tiến độ theo ca cùng định nghĩa ô Tiến độ sản xuất (mẫu số = phần kế hoạch của ca); Phê duyệt nhãn lọc qua `APP.aprTypeName`; Sổ ATTP không in JSON tổ / người làm.
+- **Kiểm:** `dotnet test` 1206/1208 (4 luồng; 2 test thời gian xanh khi chạy riêng – chạy song song tối đa khi máy đang mở API + ng + Chrome: ~100 test hết thời gian chờ 100 s, xanh khi chạy riêng); full-flow 2028-07-10 250/250; `ng build` đạt; responsive 12 biên bản màn đã sửa (8 vai không admin) 0 lỗi; GOLIVE-1.5: 674 + 952 lượt đo, lỗi còn lại 0 sau sửa / quét lại.
+- **Chưa làm / còn rủi ro:**
+  - G2-HN-1: `PurchasePlan/GetWeekPlan` 2,9 s (MRP kỳ) – cần đo từng bước rồi mới cache / tải theo trang.
+  - KPI tháng "Hoàn thành kế hoạch sản xuất" giữ định nghĩa riêng (sản lượng đã ghi ÷ kế hoạch mẻ, PROPOSED) – khác ô tiến độ trong ngày, có ghi "thiếu dữ liệu" khi mẻ chưa ghi sản lượng.
+  - Dữ liệu [DEMO] trên DB dev (~55 kho bếp [DEMO], tài khoản UAT chưa gắn nhà máy) làm Việc của tôi OPS-KSTORE nhiều thẻ – dữ liệu thử, không sửa code.
+  - Chưa chạy lại cả lượt UAT-E2E theo vai (chỉ kiểm từng vấn đề + responsive màn đã sửa).
+
 ### UAT-FULL-2 – sửa 4 lỗi 🔴 / 🟠 (nhánh `feat/UAT-FULL-2-fix`, 14/12/2026) · `PARTIAL` (chờ chạy lại cả lượt UAT-FULL-2)
 Kế hoạch: sửa từng lỗi + test → kiểm giao diện thật trên DB dev bằng tài khoản `uat.*` → full-flow / build / responsive → gộp main → chạy lại UAT-FULL-2.
 

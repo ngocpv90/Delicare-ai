@@ -173,7 +173,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
   SAL-CON       vào  29 mục · ô quyền   75
   SAL-HEAD      vào  45 mục · ô quyền  123
   SAL-CS        vào  23 mục · ô quyền   32
-  FIN-ACC       vào  61 mục · ô quyền  179
+  FIN-ACC       vào  63 mục · ô quyền  181
   FIN-HR        vào  24 mục · ô quyền   70
   FIN-IT        vào 141 mục · ô quyền  272
   QA            vào  55 mục · ô quyền  115

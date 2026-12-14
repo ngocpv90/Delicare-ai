@@ -237,15 +237,18 @@ namespace AppDelicare.Services.Implement
             var batches = await db.ProductionBatch.AsNoTracking()
                 .Where(b => !b.IsDeleted && poIds.Contains(b.ProductionOrderId) && b.Status != ProductionBatchStatus.Cancelled).ToListAsync();
             // FIX-E2E-1.3 (#36): mẫu số = tổng phần kế hoạch của ngày (dòng kế hoạch SX, kể cả món chưa tạo mẻ) – chưa tạo mẻ không còn được tính là "đúng tiến độ".
-            decimal planPortions = await db.ProductionPlanLine.AsNoTracking()
+            var planLines = await db.ProductionPlanLine.AsNoTracking()
                 .Where(l => !l.IsDeleted && planIds.Contains(l.ProductionPlanId) && (shiftId == null || l.ShiftId == null || l.ShiftId == shiftId))
-                .SumAsync(l => (decimal?)l.PlannedQuantity) ?? 0m;
+                .Select(l => new { l.ShiftId, l.PlannedQuantity }).ToListAsync();
+            decimal planPortions = planLines.Sum(l => (decimal?)l.PlannedQuantity) ?? 0m;
             model.Kpi.ProductionProgress = Progress(batches, planPortions);
             var shifts = await db.Shift.AsNoTracking().Where(s => !s.IsDeleted && (s.Status == null || s.Status != "Inactive") && (shiftId == null || s.Id == shiftId))
                 .OrderBy(s => s.StartTime).ToListAsync();
             model.ShiftProgress = [.. shifts.Select(s =>
             {
-                var p = Progress([.. batches.Where(b => poShift.GetValueOrDefault(b.ProductionOrderId) == s.Id)]);
+                // UF2-Y (CEO2-E24-1): một định nghĩa tiến độ – phần món đạt ÷ phần kế hoạch của ca (kể cả món chưa tạo mẻ), như ô Tiến độ sản xuất;
+                // trước đây ca chỉ tính trên mẻ đã tạo nên "Sáng 100 %" trong khi cả ngày 18 %.
+                var p = Progress([.. batches.Where(b => poShift.GetValueOrDefault(b.ProductionOrderId) == s.Id)], planLines.Where(l => l.ShiftId == s.Id).Sum(l => (decimal?)l.PlannedQuantity) ?? 0m);
                 return new DashboardShiftProgressModel
                 {
                     ShiftId = s.Id, Code = s.Code, Name = s.Name, BatchCount = p.BatchCount, Percent = p.Percent, DonePortions = p.DonePortions, PlannedPortions = p.PlannedPortions,

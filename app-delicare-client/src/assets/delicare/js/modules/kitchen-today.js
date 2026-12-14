@@ -163,7 +163,7 @@
           <div class="small muted">Không bắt buộc – tỷ lệ chín dùng quy đổi thành phẩm dư và để kho bảo quản cấp đúng số cho mẻ sau.</div></div>` : '')
         + (byIng.length ? `<div class="kt-sec"><h4>Trả dư nguyên liệu</h4><div class="kt-ln h"><span>Nguyên liệu</span><span class="num">Đã nhận</span><span>Trả dư</span><span class="x3"></span></div>
           ${byIng.map((g, i) => `<div class="kt-ln"><div><b>${esc(g.name || '')}</b><label class="small muted row-flex" style="gap:6px;margin-top:4px"><input type="checkbox" data-u="${i}"> nguyên bao chưa mở</label></div><div class="num">${kg(g.qty)} <span class="small muted">${esc(g.unit)}</span></div><input class="input" data-ret="${i}" inputmode="decimal" placeholder="0"><span class="x3"></span></div>`).join('')}</div>
-          ${main ? `<div class="kt-sec"><h4>Thành phẩm dư (món đã nấu)</h4><div class="kt-big"><input class="input" id="ktC" inputmode="decimal" placeholder="0"><span class="small muted">kg ${esc(b.dishName || '')} – đã nấu · <span id="ktCq"></span></span></div></div>` : ''}`
+          ${main && m.leftoverEnabled !== false ? `<div class="kt-sec"><h4>Thành phẩm dư (món đã nấu)</h4><div class="kt-big"><input class="input" id="ktC" inputmode="decimal" placeholder="0"><span class="small muted">kg ${esc(b.dishName || '')} – đã nấu · <span id="ktCq"></span></span></div></div>` : ''}`
           : '<div class="small muted">Mẻ chưa có phiếu xuất đã ghi sổ – không có nguyên liệu để trả dư.</div>')
         + '<div class="notice info mt">' + I('help') + '<div>Giao dư → tạo việc "Nhận dư" cho Nhân viên kho bảo quản. Hàng chỉ vào tồn kho bảo quản khi Nhân viên kho bảo quản cân và xác nhận.</div></div>';
       UI.modal({
