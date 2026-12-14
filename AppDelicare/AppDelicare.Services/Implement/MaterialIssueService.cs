@@ -239,7 +239,8 @@ namespace AppDelicare.Services.Implement
         private static string InvalidStatus(MaterialIssue issue, string action, params string[] expected)
             => string.Format(ConstantHelper.Message.StatusActionInvalid, action, "phiếu xuất", string.Join(" / ", expected.Select(MaterialIssueStatus.Label)), MaterialIssueStatus.Label(issue.Status));
 
-        private static string Qty(decimal value) => value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+        // WH2-E15-1: số trong thông báo cho người dùng theo kiểu vi-VN (1.234,5).
+        private static string Qty(decimal value) => ProductionRules.NumVi(value);
 
         /// <summary>
         /// T16 (spec 7.7 suggest): gợi ý lô xuất cho 1 nguyên liệu tại 1 kho theo FEFO / FIFO (InventoryPolicie.UseFefo, mặc định FEFO – D-24).
@@ -528,6 +529,12 @@ namespace AppDelicare.Services.Implement
                 DateTime today = _clock.Today;
                 // BE2.4: phiếu của lệnh SX đã giữ chỗ → khả dụng = tồn − giữ chỗ của lệnh khác (phần lệnh đã giữ được xuất).
                 var own = await ReservationRules.AvailableForOrderAsync(db, [.. lines.Select(l => l.IngredientId).Distinct()], today, issue.ProductionOrderId);
+                // WH2-E15-1: lô gắn sẵn thiếu khả dụng → chuyển phần thiếu sang lô khác theo hạn dùng trước khi kiểm.
+                var swapped = await RebalanceShortLotsAsync(db, issue, lines, own, today);
+                if (swapped.Count != 0)
+                {
+                    lines = await db.MaterialIssueLine.AsNoTracking().Where(l => l.MaterialIssueId == issue.Id && !l.IsDeleted && l.Quantity > 0).ToListAsync();
+                }
                 // 1) Kiểm toàn bộ trước khi ghi: lô, tồn khả dụng theo (nguyên liệu, lô) cộng dồn các dòng, đơn vị.
                 var plan = new List<(MaterialIssueLine Line, MaterialLot? Lot, List<(Guid? StorageLocationId, Guid UnitId, decimal Quantity)> Chunks)>();
                 foreach (var group in lines.GroupBy(l => (l.IngredientId, l.MaterialLotId)))
@@ -619,6 +626,10 @@ namespace AppDelicare.Services.Implement
                 var posted = await DetailAsync(issue.Id);
                 // LOT-TAG-1 (D-152 e): không chặn ghi sổ – báo dòng chưa quét tem (thống kê ở MaterialIssue/GetLotScanStats).
                 int unconfirmed = lines.Count(l => l.MaterialLotId != null && !LotScanTags.IsConfirmed(l));
+                if (posted != null && swapped.Count != 0)
+                {
+                    posted.ListWarning.AddRange(swapped);
+                }
                 if (posted != null && unconfirmed > 0)
                 {
                     posted.ListWarning.Add($"{unconfirmed} dòng chưa xác nhận lô (chưa quét tem) – đã ghi sổ theo lô gợi ý");

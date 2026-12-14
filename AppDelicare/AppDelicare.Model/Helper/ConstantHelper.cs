@@ -484,6 +484,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string QuantityPositive = "Số lượng phải lớn hơn 0";
             public static readonly string AdjustQuantityNonZero = "Số lượng điều chỉnh phải khác 0 (dương = tăng, âm = giảm)";
             public static readonly string TransferSameLocation = "Kho / vị trí nhận phải khác kho / vị trí chuyển";
+            /// <summary>WH2-E15-3: gửi duyệt công thức có nguyên liệu đơn vị đếm định lượng / suất bất thường (không chặn).</summary>
+            public static readonly string RecipeCountUnitWarning = "Đã gửi duyệt. Cảnh báo định lượng – kiểm lại đơn vị: {0}";
             public static readonly string InsufficientAvailable = "Không đủ tồn khả dụng của {0}: còn {1}, cần {2}";
             // XK-1 (D-195): phiếu xuất Bổ sung / Khác, bếp xin xuất thêm.
             public static readonly string IssueKindInvalid = "Loại phiếu xuất không hợp lệ – chọn Bổ sung cho bếp hoặc Khác";
@@ -749,7 +751,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string PrepNeedCheck = "Phiếu {0}: hao hụt {1} % lệch nhiều so với {3} ({2} %) – cân kiểm lại rồi nhập số cân kiểm";
             public static readonly string PrepWeighedLocked = "Phiếu {0} đã cân sau – hoàn tác cân trước khi thêm / bớt hàng";
             public static readonly string PrepDefectInvalid = "Số hàng lỗi phải lớn hơn 0 và nhỏ hơn số giao của dòng ({0})";
-            public static readonly string PrepDefectDone = "Đã tách {0} hàng lỗi khỏi phiếu {1} và ghi sự cố NCC";
+            public static readonly string PrepDefectDone = "Đã tách {0} hàng lỗi khỏi phiếu {1} và ghi vào sự cố NCC của phiếu nhập";
             public static readonly string PrepPostManyDone = "Đã nhập kho {0} phiếu; {1} phiếu chưa nhập";
             public static readonly string PrepOutputMissing = "Nhập số cân sau sơ chế trước khi nhập kho (phiếu {0})";
             public static readonly string PrepOutputInvalid = "Số cân sau sơ chế phải lớn hơn 0 và không vượt số trước sơ chế ({0} kg)";
@@ -1329,6 +1331,9 @@ namespace AppDelicare.Model.Helper
             public static readonly string VoucherMarkedCreated = "Đã đánh dấu {0} chứng từ đã lập trên AMIS";
             public static readonly string AmisNothingMissing = "Không còn mã nào cần tạo trên AMIS";
             public static readonly string VehicleDriverInvalid = "Tài xế mặc định phải là nhân viên đang làm việc";
+            /// <summary>LOG2-E19-1: người điều phối không có quyền duyệt → đã gửi yêu cầu xếp có điều kiện.</summary>
+            public static readonly string LoadOverrideSent = "Chuyến {0} chưa đủ thực đơn – đã gửi yêu cầu xếp có điều kiện {1} cho Phê duyệt › Xếp xe chưa đủ hàng. Duyệt xong bấm Xếp lên xe lại.";
+            public static readonly string LoadOverridePending = "Chuyến {0} đang chờ duyệt xếp có điều kiện – duyệt xong bấm Xếp lên xe lại.";
             public static readonly string LoadOverrideNoRight = "Chỉ người có quyền \"Phê duyệt › Xếp xe chưa đủ hàng\" được xếp xe khi chuyến chưa đủ thực đơn";
             public static readonly string LoadOverrideReasonRequired = "Xếp có điều kiện phải ghi lý do";
             public static readonly string ChecklistVersionDuplicate = "Bộ kiểm tra {0} đã có phiên bản {1}.";

@@ -311,9 +311,17 @@ namespace AppDelicare.Tests.Delivery
             }
             using var dispatcher = _factory.CreateAuthorizedClient(UserWith("ls.dispatcher", "#/log-route"));
             (await PostJson(dispatcher, "/api/DeliveryRoute/Load", new { id = routeId, employeeId = driver, overrideReason = "Thử luồng giao tay", listItem = new[] { new { deliveryOrderId = doA, loadedQty = 34m } } }))
-                .Fail("Xếp xe chưa đủ hàng");
+                .Fail("đã gửi yêu cầu xếp có điều kiện");
+            // LOG2-E19-1 (UAT-FULL-2): người điều phối không có quyền duyệt → yêu cầu DELIVERY_LOAD_SHORT chờ duyệt; bấm lại = đang chờ; COO duyệt → người điều phối xếp được.
+            var approval = await _factory.QueryAsync(db => db.ApprovalRequest.AsNoTracking().SingleAsync(x => x.BusinessType == "DELIVERY_LOAD_SHORT" && x.BusinessId == routeId));
+            approval.RequestStatus.Should().Be("Pending");
+            (await PostJson(dispatcher, "/api/DeliveryRoute/Load", new { id = routeId, overrideReason = "Thử luồng giao tay" })).Fail("đang chờ duyệt xếp có điều kiện");
             using var boss = _factory.CreateAuthorizedClient(UserWith("ls.coo", "#/log-route", "#/wf-inbox?type=log-load-short"));
-            var loaded = (await PostJson(boss, "/api/DeliveryRoute/Load", new { id = routeId, employeeId = driver, overrideReason = "Thử luồng giao tay", listItem = new[] { new { deliveryOrderId = doA, loadedQty = 34m } } })).Ok();
+            var pend = (await boss.GetResultAsync("/api/ApprovalRequest/GetMyPending")).ListData.EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == approval.Id).GetProperty("summary");
+            pend.GetProperty("reason").GetString().Should().Be("Lý do người điều phối: Thử luồng giao tay");
+            pend.GetProperty("lines").GetArrayLength().Should().BeGreaterThan(0, "người duyệt thấy điểm giao nào thiếu món nào");
+            (await boss.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", approval.Id), ("Approve", true), ("Note", "đồng ý giao tay"))).Ok();
+            var loaded = (await PostJson(dispatcher, "/api/DeliveryRoute/Load", new { id = routeId, employeeId = driver, overrideReason = "Thử luồng giao tay", listItem = new[] { new { deliveryOrderId = doA, loadedQty = 34m } } })).Ok();
             loaded.GetProperty("route").GetProperty("route").GetProperty("status").GetString().Should().Be("Loading");
             loaded.GetProperty("route").GetProperty("listWarning").EnumerateArray().Select(w => w.GetString()).Should().Contain(w => w!.Contains("xếp 34 / 35"));
             loaded.GetProperty("listLoading").EnumerateArray().Single().GetProperty("vehicleCode").GetString().Should().Be("XAD1");

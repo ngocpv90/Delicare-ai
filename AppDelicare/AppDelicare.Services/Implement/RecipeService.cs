@@ -394,7 +394,10 @@ namespace AppDelicare.Services.Implement
                 }
                 await _unitOfWork.RecipeRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
                 _unitOfWork.CommitTransaction();
-                return Result<bool>.Success(true, ConstantHelper.Message.SaveSuccess);
+                // WH2-E15-3: không chặn – báo định lượng / suất bất thường của nguyên liệu đơn vị đếm để người duyệt soát lại.
+                var warn = await CountUnitPortionWarningsAsync(recipe);
+                return Result<bool>.Success(true, warn.Count == 0 ? ConstantHelper.Message.SaveSuccess
+                    : string.Format(ConstantHelper.Message.RecipeCountUnitWarning, string.Join("; ", warn)));
             }
             catch (Exception ex)
             {

@@ -109,6 +109,7 @@ namespace AppDelicare.Services.Implement
                 var errors = new List<string>();
                 foreach (Guid id in ids)
                 {
+                    string no = await _unitOfWork.DbContext.MaterialIssue.AsNoTracking().Where(i => i.Id == id).Select(i => i.IssueNumber ?? i.IssueNo).FirstOrDefaultAsync() ?? "Phiếu xuất";
                     var r = await Post(new InventoryDocumentActionRequest { Id = id, Note = "Ghi sổ cả ca" });
                     if (r.ResponseCode == 200)
                     {
@@ -116,7 +117,7 @@ namespace AppDelicare.Services.Implement
                     }
                     else
                     {
-                        errors.Add((r.Data?.MaterialIssue?.IssueNumber ?? id.ToString("N")[..8]) + ": " + r.ResponseMessage);
+                        errors.Add(no + ": " + r.ResponseMessage);
                     }
                 }
                 string message = string.Format(ConstantHelper.Message.ShiftIssuePosted, posted, errors.Count == 0 ? string.Empty : $" – {errors.Count} phiếu lỗi: " + string.Join("; ", errors));

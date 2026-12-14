@@ -47,6 +47,7 @@ namespace AppDelicare.Services.Implement.Approval
                 LeaveRequestStatus.BusinessType => ("Đơn xin nghỉ", "Nhân sự", "hr-leave"),
                 ShiftSwapStatus.BusinessType => ("Đơn đổi ca", "Nhân sự", "hr-leave"), // UI-6.39 / 6.46: màn Nghỉ & đổi ca
                 PlanBusinessType => ("Kế hoạch sản xuất", "Sản xuất", "prod-plan"),
+                DeliveryRules.LoadShortBusinessType => ("Xếp xe chưa đủ hàng", "Giao hàng", "log-today"), // LOG2-E19-1 (UAT-FULL-2)
                 // HR-ACC-1.6 (D-82 f–h): vòng đời tài khoản – người duyệt FIN-IT.
                 PriceAdjustmentStatus.BusinessType => ("Phụ lục điều chỉnh giá", "Kinh doanh", "crm-contract"),
                 OrderReconciliationService.ReopenBusinessType => ("Mở lại đối soát", "Kế toán", "crm-reconciliation"), // ACC-3 (D-131 g)
