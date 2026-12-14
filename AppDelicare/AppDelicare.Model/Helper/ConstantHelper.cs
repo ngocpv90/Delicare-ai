@@ -749,7 +749,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string PrepNeedCheck = "Phiếu {0}: hao hụt {1} % lệch nhiều so với {3} ({2} %) – cân kiểm lại rồi nhập số cân kiểm";
             public static readonly string PrepWeighedLocked = "Phiếu {0} đã cân sau – hoàn tác cân trước khi thêm / bớt hàng";
             public static readonly string PrepDefectInvalid = "Số hàng lỗi phải lớn hơn 0 và nhỏ hơn số giao của dòng ({0})";
-            public static readonly string PrepDefectDone = "Đã tách {0} hàng lỗi khỏi phiếu {1} và ghi sự cố NCC";
+            public static readonly string PrepDefectDone = "Đã tách {0} hàng lỗi khỏi phiếu {1} và ghi vào sự cố NCC của phiếu nhập";
             public static readonly string PrepPostManyDone = "Đã nhập kho {0} phiếu; {1} phiếu chưa nhập";
             public static readonly string PrepOutputMissing = "Nhập số cân sau sơ chế trước khi nhập kho (phiếu {0})";
             public static readonly string PrepOutputInvalid = "Số cân sau sơ chế phải lớn hơn 0 và không vượt số trước sơ chế ({0} kg)";
