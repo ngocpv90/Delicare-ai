@@ -25,7 +25,7 @@ namespace AppDelicare.Services.Implement
     public partial class MyTaskService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissionService, IOrderService orderService,
         IApprovalRequestService approvals, ICommonService common, IClock clock, IWarehouseTodayService warehouseToday, IKitchenStoreService kitchenStore,
         Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.PurchasePlanOptions> purchasePlan, Lazy<IPurchasePlanService> purchasePlanService, Lazy<IProductionPlanService> productionPlans,
-        Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.BusinessRulesOptions> prepRules, Lazy<IDeliveryRouteService> routes, Lazy<IQcReviewService> qcReviews) : IMyTaskService
+        Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.BusinessRulesOptions> prepRules, Lazy<IDeliveryRouteService> routes, Lazy<IQcReviewService> qcReviews, Lazy<IMenuService> menus) : IMyTaskService
     {
         public const string SourceSales = "SALES", SourceSalesHead = "SALES_HEAD", SourcePurchase = "PURCHASE", SourceWarehouse = "WAREHOUSE", SourceRecipe = "RECIPE_REVIEW", SourceProduction = "PRODUCTION";
         private static readonly Dictionary<string, string> SourceNames = new()

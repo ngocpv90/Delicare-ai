@@ -41,6 +41,11 @@ namespace AppDelicare.Services.Implement
                 await Add(board, SourcePrep, () => PrepAsync(board));
             }
             await Add(board, SourceApproval, () => ApprovalAsync(board));
+            // MENU-FC-1 (D-196): thực đơn chung tuần đã gửi duyệt (không qua ApprovalRequest) – người duyệt (Duyệt menu-menu) thấy cùng câu FC vượt như màn duyệt.
+            if (permissionService.IsAllowed(perms, MenuWeekScreenId, PermissionAction.Approve))
+            {
+                await Add(board, SourceApproval, () => MenuWeekApproveAsync(board));
+            }
             if (permissionService.IsAllowed(perms, "log-complaint", PermissionAction.Edit))
             {
                 await Add(board, SourceComplaint, () => ComplaintAsync(board, me));
@@ -139,6 +144,40 @@ namespace AppDelicare.Services.Implement
             if (board.ListTask.Count > before && !board.ListSource.Contains(source))
             {
                 board.ListSource.Add(source);
+            }
+        }
+
+        /// <summary>MENU-FC-1: màn Thực đơn tuần (thực đơn chung) – quyền Duyệt theo màn này.</summary>
+        public const string MenuWeekScreenId = "menu-menu";
+
+        /// <summary>
+        /// MENU-FC-1 (D-196): thực đơn chung tuần Nháp đã gửi duyệt (dấu "[Gửi duyệt …]" ở Menu.Note), tuần chưa qua → thẻ "Duyệt thực đơn chung tuần dd/MM";
+        /// mô tả = câu FC vượt dùng chung (MenuService.FcOverText) + ghi chú người gửi. Mở màn Thực đơn tuần, có FC vượt thì lọc sẵn ?flag=FC.
+        /// </summary>
+        private async Task MenuWeekApproveAsync(MyTaskBoardModel board)
+        {
+            DateTime today = clock.Today;
+            var weeks = await unitOfWork.DbContext.Menu.AsNoTracking()
+                .Where(m => !m.IsDeleted && m.MenuType == MenuScope.Common && m.Status == MenuStatus.Draft && m.EffectiveFrom != null && m.EffectiveFrom > today.AddDays(-7)
+                    && m.Note != null && m.Note.Contains(MenuService.SubmitMark))
+                .Select(m => m.EffectiveFrom!.Value).ToListAsync();
+            foreach (var monday in weeks.Select(OrderService.MondayOf).Distinct().OrderBy(d => d))
+            {
+                var w = (await menus.Value.GetWeek(new MenuWeekRequest { WeekStart = monday })).Data;
+                if (w?.MenuId == null || w.Status != MenuStatus.Draft || w.SubmittedAt == null)
+                {
+                    continue;
+                }
+                bool late = today >= w.PublishDeadline;
+                var t = New(SourceApproval, "APPROVE_MENU_WEEK", $"Duyệt thực đơn chung tuần {monday:dd/MM}", late || w.FcOver > 0 ? MyTaskUrgency.High : MyTaskUrgency.Normal);
+                t.Description = string.Join(" · ", new[]
+                {
+                    $"Gửi lúc {w.SubmittedAt:HH:mm dd/MM}", w.FcOverSummary is { } fc ? "FC vượt: " + fc : null, w.SubmitNote is { } n ? "Ghi chú: " + n : null,
+                }.Where(s => s != null));
+                t.DueAt = w.PublishDeadline; t.ObjectType = "MENU"; t.ObjectId = w.MenuId; t.ObjectNo = w.MenuCode;
+                t.ActionCode = "OPEN"; t.ActionLabel = "Xem & duyệt"; t.CanAct = true;
+                t.Link = $"#/{MenuWeekScreenId}?week={monday:yyyy-MM-dd}" + (w.FcOver > 0 ? "&flag=FC" : string.Empty);
+                board.ListTask.Add(t);
             }
         }
 
