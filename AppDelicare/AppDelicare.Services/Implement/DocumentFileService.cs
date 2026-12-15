@@ -258,6 +258,24 @@ namespace AppDelicare.Services.Implement
                 }
                 return deny;
             }
+            if (deny != null && recordId != null && owner.Key == nameof(DeliveryOrder))
+            {
+                // GH-2.1 ⑩ (D-198 f): ảnh phiếu giao có chữ ký – tài xế (Sửa "Chuyến của tôi") của chính chuyến chứa đơn giao được đính / xem, không cần quyền Giao hàng hôm nay.
+                if (await CommonAccess.DenyAsync(_permissionService, _currentActor, "log-my-trip", PermissionAction.Edit) == null)
+                {
+                    var db = _unitOfWork.DbContext;
+                    var employee = await Identity.PersonLink.EmployeeOfUserAsync(db, _currentActor.RequireActor().UserId);
+                    bool mine = employee != null && await (from d in db.DeliveryOrder.AsNoTracking()
+                                                           join r in db.DeliveryRoute.AsNoTracking() on d.DeliveryRouteId equals r.Id
+                                                           where d.Id == recordId && !d.IsDeleted && r.DriverId == employee.Id
+                                                           select d.Id).AnyAsync();
+                    if (mine)
+                    {
+                        return null;
+                    }
+                }
+                return deny;
+            }
             if (deny == null || recordId == null || owner.Key != nameof(SupplierIssue))
             {
                 return deny;

@@ -248,6 +248,10 @@ namespace AppDelicare.Services.Implement
                 {
                     return Fail(ConstantHelper.Message.RouteNotFound);
                 }
+                if (_services.GetService<IPermissionService>() is { } permissionService && await DeliveryRules.DriverScopeErrorAsync(permissionService, _unitOfWork.DbContext, actor.UserId, route) is { } scope)
+                {
+                    return Fail(scope);
+                }
                 if (route.Status != DeliveryRouteStatus.InTransit)
                 {
                     return Fail(string.Format(ConstantHelper.Message.StatusActionInvalid, action, "chuyến " + DeliveryRules.RouteNumber(route),

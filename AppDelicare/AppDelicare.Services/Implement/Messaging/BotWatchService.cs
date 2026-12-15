@@ -36,7 +36,7 @@ namespace AppDelicare.Services.Implement.Messaging
         [
             ("BatchLate", "Mẻ nấu trễ giờ", "Mẻ chưa bắt đầu / chưa xong quá số phút so với kế hoạch → người phụ trách mẻ."),
             ("TripNotDeparted", "Chuyến chưa xuất bến", "Chuyến hôm nay quá giờ xuất phát mà chưa đi → điều phối."),
-            ("StopLate", "Điểm giao sắp trễ / đã trễ", "Điểm của chuyến đang giao sắp hết / quá khung nhận → điều phối, tài xế."),
+            ("StopLate", "Điểm giao sắp trễ / đã trễ", "Điểm của chuyến sắp hết / quá khung nhận (giờ ca) → điều phối, CSKH, tài xế, kinh doanh phụ trách khách."),
             ("NotCheckedIn", "Chưa vào ca", "Ca đã bắt đầu quá số phút cấu hình (15 phút) mà còn người chưa vào ca → trưởng đơn vị, người chấm hộ."),
             ("ComplaintSla", "Phản ánh sắp quá hạn", "Phản ánh chưa xong sắp / đã quá hạn xử lý → CSKH."),
             ("PoLate", "Đơn mua trễ hẹn giao", "Đơn mua quá ngày hẹn giao → mua hàng, nhân viên kho (1 lần / đơn)."),
@@ -72,7 +72,7 @@ namespace AppDelicare.Services.Implement.Messaging
             using var scope = currentActor.BeginScope(ActorInfo.ForSystem(systemUser));
             sent += await SafeAsync("BatchLate", () => BatchLateAsync(now, o));
             sent += await SafeAsync("TripNotDeparted", () => TripNotDepartedAsync(now, o));
-            sent += await SafeAsync("StopLate", () => StopLateAsync(now, o));
+            // GH-2.1 ⑬ (D-198 k): tin điểm trễ chỉ còn một đường – DeliveryRouteService.RemindLateStopsAsync (STOP_LATE theo khung nhận / giờ ca).
             sent += await SafeAsync("NotCheckedIn", () => NotCheckedInAsync(now, o));
             sent += await SafeAsync("ComplaintSla", () => ComplaintSlaAsync(now, o));
             sent += await SafeAsync("PoLate", () => PoLateAsync(now));
@@ -160,30 +160,6 @@ namespace AppDelicare.Services.Implement.Messaging
                     new { title = $"Chuyến {r.No}", detail = $"Dự kiến xuất phát {r.PlannedStart:HH:mm} – xe chưa rời bếp" },
                     $"{NotificationCatalog.TripNotDeparted}:{r.Id:N}",
                     buttons: [new NotificationButton("🚚 Mở chuyến", BusinessNotifier.Callback("dlv", "r", r.Id))], requireAdd: true);
-            }
-            return sent;
-        }
-
-        private async Task<int> StopLateAsync(DateTime now, WatchOptions o)
-        {
-            var db = unitOfWork.DbContext;
-            DateTime late = now.AddMinutes(-o.StopLateMinutes), since = now.AddHours(-12);
-            var rows = await (from s in db.DeliveryStop.AsNoTracking()
-                              join r in db.DeliveryRoute.AsNoTracking() on s.DeliveryRouteId equals r.Id
-                              join c in db.Customer.AsNoTracking() on s.CustomerId equals c.Id into cc
-                              from c in cc.DefaultIfEmpty()
-                              where !s.IsDeleted && !r.IsDeleted && r.Status == DeliveryRouteStatus.InTransit && s.StopStatus == DeliveryStopStatus.Planned
-                                    && s.PlannedArrival != null && s.PlannedArrival < late && s.PlannedArrival >= since
-                              orderby s.PlannedArrival
-                              select new { s.Id, s.SequenceNo, Customer = c != null ? c.Name : null, Route = r.RouteNo ?? r.Code, s.PlannedArrival })
-                             .Take(50).ToListAsync();
-            int sent = 0;
-            foreach (var s in rows)
-            {
-                sent += await BusinessNotifier.ToMenusAsync(notifications, db, NotificationCatalog.StopLate, ["#/log-route", "#/log-stop"],
-                    new { title = $"Điểm {s.SequenceNo} – {s.Customer}", detail = $"Chuyến {s.Route} · dự kiến đến {s.PlannedArrival:HH:mm} – chưa đến" },
-                    $"{NotificationCatalog.StopLate}:{s.Id:N}",
-                    buttons: [new NotificationButton("📍 Mở điểm giao", BusinessNotifier.Callback("dlv", "s", s.Id))], requireAdd: true);
             }
             return sent;
         }

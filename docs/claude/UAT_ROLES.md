@@ -18,6 +18,7 @@ Kết quả kiểm tra: **25/25 tài khoản đạt** (đăng nhập được, k
 | OPS-SCM-HEAD – Trưởng mua hàng & kho | `uat.ops-scm-head` | NV-00162 [UAT] Đặng Văn Hải | OPS-SCM | 34 | Đạt |
 | OPS-KIT – Bếp | `uat.ops-kit` | NV-00163 [UAT] Bùi Thị Hoa | OPS-KIT | 33 | Đạt |
 | OPS-LOG – Điều phối giao hàng | `uat.ops-log` | NV-00164 [UAT] Đỗ Văn Khánh | OPS-LOG | 18 | Đạt |
+| OPS-DRV – Tài xế (GH-2) | `uat.ops-drv` | NV-00292 [UAT] Tô Văn Yên | OPS-LOG | 4 | Đạt |
 | OPS-POS – Điểm phát suất | `uat.ops-pos` | NV-00165 [UAT] Ngô Thị Lan | OPS-POS | 15 | Đạt |
 | OPS-MNT – Bảo trì | `uat.ops-mnt` | NV-00166 [UAT] Dương Văn Minh | OPS-MNT | 7 | Đạt |
 | SAL-SALES – Kinh doanh | `uat.sal-sales` | NV-00167 [UAT] Lý Thị Ngọc | SAL-SALES | 13 | Đạt |
@@ -127,6 +128,12 @@ Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17
 - **Việc duyệt:** Lệnh agent · Duyệt SOP
 - **Chứng từ đang chờ (lúc sinh tài liệu):** Chuyến CX-271007-XE00209-01 (2027-10-07)
 - **Luồng cần thử:** Chuyến giao D+1 đang Kế hoạch – xếp xe, xuất phát – xem docs/claude/UAT_CHECKLIST.md – mục PHÊ DUYỆT TỔNG, PHÂN QUYỀN THEO TỪNG MÀN (MENU-5), TOÀN LUỒNG R1, TÀI KHOẢN ↔ CON NGƯỜI ↔ NHÂN VIÊN
+
+### OPS-DRV · `uat.ops-drv`
+
+- **Nhân viên:** NV-00292 [UAT] Tô Văn Yên · đơn vị OPS-LOG · chức vụ Lái xe · ca BEP
+- **Menu thấy (4 màn):** Việc của tôi · Đóng gói & Giao hàng › Chuyến của tôi · Tài liệu & Tri thức › Kho tri thức · Hướng dẫn sử dụng
+- **Luồng cần thử:** GH-2 (D-198 f): Chuyến của tôi – điểm tiếp theo, bàn giao (ảnh tùy chọn), thu khay kỳ trước. Tài khoản: FIN-IT `User/CreateForEmployee`; mật khẩu UAT + ca: `tools/uat/setup-roles.mjs --yes` (admin).
 
 ### OPS-POS · `uat.ops-pos`
 

@@ -109,7 +109,7 @@ namespace AppDelicare.Services.Implement
                 var rows = await db.PackagingLedger.AsNoTracking().Where(l => !l.IsDeleted && l.CustomerId == d.CustomerId).Select(l => new { l.PackagingType, l.TransactionType, l.Quantity }).ToListAsync();
                 var model = new StopHandoverModel
                 {
-                    StopId = stop.Id, CustomerName = customer?.DisplayName ?? customer?.Name, LocationName = loc?.Name, PlannedMeals = stop.PlannedMealQty ?? d.MealQuantity ?? 0m,
+                    StopId = stop.Id, DeliveryOrderId = d.Id, CustomerName = customer?.DisplayName ?? customer?.Name, LocationName = loc?.Name, PlannedMeals = stop.PlannedMealQty ?? d.MealQuantity ?? 0m,
                     ContactName = loc?.ContactName, ContactPhone = loc?.ContactPhone, DefaultPackagingType = await PackagingRules.DefaultTypeAsync(db, d.OrderId, _rules),
                     TempMinC = _rules.DeliveryTempMinC, PackagingUnitsPerMeal = _rules.PackagingOutOnDelivery ? _rules.PackagingUnitsPerMeal : 0m,
                     ListTray = [.. rows.Where(r => r.PackagingType != null).GroupBy(r => r.PackagingType!).Select(g => new StopTrayModel

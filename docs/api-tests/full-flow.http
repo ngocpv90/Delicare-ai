@@ -1166,14 +1166,31 @@ Content-Type: application/x-www-form-urlencoded
 
 Id={{xk1req.response.body.data.listCreated[0].id}}
 
-### 11b.3 Kho lập phiếu xuất (FEFO chọn lô) và ghi sổ luôn
-# @expect data.materialIssue.status == Issued
+### 11b.3 Kho lập phiếu xuất (FEFO chọn lô), bấm ghi sổ luôn – hàng sơ chế (tươi) nên LOTX-1 giữ Nháp chờ quét tem lô
+# @name xk1upd
+# @expect data.materialIssue.status == Draft
 # @expect data.materialIssue.note contains Vượt định mức
 POST {{base}}/api/MaterialIssue/UpdateDraft
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "id": "{{xk1req.response.body.data.listCreated[0].id}}", "post": true, "reason": "[DEMO] hao hụt khi nấu", "listLine": [ { "ingredientId": "{{prepRc.response.body.listData[0].preppedIngredientId}}", "quantity": 1 } ] }
+
+### 11b.3b LOTX-1: quét tem lô thực lấy (đúng lô FEFO gợi ý)
+# @expect data.status == OK
+POST {{base}}/api/MaterialIssue/ScanLot
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+Id={{xk1req.response.body.data.listCreated[0].id}}&Code={{xk1upd.response.body.data.listLine[0].lotNumber}}
+
+### 11b.3c LOTX-1: ghi sổ sau khi quét
+# @expect data.materialIssue.status == Issued
+POST {{base}}/api/MaterialIssue/Post
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+Id={{xk1req.response.body.data.listCreated[0].id}}
 
 ### 11b.4 CHỐT AN TOÀN → 400: phiếu xuất Khác không ghi lý do
 POST {{base}}/api/MaterialIssue/Create

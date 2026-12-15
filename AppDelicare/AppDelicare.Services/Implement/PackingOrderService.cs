@@ -183,6 +183,12 @@ namespace AppDelicare.Services.Implement
             var customerIds = orders.Values.Select(o => o.CustomerId).Distinct().ToList();
             var customers = await db.Customer.AsNoTracking().Where(c => customerIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.DisplayName ?? c.Name);
             var results = await db.PackingResult.AsNoTracking().Where(r => !r.IsDeleted && ids.Contains(r.PackingOrderId)).ToListAsync();
+            var poIds = batches.Values.Select(b => b.ProductionOrderId).Distinct().ToList();
+            var poShift = await db.ProductionOrder.AsNoTracking().Where(o => poIds.Contains(o.Id)).ToDictionaryAsync(o => o.Id, o => o.ShiftId);
+            var shiftIds = poShift.Values.Where(s => s != null).Select(s => s!.Value).Distinct().ToList();
+            var shiftNames = await db.Shift.AsNoTracking().Where(s => shiftIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name ?? s.Code);
+            var locIds = orders.Values.Where(o => o.DeliveryLocationId != null).Select(o => o.DeliveryLocationId!.Value).Distinct().ToList();
+            var locNames = await db.CustomerDeliveryLocation.AsNoTracking().Where(l => locIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id, l => l.Name);
             return [.. list.Select(p =>
             {
                 var batch = batches.GetValueOrDefault(p.ProductionBatchId);
@@ -196,6 +202,9 @@ namespace AppDelicare.Services.Implement
                     DishName = batch == null ? null : dishes.GetValueOrDefault(batch.DishId),
                     OrderNumber = order?.OrderNumber ?? order?.OrderNo,
                     CustomerName = order == null ? null : customers.GetValueOrDefault(order.CustomerId),
+                    LocationName = order?.DeliveryLocationId is { } lid ? locNames.GetValueOrDefault(lid) : null,
+                    ShiftId = batch == null ? null : poShift.GetValueOrDefault(batch.ProductionOrderId),
+                    ShiftName = batch != null && poShift.GetValueOrDefault(batch.ProductionOrderId) is { } sid ? shiftNames.GetValueOrDefault(sid) : null,
                     ListResult = [.. results.Where(r => r.PackingOrderId == p.Id)],
                     AllowedActions = p.Status switch
                     {
@@ -348,8 +357,15 @@ namespace AppDelicare.Services.Implement
                 var (demands, orders, _, fallback) = await ProductionRules.DishDemandsAsync(db, date, EligibleOrderStatus, _rules);
                 Guid? shiftId = productionOrder!.ShiftId;
                 var warnings = new List<string>();
-                var weights = demands.Where(d => d.DishId == batch.DishId && (shiftId == null || d.ShiftId == shiftId))
-                    .GroupBy(d => d.OrderId).ToDictionary(g => g.Key, g => g.Sum(x => x.Quantity));
+                // GH-2.1 ①: nhu cầu từng đơn = số phần của ô (món đếm được đã làm tròn số nguyên, tổng khớp món × ca).
+                var cellQty = await PackingReadiness.CellQuantitiesAsync(db, demands.Where(d => d.DishId == batch.DishId));
+                var weights = cellQty.Where(c => shiftId == null || c.Key.Shift == shiftId)
+                    .GroupBy(c => c.Key.Order).ToDictionary(g => g.Key, g => g.Sum(x => x.Value));
+                if (await CountedDishAsync(db, batch.DishId))
+                {
+                    // Món đếm được: không chia lẻ phần của mẻ (199,46 cái → chia 199).
+                    remaining = Math.Floor(remaining);
+                }
                 if (weights.Count == 0)
                 {
                     var orderIds = orders.Select(o => o.Id).ToList();
@@ -439,6 +455,10 @@ namespace AppDelicare.Services.Implement
             var extra = Allocate(remaining - needSum, [.. targets.Select(t => t.Value / total)]);
             return [.. needs.Select((n, i) => n + extra[i])];
         }
+
+        /// <summary>GH-2.1 ①: món đếm nguyên (đơn vị đếm được hoặc tính theo suất) – cùng luật <see cref="PackingReadiness.CountedDishIdsAsync"/>.</summary>
+        private static async Task<bool> CountedDishAsync(AppDelicare.Data.Connection.DatabaseContext db, Guid dishId)
+            => (await PackingReadiness.CountedDishIdsAsync(db, [dishId])).Contains(dishId);
 
         public static List<decimal> Allocate(decimal total, IReadOnlyList<decimal> ratios)
         {
@@ -685,6 +705,11 @@ namespace AppDelicare.Services.Implement
                 var others = await db.PackingOrder.AsNoTracking()
                     .Where(p => !p.IsDeleted && p.ProductionBatchId == batch.Id && p.Id != packing.Id && PackingOrderStatus.Active.Contains(p.Status!)).ToListAsync();
                 decimal remaining = Accepted(batch) - planned - others.Sum(p => p.PlannedQty ?? 0m);
+                // GH-2 (D-198 d): món đếm nguyên – lệnh đóng gói chia số nguyên nên phần lẻ < 1 (vd mẻ 1.630,7 → chia 1.630) không đóng gói được → coi như chia hết.
+                if (remaining > 0 && remaining < 1 && await CountedDishAsync(db, batch.DishId))
+                {
+                    remaining = 0;
+                }
                 if (others.All(p => p.Status == PackingOrderStatus.Packed))
                 {
                     if (remaining <= 0)

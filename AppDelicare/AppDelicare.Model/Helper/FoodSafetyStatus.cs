@@ -98,7 +98,10 @@ namespace AppDelicare.Model.Helper
         public const string Available = "AVAILABLE";
 
         /// <summary>Loại được ghi tay qua PackagingLedger/Record (điều chỉnh, tồn đầu kỳ, thất thoát).</summary>
-        public static readonly string[] Manual = [Out, In, Loss];
+        public static readonly string[] Manual = [Out, In, Loss, Available];
+
+        /// <summary>GH-2.1 ⑪ (D-198 h): ghi tay khay TẠI BẾP (không khách) – khai tồn / khay mới (AVAILABLE), loại khay hỏng (LOSS).</summary>
+        public static readonly string[] Kitchen = [Available, Loss];
 
         public static string Label(string? code) => code switch
         {

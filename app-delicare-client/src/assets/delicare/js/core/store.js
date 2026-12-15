@@ -263,6 +263,7 @@
   ['scm-kstore', 'scm-prep', 'scm-wh-status'].forEach(t => TAB_OF[t] = 'scm-today'); // KHO-5.5 (D-188 b): mục quyền tab / nút của Việc kho hôm nay (khớp MenuTabs)
   ['qc-checklist-result', 'qc-temperature', 'qc-cleaning', 'qc-cleaning-result'].forEach(t => TAB_OF[t] = 'qc-record'); // QA-1.5 (D-190): mục quyền tab của Ghi ATTP hôm nay (khớp MenuTabs)
   TAB_OF['qc-inspection'] = 'qc-book'; // QA-1.5: Kiểm tra hàng nhập = tab của Sổ ATTP
+  TAB_OF['log-packaging-ledger'] = 'log-execution'; // GH-2 (D-198 b): quyền Khay hộp = tab của Sổ giao hàng (khớp MenuTabs)
   TAB_OF['scm-supplier-material'] = 'scm-supplier'; // PM-2 (D-183 e): quyền Bảng giá NCC = tab của trang Nhà cung cấp (khớp MenuTabs)
   const idOfLink = l => String(l || '').replace(/^#\//, '').split('?')[0];
   const PERM_ALIAS = { 'crm-customer-360': 'crm-customer', 'scm-supplier-360': 'scm-supplier', 'adm-employee-360': 'adm-employee',

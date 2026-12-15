@@ -39,12 +39,12 @@ public static partial class Seeds
     /// <summary>16 nhóm chuẩn cũ (ORG_STRUCTURE §2) + 3 nhóm mới D-79 (b). Thứ tự = thứ tự in báo cáo.</summary>
     public static readonly string[] StandardRoles =
     [
-        "CEO", "CEO-PMO", "COO", "OPS-PLAN", "OPS-SCM", "OPS-WH", "OPS-KSTORE", "OPS-SCM-HEAD", "OPS-KIT", "OPS-LOG", "OPS-POS", "OPS-MNT",
+        "CEO", "CEO-PMO", "COO", "OPS-PLAN", "OPS-SCM", "OPS-WH", "OPS-KSTORE", "OPS-SCM-HEAD", "OPS-KIT", "OPS-LOG", "OPS-DRV", "OPS-POS", "OPS-MNT",
         "SAL-SALES", "SAL-CON", "SAL-HEAD", "SAL-CS", "FIN-ACC", "FIN-HR", "FIN-IT", "QA",
     ];
 
     /// <summary>D-79 (b): 3 nhóm mới – admin chuyển người sang trên màn Tài khoản; nhóm cũ giữ nguyên.</summary>
-    public static readonly string[] NewRoles = ["SAL-HEAD", "OPS-SCM-HEAD", "OPS-WH", "OPS-KSTORE"]; // KHO-2.1 (D-164 b): + Nhân viên kho bảo quản
+    public static readonly string[] NewRoles = ["SAL-HEAD", "OPS-SCM-HEAD", "OPS-WH", "OPS-KSTORE", "OPS-DRV"]; // KHO-2.1 (D-164 b): + Nhân viên kho bảo quản // GH-2.3 (D-198 f): + Tài xế
 
     // ------------------------------------------------------------------ bố cục menu (MENU-5.4)
     /// <summary>Nhóm menu cấp 1: MetaLink, tên, tên seed cũ (đổi tên chỉ khi DB đang mang 1 trong các tên này), thứ tự nhóm, ShortName, các mục cấp 2 theo thứ tự.</summary>
@@ -92,9 +92,10 @@ public static partial class Seeds
              "qc-inspection", "qc-checklist-result", "qc-temperature", "qc-cleaning", "qc-cleaning-result"]), // tab (QcTabs – giữ dòng quyền IsActive = 1, không lên thanh bên): form ghi + API cũ
         new("#/group/07", "Đóng gói & Giao hàng", ["Đóng gói & Giao nhận"], 700, "logistics",
         [
-            // GH-1.3 (D-194 gói 3): hiện Chia suất & đóng gói · Giao hàng hôm nay · Chuyến của tôi · Sổ giao hàng · Khay hộp theo khách (mục ẩn đi sau)
+            // GH-2.3 (D-198 b): hiện 4 mục – Chia suất & đóng gói · Giao hàng hôm nay · Chuyến của tôi · Sổ giao hàng; Khay hộp theo khách = tab Khay hộp của Sổ giao hàng
+            // (giữ dòng quyền, không lên thanh bên – TabItems); Loại hộp / khay + Định mức bao bì sang Danh mục hệ thống.
             "log-packing-order", "log-route", "log-my-trip", "log-execution", "log-packaging-ledger", "log-packing-result", "log-delivery-order", "log-loading", "log-gps", "log-pod",
-            "log-container-return", "log-return-inspection", "log-packaging-type", "log-packaging-norm",
+            "log-container-return", "log-return-inspection",
         ]),
         // #/wf-inbox (Hộp phê duyệt cũ) giữ dòng – là quyền của API duyệt (xem chi tiết mọi yêu cầu); FE bỏ khỏi sidebar khi có "Tất cả yêu cầu duyệt".
         new("#/group/08", "Nhân sự", ["Nhân sự & Phê duyệt"], 800, "hr", ["adm-employee", "hr-shift-assign", "hr-attendance", "hr-leave", "hr-swap", "wf-inbox"]),
@@ -102,7 +103,7 @@ public static partial class Seeds
         new("#/group/12", "Danh mục hệ thống", [], 950, "catalog",
         [
             "adm-orgunit", "adm-company", "adm-position", "hr-shift", "scm-uom", "scm-uom-conversion", "scm-warehouse", "scm-zone", "scm-location",
-            "prod-line", "prod-workstation", "log-vehicle", "adm-reference", "adm-admin-unit", "kpi-definition",
+            "prod-line", "prod-workstation", "log-vehicle", "log-packaging-type", "log-packaging-norm", "adm-reference", "adm-admin-unit", "kpi-definition",
         ]),
         // AI-6 (D-133): nhóm "Tri thức" – Kho tri thức + mục quyền từng thư mục (knowledge?folder=<mã>: Xem = đọc, Sửa = soạn; không lên sidebar – điều hướng trong màn).
         new("#/group/13", "Tài liệu & Tri thức", ["Tri thức"], 980, "knowledge", ["knowledge", "user-guide", "knowledge?folder=10", "knowledge?folder=20", "knowledge?folder=30", "knowledge?folder=40", "knowledge?folder=45", "knowledge?folder=50", "knowledge?folder=55", "knowledge?folder=60", "knowledge?folder=70", "knowledge?folder=80", "knowledge?folder=95", "knowledge?folder=96", "knowledge?folder=97", "knowledge?folder=98", "knowledge?folder=99", "knowledge?folder=bod",
@@ -436,6 +437,12 @@ public static partial class Seeds
         G("OPS-WH", EditR, L("qc-temperature qc-checklist-result")); // QA-1.5 (D-190 b): kho ghi ATTP khu mình
 
         G("OPS-POS", EditR, L("crm-reconciliation log-pod log-container-return log-complaint"));
+        // GH-2.3 (D-198 f): OPS-DRV – Tài xế: chỉ Chuyến của tôi (Xem + Sửa: xuất bến, đến điểm, bàn giao, giao thất bại – máy chủ chặn chuyến không phải của mình);
+        // Việc của tôi + Hướng dẫn qua vòng mọi nhóm chuẩn. Không quyền điều phối (Giao hàng hôm nay).
+        G("OPS-DRV", EditR, ["log-my-trip"]);
+        // GH-2.3 (D-198 o): Bếp xem Sổ giao hàng (tab Chia suất / Chuyến / Giao nhận); Kế toán "Ghi thất thoát" ở tab Khay hộp (mockup 6.6) = Thêm sổ bao bì.
+        G("OPS-KIT", ViewR, ["log-execution"]);
+        G("FIN-ACC", new Right(true, true, false, false, false, false, false), ["log-packaging-ledger"]);
         G("OPS-POS", ViewR, L("crm-customer crm-location crm-order crm-order-week menu-menu log-execution log-packaging-ledger"));
 
         G("OPS-MNT", EditR, L("prod-line prod-workstation"));
@@ -1130,7 +1137,7 @@ public static partial class Seeds
     public static readonly string[] KhoWorkTabs = ["scm-kstore", "scm-prep", "scm-wh-status"];
     /// <summary>QA-1.5 (D-190 – mockup qa-hau-kiem mục C): 4 mã ghi ATTP = tab của Ghi ATTP hôm nay; Kiểm tra hàng nhập = tab của Sổ ATTP – giữ dòng quyền (IsActive = 1, D79 quản), không lên thanh bên.</summary>
     public static readonly string[] QcRecordTabs = ["qc-checklist-result", "qc-temperature", "qc-cleaning", "qc-cleaning-result"];
-    public static readonly Dictionary<string, string> TabItems = new Dictionary<string, string> { ["scm-supplier-material"] = "Nhà cung cấp", ["qc-inspection"] = "Sổ ATTP" }
+    public static readonly Dictionary<string, string> TabItems = new Dictionary<string, string> { ["scm-supplier-material"] = "Nhà cung cấp", ["qc-inspection"] = "Sổ ATTP", ["log-packaging-ledger"] = "Sổ giao hàng" /* GH-2.3 (D-198 b) */ }
         .Concat(QcRecordTabs.Select(k => new KeyValuePair<string, string>(k, "Ghi ATTP hôm nay")))
         .Concat(KhoDocTabs.Select(k => new KeyValuePair<string, string>(k, "Chứng từ kho")))
         .Concat(KhoWorkTabs.Select(k => new KeyValuePair<string, string>(k, "Việc kho hôm nay"))).ToDictionary(kv => kv.Key, kv => kv.Value);
@@ -1188,7 +1195,7 @@ public static partial class Seeds
         ("06_QC_ATTP.md", ["QA"], false),
         ("07_BEP_SAN_XUAT.md", ["OPS-KIT", "OPS-MNT"], false),
         ("08_DONG_GOI.md", ["OPS-KIT", "OPS-LOG"], false),
-        ("09_GIAO_VAN.md", ["OPS-LOG"], false),
+        ("09_GIAO_VAN.md", ["OPS-LOG", "OPS-DRV"], false), // GH-2.4: + Tài xế
         ("10_DIEM_PHAT.md", ["OPS-POS"], false),
         ("11_NHAN_SU.md", ["FIN-HR"], false),
         ("13_BAN_DIEU_HANH.md", ["CEO", "CEO-PMO", "COO", "FIN-ACC"], true),

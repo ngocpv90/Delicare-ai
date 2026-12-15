@@ -20,6 +20,9 @@ namespace AppDelicare.Services.Implement
     /// <item>QA_HOLD – Duyệt mục ẩn <c>qc-hold</c> (COO / CEO): tạm giữ khẩn cấp chờ Thả / Đề xuất hủy.</item>
     /// <item>QA_FIX – người trong nhóm được QA giao khắc phục: "Ghi khắc phục" tại chỗ (QcReview/FixDone).</item>
     /// <item>ISSUE_EXTRA (XK-1, D-195 e) – Sửa <c>scm-issue</c>: bếp xin xuất thêm còn chờ kho (trong phạm vi kho) → "Lập phiếu xuất" ở Việc kho hôm nay › Xuất cho bếp.</item>
+    /// <item>PACKING (GH-2.1 ②, D-198 j) – Sửa <c>log-packing-order</c>: mỗi ca hôm nay còn món đủ mẻ chưa chia → "Ca …: n món đủ mẻ – chia suất" (gấp khi &lt; 60′ trước chuyến xuất bến sớm nhất của ca).</item>
+    /// <item>DRIVER (GH-2.1 ③) – Sửa <c>log-my-trip</c> + tài khoản gắn nhân viên là tài xế chuyến hôm nay: chưa xếp / đã xếp – đo nhiệt độ &amp; xuất bến / đang giao – điểm tiếp theo.</item>
+    /// <item>RECON (GH-2.1 ⑫) – Sửa <c>crm-reconciliation</c>: điểm đã nhận hàng (có biên bản giao nhận) chưa xác nhận suất phục vụ → Đối soát suất ăn tab Chờ xác nhận.</item>
     /// </list>
     /// "Chờ người khác" = <see cref="IApprovalRequestService.GetMySent"/>; "Tin báo" = yêu cầu của mình đã duyệt / từ chối trong 24 giờ.
     /// </summary>
@@ -27,6 +30,9 @@ namespace AppDelicare.Services.Implement
     {
         public const string SourcePrep = "PREP", SourceApproval = "APPROVAL", SourceComplaint = "COMPLAINT", SourceContract = "CONTRACT", SourceDispatch = "DISPATCH";
         public const string SourceQaReview = "QA_REVIEW", SourceQaHold = "QA_HOLD", SourceQaFix = "QA_FIX", SourceIssueExtra = "ISSUE_EXTRA";
+        public const string SourcePacking = "PACKING", SourceDriver = "DRIVER", SourceRecon = "RECON";
+        /// <summary>GH-2.1 ②: còn ≤ số phút này tới giờ xuất bến sớm nhất của ca → dòng chia suất gấp.</summary>
+        public const int PackingUrgentMinutes = 60;
         /// <summary>Hợp đồng sắp hết hạn: số ngày báo trước (PROPOSED – BA/PO CONFIRM).</summary>
         public const int ContractExpiryDays = 30;
         /// <summary>Phản ánh của mình còn ≤ số giờ này tới hạn xử lý → dòng gấp.</summary>
@@ -71,6 +77,127 @@ namespace AppDelicare.Services.Implement
             {
                 await Add(board, SourceIssueExtra, () => IssueExtraAsync(board, me));
             }
+            if (permissionService.IsAllowed(perms, "log-packing-order", PermissionAction.Edit))
+            {
+                await Add(board, SourcePacking, () => PackingAsync(board));
+            }
+            if (permissionService.IsAllowed(perms, "log-my-trip", PermissionAction.Edit))
+            {
+                await Add(board, SourceDriver, () => DriverAsync(board, me));
+            }
+            if (permissionService.IsAllowed(perms, "crm-reconciliation", PermissionAction.Edit))
+            {
+                await Add(board, SourceRecon, () => ReconAsync(board));
+            }
+        }
+
+        /// <summary>GH-2.1 ②: giờ xuất bến sớm nhất của từng ca hôm nay (chuyến chưa xuất bến có đơn giao của ca).</summary>
+        private async Task<Dictionary<Guid, DateTime>> FirstStartByShiftAsync(DateTime today)
+        {
+            var db = unitOfWork.DbContext;
+            DateTime tomorrow = today.AddDays(1);
+            var rows = await (from d in db.DeliveryOrder.AsNoTracking()
+                              join r in db.DeliveryRoute.AsNoTracking() on d.DeliveryRouteId equals r.Id
+                              where !d.IsDeleted && !r.IsDeleted && d.ShiftId != null && d.DeliveryDate >= today && d.DeliveryDate < tomorrow && r.PlannedStart != null
+                                  && (r.Status == DeliveryRouteStatus.Planned || r.Status == DeliveryRouteStatus.Loading)
+                              select new { ShiftId = d.ShiftId!.Value, Start = r.PlannedStart!.Value }).ToListAsync();
+            return rows.GroupBy(x => x.ShiftId).ToDictionary(g => g.Key, g => g.Min(x => x.Start));
+        }
+
+        private async Task PackingAsync(MyTaskBoardModel board)
+        {
+            var db = unitOfWork.DbContext;
+            DateTime today = clock.Today, now = clock.Now;
+            var ready = (await PackingReadiness.CellsAsync(db, prepRules.Value, today)).Where(c => c.Status == "READY").ToList();
+            if (ready.Count == 0)
+            {
+                return;
+            }
+            var shiftIds = ready.Select(c => c.ShiftId).Distinct().ToList();
+            var shifts = await db.Shift.AsNoTracking().Where(s => shiftIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id);
+            var firstStart = await FirstStartByShiftAsync(today);
+            foreach (var g in ready.GroupBy(c => c.ShiftId).OrderBy(g => shifts.TryGetValue(g.Key, out var s) ? s.StartTime ?? TimeSpan.MaxValue : TimeSpan.MaxValue))
+            {
+                string shiftName = shifts.TryGetValue(g.Key, out var s) ? s.Name ?? s.Code ?? string.Empty : "Ca";
+                int dishes = g.Select(c => c.DishId).Distinct().Count(), points = g.Select(c => c.OrderId).Distinct().Count();
+                DateTime? start = firstStart.TryGetValue(g.Key, out var fs) ? fs : null;
+                bool urgent = start is { } st && st <= now.AddMinutes(PackingUrgentMinutes);
+                var t = New(SourcePacking, "PACKING_READY", $"{shiftName}: {dishes} món đủ mẻ – chia suất", urgent ? MyTaskUrgency.High : MyTaskUrgency.Normal);
+                t.Description = $"{points} điểm giao chờ chia" + (start == null ? string.Empty : $" · chuyến xuất bến sớm nhất {start:HH:mm}");
+                t.DueAt = start; t.From = "Bếp"; t.ObjectType = "PACKING";
+                t.ActionCode = "OPEN"; t.ActionLabel = "Chia suất"; t.Link = $"#/log-packing-order?shift={g.Key}&tab=need"; t.CanAct = true;
+                board.ListTask.Add(t);
+            }
+        }
+
+        private async Task DriverAsync(MyTaskBoardModel board, Guid me)
+        {
+            var db = unitOfWork.DbContext;
+            var employee = await Identity.PersonLink.EmployeeOfUserAsync(db, me);
+            if (employee == null)
+            {
+                return;
+            }
+            var track = (await routes.Value.GetTrackBoard(clock.Today, employee.Id)).Data;
+            foreach (var r in track?.ListRoute ?? [])
+            {
+                MyTaskModel t;
+                if (r.Status == DeliveryRouteStatus.InTransit)
+                {
+                    var next = r.ListStop.Where(s => s.Status is "PLANNED" or "ARRIVED").OrderBy(s => s.SequenceNo).FirstOrDefault();
+                    if (next == null)
+                    {
+                        t = New(SourceDriver, "DRIVER_FINISH", $"Chuyến {r.RouteNo} đã giao hết điểm – về bếp, trả khay", MyTaskUrgency.Normal);
+                    }
+                    else
+                    {
+                        t = New(SourceDriver, "DRIVER_NEXT", $"Đang giao – điểm tiếp theo: {next.CustomerName}", next.Late ? MyTaskUrgency.High : MyTaskUrgency.Normal);
+                        t.Description = string.Join(" · ", new[] { $"Chuyến {r.RouteNo}", next.LocationName, next.WindowEnd == null ? null : $"nhận đến {next.WindowEnd:HH:mm}",
+                            next.TraysDue > 0 ? $"thu {ProductionRules.Num(next.TraysDue)} khay" : null }.Where(x => !string.IsNullOrWhiteSpace(x)));
+                        t.DueAt = next.WindowEnd;
+                    }
+                }
+                else if (r.Status == DeliveryRouteStatus.Loading)
+                {
+                    t = New(SourceDriver, "DRIVER_DEPART", $"Chuyến {r.RouteNo} đã xếp – đo nhiệt độ & xuất bến", MyTaskUrgency.High);
+                    t.Description = $"{r.ListStop.Count} điểm" + (r.PlannedStart == null ? string.Empty : $" · xuất bến {r.PlannedStart:HH:mm}");
+                    t.DueAt = r.PlannedStart;
+                }
+                else if (r.Status == DeliveryRouteStatus.Planned)
+                {
+                    t = New(SourceDriver, "DRIVER_WAIT", $"Chuyến {r.RouteNo} chưa xếp xe – chờ điều phối", MyTaskUrgency.Normal);
+                    t.Description = $"{r.ListStop.Count} điểm" + (r.PlannedStart == null ? string.Empty : $" · dự kiến xuất bến {r.PlannedStart:HH:mm}");
+                    t.DueAt = r.PlannedStart;
+                }
+                else
+                {
+                    continue;
+                }
+                t.From = "Điều phối"; t.ObjectType = "DELIVERY_ROUTE"; t.ObjectId = r.Id; t.ObjectNo = r.RouteNo;
+                t.ActionCode = "OPEN"; t.ActionLabel = "Mở chuyến của tôi"; t.Link = "#/log-my-trip"; t.CanAct = true;
+                board.ListTask.Add(t);
+            }
+        }
+
+        private async Task ReconAsync(MyTaskBoardModel board)
+        {
+            var db = unitOfWork.DbContext;
+            DateTime today = clock.Today, since = today.AddDays(-6), end = today.AddDays(1);
+            // Đơn đã giao (có biên bản giao nhận), chưa có đối soát do người xác nhận (đối soát tự lập không tính) – cùng điều kiện tab Chờ xác nhận.
+            var rows = await (from o in db.Order.AsNoTracking()
+                              where !o.IsDeleted && o.Status == OrderStatus.Delivered && o.MealDate >= since && o.MealDate < end
+                                  && db.DeliveryOrder.Any(d => !d.IsDeleted && d.OrderId == o.Id && db.ProofOfDelivery.Any(p => !p.IsDeleted && p.DeliveryOrderId == d.Id))
+                                  && !db.OrderReconciliation.Any(r => !r.IsDeleted && r.OrderId == o.Id && (r.Remark == null || r.Remark != ConstantHelper.Message.ReconcileAutoCreatedRemark))
+                              select o.MealDate).ToListAsync();
+            if (rows.Count == 0)
+            {
+                return;
+            }
+            var t = New(SourceRecon, "RECON_CONFIRM", $"{rows.Count} điểm đã nhận hàng – xác nhận suất phục vụ", rows.Any(d => d < today) ? MyTaskUrgency.High : MyTaskUrgency.Normal);
+            t.Description = rows.Any(d => d < today) ? $"{rows.Count(d => d < today)} điểm từ ngày trước chưa xác nhận" : "Ghi số suất thực phục vụ / trả lại theo từng điểm";
+            t.From = "Giao hàng"; t.ObjectType = "RECONCILIATION";
+            t.ActionCode = "OPEN"; t.ActionLabel = "Xác nhận suất"; t.Link = "#/crm-reconciliation?tab=PENDING"; t.CanAct = true;
+            board.ListTask.Add(t);
         }
 
         /// <summary>XK-1 (D-195 e): mỗi yêu cầu bếp xin xuất thêm còn chờ = 1 dòng (≤ 5, còn lại gộp) – mở tab Xuất cho bếp, hộp Lập phiếu xuất điền sẵn.</summary>
@@ -215,7 +342,8 @@ namespace AppDelicare.Services.Implement
                 covered.Add(RecipeService.ReviewBusinessType);
             }
             var pending = ((await approvals.GetMyPending(null)).ListData ?? []).Where(p => p.BusinessType == null || !covered.Contains(p.BusinessType)).ToList();
-            foreach (var g in pending.GroupBy(p => (p.ScreenId, p.BusinessType)))
+            // GH-2.1 ⑤ (D-198 j): xếp xe chưa đủ hàng – gấp theo giờ xuất bến → mỗi yêu cầu một dòng có tóm tắt món thiếu, Duyệt / Từ chối tại chỗ.
+            foreach (var g in pending.GroupBy(p => (p.ScreenId, p.BusinessType, Key: p.BusinessType == DeliveryRules.LoadShortBusinessType ? p.Id : Guid.Empty)))
             {
                 var list = g.OrderBy(p => p.DueAt ?? DateTime.MaxValue).ToList();
                 var first = list[0];
@@ -227,6 +355,12 @@ namespace AppDelicare.Services.Implement
                 {
                     t = New(SourceApproval, "APPROVE_" + (first.BusinessType ?? "OTHER"), $"Duyệt {typeName}: {first.Summary?.Title ?? first.Title ?? first.RequestNo}", urgent ? MyTaskUrgency.High : MyTaskUrgency.Normal);
                     t.Description = string.Join(" · ", new[] { first.Summary?.DocumentNo, first.StepName, first.Summary?.Reason }.Where(s => !string.IsNullOrWhiteSpace(s)));
+                    if (first.BusinessType == DeliveryRules.LoadShortBusinessType && first.Summary is { } sum)
+                    {
+                        var lacks = sum.Lines.Take(3).Select(l => string.Join(": ", l.Cells.Where(c => !string.IsNullOrWhiteSpace(c)))).ToList();
+                        t.Description = string.Join(" · ", new[] { sum.MainValue, lacks.Count == 0 ? null : string.Join("; ", lacks) + (sum.LineCount > 3 ? " …" : string.Empty), sum.Reason }
+                            .Where(s => !string.IsNullOrWhiteSpace(s)));
+                    }
                     t.ObjectType = "APPROVAL"; t.ObjectId = first.Id; t.ObjectNo = first.RequestNo;
                     if (first.CanBulk)
                     {
@@ -335,7 +469,7 @@ namespace AppDelicare.Services.Implement
                                 where !s.IsDeleted && !r.IsDeleted && r.DeliveryDate >= today && r.DeliveryDate < tomorrow && s.StopStatus == DeliveryStopStatus.Failed
                                     && o.Status == DeliveryOrderStatus.Failed
                                 select s.Id).CountAsync();
-            void Row(string kind, int n, string title, string detail, DateTime? due, bool urgent)
+            void Row(string kind, int n, string title, string detail, DateTime? due, bool urgent, string link = "#/log-route?tab=load", string label = "Mở Giao hàng hôm nay")
             {
                 if (n <= 0)
                 {
@@ -343,7 +477,7 @@ namespace AppDelicare.Services.Implement
                 }
                 var t = New(SourceDispatch, kind, title, urgent ? MyTaskUrgency.High : MyTaskUrgency.Normal);
                 t.Description = detail; t.DueAt = due; t.ObjectType = "DELIVERY";
-                t.ActionCode = "OPEN"; t.ActionLabel = "Mở Giao hàng hôm nay"; t.Link = "#/log-route?tab=run"; t.CanAct = true; // UF2-Y: id màn Giao hàng hôm nay = log-route
+                t.ActionCode = "OPEN"; t.ActionLabel = label; t.Link = link; t.CanAct = true; // UF2-Y: id màn Giao hàng hôm nay = log-route
                 board.ListTask.Add(t);
             }
             DateTime? first(IEnumerable<DateTime?> xs) => xs.Where(x => x != null).OrderBy(x => x).FirstOrDefault();
@@ -355,17 +489,35 @@ namespace AppDelicare.Services.Implement
             DateTime now = clock.Now;
             var waiting = boardRoutes.Where(r => !r.CanLoad && !r.Loaded && r.PlannedStart is { } ps && ps <= now.AddHours(2)).OrderBy(r => r.PlannedStart).ToList();
             var mixed = boardRoutes.Where(r => !r.Loaded && r.ListPoint.Select(pt => pt.ShiftId).Where(x => x != null).Distinct().Count() > 1).ToList();
-            Row("DISPATCH_READY", ready.Count, ready.Count == 1 ? $"Chuyến {ready[0].RouteNo} đủ hàng – xếp lên xe" : $"{ready.Count} chuyến đủ hàng – xếp lên xe",
-                string.Join(", ", ready.Take(4).Select(r => r.RouteNo + (r.PlannedStart == null ? string.Empty : $" ({r.PlannedStart:HH:mm})"))), first(ready.Select(r => r.PlannedStart)), false);
-            Row("DISPATCH_WAITING", waiting.Count, waiting.Count == 1 ? $"Chuyến {waiting[0].RouteNo} tới giờ xuất bến chưa đủ hàng" : $"{waiting.Count} chuyến tới giờ xuất bến chưa đủ hàng",
-                string.Join(", ", waiting.Take(4).Select(r => $"{r.RouteNo} ({r.PlannedStart:HH:mm}, {r.ListPoint.Count(pt => !pt.Complete)} điểm thiếu món)")) + " – báo bếp hoặc gửi duyệt xếp xe chưa đủ hàng",
-                first(waiting.Select(r => r.PlannedStart)), true);
+            // GH-2.1 ④ (D-198 j): tách theo ca – tiêu đề "Ca …:", link mở đúng ca của Giao hàng hôm nay.
+            string Prefix(string? shiftName) => string.IsNullOrWhiteSpace(shiftName) ? string.Empty : shiftName + ": ";
+            string Link(Guid? shiftId, string tab) => "#/log-route?" + (shiftId == null ? string.Empty : $"shift={shiftId}&") + "tab=" + tab;
+            foreach (var g in ready.GroupBy(r => (r.ShiftId, r.ShiftName)).OrderBy(g => first(g.Select(r => r.PlannedStart)) ?? DateTime.MaxValue))
+            {
+                var list = g.ToList();
+                Row("DISPATCH_READY", list.Count, Prefix(g.Key.ShiftName) + (list.Count == 1 ? $"Chuyến {list[0].RouteNo} đủ hàng – xếp lên xe" : $"{list.Count} chuyến đủ hàng – xếp lên xe"),
+                    string.Join(", ", list.Take(4).Select(r => r.RouteNo + (r.PlannedStart == null ? string.Empty : $" ({r.PlannedStart:HH:mm})"))), first(list.Select(r => r.PlannedStart)), false, Link(g.Key.ShiftId, "load"));
+            }
+            foreach (var g in waiting.GroupBy(r => (r.ShiftId, r.ShiftName)).OrderBy(g => first(g.Select(r => r.PlannedStart)) ?? DateTime.MaxValue))
+            {
+                var list = g.ToList();
+                Row("DISPATCH_WAITING", list.Count, Prefix(g.Key.ShiftName) + (list.Count == 1 ? $"Chuyến {list[0].RouteNo} tới giờ xuất bến chưa đủ hàng" : $"{list.Count} chuyến tới giờ xuất bến chưa đủ hàng"),
+                    string.Join(", ", list.Take(4).Select(r => $"{r.RouteNo} ({r.PlannedStart:HH:mm}, {r.ListPoint.Count(pt => !pt.Complete)} điểm thiếu món"
+                        + (r.LoadApproval == "PENDING" ? ", chờ duyệt xếp" : r.LoadApproval == "APPROVED" ? ", đã duyệt xếp" : string.Empty) + ")")) + " – báo bếp hoặc gửi duyệt xếp xe chưa đủ hàng",
+                    first(list.Select(r => r.PlannedStart)), true, Link(g.Key.ShiftId, "load"));
+            }
             Row("DISPATCH_MIXED_SHIFT", mixed.Count, mixed.Count == 1 ? $"Chuyến {mixed[0].RouteNo} gộp điểm của nhiều ca – tách theo ca" : $"{mixed.Count} chuyến gộp điểm của nhiều ca – tách theo ca",
                 "Mỗi chuyến chỉ giao một ca – kéo điểm sang chuyến đúng ca", first(mixed.Select(r => r.PlannedStart)), true);
             Row("DISPATCH_UNROUTED", unrouted.Count, $"{unrouted.Count} đơn giao hôm nay chưa xếp chuyến", "Xếp chuyến theo ca (Lập chuyến / kéo điểm vào chuyến)",
                 unrouted.Count == 0 ? null : unrouted.Min(), true);
             Row("DISPATCH_NO_DRIVER", noDriver.Count, $"{noDriver.Count} chuyến hôm nay chưa có tài xế", "Gán xe / tài xế trước giờ xuất bến", first(noDriver), true);
-            Row("DISPATCH_FAILED", failed, $"{failed} điểm giao thất bại – cần giao lại", "Lập chuyến giao lại hoặc ghi lý do không giao lại", null, true);
+            Row("DISPATCH_FAILED", failed, $"{failed} điểm giao thất bại – cần giao lại", "Lập chuyến giao lại hoặc ghi lý do không giao lại", null, true, "#/log-route?tab=redo");
+            // GH-2.1 ④: khách còn khay quá hạn thu (> ContainerReturnDueDays) – xếp thu ở chuyến tới (cùng điều kiện tin nhắc thu khay).
+            DateTime due = today.AddDays(-prepRules.Value.ContainerReturnDueDays);
+            var trayLate = await db.ContainerReturn.AsNoTracking().Where(c => !c.IsDeleted && c.Status == ContainerReturnStatus.Expected && c.ReturnDate < due)
+                .Select(c => c.CustomerId).Distinct().CountAsync();
+            Row("DISPATCH_TRAY_OVERDUE", trayLate, $"{trayLate} khách quá hạn thu khay", $"Quá {prepRules.Value.ContainerReturnDueDays} ngày chưa thu – xếp thu ở chuyến tới", null, false,
+                "#/log-execution?tab=khay", "Mở Khay hộp");
         }
 
         /// <summary>"Chờ người khác": yêu cầu mình gửi đang chờ duyệt (đang ở ai, quá hạn).</summary>

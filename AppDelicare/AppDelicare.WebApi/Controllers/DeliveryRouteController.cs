@@ -255,6 +255,7 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        [Security.Permission("log-route", PermissionAction.Edit, OrScreens = ["log-my-trip"])] // GH-2.1: tài xế xuất bến chuyến của mình (service chặn)
         [HttpPost("Dispatch")]
         public async Task<IActionResult> Dispatch([FromForm] DeliveryRouteDispatchRequest request)
         {
@@ -414,6 +415,22 @@ namespace AppDelicare.WebApi.Controllers
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " GetTrackBoard: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>GH-2.1 ⑦ (D-198 g): Sổ giao hàng › Chuyến – một lần đọc theo khoảng ngày (tối đa 62 ngày), lọc ca tùy chọn.</summary>
+        [Security.Permission("log-execution", PermissionAction.View, OrScreens = ["log-route"])]
+        [HttpGet("GetBook")]
+        public async Task<IActionResult> GetBook(DateTime? from, DateTime? to, Guid? shiftId)
+        {
+            try
+            {
+                return Ok(await _service.GetBook(from, to, shiftId));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetBook: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }

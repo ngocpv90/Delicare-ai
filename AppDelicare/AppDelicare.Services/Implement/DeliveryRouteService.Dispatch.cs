@@ -55,6 +55,13 @@ namespace AppDelicare.Services.Implement
                         ShiftId = d.ShiftId, ShiftName = ShiftName(d.ShiftId),
                     };
                 }
+                // GH-2.1 ⑥: trạng thái yêu cầu duyệt xếp thiếu hàng mới nhất của từng chuyến (Từ chối / Hủy cũ hơn yêu cầu đang chờ không hiện).
+                var routeIdList = routes.Select(r => r.Id).ToList();
+                var loadShort = (await db.ApprovalRequest.AsNoTracking()
+                    .Where(a => !a.IsDeleted && a.BusinessType == DeliveryRules.LoadShortBusinessType && a.BusinessId != null && routeIdList.Contains(a.BusinessId.Value)
+                        && a.RequestStatus != ApprovalRequestService.Cancelled)
+                    .Select(a => new { RouteId = a.BusinessId!.Value, a.RequestStatus, a.RequestNo, a.CreatedDate }).ToListAsync())
+                    .GroupBy(a => a.RouteId).ToDictionary(g => g.Key, g => g.OrderByDescending(a => a.CreatedDate).First());
                 var model = new DispatchBoardModel { Date = day };
                 foreach (var r in routes)
                 {
@@ -67,6 +74,13 @@ namespace AppDelicare.Services.Implement
                         PointsComplete = points.Count(p => p.Complete), CanLoad = points.Count != 0 && points.All(p => p.Complete) && OpenRoute.Contains(r.Status),
                         Loaded = points.Count != 0 && dos.Where(d => d.DeliveryRouteId == r.Id).All(d => loadedIds.Contains(d.Id)), ListPoint = points,
                     });
+                    if (loadShort.TryGetValue(r.Id, out var ls))
+                    {
+                        var m = model.ListRoute[^1];
+                        m.LoadApproval = ls.RequestStatus switch { ApprovalRequestService.Approved => "APPROVED", ApprovalRequestService.Rejected => "REJECTED", _ => "PENDING" };
+                        m.LoadApprovalName = m.LoadApproval switch { "APPROVED" => "Đã duyệt xếp", "REJECTED" => "Từ chối xếp thiếu", _ => "Chờ duyệt xếp" };
+                        m.LoadApprovalNo = ls.RequestNo;
+                    }
                 }
                 model.ListUnassigned = [.. dos.Where(d => d.DeliveryRouteId == null && d.Status == DeliveryOrderStatus.Planned).OrderBy(d => d.PlannedDeliveryTime).Select(Point)];
                 model.ListRedeliver = [.. dos.Where(d => d.Status == DeliveryOrderStatus.Failed).OrderBy(d => d.PlannedDeliveryTime).Select(Point)];

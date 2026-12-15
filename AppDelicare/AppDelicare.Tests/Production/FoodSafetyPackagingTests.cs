@@ -340,7 +340,7 @@ namespace AppDelicare.Tests.Production
             (await c.PostFormAsync("/api/PackagingLedger/Record", ("CustomerId", s.Customer), ("TransactionType", "LOSS"), ("PackagingType", s.Type), ("Quantity", 4m),
                 ("Reason", "Khách làm mất"))).Fail("chỉ còn 3");
             (await c.PostFormAsync("/api/PackagingLedger/Record", ("CustomerId", s.Customer), ("TransactionType", "AVAILABLE"), ("PackagingType", s.Type), ("Quantity", 1m),
-                ("Reason", "x"))).Fail("OUT, IN, LOSS");
+                ("Reason", "x"))).Fail("bỏ chọn khách"); // GH-2.1 ⑪ (D-198 h): AVAILABLE chỉ ghi tay cho khay tại bếp (không khách)
             var loss = (await c.PostFormAsync("/api/PackagingLedger/Record", ("CustomerId", s.Customer), ("TransactionType", "LOSS"), ("PackagingType", s.Type), ("Quantity", 2m),
                 ("DeliveryOrderId", s.DeliveryOrder), ("Reason", "Khách báo mất 2 khay"))).Ok();
             loss.GetProperty("ledger").GetProperty("referenceNo").GetString().Should().Be(s.DeliveryNumber);

@@ -218,7 +218,7 @@ const CHECK = touch => `(()=>{
       out.tech.push('«' + k + '» trong «' + t.slice(0, 40) + '»');
     }
     for (const th of [...document.querySelectorAll('th')].filter(vis)) {
-      if (out.tech.length >= 8 || (topLayer && !topLayer.contains(th))) continue;
+      if (out.tech.length >= 8 || (topLayer && !topLayer.contains(th)) || th.querySelector('[data-raw]')) continue; // GH-2: tiêu đề là dữ liệu (tên món làm cột) đánh dấu data-raw
       const w = (th.innerText || '').trim().split(/\\s+/).filter(x => /^\\p{L}/u.test(x));
       if (w.length >= 2 && w.every(x => /^\\p{Lu}\\p{Ll}/u.test(x)) && !seenK.has('th:' + w.join(' '))) { seenK.add('th:' + w.join(' ')); out.tech.push('Tiêu đề cột viết hoa từng chữ «' + w.join(' ') + '»'); }
     }

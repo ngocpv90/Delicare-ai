@@ -814,7 +814,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string BatchStartNotIssuedLogged = "Mẻ {0} bắt đầu nấu khi chưa xuất đủ nguyên liệu – đã ghi lý do";
             public static readonly string CoreTempCorrectiveRequired = "Nhiệt độ lõi {0} °C dưới ngưỡng {1} °C – phải ghi hành động khắc phục (nấu tiếp / hâm lại rồi đo lại)";
             public static readonly string CoreTempBelowWarning = "Cảnh báo: nhiệt độ lõi {0} °C dưới ngưỡng {1} °C – mẻ bị chặn đạt QC / đóng gói tới khi đo lại đạt";
-            public static readonly string CoreTempMissing = "Chưa đo nhiệt độ lõi (TemperatureLog CORE)";
+            public static readonly string CoreTempMissing = "Chưa đo nhiệt độ lõi";
             public static readonly string CoreTempBelow = "Nhiệt độ lõi đo gần nhất {0} °C dưới ngưỡng {1} °C – nấu tiếp / hâm lại và đo lại";
             public static readonly string SampleMissing = "Chưa lưu mẫu thức ăn (SAMPLE_RETAINED)";
             public static readonly string SampleAlready = "Mẻ đã ghi lưu mẫu lúc {0}";
@@ -889,6 +889,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string PackingNothingToAllocate = "Mẻ {0} đã chia hết số phần đạt cho lệnh đóng gói";
             public static readonly string PackingNoOrders = "Không có đơn Đã chốt / Đang sản xuất nào của ngày {0} (ca {1}) để chia mẻ";
             public static readonly string PackingReasonRequired = "Phải ghi lý do hủy";
+            public static readonly string PackagingStocktakeMatched = "Số khay đếm khớp sổ – không cần ghi";
             public static readonly string PackingLeftoverWarning = "Mẻ {0} còn {1} phần chưa chia cho đơn (dư) – ghi hao hụt nấu dư nếu không dùng";
             public static readonly string BatchPackViaPackingOrders = "Mẻ {0} đang đóng gói theo lệnh đóng gói ({1}) – hoàn tất bằng PackingOrder/RecordResult";
             public static readonly string RouteNotLoaded = "Chưa xếp hàng lên xe (DeliveryRoute/Load): {0}";
@@ -1425,6 +1426,10 @@ namespace AppDelicare.Model.Helper
             public static readonly string ContainerCleaningCreated = "Đã lập mẻ vệ sinh {0} cho {1} khay / hộp dùng được";
             public static readonly string ContainerNoUsable = "Không có khay / hộp dùng được – không lập mẻ vệ sinh";
             public static readonly string PackagingManualTypeInvalid = "Loại phát sinh ghi tay phải là: {0}";
+            public static readonly string RouteNotMyTrip = "Chuyến {0} không phải chuyến của bạn – chỉ tài xế của chuyến (hoặc điều phối) được thao tác";
+            public static readonly string PackagingKitchenOnly = "Khay tại bếp (không chọn khách) chỉ ghi Khai tồn / nhập khay mới hoặc Loại khay hỏng";
+            public static readonly string PackagingAvailableNeedNoCustomer = "Khai tồn / nhập khay mới là khay tại bếp – bỏ chọn khách";
+            public static readonly string PackagingKitchenOverStock = "Tại bếp chỉ còn {0} {1} sẵn sàng – không loại {2}";
             public static readonly string PackagingQuantityInvalid = "Số lượng phải lớn hơn 0";
             public static readonly string PackagingOverOutstanding = "Khách {0} chỉ còn {1} {2} – không ghi {3} {4}";
             public static readonly string PackagingLossOverThreshold = "Khách {0} ({1}): tỷ lệ thất thoát {2}% vượt ngưỡng {3}% – báo khách và chuyển kế toán tính phí";

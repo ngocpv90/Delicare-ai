@@ -78,6 +78,27 @@ namespace AppDelicare.Services.Implement
             return rows.Concat(pending).Sum(r => Sign(r.TransactionType) * r.Quantity);
         }
 
+        /// <summary>
+        /// GH-2.1 ⑪: khay sẵn sàng tại bếp theo loại = Σ sẵn sàng dùng lại (AVAILABLE) − Σ giao khách (OUT) − Σ loại hỏng tại bếp (LOSS không khách). Không âm.
+        /// Dùng chung cho <c>CleaningBatch/GetCleanStock</c> và chặn "Loại khay hỏng".
+        /// </summary>
+        public static async Task<Dictionary<string, decimal>> KitchenReadyByTypeAsync(DatabaseContext db, string defaultType)
+            => (await KitchenBalanceByTypeAsync(db, defaultType)).ToDictionary(k => k.Key, k => Math.Max(0m, k.Value), StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>GH-2: số khay tại bếp theo sổ CHƯA chặn 0 (AVAILABLE − OUT − LOSS không khách) – khai tồn lấy chênh với số này.</summary>
+        public static async Task<Dictionary<string, decimal>> KitchenBalanceByTypeAsync(DatabaseContext db, string defaultType)
+        {
+            var rows = await db.PackagingLedger.AsNoTracking()
+                .Where(l => !l.IsDeleted && (l.TransactionType == PackagingTransactionType.Available || l.TransactionType == PackagingTransactionType.Out
+                    || (l.TransactionType == PackagingTransactionType.Loss && l.CustomerId == null)))
+                .GroupBy(l => new { l.PackagingType, l.TransactionType }).Select(g => new { g.Key.PackagingType, g.Key.TransactionType, Q = g.Sum(l => l.Quantity) }).ToListAsync();
+            return rows.GroupBy(r => r.PackagingType ?? defaultType, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.Sum(r => r.TransactionType == PackagingTransactionType.Available ? r.Q : -r.Q), StringComparer.OrdinalIgnoreCase);
+        }
+
+        public static async Task<decimal> KitchenReadyAsync(DatabaseContext db, string packagingType)
+            => (await KitchenReadyByTypeAsync(db, packagingType)).GetValueOrDefault(packagingType);
+
         /// <summary>Loại bao bì đã giao (OUT) theo số đơn giao.</summary>
         public static Task<List<string>> DeliveredTypesAsync(DatabaseContext db, Guid customerId, string referenceNo)
             => db.PackagingLedger.AsNoTracking()

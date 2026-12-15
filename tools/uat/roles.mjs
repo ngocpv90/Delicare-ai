@@ -23,6 +23,8 @@ export const ROLES = [
   { group: 'QA', name: 'Lương Văn Việt', unit: 'QA-PROC', position: null, shift: 'BEP', head: ['QA'] },
   // KHO-2.1 (D-164 b): Nhân viên kho bảo quản (kho tại bếp) – số 21 cố định (20 là khách lẻ), không đổi số của 19 tài khoản trên.
   { group: 'OPS-KSTORE', name: 'Kiều Thị Xuân', unit: 'OPS-KIT', position: null, shift: 'BEP', no: '21' },
+  // GH-2 (D-198 f): Tài xế – nhóm OPS-DRV chỉ có Chuyến của tôi (số 22 cố định).
+  { group: 'OPS-DRV', name: 'Tô Văn Yên', unit: 'OPS-LOG', position: 'CV-LAI-XE', shift: 'BEP', no: '22' },
 ].map((r, i) => {
   const no = r.no || String(i + 1).padStart(2, '0');
   return { ...r, no, user: 'uat.' + r.group.toLowerCase(), code: 'NV-UAT-' + no, fullName: '[UAT] ' + r.name, phone: '08990000' + no, email: 'uat.' + r.group.toLowerCase() + '@delicare.test' };

@@ -56,9 +56,9 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Sự cố nhà cung cấp | `qc-supplier-issue` | X | X |
 | Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) | X (IX) |
 | Chất lượng & ATTP › Sổ kiểm tra hàng nhập (tab của Sổ ATTP, không lên menu) | `qc-inspection` | X | X |
-| Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | X | X |
 | Danh mục hệ thống › Đơn vị tính | `scm-uom` | Q | Q |
 | Danh mục hệ thống › Kho & vị trí | `scm-warehouse` | X | Q |
+| Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | X | X |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X |
 | Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X | X |
 | Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | X | X |

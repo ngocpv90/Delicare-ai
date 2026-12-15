@@ -45,6 +45,10 @@ namespace AppDelicare.Model.Model
         /// <summary>GH-1.1: ca của chuyến / điểm (DeliveryOrder.ShiftId; trống = chuyến cũ cả ngày).</summary>
         public Guid? ShiftId { get; set; }
         public string? ShiftName { get; set; }
+        /// <summary>GH-2.1 ⑥ (D-198 e): yêu cầu "Xếp xe chưa đủ hàng" (DELIVERY_LOAD_SHORT) mới nhất của chuyến – PENDING (Chờ duyệt xếp) / APPROVED (Đã duyệt xếp) / REJECTED; trống = chưa gửi. Chỉ đọc.</summary>
+        public string? LoadApproval { get; set; }
+        public string? LoadApprovalName { get; set; }
+        public string? LoadApprovalNo { get; set; }
         public List<DispatchPointModel> ListPoint { get; set; } = [];
     }
 

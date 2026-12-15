@@ -47,10 +47,61 @@ namespace AppDelicare.Services.Implement
             return result;
         }
 
+        /// <summary>
+        /// GH-2 (D-198 d: "cái, quả, hộp, hũ, suất…"): món đếm nguyên = đơn vị mặc định đếm được (KBEP-1, <c>DecimalPrecision = 0</c>)
+        /// hoặc món KHÔNG có đơn vị mặc định (số của món là số suất – <c>MenuLine.PortionQty</c> trống = 1 suất).
+        /// </summary>
+        public static async Task<HashSet<Guid>> CountedDishIdsAsync(DatabaseContext db, IEnumerable<Guid> dishIds)
+        {
+            var ids = dishIds.Distinct().ToList();
+            var countUnits = await ProductionRules.CountUnitIdsAsync(db);
+            return [.. (await db.Dish.AsNoTracking().Where(d => ids.Contains(d.Id)).Select(d => new { d.Id, d.DefaultUnitId }).ToListAsync())
+                .Where(d => d.DefaultUnitId == null || countUnits.Contains(d.DefaultUnitId.Value)).Select(d => d.Id)];
+        }
+
+        /// <summary>
+        /// GH-2.1 ① (D-198 d, KIT2-E18-1): số phần cần của từng ô (đơn × ca × món). Món có đơn vị mặc định là đơn vị đếm được (KBEP-1, <c>DecimalPrecision = 0</c>)
+        /// → tổng món × ca làm tròn lên số nguyên; mỗi đơn nhận phần nguyên số cần, phần còn lại chia +1 theo phần lẻ lớn nhất (bằng nhau: số cần lớn trước) – mỗi điểm giao số nguyên, tổng khớp.
+        /// Món đơn vị khác giữ 4 số lẻ. Làm tròn lên (không làm tròn thường) để đủ phần phục vụ – PROPOSED – BA/PO CONFIRM.
+        /// </summary>
+        public static async Task<Dictionary<(Guid Order, Guid Shift, Guid Dish), decimal>> CellQuantitiesAsync(DatabaseContext db, IEnumerable<ProductionRules.DishDemand> demands)
+        {
+            var raw = demands.GroupBy(d => (d.OrderId, d.ShiftId, d.DishId)).ToDictionary(g => g.Key, g => ProductionRules.Round4(g.Sum(d => d.Quantity)));
+            var dishIds = raw.Keys.Select(k => k.DishId).Distinct().ToList();
+            var counted = await CountedDishIdsAsync(db, dishIds);
+            var result = new Dictionary<(Guid, Guid, Guid), decimal>();
+            foreach (var g in raw.Where(r => r.Value > 0).GroupBy(r => (r.Key.ShiftId, r.Key.DishId)))
+            {
+                var items = g.OrderByDescending(x => x.Value).ThenBy(x => x.Key.OrderId).ToList();
+                if (!counted.Contains(g.Key.DishId))
+                {
+                    items.ForEach(x => result[x.Key] = x.Value);
+                    continue;
+                }
+                decimal left = Math.Ceiling(items.Sum(x => x.Value)) - items.Sum(x => Math.Floor(x.Value));
+                foreach (var x in items)
+                {
+                    result[x.Key] = Math.Floor(x.Value);
+                }
+                foreach (var x in items.OrderByDescending(x => x.Value - Math.Floor(x.Value)).ThenByDescending(x => x.Value).ThenBy(x => x.Key.OrderId))
+                {
+                    if (left <= 0)
+                    {
+                        break;
+                    }
+                    result[x.Key] += 1;
+                    left -= 1;
+                }
+            }
+            return result;
+        }
+
         /// <summary>Ô điểm giao × món của ngày (đơn đã chốt trở đi); <paramref name="orderIds"/> trống = mọi đơn của ngày.</summary>
         public static async Task<List<Cell>> CellsAsync(DatabaseContext db, BusinessRulesOptions rules, DateTime date, IReadOnlyCollection<Guid>? orderIds = null)
         {
             var (demands, _, _, _) = await ProductionRules.DishDemandsAsync(db, date.Date, BoardOrderStatus, rules);
+            // Làm tròn trên toàn ngày (mọi đơn) rồi mới lọc – số của một điểm không đổi theo cách gọi.
+            var quantities = await CellQuantitiesAsync(db, demands);
             if (orderIds != null)
             {
                 var set = orderIds.ToHashSet();
@@ -69,7 +120,7 @@ namespace AppDelicare.Services.Implement
             var cells = new List<Cell>();
             foreach (var g in demands.GroupBy(d => (d.OrderId, d.ShiftId, d.DishId)))
             {
-                decimal qty = g.Sum(d => d.Quantity);
+                decimal qty = quantities.GetValueOrDefault(g.Key);
                 if (qty <= 0)
                 {
                     continue;
@@ -130,7 +181,11 @@ namespace AppDelicare.Services.Implement
                 var cells = all.Where(c => c.ShiftId == sid).ToList();
                 var states = await PackingReadiness.DishStatesAsync(db, day);
                 var dishIds = cells.Select(c => c.DishId).Distinct().ToList();
-                var dishes = await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name ?? d.Code);
+                var dishRows = await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).Select(d => new { d.Id, Name = d.Name ?? d.Code, d.DefaultUnitId }).ToListAsync();
+                var dishes = dishRows.ToDictionary(d => d.Id, d => d.Name);
+                var countedDishes = await PackingReadiness.CountedDishIdsAsync(db, dishIds);
+                var unitIds = dishRows.Where(d => d.DefaultUnitId != null).Select(d => d.DefaultUnitId!.Value).Distinct().ToList();
+                var unitNames = await db.UnitMeasure.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name ?? u.Code);
                 var orderIds = cells.Select(c => c.OrderId).Distinct().ToList();
                 var orders = await db.Order.AsNoTracking().Where(o => orderIds.Contains(o.Id)).ToDictionaryAsync(o => o.Id);
                 var custIds = orders.Values.Select(o => o.CustomerId).Distinct().ToList();
@@ -139,15 +194,21 @@ namespace AppDelicare.Services.Implement
                 var locs = await db.CustomerDeliveryLocation.AsNoTracking().Where(l => locIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id, l => l.Name);
                 // GH-1.2 (5.4): chuyến của ĐÚNG ca đang xem (đơn giao cùng ca; đơn giao cũ không ca → chuyến bất kỳ) + giờ xuất bến để chia chuyến đi sớm trước.
                 var dos = await db.DeliveryOrder.AsNoTracking().Where(d => !d.IsDeleted && orderIds.Contains(d.OrderId) && d.Status != DeliveryOrderStatus.Cancelled)
-                    .Select(d => new { d.OrderId, d.DeliveryRouteId, d.ShiftId }).ToListAsync();
+                    .Select(d => new { d.OrderId, d.DeliveryRouteId, d.ShiftId, d.MealQuantity }).ToListAsync();
                 dos = [.. dos.OrderByDescending(d => d.ShiftId != null && d.ShiftId == sid)];
                 var routeIds = dos.Where(d => d.DeliveryRouteId != null).Select(d => d.DeliveryRouteId!.Value).Distinct().ToList();
                 var routeRows = await db.DeliveryRoute.AsNoTracking().Where(r => routeIds.Contains(r.Id)).ToDictionaryAsync(r => r.Id);
                 var routes = routeRows.ToDictionary(r => r.Key, r => r.Value.Name ?? r.Value.RouteNo ?? r.Value.Code);
+                var vehIds = routeRows.Values.Where(r => r.VehicleId != null).Select(r => r.VehicleId!.Value).Distinct().ToList();
+                var vehicles = await db.Vehicle.AsNoTracking().Where(v => vehIds.Contains(v.Id)).ToDictionaryAsync(v => v.Id, v => v.LicensePlate ?? v.Code);
                 var model = new PackingBoardModel
                 {
                     Date = day, ShiftId = sid, ShiftName = shifts.FirstOrDefault(s => s.Id == sid)?.Name,
-                    ListShift = [.. shifts.Select(s => new PackingBoardShiftModel { Id = s.Id, Name = s.Name ?? s.Code })],
+                    ListShift = [.. shifts.Select(s => new PackingBoardShiftModel
+                    {
+                        Id = s.Id, Name = s.Name ?? s.Code, StartTime = s.StartTime?.ToString(@"hh\:mm"),
+                        PointsOpen = all.Where(c => c.ShiftId == s.Id).GroupBy(c => c.OrderId).Count(g => g.Any(c => c.Status is not ("PACKED" or "DAMAGED"))),
+                    })],
                 };
                 foreach (var d in dishIds.OrderBy(d => dishes.GetValueOrDefault(d)))
                 {
@@ -156,12 +217,15 @@ namespace AppDelicare.Services.Implement
                     {
                         DishId = d, DishName = dishes.GetValueOrDefault(d), BatchesPassed = stt.Passed, BatchesTotal = stt.Total, Ready = stt.Ready,
                         AllPacked = cells.Where(c => c.DishId == d).All(c => c.Status is "PACKED" or "DAMAGED"),
+                        Counted = countedDishes.Contains(d),
+                        UnitName = dishRows.FirstOrDefault(x => x.Id == d)?.DefaultUnitId is { } u2 ? unitNames.GetValueOrDefault(u2) : null,
                     });
                 }
                 foreach (var o in orderIds)
                 {
                     orders.TryGetValue(o, out var ord);
-                    var route = dos.FirstOrDefault(x => x.OrderId == o && (x.ShiftId == null || x.ShiftId == sid))?.DeliveryRouteId;
+                    var doRow = dos.FirstOrDefault(x => x.OrderId == o && (x.ShiftId == null || x.ShiftId == sid));
+                    var route = doRow?.DeliveryRouteId;
                     var mine = cells.Where(c => c.OrderId == o).ToList();
                     model.ListRow.Add(new PackingBoardRowModel
                     {
@@ -169,6 +233,8 @@ namespace AppDelicare.Services.Implement
                         LocationName = ord?.DeliveryLocationId is { } l ? locs.GetValueOrDefault(l) : null, DeliveryRouteId = route, RouteName = route is { } r ? routes.GetValueOrDefault(r) : null,
                         RouteNo = route is { } rn && routeRows.TryGetValue(rn, out var rr) ? rr.RouteNo ?? rr.Code : null,
                         RoutePlannedStart = route is { } rp && routeRows.TryGetValue(rp, out var rr2) ? rr2.PlannedStart : null,
+                        RouteVehicle = route is { } rv && routeRows.TryGetValue(rv, out var rr3) && rr3.VehicleId is { } vid ? vehicles.GetValueOrDefault(vid) : null,
+                        Meals = doRow?.ShiftId == sid ? doRow?.MealQuantity : null,
                         DishesTotal = mine.Count, DishesDone = mine.Count(c => c.Status is "PACKED" or "DAMAGED"),
                         ListCell = [.. model.ListDish.Select(d => mine.FirstOrDefault(c => c.DishId == d.DishId) is { } c
                             ? new PackingBoardCellModel { DishId = d.DishId, Status = c.Status, Quantity = c.Quantity, Damaged = c.Damaged }

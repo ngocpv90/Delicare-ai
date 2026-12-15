@@ -185,6 +185,10 @@ namespace AppDelicare.Model.Model
         public string? DishName { get; set; }
         public string? OrderNumber { get; set; }
         public string? CustomerName { get; set; }
+        /// <summary>GH-2.2 (D-198 g): điểm giao của đơn + ca của mẻ (Sổ giao hàng › Chia suất).</summary>
+        public string? LocationName { get; set; }
+        public Guid? ShiftId { get; set; }
+        public string? ShiftName { get; set; }
         public List<PackingResult> ListResult { get; set; } = [];
         public List<string> AllowedActions { get; set; } = [];
     }
