@@ -26,6 +26,7 @@ namespace AppDelicare.Tests.Purchasing
             _factory = factory;
             _factory.Clock.FixedNow = Today.AddHours(10);
             _factory.Settings["BusinessRules:GoodsReceiptAutoPostAfterQc"] = "false";
+            _factory.Settings["BusinessRules:Qc:Mode"] = "GATE"; // QA-1.1 (D-190 k): kiểm hành vi cũ – QA chặn luồng (POST_REVIEW kiểm ở QcPostReviewQa11Tests)
         }
 
         private sealed record Item(string Key, string? StorageType, decimal Quantity, decimal UnitPrice, Guid? CategoryId = null);
@@ -164,16 +165,17 @@ namespace AppDelicare.Tests.Purchasing
             LineOf(concluded, s.Ingredients["C4"]).GetProperty("useFirst").GetBoolean().Should().BeFalse();
             LineOf(concluded, s.Ingredients["CMISS"]).GetProperty("temperatureZone").GetString().Should().Be("MISSING");
             var qcNotes = await _factory.QueryAsync(db => db.QcInspectionLine.AsNoTracking().Where(q => q.QCInspectionId == inspection).ToListAsync());
-            qcNotes.Single(q => q.IngredientId == s.Ingredients["F16"]).Note.Should().Contain("[UU_TIEN_DUNG_TRUOC]").And.Contain("không có dấu hiệu rã đông");
+            qcNotes.Single(q => q.IngredientId == s.Ingredients["F16"]).Note.Should().Contain("Nhận có điều kiện").And.Contain("không có dấu hiệu rã đông").And.NotContain("[UU_TIEN_DUNG_TRUOC]");
 
             var posted = (await admin.PostFormAsync("/api/GoodsReceipt/Post", ("Id", receiptId))).Ok();
             var lots = await _factory.QueryAsync(db => db.MaterialLot.AsNoTracking().Where(l => l.SupplierId == s.Supplier).ToListAsync());
             MaterialLot Lot(string key) => lots.Single(l => l.IngredientId == s.Ingredients[key]);
             Lot("C7").Status.Should().Be("Available");
             Lot("C7").QcStatus.Should().Be("DAT");
-            Lot("C7").Note.Should().Contain("[UU_TIEN_DUNG_TRUOC]").And.Contain("7 °C");
-            Lot("F16").Note.Should().Contain("[UU_TIEN_DUNG_TRUOC]").And.Contain("rã đông");
-            Lot("C4").Note.Should().NotContain("[UU_TIEN_DUNG_TRUOC]");
+            // GAP-COL-1: ưu tiên dùng trước ở cột MaterialLot.UseFirst; ghi chú chỉ còn lời giải thích.
+            (Lot("C7").UseFirst, Lot("F16").UseFirst, Lot("C4").UseFirst).Should().Be((true, true, false));
+            Lot("C7").Note.Should().Contain("7 °C").And.NotContain("[UU_TIEN_DUNG_TRUOC]");
+            Lot("F16").Note.Should().Contain("rã đông");
             foreach (string rejected in new[] { "C9", "F12" })
             {
                 Lot(rejected).QcStatus.Should().Be("KHONG_DAT");
@@ -220,12 +222,14 @@ namespace AppDelicare.Tests.Purchasing
             edgeDetail.GetProperty("needsDirectorApproval").GetBoolean().Should().BeTrue("tổng = ngưỡng → GĐ duyệt (≥)");
             edgeDetail.GetProperty("approvalScreenId").GetString().Should().Be("scm-po-director");
 
-            var bigSubmit = await admin.PostFormAsync("/api/PurchaseOrder/Submit", ("Id", big.PurchaseOrder));
-            bigSubmit.Message.Should().Contain("Giám đốc");
-            var bigDetail = bigSubmit.Ok();
+            // PM-1 (D-180 h): không gửi duyệt đơn mua lẻ nữa – dựng đơn cũ đang chờ duyệt (gửi trước PM-1) để kiểm quyền GĐ theo ngưỡng vẫn giữ cho đơn cũ.
+            (await admin.PostFormAsync("/api/PurchaseOrder/Submit", ("Id", big.PurchaseOrder))).Fail("phiếu mua");
+            await _factory.LegacySubmitAsync("PURCHASE_ORDER", big.PurchaseOrder);
+            var bigDetail = (await admin.GetResultAsync($"/api/PurchaseOrder/GetDetail?id={big.PurchaseOrder}")).Ok();
             bigDetail.GetProperty("needsDirectorApproval").GetBoolean().Should().BeTrue();
             bigDetail.GetProperty("approvalScreenId").GetString().Should().Be("scm-po-director");
-            (await admin.PostFormAsync("/api/PurchaseOrder/Submit", ("Id", small.PurchaseOrder))).Ok()
+            await _factory.LegacySubmitAsync("PURCHASE_ORDER", small.PurchaseOrder);
+            (await admin.GetResultAsync($"/api/PurchaseOrder/GetDetail?id={small.PurchaseOrder}")).Ok()
                 .GetProperty("approvalScreenId").GetString().Should().Be("scm-po");
             var bigRequest = await _factory.QueryAsync(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == big.PurchaseOrder));
             var smallRequest = await _factory.QueryAsync(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == small.PurchaseOrder));

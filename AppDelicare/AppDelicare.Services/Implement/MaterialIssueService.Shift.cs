@@ -17,6 +17,10 @@ namespace AppDelicare.Services.Implement
     {
         private const string ShiftTagPrefix = "[XUAT_CA:";
 
+        /// <summary>
+        /// GAP-COL-1 P2: phiếu xuất ca nhận diện bằng cột (IssueKind = SHIFT, ProductionPlanId, ShiftCode). Khóa nhóm "[XUAT_CA:&lt;số KH&gt;|&lt;mã ca&gt;]"
+        /// chỉ còn là mã nhóm trả cho giao diện / PostShift (API giữ nguyên) – không lưu trong ghi chú.
+        /// </summary>
         private static (string Tag, string? Plan, string? Shift)? ShiftTagOf(string? note)
         {
             if (string.IsNullOrEmpty(note) || !note.StartsWith(ShiftTagPrefix, StringComparison.Ordinal))
@@ -33,6 +37,20 @@ namespace AppDelicare.Services.Implement
             return (tag, parts.ElementAtOrDefault(0), parts.ElementAtOrDefault(1));
         }
 
+        /// <summary>Phiếu xuất ca Nháp của nhóm (khóa "[XUAT_CA:số KH|ca]").</summary>
+        private async Task<List<Guid>> ShiftDraftIdsAsync(string tag)
+        {
+            var db = _unitOfWork.DbContext;
+            if (ShiftTagOf(tag) is not { } t)
+            {
+                return [];
+            }
+            var planIds = await db.ProductionPlan.AsNoTracking().Where(p => p.PlanNumber == t.Plan || p.PlanNo == t.Plan).Select(p => (Guid?)p.Id).ToListAsync();
+            return await db.MaterialIssue.AsNoTracking()
+                .Where(i => !i.IsDeleted && i.Status == MaterialIssueStatus.Draft && i.IssueKind == MaterialIssueKind.Shift && i.ShiftCode == t.Shift && planIds.Contains(i.ProductionPlanId))
+                .OrderBy(i => i.IssueNumber).Select(i => i.Id).ToListAsync();
+        }
+
         public async Task<IResults<MaterialIssueShiftGroupModel>> GetShiftGroups(DateTime? fromDate)
         {
             try
@@ -40,8 +58,10 @@ namespace AppDelicare.Services.Implement
                 var db = _unitOfWork.DbContext;
                 DateTime from = (fromDate ?? _clock.Today.AddDays(-1)).Date;
                 var issues = await db.MaterialIssue.AsNoTracking()
-                    .Where(i => !i.IsDeleted && i.Note != null && i.Note.StartsWith(ShiftTagPrefix) && i.IssueDate >= from && i.Status != MaterialIssueStatus.Cancelled)
+                    .Where(i => !i.IsDeleted && i.IssueKind == MaterialIssueKind.Shift && i.IssueDate >= from && i.Status != MaterialIssueStatus.Cancelled)
                     .ToListAsync();
+                var planIds = issues.Where(i => i.ProductionPlanId != null).Select(i => i.ProductionPlanId!.Value).Distinct().ToList();
+                var planNumbers = await db.ProductionPlan.AsNoTracking().Where(p => planIds.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.PlanNumber ?? p.PlanNo);
                 var orderIds = issues.Select(i => i.ProductionOrderId).Distinct().ToList();
                 var orderNumbers = await db.ProductionOrder.AsNoTracking().Where(o => orderIds.Contains(o.Id)).ToDictionaryAsync(o => o.Id, o => o.ProductionOrderNumber ?? o.ProductionOrderNo);
                 var issueIds = issues.Select(i => i.Id).ToList();
@@ -50,7 +70,8 @@ namespace AppDelicare.Services.Implement
                 // FIX-E2E-1.8: tên ca cho giao diện (không hiện mã TRUA / SANG_6H).
                 var shiftNames = (await db.Shift.AsNoTracking().Where(x => !x.IsDeleted && x.Code != null).Select(x => new { x.Code, x.Name }).ToListAsync())
                     .GroupBy(x => x.Code!).ToDictionary(g => g.Key, g => g.First().Name);
-                var groups = issues.Select(i => (Issue: i, Tag: ShiftTagOf(i.Note))).Where(x => x.Tag != null)
+                var groups = issues.Select(i => (Issue: i, Tag: ShiftTagOf(ProductionPlanService.ShiftIssueTag(i.ProductionPlanId is { } p ? planNumbers.GetValueOrDefault(p) : null, i.ShiftCode))))
+                    .Where(x => x.Tag != null)
                     .GroupBy(x => x.Tag!.Value.Tag)
                     .Select(g => new MaterialIssueShiftGroupModel
                     {
@@ -79,10 +100,7 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
-                string tag = request.Tag.Trim();
-                var ids = await _unitOfWork.DbContext.MaterialIssue.AsNoTracking()
-                    .Where(i => !i.IsDeleted && i.Status == MaterialIssueStatus.Draft && i.Note != null && i.Note.StartsWith(tag))
-                    .OrderBy(i => i.IssueNumber).Select(i => i.Id).ToListAsync();
+                var ids = await ShiftDraftIdsAsync(request.Tag.Trim());
                 if (ids.Count == 0)
                 {
                     return Result<int>.Fail(ConstantHelper.Message.ShiftIssueNothing, 0);
@@ -91,6 +109,7 @@ namespace AppDelicare.Services.Implement
                 var errors = new List<string>();
                 foreach (Guid id in ids)
                 {
+                    string no = await _unitOfWork.DbContext.MaterialIssue.AsNoTracking().Where(i => i.Id == id).Select(i => i.IssueNumber ?? i.IssueNo).FirstOrDefaultAsync() ?? "Phiếu xuất";
                     var r = await Post(new InventoryDocumentActionRequest { Id = id, Note = "Ghi sổ cả ca" });
                     if (r.ResponseCode == 200)
                     {
@@ -98,7 +117,7 @@ namespace AppDelicare.Services.Implement
                     }
                     else
                     {
-                        errors.Add((r.Data?.MaterialIssue?.IssueNumber ?? id.ToString("N")[..8]) + ": " + r.ResponseMessage);
+                        errors.Add(no + ": " + r.ResponseMessage);
                     }
                 }
                 string message = string.Format(ConstantHelper.Message.ShiftIssuePosted, posted, errors.Count == 0 ? string.Empty : $" – {errors.Count} phiếu lỗi: " + string.Join("; ", errors));

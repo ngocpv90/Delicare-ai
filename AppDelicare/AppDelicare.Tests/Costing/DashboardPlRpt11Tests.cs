@@ -8,7 +8,7 @@ namespace AppDelicare.Tests.Costing
 {
     /// <summary>
     /// RPT-1.1 (D-140 a, c): tab "Kết quả kinh doanh" – Dashboard/GetPl chỉ cho mục quyền dash-pl (người chỉ có Bảng điều hành → 403); DT / NVL / %NVL khớp
-    /// MealCost/GetMargin (tab Giá vốn); bao bì = phiếu xuất bao bì [XUAT_BB:; NVL theo nhóm nguyên liệu = xuất kho × giá lô (không gồm bao bì);
+    /// MealCost/GetMargin (tab Giá vốn); bao bì = phiếu xuất IssueKind PACKAGING (GAP-COL-1 P2); NVL theo nhóm nguyên liệu = xuất kho × giá lô (không gồm bao bì);
     /// DT theo khách × bữa + cờ chưa xác nhận; thẻ AMIS chưa có số = null.
     /// </summary>
     public class DashboardPlRpt11Tests : IClassFixture<InMemoryApiFactory>
@@ -57,7 +57,7 @@ namespace AppDelicare.Tests.Costing
                     new Ingredient { Id = box, Code = "CC-PL-HOP", Name = "Hộp", IngredientCategoryId = catVeg });
                 db.MaterialIssue.AddRange(new MaterialIssue { Id = issue, IssueNumber = "PX-PL-1", WarehouseId = wh, IssueDate = day, Status = "Issued" },
                     new MaterialIssue { Id = issuePrev, IssueNumber = "PX-PL-0", WarehouseId = wh, IssueDate = day.AddMonths(-1), Status = "Issued" },
-                    new MaterialIssue { Id = issueBox, IssueNumber = "PX-PL-BB", WarehouseId = wh, IssueDate = day, Status = "Issued", Note = "[XUAT_BB:20350610:CA1:TRUA:100] bao bì" });
+                    new MaterialIssue { Id = issueBox, IssueNumber = "PX-PL-BB", WarehouseId = wh, IssueDate = day, Status = "Issued", IssueKind = "PACKAGING", ShiftCode = "CA1", MealType = "TRUA", Portions = 100, Note = "bao bì" });
                 InventoryTransaction Tx(Guid ing, Guid refId, DateTime at, decimal qty, decimal cost) => new()
                 {
                     Id = Guid.NewGuid(), TransactionType = "ISSUE", WarehouseId = wh, IngredientId = ing, ReferenceType = "MaterialIssue", ReferenceId = refId, TransactionDate = at,

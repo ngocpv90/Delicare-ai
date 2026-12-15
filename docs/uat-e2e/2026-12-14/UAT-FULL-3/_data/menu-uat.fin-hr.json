@@ -1,0 +1,72 @@
+[
+ {
+  "group": "",
+  "name": "Việc của tôi",
+  "screen": "hr-my"
+ },
+ {
+  "group": "Điều hành",
+  "name": "Phê duyệt0",
+  "screen": "wf-inbox"
+ },
+ {
+  "group": "Điều hành",
+  "name": "Trung tâm Agent",
+  "screen": "ai-agents"
+ },
+ {
+  "group": "Nhân sự",
+  "name": "Nhân viên",
+  "screen": "adm-employee"
+ },
+ {
+  "group": "Nhân sự",
+  "name": "Phân ca",
+  "screen": "hr-shift-assign"
+ },
+ {
+  "group": "Nhân sự",
+  "name": "Chấm công",
+  "screen": "hr-attendance"
+ },
+ {
+  "group": "Nhân sự",
+  "name": "Nghỉ & đổi ca",
+  "screen": "hr-leave"
+ },
+ {
+  "group": "Danh mục hệ thống",
+  "name": "Tổng quan danh mục",
+  "screen": "sys-catalog"
+ },
+ {
+  "group": "Danh mục hệ thống",
+  "name": "Công ty & đơn vị",
+  "screen": "adm-orgunit"
+ },
+ {
+  "group": "Danh mục hệ thống",
+  "name": "Chức vụ",
+  "screen": "adm-position"
+ },
+ {
+  "group": "Danh mục hệ thống",
+  "name": "Ca làm việc",
+  "screen": "hr-shift"
+ },
+ {
+  "group": "Tài liệu & Tri thức",
+  "name": "Kho tri thức",
+  "screen": "knowledge"
+ },
+ {
+  "group": "Tài liệu & Tri thức",
+  "name": "Hướng dẫn sử dụng",
+  "screen": "user-guide"
+ },
+ {
+  "group": "Nhật ký & Tích hợp",
+  "name": "Liên kết tài khoản chat",
+  "screen": "int-identity"
+ }
+]

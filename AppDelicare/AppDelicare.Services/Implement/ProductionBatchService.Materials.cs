@@ -61,6 +61,8 @@ namespace AppDelicare.Services.Implement
             var materials = await ProductionRules.MaterialsAsync(db, order, batch, _rules);
             var issues = await ProductionRules.IssuesOf(db, batch).Where(i => i.Status != MaterialIssueStatus.Cancelled).OrderBy(i => i.CreatedDate).ToListAsync();
             var issueIds = issues.Select(i => i.Id).ToList();
+            // KBEP-1: phiếu xuất ca của lệnh tính cho mẻ theo tỷ lệ suất (ProductionRules.IssueSharesAsync) – cùng số với Kho (WarehouseToday/GetKitchenOut).
+            var shares = await ProductionRules.IssueSharesAsync(db, batch, issues);
             var issueLines = await db.MaterialIssueLine.AsNoTracking().Where(l => issueIds.Contains(l.MaterialIssueId) && !l.IsDeleted).ToListAsync();
             var ingredientIds = materials.Select(m => m.IngredientId).Distinct().ToList();
             var ingredients = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
@@ -93,6 +95,13 @@ namespace AppDelicare.Services.Implement
                 CanIssue = batch.Status is ProductionBatchStatus.Planned or ProductionBatchStatus.Cooking,
                 TolerancePercent = tol,
             };
+            // SCB-2.3 (D-164 e): kho bảo quản đã cấp cho mẻ (ISSUE / KitchenSupply) tính vào "đã xuất" – cùng mã: đúng số; thành phẩm cùng mã gốc: số ÷ hệ số chín.
+            var kSupply = await db.InventoryTransaction.AsNoTracking()
+                .Where(t => !t.IsDeleted && t.ReferenceType == InventoryReferenceType.KitchenSupply && t.ReferenceId == batch.Id)
+                .Select(t => new { t.IngredientId, t.QuantityOut, t.UnitId }).ToListAsync();
+            var kIds = kSupply.Select(k => k.IngredientId).Distinct().ToList();
+            var kIng = await db.Ingredient.AsNoTracking().Where(i => kIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => new { i.ProcessState, i.SourceIngredientId });
+            var kUsed = new HashSet<int>();
             foreach (var group in materials.GroupBy(m => m.IngredientId))
             {
                 var ing = ingredients.GetValueOrDefault(group.Key);
@@ -114,7 +123,7 @@ namespace AppDelicare.Services.Implement
                 {
                     var issue = issueById[l.MaterialIssueId];
                     Guid from = l.UnitId != Guid.Empty ? l.UnitId : l.UomId != Guid.Empty ? l.UomId : unit.Value;
-                    decimal? q = await ProductionRules.ToUnitAsync(_uomConversionService, l.Quantity, from, unit.Value, today);
+                    decimal? q = await ProductionRules.ToUnitAsync(_uomConversionService, l.Quantity * shares.GetValueOrDefault(issue.Id, 1m), from, unit.Value, today);
                     if (q == null)
                     {
                         missing = true;
@@ -125,13 +134,13 @@ namespace AppDelicare.Services.Implement
                         issued += q.Value;
                         Guid? lotId = l.MaterialLotId ?? l.LotId;
                         var lot = lotId != null ? lots.GetValueOrDefault(lotId.Value) : null;
-                        string? dev = LotScanTags.Deviation(l.Note);
+                        string? dev = LotScanTags.Deviation(l);
                         lotRows.Add(new BatchMaterialLotModel
                         {
                             MaterialLotId = lotId, LotNumber = lot?.LotNumber ?? lot?.LotNo, SupplierName = lot?.SupplierId != null ? suppliers.GetValueOrDefault(lot.SupplierId.Value) : null,
                             ReceivedDate = lot?.ReceivedDate, ExpiryDate = lot?.ExpiryDate, Quantity = ProductionRules.Round4(q.Value),
                             IssueId = issue.Id, IssueNumber = issue.IssueNumber ?? issue.IssueNo,
-                            Scan = dev != null ? "dev" : LotScanTags.IsConfirmed(l.Note) ? "ok" : "none", ScanReason = dev,
+                            Scan = dev != null ? "dev" : LotScanTags.IsConfirmed(l) ? "ok" : "none", ScanReason = dev,
                         });
                     }
                     else
@@ -139,11 +148,33 @@ namespace AppDelicare.Services.Implement
                         draft += q.Value;
                     }
                 }
+                for (int k = 0; k < kSupply.Count; k++)
+                {
+                    var t = kSupply[k];
+                    if (kUsed.Contains(k)) continue;
+                    bool same = t.IngredientId == group.Key;
+                    bool cookedOfRoot = !same && kIng.TryGetValue(t.IngredientId, out var ki) && ki.ProcessState == "COOKED" && ki.SourceIngredientId != null
+                                        && ki.SourceIngredientId == (ing?.SourceIngredientId ?? group.Key);
+                    if (!same && !cookedOfRoot) continue;
+                    decimal? q = await ProductionRules.ToUnitAsync(_uomConversionService, t.QuantityOut, t.UnitId, unit.Value, today);
+                    if (q == null) continue;
+                    decimal ratio = same ? 1m
+                        : (await KitchenYieldRules.RatiosAsync(db, [group.Key], _clock.Now, _rules.Waste.AvgDays, _rules.KitchenStore.DefaultYieldRatio))[group.Key];
+                    issued += q.Value / (ratio <= 0 ? 1m : ratio);
+                    kUsed.Add(k);
+                }
                 var u = units.GetValueOrDefault(unit.Value);
                 bool count = u?.DecimalPrecision == 0;
+                // KBEP-1: dòng có phiếu xuất ca chia cho nhiều mẻ – đơn vị đếm hiện số nguyên, lệch dưới 1 đơn vị do chia không coi là thiếu.
+                bool sharedLine = mine.Any(l => issueById[l.MaterialIssueId].IssueKind == MaterialIssueKind.Shift && shares.GetValueOrDefault(l.MaterialIssueId, 1m) < 1m);
                 if (count)
                 {
                     required = Math.Ceiling(required);
+                    if (sharedLine)
+                    {
+                        issued = Math.Round(issued, 0, MidpointRounding.AwayFromZero);
+                        draft = Math.Round(draft, 0, MidpointRounding.AwayFromZero);
+                    }
                 }
                 var draftIssue = mine.Select(l => issueById[l.MaterialIssueId]).FirstOrDefault(i => i.Status == MaterialIssueStatus.Draft);
                 var first = group.First();
@@ -159,7 +190,7 @@ namespace AppDelicare.Services.Implement
                     DraftIssueId = draftIssue?.Id, DraftIssueNumber = draftIssue?.IssueNumber ?? draftIssue?.IssueNo,
                     ListLot = lotRows,
                 };
-                decimal tolQty = count ? 0 : required * tol / 100m;
+                decimal tolQty = count ? (sharedLine ? 1m : 0m) : required * tol / 100m;
                 line.Status = missing ? "unit"
                     : issued <= 0 ? (draft > 0 ? "draft" : "none")
                     : issued < required - tolQty ? (draft > 0 ? "draft" : "short")
@@ -174,7 +205,7 @@ namespace AppDelicare.Services.Implement
                 {
                     // Lô FEFO đầu tiên còn tồn thực, không bị chặn (hết hạn / QC không đạt / tạm giữ) – tồn đã giữ chỗ cho chính các mẻ của lệnh vẫn tính.
                     bool fefo = await InventoryLotRules.UseFefoAsync(db, warehouse.Value, group.Key);
-                    var rows = await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, warehouse.Value, group.Key);
+                    var rows = await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, warehouse.Value, group.Key, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince);
                     var pick = InventoryLotRules.OrderForPick(rows.Where(r => r.BlockReason == null && r.MaterialLotId != null && r.OnHandQuantity > 0), fefo).FirstOrDefault();
                     if (pick != null)
                     {
@@ -220,7 +251,9 @@ namespace AppDelicare.Services.Implement
                 }
                 decimal portions = batch.PlannedQuantity ?? batch.PlannedQty ?? 0m;
                 decimal? std = await CostingRules.StandardPerPortionAsync(db, batch.DishId);
-                var issueIds = await ProductionRules.IssuesOf(db, batch).Where(i => i.Status == MaterialIssueStatus.Issued).Select(i => i.Id).ToListAsync();
+                var costIssues = await ProductionRules.IssuesOf(db, batch).Where(i => i.Status == MaterialIssueStatus.Issued).ToListAsync();
+                var costShares = await ProductionRules.IssueSharesAsync(db, batch, costIssues);
+                var issueIds = costIssues.Select(i => i.Id).ToList();
                 var lines = await db.MaterialIssueLine.AsNoTracking().Where(l => issueIds.Contains(l.MaterialIssueId) && !l.IsDeleted).ToListAsync();
                 var model = new BatchMaterialCostModel
                 {
@@ -245,7 +278,7 @@ namespace AppDelicare.Services.Implement
                         model.LinesWithoutPrice++;
                         continue;
                     }
-                    byIngredient[l.IngredientId] = byIngredient.GetValueOrDefault(l.IngredientId) + l.Quantity * price.Value;
+                    byIngredient[l.IngredientId] = byIngredient.GetValueOrDefault(l.IngredientId) + l.Quantity * costShares.GetValueOrDefault(l.MaterialIssueId, 1m) * price.Value;
                 }
                 decimal total = Math.Round(byIngredient.Values.Sum(), 0);
                 model.IssuedCost = total;
@@ -333,7 +366,9 @@ namespace AppDelicare.Services.Implement
                 {
                     var created = await _materialIssueService.Create(new MaterialIssueCreateRequest
                     {
-                        WarehouseId = g.Key, ProductionOrderId = order.Id, IssueDate = _clock.Now, Note = note, ListLine = [.. g.Select(p => p.Line)],
+                        WarehouseId = g.Key, ProductionOrderId = order.Id, IssueDate = _clock.Now, ListLine = [.. g.Select(p => p.Line)],
+                        // XK-1 (D-195 b): xuất phần còn thiếu của mẻ = phiếu Bổ sung (gắn mẻ) – Chứng từ kho lọc Nguồn "Bổ sung".
+                        IssueKind = MaterialIssueKind.Extra, ProductionBatchId = batch.Id, Reason = "xuất phần còn thiếu",
                     });
                     if (created.ResponseCode != Convert.ToInt32(HttpStatusCode.OK) || created.Data?.MaterialIssue == null)
                     {

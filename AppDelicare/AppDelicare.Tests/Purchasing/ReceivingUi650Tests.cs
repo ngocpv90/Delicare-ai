@@ -9,7 +9,7 @@ namespace AppDelicare.Tests.Purchasing
 {
     /// <summary>
     /// UI-6.50 (D-132): thẻ NCC hẹn giao; gói nhận gộp (tìm theo số đơn / số hóa đơn NCC); CreateMany chia số nhận đơn cũ trước, mỗi đơn 1 phiếu, 1 giao dịch
-    /// (lỗi → không lập phiếu nào), lô / hạn chỉ khi quản lý lô, nhiệt độ thùng xe, "[HĐ NCC]" trong ghi chú, tự đạt → ghi sổ (UI-6.29), cần QA → chờ QA;
+    /// (lỗi → không lập phiếu nào), lô / hạn chỉ khi quản lý lô, nhiệt độ thùng xe, số hóa đơn NCC ở cột SupplierInvoiceNo (GAP-COL-1), tự đạt → ghi sổ (UI-6.29), cần QA → chờ QA;
     /// kết luận ngay: Đạt một phần trừ đơn mới nhất trước; Excel phiếu giao NCC tải → điền → đọc; in đơn mua có QR; chứng từ AMIS mỗi phiếu 1 đơn.
     /// </summary>
     public class ReceivingUi650Tests : IClassFixture<InMemoryApiFactory>
@@ -22,6 +22,7 @@ namespace AppDelicare.Tests.Purchasing
             _factory = factory;
             _factory.Clock.FixedNow = Today.AddHours(9);
             _factory.Settings["BusinessRules:GoodsReceiptAutoPostAfterQc"] = "true";
+            _factory.Settings["BusinessRules:Qc:Mode"] = "GATE"; // QA-1.1 (D-190 k): kiểm hành vi cũ – QA chặn luồng (POST_REVIEW kiểm ở QcPostReviewQa11Tests)
         }
 
         private static async Task<LegacyResult> PostJson(HttpClient c, string url, object body) => await LegacyResult.ReadAsync(await c.PostAsJsonAsync(url, body));
@@ -102,7 +103,7 @@ namespace AppDelicare.Tests.Purchasing
             many.GetProperty("listReceipt").GetArrayLength().Should().Be(2);
             (many.GetProperty("postedCount").GetInt32(), many.GetProperty("qcPendingCount").GetInt32()).Should().Be((1, 1));
             var receipts = await _factory.QueryAsync(db => db.GoodsReceipt.AsNoTracking().Where(r => r.SupplierId == sup).ToListAsync());
-            receipts.Should().OnlyContain(r => r.Note!.Contains("[HĐ NCC] HD-650") && r.Note.Contains("Nhận gộp 2 đơn"));
+            receipts.Should().OnlyContain(r => r.SupplierInvoiceNo == "HD-650" && r.Note!.Contains("Nhận gộp 2 đơn") && !r.Note.Contains("[HĐ NCC]"));
             var grLines = await _factory.QueryAsync(db => db.GoodsReceiptLine.AsNoTracking().Where(l => receipts.Select(r => r.Id).Contains(l.GoodsReceiptId)).ToListAsync());
             grLines.Where(l => l.IngredientId == rice).Select(l => (receipts.Single(r => r.Id == l.GoodsReceiptId).PurchaseOrderId, l.ReceivedQuantity)).Should().BeEquivalentTo(new[] { ((Guid?)poA, 10m), ((Guid?)poB, 4m) });
             grLines.Where(l => l.IngredientId == rice).Should().OnlyContain(l => l.LotNumber == null, "gạo không quản lý lô");

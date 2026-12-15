@@ -175,7 +175,7 @@ Mã loại lấy từ hằng `BusinessType` của các `Services/Implement/Appro
 | `COMPLAINT_NEW`, `COMPLAINT_SLA` | Phản ánh mới / sắp quá hạn | Phòng → liên phòng nếu mức cao | 🟡 / 🔴 | CSKH | TP KD; món ăn → trưởng QA, bếp trưởng |
 | `CONTAINER_LOSS` | Thất thoát hộp vượt ngưỡng | Liên phòng | ⚪ / 🟡 | NV kế toán (⚪) | TP KD, kế toán trưởng |
 | `NOT_CHECKED_IN` | Chưa vào ca > 10′ | Phòng | 🟡 | Trưởng ca, nhân sự | Bếp trưởng nếu ảnh hưởng sản xuất |
-| `ORDERS_UNCONFIRMED` | 19:00 khách chưa chốt (RemindUnconfirmedOrders) | Phòng | 🔴 | NV KD | TP KD (⚪ trong Thẻ ngày) |
+| `ORDERS_UNCONFIRMED` | 18:00 thẻ việc Kinh doanh trước giờ chốt (OrderMissingReminder – KD-1.8 gộp 18:00 + 19:00; mã mẫu giữ nguyên) | Phòng | 🔴 | NV KD | TP KD (⚪ trong Thẻ ngày) |
 | `MENU_PUBLISHED` | Thực đơn công bố (Menu/Publish, Catalog 85) | Phòng | ⚪ | Kế hoạch, KD, bếp | – |
 | `MORNING_BRIEF`, `DAILY_REPORT`, `PERIOD_REPORT` | 07:00 / 17:00 / tuần / tháng | Liên phòng | ⚪ | – | CEO, COO, PMO, trưởng phòng (theo cấp) |
 | `SYSTEM_JOB_FAILED`, `OUTBOUND_FAILING` | Job lỗi / tin gửi lỗi nhiều lần | Phòng | 🔴 | IT | – |

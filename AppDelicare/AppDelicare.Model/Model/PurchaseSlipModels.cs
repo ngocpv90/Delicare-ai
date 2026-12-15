@@ -1,0 +1,300 @@
+namespace AppDelicare.Model.Model
+{
+    /// <summary>PM-1 (D-180 f): tab "Kế hoạch mua tuần" của màn Mua hàng – nguyên liệu × ngày giao (từ mai), mỗi ô: cần / đã duyệt / chờ duyệt / thiếu / dư.</summary>
+    public class PurchaseWeekPlanModel
+    {
+        public DateTime Today { get; set; }
+        public DateTime FromDate { get; set; }
+        public DateTime ToDate { get; set; }
+        /// <summary>Giờ hạn gửi NCC hằng ngày (PurchasePlan:SupplierCutoffTime, mặc định 20:00) – hàng giao ngày D gửi trước giờ này ngày D−1.</summary>
+        public string CutoffTime { get; set; } = "20:00";
+        public List<PurchaseWeekDayModel> ListDay { get; set; } = [];
+        public List<PurchaseWeekRowModel> ListRow { get; set; } = [];
+        /// <summary>Số ô thiếu / dư chưa lên phiếu (nút "Lập phiếu mua (n)").</summary>
+        public int GapCount { get; set; }
+        /// <summary>Số dòng ngày mai còn thiếu / dư chưa lên phiếu (nhãn đỏ cạnh tên màn).</summary>
+        public int TomorrowGapCount { get; set; }
+        /// <summary>Số trên tab: phiếu chờ duyệt, nhóm NCC × ngày chờ gửi.</summary>
+        public int PendingSlipCount { get; set; }
+        public int ToSendCount { get; set; }
+        /// <summary>Yêu cầu mua (Nháp) đang chờ Mua hàng đưa vào phiếu.</summary>
+        public int RequestCount { get; set; }
+        public List<string> ListWarning { get; set; } = [];
+    }
+
+    public class PurchaseWeekDayModel
+    {
+        public DateTime Date { get; set; }
+        /// <summary>Hạn gửi NCC (ngày trước, giờ CutoffTime).</summary>
+        public DateTime DeadlineAt { get; set; }
+        public bool IsTomorrow { get; set; }
+        /// <summary>Đã qua hạn gửi NCC.</summary>
+        public bool IsLate { get; set; }
+    }
+
+    public class PurchaseWeekRowModel
+    {
+        public Guid IngredientId { get; set; }
+        public string? IngredientCode { get; set; }
+        public string? IngredientName { get; set; }
+        public Guid UnitId { get; set; }
+        public string? UnitName { get; set; }
+        /// <summary>NCC gợi ý (D-166 / D-137 g – gồm NCC người mua đã đổi) – nhóm dòng trên lưới.</summary>
+        public Guid? SupplierId { get; set; }
+        public string? SupplierName { get; set; }
+        public List<PurchaseWeekCellModel> ListCell { get; set; } = [];
+    }
+
+    public class PurchaseWeekCellModel
+    {
+        public DateTime Date { get; set; }
+        /// <summary>Cần (nhu cầu theo suất / dự báo, đơn vị cơ bản).</summary>
+        public decimal Need { get; set; }
+        /// <summary>Đã có đơn mua duyệt / đã gửi giao ngày này (quy về đơn vị cơ bản).</summary>
+        public decimal Approved { get; set; }
+        /// <summary>Đã lên phiếu chờ duyệt (dòng dương) / phần giảm chờ duyệt (dòng âm, số dương).</summary>
+        public decimal Pending { get; set; }
+        public decimal PendingDecrease { get; set; }
+        /// <summary>Thiếu chưa lên phiếu (gồm yêu cầu mua chờ Mua hàng).</summary>
+        public decimal Short { get; set; }
+        /// <summary>Dư (đã đặt nhiều hơn cần) chưa lên phiếu giảm.</summary>
+        public decimal Surplus { get; set; }
+        /// <summary>SHORT / SURPLUS / PENDING / OK / NONE.</summary>
+        public string Status { get; set; } = "NONE";
+        public List<PurchaseRequestSourceModel> ListRequest { get; set; } = [];
+    }
+
+    /// <summary>Yêu cầu mua (đề nghị Nháp – D-180 i) góp vào ô thiếu: nguồn + số.</summary>
+    public class PurchaseRequestSourceModel
+    {
+        public Guid Id { get; set; }
+        public Guid LineId { get; set; }
+        public string? Number { get; set; }
+        public string? SourceName { get; set; }
+        public decimal Quantity { get; set; }
+    }
+
+    /// <summary>PM-1 (D-180 c): trang "Lập phiếu mua" – các dòng thiếu / dư điền sẵn theo ngày giao + NCC gợi ý, giá bảng giá.</summary>
+    public class PurchaseSlipDraftModel
+    {
+        public DateTime Today { get; set; }
+        public List<PurchaseWeekDayModel> ListDay { get; set; } = [];
+        public List<PurchaseSlipDraftLineModel> ListLine { get; set; } = [];
+    }
+
+    public class PurchaseSlipDraftLineModel
+    {
+        public DateTime Date { get; set; }
+        public Guid IngredientId { get; set; }
+        public string? IngredientName { get; set; }
+        public Guid UnitId { get; set; }
+        public string? UnitName { get; set; }
+        public decimal Need { get; set; }
+        /// <summary>Đã có phiếu (đã duyệt + chờ duyệt).</summary>
+        public decimal Covered { get; set; }
+        /// <summary>Số điền sẵn: thiếu (dương) / dư (âm).</summary>
+        public decimal Quantity { get; set; }
+        public Guid? SupplierId { get; set; }
+        public string? SupplierName { get; set; }
+        /// <summary>Đơn giá quy về đơn vị của dòng (NCC đang chọn).</summary>
+        public decimal? UnitPrice { get; set; }
+        public List<PurchaseSlipSupplierOptionModel> ListSupplier { get; set; } = [];
+        public List<PurchaseRequestSourceModel> ListRequest { get; set; } = [];
+    }
+
+    public class PurchaseSlipSupplierOptionModel
+    {
+        public Guid SupplierId { get; set; }
+        public string? SupplierName { get; set; }
+        public decimal? UnitPrice { get; set; }
+        public bool Suggested { get; set; }
+        public bool Eligible { get; set; }
+    }
+
+    /// <summary>Dòng danh sách tab "Phiếu mua" / Phê duyệt › Phiếu mua.</summary>
+    public class PurchaseSlipRowModel
+    {
+        public int STT { get; set; }
+        public Guid Id { get; set; }
+        public string? Number { get; set; }
+        public DateTime CreatedDate { get; set; }
+        public Guid? CreatedBy { get; set; }
+        public string? CreatedByName { get; set; }
+        public List<DateTime> ListDate { get; set; } = [];
+        public int GroupCount { get; set; }
+        public int LineCount { get; set; }
+        public decimal TotalAmount { get; set; }
+        public bool HasDecrease { get; set; }
+        /// <summary>PENDING / APPROVED / PARTIAL / REJECTED (PARTIAL = Đã duyệt + có nhóm từ chối; nhãn tính, không phải giá trị cột).</summary>
+        public string Status { get; set; } = "PENDING";
+        public string? StatusName { get; set; }
+        public DateTime? FirstDate { get; set; }
+    }
+
+    /// <summary>Chi tiết phiếu mua: 4 ô tổng + bảng cây NCC × ngày giao → dòng hàng.</summary>
+    public class PurchaseSlipDetailModel
+    {
+        public PurchaseSlipRowModel Slip { get; set; } = new();
+        public string? Note { get; set; }
+        public DateTime? FirstDeadlineAt { get; set; }
+        /// <summary>Người xem có quyền Duyệt phiếu mua và không phải người lập (D-163 K).</summary>
+        public bool CanDecide { get; set; }
+        /// <summary>Lý do không duyệt được (vd người lập), hiển thị dưới nút.</summary>
+        public string? DecideBlockReason { get; set; }
+        public List<PurchaseSlipGroupModel> ListGroup { get; set; } = [];
+    }
+
+    public class PurchaseSlipGroupModel
+    {
+        /// <summary>"&lt;SupplierId N&gt;|yyyy-MM-dd".</summary>
+        public string Key { get; set; } = string.Empty;
+        public Guid SupplierId { get; set; }
+        public string? SupplierName { get; set; }
+        public DateTime Date { get; set; }
+        public DateTime DeadlineAt { get; set; }
+        public decimal Amount { get; set; }
+        public bool HasDecrease { get; set; }
+        /// <summary>Đơn của NCC × ngày này đã gửi NCC → phần duyệt sẽ là Đơn bổ sung / Báo giảm.</summary>
+        public bool SentAlready { get; set; }
+        /// <summary>PENDING / APPROVED / REJECTED.</summary>
+        public string Decision { get; set; } = "PENDING";
+        public string? DecisionName { get; set; }
+        public string? Reason { get; set; }
+        public string? PurchaseOrderNumber { get; set; }
+        public List<PurchaseSlipLineModel> ListLine { get; set; } = [];
+    }
+
+    public class PurchaseSlipLineModel
+    {
+        public Guid Id { get; set; }
+        public Guid IngredientId { get; set; }
+        public string? IngredientName { get; set; }
+        public decimal Quantity { get; set; }
+        public string? UnitName { get; set; }
+        public decimal? UnitPrice { get; set; }
+        public decimal Amount { get; set; }
+    }
+
+    /// <summary>PM-1 (D-180 e): tab "Gửi NCC" – một dòng = 1 NCC × 1 ngày giao (gộp các phần đã duyệt chưa gửi).</summary>
+    public class PurchaseSendBoardModel
+    {
+        public DateTime Today { get; set; }
+        public string CutoffTime { get; set; } = "20:00";
+        public int PendingSlipCount { get; set; }
+        public List<PurchaseSendGroupModel> ListToSend { get; set; } = [];
+        /// <summary>Đã gửi – chờ NCC xác nhận (ngày giao từ hôm nay).</summary>
+        public List<PurchaseSendGroupModel> ListSent { get; set; } = [];
+    }
+
+    public class PurchaseSendGroupModel
+    {
+        public string Key { get; set; } = string.Empty;
+        public Guid SupplierId { get; set; }
+        public string? SupplierName { get; set; }
+        public string? SupplierPhone { get; set; }
+        public string? SupplierEmail { get; set; }
+        public DateTime Date { get; set; }
+        public DateTime DeadlineAt { get; set; }
+        public bool IsLate { get; set; }
+        /// <summary>NEW (Đơn mới) / SUPPLEMENT (Đơn bổ sung) / DECREASE (Báo giảm).</summary>
+        public string Kind { get; set; } = "NEW";
+        public string? KindName { get; set; }
+        public List<Guid> ListPurchaseOrderId { get; set; } = [];
+        public List<string> ListPurchaseOrderNumber { get; set; } = [];
+        /// <summary>Gộp từ phiếu PM-….</summary>
+        public List<string> ListSlipNumber { get; set; } = [];
+        public decimal TotalAmount { get; set; }
+        public DateTime? SentAt { get; set; }
+        public string? SentChannelName { get; set; }
+        public string? SentByName { get; set; }
+        public DateTime? ConfirmedAt { get; set; }
+        public List<PurchaseSendLineModel> ListLine { get; set; } = [];
+    }
+
+    public class PurchaseSendLineModel
+    {
+        public Guid PurchaseOrderLineId { get; set; }
+        public Guid PurchaseOrderId { get; set; }
+        public Guid IngredientId { get; set; }
+        public string? IngredientName { get; set; }
+        public decimal Quantity { get; set; }
+        public string? UnitName { get; set; }
+        public decimal UnitPrice { get; set; }
+        public decimal Amount { get; set; }
+        /// <summary>Báo giảm: số cũ → số mới.</summary>
+        public string? ChangeText { get; set; }
+    }
+}
+
+namespace AppDelicare.Model.Request.Custom
+{
+    public class PurchaseWeekPlanRequest
+    {
+        /// <summary>Ngày giao đầu (mặc định ngày mai).</summary>
+        public DateTime? FromDate { get; set; }
+        /// <summary>Số ngày (mặc định 9: từ mai tới Chủ nhật tuần sau khi hôm nay là Thứ 6).</summary>
+        public int? Days { get; set; }
+        public Guid? OrganizationUnitId { get; set; }
+    }
+
+    /// <summary>PM-1.1: gợi ý dòng trang Lập phiếu. Scope TOMORROW = ô thiếu ngày mai; ALL = mọi ô thiếu còn trong hạn; hoặc danh sách ô "IngredientId|yyyy-MM-dd" (ô dư → dòng giảm).</summary>
+    public class PurchaseSlipDraftRequest : PurchaseWeekPlanRequest
+    {
+        public string? Scope { get; set; }
+        public List<string>? ListCellKey { get; set; }
+    }
+
+    /// <summary>PM-1.1: lập phiếu mua – dòng (nguyên liệu, ngày giao, số, NCC). [FromBody] (danh sách lồng nhau).</summary>
+    public class PurchaseSlipCreateRequest
+    {
+        public string? Note { get; set; }
+        public List<PurchaseSlipLineInput> ListLine { get; set; } = [];
+    }
+
+    public class PurchaseSlipLineInput
+    {
+        public Guid IngredientId { get; set; }
+        public DateTime RequiredDate { get; set; }
+        /// <summary>Dương = mua thêm; âm = giảm.</summary>
+        public decimal Quantity { get; set; }
+        public Guid? UnitId { get; set; }
+        public Guid SupplierId { get; set; }
+    }
+
+    public class PurchaseSlipSearchRequest
+    {
+        public string? SearchText { get; set; }
+        /// <summary>PENDING / APPROVED / PARTIAL / REJECTED; trống = tất cả.</summary>
+        public string? Status { get; set; }
+        public DateTime? DeliveryDate { get; set; }
+        public int Page { get; set; } = 1;
+        public int PageSize { get; set; } = 20;
+    }
+
+    /// <summary>PM-1.2: duyệt / từ chối cả phiếu hoặc các nhóm NCC × ngày đã chọn. [FromBody].</summary>
+    public class PurchaseSlipDecideRequest
+    {
+        public Guid Id { get; set; }
+        public bool Approve { get; set; }
+        /// <summary>Khóa nhóm "&lt;SupplierId N&gt;|yyyy-MM-dd"; trống = mọi nhóm còn chờ.</summary>
+        public List<string> ListGroupKey { get; set; } = [];
+        public string? Reason { get; set; }
+    }
+
+    /// <summary>PM-1.3: thao tác trên một nhóm gửi NCC (các đơn mua của NCC × ngày giao). [FromBody].</summary>
+    public class PurchaseSendGroupRequest
+    {
+        public List<Guid> ListPurchaseOrderId { get; set; } = [];
+        /// <summary>ZALO / EMAIL / PHONE / OTHER.</summary>
+        public string? Channel { get; set; }
+        public string? Note { get; set; }
+    }
+
+    /// <summary>PM-1.3: NCC báo thiếu một dòng đơn đã gửi → số NCC giao được; phần thiếu hiện lại trên kế hoạch.</summary>
+    public class PurchaseSupplierShortRequest
+    {
+        public Guid PurchaseOrderLineId { get; set; }
+        public decimal Quantity { get; set; }
+        public string? Reason { get; set; }
+    }
+}

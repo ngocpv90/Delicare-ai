@@ -38,6 +38,8 @@ namespace AppDelicare.Services.Implement
             [DocumentKind.Menu] = new("NU", 3, false, [new(typeof(Menu), ["Code"])]),
             [DocumentKind.MenuChange] = new("DM", 4, false, [new(typeof(MenuChangeRequest), ["RequestNo"])]),
             [DocumentKind.PurchaseRequest] = new("MH", 4, false, [new(typeof(PurchaseRequest), ["RequestNumber", "RequestNo"])]),
+            // PM-1 (D-180 c): phiếu mua cùng bảng PurchaseRequest – tiền tố riêng, dãy riêng (yêu cầu mua / đề nghị cũ giữ MH).
+            [DocumentKind.PurchaseSlip] = new("PM", 4, false, [new(typeof(PurchaseRequest), ["RequestNumber", "RequestNo"])]),
             [DocumentKind.PurchaseOrder] = new("PO", 4, false, [new(typeof(PurchaseOrder), ["PurchaseOrderNumber", "PONo"])]),
             [DocumentKind.GoodsReceipt] = new("PN", 4, false, [new(typeof(GoodsReceipt), ["ReceiptNumber", "ReceiptNo"])]),
             [DocumentKind.MaterialIssue] = new("PX", 4, false, [new(typeof(MaterialIssue), ["IssueNumber", "IssueNo"])]),
@@ -62,6 +64,10 @@ namespace AppDelicare.Services.Implement
             [DocumentKind.RetailOrder] = new("BL", 4, false, [new(typeof(RetailOrder), ["OrderNumber"])]),
             // SCB-1 (D-161 a, GAP-SCB-03): phiếu sơ chế (bếp sơ chế – kg trước / sau, hao hụt).
             [DocumentKind.PrepOrder] = new("SC", 4, false, [new(typeof(PrepOrder), ["PrepOrderNumber"])]),
+            // KHO-2.1 (D-164 l, GAP-SCB-08): phiếu chuyển kho 2 bước (Xuất chuyển → Nhận chuyển).
+            [DocumentKind.StockTransfer] = new("CK", 4, false, [new(typeof(StockTransfer), ["TransferNumber"])]),
+            // SCB-3 (D-161 f, GAP-SCB-06): số đơn mua tuần gom các PO ngày cùng tuần (nhiều dòng dùng chung 1 số – đọc MAX vẫn đúng).
+            [DocumentKind.WeeklyPurchaseOrder] = new("DT", 3, false, [new(typeof(PurchaseOrder), ["WeeklyOrderNo"])]),
 
             // ---------- Danh mục (dạng A) ----------
             // KHB / KHC dùng chung cột Customer.Code nhưng đếm riêng theo tiền tố (mã gốc khác nhau).

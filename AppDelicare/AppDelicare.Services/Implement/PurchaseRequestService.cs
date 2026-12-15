@@ -20,8 +20,10 @@ namespace AppDelicare.Services.Implement
     public partial class PurchaseRequestService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
         , IAuditChangeService auditChangeService, IDocumentNumberService documentNumberService, IUomConversionService uomConversionService
         , IClock clock, IApprovalRequestService approvalRequestService, Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.BusinessRulesOptions> rules, INotificationService notifications, AppDelicare.Data.Share.ICurrentActor currentActor
-        , Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.PurchasePlanOptions> purchasePlan) : IPurchaseRequestService
+        , Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.PurchasePlanOptions> purchasePlan, IMaterialRequirementService materialRequirementService, IPermissionService permissionService) : IPurchaseRequestService
     {
+        private readonly IPermissionService _permissionService = permissionService;
+        private readonly IMaterialRequirementService _materialRequirementService = materialRequirementService;
         private readonly AppDelicare.Model.Option.PurchasePlanOptions _plan = purchasePlan.Value;
         private readonly INotificationService _notifications = notifications;
         private readonly AppDelicare.Data.Share.ICurrentActor _currentActor = currentActor;
@@ -383,8 +385,10 @@ namespace AppDelicare.Services.Implement
             {
                 var pr = _unitOfWork.PurchaseRequestRepository.GetSingle(x => x.Id == request.Id && !x.IsDeleted);
                 bool hasLine = pr != null && await _unitOfWork.DbContext.PurchaseRequestLine.AsNoTracking()
-                    .AnyAsync(l => l.PurchaseRequestId == pr.Id && !l.IsDeleted && l.Quantity > 0);
+                    .AnyAsync(l => l.PurchaseRequestId == pr.Id && !l.IsDeleted && l.Quantity > 0 && l.LineKind != PurchaseLineKind.Decrease);
+                // PM-1 (D-180 i): đề nghị Nháp = yêu cầu mua chờ Mua hàng đưa vào phiếu mua (màn Mua hàng) – không gửi duyệt riêng nữa.
                 string? error = pr == null ? ConstantHelper.Message.RecordNotFoundMessage
+                    : pr.Status == PurchaseRequestStatus.Draft ? ConstantHelper.Message.PurchaseRequestUseSlip
                     : pr.Status != PurchaseRequestStatus.Draft ? InvalidStatus(pr, "gửi duyệt đề nghị mua", PurchaseRequestStatus.Draft)
                     : !hasLine ? ConstantHelper.Message.PurchaseRequestNeedsLine
                     : null;
@@ -474,18 +478,23 @@ namespace AppDelicare.Services.Implement
         /// Thực thi quyết định ở cấp cuối (gọi từ <c>PurchaseRequestApprovalHandler</c>, TRONG transaction của engine): Chờ duyệt → Đã duyệt; từ chối / hủy
         /// ở bất kỳ cấp nào → về Nháp (D-46), lý do ghi vào Note.
         /// </summary>
-        public Task<string?> ApplyDecisionAsync(Guid id, bool approved, string? note)
+        public async Task<string?> ApplyDecisionAsync(Guid id, bool approved, string? note)
         {
             var pr = _unitOfWork.PurchaseRequestRepository.GetSingle(x => x.Id == id && !x.IsDeleted);
             if (pr == null || pr.Status != PurchaseRequestStatus.PendingApproval)
             {
-                return Task.FromResult<string?>(pr == null ? ConstantHelper.Message.RecordNotFoundMessage
-                    : InvalidStatus(pr, approved ? "duyệt đề nghị mua" : "từ chối đề nghị mua", PurchaseRequestStatus.PendingApproval));
+                return pr == null ? ConstantHelper.Message.RecordNotFoundMessage
+                    : InvalidStatus(pr, approved ? "duyệt đề nghị mua" : "từ chối đề nghị mua", PurchaseRequestStatus.PendingApproval);
+            }
+            if (PurchaseSlipRules.IsSlip(pr))
+            {
+                // PM-1 (D-180 d): phiếu mua – áp mọi nhóm NCC × ngày còn chờ rồi chốt trạng thái phiếu.
+                return await ApplySlipDecisionAsync(pr, approved, note);
             }
             pr.Status = approved ? PurchaseRequestStatus.Approved : PurchaseRequestStatus.Draft;
             pr.Note = PurchasingRules.AppendNote(pr.Note, string.IsNullOrWhiteSpace(note) ? null : (approved ? "Duyệt: " : "Từ chối: ") + note.Trim());
             _unitOfWork.PurchaseRequestRepository.Update(pr);
-            return Task.FromResult<string?>(null);
+            return null;
         }
 
         /// <summary>
@@ -496,6 +505,11 @@ namespace AppDelicare.Services.Implement
         /// </summary>
         public async Task<IResult<PurchaseRequestConvertResultModel>> ConvertToPurchaseOrder(PurchaseRequestConvertRequest request)
         {
+            if (request != null)
+            {
+                // PM-1.4 (D-180 h): đơn mua chỉ sinh từ phiếu mua đã duyệt (PurchaseRequest/CreateSlip → DecideSlip).
+                return Result<PurchaseRequestConvertResultModel>.Fail(ConstantHelper.Message.PurchaseOrderUseSlip);
+            }
             using var tran = await _unitOfWork.OpenTransaction();
             try
             {
@@ -521,7 +535,7 @@ namespace AppDelicare.Services.Implement
                 }
                 var coveredIngredients = links.Select(x => x.IngredientId).Distinct().ToList();
                 List<PurchaseRequestLine> lines = pr == null ? [] : await db.PurchaseRequestLine.AsNoTracking()
-                    .Where(l => l.PurchaseRequestId == pr.Id && !l.IsDeleted && l.Quantity > 0 && !coveredIngredients.Contains(l.IngredientId)).OrderBy(l => l.CreatedDate).ToListAsync();
+                    .Where(l => l.PurchaseRequestId == pr.Id && !l.IsDeleted && l.Quantity > 0 && l.LineKind != PurchaseLineKind.Decrease && !coveredIngredients.Contains(l.IngredientId)).OrderBy(l => l.CreatedDate).ToListAsync();
                 string? error = pr == null ? ConstantHelper.Message.RecordNotFoundMessage
                     : pr.Status != PurchaseRequestStatus.Approved
                         ? InvalidStatus(pr, "lập PO từ đề nghị mua", PurchaseRequestStatus.Approved)
@@ -640,6 +654,8 @@ namespace AppDelicare.Services.Implement
                         };
                     }, newLines, date);
                     var po = merge.Po;
+                    // SCB-3.2 (D-161 f): đề nghị của đơn tuần → WEEKLY; PO mới của tuần đã chốt → đơn phát sinh (ADHOC) + lý do.
+                    await PurchasePlan.WeeklyPurchaseRules.ApplyAsync(db, _rules, po, pr.WeeklyOrderNo, merge.Created);
                     result.ListWarning.AddRange(merge.ListWarning);
                     decimal total = po.TotalAmount ?? 0m;
                     // BIZ-2.2 (D-77 – B3, C2): PO lập đúng đề nghị (NCC gợi ý = NCC ưu tiên / bảng giá hiệu lực, giá bảng giá, số = đề nghị quy đổi, không cảnh báo đơn vị)
@@ -660,6 +676,7 @@ namespace AppDelicare.Services.Implement
                         else if (requestOk)
                         {
                             po.Status = PurchaseOrderStatus.Approved;
+                            po.AutoApproved = true;
                             po.Note = PurchasingRules.AppendNote(po.Note, string.Format(ConstantHelper.Message.PurchaseOrderAutoApprovedFromRequest, prNumber,
                                 PurchasingRules.Money(total), PurchasingRules.Money(_rules.PurchaseOrderDirectorApprovalAmount)));
                         }

@@ -73,6 +73,27 @@ namespace AppDelicare.Services.Implement
                     .GroupBy(f => new { f.CustomerId, f.DeliveryLocationId, Day = f.ForecastDate.Date })
                     .Select(g => new { g.Key.CustomerId, g.Key.DeliveryLocationId, g.Key.Day, Qty = g.Sum(x => x.ForecastQuantity) })
                     .ToListAsync();
+                var pendingChange = await PendingChangesAsync(db, orders.Select(o => o.Id).ToList());
+                // DKT-2.2: số suất theo buổi (dòng đơn) cho bộ lọc Buổi – chỉ đọc, không đổi số cả ngày.
+                var weekOrderIds = orders.Select(o => o.Id).ToList();
+                var mealLines = await db.OrderLine.AsNoTracking()
+                    .Where(l => weekOrderIds.Contains(l.OrderId) && !l.IsDeleted && l.Quantity > 0 && l.MealType != null)
+                    .GroupBy(l => new { l.OrderId, l.MealType })
+                    .Select(g => new { g.Key.OrderId, MealType = g.Key.MealType!, Qty = g.Sum(x => x.Quantity) })
+                    .ToListAsync();
+                var mealsByOrder = mealLines.GroupBy(l => l.OrderId).ToDictionary(g => g.Key, g => g.ToList());
+                var mealForecasts = await db.Forecast.AsNoTracking()
+                    .Where(f => !f.IsDeleted && f.Status == ForecastPublished && customerIds.Contains(f.CustomerId) && f.ForecastDate >= monday && f.ForecastDate < end && f.MealType != null)
+                    .GroupBy(f => new { f.DeliveryLocationId, Day = f.ForecastDate.Date, MealType = f.MealType! })
+                    .Select(g => new { g.Key.DeliveryLocationId, g.Key.Day, g.Key.MealType, Qty = g.Sum(x => x.ForecastQuantity) })
+                    .ToListAsync();
+                var contractIds = await db.Contract.AsNoTracking()
+                    .Where(c => !c.IsDeleted && c.Status == ContractStatus.Active && customerIds.Contains(c.CustomerId) && c.EffectiveFrom < end && (c.EffectiveTo == null || c.EffectiveTo >= monday))
+                    .Select(c => c.Id).ToListAsync();
+                var contractMealTypes = await db.ContractMeal.AsNoTracking()
+                    .Where(m => contractIds.Contains(m.ContractId) && !m.IsDeleted && m.MealType != null).Select(m => m.MealType!).Distinct().ToListAsync();
+                string[] mealOrder = ["SANG", "TRUA", "TOI", "DEM"];
+                model.ListMealType = mealOrder.Where(m => contractMealTypes.Contains(m) || mealLines.Any(l => l.MealType == m) || mealForecasts.Any(f => f.MealType == m)).ToList();
                 decimal regSum = 0m, fcSum = 0m;
                 foreach (var group in points.GroupBy(p => p.CustomerId))
                 {
@@ -94,6 +115,20 @@ namespace AppDelicare.Services.Implement
                                 Status = order != null ? CellStatusOf(order.Status) : inContract ? CellNone : CellNoContract,
                                 Quantity = order?.TotalQuantity, Amount = order?.TotalAmount, OrderId = order?.Id, OrderNumber = order?.No,
                             };
+                            var oMeals = order != null && mealsByOrder.TryGetValue(order.Id, out var om) ? om : [];
+                            var fMeals = mealForecasts.Where(x => x.DeliveryLocationId == p.LocationId && x.Day == day).ToList();
+                            cell.ListMeal = oMeals.Select(m => m.MealType).Union(fMeals.Select(x => x.MealType))
+                                .OrderBy(m => Array.IndexOf(mealOrder, m) < 0 ? 99 : Array.IndexOf(mealOrder, m))
+                                .Select(m => new OrderWeekMealQtyModel
+                                {
+                                    MealType = m,
+                                    Quantity = order == null ? null : oMeals.Where(x => x.MealType == m).Sum(x => x.Qty),
+                                    Forecast = fMeals.Where(x => x.MealType == m).Select(x => (decimal?)x.Qty).FirstOrDefault(),
+                                }).ToList();
+                            if (order != null && pendingChange.TryGetValue(order.Id, out var pc))
+                            {
+                                (cell.PendingQuantity, cell.PendingDueAt, cell.PendingRequestNo) = pc;
+                            }
                             point.ListCell.Add(cell);
                             if (order != null)
                             {
@@ -131,11 +166,14 @@ namespace AppDelicare.Services.Implement
                 model.ForecastDeviationPct = fcSum > 0 ? Math.Round((regSum - fcSum) / fcSum * 100m, 1) : null;
                 DateTime now = _clock.Now;
                 model.NextCutoff = Enumerable.Range(0, 8).Select(i => CutoffOf(now.Date.AddDays(i))).First(c => c > now);
+                model.WeekLockAt = WeekLockOf(monday);
+                model.WeekLocked = model.WeekLockAt is { } wl && now >= wl;
                 var menus = await db.Menu.AsNoTracking()
                     .Where(m => !m.IsDeleted && m.MenuType == MenuScope.Common && m.Status == MenuStatus.Published
                         && (m.EffectiveFrom == null || m.EffectiveFrom < end) && (m.EffectiveTo == null || m.EffectiveTo >= monday))
                     .OrderByDescending(m => m.EffectiveFrom).Select(m => m.Code).ToListAsync();
                 model.ListMenuCode = menus.Where(c => c != null).Select(c => c!).Distinct().Take(5).ToList();
+                await AttachConfirmStateAsync(model);
                 return Result<OrderWeekOverviewModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
@@ -189,6 +227,14 @@ namespace AppDelicare.Services.Implement
                         result.ListError.Add($"{o.No} ({Day(o.MealDate)}): {confirmed.ResponseMessage}");
                     }
                 }
+                // DKT-1.4 (D-169 g): KD xác nhận thay khách – ghi ai / kênh / giờ theo điểm (nhật ký tuần).
+                var by = ((AppDelicare.Data.Share.ICurrentActor)_services.GetService(typeof(AppDelicare.Data.Share.ICurrentActor))!).RequireActor().UserId;
+                string channel = string.IsNullOrWhiteSpace(request.Channel) ? "PHONE" : request.Channel.Trim().ToUpperInvariant();
+                foreach (Guid loc in orders.Select(o => o.DeliveryLocationId!.Value).Distinct())
+                {
+                    OrderWeekLog.Record(db, loc, monday, OrderWeekLog.Kd, channel, _clock.Now, by);
+                }
+                await db.SaveChangesAsync();
                 return Result<OrderWeekConfirmResultModel>.Success(result, string.Format(ConstantHelper.Message.OrderWeekPointsConfirmed, result.Confirmed, result.Points, result.Failed));
             }
             catch (Exception ex)

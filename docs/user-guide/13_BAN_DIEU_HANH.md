@@ -26,9 +26,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Phê duyệt › Công thức chế biến | `wf-inbox?type=menu-recipe` | — | — | Duyệt | — |
 | Phê duyệt › Thực đơn tuần | `wf-inbox?type=menu-menu` | — | — | Duyệt | — |
 | Phê duyệt › Yêu cầu đổi món | `wf-inbox?type=menu-change-request` | — | — | Duyệt | — |
-| Phê duyệt › Đề nghị mua – cấp 2 | `wf-inbox?type=scm-pr-l2` | — | — | Duyệt | — |
-| Phê duyệt › Đơn mua hàng | `wf-inbox?type=scm-po` | — | — | Duyệt | — |
-| Phê duyệt › Đơn mua hàng ≥ 50 triệu | `wf-inbox?type=scm-po-director` | Duyệt | — | — | — |
+| Phê duyệt › Phiếu mua | `wf-inbox?type=scm-pm` | Duyệt | — | Duyệt | — |
 | Phê duyệt › Phiếu kiểm kê – cấp 1 | `wf-inbox?type=scm-stockcount` | — | — | Duyệt | — |
 | Phê duyệt › Phiếu kiểm kê – cấp 2 | `wf-inbox?type=scm-stockcount-l2` | — | — | — | Duyệt |
 | Phê duyệt › Phiếu điều chỉnh tồn | `wf-inbox?type=scm-adjustment` | — | — | Duyệt | — |
@@ -37,9 +35,11 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Phê duyệt › Xếp xe chưa đủ hàng | `wf-inbox?type=log-load-short` | — | — | Duyệt | — |
 | Phê duyệt › Mở lại đối soát | `wf-inbox?type=crm-recon-reopen` | — | — | Duyệt | — |
 | Phê duyệt › Mở khóa kỳ | `wf-inbox?type=acc-period-unlock` | — | — | Duyệt | — |
+| Phê duyệt › Đề xuất hủy hàng | `wf-inbox?type=scm-disposal` | — | — | Duyệt | — |
+| Phê duyệt › Chuẩn hao hụt | `wf-inbox?type=dash-waste-std` | Duyệt | — | Duyệt | — |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | — | — | Duyệt | — |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — | Duyệt | Duyệt |
-| Điều hành › Bảng điều hành | `dash-exec` | X (IX) | X (IX) | X (IX) | X (IX) |
+| Điều hành › Bảng điều hành | `dash-exec` | X (IX) | X (IX) | X (IX) | X |
 | Điều hành › Chỉ số kinh doanh | `kpi-daily` | X (IX) | X (IX) | X (IX) | X (IX) |
 | Điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) | X | X | X (IX) |
 | Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X (IX) | X | X | X (IX) |
@@ -57,18 +57,19 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Kế toán › Khớp mã AMIS | `acc-amis-code` | X (IX) | X | X (IX) | Q (IX) |
 | Kế toán › Đối chiếu với AMIS | `acc-amis-recon` | X (IX) | X | X (IX) | Q (IX) |
 | Kế toán › Khóa kỳ | `acc-period` | X (IX) | X | X (IX) | Q (IX) |
-| Bán lẻ › Đơn khách lẻ | `sal-retail-order` | X (IX) | X | X (IX) | X (IX) |
-| Bán lẻ › Sản phẩm bán lẻ | `sal-retail-product` | X (IX) | X | X (IX) | X (IX) |
 | Mua hàng › Đơn mua hàng | `scm-po` | X | X | X | X (IX) |
-| Quản lý Kho › Nhận hàng | `scm-gr` | X | X | X | X (IX) |
-| Quản lý Kho › Trả hàng NCC | `scm-supplier-return` | X | X | X | X (IX) |
-| Quản lý Kho › Xuất kho | `scm-issue` | X | X | X | X (IX) |
-| Quản lý Kho › Tồn kho | `scm-inv-balance` | X | X | X | X (IX) |
-| Quản lý Kho › Kiểm kê | `scm-stockcount` | X | X | X | X (IX) |
-| Sản xuất › Hao hụt | `prod-waste` | X | X | X | X (IX) |
-| Đóng gói & Giao hàng › Theo dõi giao hàng | `log-execution` | X | X | X | X (IX) |
+| Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X | X | X | X (IX) |
+| Quản lý Kho › Chứng từ kho | `scm-docs` | X | X | X | X (IX) |
+| Quản lý Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | X | X | X | X (IX) |
+| Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | X | X | X (IX) |
+| Quản lý Kho › Chuyển kho (tab của Chứng từ kho, không lên menu) | `scm-transfer` | X | X | X | X (IX) |
+| Quản lý Kho › Kiểm kê (tab của Chứng từ kho, không lên menu) | `scm-stockcount` | X | X | X | X (IX) |
+| Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | X | X | X | X (IX) |
+| Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | X (IX) | X (IX) | X (IX) |
+| Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) | X (IX) | X (IX) | — |
+| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | X | X | X | X (IX) |
 | Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | X | X | X | X (IX) |
-| Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X | X | X | Sửa (IX) |
+| Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X | X | X | Sửa (Xuất) |
 | Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | X | X | X | X (IX) |
 | Nhân sự › Chấm công | `hr-attendance` | X | X | X | X (IX) |
 | Tài liệu & Tri thức › 10 Ban GĐ | `knowledge?folder=10` | S | X | S | — |
@@ -91,7 +92,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Trong ngày | Theo dõi dashboard, nhận cảnh báo 🔴, nhận xử lý sự cố leo thang | `dash-exec` / bot |
 | Khi có yêu cầu | Duyệt PR, PO, hợp đồng, công thức, kiểm kê, điều chỉnh tồn, kế hoạch SX, thực đơn, đơn nghỉ | `wf-inbox`, `prod-plan`, `menu-menu` / bot |
 | 17:00 | Đọc **báo cáo cuối ngày** (bot) | bot |
-| 19:00 | Bot báo khách chưa chốt đơn ngày mai | bot |
+| 20:05 | Bot 🔴 điểm giao chưa có số lúc chốt (KD phụ trách + Trưởng KD + COO) – 18:00 NV KD đã nhận thẻ việc Kinh doanh | bot |
 | Cuối tháng | Chỉ số theo tháng, giá thành suất | `kpi-monthly`, `cost-meal` |
 
 ## 4. Thao tác từng bước
@@ -130,6 +131,9 @@ Danh sách 9 luồng (người tham gia, các bước); mỗi bước bấm **M�
 
 ### 4.4 Giá thành – `cost-meal`, `cost-actual`
 Xem `03_KE_HOACH.md` mục 4.10–4.11 (giá thành suất theo khách / ngày, giá thành thực tế theo lệnh SX, chênh lệch so định mức).
+
+### 4.5 Duyệt và công bố thực đơn tuần – `menu-menu` (TDT-1, D-179)
+Mở **Thực đơn tuần** (tuần sau mặc định): nhãn trạng thái + hạn công bố cạnh tên màn; nút chính **Duyệt** (mờ "còn n việc" khi bếp chưa xử lý hết ô trống / thiếu công thức / FC vượt) → **Công bố** → **Gửi phiếu đăng ký** (mở Đăng ký suất tuần đúng tuần). **Xuất gửi khách** (tệp Excel thực đơn) ở nút phụ / **⋯**. FC TB tuần / mục tiêu ở bên phải thanh công cụ. Chi tiết: HDSD Kế hoạch 03 §4.4.
 
 ## 5. Trạng thái
 Không có chứng từ riêng; xem trạng thái chứng từ ở `91_PHU_LUC.md`.
@@ -180,13 +184,17 @@ Mục **Điều hành › Giá vốn & lãi gộp** thay 3 màn cũ (Giá thành
 ## Chỉ số kinh doanh (UI-6.28, D-109) – `kpi-daily`
 Nhóm **Điều hành** nay gồm: **Bảng điều hành · Chỉ số kinh doanh · Giá vốn & lãi gộp · Phê duyệt** (Phê duyệt cuối nhóm, vẫn hiện số việc chờ duyệt). "Chỉ số theo ngày" và "Chỉ số theo tháng" gộp thành **Chỉ số kinh doanh** với công tắc **Theo ngày | Theo tháng** ở đầu màn (máy nhớ lựa chọn): Theo ngày = 30 ngày gần nhất, Theo tháng = 12 tháng (tháng đang chạy tính đến hôm nay). Chip lọc mảng, thẻ từng chỉ tiêu (số mới nhất, Đạt / Chưa đạt / Thiếu dữ liệu, biểu đồ nhỏ có vạch mục tiêu) giữ nguyên; nút **Làm mới số liệu** (admin) chạy đúng job theo chế độ đang xem. Chỉ tiêu tài chính hiện "Tỷ lệ nguyên liệu / doanh thu", "Giá vốn nguyên liệu / suất" (chưa có định mức nhân công / chung). Link cũ `#/kpi-monthly` mở chế độ tháng.
 
-## Hao hụt & nhà cung cấp (SCB-1.5, D-161 i) – `dash-waste`
-Điều hành › **Hao hụt & nhà cung cấp** (chỉ đọc). Chọn tháng bằng ◀ ▶ (mặc định tháng này, tính đến hôm nay).
+## Hao hụt & nhà cung cấp (SCB-1.5, SCB-4 – D-161 i, j; D-162 d) – `dash-waste`
+Điều hành › **Hao hụt & nhà cung cấp**. 4 tab: **Tổng quan** · **Chuẩn hao hụt** · **Định mức vs thực xuất** · **Kiểm kê & hao hụt**. Tab Tổng quan chọn tháng bằng ◀ ▶ (mặc định tháng này, tính đến hôm nay).
 - **4 thẻ:** Hao hụt sơ chế TB (bình quân theo khối lượng: (tổng kg trước − tổng kg sau) ÷ tổng kg trước, ▲ / ▼ so tháng trước) · Tiền hao hụt sơ chế (tiền mua × tỷ lệ hao hụt từng phiếu, số phiếu) · **Giao thiếu (NCC)** (số trên phiếu giao NCC lớn hơn số cân nhận × đơn giá, tỷ lệ %) · **Phiếu chưa cân** (phiếu sơ chế Nháp của ngày trước – bấm mở màn Sơ chế hôm nay).
 - **So NCC theo giá thực sau sơ chế** (SCB-1.4b – D-162 c: **chỉ phiếu 1 NCC hoặc phiếu đo đối chứng**; phiếu gộp nhiều NCC vẫn vào hao hụt tổng nhưng không vào so NCC, số phiếu gộp ghi dưới tiêu đề bảng; dòng **mua sơ chế sẵn** = NCC giao thẳng mã sơ chế, hao hụt 0): giá mua, hao hụt, **giá thực = tiền mua ÷ kg sau sơ chế = giá mua ÷ (1 − hao hụt)**; NCC giá thực thấp nhất của mỗi nguyên liệu gắn nhãn **rẻ nhất** (NCC giá mua rẻ hơn chưa chắc rẻ hơn sau sơ chế). Ít hơn `BusinessRules:Waste:FewSamplesPerMonth` (mặc định 3) phiếu trong tháng → nhãn **ít mẫu** (số chưa đủ tin cậy).
-- **Biểu đồ 6 tháng:** (đường từng NCC chỉ từ phiếu không trộn) hao hụt sơ chế từng NCC của nguyên liệu chọn ở ô bên phải (mặc định nguyên liệu nhiều phiếu nhất), đường nét đứt = TB chung.
-- **Cảnh báo bất thường:** phiếu sơ chế lệch TB `Waste:AvgDays` ngày trước đó quá `Waste:AlertDeltaPct` điểm (mặc định 30 ngày, 5 điểm); dòng phiếu nhập có số giao thiếu so phiếu giao NCC quá ngưỡng. Nút **Xem phiếu** mở phiếu nhập / màn Sơ chế.
-- **Xuất Excel** (người có quyền Xuất: Mua hàng, Trưởng mua hàng, Kế toán, Giám đốc): file `Hao_hut_NCC_yyyy_MM.xlsx` 4 trang – Tổng hợp, So NCC, Cảnh báo, Phiếu sơ chế. Kho, Bếp, QA, Kế hoạch chỉ xem.
+- **Biểu đồ 6 tháng:** (đường từng NCC chỉ từ phiếu không trộn) hao hụt sơ chế từng NCC của nguyên liệu chọn ở ô bên phải (mặc định nguyên liệu nhiều phiếu nhất), đường nét đứt = TB chung; đường cam nét đứt = **chuẩn đã duyệt** (nếu có), dưới tiêu đề ghi dải bình thường hiện tại.
+- **Cảnh báo bất thường (SCB-4.2 – theo dải):** phiếu sơ chế / dòng phiếu nhập có hao hụt **vượt** dải bình thường. Dải lấy theo thứ tự: (1) **chuẩn đã duyệt** còn hiệu lực ngày đó (ưu tiên chuẩn đúng NCC, không có → chuẩn chung) ± max(K × độ lệch trung vị, `Waste:MinBandPct`) khi đủ `Waste:MinSamples` phiếu (mặc định K = 3, 8 phiếu, tối thiểu ± 1 điểm), chưa đủ phiếu → ± `Waste:AlertDeltaPct`; (2) chưa có chuẩn nhưng đủ phiếu trong `Waste:StandardDays` ngày (mặc định 60) → **trung vị ± K × độ lệch trung vị**; (3) còn lại → TB `Waste:AvgDays` ngày ± `Waste:AlertDeltaPct` (sơ chế) / giao thiếu > `Waste:AlertDeltaPct` % (giao). Cột Hao hụt ghi căn cứ dải (vd "trung vị 10% ± 1,5 (20 phiếu)"). Hao hụt thấp hơn dải không báo (PROPOSED). Nút **Xem phiếu** mở phiếu nhập / màn Sơ chế.
+- **Tin bot hằng sáng (job `WasteAlertDaily`, 07:30):** các phiếu ngoài dải của **hôm qua** gửi 1 tin / ngày qua bot Vận hành cho nhóm `Waste:AlertGroups` (mặc định Trưởng mua hàng, Mua hàng, Bếp); không có phiếu ngoài dải → không gửi.
+- **Tab Chuẩn hao hụt:** mỗi dòng = nguyên liệu × NCC (hoặc *Chung mọi NCC*) × khâu (Sơ chế / Giao), có số phiếu, **trung vị** ± độ lệch trung vị của `Waste:StandardDays` ngày tới hôm qua, **chuẩn hiện tại** (từ ngày), dải bình thường. Lọc nhanh Tất cả / Sơ chế / Giao. Người có quyền **Thêm** trên màn (Mua hàng, Trưởng mua hàng) tích các dòng đủ phiếu (ô **Đề xuất** điền sẵn = trung vị, sửa được) → **Gửi đề xuất** → chọn ngày áp dụng (không trước hôm nay) + ghi chú → yêu cầu duyệt vào **Phê duyệt › Chuẩn hao hụt** (mặc định Giám đốc vận hành, Giám đốc). Duyệt → chuẩn ghi vào hệ thống (người duyệt, thời điểm, số phiếu + trung vị lúc đề xuất); chuẩn cũ cùng dòng đóng ở ngày trước ngày áp dụng mới. Từ chối → không đổi gì. Dòng ít phiếu không chọn được; dòng đang chờ duyệt có nhãn **Chờ duyệt** và không đề xuất lại được tới khi duyệt xong. Chuẩn không sửa / xóa tay.
+- **Tab Định mức vs thực xuất:** chọn Từ ngày – Đến ngày (mặc định 7 ngày, tối đa 31 ngày). Định mức = công thức (ảnh chụp lúc phát hành lệnh) × suất kế hoạch của mẻ, gồm % hao hụt công thức; thực = phiếu xuất đã ghi sổ của mẻ + cấp từ kho bảo quản − trả lại kho bảo quản − thành phẩm dư quy đổi. Xem **Theo nguyên liệu** (chênh lệch lớn nhất lên đầu) hoặc **Theo món**. Chênh > 5 % tô đỏ, < −5 % tô cam; đơn vị công thức khác đơn vị kho → ghi *khác đơn vị*, không tính chênh. **Thành phẩm dư** (món đã nấu nhận vào kho bảo quản) quy về nguyên liệu cùng gốc của mẻ = kg chín ÷ hệ số chín (tỷ lệ chín trung bình đã cân) rồi trừ khỏi thực xuất; ô Thực xuất ghi nhỏ *đã trừ dư …*, file Excel có cột *Thành phẩm dư quy đổi (đã trừ)*.
+- **Tab Kiểm kê & hao hụt:** theo tháng (◀ ▶): thẻ Chênh lệch kiểm kê (phiếu kiểm kê **đã ghi sổ**, âm = thiếu), Trong đó thiếu, Hủy hàng (bút toán hủy có giá vốn); bảng theo kho, theo nhóm hàng, 20 mặt hàng chênh nhiều nhất, hàng hủy trong tháng.
+- **Xuất Excel** (người có quyền Xuất: Mua hàng, Trưởng mua hàng, Kế toán, Giám đốc): file `Hao_hut_NCC_yyyy_MM.xlsx` – Tổng hợp, So NCC, Cảnh báo (có dải + căn cứ), Phiếu sơ chế, Định mức vs thực xuất, Theo món, Kiểm kê theo kho / nhóm / mặt hàng, Hủy hàng. Kho, Bếp, QA, Kế hoạch chỉ xem.
 - Số lấy từ phiếu sơ chế **đã nhập kho / đã ghi số** (Kho › Sơ chế hôm nay – SCB-1.4) và số trên phiếu giao NCC lúc nhận hàng (SCB-1.3). Hao hụt rã đông / hủy ở bếp bổ sung khi làm SCB-2 / SCB-3. Trợ lý AI đọc cùng số qua công cụ `hao_hut_so_che`.
 - **Khi bật sơ chế (SCB-1.6):** giai đoạn **Chỉ đo** màn đã có số hao hụt / giá thực theo NCC nhưng tồn kho và giá vốn chưa đổi; sang **Đầy đủ** giá vốn món dùng đơn giá lô sơ chế (tiền mua ÷ kg sau). Đọc số NCC chỉ khi không còn nhãn **ít mẫu** (đủ phiếu 1 NCC / đối chứng trong tháng).
 
@@ -255,3 +263,7 @@ Tab gồm 5 khối; màn 1440 thấy trọn 3 khối đầu không cần cuộn:
 - Bảng KQKD thêm **ROA / ROE quy năm (tháng × 12)** cạnh ROA / ROE tháng – để so với mức năm (không phải số thực tế cả năm).
 - Cách tính hệ thống (đã soát với file kế toán 08/2026): ROA / ROE = lợi nhuận trước thuế ÷ **bình quân** (đầu kỳ + cuối kỳ) tổng tài sản / vốn chủ sở hữu; lợi nhuận thuần theo quý = lợi nhuận gộp − chi phí bán hàng & quản lý (không trừ chi phí khác 811); % tăng so tháng trước chia cho **tháng trước**. Số trên file Excel có thể khác ở 3 chỗ này cho đến khi Kế toán sửa công thức file.
 - Ngưỡng ở `BusinessRules:Pl`: `UnclassifiedWarnPct` (15), `EstRevenueGapPct` (5).
+
+## Chứng từ kho (KHO-4, D-185) – `scm-docs`
+- Quản lý Kho › **Chứng từ kho**: tra mọi phiếu kho theo 6 tab (Nhận hàng · Xuất kho · Chuyển kho · Kiểm kê · Trả NCC · Hủy hàng), lọc Kho / Trạng thái / Ngày, Xuất Excel.
+- **Duyệt hủy hàng:** tab **Hủy hàng** → bấm phiếu **Chờ duyệt** → **Duyệt** / **Từ chối** (lý do) ngay trên hộp chi tiết – cùng quyền với Phê duyệt › Đề xuất hủy hàng. Nhân viên kho đề xuất từ Tồn kho, xác nhận đã hủy ở Kho hôm nay › Việc khác.

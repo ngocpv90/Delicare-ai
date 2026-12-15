@@ -1,0 +1,4 @@
+| 1 | uat.ops-kit | Người cân (Tổ sơ chế) tự gọi Nhập kho phiếu mình vừa cân → bị chặn | 200 OK | **KHÔNG ĐẠT** |
+| 2 | uat.wh-scm | Tab Nhập kho: hàng đã cân chờ nhập (người nhập ≠ người cân; cột Cân sau / Hao hụt) | [{"ncc":"HỘ KINH DOANH VŨ THỊ HIỀN 92","nhan":5,"sau":3.9985,"hh":14.925532,"canKiem":false,"nguoiCan":"[UAT] Bùi Thị Hoa (uat.ops-kit)"},{"ncc":"HỘ KINH DOANH VŨ THỊ HIỀN 92","nhan":2,"sau":1.7015,"hh":14.925,"canKiem":false,"nguoiCan":"[UAT] Bùi Thị Hoa (uat.ops-kit)"}] | Đạt |
+| 3 | uat.wh-scm | Chọn 2 dòng → "Nhập kho 2" (chọn nhiều) | Đã nhập kho 1 mặt hàng Hoàn tác (10) ‖ Đã tải 1 tem – mở PDF và in bằng máy in tem | Đạt |
+| 4 | uat.wh-scm | Sau nhập kho: chặng "Đã nhập kho", có tem lô sau sơ chế | ["Đã nhập kho / tem đã in","Đã nhập kho / tem đã in"] | Đạt |

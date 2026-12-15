@@ -16,7 +16,8 @@ namespace AppDelicare.WebApi.Security
             ["OrderLine"] = ("crm-order", true),
             ["RecipeLine"] = ("menu-recipe", true),
             ["MenuLine"] = ("menu-menu", true),
-            ["PurchaseRequestLine"] = ("scm-pr", true),
+            ["PurchaseRequestLine"] = ("scm-purchase", true),
+            ["PurchaseRequest"] = ("scm-purchase", false), // PM-1 (D-180 f): phiếu mua / yêu cầu mua theo màn Mua hàng (Đề nghị mua ẩn)
             ["PurchaseOrderLine"] = ("scm-po", true),
             ["GoodsReceiptLine"] = ("scm-gr", true),
             ["MaterialIssueLine"] = ("scm-issue", true),
@@ -77,17 +78,19 @@ namespace AppDelicare.WebApi.Security
             ["ShiftSwapRequest"] = ("hr-leave", false),
             // UI-6.43 (D-124): mục menu Phân quyền ẩn – phân quyền là tab của trang Nhóm quyền (ghi quyền = Sửa nhóm quyền).
             ["UserRole"] = ("adm-usergroup", true),
+            // DBX-1.2 (D-175 a): bỏ màn "Độ chính xác dự báo" (crm-forecast ẩn + thu quyền) – dự báo / gợi ý dùng ở Đăng ký suất tuần, tab Dự báo hồ sơ khách, Bảng điều hành → quyền API theo crm-order-week.
+            ["Forecast"] = ("crm-order-week", false),
         };
 
         /// <summary>Màn hình ẩn khỏi menu (MENU-4) – link tới đây mở màn cha. Dùng cho test / tài liệu.</summary>
         public static readonly IReadOnlyDictionary<string, string> HiddenScreenParent = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["crm-contract-meal"] = "crm-contract", ["crm-order-line"] = "crm-order", ["menu-recipe-line"] = "menu-recipe", ["menu-menu-line"] = "menu-menu",
-            ["scm-pr-line"] = "scm-pr", ["scm-po-line"] = "scm-po", ["scm-gr-line"] = "scm-gr", ["scm-issue-line"] = "scm-issue",
+            ["scm-pr-line"] = "scm-purchase", ["scm-po-line"] = "scm-po", ["scm-gr-line"] = "scm-gr", ["scm-issue-line"] = "scm-issue",
             ["scm-stockcount-line"] = "scm-stockcount", ["prod-plan-line"] = "prod-plan", ["qc-inspection-line"] = "qc-inspection", ["qc-checklist-item"] = "qc-checklist",
             ["log-stop"] = "log-route", ["log-event"] = "log-execution", ["log-complaint-history"] = "log-complaint",
             ["wf-step"] = "wf-inbox", ["wf-decision"] = "wf-inbox", ["wf-item"] = "wf-inbox", ["adm-person"] = "adm-user",
-            ["scm-transfer"] = "scm-inv-balance", ["scm-adjustment"] = "scm-inv-balance", ["crm-contact"] = "crm-customer", ["crm-location"] = "crm-customer", ["scm-ingredient-cat"] = "scm-ingredient", ["menu-dish-cat"] = "menu-dish", ["scm-uom-conversion"] = "scm-uom",
+            ["scm-transfer"] = "scm-inv-balance", ["scm-adjustment"] = "scm-inv-balance", ["crm-contact"] = "crm-customer", ["crm-forecast"] = "crm-order-week", ["crm-location"] = "crm-customer", ["scm-ingredient-cat"] = "scm-ingredient", ["menu-dish-cat"] = "menu-dish", ["scm-uom-conversion"] = "scm-uom",
             ["prod-order"] = "prod-plan", ["prod-output"] = "prod-batch", ["prod-workstation"] = "prod-line",
             ["cost-standard"] = "cost-meal", ["cost-actual"] = "cost-meal",
             ["scm-zone"] = "scm-warehouse", ["scm-location"] = "scm-warehouse", ["scm-lot"] = "scm-inv-balance", ["scm-inv-txn"] = "scm-inv-balance", ["scm-inv-policy"] = "scm-inv-balance",

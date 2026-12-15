@@ -24,8 +24,20 @@ namespace AppDelicare.Model.Option
         public PlRulesOptions Pl { get; set; } = new();
         /// <summary>SCB (D-161 k, D-162 a, g): sơ chế – <c>BusinessRules:Prep</c>. Mode OFF (mặc định) = chạy như trước D-161.</summary>
         public PrepRulesOptions Prep { get; set; } = new();
+        /// <summary>KHO-3.7 (D-186): <c>BusinessRules:Receiving</c> – form nhận hàng "nhận theo ngoại lệ" (hàng cân / đóng gói, dòng Cân thật ngẫu nhiên, cảnh báo nghi không cân).</summary>
+        public ReceivingRulesOptions Receiving { get; set; } = new();
+        /// <summary>KHO-3 (D-182 e): giao diện – <c>BusinessRules:Ui</c> (thời gian Hoàn tác).</summary>
+        public UiRulesOptions Ui { get; set; } = new();
+        /// <summary>QA-1 (D-190 k): <c>BusinessRules:Qc</c> – QA hậu kiểm (POST_REVIEW, mặc định) hay chặn luồng như trước (GATE).</summary>
+        public QcRulesOptions Qc { get; set; } = new();
+        /// <summary>QA-1.1 (D-190 b ⑤): tiêu chí trọng yếu Không đạt giữ mẻ / chặn đạt QC – đóng gói – xuất chuyến – chỉ ở chế độ GATE.</summary>
+        public bool CriticalFailHoldsBatchNow => FoodSafetyCriticalFailHoldsBatch && !Qc.IsPostReview;
+        /// <summary>QA-1.1 (D-190 b ④): mẻ đủ điều kiện tự Đạt – POST_REVIEW luôn bật (không chờ QA).</summary>
+        public bool BatchAutoPassNow => BatchAutoPass || Qc.IsPostReview;
+        /// <summary>KHO-2 (D-164 i): cảnh báo dưới tồn tối thiểu – nhóm nhận.</summary>
+        public InventoryRulesOptions Inventory { get; set; } = new();
         /// <summary>SCB-2 (D-161 d): kho bảo quản bếp – <c>BusinessRules:KitchenStore</c> (mặc định tắt).</summary>
-        public SwitchOptions KitchenStore { get; set; } = new();
+        public KitchenStoreRulesOptions KitchenStore { get; set; } = new();
         /// <summary>SCB-2 (D-161 d, e): thành phẩm dư – <c>BusinessRules:Leftover</c> (mặc định tắt).</summary>
         public SwitchOptions Leftover { get; set; } = new();
         /// <summary>SCB-3 (D-161 f, g): đơn mua tuần + báo giá tháng – <c>BusinessRules:Purchase</c> (mặc định tắt = cuốn chiếu D-137 / D-149).</summary>
@@ -34,6 +46,12 @@ namespace AppDelicare.Model.Option
         public WasteRulesOptions Waste { get; set; } = new();
         /// <summary>SCB-3.3b (D-162 h): khóa thực đơn tuần sau – <c>BusinessRules:Menu</c>.</summary>
         public MenuLockOptions Menu { get; set; } = new();
+        /// <summary>KD-1.4 (D-165 i): mốc chốt lịch tuần – <c>BusinessRules:Order</c>.</summary>
+        public OrderWeekOptions Order { get; set; } = new();
+        /// <summary>GH-1 (D-194): giao hàng theo ca – BusinessRules:Delivery.</summary>
+        public DeliveryRulesOptions Delivery { get; set; } = new();
+        /// <summary>XK-1 (D-195 d): cấu hình phiếu xuất kho lập tay – <c>BusinessRules:Issue</c>.</summary>
+        public IssueRulesOptions Issue { get; set; } = new();
         public int OrderCutoffHourPreviousDay { get; set; } = 20;
         public string OrderLockJobTime { get; set; } = "20:00";
         public string MrpJobTime { get; set; } = "20:30";
@@ -47,6 +65,11 @@ namespace AppDelicare.Model.Option
         public decimal DeliveryTempMinC { get; set; } = 60.0m;
         public decimal KpiOnTimeDeliveryTargetPct { get; set; } = 95.0m;
         public decimal KpiIngredientToRevenueMaxPct { get; set; } = 55.0m;
+        /// <summary>
+        /// MENU-FC-1 (D-196, anh chốt 14/12/2026): suất FC% vượt <see cref="KpiIngredientToRevenueMaxPct"/> có khóa Gửi duyệt / Duyệt thực đơn tuần không.
+        /// false (mặc định) = chỉ cảnh báo – COO thấy số suất vượt, mức cao nhất, chi tiết khi duyệt; true = khóa như D-179 c cũ. Ô trống / thiếu công thức vẫn khóa.
+        /// </summary>
+        public bool MenuFcBlocksSubmit { get; set; }
         public decimal KpiContainerLossMaxPct { get; set; } = 3.0m;
         public Dictionary<string, int> ComplaintSlaHours { get; set; } = new() { ["HIGH"] = 4, ["MEDIUM"] = 24, ["LOW"] = 72 };
         public Dictionary<string, int> ChecklistOffsetsMinutes { get; set; } = new()
@@ -65,6 +88,13 @@ namespace AppDelicare.Model.Option
         public decimal RecipeOverheadCostPerServing { get; set; }
         /// <summary>Số suất chuẩn của định lượng công thức khi Recipe.StandardOutputQty trống (spec 5.2: 100 suất).</summary>
         public decimal RecipeStandardServings { get; set; } = 100;
+        /// <summary>WH2-E15-3 (UAT-FULL-2): nguyên liệu đơn vị đếm (Cái / Hũ / Cốc… – UnitMeasure.DecimalPrecision = 0) có định lượng / suất ngoài [Min; Max] → cảnh báo khi gửi duyệt công thức (vd 100 Hũ / suất do nhập nhầm g). PROPOSED – BA/PO CONFIRM.</summary>
+        public decimal RecipeCountUnitPerPortionMin { get; set; } = 0.1m;
+        public decimal RecipeCountUnitPerPortionMax { get; set; } = 10m;
+        /// <summary>KIT3-E16-1 (UAT-FULL-3): mã đơn vị bao gói (UnitMeasure.Code). Trong công thức nhiều dòng, nguyên liệu đơn vị này &gt; <see cref="RecipePackUnitPerPortionMax"/> / suất
+        /// → cảnh báo (vd "Sa tế 100 Lọ / 100 suất" = 1 lọ / suất). Công thức 1 dòng (bán nguyên hộp / hũ) không áp. PROPOSED – BA/PO CONFIRM.</summary>
+        public string[] RecipePackUnitCodes { get; set; } = ["LO", "CHAI", "GOI", "HOP", "HU", "BICH", "TUI", "THUNG", "CAN", "BINH", "BAO"]; // mảng: cấu hình thay hẳn danh sách
+        public decimal RecipePackUnitPerPortionMax { get; set; } = 0.2m;
         /// <summary>T13: ca giao mặc định theo loại suất (MealType → Shift.Code), D-19 / BUSINESS_RULES mục 0 (PROPOSED – BA/PO CONFIRM).</summary>
         public Dictionary<string, string> MealTypeDefaultShift { get; set; } = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -90,13 +120,15 @@ namespace AppDelicare.Model.Option
         /// </summary>
         public decimal PurchaseOrderDirectorApprovalAmount { get; set; } = 50_000_000m;
         /// <summary>BIZ-2.2 (D-77 – B3, C2): PO lập từ đề nghị mua Đã duyệt tự Đã duyệt khi đúng NCC gợi ý, đơn giá = bảng giá, số ≤ đề nghị, tổng &lt; ngưỡng Giám đốc.</summary>
-        public bool PurchaseOrderAutoApproveFromRequest { get; set; } = true;
+        public bool PurchaseOrderAutoApproveFromRequest { get; set; }
+        /// <summary>PM-1 (D-180 d, anh chốt 2026-12-10): phiếu mua tổng ≤ ngưỡng (&gt; 0, không có dòng giảm) tự duyệt; 0 (mặc định) = mọi phiếu qua người có quyền Duyệt phiếu mua. PROPOSED.</summary>
+        public decimal PurchaseSlipAutoApproveMaxAmount { get; set; }
         /// <summary>PUR-MERGE-1 (D-152 a): lập PO (tự động / từ đề nghị / màn Chọn NCC) gộp vào PO đang mở chưa gửi NCC cùng NCC + ngày giao; PO đã gửi → "Đơn bổ sung". false = mỗi lần lập 1 PO như cũ.</summary>
         public bool PurchaseOrderMergeBySupplierDay { get; set; } = true;
         /// <summary>UI-6.18 B (D-99): duyệt cấp cuối đề nghị mua → hệ thống tự lập đơn mua (NCC theo quy tắc gợi ý chung).</summary>
-        public bool PurchaseAutoCreatePoOnApprove { get; set; } = true;
+        public bool PurchaseAutoCreatePoOnApprove { get; set; }
         /// <summary>UI-6.18 B (D-99): đơn mua tự lập từ đề nghị đã duyệt được tự duyệt khi mọi dòng NCC ưu tiên + giá không cao hơn ước tính + tổng &lt; ngưỡng Giám đốc.</summary>
-        public bool PurchaseOrderAutoApproveFromApprovedRequest { get; set; } = true;
+        public bool PurchaseOrderAutoApproveFromApprovedRequest { get; set; }
         /// <summary>BIZ-2.4 (D-77 – B5, C3): sau chốt đơn theo ngày → tự lập kế hoạch SX, tự duyệt + phát hành (trừ trường hợp phải chờ COO).</summary>
         public bool ProductionAutoReleaseAfterLock { get; set; } = true;
         /// <summary>BIZ-2.5 (D-77 – C4): phát hành lệnh → tự tạo phiếu xuất Nháp theo ca (số = giữ chỗ, lô FEFO).</summary>
@@ -234,14 +266,12 @@ namespace AppDelicare.Model.Option
         public int ForecastMaxDays { get; set; } = 62;
         /// <summary>FC-1.1 (D-76): số tuần nhìn lại khi tính dự báo gợi ý (trung bình suất thực nhận cùng thứ).</summary>
         public int ForecastLookbackWeeks { get; set; } = 4;
-        /// <summary>UI-6.5 (D-84 d): thứ Tư 22:00 tự tạo gợi ý tuần sau + thứ Năm 08:00 báo KD (tắt → chỉ bấm tay).</summary>
+        /// <summary>DKT-1.1 (D-169 a, c): 22:00 hằng đêm tự lưu số gợi ý (số đơn cùng thứ tuần gần nhất) – tắt → không tạo gợi ý.</summary>
         public bool ForecastAutoSuggest { get; set; } = true;
-        /// <summary>UI-6.5 (D-84 d): thứ Sáu 12:00 nhắc + 16:00 tự công bố bản Nháp tuần sau.</summary>
-        public bool ForecastAutoPublish { get; set; } = true;
-        /// <summary>Thứ tạo gợi ý (3 = thứ Tư), thứ báo KD (4 = thứ Năm), thứ nhắc / tự công bố (5 = thứ Sáu) – giờ ở Jobs:&lt;Code&gt;.</summary>
-        public int ForecastSuggestWeekday { get; set; } = 3;
-        public int ForecastNoticeWeekday { get; set; } = 4;
-        public int ForecastPublishWeekday { get; set; } = 5;
+        /// <summary>DKT-1.1: số ngày tới được tạo gợi ý mỗi đêm.</summary>
+        public int ForecastSuggestAheadDays { get; set; } = 14;
+        /// <summary>DKT-1.3 (D-169 f): 20:00 Thứ 6 (job chốt tuần) – dòng đã gửi khách, khách chưa trả lời → hệ thống tự xác nhận theo số đã gửi.</summary>
+        public bool OrderWeekAutoConfirm { get; set; } = true;
         /// <summary>FC-1.1: số ngày tối đa của 1 lần tạo dự báo gợi ý.</summary>
         public int ForecastSuggestMaxDays { get; set; } = 14;
 
@@ -267,6 +297,13 @@ namespace AppDelicare.Model.Option
         /// (hộp duyệt, Decide, bot); quản trị viên được miễn. Hủy yêu cầu của mình vẫn được.
         /// </summary>
         public bool ApprovalBlockSelfApproval { get; set; } = true;
+        /// <summary>
+        /// ROLE-MULTI-1.2 (D-163 k): quản trị viên có được tự duyệt / tự kết luận chứng từ do chính mình lập / nhận không. Mặc định false (production chặn cả quản trị viên);
+        /// appsettings.Development true (dev / thử nghiệm) – khi được phép vẫn ghi nhật ký (Serilog cảnh báo "ADMIN_SELF_APPROVE").
+        /// </summary>
+        public bool ApprovalAdminSelfApproveAllowed { get; set; }
+        /// <summary>ROLE-MULTI-1.3 (D-163 k): cặp vai trò xung đột theo UserGroup.Code ("OPS-WH+QA").</summary>
+        public RoleRulesOptions Roles { get; set; } = new();
         /// <summary>
         /// HR-ACC-1.6 (D-82 f, g): nhóm quyền gợi ý theo chức danh – mã chức danh (Position.Code) → tên nhóm quyền (UserGroup.Name, vd. "OPS-KIT"; nhiều nhóm cách nhau bằng dấu phẩy).
         /// Mặc định rỗng – IT điền (ví dụ ở appsettings.Development.json.example). Dùng cho yêu cầu "Cấp tài khoản" / "Đổi nhóm quyền"; IT vẫn đổi được trước khi duyệt.
@@ -376,22 +413,109 @@ namespace AppDelicare.Model.Option
     }
 
     /// <summary>D-162 a: OFF = như cũ · MEASURE = phiếu sơ chế chỉ ghi số (không đổi tồn) · FULL = xuất thô / nhập đã sơ chế (D-161 c).</summary>
+    /// <summary>GH-1 (D-194 gói 3): cấu hình giao hàng theo ca.</summary>
+    public sealed class DeliveryRulesOptions
+    {
+        /// <summary>GH-1.1 ④: giờ giao dự kiến của điểm = giờ bắt đầu ca − số phút này (khi khung giờ nhận của điểm không nằm trong ca). PROPOSED – BA/PO CONFIRM.</summary>
+        public int ArriveBeforeShiftMinutes { get; set; } = 30;
+    }
+
+    /// <summary>XK-1 (D-195 d): phiếu xuất kho bổ sung / khác.</summary>
+    public sealed class IssueRulesOptions
+    {
+        /// <summary>
+        /// XK-1 (D-195 d): số xuất (ca + bổ sung) của mẻ vượt định mức mẻ × (1 + % này) → vẫn xuất được nhưng bắt lý do, ghi "Vượt định mức" để Trưởng kho / COO hậu kiểm.
+        /// PROPOSED – BA/PO CONFIRM (mặc định 5).
+        /// </summary>
+        public decimal ExtraWarnPercent { get; set; } = 5m;
+    }
+
     public sealed class PrepRulesOptions
     {
         public const string Off = "OFF", Measure = "MEASURE", Full = "FULL";
         public string Mode { get; set; } = Off;
+        /// <summary>
+        /// KHO-6 (D-192 a, e): ngày bắt đầu chạy FULL – chỉ lô mã thô cần sơ chế nhận TỪ ngày này là "Đang nhập – sơ chế"; lô nhận trước đó (chế độ OFF / MEASURE,
+        /// đã vào kho thô) giữ là tồn thô xuất được – không chuyển ngược. Trống = mọi lô (như KHO-3).
+        /// </summary>
+        public DateTime? FullSince { get; set; }
         /// <summary>D-162 g: bếp xác nhận kg nhận (+ kg sau rã đông hàng đông lạnh) từ phiếu xuất cho mẻ – điểm cân D.</summary>
         public bool KitchenReceiveWeigh { get; set; }
+        /// <summary>SCB-2.4b: bếp cân lệch so với số Kho xuất quá % này → tô cam + báo Nhân viên kho (PROPOSED – BA/PO CONFIRM, mặc định 2).</summary>
+        public decimal KitchenReceiveTolerancePercent { get; set; } = 2m;
+        /// <summary>SCB-2.4b: nhóm nhận tin khi bếp cân lệch (mặc định Nhân viên kho).</summary>
+        public string[] KitchenReceiveAlertGroups { get; set; } = ["OPS-WH"];
         /// <summary>Hạn giữ kho bảo quản mặc định (giờ) khi tạo mã PREPPED / COOKED mà nguyên liệu gốc chưa cài.</summary>
         public int DefaultHoldHoursPrepped { get; set; } = 24;
         public int DefaultHoldHoursCooked { get; set; } = 24;
+        /// <summary>KHO-2 (D-164 h): hàng "Đang sơ chế" (Kho đã giao bếp, chưa nhập lại) quá số giờ này → cảnh báo Nhân viên kho.</summary>
+        public int OverdueHours { get; set; } = 4;
+        /// <summary>KHO-3 (D-182 c): giao sơ chế ghép vào phiếu đang mở cùng nguyên liệu, chưa cân, giao trong vòng số giờ này.</summary>
+        public decimal MergeWindowHours { get; set; } = 2m;
+        /// <summary>KHO-3 (D-182 h): hạn dùng lô sau sơ chế khi mã sơ chế chưa cài ShelfLifeDays (giờ).</summary>
+        public int DefaultShelfHours { get; set; } = 48;
+        /// <summary>KHO-3 (D-182 c): hàng cần sơ chế để lại quá số giờ này chưa giao → cảnh báo "Nhận &gt; n giờ chưa giao sơ chế".</summary>
+        public decimal UnsentAlertHours { get; set; } = 2m;
+        /// <summary>KHO-3 (D-182 g): nhóm nhận tin khi phải cân kiểm sơ chế (mặc định Trưởng mua hàng &amp; kho); ngưỡng lệch / số ngày dùng Waste:AlertDeltaPct / AvgDays.</summary>
+        public string[] CheckAlertGroups { get; set; } = ["OPS-SCM-HEAD"];
+        /// <summary>PREP-2.1 (WH-E13-3, PROPOSED – BA/PO CONFIRM): nguyên liệu chưa có phiếu sơ chế trong Waste:AvgDays ngày và chưa cài hao hụt định mức → hao hụt &gt; % này phải cân kiểm.</summary>
+        public decimal NoHistoryMaxWastePercent { get; set; } = 25m;
         public bool Enabled => Mode is Measure or Full;
         public bool IsFull => Mode == Full;
+    }
+
+    /// <summary>KHO-2 (D-164 i): dưới tồn tối thiểu – báo 1 lần khi vừa chạm ngưỡng cho các nhóm quyền (mã UserGroup.Code) này.</summary>
+    public sealed class InventoryRulesOptions
+    {
+        /// <summary>Mặc định: Nhân viên kho, Mua hàng, Trưởng mua hàng & kho + các nhóm khối Kinh doanh (D-164 i).</summary>
+        public string[] MinStockAlertGroups { get; set; } = ["OPS-WH", "OPS-SCM", "OPS-SCM-HEAD", "SAL-SALES", "SAL-CON", "SAL-HEAD", "SAL-CS"];
+    }
+
+    /// <summary>
+    /// QA-1 (D-190 k): QA là hậu kiểm. <c>POST_REVIEW</c> (mặc định) – vận hành tự kiểm theo ngưỡng, ngoài ngưỡng bắt buộc ghi khắc phục, việc đi tiếp; QA xem lại sau.
+    /// <c>GATE</c> – hành vi trước D-190 (hàng nhập / mẻ / trọng yếu chờ QA kết luận), để quay lại khi cần.
+    /// </summary>
+    public sealed class QcRulesOptions
+    {
+        public const string PostReview = "POST_REVIEW";
+        public const string Gate = "GATE";
+        public string Mode { get; set; } = PostReview;
+        public bool IsPostReview => !string.Equals(Mode?.Trim(), Gate, StringComparison.OrdinalIgnoreCase);
+        /// <summary>Hạn hậu kiểm = hết ca + số giờ này.</summary>
+        public int ReviewHours { get; set; } = 2;
+        /// <summary>Tạm giữ khẩn cấp: COO quyết Thả / Đề xuất hủy trong số giờ này – quá hạn nhắc COO + CEO.</summary>
+        public int HoldDecideHours { get; set; } = 2;
+        /// <summary>Nhóm nhận nhắc quá hạn hậu kiểm.</summary>
+        /// <summary>KHÔNG DÙNG (QA-1.2): nhắc hậu kiểm gửi theo quyền Sửa màn qc-review / Duyệt qc-hold, không theo tên nhóm (D-31). Giữ khóa để cấu hình cũ không lỗi.</summary>
+        public string[] ReviewAlertGroups { get; set; } = ["QA", "COO"];
+        /// <summary>QA-1.2: bảng Hậu kiểm QA đọc bản ghi của số ngày gần nhất này (thấy cả việc quá hạn hôm trước).</summary>
+        public int ReviewDays { get; set; } = 7;
+    }
+
+    /// <summary>KHO-3 (D-182 e): thao tác ghi sổ làm ngay, thông báo có nút Hoàn tác trong số giây này (máy chủ cho thêm 20 giây trễ mạng).</summary>
+    public sealed class UiRulesOptions
+    {
+        public int UndoSeconds { get; set; } = 10;
+        /// <summary>Giây cộng thêm ở máy chủ cho trễ mạng / bấm sát giờ.</summary>
+        public const int UndoGraceSeconds = 20;
     }
 
     public sealed class SwitchOptions
     {
         public bool Enabled { get; set; }
+    }
+
+    /// <summary>SCB-2.2 (D-161 d; D-164 d, e, j): <c>BusinessRules:KitchenStore</c> – kho bảo quản tại bếp.</summary>
+    public sealed class KitchenStoreRulesOptions
+    {
+        /// <summary>Bật: "Cấp cho mẻ" trừ dòng phiếu xuất Nháp của Kho (số Xuất kho đã trừ phần kho bảo quản cấp). Tắt: màn kho bảo quản vẫn dùng được, Kho xuất như cũ.</summary>
+        public bool Enabled { get; set; }
+        /// <summary>Còn ≤ số giờ này tới hạn giữ → "sắp hết hạn giữ" (vàng, Dùng trước).</summary>
+        public int SoonHours { get; set; } = 4;
+        /// <summary>Hệ số chín mặc định (kg sau nấu ÷ kg sơ chế) khi nguyên liệu chưa có số cân (KitchenYieldLog) trong Waste:AvgDays ngày.</summary>
+        public decimal DefaultYieldRatio { get; set; } = 1m;
+        /// <summary>SCB-2.2 (D-164 d): nhóm nhận tin "lô quá hạn giữ ở kho bảo quản" (job KitchenHoldAlert) – mặc định Nhân viên kho bảo quản + Bếp (bếp trưởng).</summary>
+        public string[] AlertGroups { get; set; } = ["OPS-KSTORE", "OPS-KIT"];
     }
 
     public sealed class WeeklyPurchaseOptions
@@ -402,6 +526,36 @@ namespace AppDelicare.Model.Option
         public string WeeklyCutoff { get; set; } = "Saturday 17:00";
         /// <summary>D-161 g: nhắc báo giá tháng trước ngày này của tháng.</summary>
         public int MonthlyQuoteReminderDay { get; set; } = 25;
+    }
+
+    /// <summary>KHO-3.7 (D-186 a – d): nhận hàng theo ngoại lệ.</summary>
+    public sealed class ReceivingRulesOptions
+    {
+        /// <summary>D-186 c: số dòng hàng cân hệ thống chọn ngẫu nhiên "Cân thật" mỗi lần nhận (bắt buộc gõ số cân; ≤ số này dòng cân → tất cả). 0 = tắt.</summary>
+        public int SpotCheckCount { get; set; } = 2;
+        /// <summary>D-186 a: mã đơn vị tính theo khối lượng (không phân biệt hoa thường) – dòng nhận theo các đơn vị này là hàng cân; nguyên liệu Cần sơ chế luôn là hàng cân; đơn vị trống → hàng cân.</summary>
+        public List<string> WeighUnitCodes { get; set; } = ["kg", "g", "gam", "gram", "lang", "tan", "yen"];
+        /// <summary>D-186 d (PROPOSED – BA/PO CONFIRM): cảnh báo "nghi không cân" khi 7 ngày dòng Cân thật lệch TB ≥ % này …</summary>
+        public decimal SuspectSpotDiffPct { get; set; } = 2m;
+        /// <summary>… và người nhận "xác nhận theo đặt" ≥ % này dòng cân …</summary>
+        public decimal SuspectConfirmPct { get; set; } = 80m;
+        /// <summary>… với ít nhất ngần này dòng Cân thật.</summary>
+        public int SuspectMinSpot { get; set; } = 3;
+        /// <summary>PREP-2.1 (WH-E11-1, PROPOSED – BA/PO CONFIRM): phần còn phải nhận của dòng đơn mua ≤ max(số này, RoundingPercent % số đặt) → coi như đã nhận đủ (số lẻ do quy đổi / làm tròn).</summary>
+        public decimal RoundingQuantity { get; set; } = 0.001m;
+        public decimal RoundingPercent { get; set; } = 0.1m;
+        /// <summary>PREP-2.1 (QA-E14-3, PROPOSED): không lập sự cố NCC "Giao thiếu" khi phần thiếu ≤ số này (đơn vị của dòng) HOẶC ≤ ShortIncidentPercent % số còn phải nhận.</summary>
+        public decimal ShortIncidentQuantity { get; set; } = 0.1m;
+        public decimal ShortIncidentPercent { get; set; } = 0.5m;
+
+        /// <summary>Ngưỡng làm tròn của một dòng đặt <paramref name="ordered"/>.</summary>
+        public decimal Tolerance(decimal ordered) => Math.Max(RoundingQuantity, Math.Abs(ordered) * RoundingPercent / 100m);
+        /// <summary>Thiếu đáng lập sự cố: thiếu &gt; ngưỡng làm tròn và vượt cả 2 ngưỡng sự cố.</summary>
+        public bool IsShortIncident(decimal expected, decimal received)
+        {
+            decimal shortQty = expected - received;
+            return shortQty > Tolerance(expected) && shortQty > ShortIncidentQuantity && (expected <= 0 || shortQty * 100m / expected > ShortIncidentPercent);
+        }
     }
 
     public sealed class WasteRulesOptions
@@ -418,6 +572,12 @@ namespace AppDelicare.Model.Option
         public int MinSamples { get; set; } = 8;
         /// <summary>D-162 c: dưới số phiếu / tháng này → cảnh báo "ít mẫu" khi so NCC.</summary>
         public int FewSamplesPerMonth { get; set; } = 3;
+        /// <summary>SCB-4.2 (D-162 d): số ngày lấy mẫu để đề xuất chuẩn / tính dải theo dao động.</summary>
+        public int StandardDays { get; set; } = 60;
+        /// <summary>SCB-4.2: dải tối thiểu ± điểm % quanh chuẩn khi độ lệch trung vị quá nhỏ (PROPOSED – BA/PO CONFIRM).</summary>
+        public decimal MinBandPct { get; set; } = 1m;
+        /// <summary>SCB-4.2: nhóm nhận cảnh báo hao hụt ngoài dải hằng ngày (job WasteAlertDaily).</summary>
+        public string[] AlertGroups { get; set; } = ["OPS-SCM-HEAD", "OPS-SCM", "OPS-KIT"];
     }
 
     /// <summary>
@@ -432,13 +592,19 @@ namespace AppDelicare.Model.Option
         public Dictionary<string, string> Types { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>Giờ bếp bắt đầu nấu ngày ăn (HH:mm) – mốc của đơn sửa sau chốt / lệch suất / kế hoạch SX.</summary>
         public string CookStartTime { get; set; } = "05:00";
-        /// <summary>Giờ gửi đơn cho NCC (HH:mm, cùng PurchasePlan:SendTime) – mốc đề nghị mua = giờ này, trước ngày cần <see cref="SupplierLeadDays"/> ngày.</summary>
-        public string SupplierSendTime { get; set; } = "15:00";
+        /// <summary>KD-1.7 s3: giờ chốt đặt NCC (HH:mm, mặc định 20:00) – mốc duyệt đề nghị mua / đơn mua = giờ này, trước ngày cần / ngày giao <see cref="SupplierLeadDays"/> ngày.</summary>
+        public string SupplierSendTime { get; set; } = "20:00";
         public int SupplierLeadDays { get; set; } = 1;
         /// <summary>Chu kỳ job quét hết hạn (phút) – AppDelicare.Job.</summary>
         public int CheckMinutes { get; set; } = 60;
         /// <summary>Đơn khách lẻ Mới quá ngày nhận mà chưa xác nhận → Hết hạn (D-163 b, #41).</summary>
         public bool RetailExpire { get; set; } = true;
+    }
+
+    public sealed class OrderWeekOptions
+    {
+        /// <summary>KD-1.4 (D-165 i): "&lt;thứ&gt; HH:mm" – chốt lịch tuần sau (mặc định Thứ 6 20:00; mốc lập đơn mua tuần). Chỉ ghi nhận + nhãn, KHÔNG khóa sửa (sửa vẫn theo giờ chốt từng ngày). Trống = không có mốc.</summary>
+        public string WeeklyLockTime { get; set; } = "Friday 20:00";
     }
 
     public sealed class MenuLockOptions
@@ -447,5 +613,10 @@ namespace AppDelicare.Model.Option
         public string WeeklyLockTime { get; set; } = "Friday 17:00";
         /// <summary>Tắt (mặc định) = không khóa / không nhắc – chạy như trước D-162.</summary>
         public bool WeeklyLockEnabled { get; set; }
+    }
+    /// <summary>ROLE-MULTI-1.3 (D-163 k): BusinessRules:Roles – cặp vai trò không nên kiêm (gán vẫn được, bắt lý do, ghi AuditChange).</summary>
+    public class RoleRulesOptions
+    {
+        public List<string> ConflictPairs { get; set; } = [];
     }
 }

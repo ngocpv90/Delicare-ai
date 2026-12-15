@@ -29,7 +29,7 @@
     Cancelled: 'Đã hủy', Canceled: 'Đã hủy', Confirmed: 'Đã xác nhận', Locked: 'Đã chốt', Published: 'Đã công bố', Superseded: 'Bị thay thế', Expired: 'Hết hiệu lực',
     Open: 'Đang mở', Closed: 'Đã đóng', InProgress: 'Đang thực hiện', Completed: 'Hoàn thành', Delivered: 'Đã giao', Failed: 'Thất bại', OnHold: 'Tạm giữ', Hold: 'Tạm giữ',
     Passed: 'Đạt', Pass: 'Đạt', Fail: 'Không đạt', Success: 'Thành công', Succeeded: 'Thành công', Running: 'Đang chạy', Started: 'Đang chạy', Queued: 'Chờ gửi', Sent: 'Đã gửi',
-    Received: 'Đã nhận', Processed: 'Đã xử lý', Ignored: 'Bỏ qua', Linked: 'Đã liên kết', Revoked: 'Đã thu hồi', Unlinked: 'Đã gỡ liên kết', Resigned: 'Nghỉ việc', Suspended: 'Tạm ngừng',
+    Received: 'Đã nhận', InTransit: 'Đang chuyển', Processed: 'Đã xử lý', Ignored: 'Bỏ qua', Linked: 'Đã liên kết', Revoked: 'Đã thu hồi', Unlinked: 'Đã gỡ liên kết', Resigned: 'Nghỉ việc', Suspended: 'Tạm ngừng',
     New: 'Mới', Planned: 'Kế hoạch', Released: 'Đã phát hành', Available: 'Khả dụng', Reserved: 'Đã giữ chỗ', Consumed: 'Đã dùng hết', Returned: 'Đã trả', Packed: 'Đã đóng gói',
     Paid: 'Đã thanh toán', Unpaid: 'Chưa thanh toán', Valid: 'Hợp lệ', Invalid: 'Không hợp lệ', Error: 'Lỗi', Warning: 'Cảnh báo', Info: 'Thông tin',
     DAT: 'Đạt', KHONG_DAT: 'Không đạt', TAM_GIU: 'Tạm giữ', PASS: 'Đạt', FAIL: 'Không đạt', HOLD: 'Tạm giữ', REJECT: 'Loại', DIRTY: 'Bẩn', DAMAGED: 'Hỏng', CLEAN: 'Sạch', GOOD: 'Tốt', DELIVERY: 'Giao hàng', CORE: 'Lõi', RECEIVING: 'Nhận hàng', STORAGE: 'Bảo quản', Duplicate: 'Trùng lặp', SANG: 'Sáng', TRUA: 'Trưa', TOI: 'Tối', DEM: 'Đêm',
@@ -40,6 +40,8 @@
     Created: 'Tạo', Updated: 'Sửa', Update: 'Sửa', Saved: 'Lưu', Imported: 'Nhập file', Export: 'Xuất file', Print: 'In', MenuSync: 'Đồng bộ menu', AutoApprove: 'Tự duyệt', Manifest: 'Lập bảng kê', Executed: 'Đã thực hiện', Override: 'Ghi đè', Decide: 'Quyết định duyệt', ChangePasswordOnBehalf: 'Đổi mật khẩu hộ', ZaloLinkCode: 'Mã liên kết Zalo', AttendanceQrRotate: 'Đổi mã QR chấm công', AttendancePointSave: 'Lưu điểm chấm công', WEEK_ZERO: 'Xác nhận tuần 0 suất', SCB1_RequiresPrep: 'Đổi cần sơ chế', ORGLOC1_WorkstationKind: 'Đổi loại vị trí', UI655_GroupBlock: 'Đổi khối nhóm quyền',
     Low: 'Thấp', Medium: 'Trung bình', High: 'Cao', Critical: 'Nghiêm trọng', // FIX-E2E-1.6 (#30): mức độ phản ánh / sự cố
     Inbound: 'Đến', Outbound: 'Đi', IN: 'Đến', OUT: 'Đi', true: 'Có', false: 'Không',
+    // GOLIVE-1.3 (IT-3.19-1): mã trạng thái nhật ký tích hợp (đăng ký tuần / gửi NCC / báo suất / bot từ chối sau giờ chốt) – khớp StatusLabels.Common.
+    SENT: 'Đã gửi', AUTO: 'Hệ thống tự xác nhận', KD: 'Kinh doanh xác nhận thay khách', REFUSED: 'Bot từ chối', CONFIRMED: 'Đã xác nhận', CLOSED: 'Đã đóng', AGREE: 'Khách đồng ý', EDIT: 'Khách sửa số',
     Denied: 'Bị từ chối', Recorded: 'Đã ghi nhận', RAW: 'Thô', PREPPED: 'Đã sơ chế', COOKED: 'Đã nấu', MEASURE: 'Chỉ đo hao hụt', FULL: 'Đầy đủ', // SCB-1 (D-161): dạng nguyên liệu / chế độ phiếu sơ chế
     // AI-2 / AI-4 (D-133): nhật ký agent – bị từ chối quyền / sự cố gấp đã ghi (chưa đẩy Hermes)
   };
@@ -81,7 +83,7 @@
   // UI-6.10 (D-88): tên bảng kỹ thuật (EntityName của nhật ký / xung đột) → tên màn tiếng Việt.
   UI.tableVi = name => { const f = name && Object.values((window.APP && APP.FN) || {}).find(x => x.table === name && !String(x.id).includes('-detail')); return f ? f.name : name; };
   // Hồi quy đợt 2 (D-88): mã job (AnalyticsRefreshLog.JobCode, Job tự động) → tên tiếng Việt – khớp IScheduledJob.Name ở AppDelicare.Services/Jobs.
-  UI.JOB_VI = { "BriefingMorningBod": "Bản tin sáng – Ban GĐ", "BriefingEveningBod": "Báo cáo cuối ngày – Ban GĐ", "BriefingWarehouse": "Bản tin kho buổi sáng", "BriefingKitchen": "Bản tin bếp đầu ca", "BriefingOrderClose": "Nhắc chốt suất", "AgentEventPump": "Cảnh báo theo mẫu (5 phút)", "KnowledgeMaintenance": "Bảo trì kho tri thức", "PurchasePlan": "Kế hoạch mua tự động (lần 1)", "PurchasePlanEvening": "Kế hoạch mua tự động (lần 2 – sau chốt đơn)", "PurchasePlanSend": "Gửi đơn mua cho NCC", "AgentProposalExpiry": "Đóng đề xuất agent quá hạn", "KnowledgeBriefMorning": "Bản tin sáng vào kho tri thức", "KnowledgeBriefEvening": "Báo cáo cuối ngày vào kho tri thức", "KnowledgeExport": "Xuất kho tri thức", "BillingMonthReady": "Báo bảng kê tháng trước", "LeaveHandover": "Nhắc người duyệt trước ngày nghỉ", "DayCard": "Thẻ ngày cho quản lý (bot Điều hành)", "MorningBrief": "Bản tin sáng (bot Điều hành)", "DailyReport": "Báo cáo cuối ngày (bot Điều hành)", "PeriodReport": "Báo cáo tuần / tháng (bot Điều hành)", "RemindUnconfirmedOrders": "Nhắc khách chưa chốt đơn", "IngredientsTonight": "Nguyên liệu cho ngày mai (nhân viên kho)", "LockOrders": "Khóa đơn ngày mai", "Mrp": "Tính nhu cầu vật tư + đề nghị mua", "AccountLockResigned": "Khóa tài khoản nhân viên đã nghỉ", "LotExpiry": "Xử lý lô hết hạn", "ContractExpiry": "Hợp đồng hết hạn", "MarkAbsent": "Chốt vắng ca hôm qua", "ForecastAutoSuggest": "Tự tạo gợi ý dự báo tuần sau", "ForecastReadyNotice": "Báo dự báo tuần sau đã sẵn", "ForecastPublishReminder": "Nhắc công bố dự báo tuần sau", "ForecastAutoPublish": "Tự công bố dự báo tuần sau", "MenuAutoDraft": "Tự lập nháp thực đơn tuần sau", "MenuDraftNotice": "Báo bếp thực đơn tuần sau đã có nháp", "OrderMissingReminder": "Nhắc điểm giao chưa có số ngày mai", "OrderMissingAtCutoff": "Báo đỏ điểm giao chưa có số lúc chốt", "MenuExpiry": "Thực đơn hết hiệu lực", "MenuWeekReminder": "Nhắc thực đơn chung tuần sau", "OrderWeekReminder": "Nhắc khách chưa đăng ký suất tuần sau", "ProductionAutoClose": "Đóng lệnh sản xuất đã xong", "MealCostRecalc": "Tính lại giá vốn suất tạm tính", KPI_DAILY: "Chỉ số ngày", KPI_MONTHLY: "Chỉ số tháng" };
+  UI.JOB_VI = { "BriefingMorningBod": "Bản tin sáng – Ban GĐ", "BriefingEveningBod": "Báo cáo cuối ngày – Ban GĐ", "BriefingWarehouse": "Bản tin kho buổi sáng", "BriefingKitchen": "Bản tin bếp đầu ca", "BriefingOrderClose": "Nhắc chốt suất", "AgentEventPump": "Cảnh báo theo mẫu (5 phút)", "KnowledgeMaintenance": "Bảo trì kho tri thức", "PurchasePlan": "Kế hoạch mua tự động (lần 1)", "PurchasePlanEvening": "Kế hoạch mua tự động (lần 2 – sau chốt đơn)", "PurchasePlanSend": "Nhắc gửi đơn mua cho NCC", "PurchasePlanSupplement": "Kế hoạch mua – bổ sung trước giờ chốt NCC", "AgentProposalExpiry": "Đóng đề xuất agent quá hạn", "KnowledgeBriefMorning": "Bản tin sáng vào kho tri thức", "KnowledgeBriefEvening": "Báo cáo cuối ngày vào kho tri thức", "KnowledgeExport": "Xuất kho tri thức", "BillingMonthReady": "Báo bảng kê tháng trước", "LeaveHandover": "Nhắc người duyệt trước ngày nghỉ", "DayCard": "Thẻ ngày (việc của tôi)", "MorningBrief": "Bản tin sáng (bot Điều hành)", "DailyReport": "Báo cáo cuối ngày (bot Điều hành)", "PeriodReport": "Báo cáo tuần / tháng (bot Điều hành)", "IngredientsTonight": "Nguyên liệu cho ngày mai (nhân viên kho)", "LockOrders": "Khóa đơn ngày mai", "Mrp": "Tính nhu cầu vật tư + đề nghị mua", "AccountLockResigned": "Khóa tài khoản nhân viên đã nghỉ", "LotExpiry": "Xử lý lô hết hạn", "ContractExpiry": "Hợp đồng hết hạn", "MarkAbsent": "Chốt vắng ca hôm qua", "ForecastAutoSuggest": "Tự tạo số gợi ý đăng ký suất", "MenuAutoDraft": "Tự lập nháp thực đơn tuần sau", "MenuDraftNotice": "Báo bếp thực đơn tuần sau đã có nháp", "OrderMissingReminder": "Thẻ việc Kinh doanh trước giờ chốt", "OrderMissingAtCutoff": "Báo đỏ điểm giao chưa có số lúc chốt", "OrderWeekClose": "Chốt lịch tuần sau", "MenuExpiry": "Thực đơn hết hiệu lực", "MenuWeekReminder": "Nhắc thực đơn chung tuần sau", "OrderWeekReminder": "Nhắc khách chưa đăng ký suất tuần sau", "ProductionAutoClose": "Đóng lệnh sản xuất đã xong", "MealCostRecalc": "Tính lại giá vốn suất tạm tính", KPI_DAILY: "Chỉ số ngày", KPI_MONTHLY: "Chỉ số tháng" };
   const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i; // FIX-E2E-1.6 (#75): mã GUID trần không lên giao diện
   UI.text = (t, col, v) => { if (v === null || v === undefined) return ''; if (col === 'JobCode' && UI.JOB_VI[v]) return UI.JOB_VI[v]; if (col === 'EntityName') return UI.tableVi(v); if (t === 'AuditChange' && col === 'Action') return UI.STATUS_VI[v] || v; if (Store.isLive && typeof v === 'string' && GUID_RE.test(v) && !Store.target(t, col)) return '–'; if (col.endsWith('Id') && Store.target(t, col)) return Store.label(Store.target(t, col), v); const m = Store.colmeta[t][col]; if (m && m.usage.startsWith('Trạng thái')) return UI.statusVi(t, col, v); return v; };
   // ---------- Toast ----------
@@ -93,6 +95,15 @@
     let box = document.getElementById('toasts'); const el = document.createElement('div');
     el.className = 'dc-toast ' + (kind || ''); el.innerHTML = I(kind === 'err' ? 'alert' : kind === 'warn' ? 'alert' : 'ok') + '<div>' + msg + '</div>';
     box.appendChild(el); setTimeout(() => el.remove(), 3600);
+  };
+  /* KHO-3.3 (D-182 b): thao tác ghi sổ làm ngay, không hộp "Bạn chắc chắn?" – thông báo kèm nút "Hoàn tác (n)" đếm lùi (UndoSeconds máy chủ trả, mặc định 10).
+   * onUndo() → Promise; hết giờ thì nút biến mất (máy chủ vẫn chặn quá giờ / đã sang bước sau). */
+  UI.undoToast = (msg, onUndo, seconds) => {
+    let n = Math.max(1, Math.round(seconds || 10)), box = document.getElementById('toasts'); const el = document.createElement('div');
+    el.className = 'dc-toast ok dc-undo'; el.innerHTML = I('ok') + `<div>${msg}</div><button type="button" class="btn sm" data-undo>Hoàn tác (${n})</button>`;
+    box.appendChild(el);
+    const b = el.querySelector('[data-undo]'), t = setInterval(() => { n--; if (n <= 0) { clearInterval(t); el.remove(); } else b.textContent = `Hoàn tác (${n})`; }, 1000);
+    b.onclick = () => { clearInterval(t); b.disabled = true; Promise.resolve(onUndo && onUndo()).finally(() => el.remove()); };
   };
   // Chế độ thật: hộp thoại / ngăn chi tiết cũng bỏ chữ kỹ thuật của mockup như vùng nội dung chính (APP.cleanDemoText nạp sau ui.js).
   const cleanTech = root => { try { if (window.APP && APP.cleanDemoText) APP.cleanDemoText(root); } catch (e) { console.warn(e); } };
@@ -110,7 +121,7 @@
     return close;
   };
   UI.confirm = (msg, onOk, opt = {}) => UI.modal({
-    title: opt.title || 'Xác nhận thao tác', size: 'sm',
+    title: opt.title || 'Xác nhận thao tác', size: opt.size || 'sm',
     body: `<p style="margin-top:0">${msg}</p>${opt.input ? `<div class="field"><label>${opt.input}${opt.required ? ' <span class="req">*</span>' : ''}</label><textarea class="input" rows="3" id="cfmInput" placeholder="${opt.placeholder || ''}"></textarea><span class="err hide" id="cfmErr">Vui lòng nhập nội dung</span></div>` : ''}`,
     foot: `<button class="btn" data-close>Hủy</button><button class="btn ${opt.danger ? 'danger' : 'primary'}" id="cfmOk">${opt.ok || 'Đồng ý'}</button>`,
     onMount: (m, close) => m.querySelector('#cfmOk').onclick = () => { const v = opt.input ? m.querySelector('#cfmInput').value.trim() : null; if (opt.required && !v) { m.querySelector('#cfmErr').classList.remove('hide'); return; } close(); onOk(v); }
@@ -128,37 +139,146 @@
     return close;
   };
   // ---------- Bảng dữ liệu: tìm kiếm, sắp xếp, phân trang, lọc ----------
+  /* DMTC-1.1 (D-168 b): MỌI bảng tìm không dấu theo từ ("ca chim kho" → Cá chim kho tộ; dòng khớp khi chứa đủ các từ) + tô vàng chữ khớp.
+   * cfg.list2 (mặc định tắt – chỉ màn bật mới đổi): khung danh sách gọn của phần mềm quản trị –
+   *   { item: 'món', placeholder, tabs: [{ k, label, pred(r), warn } | { k, label, go(), count, warn } (tab liên kết – DMTC-4.4)], tabsEl (chỗ vẽ tab – DMTC-2.6: đặt TRONG khung .dl-card.dl-in, trước bảng),
+   *     filters: [{ k, label, get(r) → giá trị | [giá trị], order: [giá trị…], fmt(v) → nhãn, foot: html chân danh sách }], searchText(r) → chữ tìm thêm }
+   *   → ô tìm ~300 px · nút lọc thả xuống chọn nhiều (đếm theo các lọc khác, ô tìm khi > 8 lựa chọn, Bỏ chọn) · thẻ lọc ✕ + Xóa tất cả · tab lọc nhanh có số
+   *   · số kết quả · chân bảng D-173 e: trái "1–20 / 651 món" (list2.unit), phải "Số dòng" 10 / 20 / 50 / 100 (mặc định 20, nhớ theo màn: localStorage dl.size.<navKey>) + nút trang. cfg.navKey: lưu danh sách id đang lọc + sắp xếp (UI._nav[navKey]) cho nút ‹ › của trang chi tiết.
+   * cfg.select (DMTC-4.3, list2): chọn nhiều dòng – { set (Set id, tùy chọn), bar(ids) → html nút thao tác hàng loạt, wire(barEl, ids, clear) }
+   *   → cột ô tích đầu bảng + ô "chọn cả trang"; thanh "Đã chọn n … · Chọn cả N đang lọc · Bỏ chọn" hiện trên bảng khi có dòng chọn; chọn giữ qua lọc / trang. */
+  UI._nav = UI._nav || {};
   UI.table = (el, cfg) => {
-    const st = { q: '', sort: cfg.sort || null, dir: cfg.dir || 1, page: 1, size: cfg.pageSize || 10, f: Object.assign({}, cfg.initFilter || {}) };
+    const L2 = cfg.list2 || null;
+    const SEL = L2 && cfg.select ? cfg.select : null, selSet = SEL ? (SEL.set || new Set()) : null;
+    const canSel = r => !SEL || !SEL.can || SEL.can(r) !== false; // KHO-4.1: dòng không chọn được (vd lô Đang nhập – sơ chế)
+    const L2_SIZES = [10, 20, 50, 100], sizeKey = L2 && cfg.navKey ? 'dl.size.' + cfg.navKey : null;
+    const savedSize = (() => { try { const v = sizeKey ? +localStorage.getItem(sizeKey) : 0; return L2_SIZES.includes(v) ? v : 0; } catch (e) { return 0; } })();
+    const st = { q: '', sort: cfg.sort || null, dir: cfg.dir || 1, page: 1, size: L2 ? (savedSize || cfg.pageSize || 20) : (cfg.pageSize || 10), f: Object.assign({}, cfg.initFilter || {}), tab: L2 && L2.tabs && L2.tabs.length ? L2.tabs[0].k : '', mf: {}, open: null };
     // UI-6 (D-80): nhớ tìm / lọc / sắp xếp / trang theo màn + bảng; quay lại từ trang chi tiết (APP._restoreList = màn) → khôi phục.
     const tkey = window.APP ? APP.current + '|' + (el.id || '') + '|' + (cfg.table || '') : null;
     UI._tbl = UI._tbl || {};
-    if (tkey && window.APP && APP._restoreList === APP.current && UI._tbl[tkey]) Object.assign(st, UI._tbl[tkey], { f: Object.assign({}, UI._tbl[tkey].f) });
-    const render = () => {
-      if (tkey) UI._tbl[tkey] = { q: st.q, sort: st.sort, dir: st.dir, page: st.page, size: st.size, f: Object.assign({}, st.f) };
+    if (tkey && window.APP && APP._restoreList === APP.current && UI._tbl[tkey]) { const sv = UI._tbl[tkey]; Object.assign(st, sv, { f: Object.assign({}, sv.f), mf: JSON.parse(JSON.stringify(sv.mf || {})), open: null }); }
+    const cellText = (c, r) => String(c.text ? c.text(r) : (cfg.table ? UI.text(cfg.table, c.k, r[c.k]) : r[c.k]) ?? '');
+    const vals = (fl, r) => { const v = fl.get(r); return (Array.isArray(v) ? v : [v]).filter(x => x !== null && x !== undefined && x !== '').map(String); };
+    const fmt = (fl, v) => (fl.fmt ? fl.fmt(v) : v);
+    // Lọc theo tab + nút lọc (bỏ qua 1 lọc khi đếm số lựa chọn của chính nó / số của tab).
+    const pass = (r, skip) => (!L2 || ((skip === 'tab' || !st.tab || !L2.tabs) || (L2.tabs.find(t => t.k === st.tab) || { pred: () => true }).pred(r))
+      && (L2.filters || []).every(fl => skip === fl.k || !(st.mf[fl.k] && st.mf[fl.k].length) || vals(fl, r).some(v => st.mf[fl.k].includes(v))));
+    const searched = base => {
+      const toks = U.foldToks(st.q); if (!toks.length) return base;
+      return base.filter(r => { const s = U.fold(cfg.cols.map(c => cellText(c, r)).join(' ') + ' ' + (L2 && L2.searchText ? L2.searchText(r) : '')); return toks.every(t => s.includes(t)); });
+    };
+    const baseRows = () => {
       let rows = typeof cfg.rows === 'function' ? cfg.rows() : cfg.rows;
-      if (st.q) { const q = st.q.toLowerCase(); rows = rows.filter(r => cfg.cols.some(c => String(c.text ? c.text(r) : (cfg.table ? UI.text(cfg.table, c.k, r[c.k]) : r[c.k]) ?? '').toLowerCase().includes(q))); }
       // FIX-E2E-1.6: '__notin:a|b' = trừ các giá trị (chip "Còn hiệu lực").
-      Object.entries(st.f).forEach(([k, v]) => { if (!v) return; if (String(v).startsWith('__notin:')) { const ex = String(v).slice(8).split('|'); rows = rows.filter(r => !ex.includes(String(r[k]))); } else rows = rows.filter(r => String(r[k]) === v); });
-      if (st.sort) { const c = cfg.cols.find(x => x.k === st.sort); const g = c && c.sortv ? c.sortv : (r => r[st.sort]); rows = rows.slice().sort((a, b) => { const x = g(a), y = g(b); return (x > y ? 1 : x < y ? -1 : 0) * st.dir; }); }
+      Object.entries(st.f).forEach(([k, v]) => { if (!v) return; if (String(v).startsWith('__notin:')) { const ex = String(v).slice(8).split('|'); rows = rows.filter(r => !ex.includes(String(r[k]))); } else if (String(v).startsWith('__in:')) { const inc = String(v).slice(5).split('|'); rows = rows.filter(r => inc.includes(String(r[k]))); } else rows = rows.filter(r => String(r[k]) === v); });
+      return searched(rows);
+    };
+    const pagerHtml = (total, pages) => {
+      const nums = Array.from({ length: pages }, (_, i) => i + 1).filter(p => p === 1 || p === pages || Math.abs(p - st.page) <= 1).map((p, i, a) => (i && p - a[i - 1] > 1 ? '<span>…</span>' : '') + `<button data-pg="${p}" class="${p === st.page ? 'active' : ''}">${p}</button>`).join('');
+      const nav = `<span class="pages"><button data-pg="${st.page - 1}" ${st.page <= 1 ? 'disabled' : ''} aria-label="Trang trước">‹</button>${nums}<button data-pg="${st.page + 1}" ${st.page >= pages ? 'disabled' : ''} aria-label="Trang sau">›</button></span>`;
+      const from = total ? (st.page - 1) * st.size + 1 : 0, to = Math.min(st.page * st.size, total);
+      if (L2) {
+        // D-173 e: ≤ 10 dòng chỉ hiện dòng đếm
+        const cnt = `<span class="dl-cnt"><b>${from}–${to}</b> / ${U.num(total)}${L2.unit ? ' ' + esc(L2.unit) : ''}</span>`;
+        if (total <= 10) return `<div class="pager dl-pager">${cnt}</div>`;
+        // D-173 e2: ô số dòng nằm trái, nối dòng đếm (giống bảng cũ); phải chỉ nút trang
+        return `<div class="pager dl-pager"><span class="dl-left">${cnt}<span class="dl-sep">·</span><select class="select" data-size aria-label="Số dòng mỗi trang">${L2_SIZES.map(s => `<option ${s === st.size ? 'selected' : ''}>${s}</option>`).join('')}</select> dòng/trang</span>${nav}</div>`;
+      }
+      return `<div class="pager"><span>Hiển thị ${from}–${to} / ${total} dòng · <select class="select" data-size style="min-height:26px;padding:2px 6px">${[5, 10, 20, 50].map(s => `<option ${s === st.size ? 'selected' : ''}>${s}</option>`).join('')}</select> dòng/trang</span>${nav}</div>`;
+    };
+    // Nút lọc thả xuống: danh sách giá trị (ô tích + số theo các lọc khác), ô tìm khi > 8 lựa chọn, chân "Bỏ chọn" (+ chân riêng của màn).
+    const openPop = (k, all, keepQ) => {
+      const fl = L2.filters.find(x => x.k === k), pop = el.querySelector('[data-dlpop]'), btn = el.querySelector(`[data-dd="${k}"]`);
+      if (!fl || !pop || !btn) return;
+      const cnt = {}; all.filter(r => pass(r, k)).forEach(r => vals(fl, r).forEach(v => { cnt[v] = (cnt[v] || 0) + 1; }));
+      const sel = st.mf[k] || [];
+      const opts = (fl.order || [...new Set(all.flatMap(r => vals(fl, r)))].sort((a, b) => (cnt[b] || 0) - (cnt[a] || 0) || String(fmt(fl, a)).localeCompare(String(fmt(fl, b)), 'vi'))).concat(sel.filter(v => !(fl.order || []).includes(v) && fl.order) );
+      const pq = keepQ || '';
+      const list = q => { const t = U.fold(q); return opts.filter(v => !t || U.fold(fmt(fl, v)).includes(t)).map(v => `<label class="${cnt[v] || sel.includes(v) ? '' : 'dis'}"><input type="checkbox" data-ck="${esc(k)}" value="${esc(v)}" ${sel.includes(v) ? 'checked' : ''}><span>${esc(fmt(fl, v))}</span><span class="n">${U.num(cnt[v] || 0)}</span></label>`).join('') || '<div class="muted small dl-none">Không có lựa chọn</div>'; };
+      pop.innerHTML = `${opts.length > 8 ? `<div class="dl-ps"><input class="input" placeholder="Tìm ${esc(fl.label.toLowerCase())}…" value="${esc(pq)}" aria-label="Tìm trong lựa chọn"></div>` : ''}<div class="dl-pl">${list(pq)}</div><div class="dl-pf"><button type="button" class="lk" data-clr="${esc(k)}">Bỏ chọn</button>${fl.foot || ''}</div>`;
+      const tool = el.querySelector('.dl-tool').getBoundingClientRect(), b = btn.getBoundingClientRect();
+      pop.style.left = Math.max(0, Math.min(b.left - tool.left, tool.width - 300)) + 'px'; pop.style.top = (b.bottom - tool.top + 6) + 'px';
+      pop.classList.remove('hide'); st.open = k;
+      const pi = pop.querySelector('.dl-ps input');
+      if (pi) { pi.oninput = () => { pop.querySelector('.dl-pl').innerHTML = list(pi.value); wirePop(); }; pi.focus(); pi.setSelectionRange(pi.value.length, pi.value.length); }
+      const wirePop = () => pop.querySelectorAll('[data-ck]').forEach(c => c.onchange = () => { const a = st.mf[k] = st.mf[k] || []; if (c.checked) a.push(c.value); else a.splice(a.indexOf(c.value), 1); st.page = 1; render(pi ? pi.value : ''); });
+      wirePop();
+      pop.querySelector('[data-clr]').onclick = () => { st.mf[k] = []; st.page = 1; render(); };
+      if (fl.onFoot) fl.onFoot(pop, () => { st.open = null; pop.classList.add('hide'); });
+    };
+    const render = popQ => {
+      if (tkey) UI._tbl[tkey] = { q: st.q, sort: st.sort, dir: st.dir, page: st.page, size: st.size, f: Object.assign({}, st.f), tab: st.tab, mf: JSON.parse(JSON.stringify(st.mf)) };
+      const all = L2 ? baseRows() : null;
+      let rows = L2 ? all.filter(r => pass(r)) : baseRows();
+      if (st.sort) {
+        const c = cfg.cols.find(x => x.k === st.sort); const g = c && c.sortv ? c.sortv : (r => r[st.sort]);
+        rows = rows.slice().sort((a, b) => { const x = g(a), y = g(b); if (L2 && typeof x === 'string' && typeof y === 'string') return x.localeCompare(y, 'vi') * st.dir; return (x > y ? 1 : x < y ? -1 : 0) * st.dir; });
+      }
+      // KHO-3.3: cfg.group = { key(r), head(r, rowsOfGroup) → html, order(r) } – dòng tiêu đề nhóm (vd. NCC ở Kho hôm nay); dòng giữ thứ tự nhóm (sắp xếp ổn định).
+      if (cfg.group) { const go = cfg.group.order || cfg.group.key; rows = rows.map((r, i) => [r, i]).sort((a, b) => { const x = go(a[0]), y = go(b[0]); return (x > y ? 1 : x < y ? -1 : 0) || a[1] - b[1]; }).map(z => z[0]); }
+      if (cfg.navKey) UI._nav[cfg.navKey] = rows.map(r => r.Id);
       const total = rows.length, pages = Math.max(1, Math.ceil(total / st.size)); if (st.page > pages) st.page = pages;
       const view = rows.slice((st.page - 1) * st.size, st.page * st.size);
       const filters = (cfg.filters || []).map(f => `<select class="select" data-f="${f.k}"><option value="">${f.label}: Tất cả</option>${f.options.map(o => `<option value="${esc(o.v)}" ${st.f[f.k] === String(o.v) ? 'selected' : ''}>${esc(o.l)}</option>`).join('')}</select>`).join('');
-      el.innerHTML = `${cfg.toolbar === false ? '' : `<div class="toolbar"><input class="input search-in" placeholder="Tìm trong ${total} dòng…" value="${esc(st.q)}" data-q>${filters}<span class="grow"></span>${cfg.tools || ''}</div>`}
-      <div class="table-wrap table-responsive"><table class="table dc-table dt"><thead><tr>${cfg.cols.map(c => `<th class="${c.num ? 'num' : ''} ${c.nosort ? '' : 'sortable'}${c.minor ? ' dt-minor' : ''}" data-sort="${c.k}">${c.label}${st.sort === c.k ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}${c.col !== false && cfg.table && Store.colmeta[cfg.table][c.col || c.k] ? `<small>${c.col || c.k}</small>` : ''}</th>`).join('')}${cfg.actions ? '<th></th>' : ''}</tr></thead>
-      <tbody>${view.length ? view.map(r => `<tr class="${cfg.onRow ? 'clickable' : ''}" data-row="${esc(r.Id)}">${cfg.cols.map(c => `<td class="${c.num ? 'num' : ''}${c.minor ? ' dt-minor' : ''}">${c.render ? c.render(r) : (cfg.table ? UI.val(cfg.table, c.k, r[c.k], r) : esc(r[c.k]))}</td>`).join('')}${cfg.actions ? `<td class="actions">${cfg.actions(r)}</td>` : ''}</tr>`).join('') : `<tr><td colspan="${cfg.cols.length + 1}" class="empty">Không có dữ liệu phù hợp bộ lọc</td></tr>`}</tbody></table></div>
-      ${cfg.pager === false ? '' : `<div class="pager"><span>Hiển thị ${total ? (st.page - 1) * st.size + 1 : 0}–${Math.min(st.page * st.size, total)} / ${total} dòng · <select class="select" data-size style="min-height:26px;padding:2px 6px">${[5, 10, 20, 50].map(s => `<option ${s === st.size ? 'selected' : ''}>${s}</option>`).join('')}</select> dòng/trang</span><span class="pages"><button data-pg="${st.page - 1}" ${st.page <= 1 ? 'disabled' : ''}>‹</button>${Array.from({ length: pages }, (_, i) => i + 1).filter(p => p === 1 || p === pages || Math.abs(p - st.page) <= 1).map((p, i, a) => (i && p - a[i - 1] > 1 ? '<span>…</span>' : '') + `<button data-pg="${p}" class="${p === st.page ? 'active' : ''}">${p}</button>`).join('')}<button data-pg="${st.page + 1}" ${st.page >= pages ? 'disabled' : ''}>›</button></span></div>`}`;
+      let tool = '';
+      if (cfg.toolbar !== false && L2) {
+        const fullN = (typeof cfg.rows === 'function' ? cfg.rows() : cfg.rows).length;
+        const dds = (L2.filters || []).map(fl => { const n = (st.mf[fl.k] || []).length; return `<button type="button" class="dl-dd ${n ? 'on' : ''}" data-dd="${esc(fl.k)}" aria-haspopup="true" aria-expanded="${st.open === fl.k}">${esc(fl.label)}${n ? `<span class="n">${n}</span>` : ''}<span class="dl-car" aria-hidden="true">▾</span></button>`; }).join('');
+        const toks = (L2.filters || []).flatMap(fl => (st.mf[fl.k] || []).map(v => `<span class="dl-tok"><b>${esc(fl.label)}:</b> <span>${esc(fmt(fl, v))}</span><button type="button" data-rm="${esc(fl.k)}" data-v="${esc(v)}" aria-label="Bỏ lọc">✕</button></span>`));
+        tool = `<div class="toolbar dl-tool"><div class="dl-search">${U.icon('search')}<input class="input" data-q placeholder="${esc(L2.placeholder || 'Tìm…')}" value="${esc(st.q)}" aria-label="Tìm kiếm">${st.q ? '<button type="button" class="dl-qx" data-qx aria-label="Xóa tìm">✕</button>' : ''}</div>${L2.pre || ''}${dds}${filters}<span class="grow"></span><span class="dl-res">${L2.res ? L2.res(rows, all) : (total === fullN ? U.num(total) : U.num(total) + ' / ' + U.num(fullN)) + ' ' + esc(L2.item || 'dòng')}</span>${cfg.tools || ''}</div>
+          ${toks.length ? `<div class="dl-toks">${toks.join('')}<button type="button" class="lk" data-clrall>Xóa tất cả</button></div>` : ''}<div class="dl-pop hide" data-dlpop role="dialog"></div>`;
+        if (L2.tabs && L2.tabsEl) {
+          const tb = all.filter(r => pass(r, 'tab'));
+          // DMTC-4.4: tab dạng liên kết { go(), count } – mở khung / trang khác (vd. Chờ IT xử lý ở Tài khoản), không lọc bảng
+          L2.tabsEl.innerHTML = L2.tabs.map(t => `<button type="button" class="tab ${!t.go && st.tab === t.k ? 'active' : ''}" data-dltab="${esc(t.k)}">${esc(t.label)}<span class="dl-c ${t.warn && (!t.go || t.count) ? 'w' : ''}">${U.num(t.go ? (t.count || 0) : tb.filter(t.pred).length)}</span></button>`).join('');
+          L2.tabsEl.querySelectorAll('[data-dltab]').forEach(b => b.onclick = () => { const t = L2.tabs.find(x => x.k === b.dataset.dltab); if (t && t.go) return t.go(); st.tab = b.dataset.dltab; st.page = 1; render(); });
+        }
+      } else if (cfg.toolbar !== false) tool = `<div class="toolbar"><input class="input search-in" placeholder="Tìm trong ${total} dòng…" value="${esc(st.q)}" data-q>${filters}<span class="grow"></span>${cfg.tools || ''}</div>`;
+      const empty = L2 ? `Không có ${esc(L2.item || 'dòng')} nào khớp tìm kiếm / bộ lọc.${st.q || Object.values(st.mf).some(a => a && a.length) || (L2.tabs && st.tab !== L2.tabs[0].k) ? ' <button type="button" class="lk" data-clrall>Xóa tìm kiếm và bộ lọc</button>' : ''}` : 'Không có dữ liệu phù hợp bộ lọc';
+      // DMTC-4.3: thanh thao tác hàng loạt (chỉ khi có dòng chọn)
+      const pageSel = SEL && view.some(canSel) && view.filter(canSel).every(r => selSet.has(String(r.Id)));
+      const bulk = SEL && selSet.size ? `<div class="dl-bulk" data-bulk><span class="dl-bn">Đã chọn <b>${U.num(selSet.size)}</b> ${esc(L2.unit || L2.item || 'dòng')}</span>${pageSel && total > view.length && !rows.filter(canSel).every(r => selSet.has(String(r.Id))) ? `<button type="button" class="lk" data-ckfilt>Chọn cả ${U.num(total)} ${esc(L2.unit || L2.item || 'dòng')} đang lọc</button>` : ''}<span class="dl-bb">${SEL.bar ? SEL.bar([...selSet]) : ''}</span><button type="button" class="btn sm" data-ckclr>Bỏ chọn</button></div>` : '';
+      // Nhóm mở / gập (cfg.group.fold – mẫu nhóm dòng ▾ của Kế hoạch sản xuất): bấm dòng nhóm ẩn / hiện dòng con; cfg.group.closed = Set khóa nhóm đang gập (màn giữ qua lần vẽ lại).
+      const GF = cfg.group && cfg.group.fold ? (cfg.group.closed = cfg.group.closed || new Set()) : null;
+      el.classList.toggle('dl-host', !!L2);
+      el.innerHTML = `${tool}${bulk}
+      <div class="table-wrap table-responsive"><table class="table dc-table dt"><thead><tr>${SEL ? `<th class="dl-ck"><input type="checkbox" data-ckall ${pageSel ? 'checked' : ''} aria-label="Chọn cả trang"></th>` : ''}${cfg.cols.map(c => `<th class="${c.num ? 'num' : ''} ${c.nosort ? '' : 'sortable'}${c.minor ? ' dt-minor' : ''}" data-sort="${c.k}">${c.label}${st.sort === c.k ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}${c.col !== false && cfg.table && Store.colmeta[cfg.table][c.col || c.k] ? `<small>${c.col || c.k}</small>` : ''}</th>`).join('')}${cfg.actions ? '<th></th>' : ''}</tr></thead>
+      <tbody>${view.length ? view.map((r, vi) => (cfg.group && (vi === 0 || cfg.group.key(view[vi - 1]) !== cfg.group.key(r)) ? `<tr class="dl-grp${GF ? ' dl-fold' + (GF.has(String(cfg.group.key(r))) ? ' closed' : '') : ''}" data-grp="${esc(cfg.group.key(r))}"${GF ? ` aria-expanded="${!GF.has(String(cfg.group.key(r)))}"` : ''}><td colspan="${cfg.cols.length + (cfg.actions ? 1 : 0) + (SEL ? 1 : 0)}">${GF ? `<div class="dl-gfold"><span class="fw-chev" aria-hidden="true">▾</span><div class="dl-gbody">` : ''}${cfg.group.head(r, rows.filter(x => cfg.group.key(x) === cfg.group.key(r)))}${GF ? '</div></div>' : ''}</td></tr>` : '') + (GF && GF.has(String(cfg.group.key(r))) ? '' : `<tr class="${cfg.onRow ? 'clickable' : ''}${GF ? ' dl-sub' : ''}${SEL && selSet.has(String(r.Id)) ? ' dl-on' : ''}" data-row="${esc(r.Id)}">${SEL ? `<td class="dl-ck">${canSel(r) ? `<input type="checkbox" data-ck="${esc(r.Id)}" ${selSet.has(String(r.Id)) ? 'checked' : ''} aria-label="Chọn">` : `<input type="checkbox" disabled aria-label="Không chọn được" title="${esc((SEL.why && SEL.why(r)) || 'Không chọn được')}">`}</td>` : ''}${cfg.cols.map(c => `<td class="${c.num ? 'num' : ''}${c.minor ? ' dt-minor' : ''}">${c.render ? c.render(r) : (cfg.table ? UI.val(cfg.table, c.k, r[c.k], r) : esc(r[c.k]))}</td>`).join('')}${cfg.actions ? `<td class="actions">${cfg.actions(r)}</td>` : ''}</tr>`)).join('') : `<tr><td colspan="${cfg.cols.length + 1 + (SEL ? 1 : 0)}" class="empty">${empty}</td></tr>`}</tbody></table></div>
+      ${cfg.pager === false ? '' : pagerHtml(total, pages)}`;
+      if (st.q) U.markIn(el.querySelector('tbody'), U.foldToks(st.q));
       const qi = el.querySelector('[data-q]'); if (qi) { qi.oninput = e => { st.q = e.target.value; st.page = 1; const pos = e.target.selectionStart; render(); const n = el.querySelector('[data-q]'); n.focus(); n.setSelectionRange(pos, pos); }; }
       el.querySelectorAll('[data-f]').forEach(s => s.onchange = e => { st.f[s.dataset.f] = e.target.value; st.page = 1; render(); });
       el.querySelectorAll('th.sortable').forEach(th => th.onclick = () => { const k = th.dataset.sort; if (st.sort === k) st.dir *= -1; else { st.sort = k; st.dir = 1; } render(); });
-      el.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { st.page = +b.dataset.pg; render(); });
-      const sz = el.querySelector('[data-size]'); if (sz) sz.onchange = e => { st.size = +e.target.value; st.page = 1; render(); };
-      if (cfg.onRow) el.querySelectorAll('tr[data-row]').forEach(tr => tr.onclick = e => { if (e.target.closest('button,a,input,select')) return; cfg.onRow(tr.dataset.row); });
+      if (GF) el.querySelectorAll('tr.dl-fold').forEach(tr => tr.onclick = e => { if (e.target.closest('button, a, input, select, label')) return; const k = tr.dataset.grp; GF.has(k) ? GF.delete(k) : GF.add(k); render(); });
+      el.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { st.page = +b.dataset.pg; render(); if (L2) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
+      const sz = el.querySelector('[data-size]'); if (sz) sz.onchange = e => { st.size = +e.target.value; st.page = 1; if (sizeKey) { try { localStorage.setItem(sizeKey, String(st.size)); } catch (x) { /* bỏ qua */ } } render(); };
+      if (cfg.onRow) el.querySelectorAll('tr[data-row]').forEach(tr => tr.onclick = e => { if (e.target.closest('button,a,input,select,label,.dl-ck')) return; cfg.onRow(tr.dataset.row); });
+      if (L2) {
+        const qx = el.querySelector('[data-qx]'); if (qx) qx.onclick = () => { st.q = ''; st.page = 1; render(); el.querySelector('[data-q]').focus(); };
+        el.querySelectorAll('[data-dd]').forEach(b => b.onclick = e => { e.stopPropagation(); if (st.open === b.dataset.dd) { st.open = null; el.querySelector('[data-dlpop]').classList.add('hide'); return; } openPop(b.dataset.dd, all); });
+        el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const a = st.mf[b.dataset.rm] || []; a.splice(a.indexOf(b.dataset.v), 1); st.page = 1; render(); });
+        el.querySelectorAll('[data-clrall]').forEach(b => b.onclick = () => { st.mf = {}; st.q = ''; st.page = 1; if (L2.tabs) st.tab = L2.tabs[0].k; render(); });
+        const pop = el.querySelector('[data-dlpop]'); if (pop) pop.onclick = e => e.stopPropagation();
+        el._dlClose = () => { st.open = null; if (pop) pop.classList.add('hide'); };
+        if (st.open) openPop(st.open, all, popQ);
+      }
+      if (SEL) {
+        el.querySelectorAll('[data-ck]').forEach(c => c.onchange = () => { if (c.checked) selSet.add(c.dataset.ck); else selSet.delete(c.dataset.ck); render(); });
+        const ca = el.querySelector('[data-ckall]'); if (ca) ca.onchange = () => { view.filter(canSel).forEach(r => (ca.checked ? selSet.add(String(r.Id)) : selSet.delete(String(r.Id)))); render(); };
+        const cf = el.querySelector('[data-ckfilt]'); if (cf) cf.onclick = () => { rows.filter(canSel).forEach(r => selSet.add(String(r.Id))); render(); };
+        const cc = el.querySelector('[data-ckclr]'); if (cc) cc.onclick = () => { selSet.clear(); render(); };
+        const bb = el.querySelector('[data-bulk]'); if (bb && SEL.wire) SEL.wire(bb, [...selSet], () => { selSet.clear(); render(); });
+      }
       cfg.after && cfg.after(el, rows);
     };
     render();
-    return { render, state: st, setFilter(k, v) { st.f[k] = v; st.page = 1; render(); } };
+    return { render, state: st, selected: () => (selSet ? [...selSet] : []), clearSel() { if (selSet) { selSet.clear(); render(); } }, setFilter(k, v) { st.f[k] = v; st.page = 1; render(); }, setMulti(k, arr) { st.mf[k] = arr; st.page = 1; render(); } };
   };
+  // Bấm ra ngoài → đóng nút lọc thả xuống đang mở (mọi bảng list2); Esc cũng đóng.
+  document.addEventListener('click', () => document.querySelectorAll('.dl-host').forEach(h => h._dlClose && h._dlClose()));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.dl-host').forEach(h => h._dlClose && h._dlClose()); });
   // ---------- Form sinh từ schema ----------
   const SKIP = new Set(['Id', 'CreatedDate', 'CreatedBy', 'ModifiedDate', 'ModifiedBy', 'DeletedDate', 'DeletedBy', 'DeleteddBy', 'IsDeleted']);
   // UI-6.18 E (D-99 f, CLAUDE.md §4.5 điểm 11): chứng từ có luồng trạng thái – form tự sinh KHÔNG hiện ô trạng thái (đổi bằng nút nghiệp vụ), số chứng từ,
@@ -195,7 +315,7 @@
     const id = 'f_' + m.name, req = !m.nullable && !m.def;
     if (m.name.endsWith('Id')) {
       const dst = Store.target(t, m.name);
-      if (dst) return `<select class="select" id="${id}" name="${m.name}" ${req ? 'required' : ''}><option value="">— Chọn ${esc(UI.tableVi(dst))} —</option>${Store.rows(dst).slice(0, 400).map(r => `<option value="${esc(r.Id)}" ${r.Id === v ? 'selected' : ''}>${esc(Store.label(dst, r))}</option>`).join('')}</select>`;
+      if (dst) return `<select class="select" id="${id}" name="${m.name}" ${req ? 'required' : ''}><option value="">— Chọn ${esc(UI.tableVi(dst))} —</option>${UI.liveRows(dst, v).slice(0, 400).map(r => `<option value="${esc(r.Id)}" ${r.Id === v ? 'selected' : ''}>${esc(Store.label(dst, r))}</option>`).join('')}</select>`;
       return `<input class="input mono" id="${id}" name="${m.name}" value="${esc(v || '')}" placeholder="Tham chiếu chưa xác định bảng đích (GAP)" ${req ? 'required' : ''}>`;
     }
     const sd = Store.statusDef(t, m.name);
@@ -620,7 +740,8 @@
     'OrderReconciliation']);
   // MENU-4 nhóm C (D-75 e): dữ liệu sinh từ thao tác nghiệp vụ – chỉ xem, không Thêm / Sửa tay: Sản lượng (ghi khi kết thúc mẻ nấu),
   // Xếp hàng lên xe (DeliveryRoute/Load), Xác nhận đã giao (màn Theo dõi chuyến / bot), Liên kết tài khoản chat (mã liên kết D-62 + nút Liên kết / Gỡ ở modules/ghep.js).
-  UI.VIEW_ONLY = new Set(['ProductionOrder', 'ProductionOutput', 'DeliveryLoading', 'ProofOfDeliverie', 'UserExternalIdentity']);
+  UI.VIEW_ONLY = new Set(['ProductionOrder', 'ProductionOutput', 'DeliveryLoading', 'ProofOfDeliverie', 'UserExternalIdentity',
+    'AuditChange', 'IntegrationLog']); // GOLIVE-1.2 (IT-3.19-2): sổ do hệ thống tự ghi – không có nút Tạo mới
   UI.viewOnly = t => Store.isLive && UI.VIEW_ONLY.has(t);
   UI.readOnly = t => Store.isLive && (UI.APPEND_ONLY.has(t) || UI.VIEW_ONLY.has(t));
   UI.detail = (t, id, opt = {}) => {
@@ -680,6 +801,19 @@
   });
   // Vùng ngưỡng min – max (nhiệt độ) + nhãn.
   const bandPlugin = { id: 'dcBand', beforeDatasetsDraw(c, a, o) { const b = o && o.band; if (!b) return; const y = c.scales.y, x = c.chartArea; if (!y) return; const t = y.getPixelForValue(b.max), bt = y.getPixelForValue(b.min); c.ctx.save(); c.ctx.fillStyle = 'rgba(94,155,58,.10)'; c.ctx.fillRect(x.left, Math.min(t, bt), x.right - x.left, Math.abs(bt - t)); c.ctx.strokeStyle = 'rgba(94,155,58,.45)'; c.ctx.setLineDash([4, 4]); [t, bt].forEach(p => { c.ctx.beginPath(); c.ctx.moveTo(x.left, p); c.ctx.lineTo(x.right, p); c.ctx.stroke(); }); if (b.label) { c.ctx.setLineDash([]); c.ctx.fillStyle = 'rgba(70,110,45,.9)'; c.ctx.font = '11px ' + (c.options.font && c.options.font.family || 'sans-serif'); c.ctx.fillText(b.label, x.left + 6, Math.min(t, bt) + 13); } c.ctx.restore(); } };
+  // DSX-1.3 (D-176 d): chữ trên đầu cột / cuối thanh (topText), chấm dưới cột (marks), chữ giữa 2 thanh ngang (gaps) – dùng chung, chỉ vẽ khi spec có.
+  const markPlugin = { id: 'dcMarks', afterDatasetsDraw(c, a, o) {
+    const sp = o && o.key && CH.cfg.get(o.key); if (!sp || (!sp.topText && !sp.marks && !sp.gaps)) return;
+    const ctx = c.ctx, x = c.chartArea, horiz = c.options.indexAxis === 'y', meta = c.getDatasetMeta(0), fam = (c.options.font && c.options.font.family) || 'sans-serif';
+    ctx.save(); ctx.font = '600 10.5px ' + fam;
+    (meta.data || []).forEach((el, i) => {
+      const t = sp.topText && sp.topText(i);
+      if (t && t.t) { ctx.fillStyle = t.c || '#29352D'; if (horiz) { ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const w = ctx.measureText(t.t).width; const px = el.x + 6 + w > x.right ? el.x - 6 - w : el.x + 6; ctx.fillStyle = px < el.x ? '#fff' : (t.c || '#29352D'); ctx.fillText(t.t, px, el.y); } else { ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(t.t, el.x, Math.max(x.top + 10, el.y - 4)); } }
+      if (sp.marks && sp.marks(i) && !horiz) { ctx.fillStyle = sp.markColor || '#F0B567'; ctx.beginPath(); ctx.arc(el.x, x.bottom - 5, 3.5, 0, Math.PI * 2); ctx.fill(); }
+    });
+    if (sp.gaps && horiz) { const ys = (meta.data || []).map(el => el.y); ctx.font = '11px ' + fam; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      sp.gaps.forEach((g, i) => { if (!g || !g.t || i < 1 || ys[i] === undefined) return; ctx.fillStyle = g.c || '#7D8590'; ctx.fillText(g.t, x.left + 6, (ys[i - 1] + ys[i]) / 2); }); }
+    ctx.restore(); } };
   // Tổng ở tâm vành khuyên.
   const centerPlugin = { id: 'dcCenter', afterDraw(c, a, o) { if (!o || o.text === undefined) return; const m = c.getDatasetMeta(0); if (!m || !m.data[0]) return; const { x, y } = m.data[0]; c.ctx.save(); c.ctx.textAlign = 'center'; c.ctx.fillStyle = o.color || '#29352D'; c.ctx.font = '700 18px ' + (o.family || 'sans-serif'); c.ctx.fillText(o.text, x, y + 2); if (o.sub) { c.ctx.font = '11px ' + (o.family || 'sans-serif'); c.ctx.fillStyle = '#7D8590'; c.ctx.fillText(o.sub, x, y + 18); } c.ctx.restore(); } };
   function buildConfig(sp, fig) {
@@ -701,6 +835,7 @@
     const datasets = sp.series.map((s, i) => {
       const t = s.type || base || 'line', c = colorOf(s, i), bad = sp.badFn || (sp.band ? v => v < sp.band.min || v > sp.band.max : null);
       const d = { type: t, label: s.name, data: s.values.map(v => (v === undefined ? null : v)), backgroundColor: t === 'bar' ? c : (s.fill || s.fillTo !== undefined ? c + '2E' : c), borderColor: c, order: t === 'line' ? 1 : 2 };
+      if (s.colors) { d.backgroundColor = s.colors; d.borderColor = s.colors; } // DSX-1.3: màu riêng từng thanh (vd chuỗi 5 khâu, lý do lỗi)
       if (s.axis === 'right' && !horiz && !spark) d.yAxisID = 'y2'; // RPT-2 (D-148 e): chuỗi đọc theo trục phải
       if (t === 'bar') Object.assign(d, { borderRadius: 4, maxBarThickness: horiz ? 18 : 26, categoryPercentage: .7, barPercentage: .9 });
       else Object.assign(d, { borderWidth: spark ? 1.6 : 2, tension: .3, spanGaps: true, fill: s.fillTo !== undefined ? s.fillTo : (s.fill ? 'origin' : false), borderDash: s.dashed ? [6, 4] : undefined,
@@ -715,7 +850,10 @@
     const scales = spark ? { x: { display: false }, y: { display: false, beginAtZero: false } } : horiz ? { x: valAxis, y: catAxis } : { x: catAxis, y: valAxis };
     // RPT-2 (D-148 e): series { axis: 'right' } → trục phải riêng (không kẻ lưới), cùng cách rút gọn số.
     if (!spark && !horiz && sp.series.some(s => s.axis === 'right')) scales.y2 = Object.assign({}, valAxis, { position: 'right', min: undefined, max: undefined, grid: { display: false }, ticks: Object.assign({}, valAxis.ticks) });
-    return { type: base || 'bar', data: { labels: sp.labels, datasets }, options: { responsive: true, maintainAspectRatio: false, indexAxis: horiz ? 'y' : 'x', animation: { duration: 300 }, font: { family }, interaction: { mode: 'index', intersect: false, axis: horiz ? 'y' : 'x' }, layout: { padding: spark ? 2 : { top: 4, right: 8 } }, scales, plugins: { legend, tooltip: spark ? Object.assign(tip, { displayColors: false }) : tip, dcBand: { band: sp.band } } }, plugins: [bandPlugin] };
+    return { type: base || 'bar', data: { labels: sp.labels, datasets }, options: { responsive: true, maintainAspectRatio: false, indexAxis: horiz ? 'y' : 'x', animation: { duration: 300 }, font: { family }, interaction: { mode: 'index', intersect: false, axis: horiz ? 'y' : 'x' }, layout: { padding: spark ? 2 : { top: 4, right: 8 } }, scales, plugins: { legend, tooltip: spark ? Object.assign(tip, { displayColors: false }) : tip, dcBand: { band: sp.band }, dcMarks: { key: fig.dataset.dcc } },
+      // DSX-1.3: onPick(i) – bấm cột / thanh (cả vùng của nhãn đó) → màn tự lọc; con trỏ tay khi rê
+      onClick: sp.onPick ? (e, els, ch) => { const p = ch.getElementsAtEventForMode(e, 'index', { intersect: false, axis: horiz ? 'y' : 'x' }, false); if (p.length) sp.onPick(p[0].index); } : undefined,
+      onHover: sp.onPick ? (e, els, ch) => { ch.canvas.style.cursor = ch.getElementsAtEventForMode(e, 'index', { intersect: false, axis: horiz ? 'y' : 'x' }, false).length ? 'pointer' : 'default'; } : undefined }, plugins: [bandPlugin, markPlugin] };
   }
   // RESP-1.3 (D-156 h): khung hẹp (< 520 px – điện thoại, cột hẹp) → chú giải xuống dưới giữa, trục bớt nhãn (≤ 4 mốc số, ≤ 6 nhãn);
   // xoay màn / đổi cỡ → Chart.js tự co theo khung (responsive), hàm dưới tính lại chú giải + nhãn rồi vẽ lại không hiệu ứng.
@@ -779,7 +917,8 @@
   //    bảng số / ma trận (≥ 4 cột số, tiêu đề 2 tầng, .matrix) = cuộn trong khung + cột đầu ghim. Cột có class dt-minor ẩn ở < 1200.
   //    Bảng nhập liệu (ô nhập trong dòng) = thẻ nhãn: ô. Bảng không muốn thành thẻ: class no-card.
   // 2) Ô thao tác trên dòng có ≥ 2 nút → gom vào ⋯ ở < 1200 (menu nổi, chạm ngoài để đóng). Nút chỉ có biểu tượng mang chữ từ title / data-*.
-  // 3) Phần đầu trang (.heading-actions): ≥ 2 nút phụ → điện thoại giữ nút chính, nút phụ vào ⋯ (D-80 d).
+  // 3) Phần đầu trang (.heading-actions): mọi cỡ màn hiện TỐI ĐA 3 nút (nút chính luôn hiện, rồi nút phụ theo thứ tự), còn lại vào ⋯ ngoài cùng bên phải
+  //    (anh chốt 10/12/2026); điện thoại: ≥ 2 nút phụ → chỉ giữ nút chính, mọi nút phụ vào ⋯ (D-80 d).
   // 4) Thanh lọc (.toolbar của UI.table, .c360-filter của D.filterBar): ≥ 2 ô lọc → điện thoại thành nút "Lọc (n)" mở tấm trượt đáy.
   // 5) Hàng tab cuộn ngang (CSS) + tab đang chọn tự cuộn vào giữa.
   const RESP_MATRIX = '.mw-table, .fw-table, .pp2-tbl, #sfBody table';
@@ -801,7 +940,8 @@
     if (!head || !body || !head.rows.length) return;
     const hr = head.rows[head.rows.length - 1], ths = [...hr.cells];
     const nums = ths.filter(th => th.classList.contains('num')).length;
-    if (head.rows.length > 1 || ths.some(th => th.colSpan > 1) || nums >= 4) { t.classList.add('dt-pin'); return; }
+    // DMTC-3.4: bảng khuôn danh sách gọn (.dl-card – list2) luôn thành thẻ trên điện thoại kể cả ≥ 4 cột số (NCC: mặt hàng, NL chỉ NCC này, đơn mua, sự cố).
+    if (head.rows.length > 1 || ths.some(th => th.colSpan > 1) || (nums >= 4 && !t.closest('.dl-card'))) { t.classList.add('dt-pin'); return; }
     const rows = [...body.rows].filter(r => r.cells.length === ths.length);
     const labels = ths.map(cellLabel);
     const form = rows.some(r => r.querySelector('td input:not([type=checkbox]):not([type=radio]):not([type=hidden]), td select, td textarea'));
@@ -847,11 +987,42 @@
     const items = [...td.children].filter(e => e.matches('button, a.btn, a[data-act], .btn') && !e.matches('.acts-more'));
     if (items.length >= 2) foldInto(td, items, 'row-fold');
   }
+  const HEAD_MAX = 3;
+  const isBtn = e => e.matches('button, a.btn, .btn') && !e.matches('.acts-more, .hdr-proxy, .help-q');
+  const shown = e => !e.hidden && !e.classList.contains('hide') && e.style.display !== 'none';
+  // Chạy lại được: nút do module chèn muộn (Xuất Excel, nút theo quyền…) → lần quét sau xếp lại; chữ ký = số nút ngoài + trong menu.
   function respHead(h) {
-    const all = [...h.children].filter(e => e.matches('button, a.btn, .btn'));
-    const sec = all.filter(b => !b.matches('.primary, .orange, .btn-primary'));
-    if (sec.length < 2) return; // chưa đủ – nút thêm sau (Xuất Excel nạp muộn) thì lần quét sau gom
-    h.dataset.rc = '1'; foldInto(h, sec, 'hdr-fold');
+    const menu = h.querySelector(':scope > .acts-menu');
+    const out = [...h.children].filter(isBtn), inMenu = menu ? [...menu.children].filter(isBtn) : [];
+    const sig = out.length + '|' + inMenu.length + '|' + out.concat(inMenu).filter(shown).length;
+    if (h.dataset.rc === sig) return;
+    const all = out.concat(inMenu), vis = all.filter(shown);
+    const prim = vis.filter(b => b.matches('.primary, .orange, .btn-primary')), sec = vis.filter(b => !prim.includes(b));
+    const keep = sec.slice(0, Math.max(0, HEAD_MAX - prim.length)), over = sec.slice(keep.length);
+    if (sec.length < 2 && !over.length) {
+      // không cần ⋯: trả nút về hàng, bỏ ⋯ nếu có
+      if (menu) { inMenu.forEach(b => h.insertBefore(b, menu)); menu.remove(); }
+      h.querySelector(':scope > .acts-more')?.remove(); h.classList.remove('acts-fold', 'hdr-fold', 'hdr-over');
+      h.dataset.rc = out.length + inMenu.length + '|0|' + vis.length; return;
+    }
+    let more = h.querySelector(':scope > .acts-more'), m = menu;
+    if (!m) { m = document.createElement('div'); m.className = 'acts-menu'; m.setAttribute('role', 'menu'); }
+    if (!more) { more = document.createElement('button'); more.type = 'button'; more.className = 'btn more acts-more'; more.setAttribute('aria-label', 'Thao tác khác'); more.setAttribute('aria-haspopup', 'menu'); more.textContent = '⋯'; }
+    m.querySelectorAll(':scope > .hdr-proxy').forEach(p => p.remove());
+    // hàng: nút ẩn + nút chính + nút phụ được giữ (thứ tự gốc) → ⋯ → menu
+    all.filter(b => !over.includes(b)).forEach(b => { h.appendChild(b); b.classList.toggle('hdr-keep', keep.includes(b)); });
+    [...h.childNodes].forEach(n => { if (n.nodeType === 3 && !n.textContent.trim()) n.remove(); });
+    h.append(more, m);
+    // điện thoại: nút phụ được giữ cũng vào ⋯ → bản sao bấm hộ nút gốc (giữ nguyên trình xử lý của module)
+    keep.forEach(b => {
+      const p = document.createElement('button'); p.type = 'button'; p.className = 'btn hdr-proxy'; p.innerHTML = b.innerHTML;
+      if (!p.textContent.trim()) p.insertAdjacentHTML('beforeend', `<span class="acts-lb">${esc(btnName(b))}</span>`);
+      p.disabled = !!b.disabled; p.onclick = () => b.click(); m.appendChild(p);
+    });
+    over.forEach(b => { b.classList.remove('hdr-keep'); if (!b.textContent.trim()) { const n = btnName(b); if (n && !b.querySelector('.acts-lb')) b.insertAdjacentHTML('beforeend', `<span class="acts-lb">${esc(n)}</span>`); } m.appendChild(b); });
+    h.classList.add('acts-fold', 'hdr-fold'); h.classList.toggle('hdr-over', over.length > 0);
+    const o2 = [...h.children].filter(isBtn), i2 = [...m.children].filter(isBtn);
+    h.dataset.rc = o2.length + '|' + i2.length + '|' + o2.concat(i2).filter(shown).length;
   }
   const FILTER_CTL = 'select, input[type=date], input[type=month], input[type=week], input[type=time], input[type=number], input[type=datetime-local]';
   function respFilter(bar) {
@@ -875,7 +1046,7 @@
   function respScan() {
     document.querySelectorAll('#content table:not([data-rc]), .modal-content table:not([data-rc]), .drawer table:not([data-rc])').forEach(respTable);
     document.querySelectorAll('td.actions:not([data-rc]), td.dt-act:not([data-rc])').forEach(respActs);
-    document.querySelectorAll('.heading-actions:not([data-rc])').forEach(respHead);
+    document.querySelectorAll('.heading-actions').forEach(respHead);
     document.querySelectorAll('.toolbar:not([data-rc]), .c360-filter:not([data-rc])').forEach(respFilter);
     document.querySelectorAll('.tabs, .c360-tabs, .ac-tabs, .apr-tabs, .mc-tabs, .rp-tabs').forEach(tb => {
       const a = tb.querySelector('.active, .on, [aria-selected="true"]'); if (!a || tb._rcOn === a || tb.scrollWidth <= tb.clientWidth + 2) return;
@@ -905,5 +1076,75 @@
   // cuộn trang / khung bảng → đóng menu nổi (bỏ qua cuộn ngay sau khi mở và cuộn bên trong menu)
   addEventListener('scroll', e => { if (Date.now() - actsAt < 400 || (e.target.closest && e.target.closest('.acts-menu'))) return; closeActs(); }, true);
   addEventListener('resize', () => closeActs());
+  /* DMTC-1 (D-168): ô gõ – gợi ý tìm không dấu thay <datalist> (datalist của trình duyệt không khớp "suon" với "Sườn").
+   * items: [{ value, text, sub? }] hoặc hàm trả mảng; chọn → input.value = value + phát sự kiện change (mã cũ đọc onchange giữ nguyên).
+   * ↑ ↓ Enter chọn, Esc đóng; tối đa 40 gợi ý, ưu tiên khớp đầu tên. */
+  UI.suggest = (input, items, opt) => {
+    if (!input) return;
+    opt = opt || {};
+    input.removeAttribute('list'); input.setAttribute('autocomplete', 'off');
+    const pop = document.createElement('div'); pop.className = 'sg-pop hide'; pop.setAttribute('role', 'listbox');
+    document.body.appendChild(pop);
+    let shown = [], k = -1;
+    const all = () => (typeof items === 'function' ? items() : items) || [];
+    const place = () => { const r = input.getBoundingClientRect(); pop.style.left = r.left + 'px'; pop.style.top = (r.bottom + 4) + 'px'; pop.style.width = Math.max(r.width, 280) + 'px'; };
+    const close = () => { pop.classList.add('hide'); k = -1; };
+    const render = () => {
+      const toks = UTIL.foldToks(input.value);
+      if (!toks.length) { close(); return; }
+      const q0 = toks.join(' ');
+      shown = all().map(it => { const f = UTIL.fold(it.text + ' ' + (it.sub || '')); return toks.every(t => f.includes(t)) ? { it, s: f.startsWith(q0) ? 0 : 1 } : null; })
+        .filter(Boolean).sort((a, b) => a.s - b.s).slice(0, 40).map(x => x.it);
+      k = shown.length ? 0 : -1;
+      pop.innerHTML = shown.length ? shown.map((it, i) => `<div class="sg-it ${i === k ? 'on' : ''}" data-sg="${i}" role="option"><span>${UTIL.esc(it.text)}</span>${it.sub ? `<small class="muted">${UTIL.esc(it.sub)}</small>` : ''}</div>`).join('')
+        : `<div class="sg-empty">${UTIL.esc(opt.empty || 'Không có kết quả')}</div>`;
+      UTIL.markIn(pop, toks);
+      place(); pop.classList.remove('hide');
+    };
+    const choose = i => { const it = shown[i]; if (!it) return; input.value = it.value; close(); input.dispatchEvent(new Event('change', { bubbles: true })); };
+    const hi = () => pop.querySelectorAll('[data-sg]').forEach(n => n.classList.toggle('on', +n.dataset.sg === k));
+    input.addEventListener('input', render);
+    input.addEventListener('keydown', e => {
+      if (pop.classList.contains('hide')) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); k = Math.min(shown.length - 1, k + 1); hi(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); k = Math.max(0, k - 1); hi(); }
+      else if (e.key === 'Enter' && k >= 0) { e.preventDefault(); e.stopPropagation(); choose(k); }
+      else if (e.key === 'Escape') { e.stopPropagation(); close(); }
+    });
+    pop.addEventListener('mousedown', e => { const n = e.target.closest('[data-sg]'); if (n) { e.preventDefault(); choose(+n.dataset.sg); } });
+    input.addEventListener('blur', () => setTimeout(close, 150));
+    // Ô bị gỡ khỏi trang (vẽ lại / đóng hộp thoại) → gỡ khung gợi ý.
+    const onScroll = e => { if (!pop.classList.contains('hide') && !pop.contains(e.target)) place(); };
+    addEventListener('scroll', onScroll, true);
+    const gc = setInterval(() => { if (!input.isConnected) { pop.remove(); clearInterval(gc); removeEventListener('scroll', onScroll, true); } }, 2000);
+  };
+  // GOLIVE-1.4 (G-DL-1): ô chọn danh mục bỏ dòng Ngừng hoạt động (Status Inactive / IsActive = 0 – vd dữ liệu [DEMO] đã ngừng), giữ dòng đang được chọn.
+  UI.isInactive = r => !!r && (r.Status === 'Inactive' || r.IsActive === false || r.IsActive === 0);
+  UI.liveRows = (t, keep) => Store.rows(t).filter(r => !UI.isInactive(r) || (keep && r.Id === keep));
+  // GOLIVE-1.3 (G-UX-2, SALCON-E01-1, POS-E20-1 – luật 4.5 mục 10 "ô chọn có tìm"): MỌI ô chọn trong form / hộp thoại / ngăn kéo có > UI.SEARCH_MIN mục
+  // (khách hàng, NCC, đơn hàng liên quan, nguyên liệu…) tự có ô tìm phía trên – gõ không dấu để lọc, còn đúng 1 mục thì tự chọn. Ô đã có tìm riêng (.pick-search)
+  // hoặc gắn data-no-search thì bỏ qua. Theo dõi DOM (MutationObserver) nên form dựng sau (vẽ lại ô) cũng được gắn – không phải sửa từng màn.
+  UI.SEARCH_MIN = 15;
+  const foldS = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+  UI.enhanceSelects = root => {
+    (root || document).querySelectorAll('.modal select, .dc-modal select, .drawer select, .form-grid select').forEach(sel => {
+      if (sel.dataset.ss || sel.multiple || sel.hasAttribute('data-no-search') || sel.options.length <= UI.SEARCH_MIN + 1) return;
+      sel.dataset.ss = '1';
+      if (sel.closest('.pick-search') || sel.closest('table')) return;
+      const box = document.createElement('div'); box.className = 'pick-search ss-auto';
+      const inp = document.createElement('input');
+      inp.type = 'search'; inp.className = 'input'; inp.autocomplete = 'off'; inp.placeholder = 'Gõ để tìm trong ' + U.num(sel.options.length - 1) + ' mục…';
+      inp.setAttribute('aria-label', 'Tìm trong danh sách');
+      sel.parentNode.insertBefore(box, sel); box.appendChild(inp); box.appendChild(sel);
+      inp.addEventListener('input', () => {
+        const q = foldS(inp.value.trim()), hits = [];
+        [...sel.options].forEach((o, i) => { const keep = !q || (i === 0 && o.value === '') || o.selected || foldS(o.textContent).includes(q); o.hidden = !keep; if (keep && o.value !== '') hits.push(o); });
+        if (q && hits.length === 1 && sel.value !== hits[0].value) { sel.value = hits[0].value; sel.dispatchEvent(new Event('change', { bubbles: true })); }
+      });
+    });
+  };
+  let ssQueued = false;
+  new MutationObserver(() => { if (ssQueued) return; ssQueued = true; requestAnimationFrame(() => { ssQueued = false; UI.enhanceSelects(document); }); })
+    .observe(document.documentElement, { childList: true, subtree: true });
   window.UI = UI;
 })();

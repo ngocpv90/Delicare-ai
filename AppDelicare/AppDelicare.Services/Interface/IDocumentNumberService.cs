@@ -63,6 +63,12 @@ namespace AppDelicare.Services.Interface
         RetailOrder,
         /// <summary>Phiếu sơ chế – <c>SC-YYMMDD-NNNN</c> (PrepOrder.PrepOrderNumber, SCB-1 / D-161).</summary>
         PrepOrder,
+        /// <summary>Phiếu chuyển kho – <c>CK-YYMMDD-NNNN</c> (StockTransfer.TransferNumber, KHO-2.1 / D-164 l, GAP-SCB-08).</summary>
+        StockTransfer,
+        /// <summary>Đơn mua tuần – <c>DT-YYMMDD-NNN</c> (YYMMDD = Thứ 2 của tuần giao; PurchaseOrder.WeeklyOrderNo – nhiều PO ngày dùng chung 1 số, SCB-3 / D-161 f, GAP-SCB-06).</summary>
+        WeeklyPurchaseOrder,
+        /// <summary>Phiếu mua – <c>PM-YYMMDD-NNNN</c> (PurchaseRequest.RequestNumber / RequestNo, PM-1 / D-180 c: Mua hàng lập tay từ kế hoạch mua tuần).</summary>
+        PurchaseSlip,
 
         // ---------- Danh mục (dạng A) ----------
         /// <summary>Khách hàng doanh nghiệp – <c>KHB-NNNNN</c> (Customer.Code, CIF = Code).</summary>

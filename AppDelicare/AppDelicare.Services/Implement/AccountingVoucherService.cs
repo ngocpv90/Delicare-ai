@@ -182,7 +182,7 @@ namespace AppDelicare.Services.Implement
                 }
                 Guid? shiftId = shiftOfPo.GetValueOrDefault(i.ProductionOrderId);
                 var sh = shiftId is { } sid ? shifts.GetValueOrDefault(sid) : null;
-                var bb = PackagingNormService.ParseTag(i.Note); // ACC-6: phiếu xuất bao bì theo ca → loại Xuất bao bì
+                var bb = PackagingNormService.TagOf(i); // ACC-6: phiếu xuất bao bì theo ca → loại Xuất bao bì
                 string? meal = bb?.Meal ?? MealOfShift(sh?.Code, sh?.Name);
                 string? target = ProductCode(meal);
                 string vType = bb != null ? VoucherType.Packaging : VoucherType.Issue;
@@ -222,10 +222,10 @@ namespace AppDelicare.Services.Implement
             // (e) Thành phẩm theo ngày × buổi: nhập kho = suất đã giao (gồm suất bù) + suất hủy / dư; xuất khác = suất bù (đơn bù giá 0) + hủy / dư.
             var orders = await db.Order.AsNoTracking().Where(o => !o.IsDeleted && o.MealDate >= from && o.MealDate < end
                     && (o.Status == OrderStatus.Delivered || o.Status == OrderStatus.Reconciled))
-                .Select(o => new { o.Id, o.MealDate, o.Note, o.TotalAmount }).ToListAsync();
+                .Select(o => new { o.Id, o.MealDate, o.Note, o.CustomerComplaintId, o.TotalAmount }).ToListAsync();
             var oIds = orders.Select(o => o.Id).ToList();
             var oLines = await db.OrderLine.AsNoTracking().Where(l => !l.IsDeleted && oIds.Contains(l.OrderId)).Select(l => new { l.OrderId, l.MealType, l.Quantity }).ToListAsync();
-            var comp = orders.Where(o => (o.Note ?? string.Empty).Contains("[DON_BU:", StringComparison.Ordinal) && (o.TotalAmount ?? 0m) == 0m).Select(o => o.Id).ToHashSet();
+            var comp = orders.Where(o => o.CustomerComplaintId != null && (o.TotalAmount ?? 0m) == 0m).Select(o => o.Id).ToHashSet();
             var orderDate = orders.ToDictionary(o => o.Id, o => o.MealDate.Date);
             var waste = (await db.MealWasteRecord.AsNoTracking().Where(w => !w.IsDeleted && w.OccurredAt >= from && w.OccurredAt < end && w.QuantityMeals != null && w.QuantityMeals > 0)
                 .Select(w => new { w.OccurredAt, w.ShiftId, w.QuantityMeals, w.WasteType }).ToListAsync())
@@ -310,6 +310,46 @@ namespace AppDelicare.Services.Implement
                 v.Amount = v.ListLine.Sum(x => x.Amount ?? 0m);
                 v.Note = $"{v.ListLine.Count} dòng · {(v.Amount >= 0 ? "nhập" : "xuất")} {N(Math.Abs(v.Amount ?? 0m))}";
                 list.Add(v);
+            }
+
+            // (h) KHO-3.2 (D-182 j): Chuyển đổi sơ chế – mỗi phiếu sơ chế đã nhập kho (FULL) = 1 chứng từ kho khác: xuất mã nhận (âm) + nhập mã sơ chế (dương), cùng tổng tiền.
+            //     Sau cờ Integration:Misa:PrepConversionEnabled (mặc định tắt) – PROPOSED – BA/PO CONFIRM chờ Kế toán chốt cách hạch toán trên AMIS.
+            if (_misa.PrepConversionEnabled)
+            {
+                var prepRows = await db.InventoryTransaction.AsNoTracking().Where(t => !t.IsDeleted && t.ReferenceType == PrepOrderStatus.Reference && t.ReferenceId != null
+                    && t.TransactionDate >= from && t.TransactionDate < end).ToListAsync();
+                var prepIds = prepRows.Select(t => t.Id).ToList();
+                var reversedIds = (await db.InventoryTransaction.AsNoTracking().Where(t => !t.IsDeleted && t.ReferenceType == InventoryLedgerService.ReversalReferenceType && t.ReferenceId != null && prepIds.Contains(t.ReferenceId.Value))
+                    .Select(t => t.ReferenceId!.Value).ToListAsync()).ToHashSet();
+                var prepIngIds = prepRows.Select(t => t.IngredientId).Where(id => !ingredients.ContainsKey(id)).Distinct().ToList();
+                var moreIngs = await db.Ingredient.AsNoTracking().Where(i => prepIngIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => new { i.Code, i.Name });
+                var prepNos = await db.PrepOrder.AsNoTracking().Where(p => prepRows.Select(r => r.ReferenceId).Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.PrepOrderNumber);
+                foreach (var g in prepRows.Where(t => !reversedIds.Contains(t.Id)).GroupBy(t => t.ReferenceId!.Value))
+                {
+                    var first = g.OrderBy(t => t.TransactionDate).First();
+                    var v = new VoucherModel
+                    {
+                        Key = $"{VoucherType.StockOther}|PREP|{g.Key:N}", Type = VoucherType.StockOther, Number = prepNos.GetValueOrDefault(g.Key) ?? first.TransactionNumber ?? g.Key.ToString("N")[..8],
+                        Date = first.TransactionDate.Date, ObjectCode = _misa.ReasonCodes.GetValueOrDefault("PREP_CONVERSION"), ObjectName = "Chuyển đổi sơ chế", Source = "Phiếu sơ chế đã nhập kho",
+                    };
+                    foreach (var ig in g.GroupBy(t => t.IngredientId))
+                    {
+                        decimal qty = ig.Sum(t => t.QuantityIn - t.QuantityOut);
+                        if (qty == 0) continue;
+                        string? code = ingredients.GetValueOrDefault(ig.Key)?.Code ?? moreIngs.GetValueOrDefault(ig.Key)?.Code;
+                        string? name = ingredients.GetValueOrDefault(ig.Key)?.Name ?? moreIngs.GetValueOrDefault(ig.Key)?.Name;
+                        decimal amount = ig.Sum(t => (t.QuantityIn - t.QuantityOut) * (t.UnitCost ?? 0m));
+                        v.ListLine.Add(new VoucherLineModel
+                        {
+                            Code = code, Name = name, Unit = UnitOf(ig.First().UnitId != Guid.Empty ? ig.First().UnitId : ig.First().UomId), Quantity = qty,
+                            UnitPrice = Math.Round(amount / qty, 2), Amount = Math.Round(amount, 0), Target = "Chuyển đổi sơ chế",
+                        });
+                    }
+                    if (v.ListLine.Count == 0) continue;
+                    v.Amount = v.ListLine.Sum(x => x.Amount ?? 0m);
+                    v.Note = $"{v.ListLine.Count} dòng · chênh {N(v.Amount ?? 0m)} (làm tròn)";
+                    list.Add(v);
+                }
             }
 
             // (g) Bảng công tháng – chỉ Excel (Chấm công › Bảng công tháng).

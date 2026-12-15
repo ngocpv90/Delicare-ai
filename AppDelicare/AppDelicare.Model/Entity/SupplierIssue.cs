@@ -31,5 +31,32 @@ namespace AppDelicare.Model.Entity
         [Column(TypeName = "datetime2(0)")]
         public DateTime? ClosedAt { get; set; }
         public Guid? OwnerId { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Phiếu trả NCC: lô trả (thay JSON [TRA_NCC:] – "lot").</summary>
+        public Guid? MaterialLotId { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Phiếu trả NCC: kho của lô.</summary>
+        public Guid? WarehouseId { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Phiếu trả NCC: vị trí trong kho.</summary>
+        public Guid? LocationId { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Phiếu trả NCC: đơn vị của số trả.</summary>
+        public Guid? UnitId { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Phiếu trả NCC: số trả.</summary>
+        [Column(TypeName = "decimal(18,4)")]
+        public decimal? Quantity { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Phiếu trả NCC: đơn giá (giá lô).</summary>
+        [Column(TypeName = "decimal(18,4)")]
+        public decimal? UnitCost { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Phiếu trả NCC: mã lý do (ReferenceLists:SupplierReturnReason).</summary>
+        [MaxLength(30)]
+        public string? ReasonCode { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Phiếu trả NCC: phiếu sự cố NCC gốc.</summary>
+        public Guid? LinkedIssueId { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Phiếu trả NCC: giao dịch sổ kho RETURN khi ghi sổ.</summary>
+        public Guid? InventoryTransactionId { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Phiếu trả NCC đã đóng: RETURN_REFUSED (NCC không nhận) / RETURN_CANCELLED (hủy).</summary>
+        [MaxLength(20)]
+        public string? ReturnOutcome { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Phiếu trả NCC: trạng thái lô trước khi tạm giữ (trả lại khi hủy / NCC không nhận).</summary>
+        [MaxLength(50)]
+        public string? PrevLotStatus { get; set; }
     }
 }

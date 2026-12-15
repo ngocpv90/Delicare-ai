@@ -20,5 +20,16 @@ namespace AppDelicare.Model.Entity
         public Guid? MaterialLotId { get; set; }
         public Guid UnitId { get; set; }
         public string? Note { get; set; }
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Kg bếp cân nhận (thay thẻ [NHAN:]).</summary>
+        [Column(TypeName = "decimal(18,4)")]
+        public decimal? ReceivedQuantity { get; set; }
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Kg sau rã đông (thay thẻ [RD:]).</summary>
+        [Column(TypeName = "decimal(18,4)")]
+        public decimal? ThawedQuantity { get; set; }
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Đã quét đúng lô (thay thẻ [LO_OK]).</summary>
+        public bool LotConfirmed { get; set; }
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Mã lý do quét lô lệch FEFO (thay thẻ [LECH_FEFO:]).</summary>
+        [MaxLength(250)]
+        public string? FefoDeviationReason { get; set; }
     }
 }

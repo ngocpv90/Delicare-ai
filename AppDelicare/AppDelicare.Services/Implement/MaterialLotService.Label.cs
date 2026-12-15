@@ -102,7 +102,7 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<LotCodeModel>.Fail($"Không tìm thấy lô \"{LotCodeRules.Parse(code) ?? code?.Trim()}\"");
                 }
-                var rows = await InventoryLotRules.LoadAsync(db, _clock.Today, _rules.ExpiringLotDays, materialLotId: lot.Id);
+                var rows = await InventoryLotRules.LoadAsync(db, _clock.Today, _rules.ExpiringLotDays, materialLotId: lot.Id, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince);
                 return Result<LotCodeModel>.Success(new LotCodeModel
                 {
                     Id = lot.Id, LotNumber = LotCodeRules.LotNumberOf(lot), IngredientId = lot.IngredientId,
@@ -155,6 +155,12 @@ namespace AppDelicare.Services.Implement
                 ?? (l.GoodsReceiptLineId is { } gl && grLines.TryGetValue(gl, out var g) ? receiptSuppliers.GetValueOrDefault(g.GoodsReceiptId) : null));
             var supIds = supplierOf.Values.Where(s => s != null).Select(s => s!.Value).Distinct().ToList();
             var suppliers = await db.Supplier.AsNoTracking().Where(s => supIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name);
+            // KHO-3 (D-182 h): lô sau sơ chế gộp nhiều NCC → tem "NCC chính +n NCC" (truy xuất đủ theo dòng phiếu sơ chế).
+            var prepSupplierCount = await (from po in db.PrepOrder.AsNoTracking()
+                                           join pl in db.PrepOrderLine.AsNoTracking() on po.Id equals pl.PrepOrderId
+                                           where !po.IsDeleted && !pl.IsDeleted && po.OutputLotId != null && ids.Contains(po.OutputLotId.Value) && pl.SupplierId != null
+                                           group pl.SupplierId by po.OutputLotId!.Value into g
+                                           select new { LotId = g.Key, N = g.Distinct().Count() }).ToDictionaryAsync(x => x.LotId, x => x.N);
             var balances = await db.InventoryBalance.AsNoTracking()
                 .Where(b => !b.IsDeleted && b.MaterialLotId != null && ids.Contains(b.MaterialLotId.Value))
                 .Select(b => new { LotId = b.MaterialLotId!.Value, b.StorageLocationId, b.OnHandQuantity, b.UnitId }).ToListAsync();
@@ -186,11 +192,11 @@ namespace AppDelicare.Services.Implement
                     {
                         MaterialLotId = lot.Id, LotNumber = number, Link = LotCodeRules.Link(baseUrl, number),
                         IngredientCode = ing?.Code, IngredientName = ing?.Name,
-                        SupplierName = supplierOf.GetValueOrDefault(lot.Id) is { } sid ? suppliers.GetValueOrDefault(sid) : null,
+                        SupplierName = (supplierOf.GetValueOrDefault(lot.Id) is { } sid ? suppliers.GetValueOrDefault(sid) : null) is { } sn && prepSupplierCount.GetValueOrDefault(lot.Id) > 1 ? $"{sn} +{prepSupplierCount[lot.Id] - 1} NCC" : (supplierOf.GetValueOrDefault(lot.Id) is { } sid2 ? suppliers.GetValueOrDefault(sid2) : null),
                         ReceivedDate = lot.ReceivedDate ?? lot.CreatedDate, ExpiryDate = lot.ExpiryDate, QuantityText = qtyText,
                         StorageType = ing?.StorageType, StorageName = LotLabelRenderer.ZoneName(ing?.StorageType),
                         LocationName = place?.StorageLocationId is { } lid ? locations.GetValueOrDefault(lid) : null,
-                        UseFirst = lot.Note?.Contains(ReceivingCode.UseFirstMarker) ?? false,
+                        UseFirst = lot.UseFirst,
                         CopyNo = c, Copies = item.Copies,
                     });
                 }
@@ -208,6 +214,8 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<FileContentModel>.Fail(labels.ResponseMessage);
                 }
+                // KHO-2.3 (D-164 k): in xong ghi đã in (lần đầu) + cộng số tem – lô rời khỏi "Chờ in tem".
+                await MarkPrintedAsync(request.ListItem.Where(i => i.MaterialLotId != Guid.Empty));
                 string name = labels.Data.Select(l => l.LotNumber).Distinct().Count() == 1 ? labels.Data[0].LotNumber : "nhieu-lo";
                 return Result<FileContentModel>.Success(new FileContentModel
                 {

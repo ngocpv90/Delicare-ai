@@ -246,7 +246,14 @@ namespace AppDelicare.Services.Implement
         /// Giờ chốt đơn của ngày ăn D = ngày D-1 lúc <c>BusinessRules:OrderCutoffHourPreviousDay</c> giờ (mặc định 20:00), giờ Việt Nam (IClock).
         /// Từ giờ chốt trở đi (≥) là "sau giờ chốt" (PROPOSED – BA/PO CONFIRM).
         /// </summary>
-        public DateTime CutoffOf(DateTime mealDate) => mealDate.Date.AddDays(-1).AddHours(_rules.OrderCutoffHourPreviousDay);
+        public DateTime CutoffOf(DateTime mealDate) => OrderChangeWindow.CutoffOf(mealDate, _rules.OrderCutoffHourPreviousDay);
+
+        /// <summary>KD-1.1 (D-165 e): khung giờ đổi số suất của ngày ăn – Tự do / Sau giờ chốt / Đã đóng (từ 00:00 ngày D).</summary>
+        public string ChangeWindowOf(DateTime mealDate) => OrderChangeWindow.Of(_clock.Now, mealDate, _rules.OrderCutoffHourPreviousDay);
+
+        private bool IsClosed(DateTime mealDate) => ChangeWindowOf(mealDate) == OrderChangeWindow.Closed;
+
+        private static string ClosedMessage(DateTime mealDate) => OrderChangeWindow.ClosedMessage(mealDate);
 
         private bool IsAfterCutoff(DateTime mealDate) => _clock.Now >= CutoffOf(mealDate);
 
@@ -415,6 +422,10 @@ namespace AppDelicare.Services.Implement
         private async Task<(Order? Order, List<OrderLine>? Lines, string? Error)> BuildOrderAsync(OrderCreateRequest request, List<string> warnings, bool extra = false)
         {
             DateTime day = request.MealDate.Date;
+            if (IsClosed(day))
+            {
+                return (null, null, ClosedMessage(day));
+            }
             if (IsAfterCutoff(day) && string.IsNullOrWhiteSpace(request.AfterCutoffReason))
             {
                 return (null, null, AfterCutoff(day, "tạo đơn"));
@@ -628,6 +639,7 @@ namespace AppDelicare.Services.Implement
                 string? error = order == null ? ConstantHelper.Message.RecordNotFoundMessage
                     : order.Status is not (OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Confirmed)
                         ? InvalidStatus(order, "sửa số suất", OrderStatus.Draft, OrderStatus.Submitted, OrderStatus.Confirmed)
+                    : IsClosed(order.MealDate) ? ClosedMessage(order.MealDate)
                     : IsAfterCutoff(order.MealDate) ? AfterCutoff(order.MealDate, "sửa số suất")
                     : (request.ListLine ?? []).Count == 0 ? ConstantHelper.Message.OrderNeedsLine
                     : null;
@@ -668,7 +680,7 @@ namespace AppDelicare.Services.Implement
                 string? historyWarning = await HistoryDeviationWarningAsync(order!, projected.Values.Sum());
                 if (historyWarning != null)
                 {
-                    order!.Note = string.IsNullOrWhiteSpace(order.Note) ? "[LECH_TB_4_TUAN] " + historyWarning : $"{order.Note}\n[LECH_TB_4_TUAN] {historyWarning}";
+                    AddOrderLog(order!.Id, LogHistoryVariance, historyWarning);
                 }
                 _unitOfWork.OrderRepository.Update(order);
                 error = await ApplyLinesAsync(order.Id, changes);
@@ -773,9 +785,23 @@ namespace AppDelicare.Services.Implement
                     : null;
             });
 
+        /// <summary>Nhật ký đơn (AuditChange – GAP-COL-1 P2): lệch dự báo / lệch TB 4 tuần / sửa sau giờ chốt; Note đơn chỉ còn lời người dùng.</summary>
+        internal const string LogForecastVariance = "ForecastVariance", LogHistoryVariance = "HistoryVariance", LogAfterCutoff = "ChangeAfterCutoff";
+
+        /// <summary>Thêm 1 dòng nhật ký cho đơn (người gọi lưu cùng lần SaveChanges / transaction của mình).</summary>
+        private void AddOrderLog(Guid orderId, string action, string text)
+        {
+            var actor = _services.GetService(typeof(ICurrentActor)) as ICurrentActor;
+            _unitOfWork.DbContext.AuditChange.Add(new AuditChange
+            {
+                Id = Guid.NewGuid(), IdChange = orderId, EntityName = nameof(Model.Entity.Order), Action = action,
+                Changes = $"- {text} {ConstantHelper.Break}", CreatedDate = _clock.Now, CreatedBy = actor?.Actor?.UserId, IsDeleted = false,
+            });
+        }
+
         /// <summary>
         /// Spec 6.6 confirm (Catalog 96): Submitted → Confirmed, trước giờ chốt. BE2.2: lệch dự báo |đặt − dự báo| / dự báo × 100 &gt;
-        /// <c>BusinessRules:ForecastVariancePctWarning</c> (10%) → cảnh báo (không chặn) + ghi nhận vào Note đơn dạng <c>[LECH_DU_BAO] …</c> (AuditChange tự ghi lần sửa đơn).
+        /// <c>BusinessRules:ForecastVariancePctWarning</c> (10%) → cảnh báo (không chặn) + ghi nhật ký AuditChange của đơn (<see cref="LogForecastVariance"/> – GAP-COL-1 P2, trước là thẻ <c>[LECH_DU_BAO]</c> trong Note).
         /// Kết quả trả <c>forecastQuantity</c> / <c>forecastVariancePercent</c> / <c>forecastVarianceExceeded</c>.
         /// </summary>
         public async Task<IResult<OrderDetailModel>> Confirm(OrderActionRequest request)
@@ -788,7 +814,6 @@ namespace AppDelicare.Services.Implement
                 string? historyWarning = await HistoryDeviationWarningAsync(current, lines.Where(l => l.Quantity > 0).Sum(l => l.Quantity));
                 if (historyWarning != null)
                 {
-                    request.Note = string.IsNullOrWhiteSpace(request.Note) ? "[LECH_TB_4_TUAN] " + historyWarning : $"{request.Note.Trim()}\n[LECH_TB_4_TUAN] {historyWarning}";
                     extraWarning = historyWarning;
                 }
                 var forecast = await ForecastOfAsync(current, lines);
@@ -799,7 +824,7 @@ namespace AppDelicare.Services.Implement
                         _rules.ForecastVariancePctWarning.ToString("0.##", CultureInfo.InvariantCulture));
                 }
             }
-            string? note = warning == null ? request.Note : string.IsNullOrWhiteSpace(request.Note) ? "[LECH_DU_BAO] " + warning : $"{request.Note.Trim()}\n[LECH_DU_BAO] {warning}";
+            string? note = request.Note;
             // BIZ-2.1 (D-77 – B2): đơn nhân viên nhập Nháp → Xác nhận thẳng (bỏ bước Gửi); Đã gửi chỉ còn cho đơn khách tự đăng ký.
             var result = await ChangeStatus(request.Id, [OrderStatus.Draft, OrderStatus.Submitted], OrderStatus.Confirmed, "xác nhận đơn", true, note, async order =>
             {
@@ -814,6 +839,18 @@ namespace AppDelicare.Services.Implement
             });
             if (result.ResponseCode == (int)HttpStatusCode.OK && result.Data != null)
             {
+                if (warning != null || extraWarning != null)
+                {
+                    if (extraWarning != null)
+                    {
+                        AddOrderLog(request.Id, LogHistoryVariance, extraWarning);
+                    }
+                    if (warning != null)
+                    {
+                        AddOrderLog(request.Id, LogForecastVariance, warning);
+                    }
+                    await _unitOfWork.DbContext.SaveChangesAsync();
+                }
                 foreach (var w in new[] { warning, extraWarning }.Where(w => w != null))
                 {
                     result.ResponseMessage = $"{result.ResponseMessage} – {w}";
@@ -885,11 +922,11 @@ namespace AppDelicare.Services.Implement
         /// <summary>
         /// BIZ-1.5 (D-77 e): CỐ ĐỊNH GIÁ lúc chốt – tra chính sách giá tại ngày ăn (PricePolicy/Resolve) cho từng dòng, ghi đơn giá + thành tiền vào dòng đơn,
         /// tính lại tổng đơn. Sau đó đối soát / giá vốn / bảng kê dùng giá đã ghi (không tra lại) – chính sách giá duyệt sau giờ chốt không đổi đơn đã chốt.
-        /// Dòng không tra được giá (chưa có chính sách) giữ giá đang có. Đơn bù (Note có [DON_BU:) giữ nguyên giá.
+        /// Dòng không tra được giá (chưa có chính sách) giữ giá đang có. Đơn bù (Order.CustomerComplaintId – GAP-COL-1 P2) giữ nguyên giá.
         /// </summary>
         private async Task FixPricesAtLockAsync(Order order)
         {
-            if (order.Note?.Contains("[DON_BU:", StringComparison.Ordinal) == true)
+            if (order.CustomerComplaintId != null)
             {
                 return;
             }
@@ -1128,7 +1165,9 @@ namespace AppDelicare.Services.Implement
                     break;
             }
             // BE2.2: sau giờ chốt, đơn Nháp / Đã gửi / Đã xác nhận / Đã chốt xin sửa qua duyệt ORDER_CHANGE_AFTER_CUTOFF.
-            if (afterCutoff && pending == null && AfterCutoffChangeStatuses.Contains(order.Status))
+            // KD-1.1 (D-165 e): từ 00:00 ngày ăn không còn đường sửa.
+            string window = ChangeWindowOf(order.MealDate);
+            if (afterCutoff && window != OrderChangeWindow.Closed && pending == null && AfterCutoffChangeStatuses.Contains(order.Status))
             {
                 actions.Add("requestChange");
             }
@@ -1137,7 +1176,7 @@ namespace AppDelicare.Services.Implement
             return new OrderDetailModel
             {
                 Order = order, StatusName = OrderStatus.Label(order.Status), CustomerName = customer, LocationName = location, ContractNumber = contract,
-                CutoffAt = CutoffOf(order.MealDate), IsAfterCutoff = afterCutoff, AllowedActions = actions,
+                CutoffAt = CutoffOf(order.MealDate), IsAfterCutoff = afterCutoff, ChangeWindow = window, AllowedActions = actions,
                 PendingApprovalId = pending?.Id, PendingApprovalNo = pending?.RequestNo, PendingApprovalType = pending?.BusinessType,
                 CanDecide = await _approvalRequestService.CanDecideAsync(pending?.Id),
                 ForecastQuantity = forecast.Total, ForecastVariancePercent = forecast.Variance,
@@ -1156,8 +1195,10 @@ namespace AppDelicare.Services.Implement
         }
 
         // ============================================================ BE2.2 – thêm / sửa đơn sau giờ chốt qua duyệt (ORDER_CHANGE_AFTER_CUTOFF, BUSINESS_RULES §2)
-        /// <summary>Trạng thái đơn được xin sửa sau giờ chốt (Nháp / Đã gửi = xin nhận muộn; Đã xác nhận / Đã chốt = xin đổi số suất).</summary>
-        private static readonly string[] AfterCutoffChangeStatuses = [OrderStatus.Draft, OrderStatus.Submitted, OrderStatus.Confirmed, OrderStatus.Locked];
+        /// <summary>Trạng thái đơn được xin sửa sau giờ chốt (Nháp / Đã gửi = xin nhận muộn; Đã xác nhận / Đã chốt / Đang sản xuất = xin đổi số suất).
+        /// SALES3-E05-1 (UAT-FULL-3): kế hoạch tự phát hành ngay lúc chốt 20:00 → đơn sang Đang sản xuất sau 1 giây; vẫn xin sửa được tới 23:59 hôm trước (D-165 e) –
+        /// duyệt xong tăng suất sinh lệnh bổ sung PHẦN TĂNG, giảm suất báo Kế hoạch + Bếp giảm mẻ (ProductionPlanService.SupplementForOrderAsync).</summary>
+        private static readonly string[] AfterCutoffChangeStatuses = [OrderStatus.Draft, OrderStatus.Submitted, OrderStatus.Confirmed, OrderStatus.Locked, OrderStatus.InProduction];
 
         /// <summary>Đề xuất lưu kèm yêu cầu duyệt (PayloadJson.proposal).</summary>
         private sealed class AfterCutoffProposal
@@ -1222,12 +1263,13 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var order = await _unitOfWork.OrderRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(o => o.Id == request.Id && !o.IsDeleted);
-                string? reason = request.Reason?.Trim();
+                // KD-1.1 (D-165 e): lý do theo danh mục (Khách báo muộn / KD quên nhập / Sự cố phía khách / Khác); không mã = chữ tự do (lệnh agent, API cũ).
+                var (reason, reasonError) = OrderChangeWindow.ReasonText(request.ReasonCode, request.Reason);
                 string? error = order == null ? ConstantHelper.Message.RecordNotFoundMessage
                     : !AfterCutoffChangeStatuses.Contains(order.Status) ? string.Format(ConstantHelper.Message.OrderChangeStatusInvalid, order.OrderNumber ?? order.OrderNo, OrderStatus.Label(order.Status))
+                    : IsClosed(order.MealDate) ? ClosedMessage(order.MealDate)
                     : !IsAfterCutoff(order.MealDate) ? string.Format(ConstantHelper.Message.OrderChangeBeforeCutoff, CutoffOf(order.MealDate).ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture))
-                    : string.IsNullOrEmpty(reason) || reason.Length < 3 ? ConstantHelper.Message.OrderChangeReasonRequired
-                    : null;
+                    : reasonError;
                 if (error == null && await PendingDeviationAsync(order!.Id) is { } pending)
                 {
                     error = string.Format(ConstantHelper.Message.OrderApprovalPending, pending.RequestNo);
@@ -1260,7 +1302,7 @@ namespace AppDelicare.Services.Implement
                     probe.Add(line!);
                     newLines.Add(new OrderCreateLineRequest { ContractMealId = input.ContractMealId, ShiftId = line!.ShiftId, Quantity = input.Quantity, Note = input.Note });
                 }
-                bool mustChange = order!.Status is OrderStatus.Confirmed or OrderStatus.Locked;
+                bool mustChange = order!.Status is OrderStatus.Confirmed or OrderStatus.Locked or OrderStatus.InProduction;
                 if (mustChange && changes.Count == 0 && newLines.Count == 0)
                 {
                     return Fail(ConstantHelper.Message.OrderChangeNothing);
@@ -1308,13 +1350,14 @@ namespace AppDelicare.Services.Implement
             }
             var lines = await _unitOfWork.OrderLineRepository.GetAll().AsNoTracking().Where(l => l.OrderId == orderId && !l.IsDeleted)
                 .OrderBy(l => l.Id).Select(l => new { l.Id, l.Quantity }).ToListAsync();
-            string phase = order.Status is OrderStatus.Confirmed or OrderStatus.Locked ? "CONFIRMED_OR_LOCKED" : order.Status ?? string.Empty;
+            // SALES3-E05-1: Đã chốt → Đang sản xuất (kế hoạch phát hành trong lúc chờ duyệt) vẫn cùng giai đoạn.
+            string phase = order.Status is OrderStatus.Confirmed or OrderStatus.Locked or OrderStatus.InProduction ? "CONFIRMED_OR_LOCKED" : order.Status ?? string.Empty;
             return JsonConvert.SerializeObject(new { order.Id, Phase = phase, Lines = lines.Select(l => new { l.Id, Quantity = l.Quantity.ToString("0.######", CultureInfo.InvariantCulture) }) });
         }
 
         /// <summary>
         /// Nội bộ (duyệt ORDER_CHANGE_AFTER_CUTOFF, trong transaction của engine): thêm dòng mới (giá / thực đơn tra lại lúc duyệt), ghi số suất mới + tính lại tiền,
-        /// đơn → Đã chốt; ghi chú "[SAU_GIO_CHOT] …" (kế hoạch sản xuất / MRP của ngày đã lập → nhắc tính bổ sung). Thêm đơn (CREATE) → Đã chốt.
+        /// đơn → Đã chốt; nhật ký AuditChange <see cref="LogAfterCutoff"/> (GAP-COL-1 P2 – trước là thẻ "[SAU_GIO_CHOT]" trong Note; kế hoạch sản xuất / MRP của ngày đã lập → nhắc tính bổ sung). Thêm đơn (CREATE) → Đã chốt.
         /// </summary>
         public async Task<string?> ApplyChangeAfterCutoffAsync(Guid orderId, string? proposalJson, string? note)
         {
@@ -1322,6 +1365,10 @@ namespace AppDelicare.Services.Implement
             if (order == null || !AfterCutoffChangeStatuses.Contains(order.Status))
             {
                 return string.Format(ConstantHelper.Message.OrderChangeStatusInvalid, order?.OrderNumber ?? order?.OrderNo, OrderStatus.Label(order?.Status));
+            }
+            if (IsClosed(order.MealDate))
+            {
+                return ClosedMessage(order.MealDate); // KD-1.1: từ 00:00 ngày D không duyệt được nữa (engine mốc cũng chặn)
             }
             var proposal = string.IsNullOrEmpty(proposalJson) ? new AfterCutoffProposal() : JsonConvert.DeserializeObject<AfterCutoffProposal>(proposalJson) ?? new AfterCutoffProposal();
             if (proposal.NewLines.Count != 0)
@@ -1344,17 +1391,23 @@ namespace AppDelicare.Services.Implement
             {
                 return applyError;
             }
-            order.Status = OrderStatus.Locked;
+            bool inProduction = order.Status == OrderStatus.InProduction;
+            if (!inProduction)
+            {
+                order.Status = OrderStatus.Locked;
+            }
             await FixPricesAtLockAsync(order);
             string text = proposal.Kind == AfterCutoffProposal.Create ? "Duyệt thêm đơn sau giờ chốt" : "Duyệt sửa đơn sau giờ chốt";
-            text = $"[SAU_GIO_CHOT] {text}: {proposal.Reason}" + (string.IsNullOrWhiteSpace(note) ? string.Empty : $" – {note.Trim()}");
+            text = $"{text}: {proposal.Reason}" + (string.IsNullOrWhiteSpace(note) ? string.Empty : $" – {note.Trim()}");
             DateTime day = order.MealDate.Date, next = day.AddDays(1);
             var plan = await _unitOfWork.DbContext.ProductionPlan.AsNoTracking().Where(p => !p.IsDeleted && p.ProductionDate >= day && p.ProductionDate < next).FirstOrDefaultAsync();
             if (plan != null)
             {
-                text += $" (kế hoạch {plan.PlanNumber ?? plan.PlanNo} đã lập – tính nhu cầu NL bổ sung: MaterialRequirement/CalculateTopUp)";
+                text += inProduction
+                    ? $" (đơn đang sản xuất theo kế hoạch {plan.PlanNumber ?? plan.PlanNo} – phần tăng tự sinh lệnh bổ sung, phần giảm báo Kế hoạch + Bếp)"
+                    : $" (kế hoạch {plan.PlanNumber ?? plan.PlanNo} đã lập – cần tính nhu cầu nguyên liệu bổ sung)";
             }
-            order.Note = string.IsNullOrWhiteSpace(order.Note) ? text : $"{order.Note}\n{text}";
+            AddOrderLog(order.Id, LogAfterCutoff, text);
             _unitOfWork.OrderRepository.Update(order);
             return null;
         }
@@ -1373,12 +1426,12 @@ namespace AppDelicare.Services.Implement
             string? proposalJson = approval == null ? null : ApprovalRequestService.UnwrapPayload(approval.PayloadJson).Proposal;
             var proposal = string.IsNullOrEmpty(proposalJson) ? null : JsonConvert.DeserializeObject<AfterCutoffProposal>(proposalJson);
             bool created = proposal?.Kind == AfterCutoffProposal.Create && order.Status == OrderStatus.Draft;
-            string text = created ? $"[SAU_GIO_CHOT] Từ chối thêm đơn sau giờ chốt: {note}" : $"[SAU_GIO_CHOT] Từ chối sửa đơn sau giờ chốt: {note}";
+            string text = created ? $"Từ chối thêm đơn sau giờ chốt: {note}" : $"Từ chối sửa đơn sau giờ chốt: {note}";
             if (created)
             {
                 order.Status = OrderStatus.Cancelled;
             }
-            order.Note = string.IsNullOrWhiteSpace(order.Note) ? text : $"{order.Note}\n{text}";
+            AddOrderLog(order.Id, LogAfterCutoff, text);
             _unitOfWork.OrderRepository.Update(order);
             return null;
         }

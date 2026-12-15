@@ -1,3 +1,4 @@
+using AppDelicare.WebApi.Security;
 using Microsoft.AspNetCore.Mvc;
 using AppDelicare.Model.Helper;
 using AppDelicare.Model.Request;
@@ -80,6 +81,7 @@ namespace AppDelicare.WebApi.Controllers
 
         /// <summary>T45R: đảo một bút toán kho (sổ chỉ ghi thêm) – ghi bút toán ngược dấu, tồn trở lại như trước.</summary>
         [HttpPost("Reverse")]
+        [AdminOnly] // KHO-3.2 (D-182 d): sửa tồn chỉ qua Kiểm kê (Đột xuất), chuyển kho chỉ phiếu 2 bước – thao tác trực tiếp sổ kho chỉ quản trị.
         public async Task<IActionResult> Reverse([FromForm] InventoryReverseRequest request)
         {
             try
@@ -121,6 +123,7 @@ namespace AppDelicare.WebApi.Controllers
         /// (mục #/wf-inbox?type=scm-adjustment), bút toán ghi khi duyệt; data = InventoryAdjustResultModel.
         /// </summary>
         [HttpPost("Adjust")]
+        [AdminOnly] // KHO-3.2 (D-182 d): sửa tồn chỉ qua Kiểm kê (Đột xuất), chuyển kho chỉ phiếu 2 bước – thao tác trực tiếp sổ kho chỉ quản trị.
         public async Task<IActionResult> Adjust([FromForm] InventoryAdjustRequest request)
         {
             try
@@ -140,6 +143,7 @@ namespace AppDelicare.WebApi.Controllers
 
         /// <summary>T16: chuyển kho / vị trí 1 lô – cặp TRANSFER_OUT / TRANSFER_IN.</summary>
         [HttpPost("Transfer")]
+        [AdminOnly] // KHO-3.2 (D-182 d): sửa tồn chỉ qua Kiểm kê (Đột xuất), chuyển kho chỉ phiếu 2 bước – thao tác trực tiếp sổ kho chỉ quản trị.
         public async Task<IActionResult> Transfer([FromForm] InventoryTransferRequest request)
         {
             try

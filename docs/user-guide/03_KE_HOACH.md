@@ -1,5 +1,5 @@
 ---
-screens: [hr-my, dash-exec, kpi-daily, cost-meal, crm-customer, crm-order-week, crm-order, crm-forecast, sal-retail-order, menu-menu, menu-recipe, menu-dish, scm-requirement, scm-pr, scm-ingredient, scm-inv-balance, prod-plan, prod-batch, prod-waste, qc-inspection, qc-checklist-result, qc-temperature, qc-cleaning, qc-supplier-issue, qc-checklist, log-packaging-norm, prod-line, knowledge, knowledge?folder=30, knowledge?folder=40, knowledge?folder=50, knowledge?folder=70, knowledge?folder=80, knowledge?folder=99, knowledge?folder=80-hdsd, cost-standard, cost-actual]
+screens: [hr-my, dash-exec, kpi-daily, cost-meal, crm-customer, crm-order-week, crm-order, sal-retail-order, menu-menu, menu-recipe, menu-dish, scm-purchase, scm-ingredient, scm-inv-balance, prod-plan, prod-batch, prod-waste, qc-inspection, qc-checklist-result, qc-temperature, qc-cleaning, qc-supplier-issue, qc-checklist, log-packaging-norm, prod-line, knowledge, knowledge?folder=30, knowledge?folder=40, knowledge?folder=50, knowledge?folder=70, knowledge?folder=80, knowledge?folder=99, knowledge?folder=80-hdsd, cost-standard, cost-actual]
 roles: [OPS-PLAN]
 updated: 2026-11-28
 ---
@@ -14,7 +14,7 @@ updated: 2026-11-28
 ## 2. Màn hình được dùng
 
 <!-- MENU5:BEGIN – bảng sinh từ ma trận D-79 (tools/AppDelicare.CodeGen --layers security), không sửa tay -->
-Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
+Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 | Menu › Mục | screen-id | OPS-PLAN |
 |---|---|---|
@@ -29,24 +29,24 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kinh doanh › Khách hàng | `crm-customer` | X |
 | Kinh doanh › Đăng ký suất tuần | `crm-order-week` | X |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | X |
-| Kinh doanh › Dự báo suất ăn | `crm-forecast` | X |
-| Bán lẻ › Đơn khách lẻ | `sal-retail-order` | X (IX) |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | Q |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | Q |
-| Mua hàng › Kế hoạch mua | `scm-requirement` | X |
-| Mua hàng › Đề nghị mua hàng | `scm-pr` | X |
+| Mua hàng › Mua hàng | `scm-purchase` | X |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | S |
-| Quản lý Kho › Tồn kho | `scm-inv-balance` | X |
+| Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X |
+| Sản xuất › Bếp hôm nay | `prod-kitchen-today` | X |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | S |
-| Sản xuất › Mẻ nấu | `prod-batch` | X |
-| Sản xuất › Hao hụt | `prod-waste` | X |
-| Chất lượng & ATTP › Sổ kiểm tra hàng nhập | `qc-inspection` | X |
-| Chất lượng & ATTP › Kiểm tra theo ca / mẻ | `qc-checklist-result` | X |
-| Chất lượng & ATTP › Nhật ký nhiệt độ | `qc-temperature` | X |
-| Chất lượng & ATTP › Vệ sinh khay hộp | `qc-cleaning` | X |
+| Sản xuất › Sổ sản xuất | `prod-book` | X (IX) |
+| Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | X |
+| Chất lượng & ATTP › Hậu kiểm QA | `qc-review` | X |
 | Chất lượng & ATTP › Sự cố nhà cung cấp | `qc-supplier-issue` | X |
+| Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) |
 | Chất lượng & ATTP › Bộ kiểm tra ATTP | `qc-checklist` | X |
+| Chất lượng & ATTP › Sổ kiểm tra hàng nhập (tab của Sổ ATTP, không lên menu) | `qc-inspection` | X |
+| Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | X |
+| Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | X |
+| Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | X |
 | Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | S |
 | Danh mục hệ thống › Dây chuyền & trạm bếp | `prod-line` | Q |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X |
@@ -76,33 +76,40 @@ Mặc định **không có quyền duyệt**: duyệt công thức, **Khóa & á
 ## 4. Thao tác từng bước
 
 ### 4.1 Món ăn – `menu-dish`
-Danh sách: Mã, Món ăn, Nhóm món, Giá thành chuẩn, **Công thức đang dùng** (phiên bản + trạng thái, hoặc "Chưa có công thức hiệu lực"), CP NVL ước tính, Trạng thái.
+**Danh sách (DMTC-1, D-168):** Mã · Tên món · Nhóm món · **Nguyên liệu chính** (Gà, vịt · Lợn · Bò · Cá, hải sản · Trứng · Đậu, nấm · Rau củ · Khác – theo nguyên liệu đạm nặng nhất của công thức đang dùng; chưa có công thức thì đoán theo tên món; nhãn **lệch tên** khi tên món gợi ý loại khác công thức) · Công thức (N nguyên liệu / Chưa có) · CP NVL / suất (chỉ người có quyền xem giá). Tab: **Tất cả · Chưa có công thức · Tên lệch công thức · Thiếu giá NCC** (quyền giá). Lọc: Nhóm món · Nguyên liệu chính · Công thức · Trạng thái.
 
-**Màn Món ăn – nhóm món ở cột trái (UI-6.21, D-102):** mục menu "Nhóm món ăn" đã ẩn; cột trái nhóm món + số món, bấm để lọc, + Thêm nhóm, ⋯ Đổi tên / Ngừng dùng (khóa khi còn món đang dùng) / Dùng lại – như màn Nguyên liệu (xem 04_MUA_HANG.md 4.5). 4 thẻ: Món đang dùng · Chưa có công thức hiệu lực · Chưa phân nhóm · Số nhóm món.
+**Cách tìm và lọc (DMTC-1, D-168 – mọi danh sách):** ô tìm **không cần gõ dấu**, gõ nhiều từ bất kỳ thứ tự ("ca chim kho" ra "Cá chim kho …"; "suon" ra "Sườn …"), chữ khớp tô vàng. Nút lọc thả xuống chọn được **nhiều giá trị** (số bên cạnh = số dòng còn lại theo các lọc khác; > 8 lựa chọn có ô tìm; "Bỏ chọn"); lọc đang dùng hiện thành **thẻ có ✕** + "Xóa tất cả". Tab dưới tiêu đề là **việc cần xử lý** (có số). Mỗi trang 50 dòng (đổi 25 / 100 ở chân bảng). Bấm một dòng → trang chi tiết: nút **‹ n / N ›** (hoặc phím ← →) đi qua đúng các dòng **đang lọc**, **Danh sách** quay lại giữ nguyên tìm / lọc / tab / trang. Menu trái: nút **‹ Thu gọn** ở chân menu, hệ thống nhớ cho lần sau (máy tính).
+
+**Quản lý nhóm món (thay cột nhóm bên trái – D-168):** nút **Quản lý nhóm** trên đầu trang (hoặc "Quản lý nhóm…" ở chân lọc Nhóm món) mở hộp thoại: danh sách nhóm + số món, **+ Thêm nhóm**, ⋯ Đổi tên / Ngừng dùng (khóa khi còn món đang dùng) / Dùng lại, gán dây chuyền; bấm một nhóm = lọc danh sách theo nhóm đó. Mục menu "Nhóm món ăn" vẫn ẩn.
 
 **Form Món ăn (UI-6.17, D-98) – 5 ô:** **Tên món*** · **Nhóm món*** (chọn trong danh mục; link **+ Thêm nhóm món** cho người có quyền Thêm Nhóm món ăn – thêm xong tự chọn) · **Định lượng 1 suất** (số + đơn vị g / ml / cái…) · **Mô tả** · **Trạng thái** (Đang dùng / Ngừng dùng). Mã món hệ thống tự sinh (chỉ đọc). **Giá thành chuẩn chỉ đọc** – hệ thống tự tính khi công thức được duyệt. Phân loại và khẩu phần cũ không còn trên form (máy chủ tự ghi theo nhóm món / định lượng).
 
 **Thêm món ăn – mục Công thức chế biến** (chọn 1): (1) **Chép từ món có sẵn** (mặc định) – chọn món nguồn (tìm theo tên / mã, cùng nhóm xếp đầu; mỗi món ghi "Vn đang dùng · N nguyên liệu"); (2) **Nhập mới** – bản nháp trống; (3) **Để sau** – món mang nhãn "Chưa có công thức hiệu lực" (Thực đơn tuần chưa chọn được món này). Nút **Lưu và mở công thức** (1, 2): tạo món → tạo phiên bản **V1 Nháp** (chép định lượng khi chọn 1) → mở trang món, tab **Công thức**. Lựa chọn 3: nút **Lưu**.
 
-**Tab Công thức trên trang món (UI-6.17):** ô chọn phiên bản (Nháp / Chờ duyệt / Đang dùng / bản cũ); bản **Nháp** sửa ngay trên bảng: Nguyên liệu · **Định lượng tinh / 100 suất** · ĐVT · **Hao hụt sơ chế %** · Lượng cần mua (tự tính) · Giá NCC ưu tiên · Thành tiền / 100 suất · ✕ xóa dòng; dòng cuối **+ Gõ tên nguyên liệu để thêm** (không có → **+ Tạo nguyên liệu mới** nếu có quyền); Enter xuống dòng cùng cột. 4 thẻ: Giá vốn NL / suất · Số nguyên liệu · Thành phẩm / suất · So với bản đang dùng (± %); dòng tự kiểm tra (đủ giá NCC, đơn vị, hướng dẫn chế biến – không bắt buộc). Nút: **Lưu nháp · Gửi duyệt** (Nháp); **Duyệt / Từ chối** (người duyệt Công thức, không tự duyệt bản mình gửi); **Khóa** (bản Đã duyệt); **Tạo phiên bản mới** (chép bản đang xem → Nháp). Dùng chung dữ liệu với màn Công thức chế biến (sửa ở đâu nơi kia thấy ngay; màn Công thức có link **Mở trang món**). Nút **Công thức** ở phần đầu trang món chuyển sang tab này.
+**Tab Công thức trên trang món (UI-6.17):** ô chọn phiên bản (Nháp / Chờ duyệt / Đang dùng / bản cũ); bản **Nháp** sửa ngay trên bảng: Nguyên liệu · **Định lượng tinh / 100 suất** · ĐVT · **Hao hụt chế biến %** (sửa được) · **Hao hụt sơ chế %** (chỉ xem – theo số cân phiếu sơ chế, chữ "đo"; chưa có số cân thì theo % chuẩn của nguyên liệu, sửa ở màn Nguyên liệu) · Lượng cần mua (tự tính; dòng dạng sơ chế ghi thêm tên nguyên liệu thô được mua) · Giá NCC ưu tiên · Thành tiền / 100 suất · ✕ xóa dòng; dòng cuối **+ Gõ tên nguyên liệu để thêm** (gõ không dấu, chọn trong danh sách gợi ý bằng ↑ ↓ Enter) (không có → **+ Tạo nguyên liệu mới** nếu có quyền); Enter xuống dòng cùng cột. 4 thẻ: Giá vốn NL / suất · Số nguyên liệu · Thành phẩm / suất · So với bản đang dùng (± %); dòng tự kiểm tra (đủ giá NCC, đơn vị, hướng dẫn chế biến – không bắt buộc). Nút: **Lưu nháp · Gửi duyệt** (Nháp); **Duyệt / Từ chối** (người duyệt Công thức, không tự duyệt bản mình gửi); **Khóa** (bản Đã duyệt); **Tạo phiên bản mới** (chép bản đang xem → Nháp). Dùng chung dữ liệu với màn Công thức chế biến (sửa ở đâu nơi kia thấy ngay; màn Công thức có link **Mở trang món**). Nút **Công thức** ở phần đầu trang món chuyển sang tab này.
 
-**Trang chi tiết (UI-6):** bấm 1 món → trang `#/menu-dish-detail?id=…`: phần đầu (tên, nhóm, trạng thái, công thức đang dùng; nút **Sửa**, **Công thức**), 4 chỉ số – **Giá vốn NVL / suất** (cam khi thiếu giá NCC, đỏ khi cao hơn giá thành chuẩn), **Định mức** (số nguyên liệu), **Menu dùng món**, **Mẻ đạt QC** (%). Tab **Tổng quan** (thông tin món + bảng định mức có đơn giá, thành tiền), **Định mức** (các phiên bản công thức), **Menu** (thực đơn có món, bữa, số lần), **Lịch sử nấu** (50 mẻ gần nhất – bấm mẻ → trang mẻ). "← Danh sách" quay lại đúng bộ lọc / trang / vị trí cuộn; Ctrl + bấm hoặc chuột giữa → mở tab mới; tab chung **Chứng từ liên quan / Tài liệu / Lịch sử**. Quyền = quyền xem màn danh sách. Chế độ DEMO vẫn mở ngăn chi tiết.
+**Trang chi tiết (UI-6, DMTC-1):** bấm 1 món → trang `#/menu-dish-detail?id=…`: phần đầu (tên, mã, nhóm, trạng thái; nút **Sửa**, **Công thức**) + **Danh sách · ‹ n / N ›**. Dải **cảnh báo**: món chưa có công thức (nút **Lập công thức** mở tab Công thức) · tên món lệch nguyên liệu chính của công thức (nút **Xem công thức**) · thiếu giá NCC. Cột trái: **Thông tin chung** (mã, nhóm, định lượng 1 suất, nguyên liệu chính, công thức đang dùng, hiệu lực) + **Chỉ số** (Giá vốn NVL / suất – chỉ người có quyền xem giá, số nguyên liệu, số thực đơn có món, % mẻ đạt kiểm tra chất lượng). Cột phải là các tab: **Công thức** (sửa tại chỗ như trên) · **Định mức & giá** (dòng định mức – bấm tên nguyên liệu mở trang nguyên liệu; các phiên bản) · **Thực đơn đã dùng** · **Lịch sử nấu** (bấm mẻ → trang mẻ) · Chứng từ liên quan · Tài liệu · Tri thức · Lịch sử. Ctrl + bấm hoặc chuột giữa → mở tab mới. Quyền = quyền xem màn danh sách. Chế độ DEMO vẫn mở ngăn chi tiết.
 
-### 4.2 Công thức chế biến – `menu-recipe`
+### 4.2 Công thức – tab **Công thức** của trang món (CT-1, D-181; mục quyền `menu-recipe`)
+> **CT-1 (D-181):** bỏ màn *Công thức chế biến* khỏi menu – mọi việc công thức làm ở **Món ăn › trang món › tab Công thức** (bảng cây theo phiên bản). Link cũ `#/menu-recipe?id=…` (thông báo, bot, đánh dấu trang) tự mở đúng món, đúng tab. Quyền vẫn theo mục `menu-recipe` trên ma trận (mục quyền không lên menu). Các bước dưới đây giữ nguyên, nút nằm trên dòng phiên bản.
 - **Nguyên liệu thay thế (UI-6.51, D-137 e):** ở phiên bản Nháp, bấm **+ Thêm nguyên liệu thay thế** cạnh nguyên liệu chuẩn → chọn nguyên liệu cùng đơn vị cơ sở (hoặc quy đổi được) và **Dùng tối đa %** (50 = trộn tối đa một nửa, 100 = thay hẳn). Dòng thay thế hiện ⇄ ngay dưới, định lượng 0. Công thức có thay thế vẫn gửi duyệt / khóa như thường. Kế hoạch mua tự chọn tỷ lệ theo giá trên 1 kg dùng được (rẻ hơn ≥ 5 % mới thay); kế hoạch sản xuất, lệnh sản xuất và phiếu xuất kho của ngày dùng **đúng tỷ lệ đã mua** (vd "vai 60 kg + mông 60 kg"); bếp trưởng nhận tin bot ngày có thay thế. Giá vốn suất ăn tính theo thực tế.
-Màn 2 cột: trái là danh sách món (ô **Tìm món…**, số phiên bản, nhãn "chờ" nếu có bản Nháp / Chờ duyệt); phải là các phiên bản của món đang chọn.
+Bảng cây: mỗi dòng in đậm là 1 phiên bản (mã, số nguyên liệu, ngày lập / áp dụng · nhãn trạng thái + *Chờ COO hậu kiểm* · hiệu lực · tóm tắt so với bản đang áp dụng · giá vốn / suất ± %) – bấm để mở / gập nguyên liệu; **Mở tất cả / Thu gọn**; công tắc **So sánh với bản đang áp dụng**.
 
 **Tạo phiên bản mới**
-1. Chọn món → **Tạo phiên bản mới** → bản **Nháp** mới, chép định lượng của phiên bản mới nhất.
+1. **+ Phiên bản mới** → chọn **Chép từ** (bản đang áp dụng / bản cũ / trống) và **Cách lưu**: *Nháp* (gửi duyệt) hoặc *Áp dụng ngay* (bếp trưởng / COO) → bản **Nháp** mới.
    - *Món đang có bản công thức nháp / chờ duyệt – hoàn tất bản đó trước*.
 2. Trên bản Nháp:
    - Sửa **Định lượng tinh / 100 suất** (lượng sau chế biến) trực tiếp trong bảng (lưu ngay). Bảng hiện thêm **Sau sơ chế** = tinh ÷ (1 − hao hụt chế biến %) và **Lượng mua (trước sơ chế)** = sau sơ chế ÷ (1 − hao hụt sơ chế %) – giống file định lượng (vd. 70 g, 35 %, 5 % → 107,7 g → 113,4 g). Nhu cầu nguyên liệu, phiếu xuất và giá vốn đều tính theo lượng mua.
-   - **Thêm nguyên liệu**: chọn Nguyên liệu, Định lượng, ĐVT, **Hao hụt chế biến %**, **Hao hụt sơ chế %** (để trống = hao hụt chuẩn của nguyên liệu), Thứ tự, Ghi chú sơ chế → **Tạo mới**.
+   - **Thêm nguyên liệu**: chọn Nguyên liệu, Định lượng, ĐVT, **Hao hụt chế biến %**, **Hao hụt sơ chế %** (để trống = hao hụt chuẩn của nguyên liệu; chọn **dạng sơ chế** thì ô này ẩn), Thứ tự, Ghi chú sơ chế → **Tạo mới**.
+   - **Dạng sơ chế (SCB-2.4):** ô chọn nguyên liệu không có mã **Đã nấu** (hàng dư) và không có mã thô đã có dạng sơ chế – chọn "… (sơ chế)". Khi bật sơ chế, chọn mã thô **Cần sơ chế** bị báo "cần sơ chế – chọn dạng … (sơ chế)" (chưa có mã sơ chế: màn Nguyên liệu › **Tạo mã sơ chế**). Dòng dạng sơ chế: định lượng là **khối lượng sau sơ chế**; lượng mua = sau sơ chế ÷ (1 − **hao hụt sơ chế đo** bình quân 30 ngày trên phiếu sơ chế; chưa có số cân → % cũ của dòng / % chuẩn của nguyên liệu thô); **giá vốn lấy giá NCC của nguyên liệu thô**. Kế hoạch mua tính nhu cầu theo nguyên liệu thô (tồn dạng sơ chế quy ra thô để trừ); phiếu xuất cho mẻ: chế độ sơ chế **Đầy đủ** xuất lô sơ chế, chế độ khác Kho xuất hàng thô.
    - 🗑 trên dòng để bỏ nguyên liệu.
    - *Định lượng phải lớn hơn 0*, *Hao hụt phải trong khoảng [0, 100)*, *Chưa có quy đổi giữa 2 đơn vị này*.
 3. **Gửi duyệt** → xác nhận → **Chờ duyệt** (không sửa được định lượng tới khi có kết quả). *Công thức phải có ít nhất 1 nguyên liệu*.
 4. Người duyệt duyệt ở **Yêu cầu phê duyệt** → bản thành **Đã duyệt**; từ chối → về **Nháp**.
 5. **Một lần duyệt (BIZ-2.3):** khi **Gửi duyệt** chọn **Áp dụng từ ngày*** (mặc định ngày mai). **Duyệt cấp cuối = khóa & áp dụng ngay** từ ngày đó (ngày đã qua → ngày duyệt): phiên bản đang dùng chuyển **Hết dùng** từ ngày trước đó, giá thành chuẩn của món tính lại; sau khi khóa không sửa được. Bản *Đã duyệt* chưa khóa còn sót từ trước có nút **Áp dụng** (dùng một lần để dọn).
+6. **Áp dụng ngay (CT-1, D-181 d, e):** bếp trưởng (Phê duyệt › Công thức – cấp 1) hoặc COO bấm **Áp dụng ngay** / **Lưu & áp dụng** trên bản Nháp hoặc Đã duyệt → chọn **Áp dụng từ ngày** (sớm nhất = ngày sau ngày cuối đã có kế hoạch sản xuất phát hành; ngày đã qua bị chặn) → hộp báo nguyên liệu lệch trên các ngày đã có đơn mua đã duyệt / đã gửi NCC → **Lý do** (bắt buộc khi có lệch hoặc khi bếp trưởng áp dụng) → khóa ngay, bản đang áp dụng hết hiệu lực từ ngày trước đó, giá thành chuẩn tính lại. Món đang có bản *Chờ duyệt* thì hoàn tất bản đó trước.
+7. **COO hậu kiểm:** bếp trưởng áp dụng ngay → COO nhận việc *Hậu kiểm công thức* (Việc của tôi, chuông, bot; Phê duyệt › Công thức) → **Đồng ý** (giữ) hoặc **Hoàn tác về bản trước** (ghi lý do): bản trước dùng lại từ ngày áp dụng của bản mới (nếu ngày đó đã có kế hoạch sản xuất phát hành thì từ ngày sớm nhất hợp lệ), bản mới thành *Hết hiệu lực* với ghi chú "Hoàn tác bởi COO".
+8. **Duyệt cấp cuối** của đường Gửi duyệt cũng không áp dụng vào ngày đã có kế hoạch sản xuất phát hành: ngày áp dụng tự lùi tới ngày sớm nhất hợp lệ (PROPOSED – BA/PO CONFIRM).
 
 **Tính giá vốn** (mọi phiên bản): nhập **Số suất cần tính** (mặc định 100) → **Tính** → giá vốn NVL / suất, tổng, bảng từng nguyên liệu (định lượng, đơn giá NCC ưu tiên, thành tiền). Cảnh báo *"Có nguyên liệu chưa tính được chi phí – giá vốn đang thấp hơn thực tế"* = thiếu giá NCC hoặc thiếu quy đổi đơn vị.
 
@@ -112,7 +119,7 @@ Màn 2 cột: trái là danh sách món (ô **Tìm món…**, số phiên bản,
 - **Tính lại** trên từng dòng Đang dùng: chỉ món đó.
 - Kết quả: "Đã tính lại giá thành chuẩn cho N món" / "Không có món nào có công thức đang áp dụng để tính lại".
 
-### 4.4 Thực đơn tuần – `menu-menu` (UI-6.11, D-89)
+### 4.4 Thực đơn tuần – `menu-menu` (UI-6.11, D-89 → TDT-1, D-179)
 Mỗi tuần **một thực đơn chung** cho mọi khách (D-90). **Vòng tuần:**
 1. Thứ Hai 06:00 hệ thống tự lập bản **Nháp** tuần sau.
 2. 08:00 bot báo bếp / kế hoạch số ô cần xem.
@@ -120,24 +127,25 @@ Mỗi tuần **một thực đơn chung** cho mọi khách (D-90). **Vòng tuầ
 4. Gửi phiếu đăng ký cho khách (màn Đăng ký suất tuần).
 5. Hết Chủ nhật thực đơn tự hết hiệu lực. Đổi món sau công bố: **Yêu cầu đổi món** (mục 4.6).
 
-**Đầu trang:**
-- Tuần ◀ ▶ (mặc định tuần sau); trạng thái + mã thực đơn + **hạn công bố (thứ Năm)**. Không có ô chọn thực đơn.
-- **4 bước**, bước xong có ✓:
-  - ① **Lập thực đơn** – nút *Tạo thực đơn tuần* khi tuần chưa có.
-  - ② **Hoàn thiện món** – số ô trống / thiếu công thức / suất FC vượt / trùng món + nút **Đến ô cần xử lý** (nhảy lần lượt).
-  - ③ **Gửi duyệt** – khóa khi còn ô trống / món thiếu công thức / FC vượt; trùng món chỉ cảnh báo. Người có quyền duyệt thấy nút **Duyệt**.
-  - ④ **Công bố & gửi phiếu** – nút **Công bố** (người duyệt) / **Gửi phiếu đăng ký** (mở màn Đăng ký suất tuần).
-- **4 thẻ:** Ô còn trống · Món thiếu công thức · FC% TB tuần (mục tiêu ≤ `KpiIngredientToRevenueMaxPct` 55 %) · Khách áp dụng (khách có hợp đồng hiệu lực trong tuần).
+**Đầu trang (TDT-1):** "Thực đơn tuần" + **?** (hướng dẫn vòng tuần) + **nhãn trạng thái** (Nháp · Đã duyệt · Đã công bố; *Chưa có thực đơn*) + **nhãn hạn** *Công bố trước T5 dd/mm · khóa sửa T6 dd/mm 17:00* (đã qua giờ khóa: *Đã khóa sửa – chỉ đổi món có duyệt*, rê chuột xem lý do). Bên phải **một nút chính theo bước + vai trò**:
+- chưa có thực đơn → **Tạo thực đơn tuần**;
+- Nháp → bếp / kế hoạch: **Gửi duyệt (còn n việc)** – mờ khi còn ô trống / món thiếu công thức / suất FC vượt (trùng món chỉ cảnh báo); người duyệt: **Duyệt** (mờ "còn n việc" khi chưa đủ điều kiện);
+- Đã duyệt → **Công bố** (người duyệt); Đã công bố → **Gửi phiếu đăng ký** (mở Đăng ký suất tuần đúng tuần).
+- Nút phụ (quá 3 nút vào **⋯**): **Tải mẫu Excel** · **Tải Excel lên** (thực đơn Nháp, người có quyền sửa) · **Xuất gửi khách** (thực đơn đã duyệt / công bố – tệp Excel thực đơn cho khách) · **Về tuần sau** (khi đang xem tuần khác).
 
-**Tạo thực đơn tuần** (nút bước ①):
+**Khung bảng – 3 tab:** **Lịch tuần · n cần xử lý** (cam khi > 0 = ô trống + thiếu công thức + suất FC vượt + trùng món) · **Đổi món · n chờ duyệt** · **Duyệt & lịch sử**.
+
+**Thanh công cụ (một hàng):** ô **Tìm món trong tuần** (gõ không dấu; ô khớp tô vàng, ẩn hàng không khớp) → **Tuần ‹ ›** (mặc định tuần sau, nhãn *tuần sau*) → **Buổi** (chọn nhiều buổi để xem) → **Cần xử lý · n** (chọn Ô trống / Món chưa có công thức khóa / Suất FC vượt mục tiêu / Món chính trùng – mỗi loại có số; chọn → chỉ hiện hàng có ô đó) + nút **↓** = đến ô cần xử lý tiếp theo (theo loại đang lọc) → bên phải **FC TB tuần / mục tiêu** (mục tiêu ≤ `KpiIngredientToRevenueMaxPct` 55 %; rê chuột: số khách áp dụng; màn hẹp dưới 1180 px ẩn). Lọc chỉ ẩn / hiện hàng, không đổi dữ liệu. Liên kết `#/menu-menu?flag=need` mở thẳng Lịch tuần + lọc Cần xử lý (`?week=`, `?tab=chg|hist`).
+
+**Tạo thực đơn tuần** (nút chính khi tuần chưa có):
 - **Nhân bản tuần cùng vị trí chu kỳ 4 tuần** (như hệ thống tự làm: tuần N − 4; thiếu thì lấy tuần gần nhất có món).
 - **Nhân bản tuần chọn**.
 - **Khung trống mẫu chuẩn**: Sáng 3 lựa chọn × Món chính – Ăn kèm – Đồ uống; Trưa / Tối Món chính 1 – Món chính 2 – Món phụ – Rau – Canh – Cơm – Tráng miệng; Đêm Món chính – Đồ uống.
-- **Tải Excel** (thực đơn Nháp): trên Lịch tuần bấm **Tải mẫu Excel** (sheet "1. Menu": Buổi · Lựa chọn · Nhóm món · T2…CN, điền sẵn món đang có) → ghi tên món → **Tải Excel lên** → hộp xem trước: ô khớp tên món (không phân biệt dấu / hoa thường) màu xanh, ô chưa khớp màu đỏ kèm 3 món gần giống để chọn hoặc bỏ qua → **Ghi vào thực đơn**. Ô trống trong tệp giữ món đang có. Cần quyền Nhập.
+- **Tải Excel** (thực đơn Nháp): ở đầu trang (hoặc **⋯**) bấm **Tải mẫu Excel** (sheet "1. Menu": Buổi · Lựa chọn · Nhóm món · T2…CN, điền sẵn món đang có) → ghi tên món → **Tải Excel lên** → hộp xem trước: ô khớp tên món (không phân biệt dấu / hoa thường) màu xanh, ô chưa khớp màu đỏ kèm 3 món gần giống để chọn hoặc bỏ qua → **Ghi vào thực đơn**. Ô trống trong tệp giữ món đang có. Cần quyền Nhập.
 
 **Tab Lịch tuần** – một màn đủ 4 buổi:
-- **Buổi** (bấm để mở / gập; giá bán bình quân, số lựa chọn) → dòng **lựa chọn** (giá vốn / suất và **FC%** từng ngày: xanh đạt, đỏ vượt) → **nhóm món** × 7 ngày, mỗi ô một món.
-- **Màu ô:** nét đứt = ô trống · cam = món chưa có công thức khóa · đỏ (dòng FC) = suất FC vượt · xanh dương = món chính trùng trong 7 ngày (gồm cuối tuần trước) · vạch cam = ô vừa sửa.
+- **Buổi** (bấm dòng buổi để mở / gập; giá bán bình quân, số lựa chọn) → dòng **lựa chọn** (giá vốn / suất và **FC%** từng ngày: xanh đạt, đỏ vượt) → **nhóm món** × 7 ngày, mỗi ô một món.
+- **Màu ô** (chú giải ở chân khung): nét đứt = ô trống · cam = món chưa có công thức khóa · đỏ (dòng FC) = suất FC vượt · xanh dương = món chính trùng trong 7 ngày (gồm cuối tuần trước) · vạch cam = ô vừa sửa.
 - **Sửa ô tại chỗ (không hộp thoại):**
   - bấm ô → hộp chọn có **5 món gợi ý**, xếp theo: cùng nhóm món → có công thức khóa → chưa dùng trong 14 ngày (`MenuNoRepeatDays`) → giữ FC% trong mục tiêu;
   - mỗi gợi ý hiện giá vốn + **FC% mới nếu chọn**;
@@ -160,6 +168,8 @@ Mỗi tuần **một thực đơn chung** cho mọi khách (D-90). **Vòng tuầ
 
 ### 4.6 Đổi món – trên màn Thực đơn tuần (UI-6.13, D-91)
 Mục menu "Yêu cầu đổi món" **đã ẩn**; link cũ mở màn **Thực đơn tuần**, tab **Đổi món**.
+
+**Khóa thực đơn tuần sau (SCB-3.3b, D-162 h – khi công ty bật):** Thứ 6 17:00 (cấu hình) thực đơn tuần sau **khóa sửa** để Mua hàng chốt đơn mua tuần (Thứ 7 17:00). Màn Thực đơn tuần hiện dòng "khóa sửa lúc …" trước mốc và "đã khóa …" sau mốc; hệ thống nhắc 9:00 hôm trước và ngày khóa. Sau khóa không sửa ô / chép ngày / nhập Excel – chỉ **Đổi món ngày này** (có duyệt).
 
 **Đổi cho mọi khách (3 thao tác):** thực đơn **Đã công bố / Đã duyệt** → bấm ô món → hộp **Đổi món ngày này** ngay dưới ô (ô ở cuối màn thì hộp mở lên trên; hộp luôn nằm trong màn, danh sách dài cuộn trong hộp, nút Hủy / Gửi ghim đáy hộp; chạm mở hộp không tự bật bàn phím – chạm ô tìm khi cần gõ; RESP-1.5):
 1. **Chọn món thay:** 5 gợi ý (cùng nhóm → có công thức khóa → chưa dùng 14 ngày → giữ FC; hiện giá vốn + FC% mới), gõ để tìm món khác.
@@ -188,6 +198,15 @@ Hệ thống tự xác định ngày, buổi, lựa chọn và **mọi đơn c�
 **Quyền:** người có quyền Thêm ở màn Thực đơn tuần (Kế hoạch – OPS-PLAN); duyệt: COO.
 
 ### 4.7 Kế hoạch sản xuất – `prod-plan`
+**SX-1 (D-191, 13/12/2026) – luôn ra lệnh phần làm được (thay phần "Bị giữ lại / Xem lý do / Vẫn duyệt" bên dưới):**
+- Job sau chốt đơn (20:00) tự lập → duyệt → **ra lệnh theo (ca × món)**. Món chưa có công thức khóa **chỉ món đó chờ** (Bếp trưởng khóa công thức → hệ thống tự ra lệnh món đó); thiếu nguyên liệu / thiếu quy đổi đơn vị → **vẫn ra lệnh** + cảnh báo + thẻ việc Mua hàng / Kho; giờ ca đã qua → vẫn ra lệnh, mẻ đánh dấu trễ. Không còn giữ cả ngày chờ COO.
+- Đầu màn: chỉ số gọn *Hôm nay dd/MM: n lệnh · x / y món* · *n việc cần xử lý* · *Chốt đơn dd/MM lúc HH:mm*; nút **Tính lại ngày…** (quyền Sửa).
+- Tab **Cần xử lý** (mở mặc định khi có việc): mỗi dòng một việc – **Món chờ** (nút *Mở công thức* – Bếp trưởng) · **Thiếu NL** (nút *Xem thiếu* – bảng nguyên liệu cần / đã giữ / thiếu, số kiểu Việt 486,68 kg) · **Chưa phát hành / Sửa tay** (nút *Phát hành*) · **Chưa có kế hoạch** (đơn đã chốt nhưng ngày chưa có thực đơn – kiểm thực đơn rồi *Lập lại*). Lọc *Loại việc*, *Ai xử lý*. Việc cũng hiện ở **Việc của tôi** của Kế hoạch / Bếp trưởng.
+- Tab **7 ngày tới**: bảng ca × ngày – ô xanh = đã ra lệnh (suất đã chốt), cam = ra lệnh một phần, xám = số dự kiến (đơn chưa tới giờ chốt – bình thường); dòng *Trạng thái* + *Tổng suất*; bấm ngày → Bảng sản xuất ngày.
+- Tab **Danh sách kế hoạch** (trạng thái "Ra lệnh một phần (x/y món)") · **Nhật ký tự động** (14 ngày).
+- **Bảng sản xuất ngày** (trang chi tiết): đầu trang ghi **suất ăn đã chốt** (cùng số màn 7 ngày) và phụ "n phần món" (tổng suất từng món – một suất ăn gồm nhiều món); sau **Duyệt / Ra lệnh** trang giữ nguyên + thông báo.
+
+**(Cách cũ trước SX-1 – tham khảo)**
 **Tự lập, tự phát hành (BIZ-2.4):** chốt đơn (job 20:00 hoặc nút **Chốt đơn theo ngày**) → hệ thống tự **lập kế hoạch → duyệt → phát hành** mọi ca có nhu cầu (lịch ngược, mẻ, giữ chỗ như phát hành tay) và tạo **phiếu xuất Nháp theo ca** cho kho (BIZ-2.5). **Không tự phát hành** (kế hoạch giữ Nháp, bot 🔴 báo Kế hoạch + COO kèm lý do) khi: kế hoạch đã **sửa tay**, món **chưa có công thức khóa**, **thiếu nguyên liệu** sau giữ chỗ, mẻ **không kịp giờ xuất bếp**. Kế hoạch đã duyệt / phát hành tay trước đó → hệ thống không lập lại. Ghi chú kế hoạch có dòng "Hệ thống tự …".
 **Đơn chốt muộn (D-78):** đơn được duyệt sửa / thêm sau giờ chốt hoặc đơn bù khi kế hoạch đã phát hành → hệ thống tự sinh **lệnh + mẻ bổ sung** gắn kế hoạch đó (nhãn 🔴 *Bổ sung sau chốt* / *Đơn bù*, xếp đầu ô trên bảng điều độ, không kịp lịch → bắt đầu ngay), giữ chỗ nguyên liệu và tạo phiếu xuất Nháp; bot báo Kế hoạch, bếp, điều phối.
 
@@ -238,7 +257,7 @@ Không còn mục menu riêng: mở lệnh từ **Bảng sản xuất ngày** (b
 
 **Trang chi tiết (UI-6):** chế độ dữ liệu thật, bấm 1 lệnh → trang `#/prod-order-detail?id=…` thay ngăn chi tiết: thanh bước Kế hoạch → Phát hành → Đang SX → Hoàn thành → Đóng; cùng 3 nút trên; 4 chỉ số Mẻ đạt, Suất đạt, Giữ chỗ thiếu, Giá thành / phần (đỏ khi cao hơn chuẩn); Tổng quan có bảng mẻ (bấm → trang mẻ); 2 tab như trên. "← Danh sách" quay lại đúng bộ lọc / trang / vị trí cuộn; Ctrl + bấm hoặc chuột giữa → mở tab mới; tab chung **Chứng từ liên quan / Tài liệu / Lịch sử**. Quyền = quyền xem màn danh sách. Chế độ DEMO vẫn mở ngăn chi tiết.
 
-### 4.9 Hao hụt – `prod-waste`
+### 4.9 Hao hụt – `prod-waste` (mục menu đã ẩn – SX-1.4: xem / ghi / xuất Excel ở **Sản xuất › Sổ sản xuất › Hao hụt suất**, HDSD 07 mục 4.00)
 - Lọc **Kỳ** từ – đến (mặc định 30 ngày), **Loại hao hụt**; tổng suất / kg + top loại.
 - Khối **Tổng hợp hao hụt 30 ngày**: chip **Theo loại / Theo món / Theo ca / Theo ngày** + biểu đồ.
 - **Tạo mới** → hộp **Ghi hao hụt**: Mẻ / Lệnh / Món (chọn ít nhất 1), Ca, **Loại hao hụt*** (Nấu dư, QC loại, Hư hỏng, Hao hụt sơ chế, Khách trả lại, Hỏng / loại khi đóng gói), Số suất và / hoặc Khối lượng (kg), Lý do, Cách xử lý → **Ghi hao hụt**.

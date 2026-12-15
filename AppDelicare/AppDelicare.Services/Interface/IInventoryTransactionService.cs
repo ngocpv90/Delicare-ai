@@ -7,6 +7,7 @@ using System;
 using System.Threading.Tasks;
 using AppDelicare.Model.Model;
 using AppDelicare.Model.Request.Custom;
+using AppDelicare.Model.ViewModels.Custom;
 
 namespace AppDelicare.Services.Interface
 {
@@ -19,7 +20,7 @@ namespace AppDelicare.Services.Interface
         // <summary>T45R: đảo bút toán kho.</summary>
         public Task<IResult<InventoryTransaction>> Reverse(InventoryReverseRequest request);
         /// <summary>T16: sổ cái có lọc khoảng ngày (SP uspInventoryTransaction_GetLedger).</summary>
-        public Task<IResults<InventoryTransactionViewModel>> GetLedger(InventoryLedgerSearchRequest request);
+        public Task<IResults<InventoryLedgerViewModel>> GetLedger(InventoryLedgerSearchRequest request);
         /// <summary>T16: bút toán điều chỉnh tay (ADJUSTMENT, số PH-, lý do bắt buộc).</summary>
         public Task<IResult<InventoryAdjustResultModel>> Adjust(InventoryAdjustRequest request);
         // BE2.3 – duyệt điều chỉnh tồn STOCK_ADJUSTMENT (gọi từ StockAdjustmentApprovalHandler, trong transaction của engine).

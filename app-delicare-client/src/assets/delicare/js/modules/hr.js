@@ -178,7 +178,7 @@
   // UI-4: eid → chọn sẵn nhân viên (màn chi tiết nhân viên).
   function proxyCheck(eid) {
     UI.modal({ title: 'Chấm công hộ', sub: 'Ghi thêm một lần chấm cho nhân viên – không sửa, không xóa được', size: 'sm',
-      body: `<div class="field"><label>Nhân viên <span class="req">*</span></label><select class="select" id="pE"><option value="">— Chọn nhân viên —</option>${Store.rows('Employee').map(e => `<option value="${e.Id}">${esc(Store.label('Employee', e))}</option>`).join('')}</select></div>
+      body: `<div class="field"><label>Nhân viên <span class="req">*</span></label><select class="select" id="pE"><option value="">— Chọn nhân viên —</option>${UI.liveRows('Employee').map(e => `<option value="${e.Id}">${esc(Store.label('Employee', e))}</option>`).join('')}</select></div>
         <div class="field"><label>Loại <span class="req">*</span></label><select class="select" id="pT"><option value="in">Vào ca</option><option value="out">Ra ca</option></select></div>
         <div class="field"><label>Lý do chấm hộ <span class="req">*</span></label><textarea class="input" rows="3" id="pN" maxlength="500"></textarea></div>`,
       foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" id="pOk">${I('ok')} Ghi nhận</button>`,
@@ -266,7 +266,8 @@
   const BT = { PURCHASE_REQUEST: ['PurchaseRequest', 'Status', 'Approved', 'Rejected', 'scm-pr'], LEAVE_REQUEST: ['LeaveRequest', 'RequestStatus', 'Approved', 'Rejected', 'hr-leave'], SHIFT_SWAP: ['ShiftSwapRequest', 'RequestStatus', 'Approved', 'Rejected', 'hr-swap'], RECIPE_VERSION: ['Recipe', 'Status', 'Approved', 'Draft', 'menu-recipe'], STOCK_COUNT: ['StockCount', 'Status', 'PendingApproval', 'Draft', 'scm-stockcount'], CONTRACT: ['Contract', 'Status', 'Active', 'Draft', 'crm-contract'], MENU_CHANGE: ['MenuChangeRequest', 'RequestStatus', 'Approved', 'Rejected', 'menu-change-request'],
     // UG-1 C-11: 4 loại còn thiếu – cột Bản ghi nghiệp vụ mở được chứng từ (STOCK_ADJUSTMENT chưa có bản ghi tới khi duyệt → chỉ mở màn tồn kho).
     PURCHASE_ORDER: ['PurchaseOrder', 'Status', 'Approved', 'Draft', 'scm-po'], ORDER_DEVIATION: ['Order', 'Status', 'Confirmed', 'Submitted', 'crm-order'],
-    ORDER_CHANGE_AFTER_CUTOFF: ['Order', 'Status', 'Locked', 'Locked', 'crm-order'], STOCK_ADJUSTMENT: ['InventoryTransaction', 'TransactionType', 'ADJUSTMENT', 'ADJUSTMENT', 'scm-inv-balance'] };
+    ORDER_CHANGE_AFTER_CUTOFF: ['Order', 'Status', 'Locked', 'Locked', 'crm-order'], STOCK_ADJUSTMENT: ['InventoryTransaction', 'TransactionType', 'ADJUSTMENT', 'ADJUSTMENT', 'scm-inv-balance'],
+    STOCK_DISPOSAL: ['InventoryTransaction', 'TransactionType', 'WASTE', 'WASTE', 'scm-inv-balance'] }; // KHO-2.4b
   // UG-1 C-11: nội dung đề xuất của yêu cầu sửa đơn sau giờ chốt (PayloadJson: Lines [{Id, Quantity}], NewLines, Reason).
   function proposalHtml(r) {
     if (r.BusinessType !== 'ORDER_CHANGE_AFTER_CUTOFF' || !r.PayloadJson) return '';
@@ -301,7 +302,7 @@
     const nav = typ && document.querySelector(`#navGroups [data-nav="wf-inbox?type=${typ}"]`);
     el.innerHTML = APP.header(f, '', { noNote: true, sub: 'Yêu cầu đang chờ bạn duyệt ở cấp hiện tại. Yêu cầu do chính bạn gửi không hiện ở đây – cần người khác duyệt.' })
       + `<div class="kpis">${UI.kpi('Chờ tôi duyệt', rows.length, '', 'approve', 'orange')}${UI.kpi('Quá hạn', rows.filter(r => r.IsOverdue).length, '', 'alert', 'red')}</div>`
-      + `<div class="card panel">${typ ? `<div class="row-flex mb"><span class="tag orange">Đang lọc: ${esc(nav ? nav.title : typ)}</span></div>` : ''}<div id="wT"></div></div>`;
+      + `<div class="card panel">${typ ? `<div class="row-flex mb"><span class="tag orange">Đang lọc: ${esc(APP.aprTypeName ? APP.aprTypeName(typ) : nav ? nav.title : typ)}</span></div>` : ''}<div id="wT"></div></div>`;
     UI.table(el.querySelector('#wT'), { rows, pageSize: 20, onRow: id => openMine(id),
       cols: [{ k: 'RequestNo', label: 'Số yêu cầu' }, { k: 'Title', label: 'Nội dung' }, { k: 'StepName', label: 'Cấp duyệt', render: r => `${esc(r.StepName || '')}${r.StepCount > 1 ? ` <span class="muted small">(${r.StepNo}/${r.StepCount})</span>` : ''}` },
         { k: 'RequestedByName', label: 'Người gửi' }, { k: 'RequestedAt', label: 'Gửi lúc', render: r => esc(U.dt(r.RequestedAt)) }, { k: 'DueAt', label: 'Hạn xử lý', render: r => r.DueAt ? esc(U.dt(r.DueAt)) + (r.IsOverdue ? ' <span class="tag red">Quá hạn</span>' : '') : '' }],
@@ -329,7 +330,7 @@
     <div class="notice warn">${I('alert')}<div><b>GAP-F-08:</b> SQL không có bảng mẫu quy trình (số cấp, vai trò, hạn mức theo BusinessType). Mockup dùng cấu hình cố định: Đề nghị mua 2 cấp (Quản lý kho → Ban giám đốc), các nghiệp vụ khác 1 cấp.</div></div>
     <div class="kpis">${UI.kpi('Chờ tôi duyệt', mine.length, '', 'approve', 'orange')}${UI.kpi('Đang chờ (tất cả)', pend.length, '', 'clipboard', 'blue')}${UI.kpi('Đã duyệt', all.filter(a => a.RequestStatus === 'Approved').length, '', 'ok', 'green')}${UI.kpi('Từ chối', all.filter(a => a.RequestStatus === 'Rejected').length, '', 'x', 'red')}</div>
     <div class="card panel"><div class="row-flex mb">${[['mine', 'Chờ tôi duyệt'], ['pending', 'Đang chờ'], ['all', 'Tất cả']].map(([k, l]) => `<button class="chip ${ws.tab === k ? 'active' : ''}" data-tab2="${k}">${l}</button>`).join('')}</div><div id="wT"></div></div>`;
-    if (typ) { const bar = el.querySelector('[data-tab2]'); if (bar) bar.parentElement.insertAdjacentHTML('beforeend', `<span class="grow"></span><span class="tag orange">Đang lọc: ${esc((APP.FN[typ] && APP.FN[typ].fn) || typ)}</span><a class="btn xs" href="${APP.href('wf-inbox')}">Bỏ lọc</a>`); }
+    if (typ) { const bar = el.querySelector('[data-tab2]'); if (bar) bar.parentElement.insertAdjacentHTML('beforeend', `<span class="grow"></span><span class="tag orange">Đang lọc: ${esc(APP.aprTypeName ? APP.aprTypeName(typ) : (APP.FN[typ] && APP.FN[typ].fn) || typ)}</span><a class="btn xs" href="${APP.href('wf-inbox')}">Bỏ lọc</a>`); }
     el.querySelectorAll('[data-tab2]').forEach(b => b.onclick = () => { ws.tab = b.dataset.tab2; APP.refresh(); });
     UI.table(el.querySelector('#wT'), { table: 'ApprovalRequest', rows: rowsOf, onRow: id => openReq(id),
       cols: [{ k: 'RequestNo', label: 'Số yêu cầu' }, { k: 'BusinessType', label: 'Loại nghiệp vụ' }, { k: 'BusinessId', label: 'Bản ghi nghiệp vụ', render: r => { const m = BT[r.BusinessType]; const row = m && Store.get(m[0], r.BusinessId); return row ? `<a href="javascript:void 0" data-open="${m[0]}" data-id="${row.Id}">${esc(Store.label(m[0], row))}</a><span class="sub">dbo.${m[0]}</span>` : '<span class="muted">–</span>'; } }, { k: 'RequestedBy', label: 'Người yêu cầu', render: r => esc(Store.label('User', r.RequestedBy)) }, { k: 'RequestedAt', label: 'Gửi lúc' }, { k: 'step', label: 'Bước / Vai trò duyệt', col: false, nosort: true, render: r => { const st = Store.by('ApprovalStep', 'ApprovalRequestId', r.Id).sort((a, b) => a.StepNo - b.StepNo); return st.map(s => `<span class="tag ${s.DecisionStatus === 'Approved' ? 'green' : s.DecisionStatus === 'Rejected' ? 'red' : 'orange'}">${s.StepNo}. ${esc(s.ApproverRoleCode)}</span>`).join(' '); } }, { k: 'RequestStatus', label: 'Trạng thái' }],

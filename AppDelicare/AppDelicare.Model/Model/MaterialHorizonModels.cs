@@ -28,8 +28,10 @@ namespace AppDelicare.Model.Model
         /// <summary>Số suất theo nguồn: đơn Đã chốt / đăng ký – đơn Đã xác nhận / dự báo Đã công bố.</summary>
         public decimal LockedMeals { get; set; }
         public decimal ConfirmedMeals { get; set; }
+        /// <summary>DKT-1.5 (D-169 i): đơn Nháp / Đã gửi (chờ khách xác nhận, khách sửa số) – nguồn sau Đã xác nhận, trước gợi ý.</summary>
+        public decimal DraftMeals { get; set; }
         public decimal ForecastMeals { get; set; }
-        /// <summary>LOCKED / CONFIRMED / FORECAST / MIXED / NONE + nhãn tiếng Việt.</summary>
+        /// <summary>LOCKED / CONFIRMED / DRAFT / FORECAST / MIXED / NONE + nhãn tiếng Việt.</summary>
         public string Source { get; set; } = "NONE";
         public string? SourceName { get; set; }
         public List<string> ListWarning { get; set; } = [];

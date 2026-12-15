@@ -16,7 +16,7 @@ updated: 2026-11-28
 ## 2. Màn hình được dùng
 
 <!-- MENU5:BEGIN – bảng sinh từ ma trận D-79 (tools/AppDelicare.CodeGen --layers security), không sửa tay -->
-Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
+Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 | Menu › Mục | screen-id | OPS-POS |
 |---|---|---|
@@ -27,10 +27,8 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | X |
 | Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | S |
 | Kinh doanh › Phản ánh khách hàng | `log-complaint` | S |
-| Bán lẻ › Đơn khách lẻ | `sal-retail-order` | S (IX) |
-| Bán lẻ › Sản phẩm bán lẻ | `sal-retail-product` | X |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X |
-| Đóng gói & Giao hàng › Theo dõi giao hàng | `log-execution` | S |
+| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | S |
 | Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | S |
 | Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X |
@@ -59,24 +57,21 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 - Từ chối bớt suất (SL nhận < SL giao) → hệ thống **tự lập phản ánh thiếu suất** `PA-…`.
 - Xem / in: **Sự kiện**, **In phiếu**, **In POD**. Chi tiết nút xem `09_GIAO_VAN.md` mục 4.3.
 
-### 4.2 Đối soát suất – `crm-reconciliation` (UI-6.8, D-86)
-So số suất qua từng khâu Đặt → Sản xuất → Đóng gói → Giao → Khách nhận, chốt số tính tiền cho từng đơn. Đơn giao xong tự có đối soát (phục vụ = khách nhận); khớp số thì tự chốt sau 24 giờ. **Không còn hộp thoại** – xác nhận ngay trên bảng.
+### 4.2 Đối soát suất – `crm-reconciliation` (DSX-1, D-176 – bảng điều khiển đối soát)
+Màn trả lời: kỳ này thu được bao nhiêu, đã chốt / còn treo bao nhiêu, ngày nào – khâu nào – điểm giao nào hụt, vì lý do gì; và còn việc gì phải làm. Đơn giao xong tự có đối soát (phục vụ = khách nhận); khớp số thì tự chốt sau 24 giờ. Bấm **?** cạnh tên màn để xem hướng dẫn này.
 
-1. **Kỳ:** **7 ngày / 30 ngày / Tháng** + ◀ ▶; lọc **khách hàng**.
-2. **3 bước:**
-   - **① Xác nhận số** – nút *Xác nhận N đơn khớp* (nhận = đặt).
-   - **② Xử lý chênh lệch** – nút *N đơn có chênh lệch* mở tab tương ứng.
-   - **③ Chốt đối soát** – nút *Chốt N đơn đã xác nhận* (ghi chú bắt buộc khi chênh lệch vượt ngưỡng) + **Bảng kê tháng** (mở màn Bảng kê thanh toán).
-3. **4 thẻ:** Suất đặt · Suất khách nhận (% so đặt) · Giá trị đã chốt · Chờ / chênh lệch.
-4. **Hai biểu đồ cạnh nhau** (màn hẹp xếp dọc):
-   - trái **Đặt – Giao – Nhận theo ngày ăn** (cột = đặt, đường = giao, nét đứt = khách nhận; rê chuột xem chênh Nhận − Đặt);
-   - phải **chuỗi 5 khâu** cả kỳ + 4 ô **hao hụt giữa từng khâu** (âm tô đỏ).
-5. **Bảng xác nhận** – tab **Chờ đối soát · Có chênh lệch · Đã chốt · Tất cả**; lọc ngày ăn, điểm giao.
-   - Cột: chọn · Đơn (ngày ăn) · Khách / điểm giao · Đặt · **Khách nhận** (đỏ nếu khác đặt) · **Phục vụ** (mặc định = khách nhận, chữ mờ, không cần nhập) · Trả về · **Lỗi Delicare** (> 0 mới hiện ô **Lý do**: Thiếu suất, Hỏng / đổ vỡ, Không đạt nhiệt độ, Sai món, Chất lượng không đạt) · **Tính tiền** = nhận − lỗi · Thành tiền (giá cố định lúc chốt đơn) · **Nguồn** (Bàn giao / Bot / Web / Tự động).
-   - Sửa ô → dòng tô cam, tự được chọn, tiền tự tính; **Enter xuống dòng dưới cùng cột**. Đơn theo lựa chọn: bấm **▸** mở các lựa chọn để ghi phục vụ từng lựa chọn (tổng tự cộng).
-   - Nút **Xác nhận tất cả dòng khớp (N)** (nhận = đặt, không sửa) và **Xác nhận dòng đã chọn** (chặn dòng có lỗi chưa chọn lý do). Dòng không lưu được hiện riêng trong hộp kết quả, các dòng khác vẫn lưu.
-   - Ràng buộc như cũ: phục vụ + trả về + hủy ≤ số khách nhận; lỗi ≤ số khách nhận.
-6. Dòng **Đã chốt**: chỉ xem, nút **In** biên bản đối soát (PDF). Tính tiền (BIZ-1.4, D-77 d): theo số khách ký nhận trừ suất lỗi Delicare; khách không dùng hết không giảm tiền; phục vụ chỉ để dự báo.
+1. **Đầu trang:** **7 ngày / 30 ngày / Tháng này** + ‹ › và **Khách hàng** – áp cho cả số liệu, biểu đồ lẫn bảng; **Bảng kê tháng** (người có quyền xem Bảng kê thanh toán); **Xuất Excel** (các đơn đang lọc trong bảng).
+2. **Việc đối soát** (với Điểm phát đứng **trước** khối tiền): 3 thẻ **① Chờ xác nhận · ② Có chênh lệch · ③ Chờ chốt** (số, nền cam khi còn việc; bấm → bảng sang đúng tab) + nút chính theo quyền: Điểm phát **Xác nhận N đơn khớp số** (khách nhận = đặt, không lỗi); Kế toán **Chốt N đơn – số tiền**; người chỉ xem không có nút. Dòng nhắc: "Bảng kê tháng chỉ lấy đơn đã chốt – còn N đơn chưa chốt".
+3. **Doanh thu đối soát trong kỳ:** Theo số đặt · **Đã chốt** (% – vào bảng kê) · **Chờ chốt** · **Còn treo** (chờ xác nhận + chênh lệch) + thanh chia (thêm phần khách nhận ít hơn đặt và giảm trừ lỗi Delicare – tiền + suất). Bấm một số → bảng sang đúng tab.
+4. **Hai biểu đồ (giữ như cũ, thêm chỉ dẫn):**
+   - **Đặt – Giao – Nhận theo ngày ăn:** số % trên cột = khách nhận so với đặt (đỏ khi thiếu); **chấm cam** dưới cột = ngày còn đơn chưa chốt; rê chuột xem Nhận − Đặt, lỗi Delicare, số đơn chưa chốt; **bấm cột → bảng lọc đơn ngày đó**.
+   - **Chuỗi Đặt → Sản xuất → Đóng gói → Giao → Nhận:** số hụt / dư giữa từng khâu (số, %; "nấu dư" khi sản xuất nhiều hơn đặt); bấm thanh **Giao** / **Khách nhận** hoặc ô **Đóng gói → Giao**, **Giao → Khách nhận** → bảng lọc đơn hụt ở khâu đó (khâu sản xuất chỉ có số tổng).
+5. **Điểm giao hụt nhiều nhất** (6 điểm, suất khách nhận − lỗi Delicare so với đặt, %, số đơn) và **Giảm trừ do lỗi Delicare theo lý do** (tiền, suất, số đơn; "Chưa chọn lý do" tô cam) – bấm một dòng → bảng lọc theo điểm giao / lý do. Các thẻ lọc hiện trên bảng, bấm ✕ để bỏ.
+6. **Bảng "Đơn đối soát"** – tab **Chờ xác nhận · Có chênh lệch · Chờ chốt · Đã chốt · Tất cả** (mở màn: Kế toán vào *Có chênh lệch*, Điểm phát vào *Chờ xác nhận*, người chỉ xem vào *Tất cả*; quay lại màn giữ kỳ, khách, tab). Ô tìm số đơn / khách / điểm giao (gõ không dấu được).
+   - Cột: chọn · Đơn · ngày ăn (▸ xem theo buổi / lựa chọn) · Khách / điểm giao · Đặt · **Giao** (đỏ khi khác đặt) · **Khách nhận** (đỏ khi khác giao) · **Phục vụ** (mặc định = khách nhận, chữ mờ, không cần nhập) · Trả về · **Lỗi do Delicare** (> 0 bắt buộc chọn **Lý do lỗi**) · **Tính tiền** = nhận − lỗi · Thành tiền (giá cố định lúc chốt đơn) · **Trạng thái** + nguồn (bàn giao / bot điểm phát / nhập web / tự chốt). Dòng **Tổng** cuối bảng theo bộ lọc; chân bảng chọn 10 / 20 / 50 / 100 dòng/trang. Trên điện thoại bảng cuộn ngang.
+   - Sửa ô → dòng tô vàng, **tự được chọn**, tiền và các khối phía trên tự tính lại; **Enter xuống dòng dưới cùng cột**. Đơn theo lựa chọn: bấm **▸** để ghi phục vụ từng lựa chọn (tổng tự cộng).
+   - Chọn dòng → thanh thao tác **Xác nhận N đơn** (chặn dòng có lỗi chưa chọn lý do) · **Bỏ chọn**. Dòng không lưu được hiện riêng trong hộp kết quả, các dòng khác vẫn lưu. Ràng buộc như cũ: phục vụ + trả về + hủy ≤ số khách nhận; lỗi ≤ số khách nhận.
+   - Dòng **Đã chốt**: chỉ xem, nút **In** biên bản đối soát (PDF). Tính tiền (BIZ-1.4, D-77 d): theo số khách ký nhận trừ suất lỗi Delicare; khách không dùng hết không giảm tiền; phục vụ chỉ để dự báo.
 7. **Bot điểm phát (D-86 c):** 2 giờ sau khi bạn ký nhận bàn giao (cấu hình `BusinessRules:ReconcilePromptMinutes`), bot Vận hành hỏi "đã phục vụ đủ chưa?" với 2 nút: **✅ Đã phục vụ đủ** (1 chạm → phục vụ = khách nhận, dòng tự xác nhận, nguồn *Bot*) hoặc **✏️ Nhập số khác** (màn số điền sẵn số khách nhận).
 
 **Quyền:** Điểm phát (OPS-POS), Trưởng KD, **Kế toán** (FIN-ACC – chốt phần còn lại) sửa / xác nhận / chốt; NV KD, CSKH chỉ xem.
@@ -86,7 +81,7 @@ So số suất qua từng khâu Đặt → Sản xuất → Đóng gói → Giao
 1. **Khách hàng***, **Đơn hàng liên quan** (hoặc "Không gắn đơn hàng"), **Kênh tiếp nhận** (gợi ý theo dữ liệu cũ), **Phân loại** (vd thiếu suất, chất lượng, giờ giao), **Mức độ** (Cao / Trung bình / Thấp), **Nội dung phản ánh***.
 2. **Tạo phản ánh** → số `PA-…`, **hạn xử lý** tính theo mức độ: Cao 4 giờ · Trung bình 24 giờ · Thấp 72 giờ.
 
-**Danh sách:** Số KN, Khách hàng, Phân loại, Mức độ, Tiếp nhận, **Hạn SLA** (đỏ "Quá hạn N giờ" / "Còn N giờ"), Trạng thái. Dòng thông báo *"N phản ánh đã quá hạn xử lý"*.
+**Danh sách (DMTC-4.7, 10/12/2026 – khuôn danh sách gọn):** tab **Tất cả · Mới · Đang xử lý · Quá hạn** (phản ánh chưa xong đã qua hạn xử lý – hạn theo mức độ: Cao 4 giờ · Trung bình 24 giờ · Thấp 72 giờ; thay dòng thông báo "N phản ánh đã quá hạn"); nút lọc **Trạng thái · Mức độ · Phân loại · Kênh tiếp nhận · Khách hàng**; ô tìm số phản ánh, khách, nội dung. Cột: Số phản ánh · Khách hàng (+ nội dung 1 dòng) · Phân loại · Mức độ · Tiếp nhận · **Hạn xử lý** (đỏ "Quá hạn N giờ" / "Còn N giờ") · Trạng thái. Nút trên dòng giữ (→ bước tiếp theo, **Tạo đơn bù**); **Từ chối** ở trang chi tiết. Trang chi tiết có **‹ n / N ›** theo danh sách đang lọc; **Danh sách** quay về đúng tab / lọc.
 
 **Xử lý:** mỗi dòng có nút **→ {trạng thái kế}**; bấm → nhập ý kiến / cách xử lý → xác nhận:
 

@@ -7,7 +7,7 @@
   const U = UTIL, esc = U.esc;
   const KN = { short: ['Thiếu', 'red'], none: ['Chưa xuất', 'red'], unit: ['Thiếu quy đổi', 'red'], draft: ['Phiếu nháp', 'blue'], dev: ['Lệch FEFO', 'orange'], over: ['Dư', 'orange'], ok: ['Đủ', 'green'] };
   const ST = { 'Mát': 'mat', 'Đông': 'dong', 'Khô': 'kho' };
-  const f = v => U.num(v, 3);
+  const f = v => U.qty(v);
   const d2 = v => v ? new Date(v).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
   const hm = v => v ? new Date(v).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) : '';
   const lotLink = l => l.lotNumber ? `<a class="lk" href="#/quan-tri/l/${encodeURIComponent(l.lotNumber)}">${esc(l.lotNumber)}</a>` : '<span class="muted">không lô</span>';

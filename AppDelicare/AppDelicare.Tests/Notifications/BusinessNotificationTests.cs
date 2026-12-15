@@ -90,7 +90,7 @@ namespace AppDelicare.Tests.Notifications
             using var f = new InMemoryApiFactory();
             f.Clock.FixedNow = Now;
             await SeedBotsAsync(f);
-            Guid requesterId = await UserAsync(f, [], ["scm-pr"]);
+            Guid requesterId = await UserAsync(f, [], ["scm-purchase"]);
             Guid headId = await UserAsync(f, ["scm-pr-l1"]);
             Guid head2Id = await UserAsync(f, ["scm-pr-l1"]);
             Guid cooId = await UserAsync(f, ["scm-pr-l2"]);
@@ -104,7 +104,7 @@ namespace AppDelicare.Tests.Notifications
             using var head = f.CreateAuthorizedClient(headId);
             using var coo = f.CreateAuthorizedClient(cooId);
 
-            (await requester.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", pr))).Ok();
+            await f.LegacySubmitAsync("PURCHASE_REQUEST", pr, requesterId); // PM-1: đề nghị cũ đang chờ duyệt (gửi trước D-180)
             var pending = await OutboxAsync(f, NotificationCatalog.ApprovalPending);
             pending.Select(m => m.RecipientExternalId).Should().BeEquivalentTo(["9002"], "chỉ người duyệt cấp 1 đã liên kết bot (head2 chưa liên kết, admin / người gửi không nhận)");
             pending[0].IntegrationChannelId.Should().Be(Vh);

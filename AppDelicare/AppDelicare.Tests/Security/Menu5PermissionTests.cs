@@ -45,7 +45,8 @@ namespace AppDelicare.Tests.Security
         [Fact]
         public async Task Batch_qc_lot_hold_and_incoming_conclusion_need_the_approve_right_not_edit()
         {
-            // OPS-KIT: Sửa Mẻ nấu, Sửa Kiểm tra theo ca, xem Kiểm tra hàng nhập – KHÔNG Đạt mẻ tay, KHÔNG kết luận QC đầu vào.
+            // QA-1.1 (D-190 b ④): OPS-KIT (Sửa Mẻ nấu) Đạt / Tạm giữ / Loại mẻ tay được; vẫn KHÔNG kết luận QC đầu vào. Người chỉ xem Mẻ nấu → không.
+            using var view = factory.CreateAuthorizedClient(await UserAsync("OPS-PLAN", new R("#/prod-batch")));
             using var kit = factory.CreateAuthorizedClient(await UserAsync("OPS-KIT", new R("#/prod-batch", true, true), new R("#/qc-inspection")));
             // OPS-WH: Sửa Lô – KHÔNG thả lô QA giữ.
             using var wh = factory.CreateAuthorizedClient(await UserAsync("OPS-WH", new R("#/scm-lot", true, true)));
@@ -55,7 +56,8 @@ namespace AppDelicare.Tests.Security
 
             foreach (string action in new[] { "Release", "Hold", "Reject" })
             {
-                (await kit.PostAsync("/api/ProductionBatch/" + action, Id(Guid.NewGuid()))).StatusCode.Should().Be(HttpStatusCode.Forbidden, "bếp không tự " + action + " mẻ");
+                (await kit.PostAsync("/api/ProductionBatch/" + action, Id(Guid.NewGuid()))).StatusCode.Should().NotBe(HttpStatusCode.Forbidden, "Bếp trưởng (Sửa Mẻ nấu) " + action + " mẻ tay – D-190");
+                (await view.PostAsync("/api/ProductionBatch/" + action, Id(Guid.NewGuid()))).StatusCode.Should().Be(HttpStatusCode.Forbidden, "chỉ xem Mẻ nấu không " + action);
                 (await qa.PostAsync("/api/ProductionBatch/" + action, Id(Guid.NewGuid()))).StatusCode.Should().NotBe(HttpStatusCode.Forbidden, "QA có quyền Duyệt Mẻ nấu");
             }
             foreach (string action in new[] { "Hold", "Release" })
@@ -109,11 +111,13 @@ namespace AppDelicare.Tests.Security
                 return Task.CompletedTask;
             });
             // Người lập đề nghị có cả quyền duyệt cấp 1 và cấp 2 (vd. nhóm vừa lập vừa duyệt) – vẫn không được tự duyệt cấp nào.
-            using var requester = factory.CreateAuthorizedClient(await UserAsync("OPS-SCM-HEAD", new R("#/scm-pr", true, true),
-                new R("#/wf-inbox?type=scm-pr-l1", Edit: true), new R("#/wf-inbox?type=scm-pr-l2", Edit: true)));
+            Guid requesterId = await UserAsync("OPS-SCM-HEAD", new R("#/scm-purchase", true, true),
+                new R("#/wf-inbox?type=scm-pr-l1", Edit: true), new R("#/wf-inbox?type=scm-pr-l2", Edit: true));
+            using var requester = factory.CreateAuthorizedClient(requesterId);
             using var head = factory.CreateAuthorizedClient(await UserAsync("OPS-SCM-HEAD", new R("#/wf-inbox?type=scm-pr-l1", Edit: true)));
 
-            (await requester.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", pr))).Ok();
+            // PM-1 (D-180): đề nghị cũ đang chờ duyệt 2 cấp (gửi trước PM-1 – Submit nay bị chặn). Phiếu mua mới: PurchaseSlipTests.
+            await factory.LegacySubmitAsync("PURCHASE_REQUEST", pr, requesterId);
             Guid request = await factory.QueryAsync(db => db.ApprovalRequest.AsNoTracking().Where(a => a.BusinessId == pr).Select(a => a.Id).SingleAsync());
 
             (await requester.GetResultAsync("/api/ApprovalRequest/GetMyPending")).ListData.EnumerateArray()

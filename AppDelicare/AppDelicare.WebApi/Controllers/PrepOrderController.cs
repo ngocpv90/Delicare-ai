@@ -94,6 +94,7 @@ namespace AppDelicare.WebApi.Controllers
 
         /// <summary>Nhập kho phiếu sơ chế (FULL: xuất lô thô + nhập lô Đã sơ chế; MEASURE: chỉ ghi số). JSON vì có danh sách dòng khi đo đối chứng.</summary>
         [HttpPost("Post")]
+        [Permission("scm-prep", PermissionAction.Edit, OrScreens = ["scm-today"])]
         public async Task<IActionResult> Post([FromBody] PrepOrderOutputRequest request)
         {
             try
@@ -184,6 +185,132 @@ namespace AppDelicare.WebApi.Controllers
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " RemoveLine: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>KHO-3 (D-182 g): Nhập kho nhiều phiếu sơ chế một lần (JSON vì danh sách) – phiếu tự cân / cần cân kiểm bị bỏ qua, báo lại.</summary>
+        [HttpPost("PostMany")]
+        [Permission("scm-prep", PermissionAction.Edit, OrScreens = ["scm-today"])]
+        public async Task<IActionResult> PostMany([FromBody] PrepOrderPostManyRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.PostMany(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " PostMany: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>KHO-3 (D-182 c): Kho giao sơ chế các dòng nhận / lô đã để lại (JSON vì danh sách).</summary>
+        [HttpPost("GiveLines")]
+        [Permission("scm-today", PermissionAction.Edit, OrScreens = ["scm-gr"])]
+        public async Task<IActionResult> GiveLines([FromBody] PrepGiveLinesRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.GiveLines(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GiveLines: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>PREP-2.1 (D-194 gói 4): chuyển đổi một lần – gỡ dòng nhập trùng / dòng số lẻ trong phiếu sơ chế Nháp (DryRun mặc định true).</summary>
+        [HttpPost("RepairLines")]
+        [Permission("scm-prep", PermissionAction.Edit)]
+        public async Task<IActionResult> RepairLines([FromForm] PrepRepairRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.RepairLines(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " RepairLines: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>KHO-3 (D-182 h): tách hàng lỗi khỏi dòng phiếu sơ chế + ghi sự cố NCC (quyền Sửa scm-prep).</summary>
+        [HttpPost("SplitDefect")]
+        public async Task<IActionResult> SplitDefect([FromForm] PrepOrderSplitDefectRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.SplitDefect(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SplitDefect: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>KHO-3.2 (D-182 b): Hoàn tác ngay sau thao tác (trong Ui:UndoSeconds + 20 giây, chỉ người vừa làm, chưa có bước sau) – giao sơ chế (Id dòng phiếu nhận).</summary>
+        [HttpPost("UndoGive")]
+        [Permission("scm-today", PermissionAction.Edit, OrScreens = ["scm-gr"])]
+        public async Task<IActionResult> UndoGive([FromBody] UndoRequest request)
+        {
+            try
+            {
+                return Ok(await _service.UndoGive(request ?? new UndoRequest()));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " UndoGive: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>KHO-3.2 (D-182 b): Hoàn tác ngay sau thao tác (trong Ui:UndoSeconds + 20 giây, chỉ người vừa làm, chưa có bước sau) – số cân sau.</summary>
+        [HttpPost("UndoWeigh")]
+        public async Task<IActionResult> UndoWeigh([FromForm] Guid id)
+        {
+            try
+            {
+                return Ok(await _service.UndoWeigh(id));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " UndoWeigh: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>KHO-3.2 (D-182 b): Hoàn tác ngay sau thao tác (trong Ui:UndoSeconds + 20 giây, chỉ người vừa làm, chưa có bước sau) – nhập kho sau sơ chế.</summary>
+        [HttpPost("UndoPost")]
+        [Permission("scm-prep", PermissionAction.Edit, OrScreens = ["scm-today"])]
+        public async Task<IActionResult> UndoPost([FromForm] Guid id)
+        {
+            try
+            {
+                return Ok(await _service.UndoPost(id));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " UndoPost: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }

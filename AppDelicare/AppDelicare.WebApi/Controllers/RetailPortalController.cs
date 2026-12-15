@@ -37,6 +37,10 @@ namespace AppDelicare.WebApi.Controllers
         private readonly IRetailPortalService _service = service;
         private readonly IRetailAccountService _account = account;
 
+        /// <summary>GOLIVE-1.1 (D-194 gói 8): trang khách lẻ hỏi Bán lẻ đang bật hay tạm ngừng (BusinessRules:Retail:Enabled).</summary>
+        [HttpGet("GetStatus")]
+        public Task<IActionResult> GetStatus() => Run(nameof(GetStatus), () => Task.FromResult(_service.GetStatus()));
+
         [HttpGet("GetCatalog")]
         public Task<IActionResult> GetCatalog() => Run(nameof(GetCatalog), () => _service.GetCatalog());
 

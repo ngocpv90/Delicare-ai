@@ -398,7 +398,10 @@ namespace AppDelicare.Messaging.Audiences.Internal.VanHanh
                         await AskAsync(ctx, "Nhiệt độ không hợp lệ – gõ số °C (vd 4 hoặc -18):", pending.Flow, pending.Key, ct);
                         return;
                     }
-                    await ReceiveAllAsync(ctx, pending.Key, vt, ct);
+                    await ReceiveAllAsync(ctx, pending.Key, vt, [], ct);
+                    return;
+                case ReplySpotWeight:
+                    await SpotWeightReplyAsync(ctx, pending, text, ct);
                     return;
                 case ReplySupplierRefuse when text.Length < 3:
                     await AskAsync(ctx, "Lý do quá ngắn – gõ lại:", pending.Flow, pending.Key, ct);

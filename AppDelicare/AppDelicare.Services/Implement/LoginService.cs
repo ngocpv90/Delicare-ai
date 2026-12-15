@@ -17,8 +17,9 @@ namespace AppDelicare.Services.Implement
 {
     public class LoginService(ITokenFactoryService tokenFactory, IJwtFactoryService jwtFactory, IOptions<JwtIssuerOptions> jwtOptions
         , IUnitOfWork unitOfWork, IOptions<AppSettingHelper> options, IUserRoleService userRoleService, ICurrentActor currentActor
-        , Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, IClock clock) : ILoginService
+        , Microsoft.AspNetCore.Http.IHttpContextAccessor httpContextAccessor, IClock clock, IServiceProvider services) : ILoginService
     {
+        private readonly IServiceProvider _services = services;
         private readonly ITokenFactoryService _tokenFactory = tokenFactory;
         private readonly IJwtFactoryService _jwtFactory = jwtFactory;
         private readonly JwtIssuerOptions _jwtOptions = jwtOptions.Value;
@@ -150,6 +151,9 @@ namespace AppDelicare.Services.Implement
             if (jwtObject != null)
             {
                 jwtObject.MustChangePassword = mustChangePassword; // T45R.8: trường thêm, không đổi trường cũ
+                // ROLE-MULTI-1.4 (D-163 k): vai trò chính + trang đầu (trường thêm).
+                var (primary, primaryName, home) = await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<IUserService>(_services).HomeOfAsync(id);
+                jwtObject.PrimaryGroupId = primary; jwtObject.PrimaryGroupName = primaryName; jwtObject.HomeScreen = home;
             }
             LocationTracking insertLocationTracking = new()
             {

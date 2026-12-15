@@ -318,7 +318,7 @@ namespace AppDelicare.Services.Implement
             var codes = (await db.SupplierMaterial.AsNoTracking().Where(m => !m.IsDeleted && m.SupplierId == po.SupplierId && ingIds.Contains(m.IngredientId) && m.SupplierMaterialCode != null)
                 .Select(m => new { m.IngredientId, m.SupplierMaterialCode }).ToListAsync()).GroupBy(m => m.IngredientId).ToDictionary(g => g.Key, g => g.First().SupplierMaterialCode);
             string no = po.PurchaseOrderNumber ?? po.PONo ?? id.ToString("N")[..8];
-            string? supplementOf = PurchaseOrderMerge.SupplementOf(po.Note); // PUR-MERGE-1 (D-152 a): đơn bổ sung gửi riêng, có nhãn
+            string? supplementOf = await PurchaseOrderMerge.SupplementNumberAsync(db, po); // PUR-MERGE-1 (D-152 a): đơn bổ sung gửi riêng, có nhãn
             var doc = await NewDocAsync(PurchaseOrder, id, supplementOf == null ? "ĐƠN ĐẶT HÀNG" : "ĐƠN ĐẶT HÀNG BỔ SUNG", supplementOf == null ? "Bản gửi nhà cung cấp" : $"Bổ sung cho đơn {supplementOf} – bản gửi nhà cung cấp", no, po.OrderDate);
             doc.IsDraft = !PurchaseOrderStatus.Receivable.Contains(po.Status ?? string.Empty) && po.Status != PurchaseOrderStatus.Received && po.Status != PurchaseOrderStatus.Closed;
             doc.ListInfo.AddRange([

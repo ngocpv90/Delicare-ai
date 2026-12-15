@@ -30,6 +30,7 @@ namespace AppDelicare.Tests.Production
             _factory = factory;
             _factory.Clock.FixedNow = Today.AddHours(10);
             _factory.Settings["BusinessRules:BatchAutoPass"] = "false"; // kiểm luồng QC / đóng gói tay (BIZ-2.7 / 2.8 tự Đạt + tự lệnh đóng gói: kiểm ở ProductionSqlServerTests / luồng SQL)
+            _factory.Settings["BusinessRules:Qc:Mode"] = "GATE"; // QA-1.1 (D-190 k): kiểm hành vi cũ – QA chặn luồng (POST_REVIEW kiểm ở QcPostReviewQa11Tests)
             _factory.Settings["BusinessRules:PackingAutoGenerateOnPass"] = "false";
         }
 
@@ -243,8 +244,9 @@ namespace AppDelicare.Tests.Production
             Guid soup = Id(batches[2]);
 
             (await c.PostFormAsync("/api/ProductionBatch/RecordCoreTemperature", ("Id", soup), ("TemperatureC", 75m))).Fail("Đang nấu");
-            var started = (await c.PostFormAsync("/api/ProductionBatch/Start", ("Id", soup))).Ok();
-            started.GetProperty("listWarning").EnumerateArray().Select(w => w.GetString()).Should().Contain(w => w!.Contains("chưa có phiếu xuất"));
+            (await c.PostFormAsync("/api/ProductionBatch/Start", ("Id", soup))).Fail("chưa xuất đủ nguyên liệu"); // SCB-2.3 / D-163 c: chưa xuất → bắt ghi lý do
+            var started = (await c.PostFormAsync("/api/ProductionBatch/Start", ("Id", soup), ("Note", "Kho đang soạn hàng"))).Ok();
+            started.GetProperty("listWarning").EnumerateArray().Select(w => w.GetString()).Should().Contain(w => w!.Contains("chưa xuất đủ nguyên liệu"));
             started.GetProperty("batch").GetProperty("status").GetString().Should().Be("Cooking");
             (await _factory.QueryAsync(db => db.ProductionOrder.AsNoTracking().SingleAsync(o => o.Id == (started.GetProperty("batch").GetProperty("productionOrderId").GetGuid()))))
                 .Status.Should().Be("InProgress");
@@ -311,7 +313,7 @@ namespace AppDelicare.Tests.Production
             foreach (var other in new[] { batches[0], batches[1], batches[3] })
             {
                 Guid id = Id(other);
-                (await c.PostFormAsync("/api/ProductionBatch/Start", ("Id", id))).Ok();
+                (await c.PostFormAsync("/api/ProductionBatch/Start", ("Id", id), ("Note", "Bắt đầu trước khi xuất kho (test)"))).Ok();
                 (await c.PostFormAsync("/api/ProductionBatch/Finish", ("Id", id))).Ok();
                 (await c.PostFormAsync("/api/ProductionBatch/Reject", ("Id", id))).Fail("lý do");
                 (await c.PostFormAsync("/api/ProductionBatch/Reject", ("Id", id), ("Note", "[DEMO] cháy đáy"))).Ok()

@@ -347,7 +347,7 @@ namespace AppDelicare.Services.Implement
                 string.Join(", ", overdue.Take(3).Select(p => p.PurchaseOrderNumber ?? p.PONo)) + (overdue.Count > 3 ? "…" : "")), "scm-po");
             Add(m.OverdueIssueCount, "ISSUE_OVERDUE", "HIGH", string.Format(ConstantHelper.Message.SupplierAlertIssueOverdue, m.OverdueIssueCount), "qc-supplier-issue");
             Add(m.LotOnHoldCount, "LOT_ON_HOLD", "MEDIUM", string.Format(ConstantHelper.Message.SupplierAlertLotOnHold, m.LotOnHoldCount), "scm-inv-balance?tab=lot");
-            Add(m.PriceExpiringCount, "PRICE_EXPIRING", "MEDIUM", string.Format(ConstantHelper.Message.SupplierAlertPriceExpiring, m.PriceExpiringCount, PriceExpiryDays), "scm-supplier-material");
+            Add(m.PriceExpiringCount, "PRICE_EXPIRING", "MEDIUM", string.Format(ConstantHelper.Message.SupplierAlertPriceExpiring, m.PriceExpiringCount, PriceExpiryDays), $"scm-supplier-360?id={id}&tab=price&eff=exp"); // PM-2 (D-183 g)
             Add(m.LotNearExpiryCount, "LOT_EXPIRING", "LOW", string.Format(ConstantHelper.Message.SupplierAlertLotExpiring, m.LotNearExpiryCount, m.LotExpiryDays), "scm-inv-balance?tab=lot");
         }
 

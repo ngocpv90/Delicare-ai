@@ -21,7 +21,7 @@ namespace AppDelicare.Model.Helper
             ["Success"] = "Thành công", ["Succeeded"] = "Thành công", ["Running"] = "Đang chạy", ["Started"] = "Đang chạy", ["Queued"] = "Chờ gửi",
             // FIX-E2E-1.6: mức độ + mã hành động nhật ký (khớp UI.STATUS_VI).
             ["Low"] = "Thấp", ["Medium"] = "Trung bình", ["High"] = "Cao", ["Critical"] = "Nghiêm trọng", ["Created"] = "Tạo", ["Updated"] = "Sửa", ["Update"] = "Sửa", ["Saved"] = "Lưu", ["Imported"] = "Nhập file", ["Export"] = "Xuất file", ["Print"] = "In", ["MenuSync"] = "Đồng bộ menu", ["AutoApprove"] = "Tự duyệt", ["Manifest"] = "Lập bảng kê", ["Executed"] = "Đã thực hiện", ["Override"] = "Ghi đè", ["Decide"] = "Quyết định duyệt", ["ChangePasswordOnBehalf"] = "Đổi mật khẩu hộ", ["ZaloLinkCode"] = "Mã liên kết Zalo", ["AttendanceQrRotate"] = "Đổi mã QR chấm công", ["AttendancePointSave"] = "Lưu điểm chấm công", ["WEEK_ZERO"] = "Xác nhận tuần 0 suất", ["SCB1_RequiresPrep"] = "Đổi cần sơ chế", ["ORGLOC1_WorkstationKind"] = "Đổi loại vị trí", ["UI655_GroupBlock"] = "Đổi khối nhóm quyền",
-            ["Sent"] = "Đã gửi", ["Received"] = "Đã nhận", ["Processed"] = "Đã xử lý", ["Ignored"] = "Bỏ qua", ["Linked"] = "Đã liên kết",
+            ["Sent"] = "Đã gửi", ["Received"] = "Đã nhận", ["InTransit"] = "Đang chuyển", ["Processed"] = "Đã xử lý", ["Ignored"] = "Bỏ qua", ["Linked"] = "Đã liên kết",
             ["Revoked"] = "Đã thu hồi", ["Unlinked"] = "Đã gỡ liên kết", ["Resigned"] = "Nghỉ việc", ["Suspended"] = "Tạm ngừng", ["New"] = "Mới",
             ["Planned"] = "Kế hoạch", ["Released"] = "Đã phát hành", ["Available"] = "Khả dụng", ["Reserved"] = "Đã giữ chỗ", ["Consumed"] = "Đã dùng hết",
             ["Returned"] = "Đã trả", ["Packed"] = "Đã đóng gói", ["Paid"] = "Đã thanh toán", ["Unpaid"] = "Chưa thanh toán", ["Valid"] = "Hợp lệ",
@@ -33,6 +33,7 @@ namespace AppDelicare.Model.Helper
             ["Inbound"] = "Đến", ["Outbound"] = "Đi", ["True"] = "Có", ["False"] = "Không",
             ["RAW"] = "Thô", ["PREPPED"] = "Đã sơ chế", ["COOKED"] = "Đã nấu", ["MEASURE"] = "Chỉ đo hao hụt", ["FULL"] = "Đầy đủ", // SCB-1 (D-161)
             ["Denied"] = "Bị từ chối", ["Recorded"] = "Đã ghi nhận", // AI-2 / AI-4 (D-133): nhật ký agent
+            ["AUTO"] = "Hệ thống tự xác nhận", ["KD"] = "Kinh doanh xác nhận thay khách", ["REFUSED"] = "Bot từ chối", ["AGREE"] = "Khách đồng ý", ["EDIT"] = "Khách sửa số", // GOLIVE-1.3 (IT-3.19-1): nhật ký tích hợp (SENT / CONFIRMED / CLOSED đã có – so không phân biệt hoa thường)
         };
 
         /// <summary>Biến thể cũ của Active / Inactive trong STATUS_CATALOG → thống nhất (D-88).</summary>

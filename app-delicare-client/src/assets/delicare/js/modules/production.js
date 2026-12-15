@@ -1,6 +1,16 @@
 /* P2/P5 – Kế hoạch sản xuất, Lệnh SX, Bảng điều độ mẻ (ngày × ca × dây chuyền), Giá thành */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
+  /** SCB-2.3 / D-163 c (#5): Bắt đầu nấu – máy chủ báo "Mẻ chưa xuất đủ nguyên liệu …" → hỏi lý do (bắt buộc) rồi gửi lại kèm Note (ghi nhật ký). Dùng chung: trang mẻ, Mẻ nấu 1 chạm. */
+  APP.batchStart = (id, tables, done, demo) => {
+    const go = note => Store.act('ProductionBatch/Start', { form: note ? { Id: id, Note: note } : { Id: id }, tables, demo, quiet: !note }).then(r => {
+      if (r.ok) return done && done(r);
+      const msg = r.message || (r.res && r.res.responseMessage) || '';
+      if (!note && /^Mẻ chưa xuất đủ nguyên liệu/.test(msg)) return UI.confirm(esc(msg), why => go(why), { title: 'Bắt đầu nấu khi chưa xuất đủ', input: 'Lý do (vd. kho đang soạn, dùng hàng kho bảo quản)', required: true, ok: 'Vẫn bắt đầu nấu' });
+      if (!note) UI.toast(esc(msg || 'Không bắt đầu nấu được'), 'err');
+    });
+    go(null);
+  };
   const BFLOW = ['Planned', 'Cooking', 'QCPending', 'Passed', 'Packed'];
   const poOf = b => Store.get('ProductionOrder', b.ProductionOrderId) || {};
   const planOf = p => Store.get('ProductionPlan', p.ProductionPlanId) || {};
@@ -113,7 +123,7 @@
     const temps = Store.by('TemperatureLog', 'ProductionBatchId', id);
     const fsr = Store.by('FoodSafetyChecklistResult', 'ProductionBatchId', id);
     // MENU-5.2 (D-79): Đạt / Tạm giữ / Loại mẻ làm tay = quyền Duyệt "Phê duyệt › Mẻ nấu" (#/wf-inbox?type=prod-batch – QA), không còn là quyền Sửa mẻ.
-    const qcOk = Store.canApprove('prod-batch');
+    const qcOk = Store.canApprove('prod-batch') || Store.perm('prod-batch').edit === true; // QA-1.1 (D-190 b ④): + Bếp trưởng (Sửa Mẻ nấu)
     UI.detail('ProductionBatche', id, { screen: 'prod-batch',
       // Chế độ API: ProductionBatch/GetDetail – điều kiện còn thiếu, công đoạn, nguyên liệu theo định lượng, phiếu xuất, nhiệt độ, lưu mẫu, sản lượng, hao hụt.
       tabs: Store.isLive ? [{ label: 'Nguyên liệu & an toàn', html: p => { Store.query('ProductionBatch/GetDetail', { id }).then(x => { if (p.isConnected) p.innerHTML = x.ok && x.data ? batchDetailHtml(x.data) : failHtml(x, 'chi tiết mẻ'); }); return LOADING; } },
@@ -131,7 +141,7 @@
         // Chế độ API: action nghiệp vụ ProductionBatch/* (backend kiểm tra nhiệt độ lõi, lưu mẫu, sản lượng và tự ghi các bảng liên quan).
         const PT = ['ProductionBatche', 'ProductionOrder', 'ProductionPlan', 'TemperatureLog', 'ProductionOutput', 'MealWasteRecord', 'PackingOrder', 'FoodSafetyChecklistResult'];
         const call = (action, form, demo) => Store.act('ProductionBatch/' + action, { form: Object.assign({ Id: id }, form), tables: PT, demo });
-        if (a === 'cook') call('Start', null, () => { Store.update('ProductionBatche', id, { Status: 'Cooking', StartDate: U.iso(new Date()) }); if (po.Status === 'Released') Store.update('ProductionOrder', po.Id, { Status: 'InProgress' }); }).then(r => { if (r.ok) fin('Mẻ bắt đầu nấu'); });
+        if (a === 'cook') APP.batchStart(id, PT, () => fin('Mẻ bắt đầu nấu'), () => { Store.update('ProductionBatche', id, { Status: 'Cooking', StartDate: U.iso(new Date()) }); if (po.Status === 'Released') Store.update('ProductionOrder', po.Id, { Status: 'InProgress' }); });
         if (a === 'waste') wasteModal({ batchId: id }, () => { close(); APP.refresh(); });
         // UG-1 C-07: mẻ Chờ QC chưa có sản lượng (vd. kết thúc từ bot bản cũ) → ghi sản lượng để cho Đạt / đóng gói được.
         if (a === 'output') UI.modal({ title: 'Ghi sản lượng mẻ', size: 'sm', body: `<div class="field"><label>Số suất thực tế <span class="req">*</span></label><input type="number" min="0" class="input" id="oq" value="${b.ActualQuantity || b.PlannedQuantity || ''}"></div><div class="field mt"><label>Số suất hỏng / loại</label><input type="number" min="0" class="input" id="orj" value="0"></div>`, foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="oOk">Ghi sản lượng</button>',
@@ -209,7 +219,7 @@
   };
   APP.register('prod-plan', (el, f) => APP.prodPlanList(el, f));
   function approvePlan(r) {
-    UI.confirm('Duyệt kế hoạch ' + esc(r.PlanNumber) + '?', () => Store.act('ProductionPlan/Approve', { form: { Id: r.Id }, tables: ['ProductionPlan', 'ApprovalRequest'], demo: () => Store.update('ProductionPlan', r.Id, { Status: 'Approved' }) }).then(x => { if (x.ok) { UI.toast('Đã duyệt kế hoạch', 'ok'); APP.refresh(); } }));
+    UI.confirm('Duyệt kế hoạch ' + esc(r.PlanNumber) + '?', () => Store.act('ProductionPlan/Approve', { form: { Id: r.Id }, tables: ['ProductionPlan', 'ApprovalRequest'], demo: () => Store.update('ProductionPlan', r.Id, { Status: 'Approved' }) }).then(x => { if (x.ok) { UI.toast('Đã duyệt kế hoạch ' + (r.PlanNumber || '') + ' – bấm "Ra lệnh" để phát hành cho bếp', 'ok'); APP.refresh(); } }));
   }
   // UI-6 (D-80): trang chi tiết kế hoạch (modules/detail-prod.js) gọi lại đúng các thao tác của danh sách. r / pl = { Id, PlanNumber }.
   APP.prodPlan = { approve: r => approvePlan(r), release: pl => release(pl), exportSheet: id => Store.download('ProductionPlan/ExportProductionSheet', { id }) };

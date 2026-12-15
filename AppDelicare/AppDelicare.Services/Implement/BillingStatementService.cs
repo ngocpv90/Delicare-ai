@@ -36,7 +36,7 @@ namespace AppDelicare.Services.Implement
     /// <summary>
     /// BIZ-3.2 (D-77 – A7): bảng kê thanh toán theo khách × kỳ (mặc định tháng trước), lọc hợp đồng. Chỉ đơn có đối soát <b>Đã chốt</b>:
     /// theo ngày × buổi (loại suất): suất tính tiền (BIZ-1.4, JSON Note của đối soát; bản cũ: suất phục vụ), đơn giá đã cố định lúc chốt (BIZ-1.5), thành tiền
-    /// (= tiền chốt của đối soát chia theo tỷ lệ dòng). Suất lỗi Delicare hiện để đối chiếu (đã trừ khỏi suất tính tiền). Đơn bù giá 0 (<c>[DON_BU:</c>) không tính.
+    /// (= tiền chốt của đối soát chia theo tỷ lệ dòng). Suất lỗi Delicare hiện để đối chiếu (đã trừ khỏi suất tính tiền). Đơn bù giá 0 (Order.CustomerComplaintId – GAP-COL-1 P2) không tính.
     /// Phí thất thoát khay = (khay mất trong kỳ − số giao × ngưỡng %) × <c>ContainerLossFee</c>[loại] (mặc định 0 = chưa tính – PROPOSED).
     /// VAT bán hàng <c>SalesVatPct</c> (8 %). Đơn chưa chốt đối soát liệt kê riêng "chờ đối soát". Không lưu dữ liệu mới.
     /// </summary>
@@ -96,14 +96,11 @@ namespace AppDelicare.Services.Implement
                     model.BillingBasisName = DeliveryCode.BillingLabel(own) + " (theo hợp đồng)";
                 }
             }
-            DateTime end = to.AddDays(1);
-            var orders = await db.Order.AsNoTracking()
-                .Where(o => !o.IsDeleted && o.CustomerId == customer.Id && o.MealDate >= from && o.MealDate < end && o.Status != OrderStatus.Cancelled && o.Status != OrderStatus.Draft
-                    && (model.ContractId == null || o.ContractId == model.ContractId))
+            // KTS-1 (ACC-3.17-1): cùng định nghĩa đơn chờ đối soát với Khóa kỳ – ReconciliationPendingRules.
+            var orders = await ReconciliationPendingRules.Billable(db, from, to, customer.Id, model.ContractId)
                 .OrderBy(o => o.MealDate).ThenBy(o => o.OrderNumber).ToListAsync();
             var ids = orders.Select(o => o.Id).ToList();
-            var recs = (await db.OrderReconciliation.AsNoTracking().Where(r => !r.IsDeleted && ids.Contains(r.OrderId)).ToListAsync())
-                .GroupBy(r => r.OrderId).ToDictionary(g => g.Key, g => g.OrderByDescending(r => r.ReconciliationDate).First());
+            var recs = await ReconciliationPendingRules.LatestAsync(db, ids);
             var lines = await db.OrderLine.AsNoTracking().Where(l => !l.IsDeleted && ids.Contains(l.OrderId) && l.Quantity > 0).ToListAsync();
             var mealIds = lines.Where(l => l.ContractMealId != null).Select(l => l.ContractMealId!.Value).Distinct().ToList();
             var mealNames = await db.ContractMeal.AsNoTracking().Where(m => mealIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id, m => m.MealName);
@@ -113,16 +110,18 @@ namespace AppDelicare.Services.Implement
             foreach (var order in orders)
             {
                 string no = order.OrderNumber ?? order.OrderNo ?? string.Empty;
-                if (order.Note?.Contains("[DON_BU:", StringComparison.Ordinal) == true && (order.TotalAmount ?? 0m) == 0m)
+                var rec = recs.GetValueOrDefault(order.Id);
+                var kind = ReconciliationPendingRules.Classify(order, rec, _clock.Today);
+                if (kind == ReconciliationPendingRules.Kind.Compensation)
                 {
                     model.CompensationOrderCount++;
                     continue;
                 }
                 var own = lines.Where(l => l.OrderId == order.Id).ToList();
-                if (!recs.TryGetValue(order.Id, out var rec) || rec.Status != ReconciliationStatus.Closed)
+                if (rec == null || kind != ReconciliationPendingRules.Kind.Closed)
                 {
                     // FIX-E2E-1.3 (#32): ngày ăn chưa tới → "Chưa tới ngày ăn", không tính là chờ đối soát.
-                    if (rec == null && order.MealDate.Date > _clock.Today)
+                    if (kind == ReconciliationPendingRules.Kind.Upcoming)
                     {
                         model.UpcomingOrderCount++;
                         continue;

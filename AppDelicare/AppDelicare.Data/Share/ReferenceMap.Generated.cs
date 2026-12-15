@@ -126,6 +126,7 @@ namespace AppDelicare.Data.Share
             ["InventoryPolicy"] = "InventoryPolicie",
             ["InventoryTransaction"] = "InventoryTransaction",
             ["KitchenWorkstation"] = "KitchenWorkstation",
+            ["KitchenYieldLog"] = "KitchenYieldLog",
             ["KpiDailySnapshot"] = "KpiDailySnapshot",
             ["KpiMetricDefinition"] = "KpiMetricDefinition",
             ["KpiMonthlySnapshot"] = "KpiMonthlySnapshot",
@@ -189,6 +190,8 @@ namespace AppDelicare.Data.Share
             ["StandardCost"] = "StandardCost",
             ["StockCount"] = "StockCount",
             ["StockCountLine"] = "StockCountLine",
+            ["StockTransfer"] = "StockTransfer",
+            ["StockTransferLine"] = "StockTransferLine",
             ["StorageLocation"] = "StorageLocation",
             ["StorageZone"] = "StorageZone",
             ["Supplier"] = "Supplier",
@@ -206,6 +209,7 @@ namespace AppDelicare.Data.Share
             ["UserRole"] = "UserRole",
             ["Vehicle"] = "Vehicle",
             ["Warehouse"] = "Warehouse",
+            ["WasteStandard"] = "WasteStandard",
         };
     }
 }

@@ -27,9 +27,8 @@ namespace AppDelicare.Services.Implement
                 {
                     detail.AssignedToName = an;
                 }
-                string tag = "|" + c.ComplaintNo + "]";
-                var compensation = string.IsNullOrEmpty(c.ComplaintNo) ? [] : await db.Order.AsNoTracking()
-                    .Where(o => !o.IsDeleted && o.Note != null && o.Note.Contains("[DON_BU:") && o.Note.Contains(tag)).OrderByDescending(o => o.CreatedDate).ToListAsync();
+                var compensation = await db.Order.AsNoTracking()
+                    .Where(o => !o.IsDeleted && o.CustomerComplaintId == c.Id).OrderByDescending(o => o.CreatedDate).ToListAsync();
                 bool open = !ComplaintStatus.Done.Contains(c.ComplaintStatus);
                 return Result<ComplaintPageModel>.Success(new ComplaintPageModel
                 {

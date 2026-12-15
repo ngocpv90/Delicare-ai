@@ -1,0 +1,182 @@
+[
+ {
+  "phase": "ALL",
+  "no": 1,
+  "role": "uat.ops-wh",
+  "what": "Mở Kho hôm nay",
+  "expect": "Chuỗi 5 chặng + việc cần làm",
+  "actual": "Hàng về 22/34 · Sơ chế 2/2 · Xuất kho 0/36 · Trả NCC 0/0 · Cuối ngày 0/1 · 50 việc",
+  "result": "Đạt"
+ },
+ {
+  "phase": "ALL",
+  "no": 2,
+  "role": "uat.ops-wh",
+  "what": "Nhận hàng HỘ KINH DOANH VŨ THỊ HIỀN 92 (4 dòng, nhận đủ)",
+  "expect": "Lập phiếu nhập theo đơn mua, chờ QA",
+  "actual": "PN-261209-0044, PN-261209-0045 · ghi sổ 0 · chờ QA 2",
+  "result": "Đạt"
+ },
+ {
+  "phase": "ALL",
+  "no": 3,
+  "role": "uat.ops-wh",
+  "what": "Nhận hàng CÔNG TY TNHH KINH DOANH VÀ THƯƠNG MẠI HHK VIỆT NAM (1 dòng, nhận đủ)",
+  "expect": "Lập phiếu nhập theo đơn mua, chờ QA",
+  "actual": "PN-261209-0046 · ghi sổ 0 · chờ QA 1",
+  "result": "Đạt"
+ },
+ {
+  "phase": "ALL",
+  "no": 4,
+  "role": "uat.qa",
+  "what": "Kết luận QA PN-261209-0044 (HỘ KINH DOANH VŨ THỊ HIỀN 92)",
+  "expect": "Đạt → tự ghi sổ nhập kho, tạo lô",
+  "actual": "Đã kết luận QC – hệ thống đã tự ghi sổ phần đạt vào kho",
+  "result": "Đạt"
+ },
+ {
+  "phase": "ALL",
+  "no": 5,
+  "role": "uat.qa",
+  "what": "Kết luận QA PN-261209-0045 (HỘ KINH DOANH VŨ THỊ HIỀN 92)",
+  "expect": "Đạt → tự ghi sổ nhập kho, tạo lô",
+  "actual": "Đã kết luận QC – hệ thống đã tự ghi sổ phần đạt vào kho",
+  "result": "Đạt"
+ },
+ {
+  "phase": "ALL",
+  "no": 6,
+  "role": "uat.qa",
+  "what": "Kết luận QA PN-261209-0046 (CÔNG TY TNHH KINH DOANH VÀ THƯƠNG MẠI HHK VIỆT NAM)",
+  "expect": "Đạt → tự ghi sổ nhập kho, tạo lô",
+  "actual": "Đã kết luận QC – hệ thống đã tự ghi sổ phần đạt vào kho",
+  "result": "Đạt"
+ },
+ {
+  "phase": "ALL",
+  "no": 7,
+  "role": "uat.ops-wh",
+  "what": "Giao sơ chế PN-261209-0044 (1 dòng)",
+  "expect": "Gom vào phiếu sơ chế trong ngày, hàng thành Đang sơ chế",
+  "actual": "Đã giao sơ chế 1 dòng → SC-261209-0003 – SC-261209-0003",
+  "result": "Đạt"
+ },
+ {
+  "phase": "ALL",
+  "no": 8,
+  "role": "uat.ops-kit",
+  "what": "Bếp sơ chế cân sau SC-261209-0003 Cải ngồng: 49.196 → 41.817 kg",
+  "expect": "Ghi số cân, Kho thấy việc Nhận lại",
+  "actual": "Đã ghi số cân sau sơ chế – hao hụt 15 %",
+  "result": "Đạt"
+ },
+ {
+  "phase": "ALL",
+  "no": 9,
+  "role": "uat.ops-wh",
+  "what": "Nhận lại hàng đã sơ chế – Nhận lại Cải ngồng · 49,2 kg đã sơ chế",
+  "expect": "Nhập Kho lô đã sơ chế, hết dòng Đang sơ chế",
+  "actual": "Đưa 49.196 → nhập 41.8170 · Đã nhập kho 41,817 kg Cải ngồng – lô LO-261209-SC-03, hao hụt 15 %",
+  "result": "Đạt"
+ },
+ {
+  "phase": "ALL",
+  "no": 10,
+  "role": "uat.ops-wh",
+  "what": "Chờ in tem: chọn 20 lô, in một lần",
+  "expect": "Tải 1 PDF tem 50 × 30, các lô rời danh sách chờ",
+  "actual": "HTTP 200 application/pdf · chờ in 51 → 31",
+  "result": "Đạt"
+ },
+ {
+  "phase": "ALL",
+  "no": 11,
+  "role": "uat.ops-kstore",
+  "what": "Cấp cho mẻ",
+  "expect": "Mẻ hôm nay / mai cần hàng kho bảo quản đang giữ",
+  "actual": "Không có mẻ nào dùng được hàng đang giữ (đã kiểm ở KitchenStoreTests: cấp trừ dòng Nháp về 0)",
+  "result": "Đạt"
+ },
+ {
+  "phase": "ALL",
+  "no": 12,
+  "role": "uat.ops-wh",
+  "what": "Xuất kho theo ca – Xuất kho Tối (08/12)",
+  "expect": "Ghi sổ mọi phiếu xuất Nháp của ca (FEFO)",
+  "actual": "Đã ghi sổ 4 phiếu xuất của ca",
+  "result": "Đạt"
+ },
+ {
+  "phase": "ALL",
+  "no": 13,
+  "role": "uat.ops-kstore",
+  "what": "Nhận dư mẻ ME-271023-TRUA-02: [DEMO] Gạo DEMODEMOKHO23BGAO đã mở 2 + [DEMO] Gạo DEMODEMOKHO23BGAO nguyên bao 1 → Trả về Kho",
+  "expect": "Lô BQ mới (hạn giữ) + phiếu chuyển về Kho đã xuất",
+  "actual": "Đã nhận dư 2 mặt hàng vào kho bảo quản (GD-261209-0093) · trả về Kho: CK-261209-0005",
+  "result": "Đạt"
+ },
+ {
+  "phase": "ALL",
+  "no": 14,
+  "role": "uat.ops-wh",
+  "what": "Nhận lại 1 mặt hàng từ [DEMO] Kho bếp DEMODEMODKT16K (CK-261209-0005)",
+  "expect": "Cộng lại lô gốc vào Kho, phiếu Đã nhận",
+  "actual": "Đã nhận phiếu CK-261209-0005",
+  "result": "Đạt"
+ },
+ {
+  "phase": "ALL",
+  "no": 15,
+  "role": "uat.ops-kstore",
+  "what": "Đề xuất hủy [DEMO] Gạo DEMODEMOKHO23BGAO 0.5 [DEMO] kg DEMOKHO23B (Đến 15:20 10/12)",
+  "expect": "Lập yêu cầu duyệt hủy, lô bị giữ chỗ",
+  "actual": "Đã gửi đề xuất hủy (yêu cầu XN-261209-183) – chờ lãnh đạo duyệt, duyệt xong mới hủy",
+  "result": "Đạt"
+ },
+ {
+  "phase": "ALL",
+  "no": 16,
+  "role": "uat.coo",
+  "what": "Duyệt XN-261209-183",
+  "expect": "Đã duyệt → chờ kho xác nhận hủy",
+  "actual": "Lưu thông tin thành công",
+  "result": "Đạt"
+ },
+ {
+  "phase": "ALL",
+  "no": 17,
+  "role": "uat.ops-kstore",
+  "what": "Xác nhận hủy XN-261209-183",
+  "expect": "Ghi sổ STOCK_DISPOSAL, trừ tồn kho bảo quản",
+  "actual": "Đã hủy và ghi sổ (GD-261209-0094)",
+  "result": "Đạt"
+ },
+ {
+  "phase": "ALL",
+  "no": 18,
+  "role": "uat.ops-wh",
+  "what": "Xem dưới tồn tối thiểu",
+  "expect": "Danh sách mặt hàng dưới mức (Kho + kho bảo quản), không có nút đề nghị mua (KHO-2.4-Q1)",
+  "actual": "2 mặt hàng, 2 chưa đặt: Cá cơm 300/310, Cá chim bỏ đầu 842.158/853 · nút Tạo đề nghị mua: không",
+  "result": "Đạt"
+ },
+ {
+  "phase": "ALL",
+  "no": 19,
+  "role": "uat.ops-wh",
+  "what": "Cảnh báo dưới tồn tối thiểu (chuông + bot 1 lần)",
+  "expect": "Chuông có mục Dưới tồn tối thiểu; bot báo 1 lần / đợt (MinStockTests: gà 7 / 10 kg báo 1 lần, lần 2 = 0)",
+  "actual": "Chuông: Nguyên liệu dưới tồn tối thiểu – 2 mặt hàng · bot: tài khoản UAT chưa liên kết Telegram nên không có tin",
+  "result": "Đạt"
+ },
+ {
+  "phase": "ALL",
+  "no": 20,
+  "role": "uat.ops-scm",
+  "what": "Mua hàng tạo đề nghị mua Cá cơm, Cá chim bỏ đầu",
+  "expect": "Đề nghị mua Nháp (Mua hàng gửi duyệt / đặt; \"Đã đặt, chờ về\" chỉ khi có đơn mua)",
+  "actual": "Lưu thông tin thành công · chưa đặt 2 → 2",
+  "result": "Đạt"
+ }
+]

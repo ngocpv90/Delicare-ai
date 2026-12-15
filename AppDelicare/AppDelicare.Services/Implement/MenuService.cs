@@ -474,10 +474,28 @@ namespace AppDelicare.Services.Implement
             }
         }
 
-        /// <summary>Spec 6.2: Draft → Approved (≥ 1 món).</summary>
+        /// <summary>
+        /// Spec 6.2: Draft → Approved (≥ 1 món). MENU-FC-1 (D-196): thực đơn chung tuần còn ô trống / món thiếu công thức → khóa như Gửi duyệt;
+        /// còn suất FC vượt (cờ MenuFcBlocksSubmit = false) → vẫn duyệt, lưu vết "Duyệt với n suất FC vượt mục tiêu …" vào Menu.Note (AuditChange tự ghi).
+        /// </summary>
         public Task<IResult<bool>> Approve(MenuActionRequest request)
             => ChangeStatus(request, [MenuStatus.Draft], MenuStatus.Approved, "duyệt", async menu =>
-                await _unitOfWork.MenuLineRepository.GetAll().AnyAsync(l => l.MenuId == menu.Id && !l.IsDeleted) ? string.Empty : ConstantHelper.Message.MenuNeedsLine);
+            {
+                if (!await _unitOfWork.MenuLineRepository.GetAll().AnyAsync(l => l.MenuId == menu.Id && !l.IsDeleted))
+                {
+                    return ConstantHelper.Message.MenuNeedsLine;
+                }
+                var (error, fcNote) = await ApproveWeekCheckAsync(menu);
+                if (error != null)
+                {
+                    return error;
+                }
+                if (fcNote != null)
+                {
+                    menu.Note = string.IsNullOrWhiteSpace(menu.Note) ? fcNote : $"{menu.Note}\n{fcNote}";
+                }
+                return string.Empty;
+            });
 
         /// <summary>
         /// Spec 6.2: Approved → Published. Mỗi thứ trong hiệu lực (hiệu lực dưới 7 ngày: các thứ trong khoảng; còn lại: đủ 7 thứ) phải có ≥ 1 món
@@ -539,6 +557,10 @@ namespace AppDelicare.Services.Implement
                         var names = await _unitOfWork.DbContext.Dish.AsNoTracking().Where(d => unlocked.Contains(d.Id)).Select(d => d.Name ?? d.Code).OrderBy(n => n).ToListAsync();
                         return string.Format(ConstantHelper.Message.MenuPublishUnlockedRecipe, names.Count, string.Join(", ", names.Take(10)) + (names.Count > 10 ? "…" : string.Empty));
                     }
+                    if (MenuScope.IsCommon(menu.MenuType))
+                    {
+                        await AttachOrderLinesAsync(menu);
+                    }
                     // BOT-1.7 (Catalog 85): MENU_PUBLISHED (tổng hợp) → kế hoạch, kinh doanh, bếp.
                     await BusinessNotifier.ToMenusAsync(_notifications, _unitOfWork.DbContext, NotificationCatalog.MenuPublished, ["#/menu-menu", "#/crm-order", "#/prod-batch"],
                         new { title = menu.Name ?? menu.Code, detail = $"Áp dụng {menu.EffectiveFrom:dd/MM/yyyy}" + (menu.EffectiveTo is { } to ? $" – {to:dd/MM/yyyy}" : string.Empty) },
@@ -546,6 +568,43 @@ namespace AppDelicare.Services.Implement
                 }
                 return missing.Count == 0 ? string.Empty : string.Format(ConstantHelper.Message.MenuPublishMissingDays, string.Join("; ", missing));
             });
+
+        /// <summary>
+        /// PLAN-MRP: đơn tạo khi tuần chưa có thực đơn chung Đã công bố → dòng đơn trống MenuId (kế hoạch SX, MRP, phiếu in… bỏ qua dòng đó).
+        /// Công bố thực đơn chung → gắn thực đơn cho dòng đơn còn trống của đơn chưa vào sản xuất, ngày ăn trong hiệu lực, có món đúng loại suất ở thứ đó
+        /// (UI-6.12 / D-90: mọi khách dùng thực đơn chung). Ghi trong cùng transaction công bố (AuditChange tự động).
+        /// </summary>
+        private async Task<int> AttachOrderLinesAsync(Menu menu)
+        {
+            var db = _unitOfWork.DbContext;
+            DateTime start = menu.EffectiveFrom?.Date ?? _clock.Today, end = (menu.EffectiveTo?.Date ?? start.AddDays(6)).AddDays(1);
+            string[] open = [OrderStatus.Draft, OrderStatus.Submitted, OrderStatus.Confirmed, OrderStatus.Locked];
+            var rows = await (from l in db.OrderLine
+                              join o in db.Order on l.OrderId equals o.Id
+                              where !l.IsDeleted && l.MenuId == null && !o.IsDeleted && o.MealDate >= start && o.MealDate < end && open.Contains(o.Status!)
+                              select new { Line = l, o.MealDate }).ToListAsync();
+            if (rows.Count == 0)
+            {
+                return 0;
+            }
+            var slots = (await db.MenuLine.AsNoTracking().Where(m => m.MenuId == menu.Id && !m.IsDeleted && m.MealType != null)
+                    .Select(m => new { m.MealType, m.DayOfWeek }).Distinct().ToListAsync())
+                .Select(m => (m.MealType!.Trim().ToUpperInvariant(), m.DayOfWeek ?? 0)).ToHashSet();
+            int count = 0;
+            foreach (var r in rows)
+            {
+                if (slots.Contains(((r.Line.MealType ?? string.Empty).Trim().ToUpperInvariant(), MenuDayOf(r.MealDate.Date))))
+                {
+                    r.Line.MenuId = menu.Id;
+                    count++;
+                }
+            }
+            if (count > 0)
+            {
+                Log.Information("[MenuService] Publish {Menu}: gắn thực đơn cho {Count} dòng đơn còn trống", menu.Code, count);
+            }
+            return count;
+        }
 
         /// <summary>Spec 6.2: Approved / Published → Expired.</summary>
         public Task<IResult<bool>> Expire(MenuActionRequest request)

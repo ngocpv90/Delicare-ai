@@ -65,9 +65,10 @@ namespace AppDelicare.Services.Implement
         private async Task<List<PeriodConditionModel>> ConditionsAsync(DateTime from, DateTime to, string key)
         {
             var db = _unitOfWork.DbContext;
-            DateTime end = to.AddDays(1);
             var list = new List<PeriodConditionModel>();
-            int pendingRecon = await db.Order.AsNoTracking().CountAsync(o => !o.IsDeleted && o.MealDate >= from && o.MealDate < end && o.Status == OrderStatus.Delivered);
+            // KTS-1 (ACC-3.17-1): cùng định nghĩa đơn chờ đối soát với Bảng kê thanh toán (trước chỉ đếm đơn Đã giao → lệch Bảng kê).
+            var classified = await ReconciliationPendingRules.ClassifyAsync(db, from, to, _clock.Today);
+            int pendingRecon = classified.Count(c => c.Kind == ReconciliationPendingRules.Kind.Pending);
             list.Add(new PeriodConditionModel
             {
                 Code = "RECON", Title = "Đối soát mọi đơn của tháng đã chốt", Ok = pendingRecon == 0, Detail = pendingRecon == 0 ? "Đạt" : $"Còn {pendingRecon} đơn chờ đối soát",
@@ -79,10 +80,14 @@ namespace AppDelicare.Services.Implement
             var states = await BillingConfirmation.StatesAsync(db, key);
             var saleCustomers = all.Where(v => v.Type == VoucherType.Sale).Select(v => v.Key.Split('|')).Where(k => k.Length >= 2 && Guid.TryParseExact(k[1], "N", out _))
                 .Select(k => Guid.ParseExact(k[1], "N")).Distinct().ToList();
-            int notConfirmed = saleCustomers.Count(cu => !(states.TryGetValue(cu, out var s) && s.Code is BillingConfirmation.StateConfirmed or BillingConfirmation.StateInvoiced));
+            // KTS-1 (ACC-3.17-1): khách phát sinh = có đơn chờ đối soát / đã chốt trong tháng ∪ có chứng từ bán – khách chưa sẵn sàng cũng phải xác nhận
+            // (trước chỉ lấy khách có chứng từ bán → 0 khách = Đạt khi cả tháng còn chờ đối soát).
+            var billCustomers = saleCustomers.Union(classified.Where(c => c.Kind is ReconciliationPendingRules.Kind.Pending or ReconciliationPendingRules.Kind.Closed).Select(c => c.CustomerId)).Distinct().ToList();
+            int notConfirmed = billCustomers.Count(cu => !(states.TryGetValue(cu, out var s) && s.Code is BillingConfirmation.StateConfirmed or BillingConfirmation.StateInvoiced));
             list.Add(new PeriodConditionModel
             {
-                Code = "BILLING", Title = $"Bảng kê của {saleCustomers.Count} khách đã được xác nhận", Ok = notConfirmed == 0, Detail = notConfirmed == 0 ? "Đạt" : $"Còn {notConfirmed} khách",
+                Code = "BILLING", Title = billCustomers.Count == 0 ? "Bảng kê thanh toán (tháng không có khách phát sinh)" : $"Bảng kê của {billCustomers.Count} khách đã được xác nhận",
+                Ok = notConfirmed == 0, Detail = notConfirmed == 0 ? "Đạt" : $"Còn {notConfirmed} / {billCustomers.Count} khách chưa xác nhận",
                 Link = "#/crm-billing", ActionLabel = "Xem",
             });
             var warehouses = await db.Warehouse.AsNoTracking().Where(w => !w.IsDeleted && (w.Status == null || w.Status == "Active")).Select(w => w.Id).ToListAsync();

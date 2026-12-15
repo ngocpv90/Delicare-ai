@@ -1,5 +1,7 @@
 using AppDelicare.Data.Interface;
+using AppDelicare.Model.Model;
 using AppDelicare.Model.Request.Custom;
+using AppDelicare.Services.Implement;
 using AppDelicare.Services.Implement.Messaging;
 using AppDelicare.Services.Interface;
 
@@ -52,7 +54,7 @@ namespace AppDelicare.Services.Jobs
     {
         public string Code => "Mrp";
         public string Name => "Tính nhu cầu vật tư + đề nghị mua";
-        public string Description => "Tính MRP cho ngày sản xuất D+1 (như nút Tính nhu cầu nguyên liệu, toàn công ty): kế hoạch KH-, thiếu hụt, đề nghị mua Nháp + NCC gợi ý.";
+        public string Description => "Tính MRP cho ngày sản xuất D+1 (như nút Tính nhu cầu nguyên liệu, toàn công ty): kế hoạch KH-, thiếu hụt; KD-1.7: đã qua giờ chốt đặt NCC nên không lập đề nghị mua – phần thiếu báo Bếp trưởng + Mua hàng.";
         public string DefaultAt => "20:30";
 
         public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)
@@ -62,19 +64,40 @@ namespace AppDelicare.Services.Jobs
             {
                 ProductionDate = productionDate,
                 Note = "Job tự động",
+                NoPurchaseRequest = true, // KD-1.7 s4: sau 20:00 ngày trước ngày giao không đặt NCC cho ngày D
             });
             if (result.ResponseCode == 200 && result.Data is { ShortageCount: > 0 } mrp)
             {
                 // BOT-1.7: SHORTAGE_MRP → mua hàng, nhân viên kho (quyền Thêm trên nhu cầu vật tư / đề nghị mua).
-                await BusinessNotifier.ToMenusAsync(notifications, unitOfWork.DbContext, NotificationCatalog.ShortageMrp, ["#/scm-requirement", "#/scm-pr"],
+                await BusinessNotifier.ToMenusAsync(notifications, unitOfWork.DbContext, NotificationCatalog.ShortageMrp, ["#/scm-purchase", "#/menu-recipe"],
                     new
                     {
                         title = $"Kế hoạch {mrp.PlanNumber} ngày {productionDate:dd/MM}: thiếu {mrp.ShortageCount} nguyên liệu",
-                        detail = mrp.PurchaseRequest is { } pr ? $"Đã lập đề nghị mua {pr.RequestNumber} (Nháp)" : null,
+                        detail = mrp.PurchaseRequest is { } pr ? $"Đề nghị mua {pr.RequestNumber} (Nháp, lập trước giờ chốt)" : "Đã qua giờ chốt đặt NCC – Bếp trưởng dùng tồn / thay thế, Mua hàng mua ngoài nếu cần",
                         lines = mrp.ListItem.Where(i => i.ShortageQuantity > 0).OrderByDescending(i => i.ShortageQuantity).Take(10)
                             .Select(i => $"⚠️ {i.IngredientName}: thiếu {i.ShortageQuantity:0.##} {i.UnitName}").ToList(),
                     },
                     $"{NotificationCatalog.ShortageMrp}:{mrp.ProductionPlanId:N}:{productionDate:yyyyMMdd}", requireAdd: true);
+            }
+            if (result.ResponseCode == 200 && result.Data is { OrderCount: > 0, DishCount: 0 } empty)
+            {
+                // PLAN-E07-4 / COO-E07-1 (UAT 13/12): đơn đã chốt mà kế hoạch 0 món (thực đơn chưa có / chưa công bố) → báo người làm thực đơn, Kế hoạch, người duyệt kế hoạch (COO).
+                var db = unitOfWork.DbContext;
+                var gap = await ProductionRules.MenuGapAsync(db, productionDate);
+                var users = new HashSet<Guid>(await RecipientResolver.UsersWithMenuOnlyAsync(db, "#/menu-menu", true, cancellationToken));
+                users.UnionWith(await RecipientResolver.UsersWithMenuOnlyAsync(db, "#/prod-plan", true, cancellationToken));
+                users.UnionWith(await RecipientResolver.UsersWithApproveAsync(db, "prod-plan", cancellationToken));
+                await BusinessNotifier.SafeEnqueueAsync(notifications, new NotificationRequest
+                {
+                    Template = NotificationCatalog.MenuMissing, UserIds = [.. users],
+                    Data = new
+                    {
+                        title = $"⛔ Ngày {productionDate:dd/MM}: {ProductionRules.NumVi(empty.TotalMeals)} suất đã chốt nhưng kế hoạch sản xuất không có món",
+                        detail = (gap?.Reason ?? "Kế hoạch không có món") + " – " + (gap?.Action ?? "mở Kế hoạch sản xuất › Cần xử lý"),
+                        lines = new List<string> { $"📋 {empty.PlanNumber}: {empty.OrderCount} đơn" },
+                    },
+                    IdempotencyKey = $"MRP_NO_DISH:{productionDate:yyyyMMdd}",
+                });
             }
             return JobOutcome.From(result, productionDate, r => r.OrderCount,
                 r => $"Kế hoạch {r.PlanNumber}: {r.OrderCount} đơn, {r.TotalMeals:0.##} suất, {r.DishCount} món, thiếu {r.ShortageCount} nguyên liệu");
@@ -126,6 +149,26 @@ namespace AppDelicare.Services.Jobs
             return JobOutcome.From(result, now.Date, r => r.ExpiredLotCount,
                 r => $"{r.ExpiredLotCount} lô hết hạn" + (r.TransactionNumber is { Length: > 0 } t ? $" (phiếu {t})" : string.Empty)
                      + (r.ListExpiring.Count > 0 ? $"; {r.ListExpiring.Count} lô sắp hết hạn" : string.Empty));
+        }
+    }
+
+    /// <summary>
+    /// GAP-PREP-1 (anh chốt 11/12/2026 "tự sinh mã khi bật cờ"): 05:00 – mọi nguyên liệu gốc có cờ Cần sơ chế mà chưa có mã Đã sơ chế
+    /// (vd. cờ bật hàng loạt bằng script / nhập Excel, không qua form Lưu) → tạo mã (như nút "Tạo mã sơ chế còn thiếu"). Sơ chế tắt (R11) → bỏ qua. Chạy lại = 0 việc.
+    /// </summary>
+    public sealed class PreppedFormsJob(IIngredientService ingredientService,
+        Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.BusinessRulesOptions> rules) : IScheduledJob
+    {
+        public string Code => "PreppedForms";
+        public string Name => "Tạo mã sơ chế còn thiếu";
+        public string Description => "Nguyên liệu có cờ Cần sơ chế mà chưa có mã Đã sơ chế → tự tạo mã (như nút Tạo mã sơ chế còn thiếu ở màn Nguyên liệu). Sơ chế đang tắt thì bỏ qua.";
+        public string DefaultAt => "05:00";
+
+        public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)
+        {
+            if (!rules.Value.Prep.Enabled) return new JobOutcome(JobRunStatus.Skipped, 0, now.Date, "Bản cài không dùng sơ chế");
+            var result = await ingredientService.CreatePreppedForms();
+            return JobOutcome.From(result, now.Date, n => n, n => $"{n} mã sơ chế đã tạo");
         }
     }
 

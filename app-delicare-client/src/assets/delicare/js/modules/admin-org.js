@@ -51,7 +51,7 @@
 
     function draw() {
       drawCo(); drawTabs(); drawAct();
-      if (st.main === 'org') drawOrg(); else if (st.main === 'loc') drawLoc(); else drawInfo();
+      if (st.main === 'org') drawOrg(); else if (st.main === 'loc' && points) drawLoc(); else drawInfo();
     }
     function drawCo() {
       const n = coNode(), c = Store.get('Company', st.co) || {}, cos = companies();
@@ -60,7 +60,8 @@
       const pk = el.querySelector('#ogCoPick'); if (pk) pk.onchange = () => { st.co = pk.value; st.sel = null; draw(); };
     }
     function drawTabs() {
-      const tabs = [['info', 'Thông tin công ty', null], ['org', 'Cơ cấu tổ chức', unitCount()], ['loc', 'Địa điểm chấm công', points ? myPoints().length : null]];
+      // GOLIVE-1.2 (G-QY-1): không có quyền xem điểm chấm công (Dây chuyền bếp) → ẩn tab, không hiện "không có quyền xem".
+      const tabs = [['info', 'Thông tin công ty', null], ['org', 'Cơ cấu tổ chức', unitCount()], ...(points ? [['loc', 'Địa điểm chấm công', myPoints().length]] : [])];
       const box = el.querySelector('#ogTabs');
       box.innerHTML = tabs.map(([k, l, n]) => `<button class="tab ${st.main === k ? 'active' : ''}" data-main="${k}">${l}${n !== null ? ` <span class="og-cnt">${U.num(n)}</span>` : ''}</button>`).join('');
       box.querySelectorAll('[data-main]').forEach(b => b.onclick = () => { st.main = b.dataset.main; draw(); });
@@ -94,7 +95,7 @@
             <div class="small muted mt">Mẫu đầu phiếu lấy từ hồ sơ pháp nhân – sửa hồ sơ thì mọi phiếu in sau đó đổi theo.${!c.TaxCode || !c.Address ? ' <span class="bad">Còn thiếu ' + [!c.Address && 'địa chỉ', !c.TaxCode && 'mã số thuế'].filter(Boolean).join(', ') + '.</span>' : ''}</div></div>
           <div class="card panel"><div class="panel-title mb">Tóm tắt</div><div class="kv og-kv">
             <div><label>Cơ cấu tổ chức</label><span><a href="javascript:void 0" data-go="org">${U.num(unitCount())} đơn vị · ${U.num(sum.employees || 0)} nhân viên ›</a></span></div>
-            <div><label>Địa điểm chấm công</label><span>${points ? `<a href="javascript:void 0" data-go="loc">${U.num(pts.length)} điểm${noLoc ? ` · <span class="bad">${U.num(noLoc)} chưa có vị trí</span>` : ''} ›</a>` : '<span class="muted">không có quyền xem</span>'}</span></div></div></div></div></div>`;
+            ${points ? `<div><label>Địa điểm chấm công</label><span><a href="javascript:void 0" data-go="loc">${U.num(pts.length)} điểm${noLoc ? ` · <span class="bad">${U.num(noLoc)} chưa có vị trí</span>` : ''} ›</a></span></div>` : ''}</div></div></div></div>`;
       box.querySelectorAll('[data-go]').forEach(a => a.onclick = () => { st.main = a.dataset.go; draw(); });
       const ce = box.querySelector('#coEdit'); if (ce) ce.onclick = () => companyForm(c, re);
     }
@@ -136,11 +137,11 @@
       const kidTable = `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Đơn vị</th><th>Loại</th><th>Trưởng đơn vị</th><th class="num">Nhân viên</th></tr></thead><tbody>${kids.map(c => `<tr data-go="${c.id}" style="cursor:pointer"><td><b>${esc(c.name || '')}</b><div class="small muted">${esc(c.code || '')}</div></td><td>${esc(c.unitTypeName || '')}</td><td>${c.managerName ? esc(c.managerName) : '<span class="bad small">chưa có</span>'}</td><td class="num">${U.num(c.totalEmployees || 0)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Chưa có đơn vị trực thuộc</td></tr>'}</tbody></table></div>`;
       const path = s.parents.map(x => esc(x.name || '')).join(' › ');
       const pts = (points || []).filter(x => x.organizationUnitId === n.id);
-      const ptLine = points === null ? '<span class="muted">không có quyền xem</span>'
+      const ptLine = points === null ? ''
         : pts.length ? pts.map(x => `<a href="javascript:void 0" data-pt="${x.id}">${esc(x.name || x.code || '')} · ${x.hasGps ? U.num(x.radiusMeters || 0) + ' m' : 'chưa có vị trí'} ›</a>`).join('<br>')
         : `<span class="muted">Chưa có</span>${qp.edit ? ' <a href="javascript:void 0" data-pt="">＋ Thêm</a>' : ''}`;
       box.innerHTML = `<div class="card panel"><div class="small muted">${path}</div><div class="spread"><h2 style="margin:2px 0">${esc(n.name || '')} ${UI.tag(n.unitTypeName || '', 'blue')} ${n.status === 'Inactive' ? UI.tag('Ngừng hoạt động', '') : UI.tag('Hoạt động', 'green')}</h2></div>
-        <div class="kv mt"><div><label>Mã</label><span>${esc(n.code || '')}</span></div><div><label>Trưởng đơn vị</label><span>${n.managerName ? esc(n.managerName) : '<span class="bad">Chưa có</span>'}${canEdit ? ` <a href="javascript:void 0" id="ogMgr">${n.managerName ? 'đổi' : 'chọn ngay'}</a>` : ''}</span></div><div><label>Nhân viên (gồm đơn vị con)</label><span>${U.num(n.totalEmployees || 0)}</span></div><div><label>Kho</label><span>${U.num(n.warehouseCount || 0)}</span></div><div><label>Điểm chấm công</label><span>${ptLine}</span></div></div>
+        <div class="kv mt"><div><label>Mã</label><span>${esc(n.code || '')}</span></div><div><label>Trưởng đơn vị</label><span>${n.managerName ? esc(n.managerName) : '<span class="bad">Chưa có</span>'}${canEdit ? ` <a href="javascript:void 0" id="ogMgr">${n.managerName ? 'đổi' : 'chọn ngay'}</a>` : ''}</span></div><div><label>Nhân viên (gồm đơn vị con)</label><span>${U.num(n.totalEmployees || 0)}</span></div><div><label>Kho</label><span>${U.num(n.warehouseCount || 0)}</span></div>${points === null ? '' : `<div><label>Điểm chấm công</label><span>${ptLine}</span></div>`}</div>
         ${canEdit || canAdd ? `<div class="row-flex mt" style="gap:6px;flex-wrap:wrap">${canAdd ? `<button class="btn sm" id="ogChild">${I('plus')} Đơn vị con</button>` : ''}${canEdit ? `<button class="btn sm" id="ogEdit">Sửa</button><button class="btn sm" id="ogMove">Chuyển sang đơn vị khác</button><button class="btn sm ${n.status === 'Inactive' ? '' : 'danger'}" id="ogSt">${n.status === 'Inactive' ? 'Hoạt động lại' : 'Ngừng hoạt động'}</button>` : ''}</div>` : ''}
         <div class="small muted mt">Tab này chỉ là bộ máy (đơn vị, trưởng, nhân viên). Thông tin pháp nhân ở tab Thông tin công ty.</div></div>
         <div class="tabs c360-tabs">${[['emp', 'Nhân viên'], ['kids', 'Đơn vị con'], ['wh', 'Kho'], ['his', 'Lịch sử']].map(([k, l]) => `<button class="tab ${st.tab === k ? 'active' : ''}" data-ot="${k}">${l}</button>`).join('')}</div><div class="card panel" id="ogPane"></div>`;

@@ -167,6 +167,28 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>
+        /// XK-1 (D-195): sửa dòng / lô / số phiếu xuất Nháp – xử lý yêu cầu bếp xin xuất thêm, đổi / chia lô của phiếu ca thiếu tồn; Post = true ghi sổ luôn.
+        /// JSON (dòng lồng nhau – CLAUDE.md 4.2). Quyền Sửa scm-issue (PermissionConvention).
+        /// </summary>
+        [HttpPost("UpdateDraft")]
+        public async Task<IActionResult> UpdateDraft([FromBody] MaterialIssueUpdateDraftRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.UpdateDraft(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " UpdateDraft: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>LOT-TAG-1 (D-152 e, f): quét tem lô (mã / link QR) trên phiếu Nháp. Quyền Sửa scm-issue (PermissionConvention).</summary>
         [HttpPost("ScanLot")]
         public async Task<IActionResult> ScanLot([FromForm] AppDelicare.Model.Model.MaterialIssueScanRequest request)

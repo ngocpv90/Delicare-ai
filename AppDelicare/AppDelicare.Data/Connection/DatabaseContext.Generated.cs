@@ -59,6 +59,7 @@ namespace AppDelicare.Data.Connection
         public virtual DbSet<InventoryPolicy> InventoryPolicy { get; set; }
         public virtual DbSet<InventoryTransaction> InventoryTransaction { get; set; }
         public virtual DbSet<KitchenWorkstation> KitchenWorkstation { get; set; }
+        public virtual DbSet<KitchenYieldLog> KitchenYieldLog { get; set; }
         public virtual DbSet<KpiDailySnapshot> KpiDailySnapshot { get; set; }
         public virtual DbSet<KpiMetricDefinition> KpiMetricDefinition { get; set; }
         public virtual DbSet<KpiMonthlySnapshot> KpiMonthlySnapshot { get; set; }
@@ -122,6 +123,8 @@ namespace AppDelicare.Data.Connection
         public virtual DbSet<StandardCost> StandardCost { get; set; }
         public virtual DbSet<StockCount> StockCount { get; set; }
         public virtual DbSet<StockCountLine> StockCountLine { get; set; }
+        public virtual DbSet<StockTransfer> StockTransfer { get; set; }
+        public virtual DbSet<StockTransferLine> StockTransferLine { get; set; }
         public virtual DbSet<StorageLocation> StorageLocation { get; set; }
         public virtual DbSet<StorageZone> StorageZone { get; set; }
         public virtual DbSet<Supplier> Supplier { get; set; }
@@ -139,6 +142,7 @@ namespace AppDelicare.Data.Connection
         public virtual DbSet<UserRole> UserRole { get; set; }
         public virtual DbSet<Vehicle> Vehicle { get; set; }
         public virtual DbSet<Warehouse> Warehouse { get; set; }
+        public virtual DbSet<WasteStandard> WasteStandard { get; set; }
 
         /// <summary>Bỏ thuộc tính BaseEntity không có cột ở từng bảng; kiểu cột audit khác 'datetime'.</summary>
         partial void OnModelCreatingGenerated(ModelBuilder modelBuilder)
@@ -194,6 +198,7 @@ namespace AppDelicare.Data.Connection
             modelBuilder.Entity<InventoryPolicy>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<InventoryTransaction>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<KitchenWorkstation>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
+            modelBuilder.Entity<KitchenYieldLog>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
             modelBuilder.Entity<KpiDailySnapshot>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
             modelBuilder.Entity<KpiMetricDefinition>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
             modelBuilder.Entity<KpiMonthlySnapshot>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
@@ -257,6 +262,8 @@ namespace AppDelicare.Data.Connection
             modelBuilder.Entity<StandardCost>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<StockCount>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<StockCountLine>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
+            modelBuilder.Entity<StockTransfer>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
+            modelBuilder.Entity<StockTransferLine>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
             modelBuilder.Entity<StorageLocation>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<StorageZone>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<Supplier>(e => { e.Ignore(x => x.DeleteddBy); e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
@@ -274,6 +281,7 @@ namespace AppDelicare.Data.Connection
             modelBuilder.Entity<UserRole>(e => { e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<Vehicle>(e => { e.Ignore(x => x.DeleteddBy); e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<Warehouse>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
+            modelBuilder.Entity<WasteStandard>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
         }
     }
 }

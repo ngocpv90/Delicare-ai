@@ -26,6 +26,7 @@ namespace AppDelicare.Tests.Production
             _factory = factory;
             _factory.Clock.FixedNow = Today.AddHours(10);
             _factory.Settings["BusinessRules:BatchAutoPass"] = "false"; // kiểm luồng QC / đóng gói tay (BIZ-2.7 / 2.8 tự Đạt + tự lệnh đóng gói: kiểm ở ProductionSqlServerTests / luồng SQL)
+            _factory.Settings["BusinessRules:Qc:Mode"] = "GATE"; // QA-1.1 (D-190 k): kiểm hành vi cũ – QA chặn luồng (POST_REVIEW kiểm ở QcPostReviewQa11Tests)
             _factory.Settings["BusinessRules:PackingAutoGenerateOnPass"] = "false";
         }
 
@@ -161,7 +162,7 @@ namespace AppDelicare.Tests.Production
             Guid eveningBatch = detail.GetProperty("listBatch").EnumerateArray().Single(b => b.GetProperty("batchNumber").GetString() == eveningNo).GetProperty("id").GetGuid();
 
             // Mẻ TỐI: nấu → 75 °C → xong → sản lượng → đạt → đóng gói, chưa lưu mẫu.
-            (await c.PostFormAsync("/api/ProductionBatch/Start", ("Id", eveningBatch))).Ok();
+            (await c.PostFormAsync("/api/ProductionBatch/Start", ("Id", eveningBatch), ("Note", "Bắt đầu trước khi xuất kho (test)"))).Ok();
             (await c.PostFormAsync("/api/ProductionBatch/RecordCoreTemperature", ("Id", eveningBatch), ("TemperatureC", 75m))).Ok();
             (await c.PostFormAsync("/api/ProductionBatch/Finish", ("Id", eveningBatch), ("ActualQuantity", 100m))).Ok();
             (await c.PostFormAsync("/api/ProductionBatch/RecordOutput", ("Id", eveningBatch), ("ProducedQuantity", 100m))).Ok();

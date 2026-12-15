@@ -24,6 +24,25 @@ namespace AppDelicare.Model.Request.Custom
         /// <summary>D-162 b: ngày đo đối chứng mà không cân riêng từng NCC → bắt buộc lý do.</summary>
         public string? SkipControlReason { get; set; }
         public List<PrepOrderLineOutputRequest> ListLine { get; set; } = [];
+        /// <summary>KHO-3 (D-182 g): Nhân viên kho cân kiểm khi hao hụt lệch – số kiểm thay số cân sau (số cũ ở nhật ký), báo Trưởng kho.</summary>
+        public decimal? CheckOutputQuantity { get; set; }
+    }
+
+    /// <summary>KHO-3 (D-182 g): Nhập kho nhiều phiếu sơ chế một lần – phiếu cần cân kiểm / tự cân bị bỏ qua, báo lại.</summary>
+    public class PrepOrderPostManyRequest
+    {
+        public List<Guid> ListId { get; set; } = [];
+    }
+
+    /// <summary>KHO-3 (D-182 f): Tổ sơ chế tách hàng lỗi khỏi 1 dòng phiếu sơ chế – phần lỗi ở lại lô nhận → sự cố NCC + trả NCC, không tính hao hụt.</summary>
+    public class PrepOrderSplitDefectRequest
+    {
+        [Required]
+        public Guid Id { get; set; }
+        [Required]
+        public Guid PrepOrderLineId { get; set; }
+        public decimal DefectQuantity { get; set; }
+        public string? Reason { get; set; }
     }
 
     /// <summary>D-162 e: quét tem lô thô (LOT-TAG-1) để giao sơ chế – thêm vào phiếu Nháp hôm nay của nguyên liệu (cùng kho) hoặc lập phiếu mới (form).</summary>

@@ -63,7 +63,7 @@
   };
 
   // ================= Quét tem trên phiếu xuất Nháp =================
-  APP.issueScan = id => {
+  APP.issueScan = (id, done) => { // KHO-5.3: done = vẽ lại tab Xuất cho bếp sau khi ghi sổ (mặc định APP.refresh)
     Store.query('MaterialIssue/GetDetail', { id }).then(x => {
       if (!x.ok || !x.data) return UI.toast(esc(x.message || 'Không tải được phiếu xuất'), 'err');
       let d = x.data;
@@ -116,7 +116,7 @@
                 if (!r.ok) return;
                 clearActive(id); close();
                 const w = (r.data && r.data.listWarning) || [];
-                UI.toast('Đã ghi sổ xuất kho' + (w.length ? ' – ' + esc(w.join('; ')) : ''), w.length ? 'warn' : 'ok'); APP.refresh();
+                UI.toast('Đã ghi sổ xuất kho' + (w.length ? ' – ' + esc(w.join('; ')) : ''), w.length ? 'warn' : 'ok'); (done || APP.refresh)();
               }), { ok: 'Ghi sổ xuất kho' });
           };
         }
@@ -131,8 +131,10 @@
       if (!l.materialLotId || seen[l.materialLotId]) return; seen[l.materialLotId] = 1;
       lots.push({ id: l.materialLotId, lotNumber: l.lotNumber, ingredientName: l.ingredientName, expiryDate: l.expiryDate });
     }));
-    if (!lots.length || !(Store.perm('scm-gr').print || Store.perm('scm-lot').print || Store.perm('scm-inv-balance').print)) return;
-    setTimeout(() => UI.confirm(`Đã tạo <b>${lots.length}</b> lô: ${lots.slice(0, 6).map(l => esc(l.lotNumber || '')).join(', ')}${lots.length > 6 ? '…' : ''}.<div class="mt">In tem lô để dán lên từng kiện trước khi cất kệ?</div>`, () => APP.lotLabels(lots), { title: 'In tem lô', ok: 'In tem lô' }), 400);
+    if (!lots.length || !(Store.perm('scm-today').print || Store.perm('scm-gr').print || Store.perm('scm-lot').print || Store.perm('scm-inv-balance').print)) return;
+    // KHO-3.3 (D-182, mockup bản 4): in tem là thao tác, không phải bước – bật "Tự in tem" (nhớ theo người dùng) → tải PDF ngay; tắt → in sau ở Kho hôm nay (lọc Tem: Chưa in tem).
+    if (APP.autoLabelOn && APP.autoLabelOn() && APP.printLotIds) return setTimeout(() => APP.printLotIds(lots.map(l => l.id)), 300);
+    setTimeout(() => UI.toast(`Đã tạo ${lots.length} lô – in tem sau ở <b>Kho hôm nay</b> (lọc Tem: Chưa in tem).`, 'ok'), 300);
   };
 
   /** Trang lô mở từ QR (điện thoại): quét lô vào phiếu xuất đang soạn. */

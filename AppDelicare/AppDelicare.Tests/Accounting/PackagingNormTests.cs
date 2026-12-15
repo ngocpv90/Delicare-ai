@@ -71,26 +71,28 @@ namespace AppDelicare.Tests.Accounting
             // 120 suất: hộp 120, đũa thìa 60 > tồn 10 → báo thiếu, phiếu chỉ có hộp.
             var w1 = await AfterPacking(f);
             w1.Should().Contain(w => w.Contains("Thiếu tồn 1 vật tư"));
-            var issue = await f.QueryAsync(db => db.MaterialIssue.AsNoTracking().SingleAsync(i => i.Note!.Contains(PackagingNormService.TagPrefix)));
+            var issue = await f.QueryAsync(db => db.MaterialIssue.AsNoTracking().SingleAsync(i => i.IssueKind == MaterialIssueKind.Packaging));
             issue.Status.Should().Be("Draft");
-            PackagingNormService.ParseTag(issue.Note)!.Portions.Should().Be(120);
+            issue.Portions.Should().Be(120);
+            (issue.ShiftCode, issue.MealType, issue.IssueDate.Date).Should().Be(("TRUA_10H", "TRUA", Day.Date), "GAP-COL-1 P2: ca / buổi / ngày ở cột");
+            (issue.Note ?? string.Empty).Should().NotContain("[XUAT_BB");
             var lines = await f.QueryAsync(db => db.MaterialIssueLine.AsNoTracking().Where(l => l.MaterialIssueId == issue.Id).ToListAsync());
             lines.Should().ContainSingle().Which.Quantity.Should().Be(120);
 
             // Chạy lại = không lập thêm; đóng thêm 30 suất → phiếu thứ 2 cho 30 suất.
             await AfterPacking(f);
-            (await f.QueryAsync(db => db.MaterialIssue.CountAsync(i => i.Note!.Contains(PackagingNormService.TagPrefix)))).Should().Be(1);
+            (await f.QueryAsync(db => db.MaterialIssue.CountAsync(i => i.IssueKind == MaterialIssueKind.Packaging))).Should().Be(1);
             await f.SeedAsync(db => { AddPacking(db, batchA, Guid.NewGuid(), 30); return Task.CompletedTask; });
             await AfterPacking(f);
-            (await f.QueryAsync(db => db.MaterialIssue.CountAsync(i => i.Note!.Contains(PackagingNormService.TagPrefix)))).Should().Be(2);
+            (await f.QueryAsync(db => db.MaterialIssue.CountAsync(i => i.IssueKind == MaterialIssueKind.Packaging))).Should().Be(2);
 
             // Nút 🛒 trên tin thiếu: đề nghị mua nháp phần thiếu (150 suất × 0,5 − tồn 10 = 65 đũa thìa); bấm lại → báo số cũ.
             var pr = await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/PackagingNorm/CreateShortagePr", new { day = Day, shiftCode = "TRUA_10H" }));
             pr.Ok();
-            var prRow = await f.QueryAsync(db => db.PurchaseRequest.AsNoTracking().SingleAsync(p => p.Note!.Contains(PackagingNormService.PurchaseTagPrefix)));
+            var prRow = await f.QueryAsync(db => db.PurchaseRequest.AsNoTracking().SingleAsync(p => p.ShiftCode == "TRUA_10H" && p.ShiftDate == Day.Date));
             (await f.QueryAsync(db => db.PurchaseRequestLine.AsNoTracking().Where(l => l.PurchaseRequestId == prRow.Id).ToListAsync())).Should().ContainSingle(l => l.IngredientId == spoon).Which.Quantity.Should().Be(65);
             (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/PackagingNorm/CreateShortagePr", new { day = Day, shiftCode = "TRUA_10H" }))).Ok();
-            (await f.QueryAsync(db => db.PurchaseRequest.CountAsync(p => p.Note!.Contains(PackagingNormService.PurchaseTagPrefix)))).Should().Be(1);
+            (await f.QueryAsync(db => db.PurchaseRequest.CountAsync(p => p.ShiftCode == "TRUA_10H" && p.ShiftDate == Day.Date))).Should().Be(1);
 
             // Món / nhóm bao bì không hiện ở danh mục món (chọn món thực đơn).
             (await c.GetResultAsync("/api/Dish/GetAllData")).ListData.EnumerateArray().Should().NotContain(d => d.GetProperty("code").GetString() == "BB-TRUA");
@@ -98,7 +100,7 @@ namespace AppDelicare.Tests.Accounting
             // Chưa hết ca → không ghi sổ; sau 13:00 → ghi sổ cả 2 phiếu.
             (await Scoped(f, s => s.AutoPostAsync(Day.AddHours(12)))).Posted.Should().Be(0);
             (await Scoped(f, s => s.AutoPostAsync(Day.AddHours(14)))).Posted.Should().Be(2);
-            (await f.QueryAsync(db => db.MaterialIssue.CountAsync(i => i.Status == "Issued" && i.Note!.Contains(PackagingNormService.TagPrefix)))).Should().Be(2);
+            (await f.QueryAsync(db => db.MaterialIssue.CountAsync(i => i.Status == "Issued" && i.IssueKind == MaterialIssueKind.Packaging))).Should().Be(2);
 
             f.Clock.FixedNow = Day.AddDays(20);
             var vouchers = (await c.GetResultAsync("/api/AccountingVoucher/GetMonth?month=2034-05&tab=all")).Ok().GetProperty("listVoucher").EnumerateArray().ToList();

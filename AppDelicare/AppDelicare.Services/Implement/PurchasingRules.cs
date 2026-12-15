@@ -15,7 +15,8 @@ namespace AppDelicare.Services.Implement
     {
         private const string Inactive = "Inactive";
 
-        public static string Qty(decimal value) => value.ToString("0.####", CultureInfo.InvariantCulture);
+        // GAP-DMTC-4.10 (D-88 c – PROPOSED – BA/PO CONFIRM): số lượng / nhiệt độ trong câu máy chủ tự ghi theo kiểu Việt Nam (1.234,5) như Money.
+        public static string Qty(decimal value) => value.ToString("#,0.####", CultureInfo.GetCultureInfo("vi-VN"));
 
         public static string Money(decimal value) => value.ToString("#,0.##", CultureInfo.GetCultureInfo("vi-VN")); // FIX-E2E-1.6 #21: số kiểu Việt Nam (D-88 c)
 
@@ -61,6 +62,23 @@ namespace AppDelicare.Services.Implement
                 g.Where(x => x.Status != GoodsReceiptStatus.Posted).Sum(x => x.ReceivedQuantity)));
         }
 
+        /// <summary>G2-HN-1: như <see cref="ReceiptTotalsAsync(DatabaseContext, Guid, Guid?)"/> cho nhiều PO trong 1 truy vấn (tính nhu cầu nhiều ngày) – PO → nguyên liệu → (đã nhận đạt, chờ ghi sổ).</summary>
+        public static async Task<Dictionary<Guid, Dictionary<Guid, (decimal Received, decimal Pending)>>> ReceiptTotalsAsync(DatabaseContext db, IReadOnlyCollection<Guid> purchaseOrderIds)
+        {
+            if (purchaseOrderIds.Count == 0)
+            {
+                return [];
+            }
+            var ids = purchaseOrderIds.ToList();
+            var rows = await (from r in db.GoodsReceipt.AsNoTracking()
+                              join l in db.GoodsReceiptLine.AsNoTracking() on r.Id equals l.GoodsReceiptId
+                              where r.PurchaseOrderId != null && ids.Contains(r.PurchaseOrderId.Value) && !r.IsDeleted && !l.IsDeleted && r.Status != GoodsReceiptStatus.Cancelled
+                              select new { PoId = r.PurchaseOrderId!.Value, l.IngredientId, r.Status, l.ReceivedQuantity, l.AcceptedQuantity }).ToListAsync();
+            return rows.GroupBy(r => r.PoId).ToDictionary(p => p.Key, p => p.GroupBy(r => r.IngredientId).ToDictionary(g => g.Key, g => (
+                g.Where(x => x.Status == GoodsReceiptStatus.Posted).Sum(x => x.AcceptedQuantity),
+                g.Where(x => x.Status != GoodsReceiptStatus.Posted).Sum(x => x.ReceivedQuantity))));
+        }
+
         /// <summary>T15.1: ngưỡng nhiệt độ nhận theo kiểu bảo quản (<c>BusinessRules:ReceivingTemp</c>); null = không kiểm (DRY / AMBIENT / trống).</summary>
         public static ReceivingTempRule? ReceivingTempRuleOf(BusinessRulesOptions rules, string? storageType)
             => !string.IsNullOrWhiteSpace(storageType) && rules.ReceivingTemp.TryGetValue(storageType.Trim(), out var rule) ? rule : null;
@@ -84,9 +102,19 @@ namespace AppDelicare.Services.Implement
                 ? IncomingQcResult.KhongDat
                 : IncomingQcResult.Dat;
 
-        /// <summary>Ghi chú "nhận có điều kiện – ưu tiên dùng trước" (QCInspectionLine.Note / MaterialLot.Note – GAP-PUR-10).</summary>
+        public const string ConditionalPrefix = "Nhận có điều kiện:";
+
+        /// <summary>Ghi chú QC là ghi chú "nhận có điều kiện" (bản mới không thẻ, bản cũ có thẻ [UU_TIEN_DUNG_TRUOC]).</summary>
+        public static bool IsConditionalNote(string? note)
+            => note != null && (note.Contains(ConditionalPrefix, StringComparison.Ordinal) || note.Contains(ReceivingCode.UseFirstMarker, StringComparison.Ordinal));
+
+        /// <summary>Bỏ thẻ cũ [UU_TIEN_DUNG_TRUOC] khỏi ghi chú (hiển thị).</summary>
+        public static string? StripUseFirst(string? note)
+            => note?.Replace(ReceivingCode.UseFirstMarker, string.Empty, StringComparison.Ordinal).Trim() is { Length: > 0 } s ? s : null;
+
+        /// <summary>Ghi chú "nhận có điều kiện – ưu tiên dùng trước" (QCInspectionLine.Note / MaterialLot.Note – GAP-PUR-10). Cờ ưu tiên dùng trước ở cột MaterialLot.UseFirst (GAP-COL-1).</summary>
         public static string ConditionalNote(ReceivingTempRule rule, decimal temperature, bool noThawConfirmed)
-            => $"{ReceivingCode.UseFirstMarker} Nhận có điều kiện: nhiệt độ {Qty(temperature)} °C (đạt ≤ {Qty(rule.AcceptMax)} °C, có điều kiện ≤ {Qty(rule.ConditionalMax)} °C) – ưu tiên dùng trước"
+            => $"{ConditionalPrefix} nhiệt độ {Qty(temperature)} °C (đạt ≤ {Qty(rule.AcceptMax)} °C, có điều kiện ≤ {Qty(rule.ConditionalMax)} °C) – ưu tiên dùng trước"
                 + (noThawConfirmed ? "; đã xác nhận không có dấu hiệu rã đông" : string.Empty);
 
         /// <summary>

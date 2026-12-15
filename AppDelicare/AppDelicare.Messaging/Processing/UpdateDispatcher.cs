@@ -249,7 +249,8 @@ namespace AppDelicare.Messaging.Processing
                         break;
                     case AppDelicare.Messaging.Audiences.Internal.VanHanh.BepActions.ReplyTemp or AppDelicare.Messaging.Audiences.Internal.VanHanh.BepActions.ReplyQty
                         or AppDelicare.Messaging.Audiences.Internal.VanHanh.BepActions.ReplyCorrective or AppDelicare.Messaging.Audiences.Internal.VanHanh.BepActions.ReplyExtraQty
-                        or AppDelicare.Messaging.Audiences.Internal.VanHanh.BepActions.ReplyExtraReason or AppDelicare.Messaging.Audiences.Internal.VanHanh.BepActions.ReplyWaste or AppDelicare.Messaging.Audiences.Internal.VanHanh.BepActions.ReplyFinishFix:
+                        or AppDelicare.Messaging.Audiences.Internal.VanHanh.BepActions.ReplyExtraReason or AppDelicare.Messaging.Audiences.Internal.VanHanh.BepActions.ReplyWaste or AppDelicare.Messaging.Audiences.Internal.VanHanh.BepActions.ReplyFinishFix
+                        or AppDelicare.Messaging.Audiences.Internal.VanHanh.BepActions.ReplyStartReason:
                         await bep.ReplyAsync(ctx, pending, ct);
                         break;
                     case AppDelicare.Messaging.Audiences.Internal.VanHanh.GiaoVanActions.ReplyDispatchTemp or AppDelicare.Messaging.Audiences.Internal.VanHanh.GiaoVanActions.ReplyQty
@@ -277,7 +278,8 @@ namespace AppDelicare.Messaging.Processing
                     case AppDelicare.Messaging.Audiences.Internal.VanHanh.ThaoTacActions.ReplyDishFrom or AppDelicare.Messaging.Audiences.Internal.VanHanh.ThaoTacActions.ReplyDishTo
                         or AppDelicare.Messaging.Audiences.Internal.VanHanh.ThaoTacActions.ReplyChangeReason or AppDelicare.Messaging.Audiences.Internal.VanHanh.ThaoTacActions.ReplyCleanReject
                         or AppDelicare.Messaging.Audiences.Internal.VanHanh.ThaoTacActions.ReplyAttendanceFile
-                        or AppDelicare.Messaging.Audiences.Internal.VanHanh.ThaoTacActions.ReplySupplierRefuse or AppDelicare.Messaging.Audiences.Internal.VanHanh.ThaoTacActions.ReplyVehicleTemp:
+                        or AppDelicare.Messaging.Audiences.Internal.VanHanh.ThaoTacActions.ReplySupplierRefuse or AppDelicare.Messaging.Audiences.Internal.VanHanh.ThaoTacActions.ReplyVehicleTemp
+                        or AppDelicare.Messaging.Audiences.Internal.VanHanh.ThaoTacActions.ReplySpotWeight:
                         await thaoTac.ReplyAsync(ctx, pending, ct);
                         break;
                 }

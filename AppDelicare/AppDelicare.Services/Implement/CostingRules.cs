@@ -104,6 +104,17 @@ namespace AppDelicare.Services.Implement
                     material[b.Id] += planned > 0 ? pool * (b.PlannedQuantity ?? b.PlannedQty ?? 0m) / planned : pool / batches.Count;
                 }
             }
+            // SCB-2.4 (D-161 b, d): kho bảo quản – hàng cấp cho mẻ (KitchenSupply) cộng vào NVL của mẻ, hàng dư / thành phẩm dư nhận lại (KitchenReturn / KitchenLeftover) trừ ra,
+            // theo đơn giá ghi trên bút toán (chỉ ghi thêm, đảo bút toán có ReferenceType khác nên không trùng).
+            var kitchenTx = await db.InventoryTransaction.AsNoTracking()
+                .Where(t => !t.IsDeleted && t.ReferenceId != null && batchIds.Contains(t.ReferenceId.Value)
+                    && (t.ReferenceType == InventoryReferenceType.KitchenSupply || t.ReferenceType == InventoryReferenceType.KitchenReturn || t.ReferenceType == InventoryReferenceType.KitchenLeftover))
+                .Select(t => new { BatchId = t.ReferenceId!.Value, t.ReferenceType, t.QuantityIn, t.QuantityOut, t.UnitCost }).ToListAsync();
+            foreach (var t in kitchenTx)
+            {
+                decimal value = (t.QuantityOut - t.QuantityIn) * (t.UnitCost ?? 0m);
+                material[t.BatchId] += t.ReferenceType == InventoryReferenceType.KitchenSupply ? value : -Math.Abs(value);
+            }
             var stages = rules.ProductionLaborCostPerHour > 0 ? await ProductionStageRules.StagesAsync(db, batchIds, rules) : [];
             decimal? standard = await StandardPerPortionAsync(db, order.DishId);
             var shifts = await db.Shift.AsNoTracking().ToDictionaryAsync(s => s.Id, s => s.Code);

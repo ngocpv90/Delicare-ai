@@ -11,6 +11,8 @@ namespace AppDelicare.WebApi.Controllers
 {
     public class PurchaseRequestController(IPurchaseRequestService service) : BaseController
     {
+        private const string PurchaseSlipScreen = "scm-purchase";
+        private const string PurchaseSlipApproval = "wf-inbox?type=scm-pm";
         private readonly IPurchaseRequestService _service = service;
 
         [HttpGet("GetAll")]
@@ -33,6 +35,8 @@ namespace AppDelicare.WebApi.Controllers
 
         /// <summary>UI-6.18 A (D-99): tạo đề nghị mua kèm dòng (số / ngày lập / người đề nghị máy chủ điền, Nháp; Submit = gửi duyệt luôn). JSON. Quyền Thêm.</summary>
         [HttpPost("Create")]
+        // KHO-4.6 (D-187 i): NV kho (quyền Thêm Kiểm kê) lập yêu cầu mua Nháp từ Tồn kho / Kho hôm nay – service không cho gửi duyệt nếu thiếu quyền Thêm Mua hàng.
+        [Security.Permission(PurchaseSlipScreen, PermissionAction.Add, OrScreens = ["scm-stockcount"])]
         public async Task<IActionResult> Create([FromBody] AppDelicare.Model.Request.Custom.PurchaseRequestCreateRequest request)
         {
             try
@@ -203,6 +207,78 @@ namespace AppDelicare.WebApi.Controllers
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " ConvertToPurchaseOrder: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>PM-1.1 (D-180 c): lập phiếu mua (nhiều ngày giao, nhiều NCC) → Chờ duyệt một cấp (Phê duyệt › Phiếu mua). [FromBody] vì có danh sách dòng.</summary>
+        [Security.Permission(PurchaseSlipScreen, PermissionAction.Add)]
+        [HttpPost("CreateSlip")]
+        public async Task<IActionResult> CreateSlip([FromBody] PurchaseSlipCreateRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.CreateSlip(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " CreateSlip: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>PM-1.1: tab "Phiếu mua" – danh sách phiếu (Mua hàng xem / người duyệt xem).</summary>
+        [Security.Permission(PurchaseSlipScreen, PermissionAction.View, OrScreens = [PurchaseSlipApproval])]
+        [HttpGet("GetSlips")]
+        public async Task<IActionResult> GetSlips([FromQuery] PurchaseSlipSearchRequest request)
+        {
+            try
+            {
+                return Ok(await _service.GetSlips(request ?? new PurchaseSlipSearchRequest()));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetSlips: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>PM-1.1: chi tiết phiếu – nhóm NCC × ngày giao, quyết định từng nhóm, đơn mua sinh ra.</summary>
+        [Security.Permission(PurchaseSlipScreen, PermissionAction.View, OrScreens = [PurchaseSlipApproval])]
+        [HttpGet("GetSlip")]
+        public async Task<IActionResult> GetSlip(Guid id)
+        {
+            try
+            {
+                return Ok(await _service.GetSlip(id));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetSlip: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>PM-1.2 (D-180 d): duyệt / từ chối cả phiếu hoặc từng nhóm NCC × ngày giao (từ chối bắt buộc lý do). [FromBody] vì có danh sách nhóm.</summary>
+        [Security.SkipPermission] // PM-1.2: quyền duyệt = mục #/wf-inbox?type=scm-pm (AllowEdit), kiểm trong service (CanDecideAsync) + engine
+        [HttpPost("DecideSlip")]
+        public async Task<IActionResult> DecideSlip([FromBody] PurchaseSlipDecideRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.DecideSlip(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " DecideSlip: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }

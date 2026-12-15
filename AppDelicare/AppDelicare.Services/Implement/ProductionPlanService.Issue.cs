@@ -13,12 +13,13 @@ namespace AppDelicare.Services.Implement
 {
     /// <summary>
     /// BIZ-2.5 (D-77 – C4): phát hành lệnh → tự tạo phiếu xuất kho <b>Nháp</b> cho mọi lệnh của ca (số = giữ chỗ, lô FEFO phân bổ sẵn khi tạo phiếu).
-    /// Phiếu xuất chỉ gắn 1 lệnh SX (giữ chỗ trừ theo lệnh) → "phiếu xuất ca" = nhóm phiếu Nháp cùng thẻ <c>[XUAT_CA:&lt;số KH&gt;|&lt;mã ca&gt;]</c> trong Note
-    /// (không thêm bảng / cột – GAP-BIZ-02); kho <b>Ghi sổ cả ca</b> một lần (<c>MaterialIssue/PostShift</c>), vẫn sửa số / lô từng phiếu được trước khi ghi.
+    /// Phiếu xuất chỉ gắn 1 lệnh SX (giữ chỗ trừ theo lệnh) → "phiếu xuất ca" = nhóm phiếu Nháp cùng kế hoạch × ca
+    /// (GAP-COL-1 P2: cột MaterialIssue.IssueKind = SHIFT, ProductionPlanId, ShiftCode – trước là thẻ [XUAT_CA:] trong Note); kho <b>Ghi sổ cả ca</b> một lần (<c>MaterialIssue/PostShift</c>), vẫn sửa số / lô từng phiếu được trước khi ghi.
     /// Kho xuất = kho có nhiều tồn khả dụng nhất cho nguyên liệu của lệnh. Lỗi không làm hỏng việc phát hành – ghi cảnh báo.
     /// </summary>
     public partial class ProductionPlanService
     {
+        /// <summary>Mã nhóm phiếu xuất ca trả cho giao diện / PostShift (không lưu DB).</summary>
         public static string ShiftIssueTag(string? planNumber, string? shiftCode) => $"[XUAT_CA:{planNumber}|{shiftCode}]";
 
         private async Task<List<string>> CreateShiftIssueDraftsAsync(string? planNumber, IReadOnlyCollection<(Guid OrderId, Guid ShiftId, string? ShiftCode, string? OrderNumber)> orders)
@@ -47,17 +48,23 @@ namespace AppDelicare.Services.Implement
                     {
                         continue;
                     }
-                    string tag = ShiftIssueTag(planNumber, order.ShiftCode);
                     var result = await issues.Create(new MaterialIssueCreateRequest
                     {
                         WarehouseId = warehouseId.Value, ProductionOrderId = order.OrderId, IssueDate = _clock.Now,
-                        Note = $"{tag} Phiếu xuất ca {order.ShiftCode} – lệnh {order.OrderNumber} – hệ thống tạo nháp khi phát hành, kho kiểm rồi Ghi sổ cả ca",
+                        Note = $"Phiếu xuất ca {order.ShiftCode} – lệnh {order.OrderNumber} – hệ thống tạo nháp khi phát hành, kho kiểm rồi Ghi sổ cả ca",
                         ListLine = [.. reservations.GroupBy(r => (r.IngredientId, r.UnitId)).Select(g => new MaterialIssueCreateLineRequest { IngredientId = g.Key.IngredientId, UnitId = g.Key.UnitId, Quantity = g.Sum(r => r.ReservedQuantity) })],
                     });
                     if (result.ResponseCode != 200)
                     {
                         warnings.Add(string.Format(ConstantHelper.Message.ShiftIssueDraftFailed, order.OrderNumber, result.ResponseMessage));
                         continue;
+                    }
+                    if (result.Data?.MaterialIssue?.Id is { } issueId && await db.MaterialIssue.FirstOrDefaultAsync(i => i.Id == issueId) is { } issue)
+                    {
+                        issue.IssueKind = MaterialIssueKind.Shift;
+                        issue.ShiftCode = order.ShiftCode;
+                        issue.ProductionPlanId = await db.ProductionOrder.AsNoTracking().Where(o => o.Id == order.OrderId).Select(o => (Guid?)o.ProductionPlanId).FirstOrDefaultAsync();
+                        await db.SaveChangesAsync(ConstantHelper.TypeSave.Update);
                     }
                     created[order.ShiftCode ?? string.Empty] = created.GetValueOrDefault(order.ShiftCode ?? string.Empty) + 1;
                 }

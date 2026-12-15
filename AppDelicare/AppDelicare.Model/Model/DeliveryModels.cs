@@ -92,6 +92,24 @@ namespace AppDelicare.Model.Model
         public List<string> ListWarning { get; set; } = [];
     }
 
+    /// <summary>GH-1.1 ⑨: kết quả chuyển đổi chuyến / đơn giao cũ sang giao theo ca.</summary>
+    public class DeliveryShiftConvertModel
+    {
+        public DateTime DeliveryDate { get; set; }
+        public bool DryRun { get; set; }
+        /// <summary>Đơn giao được ghi ca (đơn hàng 1 ca).</summary>
+        public int DeliveryOrderSet { get; set; }
+        /// <summary>Đơn giao tách theo ca.</summary>
+        public int DeliveryOrderSplit { get; set; }
+        /// <summary>Chuyến Kế hoạch còn lẫn ca.</summary>
+        public int RouteMixed { get; set; }
+        /// <summary>Điểm bỏ khỏi chuyến lẫn ca (chờ lập chuyến theo ca).</summary>
+        public int PointDetached { get; set; }
+        /// <summary>Đơn nhiều ca đã xếp xe / đang giao – giữ nguyên.</summary>
+        public int Skipped { get; set; }
+        public List<string> ListMessage { get; set; } = [];
+    }
+
     /// <summary>BE2.1 (spec 10.2 plan): kết quả lập chuyến nhiều xe theo khu vực.</summary>
     public class DeliveryRoutePlanModel
     {
@@ -228,6 +246,8 @@ namespace AppDelicare.Model.Model
         public TimeSpan? DeliveryWindowFrom { get; set; }
         public decimal MealQuantity { get; set; }
         public string? Status { get; set; }
+        /// <summary>GH-1.1: ca của phần suất (1 đơn hàng nhiều ca → nhiều dòng).</summary>
+        public Guid? ShiftId { get; set; }
     }
 
     /// <summary>T19 (spec 6.7): chi tiết đối soát – đặt / giao / nhận (POD) / phục vụ / trả về / hủy, cơ sở tính tiền, thao tác được phép.</summary>

@@ -28,6 +28,19 @@ namespace AppDelicare.Model.Model
         /// <summary>(Σ suất đã đăng ký − Σ dự báo) / Σ dự báo × 100 trên các ô có cả hai; null = chưa đủ dữ liệu.</summary>
         public decimal? ForecastDeviationPct { get; set; }
         public DateTime NextCutoff { get; set; }
+        /// <summary>KD-1.4 (D-165 i): mốc chốt lịch tuần (Thứ 6 20:00 tuần trước; null = không cấu hình) + đã qua mốc chưa. Chỉ nhãn – không khóa sửa.</summary>
+        public DateTime? WeekLockAt { get; set; }
+        public bool WeekLocked { get; set; }
+        /// <summary>DKT-1.4 (D-169 h): tiến độ 4 bước – tuần lấy số gợi ý (thứ Hai), điểm đã gửi / đã xác nhận / chờ khách / khách sửa / chưa gửi / chưa có số.</summary>
+        public DateTime? SuggestFrom { get; set; }
+        public int SentPoints { get; set; }
+        public int ConfirmedPoints { get; set; }
+        public int WaitPoints { get; set; }
+        public int EditPoints { get; set; }
+        public int UnsentPoints { get; set; }
+        public int NewPoints { get; set; }
+        /// <summary>DKT-2.2: các buổi có trong tuần (hợp đồng hiệu lực / dòng đơn) theo thứ tự SANG, TRUA, TOI, DEM – cho bộ lọc Buổi.</summary>
+        public List<string> ListMealType { get; set; } = [];
     }
 
     public class OrderWeekOverviewCustomerModel
@@ -48,6 +61,15 @@ namespace AppDelicare.Model.Model
         /// <summary>NONE (chưa có đơn nào) / DRAFT / SUBMITTED / CONFIRMED / LOCKED / MIXED.</summary>
         public string Status { get; set; } = "NONE";
         public List<OrderWeekOverviewCellModel> ListCell { get; set; } = [];
+        /// <summary>DKT-1.4 (D-169 g): CONFIRMED / EDIT / WAIT / UNSENT / NEW / NONE + chữ hiển thị, ai, kênh, giờ; lần gửi khách gần nhất.</summary>
+        public string ConfirmState { get; set; } = "UNSENT";
+        public string? ConfirmText { get; set; }
+        public string? ConfirmBy { get; set; }
+        public string? ConfirmChannel { get; set; }
+        public DateTime? ConfirmAt { get; set; }
+        public DateTime? SentAt { get; set; }
+        public string? SentChannel { get; set; }
+        public bool HasSuggestion { get; set; }
     }
 
     /// <summary>Ô ngày: NONE / DRAFT / SUBMITTED (khách gửi – chờ xác nhận) / CONFIRMED / LOCKED (đã chốt trở đi) / NOCONTRACT.</summary>
@@ -61,11 +83,73 @@ namespace AppDelicare.Model.Model
         public Guid? OrderId { get; set; }
         public string? OrderNumber { get; set; }
         public bool AfterCutoff { get; set; }
+        /// <summary>KD-1.4 (D-165 ②): yêu cầu sửa sau chốt đang chờ duyệt – số đề nghị, hạn duyệt, số yêu cầu.</summary>
+        public decimal? PendingQuantity { get; set; }
+        public DateTime? PendingDueAt { get; set; }
+        public string? PendingRequestNo { get; set; }
+        /// <summary>DKT-2.2: số đơn + số gợi ý theo buổi (dòng đơn / dự báo theo MealType) – để lọc Buổi.</summary>
+        public List<OrderWeekMealQtyModel> ListMeal { get; set; } = [];
+    }
+
+    /// <summary>DKT-2.2: một buổi trong ô ngày – số đơn (null = chưa có đơn) và số gợi ý của buổi (null = không có).</summary>
+    public class OrderWeekMealQtyModel
+    {
+        public string MealType { get; set; } = "";
+        public decimal? Quantity { get; set; }
+        public decimal? Forecast { get; set; }
     }
 
     /// <summary>UI-6.6: xác nhận nhiều điểm một lần – đơn Nháp / Đã gửi của tuần (chưa quá giờ chốt) → Đã xác nhận.</summary>
+    /// <summary>DKT-1.2 (D-169 d): gửi khách bảng tuần (1 khách, một / nhiều điểm giao – trống = mọi điểm). Kênh: tự chọn ZALO khi khách đã liên kết, không thì EXCEL (phiếu) / PHONE / EMAIL.</summary>
+    public class OrderWeekSendRequest
+    {
+        public DateTime? WeekStart { get; set; }
+        public Guid CustomerId { get; set; }
+        public List<Guid>? ListDeliveryLocationId { get; set; }
+        public string? Channel { get; set; }
+    }
+
+    /// <summary>DKT-1.3: kết quả hệ thống tự xác nhận lúc chốt tuần – danh sách điểm theo KD phụ trách (Guid.Empty = khách chưa có NV phụ trách).</summary>
+    public class OrderWeekAutoConfirmModel
+    {
+        public DateTime WeekStart { get; set; }
+        public int Points { get; set; }
+        public int Orders { get; set; }
+        public Dictionary<Guid, List<string>> ByOwner { get; set; } = [];
+    }
+
+    public class OrderWeekSendResultModel
+    {
+        public DateTime WeekStart { get; set; }
+        public string Channel { get; set; } = "EXCEL";
+        public int Points { get; set; }
+        public int Created { get; set; }
+        public int Submitted { get; set; }
+        public int ZaloMessages { get; set; }
+        public List<string> ListPoint { get; set; } = [];
+        public List<string> ListWarning { get; set; } = [];
+        public List<string> ListError { get; set; } = [];
+    }
+
+    /// <summary>DKT-1.4: sửa tại ô – số tổng theo ngày của 1 điểm giao.</summary>
+    public class OrderWeekTotalsRequest
+    {
+        public Guid CustomerId { get; set; }
+        public Guid DeliveryLocationId { get; set; }
+        public DateTime WeekStart { get; set; }
+        public List<OrderWeekTotalDayRequest> ListDay { get; set; } = [];
+    }
+
+    public class OrderWeekTotalDayRequest
+    {
+        public DateTime MealDate { get; set; }
+        public decimal Quantity { get; set; }
+    }
+
     public class OrderWeekConfirmRequest
     {
+        /// <summary>DKT-1.4: kênh khách báo khi KD xác nhận thay khách (PHONE / ZALO / EMAIL / EXCEL…) – ghi nhật ký tuần.</summary>
+        public string? Channel { get; set; }
         public DateTime? WeekStart { get; set; }
         /// <summary>Trống = mọi điểm có đơn chờ xác nhận.</summary>
         public List<Guid> ListDeliveryLocationId { get; set; } = [];

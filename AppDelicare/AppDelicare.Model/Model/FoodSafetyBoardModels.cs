@@ -41,6 +41,8 @@ namespace AppDelicare.Model.Model
         public Guid ChecklistId { get; set; }
         public string? Code { get; set; }
         public string? Name { get; set; }
+        /// <summary>QA-1.3 (D-190): khu của bộ kiểm tra (FoodSafetyChecklist.AreaCode) – Ghi ATTP hôm nay lọc theo khu của vai.</summary>
+        public string? AreaCode { get; set; }
         public int ItemCount { get; set; }
         public int RequiredCount { get; set; }
         public List<ChecklistBoardCellModel> ListCell { get; set; } = [];

@@ -13,6 +13,7 @@ using AppDelicare.Model.SearchRequest;
 using AppDelicare.Model.ViewModels;
 using AppDelicare.Services.Interface;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Serilog;
 using System.Net;
@@ -254,18 +255,19 @@ namespace AppDelicare.Services.Implement
         /// Đơn hàng Đang sản xuất của ngày (dòng thuộc ca hoặc chưa gán ca) còn suất chưa nằm trong đơn giao còn hiệu lực + số suất còn lại
         /// (BE2.1: 1 đơn hàng có thể có nhiều đơn giao – lập tay / tách; T19: chưa có đơn giao → toàn bộ suất).
         /// </summary>
-        private async Task<List<(Order Order, decimal Quantity)>> CandidatesAsync(DateTime deliveryDate, Guid? shiftId)
+        /// <remarks>GH-1.1 ①: mỗi dòng = (đơn hàng × ca) – suất của ca theo dòng đơn, trừ đơn giao cùng ca; đơn có đơn giao cũ không ca → 1 dòng ca trống (cách cũ).</remarks>
+        private async Task<List<(Order Order, Guid? ShiftId, decimal Quantity)>> CandidatesAsync(DateTime deliveryDate, Guid? shiftId)
         {
             var db = _unitOfWork.DbContext;
             DateTime date = deliveryDate.Date, next = date.AddDays(1);
             var orders = await db.Order.AsNoTracking().Where(o => !o.IsDeleted && DeliveryRules.DispatchableOrderStatus.Contains(o.Status) && o.MealDate >= date && o.MealDate < next).ToListAsync();
             var orderIds = orders.Select(o => o.Id).ToList();
             var lines = await db.OrderLine.AsNoTracking().Where(l => !l.IsDeleted && orderIds.Contains(l.OrderId)).ToListAsync();
-            var remaining = await DeliveryRules.RemainingMealsAsync(db, orders);
-            return [.. orders
-                .Where(o => remaining[o.Id] > 0)
-                .Where(o => shiftId == null || shiftId == Guid.Empty || lines.Any(l => l.OrderId == o.Id && (l.ShiftId == null || l.ShiftId == shiftId)))
-                .Select(o => (o, remaining[o.Id]))];
+            var rows = await DeliveryRules.RemainingByShiftAsync(db, orders, _rules);
+            bool all = shiftId == null || shiftId == Guid.Empty;
+            return [.. rows
+                .Where(r => r.Quantity > 0)
+                .Where(r => all || r.ShiftId == shiftId || (r.ShiftId == null && lines.Any(l => l.OrderId == r.Order.Id && (l.ShiftId == null || l.ShiftId == shiftId))))];
         }
 
         /// <summary>Đơn giao Kế hoạch chưa gán chuyến của ngày giao (BE2.1 – lập tay / tách), lọc ca theo dòng đơn hàng.</summary>
@@ -286,12 +288,14 @@ namespace AppDelicare.Services.Implement
             var meals = await DeliveryRules.DeliveryOrderMealsAsync(db, list);
             return [.. list
                 .Where(d => orders.ContainsKey(d.OrderId))
-                .Where(d => shiftId == null || shiftId == Guid.Empty || lines.Any(l => l.OrderId == d.OrderId && (l.ShiftId == null || l.ShiftId == shiftId)))
+                .Where(d => shiftId == null || shiftId == Guid.Empty || d.ShiftId == shiftId
+                    || (d.ShiftId == null && lines.Any(l => l.OrderId == d.OrderId && (l.ShiftId == null || l.ShiftId == shiftId))))
                 .Select(d => (d, orders[d.OrderId], meals[d.Id]))];
         }
 
         /// <summary>1 điểm dừng sẽ lập: đơn hàng (phần suất còn lại → đơn giao mới) hoặc đơn giao có sẵn chưa gán chuyến.</summary>
-        private sealed record RouteItem(Order Order, DeliveryOrder? Existing, decimal Quantity, Guid? LocationId);
+        /// <remarks>GH-1.1: <paramref name="ShiftId"/> = ca của phần suất (đơn giao mới ghi DeliveryOrder.ShiftId).</remarks>
+        private sealed record RouteItem(Order Order, DeliveryOrder? Existing, decimal Quantity, Guid? LocationId, Guid? ShiftId = null);
 
         /// <summary>Kiểm xe (không Bảo trì / Ngừng, có mã) + tài xế. Trả (xe, mã xe, lỗi).</summary>
         private async Task<(Vehicle? Vehicle, string Code, string? Error)> VehicleAsync(Guid vehicleId, Guid? driverId)
@@ -338,7 +342,7 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>
-        /// Lập 1 chuyến (trong transaction đang mở, có lưu): số CX-, đơn giao PH- cho phần suất mới (tag [SUAT:n] – GAP-DLV-08) hoặc gắn đơn giao có sẵn, điểm dừng theo giờ giao;
+        /// Lập 1 chuyến (trong transaction đang mở, có lưu): số CX-, đơn giao PH- cho phần suất mới (cột MealQuantity – GAP-COL-1 P2) hoặc gắn đơn giao có sẵn, điểm dừng theo giờ giao;
         /// cảnh báo vượt tải / xe bận / sản xuất chưa sẵn sàng vào <paramref name="warnings"/>.
         /// </summary>
         private async Task<DeliveryRoute> BuildRouteAsync(DateTime date, Vehicle vehicle, string vehicleCode, Guid? driverId, Shift? shift, List<RouteItem> items,
@@ -351,6 +355,7 @@ namespace AppDelicare.Services.Implement
             {
                 var location = s.LocationId is { } lid ? locations.GetValueOrDefault(lid) : null;
                 DateTime? arrival = s.Existing?.PlannedDeliveryTime is { } t && t.Date == date && t.TimeOfDay != TimeSpan.Zero ? t
+                    : shift != null ? DeliveryRules.ShiftArrival(date, shift, location?.DeliveryWindowFrom, _rules)
                     : location?.DeliveryWindowFrom is { } from ? date.Add(from) : null;
                 return (Item: s, Location: location, Arrival: arrival);
             })
@@ -363,9 +368,18 @@ namespace AppDelicare.Services.Implement
                 warnings.Add(string.Format(ConstantHelper.Message.RouteOverCapacity, DeliveryRules.Num(load), vehicleCode, DeliveryRules.Num(vehicle.Capacity.Value)));
             }
             DateTime next = date.AddDays(1);
-            var busy = await db.DeliveryRoute.AsNoTracking()
+            var busyRoutes = await db.DeliveryRoute.AsNoTracking()
                 .Where(r => !r.IsDeleted && r.VehicleId == vehicle.Id && r.DeliveryDate >= date && r.DeliveryDate < next && r.Status != DeliveryRouteStatus.Completed)
-                .Select(r => r.RouteNo).ToListAsync();
+                .Select(r => new { r.Id, r.RouteNo }).ToListAsync();
+            var busy = busyRoutes.Select(r => r.RouteNo).ToList();
+            if (shift != null && busyRoutes.Count != 0)
+            {
+                // GH-1.1 ⑤: 1 xe chạy nhiều chuyến / ngày (mỗi ca 1 chuyến) – chỉ cảnh báo khi xe đã có chuyến CÙNG ca (chuyến cũ không ca vẫn tính).
+                var ids = busyRoutes.Select(r => r.Id).ToList();
+                var routeShifts = await db.DeliveryOrder.AsNoTracking().Where(d => !d.IsDeleted && d.DeliveryRouteId != null && ids.Contains(d.DeliveryRouteId.Value))
+                    .Select(d => new { RouteId = d.DeliveryRouteId!.Value, d.ShiftId }).ToListAsync();
+                busy = [.. busyRoutes.Where(r => !routeShifts.Any(x => x.RouteId == r.Id) || routeShifts.Any(x => x.RouteId == r.Id && (x.ShiftId == null || x.ShiftId == shift.Id))).Select(r => r.RouteNo)];
+            }
             if (busy.Count != 0)
             {
                 warnings.Add(string.Format(ConstantHelper.Message.RouteVehicleBusy, vehicleCode, string.Join(", ", busy)));
@@ -419,7 +433,7 @@ namespace AppDelicare.Services.Implement
                         DeliveryRouteId = route.Id,
                         PlannedDeliveryTime = s.Arrival ?? date,
                         Status = DeliveryOrderStatus.Planned,
-                        Note = DeliveryRules.WithMeals("Chuyến " + routeNo, s.Item.Quantity),
+                        Note = "Chuyến " + routeNo, MealQuantity = s.Item.Quantity, ShiftId = s.Item.ShiftId ?? shift?.Id,
                     };
                     _unitOfWork.DeliveryOrderRepository.Add(deliveryOrder);
                 }
@@ -428,7 +442,9 @@ namespace AppDelicare.Services.Implement
                     deliveryOrder = _unitOfWork.DeliveryOrderRepository.GetSingle(d => d.Id == deliveryOrder.Id)!;
                     deliveryOrder.DeliveryRouteId = route.Id;
                     deliveryOrder.PlannedDeliveryTime = s.Arrival ?? deliveryOrder.PlannedDeliveryTime;
-                    deliveryOrder.Note = DeliveryRules.RouteNote(routeNo, deliveryOrder.Note, s.Item.Quantity);
+                    deliveryOrder.Note = DeliveryRules.RouteNote(routeNo, deliveryOrder.Note);
+                    deliveryOrder.MealQuantity = s.Item.Quantity;
+                    deliveryOrder.ShiftId ??= shift?.Id;
                     _unitOfWork.DeliveryOrderRepository.Update(deliveryOrder);
                 }
                 _unitOfWork.DeliveryStopRepository.Add(new DeliveryStop
@@ -478,6 +494,7 @@ namespace AppDelicare.Services.Implement
                         DeliveryWindowFrom = location?.DeliveryWindowFrom,
                         MealQuantity = c.Quantity,
                         Status = c.Order.Status,
+                        ShiftId = c.ShiftId,
                     };
                 }).OrderBy(x => x.DeliveryWindowFrom ?? TimeSpan.MaxValue).ThenBy(x => x.LocationName).ToList();
                 return Results<DeliveryReadyOrderModel>.Success(list, ConstantHelper.Message.GetAllSuccessfully);
@@ -533,7 +550,7 @@ namespace AppDelicare.Services.Implement
                 var candidates = await CandidatesAsync(date, shift?.Id);
                 if (request.ListOrderId.Count == 0 && request.ListDeliveryOrderId.Count == 0)
                 {
-                    items.AddRange(candidates.Select(c => new RouteItem(c.Order, null, c.Quantity, c.Order.DeliveryLocationId)));
+                    items.AddRange(candidates.Select(c => new RouteItem(c.Order, null, c.Quantity, c.Order.DeliveryLocationId, c.ShiftId)));
                     if (items.Count == 0)
                     {
                         return Fail(string.Format(ConstantHelper.Message.RouteNoOrders, ProductionRules.Day(date)));
@@ -541,8 +558,8 @@ namespace AppDelicare.Services.Implement
                 }
                 foreach (Guid orderId in request.ListOrderId.Distinct())
                 {
-                    var hit = candidates.FirstOrDefault(c => c.Order.Id == orderId);
-                    if (hit.Order == null)
+                    var hits = candidates.Where(c => c.Order.Id == orderId).ToList();
+                    if (hits.Count == 0)
                     {
                         var order = await db.Order.AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted);
                         string reason = order == null ? "không tồn tại"
@@ -551,7 +568,7 @@ namespace AppDelicare.Services.Implement
                             : "đã có chuyến hoặc không có dòng thuộc ca";
                         return Fail(string.Format(ConstantHelper.Message.RouteOrderInvalid, order?.OrderNumber ?? order?.OrderNo ?? orderId.ToString(), reason));
                     }
-                    items.Add(new RouteItem(hit.Order, null, hit.Quantity, hit.Order.DeliveryLocationId));
+                    items.AddRange(hits.Select(hit => new RouteItem(hit.Order, null, hit.Quantity, hit.Order.DeliveryLocationId, hit.ShiftId)));
                 }
                 if (request.ListDeliveryOrderId.Count != 0)
                 {
@@ -570,6 +587,23 @@ namespace AppDelicare.Services.Implement
                     }
                 }
 
+                // GH-1.1 ②: 1 chuyến = 1 ca. Không chọn ca → suy từ hàng đã chọn (1 ca); hàng thuộc nhiều ca → yêu cầu chọn ca (Lập tự động tách theo ca).
+                if (shift == null)
+                {
+                    var itemShifts = items.Select(i => i.Existing?.ShiftId ?? i.ShiftId).Where(s => s != null).Distinct().ToList();
+                    if (itemShifts.Count > 1)
+                    {
+                        return Fail(ConstantHelper.Message.RouteMultiShift);
+                    }
+                    if (itemShifts.Count == 1)
+                    {
+                        shift = await db.Shift.AsNoTracking().FirstOrDefaultAsync(s => s.Id == itemShifts[0]!.Value);
+                    }
+                }
+                else if (items.Any(i => (i.Existing?.ShiftId ?? i.ShiftId) is { } s && s != shift.Id))
+                {
+                    return Fail(ConstantHelper.Message.RouteMultiShift);
+                }
                 var warnings = new List<string>();
                 var route = await BuildRouteAsync(date, vehicle, vehicleCode, request.DriverId, shift, items, request.PlannedStart, request.PlannedEnd, request.Name, request.Description, warnings);
                 _unitOfWork.CommitTransaction();
@@ -635,9 +669,9 @@ namespace AppDelicare.Services.Implement
                     vehicles.Add((vehicle, code, v.DriverId));
                 }
 
-                var items = (await CandidatesAsync(date, shift?.Id)).Select(c => new RouteItem(c.Order, null, c.Quantity, c.Order.DeliveryLocationId)).ToList();
+                var items = (await CandidatesAsync(date, shift?.Id)).Select(c => new RouteItem(c.Order, null, c.Quantity, c.Order.DeliveryLocationId, c.ShiftId)).ToList();
                 items.AddRange((await UnassignedAsync(date, shift?.Id)).Select(u => new RouteItem(u.Order, u.DeliveryOrder, u.Quantity,
-                    u.DeliveryOrder.CustomerDeliveryLocationId ?? u.DeliveryOrder.DeliveryLocationId)));
+                    u.DeliveryOrder.CustomerDeliveryLocationId ?? u.DeliveryOrder.DeliveryLocationId, u.DeliveryOrder.ShiftId)));
                 if (items.Count == 0)
                 {
                     return Fail(string.Format(ConstantHelper.Message.RoutePlanNothing, ProductionRules.Day(date)));
@@ -646,49 +680,61 @@ namespace AppDelicare.Services.Implement
                 var locations = await db.CustomerDeliveryLocation.AsNoTracking().Where(l => locationIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id);
                 var customerIds = items.Select(i => i.Order.CustomerId).Distinct().ToList();
                 var customers = await db.Customer.AsNoTracking().Where(c => customerIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id);
-                var areas = items
-                    .GroupBy(i => DeliveryRules.AreaOf(i.LocationId is { } lid ? locations.GetValueOrDefault(lid) : null, customers.GetValueOrDefault(i.Order.CustomerId)))
-                    .Select(g => (Area: g.Key, Items: g.OrderByDescending(i => i.Quantity).ToList(), Total: g.Sum(i => i.Quantity)))
-                    .OrderByDescending(a => a.Total).ThenBy(a => a.Area, StringComparer.Ordinal).ToList();
+
+                // GH-1.1 ②⑤: lập riêng từng ca (1 chuyến = 1 ca, giờ giao theo ca); 1 xe được dùng lại cho nhiều ca trong ngày. Chọn ca → chỉ ca đó.
+                var shiftIds = items.Select(i => i.Existing?.ShiftId ?? i.ShiftId ?? shift?.Id).Distinct().ToList();
+                var shifts = await db.Shift.AsNoTracking().Where(x => shiftIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id);
+                var groups = items.GroupBy(i => i.Existing?.ShiftId ?? i.ShiftId ?? shift?.Id)
+                    .Select(g => (Shift: g.Key is { } k ? shifts.GetValueOrDefault(k) : null, Items: g.ToList()))
+                    .OrderBy(g => g.Shift?.StartTime ?? TimeSpan.MaxValue).ThenBy(g => g.Shift?.Code, StringComparer.Ordinal).ToList();
 
                 var warnings = new List<string>();
-                var assigned = vehicles.ToDictionary(v => v.Vehicle.Id, _ => new List<RouteItem>());
-                decimal Free(Vehicle v) => v.Capacity is > 0 ? v.Capacity.Value - assigned[v.Id].Sum(i => i.Quantity) : decimal.MaxValue;
                 var planAreas = new List<DeliveryPlanAreaModel>();
-                foreach (var area in areas)
-                {
-                    var model = new DeliveryPlanAreaModel { Area = area.Area, MealQuantity = area.Total, StopCount = area.Items.Count };
-                    planAreas.Add(model);
-                    var whole = vehicles.Where(v => Free(v.Vehicle) >= area.Total).OrderByDescending(v => Free(v.Vehicle)).ThenBy(v => v.Code, StringComparer.Ordinal).FirstOrDefault();
-                    if (whole.Vehicle != null)
-                    {
-                        assigned[whole.Vehicle.Id].AddRange(area.Items);
-                        model.ListVehicleCode.Add(whole.Code);
-                        continue;
-                    }
-                    foreach (var item in area.Items)
-                    {
-                        var fit = vehicles.Where(v => Free(v.Vehicle) >= item.Quantity).OrderByDescending(v => Free(v.Vehicle)).ThenBy(v => v.Code, StringComparer.Ordinal).FirstOrDefault();
-                        if (fit.Vehicle == null)
-                        {
-                            fit = vehicles.OrderByDescending(v => Free(v.Vehicle)).ThenBy(v => v.Code, StringComparer.Ordinal).First();
-                            warnings.Add(string.Format(ConstantHelper.Message.RoutePlanOverflow,
-                                item.Existing?.DeliveryNumber ?? item.Order.OrderNumber ?? item.Order.OrderNo, DeliveryRules.Num(item.Quantity), fit.Code));
-                        }
-                        assigned[fit.Vehicle.Id].Add(item);
-                        if (!model.ListVehicleCode.Contains(fit.Code))
-                        {
-                            model.ListVehicleCode.Add(fit.Code);
-                        }
-                    }
-                }
-
                 var routeIds = new List<Guid>();
-                foreach (var v in vehicles.Where(v => assigned[v.Vehicle.Id].Count != 0))
+                foreach (var group in groups)
                 {
-                    var route = await BuildRouteAsync(date, v.Vehicle, v.Code, v.DriverId, shift, assigned[v.Vehicle.Id], null, null, null,
-                        "Lập theo khu vực: " + string.Join(", ", planAreas.Where(a => a.ListVehicleCode.Contains(v.Code)).Select(a => a.Area)), warnings);
-                    routeIds.Add(route.Id);
+                    string shiftLabel = group.Shift?.Name ?? group.Shift?.Code ?? string.Empty;
+                    var areas = group.Items
+                        .GroupBy(i => DeliveryRules.AreaOf(i.LocationId is { } lid ? locations.GetValueOrDefault(lid) : null, customers.GetValueOrDefault(i.Order.CustomerId)))
+                        .Select(g => (Area: g.Key, Items: g.OrderByDescending(i => i.Quantity).ToList(), Total: g.Sum(i => i.Quantity)))
+                        .OrderByDescending(a => a.Total).ThenBy(a => a.Area, StringComparer.Ordinal).ToList();
+                    var assigned = vehicles.ToDictionary(v => v.Vehicle.Id, _ => new List<RouteItem>());
+                    decimal Free(Vehicle v) => v.Capacity is > 0 ? v.Capacity.Value - assigned[v.Id].Sum(i => i.Quantity) : decimal.MaxValue;
+                    var groupAreas = new List<DeliveryPlanAreaModel>();
+                    foreach (var area in areas)
+                    {
+                        var model = new DeliveryPlanAreaModel { Area = groups.Count > 1 && shiftLabel.Length != 0 ? shiftLabel + " – " + area.Area : area.Area, MealQuantity = area.Total, StopCount = area.Items.Count };
+                        groupAreas.Add(model);
+                        var whole = vehicles.Where(v => Free(v.Vehicle) >= area.Total).OrderByDescending(v => Free(v.Vehicle)).ThenBy(v => v.Code, StringComparer.Ordinal).FirstOrDefault();
+                        if (whole.Vehicle != null)
+                        {
+                            assigned[whole.Vehicle.Id].AddRange(area.Items);
+                            model.ListVehicleCode.Add(whole.Code);
+                            continue;
+                        }
+                        foreach (var item in area.Items)
+                        {
+                            var fit = vehicles.Where(v => Free(v.Vehicle) >= item.Quantity).OrderByDescending(v => Free(v.Vehicle)).ThenBy(v => v.Code, StringComparer.Ordinal).FirstOrDefault();
+                            if (fit.Vehicle == null)
+                            {
+                                fit = vehicles.OrderByDescending(v => Free(v.Vehicle)).ThenBy(v => v.Code, StringComparer.Ordinal).First();
+                                warnings.Add(string.Format(ConstantHelper.Message.RoutePlanOverflow,
+                                    item.Existing?.DeliveryNumber ?? item.Order.OrderNumber ?? item.Order.OrderNo, DeliveryRules.Num(item.Quantity), fit.Code));
+                            }
+                            assigned[fit.Vehicle.Id].Add(item);
+                            if (!model.ListVehicleCode.Contains(fit.Code))
+                            {
+                                model.ListVehicleCode.Add(fit.Code);
+                            }
+                        }
+                    }
+                    planAreas.AddRange(groupAreas);
+                    foreach (var v in vehicles.Where(v => assigned[v.Vehicle.Id].Count != 0))
+                    {
+                        var route = await BuildRouteAsync(date, v.Vehicle, v.Code, v.DriverId, group.Shift, assigned[v.Vehicle.Id], null, null, null,
+                            "Lập theo khu vực: " + string.Join(", ", groupAreas.Where(a => a.ListVehicleCode.Contains(v.Code)).Select(a => a.Area)), warnings);
+                        routeIds.Add(route.Id);
+                    }
                 }
                 _unitOfWork.CommitTransaction();
                 var routes = await db.DeliveryRoute.AsNoTracking().Where(r => routeIds.Contains(r.Id)).OrderBy(r => r.RouteNo).ToListAsync();
@@ -832,9 +878,9 @@ namespace AppDelicare.Services.Implement
                 var warnings = new List<string>();
                 DateTime now = _clock.Now;
                 // UI-6.34 (D-115, đóng GAP-C-03): chỉ xếp khi mọi điểm giao đủ thực đơn; thiếu → xếp có điều kiện (quyền mục duyệt "Xếp xe chưa đủ hàng" – UI-6.49 (6) – + lý do, ghi vào chuyến).
-                var missing = await PackingReadiness.MissingByOrderAsync(db, _rules, route.DeliveryDate, [.. targets.Select(t => t.OrderId).Distinct()]);
-                var lacks = targets.Where(t => missing.GetValueOrDefault(t.OrderId) is { Count: > 0 })
-                    .Select(t => $"{t.DeliveryNumber ?? t.DeliveryNo}: thiếu {string.Join(", ", missing[t.OrderId])}").ToList();
+                var missing = await PackingReadiness.MissingByDeliveryAsync(db, _rules, route.DeliveryDate, targets);
+                var lacks = targets.Where(t => missing.GetValueOrDefault(t.Id) is { Count: > 0 })
+                    .Select(t => $"{t.DeliveryNumber ?? t.DeliveryNo}: thiếu {string.Join(", ", missing[t.Id])}").ToList();
                 if (lacks.Count != 0)
                 {
                     string? reason = DeliveryRules.Clean(request.OverrideReason);
@@ -842,9 +888,23 @@ namespace AppDelicare.Services.Implement
                     {
                         return Fail(string.Format(ConstantHelper.Message.LoadMenuIncomplete, string.Join("; ", lacks)));
                     }
-                    if (!_permissions.IsAllowed(await _permissions.GetAsync(actor.UserId), DeliveryRules.LoadShortApproveScreen, PermissionAction.Approve))
+                    // LOG2-E19-1 (UAT-FULL-2): người không có quyền duyệt bấm "Xếp có điều kiện" → gửi yêu cầu vào Phê duyệt › Xếp xe chưa đủ hàng
+                    // (COO / Trưởng mua hàng & kho); duyệt xong, người điều phối bấm Xếp lên xe lại là xếp được (yêu cầu đã duyệt của chuyến = quyền một lần).
+                    bool right = _permissions.IsAllowed(await _permissions.GetAsync(actor.UserId), DeliveryRules.LoadShortApproveScreen, PermissionAction.Approve);
+                    bool approved = !right && await db.ApprovalRequest.AsNoTracking().AnyAsync(a => !a.IsDeleted && a.BusinessType == DeliveryRules.LoadShortBusinessType
+                        && a.BusinessId == route.Id && a.RequestStatus == ApprovalRequestService.Approved);
+                    if (!right && !approved)
                     {
-                        return Fail(ConstantHelper.Message.LoadOverrideNoRight);
+                        string proposal = Newtonsoft.Json.JsonConvert.SerializeObject(new { reason, lacks });
+                        var (sent, sendError) = await _services.GetRequiredService<IApprovalRequestService>().CreateAsync(DeliveryRules.LoadShortBusinessType, route.Id, proposal);
+                        if (sent == null)
+                        {
+                            return Fail(sendError == ConstantHelper.Message.ApprovalAlreadyPending
+                                ? string.Format(ConstantHelper.Message.LoadOverridePending, DeliveryRules.RouteNumber(route)) : sendError ?? ConstantHelper.Message.LoadOverrideNoRight);
+                        }
+                        await _unitOfWork.ApprovalRequestRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
+                        _unitOfWork.CommitTransaction();
+                        return Result<DeliveryLoadModel>.Fail(string.Format(ConstantHelper.Message.LoadOverrideSent, DeliveryRules.RouteNumber(route), sent.RequestNo));
                     }
                     string note = $"Xếp có điều kiện {ProductionRules.Time(now)}: {reason} ({string.Join("; ", lacks)})";
                     route.Description = string.IsNullOrWhiteSpace(route.Description) ? note : route.Description + " | " + note;
@@ -859,7 +919,7 @@ namespace AppDelicare.Services.Implement
                 foreach (var deliveryOrder in targets.OrderBy(d => stops.First(s => s.DeliveryOrderId == d.Id).SequenceNo))
                 {
                     var stop = stops.First(s => s.DeliveryOrderId == deliveryOrder.Id);
-                    decimal planned = stop.PlannedMealQty ?? DeliveryRules.TaggedMeals(deliveryOrder.Note) ?? 0m;
+                    decimal planned = stop.PlannedMealQty ?? deliveryOrder.MealQuantity ?? 0m;
                     decimal qty = wanted.GetValueOrDefault(deliveryOrder.Id) ?? planned;
                     string number = deliveryOrder.DeliveryNumber ?? deliveryOrder.DeliveryNo ?? deliveryOrder.Id.ToString("N")[..8];
                     if (qty <= 0)
@@ -1042,9 +1102,20 @@ namespace AppDelicare.Services.Implement
                         return Fail(string.Format(ConstantHelper.Message.VehicleInactive, code));
                     }
                     DateTime date = route.DeliveryDate.Date, next = date.AddDays(1);
-                    var busy = await db.DeliveryRoute.AsNoTracking()
+                    var busyRoutes = await db.DeliveryRoute.AsNoTracking()
                         .Where(r => !r.IsDeleted && r.Id != route.Id && r.VehicleId == vehicle.Id && r.DeliveryDate >= date && r.DeliveryDate < next && r.Status != DeliveryRouteStatus.Completed)
-                        .Select(r => r.RouteNo).ToListAsync();
+                        .Select(r => new { r.Id, r.RouteNo }).ToListAsync();
+                    // GH-1.1 ⑥: xe chạy mỗi ca một chuyến – chỉ cảnh báo khi trùng ca (chuyến cũ không ca vẫn tính).
+                    var ids = busyRoutes.Select(r => r.Id).Append(route.Id).ToList();
+                    var routeShifts = await db.DeliveryOrder.AsNoTracking().Where(d => !d.IsDeleted && d.DeliveryRouteId != null && ids.Contains(d.DeliveryRouteId.Value))
+                        .Select(d => new { RouteId = d.DeliveryRouteId!.Value, d.ShiftId }).ToListAsync();
+                    var mine = routeShifts.Where(x => x.RouteId == route.Id).Select(x => x.ShiftId).Distinct().ToList();
+                    bool mineAllDay = mine.Count == 0 || mine.Contains(null);
+                    var busy = busyRoutes.Where(r =>
+                    {
+                        var their = routeShifts.Where(x => x.RouteId == r.Id).Select(x => x.ShiftId).ToList();
+                        return mineAllDay || their.Count == 0 || their.Contains(null) || their.Any(mine.Contains);
+                    }).Select(r => r.RouteNo).ToList();
                     if (busy.Count != 0)
                     {
                         warnings.Add(string.Format(ConstantHelper.Message.RouteVehicleBusy, code, string.Join(", ", busy)));
@@ -1282,8 +1353,12 @@ namespace AppDelicare.Services.Implement
                                             ComplaintStatus = c.ComplaintStatus, ReceivedAt = c.ReceivedAt, Description = c.Description,
                                         }).ToListAsync();
                 var stops = detail.ListStop;
-                // Chuyến không có cột ca → suy từ ca của các dòng đơn trên các phiếu giao của chuyến (OrderLine.ShiftId).
+                // Chuyến không có cột ca → ca của các phiếu giao trên chuyến (GH-1: DeliveryOrder.ShiftId – chuyến chở 1 ca); phiếu cũ chưa ghi ca → suy từ dòng đơn (OrderLine.ShiftId).
                 var shiftNames = await (from d in db.DeliveryOrder.AsNoTracking()
+                                        where !d.IsDeleted && d.DeliveryRouteId == id && d.ShiftId != null
+                                        join sh in db.Shift.AsNoTracking() on d.ShiftId equals sh.Id
+                                        select sh.Name ?? sh.Code).Distinct().ToListAsync();
+                if (shiftNames.Count == 0) shiftNames = await (from d in db.DeliveryOrder.AsNoTracking()
                                         where !d.IsDeleted && d.DeliveryRouteId == id
                                         join l in db.OrderLine.AsNoTracking() on d.OrderId equals l.OrderId
                                         where !l.IsDeleted && l.ShiftId != null

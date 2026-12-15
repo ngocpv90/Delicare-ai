@@ -41,10 +41,15 @@ BEGIN
 			, t.[PurchaseOrderNumber]
 			, t.[ExpectedDeliveryDate]
 			, t.[CreatedDate]
+			, t.[WeeklyOrderNo] -- SCB-3 (GAP-SCB-06): số đơn mua tuần + loại đơn
+			, t.[OrderKind]
+			, t.[SupplementOfId] -- GAP-COL-1: đơn bổ sung cho đơn gốc (cột thật thay thẻ [BO_SUNG:])
+			, ISNULL(j3.[PurchaseOrderNumber], j3.[PONo]) AS [SupplementOfNumber]
 		FROM [dbo].[PurchaseOrder] AS t
 		LEFT JOIN [dbo].[Supplier] AS j1 ON j1.[Id] = t.[SupplierId]
+		LEFT JOIN [dbo].[PurchaseOrder] AS j3 ON j3.[Id] = t.[SupplementOfId]
 		LEFT JOIN [dbo].[PurchaseRequest] AS j2 ON j2.[Id] = t.[PurchaseRequestId]
-		WHERE (ISNULL(@SearchText, '') = '' OR t.[PurchaseOrderNumber] LIKE CONCAT('%', @SearchText, '%'))
+		WHERE (ISNULL(@SearchText, '') = '' OR t.[PurchaseOrderNumber] LIKE CONCAT('%', @SearchText, '%') OR t.[WeeklyOrderNo] LIKE CONCAT('%', @SearchText, '%'))
 			AND (@SupplierId IS NULL OR t.[SupplierId] = @SupplierId)
 			AND (@PurchaseRequestId IS NULL OR t.[PurchaseRequestId] = @PurchaseRequestId)
 			AND (ISNULL(@Status, '') = '' OR t.[Status] = @Status)

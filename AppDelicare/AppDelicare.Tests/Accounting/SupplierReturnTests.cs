@@ -54,6 +54,11 @@ namespace AppDelicare.Tests.Accounting
             created.GetProperty("number").GetString().Should().StartWith("TH-340312-");
             created.GetProperty("amount").GetDecimal().Should().Be(80000);
             (await LotStatus()).Should().Be("OnHold");
+            // GAP-COL-1 P2: dữ liệu phiếu trả ở cột thật (không còn thẻ JSON [TRA_NCC:] trong Description).
+            var row = await f.QueryAsync(db => db.SupplierIssue.AsNoTracking().SingleAsync(i => i.Id == id));
+            (row.MaterialLotId, row.Quantity, row.UnitCost, row.ReasonCode).Should().Be(((Guid?)lot, 4m, 20000m, "DAMAGED"));
+            row.Description.Should().StartWith("Trả hàng NCC:").And.NotContain("[TRA_NCC");
+            row.PrevLotStatus.Should().NotBeNullOrEmpty();
             (await Post("Create", new { materialLotId = lot, quantity = 7, reason = "SPEC" })).Fail("tối đa 6");
 
             // Màn Sự cố NCC không được đổi trạng thái phiếu trả.

@@ -1,6 +1,6 @@
 # Seeder dữ liệu thử [DEMO] – cho máy dev FE và server test
 
-Tạo một bộ dữ liệu thử **đầy đủ toàn luồng R1** bằng cách gọi API thật, theo đúng thứ tự trong [`docs/api-tests/full-flow.http`](../../docs/api-tests/full-flow.http) (217 request):
+Tạo một bộ dữ liệu thử **đầy đủ toàn luồng R1** bằng cách gọi API thật, theo đúng thứ tự trong [`docs/api-tests/full-flow.http`](../../docs/api-tests/full-flow.http) (250 request):
 
 danh mục → hợp đồng → dự báo → thực đơn → đơn hàng → mua hàng (duyệt 2 cấp, PO Giám đốc duyệt) → nhận hàng + QC → kho → kế hoạch → sản xuất theo tổ / ca → đóng gói → chuyến xe → bàn giao + POD → thu hồi hộp, vệ sinh → đối soát → giá thành → in / xuất → nhân sự (phân ca, chấm công).
 
@@ -28,7 +28,7 @@ node tools/seed-demo/seed-demo.mjs --base https://<địa chỉ server test>
 node tools/seed-demo/seed-demo.mjs --base http://localhost:5125 --password admin --rounds 3
 ```
 
-Ngày ăn tự chọn = ngày **chưa có kế hoạch và chưa có đơn hàng nào** (luồng tính MRP và phát hành kế hoạch cho cả ngày – không được kéo đơn UAT / đơn thật vào). API đang bật sơ chế (`BusinessRules:Prep:Mode` FULL / MEASURE) thì mẻ bỏ công đoạn Sơ chế → 5 bước mục 10 lỗi: chạy trên API chế độ OFF (vd. API phụ `BusinessRules__Prep__Mode=OFF dotnet run --no-build --urls http://localhost:5299`).
+Ngày ăn tự chọn = ngày **chưa có kế hoạch và chưa có đơn hàng nào** (luồng tính MRP và phát hành kế hoạch cho cả ngày – không được kéo đơn UAT / đơn thật vào). Luồng chạy với cấu hình mặc định `BusinessRules:Prep:Mode = FULL` (KHO-6, D-192 – mục 8b sơ chế, mục 10 kiểm chốt FULL); API đặt Prep OFF / MEASURE thì mục 8b / 10 lỗi.
 
 Tùy chọn: `--user` (mặc định `admin`), `--key` (mã bộ dữ liệu, vd. `F01`), `--day` (ngày ăn `YYYY-MM-DD`, phải chưa có kế hoạch sản xuất), `--file` (file `.http` khác), `--out` (thư mục kết quả).
 

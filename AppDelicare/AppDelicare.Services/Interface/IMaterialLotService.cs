@@ -33,5 +33,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<List<AppDelicare.Model.Model.LotLabelModel>>> GetLabels(AppDelicare.Model.Model.LotLabelRequest request);
         /// <summary>LOT-TAG-1 (D-152 c, d): PDF tem lô 50 × 30 mm.</summary>
         public Task<IResult<AppDelicare.Model.Model.FileContentModel>> PrintLabels(AppDelicare.Model.Model.LotLabelRequest request);
+        /// <summary>KHO-2.3 (D-164 k): danh sách Chờ in tem / Đã in hôm nay.</summary>
+        public Task<IResult<AppDelicare.Model.Model.LabelQueueModel>> GetLabelQueue(string? tab, string? source, Guid? warehouseId, string? keyword);
+        public Task<int> CountLabelPendingAsync(Guid userId);
     }
 }

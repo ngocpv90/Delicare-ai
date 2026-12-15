@@ -36,6 +36,9 @@ namespace AppDelicare.Model.Model
         public Guid? PlanId { get; set; }
         public string? PlanNumber { get; set; }
         public int ProductionOrderCount { get; set; }
+        /// <summary>SX-1 (D-191): số món đã ra lệnh đủ mọi ca / tổng món của kế hoạch.</summary>
+        public int DishReleased { get; set; }
+        public int DishTotal { get; set; }
         public List<string> ListReason { get; set; } = [];
         public List<string> ListWarning { get; set; } = [];
     }

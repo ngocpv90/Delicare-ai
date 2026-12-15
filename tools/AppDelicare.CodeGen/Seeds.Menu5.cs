@@ -39,12 +39,12 @@ public static partial class Seeds
     /// <summary>16 nhóm chuẩn cũ (ORG_STRUCTURE §2) + 3 nhóm mới D-79 (b). Thứ tự = thứ tự in báo cáo.</summary>
     public static readonly string[] StandardRoles =
     [
-        "CEO", "CEO-PMO", "COO", "OPS-PLAN", "OPS-SCM", "OPS-WH", "OPS-SCM-HEAD", "OPS-KIT", "OPS-LOG", "OPS-POS", "OPS-MNT",
+        "CEO", "CEO-PMO", "COO", "OPS-PLAN", "OPS-SCM", "OPS-WH", "OPS-KSTORE", "OPS-SCM-HEAD", "OPS-KIT", "OPS-LOG", "OPS-POS", "OPS-MNT",
         "SAL-SALES", "SAL-CON", "SAL-HEAD", "SAL-CS", "FIN-ACC", "FIN-HR", "FIN-IT", "QA",
     ];
 
     /// <summary>D-79 (b): 3 nhóm mới – admin chuyển người sang trên màn Tài khoản; nhóm cũ giữ nguyên.</summary>
-    public static readonly string[] NewRoles = ["SAL-HEAD", "OPS-SCM-HEAD", "OPS-WH"];
+    public static readonly string[] NewRoles = ["SAL-HEAD", "OPS-SCM-HEAD", "OPS-WH", "OPS-KSTORE"]; // KHO-2.1 (D-164 b): + Nhân viên kho bảo quản
 
     // ------------------------------------------------------------------ bố cục menu (MENU-5.4)
     /// <summary>Nhóm menu cấp 1: MetaLink, tên, tên seed cũ (đổi tên chỉ khi DB đang mang 1 trong các tên này), thứ tự nhóm, ShortName, các mục cấp 2 theo thứ tự.</summary>
@@ -59,13 +59,17 @@ public static partial class Seeds
         [
             "wf-inbox?type=wf-inbox", "wf-inbox?type=crm-contract", "wf-inbox?type=crm-price-policy", "wf-inbox?type=crm-order", "wf-inbox?type=menu-recipe",
             "wf-inbox?type=menu-recipe-l1", // FIX-E2E-1.7 (D-163 j): công thức cấp 1 bếp trưởng – chỉ dùng khi bật ApprovalSteps:RECIPE_VERSION
-            "wf-inbox?type=menu-menu", "wf-inbox?type=menu-change-request", "wf-inbox?type=scm-pr-l1", "wf-inbox?type=scm-pr-l2", "wf-inbox?type=scm-po",
+            "wf-inbox?type=menu-menu", "wf-inbox?type=menu-change-request",
+            "wf-inbox?type=scm-pm", // PM-1 (D-180 d): Phê duyệt › Phiếu mua – một cấp, mặc định COO + CEO; 4 mục duyệt mua cũ dưới đây ẩn + thu quyền
+            "wf-inbox?type=scm-pr-l1", "wf-inbox?type=scm-pr-l2", "wf-inbox?type=scm-po",
             "wf-inbox?type=scm-po-director", "wf-inbox?type=scm-stockcount", "wf-inbox?type=scm-stockcount-l2", "wf-inbox?type=scm-adjustment",
-            "wf-inbox?type=prod-plan", "wf-inbox?type=qc-inspection", "wf-inbox?type=prod-batch", "wf-inbox?type=scm-lot", "wf-inbox?type=hr-leave",
+            "wf-inbox?type=prod-plan", "wf-inbox?type=qc-inspection", "wf-inbox?type=prod-batch", "wf-inbox?type=scm-lot", "wf-inbox?type=qc-hold", "wf-inbox?type=hr-leave",
             "wf-inbox?type=hr-swap", "wf-inbox?type=scm-pr", "wf-inbox?type=adm-user",
             "wf-inbox?type=log-load-short", // UI-6.49 (6) (D-127 e): xếp xe khi chuyến chưa đủ thực đơn
             "wf-inbox?type=crm-recon-reopen", // ACC-3 (D-131 g): mở lại đối soát đã chốt
             "wf-inbox?type=acc-period-unlock", // ACC-4 (D-131 h): mở khóa kỳ kế toán
+            "wf-inbox?type=scm-disposal", // KHO-2.4b (D-164 g): đề xuất hủy hàng (Kho + kho bảo quản)
+            "wf-inbox?type=dash-waste-std", // SCB-4.2 (D-161 j): chuẩn hao hụt – lãnh đạo duyệt
             "wf-inbox?type=ai-agent-cmd", // AI-9 (D-133): lệnh ghi của agent (ghi 2 pha)
             "wf-inbox?type=kb-sop", // AI-12 (D-133): duyệt SOP / hướng dẫn / quyết định của kho tri thức
         ]),
@@ -78,17 +82,19 @@ public static partial class Seeds
         new("#/group/02c", "Bán lẻ", [], 260, "retail", ["sal-retail-order", "sal-retail-product", "sal-portal-content"]), // PORTAL-CONTENT-1: Nội dung trang khách
         new("#/group/03", "Thực đơn & Món ăn", [], 300, "menu", ["menu-menu", "menu-assignment", "menu-change-request", "menu-recipe", "menu-dish", "menu-dish-cat"]),
         new("#/group/04", "Mua hàng", ["Mua hàng & Kho"], 400, "scm",
-            ["scm-requirement", "scm-pr", "scm-po", "scm-supplier", "scm-supplier-material", "scm-ingredient", "scm-ingredient-cat"]),
+            ["scm-purchase", "scm-po", "scm-supplier", "scm-supplier-material", "scm-ingredient", "scm-ingredient-cat", "scm-requirement", "scm-pr"]), // PM-1 (D-180 f): một màn "Mua hàng" (3 tab) thay Kế hoạch mua + Đề nghị mua (ẩn + thu quyền); Đơn mua giữ để tra cứu (chỉ xem) // KHM-1.3 (D-166 g, k): Đề nghị mua xuống sau Bảng giá NCC (tra cứu – đề nghị vẫn là chứng từ duyệt dưới khối NCC); quyền giữ
         new("#/group/04b", "Quản lý Kho", ["Kho"], 450, "wh",
-            ["scm-gr", "scm-prep", "scm-supplier-return", "scm-issue", "scm-inv-balance", "scm-lot", "scm-inv-txn", "scm-reservation", "scm-stockcount", "scm-consumption-var", "scm-inv-policy"]),
-        new("#/group/05", "Sản xuất", ["Sản xuất & Giá thành"], 500, "production", ["prod-plan", "prod-order", "prod-batch", "prod-output", "prod-waste"]),
+            ["scm-today", "scm-kstore", "scm-prep", "scm-inv-balance", "scm-docs", "scm-wh-status", "scm-gr", "scm-issue", "scm-transfer", "scm-stockcount", "scm-supplier-return", "scm-disposal", "scm-label", "scm-lot", "scm-inv-txn", "scm-reservation", "scm-consumption-var", "scm-inv-policy"]), // KHO-4.3 (D-185 e): Kho 11 → 6 mục hiện – 6 loại chứng từ thành tab của Chứng từ kho (MenuTabs, giữ quyền)
+        new("#/group/05", "Sản xuất", ["Sản xuất & Giá thành"], 500, "production", ["prod-kitchen-today", "prod-plan", "prod-book", "prod-order", "prod-batch", "prod-output", "prod-waste"]), // SX-1.4 (D-191): hiện 3 mục – Bếp hôm nay · Kế hoạch sản xuất · Sổ sản xuất
         new("#/group/05b", "Giá thành", [], 550, "cost", ["cost-standard", "cost-actual"]), // UI-6.27 (D-108): nhóm ẩn – 2 mục ẩn, quyền theo cost-meal
         new("#/group/06", "Chất lượng & ATTP", ["QC & An toàn thực phẩm"], 600, "qc",
-            ["qc-inspection", "qc-checklist-result", "qc-temperature", "qc-cleaning", "qc-cleaning-result", "qc-supplier-issue", "qc-checklist"]),
+            ["qc-record", "qc-review", "qc-supplier-issue", "qc-book", "qc-checklist", // QA-1.5 (D-190): hiện 5 mục – Ghi ATTP hôm nay · Hậu kiểm QA · Sự cố NCC · Sổ ATTP · Bộ kiểm tra
+             "qc-inspection", "qc-checklist-result", "qc-temperature", "qc-cleaning", "qc-cleaning-result"]), // tab (QcTabs – giữ dòng quyền IsActive = 1, không lên thanh bên): form ghi + API cũ
         new("#/group/07", "Đóng gói & Giao hàng", ["Đóng gói & Giao nhận"], 700, "logistics",
         [
-            "log-packing-order", "log-packing-result", "log-delivery-order", "log-route", "log-loading", "log-execution", "log-gps", "log-pod",
-            "log-container-return", "log-return-inspection", "log-packaging-ledger", "log-packaging-type", "log-packaging-norm",
+            // GH-1.3 (D-194 gói 3): hiện Chia suất & đóng gói · Giao hàng hôm nay · Chuyến của tôi · Sổ giao hàng · Khay hộp theo khách (mục ẩn đi sau)
+            "log-packing-order", "log-route", "log-my-trip", "log-execution", "log-packaging-ledger", "log-packing-result", "log-delivery-order", "log-loading", "log-gps", "log-pod",
+            "log-container-return", "log-return-inspection", "log-packaging-type", "log-packaging-norm",
         ]),
         // #/wf-inbox (Hộp phê duyệt cũ) giữ dòng – là quyền của API duyệt (xem chi tiết mọi yêu cầu); FE bỏ khỏi sidebar khi có "Tất cả yêu cầu duyệt".
         new("#/group/08", "Nhân sự", ["Nhân sự & Phê duyệt"], 800, "hr", ["adm-employee", "hr-shift-assign", "hr-attendance", "hr-leave", "hr-swap", "wf-inbox"]),
@@ -117,7 +123,7 @@ public static partial class Seeds
     public static readonly (string Role, string Link, string Flags)[] RetailRights =
     [
         ("SAL-HEAD", "sal-retail-order", "1111111"), ("SAL-HEAD", "sal-retail-product", "1111111"),
-        ("SAL-SALES", "sal-retail-order", "1110110"), ("SAL-SALES", "sal-retail-product", "1000000"),
+        // KD-1.8 (D-165 n): NV kinh doanh (SAL-SALES) không còn mục Bán lẻ (menu KD ~10 mục) – Bán lẻ do SAL-HEAD / SAL-CS / điểm phát.
         ("SAL-CS", "sal-retail-order", "1110110"), ("SAL-CS", "sal-retail-product", "1000000"),
         ("OPS-POS", "sal-retail-order", "1110110"), ("OPS-POS", "sal-retail-product", "1000000"),
         ("OPS-LOG", "sal-retail-order", "1010100"),
@@ -174,6 +180,10 @@ public static partial class Seeds
         ["acc-voucher"] = ("Chứng từ kế toán", "ACC"),
         ["wf-inbox?type=crm-recon-reopen"] = ("Mở lại đối soát", "ACC"), // ACC-3 (D-131 g)
         ["wf-inbox?type=acc-period-unlock"] = ("Mở khóa kỳ", "ACC"), // ACC-4 (D-131 h)
+        ["wf-inbox?type=scm-disposal"] = ("Đề xuất hủy hàng", "KHO"), // KHO-2.4b (D-164 g)
+        ["wf-inbox?type=dash-waste-std"] = ("Chuẩn hao hụt", "SCB"), // SCB-4.2 (D-161 j)
+        ["scm-purchase"] = ("Mua hàng", "PM"), // PM-1 (D-180 f): Kế hoạch mua tuần · Phiếu mua · Gửi NCC
+        ["wf-inbox?type=scm-pm"] = ("Phiếu mua", "PM"), // PM-1 (D-180 d)
         ["wf-inbox?type=ai-agent-cmd"] = ("Lệnh của agent", "AI"), // AI-9 (D-133)
         ["wf-inbox?type=kb-sop"] = ("Duyệt SOP", "AI"), // AI-12 (D-133)
         ["ai-tasks"] = ("Giao việc", "AI"), // AI-12 (D-133); AI-21 (D-138 b): tab Giao việc của Trung tâm Agent
@@ -190,12 +200,26 @@ public static partial class Seeds
         ["acc-amis-recon"] = ("Đối chiếu với AMIS", "ACC"),
         ["acc-period"] = ("Khóa kỳ", "ACC"),
         ["scm-supplier-return"] = ("Trả hàng NCC", "ACC"),
+        ["scm-disposal"] = ("Hủy hàng", "KHO"), // KHO-3.2 (D-182 f): mục quyền riêng Hủy hàng (thay mượn quyền Kiểm kê / Sổ kho)
+        ["scm-docs"] = ("Chứng từ kho", "KHO"), // KHO-4.3 (D-185 d): một màn tra cứu 6 loại chứng từ kho – tab theo quyền Xem từng loại; quyền = hợp quyền Xem 6 mã
+        ["scm-wh-status"] = ("Tổng quan kho (Trưởng kho)", "KHO"), // KHO-3.2 (D-182 i) → KHO-5.5 (D-188 b, n): mục quyền ẩn – tab Tất cả + chỉ số "nghi không cân" của Việc kho hôm nay
+        ["scm-label"] = ("Chờ in tem", "KHO"), // KHO-2.3 (D-164 k): lô chưa in tem – in loạt một PDF (Nhân viên kho + Nhân viên kho bảo quản)
+        ["scm-today"] = ("Việc kho hôm nay", "KHO"), // KHO-2.2 (D-164 c) → KHO-5.5 (D-188 c): một màn tab theo bước đi của hàng (gộp Kho hôm nay · Kho bảo quản hôm nay · Sơ chế hôm nay)
+        ["scm-transfer"] = ("Chuyển kho", "KHO"), // KHO-2.5 (D-164 f, l): phiếu chuyển kho 2 bước (Xuất chuyển → Nhận chuyển), trả nguyên bao kho bảo quản → Kho
+        ["scm-kstore"] = ("Kho bảo quản hôm nay", "KHO"), // SCB-2.2 (D-164 d): trang đầu Nhân viên kho bảo quản – Nhận dư · Cấp cho mẻ · Hạn giữ · Cuối ngày
+        ["log-my-trip"] = ("Chuyến của tôi", "LOG"), // GH-1.2 (D-194 gói 3): tài xế – chuyến theo ca trên điện thoại (Đã đến · Bàn giao · Giao thất bại · Xuất bến)
+        ["prod-book"] = ("Sổ sản xuất", "SX"), // SX-1.3 (D-191): tra cứu mẻ · sản lượng · hao hụt suất · lệnh SX (thay tab Sản lượng của Mẻ nấu + màn Hao hụt)
+        ["prod-kitchen-today"] = ("Bếp hôm nay", "SCB"), // SCB-2.3 / 2.4b (D-161 e, D-162 g): tổ bếp – nhận hàng cho mẻ · nấu · kết thúc mẻ · giao dư
         ["scm-prep"] = ("Sơ chế hôm nay", "SCB"), // SCB-1.4 (D-161 c): phiếu sơ chế – máy tính bảng khu sơ chế (Kho › Sơ chế hôm nay)
         ["dash-waste"] = ("Hao hụt & nhà cung cấp", "SCB"), // SCB-1.5 (D-161 i): Điều hành › Hao hụt & nhà cung cấp (mockup M6)
         ["log-packaging-type"] = ("Loại hộp / khay", "ACC"), // PKG-FEE (anh duyệt 2026-11-28): danh mục loại hộp / khay + phí thất thoát / cái
         ["log-packaging-norm"] = ("Định mức bao bì", "ACC"), // ACC-6 (D-131 j): Đóng gói & Giao hàng › Định mức bao bì // ACC-5 (D-131 i): Kho › Trả hàng NCC
         ["wf-inbox?type=prod-batch"] = ("Mẻ nấu", "P5"),
         ["wf-inbox?type=scm-lot"] = ("Giữ / thả lô", "P4"),
+        ["wf-inbox?type=qc-hold"] = ("Tạm giữ khẩn cấp", "P5"), // QA-1.2 (D-190 – mockup qa-hau-kiem): COO / CEO quyết Thả / Đề xuất hủy lô / mẻ QA tạm giữ khẩn cấp – mục quyền ẩn
+        ["qc-record"] = ("Ghi ATTP hôm nay", "QA"), // QA-1.3 (D-190): vận hành tự kiểm – kiểm tra theo ca · nhiệt độ · vệ sinh khay, chỉ khu của vai
+        ["qc-review"] = ("Hậu kiểm QA", "QA"), // QA-1.3 (D-190): trang đầu QA – hậu kiểm 8 loại, sự cố & tạm giữ khẩn cấp
+        ["qc-book"] = ("Sổ ATTP", "QA"), // QA-1.4 (D-190): tra cứu 6 tab (thay Kiểm tra hàng nhập + tab Sổ của 3 màn ghi)
         // UI-6.49 (6) (D-127 e): xếp xe có điều kiện khi chuyến chưa đủ thực đơn (DeliveryRoute/Load + OverrideReason).
         ["wf-inbox?type=log-load-short"] = ("Xếp xe chưa đủ hàng", "P6"),
         // HR-ACC-1.6 (D-82 f–h): cấp / đổi nhóm / mở lại tài khoản – người duyệt FIN-IT.
@@ -240,11 +264,16 @@ public static partial class Seeds
     public static readonly IReadOnlyDictionary<string, (string[] Old, string New)> Menu5Renames = new Dictionary<string, (string[], string)>
     {
         ["wf-inbox?type=crm-order"] = (["Đơn đặt suất", "Đơn đặt suất ăn"], "Đơn đặt suất (sửa sau chốt)"),
+        // KHO-5.5 (D-188 b, m): Quản lý Kho 6 → 3 mục – đổi tên khi admin chưa đổi (tên cũ khớp).
+        ["scm-today"] = (["Kho hôm nay"], "Việc kho hôm nay"),
+        ["scm-wh-status"] = (["Tình trạng kho"], "Tổng quan kho (Trưởng kho)"),
         ["wf-inbox?type=scm-pr-l1"] = (["Đề nghị mua hàng (cấp 1 – Trưởng bộ phận Mua hàng)", "Đề nghị mua hàng (cấp 1 - Trưởng bộ phận Mua hàng)"], "Đề nghị mua – cấp 1"),
         ["wf-inbox?type=scm-pr-l2"] = (["Đề nghị mua hàng (cấp 2 – Giám đốc vận hành)", "Đề nghị mua hàng (cấp 2 - Giám đốc vận hành)"], "Đề nghị mua – cấp 2"),
         ["wf-inbox?type=scm-po-director"] = (["Đơn mua hàng (Giám đốc)"], "Đơn mua hàng ≥ 50 triệu"),
         ["wf-inbox?type=scm-stockcount"] = (["Phiếu kiểm kê"], "Phiếu kiểm kê – cấp 1"),
         ["wf-inbox?type=scm-stockcount-l2"] = (["Phiếu kiểm kê (cấp 2 – Kế toán)", "Phiếu kiểm kê (cấp 2 - Kế toán)"], "Phiếu kiểm kê – cấp 2"),
+        // DKT-1.5 (D-169 j): số gợi ý tự tạo + gửi khách ở Đăng ký suất tuần → màn Dự báo chỉ còn xem độ chính xác.
+        ["crm-forecast"] = (["Dự báo suất ăn"], "Độ chính xác dự báo"),
     };
 
     /// <summary>
@@ -252,13 +281,15 @@ public static partial class Seeds
     /// <c>scm-pr</c> cũ (D-52 a) và <c>crm-price-policy</c> (MENU-5.3: không có IApprovalHandler / action Duyệt nào dùng – ghi PROGRESS).
     /// </summary>
     /// <remarks>UI-6.4 (D-83): "#/wf-inbox?type=crm-price-policy" mở lại – nay là quyền duyệt Phụ lục điều chỉnh giá (PriceAdjustmentApprovalHandler).</remarks>
-    public static readonly string[] Menu5HiddenLinks = ["#/crm-contact", "#/wf-inbox?type=scm-pr"];
+    public static readonly string[] Menu5HiddenLinks = ["#/crm-contact", "#/wf-inbox?type=scm-pr", "#/crm-forecast",
+        // PM-1 (D-180 d, f): Kế hoạch mua / Đề nghị mua → màn Mua hàng; duyệt đề nghị 2 cấp, duyệt đơn mua (COO / CEO ≥ 50 tr) → Phê duyệt › Phiếu mua.
+        "#/scm-requirement", "#/scm-pr", "#/wf-inbox?type=scm-pr-l1", "#/wf-inbox?type=scm-pr-l2", "#/wf-inbox?type=scm-po", "#/wf-inbox?type=scm-po-director"]; // DBX-1.2 (D-175 a): bỏ màn Độ chính xác dự báo – ẩn + thu quyền mọi vai trò (API Forecast theo màn Đăng ký suất tuần – ScreenMap.ParentByClass)
 
     /// <summary>Mục đang ẩn trên menu = MENU-5 + UI-6.x (<see cref="Ui6HiddenLinks"/> – D-90 / D-83 / D-91). Ma trận quyền vẫn dùng <see cref="Menu5HiddenLinks"/>: ẩn UI-6 KHÔNG thu quyền (giữ dòng + quyền, chỉ IsActive = 0).</summary>
     public static string[] HiddenNow => [.. Menu5HiddenLinks, .. Ui6HiddenLinks];
 
     /// <summary>MENU-5.2: mở lại mục duyệt "Kiểm tra hàng nhập" (BIZ-3.7 đã ẩn) – nay là quyền Kết luận QC đầu vào.</summary>
-    public static readonly string[] Menu5ShownLinks = ["#/wf-inbox?type=qc-inspection", "#/wf-inbox?type=crm-price-policy"];
+    public static readonly string[] Menu5ShownLinks = ["#/wf-inbox?type=crm-price-policy", "#/scm-transfer", "#/qc-inspection", "#/qc-checklist-result", "#/qc-temperature", "#/qc-cleaning", "#/qc-cleaning-result"]; // QA-1.5 (D-190): Kiểm tra hàng nhập lại ẩn – quyền hậu kiểm (Ui6HiddenLinks) // KHO-2.5: Chuyển kho (MENU-4 đã ẩn) mở lại
 
     // ------------------------------------------------------------------ tập màn
     private static readonly string[] Kpi = ["dash-exec", "kpi-daily", "kpi-monthly"];
@@ -297,7 +328,7 @@ public static partial class Seeds
         string[] business = Business();
         var ix = PrintR;
 
-        // Ban điều hành – chỉ xem (D-79 c). Mọi nhóm xem "Việc của tôi".
+        // Ban điều hành – chỉ xem; CS-E21-2: xem Phản ánh khách hàng để Ghi giảm trừ vào đối soát (Kế toán đã có Sửa Đối soát) (D-79 c). Mọi nhóm xem "Việc của tôi".
         G("CEO", ViewR, business);
         G("CEO", ix, [.. Kpi, "crm-billing", "cost-meal"]);
         // RPT-1.1 (D-140 a): Kết quả kinh doanh (số tài chính) – chỉ CEO, COO, FIN-IT, FIN-ACC: Xem + In + Xuất.
@@ -318,13 +349,15 @@ public static partial class Seeds
         G("OPS-PLAN", OwnR, L("menu-dish-cat menu-dish menu-menu menu-assignment menu-change-request prod-line prod-workstation"));
         G("OPS-PLAN", ViewR, ["menu-recipe"]); // FIX-E2E-1.7 (D-163 i a): công thức do bếp trưởng lập – kế hoạch xem + dùng
         G("OPS-PLAN", EditR, L("prod-plan prod-order cost-standard scm-ingredient"));
-        G("OPS-PLAN", ViewR, L("crm-customer crm-location crm-price-policy crm-forecast crm-order crm-order-week prod-batch prod-output prod-waste scm-requirement scm-pr scm-inv-balance scm-lot"));
+        G("OPS-PLAN", ViewR, L("crm-customer crm-location crm-price-policy crm-order crm-order-week prod-batch prod-output prod-waste scm-purchase scm-inv-balance scm-lot"));
         G("OPS-PLAN", ix, L("cost-actual cost-meal"));
         G("OPS-PLAN", ViewR, [.. L("qc-inspection qc-checklist-result qc-temperature qc-cleaning qc-cleaning-result qc-supplier-issue qc-checklist"), .. Kpi]);
 
         G("OPS-SCM", OwnR, L("scm-supplier scm-supplier-material scm-ingredient scm-ingredient-cat scm-uom scm-uom-conversion"));
-        G("OPS-SCM", EditR.Or(ix), L("scm-requirement scm-pr scm-po"));
+        G("OPS-SCM", EditR.Or(ix), ["scm-purchase"]); // PM-1 (D-180): lập phiếu mua, gửi NCC, ghi đã gửi, Excel
+        G("OPS-SCM", ViewR.Or(ix), ["scm-po"]); // PM-1 (D-180 f, h): Đơn mua chỉ tra cứu – đơn sinh từ phiếu đã duyệt
         G("OPS-SCM", ViewR, L("scm-gr scm-inv-balance scm-lot scm-inv-txn scm-issue scm-warehouse qc-supplier-issue qc-inspection prod-plan menu-recipe menu-menu"));
+        G("OPS-SCM", ViewR, ["menu-dish"]); // CT-1.3 (D-181 a): xem công thức ở chi tiết món tab Công thức (màn Công thức chế biến bỏ khỏi menu) – OPS-SCM-HEAD kế thừa
         G("OPS-SCM", ViewR.Or(ix), ["scm-inv-balance"]); // SCB-1.4b (D-162 j): Mua hàng xuất Excel Dưới tồn tối thiểu để lên đề nghị mua bổ sung
 
         G("OPS-WH", OwnR, L("scm-warehouse scm-zone scm-location scm-inv-policy"));
@@ -338,10 +371,10 @@ public static partial class Seeds
         G("OPS-SCM", ViewR, ["log-packaging-norm"]);
         G("OPS-SCM", new Right(true, false, true, false, false, false, false), ["scm-supplier-return"]);
         // SCB-1.4 (D-161 c): Sơ chế hôm nay – nhân viên kho + bếp cân sau / nhập kho (Thêm + Sửa); Mua hàng, QA xem.
-        G("OPS-WH", EditR.Or(new Right(true, false, false, false, true, false, false)), ["scm-prep"]); // + In: tem lô sơ chế (LOT-TAG-1)
+        G("OPS-WH", ViewR, ["scm-prep"]); // KHO-3.2 (D-182 d): Kho chỉ xem Sơ chế hôm nay – nhập kho + in tem ở Kho hôm nay (trước: Sửa + In)
         G("OPS-SCM", ViewR, ["scm-prep"]);
         // SCB-1.5 (D-161 i): Hao hụt & NCC – Mua hàng / Trưởng Mua hàng / Kế toán / CEO xem + Excel (đàm phán NCC); kho, bếp, QA, kế hoạch xem.
-        G("OPS-SCM", ix, ["dash-waste"]);
+        G("OPS-SCM", ix.Or(new Right(true, true, false, false, false, false, false)), ["dash-waste"]); // SCB-4.2: + Thêm = đề xuất chuẩn hao hụt (lãnh đạo duyệt)
         G("OPS-WH", ViewR, ["dash-waste"]);
         G("OPS-KIT", ViewR, ["dash-waste"]);
         G("QA", ViewR, ["dash-waste"]);
@@ -349,6 +382,29 @@ public static partial class Seeds
         G("FIN-ACC", ix, ["dash-waste"]);
         G("CEO", ix, ["dash-waste"]);
         G("OPS-WH", ViewR, L("scm-po scm-supplier scm-ingredient scm-inv-balance scm-consumption-var prod-plan prod-order"));
+        // KHO-2.1 (D-164 b, d): OPS-KSTORE – Nhân viên kho bảo quản (kho tại bếp): tồn + lô xem / xuất, kiểm kê kho bảo quản (Thêm + Sửa), Hao hụt xem.
+        // Màn "Kho bảo quản hôm nay" (nhận dư, cấp cho mẻ, hạn giữ, đề xuất hủy) thêm ở SCB-2.2; Chuyển kho ở KHO-2.5. Không nằm trong quyền Trưởng mua hàng & kho cộng dồn.
+        G("OPS-KSTORE", ViewR.Or(ix), L("scm-inv-balance scm-lot scm-inv-txn"));
+        G("OPS-KSTORE", EditR.Or(ix), ["scm-stockcount"]);
+        G("OPS-KSTORE", ViewR, L("scm-ingredient prod-plan prod-order prod-batch dash-waste"));
+        // KHO-2.2 (D-164 c): Kho hôm nay – Nhân viên kho (trang đầu; thao tác kiểm quyền theo từng màn nghiệp vụ); Trưởng mua hàng & kho nhận qua vòng gộp dưới.
+        // KHO-3.2 (D-182 d): Kho hôm nay là nơi giao sơ chế / nhập kho sau sơ chế / in tem → Nhân viên kho Xem + Sửa + In.
+        G("OPS-WH", EditR.Or(new Right(true, false, false, false, true, false, false)), ["scm-today"]);
+        // KHO-3.2 (D-182 f): Hủy hàng – Nhân viên kho + Nhân viên kho bảo quản đề xuất / xác nhận; duyệt vẫn ở Phê duyệt (COO). Tình trạng kho – Trưởng mua hàng & kho (COO xem qua toàn bộ màn nghiệp vụ).
+        G("OPS-WH", EditR, ["scm-disposal"]);
+        G("OPS-KSTORE", EditR, ["scm-disposal"]);
+        G("OPS-SCM-HEAD", ViewR, ["scm-wh-status"]);
+        // KHO-2.3 (D-164 k): Chờ in tem dùng chung 2 vai trò – Xem + In.
+        G("OPS-WH", new Right(true, false, false, false, true, false, false), ["scm-label"]);
+        G("OPS-KSTORE", new Right(true, false, false, false, true, false, false), ["scm-label"]);
+        // SCB-2.2 (D-164 d): Kho bảo quản hôm nay – Nhân viên kho bảo quản Xem + Sửa (nhận dư, cấp cho mẻ); bếp xem (hàng dư đang giữ); Trưởng mua hàng & kho xem.
+        G("OPS-KSTORE", EditR, ["scm-kstore"]);
+        G("OPS-KIT", ViewR, ["scm-kstore"]);
+        // KHO-2.5 (D-164 f, l): Chuyển kho – nhân viên của kho đi soạn + Xuất chuyển, nhân viên kho đến Nhận chuyển (Thêm + Sửa); Trưởng mua hàng & kho nhận qua vòng gộp OPS-WH.
+        G("OPS-WH", EditR.Or(ix), ["scm-transfer"]);
+        G("OPS-KSTORE", EditR, ["scm-transfer"]);
+        // XK-1 (D-195 h): Nhân viên kho bảo quản lập / ghi sổ phiếu xuất (Bổ sung cho bếp từ kho bảo quản, Khác) – Thêm + Sửa + In phiếu xuất.
+        G("OPS-KSTORE", EditR.Or(ix), ["scm-issue"]);
 
         foreach (string src in new[] { "OPS-SCM", "OPS-WH" })
         {
@@ -358,10 +414,12 @@ public static partial class Seeds
             }
         }
         G("OPS-SCM-HEAD", ViewR, Kpi);
+        G("OPS-SCM-HEAD", ViewR, ["scm-kstore"]); // SCB-2.2: xem Kho bảo quản hôm nay (không cộng quyền Sửa của OPS-KSTORE)
 
         G("OPS-KIT", ViewR, ["log-packaging-norm"]); // ACC-6
-        G("OPS-KIT", EditR.Or(new Right(true, false, false, false, true, false, false)), ["scm-prep"]); // SCB-1.4: bếp cân sau sơ chế + nhập kho
+        G("OPS-KIT", EditR.Or(new Right(true, false, false, false, true, false, false)), ["scm-prep"]); // SCB-1.4: bếp cân sau sơ chế (KHO-3: FULL – nhập kho do Kho ở Kho hôm nay, máy chủ chặn)
         G("OPS-KIT", EditR, L("prod-batch prod-waste log-packing-order log-packing-result qc-checklist-result qc-temperature qc-cleaning qc-cleaning-result log-return-inspection"));
+        G("OPS-KIT", EditR, ["prod-kitchen-today"]); // SCB-2.3: Bếp hôm nay – bếp cân nhận hàng, khai dư cuối mẻ
         G("OPS-KIT", EditR, ["menu-recipe"]); // FIX-E2E-1.7 (D-163 i a): bếp trưởng lập / sửa công thức, gửi duyệt – COO duyệt
         G("OPS-KIT", ViewR, L("prod-plan prod-order prod-output prod-line prod-workstation menu-dish menu-menu scm-issue scm-inv-balance qc-checklist hr-shift hr-shift-assign hr-attendance hr-leave hr-swap"));
 
@@ -373,7 +431,9 @@ public static partial class Seeds
         G("OPS-LOG", ViewR, ["log-packaging-norm"]); // ACC-6
         G("OPS-LOG", EditR, L("log-delivery-order log-route log-loading log-execution log-pod log-container-return"));
         // UI-6.16 / UI-6.44 (D-125 a): mục Điểm giao ẩn → OPS-LOG được Xem ở màn cha Khách hàng (không mất lối vào điểm giao).
-        G("OPS-LOG", ViewR, L("log-packing-order log-packing-result log-gps log-packaging-ledger crm-customer crm-location crm-order prod-plan qc-temperature"));
+        G("OPS-LOG", ViewR, L("log-packing-order log-packing-result log-gps log-packaging-ledger crm-customer crm-location crm-order prod-plan"));
+        G("OPS-LOG", EditR, L("qc-temperature qc-checklist-result")); // QA-1.5 (D-190 b): giao hàng ghi ATTP khu mình (Ghi ATTP hôm nay)
+        G("OPS-WH", EditR, L("qc-temperature qc-checklist-result")); // QA-1.5 (D-190 b): kho ghi ATTP khu mình
 
         G("OPS-POS", EditR, L("crm-reconciliation log-pod log-container-return log-complaint"));
         G("OPS-POS", ViewR, L("crm-customer crm-location crm-order crm-order-week menu-menu log-execution log-packaging-ledger"));
@@ -383,13 +443,20 @@ public static partial class Seeds
         G("OPS-MNT", ViewR, ["prod-batch"]);
 
         string[] salesView = L("crm-reconciliation menu-dish menu-menu menu-assignment log-complaint log-delivery-order log-execution log-pod log-packaging-ledger log-packaging-type");
-        G("SAL-SALES", EditR, L("crm-customer crm-location crm-price-policy crm-contract crm-forecast crm-order crm-order-week menu-change-request"));
-        G("SAL-SALES", ViewR, salesView);
+        // DKT-1.5 (D-169 j): bỏ Dự báo khỏi NV kinh doanh – số gợi ý tự tạo, KD làm ở Đăng ký suất tuần (tab Khách hàng 360 vẫn đọc dự báo bằng quyền Khách hàng – PermissionFilter.ReadAlsoScreens).
+        G("SAL-SALES", EditR, L("crm-customer crm-location crm-price-policy crm-contract crm-order crm-order-week menu-change-request"));
+        // KD-1.8 (D-165 n): menu NV kinh doanh ~10 mục – Việc của tôi · Đơn hàng theo ngày · Đăng ký suất tuần · Khách hàng · Phản ánh · Hợp đồng · Dự báo · Đối soát ·
+        // Bảng kê · Thực đơn tuần · Hướng dẫn (+ Kho tri thức chung mọi nhóm). Bỏ Món ăn, Giao hàng, Khay hộp, Loại hộp, Bán lẻ (tab Khách hàng 360 đọc bằng quyền Khách hàng – PermissionFilter.ReadAlsoScreens).
+        G("SAL-SALES", ViewR, L("crm-reconciliation menu-menu menu-assignment"));
+        // D-165 j: KD ghi phản ánh từ bảng nhanh của khách (Xem + Thêm; xử lý / đóng vẫn là CSKH / QA).
+        G("SAL-SALES", new Right(true, true, false, false, false, false, false), ["log-complaint"]);
+        // KD-Q-EXPORT (anh chốt 2026-12-09): KD tải phiếu Đăng ký suất tuần gửi khách.
+        G("SAL-SALES", new Right(true, false, false, false, false, true, false), ["crm-order-week"]);
         G("SAL-SALES", ix, ["crm-billing"]);
 
         foreach (string role in new[] { "SAL-CON", "SAL-HEAD" })
         {
-            G(role, OwnR.Or(ix), L("crm-customer crm-location crm-price-policy crm-contract crm-forecast crm-order crm-order-week"));
+            G(role, OwnR.Or(ix), L("crm-customer crm-location crm-price-policy crm-contract crm-order crm-order-week"));
             G(role, EditR, ["menu-change-request"]);
             G(role, ViewR, ["crm-reconciliation"]); // FIX-E2E-1.7 (GAP-MAP-02 anh chốt 07/12): đối soát – điểm phát + kế toán sửa, KD xem
             G(role, ViewR, salesView);
@@ -397,14 +464,16 @@ public static partial class Seeds
         }
         // SAL-HEAD = SAL-CON + tạo đơn bù (MENU-5.2: Thêm Phản ánh + Thêm Đơn đặt suất) + xem giá vốn, giá thành chuẩn, chỉ số.
         G("SAL-HEAD", EditR, ["log-complaint"]);
-        G("SAL-HEAD", ViewR, [.. L("cost-meal cost-standard"), .. Kpi]);
+        G("SAL-HEAD", ViewR, [.. L("cost-meal cost-standard"), .. Kpi]); // DBX-1.2 (D-175 a): bỏ Độ chính xác dự báo (DKT-1.5) – số lệch xem ở hồ sơ khách / Bảng điều hành
 
         G("SAL-CS", EditR, L("log-complaint menu-change-request"));
         G("SAL-CS", ViewR, L("crm-customer crm-location crm-order menu-menu menu-dish log-execution log-pod crm-reconciliation"));
 
-        G("FIN-ACC", ix, [.. L("crm-customer crm-contract crm-price-policy crm-order crm-reconciliation crm-billing scm-po scm-gr scm-issue scm-inv-balance scm-inv-txn scm-lot scm-stockcount scm-consumption-var cost-standard cost-actual cost-meal prod-waste log-packaging-ledger log-pod hr-attendance scm-supplier-return log-packaging-norm"), .. Kpi]);
+        G("FIN-ACC", ix, [.. L("crm-customer crm-contract crm-price-policy crm-order crm-reconciliation crm-billing scm-po scm-gr scm-issue scm-transfer scm-inv-balance scm-inv-txn scm-lot scm-stockcount scm-consumption-var cost-standard cost-actual cost-meal prod-waste log-packaging-ledger log-pod hr-attendance scm-supplier-return log-packaging-norm"), "kpi-daily", "kpi-monthly"]);
+        G("FIN-ACC", ViewR, ["dash-exec"]); // VCT-1 (D-194 gói 5): Kế toán xem Bảng điều hành, không Xuất – trang đầu = Việc của tôi (Xuất Bảng điều hành = Ban điều hành)
         G("FIN-ACC", new Right(true, false, true, false, false, true, false), ["log-packaging-type"]); // PKG-FEE: Kế toán sửa phí thất thoát / cái (không thêm / xóa loại)
         G("FIN-ACC", ViewR, L("scm-supplier scm-supplier-material"));
+        G("FIN-ACC", ViewR, L("prod-plan prod-order prod-batch prod-output log-complaint")); // KTS-1 (D-194 gói 7, ACC-E23-1): Kế toán xem giá thành thực tế theo kế hoạch / lệnh SX (tab Chênh lệch & giá thành) – chỉ xem UF2-Y (ACC2-E23-1): + Mẻ nấu / Sản lượng (giá thành từng mẻ, chỉ xem) → Sổ sản xuất tự cấp (SX-1.4)
         // UI-6.8 (D-86, anh duyệt 2026-11-24): Kế toán chốt đối soát còn lại (dòng khớp tự chốt 24 giờ) → Thêm + Sửa màn Đối soát.
         G("FIN-ACC", EditR, L("crm-reconciliation"));
 
@@ -426,7 +495,9 @@ public static partial class Seeds
 
         G("QA", OwnR, L("qc-checklist qc-supplier-issue"));
         G("QA", EditR.Or(ix), L("qc-inspection qc-checklist-result qc-temperature qc-cleaning qc-cleaning-result log-return-inspection log-complaint"));
+        G("QA", EditR.Or(ix), ["qc-review"]); // QA-1.2 (D-190): Hậu kiểm QA – Đạt / Không đạt / tạm giữ khẩn cấp
         G("QA", ViewR, [.. L("scm-supplier scm-ingredient scm-gr scm-prep scm-lot scm-inv-balance prod-batch prod-output prod-plan menu-dish menu-recipe menu-menu log-delivery-order log-execution"), .. Kpi]);
+        G("QA", ViewR, ["scm-supplier-return"]); // KHO-4 (D-185, mockup bản 6): QA xem tab Trả NCC của Chứng từ kho (hàng Không đạt trả NCC) – chỉ Xem
 
         // RETAIL-1 (D-135, PROPOSED – BA/PO CONFIRM): quyền Bán lẻ đúng như DB/seed/ObjectMenu_retail_seed.sql (cờ A Ad E D P X I).
         foreach (var (role, link, flags) in RetailRights)
@@ -521,6 +592,65 @@ public static partial class Seeds
                 role[parent] = role.TryGetValue(parent, out var cur) ? cur.Or(role[child]) : role[child];
             }
         }
+        // KHO-5.5 (D-188 b, d): Việc kho hôm nay hiện khi có Xem ≥ 1 trong 3 mã việc kho (Sơ chế · Kho bảo quản · Tổng quan kho) – cộng quyền Xem, giữ quyền riêng.
+        foreach (var role in m.Values)
+        {
+            if (KhoWorkTabs.Any(k => role.TryGetValue(k, out var r) && r.A))
+            {
+                var view = new Right(true, false, false, false, false, false, false);
+                role["scm-today"] = role.TryGetValue("scm-today", out var cur) ? cur.Or(view) : view;
+            }
+        }
+        // KHO-4.3 (D-185 e): Chứng từ kho hiện khi có Xem ≥ 1 trong 6 mã chứng từ kho – chỉ Xem / In / Xuất (thao tác theo quyền từng loại).
+        foreach (var role in m.Values)
+        {
+            var kids = KhoDocTabs.Where(role.ContainsKey).Select(k => role[k]).Where(r => r.A).ToList();
+            if (kids.Count > 0)
+            {
+                role["scm-docs"] = new Right(true, false, false, false, kids.Any(r => r.P), kids.Any(r => r.X), false);
+            }
+        }
+        // SX-1.4 (D-191): Sổ sản xuất cho mọi vai đang xem Mẻ nấu / Sản lượng / Hao hụt – Xem + In + Xuất; Ghi hao hụt trên sổ = Thêm prod-waste (giữ mã ẩn).
+        foreach (var role in m.Values)
+        {
+            var kids = new[] { "prod-batch", "prod-output", "prod-waste" }.Where(role.ContainsKey).Select(k => role[k]).Where(r => r.A).ToList();
+            if (kids.Count > 0)
+            {
+                role["prod-book"] = new Right(true, false, false, false, true, true, false);
+            }
+        }
+        // SX-1.4 (mockup san-xuat mục C): Bếp hôm nay › Theo giờ cho Bếp trưởng / Kế hoạch / COO – Kế hoạch trước xem tiến độ mẻ ở Mẻ nấu (nay ẩn) → Xem Bếp hôm nay.
+        if (m.TryGetValue("OPS-PLAN", out var planRole) && !(planRole.TryGetValue("prod-kitchen-today", out var kt) && kt.A))
+        {
+            planRole["prod-kitchen-today"] = new Right(true, false, false, false, false, false, false);
+        }
+        // QA-1.5 (D-190): Ghi ATTP hôm nay = hợp quyền 3 màn ghi (kiểm tra ca · nhiệt độ · vệ sinh khay); Sổ ATTP = Xem + In + Xuất cho vai xem bất kỳ màn ATTP;
+        // Hậu kiểm QA = Xem cho vai đang xem Kiểm tra hàng nhập (COO, Kế hoạch…) – Sửa chỉ QA (gán riêng).
+        foreach (var role in m.Values)
+        {
+            var rec = new[] { "qc-checklist-result", "qc-temperature", "qc-cleaning" }.Where(role.ContainsKey).Select(k => role[k]).Where(r => r.A).ToList();
+            if (rec.Count > 0)
+            {
+                role["qc-record"] = new Right(true, rec.Any(r => r.Ad), rec.Any(r => r.E), false, false, false, false);
+            }
+            var book = new[] { "qc-inspection", "qc-checklist-result", "qc-temperature", "qc-cleaning", "qc-cleaning-result" }.Where(role.ContainsKey).Select(k => role[k]).Where(r => r.A).ToList();
+            if (book.Count > 0)
+            {
+                role["qc-book"] = new Right(true, false, false, false, true, true, false);
+            }
+            if (!role.ContainsKey("qc-review") && role.TryGetValue("qc-inspection", out var qi) && qi.A)
+            {
+                role["qc-review"] = ViewR;
+            }
+        }
+        // GH-1.3 (D-194 gói 3): Chuyến của tôi cho vai Sửa được chuyến giao (điều phối / tài xế thuộc OPS-LOG) – Xem + Sửa (Đã đến / Bàn giao / Giao thất bại).
+        foreach (var role in m.Values)
+        {
+            if (role.TryGetValue("log-route", out var lr) && lr.A && lr.E)
+            {
+                role["log-my-trip"] = new Right(true, false, true, false, false, false, false);
+            }
+        }
         return m.ToDictionary(kv => kv.Key, kv => (IReadOnlyDictionary<string, Right>)kv.Value);
     }
 
@@ -544,16 +674,19 @@ public static partial class Seeds
     /// <summary>D-79 (d): mục duyệt → nhóm duyệt (AllowAccess + AllowEdit). <c>crm-price-policy</c> giữ CEO cho khi có loại duyệt (mục đang ẩn).</summary>
     public static readonly (string Screen, string[] Roles)[] Approvers5 =
     [
-        ("crm-contract", ["CEO"]), ("crm-price-policy", ["CEO"]), ("scm-po-director", ["CEO"]),
+        ("crm-contract", ["CEO"]), ("crm-price-policy", ["CEO"]),
+        ("scm-pm", ["COO", "CEO"]), // PM-1 (D-180 d): Phê duyệt › Phiếu mua – lãnh đạo; muốn người khác duyệt thay → gán thêm quyền
         ("crm-order", ["SAL-HEAD", "COO"]),
-        ("menu-recipe", ["COO"]), ("menu-recipe-l1", ["OPS-KIT"]), ("menu-menu", ["COO"]), ("menu-change-request", ["COO"]), ("prod-plan", ["COO"]), ("scm-adjustment", ["COO"]), ("scm-po", ["COO"]),
-        ("scm-pr-l1", ["OPS-SCM-HEAD"]), ("scm-pr-l2", ["COO"]),
+        ("menu-recipe", ["COO"]), ("menu-recipe-l1", ["OPS-KIT"]), ("menu-menu", ["COO"]), ("menu-change-request", ["COO"]), ("prod-plan", ["COO"]), ("scm-adjustment", ["COO"]),
         ("scm-stockcount", ["OPS-SCM-HEAD", "COO"]), ("scm-stockcount-l2", ["FIN-ACC"]),
         ("hr-leave", ["FIN-HR", "COO"]), ("hr-swap", ["FIN-HR", "COO"]),
         ("qc-inspection", ["QA"]), ("prod-batch", ["QA"]), ("scm-lot", ["QA"]),
+        ("qc-hold", ["COO", "CEO"]), // QA-1.2 (D-190): quyết tạm giữ khẩn cấp (COO quyết ≤ Qc:HoldDecideHours, quá hạn nhắc COO + CEO)
         ("adm-user", ["FIN-IT"]), // HR-ACC-1.6 (D-82 f)
         ("crm-recon-reopen", ["COO"]), // ACC-3 (D-131 g): mở lại đối soát đã chốt
         ("acc-period-unlock", ["COO"]), // ACC-4 (D-131 h): mở khóa kỳ kế toán
+        ("scm-disposal", ["COO"]), // KHO-2.4b (D-164 g): duyệt đề xuất hủy hàng – mặc định COO
+        ("dash-waste-std", ["COO", "CEO"]), // SCB-4.2 (D-161 j): lãnh đạo duyệt chuẩn hao hụt
         ("ai-agent-cmd", ["OPS-WH", "OPS-KIT", "QA", "OPS-SCM", "OPS-SCM-HEAD", "SAL-HEAD", "OPS-LOG", "FIN-HR", "COO", "OPS-PLAN", "OPS-POS", "SAL-SALES", "SAL-CON", "SAL-CS"]), // AI-9 / AI-16 / AI-19 (D-133): người xác nhận lệnh agent theo bảng §4 (đợt 3: kế hoạch, điểm phát; đợt 4: KD, CSKH – yêu cầu của khách qua Zalo) – mỗi lệnh còn kiểm quyền thao tác trên màn đích
         ("kb-sop", ["CEO", "COO", "OPS-KIT", "QA", "OPS-WH", "OPS-SCM-HEAD", "SAL-HEAD", "OPS-LOG", "FIN-ACC", "FIN-HR"]), // AI-12 (D-133): chủ thư mục kho duyệt SOP – còn kiểm quyền Sửa thư mục
         ("log-load-short", ["COO", "OPS-SCM-HEAD"]), // UI-6.49 (6) (D-127 e): chưa có nhóm trưởng điều phối → COO + Trưởng mua hàng & kho
@@ -811,17 +944,17 @@ public static partial class Seeds
         return sb.ToString();
     }
 
-    /// <summary>DB/scripts/D79_permission_matrix.sql – đặt cờ quyền đúng ma trận MENU-5.1 cho 19 nhóm chuẩn trên mọi mục cấp 2 đang bật.</summary>
+    /// <summary>DB/scripts/D79_permission_matrix.sql – đặt cờ quyền đúng ma trận MENU-5.1 cho 20 nhóm chuẩn trên mọi mục cấp 2 đang bật.</summary>
     public static string PermissionMatrixScript()
     {
         var sb = new StringBuilder();
         sb.AppendLine("""
             /*
               <auto-generated> tools/AppDelicare.CodeGen (MENU-5.1, D-79 – anh chốt 2026-11-23) – nguồn Seeds.Menu5.cs (ScreenMatrix + Approvers5). Không sửa tay.
-              Script DỮ LIỆU một lần cho DB đang chạy: đặt cờ UserRole (Truy cập / Thêm / Sửa / Xóa / In / Xuất / Nhập) ĐÚNG ma trận theo từng màn cho 19 nhóm chuẩn
+              Script DỮ LIỆU một lần cho DB đang chạy: đặt cờ UserRole (Truy cập / Thêm / Sửa / Xóa / In / Xuất / Nhập) ĐÚNG ma trận theo từng màn cho 20 nhóm chuẩn
               (16 nhóm cũ + SAL-HEAD, OPS-SCM-HEAD, OPS-WH – thêm UserGroup nếu chưa có) trên MỌI mục menu cấp 2 đang bật (ObjectMenu.IsActive = 1),
               kể cả mục Phê duyệt (quyền Duyệt = Truy cập + Sửa – D-79 d). Mục không có trong ma trận = không quyền.
-              KHÔNG đụng: nhóm ngoài 19 nhóm chuẩn, User.IsAdmin, mục quyền vào bot (#/bot-van-hanh, #/bot-dieu-hanh – D-62), mục đang ẩn, nhóm menu cấp 1.
+              KHÔNG đụng: nhóm ngoài 20 nhóm chuẩn, User.IsAdmin, mục quyền vào bot (#/bot-van-hanh, #/bot-dieu-hanh – D-62), mục đang ẩn, nhóm menu cấp 1.
               In: từng nhóm – số ô quyền được CẤP (0 → 1) / bị THU (1 → 0) + tổng; danh sách từng dòng (trước → sau, thứ tự cờ XemThemSuaXoaInXuatNhap).
               Ghi AuditChange (người sửa = tài khoản "system"). Chạy lại lần 2 không đổi gì.
 
@@ -923,13 +1056,13 @@ public static partial class Seeds
         return sb.ToString();
     }
 
-    /// <summary>UserRole_seed.sql (MENU-5): 19 nhóm + dòng quyền theo ma trận từng màn – CHỈ THÊM dòng chưa có, không ghi đè quyền admin đã chỉnh (CLAUDE.md 4.3).</summary>
+    /// <summary>UserRole_seed.sql (MENU-5): 20 nhóm + dòng quyền theo ma trận từng màn – CHỈ THÊM dòng chưa có, không ghi đè quyền admin đã chỉnh (CLAUDE.md 4.3).</summary>
     public static string UserRoleSeed5()
     {
         var sb = new StringBuilder(SeedHeader);
         sb.AppendLine("BEGIN TRAN;");
         sb.AppendLine("-- MENU-5 (D-79): ma trận quyền THEO TỪNG MÀN – nguồn tools/AppDelicare.CodeGen/Seeds.Menu5.cs (ScreenMatrix + Approvers5), thay ma trận theo nhóm màn ORG_STRUCTURE §2.");
-        sb.AppendLine("-- UserGroup: Name = mã vai trò (bảng UserGroup không có cột Code). 19 nhóm chuẩn (16 cũ + SAL-HEAD, OPS-SCM-HEAD, OPS-WH).");
+        sb.AppendLine("-- UserGroup: Name = mã vai trò (bảng UserGroup không có cột Code). 20 nhóm chuẩn (16 cũ + SAL-HEAD, OPS-SCM-HEAD, OPS-WH, OPS-KSTORE).");
         sb.AppendLine("-- CLAUDE.md 4.3: chỉ THÊM dòng chưa có (nhóm × menu), KHÔNG ghi đè quyền admin đã chỉnh. DB đang chạy đặt lại theo ma trận: DB/scripts/D79_permission_matrix.sql.");
         sb.AppendLine("-- Ký hiệu: Q = Thêm + Sửa + Xóa + Nhập · S = Thêm + Sửa · X = Xem · IX = In + Xuất · Duyệt = Xem + Sửa trên mục #/wf-inbox?type=<màn> (D-31).");
         foreach (string role in StandardRoles)
@@ -985,9 +1118,22 @@ public static partial class Seeds
         {
             return r.E ? "Duyệt" : "X";
         }
-        string b = r.D && r.I ? "Q" : r.Ad && r.E ? "S" : r.E ? "Sửa" : "X";
-        return r.P || r.X ? b + " (IX)" : b;
+        string b = r.D && r.I ? "Q" : r.Ad && r.E ? "S" : r.E ? "Sửa" : r.Ad ? "X + Thêm" : "X"; // KD-1.8: SAL-SALES Xem + Thêm phản ánh
+        return r.P && r.X ? b + " (IX)" : r.X ? b + " (Xuất)" : r.P ? b + " (In)" : b;
     }
+
+    /// <summary>PM-2 (D-183 e): mục quyền là TAB của màn khác – giữ dòng quyền + IsActive = 1 (quyền máy chủ, người nhận tin), không lên thanh bên.
+    /// Khớp <c>AppDelicare.Model.Helper.MenuTabs.ParentOf</c> + FE <c>CHILD</c> / <c>TAB_OF</c>. Nhóm Mua hàng: 5 → 4 mục trên menu.</summary>
+    /// <summary>KHO-4.3 (D-185 d, e): 6 mã chứng từ kho = tab của Chứng từ kho (khớp MenuTabs.ParentOf, FE TAB_OF).</summary>
+    public static readonly string[] KhoDocTabs = ["scm-gr", "scm-issue", "scm-transfer", "scm-stockcount", "scm-supplier-return", "scm-disposal"];
+    /// <summary>KHO-5.5 (D-188 b): 3 mã màn việc kho cũ = mục quyền (tab / nút) của Việc kho hôm nay – ẩn khỏi menu, giữ dòng quyền (khớp MenuTabs.ParentOf, FE TAB_OF / CHILD).</summary>
+    public static readonly string[] KhoWorkTabs = ["scm-kstore", "scm-prep", "scm-wh-status"];
+    /// <summary>QA-1.5 (D-190 – mockup qa-hau-kiem mục C): 4 mã ghi ATTP = tab của Ghi ATTP hôm nay; Kiểm tra hàng nhập = tab của Sổ ATTP – giữ dòng quyền (IsActive = 1, D79 quản), không lên thanh bên.</summary>
+    public static readonly string[] QcRecordTabs = ["qc-checklist-result", "qc-temperature", "qc-cleaning", "qc-cleaning-result"];
+    public static readonly Dictionary<string, string> TabItems = new Dictionary<string, string> { ["scm-supplier-material"] = "Nhà cung cấp", ["qc-inspection"] = "Sổ ATTP" }
+        .Concat(QcRecordTabs.Select(k => new KeyValuePair<string, string>(k, "Ghi ATTP hôm nay")))
+        .Concat(KhoDocTabs.Select(k => new KeyValuePair<string, string>(k, "Chứng từ kho")))
+        .Concat(KhoWorkTabs.Select(k => new KeyValuePair<string, string>(k, "Việc kho hôm nay"))).ToDictionary(kv => kv.Key, kv => kv.Value);
 
     /// <summary>Bảng markdown: Menu › Mục | screen-id | quyền từng vai trò. <paramref name="hideViewOnly"/> = bỏ dòng mọi vai trò chỉ Xem.</summary>
     public static string RoleTableMd(string[] roles, List<Screen> screens, bool hideViewOnly = false)
@@ -1004,13 +1150,13 @@ public static partial class Seeds
                 {
                     continue;
                 }
-                sb.AppendLine($"| {g.Name} › {ItemName(item, screens)} | `{item}` | " + string.Join(" | ", roles.Select((r, i) => RightLabel(item, rights[i]))) + " |");
+                sb.AppendLine($"| {g.Name} › {ItemName(item, screens)}{(TabItems.TryGetValue(item, out var tabOf) ? $" (tab của {tabOf}, không lên menu)" : "")} | `{item}` | " + string.Join(" | ", roles.Select((r, i) => RightLabel(item, rights[i]))) + " |");
             }
         }
         return sb.ToString();
     }
 
-    /// <summary>docs/claude/MENU5_MATRIX.md – toàn bộ ma trận 19 nhóm (bản đọc của Seeds.Menu5.cs, thay bảng theo nhóm màn của ORG_STRUCTURE §2).</summary>
+    /// <summary>docs/claude/MENU5_MATRIX.md – toàn bộ ma trận 20 nhóm (bản đọc của Seeds.Menu5.cs, thay bảng theo nhóm màn của ORG_STRUCTURE §2).</summary>
     public static string MatrixDoc(List<Screen> screens)
     {
         var sb = new StringBuilder();
@@ -1038,7 +1184,7 @@ public static partial class Seeds
         ("02_KINH_DOANH.md", ["SAL-SALES", "SAL-CON", "SAL-HEAD", "SAL-CS"], false),
         ("03_KE_HOACH.md", ["OPS-PLAN"], false),
         ("04_MUA_HANG.md", ["OPS-SCM", "OPS-SCM-HEAD"], false),
-        ("05_KHO.md", ["OPS-WH", "OPS-SCM-HEAD"], false),
+        ("05_KHO.md", ["OPS-WH", "OPS-KSTORE", "OPS-SCM-HEAD"], false),
         ("06_QC_ATTP.md", ["QA"], false),
         ("07_BEP_SAN_XUAT.md", ["OPS-KIT", "OPS-MNT"], false),
         ("08_DONG_GOI.md", ["OPS-KIT", "OPS-LOG"], false),
@@ -1059,7 +1205,7 @@ public static partial class Seeds
     {
         string nl = text.Contains("\r\n") ? "\r\n" : "\n";
         string block = GuideBegin + "\n"
-            + (compact ? $"Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền hơn **Xem** (đủ ma trận: `docs/claude/MENU5_MATRIX.md`).\n\n" : "Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).\n\n")
+            + (compact ? $"Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền hơn **Xem** (đủ ma trận: `docs/claude/MENU5_MATRIX.md`).\n\n" : "Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).\n\n")
             + RoleTableMd(roles, screens, compact) + GuideEnd;
         block = block.Replace("\r\n", "\n").Replace("\n", nl);
         int b = text.IndexOf(GuideBegin, StringComparison.Ordinal);

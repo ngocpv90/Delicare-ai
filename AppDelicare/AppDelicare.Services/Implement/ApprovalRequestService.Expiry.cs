@@ -168,7 +168,7 @@ namespace AppDelicare.Services.Implement
                     new
                     {
                         title = $"Đơn sau chốt đã duyệt – ngày {order.MealDate:dd/MM}",
-                        detail = $"{order.OrderNumber ?? order.OrderNo} · {customer} – xem \"Chưa gán chuyến\" ở Điều phối giao hàng để xếp chuyến",
+                        detail = $"{order.OrderNumber ?? order.OrderNo} · {customer} – xem \"Chưa gán chuyến\" ở Giao hàng hôm nay (cùng ca) để xếp chuyến",
                     },
                     $"{NotificationCatalog.RouteReady}:AFTERCUTOFF:{done.Id:N}");
             }

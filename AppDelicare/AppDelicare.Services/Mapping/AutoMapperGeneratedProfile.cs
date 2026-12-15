@@ -31,6 +31,7 @@ namespace AppDelicare.Services.Mapping
             CreateMap<IntegrationChannelRequest, IntegrationChannel>();
             CreateMap<IntegrationLogRequest, IntegrationLog>();
             CreateMap<KitchenWorkstationRequest, KitchenWorkstation>();
+            CreateMap<KitchenYieldLogRequest, KitchenYieldLog>();
             CreateMap<KpiDailySnapshotRequest, KpiDailySnapshot>();
             CreateMap<KpiMetricDefinitionRequest, KpiMetricDefinition>();
             CreateMap<KpiMonthlySnapshotRequest, KpiMonthlySnapshot>();
@@ -50,10 +51,13 @@ namespace AppDelicare.Services.Mapping
             CreateMap<RetailProductRequest, RetailProduct>();
             CreateMap<ShiftAssignmentRequest, ShiftAssignment>();
             CreateMap<ShiftSwapRequestRequest, ShiftSwapRequest>();
+            CreateMap<StockTransferRequest, StockTransfer>();
+            CreateMap<StockTransferLineRequest, StockTransferLine>();
             CreateMap<SupplierIssueRequest, SupplierIssue>();
             CreateMap<TemperatureLogRequest, TemperatureLog>();
             CreateMap<UserExternalIdentityRequest, UserExternalIdentity>();
             CreateMap<VehicleRequest, Vehicle>();
+            CreateMap<WasteStandardRequest, WasteStandard>();
         }
     }
 }

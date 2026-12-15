@@ -50,12 +50,12 @@ Authorization: Bearer {{token}}
 ###
 @kgId = {{kg.response.body.listData[0].id}}
 
-### 0.2 Kho bếp
+### 0.2 Kho hàng hóa (KHO-3.6 – D-184 d: hàng NCC không nhận thẳng vào kho bảo quản → kho dùng chung của kịch bản là kho nhận hàng RAW)
 POST {{base}}/api/Warehouse/Insert
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
-Code={{code}}K&Name=[DEMO] Kho bếp {{code}}K&WarehouseType=KITCHEN&Status=Active
+Code={{code}}K&Name=[DEMO] Kho hàng hóa {{code}}K&WarehouseType=RAW&Status=Active
 
 ###
 # @name wh
@@ -544,76 +544,49 @@ Content-Type: application/x-www-form-urlencoded
 
 Id={{orderId}}
 
-########## 4. HÀNG SẮP VỀ: ĐỀ NGHỊ MUA ĐỊNH KỲ 50 kg GẠO → DUYỆT 2 CẤP → PO (< 50 triệu, 1 cấp) → GỬI NCC (chưa nhận)
-### 4.1 Đề nghị mua tay (Nháp), cần hàng ngày @day
-POST {{base}}/api/PurchaseRequest/Insert
+########## 4. HÀNG SẮP VỀ (PM-1, D-180): PHIẾU MUA 50 kg GẠO → DUYỆT MỘT CẤP → ĐƠN MUA ĐÃ DUYỆT → GỬI NCC (chưa nhận)
+### 4.1 Lập phiếu mua (Mua hàng, màn Mua hàng › Lập phiếu mua) → PM-YYMMDD-NNNN Chờ duyệt + đơn Nháp NCC × ngày giao @day
+# @name slipDk
+# @expect data.slip.number ~ PM-
+# @expect data.listGroup[0].amount == 1000000
+POST {{base}}/api/PurchaseRequest/CreateSlip
 Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
+Content-Type: application/json
 
-RequestNumber={{code}}-DK&RequestDate={{$datetime "YYYY-MM-DD"}}&RequiredDate={{day}}&Note=[DEMO] {{code}}-DK mua gạo định kỳ
+{"note":"[DEMO] {{code}}-DK mua gạo định kỳ","listLine":[{"ingredientId":"{{riceId}}","requiredDate":"{{day}}","quantity":50,"unitId":"{{kgId}}","supplierId":"{{supplierId}}"}]}
 
 ###
-# @name prDk
-GET {{base}}/api/PurchaseRequest/GetAll?Note={{code}}-DK&Page=1&PageSize=5
+@slipDkId = {{slipDk.response.body.data.slip.id}}
+
+### 4.2 Duyệt cả phiếu (Phê duyệt › Phiếu mua – admin miễn luật người lập không tự duyệt) → đơn Đã duyệt
+POST {{base}}/api/PurchaseRequest/DecideSlip
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"id":"{{slipDkId}}","approve":true,"listGroupKey":[]}
+
+###
+# @name poDkList
+GET {{base}}/api/PurchaseOrder/GetAll?PurchaseRequestId={{slipDkId}}&Status=Approved&Page=1&PageSize=5
 Authorization: Bearer {{token}}
 
 ###
-@prDkId = {{prDk.response.body.listData[0].id}}
-
-###
-POST {{base}}/api/PurchaseRequestLine/Insert
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-PurchaseRequestId={{prDkId}}&IngredientId={{riceId}}&Quantity=50&UnitId={{kgId}}&Note=[DEMO]
-
-### 4.2 Gửi duyệt → cấp 1 (scm-pr-l1) → cấp 2 (scm-pr-l2) – admin chạy thay cả 2 cấp (admin miễn luật "mỗi cấp 1 người")
-POST {{base}}/api/PurchaseRequest/Submit
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{prDkId}}&Note=[DEMO]
-
-###
-POST {{base}}/api/PurchaseRequest/Approve
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{prDkId}}&Note=[DEMO] cấp 1
-
-###
-POST {{base}}/api/PurchaseRequest/Approve
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{prDkId}}&Note=[DEMO] cấp 2
-
-### 4.3 Lập PO (1.000.000 đ, ngày giao dự kiến = @day) → BIZ-2.2 tự Đã duyệt (< 50 triệu, đúng bảng giá) → gửi NCC
-# @name convertDk
-POST {{base}}/api/PurchaseRequest/ConvertToPurchaseOrder
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{prDkId}}&Note=[DEMO]
-
-###
-@poDkId = {{convertDk.response.body.data.listPurchaseOrder[0].id}}
+@poDkId = {{poDkList.response.body.listData[0].id}}
 
 ###
 # @expect data.purchaseOrder.totalAmount == 1000000
-# @expect data.needsDirectorApproval == false
 # @expect data.purchaseOrder.status == Approved
 GET {{base}}/api/PurchaseOrder/GetDetail?id={{poDkId}}
 Authorization: Bearer {{token}}
 
 ###
-POST {{base}}/api/PurchaseOrder/Send
+POST {{base}}/api/PurchaseOrder/MarkSent
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
-Id={{poDkId}}
+Id={{poDkId}}&Channel=ZALO
 
-########## 5. TÍNH NHU CẦU NGUYÊN LIỆU (MRP) → KẾ HOẠCH KH- + ĐỀ NGHỊ MUA NHÁP PH-
+########## 5. TÍNH NHU CẦU NGUYÊN LIỆU (MRP) → KẾ HOẠCH KH- + YÊU CẦU MUA (chờ Mua hàng đưa vào phiếu – PM-1)
 ### Bò: cần 200 kg (1000 × 20 / 100), bị chặn 80 (lô hết hạn + KHONG_DAT), mua 200. Gạo: cần 120, hàng sắp về 50 (PO mục 4), mua 70.
 # @name mrp
 # @expect data.listItem[ingredientId={{beefId}}].requiredQuantity == 200
@@ -636,91 +609,65 @@ ProductionDate={{day}}&WarehouseId={{warehouseId}}&Note=[DEMO]
 GET {{base}}/api/MaterialRequirement/ExportPreProduction?id={{planId}}
 Authorization: Bearer {{token}}
 
-########## 6. ĐỀ NGHỊ MUA 2 CẤP (D-46) → PO ≥ 50 TRIỆU → GIÁM ĐỐC DUYỆT → GỬI NCC
-### 6.1 CHỐT AN TOÀN → 400: đề nghị mua còn Nháp không lập PO được (chỉ Đã duyệt)
-POST {{base}}/api/PurchaseRequest/ConvertToPurchaseOrder
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{prId}}
-
-### 6.2 Gửi duyệt → XN- PURCHASE_REQUEST 2 cấp
+########## 6. YÊU CẦU MUA (MRP) → PHIẾU MUA → DUYỆT MỘT CẤP (bỏ 2 cấp + ngưỡng 50 triệu – PM-1) → ĐƠN BỔ SUNG → GỬI NCC
+### 6.1 CHỐT AN TOÀN → 400: yêu cầu mua không gửi duyệt riêng, không lập PO riêng
 POST {{base}}/api/PurchaseRequest/Submit
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
 Id={{prId}}&Note=[DEMO] gửi duyệt
 
-### 6.3 Hộp duyệt cấp 1 (mục #/wf-inbox?type=scm-pr-l1): stepNo 1 / stepCount 2, hạn +48 giờ
-GET {{base}}/api/ApprovalRequest/GetMyPending?type=scm-pr-l1
-Authorization: Bearer {{token}}
-
-### 6.4 Duyệt cấp 1 → yêu cầu InProgress, chờ cấp 2
-POST {{base}}/api/PurchaseRequest/Approve
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{prId}}&Note=[DEMO] cấp 1 – đúng nhu cầu
-
-###
-# @expect data.pendingApproval.stepNo == 2
-GET {{base}}/api/PurchaseRequest/GetDetail?id={{prId}}
-Authorization: Bearer {{token}}
-
-### 6.5 Duyệt cấp 2 → Đã duyệt
-POST {{base}}/api/PurchaseRequest/Approve
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{prId}}&Note=[DEMO] cấp 2 – đồng ý
-
-### 6.6 Lập PO theo NCC ưu tiên → PO-YYMMDD-NNNN Nháp, tổng 61.400.000 (200 × 300.000 + 70 × 20.000)
-# @name convert
+### 6.1b CHỐT AN TOÀN → 400: yêu cầu mua không lập PO riêng
 POST {{base}}/api/PurchaseRequest/ConvertToPurchaseOrder
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
-Id={{prId}}&Note=[DEMO]
+Id={{prId}}
+
+### 6.2 Lập phiếu mua bò 200 + gạo 70 → tổng 61.400.000 (200 × 300.000 + 70 × 20.000)
+# @name slip
+# @expect data.listGroup[0].amount == 61400000
+POST {{base}}/api/PurchaseRequest/CreateSlip
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"note":"[DEMO] {{code}} phiếu mua theo MRP","listLine":[{"ingredientId":"{{beefId}}","requiredDate":"{{day}}","quantity":200,"unitId":"{{kgId}}","supplierId":"{{supplierId}}"},{"ingredientId":"{{riceId}}","requiredDate":"{{day}}","quantity":70,"unitId":"{{kgId}}","supplierId":"{{supplierId}}"}]}
 
 ###
-@poId = {{convert.response.body.data.listPurchaseOrder[0].id}}
+@slipId = {{slip.response.body.data.slip.id}}
 
-### 6.7 needsDirectorApproval = true (≥ 50 triệu), approvalScreenId = scm-po-director
+### 6.3 Hộp duyệt Phiếu mua (mục #/wf-inbox?type=scm-pm) có phiếu này
+# @expect listData contains {{slipId}}
+GET {{base}}/api/ApprovalRequest/GetMyPending?type=scm-pm
+Authorization: Bearer {{token}}
+
+### 6.4 Duyệt cả phiếu → đơn Đã duyệt (NCC × ngày đã gửi ở mục 4 → đơn bổ sung)
+POST {{base}}/api/PurchaseRequest/DecideSlip
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"id":"{{slipId}}","approve":true,"listGroupKey":[]}
+
+###
+# @name poList
+GET {{base}}/api/PurchaseOrder/GetAll?PurchaseRequestId={{slipId}}&Status=Approved&Page=1&PageSize=5
+Authorization: Bearer {{token}}
+
+###
+@poId = {{poList.response.body.listData[0].id}}
+
+###
 # @expect data.purchaseOrder.totalAmount == 61400000
-# @expect data.needsDirectorApproval == true
+# @expect data.purchaseOrder.status == Approved
 GET {{base}}/api/PurchaseOrder/GetDetail?id={{poId}}
 Authorization: Bearer {{token}}
 
-###
-POST {{base}}/api/PurchaseOrder/Submit
+### 6.5 Gửi NCC → in đơn đặt hàng (.xlsx)
+POST {{base}}/api/PurchaseOrder/MarkSent
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
-Id={{poId}}&Note=[DEMO] gửi duyệt
-
-### 6.8 CHỐT AN TOÀN – hộp duyệt thường (scm-po) KHÔNG có PO này; hộp Giám đốc (scm-po-director) có
-# @expect listData !contains {{poId}}
-GET {{base}}/api/ApprovalRequest/GetMyPending?type=scm-po
-Authorization: Bearer {{token}}
-
-###
-# @expect listData contains {{poId}}
-GET {{base}}/api/ApprovalRequest/GetMyPending?type=scm-po-director
-Authorization: Bearer {{token}}
-
-### 6.9 Giám đốc duyệt → gửi NCC → in đơn đặt hàng (.xlsx)
-POST {{base}}/api/PurchaseOrder/Approve
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{poId}}&Note=[DEMO] GĐ duyệt
-
-###
-POST {{base}}/api/PurchaseOrder/Send
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{poId}}
+Id={{poId}}&Channel=ZALO
 
 ###
 GET {{base}}/api/PurchaseOrder/ExportOrder?id={{poId}}
@@ -732,8 +679,9 @@ Authorization: Bearer {{token}}
 GET {{base}}/api/PurchaseOrder/GetDetail?id={{poId}}
 Authorization: Bearer {{token}}
 
-### 7.1 Nhận đủ số đặt từng dòng (không cần biết dòng nào bò / gạo – hạn +30 ngày) → phiếu PH- Chờ QC + phiếu QC
+### 7.1 Nhận đủ số đặt từng dòng (không cần biết dòng nào bò / gạo – hạn +30 ngày) → QA-1 (D-190): lưu = ghi sổ ngay (lô, tồn); phiếu QC trống = chờ QA hậu kiểm
 # @name gr
+# @expect data.goodsReceipt.status == Posted
 POST {{base}}/api/GoodsReceipt/Create
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -751,22 +699,22 @@ Content-Type: application/json
 @grLine1 = {{gr.response.body.data.listLine[0].id}}
 @grLine2 = {{gr.response.body.data.listLine[1].id}}
 
-### 7.2 CHỐT AN TOÀN → 400: ghi sổ trước khi kết luận QC
+### 7.2 CHỐT AN TOÀN → 400: ghi sổ lần 2 (phiếu đã ghi sổ khi lưu)
 POST {{base}}/api/GoodsReceipt/Post
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
 Id={{grId}}
 
-### 7.3 CHỐT AN TOÀN → 400: hàng MÁT 9 °C = vùng loại (> 8 °C) – chỉ được KHONG_DAT
+### 7.3 CHỐT AN TOÀN → 400: QA hậu kiểm Không đạt phải ghi nhận xét
 POST {{base}}/api/QcInspection/Conclude
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
-{ "id": "{{qcId}}", "listLine": [ { "goodsReceiptLineId": "{{grLine1}}", "result": "DAT", "temperature": 9 },
-                                  { "goodsReceiptLineId": "{{grLine2}}", "result": "DAT", "temperature": 9 } ] }
+{ "id": "{{qcId}}", "listLine": [ { "goodsReceiptLineId": "{{grLine1}}", "result": "KHONG_DAT" },
+                                  { "goodsReceiptLineId": "{{grLine2}}", "result": "DAT" } ] }
 
-### 7.4 QC đạt (3,5 °C) → BIZ-2.6 tự ghi sổ: mỗi dòng 1 lô NL-YYMMDD-<mã NCC>-NN, TemperatureLog RECEIVING, PO → Đã nhận
+### 7.4 QA hậu kiểm Đạt (hàng đã đi tiếp – chỉ ghi kết quả + người kiểm; phiếu giữ Đã ghi sổ)
 POST {{base}}/api/QcInspection/Conclude
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -846,6 +794,121 @@ Authorization: Bearer {{token}}
 GET {{base}}/api/ProductionPlan/GetShortage?id={{planId}}
 Authorization: Bearer {{token}}
 
+########## 8b. SƠ CHẾ ĐẦY ĐỦ (KHO-6, D-192 a, c – Prep:Mode FULL là chế độ vận hành chuẩn): NHẬN → TỰ GIAO TỔ SƠ CHẾ → CÂN LẦN 2 → NHẬP KHO
+### 8b.1 Nguyên liệu thô cần sơ chế: rau cải (hàng KHÔ cho gọn – không kiểm nhiệt độ) – máy chủ tự tạo kèm mã đã sơ chế (PREPPED trỏ mã thô)
+# @expect . contains (sơ chế)
+POST {{base}}/api/Ingredient/Insert
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+Code={{code}}RC&Name=[DEMO] Rau cải {{code}}RC&BaseUnitId={{kgId}}&StorageType=DRY&ShelfLifeDays=3&IsExpiryManaged=true&QcRequired=true&RequiresPrep=true&IngredientCategoryId={{ingCatId}}&Status=Active
+
+###
+# @name rc
+GET {{base}}/api/Ingredient/GetAll?SearchText={{code}}RC&Page=1&PageSize=5
+Authorization: Bearer {{token}}
+
+###
+@rcId = {{rc.response.body.listData[processState=RAW].id}}
+
+###
+POST {{base}}/api/SupplierMaterial/Insert
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+SupplierId={{supplierId}}&IngredientId={{rcId}}&UnitPrice=15000&MinimumOrderQuantity=0&LeadTimeDays=1&EffectiveFrom={{$datetime "YYYY-MM-DD" -1 d}}&IsPreferred=true&Status=Active
+
+### 8b.2 Phiếu mua 30 kg rau cải → duyệt → đơn Đã duyệt → gửi NCC
+# @name slipRc
+POST {{base}}/api/PurchaseRequest/CreateSlip
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"note":"[DEMO] {{code}}-RC mua rau cải (KHO-6)","listLine":[{"ingredientId":"{{rcId}}","requiredDate":"{{day}}","quantity":30,"unitId":"{{kgId}}","supplierId":"{{supplierId}}"}]}
+
+###
+POST {{base}}/api/PurchaseRequest/DecideSlip
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{"id":"{{slipRc.response.body.data.slip.id}}","approve":true,"listGroupKey":[]}
+
+###
+# @name poRcList
+GET {{base}}/api/PurchaseOrder/GetAll?PurchaseRequestId={{slipRc.response.body.data.slip.id}}&Status=Approved&Page=1&PageSize=5
+Authorization: Bearer {{token}}
+
+###
+@poRcId = {{poRcList.response.body.listData[0].id}}
+
+###
+POST {{base}}/api/PurchaseOrder/MarkSent
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+Id={{poRcId}}&Channel=ZALO
+
+###
+# @name poRc
+GET {{base}}/api/PurchaseOrder/GetDetail?id={{poRcId}}
+Authorization: Bearer {{token}}
+
+### 8b.3 Nhận 30 kg → ghi sổ ngay (QA hậu kiểm) + TỰ GIAO TỔ SƠ CHẾ ngay khi lưu (D-192 c) – không chờ QA
+# @name grRc
+# @expect data.goodsReceipt.status == Posted
+POST {{base}}/api/GoodsReceipt/Create
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "purchaseOrderId": "{{poRcId}}", "warehouseId": "{{warehouseId}}", "note": "[DEMO] nhận rau cải (KHO-6)",
+  "listLine": [ { "purchaseOrderLineId": "{{poRc.response.body.data.listLine[0].id}}", "receivedQuantity": 30,
+      "supplierLotNumber": "[DEMO]-LOT-RC", "manufactureDate": "{{$datetime "YYYY-MM-DD"}}", "expiryDate": "{{$dayDatetime "YYYY-MM-DD" 3 d}}" } ] }
+
+### 8b.4 Lô thô = "Đang nhập – sơ chế" (tab riêng của Tồn kho; đã giao tổ nên nằm ở "đang sơ chế"): tồn 30 kg, khả dụng 0 – chưa vào tồn, chưa xuất được cho bếp
+# @expect listData[ingredientId={{rcId}}].onHandQuantity == 30
+# @expect listData[ingredientId={{rcId}}].availableQuantity == 0
+GET {{base}}/api/InventoryBalance/GetSummary?WarehouseId={{warehouseId}}&Intake=true
+Authorization: Bearer {{token}}
+
+###
+# @expect . !contains {{rcId}}
+GET {{base}}/api/InventoryBalance/GetSummary?WarehouseId={{warehouseId}}
+Authorization: Bearer {{token}}
+
+### 8b.5 Phiếu sơ chế đã có (giao tự động) – Tổ sơ chế thấy ở tab Sơ chế
+# @name prepRc
+# @expect totalRecords == 1
+# @expect listData[0].inputQuantity == 30
+GET {{base}}/api/PrepOrder/GetList?IngredientId={{rcId}}&Page=1&PageSize=5
+Authorization: Bearer {{token}}
+
+###
+@prepRcId = {{prepRc.response.body.listData[0].id}}
+
+### 8b.6 Tổ sơ chế cân lần 2: 27 kg (hao hụt 10 %) – chưa vào tồn
+POST {{base}}/api/PrepOrder/SetOutput
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "id": "{{prepRcId}}", "outputQuantity": 27, "isControl": false, "listLine": [] }
+
+### 8b.7 Kho nhập kho (tách nhiệm – người cân không tự nhập; admin được miễn ở kịch bản tự động)
+POST {{base}}/api/PrepOrder/PostMany
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "listId": [ "{{prepRcId}}" ] }
+
+### 8b.8 Sau nhập kho: hết "Đang nhập – sơ chế"; mã đã sơ chế khả dụng 27 → Xuất cho bếp lấy được
+# @expect listData[ingredientId={{prepRc.response.body.listData[0].preppedIngredientId}}].availableQuantity == 27
+GET {{base}}/api/InventoryBalance/GetSummary?WarehouseId={{warehouseId}}
+Authorization: Bearer {{token}}
+
+###
+# @expect . !contains {{rcId}}
+GET {{base}}/api/InventoryBalance/GetSummary?WarehouseId={{warehouseId}}&Intake=true
+Authorization: Bearer {{token}}
+
 ########## 9. KẾ HOẠCH → DUYỆT → PHÁT HÀNH THEO CA (GIỮ CHỖ NGUYÊN LIỆU FEFO – Catalog 126, 140)
 ### 9.1 Duyệt kế hoạch (mục "Phê duyệt › Kế hoạch sản xuất")
 POST {{base}}/api/ProductionPlan/Approve
@@ -884,23 +947,9 @@ Authorization: Bearer {{token}}
 GET {{base}}/api/ProductionPlan/ExportProductionSheet?id={{planId}}
 Authorization: Bearer {{token}}
 
-########## 10. SẢN XUẤT THEO TỔ / CA – MẺ BÒ KHO: SƠ CHẾ → NẤU → CHIA SUẤT (BE2.4), LÕI ≥ 70 °C, LƯU MẪU
-### 10.1 CHỐT AN TOÀN → 400: chưa Sơ chế thì không bắt đầu Nấu
+########## 10. SẢN XUẤT THEO TỔ / CA – MẺ BÒ KHO: NẤU → CHIA SUẤT (BE2.4; sơ chế ở phiếu sơ chế – mục 8b), LÕI ≥ 70 °C, LƯU MẪU
+### 10.1 CHỐT AN TOÀN → 400: Prep:Mode FULL (KHO-6, D-192) – mẻ không có công đoạn Sơ chế (sơ chế làm ở phiếu sơ chế của Tổ sơ chế, mẻ bắt đầu ở Nấu)
 POST {{base}}/api/ProductionBatch/StartStage
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{batch1}}&StageCode=NAU
-
-### 10.2 Sơ chế (tổ mặc định OPS-KIT-PREP) → xong
-POST {{base}}/api/ProductionBatch/StartStage
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{batch1}}&StageCode=SO_CHE
-
-###
-POST {{base}}/api/ProductionBatch/FinishStage
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
@@ -972,21 +1021,26 @@ Content-Type: application/x-www-form-urlencoded
 
 Id={{batch1}}
 
-### 10.9 Đo lại 75,5 °C (chưa lưu mẫu → chưa Đạt)
+### 10.9 Đo lại 75,5 °C → QA-1 (D-190 b ④): mẻ tự Đạt ngay (lõi ≥ 70 °C + sản lượng; lưu mẫu không phải điều kiện – D-42 chặn ở xuất chuyến)
 POST {{base}}/api/ProductionBatch/RecordCoreTemperature
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
 Id={{batch1}}&TemperatureC=75.5&DeviceCode=[DEMO]-NK
 
-### 10.10 CHỐT AN TOÀN → 400: Chia suất chỉ khi mẻ Đạt QC
+###
+# @expect data.batch.status == Passed
+GET {{base}}/api/ProductionBatch/GetDetail?id={{batch1}}
+Authorization: Bearer {{token}}
+
+### 10.10 Mẻ Đạt → Chia suất (tổ OPS-KIT-PORT)
 POST {{base}}/api/ProductionBatch/StartStage
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
 Id={{batch1}}&StageCode=CHIA_SUAT
 
-### 10.11 Lưu mẫu → BIZ-2.7 mẻ tự Đạt (lõi ≥ 70 °C, đã ghi sản lượng, đã lưu mẫu) → Chia suất (tổ OPS-KIT-PORT) → bảng tiến độ bếp theo tổ
+### 10.11 Lưu mẫu (điều kiện xuất chuyến – D-42) → bảng tiến độ bếp theo tổ
 POST {{base}}/api/ProductionBatch/RecordSampleRetained
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
@@ -997,13 +1051,6 @@ Id={{batch1}}&ActualValue=[DEMO] tủ mẫu 150 g
 # @expect data.batch.status == Passed
 GET {{base}}/api/ProductionBatch/GetDetail?id={{batch1}}
 Authorization: Bearer {{token}}
-
-###
-POST {{base}}/api/ProductionBatch/StartStage
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{batch1}}&StageCode=CHIA_SUAT
 
 ###
 GET {{base}}/api/ProductionBatch/GetStageBoard?ProductionDate={{day}}
@@ -1049,7 +1096,7 @@ Id={{packing1}}&PackedQuantity=1000&PackagingType=HOP_GIU_NHIET
 
 ###
 # @expect data.batch.status == Packed
-# @expect data.listStage length == 3
+# @expect data.listStage length == 2
 GET {{base}}/api/ProductionBatch/GetDetail?id={{batch1}}
 Authorization: Bearer {{token}}
 
@@ -1069,15 +1116,67 @@ Content-Type: application/x-www-form-urlencoded
 
 Id={{batch2}}
 
-### UI-6.25 (D-106): XONG MẺ một chạm – lõi 82 °C + 1000 suất + kết thúc nấu trong 1 giao dịch; chưa lưu mẫu (không xác nhận) → Chờ QC kèm lý do
-# @expect data.batch.status == QCPending
+########## 11b. XK-1 (D-195): MỌI LẦN XUẤT CÓ PHIẾU – BẾP XIN XUẤT THÊM → KHO LẬP PHIẾU BỔ SUNG; PHIẾU KHÁC BẮT LÝ DO
+### 11b.1 Bếp xin xuất thêm 1 kg rau cải (sơ chế) cho mẻ Cơm – ngoài định mức nên bắt lý do, được nhận (phiếu Bổ sung Nháp, chưa chọn lô)
+# @name xk1req
+# @expect data.listCreated length == 1
+POST {{base}}/api/ProductionBatch/RequestExtra
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "id": "{{batch2}}", "reason": "[DEMO] rơi vãi khi nấu", "listLine": [ { "ingredientId": "{{prepRc.response.body.listData[0].preppedIngredientId}}", "quantity": 1, "warehouseId": "{{warehouseId}}" } ] }
+
+### 11b.1b CHỐT AN TOÀN → 400: xin xuất thêm ngoài định mức mà không ghi lý do
+POST {{base}}/api/ProductionBatch/RequestExtra
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "id": "{{batch2}}", "listLine": [ { "ingredientId": "{{prepRc.response.body.listData[0].preppedIngredientId}}", "quantity": 1, "warehouseId": "{{warehouseId}}" } ] }
+
+### 11b.2 CHỐT AN TOÀN → 400: phiếu bếp xin chưa chọn lô không ghi sổ thẳng
+POST {{base}}/api/MaterialIssue/Post
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+Id={{xk1req.response.body.data.listCreated[0].id}}
+
+### 11b.3 Kho lập phiếu xuất (FEFO chọn lô) và ghi sổ luôn
+# @expect data.materialIssue.status == Issued
+# @expect data.materialIssue.note contains Vượt định mức
+POST {{base}}/api/MaterialIssue/UpdateDraft
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "id": "{{xk1req.response.body.data.listCreated[0].id}}", "post": true, "reason": "[DEMO] hao hụt khi nấu", "listLine": [ { "ingredientId": "{{prepRc.response.body.listData[0].preppedIngredientId}}", "quantity": 1 } ] }
+
+### 11b.4 CHỐT AN TOÀN → 400: phiếu xuất Khác không ghi lý do
+POST {{base}}/api/MaterialIssue/Create
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "warehouseId": "{{warehouseId}}", "issueKind": "OTHER", "listLine": [ { "ingredientId": "{{prepRc.response.body.listData[0].preppedIngredientId}}", "quantity": 0.5 } ] }
+
+### 11b.5 Phiếu xuất Khác có lý do (Nháp)
+# @expect data.materialIssue.issueKind == OTHER
+POST {{base}}/api/MaterialIssue/Create
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "warehouseId": "{{warehouseId}}", "issueKind": "OTHER", "reason": "[DEMO] mẫu thử QC", "listLine": [ { "ingredientId": "{{prepRc.response.body.listData[0].preppedIngredientId}}", "quantity": 0.5 } ] }
+
+### 11b.6 Xuất cho bếp: phiếu bổ sung / khác trong ngày
+GET {{base}}/api/WarehouseToday/GetKitchenOut?date={{day}}
+Authorization: Bearer {{token}}
+
+### UI-6.25 (D-106): XONG MẺ một chạm – lõi 82 °C + 1000 suất + kết thúc nấu trong 1 giao dịch; QA-1: chưa lưu mẫu vẫn tự Đạt (D-42 chặn ở xuất chuyến) → tự lệnh đóng gói
+# @expect data.batch.status == Passed
 POST {{base}}/api/ProductionBatch/Complete
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "id": "{{batch2}}", "coreTemperatureC": 82, "producedQuantity": 1000, "retainSample": false, "note": "[DEMO] Xong mẻ một chạm" }
 
-### CHỐT AN TOÀN → 400: mẻ đã Xong mẻ (Chờ QC) không kết thúc nấu lần nữa
+### CHỐT AN TOÀN → 400: mẻ đã Xong mẻ (Đạt) không kết thúc nấu lần nữa
 POST {{base}}/api/ProductionBatch/Finish
 Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
@@ -1091,14 +1190,7 @@ Content-Type: application/x-www-form-urlencoded
 
 Id={{batch2}}&ProducedQuantity=1000&RejectedQuantity=0
 
-###
-POST {{base}}/api/ProductionBatch/Release
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{batch2}}
-
-### 11.5 Checklist thành phẩm QA_FG (seed FoodSafetyQa_seed.sql): Cảm quan KHÔNG ĐẠT (trọng yếu) → mẻ Đạt → Chờ QC + tạm giữ
+### 11.5 Checklist thành phẩm QA_FG (seed FoodSafetyQa_seed.sql): Cảm quan KHÔNG ĐẠT (trọng yếu) + khắc phục → QA-1 (D-190 b ⑤): mẻ không bị giữ, QA hậu kiểm sau
 # @name fg
 GET {{base}}/api/FoodSafetyChecklist/GetAll?SearchText=QA_FG&Page=1&PageSize=5
 Authorization: Bearer {{token}}
@@ -1114,26 +1206,17 @@ Content-Type: application/json
 
 { "checklistId": "{{fgId}}", "productionBatchId": "{{batch2}}", "checkDate": "{{day}}", "listItem": [ { "itemCode": "CAM_QUAN", "resultCode": "FAIL", "actualValue": "[DEMO] cơm hơi khô", "correctiveAction": "[DEMO] Tách mẻ, bếp trưởng nếm lại" }, { "itemCode": "TRONG_LUONG_SUAT", "resultCode": "PASS", "actualValue": "200 g" }, { "itemCode": "LUU_MAU_KY", "resultCode": "PASS", "actualValue": "[DEMO] đã ký" } ] }
 
-### 11.6 CHỐT AN TOÀN → 400: đạt QC khi tiêu chí trọng yếu chưa kiểm lại ĐẠT
-POST {{base}}/api/ProductionBatch/Release
+### 11.6 Mẻ vẫn Đạt (trọng yếu đã ghi khắc phục – Bếp trưởng Tạm giữ / Loại tay nếu nghiêm trọng)
+# @expect data.batch.status == Passed
+GET {{base}}/api/ProductionBatch/GetDetail?id={{batch2}}
 Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
 
-Id={{batch2}}
-
-### 11.7 Kiểm lại Cảm quan ĐẠT (dòng mới – giữ lịch sử) → đạt QC → đóng gói thẳng (mẻ chưa có lệnh đóng gói; CHƯA lưu mẫu – D-42 chặn ở bước xuất chuyến)
+### 11.7 Kiểm lại Cảm quan ĐẠT (dòng mới – giữ lịch sử); CHƯA lưu mẫu – D-42 chặn ở bước xuất chuyến
 POST {{base}}/api/FoodSafetyChecklistResult/Record
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "checklistId": "{{fgId}}", "productionBatchId": "{{batch2}}", "checkDate": "{{day}}", "listItem": [ { "itemCode": "CAM_QUAN", "resultCode": "PASS", "actualValue": "[DEMO] nếm lại đạt" } ] }
-
-###
-POST {{base}}/api/ProductionBatch/Release
-Authorization: Bearer {{token}}
-Content-Type: application/x-www-form-urlencoded
-
-Id={{batch2}}
 
 ### BIZ-2.8: mẻ Đạt → lệnh đóng gói tự sinh → đóng gói theo lệnh
 # @name pk2
@@ -1484,8 +1567,8 @@ Content-Type: application/x-www-form-urlencoded
 
 Id={{poDone.response.body.listData[0].id}}
 
-### 14.2 Giá thành thực tế theo lệnh (NVL: bò 200 × 300.000 = 60.000.000; gạo 120 × 20.000 = 2.400.000) + chênh lệch tiêu hao
-# @expect data.breakdown.materialCost == 62400000
+### 14.2 Giá thành thực tế theo lệnh (NVL: bò 200 × 300.000 = 60.000.000; gạo 120 × 20.000 = 2.400.000; XK-1 bước 11b: rau cải sơ chế xuất thêm 1 kg × 16.666,67 = 16.666,67) + chênh lệch tiêu hao
+# @expect data.breakdown.materialCost == 62416666.67
 # @expect data.listData[dishId={{dishBeefId}}].costPerPortion == 60000
 GET {{base}}/api/ActualCost/GetList?From={{day}}&To={{day}}
 Authorization: Bearer {{token}}
@@ -1501,9 +1584,9 @@ Content-Type: application/x-www-form-urlencoded
 
 OrderId={{orderId}}
 
-### Giá vốn 62.400.000 cho 990 suất nhận (63.030,30 đ / suất – phần không phục vụ tính vào suất nhận); doanh thu 34.930.000 = tiền đã chốt đối soát, cùng nguồn Bảng kê (FIX-E2E-1.3 #37; giá bán [DEMO] thấp hơn giá vốn do số liệu thử)
+### Giá vốn 62.416.666,67 (gồm 1 kg rau cải xuất thêm ở 11b) cho 990 suất nhận (63.047,14 đ / suất – phần không phục vụ tính vào suất nhận); doanh thu 34.930.000 = tiền đã chốt đối soát, cùng nguồn Bảng kê (FIX-E2E-1.3 #37; giá bán [DEMO] thấp hơn giá vốn do số liệu thử)
 # @expect listData[0].acceptedMeals == 990
-# @expect listData[0].totalActualCost == 62400000
+# @expect listData[0].totalActualCost == 62416666.67
 # @expect listData[0].revenue == 34930000
 GET {{base}}/api/MealCost/GetList?OrderId={{orderId}}
 Authorization: Bearer {{token}}
@@ -1691,3 +1774,34 @@ Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
 Id={{routeId}}&Note=[DEMO] thử đổi xe
+
+########## 19. QA-1 (D-190): VẬN HÀNH TỰ KIỂM · QA HẬU KIỂM (không chặn luồng)
+### 19.1 Hậu kiểm QA: bảng 8 loại trong Qc:ReviewDays ngày (hàng nhập, sơ chế, mẻ, lưu mẫu, kiểm tra ca, nhiệt độ, vệ sinh khay, giao hàng)
+# @expect data.canReview == true
+GET {{base}}/api/QcReview/GetBoard
+Authorization: Bearer {{token}}
+
+### 19.2 CHỐT AN TOÀN → 400: Không đạt phải có lý do (≥ 3 ký tự) và ít nhất 1 hành động (test BE: QcReviewQa1Tests)
+POST {{base}}/api/QcReview/Fail
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "item": { "kind": "TEMP", "listId": [] }, "reason": "x" }
+
+### 19.3 CHỐT AN TOÀN → 400: quyết định tạm giữ khẩn cấp sai mã (chỉ RELEASE / DISPOSE – COO / CEO)
+POST {{base}}/api/QcReview/DecideHold
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+Id={{batch1}}&Decision=KEEP
+
+########## 20. KTS-1 (D-194 gói 7): KẾ TOÁN KHỚP SỐ – Bảng kê · Khóa kỳ · Giá vốn cùng nguồn
+### 20.1 Giá vốn & lãi gộp: có phạm vi đơn đã chốt đối soát (cùng nguồn Bảng kê) – test BE: KtsKhopSoTests
+# @expect data.summary.closedOrders >= 0
+GET {{base}}/api/MealCost/GetMargin
+Authorization: Bearer {{token}}
+
+### 20.2 Khóa kỳ tháng trước: điều kiện RECON đếm cùng định nghĩa đơn chờ đối soát với Bảng kê
+# @expect data.listCondition length == 5
+GET {{base}}/api/AccountingPeriod/GetOverview
+Authorization: Bearer {{token}}

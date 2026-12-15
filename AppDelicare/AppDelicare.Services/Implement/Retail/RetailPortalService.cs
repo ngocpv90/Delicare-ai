@@ -27,6 +27,12 @@ namespace AppDelicare.Services.Implement.Retail
         private readonly RetailRulesOptions _rules = rules.Value.Retail;
         private readonly ReferenceListsOptions _lists = referenceLists.Value;
 
+        public IResult<RetailPortalStatusModel> GetStatus() => Result<RetailPortalStatusModel>.Success(new RetailPortalStatusModel
+        {
+            Enabled = _rules.Enabled,
+            Message = _rules.Enabled ? null : RetailRules.PausedMessage(_rules),
+        }, ConstantHelper.Message.GetAllSuccessfully);
+
         public async Task<IResult<RetailCatalogModel>> GetCatalog()
         {
             try
@@ -117,6 +123,10 @@ namespace AppDelicare.Services.Implement.Retail
 
         public async Task<IResult<RetailSubmitResultModel>> SubmitOrder(RetailSubmitOrderRequest request, string? clientIp, Guid? retailCustomerId = null)
         {
+            if (!_rules.Enabled)
+            {
+                return Result<RetailSubmitResultModel>.Fail(RetailRules.PausedMessage(_rules)); // GOLIVE-1.1: Bán lẻ tạm tắt
+            }
             // Ô bẫy có giá trị = máy gửi tự động → trả "thành công" giả, không ghi gì.
             if (!string.IsNullOrWhiteSpace(request.Website))
             {

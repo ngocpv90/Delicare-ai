@@ -28,7 +28,7 @@ namespace AppDelicare.Services.Implement
             var db = _unitOfWork.DbContext;
             var rows = await (from l in db.PurchaseRequestLine.AsNoTracking()
                               join p in db.PurchaseRequest.AsNoTracking() on l.PurchaseRequestId equals p.Id
-                              where !l.IsDeleted && !p.IsDeleted && l.Quantity > 0 && p.Status == PurchaseRequestStatus.Approved
+                              where !l.IsDeleted && !p.IsDeleted && l.Quantity > 0 && l.LineKind != PurchaseLineKind.Decrease && p.Status == PurchaseRequestStatus.Approved
                                     && (fromDay == null || (l.RequiredDate ?? p.RequiredDate) >= fromDay) && (toDay == null || (l.RequiredDate ?? p.RequiredDate) <= toDay)
                               select new { l, p }).ToListAsync();
             var prIds = rows.Select(r => r.p.Id).Distinct().ToList();
@@ -90,6 +90,11 @@ namespace AppDelicare.Services.Implement
         /// <summary>Lập PO từ các dòng đã chọn NCC: mỗi NCC 1 PO Nháp (giá theo bảng giá hiện hành, làm tròn tối thiểu); mọi dòng NCC ưu tiên + đủ điều kiện + tổng &lt; ngưỡng GĐ → tự duyệt; không thì gửi duyệt.</summary>
         public async Task<IResult<PurchaseRequestConvertResultModel>> CreateFromPick(PurchasePickCreateRequest request)
         {
+            if (request != null)
+            {
+                // PM-1.4 (D-180 h): đơn mua chỉ sinh từ phiếu mua đã duyệt (PurchaseRequest/CreateSlip → DecideSlip).
+                return Result<PurchaseRequestConvertResultModel>.Fail(ConstantHelper.Message.PurchaseOrderUseSlip);
+            }
             var created = new List<Guid>();
             var toSubmit = new HashSet<Guid>();
             var result = new PurchaseRequestConvertResultModel();
@@ -144,6 +149,8 @@ namespace AppDelicare.Services.Implement
                             };
                         }, newLines, _clock.Today);
                         var po = merge.Po;
+                        // SCB-3.2 (D-161 f): PO mới của tuần đã chốt đơn tuần → đơn phát sinh (ADHOC) + lý do.
+                        await PurchasePlan.WeeklyPurchaseRules.ApplyAsync(db, _rules, po, first.Pr.WeeklyOrderNo, merge.Created);
                         decimal total = po.TotalAmount ?? 0m;
                         result.ListWarning.AddRange(merge.ListWarning);
                         bool autoOk = _rules.PurchaseOrderAutoApproveFromApprovedRequest && allPreferred && priced && total > 0 && total < _rules.PurchaseOrderDirectorApprovalAmount;
@@ -212,14 +219,14 @@ namespace AppDelicare.Services.Implement
                 string.Join(", ", result.ListPurchaseOrder.Select(p => $"{p.PurchaseOrderNumber} ({p.SupplierName} – {p.StatusName})"))));
         }
 
-        /// <summary>Gửi nhiều PO Đã duyệt cho NCC một lần (mỗi PO dùng luồng Send hiện có).</summary>
+        /// <summary>Ghi đã gửi nhiều PO Đã duyệt một lần (KD-1.6: mỗi PO qua MarkSent – Mua hàng đã sao chép tin gửi NCC).</summary>
         public async Task<IResult<int>> SendMany(PurchaseOrderSendManyRequest request)
         {
             int ok = 0;
             var errors = new List<string>();
             foreach (var id in (request.ListId ?? []).Distinct())
             {
-                var r = await Send(new PurchaseActionRequest { Id = id });
+                var r = await MarkSent(new PurchaseOrderMarkSentRequest { Id = id, Channel = request.Channel, Note = "Ghi gửi nhiều đơn" });
                 if (r.ResponseCode == 200) ok++; else errors.Add(r.ResponseMessage ?? string.Empty);
             }
             return new Result<int> { ResponseCode = 200, Data = ok, ResponseMessage = string.Format(ConstantHelper.Message.PurchaseSendDone, ok, (request.ListId ?? []).Distinct().Count()) + (errors.Count > 0 ? " – " + string.Join("; ", errors.Distinct().Take(3)) : string.Empty) };

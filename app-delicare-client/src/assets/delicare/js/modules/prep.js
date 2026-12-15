@@ -1,14 +1,13 @@
-/* SCB-1.4 (D-161 c – mockup M2 prep-kitchen-store): Kho › Sơ chế hôm nay (#/scm-prep) – máy tính bảng tại khu sơ chế.
- * Kho giao hàng thô (nút Giao sơ chế trên phiếu nhận) → bếp sơ chế → cân 1 số sau sơ chế → máy chủ tính hao hụt, chia theo NCC theo tỷ lệ khối lượng (R4),
- * nhập kho dạng sơ chế (chế độ Đầy đủ: xuất lô thô + nhập lô sơ chế giữ tổng tiền) hoặc chỉ ghi số (chế độ Chỉ đo – tồn không đổi).
- * Chip Chờ cân sau / Đã nhập kho / Thiếu số cân (phiếu ngày trước chưa cân). Đo đối chứng: cân riêng từng NCC / lô.
- * SCB-1.4b (D-162 b, e): lịch đo đối chứng (cảnh báo đầu màn + trên phiếu, bỏ qua phải ghi lý do), ô quét tem lô thô để giao sơ chế.
- * API: PrepOrder/GetBoard · GetDetail · SetOutput · Post · Cancel · ScanLot. */
+/* SCB-1.4 (D-161 c) → KHO-3.3 (D-182, mockup nhap-hang-so-che-kho bản 4): Kho › Sơ chế hôm nay (#/scm-prep) – máy tính bảng tại khu sơ chế, khuôn danh sách.
+ * Tab Chờ sơ chế · Đã cân – chờ Kho nhập · Đã nhập kho · Tất cả (Chỉ đo: Chờ sơ chế · Đã ghi số); Ngày ‹ ›; gõ số cân sau trên dòng → Enter (SetOutput – chế độ Đầy đủ,
+ * Hoàn tác 10 giây = UndoWeigh; Chỉ đo: Post chỉ ghi số). Tổ sơ chế KHÔNG có nút Nhập kho – Nhân viên kho nhập kho ở Kho hôm nay (tách nhiệm).
+ * "Tách lỗi…" (PrepOrder/SplitDefect → sự cố NCC + trả NCC, không tính hao hụt). Bấm dòng → phiếu chi tiết (đo đối chứng từng NCC, lý do bỏ đo, Hủy phiếu).
+ * API: PrepOrder/GetBoard · SetOutput · Post · UndoWeigh · SplitDefect · Cancel · ScanLot (Chỉ đo). */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc, FN = APP.FN || (APP.FN = {});
   const ID = 'scm-prep', TABLES = ['PrepOrder', 'PrepOrderLine', 'MaterialLot', 'InventoryBalance', 'InventoryTransaction'];
   if (!FN[ID]) FN[ID] = { extra: true, ph: 'SCB', grp: 'Quản lý Kho', fn: 'Phiếu sơ chế trong ngày', id: ID, name: 'Sơ chế hôm nay', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
-  const st = { tab: 'waiting', sel: null, control: false };
+  const st = { sel: null, control: false, day: null, close: null };
   const kg = (v, d) => (v === null || v === undefined || v === '' ? '–' : U.num(v, d === undefined ? 1 : d));
   // 64,5 (kiểu Việt – dấu chấm là phân nghìn) hoặc 64.5 (bàn phím số máy tính bảng).
   const parse = v => { let t = String(v || '').trim().replace(/\s/g, ''); if (!t) return null; t = t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t; const n = Number(t); return isFinite(n) ? n : null; };
@@ -41,7 +40,7 @@
       ${o.controlRequired ? `<div class="notice warn mt" style="margin-bottom:0">${I('alert')}<div><b>Hôm nay đo đối chứng nguyên liệu này</b>Sơ chế riêng và cân riêng từng nhà cung cấp; bỏ qua phải ghi lý do.</div></div>` : ''}
       <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="ppCtl" style="width:18px;height:18px" ${st.control ? 'checked' : ''} ${canEdit && lines.length > 1 ? '' : 'disabled'}> Đo đối chứng (sơ chế riêng từng NCC)</label>
       ${canEdit ? `<button class="btn primary" id="ppGo" style="width:100%;margin-top:14px;height:52px;font-size:16px">${I('check')} <span id="ppGoTxt"></span></button>
-        <div class="row-flex mt" style="gap:8px;justify-content:space-between;flex-wrap:wrap"><span class="small muted">${full ? 'Nhập kho: xuất lô thô và nhập lô dạng sơ chế, giữ nguyên tổng tiền.' : 'Chế độ Chỉ đo: chỉ ghi số và hao hụt, tồn kho không đổi.'}</span><button class="btn sm" id="ppCancel">Hủy phiếu</button></div>` : ''}
+        <div class="row-flex mt" style="gap:8px;justify-content:space-between;flex-wrap:wrap"><span class="small muted">${full ? 'Ghi số cân sau sơ chế – Nhân viên kho nhận lại và nhập kho (tách nhiệm).' : 'Chế độ Chỉ đo: chỉ ghi số và hao hụt, tồn kho không đổi.'}</span><button class="btn sm" id="ppCancel">Hủy phiếu</button></div>` : ''}
       ${avg != null ? '' : '<div class="small muted mt">Chưa có số đo 30 ngày trước của nguyên liệu này để so.</div>'}
     </div>`;
   }
@@ -65,7 +64,7 @@
         const money = o.inputAmount > 0 ? `<div class="small muted" style="margin-top:6px">Giá trị chuyển nguyên: ${U.money(o.inputAmount)} → ${kg(c.total)} ${esc(unit)} sơ chế = ${U.money(o.inputAmount / c.total)}/${esc(unit)}</div>` : '';
         calc.innerHTML = `<b class="${warn ? 'bad' : 'warn'}">Hao hụt ${kg(w)} %</b>${cmp}${share}${money}`;
       }
-      if (goTxt) goTxt.textContent = c.total ? (full ? `Nhập kho ${kg(c.total)} ${unit} ${name} (sơ chế)` : `Ghi số ${kg(c.total)} ${unit} ${name}`) : (full ? 'Nhập kho' : 'Ghi số');
+      if (goTxt) goTxt.textContent = c.total ? `Ghi số ${kg(c.total)} ${unit} ${name}` : 'Ghi số';
     };
     if (out) out.oninput = draw;
     el.querySelectorAll('[data-lo]').forEach(i => i.oninput = draw);
@@ -99,16 +98,13 @@
     };
     const send = json => {
       go.disabled = true;
-      Store.act('PrepOrder/Post', { json, tables: TABLES }).then(r => {
+      // KHO-3.3 (D-182 g): chế độ Đầy đủ – Tổ sơ chế chỉ ghi số cân (SetOutput), Kho nhập kho; Chỉ đo – Post (chỉ ghi số, tồn không đổi).
+      Store.act(full ? 'PrepOrder/SetOutput' : 'PrepOrder/Post', { json, tables: TABLES, quiet: true }).then(r => {
         go.disabled = false;
-        if (!r.ok) return;
-        const d = r.res && r.res.data;
-        UI.toast(esc((r.res && r.res.responseMessage) || 'Đã nhập kho'), 'ok');
-        st.sel = null; st.control = false; rerender();
-        if (d && d.outputLotId && APP.lotLabels && perm.print !== false) {
-          UI.confirm ? UI.confirm(`In tem cho lô sơ chế ${esc(d.outputLotNumber || '')}?`, () => APP.lotLabels([{ id: d.outputLotId, lotNumber: d.outputLotNumber, ingredientName: d.preppedIngredientName }]))
-            : APP.lotLabels([{ id: d.outputLotId, lotNumber: d.outputLotNumber, ingredientName: d.preppedIngredientName }]);
-        }
+        if (!r.ok) return UI.toast(esc(r.message || 'Không ghi được số cân'), 'err');
+        st.sel = null; st.control = false; if (st.close) st.close(); rerender();
+        if (full) UI.undoToast(esc((r.res && r.res.responseMessage) || 'Đã ghi số cân') + ' – chờ Kho nhập kho', () => Store.act('PrepOrder/UndoWeigh', { form: { id: o.id }, tables: TABLES }).then(u => { if (u.ok) rerender(); }), board.undoSeconds || 10);
+        else UI.toast(esc((r.res && r.res.responseMessage) || 'Đã ghi số'), 'ok');
       });
     };
     const cancel = el.querySelector('#ppCancel');
@@ -120,68 +116,111 @@
         m.querySelector('#ppDoCancel').onclick = () => {
           const reason = m.querySelector('#ppWhy').value.trim();
           if (!reason) return UI.toast('Nhập lý do hủy phiếu sơ chế', 'warn');
-          Store.act('PrepOrder/Cancel', { form: { id: o.id, reason }, tables: TABLES }).then(r => { if (!r.ok) return; UI.toast(esc(r.res.responseMessage || 'Đã hủy'), 'ok'); close(); st.sel = null; rerender(); });
+          Store.act('PrepOrder/Cancel', { form: { id: o.id, reason }, tables: TABLES }).then(r => { if (!r.ok) return; UI.toast(esc(r.res.responseMessage || 'Đã hủy'), 'ok'); close(); if (st.close) st.close(); st.sel = null; rerender(); });
         };
       },
     });
   }
 
-  const sideRow = (o, active) => `<button class="spread" data-sel="${esc(o.id)}" style="width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:${active ? '#EFF5E5' : 'transparent'};padding:10px 4px;gap:8px;min-height:48px">`
-    + `<span><b>${esc(o.ingredientName || '')}</b><br><span class="small muted">${(o.listLine || []).map(l => `${esc(l.supplierName || 'NCC')} ${kg(l.inputQuantity)}`).join(' · ')}</span></span><span style="white-space:nowrap">${kg(o.inputQuantity)} ${esc(o.unitName || 'kg')}</span></button>`;
+  // KHO-3.3 (D-182, mockup bản 4): Tách hàng lỗi khi sơ chế → sự cố NCC (chất lượng) + trả NCC; phần lỗi không tính vào hao hụt.
+  function splitDefect(o, rerender) {
+    const lines = o.listLine || [];
+    UI.modal({
+      title: 'Tách hàng lỗi – ' + esc(o.ingredientName || ''), sub: 'Hàng lỗi của NCC (ôi, dập, sai quy cách…) – lập sự cố NCC + trả NCC, không tính vào hao hụt sơ chế.', size: 'sm',
+      body: `<label class="small">Nhà cung cấp / lô<select class="select" id="sdLn">${lines.map(l => `<option value="${esc(l.id)}">${esc(l.supplierName || 'NCC')} · lô ${esc(l.lotNumber || '–')} · ${kg(l.inputQuantity)} ${esc(o.unitName || 'kg')}</option>`).join('')}</select></label>`
+        + `<label class="small mt">Số lượng lỗi (${esc(o.unitName || 'kg')})<input class="input" id="sdQ" inputmode="decimal" placeholder="0,0"></label><label class="small mt">Lý do<input class="input" id="sdR" placeholder="Ôi, dập, sai quy cách…"></label>`,
+      foot: '<button class="btn" data-close>Đóng</button><button class="btn primary" id="sdGo">Tách lỗi</button>',
+      onMount: (m, close) => m.querySelector('#sdGo').onclick = () => {
+        const q = parse(m.querySelector('#sdQ').value), why = m.querySelector('#sdR').value.trim();
+        if (!(q > 0)) return UI.toast('Nhập số lượng lỗi', 'warn');
+        if (why.length < 3) return UI.toast('Nhập lý do', 'warn');
+        Store.act('PrepOrder/SplitDefect', { form: { Id: o.id, PrepOrderLineId: m.querySelector('#sdLn').value, DefectQuantity: q, Reason: why }, tables: TABLES.concat(['SupplierIssue']) }).then(r => { if (!r.ok) return; close(); UI.toast(esc((r.res && r.res.responseMessage) || 'Đã tách hàng lỗi'), 'ok'); rerender(); });
+      },
+    });
+  }
 
-  const postedRow = o => {
-    const bad = o.wasteAlert ? 'bad' : 'good';
-    return `<div class="spread" style="border-bottom:1px solid var(--line);padding:8px 0;gap:8px"><span style="min-width:0;word-break:break-word"><b>${esc(o.ingredientName || '')}</b> <span class="small muted">${esc((o.listLine || []).map(l => l.supplierName || '').filter(Boolean).join(', '))}</span><br>`
-      + `<span class="small muted">${kg(o.inputQuantity)} → ${kg(o.outputQuantity)} ${esc(o.unitName || 'kg')}${o.outputLotNumber ? ' · lô ' + esc(o.outputLotNumber) : ''}${o.isControl ? ' · đo đối chứng' : ''}</span></span><span style="white-space:nowrap;text-align:right"><span class="${bad}">${kg(o.wastePercent)} %</span>${o.outputLotId && APP.lotLabels && Store.perm(ID).print !== false ? ` <button class="btn sm" data-tag="${esc(o.id)}" title="In tem lô sơ chế">${I('lot')} Tem</button>` : ''}</span></div>`;
-  };
+  function openCard(o, b, perm, rerender) {
+    UI.modal({ title: esc(o.prepOrderNumber || 'Phiếu sơ chế'), size: 'lg', body: `<div id="ppCard">${card(o, b, perm, rerender)}</div>`, foot: '<button class="btn" data-close>Đóng</button>',
+      onMount: (m, close) => { st.close = close; bind(m.querySelector('#ppCard'), o, b, perm, rerender); } });
+  }
 
-  APP.register(ID, (el, f) => {
+  const today = () => U.day(Store.ctx.date || new Date());
+  // KHO-5.3 (D-188 f): p.embed = true – vẽ trong tab "Sơ chế" của Việc kho hôm nay: không đầu trang / dải tab riêng, chỉ phiếu chờ cân sau
+  // (đã cân → tab Nhập kho; đã nhập kho / đã ghi số → tab Đã xong).
+  const view = (el, f, p) => {
     f = f || FN[ID];
-    const perm = Store.perm(ID), rerender = () => APP.SCREENS[ID](el, f, {});
-    el.innerHTML = APP.header(f, '', { noNote: true })
-      + '<div class="small muted mb">Kho giao hàng thô → bếp sơ chế → cân 1 số sau sơ chế → hệ thống tự tính hao hụt, chia theo nhà cung cấp, nhập kho dạng sơ chế.</div>'
-      + '<div id="ppBody"><div class="muted small">Đang tải…</div></div>';
-    Store.query('PrepOrder/GetBoard', {}).then(x => {
+    const embed = !!(p && p.embed), perm = Store.perm(ID), rerender = () => view(el, f, p || {});
+    el.innerHTML = embed ? '<div id="ppTop"></div><div id="ppBody"><div class="muted small">Đang tải…</div></div><div class="small muted mt" id="ppFoot"></div>'
+      : APP.header(f, '', { noNote: true, noSub: true }) + '<div id="ppTop"></div><div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="ppBody"><div class="muted small">Đang tải…</div></div></div><div class="small muted mt" id="ppFoot"></div>';
+    const day = st.day || today();
+    Store.query('PrepOrder/GetBoard', { date: day }).then(x => {
       if (!el.isConnected) return;
-      const body = el.querySelector('#ppBody');
+      const body = el.querySelector('#ppBody'); if (!body) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
       if (!x.ok || !x.data) { body.innerHTML = `<div class="card panel muted">${esc(x.message || 'Không tải được phiếu sơ chế')}</div>`; return; }
-      const b = x.data;
-      if (!b.enabled) { body.innerHTML = '<div class="card panel"><b>Chưa bật sơ chế trên bản cài này.</b><div class="small muted mt">Phiếu sơ chế dùng khi bếp cân hàng sau sơ chế để tính hao hụt theo nhà cung cấp. Liên hệ quản trị viên để bật.</div></div>'; return; }
-      const chip = (k, l, n) => `<button class="chip ${st.tab === k ? 'active' : ''}" data-tab="${k}" style="font-size:13px;padding:8px 14px;min-height:40px">${l} <b>${U.num(n)}</b></button>`;
-      // D-162 e: quét tem lô thô để giao sơ chế (kho / bếp có quyền Thêm).
-      let html = perm.add !== false && APP.lotScanBox ? '<div class="card panel mb" id="ppScan"></div>' : '';
-      // D-162 b: lịch đo đối chứng hôm nay.
+      const b = x.data, full = b.mode === 'FULL', canEdit = perm.edit !== false;
+      if (!b.enabled) { body.innerHTML = '<div><b>Chưa bật sơ chế trên bản cài này.</b><div class="small muted mt">Phiếu sơ chế dùng khi bếp cân hàng sau sơ chế để tính hao hụt theo nhà cung cấp. Liên hệ quản trị viên để bật.</div></div>'; return; }
+      const seen = new Set(), all = [];
+      [].concat(b.listWaiting || [], b.listMissing || [], b.listPosted || []).forEach(o => { if (seen.has(o.id)) return; seen.add(o.id); all.push(Object.assign({ Id: o.id, stg: o.status === 'Posted' ? 'POSTED' : full && o.outputQuantity != null ? 'WEIGHED' : 'WAIT' }, o)); });
+      const rows = embed ? all.filter(o => o.stg === 'WAIT') : all;
+      if (embed && APP.khoTabCount) APP.khoTabCount('prep', rows.length);
+      // D-162 b: lịch đo đối chứng hôm nay (giữ) · chế độ Chỉ đo giữ ô quét tem lô thô để giao sơ chế (chế độ Đầy đủ: Kho giao ở Kho hôm nay).
       const ctl = b.listControl || [];
-      if (ctl.length) html += `<div class="notice warn mb">${I('alert')}<div><b>Hôm nay đo đối chứng</b>${ctl.map(c => `${esc(c.ingredientName || '')} – sơ chế riêng ${esc((c.listSupplierName || []).join(' / '))}${c.done ? ' <span class="good">✓ đã đo</span>' : c.skipReason ? ` <span class="small muted">(bỏ qua: ${esc(c.skipReason)})</span>` : ''}`).join('<br>')}</div></div>`;
-      html += `<div class="row-flex mb" style="gap:8px;flex-wrap:wrap">${chip('waiting', 'Chờ cân sau', b.countWaiting)}${chip('posted', b.mode === 'FULL' ? 'Đã nhập kho' : 'Đã ghi số', b.countPosted)}${chip('missing', 'Thiếu số cân', b.countMissing)}<span class="small muted" style="margin-left:auto">${U.date(b.date)} · chế độ ${esc(b.modeName || '')}</span></div>`;
-      const pool = st.tab === 'missing' ? b.listMissing : b.listWaiting;
-      const posted = `<div class="card panel"><b>${b.mode === 'FULL' ? 'Đã nhập kho hôm nay' : 'Đã ghi số hôm nay'}</b>${b.listPosted.length ? b.listPosted.map(postedRow).join('') : '<div class="small muted mt">Chưa có phiếu nào.</div>'}</div>`;
-      if (st.tab === 'posted') {
-        html += posted;
-      } else if (!pool.length) {
-        html += `<div class="grid g-main"><div class="card panel muted">${st.tab === 'missing' ? 'Không có phiếu ngày trước còn thiếu số cân.' : 'Chưa có hàng chờ cân sau. Kho bấm "Giao sơ chế" trên phiếu nhận hàng để chuyển hàng thô sang đây.'}</div>${posted}</div>`;
-      } else {
-        const sel = pool.find(o => o.id === st.sel) || pool[0];
-        st.sel = sel.id;
-        if (st.ctlFor !== sel.id) { st.ctlFor = sel.id; st.control = !!sel.controlRequired && (sel.listLine || []).length > 1 && perm.edit !== false; }
-        const others = pool.filter(o => o.id !== sel.id);
-        html += `<div class="grid g-main"><div id="ppCard" style="min-width:0">${card(sel, b, perm, rerender)}</div><div style="display:flex;flex-direction:column;gap:12px;min-width:0">`
-          + `<div class="card panel"><b>${st.tab === 'missing' ? 'Phiếu ngày trước chưa cân' : 'Còn chờ'}</b>${others.length ? others.map(o => sideRow(o, false)).join('') : '<div class="small muted mt">Không còn phiếu khác.</div>'}</div>${posted}</div></div>`;
-      }
-      body.innerHTML = html;
-      const scan = body.querySelector('#ppScan');
+      let top = !full && perm.add !== false && APP.lotScanBox ? '<div class="card panel mb" id="ppScan"></div>' : '';
+      if (ctl.length) top += `<div class="notice warn mb">${I('alert')}<div><b>Hôm nay đo đối chứng</b>${ctl.map(c => `${esc(c.ingredientName || '')} – sơ chế riêng ${esc((c.listSupplierName || []).join(' / '))}${c.done ? ' <span class="good">✓ đã đo</span>' : c.skipReason ? ` <span class="small muted">(bỏ qua: ${esc(c.skipReason)})</span>` : ''}`).join('<br>')}</div></div>`;
+      el.querySelector('#ppTop').innerHTML = top;
+      const overH = b.prepOverdueHours || 4, hrs = o => (Date.now() - new Date(o.createdDate).getTime()) / 36e5;
+      const stTag = o => (o.stg === 'POSTED' ? UI.tag(full ? 'Đã nhập kho' : 'Đã ghi số', 'green') : o.stg === 'WEIGHED' ? UI.tag('Đã cân – chờ Kho nhập', 'blue')
+        : hrs(o) > overH ? UI.tag(`Quá ${U.num(hrs(o), 1)} giờ`, 'red') : UI.tag('Chờ sơ chế', 'orange'));
+      const editable = o => o.stg === 'WAIT' && canEdit && o.canPost && !(o.controlRequired && (o.listLine || []).length > 1);
+      const pre = `<span class="row-flex" style="gap:4px"><button type="button" class="btn sm" data-pd="-1" aria-label="Ngày trước">‹</button><input type="date" class="input" id="ppDay" value="${day}" style="width:150px" aria-label="Ngày"><button type="button" class="btn sm" data-pd="1" aria-label="Ngày sau">›</button></span>`;
+      const save = (o, v) => {
+        if (v == null || v <= 0 || v > o.inputQuantity) return UI.toast(`Số sau sơ chế phải lớn hơn 0 và không vượt ${kg(o.inputQuantity)} ${esc(o.unitName || 'kg')}`, 'warn');
+        Store.act(full ? 'PrepOrder/SetOutput' : 'PrepOrder/Post', { json: { id: o.id, isControl: false, outputQuantity: v, listLine: [] }, tables: TABLES, quiet: true }).then(r => {
+          if (!r.ok) return UI.toast(esc(r.message || 'Không ghi được số cân'), 'err');
+          rerender();
+          if (full) UI.undoToast(esc((r.res && r.res.responseMessage) || `Đã ghi ${kg(v)} ${o.unitName || 'kg'} ${o.ingredientName || ''}`) + ' – chờ Kho nhập kho', () => Store.act('PrepOrder/UndoWeigh', { form: { id: o.id }, tables: TABLES }).then(u => { if (u.ok) rerender(); }), b.undoSeconds || 10);
+          else UI.toast(esc((r.res && r.res.responseMessage) || 'Đã ghi số'), 'ok');
+        });
+      };
+      const tabs = full
+        ? [{ k: 'WAIT', label: 'Chờ sơ chế', warn: true, pred: o => o.stg === 'WAIT' }, { k: 'WEIGHED', label: 'Đã cân – chờ Kho nhập', pred: o => o.stg === 'WEIGHED' }, { k: 'POSTED', label: 'Đã nhập kho', pred: o => o.stg === 'POSTED' }]
+        : [{ k: 'WAIT', label: 'Chờ sơ chế', warn: true, pred: o => o.stg === 'WAIT' }, { k: 'POSTED', label: 'Đã ghi số', pred: o => o.stg === 'POSTED' }];
+      UI.table(body, {
+        rows, navKey: ID, onRow: id => { const o = rows.find(z => z.Id === id); if (o) openCard(o, b, perm, rerender); },
+        cols: [{ k: 'prepOrderNumber', label: 'Phiếu', render: o => `<b>${esc(o.prepOrderNumber || '')}</b>` },
+          { k: 'ingredientName', label: 'Nguyên liệu → dạng sơ chế', render: o => `${esc(o.ingredientName || '')}${o.preppedIngredientName ? ` → ${esc(o.preppedIngredientName)}` : ''}${o.controlRequired ? '<div class="small warn">Đo đối chứng – bấm dòng để cân riêng từng NCC</div>' : ''}` },
+          { k: 'sup', label: 'Nhà cung cấp', render: o => esc([...new Set((o.listLine || []).map(l => l.supplierName || '').filter(Boolean))].join(', ')), sortv: o => ((o.listLine || [])[0] || {}).supplierName || '' },
+          { k: 'inputQuantity', label: 'Cân trước (Kho)', num: true, render: o => `${kg(o.inputQuantity)} ${esc(o.unitName || 'kg')}` },
+          { k: 'outputQuantity', label: 'Cân sau', num: true, render: o => (editable(o) ? `<input class="input" data-pw="${esc(o.id)}" inputmode="decimal" placeholder="0,0" style="width:100px;text-align:right" aria-label="Cân sau sơ chế">` : o.outputQuantity != null ? `${kg(o.outputQuantity)} ${esc(o.unitName || 'kg')}` : '–') },
+          { k: 'wastePercent', label: 'Hao hụt', num: true, render: o => (o.wastePercent != null ? `<span class="${o.wasteAlert ? 'bad' : ''}">${kg(o.wastePercent)} %</span>` : '–') },
+          { k: 'createdDate', label: 'Giao lúc', render: o => `${time(o.createdDate)}${o.createdByName ? ' · ' + esc(o.createdByName) : ''}` },
+          { k: 'stg', label: 'Trạng thái', render: stTag }],
+        actions: o => (editable(o) ? `<button class="btn xs primary" data-pg="${esc(o.id)}">Ghi</button>` : '') + (o.stg !== 'POSTED' && canEdit ? `<button class="btn xs" data-px="${esc(o.id)}">Tách lỗi…</button>` : '')
+          + (o.stg === 'POSTED' && o.outputLotId && APP.lotLabels && perm.print !== false ? `<button class="btn xs" data-tag="${esc(o.id)}">${I('lot')} Tem</button>` : ''),
+        list2: Object.assign({ item: 'phiếu', unit: 'phiếu', placeholder: 'Tìm phiếu, nguyên liệu, NCC…', pre,
+          searchText: o => [o.preppedIngredientName].concat((o.listLine || []).map(l => l.supplierName)).filter(Boolean).join(' '),
+        }, embed ? {} : { tabsEl: el.querySelector('[data-dltabs]'), tabs: tabs.concat([{ k: 'all', label: 'Tất cả', pred: () => true }]) }, {
+          filters: [{ k: 'ing', label: 'Nguyên liệu', get: o => o.ingredientName || '' }] }),
+        after: root => {
+          root.querySelectorAll('[data-pw]').forEach(i => i.onkeydown = e => { if (e.key !== 'Enter') return; e.preventDefault(); const o = rows.find(z => z.id === i.dataset.pw); save(o, parse(i.value)); });
+          root.querySelectorAll('[data-pg]').forEach(bt => bt.onclick = e => { e.stopPropagation(); const o = rows.find(z => z.id === bt.dataset.pg), i = root.querySelector(`[data-pw="${bt.dataset.pg}"]`); if (o.controlRequired && (o.listLine || []).length > 1) return openCard(o, b, perm, rerender); save(o, parse(i && i.value)); });
+          root.querySelectorAll('[data-px]').forEach(bt => bt.onclick = e => { e.stopPropagation(); splitDefect(rows.find(z => z.id === bt.dataset.px), rerender); });
+          root.querySelectorAll('[data-tag]').forEach(bt => bt.onclick = e => { e.stopPropagation(); const o = rows.find(v => v.id === bt.dataset.tag); if (o) APP.lotLabels([{ id: o.outputLotId, lotNumber: o.outputLotNumber, ingredientName: o.preppedIngredientName }]); });
+          root.querySelectorAll('[data-pd]').forEach(bt => bt.onclick = () => { st.day = U.addDays(day, +bt.dataset.pd); rerender(); });
+          const di = root.querySelector('#ppDay'); if (di) di.onchange = () => { st.day = di.value || null; rerender(); };
+        },
+      });
+      el.querySelector('#ppFoot').textContent = full ? 'Tổ sơ chế không có nút Nhập kho – Nhân viên kho nhận lại và nhập kho (tách nhiệm). Gõ số cân sau sơ chế ngay trên dòng → Enter; hàng lỗi: “Tách lỗi…” – không tính vào hao hụt.'
+        : 'Chế độ Chỉ đo: gõ số cân sau sơ chế trên dòng → Enter – hệ thống ghi số và hao hụt, tồn kho không đổi.';
+      const scan = el.querySelector('#ppScan');
       if (scan) {
         const box = APP.lotScanBox(scan, code => Store.act('PrepOrder/ScanLot', { form: { Code: code }, tables: TABLES, quiet: true }).then(r => {
           if (!r.ok) return box.say(I('alert') + ' ' + esc(r.message || 'Không giao sơ chế được lô này'), 'err');
-          UI.toast(esc(r.res.responseMessage || 'Đã giao sơ chế'), 'ok');
-          st.tab = 'waiting'; st.sel = r.res.data && r.res.data.id; st.ctlFor = null; rerender();
+          UI.toast(esc(r.res.responseMessage || 'Đã giao sơ chế'), 'ok'); rerender();
         }), { focus: false, keepFocus: false, placeholder: 'Quét tem lô hàng thô để giao sơ chế (hoặc gõ mã lô) rồi Enter' });
       }
-      body.querySelectorAll('[data-tab]').forEach(c => c.onclick = () => { st.tab = c.dataset.tab; st.sel = null; st.control = false; rerender(); });
-      body.querySelectorAll('[data-tag]').forEach(c => c.onclick = () => { const o = b.listPosted.find(v => v.id === c.dataset.tag); if (o) APP.lotLabels([{ id: o.outputLotId, lotNumber: o.outputLotNumber, ingredientName: o.preppedIngredientName }]); });
-      body.querySelectorAll('[data-sel]').forEach(c => c.onclick = () => { st.sel = c.dataset.sel; st.control = false; rerender(); });
-      const cardEl = body.querySelector('#ppCard');
-      if (cardEl) bind(cardEl, pool.find(o => o.id === st.sel), b, perm, rerender);
     });
-  });
+  };
+  APP.register(ID, view);
+  APP.khoViews = Object.assign(APP.khoViews || {}, { prep: view });
 })();

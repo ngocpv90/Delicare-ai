@@ -164,6 +164,7 @@
     const fd = new FormData();
     Object.entries(obj || {}).forEach(([k, v]) => {
       if (v === null || v === undefined || v === '') return;
+      if (Array.isArray(v)) { v.forEach(x => { if (x !== null && x !== undefined && x !== '') fd.append(k, String(x)); }); return; } // KHO-2.2: List<T> [FromForm] = lặp tên trường
       fd.append(k, typeof v === 'boolean' ? (v ? 'true' : 'false') : String(v));
     });
     return fd;
@@ -257,6 +258,12 @@
   AGENT_TABS.forEach(t => TAB_OF[t] = 'ai-agents');
   // AI-25.4 (D-143): mục quyền nhận bản tin – hiện dưới Trung tâm Agent ở màn phân quyền; KHÔNG nằm trong AGENT_TABS (không mở quyền vào Trung tâm Agent).
   BRIEF_TABS.forEach(t => TAB_OF[t] = 'ai-agents');
+  const KHO_DOC_TABS = ['scm-gr', 'scm-issue', 'scm-transfer', 'scm-stockcount', 'scm-supplier-return', 'scm-disposal']; // KHO-4.3 (D-185 d): tab của Chứng từ kho (khớp MenuTabs)
+  KHO_DOC_TABS.forEach(t => TAB_OF[t] = 'scm-docs');
+  ['scm-kstore', 'scm-prep', 'scm-wh-status'].forEach(t => TAB_OF[t] = 'scm-today'); // KHO-5.5 (D-188 b): mục quyền tab / nút của Việc kho hôm nay (khớp MenuTabs)
+  ['qc-checklist-result', 'qc-temperature', 'qc-cleaning', 'qc-cleaning-result'].forEach(t => TAB_OF[t] = 'qc-record'); // QA-1.5 (D-190): mục quyền tab của Ghi ATTP hôm nay (khớp MenuTabs)
+  TAB_OF['qc-inspection'] = 'qc-book'; // QA-1.5: Kiểm tra hàng nhập = tab của Sổ ATTP
+  TAB_OF['scm-supplier-material'] = 'scm-supplier'; // PM-2 (D-183 e): quyền Bảng giá NCC = tab của trang Nhà cung cấp (khớp MenuTabs)
   const idOfLink = l => String(l || '').replace(/^#\//, '').split('?')[0];
   const PERM_ALIAS = { 'crm-customer-360': 'crm-customer', 'scm-supplier-360': 'scm-supplier', 'adm-employee-360': 'adm-employee',
     // MENU-4.3 (D-75 e): bảng con không còn mục menu → quyền của màn cha (khớp máy chủ ScreenMap.ParentByClass).
@@ -286,7 +293,7 @@
     // UI-6.21 (D-102): nhóm nguyên liệu / nhóm món quản lý trong màn Nguyên liệu / Món ăn.
     'scm-ingredient-cat': 'scm-ingredient', 'menu-dish-cat': 'menu-dish',
     'scm-uom-conversion': 'scm-uom' }; // UI-6.22 (D-103)
-  const NAME_FIELDS = ['DisplayName', 'Name', 'FullName', 'MetricName', 'ChannelName', 'BotName', 'ItemName', 'NameVN', 'MealName', 'FileName', 'UserName'];
+  const NAME_FIELDS = ['DisplayName', 'Name', 'FullName', 'MetricName', 'ChannelName', 'BotName', 'ItemName', 'NameVN', 'FullNameVN', 'MealName', 'FileName', 'UserName'];
   const NO_FIELDS = ['OrderNumber', 'ContractNumber', 'RequestNumber', 'PurchaseOrderNumber', 'ReceiptNumber', 'LotNumber', 'IssueNumber', 'CountNumber', 'PlanNumber', 'ProductionOrderNumber', 'BatchNumber', 'PackingOrderNumber', 'DeliveryNumber', 'RouteNo', 'InspectionNumber', 'CleaningBatchNumber', 'TransactionNumber', 'RequirementNo', 'RequestNo', 'ComplaintNo', 'LicensePlate', 'VersionCode', 'MetricCode', 'BotCode', 'ChannelCode', 'Code', 'ItemCode', 'IdempotencyKey', 'JobCode'];
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
   const Store = {
@@ -507,6 +514,12 @@
         // UI-6.52 (D-139): Bảng điều hành – không có quyền tab Tổng quan nhưng có quyền Chỉ số / Giá vốn / Kết quả kinh doanh → vào màn, chỉ thấy tab đó.
         if (screen === 'dash-exec' && !hp.access && DASH_TABS.some(s => HOST.perm(s).access)) return { access: true, tabsOnly: true };
         if (screen === 'ai-agents' && !hp.access && AGENT_TABS.some(s => HOST.perm(s).access)) return { access: true, tabsOnly: true };
+        // SX-1.4 (D-191): Mẻ nấu / Hao hụt ẩn menu (listMenu không có dòng) nhưng giữ quyền ở máy chủ → Xem = Sổ sản xuất hoặc Bếp hôm nay; Thêm / Sửa = Bếp hôm nay.
+        if ((screen === 'prod-batch' || screen === 'prod-waste') && !hp.access) {
+          const bk = HOST.perm('prod-book'), kt = HOST.perm('prod-kitchen-today');
+          return { access: !!(bk.access || kt.access), add: kt.add === true, edit: kt.edit === true, del: false, exp: bk.exp === true, print: bk.print === true, imp: false };
+        }
+        if (screen === 'scm-docs' && !hp.access && KHO_DOC_TABS.some(s => HOST.perm(s).access)) return { access: true, tabsOnly: true }; // KHO-4.3: thiếu dòng quyền mục mới vẫn vào được khi có Xem 1 loại
         return hp;
       }
       const g = Store.one('UserGroup', 'Name', Store.user.group);

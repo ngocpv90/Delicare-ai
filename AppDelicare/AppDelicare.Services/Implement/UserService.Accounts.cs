@@ -263,6 +263,14 @@ namespace AppDelicare.Services.Implement
                         result.ListSkipped.Add(string.Format(ConstantHelper.Message.AccountBulkNoGroupLeft, u.UserName));
                         continue;
                     }
+                    // ROLE-MULTI-1.3 (D-163 l): gán hàng loạt không có lý do kiêm nhiệm → bỏ qua tài khoản sinh cặp xung đột mới (gán riêng để ghi lý do).
+                    var before = current.Where(c => c.UserGroupId != null).Select(c => c.UserGroupId!.Value).ToList();
+                    var newConflicts = (await RoleConflictsOfAsync(after)).Except(await RoleConflictsOfAsync(before)).ToList();
+                    if (newConflicts.Count > 0)
+                    {
+                        result.ListSkipped.Add(string.Format(ConstantHelper.Message.RoleConflictBulkSkipped, u.UserName, string.Join(", ", newConflicts)));
+                        continue;
+                    }
                     foreach (var c in current.Where(c => c.UserGroupId is { } cg && remove.Contains(cg)))
                     {
                         c.IsDeleted = true;

@@ -109,7 +109,7 @@ namespace AppDelicare.Services.Jobs
                 var data = new
                 {
                     title = $"{g.Count()} khách chưa đăng ký suất tuần {monday:dd/MM} – {monday.AddDays(6):dd/MM}",
-                    detail = "Liên hệ khách gửi đăng ký suất tuần sau (Đăng ký suất tuần).",
+                    detail = "Khách chưa có số tuần sau: gửi số gợi ý cho khách hoặc nhập số khách mới (Đăng ký suất tuần · Việc của tôi). Điểm đã gửi mà khách im lặng sẽ được hệ thống tự xác nhận lúc chốt tuần.",
                     lines = g.Take(30).Select(c => "• " + (c.DisplayName ?? c.Name)).ToList(),
                 };
                 string key = $"{NotificationCatalog.OrderWeekMissing}:{monday:yyyyMMdd}:{(g.Key is { } u ? u.ToString("N") : "none")}";

@@ -21,5 +21,8 @@ namespace AppDelicare.Model.Entity
         public string? Status { get; set; }
         public string? Note { get; set; }
         public string? ReceiptNumber { get; set; }
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Số hóa đơn / phiếu giao NCC (thay thẻ [HĐ NCC]).</summary>
+        [MaxLength(50)]
+        public string? SupplierInvoiceNo { get; set; }
     }
 }

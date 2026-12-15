@@ -7,7 +7,7 @@ updated: 2026-11-29
 
 ## 1. Bạn là ai
 
-- Người duyệt theo ma trận D-79 (MENU-5): **CEO** (việc lớn: hợp đồng, đơn mua ≥ 50 triệu), **COO** (việc vận hành), **SAL-HEAD** (sửa đơn sau chốt), **OPS-SCM-HEAD** (đề nghị mua cấp 1, kiểm kê cấp 1), **FIN-ACC** (kiểm kê cấp 2), **FIN-HR** (đơn nghỉ / đổi ca), **QA** (kết luận kiểm tra hàng nhập, Đạt / Tạm giữ / Loại mẻ làm tay, Giữ / thả lô). Bảng đủ ở mục 3.
+- Người duyệt theo ma trận D-79 (MENU-5): **CEO** (việc lớn: hợp đồng; cùng COO duyệt **phiếu mua**), **COO** (việc vận hành), **SAL-HEAD** (sửa đơn sau chốt), **OPS-SCM-HEAD** (kiểm kê cấp 1), **FIN-ACC** (kiểm kê cấp 2), **FIN-HR** (đơn nghỉ / đổi ca), **QA** (kết luận kiểm tra hàng nhập, Đạt / Tạm giữ / Loại mẻ làm tay, Giữ / thả lô). Bảng đủ ở mục 3.
 - **Người gửi không duyệt bất kỳ cấp nào của yêu cầu mình** (D-79 a5 – thay D-52 d; cấu hình `BusinessRules:ApprovalBlockSelfApproval`, mặc định bật; tài khoản quản trị được miễn). Yêu cầu do bạn gửi không hiện trong *Chờ tôi duyệt*; hộp duyệt hiện nhãn **Bạn gửi – chờ người khác duyệt**; bấm Duyệt báo *Bạn là người gửi yêu cầu này – cần người khác duyệt*. Bạn vẫn **hủy** được yêu cầu của mình.
 - **Tab Tất cả** của màn Phê duyệt (xem mọi yêu cầu): chỉ CEO, CEO-PMO, COO (quyền *Tất cả yêu cầu duyệt* – chỉ xem, **không** làm người có nó duyệt được mọi loại) và FIN-IT. Người duyệt khác thấy Chờ tôi duyệt / Tôi đã gửi / Tôi đã duyệt.
 - Quyền duyệt = quyền **Truy cập + Sửa** trên mục menu **"Phê duyệt › …"** (`#/wf-inbox?type=<màn>`) do quản trị cấp (`01_QUAN_TRI.md`).
@@ -34,11 +34,12 @@ updated: 2026-11-29
 | Hợp đồng (CONTRACT) | KD **Gửi duyệt** hợp đồng | `crm-contract` | CEO |
 | Đơn lệch > 30% (ORDER_DEVIATION) | **Không còn phát sinh** (BIZ-2.1: trước giờ chốt sửa số không đi duyệt, lệch > 30 % so TB 4 tuần chỉ cảnh báo). Yêu cầu loại này tạo trước đó vẫn duyệt / từ chối được | `crm-order` (Phê duyệt › Đơn đặt suất (sửa sau chốt)) | SAL-HEAD / COO |
 | Đổi đơn sau giờ chốt (ORDER_CHANGE_AFTER_CUTOFF) | Yêu cầu đổi đơn sau 20:00 D-1 (nút **Yêu cầu sửa sau chốt** trong ngăn chi tiết đơn) | `crm-order` (Phê duyệt › Đơn đặt suất (sửa sau chốt)) | **SAL-HEAD (Trưởng KD) / COO** (D-79 d – thay SAL-CON) |
-| Đề nghị mua (PURCHASE_REQUEST) | Mua hàng **Gửi duyệt** PR | Cấp 1 `scm-pr-l1` (Đề nghị mua – cấp 1) → Cấp 2 `scm-pr-l2` (Đề nghị mua – cấp 2) | OPS-SCM-HEAD → COO |
-| Đơn mua (PURCHASE_ORDER) | **Gửi duyệt** PO | `scm-po` (Đơn mua hàng); PO ≥ 50.000.000 đ: `scm-po-director` (Đơn mua hàng ≥ 50 triệu) | COO; ≥ 50 triệu: CEO |
+| **Phiếu mua** (PURCHASE_REQUEST, số `PM-…` – PM-1, D-180) | Mua hàng **Lập phiếu & gửi duyệt** ở màn Mua hàng | **Một cấp** `scm-pm` (Phê duyệt › Phiếu mua) – duyệt cả phiếu hoặc từng NCC × ngày giao; từ chối bắt buộc lý do; ngưỡng tự duyệt `BusinessRules:PurchaseSlipAutoApproveMaxAmount` = 0 (mọi phiếu đều duyệt) | COO, CEO (gán thêm nhóm khác trên ma trận quyền) |
+| Đơn mua (PURCHASE_ORDER) | **Không còn phát sinh** – đơn mua sinh từ phiếu mua đã duyệt, không gửi duyệt riêng; bỏ ngưỡng 50 triệu (PM-1). Yêu cầu đề nghị mua / đơn mua tạo trước PM-1 vẫn duyệt / từ chối được (mở thẳng *Phê duyệt › Phiếu mua*) | – | – |
 | Kiểm kê (STOCK_COUNT) | Kiểm kê chênh lệch > 2% | `scm-stockcount` (Phiếu kiểm kê – cấp 1) → `scm-stockcount-l2` (Phiếu kiểm kê – cấp 2) | OPS-SCM-HEAD / COO → FIN-ACC |
 | Điều chỉnh tồn (STOCK_ADJUSTMENT) | Kho lập điều chỉnh tồn | `scm-adjustment` | COO |
 | Công thức (RECIPE_VERSION) | Kế hoạch **Gửi duyệt** phiên bản công thức | `menu-recipe` | COO |
+| **Hậu kiểm công thức** (RECIPE_REVIEW – CT-1, D-181) | Bếp trưởng **Áp dụng ngay** phiên bản công thức (bản mới đã dùng) | `menu-recipe` (Phê duyệt › Công thức) | COO: **Đồng ý** = giữ · **Từ chối** = *Hoàn tác về bản trước* (bắt buộc lý do). Thẻ ⚠ khi có nguyên liệu lệch trên đơn mua đã duyệt / đã gửi. Không duyệt hàng loạt |
 | Đề xuất đổi món (MENU_CHANGE) | Lập đề xuất đổi món | `menu-change-request` | COO |
 | Kế hoạch sản xuất | Nút **Duyệt** trên kế hoạch | `prod-plan` | COO |
 | Thực đơn tuần | Nút **Duyệt** trên thực đơn | `menu-menu` | COO |
@@ -51,7 +52,7 @@ updated: 2026-11-29
 | Đổi nhóm quyền (USER_ACCOUNT_GROUP) | Đổi chức danh mà nhóm gợi ý mới khác nhóm hiện tại | `adm-user` | FIN-IT |
 | Mở lại tài khoản (USER_ACCOUNT_REOPEN) | Nhân viên nghỉ việc quay lại làm (trạng thái *Đang làm*) | `adm-user` | FIN-IT |
 
-- Hợp đồng · Chính sách giá · Đơn mua ≥ 50 triệu: CEO (D-79 a6 – CEO chỉ duyệt việc lớn; quá hạn vẫn leo thang lên CEO). Mục *Phê duyệt › Chính sách giá* là quyền duyệt **Phụ lục điều chỉnh giá** của hợp đồng (UI-6.4, D-83 – đóng GAP-PERM-03): tóm tắt giá cũ → giá mới, chênh %, ngày áp dụng, có file phụ lục đã ký chưa; mục cũ *Đề nghị mua hàng* (`scm-pr`) ẩn (D-52 a).
+- Hợp đồng · Chính sách giá: CEO (D-79 a6 – CEO chỉ duyệt việc lớn; quá hạn vẫn leo thang lên CEO). Mục *Phê duyệt › Chính sách giá* là quyền duyệt **Phụ lục điều chỉnh giá** của hợp đồng (UI-6.4, D-83 – đóng GAP-PERM-03): tóm tắt giá cũ → giá mới, chênh %, ngày áp dụng, có file phụ lục đã ký chưa; mục cũ *Đề nghị mua hàng* (`scm-pr`) ẩn (D-52 a).
 - DB đang chạy: quyền duyệt đặt bằng `DB/scripts/D79_permission_matrix.sql` (thay `BIZ2_order_approvers.sql`).
 
 - **Hạn theo mốc nghiệp vụ (FIX-E2E-1.2, D-163 b):** các loại sau có hạn = **mốc của chứng từ**, không phải 48 giờ:

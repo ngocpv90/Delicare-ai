@@ -379,8 +379,9 @@ namespace AppDelicare.Services.Implement.Agent
             },
             new AgentCommandDef
             {
-                Code = "propose_purchase_order", Title = "Lập đơn mua", Agents = ["PROC"], Screen = "scm-po", Action = PermissionAction.Add,
-                Description = "Đề xuất LẬP + GỬI DUYỆT đơn mua cho 1 NCC (nguyên liệu, số lượng, giá) – người mua hàng xác nhận; đơn ≥ ngưỡng vẫn qua bước Giám đốc như web.",
+                // PM-1 (D-180 h): đơn mua chỉ sinh từ phiếu mua đã duyệt → agent đề xuất LẬP PHIẾU MUA (giữ mã lệnh cũ cho tools.txt / Hermes).
+                Code = "propose_purchase_order", Title = "Lập phiếu mua", Agents = ["PROC"], Screen = PurchaseSlipRules.ScreenId, Action = PermissionAction.Add,
+                Description = "Đề xuất LẬP PHIẾU MUA cho 1 NCC (nguyên liệu, số lượng, ngày giao – trống = ngày mai) – người mua hàng xác nhận → phiếu chờ duyệt ở Phê duyệt › Phiếu mua; đơn giá theo Bảng giá NCC.",
                 InputSchemaJson = "{\"type\":\"object\",\"properties\":{\"ma_ncc\":{\"type\":\"string\",\"description\":\"Mã NCC\"},\"ngay_giao\":{\"type\":\"string\",\"description\":\"Ngày giao yyyy-MM-dd\"},"
                     + "\"dong\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"ma_nl\":{\"type\":\"string\"},\"so_luong\":{\"type\":\"number\"},\"don_gia\":{\"type\":\"number\"}},\"required\":[\"ma_nl\",\"so_luong\"]}}," + Common + "},"
                     + "\"required\":[\"ma_ncc\",\"dong\",\"ly_do\"]}",
@@ -401,54 +402,44 @@ namespace AppDelicare.Services.Implement.Agent
                         string code = AgentToolRegistry.Str(l, "ma_nl") ?? throw new AgentToolException("Dòng thiếu mã nguyên liệu");
                         var ing = await db.Ingredient.AsNoTracking().FirstOrDefaultAsync(i => !i.IsDeleted && i.Code == code) ?? throw new AgentToolException($"Không có nguyên liệu «{code}»");
                         decimal qty = l.TryGetProperty("so_luong", out var q) && q.TryGetDecimal(out var qv) && qv > 0 ? qv : throw new AgentToolException($"Số lượng {code} phải > 0");
-                        decimal? price = l.TryGetProperty("don_gia", out var pr) && pr.TryGetDecimal(out var pp) ? pp : null;
-                        if (price == null)
-                        {
-                            price = await db.SupplierMaterial.AsNoTracking().Where(sm => !sm.IsDeleted && sm.SupplierId == sup.Id && sm.IngredientId == ing.Id)
-                                .OrderByDescending(sm => sm.CreatedDate).Select(sm => (decimal?)sm.UnitPrice).FirstOrDefaultAsync();
-                        }
-                        if (price == null)
-                        {
-                            pv.Warnings.Add($"{code}: chưa có giá NCC – người duyệt kiểm giá");
-                        }
+                        // PM-1 (D-180 c): phiếu mua lấy đơn giá Bảng giá NCC (bỏ qua don_gia gửi lên) – chưa có giá thì không lập được.
+                        decimal? price = await db.SupplierMaterial.AsNoTracking().Where(sm => !sm.IsDeleted && sm.SupplierId == sup.Id && sm.IngredientId == ing.Id)
+                            .OrderByDescending(sm => sm.CreatedDate).Select(sm => (decimal?)sm.UnitPrice).FirstOrDefaultAsync()
+                            ?? throw new AgentToolException($"{code}: NCC «{sup.Code}» chưa có giá trong Bảng giá NCC – thêm giá trước khi lập phiếu mua");
                         Guid? unit = ing.PurchaseUomId ?? ing.BaseUomId;
                         string? unitName = unit == null ? null : await db.UnitMeasure.AsNoTracking().Where(u => u.Id == unit).Select(u => u.Name).FirstOrDefaultAsync();
                         total += qty * (price ?? 0);
                         pv.Lines.Add([$"{ing.Code} {ing.Name}", $"{qty:0.###}", unitName, price?.ToString("#,0"), (qty * (price ?? 0)).ToString("#,0")]);
                         outLines.Add(new JsonObject { ["ingredientId"] = ing.Id.ToString(), ["quantity"] = qty, ["unitId"] = unit?.ToString(), ["unitPrice"] = price });
                     }
-                    DateTime? delivery = AgentToolRegistry.Str(a, "ngay_giao") is { } d && DateTime.TryParse(d, out var dd) ? dd.Date : null;
-                    pv.Summary = $"Đơn mua {sup.Name}: {pv.Lines.Count} dòng, {total:#,0} đ";
+                    DateTime? delivery = (AgentToolRegistry.Str(a, "ngay_giao") is { } d && DateTime.TryParse(d, out var dd) ? dd.Date : (DateTime?)null)
+                        ?? Svc<AppDelicare.Data.Share.IClock>(sp).Today.AddDays(1);
+                    // KD-1.7 (D-167 d): muộn nhất giờ chốt đặt NCC (20:00) ngày trước ngày giao – sau đó không lập đơn mua cho ngày giao đó.
+                    var plan = Svc<Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.PurchasePlanOptions>>(sp).Value;
+                    DateTime nowAt = Svc<AppDelicare.Data.Share.IClock>(sp).Now;
+                    if (delivery is { } dv && nowAt >= dv.AddDays(-1) + AppDelicare.Services.Implement.PurchasePlan.PurchasePlanRules.ParseTime(plan.SupplierCutoffTime, new TimeSpan(20, 0, 0)))
+                    {
+                        throw new AgentToolException($"Đã qua giờ chốt đặt NCC {plan.SupplierCutoffTime} ngày {dv.AddDays(-1):dd/MM} – không lập đơn mua giao {dv:dd/MM}; phần thiếu báo Bếp trưởng + Mua hàng xử lý (tồn / thay thế / mua ngoài)");
+                    }
+                    pv.Summary = $"Phiếu mua {sup.Name} giao {delivery:dd/MM}: {pv.Lines.Count} dòng, {total:#,0} đ";
                     pv.MainValue = $"{total:#,0} đ";
                     pv.Payload = new JsonObject { ["supplierId"] = sup.Id.ToString(), ["expected"] = delivery?.ToString("yyyy-MM-dd"), ["lines"] = outLines, ["reason"] = AgentToolRegistry.Str(a, "ly_do") };
                     return pv;
                 },
                 ExecuteAsync = async (sp, p, approver, note) =>
                 {
-                    var po = Svc<IPurchaseOrderService>(sp);
-                    Guid id = Guid.NewGuid();
-                    DateTime? expected = p["expected"]?.GetValue<string?>() is { } e ? DateTime.Parse(e) : null;
-                    var saved = await po.Save(new AppDelicare.Model.Request.PurchaseOrderRequest
+                    Guid supplierId = Guid.Parse(p["supplierId"]!.GetValue<string>());
+                    DateTime day = p["expected"]?.GetValue<string?>() is { } e ? DateTime.Parse(e) : Svc<IClock>(sp).Today.AddDays(1);
+                    var slip = await Svc<IPurchaseRequestService>(sp).CreateSlip(new AppDelicare.Model.Request.Custom.PurchaseSlipCreateRequest
                     {
-                        Id = id, SupplierId = Guid.Parse(p["supplierId"]!.GetValue<string>()), OrderDate = Svc<IClock>(sp).Today, ExpectedDeliveryDate = expected,
-                        Note = $"[Agent PROC] {p["reason"]}",
-                    }, AppDelicare.Model.Helper.ConstantHelper.TypeSave.Insert);
-                    if (saved.ResponseCode != 200)
-                    {
-                        return (saved.ResponseMessage ?? "Không lập được đơn mua", null);
-                    }
-                    var lines = (p["lines"] as JsonArray ?? []).OfType<JsonObject>().Select(l => new AppDelicare.Model.Request.Custom.PurchaseOrderLineInput
-                    {
-                        IngredientId = Guid.Parse(l["ingredientId"]!.GetValue<string>()), Quantity = l["quantity"]!.GetValue<decimal>(),
-                        UnitId = l["unitId"]?.GetValue<string?>() is { } u ? Guid.Parse(u) : null, UnitPrice = l["unitPrice"]?.GetValue<decimal?>(),
-                    }).ToList();
-                    var upd = await po.UpdateLines(new AppDelicare.Model.Request.Custom.PurchaseOrderUpdateLinesRequest { Id = id, ExpectedDeliveryDate = expected, ListLine = lines });
-                    if (upd.ResponseCode != 200)
-                    {
-                        return (upd.ResponseMessage ?? "Không ghi được dòng đơn mua", null);
-                    }
-                    var sub = await po.Submit(new AppDelicare.Model.Request.Custom.PurchaseActionRequest { Id = id, Note = note });
-                    return sub.ResponseCode == 200 ? (null, $"Đã lập + gửi duyệt đơn mua {sub.Data?.PurchaseOrder?.PurchaseOrderNumber}") : (sub.ResponseMessage ?? "Không gửi duyệt được đơn mua", null);
+                        Note = $"[Agent PROC] {p["reason"]}{(string.IsNullOrWhiteSpace(note) ? string.Empty : " – " + note)}",
+                        ListLine = [.. (p["lines"] as JsonArray ?? []).OfType<JsonObject>().Select(l => new AppDelicare.Model.Request.Custom.PurchaseSlipLineInput
+                        {
+                            IngredientId = Guid.Parse(l["ingredientId"]!.GetValue<string>()), Quantity = l["quantity"]!.GetValue<decimal>(), RequiredDate = day,
+                            UnitId = l["unitId"]?.GetValue<string?>() is { } u ? Guid.Parse(u) : null, SupplierId = supplierId,
+                        })],
+                    });
+                    return slip.ResponseCode == 200 ? (null, $"Đã lập phiếu mua {slip.Data?.Slip?.Number} – chờ duyệt ở Phê duyệt › Phiếu mua") : (slip.ResponseMessage ?? "Không lập được phiếu mua", null);
                 },
             },
         ];
