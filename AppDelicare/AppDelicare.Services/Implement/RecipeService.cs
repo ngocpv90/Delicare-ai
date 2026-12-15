@@ -558,6 +558,7 @@ namespace AppDelicare.Services.Implement
                     return Result<RecipeCostModel>.Fail(ConstantHelper.Message.QuantityMustBePositive);
                 }
                 var cost = await CalculateCostAsync(id, mealCount, on);
+                await AttachPortionWarningsAsync(cost);
                 return cost == null
                     ? Result<RecipeCostModel>.Fail(ConstantHelper.Message.RecordNotFoundMessage)
                     : Result<RecipeCostModel>.Success(cost, ConstantHelper.Message.GetAllSuccessfully);

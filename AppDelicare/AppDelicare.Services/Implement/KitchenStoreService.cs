@@ -617,6 +617,11 @@ namespace AppDelicare.Services.Implement
                     rb.DoneText = rb.Done ? "Đã nhận dư / không có dư" : null;
                     var issued = issueLines.Where(x => x.ProductionOrderId == b.ProductionOrderId && x.Status == MaterialIssueStatus.Issued)
                         .GroupBy(x => x.IngredientId).ToList();
+                    // KSTORE3-E17-1 (UAT-FULL-3): bếp khai "thành phẩm dư" cho nguyên liệu THÔ (vd 6 kg cơm từ Gạo Nhật) → vẫn có dòng thành phẩm để kho cân / nhận,
+                    // không chỉ nguyên liệu sơ chế (trước đây dòng khai bị bỏ qua, số dư biến mất).
+                    var cookedDeclared = declared.TryGetValue(b.Id, out var decl)
+                        ? decl.Lines.Where(d => d.Kind == KindCooked && d.Quantity > 0).Select(d => d.IngredientId).ToHashSet()
+                        : [];
                     foreach (var g in issued)
                     {
                         var f = g.First();
@@ -628,7 +633,7 @@ namespace AppDelicare.Services.Implement
                             IssuedQuantity = g.Sum(x => x.Quantity), SourceLotId = lot == Guid.Empty ? null : lot, SourceLotNumber = li?.No, SourceExpiryDate = li?.ExpiryDate,
                             HoldHours = f.KitchenHoldHours ?? _rules.Prep.DefaultHoldHoursPrepped,
                         });
-                        if (_rules.Leftover.Enabled && (f.ProcessState == ProcessStates.Prepped || f.RequiresPrep))
+                        if (_rules.Leftover.Enabled && (f.ProcessState == ProcessStates.Prepped || f.RequiresPrep || cookedDeclared.Contains(f.IngredientId)))
                         {
                             rb.ListLine.Add(new KitchenReturnLineModel
                             {

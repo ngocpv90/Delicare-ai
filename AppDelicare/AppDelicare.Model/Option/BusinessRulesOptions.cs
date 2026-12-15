@@ -91,6 +91,10 @@ namespace AppDelicare.Model.Option
         /// <summary>WH2-E15-3 (UAT-FULL-2): nguyên liệu đơn vị đếm (Cái / Hũ / Cốc… – UnitMeasure.DecimalPrecision = 0) có định lượng / suất ngoài [Min; Max] → cảnh báo khi gửi duyệt công thức (vd 100 Hũ / suất do nhập nhầm g). PROPOSED – BA/PO CONFIRM.</summary>
         public decimal RecipeCountUnitPerPortionMin { get; set; } = 0.1m;
         public decimal RecipeCountUnitPerPortionMax { get; set; } = 10m;
+        /// <summary>KIT3-E16-1 (UAT-FULL-3): mã đơn vị bao gói (UnitMeasure.Code). Trong công thức nhiều dòng, nguyên liệu đơn vị này &gt; <see cref="RecipePackUnitPerPortionMax"/> / suất
+        /// → cảnh báo (vd "Sa tế 100 Lọ / 100 suất" = 1 lọ / suất). Công thức 1 dòng (bán nguyên hộp / hũ) không áp. PROPOSED – BA/PO CONFIRM.</summary>
+        public string[] RecipePackUnitCodes { get; set; } = ["LO", "CHAI", "GOI", "HOP", "HU", "BICH", "TUI", "THUNG", "CAN", "BINH", "BAO"]; // mảng: cấu hình thay hẳn danh sách
+        public decimal RecipePackUnitPerPortionMax { get; set; } = 0.2m;
         /// <summary>T13: ca giao mặc định theo loại suất (MealType → Shift.Code), D-19 / BUSINESS_RULES mục 0 (PROPOSED – BA/PO CONFIRM).</summary>
         public Dictionary<string, string> MealTypeDefaultShift { get; set; } = new(StringComparer.OrdinalIgnoreCase)
         {

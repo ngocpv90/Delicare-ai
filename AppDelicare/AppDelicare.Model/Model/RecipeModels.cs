@@ -53,6 +53,8 @@ namespace AppDelicare.Model.Model
         public Guid? PriceUnitId { get; set; }
         public decimal? Amount { get; set; }
         public string? Warning { get; set; }
+        /// <summary>KIT3-E16-1: định lượng / suất bất thường (đơn vị đếm / bao gói) – "Sa tế 1 Lọ / suất". Không ảnh hưởng Complete (chỉ nhắc kiểm lại).</summary>
+        public string? PortionWarning { get; set; }
         /// <summary>SCB-2.4 (D-161 b): dòng trỏ mã sơ chế → giá theo mã gốc (thô), lượng mua = lượng sơ chế ÷ (1 − hao hụt sơ chế); nguồn %: "MEASURED" (đo) / "LINE" (dòng) / "INGREDIENT" (chuẩn mã gốc).</summary>
         public Guid? PriceIngredientId { get; set; }
         public string? PriceIngredientName { get; set; }

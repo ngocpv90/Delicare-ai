@@ -613,7 +613,9 @@ namespace AppDelicare.Services.Implement
                     }
                     if (done is { RequestStatus: Approved, BusinessType: OrderStatus.ChangeAfterCutoffBusinessType })
                     {
-                        var sup = await _serviceProvider.GetRequiredService<IProductionPlanService>().SupplementForOrderAsync(done.BusinessId ?? Guid.Empty, "duyệt sau giờ chốt " + done.RequestNo);
+                        // SALES3-E05-1: số suất từng dòng lúc gửi (= nội dung được duyệt, máy chủ đã kiểm khớp) → đơn Đang sản xuất chỉ bổ sung phần tăng.
+                        var sup = await _serviceProvider.GetRequiredService<IProductionPlanService>().SupplementForOrderAsync(done.BusinessId ?? Guid.Empty, "duyệt sau giờ chốt " + done.RequestNo,
+                            OrderLinesOfState(UnwrapPayload(done.PayloadJson).State));
                         if (sup.ProductionOrderCount > 0)
                         {
                             message = (message ?? ConstantHelper.Message.SaveSuccess) + " – " + string.Format(ConstantHelper.Message.SupplementCreated, sup.ProductionOrderCount);
@@ -632,6 +634,37 @@ namespace AppDelicare.Services.Implement
                 Log.Error(string.Concat("[", GetType().Name, "]", " Decide: ", ex.ToString()));
                 _unitOfWork.RollbackTransaction();
                 throw;
+            }
+        }
+
+        /// <summary>SALES3-E05-1: đọc số suất từng dòng trong nội dung được duyệt của ORDER_CHANGE_AFTER_CUTOFF (OrderService.BuildChangeAfterCutoffStateAsync).</summary>
+        public static Dictionary<Guid, decimal>? OrderLinesOfState(string? state)
+        {
+            if (string.IsNullOrWhiteSpace(state))
+            {
+                return null;
+            }
+            try
+            {
+                var lines = Newtonsoft.Json.Linq.JObject.Parse(state)["Lines"] as Newtonsoft.Json.Linq.JArray;
+                if (lines == null)
+                {
+                    return null;
+                }
+                var result = new Dictionary<Guid, decimal>();
+                foreach (var l in lines)
+                {
+                    if (Guid.TryParse((string?)l["Id"], out var id)
+                        && decimal.TryParse((string?)l["Quantity"], System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var q))
+                    {
+                        result[id] = q;
+                    }
+                }
+                return result;
+            }
+            catch (Newtonsoft.Json.JsonException)
+            {
+                return null;
             }
         }
 

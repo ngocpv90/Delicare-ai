@@ -313,9 +313,9 @@
     const attTone = a => a.code === 'BOT_REFUSED' ? 'red' : a.code === 'APPROVAL_EXPIRED' ? '' : a.tone === 'info' ? 'blue' : 'orange';
     const canEdit = Store.perm('crm-order').edit !== false, canAdd = Store.perm('crm-order').add !== false;
     const att = r => r.listAttention.map(a => `<span class="tag ${attTone(a)}">${esc(a.label)}</span>${a.action === 'CONFIRM' && canEdit ? ` <button class="btn sm" data-odok="${esc(r.orderId)}">Xác nhận</button>` : a.action === 'APPROVE' && Store.canApprove && Store.canApprove('crm-order') ? ` <button class="btn sm orange" data-odap="${esc(r.orderId)}">Duyệt</button>` : ''}`).join(' ');
-    // Nút cuối dòng: Đổi số (dòng có đơn, chưa hủy, chưa giao) · Nhập số (điểm chưa có đơn).
+    // Nút cuối dòng: Đổi số (dòng có đơn, chưa hủy, chưa giao – kể cả Đang nấu khi còn hạn 23:59, SALES3-E05-1) · Nhập số (điểm chưa có đơn).
     const actBtn = (c, r) => {
-      if (r.status === 'Cancelled' || r.progress >= 3) return '';
+      if (r.status === 'Cancelled' || r.progress >= 4) return '';
       if (!r.orderId) return canAdd && canEdit && win !== 'CLOSED' ? `<button class="btn sm primary" data-odin="${esc(c.customerId)}|${esc(r.deliveryLocationId)}">Nhập số</button>` : '';
       return canEdit && win !== 'CLOSED' ? `<button class="btn sm" data-odch="${esc(r.orderId)}">Đổi số</button>` : '';
     };

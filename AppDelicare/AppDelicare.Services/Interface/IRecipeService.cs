@@ -27,6 +27,8 @@ namespace AppDelicare.Services.Interface
         public Task<StandardCost> UpsertStandardCostAsync(Guid dishId, Guid recipeId, DateTime from);
         public Task<IResult<RecipeCostModel>> CalculateCost(Guid id, decimal mealCount, DateTime? on);
         public Task<RecipeCostModel?> CalculateCostAsync(Guid recipeId, decimal mealCount, DateTime? on);
+        /// <summary>KIT3-E16-1: gắn cảnh báo định lượng / suất bất thường vào từng dòng giá vốn (bảng giá vốn công thức, hồ sơ món) – không gọi khi tính giá hàng loạt.</summary>
+        public Task AttachPortionWarningsAsync(RecipeCostModel? cost);
         /// <summary>CT-1 (D-181 e): kiểm ngày áp dụng (chặn ngày đã phát hành kế hoạch SX, cảnh báo nguyên liệu lệch trên ngày đã có đơn mua).</summary>
         public Task<IResult<RecipeApplyCheckModel>> CheckApply(Guid id, DateTime? effectiveFrom);
         public Task<RecipeApplyCheckModel> CheckApplyAsync(Recipe recipe, DateTime? effectiveFrom);

@@ -152,7 +152,18 @@ namespace AppDelicare.Services.Implement
                 if (Can(AlertCode.QcIncomingPending) && _bizRules.Qc.IsPostReview)
                 {
                     // QA-1.2: vận hành đã đi tiếp – chuông đếm việc chờ hậu kiểm (quá hạn → mức cao).
-                    var (qaPending, qaOverdue, _) = await services.GetRequiredService<IQcReviewService>().CountPendingAsync();
+                    // UAT-FULL-3-FIX (G3-HN-1): số đếm không phụ thuộc người xem → đệm CHUNG mọi người (cùng thế hệ + thời gian đệm chuông),
+                    // không để 24 phiên cùng dựng lại 8 loại việc + dấu AuditChange.
+                    string qaKey = $"common-alerts:{(_cache.TryGetValue(AlertsGenerationKey, out string? g) ? g : "0")}:qa-pending";
+                    if (_alertRules.CacheSeconds <= 0 || !_cache.TryGetValue(qaKey, out (int, int, DateTime?) qa))
+                    {
+                        qa = await services.GetRequiredService<IQcReviewService>().CountPendingAsync();
+                        if (_alertRules.CacheSeconds > 0)
+                        {
+                            _cache.Set(qaKey, qa, TimeSpan.FromSeconds(_alertRules.CacheSeconds));
+                        }
+                    }
+                    var (qaPending, qaOverdue, _) = qa;
                     Add(AlertCode.QcIncomingPending, qaOverdue > 0 ? SeverityHigh : SeverityMedium, qaPending, ConstantHelper.Message.AlertQcReviewTitle,
                         string.Format(ConstantHelper.Message.AlertQcReviewDetail, qaPending, qaOverdue));
                 }
