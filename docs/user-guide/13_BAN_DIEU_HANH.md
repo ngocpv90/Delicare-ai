@@ -126,8 +126,9 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 2. Mỗi chỉ tiêu: nhóm, tên, nhãn **Đạt / Chưa đạt / Thiếu dữ liệu / Không có mục tiêu / Chưa có số**, giá trị gần nhất, mục tiêu (≥ / ≤), ngày / tháng, biểu đồ đường có vạch mục tiêu.
 3. **Làm mới số liệu** – chỉ quản trị hệ thống thấy; tính lại và báo *"Đã làm mới N chỉ tiêu · M chỉ tiêu thiếu dữ liệu"*. Lịch tự tính KPI hằng ngày / tháng hiện **đang tắt** → số liệu chỉ có sau khi quản trị bấm làm mới.
 
-### 4.3 Chín luồng nghiệp vụ – `flow-e2e`
-Danh sách 9 luồng (người tham gia, các bước); mỗi bước bấm **Mở →** tới màn tương ứng. Nút **Tải đặc tả .md**. Nút **Bắt đầu demo từ bước 1** chỉ hiện ở chế độ dữ liệu demo.
+### 4.3 Chín luồng nghiệp vụ – `flow-e2e` (cập nhật 15/12/2026 theo bản đồ luồng nghiệp vụ 1.28)
+Mở từ nút **9 luồng nghiệp vụ** ở Bảng điều hành. Chọn luồng ở hàng nút trên cùng: 1 Bán hàng · 2 Đơn hàng → chốt đơn · 3 Thực đơn → công thức → kế hoạch sản xuất · 4 Mua hàng → nhận hàng → sơ chế → kho · 5 Sản xuất · 6 Giao hàng theo ca · 7 Phản ánh → đối soát → kế toán · 8 ATTP & hậu kiểm · 9 Nhân sự & tài khoản.
+Mỗi bước có: màn hình, **ai làm**, **ai duyệt**, **mốc / hạn**, **điều kiện / cổng chặn**, **kết quả**; nút **Mở →** chỉ hiện khi tài khoản được xem màn đó. Bán lẻ web đang tạm tắt nên không có trong danh sách.
 
 ### 4.4 Giá thành – `cost-meal`, `cost-actual`
 Xem `03_KE_HOACH.md` mục 4.10–4.11 (giá thành suất theo khách / ngày, giá thành thực tế theo lệnh SX, chênh lệch so định mức).
