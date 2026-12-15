@@ -787,6 +787,10 @@
     const mi = (d && d.materialIssue) || {}, w = (d && d.listWarning) || [];
     invDirty(); APP.refresh();
     if (!mi.id) return UI.toast('Đã tạo phiếu xuất nháp', 'ok');
+    // LOTX-1 (D-197 e): có hàng tươi / sơ chế → phải quét tem lô trước khi ghi sổ → mở luôn hộp quét.
+    if (APP.issueScan && (d.listLine || []).some(l => l.fresh && l.materialLotId && !l.lotConfirmed)) {
+      return UI.confirm(`Đã tạo phiếu xuất nháp <b>${esc(mi.issueNumber || '')}</b>.<div class="mt">Phiếu có hàng tươi / sơ chế – quét tem lô thực lấy rồi ghi sổ.</div>`, () => APP.issueScan(mi.id), { title: 'Phiếu xuất đã tạo', ok: 'Quét tem lô' });
+    }
     UI.confirm(`Đã tạo phiếu xuất nháp <b>${esc(mi.issueNumber || '')}</b>.${w.length ? `<div class="small warn mt">${w.map(s => esc(s)).join('<br>')}</div>` : ''}<div class="mt">Ghi sổ xuất kho ngay? Tồn kho bị trừ theo từng lô, không sửa được sau khi ghi.</div>`, () => actInv('MaterialIssue/Post', { form: { Id: mi.id } }, 'Đã ghi sổ xuất kho'), { title: 'Phiếu xuất đã tạo', ok: 'Ghi sổ xuất kho' });
   }
   // poid có giá trị = xuất phần đang giữ chỗ của lệnh sản xuất; null = phiếu xuất tay (không gắn lệnh).
@@ -819,7 +823,7 @@
             Promise.all(ls.map(l => Store.query('MaterialIssue/SuggestLots', { warehouseId: wh(), ingredientId: l.ingredientId, quantity: Number(l.qty) }).then(s => {
               const g = s.data || {}, picks = g.listPick || [], blocked = g.listBlocked || [];
               l.sg = !s.ok ? `<span class="bad">${esc(s.message || 'Không gợi ý được lô')}</span>`
-                : (picks.map(k => `${esc(k.lotNumber || 'Không theo lô')}${k.expiryDate ? ' (HSD ' + U.date(k.expiryDate) + ')' : ''}${k.labelPending ? ' <span class="badge orange">Chưa in tem</span>' : ''}: <b>${U.num(k.quantity, 3)}</b>`).join('<br>') || '<span class="bad">Không có lô xuất được</span>')
+                : (picks.map(k => `${esc(k.lotNumber || 'Không theo lô')}${k.expiryDate ? ' (HSD ' + U.date(k.expiryDate) + ')' : ''}${k.labelPending ? ' <span class="badge orange">Chưa in tem</span>' : ''}${k.openPack ? ' <span class="badge orange">Lấy bao dở trước</span>' : ''}: <b>${U.num(k.quantity, 3)}</b>`).join('<br>') || '<span class="bad">Không có lô xuất được</span>')
                 + (g.shortQuantity > 0 ? `<br><span class="bad">Thiếu ${U.num(g.shortQuantity, 3)}</span>` : '') + (blocked.length ? `<br><span class="muted">${blocked.length} lô còn tồn nhưng bị chặn xuất</span>` : '') + (s.ok && g.method ? `<br><span class="muted">${g.method === 'FIFO' ? 'Nhập trước xuất trước' : 'Hạn dùng gần nhất xuất trước'}</span>` : '');
             }))).then(() => { sync(); draw(); });
           };

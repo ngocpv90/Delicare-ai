@@ -496,7 +496,7 @@ namespace AppDelicare.Services.Implement
                 var result = created.Data;
                 if (request.Post)
                 {
-                    var posted = await _materialIssueService.Post(new InventoryDocumentActionRequest { Id = result.MaterialIssue.Id });
+                    var posted = await _materialIssueService.PostOrKeepDraft(result.MaterialIssue.Id);
                     if (posted.ResponseCode != Convert.ToInt32(HttpStatusCode.OK) || posted.Data == null)
                     {
                         return Fail(posted.ResponseMessage ?? ConstantHelper.Message.InternalServer);

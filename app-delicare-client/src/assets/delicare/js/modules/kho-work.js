@@ -264,8 +264,8 @@
         box.appendChild(foot);
         foot.querySelectorAll('[data-kp]').forEach(b => b.onclick = () => {
           const g = posts[+b.dataset.kp];
-          UI.confirm(`Ghi sổ <b>${U.num(g.draftCount)}</b> phiếu xuất Nháp của <b>${esc(shName)}</b> (kế hoạch ${esc(g.planNumber || '')})?${g.unconfirmedLineCount ? ` Còn <b>${U.num(g.unconfirmedLineCount)}</b> dòng chưa quét lô – hệ thống xuất theo lô gợi ý.` : ''} Tồn kho bị trừ, giữ chỗ giảm theo số xuất; ghi sổ xong không hoàn tác được.`,
-            () => Store.act('MaterialIssue/PostShift', { form: { Tag: g.tag }, tables: TABLES }).then(z => { if (!z.ok) return; const msg = (z.res && z.res.responseMessage) || z.message || 'Đã ghi sổ xuất ca'; UI.toast(esc(msg), /lỗi/i.test(msg) || (z.res && z.res.data === 0) ? 'warn' : 'ok'); re(); }),
+          UI.confirm(`Ghi sổ <b>${U.num(g.draftCount)}</b> phiếu xuất Nháp của <b>${esc(shName)}</b> (kế hoạch ${esc(g.planNumber || '')})?${g.unconfirmedLineCount ? `<div class="warn mt">Còn <b>${U.num(g.unconfirmedLineCount)}</b> dòng chưa quét lô: hàng khô trừ tự động theo hạn dùng; hàng tươi / sơ chế chưa quét <b>không ghi sổ</b> – để lại phiếu Nháp chờ quét tem (LOTX-1).</div>` : ''} Tồn kho bị trừ, giữ chỗ giảm theo số xuất; ghi sổ xong không hoàn tác được.`,
+            () => Store.act('MaterialIssue/PostShift', { form: { Tag: g.tag }, tables: TABLES }).then(z => { if (!z.ok) return; const msg = (z.res && z.res.responseMessage) || z.message || 'Đã ghi sổ xuất ca'; UI.toast(esc(msg), /lỗi|chờ quét/i.test(msg) || (z.res && z.res.data === 0) ? 'warn' : 'ok'); re(); }),
             { title: 'Ghi sổ xuất kho cả ca', ok: 'Ghi sổ' });
         });
       }

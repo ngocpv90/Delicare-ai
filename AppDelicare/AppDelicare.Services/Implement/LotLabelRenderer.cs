@@ -154,7 +154,11 @@ namespace AppDelicare.Services.Implement
             }
             var hsd = Line(info, "HSD " + (label.ExpiryDate is { } ed ? ed.ToString("dd/MM/yyyy", Vi) : "—"), 9.5, bold: true);
             hsd.Format.SpaceBefore = Unit.FromMillimeter(0.4);
-            if (!string.IsNullOrWhiteSpace(label.QuantityText))
+            if (!string.IsNullOrWhiteSpace(label.OpenPackText))
+            {
+                Line(info, Cut(label.OpenPackText, 30), 6, bold: true, color: new Color(0xC6, 0x28, 0x28));
+            }
+            else if (!string.IsNullOrWhiteSpace(label.QuantityText))
             {
                 Line(info, Cut(label.QuantityText, 30), 5.5, bold: true);
             }

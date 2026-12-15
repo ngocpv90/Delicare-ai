@@ -471,6 +471,81 @@ namespace AppDelicare.Services.Implement
             return (issue, lines, null);
         }
 
+        /// <summary>
+        /// LOTX-1 (D-197 e): khi <c>Issue:RequireScanFresh</c> – dòng có lô của hàng tươi / sơ chế / mát / đông chưa quét: tách sang phiếu Nháp mới cùng kho / lệnh / ca
+        /// (số chứng từ G1 mới), trả cảnh báo; mọi dòng đều như vậy → lỗi (không ghi). Trong transaction của Ghi sổ.
+        /// </summary>
+        private async Task<(string? Error, string? Warning)> SplitUnscannedFreshAsync(AppDelicare.Data.Connection.DatabaseContext db, MaterialIssue issue, List<MaterialIssueLine> lines)
+        {
+            if (!_rules.Issue.RequireScanFresh)
+            {
+                return (null, null);
+            }
+            var open = lines.Where(l => l.MaterialLotId != null && !LotScanTags.IsConfirmed(l)).ToList();
+            if (open.Count == 0)
+            {
+                return (null, null);
+            }
+            var (fresh, names) = await FreshUnscannedAsync(db, open);
+            if (fresh.Count == 0)
+            {
+                return (null, null);
+            }
+            string number = issue.IssueNumber ?? issue.IssueNo ?? string.Empty;
+            if (fresh.Count == lines.Count)
+            {
+                return (string.Format(ConstantHelper.Message.IssueFreshNeedScan, number, names), null);
+            }
+            string splitNo = await _documentNumberService.NextAsync(DocumentKind.MaterialIssue, _clock.Today);
+            var split = new MaterialIssue
+            {
+                Id = Guid.NewGuid(), IssueNumber = splitNo, IssueNo = splitNo, WarehouseId = issue.WarehouseId, ProductionOrderId = issue.ProductionOrderId,
+                IssueDate = issue.IssueDate, Status = MaterialIssueStatus.Draft, IssueKind = issue.IssueKind, ShiftCode = issue.ShiftCode,
+                ProductionPlanId = issue.ProductionPlanId, MealType = issue.MealType,
+                Note = $"Tách từ phiếu {number} khi ghi sổ – hàng tươi chưa quét tem lô",
+            };
+            db.MaterialIssue.Add(split);
+            var ids = fresh.Select(l => l.Id).ToList();
+            foreach (var line in await db.MaterialIssueLine.Where(l => ids.Contains(l.Id)).ToListAsync())
+            {
+                line.MaterialIssueId = split.Id;
+            }
+            await db.SaveChangesAsync(ConstantHelper.TypeSave.Update);
+            return (null, string.Format(ConstantHelper.Message.IssueFreshSplit, fresh.Count, names, splitNo));
+        }
+
+        /// <summary>LOTX-1: dòng có lô chưa quét của hàng tươi / sơ chế / mát / đông + tên nguyên liệu (nối bằng dấu phẩy).</summary>
+        private static async Task<(List<MaterialIssueLine> Fresh, string Names)> FreshUnscannedAsync(AppDelicare.Data.Connection.DatabaseContext db, List<MaterialIssueLine> lines)
+        {
+            var open = lines.Where(l => l.MaterialLotId != null && !LotScanTags.IsConfirmed(l)).ToList();
+            if (open.Count == 0)
+            {
+                return ([], string.Empty);
+            }
+            var ingIds = open.Select(l => l.IngredientId).Distinct().ToList();
+            var ings = await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id))
+                .Select(i => new { i.Id, i.Name, i.StorageType, i.ProcessState }).ToDictionaryAsync(i => i.Id);
+            var fresh = open.Where(l => ings.TryGetValue(l.IngredientId, out var i) && LotPackRules.IsFresh(i.StorageType, i.ProcessState)).ToList();
+            return (fresh, string.Join(", ", fresh.Select(l => ings[l.IngredientId].Name).Distinct()));
+        }
+
+        /// <inheritdoc/>
+        public async Task<IResult<MaterialIssueDetailModel>> PostOrKeepDraft(Guid id, string? note = null)
+        {
+            if (_rules.Issue.RequireScanFresh)
+            {
+                var db = _unitOfWork.DbContext;
+                var lines = await db.MaterialIssueLine.AsNoTracking().Where(l => l.MaterialIssueId == id && !l.IsDeleted && l.Quantity > 0).ToListAsync();
+                var (fresh, names) = await FreshUnscannedAsync(db, lines);
+                if (lines.Count != 0 && fresh.Count == lines.Count && await DetailAsync(id) is { } draft)
+                {
+                    draft.ListWarning.Add(string.Format(ConstantHelper.Message.IssueFreshKeptDraft, draft.MaterialIssue?.IssueNumber ?? draft.MaterialIssue?.IssueNo, names));
+                    return Result<MaterialIssueDetailModel>.Success(draft, ConstantHelper.Message.SaveSuccess);
+                }
+            }
+            return await Post(new InventoryDocumentActionRequest { Id = id, Note = note });
+        }
+
         private static MaterialIssueLine NewLine(Guid issueId, Guid ingredientId, Guid? lotId, decimal quantity, Guid unitId, string? note) => new()
         {
             Id = Guid.NewGuid(),
@@ -534,6 +609,19 @@ namespace AppDelicare.Services.Implement
                 if (swapped.Count != 0)
                 {
                     lines = await db.MaterialIssueLine.AsNoTracking().Where(l => l.MaterialIssueId == issue.Id && !l.IsDeleted && l.Quantity > 0).ToListAsync();
+                }
+                // LOTX-1 (D-197 e): hàng tươi / sơ chế / mát / đông bắt quét lô trước ghi sổ – dòng chưa quét tách sang phiếu Nháp mới (giữ lệnh / ca),
+                // phần còn lại vẫn ghi sổ; cả phiếu chỉ có dòng tươi chưa quét → báo rõ, không ghi. Hàng khô không quét → trừ theo lô gợi ý FEFO ("trừ tự động").
+                var freshSplit = await SplitUnscannedFreshAsync(db, issue, lines);
+                if (freshSplit.Error != null)
+                {
+                    _unitOfWork.RollbackTransaction();
+                    return Result<MaterialIssueDetailModel>.Fail(freshSplit.Error);
+                }
+                if (freshSplit.Warning != null)
+                {
+                    lines = await db.MaterialIssueLine.AsNoTracking().Where(l => l.MaterialIssueId == issue.Id && !l.IsDeleted && l.Quantity > 0).ToListAsync();
+                    swapped.Add(freshSplit.Warning);
                 }
                 // 1) Kiểm toàn bộ trước khi ghi: lô, tồn khả dụng theo (nguyên liệu, lô) cộng dồn các dòng, đơn vị.
                 var plan = new List<(MaterialIssueLine Line, MaterialLot? Lot, List<(Guid? StorageLocationId, Guid UnitId, decimal Quantity)> Chunks)>();
@@ -603,7 +691,7 @@ namespace AppDelicare.Services.Implement
                             UnitCost = lot?.UnitCost,
                             ReferenceType = InventoryReferenceType.MaterialIssue,
                             ReferenceId = issue.Id,
-                            Note = LotScanTags.Clean(line.Note) is { } lineNote ? lineNote : $"Xuất kho {number}",
+                            Note = (LotScanTags.Clean(line.Note) is { } lineNote ? lineNote : $"Xuất kho {number}") + (line.MaterialLotId != null && !LotScanTags.IsConfirmed(line) ? " · trừ tự động (FEFO)" : string.Empty),
                         });
                     }
                 }
@@ -632,7 +720,7 @@ namespace AppDelicare.Services.Implement
                 }
                 if (posted != null && unconfirmed > 0)
                 {
-                    posted.ListWarning.Add($"{unconfirmed} dòng chưa xác nhận lô (chưa quét tem) – đã ghi sổ theo lô gợi ý");
+                    posted.ListWarning.Add(string.Format(ConstantHelper.Message.IssueDryAutoLot, unconfirmed));
                 }
                 return Result<MaterialIssueDetailModel>.Success(posted, ConstantHelper.Message.SaveSuccess);
             }
@@ -739,6 +827,13 @@ namespace AppDelicare.Services.Implement
             var ingredients = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
             var lots = await db.MaterialLot.AsNoTracking().Where(l => lotIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id);
             var units = await db.UnitMeasure.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name);
+            // LOTX-1 (D-197 f): tồn của lô tại kho phiếu – biết lần xuất này có để lại kiện dở (gợi ý In tem bao dở).
+            var lotOnHand = (await db.InventoryBalance.AsNoTracking()
+                    .Where(b => !b.IsDeleted && b.WarehouseId == issue.WarehouseId && b.MaterialLotId != null && lotIds.Contains(b.MaterialLotId.Value))
+                    .Select(b => new { LotId = b.MaterialLotId!.Value, b.OnHandQuantity }).ToListAsync())
+                .GroupBy(b => b.LotId).ToDictionary(g => g.Key, g => g.Sum(b => b.OnHandQuantity));
+            var onIssueByLot = lines.Where(l => l.MaterialLotId != null && l.Quantity > 0).GroupBy(l => l.MaterialLotId!.Value).ToDictionary(g => g.Key, g => g.Sum(l => l.Quantity));
+            bool draft = issue.Status == MaterialIssueStatus.Draft;
             var txns = await db.InventoryTransaction.AsNoTracking()
                 .Where(t => !t.IsDeleted && t.ReferenceType == InventoryReferenceType.MaterialIssue && t.ReferenceId == id).ToListAsync();
             var txnIds = txns.Select(t => t.Id).ToList();
@@ -773,6 +868,12 @@ namespace AppDelicare.Services.Implement
                         Note = LotScanTags.Clean(l.Note),
                         LotConfirmed = LotScanTags.IsConfirmed(l),
                         LotDeviation = LotScanTags.Deviation(l),
+                        Fresh = ingredients.GetValueOrDefault(l.IngredientId) is { } ing && LotPackRules.IsFresh(ing.StorageType, ing.ProcessState),
+                        LotAuto = !draft && l.MaterialLotId != null && !LotScanTags.IsConfirmed(l) && issue.Status == MaterialIssueStatus.Issued,
+                        PackSize = LotPackRules.PackSize(lot?.Note),
+                        OpenPackAfter = lot != null && (draft
+                            ? LotPackRules.LeavesOpenPack(lotOnHand.GetValueOrDefault(lot.Id), onIssueByLot.GetValueOrDefault(lot.Id), LotPackRules.PackSize(lot.Note))
+                            : LotPackRules.HasOpenPack(lotOnHand.GetValueOrDefault(lot.Id), LotPackRules.PackSize(lot.Note))),
                     };
                 })],
                 AllowedActions = issue.Status switch

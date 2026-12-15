@@ -428,6 +428,12 @@ namespace AppDelicare.Model.Option
         /// PROPOSED – BA/PO CONFIRM (mặc định 5).
         /// </summary>
         public decimal ExtraWarnPercent { get; set; } = 5m;
+        /// <summary>LOTX-1 (D-197 c): hàng khô – quét lô có hạn muộn hơn lô cũ nhất còn khả dụng QUÁ số ngày này mới hỏi lý do lệch FEFO (mặc định 30).</summary>
+        public int FefoToleranceDaysDry { get; set; } = 30;
+        /// <summary>LOTX-1 (D-197 c): hàng tươi / sơ chế / mát / đông – chênh hạn TỪ số ngày này trở lên thì hỏi lý do lệch FEFO (mặc định 1).</summary>
+        public int FefoToleranceDaysFresh { get; set; } = 1;
+        /// <summary>LOTX-1 (D-197 e): hàng tươi / sơ chế / mát / đông bắt quét lô trước Ghi sổ – dòng chưa quét tách sang phiếu Nháp, phần còn lại vẫn ghi. Hàng khô không quét → trừ FEFO tự động.</summary>
+        public bool RequireScanFresh { get; set; } = true;
     }
 
     public sealed class PrepRulesOptions

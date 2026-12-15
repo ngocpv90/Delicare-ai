@@ -317,7 +317,7 @@
           ['Nhà cung cấp', esc(o.supplierName || '')], ['Phiếu nhập', o.goodsReceiptId ? link('GoodsReceipt', o.goodsReceiptId, o.goodsReceiptNumber) : ''],
           ['Đơn mua', o.purchaseOrderId ? link('PurchaseOrder', o.purchaseOrderId, o.purchaseOrderNumber) : ''], ['Ngày sản xuất', D.dmy(l.manufactureDate)], ['Ngày nhận', D.dmy(l.receivedDate)],
           ['Hạn dùng', D.dmy(l.expiryDate)], ['Đơn giá nhập', has(l.unitCost) ? U.money(l.unitCost) : ''], ['Số nhận / đạt', has(o.receivedQuantity) ? `${q3(o.receivedQuantity)} / ${q3(o.acceptedQuantity)} ${esc(o.unitName || '')}` : ''],
-          ['Trạng thái', esc(o.statusName || st('MaterialLot', l.status))], ['Ghi chú', esc(l.note || '')]])),
+          ['Trạng thái', esc(o.statusName || st('MaterialLot', l.status))], ['Ghi chú', esc((l.note || '').replace(/\[KIEN:[0-9.]+\]\s*/g, ''))]])),
         D.block('Tồn theo kho', balTable(o.listBalance || []))
         + D.block('Giao dịch gần nhất', txTable((o.listTransaction || []).slice(0, 6))));
     },

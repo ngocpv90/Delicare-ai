@@ -4,6 +4,9 @@
  * - APP.lotScanBox(host, onCode, opt): ô quét – máy quét cầm tay "gõ" mã / link rồi Enter; ô tự giữ con trỏ để quét liên tục.
  * - APP.issueScan(id): quét tem trên phiếu xuất Nháp (MaterialIssue/ScanLot) – đúng lô → xác nhận; lô khác khi còn lô hạn sớm hơn → hỏi lý do
  *   (lô gợi ý hỏng · không tìm thấy · khác); lô hết hạn / tạm giữ / nhầm nguyên liệu → chặn, báo ngay. Ghi sổ từ đây (cảnh báo dòng chưa quét).
+ *   LOTX-1 (D-197): quét = lô thực lấy; ô "Số lấy từ lô này" → lấy từ 2 lô thì dòng tự tách; chỉ hỏi lý do khi lệch hạn vượt ngưỡng (khô > 30 ngày, tươi ≥ 1 ngày);
+ *   hàng tươi / sơ chế phải quét trước ghi sổ (chưa quét → tách phiếu Nháp mới), hàng khô không quét → "trừ tự động"; sau xuất còn bao dở → In tem bao dở.
+ * - APP.lotOpenPackLabels(lots): in tem BAO DỞ (cùng mã lô / QR, "mở ngày dd/mm", không ghi kg).
  * - Phiếu xuất đang quét được nhớ 2 giờ (localStorage) → trang lô mở từ QR điện thoại có nút "Quét vào phiếu xuất …".
  */
 (function () {
@@ -50,7 +53,7 @@
       sub: `${U.num(labels.length)} tem · khổ 50 × 30 mm${labels.length > shown.length ? ` · hiện ${shown.length} tem đầu` : ''}`,
       body: '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px">' + shown.map(t => `<div style="border:2px solid #263238;border-radius:6px;padding:8px 10px;aspect-ratio:5/3;font-size:13px;overflow:hidden"><b>${esc(t.lotNumber || '')}</b><div>${esc(t.ingredientName || '')}</div>`
         + `<div class="small">HSD ${t.expiryDate ? U.date(t.expiryDate) : '—'} · ${esc(t.storageName || '')}</div>`
-        + `<div class="small muted">${esc(t.quantityText || '')}${t.copies > 1 ? ` · ${t.copyNo}/${t.copies}` : ''}</div>`
+        + (t.openPackText ? `<div class="small" style="font-weight:700;color:#C62828">${esc(t.openPackText)}</div>` : `<div class="small muted">${esc(t.quantityText || '')}${t.copies > 1 ? ` · ${t.copyNo}/${t.copies}` : ''}</div>`)
         + (t.useFirst ? '<div class="small" style="font-weight:600">ƯU TIÊN DÙNG TRƯỚC</div>' : '') + '</div>').join('') + '</div>',
       foot: '<button class="btn" data-close>Đóng</button>',
     });
@@ -84,6 +87,28 @@
     });
   };
 
+  /** LOTX-1 (D-197 f): tem bao dở – 1 tem / lô, cùng mã lô + QR, in "BAO DỞ – mở ngày dd/mm", không ghi kg. lots: [{ id, lotNumber }] */
+  APP.lotOpenPackLabels = lots => {
+    const list = (lots || []).filter(l => l && l.id);
+    if (!list.length) return;
+    const items = list.map(l => ({ materialLotId: l.id, copies: 1, openPack: true }));
+    UI.modal({
+      title: 'In tem bao dở', sub: 'Bao đã mở còn hàng: dán tem mới lên bao, để bao dở phía trước để lần sau lấy trước.',
+      body: `<div class="notice">${I('lot')}<div>${list.map(l => `<b>${esc(l.lotNumber || '')}</b>${l.ingredientName ? ' – ' + esc(l.ingredientName) : ''}`).join('<br>')}<div class="small muted mt">Tem giữ nguyên mã lô / QR, ghi "BAO DỞ – mở ngày …", không ghi số kg.</div></div></div>`,
+      foot: `<button class="btn" data-close>Để sau</button><button class="btn" id="opPv">Xem tem</button><button class="btn primary" id="opGo">${I('export')} In tem</button>`,
+      onMount: (m, close) => {
+        m.querySelector('#opPv').onclick = () => APP.lotLabelPreview(items);
+        m.querySelector('#opGo').onclick = () => Store.download('MaterialLot/PrintLabels', {}, { listItem: items, baseUrl: location.origin }, { print: true })
+          .then(x => { if (x.ok) { UI.toast(`Đã gửi ${U.num(items.length)} tem bao dở ra hộp thoại in`, 'ok'); close(); } });
+      }
+    });
+  };
+  const lineTag = l => !l.materialLotId ? ''
+    : l.lotConfirmed ? (l.lotDeviation ? UI.tag('Lệch hạn dùng: ' + l.lotDeviation, 'orange') : UI.tag('Đã quét', 'green'))
+    : l.lotAuto ? UI.tag('Trừ tự động', 'blue')
+    : l.fresh ? UI.tag('Hàng tươi – cần quét', 'red') : UI.tag('Chưa quét – sẽ trừ tự động', '');
+  APP.issueLineTag = lineTag;
+
   // ================= Quét tem trên phiếu xuất Nháp =================
   APP.issueScan = (id, done) => { // KHO-5.3: done = vẽ lại tab Xuất cho bếp sau khi ghi sổ (mặc định APP.refresh)
     Store.query('MaterialIssue/GetDetail', { id }).then(x => {
@@ -93,21 +118,24 @@
       if (mi().status !== 'Draft') return UI.toast('Chỉ quét tem trên phiếu xuất Nháp', 'warn');
       setActive(id, mi().issueNumber);
       let pending = null; // { code } chờ chọn lý do lệch FEFO
-      const rowsHtml = () => (d.listLine || []).map(l => `<tr><td><b>${esc(l.ingredientName || '')}</b><span class="sub">${esc(l.ingredientCode || '')}</span></td><td>${esc(l.lotNumber || 'Không theo lô')}${l.expiryDate ? `<span class="sub">HSD ${U.date(l.expiryDate)}</span>` : ''}${!l.materialLotId ? '' : '<div class="mt">' + (l.lotConfirmed ? (l.lotDeviation ? UI.tag('Lệch FEFO: ' + l.lotDeviation, 'orange') : UI.tag('Đã quét', 'green')) : UI.tag('Chưa quét', 'red')) + '</div>'}</td><td class="num">${U.num(l.quantity, 3)} ${esc(l.unitName || '')}</td></tr>`).join('');
-      const progress = () => { const ls = (d.listLine || []).filter(l => l.materialLotId), ok = ls.filter(l => l.lotConfirmed).length; return { ok, all: ls.length }; };
+      const rowsHtml = () => (d.listLine || []).map(l => `<tr><td><b>${esc(l.ingredientName || '')}</b><span class="sub">${esc(l.ingredientCode || '')}</span></td><td>${esc(l.lotNumber || 'Không theo lô')}${l.expiryDate ? `<span class="sub">HSD ${U.date(l.expiryDate)}</span>` : ''}${!l.materialLotId ? '' : '<div class="mt">' + lineTag(l) + (l.openPackAfter ? ' ' + UI.tag('Còn bao dở sau xuất', 'orange') : '') + '</div>'}</td><td class="num">${U.num(l.quantity, 3)} ${esc(l.unitName || '')}</td></tr>`).join('');
+      const progress = () => { const ls = (d.listLine || []).filter(l => l.materialLotId), ok = ls.filter(l => l.lotConfirmed).length, fresh = ls.filter(l => !l.lotConfirmed && l.fresh).length; return { ok, all: ls.length, fresh, dry: ls.length - ok - fresh }; };
       UI.modal({
-        title: 'Quét tem lô – phiếu ' + esc(mi().issueNumber || ''), sub: esc(d.warehouseName || '') + ' · soạn hàng: quét tem từng kiện, hệ thống đối chiếu lô gợi ý theo hạn dùng.', size: 'lg',
+        title: 'Quét tem lô – phiếu ' + esc(mi().issueNumber || ''), sub: esc(d.warehouseName || '') + ' · quét tem kiện thực lấy – lấy từ 2 lô: nhập số lấy từ lô này rồi quét. Hàng tươi / sơ chế bắt buộc quét; hàng khô không quét thì trừ tự động theo hạn dùng.', size: 'lg',
         body: `<div class="card panel mb" id="isScanBox"></div><div id="isReason"></div><div class="small mb" id="isProg"></div><div class="table-wrap"><table class="table dc-table dt"><thead><tr><th>Nguyên liệu</th><th>Lô · xác nhận</th><th class="num">Số lượng</th></tr></thead><tbody id="isRows"></tbody></table></div>`,
         foot: `<button class="btn" data-close>Đóng</button>${Store.perm('scm-issue').edit ? '<button class="btn primary" id="isPost">Ghi sổ xuất kho</button>' : ''}`,
         onMount: (m, close) => {
           const draw = () => {
             m.querySelector('#isRows').innerHTML = rowsHtml();
             const p = progress();
-            m.querySelector('#isProg').innerHTML = `Đã quét <b>${p.ok}</b> / ${p.all} dòng có lô${p.ok < p.all ? ` · <span class="warn">còn ${p.all - p.ok} dòng chưa quét</span>` : p.all ? ' · <span class="good">đủ</span>' : ''}`;
+            m.querySelector('#isProg').innerHTML = `Đã quét <b>${p.ok}</b> / ${p.all} dòng có lô${p.fresh ? ` · <span class="bad">${p.fresh} dòng hàng tươi chưa quét</span>` : ''}${p.dry ? ` · <span class="muted">${p.dry} dòng hàng khô sẽ trừ tự động</span>` : ''}${p.all && p.ok === p.all ? ' · <span class="good">đủ</span>' : ''}`;
           };
           const box = APP.lotScanBox(m.querySelector('#isScanBox'), code => send(code));
+          // LOTX-1 (D-197 b): số lấy từ lô quét (cân / đếm) – trống = phần còn lại của dòng; nhỏ hơn → dòng tự tách theo lô.
+          m.querySelector('#isScanBox').insertAdjacentHTML('beforeend', '<div class="row-flex mt" style="align-items:center;gap:8px;flex-wrap:wrap"><label class="small" for="isQty">Số lấy từ lô này</label><input class="input" id="isQty" type="number" min="0" step="0.001" inputmode="decimal" placeholder="Trống = cả dòng" style="width:170px"><span class="small muted">Lấy từ 2 lô: nhập số cân được của lô này rồi quét tem.</span></div>');
+          const qtyIn = m.querySelector('#isQty');
           const reasonBox = m.querySelector('#isReason');
-          const send = (code, reason, note) => Store.act('MaterialIssue/ScanLot', { form: { Id: id, Code: code, Reason: reason || '', ReasonNote: note || '' }, tables: TABLES, quiet: true }).then(r => {
+          const send = (code, reason, note) => Store.act('MaterialIssue/ScanLot', { form: { Id: id, Code: code, Reason: reason || '', ReasonNote: note || '', Quantity: Number(qtyIn.value) > 0 ? Number(qtyIn.value) : '' }, tables: TABLES, quiet: true }).then(r => {
             if (!r.ok) { box.say(`${I('alert')} ${esc(r.message || 'Không quét được')}`, 'err'); return; }
             const s = r.data || {};
             if (s.status === 'NEED_REASON') {
@@ -124,7 +152,7 @@
               og.onclick = () => { const n = reasonBox.querySelector('#isOtherNote').value.trim(); if (n.length < 3) return UI.toast('Ghi rõ lý do (ít nhất 3 ký tự)', 'err'); send(pending.code, 'OTHER', n); };
               return;
             }
-            pending = null; reasonBox.innerHTML = '';
+            pending = null; reasonBox.innerHTML = ''; qtyIn.value = '';
             if (s.detail) d = s.detail;
             box.say(`${I('check')} ${esc(s.message || 'Đã xác nhận')}`, 'ok');
             draw(); box.input.focus();
@@ -133,12 +161,17 @@
           const bp = m.querySelector('#isPost');
           if (bp) bp.onclick = () => {
             const p = progress(), no = esc(mi().issueNumber || '');
-            UI.confirm(`Ghi sổ phiếu xuất <b>${no}</b>?${p.ok < p.all ? `<div class="warn mt">Còn <b>${p.all - p.ok}</b> dòng chưa quét tem – ghi sổ theo lô gợi ý và được thống kê là "chưa xác nhận lô".</div>` : ''}<div class="mt">Tồn kho bị trừ theo từng lô, không sửa được sau khi ghi.</div>`,
+            // LOTX-1 (D-197 e): cả phiếu chỉ còn hàng tươi chưa quét → chưa ghi sổ được, báo ngay.
+            if (p.fresh && p.fresh === (d.listLine || []).filter(l => l.quantity > 0).length) { box.say(`${I('alert')} Phiếu chỉ có hàng tươi / sơ chế chưa quét tem – quét tem lô thực lấy rồi ghi sổ (truy xuất ATTP)`, 'err'); return UI.toast('Hàng tươi / sơ chế chưa quét tem lô – chưa ghi sổ được. Quét tem lô thực lấy trước.', 'warn'); }
+            UI.confirm(`Ghi sổ phiếu xuất <b>${no}</b>?${p.fresh ? `<div class="bad mt"><b>${p.fresh}</b> dòng hàng tươi / sơ chế chưa quét tem – chưa ghi sổ, tách sang phiếu Nháp mới để quét sau.</div>` : ''}${p.dry ? `<div class="warn mt"><b>${p.dry}</b> dòng hàng khô chưa quét – trừ tự động theo hạn dùng (ghi "trừ tự động").</div>` : ''}<div class="mt">Tồn kho bị trừ theo từng lô, không sửa được sau khi ghi.</div>`,
               () => Store.act('MaterialIssue/Post', { form: { Id: id }, tables: ['MaterialLot', 'InventoryBalance', 'InventoryTransaction', 'MaterialIssue', 'MaterialIssueLine', 'MaterialReservation'] }).then(r => {
                 if (!r.ok) return;
                 clearActive(id); close();
                 const w = (r.data && r.data.listWarning) || [];
                 UI.toast('Đã ghi sổ xuất kho' + (w.length ? ' – ' + esc(w.join('; ')) : ''), w.length ? 'warn' : 'ok'); (done || APP.refresh)();
+                // LOTX-1 (D-197 f): lô còn bao dở sau xuất → mời in tem bao dở.
+                const seen = {}, open = ((r.data && r.data.listLine) || []).filter(l => l.openPackAfter && l.materialLotId && !seen[l.materialLotId] && (seen[l.materialLotId] = 1));
+                if (open.length && APP.lotOpenPackLabels) setTimeout(() => APP.lotOpenPackLabels(open.map(l => ({ id: l.materialLotId, lotNumber: l.lotNumber, ingredientName: l.ingredientName }))), 250);
               }), { ok: 'Ghi sổ xuất kho' });
           };
         }

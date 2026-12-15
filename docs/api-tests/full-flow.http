@@ -955,8 +955,9 @@ Content-Type: application/x-www-form-urlencoded
 
 Id={{batch1}}&StageCode=SO_CHE
 
-### 10.3 Xuất NL cho mẻ (dùng phần đã giữ, FEFO) + ghi sổ – KHÔNG lấy lô -HH / -KD
+### 10.3 Xuất NL cho mẻ (dùng phần đã giữ, FEFO) – KHÔNG lấy lô -HH / -KD. LOTX-1 (D-197 e): bò là hàng mát chưa quét tem → phiếu giữ Nháp + báo "chưa quét tem lô"
 # @name issue1
+# @expect data.materialIssue.status == Draft
 # @expect . !contains {{lotHH.response.body.listData[qcStatus=DAT].lotNumber}}
 # @expect . !contains {{lotKD.response.body.listData[qcStatus=KHONG_DAT].lotNumber}}
 POST {{base}}/api/ProductionBatch/CreateMaterialIssue
@@ -964,6 +965,29 @@ Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
 Id={{batch1}}&WarehouseId={{warehouseId}}&Post=true&Note=[DEMO]
+
+### 10.3b CHỐT AN TOÀN → 400: LOTX-1 – ghi sổ khi hàng tươi chưa quét tem lô (truy xuất ATTP)
+POST {{base}}/api/MaterialIssue/Post
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+Id={{issue1.response.body.data.materialIssue.id}}
+
+### 10.3c LOTX-1: quét tem lô thực lấy (đúng lô gợi ý → xác nhận dòng)
+# @expect data.status == OK
+POST {{base}}/api/MaterialIssue/ScanLot
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+Id={{issue1.response.body.data.materialIssue.id}}&Code={{issue1.response.body.data.listLine[0].lotNumber}}
+
+### 10.3d LOTX-1: ghi sổ sau khi quét
+# @expect data.materialIssue.status == Issued
+POST {{base}}/api/MaterialIssue/Post
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+Id={{issue1.response.body.data.materialIssue.id}}
 
 ### 10.4 Bắt đầu Nấu = bắt đầu mẻ (Đang nấu, lệnh Đang SX)
 POST {{base}}/api/ProductionBatch/StartStage
@@ -1101,7 +1125,9 @@ GET {{base}}/api/ProductionBatch/GetDetail?id={{batch1}}
 Authorization: Bearer {{token}}
 
 ### 11.4 Mẻ Cơm (không ghi công đoạn – ProductionRequireStages = false): xuất NL FEFO (lô gạo định kỳ hạn sớm 50 + lô PO chính 70 → 2 dòng)
+# LOTX-1: gạo là hàng khô – không quét vẫn ghi sổ, trừ tự động theo hạn dùng
 # @expect data.listLine length == 2
+# @expect data.materialIssue.status == Issued
 # @expect . !contains {{lotHH.response.body.listData[qcStatus=DAT].lotNumber}}
 POST {{base}}/api/ProductionBatch/CreateMaterialIssue
 Authorization: Bearer {{token}}

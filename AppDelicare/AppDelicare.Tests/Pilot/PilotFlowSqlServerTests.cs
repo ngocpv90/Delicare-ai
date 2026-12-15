@@ -335,6 +335,8 @@ namespace AppDelicare.Tests.Pilot
                 {
                     var issue = (await Post("/api/ProductionBatch/CreateMaterialIssue", ("Id", batch), ("WarehouseId", warehouse), ("Post", true), ("Note", "[DEMO]"))).Ok();
                     issue.GetRawText().Should().NotContain(blockedLots[0]).And.NotContain(blockedLots[1]);
+                    LastUrl = "/api/MaterialIssue/ScanLot + Post"; // LOTX-1 (D-197 e): hàng tươi quét tem lô rồi ghi sổ
+                    await http.ScanAllAndPostAsync(issue);
                     (await Post("/api/ProductionBatch/Start", ("Id", batch))).Ok();
                 }
                 // Bò kho: 65 °C (có khắc phục) → chặn đạt QC; 75,5 °C → đạt; lưu mẫu.
