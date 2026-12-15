@@ -380,10 +380,10 @@
       }).catch(e => ({ ok: false, message: HOST.errorText(e) }));
     },
     // Tải tệp: in phiếu (<Controller>/Print?id=…), xuất danh sách (Common/ExportList…), in hàng loạt (Common/PrintBatch + json).
-    download(path, params, json) {
+    download(path, params, json, opts) { // opts.print: PDF mở thẳng hộp thoại in (tem lô), không lưu tệp
       if (mode !== 'api' || !HOST) { toast('Chế độ DEMO không có tệp in / xuất – chuyển sang dữ liệu API.', 'warn'); return Promise.resolve({ ok: false, demo: true }); }
       const q = qs(params);
-      return HOST.download(path + (q ? '?' + q : ''), json).then(r => { if (!r.ok) toast(UTIL.esc(r.message || 'Không tải được tệp'), 'err'); return r; })
+      return HOST.download(path + (q ? '?' + q : ''), json, opts).then(r => { if (!r.ok) toast(UTIL.esc(r.message || 'Không tải được tệp'), 'err'); return r; })
         .catch(e => { const m = HOST.errorText(e); toast(UTIL.esc(m), 'err'); return { ok: false, message: m }; });
     },
     /** KB-VIEW-1: tệp → Blob kèm token (ảnh trong tài liệu kho); DEMO / lỗi / từ chối → null (không báo lỗi). */

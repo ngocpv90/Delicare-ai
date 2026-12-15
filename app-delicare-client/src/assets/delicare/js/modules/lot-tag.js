@@ -41,6 +41,20 @@
   };
 
   // ================= In tem =================
+  /** Xem trước tem trên màn hình – không ghi "đã in". items: [{ materialLotId, copies }] */
+  APP.lotLabelPreview = items => Store.act('MaterialLot/GetLabels', { json: { listItem: items, baseUrl: location.origin } }).then(r => {
+    if (!r.ok) return;
+    const labels = Array.isArray(r.data) ? r.data : [], shown = labels.slice(0, 24);
+    UI.modal({
+      title: 'Xem trước tem', size: 'lg',
+      sub: `${U.num(labels.length)} tem · khổ 50 × 30 mm${labels.length > shown.length ? ` · hiện ${shown.length} tem đầu` : ''}`,
+      body: '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px">' + shown.map(t => `<div style="border:2px solid #263238;border-radius:6px;padding:8px 10px;aspect-ratio:5/3;font-size:13px;overflow:hidden"><b>${esc(t.lotNumber || '')}</b><div>${esc(t.ingredientName || '')}</div>`
+        + `<div class="small">HSD ${t.expiryDate ? U.date(t.expiryDate) : '—'} · ${esc(t.storageName || '')}</div>`
+        + `<div class="small muted">${esc(t.quantityText || '')}${t.copies > 1 ? ` · ${t.copyNo}/${t.copies}` : ''}</div>`
+        + (t.useFirst ? '<div class="small" style="font-weight:600">ƯU TIÊN DÙNG TRƯỚC</div>' : '') + '</div>').join('') + '</div>',
+      foot: '<button class="btn" data-close>Đóng</button>',
+    });
+  });
   /** lots: [{ id, lotNumber, ingredientName, expiryDate, copies }] */
   APP.lotLabels = lots => {
     const list = (lots || []).filter(l => l && l.id);
@@ -49,15 +63,23 @@
       title: 'In tem lô', sub: 'Tem 50 × 30 mm cho máy in nhiệt – mỗi kiện dán 1 tem, mọi kiện của một lô dùng chung 1 mã. QR mở trang lô trên điện thoại.', size: 'lg',
       body: `<div class="table-wrap"><table class="table dc-table dt"><thead><tr><th>Lô</th><th>Nguyên liệu</th><th>HSD</th><th>Số tem (số kiện)</th></tr></thead><tbody>${list.map((l, i) => `<tr><td><b>${esc(l.lotNumber || '')}</b></td><td>${esc(l.ingredientName || '')}</td><td>${l.expiryDate ? U.date(l.expiryDate) : '–'}</td><td><input class="input" type="number" min="1" max="500" step="1" data-cp="${i}" value="${l.copies || 1}" style="width:90px"></td></tr>`).join('')}</tbody></table></div>
         <div class="small muted mt">Khung tem theo vùng bảo quản: <b style="color:#1E88E5">Mát</b> · <b style="color:#5E35B1">Đông</b> · <b style="color:#EF6C00">Khô</b>. Lô nhận có điều kiện in thêm "ƯU TIÊN DÙNG TRƯỚC".</div>`,
-      foot: `<button class="btn" data-close>Đóng</button><button class="btn primary" id="ltGo">${I('export')} Tải PDF tem</button>`,
+      foot: `<button class="btn" data-close>Đóng</button><button class="btn" id="ltPv">Xem tem</button><button class="btn" id="ltDl">Tải PDF</button><button class="btn primary" id="ltGo">${I('export')} In tem</button>`,
       onMount: m => {
-        m.querySelector('#ltGo').onclick = () => {
+        // Xem tem: chỉ xem (MaterialLot/GetLabels – không ghi "đã in"). In tem: mở hộp thoại in để chọn máy in. Tải PDF: lưu tệp như cũ.
+        const read = () => {
           const items = list.map((l, i) => ({ materialLotId: l.id, copies: Math.round(Number(m.querySelector(`[data-cp="${i}"]`).value)) }));
-          if (items.some(x => !(x.copies >= 1 && x.copies <= 500))) return UI.toast('Số tem mỗi lô từ 1 đến 500', 'err');
+          if (items.some(x => !(x.copies >= 1 && x.copies <= 500))) { UI.toast('Số tem mỗi lô từ 1 đến 500', 'err'); return null; }
           const total = items.reduce((s, x) => s + x.copies, 0);
-          if (total > 500) return UI.toast('Mỗi lần in tối đa 500 tem', 'err');
-          Store.download('MaterialLot/PrintLabels', {}, { listItem: items, baseUrl: location.origin }).then(x => { if (x.ok) UI.toast(`Đã tải ${U.num(total)} tem – mở PDF và in bằng máy in tem`, 'ok'); });
+          if (total > 500) { UI.toast('Mỗi lần in tối đa 500 tem', 'err'); return null; }
+          return { items, total };
         };
+        const send = print => {
+          const r = read(); if (!r) return;
+          Store.download('MaterialLot/PrintLabels', {}, { listItem: r.items, baseUrl: location.origin }, { print }).then(x => { if (x.ok) UI.toast(x.printed ? `Đã gửi ${U.num(r.total)} tem ra hộp thoại in – chọn máy in tem` : `Đã tải ${U.num(r.total)} tem – mở PDF và in bằng máy in tem`, 'ok'); });
+        };
+        m.querySelector('#ltGo').onclick = () => send(true);
+        m.querySelector('#ltDl').onclick = () => send(false);
+        m.querySelector('#ltPv').onclick = () => { const r = read(); if (r) APP.lotLabelPreview(r.items); };
       }
     });
   };
