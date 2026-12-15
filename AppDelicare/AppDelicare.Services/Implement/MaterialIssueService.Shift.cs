@@ -107,20 +107,29 @@ namespace AppDelicare.Services.Implement
                 }
                 int posted = 0;
                 var errors = new List<string>();
+                var waitScan = new List<string>();
                 foreach (Guid id in ids)
                 {
                     string no = await _unitOfWork.DbContext.MaterialIssue.AsNoTracking().Where(i => i.Id == id).Select(i => i.IssueNumber ?? i.IssueNo).FirstOrDefaultAsync() ?? "Phiếu xuất";
-                    var r = await Post(new InventoryDocumentActionRequest { Id = id, Note = "Ghi sổ cả ca" });
-                    if (r.ResponseCode == 200)
+                    // LOTX-1 (D-197 e): phiếu chỉ còn hàng tươi chưa quét → giữ Nháp, báo "chờ quét tem"; phiếu lẫn → dòng tươi tách sang Nháp mới, phần còn lại ghi sổ.
+                    var r = await PostOrKeepDraft(id, "Ghi sổ cả ca");
+                    var fresh = r.Data?.ListWarning.Where(w => w.Contains("chưa quét tem", StringComparison.Ordinal)).ToList() ?? [];
+                    waitScan.AddRange(fresh);
+                    if (r.ResponseCode == 200 && r.Data?.MaterialIssue?.Status == MaterialIssueStatus.Issued)
                     {
                         posted++;
+                    }
+                    else if (r.ResponseCode == 200)
+                    {
+                        continue;
                     }
                     else
                     {
                         errors.Add(no + ": " + r.ResponseMessage);
                     }
                 }
-                string message = string.Format(ConstantHelper.Message.ShiftIssuePosted, posted, errors.Count == 0 ? string.Empty : $" – {errors.Count} phiếu lỗi: " + string.Join("; ", errors));
+                string message = string.Format(ConstantHelper.Message.ShiftIssuePosted, posted, errors.Count == 0 ? string.Empty : $" – {errors.Count} phiếu lỗi: " + string.Join("; ", errors))
+                    + (waitScan.Count == 0 ? string.Empty : string.Format(ConstantHelper.Message.ShiftIssueWaitScan, string.Join("; ", waitScan)));
                 return posted == 0 ? Result<int>.Fail(message, 0) : Result<int>.Success(posted, message);
             }
             catch (Exception ex)

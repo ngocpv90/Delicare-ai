@@ -131,6 +131,12 @@ namespace AppDelicare.Model.Model
         /// <summary>Thứ tự xuất theo FEFO / FIFO trong (kho, nguyên liệu), 1 = xuất trước. Lô bị chặn không có thứ tự.</summary>
         public int? PickRank { get; set; }
         public bool UseFefo { get; set; }
+        /// <summary>LOTX-1 (D-197): bảo quản của nguyên liệu (DRY / CHILLED / FROZEN) – nhóm tươi / khô.</summary>
+        public string? StorageType { get; set; }
+        /// <summary>LOTX-1 (D-197 f): số / kiện lúc nhập (GAP-LOTX-1 – thẻ trong ghi chú lô), chưa biết → null.</summary>
+        public decimal? PackSize { get; set; }
+        /// <summary>LOTX-1 (D-197 f): lô có kiện đã mở (tồn không chia hết số / kiện) – gợi ý "Lấy bao dở trước".</summary>
+        public bool OpenPack { get; set; }
     }
 
     /// <summary>T16 (spec 7.7 suggest): gợi ý lô xuất cho 1 nguyên liệu.</summary>
@@ -163,6 +169,8 @@ namespace AppDelicare.Model.Model
         public decimal AvailableQuantity { get; set; }
         public decimal Quantity { get; set; }
         public int PickRank { get; set; }
+        /// <summary>LOTX-1 (D-197 f): lô có bao dở – lấy trước.</summary>
+        public bool OpenPack { get; set; }
     }
 
     /// <summary>T16: chi tiết phiếu xuất kho + dòng + thao tác được phép + cảnh báo (FEFO).</summary>
@@ -198,6 +206,14 @@ namespace AppDelicare.Model.Model
         public bool LotConfirmed { get; set; }
         /// <summary>LOT-TAG-1 (D-152 f): lý do xuất lệch FEFO khi quét lô khác lô gợi ý (null = không lệch).</summary>
         public string? LotDeviation { get; set; }
+        /// <summary>LOTX-1 (D-197 e): hàng tươi / sơ chế / mát / đông – bắt quét trước ghi sổ.</summary>
+        public bool Fresh { get; set; }
+        /// <summary>LOTX-1 (D-197 e): đã ghi sổ mà không quét → trừ tự động theo lô gợi ý FEFO.</summary>
+        public bool LotAuto { get; set; }
+        /// <summary>LOTX-1 (D-197 f): số / kiện của lô lúc nhập (null = chưa biết).</summary>
+        public decimal? PackSize { get; set; }
+        /// <summary>LOTX-1 (D-197 f): sau lần xuất này lô còn kiện dở (Nháp: dự kiến; đã ghi sổ: tồn hiện tại) → gợi ý "In tem bao dở".</summary>
+        public bool OpenPackAfter { get; set; }
     }
 
     /// <summary>T16: chi tiết phiếu kiểm kê + dòng + % chênh lệch (GAP-C-06: không có cột % – tính khi trả về).</summary>

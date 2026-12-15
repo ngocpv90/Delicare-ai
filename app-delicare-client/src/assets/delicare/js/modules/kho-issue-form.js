@@ -84,7 +84,7 @@
               l.picks = picks.slice(); if (l.lot && l.lot.materialLotId === l.materialLotId && !picks.some(p => p.materialLotId === l.materialLotId)) l.picks.unshift(l.lot); // lô chọn từ Tồn kho giữ nguyên
               if (l.materialLotId && !l.picks.some(p => p.materialLotId === l.materialLotId)) l.materialLotId = '';
               l.sg = !s.ok ? `<span class="bad">${esc(s.message || 'Không gợi ý được lô')}</span>`
-                : (picks.length ? 'Gợi ý: ' + picks.map(k => `${esc(k.lotNumber || 'Không theo lô')} <b>${U.num(k.quantity, 3)}</b>${k.labelPending ? ' <span class="badge orange">Chưa in tem</span>' : ''}`).join(' · ') : '<span class="bad">Không có lô xuất được</span>')
+                : (picks.length ? 'Gợi ý: ' + picks.map(k => `${esc(k.lotNumber || 'Không theo lô')} <b>${U.num(k.quantity, 3)}</b>${k.labelPending ? ' <span class="badge orange">Chưa in tem</span>' : ''}${k.openPack ? ' <span class="badge orange">Lấy bao dở trước</span>' : ''}`).join(' · ') : '<span class="bad">Không có lô xuất được</span>')
                 + (g.shortQuantity > 0 ? ` · <span class="bad">thiếu ${U.num(g.shortQuantity, 3)}</span>` : '')
                 + (blocked.length ? ` · <span class="muted">${blocked.length} lô bị chặn (tạm giữ / hết hạn / chưa đạt kiểm tra)</span>` : '');
               return true;
@@ -122,18 +122,30 @@
             const listLine = ls.map(l => ({ ingredientId: l.ingredientId, quantity: Number(l.qty), unitId: l.unitId || null, materialLotId: l.materialLotId || null }));
             const btns = m.querySelectorAll('#ifDraft, #ifPost'); btns.forEach(b => { b.disabled = true; });
             const end = r => { btns.forEach(b => { b.disabled = false; }); return r; };
-            const finish = (no, posted, id) => {
+            // LOTX-1 (D-197 e): phiếu có hàng tươi / sơ chế chưa quét → không ghi sổ thẳng, mở hộp quét tem (quét xong ghi sổ ở đó).
+            const needScan = d => (d && d.listLine || []).some(l => l.fresh && l.materialLotId && !l.lotConfirmed);
+            const toScan = (no, id) => { close(); UI.toast(`Phiếu <b>${esc(no || '')}</b> có hàng tươi / sơ chế – quét tem lô thực lấy rồi ghi sổ`, 'warn'); if (APP.issueScan) APP.issueScan(id, o.done || APP.refresh); else if (o.done) o.done(); };
+            const finish = (no, posted, id, data) => {
               close(); UI.toast(posted ? `Đã ghi sổ phiếu xuất <b>${esc(no || '')}</b>` : `Đã lưu phiếu xuất nháp <b>${esc(no || '')}</b>`, 'ok'); if (o.done) o.done(); else APP.refresh();
+              // LOTX-1 (D-197 f): lô còn bao dở sau xuất → mời in tem bao dở trước.
+              const seen = {}, open = posted ? ((data && data.listLine) || []).filter(l => l.openPackAfter && l.materialLotId && !seen[l.materialLotId] && (seen[l.materialLotId] = 1)) : [];
+              if (open.length && APP.lotOpenPackLabels) return APP.lotOpenPackLabels(open.map(l => ({ id: l.materialLotId, lotNumber: l.lotNumber, ingredientName: l.ingredientName })));
               // D-195 c: In phiếu sau khi ghi sổ (quyền In scm-issue) – bỏ qua được.
               if (posted && id && perm('scm-issue', 'print')) UI.confirm(`Đã ghi sổ phiếu xuất <b>${esc(no || '')}</b>. In phiếu xuất kho để giao kèm hàng?`, () => Store.download('MaterialIssue/Print', { id }).then(x => { if (x.ok) UI.toast('Đã tải phiếu xuất kho', 'ok'); }), { title: 'In phiếu xuất', ok: 'In phiếu' });
             };
-            if (req) return Store.act('MaterialIssue/UpdateDraft', { json: { id: req.id, reason: reason || null, post, listLine }, tables: TABLES }).then(r => { end(r); if (r.ok) finish(req.issueNumber, post, req.id); });
+            if (req) return Store.act('MaterialIssue/UpdateDraft', { json: { id: req.id, reason: reason || null, post, listLine }, tables: TABLES }).then(r => {
+              end(r); if (!r.ok) return;
+              const st = ((r.data && r.data.materialIssue) || {}).status;
+              if (post && st === 'Draft' && needScan(r.data)) return toScan(req.issueNumber, req.id);
+              finish(req.issueNumber, post && st !== 'Draft', req.id, r.data);
+            });
             Store.act('MaterialIssue/Create', { json: { warehouseId: wh(), issueKind: kind, productionBatchId: kind === 'EXTRA' ? batchId : null, reason: reason || null, listLine }, tables: TABLES }).then(r => {
               if (!r.ok) return end(r);
               const mi = (r.data && r.data.materialIssue) || {}, w = (r.data && r.data.listWarning) || [];
               if (w.length) UI.toast(w.map(s => esc(s)).join('<br>'), 'warn');
               if (!post || !mi.id) { end(r); return finish(mi.issueNumber, false); }
-              Store.act('MaterialIssue/Post', { form: { Id: mi.id }, tables: TABLES }).then(p => { end(p); if (p.ok) finish(mi.issueNumber, true, mi.id); else { close(); UI.toast(`Phiếu <b>${esc(mi.issueNumber || '')}</b> đã lưu nháp – chưa ghi sổ được`, 'warn'); if (o.done) o.done(); } });
+              if (needScan(r.data)) { end(r); return toScan(mi.issueNumber, mi.id); }
+              Store.act('MaterialIssue/Post', { form: { Id: mi.id }, tables: TABLES }).then(p => { end(p); if (p.ok) finish(mi.issueNumber, true, mi.id, p.data); else { close(); UI.toast(`Phiếu <b>${esc(mi.issueNumber || '')}</b> đã lưu nháp – chưa ghi sổ được`, 'warn'); if (o.done) o.done(); } });
             });
           };
           m.querySelector('#ifDraft').onclick = () => save(false);

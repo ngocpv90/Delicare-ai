@@ -492,6 +492,13 @@ namespace AppDelicare.Model.Helper
             public static readonly string IssueOtherReasonRequired = "Phiếu xuất Khác cần ghi lý do (ít nhất 3 ký tự)";
             public static readonly string IssueExtraBatchRequired = "Phiếu xuất Bổ sung cần chọn mẻ nhận hàng";
             public static readonly string IssueOverNormReasonRequired = "Xuất vượt định mức của mẻ: {0}. Vẫn xuất được – ghi lý do để Trưởng kho / COO hậu kiểm";
+            /// <summary>LOTX-1 (D-197 e): mọi dòng của phiếu là hàng tươi chưa quét → không ghi sổ.</summary>
+            public static readonly string IssueFreshNeedScan = "Phiếu {0}: hàng tươi / sơ chế chưa quét tem lô – {1}. Quét tem lô thực lấy rồi ghi sổ (truy xuất ATTP)";
+            /// <summary>LOTX-1 (D-197 e): dòng hàng tươi chưa quét tách sang phiếu Nháp, phần còn lại vẫn ghi sổ.</summary>
+            public static readonly string IssueFreshKeptDraft = "Phiếu {0} đã lập (Nháp), chưa ghi sổ: hàng tươi / sơ chế chưa quét tem lô – {1}. Quét tem lô thực lấy rồi ghi sổ";
+            public static readonly string IssueFreshSplit = "{0} dòng hàng tươi / sơ chế chưa quét tem ({1}) – chưa ghi sổ, đã chuyển sang phiếu Nháp {2}: quét tem rồi ghi sổ";
+            /// <summary>LOTX-1 (D-197 e): hàng khô không quét → trừ FEFO tự động.</summary>
+            public static readonly string IssueDryAutoLot = "{0} dòng hàng khô không quét tem – trừ tự động theo hạn dùng (FEFO)";
             public static readonly string IssueLineNeedsLot = "Phiếu {0}: dòng {1} chưa chọn lô – bấm \"Lập phiếu xuất\" để chọn lô rồi ghi sổ";
             public static readonly string IssueExtraReasonRequired = "Ghi lý do xin xuất thêm (ít nhất 3 ký tự)";
             public static readonly string IssueExtraRequested = "Đã gửi yêu cầu xin xuất thêm cho {0} – kho sẽ lập phiếu xuất hoặc trả lời";
@@ -695,6 +702,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string ShiftIssueDraftFailed = "Không tạo được phiếu xuất nháp cho lệnh {0}: {1} – kho lập phiếu tay";
             public static readonly string ShiftIssueNothing = "Không có phiếu xuất Nháp nào của ca này";
             public static readonly string ShiftIssuePosted = "Đã ghi sổ {0} phiếu xuất của ca{1}";
+            /// <summary>LOTX-1 (D-197 e): Ghi sổ cả ca – hàng tươi chưa quét để lại phiếu Nháp.</summary>
+            public static readonly string ShiftIssueWaitScan = " – hàng tươi / sơ chế chờ quét tem: {0}";
             public static readonly string SupplementOrderNotLocked = "Đơn chưa ở trạng thái Đã chốt – không sinh lệnh bổ sung";
             public static readonly string SupplementExists = "Đơn {0} đã có lệnh sản xuất bổ sung";
             public static readonly string SupplementNoDemand = "Đơn không có món cần nấu (thiếu thực đơn cho ngày)";

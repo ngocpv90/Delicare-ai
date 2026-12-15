@@ -101,7 +101,7 @@ namespace AppDelicare.Tests.Inventory
             var labels = preview.EnumerateArray().ToList();
             labels.Should().HaveCount(4);
             labels[0].GetProperty("link").GetString().Should().Be("https://app.test/l/LT-TEM-A");
-            labels[0].GetProperty("quantityText").GetString().Should().Be("10 kg / kiện", "30 kg ÷ 3 kiện (không có phiếu nhận → theo tồn)");
+            labels[0].GetProperty("quantityText").GetString().Should().Be("~10 kg / kiện (lúc nhập)", "30 kg ÷ 3 kiện (không có phiếu nhận → theo tồn)");
             labels[0].GetProperty("locationName").GetString().Should().Be("Kệ A1-TEM");
             labels[0].GetProperty("storageName").GetString().Should().Be("MÁT");
             labels[3].GetProperty("useFirst").GetBoolean().Should().BeTrue();
@@ -178,7 +178,7 @@ namespace AppDelicare.Tests.Inventory
             posted.GetProperty("listWarning").EnumerateArray().Should().BeEmpty("mọi dòng đã quét");
             (await Scan(c, id, "LT-S-B")).Fail("trạng thái");
 
-            // Lô quét không đủ → tách dòng; ghi sổ khi còn dòng chưa quét → cảnh báo (không chặn).
+            // Lô quét không đủ → tách dòng; ghi sổ khi còn dòng hàng tươi chưa quét → LOTX-1: dòng đó tách sang phiếu Nháp mới, phần đã quét vẫn ghi sổ.
             var second = (await PostJson(c, "/api/MaterialIssue/Create", new { warehouseId = s.Warehouse, listLine = new[] { new { ingredientId = s.Ingredient, quantity = 30m } } })).Ok();
             Guid id2 = IssueId(second);
             Lines(second).Select(l => l.GetProperty("lotNumber").GetString()).Should().Equal("LT-S-A"); // lô A chưa xuất (phiếu trước đổi sang C) → vẫn gợi ý A
@@ -198,11 +198,10 @@ namespace AppDelicare.Tests.Inventory
             lines2.Single(l => l.GetProperty("lotNumber").GetString() == "LT-S-C").GetProperty("quantity").GetDecimal().Should().Be(8, "C còn 50 − 30 − 12");
             lines2.Single(l => l.GetProperty("lotNumber").GetString() == "LT-S-A").GetProperty("quantity").GetDecimal().Should().Be(22);
             var posted2 = (await c.PostFormAsync("/api/MaterialIssue/Post", ("Id", id2))).Ok();
-            posted2.GetProperty("listWarning").EnumerateArray().Single().GetString().Should().Contain("1 dòng chưa xác nhận lô");
+            posted2.GetProperty("listWarning").EnumerateArray().Single().GetString().Should().Contain("1 dòng hàng tươi / sơ chế chưa quét tem").And.Contain("phiếu Nháp");
 
             var stats = (await c.GetResultAsync("/api/MaterialIssue/GetLotScanStats?days=7")).Ok();
             stats.GetProperty("deviationLines").GetInt32().Should().BeGreaterThanOrEqualTo(2);
-            stats.GetProperty("unconfirmedLines").GetInt32().Should().BeGreaterThanOrEqualTo(1);
         }
 
         [Fact]

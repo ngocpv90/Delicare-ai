@@ -141,7 +141,7 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>Ghi đã in: lần đầu đặt <c>LabelPrintedAt</c>, mỗi lần in cộng <c>LabelPrintCount</c> (AuditChange tự động).</summary>
-        private async Task MarkPrintedAsync(IEnumerable<LotLabelItemRequest> items)
+        private async Task MarkPrintedAsync(IEnumerable<LotLabelItemRequest> items, IReadOnlyDictionary<Guid, decimal>? packs = null)
         {
             var copies = items.GroupBy(i => i.MaterialLotId).ToDictionary(g => g.Key, g => g.Sum(x => x.Copies));
             var ids = copies.Keys.ToList();
@@ -152,6 +152,11 @@ namespace AppDelicare.Services.Implement
             {
                 l.LabelPrintedAt ??= now;
                 l.LabelPrintCount += copies[l.Id];
+                // LOTX-1 (D-197 f, GAP-LOTX-1): lần in đầu có nhiều tem → ghi số / kiện vào ghi chú lô (thẻ [KIEN:x]) – biết bao dở khi xuất lẻ.
+                if (packs != null && packs.TryGetValue(l.Id, out var pack) && LotPackRules.PackSize(l.Note) == null)
+                {
+                    l.Note = LotPackRules.WithPackSize(l.Note, pack);
+                }
             }
             await db.SaveChangesAsync();
         }

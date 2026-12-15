@@ -173,7 +173,7 @@ namespace AppDelicare.Services.Implement
                 tran.Dispose();
                 if (request.Post)
                 {
-                    var posted = await Post(new InventoryDocumentActionRequest { Id = issue.Id });
+                    var posted = await PostOrKeepDraft(issue.Id);
                     posted.Data?.ListWarning.AddRange(warnings);
                     return posted;
                 }

@@ -87,6 +87,7 @@ namespace AppDelicare.Services.Implement
                 return Result<MaterialIssueScanModel>.Fail("Lý do không hợp lệ (BROKEN · NOT_FOUND · OTHER)");
             }
             string? reasonNote = request.ReasonNote?.Trim();
+            decimal? want = request.Quantity is { } rq && rq > 0 ? rq : null;
             if (reason == "OTHER" && (reasonNote == null || reasonNote.Length < 3))
             {
                 return Result<MaterialIssueScanModel>.Fail("Lý do khác: ghi rõ lý do (ít nhất 3 ký tự)");
@@ -137,15 +138,31 @@ namespace AppDelicare.Services.Implement
                 var open = same.Where(l => !LotScanTags.IsConfirmed(l)).ToList();
                 if (open.Count > 0)
                 {
-                    foreach (var l in open)
+                    string okMessage;
+                    // LOTX-1 (D-197 b): lấy một phần từ lô gợi ý (vd 1 bao 50 kg của dòng 70 kg) → tách dòng: phần đã quét xác nhận, phần còn lại chờ quét lô khác.
+                    if (want != null && open.Count == 1 && want.Value < open[0].Quantity)
                     {
-                        LotScanTags.Mark(l, l.Note, null, null);
+                        var rest = open[0];
+                        rest.Quantity -= want.Value;
+                        var taken = NewLine(issue.Id, rest.IngredientId, lot.Id, want.Value, rest.UnitId, null);
+                        LotScanTags.Mark(taken, $"Quét lô {number}: lấy {Qty(want.Value)} (tách dòng)", null, null);
+                        db.MaterialIssueLine.Add(taken);
+                        string unit = await _unitOfWork.DbContext.UnitMeasure.AsNoTracking().Where(u => u.Id == rest.UnitId).Select(u => u.Name).FirstOrDefaultAsync() ?? string.Empty;
+                        okMessage = $"Lô {number}: ghi nhận {Qty(want.Value)} {unit} – tách dòng, còn {Qty(rest.Quantity)} {unit} chờ quét lô khác".Replace("  ", " ");
+                    }
+                    else
+                    {
+                        foreach (var l in open)
+                        {
+                            LotScanTags.Mark(l, l.Note, null, null);
+                        }
+                        okMessage = $"Đúng lô {number} – đã xác nhận {open.Count} dòng";
                     }
                     await db.SaveChangesAsync(ConstantHelper.TypeSave.Update);
                     _unitOfWork.CommitTransaction();
                     return Result<MaterialIssueScanModel>.Success(new MaterialIssueScanModel
                     {
-                        Status = "OK", LotNumber = number, Message = $"Đúng lô {number} – đã xác nhận {open.Count} dòng", Detail = await DetailAsync(issue.Id),
+                        Status = "OK", LotNumber = number, Message = okMessage, Detail = await DetailAsync(issue.Id),
                     }, ConstantHelper.Message.SaveSuccess);
                 }
 
@@ -183,11 +200,16 @@ namespace AppDelicare.Services.Implement
                     _unitOfWork.RollbackTransaction();
                     return Result<MaterialIssueScanModel>.Fail(string.Format(ConstantHelper.Message.UnitMismatch, scanned.Row.UnitName));
                 }
-                // Còn lô hạn sớm hơn chưa dùng (sau khi bỏ phần của dòng thay) → cần lý do.
+                // LOTX-1 (D-197 c): lô cũ nhất còn khả dụng (sau khi bỏ phần của dòng thay); chỉ hỏi lý do lệch FEFO khi lô quét muộn hơn QUÁ ngưỡng của nhóm hàng
+                // (khô > Issue:FefoToleranceDaysDry · tươi / sơ chế / mát / đông ≥ Issue:FefoToleranceDaysFresh). Dưới ngưỡng: chỉ ghi lô thực lấy.
+                DateTime? DateOf(InventoryLotBalanceModel r) => (useFefo ? r.ExpiryDate : r.ReceivedDate)?.Date;
                 var earlier = picks.Where(p => p.Row.MaterialLotId != lot.Id && InventoryLotRules.IsEarlier(p.Row, scanned.Row, useFefo))
                     .Select(p => (p.Row, Left: p.Available - lines.Where(l => l.MaterialLotId == p.Row.MaterialLotId && l.Id != target.Id).Sum(l => l.Quantity)))
-                    .FirstOrDefault(p => p.Left > 0);
-                if (earlier.Row != null && reason == null)
+                    .Where(p => p.Left > 0).OrderBy(p => DateOf(p.Row) ?? DateTime.MaxValue).FirstOrDefault();
+                bool fresh = LotPackRules.IsFresh(scanned.Row.StorageType, scanned.Row.ProcessState);
+                int daysLater = earlier.Row != null && DateOf(scanned.Row) is { } sd && DateOf(earlier.Row) is { } ed ? (sd - ed).Days : 0;
+                bool needReason = earlier.Row != null && LotPackRules.NeedReason(daysLater, fresh, _rules.Issue.FefoToleranceDaysDry, _rules.Issue.FefoToleranceDaysFresh);
+                if (needReason && reason == null)
                 {
                     _unitOfWork.RollbackTransaction();
                     string? place = rows.Where(r => r.MaterialLotId == earlier.Row.MaterialLotId && r.AvailableQuantity > 0)
@@ -197,16 +219,18 @@ namespace AppDelicare.Services.Implement
                     {
                         Status = "NEED_REASON", LotNumber = number,
                         EarlierLotNumber = earlier.Row.LotNumber, EarlierExpiryDate = earlier.Row.ExpiryDate, EarlierLocationName = place,
-                        Message = $"Lô {earlier.Row.LotNumber} {(useFefo ? "hạn" : "nhận")} {date?.ToString("dd/MM", ViCulture)} đang ở {place ?? "kho"} – nên xuất trước. Chọn lý do nếu vẫn dùng lô {number}.",
+                        Message = $"Lô {earlier.Row.LotNumber} {(useFefo ? "hạn" : "nhận")} {date?.ToString("dd/MM", ViCulture)} đang ở {place ?? "kho"} – sớm hơn lô {number} {daysLater} ngày, nên xuất trước. Chọn lý do nếu vẫn dùng lô {number}.",
                     }, ConstantHelper.Message.GetAllSuccessfully);
                 }
 
-                string? deviation = earlier.Row != null ? reason : null;
-                decimal move = Math.Min(target.Quantity, free);
+                string? deviation = needReason ? reason : null;
+                decimal move = Math.Min(Math.Min(want ?? target.Quantity, target.Quantity), free);
+                bool partial = want != null && want.Value < target.Quantity && move == want.Value;
                 string? oldLot = target.MaterialLotId is { } oid ? rows.FirstOrDefault(r => r.MaterialLotId == oid)?.LotNumber
                     ?? await db.MaterialLot.AsNoTracking().Where(x => x.Id == oid).Select(x => x.LotNumber ?? x.LotNo).FirstOrDefaultAsync() : null;
                 string swapNote = $"Đổi lô {oldLot ?? "(không lô)"} → {number}";
-                if (move >= target.Quantity)
+                bool whole = move >= target.Quantity;
+                if (whole)
                 {
                     target.MaterialLotId = lot.Id;
                     target.LotId = lot.Id;
@@ -224,7 +248,7 @@ namespace AppDelicare.Services.Implement
                 return Result<MaterialIssueScanModel>.Success(new MaterialIssueScanModel
                 {
                     Status = "OK", LotNumber = number,
-                    Message = (move >= target.Quantity ? $"Đã đổi sang lô {number}" : $"Lô {number} chỉ còn {Qty(move)} – tách dòng, còn {Qty(target.Quantity)} chờ quét lô khác")
+                    Message = (whole ? $"Đã đổi sang lô {number}" : partial ? $"Lô {number}: ghi nhận {Qty(move)} {scanned.Row.UnitName} – tách dòng, còn {Qty(target.Quantity)} {scanned.Row.UnitName} chờ quét lô khác".Replace("  ", " ") : $"Lô {number} chỉ còn {Qty(move)} – tách dòng, còn {Qty(target.Quantity)} chờ quét lô khác")
                         + (deviation != null ? $" (lệch FEFO: {LotScanTags.Reasons[deviation]})" : string.Empty),
                     Detail = await DetailAsync(issue.Id),
                 }, ConstantHelper.Message.SaveSuccess);
