@@ -36,7 +36,8 @@ export interface DelicareHost {
   /** body: FormData ([FromForm]) hoặc object thường (gửi JSON cho action [FromBody]). */
   send(method: 'POST' | 'PUT' | 'DELETE', path: string, body?: FormData | object): Promise<any>;
   /** Tải tệp (in phiếu PDF, xuất Excel…) kèm token. Server trả JSON (từ chối) thì resolve { ok: false, message }. */
-  download(path: string, body?: object): Promise<{ ok: boolean; message?: string; fileName?: string }>;
+  /** opts.print: tệp PDF mở thẳng hộp thoại in của trình duyệt (tem lô → máy in nhiệt), không lưu xuống máy; không in được thì tải về như cũ. */
+  download(path: string, body?: object, opts?: { print?: boolean }): Promise<{ ok: boolean; message?: string; fileName?: string; printed?: boolean }>;
   /** KB-VIEW-1: đọc tệp kèm token (ảnh trong tài liệu kho) – trả Blob, không lưu xuống máy; từ chối / lỗi → null. */
   blob(path: string): Promise<Blob | null>;
   perm(screenId: string): ScreenPermission;
@@ -108,7 +109,7 @@ export function createDelicareHost(http: HttpClient, user: User | null, logout: 
         return null;
       }
     },
-    download: async (path, body) => {
+    download: async (path, body, opts) => {
       const req = body
         ? http.post(url(path), body, { responseType: 'blob', observe: 'response' })
         : http.get(url(path), { responseType: 'blob', observe: 'response' });
@@ -136,6 +137,38 @@ export function createDelicareHost(http: HttpClient, user: User | null, logout: 
       const plain = /filename="?([^";]+)"?/i.exec(cd);
       const fileName = star ? decodeURIComponent(star[1]) : plain ? plain[1] : 'tai-ve';
       const href = URL.createObjectURL(blob);
+      // In thẳng: nạp PDF vào khung ẩn rồi gọi hộp thoại in (Chrome chạy với --kiosk-printing thì in luôn ra máy in mặc định, không hỏi).
+      if (opts?.print && (blob.type || '').includes('pdf')) {
+        const printed = await new Promise<boolean>((resolve) => {
+          try {
+            document.getElementById('dcPrintFrame')?.remove();
+            const fr = document.createElement('iframe');
+            fr.id = 'dcPrintFrame';
+            fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+            const timer = setTimeout(() => resolve(false), 8000);
+            fr.onload = () => {
+              clearTimeout(timer);
+              setTimeout(() => {
+                try {
+                  fr.contentWindow!.focus();
+                  fr.contentWindow!.print();
+                  resolve(true);
+                } catch {
+                  resolve(false);
+                }
+              }, 300);
+            };
+            fr.src = href;
+            document.body.appendChild(fr);
+          } catch {
+            resolve(false);
+          }
+        });
+        if (printed) {
+          setTimeout(() => URL.revokeObjectURL(href), 600000);
+          return { ok: true, fileName, printed: true };
+        }
+      }
       const a = document.createElement('a');
       a.href = href;
       a.download = fileName;
