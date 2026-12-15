@@ -225,7 +225,7 @@
   };
   const canCostD = () => (APP.canCost ? APP.canCost() : true);
   const costCols = cost => [
-    { label: 'Nguyên liệu', html: l => `<b>${ingLink(l.ingredientId, l.ingredientName)}</b>${l.priceIngredientId && l.priceIngredientId !== l.ingredientId ? `<span class="sub">giá theo ${ingLink(l.priceIngredientId, l.priceIngredientName)}</span>` : ''}${l.warning ? `<span class="sub bad">${esc(l.warning)}</span>` : ''}` },
+    { label: 'Nguyên liệu', html: l => `<b>${ingLink(l.ingredientId, l.ingredientName)}</b>${l.priceIngredientId && l.priceIngredientId !== l.ingredientId ? `<span class="sub">giá theo ${ingLink(l.priceIngredientId, l.priceIngredientName)}</span>` : ''}${l.warning ? `<span class="sub bad">${esc(l.warning)}</span>` : ''}${l.portionWarning ? `<span class="sub bad">Định lượng bất thường: ${esc(l.portionWarning)} – kiểm lại đơn vị</span>` : ''}` },
     { label: 'Định lượng tinh', num: true, html: l => U.qty(l.quantity) + ' ' + esc(Store.label('UnitMeasure', l.unitId) || '') },
     { label: 'Lượng mua', num: true, html: l => U.qty(l.grossQuantity) },
   ].concat(cost ? [

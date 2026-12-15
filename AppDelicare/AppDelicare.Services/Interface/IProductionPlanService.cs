@@ -28,7 +28,7 @@ namespace AppDelicare.Services.Interface
         /// <summary>SX-1 (D-191 b ①): công thức vừa khóa → tự ra lệnh món đó ở kế hoạch từ hôm nay còn chờ. Trả số lệnh SX mới.</summary>
         public Task<int> ReleaseWaitingForRecipeAsync(Guid recipeId);
         /// <summary>D-78 (1): đơn chốt sau khi kế hoạch ngày đã duyệt / phát hành → lệnh + mẻ bổ sung ưu tiên.</summary>
-        public Task<AppDelicare.Model.Model.ProductionAutoPlanModel> SupplementForOrderAsync(Guid orderId, string? reason);
+        public Task<AppDelicare.Model.Model.ProductionAutoPlanModel> SupplementForOrderAsync(Guid orderId, string? reason, IReadOnlyDictionary<Guid, decimal>? linesBefore = null);
         public Task<IResult<ProductionPlanDetailModel>> GetDetail(Guid id);
         public Task<IResult<AppDelicare.Model.Model.ProductionPlanDaysModel>> GetDays(ProductionPlanDaysRequest request);
         public Task<IResult<AppDelicare.Model.Model.ProductionPlanRecalculateModel>> Recalculate(ProductionPlanRecalculateRequest request);

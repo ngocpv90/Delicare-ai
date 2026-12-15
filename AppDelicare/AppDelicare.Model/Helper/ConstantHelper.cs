@@ -698,6 +698,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string SupplementOrderNotLocked = "Đơn chưa ở trạng thái Đã chốt – không sinh lệnh bổ sung";
             public static readonly string SupplementExists = "Đơn {0} đã có lệnh sản xuất bổ sung";
             public static readonly string SupplementNoDemand = "Đơn không có món cần nấu (thiếu thực đơn cho ngày)";
+            public static readonly string SupplementDeltaNoPlan = "Đơn {0} đang sản xuất nhưng kế hoạch của ngày chưa phát hành – Kế hoạch lập lại để tính phần thay đổi";
+            public static readonly string SupplementDecreaseNotified = "Đơn {0} giảm suất: lệnh sản xuất giữ nguyên, đã báo Kế hoạch + Bếp giảm mẻ chưa nấu";
             public static readonly string SupplementCreated = "đã sinh {0} lệnh sản xuất bổ sung (nấu ưu tiên)";
             public static readonly string AutoPlanError = "Lỗi khi tự lập / phát hành kế hoạch – cần làm tay";
             public static readonly string ReleaseStartInPast = "Cảnh báo: mẻ {0} có giờ bắt đầu kế hoạch {1} đã qua";

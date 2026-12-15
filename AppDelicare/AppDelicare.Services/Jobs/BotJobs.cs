@@ -287,7 +287,7 @@ namespace AppDelicare.Services.Jobs
     {
         public string Code => "IngredientsTonight";
         public string Name => "Nguyên liệu cho ngày mai (nhân viên kho)";
-        public string Description => "21:00 – tóm tắt nhu cầu nguyên liệu ngày mai (MRP), phần còn thiếu, PO hẹn giao ngày mai → nhân viên kho qua bot.";
+        public string Description => "21:00 – nguyên liệu cho lệnh sản xuất ngày mai: chưa giữ đủ (cùng số màn Kế hoạch SX), vẫn thiếu sau giờ chốt NCC (cùng số Mua hàng), PO hẹn giao → nhân viên kho qua bot.";
         public string DefaultAt => "21:00";
 
         public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)
@@ -300,25 +300,69 @@ namespace AppDelicare.Services.Jobs
             {
                 return new JobOutcome(JobRunStatus.Skipped, 0, tomorrow, "Chưa có kế hoạch sản xuất ngày mai");
             }
-            var items = await (from m in db.MaterialRequirement.AsNoTracking()
-                               join i in db.Ingredient.AsNoTracking() on m.IngredientId equals i.Id
-                               join u in db.UnitMeasure.AsNoTracking() on m.UnitId equals u.Id into uu
-                               from u in uu.DefaultIfEmpty()
-                               where !m.IsDeleted && plans.Contains(m.ProductionPlanId)
-                               select new { i.Name, Unit = u != null ? (u.Symbol ?? u.Name) : null, m.RequiredQuantity, m.PurchaseQuantity })
-                              .ToListAsync(cancellationToken);
             var pos = await db.PurchaseOrder.AsNoTracking()
                 .Where(p => !p.IsDeleted && (p.Status == PurchaseOrderStatus.Approved || p.Status == PurchaseOrderStatus.Sent || p.Status == PurchaseOrderStatus.PartiallyReceived)
                             && (p.ExpectedDeliveryDate ?? p.ExpectedDate) >= tomorrow && (p.ExpectedDeliveryDate ?? p.ExpectedDate) < tomorrow.AddDays(1))
                 .CountAsync(cancellationToken);
-            var shortage = items.Where(i => i.PurchaseQuantity > 0).OrderByDescending(i => i.PurchaseQuantity).ToList();
-            var lines = new List<string> { $"🥬 Cần {items.Select(i => i.Name).Distinct().Count()} nguyên liệu", $"🧾 {pos} PO hẹn giao ngày mai" };
-            lines.Add(shortage.Count == 0 ? "✅ Đủ nguyên liệu (theo MRP)" : $"⚠️ Còn thiếu {shortage.Count} nguyên liệu:");
-            lines.AddRange(shortage.Take(10).Select(i => $"• {i.Name}: thiếu {i.PurchaseQuantity:0.##} {i.Unit}"));
+            var precision = await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.DecimalPrecision, cancellationToken);
+            var lines = new List<string>();
+            int need, shortCount;
+            // PLAN3-E06-1 (UAT-FULL-3): kế hoạch tự phát hành lúc chốt → MRP "Skipped", MaterialRequirement rỗng → trước đây báo "Cần 0 · ✅ Đủ" sai.
+            // Đã có lệnh SX → cùng nguồn màn Kế hoạch SX (giữ chỗ của lệnh đã ra: ReservationRules.ModelsAsync); chưa có lệnh (kế hoạch Nháp) → MRP như cũ.
+            var orderIds = await db.ProductionOrder.AsNoTracking()
+                .Where(o => !o.IsDeleted && plans.Contains(o.ProductionPlanId) && o.Status != ProductionOrderStatus.Cancelled
+                            && o.Status != ProductionOrderStatus.Closed && o.Status != ProductionOrderStatus.Completed)
+                .Select(o => o.Id).ToListAsync(cancellationToken);
+            if (orderIds.Count != 0)
+            {
+                var res = await AppDelicare.Services.Implement.ReservationRules.ModelsAsync(db, orderIds);
+                var byIng = res.GroupBy(r => (r.IngredientId, r.UnitId)).Select(g => new
+                {
+                    Name = g.First().IngredientName, Unit = g.First().UnitName, Short = Qty(g.Sum(r => r.ShortQuantity), precision.GetValueOrDefault(g.Key.UnitId)),
+                }).ToList();
+                var shortage = byIng.Where(x => x.Short > 0).OrderByDescending(x => x.Short).ToList();
+                need = byIng.Select(x => x.Name).Distinct().Count();
+                shortCount = shortage.Count;
+                lines.Add($"🥬 Cần {need} nguyên liệu cho {orderIds.Count} lệnh sản xuất đã ra");
+                lines.Add(shortage.Count == 0 ? "✅ Đã giữ đủ nguyên liệu từ tồn kho" : $"⚠️ Chưa giữ đủ {shortage.Count} nguyên liệu (cùng số màn Kế hoạch sản xuất):");
+                lines.AddRange(shortage.Take(10).Select(x => $"• {x.Name}: còn thiếu {Vn(x.Short)} {x.Unit}"));
+            }
+            else
+            {
+                var items = await (from m in db.MaterialRequirement.AsNoTracking()
+                                   join i in db.Ingredient.AsNoTracking() on m.IngredientId equals i.Id
+                                   join u in db.UnitMeasure.AsNoTracking() on m.UnitId equals u.Id into uu
+                                   from u in uu.DefaultIfEmpty()
+                                   where !m.IsDeleted && plans.Contains(m.ProductionPlanId)
+                                   select new { i.Name, Unit = u != null ? (u.Symbol ?? u.Name) : null, m.UnitId, m.RequiredQuantity, m.PurchaseQuantity })
+                                  .ToListAsync(cancellationToken);
+                var shortage = items.Where(i => i.PurchaseQuantity > 0).OrderByDescending(i => i.PurchaseQuantity).ToList();
+                need = items.Select(i => i.Name).Distinct().Count();
+                shortCount = shortage.Count;
+                lines.Add(need == 0 ? "🥬 Kế hoạch chưa ra lệnh, chưa tính nhu cầu nguyên liệu – xem màn Kế hoạch sản xuất" : $"🥬 Cần {need} nguyên liệu (kế hoạch chưa ra lệnh – theo MRP)");
+                if (need != 0)
+                {
+                    lines.Add(shortage.Count == 0 ? "✅ Đủ nguyên liệu (theo MRP)" : $"⚠️ Còn thiếu {shortage.Count} nguyên liệu:");
+                    lines.AddRange(shortage.Take(10).Select(i => $"• {i.Name}: thiếu {Vn(Qty(i.PurchaseQuantity, i.UnitId is { } uid ? precision.GetValueOrDefault(uid) : null))} {i.Unit}"));
+                }
+            }
+            // Cùng số thẻ "thiếu … sau giờ chốt NCC" ở Việc của tôi (Mua hàng): đã tính cả hàng NCC sẽ giao.
+            var late = (await AppDelicare.Services.Implement.PurchasePlan.PurchasePlanRunLog.TodayAsync(db, now.Date)).Late.Where(x => x.Date.Date == tomorrow).ToList();
+            if (late.Count != 0)
+            {
+                lines.Add($"🛒 Vẫn thiếu {late.Count} nguyên liệu sau giờ chốt NCC (đã tính hàng NCC sẽ giao): "
+                    + string.Join(", ", late.OrderByDescending(x => x.Quantity).Take(5).Select(x => $"{x.IngredientName} {Vn(x.Quantity)} {x.UnitName}")));
+            }
+            lines.Add($"🧾 {pos} đơn mua hẹn giao ngày mai");
             int sent = await BusinessNotifier.ToMenusAsync(notifications, db, NotificationCatalog.IngredientsTonight, ["#/scm-issue", "#/scm-purchase"],
                 new { title = $"Sản xuất ngày {tomorrow:dd/MM}", lines }, $"{NotificationCatalog.IngredientsTonight}:{tomorrow:yyyyMMdd}", requireAdd: true);
-            return new JobOutcome(JobRunStatus.Succeeded, sent, tomorrow, $"{items.Count} dòng nhu cầu, thiếu {shortage.Count}, {sent} tin");
+            return new JobOutcome(JobRunStatus.Succeeded, sent, tomorrow, $"{need} nguyên liệu, chưa giữ đủ / thiếu {shortCount}, sau giờ chốt NCC thiếu {late.Count}, {sent} tin");
         }
+
+        /// <summary>PLAN3-E06-1: đơn vị đếm (DecimalPrecision = 0) làm tròn lên – "Nem rán 199,46 Cái" → 200.</summary>
+        private static decimal Qty(decimal q, int? decimals) => decimals == 0 ? Math.Ceiling(q) : Math.Round(q, Math.Clamp(decimals ?? 2, 0, 3));
+
+        private static string Vn(decimal q) => q.ToString("#,##0.###", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"));
     }
 
     /// <summary>

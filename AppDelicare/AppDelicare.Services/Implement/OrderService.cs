@@ -1195,8 +1195,10 @@ namespace AppDelicare.Services.Implement
         }
 
         // ============================================================ BE2.2 – thêm / sửa đơn sau giờ chốt qua duyệt (ORDER_CHANGE_AFTER_CUTOFF, BUSINESS_RULES §2)
-        /// <summary>Trạng thái đơn được xin sửa sau giờ chốt (Nháp / Đã gửi = xin nhận muộn; Đã xác nhận / Đã chốt = xin đổi số suất).</summary>
-        private static readonly string[] AfterCutoffChangeStatuses = [OrderStatus.Draft, OrderStatus.Submitted, OrderStatus.Confirmed, OrderStatus.Locked];
+        /// <summary>Trạng thái đơn được xin sửa sau giờ chốt (Nháp / Đã gửi = xin nhận muộn; Đã xác nhận / Đã chốt / Đang sản xuất = xin đổi số suất).
+        /// SALES3-E05-1 (UAT-FULL-3): kế hoạch tự phát hành ngay lúc chốt 20:00 → đơn sang Đang sản xuất sau 1 giây; vẫn xin sửa được tới 23:59 hôm trước (D-165 e) –
+        /// duyệt xong tăng suất sinh lệnh bổ sung PHẦN TĂNG, giảm suất báo Kế hoạch + Bếp giảm mẻ (ProductionPlanService.SupplementForOrderAsync).</summary>
+        private static readonly string[] AfterCutoffChangeStatuses = [OrderStatus.Draft, OrderStatus.Submitted, OrderStatus.Confirmed, OrderStatus.Locked, OrderStatus.InProduction];
 
         /// <summary>Đề xuất lưu kèm yêu cầu duyệt (PayloadJson.proposal).</summary>
         private sealed class AfterCutoffProposal
@@ -1300,7 +1302,7 @@ namespace AppDelicare.Services.Implement
                     probe.Add(line!);
                     newLines.Add(new OrderCreateLineRequest { ContractMealId = input.ContractMealId, ShiftId = line!.ShiftId, Quantity = input.Quantity, Note = input.Note });
                 }
-                bool mustChange = order!.Status is OrderStatus.Confirmed or OrderStatus.Locked;
+                bool mustChange = order!.Status is OrderStatus.Confirmed or OrderStatus.Locked or OrderStatus.InProduction;
                 if (mustChange && changes.Count == 0 && newLines.Count == 0)
                 {
                     return Fail(ConstantHelper.Message.OrderChangeNothing);
@@ -1348,7 +1350,8 @@ namespace AppDelicare.Services.Implement
             }
             var lines = await _unitOfWork.OrderLineRepository.GetAll().AsNoTracking().Where(l => l.OrderId == orderId && !l.IsDeleted)
                 .OrderBy(l => l.Id).Select(l => new { l.Id, l.Quantity }).ToListAsync();
-            string phase = order.Status is OrderStatus.Confirmed or OrderStatus.Locked ? "CONFIRMED_OR_LOCKED" : order.Status ?? string.Empty;
+            // SALES3-E05-1: Đã chốt → Đang sản xuất (kế hoạch phát hành trong lúc chờ duyệt) vẫn cùng giai đoạn.
+            string phase = order.Status is OrderStatus.Confirmed or OrderStatus.Locked or OrderStatus.InProduction ? "CONFIRMED_OR_LOCKED" : order.Status ?? string.Empty;
             return JsonConvert.SerializeObject(new { order.Id, Phase = phase, Lines = lines.Select(l => new { l.Id, Quantity = l.Quantity.ToString("0.######", CultureInfo.InvariantCulture) }) });
         }
 
@@ -1388,7 +1391,11 @@ namespace AppDelicare.Services.Implement
             {
                 return applyError;
             }
-            order.Status = OrderStatus.Locked;
+            bool inProduction = order.Status == OrderStatus.InProduction;
+            if (!inProduction)
+            {
+                order.Status = OrderStatus.Locked;
+            }
             await FixPricesAtLockAsync(order);
             string text = proposal.Kind == AfterCutoffProposal.Create ? "Duyệt thêm đơn sau giờ chốt" : "Duyệt sửa đơn sau giờ chốt";
             text = $"{text}: {proposal.Reason}" + (string.IsNullOrWhiteSpace(note) ? string.Empty : $" – {note.Trim()}");
@@ -1396,7 +1403,9 @@ namespace AppDelicare.Services.Implement
             var plan = await _unitOfWork.DbContext.ProductionPlan.AsNoTracking().Where(p => !p.IsDeleted && p.ProductionDate >= day && p.ProductionDate < next).FirstOrDefaultAsync();
             if (plan != null)
             {
-                text += $" (kế hoạch {plan.PlanNumber ?? plan.PlanNo} đã lập – cần tính nhu cầu nguyên liệu bổ sung)";
+                text += inProduction
+                    ? $" (đơn đang sản xuất theo kế hoạch {plan.PlanNumber ?? plan.PlanNo} – phần tăng tự sinh lệnh bổ sung, phần giảm báo Kế hoạch + Bếp)"
+                    : $" (kế hoạch {plan.PlanNumber ?? plan.PlanNo} đã lập – cần tính nhu cầu nguyên liệu bổ sung)";
             }
             AddOrderLog(order.Id, LogAfterCutoff, text);
             _unitOfWork.OrderRepository.Update(order);

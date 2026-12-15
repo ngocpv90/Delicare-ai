@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using System.Text.Json;
 using AppDelicare.Model.Entity;
 using AppDelicare.Services.Implement;
@@ -108,6 +109,65 @@ namespace AppDelicare.Tests.Production
             po.Note.Should().Contain("Bổ sung sau chốt");
             (await _factory.QueryAsync(db => db.ProductionBatch.CountAsync(b => b.ProductionOrderId == po.Id))).Should().BeGreaterThan(0);
             (await _factory.QueryAsync(db => db.Order.AsNoTracking().SingleAsync(o => o.Id == late))).Status.Should().Be("InProduction");
+        }
+
+        /// <summary>SALES3-E05-1 (UAT-FULL-3): chốt 20:00 → kế hoạch tự phát hành → đơn Đang sản xuất ngay. Vẫn xin sửa sau chốt được (trước 23:59):
+        /// tăng 100 → 130 duyệt xong chỉ sinh lệnh bổ sung 30 phần (không nấu trùng 130), đơn giữ Đang sản xuất; giảm 130 → 90 ghi số mới, không sinh lệnh.</summary>
+        [Fact]
+        public async Task In_production_order_can_change_after_cutoff_and_only_delta_is_supplemented()
+        {
+            var day = new DateTime(2027, 9, 13);
+            _factory.Clock.FixedNow = day.AddDays(-1).AddHours(20).AddMinutes(5);
+            var (order, _) = await SeedAsync("AP9", day, lockedRecipe: true, stockKg: 50);
+            using var c = _factory.CreateAuthorizedClient();
+            (await c.PostFormAsync("/api/Order/LockByMealDate", ("MealDate", day))).Ok().GetProperty("autoPlan").GetProperty("status").GetString().Should().Be("RELEASED");
+            (await _factory.QueryAsync(db => db.Order.AsNoTracking().SingleAsync(o => o.Id == order))).Status.Should().Be("InProduction");
+            Guid line = await _factory.QueryAsync(db => db.OrderLine.AsNoTracking().Where(l => l.OrderId == order).Select(l => l.Id).SingleAsync());
+            Task<decimal> Planned() => _factory.QueryAsync(db => db.ProductionOrder.AsNoTracking().Where(p => !p.IsDeleted)
+                .Where(p => db.ProductionPlan.Any(pl => pl.Id == p.ProductionPlanId && pl.ProductionDate == day) && p.Status != "Cancelled").SumAsync(p => p.PlannedQty));
+            (await Planned()).Should().Be(100m);
+
+            _factory.Clock.FixedNow = day.AddDays(-1).AddHours(21);
+            var detail = (await c.GetResultAsync($"/api/Order/GetDetail?id={order}")).Ok();
+            detail.GetProperty("allowedActions").EnumerateArray().Select(a => a.GetString()).Should().Contain("requestChange", "đơn Đang sản xuất vẫn xin sửa được tới 23:59");
+
+            async Task ApproveAsync(decimal quantity)
+            {
+                var r = await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/Order/RequestChange", new { id = order, reasonCode = "KHACH_BAO_MUON", listLine = new[] { new { id = line, quantity } } }));
+                r.Ok();
+                Guid req = await _factory.QueryAsync(db => db.ApprovalRequest.AsNoTracking().Where(a => a.BusinessId == order && a.RequestStatus == "Pending").Select(a => a.Id).SingleAsync());
+                (await c.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", req), ("Approve", true), ("Note", "đồng ý"))).Ok();
+            }
+
+            await ApproveAsync(130m);
+            (await _factory.QueryAsync(db => db.OrderLine.AsNoTracking().SingleAsync(l => l.Id == line))).Quantity.Should().Be(130m);
+            (await _factory.QueryAsync(db => db.Order.AsNoTracking().SingleAsync(o => o.Id == order))).Status.Should().Be("InProduction");
+            var sup = await _factory.QueryAsync(db => db.ProductionOrder.AsNoTracking().Where(p => p.SourceOrderId == order).ToListAsync());
+            sup.Should().ContainSingle().Which.PlannedQty.Should().Be(30m, "chỉ phần tăng – không nấu trùng 130");
+            sup[0].Note.Should().Contain("Tăng suất sau chốt");
+            (await Planned()).Should().Be(130m);
+
+            await ApproveAsync(90m);
+            (await _factory.QueryAsync(db => db.OrderLine.AsNoTracking().SingleAsync(l => l.Id == line))).Quantity.Should().Be(90m);
+            (await _factory.QueryAsync(db => db.ProductionOrder.AsNoTracking().CountAsync(p => p.SourceOrderId == order))).Should().Be(1, "giảm suất không sinh lệnh");
+            (await _factory.QueryAsync(db => db.Order.AsNoTracking().SingleAsync(o => o.Id == order))).Status.Should().Be("InProduction");
+        }
+
+        /// <summary>PLAN3-E06-1 (UAT-FULL-3): kế hoạch tự phát hành lúc chốt (MRP bỏ qua, MaterialRequirement rỗng) → tin 21:00 cho kho phải báo theo giữ chỗ của lệnh đã ra
+        /// (cần 10 kg, tồn 5 kg → chưa giữ đủ 1 nguyên liệu, thiếu 5), không còn "Cần 0 · ✅ Đủ".</summary>
+        [Fact]
+        public async Task Ingredients_tonight_reports_reservation_shortage_when_plan_released_at_cutoff()
+        {
+            var day = new DateTime(2027, 9, 20);
+            _factory.Clock.FixedNow = day.AddDays(-1).AddHours(20).AddMinutes(5);
+            await SeedAsync("AP8", day, lockedRecipe: true, stockKg: 5);
+            using var c = _factory.CreateAuthorizedClient();
+            (await c.PostFormAsync("/api/Order/LockByMealDate", ("MealDate", day))).Ok().GetProperty("autoPlan").GetProperty("status").GetString().Should().Be("RELEASED");
+            (await _factory.QueryAsync(db => db.MaterialRequirement.AsNoTracking().CountAsync(m => db.ProductionPlan.Any(p => p.Id == m.ProductionPlanId && p.ProductionDate == day)))).Should().Be(0, "tình huống UAT: MRP bỏ qua");
+            using var scope = _factory.Services.CreateScope();
+            var job = scope.ServiceProvider.GetServices<AppDelicare.Services.Jobs.IScheduledJob>().Single(j => j.Code == "IngredientsTonight");
+            var outcome = await job.RunAsync(day.AddDays(-1).AddHours(21), CancellationToken.None);
+            outcome.Message.Should().Contain("1 nguyên liệu").And.Contain("chưa giữ đủ / thiếu 1");
         }
 
         /// <summary>SX-1 (D-191 b ①): món thiếu công thức chỉ món đó chờ – món khác ra lệnh (PARTIAL, kế hoạch Đã duyệt); Cần xử lý có dòng "Món chờ công thức";

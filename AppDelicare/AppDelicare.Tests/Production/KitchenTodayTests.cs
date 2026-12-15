@@ -133,6 +133,39 @@ namespace AppDelicare.Tests.Production
             today.GetProperty("board").GetProperty("listBatch").GetArrayLength().Should().Be(3);
         }
 
+        /// <summary>KSTORE3-E17-1 (UAT-FULL-3): bếp khai thành phẩm dư cho nguyên liệu THÔ (6 kg cơm từ Gạo) → kho bảo quản có dòng thành phẩm điền sẵn số khai
+        /// (trước đây chỉ dựng dòng cho hàng sơ chế → dòng khai bị bỏ, số dư mất); nguyên liệu thô không khai thì không có dòng thành phẩm.</summary>
+        [Fact]
+        public async Task Cooked_leftover_declared_for_raw_ingredient_reaches_kitchen_store()
+        {
+            using var f = new InMemoryApiFactory();
+            f.Clock.FixedNow = Today.AddHours(11);
+            f.Settings["BusinessRules:KitchenStore:Enabled"] = "true";
+            f.Settings["BusinessRules:Leftover:Enabled"] = "true";
+            var x = await SeedAsync(f);
+            Guid rice = Guid.NewGuid(), kg = await f.QueryAsync(db => db.UnitMeasure.AsNoTracking().Where(u => u.Code == "KG-KT").Select(u => u.Id).SingleAsync());
+            Guid issue2 = await f.QueryAsync(db => db.MaterialIssue.AsNoTracking().Where(i => i.IssueNumber == "PX-KT-2").Select(i => i.Id).SingleAsync());
+            await f.SeedAsync(db =>
+            {
+                db.Ingredient.Add(new Ingredient { Id = rice, Code = "GAO-KT", Name = "Gạo KT", BaseUnitId = kg, ProcessState = "RAW", StorageType = "DRY", Status = "Active" });
+                db.MaterialIssueLine.Add(new MaterialIssueLine { Id = Guid.NewGuid(), MaterialIssueId = issue2, IngredientId = rice, Quantity = 30m, UnitId = kg, UomId = kg });
+                db.MaterialIssueLine.Add(new MaterialIssueLine { Id = Guid.NewGuid(), MaterialIssueId = issue2, IngredientId = x.Frozen, Quantity = 5m, UnitId = kg, UomId = kg });
+                return Task.CompletedTask;
+            });
+            using var c = f.CreateAuthorizedClient();
+            (await PostJson(c, "/api/ProductionBatch/DeclareLeftover", new
+            {
+                productionBatchId = x.Finished,
+                listLine = new object[] { new { ingredientId = rice, kind = "COOKED", quantity = 6m, unopened = false } },
+            })).Ok();
+            var ks = (await c.GetResultAsync("/api/KitchenStore/GetToday")).Ok();
+            var lines = ks.GetProperty("listReturn").EnumerateArray().SelectMany(r => r.GetProperty("listBatch").EnumerateArray())
+                .Single(b => b.GetProperty("productionBatchId").GetGuid() == x.Finished).GetProperty("listLine").EnumerateArray().ToList();
+            var cooked = lines.Where(l => l.GetProperty("kind").GetString() == "COOKED").ToList();
+            cooked.Single(l => l.GetProperty("ingredientId").GetGuid() == rice).GetProperty("declaredQuantity").GetDecimal().Should().Be(6m);
+            cooked.Should().NotContain(l => l.GetProperty("ingredientId").GetGuid() == x.Frozen, "hàng thô không khai thành phẩm → không thêm dòng");
+        }
+
         [Fact]
         public async Task Kitchen_declares_leftover_for_kitchen_store_and_no_leftover_closes_task()
         {
