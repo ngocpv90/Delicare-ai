@@ -36,7 +36,7 @@ namespace AppDelicare.Tests.Purchasing
                 db.UnitMeasure.Add(new UnitMeasure { Id = kg, Code = "KG-14", Name = "kg" });
                 db.Supplier.AddRange(new Supplier { Id = a, Code = "S14A", Name = "NCC A", Status = "Active" }, new Supplier { Id = b, Code = "S14B", Name = "NCC B", Status = "Active" });
                 db.Ingredient.Add(new Ingredient { Id = chicken, Code = "GA14", Name = "Gà ta 14", BaseUnitId = kg, StorageType = "DRY", QcRequired = false, LotControl = true, Status = "Active", ProcessState = "RAW", RequiresPrep = true });
-                db.Ingredient.Add(new Ingredient { Id = prepped, Code = "GA14-SC", Name = "Gà ta 14 (sơ chế)", BaseUnitId = kg, StorageType = "DRY", ProcessState = "PREPPED", SourceIngredientId = chicken, Status = "Active", KitchenHoldHours = 12 });
+                db.Ingredient.Add(new Ingredient { Id = prepped, Code = "GA14-SC", Name = "Gà ta 14 (sơ chế)", BaseUnitId = kg, StorageType = "DRY", ProcessState = "PREPPED", SourceIngredientId = chicken, Status = "Active", KitchenHoldHours = 12, ShelfLifeDays = 1 });
                 return Task.CompletedTask;
             });
             using var c = f.CreateAuthorizedClient();
@@ -51,7 +51,7 @@ namespace AppDelicare.Tests.Purchasing
                 });
                 (await PostJson(c, "/api/GoodsReceipt/CreateMany", new { warehouseId = wh, listLine = new object[] { new { ingredientId = chicken, listPurchaseOrderLineId = new[] { line }, receivedQuantity = qty } } })).Ok();
                 var receipt = await f.QueryAsync(db => db.GoodsReceipt.AsNoTracking().Where(r => r.PurchaseOrderId == po).SingleAsync());
-                (await PostJson(c, "/api/GoodsReceipt/SendToPrep", new { id = receipt.Id })).Ok();
+                if (mode != "FULL") (await PostJson(c, "/api/GoodsReceipt/SendToPrep", new { id = receipt.Id })).Ok(); // KHO-3: FULL tự giao khi nhập kho phiếu nhận
             }
             var order = await f.QueryAsync(db => db.PrepOrder.AsNoTracking().SingleAsync());
             return new Ctx(f, wh, kg, a, b, chicken, prepped, order.Id);
@@ -94,8 +94,8 @@ namespace AppDelicare.Tests.Purchasing
             decimal amount = 50m * 70_000m + 30m * 76_000m;
             lot.UnitCost.Should().Be(Math.Round(amount / 64m, 2));
             (lot.UnitCost!.Value * 64m).Should().BeApproximately(amount, 64m * 0.005m, "giữ tổng tiền (sai số làm tròn đơn giá 2 số lẻ)");
-            lot.ExpiryDate.Should().Be(Today.AddHours(6 + 12), "hạn giữ theo mã sơ chế");
-            lot.SupplierId.Should().BeNull("lô gộp 2 NCC");
+            lot.ExpiryDate.Should().Be(Today.AddHours(6 + 24), "KHO-3 (D-182 h): hạn = nhập kho + hạn dùng mã sơ chế (ShelfLifeDays), không dùng KitchenHoldHours");
+            lot.SupplierId.Should().Be(x.SupA, "KHO-3 (D-182 h): lô gộp 2 NCC ghi NCC chính (giao nhiều nhất) – tem \"NCC chính +n NCC\"");
             var txCount = await f.QueryAsync(db => db.InventoryTransaction.AsNoTracking().CountAsync(t => t.ReferenceType == "PrepOrder"));
             txCount.Should().Be(3, "2 bút toán xuất lô thô + 1 nhập lô sơ chế");
 

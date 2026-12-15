@@ -69,6 +69,8 @@ namespace AppDelicare.Model.Request.Custom
         public Guid? IngredientCategoryId { get; set; }
         /// <summary>Chỉ nguyên liệu mức "critical" / "reorder".</summary>
         public bool? BelowMin { get; set; }
+        /// <summary>KHO-3 (D-182 b): true = chỉ hàng "Đang nhập – sơ chế" (tab riêng); mặc định bỏ hàng này khỏi tồn hiển thị.</summary>
+        public bool? Intake { get; set; }
         /// <summary>Có lấy dòng tồn = 0 không (mặc định không).</summary>
         public bool? IncludeZero { get; set; }
     }
@@ -111,13 +113,17 @@ namespace AppDelicare.Model.Request.Custom
         [Required]
         public Guid IngredientId { get; set; }
         public decimal Quantity { get; set; }
+        /// <summary>XK-1: gợi ý cho phiếu gắn lệnh SX (phiếu bổ sung của mẻ) – được dùng phần lệnh đã giữ chỗ, giống lúc lập phiếu. Bỏ trống = tồn khả dụng chung.</summary>
+        public Guid? ProductionOrderId { get; set; }
+        /// <summary>XK-1: như ProductionOrderId – máy chủ lấy lệnh của mẻ.</summary>
+        public Guid? ProductionBatchId { get; set; }
     }
 
     /// <summary>
     /// T16 (spec 7.7 material-issues): tạo phiếu xuất Nháp kèm dòng. Gửi JSON (danh sách dòng lồng nhau – CLAUDE.md 4.2).
     /// Dòng không chọn lô → tự phân bổ theo FEFO / FIFO (có thể tách thành nhiều dòng theo lô).
     /// </summary>
-    /// <summary>BIZ-2.5: ghi sổ mọi phiếu xuất Nháp cùng thẻ ca <c>[XUAT_CA:&lt;số KH&gt;|&lt;mã ca&gt;]</c> (form).</summary>
+    /// <summary>BIZ-2.5: ghi sổ mọi phiếu xuất Nháp của 1 ca – mã nhóm <c>&lt;số KH&gt;|&lt;mã ca&gt;</c> (form; GAP-COL-1 P2: lọc theo cột IssueKind = SHIFT + ProductionPlanId + ShiftCode).</summary>
     public class MaterialIssueShiftRequest
     {
         [Required]
@@ -135,7 +141,30 @@ namespace AppDelicare.Model.Request.Custom
         public DateTime? IssueDate { get; set; }
         [MaxLength(2000)]
         public string? Note { get; set; }
+        /// <summary>
+        /// XK-1 (D-195 b): loại phiếu lập tay – <c>EXTRA</c> (Bổ sung cho bếp, bắt buộc <see cref="ProductionBatchId"/>) · <c>OTHER</c> (Khác, bắt buộc <see cref="Reason"/>).
+        /// Bỏ trống = NORMAL (phiếu cũ, giữ tương thích).
+        /// </summary>
+        [MaxLength(20)]
+        public string? IssueKind { get; set; }
+        /// <summary>XK-1: mẻ nhận hàng bổ sung (EXTRA) – máy chủ tự lấy lệnh SX của mẻ, ghi số mẻ vào Ghi chú như phiếu riêng của mẻ.</summary>
+        public Guid? ProductionBatchId { get; set; }
+        /// <summary>XK-1 (D-195 d): lý do – bắt buộc khi loại Khác hoặc xuất vượt định mức của mẻ.</summary>
+        [MaxLength(500)]
+        public string? Reason { get; set; }
         public List<MaterialIssueCreateLineRequest> ListLine { get; set; } = [];
+    }
+
+    /// <summary>XK-1: kho sửa dòng / lô / số của phiếu xuất Nháp (xử lý yêu cầu bếp xin xuất thêm, đổi lô thiếu tồn của phiếu ca) – JSON (dòng lồng nhau).</summary>
+    public class MaterialIssueUpdateDraftRequest
+    {
+        [Required]
+        public Guid Id { get; set; }
+        [MaxLength(500)]
+        public string? Reason { get; set; }
+        public List<MaterialIssueCreateLineRequest> ListLine { get; set; } = [];
+        /// <summary>true = sửa xong ghi sổ luôn (nút "Lưu &amp; ghi sổ").</summary>
+        public bool Post { get; set; }
     }
 
     public class MaterialIssueCreateLineRequest
@@ -181,6 +210,8 @@ namespace AppDelicare.Model.Request.Custom
         public Guid? ResponsibleEmployeeId { get; set; }
         /// <summary>Chỉ kiểm 1 nguyên liệu (bỏ trống = mọi nguyên liệu đang có tồn trong kho).</summary>
         public Guid? IngredientId { get; set; }
+        /// <summary>KHO-2.2 (D-164 h): kiểm nhanh một nhóm nguyên liệu (vd 12 mặt hàng Kho hôm nay chọn sẵn); bỏ trống = theo IngredientId / cả kho.</summary>
+        public List<Guid>? ListIngredientId { get; set; }
         [MaxLength(2000)]
         public string? Note { get; set; }
     }
@@ -203,5 +234,11 @@ namespace AppDelicare.Model.Request.Custom
         public decimal PhysicalQuantity { get; set; }
         [MaxLength(1000)]
         public string? VarianceReason { get; set; }
+    }
+
+    /// <summary>KHO-3.2 (D-182 b): Hoàn tác ngay sau thao tác – danh sách Id chứng từ / dòng vừa ghi (máy chủ kiểm giờ, người làm, chưa có bước sau).</summary>
+    public sealed class UndoRequest
+    {
+        public List<Guid> ListId { get; set; } = [];
     }
 }

@@ -34,6 +34,10 @@ namespace AppDelicare.Services.Interface
         public Task<bool> IsTemporaryPassword(Guid userId);
         /// <summary>T45R: tài khoản đang đăng nhập + menu theo quyền.</summary>
         public Task<IResult<CurrentUserModel>> GetCurrent();
+        /// <summary>ROLE-MULTI-1.3: tài khoản có cặp vai trò xung đột.</summary>
+        public Task<IResults<UserRoleConflictModel>> GetRoleConflicts();
+        /// <summary>ROLE-MULTI-1.4: vai trò chính + trang đầu.</summary>
+        public Task<(Guid? PrimaryGroupId, string? PrimaryGroupName, string? HomeScreen)> HomeOfAsync(Guid userId);
         // UI-6.42 (D-123)
         public Task<IResult<AppDelicare.Model.Model.AccountListModel>> GetList(AppDelicare.Model.Model.AccountListRequest request);
         public Task<IResult<AppDelicare.Model.Model.AccountBulkResultModel>> SetGroupsMany(AppDelicare.Model.Model.AccountIdsRequest request);

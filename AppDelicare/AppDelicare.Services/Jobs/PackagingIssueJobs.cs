@@ -3,7 +3,7 @@ using AppDelicare.Services.Interface;
 namespace AppDelicare.Services.Jobs
 {
     /// <summary>
-    /// ACC-6 (D-131 j): phiếu xuất bao bì Nháp (thẻ [XUAT_BB:…]) của ca đã hết giờ → tự ghi sổ (cấu hình <c>BusinessRules:PackagingIssueAutoPost</c>).
+    /// ACC-6 (D-131 j): phiếu xuất bao bì Nháp (MaterialIssue.IssueKind = PACKAGING) của ca đã hết giờ → tự ghi sổ (cấu hình <c>BusinessRules:PackagingIssueAutoPost</c>).
     /// Kho đã sửa phiếu vẫn được ghi sổ theo số đã sửa; ghi sổ lỗi (thiếu tồn…) → bot báo Nhân viên kho. Chạy lại = 0 phiếu (chỉ còn Nháp mới ghi).
     /// </summary>
     public sealed class PackagingIssueAutoPostJob(IPackagingNormService norms) : IScheduledJob

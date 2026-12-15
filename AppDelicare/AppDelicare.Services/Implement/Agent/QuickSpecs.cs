@@ -126,7 +126,7 @@ namespace AppDelicare.Services.Implement.Agent
             ["canh_bao"] = ["Từ lúc", "Bộ phận"],
             ["ke_hoach_ngay"] = ["Thiếu nguyên liệu"],
             ["ke_hoach_mua"] = ["Đơn mua"],
-            ["get_ton_kho"] = ["Tối thiểu", "Giá trị"],
+            ["get_ton_kho"] = ["Giá trị"],
                         ["don_hang_ngay"] = ["Người phụ trách"],
             ["kpi_khoang"] = ["Suất"],
         };
@@ -277,7 +277,7 @@ namespace AppDelicare.Services.Implement.Agent
             ["get_ton_kho"] = new()
             {
                 Rows = (r, _) => Arr(r, "items"),
-                Cols = M(("Nguyên liệu", F("ten")), ("Tồn", F("ton")), ("Đơn vị", F("dvt")), ("Kho", F("kho"))),
+                Cols = M(("Nguyên liệu", F("ten")), ("Tồn", F("ton")), ("Tối thiểu", F("toi_thieu")), ("Đơn vị", F("dvt")), ("Kho", F("kho"))),
             },
             ["su_co_ngay"] = new()
             {

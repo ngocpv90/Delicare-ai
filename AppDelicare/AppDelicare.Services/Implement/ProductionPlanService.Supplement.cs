@@ -1,4 +1,5 @@
 using System.Globalization;
+using AppDelicare.Data.Connection;
 using AppDelicare.Data.Share;
 using AppDelicare.Model.Entity;
 using AppDelicare.Model.Helper;
@@ -14,21 +15,46 @@ namespace AppDelicare.Services.Implement
     /// D-78 (1) – anh chốt 2026-11-23: đơn chốt SAU khi kế hoạch của ngày đã duyệt / phát hành (duyệt sửa / thêm đơn sau giờ chốt, đơn bù BIZ-3.1) →
     /// giữ 1 KH / ngày, hệ thống tự sinh <b>lệnh SX + mẻ bổ sung</b> gắn kế hoạch đó cho riêng đơn này (công thức khóa tại ngày, lịch ngược theo giờ xuất bếp của ca;
     /// không kịp → bắt đầu ngay), cộng vào dòng kế hoạch, giữ chỗ nguyên liệu, phiếu xuất Nháp theo ca, đơn → Đang sản xuất. Lệnh ghi
-    /// <c>[BO_SUNG:&lt;số đơn&gt;]</c> + nhãn 🔴 (Đơn bù / Bổ sung sau chốt) – bảng điều độ hiện nhãn, xếp ưu tiên. Kế hoạch còn Nháp / chưa có → tự lập như sau chốt (BIZ-2.4).
+    /// cột <c>ProductionOrder.SourceOrderId</c> (GAP-COL-1 P2 – trước là thẻ [BO_SUNG:] trong Note) + nhãn 🔴 (Đơn bù / Bổ sung sau chốt) – bảng điều độ hiện nhãn, xếp ưu tiên. Kế hoạch còn Nháp / chưa có → tự lập như sau chốt (BIZ-2.4).
     /// Thiếu công thức khóa → không sinh, bot 🔴 báo Kế hoạch + COO.
     /// </summary>
     public partial class ProductionPlanService
     {
-        public const string SupplementTag = "[BO_SUNG:";
+        /// <summary>SALES3-E05-1: duyệt GIẢM suất đơn đang sản xuất – không tự cắt lệnh / mẻ / giữ chỗ / phiếu xuất đã phát hành (PROPOSED – BA/PO CONFIRM);
+        /// báo Kế hoạch + Bếp (người xem Kế hoạch SX / Mẻ) số phần món giảm theo ca để giảm mẻ chưa nấu.</summary>
+        private async Task NotifyDecreaseAsync(DatabaseContext db, DateTime date, string orderNo, List<(Guid DishId, Guid ShiftId, decimal Quantity)> decreases, int removedLines, string? reason)
+        {
+            var dishIds = decreases.Select(d => d.DishId).Distinct().ToList();
+            var shiftIds = decreases.Select(d => d.ShiftId).Distinct().ToList();
+            var dishes = await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name ?? d.Code ?? string.Empty);
+            var shifts = await db.Shift.AsNoTracking().Where(s => shiftIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name ?? s.Code ?? string.Empty);
+            var lines = decreases.OrderBy(d => shifts.GetValueOrDefault(d.ShiftId)).ThenBy(d => dishes.GetValueOrDefault(d.DishId))
+                .Select(d => $"➖ {dishes.GetValueOrDefault(d.DishId)} · {shifts.GetValueOrDefault(d.ShiftId)} · giảm {ProductionRules.Num(d.Quantity)} phần").ToList();
+            if (removedLines > 0)
+            {
+                lines.Add($"➖ {removedLines} dòng đơn về 0 suất");
+            }
+            await BusinessNotifier.ToMenusAsync(_notifications, db, NotificationCatalog.PlanReady, ["#/prod-plan", "#/prod-batch"],
+                new
+                {
+                    title = $"🔻 Giảm suất sau chốt – đơn {orderNo} ngày {date:dd/MM}: giảm mẻ chưa nấu nếu còn kịp",
+                    lines = lines.Take(15).Append(string.IsNullOrWhiteSpace(reason) ? "Số đơn đã ghi mới – lệnh sản xuất giữ nguyên, bếp tự giảm mẻ" : "Lý do: " + reason.Trim()).ToList(),
+                },
+                $"{NotificationCatalog.PlanReady}:GIAM:{orderNo}:{_clock.Now:yyyyMMddHHmmss}");
+        }
 
-        public async Task<ProductionAutoPlanModel> SupplementForOrderAsync(Guid orderId, string? reason)
+
+        /// <param name="linesBefore">SALES3-E05-1 (UAT-FULL-3): số suất từng dòng TRƯỚC khi duyệt sửa (nội dung được duyệt). Đơn Đang sản xuất (đã có lệnh theo kế hoạch)
+        /// → chỉ sinh lệnh cho PHẦN TĂNG của từng (món, ca); phần giảm không tự cắt lệnh đã phát hành – báo Kế hoạch + Bếp giảm mẻ (PROPOSED – BA/PO CONFIRM).</param>
+        public async Task<ProductionAutoPlanModel> SupplementForOrderAsync(Guid orderId, string? reason, IReadOnlyDictionary<Guid, decimal>? linesBefore = null)
         {
             var db = _unitOfWork.DbContext;
             var result = new ProductionAutoPlanModel();
             try
             {
                 var order = await db.Order.AsNoTracking().FirstOrDefaultAsync(o => o.Id == orderId && !o.IsDeleted);
-                if (order == null || order.Status != OrderStatus.Locked)
+                bool delta = order?.Status == OrderStatus.InProduction && linesBefore != null;
+                if (order == null || (order.Status != OrderStatus.Locked && !delta))
                 {
                     result.ListReason.Add(ConstantHelper.Message.SupplementOrderNotLocked);
                     return result;
@@ -39,6 +65,13 @@ namespace AppDelicare.Services.Implement
                 var plan = await db.ProductionPlan.AsNoTracking()
                     .Where(p => !p.IsDeleted && p.ProductionDate >= date && p.ProductionDate < next && p.OrganizationUnitId == null && p.ShiftId == null)
                     .OrderBy(p => p.CreatedDate).FirstOrDefaultAsync();
+                if (delta && (plan == null || plan.Status == ProductionPlanStatus.Draft))
+                {
+                    // Đơn Đang sản xuất mà kế hoạch không còn ở trạng thái phát hành – không tự sinh, Kế hoạch lập lại.
+                    result.Status = AutoSkipped;
+                    result.ListReason.Add(string.Format(ConstantHelper.Message.SupplementDeltaNoPlan, orderNo));
+                    return result;
+                }
                 if (plan == null || plan.Status == ProductionPlanStatus.Draft)
                 {
                     // Chưa có / còn Nháp → lập lại cả ngày như sau chốt (đơn mới nằm trong kế hoạch).
@@ -51,20 +84,43 @@ namespace AppDelicare.Services.Implement
                     result.ListReason.Add(string.Format(ConstantHelper.Message.AutoPlanAlreadyApproved, result.PlanNumber, ProductionPlanStatus.Label(plan.Status)));
                     return result;
                 }
-                string tag = SupplementTag + orderNo + "]";
-                if (await db.ProductionOrder.AsNoTracking().AnyAsync(p => !p.IsDeleted && p.Note != null && p.Note.Contains(tag) && p.Status != ProductionOrderStatus.Cancelled))
+                if (!delta && await db.ProductionOrder.AsNoTracking().AnyAsync(p => !p.IsDeleted && p.SourceOrderId == order.Id && p.Status != ProductionOrderStatus.Cancelled))
                 {
                     result.Status = AutoSkipped;
                     result.ListReason.Add(string.Format(ConstantHelper.Message.SupplementExists, orderNo));
                     return result;
                 }
-                var (demands, _, _, fallback) = await ProductionRules.DishDemandsAsync(db, date, [OrderStatus.Locked], _rules);
-                var mine = demands.Where(d => d.OrderId == orderId).GroupBy(d => (d.DishId, d.ShiftId))
+                var (demands, _, _, fallback) = await ProductionRules.DishDemandsAsync(db, date, [delta ? OrderStatus.InProduction : OrderStatus.Locked], _rules);
+                var own = demands.Where(d => d.OrderId == orderId).ToList();
+                List<(Guid DishId, Guid ShiftId, decimal Quantity)> decreases = [];
+                if (delta)
+                {
+                    // Nhu cầu món tỷ lệ thuận số suất dòng → phần đổi của dòng = nhu cầu hiện tại × (mới − cũ) ÷ mới (giữ đổi món đã duyệt, lựa chọn, dự phòng).
+                    var now0 = await db.OrderLine.AsNoTracking().Where(l => l.OrderId == orderId && !l.IsDeleted).ToDictionaryAsync(l => l.Id, l => l.Quantity);
+                    var changed = own.Select(d =>
+                    {
+                        decimal after = now0.GetValueOrDefault(d.OrderLineId), before = linesBefore!.GetValueOrDefault(d.OrderLineId);
+                        return d with { Quantity = after > 0 ? d.Quantity * (after - before) / after : 0m };
+                    }).ToList();
+                    decreases = [.. changed.Where(d => d.Quantity < 0).GroupBy(d => (d.DishId, d.ShiftId))
+                        .Select(g => (g.Key.DishId, g.Key.ShiftId, Quantity: ProductionRules.Round4(-g.Sum(x => x.Quantity))))];
+                    int removed = linesBefore!.Count(kv => kv.Value > 0 && now0.GetValueOrDefault(kv.Key) == 0);
+                    own = [.. changed.Where(d => d.Quantity > 0)];
+                    if (decreases.Count != 0 || removed != 0)
+                    {
+                        await NotifyDecreaseAsync(db, date, orderNo, decreases, removed, reason);
+                        result.ListWarning.Add(string.Format(ConstantHelper.Message.SupplementDecreaseNotified, orderNo));
+                    }
+                }
+                var mine = own.GroupBy(d => (d.DishId, d.ShiftId))
                     .Select(g => (g.Key.DishId, g.Key.ShiftId, Quantity: ProductionRules.Round4(g.Sum(x => x.Quantity)))).Where(x => x.Quantity > 0).ToList();
                 if (mine.Count == 0)
                 {
                     result.Status = AutoNone;
-                    result.ListReason.Add(ConstantHelper.Message.SupplementNoDemand);
+                    if (!delta)
+                    {
+                        result.ListReason.Add(ConstantHelper.Message.SupplementNoDemand); // chế độ chênh lệch: chỉ giảm suất → không có lệnh mới, đã báo giảm ở trên
+                    }
                     return result;
                 }
                 var dishIds = mine.Select(m => m.DishId).Distinct().ToList();
@@ -81,11 +137,19 @@ namespace AppDelicare.Services.Implement
                     }
                     recipes[dishId] = (recipe, !snapshot.Any(l => l.Substituted) && ProductionRules.ParseSnapshot(recipe.SnapshotJson).Count != 0 ? recipe.SnapshotJson! : Newtonsoft.Json.JsonConvert.SerializeObject(snapshot));
                 }
-                bool compensation = order.Note?.Contains("[DON_BU:", StringComparison.Ordinal) == true;
-                string label = compensation ? "🔴 Đơn bù" : "🔴 Bổ sung sau chốt";
+                bool compensation = order.CustomerComplaintId != null;
+                string label = compensation ? "🔴 Đơn bù" : delta ? "🔴 Tăng suất sau chốt" : "🔴 Bổ sung sau chốt";
+                // SX-1 (D-191 b ①): món thiếu công thức chỉ món đó chờ (báo Bếp trưởng + COO), món khác vẫn bổ sung lệnh.
                 if (missing.Count != 0)
                 {
-                    return await HoldAsync(result, [string.Format(ConstantHelper.Message.AutoPlanNoLockedRecipe, string.Join(", ", missing)) + $" – {label} {orderNo}"]);
+                    result.ListReason.Add(string.Format(ConstantHelper.Message.AutoPlanDishWaitRecipe, string.Join(", ", missing)) + $" – {label} {orderNo}");
+                    await NotifyWaitingRecipeAsync(date, missing, $"SUP:{orderId:N}");
+                    mine = [.. mine.Where(m => recipes.ContainsKey(m.DishId))];
+                    if (mine.Count == 0)
+                    {
+                        result.Status = AutoHeld;
+                        return result;
+                    }
                 }
 
                 var newOrders = new List<ProductionOrder>();
@@ -132,7 +196,8 @@ namespace AppDelicare.Services.Implement
                                     Id = Guid.NewGuid(), ProductionOrderNumber = number, ProductionOrderNo = number, ProductionPlanId = plan.Id, DishId = item.DishId, RecipeId = recipe.Id,
                                     ShiftId = shift.Id, ProductionLineId = itemLine?.Id, PlannedQty = item.Quantity, Status = ProductionOrderStatus.Released,
                                     PlannedStartDate = batches.Min(b => b.Start), StartTime = batches.Min(b => b.Start), EndTime = batches.Max(b => b.End), RecipeSnapshotJson = snapshot,
-                                    Note = $"{tag} {label} – đơn {orderNo} – ca {shift.Code} – kế hoạch {result.PlanNumber}" + (string.IsNullOrWhiteSpace(reason) ? string.Empty : " – " + reason.Trim()),
+                                    SourceOrderId = order.Id,
+                                    Note = $"{label} – đơn {orderNo} – ca {shift.Code} – kế hoạch {result.PlanNumber}" + (string.IsNullOrWhiteSpace(reason) ? string.Empty : " – " + reason.Trim()),
                                 };
                                 _unitOfWork.ProductionOrderRepository.Add(po);
                                 newOrders.Add(po);
@@ -195,7 +260,7 @@ namespace AppDelicare.Services.Implement
                         title = $"{label} {orderNo}: {newOrders.Count} lệnh SX bổ sung – nấu ưu tiên",
                         lines = newOrders.Select(o => $"{o.ProductionOrderNumber} · {dishNames.GetValueOrDefault(o.DishId)} · {ProductionRules.Num(o.PlannedQty)} phần · bắt đầu {o.StartTime?.ToString("HH:mm", CultureInfo.InvariantCulture)}").Concat(warnings.Take(3)).ToList(),
                     },
-                    $"{NotificationCatalog.PlanReady}:BO_SUNG:{orderNo}");
+                    delta ? $"{NotificationCatalog.PlanReady}:BO_SUNG:{orderNo}:{_clock.Now:yyyyMMddHHmmss}" : $"{NotificationCatalog.PlanReady}:BO_SUNG:{orderNo}");
                 return result;
             }
             catch (Exception ex)

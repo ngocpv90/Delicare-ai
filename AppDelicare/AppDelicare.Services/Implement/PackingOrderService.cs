@@ -369,8 +369,7 @@ namespace AppDelicare.Services.Implement
                 var byOrder = orders.ToDictionary(o => o.Id);
                 var targets = weights.Where(w => w.Value > 0 && byOrder.ContainsKey(w.Key))
                     .OrderByDescending(w => w.Value).ThenBy(w => byOrder[w.Key].OrderNumber ?? byOrder[w.Key].OrderNo, StringComparer.Ordinal).ToList();
-                decimal total = targets.Sum(t => t.Value);
-                var shares = Allocate(remaining, targets.Select(t => t.Value / total).ToList());
+                var shares = await ShareByNeedAsync(db, batch, shiftId, remaining, targets);
                 DateTime packingDate = request.PackingDate ?? _clock.Now;
                 string first = await _documentNumberService.NextAsync(DocumentKind.PackingOrder, packingDate);
                 int n = 0;
@@ -405,6 +404,42 @@ namespace AppDelicare.Services.Implement
         /// <summary>
         /// Chia <paramref name="total"/> theo tỉ lệ: tổng nguyên → phần nguyên theo phần dư lớn nhất (đơn đứng trước nhận trước khi bằng nhau); tổng lẻ → 4 số lẻ, phần cuối nhận phần còn lại.
         /// </summary>
+        /// <summary>
+        /// UAT-FULL-2 (E18): chia phần của mẻ theo <b>phần còn thiếu</b> của từng đơn (nhu cầu món trong ca − đã chia từ các mẻ khác của cùng món / ca).
+        /// Chia từng mẻ độc lập theo tỉ lệ làm đơn rất nhỏ (1 suất / 3 mẻ = 0,33 phần mỗi mẻ) bị làm tròn 0 ở mọi mẻ → ô "chờ" mãi, điểm giao không bao giờ đủ thực đơn.
+        /// Đủ phần → mỗi đơn nhận đúng phần thiếu (làm tròn lên khi chia số nguyên), phần dư chia theo tỉ lệ nhu cầu như cũ; thiếu phần → chia theo tỉ lệ phần thiếu.
+        /// </summary>
+        private static async Task<List<decimal>> ShareByNeedAsync(AppDelicare.Data.Connection.DatabaseContext db, ProductionBatch batch, Guid? shiftId, decimal remaining, List<KeyValuePair<Guid, decimal>> targets)
+        {
+            decimal total = targets.Sum(t => t.Value);
+            var byWeight = Allocate(remaining, [.. targets.Select(t => t.Value / total)]);
+            var orderIds = targets.Select(t => t.Key).ToList();
+            var got = (await (from p in db.PackingOrder.AsNoTracking()
+                              join b in db.ProductionBatch.AsNoTracking() on p.ProductionBatchId equals b.Id
+                              join po in db.ProductionOrder.AsNoTracking() on b.ProductionOrderId equals po.Id
+                              where !p.IsDeleted && p.OrderId != null && orderIds.Contains(p.OrderId.Value) && b.DishId == batch.DishId && b.Id != batch.Id
+                                    && (shiftId == null || po.ShiftId == shiftId) && PackingOrderStatus.Active.Contains(p.Status!)
+                              select new { OrderId = p.OrderId!.Value, Qty = p.PlannedQty ?? 0m }).ToListAsync())
+                .GroupBy(x => x.OrderId).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty));
+            if (got.Count == 0)
+            {
+                return byWeight;
+            }
+            bool whole = remaining == Math.Floor(remaining);
+            var needs = targets.Select(t => Math.Max(0m, t.Value - got.GetValueOrDefault(t.Key))).Select(n => whole ? Math.Ceiling(n) : n).ToList();
+            decimal needSum = needs.Sum();
+            if (needSum <= 0)
+            {
+                return byWeight;
+            }
+            if (needSum >= remaining)
+            {
+                return Allocate(remaining, [.. needs.Select(n => n / needSum)]);
+            }
+            var extra = Allocate(remaining - needSum, [.. targets.Select(t => t.Value / total)]);
+            return [.. needs.Select((n, i) => n + extra[i])];
+        }
+
         public static List<decimal> Allocate(decimal total, IReadOnlyList<decimal> ratios)
         {
             var result = new List<decimal>();

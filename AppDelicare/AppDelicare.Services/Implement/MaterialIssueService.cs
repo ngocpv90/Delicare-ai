@@ -21,7 +21,7 @@ namespace AppDelicare.Services.Implement
 {
     public partial class MaterialIssueService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
         , IAuditChangeService auditChangeService, IInventoryLedgerService inventoryLedgerService, IDocumentNumberService documentNumberService
-        , IClock clock, IOptions<BusinessRulesOptions> rules) : IMaterialIssueService
+        , IClock clock, IOptions<BusinessRulesOptions> rules, INotificationService notifications, Lazy<IProductionBatchService> batches) : IMaterialIssueService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IDapperRepository _dapperRepository = dapperRepository;
@@ -31,6 +31,9 @@ namespace AppDelicare.Services.Implement
         private readonly IDocumentNumberService _documentNumberService = documentNumberService;
         private readonly IClock _clock = clock;
         private readonly BusinessRulesOptions _rules = rules.Value;
+        private readonly INotificationService _notifications = notifications;
+        /// <summary>XK-1: kiểm mẻ + định mức của phiếu Bổ sung (Lazy – ProductionBatchService cũng dùng IMaterialIssueService).</summary>
+        private readonly Lazy<IProductionBatchService> _batches = batches;
 
         public async Task<IResults<MaterialIssueViewModel>> GetAll(MaterialIssueSearchRequest request)
         {
@@ -236,7 +239,8 @@ namespace AppDelicare.Services.Implement
         private static string InvalidStatus(MaterialIssue issue, string action, params string[] expected)
             => string.Format(ConstantHelper.Message.StatusActionInvalid, action, "phiếu xuất", string.Join(" / ", expected.Select(MaterialIssueStatus.Label)), MaterialIssueStatus.Label(issue.Status));
 
-        private static string Qty(decimal value) => value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture);
+        // WH2-E15-1: số trong thông báo cho người dùng theo kiểu vi-VN (1.234,5).
+        private static string Qty(decimal value) => ProductionRules.NumVi(value);
 
         /// <summary>
         /// T16 (spec 7.7 suggest): gợi ý lô xuất cho 1 nguyên liệu tại 1 kho theo FEFO / FIFO (InventoryPolicie.UseFefo, mặc định FEFO – D-24).
@@ -252,7 +256,25 @@ namespace AppDelicare.Services.Implement
                 }
                 var db = _unitOfWork.DbContext;
                 bool useFefo = await InventoryLotRules.UseFefoAsync(db, request.WarehouseId, request.IngredientId);
-                var rows = await InventoryLotRules.LoadAsync(db, _clock.Today, _rules.ExpiringLotDays, request.WarehouseId, request.IngredientId);
+                var rows = await InventoryLotRules.LoadAsync(db, _clock.Today, _rules.ExpiringLotDays, request.WarehouseId, request.IngredientId, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince);
+                // XK-1: phiếu gắn lệnh (bổ sung cho mẻ) dùng được phần lệnh đã giữ chỗ – cùng cách tính với BuildIssueAsync.
+                Guid? orderId = request.ProductionOrderId;
+                if (orderId == null && request.ProductionBatchId is { } batchId)
+                {
+                    orderId = await db.ProductionBatch.AsNoTracking().Where(b => b.Id == batchId).Select(b => (Guid?)b.ProductionOrderId).FirstOrDefaultAsync();
+                }
+                if (orderId != null)
+                {
+                    var own = await ReservationRules.AvailableForOrderAsync(db, [request.IngredientId], _clock.Today, orderId);
+                    if (own != null)
+                    {
+                        foreach (var row in rows.Where(r => own.ContainsKey(r.BalanceId)))
+                        {
+                            row.AvailableQuantity = own[row.BalanceId];
+                            row.ReservedQuantity = row.OnHandQuantity - row.AvailableQuantity;
+                        }
+                    }
+                }
                 var suggestion = InventoryLotRules.Suggest(rows, request.WarehouseId, request.IngredientId, request.Quantity, useFefo);
                 return Result<LotSuggestionModel>.Success(suggestion, ConstantHelper.Message.GetAllSuccessfully);
             }
@@ -275,11 +297,28 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var warnings = new List<string>();
+                // XK-1 (D-195 b): loại lập tay EXTRA / OTHER – kiểm mẻ, lý do, định mức trước khi phân bổ lô.
+                string? manualNote = null;
+                if (!string.IsNullOrWhiteSpace(request.IssueKind) && !string.Equals(request.IssueKind.Trim(), MaterialIssueKind.Normal, StringComparison.OrdinalIgnoreCase))
+                {
+                    var (note, manualError) = await PrepareManualAsync(request);
+                    if (manualError != null)
+                    {
+                        _unitOfWork.RollbackTransaction();
+                        return Result<MaterialIssueDetailModel>.Fail(manualError);
+                    }
+                    manualNote = note;
+                }
                 var (issue, lines, error) = await BuildIssueAsync(request, warnings);
                 if (error != null)
                 {
                     _unitOfWork.RollbackTransaction();
                     return Result<MaterialIssueDetailModel>.Fail(error);
+                }
+                if (manualNote != null)
+                {
+                    issue!.IssueKind = request.IssueKind!;
+                    issue.Note = manualNote;
                 }
                 string number = await _documentNumberService.NextAsync(DocumentKind.MaterialIssue, _clock.Today);
                 issue!.IssueNumber = number;
@@ -325,6 +364,11 @@ namespace AppDelicare.Services.Implement
             {
                 return (null, null, ConstantHelper.Message.QuantityPositive);
             }
+            // KBEP-1 (D-194 d ③): đơn vị đếm được (cái, hộp, hũ) không xuất số lẻ.
+            if (await ProductionRules.CountFractionErrorAsync(db, request.ListLine.Select(l => (l.IngredientId, l.UnitId, l.Quantity))) is { } fraction)
+            {
+                return (null, null, fraction);
+            }
 
             var issue = new MaterialIssue
             {
@@ -350,7 +394,7 @@ namespace AppDelicare.Services.Implement
                 }
                 if (!stock.TryGetValue(item.IngredientId, out var s))
                 {
-                    s = (await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, request.WarehouseId, item.IngredientId),
+                    s = (await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, request.WarehouseId, item.IngredientId, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince),
                         await InventoryLotRules.UseFefoAsync(db, request.WarehouseId, item.IngredientId));
                     // BE2.4: xuất cho lệnh SX đã giữ chỗ → được dùng phần lệnh đã giữ (khả dụng = tồn − giữ chỗ của lệnh khác).
                     var own = await ReservationRules.AvailableForOrderAsync(db, [item.IngredientId], today, request.ProductionOrderId);
@@ -470,9 +514,27 @@ namespace AppDelicare.Services.Implement
                     _unitOfWork.RollbackTransaction();
                     return Result<MaterialIssueDetailModel>.Fail(ConstantHelper.Message.IssueNeedsLine);
                 }
+                // XK-1: yêu cầu bếp xin xuất thêm còn dòng chưa chọn lô (nguyên liệu có tồn theo lô) → kho chọn lô trước khi ghi sổ.
+                foreach (var noLot in lines.Where(l => l.MaterialLotId == null).Select(l => l.IngredientId).Distinct())
+                {
+                    bool lotTracked = await db.InventoryBalance.AsNoTracking().AnyAsync(b => !b.IsDeleted && b.WarehouseId == issue.WarehouseId && b.IngredientId == noLot && b.MaterialLotId != null && b.OnHandQuantity > 0);
+                    bool lotless = await db.InventoryBalance.AsNoTracking().AnyAsync(b => !b.IsDeleted && b.WarehouseId == issue.WarehouseId && b.IngredientId == noLot && b.MaterialLotId == null && b.AvailableQuantity > 0);
+                    if (lotTracked && !lotless)
+                    {
+                        string name = await db.Ingredient.AsNoTracking().Where(i => i.Id == noLot).Select(i => i.Name).FirstOrDefaultAsync() ?? string.Empty;
+                        _unitOfWork.RollbackTransaction();
+                        return Result<MaterialIssueDetailModel>.Fail(string.Format(ConstantHelper.Message.IssueLineNeedsLot, issue.IssueNumber ?? issue.IssueNo, name));
+                    }
+                }
                 DateTime today = _clock.Today;
                 // BE2.4: phiếu của lệnh SX đã giữ chỗ → khả dụng = tồn − giữ chỗ của lệnh khác (phần lệnh đã giữ được xuất).
                 var own = await ReservationRules.AvailableForOrderAsync(db, [.. lines.Select(l => l.IngredientId).Distinct()], today, issue.ProductionOrderId);
+                // WH2-E15-1: lô gắn sẵn thiếu khả dụng → chuyển phần thiếu sang lô khác theo hạn dùng trước khi kiểm.
+                var swapped = await RebalanceShortLotsAsync(db, issue, lines, own, today);
+                if (swapped.Count != 0)
+                {
+                    lines = await db.MaterialIssueLine.AsNoTracking().Where(l => l.MaterialIssueId == issue.Id && !l.IsDeleted && l.Quantity > 0).ToListAsync();
+                }
                 // 1) Kiểm toàn bộ trước khi ghi: lô, tồn khả dụng theo (nguyên liệu, lô) cộng dồn các dòng, đơn vị.
                 var plan = new List<(MaterialIssueLine Line, MaterialLot? Lot, List<(Guid? StorageLocationId, Guid UnitId, decimal Quantity)> Chunks)>();
                 foreach (var group in lines.GroupBy(l => (l.IngredientId, l.MaterialLotId)))
@@ -560,9 +622,14 @@ namespace AppDelicare.Services.Implement
                     await ReservationRules.ReallocateAsync(db, consumed, today);
                 }
                 _unitOfWork.CommitTransaction();
+                await NotifyMinStockAsync();
                 var posted = await DetailAsync(issue.Id);
                 // LOT-TAG-1 (D-152 e): không chặn ghi sổ – báo dòng chưa quét tem (thống kê ở MaterialIssue/GetLotScanStats).
-                int unconfirmed = lines.Count(l => l.MaterialLotId != null && !LotScanTags.IsConfirmed(l.Note));
+                int unconfirmed = lines.Count(l => l.MaterialLotId != null && !LotScanTags.IsConfirmed(l));
+                if (posted != null && swapped.Count != 0)
+                {
+                    posted.ListWarning.AddRange(swapped);
+                }
                 if (posted != null && unconfirmed > 0)
                 {
                     posted.ListWarning.Add($"{unconfirmed} dòng chưa xác nhận lô (chưa quét tem) – đã ghi sổ theo lô gợi ý");
@@ -704,8 +771,8 @@ namespace AppDelicare.Services.Implement
                         UnitId = l.UnitId,
                         UnitName = units.GetValueOrDefault(l.UnitId),
                         Note = LotScanTags.Clean(l.Note),
-                        LotConfirmed = LotScanTags.IsConfirmed(l.Note),
-                        LotDeviation = LotScanTags.Deviation(l.Note),
+                        LotConfirmed = LotScanTags.IsConfirmed(l),
+                        LotDeviation = LotScanTags.Deviation(l),
                     };
                 })],
                 AllowedActions = issue.Status switch
@@ -716,6 +783,19 @@ namespace AppDelicare.Services.Implement
                 },
                 ListTransaction = [.. txns.OrderBy(t => t.CreatedDate)],
             };
+        }
+
+        /// <summary>KHO-2.4 (D-164 i): sau ghi sổ xuất – nguyên liệu vừa tụt dưới tối thiểu được báo 1 lần (MinStockRules, chống trùng). Lỗi gửi tin không làm hỏng phiếu đã ghi.</summary>
+        private async Task NotifyMinStockAsync()
+        {
+            try
+            {
+                await MinStockRules.NotifyNewAsync(_unitOfWork.DbContext, _notifications, _rules.Inventory.MinStockAlertGroups, default, _rules, _clock.Today);
+            }
+            catch (Exception ex)
+            {
+                Log.Warning(ex, "[MaterialIssueService] NotifyMinStock");
+            }
         }
     }
 }

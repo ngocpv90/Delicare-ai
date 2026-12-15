@@ -54,6 +54,10 @@ public static partial class Seeds
         ["PackagingType"] = "log-packaging-type", // PKG-FEE (anh duyệt 2026-11-28): danh mục loại hộp / khay + phí thất thoát
         ["PrepOrder"] = "scm-prep", // SCB-1.4 (D-161 c): phiếu sơ chế – màn Sơ chế hôm nay
         ["PrepOrderLine"] = "scm-prep",
+        ["StockTransfer"] = "scm-transfer", // KHO-2.1 (D-164 l, m – GAP-SCB-08): phiếu chuyển kho 2 bước
+        ["KitchenYieldLog"] = "prod-batch", // SCB-2.1 (D-161 e – GAP-SCB-04): cân tỷ lệ chín cuối mẻ – thuộc màn mẻ nấu
+        ["StockTransferLine"] = "scm-transfer",
+        ["WasteStandard"] = "dash-waste", // SCB-4.1 (D-161 j – GAP-SCB-05): chuẩn hao hụt đã duyệt – tab Chuẩn hao hụt của màn Hao hụt & nhà cung cấp
     };
 
     /// <summary>D-31: nhóm menu "Phê duyệt" và mục "Duyệt …" của từng màn hình có loại AP. Quyền duyệt = UserRole.AllowEdit trên mục đó.</summary>
@@ -221,7 +225,7 @@ public static partial class Seeds
         sb.AppendLine("BEGIN TRAN;");
         sb.AppendLine("-- Company (OrganizationUnit.CompanyId là NOT NULL)");
         sb.AppendLine($"IF NOT EXISTS (SELECT 1 FROM [dbo].[Company] WHERE Code = {Sql(company.Code)} AND IsDeleted = 0)");
-        sb.AppendLine($"    INSERT INTO [dbo].[Company] (Id, Code, Name, Status, Note, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), {Sql(company.Code)}, {Sql(company.Name)}, N'Active', N'Seed T07 – ORG_STRUCTURE.md', @Now, @SeedBy, 0);");
+        sb.AppendLine($"    INSERT INTO [dbo].[Company] (Id, Code, Name, Status, Note, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), {Sql(company.Code)}, {Sql(company.Name)}, N'Active', NULL, @Now, @SeedBy, 0);");
         sb.AppendLine($"DECLARE @CompanyId UNIQUEIDENTIFIER = (SELECT TOP (1) Id FROM [dbo].[Company] WHERE Code = {Sql(company.Code)} AND IsDeleted = 0);");
         sb.AppendLine();
         sb.AppendLine("-- OrganizationUnit: thêm nếu chưa có, cập nhật tên / loại / cha nếu đã có (theo Code)");
@@ -229,7 +233,7 @@ public static partial class Seeds
         {
             string parent = u.Parent == null ? "NULL" : $"(SELECT TOP (1) Id FROM [dbo].[OrganizationUnit] WHERE Code = {Sql(u.Parent)} AND IsDeleted = 0)";
             sb.AppendLine($"IF NOT EXISTS (SELECT 1 FROM [dbo].[OrganizationUnit] WHERE Code = {Sql(u.Code)} AND IsDeleted = 0)");
-            sb.AppendLine($"    INSERT INTO [dbo].[OrganizationUnit] (Id, CompanyId, Code, Name, UnitType, ParentId, Status, Note, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), @CompanyId, {Sql(u.Code)}, {Sql(u.Name)}, {Sql(u.UnitType)}, {parent}, N'Active', N'Seed T07 – ORG_STRUCTURE.md', @Now, @SeedBy, 0);");
+            sb.AppendLine($"    INSERT INTO [dbo].[OrganizationUnit] (Id, CompanyId, Code, Name, UnitType, ParentId, Status, Note, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), @CompanyId, {Sql(u.Code)}, {Sql(u.Name)}, {Sql(u.UnitType)}, {parent}, N'Active', NULL, @Now, @SeedBy, 0);");
             sb.AppendLine("ELSE");
             sb.AppendLine($"    UPDATE [dbo].[OrganizationUnit] SET Name = {Sql(u.Name)}, UnitType = {Sql(u.UnitType)}, ParentId = {parent}, ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE Code = {Sql(u.Code)} AND IsDeleted = 0 AND (ISNULL(Name, N'') <> {Sql(u.Name)} OR ISNULL(UnitType, N'') <> {Sql(u.UnitType)} OR ISNULL(ParentId, '00000000-0000-0000-0000-000000000000') <> ISNULL({parent}, '00000000-0000-0000-0000-000000000000'));");
         }
@@ -238,7 +242,7 @@ public static partial class Seeds
         foreach (var u in units.Where(u => u.UnitType == "TEAM" && u.Parent == "OPS-KIT"))
         {
             sb.AppendLine($"IF NOT EXISTS (SELECT 1 FROM [dbo].[KitchenWorkstation] WHERE Code = {Sql(u.Code)} AND IsDeleted = 0)");
-            sb.AppendLine($"    INSERT INTO [dbo].[KitchenWorkstation] (Id, CompanyId, OrganizationUnitId, Code, Name, Status, Note, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), @CompanyId, (SELECT TOP (1) Id FROM [dbo].[OrganizationUnit] WHERE Code = {Sql(u.Code)} AND IsDeleted = 0), {Sql(u.Code)}, {Sql(u.Name)}, N'Active', N'Seed T07 – ORG_STRUCTURE.md', SYSDATETIME(), @SeedBy, 0);");
+            sb.AppendLine($"    INSERT INTO [dbo].[KitchenWorkstation] (Id, CompanyId, OrganizationUnitId, Code, Name, Status, Note, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), @CompanyId, (SELECT TOP (1) Id FROM [dbo].[OrganizationUnit] WHERE Code = {Sql(u.Code)} AND IsDeleted = 0), {Sql(u.Code)}, {Sql(u.Name)}, N'Active', NULL, SYSDATETIME(), @SeedBy, 0);");
         }
         sb.AppendLine("COMMIT;");
         return sb.ToString();
@@ -382,18 +386,23 @@ public static partial class Seeds
         ("#/scm-requirement", "Tính nhu cầu nguyên liệu", "Kế hoạch mua"),
         // KHO-2.0 (D-164 a): "Xuất kho sản xuất" → "Xuất kho".
         ("#/scm-issue", "Xuất kho sản xuất", "Xuất kho"),
+        // KHO-5.5 (D-188 b, m): "Tồn kho" → "Tình trạng kho" (tra cứu tồn + bắt đầu việc từ lô); màn 5 câu hỏi cũ thành mục quyền "Tổng quan kho (Trưởng kho)".
+        ("#/scm-inv-balance", "Tồn kho", "Tình trạng kho"),
+        // GH-1.3 (D-194 gói 3): giao hàng theo ca – Điều phối → "Giao hàng hôm nay" (4 tab theo ca), Theo dõi → "Sổ giao hàng" (tra cứu); giữ mã / quyền log-route, log-execution.
+        ("#/log-route", "Điều phối giao hàng", "Giao hàng hôm nay"),
+        ("#/log-execution", "Theo dõi giao hàng", "Sổ giao hàng"),
     ];
 
     /// <summary>
     /// MENU-4 (D-75 d, e, f – anh chốt 2026-11-23): ẩn bảng con (nhập / xem ở màn cha – quyền API chuyển sang màn cha, ScreenMap.ParentByClass),
-    /// màn chưa làm (Phiếu chuyển kho, Phiếu điều chỉnh tồn – nghiệp vụ thật ở nút trên màn Tồn kho) và "Thông tin cá nhân" (trùng Tài khoản).
+    /// màn chưa làm (Phiếu điều chỉnh tồn; Chuyển kho hiện lại từ KHO-2.5 – nghiệp vụ thật ở nút trên màn Tồn kho) và "Thông tin cá nhân" (trùng Tài khoản).
     /// KHÔNG ẩn #/wf-inbox: dòng này là quyền của cả API duyệt (ApprovalRequest) – chỉ bỏ khỏi sidebar ở FE (core/app.js).
     /// </summary>
     public static readonly string[] Menu4HiddenLinks =
     [
         "#/crm-contract-meal", "#/crm-order-line", "#/menu-recipe-line", "#/menu-menu-line", "#/scm-pr-line", "#/scm-po-line", "#/scm-gr-line",
         "#/scm-issue-line", "#/scm-stockcount-line", "#/prod-plan-line", "#/qc-inspection-line", "#/qc-checklist-item", "#/log-stop", "#/log-event",
-        "#/log-complaint-history", "#/wf-step", "#/wf-decision", "#/wf-item", "#/scm-transfer", "#/scm-adjustment", "#/adm-person",
+        "#/log-complaint-history", "#/wf-step", "#/wf-decision", "#/wf-item", "#/scm-adjustment", "#/adm-person",
     ];
 
     /// <summary>MENU-2 / D-58: nhóm Database Architecture + 2 màn tra cứu cấu trúc DB; MENU-4: thêm Menu4HiddenLinks → IsActive = 0 (không xóa dòng).</summary>
@@ -403,9 +412,12 @@ public static partial class Seeds
     /// <remarks>MENU-5.2 (D-79): mục duyệt "Kiểm tra hàng nhập" mở lại (quyền Kết luận QC) – bỏ Biz3HiddenLinks khỏi danh sách ẩn.</remarks>
     /// <summary>UI-6.12 (D-90): bỏ thực đơn riêng theo khách – mục #/menu-assignment ẩn (IsActive = 0), giữ dòng + quyền; script DB/scripts/UI612_hide_menu_assignment.sql.</summary>
     /// <remarks>UI-6.4 (D-83): + "#/crm-price-policy" – điều chỉnh giá làm trong tab giá của hợp đồng (phụ lục), script DB/scripts/UI64_hide_price_policy_menu.sql.</remarks>
-    public static readonly string[] Ui6HiddenLinks = ["#/menu-assignment", "#/crm-price-policy", "#/menu-change-request", "#/crm-location", "#/scm-ingredient-cat", "#/menu-dish-cat", "#/scm-uom-conversion",
+    public static readonly string[] Ui6HiddenLinks = ["#/scm-label", /* KHO-3.2 (D-182): bỏ màn Chờ in tem – in ở Kho hôm nay (lọc Tem: Chưa in tem); giữ quyền */ "#/menu-assignment", "#/crm-price-policy", "#/menu-change-request", "#/crm-location", "#/scm-ingredient-cat", "#/menu-dish-cat", "#/scm-uom-conversion",
         "#/prod-order", "#/prod-output", "#/prod-workstation",
+        "#/wf-inbox?type=qc-inspection", "#/wf-inbox?type=prod-batch", "#/wf-inbox?type=scm-lot", "#/wf-inbox?type=qc-hold", // QA-1.5: 3 mục duyệt QA + tạm giữ khẩn cấp là quyền, không phải yêu cầu duyệt
+        "#/prod-batch", "#/prod-waste", // SX-1.4 (D-191): Mẻ nấu gộp vào Bếp hôm nay, Hao hụt vào Sổ sản xuất – ẩn menu, giữ mã quyền (Bắt đầu / Xong mẻ = Sửa prod-batch, Ghi hao hụt = Thêm prod-waste)
         "#/cost-standard", "#/cost-actual", "#/group/05b",
+        "#/group/02c", "#/sal-retail-order", "#/sal-retail-product", "#/sal-portal-content", // GOLIVE-1.1 (D-194 gói 8): tạm tắt Bán lẻ (BusinessRules:Retail:Enabled = false) – giữ quyền; bật lại = bỏ 4 dòng này + Enabled = true
         "#/kpi-monthly", // UI-6.28 (D-109): gộp vào Chỉ số kinh doanh
         "#/scm-zone", "#/scm-location", "#/scm-lot", "#/scm-inv-txn", "#/scm-inv-policy", "#/scm-reservation", "#/scm-consumption-var", // UI-6.29 (D-110): Kho 12 → 5 mục
         "#/qc-cleaning-result", "#/log-return-inspection", // UI-6.32 (D-113)

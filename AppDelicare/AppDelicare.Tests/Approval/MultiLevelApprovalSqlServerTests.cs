@@ -81,11 +81,20 @@ namespace AppDelicare.Tests.Approval
 
                 // 3) Đề nghị mua: cấp 1 duyệt → cấp 2 từ chối → Nháp → gửi lại (yêu cầu mới, bước 1–2 mới) → 2 cấp → Đã duyệt.
                 var requests = sp.GetRequiredService<IPurchaseRequestService>();
-                (await requests.Submit(new PurchaseActionRequest { Id = pr })).ResponseCode.Should().Be(200);
+                // PM-1 (D-180 i): Submit đề nghị mua bị chặn – dựng đề nghị cũ đang chờ duyệt (Chờ duyệt + ApprovalRequest 2 cấp) như trước PM-1.
+                (await requests.Submit(new PurchaseActionRequest { Id = pr })).ResponseCode.Should().Be(400);
+                async Task LegacySubmitAsync()
+                {
+                    (await db.PurchaseRequest.SingleAsync(p => p.Id == pr)).Status = "PendingApproval";
+                    await db.SaveChangesAsync("Update");
+                    (await approvals.CreateAsync("PURCHASE_REQUEST", pr)).Error.Should().BeNull();
+                    db.ChangeTracker.Clear();
+                }
+                await LegacySubmitAsync();
                 (await requests.Decide(new PurchaseActionRequest { Id = pr, Note = "[DEMO] cấp 1" }, true)).ResponseCode.Should().Be(200);
                 (await requests.Decide(new PurchaseActionRequest { Id = pr, Note = "[DEMO] cấp 2 từ chối" }, false)).ResponseCode.Should().Be(200);
                 (await requests.GetDetail(pr)).Data!.PurchaseRequest.Status.Should().Be("Draft");
-                (await requests.Submit(new PurchaseActionRequest { Id = pr })).ResponseCode.Should().Be(200);
+                await LegacySubmitAsync();
                 (await requests.Decide(new PurchaseActionRequest { Id = pr, Note = "[DEMO] cấp 1" }, true)).ResponseCode.Should().Be(200);
                 (await requests.Decide(new PurchaseActionRequest { Id = pr, Note = "[DEMO] cấp 2" }, true)).ResponseCode.Should().Be(200);
                 (await requests.GetDetail(pr)).Data!.PurchaseRequest.Status.Should().Be("Approved");

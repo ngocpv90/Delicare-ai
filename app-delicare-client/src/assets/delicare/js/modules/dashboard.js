@@ -38,6 +38,9 @@
     const bs = od.byStatus || {}, okOrders = (od.total || 0) - (bs.Draft || 0) - (bs.Cancelled || 0);
     const series = (d.chart && d.chart.meals7d) || [];
     const alerts = (d.alerts || []).map(a => ({ c: a.severity === 'HIGH' ? 'red' : a.severity === 'LOW' ? 'blue' : 'orange', t: a.title, s: a.detail, go: String(a.route || '').replace(/^#\//, '') }));
+    // DBX-1.4 (D-175 c): ô "Lệch gợi ý 4 tuần" (sai số % chung + số khách vượt ngưỡng) – chỉ người xem được Đăng ký suất tuần; lỗi API → "–", không làm hỏng bảng.
+    const fcCan = Store.perm('crm-order-week').access !== false && !!APP.fcAccuracy;
+    const fcCard = (v, sub, color) => UI.kpi('Lệch gợi ý 4 tuần', v, sub, 'calc', color).replace('<article class="card kpi', '<article data-fcdev role="button" tabindex="0" style="cursor:pointer" class="card kpi');
     el.innerHTML = head + `
     <div class="kpis" data-help="dash-cards">
       ${UI.kpi('Suất ăn kế hoạch', U.num(k.plannedMeals || 0), `${okOrders} đơn`, 'utensils', 'green', 'crm-order')}
@@ -48,11 +51,12 @@
       ${UI.kpi('QC tạm giữ / loại', pad2(k.qcHoldReject), `${qd.batchHold || 0} mẻ giữ · ${qd.batchReject || 0} mẻ loại · ${qd.lotOnHold || 0} lô tạm giữ`, 'shield', 'red', 'prod-batch')}
       ${UI.kpi('Nhân sự theo ca', `${sf.checkedIn || 0}/${sf.assigned || 0}`, 'đã vào ca', 'users', 'green', 'hr-shift-assign')}
       ${UI.kpi('Phản ánh đang mở', pad2(k.openComplaints), '', 'msg', 'orange', 'log-complaint')}
+      ${fcCan ? fcCard('…', 'đang tải', 'blue') : ''}
     </div>
     <div class="grid g-main mb">
       <article class="card panel"><div class="panel-head"><div><div class="panel-title">Sản lượng suất ăn 7 ngày</div><div class="panel-desc">Suất kế hoạch theo ngày ăn so với suất khách đã nhận</div></div></div>
         ${UI.combo(series.map(p => U.date(p.date).slice(0, 5)), [{ name: 'Kế hoạch', type: 'bar', role: 'plan', values: series.map(p => p.planned || 0) }, { name: 'Thực nhận', type: 'line', role: 'actual', values: series.map(p => p.accepted || 0) }], { title: 'Sản lượng suất ăn 7 ngày', unit: 'suất', h: 250 })}</article>
-      <article class="card panel"><div class="panel-head"><div><div class="panel-title">Tiến độ theo ca sản xuất</div><div class="panel-desc">Phần món đạt / đã đóng gói so với kế hoạch của mẻ</div></div></div>
+      <article class="card panel"><div class="panel-head"><div><div class="panel-title">Tiến độ theo ca sản xuất</div><div class="panel-desc">Phần món đạt ÷ phần kế hoạch của ca (kể cả món chưa tạo mẻ) – cùng cách tính ô Tiến độ sản xuất</div></div></div>
         ${(d.shiftProgress || []).map(s => { const p = s.percent; return `<div class="progress-row"><span class="name">${esc(s.name || s.code)} <span class="muted small">${s.batchCount || 0} mẻ</span></span><span class="value">${p === null || p === undefined ? '–' : U.pct(p, 0)}</span><div class="track"><div class="fill ${p >= 95 ? '' : p >= 60 ? 'orange' : 'blue'}" style="width:${Math.min(100, p || 0)}%"></div></div></div>`; }).join('') || '<div class="muted small">Chưa có ca sản xuất</div>'}
         <div class="panel-title mt">Chỉ số theo ngày</div>${(d.kpiSnapshot || []).map(m => `<div class="spread small" style="padding:5px 0;border-bottom:1px solid #F0F2ED"><span>${esc(m.name || m.metricCode)}${m.target !== null && m.target !== undefined ? ` <span class="muted">· mục tiêu ${m.lowerIsBetter ? '≤' : '≥'} ${U.num(m.target, 1)}${m.unitCode === '%' ? '%' : ''}</span>` : ''}</span><b class="${m.met === false ? 'warn' : m.met === true ? 'up' : 'muted'}">${m.value === null || m.value === undefined ? '–' : U.num(m.value, 1) + (m.unitCode === '%' ? '%' : '')}</b></div>`).join('')}
       </article></div>
@@ -61,10 +65,25 @@
       <article class="card panel"><div class="panel-head"><div><div class="panel-title">Cảnh báo & công việc</div><div class="panel-desc">Theo quyền của tài khoản đang đăng nhập</div></div><span class="badge orange">${alerts.length} việc</span></div><div class="alert-list">${alerts.slice(0, 7).map(a => `<div class="alert"><div class="alert-ico ${a.c}">${I('alert')}</div><div class="alert-copy"><b>${esc(a.t)}</b><small>${esc(a.s)}</small></div><a class="btn xs" href="#/${a.go}">Mở</a></div>`).join('') || '<div class="empty">Không có cảnh báo</div>'}</div></article>
     </div>`;
     bindFilters(el);
+    if (fcCan) APP.fcAccuracy().then(x => {
+      const c = el.querySelector('[data-fcdev]'); if (!c || !c.isConnected) return;
+      const a = x && x.ok && x.data;
+      if (!a) { c.outerHTML = fcCard('–', 'chưa tải được', 'gray'); return; }
+      const n = a.customerOverWarning || 0, over = (a.listCustomer || []).filter(r => r.errorPct !== null && r.errorPct !== undefined && r.errorPct > a.warningPct).sort((p, q) => q.errorPct - p.errorPct);
+      c.outerHTML = fcCard(a.errorPct === null || a.errorPct === undefined ? '–' : U.num(a.errorPct) + '%', n ? U.num(n) + ' khách vượt ngưỡng' : 'không khách nào vượt', n ? 'orange' : 'green');
+      const card = el.querySelector('[data-fcdev]'); if (!card) return;
+      const open = () => UI.modal({
+        title: 'Khách lệch gợi ý vượt ngưỡng', sub: `${U.date(U.day(a.from))} – ${U.date(U.day(a.to))} · ngưỡng ${U.num(a.warningPct)}% · bấm khách để xem tab Dự báo`,
+        body: over.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Khách hàng</th><th class="num">Số ngày</th><th class="num">Gợi ý</th><th class="num">Thực nhận</th><th class="num">Sai số</th></tr></thead><tbody>${over.map(r => `<tr data-fccus="${esc(r.customerId)}" style="cursor:pointer"><td>${esc(r.customerName || r.customerCode || '')}</td><td class="num">${U.num(r.days)}</td><td class="num">${U.num(r.forecast)}</td><td class="num">${U.num(r.actual)}</td><td class="num"><b style="color:var(--red,#D64545)">${U.num(r.errorPct)}%</b></td></tr>`).join('')}</tbody></table></div>` : '<div class="muted">Không có khách nào vượt ngưỡng trong 4 tuần qua.</div>',
+        foot: '<button class="btn" data-close>Đóng</button>',
+        onMount: m => m.querySelectorAll('[data-fccus]').forEach(tr => tr.onclick = () => { APP._wantTab = 'Dự báo'; APP._wantTabAt = Date.now(); m.querySelector('[data-close]').click(); APP.go('crm-customer-360?id=' + encodeURIComponent(tr.dataset.fccus)); }),
+      });
+      card.onclick = open; card.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
+    });
     UI.table(el.querySelector('#dOrders'), {
       pageSize: 6, toolbar: false, pager: false /* FIX-E2E-1.6 #67: khối tóm tắt – không phân trang, "Xem tất cả" mở danh sách đủ */, rows: (d.orders || []).map(o => Object.assign({ Id: o.id }, o)), onRow: id => APP.go('crm-order?id=' + id),
       cols: [{ k: 'orderNumber', label: 'Mã đơn' }, { k: 'customerName', label: 'Khách hàng' }, { k: 'totalQuantity', label: 'Suất ăn', num: true, render: r => U.num(r.totalQuantity || 0) }, { k: 'status', label: 'Đơn hàng', render: r => UI.badge(r.status, 'Order', 'Status') },
-        { k: 'x', label: 'Giao hàng', nosort: true, render: r => (r.listDelivery || []).length ? r.listDelivery.map(x => UI.badge(x.status, 'DeliveryExecution', 'Status')).join(' ') : '<span class="muted small">Chưa giao</span>' }]
+        { k: 'x', label: 'Giao hàng', nosort: true, render: r => (r.listDelivery || []).length ? '<span style="display:inline-flex;flex-wrap:wrap;gap:4px;white-space:normal">' + r.listDelivery.map(x => UI.badge(x.status, 'DeliveryExecution', 'Status')).join('') + '</span>' : '<span class="muted small">Chưa giao</span>' }]
     });
     return true;
   }

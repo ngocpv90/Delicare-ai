@@ -194,6 +194,12 @@ namespace AppDelicare.Services.Implement
             if (error == null && created != null) _warning = string.Format(ConstantHelper.Message.IngredientFormCreated, created);
         }
 
+        public async Task<(Guid Id, string? Error)> EnsureFormAsync(Guid id, string processState)
+        {
+            var (fid, error, _) = await CreateFormCore(id, processState);
+            return (fid, error);
+        }
+
         /// <summary>Lõi tạo mã con (trong transaction của người gọi). Trả (id, lỗi, mã vừa tạo – null nếu đã có).</summary>
         private async Task<(Guid Id, string? Error, string? Created)> CreateFormCore(Guid? id, string? processState)
         {

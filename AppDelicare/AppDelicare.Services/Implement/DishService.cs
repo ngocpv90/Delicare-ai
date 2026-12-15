@@ -328,6 +328,8 @@ namespace AppDelicare.Services.Implement
                 var lineCounts = await db.RecipeLine.AsNoTracking().Where(l => recipeIds.Contains(l.RecipeId) && !l.IsDeleted)
                     .GroupBy(l => l.RecipeId).Select(g => new { g.Key, N = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.N);
                 var active = recipes.FirstOrDefault(r => r.IsActive);
+                var activeCost = active == null ? null : await _recipeService.CalculateCostAsync(active.Id, 1, null);
+                await _recipeService.AttachPortionWarningsAsync(activeCost); // KIT3-E16-1: hồ sơ món thấy định lượng / suất bất thường
                 var menuLines = await (from l in db.MenuLine.AsNoTracking()
                                        where !l.IsDeleted && l.DishId == id
                                        join m in db.Menu.AsNoTracking() on l.MenuId equals m.Id
@@ -352,7 +354,7 @@ namespace AppDelicare.Services.Implement
                     CategoryName = catId is { } c ? await db.DishCategory.AsNoTracking().Where(x => x.Id == c).Select(x => x.Name).FirstOrDefaultAsync() : null,
                     UnitName = dish.DefaultUnitId is { } u ? await db.UnitMeasure.AsNoTracking().Where(x => x.Id == u).Select(x => x.Name ?? x.Code).FirstOrDefaultAsync() : null,
                     ActiveRecipe = active,
-                    Cost = active == null ? null : await _recipeService.CalculateCostAsync(active.Id, 1, null),
+                    Cost = activeCost,
                     IngredientCount = active == null ? 0 : lineCounts.GetValueOrDefault(active.Id),
                     ListRecipe = [.. recipes.Select(r => new DishRecipeBriefModel
                     {

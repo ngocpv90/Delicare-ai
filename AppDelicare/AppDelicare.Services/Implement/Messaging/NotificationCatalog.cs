@@ -43,6 +43,11 @@ namespace AppDelicare.Services.Implement.Messaging
         public const string LotExpiring = "LOT_EXPIRING";
         public const string PoLate = "PO_LATE";
         public const string QcIncomingFail = "QC_INCOMING_FAIL";
+        // QA-1.2 (D-190): hậu kiểm QA
+        public const string QcReviewFail = "QC_REVIEW_FAIL";
+        public const string QcReviewOverdue = "QC_REVIEW_OVERDUE";
+        public const string QcHoldDecide = "QC_HOLD_DECIDE";
+        public const string QcFixTask = "QC_FIX_TASK";
         // Giao vận / điểm phát
         public const string TripNotDeparted = "TRIP_NOT_DEPARTED";
         public const string TripDeparted = "TRIP_DEPARTED";
@@ -127,7 +132,7 @@ namespace AppDelicare.Services.Implement.Messaging
             new(AgentMonitorAlert, X, Urgent, "Agent lỗi ≥ Agent:AlertErrorCount lượt / Agent:AlertErrorWindowMinutes hoặc phản hồi chậm > Agent:AlertSlowSeconds – FIN-IT (quyền Thêm Nhật ký tích hợp), 1 lần / sự cố"),
             new(AgentAlert, D, Normal, "Trợ lý AI cảnh báo chủ động (nhận xét + phương án) – người phụ trách màn liên quan; mỗi sự kiện 1 tin"),
             new(PurchaseDueNoOrder, D, Normal, "Kế hoạch mua: nguyên liệu tới hạn / quá hạn đặt chưa có đơn mua sau lần chạy 14:00 – Mua hàng"),
-            new(PurchaseSendFailed, D, Normal, "Đơn mua chưa gửi được cho NCC (không kênh / lỗi) – Mua hàng gửi tay"),
+            new(PurchaseSendFailed, D, Normal, "Nhắc gửi đơn mua đã duyệt cho NCC (sao chép tin + ghi đã gửi)"),
             new(PurchaseSupplierUnconfirmed, D, Normal, "Đơn đã gửi sắp tới giờ giao chưa nhận hàng – Mua hàng gọi NCC xác nhận"),
             new(PurchaseSubstitution, D, Normal, "Ngày cần hàng có dùng nguyên liệu thay thế (vd vai 60 kg + mông 60 kg) – Bếp trưởng"),
             new(RouteReady, D, Normal, "Chuyến đủ hàng / sắp xuất bến mà chưa đủ thực đơn – điều phối"),
@@ -139,6 +144,10 @@ namespace AppDelicare.Services.Implement.Messaging
             new(LotExpiring, D, Normal, "Lô cận / hết hạn – nhân viên kho"),
             new(PoLate, X, Normal, "PO trễ hẹn giao – nhân viên kho, mua hàng"),
             new(QcIncomingFail, X, Urgent, "QC đầu vào không đạt – nhân viên kho, QA, mua hàng"),
+            new(QcReviewFail, X, Urgent, "QA hậu kiểm không đạt (sơ chế, mẻ, kiểm tra ca, nhiệt độ, khay, giao) – người phụ trách khu, QA"),
+            new(QcReviewOverdue, D, Normal, "Việc hậu kiểm ATTP quá hạn (hết ca + Qc:ReviewHours) – người có quyền Sửa Hậu kiểm QA (theo quyền, không theo tên nhóm – D-31), tối đa 1 tin / 4 giờ"),
+            new(QcHoldDecide, X, Urgent, "Tạm giữ khẩn cấp lô / mẻ – COO quyết Thả / Đề xuất hủy trong Qc:HoldDecideHours; quá hạn nhắc COO + CEO"),
+            new(QcFixTask, D, Normal, "QA giao việc khắc phục – nhóm phụ trách khu (Việc của tôi › Ghi khắc phục)"),
             new(TripNotDeparted, D, Urgent, "Xe chưa rời bếp quá giờ – điều phối"),
             new(TripDeparted, D, Normal, "Xe xuất phát – điểm phát suất"),
             new(StopLate, X, Urgent, "Điểm giao trễ – điều phối"),
@@ -147,7 +156,7 @@ namespace AppDelicare.Services.Implement.Messaging
             new(ComplaintNew, D, Normal, "Phản ánh mới – CSKH (mức cao: liên phòng)"),
             new(ComplaintSla, X, Urgent, "Phản ánh sắp quá hạn – CSKH, TP KD"),
             new(ContainerLoss, X, Digest, "Thất thoát hộp khay vượt ngưỡng – kế toán"),
-            new(OrdersUnconfirmed, D, Urgent, "19:00 khách chưa chốt – NV KD"),
+            new(OrdersUnconfirmed, D, Urgent, "18:00 thẻ việc Kinh doanh (Việc của tôi) – NV KD phụ trách; khách chưa có NV → người Thêm đơn hàng (KD-1.8)"),
             new(MenuMissing, X, Urgent, "Thứ Tư 09:00 chưa có thực đơn chung tuần sau – Kế hoạch, COO"),
             new(OrderWeekMissing, D, Normal, "Thứ Sáu 16:00 khách chưa đăng ký suất tuần sau – NV KD"),
             new(FoodCostOver, X, Urgent, "Giá NCC đổi → thực đơn vượt FC % – Kế hoạch, COO"),

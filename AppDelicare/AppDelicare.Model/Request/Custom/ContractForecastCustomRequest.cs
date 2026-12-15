@@ -192,6 +192,9 @@ namespace AppDelicare.Model.Request.Custom
     {
         [Required]
         public Guid Id { get; set; }
+        /// <summary>KD-1.1: mã lý do (KHACH_BAO_MUON / KD_QUEN_NHAP / SU_CO_KHACH / KHAC – OrderChangeWindow.Reasons); trống = Reason là chữ tự do.</summary>
+        [MaxLength(30)]
+        public string? ReasonCode { get; set; }
         [MaxLength(1000)]
         public string? Reason { get; set; }
         public List<OrderLineQuantityRequest> ListLine { get; set; } = [];

@@ -61,7 +61,7 @@ namespace AppDelicare.Model.Model
         /// <summary>BIZ-3.1: còn được tạo đơn bù (loại thiếu suất / hỏng / nhiệt độ, có đơn gốc, đang mở, chưa có đơn bù).</summary>
         public bool CanCompensate { get; set; }
         public List<ComplaintHistoryItemModel> ListHistory { get; set; } = [];
-        /// <summary>Đơn bù (Note chứa [DON_BU:…|số phản ánh]).</summary>
+        /// <summary>Đơn bù (Order.CustomerComplaintId – GAP-COL-1 P2).</summary>
         public List<OrderBriefModel> ListCompensationOrder { get; set; } = [];
     }
 

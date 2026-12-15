@@ -31,6 +31,12 @@ namespace AppDelicare.Services.Interface
         public Task<string?> BuildApprovalStateAsync(Guid id);
         public Task<string?> DescribeAsync(Guid id);
         public Task<string?> ApplyDecisionAsync(Guid id, bool approved, string? note);
+
+        // PM-1 (D-180 c, d): phiếu mua – lập từ kế hoạch mua tuần, danh sách / chi tiết, duyệt cả phiếu hoặc từng NCC × ngày giao.
+        public Task<IResult<AppDelicare.Model.Model.PurchaseSlipDetailModel>> CreateSlip(AppDelicare.Model.Request.Custom.PurchaseSlipCreateRequest request);
+        public Task<IResults<AppDelicare.Model.Model.PurchaseSlipRowModel>> GetSlips(AppDelicare.Model.Request.Custom.PurchaseSlipSearchRequest request);
+        public Task<IResult<AppDelicare.Model.Model.PurchaseSlipDetailModel>> GetSlip(Guid id);
+        public Task<IResult<AppDelicare.Model.Model.PurchaseSlipDetailModel>> DecideSlip(AppDelicare.Model.Request.Custom.PurchaseSlipDecideRequest request);
         /// <summary>UI-6.18 (D-99): tạo kèm dòng, sửa dòng (Nháp), gợi ý NCC từng dòng, tự lập đơn mua sau khi duyệt cấp cuối.</summary>
         public Task<IResult<AppDelicare.Model.Model.PurchaseRequestDetailModel>> CreateWithLines(AppDelicare.Model.Request.Custom.PurchaseRequestCreateRequest request);
         public Task<IResult<AppDelicare.Model.Model.PurchaseRequestDetailModel>> UpdateLines(AppDelicare.Model.Request.Custom.PurchaseRequestUpdateLinesRequest request);

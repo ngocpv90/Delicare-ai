@@ -14,6 +14,7 @@ using System.Net;
 using Microsoft.EntityFrameworkCore;
 using AppDelicare.Model.Model;
 using AppDelicare.Model.Request.Custom;
+using AppDelicare.Model.ViewModels.Custom;
 
 namespace AppDelicare.Services.Implement
 {
@@ -221,7 +222,7 @@ namespace AppDelicare.Services.Implement
         /// <summary>
         /// T16 (spec 7.6 inventory-transactions): sổ cái có lọc khoảng ngày, loại, chứng từ nguồn – SP <c>uspInventoryTransaction_GetLedger</c> (chỉ đọc).
         /// </summary>
-        public async Task<IResults<InventoryTransactionViewModel>> GetLedger(InventoryLedgerSearchRequest request)
+        public async Task<IResults<InventoryLedgerViewModel>> GetLedger(InventoryLedgerSearchRequest request)
         {
             try
             {
@@ -239,9 +240,10 @@ namespace AppDelicare.Services.Implement
                 dynamicParameters.Add(ConstantHelper.PageSize, request.PageSize);
                 dynamicParameters.Add(ConstantHelper.SortField, request.SortField);
                 dynamicParameters.Add(ConstantHelper.SortOrder, request.SortOrder);
-                var list = (await _dapperRepository.QueryMultipleUsingStoreProcAsync<InventoryTransactionViewModel>("uspInventoryTransaction_GetLedger", dynamicParameters)).ToList();
+                var list = (await _dapperRepository.QueryMultipleUsingStoreProcAsync<InventoryLedgerViewModel>("uspInventoryTransaction_GetLedger", dynamicParameters)).ToList();
                 if (list.Count != 0)
                 {
+                    await FillLedgerNamesAsync(list);
                     int i = 0;
                     list.ForEach(x =>
                     {
@@ -249,7 +251,7 @@ namespace AppDelicare.Services.Implement
                         x.STT = (request.Page - 1) * request.PageSize + i;
                     });
                 }
-                return new Results<InventoryTransactionViewModel>
+                return new Results<InventoryLedgerViewModel>
                 {
                     ResponseCode = Convert.ToInt32(HttpStatusCode.OK),
                     ResponseMessage = ConstantHelper.Message.GetAllSuccessfully,
@@ -261,6 +263,32 @@ namespace AppDelicare.Services.Implement
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " GetLedger: ", ex.ToString()));
                 throw;
+            }
+        }
+
+        /// <summary>KHO-4.6 (D-187 g): tên người ghi + số chứng từ gốc (phiếu nhận / xuất / chuyển / kiểm kê / sơ chế / đề nghị hủy) cho các dòng sổ đang trả.</summary>
+        private async Task FillLedgerNamesAsync(List<InventoryLedgerViewModel> list)
+        {
+            var db = _unitOfWork.DbContext;
+            var users = list.Where(x => x.CreatedBy != null).Select(x => x.CreatedBy!.Value).Distinct().ToList();
+            var names = await (from u in db.User.AsNoTracking()
+                               join p in db.Person.AsNoTracking() on u.PersonId equals p.Id into pp
+                               from p in pp.DefaultIfEmpty()
+                               where users.Contains(u.Id)
+                               select new { u.Id, Name = p != null && p.FullName != null ? p.FullName : u.UserName }).ToDictionaryAsync(x => x.Id, x => x.Name);
+            List<Guid> Ids(string type) => [.. list.Where(x => x.ReferenceType == type && x.ReferenceId != null).Select(x => x.ReferenceId!.Value).Distinct()];
+            var refs = new Dictionary<(string, Guid), string?>();
+            void Put(string type, IEnumerable<(Guid Id, string? No)> rows) { foreach (var r in rows) refs[(type, r.Id)] = r.No; }
+            var gr = Ids("GoodsReceipt"); if (gr.Count > 0) Put("GoodsReceipt", (await db.GoodsReceipt.AsNoTracking().Where(x => gr.Contains(x.Id)).Select(x => new { x.Id, No = x.ReceiptNumber ?? x.ReceiptNo }).ToListAsync()).Select(x => (x.Id, x.No)));
+            var mi = Ids("MaterialIssue"); if (mi.Count > 0) Put("MaterialIssue", (await db.MaterialIssue.AsNoTracking().Where(x => mi.Contains(x.Id)).Select(x => new { x.Id, No = x.IssueNumber ?? x.IssueNo }).ToListAsync()).Select(x => (x.Id, x.No)));
+            var st = Ids("StockTransfer"); if (st.Count > 0) Put("StockTransfer", (await db.StockTransfer.AsNoTracking().Where(x => st.Contains(x.Id)).Select(x => new { x.Id, No = x.TransferNumber }).ToListAsync()).Select(x => (x.Id, x.No)));
+            var sc = Ids("StockCount"); if (sc.Count > 0) Put("StockCount", (await db.StockCount.AsNoTracking().Where(x => sc.Contains(x.Id)).Select(x => new { x.Id, No = x.CountNumber ?? x.CountNo }).ToListAsync()).Select(x => (x.Id, x.No)));
+            var po = Ids("PrepOrder"); if (po.Count > 0) Put("PrepOrder", (await db.PrepOrder.AsNoTracking().Where(x => po.Contains(x.Id)).Select(x => new { x.Id, No = x.PrepOrderNumber }).ToListAsync()).Select(x => (x.Id, x.No)));
+            var sd = Ids("StockDisposal"); if (sd.Count > 0) Put("StockDisposal", (await db.ApprovalRequest.AsNoTracking().Where(x => x.BusinessId != null && sd.Contains(x.BusinessId.Value)).Select(x => new { Id = x.BusinessId!.Value, No = x.RequestNo }).ToListAsync()).Select(x => (x.Id, x.No)));
+            foreach (var x in list)
+            {
+                x.CreatedByName = x.CreatedBy is { } u ? names.GetValueOrDefault(u) : null;
+                if (x.ReferenceType != null && x.ReferenceId is { } rid && refs.TryGetValue((x.ReferenceType, rid), out var no) && !string.IsNullOrEmpty(no)) x.ReferenceName = no;
             }
         }
 

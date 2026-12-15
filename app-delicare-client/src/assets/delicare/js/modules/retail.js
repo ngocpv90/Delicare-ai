@@ -369,7 +369,6 @@
   }
 
   // ================= B. Sản phẩm bán lẻ =================
-  const sp = { q: '', cat: '', status: 'Active' };
   // ---------- RETAIL-1 §8: báo cáo doanh thu bán lẻ (RetailOrder/GetRevenue) ----------
   const rv = { from: null, to: null };
   function revenueReport() {
@@ -399,53 +398,67 @@
     f = f || FN['sal-retail-product'];
     if (!Store.isLive) { el.innerHTML = APP.header(f, '', { noNote: true }) + '<div class="card panel empty"><h2>Màn này chỉ chạy với dữ liệu thật.</h2></div>'; return; }
     const perm = Store.perm('sal-retail-product');
+    // DMTC-4.2 (D-174 h): khuôn danh sách gọn (list2) – tab Tất cả · Đang bán · Ngừng bán; lọc Nhóm · Bữa bán · Nhãn; tải 1 lần, lọc / tìm tại trình duyệt.
     el.innerHTML = APP.header(f, perm.add !== false ? `<button class="btn primary" id="rpNew">${I('plus')} Thêm sản phẩm</button>` : '', { noNote: true, sub: 'Món bán trên trang khách lẻ – giá bán lẻ đã gồm VAT. Ngừng bán thì món ẩn khỏi trang khách.' })
-      + '<div id="rpBody"><div class="card panel small muted">Đang tải…</div></div>';
-    const re = () => drawProducts(el);
+      + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="rpBody"><div class="small muted">Đang tải…</div></div></div>';
+    const st = { rows: [], tbl: null }, re = () => drawProducts(el, st);
     const nb = el.querySelector('#rpNew'); if (nb) nb.onclick = () => productForm(null, re);
     (Store.loadRefLists ? Store.loadRefLists() : Promise.resolve()).then(re, re);
   });
   let drawPSeq = 0;
-  function drawProducts(el) {
+  const tagsOf = r => String(r.tags || '').split(';').map(t => t.trim()).filter(Boolean);
+  function drawProducts(el, st) {
     const body = el.querySelector('#rpBody'); if (!body) return;
     const seq = ++drawPSeq;
-    const re = () => drawProducts(el), perm = Store.perm('sal-retail-product'), catName = c => (CATS().find(x => x.code === c) || {}).name || c || '';
-    Store.query('RetailProduct/GetAll', { SearchText: sp.q || null, CategoryCode: sp.cat || null, Status: sp.status || null, Page: 1, PageSize: 500 }).then(x => {
+    const re = () => drawProducts(el, st), perm = Store.perm('sal-retail-product'), catName = c => (CATS().find(x => x.code === c) || {}).name || c || '';
+    Store.query('RetailProduct/GetAll', { Page: 1, PageSize: 500 }).then(x => {
       if (!body.isConnected || seq !== drawPSeq) return;
       if (!x.ok) return notReady(body, x.message);
-      const rows = x.list || [];
-      keepFocus(body, 'rpQ', () => { body.innerHTML = `<div class="card panel mb"><div class="row-flex" style="flex-wrap:wrap;gap:8px">
-          ${[['Active', 'Đang bán'], ['Inactive', 'Ngừng bán'], ['', 'Tất cả']].map(([k, l]) => `<button class="chip ${sp.status === k ? 'active' : ''}" data-ss="${k}">${l}</button>`).join('')}
-          <input class="input" type="search" id="rpQ" placeholder="Tìm mã, tên món" value="${esc(sp.q)}" style="width:220px">
-          <select class="select" id="rpCat" style="width:auto"><option value="">Mọi nhóm</option>${CATS().map(c => `<option value="${esc(c.code)}" ${sp.cat === c.code ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div></div>
-        <div class="card panel">${rows.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Mã</th><th>Tên món</th><th>Nhóm</th><th>Đơn vị</th><th class="num">Giá bán</th><th>Bữa bán</th><th>Nhãn</th><th class="num">Thứ tự</th><th>Trạng thái</th><th></th></tr></thead><tbody>${rows.map((r, n) => `<tr>
-            <td>${esc(r.code || '')}</td><td>${r.imageUrl ? `<img src="${esc(r.imageUrl)}" alt="" class="rp-thumb">` : ''}<b>${esc(r.name || '')}</b>${r.description ? `<br><span class="small muted">${esc(r.description)}</span>` : ''}</td><td>${esc(catName(r.categoryCode))}</td><td>${esc(r.unit || '')}</td>
-            <td class="num"><b>${vnd(r.price)}</b></td><td class="small">${esc(mealsOf(r).join(', ') || 'Mọi bữa')}</td><td>${String(r.tags || '').split(';').filter(Boolean).map(t => UI.tag(t.trim(), 'orange')).join(' ')}</td><td class="num">${U.num(r.sortOrder || 0)}</td>
-            <td>${r.status === 'Active' ? UI.tag('Đang bán', 'green') : UI.tag('Ngừng bán', '')}</td>
-            <td class="actions">${perm.edit !== false ? `<button class="btn xs" data-img="${n}">${r.imageUrl ? 'Đổi ảnh' : 'Thêm ảnh'}</button> <button class="btn xs" data-ed="${n}">Sửa</button> <button class="btn xs" data-tg="${n}">${r.status === 'Active' ? 'Ngừng bán' : 'Bán lại'}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
-          : '<div class="empty">Chưa có sản phẩm nào khớp bộ lọc.</div>'}</div>`; });
-      body.querySelectorAll('[data-ss]').forEach(b => b.onclick = () => { sp.status = b.dataset.ss; re(); });
-      let tq; body.querySelector('#rpQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { sp.q = e.target.value.trim(); re(); }, 400); };
-      body.querySelector('#rpCat').onchange = e => { sp.cat = e.target.value; re(); };
-      body.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => productForm(rows[+b.dataset.ed], re));
-      // RETAIL-1 §8: ảnh sản phẩm – tải jpg / png (tệp dùng chung, nhóm Ảnh) rồi đặt làm ảnh đại diện; trang khách hiện ảnh thay biểu tượng.
-      body.querySelectorAll('[data-img]').forEach(b => b.onclick = () => {
-        const r = rows[+b.dataset.img], inp = document.createElement('input');
-        inp.type = 'file'; inp.accept = '.jpg,.jpeg,.png,image/jpeg,image/png';
-        inp.onchange = () => {
-          const file = inp.files[0]; if (!file) return;
-          if (file.size > 2 * 1024 * 1024) { UI.toast('Ảnh tối đa 2 MB', 'warn'); return; }
-          const fd = new FormData(); fd.append('File', file); fd.append('Resource', 'RetailProduct'); fd.append('RecordId', r.id); fd.append('Category', 'photo');
-          Store.act('DocumentFile/Upload', { json: fd }).then(x => {
-            if (!x.ok || !x.data) return;
-            Store.act('RetailProduct/SetImage', { form: { id: r.id, documentFileId: x.data.id } }).then(y => { if (y.ok) { UI.toast('Đã đặt ảnh sản phẩm', 'ok'); re(); } });
+      st.rows = (x.list || []).map(r => Object.assign({ Id: r.id }, r));
+      // Lưu / đổi ảnh / ngừng bán xong: chỉ thay dữ liệu, giữ tab / lọc / trang đang xem.
+      if (st.tbl) { st.tbl.render(); return; }
+      const byId = id => st.rows.find(r => String(r.id) === String(id));
+      // Món không chọn bữa = bán mọi bữa → khớp mọi lựa chọn Bữa bán.
+      const mealVals = r => (mealsOf(r).length ? mealsOf(r) : MEALS());
+      st.tbl = UI.table(body, {
+        rows: () => st.rows, navKey: 'sal-retail-product', sort: 'sortOrder', dir: 1,
+        list2: { item: 'sản phẩm', unit: 'sản phẩm', placeholder: 'Tìm mã, tên món, mô tả…', tabsEl: el.querySelector('[data-dltabs]'),
+          tabs: [{ k: 'all', label: 'Tất cả', pred: () => true }, { k: 'on', label: 'Đang bán', pred: r => r.status === 'Active' }, { k: 'off', label: 'Ngừng bán', pred: r => r.status !== 'Active' }],
+          filters: [{ k: 'cat', label: 'Nhóm', get: r => r.categoryCode, fmt: catName },
+            { k: 'meal', label: 'Bữa bán', get: mealVals, order: MEALS() },
+            { k: 'tag', label: 'Nhãn', get: r => (tagsOf(r).length ? tagsOf(r) : ['__none']), fmt: v => (v === '__none' ? 'Không có nhãn' : v) }],
+          searchText: r => [r.code, r.name, r.description].join(' ') },
+        cols: [{ k: 'code', label: 'Mã', render: r => `<span class="dl-code">${esc(r.code || '')}</span>` },
+          { k: 'name', label: 'Tên món', text: r => r.name || '', sortv: r => r.name || '', render: r => `${r.imageUrl ? `<img src="${esc(r.imageUrl)}" alt="" class="rp-thumb">` : ''}<span class="dl-nm">${esc(r.name || '')}</span>${r.description ? `<div class="muted small dl-one" title="${esc(r.description)}">${esc(r.description)}</div>` : ''}` },
+          { k: 'cat', label: 'Nhóm', text: r => catName(r.categoryCode), sortv: r => catName(r.categoryCode), render: r => esc(catName(r.categoryCode)) },
+          { k: 'price', label: 'Giá bán', num: true, text: () => '', sortv: r => +r.price || 0, render: r => `<b>${vnd(r.price)}</b>${r.unit ? `<div class="muted small">/ ${esc(r.unit)}</div>` : ''}` },
+          { k: 'meal', label: 'Bữa bán', text: r => mealsOf(r).join(' '), sortv: r => mealsOf(r).join(', ') || 'zz', render: r => `<span class="small">${esc(mealsOf(r).join(', ') || 'Mọi bữa')}</span>` },
+          { k: 'tag', label: 'Nhãn', text: r => tagsOf(r).join(' '), sortv: r => tagsOf(r).join(', ') || 'zz', render: r => tagsOf(r).map(t => UI.tag(t, 'orange')).join(' ') || '<span class="muted">–</span>' },
+          { k: 'sortOrder', label: 'Thứ tự', num: true, minor: true, text: () => '', sortv: r => +r.sortOrder || 0, render: r => U.num(r.sortOrder || 0) },
+          { k: 'status', label: 'Trạng thái', text: r => (r.status === 'Active' ? 'Đang bán' : 'Ngừng bán'), sortv: r => r.status || '', render: r => (r.status === 'Active' ? UI.tag('Đang bán', 'green') : UI.tag('Ngừng bán', '')) }],
+        actions: perm.edit !== false ? r => `<button class="btn xs" data-img="${esc(r.id)}">${r.imageUrl ? 'Đổi ảnh' : 'Thêm ảnh'}</button> <button class="btn xs" data-ed="${esc(r.id)}">Sửa</button> <button class="btn xs" data-tg="${esc(r.id)}">${r.status === 'Active' ? 'Ngừng bán' : 'Bán lại'}</button>` : null,
+        after: tb => {
+          tb.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => productForm(byId(b.dataset.ed), re));
+          // RETAIL-1 §8: ảnh sản phẩm – tải jpg / png (tệp dùng chung, nhóm Ảnh) rồi đặt làm ảnh đại diện; trang khách hiện ảnh thay biểu tượng.
+          tb.querySelectorAll('[data-img]').forEach(b => b.onclick = () => {
+            const r = byId(b.dataset.img), inp = document.createElement('input');
+            inp.type = 'file'; inp.accept = '.jpg,.jpeg,.png,image/jpeg,image/png';
+            inp.onchange = () => {
+              const file = inp.files[0]; if (!file) return;
+              if (file.size > 2 * 1024 * 1024) { UI.toast('Ảnh tối đa 2 MB', 'warn'); return; }
+              const fd = new FormData(); fd.append('File', file); fd.append('Resource', 'RetailProduct'); fd.append('RecordId', r.id); fd.append('Category', 'photo');
+              Store.act('DocumentFile/Upload', { json: fd }).then(x => {
+                if (!x.ok || !x.data) return;
+                Store.act('RetailProduct/SetImage', { form: { id: r.id, documentFileId: x.data.id } }).then(y => { if (y.ok) { UI.toast('Đã đặt ảnh sản phẩm', 'ok'); re(); } });
+              });
+            };
+            inp.click();
           });
-        };
-        inp.click();
+          tb.querySelectorAll('[data-tg]').forEach(b => b.onclick = () => { const r = byId(b.dataset.tg), to = r.status === 'Active' ? 'Inactive' : 'Active';
+            UI.confirm(to === 'Inactive' ? `Ngừng bán <b>${esc(r.name)}</b>? Món ẩn khỏi trang khách lẻ, đơn đã đặt không đổi.` : `Bán lại <b>${esc(r.name)}</b>?`,
+              () => act('RetailProduct/Update', { method: 'PUT', form: Object.assign(productFormData(r), { Status: to }) }).then(x => { if (x.ok) { UI.toast(to === 'Inactive' ? 'Đã ngừng bán' : 'Đã mở bán lại', 'ok'); re(); } }), { ok: to === 'Inactive' ? 'Ngừng bán' : 'Bán lại' }); });
+        }
       });
-      body.querySelectorAll('[data-tg]').forEach(b => b.onclick = () => { const r = rows[+b.dataset.tg], to = r.status === 'Active' ? 'Inactive' : 'Active';
-        UI.confirm(to === 'Inactive' ? `Ngừng bán <b>${esc(r.name)}</b>? Món ẩn khỏi trang khách lẻ, đơn đã đặt không đổi.` : `Bán lại <b>${esc(r.name)}</b>?`,
-          () => act('RetailProduct/Update', { method: 'PUT', form: Object.assign(productFormData(r), { Status: to }) }).then(x => { if (x.ok) { UI.toast(to === 'Inactive' ? 'Đã ngừng bán' : 'Đã mở bán lại', 'ok'); re(); } }), { ok: to === 'Inactive' ? 'Ngừng bán' : 'Bán lại' }); });
     });
   }
   const mealsOf = r => (Array.isArray(r.mealTypes) ? r.mealTypes : String(r.mealTypes || '').split(';')).map(m => m.trim()).filter(Boolean);

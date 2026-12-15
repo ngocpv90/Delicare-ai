@@ -152,3 +152,15 @@ namespace AppDelicare.Model.Model
         public decimal EstimatedAmount { get; set; }
     }
 }
+
+namespace AppDelicare.Model.Model
+{
+    /// <summary>KD-1.7 s6: nguyên liệu của yêu cầu sửa / thêm đơn sau giờ chốt – đủ từ tồn hay thiếu (không lập đề nghị mua).</summary>
+    public class OrderChangeImpactModel
+    {
+        public DateTime MealDate { get; set; }
+        public bool Sufficient { get; set; }
+        public List<string> ListShort { get; set; } = [];
+        public string Text { get; set; } = string.Empty;
+    }
+}

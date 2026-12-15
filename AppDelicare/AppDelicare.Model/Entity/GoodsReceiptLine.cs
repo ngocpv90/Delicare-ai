@@ -32,5 +32,7 @@ namespace AppDelicare.Model.Entity
         /// <summary>GAP-SCB-07 (D-161 h – anh duyệt, migration 20261206_01): số trên phiếu giao NCC (điểm cân A). CodeGen chạy lại từ DDL chuẩn phải giữ.</summary>
         [Column(TypeName = "decimal(18,4)")]
         public decimal? SupplierDeclaredQuantity { get; set; }
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Kho để lại, chưa giao sơ chế (thay nhật ký AuditChange PrepHold); 0 = giao sơ chế như mặc định.</summary>
+        public bool PrepHeld { get; set; }
     }
 }

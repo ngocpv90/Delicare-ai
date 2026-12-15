@@ -69,7 +69,7 @@ namespace AppDelicare.Services.Implement
                 var liveGroupIds = await db.UserGroup.AsNoTracking().Where(g => groupIds.Contains(g.Id) && !g.IsDeleted).Select(g => g.Id).ToListAsync(cancellationToken);
                 var rows = await (from r in db.UserRole.AsNoTracking()
                                   join m in db.ObjectMenu.AsNoTracking() on r.ObjectMenuId equals m.Id
-                                  where r.UserGroupId != null && liveGroupIds.Contains(r.UserGroupId.Value) && !r.IsDeleted && !m.IsDeleted && m.IsActive && m.MetaLink != null
+                                  where r.UserGroupId != null && liveGroupIds.Contains(r.UserGroupId.Value) && !r.IsDeleted && !m.IsDeleted && (m.IsActive || IPermissionService.HiddenKeepRights.Contains(m.MetaLink)) && m.MetaLink != null
                                   select new { m.MetaLink, r.AllowAccess, r.AllowAdd, r.AllowEdit, r.AllowDelete, r.AllowPrint, r.AllowExport, r.AllowImport })
                                  .ToListAsync(cancellationToken);
                 var menus = rows.GroupBy(r => r.MetaLink!, StringComparer.OrdinalIgnoreCase)

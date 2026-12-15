@@ -14,7 +14,7 @@ updated: 2026-12-04
 ## 2. Màn hình được dùng
 
 <!-- MENU5:BEGIN – bảng sinh từ ma trận D-79 (tools/AppDelicare.CodeGen --layers security), không sửa tay -->
-Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
+Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 | Menu › Mục | screen-id | FIN-HR |
 |---|---|---|
@@ -56,22 +56,22 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 ## 4. Thao tác từng bước
 
-### 4.0a Danh sách Nhân viên – `adm-employee` (UI-6.36)
-- Nút đầu màn: **Nhập từ Excel** (tải file mẫu → điền → nạp; dòng lỗi như thiếu họ tên, SĐT sai / trùng người đang làm được bỏ qua và liệt kê) · **Thêm nhân viên**.
-- **4 thẻ, bấm để lọc:** Đang làm việc (trên tổng hồ sơ) · Vào làm tháng này · **Chưa có tài khoản** (dòng phụ: số đang chờ IT duyệt) · **Chưa liên kết bot**.
-- **Lọc:** chip trạng thái có số đếm (**Đang làm việc** mặc định · Tạm nghỉ · Đã nghỉ việc · Tất cả); **Đơn vị** gõ để tìm, hiện theo cây (chọn đơn vị cha gồm cả đơn vị con); Chức vụ; ô tìm tên / mã / SĐT.
-- **Lọc nhanh tài khoản (UI-6.55, D-150):** chip **Tất cả · Chưa có tài khoản · Đã có tài khoản**, có số đếm theo bộ lọc đang chọn ("Chưa có" gồm cả người đang chờ IT duyệt).
+### 4.0a Danh sách Nhân viên – `adm-employee` (UI-6.36; khuôn danh sách gọn DMTC-4.3, 10/12/2026)
+- Nút đầu màn: **Đối chiếu tài khoản · n** (chỉ khi còn nhân viên chưa gắn tài khoản / hồ sơ người) · **Nhập từ Excel** (tải file mẫu → điền → nạp; dòng lỗi như thiếu họ tên, SĐT sai / trùng người đang làm được bỏ qua và liệt kê) · **Thêm nhân viên**.
+- **Tab có số đếm:** **Tất cả · Chưa có tài khoản** (gồm người đang chờ IT duyệt) **· Chưa liên kết bot · Mới vào (≤ 30 ngày)** – 3 tab việc chỉ đếm người **Đang làm việc**.
+- **Lọc (nút thả xuống, chọn nhiều, có số):** **Trạng thái** (mặc định **Đang làm việc** – bấm ✕ trên thẻ lọc để xem cả Tạm nghỉ / Đã nghỉ việc) · **Đơn vị** (gõ để tìm; chọn đơn vị cha gồm cả đơn vị con) · **Chức vụ** · **Tài khoản** (Chưa có / Chờ IT duyệt / Đã có / Đã khóa). Ô tìm: tên, mã, số điện thoại, tên đăng nhập. Quay lại từ hồ sơ giữ nguyên tab / lọc / trang; hồ sơ có ‹ n / N › theo danh sách đang lọc.
+- (Chip tài khoản cũ của UI-6.55 nay là nút lọc **Tài khoản**.)
 - **Cột:** Mã · Họ tên (SĐT) · Chức vụ · Đơn vị · **Tài khoản** (Có / Chờ IT duyệt / Chưa có / Đã khóa + tên đăng nhập + nút) · Trạng thái (người đã hẹn nghỉ: "Nghỉ từ dd/MM") · **Bot** · Ngày vào làm. Bấm dòng → hồ sơ nhân viên.
 - **Nút trong ô Tài khoản** theo quyền:
   - Người có quyền cấp tài khoản (IT / quản trị) thấy **Tạo tài khoản** – mở hộp tạo đã điền sẵn nhân viên, tên đăng nhập gợi ý (Phạm Văn Ngọc → `ngocpv`, trùng → `ngocpv1`) và nhóm theo chức vụ. Cách dùng hộp: xem 01_QUAN_TRI mục 4.1.
   - Nhân sự thấy **Yêu cầu cấp tài khoản** – cùng hộp; yêu cầu gửi IT kèm tên gợi ý + nhóm, IT sửa được trước khi duyệt.
   - Người đã có tài khoản → **Xem tài khoản ›** (trang chi tiết tài khoản).
-- **Chọn nhiều** (ô đầu dòng):
+- **Chọn nhiều** (ô đầu dòng; ô trên tiêu đề = chọn cả trang, rồi **Chọn cả N người đang lọc**): thanh **Đã chọn n người** hiện trên bảng, kèm **Bỏ chọn**; chọn giữ khi đổi tab / lọc / trang.
   - IT / quản trị → **Tạo tài khoản cho n người** (chỉ tính người chưa có tài khoản): bảng điền sẵn tên gợi ý (không trùng giữa các dòng) + nhóm theo chức vụ, sửa từng dòng; dòng sai / trùng báo đỏ, có dòng lỗi thì **không tạo người nào**.
     - Tạo xong hiện danh sách tên đăng nhập + mật khẩu tạm **một lần** (người chưa liên kết bot), tải được CSV để phát. Cần nhiều nhóm cho một người → tạo xong dùng **Đổi nhóm quyền** ở màn Tài khoản.
   - Nhân sự → **Đề nghị cấp tài khoản** (mỗi người một yêu cầu, tên + nhóm gợi ý; bỏ qua người đã có / đang chờ).
   - Ai có quyền sửa nhân viên đều có: Tạo mã liên kết bot · Xuất Excel.
-- Tab **Đối chiếu tài khoản · n** chỉ hiện khi còn nhân viên chưa gắn tài khoản / hồ sơ người.
+- Màn **Đối chiếu tài khoản** (nút đầu màn) có tab quay về **Danh sách**.
 
 ### 4.0c Thêm / sửa nhân viên (UI-6.36)
 - **Thông tin cá nhân:** Họ tên\* · **Điện thoại\*** – gõ xong hệ thống kiểm ngay: sai định dạng (10 số, bắt đầu 0) hoặc **trùng người đang làm** ("Số này đang dùng cho … (mã)…") → nút Lưu khóa · Giới tính (Nam / Nữ / Khác) · Ngày sinh · Email · Địa chỉ.
@@ -95,7 +95,7 @@ Mở **hồ sơ nhân viên** cả trang (← về danh sách). Ai xem được 
 - **Cho nghỉ việc** (UI-6.36 – hồ sơ › ⋯): **Ngày nghỉ việc\*** (mặc định hôm nay, chọn được ngày tương lai) · **Lý do\*** (Xin nghỉ / Hết hợp đồng / Kỷ luật / Khác) · Ghi chú. Hộp **Hệ thống sẽ** liệt kê trước: khóa tài khoản, gỡ liên kết bot, hủy các ca đã phân **sau** ngày nghỉ (kèm ngày – báo người phân ca qua bot), chuyển yêu cầu duyệt đang giữ. **Xác nhận nghỉ việc**: ngày nghỉ hôm nay → làm ngay; ngày tương lai → hồ sơ ghi "Nghỉ từ dd/mm", tài khoản **tự khóa đúng ngày** (job 00:30), nút **Hủy hẹn nghỉ việc**. Ngày + lý do ghi ở tab Lịch sử.
 - **Tạm nghỉ / Quay lại làm** (hồ sơ › ⋯): tạm nghỉ khóa tài khoản + bot; quay lại → yêu cầu **Mở lại tài khoản** cho IT. Form Sửa **không** đổi trạng thái.
 - **Sửa họ tên / SĐT / ngày sinh / giới tính / địa chỉ** ở màn nào (Nhân viên hay hồ sơ cá nhân của tài khoản) cũng ghi cả hai nơi.
-- **Tab Đối chiếu tài khoản** (màn **Nhân viên**, tab thứ 2 – NS + IT): nhân viên **chưa gắn** người, chia 3 nhóm như script chuyển dữ liệu: **Khớp chắc** (script tự gắn khi chạy thật) · **Nhiều ứng viên** (vd. 2 người trùng SĐT, các cách đoán ra người khác nhau) · **Không khớp** (chưa có tài khoản). Mỗi ứng viên ghi vì sao khớp (liên kết bot / tên đăng nhập = mã NV / trùng SĐT) → **Gắn**; hoặc **Chọn tài khoản…** (tài khoản nội bộ chưa gắn ai); nhân viên chưa có tài khoản → **Hồ sơ** › **Đề nghị cấp tài khoản**. Người đã gắn nhân viên khác không gắn lần 2. Cần quyền **Sửa** màn Nhân viên **và** **Sửa** màn Tài khoản.
+- **Đối chiếu tài khoản** (màn **Nhân viên** → nút đầu màn **Đối chiếu tài khoản · n** – NS + IT): nhân viên **chưa gắn** người, chia 3 nhóm như script chuyển dữ liệu: **Khớp chắc** (script tự gắn khi chạy thật) · **Nhiều ứng viên** (vd. 2 người trùng SĐT, các cách đoán ra người khác nhau) · **Không khớp** (chưa có tài khoản). Mỗi ứng viên ghi vì sao khớp (liên kết bot / tên đăng nhập = mã NV / trùng SĐT) → **Gắn**; hoặc **Chọn tài khoản…** (tài khoản nội bộ chưa gắn ai); nhân viên chưa có tài khoản → **Hồ sơ** › **Đề nghị cấp tài khoản**. Người đã gắn nhân viên khác không gắn lần 2. Cần quyền **Sửa** màn Nhân viên **và** **Sửa** màn Tài khoản.
 - Trong thời gian chuyển đổi (1 bản phát hành) tài khoản chưa gắn vẫn được **đoán tạm** theo cách cũ để không gián đoạn chấm công; người dùng thấy ở **Việc của tôi** thông báo *Tài khoản chưa gắn với nhân viên* → NS gắn ở tab Đối chiếu.
 
 ### 4.1 Phân ca – `hr-shift-assign` (UI-6.37 – tuần Thứ 2 – CN)
@@ -119,7 +119,7 @@ Mở **hồ sơ nhân viên** cả trang (← về danh sách). Ai xem được 
 2. Bấm **Vào ca** (hiện từ 120′ trước giờ ca) → trình duyệt hỏi quyền vị trí → cho phép → *"Đã vào ca …"*.
 3. Hết ca bấm **Ra ca**.
 - Vị trí phải trong **150 m** quanh trạm bếp; ngoài bán kính vẫn ghi nhưng đánh dấu chưa hợp lệ.
-- *Tài khoản chưa gắn với nhân viên…* → NS / IT gắn ở tab **Đối chiếu tài khoản** (tài khoản tạo từ màn Nhân viên tự gắn sẵn).
+- *Tài khoản chưa gắn với nhân viên…* → NS / IT gắn ở màn **Đối chiếu tài khoản** (nút đầu màn Nhân viên) (tài khoản tạo từ màn Nhân viên tự gắn sẵn).
 
 ### 4.3a Chấm công bằng mã QR dán ở trạm (ATT-QR-1, D-158)
 Mỗi trạm (cổng, bếp, kho… – danh mục **Trạm bếp**) có **1 tờ A5 "Quét để chấm công"** dán tường. Không cần cài app.

@@ -52,6 +52,8 @@ namespace AppDelicare.Model.Model
         public string? OrganizationUnitName { get; set; }
         public string? ShiftName { get; set; }
         public int DishCount { get; set; }
+        /// <summary>SX-1.1b (COO-E06-2): suất ăn của đơn đã chốt ngày ăn = ngày sản xuất (cùng số màn Kế hoạch 7 ngày) – Detail.TotalPortions là tổng phần món.</summary>
+        public decimal MealCount { get; set; }
         public int OrderCount { get; set; }
         public int BatchCount { get; set; }
         public int BatchDoneCount { get; set; }

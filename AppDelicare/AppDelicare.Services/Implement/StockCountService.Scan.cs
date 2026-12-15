@@ -34,6 +34,10 @@ namespace AppDelicare.Services.Implement
                     .Where(l => l.StockCountId == id && !l.IsDeleted && (l.MaterialLotId == lot.Id || (l.MaterialLotId == null && l.LotId == lot.Id)))
                     .FirstOrDefaultAsync();
                 string? ingredient = await db.Ingredient.AsNoTracking().Where(i => i.Id == lot.IngredientId).Select(i => i.Name).FirstOrDefaultAsync();
+                if (line == null && _rules.Prep.IsFull && (await InventoryLotRules.IntakeIngredientIdsAsync(db, [lot.IngredientId])).Count > 0)
+                {
+                    return Result<StockCountScanModel>.Fail(string.Format(ConstantHelper.Message.CountIntakeNotCounted, $"{ingredient} – lô {number}"));
+                }
                 if (line == null)
                 {
                     return Result<StockCountScanModel>.Fail($"Lô {number} ({ingredient}) không có trong phiếu kiểm này (sổ không còn tồn tại kho / vị trí kiểm) – hàng thừa: ghi chú lại để xử lý chênh lệch");

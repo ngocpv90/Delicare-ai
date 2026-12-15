@@ -7,7 +7,7 @@
 // Khách lẻ uat.khachle (RETAIL-2): đăng nhập bằng SĐT 0899000020 ở cổng khách lẻ, email uat.khachle@delicare.test, 1 địa chỉ giả.
 // Mật khẩu chỉ đọc từ biến môi trường, không ghi file, không in ra. Tự chặn môi trường Production.
 import { APPLY, admin, guard, token, client, ok, list, today, addDays, monday, did, same, fail, summary, API } from './lib.mjs';
-import { ROLES, RETAIL } from './roles.mjs';
+import { ROLES, RETAIL, MULTI } from './roles.mjs';
 
 await guard();
 const PASS = process.env.UAT_PASSWORD || process.env.UAT_PASS;
@@ -109,8 +109,31 @@ for (const r of ROLES) {
   result.push({ ...r, emp, account: user });
 }
 
+// 4b. ROLE-MULTI-1.5 (D-163 l): tài khoản kiêm nhiệm – đúng 2 nhóm + Vai trò chính (User/Update), không gắn nhân viên, không quản trị.
+for (const m of MULTI) {
+  console.log(`-- ${m.user} (${m.groups.join(' + ')}, chính ${m.primary})`);
+  const ids = m.groups.map(g => groups[g]);
+  if (ids.some(x => !x)) { fail(`${m.user}: thiếu nhóm ${m.groups.filter(g => !groups[g]).join(', ')}`); continue; }
+  let user = await findUser(m.user), temp = null;
+  if (!user) {
+    did(`tạo tài khoản kiêm nhiệm ${m.user}`);
+    if (APPLY) { const x = await A.form('/User/Insert', { UserName: m.user, IsActive: true, ListUserGroupId: ids.join(',') }); if (!ok(x)) { fail('tạo tài khoản', x); continue; } temp = x.data?.tempPassword; user = await findUser(m.user); }
+  }
+  if (!user) continue;
+  const full = (await A.get('/User/GetById', { id: user.id })).data || {};
+  const cur = String(full.listUserGroupId || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean).sort().join(',');
+  const want = ids.map(x => x.toLowerCase()).sort().join(','), wantPrimary = groups[m.primary].toLowerCase();
+  if (cur !== want || String(full.primaryGroupId || '').toLowerCase() !== wantPrimary) {
+    did(`${m.user}: nhóm ${m.groups.join(' + ')}, Vai trò chính ${m.primary}`);
+    if (APPLY) { const x = await A.form('/User/Update', { Id: user.id, UserName: m.user, IsActive: true, ListUserGroupId: ids.join(','), PrimaryGroupId: groups[m.primary], ConflictReason: '[UAT] ' + m.note }, 'PUT'); if (!ok(x)) fail('đặt nhóm kiêm nhiệm', x); }
+  } else same(`${m.user}: nhóm + vai trò chính đúng`);
+  if (!user.isActive) { did(`${m.user}: mở khóa`); if (APPLY) await A.get('/User/SaveIsActive', { id: user.id }); }
+  if (full.isAdmin) fail(`${m.user}: không được là quản trị`);
+  await ensurePassword(user, temp);
+}
+
 // 5. khóa tài khoản uat.* lạ (không xóa)
-const wanted = new Set(ROLES.map(r => r.user));
+const wanted = new Set([...ROLES.map(r => r.user), ...MULTI.map(m => m.user)]);
 const strange = ((await A.get('/User/GetList', { Keyword: 'uat.' })).data?.listItem || []).filter(u => u.userName?.startsWith('uat.') && !wanted.has(u.userName) && u.isActive);
 for (const u of strange) did(`khóa tài khoản lạ ${u.userName}`);
 if (APPLY && strange.length) { const x = await A.json('/User/LockMany', { userIds: strange.map(u => u.id) }); if (!ok(x)) fail('khóa tài khoản lạ', x); }

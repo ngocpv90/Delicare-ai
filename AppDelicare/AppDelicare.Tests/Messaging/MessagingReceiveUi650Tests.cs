@@ -96,6 +96,44 @@ namespace AppDelicare.Tests.Messaging
         }
 
         [Fact]
+        public async Task Receive_all_asks_weight_of_spot_check_line_and_sends_entry_methods()
+        {
+            // KHO-3.7 (D-186 c): dòng "Cân thật" phải gõ số cân – bot hỏi trước khi lưu; dòng khác "xác nhận theo đặt".
+            await using var h = Host();
+            var spot = Guid.Parse("65065065-0000-4000-8000-0000000000d7");
+            var other = Guid.Parse("65065065-0000-4000-8000-0000000000d8");
+            var bundle = new
+            {
+                supplierId = Sup, supplierName = "NCC Thịt", defaultWarehouseId = Wh, needsVehicleTemperature = false,
+                listOrder = new object[] { new { purchaseOrderId = Po, purchaseOrderNumber = "PO-0041", due = true, matched = true } },
+                listLine = new object[]
+                {
+                    new { ingredientId = spot, ingredientName = "Thịt ba chỉ", unitName = "kg", weigh = true, spotCheck = true, listPart = new object[] { new { purchaseOrderId = Po, purchaseOrderLineId = Guid.NewGuid(), remaining = 12m } } },
+                    new { ingredientId = other, ingredientName = "Cải ngọt", unitName = "kg", weigh = true, spotCheck = false, listPart = new object[] { new { purchaseOrderId = Po, purchaseOrderLineId = Guid.NewGuid(), remaining = 20m } } },
+                },
+            };
+            h.Web.Routes["api/PurchaseOrder/GetReceivingBundle"] = (_, _) => (200, null, JsonSerializer.Serialize(bundle), null);
+            h.Web.Routes["api/GoodsReceipt/CreateMany"] = (_, _) => (200, "Đã lập 1 phiếu nhập", JsonSerializer.Serialize(new { listReceipt = Array.Empty<object>(), listWarning = Array.Empty<string>() }), null);
+            await h.SendAsync(Text("/start DOC_PO_" + Po.ToString("N")));
+            h.Sender.Sent.Last().Message.Text.Should().Contain("Cân thật").And.Contain("Thịt ba chỉ");
+
+            await h.SendAsync(Tap("op:rca:P" + Po.ToString("N")));
+            h.Sender.Sent.Last().Message.Text.Should().Contain("Cân thật").And.Contain("Thịt ba chỉ").And.Contain("12 kg");
+            h.Web.Calls.Should().NotContain(c => c.Path == "api/GoodsReceipt/CreateMany", "chưa có số cân dòng Cân thật");
+            await h.SendAsync(Text("abc", replyTo: 100 + h.Sender.Sent.Count));
+            h.Sender.Sent.Last().Message.Text.Should().Contain("không hợp lệ");
+            await h.SendAsync(Text("11,6", replyTo: 100 + h.Sender.Sent.Count));
+
+            var post = h.Web.Calls.Single(c => c.Path == "api/GoodsReceipt/CreateMany");
+            using var body = JsonDocument.Parse(post.Form["__json"]);
+            var lines = body.RootElement.GetProperty("listLine").EnumerateArray().ToDictionary(l => l.GetProperty("ingredientId").GetGuid());
+            lines[spot].GetProperty("receivedQuantity").GetDecimal().Should().Be(11.6m);
+            lines[spot].GetProperty("entryMethod").GetString().Should().Be("TYPED");
+            lines[other].GetProperty("receivedQuantity").GetDecimal().Should().Be(20m);
+            lines[other].GetProperty("entryMethod").GetString().Should().Be("CONFIRMED");
+        }
+
+        [Fact]
         public async Task Po_qr_without_receiving_right_shows_order_info_only()
         {
             await using var h = Host();

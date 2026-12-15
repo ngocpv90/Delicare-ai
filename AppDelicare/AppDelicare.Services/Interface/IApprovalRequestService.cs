@@ -39,6 +39,9 @@ namespace AppDelicare.Services.Interface
 
         /// <summary>BE2.3: yêu cầu đang mở (Pending / InProgress) của 1 chứng từ + cấp đang chờ; không có → null.</summary>
         public Task<ApprovalProgressModel?> OpenProgressAsync(string businessType, Guid businessId);
+
+        /// <summary>PM-1 (D-180 d): người đăng nhập duyệt được cấp đang chờ của chứng từ không (quyền Duyệt trên mục của bước, không tự duyệt – D-163 K); lý do nếu không.</summary>
+        public Task<(bool Can, string? Reason)> CanDecideAsync(string businessType, Guid businessId);
         /// <summary>FIX-E2E-1.5 (D-163 e N4): người đang đăng nhập Duyệt / Từ chối được yêu cầu này không (cùng luật GetDetail.canDecide: quyền Duyệt mục của cấp đang chờ, tách nhiệm).</summary>
         public Task<bool> CanDecideAsync(Guid? approvalId);
 
@@ -48,6 +51,9 @@ namespace AppDelicare.Services.Interface
         // APR-UI-1 (D-81) – màn Phê duyệt tổng.
         /// <summary>APR-1.3: yêu cầu tôi gửi còn mở – cấp, người / nhóm đang giữ, đã chờ, nhắc được không.</summary>
         public Task<IResults<ApprovalSentModel>> GetMySent();
+
+        /// <summary>VCT-1: mô tả chứng từ của yêu cầu (số + tên, theo handler của loại) – null khi không có handler.</summary>
+        public Task<string?> DescribeAsync(string? businessType, Guid? businessId);
         /// <summary>APR-1.3: yêu cầu tôi đã duyệt / từ chối (mới nhất trước, phân trang).</summary>
         public Task<IResults<ApprovalDecidedModel>> GetMyDecided(int page, int pageSize);
         /// <summary>APR-UI-2.3 (D-145 d): duyệt / từ chối nhiều – mọi loại (trừ loại khai BulkBlockReason); từ chối bắt lý do chung; cảnh báo phải xác nhận đã xem; kết quả từng id.</summary>

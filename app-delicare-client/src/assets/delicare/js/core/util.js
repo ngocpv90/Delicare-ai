@@ -1,10 +1,13 @@
 /* Tiện ích định dạng, icon, nhãn cột */
 (function () {
   const pad = n => String(n).padStart(2, '0');
+  const foldCh = ch => ch.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase().charAt(0) || ch;
   const UTIL = {
     uuid() { return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }); },
     iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); },
     esc(s) { return s === null || s === undefined ? '' : String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); },
+    // SX-1 (D-163 g): lượng nguyên liệu – ≥ 1 hiện tối đa 2 số lẻ ("162,23 kg", không "162,225" dễ đọc thành nghìn), < 1 giữ 3 số lẻ (gia vị theo gam).
+    qty(v) { if (v === null || v === undefined || v === '') return ''; const n = Number(v); return isNaN(n) ? UTIL.esc(v) : UTIL.num(n, Math.abs(n) >= 1 ? 2 : 3); },
     num(v, dg) { if (v === null || v === undefined || v === '') return ''; const n = Number(v); if (isNaN(n)) return UTIL.esc(v); return n.toLocaleString('vi-VN', { maximumFractionDigits: dg === undefined ? 2 : dg }); },
     money(v) { if (v === null || v === undefined || v === '') return ''; return Number(v).toLocaleString('vi-VN', { maximumFractionDigits: 0 }) + ' ₫'; },
     // UI-2R fix (D-80 d): thẻ chỉ số gọn – tiền ≥ 10 triệu rút gọn "34,65 tr ₫" (≥ 1 tỷ: "1,25 tỷ ₫"), title hiện số đầy đủ. Trả HTML.
@@ -24,6 +27,26 @@
       const n = Number(v); return isNaN(n) ? null : n;
     },
     initials(s) { return (s || '?').split(/\s+/).slice(-2).map(x => x[0]).join('').toUpperCase(); },
+    /** DMTC-1.1 (D-168 b): gấp dấu dùng chung cho mọi ô tìm – bỏ dấu, đ → d, chữ thường; giữ nguyên độ dài (mỗi ký tự → 1 ký tự) để tô chữ khớp đúng vị trí. */
+    fold(s) { return Array.from(String(s === null || s === undefined ? '' : s), foldCh).join(''); },
+    /** Chuỗi tìm → các từ đã gấp dấu ("Cá chim  kho" → ['ca','chim','kho']). Dòng khớp khi chứa đủ mọi từ. */
+    foldToks(s) { return UTIL.fold(s).split(/\s+/).filter(Boolean); },
+    /** Tô vàng (<mark>) các đoạn khớp từ tìm trong chữ của root (bỏ qua nút, ô nhập, ô chọn). toks = UTIL.foldToks(q). */
+    markIn(root, toks) {
+      if (!root || !toks || !toks.length) return;
+      const skip = /^(SCRIPT|STYLE|BUTTON|SELECT|OPTION|TEXTAREA|INPUT|MARK|SVG)$/i;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => { for (let p = n.parentNode; p && p !== root; p = p.parentNode) if (skip.test(p.nodeName)) return NodeFilter.FILTER_REJECT; return n.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT; } });
+      const nodes = []; while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach(n => {
+        const text = n.nodeValue, chars = Array.from(text), f = chars.map(foldCh).join(''), on = new Array(chars.length).fill(false);
+        toks.forEach(t => { let i = f.indexOf(t); while (i >= 0) { for (let k = i; k < i + t.length; k++) on[k] = true; i = f.indexOf(t, i + 1); } });
+        if (!on.some(Boolean)) return;
+        const frag = document.createDocumentFragment(); let buf = '', cur = false;
+        const flush = () => { if (!buf) return; if (cur) { const m = document.createElement('mark'); m.textContent = buf; frag.appendChild(m); } else frag.appendChild(document.createTextNode(buf)); buf = ''; };
+        chars.forEach((ch, k) => { if (on[k] !== cur) { flush(); cur = on[k]; } buf += ch; }); flush();
+        n.parentNode.replaceChild(frag, n);
+      });
+    },
     /** UI-6.10: tên file không dấu từ tên màn (vd "Diem-giao-hang"). */
     fileName(s) { return String(s || 'DELICARE').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, ''); },
     csv(rows, cols, filename) {
@@ -87,10 +110,10 @@
   // Icon riêng cho từng mục menu con (khác icon của nhóm cha). Màn chưa khai báo ở đây → rơi về SCREEN_ICON theo tiền tố.
   UTIL.MENU_ICON = {
     'dash-exec': 'chart', 'flow-e2e': 'flow',
-    'crm-customer': 'users', 'crm-contact': 'msg', 'crm-location': 'pin', 'crm-price-policy': 'calc', 'crm-contract': 'link', 'crm-forecast': 'calendar', 'crm-order': 'clipboard', 'crm-order-week': 'calendar', 'crm-reconciliation': 'check', 'crm-billing': 'calc', 'acc-voucher': 'clipboard', 'acc-amis-code': 'link', 'acc-amis-recon': 'check', 'acc-period': 'key',
+    'crm-customer': 'users', 'crm-contact': 'msg', 'crm-location': 'pin', 'crm-price-policy': 'calc', 'crm-contract': 'link', 'crm-order': 'clipboard', 'crm-order-week': 'calendar', 'crm-reconciliation': 'check', 'crm-billing': 'calc', 'acc-voucher': 'clipboard', 'acc-amis-code': 'link', 'acc-amis-recon': 'check', 'acc-period': 'key',
     'menu-dish-cat': 'layers', 'menu-dish': 'chef', 'menu-recipe': 'clipboard', 'menu-menu': 'calendar', 'menu-assignment': 'link', 'menu-change-request': 'recycle',
     'scm-supplier': 'building', 'scm-ingredient': 'package', 'scm-ingredient-cat': 'layers', 'scm-supplier-material': 'link', 'scm-uom': 'calc', 'scm-uom-conversion': 'recycle', 'scm-warehouse': 'home', 'scm-zone': 'panel', 'scm-location': 'pin', 'scm-inv-policy': 'settings',
-    'scm-requirement': 'chart', 'scm-pr': 'edit', 'scm-po': 'clipboard', 'scm-gr': 'down', 'scm-lot': 'lot', 'scm-inv-txn': 'history', 'scm-inv-balance': 'eye', 'scm-transfer': 'route', 'scm-adjustment': 'edit', 'scm-issue': 'up', 'scm-reservation': 'key', 'scm-stockcount': 'check', 'scm-consumption-var': 'alert',
+    'scm-requirement': 'chart', 'scm-purchase': 'chart', 'scm-pr': 'edit', 'scm-po': 'clipboard', 'scm-gr': 'down', 'scm-lot': 'lot', 'scm-inv-txn': 'history', 'scm-inv-balance': 'eye', 'scm-transfer': 'route', 'scm-adjustment': 'edit', 'scm-issue': 'up', 'scm-reservation': 'key', 'scm-stockcount': 'check', 'scm-consumption-var': 'alert',
     'cost-standard': 'calc', 'prod-line': 'route', 'prod-workstation': 'panel', 'prod-plan': 'calendar', 'prod-order': 'clipboard', 'prod-batch': 'chef', 'prod-output': 'package', 'cost-actual': 'chart', 'cost-meal': 'utensils', 'prod-waste': 'trash',
     'qc-checklist': 'clipboard', 'qc-inspection': 'eye', 'qc-checklist-result': 'check', 'qc-temperature': 'thermo', 'qc-cleaning': 'recycle', 'qc-cleaning-result': 'ok', 'qc-supplier-issue': 'alert',
     'log-vehicle': 'key', 'log-delivery-order': 'clipboard', 'log-packing-order': 'package', 'log-route': 'route', 'log-loading': 'up', 'log-execution': 'play', 'log-pod': 'check', 'log-container-return': 'recycle', 'log-return-inspection': 'eye', 'log-packaging-ledger': 'history', 'log-packing-result': 'layers', 'log-gps': 'pin', 'log-complaint': 'msg',

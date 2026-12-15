@@ -114,7 +114,7 @@
 
   // ---------- Đơn giao: DeliveryOrder/GetList · Create · Split · AssignRoute · Cancel ----------
   // d: { id, no, day, meal, routeId }
-  const mealOf = r => U.sum(Store.by('DeliveryStop', 'DeliveryOrderId', r.Id), 'PlannedMealQty') || Number((/\[SUAT:([\d.]+)\]/.exec(r.Note || '') || [])[1]) || 0;
+  const mealOf = r => U.sum(Store.by('DeliveryStop', 'DeliveryOrderId', r.Id), 'PlannedMealQty') || Number(r.MealQuantity) || Number((/\[SUAT:([\d.]+)\]/.exec(r.Note || '') || [])[1]) || 0; // GAP-COL-1 P2: cột MealQuantity; thẻ cũ dự phòng
   const doOf = r => ({ id: r.Id, no: r.DeliveryNumber || r.DeliveryNo || '', day: U.day(r.DeliveryDate), meal: mealOf(r), routeId: r.DeliveryRouteId || null });
   function doCreate(date) {
     const all = Store.rows('Order').filter(o => ['Locked', 'InProduction'].includes(o.Status)), same = all.filter(o => U.day(o.DeliveryDate || o.MealDate) === date), os = same.length ? same : all;
@@ -177,6 +177,8 @@
     return (d.length ? d : all).sort((a, b) => String(a.FullName || '').localeCompare(String(b.FullName || ''), 'vi'));
   };
   const driverOpts = () => opt('', '— Chưa chọn tài xế —', true) + drivers().map(e => opt(e.Id, Store.label('Employee', e))).join('');
+  // GH-1.2: màn Giao hàng hôm nay (log-today.js) dùng chung nguồn xe / tài xế.
+  APP.logPick = { vehicles, vehLabel, drivers };
   function routePlan(date) {
     const vs = vehicles(); if (!vs.length) return UI.toast('Chưa có xe nào sẵn sàng', 'warn');
     UI.modal({ title: 'Lập chuyến theo khu vực', sub: 'Ngày giao ' + U.date(date),
@@ -364,8 +366,14 @@ Store.by('DeliveryOrder', 'DeliveryRouteId', r.Id).forEach(d => { if (!Store.one
   // ---------- Khiếu nại ----------
   // Tạo phản ánh qua CustomerComplaint/Create: máy chủ tự sinh số, tính hạn xử lý theo mức độ và ghi lịch sử.
   function complaintCreate() {
-    const cs = Store.rows('Customer'); if (!cs.length) return UI.toast('Chưa có khách hàng', 'warn');
-    const orders = cid => opt('', '— Không gắn đơn hàng —', true) + Store.by('Order', 'CustomerId', cid).sort((a, b) => String(b.DeliveryDate || b.MealDate || '').localeCompare(String(a.DeliveryDate || a.MealDate || ''))).slice(0, 100).map(o => opt(o.Id, (o.OrderNumber || o.OrderNo || '') + ' · ' + U.date(o.DeliveryDate || o.MealDate))).join('');
+    const cs = UI.liveRows('Customer'); // GOLIVE-1.4: bỏ khách Ngừng hoạt động if (!cs.length) return UI.toast('Chưa có khách hàng', 'warn');
+    // GOLIVE-1.3 (POS-E20-1): chỉ đơn đã tới ngày ăn (hôm nay trở về trước – phản ánh là về suất đã giao), mới nhất lên đầu (hôm nay, hôm qua…);
+    // đơn tương lai / đã hủy không có trong danh sách → không gắn nhầm. Ô chọn dài tự có ô tìm (UI.enhanceSelects).
+    const dayOf = o => U.day(o.DeliveryDate || o.MealDate || '');
+    const orders = cid => opt('', '— Không gắn đơn hàng —', true) + Store.by('Order', 'CustomerId', cid)
+      .filter(o => dayOf(o) && dayOf(o) <= Store.ctx.date && !['Cancelled', 'Canceled', 'Draft'].includes(o.Status))
+      .sort((a, b) => dayOf(b).localeCompare(dayOf(a))).slice(0, 100)
+      .map(o => opt(o.Id, (o.OrderNumber || o.OrderNo || '') + ' · ' + U.date(o.DeliveryDate || o.MealDate) + (dayOf(o) === Store.ctx.date ? ' (hôm nay)' : dayOf(o) === U.addDays(Store.ctx.date, -1) ? ' (hôm qua)' : ''))).join('');
     dlg('Tạo phản ánh của khách hàng', fld('Khách hàng *', `<select class="select" id="ccC">${cs.map(c => opt(c.Id, Store.label('Customer', c))).join('')}</select>`, true) + fld('Đơn hàng liên quan', `<select class="select" id="ccO">${orders(cs[0].Id)}</select>`, true) +
       fld('Kênh tiếp nhận', UI.refSelect('ccS', 'ComplaintChannel', { placeholder: '— Chọn kênh —' })) + fld('Phân loại', UI.refSelect('ccK', 'ComplaintCategory', { placeholder: '— Chọn phân loại —' })) +
       fld('Mức độ', `<select class="select" id="ccV">${opt('High', 'Cao')}${opt('Medium', 'Trung bình', true)}${opt('Low', 'Thấp')}</select>`, true) + fld('Nội dung phản ánh *', '<textarea class="input" rows="3" id="ccD" maxlength="1800"></textarea>', true),
@@ -383,8 +391,23 @@ Store.by('DeliveryOrder', 'DeliveryRouteId', r.Id).forEach(d => { if (!Store.one
     if (cd) (cd.listItem || []).forEach(i => { if (i.complaint) ci[i.complaint.id] = i; });
     const overdue = r => ci[r.Id] ? !!ci[r.Id].isOverdue : !!(r.SlaDueAt && r.SlaDueAt < U.iso(new Date()) && !['Resolved', 'Closed'].includes(r.ComplaintStatus));
     const due = r => { const i = ci[r.Id]; if (!i || i.hoursToDue == null || ['Resolved', 'Closed', 'Rejected'].includes(r.ComplaintStatus)) return ''; const h = Math.round(Math.abs(Number(i.hoursToDue))); return `<div class="small ${i.isOverdue ? 'bad' : 'muted'}">${i.isOverdue ? 'Quá hạn ' : 'Còn '}${h} giờ</div>`; };
-    APP.genericList(el, f, { noTransit: true, noAdd: Store.isLive, cols: [{ k: 'ComplaintNo', label: 'Số phản ánh' }, { k: 'CustomerId', label: 'Khách hàng', render: r => esc((ci[r.Id] && ci[r.Id].customerName) || Store.label('Customer', r.CustomerId)) }, { k: 'CategoryCode', label: 'Phân loại' }, { k: 'Severity', label: 'Mức độ', render: r => UI.badge((ci[r.Id] && ci[r.Id].severityName) || r.Severity) }, { k: 'ReceivedAt', label: 'Tiếp nhận' }, { k: 'SlaDueAt', label: 'Hạn SLA', render: r => `<span class="${overdue(r) ? 'bad' : ''}">${U.dt(r.SlaDueAt)}</span>${due(r)}` }, { k: 'ComplaintStatus', label: 'Trạng thái' }],
-      top: Store.isLive ? (cd && cd.overdueCount ? `<div class="notice warn">${I('alert')}<div><b>${U.num(cd.overdueCount)} phản ánh đã quá hạn xử lý</b>Ưu tiên xử lý các dòng có hạn tô đỏ.</div></div>` : '') : `<div class="notice warn">${I('alert')}<div><b>GAP-F-02 (SLA):</b> chỉ có cột CustomerComplaint.SlaDueAt – chưa có đặc tả SLA theo hợp đồng.</div></div>` });
+    // DMTC-4.7 (D-174 h): khuôn danh sách gọn – thẻ / chip trạng thái + khung "n phản ánh quá hạn" → tab (Quá hạn theo máy chủ – hạn theo mức độ, BUSINESS_FLOW_MAP 7.1).
+    const DONE = ['Resolved', 'Closed', 'Rejected'], SEV = { High: 'Cao', Medium: 'Trung bình', Low: 'Thấp' };
+    const stVi = v => UI.statusVi('CustomerComplaint', 'ComplaintStatus', v) || v, cus = r => (ci[r.Id] && ci[r.Id].customerName) || Store.label('Customer', r.CustomerId) || '';
+    const txt = (list, v) => (Store.refList(list).find(x => x.code === v) || {}).name || (UI.STATUS_VI && UI.STATUS_VI[v]) || v; // nhãn theo danh mục máy chủ (như cột)
+    const L2 = Store.isLive ? { item: 'phản ánh', unit: 'phản ánh', placeholder: 'Tìm số phản ánh, khách hàng, nội dung…', searchText: r => [r.ComplaintNo, cus(r), r.Description].join(' '),
+      tabs: [{ k: 'all', label: 'Tất cả', pred: () => true }, { k: 'open', label: stVi('Open'), pred: r => r.ComplaintStatus === 'Open' },
+        { k: 'prog', label: stVi('InProgress'), pred: r => r.ComplaintStatus === 'InProgress' }, { k: 'late', label: 'Quá hạn', warn: true, pred: r => !DONE.includes(r.ComplaintStatus) && overdue(r) }],
+      filters: [{ k: 'st', label: 'Trạng thái', get: r => r.ComplaintStatus, fmt: stVi },
+        { k: 'sev', label: 'Mức độ', get: r => r.Severity, order: ['High', 'Medium', 'Low'], fmt: v => SEV[v] || v },
+        { k: 'cat', label: 'Phân loại', get: r => r.CategoryCode || '__none', fmt: v => (v === '__none' ? 'Chưa phân loại' : txt('ComplaintCategory', v)) },
+        { k: 'ch', label: 'Kênh tiếp nhận', get: r => r.SourceChannel || '__none', fmt: v => (v === '__none' ? 'Chưa ghi kênh' : txt('ComplaintChannel', v)) },
+        { k: 'cus', label: 'Khách hàng', get: r => r.CustomerId, fmt: v => Store.label('Customer', v) || 'Khác' }] } : null;
+    APP.genericList(el, f, { noTransit: true, noAdd: Store.isLive, list2: L2, sort: Store.isLive ? 'ReceivedAt' : undefined, dir: -1,
+      cols: [{ k: 'ComplaintNo', label: 'Số phản ánh', render: r => `<span class="dl-code">${esc(r.ComplaintNo || '')}</span>` }, { k: 'CustomerId', label: 'Khách hàng', text: cus, sortv: r => cus(r) || 'zz', render: r => `<span class="dl-nm">${esc(cus(r))}</span>${Store.isLive && r.Description ? `<div class="muted small dl-one" style="max-width:260px" title="${esc(r.Description)}">${esc(r.Description)}</div>` : ''}` },
+        { k: 'CategoryCode', label: 'Phân loại' }, { k: 'Severity', label: 'Mức độ', text: r => (ci[r.Id] && ci[r.Id].severityName) || SEV[r.Severity] || r.Severity || '', sortv: r => ['High', 'Medium', 'Low'].indexOf(r.Severity), render: r => UI.badge((ci[r.Id] && ci[r.Id].severityName) || r.Severity) },
+        { k: 'ReceivedAt', label: 'Tiếp nhận' }, { k: 'SlaDueAt', label: Store.isLive ? 'Hạn xử lý' : 'Hạn SLA', text: r => (r.SlaDueAt ? U.dt(r.SlaDueAt) : ''), sortv: r => r.SlaDueAt || '', render: r => `<span class="${overdue(r) ? 'bad' : ''}">${U.dt(r.SlaDueAt)}</span>${due(r)}` }, { k: 'ComplaintStatus', label: 'Trạng thái' }],
+      top: Store.isLive ? '' : `<div class="notice warn">${I('alert')}<div><b>GAP-F-02 (SLA):</b> chỉ có cột CustomerComplaint.SlaDueAt – chưa có đặc tả SLA theo hợp đồng.</div></div>` });
     if (Store.isLive && Store.perm(f.id).add !== false) { headBtn(el, `<button class="btn primary" id="ccNew">${I('plus')} Tạo phản ánh</button>`); el.querySelector('#ccNew').onclick = complaintCreate; }
     // BIZ-3.1 (D-77 – A6): phản ánh Thiếu suất / Hỏng / Không đạt nhiệt độ có đơn gốc → nút Tạo đơn bù (đơn Đã chốt, giá 0 khi lỗi Delicare).
     // MENU-5.2 (D-79): cần Thêm Phản ánh VÀ Thêm Đơn đặt suất (CSKH ghi phản ánh nhưng không tạo đơn bù – Trưởng KD / SAL-CON / quản trị tạo).
@@ -393,6 +416,13 @@ Store.by('DeliveryOrder', 'DeliveryRouteId', r.Id).forEach(d => { if (!Store.one
       const td = tr.querySelector('.actions'); if (!td || td.querySelector('[data-bu]')) return;
       td.insertAdjacentHTML('afterbegin', '<button class="btn xs danger" data-bu>Tạo đơn bù</button> ');
       td.querySelector('[data-bu]').onclick = e => { e.stopPropagation(); complaintCompensate(r); };
+    });
+    // KTS-1 (D-194 gói 7, CS-E21-2): Ghi giảm trừ vào đối soát của đơn gốc (suất lỗi Delicare – trừ khỏi số tính tiền Bảng kê) – người có Sửa Đối soát suất ăn.
+    if (Store.isLive && Store.perm('crm-reconciliation').edit === true && APP.reconDeduct) APP.rowExtra(el, tr => {
+      const r = Store.get('CustomerComplaint', tr.dataset.row); if (!r || !r.OrderId || !['SHORTAGE', 'DAMAGED', 'TEMPERATURE'].includes(String(r.CategoryCode || '').toUpperCase()) || ['Closed', 'Rejected'].includes(r.ComplaintStatus)) return;
+      const td = tr.querySelector('.actions'); if (!td || td.querySelector('[data-gt]')) return;
+      td.insertAdjacentHTML('afterbegin', '<button class="btn xs" data-gt>Ghi giảm trừ</button> ');
+      td.querySelector('[data-gt]').onclick = e => { e.stopPropagation(); APP.reconDeduct(r); };
     });
     APP.rowExtra(el, tr => { const r = Store.get('CustomerComplaint', tr.dataset.row); const nx = APP.nextStatus('CustomerComplaint', 'ComplaintStatus', r.ComplaintStatus); if (!nx) return; const td = tr.querySelector('.actions'); td.insertAdjacentHTML('afterbegin', `<button class="btn xs orange" data-nx>→ ${esc(UI.statusVi('CustomerComplaint', 'ComplaintStatus', nx))}</button> `); td.querySelector('[data-nx]').onclick = () => complaintNext(r, nx); });
   });
@@ -481,7 +511,7 @@ Store.by('DeliveryOrder', 'DeliveryRouteId', r.Id).forEach(d => { if (!Store.one
 
   // ---------- Sổ bao bì theo khách: PackagingLedger/GetBalance · Record (sổ chỉ ghi thêm – không sửa / xóa) ----------
   function ledgerRecord() {
-    const cs = Store.rows('Customer'); if (!cs.length) return UI.toast('Chưa có khách hàng', 'warn');
+    const cs = UI.liveRows('Customer'); if (!cs.length) return UI.toast('Chưa có khách hàng', 'warn');
     dlg('Ghi sổ bao bì', fld('Khách hàng *', `<select class="select" id="plC">${cs.map(c => opt(c.Id, Store.label('Customer', c))).join('')}</select>`, true) +
       fld('Loại ghi sổ *', `<select class="select" id="plT">${opt('OUT', 'Giao cho khách (tồn đầu kỳ ở khách)')}${opt('IN', 'Khách trả lại')}${opt('LOSS', 'Thất thoát')}</select>`, true) +
       fld('Loại khay / hộp *', UI.refSelect('plP', 'PackagingType', { required: true, placeholder: '— Chọn loại khay / hộp —' })) + fld('Số lượng *', '<input type="number" min="1" class="input" id="plQ">') +

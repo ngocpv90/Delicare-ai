@@ -28,7 +28,7 @@
   D.page({
     id: 'prod-batch-detail', screen: 'prod-batch', table: 'ProductionBatche', kind: 'doc', api: 'ProductionBatch/GetOverview', resource: 'ProductionBatch',
     head: o => {
-      const d = o.detail || {}, b = d.batch || {}, s = b.status, edit = D.can('prod-batch', 'edit'), qc = Store.canApprove('prod-batch');
+      const d = o.detail || {}, b = d.batch || {}, s = b.status, edit = D.can('prod-batch', 'edit'), qc = Store.canApprove('prod-batch') || edit; // QA-1.1 (D-190 b ④): + Bếp trưởng
       return {
         title: 'Mẻ ' + (b.batchNumber || ''), no: b.batchNumber, avatar: 'ME', avatarCls: 'biz',
         tags: [s ? UI.badge(s, 'ProductionBatche', 'Status') : '', b.qcStatus ? UI.badge(b.qcStatus, 'ProductionBatche', 'QcStatus') : '', b.priorityLabel ? UI.tag(b.priorityLabel + ' – ưu tiên', 'red') : ''],
@@ -71,7 +71,7 @@
           ['Lưu mẫu thức ăn', b.sampleRetained ? 'Đã lưu mẫu' : '<span class="muted">Chưa lưu mẫu</span>'], ['Xuất nguyên liệu', b.materialIssued ? 'Đã xuất kho' : '<span class="muted">Chưa xuất kho</span>'],
           ['Sản lượng', out ? `${U.num(out.producedQuantity)} phần · đạt ${U.num(out.acceptedQuantity || 0)} · loại ${U.num(out.rejectedQuantity || 0)}` : '<span class="muted">Chưa ghi</span>']]))
         + D.block('Nguyên liệu theo định lượng', D.table(d.listMaterial || [], [{ label: 'Nguyên liệu', html: m => esc(m.ingredientName || m.ingredientCode || '') },
-          { label: 'Cần', num: true, html: m => U.num(m.requiredQuantity, 3) + ' ' + esc(m.recipeUnitName || '') }, { label: 'Đã xuất', num: true, html: m => U.num(m.issuedQuantity, 3) + ' ' + esc(m.issuedUnitName || '') }])));
+          { label: 'Cần', num: true, html: m => U.qty(m.requiredQuantity) + ' ' + esc(m.recipeUnitName || '') }, { label: 'Đã xuất', num: true, html: m => U.qty(m.issuedQuantity) + ' ' + esc(m.issuedUnitName || '') }])));
     },
     tabs: [
       { label: 'QC & an toàn', render: (box, o) => {
@@ -176,7 +176,8 @@
       return {
         title: 'Kế hoạch ' + no, no, avatar: 'KH', avatarCls: 'biz',
         tags: [p.status ? UI.badge(p.status, 'ProductionPlan', 'Status') : '', o.heldReason ? UI.tag('Chờ COO duyệt', 'orange') : ''],
-        meta: ['Bảng sản xuất ngày ' + D.dmy(p.productionDate), U.num(d.totalPortions || 0) + ' suất · ' + U.num(o.dishCount || 0) + ' món'],
+        // SX-1.1b (COO-E06-2): suất ăn = đơn đã chốt ngày ăn (cùng số màn Kế hoạch 7 ngày); tổng phần món ghi phụ.
+        meta: ['Bảng sản xuất ngày ' + D.dmy(p.productionDate), (o.mealCount ? U.num(o.mealCount) + ' suất ăn · ' : '') + U.num(d.totalPortions || 0) + ' phần món · ' + U.num(o.dishCount || 0) + ' món'],
         steps: D.stepsOf(PFLOW, p.status, ['Cancelled'], st('ProductionPlan', 'Status')),
         buttons: [
           { act: 'approve', icon: 'approve', label: 'Duyệt kế hoạch', ok: has(d, 'approve') && Store.canApprove('prod-plan'), primary: true },
@@ -189,7 +190,7 @@
     // UI-6.24 (D-105): trang kế hoạch = "Bảng sản xuất ngày" (modules/prod-board.js) – 4 chỉ số gọn, ma trận Món × Ca, tab Nguyên liệu & giữ chỗ / Chênh lệch & giá thành.
     kpis: o => {
       const d = o.detail || {};
-      return UI.kpi('Suất kế hoạch', U.num(d.totalPortions || 0), U.num(o.dishCount || 0) + ' món', 'utensils', 'blue')
+      return (o.mealCount ? UI.kpi('Suất ăn đã chốt', U.num(o.mealCount), U.num(d.totalPortions || 0) + ' phần món · ' + U.num(o.dishCount || 0) + ' món', 'utensils', 'blue') : UI.kpi('Phần món kế hoạch', U.num(d.totalPortions || 0), U.num(o.dishCount || 0) + ' món', 'utensils', 'blue'))
         + UI.kpi('Mẻ xong', `${U.num(o.batchDoneCount || 0)} / ${U.num(o.batchCount || 0)}`, '', 'chef', o.batchCount && o.batchDoneCount === o.batchCount ? 'green' : 'blue')
         + UI.kpi('Mẻ chờ QC / bị loại', U.num(o.batchQcOrProblemCount || 0), o.shortReservationCount ? U.num(o.shortReservationCount) + ' dòng thiếu nguyên liệu' : '', 'alert', o.batchQcOrProblemCount ? 'orange' : 'green')
         + UI.kpi('Lệnh đã đóng', `${U.num(o.orderClosedCount || 0)} / ${U.num(o.orderCount || 0)}`, '', 'clipboard', o.orderCount && o.orderClosedCount === o.orderCount ? 'green' : 'blue');
@@ -215,59 +216,82 @@
   });
 
   // ================= MÓN ĂN (hồ sơ) =================
-  const costCols = [
-    { label: 'Nguyên liệu', html: l => `<b>${esc(l.ingredientName || '')}</b>${l.warning ? `<span class="sub bad">${esc(l.warning)}</span>` : ''}` },
-    { label: 'Định lượng tinh', num: true, html: l => U.num(l.quantity, 3) + ' ' + esc(Store.label('UnitMeasure', l.unitId) || '') },
-    { label: 'Lượng mua', num: true, html: l => U.num(l.grossQuantity, 3) },
+  // DMTC-1.4 (D-168, mockup danh-muc-tra-cuu bản 2): cột trái 1/3 = Thông tin chung (kèm nguyên liệu chính) + Chỉ số; phải 2/3 = tab Công thức
+  // · Định mức & giá · Thực đơn đã dùng · Lịch sử nấu · tab chuẩn. Cảnh báo: tên món lệch nguyên liệu chính của công thức, chưa có công thức (nút Lập công thức),
+  // thiếu giá. Giá vốn chỉ hiện cho người có quyền xem giá (APP.canCost – như danh sách). ‹ n/N › theo danh sách vừa lọc.
+  const ingLink = (id, text) => {
+    const h = id && APP.detailHref('Ingredient', id);
+    return h && D.can('scm-ingredient') ? `<a href="${h}">${esc(text || '')}</a>` : esc(text || '');
+  };
+  const canCostD = () => (APP.canCost ? APP.canCost() : true);
+  const costCols = cost => [
+    { label: 'Nguyên liệu', html: l => `<b>${ingLink(l.ingredientId, l.ingredientName)}</b>${l.priceIngredientId && l.priceIngredientId !== l.ingredientId ? `<span class="sub">giá theo ${ingLink(l.priceIngredientId, l.priceIngredientName)}</span>` : ''}${l.warning ? `<span class="sub bad">${esc(l.warning)}</span>` : ''}${l.portionWarning ? `<span class="sub bad">Định lượng bất thường: ${esc(l.portionWarning)} – kiểm lại đơn vị</span>` : ''}` },
+    { label: 'Định lượng tinh', num: true, html: l => U.qty(l.quantity) + ' ' + esc(Store.label('UnitMeasure', l.unitId) || '') },
+    { label: 'Lượng mua', num: true, html: l => U.qty(l.grossQuantity) },
+  ].concat(cost ? [
     { label: 'Đơn giá', num: true, html: l => (nil(l.unitPrice) ? '–' : U.money(l.unitPrice)) },
     { label: 'Thành tiền', num: true, html: l => (nil(l.amount) ? '–' : U.money(l.amount)) },
-  ];
+  ] : []);
+  const dishMain = (o, id) => {
+    if (!APP.dishMainBuilder) return null;
+    const m = o.dish || {}, row = Store.get('Dishe', id) || { Id: id, Name: m.name };
+    return APP.dishMainBuilder()(row);
+  };
   D.page({
     id: 'menu-dish-detail', screen: 'menu-dish', table: 'Dishe', kind: 'profile', api: 'Dish/GetOverview', resource: 'Dish',
+    nav: true, noOverview: true,
     head: o => {
       const m = o.dish || {}, r = o.activeRecipe;
       return {
         title: m.name || '', no: m.code, avatarCls: 'biz',
-        tags: [m.status ? UI.badge(m.status, 'Dishe', 'Status') : '', o.categoryName ? UI.tag(o.categoryName) : '', r ? '' : UI.tag('Chưa có công thức hiệu lực', 'orange')],
-        meta: [esc(m.code || ''), o.unitName && esc(o.unitName), r && esc('Công thức ' + (r.versionCode || 'V' + r.versionNo))],
+        tags: [m.status ? UI.badge(m.status, 'Dishe', 'Status') : '', r ? '' : UI.tag('Chưa có công thức', 'orange')],
+        meta: [esc(m.code || ''), o.categoryName && esc(o.categoryName)],
         buttons: [
           { act: 'edit', icon: 'edit', label: 'Sửa', ok: D.can('menu-dish', 'edit'), primary: true },
           { act: 'recipe', icon: 'clipboard', label: 'Công thức', ok: D.can('menu-recipe') },
         ],
       };
     },
-    kpis: o => {
-      const c = o.cost, std = (o.dish || {}).standardCost;
-      return UI.kpi('Giá vốn NVL / suất', c ? U.moneyShort(c.costPerMeal || 0) : '–', !nil(std) ? 'chuẩn ' + U.money(std) : c && !c.complete ? 'thiếu giá' : '', 'calc', !c ? 'orange' : !c.complete ? 'orange' : !nil(std) && c.costPerMeal > std ? 'red' : 'green')
-        + UI.kpi('Định mức', U.num(o.ingredientCount || 0), 'nguyên liệu', 'clipboard', o.ingredientCount ? 'blue' : 'orange')
-        + UI.kpi('Menu dùng món', U.num(o.menuCount || 0), '', 'calendar', 'blue')
-        + UI.kpi('Mẻ đạt QC', nil(o.qcPassPercent) ? '–' : U.num(o.qcPassPercent, 1) + '%', `${U.num(o.batchCount || 0)} mẻ đã nấu`, 'chef', nil(o.qcPassPercent) ? 'blue' : o.qcPassPercent >= 95 ? 'green' : 'orange');
+    alerts: o => {
+      const m = o.dish || {}, id = m.id, mm = dishMain(o, id), out = [], c = o.cost;
+      if (!o.activeRecipe) out.push({ tone: 'warn', text: '<b>Món chưa có công thức đang áp dụng.</b> Chưa tính được nguyên liệu cần mua và giá vốn cho món này.', btn: D.can('menu-recipe') ? { label: 'Lập công thức', tab: 'Công thức' } : null });
+      if (mm && mm.mismatch) out.push({ tone: 'warn', text: `Tên món gợi ý nguyên liệu chính là <b>${esc(mm.nameMain)}</b> nhưng nguyên liệu đạm nặng nhất trong công thức là <b>${esc(mm.recipeMain)}</b> – kiểm lại tên món hoặc công thức.`, btn: D.can('menu-recipe') ? { label: 'Xem công thức', tab: 'Công thức' } : null });
+      if (c && !c.complete && canCostD()) out.push({ tone: 'warn', text: 'Có nguyên liệu thiếu giá nhà cung cấp hoặc thiếu quy đổi đơn vị – giá vốn chưa đủ.', btn: { label: 'Xem định mức', tab: 'Định mức & giá' } });
+      return out;
     },
-    overview: (box, o) => {
-      const m = o.dish || {}, c = o.cost, r = o.activeRecipe;
-      box.innerHTML = D.split(
-        D.block('Thông tin món', D.kv([['Mã', esc(m.code || '')], ['Tên món', esc(m.name || '')], ['Nhóm món', esc(o.categoryName || '')], ['Đơn vị', esc(o.unitName || '')],
-          ['Định lượng 1 suất', nil(m.standardServingSize) ? '' : U.num(m.standardServingSize, 3) + ' ' + esc(o.unitName || '')], ['Giá thành chuẩn', nil(m.standardCost) ? '<span class="muted">Hệ thống tự tính khi công thức được duyệt</span>' : U.money(m.standardCost)],
-          ['Công thức hiệu lực', r ? `${esc(r.versionCode || 'V' + r.versionNo)} ${UI.badge(r.status, 'Recipe', 'Status')}` : '<span class="muted">Chưa có</span>'],
-          ['Hiệu lực từ', r ? D.dmy(r.effectiveFrom) : ''], ['Mô tả', esc(m.description || m.note || '')]])),
-        D.block('Định mức nguyên liệu / suất', c ? `${c.complete ? '' : '<div class="notice warn mb">' + I('alert') + '<div>Có dòng thiếu giá nhà cung cấp / thiếu quy đổi đơn vị – giá vốn chưa đủ.</div></div>'}${D.table(c.listLine || [], costCols)}
-          <div class="spread mt"><span class="muted small">Tính cho 1 suất (định lượng chuẩn ${U.num(c.standardServings || 0)} suất)</span><b>${U.money(c.costPerMeal || 0)} / suất</b></div>` : '<div class="muted small">Món chưa có công thức hiệu lực.</div>'));
+    side: o => {
+      const m = o.dish || {}, r = o.activeRecipe, c = o.cost, std = m.standardCost, mm = dishMain(o, m.id), cost = canCostD();
+      return D.side([
+        { title: 'Thông tin chung', rows: [['Mã', `<span class="dl-code">${esc(m.code || '')}</span>`], ['Nhóm món', esc(o.categoryName || '')], ['Đơn vị', esc(o.unitName || '')],
+          ['Định lượng 1 suất', nil(m.standardServingSize) ? '' : U.num(m.standardServingSize, 3) + ' ' + esc(o.unitName || '')],
+          ['Nguyên liệu chính', mm ? esc(mm.main) + (mm.mismatch ? ' ' + UI.tag('lệch tên', 'orange') : '') : ''],
+          ['Công thức đang dùng', r ? `${esc(r.versionCode || 'V' + r.versionNo)} ${UI.badge(r.status, 'Recipe', 'Status')}` : '<span class="muted">Chưa có</span>'],
+          ['Hiệu lực từ', r ? D.dmy(r.effectiveFrom) : ''], ['Mô tả', esc(m.description || m.note || '')]] },
+        { title: 'Chỉ số', stats: [
+          cost ? ['Giá vốn NVL / suất', c ? U.money(c.costPerMeal || 0) : '–', !nil(std) ? 'chuẩn ' + U.money(std) : c && !c.complete ? 'thiếu giá' : ''] : null,
+          ['Nguyên liệu trong công thức', U.num(o.ingredientCount || 0), ''],
+          ['Thực đơn có món', U.num(o.menuCount || 0), ''],
+          ['Mẻ đạt kiểm tra chất lượng', nil(o.qcPassPercent) ? '–' : U.num(o.qcPassPercent, 1) + ' %', `${U.num(o.batchCount || 0)} mẻ đã nấu`],
+        ] },
+      ]);
     },
     tabs: [
       { label: 'Công thức', render: (box, o, id) => APP.dishRecipeTab ? APP.dishRecipeTab(box, o, id) : (box.innerHTML = D.none) },
-      { label: 'Định mức', render: (box, o) => {
-        box.innerHTML = `<h3>Các phiên bản công thức</h3>${D.table(o.listRecipe || [], [{ label: 'Phiên bản', html: r => `<b>${esc(r.versionCode || 'V' + r.versionNo)}</b>${r.isActive ? ' ' + UI.tag('Đang dùng', 'green') : ''}` },
+      { label: 'Định mức & giá', render: (box, o) => {
+        const c = o.cost, cost = canCostD();
+        box.innerHTML = `<h3>Định mức của công thức đang dùng</h3>${c ? D.table(c.listLine || [], costCols(cost)) + (cost ? `<div class="spread mt"><span class="muted small">Tính cho 1 suất (định lượng chuẩn ${U.num(c.standardServings || 0)} suất)</span><b>${U.money(c.costPerMeal || 0)} / suất</b></div>` : '') : '<div class="muted small">Món chưa có công thức đang áp dụng.</div>'}
+          <h3 class="mt">Các phiên bản công thức</h3>${D.table(o.listRecipe || [], [{ label: 'Phiên bản', html: r => `<b>${esc(r.versionCode || 'V' + r.versionNo)}</b>${r.isActive ? ' ' + UI.tag('Đang dùng', 'green') : ''}` },
           { label: 'Trạng thái', html: r => UI.badge(r.status, 'Recipe', 'Status') }, { label: 'Hiệu lực', html: r => esc([D.dmy(r.effectiveFrom), r.effectiveTo && D.dmy(r.effectiveTo)].filter(Boolean).join(' – ')) },
-          { label: 'Số nguyên liệu', num: true, html: r => U.num(r.lineCount) }])}
-          <h3 class="mt">Định mức của công thức đang dùng</h3>${o.cost ? D.table(o.cost.listLine || [], costCols) : D.none}`;
+          { label: 'Số nguyên liệu', num: true, html: r => U.num(r.lineCount) }])}`;
       } },
-      { label: 'Menu', render: (box, o) => {
-        box.innerHTML = D.table(o.listMenu || [], [{ label: 'Thực đơn', html: m => `<b>${esc(m.name || '')}</b><span class="sub">${esc(m.code || '')}</span>` }, { label: 'Trạng thái', html: m => UI.badge(m.status, 'Menu', 'Status') },
-          { label: 'Hiệu lực', html: m => esc([D.dmy(m.effectiveFrom), m.effectiveTo && D.dmy(m.effectiveTo)].filter(Boolean).join(' – ')) }, { label: 'Bữa', html: m => esc((m.listMealType || []).join(', ')) },
-          { label: 'Số lần có món', num: true, html: m => U.num(m.lineCount) }]);
+      { label: 'Thực đơn đã dùng', render: (box, o) => {
+        box.innerHTML = (o.listMenu || []).length ? D.table(o.listMenu, [{ label: 'Thực đơn', html: m => `<b>${esc(m.name || '')}</b><span class="sub">${esc(m.code || '')}</span>` }, { label: 'Trạng thái', html: m => UI.badge(m.status, 'Menu', 'Status') },
+          { label: 'Hiệu lực', html: m => esc([D.dmy(m.effectiveFrom), m.effectiveTo && D.dmy(m.effectiveTo)].filter(Boolean).join(' – ')) }, { label: 'Bữa', html: m => esc((m.listMealType || []).map(x => UI.statusVi('MenuLine', 'MealType', x) || x).join(', ')) },
+          { label: 'Số lần có món', num: true, html: m => U.num(m.lineCount) }]) : '<div class="muted small">Món chưa có trong thực đơn nào.</div>';
       } },
       { label: 'Lịch sử nấu', render: (box, o) => {
         const rows = o.listBatch || [];
+        if (!rows.length) { box.innerHTML = '<div class="muted small">Món chưa được nấu mẻ nào.</div>'; return; }
         box.innerHTML = `${o.batchCount > rows.length ? `<div class="muted small mb">${U.num(rows.length)} mẻ gần nhất / ${U.num(o.batchCount)} mẻ</div>` : ''}${D.table(rows, [{ label: 'Số mẻ', html: b => `<b>${esc(b.batchNumber || '')}</b>` },
           { label: 'Lệnh SX', html: b => esc(b.productionOrderNumber || '') }, { label: 'Ngày', html: b => esc(U.dt(b.startDate)) }, { label: 'Kế hoạch', num: true, html: b => qty(b.plannedQuantity) },
           { label: 'Đạt', num: true, html: b => qty(b.acceptedQuantity) }, { label: 'Trạng thái', html: b => UI.badge(b.status, 'ProductionBatche', 'Status') + (b.qcStatus ? ' ' + UI.badge(b.qcStatus, 'ProductionBatche', 'QcStatus') : '') }], true)}`;
@@ -300,7 +324,7 @@
           { act: 'print', icon: 'export', label: 'In phiếu giao (PDF)', ok: true },
           { act: 'note', icon: 'export', label: 'Biên bản giao hàng', ok: true },
         ],
-        more: [D.can('log-execution') ? `<button data-h="exec">Theo dõi giao hàng</button>` : ''],
+        more: [D.can('log-execution') ? `<button data-h="exec">Sổ giao hàng</button>` : ''],
       };
     },
     kpis: o => {

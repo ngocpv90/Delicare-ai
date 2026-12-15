@@ -80,7 +80,7 @@ namespace AppDelicare.Services.Implement
     /// <summary>
     /// RPT-1.1 (D-140 a, b, c, f, g): tab "Kết quả kinh doanh" của Bảng điều hành – phần Delicare tự tính (lớp <b>Tạm tính</b>):
     /// DT / NVL / %NVL / lãi gộp theo NVL lấy từ <see cref="IMealMarginService"/> (cùng số tab Giá vốn – không tính lần hai); bao bì = phiếu xuất bao bì ACC-6
-    /// (MaterialIssue ghi thẻ <c>[XUAT_BB:</c>); NVL theo nhóm nguyên liệu = giao dịch ISSUE × giá lô (không gồm bao bì); DT theo khách × bữa = MealCost × OrderLine.MealType,
+    /// (MaterialIssue.IssueKind = PACKAGING); NVL theo nhóm nguyên liệu = giao dịch ISSUE × giá lô (không gồm bao bì); DT theo khách × bữa = MealCost × OrderLine.MealType,
     /// cờ "chưa xác nhận" theo bảng kê tháng (ACC-3). Thẻ lớp <b>Chính thức</b> đọc KpiMonthlySnapshot mã <c>PL_AMIS_*</c> (RPT-1.2 nạp) – chưa có → null ("Chờ số AMIS").
     /// Không bảng / cột mới. Khách không có cách gộp nhóm (Customer không có cột cha) → hiện theo khách (GAP-RPT-01 PROPOSED).
     /// </summary>
@@ -223,11 +223,11 @@ namespace AppDelicare.Services.Implement
                               join i in db.Ingredient.AsNoTracking() on t.IngredientId equals i.Id
                               join mi in db.MaterialIssue.AsNoTracking() on t.ReferenceId equals mi.Id into mis
                               from mi in mis.DefaultIfEmpty()
-                              select new { t.TransactionDate, Qty = t.QuantityOut != 0 ? t.QuantityOut : Math.Abs(t.Quantity), t.UnitCost, Cat = i.IngredientCategoryId ?? i.CategoryId, Note = mi != null ? mi.Note : null }).ToListAsync();
+                              select new { t.TransactionDate, Qty = t.QuantityOut != 0 ? t.QuantityOut : Math.Abs(t.Quantity), t.UnitCost, Cat = i.IngredientCategoryId ?? i.CategoryId, Packaging = mi != null && mi.IssueKind == MaterialIssueKind.Packaging }).ToListAsync();
             var cats = await db.IngredientCategory.AsNoTracking().Select(c => new { c.Id, c.Name, c.Code }).ToDictionaryAsync(c => c.Id, c => c.Name ?? c.Code ?? "Khác");
             return [.. rows.Select(r => new IssueRow(new DateTime(r.TransactionDate.Year, r.TransactionDate.Month, 1),
                 r.Cat is { } c && cats.TryGetValue(c, out var n) ? n : "Chưa phân nhóm",
-                r.Note != null && r.Note.Contains(PackagingNormService.TagPrefix, StringComparison.Ordinal), Math.Round(r.Qty * (r.UnitCost ?? 0m), 0)))];
+                r.Packaging, Math.Round(r.Qty * (r.UnitCost ?? 0m), 0)))];
         }
     }
 }

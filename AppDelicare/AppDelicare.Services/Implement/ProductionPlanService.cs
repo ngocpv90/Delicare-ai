@@ -297,8 +297,11 @@ namespace AppDelicare.Services.Implement
                     return Fail(splitError);
                 }
                 warnings.AddRange(splitWarnings);
-                var released = await ReleasedShiftIdsAsync(plan.Id);
-                var pending = parts.Where(p => !released.Contains(p.Shift.Id)).ToList();
+                // SX-1 (D-191 b): đơn vị "đã ra lệnh" = (ca × món) có lệnh SX chưa hủy – ca thiếu món (chờ công thức / lỗi) vẫn còn phần chờ ra lệnh.
+                var releasedPairs = await ReleasedPairsAsync(plan.Id);
+                bool Done(ProductionRules.ShiftPart p) => p.Lines.All(l => releasedPairs.Contains((p.Shift.Id, l.Line.DishId)));
+                ProductionRules.ShiftPart Rest(ProductionRules.ShiftPart p) => new() { Shift = p.Shift, Lines = [.. p.Lines.Where(l => !releasedPairs.Contains((p.Shift.Id, l.Line.DishId)))] };
+                var pending = parts.Where(p => !Done(p)).Select(Rest).ToList();
                 List<ProductionRules.ShiftPart> toRelease;
                 if (request.ShiftId is { } sid && sid != Guid.Empty)
                 {
@@ -307,16 +310,16 @@ namespace AppDelicare.Services.Implement
                     {
                         return Fail(ConstantHelper.Message.ShiftNotFound);
                     }
-                    if (released.Contains(sid))
-                    {
-                        return Fail(string.Format(ConstantHelper.Message.ReleaseShiftAlready, chosen.Code));
-                    }
-                    var part = pending.FirstOrDefault(p => p.Shift.Id == sid);
-                    if (part == null)
+                    var whole = parts.FirstOrDefault(p => p.Shift.Id == sid);
+                    if (whole == null)
                     {
                         return Fail(string.Format(ConstantHelper.Message.ReleaseShiftNoDemand, chosen.Code));
                     }
-                    toRelease = [part];
+                    if (Done(whole))
+                    {
+                        return Fail(string.Format(ConstantHelper.Message.ReleaseShiftAlready, chosen.Code));
+                    }
+                    toRelease = [Rest(whole)];
                 }
                 else
                 {
@@ -361,9 +364,16 @@ namespace AppDelicare.Services.Implement
                     recipes[dishId] = (recipe, locked && !snapshot.Any(l => l.Substituted) && ProductionRules.ParseSnapshot(recipe.SnapshotJson).Count != 0
                         ? recipe.SnapshotJson! : Newtonsoft.Json.JsonConvert.SerializeObject(snapshot));
                 }
+                // SX-1 (D-191 b ①): món thiếu công thức chỉ món đó chờ (Bếp trưởng khóa công thức → tự ra lệnh – ReleaseWaitingDishAsync); món khác vẫn ra lệnh.
                 if (missing.Count != 0)
                 {
-                    return Fail(string.Format(ConstantHelper.Message.ReleaseNoRecipe, string.Join(", ", missing)));
+                    toRelease = [.. toRelease.Select(p => new ProductionRules.ShiftPart { Shift = p.Shift, Lines = [.. p.Lines.Where(l => recipes.ContainsKey(l.Line.DishId))] }).Where(p => p.Lines.Count != 0)];
+                    if (toRelease.Count == 0)
+                    {
+                        return Fail(string.Format(ConstantHelper.Message.ReleaseNoRecipe, string.Join(", ", missing)));
+                    }
+                    warnings.Add(string.Format(ConstantHelper.Message.ReleaseDishWaitRecipe, string.Join(", ", missing)));
+                    dishIds = [.. dishIds.Where(recipes.ContainsKey)];
                 }
                 // UI-6.26 (D-107): dây chuyền theo từng món = dây chuyền của nhóm món (nhóm cha khi trống); ProductionLineId gửi lên chỉ cho món chưa có;
                 // không có → 1 mẻ, thời lượng mặc định + cảnh báo.
@@ -443,14 +453,17 @@ namespace AppDelicare.Services.Implement
                             warnings.Add(string.Format(ConstantHelper.Message.ReleaseStartInPast, number, ProductionRules.Time(scheduled.Start)));
                         }
                     }
-                    released.Add(shift.Id);
+                    foreach (var (planLine, _) in part.Lines)
+                    {
+                        releasedPairs.Add((shift.Id, planLine.DishId));
+                    }
                 }
 
                 // 3) Dòng kế hoạch: Đã phát hành khi mọi ca của món đã phát hành; gắn ca khi món chỉ thuộc 1 ca.
                 foreach (var planLine in planLines)
                 {
                     var lineShifts = parts.Where(p => p.Lines.Any(l => l.Line.Id == planLine.Id)).Select(p => p.Shift.Id).ToList();
-                    if (lineShifts.Count != 0 && lineShifts.All(released.Contains))
+                    if (lineShifts.Count != 0 && lineShifts.All(s => releasedPairs.Contains((s, planLine.DishId))))
                     {
                         planLine.ShiftId = lineShifts.Count == 1 ? lineShifts[0] : null;
                         planLine.Status = ProductionPlanStatus.Released;
@@ -460,7 +473,7 @@ namespace AppDelicare.Services.Implement
 
                 // 4) Kế hoạch → Đã phát hành khi mọi ca có nhu cầu đã phát hành (còn ca → giữ Đã duyệt);
                 // đơn Đã chốt của ngày có dòng thuộc ca vừa phát hành (dòng chưa gán ca = ca mặc định) → Đang sản xuất.
-                if (parts.All(p => released.Contains(p.Shift.Id)))
+                if (parts.All(Done))
                 {
                     plan.Status = ProductionPlanStatus.Released;
                     _unitOfWork.ProductionPlanRepository.Update(plan);
@@ -511,11 +524,11 @@ namespace AppDelicare.Services.Implement
             }
         }
 
-        /// <summary>T17.1: ca đã phát hành của kế hoạch = ca của các lệnh SX (chưa hủy) thuộc kế hoạch.</summary>
-        private async Task<HashSet<Guid>> ReleasedShiftIdsAsync(Guid planId)
+        /// <summary>T17.1 + SX-1 (D-191): (ca × món) đã ra lệnh của kế hoạch = ca + món của các lệnh SX (chưa hủy) thuộc kế hoạch.</summary>
+        private async Task<HashSet<(Guid ShiftId, Guid DishId)>> ReleasedPairsAsync(Guid planId)
             => (await _unitOfWork.DbContext.ProductionOrder.AsNoTracking()
                     .Where(o => o.ProductionPlanId == planId && !o.IsDeleted && o.ShiftId != null && o.Status != ProductionOrderStatus.Cancelled)
-                    .Select(o => o.ShiftId!.Value).Distinct().ToListAsync()).ToHashSet();
+                    .Select(o => new { ShiftId = o.ShiftId!.Value, o.DishId }).Distinct().ToListAsync()).Select(x => (x.ShiftId, x.DishId)).ToHashSet();
 
         /// <summary>
         /// BE2.1 (spec 8.1 generate, Catalog 137) – sinh / làm lại kế hoạch Nháp của ngày trong 1 transaction. Theo GAP-MRP-01 / GAP-PRD-01 (anh chốt): <b>1 KH- / ngày</b>
@@ -670,8 +683,19 @@ namespace AppDelicare.Services.Implement
 
         /// <summary>
         /// UI-6 (D-80): trang chi tiết toàn màn kế hoạch SX – dùng lại DetailAsync (GetDetail) + đơn vị / ca + đếm món, lệnh, mẻ, giữ chỗ thiếu.
-        /// Tab Duyệt: kế hoạch Nháp giữ chờ COO (D-81 g – Note JSON AutoRun "… chờ COO duyệt") → ApprovalRequestId = Id kế hoạch (ApprovalRequest/GetDetail nhận Id này).
+        /// Tab Duyệt: kế hoạch Nháp giữ chờ COO (D-81 g – nhật ký tự chạy "… chờ COO duyệt", GAP-COL-1 P2) → ApprovalRequestId = Id kế hoạch (ApprovalRequest/GetDetail nhận Id này).
         /// </summary>
+        /// <summary>SX-1.1b (COO-E06-2): suất ăn đơn đã chốt của ngày ăn (như cột Tổng suất màn Kế hoạch 7 ngày).</summary>
+        private static async Task<decimal> LockedMealsAsync(Data.Connection.DatabaseContext db, DateTime? productionDate)
+        {
+            if (productionDate is not { } d)
+            {
+                return 0m;
+            }
+            DateTime day = d.Date, next = day.AddDays(1);
+            return await db.Order.AsNoTracking().Where(o => !o.IsDeleted && o.MealDate >= day && o.MealDate < next && LockedStatuses.Contains(o.Status)).SumAsync(o => o.TotalQuantity ?? 0m);
+        }
+
         public async Task<IResult<ProductionPlanOverviewModel>> GetOverview(Guid id)
         {
             try
@@ -684,16 +708,10 @@ namespace AppDelicare.Services.Implement
                 var db = _unitOfWork.DbContext;
                 var plan = detail.ProductionPlan;
                 string? held = null;
-                if (plan.Status == ProductionPlanStatus.Draft && plan.Note != null && plan.Note.Contains("chờ COO duyệt", StringComparison.Ordinal))
+                if (plan.Status == ProductionPlanStatus.Draft)
                 {
-                    try
-                    {
-                        string? auto = (string?)Newtonsoft.Json.Linq.JObject.Parse(plan.Note)["AutoRun"];
-                        held = auto != null && auto.Contains("chờ COO duyệt", StringComparison.Ordinal) ? auto : null;
-                    }
-                    catch (Newtonsoft.Json.JsonException)
-                    {
-                    }
+                    string? auto = (await AutoRunsAsync(db, [plan.Id])).GetValueOrDefault(plan.Id);
+                    held = auto != null && auto.Contains(HeldMarker, StringComparison.Ordinal) ? auto : null;
                 }
                 return Result<ProductionPlanOverviewModel>.Success(new ProductionPlanOverviewModel
                 {
@@ -703,6 +721,7 @@ namespace AppDelicare.Services.Implement
                     OrganizationUnitName = plan.OrganizationUnitId is { } ou ? await db.OrganizationUnit.AsNoTracking().Where(u => u.Id == ou).Select(u => u.Name).FirstOrDefaultAsync() : null,
                     ShiftName = plan.ShiftId is { } sid ? await db.Shift.AsNoTracking().Where(s => s.Id == sid).Select(s => s.Name ?? s.Code).FirstOrDefaultAsync() : null,
                     DishCount = detail.ListLine.Select(l => l.DishId).Distinct().Count(),
+                    MealCount = await LockedMealsAsync(db, plan.ProductionDate),
                     OrderCount = detail.ListOrder.Count(o => o.Status != ProductionOrderStatus.Cancelled),
                     BatchCount = detail.ListBatch.Count(b => b.Status != ProductionBatchStatus.Cancelled),
                     BatchDoneCount = detail.ListBatch.Count(b => b.Status is ProductionBatchStatus.Passed or ProductionBatchStatus.Packed),

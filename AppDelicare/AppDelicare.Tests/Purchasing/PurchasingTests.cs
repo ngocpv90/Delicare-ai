@@ -26,6 +26,7 @@ namespace AppDelicare.Tests.Purchasing
             // Các test ở đây kiểm luồng duyệt PO thủ công – tắt tự duyệt BIZ-2.2 (test riêng: PurchaseOrderAutoApproveTests).
             _factory.Settings["BusinessRules:PurchaseOrderAutoApproveFromRequest"] = "false";
             _factory.Settings["BusinessRules:GoodsReceiptAutoPostAfterQc"] = "false"; // kiểm Ghi sổ tay (BIZ-2.6 tự ghi sổ: kiểm ở MrpTests / luồng SQL)
+            _factory.Settings["BusinessRules:Qc:Mode"] = "GATE"; // QA-1.1 (D-190 k): kiểm hành vi cũ – QA chặn luồng (POST_REVIEW kiểm ở QcPostReviewQa11Tests)
         }
 
         private sealed record Scenario(string Code, Guid Warehouse, Guid Kg, Guid Meat, Guid Veg, Guid Fish, Guid Rice, Guid SupplierA, Guid SupplierB, Guid Request);
@@ -62,7 +63,7 @@ namespace AppDelicare.Tests.Purchasing
             return new Scenario(code, warehouse, kg, meat, veg, fish, rice, a, b, pr);
         }
 
-        /// <summary>User thường; withApprove = có quyền trên mục "Phê duyệt › Đơn mua hàng" (#/wf-inbox?type=scm-po).</summary>
+        /// <summary>User thường; withApprove = có quyền trên mục "Phê duyệt › Phiếu mua" (#/wf-inbox?type=scm-pm – PM-1, D-180).</summary>
         private async Task<Guid> UserAsync(bool withApprove)
         {
             Guid userId = Guid.NewGuid(), group = Guid.NewGuid();
@@ -73,10 +74,10 @@ namespace AppDelicare.Tests.Purchasing
                 db.UserClaim.Add(new UserClaim { Id = Guid.NewGuid(), UserId = userId, UserGroupId = group });
                 if (withApprove)
                 {
-                    var menu = await db.ObjectMenu.FirstOrDefaultAsync(m => m.MetaLink == "#/wf-inbox?type=scm-po");
+                    var menu = await db.ObjectMenu.FirstOrDefaultAsync(m => m.MetaLink == "#/wf-inbox?type=scm-pm");
                     if (menu == null)
                     {
-                        menu = new ObjectMenu { Id = Guid.NewGuid(), Name = "Đơn mua hàng", MetaLink = "#/wf-inbox?type=scm-po", IsActive = true, LevelShow = 2 };
+                        menu = new ObjectMenu { Id = Guid.NewGuid(), Name = "Phiếu mua", MetaLink = "#/wf-inbox?type=scm-pm", IsActive = true, LevelShow = 2 };
                         db.ObjectMenu.Add(menu);
                     }
                     db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = group, ObjectMenuId = menu.Id, AllowAccess = true, AllowEdit = true });
@@ -94,41 +95,36 @@ namespace AppDelicare.Tests.Purchasing
         private static JsonElement Line(JsonElement detail, Guid ingredient)
             => detail.GetProperty("listLine").EnumerateArray().Single(l => l.GetProperty("ingredientId").GetGuid() == ingredient);
 
-        /// <summary>PR → PO (2 NCC) → gửi duyệt → duyệt qua engine → trả về Scenario + PO của NCC A đã duyệt.</summary>
+        /// <summary>PM-1 (D-180): phiếu mua (Thịt, Rau, Cá → NCC A; Gạo → NCC B, giao Today+2) – trả chi tiết phiếu (đơn Nháp theo NCC).</summary>
+        private static Task<JsonElement> SlipAsync(HttpClient admin, Scenario s)
+            => admin.CreateSlipAsync(
+                new PurchaseSlipTestHelpers.SlipLine(s.Meat, Today.AddDays(2), 10m, s.Kg, s.SupplierA), new PurchaseSlipTestHelpers.SlipLine(s.Veg, Today.AddDays(2), 20m, s.Kg, s.SupplierA),
+                new PurchaseSlipTestHelpers.SlipLine(s.Fish, Today.AddDays(2), 5m, s.Kg, s.SupplierA), new PurchaseSlipTestHelpers.SlipLine(s.Rice, Today.AddDays(2), 30m, s.Kg, s.SupplierB));
+
+        /// <summary>Phiếu mua → duyệt cả phiếu → 2 đơn Đã duyệt (NCC A, NCC B).</summary>
         private async Task<(Scenario S, PurchaseOrder PoA, PurchaseOrder PoB)> ApprovedPoAsync(HttpClient admin, string code)
         {
             var s = await SeedAsync(code);
-            await admin.ApprovePurchaseRequestAsync(s.Request); // BE2.3 (D-46): chỉ đề nghị Đã duyệt 2 cấp mới lập PO.
-            var convert = (await admin.PostFormAsync("/api/PurchaseRequest/ConvertToPurchaseOrder", ("Id", s.Request))).Ok();
-            convert.GetProperty("listPurchaseOrder").GetArrayLength().Should().Be(2);
-            var poA = await PoOfAsync(s.SupplierA, s.Request);
-            var poB = await PoOfAsync(s.SupplierB, s.Request);
-            (await admin.PostFormAsync("/api/PurchaseOrder/Submit", ("Id", poA.Id))).Ok();
-            using var approver = _factory.CreateAuthorizedClient(await UserAsync(withApprove: true));
-            (await approver.PostFormAsync("/api/PurchaseOrder/Approve", ("Id", poA.Id), ("Note", "ok"))).Ok();
-            return (s, await PoOfAsync(s.SupplierA, s.Request), poB);
+            var slip = await SlipAsync(admin, s);
+            (await admin.DecideSlipAsync(slip.SlipId(), true)).Ok();
+            return (s, await PoOfAsync(s.SupplierA, slip.SlipId()), await PoOfAsync(s.SupplierB, slip.SlipId()));
         }
 
         [Fact]
-        public async Task Convert_request_groups_lines_by_preferred_supplier_with_po_numbers_and_prices()
+        public async Task Slip_orders_have_po_numbers_and_chosen_supplier_prices_and_are_not_edited_directly()
         {
             var s = await SeedAsync("PUR1");
             using var c = _factory.CreateAuthorizedClient();
             var detail = (await c.GetResultAsync($"/api/PurchaseRequest/GetDetail?id={s.Request}")).Ok();
             detail.GetProperty("estimatedAmount").GetDecimal().Should().Be(2_600_000m);
-            detail.GetProperty("allowedActions").EnumerateArray().Select(x => x.GetString()).Should().Contain("submit").And.NotContain("convertToPurchaseOrder");
-            // BE2.3 (D-46): Nháp không lập PO được – phải duyệt 2 cấp trước.
-            (await c.PostFormAsync("/api/PurchaseRequest/ConvertToPurchaseOrder", ("Id", s.Request))).Fail("Đã duyệt");
-            await c.ApprovePurchaseRequestAsync(s.Request);
-            (await c.GetResultAsync($"/api/PurchaseRequest/GetDetail?id={s.Request}")).Ok()
-                .GetProperty("purchaseRequest").GetProperty("status").GetString().Should().Be("Converted", "UI-6.18 B: duyệt cấp cuối → hệ thống tự lập PO");
+            detail.GetProperty("allowedActions").EnumerateArray().Select(x => x.GetString()).Should().NotContain("convertToPurchaseOrder");
+            // PM-1 (D-180): yêu cầu mua không gửi duyệt / lập đơn riêng – đưa vào phiếu mua.
+            (await c.PostFormAsync("/api/PurchaseRequest/ConvertToPurchaseOrder", ("Id", s.Request))).Fail("phiếu mua");
+            (await c.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", s.Request))).Fail("phiếu mua");
 
-            var result = await c.PostFormAsync("/api/PurchaseRequest/ConvertToPurchaseOrder", ("Id", s.Request), ("Note", "[DEMO] lập PO"));
-            var data = result.Ok();
-            // UI-6.18: "Lập PO" sau khi hệ thống đã tự lập → trả PO đã có (cảnh báo MOQ nằm ở lần tự lập).
-            data.GetProperty("listPurchaseOrder").GetArrayLength().Should().Be(2);
-            var poA = await PoOfAsync(s.SupplierA, s.Request);
-            var poB = await PoOfAsync(s.SupplierB, s.Request);
+            var slip = await SlipAsync(c, s);
+            var poA = await PoOfAsync(s.SupplierA, slip.SlipId());
+            var poB = await PoOfAsync(s.SupplierB, slip.SlipId());
             poA.PurchaseOrderNumber.Should().MatchRegex(@"^PO-261220-\d{4}$").And.Be(poA.PONo);
             poB.PurchaseOrderNumber.Should().MatchRegex(@"^PO-261220-\d{4}$").And.NotBe(poA.PurchaseOrderNumber);
             poA.Status.Should().Be("Draft");
@@ -137,91 +133,68 @@ namespace AppDelicare.Tests.Purchasing
             poA.ExpectedDeliveryDate.Should().Be(Today.AddDays(2));
             var lines = await _factory.QueryAsync(db => db.PurchaseOrderLine.AsNoTracking().Where(l => l.PurchaseOrderId == poA.Id).ToListAsync());
             lines.Should().HaveCount(3);
-            lines.Single(l => l.IngredientId == s.Meat).UnitPrice.Should().Be(100000, "NCC ưu tiên (A) thắng NCC rẻ hơn (B)");
+            lines.Single(l => l.IngredientId == s.Meat).UnitPrice.Should().Be(100000, "giá của NCC Mua hàng chọn (A)");
             lines.Should().OnlyContain(l => l.UomId == l.UnitId && l.Amount == l.LineAmount);
-            (await _factory.QueryAsync(db => db.PurchaseRequest.AsNoTracking().SingleAsync(p => p.Id == s.Request))).Status.Should().Be("Converted");
 
-            // Đã lập PO → không lập lại, không sửa dòng đề nghị.
-            (await c.PostFormAsync("/api/PurchaseRequest/ConvertToPurchaseOrder", ("Id", s.Request))).Ok().GetProperty("listPurchaseOrder").GetArrayLength().Should().Be(2, "UI-6.18: lập lại → trả PO đã có, không lập trùng");
-            (await c.PostFormAsync("/api/PurchaseRequestLine/Insert", ("PurchaseRequestId", s.Request), ("IngredientId", s.Meat), ("Quantity", 1m), ("UnitId", s.Kg))).Fail("Nháp");
-
-            // PO lập từ đề nghị: không xóa (Cancel), sửa dòng → tổng tính lại.
+            // Đơn từ phiếu: không xóa (Cancel), không sửa dòng trực tiếp; dòng đề nghị không thêm tay.
             (await c.DeleteResultAsync($"/api/PurchaseOrder/Delete?id={poB.Id}")).Fail("Cancel");
-            var updated = (await PutJson(c, "/api/PurchaseOrder/UpdateLines", new { id = poB.Id, listLine = new[] { new { ingredientId = s.Rice, quantity = 40m } } })).Ok();
-            updated.GetProperty("purchaseOrder").GetProperty("totalAmount").GetDecimal().Should().Be(600_000m);
-            (await PutJson(c, "/api/PurchaseOrder/UpdateLines", new { id = poB.Id, listLine = new[] { new { ingredientId = s.Rice, quantity = 1m }, new { ingredientId = s.Rice, quantity = 2m } } })).Fail("trùng");
+            (await PutJson(c, "/api/PurchaseOrder/UpdateLines", new { id = poB.Id, listLine = new[] { new { ingredientId = s.Rice, quantity = 40m } } })).Fail("phiếu mua");
+            (await c.PostFormAsync("/api/PurchaseRequestLine/Insert", ("PurchaseRequestId", slip.SlipId()), ("IngredientId", s.Meat), ("Quantity", 1m), ("UnitId", s.Kg))).Fail("Nháp");
 
-            // Nguyên liệu chưa có NCC → lỗi kèm tên.
-            Guid salt = Guid.NewGuid(), pr2 = Guid.NewGuid();
+            // NCC chưa có giá nguyên liệu → lỗi kèm tên.
+            Guid salt = Guid.NewGuid();
             await _factory.SeedAsync(db =>
             {
                 db.Ingredient.Add(new Ingredient { Id = salt, Code = "MUOI-PUR1", Name = "Muối PUR1", BaseUnitId = s.Kg });
-                db.PurchaseRequest.Add(new PurchaseRequest { Id = pr2, RequestNumber = "PH-PUR1-2", RequestDate = Today, Status = "Draft" });
-                db.PurchaseRequestLine.Add(new PurchaseRequestLine { Id = Guid.NewGuid(), PurchaseRequestId = pr2, IngredientId = salt, Quantity = 1, UnitId = s.Kg, UomId = s.Kg });
                 return Task.CompletedTask;
             });
-            await c.ApprovePurchaseRequestAsync(pr2);
-            (await c.PostFormAsync("/api/PurchaseRequest/ConvertToPurchaseOrder", ("Id", pr2))).Fail("Muối PUR1");
+            var refused = await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/PurchaseRequest/CreateSlip",
+                new { listLine = new[] { new { ingredientId = salt, requiredDate = Today.AddDays(2).ToString("yyyy-MM-dd"), quantity = 1m, unitId = s.Kg, supplierId = s.SupplierA } } }));
+            refused.Fail("Muối PUR1");
         }
 
         [Fact]
-        public async Task Po_approval_goes_through_engine_with_menu_right_and_payload_hash()
+        public async Task Slip_approval_goes_through_engine_with_menu_right_and_payload_hash()
         {
             var s = await SeedAsync("PUR2");
             using var admin = _factory.CreateAuthorizedClient();
-            await admin.ApprovePurchaseRequestAsync(s.Request);
-            (await admin.PostFormAsync("/api/PurchaseRequest/ConvertToPurchaseOrder", ("Id", s.Request))).Ok();
-            var poA = await PoOfAsync(s.SupplierA, s.Request);
-            var poB = await PoOfAsync(s.SupplierB, s.Request);
+            var slip = await SlipAsync(admin, s);
+            var poA = await PoOfAsync(s.SupplierA, slip.SlipId());
 
-            // Phiếu nhập trên PO chưa duyệt → chặn.
+            // Phiếu nhập trên đơn Nháp (phiếu chưa duyệt) → chặn.
             var poLine = await _factory.QueryAsync(db => db.PurchaseOrderLine.AsNoTracking().FirstAsync(l => l.PurchaseOrderId == poA.Id));
             (await PostJson(admin, "/api/GoodsReceipt/Create", new { purchaseOrderId = poA.Id, warehouseId = s.Warehouse, listLine = new[] { new { purchaseOrderLineId = poLine.Id, receivedQuantity = 1m } } }))
                 .Fail("Chỉ nhận hàng theo PO");
-
-            var submitted = (await admin.PostFormAsync("/api/PurchaseOrder/Submit", ("Id", poA.Id))).Ok();
-            submitted.GetProperty("purchaseOrder").GetProperty("status").GetString().Should().Be("PendingApproval");
-            var request = await _factory.QueryAsync(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == poA.Id));
-            request.BusinessType.Should().Be("PURCHASE_ORDER");
+            var request = await _factory.QueryAsync(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == slip.SlipId()));
+            request.BusinessType.Should().Be("PURCHASE_REQUEST");
             request.RequestNo.Should().MatchRegex(@"^XN-\d{6}-\d{3}$");
-            (await PostJson(admin, "/api/GoodsReceipt/Create", new { purchaseOrderId = poA.Id, warehouseId = s.Warehouse, listLine = new[] { new { purchaseOrderLineId = poLine.Id, receivedQuantity = 1m } } }))
-                .Fail("Chờ duyệt");
-            (await PutJson(admin, "/api/PurchaseOrder/UpdateLines", new { id = poA.Id, listLine = new[] { new { ingredientId = s.Meat, quantity = 1m } } })).Fail("Nháp");
 
-            // Người không có quyền: không thấy trong hộp duyệt, không duyệt được.
+            // Người không có quyền "Phê duyệt › Phiếu mua": không thấy, không duyệt được.
             using var other = _factory.CreateAuthorizedClient(await UserAsync(withApprove: false));
-            (await other.GetResultAsync("/api/ApprovalRequest/GetMyPending?type=scm-po")).ListData.GetArrayLength().Should().Be(0);
+            (await other.GetResultAsync("/api/ApprovalRequest/GetMyPending?type=scm-pm")).ListData.GetArrayLength().Should().Be(0);
             (await other.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", request.Id), ("Approve", true))).Fail("không có quyền");
-            // T15.1: quyền duyệt PO kiểm trong engine theo tổng tiền (scm-po / scm-po-director) → lỗi nghiệp vụ thay vì 403 ở filter.
-            (await other.PostFormAsync("/api/PurchaseOrder/Approve", ("Id", poA.Id))).Fail("không có quyền");
 
-            // Người có quyền: thấy (tiêu đề có số PO + NCC), duyệt → Approved + ApprovalDecision.
+            // Người có quyền: thấy (tiêu đề có số phiếu), duyệt qua engine → đơn Đã duyệt + ApprovalDecision có hash nội dung.
             using var approver = _factory.CreateAuthorizedClient(await UserAsync(withApprove: true));
-            var pending = (await approver.GetResultAsync("/api/ApprovalRequest/GetMyPending?type=scm-po")).ListData.EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == request.Id);
-            pending.GetProperty("title").GetString().Should().Contain(poA.PurchaseOrderNumber!).And.Contain("NCC A PUR2").And.Contain("2.150.000");
-            (await approver.PostFormAsync("/api/PurchaseOrder/Approve", ("Id", poA.Id), ("Note", "Đồng ý"))).Ok();
-            (await PoOfAsync(s.SupplierA, s.Request)).Status.Should().Be("Approved");
+            var pending = (await approver.GetResultAsync("/api/ApprovalRequest/GetMyPending?type=scm-pm")).ListData.EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == request.Id);
+            pending.GetProperty("title").GetString().Should().Contain(slip.GetProperty("slip").GetProperty("number").GetString()!);
+            (await approver.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", request.Id), ("Approve", true), ("Note", "Đồng ý"))).Ok();
+            (await PoOfAsync(s.SupplierA, slip.SlipId())).Status.Should().Be("Approved");
             var decision = await _factory.QueryAsync(db => db.ApprovalDecision.AsNoTracking().SingleAsync(d => d.ApprovalRequestId == request.Id));
             decision.DecisionCode.Should().Be("APPROVE");
             decision.PayloadHash.Should().HaveLength(64);
-            (await approver.PostFormAsync("/api/PurchaseOrder/Approve", ("Id", poA.Id))).Fail("không có yêu cầu duyệt");
+            (await approver.DecideSlipAsync(slip.SlipId(), true)).Fail();
 
-            // PO B: gửi duyệt rồi bị sửa thẳng trong DB → hash khác → không duyệt được, không ghi gì; từ chối (lý do) → về Nháp.
-            (await admin.PostFormAsync("/api/PurchaseOrder/Submit", ("Id", poB.Id))).Ok();
-            await _factory.SeedAsync(async db =>
-            {
-                var line = await db.PurchaseOrderLine.SingleAsync(l => l.PurchaseOrderId == poB.Id);
-                line.Quantity = 999;
-            });
-            (await approver.PostFormAsync("/api/PurchaseOrder/Approve", ("Id", poB.Id))).Fail("thay đổi sau khi gửi duyệt");
-            (await PoOfAsync(s.SupplierB, s.Request)).Status.Should().Be("PendingApproval");
-            (await approver.PostFormAsync("/api/PurchaseOrder/Reject", ("Id", poB.Id))).Fail("lý do");
-            (await approver.PostFormAsync("/api/PurchaseOrder/Reject", ("Id", poB.Id), ("Note", "Sai số lượng"))).Ok();
-            var rejected = await PoOfAsync(s.SupplierB, s.Request);
-            rejected.Status.Should().Be("Draft");
-            rejected.Note.Should().Contain("Từ chối: Sai số lượng");
+            // Phiếu 2 bị sửa thẳng trong DB sau khi gửi duyệt → hash khác → không duyệt được; từ chối phải có lý do → đơn Nháp hủy.
+            var slip2 = await admin.CreateSlipAsync(new PurchaseSlipTestHelpers.SlipLine(s.Rice, Today.AddDays(3), 10m, s.Kg, s.SupplierB));
+            var request2 = await _factory.QueryAsync(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == slip2.SlipId()));
+            await _factory.SeedAsync(async db => (await db.PurchaseRequestLine.SingleAsync(l => l.PurchaseRequestId == slip2.SlipId())).Quantity = 999);
+            (await approver.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", request2.Id), ("Approve", true))).Fail("thay đổi sau khi gửi duyệt");
+            (await approver.DecideSlipAsync(slip2.SlipId(), false)).Fail("lý do");
+            (await approver.DecideSlipAsync(slip2.SlipId(), false, null, "Sai số lượng")).Ok();
+            (await PoOfAsync(s.SupplierB, slip2.SlipId())).Status.Should().Be("Cancelled");
 
-            // Đã duyệt → gửi NCC → hủy được khi chưa có phiếu nhập; in Đơn đặt hàng mở được bằng ClosedXML.
+            // Đã duyệt → in Đơn đặt hàng mở được bằng ClosedXML → gửi NCC → hủy được khi chưa có phiếu nhập.
             var response = await admin.GetAsync($"/api/PurchaseOrder/ExportOrder?id={poA.Id}");
             response.EnsureSuccessStatusCode();
             using (var stream = new MemoryStream(await response.Content.ReadAsByteArrayAsync()))
@@ -237,7 +210,7 @@ namespace AppDelicare.Tests.Purchasing
             (await admin.PostFormAsync("/api/PurchaseOrder/Send", ("Id", poA.Id))).Ok().GetProperty("purchaseOrder").GetProperty("status").GetString().Should().Be("Sent");
             (await admin.PostFormAsync("/api/PurchaseOrder/Cancel", ("Id", poA.Id))).Fail("lý do");
             (await admin.PostFormAsync("/api/PurchaseOrder/Cancel", ("Id", poA.Id), ("Reason", "[DEMO] NCC hết hàng"))).Ok();
-            (await PoOfAsync(s.SupplierA, s.Request)).Status.Should().Be("Cancelled");
+            (await PoOfAsync(s.SupplierA, slip.SlipId())).Status.Should().Be("Cancelled");
         }
 
         [Fact]
@@ -363,7 +336,7 @@ namespace AppDelicare.Tests.Purchasing
                 listLine = second.GetProperty("listLine").EnumerateArray().Select(l => new { goodsReceiptLineId = l.GetProperty("id").GetGuid(), result = "DAT" }).ToArray(),
             })).Ok().GetProperty("goodsReceipt").GetProperty("status").GetString().Should().Be("Accepted");
             (await admin.PostFormAsync("/api/GoodsReceipt/Post", ("Id", secondId))).Ok().GetProperty("supplierIssueId").ValueKind.Should().Be(JsonValueKind.Null);
-            (await PoOfAsync(s.SupplierA, s.Request)).Status.Should().Be("Received");
+            (await _factory.QueryAsync(db => db.PurchaseOrder.AsNoTracking().SingleAsync(p => p.Id == poA.Id))).Status.Should().Be("Received");
             (await admin.PostFormAsync("/api/PurchaseOrder/Close", ("Id", poA.Id))).Ok().GetProperty("purchaseOrder").GetProperty("status").GetString().Should().Be("Closed");
             (await PostJson(admin, "/api/GoodsReceipt/Create", new { purchaseOrderId = poA.Id, warehouseId = s.Warehouse, listLine = new[] { ReceiveLine(s.Meat, 1m, 3m, 5) } })).Fail("Đóng");
         }
@@ -374,21 +347,11 @@ namespace AppDelicare.Tests.Purchasing
             using var admin = _factory.CreateAuthorizedClient();
             var (s, poA, poB) = await ApprovedPoAsync(admin, "PUR4");
 
-            // PO: CRUD Insert = Nháp + số PO- + tổng 0 (bỏ qua trạng thái gửi lên); Update PO đã duyệt / đổi trạng thái → chặn.
-            (await admin.PostFormAsync("/api/PurchaseOrder/Insert", ("SupplierId", s.SupplierB), ("OrderDate", Today), ("Status", "Approved"), ("TotalAmount", 1m), ("Note", "[DEMO] PO tay PUR4"))).Ok();
-            var manual = await _factory.QueryAsync(db => db.PurchaseOrder.AsNoTracking().SingleAsync(p => p.Note == "[DEMO] PO tay PUR4"));
-            manual.Status.Should().Be("Draft");
-            // FIX-E2E-1.6 #60: ngày giao dự kiến trước ngày đặt → chặn (thêm mới và sửa).
-            (await admin.PostFormAsync("/api/PurchaseOrder/Insert", ("SupplierId", s.SupplierB), ("OrderDate", Today), ("ExpectedDeliveryDate", Today.AddDays(-3)), ("Note", "[DEMO] PO lùi ngày PUR4"))).Fail("Ngày giao dự kiến không được trước ngày đặt hàng");
-            (await admin.PutFormAsync("/api/PurchaseOrder/Update", ("Id", manual.Id), ("SupplierId", s.SupplierB), ("OrderDate", Today), ("ExpectedDeliveryDate", Today.AddDays(-1)))).Fail("Ngày giao dự kiến không được trước ngày đặt hàng");
-            manual.TotalAmount.Should().Be(0);
-            manual.PurchaseOrderNumber.Should().MatchRegex(@"^PO-261220-\d{4}$");
+            // PM-1 (D-180 e): đơn mua chỉ sinh từ phiếu mua – CRUD Insert / Submit chặn; Update đơn đã duyệt → chặn.
+            (await admin.PostFormAsync("/api/PurchaseOrder/Insert", ("SupplierId", s.SupplierB), ("OrderDate", Today), ("Status", "Approved"), ("TotalAmount", 1m), ("Note", "[DEMO] PO tay PUR4"))).Fail("phiếu mua");
+            (await _factory.QueryAsync(db => db.PurchaseOrder.CountAsync(p => p.Note == "[DEMO] PO tay PUR4"))).Should().Be(0);
             (await admin.PutFormAsync("/api/PurchaseOrder/Update", ("Id", poA.Id), ("SupplierId", s.SupplierA), ("OrderDate", Today), ("Note", "x"))).Fail("Nháp");
-            (await admin.PutFormAsync("/api/PurchaseOrder/Update", ("Id", manual.Id), ("SupplierId", s.SupplierB), ("OrderDate", Today), ("Status", "Approved"))).Fail("thao tác nghiệp vụ");
-            (await admin.PostFormAsync("/api/PurchaseOrder/Submit", ("Id", manual.Id))).Fail("chưa có dòng");
-            (await admin.DeleteResultAsync($"/api/PurchaseOrder/Delete?id={manual.Id}")).Ok();
-            (await admin.PostFormAsync("/api/PurchaseOrder/Insert", ("SupplierId", Guid.NewGuid()), ("OrderDate", Today))).Fail("nhà cung cấp");
-
+            (await admin.PostFormAsync("/api/PurchaseOrder/Submit", ("Id", poB.Id))).Fail("phiếu mua");
             // Dòng PO / phiếu nhập / QC: CRUD không ghi.
             (await admin.PostFormAsync("/api/PurchaseOrderLine/Insert", ("PurchaseOrderId", poB.Id), ("IngredientId", s.Rice), ("Quantity", 1m), ("UnitId", s.Kg), ("UnitPrice", 1m))).Fail("UpdateLines");
             (await admin.PostFormAsync("/api/GoodsReceipt/Insert", ("SupplierId", s.SupplierA), ("WarehouseId", s.Warehouse), ("ReceiptDate", Today))).Fail("GoodsReceipt/Create");
@@ -455,11 +418,15 @@ namespace AppDelicare.Tests.Purchasing
             }
             (await c.GetAsync($"/api/MaterialRequirement/ExportPreProduction?id={Guid.NewGuid()}")).EnsureSuccessStatusCode();
 
-            await c.ApprovePurchaseRequestAsync(prId); // BE2.3 (D-46): đề nghị do MRP lập cũng phải duyệt 2 cấp.
-            var converted = (await c.PostFormAsync("/api/PurchaseRequest/ConvertToPurchaseOrder", ("Id", prId))).Ok();
-            var po = converted.GetProperty("listPurchaseOrder").EnumerateArray().Single();
-            po.GetProperty("totalAmount").GetDecimal().Should().Be(2_000_000m);
-            // Đề nghị đã lập PO → MRP không tính lại (GAP-MRP-06).
+            // PM-1 (D-180 i): đề nghị MRP = yêu cầu mua (Nháp) → Mua hàng đưa vào phiếu mua (số điền sẵn từ kế hoạch), duyệt → đơn 40 × 50 000.
+            (await c.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", prId))).Fail("phiếu mua");
+            var draft = (await PostJson(c, "/api/PurchasePlan/GetSlipDraft", new { scope = "ALL" })).Ok();
+            var line = draft.GetProperty("listLine").EnumerateArray().Single(l => l.GetProperty("ingredientId").GetGuid() == ingredient);
+            line.GetProperty("quantity").GetDecimal().Should().Be(40m);
+            var slip = await c.CreateApprovedSlipAsync(new PurchaseSlipTestHelpers.SlipLine(ingredient, date, 40m, kg, supplier));
+            (await _factory.QueryAsync(db => db.PurchaseOrder.AsNoTracking().SingleAsync(p => p.PurchaseRequestId == slip.SlipId()))).TotalAmount.Should().Be(2_000_000m);
+            (await _factory.QueryAsync(db => db.PurchaseRequest.AsNoTracking().SingleAsync(p => p.Id == prId))).Status.Should().Be("Converted", "yêu cầu đã lên phiếu");
+            // Đề nghị đã lên phiếu → MRP không tính lại (GAP-MRP-06).
             (await c.PostFormAsync("/api/MaterialRequirement/Calculate", ("ProductionDate", date), ("WarehouseId", warehouse))).Fail("Đã lập PO");
         }
     }

@@ -18,27 +18,14 @@ namespace AppDelicare.Services.Implement
     /// </summary>
     public static partial class PackagingRules
     {
-        /// <summary>ContainerReturn không có cột loại bao bì (GAP-PKG-02): lưu tag <c>[BAO_BI:&lt;loại&gt;]</c> đầu <c>Note</c>.</summary>
-        private const string TypeTag = "BAO_BI";
-
+        /// <summary>
+        /// Loại bao bì của phiếu thu hồi ở cột <c>ContainerReturn.PackagingType</c> (GAP-COL-1 P2 – trước là thẻ <c>[BAO_BI:&lt;loại&gt;]</c> đầu Note, GAP-PKG-02).
+        /// Hàm này chỉ còn bỏ thẻ cũ khi hiển thị / sửa ghi chú.
+        /// </summary>
         [GeneratedRegex(@"^\[BAO_BI:([^\]]+)\]\s*")]
-        private static partial Regex TypeTagRegex();
+        private static partial Regex LegacyTypeTagRegex();
 
-        public static string? TypeOf(string? note)
-        {
-            var m = TypeTagRegex().Match(note ?? string.Empty);
-            return m.Success ? m.Groups[1].Value.Replace('⟧', ']').Trim() : null;
-        }
-
-        public static string? NoteText(string? note) => DeliveryRules.Clean(TypeTagRegex().Replace(note ?? string.Empty, string.Empty));
-
-        public static string WithType(string? note, string type)
-        {
-            string text = NoteText(note) ?? string.Empty;
-            // Loại bao bì có dấu "]" (vd. "[DEMO] KHAY") → ghi "⟧" trong tag để đọc lại đúng.
-            string tagged = $"[{TypeTag}:{type.Replace(']', '⟧')}] {text}".Trim();
-            return tagged;
-        }
+        public static string? NoteText(string? note) => DeliveryRules.Clean(LegacyTypeTagRegex().Replace(note ?? string.Empty, string.Empty));
 
         public static string Num(decimal value) => ProductionRules.Num(value);
 

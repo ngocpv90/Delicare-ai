@@ -374,7 +374,7 @@ namespace AppDelicare.Services.Implement
         /// (mặc định true); quản trị viên được miễn.
         /// </summary>
         private bool IsSelfBlocked(ApprovalRequest r, Guid actor, UserPermissions perms)
-            => _rules.ApprovalBlockSelfApproval && !perms.IsAdmin && r.RequestedBy == actor;
+            => _rules.ApprovalBlockSelfApproval && r.RequestedBy == actor && (!perms.IsAdmin || !_rules.ApprovalAdminSelfApproveAllowed);
 
         /// <summary>Bước đang chờ = bước Waiting có StepNo nhỏ nhất (spec 11.5 decide bước 1).</summary>
         private static ApprovalStep? CurrentStep(IEnumerable<ApprovalStep> steps)
@@ -445,6 +445,19 @@ namespace AppDelicare.Services.Implement
         /// <summary>
         /// BE2.3: yêu cầu đang mở của 1 chứng từ + cấp đang chờ (cho chi tiết đề nghị mua, kiểm kê, PO…). Không có → null.
         /// </summary>
+        public async Task<(bool Can, string? Reason)> CanDecideAsync(string businessType, Guid businessId)
+        {
+            var p = await OpenProgressAsync(businessType, businessId);
+            if (p == null || _currentActor.Actor is not { } me)
+            {
+                return (false, null);
+            }
+            var perms = await _permissionService.GetAsync(me.UserId);
+            return !_permissionService.IsAllowed(perms, p.ScreenId ?? string.Empty, PermissionAction.Approve) ? (false, ConstantHelper.Message.ApprovalNoRight)
+                : p.SelfBlocked ? (false, ConstantHelper.Message.ApprovalSelfBlocked)
+                : (true, null);
+        }
+
         public async Task<ApprovalProgressModel?> OpenProgressAsync(string businessType, Guid businessId)
         {
             var db = _unitOfWork.DbContext;
@@ -584,6 +597,11 @@ namespace AppDelicare.Services.Implement
                 if (request.Approve)
                 {
                     var done = await _unitOfWork.ApprovalRequestRepository.GetAll().AsNoTracking().FirstOrDefaultAsync(a => a.Id == request.Id);
+                    // SX-1 (D-191 b ①): công thức duyệt cấp cuối (= khóa) → món đang chờ công thức ở kế hoạch đã duyệt tự ra lệnh.
+                    if (done is { RequestStatus: Approved, BusinessType: RecipeStatus.BusinessType } && done.BusinessId is { } recipeId)
+                    {
+                        await _serviceProvider.GetRequiredService<IProductionPlanService>().ReleaseWaitingForRecipeAsync(recipeId);
+                    }
                     // UI-6.18 B (D-99): đề nghị mua duyệt cấp cuối → hệ thống tự lập đơn mua (lỗi chỉ báo, không hỏng việc duyệt).
                     if (done is { RequestStatus: Approved, BusinessType: PurchaseRequestStatus.BusinessType } && done.BusinessId is { } prId)
                     {
@@ -595,7 +613,9 @@ namespace AppDelicare.Services.Implement
                     }
                     if (done is { RequestStatus: Approved, BusinessType: OrderStatus.ChangeAfterCutoffBusinessType })
                     {
-                        var sup = await _serviceProvider.GetRequiredService<IProductionPlanService>().SupplementForOrderAsync(done.BusinessId ?? Guid.Empty, "duyệt sau giờ chốt " + done.RequestNo);
+                        // SALES3-E05-1: số suất từng dòng lúc gửi (= nội dung được duyệt, máy chủ đã kiểm khớp) → đơn Đang sản xuất chỉ bổ sung phần tăng.
+                        var sup = await _serviceProvider.GetRequiredService<IProductionPlanService>().SupplementForOrderAsync(done.BusinessId ?? Guid.Empty, "duyệt sau giờ chốt " + done.RequestNo,
+                            OrderLinesOfState(UnwrapPayload(done.PayloadJson).State));
                         if (sup.ProductionOrderCount > 0)
                         {
                             message = (message ?? ConstantHelper.Message.SaveSuccess) + " – " + string.Format(ConstantHelper.Message.SupplementCreated, sup.ProductionOrderCount);
@@ -614,6 +634,37 @@ namespace AppDelicare.Services.Implement
                 Log.Error(string.Concat("[", GetType().Name, "]", " Decide: ", ex.ToString()));
                 _unitOfWork.RollbackTransaction();
                 throw;
+            }
+        }
+
+        /// <summary>SALES3-E05-1: đọc số suất từng dòng trong nội dung được duyệt của ORDER_CHANGE_AFTER_CUTOFF (OrderService.BuildChangeAfterCutoffStateAsync).</summary>
+        public static Dictionary<Guid, decimal>? OrderLinesOfState(string? state)
+        {
+            if (string.IsNullOrWhiteSpace(state))
+            {
+                return null;
+            }
+            try
+            {
+                var lines = Newtonsoft.Json.Linq.JObject.Parse(state)["Lines"] as Newtonsoft.Json.Linq.JArray;
+                if (lines == null)
+                {
+                    return null;
+                }
+                var result = new Dictionary<Guid, decimal>();
+                foreach (var l in lines)
+                {
+                    if (Guid.TryParse((string?)l["Id"], out var id)
+                        && decimal.TryParse((string?)l["Quantity"], System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out var q))
+                    {
+                        result[id] = q;
+                    }
+                }
+                return result;
+            }
+            catch (Newtonsoft.Json.JsonException)
+            {
+                return null;
             }
         }
 
@@ -652,6 +703,11 @@ namespace AppDelicare.Services.Implement
             if (IsSelfBlocked(approval, actor, perms))
             {
                 return (ConstantHelper.Message.ApprovalSelfBlocked, null);
+            }
+            if (approval.RequestedBy == actor && perms.IsAdmin && _rules.ApprovalBlockSelfApproval)
+            {
+                // ROLE-MULTI-1.2 (D-163 k): quản trị viên tự duyệt (chỉ khi ApprovalAdminSelfApproveAllowed) – ghi nhật ký.
+                Log.Warning("ADMIN_SELF_APPROVE {RequestNo} {BusinessType} {BusinessId} by {UserId}", approval.RequestNo, approval.BusinessType, approval.BusinessId, actor);
             }
             // HR-ACC-1.3 (D-82 i): yêu cầu nói về chính nhân viên của người duyệt (đơn nghỉ / đổi ca / tài khoản của mình) – chặn như tự duyệt.
             if (_rules.ApprovalBlockSelfApproval && !perms.IsAdmin && await handler.SubjectEmployeeIdAsync(businessId) is { } subject
@@ -1000,6 +1056,7 @@ namespace AppDelicare.Services.Implement
                         .Where(x => !x.IsDeleted && x.ReferenceType == InventoryReferenceType.ManualAdjustment && x.ReferenceId == id).ToListAsync();
                     break;
                 case RecipeStatus.BusinessType:
+                case RecipeService.ReviewBusinessType: // CT-1 (D-181 d): hậu kiểm – cùng nội dung công thức
                     model.Table = "Recipe";
                     model.Record = await db.Recipe.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id);
                     model.Lines = await db.RecipeLine.AsNoTracking().Where(x => x.RecipeId == id && !x.IsDeleted).OrderBy(x => x.SortOrder).ToListAsync();

@@ -32,7 +32,7 @@ namespace AppDelicare.Services.Implement
         /// UI-6.50 (D-132): nhận gộp nhiều đơn mua của 1 NCC. Mỗi dòng gộp (nguyên liệu) chia số nhận về từng dòng đơn mua – <b>đơn cũ trước</b>, không vượt "còn phải nhận";
         /// phần dư dồn vào đơn mới nhất (kiểm "nhận vượt" như GoodsReceipt/Create). Mỗi đơn mua <b>một</b> phiếu nhập (luật Create giữ nguyên) trong <b>một giao dịch</b> – lỗi bất kỳ
         /// → không lập phiếu nào. Nhiệt độ dòng trống + hàng mát / đông → nhiệt độ thùng xe. Lô / hạn dùng chỉ nhận khi nguyên liệu quản lý lô / hạn (khác → lô nội bộ, hạn tự tính).
-        /// Số hóa đơn NCC → ghi chú "[HĐ NCC] số". Sau khi lưu: phiếu tự đạt → tự ghi sổ (UI-6.29); <c>Conclude</c> + quyền Duyệt Kiểm tra hàng nhập → kết luận ngay
+        /// Số hóa đơn NCC → cột GoodsReceipt.SupplierInvoiceNo (GAP-COL-1). Sau khi lưu: phiếu tự đạt → tự ghi sổ (UI-6.29); <c>Conclude</c> + quyền Duyệt Kiểm tra hàng nhập → kết luận ngay
         /// (Đạt một phần / Không đạt: số không đạt trừ vào <b>đơn mới nhất trước</b>); còn lại chờ QA.
         /// </summary>
         public async Task<IResult<ReceivingManyResultModel>> CreateMany(GoodsReceiptCreateManyRequest request)
@@ -46,6 +46,16 @@ namespace AppDelicare.Services.Implement
                 try
                 {
                     var db = _unitOfWork.DbContext;
+                    // KHO-3.6 (D-184 c): FULL – dòng cần sơ chế chỉ có số trên phiếu giao NCC, chưa cân → từ chối có tên mặt hàng (kiểm trước "chưa có dòng").
+                    if (_rules.Prep.IsFull)
+                    {
+                        var declaredOnly = (request.ListLine ?? []).Where(l => l.ReceivedQuantity <= 0 && l.SupplierDeclaredQuantity > 0).Select(l => l.IngredientId).Distinct().ToList();
+                        var declaredIngs = declaredOnly.Count == 0 ? [] : await db.Ingredient.AsNoTracking().Where(i => declaredOnly.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
+                        if (await UnweighedPrepNameAsync(db, (request.ListLine ?? []).Select(l => (l.IngredientId, l.ReceivedQuantity, l.SupplierDeclaredQuantity)), declaredIngs) is { } unweighed)
+                        {
+                            return Fail(string.Format(ConstantHelper.Message.ReceivingPrepNotWeighed, unweighed));
+                        }
+                    }
                     var inputs = (request.ListLine ?? []).Where(l => l.ReceivedQuantity != 0).ToList();
                     if (inputs.Count == 0 || inputs.Any(l => l.ReceivedQuantity < 0 || l.ListPurchaseOrderLineId.Count == 0))
                     {
@@ -68,10 +78,23 @@ namespace AppDelicare.Services.Implement
                         return Fail(Msg.OneSupplier);
                     }
                     var orderIdx = pos.Values.OrderBy(p => p.OrderDate).ThenBy(p => p.CreatedDate).ThenBy(p => p.PurchaseOrderNumber).Select((p, i) => (p.Id, i)).ToDictionary(x => x.Id, x => x.i);
-                    var remaining = (await ReceivingService.OpenLinesAsync(db, poIds)).ToDictionary(l => l.LineId, l => l.Remaining);
+                    var remaining = (await ReceivingService.OpenLinesAsync(db, poIds, _rules.Receiving)).ToDictionary(l => l.LineId, l => l.Remaining);
                     var ingIds = inputs.Select(i => i.IngredientId).Distinct().ToList();
                     var ings = await db.Ingredient.AsNoTracking().Where(i => ingIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
                     DateTime receiptDate = request.ReceiptDate ?? _clock.Now;
+                    // KHO-3.7 (D-186 c): dòng "Cân thật" (máy chủ chọn ngẫu nhiên lúc mở form, tính lại ở đây) phải gõ số cân – gửi "xác nhận theo đặt" → từ chối (cả bot).
+                    Guid UnitOf(Guid poLineId) => poLines[poLineId].UnitId != Guid.Empty ? poLines[poLineId].UnitId : poLines[poLineId].UomId;
+                    string KeyOf(ReceivingLineInput i) => ReceivingEntry.LineKey(i.IngredientId, UnitOf(i.ListPurchaseOrderLineId[0]));
+                    var spotKeys = await ReceivingEntry.SpotKeysAsync(db, pos.Values.First().SupplierId, receiptDate.Date, _rules.Receiving,
+                        ReceivingEntry.Key(_services.GetService<Microsoft.Extensions.Configuration.IConfiguration>()));
+                    var weighKeys = await ReceivingEntry.WeighKeysAsync(db, inputs.Select(i => (i.IngredientId, UnitOf(i.ListPurchaseOrderLineId[0]))), _rules.Receiving);
+                    var spotConfirmed = inputs.Where(i => spotKeys.Contains(KeyOf(i)) && ReceivingEntry.Normalize(i.EntryMethod) == ReceivingEntry.Confirmed)
+                        .Select(i => ings.GetValueOrDefault(i.IngredientId)?.Name ?? i.IngredientId.ToString()).ToList();
+                    if (spotConfirmed.Count > 0)
+                    {
+                        return Fail(string.Format(ConstantHelper.Message.ReceivingSpotNotTyped, string.Join(", ", spotConfirmed)));
+                    }
+                    var expectedOf = new Dictionary<ReceivingLineInput, decimal>();
                     // SCB-1.3 (#6): kho nhận theo dòng (trống = kho chung) – kiểm kho còn hoạt động.
                     var whIds = inputs.Select(i => i.WarehouseId ?? request.WarehouseId).Append(request.WarehouseId).Distinct().ToList();
                     var activeWh = await db.Warehouse.AsNoTracking().Where(w => whIds.Contains(w.Id) && !w.IsDeleted && (w.Status == null || w.Status == "Active")).Select(w => w.Id).ToListAsync();
@@ -98,6 +121,7 @@ namespace AppDelicare.Services.Implement
                                 Due = (pos[l.PurchaseOrderId].ExpectedDeliveryDate ?? pos[l.PurchaseOrderId].ExpectedDate) is not { } exp || exp < dueEnd, WarehouseId = wh,
                             })
                             .OrderBy(p => p.PoOrder).ToList();
+                        expectedOf[input] = parts.Sum(p => p.Remaining);
                         // Chia số nhận: đơn cũ trước, không vượt còn phải nhận; dư → đơn mới nhất (Create kiểm nhận vượt).
                         decimal left = input.ReceivedQuantity;
                         foreach (var p in parts)
@@ -121,7 +145,8 @@ namespace AppDelicare.Services.Implement
                             }
                         }
                         // SCB-1.3 (#24): đơn đã đến hẹn còn thiếu sau khi chia → giao thiếu.
-                        shortParts.AddRange(parts.Where(p => p.Due && p.Remaining - p.Qty > 0.0005m).Select(p => (p, input)));
+                        // PREP-2.1 (QA-E14-3): thiếu dưới ngưỡng (số lẻ cân / quy đổi) không lập sự cố.
+                        shortParts.AddRange(parts.Where(p => p.Due && _rules.Receiving.IsShortIncident(p.Remaining, p.Qty)).Select(p => (p, input)));
                         // Kết luận: Không đạt cả dòng / Đạt một phần – số không đạt trừ đơn mới nhất trước.
                         string result = IncomingQcResult.Normalize(input.Result) ?? IncomingQcResult.Dat;
                         if (request.Conclude && result == IncomingQcResult.DatMotPhan)
@@ -151,7 +176,7 @@ namespace AppDelicare.Services.Implement
                             warnings.Add(string.Format(Msg.ExpiryAuto, name));
                         }
                     }
-                    string invoice = string.IsNullOrWhiteSpace(request.SupplierInvoiceNo) ? string.Empty : $"{ReceivingService.InvoiceTag} {request.SupplierInvoiceNo.Trim()}";
+                    string? invoice = string.IsNullOrWhiteSpace(request.SupplierInvoiceNo) ? null : request.SupplierInvoiceNo.Trim();
                     int poCount = perPo.Keys.Select(k => k.Po).Distinct().Count();
                     string merged = poCount > 1 ? "Nhận gộp " + poCount + " đơn: " + string.Join(", ", perPo.Keys.Select(k => k.Po).Distinct().OrderBy(k => orderIdx[k]).Select(k => pos[k].PurchaseOrderNumber ?? pos[k].PONo)) : string.Empty;
                     var requests = new List<(Guid PoId, GoodsReceiptCreateRequest Req, List<(Part Part, ReceivingLineInput Input)> Rows)>();
@@ -159,8 +184,8 @@ namespace AppDelicare.Services.Implement
                     {
                         var req = new GoodsReceiptCreateRequest
                         {
-                            PurchaseOrderId = key.Po, WarehouseId = key.Wh, ReceiptDate = receiptDate,
-                            Note = string.Join(" · ", new[] { invoice, merged, request.Note?.Trim() }.Where(x => !string.IsNullOrEmpty(x))),
+                            PurchaseOrderId = key.Po, WarehouseId = key.Wh, ReceiptDate = receiptDate, SupplierInvoiceNo = invoice,
+                            Note = string.Join(" · ", new[] { merged, request.Note?.Trim() }.Where(x => !string.IsNullOrEmpty(x))),
                             ListLine = [.. rows.Select(x =>
                             {
                                 var ing = ings.GetValueOrDefault(x.Input.IngredientId);
@@ -201,7 +226,7 @@ namespace AppDelicare.Services.Implement
                         receiptByPo.TryAdd(poId, id);
                     }
                     // SCB-1.3 (D-163 c #24): giao thiếu so với đơn đã đến hẹn → sự cố NCC "Giao thiếu" mỗi đơn (không trùng); CLOSE → đánh dấu đóng phần thiếu
-                    // vào PurchaseOrder.Note (không có cột đóng theo dòng) – PurchaseOrderService.RefreshReceiptStatusAsync đóng đơn khi các phiếu đã ghi sổ.
+                    // vào cột PurchaseOrder.ShortClosed (GAP-COL-1; không có cột đóng theo dòng) – PurchaseOrderService.RefreshReceiptStatusAsync đóng đơn khi các phiếu đã ghi sổ.
                     bool close = string.Equals(request.ShortDecision?.Trim(), ShortClose, StringComparison.OrdinalIgnoreCase);
                     foreach (var g in shortParts.GroupBy(x => x.Part.PoId).OrderBy(g => orderIdx[g.Key]))
                     {
@@ -220,13 +245,29 @@ namespace AppDelicare.Services.Implement
                         if (close)
                         {
                             var tracked = await db.PurchaseOrder.FirstAsync(p => p.Id == po.Id);
-                            if (tracked.Note?.Contains(ReceivingCode.ShortCloseMarker) != true)
-                            {
-                                tracked.Note = string.IsNullOrWhiteSpace(tracked.Note) ? ReceivingCode.ShortCloseMarker : tracked.Note + " " + ReceivingCode.ShortCloseMarker;
-                            }
+                            tracked.ShortClosed = true;
                         }
                     }
                     await _unitOfWork.SupplierIssueRepository.CommitAsync(ConstantHelper.TypeSave.Update);
+                    // KHO-3.7 (D-186 d) – sau khi lưu sự cố (CommitAsync gán người lập): cách nhập từng dòng → nhật ký (gắn dòng phiếu nhập đầu tiên của dòng gộp) – Tình trạng kho đọc "nghi không cân".
+                    {
+                        var createdIds = created.Select(c => c.ReceiptId).ToList();
+                        var grLines = await db.GoodsReceiptLine.AsNoTracking().Where(l => createdIds.Contains(l.GoodsReceiptId) && !l.IsDeleted)
+                            .Select(l => new { l.Id, l.GoodsReceiptId, l.IngredientId, l.CreatedDate }).ToListAsync();
+                        var receiptOrder = createdIds.Select((id, k) => (id, k)).ToDictionary(x => x.id, x => x.k);
+                        foreach (var input in inputs)
+                        {
+                            var first = grLines.Where(l => l.IngredientId == input.IngredientId).OrderBy(l => receiptOrder[l.GoodsReceiptId]).ThenBy(l => l.CreatedDate).FirstOrDefault();
+                            if (first == null)
+                            {
+                                continue;
+                            }
+                            string key = KeyOf(input);
+                            string method = spotKeys.Contains(key) ? ReceivingEntry.Spot : ReceivingEntry.Normalize(input.EntryMethod);
+                            ReceivingEntry.Log(db, first.Id, method, weighKeys.Contains(key), expectedOf.GetValueOrDefault(input), input.ReceivedQuantity, _currentActor.Actor?.UserId, _clock.Now);
+                        }
+                        await db.SaveChangesAsync();
+                    }
                     _unitOfWork.CommitTransaction();
                 }
                 catch (Exception ex)
@@ -239,12 +280,30 @@ namespace AppDelicare.Services.Implement
 
             // Sau khi lưu (đã commit): tự đạt → ghi sổ; QA tại cửa kho → kết luận ngay; còn lại chờ QA.
             var model = new ReceivingManyResultModel();
-            bool canConclude = request.Conclude && await CommonAccess.DenyAsync(_services.GetRequiredService<IPermissionService>(), _currentActor, "qc-inspection", PermissionAction.Approve) == null;
+            // QA-1.1 (D-190 b ①): POST_REVIEW – phiếu đã tự đánh giá + ghi sổ khi lưu, QA hậu kiểm sau (không kết luận tại cửa kho).
+            bool canConclude = request.Conclude && !_rules.Qc.IsPostReview && await CommonAccess.DenyAsync(_services.GetRequiredService<IPermissionService>(), _currentActor, "qc-inspection", PermissionAction.Approve) == null;
             if (request.Conclude && !canConclude)
             {
                 warnings.Add(Msg.NoConcludeRight);
             }
+            // KHO-3.6 (D-184 e, D-163 K): người lập phiếu nhận không tự kết luận QA (ApprovalBlockSelfApproval; quản trị viên chỉ khi ApprovalAdminSelfApproveAllowed) – áp cả bot.
+            else if (canConclude && _rules.ApprovalBlockSelfApproval && _currentActor.Actor is { } who
+                && !(_rules.ApprovalAdminSelfApproveAllowed && await _unitOfWork.DbContext.User.AsNoTracking().AnyAsync(u => u.Id == who.UserId && u.IsAdmin == true)))
+            {
+                canConclude = false;
+                warnings.Add(ConstantHelper.Message.ReceivingNoSelfConclude);
+            }
             var inputsByIng = (request.ListLine ?? []).GroupBy(l => l.IngredientId).ToDictionary(g => g.Key, g => g.First());
+            // KHO-3 (D-182 c): dòng Kho bỏ tích "Giao sơ chế" → ghi nhật ký để lại trước khi ghi sổ / QA (tự giao bỏ qua dòng này).
+            var heldIngs = inputsByIng.Where(x => x.Value.SendToPrep == false).Select(x => x.Key).ToList();
+            if (_rules.Prep.Enabled && heldIngs.Count > 0)
+            {
+                var db = _unitOfWork.DbContext;
+                var receiptIds = created.Select(c => c.ReceiptId).ToList();
+                var heldLines = await db.GoodsReceiptLine.AsNoTracking().Where(l => receiptIds.Contains(l.GoodsReceiptId) && !l.IsDeleted && heldIngs.Contains(l.IngredientId)).Select(l => l.Id).ToListAsync();
+                await PrepHoldLog.AddAsync(db, heldLines, _currentActor.Actor?.UserId, _clock.Now);
+                await db.SaveChangesAsync();
+            }
             foreach (var (id, allAuto, parts) in created)
             {
                 IResult<GoodsReceiptDetailModel> r;
@@ -313,7 +372,20 @@ namespace AppDelicare.Services.Implement
                 }
             }
             model.ListWarning = [.. warnings.Distinct()];
-            string msg = string.Format(Msg.Saved, model.ListReceipt.Count, model.PostedCount, model.QcPendingCount);
+            // KHO-6 (D-192 c): thông báo theo luồng thật – số dòng đã giao Tổ sơ chế (FULL); "chờ QA" chỉ khi còn (Qc:Mode GATE).
+            int prepGiven = 0;
+            if (_rules.Prep.IsFull && created.Count != 0)
+            {
+                var ids = created.Select(c => c.ReceiptId).ToList();
+                var db = _unitOfWork.DbContext;
+                prepGiven = await (from pl in db.PrepOrderLine.AsNoTracking()
+                               join gl in db.GoodsReceiptLine.AsNoTracking() on pl.GoodsReceiptLineId equals gl.Id
+                               where !pl.IsDeleted && ids.Contains(gl.GoodsReceiptId)
+                               select pl.Id).CountAsync();
+            }
+            string msg = string.Format(Msg.Saved, model.ListReceipt.Count, model.PostedCount)
+                + (prepGiven > 0 ? string.Format(Msg.SavedPrep, prepGiven) : string.Empty)
+                + (model.QcPendingCount > 0 ? string.Format(Msg.SavedQc, model.QcPendingCount) : string.Empty);
             return Result<ReceivingManyResultModel>.Success(model, msg);
 
             Result<ReceivingManyResultModel> Fail(string m)
@@ -333,7 +405,9 @@ namespace AppDelicare.Services.Implement
             public const string ExpiryAuto = "{0}: chưa nhập hạn dùng – hệ thống tự tính = ngày nhận + hạn bảo quản";
             public const string NoConcludeRight = "Bạn không có quyền kết luận kiểm tra – phiếu đã gửi QA";
             public const string ConcludeFailed = "Đã lập phiếu nhưng chưa kết luận được ({0}) – phiếu chờ ở Phê duyệt › Kiểm tra hàng nhập";
-            public const string Saved = "Đã lập {0} phiếu nhập: {1} đã nhập kho, {2} chờ QA";
+            public const string Saved = "Đã lập {0} phiếu nhập: {1} đã ghi sổ";
+            public const string SavedPrep = ", {0} dòng đã giao Tổ sơ chế";
+            public const string SavedQc = ", {0} chờ QA";
         }
     }
 }

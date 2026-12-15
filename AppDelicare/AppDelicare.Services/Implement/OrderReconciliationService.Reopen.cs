@@ -9,11 +9,12 @@ namespace AppDelicare.Services.Implement
     /// <summary>
     /// ACC-3 (D-131 g – anh chốt 2026-11-26): mở lại đối soát Đã chốt – Kế toán / Trưởng KD gửi (lý do bắt buộc) → yêu cầu duyệt <c>RECON_REOPEN</c>
     /// (mục "Phê duyệt › Mở lại đối soát" – COO, engine D-79 / D-31). Duyệt → đối soát về Khớp (chênh lệch 0) / Chênh lệch, đơn Đã đối soát → Đã giao,
-    /// ghi chú "[Mở lại: …]" giữ lịch sử; chứng từ bán hàng đã gửi AMIS thành "Đã sửa – cần điều chỉnh" khi số đổi (ACC-2). Kỳ đã khóa (ACC-4) → chặn.
+    /// nhật ký AuditChange "<see cref="ReopenAction"/>" giữ lịch sử (GAP-COL-1 P2 – trước là thẻ "[Mở lại: …]" trong Remark); chứng từ bán hàng đã gửi AMIS thành "Đã sửa – cần điều chỉnh" khi số đổi (ACC-2). Kỳ đã khóa (ACC-4) → chặn.
     /// </summary>
     public partial class OrderReconciliationService
     {
         public const string ReopenBusinessType = "RECON_REOPEN";
+        internal const string ReopenAction = "Reopen";
         public const string ReopenScreenId = "crm-recon-reopen";
 
         public async Task<IResult<string>> RequestReopen(Guid id, string? reason)
@@ -91,8 +92,12 @@ namespace AppDelicare.Services.Implement
             {
             }
             r.Status = (r.VarianceQty ?? 0m) == 0m ? ReconciliationStatus.Matched : ReconciliationStatus.Variance;
-            string mark = $"[Mở lại {_clock.Now:dd/MM/yyyy}: {reason ?? note ?? "COO duyệt"}]";
-            r.Remark = string.IsNullOrWhiteSpace(r.Remark) ? mark : r.Remark + " " + mark;
+            db.AuditChange.Add(new Model.Entity.AuditChange
+            {
+                Id = Guid.NewGuid(), IdChange = r.Id, EntityName = nameof(Model.Entity.OrderReconciliation), Action = ReopenAction, CreatedDate = _clock.Now, IsDeleted = false,
+                CreatedBy = _currentActor.Actor?.UserId,
+                Changes = $"- Mở lại đối soát: {reason ?? note ?? "COO duyệt"} {ConstantHelper.Break}",
+            });
             _unitOfWork.OrderReconciliationRepository.Update(r);
             var order = await db.Order.FirstOrDefaultAsync(o => o.Id == r.OrderId && !o.IsDeleted);
             if (order != null && order.Status == OrderStatus.Reconciled)

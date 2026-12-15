@@ -35,4 +35,14 @@ namespace AppDelicare.Model.Request.Custom
     {
         public string? ListDishId { get; set; }
     }
+    /// <summary>CT-1 (D-181 d): áp dụng ngay bản Nháp / Đã duyệt từ ngày chọn. Lý do bắt buộc khi có cảnh báo phiếu mua hoặc người áp dụng không duyệt cấp cuối (hậu kiểm).</summary>
+    public class RecipeApplyRequest
+    {
+        [Required]
+        public Guid Id { get; set; }
+        [Required]
+        public DateTime? EffectiveFrom { get; set; }
+        [MaxLength(1000)]
+        public string? Reason { get; set; }
+    }
 }

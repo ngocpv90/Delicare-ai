@@ -311,7 +311,9 @@ namespace AppDelicare.Services.Implement
                     all = [.. all.Where(i => IsOverdue(i, now))];
                 }
                 int page = Math.Max(1, request.Page), size = Math.Clamp(request.PageSize, 1, 500);
-                var paged = all.OrderByDescending(i => IsOverdue(i, now)).ThenBy(i => i.DueAt ?? DateTime.MaxValue).ThenByDescending(i => i.ReportedAt)
+                // QA-1.2b (QA-E14-3): Mới + quá hạn lên đầu → đang xử lý → đã xong; trong mỗi nhóm mới báo trước (sự cố hệ thống vừa tự lập nằm trang đầu).
+                var paged = all.OrderBy(i => i.IssueStatus == SupplierIssueStatus.Resolved || i.IssueStatus == SupplierIssueStatus.Closed ? 2 : i.IssueStatus == SupplierIssueStatus.Open || IsOverdue(i, now) ? 0 : 1)
+                    .ThenByDescending(i => i.ReportedAt)
                     .Skip((page - 1) * size).Take(size).ToList();
                 return Result<SupplierIssueListModel>.Success(new SupplierIssueListModel
                 {

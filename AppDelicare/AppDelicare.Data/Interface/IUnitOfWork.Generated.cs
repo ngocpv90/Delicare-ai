@@ -56,6 +56,7 @@ namespace AppDelicare.Data.Interface
         public IInventoryPolicyRepository InventoryPolicyRepository { get; }
         public IInventoryTransactionRepository InventoryTransactionRepository { get; }
         public IKitchenWorkstationRepository KitchenWorkstationRepository { get; }
+        public IKitchenYieldLogRepository KitchenYieldLogRepository { get; }
         public IKpiDailySnapshotRepository KpiDailySnapshotRepository { get; }
         public IKpiMetricDefinitionRepository KpiMetricDefinitionRepository { get; }
         public IKpiMonthlySnapshotRepository KpiMonthlySnapshotRepository { get; }
@@ -119,6 +120,8 @@ namespace AppDelicare.Data.Interface
         public IStandardCostRepository StandardCostRepository { get; }
         public IStockCountRepository StockCountRepository { get; }
         public IStockCountLineRepository StockCountLineRepository { get; }
+        public IStockTransferRepository StockTransferRepository { get; }
+        public IStockTransferLineRepository StockTransferLineRepository { get; }
         public IStorageLocationRepository StorageLocationRepository { get; }
         public IStorageZoneRepository StorageZoneRepository { get; }
         public ISupplierRepository SupplierRepository { get; }
@@ -136,5 +139,6 @@ namespace AppDelicare.Data.Interface
         public IUserRoleRepository UserRoleRepository { get; }
         public IVehicleRepository VehicleRepository { get; }
         public IWarehouseRepository WarehouseRepository { get; }
+        public IWasteStandardRepository WasteStandardRepository { get; }
     }
 }

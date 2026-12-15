@@ -41,9 +41,20 @@ namespace AppDelicare.Services.Interface
         public Task<string?> ApplyDecisionAsync(Guid id, bool approved, string? note);
         /// <summary>T15: cập nhật trạng thái nhận hàng sau khi ghi sổ phiếu nhập (trong transaction của GoodsReceipt/Post).</summary>
         public Task RefreshReceiptStatusAsync(Guid id);
+        /// <summary>PREP-2.1: đóng đơn mua "Nhận một phần" chỉ còn số lẻ (chạy thử mặc định).</summary>
+        public Task<IResult<PurchaseOrderSettleModel>> SettleRemainders(PrepRepairRequest request);
         /// <summary>UI-6.18 D (D-99): Chọn nhà cung cấp, lập PO từ lựa chọn, gửi nhiều PO.</summary>
         public Task<IResult<AppDelicare.Model.Model.SupplierPickBoardModel>> GetSupplierPickBoard(AppDelicare.Model.Model.SupplierPickBoardRequest request);
         public Task<IResult<AppDelicare.Model.Model.PurchaseRequestConvertResultModel>> CreateFromPick(AppDelicare.Model.Request.Custom.PurchasePickCreateRequest request);
         public Task<IResult<int>> SendMany(AppDelicare.Model.Request.Custom.PurchaseOrderSendManyRequest request);
+        public Task<IResult<AppDelicare.Model.Model.PurchaseOrderSendTextModel>> GetSendText(Guid id);
+        public Task<IResult<PurchaseOrderDetailModel>> MarkSent(AppDelicare.Model.Request.Custom.PurchaseOrderMarkSentRequest request);
+        public Task<IResult<PurchaseOrderDetailModel>> MarkSupplierConfirmed(PurchaseActionRequest request);
+        public Task<IResult<PurchaseOrderDetailModel>> DecreaseLine(AppDelicare.Model.Request.Custom.PurchaseOrderLineDecreaseRequest request);
+        public Task<IResult<AppDelicare.Model.Model.PurchaseSendBoardModel>> GetSendBoard();
+        public Task<IResult<AppDelicare.Model.Model.PurchaseOrderSendTextModel>> GetGroupSendText(List<Guid> ids);
+        public Task<IResult<(byte[] File, string Name)>> ExportGroup(List<Guid> ids);
+        public Task<IResult<int>> MarkSentGroup(AppDelicare.Model.Request.Custom.PurchaseSendGroupRequest request);
+        public Task<IResult<PurchaseOrderDetailModel>> SupplierShort(AppDelicare.Model.Request.Custom.PurchaseSupplierShortRequest request);
     }
 }

@@ -1,0 +1,4 @@
+| 1 | uat.ops-kit | Tổ sơ chế › tab Sơ chế: phiếu chờ cân sau | [{"id":"f2c93493-c4db-43e9-b6ea-c9e871abeb48","t":"SC-261213-0005 Mướp đắng → Mướp đắng (sơ chế) HỘ KINH DOANH VŨ THỊ HIỀN 92, HỘ KINH DOANH VŨ THỊ HIỀN 92 7 kg – 10:12 · [UAT] Vũ Thị Giang (uat.ops-wh) Chờ sơ c"}] | Đạt |
+| 2 | uat.ops-kit | Tổ sơ chế không có nút Nhập kho (tách nhiệm) | có nút: false | Đạt |
+| 3 | uat.ops-kit | Tách lỗi 0,3 kg (lập sự cố NCC, không tính hao hụt) | Đã tách 0,3 hàng lỗi khỏi phiếu SC-261213-0005 và ghi sự cố NCC | Đạt |
+| 4 | uat.ops-kit | Cân lần 2 phiếu 1: trước 6.7 → sau 5,7 | Đã ghi 5,7 kg Mướp đắng – chờ Kho nhập kho Hoàn tác (9) | Đạt |

@@ -1,4 +1,4 @@
-namespace AppDelicare.Model.Model
+﻿namespace AppDelicare.Model.Model
 {
     /// <summary>UI-6.50 (D-132): thẻ nhà cung cấp trên màn Nhận hàng.</summary>
     public sealed class ReceivingSupplierCardModel
@@ -75,6 +75,10 @@ namespace AppDelicare.Model.Model
         public Guid? DefaultWarehouseId { get; set; }
         /// <summary>SCB-1.3: nguyên liệu thô có đánh dấu Cần sơ chế (nút Giao sơ chế sau khi nhập kho – khi bật Prep:Mode).</summary>
         public bool RequiresPrep { get; set; }
+        /// <summary>KHO-3.7 (D-186 a): hàng cân (Cần sơ chế / đơn vị khối lượng / thiếu đơn vị) – false = hàng đóng gói / đếm.</summary>
+        public bool Weigh { get; set; }
+        /// <summary>KHO-3.7 (D-186 c): dòng "Cân thật" do máy chủ chọn ngẫu nhiên – bắt buộc gõ số cân (không "xác nhận theo đặt").</summary>
+        public bool SpotCheck { get; set; }
         /// <summary>Dòng đơn mua – đơn cũ trước.</summary>
         public List<ReceivingPartModel> ListPart { get; set; } = [];
     }
@@ -89,6 +93,12 @@ namespace AppDelicare.Model.Model
         public string? MatchedText { get; set; }
         public Guid? DefaultWarehouseId { get; set; }
         public bool NeedsVehicleTemperature { get; set; }
+        /// <summary>QA-1.1 (D-190 b ②): QA hậu kiểm (Qc:Mode POST_REVIEW) – vùng nhiệt độ có điều kiện bắt buộc ghi khắc phục, lưu = ghi sổ ngay.</summary>
+        public bool QcPostReview { get; set; }
+        /// <summary>KHO-3 (D-182 c): chế độ sơ chế đầy đủ – form nhận hiện ô "Giao sơ chế" ở dòng cần sơ chế (mặc định tích).</summary>
+        public bool PrepFull { get; set; }
+        /// <summary>KHO-3.7 (D-186 c): <c>Receiving:SpotCheckCount</c>.</summary>
+        public int SpotCheckCount { get; set; }
         public List<ReceivingOrderModel> ListOrder { get; set; } = [];
         public List<ReceivingLineModel> ListLine { get; set; } = [];
     }
@@ -146,6 +156,8 @@ namespace AppDelicare.Model.Request.Custom
     public sealed class ReceivingLineInput
     {
         public Guid IngredientId { get; set; }
+        /// <summary>KHO-3 (D-182 c): ô "Giao sơ chế" của dòng cần sơ chế – mặc định có (null / true); false = Kho để lại, giao sau.</summary>
+        public bool? SendToPrep { get; set; }
         public List<Guid> ListPurchaseOrderLineId { get; set; } = [];
         public decimal ReceivedQuantity { get; set; }
         public string? SupplierLotNumber { get; set; }
@@ -163,6 +175,11 @@ namespace AppDelicare.Model.Request.Custom
         public decimal? SupplierDeclaredQuantity { get; set; }
         /// <summary>SCB-1.3 (D-163 c #6): kho nhận của dòng (trống = kho chung của form). Mặc định FE = kho theo kiểu bảo quản (ReceivingLineModel.DefaultWarehouseId).</summary>
         public Guid? WarehouseId { get; set; }
+        /// <summary>
+        /// KHO-3.7 (D-186 b, c, d): cách nhập số – <c>TYPED</c> (gõ số / cân) hoặc <c>CONFIRMED</c> (xác nhận số điền sẵn theo đặt / phiếu giao). Trống = gõ số.
+        /// Dòng "Cân thật" gửi <c>CONFIRMED</c> → máy chủ từ chối. Ghi vào nhật ký (AuditChange).
+        /// </summary>
+        public string? EntryMethod { get; set; }
     }
 
     public sealed class GoodsReceiptCreateManyRequest
@@ -171,7 +188,7 @@ namespace AppDelicare.Model.Request.Custom
         public DateTime? ReceiptDate { get; set; }
         /// <summary>Nhiệt độ thùng xe – áp cho dòng mát / đông lạnh không đo riêng.</summary>
         public decimal? VehicleTemperatureC { get; set; }
-        /// <summary>Số hóa đơn / phiếu giao NCC – ghi chú mỗi phiếu nhập dạng "[HĐ NCC] số".</summary>
+        /// <summary>Số hóa đơn / phiếu giao NCC – cột GoodsReceipt.SupplierInvoiceNo của mỗi phiếu nhập (GAP-COL-1).</summary>
         public string? SupplierInvoiceNo { get; set; }
         public string? Note { get; set; }
         /// <summary>true = kết luận kiểm tra ngay (QA tại cửa kho – quyền Duyệt qc-inspection); false = gửi QA như UI-6.29.</summary>
@@ -182,5 +199,27 @@ namespace AppDelicare.Model.Request.Custom
         /// </summary>
         public string? ShortDecision { get; set; }
         public List<ReceivingLineInput> ListLine { get; set; } = [];
+    }
+}
+
+namespace AppDelicare.Model.Model
+{
+    /// <summary>PREP-2.1: kết quả chuyển đổi gỡ dòng trùng / số lẻ trong phiếu sơ chế.</summary>
+    public class PrepRepairModel
+    {
+        public bool DryRun { get; set; }
+        public int DuplicateRemoved { get; set; }
+        public int DustRemoved { get; set; }
+        public int OrderCancelled { get; set; }
+        public int Skipped { get; set; }
+        public List<string> ListMessage { get; set; } = [];
+    }
+
+    /// <summary>PREP-2.1: kết quả đóng dòng đơn mua còn số lẻ.</summary>
+    public class PurchaseOrderSettleModel
+    {
+        public bool DryRun { get; set; }
+        public int OrderClosed { get; set; }
+        public List<string> ListMessage { get; set; } = [];
     }
 }

@@ -28,6 +28,28 @@ namespace AppDelicare.Services.Implement
             _ => type,
         };
 
+        private static readonly string[] SeverityOrder = ["Low", ReceivingCode.SeverityMedium, ReceivingCode.SeverityHigh, "Critical"];
+
+        /// <summary>QA2-E14-1: nối mô tả mới vào sự cố đang mở (không trùng câu đã có), nâng mức độ, Nhiệt độ → Chất lượng khi có lỗi chất lượng.</summary>
+        public static void Append(SupplierIssue row, string type, string severity, string description, DateTime now)
+        {
+            string text = description.Trim();
+            string old = row.Description ?? string.Empty;
+            if (text.Length != 0 && !old.Contains(text, StringComparison.Ordinal))
+            {
+                string merged = string.IsNullOrWhiteSpace(old) ? text : $"{old}\n{now:dd/MM HH:mm} – {text}";
+                row.Description = merged.Length > 2000 ? "…" + merged[^1999..] : merged;
+            }
+            if (Array.IndexOf(SeverityOrder, severity) > Array.IndexOf(SeverityOrder, row.Severity))
+            {
+                row.Severity = severity;
+            }
+            if (type == ReceivingCode.IssueTypeQuality && row.IssueType == ReceivingCode.IssueTypeTemperature)
+            {
+                row.IssueType = ReceivingCode.IssueTypeQuality;
+            }
+        }
+
         /// <param name="receiptId">Phiếu nhập (null = sự cố gắn đơn mua – vd giao thiếu mà lần này không nhận dòng nào của đơn đó).</param>
         /// <returns>(Id sự cố, true nếu vừa lập).</returns>
         public static async Task<(Guid Id, bool Created)> EnsureAsync(IUnitOfWork uow, Guid supplierId, Guid? purchaseOrderId, Guid? receiptId, string type, string severity,
@@ -45,6 +67,11 @@ namespace AppDelicare.Services.Implement
                 .Select(s => (Guid?)s.Id).FirstOrDefault();
             if (open is { } existing)
             {
+                // QA2-E14-1 (UAT-FULL-2): gộp vào sự cố đang mở nhưng KHÔNG mất nội dung – nối thêm một dòng (giờ + mô tả), nâng mức độ,
+                // sự cố Nhiệt độ có thêm lỗi chất lượng → loại Chất lượng (bằng chứng đòi NCC: số lỗi, nhận xét QA).
+                var row = db.ChangeTracker.Entries<SupplierIssue>().Select(e => e.Entity).FirstOrDefault(x => x.Id == existing)
+                    ?? await db.SupplierIssue.FirstAsync(x => x.Id == existing);
+                Append(row, type, severity, description, now);
                 return (existing, false);
             }
             var issue = new SupplierIssue

@@ -3,8 +3,8 @@
  *    từ khóa), Đơn giá* + Giá tính theo* (chỉ đơn vị quy đổi được về ĐVT kho – UI.unitSelect, + Tạo đơn vị đóng gói), "= X đ / ĐVT kho", so với giá trước ±%
  *    (≥ ngưỡng → đỏ "đơn mua sẽ phải duyệt"), Áp dụng từ* / Đến ngày (chỉ ngày), Đặt tối thiểu, Số ngày giao, Ngày giao trong tuần (T2…CN / Hằng ngày), Ưu tiên,
  *    Mã hàng NCC, Yêu cầu chất lượng. Cột phải: Lịch sử giá + So với NCC khác. Giá đã áp dụng → "Lưu giá mới từ ngày" (SaveNewPrice), không ghi đè.
- * C. Màn "Bảng giá nhà cung cấp" (scm-supplier-material): bảng nguyên liệu × NCC tại 1 ngày, 4 chỉ số, chip việc cần làm, ô bấm sửa / + Thêm giá, Đặt ưu tiên,
- *    chọn nhiều → Gia hạn, Nhập báo giá Excel theo NCC (xem trước → áp dụng), Xuất Excel. */
+ * C. PM-2 (D-183): màn "Bảng giá nhà cung cấp" (ma trận) đã bỏ – các chức năng (ma trận giá hôm nay, Đặt ưu tiên, Gia hạn, Chia tỷ lệ NCC, Nhập báo giá Excel,
+ *    Xuất bảng giá, Báo giá tháng) là hàm dùng chung APP.price* / APP.quote* cho trang Nhà cung cấp + Nguyên liệu; #/scm-supplier-material chuyển về Nhà cung cấp. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
   const nil = v => v === null || v === undefined || v === '';
@@ -107,111 +107,124 @@
       } });
   }
   APP.priceForm = priceForm;
+  // ---------- SCB-3.3 (D-161 f): Báo giá tháng – so với tháng trước, chốt / mở khóa (chốt rồi thì giá trong tháng không sửa được). ----------
+  const CHG = { UP: ['Tăng', 'red'], DOWN: ['Giảm', 'green'], SAME: ['Giữ giá', 'gray'], NEW: ['Mới', 'blue'], MISSING: ['Chưa báo giá', 'orange'] };
+  function quoteMonth(month) {
+    const ym = v => String(v || '').slice(0, 7), addM = (v, k) => { const [y, m] = ym(v).split('-').map(Number); const d = new Date(y, m - 1 + k, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-01'; };
+    let cur = month || null, flt = '';
+    UI.modal({
+      title: 'Báo giá tháng', size: 'lg', body: '<div id="qmBody" class="muted">Đang tải…</div>', foot: '<button class="btn" data-close>Đóng</button><span id="qmAct"></span>',
+      onMount: (m, close) => {
+        const b = m.querySelector('#qmBody'), act = m.querySelector('#qmAct');
+        const load = () => Store.query('SupplierMaterial/GetQuoteMonth', cur ? { Month: cur } : {}).then(x => {
+          if (!m.isConnected) return;
+          if (!x.ok) { b.innerHTML = `<div class="notice gap">${esc(x.message || 'Không tải được')}</div>`; return; }
+          const d = x.data || {}; cur = String(d.month || '').slice(0, 10);
+          const rows = (d.listRow || []).filter(r => !flt || r.change === flt);
+          const chip = (k, n) => `<button class="chip ${flt === k ? 'active' : ''}" data-qf="${k}">${k ? esc(CHG[k][0]) : 'Tất cả'} · ${U.num(n || 0)}</button>`;
+          b.innerHTML = `<div class="row-flex mb" style="flex-wrap:wrap"><button class="btn sm" data-qm="-1" aria-label="Tháng trước">◀</button><b>${esc(d.label || '')}</b><button class="btn sm" data-qm="1" aria-label="Tháng sau">▶</button>
+              ${d.locked ? `<span class="badge green">Đã chốt${d.lockedAt ? ' ' + esc(U.date(String(d.lockedAt).slice(0, 10))) : ''}${d.lockedByName ? ' · ' + esc(d.lockedByName) : ''}</span>` : '<span class="badge orange">Chưa chốt</span>'}</div>
+            <div class="small muted mb">So giá áp dụng ngày đầu tháng với tháng trước (giá quy về đơn vị kho). Nhắc nhà cung cấp gửi báo giá từ ngày ${U.num(d.reminderDay || 0)} tháng trước; chốt xong thì giá trong tháng không sửa được (cần mở khóa, có lý do).${d.lockNote ? '<br>Ghi chú: ' + esc(d.lockNote) : ''}</div>
+            <div class="row-flex mb" style="flex-wrap:wrap">${chip('', d.total)}${chip('UP', d.up)}${chip('DOWN', d.down)}${chip('SAME', d.same)}${chip('NEW', d.new)}${chip('MISSING', d.missing)}</div>
+            <div class="table-wrap" style="max-height:52vh"><table class="table" style="font-size:13px"><thead><tr><th>Nguyên liệu · nhà cung cấp</th><th class="num">Tháng trước</th><th class="num">Tháng này</th><th>Thay đổi</th></tr></thead><tbody>
+            ${rows.map(r => `<tr><td style="white-space:normal;min-width:180px"><b>${esc(r.ingredientName || '')}</b> <span class="muted small">${esc(r.unitName || '')}</span><div class="small muted">${esc(r.supplierName || '')}</div></td><td class="num">${r.prevPrice != null ? U.num(Math.round(r.prevPrice)) : '–'}</td><td class="num">${r.price != null ? '<b>' + U.num(Math.round(r.price)) + '</b>' : '–'}</td><td>${CHG[r.change] ? `<span class="badge ${CHG[r.change][1]}">${CHG[r.change][0]}</span>` : ''}${r.changePct != null && r.changePct !== 0 ? ` <b>${r.changePct > 0 ? '+' : ''}${U.num(r.changePct, 1)} %</b>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Không có dòng</td></tr>'}
+            </tbody></table></div>`;
+          act.innerHTML = !can('edit') ? '' : d.locked ? '<button class="btn" id="qmUn">Mở khóa</button>' : `<button class="btn primary" id="qmLock" ${d.total ? '' : 'disabled'}>Chốt báo giá ${esc(d.label || '')}</button>`;
+          b.querySelectorAll('[data-qf]').forEach(c => c.onclick = () => { flt = c.dataset.qf; load(); });
+          b.querySelectorAll('[data-qm]').forEach(c => c.onclick = () => { cur = addM(cur, +c.dataset.qm); flt = ''; load(); });
+          const lk = act.querySelector('#qmLock'), un = act.querySelector('#qmUn');
+          if (lk) lk.onclick = () => UI.confirm(`Chốt báo giá ${esc(d.label || '')}? ${d.missing ? `<b>${d.missing} dòng chưa báo giá</b> (dùng giá cũ). ` : ''}Sau khi chốt, giá trong tháng không sửa được.`,
+            note => Store.act('SupplierMaterial/LockQuoteMonth', { form: { Month: cur, Note: note || '' }, tables: ['SupplierMaterial'] }).then(y => { if (y.ok) { UI.toast(esc((y.res && y.res.responseMessage) || 'Đã chốt'), 'ok'); load(); } }), { ok: 'Chốt', input: 'Ghi chú' });
+          if (un) un.onclick = () => UI.confirm(`Mở khóa báo giá ${esc(d.label || '')} để sửa giá trong tháng?`,
+            note => Store.act('SupplierMaterial/UnlockQuoteMonth', { form: { Month: cur, Note: note }, tables: ['SupplierMaterial'] }).then(y => { if (y.ok) { UI.toast(esc((y.res && y.res.responseMessage) || 'Đã mở khóa'), 'ok'); load(); } }), { ok: 'Mở khóa', input: 'Lý do', required: true, danger: true });
+        });
+        load();
+      },
+    });
+  }
+  APP.quoteMonth = quoteMonth;
+
   const baseForm = UI.form;
   UI.form = (t, row, opt) => (t === 'SupplierMaterial' && Store.isLive ? priceForm(row, opt || {}) : baseForm(t, row, opt));
 
-  // ---------- C. Màn Bảng giá nhà cung cấp: nguyên liệu × NCC ----------
-  const FLAGS = [['NO_PRICE', 'Chưa có giá'], ['NO_PREFERRED', 'Chưa có NCC ưu tiên'], ['EXPIRING', 'Sắp hết hạn (≤ 7 ngày)'], ['PRICE_UP', 'Tăng giá ≥ 10%'], ['PREFERRED_NOT_CHEAPEST', 'NCC ưu tiên không còn rẻ nhất'], ['NO_CONVERSION', 'Chưa quy đổi đơn vị']];
-  const sm = { date: '', flag: '', q: '', cat: '', closed: new Set(), sel: new Set(), data: null, key: '' };
+  // ---------- C. PM-2 (D-183): BỎ màn "Bảng giá nhà cung cấp" (ma trận) – chức năng chuyển về trang Nhà cung cấp / Nguyên liệu; mã quyền
+  // scm-supplier-material giữ (MenuTabs: tab của Nhà cung cấp, không lên menu). Các hàm dưới dùng chung cho danh sách + trang chi tiết NCC / Nguyên liệu. ----------
+  const FLAGS = [['NO_PRICE', 'Chưa có giá'], ['NO_PREFERRED', 'Chưa có NCC ưu tiên'], ['EXPIRING', 'Giá sắp hết hạn'], ['PRICE_UP', 'Tăng giá ≥ 10%'], ['PREFERRED_NOT_CHEAPEST', 'NCC ưu tiên không còn rẻ nhất'], ['NO_CONVERSION', 'Chưa quy đổi đơn vị']];
+  const FLAG_TONE = { NO_PRICE: 'red', NO_PREFERRED: 'orange', EXPIRING: 'orange', PRICE_UP: 'red', PREFERRED_NOT_CHEAPEST: 'orange', NO_CONVERSION: 'red' };
+  APP.PRICE_FLAGS = FLAGS;
+  APP.priceFlagTag = k => { const f = FLAGS.find(x => x[0] === k); return f ? UI.tag(f[1] === 'Tăng giá ≥ 10%' ? 'Tăng giá ≥ ' + pct() + '%' : f[1], FLAG_TONE[k] || 'orange') : ''; };
+  APP.priceCan = can;
+  // Ma trận giá hôm nay (SupplierMaterial/GetMatrix) – dùng lại 20 giây giữa các màn; lưu giá xong gọi APP.priceMatrix(true).
+  const pmx = { at: 0, p: null, day: '' };
+  APP.priceMatrix = force => {
+    const d = Store.ctx.date;
+    if (force || !pmx.p || pmx.day !== d || Date.now() - pmx.at > 20000) { pmx.at = Date.now(); pmx.day = d; pmx.p = Store.query('SupplierMaterial/GetMatrix', { Date: d }).then(x => (x.ok && x.data ? x.data : null)); }
+    return pmx.p;
+  };
+  const changed = done => () => { APP.priceMatrix(true); if (done) done(); else APP.refresh(); };
+  APP.priceChanged = changed;
+  // Mở form giá theo Id dòng giá (form có sẵn UI-6.19).
+  APP.priceOpen = (id, done) => Store.query('SupplierMaterial/GetById', { id }).then(x => { if (!x.ok || !x.data) return UI.toast(esc(x.message || 'Không tải được dòng giá'), 'err'); const row = {}; Object.keys(x.data).forEach(k2 => { row[k2.charAt(0).toUpperCase() + k2.slice(1)] = x.data[k2]; }); priceForm(row, { onSave: changed(done) }); });
+  APP.priceNew = (defaults, done) => priceForm(null, { defaults: defaults || {}, onSave: changed(done) });
+  // Đặt NCC ưu tiên cho 1 dòng giá (bỏ ưu tiên NCC khác của cùng nguyên liệu – máy chủ).
+  APP.pricePref = (id, done) => Store.query('SupplierMaterial/GetById', { id }).then(x => { const o = x.data || {}; UI.confirm('Đặt NCC này là <b>ưu tiên</b> cho nguyên liệu? NCC ưu tiên hiện tại (nếu có) sẽ bị bỏ ưu tiên.', () => Store.act('SupplierMaterial/Update', { method: 'PUT', form: { Id: o.id, SupplierId: o.supplierId, IngredientId: o.ingredientId, UnitPrice: o.unitPrice, PurchaseUomId: o.purchaseUomId, EffectiveFrom: day(o.effectiveFrom), EffectiveTo: day(o.effectiveTo) || null, MinimumOrderQuantity: o.minimumOrderQuantity, LeadTimeDays: o.leadTimeDays, DeliveryFrequency: o.deliveryFrequency, SupplierMaterialCode: o.supplierMaterialCode, QualityRequirement: o.qualityRequirement, IsPreferred: true, Status: o.status || 'Active' }, tables: ['SupplierMaterial'] }).then(y => { if (y.ok) { UI.toast(esc((y.res && y.res.responseMessage) || 'Đã đặt ưu tiên'), 'ok'); changed(done)(); } }), { ok: 'Đặt ưu tiên' }); });
+  // Gia hạn hàng loạt các dòng giá (SupplierMaterial/ExtendMany).
+  APP.priceExtend = (ids, done) => UI.modal({ title: 'Gia hạn giá', sub: U.num(ids.length) + ' dòng giá đã chọn', size: 'sm', body: `<div class="field"><label>Ngày kết thúc mới</label><input type="date" class="input" id="exTo"><div class="small muted">Để trống = bỏ ngày kết thúc (áp dụng đến khi có giá mới).</div></div>`,
+    foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="exOk">Gia hạn</button>',
+    onMount: (m, close) => m.querySelector('#exOk').onclick = () => Store.act('SupplierMaterial/ExtendMany', { json: { listId: ids, effectiveTo: m.querySelector('#exTo').value || null }, tables: ['SupplierMaterial'] }).then(x => { if (!x.ok) return; close(); UI.toast(esc((x.res && x.res.responseMessage) || 'Đã gia hạn'), 'ok'); changed(done)(); }) });
+  // UI-6.51 (D-137 g): tỷ lệ chia đơn nhiều NCC của 1 nguyên liệu – row = dòng ma trận (listCell), sups = listSupplier. Tổng = 100; trống hết = chọn 1 NCC.
+  APP.priceAlloc = (r, sups, done) => {
+    const nm = id => (sups.find(s => s.supplierId === id) || {}).supplierName || '';
+    const ot = id => { const s = sups.find(x => x.supplierId === id) || {}; return nil(s.onTimePct) ? 'chưa có lịch sử giao' : U.num(s.onTimePct, 0) + '% đúng hẹn 90 ngày'; };
+    UI.modal({
+      title: 'Chia tỷ lệ NCC – ' + esc(r.ingredientName || ''), size: 'sm',
+      sub: 'Mỗi lần đặt chia số lượng theo tỷ lệ, bù lệch lũy kế tháng (tối đa ±15 điểm); phần dưới mức tối thiểu dồn NCC khác. Để trống tất cả = chọn 1 NCC theo quy tắc gợi ý.',
+      body: r.listCell.map(c => `<div class="field"><label>${esc(nm(c.supplierId))} <span class="small muted">· ${c.noConversion ? 'chưa quy đổi' : U.money(c.pricePerBase)} · ${esc(ot(c.supplierId))}</span></label><input class="input" type="number" min="0" max="100" step="5" data-al="${esc(c.priceId)}" value="${nil(c.allocationPct) ? '' : U.num(c.allocationPct, 0)}" placeholder="không chia"></div>`).join('') + '<div class="small" id="alSum"></div>',
+      foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="alSave">Lưu</button>',
+      onMount: (m, cl) => {
+        const sum = () => { let t = 0; m.querySelectorAll('[data-al]').forEach(i => { t += Number(i.value) || 0; }); const box = m.querySelector('#alSum'); box.innerHTML = t === 0 ? '<span class="muted">Không chia – chọn 1 NCC</span>' : t === 100 ? '<span class="up">Tổng 100% ✓</span>' : `<span class="bad">Tổng ${U.num(t, 2)}% – phải bằng 100%</span>`; return t; };
+        m.querySelectorAll('[data-al]').forEach(i => i.oninput = sum); sum();
+        m.querySelector('#alSave').onclick = () => {
+          const t = sum(); if (t !== 0 && t !== 100) return UI.toast('Tổng tỷ lệ chia phải bằng 100%', 'warn');
+          const pc = {}; m.querySelectorAll('[data-al]').forEach(i => { pc[i.dataset.al] = i.value === '' ? null : Number(i.value); });
+          Store.act('SupplierMaterial/SaveAllocation', { json: { ingredientId: r.ingredientId, pct: pc }, tables: ['SupplierMaterial'] }).then(x => { if (x.ok) { cl(); UI.toast(esc((x.res && x.res.responseMessage) || 'Đã lưu'), 'ok'); changed(done)(); } });
+        };
+      },
+    });
+  };
+  // Xuất bảng giá nguyên liệu × NCC (giá quy về ĐVT kho, hôm nay) – nút Xuất ở danh sách Nhà cung cấp.
+  APP.priceExportCsv = () => APP.priceMatrix().then(d => {
+    if (!d) return UI.toast('Không tải được bảng giá', 'err');
+    const rows = d.listRow.map(r => { const o = { nl: r.ingredientName, nhom: r.categoryName || '', dv: r.baseUnitName || '' }; d.listSupplier.forEach(s => { const c = r.listCell.find(x => x.supplierId === s.supplierId); o[s.supplierId] = c && !nil(c.pricePerBase) ? c.pricePerBase : ''; }); return o; });
+    U.csv(rows, [{ k: 'nl', label: 'Nguyên liệu' }, { k: 'nhom', label: 'Nhóm' }, { k: 'dv', label: 'ĐVT kho' }].concat(d.listSupplier.map(s => ({ k: s.supplierId, label: s.supplierName }))).map(c => Object.assign(c, { col: c.k, text: r => r[c.k] })), 'BangGiaNCC_' + Store.ctx.date.replace(/-/g, '') + '.csv');
+  });
+  // Nhập báo giá Excel theo NCC (xem trước → áp dụng). supplier = { id, name } → khóa sẵn NCC (trang NCC).
+  APP.quoteImport = (supplier, done) => {
+    UI.modal({ title: 'Nhập báo giá Excel' + (supplier ? ' – ' + esc(supplier.name || '') : ' theo nhà cung cấp'), size: 'lg', body: `${supplier ? '' : '<div class="field"><label>Nhà cung cấp <span class="req">*</span></label><input class="input" id="qiSup" placeholder="Gõ tên / mã NCC"></div>'}<div class="row-flex mt"><button class="btn sm" id="qiTpl" ${supplier ? '' : 'disabled'}>${I('down')} Tải mẫu báo giá của NCC</button><button class="btn sm" id="qiUp" ${supplier ? '' : 'disabled'}>${I('file')} Tải báo giá lên</button><input type="file" id="qiFile" accept=".xlsx" hidden></div><div id="qiOut" class="mt"></div>`,
+      foot: '<button class="btn" data-close>Đóng</button><button class="btn primary hide" id="qiApply">Áp dụng</button>',
+      onMount: (m, close) => {
+        let sup = supplier ? supplier.id : null, file = null; const g2 = q => m.querySelector(q);
+        if (!supplier) searchBox(g2('#qiSup'), 'Supplier/GetAll', s => (s.name || '') + ' · ' + (s.code || ''), s => { sup = s.id; g2('#qiTpl').disabled = false; g2('#qiUp').disabled = false; });
+        g2('#qiTpl').onclick = () => Store.download('SupplierMaterial/GetQuoteTemplate', { supplierId: sup });
+        g2('#qiUp').onclick = () => g2('#qiFile').click();
+        const send = apply => { const fd = new FormData(); fd.append('supplierId', sup); fd.append('apply', apply ? 'true' : 'false'); fd.append('file', file); return Store.act('SupplierMaterial/ImportQuote', { json: fd, tables: apply ? ['SupplierMaterial'] : [], quiet: !apply }); };
+        g2('#qiFile').onchange = () => { file = g2('#qiFile').files[0]; g2('#qiFile').value = ''; if (!file) return; send(false).then(x => {
+          if (!x.ok || !x.data) return UI.toast(esc(x.message || 'Không đọc được tệp'), 'err');
+          const d = x.data, T = { UP: ['Tăng', 'red'], DOWN: ['Giảm', 'green'], NEW: ['Mới', 'blue'], SAME: ['Không đổi', 'gray'], ERROR: ['Lỗi', 'red'] };
+          g2('#qiOut').innerHTML = `<div class="mb">Tăng ${d.up} · Giảm ${d.down} · Mới ${d.new} · Lỗi ${d.error}</div><div class="table-wrap"><table class="table dc-table"><thead><tr><th>Nguyên liệu</th><th class="num">Giá hiện hành</th><th class="num">Giá mới</th><th>Đơn vị</th><th>Từ ngày</th><th></th></tr></thead><tbody>${d.listLine.map(l => `<tr><td>${esc(l.ingredientName || l.ingredientCode || '')}</td><td class="num">${nil(l.currentPrice) ? '–' : U.money(l.currentPrice)}</td><td class="num">${nil(l.newPrice) ? esc(l.text || '') : U.money(l.newPrice)}</td><td>${esc(l.unitName || '')}</td><td>${l.effectiveFrom ? U.date(l.effectiveFrom) : ''}</td><td>${UI.tag(T[l.status][0], T[l.status][1])} <span class="small bad">${esc(l.message || '')}</span></td></tr>`).join('')}</tbody></table></div>`;
+          g2('#qiApply').classList.toggle('hide', !(d.up + d.down + d.new));
+        }); };
+        g2('#qiApply').onclick = () => send(true).then(x => { if (!x.ok) return; close(); UI.toast(esc((x.res && x.res.responseMessage) || 'Đã áp dụng'), 'ok'); changed(done)(); });
+      } });
+  };
+  APP.quoteTemplate = supId => Store.download('SupplierMaterial/GetQuoteTemplate', { supplierId: supId });
+  // Trạng thái chốt báo giá tháng này (nhãn trên nút "Báo giá tháng" ở danh sách NCC).
+  APP.quoteMonthState = () => Store.query('SupplierMaterial/GetQuoteMonth', {}).then(x => (x.ok && x.data ? x.data : null));
+
+  // Đường dẫn cũ #/scm-supplier-material (job / tin nhắn / dấu trang) → danh sách Nhà cung cấp; ?tab=month mở hộp Báo giá tháng.
   const base0 = APP.SCREENS['scm-supplier-material'];
   APP.register('scm-supplier-material', (el, f, p) => {
     if (!Store.isLive) return base0 ? base0(el, f, p) : APP.genericList(el, f);
-    if (!sm.date) sm.date = Store.ctx.date;
-    el.innerHTML = APP.header(f, `${can('imp') || can('edit') ? `<button class="btn" id="smImp">${I('file')} Nhập báo giá Excel</button>` : ''}<button class="btn" id="smExp">${I('export')} Xuất Excel</button>${can('add') ? `<button class="btn primary" id="smNew">${I('plus')} Thêm giá</button>` : ''}`, { noNote: true }) + `
-      <div class="notice info mb">${I('help')}<div>So sánh giá của các nhà cung cấp cho từng nguyên liệu tại một ngày – mọi giá quy về đơn vị kho. Ô viền xanh = NCC ưu tiên, chấm xanh = rẻ nhất. Bấm ô để sửa / lưu giá mới; ô trống để thêm giá.</div></div>
-      <div class="card panel mb"><div class="row-flex"><button class="btn sm" id="smPrev">◀</button><b id="smDay"></b><button class="btn sm" id="smNext">▶</button><button class="chip" id="smToday">Hôm nay</button><input class="input" id="smQ" placeholder="Tìm nguyên liệu" value="${esc(sm.q)}" style="max-width:240px"></div><div id="smKpi" class="mt"></div></div>
-      <div class="card panel"><div class="row-flex mb" id="smChips"></div><div class="row-flex mb hide" id="smBulk"><span class="small" id="smSelN"></span><button class="btn sm" id="smExt">Gia hạn hàng loạt</button><button class="btn sm" id="smClr">Bỏ chọn</button></div><div id="smBody"><div class="muted small">Đang tải…</div></div></div>`;
-    const g = s => el.querySelector(s);
-    g('#smDay').textContent = U.date(sm.date);
-    const go = d => { sm.date = d; sm.data = null; APP.refresh(); };
-    g('#smPrev').onclick = () => go(U.addDays(sm.date, -1)); g('#smNext').onclick = () => go(U.addDays(sm.date, 1)); g('#smToday').onclick = () => go(Store.ctx.date);
-    let tq; g('#smQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { sm.q = e.target.value.trim(); draw(); }, 200); };
-    if (g('#smNew')) g('#smNew').onclick = () => priceForm(null, { onSave: () => { sm.data = null; APP.refresh(); } });
-    g('#smExp').onclick = () => { const d = sm.data; if (!d) return; const rows = []; d.listRow.forEach(r => { const o = { nl: r.ingredientName, nhom: r.categoryName || '', dv: r.baseUnitName || '' }; d.listSupplier.forEach(s => { const c = r.listCell.find(x => x.supplierId === s.supplierId); o[s.supplierId] = c && !nil(c.pricePerBase) ? c.pricePerBase : ''; }); rows.push(o); }); U.csv(rows, [{ k: 'nl', label: 'Nguyên liệu' }, { k: 'nhom', label: 'Nhóm' }, { k: 'dv', label: 'ĐVT kho' }].concat(d.listSupplier.map(s => ({ k: s.supplierId, label: s.supplierName }))).map(c => Object.assign(c, { col: c.k, text: r => r[c.k] })), 'BangGiaNCC_' + sm.date.replace(/-/g, '') + '.csv'); };
-    if (g('#smImp')) g('#smImp').onclick = () => quoteImport();
-    const draw = () => {
-      const d = sm.data; if (!d) return;
-      g('#smKpi').innerHTML = UI.kpis([UI.kpi('Nguyên liệu có giá', U.num(d.pricedCount) + ' / ' + U.num(d.ingredientCount), '', 'calc', 'green'), UI.kpi('Chưa có NCC ưu tiên', U.num(d.noPreferredCount), '', 'star', d.noPreferredCount ? 'orange' : 'green'),
-        UI.kpi('Sắp hết hạn 7 ngày', U.num(d.expiringCount), '', 'calendar', d.expiringCount ? 'orange' : 'green'), UI.kpi('Tăng giá ≥ ' + pct() + '%', U.num(d.priceUpCount), '', 'up', d.priceUpCount ? 'red' : 'green')], 'compact');
-      g('#smChips').innerHTML = `<button class="chip ${!sm.flag ? 'active' : ''}" data-fl="">Tất cả · ${U.num(d.ingredientCount)}</button>` + FLAGS.map(([k, l]) => `<button class="chip ${sm.flag === k ? 'active' : ''}" data-fl="${k}">${esc(l)} · ${U.num(d.flagCount[k] || 0)}</button>`).join('');
-      el.querySelectorAll('[data-fl]').forEach(b => b.onclick = () => { sm.flag = b.dataset.fl; draw(); });
-      const q = sm.q.toLowerCase();
-      const rows = d.listRow.filter(r => (!sm.flag || r.listFlag.includes(sm.flag)) && (!q || String(r.ingredientName || '').toLowerCase().includes(q) || String(r.ingredientCode || '').toLowerCase().includes(q)));
-      const sups = d.listSupplier;
-      const groups = {}; rows.forEach(r => { const k = r.categoryName || 'Chưa phân nhóm'; (groups[k] = groups[k] || []).push(r); });
-      let h = `<div class="table-wrap sp-matrix"><table class="table dc-table"><thead><tr><th></th><th>Nguyên liệu</th><th>ĐVT kho</th>${sups.map(s => `<th class="num" title="${nil(s.onTimePct) ? 'Chưa có lịch sử giao' : U.num(s.onTimePct, 0) + '% đúng hẹn 90 ngày'}">${esc(s.supplierName || '')}</th>`).join('')}</tr></thead><tbody>`;
-      Object.entries(groups).forEach(([k, list]) => {
-        const closed = sm.closed.has(k);
-        h += `<tr class="od-grp" data-smg="${esc(k)}"><td colspan="${3 + sups.length}"><span class="od-caret">${closed ? '▸' : '▾'}</span> <b>${esc(k)}</b> <span class="small muted">· ${list.length} nguyên liệu</span></td></tr>`;
-        if (closed) return;
-        list.forEach(r => {
-          h += `<tr><td><input type="checkbox" data-smsel="${esc(r.ingredientId)}" ${sm.sel.has(r.ingredientId) ? 'checked' : ''}></td><td><b>${esc(r.ingredientName || '')}</b><div class="small muted">${r.listFlag.map(fl => esc((FLAGS.find(x => x[0] === fl) || [])[1] || '')).join(' · ')}</div></td><td>${esc(r.baseUnitName || '')}${r.listCell.length > 1 && can('edit') ? `<div><a href="javascript:void 0" class="small" data-smalloc="${esc(r.ingredientId)}">${r.listCell.some(c => c.allocationPct > 0) ? 'Chia ' + r.listCell.filter(c => c.allocationPct > 0).map(c => U.num(c.allocationPct, 0)).join('/') + '%' : 'Tỷ lệ chia NCC…'}</a></div>` : ''}</td>${sups.map(s => {
-            const c = r.listCell.find(x => x.supplierId === s.supplierId);
-            if (!c) return `<td class="num">${can('add') ? `<button class="btn xs" data-smadd="${esc(r.ingredientId)}|${esc(s.supplierId)}">+ Thêm giá</button>` : ''}</td>`;
-            const tip = `${U.money(c.unitPrice)} / ${c.unitName || ''} · tối thiểu ${nil(c.minimumOrderQty) ? '–' : U.num(c.minimumOrderQty)} · giao ${nil(c.leadTimeDays) ? '–' : c.leadTimeDays + ' ngày'} · ${c.deliveryDays || ''} · ${U.date(c.effectiveFrom)} – ${c.effectiveTo ? U.date(c.effectiveTo) : '…'}${nil(c.changePct) ? '' : ' · ' + (c.changePct > 0 ? '+' : '') + U.num(c.changePct, 1) + '% lần trước'}`;
-            return `<td class="num sp-cell ${c.isPreferred ? 'pref' : ''}" title="${esc(tip)}" data-smc="${esc(c.priceId)}">${c.isCheapest ? '<i class="sp-dot"></i>' : ''}${c.allocationPct > 0 ? `<span class="tag blue small" title="Tỷ lệ chia đơn">${U.num(c.allocationPct, 0)}%</span> ` : ''}${c.noConversion ? '<span class="bad small">chưa quy đổi</span>' : U.money(c.pricePerBase)}${!nil(c.changePct) && c.changePct >= pct() ? ' <span class="bad small">↑' + U.num(c.changePct, 0) + '%</span>' : ''}${!c.isPreferred && can('edit') ? ` <button class="btn xs sp-pref" data-smp="${esc(c.priceId)}" title="Đặt ưu tiên">★</button>` : ''}</td>`;
-          }).join('')}</tr>`;
-        });
-      });
-      if (!rows.length) h += `<tr><td colspan="${3 + sups.length}" class="muted">Không có nguyên liệu phù hợp</td></tr>`;
-      g('#smBody').innerHTML = h + '</tbody></table></div>';
-      el.querySelectorAll('[data-smg]').forEach(r => r.onclick = () => { const k = r.dataset.smg; if (sm.closed.has(k)) sm.closed.delete(k); else sm.closed.add(k); draw(); });
-      const open = id => Store.query('SupplierMaterial/GetById', { id }).then(x => { if (!x.ok || !x.data) return; const row = {}; Object.keys(x.data).forEach(k2 => { row[k2.charAt(0).toUpperCase() + k2.slice(1)] = x.data[k2]; }); priceForm(row, { onSave: () => { sm.data = null; APP.refresh(); } }); });
-      el.querySelectorAll('[data-smc]').forEach(td => td.onclick = e => { if (e.target.closest('button')) return; open(td.dataset.smc); });
-      // UI-6.51 (D-137 g, GAP-PUR-SPLIT): tỷ lệ chia đơn cho nhiều NCC của một nguyên liệu – tổng các NCC có tỷ lệ = 100; trống = chọn 1 NCC như cũ.
-      el.querySelectorAll('[data-smalloc]').forEach(a2 => a2.onclick = () => {
-        const r = d.listRow.find(x => x.ingredientId === a2.dataset.smalloc); if (!r) return;
-        const nm = id => (sups.find(s => s.supplierId === id) || {}).supplierName || '';
-        const ot = id => { const s = sups.find(x => x.supplierId === id) || {}; return nil(s.onTimePct) ? 'chưa có lịch sử giao' : U.num(s.onTimePct, 0) + '% đúng hẹn 90 ngày'; };
-        UI.modal({
-          title: 'Tỷ lệ chia NCC – ' + esc(r.ingredientName || ''), size: 'sm',
-          sub: 'Mỗi lần đặt chia số lượng theo tỷ lệ, bù lệch lũy kế tháng (tối đa ±15 điểm); phần dưới mức tối thiểu dồn NCC khác. Để trống tất cả = chọn 1 NCC theo quy tắc gợi ý.',
-          body: r.listCell.map(c => `<div class="field"><label>${esc(nm(c.supplierId))} <span class="small muted">· ${U.money(c.pricePerBase)} · ${esc(ot(c.supplierId))}</span></label><input class="input" type="number" min="0" max="100" step="5" data-al="${esc(c.priceId)}" value="${nil(c.allocationPct) ? '' : U.num(c.allocationPct, 0)}" placeholder="không chia"></div>`).join('') + '<div class="small" id="alSum"></div>',
-          foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="alSave">Lưu</button>',
-          onMount: (m, cl) => {
-            const sum = () => { let t = 0; m.querySelectorAll('[data-al]').forEach(i => { t += Number(i.value) || 0; }); const box = m.querySelector('#alSum'); box.innerHTML = t === 0 ? '<span class="muted">Không chia – chọn 1 NCC</span>' : t === 100 ? '<span class="up">Tổng 100% ✓</span>' : `<span class="bad">Tổng ${U.num(t, 2)}% – phải bằng 100%</span>`; return t; };
-            m.querySelectorAll('[data-al]').forEach(i => i.oninput = sum); sum();
-            m.querySelector('#alSave').onclick = () => {
-              const t = sum(); if (t !== 0 && t !== 100) return UI.toast('Tổng tỷ lệ chia phải bằng 100%', 'warn');
-              const pct = {}; m.querySelectorAll('[data-al]').forEach(i => { pct[i.dataset.al] = i.value === '' ? null : Number(i.value); });
-              Store.act('SupplierMaterial/SaveAllocation', { json: { ingredientId: r.ingredientId, pct }, tables: ['SupplierMaterial'] }).then(x => { if (x.ok) { cl(); UI.toast(esc((x.res && x.res.responseMessage) || 'Đã lưu'), 'ok'); sm.data = null; APP.refresh(); } });
-            };
-          },
-        });
-      });
-      el.querySelectorAll('[data-smadd]').forEach(b => b.onclick = () => { const [ing, sup] = b.dataset.smadd.split('|'); priceForm(null, { defaults: { IngredientId: ing, SupplierId: sup }, onSave: () => { sm.data = null; APP.refresh(); } }); });
-      el.querySelectorAll('[data-smp]').forEach(b => b.onclick = e => { e.stopPropagation(); Store.query('SupplierMaterial/GetById', { id: b.dataset.smp }).then(x => { const o = x.data || {}; UI.confirm('Đặt NCC này là ưu tiên cho nguyên liệu? NCC ưu tiên hiện tại (nếu có) sẽ bị bỏ ưu tiên.', () => Store.act('SupplierMaterial/Update', { method: 'PUT', form: { Id: o.id, SupplierId: o.supplierId, IngredientId: o.ingredientId, UnitPrice: o.unitPrice, PurchaseUomId: o.purchaseUomId, EffectiveFrom: day(o.effectiveFrom), EffectiveTo: day(o.effectiveTo) || null, MinimumOrderQuantity: o.minimumOrderQuantity, LeadTimeDays: o.leadTimeDays, DeliveryFrequency: o.deliveryFrequency, SupplierMaterialCode: o.supplierMaterialCode, QualityRequirement: o.qualityRequirement, IsPreferred: true, Status: o.status || 'Active' }, tables: ['SupplierMaterial'] }).then(y => { if (y.ok) { UI.toast(esc((y.res && y.res.responseMessage) || 'Đã đặt ưu tiên'), 'ok'); sm.data = null; APP.refresh(); } }), { ok: 'Đặt ưu tiên' }); }); });
-      el.querySelectorAll('[data-smsel]').forEach(c => c.onchange = () => { if (c.checked) sm.sel.add(c.dataset.smsel); else sm.sel.delete(c.dataset.smsel); bulk(); });
-      bulk();
-    };
-    const bulk = () => { const n = sm.sel.size; g('#smBulk').classList.toggle('hide', !n || !can('edit')); g('#smSelN').textContent = n + ' nguyên liệu đã chọn'; };
-    g('#smClr').onclick = () => { sm.sel.clear(); draw(); };
-    g('#smExt').onclick = () => {
-      const ids = sm.data.listRow.filter(r => sm.sel.has(r.ingredientId)).flatMap(r => r.listCell.map(c => c.priceId));
-      UI.modal({ title: 'Gia hạn hàng loạt', sub: ids.length + ' dòng giá đang áp dụng của ' + sm.sel.size + ' nguyên liệu', size: 'sm', body: `<div class="field"><label>Ngày kết thúc mới</label><input type="date" class="input" id="exTo"><div class="small muted">Để trống = bỏ ngày kết thúc (áp dụng đến khi có giá mới).</div></div>`,
-        foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="exOk">Cập nhật</button>',
-        onMount: (m, close) => m.querySelector('#exOk').onclick = () => Store.act('SupplierMaterial/ExtendMany', { json: { listId: ids, effectiveTo: m.querySelector('#exTo').value || null }, tables: ['SupplierMaterial'] }).then(x => { if (!x.ok) return; close(); UI.toast(esc((x.res && x.res.responseMessage) || 'Đã cập nhật'), 'ok'); sm.sel.clear(); sm.data = null; APP.refresh(); }) });
-    };
-    const quoteImport = () => {
-      UI.modal({ title: 'Nhập báo giá Excel theo nhà cung cấp', size: 'lg', body: `<div class="field"><label>Nhà cung cấp <span class="req">*</span></label><input class="input" id="qiSup" placeholder="Gõ tên / mã NCC"></div><div class="row-flex mt"><button class="btn sm" id="qiTpl" disabled>${I('down')} Tải mẫu của NCC</button><button class="btn sm" id="qiUp" disabled>${I('file')} Tải báo giá lên</button><input type="file" id="qiFile" accept=".xlsx" hidden></div><div id="qiOut" class="mt"></div>`,
-        foot: '<button class="btn" data-close>Đóng</button><button class="btn primary hide" id="qiApply">Áp dụng</button>',
-        onMount: (m, close) => {
-          let sup = null, file = null; const g2 = s => m.querySelector(s);
-          searchBox(g2('#qiSup'), 'Supplier/GetAll', s => (s.name || '') + ' · ' + (s.code || ''), s => { sup = s.id; g2('#qiTpl').disabled = false; g2('#qiUp').disabled = false; });
-          g2('#qiTpl').onclick = () => Store.download('SupplierMaterial/GetQuoteTemplate', { supplierId: sup });
-          g2('#qiUp').onclick = () => g2('#qiFile').click();
-          const send = apply => { const fd = new FormData(); fd.append('supplierId', sup); fd.append('apply', apply ? 'true' : 'false'); fd.append('file', file); return Store.act('SupplierMaterial/ImportQuote', { json: fd, tables: apply ? ['SupplierMaterial'] : [], quiet: !apply }); };
-          g2('#qiFile').onchange = () => { file = g2('#qiFile').files[0]; g2('#qiFile').value = ''; if (!file) return; send(false).then(x => {
-            if (!x.ok || !x.data) return UI.toast(esc(x.message || 'Không đọc được tệp'), 'err');
-            const d = x.data, T = { UP: ['Tăng', 'red'], DOWN: ['Giảm', 'green'], NEW: ['Mới', 'blue'], SAME: ['Không đổi', 'gray'], ERROR: ['Lỗi', 'red'] };
-            g2('#qiOut').innerHTML = `<div class="mb">Tăng ${d.up} · Giảm ${d.down} · Mới ${d.new} · Lỗi ${d.error}</div><div class="table-wrap"><table class="table dc-table"><thead><tr><th>Nguyên liệu</th><th class="num">Giá hiện hành</th><th class="num">Giá mới</th><th>Đơn vị</th><th>Từ ngày</th><th></th></tr></thead><tbody>${d.listLine.map(l => `<tr><td>${esc(l.ingredientName || l.ingredientCode || '')}</td><td class="num">${nil(l.currentPrice) ? '–' : U.money(l.currentPrice)}</td><td class="num">${nil(l.newPrice) ? esc(l.text || '') : U.money(l.newPrice)}</td><td>${esc(l.unitName || '')}</td><td>${l.effectiveFrom ? U.date(l.effectiveFrom) : ''}</td><td>${UI.tag(T[l.status][0], T[l.status][1])} <span class="small bad">${esc(l.message || '')}</span></td></tr>`).join('')}</tbody></table></div>`;
-            g2('#qiApply').classList.toggle('hide', !(d.up + d.down + d.new));
-          }); };
-          g2('#qiApply').onclick = () => send(true).then(x => { if (!x.ok) return; close(); UI.toast(esc((x.res && x.res.responseMessage) || 'Đã áp dụng'), 'ok'); sm.data = null; APP.refresh(); });
-        } });
-    };
-    const key = sm.date;
-    if (sm.data && sm.key === key) return draw();
-    Store.query('SupplierMaterial/GetMatrix', { Date: sm.date }).then(x => { if (!g('#smBody') || !g('#smBody').isConnected) return; if (!x.ok || !x.data) { g('#smBody').innerHTML = `<div class="notice warn">${I('alert')}<div>${esc(x.message || 'Không tải được')}</div></div>`; return; } sm.data = x.data; sm.key = key; draw(); });
+    location.replace(APP.href('scm-supplier') + (p && p.tab === 'month' ? '?tab=month' : '')); // thay lịch sử – nút Quay lại không bị kẹt
   });
 })();

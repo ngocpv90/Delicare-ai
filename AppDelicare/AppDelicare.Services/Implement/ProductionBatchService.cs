@@ -42,13 +42,14 @@ namespace AppDelicare.Services.Implement
         /// </summary>
         private async Task AutoPassAsync(ProductionBatch batch, List<string> warnings)
         {
-            if (!_rules.BatchAutoPass || batch.Status != ProductionBatchStatus.QcPending || batch.QcStatus == BatchQcStatus.Hold)
+            // QA-1.1 (D-190 b ④): POST_REVIEW – luôn tự Đạt khi đủ lõi + sản lượng (+ không trọng yếu mở ở GATE); lưu mẫu không phải điều kiện (D-42 – chặn ở xuất chuyến).
+            if (!_rules.BatchAutoPassNow || batch.Status != ProductionBatchStatus.QcPending || batch.QcStatus == BatchQcStatus.Hold)
             {
                 return;
             }
             var db = _unitOfWork.DbContext;
             var missing = await ProductionRules.SafetyBlockersAsync(db, batch, _rules, needOutput: true);
-            if (!await ProductionRules.IsPrepDishAsync(db, _rules, batch.DishId)
+            if (!_rules.Qc.IsPostReview && !await ProductionRules.IsPrepDishAsync(db, _rules, batch.DishId)
                 && !await ProductionRules.OrderSampledAsync(db, batch.ProductionOrderId) && !missing.Contains(ConstantHelper.Message.SampleMissing))
             {
                 missing.Add(ConstantHelper.Message.SampleMissing);
@@ -61,7 +62,9 @@ namespace AppDelicare.Services.Implement
             batch.Status = ProductionBatchStatus.Passed;
             batch.QcStatus = BatchQcStatus.Pass;
             batch.QualityStatus = BatchQcStatus.Pass;
-            SetOutputQuality(batch, BatchQcStatus.Pass, "Hệ thống tự Đạt – đủ điều kiện (lõi, sản lượng, lưu mẫu, không lỗi trọng yếu)");
+            SetOutputQuality(batch, BatchQcStatus.Pass, _rules.Qc.IsPostReview
+                ? "Hệ thống tự Đạt – đủ điều kiện (lõi, sản lượng) – chờ QA hậu kiểm"
+                : "Hệ thống tự Đạt – đủ điều kiện (lõi, sản lượng, lưu mẫu, không lỗi trọng yếu)");
             warnings.Add(string.Format(ConstantHelper.Message.BatchAutoPassed, Number(batch)));
         }
         /// <summary>
@@ -446,7 +449,8 @@ namespace AppDelicare.Services.Implement
                 {
                     return Fail(ConstantHelper.Message.ProductionOrderNotFound);
                 }
-                var existing = await ProductionRules.IssuesOf(db, batch).Where(i => i.Status != MaterialIssueStatus.Cancelled).FirstOrDefaultAsync();
+                // Chỉ chặn phiếu riêng của mẻ (số mẻ trong Note); phiếu xuất ca của lệnh (KBEP-1 – tính chung cho các mẻ) không chặn lập phiếu riêng như trước.
+                var existing = await ProductionRules.IssuesOf(db, batch).Where(i => i.Status != MaterialIssueStatus.Cancelled && i.IssueKind != MaterialIssueKind.Shift && i.IssueKind != MaterialIssueKind.Extra).FirstOrDefaultAsync();
                 if (existing != null)
                 {
                     return Fail(string.Format(ConstantHelper.Message.BatchIssueExists, Number(batch), existing.IssueNumber ?? existing.IssueNo, MaterialIssueStatus.Label(existing.Status)));
@@ -520,7 +524,18 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>T17 (spec 8.3 start): Kế hoạch → Đang nấu, giờ bắt đầu thực tế (StartTime); lệnh SX Phát hành → Đang SX. Chưa xuất NL → cảnh báo (không chặn).</summary>
-        public Task<IResult<ProductionBatchDetailModel>> Start(ProductionBatchStartRequest request)
+        public async Task<IResult<ProductionBatchDetailModel>> Start(ProductionBatchStartRequest request)
+        {
+            var result = await StartCoreAsync(request);
+            // KBEP-1 (KIT-E16-2): thông báo cụ thể thay "Lưu thông tin thành công".
+            if (result is Result<ProductionBatchDetailModel> ok && ok.ResponseCode == 200 && ok.Data?.Batch is { } started)
+            {
+                ok.ResponseMessage = string.Format(ConstantHelper.Message.BatchStartedAt, started.BatchNumber, started.ActualStart ?? _clock.Now);
+            }
+            return result;
+        }
+
+        private Task<IResult<ProductionBatchDetailModel>> StartCoreAsync(ProductionBatchStartRequest request)
             => RunAsync(request.Id, "bắt đầu nấu", [ProductionBatchStatus.Planned], async (batch, order, actor, warnings) =>
             {
                 var db = _unitOfWork.DbContext;
@@ -532,11 +547,32 @@ namespace AppDelicare.Services.Implement
                     }
                     batch.KitchenWorkstationId = ws;
                 }
-                if (!await ProductionRules.IssuesOf(db, batch).AnyAsync(i => i.Status == MaterialIssueStatus.Issued))
+                // SCB-2.3 / D-163 c (#5): chưa xuất đủ nguyên liệu cho mẻ (bảng Nguyên liệu & xuất kho – đã tính phần kho bảo quản cấp) → phải ghi lý do mới bắt đầu nấu;
+                // có lý do → AuditChange "StartNotIssued" + cảnh báo. Không có định mức → giữ cảnh báo cũ (không chặn).
+                var board = await MaterialBoardAsync(batch.Id);
+                var shortLines = board?.ListLine.Where(l => l.Status is "short" or "none" or "draft").ToList() ?? [];
+                DateTime now = _clock.Now;
+                if (shortLines.Count > 0)
+                {
+                    string list = string.Join(", ", shortLines.Take(4).Select(l => $"{l.IngredientName} thiếu {ProductionRules.NumVi(Math.Round(l.Shortage, 3))} {l.UnitName}"))
+                        + (shortLines.Count > 4 ? $"… (+{shortLines.Count - 4})" : string.Empty);
+                    string? reason = request.Note?.Trim();
+                    if (string.IsNullOrEmpty(reason) || reason.Length < 3)
+                    {
+                        return string.Format(ConstantHelper.Message.BatchStartNotIssuedNeedReason, Number(batch), list);
+                    }
+                    db.AuditChange.Add(new AuditChange
+                    {
+                        Id = Guid.NewGuid(), IdChange = batch.Id, EntityName = "ProductionBatche", Action = "StartNotIssued",
+                        Changes = $"- Bắt đầu nấu mẻ {Number(batch)} khi chưa xuất đủ nguyên liệu ({list}). Lý do: {reason}", CreatedDate = now, CreatedBy = actor.UserId, IsDeleted = false,
+                    });
+                    warnings.Add(string.Format(ConstantHelper.Message.BatchStartNotIssuedLogged, Number(batch)));
+                }
+                else if (!await ProductionRules.IssuesOf(db, batch).AnyAsync(i => i.Status == MaterialIssueStatus.Issued)
+                         && !await db.InventoryTransaction.AnyAsync(t => !t.IsDeleted && t.ReferenceType == InventoryReferenceType.KitchenSupply && t.ReferenceId == batch.Id))
                 {
                     warnings.Add(string.Format(ConstantHelper.Message.BatchNotIssuedWarning, Number(batch)));
                 }
-                DateTime now = _clock.Now;
                 batch.Status = ProductionBatchStatus.Cooking;
                 batch.StartTime = now;
                 if (order.Status == ProductionOrderStatus.Released)
@@ -629,6 +665,20 @@ namespace AppDelicare.Services.Implement
                         MeasuredAt = now, SourceChannel = "MANUAL", RecordedBy = actor.UserId, CorrectiveAction = corrective,
                     });
                 }
+                // KBEP-1 (KIT-E16-5): lần đo lại sau khắc phục – dòng nhật ký thứ hai (sổ chỉ ghi thêm), lần đo dưới ngưỡng + hành động vẫn giữ.
+                if (measured && !within && request.RecheckTemperatureC is { } recheck)
+                {
+                    bool recheckOk = recheck >= min;
+                    _unitOfWork.TemperatureLogRepository.Add(new TemperatureLog
+                    {
+                        Id = Guid.NewGuid(), ProductionBatchId = batch.Id, MeasurementType = ProductionCode.CoreMeasurement, TemperatureC = recheck, MinAllowedC = min, IsWithinRange = recheckOk,
+                        MeasuredAt = now.AddSeconds(1), SourceChannel = "MANUAL", RecordedBy = actor.UserId, CorrectiveAction = recheckOk ? null : corrective,
+                    });
+                    if (recheckOk)
+                    {
+                        warnings.Add(string.Format(ConstantHelper.Message.CoreTempRechecked, ProductionRules.Num(temp), ProductionRules.Num(recheck)));
+                    }
+                }
                 if (!within)
                 {
                     warnings.Add(string.Format(ConstantHelper.Message.CoreTempBelowWarning, ProductionRules.Num(temp), ProductionRules.Num(min)));
@@ -704,7 +754,7 @@ namespace AppDelicare.Services.Implement
             var model = new ProductionBatchStartManyModel();
             foreach (Guid id in request.ListId.Distinct())
             {
-                var r = await Start(new ProductionBatchStartRequest { Id = id });
+                var r = await Start(new ProductionBatchStartRequest { Id = id, Note = request.Note });
                 if (r.ResponseCode == 200)
                 {
                     model.ListStarted.Add(id);

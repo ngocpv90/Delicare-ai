@@ -126,12 +126,13 @@
   }
   D.page({
     id: 'crm-order-detail', screen: 'crm-order', table: 'Order', kind: 'doc', api: 'Order/GetOverview', resource: 'Order',
+    nav: true, // DNG-2.4 (D-178 f): ‹ n / N › theo danh sách đơn đang lọc của Đơn hàng theo ngày (UI._nav['crm-order'])
     head: x => {
       const d = x.detail || {}, o = d.order || {}, acts = d.allowedActions || [], ed = D.can('crm-order', 'edit');
       return {
         title: 'Đơn ' + (o.orderNumber || o.orderNo || ''), no: o.orderNumber || o.orderNo, avatar: 'ĐH', avatarCls: 'biz',
         tags: [UI.badge(o.status, 'Order', 'Status'), d.pendingApprovalNo ? UI.tag('Chờ duyệt ' + d.pendingApprovalNo, 'orange') : '',
-          d.isAfterCutoff && !['Cancelled', 'Delivered', 'Reconciled'].includes(o.status) ? UI.tag('Đã quá giờ chốt', 'red') : ''],
+          d.isAfterCutoff && !['Cancelled', 'Delivered', 'Reconciled'].includes(o.status) ? UI.tag(d.changeWindow === 'CLOSED' ? 'Đã quá thời gian thay đổi' : 'Đã quá giờ chốt – sửa cần duyệt trước 23:59', d.changeWindow === 'CLOSED' ? 'gray' : 'red') : ''],
         meta: [esc(d.customerName || ''), d.locationName && esc(d.locationName), o.mealDate && 'Ngày ăn ' + D.dmy(o.mealDate), d.contractNumber && esc('HĐ ' + d.contractNumber), x.responsibleName && esc('Phụ trách: ' + x.responsibleName)],
         steps: D.stepsOf(ORDER_FLOW, o.status, ['Cancelled'], s => UI.statusVi('Order', 'Status', s)),
         buttons: [
@@ -244,6 +245,7 @@
   const CONTRACT_FLOW = ['Draft', 'PendingApproval', 'Active', 'Expired'];
   D.page({
     id: 'crm-contract-detail', screen: 'crm-contract', table: 'Contract', kind: 'doc', api: 'Contract/GetOverview', resource: 'Contract',
+    nav: true, // DMTC-4.1 (D-174 h): ‹ n / N › theo danh sách hợp đồng đang lọc
     head: x => {
       const d = x.detail || {}, c = d.contract || {}, acts = d.allowedActions || [], ed = D.can('crm-contract', 'edit');
       return {
@@ -310,10 +312,14 @@
   const historyHtml = list => (list.length ? `<div class="timeline">${list.map(h => `<div class="tl ${h.newStatusName === 'Từ chối' ? 'red' : h.newStatusName && h.newStatusName !== h.oldStatusName ? '' : 'orange'}"><b>${esc(U.dt(h.eventAt))} · ${esc(h.newStatusName && h.newStatusName !== h.oldStatusName ? (h.oldStatusName ? h.oldStatusName + ' → ' : '') + h.newStatusName : 'Ghi chú')}</b><small>${[h.actorName && esc(h.actorName), h.comment && esc(h.comment)].filter(Boolean).join(' · ')}</small></div>`).join('')}</div>` : D.none);
   D.page({
     id: 'log-complaint-detail', screen: 'log-complaint', table: 'CustomerComplaint', kind: 'doc', api: 'CustomerComplaint/GetOverview', resource: 'CustomerComplaint',
+    nav: true, // DMTC-4.7: ‹ n / N › theo danh sách phản ánh đang lọc
     head: x => {
       const d = x.detail || {}, c = d.complaint || {}, acts = d.allowedActions || [], ed = D.can('log-complaint', 'edit');
       const nx = APP.nextStatus('CustomerComplaint', 'ComplaintStatus', c.complaintStatus);
       const canBu = x.canCompensate && Store.perm('log-complaint').add === true && Store.perm('crm-order').add === true && !!APP.logComplaint;
+      // KTS-1 (CS-E21-2): Ghi giảm trừ vào đối soát – phản ánh lỗi Delicare có đơn gốc, người có Sửa Đối soát suất ăn.
+      const canDeduct = !!c.orderId && ['SHORTAGE', 'DAMAGED', 'TEMPERATURE'].includes(String(c.categoryCode || '').toUpperCase()) && !['Closed', 'Rejected'].includes(c.complaintStatus)
+        && Store.perm('crm-reconciliation').edit === true && !!APP.reconDeduct;
       return {
         title: 'Phản ánh ' + (c.complaintNo || ''), no: c.complaintNo, avatar: 'PA', avatarCls: 'biz',
         tags: [UI.badge(c.complaintStatus, 'CustomerComplaint', 'ComplaintStatus'), c.severity ? UI.badge(c.severity) : '', d.isOverdue ? UI.tag('Quá hạn xử lý', 'red') : ''],
@@ -322,6 +328,7 @@
         buttons: [
           { act: 'next', icon: 'approve', label: nx ? '→ ' + esc(UI.statusVi('CustomerComplaint', 'ComplaintStatus', nx)) : '', ok: ed && !!nx && !!APP.logComplaint, primary: true },
           { act: 'compensate', icon: 'plus', label: 'Tạo đơn bù', ok: canBu },
+          { act: 'deduct', icon: 'calc', label: 'Ghi giảm trừ', ok: canDeduct },
           { act: 'comment', icon: 'msg', label: 'Thêm ghi chú', ok: ed && acts.includes('addComment') && !!UI.liveAct },
           { act: 'edit', icon: 'edit', label: 'Sửa', ok: ed && acts.includes('update') },
         ],
@@ -361,6 +368,7 @@
       if (act === 'next' && APP.logComplaint) APP.logComplaint.next(row, APP.nextStatus('CustomerComplaint', 'ComplaintStatus', c.complaintStatus));
       else if (act === 'reject' && APP.logComplaint) APP.logComplaint.next(row, 'Rejected');
       else if (act === 'compensate' && APP.logComplaint) APP.logComplaint.compensate(row);
+      else if (act === 'deduct' && APP.reconDeduct) APP.reconDeduct(row);
       else if (act === 'comment' && UI.liveAct) UI.liveAct('gx-comment', row, noop, 'CustomerComplaint');
       else if (act === 'edit') editRow('CustomerComplaint', id);
       else if (act === 'customer') APP.go('crm-customer-360?id=' + encodeURIComponent(c.customerId));

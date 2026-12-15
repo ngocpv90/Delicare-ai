@@ -31,7 +31,7 @@ namespace AppDelicare.Model.Helper
         /// <summary>BE2.3 (D-46): BusinessType của ApprovalRequest khi duyệt đề nghị mua (handler <c>PurchaseRequestApprovalHandler</c>).</summary>
         public const string BusinessType = "PURCHASE_REQUEST";
         /// <summary>Màn hình nghiệp vụ.</summary>
-        public const string ScreenId = "scm-pr";
+        public const string ScreenId = "scm-purchase";
         /// <summary>D-46: cấp 1 – Trưởng bộ phận Mua hàng (mục <c>#/wf-inbox?type=scm-pr-l1</c>).</summary>
         public const string Level1ScreenId = "scm-pr-l1";
         /// <summary>D-46: cấp 2 – Giám đốc vận hành (mục <c>#/wf-inbox?type=scm-pr-l2</c>).</summary>
@@ -74,6 +74,47 @@ namespace AppDelicare.Model.Helper
     /// T15 – trạng thái đơn mua NCC (STATUS_CATALOG: PurchaseOrder.Status, PROPOSED – BA/PO CONFIRM). Thêm <c>PendingApproval</c> (chờ duyệt 1 cấp
     /// qua engine T12 – giống PurchaseRequest) – GAP-PUR-02.
     /// </summary>
+    /// <summary>SCB-3 (D-161 f, GAP-SCB-06): loại đơn mua – cột PurchaseOrder.OrderKind.</summary>
+    public static class PurchaseOrderKind
+    {
+        /// <summary>Đơn ngày (cuốn chiếu D-137 – như trước D-161).</summary>
+        public const string Daily = "DAILY";
+        /// <summary>Đơn tuần – lập khi chốt đơn tuần (Thứ 7), gom bằng WeeklyOrderNo.</summary>
+        public const string Weekly = "WEEKLY";
+        /// <summary>Đơn phát sinh – job trong tuần lập cho phần chênh so với đơn tuần (gắn cùng WeeklyOrderNo).</summary>
+        public const string Adhoc = "ADHOC";
+    }
+
+    /// <summary>GAP-COL-1 (D-182 q): <c>PurchaseRequest.RequestKind</c> – thay tiền tố thẻ trong Note.</summary>
+    public static class PurchaseRequestKind
+    {
+        /// <summary>Yêu cầu mua / đề nghị lập tay, từ tồn tối thiểu, thay thế nguyên liệu… (mặc định).</summary>
+        public const string Request = "REQUEST";
+        /// <summary>Phiếu mua (PM-…) – trước đây thẻ [PHIEU_MUA].</summary>
+        public const string Slip = "SLIP";
+        /// <summary>Đề nghị do kế hoạch mua tự động lập – trước đây "[Kế hoạch mua tự động]".</summary>
+        public const string PlanAuto = "PLAN_AUTO";
+        /// <summary>Hệ thống tự lập khác – trước đây [TU_LAP].</summary>
+        public const string Auto = "AUTO";
+        /// <summary>Đề nghị mua bao bì thiếu (ACC-6) – trước đây [DN_BB:].</summary>
+        public const string Packaging = "PACKAGING";
+    }
+
+    /// <summary>GAP-COL-1: <c>PurchaseRequestLine.LineKind</c> – dòng giảm không còn là số âm.</summary>
+    public static class PurchaseLineKind
+    {
+        public const string Increase = "INCREASE";
+        public const string Decrease = "DECREASE";
+    }
+
+    /// <summary>GAP-COL-1: <c>PurchaseRequestLine.DecisionStatus</c> – quyết định nhóm NCC × ngày của dòng phiếu mua.</summary>
+    public static class PurchaseLineDecision
+    {
+        public const string Pending = "PENDING";
+        public const string Approved = "APPROVED";
+        public const string Rejected = "REJECTED";
+    }
+
     public static class PurchaseOrderStatus
     {
         public const string Draft = "Draft";

@@ -29,8 +29,8 @@ namespace AppDelicare.Services.Implement
                               join c in db.ContainerReturn.AsNoTracking() on i.ContainerReturnId equals c.Id
                               where !r.IsDeleted && r.ChemicalUsed != null && r.ChemicalUsed != ""
                               orderby r.CheckedAt descending
-                              select new { r.ChemicalUsed, c.Note }).Take(30).ToListAsync();
-            return (rows.FirstOrDefault(x => string.Equals(PackagingRules.TypeOf(x.Note), packagingType, StringComparison.OrdinalIgnoreCase)) ?? rows.FirstOrDefault())?.ChemicalUsed;
+                              select new { r.ChemicalUsed, c.PackagingType }).Take(30).ToListAsync();
+            return (rows.FirstOrDefault(x => string.Equals(x.PackagingType, packagingType, StringComparison.OrdinalIgnoreCase)) ?? rows.FirstOrDefault())?.ChemicalUsed;
         }
 
         /// <summary>
@@ -105,7 +105,7 @@ namespace AppDelicare.Services.Implement
             {
                 var cr = ins.TryGetValue(b.ReturnInspectionId, out var crId) ? crs.GetValueOrDefault(crId) : null;
                 return new BatchInfo(b, cr?.CustomerId, cr?.CustomerId is { } c ? custs.GetValueOrDefault(c) : null,
-                    PackagingRules.TypeOf(cr?.Note) ?? _rules.PackagingDefaultType, cr == null ? null : dos.GetValueOrDefault(cr.DeliveryOrderId));
+                    cr?.PackagingType ?? _rules.PackagingDefaultType, cr == null ? null : dos.GetValueOrDefault(cr.DeliveryOrderId));
             })];
         }
 
@@ -127,7 +127,7 @@ namespace AppDelicare.Services.Implement
                     int missing = Math.Max(0, c.ExpectedQuantity - c.ReturnedQuantity);
                     return new CleaningWaitingCardModel
                     {
-                        ContainerReturnId = c.Id, CustomerName = c.CustomerId is { } cid ? custs.GetValueOrDefault(cid) : null, PackagingType = TypeLabel(PackagingRules.TypeOf(c.Note) ?? _rules.PackagingDefaultType),
+                        ContainerReturnId = c.Id, CustomerName = c.CustomerId is { } cid ? custs.GetValueOrDefault(cid) : null, PackagingType = TypeLabel(c.PackagingType ?? _rules.PackagingDefaultType),
                         DeliveryNumber = dos.GetValueOrDefault(c.DeliveryOrderId), ReturnDate = c.ReturnDate, ExpectedQuantity = c.ExpectedQuantity, ReturnedQuantity = c.ReturnedQuantity,
                         DamagedQuantity = c.DamagedQuantity, MissingQuantity = missing,
                         SuggestedResult = missing > 0 ? ReturnInspectionResult.Shortage : c.DamagedQuantity > 0 ? ReturnInspectionResult.Damaged : ReturnInspectionResult.Ok,
@@ -209,7 +209,7 @@ namespace AppDelicare.Services.Implement
                 }
                 foreach (var c in await db.ContainerReturn.AsNoTracking().Where(c => !c.IsDeleted && c.Status == ContainerReturnStatus.Returned).ToListAsync())
                 {
-                    Of(PackagingRules.TypeOf(c.Note)).WaitingInspection += Math.Max(0, c.ReturnedQuantity - c.DamagedQuantity);
+                    Of(c.PackagingType).WaitingInspection += Math.Max(0, c.ReturnedQuantity - c.DamagedQuantity);
                 }
                 DateTime end = forDate.AddDays(1);
                 var orders = await db.Order.AsNoTracking().Where(o => !o.IsDeleted && o.Status != null && OrderConfirmed.Contains(o.Status)

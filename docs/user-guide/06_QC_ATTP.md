@@ -14,14 +14,11 @@ updated: 2026-11-28
 ## 2. Màn hình được dùng
 
 <!-- MENU5:BEGIN – bảng sinh từ ma trận D-79 (tools/AppDelicare.CodeGen --layers security), không sửa tay -->
-Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
+Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 | Menu › Mục | screen-id | QA |
 |---|---|---|
 | Việc của tôi › Việc của tôi | `hr-my` | X |
-| Phê duyệt › Kiểm tra hàng nhập | `wf-inbox?type=qc-inspection` | Duyệt |
-| Phê duyệt › Mẻ nấu | `wf-inbox?type=prod-batch` | Duyệt |
-| Phê duyệt › Giữ / thả lô | `wf-inbox?type=scm-lot` | Duyệt |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt |
 | Điều hành › Bảng điều hành | `dash-exec` | X |
@@ -35,19 +32,25 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X |
 | Mua hàng › Nhà cung cấp | `scm-supplier` | X |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X |
-| Quản lý Kho › Nhận hàng | `scm-gr` | X |
-| Quản lý Kho › Sơ chế hôm nay | `scm-prep` | X |
-| Quản lý Kho › Tồn kho | `scm-inv-balance` | X |
+| Quản lý Kho › Việc kho hôm nay | `scm-today` | X |
+| Quản lý Kho › Sơ chế hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-prep` | X |
+| Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X |
+| Quản lý Kho › Chứng từ kho | `scm-docs` | X |
+| Quản lý Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | X |
+| Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | X |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X |
-| Sản xuất › Mẻ nấu | `prod-batch` | X |
-| Chất lượng & ATTP › Sổ kiểm tra hàng nhập | `qc-inspection` | S (IX) |
-| Chất lượng & ATTP › Kiểm tra theo ca / mẻ | `qc-checklist-result` | S (IX) |
-| Chất lượng & ATTP › Nhật ký nhiệt độ | `qc-temperature` | S (IX) |
-| Chất lượng & ATTP › Vệ sinh khay hộp | `qc-cleaning` | S (IX) |
+| Sản xuất › Sổ sản xuất | `prod-book` | X (IX) |
+| Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | S |
+| Chất lượng & ATTP › Hậu kiểm QA | `qc-review` | S (IX) |
 | Chất lượng & ATTP › Sự cố nhà cung cấp | `qc-supplier-issue` | Q |
+| Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) |
 | Chất lượng & ATTP › Bộ kiểm tra ATTP | `qc-checklist` | Q |
-| Đóng gói & Giao hàng › Điều phối giao hàng | `log-route` | X |
-| Đóng gói & Giao hàng › Theo dõi giao hàng | `log-execution` | X |
+| Chất lượng & ATTP › Sổ kiểm tra hàng nhập (tab của Sổ ATTP, không lên menu) | `qc-inspection` | S (IX) |
+| Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | S (IX) |
+| Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S (IX) |
+| Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | S (IX) |
+| Đóng gói & Giao hàng › Giao hàng hôm nay | `log-route` | X |
+| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | X |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X |
 | Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X |
 | Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | X |
@@ -73,14 +76,30 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Có sự cố NCC | Xử lý trong hạn (mặc định 2 ngày) | `qc-supplier-issue` |
 | Khay thu hồi về | Kiểm tra → vệ sinh 6 bước → kết luận | `qc-cleaning` |
 
+## 3b. Từ QA-1 (D-190): vận hành tự kiểm · QA hậu kiểm
+Menu **Chất lượng & ATTP** còn 5 mục: **Ghi ATTP hôm nay** · **Hậu kiểm QA** · **Sự cố nhà cung cấp** · **Sổ ATTP** · Bộ kiểm tra. Hàng nhập, mẻ nấu, kiểm tra ca, nhiệt độ, vệ sinh khay **không chờ QA** – vận hành tự kiểm, QA hậu kiểm sau (không chặn hàng). Các mục 4.1 / 4.3 / 4.4 / 4.6 bên dưới giờ là tab của *Ghi ATTP hôm nay* (ghi) và *Sổ ATTP* (tra cứu); link cũ tự mở đúng tab.
+
+**Hậu kiểm QA** (`#/qc-review` – trang đầu của QA):
+1. Đầu trang: *n chờ hậu kiểm · n quá hạn (qua ca) · Hậu kiểm 7 ngày %*. 4 tab: **Cần hậu kiểm** · **Ngoài ngưỡng & khắc phục** · **Sự cố & phản ánh** · **Đã hậu kiểm**. Lọc Loại (Hàng nhập, Sơ chế, Mẻ nấu, Lưu mẫu, Kiểm tra ca, Nhiệt độ, Vệ sinh khay, Giao hàng), Ưu tiên; ‹ › đổi ngày.
+2. Xem nhanh: chọn nhiều dòng → **Đạt n**; một dòng → **Đạt**. Bấm nhầm → **Hoàn tác** trên thông báo (trong vài giây) hoặc ở tab Đã hậu kiểm. Dòng do chính mình ghi không hậu kiểm được (người khác hậu kiểm). Bấm dòng → chứng từ gốc.
+3. **Không đạt…** → nhập lý do + chọn ít nhất 1 hành động: *Lập sự cố NCC* / *Trả NCC phần còn lại* (hàng nhập, sơ chế – lô còn lại tự Tạm giữ); *Giao việc khắc phục* cho nhóm phụ trách khu (hạn 2 giờ / hết ca / 24 giờ – người nhận thấy thẻ "Khắc phục ATTP" ở Việc của tôi, bấm **Đã khắc phục** ghi đã làm gì); *Tạm giữ khẩn cấp* lô / mẻ – báo COO kèm truy xuất đơn / chuyến / khách.
+4. Tab **Sự cố & phản ánh**: tạm giữ khẩn cấp (COO bấm **Thả** hoặc **Đề xuất hủy**, hạn 2 giờ), sự cố NCC đang mở, phản ánh khách về chất lượng / vệ sinh → **Mở** màn xử lý.
+
+**Ghi ATTP hôm nay** (`#/qc-record` – Bếp, Kho, Tổ khay): tab Kiểm tra theo ca · Nhiệt độ · Vệ sinh khay – chỉ hiện tab / bộ kiểm tra của khu mình. Cách ghi như mục 4.3 / 4.4 / 4.6 (mặc định Đạt, "Đạt tất cả", Không đạt bắt buộc khắc phục). Việc kho hôm nay / Bếp hôm nay hiện chỉ số **n lượt ATTP đến hạn** – bấm mở Ghi ATTP hôm nay. Bot nhắc lượt đến hạn gửi theo khu.
+
+**Sổ ATTP** (`#/qc-book`): 6 tab Hàng nhập · Kiểm tra ca / mẻ · Nhiệt độ · Vệ sinh khay · Lưu mẫu · Hậu kiểm QA; In sổ / Xuất Excel trong từng tab.
+
+**Lô tạm giữ**: trang lô hiện *Khả dụng 0* (không xuất được). Trang lô / phiếu nhập có nút **Lập sự cố NCC** điền sẵn NCC + phiếu nhập + lô; ô Nhà cung cấp có ô tìm. Danh sách sự cố xếp Mới + quá hạn lên đầu, mới báo trước.
+
 ## 4. Thao tác từng bước
 
 ### 4.1 Kiểm tra hàng nhập – hàng chờ ở **Phê duyệt › Kiểm tra hàng nhập** + **Sổ kiểm tra hàng nhập** (`qc-inspection`, UI-6.29)
-**Kết luận (QA):**
-1. Mở **Phê duyệt › Kiểm tra hàng nhập** (`#/wf-inbox?type=qc-inspection`; sổ hiện khung vàng *N phiếu nhận hàng chờ kết luận → Mở hàng chờ*). Mỗi phiếu: số phiếu nhập, NCC, giờ nhận, nguyên liệu + vùng nhiệt độ.
-2. **Kiểm tra & kết luận** → **cùng form Nhận hàng** đã điền sẵn số nhận, lô, hạn dùng, nhiệt độ do kho nhập. Chỉ sửa dòng có vấn đề: Nhiệt độ, Cảm quan, Bao bì, **Kết quả** (Đạt / Đạt một phần / Không đạt – điền sẵn theo gợi ý), Số đạt, Nhận xét (bắt buộc khi không Đạt).
-3. **Kết luận & nhập kho** → hệ thống ghi sổ phần đạt, lập lô; dòng không đạt → tự lập **Sự cố NCC**. **Người kiểm** = nhân viên gắn với tài khoản đang kết luận (tự ghi, FIX-E2E-1.3); thông báo "đã lập sự cố" chỉ hiện khi hệ thống thật sự lập.
-- QA đứng ở cửa kho: mở **Nhận hàng** → form có nút **Kết luận & nhập kho** (tạo phiếu + kết luận một lần).
+**Kết luận (QA)** – KHO-3.6 (D-184):
+1. Mở **Phê duyệt › Kiểm tra hàng nhập** (`#/wf-inbox?type=qc-inspection`; sổ hiện khung vàng *N phiếu nhận hàng chờ kết luận → Mở hàng chờ*). Tab **Chờ kết luận** / **Đã kết luận (7 ngày)**, lọc NCC. Mỗi dòng = một phiếu nhận: số phiếu, NCC, giờ nhận, mặt hàng + nhiệt độ.
+2. **Đạt** (một bấm) → mọi dòng của phiếu Đạt, hệ thống ghi sổ, lập lô; hàng cần sơ chế mà Kho để tích *Giao sơ chế* → tự sang Tổ sơ chế. Có **Hoàn tác** ngay sau khi bấm. Phiếu có dòng *Có điều kiện* / vượt ngưỡng / cần xác nhận không rã đông → **Đạt** mở form đầy đủ để xác nhận từng dòng.
+3. **Không đạt…** → hộp chọn kết quả từng dòng (Không đạt / Đạt một phần + số đạt), **lý do** + ghi chú → hệ thống ghi sổ phần đạt, dòng không đạt tự lập **Sự cố NCC**.
+4. Form kết luận đầy đủ: trang chi tiết phiếu nhận → **Kiểm tra & kết luận**.
+- **Người kiểm** = nhân viên gắn với tài khoản đang kết luận (tự ghi). ⛔ **Người đã nhận hàng (lập phiếu) không được kết luận QA phiếu đó** – kể cả khi có quyền QA; QA đứng ở cửa kho không tự nhận hàng rồi tự kết luận.
 
 **Sổ kiểm tra hàng nhập (chỉ xem):** mỗi dòng = một nguyên liệu trong phiếu nhận, **gom theo ngày** (mở / gập; "N phiếu · M dòng · K không đạt"; nút **In ngày**). Cột Giờ · Nguyên liệu (bảo quản) · NCC (+ số phiếu) · Lô kho · Hạn dùng · Nhận / đạt · Nhiệt độ (màu theo vùng + ngưỡng) · Cảm quan / bao bì · Kết quả · Người kiểm (hoặc **Tự đạt**) · In.
 - Lọc: ô tìm (nguyên liệu, NCC, số lô, số phiếu); kỳ **Hôm nay · 7 ngày · Tháng này · Chọn khoảng**; Kết quả (gồm *Nhận có điều kiện*, *Chờ kết luận*); Bảo quản; NCC; **Chỉ nhiệt độ ngoài ngưỡng**. 4 thẻ: Lượt kiểm · Tỷ lệ đạt · Có điều kiện / Không đạt · Nhiệt độ ngoài ngưỡng.
@@ -99,7 +118,7 @@ Ngưỡng nhiệt độ nhận hàng:
 **Đạt một phần:** chọn Đạt một phần → hiện ô **Số đạt** (> 0 và nhỏ hơn số nhận) – chỉ phần đạt được nhập kho. **Hàng đông lạnh** nhận có điều kiện (−18 … −15 °C) → tick **Không có dấu hiệu rã đông** (bắt buộc).
 
 ### 4.2 Sự cố nhà cung cấp – `qc-supplier-issue` (UI-6.33)
-- **Danh sách:** chip trạng thái có số đếm **Chưa đóng** (mặc định) · Mới · Đang xử lý · Đã xử lý · Đóng · Tất cả; quá hạn lên đầu + nhãn đỏ; cột NCC · Mô tả ngắn (rê chuột xem đủ) · Loại · Mức độ · Phiếu nhập / đơn mua · Hạn xử lý · Phụ trách · Trạng thái (+ hướng xử lý). Lọc NCC · Loại · Mức độ · kỳ (30 / 90 ngày), ô tìm. 4 thẻ: Chưa đóng · Quá hạn · Mới trong 30 ngày · NCC nhiều sự cố nhất (30 ngày).
+- **Danh sách (DMTC-4.10):** tab **Tất cả · Mới · Đang xử lý · Quá hạn** (chỉ sự cố chưa xử lý xong, quá hạn xử lý theo hạn máy chủ tính); quá hạn luôn lên đầu + nhãn đỏ. Cột NCC · Mô tả ngắn (rê chuột xem đủ) · Loại · Mức độ · Phiếu nhập / đơn mua · Hạn xử lý · Phụ trách · Trạng thái (+ hướng xử lý). Lọc **Trạng thái · Nhà cung cấp** (có số sự cố từng NCC – thay thẻ "NCC nhiều sự cố nhất") **· Loại · Mức độ · Thời gian báo** (30 ngày qua / 31 – 90 ngày / trước 90 ngày); ô tìm mô tả, NCC, số phiếu, người phụ trách. Mở từ hồ sơ NCC (`?supplier=`) → đã lọc sẵn NCC đó.
 - **Nút bước tiếp trên dòng:** **Nhận xử lý** (bạn là người phụ trách) → **Đã xử lý** (chọn **hướng xử lý**: Đổi hàng · Trả hàng · Trừ tiền thanh toán · Cảnh cáo nhà cung cấp · Khác + ghi chú bắt buộc) → **Đóng**; **Mở lại** (ghi lý do).
 - Bấm dòng → ngăn chi tiết (mô tả đủ, chứng từ, hướng xử lý, tab **Lịch sử**). **Sửa** chỉ khi Mới / Đang xử lý (Loại, Mức độ, Mô tả, chứng từ).
 - **Lập sự cố** (nút đầu màn): **Nhà cung cấp\*** · **Loại\*** (Chất lượng · Nhiệt độ · Giao trễ · Giao thiếu · Sai quy cách · Giấy tờ / hóa đơn · Khác) · **Mức độ** (Cao · Trung bình · Thấp) · **Mô tả\*** · Phiếu nhập / đơn mua của NCC đã chọn. Trạng thái Mới, hạn xử lý tự tính.
@@ -207,3 +226,6 @@ Phân hệ **🧽 ATTP / QC** (bot Vận hành):
 - 🌡 **Cảnh báo ATTP** (`/canhbao`) – nhiệt độ ngoài ngưỡng, lô giữ / cận date.
 - QR khu vệ sinh (`?start=CLEAN`) – xem lô vệ sinh hôm nay (ghi kết quả trên web).
 - Thông báo 🔴: lỗi trọng yếu checklist, nhiệt độ lõi < 70 °C, nhiệt độ kho (IoT) ngoài ngưỡng, QC đầu vào không đạt – thẻ có **🛠 Nhận xử lý / ✅ Đã xử lý**, quá 10′ chưa ai nhận thì leo thang COO.
+
+## 8. Chứng từ kho (KHO-4, D-185) – `scm-docs`
+- QA thấy 2 tab: **Nhận hàng** (phiếu nhận, kết quả QC) và **Trả NCC** (hàng Không đạt trả nhà cung cấp) – chỉ xem. Kết luận QA vẫn ở Phê duyệt › Kiểm tra hàng nhập.

@@ -1,0 +1,82 @@
+[
+ {
+  "group": "",
+  "name": "Việc của tôi",
+  "screen": "hr-my"
+ },
+ {
+  "group": "Kinh doanh",
+  "name": "Khách hàng",
+  "screen": "crm-customer"
+ },
+ {
+  "group": "Kinh doanh",
+  "name": "Hợp đồng",
+  "screen": "crm-contract"
+ },
+ {
+  "group": "Kinh doanh",
+  "name": "Đăng ký suất tuần",
+  "screen": "crm-order-week"
+ },
+ {
+  "group": "Kinh doanh",
+  "name": "Đơn hàng theo ngày",
+  "screen": "crm-order"
+ },
+ {
+  "group": "Kinh doanh",
+  "name": "Đối soát suất ăn",
+  "screen": "crm-reconciliation"
+ },
+ {
+  "group": "Kinh doanh",
+  "name": "Phản ánh khách hàng",
+  "screen": "log-complaint"
+ },
+ {
+  "group": "Kế toán",
+  "name": "Bảng kê thanh toán",
+  "screen": "crm-billing"
+ },
+ {
+  "group": "Thực đơn & Món ăn",
+  "name": "Thực đơn tuần",
+  "screen": "menu-menu"
+ },
+ {
+  "group": "Thực đơn & Món ăn",
+  "name": "Món ăn",
+  "screen": "menu-dish"
+ },
+ {
+  "group": "Đóng gói & Giao hàng",
+  "name": "Giao hàng hôm nay",
+  "screen": "log-route"
+ },
+ {
+  "group": "Đóng gói & Giao hàng",
+  "name": "Sổ giao hàng",
+  "screen": "log-execution"
+ },
+ {
+  "group": "Đóng gói & Giao hàng",
+  "name": "Khay hộp theo khách",
+  "screen": "log-packaging-ledger"
+ },
+ {
+  "group": "Đóng gói & Giao hàng",
+  "name": "Loại hộp / khay",
+  "screen": "log-packaging-type"
+ },
+ {
+  "group": "Tài liệu & Tri thức",
+  "name": "Kho tri thức",
+  "screen": "knowledge"
+ },
+ {
+  "group": "Tài liệu & Tri thức",
+  "name": "Hướng dẫn sử dụng",
+  "screen": "user-guide"
+ }
+]

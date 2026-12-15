@@ -15,7 +15,7 @@ updated: 2026-11-28
 ## 2. Màn hình được dùng
 
 <!-- MENU5:BEGIN – bảng sinh từ ma trận D-79 (tools/AppDelicare.CodeGen --layers security), không sửa tay -->
-Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
+Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 | Menu › Mục | screen-id | OPS-KIT | OPS-LOG |
 |---|---|---|---|
@@ -29,23 +29,28 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X | X |
 | Kinh doanh › Khách hàng | `crm-customer` | — | X |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | — | X |
-| Bán lẻ › Đơn khách lẻ | `sal-retail-order` | X (IX) | Sửa (IX) |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | — |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | S | — |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | — |
-| Quản lý Kho › Sơ chế hôm nay | `scm-prep` | S (IX) | — |
-| Quản lý Kho › Xuất kho | `scm-issue` | X | — |
-| Quản lý Kho › Tồn kho | `scm-inv-balance` | X | — |
+| Quản lý Kho › Việc kho hôm nay | `scm-today` | X | — |
+| Quản lý Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | X | — |
+| Quản lý Kho › Sơ chế hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-prep` | S (In) | — |
+| Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X | — |
+| Quản lý Kho › Chứng từ kho | `scm-docs` | X | — |
+| Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | — |
+| Sản xuất › Bếp hôm nay | `prod-kitchen-today` | S | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X |
-| Sản xuất › Mẻ nấu | `prod-batch` | S | — |
-| Sản xuất › Hao hụt | `prod-waste` | S | — |
-| Chất lượng & ATTP › Kiểm tra theo ca / mẻ | `qc-checklist-result` | S | — |
-| Chất lượng & ATTP › Nhật ký nhiệt độ | `qc-temperature` | S | X |
-| Chất lượng & ATTP › Vệ sinh khay hộp | `qc-cleaning` | S | — |
+| Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | — |
+| Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | S | S |
+| Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) | X (IX) |
 | Chất lượng & ATTP › Bộ kiểm tra ATTP | `qc-checklist` | X | — |
+| Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | S | S |
+| Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S | S |
+| Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | S | — |
 | Đóng gói & Giao hàng › Chia suất & đóng gói | `log-packing-order` | S | X |
-| Đóng gói & Giao hàng › Điều phối giao hàng | `log-route` | — | S |
-| Đóng gói & Giao hàng › Theo dõi giao hàng | `log-execution` | — | S |
+| Đóng gói & Giao hàng › Giao hàng hôm nay | `log-route` | — | S |
+| Đóng gói & Giao hàng › Chuyến của tôi | `log-my-trip` | — | Sửa |
+| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | — | S |
 | Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | — | S |
 | Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X | S |
 | Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | X | X |
@@ -83,7 +88,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 ### 4.1 Chia suất & đóng gói – `log-packing-order` (UI-6.34)
 **Luật:** một thực đơn nhiều món, mỗi món nhiều mẻ – **chỉ giao khi điểm giao đã đủ toàn bộ thực đơn** (không giao theo món / mẻ xong trước). Lệnh đóng gói vẫn **tự sinh theo mẻ** khi mẻ đạt (dữ liệu nền); không lập tay.
 1. Chọn **ngày** (◀ ▶) và **ca**. Dải 4 bước + 4 thẻ: Món sẵn sàng chia · Điểm giao đủ thực đơn x/y · Phần đã chia % · Hỏng / thiếu khi chia.
-2. **Ma trận:** dòng = điểm giao (nhóm theo chuyến, cuối "Chưa gán chuyến"), cột = món của ca (đầu cột "x/y mẻ đạt").
+2. **Ma trận:** dòng = điểm giao **nhóm theo chuyến của ca** (tiêu đề nhóm: số chuyến · giờ xuất bến, sắp theo giờ xuất bến – chia chuyến đi sớm trước; cuối "Chưa gán chuyến"), cột = món của ca (đầu cột "x/y mẻ đạt"). Điểm xong → "Đủ thực đơn" cho chuyến **của ca đó** (GH-1).
    - Ô **chờ** (xám): món chưa đủ mẻ đạt – khóa. Mẻ nấu thêm chưa đạt → món quay lại chờ cho điểm còn thiếu phần.
    - Ô **sẵn sàng** (viền xanh): bấm → hộp nhỏ, mặc định đủ số; chỉ gõ khi **hỏng / thiếu** (số + lý do).
    - Ô **đã chia** (xanh nhạt) · **hỏng / thiếu** (đỏ, "thiếu N") · **không áp dụng** (món không thuộc lựa chọn của điểm).
@@ -120,7 +125,7 @@ Quyền theo ma trận D-79 (đủ 19 nhóm: `docs/claude/MENU5_MATRIX.md`).
 - **Kế hoạch** (OPS-PLAN) sửa trong ô → **Lưu bản nháp** → **Gửi duyệt** ở đầu cột (duyệt như công thức món ở Phê duyệt › Công thức). Duyệt xong mới áp dụng; dòng nhỏ "đang áp dụng: …" cho thấy số cũ. Đang chờ duyệt thì không sửa được.
 - Bếp **ghi kết quả đóng gói** (màn chia suất & đóng gói) → hệ thống lập phiếu xuất bao bì Nháp theo ca cho số suất đạt (mỗi đơn tính 1 lần theo món đóng nhiều suất nhất). Ghi thêm trong ca → chỉ lập phiếu bổ sung phần suất mới. Thông báo sau khi ghi cho biết số phiếu đã lập hoặc "Chưa có định mức bao bì đã duyệt…".
 - Nhân viên kho sửa / ghi sổ phiếu ở Kho; không ghi thì tự ghi sổ khi hết ca (23:30). Kế toán thấy chứng từ **Xuất bao bì** theo buổi.
-- Thiếu vật tư bao bì → tin bot Mua hàng có nút **🛒 Tạo đề nghị mua** (lập đề nghị mua nháp phần thiếu của ca, bấm lại không lập trùng).
+- Thiếu vật tư bao bì → tin bot Mua hàng có nút **🛒 Tạo yêu cầu mua** (yêu cầu mua phần thiếu của ca – Mua hàng đưa vào phiếu mua; bấm lại không lập trùng).
 - Món bao bì (BB-…) không hiện ở danh mục món / chọn món thực đơn – chỉ sửa ở màn Định mức bao bì.
 - Cơm suất (bán lẻ) chưa tự lập phiếu (ca không cho biết cơm suất) – kho lập tay.
 

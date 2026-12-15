@@ -30,7 +30,7 @@ namespace AppDelicare.Tests.Costing
                     new StandardCost { Id = Guid.NewGuid(), DishId = dishY, RecipeId = Guid.NewGuid(), CostPerServing = 5000, Status = "Active", EffectiveFrom = day.AddDays(-30) });
                 db.Order.AddRange(new Order { Id = oA, OrderNumber = "DH-MA", CustomerId = cusA, OrderDate = day.AddDays(-2), MealDate = day, DeliveryDate = day, Status = "Reconciled", TotalQuantity = 100, TotalAmount = 3_000_000 },
                     new Order { Id = oB, OrderNumber = "DH-MB", CustomerId = cusB, OrderDate = day.AddDays(-2), MealDate = day.AddDays(1), DeliveryDate = day.AddDays(1), Status = "Reconciled", TotalQuantity = 50, TotalAmount = 1_500_000 },
-                    new Order { Id = oFault, OrderNumber = "DH-MF", CustomerId = cusA, OrderDate = day, MealDate = day, DeliveryDate = day, Status = "Reconciled", TotalQuantity = 5, TotalAmount = 0, Note = "[DON_BU:DH-MA] bù thiếu" });
+                    new Order { Id = oFault, OrderNumber = "DH-MF", CustomerId = cusA, OrderDate = day, MealDate = day, DeliveryDate = day, Status = "Reconciled", TotalQuantity = 5, TotalAmount = 0, Note = "bù thiếu", CustomerComplaintId = Guid.NewGuid(), ExtraReasonCode = "COMPENSATION" });
                 db.OrderLine.AddRange(new OrderLine { Id = lA, OrderId = oA, MealType = "TRUA", Quantity = 100, LineAmount = 3_000_000 }, new OrderLine { Id = lB, OrderId = oB, MealType = "TRUA", Quantity = 50, LineAmount = 1_500_000 },
                     new OrderLine { Id = lF, OrderId = oFault, MealType = "TRUA", Quantity = 5, LineAmount = 0 });
                 // A: X 100 phần (thực tế 1.1 tr) + Y 100 phần (tạm tính 0,5 tr); B: X 50 phần 0,55 tr; bù: X 5 phần.
@@ -56,7 +56,7 @@ namespace AppDelicare.Tests.Costing
             sum.GetProperty("faultCost").GetDecimal().Should().Be(55_000m);
             sum.GetProperty("ratioPct").GetDecimal().Should().Be(47.8m);
             m.GetProperty("laborIncluded").GetBoolean().Should().BeFalse();
-            m.GetProperty("to").GetDateTime().Date.Should().Be(new DateTime(2033, 3, 25), "tháng hiện tại tính tới hôm nay");
+            m.GetProperty("to").GetDateTime().Date.Should().Be(new DateTime(2033, 3, 31), "KTS-1 (ACC-E23-2): kỳ = cả tháng như Bảng kê thanh toán");
             var rows = m.GetProperty("listRow").EnumerateArray().ToList();
             var a = rows.Single(r => r.GetProperty("customerId").GetGuid() == cusA);
             (a.GetProperty("revenue").GetDecimal(), a.GetProperty("cost").GetDecimal(), a.GetProperty("faultCost").GetDecimal(), a.GetProperty("provisionalOrders").GetInt32()).Should().Be((3_000_000m, 1_600_000m, 55_000m, 1));

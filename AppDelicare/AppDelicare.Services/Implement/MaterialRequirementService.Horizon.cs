@@ -149,9 +149,10 @@ namespace AppDelicare.Services.Implement
             var cumRequired = new Dictionary<Guid, decimal>();
             var maxShort = new Dictionary<Guid, decimal>();
             var seen = new Dictionary<Guid, Guid>();
+            var adjustOfWeek = new Dictionary<DateTime, Dictionary<Guid, ForecastAdjust.Entry>>();
             for (DateTime d = from; d <= to; d = d.AddDays(1))
             {
-                var (lines, labels, customers, dayModel) = await HorizonDemandAsync(db, d);
+                var (lines, labels, customers, dayModel) = await HorizonDemandAsync(db, d, adjustOfWeek);
                 m.ListDay.Add(dayModel);
                 if (lines.Count == 0 && seen.Count == 0)
                 {
@@ -260,7 +261,9 @@ namespace AppDelicare.Services.Implement
             var exclude = excludePurchaseRequestIds?.ToList() ?? [];
             var rows = await (from l in db.PurchaseRequestLine.AsNoTracking()
                               join p in db.PurchaseRequest.AsNoTracking() on l.PurchaseRequestId equals p.Id
-                              where !l.IsDeleted && !p.IsDeleted && p.Status != null && openStatuses.Contains(p.Status) && l.Quantity > 0 && !exclude.Contains(p.Id)
+                              where !l.IsDeleted && !p.IsDeleted && p.Status != null && openStatuses.Contains(p.Status) && l.Quantity > 0 && l.LineKind != PurchaseLineKind.Decrease && !exclude.Contains(p.Id)
+                                    // PM-1 (D-180 j): dòng phiếu mua đã quyết (duyệt → tính ở đơn mua / hàng về; từ chối → không tính) và dòng yêu cầu đã lên phiếu → không cộng hai lần.
+                                    && (l.Note == null || (!l.Note.Contains("[DUYET]") && !l.Note.Contains("[TU_CHOI]") && !l.Note.Contains("[LEN_PHIEU:")))
                               select new { l.IngredientId, l.Quantity, Unit = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, Date = l.RequiredDate ?? p.RequiredDate ?? p.RequestDate, PrId = p.Id, p.Status })
                 .ToListAsync();
             var approvedIds = rows.Where(r => r.Status == PurchaseRequestStatus.Approved).Select(r => r.PrId).Distinct().ToList();
@@ -269,12 +272,13 @@ namespace AppDelicare.Services.Implement
             return [.. rows.Where(r => !covered.Contains((r.PrId, r.IngredientId))).Select(r => (r.IngredientId, r.Quantity, r.Unit, r.Date, r.PrId))];
         }
 
-        /// <summary>Nhu cầu 1 ngày: dòng đơn chốt / đăng ký, dự báo đã công bố quy ra dòng (thực đơn theo phân công) – theo (khách, điểm giao, loại suất).</summary>
-        private async Task<(List<OrderLine> Lines, Dictionary<Guid, string> Labels, Dictionary<Guid, Guid> Customers, MaterialHorizonDayModel Day)> HorizonDemandAsync(DatabaseContext db, DateTime d)
+        /// <summary>Nhu cầu 1 ngày: dòng đơn chốt / đăng ký, dự báo đã công bố quy ra dòng (thực đơn theo phân công) – theo (khách, điểm giao, loại suất).
+        /// DKT-1.5 (D-169 i): thứ tự nguồn mỗi (khách, điểm giao, loại suất) = Đã chốt → Đã xác nhận → Nháp / chờ khách xác nhận (đã gửi khách, khách sửa số) → gợi ý (dự báo Đã công bố).</summary>
+        private async Task<(List<OrderLine> Lines, Dictionary<Guid, string> Labels, Dictionary<Guid, Guid> Customers, MaterialHorizonDayModel Day)> HorizonDemandAsync(DatabaseContext db, DateTime d, Dictionary<DateTime, Dictionary<Guid, ForecastAdjust.Entry>>? adjustOfWeek = null)
         {
             var day = new MaterialHorizonDayModel { Date = d };
             DateTime next = d.AddDays(1);
-            var statuses = new[] { OrderStatus.Locked, OrderStatus.Confirmed, OrderStatus.Submitted };
+            var statuses = new[] { OrderStatus.Locked, OrderStatus.Confirmed, OrderStatus.Submitted, OrderStatus.Draft };
             var orders = await db.Order.AsNoTracking().Where(o => !o.IsDeleted && o.MealDate >= d && o.MealDate < next && o.Status != null && statuses.Contains(o.Status)).ToListAsync();
             var orderIds = orders.Select(o => o.Id).ToList();
             var orderLines = await db.OrderLine.AsNoTracking().Where(l => orderIds.Contains(l.OrderId) && !l.IsDeleted && l.Quantity > 0).ToListAsync();
@@ -288,15 +292,21 @@ namespace AppDelicare.Services.Implement
             {
                 covered.Add(g.Key);
                 var locked = g.Where(l => byId[l.OrderId].Status == OrderStatus.Locked).ToList();
+                var confirmed = g.Where(l => byId[l.OrderId].Status == OrderStatus.Confirmed).ToList();
                 if (locked.Count != 0)
                 {
                     lines.AddRange(locked);
                     day.LockedMeals += locked.Sum(l => l.Quantity);
                 }
+                else if (confirmed.Count != 0)
+                {
+                    lines.AddRange(confirmed);
+                    day.ConfirmedMeals += confirmed.Sum(l => l.Quantity);
+                }
                 else
                 {
                     lines.AddRange(g);
-                    day.ConfirmedMeals += g.Sum(l => l.Quantity);
+                    day.DraftMeals += g.Sum(l => l.Quantity);
                 }
             }
             var forecasts = (await db.Forecast.AsNoTracking().Where(f => !f.IsDeleted && f.ForecastDate >= d && f.ForecastDate < next && f.Status == ForecastStatus.Published).ToListAsync())
@@ -306,15 +316,37 @@ namespace AppDelicare.Services.Implement
             {
                 var customerIds = forecasts.Select(f => f.CustomerId).Distinct().ToList();
                 var customers = await db.Customer.AsNoTracking().Where(x => customerIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Code ?? x.Name);
+                // SCB-3.3b (D-162 i): điều chỉnh % dự kiến theo khách × tuần áp lên dự báo trước khi tính nhu cầu.
+                // G2-HN-1: điều chỉnh % theo tuần – đọc 1 lần / tuần trong cùng lượt tính (trước: mỗi ngày quét AuditChange).
+                adjustOfWeek ??= [];
+                DateTime monday = MenuWeekLock.MondayOf(d);
+                if (!adjustOfWeek.TryGetValue(monday, out var adjust))
+                {
+                    adjust = await ForecastAdjust.LoadAsync(db, monday);
+                    adjustOfWeek[monday] = adjust;
+                }
+                var menuOfMeal = new Dictionary<string, MenuResolveModel?>();
                 foreach (var f in forecasts)
                 {
                     decimal qty = f.ForecastQuantity > 0 ? f.ForecastQuantity : f.Quantity;
+                    string adjText = string.Empty;
+                    if (qty > 0 && adjust.TryGetValue(f.CustomerId, out var adj))
+                    {
+                        qty = ForecastAdjust.Apply(qty, adj.Pct);
+                        adjText = " (" + ForecastAdjust.Text(adj.Pct) + ")";
+                    }
                     if (qty <= 0)
                     {
                         continue;
                     }
-                    string who = customers.GetValueOrDefault(f.CustomerId) ?? f.CustomerId.ToString("N")[..8];
-                    var menu = await MenuAssignmentService.ResolveAsync(db, f.CustomerId, f.DeliveryLocationId, f.MealType, d);
+                    string who = (customers.GetValueOrDefault(f.CustomerId) ?? f.CustomerId.ToString("N")[..8]) + adjText;
+                    // G2-HN-1: thực đơn chung chỉ phụ thuộc buổi + ngày (UI-6.12 / D-90) → tra 1 lần / buổi / ngày (trước: 2 truy vấn / dự báo).
+                    string mealKey = Meal(f.MealType);
+                    if (!menuOfMeal.TryGetValue(mealKey, out var menu))
+                    {
+                        menu = await MenuAssignmentService.ResolveAsync(db, f.CustomerId, f.DeliveryLocationId, f.MealType, d);
+                        menuOfMeal[mealKey] = menu;
+                    }
                     if (menu == null)
                     {
                         day.ListWarning.Add(string.Format(ConstantHelper.Message.MrpHorizonForecastNoMenu, who, f.MealType, Day(d)));
@@ -327,12 +359,13 @@ namespace AppDelicare.Services.Implement
                     day.ForecastMeals += qty;
                 }
             }
-            int kinds = (day.LockedMeals > 0 ? 1 : 0) + (day.ConfirmedMeals > 0 ? 1 : 0) + (day.ForecastMeals > 0 ? 1 : 0);
+            int kinds = (day.LockedMeals > 0 ? 1 : 0) + (day.ConfirmedMeals > 0 ? 1 : 0) + (day.DraftMeals > 0 ? 1 : 0) + (day.ForecastMeals > 0 ? 1 : 0);
             (day.Source, day.SourceName) = kinds == 0 ? ("NONE", "Chưa có đơn / đăng ký / dự báo")
                 : kinds > 1 ? ("MIXED", "Kết hợp")
                 : day.LockedMeals > 0 ? ("LOCKED", "Đơn đã chốt")
                 : day.ConfirmedMeals > 0 ? ("CONFIRMED", "Đăng ký / đơn đã xác nhận")
-                : ("FORECAST", "Dự báo đã công bố");
+                : day.DraftMeals > 0 ? ("DRAFT", "Đơn nháp / chờ khách xác nhận")
+                : ("FORECAST", "Số gợi ý (dự báo đã công bố)");
             return (lines, labels, customersOf, day);
         }
     }

@@ -12,8 +12,8 @@ using Serilog;
 namespace AppDelicare.Services.Implement
 {
     /// <summary>
-    /// LOT-TAG-1 (D-152 e, f): đánh dấu xác nhận lô trên dòng phiếu xuất – thẻ đầu MaterialIssueLine.Note (không thêm cột, cùng cách thẻ [PR:…] của PUR-MERGE-1):
-    /// <c>[LO_OK]</c> = đã quét đúng lô; <c>[LECH_FEFO:&lt;mã lý do&gt;]</c> = quét lô khác khi còn lô hạn sớm hơn (lý do bắt buộc).
+    /// LOT-TAG-1 (D-152 e, f): đánh dấu xác nhận lô trên dòng phiếu xuất. GAP-COL-1 (D-182 q – anh duyệt 12/12/2026): cột <c>MaterialIssueLine.LotConfirmed</c>
+    /// = đã quét đúng lô; <c>FefoDeviationReason</c> = mã lý do khi quét lô khác còn lô hạn sớm hơn (bắt buộc). Thẻ cũ <c>[LO_OK]</c> / <c>[LECH_FEFO:]</c> đã đổ sang cột (migration 20261212_01).
     /// </summary>
     public static class LotScanTags
     {
@@ -27,24 +27,11 @@ namespace AppDelicare.Services.Implement
             ["OTHER"] = "Lý do khác",
         };
 
-        public static bool IsConfirmed(string? note) => note?.Contains(Confirmed, StringComparison.Ordinal) ?? false;
+        public static bool IsConfirmed(MaterialIssueLine l) => l.LotConfirmed;
 
         /// <summary>Lý do lệch FEFO (chữ) hoặc null.</summary>
-        public static string? Deviation(string? note)
-        {
-            if (note == null)
-            {
-                return null;
-            }
-            int at = note.IndexOf(DeviationPrefix, StringComparison.Ordinal);
-            if (at < 0)
-            {
-                return null;
-            }
-            int end = note.IndexOf(']', at);
-            string code = end < 0 ? string.Empty : note[(at + DeviationPrefix.Length)..end];
-            return Reasons.TryGetValue(code, out var label) ? label : code;
-        }
+        public static string? Deviation(MaterialIssueLine l)
+            => string.IsNullOrEmpty(l.FefoDeviationReason) ? null : Reasons.TryGetValue(l.FefoDeviationReason, out var label) ? label : l.FefoDeviationReason;
 
         /// <summary>Ghi chú bỏ thẻ (hiển thị / ghi sổ).</summary>
         public static string? Clean(string? note)
@@ -64,17 +51,20 @@ namespace AppDelicare.Services.Implement
             return t.Length == 0 ? null : t;
         }
 
-        /// <summary>Gắn thẻ xác nhận (+ lệch FEFO) lên đầu ghi chú, giữ phần chữ cũ.</summary>
-        public static string Mark(string? note, string? reasonCode, string? reasonNote)
+        /// <summary>Đánh dấu đã xác nhận lô (+ mã lệch FEFO) trên dòng; lời giải thích lệch FEFO nối vào ghi chú (chữ người dùng).</summary>
+        public static void Mark(MaterialIssueLine l, string? note, string? reasonCode, string? reasonNote)
         {
-            string tags = Confirmed + (reasonCode != null ? $"{DeviationPrefix}{reasonCode.ToUpperInvariant()}]" : string.Empty);
+            l.LotConfirmed = true;
+            if (reasonCode != null)
+            {
+                l.FefoDeviationReason = reasonCode.ToUpperInvariant();
+            }
             string? rest = Clean(note);
             if (reasonCode != null && !string.IsNullOrWhiteSpace(reasonNote))
             {
                 rest = string.IsNullOrEmpty(rest) ? "Lệch FEFO: " + reasonNote.Trim() : $"{rest} · Lệch FEFO: {reasonNote.Trim()}";
             }
-            string result = string.IsNullOrEmpty(rest) ? tags : $"{tags} {rest}";
-            return result.Length > 1000 ? result[..1000] : result;
+            l.Note = string.IsNullOrEmpty(rest) ? null : rest.Length > 1000 ? rest[..1000] : rest;
         }
     }
 
@@ -136,7 +126,7 @@ namespace AppDelicare.Services.Implement
 
                 // 1) Lô đã có trên phiếu: đã xác nhận (quét lại kiện khác cùng lô) → báo, không đổi gì; chưa → xác nhận.
                 var same = mine.Where(l => l.MaterialLotId == lot.Id).ToList();
-                if (same.Count > 0 && same.All(l => LotScanTags.IsConfirmed(l.Note)))
+                if (same.Count > 0 && same.All(l => LotScanTags.IsConfirmed(l)))
                 {
                     _unitOfWork.RollbackTransaction();
                     return Result<MaterialIssueScanModel>.Success(new MaterialIssueScanModel
@@ -144,12 +134,12 @@ namespace AppDelicare.Services.Implement
                         Status = "OK", LotNumber = number, Message = $"Lô {number} đã xác nhận trước đó", Detail = await DetailAsync(issue.Id),
                     }, ConstantHelper.Message.GetAllSuccessfully);
                 }
-                var open = same.Where(l => !LotScanTags.IsConfirmed(l.Note)).ToList();
+                var open = same.Where(l => !LotScanTags.IsConfirmed(l)).ToList();
                 if (open.Count > 0)
                 {
                     foreach (var l in open)
                     {
-                        l.Note = LotScanTags.Mark(l.Note, null, null);
+                        LotScanTags.Mark(l, l.Note, null, null);
                     }
                     await db.SaveChangesAsync(ConstantHelper.TypeSave.Update);
                     _unitOfWork.CommitTransaction();
@@ -160,7 +150,7 @@ namespace AppDelicare.Services.Implement
                 }
 
                 // 2) Lô khác lô gợi ý: tồn + thứ tự xuất của nguyên liệu tại kho (có tính giữ chỗ của lệnh như lúc lập phiếu).
-                var rows = await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, issue.WarehouseId, lot.IngredientId);
+                var rows = await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, issue.WarehouseId, lot.IngredientId, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince);
                 var own = await ReservationRules.AvailableForOrderAsync(db, [lot.IngredientId], today, issue.ProductionOrderId);
                 if (own != null)
                 {
@@ -172,7 +162,7 @@ namespace AppDelicare.Services.Implement
                 bool useFefo = await InventoryLotRules.UseFefoAsync(db, issue.WarehouseId, lot.IngredientId);
                 var picks = InventoryLotRules.LotsInPickOrder(rows, useFefo);
                 var scanned = picks.FirstOrDefault(p => p.Row.MaterialLotId == lot.Id);
-                var candidates = mine.Where(l => !LotScanTags.IsConfirmed(l.Note)).ToList();
+                var candidates = mine.Where(l => !LotScanTags.IsConfirmed(l)).ToList();
                 if (candidates.Count == 0)
                 {
                     _unitOfWork.RollbackTransaction();
@@ -220,13 +210,13 @@ namespace AppDelicare.Services.Implement
                 {
                     target.MaterialLotId = lot.Id;
                     target.LotId = lot.Id;
-                    target.Note = LotScanTags.Mark(PurchasingRules.AppendNote(LotScanTags.Clean(target.Note), swapNote), deviation, deviation != null ? reasonNote : null);
+                    LotScanTags.Mark(target, PurchasingRules.AppendNote(LotScanTags.Clean(target.Note), swapNote), deviation, deviation != null ? reasonNote : null);
                 }
                 else
                 {
                     target.Quantity -= move;
                     var added = NewLine(issue.Id, target.IngredientId, lot.Id, move, target.UnitId, null);
-                    added.Note = LotScanTags.Mark(swapNote + $" (tách {Qty(move)})", deviation, deviation != null ? reasonNote : null);
+                    LotScanTags.Mark(added, swapNote + $" (tách {Qty(move)})", deviation, deviation != null ? reasonNote : null);
                     db.MaterialIssueLine.Add(added);
                 }
                 await db.SaveChangesAsync(ConstantHelper.TypeSave.Update);
@@ -264,15 +254,15 @@ namespace AppDelicare.Services.Implement
                                   join i in db.MaterialIssue.AsNoTracking() on l.MaterialIssueId equals i.Id
                                   where !l.IsDeleted && !i.IsDeleted && l.MaterialLotId != null && l.Quantity > 0
                                         && ((i.Status == MaterialIssueStatus.Issued && i.IssueDate >= fromDate) || i.Status == MaterialIssueStatus.Draft)
-                                  select new { i.Status, l.Note }).ToListAsync();
+                                  select new { i.Status, l.LotConfirmed, l.FefoDeviationReason }).ToListAsync();
                 var issued = rows.Where(r => r.Status == MaterialIssueStatus.Issued).ToList();
                 return Result<LotScanStatsModel>.Success(new LotScanStatsModel
                 {
                     Days = d,
                     IssuedLines = issued.Count,
-                    UnconfirmedLines = issued.Count(r => !LotScanTags.IsConfirmed(r.Note)),
-                    DeviationLines = issued.Count(r => LotScanTags.Deviation(r.Note) != null),
-                    DraftUnconfirmedLines = rows.Count(r => r.Status == MaterialIssueStatus.Draft && !LotScanTags.IsConfirmed(r.Note)),
+                    UnconfirmedLines = issued.Count(r => !r.LotConfirmed),
+                    DeviationLines = issued.Count(r => !string.IsNullOrEmpty(r.FefoDeviationReason)),
+                    DraftUnconfirmedLines = rows.Count(r => r.Status == MaterialIssueStatus.Draft && !r.LotConfirmed),
                 }, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)

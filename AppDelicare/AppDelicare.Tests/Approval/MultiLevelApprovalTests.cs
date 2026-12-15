@@ -10,6 +10,7 @@ namespace AppDelicare.Tests.Approval
     /// BE2.3 – engine duyệt nhiều cấp theo ApprovalStep: đề nghị mua 2 cấp (D-46: scm-pr-l1 → scm-pr-l2), từ chối ở cấp nào cũng về Nháp, hủy giữa chừng,
     /// nội dung bị sửa giữa 2 cấp, mỗi cấp 1 người, hạn (cờ quá hạn – D-45), cấu hình ApprovalSteps (hợp đồng 2 cấp), PO 2 cấp theo ngưỡng (cấu hình),
     /// điều chỉnh tồn STOCK_ADJUSTMENT, yêu cầu cũ (không có quy trình lưu) vẫn duyệt được. Hôm nay (đồng hồ test) = 10/12/2026 09:00.
+    /// PM-1 (D-180): không gửi duyệt đề nghị mua / đơn mua mới được nữa – test dựng yêu cầu đang chờ từ trước (<c>LegacySubmitAsync</c>); duyệt cấp cuối không chuyển đơn mua tay.
     /// </summary>
     public class MultiLevelApprovalTests : IClassFixture<InMemoryApiFactory>
     {
@@ -75,13 +76,14 @@ namespace AppDelicare.Tests.Approval
         public async Task Purchase_request_goes_level1_then_level2_and_only_then_converts()
         {
             var (pr, _) = await DraftRequestAsync(_factory, "ML1");
-            using var requester = _factory.CreateAuthorizedClient(await UserAsync(_factory, [], ["scm-pr"]));
+            Guid requesterId = await UserAsync(_factory, [], ["scm-purchase"]);
+            using var requester = _factory.CreateAuthorizedClient(requesterId);
             using var head = _factory.CreateAuthorizedClient(await UserAsync(_factory, ["scm-pr-l1"]));
             using var coo = _factory.CreateAuthorizedClient(await UserAsync(_factory, ["scm-pr-l2"]));
 
-            var submitted = (await requester.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", pr), ("Note", "Cần gấp")));
-            submitted.Message.Should().Contain("2 cấp");
-            var data = submitted.Ok();
+            (await requester.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", pr))).Fail("phiếu mua");
+            await _factory.LegacySubmitAsync("PURCHASE_REQUEST", pr, requesterId);
+            var data = (await requester.GetResultAsync($"/api/PurchaseRequest/GetDetail?id={pr}")).Ok();
             data.GetProperty("purchaseRequest").GetProperty("status").GetString().Should().Be("PendingApproval");
             data.GetProperty("pendingApproval").GetProperty("stepNo").GetInt32().Should().Be(1);
             data.GetProperty("pendingApproval").GetProperty("stepCount").GetInt32().Should().Be(2);
@@ -92,8 +94,9 @@ namespace AppDelicare.Tests.Approval
             request.BusinessType.Should().Be("PURCHASE_REQUEST");
             request.RequestStatus.Should().Be("Pending");
             request.CurrentStepNo.Should().Be(1);
-            // FIX-E2E-1.2 (D-163 b): hạn = mốc gửi NCC 15:00 trước ngày cần 1 ngày (cần 12/12 → 15:00 11/12), không còn 48 giờ.
-            request.DueAt.Should().Be(Now.Date.AddDays(1).AddHours(15));
+            // FIX-E2E-1.2 → KD-1.7 s3: hạn = giờ chốt đặt NCC 20:00 trước ngày cần 1 ngày (cần 12/12 → 20:00 11/12), không còn 48 giờ.
+            // PM-1 (D-180 b): hạn gửi NCC thuộc phiếu mua – đề nghị cũ không còn mốc giờ chốt (ApprovalMilestones bỏ PURCHASE_REQUEST) → hạn theo giờ 48 giờ.
+            request.DueAt.Should().Be(Now.AddHours(48));
             var steps = await _factory.QueryAsync(db => db.ApprovalStep.AsNoTracking().Where(s => s.ApprovalRequestId == request.Id).OrderBy(s => s.StepNo).ToListAsync());
             steps.Select(s => s.DecisionStatus).Should().Equal("Waiting", "Waiting");
             steps[0].AssignedAt.Should().Be(Now);
@@ -120,7 +123,7 @@ namespace AppDelicare.Tests.Approval
             request.RequestStatus.Should().Be("InProgress");
             request.CurrentStepNo.Should().Be(2);
             (await PrAsync(_factory, pr)).Status.Should().Be("PendingApproval", "nghiệp vụ chỉ đổi ở cấp cuối");
-            (await requester.PostFormAsync("/api/PurchaseRequest/ConvertToPurchaseOrder", ("Id", pr))).Fail("Đã duyệt");
+            (await requester.PostFormAsync("/api/PurchaseRequest/ConvertToPurchaseOrder", ("Id", pr))).Fail("phiếu mua");
             (await head.PostFormAsync("/api/PurchaseRequest/Approve", ("Id", pr))).Fail("không có quyền");
             (await head.GetResultAsync("/api/ApprovalRequest/GetMyPending?type=scm-pr-l1")).ListData.EnumerateArray().Should().NotContain(x => x.GetProperty("id").GetGuid() == request.Id);
             (await coo.GetResultAsync("/api/ApprovalRequest/GetMyPending?type=scm-pr-l2")).ListData.EnumerateArray().Should().Contain(x => x.GetProperty("id").GetGuid() == request.Id);
@@ -144,20 +147,20 @@ namespace AppDelicare.Tests.Approval
             decisions.Should().HaveCount(2).And.OnlyContain(d => d.DecisionCode == "APPROVE" && d.PayloadHash!.Length == 64);
             (await _factory.QueryAsync(db => db.ApprovalItem.AsNoTracking().SingleAsync(i => i.ApprovalRequestId == request.Id))).ItemStatus.Should().Be("Approved");
 
-            var converted = (await requester.PostFormAsync("/api/PurchaseRequest/ConvertToPurchaseOrder", ("Id", pr))).Ok();
-            converted.GetProperty("listPurchaseOrder").GetArrayLength().Should().Be(1);
+            // PM-1 (D-180 h): không chuyển đơn mua tay – đơn mua chỉ sinh từ phiếu mua.
+            (await requester.PostFormAsync("/api/PurchaseRequest/ConvertToPurchaseOrder", ("Id", pr))).Fail("phiếu mua");
         }
 
         [Fact]
         public async Task Rejection_at_level2_returns_to_draft_with_reason_and_cancel_midway_skips_remaining_steps()
         {
             var (pr, _) = await DraftRequestAsync(_factory, "ML2");
-            Guid requesterId = await UserAsync(_factory, [], ["scm-pr"]);
+            Guid requesterId = await UserAsync(_factory, [], ["scm-purchase"]);
             using var requester = _factory.CreateAuthorizedClient(requesterId);
             using var head = _factory.CreateAuthorizedClient(await UserAsync(_factory, ["scm-pr-l1"]));
             using var coo = _factory.CreateAuthorizedClient(await UserAsync(_factory, ["scm-pr-l2"]));
 
-            (await requester.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", pr))).Ok();
+            await _factory.LegacySubmitAsync("PURCHASE_REQUEST", pr, requesterId);
             (await head.PostFormAsync("/api/PurchaseRequest/Approve", ("Id", pr))).Ok();
             (await coo.PostFormAsync("/api/PurchaseRequest/Reject", ("Id", pr))).Fail("lý do");
             (await coo.PostFormAsync("/api/PurchaseRequest/Reject", ("Id", pr), ("Note", "Tồn kho còn đủ"))).Ok();
@@ -170,7 +173,7 @@ namespace AppDelicare.Tests.Approval
                 .Should().Equal("Approved", "Rejected");
 
             // Gửi lại → yêu cầu mới; cấp 1 duyệt; người gửi hủy giữa chừng → về Nháp, cấp 2 Skipped, ghi thêm CANCEL.
-            (await requester.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", pr))).Ok();
+            await _factory.LegacySubmitAsync("PURCHASE_REQUEST", pr, requesterId);
             var second = await RequestOfAsync(_factory, pr);
             second.Id.Should().NotBe(first.Id);
             (await head.PostFormAsync("/api/PurchaseRequest/Approve", ("Id", pr))).Ok();
@@ -192,7 +195,7 @@ namespace AppDelicare.Tests.Approval
             using var admin = _factory.CreateAuthorizedClient();
             using var both = _factory.CreateAuthorizedClient(await UserAsync(_factory, ["scm-pr-l1", "scm-pr-l2"]));
 
-            (await admin.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", pr))).Ok();
+            await _factory.LegacySubmitAsync("PURCHASE_REQUEST", pr);
             (await both.PostFormAsync("/api/PurchaseRequest/Approve", ("Id", pr))).Ok();
             (await both.GetResultAsync("/api/ApprovalRequest/GetMyPending?type=scm-pr-l2")).ListData.EnumerateArray()
                 .Should().NotContain(x => x.GetProperty("businessId").GetGuid() == pr, "đã duyệt cấp 1");
@@ -212,7 +215,7 @@ namespace AppDelicare.Tests.Approval
         {
             var (pr, _) = await DraftRequestAsync(_factory, "ML4", noRequiredDate: true); // không có ngày cần → không mốc, hạn theo giờ (FIX-E2E-1.2)
             using var admin = _factory.CreateAuthorizedClient();
-            (await admin.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", pr))).Ok();
+            await _factory.LegacySubmitAsync("PURCHASE_REQUEST", pr);
             var request = await RequestOfAsync(_factory, pr);
             try
             {
@@ -245,7 +248,7 @@ namespace AppDelicare.Tests.Approval
             factory.Clock.FixedNow = Now;
             using var admin = factory.CreateAuthorizedClient();
             var (pr, _) = await DraftRequestAsync(factory, "ML5", noRequiredDate: true);
-            (await admin.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", pr))).Ok();
+            await factory.LegacySubmitAsync("PURCHASE_REQUEST", pr);
             (await RequestOfAsync(factory, pr)).DueAt.Should().Be(Now.AddHours(4));
             factory.Clock.FixedNow = Now.AddHours(5);
             (await admin.PostFormAsync("/api/PurchaseRequest/Approve", ("Id", pr))).Fail("quá hạn");
@@ -281,7 +284,7 @@ namespace AppDelicare.Tests.Approval
             (await ceo.PostFormAsync("/api/Contract/Approve", ("Id", contract), ("Note", "GĐ ok"))).Ok();
             (await factory.QueryAsync(db => db.Contract.AsNoTracking().SingleAsync(c => c.Id == contract))).Status.Should().Be("Active");
 
-            // PO ≥ 50 triệu + PurchaseOrderDirectorTwoLevel → scm-po rồi scm-po-director; PO nhỏ vẫn 1 cấp.
+            // Đơn mua cũ đang chờ duyệt (trước PM-1): PO ≥ 50 triệu + PurchaseOrderDirectorTwoLevel → scm-po rồi scm-po-director; PO nhỏ vẫn 1 cấp.
             Guid supplier = Guid.NewGuid(), kg = Guid.NewGuid(), meat = Guid.NewGuid(), big = Guid.NewGuid(), small = Guid.NewGuid();
             await factory.SeedAsync(db =>
             {
@@ -295,7 +298,8 @@ namespace AppDelicare.Tests.Approval
                 }
                 return Task.CompletedTask;
             });
-            (await admin.PostFormAsync("/api/PurchaseOrder/Submit", ("Id", big))).Ok();
+            (await admin.PostFormAsync("/api/PurchaseOrder/Submit", ("Id", big))).Fail("phiếu mua");
+            await factory.LegacySubmitAsync("PURCHASE_ORDER", big);
             var bigDetail = (await admin.GetResultAsync($"/api/PurchaseOrder/GetDetail?id={big}")).Ok();
             bigDetail.GetProperty("pendingApproval").GetProperty("stepCount").GetInt32().Should().Be(2);
             bigDetail.GetProperty("pendingApproval").GetProperty("screenId").GetString().Should().Be("scm-po");
@@ -305,7 +309,7 @@ namespace AppDelicare.Tests.Approval
             (await ceo.PostFormAsync("/api/PurchaseOrder/Approve", ("Id", big))).Ok();
             (await factory.QueryAsync(db => db.PurchaseOrder.AsNoTracking().SingleAsync(p => p.Id == big))).Status.Should().Be("Approved");
 
-            (await admin.PostFormAsync("/api/PurchaseOrder/Submit", ("Id", small))).Ok();
+            await factory.LegacySubmitAsync("PURCHASE_ORDER", small);
             (await admin.GetResultAsync($"/api/PurchaseOrder/GetDetail?id={small}")).Ok().GetProperty("pendingApproval").GetProperty("stepCount").GetInt32().Should().Be(1);
             (await buyer.PostFormAsync("/api/PurchaseOrder/Approve", ("Id", small))).Ok();
             (await factory.QueryAsync(db => db.PurchaseOrder.AsNoTracking().SingleAsync(p => p.Id == small))).Status.Should().Be("Approved");
@@ -323,10 +327,13 @@ namespace AppDelicare.Tests.Approval
                 return Task.CompletedTask;
             });
             using var keeper = _factory.CreateAuthorizedClient(await UserAsync(_factory, [], ["scm-inv-balance"]) /* UI-6.29: Sổ kho gộp vào Tồn kho */);
+            // KHO-3.2 (D-182 d): Điều chỉnh tồn trực tiếp chỉ quản trị (nhân viên sửa tồn qua Kiểm kê đột xuất) – nhân viên kho bị chặn 403.
+            using var admin = _factory.CreateAuthorizedClient();
+            (await keeper.PostAsync("/api/InventoryTransaction/Adjust", new FormUrlEncodedContent(new Dictionary<string, string> { ["WarehouseId"] = warehouse.ToString(), ["IngredientId"] = ingredient.ToString(), ["Quantity"] = "50", ["Reason"] = "x" })))
+                .StatusCode.Should().Be(System.Net.HttpStatusCode.Forbidden);
             using var manager = _factory.CreateAuthorizedClient(await UserAsync(_factory, ["scm-adjustment"]));
 
-            (await keeper.PostFormAsync("/api/InventoryTransaction/Adjust", ("WarehouseId", warehouse), ("IngredientId", ingredient), ("Quantity", -1m), ("Reason", "Hỏng"))).Fail("Không đủ tồn");
-            var pending = await keeper.PostFormAsync("/api/InventoryTransaction/Adjust", ("WarehouseId", warehouse), ("IngredientId", ingredient), ("Quantity", 50m), ("Reason", "Tồn đầu kỳ"));
+            var pending = await admin.PostFormAsync("/api/InventoryTransaction/Adjust", ("WarehouseId", warehouse), ("IngredientId", ingredient), ("Quantity", 50m), ("Reason", "Tồn đầu kỳ"));
             pending.Message.Should().Contain("gửi duyệt");
             var data = pending.Ok();
             Guid approval = data.GetProperty("approvalRequestId").GetGuid();
@@ -346,7 +353,7 @@ namespace AppDelicare.Tests.Approval
             detail.GetProperty("business").GetProperty("lines").GetArrayLength().Should().Be(1);
             detail.GetProperty("proposalJson").GetString().Should().Contain("Tồn đầu kỳ");
 
-            var rejected = (await keeper.PostFormAsync("/api/InventoryTransaction/Adjust", ("WarehouseId", warehouse), ("IngredientId", ingredient), ("Quantity", -20m), ("Reason", "Hao hụt"))).Ok();
+            var rejected = (await admin.PostFormAsync("/api/InventoryTransaction/Adjust", ("WarehouseId", warehouse), ("IngredientId", ingredient), ("Quantity", -20m), ("Reason", "Hao hụt"))).Ok();
             (await manager.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", rejected.GetProperty("approvalRequestId").GetGuid()), ("Approve", false), ("Note", "Chưa có biên bản"))).Ok();
             Guid rejectedRef = rejected.GetProperty("referenceId").GetGuid();
             (await _factory.QueryAsync(db => db.InventoryTransaction.CountAsync(t => t.ReferenceId == rejectedRef))).Should().Be(0);
@@ -358,7 +365,7 @@ namespace AppDelicare.Tests.Approval
         {
             var (pr, _) = await DraftRequestAsync(_factory, "ML8");
             using var admin = _factory.CreateAuthorizedClient();
-            (await admin.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", pr))).Ok();
+            await _factory.LegacySubmitAsync("PURCHASE_REQUEST", pr);
             var request = await RequestOfAsync(_factory, pr);
             // Giả lập yêu cầu cũ (T12): chỉ 1 bước, không có ApprovalItem lưu quy trình.
             await _factory.SeedAsync(async db =>
@@ -366,8 +373,9 @@ namespace AppDelicare.Tests.Approval
                 db.ApprovalItem.RemoveRange(await db.ApprovalItem.Where(i => i.ApprovalRequestId == request.Id).ToListAsync());
                 db.ApprovalStep.RemoveRange(await db.ApprovalStep.Where(s => s.ApprovalRequestId == request.Id && s.StepNo == 2).ToListAsync());
             });
-            using var head = _factory.CreateAuthorizedClient(await UserAsync(_factory, ["scm-pr-l1"]));
-            (await head.GetResultAsync("/api/ApprovalRequest/GetMyPending?type=scm-pr-l1")).ListData.EnumerateArray().Should().Contain(x => x.GetProperty("id").GetGuid() == request.Id);
+            // PM-1 (D-180 d): màn chính của handler đề nghị mua = "Phê duyệt › Phiếu mua" (scm-pm).
+            using var head = _factory.CreateAuthorizedClient(await UserAsync(_factory, ["scm-pm"]));
+            (await head.GetResultAsync("/api/ApprovalRequest/GetMyPending?type=scm-pm")).ListData.EnumerateArray().Should().Contain(x => x.GetProperty("id").GetGuid() == request.Id);
             (await head.PostFormAsync("/api/PurchaseRequest/Approve", ("Id", pr))).Ok();
             (await PrAsync(_factory, pr)).Status.Should().BeOneOf(["Approved", "Converted"], "1 bước → bước cuối (UI-6.18: có NCC → tự lập PO)");
         }

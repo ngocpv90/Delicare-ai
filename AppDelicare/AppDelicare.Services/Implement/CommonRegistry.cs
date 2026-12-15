@@ -40,7 +40,8 @@ namespace AppDelicare.Services.Implement
             // UI-6.4 (D-83): file phụ lục đã ký gắn theo dòng điều chỉnh giá – quyền theo màn Hợp đồng.
             R<PricePolicy>("Phụ lục điều chỉnh giá", "crm-contract", "Status", "EffectiveFrom", "Code,Name,MealType",
                 "Code:Số phụ lục,MealType:Loại suất,UnitPrice:Đơn giá mới,EffectiveFrom:Áp dụng từ,EffectiveTo:Đến ngày,Status,Name:Lý do", attachable: true),
-            R<Forecast>("Dự báo suất ăn", "crm-forecast", "Status", "ForecastDate", "MealType,Note",
+            R<Forecast>("Dự báo suất ăn", "crm-order-week", // DBX-1.2 (D-175 a): bỏ màn crm-forecast – quyền theo Đăng ký suất tuần
+                "Status", "ForecastDate", "MealType,Note",
                 "ForecastDate:Ngày,CustomerId,ShiftId,MealType:Bữa,ForecastQuantity:Số suất dự báo,VersionNo,Status,Note"),
             // RETAIL-1 §8: ảnh sản phẩm bán lẻ (nhóm photo) – quyền theo màn Sản phẩm bán lẻ.
             R<RetailProduct>("Sản phẩm bán lẻ", "sal-retail-product", "Status", null, "Code,Name",
@@ -63,7 +64,7 @@ namespace AppDelicare.Services.Implement
                 "Code:Mã NL,Name:Tên nguyên liệu,IngredientCategoryId:Nhóm NL,BaseUnitId:ĐVT,StorageType:Bảo quản,ShelfLifeDays:Hạn dùng (ngày),SafetyStock:Tồn an toàn,Status,Note", attachable: true),
             R<Supplier>("Nhà cung cấp", "scm-supplier", "Status", null, "Code,Name,Phone,TaxCode",
                 "Code:Mã NCC,Name:Tên nhà cung cấp,SupplierType:Loại NCC,TaxCode:Mã số thuế,Phone,Email,Address,ContactName:Người liên hệ,Status,Note", attachable: true),
-            R<PurchaseRequest>("Đề nghị mua", "scm-pr", "Status", "RequestDate", "RequestNumber,Note",
+            R<PurchaseRequest>("Đề nghị mua", "scm-purchase", "Status", "RequestDate", "RequestNumber,Note",
                 "RequestNumber:Số đề nghị,RequestDate:Ngày đề nghị,RequiredDate:Ngày cần hàng,RequestedByEmployeeId:Người đề nghị,Status,Note",
                 attachable: true, children: [C<PurchaseRequestLine>("PurchaseRequestId")]),
             R<PurchaseOrder>("Đơn mua hàng", "scm-po", "Status", "OrderDate", "PurchaseOrderNumber,Note",

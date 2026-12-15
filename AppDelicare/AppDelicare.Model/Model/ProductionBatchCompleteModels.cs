@@ -10,6 +10,8 @@ namespace AppDelicare.Model.Model
         public decimal? CoreTemperatureC { get; set; }
         [MaxLength(1000)]
         public string? CorrectiveAction { get; set; }
+        /// <summary>KBEP-1: nhiệt độ đo lại sau khắc phục (khi lần đo đầu dưới ngưỡng) – ghi thêm một dòng nhật ký nhiệt độ.</summary>
+        public decimal? RecheckTemperatureC { get; set; }
         /// <summary>Người dùng xác nhận đã lưu mẫu món này trong ca (không tích sẵn – hồ sơ ATTP). Món × ca đã có mẫu → bỏ qua.</summary>
         public bool RetainSample { get; set; }
         [MaxLength(500)]
@@ -35,6 +37,8 @@ namespace AppDelicare.Model.Model
     public class ProductionBatchStartManyRequest
     {
         public List<Guid> ListId { get; set; } = [];
+        /// <summary>SCB-2.3 / D-163 c: lý do bắt đầu khi mẻ chưa xuất đủ nguyên liệu (áp cho cả loạt). Trống → mẻ chưa xuất đủ nằm trong ListFailed.</summary>
+        public string? Note { get; set; }
     }
 
     public class ProductionBatchStartManyModel

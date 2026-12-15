@@ -75,6 +75,8 @@ namespace AppDelicare.Model.Model
         public List<OrderLineDetailModel> ListLine { get; set; } = [];
         public DateTime CutoffAt { get; set; }
         public bool IsAfterCutoff { get; set; }
+        /// <summary>KD-1.1: FREE / AFTER_CUTOFF / CLOSED (OrderChangeWindow) – CLOSED = từ 00:00 ngày ăn, không còn đường sửa.</summary>
+        public string? ChangeWindow { get; set; }
         /// <summary>Theo máy trạng thái + giờ chốt: updateLines, submit, confirm, lock, cancel.</summary>
         public List<string> AllowedActions { get; set; } = [];
         public Guid? PendingApprovalId { get; set; }

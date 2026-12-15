@@ -187,8 +187,8 @@ namespace AppDelicare.Services.Implement
                 // UI-6.35 (D-116): quá hạn thu = phiếu Chờ thu hồi quá ContainerReturnDueDays ngày.
                 DateTime due = _clock.Today.AddDays(-_rules.ContainerReturnDueDays);
                 var overdue = (await _unitOfWork.DbContext.ContainerReturn.AsNoTracking().Where(c => !c.IsDeleted && c.Status == ContainerReturnStatus.Expected && c.ReturnDate < due)
-                    .Select(c => new { c.CustomerId, c.Note, c.ExpectedQuantity }).ToListAsync())
-                    .GroupBy(c => (c.CustomerId, PackagingRules.TypeOf(c.Note) ?? _rules.PackagingDefaultType)).ToDictionary(g => g.Key, g => (decimal)g.Sum(c => c.ExpectedQuantity));
+                    .Select(c => new { c.CustomerId, c.PackagingType, c.ExpectedQuantity }).ToListAsync())
+                    .GroupBy(c => (c.CustomerId, c.PackagingType ?? _rules.PackagingDefaultType)).ToDictionary(g => g.Key, g => (decimal)g.Sum(c => c.ExpectedQuantity));
                 foreach (var x in list)
                 {
                     x.OverdueQuantity = overdue.GetValueOrDefault((x.CustomerId, x.PackagingType));

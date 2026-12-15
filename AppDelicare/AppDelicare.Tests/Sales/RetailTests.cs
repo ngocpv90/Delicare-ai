@@ -270,6 +270,40 @@ namespace AppDelicare.Tests.Sales
         }
 
         [Fact]
+        public async Task Retail_disabled_portal_reports_paused_rejects_order_and_register_and_bell_is_silent()
+        {
+            // GOLIVE-1.1 (D-194 gói 8): BusinessRules:Retail:Enabled = false → "Tạm ngừng nhận đơn", không ghi đơn / tài khoản, không chuông.
+            using var on = await FactoryAsync(s => s["BusinessRules:Alerts:CacheSeconds"] = "0");
+            var st0 = await on.CreateClient().GetFromJsonAsync<JsonElement>("/api/RetailPortal/GetStatus");
+            st0.GetProperty("data").GetProperty("enabled").GetBoolean().Should().BeTrue();
+
+            using var f = await FactoryAsync(s => { s["BusinessRules:Retail:Enabled"] = "false"; s["BusinessRules:Alerts:CacheSeconds"] = "0"; });
+            var anon = f.CreateClient();
+            var st = await anon.GetFromJsonAsync<JsonElement>("/api/RetailPortal/GetStatus");
+            st.GetProperty("data").GetProperty("enabled").GetBoolean().Should().BeFalse();
+            st.GetProperty("data").GetProperty("message").GetString().Should().Be(RetailMessage.PortalPaused);
+
+            var (status, body) = await PostAsync(anon, "/api/RetailPortal/SubmitOrder", Order(phone: "0912000099"));
+            status.Should().Be(HttpStatusCode.OK);
+            Code(body).Should().Be(400);
+            Msg(body).Should().Be(RetailMessage.PortalPaused);
+            var reg = await PostAsync(anon, "/api/RetailPortal/Register", new { fullName = "Nguyễn Văn A", phoneNumber = "0912000098", password = "matkhau1", address = "Số 1" });
+            Code(reg.Body).Should().Be(400);
+            (await f.QueryAsync(db => db.RetailOrder.CountAsync())).Should().Be(0, "tắt Bán lẻ không ghi đơn");
+            (await f.QueryAsync(db => db.RetailCustomer.CountAsync())).Should().Be(0, "tắt Bán lẻ không tạo tài khoản");
+
+            // Đơn cũ (dữ liệu giữ nguyên) đang Mới → chuông vẫn im khi Bán lẻ tắt.
+            await f.SeedAsync(db =>
+            {
+                db.RetailOrder.Add(new RetailOrder { Id = Guid.NewGuid(), OrderNumber = "BL-261126-0001", CustomerName = "Khách cũ", PhoneNumber = "0912000097", Address = "Số 2", Channel = "WEB", MealType = "Trưa", PaymentStatus = RetailCodes.Unpaid, OrderStatus = RetailOrderStatus.New, DeliveryDate = Now.Date.AddDays(1) });
+                return Task.CompletedTask;
+            });
+            using var admin = f.CreateAuthorizedClient();
+            var alerts = await admin.GetResultAsync("/api/Common/GetAlerts");
+            alerts.ListData.EnumerateArray().Any(a => a.GetProperty("code").GetString() == "RETAIL_ORDER_NEW").Should().BeFalse();
+        }
+
+        [Fact]
         public async Task Bell_shows_new_web_orders_waiting_for_confirmation_only_to_users_with_the_screen()
         {
             using var f = await FactoryAsync(s => s["BusinessRules:Alerts:CacheSeconds"] = "0");

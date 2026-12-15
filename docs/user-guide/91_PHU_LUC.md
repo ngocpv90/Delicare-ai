@@ -11,15 +11,16 @@ updated: 2026-11-28
 |---|---|---|
 | Đơn hàng | Nháp → Đã gửi → Đã xác nhận → Đã chốt → Đang sản xuất → Đã giao → Đã đối soát; Hủy | `crm-order` |
 | Hợp đồng | Nháp → Chờ duyệt → Hiệu lực → Hết hạn / Chấm dứt | `crm-contract` |
-| Dự báo | Nháp → Đã công bố; Bị thay thế | `crm-forecast` |
+| Dự báo | Nháp → Đã công bố; Bị thay thế | `crm-order-week` |
 | Thực đơn | Nháp → Đã duyệt → Đã công bố → Hết hiệu lực | `menu-menu` |
 | Yêu cầu đổi thực đơn | Chờ duyệt → Đã duyệt / Từ chối; Đã hủy | `menu-change-request` |
 | Đối soát | Mở → Khớp / Chênh lệch → Đóng | `crm-reconciliation` |
 | Phản ánh khách hàng | Mới → Đang xử lý → Đã xử lý → Đóng; Từ chối | `log-complaint` |
-| Đề nghị mua (PR) | Nháp → Chờ duyệt → Đã duyệt → Đã lập PO; Từ chối; Hủy | `scm-pr` |
-| Đơn mua (PO) | Nháp → Chờ duyệt → Đã duyệt → Đã gửi NCC → Nhận một phần → Đã nhận đủ → Đóng; Hủy | `scm-po` |
+| Phiếu mua (PM-…) | Chờ duyệt → Đã duyệt / Duyệt một phần / Từ chối | `scm-purchase` |
+| Yêu cầu mua (MH-…, hệ thống ghi) | Nháp → đã lên phiếu PM-… | `scm-purchase` |
+| Đơn mua (PO) | Nháp (trong phiếu chờ duyệt) → Đã duyệt → Đã gửi NCC → Nhận một phần → Đã nhận đủ → Đóng; Hủy | `scm-po` |
 | Phiếu nhập | Chờ QC → Đạt / Đạt một phần / Không đạt → Đã ghi sổ; Hủy | `scm-gr` |
-| Nhu cầu nguyên liệu | Đã tính → Thiếu / Đủ → Đã đề nghị mua | `scm-requirement` |
+| Ô kế hoạch mua tuần | Đủ / Chờ duyệt / Thiếu / Dư | `scm-purchase` |
 | Giữ hàng | Đã giữ → Đã xuất một phần → Đã xuất; Đã giải phóng | `scm-reservation` |
 | Lô nguyên liệu | Khả dụng · Tạm giữ · Hết hạn · Đã dùng hết | `scm-lot` |
 | Phiếu xuất | Nháp → Đã xuất; Hủy | `scm-issue` |
@@ -127,11 +128,11 @@ Gõ mã / số trên bot hoặc ô tìm kiếm toàn cục để mở nhanh.
 |---|---|
 | 00:15 | Quét lô hết hạn |
 | 00:30 | Quét hợp đồng hết hạn |
-| 07:00 | Thẻ ngày, bản tin sáng (bot) |
+| 07:00 | Thẻ ngày (mọi người có việc), bản tin sáng (bot) |
 | 08:00 | Chốt vắng ca hôm qua |
 | 16:00 | Nhắc bàn giao người nghỉ ngày mai |
 | 17:00 | Báo cáo cuối ngày |
-| 19:00 | Nhắc khách chưa chốt đơn |
+| 18:00 | Thẻ việc Kinh doanh trước giờ chốt (bot + chuông) |
 | 20:00 | Chốt đơn ngày mai |
 | 20:30 | MRP |
 | 21:00 | Nguyên liệu cho tối nay / mai |

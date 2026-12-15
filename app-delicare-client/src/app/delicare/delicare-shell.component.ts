@@ -27,6 +27,7 @@ const SCRIPTS = [
   'modules/menu.js',
   'modules/scm.js',
   'modules/purchase-plan.js', // UI-6.51 (D-137): màn Kế hoạch mua
+  'modules/purchase-weekly.js', // SCB-3.2 (D-161 f): tab Đơn tuần của Kế hoạch mua (APP.purchaseWeekly)
   'modules/ingredient-form.js', // UI-6.20 (D-101): form Nguyên liệu – sau scm.js
   'modules/uom.js', // UI-6.22 (D-103): Đơn vị tính gộp quy đổi + đơn vị đóng gói
   'modules/supplier-price.js', // UI-6.19 (D-100): form giá NCC + bảng so sánh NCC × nguyên liệu – sau uom.js
@@ -61,6 +62,7 @@ const SCRIPTS = [
   'modules/qc-temp.js', // UI-6.31 (D-112): Nhật ký nhiệt độ 3 tab – sau be3.js (thay biểu đồ trùng)
   'modules/log-dispatch.js', // UI-6.34 (D-115): Chia suất & đóng gói + Điều phối giao hàng – sau logistics.js
   'modules/log-track.js', // UI-6.35 (D-116): Theo dõi giao hàng + Khay hộp theo khách – sau logistics.js
+  'modules/log-today.js', // GH-1.2 (D-194): Giao hàng hôm nay · Chuyến của tôi · Sổ giao hàng (theo ca) – sau log-dispatch.js + log-track.js
   'modules/account-create.js', // UI-6.55 (D-150): tạo tài khoản – bộ chọn nhóm theo khối, hộp tạo 1 người, tạo hàng loạt – sau admin.js, trước hr-employee.js
   'modules/hr-employee.js', // UI-6.36 (D-117): Nhân viên – danh sách nghiệp vụ, form Thêm nhân viên, nghỉ việc – sau ghep.js, employee360.js
   'modules/hr-shift.js', // UI-6.37 (D-118): Phân ca tuần Thứ 2 – CN, tô ca, sao chép tuần, thiếu người – sau hr.js, hr-employee.js (unitPicker)
@@ -74,10 +76,24 @@ const SCRIPTS = [
   'modules/menu-config.js', // UI-6.53 (D-144): Cấu hình menu dạng cây – nháp, lưu một lần, lịch sử – sau admin.js (giữ màn cũ cho DEMO)
   'modules/lot-tag.js', // LOT-TAG-1 (D-152 c–g): tem lô QR, ô quét, quét tem trên phiếu xuất – trước kho.js, receive.js (mời in tem sau nhận hàng)
   'modules/kho.js', // UI-6.29 (D-110): Kho 12 → 5 mục, Nhận hàng & kiểm tra, Sổ kiểm tra hàng nhập – sau scm.js, qc.js, approval.js, ghep.js
-  'modules/receive.js', // UI-6.50 (D-132): Nhận hàng theo NCC – thẻ NCC, ô tìm, form gộp nhiều đơn mua – sau kho.js
+  'modules/receive.js', // UI-6.50 (D-132) + KHO-3.6 (D-184): form nhận hàng theo NCC (gộp nhiều đơn mua) + sổ Phiếu nhận hàng (APP.grBook) – sau kho.js
+  'modules/label-queue.js', // KHO-2.3 (D-164 d): Quản lý Kho › Chờ in tem – in tem lô theo đợt (dùng MaterialLot/PrintLabels)
+  'modules/stock-disposal.js', // KHO-2.4b (D-164 g): đề xuất hủy hàng / xác nhận hủy – trước kho-today.js
+  'modules/kho-today.js', // KHO-2.2 (D-164 c): Quản lý Kho › Kho hôm nay – trang đầu Nhân viên kho (sau receive.js – APP.rcvOpen; acc.js – APP.srDetail gọi lúc bấm)
+  'modules/kstore.js', // SCB-2.2 (D-164 d): Quản lý Kho › Kho bảo quản hôm nay – sau kho-today.js (APP.taskCard) và stock-disposal.js
+  'modules/transfer.js', // KHO-2.5 (D-164 f, l): Quản lý Kho › Chuyển kho – APP.transferReceive dùng ở kho-today.js / kstore.js (gọi lúc bấm)
+  'modules/my-tasks.js', // KD-1.5 (D-165 c): phần việc đầu Việc của tôi (hr-my) – sau kho-today.js (APP.taskCard)
+  'modules/purchase-slip.js', // PM-1 (D-180): Mua hàng 3 tab (Kế hoạch mua tuần · Phiếu mua · Gửi NCC) + Phê duyệt › Phiếu mua – sau kho.js (bọc wf-inbox)
+  'modules/kitchen-today.js', // SCB-2.3 / 2.4b (D-161 e, D-162 g): Sản xuất › Bếp hôm nay – sau production.js (APP.batchStart)
+  'modules/qc-review.js', // QA-1.3 / 1.4 (D-190): Hậu kiểm QA + Ghi ATTP hôm nay + Sổ ATTP – sau qc-shift / qc-temp / qc-clean / qc-issue
+  'modules/prod-book.js', // SX-1.3 / 1.4 (D-191): Sản xuất › Sổ sản xuất + chuyển link cũ Mẻ nấu → Bếp hôm nay, Hao hụt → Sổ sản xuất – sau prod-menu.js
   'modules/prep.js', // SCB-1.4 (D-161 c): Kho › Sơ chế hôm nay – cân sau sơ chế, hao hụt, chia NCC, nhập kho dạng sơ chế
   'modules/waste.js', // SCB-1.5 (D-161 i): Điều hành › Hao hụt & nhà cung cấp – hao hụt sơ chế theo NCC, giá thực, cảnh báo
   'modules/acc.js', // ACC-1 (D-131): nhóm Kế toán – thanh chuyển nhanh, Khớp mã AMIS, bọc Bảng kê (crm-billing)
+  'modules/kho-docs.js', // KHO-4 (D-185): Chứng từ kho (6 tab, route cũ → tab), Việc khác, Tồn kho chọn lô → hành động – sau acc.js, transfer.js, kho.js, receive.js, stock-disposal.js
+  'modules/kho-issue-form.js', // XK-1 (D-195): form Lập phiếu xuất Bổ sung / Khác, Không xuất, Xin xuất thêm (APP.issueForm / issueReject / issueExtraAsk) – trước kho-work.js, kho-docs dùng lúc bấm
+  'modules/kho-work.js', // KHO-5.3 (D-188): Quản lý Kho › Việc kho hôm nay – một màn tab theo bước (nhúng kho-today / prep / kstore, Việc khác của kho-docs) – sau kho-docs.js, prep.js, kstore.js, lot-tag.js
+  'modules/kho-stock.js', // KHO-4.6 (D-187): Tồn kho viết lại (4 tab khuôn danh sách mới) + trang chi tiết mặt hàng tồn scm-inv-detail – sau kho-docs.js (APP.khoLotSelect, APP.khoCountLots)
   'modules/retail.js', // RETAIL-1: nhóm Bán lẻ – Đơn khách lẻ, Sản phẩm bán lẻ (tách khỏi đơn doanh nghiệp) – sau acc.js
   'modules/dash-tabs.js', // UI-6.52 (D-139): Bảng điều hành 3 tab – sau dashboard / be3 / cost-margin
   'modules/rpt.js', // RPT-1 (D-140): tab Kết quả kinh doanh – sau dash-tabs.js
@@ -125,7 +141,7 @@ export class DelicareShellComponent implements AfterViewInit, OnDestroy {
     this.preloadScripts();
     const stored = this.auth.userValue;
     const current = firstValueFrom(this.http.get<any>(`${URL_API}User/GetCurrent`))
-      .then((res) => (Array.isArray(res?.data?.listMenu) && stored ? { ...stored, listMenu: res.data.listMenu, isAdmin: res.data.user?.isAdmin ?? stored.isAdmin, mustChangePassword: res.data.mustChangePassword ?? stored.mustChangePassword } : stored))
+      .then((res) => (Array.isArray(res?.data?.listMenu) && stored ? { ...stored, listMenu: res.data.listMenu, isAdmin: res.data.user?.isAdmin ?? stored.isAdmin, mustChangePassword: res.data.mustChangePassword ?? stored.mustChangePassword, homeScreen: res.data.homeScreen ?? (stored as any).homeScreen ?? null } : stored))
       .catch(() => stored);
     const owner = String(stored?.userId || stored?.id || stored?.userName || '');
     const cache = openTableCache(owner, assetVersion() || 'dev');

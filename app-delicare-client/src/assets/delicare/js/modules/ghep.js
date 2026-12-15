@@ -125,7 +125,7 @@
     const st = statusOf(t, row), ro = perm && perm.edit === false; let h = '';
     if (APPROVABLE[t] && isPending(st)) h += btn('gx-approve', 'Duyệt', 'primary') + btn('gx-reject', 'Từ chối', 'danger');
     if (t === 'InventoryTransaction') h += btn('gx-reverse', 'Đảo bút toán', 'danger', ro);
-    if (t === 'PurchaseOrder' && st === 'Draft') h += btn('gx-po-lines', 'Sửa dòng hàng', '', ro);
+    // PM-1 (D-180 e): không sửa dòng đơn mua trực tiếp – đổi bằng phiếu mua (máy chủ cũng chặn PurchaseOrder/UpdateLines).
     if (t === 'PurchaseRequest' && st === 'Draft') h += btn('gx-pr-lines', 'Sửa dòng nguyên liệu', '', ro);
     if (t === 'Order' && ['Draft', 'Submitted', 'Confirmed', 'Locked'].includes(st)) h += btn('gx-order-change', 'Yêu cầu sửa sau chốt', 'orange', ro);
     if (t === 'DeliveryRoute') h += btn('gx-route-temp', 'Ghi nhiệt độ', '', ro);
@@ -205,12 +205,17 @@
   }
   function orderChange(row) {
     const lines = Store.by('OrderLine', 'OrderId', row.Id);
-    dialog('Yêu cầu sửa sau chốt – ' + esc(Store.label('Order', row)), `<div class="small muted mb">Chỉ dùng khi đã tới giờ chốt của ngày ăn (trước giờ chốt hãy sửa số suất trực tiếp). Thay đổi chưa ghi ngay – tạo yêu cầu chờ duyệt.</div>
+    // KD-1.1 (D-165 e): lý do theo danh mục; Trưởng phòng KD / COO duyệt trước 23:59 hôm trước ngày ăn, quá hạn giao theo số đã chốt.
+    const REASONS = [['KHACH_BAO_MUON', 'Khách báo muộn'], ['KD_QUEN_NHAP', 'KD quên nhập'], ['SU_CO_KHACH', 'Sự cố phía khách'], ['KHAC', 'Khác']];
+    dialog('Yêu cầu sửa sau chốt – ' + esc(Store.label('Order', row)), `<div class="notice warn mb">${I('alert')}<div>Đã quá giờ chốt. Thay đổi chưa ghi ngay – gửi Trưởng phòng Kinh doanh hoặc COO duyệt. <b>Hạn duyệt 23:59 hôm trước ngày ăn</b>; quá hạn thì giao theo số đã chốt. Từ 00:00 ngày ăn không sửa được nữa.</div></div>
       <div class="table-wrap"><table class="table dc-table dt"><thead><tr><th>Suất ăn</th><th class="num">Đang đặt</th><th>Số mới</th></tr></thead><tbody>${lines.map(l => `<tr><td>${esc(Store.label('ContractMeal', l.ContractMealId) || Store.label('OrderLine', l))}</td><td class="num">${U.num(l.Quantity)}</td><td><input type="number" min="0" class="input gxQ" data-l="${esc(l.Id)}" data-o="${l.Quantity}" style="width:120px" value="${l.Quantity}"></td></tr>`).join('')}</tbody></table></div>
-      <div class="mt">${fld('Lý do *', '<textarea class="input" id="gxR" rows="2"></textarea>')}</div>`, 'Gửi yêu cầu', (m, close) => {
-        const reason = val(m, 'gxR'); if (!reason) return UI.toast('Nhập lý do', 'err');
+      <div class="mt">${fld('Lý do *', `<select class="select" id="gxRc"><option value="">– Chọn lý do –</option>${REASONS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select>`)}</div>
+      <div class="mt">${fld('Chi tiết (bắt buộc khi chọn Khác)', '<textarea class="input" id="gxR" rows="2"></textarea>')}</div>`, 'Gửi yêu cầu', (m, close) => {
+        const reasonCode = val(m, 'gxRc'), reason = val(m, 'gxR');
+        if (!reasonCode) return UI.toast('Chọn lý do', 'err');
+        if (reasonCode === 'KHAC' && reason.length < 3) return UI.toast('Ghi chi tiết lý do', 'err');
         const changed = [...m.querySelectorAll('.gxQ')].filter(i => Number(i.value) !== Number(i.dataset.o)).map(i => ({ id: i.dataset.l, quantity: Number(i.value) }));
-        run('Order/RequestChange', { json: { id: row.Id, reason, listLine: changed, listNewLine: [] }, tables: ['Order', 'OrderLine', 'ApprovalRequest'] }, 'Đã gửi yêu cầu sửa đơn – chờ duyệt').then(r => { if (r.ok) close(); });
+        run('Order/RequestChange', { json: { id: row.Id, reasonCode, reason: reason || null, listLine: changed, listNewLine: [] }, tables: ['Order', 'OrderLine', 'ApprovalRequest'] }, 'Đã gửi yêu cầu sửa đơn – chờ duyệt').then(r => { if (r.ok) close(); });
       }, 'lg');
   }
   function routeTemp(row) {
@@ -341,7 +346,7 @@
   extend('int-outbound', el => { if (canEdit('int-outbound')) headBtn(el, `<button class="btn primary">${I('msg')} Gửi tin</button>`, () => Store.reload(['User', 'Employee']).then(() => sendMessage())); });
   extend('int-identity', el => { if (!canEdit('int-identity')) return; headBtn(el, `<button class="btn primary">${I('plus')} Liên kết tay</button>`, () => Store.reload(['User', 'Employee']).then(() => dialog('Liên kết tài khoản bot (đã xác minh trực tiếp)',
     fld('Bot *', '<select class="select" id="gxB"><option value="VH">Vận hành (VH)</option><option value="DH">Điều hành (DH)</option></select>') +
-    fld('Nhân viên', `<select class="select" id="gxE"><option value="">— Chọn —</option>${Store.rows('Employee').slice(0, 500).map(e => `<option value="${esc(e.Id)}">${esc(Store.label('Employee', e))}</option>`).join('')}</select>`) +
+    fld('Nhân viên', `<select class="select" id="gxE"><option value="">— Chọn —</option>${UI.liveRows('Employee').slice(0, 500).map(e => `<option value="${esc(e.Id)}">${esc(Store.label('Employee', e))}</option>`).join('')}</select>`) +
     fld('Tài khoản', `<select class="select" id="gxU"><option value="">— Chọn —</option>${Store.rows('User').slice(0, 500).map(u => `<option value="${esc(u.Id)}">${esc(Store.label('User', u))}</option>`).join('')}</select>`) +
     fld('Telegram user id *', '<input class="input" id="gxX" maxlength="100">') + fld('Tên người dùng Telegram', '<input class="input" id="gxN" maxlength="100">') + fld('Tên hiển thị', '<input class="input" id="gxDn" maxlength="200">'), 'Liên kết', (m, close) => {
       if (!val(m, 'gxX')) return UI.toast('Nhập Telegram user id', 'err');
@@ -498,11 +503,12 @@
     if (posGroups) return draw();
     Store.query('Employee/GetPositionGroups').then(x => { posGroups = (x.ok && x.data) || {}; if (APP.current === 'adm-position') draw(); });
   });
-  APP.register('hr-my', (el, f) => {
+  APP.register('hr-my', (el, f, p) => {
     if (!Store.isLive) return onlyLive(el, f);
-    el.innerHTML = APP.header(f, '', { noNote: true, sub: 'Ca làm việc, đơn nghỉ, đơn đổi ca, chuyến giao của tài khoản đang đăng nhập và liên kết bot Telegram.' }) +
-      '<div data-mylink></div>' + box('myAtt', 'Chấm công hôm nay', 'Vào ca / ra ca bằng vị trí hiện tại của thiết bị') + box('myShift', 'Ca của tôi', '14 ngày tới') + /* UI-6.39 (D-120): gộp 2 khung → Nghỉ & đổi ca của tôi (+ đơn cần tôi đồng ý nhận ca) */ `<div class="card panel mb"><div class="panel-head"><div><div class="panel-title">Nghỉ & đổi ca của tôi</div><div class="panel-desc">Đổi / nhường ca: bấm Đổi ca ở dòng ca của tôi; người nhận đồng ý rồi đơn mới chuyển người duyệt</div></div><div class="row-flex"><button class="btn sm primary" id="myLeaveNew">${I('plus')} Tạo đơn nghỉ</button></div></div><div id="myConsent"></div><div class="grid g2"><div><div class="small muted mb">Đơn nghỉ</div><div id="myLeave">${LOADING}</div></div><div><div class="small muted mb">Đơn đổi / nhường ca</div><div id="mySwap">${LOADING}</div></div></div></div>` +
-      box('myRoute', 'Chuyến giao của tôi', 'Hôm nay – dành cho tài xế') + box('myTg', 'Liên kết Telegram', 'Nhận thông báo và thao tác qua bot', `<button class="btn sm primary" id="myTgNew">${I('plus')} Tạo mã liên kết</button>`);
+    el.innerHTML = APP.header(f, '', { noNote: true, sub: 'Việc cần làm theo vai trò của bạn – mỗi thẻ làm xong ngay tại chỗ; phần cá nhân (chấm công, ca, đơn nghỉ, chuyến giao, Telegram) ở dưới.' }) +
+      /* KD-1.5 (D-165 c): phần việc theo vai trò (modules/my-tasks.js) – phần cá nhân thu gọn dưới */ '<div data-mytasks></div><details class="mt-me" data-me><summary>CỦA RIÊNG TÔI</summary><div data-mylink></div>' + box('myAtt', 'Chấm công hôm nay', 'Vào ca / ra ca bằng vị trí hiện tại của thiết bị') + box('myShift', 'Ca của tôi', '14 ngày tới') + /* UI-6.39 (D-120): gộp 2 khung → Nghỉ & đổi ca của tôi (+ đơn cần tôi đồng ý nhận ca) */ `<div class="card panel mb"><div class="panel-head"><div><div class="panel-title">Nghỉ & đổi ca của tôi</div><div class="panel-desc">Đổi / nhường ca: bấm Đổi ca ở dòng ca của tôi; người nhận đồng ý rồi đơn mới chuyển người duyệt</div></div><div class="row-flex"><button class="btn sm primary" id="myLeaveNew">${I('plus')} Tạo đơn nghỉ</button></div></div><div id="myConsent"></div><div class="grid g2"><div><div class="small muted mb">Đơn nghỉ</div><div id="myLeave">${LOADING}</div></div><div><div class="small muted mb">Đơn đổi / nhường ca</div><div id="mySwap">${LOADING}</div></div></div></div>` +
+      box('myRoute', 'Chuyến giao của tôi', 'Hôm nay – dành cho tài xế') + box('myTg', 'Liên kết Telegram', 'Nhận thông báo và thao tác qua bot', `<button class="btn sm primary" id="myTgNew">${I('plus')} Tạo mã liên kết</button>`) + '</details>';
+    if (APP.myTasks) APP.myTasks(el.querySelector('[data-mytasks]'), el.querySelector('[data-me]'), p || {}); else el.querySelector('[data-me]').open = true;
     const shifts = () => {
       const o = el.querySelector('#myShift'); let list = [];
       o._bind = () => o.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => swapShift(list[+b.dataset.sw], shiftsAndSwaps));
@@ -541,12 +547,33 @@
   APP.FN['adm-job'] = { extra: true, ph: 'P0', grp: 'Quản trị hệ thống', fn: 'Job tự động', id: 'adm-job', name: 'Job tự động', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
   APP.register('adm-job', (el, f) => {
     if (!Store.isLive) return onlyLive(el, f);
-    el.innerHTML = APP.header(f, '', { noNote: true, sub: 'Các job chạy theo giờ (khóa đơn, tính nhu cầu nguyên liệu, làm mới KPI…) và các nhắc việc chạy trong vòng kiểm bot (mỗi phút). Chạy tay job khi cần – chỉ quản trị.' }) + `<div class="card panel"><div id="jobList">${LOADING}</div></div>`;
-    const load = () => {
-      const o = el.querySelector('#jobList');
-      o._bind = () => o.querySelectorAll('[data-job]').forEach(b => b.onclick = () => UI.confirm(`Chạy ngay job <b>${esc(b.dataset.name)}</b>?`, () => Store.act('Job/Run', { form: { jobCode: b.dataset.job } }).then(r => { if (!r.ok || r.demo) return; UI.toast(okMsg(r, 'Đã chạy job'), 'ok'); if (r.data && typeof r.data === 'object') resultModal('Kết quả chạy job ' + b.dataset.name, r.data); load(); }), { ok: 'Chạy ngay' }));
-      fill(el, 'jobList', 'Job/GetAll', null, x => (x.list.length ? `<div class="table-wrap"><table class="table dc-table dt"><thead><tr><th>Job</th><th>Giờ chạy</th><th>Lần kế tiếp</th><th>Lần gần nhất</th><th>Kết quả</th><th></th></tr></thead><tbody>${x.list.map(j => { const l = j.lastRun || {}; return `<tr><td><b>${esc(j.jobName || j.jobCode)}</b><span class="sub" style="white-space:normal;max-width:420px">${esc(j.description || '')}</span></td><td>${esc(j.at || '')}${j.runsInBot ? ' <span class="tag blue">chạy trong bot</span>' : ''}${j.enabled === false ? ' <span class="tag">Tắt</span>' : ''}</td><td>${esc(dtx(j.nextRunAt))}</td><td>${esc(dtx(l.startedAt))}</td><td>${l.runStatus ? `<span class="badge ${/Succeeded|Success/i.test(l.runStatus) ? 'green' : /Fail/i.test(l.runStatus) ? 'red' : 'orange'}">${esc(l.runStatus)}</span>` : ''}<span class="sub" style="white-space:normal;max-width:320px">${esc(l.message || '')}</span></td><td class="actions">${j.runsInBot ? '' : `<button class="btn xs primary" data-job="${esc(j.jobCode)}" data-name="${esc(j.jobName || j.jobCode)}">Chạy ngay</button>`}</td></tr>`; }).join('')}</tbody></table></div>` : ''), 'Chưa có job nào được khai báo');
-    };
+    // DMTC-4.24 (D-174 h): khuôn danh sách gọn – tab Tất cả · Đang hoạt động · Ngừng hoạt động (cờ bật / tắt job); lọc Cách chạy · Kết quả gần nhất; Kết quả tiếng Việt;
+    // giữ Chạy ngay (+ hộp kết quả). Không có trang chi tiết.
+    el.innerHTML = APP.header(f, '', { noNote: true, sub: 'Các job chạy theo giờ (khóa đơn, tính nhu cầu nguyên liệu, làm mới KPI…) và các nhắc việc chạy trong vòng kiểm bot (mỗi phút). Chạy tay job khi cần – chỉ quản trị.' }) + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="jobList">' + LOADING + '</div></div>';
+    const box = el.querySelector('#jobList'), view = { rows: [], tbl: null };
+    const runVi = v => (v ? UI.STATUS_VI[v] || v : ''), runTone = v => (/Succeeded|Success/i.test(v) ? 'green' : /Fail/i.test(v) ? 'red' : 'orange'), on = j => j.enabled !== false;
+    const load = () => Store.query('Job/GetAll').then(x => {
+      if (!box.isConnected) return;
+      if (!x.ok) { box.innerHTML = `<div class="muted small">${esc(failText(x))}</div>`; return; }
+      view.rows = (x.list || []).map(j => Object.assign({ Id: j.jobCode, _l: j.lastRun || {} }, j));
+      if (view.tbl) { view.tbl.render(); return; }
+      view.tbl = UI.table(box, {
+        rows: () => view.rows, navKey: 'adm-job',
+        list2: { item: 'job', unit: 'job', placeholder: 'Tìm tên job, mô tả, kết quả…', tabsEl: el.querySelector('[data-dltabs]'),
+          tabs: [{ k: 'all', label: 'Tất cả', pred: () => true }, { k: 'on', label: UI.STATUS_VI.Active, pred: on }, { k: 'off', label: UI.STATUS_VI.Inactive, pred: j => !on(j) }],
+          filters: [{ k: 'how', label: 'Cách chạy', get: j => (j.runsInBot ? 'Chạy trong bot' : 'Theo giờ'), order: ['Theo giờ', 'Chạy trong bot'] },
+            { k: 'res', label: 'Kết quả gần nhất', get: j => j._l.runStatus || '__none', fmt: v => (v === '__none' ? 'Chưa chạy' : runVi(v)) }],
+          searchText: j => [j.jobName, j.jobCode, j.description, runVi(j._l.runStatus), j._l.message].join(' ') },
+        cols: [{ k: 'name', label: 'Job', text: j => j.jobName || j.jobCode, sortv: j => j.jobName || j.jobCode, render: j => `<b>${esc(j.jobName || j.jobCode)}</b><span class="sub" style="white-space:normal;max-width:420px">${esc(j.description || '')}</span>` },
+          { k: 'at', label: 'Giờ chạy', text: j => j.at || '', sortv: j => j.at || '', render: j => `${esc(j.at || '')}${j.runsInBot ? ' <span class="tag blue">chạy trong bot</span>' : ''}${on(j) ? '' : ' <span class="tag">Tắt</span>'}` },
+          { k: 'next', label: 'Lần kế tiếp', text: j => dtx(j.nextRunAt), sortv: j => j.nextRunAt || 'zz', render: j => esc(dtx(j.nextRunAt)) },
+          { k: 'last', label: 'Lần gần nhất', text: j => dtx(j._l.startedAt), sortv: j => j._l.startedAt || '', render: j => esc(dtx(j._l.startedAt)) },
+          { k: 'res', label: 'Kết quả', text: j => runVi(j._l.runStatus) + ' ' + (j._l.message || ''), sortv: j => runVi(j._l.runStatus),
+            render: j => `${j._l.runStatus ? `<span class="badge ${runTone(j._l.runStatus)}">${esc(runVi(j._l.runStatus))}</span>` : ''}<span class="sub" style="white-space:normal;max-width:320px">${esc(j._l.message || '')}</span>` }],
+        actions: j => (j.runsInBot ? '' : `<button class="btn xs primary" data-job="${esc(j.jobCode)}" data-name="${esc(j.jobName || j.jobCode)}">Chạy ngay</button>`),
+        after: tb => tb.querySelectorAll('[data-job]').forEach(b => b.onclick = () => UI.confirm(`Chạy ngay job <b>${esc(b.dataset.name)}</b>?`, () => Store.act('Job/Run', { form: { jobCode: b.dataset.job } }).then(r => { if (!r.ok || r.demo) return; UI.toast(okMsg(r, 'Đã chạy job'), 'ok'); if (r.data && typeof r.data === 'object') resultModal('Kết quả chạy job ' + b.dataset.name, r.data); load(); }), { ok: 'Chạy ngay' })),
+      });
+    });
     load();
   });
 

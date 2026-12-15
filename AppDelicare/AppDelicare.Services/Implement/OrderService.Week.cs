@@ -106,6 +106,10 @@ namespace AppDelicare.Services.Implement
                 .ToListAsync();
             var orderIds = orders.Select(o => o.Id).ToList();
             var orderLines = await db.OrderLine.AsNoTracking().Where(l => orderIds.Contains(l.OrderId) && !l.IsDeleted).ToListAsync();
+            // KD-1.4 (D-165 i, ②): mốc chốt lịch tuần (nhãn) + yêu cầu sửa sau chốt đang chờ theo ngày.
+            model.WeekLockAt = WeekLockOf(monday);
+            model.WeekLocked = model.WeekLockAt is { } wl && _clock.Now >= wl;
+            var pendingChange = await PendingChangesAsync(db, orderIds);
             var mealIdsOfLines = orderLines.Where(l => l.ContractMealId != null).Select(l => l.ContractMealId!.Value).Distinct().ToList();
             var mealsById = await db.ContractMeal.AsNoTracking().Where(m => mealIdsOfLines.Contains(m.Id)).ToDictionaryAsync(m => m.Id);
             var shiftNames = await db.Shift.AsNoTracking().Where(s => !s.IsDeleted).ToDictionaryAsync(s => s.Id, s => s.Name);
@@ -137,6 +141,10 @@ namespace AppDelicare.Services.Implement
                     OrderId = order?.Id, OrderNumber = order?.OrderNumber ?? order?.OrderNo, Status = order?.Status, StatusName = order == null ? null : OrderStatus.Label(order.Status),
                     TotalQuantity = order?.TotalQuantity ?? 0m, TotalAmount = order?.TotalAmount ?? 0m,
                 };
+                if (order != null && pendingChange.TryGetValue(order.Id, out var pc))
+                {
+                    (day.PendingQuantity, day.PendingDueAt, day.PendingRequestNo) = pc;
+                }
                 var pending = order == null ? null : await PendingDeviationAsync(order.Id);
                 day.LockReason = order != null && order.Status is not (OrderStatus.Draft or OrderStatus.Submitted or OrderStatus.Confirmed)
                         ? string.Format(ConstantHelper.Message.OrderWeekDayLockedStatus, day.OrderNumber, day.StatusName)
@@ -525,18 +533,18 @@ namespace AppDelicare.Services.Implement
         /// D-74 h: "Phiếu đăng ký suất" của khách + điểm giao + tuần (từ mẫu Thực đơn gửi khách): mỗi (buổi, lựa chọn) 2 hàng – món trong set / ô Số suất (tô vàng) dưới từng ngày.
         /// Mã ẩn: ô A1 (<see cref="SlipMarker"/>|khách|điểm|thứ Hai), hàng 2 ẩn = ngày yyyy-MM-dd từng cột, cột J ẩn = suất hợp đồng|ca|lựa chọn của hàng Số suất.
         /// </summary>
-        public async Task<IResult<byte[]>> ExportWeekSlip(OrderWeekRequest request)
+        public async Task<IResult<FileContentModel>> ExportWeekSlip(OrderWeekRequest request)
         {
             try
             {
                 var (week, error) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, request.WeekStart);
                 if (error != null)
                 {
-                    return Result<byte[]>.Fail(error);
+                    return Result<FileContentModel>.Fail(error);
                 }
                 if (week!.ListRow.Count == 0)
                 {
-                    return Result<byte[]>.Fail(week.ListWarning.FirstOrDefault() ?? ConstantHelper.Message.OrderNeedsLine);
+                    return Result<FileContentModel>.Fail(week.ListWarning.FirstOrDefault() ?? ConstantHelper.Message.OrderNeedsLine);
                 }
                 var company = await _unitOfWork.DbContext.Company.AsNoTracking().Where(c => !c.IsDeleted).OrderBy(c => c.CreatedDate).FirstOrDefaultAsync();
                 const string brand = "#91AF42";
@@ -555,10 +563,21 @@ namespace AppDelicare.Services.Implement
                 ws.Range(5, 1, 5, 9).Merge().Value = "PHIẾU ĐĂNG KÝ SUẤT ĂN";
                 ws.Range(5, 1, 5, 9).Style.Font.SetBold().Font.SetFontSize(14).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
                 ws.Cell(6, 1).Value = $"Khách: {week.CustomerName} · Điểm giao: {week.LocationName} · Tuần {Day(week.WeekStart)} – {Day(week.WeekEnd)}";
-                ws.Cell(7, 1).Value = $"Hạn gửi lại: {week.Deadline:HH:mm dd/MM/yyyy} · Ghi số suất vào ô tô vàng (trống / 0 = không đặt). Không sửa / xóa hàng, cột.";
+                // Phiếu trắng (2026-12-08): ghi rõ khách cần làm gì – hàng "Số suất" có nhãn, ô vàng / xám có chú thích, tuần chưa có thực đơn báo rõ.
+                bool hasMenu = week.ListRow.Any(x => x.MenuOptionNo != null || x.ListCell.Any(c => !string.IsNullOrWhiteSpace(c.DishText)));
+                ws.Cell(7, 1).Value = $"Hạn gửi lại: {week.Deadline:HH:mm dd/MM/yyyy}. Cách ghi: điền SỐ SUẤT vào các ô tô vàng ở hàng \"Số suất\" dưới từng ngày (để trống hoặc 0 = không đặt), rồi gửi lại nguyên tệp này.";
+                ws.Cell(8, 1).Value = hasMenu
+                    ? "Ô vàng: ghi số suất · Ô xám: ngày không phục vụ / đã chốt, không sửa được · Không thêm, xóa hay đổi chỗ hàng, cột."
+                    : "Thực đơn tuần này chưa lập – Quý khách vẫn ghi số suất theo buổi; thực đơn sẽ gửi sau. Ô vàng: ghi số suất · Ô xám: ngày không phục vụ / đã chốt.";
+                ws.Range(7, 1, 8, 1).Style.Font.SetFontSize(10);
+                ws.Cell(7, 1).Style.Font.SetBold();
+                if (!hasMenu)
+                {
+                    ws.Cell(8, 1).Style.Font.SetFontColor(XLColor.FromHtml("#B45309"));
+                }
                 int header = 9;
                 ws.Cell(header, 1).Value = "Buổi";
-                ws.Cell(header, 2).Value = "Lựa chọn";
+                ws.Cell(header, 2).Value = "Nội dung";
                 for (int i = 0; i < 7; i++)
                 {
                     ws.Cell(header, firstDayCol + i).Value = $"{MenuService.DayLabel(week.ListDay[i].DayOfWeek)} {week.ListDay[i].MealDate:dd/MM}";
@@ -568,13 +587,31 @@ namespace AppDelicare.Services.Implement
                 int r = header + 1;
                 foreach (var row in week.ListRow)
                 {
-                    ws.Range(r, 1, r + 1, 1).Merge().Value = MenuService.MealLabel(row.MealType) + (string.IsNullOrWhiteSpace(row.ShiftName) ? string.Empty : $" ({row.ShiftName})");
-                    ws.Range(r, 2, r + 1, 2).Merge().Value = row.MenuOptionNo is { } no ? $"Lựa chọn {no}" : "–";
+                    string meal = MenuService.MealLabel(row.MealType);
+                    bool sameShift = string.IsNullOrWhiteSpace(row.ShiftName) || MenuService.NormName(row.ShiftName) == MenuService.NormName(meal);
+                    ws.Range(r, 1, r + 1, 1).Merge().Value = meal + (sameShift ? string.Empty : $" ({row.ShiftName})");
+                    ws.Cell(r, 2).Value = row.MenuOptionNo is { } no ? $"Món – Lựa chọn {no}" : "Món";
+                    ws.Cell(r + 1, 2).Value = "Số suất ✎";
+                    ws.Cell(r + 1, 2).Style.Font.SetFontColor(XLColor.FromHtml("#6F9131"));
                     ws.Cell(r + 1, codeCol).Value = $"{row.ContractMealId:D}|{row.ShiftId?.ToString("D") ?? string.Empty}|{row.MenuOptionNo?.ToString(CultureInfo.InvariantCulture) ?? string.Empty}";
                     for (int i = 0; i < 7; i++)
                     {
                         var cell = row.ListCell[i];
-                        ws.Cell(r, firstDayCol + i).Value = cell.Available ? cell.DishText ?? string.Empty : "–";
+                        var dish = ws.Cell(r, firstDayCol + i);
+                        if (!cell.Available)
+                        {
+                            dish.Value = "Không phục vụ";
+                            dish.Style.Font.SetFontColor(XLColor.FromHtml("#9CA3AF"));
+                        }
+                        else if (string.IsNullOrWhiteSpace(cell.DishText))
+                        {
+                            dish.Value = "Chưa có thực đơn";
+                            dish.Style.Font.SetItalic().Font.SetFontColor(XLColor.FromHtml("#9CA3AF"));
+                        }
+                        else
+                        {
+                            dish.Value = cell.DishText;
+                        }
                         var qty = ws.Cell(r + 1, firstDayCol + i);
                         if (cell.Available && !cell.Locked)
                         {
@@ -600,7 +637,7 @@ namespace AppDelicare.Services.Implement
                 }
                 ws.Range(header, 1, r - 1, 9).Style.Border.SetInsideBorder(XLBorderStyleValues.Thin).Border.SetOutsideBorder(XLBorderStyleValues.Thin);
                 ws.Column(1).Width = 14;
-                ws.Column(2).Width = 11;
+                ws.Column(2).Width = 17;
                 for (int i = 0; i < 7; i++)
                 {
                     ws.Column(firstDayCol + i).Width = 20;
@@ -610,7 +647,9 @@ namespace AppDelicare.Services.Implement
                 ws.PageSetup.FitToPages(1, 0);
                 using var stream = new MemoryStream();
                 wb.SaveAs(stream);
-                return Result<byte[]>.Success(stream.ToArray(), ConstantHelper.Message.GetAllSuccessfully);
+                // FIX-WEEKSLIP-2: tên tệp phân biệt từng khách / điểm giao / tuần (không phải mở từng tệp để đổi tên).
+                string fileName = DocumentStorageRules.SafeFileName($"Phiếu đăng ký suất - {week.CustomerName} - {week.LocationName} - tuần {week.WeekStart:dd.MM}-{week.WeekEnd:dd.MM.yyyy}.xlsx");
+                return Result<FileContentModel>.Success(new FileContentModel { Content = stream.ToArray(), ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", FileName = fileName }, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
             {

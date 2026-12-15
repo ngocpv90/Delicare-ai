@@ -63,6 +63,7 @@ namespace AppDelicare.WebApi.Security
             ["InventoryPolicy"] = "scm-inv-policy",
             ["InventoryTransaction"] = "scm-inv-txn",
             ["KitchenWorkstation"] = "prod-workstation",
+            ["KitchenYieldLog"] = "prod-batch",
             ["KpiDailySnapshot"] = "kpi-daily",
             ["KpiMetricDefinition"] = "kpi-definition",
             ["KpiMonthlySnapshot"] = "kpi-monthly",
@@ -126,6 +127,8 @@ namespace AppDelicare.WebApi.Security
             ["StandardCost"] = "cost-standard",
             ["StockCount"] = "scm-stockcount",
             ["StockCountLine"] = "scm-stockcount-line",
+            ["StockTransfer"] = "scm-transfer",
+            ["StockTransferLine"] = "scm-transfer",
             ["StorageLocation"] = "scm-location",
             ["StorageZone"] = "scm-zone",
             ["Supplier"] = "scm-supplier",
@@ -143,6 +146,7 @@ namespace AppDelicare.WebApi.Security
             ["UserRole"] = "adm-permission",
             ["Vehicle"] = "log-vehicle",
             ["Warehouse"] = "scm-warehouse",
+            ["WasteStandard"] = "dash-waste",
         };
     }
 }

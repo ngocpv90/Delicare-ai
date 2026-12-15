@@ -102,6 +102,11 @@ export class RetailApiService {
   }
 
   /** PORTAL-CONTENT-1: nội dung trang khách đã soạn trên hệ thống; null khi API chưa có / lỗi → toàn bộ dùng file cấu hình. */
+  /** GOLIVE-1.1 (D-194 gói 8): Bán lẻ bật hay tạm ngừng (BusinessRules:Retail:Enabled); null → máy chủ cũ / lỗi – coi như bật. */
+  public status(): Observable<{ enabled: boolean; message?: string } | null> {
+    return this.read<{ enabled: boolean; message?: string }>('RetailPortal/GetStatus');
+  }
+
   public content(): Observable<PortalContentDto | null> {
     return this.read<PortalContentDto>('RetailPortal/GetContent');
   }

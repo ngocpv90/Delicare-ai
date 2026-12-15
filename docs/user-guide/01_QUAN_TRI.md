@@ -26,6 +26,8 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Điều hành › Giao việc | `ai-tasks` | S |
 | Điều hành › Lịch chạy | `ai-schedule` | S |
 | Điều hành › Sử dụng & chi phí | `ai-cost` | S |
+| Sản xuất › Sổ sản xuất | `prod-book` | X (IX) |
+| Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) |
 | Danh mục hệ thống › Công ty & đơn vị | `adm-orgunit` | Q (IX) |
 | Danh mục hệ thống › Danh mục dùng chung | `adm-reference` | Q (IX) |
 | Danh mục hệ thống › Địa giới hành chính | `adm-admin-unit` | Q (IX) |
@@ -61,7 +63,7 @@ Các màn `dbx-explorer`, `dbx-gap` **đang ẩn** ở chế độ dữ liệu t
 | Loại suất & đơn giá | Form + tab chi tiết **Hợp đồng** |
 | Chi tiết đơn đặt suất | **Đơn đặt suất** / Đăng ký suất tuần |
 | Chi tiết định lượng · Chi tiết thực đơn | **Công thức chế biến** · **Thực đơn tuần** |
-| Chi tiết đề nghị mua / đơn mua / phiếu nhập / phiếu xuất / kiểm kê | Màn chứng từ tương ứng (danh sách có **Lọc theo nguyên liệu**) |
+| Chi tiết phiếu mua / đơn mua / phiếu nhập / phiếu xuất / kiểm kê | Màn chứng từ tương ứng; tra theo nguyên liệu: **Nguyên liệu › tab Đơn mua & nhận hàng** (PM-2) |
 | Chi tiết kế hoạch sản xuất · Chi tiết kiểm tra hàng nhập | **Kế hoạch sản xuất** · **Kiểm tra hàng nhập** |
 | Tiêu chí kiểm tra | **Bộ kiểm tra ATTP** → tab **Tiêu chí** |
 | Điểm dừng · Diễn biến giao hàng · Lịch sử xử lý phản ánh | **Chuyến giao hàng** · **Theo dõi chuyến giao** · **Phản ánh khách hàng** |
@@ -85,9 +87,9 @@ Chỉ xem (bỏ Thêm / Sửa tay – dữ liệu do nghiệp vụ ghi): **Sản
 
 ## 4. Thao tác từng bước
 
-### 4.1 Tài khoản – `adm-user` (UI-6.42)
-- **4 thẻ:** Đang hoạt động (nhân viên · hệ thống) · **Chờ IT xử lý** (bấm mở tab) · **Nghỉ việc nhưng còn mở** (bấm → **Khóa ngay** tất cả) · **Không đăng nhập 60 ngày** (bấm lọc).
-- **Tab Tài khoản:** chip Tất cả · Nhân viên · Hệ thống; lọc trạng thái, nhóm quyền, đơn vị; tìm tên đăng nhập / họ tên / mã NV. Cột: Tên đăng nhập · **Người dùng** (họ tên, mã · chức vụ · đơn vị; "đã nghỉ việc" đỏ / "tạm nghỉ" cam; tài khoản hệ thống ghi rõ, kèm "quản trị") · **Nhóm quyền** · **Truy cập gần nhất** (+ số ngày khi lâu không đăng nhập) · Bot · **Trạng thái** (Hoạt động · Phải đổi mật khẩu · Đã khóa · Nghỉ việc – còn mở) · **Thao tác ▾**: Xem quyền hiệu lực · Đổi nhóm quyền · Đặt lại mật khẩu (quản trị) · **Đổi mật khẩu hộ** (quản trị, chỉ khi tài khoản đang dùng mật khẩu tạm còn hạn) · Lịch sử truy cập · Khóa / Mở khóa. **Không còn Sửa / Xóa** – tài khoản là dấu vết người thao tác, không dùng nữa thì **Khóa**. Chọn nhiều → **Thêm nhóm quyền · Bỏ nhóm quyền · Khóa** (tài khoản sẽ hết nhóm thì giữ nguyên và báo; không khóa chính mình / quản trị cuối cùng). Bấm dòng → **trang chi tiết tài khoản** toàn màn (UI-6.49): Tổng quan · Nhóm & quyền hiệu lực · Truy cập (30 lần gần nhất) · Bot · Lịch sử; nút Đổi nhóm quyền, Khóa / Mở khóa, Đặt lại mật khẩu (quản trị). Ctrl + bấm → tab mới.
+### 4.1 Tài khoản – `adm-user` (UI-6.42; khuôn danh sách gọn DMTC-4.4, 10/12/2026)
+- **Tab có số đếm (thay 4 thẻ cũ):** **Tất cả · Chờ IT xử lý** (bấm mở trang yêu cầu, có tab quay về **Tài khoản**) **· Đang khóa · Đang dùng mật khẩu tạm** (trạng thái Phải đổi mật khẩu) **· Nghỉ việc còn mở · Không đăng nhập 60 ngày**. Còn tài khoản của người đã nghỉ việc mà chưa khóa → nút đầu trang **Khóa ngay n tài khoản nghỉ việc**.
+- **Danh sách:** nút lọc thả xuống (chọn nhiều, có số) **Loại** (Nhân viên · Hệ thống · Khách hàng) · **Trạng thái** · **Nhóm quyền** (có "Chưa có nhóm") · **Đơn vị** (chọn đơn vị cha gồm đơn vị con) · **Kiêm nhiệm** (chỉ khi có tài khoản có cặp vai trò xung đột); ô tìm tên đăng nhập / họ tên / mã NV; chân bảng "1–20 / n tài khoản" + số dòng mỗi trang. Cột: Tên đăng nhập · **Người dùng** (họ tên, mã · chức vụ · đơn vị; "đã nghỉ việc" đỏ / "tạm nghỉ" cam; tài khoản hệ thống ghi rõ, kèm "quản trị") · **Nhóm quyền** · **Truy cập gần nhất** (+ số ngày khi lâu không đăng nhập) · Bot · **Trạng thái** (Hoạt động · Phải đổi mật khẩu · Đã khóa · Nghỉ việc – còn mở) · **Thao tác ▾**: Xem quyền hiệu lực · Đổi nhóm quyền · Đặt lại mật khẩu (quản trị) · **Đổi mật khẩu hộ** (quản trị, chỉ khi tài khoản đang dùng mật khẩu tạm còn hạn) · Lịch sử truy cập · Khóa / Mở khóa. **Không còn Sửa / Xóa** – tài khoản là dấu vết người thao tác, không dùng nữa thì **Khóa**. Chọn nhiều (ô đầu dòng; ô trên tiêu đề = cả trang, rồi **Chọn cả n tài khoản đang lọc**; thanh **Đã chọn n tài khoản** trên bảng) → **Thêm nhóm quyền · Bỏ nhóm quyền · Khóa** (tài khoản sẽ hết nhóm thì giữ nguyên và báo; không khóa chính mình / quản trị cuối cùng). Bấm dòng → **trang chi tiết tài khoản** toàn màn (UI-6.49; có ‹ n / N › theo danh sách đang lọc, **Danh sách** quay về giữ lọc): Tổng quan · Nhóm & quyền hiệu lực · Truy cập (30 lần gần nhất) · Bot · Lịch sử; nút Đổi nhóm quyền, Khóa / Mở khóa, Đặt lại mật khẩu (quản trị). Ctrl + bấm → tab mới.
 - **4.1a Đặt lại mật khẩu + Đổi mật khẩu hộ (ACC-PW-1, D-157 – 03/12/2026, chỉ tài khoản quản trị; không áp cho chính mình – đổi của mình dùng "Đổi mật khẩu" ở menu cá nhân):**
   0. Người đăng nhập bằng mật khẩu tạm chỉ thấy hộp **Đổi mật khẩu** – chưa tải menu, danh mục, chuông cảnh báo (FIX-E2E-1.5); đổi xong trang tự tải lại.
   1. **Thao tác ▾ → Đặt lại mật khẩu** (dòng mô tả "Cấp mật khẩu tạm 24 giờ") → xác nhận. Hộp kết quả hiện **mật khẩu tạm một lần duy nhất** + **Sao chép**, giờ hết hạn (24 giờ); mật khẩu cũ không còn dùng được.
@@ -97,7 +99,7 @@ Chỉ xem (bỏ Thêm / Sửa tay – dữ liệu do nghiệp vụ ghi): **Sản
   5. **Lưu mật khẩu mới** → hộp Xong: mật khẩu tạm đã hủy; trạng thái dòng thành **Phải đổi mật khẩu** (bật) hoặc **Hoạt động** (tắt).
   - Nhập sai mật khẩu tạm **5 lần trong 15 phút** → thao tác đổi hộ cho tài khoản đó tạm khóa 15 phút. Mỗi lần đổi hộ ghi **Nhật ký thay đổi** (ai đổi cho ai, lúc nào, có bắt đổi lại không – không ghi mật khẩu); người dùng đã liên kết bot nhận tin "Mật khẩu của bạn được … đổi hộ lúc … Không phải bạn yêu cầu → báo IT ngay".
   - Trên điện thoại hộp mở toàn màn, hai lựa chọn xếp dọc.
-- **Tab Chờ IT xử lý:** thẻ yêu cầu từ Nhân sự – **Tuyển mới** (cấp tài khoản) · **Đổi chức vụ** (nhóm mới / cũ) · **Quay lại làm** (mở lại); nhân viên, chức vụ, đơn vị, người gửi, ngày, nhóm gợi ý; chưa liên kết bot thì IT xem mật khẩu tạm 1 lần. Nút **Đổi nhóm & duyệt · Từ chối · Duyệt & tạo / Duyệt** – cùng quy trình với Phê duyệt › Tài khoản (người không có quyền duyệt chỉ xem).
+- **Chờ IT xử lý** (tab trên danh sách → trang riêng): thẻ yêu cầu từ Nhân sự – **Tuyển mới** (cấp tài khoản) · **Đổi chức vụ** (nhóm mới / cũ) · **Quay lại làm** (mở lại); nhân viên, chức vụ, đơn vị, người gửi, ngày, nhóm gợi ý; chưa liên kết bot thì IT xem mật khẩu tạm 1 lần. Nút **Đổi nhóm & duyệt · Từ chối · Duyệt & tạo / Duyệt** – cùng quy trình với Phê duyệt › Tài khoản (người không có quyền duyệt chỉ xem).
 - **Tạo tài khoản (UI-6.55, D-150 – 03/12/2026)** – hộp gồm 3 phần:
   - **Nhân viên:** ô tìm theo tên / mã (tối đa 6 gợi ý, chỉ nhân viên **đang làm chưa có tài khoản**; ↑ ↓ Enter để chọn). Chọn xong thành thẻ gọn (tên · mã · chức vụ · đơn vị) có nút **Đổi**.
   - **Tên đăng nhập:** hệ thống **gợi ý = tên + chữ đầu của họ và tên đệm**, bỏ dấu, đ → d, chữ thường (Phạm Văn Ngọc → `ngocpv`; Nguyễn Thị Thu Hà → `hantt`). Trùng bất kỳ tài khoản nào – **kể cả tài khoản đã khóa** – thì thêm số nhỏ nhất còn trống (`ngocpv1`, `ngocpv2`…). Phần trong ngoặc vuông / tròn của họ tên (vd `[UAT-E2E]`, `(Kế toán)`) **không** dùng để sinh tên (FIX-E2E-1.6).
@@ -119,6 +121,14 @@ Chỉ xem (bỏ Thêm / Sửa tay – dữ liệu do nghiệp vụ ghi): **Sản
 3. Không tự khóa được tài khoản đang đăng nhập: *Không thể tự khóa tài khoản của chính mình*.
 4. **Khóa có hiệu lực ngay** (D-82 h): người đang đăng nhập bị chặn ở thao tác kế tiếp – *Tài khoản đã bị khóa – liên hệ IT* – và về màn đăng nhập.
 5. **Nhân viên nghỉ việc** (NS đổi trạng thái *Nghỉ việc* / *Ngừng*): tài khoản **tự khóa**, liên kết bot bị thu hồi, yêu cầu duyệt người đó đang giữ được **chuyển bậc kế** (COO → CEO), yêu cầu người đó đã gửi thì người duyệt nhận tin báo. Không cần IT xác nhận. Job **Khóa tài khoản nhân viên đã nghỉ** (00:30 hằng ngày) khóa nốt trường hợp đổi trạng thái ngoài màn (nhập Excel…) và báo FIN-IT. Nhân viên **quay lại làm** → yêu cầu **Mở lại tài khoản** cho IT duyệt.
+
+### 4.2b Kiêm nhiệm nhiều vai trò – Vai trò chính, cặp xung đột (ROLE-MULTI-1, D-163 k, l)
+1. **Đổi nhóm quyền** (Thao tác ▾ trên dòng tài khoản): chọn từ 2 nhóm trở lên → hiện ô **Vai trò chính**. Vai trò chính quyết định **trang đầu** khi đăng nhập (Tổng quan điều hành / Hôm nay ở bếp / Việc của tôi – theo riêng quyền của vai trò chính). **Quyền vẫn là hợp mọi nhóm** – kiêm nhiệm thấy đủ màn của cả hai vai trò.
+2. **Cặp vai trò xung đột** (cấu hình `BusinessRules:Roles:ConflictPairs` – mặc định: Thủ kho + QA, Thu mua + Phụ trách thu mua, Kinh doanh + Trưởng KD, Hợp đồng + Trưởng KD, Bếp + Giám đốc vận hành, Nhân sự + IT, Bếp + Nhân viên kho bảo quản – SCB-2): khi lưu, hệ thống báo *Cặp vai trò xung đột: …* và hỏi **Lý do kiêm nhiệm** → bấm **Vẫn gán**. Lý do được ghi vào **Nhật ký** (`adm-audit`, hành động "RoleConflict"). Lưu lại cùng bộ nhóm sau đó không hỏi lại.
+3. **Thêm nhóm hàng loạt**: tài khoản nào sẽ sinh cặp xung đột mới thì **bị bỏ qua** và liệt kê tên – gán riêng tài khoản đó để ghi lý do. Các tài khoản khác vẫn lưu.
+4. Danh sách **Tài khoản** có chip **Có cặp xung đột · n** để lọc; cột Nhóm quyền hiện nhãn *Kiêm nhiệm xung đột* (rê chuột xem cặp nào).
+5. **Tách nhiệm luôn áp dụng dù kiêm nhiệm:** người gửi yêu cầu không tự duyệt; người lập phiếu nhận hàng không tự kết luận QC phiếu đó (*Bạn đã lập phiếu nhận này – kết luận chất lượng phải do QA khác thực hiện*). Bản chạy thật **chặn cả quản trị viên** (`BusinessRules:ApprovalAdminSelfApproveAllowed = false`); bản thử nghiệm cho quản trị viên tự duyệt nhưng vẫn ghi nhật ký.
+6. Tài khoản thử kiêm nhiệm: `uat.kit-plan` (Bếp + Kế hoạch), `uat.wh-scm` (Thủ kho + Thu mua), `uat.acc-hr` (Kế toán + Nhân sự), `uat.ceo-coo` (Giám đốc + Giám đốc vận hành).
 
 ### 4.3 Xem quyền hiệu lực của một tài khoản – `adm-user`
 Bấm nút hình khiên (**Quyền hiệu lực của tài khoản**) trên dòng → bảng cây menu × 7 quyền (Truy cập, Thêm, Sửa, Xóa, In, Xuất, Nhập), cộng dồn mọi nhóm của tài khoản. Tài khoản quản trị: "có mọi quyền".
@@ -150,8 +160,7 @@ Mục menu "Phân quyền" đã bỏ (link cũ `#/adm-permission` mở trang Nh�
 | Phê duyệt › Công thức chế biến (`menu-recipe`) | Phiên bản công thức |
 | Phê duyệt › Thực đơn tuần (`menu-menu`) | (có mục quyền) |
 | Phê duyệt › Yêu cầu đổi món (`menu-change-request`) | Đổi món |
-| Phê duyệt › Đề nghị mua hàng cấp 1 / cấp 2 (`scm-pr-l1`, `scm-pr-l2`) | Đề nghị mua 2 cấp |
-| Phê duyệt › Đơn mua hàng (`scm-po`) / (Giám đốc) (`scm-po-director`) | PO dưới / từ 50 triệu |
+| Phê duyệt › Phiếu mua (`scm-pm`) | Phiếu mua – một cấp, duyệt cả phiếu / từng NCC × ngày giao (PM-1, mặc định COO, CEO). 4 mục cũ *Đề nghị mua cấp 1 / cấp 2*, *Đơn mua hàng (Giám đốc)* đã ẩn |
 | Phê duyệt › Phiếu kiểm kê / (cấp 2 – Kế toán) | Kiểm kê lệch > 2% |
 | Phê duyệt › Phiếu điều chỉnh tồn (`scm-adjustment`) | Điều chỉnh tồn tay |
 | Phê duyệt › Kế hoạch sản xuất (`prod-plan`) | Nút **Duyệt** kế hoạch SX |
@@ -196,6 +205,7 @@ Trang **Danh mục hệ thống** (bấm tên nhóm trên menu) → nút **Xuấ
 | Nhóm quyền ngoài chuẩn | IT | Nhóm quyền → chuyển tài khoản sang nhóm chuẩn → Ngừng dùng nhóm (hoặc chọn khối) |
 | Nhóm món chưa gán dây chuyền | Bếp trưởng | Dây chuyền & bàn nấu → gán nhóm món |
 | Món / Nguyên liệu chưa phân nhóm | Bếp trưởng / Mua hàng | Món ăn, Nguyên liệu → cột trái nhóm |
+- **Danh sách danh mục (DMTC-4.11 – 4.25, 10/12/2026):** mọi danh mục nhỏ (Loại hộp / khay · Đơn vị tính · Kho & vị trí · Dây chuyền & bàn nấu · Chức vụ · Ca làm việc · Xe giao hàng · Địa giới hành chính · Danh mục chỉ số · Kho tài liệu · Kênh nhắn tin · Bot · Liên kết tài khoản chat · Job tự động · Danh mục dùng chung) cùng một khuôn: ô tìm + nút lọc thả xuống (chọn nhiều, có số đếm) + thẻ lọc ✕ ở trên bảng; chân bảng "1–20 / N" + chọn số dòng 10 / 20 / 50 / 100. Danh mục có trạng thái có tab **Tất cả · Đang hoạt động · Ngừng hoạt động** (Loại hộp / khay thêm tab **Chưa đặt phí**); danh mục không có trạng thái (Địa giới, Kho tài liệu, Danh mục dùng chung) không có tab. Lọc theo cột tham chiếu (vd Tài xế mặc định, Kênh nhắn tin) và cột loại (Loại kho…) chỉ hiện khi có ít nhất 2 giá trị. Mọi nút cũ giữ nguyên (Sơ đồ kho, Thử quy đổi, Đơn vị gốc / đóng gói, QR chấm công, Liên kết tay, Tải tệp lên, Chạy ngay…). **Danh mục dùng chung** nay là một bảng mọi giá trị, lọc **Danh mục** để xem từng danh mục.
 
 ### 4.7 Công ty & đơn vị – `adm-orgunit` (UI-6.41 – gộp Công ty + Sơ đồ tổ chức; ORG-LOC-1 / D-159 – tách 3 tab)
 Mục "Công ty" đã gộp vào đây (link cũ mở màn này, chọn sẵn công ty). Đầu màn là **dải công ty** (chữ viết tắt, tên, MST, trạng thái; nhiều công ty thì có ô chọn công ty). Dưới là **3 tab**: **Thông tin công ty · Cơ cấu tổ chức (số đơn vị) · Địa điểm chấm công (số điểm)**. Link `adm-orgunit?tab=info|org|loc` mở thẳng tab.

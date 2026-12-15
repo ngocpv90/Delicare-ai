@@ -63,6 +63,12 @@ namespace AppDelicare.Services.Implement
                 if (byIngredient != null)
                 {
                     list = IngredientDocumentFilter.Apply(list, byIngredient, request.Page, request.PageSize);
+                    // PM-2 (D-183 b): số đã nhận của nguyên liệu đang lọc theo từng đơn (cùng quy tắc tiến độ nhận của đơn).
+                    foreach (var x in list)
+                    {
+                        var totals = await PurchasingRules.ReceiptTotalsAsync(_unitOfWork.DbContext, x.Id);
+                        x.IngredientReceivedQuantity = totals.TryGetValue(request.IngredientId!.Value, out var t) ? t.Received + t.Pending : 0m;
+                    }
                 }
                 if (list.Count != 0)
                 {
@@ -110,6 +116,11 @@ namespace AppDelicare.Services.Implement
 
         public async Task<IResult<bool>> Save(PurchaseOrderRequest request, string typeSave)
         {
+            if (typeSave == ConstantHelper.TypeSave.Insert)
+            {
+                // PM-1.4 (D-180 h): đơn mua chỉ sinh từ phiếu mua đã duyệt (PurchaseRequest/CreateSlip → DecideSlip).
+                return Result<bool>.Fail(ConstantHelper.Message.PurchaseOrderUseSlip);
+            }
             using var tran = await _unitOfWork.OpenTransaction();
             try
             {
@@ -314,6 +325,11 @@ namespace AppDelicare.Services.Implement
         /// </summary>
         public async Task<IResult<PurchaseOrderDetailModel>> UpdateLines(PurchaseOrderUpdateLinesRequest request)
         {
+            // PM-1 (D-180 e): đơn Nháp thuộc phiếu mua đang chờ duyệt, đơn đã duyệt đổi qua phiếu bổ sung / giảm – không sửa dòng trực tiếp (giữ khớp phiếu ↔ đơn).
+            if (request != null)
+            {
+                return Result<PurchaseOrderDetailModel>.Fail(ConstantHelper.Message.PurchaseOrderEditUseSlip);
+            }
             using var tran = await _unitOfWork.OpenTransaction();
             try
             {
@@ -321,7 +337,7 @@ namespace AppDelicare.Services.Implement
                 var po = _unitOfWork.PurchaseOrderRepository.GetSingle(x => x.Id == request.Id && !x.IsDeleted);
                 var inputs = request.ListLine ?? [];
                 // BIZ-2.2: PO hệ thống tự duyệt (chưa gửi NCC / chưa nhập) sửa dòng được – về Nháp, phải gửi duyệt lại.
-                bool autoApproved = po != null && po.Status == PurchaseOrderStatus.Approved && (po.Note ?? string.Empty).Contains("[TU_DUYET]")
+                bool autoApproved = po != null && po.Status == PurchaseOrderStatus.Approved && po.AutoApproved
                     && !await db.GoodsReceipt.AsNoTracking().AnyAsync(g => g.PurchaseOrderId == po.Id && !g.IsDeleted);
                 string? error = po == null ? ConstantHelper.Message.RecordNotFoundMessage
                     : po.Status != PurchaseOrderStatus.Draft && !autoApproved ? InvalidStatus(po, "sửa dòng PO", PurchaseOrderStatus.Draft)
@@ -421,6 +437,11 @@ namespace AppDelicare.Services.Implement
         /// </summary>
         public async Task<IResult<PurchaseOrderDetailModel>> Submit(PurchaseActionRequest request)
         {
+            if (request != null)
+            {
+                // PM-1.4 (D-180 h): đơn mua chỉ sinh từ phiếu mua đã duyệt (PurchaseRequest/CreateSlip → DecideSlip).
+                return Result<PurchaseOrderDetailModel>.Fail(ConstantHelper.Message.PurchaseOrderUseSlip);
+            }
             using var tran = await _unitOfWork.OpenTransaction();
             try
             {
@@ -611,8 +632,9 @@ namespace AppDelicare.Services.Implement
                 .Where(r => r.PurchaseOrderId == id && !r.IsDeleted && r.Status != GoodsReceiptStatus.Cancelled).ToListAsync();
 
         /// <summary>T15 (spec 7.3 send): Đã duyệt → Đã gửi NCC (gửi file in Đơn đặt hàng; gửi qua email / Zalo để sau Pilot).</summary>
+        /// <remarks>KD-1.6: giữ API cũ cho tương thích – ghi đã gửi kênh "Khác" (giao diện dùng MarkSent kèm kênh).</remarks>
         public Task<IResult<PurchaseOrderDetailModel>> Send(PurchaseActionRequest request)
-            => ChangeStatus(request.Id, [PurchaseOrderStatus.Approved], PurchaseOrderStatus.Sent, "gửi PO cho NCC", request.Note, null);
+            => MarkSent(new AppDelicare.Model.Request.Custom.PurchaseOrderMarkSentRequest { Id = request.Id, Channel = "OTHER", Note = request.Note });
 
         /// <summary>T15 (spec 7.3 cancel): Nháp / Đã duyệt / Đã gửi NCC, chưa có phiếu nhập; lý do bắt buộc. PO đang chờ duyệt → người duyệt từ chối trước.</summary>
         public Task<IResult<PurchaseOrderDetailModel>> Cancel(PurchaseCancelRequest request)
@@ -652,11 +674,11 @@ namespace AppDelicare.Services.Implement
             var lines = await _unitOfWork.DbContext.PurchaseOrderLine.AsNoTracking().Where(l => l.PurchaseOrderId == id && !l.IsDeleted).ToListAsync();
             var totals = await PurchasingRules.ReceiptTotalsAsync(_unitOfWork.DbContext, id);
             decimal Received(Guid ingredientId) => totals.TryGetValue(ingredientId, out var t) ? t.Received : 0m;
-            string status = lines.Count != 0 && lines.All(l => Received(l.IngredientId) >= l.Quantity) ? PurchaseOrderStatus.Received
+            string status = lines.Count != 0 && lines.All(l => Received(l.IngredientId) >= l.Quantity - _rules.Receiving.Tolerance(l.Quantity)) ? PurchaseOrderStatus.Received
                 : lines.Any(l => Received(l.IngredientId) > 0) ? PurchaseOrderStatus.PartiallyReceived
                 : po.Status!;
-            // SCB-1.3 (D-163 c #24): kho đã chọn "Đóng phần thiếu" khi nhận thiếu (dấu trong Note) → Nhận một phần tự Đóng khi không còn phiếu nhập đang chờ.
-            if (status == PurchaseOrderStatus.PartiallyReceived && po.Note?.Contains(ReceivingCode.ShortCloseMarker) == true
+            // SCB-1.3 (D-163 c #24): kho đã chọn "Đóng phần thiếu" khi nhận thiếu (cột ShortClosed – GAP-COL-1) → Nhận một phần tự Đóng khi không còn phiếu nhập đang chờ.
+            if (status == PurchaseOrderStatus.PartiallyReceived && po.ShortClosed
                 && !(await ReceiptsAsync(id)).Any(r => r.Status != GoodsReceiptStatus.Posted && r.Status != GoodsReceiptStatus.Cancelled && r.Status != GoodsReceiptStatus.Rejected))
             {
                 status = PurchaseOrderStatus.Closed;
@@ -761,7 +783,7 @@ namespace AppDelicare.Services.Implement
             var detail = new PurchaseOrderDetailModel
             {
                 PurchaseOrder = po, StatusName = PurchaseOrderStatus.Label(po.Status),
-                SupplierCode = supplier?.Code, SupplierName = supplier?.Name, SupplierAddress = supplier?.Address, SupplierPhone = supplier?.ContactPhone ?? supplier?.Phone,
+                SupplierCode = supplier?.Code, SupplierName = supplier?.Name, SupplierAddress = supplier?.Address, SupplierPhone = supplier?.ContactPhone ?? supplier?.Phone, SupplierEmail = supplier?.Email,
                 PurchaseRequestNumber = po.PurchaseRequestId is { } prId
                     ? await db.PurchaseRequest.AsNoTracking().Where(p => p.Id == prId).Select(p => p.RequestNumber ?? p.RequestNo).FirstOrDefaultAsync()
                     : null,
@@ -791,11 +813,11 @@ namespace AppDelicare.Services.Implement
                     ReceivedQuantity = received, PendingQuantity = pendingQty, RemainingQuantity = Math.Max(0m, l.Quantity - received - pendingQty),
                 });
             }
-            // PUR-MERGE-1 (D-152 a, b): đề nghị nguồn của từng dòng (thẻ [PR:…] / đầu PO) + nhãn đơn bổ sung.
-            var srcIds = lines.SelectMany(l => PurchaseOrderMerge.SourcesOf(l.Note, po.PurchaseRequestId)).Distinct().ToList();
+            // PUR-MERGE-1 (D-152 a, b): đề nghị nguồn của từng dòng (cột / thẻ nguồn phụ / đầu PO) + nhãn đơn bổ sung.
+            var srcIds = lines.SelectMany(l => PurchaseOrderMerge.SourcesOf(l, po.PurchaseRequestId)).Distinct().ToList();
             detail.ListSourceRequestNumber = srcIds.Count == 0 ? [] : await db.PurchaseRequest.AsNoTracking().Where(p => srcIds.Contains(p.Id))
                 .OrderBy(p => p.CreatedDate).Select(p => p.RequestNumber ?? p.RequestNo ?? string.Empty).ToListAsync();
-            detail.SupplementOf = PurchaseOrderMerge.SupplementOf(po.Note);
+            detail.SupplementOf = await PurchaseOrderMerge.SupplementNumberAsync(db, po);
             detail.SubtotalAmount = detail.ListLine.Sum(l => l.LineAmount);
             detail.VatAmount = detail.ListLine.Sum(l => l.VatAmount);
             detail.TotalAmountInclVat = detail.SubtotalAmount + detail.VatAmount;
@@ -804,6 +826,7 @@ namespace AppDelicare.Services.Implement
                 detail.ListWarning.Add(string.Format(ConstantHelper.Message.PurchaseOrderDirectorRequired, PurchasingRules.Money(po.TotalAmount ?? 0m),
                     PurchasingRules.Money(_rules.PurchaseOrderDirectorApprovalAmount)));
             }
+            await FillSendStateAsync(detail);
             bool hasReceipt = receipts.Any(r => r.Status != GoodsReceiptStatus.Cancelled);
             switch (po.Status)
             {
@@ -815,11 +838,12 @@ namespace AppDelicare.Services.Implement
                     detail.AllowedActions.AddRange(["approve", "reject"]);
                     break;
                 case PurchaseOrderStatus.Approved:
-                    detail.AllowedActions.AddRange(["send", "receive"]);
+                    detail.AllowedActions.AddRange(["copySend", "receive"]); // KD-1.6: gửi kiểu sao chép (không còn nút chỉ đổi trạng thái)
                     if (!hasReceipt) detail.AllowedActions.Add("cancel");
                     break;
                 case PurchaseOrderStatus.Sent:
-                    detail.AllowedActions.Add("receive");
+                    detail.AllowedActions.AddRange(["receive", "copySend"]);
+                    if (detail.SupplierConfirmedAt == null) detail.AllowedActions.Add("confirmSupplier");
                     if (!hasReceipt) detail.AllowedActions.Add("cancel");
                     break;
                 case PurchaseOrderStatus.PartiallyReceived:
@@ -856,103 +880,110 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<byte[]>.Fail(ConstantHelper.Message.PurchaseOrderNeedsLine);
                 }
-                var company = await _unitOfWork.DbContext.Company.AsNoTracking().Where(c => !c.IsDeleted).OrderBy(c => c.CreatedDate).FirstOrDefaultAsync();
-                var po = detail.PurchaseOrder;
-                const string brand = "#91AF42";
-                const int lastCol = 10;
-
-                using var wb = new XLWorkbook();
-                var ws = wb.Worksheets.Add("Don dat hang");
-                ws.Cell(1, 1).Value = company?.Name ?? "DELICARE";
-                ws.Cell(1, 1).Style.Font.Bold = true;
-                ws.Cell(2, 1).Value = "Địa chỉ: " + (company?.Address ?? string.Empty);
-                ws.Cell(3, 1).Value = string.Join(" | ", new[] { string.IsNullOrWhiteSpace(company?.Phone) ? null : "Tel: " + company!.Phone, company?.Email }.Where(x => !string.IsNullOrWhiteSpace(x)));
-                ws.Range(5, 1, 5, lastCol).Merge().Value = "ĐƠN ĐẶT HÀNG";
-                ws.Range(5, 1, 5, lastCol).Style.Font.SetBold().Font.SetFontSize(16).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
-                ws.Range(6, 1, 6, lastCol).Merge().Value = $"Số: {Number(po)} – Ngày {po.OrderDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}";
-                ws.Range(6, 1, 6, lastCol).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center).Font.SetItalic();
-                ws.Cell(8, 1).Value = "Tên nhà cung cấp: " + detail.SupplierName;
-                ws.Cell(8, 6).Value = "Số điện thoại nhận hàng: " + (company?.Phone ?? string.Empty);
-                ws.Cell(9, 1).Value = "Địa chỉ: " + (detail.SupplierAddress ?? string.Empty);
-                ws.Cell(10, 1).Value = "Địa điểm giao hàng: Tại kho " + (company?.Name ?? string.Empty);
-                ws.Cell(10, 6).Value = "Thời gian giao hàng: " + (po.ExpectedDeliveryDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? string.Empty);
-
-                int header = 12;
-                // T15.1 (VAT phương án A): thêm cột % VAT + Tiền VAT mỗi dòng, chân bảng: tổng chưa VAT / tiền VAT / tổng gồm VAT (tính khi in, không lưu).
-                string[] titles = ["STT", "Mã", "Tên", "Đơn vị tính chính", "Số lượng", "Đơn giá\n(chưa VAT)", "Thành tiền\n(chưa VAT)", "% VAT", "Tiền VAT", "Ghi chú"];
-                for (int c = 0; c < titles.Length; c++)
-                {
-                    ws.Cell(header, c + 1).Value = titles[c];
-                }
-                ws.Range(header, 1, header, lastCol).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml(brand))
-                    .Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center).Alignment.SetVertical(XLAlignmentVerticalValues.Center).Alignment.SetWrapText(true);
-                int row = header + 1;
-                int stt = 0;
-                foreach (var l in detail.ListLine)
-                {
-                    ws.Cell(row, 1).Value = ++stt;
-                    ws.Cell(row, 2).Value = l.IngredientCode ?? string.Empty;
-                    ws.Cell(row, 3).Value = l.IngredientName ?? string.Empty;
-                    ws.Cell(row, 4).Value = l.UnitName ?? string.Empty;
-                    ws.Cell(row, 5).Value = l.Quantity;
-                    ws.Cell(row, 6).Value = l.UnitPrice;
-                    ws.Cell(row, 7).Value = l.LineAmount;
-                    ws.Cell(row, 8).Value = l.VatPct;
-                    ws.Cell(row, 9).Value = l.VatAmount;
-                    ws.Cell(row, 10).Value = l.Note ?? string.Empty;
-                    row++;
-                }
-                int firstTotal = row;
-                foreach (var (label, value) in new[]
-                {
-                    ("Tổng cộng (chưa VAT)", detail.SubtotalAmount), ("Tiền thuế VAT", detail.VatAmount), ("Tổng cộng (gồm VAT)", detail.TotalAmountInclVat),
-                })
-                {
-                    ws.Range(row, 1, row, 6).Merge().Value = label;
-                    ws.Range(row, 1, row, 6).Style.Font.SetBold().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
-                    ws.Cell(row, 7).Value = value;
-                    ws.Cell(row, 7).Style.Font.Bold = true;
-                    row++;
-                }
-                row--;
-                ws.Range(header, 1, row, lastCol).Style.Border.SetInsideBorder(XLBorderStyleValues.Thin).Border.SetOutsideBorder(XLBorderStyleValues.Thin);
-                ws.Range(header + 1, 5, row, 5).Style.NumberFormat.Format = "#,##0.####";
-                ws.Range(header + 1, 6, row, 7).Style.NumberFormat.Format = "#,##0";
-                ws.Range(header + 1, 8, firstTotal - 1, 8).Style.NumberFormat.Format = "0.##\"%\"";
-                ws.Range(header + 1, 9, firstTotal - 1, 9).Style.NumberFormat.Format = "#,##0";
-
-                int sign = row + 2;
-                ws.Range(sign, 1, sign, 3).Merge().Value = "Người lập";
-                ws.Range(sign, 4, sign, 6).Merge().Value = "Người duyệt";
-                ws.Range(sign, 7, sign, lastCol).Merge().Value = "Nhà cung cấp xác nhận";
-                ws.Range(sign, 1, sign, lastCol).Style.Font.SetBold().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
-                ws.Range(sign + 1, 1, sign + 1, 3).Merge().Value = "(Ký, ghi rõ họ tên)";
-                ws.Range(sign + 1, 4, sign + 1, 6).Merge().Value = "(Ký, ghi rõ họ tên)";
-                ws.Range(sign + 1, 7, sign + 1, lastCol).Merge().Value = "(Ký, ghi rõ họ tên)";
-                ws.Range(sign + 1, 1, sign + 1, lastCol).Style.Font.SetItalic().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
-
-                ws.Column(1).Width = 6;
-                ws.Column(2).Width = 12;
-                ws.Column(3).Width = 32;
-                ws.Column(4).Width = 12;
-                ws.Column(5).Width = 12;
-                ws.Column(6).Width = 14;
-                ws.Column(7).Width = 16;
-                ws.Column(8).Width = 8;
-                ws.Column(9).Width = 14;
-                ws.Column(10).Width = 22;
-                ws.PageSetup.PageOrientation = XLPageOrientation.Portrait;
-                ws.PageSetup.FitToPages(1, 0);
-
-                using var stream = new MemoryStream();
-                wb.SaveAs(stream);
-                return Result<byte[]>.Success(stream.ToArray(), ConstantHelper.Message.GetAllSuccessfully);
+                return Result<byte[]>.Success(await BuildOrderWorkbookAsync([detail]), ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " ExportOrder: ", ex.ToString()));
                 throw;
             }
+        }
+
+        /// <summary>Excel mẫu đơn đặt hàng gửi NCC – một đơn (ExportOrder) hoặc cả nhóm NCC × ngày giao (PM-1.3 ExportGroup: dòng các đơn nối tiếp, tổng cộng dồn).</summary>
+        private async Task<byte[]> BuildOrderWorkbookAsync(List<PurchaseOrderDetailModel> details)
+        {
+            var company = await _unitOfWork.DbContext.Company.AsNoTracking().Where(c => !c.IsDeleted).OrderBy(c => c.CreatedDate).FirstOrDefaultAsync();
+            var detail = details[0];
+            var po = detail.PurchaseOrder;
+            const string brand = "#91AF42";
+            const int lastCol = 10;
+
+            using var wb = new XLWorkbook();
+            var ws = wb.Worksheets.Add("Don dat hang");
+            ws.Cell(1, 1).Value = company?.Name ?? "DELICARE";
+            ws.Cell(1, 1).Style.Font.Bold = true;
+            ws.Cell(2, 1).Value = "Địa chỉ: " + (company?.Address ?? string.Empty);
+            ws.Cell(3, 1).Value = string.Join(" | ", new[] { string.IsNullOrWhiteSpace(company?.Phone) ? null : "Tel: " + company!.Phone, company?.Email }.Where(x => !string.IsNullOrWhiteSpace(x)));
+            ws.Range(5, 1, 5, lastCol).Merge().Value = "ĐƠN ĐẶT HÀNG";
+            ws.Range(5, 1, 5, lastCol).Style.Font.SetBold().Font.SetFontSize(16).Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+            ws.Range(6, 1, 6, lastCol).Merge().Value = $"Số: {string.Join(", ", details.Select(d => Number(d.PurchaseOrder)))} – Ngày {po.OrderDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)}";
+            ws.Range(6, 1, 6, lastCol).Style.Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center).Font.SetItalic();
+            ws.Cell(8, 1).Value = "Tên nhà cung cấp: " + detail.SupplierName;
+            ws.Cell(8, 6).Value = "Số điện thoại nhận hàng: " + (company?.Phone ?? string.Empty);
+            ws.Cell(9, 1).Value = "Địa chỉ: " + (detail.SupplierAddress ?? string.Empty);
+            ws.Cell(10, 1).Value = "Địa điểm giao hàng: Tại kho " + (company?.Name ?? string.Empty);
+            ws.Cell(10, 6).Value = "Thời gian giao hàng: " + (po.ExpectedDeliveryDate?.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) ?? string.Empty);
+
+            int header = 12;
+            // T15.1 (VAT phương án A): thêm cột % VAT + Tiền VAT mỗi dòng, chân bảng: tổng chưa VAT / tiền VAT / tổng gồm VAT (tính khi in, không lưu).
+            string[] titles = ["STT", "Mã", "Tên", "Đơn vị tính chính", "Số lượng", "Đơn giá\n(chưa VAT)", "Thành tiền\n(chưa VAT)", "% VAT", "Tiền VAT", "Ghi chú"];
+            for (int c = 0; c < titles.Length; c++)
+            {
+                ws.Cell(header, c + 1).Value = titles[c];
+            }
+            ws.Range(header, 1, header, lastCol).Style.Font.SetBold().Font.SetFontColor(XLColor.White).Fill.SetBackgroundColor(XLColor.FromHtml(brand))
+                .Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center).Alignment.SetVertical(XLAlignmentVerticalValues.Center).Alignment.SetWrapText(true);
+            int row = header + 1;
+            int stt = 0;
+            foreach (var l in details.SelectMany(d => d.ListLine))
+            {
+                ws.Cell(row, 1).Value = ++stt;
+                ws.Cell(row, 2).Value = l.IngredientCode ?? string.Empty;
+                ws.Cell(row, 3).Value = l.IngredientName ?? string.Empty;
+                ws.Cell(row, 4).Value = l.UnitName ?? string.Empty;
+                ws.Cell(row, 5).Value = l.Quantity;
+                ws.Cell(row, 6).Value = l.UnitPrice;
+                ws.Cell(row, 7).Value = l.LineAmount;
+                ws.Cell(row, 8).Value = l.VatPct;
+                ws.Cell(row, 9).Value = l.VatAmount;
+                ws.Cell(row, 10).Value = l.Note ?? string.Empty;
+                row++;
+            }
+            int firstTotal = row;
+            foreach (var (label, value) in new[]
+            {
+                ("Tổng cộng (chưa VAT)", details.Sum(d => d.SubtotalAmount)), ("Tiền thuế VAT", details.Sum(d => d.VatAmount)), ("Tổng cộng (gồm VAT)", details.Sum(d => d.TotalAmountInclVat)),
+            })
+            {
+                ws.Range(row, 1, row, 6).Merge().Value = label;
+                ws.Range(row, 1, row, 6).Style.Font.SetBold().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Right);
+                ws.Cell(row, 7).Value = value;
+                ws.Cell(row, 7).Style.Font.Bold = true;
+                row++;
+            }
+            row--;
+            ws.Range(header, 1, row, lastCol).Style.Border.SetInsideBorder(XLBorderStyleValues.Thin).Border.SetOutsideBorder(XLBorderStyleValues.Thin);
+            ws.Range(header + 1, 5, row, 5).Style.NumberFormat.Format = "#,##0.####";
+            ws.Range(header + 1, 6, row, 7).Style.NumberFormat.Format = "#,##0";
+            ws.Range(header + 1, 8, firstTotal - 1, 8).Style.NumberFormat.Format = "0.##\"%\"";
+            ws.Range(header + 1, 9, firstTotal - 1, 9).Style.NumberFormat.Format = "#,##0";
+
+            int sign = row + 2;
+            ws.Range(sign, 1, sign, 3).Merge().Value = "Người lập";
+            ws.Range(sign, 4, sign, 6).Merge().Value = "Người duyệt";
+            ws.Range(sign, 7, sign, lastCol).Merge().Value = "Nhà cung cấp xác nhận";
+            ws.Range(sign, 1, sign, lastCol).Style.Font.SetBold().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+            ws.Range(sign + 1, 1, sign + 1, 3).Merge().Value = "(Ký, ghi rõ họ tên)";
+            ws.Range(sign + 1, 4, sign + 1, 6).Merge().Value = "(Ký, ghi rõ họ tên)";
+            ws.Range(sign + 1, 7, sign + 1, lastCol).Merge().Value = "(Ký, ghi rõ họ tên)";
+            ws.Range(sign + 1, 1, sign + 1, lastCol).Style.Font.SetItalic().Alignment.SetHorizontal(XLAlignmentHorizontalValues.Center);
+
+            ws.Column(1).Width = 6;
+            ws.Column(2).Width = 12;
+            ws.Column(3).Width = 32;
+            ws.Column(4).Width = 12;
+            ws.Column(5).Width = 12;
+            ws.Column(6).Width = 14;
+            ws.Column(7).Width = 16;
+            ws.Column(8).Width = 8;
+            ws.Column(9).Width = 14;
+            ws.Column(10).Width = 22;
+            ws.PageSetup.PageOrientation = XLPageOrientation.Portrait;
+            ws.PageSetup.FitToPages(1, 0);
+
+            using var stream = new MemoryStream();
+            wb.SaveAs(stream);
+            return stream.ToArray();
         }
     }
 }

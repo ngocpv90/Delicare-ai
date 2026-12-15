@@ -107,6 +107,8 @@
       body.querySelectorAll('[data-hand]').forEach(b => b.onclick = () => handover(b.dataset.hand, re));
     });
   }
+  // GH-1.2: Giao hàng hôm nay / Chuyến của tôi / Sổ giao hàng (log-today.js) dùng lại hộp bàn giao + sổ giao nhận + bản đồ.
+  APP.logTrack = { handover: (id, re) => handover(id, re), podBook: (b, d) => podBook(b, d), mapTab: (b, d) => mapTab(b, d), geo: () => geo() };
   function handover(stopId, re) {
     Store.query('DeliveryStop/GetHandover', { id: stopId }).then(x => {
       if (!x.ok) return UI.toast(esc(x.message || 'Không tải được dữ liệu bàn giao'), 'err');
@@ -170,7 +172,7 @@
     });
   });
   function lossForm(re) {
-    const cs = Store.rows('Customer');
+    const cs = UI.liveRows('Customer');
     UI.modal({ title: 'Ghi thất thoát khay hộp', size: 'sm',
       body: `<div class="field"><label>Khách hàng *</label><select class="select" id="lsC">${cs.map(c => `<option value="${c.Id}">${esc(Store.label('Customer', c))}</option>`).join('')}</select></div><div class="field mt"><label>Loại *</label>${UI.refSelect('lsP', 'PackagingType', { required: true, placeholder: '— Chọn loại —' })}</div><div class="field mt"><label>Số lượng *</label><input class="input" type="number" min="1" id="lsQ"></div><div class="field mt"><label>Lý do *</label><textarea class="input" rows="2" id="lsR" maxlength="1000"></textarea></div><div class="small muted mt">Dòng sổ không sửa / xóa được.</div>`,
       foot: '<button class="btn" data-close>Hủy</button><button class="btn danger" id="lsGo">Ghi thất thoát</button>',

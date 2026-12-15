@@ -51,9 +51,12 @@ namespace AppDelicare.Tests.Fix
         [Fact]
         public void Lookup_lists_needed_by_role_screens_are_readable_without_opening_cost_tables()
         {
-            AppDelicare.WebApi.Security.PermissionConvention.LookupScreensOf("Employee").Should().Contain(["scm-pr", "scm-stockcount"], "#61 / #76 tên người đề nghị, người phụ trách kiểm kê");
+            AppDelicare.WebApi.Security.PermissionConvention.LookupScreensOf("Employee").Should().Contain(["scm-purchase", "scm-stockcount"], "#61 / #76 tên người đề nghị (PM-1: màn Mua hàng), người phụ trách kiểm kê");
             AppDelicare.WebApi.Security.PermissionConvention.LookupScreensOf("ProductionPlan").Should().Contain("prod-batch", "#71 OPS-MNT xem mẻ đọc kế hoạch");
             AppDelicare.WebApi.Security.PermissionConvention.LookupScreensOf("SupplierMaterial").Should().NotContain("menu-dish", "giá NCC không mở cho người chỉ xem món");
+            // UF2-Y (G2-QY-2): OPS-WH / OPS-LOG xem Sổ ATTP đọc tên bộ kiểm tra, mục kiểm tra.
+            AppDelicare.WebApi.Security.PermissionConvention.LookupScreensOf("FoodSafetyChecklist").Should().Contain(["qc-book", "qc-record", "qc-checklist-result"]);
+            AppDelicare.WebApi.Security.PermissionConvention.LookupScreensOf("FoodSafetyChecklistItem").Should().Contain(["qc-book", "qc-record"]);
         }
 
         [Fact]

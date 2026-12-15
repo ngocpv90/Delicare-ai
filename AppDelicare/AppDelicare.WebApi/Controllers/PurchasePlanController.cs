@@ -14,7 +14,8 @@ namespace AppDelicare.WebApi.Controllers
     /// </summary>
     public class PurchasePlanController(IPurchasePlanService service) : BaseController
     {
-        private const string Screen = "scm-requirement";
+        private const string Screen = "scm-purchase"; // PM-1 (D-180 f): Kế hoạch mua → màn Mua hàng
+        private const string SlipScreen = "scm-purchase";
         private readonly IPurchasePlanService _service = service;
 
         private async Task<IActionResult> Call<T>(string name, Func<Task<T>> call)
@@ -50,6 +51,58 @@ namespace AppDelicare.WebApi.Controllers
         [Permission(Screen, PermissionAction.Add)]
         public Task<IActionResult> OrderToday([FromBody] PurchasePlanRunRequest? request)
             => Call(nameof(OrderToday), () => _service.Run(new PurchasePlanRunRequest { OnlyDue = true, OrganizationUnitId = request?.OrganizationUnitId, Note = request?.Note }));
+
+        /// <summary>SCB-3.2 (D-161 f): tab Đơn tuần – WeekStart = ngày bất kỳ trong tuần giao (trống = tuần sau).</summary>
+        [HttpGet("GetWeeklyOrder")]
+        [Permission(Screen, PermissionAction.View)]
+        public Task<IActionResult> GetWeeklyOrder([FromQuery] PurchaseWeeklyOrderRequest request) => Call(nameof(GetWeeklyOrder), () => _service.GetWeeklyOrder(request ?? new PurchaseWeeklyOrderRequest()));
+
+        /// <summary>SCB-3.2: chốt đơn tuần ngay (trước giờ chốt Thứ 7) – lập đề nghị / đơn mua theo NCC × ngày giao gom số DT-.</summary>
+        [HttpPost("LockWeek")]
+        [Permission(Screen, PermissionAction.Add)]
+        public Task<IActionResult> LockWeek([FromForm] PurchaseWeeklyOrderRequest request) => Call(nameof(LockWeek), () => _service.LockWeek(request ?? new PurchaseWeeklyOrderRequest()));
+
+        /// <summary>SCB-3.2: ghi đã gửi NCC cho đơn tuần Đã duyệt (một NCC hoặc tất cả) sau khi gửi Excel / tin.</summary>
+        [HttpPost("MarkWeekSent")]
+        [Permission(Screen, PermissionAction.Edit)]
+        public Task<IActionResult> MarkWeekSent([FromForm] PurchaseWeeklyMarkSentRequest request) => Call(nameof(MarkWeekSent), () => _service.MarkWeekSent(request));
+
+        /// <summary>SCB-3.3b (D-162 i): điều chỉnh % dự kiến của khách cho tuần (áp lên dự báo trước khi tính nhu cầu) – lý do bắt buộc, lưu nhật ký.</summary>
+        [HttpPost("SetForecastAdjust")]
+        [Permission(Screen, PermissionAction.Edit)]
+        public Task<IActionResult> SetForecastAdjust([FromForm] PurchaseWeeklyAdjustRequest request) => Call(nameof(SetForecastAdjust), () => _service.SetForecastAdjust(request));
+
+        /// <summary>PM-1.1 (D-180 b): tab "Kế hoạch mua" màn Mua hàng – lưới nguyên liệu × ngày giao (thiếu / dư / chờ duyệt / đủ).</summary>
+        [HttpGet("GetWeekPlan")]
+        [Permission(SlipScreen, PermissionAction.View)]
+        public Task<IActionResult> GetWeekPlan([FromQuery] AppDelicare.Model.Request.Custom.PurchaseWeekPlanRequest request) => Call(nameof(GetWeekPlan), () => _service.GetWeekPlan(request ?? new()));
+
+        /// <summary>PM-1.1: gợi ý dòng trang Lập phiếu (ngày mai / mọi ô thiếu / ô chọn) + NCC gợi ý, giá. [FromBody] vì có danh sách ô.</summary>
+        [HttpPost("GetSlipDraft")]
+        [Permission(SlipScreen, PermissionAction.View)]
+        public Task<IActionResult> GetSlipDraft([FromBody] AppDelicare.Model.Request.Custom.PurchaseSlipDraftRequest request) => Call(nameof(GetSlipDraft), () => _service.GetSlipDraft(request ?? new()));
+
+        /// <summary>SCB-3.2: Excel đơn tuần – mỗi NCC một trang.</summary>
+        [HttpGet("ExportWeek")]
+        [Permission(Screen, PermissionAction.Export)]
+        public async Task<IActionResult> ExportWeek([FromQuery] PurchaseWeeklyOrderRequest request)
+        {
+            try
+            {
+                var r = await _service.ExportWeek(request ?? new PurchaseWeeklyOrderRequest());
+                if (r.ResponseCode != 200 || r.Data == null)
+                {
+                    return Ok(r);
+                }
+                string week = request?.WeekStart?.ToString("yyyyMMdd", System.Globalization.CultureInfo.InvariantCulture) ?? "tuan-sau";
+                return File(r.Data, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Don-mua-tuan-{week}.xlsx");
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "] ExportWeek: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
 
         /// <summary>Giữ 100% nguyên liệu chuẩn (SharePct = 0) / đổi tỷ lệ thay thế cho một ngày cần – bắt buộc lý do, lưu lịch sử.</summary>
         [HttpPost("OverrideSubstitute")]

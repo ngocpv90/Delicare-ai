@@ -40,6 +40,10 @@ namespace AppDelicare.Services.Implement.Retail
 
         public async Task<IResult<RetailSessionModel>> Register(RetailRegisterRequest request, string? clientIp)
         {
+            if (!_rules.Enabled)
+            {
+                return Result<RetailSessionModel>.Fail(RetailRules.PausedMessage(_rules)); // GOLIVE-1.1: Bán lẻ tạm tắt
+            }
             if (!string.IsNullOrWhiteSpace(request.Website))
             {
                 Log.Warning("[RetailAccount] Bỏ đăng ký có ô bẫy từ {Ip}", clientIp);
@@ -358,6 +362,10 @@ namespace AppDelicare.Services.Implement.Retail
 
         public async Task<IResult<RetailMyOrderDetailModel>> ClaimOrder(string? token, RetailClaimOrderRequest request)
         {
+            if (!_rules.Enabled)
+            {
+                return Result<RetailMyOrderDetailModel>.Fail(RetailRules.PausedMessage(_rules)); // GOLIVE-1.1: Bán lẻ tạm tắt
+            }
             var me = await Authenticate(token);
             if (me == null)
             {

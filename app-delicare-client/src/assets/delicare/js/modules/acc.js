@@ -57,7 +57,7 @@
     const unitDiff = (m.listRow || []).filter(r => r.status === 'UNIT_MISMATCH').length;
     box.innerHTML = `<div class="spread mb" style="flex-wrap:wrap;gap:8px"><div class="chips">${chips}</div><input class="input" id="acQ" placeholder="Tìm mã / tên…" style="max-width:220px" value="${esc(st.q)}"></div>`
       + (unitDiff ? `<div class="notice info mb">${I('help')}<div>${U.num(unitDiff)} dòng khác ĐVT – chứng từ gửi AMIS dùng ĐVT của AMIS (không đổi ĐVT trong Delicare).</div></div>` : '')
-      + (rows.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Mã Delicare</th><th>Tên trên Delicare</th><th>ĐVT</th><th>Mã AMIS</th><th>Tên trên AMIS</th><th>ĐVT AMIS</th><th>Kết quả</th><th>Xử lý</th></tr></thead><tbody>
+      + (rows.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Mã DELI-CARE</th><th>Tên trên Delicare</th><th>ĐVT</th><th>Mã AMIS</th><th>Tên trên AMIS</th><th>ĐVT AMIS</th><th>Kết quả</th><th>Xử lý</th></tr></thead><tbody>
         ${rows.map((r, i) => `<tr><td>${esc(r.code || '–')}</td><td>${esc(r.name || '–')}</td><td>${esc(r.unit || '')}</td><td>${esc(r.amisCode || '–')}</td><td>${esc(r.amisName || (r.status === 'MISSING_ON_AMIS' ? 'chưa có' : ''))}</td><td>${esc(r.amisUnit || '')}</td>
           <td>${UI.tag(r.statusName || r.status, COLOR[r.status] || '')}${r.note ? `<div class="small muted">${esc(r.note)}</div>` : ''}</td>
           <td>${r.canRemap && canEdit && ['MISSING_ON_AMIS', 'NAME_MISMATCH'].includes(r.status) ? `<div class="row-flex" style="gap:6px;flex-wrap:nowrap"><input class="input sm" list="acSug${i}" data-code="${i}" placeholder="${esc(r.listSuggestion && r.listSuggestion[0] ? 'gợi ý: ' + r.listSuggestion[0].code : 'Gõ mã AMIS…')}" style="width:150px"><datalist id="acSug${i}">${(r.listSuggestion || []).map(s => `<option value="${esc(s.code)}">${esc(s.name || '')}</option>`).join('')}</datalist><button class="btn sm" data-map="${i}">Ghép</button></div>` : r.status === 'NOT_CONFIGURED' ? '<span class="small muted">khai ở cấu hình</span>' : '–'}</td></tr>`).join('')}
@@ -160,7 +160,7 @@
     el.querySelector('#avNext').onclick = () => { st.month = shift(st.month, 1); st.sel.clear(); rerender(); };
     Store.query('AccountingVoucher/GetMonth', { month: st.month, tab: st.tab }).then(x => {
       if (!el.isConnected) return;
-      const hd = el.querySelector('#avHead'), body = el.querySelector('#avBody');
+      const hd = el.querySelector('#avHead'), body = el.querySelector('#avBody'); if (!hd || !body) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
       if (!x.ok || !x.data) { hd.innerHTML = ''; body.innerHTML = `<div class="muted small">${esc(x.message || 'Không tải được chứng từ')}</div>`; return; }
       const m = x.data, list = m.listVoucher || [], tc = m.tabCount || {};
       el.querySelector('#avSteps').innerHTML = '<div class="acc-steps">'
@@ -179,7 +179,7 @@
       const selectable = v => ['READY', 'WAITING_AMIS', 'CHANGED', 'CREATED_ON_AMIS'].includes(v.status) && v.type !== 'TIMESHEET' && v.source !== CANCELLED;
       const cell = v => (v.amount !== null && v.amount !== undefined ? money(v.amount) : v.quantity ? U.num(v.quantity) + ' suất' : '–');
       const fix = v => (v.fixLink && v.fixLabel && ['ERROR', 'PENDING_SOURCE', 'READY'].includes(v.status) ? `<a class="btn sm" href="${esc(v.fixLink)}">${esc(v.fixLabel)}</a> ` : '');
-      body.innerHTML = list.length ? '<div class="table-wrap"><table class="table dc-table"><thead><tr><th><input type="checkbox" id="avAll"></th><th>Loại chứng từ · nguồn</th><th>Số Delicare</th><th>Ngày</th><th>Đối tượng</th><th class="num">Giá trị (chưa VAT)</th><th>Trạng thái</th><th>Ghi chú</th><th></th></tr></thead><tbody>'
+      body.innerHTML = list.length ? '<div class="table-wrap"><table class="table dc-table"><thead><tr><th><input type="checkbox" id="avAll"></th><th>Loại chứng từ · nguồn</th><th>Số chứng từ Delicare</th><th>Ngày</th><th>Đối tượng</th><th class="num">Giá trị (chưa VAT)</th><th>Trạng thái</th><th>Ghi chú</th><th></th></tr></thead><tbody>'
         + list.map((v, i) => `<tr><td>${selectable(v) ? `<input type="checkbox" data-sel="${i}" ${st.sel.has(v.key) ? 'checked' : ''}>` : ''}</td><td>${esc(v.typeName)}<div class="small muted">${esc(v.source || '')}</div></td><td><b>${esc(v.number)}</b></td><td>${esc(U.date(v.date))}</td>`
           + `<td>${esc([v.objectCode, v.objectName].filter(Boolean).join(' · '))}</td><td class="num">${cell(v)}</td>`
           + `<td>${UI.tag(v.statusName, COLOR[v.status] || '')}</td><td class="small">${esc(v.note || '')}</td><td style="white-space:nowrap">${fix(v)}<button class="btn sm" data-view="${i}">Xem</button></td></tr>`).join('')
@@ -240,7 +240,7 @@
     el.querySelector('#apNext').onclick = () => { st.month = shift(st.month, 1); rerender(); };
     Store.query('AccountingPeriod/GetOverview', { month: st.month }).then(x => {
       if (!el.isConnected) return;
-      const box = el.querySelector('#apBody');
+      const box = el.querySelector('#apBody'); if (!box) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
       if (!x.ok || !x.data) { box.innerHTML = `<div class="muted small">${esc(x.message || 'Không tải được kỳ kế toán')}</div>`; return; }
       const d = x.data, conds = d.listCondition || [];
       const head = d.locked
@@ -335,6 +335,7 @@
       } });
   }
 
+  APP.srDetail = (id, perm, after) => detailDlg(id, perm, after); // KHO-2.2: Kho hôm nay mở chi tiết phiếu trả
   function detailDlg(id, perm, after) {
     Store.query('SupplierReturn/GetDetail', { id }).then(x => {
       if (!x.ok || !x.data) { UI.toast(esc(x.message || 'Không tải được phiếu'), 'warn'); return; }
@@ -369,6 +370,8 @@
     });
   }
 
+  APP.srDetail = (id, after) => detailDlg(id, Store.perm('scm-supplier-return'), after || (() => APP.refresh())); // KHO-4: Chứng từ kho / Việc khác mở thẳng hộp chi tiết phiếu trả
+  APP.srCreate = (reasons, done, find) => createDlg(reasons, done, find);
   APP.register('scm-supplier-return', (el, f, p) => {
     f = f || FN['scm-supplier-return'];
     if (p && TABS.some(([k]) => k === p.tab)) st.tab = p.tab;
@@ -383,7 +386,7 @@
     s.onkeydown = e => { if (e.key === 'Enter') { st.q = s.value.trim(); rerender(); } };
     Store.query('SupplierReturn/GetList', { state: 'all', search: st.q }).then(x => {
       if (!el.isConnected) return;
-      const head = el.querySelector('#srHead'), body = el.querySelector('#srBody');
+      const head = el.querySelector('#srHead'), body = el.querySelector('#srBody'); if (!head || !body) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
       if (!x.ok || !x.data) { head.innerHTML = ''; body.innerHTML = `<div class="muted small">${esc(x.message || 'Không tải được phiếu trả')}</div>`; return; }
       const m = x.data, all = m.listData || [];
       head.innerHTML = UI.kpis([
@@ -444,7 +447,7 @@
       + '<div id="pnBody"><div class="muted small">Đang tải…</div></div>';
     Store.query('PackagingNorm/GetMatrix', {}).then(x => {
       if (!el.isConnected) return;
-      const box = el.querySelector('#pnBody');
+      const box = el.querySelector('#pnBody'); if (!box) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
       if (!x.ok || !x.data) { box.innerHTML = `<div class="muted small">${esc(x.message || 'Không tải được định mức')}</div>`; return; }
       const d = x.data, meals = d.listMeal || [], rows = (d.listRow || []).concat(st.extra.filter(e => !(d.listRow || []).some(r => r.ingredientId === e.ingredientId)));
       const locked = m => m.workStatus === 'PendingApproval' || m.workStatus === 'Approved';
@@ -531,7 +534,7 @@
     el.querySelector('#arNext').onclick = () => { st.month = shift(st.month, 1); rerender(); };
     Store.query('AmisRecon/GetMonth', { month: st.month }).then(x => {
       if (!el.isConnected) return;
-      const box = el.querySelector('#arBody');
+      const box = el.querySelector('#arBody'); if (!box) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
       if (!x.ok || !x.data) { box.innerHTML = `<div class="muted small">${esc(x.message || 'Không tải được đối chiếu')}</div>`; return; }
       const d = x.data, rows = d.listRow || [];
       el.querySelector('#arSrc').innerHTML = `<span class="muted">${d.amisAt ? `Số AMIS: ${esc(d.amisSource || '')} · ${U.dt(d.amisAt)}${d.amisBy ? ' · ' + esc(d.amisBy) : ''}` : 'Chưa có số AMIS của kỳ'}</span>`
@@ -587,29 +590,41 @@
     const perm = Store.perm('log-packaging-type'), reload = () => APP.SCREENS['log-packaging-type'](el, f, {});
     el.innerHTML = APP.header(f, perm.add !== false ? `<button class="btn primary" id="ptAdd">${I('plus')} Thêm loại</button>` : '', { noNote: true })
       + '<div class="small muted mb">Danh mục loại hộp / khay dùng khi giao, thu hồi, ghi thất thoát; <b>phí thất thoát / cái</b> áp vào bảng kê thanh toán cho phần vượt ngưỡng.</div>'
-      + '<div id="ptBody"><div class="muted small">Đang tải…</div></div>';
+      + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="ptBody"><div class="muted small">Đang tải…</div></div></div>';
     const add = el.querySelector('#ptAdd'); if (add) add.onclick = () => edit(null, perm, reload);
     Store.query('PackagingType/GetAll', { Page: 1, PageSize: 200 }).then(x => {
       if (!el.isConnected) return;
-      const box = el.querySelector('#ptBody');
+      const box = el.querySelector('#ptBody'); if (!box) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
       if (!x.ok) { box.innerHTML = `<div class="muted small">${esc(x.message || 'Không tải được danh mục')}</div>`; return; }
       const rows = (x.list || []).map(r => r.packagingType || r).sort((a, b) => (a.sortOrder ?? 999) - (b.sortOrder ?? 999) || String(a.code).localeCompare(String(b.code)));
-      const active = rows.filter(r => r.status === 'Active'), noFee = active.filter(r => !(+r.lossFee > 0));
-      box.innerHTML = UI.kpis([
-        UI.kpi('Loại đang dùng', U.num(active.length), rows.length - active.length ? (rows.length - active.length) + ' loại ngừng dùng' : 'tất cả đang dùng', 'package', 'blue'),
-        UI.kpi('Chưa đặt phí', U.num(noFee.length), noFee.length ? 'bảng kê chưa tính phí các loại này' : 'mọi loại đã có phí', 'alert', noFee.length ? 'orange' : 'green'),
-      ]) + '<div class="card panel"><div class="table-wrap"><table class="table dc-table"><thead><tr><th>Mã</th><th>Tên loại</th><th class="num">Phí thất thoát / cái</th><th class="num">Thứ tự</th><th>Trạng thái</th><th>Ghi chú</th><th></th></tr></thead><tbody>'
-        + (rows.length ? rows.map((r, i) => `<tr><td><b>${esc(r.code)}</b></td><td>${esc(r.name || '')}</td><td class="num">${+r.lossFee > 0 ? money(r.lossFee) : '<span class="txt-orange">chưa đặt</span>'}</td>
-            <td class="num">${r.sortOrder ?? ''}</td><td>${UI.tag(r.status === 'Active' ? 'Đang dùng' : 'Ngừng dùng', r.status === 'Active' ? 'green' : '')}</td><td class="small">${esc(r.note || '')}</td>
-            <td class="num" style="white-space:nowrap">${perm.edit !== false ? `<button class="btn xs" data-e="${i}">Sửa</button>` : ''}${perm.edit !== false && perm.add !== false ? `<button class="btn xs" data-t="${i}">${r.status === 'Active' ? 'Ngừng dùng' : 'Dùng lại'}</button>` : ''}</td></tr>`).join('')
-          : '<tr><td colspan="7" class="muted small">Chưa có loại hộp – bấm "Thêm loại".</td></tr>')
-        + '</tbody></table></div></div>';
-      box.querySelectorAll('[data-e]').forEach(b => b.onclick = () => edit(rows[+b.dataset.e], perm, reload));
-      box.querySelectorAll('[data-t]').forEach(b => b.onclick = () => {
-        const r = rows[+b.dataset.t];
+      // DMTC-4.11 (D-174 h): khuôn danh sách gọn – thẻ "Loại đang dùng" → tab Đang hoạt động / Ngừng hoạt động; thẻ "Chưa đặt phí" → tab cảnh báo (chỉ loại đang hoạt động);
+      // lọc Trạng thái · Phí thất thoát; giữ Thêm loại, Sửa, Ngừng dùng / Dùng lại.
+      const on = r => r.status === 'Active', fee = r => +r.lossFee > 0;
+      rows.forEach(r => { r.Id = r.id; });
+      UI.table(box, {
+        rows: () => rows, navKey: 'log-packaging-type', sort: 'ord', dir: 1,
+        list2: { item: 'loại hộp / khay', unit: 'loại', placeholder: 'Tìm mã, tên loại, ghi chú…', tabsEl: el.querySelector('[data-dltabs]'),
+          tabs: [{ k: 'all', label: 'Tất cả', pred: () => true }, { k: 'on', label: UI.STATUS_VI.Active, pred: on }, { k: 'off', label: UI.STATUS_VI.Inactive, pred: r => !on(r) },
+            { k: 'nofee', label: 'Chưa đặt phí', warn: true, pred: r => on(r) && !fee(r) }],
+          filters: [{ k: 'st', label: 'Trạng thái', get: r => (on(r) ? 'Active' : 'Inactive'), order: ['Active', 'Inactive'], fmt: v => UI.STATUS_VI[v] },
+            { k: 'fee', label: 'Phí thất thoát', get: r => (fee(r) ? 'Đã đặt phí' : 'Chưa đặt phí'), order: ['Đã đặt phí', 'Chưa đặt phí'] }],
+          searchText: r => [r.code, r.name, r.note].join(' ') },
+        cols: [{ k: 'code', label: 'Mã', render: r => `<span class="dl-code">${esc(r.code || '')}</span>` },
+          { k: 'name', label: 'Tên loại', text: r => r.name || '', sortv: r => r.name || '', render: r => esc(r.name || '') },
+          { k: 'fee', label: 'Phí thất thoát / cái', num: true, text: () => '', sortv: r => +r.lossFee || 0, render: r => (fee(r) ? money(r.lossFee) : '<span class="txt-orange">chưa đặt</span>') },
+          { k: 'ord', label: 'Thứ tự', num: true, text: () => '', sortv: r => (r.sortOrder ?? 999), render: r => esc(r.sortOrder ?? '') },
+          { k: 'status', label: 'Trạng thái', text: r => UI.STATUS_VI[on(r) ? 'Active' : 'Inactive'], sortv: r => (on(r) ? 0 : 1), render: r => UI.tag(UI.STATUS_VI[on(r) ? 'Active' : 'Inactive'], on(r) ? 'green' : '') },
+          { k: 'note', label: 'Ghi chú', text: r => r.note || '', sortv: r => r.note || 'zz', render: r => `<span class="small">${esc(r.note || '')}</span>` }],
+        actions: perm.edit !== false ? r => `<button class="btn xs" data-e="${esc(r.id)}">Sửa</button>${perm.add !== false ? ` <button class="btn xs" data-t="${esc(r.id)}">${on(r) ? 'Ngừng dùng' : 'Dùng lại'}</button>` : ''}` : null,
+        after: tb => {
+          tb.querySelectorAll('[data-e]').forEach(b => b.onclick = () => edit(rows.find(r => r.id === b.dataset.e), perm, reload));
+          tb.querySelectorAll('[data-t]').forEach(b => b.onclick = () => toggle(rows.find(r => r.id === b.dataset.t)));
+        },
+      });
+      function toggle(r) {
         Store.act('PackagingType/Update', { method: 'PUT', form: { Id: r.id, Code: r.code, Name: r.name, LossFee: r.lossFee || 0, SortOrder: r.sortOrder ?? '', Status: r.status === 'Active' ? 'Inactive' : 'Active', Note: r.note || '' } })
           .then(x => { if (x.ok) reload(); });
-      });
+      }
     });
   });
 })();

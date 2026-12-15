@@ -1,0 +1,122 @@
+[
+ {
+  "group": "",
+  "name": "Việc của tôi",
+  "screen": "hr-my"
+ },
+ {
+  "group": "Điều hành",
+  "name": "Bảng điều hành",
+  "screen": "dash-exec"
+ },
+ {
+  "group": "Điều hành",
+  "name": "Hao hụt & nhà cung cấp",
+  "screen": "dash-waste"
+ },
+ {
+  "group": "Điều hành",
+  "name": "Phê duyệt0",
+  "screen": "wf-inbox"
+ },
+ {
+  "group": "Thực đơn & Món ăn",
+  "name": "Thực đơn tuần",
+  "screen": "menu-menu"
+ },
+ {
+  "group": "Thực đơn & Món ăn",
+  "name": "Món ăn",
+  "screen": "menu-dish"
+ },
+ {
+  "group": "Mua hàng",
+  "name": "Mua hàng",
+  "screen": "scm-purchase"
+ },
+ {
+  "group": "Mua hàng",
+  "name": "Nguyên liệu",
+  "screen": "scm-ingredient"
+ },
+ {
+  "group": "Sản xuất",
+  "name": "Bếp hôm nay",
+  "screen": "prod-kitchen-today"
+ },
+ {
+  "group": "Sản xuất",
+  "name": "Kế hoạch sản xuất",
+  "screen": "prod-plan"
+ },
+ {
+  "group": "Sản xuất",
+  "name": "Sổ sản xuất",
+  "screen": "prod-book"
+ },
+ {
+  "group": "Đóng gói & Giao hàng",
+  "name": "Định mức bao bì",
+  "screen": "log-packaging-norm"
+ },
+ {
+  "group": "Danh mục hệ thống",
+  "name": "Tổng quan danh mục",
+  "screen": "sys-catalog"
+ },
+ {
+  "group": "Danh mục hệ thống",
+  "name": "Dây chuyền & trạm bếp",
+  "screen": "prod-line"
+ },
+ {
+  "group": "Kinh doanh",
+  "name": "Khách hàng",
+  "screen": "crm-customer"
+ },
+ {
+  "group": "Kinh doanh",
+  "name": "Đăng ký suất tuần",
+  "screen": "crm-order-week"
+ },
+ {
+  "group": "Kinh doanh",
+  "name": "Đơn hàng theo ngày",
+  "screen": "crm-order"
+ },
+ {
+  "group": "Quản lý Kho",
+  "name": "Tình trạng kho",
+  "screen": "scm-inv-balance"
+ },
+ {
+  "group": "Chất lượng & ATTP",
+  "name": "Ghi ATTP hôm nay",
+  "screen": "qc-record"
+ },
+ {
+  "group": "Chất lượng & ATTP",
+  "name": "Hậu kiểm QA",
+  "screen": "qc-review"
+ },
+ {
+  "group": "Chất lượng & ATTP",
+  "name": "Sự cố nhà cung cấp",
+  "screen": "qc-supplier-issue"
+ },
+ {
+  "group": "Chất lượng & ATTP",
+  "name": "Sổ ATTP",
+  "screen": "qc-book"
+ },
+ {
+  "group": "Tài liệu & Tri thức",
+  "name": "Kho tri thức",
+  "screen": "knowledge"
+ },
+ {
+  "group": "Tài liệu & Tri thức",
+  "name": "Hướng dẫn sử dụng",
+  "screen": "user-guide"
+ }
+]

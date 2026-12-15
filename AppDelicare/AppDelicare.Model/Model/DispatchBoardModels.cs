@@ -11,6 +11,20 @@ namespace AppDelicare.Model.Model
         public List<DispatchPointModel> ListUnassigned { get; set; } = [];
         /// <summary>UI-6.35 (D-116): điểm giao thất bại – gán chuyến khác.</summary>
         public List<DispatchPointModel> ListRedeliver { get; set; } = [];
+        /// <summary>GH-1.2: ca có hàng trong ngày (thứ tự giờ bắt đầu) – nút chọn ca.</summary>
+        public List<DispatchShiftModel> ListShift { get; set; } = [];
+    }
+
+    /// <summary>GH-1.2: 1 ca của ngày giao.</summary>
+    public class DispatchShiftModel
+    {
+        public Guid Id { get; set; }
+        public string? Code { get; set; }
+        public string? Name { get; set; }
+        public TimeSpan? StartTime { get; set; }
+        public TimeSpan? EndTime { get; set; }
+        public int RouteCount { get; set; }
+        public int PointCount { get; set; }
     }
 
     public class DispatchRouteModel
@@ -26,6 +40,11 @@ namespace AppDelicare.Model.Model
         public int PointsComplete { get; set; }
         public bool CanLoad { get; set; }
         public bool Loaded { get; set; }
+        public Guid? VehicleId { get; set; }
+        public Guid? DriverId { get; set; }
+        /// <summary>GH-1.1: ca của chuyến / điểm (DeliveryOrder.ShiftId; trống = chuyến cũ cả ngày).</summary>
+        public Guid? ShiftId { get; set; }
+        public string? ShiftName { get; set; }
         public List<DispatchPointModel> ListPoint { get; set; } = [];
     }
 
@@ -40,6 +59,9 @@ namespace AppDelicare.Model.Model
         public DateTime PlannedTime { get; set; }
         public bool Complete { get; set; }
         public List<string> ListMissing { get; set; } = [];
+        /// <summary>GH-1.1: ca của chuyến / điểm (DeliveryOrder.ShiftId; trống = chuyến cũ cả ngày).</summary>
+        public Guid? ShiftId { get; set; }
+        public string? ShiftName { get; set; }
     }
 
     /// <summary>UI-6.34: chuyển điểm giao sang chuyến khác.</summary>

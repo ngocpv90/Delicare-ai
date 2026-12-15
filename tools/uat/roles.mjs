@@ -21,10 +21,20 @@ export const ROLES = [
   { group: 'FIN-HR', name: 'Hồ Văn Tuấn', unit: 'FIN-HR', position: 'CV-TRUONG-PHONG-NHAN-SU', shift: 'HC', head: ['FIN-HR'] },
   { group: 'FIN-IT', name: 'Tạ Thị Uyên', unit: 'FIN-IT', position: 'CV-QUAN-LY-DU-LIEU-HE-THONG', shift: 'HC' },
   { group: 'QA', name: 'Lương Văn Việt', unit: 'QA-PROC', position: null, shift: 'BEP', head: ['QA'] },
+  // KHO-2.1 (D-164 b): Nhân viên kho bảo quản (kho tại bếp) – số 21 cố định (20 là khách lẻ), không đổi số của 19 tài khoản trên.
+  { group: 'OPS-KSTORE', name: 'Kiều Thị Xuân', unit: 'OPS-KIT', position: null, shift: 'BEP', no: '21' },
 ].map((r, i) => {
-  const no = String(i + 1).padStart(2, '0');
+  const no = r.no || String(i + 1).padStart(2, '0');
   return { ...r, no, user: 'uat.' + r.group.toLowerCase(), code: 'NV-UAT-' + no, fullName: '[UAT] ' + r.name, phone: '08990000' + no, email: 'uat.' + r.group.toLowerCase() + '@delicare.test' };
 });
 
 /** Khách lẻ (D-146 f) – tài khoản RETAIL-2, không gắn nhân viên. */
 export const RETAIL = { user: 'uat.khachle', name: '[UAT] Khách lẻ thử', phone: '0899000020', address: '[UAT] Số 1 phố Thử Nghiệm, P. Dịch Vọng, Q. Cầu Giấy, Hà Nội' };
+
+/** ROLE-MULTI-1.5 (D-163 l): 4 tài khoản KIÊM NHIỆM (2 nhóm, có Vai trò chính) – chỉ tài khoản, không gắn nhân viên, không quản trị. */
+export const MULTI = [
+  { user: 'uat.kit-plan', groups: ['OPS-KIT', 'OPS-PLAN'], primary: 'OPS-KIT', note: 'Bếp kiêm Kế hoạch' },
+  { user: 'uat.wh-scm', groups: ['OPS-WH', 'OPS-SCM'], primary: 'OPS-WH', note: 'Thủ kho kiêm Thu mua' },
+  { user: 'uat.acc-hr', groups: ['FIN-ACC', 'FIN-HR'], primary: 'FIN-ACC', note: 'Kế toán kiêm Nhân sự' },
+  { user: 'uat.ceo-coo', groups: ['CEO', 'COO'], primary: 'CEO', note: 'Giám đốc kiêm Giám đốc vận hành' },
+];

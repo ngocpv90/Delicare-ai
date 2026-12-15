@@ -59,7 +59,7 @@
         st.sel = new Set([...st.sel].map(v => { const g = by(v); return g ? String(g[val]) : v; }));
         draw();
       });
-      return { get: () => [...st.sel], codes: () => [...st.sel].map(v => (by(v) || {}).code || v), ids: () => [...st.sel].map(v => (by(v) || {}).id).filter(Boolean), set: vals => { st.sel = new Set(vals.map(String)); draw(); } };
+      return { get: () => [...st.sel], codes: () => [...st.sel].map(v => (by(v) || {}).code || v), ids: () => [...st.sel].map(v => (by(v) || {}).id).filter(Boolean), items: () => [...st.sel].map(v => by(v)).filter(Boolean), set: vals => { st.sel = new Set(vals.map(String)); draw(); } };
     },
   };
 

@@ -17,7 +17,7 @@ namespace AppDelicare.Services.Implement
 {
     /// <summary>
     /// ACC-5 (D-131 i – anh chốt 2026-11-26): Kho › Trả hàng NCC (#/scm-supplier-return). Không bảng mới (D-126 tự chọn): phiếu trả = 1 dòng
-    /// <c>SupplierIssue</c> (IssueType <c>RETURN</c>), dữ liệu phiếu ở thẻ <c>[TRA_NCC:{json}]</c> cuối Description, lịch sử ở AuditChange
+    /// <c>SupplierIssue</c> (IssueType <c>RETURN</c>), dữ liệu phiếu ở cột của SupplierIssue (lô, kho, số lượng, đơn giá, lý do… – GAP-COL-1 P2, trước là thẻ JSON [TRA_NCC:] cuối Description), lịch sử ở AuditChange
     /// (EntityName <c>SupplierReturn</c>). Trạng thái hiển thị lấy từ IssueStatus chuẩn: Open = chờ NCC xác nhận, InProgress = NCC đồng ý,
     /// Resolved = đã ghi sổ, Closed = NCC không nhận / đã hủy (phân biệt bằng "st").
     /// <list type="number">
@@ -45,7 +45,7 @@ namespace AppDelicare.Services.Implement
         private readonly INotificationService _notifications = notifications;
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-        /// <summary>Dữ liệu phiếu trong thẻ [TRA_NCC:…].</summary>
+        /// <summary>Dữ liệu phiếu trả (bản trong bộ nhớ – lưu ở cột SupplierIssue, GAP-COL-1 P2; trước là thẻ JSON [TRA_NCC:…] cuối Description).</summary>
         public sealed class Payload
         {
             [JsonProperty("lot")] public Guid Lot { get; set; }
@@ -66,34 +66,31 @@ namespace AppDelicare.Services.Implement
 
         public static string NumberOf(SupplierIssue i) => $"TH-{i.ReportedAt:yyMMdd}-{i.Id.ToString("N")[..4].ToUpperInvariant()}";
 
-        public static Payload? Parse(string? description)
+        /// <summary>Đọc phiếu trả từ cột (GAP-COL-1 P2). Mặt hàng lấy theo lô (gán sau khi nạp lô), ghi chú lập phiếu lấy từ nhật ký "Created".</summary>
+        public static Payload? Read(SupplierIssue i)
+            => i.MaterialLotId is not { } lot ? null : new Payload
+            {
+                Lot = lot, Warehouse = i.WarehouseId ?? Guid.Empty, Location = i.LocationId, Unit = i.UnitId ?? Guid.Empty, Quantity = i.Quantity ?? 0m, UnitCost = i.UnitCost,
+                Reason = i.ReasonCode, LinkedIssue = i.LinkedIssueId, State = i.ReturnOutcome, PrevLotStatus = i.PrevLotStatus, Transaction = i.InventoryTransactionId,
+            };
+
+        /// <summary>Ghi phiếu trả vào cột (không còn thẻ JSON [TRA_NCC:] trong Description).</summary>
+        private static void Apply(SupplierIssue i, Payload p)
         {
-            if (string.IsNullOrEmpty(description))
-            {
-                return null;
-            }
-            int at = description.LastIndexOf(Tag, StringComparison.Ordinal);
-            if (at < 0 || !description.EndsWith(']'))
-            {
-                return null;
-            }
-            try
-            {
-                return JsonConvert.DeserializeObject<Payload>(description[(at + Tag.Length)..^1]);
-            }
-            catch (JsonException)
-            {
-                return null;
-            }
+            i.MaterialLotId = p.Lot;
+            i.WarehouseId = p.Warehouse;
+            i.LocationId = p.Location;
+            i.UnitId = p.Unit;
+            i.Quantity = p.Quantity;
+            i.UnitCost = p.UnitCost;
+            i.ReasonCode = p.Reason;
+            i.LinkedIssueId = p.LinkedIssue;
+            i.ReturnOutcome = p.State is SupplierReturnState.Refused or SupplierReturnState.Cancelled ? p.State : null;
+            i.PrevLotStatus = p.PrevLotStatus;
+            i.InventoryTransactionId = p.Transaction;
         }
 
-        private static string Write(string text, Payload p)
-        {
-            string json = JsonConvert.SerializeObject(p, new JsonSerializerSettings { NullValueHandling = NullValueHandling.Ignore });
-            string head = text.Length + json.Length + Tag.Length + 2 > 2000 ? text[..Math.Max(0, 2000 - json.Length - Tag.Length - 2)] : text;
-            return $"{head} {Tag}{json}]";
-        }
-
+        /// <summary>Description cũ còn thẻ [TRA_NCC:{…}] → bỏ thẻ (dữ liệu trước GAP-COL-1 P2).</summary>
         private static string HeadOf(string? description)
         {
             int at = (description ?? string.Empty).LastIndexOf(Tag, StringComparison.Ordinal);
@@ -128,9 +125,15 @@ namespace AppDelicare.Services.Implement
         private async Task<List<SupplierReturnModel>> MapAsync(List<SupplierIssue> issues, bool withHistory)
         {
             var db = _unitOfWork.DbContext;
-            var pays = issues.ToDictionary(i => i.Id, i => Parse(i.Description));
+            var pays = issues.ToDictionary(i => i.Id, i => Read(i));
             var lotIds = pays.Values.Where(p => p != null).Select(p => p!.Lot).Distinct().ToList();
             var lots = await db.MaterialLot.AsNoTracking().Where(l => lotIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id);
+            foreach (var pay in pays.Values.Where(p => p != null))
+            {
+                pay!.Ingredient = lots.GetValueOrDefault(pay.Lot)?.IngredientId ?? Guid.Empty;
+            }
+            var txnIds = pays.Values.Where(p => p?.Transaction != null).Select(p => p!.Transaction!.Value).ToList();
+            var postedAt = await db.InventoryTransaction.AsNoTracking().Where(t => txnIds.Contains(t.Id)).ToDictionaryAsync(t => t.Id, t => t.TransactionDate);
             var ingIds = pays.Values.Where(p => p != null).Select(p => p!.Ingredient).Distinct().ToList();
             var ings = await db.Ingredient.AsNoTracking().Where(x => ingIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => new { x.Code, x.Name });
             var whIds = pays.Values.Where(p => p != null).Select(p => p!.Warehouse).Distinct().ToList();
@@ -162,6 +165,8 @@ namespace AppDelicare.Services.Implement
                 var sup = sups.GetValueOrDefault(i.SupplierId);
                 string state = StateOf(i, p);
                 var hist = logs[i.Id].ToList();
+                p.Note = hist.FirstOrDefault(a => a.Action == "Created") is { } created ? NoteOf(created.Changes) : null;
+                p.PostedDate = p.Transaction is { } tx && postedAt.TryGetValue(tx, out var pd) ? pd : null;
                 var m = new SupplierReturnModel
                 {
                     Id = i.Id, Number = NumberOf(i), State = state, StateName = SupplierReturnState.Label(state), ReportedAt = i.ReportedAt,
@@ -341,7 +346,8 @@ namespace AppDelicare.Services.Implement
                     Severity = ReceivingCode.SeverityMedium, ReportedAt = now, IssueStatus = SupplierIssueStatus.Open, OwnerId = actor,
                 };
                 string text = $"Trả hàng NCC: {ing?.Code} {ing?.Name} – lô {lot.LotNumber ?? lot.LotNo} – {N(request.Quantity)} – {reason.Label}" + (note == null ? string.Empty : $" ({note})");
-                issue.Description = Write(text, p);
+                issue.Description = text.Length > 2000 ? text[..2000] : text;
+                Apply(issue, p);
                 _unitOfWork.SupplierIssueRepository.Add(issue);
                 lot.Status = MaterialLotStatus.OnHold;
                 db.AuditChange.Add(Audit(issue.Id, "Created", note, actor, now));
@@ -384,11 +390,14 @@ namespace AppDelicare.Services.Implement
                 var db = _unitOfWork.DbContext;
                 DateTime now = _clock.Now;
                 var issue = await db.SupplierIssue.FirstOrDefaultAsync(i => i.Id == request.Id && !i.IsDeleted && i.IssueType == IssueType);
-                var p = issue == null ? null : Parse(issue.Description);
+                var p = issue == null ? null : Read(issue);
                 if (issue == null || p == null)
                 {
                     return Fail(Msg.NotFound);
                 }
+                p.Ingredient = await db.MaterialLot.AsNoTracking().Where(l => l.Id == p.Lot).Select(l => l.IngredientId).FirstOrDefaultAsync();
+                p.Note = NoteOf(await db.AuditChange.AsNoTracking().Where(a => !a.IsDeleted && a.EntityName == Entity && a.IdChange == issue.Id && a.Action == "Created")
+                    .OrderBy(a => a.CreatedDate).Select(a => a.Changes).FirstOrDefaultAsync());
                 string state = StateOf(issue, p);
                 string? note = DeliveryRules.Clean(request.Note);
                 string action;
@@ -473,7 +482,8 @@ namespace AppDelicare.Services.Implement
                         notice = $"🗑 {NumberOf(issue)} đã hủy ({note}) – lô bỏ tạm giữ.";
                         break;
                 }
-                issue.Description = Write(HeadOf(issue.Description), p);
+                issue.Description = HeadOf(issue.Description);
+                Apply(issue, p);
                 _unitOfWork.SupplierIssueRepository.Update(issue);
                 db.AuditChange.Add(Audit(issue.Id, action, note, actor, now));
                 await db.SaveChangesAsync();
@@ -506,9 +516,8 @@ namespace AppDelicare.Services.Implement
         /// <summary>Số đang giữ cho phiếu trả khác còn mở của lô (chờ / đồng ý).</summary>
         private async Task<decimal> OpenQuantityAsync(Guid lotId, Guid? exceptIssue)
         {
-            var open = await _unitOfWork.DbContext.SupplierIssue.AsNoTracking().Where(i => !i.IsDeleted && i.IssueType == IssueType && i.Id != exceptIssue
-                && (i.IssueStatus == SupplierIssueStatus.Open || i.IssueStatus == SupplierIssueStatus.InProgress)).Select(i => i.Description).ToListAsync();
-            return open.Select(Parse).Where(p => p != null && p.Lot == lotId).Sum(p => p!.Quantity);
+            return await _unitOfWork.DbContext.SupplierIssue.AsNoTracking().Where(i => !i.IsDeleted && i.IssueType == IssueType && i.Id != exceptIssue && i.MaterialLotId == lotId
+                && (i.IssueStatus == SupplierIssueStatus.Open || i.IssueStatus == SupplierIssueStatus.InProgress)).SumAsync(i => i.Quantity) ?? 0m;
         }
 
         /// <summary>Bỏ tạm giữ lô khi không còn phiếu trả mở khác: hết tồn → Consumed, còn tồn → trạng thái trước khi giữ (mặc định Available).</summary>

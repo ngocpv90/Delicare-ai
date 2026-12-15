@@ -8,15 +8,16 @@
 //   tùy chọn: --sizes 390,820,1180,1440 · --fe http://localhost:4200 · --out docs/claude/RESP_AUDIT.md
 //             --shots docs/frontend-handoff/assets/resp-1 · --json <tệp> · --all-users (mỗi màn quét với MỌI vai trò có màn đó;
 //             mặc định chỉ vai trò đầu tiên) · --no-tabs · --no-detail · --no-dialog · --max <số màn>
+//             --routes "<màn>?<tham số>,…" (PM-1: quét thêm trang con của màn trong menu, vd scm-purchase?view=new, wf-inbox?type=scm-pm)
 //
 // Mỗi màn quét các biến thể: màn gốc · từng tab (≤ 8) · trang / ngăn chi tiết của dòng đầu tiên · hộp thoại Thêm chính
 // (chỉ mở rồi đóng – KHÔNG lưu gì). Ở mỗi cỡ: lỗi JS, API 4xx / 5xx, tràn ngang cấp trang, phần tử ra ngoài màn,
 // chữ bị cắt, nút chồng nhau, vùng chạm < 44 px (cảm ứng), ô nhập < 16 px (cảm ứng), chức năng chỉ hiện khi rê chuột,
 // hộp thoại vượt màn, lớp nổi che nút Lưu / Duyệt, hàng tab xuống dòng; quét UI-6.10 (D-88): chữ tiếng Anh / mã kỹ thuật lộ ra màn,
-// hàng thẻ chỉ số sai luật co giãn (≥ 1200). Ảnh chụp chỉ lưu cho (màn, cỡ) có lỗi.
+// hàng thẻ chỉ số sai luật co giãn (≥ 1200). Ảnh chụp chỉ lưu cho (màn, cỡ) có lỗi (--shots-all: lưu mọi lượt).
 // Thoát mã 1 nếu còn lỗi (dùng làm bước kiểm của task FE – D-156 l).
 import '../uat/local-env.mjs';
-import { ROLES, RETAIL } from '../uat/roles.mjs';
+import { ROLES, RETAIL, MULTI } from '../uat/roles.mjs';
 import { spawn, execSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -32,17 +33,20 @@ const OUT = path.resolve(REPO, arg('--out', 'docs/claude/RESP_AUDIT.md'));
 const SHOTS = path.resolve(REPO, arg('--shots', 'docs/frontend-handoff/assets/resp-1'));
 const JSON_OUT = arg('--json', '');
 const MAX = +arg('--max', '0') || Infinity;
-const SIZES_ALL = { 390: { w: 390, h: 844, touch: true, label: 'điện thoại 390' }, 820: { w: 820, h: 1180, touch: true, label: 'iPad dọc 820' }, 1180: { w: 1180, h: 820, touch: true, label: 'iPad ngang 1180' }, 1440: { w: 1440, h: 900, touch: false, label: 'máy tính 1440' } };
+const SIZES_ALL = { 390: { w: 390, h: 844, touch: true, label: 'điện thoại 390' }, 768: { w: 768, h: 1024, touch: true, label: 'máy tính bảng dọc 768' }, 900: { w: 900, h: 1200, touch: true, label: 'máy tính bảng 900' }, 1024: { w: 1024, h: 768, touch: true, label: 'máy tính bảng ngang 1024' }, 1366: { w: 1366, h: 768, touch: false, label: 'máy tính 1366' }, 820: { w: 820, h: 1180, touch: true, label: 'iPad dọc 820' }, 1180: { w: 1180, h: 820, touch: true, label: 'iPad ngang 1180' }, 1440: { w: 1440, h: 900, touch: false, label: 'máy tính 1440' } };
 const SIZES = arg('--sizes', '390,820,1180,1440').split(',').map(s => SIZES_ALL[s.trim()]).filter(Boolean);
 const ONLY_SCREENS = arg('--screen', '') ? arg('--screen').split(',').map(s => s.trim()) : null;
-// --admin: quét bằng tài khoản quản trị (DC_USER, mặc định admin; mật khẩu DC_PASS) – DB chưa có tài khoản uat.*; kiểm vỡ giao diện / lỗi API,
+const EXTRA_ROUTES = arg('--routes', '') ? arg('--routes').split(',').map(s => s.trim()).filter(Boolean) : [];
+// --admin (product REVIEW-1208): quét bằng tài khoản quản trị (DC_USER, mặc định admin; mật khẩu DC_PASS) – kiểm vỡ giao diện / lỗi API,
 // KHÔNG thay kiểm theo vai trò (DoD §4.6 điểm 5).
 const AS_ADMIN = flag('--admin');
 const PASS = AS_ADMIN ? process.env.DC_PASS : process.env.UAT_PASSWORD;
 if (!PASS) { console.error(AS_ADMIN ? 'Thiếu DC_PASS (mật khẩu quản trị)' : 'Thiếu UAT_PASSWORD (hoặc tools/uat/uat.local.env)'); process.exit(2); }
-const ALL_USERS = [...ROLES.map(r => ({ user: r.user, group: r.group })), { user: RETAIL.user, group: 'RETAIL' }];
-const USERS = AS_ADMIN ? [{ user: process.env.DC_USER || 'admin', group: 'ADMIN' }]
-  : arg('--user', '') ? ALL_USERS.filter(u => arg('--user').split(',').map(s => s.trim()).includes(u.user)) : ALL_USERS;
+const ALL_USERS = [...ROLES.map(r => ({ user: r.user, group: r.group })), { user: RETAIL.user, group: 'RETAIL' }, ...MULTI.map(m => ({ user: m.user, group: m.groups.join('+'), multi: true }))]; // ROLE-MULTI-1.5: tài khoản kiêm nhiệm chỉ đo khi chỉ định --user
+// --user admin: chỉ khi chỉ định rõ + DC_PASS (kiểm nút theo quyền đầy đủ, vd. đầu trang tối đa 3 nút); mật khẩu không in ra.
+if (process.env.DC_PASS) ALL_USERS.push({ user: process.env.DC_USER || 'admin', group: 'ADMIN', multi: true, pass: process.env.DC_PASS });
+const USERS = AS_ADMIN ? [{ user: process.env.DC_USER || 'admin', group: 'ADMIN', pass: process.env.DC_PASS }]
+  : arg('--user', '') ? ALL_USERS.filter(u => arg('--user').split(',').map(s => s.trim()).includes(u.user)) : ALL_USERS.filter(u => !u.multi);
 
 /** Nhóm ưu tiên D-156 (i): 1 = hiện trường, 2 = quản lý trên máy tính bảng, 3 = còn lại. */
 const GROUP_OF = id => {
@@ -140,7 +144,8 @@ const CHECK = touch => `(()=>{
   // nút / ô chồng nhau
   // Có hộp thoại / ngăn chi tiết đang mở → chỉ xét phần tử của lớp trên cùng (phần dưới lớp phủ không bấm được, không tính chồng / nhỏ).
   const topLayer = [...document.querySelectorAll('.modal.overlay, .drawer-wrap')].filter(vis).pop();
-  const ctl = all.filter(e => e.matches('button, a[href], [role=button], input:not([type=hidden]), select, textarea, .btn') && vis(e) && (!topLayer || topLayer.contains(e)));
+  // KHO-4.6: thông báo nổi (toast – vd "Có đơn khách lẻ chờ xác nhận") nổi trên trang theo thiết kế, bấm Để sau là tắt → không tính chồng với nội dung màn.
+  const ctl = all.filter(e => e.matches('button, a[href], [role=button], input:not([type=hidden]), select, textarea, .btn') && vis(e) && (!topLayer || topLayer.contains(e)) && !e.closest('#toasts, .dc-toast'));
   // vùng chạm thật của ô chọn = nhãn bọc ngoài / ô bảng dt-sel (bấm nhãn / ô cũng chọn – RESP-1.3)
   const hit = e => (e.matches('input[type=checkbox], input[type=radio]') && (e.closest('label') || e.closest('td.dt-sel, th.dt-sel'))) || e;
   // khung NHÌN THẤY: cắt theo cha có overflow ẩn / cuộn (liên kết trong dòng chữ bị "…" không tính phần đã bị cắt)
@@ -197,9 +202,11 @@ const CHECK = touch => `(()=>{
     const GUID = /\\b[0-9a-f]{8}(?:-[0-9a-f]{4}-|…|\\.\\.\\.)/i;
     const DOT = /\\b[A-Z][a-z]+(?:[A-Z][a-z0-9]*)*\\.[A-Z][A-Za-z]+\\b/;
     const ENW = /(?<![\\p{L}\\d_])(Low|Medium|High|Critical|Planned|Completed|InProgress|Open|Closed|Yield|Location Name|Actor|Payload|Seed|seed|MealType|VersionNo)(?![\\p{L}\\d_])/u;
-    const ENNUM = /(?<![\\d.,])\\d{1,3}(?:,\\d{3})+(?![\\d,])|(?<![\\d.,\\-\\p{L}])\\d+\\.\\d{1,2}(?![\\d.]|\\s\\p{Lu})/u; // bỏ số mục "1.2 Mua hàng", mã "APR-UI-2.0"
+    // GOLIVE-1.3 (G8-1): "0,065" / "371,515" = số thập phân kiểu Việt Nam (PurchasingRules.Qty – tối đa 4 chữ số lẻ) → không coi là ngăn nghìn kiểu Anh;
+    // kiểu Anh chỉ khi ≥ 2 nhóm ",ddd" (1,234,567) hoặc ",ddd" rồi ".d" (1,234.5).
+    const ENNUM = /(?<![\\d.,])\\d{1,3}(?:,\\d{3}){2,}(?![\\d,])|(?<![\\d.,])\\d{1,3},\\d{3}\\.\\d+|(?<![\\d.,\\-\\p{L}])\\d+\\.\\d{1,2}(?![\\d.]|\\s\\p{Lu}|(?:kg|g|ml|l|L|lít)(?![\\p{L}]))/u; // bỏ số mục "1.2 Mua hàng", mã "APR-UI-2.0", quy cách trong tên hàng "can 4.8L" (KHO-3.7)
     // KHO-2.0 (D-164 a): từ ngữ cũ của kho – "Quản lý Kho" / "Xuất kho" / "kho bảo quản" / "Nhân viên kho" / "Kho" (bỏ qua tên dữ liệu demo "[DEMO] …").
-    const OLDW = /(?<![\\p{L}])(thủ kho|kho bếp|xuất kho sản xuất|kho thô|kho trung tâm|kho hàng)(?![\\p{L}])/iu;
+    const OLDW = /(?<![\\p{L}])(thủ kho|kho bếp|xuất kho sản xuất|kho thô|kho trung tâm|kho hàng(?! hóa))(?![\\p{L}])/iu; // KHO-5 (D-188 a): "Kho hàng hóa" là tên loại kho chuẩn
     const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const seenK = new Set();
     for (let n = tw.nextNode(); n && out.tech.length < 8; n = tw.nextNode()) {
@@ -214,6 +221,20 @@ const CHECK = touch => `(()=>{
       if (out.tech.length >= 8 || (topLayer && !topLayer.contains(th))) continue;
       const w = (th.innerText || '').trim().split(/\\s+/).filter(x => /^\\p{L}/u.test(x));
       if (w.length >= 2 && w.every(x => /^\\p{Lu}\\p{Ll}/u.test(x)) && !seenK.has('th:' + w.join(' '))) { seenK.add('th:' + w.join(' ')); out.tech.push('Tiêu đề cột viết hoa từng chữ «' + w.join(' ') + '»'); }
+    }
+  }
+  // D-189 c (PM-2.5): phần tử của engine không dùng lớp trùng lưới / khung của giao diện nền style.css (Bootstrap): row, col, col-*, container(-fluid).
+  // Dòng / ô bảng mang lớp này → mỗi ô thành một dòng, chữ lệch mép (lỗi Phiếu mua 12/12). Chỉ xét trong #content và lớp nổi của engine.
+  out.bsclass = [];
+  {
+    const BS = /^(row|col|col-[a-z0-9-]+|container|container-fluid)$/;
+    const seenB = new Set();
+    for (const e of all) {
+      if (out.bsclass.length >= 8) break;
+      const cls = typeof e.className === 'string' ? e.className.trim().split(/\s+/).filter(c => BS.test(c)) : [];
+      if (!cls.length || !(e.matches('tr, td, th, thead, tbody') || e.closest('#content'))) continue;
+      const k = e.tagName + '.' + cls.join('.'); if (seenB.has(k)) continue; seenB.add(k);
+      out.bsclass.push(nm(e) + ' – lớp «' + cls.join(' ') + '» trùng giao diện nền');
     }
   }
   // UI-6.10: hàng thẻ chỉ số co giãn theo số thẻ ở máy tính (≥ 1200): 1 thẻ ẩn · 2 → 2 cột · 3 → 3 · 4 → 4 · ≥ 5 → 4 / hàng
@@ -233,7 +254,7 @@ const CHECK = touch => `(()=>{
 const CHECKS = [
   ['js', 'Lỗi JS'], ['api', 'API 4xx/5xx'], ['overflow', 'Tràn ngang trang'], ['offscreen', 'Ra ngoài màn'], ['clipped', 'Chữ bị cắt'], ['overlap', 'Chồng nhau'],
   ['small', 'Vùng chạm < 44'], ['font', 'Ô nhập < 16 px'], ['hover', 'Chỉ khi rê chuột'], ['dialog', 'Hộp thoại vượt màn'], ['covered', 'Lớp nổi che nút'], ['tabwrap', 'Tab xuống dòng'],
-  ['lang', 'Chữ tiếng Anh / mã (D-88)'], ['tech', 'Chữ kỹ thuật (D-163 g)'], ['kpi', 'Thẻ chỉ số (UI-6.10)'],
+  ['lang', 'Chữ tiếng Anh / mã (D-88)'], ['tech', 'Chữ kỹ thuật (D-163 g)'], ['kpi', 'Thẻ chỉ số (UI-6.10)'], ['bsclass', 'Lớp trùng giao diện nền (D-189)'],
 ];
 
 // ---------------- Biến thể của 1 màn ----------------
@@ -269,7 +290,7 @@ async function auditVariant(v, s) {
   r.js = [...new Set(events.js)]; r.api = [...new Set(events.api)];
   const n = CHECKS.reduce((a, [k]) => a + ((r[k] || []).length ? 1 : 0), 0);
   let shot = '';
-  if (n) {
+  if (n || flag('--shots-all')) {
     fs.mkdirSync(SHOTS, { recursive: true });
     const f = `${v.slug}-${s.w}.png`;
     const p = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
@@ -290,7 +311,7 @@ try {
     await send('Page.navigate', { url: FE + '/?r=' + Date.now() }); await sleep(3000);
     const retail = u.group === 'RETAIL';
     // RESP-1.6: khách lẻ (D-146 f) đăng nhập bằng SĐT ở cổng khách lẻ (#/tai-khoan/dang-nhap), không qua Authentication/Login nội bộ
-    const ok = retail ? await retailLogin() : await js(`(localStorage.clear(),sessionStorage.clear(),fetch('/api/Authentication/Login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userName:${JSON.stringify(u.user)},passWord:${JSON.stringify(PASS)}})}).then(r=>r.json()).then(x=>{if(!x.data||!x.data.token)return false;localStorage.setItem('authen',JSON.stringify({...x.data,expireTime:Date.now()+x.data.expireTime*1000}));return true}))`);
+    const ok = retail ? await retailLogin() : await js(`(localStorage.clear(),sessionStorage.clear(),fetch('/api/Authentication/Login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userName:${JSON.stringify(u.user)},passWord:${JSON.stringify(u.pass || PASS)}})}).then(r=>r.json()).then(x=>{if(!x.data||!x.data.token)return false;localStorage.setItem('authen',JSON.stringify({...x.data,expireTime:Date.now()+x.data.expireTime*1000}));return true}))`);
     // tab cảm ứng còn giữ trạng thái (Store, khung trợ lý…) của tài khoản trước trong bộ nhớ → nạp trắng lại trước khi quét tài khoản mới
     if (PAGES.t && curMode !== 't') { const keep = ws; ws = PAGES.t; await send('Page.navigate', { url: 'about:blank' }); await sleep(300); ws = keep; }
     if (!ok) { console.log(`${u.user}: đăng nhập không được – bỏ qua`); results.push({ user: u.user, id: '(đăng nhập)', name: 'Đăng nhập', variant: '', size: '', js: ['đăng nhập không được'], group: 3 }); continue; }
@@ -324,6 +345,7 @@ try {
         if (!flag('--no-tabs')) for (const t of d.tabs) if (t.split('?')[0] === id.split('?')[0] && t !== id) variants.push({ label: 'tab ' + (t.match(/tab=([^&]+)/) || [])[1], route: ROUTE(t), slug: (t).replace(/[^a-z0-9-]+/gi, '-').toLowerCase() });
         if (d.detail && !flag('--no-detail')) variants.push({ label: 'chi tiết dòng đầu', route: ROUTE(id), slug: slug0 + '-chi-tiet', act: ACT_DETAIL });
         if (d.add && !flag('--no-dialog')) variants.push({ label: 'hộp thoại Thêm', route: ROUTE(id), slug: slug0 + '-them', act: ACT_ADD });
+        for (const x of EXTRA_ROUTES) if (x.split('?')[0] === id) variants.push({ label: x.slice(id.length + 1), route: ROUTE(x), slug: x.replace(/[^a-z0-9-]+/gi, '-').toLowerCase().slice(0, 60) });
       }
       for (const v of variants) for (const s of SIZES) {
         const r = await auditVariant(v, s);

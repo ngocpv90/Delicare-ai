@@ -18,7 +18,7 @@ namespace AppDelicare.Services.Implement
     /// SCB-1.4 bổ sung cân sau / nhập kho / hủy / danh sách / chi tiết.
     /// </summary>
     public partial class PrepOrderService(IUnitOfWork unitOfWork, IDocumentNumberService documentNumberService, IClock clock, IOptions<BusinessRulesOptions> rules,
-        IInventoryLedgerService ledger, ICurrentActor currentActor) : IPrepOrderService
+        IInventoryLedgerService ledger, ICurrentActor currentActor, IPermissionService permissionService, INotificationService notifications) : IPrepOrderService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IDocumentNumberService _documentNumberService = documentNumberService;
@@ -26,6 +26,10 @@ namespace AppDelicare.Services.Implement
         private readonly BusinessRulesOptions _rules = rules.Value;
         private readonly IInventoryLedgerService _ledger = ledger;
         private readonly ICurrentActor _currentActor = currentActor;
+        private readonly IPermissionService _permissionService = permissionService;
+        private readonly INotificationService _notifications = notifications;
+        /// <summary>PREP-2.1: khóa chung mọi đường đưa dòng nhập / lô vào phiếu sơ chế (giao từ phiếu nhập, giao sau, thêm lô tay).</summary>
+        internal const string PrepGiveLock = "Prep:GiveLine";
 
         /// <summary>
         /// Giao sơ chế từ phiếu nhập đã nhập kho: dòng nguyên liệu Thô có đánh dấu Cần sơ chế, có lô, số đạt &gt; 0, chưa giao (phiếu sơ chế chưa hủy). Mỗi nguyên liệu
@@ -42,6 +46,9 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var db = _unitOfWork.DbContext;
+                // PREP-2.1 (KIT-E12-4): hai lần giao cùng lúc (bấm 2 lần / tự giao + giao tay) từng lọt kiểm "đã giao" → cùng dòng nhập nằm 2 lần trong SC-261213-0009.
+                // Khóa ứng dụng giữ tới hết transaction: lần sau chờ lần trước ghi xong rồi mới đọc "đã giao".
+                await DbLocks.AcquireAsync(db, PrepGiveLock);
                 var receipt = await db.GoodsReceipt.AsNoTracking().FirstOrDefaultAsync(r => r.Id == request.Id && !r.IsDeleted);
                 if (receipt == null)
                 {
@@ -66,7 +73,7 @@ namespace AppDelicare.Services.Implement
                 {
                     var ing = ings.GetValueOrDefault(l.IngredientId);
                     string name = ing?.Name ?? l.IngredientId.ToString();
-                    bool eligible = ing != null && ing.RequiresPrep && ing.ProcessState == IngredientService.ProcessStates.Raw && l.LotId != null && l.AcceptedQuantity > 0;
+                    bool eligible = ing != null && ing.RequiresPrep && ing.ProcessState == IngredientService.ProcessStates.Raw && l.LotId != null && l.AcceptedQuantity > _rules.Receiving.RoundingQuantity; // PREP-2.1: dòng số lẻ không giao sơ chế
                     var already = sent.FirstOrDefault(s => s.LineId == l.Id);
                     if (asked.Count > 0 && !eligible)
                     {
@@ -98,11 +105,17 @@ namespace AppDelicare.Services.Implement
                 // Giao "tất cả" (không chọn dòng): bỏ qua nguyên liệu chưa có mã sơ chế – chỉ báo lỗi khi chọn đích danh hoặc không còn dòng nào giao được.
                 picked = [.. picked.Where(l => prepped.ContainsKey(l.IngredientId))];
                 DateTime now = _clock.Now, day = now.Date, nextDay = day.AddDays(1);
+                // KHO-3 (D-182 c): FULL – chỉ ghép vào phiếu cùng ngày chưa cân, lần giao đầu trong vòng Prep:MergeWindowHours (so cùng đồng hồ đóng dấu CreatedDate).
+                bool full = _rules.Prep.IsFull;
+                DateTime mergeFrom = DateTime.Now.AddHours(-(double)Math.Max(_rules.Prep.MergeWindowHours, 0m));
                 var model = new PrepSendResultModel();
                 foreach (var g in picked.GroupBy(l => l.IngredientId))
                 {
-                    var order = await db.PrepOrder.FirstOrDefaultAsync(p => !p.IsDeleted && p.Status == PrepOrderStatus.Draft && p.IngredientId == g.Key
-                        && p.WarehouseId == receipt.WarehouseId && p.PrepDate >= day && p.PrepDate < nextDay);
+                    var order = await db.PrepOrder.Where(p => !p.IsDeleted && p.Status == PrepOrderStatus.Draft && p.IngredientId == g.Key
+                            && p.WarehouseId == receipt.WarehouseId && p.PrepDate >= day && p.PrepDate < nextDay
+                            && (!full || (p.OutputQuantity == null && p.CreatedDate >= mergeFrom
+                                && !db.PrepOrderLine.Any(x => x.PrepOrderId == p.Id && !x.IsDeleted && x.OutputQuantity != null))))
+                        .OrderByDescending(p => p.CreatedDate).FirstOrDefaultAsync();
                     if (order == null)
                     {
                         var wh = await db.Warehouse.AsNoTracking().Where(w => w.Id == receipt.WarehouseId).Select(w => w.OrganizationUnitId).FirstOrDefaultAsync();

@@ -4,7 +4,7 @@
 // Luồng:
 //  L1 đơn sau giờ chốt (tạo đơn hôm nay kèm lý do) → chờ SAL-HEAD / COO (Phê duyệt › Đơn hàng)
 //  L2 kế hoạch SX ngày D+3 bị giữ lại (thiếu NL / công thức) → chờ COO (Phê duyệt › Kế hoạch sản xuất)
-//  L3 đề nghị mua → chờ OPS-SCM-HEAD (cấp 1) · PO < 50 tr → chờ COO · PO ≥ 50 tr → chờ CEO
+//  L3 phiếu mua (PM-1) → chờ COO / CEO (Phê duyệt › Phiếu mua)
 //  L4 PO đã duyệt + đã gửi NCC → chờ nhân viên kho nhận · phiếu nhận → kiểm tra hàng nhập chờ QA
 //  L5 kế hoạch D+1 duyệt + phát hành → chuyến giao Kế hoạch → chờ OPS-LOG xếp xe / xuất phát
 //  + đơn nghỉ chờ FIN-HR · yêu cầu tài khoản chờ FIN-IT · đơn khách lẻ (web) chờ xác nhận
@@ -79,41 +79,26 @@ await step(`L2 kế hoạch SX ${D2} bị giữ lại → COO`, async () => {
   if (!after.length) throw new Error(`kế hoạch ${D2} không bị giữ lại (${rc.status || JSON.stringify(rc).slice(0, 120)}) – không có gì chờ COO`);
 });
 
-// ---------- L3: đề nghị mua + 2 PO chờ duyệt
-async function poFlow(key, qty, untilSubmit = true) {
+// ---------- L3: phiếu mua chờ duyệt (PM-1, D-180 – một cấp, mặc định COO / CEO; người lập không tự duyệt)
+// Phiếu mua có nhãn [UAT-<key>] trong ghi chú; đơn mua của phiếu tìm theo PurchaseRequestId.
+const uatSlip = async key => list(await A.get('/PurchaseRequest/GetAll', { PageSize: 300 })).find(p => (p.note || '').includes(`[UAT-${key}]`) && !/Cancel|Reject/i.test(p.status || ''));
+async function slipFlow(key, qty) {
   const S = await as('uat.ops-scm');
-  const draft = async () => list(await S.get('/PurchaseOrder/GetAll', { SupplierId: price.supplierId, Status: 'Draft', PageSize: 50 })).find(p => (p.note || '').includes(`[UAT-${key}]`));
-  let po = await draft(); // PO Nháp còn lại từ lần chạy dở → làm tiếp
-  if (!po) {
-    const ins = await S.form('/PurchaseOrder/Insert', { SupplierId: price.supplierId, OrderDate: T, ExpectedDeliveryDate: addDays(T, 2), Note: `[UAT-${key}] thử luồng mua hàng` });
-    if (!ok(ins)) throw new Error('lập PO: ' + ins.responseMessage);
-    po = await draft();
+  let slip = await uatSlip(key); // phiếu còn lại từ lần chạy dở → dùng lại
+  if (!slip) {
+    const r = await S.json('/PurchaseRequest/CreateSlip', { note: `[UAT-${key}] phiếu mua thử`, listLine: [{ ingredientId: price.ingredientId, requiredDate: addDays(T, 2), quantity: qty, unitId: await unitOf(price.ingredientId), supplierId: price.supplierId }] });
+    if (!ok(r)) throw new Error('lập phiếu mua: ' + r.responseMessage);
+    slip = await uatSlip(key);
   }
-  if (!po) throw new Error('không thấy PO vừa lập');
-  const ul = await S.json('/PurchaseOrder/UpdateLines', { id: po.id, listLine: [{ ingredientId: price.ingredientId, quantity: qty }] }, 'PUT');
-  if (!ok(ul)) throw new Error('dòng PO: ' + ul.responseMessage);
-  if (untilSubmit) { const sb = await S.form('/PurchaseOrder/Submit', { Id: po.id }); if (!ok(sb)) throw new Error('gửi duyệt PO: ' + sb.responseMessage); }
-  return po;
+  if (!slip) throw new Error('không thấy phiếu mua vừa lập');
+  return slip;
 }
-const uatPo = async key => list(await A.get('/PurchaseOrder/GetAll', { SupplierId: price?.supplierId, PageSize: 200 })).find(p => (p.note || '').includes(`[UAT-${key}]`) && !/Cancel|Draft/i.test(p.status || ''));
-await step('L3 đề nghị mua → OPS-SCM-HEAD · PO nhỏ → COO · PO lớn → CEO', async () => {
-  if (!price) throw new Error('không có bảng giá NCC (SupplierMaterial) để lập PO');
-  const unitPrice = price.unitPrice || price.price;
-  const prs = list(await A.get('/PurchaseRequest/GetAll', { PageSize: 200 })).find(p => (p.note || '').includes('[UAT-L3PR]') && /Pending|InProgress|Submitted|Chờ/i.test(p.status || ''));
-  if (prs) same('L3 đề nghị mua đã chờ'); else {
-    did('uat.ops-scm gửi đề nghị mua → chờ Trưởng mua hàng & kho');
-    if (APPLY) {
-      const S = await as('uat.ops-scm');
-      const r = await S.json('/PurchaseRequest/Create', { requiredDate: addDays(T, 3), note: '[UAT-L3PR] Đề nghị mua thử', submit: true, listLine: [{ ingredientId: price.ingredientId, quantity: 10, unitId: await unitOf(price.ingredientId) }] });
-      if (!ok(r)) throw new Error('đề nghị mua: ' + r.responseMessage);
-    }
-  }
-  const small = Math.max(1, Math.floor(20_000_000 / unitPrice)), big = Math.ceil(60_000_000 / unitPrice);
-  for (const [key, qty, who] of [['L3PO', small, 'COO'], ['L3POGD', big, 'CEO']]) {
-    if (await uatPo(key)) { same(`${key} đã có`); continue; }
-    did(`uat.ops-scm lập + gửi duyệt PO ${key} (${qty} × ${unitPrice}) → chờ ${who}`);
-    if (APPLY) await poFlow(key, qty);
-  }
+const uatPo = async (key, status) => { const s = await uatSlip(key); return s ? list(await A.get('/PurchaseOrder/GetAll', { PurchaseRequestId: s.id, PageSize: 20 })).find(p => status ? new RegExp(status, 'i').test(p.status || '') : !/Cancel|Draft/i.test(p.status || '')) : undefined; };
+await step('L3 phiếu mua → chờ người có quyền Duyệt phiếu mua (COO / CEO)', async () => {
+  if (!price) throw new Error('không có bảng giá NCC (SupplierMaterial) để lập phiếu mua');
+  if (await uatSlip('L3PM')) return same('L3 phiếu mua đã chờ');
+  did('uat.ops-scm lập phiếu mua → chờ COO / CEO duyệt');
+  if (APPLY) await slipFlow('L3PM', 10);
 });
 
 // ---------- L4: PO đã gửi NCC chờ nhân viên kho nhận · phiếu nhận chờ QA
@@ -121,11 +106,12 @@ await step('L4 PO chờ nhân viên kho nhận · kiểm tra hàng nhập chờ 
   if (!price) throw new Error('không có bảng giá NCC');
   const unitPrice = price.unitPrice || price.price, qty = Math.max(1, Math.floor(5_000_000 / unitPrice));
   const sendPo = async key => {
-    const po = await poFlow(key, qty);
+    const slip = await slipFlow(key, qty);
     const C = await as('uat.coo');
-    const ap = await C.form('/PurchaseOrder/Approve', { Id: po.id }); if (!ok(ap)) throw new Error('COO duyệt PO: ' + ap.responseMessage);
+    const ap = await C.json('/PurchaseRequest/DecideSlip', { id: slip.id, approve: true, listGroupKey: [] }); if (!ok(ap)) throw new Error('COO duyệt phiếu mua: ' + ap.responseMessage);
+    const po = await uatPo(key, 'Approved'); if (!po) throw new Error('không thấy đơn mua đã duyệt của phiếu');
     const S = await as('uat.ops-scm');
-    const sd = await S.form('/PurchaseOrder/Send', { Id: po.id }); if (!ok(sd)) throw new Error('gửi NCC: ' + sd.responseMessage);
+    const sd = await S.form('/PurchaseOrder/MarkSent', { Id: po.id, Channel: 'ZALO' }); if (!ok(sd)) throw new Error('ghi đã gửi NCC: ' + sd.responseMessage); // KD-1.6: gửi kiểu sao chép
     return po;
   };
   if (await uatPo('L4NHAN')) same('L4 PO chờ nhận đã có'); else { did('PO đã duyệt + gửi NCC → chờ nhân viên kho nhận'); if (APPLY) await sendPo('L4NHAN'); }

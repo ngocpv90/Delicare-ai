@@ -20,6 +20,7 @@ namespace AppDelicare.Tests.Purchasing
             _factory = factory;
             _factory.Clock.FixedNow = Today.AddHours(9);
             _factory.Settings["BusinessRules:GoodsReceiptAutoPostAfterQc"] = "true";
+            _factory.Settings["BusinessRules:Qc:Mode"] = "GATE"; // QA-1.1 (D-190 k): kiểm hành vi cũ – QA chặn luồng (POST_REVIEW kiểm ở QcPostReviewQa11Tests)
         }
 
         private static async Task<LegacyResult> PostJson(HttpClient c, string url, object body) => await LegacyResult.ReadAsync(await c.PostAsJsonAsync(url, body));

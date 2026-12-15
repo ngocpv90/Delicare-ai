@@ -14,7 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace AppDelicare.Tests.Approval
 {
     /// <summary>
-    /// FIX-E2E-1.2 (D-163 b – N1): hạn duyệt theo mốc nghiệp vụ. Đề nghị mua: 15:00 trước ngày cần (gửi sau 15:00 → 00:00 ngày cần); quá mốc → không duyệt được,
+    /// FIX-E2E-1.2 (D-163 b – N1): hạn duyệt theo mốc nghiệp vụ. Đề nghị mua: 20:00 trước ngày cần – KD-1.7 (gửi sau 20:00 → 00:00 ngày cần); quá mốc → không duyệt được,
     /// job Hết hạn (bước Hết hạn, cấp sau Bỏ qua, quyết định EXPIRE, đề nghị về Nháp, báo người gửi APPROVAL_EXPIRED), chạy lại = 0; hợp đồng: 00:00 ngày hiệu lực
     /// (ghi lùi → hạn theo giờ); khóa thực đơn tuần; yêu cầu cũ hạn 48 giờ → cập nhật hạn = mốc; kế hoạch bị giữ: hạn = giờ bắt đầu nấu, ngày đã qua rời hộp duyệt;
     /// đơn khách lẻ Mới quá ngày nhận → Hết hạn (không chọn tay); lệnh SX ngày trước còn giữ chỗ → giải phóng lúc đóng lệnh 22:00.
@@ -75,88 +75,55 @@ namespace AppDelicare.Tests.Approval
             => f.QueryAsync(db => db.ApprovalRequest.AsNoTracking().OrderByDescending(a => a.RequestedAt).FirstAsync(a => a.BusinessId == businessId));
 
         [Fact]
-        public async Task Purchase_request_due_is_supplier_send_time_then_expires_back_to_draft_and_notifies_requester()
+        public async Task Purchase_slip_has_no_supplier_milestone_and_draft_request_is_not_submitted_alone()
         {
+            // PM-1 (D-180): phiếu mua không hết hạn theo giờ chốt NCC (job chỉ nhắc người duyệt); yêu cầu mua Nháp không gửi duyệt riêng – đưa vào phiếu mua.
             using var f = new InMemoryApiFactory();
             f.Clock.FixedNow = Now;
-            await f.SeedAsync(db =>
-            {
-                db.IntegrationChannel.Add(new IntegrationChannel { Id = Vh, ChannelCode = "TELEGRAM_VH", ChannelName = "VH", ProviderCode = "TELEGRAM", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" });
-                db.BotConfiguration.Add(new BotConfiguration { Id = Guid.NewGuid(), IntegrationChannelId = Vh, BotCode = "VH", BotName = "Vận hành", BotStatus = "Active" });
-                return Task.CompletedTask;
-            });
-            Guid requesterId = await UserAsync(f, [], ["scm-pr"]);
-            Guid headId = await UserAsync(f, ["scm-pr-l1"]);
-            await f.SeedAsync(db =>
-            {
-                db.UserExternalIdentity.Add(new UserExternalIdentity { Id = Guid.NewGuid(), UserId = requesterId, IntegrationChannelId = Vh, ExternalUserId = "9101", LinkedAt = Now, IdentityStatus = "Active" });
-                return Task.CompletedTask;
-            });
-            using var requester = f.CreateAuthorizedClient(requesterId);
-            using var head = f.CreateAuthorizedClient(headId);
-
-            // Cần 12/12 → mốc 15:00 11/12 (gửi NCC trước ngày cần 1 ngày).
+            using var admin = f.CreateAuthorizedClient();
             Guid pr = await DraftPurchaseRequestAsync(f, "MS1", Now.Date.AddDays(2));
-            (await requester.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", pr))).Ok();
-            var request = await RequestOfAsync(f, pr);
-            DateTime milestone = Now.Date.AddDays(1).AddHours(15);
-            request.DueAt.Should().Be(milestone);
-            (await f.QueryAsync(db => db.ApprovalStep.AsNoTracking().SingleAsync(s => s.ApprovalRequestId == request.Id && s.StepNo == 1))).DueAt.Should().Be(milestone);
-            (await AsJobAsync(f, sp => sp.GetRequiredService<IApprovalRequestService>().ExpireByMilestoneAsync())).Expired.Should().Be(0, "chưa tới mốc");
+            (await admin.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", pr))).Fail("phiếu mua");
+            (await f.QueryAsync(db => db.ApprovalRequest.CountAsync(a => a.BusinessId == pr))).Should().Be(0);
 
-            // Quá mốc: không duyệt được nữa (kể cả trước khi job chạy).
-            f.Clock.FixedNow = milestone.AddMinutes(30);
-            (await head.PostFormAsync("/api/PurchaseRequest/Approve", ("Id", pr))).Fail("quá hạn duyệt");
-
-            var result = await AsJobAsync(f, sp => sp.GetRequiredService<IApprovalRequestService>().ExpireByMilestoneAsync());
-            result.Expired.Should().Be(1);
-            result.ListNumber.Should().Equal(request.RequestNo);
-            request = await RequestOfAsync(f, pr);
-            request.RequestStatus.Should().Be("Expired");
-            request.CompletedAt.Should().Be(milestone.AddMinutes(30));
-            var steps = await f.QueryAsync(db => db.ApprovalStep.AsNoTracking().Where(s => s.ApprovalRequestId == request.Id).OrderBy(s => s.StepNo).ToListAsync());
-            steps.Select(s => s.DecisionStatus).Should().Equal("Expired", "Skipped");
-            steps[0].DecisionNote.Should().Be("Hết hạn duyệt: đã qua giờ gửi nhà cung cấp 15:00 11/12/2026");
-            var decision = await f.QueryAsync(db => db.ApprovalDecision.AsNoTracking().SingleAsync(d => d.ApprovalRequestId == request.Id));
-            (decision.DecisionCode, decision.DecidedBy).Should().Be(("EXPIRE", InMemoryApiFactory.UserId));
-            (await f.QueryAsync(db => db.PurchaseRequest.AsNoTracking().SingleAsync(p => p.Id == pr))).Status.Should().Be("Draft", "hết hạn = trả về như người gửi hủy");
-            (await head.GetResultAsync("/api/ApprovalRequest/GetMyPending?type=scm-pr-l1")).ListData.EnumerateArray()
-                .Should().NotContain(x => x.GetProperty("id").GetGuid() == request.Id, "hết hạn thì không còn nút Duyệt");
-            var detail = (await requester.GetResultAsync($"/api/ApprovalRequest/GetDetail?id={request.Id}")).Ok();
-            detail.GetProperty("statusName").GetString().Should().Be("Hết hạn");
-
-            var sent = await f.QueryAsync(db => db.OutboundMessage.AsNoTracking().Where(m => m.MessageType == NotificationCatalog.ApprovalExpired).ToListAsync());
-            sent.Should().ContainSingle().Which.RecipientExternalId.Should().Be("9101");
-            var card = MessageTemplates.Render(sent[0].PayloadJson);
-            card.Title.Should().Be("⌛ Hết hạn duyệt: " + request.RequestNo);
-            card.Lines.Should().Contain("Hết hạn duyệt: đã qua giờ gửi nhà cung cấp 15:00 11/12/2026");
-
-            // Chạy lại = 0; người gửi lập lại được (đề nghị đã về Nháp).
-            (await AsJobAsync(f, sp => sp.GetRequiredService<IApprovalRequestService>().ExpireByMilestoneAsync())).Expired.Should().Be(0);
-            (await f.QueryAsync(db => db.ApprovalDecision.CountAsync(d => d.ApprovalRequestId == request.Id))).Should().Be(1);
+            var s = await f.SeedPricedAsync("MS1B", 1, 1);
+            var slip = await admin.CreateSlipAsync(new PurchaseSlipTestHelpers.SlipLine(s.Ingredients[0], Now.Date.AddDays(2), 5m, s.Unit, s.Suppliers[0]));
+            var request = await RequestOfAsync(f, slip.SlipId());
+            request.DueAt.Should().NotBe(Now.Date.AddDays(1).AddHours(20), "không còn mốc giờ chốt NCC cho phiếu mua");
+            using (var scope = f.Services.CreateScope())
+            {
+                var configured = scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<BusinessRulesOptions>>().Value;
+                var db = scope.ServiceProvider.GetRequiredService<AppDelicare.Data.Connection.DatabaseContext>();
+                (await ApprovalMilestones.ResolveAsync(db, configured, "PURCHASE_REQUEST", slip.SlipId(), Now)).Should().BeNull();
+            }
+            f.Clock.FixedNow = Now.Date.AddDays(1).AddHours(21);
+            (await AsJobAsync(f, sp => sp.GetRequiredService<IApprovalRequestService>().ExpireByMilestoneAsync())).Expired.Should().Be(0, "qua 20:00 vẫn không hết hạn");
+            (await RequestOfAsync(f, slip.SlipId())).RequestStatus.Should().NotBe("Expired");
         }
 
         [Fact]
-        public async Task Late_submit_moves_supplier_milestone_to_start_of_needed_day_and_legacy_hour_due_is_rescheduled()
+        public async Task Legacy_hour_due_is_rescheduled_to_the_configured_milestone()
         {
+            // Bật lại mốc SUPPLIER_SEND cho PURCHASE_REQUEST chỉ trong test này để giữ kiểm tra "yêu cầu cũ hạn theo giờ → cập nhật hạn = mốc" (FIX-E2E-1.2).
             using var f = new InMemoryApiFactory();
-            f.Clock.FixedNow = Now.Date.AddDays(1).AddHours(16); // 11/12 16:00 – đã qua 15:00
+            f.Settings["BusinessRules:ApprovalMilestone:Types:PURCHASE_REQUEST"] = "SUPPLIER_SEND";
+            f.Clock.FixedNow = Now;
             using var admin = f.CreateAuthorizedClient();
-            Guid pr = await DraftPurchaseRequestAsync(f, "MS2", Now.Date.AddDays(2));
-            (await admin.PostFormAsync("/api/PurchaseRequest/Submit", ("Id", pr))).Ok();
-            (await RequestOfAsync(f, pr)).DueAt.Should().Be(Now.Date.AddDays(2), "gửi sau giờ gửi NCC → mốc 00:00 ngày cần");
+            var s = await f.SeedPricedAsync("MS2", 1, 1);
+            var slip = await admin.CreateSlipAsync(new PurchaseSlipTestHelpers.SlipLine(s.Ingredients[0], Now.Date.AddDays(2), 5m, s.Unit, s.Suppliers[0]));
+            Guid pr = slip.SlipId();
+            DateTime milestone = Now.Date.AddDays(1).AddHours(20);
+            (await RequestOfAsync(f, pr)).DueAt.Should().Be(milestone, "cần 12/12 → mốc 20:00 11/12");
 
-            // Yêu cầu cũ (trước FIX-E2E-1.2) mang hạn theo giờ → job cập nhật hạn = mốc, không hết hạn.
             var request = await RequestOfAsync(f, pr);
             await f.SeedAsync(async db =>
             {
                 var r = await db.ApprovalRequest.SingleAsync(a => a.Id == request.Id);
-                r.DueAt = f.Clock.FixedNow!.Value.AddHours(48);
+                r.DueAt = Now.AddHours(48);
                 (await db.ApprovalStep.SingleAsync(s => s.ApprovalRequestId == request.Id && s.StepNo == 1)).DueAt = r.DueAt;
             });
             var result = await AsJobAsync(f, sp => sp.GetRequiredService<IApprovalRequestService>().ExpireByMilestoneAsync());
             (result.Expired, result.Rescheduled).Should().Be((0, 1));
-            (await RequestOfAsync(f, pr)).DueAt.Should().Be(Now.Date.AddDays(2));
+            (await RequestOfAsync(f, pr)).DueAt.Should().Be(milestone);
             (await AsJobAsync(f, sp => sp.GetRequiredService<IApprovalRequestService>().ExpireByMilestoneAsync())).Rescheduled.Should().Be(0, "chạy lại = 0");
         }
 
@@ -192,9 +159,10 @@ namespace AppDelicare.Tests.Approval
             var configured = scope.ServiceProvider.GetRequiredService<Microsoft.Extensions.Options.IOptions<BusinessRulesOptions>>().Value.ApprovalMilestone;
             configured.Types.Should().Contain(new Dictionary<string, string>
             {
-                ["ORDER_CHANGE_AFTER_CUTOFF"] = "COOK_START", ["ORDER_DEVIATION"] = "COOK_START", ["MENU_CHANGE"] = "COOK_START",
-                ["PURCHASE_REQUEST"] = "SUPPLIER_SEND", ["CONTRACT"] = "EFFECTIVE_DATE", ["RECIPE_VERSION"] = "MENU_LOCK",
+                ["ORDER_CHANGE_AFTER_CUTOFF"] = "MEAL_DAY_START", ["ORDER_DEVIATION"] = "COOK_START", ["MENU_CHANGE"] = "COOK_START",
+                ["CONTRACT"] = "EFFECTIVE_DATE", ["RECIPE_VERSION"] = "MENU_LOCK",
             });
+            configured.Types.Should().NotContainKey("PURCHASE_REQUEST", "PM-1 (D-180): phiếu mua không hết hạn theo giờ chốt NCC – job chỉ nhắc");
         }
 
         [Fact]
@@ -203,11 +171,13 @@ namespace AppDelicare.Tests.Approval
             using var f = new InMemoryApiFactory();
             f.Clock.FixedNow = Now; // 10/12 09:00 – đã qua 05:00 hôm nay
             Guid today = Guid.NewGuid(), tomorrow = Guid.NewGuid();
-            const string held = "{\"AutoRun\":\"Kế hoạch bị giữ – chờ COO duyệt (thiếu công thức)\"}";
+            const string held = "Kế hoạch bị giữ – chờ COO duyệt (thiếu công thức)"; // GAP-COL-1 P2: nhật ký tự chạy (AuditChange)
             await f.SeedAsync(db =>
             {
-                db.ProductionPlan.Add(new ProductionPlan { Id = today, PlanNo = "KS-MS-T0", PlanNumber = "KS-MS-T0", ProductionDate = Now.Date, PlanDate = Now.Date, Status = "Draft", Note = held });
-                db.ProductionPlan.Add(new ProductionPlan { Id = tomorrow, PlanNo = "KS-MS-T1", PlanNumber = "KS-MS-T1", ProductionDate = Now.Date.AddDays(1), PlanDate = Now.Date.AddDays(1), Status = "Draft", Note = held });
+                db.ProductionPlan.Add(new ProductionPlan { Id = today, PlanNo = "KS-MS-T0", PlanNumber = "KS-MS-T0", ProductionDate = Now.Date, PlanDate = Now.Date, Status = "Draft" });
+                db.AuditChange.Add(new AuditChange { Id = Guid.NewGuid(), IdChange = today, EntityName = "ProductionPlan", Action = "AutoRun", Changes = held, CreatedDate = new DateTime(2026, 12, 10, 20, 2, 0), IsDeleted = false }); // GAP-COL-1 P2: nhật ký tự chạy
+                db.ProductionPlan.Add(new ProductionPlan { Id = tomorrow, PlanNo = "KS-MS-T1", PlanNumber = "KS-MS-T1", ProductionDate = Now.Date.AddDays(1), PlanDate = Now.Date.AddDays(1), Status = "Draft", });
+                db.AuditChange.Add(new AuditChange { Id = Guid.NewGuid(), IdChange = tomorrow, EntityName = "ProductionPlan", Action = "AutoRun", Changes = held, CreatedDate = new DateTime(2026, 12, 10, 20, 2, 0), IsDeleted = false }); // GAP-COL-1 P2: nhật ký tự chạy
                 return Task.CompletedTask;
             });
             using var admin = f.CreateAuthorizedClient();

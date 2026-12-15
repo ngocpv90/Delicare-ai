@@ -18,5 +18,7 @@ namespace AppDelicare.Model.Entity
         /// <summary>D-82 (b) – HR-ACC-1.1: INTERNAL (nhân viên / admin / hệ thống) · CUSTOMER (cổng khách – R2) · SUPPLIER. Chỉ INTERNAL gọi được API nội bộ. Migration 20261123_02.</summary>
         [MaxLength(20)]
         public string AccountType { get; set; } = "INTERNAL";
+        /// <summary>ROLE-MULTI-1.1 (D-163 l, GAP-ROLE-01): vai trò chính (FK → UserGroup, null = nhóm đầu tiên) – trang đầu khi kiêm nhiệm. Migration 20261209_01.</summary>
+        public Guid? PrimaryGroupId { get; set; }
     }
 }

@@ -233,6 +233,29 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>
+        /// XK-1 (D-195 e): Bếp hôm nay › Xin xuất thêm – nguyên liệu, số, lý do → phiếu Bổ sung Nháp cho kho (JSON vì có danh sách dòng – CLAUDE.md 4.2).
+        /// Quyền Sửa Bếp hôm nay hoặc Sửa mẻ; người xin không tự ghi sổ (ghi sổ cần Sửa scm-issue).
+        /// </summary>
+        [HttpPost("RequestExtra")]
+        [Security.Permission("prod-kitchen-today", Services.Interface.PermissionAction.Edit, OrGrants = ["prod-batch:Edit"])]
+        public async Task<IActionResult> RequestExtra([FromBody] AppDelicare.Model.Model.BatchExtraRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.RequestExtra(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " RequestExtra: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>T17: Kế hoạch → Đang nấu.</summary>
         [HttpPost("Start")]
         public async Task<IActionResult> Start([FromForm] ProductionBatchStartRequest request)
@@ -370,7 +393,7 @@ namespace AppDelicare.WebApi.Controllers
         /// T17: Chờ QC → Đạt – chặn khi nhiệt độ lõi &lt; 70 °C, chưa lưu mẫu, chưa ghi sản lượng.
         /// MENU-5.2 (D-79 a3): làm tay = quyền Duyệt "Phê duyệt › Mẻ nấu" (#/wf-inbox?type=prod-batch – QA). Đường tự Đạt của hệ thống (BIZ-2.7) gọi service, không qua quyền này.
         /// </summary>
-        [Security.Permission("prod-batch", PermissionAction.Approve)]
+        [Security.Permission("prod-batch", PermissionAction.Approve, OrActions = [PermissionAction.Edit])] // QA-1.1 (D-190 b ④): Bếp trưởng (Sửa Mẻ nấu) làm tay; QA giữ quyền Duyệt (tạm giữ khẩn cấp).
         [HttpPost("Release")]
         public async Task<IActionResult> Release([FromForm] ProductionActionRequest request)
         {
@@ -390,7 +413,7 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>T17: tạm giữ mẻ chờ QC (nhận xét bắt buộc). MENU-5.2 (D-79): quyền Duyệt prod-batch.</summary>
-        [Security.Permission("prod-batch", PermissionAction.Approve)]
+        [Security.Permission("prod-batch", PermissionAction.Approve, OrActions = [PermissionAction.Edit])] // QA-1.1 (D-190 b ④): Bếp trưởng (Sửa Mẻ nấu) làm tay; QA giữ quyền Duyệt (tạm giữ khẩn cấp).
         [HttpPost("Hold")]
         public async Task<IActionResult> Hold([FromForm] ProductionActionRequest request)
         {
@@ -410,7 +433,7 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>T17: loại mẻ → Không đạt (lý do bắt buộc, hao hụt QC_REJECT). MENU-5.2 (D-79): quyền Duyệt prod-batch.</summary>
-        [Security.Permission("prod-batch", PermissionAction.Approve)]
+        [Security.Permission("prod-batch", PermissionAction.Approve, OrActions = [PermissionAction.Edit])] // QA-1.1 (D-190 b ④): Bếp trưởng (Sửa Mẻ nấu) làm tay; QA giữ quyền Duyệt (tạm giữ khẩn cấp).
         [HttpPost("Reject")]
         public async Task<IActionResult> Reject([FromForm] ProductionActionRequest request)
         {
@@ -574,6 +597,123 @@ namespace AppDelicare.WebApi.Controllers
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " StartMany: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>SCB-2.3 (D-161 e): Bếp hôm nay – mẻ trong ngày (theo ca) + tiến độ 4 bước – quyền Xem prod-kitchen-today.</summary>
+        [HttpGet("GetKitchenToday")]
+        [AppDelicare.WebApi.Security.Permission("prod-kitchen-today", PermissionAction.View)]
+        public async Task<IActionResult> GetKitchenToday([FromQuery] ProductionBoardRequest request)
+        {
+            try
+            {
+                return Ok(await _service.GetKitchenToday(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetKitchenToday: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>SX-1.3 (D-191): Sổ sản xuất – mẻ · sản lượng · hao hụt suất · lệnh SX theo khoảng ngày (≤ 62 ngày) – quyền Xem prod-book.</summary>
+        [HttpGet("GetBook")]
+        [AppDelicare.WebApi.Security.Permission("prod-book", PermissionAction.View)]
+        public async Task<IActionResult> GetBook([FromQuery] ProductionBookRequest request)
+        {
+            try
+            {
+                return Ok(await _service.GetBook(request ?? new ProductionBookRequest()));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetBook: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>SX-1.3: Xuất Excel Sổ sản xuất (4 sheet) – quyền Xuất prod-book.</summary>
+        [HttpGet("ExportBook")]
+        [AppDelicare.WebApi.Security.Permission("prod-book", PermissionAction.Export)]
+        public async Task<IActionResult> ExportBook([FromQuery] ProductionBookRequest request)
+        {
+            try
+            {
+                var result = await _service.ExportBook(request ?? new ProductionBookRequest());
+                if (result.ResponseCode != Convert.ToInt32(HttpStatusCode.OK) || result.Data == null)
+                {
+                    return Ok(result);
+                }
+                return File(result.Data, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"So_san_xuat_{DateTime.Now:yyyyMMdd}.xlsx");
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ExportBook: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>SCB-2.4b (D-162 g): bước ① Nhận hàng – dòng phiếu xuất đã ghi sổ của mẻ + hàng kho bảo quản đã cấp.</summary>
+        [HttpGet("GetKitchenReceive")]
+        [AppDelicare.WebApi.Security.Permission("prod-kitchen-today", PermissionAction.View)]
+        public async Task<IActionResult> GetKitchenReceive(Guid id)
+        {
+            try
+            {
+                return Ok(await _service.GetKitchenReceive(id));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetKitchenReceive: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>SCB-2.4b: ghi số bếp cân (+ sau rã đông) – [FromBody] vì danh sách dòng lồng nhau – quyền Sửa prod-kitchen-today.</summary>
+        [HttpPost("KitchenReceive")]
+        [AppDelicare.WebApi.Security.Permission("prod-kitchen-today", PermissionAction.Edit)]
+        public async Task<IActionResult> KitchenReceive([FromBody] KitchenReceiveRequest request)
+        {
+            try
+            {
+                return Ok(await _service.KitchenReceive(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " KitchenReceive: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>SCB-2.3 (D-164 e): bếp khai hàng dư cuối mẻ (trống = không có dư) – [FromBody] vì danh sách dòng lồng nhau – quyền Sửa prod-kitchen-today.</summary>
+        [HttpPost("DeclareLeftover")]
+        [AppDelicare.WebApi.Security.Permission("prod-kitchen-today", PermissionAction.Edit)]
+        public async Task<IActionResult> DeclareLeftover([FromBody] KitchenLeftoverDeclareRequest request)
+        {
+            try
+            {
+                return Ok(await _service.DeclareLeftover(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " DeclareLeftover: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>QA-1.1 (D-190 j): chuyển đổi một lần – mẻ Chờ QC → tự Đạt nếu đủ điều kiện (QA hậu kiểm). dryRun = true chỉ đếm. Chạy lại được (lần 2 = 0). Chỉ quản trị viên.</summary>
+        [Security.AdminOnly]
+        [HttpPost("ReleaseQcPending")]
+        public async Task<IActionResult> ReleaseQcPending([FromForm] bool dryRun = true)
+        {
+            try
+            {
+                return Ok(await _service.ReleaseQcPending(dryRun));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ReleaseQcPending: ", ex.ToString()));
+                return StatusCode(500, ConstantHelper.Message.InternalServer);
             }
         }
     }

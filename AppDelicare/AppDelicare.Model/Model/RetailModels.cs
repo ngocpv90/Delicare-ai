@@ -39,6 +39,13 @@ namespace AppDelicare.Model.Model
         public Dictionary<string, List<string>> Meals { get; set; } = [];
     }
 
+    /// <summary>GOLIVE-1.1 (D-194 gói 8): trạng thái nhận đơn của trang khách lẻ (RetailPortal/GetStatus).</summary>
+    public class RetailPortalStatusModel
+    {
+        public bool Enabled { get; set; }
+        public string? Message { get; set; }
+    }
+
     public class RetailWeeklyMenuModel
     {
         public string Title { get; set; } = string.Empty;

@@ -32,7 +32,7 @@
     return st;
   };
   // Khối "Cần chú ý": alerts = [{ code, severity, message, screen }]; mục có màn và có quyền → bấm mở màn.
-  D.alertBox = alerts => (alerts && alerts.length ? `<div class="c360-alert">${I('alert')}<div><b>Cần chú ý</b><ul>${alerts.map(a => `<li class="sev-${esc(a.severity)}">${a.screen && D.can(a.screen) ? `<a data-go="${esc(a.screen)}">${esc(a.message)}</a>` : esc(a.message)}</li>`).join('')}</ul></div></div>` : '');
+  D.alertBox = alerts => (alerts && alerts.length ? `<div class="c360-alert">${I('alert')}<div><b>Cần chú ý</b><ul>${alerts.map(a => `<li class="sev-${esc(a.severity)}">${a.screen && D.can(String(a.screen).split('?')[0]) ? `<a data-go="${esc(a.screen)}">${esc(a.message)}</a>` : esc(a.message)}</li>`).join('')}</ul></div></div>` : '');
   D.bindGo = box => box.querySelectorAll('[data-go]').forEach(a => a.onclick = () => APP.go(a.dataset.go));
   // Hàng tab: tabs = [{ label, screen?, render(box, d, id) }] – chỉ tab có quyền xem màn tương ứng; tải khi mở lần đầu.
   D.buildTabs = (bar, pane, tabs, d, id) => {
@@ -53,21 +53,36 @@
     // Mở thẳng một tab (vd. "Lưu và mở công thức" – UI-6.17): APP._wantTab = nhãn tab, dùng 1 lần.
     const want = APP._wantTab && Date.now() - (APP._wantTabAt || 0) < 15000 ? APP._wantTab : null, wi = want ? list.findIndex(t => t.label === want) : -1;
     show(wi >= 0 ? wi : 0);
+    // DMTC-1.4: mở tab theo nhãn (nút trong khung cảnh báo).
+    return { open: label => { const i = list.findIndex(t => t.label === label); if (i >= 0) show(i); return i >= 0; } };
   };
   // Menu ⋯ của phần đầu: đóng khi bấm ra ngoài.
   /* UI-2R fix (D-80 d – mô phỏng detail-head-compact-mockup.html bản ②): dòng tên của phần đầu 3 màn 360 (không tự bọc .card – màn bọc chung với hàng chỉ số).
    * meta = các phần thông tin phụ (HTML đã escape) → gộp 1 dòng " · ", bỏ phần trống, quá dài "…" (title hiện đủ).
    * buttons = [{ act, icon, label, ok, primary }] theo thứ tự hiện; < 768px chỉ còn nút chính + ⋯ (nút khác có bản sao trong menu ⋯ – class mob-only).
-   * more = các nút HTML của menu ⋯. actions = false → không vẽ nút (bản nháp trước khi có dữ liệu). */
-  D.headRow = ({ avatar, avatarCls, title, meta, buttons, more, actions }) => {
+   * more = các nút HTML của menu ⋯. actions = false → không vẽ nút (bản nháp trước khi có dữ liệu).
+   * navKey (DMTC-3.3 – D-174 e) = màn danh sách (vd 'crm-customer') → nút ‹ Danh sách (quay về đúng tab / lọc / trang) + ‹ n / N › theo UI._nav[navKey]
+   *   + phím ← → (dùng chung navOf / goBack của detail-page.js); bản ghi không có trong danh sách đang lọc (mở từ liên kết khác) → ẩn ‹ ›. */
+  D.headRow = ({ avatar, avatarCls, title, meta, buttons, more, actions, navKey }) => {
     const parts = (meta || []).filter(x => x !== null && x !== undefined && String(x).trim() !== '');
     const plain = parts.map(x => String(x).replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim()).join(' · ');
     const btns = (buttons || []).filter(b => b.ok);
+    // KHO-4.6: ⋯ chỉ hiện khi menu có mục – không có mục nào → không vẽ; chỉ có bản sao nút phụ (mob-only) → chỉ hiện trên điện thoại (mob-more).
+    const moreN = (more || []).filter(Boolean).length, secN = btns.filter(b => !b.primary).length;
     const acts = actions === false ? '' : `<div class="c360-actions">${btns.map(b => `<button class="btn ${b.primary ? 'primary' : 'sec'}" data-h="${b.act}">${I(b.icon)} ${b.label}</button>`).join('')}
-      <button class="btn more" data-h="more" aria-label="Thêm thao tác">⋯</button>
+      ${moreN || secN ? `<button class="btn more${moreN ? '' : ' mob-more'}" data-h="more" aria-label="Thêm thao tác">⋯</button>` : ''}
       <div class="c360-more hide" data-hmore>${btns.filter(b => !b.primary).map(b => `<button class="mob-only" data-h="${b.act}">${b.label}</button>`).join('')}${(more || []).filter(Boolean).join('')}</div></div>`;
-    return `<div class="c360-head"><div class="c360-avatar ${avatarCls || 'biz'}">${esc(avatar || '')}</div>
-      <div class="c360-id"><h1>${title}</h1>${parts.length ? `<div class="c360-meta one" title="${esc(plain)}">${parts.join(' · ')}</div>` : ''}</div>${acts}</div>`;
+    let back = '', nav = '';
+    if (navKey && D.navOf) {
+      const id = new URLSearchParams(location.hash.split('?')[1] || '').get('id'), nv = id ? D.navOf(navKey, id) : null;
+      APP._dpNav = nv ? { el: null, page: APP.current, prev: nv.prev, next: nv.next } : null;
+      back = `<button type="button" class="btn sm d360-back" data-d360back="${esc(navKey)}" title="Về danh sách">‹ Danh sách</button>`;
+      nav = nv ? `<div class="dp-nav d360-nav" data-d360nav><button type="button" class="btn sm icon" data-d360go="${esc(nv.prev || '')}" ${nv.prev ? '' : 'disabled'} title="Bản ghi trước (←)" aria-label="Bản ghi trước">‹</button>
+        <span class="small muted">${nv.i + 1} / ${nv.n}</span>
+        <button type="button" class="btn sm icon" data-d360go="${esc(nv.next || '')}" ${nv.next ? '' : 'disabled'} title="Bản ghi sau (→)" aria-label="Bản ghi sau">›</button></div>` : '';
+    }
+    return `<div class="c360-head${navKey ? ' has-nav' : ''}">${back}<div class="c360-avatar ${avatarCls || 'biz'}">${esc(avatar || '')}</div>
+      <div class="c360-id"><h1>${title}</h1>${parts.length ? `<div class="c360-meta one" title="${esc(plain)}">${parts.join(' · ')}</div>` : ''}</div>${nav}${acts}</div>`;
   };
   D.bindMore = (box, onAct) => {
     const more = box.querySelector('[data-hmore]');

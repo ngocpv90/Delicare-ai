@@ -36,6 +36,7 @@ namespace AppDelicare.Tests.Purchasing
         public MrpTests(InMemoryApiFactory factory)
         {
             _factory = factory;
+            _factory.Settings["BusinessRules:Qc:Mode"] = "GATE"; // QA-1.1 (D-190 k): kiểm hành vi cũ – QA chặn luồng (POST_REVIEW kiểm ở QcPostReviewQa11Tests)
             _factory.Clock.FixedNow = Today.AddHours(10);
         }
 
@@ -516,11 +517,11 @@ namespace AppDelicare.Tests.Purchasing
             Guid pr1 = first.GetProperty("purchaseRequest").GetProperty("id").GetGuid();
             Item(first, meat).GetProperty("purchaseQuantity").GetDecimal().Should().Be(10);
 
-            // Đề nghị → PO (đề nghị Đã lập PO) → PO Đã duyệt → nhận 6 kg, QC DAT, ghi sổ.
-            await c.ApprovePurchaseRequestAsync(pr1); // BE2.3 (D-46)
-            (await c.PostFormAsync("/api/PurchaseRequest/ConvertToPurchaseOrder", ("Id", pr1))).Ok();
-            var po = await _factory.QueryAsync(db => db.PurchaseOrder.AsNoTracking().SingleAsync(p => p.PurchaseRequestId == pr1));
-            await _factory.SeedAsync(async db => (await db.PurchaseOrder.SingleAsync(p => p.Id == po.Id)).Status = "Approved");
+            // PM-1 (D-180): yêu cầu mua MRP → phiếu mua (lên phiếu 10 kg) → duyệt → đơn Đã duyệt → nhận 6 kg, QC DAT, ghi sổ.
+            var slip = await c.CreateApprovedSlipAsync(new PurchaseSlipTestHelpers.SlipLine(meat, date, 10m, kg, supplier));
+            var po = await _factory.QueryAsync(db => db.PurchaseOrder.AsNoTracking().SingleAsync(p => p.PurchaseRequestId == slip.SlipId() && !p.IsDeleted));
+            po.Status.Should().Be("Approved");
+            pr1.Should().NotBeEmpty();
             Guid poLine = await _factory.QueryAsync(db => db.PurchaseOrderLine.AsNoTracking().Where(l => l.PurchaseOrderId == po.Id).Select(l => l.Id).SingleAsync());
             var receipt = (await LegacyResult.ReadAsync(await c.PostAsJsonAsync("/api/GoodsReceipt/Create", new
             {

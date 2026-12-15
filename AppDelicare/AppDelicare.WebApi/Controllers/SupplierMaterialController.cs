@@ -105,6 +105,51 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>SCB-3.3 (D-161 g): kỳ báo giá tháng – giá ngày 1 so tháng trước (tăng / giảm / mới / thiếu), trạng thái chốt. Month trống = tháng đang nhận báo giá. Quyền Xem.</summary>
+        [HttpGet("GetQuoteMonth")]
+        public async Task<IActionResult> GetQuoteMonth([FromQuery] AppDelicare.Model.Model.SupplierQuoteMonthRequest request)
+        {
+            try
+            {
+                return Ok(await _service.GetQuoteMonth(request ?? new AppDelicare.Model.Model.SupplierQuoteMonthRequest()));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetQuoteMonth: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>SCB-3.3: chốt bảng giá tháng – sau chốt không thêm / đổi giá chạm tháng đó; đơn mua tuần dùng giá đã chốt. Form. Quyền Sửa.</summary>
+        [HttpPost("LockQuoteMonth")]
+        public async Task<IActionResult> LockQuoteMonth([FromForm] AppDelicare.Model.Model.SupplierQuoteMonthRequest request)
+        {
+            try
+            {
+                return Ok(await _service.LockQuoteMonth(request ?? new AppDelicare.Model.Model.SupplierQuoteMonthRequest()));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " LockQuoteMonth: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>SCB-3.3: mở chốt bảng giá tháng (lý do bắt buộc – Note). Form. Quyền Sửa.</summary>
+        [HttpPost("UnlockQuoteMonth")]
+        public async Task<IActionResult> UnlockQuoteMonth([FromForm] AppDelicare.Model.Model.SupplierQuoteMonthRequest request)
+        {
+            try
+            {
+                return Ok(await _service.UnlockQuoteMonth(request ?? new AppDelicare.Model.Model.SupplierQuoteMonthRequest()));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " UnlockQuoteMonth: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>UI-6.19: mẫu báo giá Excel của 1 NCC (giá hiện hành + cột giá mới). Quyền Xem.</summary>
         [HttpGet("GetQuoteTemplate")]
         public async Task<IActionResult> GetQuoteTemplate(Guid supplierId)

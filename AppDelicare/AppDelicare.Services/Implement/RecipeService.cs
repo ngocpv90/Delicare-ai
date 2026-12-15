@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using AutoMapper;
 using AppDelicare.Model.Request.Custom;
 using AppDelicare.Model.Model;
@@ -20,11 +21,13 @@ using System.Net;
 
 namespace AppDelicare.Services.Implement
 {
-    public class RecipeService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
+    public partial class RecipeService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
         , IAuditChangeService auditChangeService
         , IUomConversionService uomConversionService, IClock clock, ICurrentActor currentActor, IOptions<BusinessRulesOptions> rules
-        , IDocumentNumberService documentNumberService, IApprovalRequestService approvalRequestService) : IRecipeService
+        , IDocumentNumberService documentNumberService, IApprovalRequestService approvalRequestService
+        , IPermissionService permissionService, IOptions<PurchasePlanOptions> purchasePlan, IServiceProvider services) : IRecipeService
     {
+        private readonly IServiceProvider _services = services;
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IDapperRepository _dapperRepository = dapperRepository;
         private readonly IMapper _mapper = mapper;
@@ -35,6 +38,8 @@ namespace AppDelicare.Services.Implement
         private readonly BusinessRulesOptions _rules = rules.Value;
         private readonly IDocumentNumberService _documentNumberService = documentNumberService;
         private readonly IApprovalRequestService _approvalRequestService = approvalRequestService;
+        private readonly IPermissionService _permissionService = permissionService;
+        private readonly PurchasePlanOptions _purchasePlan = purchasePlan.Value;
 
         public async Task<IResults<RecipeViewModel>> GetAll(RecipeSearchRequest request)
         {
@@ -268,7 +273,22 @@ namespace AppDelicare.Services.Implement
                 foreach (var r in recipes)
                 {
                     var cost = await CalculateCostAsync(r.Id, 1, null);
-                    list.Add(new RecipeVersionModel { Recipe = r, ListLine = lines.Where(l => l.RecipeId == r.Id).ToList(), CostPerMeal = cost?.CostPerMeal ?? 0, CostComplete = cost?.Complete ?? false });
+                    var v = new RecipeVersionModel { Recipe = r, ListLine = lines.Where(l => l.RecipeId == r.Id).ToList(), CostPerMeal = cost?.CostPerMeal ?? 0, CostComplete = cost?.Complete ?? false };
+                    // CT-1 (D-181): yêu cầu duyệt phiên bản / hậu kiểm đang mở – tab Công thức hiện nhãn + nút Duyệt / Đồng ý / Hoàn tác đúng người.
+                    if (r.Status == RecipeStatus.PendingApproval && await _approvalRequestService.OpenProgressAsync(RecipeStatus.BusinessType, r.Id) is { } p)
+                    {
+                        v.ApprovalRequestId = p.Id; v.ApprovalScreenId = p.ScreenId; v.ApprovalStepName = p.StepName;
+                        v.ApprovalCanDecide = (await _approvalRequestService.CanDecideAsync(RecipeStatus.BusinessType, r.Id)).Can;
+                    }
+                    if (r.Status == RecipeStatus.Locked && await _approvalRequestService.OpenProgressAsync(ReviewBusinessType, r.Id) is { } q)
+                    {
+                        v.ReviewRequestId = q.Id;
+                        v.ReviewCanDecide = (await _approvalRequestService.CanDecideAsync(ReviewBusinessType, r.Id)).Can;
+                        var req = await _unitOfWork.ApprovalRequestRepository.GetAll().AsNoTracking().Where(a => a.Id == q.Id).Select(a => a.PayloadJson).FirstOrDefaultAsync();
+                        string? pj = ApprovalRequestService.UnwrapPayload(req).Proposal;
+                        v.ReviewReason = string.IsNullOrEmpty(pj) ? null : JsonConvert.DeserializeObject<RecipeReviewProposal>(pj)?.Reason;
+                    }
+                    list.Add(v);
                 }
                 return new Results<RecipeVersionModel>
                 {
@@ -374,7 +394,10 @@ namespace AppDelicare.Services.Implement
                 }
                 await _unitOfWork.RecipeRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
                 _unitOfWork.CommitTransaction();
-                return Result<bool>.Success(true, ConstantHelper.Message.SaveSuccess);
+                // WH2-E15-3: không chặn – báo định lượng / suất bất thường của nguyên liệu đơn vị đếm để người duyệt soát lại.
+                var warn = await CountUnitPortionWarningsAsync(recipe);
+                return Result<bool>.Success(true, warn.Count == 0 ? ConstantHelper.Message.SaveSuccess
+                    : string.Format(ConstantHelper.Message.RecipeCountUnitWarning, string.Join("; ", warn)));
             }
             catch (Exception ex)
             {
@@ -429,7 +452,14 @@ namespace AppDelicare.Services.Implement
                     _unitOfWork.RollbackTransaction();
                     return Result<bool>.Fail(error, false);
                 }
-                DateTime from = (request.EffectiveFrom ?? _clock.Today).Date;
+                // CT-1 (D-181 e): cùng kiểm ngày với Áp dụng ngay – ngày đã phát hành kế hoạch SX / đã qua → chặn.
+                var check = await CheckApplyAsync(recipe!, request.EffectiveFrom);
+                if (check.Blocked)
+                {
+                    _unitOfWork.RollbackTransaction();
+                    return Result<bool>.Fail(check.BlockMessage!, false);
+                }
+                DateTime from = check.EffectiveFrom;
                 error = await LockCoreAsync(recipe!.Id, from, _currentActor.RequireActor().UserId) ?? string.Empty;
                 if (!string.IsNullOrEmpty(error))
                 {
@@ -437,7 +467,9 @@ namespace AppDelicare.Services.Implement
                     return Result<bool>.Fail(error, false);
                 }
                 _unitOfWork.CommitTransaction();
-                return Result<bool>.Success(true, ConstantHelper.Message.SaveSuccess);
+                // SX-1 (D-191 b ①): món đang chờ công thức ở kế hoạch đã duyệt → tự ra lệnh (lỗi chỉ ghi log).
+                int added = await _services.GetRequiredService<IProductionPlanService>().ReleaseWaitingForRecipeAsync(recipe.Id);
+                return Result<bool>.Success(true, added > 0 ? string.Format(ConstantHelper.Message.RecipeLockedReleased, added) : ConstantHelper.Message.SaveSuccess);
             }
             catch (Exception ex)
             {
@@ -526,6 +558,7 @@ namespace AppDelicare.Services.Implement
                     return Result<RecipeCostModel>.Fail(ConstantHelper.Message.QuantityMustBePositive);
                 }
                 var cost = await CalculateCostAsync(id, mealCount, on);
+                await AttachPortionWarningsAsync(cost);
                 return cost == null
                     ? Result<RecipeCostModel>.Fail(ConstantHelper.Message.RecordNotFoundMessage)
                     : Result<RecipeCostModel>.Success(cost, ConstantHelper.Message.GetAllSuccessfully);
@@ -553,6 +586,9 @@ namespace AppDelicare.Services.Implement
             var lines = await _unitOfWork.RecipeLineRepository.GetAll().AsNoTracking().Where(l => l.RecipeId == recipeId && !l.IsDeleted)
                 .OrderBy(l => l.SortOrder).ThenBy(l => l.SequenceNo).ToListAsync();
             var ingredientIds = lines.Select(l => l.IngredientId).Distinct().ToList();
+            // SCB-2.4 (D-161 b): giá vốn theo chuỗi thô → sơ chế – dòng trỏ mã sơ chế lấy giá NCC của mã gốc trên lượng thô tương đương (hao hụt sơ chế đo).
+            var prepForms = await PrepDemandRules.LoadAsync(_unitOfWork.DbContext, ingredientIds, _rules, day);
+            ingredientIds = [.. ingredientIds.Concat(prepForms.Values.Select(p => p.RootId)).Distinct()];
             var ingredientInfo = await _unitOfWork.IngredientRepository.GetAll().AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).Select(i => new { i.Id, i.Name, i.StandardWastePercent }).ToDictionaryAsync(i => i.Id);
             var names = ingredientInfo.ToDictionary(i => i.Key, i => i.Value.Name);
             var prices = await _unitOfWork.SupplierMaterialRepository.GetAll().AsNoTracking()
@@ -563,11 +599,19 @@ namespace AppDelicare.Services.Implement
             foreach (var l in lines)
             {
                 // BIZ-1.1: giá vốn tính trên LƯỢNG MUA (trước sơ chế) – hao hụt 2 tầng như MRP.
-                decimal? prepPct = l.WastePercent ?? ingredientInfo.GetValueOrDefault(l.IngredientId)?.StandardWastePercent;
+                var form = prepForms.GetValueOrDefault(l.IngredientId);
+                decimal? prepPct = form != null ? PrepDemandRules.LossPct(form, l.WastePercent) : l.WastePercent ?? ingredientInfo.GetValueOrDefault(l.IngredientId)?.StandardWastePercent;
+                var (priceId, gross) = PrepDemandRules.Need(l.IngredientId, l.Quantity, l.WastePercent, l.ExpectedWasteRate, null, prepForms, rollToRoot: true);
+                if (form == null)
+                {
+                    gross = WasteRules.Gross(l.Quantity, prepPct, l.ExpectedWasteRate);
+                }
                 var item = new RecipeLineCostModel { LineId = l.Id, IngredientId = l.IngredientId, IngredientName = names.GetValueOrDefault(l.IngredientId), Quantity = l.Quantity, UnitId = l.UnitId,
                     PrepWastePercent = prepPct, CookWastePercent = l.ExpectedWasteRate,
-                    QuantityAfterPrep = Math.Round(WasteRules.AfterPrep(l.Quantity, l.ExpectedWasteRate), 4), GrossQuantity = Math.Round(WasteRules.Gross(l.Quantity, prepPct, l.ExpectedWasteRate), 4) };
-                var price = prices.FirstOrDefault(p => p.IngredientId == l.IngredientId);
+                    QuantityAfterPrep = Math.Round(WasteRules.AfterPrep(l.Quantity, l.ExpectedWasteRate), 4), GrossQuantity = Math.Round(gross, 4),
+                    PriceIngredientId = form != null ? priceId : null, PriceIngredientName = form != null ? names.GetValueOrDefault(priceId) : null,
+                    PrepWasteSource = form == null ? null : form.MeasuredLossPct != null ? "MEASURED" : l.WastePercent != null ? "LINE" : "INGREDIENT" };
+                var price = prices.FirstOrDefault(p => p.IngredientId == priceId);
                 if (price?.UnitPrice is not { } unitPrice)
                 {
                     item.Warning = "Chưa có giá NCC ưu tiên đang hiệu lực.";
@@ -576,7 +620,7 @@ namespace AppDelicare.Services.Implement
                 {
                     item.UnitPrice = unitPrice;
                     item.PriceUnitId = price.PurchaseUomId ?? l.UnitId;
-                    decimal? qty = await _uomConversionService.ConvertAsync(WasteRules.Gross(l.Quantity, prepPct, l.ExpectedWasteRate), l.UnitId, item.PriceUnitId.Value, day);
+                    decimal? qty = await _uomConversionService.ConvertAsync(gross, l.UnitId, item.PriceUnitId.Value, day);
                     if (qty == null)
                     {
                         item.Warning = "Thiếu quy đổi đơn vị giữa định lượng và đơn vị giá NCC.";

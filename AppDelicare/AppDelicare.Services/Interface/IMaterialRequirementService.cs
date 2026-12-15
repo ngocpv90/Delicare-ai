@@ -31,6 +31,8 @@ namespace AppDelicare.Services.Interface
 
         /// <summary>UI-6.51 (D-137): kế hoạch mua 7 ngày cho job / màn Kế hoạch mua – <paramref name="excludePurchaseRequestIds"/> = đề nghị Nháp của job sẽ được ghi đè (không trừ);
         /// <paramref name="detailDate"/> = ngày cần lấy thêm lượng mua theo món (trang chi tiết ô).</summary>
+        /// <summary>KD-1.7 s6: yêu cầu sửa / thêm đơn sau chốt – đủ từ tồn hay thiếu nguyên liệu (null = không tìm thấy đơn / lỗi).</summary>
+        public Task<AppDelicare.Model.Model.OrderChangeImpactModel?> OrderChangeImpactAsync(Guid orderId, string? proposalJson);
         public Task<(AppDelicare.Model.Model.MaterialHorizonModel? Model, string? Error)> PlanHorizonAsync(MaterialHorizonRequest request, IReadOnlyCollection<Guid>? excludePurchaseRequestIds = null, DateTime? detailDate = null);
         /// <summary>T14: kết quả đã lưu theo kế hoạch sản xuất.</summary>
         public Task<IResult<MaterialRequirementResultModel>> GetDetail(Guid productionPlanId);

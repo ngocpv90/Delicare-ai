@@ -407,7 +407,7 @@ namespace AppDelicare.WebApi.Controllers
                 {
                     return Ok(result);
                 }
-                return File(result.Data, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Phieu_dang_ky_suat_{request.WeekStart:yyyyMMdd}.xlsx");
+                return File(result.Data.Content, result.Data.ContentType, result.Data.FileName);
             }
             catch (Exception ex)
             {
@@ -497,6 +497,40 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>KD-1.3 (D-165 d): phiếu báo suất ngày mai – tin soạn sẵn theo khách (điểm giao × bữa × số suất, tổng, món từng bữa), đã báo (người, giờ, kênh). Mine = khách mình phụ trách. Quyền Xem.</summary>
+        [HttpGet("GetNotice")]
+        public async Task<IActionResult> GetNotice([FromQuery] AppDelicare.Model.Model.OrderNoticeRequest request)
+        {
+            try
+            {
+                return Ok(await _service.GetNotice(request ?? new()));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetNotice: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>KD-1.3: KD đã sao chép tin gửi khách → ghi đã báo cho nhiều khách một lần (khách chưa có số bị bỏ qua). JSON vì có danh sách khách. Quyền Sửa.</summary>
+        [HttpPost("MarkNoticeSent")]
+        public async Task<IActionResult> MarkNoticeSent([FromBody] AppDelicare.Model.Model.OrderNoticeSentRequest request)
+        {
+            try
+            {
+                if (null == request || !ModelState.IsValid)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.MarkNoticeSent(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " MarkNoticeSent: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>UI-6.6 (D-85): tổng quan tuần – mọi khách có hợp đồng hiệu lực × điểm giao đang hoạt động × 7 ngày (tổng suất, trạng thái, dự báo đã công bố) + 4 chỉ số.</summary>
         [HttpGet("GetWeekOverview")]
         public async Task<IActionResult> GetWeekOverview([FromQuery] AppDelicare.Model.Model.OrderWeekOverviewRequest request)
@@ -508,6 +542,44 @@ namespace AppDelicare.WebApi.Controllers
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " GetWeekOverview: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>DKT-1.2 (D-169 d): gửi khách bảng tuần có sẵn số (Zalo nếu khách đã liên kết, không thì ghi gửi + tải phiếu). JSON body (danh sách điểm). Quyền Sửa.</summary>
+        [HttpPost("SendWeek")]
+        public async Task<IActionResult> SendWeek([FromBody] AppDelicare.Model.Model.OrderWeekSendRequest request)
+        {
+            try
+            {
+                if (null == request || request.CustomerId == Guid.Empty)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.SendWeek(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SendWeek: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>DKT-1.4 (D-169 g): sửa tại ô Tổng quan tuần – số tổng theo ngày của 1 điểm giao, máy chủ chia buổi / lựa chọn. JSON body (danh sách ngày). Quyền Sửa.</summary>
+        [HttpPost("SaveWeekTotals")]
+        public async Task<IActionResult> SaveWeekTotals([FromBody] AppDelicare.Model.Model.OrderWeekTotalsRequest request)
+        {
+            try
+            {
+                if (null == request || request.CustomerId == Guid.Empty || request.DeliveryLocationId == Guid.Empty)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.SaveWeekTotals(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SaveWeekTotals: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }

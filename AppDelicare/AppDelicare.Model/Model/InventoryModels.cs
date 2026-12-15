@@ -6,6 +6,8 @@ namespace AppDelicare.Model.Model
     public class InventorySummaryModel
     {
         public int STT { get; set; }
+        /// <summary>KHO-3: lượng Đang nhập – sơ chế (chỉ khi lọc Intake).</summary>
+        public decimal IntakeQuantity { get; set; }
         public Guid WarehouseId { get; set; }
         public string? WarehouseName { get; set; }
         public Guid IngredientId { get; set; }
@@ -36,6 +38,49 @@ namespace AppDelicare.Model.Model
         public string Level { get; set; } = "ok";
         /// <summary>true = FEFO, false = FIFO (InventoryPolicie.UseFefo; không có chính sách = FEFO, D-24).</summary>
         public bool UseFefo { get; set; }
+        /// <summary>KHO-4.6 (D-187 c): loại kho (KITCHEN = kho bảo quản) – lọc Kho hàng hóa / Kho bảo quản.</summary>
+        public string? WarehouseType { get; set; }
+        /// <summary>KHO-4.6: nhóm hàng (IngredientCategoryId → CategoryId cũ).</summary>
+        public Guid? CategoryId { get; set; }
+        public string? CategoryName { get; set; }
+        /// <summary>KHO-4.6: RAW / PREPPED (Sau sơ chế) / COOKED (Đã nấu).</summary>
+        public string? ProcessState { get; set; }
+        /// <summary>KHO-4.6 (D-187 i): giá trị tồn = Σ tồn thực × đơn giá nhập của lô – null khi người xem không có quyền xem giá (Xem "Bảng giá nhà cung cấp").</summary>
+        public decimal? StockValue { get; set; }
+        /// <summary>KHO-4.6 (D-187 d): còn phải nhận của đơn mua đang mở (Đã duyệt / Đã gửi / Nhận một phần) – theo nguyên liệu, mọi kho.</summary>
+        public decimal IncomingQuantity { get; set; }
+        /// <summary>KHO-4.6: true = mức tối thiểu lấy từ mức chung của nguyên liệu (kho không đặt mức riêng).</summary>
+        public bool MinimumIsGeneral { get; set; }
+    }
+
+    /// <summary>KHO-4.6 (D-187 d): trang chi tiết mặt hàng tồn (kho × nguyên liệu) – InventoryBalance/GetItemOverview?id=&lt;kho&gt;_&lt;nguyên liệu&gt;.</summary>
+    public class InventoryItemOverviewModel
+    {
+        public InventorySummaryModel Item { get; set; } = new();
+        public bool CanSeeValue { get; set; }
+        public List<InventoryLotBalanceModel> ListLot { get; set; } = [];
+        public List<InventoryIncomingModel> ListIncoming { get; set; } = [];
+        /// <summary>Mức chung của nguyên liệu (Ingredient.MinimumStock / SafetyStock).</summary>
+        public decimal? GeneralMinimumStock { get; set; }
+        public decimal? GeneralSafetyStock { get; set; }
+        /// <summary>Mức riêng của kho (InventoryPolicie mới nhất) – null = chưa đặt.</summary>
+        public Guid? PolicyId { get; set; }
+        public decimal? PolicyMinimumStock { get; set; }
+        public decimal? PolicySafetyStock { get; set; }
+        public decimal? PolicyReorderPoint { get; set; }
+        public decimal? PolicyMaximumStock { get; set; }
+    }
+
+    /// <summary>KHO-4.6: dòng đơn mua đang mở có nguyên liệu (còn phải nhận &gt; 0).</summary>
+    public class InventoryIncomingModel
+    {
+        public Guid PurchaseOrderId { get; set; }
+        public string? PurchaseOrderNumber { get; set; }
+        public string? SupplierName { get; set; }
+        public DateTime? ExpectedDate { get; set; }
+        public string? Status { get; set; }
+        public decimal Ordered { get; set; }
+        public decimal Remaining { get; set; }
     }
 
     /// <summary>T16 (spec 7.6 by-lot / 7.5 lots): 1 dòng tồn theo (kho, vị trí, nguyên liệu, lô) + thông tin lô.</summary>
@@ -45,11 +90,18 @@ namespace AppDelicare.Model.Model
         public Guid BalanceId { get; set; }
         public Guid WarehouseId { get; set; }
         public string? WarehouseName { get; set; }
+        /// <summary>KHO-4.1 (D-185 b): loại kho (RAW / COLD / KITCHEN…) – lọc Kho hàng hóa / Kho bảo quản ở Tồn kho.</summary>
+        public string? WarehouseType { get; set; }
+        /// <summary>KHO-4.1: NCC của lô (MaterialLot.SupplierId) – Trả NCC chỉ khi các lô chọn cùng 1 NCC; lô sản xuất (đã nấu) = null.</summary>
+        public Guid? SupplierId { get; set; }
+        public string? SupplierName { get; set; }
         public Guid? StorageLocationId { get; set; }
         public string? StorageLocationName { get; set; }
         public Guid IngredientId { get; set; }
         public string? IngredientCode { get; set; }
         public string? IngredientName { get; set; }
+        /// <summary>KHO-5.4 (D-188 m): Dạng hàng của mã (Ingredient.ProcessState RAW / PREPPED / COOKED) – lọc Dạng hàng ở Tình trạng kho.</summary>
+        public string? ProcessState { get; set; }
         public Guid? MaterialLotId { get; set; }
         public string? LotNumber { get; set; }
         public DateTime? ExpiryDate { get; set; }
@@ -63,6 +115,13 @@ namespace AppDelicare.Model.Model
         public decimal OnHandQuantity { get; set; }
         public decimal ReservedQuantity { get; set; }
         public decimal AvailableQuantity { get; set; }
+        /// <summary>KHO-2.2 (D-164 h): phần của dòng tồn đang ở khu sơ chế (phiếu sơ chế Nháp, chế độ Đầy đủ) – đã trừ khỏi khả dụng, không xuất / không kiểm kê.</summary>
+        public decimal InPrepQuantity { get; set; }
+        /// <summary>KHO-3 (D-182 b): lượng "Đang nhập – sơ chế" (lô mã thô cần sơ chế khi FULL) – không khả dụng, không vào tồn hiển thị.</summary>
+        public decimal IntakeQuantity { get; set; }
+        public bool IsIntake { get; set; }
+        /// <summary>KHO-2.3 (D-164 k): lô chưa in tem (LabelPrintedAt null) – xuất vẫn được, có cảnh báo.</summary>
+        public bool LabelPending { get; set; }
         public int? DaysToExpiry { get; set; }
         public bool IsExpired { get; set; }
         public bool IsExpiring { get; set; }
@@ -95,6 +154,8 @@ namespace AppDelicare.Model.Model
     public class LotPickModel
     {
         public Guid? MaterialLotId { get; set; }
+        /// <summary>KHO-2.3 (D-164 k): lô chưa in tem – vẫn xuất được, giao diện cảnh báo.</summary>
+        public bool LabelPending { get; set; }
         public string? LotNumber { get; set; }
         public DateTime? ExpiryDate { get; set; }
         public DateTime? ReceivedDate { get; set; }
@@ -146,6 +207,8 @@ namespace AppDelicare.Model.Model
         public string? StatusName { get; set; }
         public string? WarehouseName { get; set; }
         public List<StockCountLineDetailModel> ListLine { get; set; } = [];
+        /// <summary>KHO-3 (D-182 b): hàng "Đang nhập – sơ chế" trong kho (Prep FULL, phiếu còn mở) – đếm riêng, chỉ đọc, không ghi chênh lệch.</summary>
+        public List<InventoryLotBalanceModel> ListIntake { get; set; } = [];
         /// <summary>% chênh lệch lớn nhất trong các dòng.</summary>
         public decimal MaxVariancePercent { get; set; }
         /// <summary>Ngưỡng BusinessRules:StockCountVariancePctNeedApproval.</summary>

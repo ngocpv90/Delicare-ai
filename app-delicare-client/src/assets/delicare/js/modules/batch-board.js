@@ -12,7 +12,8 @@
   const hm = v => (v ? U.time(v) : '');
   const ms = v => (v ? new Date(String(v).replace(' ', 'T')).getTime() : NaN);
   const canEdit = () => Store.perm('prod-batch').edit !== false;
-  const canQa = () => Store.canApprove('prod-batch');
+  // QA-1.1 (D-190 b ④): Đạt / Tạm giữ / Loại mẻ tay – Bếp trưởng (Sửa Mẻ nấu) hoặc quyền Duyệt Mẻ nấu (QA – tạm giữ khẩn cấp).
+  const canQa = () => Store.canApprove('prod-batch') || Store.perm('prod-batch').edit === true;
   const CLS = { Planned: 'wait', Cooking: 'cook', QCPending: 'qc', Passed: 'ok', Packed: 'ok', Failed: 'bad', Cancelled: 'off' };
   const LBL = { Planned: 'Chờ nấu', Cooking: 'Đang nấu', QCPending: 'Chờ QC', Passed: 'Đạt', Packed: 'Đã đóng gói', Failed: 'Không đạt', Cancelled: 'Hủy' };
   const late = b => b.lateStart || b.lateFinish || b.qcWaitLong;
@@ -75,14 +76,15 @@
       ${todo.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Mẻ</th><th>Dây chuyền</th><th>Giờ</th><th>Việc</th><th></th></tr></thead><tbody>${todo.map(b => `<tr class="bb-late"><td><b>${esc(b.dishName || '')}</b><br><span class="small muted">${esc(b.batchNumber || '')}</span></td><td>${esc(b.productionLineName || 'Chưa gán')}</td><td>${esc(hm(b.plannedStart))} – ${esc(hm(b.plannedEnd))}</td><td>${why(b)}</td>
         <td class="actions">${b.lateStart && canEdit() ? `<button class="btn xs primary" data-start="${esc(b.id)}">Bắt đầu</button>` : b.lateFinish && canEdit() ? `<button class="btn xs primary" data-done="${esc(b.id)}">Xong mẻ</button>` : `<a class="btn xs" href="#/prod-batch-detail?id=${esc(b.id)}">Mở mẻ</a>`}</td></tr>`).join('')}</tbody></table></div>` : '<div class="muted small">Không có mẻ trễ – mọi việc đúng giờ.</div>'}</div>`;
     const tabs = `<div class="tabs mb"><button class="tab ${st.tab === 'time' ? 'active' : ''}" data-bbt="time">Theo giờ</button><button class="tab ${st.tab === 'out' ? 'active' : ''}" data-bbt="out">Sản lượng & hao hụt ca</button></div>`;
-    return kpis + todoBox + `<div class="card panel">${tabs}${st.tab === 'time' ? timeline(all, now) : outputTab(all)}</div>`;
+    return kpis + todoBox + `<div class="card panel">${tabs}${st.tab === 'time' ? timeline(all, now, st.data, st.date, st.shift) : outputTab(all)}</div>`;
   }
 
-  function timeline(all, now) {
+  // SX-1.2: dùng chung cho Bếp hôm nay › Theo giờ (APP.batchTimeline) – data = ProductionBoardModel, date = yyyy-MM-dd, shiftId = ca đang xem.
+  function timeline(all, now, data, date, shiftId) {
     if (!all.length) return '<div class="muted small">Ca này chưa có mẻ</div>';
-    const shift = (st.data.listShift || []).find(s => s.shiftId === st.shift) || {};
+    const shift = (data.listShift || []).find(s => s.shiftId === shiftId) || {};
     // Thanh theo giờ KẾ HOẠCH (giờ thực tế có thể lệch xa – vd dữ liệu thử); nhãn giờ tối đa ~12 vạch.
-    const d0 = ms(st.date + 'T00:00') - 6 * 3600000, d1 = d0 + 36 * 3600000, inDay = t => t >= d0 && t <= d1;
+    const d0 = ms(date + 'T00:00') - 6 * 3600000, d1 = d0 + 36 * 3600000, inDay = t => t >= d0 && t <= d1;
     const starts = all.map(b => ms(b.plannedStart)).filter(inDay), ends = all.map(b => ms(b.plannedEnd || b.plannedStart)).concat([ms(shift.cookDeadline)]).filter(t => !isNaN(t) && inDay(t));
     const t0 = starts.length ? Math.min(...starts) : d0 + 6 * 3600000, t1 = Math.max(t0 + 3600000, ...ends);
     const clip = t => Math.min(Math.max(t, t0), t1);
@@ -91,16 +93,20 @@
     const stepH = Math.max(1, Math.ceil(span / 3600000 / 12)) * 3600000, hours = []; for (let t = Math.ceil(t0 / 3600000) * 3600000; t <= t1; t += stepH) hours.push(t);
     const rowHtml = l => {
       const bs = all.filter(b => lineKey(b) === l.k).sort((a, b) => ms(a.plannedStart) - ms(b.plannedStart));
-      const lanes = []; bs.forEach(b => { const s = ms(b.plannedStart), e = ms(b.plannedEnd || b.plannedStart); let i = lanes.findIndex(x => x <= s); if (i < 0) { i = lanes.length; lanes.push(0); } lanes[i] = e; b._lane = i; });
-      const h = Math.max(1, lanes.length) * 30 + 6;
-      return `<div class="bb-tl-row"><div class="bb-tl-name">${esc(l.name)}</div><div class="bb-tl-track" style="height:${h}px">${bs.map(b => { const s = clip(ms(b.plannedStart)), e = Math.max(clip(ms(b.plannedEnd || b.plannedStart)), s + 300000);
-        return `<a class="bb-tl-bar ${CLS[b.status] || 'wait'} ${late(b) ? 'late' : ''} ${b.isExtra ? 'extra' : ''}" style="left:${pos(s)};width:calc(${pos(e)} - ${pos(s)});top:${3 + b._lane * 30}px" href="#/prod-batch-detail?id=${esc(b.id)}" title="${esc(`${b.dishName} · ${b.batchNumber} · ${hm(b.plannedStart)}–${hm(b.plannedEnd)} · ${LBL[b.status] || ''}`)}">${esc(b.dishName || '')}</a>`; }).join('')}</div></div>`;
+      // SX-1.2: xếp làn theo độ rộng HIỂN THỊ (cắt theo trục + tối thiểu 5 phút / 7% trục ≥ 44 px vùng chạm) – mẻ ngắn / trùng giờ không vẽ chồng lên nhau.
+      const minW = Math.max(300000, span * 0.07), lanes = []; bs.forEach(b => { const s = clip(ms(b.plannedStart)), e = Math.max(clip(ms(b.plannedEnd || b.plannedStart)), s + minW); let i = lanes.findIndex(x => x <= s); if (i < 0) { i = lanes.length; lanes.push(0); } lanes[i] = e; b._lane = i; });
+      // Cảm ứng: liên kết trong #content cao tối thiểu 44 px (vùng chạm – app.css pointer:coarse) → làn 48 px để thanh không chồng.
+      const LH = window.matchMedia && matchMedia('(pointer:coarse)').matches ? 48 : 30, h = Math.max(1, lanes.length) * LH + 6;
+      return `<div class="bb-tl-row"><div class="bb-tl-name">${esc(l.name)}</div><div class="bb-tl-track" style="height:${h}px">${bs.map(b => { const s = clip(ms(b.plannedStart)), e = Math.max(clip(ms(b.plannedEnd || b.plannedStart)), s + minW);
+        return `<a class="bb-tl-bar ${CLS[b.status] || 'wait'} ${late(b) ? 'late' : ''} ${b.isExtra ? 'extra' : ''}" style="left:${pos(s)};width:calc(${pos(e)} - ${pos(s)});top:${3 + b._lane * LH}px" href="#/prod-batch-detail?id=${esc(b.id)}" title="${esc(`${b.dishName} · ${b.batchNumber} · ${hm(b.plannedStart)}–${hm(b.plannedEnd)} · ${LBL[b.status] || ''}`)}">${esc(b.dishName || '')}</a>`; }).join('')}</div></div>`;
     };
     const mark = (t, cls, label) => (t >= t0 && t <= t1 ? `<div class="bb-tl-mark ${cls}" style="left:calc(180px + (100% - 180px) * ${((t - t0) / span).toFixed(4)})"><span>${label}</span></div>` : '');
     return `<div class="fw-legend"><span><span class="bb-sw wait"></span>Chờ nấu</span><span><span class="bb-sw cook"></span>Đang nấu</span><span><span class="bb-sw qc"></span>Chờ QC</span><span><span class="bb-sw ok"></span>Đạt / đóng gói</span><span><span class="bb-sw bad"></span>Không đạt</span><span>Viền đỏ: trễ · viền đứt: nấu thêm</span></div>
       <div class="table-wrap"><div class="bb-tl"><div class="bb-tl-row bb-tl-head"><div class="bb-tl-name"></div><div class="bb-tl-track">${hours.map(t => `<span class="bb-tl-hour" style="left:${pos(t)}">${String(new Date(t).getHours()).padStart(2, "0")}:00</span>`).join('')}</div></div>
       ${lines.map(rowHtml).join('')}${mark(now, 'now', 'Bây giờ')}${mark(ms(shift.cookDeadline), 'dl', 'Hạn xong nấu')}</div></div>`;
   }
+
+  APP.batchTimeline = timeline;
 
   function outputTab(all) {
     const by = U.group(all, 'dishId');
@@ -180,11 +186,11 @@
     body.querySelectorAll('[data-bbt]').forEach(b => b.onclick = () => { st.tab = b.dataset.bbt; draw(el, f); });
     body.querySelectorAll('[data-done]').forEach(b => b.onclick = () => doneBox(el, f, byId(b.dataset.done)));
     body.querySelectorAll('[data-waste]').forEach(b => b.onclick = () => wasteBox(el, f, byId(b.dataset.waste)));
-    body.querySelectorAll('[data-start]').forEach(b => b.onclick = () => Store.act('ProductionBatch/Start', { form: { Id: b.dataset.start }, tables: ['ProductionBatche', 'ProductionOrder'] }).then(r => { if (r.ok) { UI.toast('Đã bắt đầu nấu', 'ok'); load(el, f); } }));
+    body.querySelectorAll('[data-start]').forEach(b => b.onclick = () => APP.batchStart(b.dataset.start, ['ProductionBatche', 'ProductionOrder'], () => { UI.toast('Đã bắt đầu nấu', 'ok'); load(el, f); }));
     body.querySelectorAll('[data-sample]').forEach(b => b.onclick = () => UI.confirm('Xác nhận đã lưu mẫu món này trong ca? (hồ sơ ATTP)', () => Store.act('ProductionBatch/RecordSampleRetained', { form: { Id: b.dataset.sample, ActualValue: 'Đã lưu mẫu' }, tables: ['FoodSafetyChecklistResult'] }).then(r => { if (r.ok) { UI.toast('Đã ghi lưu mẫu', 'ok'); load(el, f); } }), { ok: 'Đã lưu mẫu' }));
     body.querySelectorAll('[data-qa]').forEach(b => b.onclick = () => { const [a, id] = b.dataset.qa.split(':'); if (APP.prodBatch) APP.prodBatch.act(a, id, null); setTimeout(() => load(el, f), 1500); });
     const all = body.querySelector('#bbStartAll');
-    if (all) all.onclick = () => { const ids = inShift().filter(b => b.lateStart).map(b => b.id); Store.act('ProductionBatch/StartMany', { json: { listId: ids }, tables: ['ProductionBatche', 'ProductionOrder'] }).then(r => { if (!r.ok) return; UI.toast(esc((r.res && r.res.responseMessage) || 'Đã bắt đầu'), 'ok'); load(el, f); }); };
+    if (all) all.onclick = () => { const ids = inShift().filter(b => b.lateStart).map(b => b.id); const many = (list, note) => Store.act('ProductionBatch/StartMany', { json: { listId: list, note: note || null }, tables: ['ProductionBatche', 'ProductionOrder'] }).then(r => { if (!r.ok) return; UI.toast(esc((r.res && r.res.responseMessage) || 'Đã bắt đầu'), 'ok'); load(el, f); const short = ((r.data && r.data.listFailed) || []).filter(x => /chưa xuất đủ nguyên liệu/.test(x.message || '')); if (!note && short.length) UI.confirm(short.map(x => esc(x.message)).join('<br>'), why => many(short.map(x => x.id), why), { title: 'Bắt đầu nấu khi chưa xuất đủ', input: 'Lý do (vd. kho đang soạn, dùng hàng kho bảo quản)', required: true, ok: 'Vẫn bắt đầu nấu' }); }); many(ids); };
   }
 
   const base = APP.SCREENS['prod-batch'];

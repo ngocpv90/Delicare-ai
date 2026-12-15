@@ -24,6 +24,7 @@ namespace AppDelicare.Tests.Common
         {
             _factory = factory;
             _factory.Clock.FixedNow = Now;
+            _factory.Settings["BusinessRules:Qc:Mode"] = "GATE"; // QA-1.1 / 1.2: kiểm đếm phiếu chờ QA theo chi nhánh (hành vi GATE); POST_REVIEW đếm hàng chờ hậu kiểm – QcReviewQa1Tests
         }
 
         private static string Key() => Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
@@ -51,7 +52,8 @@ namespace AppDelicare.Tests.Common
                     g.Title.Should().NotBeNullOrWhiteSpace();
                 }
             }
-            CommonService.AlertScreens.Values.Should().OnlyContain(s => ScreenMap.ByClass.Values.Contains(s), "route cảnh báo phải là màn hình có thật");
+            // KD-1.8: "Việc của tôi" (hr-my) là màn nghiệp vụ không gắn bảng (MyTaskController) – không có trong ScreenMap.ByClass.
+            CommonService.AlertScreens.Values.Should().OnlyContain(s => ScreenMap.ByClass.Values.Contains(s) || s == "hr-my" || s == "qc-review" /* QA-1.2: màn không gắn bảng */, "route cảnh báo phải là màn hình có thật");
             CommonService.Fold("Đơn Hàng Tồn Kho").Should().Be("don hang ton kho");
         }
 

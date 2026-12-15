@@ -11,14 +11,18 @@ namespace AppDelicare.Services.Implement
     /// </summary>
     public static class ScmOverviewRules
     {
-        public static async Task<List<ScmBalanceModel>> BalancesAsync(DatabaseContext db, IQueryable<InventoryBalance> query)
+        /// <remarks>QA-1.2b (QA-E14-2): Khả dụng = tồn − giữ chỗ − tồn lô bị chặn xuất (tạm giữ / QC không đạt / hết hạn – <see cref="InventoryLotRules.BlockReason"/>).</remarks>
+        public static async Task<List<ScmBalanceModel>> BalancesAsync(DatabaseContext db, IQueryable<InventoryBalance> query, DateTime today)
         {
             var rows = await query.Where(b => !b.IsDeleted)
                 .Select(b => new { b.WarehouseId, LotId = b.MaterialLotId ?? b.LotId, b.OnHandQuantity, b.ReservedQuantity, b.AvailableQuantity }).ToListAsync();
             var whIds = rows.Select(r => r.WarehouseId).Distinct().ToList();
             var lotIds = rows.Where(r => r.LotId != null).Select(r => r.LotId!.Value).Distinct().ToList();
             var warehouses = await db.Warehouse.AsNoTracking().Where(w => whIds.Contains(w.Id)).ToDictionaryAsync(w => w.Id, w => w.Name);
-            var lots = await db.MaterialLot.AsNoTracking().Where(l => lotIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id, l => l.LotNumber ?? l.LotNo);
+            var lotEntities = await db.MaterialLot.AsNoTracking().Where(l => lotIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id);
+            var lots = lotEntities.ToDictionary(x => x.Key, x => x.Value.LotNumber ?? x.Value.LotNo);
+            var blocked = lotEntities.Where(x => InventoryLotRules.BlockReason(x.Value, today) != null).Select(x => x.Key).ToHashSet();
+            rows = [.. rows.Select(r => r.LotId is { } bl && blocked.Contains(bl) ? r with { AvailableQuantity = 0 } : r)];
             return rows.GroupBy(r => r.WarehouseId).Select(g => new ScmBalanceModel
             {
                 WarehouseId = g.Key, WarehouseName = warehouses.GetValueOrDefault(g.Key),

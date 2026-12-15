@@ -32,5 +32,10 @@ namespace AppDelicare.Model.Entity
         public string? LotNumber { get; set; }
         /// <summary>DEPRECATED – dùng <see cref="QcStatus"/> (DEPRECATED_COLUMNS.md). Ghi song song khi lưu.</summary>
         public string? QualityStatus { get; set; }
+        [Column(TypeName = "datetime2(0)")]
+        public DateTime? LabelPrintedAt { get; set; }
+        public int LabelPrintCount { get; set; }
+        /// <summary>GAP-COL-1 (D-182 q – anh duyệt 12/12/2026, migration 20261212_01). CodeGen chạy lại từ DDL chuẩn phải giữ. Ưu tiên dùng trước – nhận có điều kiện (thay thẻ [UU_TIEN_DUNG_TRUOC]).</summary>
+        public bool UseFirst { get; set; }
     }
 }

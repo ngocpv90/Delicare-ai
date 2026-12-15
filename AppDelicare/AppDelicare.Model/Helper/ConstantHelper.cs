@@ -1,4 +1,4 @@
-﻿namespace AppDelicare.Model.Helper
+namespace AppDelicare.Model.Helper
 {
     public class ConstantHelper
     {
@@ -328,6 +328,7 @@
             public static readonly string IngredientFormStateInvalid = "Chọn dạng cần tạo: Đã sơ chế hoặc Đã nấu";
             public static readonly string IngredientFormRootInvalid = "Chỉ tạo dạng sơ chế / đã nấu từ nguyên liệu thô (mã gốc)";
             public static readonly string IngredientPreppedFormsCreated = "Đã tạo {0} mã nguyên liệu dạng sơ chế";
+            public static readonly string CountIntakeNotCounted = "{0}: hàng Đang nhập – sơ chế (chưa nhập kho) không kiểm ở phiếu này – xem mục Đang nhập – sơ chế";
             public static readonly string KitchenHoldHoursInvalid = "Giờ giữ tối đa ở kho bảo quản phải từ 1 đến 720 giờ";
             public static readonly string IngredientBaseUnitRequired = "Chọn đơn vị kho của nguyên liệu";
             public static readonly string IngredientStorageTypeInvalid = "Loại bảo quản phải là Khô / thường, Mát 0–5 °C hoặc Đông lạnh ≤ −18 °C";
@@ -361,7 +362,16 @@
             public static readonly string PurchaseAutoPoNeedPick = "; {0} dòng cần chọn nhà cung cấp";
             public static readonly string PurchaseAutoPoFailed = "Đề nghị đã duyệt nhưng chưa tự lập được đơn mua ({0}) – vào Đơn mua hàng › Chọn nhà cung cấp hoặc bấm Lập PO";
             public static readonly string PurchasePickCreated = "Đã lập {0} đơn mua: {1}";
-            public static readonly string PurchaseSendDone = "Đã gửi {0} / {1} đơn mua cho nhà cung cấp";
+            public static readonly string PurchaseSendDone = "Đã ghi gửi {0} / {1} đơn mua cho nhà cung cấp";
+            public static readonly string PurchaseSendChannelInvalid = "Kênh gửi nhà cung cấp không hợp lệ (Zalo, Điện thoại, Email, Khác)";
+            public static readonly string PurchaseMarkSentDone = "Đã ghi gửi đơn {0} cho {1} qua {2}";
+            public static readonly string PurchaseMarkSentInvalid = "Đơn {0} đang ở trạng thái {1} – chỉ ghi gửi được đơn Đã duyệt / Đã gửi NCC";
+            public static readonly string PurchaseSupplierConfirmedDone = "Đã ghi nhà cung cấp xác nhận đơn {0}";
+            public static readonly string PurchaseDecreaseInvalidStatus = "Đơn {0} đang ở trạng thái {1} – chỉ giảm dòng của đơn Đã gửi NCC (đơn chưa gửi sửa trực tiếp / lập lại)";
+            public static readonly string PurchaseDecreaseHasReceipt = "Đơn {0} đã có phiếu nhập – không giảm dòng được nữa";
+            public static readonly string PurchaseDecreaseQuantity = "Số mới phải từ 0 tới nhỏ hơn số đang đặt ({0})";
+            public static readonly string PurchaseDecreaseDone = "Đã giảm {0} {1} → {2} trên đơn {3} – báo NCC trước giờ chốt";
+            public static readonly string PurchaseSupplierConfirmInvalid = "Đơn {0} chưa gửi nhà cung cấp – ghi đã gửi trước khi ghi xác nhận";
             public static readonly string ShelfLifeRequired = "Nguyên liệu quản lý hạn dùng phải có số ngày hạn dùng lớn hơn 0";
             public static readonly string ConversionFactorPositive = "Hệ số quy đổi phải lớn hơn 0";
             public static readonly string ConversionSameUnit = "Đơn vị nguồn và đích phải khác nhau";
@@ -395,7 +405,7 @@
             public static readonly string MenuNotAssigned = "Không có thực đơn được gán cho khách / điểm giao / loại suất / ngày này";
             public static readonly string NoActiveContract = "Khách hàng không có hợp đồng đang hiệu lực tại ngày {0}";
             public static readonly string ContractNotActiveOnDate = "Hợp đồng không ở trạng thái hiệu lực tại ngày {0}";
-            public static readonly string OrderAfterCutoff = "Đã quá giờ chốt đơn ({0}) cho ngày ăn {1} – không {2} được. Cần thay đổi sau giờ chốt: gửi duyệt bằng Order/RequestChange (thêm đơn: Order/Create kèm lý do)";
+            public static readonly string OrderAfterCutoff = "Đã quá giờ chốt đơn ({0}) cho ngày ăn {1} – không {2} được. Cần thay đổi trước 24:00 hôm nay: gửi yêu cầu sửa sau giờ chốt kèm lý do (Trưởng phòng Kinh doanh hoặc COO duyệt)";
             public static readonly string OrderCutoffNotReached = "Chưa tới giờ chốt đơn ({0}) cho ngày ăn {1}";
             public static readonly string OrderNeedsLine = "Đơn phải có ít nhất 1 dòng số suất lớn hơn 0";
             public static readonly string OrderQuantityNegative = "Số suất không được âm";
@@ -420,6 +430,17 @@
             public static readonly string OrderWeekNothingToCopy = "Tuần trước không có số suất để chép";
             public static readonly string OrderWeekNothingToConfirm = "Không có điểm giao nào có đơn Nháp / khách gửi chờ xác nhận (còn trước giờ chốt) trong tuần";
             public static readonly string OrderWeekPointsConfirmed = "Đã xác nhận {0} đơn của {1} điểm giao (lỗi {2})";
+            public static readonly string OrderWeekTotalsLocked = "Không sửa được (đã quá giờ chốt / ngày khóa / không có buổi): {0}";
+            public static readonly string OrderWeekSendNoPoint = "Khách không có điểm giao đang hoạt động trong hợp đồng hiệu lực của tuần";
+            public static readonly string OrderWeekSendEmpty = "{0}: chưa có số gợi ý / số đăng ký để gửi – nhập số trước";
+            public static readonly string OrderWeekSentZalo = "Đã gửi khách qua Zalo {0} điểm giao (tuần {1}) – chờ khách đồng ý / sửa số";
+            public static readonly string OrderWeekSentManual = "Đã ghi gửi khách {0} điểm giao (tuần {1}) – tải phiếu điền sẵn gửi khách";
+            public static readonly string OrderWeekReplyAgreed = "Cảm ơn quý khách! DELI-CARE đã xác nhận số suất tuần {0} ({1} ngày).";
+            public static readonly string OrderWeekReplyLate = "{0} ngày đã quá giờ chốt (20:00 hôm trước) giữ số đã chốt.";
+            public static readonly string OrderWeekReplyPickPoint = "Quý khách có nhiều điểm giao – ghi mã điểm: SỬA <mã điểm> T3 3000, T7 0. Điểm: {0}";
+            public static readonly string OrderWeekReplyEditHelp = "Ghi ngày và số suất: SỬA T3 3000, T7 0 (T2…T7, CN).";
+            public static readonly string OrderWeekReplyEdited = "DELI-CARE đã ghi số quý khách sửa: {0}. Nhân viên kinh doanh sẽ xác nhận lại.";
+            public static readonly string OrderWeekReplyRefused = "Đã quá thời gian thay đổi (20:00 hôm trước) cho: {0} – vui lòng liên hệ nhân viên kinh doanh.";
             public static readonly string OrderWeekNoForecast = "Không có dự báo đã công bố cho buổi còn trống trong tuần (mở màn Dự báo suất ăn để công bố)";
             public static readonly string OrderWeekForecastFilled = "Đã điền số dự báo vào {0} buổi còn trống (chưa lưu – rời ô hoặc bấm Lưu nháp)";
             public static readonly string OrderSlipWrongWeek = "Phiếu của tuần {0}, không phải tuần đang mở ({1})";
@@ -463,7 +484,17 @@
             public static readonly string QuantityPositive = "Số lượng phải lớn hơn 0";
             public static readonly string AdjustQuantityNonZero = "Số lượng điều chỉnh phải khác 0 (dương = tăng, âm = giảm)";
             public static readonly string TransferSameLocation = "Kho / vị trí nhận phải khác kho / vị trí chuyển";
+            /// <summary>WH2-E15-3: gửi duyệt công thức có nguyên liệu đơn vị đếm định lượng / suất bất thường (không chặn).</summary>
+            public static readonly string RecipeCountUnitWarning = "Đã gửi duyệt. Cảnh báo định lượng – kiểm lại đơn vị: {0}";
             public static readonly string InsufficientAvailable = "Không đủ tồn khả dụng của {0}: còn {1}, cần {2}";
+            // XK-1 (D-195): phiếu xuất Bổ sung / Khác, bếp xin xuất thêm.
+            public static readonly string IssueKindInvalid = "Loại phiếu xuất không hợp lệ – chọn Bổ sung cho bếp hoặc Khác";
+            public static readonly string IssueOtherReasonRequired = "Phiếu xuất Khác cần ghi lý do (ít nhất 3 ký tự)";
+            public static readonly string IssueExtraBatchRequired = "Phiếu xuất Bổ sung cần chọn mẻ nhận hàng";
+            public static readonly string IssueOverNormReasonRequired = "Xuất vượt định mức của mẻ: {0}. Vẫn xuất được – ghi lý do để Trưởng kho / COO hậu kiểm";
+            public static readonly string IssueLineNeedsLot = "Phiếu {0}: dòng {1} chưa chọn lô – bấm \"Lập phiếu xuất\" để chọn lô rồi ghi sổ";
+            public static readonly string IssueExtraReasonRequired = "Ghi lý do xin xuất thêm (ít nhất 3 ký tự)";
+            public static readonly string IssueExtraRequested = "Đã gửi yêu cầu xin xuất thêm cho {0} – kho sẽ lập phiếu xuất hoặc trả lời";
             public static readonly string LotHoldInvalid = "Chỉ tạm giữ lô đang khả dụng (hiện tại: {0})";
             public static readonly string LotReleaseInvalid = "Chỉ mở lô đang tạm giữ (hiện tại: {0})";
             public static readonly string LotNumberRequired = "Nhập số lô (hoặc chọn nhà cung cấp có mã để sinh số NL-)";
@@ -513,12 +544,45 @@
             public static readonly string MrpHorizonForecastNoMenu = "Dự báo khách {0} – loại suất {1} ngày {2} chưa có thực đơn (phân công / thực đơn chung) – không tính được nguyên liệu";
             public static readonly string MrpHorizonNothingDue = "Không có nguyên liệu nào phải đặt tới hôm nay";
             public static readonly string MrpHorizonNothingToOrder = "Không có nguyên liệu nào cần mua thêm trong kỳ";
-            public static readonly string MrpHorizonPrCreated = "Đã lập đề nghị mua nháp – {0} dòng theo ngày cần hàng. Gửi duyệt ở màn Đề nghị mua.";
+            public static readonly string MrpHorizonPrCreated = "Đã tạo yêu cầu mua – {0} dòng theo ngày cần hàng. Mua hàng đưa vào phiếu mua ở màn Mua hàng › Kế hoạch mua tuần.";
             public static readonly string MrpNoSupplier = "Chưa có NCC đang hiệu lực cho nguyên liệu này";
             public static readonly string MrpLeadTimeWarning = "Cảnh báo: NCC {0} cần {1} ngày giao – đặt hôm nay không kịp ngày {2}";
             // T15 – mua hàng, nhận hàng, QC đầu vào (P6)
             public static readonly string PurchaseRequestStatusLocked = "Trạng thái đề nghị mua chỉ đổi qua thao tác nghiệp vụ (Submit / Approve / Reject / ConvertToPurchaseOrder / Cancel)";
             public static readonly string PurchaseRequestNeedsLine = "Đề nghị mua chưa có dòng nguyên liệu";
+            // PM-1 (D-180): phiếu mua – lập tay từ kế hoạch mua tuần, một điểm duyệt, gửi NCC gộp.
+            public static readonly string PurchaseRequestUseSlip = "Yêu cầu mua không gửi duyệt riêng – Mua hàng đưa vào phiếu mua ở màn Mua hàng › Kế hoạch mua tuần";
+            public static readonly string PurchaseSlipEmpty = "Phiếu mua chưa có dòng nào có số lượng – nhập số cần mua thêm (hoặc số âm để giảm)";
+            public static readonly string PurchaseSlipNeedSupplier = "Mỗi dòng phiếu mua phải chọn nhà cung cấp";
+            public static readonly string PurchaseSlipPastDay = "Ngày giao {0} đã qua – chỉ lập phiếu cho ngày giao từ ngày mai";
+            public static readonly string PurchaseSlipAfterCutoff = "Đã quá hạn gửi NCC cho hàng giao {0} ({1}) – phần thiếu xử lý theo thẻ \"thiếu sau giờ chốt\" (tồn / thay thế / mua ngoài)";
+            public static readonly string PurchaseSlipNoPrice = "{0} chưa có giá hiệu lực cho {1} ngày giao {2} – chọn NCC khác hoặc cập nhật Bảng giá NCC";
+            public static readonly string PurchaseSlipCreated = "Đã lập phiếu mua {0} ({1} dòng) – đã gửi người có quyền duyệt ({2})";
+            public static readonly string PurchaseSlipAutoApproved = "Đã lập phiếu mua {0} – tự duyệt (dưới ngưỡng cấu hình), phần duyệt chuyển sang Gửi NCC";
+            public static readonly string PurchaseSlipNotPending = "Phiếu mua {0} không còn chờ duyệt";
+            public static readonly string PurchaseSlipGroupInvalid = "Phần chọn không còn chờ duyệt – tải lại phiếu";
+            public static readonly string PurchaseSlipGroupsApproved = "Đã duyệt {0} phần của phiếu {1}";
+            public static readonly string PurchaseSlipAllApproved = "Đã duyệt phiếu mua {0}";
+            public static readonly string PurchaseSlipAllRejected = "Đã từ chối phiếu mua {0}";
+            // CT-1 (D-181): áp dụng công thức ngay + kiểm ngày + hậu kiểm.
+            public static readonly string RecipeApplyBlocked = "Ngày {0} đã có kế hoạch sản xuất phát hành (bếp đã nhận số, kho đã xuất theo công thức cũ). Sớm nhất áp dụng từ {1}.";
+            public static readonly string RecipeApplyPast = "Không áp dụng công thức cho ngày đã qua. Sớm nhất áp dụng từ {0}.";
+            public static readonly string RecipeApplyReasonRequired = "Ghi lý do áp dụng ngay (bắt buộc khi đã có phiếu mua đã duyệt / đã gửi nhà cung cấp hoặc khi cần COO hậu kiểm).";
+            public static readonly string RecipeApplyWrongStatus = "Chỉ áp dụng ngay bản Nháp hoặc bản Đã duyệt. Bản Chờ duyệt dùng nút Duyệt & áp dụng.";
+            public static readonly string RecipeApplyNoRight = "Chỉ COO hoặc Bếp trưởng (người có quyền duyệt công thức) được áp dụng ngay.";
+            public static readonly string RecipeApplyPendingExists = "Món đang có bản công thức khác chờ duyệt – xử lý bản đó trước.";
+            public static readonly string RecipeApplied = "Đã áp dụng {0} từ {1}.";
+            public static readonly string RecipeAppliedReview = "Đã áp dụng {0} từ {1} – đã báo COO hậu kiểm.";
+            public static readonly string RecipeUndoNotActive = "Không hoàn tác được: {0} không còn là bản đang áp dụng.";
+            public static readonly string RecipeUndoNoPrevious = "Không hoàn tác được: không tìm thấy bản công thức trước.";
+            public static readonly string PurchaseSlipGroupsRejected = "Đã từ chối {0} phần của phiếu {1}";
+            public static readonly string PurchaseSlipStillPending = " – còn {0} phần chờ duyệt";
+            public static readonly string PurchaseSlipDecreaseLeft = "{0}: còn {1} chưa giảm được (đơn đã nhận hàng hoặc không có dòng) – báo NCC / Kho";
+            public static readonly string PurchaseOrderUseSlip = "Đơn mua chỉ sinh từ phiếu mua đã duyệt – lập phiếu mua ở màn Mua hàng";
+            public static readonly string PurchaseOrderEditUseSlip = "Không sửa dòng đơn mua trực tiếp – đổi số / nhà cung cấp bằng phiếu mua (bổ sung hoặc giảm) ở màn Mua hàng";
+            public static readonly string PurchaseSendGroupEmpty = "Chưa chọn đơn mua để gửi";
+            public static readonly string PurchaseSendGroupDone = "Đã ghi gửi {0} đơn cho {1} qua {2}";
+            public static readonly string PurchaseSupplierShortDone = "Đã ghi NCC báo thiếu {0}: {1} → {2} – phần thiếu hiện lại trên kế hoạch mua";
             public static readonly string PurchaseRequestNoSupplier = "Chưa có NCC đang hiệu lực (SupplierMaterial) cho: {0} – thêm bảng giá NCC rồi lập PO";
             public static readonly string PurchaseRequestLineLocked = "Chỉ sửa dòng của đề nghị mua Nháp (đề nghị hiện ở trạng thái {0})";
             public static readonly string PurchaseOrderStatusLocked = "Trạng thái, số và tổng tiền của PO chỉ đổi qua thao tác nghiệp vụ (UpdateLines / Submit / Approve / Send / Cancel / Close)";
@@ -532,7 +596,7 @@
             public static readonly string PurchaseOrderHasReceipt = "PO đã có phiếu nhập {0} – không hủy được (đóng PO bằng Close)";
             public static readonly string PurchaseOrderPendingReceipt = "PO còn phiếu nhập chưa ghi sổ: {0}";
             public static readonly string PurchaseOrderNotPending = "PO không có yêu cầu duyệt đang chờ";
-            public static readonly string PurchaseOrderAutoApprovedFromRequest = "[TU_DUYET] Hệ thống tự duyệt: đúng đề nghị mua {0} (NCC gợi ý, đơn giá bảng giá, số lượng ≤ đề nghị, tổng {1} < {2})";
+            public static readonly string PurchaseOrderAutoApprovedFromRequest = "Hệ thống tự duyệt: đúng đề nghị mua {0} (NCC gợi ý, đơn giá bảng giá, số lượng ≤ đề nghị, tổng {1} < {2})";
             public static readonly string PurchaseOrderAutoApprovedReverted = "Sửa dòng PO đã tự duyệt – về Nháp, cần gửi duyệt lại";
             public static readonly string PurchaseOrderAutoApproved = "PO tổng {0} ≤ ngưỡng tự duyệt {1} – đã duyệt tự động";
             public static readonly string PurchaseOrderSubmitted = "Đã gửi duyệt PO (yêu cầu {0})";
@@ -575,6 +639,15 @@
             public static readonly string AutoPlanAlreadyApproved = "Kế hoạch {0} đã ở trạng thái {1} – hệ thống không tự lập lại";
             public static readonly string AutoPlanEditedByHand = "Kế hoạch {0} đã được sửa tay – giữ bản sửa, chờ COO duyệt / phát hành";
             public static readonly string AutoPlanNoLockedRecipe = "Món chưa có công thức khóa: {0}";
+            // SX-1 (D-191): luôn ra lệnh phần làm được.
+            public static readonly string ReleaseDishWaitRecipe = "Món chờ công thức khóa – chưa ra lệnh (khóa công thức thì hệ thống tự ra lệnh): {0}";
+            public static readonly string AutoPlanEditedWait = "Kế hoạch {0} đã được sửa tay – chờ Kế hoạch bấm Phát hành (chưa bấm thì hệ thống tự phát hành bản sửa lúc {2} ngày {1})";
+            public static readonly string AutoPlanEditedReleased = "Kế hoạch {0} đã được sửa tay – hệ thống phát hành bản đã sửa";
+            public static readonly string AutoPlanDishWaitRecipe = "Món chờ công thức: {0}";
+            public static readonly string RecipeLockedReleased = "Đã khóa công thức – hệ thống đã tự ra {0} lệnh sản xuất cho món đang chờ công thức";
+            public static readonly string PlanPublished = "Đã phát hành {0}: {1} / {2} món đã ra lệnh ({3} lệnh sản xuất)";
+            public static readonly string PlanPublishedPartial = "Đã phát hành {0}: {1} / {2} món đã ra lệnh ({3} lệnh sản xuất) – còn chờ: {4}";
+            public static readonly string PlanPublishNothing = "Chưa ra lệnh được món nào của {0}: {1}";
             public static readonly string ContractBillingBasisInvalid = "Cách tính tiền không hợp lệ (RECEIVED / SERVED / ORDERED / DELIVERED / ACCEPTED hoặc để trống)";
             public static readonly string CompensationCategoryInvalid = "Chỉ tạo đơn bù cho phản ánh loại Thiếu suất / Hỏng – đổ vỡ / Không đạt nhiệt độ";
             public static readonly string CompensationNoSourceOrder = "Phản ánh chưa gắn đơn hàng (hoặc đơn đã hủy) – không tạo được đơn bù";
@@ -591,7 +664,8 @@
             public static readonly string MenuImportApplied = "Đã ghi {0} ô vào thực đơn ({1} ô chưa khớp bỏ qua)";
             public static readonly string MenuWeekNotDraft = "Thực đơn không còn ở Nháp – chỉ đọc; đổi món sau công bố qua Yêu cầu đổi món";
             public static readonly string MenuCellInvalid = "Ô thực đơn không hợp lệ (buổi / ngày)";
-            public static readonly string MenuWeekBlocked = "Chưa gửi duyệt được: còn {0} ô trống, {1} món chưa có công thức khóa, {2} suất FC% vượt mục tiêu";
+            public static readonly string MenuWeekBlocked = "Chưa gửi duyệt được: còn {0} ô trống, {1} món chưa có công thức khóa{2}";
+            public static readonly string MenuWeekBlockedFc = ", {0} suất FC% vượt mục tiêu";
             public static readonly string MenuWeekSubmitted = "Đã gửi duyệt thực đơn {0} – đã báo người duyệt";
             public static readonly string MenuWeekExists = "Tuần này đã có thực đơn chung {0}";
             public static readonly string MenuWeekDrafted = "Đã tạo nháp {0} (nhân bản {1})";
@@ -624,6 +698,8 @@
             public static readonly string SupplementOrderNotLocked = "Đơn chưa ở trạng thái Đã chốt – không sinh lệnh bổ sung";
             public static readonly string SupplementExists = "Đơn {0} đã có lệnh sản xuất bổ sung";
             public static readonly string SupplementNoDemand = "Đơn không có món cần nấu (thiếu thực đơn cho ngày)";
+            public static readonly string SupplementDeltaNoPlan = "Đơn {0} đang sản xuất nhưng kế hoạch của ngày chưa phát hành – Kế hoạch lập lại để tính phần thay đổi";
+            public static readonly string SupplementDecreaseNotified = "Đơn {0} giảm suất: lệnh sản xuất giữ nguyên, đã báo Kế hoạch + Bếp giảm mẻ chưa nấu";
             public static readonly string SupplementCreated = "đã sinh {0} lệnh sản xuất bổ sung (nấu ưu tiên)";
             public static readonly string AutoPlanError = "Lỗi khi tự lập / phát hành kế hoạch – cần làm tay";
             public static readonly string ReleaseStartInPast = "Cảnh báo: mẻ {0} có giờ bắt đầu kế hoạch {1} đã qua";
@@ -637,12 +713,20 @@
             public static readonly string GoodsReceiptAutoPosted = "Mọi dòng tự đạt – hệ thống đã nhập kho (ghi sổ, lập lô, cập nhật đơn mua)";
             // SCB-1.3 (D-161 h, D-163 c / d – #6, #7, #24): nhận hàng điểm A.
             public static readonly string QcConcludedIssueCreated = "Đã kết luận kiểm tra – đã lập sự cố nhà cung cấp";
+            /// <summary>QA-1.1 (D-190 b ②): POST_REVIEW – nhận vùng có điều kiện phải ghi khắc phục.</summary>
+            public static readonly string ReceivingConditionalRemarkRequired = "{0}: nhiệt độ {1} °C vượt ngưỡng {2} °C (nhận có điều kiện) – ghi khắc phục (vd chuyển tủ đông, dùng trước ca) hoặc bỏ dòng này";
             public static readonly string ReceivingRejectRemarkRequired = "{0}: nhiệt độ {1} °C vượt ngưỡng {2} °C (vùng loại) – hàng tự Không đạt, ghi nhận xét (tình trạng hàng, đã báo NCC…)";
             public static readonly string ReceivingAutoRejectRemark = "Hệ thống: nhiệt độ {0} °C vượt ngưỡng {1} °C (vùng loại) – tự Không đạt";
             public static readonly string ReceivingShortIssue = "Giao thiếu {0} – {1}{2}. Kho chọn: {3}";
             public static readonly string ReceivingShortTopUp = "chờ NCC giao bù";
             public static readonly string ReceivingShortClose = "đóng phần thiếu (không nhận thêm)";
             public static readonly string ReceivingWarehouseInvalid = "Kho nhận của dòng {0} không còn hoạt động";
+            /// <summary>KHO-3.6 (D-184 c, d, e).</summary>
+            public static readonly string ReceivingKitchenStoreBlocked = "Không nhận hàng nhà cung cấp thẳng vào kho bảo quản – chọn kho nhận hàng (Kho hàng hóa); hàng sang kho bảo quản bằng phiếu chuyển kho";
+            /// <summary>KHO-3.7 (D-186 c).</summary>
+            public static readonly string ReceivingSpotNotTyped = "Dòng Cân thật phải gõ số cân thực tế, không xác nhận theo số đặt: {0}";
+            public static readonly string ReceivingPrepNotWeighed = "Chưa cân {0} – hàng cần sơ chế phải cân số thực nhận, không lưu theo số trên phiếu giao NCC";
+            public static readonly string ReceivingNoSelfConclude = "Người nhận hàng không tự kết luận QA – phiếu đã gửi QA (Phê duyệt › Kiểm tra hàng nhập)";
             public static readonly string PrepModeOff = "Bản cài chưa bật sơ chế. Vui lòng liên hệ quản trị viên.";
             public static readonly string PrepReceiptNotPosted = "Chỉ giao sơ chế từ phiếu nhập đã nhập kho (phiếu {0} đang {1})";
             public static readonly string PrepNoLine = "Chọn ít nhất một dòng cần sơ chế đã nhập kho (có số đạt, có lô)";
@@ -650,14 +734,33 @@
             public static readonly string PrepLineAlreadySent = "{0}: dòng phiếu nhập này đã giao sơ chế (phiếu {1})";
             public static readonly string PrepNoPreppedForm = "{0}: chưa có mã dạng Đã sơ chế – tạo ở trang nguyên liệu (tab Dạng & sơ chế)";
             public static readonly string PrepSent = "Đã giao sơ chế {0} dòng → {1}";
+            public static readonly string PrepGiveNothing = "Không có dòng nào chờ giao sơ chế trong các dòng đã chọn";
             // SCB-1.4 (D-161 c): phiếu sơ chế – cân sau / nhập kho / hủy.
             public static readonly string PrepNotDraft = "Phiếu sơ chế {0} đang {1} – chỉ sửa / nhập kho / hủy phiếu Nháp";
             public static readonly string PrepNoInput = "Phiếu sơ chế {0} chưa có dòng nguyên liệu trước sơ chế";
+            public static readonly string IntakeNotAvailable = "{0} đang nhập – sơ chế, chưa nhập kho nên chưa dùng được";
+            public static readonly string UndoNotOwner = "Chỉ người vừa thao tác mới hoàn tác được";
+            public static readonly string UndoExpired = "Đã quá {0} giây – không hoàn tác được, dùng chứng từ điều chỉnh / kiểm kê";
+            public static readonly string UndoHasNextStep = "Hàng đã có bước sau ({0}) – không hoàn tác được";
+            public static readonly string UndoDone = "Đã hoàn tác {0}";
+            public static readonly string PrepPostWarehouseOnly = "Nhập kho phiếu sơ chế {0} do Kho làm ở màn Kho hôm nay";
+            public static readonly string PrepSelfPost = "Người cân sau không được tự nhập kho phiếu {0} – nhờ người khác nhập kho";
+            public static readonly string PrepCheckInvalid = "Số cân kiểm phải lớn hơn 0 và không vượt số giao ({0})";
+            /// <summary>PREP-2.1 (WH-E13-2): {0} lô, {1} còn, {2} cần, {3} đơn vị, {4} lý do, {5} số phiếu.</summary>
+            public static readonly string PrepLotShort = "Lô {0} chỉ còn {1} {3} để sơ chế (cần {2} {3}) – {4}. Cách gỡ: Bếp hủy phiếu {5} rồi Kho giao lại.";
+            public static readonly string PrepLotWhyDuplicate = "phiếu {0} có cùng lô hai lần (trùng dòng)";
+            public static readonly string PrepLotWhyOther = "lô đang nằm trong phiếu sơ chế khác: {0}";
+            public static readonly string PrepLotWhyIssued = "lô đã bị xuất / điều chỉnh sau khi giao sơ chế";
+            public static readonly string PrepNeedCheck = "Phiếu {0}: hao hụt {1} % lệch nhiều so với {3} ({2} %) – cân kiểm lại rồi nhập số cân kiểm";
+            public static readonly string PrepWeighedLocked = "Phiếu {0} đã cân sau – hoàn tác cân trước khi thêm / bớt hàng";
+            public static readonly string PrepDefectInvalid = "Số hàng lỗi phải lớn hơn 0 và nhỏ hơn số giao của dòng ({0})";
+            public static readonly string PrepDefectDone = "Đã tách {0} hàng lỗi khỏi phiếu {1} và ghi vào sự cố NCC của phiếu nhập";
+            public static readonly string PrepPostManyDone = "Đã nhập kho {0} phiếu; {1} phiếu chưa nhập";
             public static readonly string PrepOutputMissing = "Nhập số cân sau sơ chế trước khi nhập kho (phiếu {0})";
             public static readonly string PrepOutputInvalid = "Số cân sau sơ chế phải lớn hơn 0 và không vượt số trước sơ chế ({0} kg)";
             public static readonly string PrepControlLineMissing = "Đo đối chứng: nhập số cân sau cho từng nhà cung cấp / lô";
             public static readonly string PrepControlLineInvalid = "{0}: số cân sau phải lớn hơn 0 và không vượt số trước sơ chế ({1} kg)";
-            public static readonly string PrepOutputSaved = "Đã ghi số cân sau sơ chế – hao hụt {0} %";
+            public static readonly string PrepOutputSaved = "Đã ghi {0} {1} {2} sau sơ chế – hao hụt {3} %{4}";
             public static readonly string PrepPostedFull = "Đã nhập kho {0} kg {1} – lô {2}, hao hụt {3} %";
             public static readonly string PrepPostedMeasure = "Đã ghi số sơ chế {0} kg {1} – hao hụt {2} % (chế độ Chỉ đo: tồn kho không đổi)";
             public static readonly string PrepCancelled = "Đã hủy phiếu sơ chế {0}";
@@ -698,6 +801,8 @@
             public static readonly string BatchIssueNoMaterial = "Lệnh SX không có ảnh chụp định lượng – không tính được nguyên liệu của mẻ";
             public static readonly string BatchIssueUnitMissing = "Nguyên liệu {0} thiếu quy đổi đơn vị {1} → {2} (đơn vị tồn kho)";
             public static readonly string BatchNotIssuedWarning = "Cảnh báo: mẻ {0} chưa có phiếu xuất nguyên liệu đã ghi sổ";
+            public static readonly string BatchStartNotIssuedNeedReason = "Mẻ chưa xuất đủ nguyên liệu – {0}: {1}. Ghi lý do để vẫn bắt đầu nấu";
+            public static readonly string BatchStartNotIssuedLogged = "Mẻ {0} bắt đầu nấu khi chưa xuất đủ nguyên liệu – đã ghi lý do";
             public static readonly string CoreTempCorrectiveRequired = "Nhiệt độ lõi {0} °C dưới ngưỡng {1} °C – phải ghi hành động khắc phục (nấu tiếp / hâm lại rồi đo lại)";
             public static readonly string CoreTempBelowWarning = "Cảnh báo: nhiệt độ lõi {0} °C dưới ngưỡng {1} °C – mẻ bị chặn đạt QC / đóng gói tới khi đo lại đạt";
             public static readonly string CoreTempMissing = "Chưa đo nhiệt độ lõi (TemperatureLog CORE)";
@@ -722,6 +827,10 @@
             public static readonly string VehicleNotFound = "Không tìm thấy xe";
             public static readonly string VehicleUnavailable = "Xe {0} đang ở trạng thái {1} – không xếp chuyến được";
             public static readonly string DriverNotFound = "Không tìm thấy tài xế (nhân viên)";
+            /// <summary>GH-1.1 ②: 1 chuyến chỉ chở hàng của 1 ca.</summary>
+            public static readonly string RouteMultiShift = "Mỗi chuyến chỉ chở suất của một ca. Hàng đã chọn thuộc nhiều ca – vui lòng chọn ca (hoặc dùng Lập tự động để tách chuyến theo ca)";
+            /// <summary>GH-1.1 ③: chuyển điểm / gán chuyến khác ca.</summary>
+            public static readonly string RouteShiftMismatch = "Đơn giao {0} thuộc ca {1}, chuyến {2} chở ca {3} – chỉ chuyển sang chuyến cùng ca";
             public static readonly string RouteNoOrders = "Không có đơn hàng Đang sản xuất nào của ngày {0} chưa được xếp chuyến";
             public static readonly string RouteOrderInvalid = "Đơn {0} không xếp chuyến được: {1}";
             public static readonly string RouteOverCapacity = "Tổng {0} suất vượt tải xe {1} ({2} suất)";
@@ -796,6 +905,7 @@
             public static readonly string RoutePlanOverflow = "{0} ({1} suất) không vừa tải còn trống của xe nào – xếp vào xe {2} (vượt tải)";
             public static readonly string PlanDaysRangeInvalid = "Đến ngày phải sau hoặc bằng Từ ngày";
             public static readonly string PlanDaysRangeTooLong = "Chỉ xem tối đa 14 ngày một lần";
+            public static readonly string BookRangeTooLong = "Sổ sản xuất xem tối đa 62 ngày một lần";
             public static readonly string PlanRecalcReleased = "Đã lập {0}: đủ công thức và nguyên liệu → hệ thống tự duyệt và ra {1} lệnh sản xuất";
             public static readonly string PlanRecalcHeld = "Đã lập {0} (Nháp) – hệ thống giữ lại, chưa tự duyệt: {1}";
             public static readonly string PlanRecalcDraftOpen = "Đã lập {0} (Nháp) từ các đơn đã chốt. Còn {1} suất chưa chốt – kế hoạch tự tính lại khi chốt đơn {2}";
@@ -825,8 +935,12 @@
             public static readonly string AlertStockBelowMinDetail = "{0} nguyên liệu có tồn khả dụng dưới mức tối thiểu";
             public static readonly string AlertApprovalTitle = "Yêu cầu chờ bạn duyệt";
             public static readonly string AlertApprovalDetail = "{0} yêu cầu đang chờ bạn duyệt, {1} đã quá hạn";
+            public static readonly string AlertMyNewsTitle = "Kết quả yêu cầu của bạn";
+            public static readonly string AlertMyNewsDetail = "{0} yêu cầu bạn gửi đã được duyệt / từ chối trong 24 giờ";
             public static readonly string AlertQcPendingTitle = "Phiếu nhập chờ kết luận QC";
             public static readonly string AlertQcPendingDetail = "{0} phiếu nhập ({1} dòng) chưa kết luận QC đầu vào";
+            public static readonly string AlertQcReviewTitle = "Chờ QA hậu kiểm";
+            public static readonly string AlertQcReviewDetail = "{0} bản ghi vận hành chờ hậu kiểm, {1} quá hạn";
             public static readonly string AlertLotOnHoldTitle = "Lô nguyên liệu đang tạm giữ";
             public static readonly string AlertLotOnHoldDetail = "{0} lô còn tồn đang tạm giữ / QC HOLD – chưa được xuất dùng";
             public static readonly string AlertTemperatureTitle = "Nhiệt độ ngoài ngưỡng";
@@ -979,9 +1093,22 @@
             public static readonly string MenuChangeCrudBlocked = "Yêu cầu đổi món tạo qua MenuChangeRequest/Create, duyệt / từ chối / hủy qua hộp duyệt – không sửa trực tiếp";
             public static readonly string MenuChangeNotPending = "Yêu cầu đổi món không còn chờ duyệt";
             public static readonly string MenuChangeSubmitted = "Đã tạo yêu cầu đổi món {0} và gửi duyệt ({1})";
-            public static readonly string OrderChangeBeforeCutoff = "Chưa tới giờ chốt đơn ({0}) – sửa trực tiếp bằng Order/UpdateLines";
+            public static readonly string OrderChangeBeforeCutoff = "Chưa tới giờ chốt đơn ({0}) – sửa số suất trực tiếp, không cần duyệt";
             public static readonly string OrderChangeStatusInvalid = "Đơn {0} đang {1} – chỉ xin sửa sau giờ chốt cho đơn Nháp / Đã gửi / Đã xác nhận / Đã chốt";
             public static readonly string OrderChangeReasonRequired = "Sửa / thêm đơn sau giờ chốt phải ghi lý do";
+            public static readonly string OrderChangeReasonInvalid = "Lý do sửa sau giờ chốt không hợp lệ – chọn: Khách báo muộn, KD quên nhập, Sự cố phía khách hoặc Khác";
+            /// <summary>ROLE-MULTI-1.2 (D-163 k): người lập phiếu nhận không tự kết luận QC.</summary>
+            public static readonly string QcSelfConcludeBlocked = "Bạn đã lập phiếu nhận này – kết luận chất lượng phải do QA khác thực hiện (tách nhiệm)";
+            /// <summary>ROLE-MULTI-1.3: tiền tố cố định – giao diện nhận ra để hỏi lý do rồi gửi lại.</summary>
+            public static readonly string RoleConflictNeedReason = "Cặp vai trò xung đột: {0}. Ghi lý do kiêm nhiệm để vẫn gán";
+            public static readonly string RoleConflictBulkSkipped = "{0}: cặp vai trò xung đột {1} – gán riêng tài khoản này để ghi lý do kiêm nhiệm";
+            /// <summary>KD-1.1 (D-165 e): từ 00:00 ngày ăn chặn mọi đường sửa / thêm đơn.</summary>
+            public static readonly string OrderChangeClosed = "Đã quá thời gian thay đổi – đơn ngày {0} giao theo số đã chốt";
+            // KD-1.3 (D-165 d): phiếu báo suất ngày mai.
+            public static readonly string OrderNoticeChannelInvalid = "Kênh báo khách không hợp lệ (Zalo, Điện thoại, Email, Trực tiếp)";
+            public static readonly string OrderNoticeNoCustomer = "Chọn ít nhất một khách hàng để ghi đã báo";
+            public static readonly string OrderNoticeSkipped = "{0}: chưa có số suất – không ghi đã báo";
+            public static readonly string OrderNoticeSent = "Đã ghi báo suất cho {0} khách";
             public static readonly string OrderChangeNothing = "Không có thay đổi số suất nào (đơn đã xác nhận / đã chốt phải có ít nhất 1 thay đổi)";
             public static readonly string OrderChangeRequested = "Đã gửi duyệt sửa đơn sau giờ chốt ({0}) – số mới chỉ ghi khi được duyệt";
             public static readonly string OrderCreateAfterCutoffRequested = "Đã tạo đơn {0} (Nháp) và gửi duyệt thêm đơn sau giờ chốt ({1}) – duyệt xong đơn chuyển Đã chốt";
@@ -1020,6 +1147,104 @@
             public static readonly string StockCountNotApproved = "Phiếu kiểm kê đang chờ duyệt – chưa ghi sổ được";
             public static readonly string StockCountNotPending = "Phiếu kiểm kê không có yêu cầu duyệt đang chờ";
             public static readonly string StockAdjustmentSubmitted = "Đã gửi duyệt điều chỉnh tồn (yêu cầu {0}) – chỉ ghi sổ khi được duyệt";
+            // KHO-2.4b (D-164 g): đề xuất hủy hàng
+            public static readonly string DisposalSubmitted = "Đã gửi đề xuất hủy (yêu cầu {0}) – chờ lãnh đạo duyệt, duyệt xong mới hủy";
+            public static readonly string DisposalNotYourWarehouse = "Chỉ nhân viên của kho này được đề xuất / xác nhận hủy";
+            public static readonly string DisposalNotApproved = "Đề xuất hủy chưa được duyệt";
+            public static readonly string DisposalAlreadyDone = "Đề xuất này đã hủy xong";
+            public static readonly string DisposalDone = "Đã hủy và ghi sổ ({0})";
+            // SCB-4.2 (D-161 j): chuẩn hao hụt
+            public static readonly string WasteStandardSubmitted = "Đã gửi đề xuất chuẩn hao hụt (yêu cầu {0}) – chờ lãnh đạo duyệt";
+            public static readonly string WasteStandardNoLines = "Chưa chọn dòng chuẩn nào để đề xuất";
+            public static readonly string WasteStandardPastDate = "Ngày áp dụng không được trước hôm nay";
+            public static readonly string WasteStandardPercentRange = "Hao hụt chuẩn phải từ 0% đến dưới 100%";
+            public static readonly string WasteStandardStageInvalid = "Khâu không hợp lệ (chỉ Sơ chế hoặc Giao)";
+            public static readonly string WasteStandardDuplicate = "Một nguyên liệu – nhà cung cấp – khâu chỉ đề xuất một lần";
+            public static readonly string WasteStandardNoteTooLong = "Ghi chú tối đa 400 ký tự";
+            public static readonly string WasteStandardPending = "Có dòng đang chờ duyệt ở đề xuất trước – chờ duyệt xong rồi đề xuất lại";
+            public static readonly string WasteStandardFewSamples = "Chưa đủ {0} phiếu đo trong kỳ để đề xuất chuẩn";
+            // SCB-2 (D-161 d, e; D-164 d, e, f): Kho bảo quản
+            public static readonly string KitchenStoreNotKitchen = "Kho đã chọn không phải kho bảo quản";
+            public static readonly string KitchenStoreNoLines = "Chưa nhập số lượng nào";
+            public static readonly string KitchenStoreBatchNotFound = "Không tìm thấy mẻ sản xuất";
+            public static readonly string KitchenStoreLeftoverOff = "Kho bảo quản chưa nhận thành phẩm dư – chỉ giao dư nguyên liệu; món đã nấu còn thừa ghi vào hao hụt";
+            public static readonly string KitchenStoreQtyInvalid = "Số lượng phải lớn hơn 0";
+            public static readonly string KitchenStoreReceived = "Đã nhận dư {0} mặt hàng vào kho bảo quản ({1})";
+            public static readonly string KitchenStoreNoLeftoverDone = "Đã ghi \"không có dư\" cho {0} mẻ";
+            // SCB-2.3 / 2.4b: Bếp hôm nay – bếp cân nhận hàng (điểm D) + khai dư cuối mẻ.
+            public static readonly string KitchenReceiveOff = "Chưa bật bước bếp cân nhận hàng – liên hệ quản trị viên";
+            public static readonly string KitchenReceiveLineInvalid = "Dòng phiếu xuất không thuộc mẻ này hoặc chưa ghi sổ";
+            public static readonly string KitchenReceiveThawInvalid = "Số sau rã đông phải lớn hơn 0 và không lớn hơn số bếp cân";
+            public static readonly string KitchenReceiveDone = "Đã ghi nhận hàng cho mẻ {0}: {1} dòng";
+            public static readonly string KitchenReceiveDeviation = "{0}: bếp cân {1} so với Kho xuất {2} {3} (lệch {4}%)";
+            public static readonly string KitchenLeftoverNotFinished = "Mẻ {0} chưa kết thúc – kết thúc mẻ rồi mới khai dư";
+            public static readonly string KitchenLeftoverAlreadyDone = "Mẻ {0} đã được kho bảo quản nhận dư / ghi không có dư";
+            public static readonly string KitchenLeftoverDeclared = "Đã giao dư mẻ {0}: {1} mặt hàng – chờ kho bảo quản cân và nhận";
+            public static readonly string KitchenLeftoverNone = "Đã ghi mẻ {0} không có dư";
+            // KBEP-1 (D-194 gói 1)
+            public static readonly string CountUnitFraction = "{0}: {1} {2} – đơn vị đếm được không nhận số lẻ, nhập số nguyên";
+            public static readonly string KitchenLeftoverOverIssued = "{0}: dư {1} {2} nhiều hơn số đã xuất cho mẻ ({3} {2})";
+            public static readonly string BatchStartedAt = "Đã bắt đầu nấu mẻ {0} lúc {1:HH:mm}";
+            public static readonly string CoreTempRechecked = "Đã ghi 2 lần đo lõi: {0} °C (dưới ngưỡng, đã khắc phục) → đo lại {1} °C";
+            public static readonly string KitchenReceiveShared = "Phiếu xuất cả ca của lệnh {0} – nhận một lần cho {1} mẻ của món";
+            public static readonly string KitchenStoreBatchNotPlanned = "Mẻ {0} đã nấu xong / đã hủy – không cấp thêm được";
+            public static readonly string KitchenStoreLotNotHere = "Lô {0} không còn trong kho bảo quản này";
+            public static readonly string KitchenStoreLotShort = "Lô {0} chỉ còn {1} – không đủ cấp {2}";
+            public static readonly string KitchenStoreLotExpired = "Lô {0} đã quá hạn giữ ({1:dd/MM HH:mm}) – không được cấp, hãy đề xuất hủy";
+            public static readonly string KitchenStoreSupplied = "Đã cấp {0} lô cho mẻ {1} ({2})";
+            public static readonly string KitchenStoreSuppliedIssueCut = " · đã trừ {0} dòng phiếu xuất của Kho";
+            public static readonly string KitchenYieldInvalid = "Số cân không hợp lệ: kg sơ chế vào phải > 0, kg sau nấu ≥ 0";
+            public static readonly string KitchenYieldRecorded = "Đã ghi tỷ lệ chín {0} nguyên liệu cho mẻ {1}";
+            public static readonly string RecipeLineCookedForm = "\"{0}\" là thành phẩm đã nấu (hàng dư) – không dùng làm nguyên liệu công thức. Chọn dạng sơ chế hoặc nguyên liệu gốc";
+            public static readonly string RecipeLineNeedPreppedForm = "\"{0}\" cần sơ chế – chọn dạng \"{0} (sơ chế)\" (chưa có thì bấm \"Tạo mã sơ chế\" ở màn Nguyên liệu)";
+            // KHO-2.5 (D-164 f, l): phiếu chuyển kho 2 bước
+            public static readonly string TransferUseActions = "Phiếu chuyển kho chỉ tạo / sửa bằng các nút trên màn Chuyển kho";
+            public static readonly string TransferSameWarehouse = "Kho đi và kho đến phải khác nhau";
+            public static readonly string TransferWarehouseOutOfScope = "Kho \"{0}\" không thuộc nhà máy của bạn";
+            public static readonly string TransferNotDraft = "Phiếu {0} không còn ở trạng thái Nháp";
+            // SCB-3.3 (D-161 g): báo giá tháng.
+            public static readonly string SupplierQuoteMonthAlreadyLocked = "Bảng giá {0} đã chốt";
+            public static readonly string SupplierQuoteMonthNotLocked = "Bảng giá {0} chưa chốt";
+            public static readonly string SupplierQuoteMonthUnlockReason = "Nhập lý do mở chốt bảng giá tháng";
+            public static readonly string SupplierQuoteMonthEmpty = "Chưa có giá nhà cung cấp nào cho {0}";
+            public static readonly string SupplierQuoteMonthLocked = "Đã chốt bảng giá {0}: {1} giá – đơn mua tuần dùng giá đã chốt";
+            public static readonly string SupplierQuoteMonthMissing = " · còn {0} mặt hàng tháng trước có giá mà tháng này chưa có";
+            public static readonly string SupplierQuoteMonthUnlocked = "Đã mở chốt bảng giá {0} – sửa giá xong nhớ chốt lại";
+            public static readonly string SupplierQuoteMonthBlocks = "Bảng giá {0} đã chốt – mở chốt kỳ {1} trên Bảng giá NCC trước khi thêm / đổi giá";
+            // SCB-3.3b (D-162 h): khóa thực đơn tuần sau.
+            public static readonly string MenuWeekLockedEdit = "Thực đơn tuần {0} đã khóa lúc {1} – gửi duyệt thực đơn, đổi món sau khóa qua Đề xuất đổi món (có duyệt)";
+            // SCB-3.3b (D-162 i): điều chỉnh % dự kiến theo khách × tuần.
+            public static readonly string ForecastAdjustReasonRequired = "Nhập lý do điều chỉnh dự kiến";
+            public static readonly string ForecastAdjustRange = "Điều chỉnh chỉ trong khoảng −100 % đến +100 %";
+            public static readonly string ForecastAdjustPastWeek = "Tuần đã qua – không điều chỉnh dự kiến được";
+            public static readonly string ForecastAdjustSaved = "Đã điều chỉnh dự kiến {0} tuần {1}: {2}";
+            public static readonly string ForecastAdjustCleared = "Đã bỏ điều chỉnh dự kiến {0} tuần {1}";
+            public static readonly string ForecastAdjustAfterLock = " – tuần đã chốt đơn tuần {0}: phần chênh đi bằng đơn phát sinh ở lần tính kế hoạch mua sau";
+            // SCB-3.2 (D-161 f): đơn mua tuần.
+            public static readonly string PurchaseWeeklyOff = "Đơn mua tuần đang tắt – kế hoạch mua chạy theo ngày như cũ";
+            /// <summary>PM-1 (D-180 g): bỏ chốt đơn tuần tự động / bằng nút.</summary>
+            public static readonly string PurchaseWeeklyLockRemoved = "Không còn chốt đơn tuần – Mua hàng lập phiếu mua ở màn Mua hàng; phiếu duyệt trước Thứ 2 tuần giao là đơn tuần, sau đó là đơn phát sinh";
+            public static readonly string PurchaseWeeklyPastWeek = "Chỉ chốt đơn tuần cho tuần giao chưa bắt đầu";
+            public static readonly string PurchaseWeeklyTooFar = "Chỉ chốt được đơn tuần của tuần sau";
+            public static readonly string PurchaseWeeklyAlreadyLocked = "Tuần {1} đã chốt đơn tuần {0} – phần tăng / giảm trong tuần đi bằng đơn phát sinh";
+            public static readonly string PurchaseWeeklyLocked = "Đã chốt đơn tuần {0}: {1} nhà cung cấp, {2} đơn mua theo ngày giao";
+            public static readonly string PurchaseWeeklyMenuNotLocked = "Thực đơn tuần {0} chưa khóa (giờ khóa {1}) – số đơn tuần có thể đổi khi bếp sửa món";
+            public static readonly string PurchaseWeeklyNotLocked = "Tuần {0} chưa chốt đơn tuần";
+            public static readonly string PurchaseWeeklyNothingToSend = "Không có đơn tuần đã duyệt nào chờ gửi nhà cung cấp";
+            public static readonly string PurchaseWeeklyMarkedSent = "Đã ghi gửi nhà cung cấp {0} đơn của đơn tuần {1}";
+            public static readonly string PurchaseWeeklyEmpty = "Tuần này chưa có số đặt nhà cung cấp";
+            public static readonly string PurchaseWeeklyQuoteNotLocked = "{0} – đơn tuần dùng giá đang hiệu lực trên Bảng giá NCC";
+            public static readonly string TransferNotInTransit = "Phiếu {0} không ở trạng thái Đang chuyển";
+            public static readonly string TransferNoLines = "Phiếu chưa có dòng hàng nào";
+            public static readonly string TransferLotNotInWarehouse = "Lô {0} không còn hàng khả dụng ở kho đi";
+            public static readonly string TransferLotWrongIngredient = "Lô không thuộc nguyên liệu đã chọn";
+            public static readonly string TransferReceiveTooMuch = "\"{0}\": số nhận {1} lớn hơn số xuất {2}";
+            public static readonly string TransferShipped = "Đã xuất chuyển phiếu {0} ({1} dòng) – hàng đang chuyển tới {2}";
+            public static readonly string TransferReceived = "Đã nhận phiếu {0}";
+            public static readonly string TransferReceivedLoss = "Đã nhận phiếu {0} – hao hụt vận chuyển {1} dòng";
+            public static readonly string TransferCancelled = "Đã hủy phiếu {0}";
+            public static readonly string TransferCreated = "Đã tạo phiếu {0}";
+            public static readonly string TransferNoMainWarehouse = "Không tìm thấy Kho để trả hàng nguyên bao về";
 
             // BE2.4 – kho & sản xuất mở rộng
             public static readonly string ReservationUnitMissing = "Lệnh {0}: thiếu quy đổi đơn vị {2} → {3} cho {1} – chưa giữ chỗ nguyên liệu này";
@@ -1109,6 +1334,9 @@
             public static readonly string VoucherMarkedCreated = "Đã đánh dấu {0} chứng từ đã lập trên AMIS";
             public static readonly string AmisNothingMissing = "Không còn mã nào cần tạo trên AMIS";
             public static readonly string VehicleDriverInvalid = "Tài xế mặc định phải là nhân viên đang làm việc";
+            /// <summary>LOG2-E19-1: người điều phối không có quyền duyệt → đã gửi yêu cầu xếp có điều kiện.</summary>
+            public static readonly string LoadOverrideSent = "Chuyến {0} chưa đủ thực đơn – đã gửi yêu cầu xếp có điều kiện {1} cho Phê duyệt › Xếp xe chưa đủ hàng. Duyệt xong bấm Xếp lên xe lại.";
+            public static readonly string LoadOverridePending = "Chuyến {0} đang chờ duyệt xếp có điều kiện – duyệt xong bấm Xếp lên xe lại.";
             public static readonly string LoadOverrideNoRight = "Chỉ người có quyền \"Phê duyệt › Xếp xe chưa đủ hàng\" được xếp xe khi chuyến chưa đủ thực đơn";
             public static readonly string LoadOverrideReasonRequired = "Xếp có điều kiện phải ghi lý do";
             public static readonly string ChecklistVersionDuplicate = "Bộ kiểm tra {0} đã có phiên bản {1}.";
@@ -1131,6 +1359,31 @@
             public static readonly string ChecklistShiftNotFound = "Không tìm thấy ca làm việc";
             public static readonly string ChecklistBatchClosed = "Mẻ {0} đã hủy – không ghi checklist";
             public static readonly string CriticalFailHoldBatch = "Mẻ {0}: tiêu chí trọng yếu KHÔNG ĐẠT ({1}) – {2}; đạt QC / đóng gói / xuất chuyến bị chặn tới khi kiểm lại ĐẠT";
+            /// <summary>QA-1.1 (D-190 j): chuyển đổi việc đang chờ QA.</summary>
+            public static readonly string QcReviewPassed = "Đã hậu kiểm: Đạt";
+            public static readonly string QcReviewHeld = "Đã hậu kiểm: có dòng không đạt – lô phần còn lại tạm giữ, đã lập sự cố nhà cung cấp";
+            // QA-1.2 (D-190): Hậu kiểm QA
+            public static readonly string QcReviewPassDone = "Đã hậu kiểm Đạt {0} dòng";
+            public static readonly string QcReviewNothing = "Không có dòng nào được hậu kiểm";
+            public static readonly string QcReviewUndoExpired = "Quá thời gian hoàn tác hoặc không phải lượt Đạt của anh/chị";
+            public static readonly string QcReviewFailReasonRequired = "Nhập lý do không đạt (ít nhất 3 ký tự)";
+            public static readonly string QcReviewActionRequired = "Chọn ít nhất một hành động: lập sự cố / trả NCC, giao việc khắc phục hoặc tạm giữ khẩn cấp";
+            public static readonly string QcReviewAlready = "Bản ghi đã được hậu kiểm";
+            public static readonly string QcReviewAssigneeInvalid = "Nhóm nhận việc khắc phục không phụ trách khu này";
+            public static readonly string QcReviewSupplierOnlyLot = "Sự cố / trả nhà cung cấp chỉ áp cho hàng nhập và sơ chế";
+            public static readonly string QcReviewHoldNoTarget = "Bản ghi này không có lô / mẻ để tạm giữ";
+            public static readonly string QcReviewFailDone = "Đã ghi hậu kiểm Không đạt";
+            public static readonly string QcHoldNotFound = "Không tìm thấy lô / mẻ đang tạm giữ khẩn cấp chờ quyết";
+            public static readonly string QcHoldDecisionInvalid = "Chọn Thả hoặc Đề xuất hủy";
+            public static readonly string QcHoldReleased = "Đã thả {0}";
+            public static readonly string QcHoldDisposeProposed = "Đã đề xuất hủy {0}";
+            public static readonly string QcFixNotFound = "Không tìm thấy việc khắc phục (hoặc đã ghi xong / không thuộc nhóm của anh/chị)";
+            public static readonly string QcFixNoteRequired = "Nhập việc đã khắc phục (ít nhất 3 ký tự)";
+            public static readonly string QcFixDone = "Đã ghi khắc phục – QA sẽ thấy ở Hậu kiểm QA";
+            public static readonly string QcReleaseNeedsPostReview = "Chỉ chạy khi QA hậu kiểm (cấu hình BusinessRules:Qc:Mode = POST_REVIEW)";
+            public static readonly string QcReleaseDone = "{0}: {1} việc đang chờ QA – đi tiếp {2}, lỗi / còn thiếu điều kiện {3}";
+            /// <summary>QA-1.1 (D-190 b ⑤): POST_REVIEW – trọng yếu Không đạt đã ghi khắc phục, mẻ không bị giữ.</summary>
+            public static readonly string CriticalFailPostReview = "Tiêu chí trọng yếu KHÔNG ĐẠT: {0} – đã ghi khắc phục, mẻ đi tiếp. Lỗi nghiêm trọng: Bếp trưởng Tạm giữ / Loại mẻ; QA hậu kiểm sau";
             public static readonly string CriticalFailNoBatch = "Tiêu chí trọng yếu KHÔNG ĐẠT: {0} – QA xử lý ngay";
             public static readonly string CriticalFailAlertLater = "Đã gửi cảnh báo qua bot Telegram cho QA / trưởng ca (người đã liên kết bot) – chi tiết trong danh sách lỗi trọng yếu";
             public static readonly string CriticalFailOpen = "Tiêu chí ATTP trọng yếu chưa đạt (kiểm lại sau khắc phục): {0}";

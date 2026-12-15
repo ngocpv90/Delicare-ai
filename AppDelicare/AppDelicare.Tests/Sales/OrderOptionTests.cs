@@ -260,13 +260,30 @@ namespace AppDelicare.Tests.Sales
             (await _factory.QueryAsync(db => db.Order.CountAsync(o => o.CustomerId == s.Customer && o.MealDate >= monday.AddDays(7)))).Should().Be(0, "chép chỉ trả gợi ý, không lưu");
 
             // Phiếu đăng ký: tải xuống, điền LC2 thứ Ba = 1600, tải lên → đọc đúng ô, chưa lưu.
-            var file = await c.GetByteArrayAsync("/api/Order/ExportWeekSlip?" + query);
+            var slipResp = await c.GetAsync("/api/Order/ExportWeekSlip?" + query);
+            string? slipName = slipResp.Content.Headers.ContentDisposition?.FileNameStar ?? slipResp.Content.Headers.ContentDisposition?.FileName;
+            slipName.Should().StartWith("Phiếu đăng ký suất - ").And.Contain(" - tuần ").And.EndWith(".xlsx", "FIX-WEEKSLIP-2: tên tệp theo khách · điểm giao · tuần");
+            var file = await slipResp.Content.ReadAsByteArrayAsync();
             using var input = new MemoryStream(file);
             using var wb = new XLWorkbook(input);
             var ws = wb.Worksheet(1);
             ws.Cell(1, 1).GetString().Should().StartWith("DELICARE_SLIP|");
             int qtyRow = Enumerable.Range(3, ws.LastRowUsed()!.RowNumber()).First(r => ws.Cell(r, 10).GetString().StartsWith(s.MealSang.ToString("D")) && ws.Cell(r, 10).GetString().EndsWith("|2"));
+            ws.Cell(qtyRow, 2).GetString().Should().Be("Số suất ✎", "phiếu trắng (2026-12-08): hàng ghi số có nhãn");
+            ws.Cell(qtyRow - 1, 2).GetString().Should().Be("Món – Lựa chọn 2");
+            ws.Cell(7, 1).GetString().Should().Contain("SỐ SUẤT").And.Contain("ô tô vàng");
             ws.Cell(qtyRow, 4).Value = 1600;
+
+            // Tuần chưa lập thực đơn: phiếu vẫn có hàng "Số suất", ô món ghi rõ "Chưa có thực đơn" (không để trắng).
+            var emptyFile = await c.GetByteArrayAsync($"/api/Order/ExportWeekSlip?customerId={s.Customer}&deliveryLocationId={s.LocA}&weekStart={monday.AddDays(14):yyyy-MM-dd}");
+            using (var emptyWb = new XLWorkbook(new MemoryStream(emptyFile)))
+            {
+                var es = emptyWb.Worksheet(1);
+                es.Cell(8, 1).GetString().Should().Contain("Thực đơn tuần này chưa lập");
+                int eq = Enumerable.Range(3, es.LastRowUsed()!.RowNumber()).First(r => es.Cell(r, 10).GetString().Length > 0);
+                es.Cell(eq, 2).GetString().Should().Be("Số suất ✎");
+                Enumerable.Range(3, 7).Select(col => es.Cell(eq - 1, col).GetString()).Should().OnlyContain(t => t == "Chưa có thực đơn" || t == "Không phục vụ");
+            }
             using var output = new MemoryStream();
             wb.SaveAs(output);
             using var form = new MultipartFormDataContent

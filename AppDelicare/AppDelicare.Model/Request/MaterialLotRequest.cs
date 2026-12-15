@@ -19,5 +19,8 @@ namespace AppDelicare.Model.Request
 		[MaxLength(50, ErrorMessage = "QcStatus tối đa 50 ký tự.")]
 		public string? QcStatus { get; set; }
 		public string? Note { get; set; }
+		// T45R: cột bổ sung theo DDL 124 bảng (tools/AppDelicare.CodeGen --merge).
+		public DateTime? LabelPrintedAt { get; set; }
+		public int? LabelPrintCount { get; set; }
 	}
 }

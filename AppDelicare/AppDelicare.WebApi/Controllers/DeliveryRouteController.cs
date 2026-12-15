@@ -313,6 +313,26 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>GH-1.1 ⑨: chuyển đổi một lần chuyến / đơn giao cũ (gộp cả ngày) sang giao theo ca – DryRun = chạy thử. Quyền Sửa log-route.</summary>
+        [Security.Permission("log-route", PermissionAction.Edit)]
+        [HttpPost("ConvertToShifts")]
+        public async Task<IActionResult> ConvertToShifts([FromForm] DeliveryShiftConvertRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.ConvertToShifts(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ConvertToShifts: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>BE2.1 (spec 10.2 PUT routes/{id}/stops): đổi thứ tự / giờ dự kiến điểm dừng khi chuyến Kế hoạch – JSON vì có danh sách điểm.</summary>
         [HttpPut("UpdateStops")]
         public async Task<IActionResult> UpdateStops([FromBody] DeliveryRouteStopsRequest request)

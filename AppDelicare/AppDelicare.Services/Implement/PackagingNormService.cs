@@ -24,10 +24,10 @@ namespace AppDelicare.Services.Implement
     /// <c>StandardOutputQty</c> (100) suất. Sửa ma trận = sửa bản Nháp (tự tạo bản mới khi bản đang áp dụng đã khóa) → Gửi duyệt qua engine <c>RECIPE_VERSION</c>
     /// sẵn có (duyệt cấp cuối = khóa &amp; áp dụng). Đang chờ duyệt thì không sửa.</item>
     /// <item>Ghi kết quả đóng gói (<c>PackingOrder/RecordResultMany</c>) → theo ngày × ca: suất đạt (mỗi đơn lấy món đóng nhiều nhất) × định mức bản đang áp dụng
-    /// → phiếu xuất Nháp "Xuất bao bì" thẻ <c>[XUAT_BB:yyyyMMdd|mã ca|buổi|số suất]</c>; lần sau chỉ lập thêm cho phần suất chưa có phiếu (kho sửa phiếu Nháp vẫn giữ).
+    /// → phiếu xuất Nháp "Xuất bao bì" (GAP-COL-1 P2: cột IssueKind = PACKAGING, ngày = IssueDate, ShiftCode, MealType, Portions – trước là thẻ [XUAT_BB:]); lần sau chỉ lập thêm cho phần suất chưa có phiếu (kho sửa phiếu Nháp vẫn giữ).
     /// Thiếu tồn → bot Vận hành báo Mua hàng (OPS-SCM / OPS-SCM-HEAD) + liên kết lập đề nghị mua.</item>
     /// <item>Job <c>PackagingIssueAutoPost</c>: phiếu bao bì còn Nháp của ca đã hết → tự ghi sổ (<c>BusinessRules:PackagingIssueAutoPost</c>).</item>
-    /// <item>Chứng từ kế toán ACC-2: phiếu có thẻ → loại "Xuất bao bì" (PACKAGING), đối tượng THCP = thành phẩm của buổi.</item>
+    /// <item>Chứng từ kế toán ACC-2: phiếu IssueKind = PACKAGING → loại "Xuất bao bì" (PACKAGING), đối tượng THCP = thành phẩm của buổi.</item>
     /// </list>
     /// </summary>
     public class PackagingNormService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IOptions<BusinessRulesOptions> rules,
@@ -35,10 +35,8 @@ namespace AppDelicare.Services.Implement
     {
         public const string CategoryCode = "BAO_BI";
         public const string DishPrefix = "BB-";
-        public const string TagPrefix = "[XUAT_BB:";
         public const string ScreenId = "log-packaging-norm";
         public static readonly (string Code, string Label)[] Meals = [("SANG", "Suất sáng"), ("TRUA", "Suất trưa"), ("TOI", "Suất tối"), ("DEM", "Suất đêm"), ("COM_SUAT", "Cơm suất (bán lẻ)")];
-        private static readonly Regex TagRx = new(@"\[XUAT_BB:(\d{8})\|([^|\]]*)\|([^|\]]*)\|([\d.]+)\]", RegexOptions.Compiled);
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IClock _clock = clock;
         private readonly ICurrentActor _currentActor = currentActor;
@@ -48,15 +46,9 @@ namespace AppDelicare.Services.Implement
 
         public sealed record PackagingTag(DateTime Day, string ShiftCode, string Meal, decimal Portions);
 
-        public static string Tag(DateTime day, string? shiftCode, string meal, decimal portions)
-            => $"{TagPrefix}{day:yyyyMMdd}|{shiftCode}|{meal}|{portions.ToString("0.###", CultureInfo.InvariantCulture)}]";
-
-        public static PackagingTag? ParseTag(string? note)
-        {
-            var m = TagRx.Match(note ?? string.Empty);
-            return m.Success && DateTime.TryParseExact(m.Groups[1].Value, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d)
-                ? new PackagingTag(d, m.Groups[2].Value, m.Groups[3].Value, decimal.Parse(m.Groups[4].Value, CultureInfo.InvariantCulture)) : null;
-        }
+        /// <summary>Phiếu xuất bao bì (IssueKind = PACKAGING) → ngày × ca × buổi × số suất; phiếu khác → null.</summary>
+        public static PackagingTag? TagOf(MaterialIssue? issue)
+            => issue?.IssueKind == MaterialIssueKind.Packaging ? new PackagingTag(issue.IssueDate.Date, issue.ShiftCode ?? string.Empty, issue.MealType ?? string.Empty, issue.Portions ?? 0m) : null;
 
         private static string? MealCode(string? meal) => Meals.Select(x => x.Code).FirstOrDefault(c => string.Equals(c, meal?.Trim(), StringComparison.OrdinalIgnoreCase));
 
@@ -123,7 +115,7 @@ namespace AppDelicare.Services.Implement
                     }
                 }
                 model.ListRow = [.. rows.Values.OrderBy(r => r.Code)];
-                model.DraftIssues = await db.MaterialIssue.AsNoTracking().CountAsync(i => !i.IsDeleted && i.Status == MaterialIssueStatus.Draft && i.Note != null && i.Note.Contains(TagPrefix));
+                model.DraftIssues = await db.MaterialIssue.AsNoTracking().CountAsync(i => !i.IsDeleted && i.Status == MaterialIssueStatus.Draft && i.IssueKind == MaterialIssueKind.Packaging);
                 return Result<PackagingNormMatrixModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
@@ -320,8 +312,7 @@ namespace AppDelicare.Services.Implement
                     .Where(x => x.Shift is { } s && s != Guid.Empty)
                     .GroupBy(x => x.Shift!.Value)
                     .ToDictionary(g => g.Key, g => g.GroupBy(x => x.Key).Sum(o => o.GroupBy(x => x.DishId).Max(d => d.Sum(x => x.Qty))));
-                var existing = (await db.MaterialIssue.AsNoTracking().Where(i => !i.IsDeleted && i.Status != MaterialIssueStatus.Cancelled && i.Note != null && i.Note.Contains(TagPrefix + day.ToString("yyyyMMdd")))
-                    .Select(i => i.Note).ToListAsync()).Select(ParseTag).Where(t => t != null).ToList();
+                var existing = (await PackagingIssuesOfDayAsync(day)).Select(TagOf).Where(t => t != null).ToList();
                 foreach (var (shiftId, total) in portions)
                 {
                     var sh = shifts.GetValueOrDefault(shiftId);
@@ -364,13 +355,18 @@ namespace AppDelicare.Services.Implement
                     var res = await _services.GetRequiredService<IMaterialIssueService>().Create(new MaterialIssueCreateRequest
                     {
                         WarehouseId = wh.Value, IssueDate = day == _clock.Today ? _clock.Now : day.AddHours(12),
-                        Note = $"{Tag(day, shiftCode, meal, delta)} Xuất bao bì {label} ca {shiftCode} ngày {day:dd/MM} – {delta:0.##} suất đạt × định mức; hệ thống lập nháp khi đóng gói, kho sửa được, tự ghi sổ khi hết ca",
+                        Note = $"Xuất bao bì {label} ca {shiftCode} ngày {day:dd/MM} – {delta:0.##} suất đạt × định mức; hệ thống lập nháp khi đóng gói, kho sửa được, tự ghi sổ khi hết ca",
                         ListLine = [.. lines.Select(n => new MaterialIssueCreateLineRequest { IngredientId = n.IngredientId, Quantity = n.Qty, Note = "Định mức bao bì" })],
                     });
                     if (res.ResponseCode != 200)
                     {
                         warnings.Add(string.Format(Msg.DraftFailed, label, res.ResponseMessage));
                         continue;
+                    }
+                    if (res.Data?.MaterialIssue?.Id is { } issueId && await db.MaterialIssue.FirstOrDefaultAsync(i => i.Id == issueId) is { } issue)
+                    {
+                        (issue.IssueKind, issue.ShiftCode, issue.MealType, issue.Portions) = (MaterialIssueKind.Packaging, shiftCode, meal, delta);
+                        await db.SaveChangesAsync(ConstantHelper.TypeSave.Update);
                     }
                     existing.Add(new PackagingTag(day, shiftCode, meal, delta));
                     warnings.Add(string.Format(Msg.DraftCreated, res.Data?.MaterialIssue?.IssueNumber, label, delta.ToString("0.##", CultureInfo.InvariantCulture)));
@@ -413,11 +409,11 @@ namespace AppDelicare.Services.Implement
                     return;
                 }
                 string text = $"📦 Thiếu vật tư bao bì cho {label} ca {shiftCode} ngày {day:dd/MM}: " + string.Join("; ", lines.Select(l => $"{names.GetValueOrDefault(l.IngredientId)} cần {l.Qty:0.##}"))
-                    + ".\nBấm 🛒 để lập đề nghị mua nháp phần thiếu · định mức: #/" + ScreenId;
+                    + ".\nBấm 🛒 để tạo yêu cầu mua phần thiếu (Mua hàng đưa vào phiếu mua) · định mức: #/" + ScreenId;
                 await BusinessNotifier.SafeEnqueueAsync(_notifications, new NotificationRequest
                 {
                     Template = NotificationCatalog.ManualText, UserIds = [.. users], BotCode = MessagingCode.BotVanHanh, Data = new { text },
-                    Buttons = new[] { new NotificationButton("🛒 Tạo đề nghị mua", $"op:bpr:{day:yyyyMMdd}.{shiftCode}") }, // ACC-6: ThaoTacActions → PackagingNorm/CreateShortagePr
+                    Buttons = new[] { new NotificationButton("🛒 Tạo yêu cầu mua", $"op:bpr:{day:yyyyMMdd}.{shiftCode}") }, // ACC-6: ThaoTacActions → PackagingNorm/CreateShortagePr
                     IdempotencyKey = $"PACKAGING_SHORT:{day:yyyyMMdd}:{shiftCode}:{string.Join(",", ids.OrderBy(x => x).Select(x => x.ToString("N")[..6]))}",
                 });
             }
@@ -427,18 +423,16 @@ namespace AppDelicare.Services.Implement
             }
         }
 
-        public const string PurchaseTagPrefix = "[DN_BB:";
-
         /// <summary>
         /// ACC-6 (D-131 j): nút "🛒 Tạo đề nghị mua" trên tin thiếu bao bì – đề nghị mua Nháp cho phần thiếu của ngày × ca: suất đạt của ca × định mức − tồn khả dụng
-        /// (mọi kho). Đã có đề nghị cùng ngày × ca (thẻ <c>[DN_BB:yyyyMMdd|mã ca]</c>, chưa hủy) → trả số cũ, không lập trùng.
+        /// (mọi kho). Đã có đề nghị cùng ngày × ca (GAP-COL-1 P2: cột PurchaseRequest.ShiftDate + ShiftCode – trước là thẻ [DN_BB:]; chưa hủy) → trả số cũ, không lập trùng.
         /// </summary>
         public async Task<IResult<string>> CreateShortagePurchaseRequest(DateTime day, string? shiftCode)
         {
             var db = _unitOfWork.DbContext;
             day = day.Date;
-            string tag = $"{PurchaseTagPrefix}{day:yyyyMMdd}|{shiftCode}]";
-            var old = await db.PurchaseRequest.AsNoTracking().Where(p => !p.IsDeleted && p.Note != null && p.Note.Contains(tag) && p.Status != "Cancelled" && p.Status != "Rejected")
+            var old = await db.PurchaseRequest.AsNoTracking().Where(p => !p.IsDeleted && p.RequestKind == PurchaseRequestKind.Packaging && p.ShiftDate == day && p.ShiftCode == shiftCode
+                    && p.Status != "Cancelled" && p.Status != "Rejected")
                 .Select(p => p.RequestNumber ?? p.RequestNo).FirstOrDefaultAsync();
             if (old != null)
             {
@@ -450,8 +444,7 @@ namespace AppDelicare.Services.Implement
             {
                 return Result<string>.Fail(Msg.PrNoShift);
             }
-            decimal portions = (await db.MaterialIssue.AsNoTracking().Where(i => !i.IsDeleted && i.Status != MaterialIssueStatus.Cancelled && i.Note != null && i.Note.Contains(TagPrefix + day.ToString("yyyyMMdd")))
-                .Select(i => i.Note).ToListAsync()).Select(ParseTag).Where(t => t != null && t.ShiftCode == shiftCode).Sum(t => t!.Portions);
+            decimal portions = (await PackagingIssuesOfDayAsync(day)).Select(TagOf).Where(t => t != null && t.ShiftCode == shiftCode).Sum(t => t!.Portions);
             portions = Math.Max(portions, await PackedPortionsAsync(day, shift.Id));
             var norm = await NormAsync(meal);
             var ids = norm.Select(n => n.IngredientId).ToList();
@@ -465,15 +458,31 @@ namespace AppDelicare.Services.Implement
             var r = await _services.GetRequiredService<IPurchaseRequestService>().CreateWithLines(new PurchaseRequestCreateRequest
             {
                 RequiredDate = _clock.Today.AddDays(1), Submit = false,
-                Note = $"{tag} Bổ sung vật tư bao bì thiếu cho {Meals.First(m => m.Code == meal).Label.ToLowerInvariant()} ca {shiftCode} ngày {day:dd/MM} (định mức bao bì)",
+                Note = $"Bổ sung vật tư bao bì thiếu cho {Meals.First(m => m.Code == meal).Label.ToLowerInvariant()} ca {shiftCode} ngày {day:dd/MM} (định mức bao bì)",
                 ListLine = [.. lines.Select(l => new PurchaseRequestLineInput { IngredientId = l.IngredientId, Quantity = l.Qty, Note = "Thiếu bao bì khi đóng gói" })],
             });
             if (r.ResponseCode != 200 || r.Data == null)
             {
                 return Result<string>.Fail(r.ResponseMessage ?? Msg.PrNothing);
             }
+            // GAP-COL-1: loại đề nghị (RequestKind) + khóa ngày × ca (ShiftDate, ShiftCode) ở cột.
+            if (await db.PurchaseRequest.FirstOrDefaultAsync(p => p.Id == r.Data.PurchaseRequest.Id) is { } created)
+            {
+                created.RequestKind = PurchaseRequestKind.Packaging;
+                created.ShiftDate = day;
+                created.ShiftCode = shiftCode;
+                await db.SaveChangesAsync(ConstantHelper.TypeSave.Update);
+            }
             string number = r.Data.PurchaseRequest.RequestNumber ?? r.Data.PurchaseRequest.RequestNo ?? string.Empty;
             return Result<string>.Success(number, string.Format(Msg.PrCreated, number, lines.Count));
+        }
+
+        /// <summary>Phiếu xuất bao bì (chưa hủy) của ngày ca.</summary>
+        private async Task<List<MaterialIssue>> PackagingIssuesOfDayAsync(DateTime day)
+        {
+            DateTime next = day.AddDays(1);
+            return await _unitOfWork.DbContext.MaterialIssue.AsNoTracking()
+                .Where(i => !i.IsDeleted && i.Status != MaterialIssueStatus.Cancelled && i.IssueKind == MaterialIssueKind.Packaging && i.IssueDate >= day && i.IssueDate < next).ToListAsync();
         }
 
         /// <summary>Suất đạt của 1 ca trong ngày (mỗi đơn lấy món đóng nhiều suất nhất).</summary>
@@ -501,13 +510,12 @@ namespace AppDelicare.Services.Implement
                 return (0, failed);
             }
             var db = _unitOfWork.DbContext;
-            var drafts = await db.MaterialIssue.AsNoTracking().Where(i => !i.IsDeleted && i.Status == MaterialIssueStatus.Draft && i.Note != null && i.Note.Contains(TagPrefix))
-                .Select(i => new { i.Id, i.Note, Number = i.IssueNumber ?? i.IssueNo }).ToListAsync();
+            var drafts = await db.MaterialIssue.AsNoTracking().Where(i => !i.IsDeleted && i.Status == MaterialIssueStatus.Draft && i.IssueKind == MaterialIssueKind.Packaging).ToListAsync();
             var shifts = await db.Shift.AsNoTracking().Where(s => !s.IsDeleted).Select(s => new { s.Code, s.StartTime, s.EndTime }).ToListAsync();
             var issues = _services.GetRequiredService<IMaterialIssueService>();
             foreach (var d in drafts)
             {
-                var t = ParseTag(d.Note);
+                var t = TagOf(d);
                 if (t == null)
                 {
                     continue;
@@ -526,7 +534,7 @@ namespace AppDelicare.Services.Implement
                 }
                 else
                 {
-                    failed.Add($"{d.Number}: {r.ResponseMessage}");
+                    failed.Add($"{d.IssueNumber ?? d.IssueNo}: {r.ResponseMessage}");
                 }
             }
             if (failed.Count > 0)
@@ -568,10 +576,10 @@ namespace AppDelicare.Services.Implement
             public const string DraftFailed = "Không lập được phiếu xuất bao bì {0}: {1}";
             public const string DraftCreated = "Đã lập phiếu xuất bao bì nháp {0} ({1}, {2} suất)";
             public const string AutoFailed = "Không tự lập được phiếu xuất bao bì – kho lập tay";
-            public const string PrExists = "Đã có đề nghị mua bao bì {0} cho ca này";
-            public const string PrNoShift = "Không xác định được ca / buổi để lập đề nghị mua";
-            public const string PrNothing = "Tồn hiện đủ – không cần đề nghị mua thêm";
-            public const string PrCreated = "Đã lập đề nghị mua nháp {0} ({1} vật tư bao bì) – Mua hàng kiểm rồi gửi duyệt";
+            public const string PrExists = "Đã có yêu cầu mua bao bì {0} cho ca này";
+            public const string PrNoShift = "Không xác định được ca / buổi để tạo yêu cầu mua";
+            public const string PrNothing = "Tồn hiện đủ – không cần mua thêm";
+            public const string PrCreated = "Đã tạo yêu cầu mua {0} ({1} vật tư bao bì) – Mua hàng đưa vào phiếu mua ở màn Mua hàng";
         }
     }
 }

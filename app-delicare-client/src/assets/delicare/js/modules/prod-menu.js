@@ -85,11 +85,27 @@
       if (!x.ok || !x.data) { body.innerHTML = `<div class="muted small">${esc((x.res && x.res.responseMessage) || 'Không tải được dây chuyền')}</div>`; return; }
       const ov = x.data, lines = ov.listLine || [], edit = p.edit !== false;
       body.innerHTML = (ov.unassignedCategoryCount ? `<div class="notice warn mb">${I('alert')}<div><b>${U.num(ov.unassignedCategoryCount)} nhóm món chưa gán dây chuyền</b> – ${U.num(ov.unassignedDishCount)} món của các nhóm này sẽ nấu 1 mẻ khi ra lệnh sản xuất.${edit ? ' <button class="btn xs" id="plQa">Gán nhanh</button>' : ''}</div></div>` : '<div class="notice ok mb">' + I('check') + '<div>Mọi nhóm món đã gán dây chuyền – ra lệnh sản xuất chia mẻ theo công suất của dây chuyền.</div></div>')
-        + `<div class="card panel"><div class="table-wrap"><table class="table dc-table"><thead><tr><th>Dây chuyền</th><th class="num">Công suất (suất / mẻ)</th><th class="num">Phút / mẻ</th><th>Nhóm món đang gán</th><th class="num">Số món</th><th>Trạng thái</th><th></th></tr></thead><tbody>${lines.map(l => `<tr><td><b>${esc(l.name || '')}</b><br><span class="small muted">${esc(l.code || '')}</span></td><td class="num">${U.num(l.capacityMealPerBatch)}</td><td class="num">${U.num(l.minutesPerBatch)}</td>
-          <td>${(l.listCategory || []).map(c => UI.tag(c.name || '', l.status === 'Inactive' ? 'orange' : 'green')).join(' ') || '<span class="muted small">Chưa có nhóm</span>'}</td><td class="num">${U.num(l.dishCount)}</td><td>${l.status === 'Inactive' ? UI.tag('Ngừng hoạt động', 'orange') : UI.tag('Đang hoạt động', 'green')}</td>
-          <td class="actions">${edit ? `<button class="btn xs" data-pl="${esc(l.id)}">Sửa</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="muted small">Chưa có dây chuyền</td></tr>'}</tbody></table></div></div>`;
+        + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="plTbl"></div></div>';
+      // DMTC-4.14 (D-174 h): khuôn danh sách gọn – tab Tất cả · Đang hoạt động · Ngừng hoạt động, lọc Trạng thái · Nhóm món; giữ khung nhóm chưa gán + Gán nhanh, nút Sửa.
+      const rows = lines.map(l => Object.assign({ Id: l.id }, l)), on = l => l.status !== 'Inactive';
+      UI.table(body.querySelector('#plTbl'), {
+        rows: () => rows, navKey: 'prod-line',
+        list2: { item: 'dây chuyền', unit: 'dây chuyền', placeholder: 'Tìm mã, tên dây chuyền, nhóm món…', tabsEl: body.querySelector('[data-dltabs]'),
+          tabs: [{ k: 'all', label: 'Tất cả', pred: () => true }, { k: 'on', label: UI.STATUS_VI.Active, pred: on }, { k: 'off', label: UI.STATUS_VI.Inactive, pred: l => !on(l) }],
+          filters: [{ k: 'st', label: 'Trạng thái', get: l => (on(l) ? 'Active' : 'Inactive'), order: ['Active', 'Inactive'], fmt: v => UI.STATUS_VI[v] },
+            { k: 'cat', label: 'Nhóm món', get: l => ((l.listCategory || []).length ? l.listCategory.map(c => c.name || '') : ['__none']), fmt: v => (v === '__none' ? 'Chưa có nhóm' : v) }],
+          searchText: l => [l.code, l.name, (l.listCategory || []).map(c => c.name).join(' ')].join(' ') },
+        cols: [{ k: 'name', label: 'Dây chuyền', text: l => l.name || '', sortv: l => l.name || '', render: l => `<div><b>${esc(l.name || '')}</b><div class="small muted">${esc(l.code || '')}</div></div>` },
+          { k: 'cap', label: 'Công suất (suất / mẻ)', num: true, text: () => '', sortv: l => +l.capacityMealPerBatch || 0, render: l => U.num(l.capacityMealPerBatch) },
+          { k: 'min', label: 'Phút / mẻ', num: true, text: () => '', sortv: l => +l.minutesPerBatch || 0, render: l => U.num(l.minutesPerBatch) },
+          { k: 'cats', label: 'Nhóm món đang gán', text: l => (l.listCategory || []).map(c => c.name).join(' '), sortv: l => (l.listCategory || []).length,
+            render: l => `<div class="dl-multi">${(l.listCategory || []).map(c => UI.tag(c.name || '', on(l) ? 'green' : 'orange')).join(' ') || '<span class="muted small">Chưa có nhóm</span>'}</div>` },
+          { k: 'dish', label: 'Số món', num: true, text: () => '', sortv: l => +l.dishCount || 0, render: l => U.num(l.dishCount) },
+          { k: 'status', label: 'Trạng thái', text: l => UI.STATUS_VI[on(l) ? 'Active' : 'Inactive'], sortv: l => (on(l) ? 0 : 1), render: l => (on(l) ? UI.tag(UI.STATUS_VI.Active, 'green') : UI.tag(UI.STATUS_VI.Inactive, 'orange')) }],
+        actions: edit ? l => `<button class="btn xs" data-pl="${esc(l.id)}">Sửa</button>` : null,
+        after: tb => tb.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => lineForm(lines.find(l => l.id === b.dataset.pl), ov, () => load())),
+      });
       const again = () => load();
-      body.querySelectorAll('[data-pl]').forEach(b => b.onclick = () => lineForm(lines.find(l => l.id === b.dataset.pl), ov, again));
       const qa = body.querySelector('#plQa'); if (qa) qa.onclick = () => quickAssign(ov, again);
       const add = el.querySelector('#plAdd'); if (add) add.onclick = () => lineForm(null, ov, again);
       if (APP.afterRender) APP.afterRender(el, 'prod-line');
@@ -155,7 +171,7 @@
       const meta = Object.assign({}, APP.FN['prod-workstation'], { name: f.name });
       // ORG-LOC-1 (D-159 f): Bàn nấu chỉ hiện trạm COOKING – Điểm chấm công (ATTENDANCE) ở Công ty & đơn vị › Địa điểm chấm công.
       const cooking = () => Store.rows('KitchenWorkstation').filter(w => (w.WorkstationKind || 'COOKING') === 'COOKING');
-      const draw = () => { APP.genericList(el, meta, { rows: cooking, cols: [{ k: 'Code', label: 'Mã' }, { k: 'Name', label: 'Tên bàn nấu' }, { k: 'AreaName', label: 'Khu vực' }, { k: 'Note', label: 'Ghi chú' }, { k: 'Status', label: 'Trạng thái' }] }); placeTabs(el, tabs); bind(el, 'line', rerender); qrButton(el); if (APP.afterRender) APP.afterRender(el, 'prod-workstation'); };
+      const draw = () => { APP.genericList(el, meta, { item: 'bàn nấu', rows: cooking, cols: [{ k: 'Code', label: 'Mã' }, { k: 'Name', label: 'Tên bàn nấu' }, { k: 'AreaName', label: 'Khu vực' }, { k: 'Note', label: 'Ghi chú' }, { k: 'Status', label: 'Trạng thái' }] }); placeTabs(el, tabs); bind(el, 'line', rerender); qrButton(el); if (APP.afterRender) APP.afterRender(el, 'prod-workstation'); };
       return Store.ensure('KitchenWorkstation').then(draw, draw);
     }
     lineTab(el, f, tabs); bind(el, 'line', rerender);

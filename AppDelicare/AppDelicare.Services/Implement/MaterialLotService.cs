@@ -29,6 +29,7 @@ namespace AppDelicare.Services.Implement
         private readonly IAuditChangeService _auditChangeService = auditChangeService;
         private readonly IDocumentNumberService _documentNumberService = documentNumberService;
         private readonly IClock _clock = clock;
+        private readonly ICurrentActor _currentActor = currentActor; // KHO-2.3: phạm vi kho + người in tem (partial Label.cs)
 
         public async Task<IResults<MaterialLotViewModel>> GetAll(MaterialLotSearchRequest request)
         {
@@ -281,7 +282,7 @@ namespace AppDelicare.Services.Implement
                     IngredientName = ingredients.GetValueOrDefault(l.IngredientId)?.Name,
                     SupplierName = l.SupplierId is { } s ? suppliers.GetValueOrDefault(s) : null,
                     OnHandQuantity = balances.Where(b => b.LotId == l.Id).Sum(b => b.OnHandQuantity),
-                    AvailableQuantity = balances.Where(b => b.LotId == l.Id).Sum(b => b.AvailableQuantity),
+                    AvailableQuantity = InventoryLotRules.BlockReason(l, today) != null ? 0 : balances.Where(b => b.LotId == l.Id).Sum(b => b.AvailableQuantity), // QA-1.2b (QA-E14-2)
                     DaysToExpiry = l.ExpiryDate is { } e ? (int)(e.Date - today).TotalDays : null,
                     IsExpired = l.ExpiryDate is { } x && x.Date < today,
                     IsBlocked = InventoryLotRules.BlockReason(l, today) != null,
@@ -335,7 +336,7 @@ namespace AppDelicare.Services.Implement
                 var receipt = grLine == null ? null : await db.GoodsReceipt.AsNoTracking().FirstOrDefaultAsync(r => r.Id == grLine.GoodsReceiptId);
                 var po = receipt?.PurchaseOrderId is { } poId ? await db.PurchaseOrder.AsNoTracking().FirstOrDefaultAsync(p => p.Id == poId) : null;
                 Guid? supplierId = lot.SupplierId ?? receipt?.SupplierId;
-                var balances = await ScmOverviewRules.BalancesAsync(db, db.InventoryBalance.AsNoTracking().Where(b => b.MaterialLotId == id || (b.MaterialLotId == null && b.LotId == id)));
+                var balances = await ScmOverviewRules.BalancesAsync(db, db.InventoryBalance.AsNoTracking().Where(b => b.MaterialLotId == id || (b.MaterialLotId == null && b.LotId == id)), today);
                 var txQuery = db.InventoryTransaction.AsNoTracking().Where(t => t.MaterialLotId == id || (t.MaterialLotId == null && t.LotId == id));
                 return Result<MaterialLotOverviewModel>.Success(new MaterialLotOverviewModel
                 {
@@ -459,15 +460,19 @@ namespace AppDelicare.Services.Implement
                 var db = _unitOfWork.DbContext;
                 DateTime today = _clock.Today;
                 Guid? warehouseId = request.WarehouseId is { } w && w != Guid.Empty ? w : null;
-                var rows = await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, warehouseId);
+                var rows = await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, warehouseId, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince);
                 var result = new LotExpiryResultModel { Preview = request.Preview, Today = today };
-                var expiredRows = rows.Where(r => r.MaterialLotId != null && r.IsExpired && r.OnHandQuantity > 0).ToList();
+                // SCB-2.2 (D-164 g): kho bảo quản không tự hủy – lô quá hạn giữ đi qua Đề xuất hủy có duyệt (màn Kho bảo quản hôm nay). PROPOSED – BA/PO CONFIRM.
+                // Chạy cho một kho cụ thể (người dùng chọn) thì vẫn xử lý; chạy cho mọi kho (job) thì bỏ qua kho bảo quản.
+                var kitchenIds = warehouseId != null ? [] : await db.Warehouse.AsNoTracking().Where(w => !w.IsDeleted && w.WarehouseType == WarehouseTodayService.KitchenStoreType).Select(w => w.Id).ToListAsync();
+                var expiredRows = rows.Where(r => r.MaterialLotId != null && r.IsExpired && r.OnHandQuantity > 0 && !kitchenIds.Contains(r.WarehouseId)).ToList();
                 var lotIds = expiredRows.Select(r => r.MaterialLotId!.Value).Distinct().ToList();
                 // Lô hết hạn không còn tồn nhưng vẫn Khả dụng → chỉ đổi trạng thái (không có bút toán) – khi chạy cho mọi kho.
                 if (warehouseId == null)
                 {
                     lotIds.AddRange(await db.MaterialLot.AsNoTracking()
-                        .Where(l => !l.IsDeleted && l.ExpiryDate != null && l.ExpiryDate < today && (l.Status == null || l.Status == MaterialLotStatus.Available) && !lotIds.Contains(l.Id))
+                        .Where(l => !l.IsDeleted && l.ExpiryDate != null && l.ExpiryDate < today && (l.Status == null || l.Status == MaterialLotStatus.Available) && !lotIds.Contains(l.Id)
+                                    && !db.InventoryBalance.Any(b => !b.IsDeleted && b.MaterialLotId == l.Id && b.OnHandQuantity > 0 && kitchenIds.Contains(b.WarehouseId)))
                         .Select(l => l.Id).ToListAsync());
                 }
                 var lots = _unitOfWork.MaterialLotRepository.GetAll().Where(l => lotIds.Contains(l.Id)).ToList();

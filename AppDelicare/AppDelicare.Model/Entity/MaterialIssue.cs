@@ -20,5 +20,20 @@ namespace AppDelicare.Model.Entity
         public string? Status { get; set; }
         public string? Note { get; set; }
         public string? IssueNumber { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Loại phiếu: NORMAL / SHIFT (xuất theo ca – thay [XUAT_CA:]) / PACKAGING (xuất bao bì – thay [XUAT_BB:]).</summary>
+        [Required]
+        [MaxLength(20)]
+        public string IssueKind { get; set; } = "NORMAL";
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Mã ca của phiếu xuất theo ca / xuất bao bì.</summary>
+        [MaxLength(50)]
+        public string? ShiftCode { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Kế hoạch sản xuất của phiếu xuất theo ca.</summary>
+        public Guid? ProductionPlanId { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Buổi (SANG / TRUA / TOI / DEM / COM_SUAT) của phiếu xuất bao bì.</summary>
+        [MaxLength(20)]
+        public string? MealType { get; set; }
+        /// <summary>GAP-COL-1 P2 (D-182 q – anh giao 12/12/2026, migration 20261212_02). CodeGen chạy lại từ DDL chuẩn phải giữ. Số suất đạt mà phiếu xuất bao bì đã tính.</summary>
+        [Column(TypeName = "decimal(18,2)")]
+        public decimal? Portions { get; set; }
     }
 }

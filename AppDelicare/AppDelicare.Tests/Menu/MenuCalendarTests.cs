@@ -103,6 +103,35 @@ namespace AppDelicare.Tests.Menu
             noPrice.GetProperty("listTotal")[0].GetProperty("foodCostPercent").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null);
         }
 
+        /// <summary>PLAN-MRP: đơn tạo khi chưa có thực đơn chung công bố (dòng trống MenuId) → công bố thực đơn chung gắn thực đơn cho dòng đúng loại suất / thứ, đơn chưa vào sản xuất.</summary>
+        [Fact]
+        public async Task Publish_common_menu_attaches_order_lines_without_menu()
+        {
+            Guid dish = await DishWithRecipeAsync("ST-ATT", 10, 10000);
+            var day = new DateTime(2027, 3, 1); // Thứ 2
+            using var c = _factory.CreateAuthorizedClient();
+            (await c.PostFormAsync("/api/Menu/Insert", ("Code", "TD-ATT"), ("Name", "Thực đơn TD-ATT"), ("EffectiveFrom", day), ("EffectiveTo", day), ("MenuType", "COMMON"))).Ok();
+            var menu = await MenuByCodeAsync("TD-ATT");
+            (await AddLine(c, menu.Id, dish, day: 1)).Ok();
+            Guid customer = Guid.NewGuid(), locked = Guid.NewGuid(), inProd = Guid.NewGuid(), lineTrua = Guid.NewGuid(), lineToi = Guid.NewGuid(), lineProd = Guid.NewGuid();
+            await _factory.SeedAsync(db =>
+            {
+                db.Customer.Add(new Customer { Id = customer, Code = "K-ATT", Name = "Khách ATT", DisplayName = "Khách ATT", CIF = "K-ATT", CustomerType = "FACTORY", Status = "Active" });
+                db.Order.Add(new Order { Id = locked, OrderNumber = "DH-ATT-1", CustomerId = customer, OrderDate = day.AddDays(-3), MealDate = day, DeliveryDate = day, Status = "Locked", TotalQuantity = 150 });
+                db.Order.Add(new Order { Id = inProd, OrderNumber = "DH-ATT-2", CustomerId = customer, OrderDate = day.AddDays(-3), MealDate = day, DeliveryDate = day, Status = "InProduction", TotalQuantity = 10 });
+                db.OrderLine.Add(new OrderLine { Id = lineTrua, OrderId = locked, MealType = "TRUA", Quantity = 100, LineAmount = 0 });
+                db.OrderLine.Add(new OrderLine { Id = lineToi, OrderId = locked, MealType = "TOI", Quantity = 50, LineAmount = 0 });
+                db.OrderLine.Add(new OrderLine { Id = lineProd, OrderId = inProd, MealType = "TRUA", Quantity = 10, LineAmount = 0 });
+                return Task.CompletedTask;
+            });
+            (await c.PostFormAsync("/api/Menu/Approve", ("Id", menu.Id))).Ok();
+            (await c.PostFormAsync("/api/Menu/Publish", ("Id", menu.Id))).Ok();
+            var lines = await _factory.QueryAsync(db => db.OrderLine.AsNoTracking().Where(l => l.Id == lineTrua || l.Id == lineToi || l.Id == lineProd).ToDictionaryAsync(l => l.Id, l => l.MenuId));
+            lines[lineTrua].Should().Be(menu.Id, "đơn Đã chốt, thực đơn có món Trưa Thứ 2");
+            lines[lineToi].Should().BeNull("thực đơn không có món Tối");
+            lines[lineProd].Should().BeNull("đơn đã vào sản xuất – không đổi");
+        }
+
         [Fact]
         public async Task Publish_is_blocked_when_a_dish_has_no_locked_recipe()
         {

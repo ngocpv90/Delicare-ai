@@ -41,8 +41,12 @@ namespace AppDelicare.Services.Implement
             public const string ShiftShort = "SHIFT_SHORT";
             public const string CleanTraysShort = "CLEAN_TRAYS_SHORT";
             public const string RouteNotReady = "ROUTE_NOT_READY";
+            // KD-1.8 (D-165 m): việc Kinh doanh trước giờ chốt (nguồn việc "Việc của tôi") – từ giờ thẻ việc 18:00 tới giờ chốt.
+            public const string SalesTasks = "SALES_TASKS";
             /// <summary>RETAIL-2: đơn khách lẻ trạng thái Mới chờ nhân viên gọi xác nhận (anh báo 2026-11-27: đặt đơn xong trang quản trị không có thông báo).</summary>
             public const string RetailOrderNew = "RETAIL_ORDER_NEW";
+            /// <summary>VCT-1 (SALCON-E02-1): yêu cầu của chính mình đã có kết luận trong 24 giờ → Tin báo ở Việc của tôi.</summary>
+            public const string MyNews = "MY_NEWS";
         }
 
         /// <summary>Màn hình (screen-id) chịu quyền Xem + route của từng cảnh báo. Cảnh báo duyệt không cần quyền màn (hộp duyệt của chính người dùng).</summary>
@@ -50,7 +54,7 @@ namespace AppDelicare.Services.Implement
         {
             [AlertCode.StockBelowMin] = "scm-inv-balance",
             [AlertCode.ApprovalPending] = "wf-inbox",
-            [AlertCode.QcIncomingPending] = "qc-inspection",
+            [AlertCode.QcIncomingPending] = "qc-review", // QA-1.2 (D-190): chờ hậu kiểm 8 loại → Hậu kiểm QA
             [AlertCode.LotOnHold] = "scm-inv-balance", // UI-6.29: tab Theo lô
             [AlertCode.TemperatureOutOfRange] = "qc-temperature",
             [AlertCode.ComplaintOverdue] = "log-complaint",
@@ -61,7 +65,9 @@ namespace AppDelicare.Services.Implement
             [AlertCode.ShiftShort] = "hr-shift", // UI-6.37
             [AlertCode.CleanTraysShort] = "qc-cleaning", // UI-6.32
             [AlertCode.RouteNotReady] = "log-route", // UI-6.34
+            [AlertCode.SalesTasks] = "hr-my", // KD-1.8 – mọi người Xem; chỉ tính cho người có Sửa đơn hàng
             [AlertCode.RetailOrderNew] = "sal-retail-order", // RETAIL-2
+            [AlertCode.MyNews] = "hr-my", // VCT-1 – kết quả yêu cầu của chính mình (không cần quyền màn)
         };
 
         private const string OutboundFailedStatus = "Failed";
@@ -133,8 +139,35 @@ namespace AppDelicare.Services.Implement
                 Add(AlertCode.ApprovalPending, pendingOverdue > 0 ? SeverityHigh : SeverityMedium, pendingCount, ConstantHelper.Message.AlertApprovalTitle,
                     string.Format(ConstantHelper.Message.AlertApprovalDetail, pendingCount, pendingOverdue));
 
+                // 2b. VCT-1 (SALCON-E02-1): người gửi được báo kết quả (hợp đồng, đơn mua, đơn nghỉ… đã duyệt / từ chối trong 24 giờ) – mở tab Tin báo.
+                DateTime newsSince = now.AddHours(-24);
+                int myNews = await db.ApprovalRequest.AsNoTracking().CountAsync(a => !a.IsDeleted && a.RequestedBy == actor.UserId && a.CompletedAt != null && a.CompletedAt >= newsSince
+                    && (a.RequestStatus == ApprovalRequestService.Approved || a.RequestStatus == ApprovalRequestService.Rejected));
+                if (myNews > 0)
+                {
+                    list.Add(new AlertModel { Code = AlertCode.MyNews, Severity = SeverityLow, Title = ConstantHelper.Message.AlertMyNewsTitle, Detail = string.Format(ConstantHelper.Message.AlertMyNewsDetail, myNews), Route = "#/hr-my?tab=news", Count = myNews });
+                }
+
                 // 3. QC đầu vào chưa kết luận: phiếu nhập Chờ QC (kết luận DAT / DAT_MOT_PHAN / KHONG_DAT – HOLD được quy về DAT_MOT_PHAN khi kết luận, T15).
-                if (Can(AlertCode.QcIncomingPending))
+                if (Can(AlertCode.QcIncomingPending) && _bizRules.Qc.IsPostReview)
+                {
+                    // QA-1.2: vận hành đã đi tiếp – chuông đếm việc chờ hậu kiểm (quá hạn → mức cao).
+                    // UAT-FULL-3-FIX (G3-HN-1): số đếm không phụ thuộc người xem → đệm CHUNG mọi người (cùng thế hệ + thời gian đệm chuông),
+                    // không để 24 phiên cùng dựng lại 8 loại việc + dấu AuditChange.
+                    string qaKey = $"common-alerts:{(_cache.TryGetValue(AlertsGenerationKey, out string? g) ? g : "0")}:qa-pending";
+                    if (_alertRules.CacheSeconds <= 0 || !_cache.TryGetValue(qaKey, out (int, int, DateTime?) qa))
+                    {
+                        qa = await services.GetRequiredService<IQcReviewService>().CountPendingAsync();
+                        if (_alertRules.CacheSeconds > 0)
+                        {
+                            _cache.Set(qaKey, qa, TimeSpan.FromSeconds(_alertRules.CacheSeconds));
+                        }
+                    }
+                    var (qaPending, qaOverdue, _) = qa;
+                    Add(AlertCode.QcIncomingPending, qaOverdue > 0 ? SeverityHigh : SeverityMedium, qaPending, ConstantHelper.Message.AlertQcReviewTitle,
+                        string.Format(ConstantHelper.Message.AlertQcReviewDetail, qaPending, qaOverdue));
+                }
+                else if (Can(AlertCode.QcIncomingPending))
                 {
                     var receipts = db.GoodsReceipt.AsNoTracking().Where(g => !g.IsDeleted && g.Status == GoodsReceiptStatus.QcPending);
                     if (otherWarehouses != null)
@@ -187,7 +220,8 @@ namespace AppDelicare.Services.Implement
                 }
 
                 // 6. Phản ánh đang mở (Mới / Đang xử lý): quá hạn SLA (như CustomerComplaint/GetList isOverdue) và chưa quá hạn – 2 cảnh báo không trùng nhau.
-                if (Can(AlertCode.ComplaintOpen))
+                // VCT-1 (D-194 SALCON-E02-2): chuông phản ánh chỉ cho vai XỬ LÝ phản ánh (Sửa log-complaint) – người chỉ xem (Hợp đồng…) không nhận việc người khác.
+                if (_permissionService.IsAllowed(perms, AlertScreens[AlertCode.ComplaintOpen], PermissionAction.Edit))
                 {
                     var open = OpenComplaints(units);
                     int overdue = await open.CountAsync(c => c.SlaDueAt != null && c.SlaDueAt < now);
@@ -272,12 +306,25 @@ namespace AppDelicare.Services.Implement
                     && r.PlannedStart is { } st && st > now && st <= now.AddMinutes(_bizRules.DispatchShortWarnMinutes)) ?? 0;
                 add(AlertCode.RouteNotReady, SeverityHigh, n, "Chuyến sắp xuất bến chưa đủ hàng", $"{n} chuyến trong {_bizRules.DispatchShortWarnMinutes} phút tới chưa đủ thực đơn");
             });
+            await Safe(AlertCode.SalesTasks, async () =>
+            {
+                // Cùng giờ với thẻ việc KD (Jobs:OrderMissingReminder:At, mặc định 18:00) tới giờ chốt số của ngày mai.
+                var cfg = _services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>();
+                TimeSpan from = AppDelicare.Services.Jobs.JobSchedule.ParseAt(cfg["Jobs:OrderMissingReminder:At"], "18:00");
+                DateTime cutoff = _services.GetRequiredService<IOrderService>().CutoffOf(today.AddDays(1));
+                if (now < today.Add(from) || now >= cutoff)
+                {
+                    return;
+                }
+                int n = await _services.GetRequiredService<IMyTaskService>().CountSalesAsync(_currentActor.RequireActor().UserId);
+                add(AlertCode.SalesTasks, SeverityHigh, n, "Việc kinh doanh trước giờ chốt", $"{n} việc phải xong trước {cutoff:HH:mm}: nhập số, khách xác nhận, báo suất");
+            });
         }
 
         /// <summary>RETAIL-2: đơn khách lẻ Mới (đặt trên web) chờ gọi xác nhận – quyền Xem màn Đơn khách lẻ. Không lọc chi nhánh (đơn lẻ chưa gắn đơn vị).</summary>
         private async Task RetailAlertAsync(Func<string, bool> can, Action<string, string, int, string, string> add)
         {
-            if (!can(AlertCode.RetailOrderNew))
+            if (!_bizRules.Retail.Enabled || !can(AlertCode.RetailOrderNew)) // GOLIVE-1.1: Bán lẻ tạm tắt → không chuông
             {
                 return;
             }
@@ -393,48 +440,15 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>
-        /// Số nguyên liệu dưới tồn tối thiểu (PROPOSED – D-57 p): (1) có chính sách tồn (InventoryPolicie, bản mới nhất mỗi kho × nguyên liệu, MinimumStock,
-        /// không có thì MinStock cũ): Σ AvailableQuantity của kho đó &lt; mức; (2) nguyên liệu KHÔNG có chính sách ở kho nào nhưng có Ingredient.MinimumStock:
-        /// Σ AvailableQuantity mọi kho (thuộc chi nhánh) &lt; mức. Nguyên liệu đã xóa / Inactive không tính.
+        /// KHO-2.4 (D-164 i, thay quy tắc BE-3 p): số nguyên liệu (mã gốc) dưới tồn tối thiểu theo <see cref="MinStockRules"/> – Kho + kho bảo quản chưa nấu;
+        /// nguyên liệu đã có đơn mua chờ về ("Đã đặt, chờ về") không đếm. Phạm vi: bỏ kho thuộc chi nhánh khác.
         /// </summary>
         private async Task<int> CountStockBelowMinAsync(List<Guid>? otherWarehouses)
         {
             var db = _unitOfWork.DbContext;
-            var ingredients = await db.Ingredient.AsNoTracking().Where(i => !i.IsDeleted && (i.Status == null || i.Status != InactiveStatus))
-                .Select(i => new { i.Id, i.MinimumStock }).ToDictionaryAsync(i => i.Id, i => i.MinimumStock);
-            var policies = (await db.InventoryPolicy.AsNoTracking().Where(p => !p.IsDeleted)
-                    .Select(p => new { p.WarehouseId, p.IngredientId, Min = p.MinimumStock ?? p.MinStock, p.CreatedDate }).ToListAsync())
-                .GroupBy(p => (p.WarehouseId, p.IngredientId)).Select(g => g.OrderByDescending(p => p.CreatedDate).First()).ToList();
-            var balanceQuery = db.InventoryBalance.AsNoTracking().Where(b => !b.IsDeleted);
-            if (otherWarehouses != null)
-            {
-                balanceQuery = balanceQuery.Where(b => !otherWarehouses.Contains(b.WarehouseId));
-            }
-            var balances = (await balanceQuery.GroupBy(b => new { b.WarehouseId, b.IngredientId })
-                    .Select(g => new { g.Key.WarehouseId, g.Key.IngredientId, Quantity = g.Sum(b => b.AvailableQuantity) }).ToListAsync())
-                .ToDictionary(b => (b.WarehouseId, b.IngredientId), b => b.Quantity);
-            var below = new HashSet<Guid>();
-            foreach (var p in policies.Where(p => p.Min != null && ingredients.ContainsKey(p.IngredientId)))
-            {
-                if (otherWarehouses != null && otherWarehouses.Contains(p.WarehouseId))
-                {
-                    continue;
-                }
-                if (balances.GetValueOrDefault((p.WarehouseId, p.IngredientId)) < p.Min)
-                {
-                    below.Add(p.IngredientId);
-                }
-            }
-            var withPolicy = policies.Select(p => p.IngredientId).ToHashSet();
-            var totals = balances.GroupBy(b => b.Key.IngredientId).ToDictionary(g => g.Key, g => g.Sum(x => x.Value));
-            foreach (var (id, min) in ingredients)
-            {
-                if (min != null && !withPolicy.Contains(id) && totals.GetValueOrDefault(id) < min)
-                {
-                    below.Add(id);
-                }
-            }
-            return below.Count;
+            List<Guid>? allowed = otherWarehouses == null ? null
+                : await db.Warehouse.AsNoTracking().Where(w => !w.IsDeleted && !otherWarehouses.Contains(w.Id)).Select(w => w.Id).ToListAsync();
+            return (await MinStockRules.LoadAsync(db, allowed, true, _bizRules, _clock.Today)).Count(x => !x.Ordered);
         }
 
         /// <summary>

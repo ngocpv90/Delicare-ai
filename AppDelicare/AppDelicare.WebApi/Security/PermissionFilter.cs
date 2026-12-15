@@ -135,6 +135,17 @@ namespace AppDelicare.WebApi.Security
         private static readonly Dictionary<string, string[]> ReadAlsoScreens = new(StringComparer.OrdinalIgnoreCase)
         {
             ["KpiMetricDefinition"] = ["kpi-daily", "dash-exec"], // UI-6.28: kpi-monthly gộp vào kpi-daily
+            // KD-1.8 (D-165 n): menu KD rút gọn (bỏ Điều phối / Theo dõi giao hàng, Khay hộp theo khách) – tab Giao hàng, Khay hộp, Thu hồi vỏ của Khách hàng 360
+            // vẫn đọc được bằng quyền Xem Khách hàng (chỉ đọc; ghi vẫn theo màn gốc).
+            ["DeliveryOrder"] = ["crm-customer"],
+            ["PackagingLedger"] = ["crm-customer"],
+            ["ContainerReturn"] = ["crm-customer"],
+            // UF2-Y (ACC2-E23-1): SX-1.4 ẩn menu Mẻ nấu / Sản lượng / Hao hụt (D79 không chỉnh dòng quyền menu ẩn) – Xem = Sổ sản xuất hoặc Bếp hôm nay,
+            // cùng quy tắc giao diện (core/store.js perm). Chỉ thao tác XEM; ghi vẫn theo màn gốc.
+            ["ProductionBatch"] = ["prod-book", "prod-kitchen-today"],
+            ["ProductionOutput"] = ["prod-book", "prod-kitchen-today"],
+            ["MealWasteRecord"] = ["prod-book", "prod-kitchen-today"],
+            // DBX-1.3 (D-175 b): bỏ ["Forecast"] = ["crm-customer"] (DKT-1.5) – tab Dự báo Khách hàng 360 nay theo quyền Đăng ký suất tuần (ScreenMap.ParentByClass).
         };
 
         /// <summary>
@@ -213,8 +224,11 @@ namespace AppDelicare.WebApi.Security
             // Quan hệ 2 bậc qua chứng từ trung gian (quét theo vai trò trên DB dev): Kiểm tra khay hộp thu hồi → phiếu thu hồi → phiếu giao.
             foreach (var (cls, extra) in new (string, string[])[] { ("DeliveryOrder", ["log-return-inspection"]), ("MaterialReservation", ["scm-issue"]),
                 // FIX-E2E-1.5 (#61, #71, #76 – quét 403 theo vai trò): tên người đề nghị / phụ trách kiểm kê; kế hoạch của mẻ (OPS-MNT xem mẻ).
-                ("Employee", ["scm-pr", "scm-stockcount"]), ("ProductionPlan", ["prod-batch"]),
-                ("Position", ["log-route"]) }) // FIX-E2E-1.6 (#25): ô Tài xế lọc theo chức vụ
+                ("Employee", ["scm-purchase", "scm-stockcount"]), ("ProductionPlan", ["prod-batch"]),
+                ("Position", ["log-route"]), // FIX-E2E-1.6 (#25): ô Tài xế lọc theo chức vụ
+                // UF2-Y (G2-QY-2): ReferenceMap chưa có ChecklistId → FoodSafetyChecklist; màn ghi / sổ ATTP đọc tên bộ kiểm tra + mục kiểm tra.
+                ("FoodSafetyChecklist", ["qc-checklist-result", "qc-cleaning-result", "qc-record", "qc-book", "qc-review"]),
+                ("FoodSafetyChecklistItem", ["qc-checklist-result", "qc-cleaning-result", "qc-record", "qc-book", "qc-review"]) })
             {
                 result[cls] = [.. (result.TryGetValue(cls, out var cur) ? cur : []).Concat(extra).Distinct().OrderBy(s => s, StringComparer.Ordinal)];
             }
@@ -232,6 +246,10 @@ namespace AppDelicare.WebApi.Security
             ["Dashboard"] = "dash-exec",
             ["BillingStatement"] = "crm-billing", // BIZ-3.2
             ["MyTask"] = "hr-my", // KD-1.0 (D-165 b): nguồn việc Việc của tôi
+            ["WarehouseToday"] = "scm-today", // KHO-2.2 (D-164 c): Kho hôm nay
+            ["KitchenStore"] = "scm-kstore", // SCB-2.2 (D-164 d): Kho bảo quản hôm nay – RecordYield gắn quyền prod-batch
+            ["QcReview"] = "qc-review", // QA-1.2 (D-190): Hậu kiểm QA – DecideHold gắn quyền Duyệt qc-hold, FixDone mở cho nhóm được giao
+            ["StockDisposal"] = "scm-inv-balance", // KHO-2.4b (D-164 g): đề xuất hủy hàng – action gắn quyền riêng
         };
 
         public void Apply(ControllerModel controller)

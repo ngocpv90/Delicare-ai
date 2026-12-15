@@ -110,6 +110,8 @@ namespace AppDelicare.Data.Repositories
         public IInventoryTransactionRepository InventoryTransactionRepository => _InventoryTransactionRepository ??= new InventoryTransactionRepository(this);
         private IKitchenWorkstationRepository? _KitchenWorkstationRepository;
         public IKitchenWorkstationRepository KitchenWorkstationRepository => _KitchenWorkstationRepository ??= new KitchenWorkstationRepository(this);
+        private IKitchenYieldLogRepository? _KitchenYieldLogRepository;
+        public IKitchenYieldLogRepository KitchenYieldLogRepository => _KitchenYieldLogRepository ??= new KitchenYieldLogRepository(this);
         private IKpiDailySnapshotRepository? _KpiDailySnapshotRepository;
         public IKpiDailySnapshotRepository KpiDailySnapshotRepository => _KpiDailySnapshotRepository ??= new KpiDailySnapshotRepository(this);
         private IKpiMetricDefinitionRepository? _KpiMetricDefinitionRepository;
@@ -236,6 +238,10 @@ namespace AppDelicare.Data.Repositories
         public IStockCountRepository StockCountRepository => _StockCountRepository ??= new StockCountRepository(this);
         private IStockCountLineRepository? _StockCountLineRepository;
         public IStockCountLineRepository StockCountLineRepository => _StockCountLineRepository ??= new StockCountLineRepository(this);
+        private IStockTransferRepository? _StockTransferRepository;
+        public IStockTransferRepository StockTransferRepository => _StockTransferRepository ??= new StockTransferRepository(this);
+        private IStockTransferLineRepository? _StockTransferLineRepository;
+        public IStockTransferLineRepository StockTransferLineRepository => _StockTransferLineRepository ??= new StockTransferLineRepository(this);
         private IStorageLocationRepository? _StorageLocationRepository;
         public IStorageLocationRepository StorageLocationRepository => _StorageLocationRepository ??= new StorageLocationRepository(this);
         private IStorageZoneRepository? _StorageZoneRepository;
@@ -270,5 +276,7 @@ namespace AppDelicare.Data.Repositories
         public IVehicleRepository VehicleRepository => _VehicleRepository ??= new VehicleRepository(this);
         private IWarehouseRepository? _WarehouseRepository;
         public IWarehouseRepository WarehouseRepository => _WarehouseRepository ??= new WarehouseRepository(this);
+        private IWasteStandardRepository? _WasteStandardRepository;
+        public IWasteStandardRepository WasteStandardRepository => _WasteStandardRepository ??= new WasteStandardRepository(this);
     }
 }

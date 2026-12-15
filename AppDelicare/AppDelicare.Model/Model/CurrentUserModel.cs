@@ -10,5 +10,9 @@ namespace AppDelicare.Model.Model
         public List<UserRoleViewModel> ListMenu { get; set; } = [];
         /// <summary>T45R.8 (D-39): tài khoản đang dùng mật khẩu tạm → frontend chuyển thẳng màn Đổi mật khẩu.</summary>
         public bool MustChangePassword { get; set; }
+        /// <summary>ROLE-MULTI-1.4 (D-163 k): vai trò chính + trang đầu theo vai trò chính (null = thứ tự mặc định).</summary>
+        public Guid? PrimaryGroupId { get; set; }
+        public string? PrimaryGroupName { get; set; }
+        public string? HomeScreen { get; set; }
     }
 }

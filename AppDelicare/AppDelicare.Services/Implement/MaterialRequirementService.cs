@@ -616,6 +616,9 @@ namespace AppDelicare.Services.Implement
             }
 
             var ingredientIds = inputs.Select(i => i.Line.IngredientId).Concat(extraIngredients?.Keys ?? Enumerable.Empty<Guid>()).Distinct().ToList();
+            // SCB-2.4 (D-161 b): dòng trỏ mã sơ chế → nhu cầu mua quy về mã gốc (thô) theo hao hụt sơ chế đo; tồn mã sơ chế cộng vào mã gốc theo lượng thô tương đương.
+            var prepForms = await PrepDemandRules.LoadAsync(db, ingredientIds, _rules, date);
+            ingredientIds = [.. ingredientIds.Concat(prepForms.Values.Select(p => p.RootId)).Distinct()];
             var ingredients = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
             var unitNames = await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => (string?)(u.Name ?? u.Code));
             c.Ingredients = ingredients;
@@ -627,13 +630,14 @@ namespace AppDelicare.Services.Implement
             // BIZ-1.1 (D-77 a): nhu cầu = định lượng tinh × suất ÷ suất chuẩn ÷ (1 − % chế biến) ÷ (1 − % sơ chế) – WasteRules (thay "× (1 + hao hụt %)" T14.1).
             foreach (var (dishId, qty, servings, line) in inputs)
             {
-                var ingredient = ingredients.GetValueOrDefault(line.IngredientId);
-                if (!items.TryGetValue(line.IngredientId, out var item))
+                var (needId, gross) = PrepDemandRules.Need(line.IngredientId, line.Quantity * qty / servings, line.WastePercent, line.ExpectedWasteRate,
+                    ingredients.GetValueOrDefault(line.IngredientId), prepForms, rollToRoot: true);
+                var ingredient = ingredients.GetValueOrDefault(needId);
+                if (!items.TryGetValue(needId, out var item))
                 {
-                    item = new ItemCalc { IngredientId = line.IngredientId, UnitId = BaseUnitOf(ingredient, line.UnitId) };
-                    items[line.IngredientId] = item;
+                    item = new ItemCalc { IngredientId = needId, UnitId = BaseUnitOf(ingredient, line.UnitId) };
+                    items[needId] = item;
                 }
-                decimal gross = WasteRules.Gross(line.Quantity * qty / servings, line.WastePercent ?? ingredient?.StandardWastePercent, line.ExpectedWasteRate);
                 decimal? converted = await converter.ConvertAsync(gross, line.UnitId, item.UnitId);
                 if (converted == null)
                 {
@@ -647,7 +651,7 @@ namespace AppDelicare.Services.Implement
                     continue;
                 }
                 item.Required += converted.Value;
-                c.DishUse.Add((line.IngredientId, dishId, qty, converted.Value));
+                c.DishUse.Add((needId, dishId, qty, converted.Value));
             }
             foreach (var (ingredientId, fallbackUnit) in extraIngredients ?? new Dictionary<Guid, Guid>())
             {
@@ -662,13 +666,21 @@ namespace AppDelicare.Services.Implement
                 : unitId != null ? await db.Warehouse.AsNoTracking().Where(w => w.OrganizationUnitId == unitId && !w.IsDeleted).Select(w => w.Id).ToListAsync()
                 : null;
             DateTime stockDay = date > _clock.Today ? date : _clock.Today;
-            var stockRows = (await InventoryLotRules.LoadAsync(db, stockDay, _rules.ExpiringLotDays, warehouseId))
-                .Where(r => items.ContainsKey(r.IngredientId) && (warehouseIds == null || warehouseIds.Contains(r.WarehouseId))).ToList();
+            var stockRows = (await InventoryLotRules.LoadAsync(db, stockDay, _rules.ExpiringLotDays, warehouseId, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince))
+                .Where(r => (items.ContainsKey(r.IngredientId) || prepForms.TryGetValue(r.IngredientId, out var pf) && items.ContainsKey(pf.RootId))
+                    && (warehouseIds == null || warehouseIds.Contains(r.WarehouseId))).ToList();
             foreach (var row in stockRows)
             {
-                var item = items[row.IngredientId];
+                var rowForm = items.ContainsKey(row.IngredientId) ? null : prepForms[row.IngredientId];
+                var item = items[rowForm?.RootId ?? row.IngredientId];
                 bool usable = row.BlockReason == null;
-                decimal quantity = usable ? Math.Max(row.AvailableQuantity, 0) : Math.Max(row.OnHandQuantity, 0);
+                // KHO-3 (D-182 r): hàng đã nhận đang sơ chế / chờ nhập kho (Prep FULL) = "đang về" – không phải tồn bị chặn, không mua thêm.
+                bool intake = row.IsIntake;
+                decimal quantity = usable ? Math.Max(row.AvailableQuantity, 0) : intake ? Math.Max(row.IntakeQuantity, 0) : Math.Max(row.OnHandQuantity, 0);
+                if (rowForm != null)
+                {
+                    quantity = WasteRules.Gross(quantity, PrepDemandRules.LossPct(rowForm, null), null); // tồn sơ chế → lượng thô tương đương
+                }
                 if (quantity == 0)
                 {
                     continue;
@@ -688,6 +700,10 @@ namespace AppDelicare.Services.Implement
                 {
                     item.Available += converted.Value;
                 }
+                else if (intake)
+                {
+                    item.Incoming += converted.Value;
+                }
                 else
                 {
                     item.Blocked += converted.Value;
@@ -706,8 +722,10 @@ namespace AppDelicare.Services.Implement
                 var headerOf = pos.ToDictionary(p => p.Id, p => p.PurchaseRequestId);
                 var exclude = excludePurchaseRequestIds?.ToHashSet() ?? [];
                 var poLines = (await db.PurchaseOrderLine.AsNoTracking().Where(l => poIds.Contains(l.PurchaseOrderId) && !l.IsDeleted && itemIds.Contains(l.IngredientId)).ToListAsync())
-                    .Where(l => exclude.Count == 0 || !PurchaseOrderMerge.SourcesOf(l.Note, headerOf[l.PurchaseOrderId]).Any(exclude.Contains)).ToList();
+                    .Where(l => exclude.Count == 0 || !PurchaseOrderMerge.SourcesOf(l, headerOf[l.PurchaseOrderId]).Any(exclude.Contains)).ToList();
                 var incomingPos = new List<string>();
+                // G2-HN-1: số đã nhận của mọi PO trong 1 truy vấn (trước: 1 truy vấn / PO / ngày khi tính nhu cầu nhiều ngày).
+                var receiptTotals = await PurchasingRules.ReceiptTotalsAsync(db, pos.Where(p => poLines.Any(l => l.PurchaseOrderId == p.Id)).Select(p => p.Id).ToList());
                 foreach (var po in pos.Where(p => poLines.Any(l => l.PurchaseOrderId == p.Id)).OrderBy(p => p.PurchaseOrderNumber ?? p.PONo))
                 {
                     string poNo = po.PurchaseOrderNumber ?? po.PONo ?? po.Id.ToString("N")[..8];
@@ -721,7 +739,7 @@ namespace AppDelicare.Services.Implement
                     {
                         continue;
                     }
-                    var totals = await PurchasingRules.ReceiptTotalsAsync(db, po.Id);
+                    var totals = receiptTotals.GetValueOrDefault(po.Id) ?? [];
                     bool counted = false;
                     foreach (var line in poLines.Where(l => l.PurchaseOrderId == po.Id))
                     {
@@ -996,7 +1014,11 @@ namespace AppDelicare.Services.Implement
                 }
 
                 // 5) Ghi trong cùng transaction. Xóa mềm trước (CommitAsync Delete đánh dấu mọi bản ghi đang sửa) rồi thêm / cập nhật.
-                bool needPurchase = items.Values.Any(i => i.Purchase > 0);
+                if (request.NoPurchaseRequest)
+                {
+                    purchaseRequest = null; // KD-1.7 s4: không lập / sửa đề nghị mua – đề nghị Nháp cũ (nếu có) giữ nguyên
+                }
+                bool needPurchase = !request.NoPurchaseRequest && items.Values.Any(i => i.Purchase > 0);
                 var oldPrLines = purchaseRequest == null ? [] : _unitOfWork.PurchaseRequestLineRepository.GetAll()
                     .Where(l => l.PurchaseRequestId == purchaseRequest.Id && !l.IsDeleted).ToList();
                 var toDelete = new List<BaseEntity>();
@@ -1054,7 +1076,7 @@ namespace AppDelicare.Services.Implement
                 foreach (var item in items.Values)
                 {
                     PurchaseRequestLine? prLine = null;
-                    if (item.Purchase > 0)
+                    if (needPurchase && item.Purchase > 0) // KD-1.7 s4: NoPurchaseRequest → chỉ ghi thiếu, không dòng đề nghị
                     {
                         prLine = oldPrLines.FirstOrDefault(l => l.IngredientId == item.IngredientId && !toDelete.Contains(l));
                         if (prLine == null)
@@ -1114,7 +1136,7 @@ namespace AppDelicare.Services.Implement
                     WarehouseId = warehouseId,
                     OrderCount = calc.LockedOrders.Count,
                     TotalMeals = Round4(calc.OrderLines.Sum(l => l.Quantity)),
-                    PurchaseRequestId = needPurchase ? purchaseRequest!.Id : null,
+                    PurchaseRequestId = needPurchase ? purchaseRequest!.Id : request.NoPurchaseRequest ? oldPrId : null,
                     // Đề nghị bổ sung cũ (đã hủy / từ chối) giữ lại để tra cứu.
                     TopUpPurchaseRequestIds = planNote?.TopUpPurchaseRequestIds ?? [],
                     TopUpAt = planNote?.TopUpAt,
@@ -1210,8 +1232,11 @@ namespace AppDelicare.Services.Implement
                 // 2) Đã đề nghị (chưa hủy / từ chối) và đã nhận đạt qua phiếu nhập đã ghi sổ.
                 var activeIds = activePrs.Select(p => p.Id).ToList();
                 var prLines = await db.PurchaseRequestLine.AsNoTracking().Where(l => activeIds.Contains(l.PurchaseRequestId) && !l.IsDeleted).ToListAsync();
+                // PM-1 (D-180 i, j): dòng yêu cầu đã lên phiếu mua (cột SlipRequestId – GAP-COL-1) → đơn mua gắn với phiếu, không với yêu cầu → nối thêm phiếu để trừ hàng đã nhận
+                // và không tính đơn đó là "hàng sắp về" lần nữa. PROPOSED – BA/PO CONFIRM (phiếu gom nhiều yêu cầu: cả phiếu được coi là của kế hoạch).
+                var linkedIds = activeIds.Union(prLines.Where(l => l.SlipRequestId != null).Select(l => l.SlipRequestId!.Value)).ToList();
                 // PUR-MERGE-1: PO chứa dòng của các đề nghị (thẻ nguồn trên dòng PO gộp hoặc đầu PO).
-                var poIds = (await PurchaseOrderMerge.LinksAsync(db, activeIds, includeCancelled: true)).Select(l => l.PurchaseOrderId).Distinct().ToList();
+                var poIds = (await PurchaseOrderMerge.LinksAsync(db, linkedIds, includeCancelled: true)).Select(l => l.PurchaseOrderId).Distinct().ToList();
                 var grIds = await db.GoodsReceipt.AsNoTracking()
                     .Where(g => g.PurchaseOrderId != null && poIds.Contains(g.PurchaseOrderId.Value) && !g.IsDeleted && g.Status == GoodsReceiptStatus.Posted).Select(g => g.Id).ToListAsync();
                 var grLines = await db.GoodsReceiptLine.AsNoTracking().Where(l => grIds.Contains(l.GoodsReceiptId) && !l.IsDeleted && l.AcceptedQuantity > 0).ToListAsync();
@@ -1226,7 +1251,7 @@ namespace AppDelicare.Services.Implement
                 {
                     extras.TryAdd(line.IngredientId, UnitOf(line.UnitId, line.UomId));
                 }
-                var (calc, error) = await ComputeAsync(date, unitId, warehouseId, extras, activeIds);
+                var (calc, error) = await ComputeAsync(date, unitId, warehouseId, extras, linkedIds);
                 if (calc == null)
                 {
                     return Fail(error!);

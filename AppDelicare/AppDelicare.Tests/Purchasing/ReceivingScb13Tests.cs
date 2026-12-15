@@ -24,6 +24,7 @@ namespace AppDelicare.Tests.Purchasing
             var f = new InMemoryApiFactory();
             f.Clock.FixedNow = Today.AddHours(9);
             f.Settings["BusinessRules:GoodsReceiptAutoPostAfterQc"] = "true";
+            f.Settings["BusinessRules:Qc:Mode"] = "GATE"; // QA-1.1 (D-190 k): kiểm hành vi cũ – QA chặn luồng (POST_REVIEW kiểm ở QcPostReviewQa11Tests)
             f.Settings["BusinessRules:Prep:Mode"] = prepMode;
             return f;
         }

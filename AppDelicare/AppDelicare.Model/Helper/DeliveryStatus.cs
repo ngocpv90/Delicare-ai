@@ -279,8 +279,8 @@ namespace AppDelicare.Model.Helper
         };
 
         /// <summary>
-        /// BE2.1 (GAP-DLV-08): DeliveryOrder không có cột số suất → số suất của đơn giao ghi ở đầu <c>DeliveryOrder.Note</c> dạng <c>[SUAT:60]</c>
-        /// (đã gán chuyến thì lấy <c>DeliveryStop.PlannedMealQty</c>; tag vẫn cập nhật song song).
+        /// BE2.1 (GAP-DLV-08) → GAP-COL-1 P2: số suất của đơn giao ở cột <c>DeliveryOrder.MealQuantity</c> (đã gán chuyến thì lấy <c>DeliveryStop.PlannedMealQty</c>).
+        /// Thẻ cũ <c>[SUAT:n]</c> trong Note chỉ còn được bỏ khi hiển thị dữ liệu cũ.
         /// </summary>
         public const string MealTagPrefix = "[SUAT:";
 

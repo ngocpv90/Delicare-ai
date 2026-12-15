@@ -130,16 +130,16 @@
     {
       "id": "cskh-remind",
       "agent": "CSKH",
-      "cron": "0 19 * * *",
-      "at": "19:00",
-      "title": "Nhắc khách chưa chốt số suất ngày mai",
+      "cron": "0 18 * * *",
+      "at": "18:00",
+      "title": "Thẻ việc Kinh doanh trước giờ chốt: điểm giao chưa có số, đơn chưa xác nhận, khách chưa báo suất ngày mai",
       "tools": [],
-      "coreJob": "RemindUnconfirmedOrders",
+      "coreJob": "OrderMissingReminder",
       "wave": 4,
       "enabled": false,
       "mode": "template",
-      "templateJob": "RemindUnconfirmedOrders",
-      "replacedBy": "Job lõi nhắc khách chưa chốt"
+      "templateJob": "OrderMissingReminder",
+      "replacedBy": "Thẻ việc Kinh doanh 18:00 của job lõi (KD-1.8 – gộp nhắc 18:00 + 19:00 cũ)"
     },
     {
       "id": "sales-locked",
@@ -192,6 +192,23 @@
       "mode": "template",
       "templateJob": "PurchasePlan",
       "replacedBy": "Tin lõi kế hoạch mua 14:00 (tới hạn chưa có đơn / gửi NCC lỗi)"
+    },
+    {
+      "id": "proc-cutoff",
+      "agent": "PROC",
+      "cron": "35 19 * * *",
+      "at": "19:35",
+      "title": "Rà sau lần bổ sung 19:30: đơn giao ngày mai chưa gửi NCC, dòng đã gửi cần báo giảm – nhắc Mua hàng xong trước giờ chốt 20:00",
+      "tools": [
+        "ke_hoach_mua",
+        "gui_canh_bao"
+      ],
+      "coreJob": "PurchasePlanSupplement",
+      "wave": 2,
+      "enabled": true,
+      "mode": "template",
+      "templateJob": "PurchasePlanSupplement",
+      "replacedBy": "Tin lõi 19:30 (gửi bổ sung trước 20:00 / báo NCC giảm) + thẻ Việc của tôi"
     },
     {
       "id": "qa-food-safety",

@@ -1,0 +1,42 @@
+[
+ {
+  "group": "",
+  "name": "Việc của tôi",
+  "screen": "hr-my"
+ },
+ {
+  "group": "Sản xuất",
+  "name": "Sổ sản xuất",
+  "screen": "prod-book"
+ },
+ {
+  "group": "Chất lượng & ATTP",
+  "name": "Ghi ATTP hôm nay",
+  "screen": "qc-record"
+ },
+ {
+  "group": "Chất lượng & ATTP",
+  "name": "Sổ ATTP",
+  "screen": "qc-book"
+ },
+ {
+  "group": "Danh mục hệ thống",
+  "name": "Tổng quan danh mục",
+  "screen": "sys-catalog"
+ },
+ {
+  "group": "Danh mục hệ thống",
+  "name": "Dây chuyền & trạm bếp",
+  "screen": "prod-line"
+ },
+ {
+  "group": "Tài liệu & Tri thức",
+  "name": "Kho tri thức",
+  "screen": "knowledge"
+ },
+ {
+  "group": "Tài liệu & Tri thức",
+  "name": "Hướng dẫn sử dụng",
+  "screen": "user-guide"
+ }
+]

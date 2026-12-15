@@ -38,8 +38,8 @@ namespace AppDelicare.Tests.Production
                 db.Customer.Add(new Customer { Id = customer, Code = "K632", Name = "Khách 632", DisplayName = "Khách 632", CIF = "K632", CustomerType = "FACTORY", Status = "Active" });
                 db.DeliveryOrder.Add(new DeliveryOrder { Id = dOrder, OrderId = Guid.NewGuid(), CustomerId = customer, DeliveryNumber = "GH-632", DeliveryNo = "GH-632", DeliveryDate = Day, Status = "Delivered" });
                 db.ContainerReturn.AddRange(
-                    new ContainerReturn { Id = ret1, DeliveryOrderId = dOrder, CustomerId = customer, ReturnDate = Day.AddHours(13), Status = "Returned", ExpectedQuantity = 40, ReturnedQuantity = 40, DamagedQuantity = 0, Note = PackagingRules.WithType(null, type) },
-                    new ContainerReturn { Id = ret2, DeliveryOrderId = dOrder, CustomerId = customer, ReturnDate = Day.AddHours(13), Status = "Returned", ExpectedQuantity = 20, ReturnedQuantity = 18, DamagedQuantity = 1, Note = PackagingRules.WithType(null, type) });
+                    new ContainerReturn { Id = ret1, DeliveryOrderId = dOrder, CustomerId = customer, ReturnDate = Day.AddHours(13), Status = "Returned", ExpectedQuantity = 40, ReturnedQuantity = 40, DamagedQuantity = 0, PackagingType = type },
+                    new ContainerReturn { Id = ret2, DeliveryOrderId = dOrder, CustomerId = customer, ReturnDate = Day.AddHours(13), Status = "Returned", ExpectedQuantity = 20, ReturnedQuantity = 18, DamagedQuantity = 1, PackagingType = type });
                 db.Employee.Add(new Employee { Id = employee, Code = "NV632", FullName = "Người kiểm 632", PersonId = person, Status = "Active" });
                 (await db.User.SingleAsync(u => u.Id == InMemoryApiFactory.UserId)).PersonId = person;
                 if (!db.FoodSafetyChecklist.Any(x => x.Code == "VS-KHAY"))

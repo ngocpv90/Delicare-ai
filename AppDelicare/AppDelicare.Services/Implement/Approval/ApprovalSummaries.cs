@@ -32,17 +32,22 @@ namespace AppDelicare.Services.Implement.Approval
             return businessType switch
             {
                 PurchaseOrderStatus.BusinessType => (stepScreen == PurchaseOrderStatus.DirectorScreenId ? "Đơn mua hàng ≥ 50 triệu" : "Đơn mua hàng", "Mua hàng", "scm-po"),
-                PurchaseRequestStatus.BusinessType => ("Đề nghị mua" + lv, "Mua hàng", "scm-pr"),
+                PurchaseRequestStatus.BusinessType when stepScreen == PurchaseSlipRules.ApprovalScreenId => ("Phiếu mua", "Mua hàng", PurchaseSlipRules.ScreenId), // PM-1.2 (D-180 d)
+                PurchaseRequestStatus.BusinessType => ("Đề nghị mua" + lv, "Mua hàng", "scm-purchase"),
                 OrderStatus.ChangeAfterCutoffBusinessType => ("Sửa đơn sau chốt", "Kinh doanh", "crm-order"),
                 OrderStatus.DeviationBusinessType => ("Lệch suất đơn đặt", "Kinh doanh", "crm-order"),
                 ContractStatus.BusinessType => ("Hợp đồng", "Kinh doanh", "crm-contract"),
                 RecipeStatus.BusinessType => ("Công thức chế biến", "Thực đơn", "menu-recipe"),
+                RecipeService.ReviewBusinessType => ("Hậu kiểm công thức", "Thực đơn", "menu-recipe"), // CT-1 (D-181 d)
                 MenuChangeStatus.BusinessType => ("Yêu cầu đổi món", "Thực đơn", "menu-change-request"),
                 StockCountStatus.BusinessType => ("Kiểm kê" + lv, "Kho", "scm-stockcount"),
                 StockAdjustmentStatus.BusinessType => ("Điều chỉnh tồn", "Kho", "scm-inv-balance"),
+                StockDisposalStatus.BusinessType => ("Đề xuất hủy hàng", "Kho", "scm-inv-balance"), // KHO-2.4b (D-164 g)
+                WasteStandardStatus.BusinessType => ("Chuẩn hao hụt", "Mua hàng", "dash-waste"), // SCB-4.2 (D-161 j)
                 LeaveRequestStatus.BusinessType => ("Đơn xin nghỉ", "Nhân sự", "hr-leave"),
                 ShiftSwapStatus.BusinessType => ("Đơn đổi ca", "Nhân sự", "hr-leave"), // UI-6.39 / 6.46: màn Nghỉ & đổi ca
                 PlanBusinessType => ("Kế hoạch sản xuất", "Sản xuất", "prod-plan"),
+                DeliveryRules.LoadShortBusinessType => ("Xếp xe chưa đủ hàng", "Giao hàng", "log-route"), // LOG2-E19-1 (UAT-FULL-2); UF2-Y: id màn Giao hàng hôm nay = log-route
                 // HR-ACC-1.6 (D-82 f–h): vòng đời tài khoản – người duyệt FIN-IT.
                 PriceAdjustmentStatus.BusinessType => ("Phụ lục điều chỉnh giá", "Kinh doanh", "crm-contract"),
                 OrderReconciliationService.ReopenBusinessType => ("Mở lại đối soát", "Kế toán", "crm-reconciliation"), // ACC-3 (D-131 g)
@@ -152,6 +157,10 @@ namespace AppDelicare.Services.Implement.Approval
             {
                 return null;
             }
+            if (PurchaseSlipRules.IsSlip(pr))
+            {
+                return await PurchaseSlipAsync(pr, ctx);
+            }
             var lines = await (from l in db.PurchaseRequestLine.AsNoTracking()
                                join i in db.Ingredient.AsNoTracking() on l.IngredientId equals i.Id into ii
                                from i in ii.DefaultIfEmpty()
@@ -183,7 +192,7 @@ namespace AppDelicare.Services.Implement.Approval
                 MainValue = $"{lines.Count} nguyên liệu",
                 Title = $"{lines.Count} nguyên liệu · cần {Day(pr.RequiredDate ?? lines.Min(l => l.RequiredDate))}",
                 Reason = ctx.StepCount > 1 && ctx.StepNo > 1 ? $"Đề nghị mua 2 cấp – cấp 1 đã duyệt, chờ cấp {ctx.StepNo}" : "Đề nghị mua 2 cấp – cấp 1",
-                OpenLink = "scm-pr?id=" + id,
+                OpenLink = "scm-purchase?tab=slips",
                 LineHeaders = ["Nguyên liệu", "Số lượng", "Tồn hiện có", "Nhà cung cấp", "Đơn giá", "Thành tiền", "Ngày cần"],
             };
             var rows = new List<ApprovalLineModel>();
@@ -217,6 +226,60 @@ namespace AppDelicare.Services.Implement.Approval
             if (!string.IsNullOrWhiteSpace(pr.Note))
             {
                 s.Info.Add(new() { Label = "Ghi chú", Value = pr.Note });
+            }
+            return s;
+        }
+
+        /// <summary>
+        /// PM-1.2 (D-180 d): phiếu mua – mỗi dòng một nhóm NCC × ngày giao còn chờ quyết (số dòng, thành tiền theo giá đã chốt trên phiếu, có dòng giảm);
+        /// nhóm đã quyết hiện ở thông tin. Duyệt / từ chối cả phiếu ở hộp duyệt chung; từng nhóm ở trang chi tiết phiếu.
+        /// </summary>
+        private static async Task<ApprovalSummaryModel?> PurchaseSlipAsync(AppDelicare.Model.Entity.PurchaseRequest pr, ApprovalSummaryContext ctx)
+        {
+            var db = ctx.Db;
+            var lines = await db.PurchaseRequestLine.AsNoTracking().Where(l => l.PurchaseRequestId == pr.Id && !l.IsDeleted).ToListAsync();
+            var supIds = lines.Select(l => PurchaseSlipRules.SupplierOf(l)).Where(x => x != null).Select(x => x!.Value).Distinct().ToList();
+            var sups = await db.Supplier.AsNoTracking().Where(x => supIds.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.Name ?? x.Code ?? string.Empty);
+            var groups = lines.GroupBy(l => (Sup: PurchaseSlipRules.SupplierOf(l) ?? Guid.Empty, Day: (l.RequiredDate ?? pr.RequiredDate ?? pr.RequestDate).Date))
+                .Select(g => (g.Key.Sup, g.Key.Day, Lines: g.ToList(), Decision: PurchaseSlipRules.DecisionOf(g.First()),
+                    Amount: g.Sum(l => PurchaseSlipRules.Signed(l) * (PurchaseSlipRules.PriceOf(l) ?? 0m))))
+                .OrderBy(g => g.Day).ThenBy(g => sups.GetValueOrDefault(g.Sup)).ToList();
+            var pending = groups.Where(g => g.Decision == PurchaseSlipRules.Pending).ToList();
+            string no = pr.RequestNumber ?? pr.RequestNo ?? string.Empty;
+            var s = new ApprovalSummaryModel
+            {
+                DocumentNo = no,
+                MainValue = $"{pending.Count} nhóm NCC · {Money(pending.Sum(g => g.Amount))}",
+                Title = $"{pending.Select(g => g.Sup).Distinct().Count()} NCC · giao {string.Join(", ", pending.Select(g => g.Day).Distinct().Select(d => Day(d)))}",
+                Reason = "Phiếu mua – duyệt một cấp",
+                OpenLink = $"wf-inbox?type={PurchaseSlipRules.ApprovalScreenId}&pm={pr.Id}",
+                LineHeaders = ["Nhà cung cấp", "Ngày giao", "Số dòng", "Thành tiền"],
+            };
+            var rows = new List<ApprovalLineModel>();
+            foreach (var g in pending)
+            {
+                bool decrease = g.Lines.Any(PurchaseSlipRules.IsDecrease);
+                if (decrease)
+                {
+                    Flag(s, $"{sups.GetValueOrDefault(g.Sup)} giao {Day(g.Day)}: có dòng giảm số đã đặt");
+                }
+                rows.Add(new ApprovalLineModel
+                {
+                    Cells = [sups.GetValueOrDefault(g.Sup) ?? "–", Day(g.Day), g.Lines.Count.ToString(Vi), Money(g.Amount)],
+                    Highlight = decrease,
+                });
+            }
+            Lines(s, rows);
+            s.Info.Add(new() { Label = "Ngày lập", Value = Date(pr.RequestDate) });
+            s.Info.Add(new() { Label = "Tổng tiền chờ duyệt", Value = Money(pending.Sum(g => g.Amount)) });
+            int decided = groups.Count - pending.Count;
+            if (decided > 0)
+            {
+                s.Info.Add(new() { Label = "Đã quyết", Value = $"{groups.Count(g => g.Decision == PurchaseSlipRules.Approved)} nhóm duyệt · {groups.Count(g => g.Decision == PurchaseSlipRules.Rejected)} nhóm từ chối" });
+            }
+            if (PurchaseSlipRules.Clean(pr.Note) is { Length: > 0 } note)
+            {
+                s.Info.Add(new() { Label = "Ghi chú", Value = note });
             }
             return s;
         }
@@ -370,7 +433,7 @@ namespace AppDelicare.Services.Implement.Approval
 
         // ================================================================== Thực đơn
 
-        public static async Task<ApprovalSummaryModel?> RecipeAsync(Guid id, ApprovalSummaryContext ctx)
+        public static async Task<ApprovalSummaryModel?> RecipeAsync(Guid id, ApprovalSummaryContext ctx, Guid? previousId = null)
         {
             var db = ctx.Db;
             var r = await db.Recipe.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
@@ -391,7 +454,7 @@ namespace AppDelicare.Services.Implement.Approval
                     .Select(x => (x.IngredientId, x.Name, x.Unit, x.Quantity))];
             var now = await LinesOf(id);
             // Bản đang áp dụng (Đã khóa) của cùng món → trước → sau theo nguyên liệu.
-            var old = await db.Recipe.AsNoTracking().Where(x => x.DishId == r.DishId && x.Id != id && !x.IsDeleted && x.Status == RecipeStatus.Locked)
+            var old = previousId ?? await db.Recipe.AsNoTracking().Where(x => x.DishId == r.DishId && x.Id != id && !x.IsDeleted && x.Status == RecipeStatus.Locked)
                 .OrderByDescending(x => x.LockedAt).Select(x => (Guid?)x.Id).FirstOrDefaultAsync();
             var before = old is { } oid ? (await LinesOf(oid)).GroupBy(x => x.Ing).ToDictionary(g => g.Key, g => g.Sum(x => x.Qty)) : [];
             var s = new ApprovalSummaryModel
@@ -434,6 +497,27 @@ namespace AppDelicare.Services.Implement.Approval
             {
                 s.Info.Add(new() { Label = "Thay đổi", Value = $"{s.Changes.Count} nguyên liệu" });
             }
+            return s;
+        }
+
+        /// <summary>CT-1 (D-181 d): hậu kiểm công thức Bếp trưởng áp dụng ngay – trước (bản trước) → sau, lý do, cảnh báo phiếu mua; Đồng ý / Hoàn tác.</summary>
+        public static async Task<ApprovalSummaryModel?> RecipeReviewAsync(Guid id, ApprovalSummaryContext ctx)
+        {
+            var p = string.IsNullOrEmpty(ctx.ProposalJson) ? null : Newtonsoft.Json.JsonConvert.DeserializeObject<RecipeReviewProposal>(ctx.ProposalJson);
+            var s = await RecipeAsync(id, ctx, p?.PreviousRecipeId);
+            if (s == null)
+            {
+                return null;
+            }
+            string? prev = p?.PreviousRecipeId is { } pid ? await ctx.Db.Recipe.AsNoTracking().Where(x => x.Id == pid).Select(x => x.VersionCode).FirstOrDefaultAsync() : null;
+            s.Reason = $"Bếp trưởng áp dụng ngay từ {Date(p?.EffectiveFrom)}" + (string.IsNullOrWhiteSpace(p?.Reason) ? string.Empty : $" – lý do: {p!.Reason}")
+                + (prev != null ? $". Đồng ý = giữ; Hoàn tác = {prev} áp dụng lại" : string.Empty);
+            s.Title = "Hậu kiểm · " + s.Title;
+            if (p is { ImpactCount: > 0 })
+            {
+                s.Flags.Add(new ApprovalFlagModel { Severity = "warn", Text = $"Đã có phiếu mua đã duyệt / đã gửi – lệch {p.ImpactCount} nguyên liệu, khoảng {Money(Math.Abs(p.ImpactAmount))}" });
+            }
+            s.Info.Add(new() { Label = "Bản trước", Value = prev ?? "–" });
             return s;
         }
 
