@@ -212,9 +212,9 @@ namespace AppDelicare.Model.Request.Custom
     /// <summary>BE2.5: ghi tay 1 dòng sổ bao bì (tồn đầu kỳ ở khách, thất thoát, điều chỉnh) – form, lý do bắt buộc.</summary>
     public class PackagingRecordRequest
     {
-        [Required]
-        public Guid CustomerId { get; set; }
-        /// <summary>OUT | IN | LOSS.</summary>
+        /// <summary>Khách của dòng sổ; GH-2.1 ⑪ (D-198 h): trống = khay tại bếp (chỉ AVAILABLE khai tồn / khay mới hoặc LOSS loại khay hỏng).</summary>
+        public Guid? CustomerId { get; set; }
+        /// <summary>OUT | IN | LOSS | AVAILABLE (chỉ khi không có khách).</summary>
         [Required]
         [MaxLength(30)]
         public string TransactionType { get; set; } = string.Empty;
@@ -229,5 +229,8 @@ namespace AppDelicare.Model.Request.Custom
         [Required]
         [MaxLength(1000)]
         public string Reason { get; set; } = string.Empty;
+        /// <summary>GH-2 (D-198 h): khai tồn tại bếp = <see cref="Quantity"/> là SỐ ĐẾM THỰC TẾ (không phải số cộng thêm) – máy chủ ghi 1 dòng điều chỉnh
+        /// AVAILABLE (đếm &gt; sổ) hoặc LOSS (đếm &lt; sổ) bằng phần chênh. Chỉ dùng với AVAILABLE không khách; 0 hợp lệ.</summary>
+        public bool Stocktake { get; set; }
     }
 }

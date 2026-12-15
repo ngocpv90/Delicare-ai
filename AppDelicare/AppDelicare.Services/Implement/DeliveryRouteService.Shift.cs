@@ -164,9 +164,9 @@ namespace AppDelicare.Services.Implement
                         await _unitOfWork.DeliveryStopRepository.CommitAsync(ConstantHelper.TypeSave.Delete);
                     }
                     var keep = groups[0].ShiftId is { } ks ? shifts.GetValueOrDefault(ks) : null;
-                    if (keep != null && (route.Name ?? string.Empty).StartsWith("Chuyến ", StringComparison.Ordinal) && !(route.Name ?? string.Empty).Contains(keep.Code ?? "\u0000", StringComparison.Ordinal))
+                    if (keep != null && (route.Name ?? string.Empty).StartsWith("Chuyến ", StringComparison.Ordinal) && !(route.Name ?? string.Empty).Contains(keep.Code ?? "\u0000", StringComparison.Ordinal) && !(route.Name ?? string.Empty).Contains("Chuyến " + (keep.Name ?? "\u0000") + " ", StringComparison.Ordinal))
                     {
-                        route.Name = $"Chuyến {keep.Code} {date:dd/MM} – {route.Name![(route.Name.IndexOf('–') + 1)..].Trim()}";
+                        route.Name = $"Chuyến {keep.Name ?? keep.Code} {date:dd/MM} – {route.Name![(route.Name.IndexOf('–') + 1)..].Trim()}";
                         _unitOfWork.DeliveryRouteRepository.Update(route);
                     }
                     model.ListMessage.Add($"Chuyến {DeliveryRules.RouteNumber(route)}: giữ {ShiftName(groups[0].ShiftId)}, bỏ {detach.Count} điểm ca khác (chờ lập chuyến theo ca)");

@@ -50,16 +50,16 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Đóng gói & Giao hàng › Chia suất & đóng gói | `log-packing-order` | S | X |
 | Đóng gói & Giao hàng › Giao hàng hôm nay | `log-route` | — | S |
 | Đóng gói & Giao hàng › Chuyến của tôi | `log-my-trip` | — | Sửa |
-| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | — | S |
-| Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | — | S |
-| Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X | S |
-| Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | X | X |
+| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | X | S |
+| Đóng gói & Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | — | S |
 | Nhân sự › Phân ca | `hr-shift-assign` | X | — |
 | Nhân sự › Chấm công | `hr-attendance` | X | — |
 | Nhân sự › Nghỉ & đổi ca | `hr-leave` | X | — |
 | Danh mục hệ thống › Ca làm việc | `hr-shift` | X | — |
 | Danh mục hệ thống › Dây chuyền & trạm bếp | `prod-line` | X | — |
 | Danh mục hệ thống › Xe giao hàng | `log-vehicle` | — | Q |
+| Danh mục hệ thống › Loại hộp / khay | `log-packaging-type` | X | S |
+| Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | X | X |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X |
 | Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X | X |
 | Tài liệu & Tri thức › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | — | X |
@@ -87,13 +87,14 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 ### 4.1 Chia suất & đóng gói – `log-packing-order` (UI-6.34)
 **Luật:** một thực đơn nhiều món, mỗi món nhiều mẻ – **chỉ giao khi điểm giao đã đủ toàn bộ thực đơn** (không giao theo món / mẻ xong trước). Lệnh đóng gói vẫn **tự sinh theo mẻ** khi mẻ đạt (dữ liệu nền); không lập tay.
-1. Chọn **ngày** (◀ ▶) và **ca**. Dải 4 bước + 4 thẻ: Món sẵn sàng chia · Điểm giao đủ thực đơn x/y · Phần đã chia % · Hỏng / thiếu khi chia.
-2. **Ma trận:** dòng = điểm giao **nhóm theo chuyến của ca** (tiêu đề nhóm: số chuyến · giờ xuất bến, sắp theo giờ xuất bến – chia chuyến đi sớm trước; cuối "Chưa gán chuyến"), cột = món của ca (đầu cột "x/y mẻ đạt"). Điểm xong → "Đủ thực đơn" cho chuyến **của ca đó** (GH-1).
-   - Ô **chờ** (xám): món chưa đủ mẻ đạt – khóa. Mẻ nấu thêm chưa đạt → món quay lại chờ cho điểm còn thiếu phần.
-   - Ô **sẵn sàng** (viền xanh): bấm → hộp nhỏ, mặc định đủ số; chỉ gõ khi **hỏng / thiếu** (số + lý do).
-   - Ô **đã chia** (xanh nhạt) · **hỏng / thiếu** (đỏ, "thiếu N") · **không áp dụng** (món không thuộc lựa chọn của điểm).
-3. **Xong món này** (đầu cột, khi món đủ mẻ) – ghi đủ số cho mọi điểm giao của món. **Xong điểm giao** (cột cuối) – ghi mọi món sẵn sàng của điểm. Đủ mọi món → nhãn **Đủ thực đơn**.
-- **Tra cứu lệnh theo mẻ** (nút đầu màn): danh sách lệnh cũ để tra cứu.
+1. Chọn **ngày** (‹ Hôm nay ›) và **nút ca** (giờ bắt đầu · số điểm giao còn cần chia). Ba tab: **Cần chia** · **Theo món** · **Đã đủ thực đơn** (GH-2, D-198 c – bỏ dải bước, thẻ chỉ số, dòng mô tả).
+2. **Cần chia / Đã đủ thực đơn:** dòng = điểm giao **nhóm theo chuyến của ca** (tiêu đề nhóm: số chuyến · giờ xuất bến · xe · x/y điểm đủ; chuyến đi sớm trước, cuối "Chưa gán chuyến"); cột **Suất ca** (số suất của điểm trong ca) rồi mỗi món một cột (đầu cột "x/y mẻ đạt", món đếm theo cái / hộp / hũ… ghi kèm đơn vị). Điểm xong → "Đủ thực đơn" cho chuyến **của ca đó** (GH-1).
+   - Ô **chờ mẻ** (xám): món chưa đủ mẻ đạt – khóa. Mẻ nấu thêm chưa đạt → món quay lại chờ cho điểm còn thiếu phần.
+   - Ô **sẵn sàng** (viền xanh): bấm → hộp nhỏ, mặc định đủ số; chỉ gõ khi **hỏng / thiếu** (số + lý do). Món đếm theo phần / cái / hộp… (kể cả món không ghi đơn vị = suất) chỉ nhận **số nguyên** – số phần mỗi điểm đã làm tròn sẵn, tổng vẫn khớp số của ca (D-198 d).
+   - Ô **đã chia** (✓ xanh nhạt) · **hỏng / thiếu** (đỏ, "thiếu N") · **không áp dụng** (món không thuộc lựa chọn của điểm).
+   - **Xong điểm giao** (cột cuối) – ghi mọi món sẵn sàng của điểm. Đủ mọi món → nhãn **Đủ thực đơn**.
+3. **Theo món:** mỗi món một dòng – mẻ đạt · phần cần · đã chia · tiến độ · nút **Xong món này · n điểm** (hỏi lại một lần) ghi đủ số cho mọi điểm giao của món.
+4. Điện thoại: bảng thành thẻ từng điểm giao. Mẻ còn dư dưới 1 phần của món đếm được (vd 1.630,7 phần nấu, chia 1.630) vẫn coi là **đã đóng gói xong** – không chặn Xuất bến.
 - Lỗi: *Món … chưa đủ mẻ đạt – chưa chia được*; lập tay: *Lệnh đóng gói do hệ thống tự sinh khi mẻ đạt.*
 - Mục "Kết quả đóng gói" đã ẩn (link cũ mở màn này).
 

@@ -112,6 +112,7 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>T19: đến điểm (Kế hoạch → Đã đến), có thể kèm nhiệt độ.</summary>
+        [Security.Permission("log-route", PermissionAction.Edit, OrScreens = ["log-my-trip"])] // GH-2.1: tài xế OPS-DRV – service chặn chuyến không phải của mình
         [HttpPost("Arrive")]
         public async Task<IActionResult> Arrive([FromForm] DeliveryStopArriveRequest request)
         {
@@ -131,6 +132,7 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>T19: bàn giao + POD – nhiệt độ bàn giao ≥ 60 °C; đơn hàng → Đã giao khi đủ; suất bị từ chối → phản ánh PA-.</summary>
+        [Security.Permission("log-route", PermissionAction.Edit, OrScreens = ["log-my-trip"])]
         [HttpPost("Deliver")]
         public async Task<IActionResult> Deliver([FromForm] DeliveryStopDeliverRequest request)
         {
@@ -150,6 +152,7 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>T19: giao thất bại (lý do bắt buộc) – đơn hàng giữ Đang sản xuất để giao bù.</summary>
+        [Security.Permission("log-route", PermissionAction.Edit, OrScreens = ["log-my-trip"])]
         [HttpPost("Fail")]
         public async Task<IActionResult> Fail([FromForm] DeliveryStopFailRequest request)
         {
@@ -169,7 +172,7 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>UI-6.35 (D-116): form bàn giao của tài xế.</summary>
-        [Security.Permission("log-execution", PermissionAction.View, OrScreens = ["log-route"])]
+        [Security.Permission("log-execution", PermissionAction.View, OrScreens = ["log-route", "log-my-trip"])]
         [HttpGet("GetHandover")]
         public async Task<IActionResult> GetHandover(Guid id)
         {

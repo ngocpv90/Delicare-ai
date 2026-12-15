@@ -36,7 +36,25 @@ namespace AppDelicare.Model.Model
         public List<PackagingNormRowModel> ListRow { get; set; } = [];
         /// <summary>Phiếu xuất bao bì Nháp đang chờ ghi sổ (mọi ca).</summary>
         public int DraftIssues { get; set; }
+        /// <summary>GH-2.2 (D-198 i): tab Lịch sử phiên bản – mọi phiên bản định mức của từng loại suất (mới trước).</summary>
+        public List<PackagingNormVersionModel> ListHistory { get; set; } = [];
         public bool AutoPost { get; set; }
+    }
+
+    public sealed class PackagingNormVersionModel
+    {
+        public string Meal { get; set; } = string.Empty;
+        public string? MealLabel { get; set; }
+        public int VersionNo { get; set; }
+        public string? VersionCode { get; set; }
+        public string? Status { get; set; }
+        public string? StatusName { get; set; }
+        public bool IsActive { get; set; }
+        public DateTime? EffectiveFrom { get; set; }
+        public DateTime? EffectiveTo { get; set; }
+        public DateTime? ApprovedAt { get; set; }
+        public DateTime? CreatedDate { get; set; }
+        public int LineCount { get; set; }
     }
 
     public sealed class PackagingSupplyModel

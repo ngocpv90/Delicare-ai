@@ -68,10 +68,10 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | X (IX) | X (IX) | X (IX) |
 | Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) | X (IX) | X (IX) | — |
 | Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | X | X | X | X (IX) |
-| Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | X | X | X | X (IX) |
-| Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X | X | X | Sửa (Xuất) |
-| Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | X | X | X | X (IX) |
+| Đóng gói & Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | X | X | X | X + Thêm (IX) |
 | Nhân sự › Chấm công | `hr-attendance` | X | X | X | X (IX) |
+| Danh mục hệ thống › Loại hộp / khay | `log-packaging-type` | X | X | X | Sửa (Xuất) |
+| Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | X | X | X | X (IX) |
 | Tài liệu & Tri thức › 10 Ban GĐ | `knowledge?folder=10` | S | X | S | — |
 | Tài liệu & Tri thức › 60 Kế toán | `knowledge?folder=60` | X | X | X | S |
 | Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X | X | S | X |

@@ -405,7 +405,8 @@ namespace AppDelicare.Services.Implement
                 PlannedStart = plannedStart ?? firstArrival?.AddMinutes(-_rules.TransportMinutesBeforeCutoff),
                 PlannedEnd = plannedEnd,
                 Status = DeliveryRouteStatus.Planned,
-                Name = DeliveryRules.Clean(name) ?? $"Chuyến {(shift?.Code is { } sc ? sc + " " : string.Empty)}{date:dd/MM} – xe {vehicleCode}",
+                // GH-2 (D-88 c): tên chuyến dùng tên ca (Sáng / Trưa…), không mã ca kỹ thuật (SANG_6H).
+                Name = DeliveryRules.Clean(name) ?? $"Chuyến {((shift?.Name ?? shift?.Code) is { } sc ? sc + " " : string.Empty)}{date:dd/MM} – xe {vehicleCode}",
                 Description = DeliveryRules.Clean(description),
             };
             _unitOfWork.DeliveryRouteRepository.Add(route);
@@ -1171,6 +1172,10 @@ namespace AppDelicare.Services.Implement
                 if (route == null)
                 {
                     return Fail(ConstantHelper.Message.RouteNotFound);
+                }
+                if (await DeliveryRules.DriverScopeErrorAsync(_permissions, db, actor.UserId, route) is { } scope)
+                {
+                    return Fail(scope);
                 }
                 if (route.Status is not (DeliveryRouteStatus.Planned or DeliveryRouteStatus.Loading))
                 {

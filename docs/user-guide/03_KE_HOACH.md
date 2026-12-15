@@ -47,8 +47,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | X |
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | X |
 | Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | X |
-| Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | S |
 | Danh mục hệ thống › Dây chuyền & trạm bếp | `prod-line` | Q |
+| Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | S |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X |
 | Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X |
 | Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | X |

@@ -33,6 +33,7 @@ namespace AppDelicare.Services.Implement
             [SourceSales] = "Kinh doanh", [SourceSalesHead] = "Duyệt đơn hàng", [SourcePurchase] = "Mua hàng", [SourceWarehouse] = "Kho", [SourceRecipe] = "Hậu kiểm công thức", [SourceProduction] = "Sản xuất",
             [SourcePrep] = "Sơ chế", [SourceApproval] = "Chờ tôi duyệt", [SourceComplaint] = "Phản ánh", [SourceContract] = "Hợp đồng", [SourceDispatch] = "Điều phối giao hàng",
             [SourceQaReview] = "Hậu kiểm QA", [SourceQaHold] = "Tạm giữ khẩn cấp", [SourceQaFix] = "Khắc phục ATTP",
+            [SourcePacking] = "Chia suất", [SourceDriver] = "Chuyến của tôi", [SourceRecon] = "Đối soát suất ăn",
         };
         private static readonly string[] ConfirmedStatuses = [OrderStatus.Confirmed, OrderStatus.Locked, OrderStatus.InProduction, OrderStatus.Delivered, OrderStatus.Reconciled];
 

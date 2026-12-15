@@ -47,13 +47,14 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S | S |
 | Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | S | — |
 | Đóng gói & Giao hàng › Chia suất & đóng gói | `log-packing-order` | S | — |
-| Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X | — |
-| Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | X | — |
+| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | X | — |
 | Nhân sự › Phân ca | `hr-shift-assign` | X | — |
 | Nhân sự › Chấm công | `hr-attendance` | X | — |
 | Nhân sự › Nghỉ & đổi ca | `hr-leave` | X | — |
 | Danh mục hệ thống › Ca làm việc | `hr-shift` | X | — |
 | Danh mục hệ thống › Dây chuyền & trạm bếp | `prod-line` | X | S |
+| Danh mục hệ thống › Loại hộp / khay | `log-packaging-type` | X | — |
+| Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | X | — |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X |
 | Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X | X |
 | Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | S | — |

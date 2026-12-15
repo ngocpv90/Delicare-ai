@@ -67,7 +67,7 @@ namespace AppDelicare.Tests.Security
                     .ToDictionary(m => (m.Groups[1].Value, m.Groups[2].Value), m => string.Concat(Enumerable.Range(3, 7).Select(i => m.Groups[i].Value)));
                 expected.Should().NotBeEmpty();
                 var roles = expected.Keys.Select(k => k.Item1).Distinct().ToList();
-                roles.Should().HaveCount(20, "KHO-2.1 (D-164 a): + OPS-KSTORE Nhân viên kho bảo quản");
+                roles.Should().HaveCount(21, "KHO-2.1 (D-164 a): + OPS-KSTORE Nhân viên kho bảo quản; GH-2.3 (D-198 f): + OPS-DRV Tài xế");
 
                 var actual = new Dictionary<(string, string), string>();
                 await using (var cmd = new SqlCommand("""
@@ -115,6 +115,11 @@ namespace AppDelicare.Tests.Security
                 F("OPS-KSTORE", "#/scm-inv-balance").Should().Be("1000110", "KHO-2.1: kho bảo quản xem tồn + lô + sổ kho");
                 F("OPS-KSTORE", "#/scm-stockcount").Should().Be("1110110", "KHO-2.1: kho bảo quản kiểm kê kho mình");
                 F("OPS-KSTORE", "#/scm-po").Should().Be("0000000", "kho bảo quản không xem đơn mua");
+                F("OPS-DRV", "#/log-my-trip").Should().Be("1110000", "GH-2.3 (D-198 f): tài xế – Chuyến của tôi");
+                F("OPS-DRV", "#/log-route").Should().Be("0000000", "tài xế không có quyền điều phối");
+                F("OPS-DRV", "#/hr-my").Should().Be("1000000", "Việc của tôi");
+                F("OPS-KIT", "#/log-execution").Should().Be("1000000", "GH-2.3: bếp xem Sổ giao hàng");
+                F("OPS-LOG", "#/log-route").Should().StartWith("1", "điều phối giữ quyền Giao hàng hôm nay");
                 F("OPS-SCM", "#/scm-gr").Should().Be("1000000", "người mua không ghi sổ nhập");
                 F("OPS-SCM", "#/wf-inbox?type=scm-pm").Should().Be("0000000", "PM-1 (D-180 d): người lập phiếu mua không duyệt");
                 F("OPS-SCM-HEAD", "#/wf-inbox?type=scm-pr-l1").Should().Be("0000000", "PM-1: mục duyệt đề nghị mua cũ ẩn + thu quyền");

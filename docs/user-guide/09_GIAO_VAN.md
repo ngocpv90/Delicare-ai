@@ -7,7 +7,7 @@ updated: 2026-11-28
 
 ## 1. Bạn là ai
 
-- Nhóm quyền: **OPS-LOG** (1.4 Điều phối giao nhận – điều phối viên, tài xế).
+- Nhóm quyền: **OPS-LOG** (1.4 Điều phối giao nhận – điều phối viên) · **OPS-DRV – Tài xế** (GH-2, D-198 f: chỉ Chuyến của tôi + Việc của tôi + Hướng dẫn; tài xế cũ thuộc OPS-LOG giữ nguyên quyền).
 - Bot dùng: **Vận hành** (phân hệ 🚚 Giao vận) – **kênh chính của tài xế**; QR dán trên xe. Trưởng điều phối được cấp thêm bot **Điều hành**.
 - Việc chính: lập đơn giao, lập chuyến nhiều xe theo khu vực, sắp điểm dừng, xếp hàng lên xe, xuất bến (đo nhiệt độ ≥ 60 °C), đến điểm, bàn giao + POD / giao thất bại, thu hồi khay hộp, sổ bao bì, phản ánh về giao hàng.
 
@@ -16,38 +16,38 @@ updated: 2026-11-28
 <!-- MENU5:BEGIN – bảng sinh từ ma trận D-79 (tools/AppDelicare.CodeGen --layers security), không sửa tay -->
 Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
-| Menu › Mục | screen-id | OPS-LOG |
-|---|---|---|
-| Việc của tôi › Việc của tôi | `hr-my` | X |
-| Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt |
-| Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt |
-| Điều hành › Giao việc | `ai-tasks` | S |
-| Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X |
-| Kinh doanh › Khách hàng | `crm-customer` | X |
-| Kinh doanh › Đơn hàng theo ngày | `crm-order` | X |
-| Sản xuất › Kế hoạch sản xuất | `prod-plan` | X |
-| Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | S |
-| Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) |
-| Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | S |
-| Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S |
-| Đóng gói & Giao hàng › Chia suất & đóng gói | `log-packing-order` | X |
-| Đóng gói & Giao hàng › Giao hàng hôm nay | `log-route` | S |
-| Đóng gói & Giao hàng › Chuyến của tôi | `log-my-trip` | Sửa |
-| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | S |
-| Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | S |
-| Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | S |
-| Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | X |
-| Danh mục hệ thống › Xe giao hàng | `log-vehicle` | Q |
-| Tài liệu & Tri thức › Kho tri thức | `knowledge` | X |
-| Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X |
-| Tài liệu & Tri thức › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | X |
-| Tài liệu & Tri thức › 45 ATTP | `knowledge?folder=45` | X |
-| Tài liệu & Tri thức › 55 Giao vận | `knowledge?folder=55` | S |
-| Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | X |
-| Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X |
-| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | X |
-| Tài liệu & Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | X (IX) |
-| Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X |
+| Menu › Mục | screen-id | OPS-LOG | OPS-DRV |
+|---|---|---|---|
+| Việc của tôi › Việc của tôi | `hr-my` | X | X |
+| Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — |
+| Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — |
+| Điều hành › Giao việc | `ai-tasks` | S | — |
+| Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X | — |
+| Kinh doanh › Khách hàng | `crm-customer` | X | — |
+| Kinh doanh › Đơn hàng theo ngày | `crm-order` | X | — |
+| Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | — |
+| Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | S | — |
+| Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) | — |
+| Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | S | — |
+| Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S | — |
+| Đóng gói & Giao hàng › Chia suất & đóng gói | `log-packing-order` | X | — |
+| Đóng gói & Giao hàng › Giao hàng hôm nay | `log-route` | S | — |
+| Đóng gói & Giao hàng › Chuyến của tôi | `log-my-trip` | Sửa | S |
+| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | S | — |
+| Đóng gói & Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | S | — |
+| Danh mục hệ thống › Xe giao hàng | `log-vehicle` | Q | — |
+| Danh mục hệ thống › Loại hộp / khay | `log-packaging-type` | S | — |
+| Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | X | — |
+| Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X |
+| Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X | X |
+| Tài liệu & Tri thức › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | X | — |
+| Tài liệu & Tri thức › 45 ATTP | `knowledge?folder=45` | X | — |
+| Tài liệu & Tri thức › 55 Giao vận | `knowledge?folder=55` | S | — |
+| Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | X | X |
+| Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X | X |
+| Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | X | X |
+| Tài liệu & Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | X (IX) | — |
+| Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X |
 <!-- MENU5:END -->
 
 ## 3. Việc trong ngày
@@ -82,27 +82,33 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 - **Bot:** "🚚 Chuyến … đủ hàng"; sắp trễ / đã trễ theo giờ của ca.
 
 ### 4.2 Chuyến của tôi – `log-my-trip` (tài xế, điện thoại)
-Chỉ chuyến có mình là tài xế. Chọn ngày, **nút ca** (cao ≥ 44 px).
+Chỉ chuyến có mình là tài xế (nhóm **OPS-DRV – Tài xế** chỉ có màn này + Việc của tôi; điều phối OPS-LOG lái xe cũng dùng). Chuyến chưa xếp lên xe → thông báo "Chuyến chưa xếp lên xe" – chờ điều phối xếp khi đủ thực đơn của ca. Chọn ngày, **nút ca** (cao ≥ 44 px).
 - Chuyến đã xếp → **Đo nhiệt độ & xuất bến** (như 4.1 bước 3).
 - Đang giao → mỗi điểm một thẻ:
   - **Đã đến** – gửi tọa độ máy (không cho phép định vị vẫn ghi được, chờ tối đa vài giây).
-  - **Bàn giao…** – Số suất giao, Khách nhận (≤ số giao), **Người nhận*** (điền sẵn), Điện thoại, Nhiệt độ (dưới 60 °C ghi khắc phục), Ghi chú, **Thu khay kỳ trước** (điền sẵn số còn ở khách) → **Ghi bàn giao**: xác nhận giao + khay giao đi + khay thu về trong một lần ghi.
+  - **Bàn giao…** – Số suất giao, Khách nhận (≤ số giao), **Người nhận*** (điền sẵn), Điện thoại, Nhiệt độ (dưới 60 °C ghi khắc phục), Ghi chú, **Ảnh phiếu giao / suất ăn tại điểm** (tùy chọn – chụp bằng điện thoại; xem lại ở Sổ giao hàng › Giao nhận), **Thu khay kỳ trước** (điền sẵn số còn ở khách) → **Ghi bàn giao**: xác nhận giao + khay giao đi + khay thu về trong một lần ghi.
   - **Giao thất bại** – lý do theo danh mục + ghi chú → điểm vào tab **Cần giao lại** của Giao hàng hôm nay, điều phối nhận tin ngay.
   - **Chỉ đường** – mở bản đồ tới địa chỉ điểm.
 - Khách nhận ít hơn số giao → ô **Lý do khách không nhận*** → hệ thống tự tạo phản ánh `PA-…` đúng phân loại.
 
-### 4.3 Sổ giao hàng – `log-execution` (tra cứu)
-- Tab **Chuyến**: tuần (‹ ›), lọc **Ca** / **Trạng thái**; cột Ngày · Chuyến · Ca · Xe · Tài xế · Điểm · Nhiệt độ xuất bến · Trạng thái; bấm dòng → chi tiết chuyến.
-- Tab **Sổ giao nhận**: các lần bàn giao trong ngày – chỉ xem, **In** phiếu giao nhận.
-- Tab **Bản đồ**: vị trí theo sự kiện có tọa độ (đến điểm, giao thất bại) – không phải định vị liên tục.
-- Link cũ `#/log-execution?mode=driver` mở **Chuyến của tôi**; `?tab=board` mở tab Đang giao của Giao hàng hôm nay.
+### 4.3 Sổ giao hàng – `log-execution` (tra cứu, GH-2 – D-198 g)
+Năm tab, theo tuần (‹ ›), tab hiện theo quyền: **Chuyến · Giao nhận · Chia suất** (quyền Xem Sổ giao hàng – Bếp, Điều phối, Điểm phát, Kế toán, Điều hành) · **Khay hộp** (quyền Xem `log-packaging-ledger`) · **Bản đồ**.
+- **Chuyến**: lọc **Ca** / **Trạng thái**; cột Ngày · Chuyến · Ca · Xe · tài xế · Điểm đã giao · Nhiệt độ xuất bến · Khay thu · Trạng thái; bấm dòng → trang chuyến.
+- **Giao nhận**: các lần bàn giao – chỉ xem, **In** phiếu giao nhận; dòng có ảnh → **Xem ảnh** (xem ngay trong trang, nút **Tải về**).
+- **Chia suất**: kết quả chia theo ngày · ca · điểm giao · món (phần, hỏng / thiếu + lý do, mẻ); chip "n hỏng / thiếu ›" ở Chia suất & đóng gói mở thẳng tab này đã lọc.
+- **Khay hộp**: xem 4.4.
+- **Bản đồ**: vị trí theo sự kiện có tọa độ (đến điểm, giao thất bại) – không phải định vị liên tục.
+- Link cũ `#/log-execution?mode=driver` mở **Chuyến của tôi**; `?tab=board` mở tab Đang giao của Giao hàng hôm nay; `#/log-packaging-ledger` mở tab Khay hộp.
 
-### 4.4 Khay hộp theo khách – `log-packaging-ledger` (UI-6.35)
-Mục "Thu hồi hộp / khay" đã ẩn (link cũ mở tab Phiếu thu hồi). **Khay giao đi và thu về ghi tự động khi tài xế bàn giao** – không ghi tay.
-1. Tab **Còn ở khách**: 4 thẻ – Khay còn ở khách (số khách) · **Quá hạn thu** (quá `ContainerReturnDueDays` = 3 ngày) · Vượt ngưỡng thất thoát · Đã thu lũy kế (hỏng). Bảng theo khách × loại: Đã giao, Đã thu, Hỏng, Thất thoát, **Còn ở khách**, **Quá hạn thu**, Tỷ lệ thất thoát (đỏ khi vượt ngưỡng).
-2. Tab **Phiếu thu hồi**: mỗi lần giao có khay sinh một phiếu Chờ thu hồi; tài xế thu ở lần giao sau – chỉ xem (phải thu, thu về, hỏng, kết quả kiểm tra, trạng thái).
-3. Tab **Sổ bao bì**: mọi dòng sổ – chỉ xem.
-- **Ghi thất thoát** (nút đầu màn): Khách hàng*, Loại*, Số lượng*, Lý do* – ghi tay duy nhất còn lại (mất / khách làm hỏng không trả). Sổ không sửa / xóa.
+### 4.4 Khay hộp – tab của Sổ giao hàng (`log-packaging-ledger` ẩn khỏi menu, giữ quyền)
+**Khay giao đi và thu về ghi tự động khi tài xế bàn giao** – không ghi tay.
+1. **Khay tại bếp** (đầu tab): mỗi loại – sạch · đang vệ sinh · chờ kiểm · cần ngày mai (suất đã chốt × số khay mỗi suất) → **đủ / thiếu N**.
+   - **Khai tồn / nhập khay mới…** (quyền Thêm): chọn loại (điền sẵn loại thiếu nhiều nhất) rồi chọn
+     - **Đếm thực tế (khai tồn)** – mặc định: gõ số khay sạch đếm được; hệ thống ghi một dòng điều chỉnh để số "sạch" **bằng đúng số đếm** (khớp sổ → báo "Số khay đếm khớp sổ – không cần ghi").
+     - **Nhập thêm khay mới** – cộng thêm số khay mua mới.
+   - **Loại khay hỏng…**: loại (điền sẵn loại sạch nhiều nhất), số (không quá số sạch), lý do.
+2. Bảng **khách × loại**: Đã giao, Đã thu, Hỏng, Thất thoát, **Còn ở khách**, **Quá hạn thu** (quá `ContainerReturnDueDays` = 3 ngày), Tỷ lệ thất thoát (đỏ khi vượt ngưỡng), Phí thất thoát / cái; lọc Loại / Quá hạn / Ngưỡng; chip đầu màn "n khách quá hạn thu" / "n vượt ngưỡng". Bấm dòng → sổ của khách × loại (chỉ xem; ‹ n / N › sang dòng khác).
+3. **Ghi thất thoát** (quyền Thêm): chọn dòng → nút "Ghi thất thoát n dòng…" – số lượng + lý do (khách làm mất / hỏng không trả). Sổ không sửa / xóa.
 - Bot nhắc điều phối khi khách có khay quá hạn thu (1 tin / khách / ngày).
 
 ### 4.7 Phản ánh – `log-complaint`

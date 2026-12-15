@@ -29,8 +29,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kinh doanh › Phản ánh khách hàng | `log-complaint` | S |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X |
 | Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | S |
-| Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | S |
-| Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X |
+| Đóng gói & Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | S |
+| Danh mục hệ thống › Loại hộp / khay | `log-packaging-type` | X |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X |
 | Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X |
 | Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | X |

@@ -212,6 +212,24 @@ namespace AppDelicare.Services.Implement
         /// </summary>
         /// <summary>UI-6.49 (6) (D-127 e): mục duyệt "Phê duyệt › Xếp xe chưa đủ hàng" (#/wf-inbox?type=log-load-short) – Load kèm OverrideReason khi chuyến chưa đủ thực đơn.</summary>
         public const string LoadShortApproveScreen = "log-load-short";
+
+        /// <summary>GH-2.3 (D-198 f): màn Chuyến của tôi – nhóm Tài xế (OPS-DRV) chỉ có quyền này, không có quyền điều phối.</summary>
+        public const string MyTripScreen = "log-my-trip";
+
+        /// <summary>
+        /// GH-2.1 (D-198 f): người có Sửa "Giao hàng hôm nay" (điều phối) thao tác mọi chuyến; người chỉ có Sửa "Chuyến của tôi" (tài xế) chỉ thao tác chuyến mình là tài xế
+        /// (nhân viên gắn tài khoản = DeliveryRoute.DriverId). Trả câu lỗi (null = được).
+        /// </summary>
+        public static async Task<string?> DriverScopeErrorAsync(IPermissionService permissions, DatabaseContext db, Guid userId, DeliveryRoute route)
+        {
+            var perms = await permissions.GetAsync(userId);
+            if (permissions.IsAllowed(perms, "log-route", PermissionAction.Edit))
+            {
+                return null;
+            }
+            var employee = await Identity.PersonLink.EmployeeOfUserAsync(db, userId);
+            return employee != null && route.DriverId == employee.Id ? null : string.Format(ConstantHelper.Message.RouteNotMyTrip, RouteNumber(route));
+        }
         /// <summary>LOG2-E19-1: loại yêu cầu duyệt "Xếp xe chưa đủ hàng" (BusinessId = chuyến).</summary>
         public const string LoadShortBusinessType = "DELIVERY_LOAD_SHORT";
 

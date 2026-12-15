@@ -47,6 +47,8 @@ namespace AppDelicare.Model.Helper
             ["#/qc-cleaning"] = ("#/qc-record", "Ghi ATTP hôm nay"),
             ["#/qc-cleaning-result"] = ("#/qc-record", "Ghi ATTP hôm nay"),
             ["#/qc-inspection"] = ("#/qc-book", "Sổ ATTP"),
+            // GH-2.3 (D-198 b): Khay hộp theo khách = tab Khay hộp của Sổ giao hàng – giữ dòng quyền (IsActive = 1), không lên thanh bên.
+            ["#/log-packaging-ledger"] = ("#/log-execution", "Sổ giao hàng"),
         };
 
         public static bool IsTab(string? metaLink) => metaLink != null && ParentOf.ContainsKey(metaLink.Split('?')[0]);

@@ -232,7 +232,7 @@ namespace AppDelicare.Services.Implement
                 {
                     return Fail(string.Format(ConstantHelper.Message.PackagingManualTypeInvalid, string.Join(", ", PackagingTransactionType.Manual)));
                 }
-                if (request.Quantity <= 0)
+                if (request.Quantity < 0 || (request.Quantity == 0 && !request.Stocktake))
                 {
                     return Fail(ConstantHelper.Message.PackagingQuantityInvalid);
                 }
@@ -251,7 +251,15 @@ namespace AppDelicare.Services.Implement
                     return Fail(packagingError);
                 }
                 packaging = packagingCode!;
-                var customer = await db.Customer.AsNoTracking().FirstOrDefaultAsync(c => c.Id == request.CustomerId && !c.IsDeleted);
+                if (request.CustomerId is not { } customerId || customerId == Guid.Empty)
+                {
+                    return await KitchenAsync(type, packaging, reason);
+                }
+                if (type == PackagingTransactionType.Available || request.Stocktake)
+                {
+                    return Fail(ConstantHelper.Message.PackagingAvailableNeedNoCustomer);
+                }
+                var customer = await db.Customer.AsNoTracking().FirstOrDefaultAsync(c => c.Id == customerId && !c.IsDeleted);
                 if (customer == null)
                 {
                     return Fail(ConstantHelper.Message.ComplaintCustomerNotFound);
@@ -296,6 +304,51 @@ namespace AppDelicare.Services.Implement
                 _unitOfWork.RollbackTransaction();
                 _unitOfWork.DbContext.ChangeTracker.Clear();
                 return Result<PackagingRecordModel>.Fail(message);
+            }
+
+            // GH-2.1 ⑪ (D-198 h, CEO2-E24-2): khay tại bếp – khai tồn đầu kỳ / khay mới mua (AVAILABLE) hoặc loại khay hỏng (LOSS, không quá số sẵn sàng). Sổ chỉ ghi thêm.
+            async Task<IResult<PackagingRecordModel>> KitchenAsync(string type, string packaging, string reason)
+            {
+                if (!PackagingTransactionType.Kitchen.Contains(type))
+                {
+                    return Fail(ConstantHelper.Message.PackagingKitchenOnly);
+                }
+                var actor = _currentActor.RequireActor();
+                var db = _unitOfWork.DbContext;
+                if (request.Stocktake)
+                {
+                    if (type != PackagingTransactionType.Available)
+                    {
+                        return Fail(ConstantHelper.Message.PackagingKitchenOnly);
+                    }
+                    // Khai tồn = đếm thực tế: ghi 1 dòng điều chỉnh bằng phần chênh với sổ (sổ chỉ ghi thêm, không sửa dòng cũ).
+                    decimal book = (await PackagingRules.KitchenBalanceByTypeAsync(db, packaging)).GetValueOrDefault(packaging);
+                    decimal delta = request.Quantity - book;
+                    if (delta == 0)
+                    {
+                        _unitOfWork.RollbackTransaction();
+                        return Result<PackagingRecordModel>.Success(new PackagingRecordModel(), ConstantHelper.Message.PackagingStocktakeMatched);
+                    }
+                    string note = $"Khai tồn tại bếp: đếm thực tế {PackagingRules.Num(request.Quantity)} (sổ {PackagingRules.Num(book)}) – " + reason;
+                    var adj = PackagingRules.Add(_unitOfWork, actor, _clock.Now, delta > 0 ? PackagingTransactionType.Available : PackagingTransactionType.Loss, packaging, Math.Abs(delta), null, null,
+                        delta > 0 ? PackagingCondition.Good : PackagingCondition.Damaged, note);
+                    await _unitOfWork.PackagingLedgerRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
+                    _unitOfWork.CommitTransaction();
+                    return Result<PackagingRecordModel>.Success(new PackagingRecordModel { Ledger = adj }, ConstantHelper.Message.SaveSuccess);
+                }
+                if (type == PackagingTransactionType.Loss)
+                {
+                    decimal ready = await PackagingRules.KitchenReadyAsync(db, packaging);
+                    if (request.Quantity > ready)
+                    {
+                        return Fail(string.Format(ConstantHelper.Message.PackagingKitchenOverStock, PackagingRules.Num(Math.Max(0, ready)), packaging, PackagingRules.Num(request.Quantity)));
+                    }
+                }
+                string? condition = type == PackagingTransactionType.Loss ? DeliveryRules.Clean(request.ConditionCode)?.ToUpperInvariant() ?? PackagingCondition.Damaged : PackagingCondition.Good;
+                var row = PackagingRules.Add(_unitOfWork, actor, _clock.Now, type, packaging, request.Quantity, null, null, condition, "Ghi tay tại bếp: " + reason);
+                await _unitOfWork.PackagingLedgerRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
+                _unitOfWork.CommitTransaction();
+                return Result<PackagingRecordModel>.Success(new PackagingRecordModel { Ledger = row }, ConstantHelper.Message.SaveSuccess);
             }
         }
     }

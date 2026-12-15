@@ -26,10 +26,51 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
+                DateTime day = (date ?? _clock.Today).Date;
+                return Result<TrackBoardModel>.Success(await TrackAsync(day, day, driverId, null), ConstantHelper.Message.GetAllSuccessfully);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetTrackBoard: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        /// <summary>Sổ giao hàng tối đa 62 ngày một lần đọc.</summary>
+        public const int BookMaxDays = 62;
+
+        /// <summary>
+        /// GH-2.1 ⑦ (D-198 g): Sổ giao hàng › tab Chuyến – đọc MỘT lần theo khoảng ngày (thay 7 lần gọi GetTrackBoard); lọc ca tùy chọn. Dùng lại truy vấn Track.
+        /// </summary>
+        public async Task<IResult<TrackBoardModel>> GetBook(DateTime? from, DateTime? to, Guid? shiftId)
+        {
+            try
+            {
+                DateTime dTo = (to ?? _clock.Today).Date, dFrom = (from ?? dTo.AddDays(-6)).Date;
+                if (dFrom > dTo)
+                {
+                    (dFrom, dTo) = (dTo, dFrom);
+                }
+                if ((dTo - dFrom).TotalDays >= BookMaxDays)
+                {
+                    dFrom = dTo.AddDays(-(BookMaxDays - 1));
+                }
+                return Result<TrackBoardModel>.Success(await TrackAsync(dFrom, dTo, null, shiftId), ConstantHelper.Message.GetAllSuccessfully);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetBook: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        private async Task<TrackBoardModel> TrackAsync(DateTime from, DateTime to, Guid? driverId, Guid? shiftId)
+        {
+            {
                 var db = _unitOfWork.DbContext;
-                DateTime day = (date ?? _clock.Today).Date, next = day.AddDays(1), now = _clock.Now;
+                DateTime day = from.Date, next = to.Date.AddDays(1), now = _clock.Now;
                 var routes = await db.DeliveryRoute.AsNoTracking().Where(r => !r.IsDeleted && r.DeliveryDate >= day && r.DeliveryDate < next && r.Status != "Cancelled"
-                        && (driverId == null || r.DriverId == driverId)).OrderBy(r => r.PlannedStart).ThenBy(r => r.RouteNo).ToListAsync();
+                        && (driverId == null || r.DriverId == driverId)).OrderBy(r => r.DeliveryDate).ThenBy(r => r.PlannedStart).ThenBy(r => r.RouteNo).ToListAsync();
                 var routeIds = routes.Select(r => r.Id).ToList();
                 var stops = await db.DeliveryStop.AsNoTracking().Where(s => !s.IsDeleted && routeIds.Contains(s.DeliveryRouteId)).OrderBy(s => s.SequenceNo).ToListAsync();
                 var doIds = stops.Where(s => s.DeliveryOrderId != null).Select(s => s.DeliveryOrderId!.Value).Distinct().ToList();
@@ -49,10 +90,17 @@ namespace AppDelicare.Services.Implement
                     .Select(l => new { l.Note, l.Quantity }).ToListAsync());
                 var shiftIds = dos.Values.Where(d => d.ShiftId != null).Select(d => d.ShiftId!.Value).Distinct().ToList();
                 var shifts = await db.Shift.AsNoTracking().Where(s => shiftIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id);
+                // GH-2.1 (D-198 f): khay còn ở khách (kỳ trước, trước ngày giao) – thẻ điểm "thu n khay" cho tài xế.
+                var trayRows = await db.PackagingLedger.AsNoTracking()
+                    .Where(l => !l.IsDeleted && l.CustomerId != null && custIds.Contains(l.CustomerId.Value) && l.TransactionAt < next
+                        && (l.TransactionType == PackagingTransactionType.Out || l.TransactionType == PackagingTransactionType.In || l.TransactionType == PackagingTransactionType.Loss))
+                    .Select(l => new { CustomerId = l.CustomerId!.Value, l.TransactionAt, l.TransactionType, l.Quantity }).ToListAsync();
+                decimal TraysDue(Guid customerId, DateTime before) => Math.Max(0m, trayRows.Where(x => x.CustomerId == customerId && x.TransactionAt < before).Sum(x => PackagingRules.Sign(x.TransactionType) * x.Quantity));
                 var model = new TrackBoardModel { Date = day };
                 foreach (var r in routes)
                 {
                     var rStops = stops.Where(s => s.DeliveryRouteId == r.Id).ToList();
+                    DateTime rDay = r.DeliveryDate.Date;
                     var last = events.LastOrDefault(e => e.DeliveryRouteId == r.Id);
                     // GH-1 (UAT E19): nhiệt độ xuất bến = lần đo cấp chuyến CUỐI trước giờ xuất bến (đo lại sau khắc phục), không phải lần đầu.
                     var dispatch = events.LastOrDefault(e => e.DeliveryRouteId == r.Id && e.TemperatureC != null && e.DeliveryOrderId == null && (r.ActualStart == null || e.EventAt <= r.ActualStart.Value.AddMinutes(1)))
@@ -61,7 +109,7 @@ namespace AppDelicare.Services.Implement
                     {
                         Id = r.Id, RouteNo = DeliveryRules.RouteNumber(r), VehicleName = r.VehicleId is { } v ? vehs.GetValueOrDefault(v) : null, DriverId = r.DriverId,
                         DriverName = r.DriverId is { } dr ? drvs.GetValueOrDefault(dr) : null, PlannedStart = r.PlannedStart, ActualStart = r.ActualStart, DispatchTemperature = dispatch?.TemperatureC,
-                        Status = r.Status, StatusName = DeliveryRouteStatus.Label(r.Status), LastPosition = last?.Description, LastPositionAt = last?.EventAt,
+                        Status = r.Status, StatusName = DeliveryRouteStatus.Label(r.Status), LastPosition = last?.Description, LastPositionAt = last?.EventAt, DeliveryDate = rDay,
                     };
                     var rShift = rStops.Select(s => s.DeliveryOrderId is { } x ? dos.GetValueOrDefault(x)?.ShiftId : null).Where(x => x != null).Distinct().ToList();
                     if (rShift.Count == 1 && shifts.TryGetValue(rShift[0]!.Value, out var rs))
@@ -69,13 +117,17 @@ namespace AppDelicare.Services.Implement
                         tr.ShiftId = rs.Id;
                         tr.ShiftName = rs.Name ?? rs.Code;
                     }
+                    if (shiftId != null && tr.ShiftId != shiftId)
+                    {
+                        continue;
+                    }
                     foreach (var s in rStops)
                     {
                         var d = s.DeliveryOrderId is { } did ? dos.GetValueOrDefault(did) : null;
                         var loc = s.DeliveryLocationId is { } lid ? locs.GetValueOrDefault(lid) : null;
                         // GH-1.1 ⑧: trễ so với giờ của ca (khung nhận của điểm nếu nằm trong ca, không thì giờ bắt đầu ca); đơn giao cũ không ca → khung nhận cả ngày.
                         var dShift = d?.ShiftId is { } dsid ? shifts.GetValueOrDefault(dsid) : null;
-                        DateTime? windowEnd = DeliveryRules.ShiftDeadline(day, dShift, loc?.DeliveryWindowTo, _rules);
+                        DateTime? windowEnd = DeliveryRules.ShiftDeadline(rDay, dShift, loc?.DeliveryWindowTo, _rules);
                         var pod = s.DeliveryOrderId is { } pid ? pods.GetValueOrDefault(pid) : null;
                         string code = StopCode(s.StopStatus);
                         bool late = windowEnd != null && ((code is "PLANNED" or "ARRIVED" && now > windowEnd) || (code == "DELIVERED" && (pod?.ReceivedAt ?? s.ActualArrival) > windowEnd));
@@ -86,7 +138,8 @@ namespace AppDelicare.Services.Implement
                             LocationName = loc?.Name, Address = loc?.Address, Status = code, Late = late, PlannedArrival = s.PlannedArrival, ActualArrival = s.ActualArrival, WindowEnd = windowEnd,
                             PlannedMeals = s.PlannedMealQty ?? 0m, Delivered = pod?.DeliveredQuantity ?? s.DeliveredMealQty, Accepted = pod?.AcceptedQuantity,
                             TraysReturned = number == null ? 0 : trays.Where(t => t.Note != null && t.Note.Contains("bàn giao " + number)).Sum(t => t.Quantity),
-                            FailReason = code == "FAILED" ? s.Note : null,
+                            FailReason = code == "FAILED" ? s.Note : null, PhotoUrl = pod?.PhotoUrl,
+                            TraysDue = s.CustomerId is { } tc ? TraysDue(tc, rDay) : 0m,
                         });
                     }
                     model.ListRoute.Add(tr);
@@ -97,12 +150,7 @@ namespace AppDelicare.Services.Implement
                 model.PointsDelivered = all.Count(s => s.Status == "DELIVERED");
                 model.PointsLate = all.Count(s => s.Late);
                 model.PointsFailed = all.Count(s => s.Status == "FAILED");
-                return Result<TrackBoardModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
-            }
-            catch (Exception ex)
-            {
-                Log.Error(string.Concat("[", GetType().Name, "]", " GetTrackBoard: ", ex.ToString()));
-                throw;
+                return model;
             }
         }
 
@@ -151,14 +199,30 @@ namespace AppDelicare.Services.Implement
             }
         }
 
-        /// <summary>BotWatch: điểm sắp trễ (còn ≤ DeliveryLateWarnMinutes tới cuối khung nhận) / đã trễ mà chưa giao → điều phối, một tin / điểm / mức.</summary>
+        /// <summary>
+        /// BotWatch: điểm sắp trễ (còn ≤ DeliveryLateWarnMinutes tới cuối khung nhận) / đã trễ mà chưa giao – một tin / điểm / mức.
+        /// GH-2.1 ⑬ (D-198 k): mã STOP_LATE (trước dùng nhầm ROUTE_READY); người nhận = điều phối (Thêm <c>log-route</c>) + CSKH (Thêm <c>log-complaint</c> – theo quyền, không theo tên nhóm D-31)
+        /// + tài xế của chuyến (nhân viên) + nhân viên kinh doanh phụ trách khách (<c>Customer.UserAssignId</c>). Không còn tin "điểm chưa đến" trùng của BotWatch.
+        /// </summary>
+        /// <summary>GH-2.1 ⑬: người nhận tin điểm trễ theo QUYỀN (Thêm Giao hàng hôm nay = điều phối, Thêm Phản ánh = CSKH) + KD phụ trách khách của từng điểm. Tài xế gửi theo nhân viên.</summary>
+        public static async Task<(HashSet<Guid> Staff, Dictionary<Guid, Guid> OwnerByStop)> LateStopRecipientsAsync(AppDelicare.Data.Connection.DatabaseContext db, IReadOnlyCollection<Guid> stopIds)
+        {
+            var staff = new HashSet<Guid>();
+            foreach (string menu in new[] { "#/log-route", "#/log-complaint" })
+            {
+                staff.UnionWith(await RecipientResolver.UsersWithMenuOnlyAsync(db, menu, true));
+            }
+            var owners = await (from s in db.DeliveryStop.AsNoTracking()
+                                join c in db.Customer.AsNoTracking() on s.CustomerId equals c.Id
+                                where stopIds.Contains(s.Id) && c.UserAssignId != null
+                                select new { s.Id, c.UserAssignId }).ToDictionaryAsync(x => x.Id, x => x.UserAssignId!.Value);
+            return (staff, owners);
+        }
+
         public async Task<int> RemindLateStopsAsync(DateTime now)
         {
-            var board = (await GetTrackBoard(now.Date)).Data;
-            if (board == null)
-            {
-                return 0;
-            }
+            var board = await TrackAsync(now.Date, now.Date, null, null);
+            var (staff, owners) = await LateStopRecipientsAsync(_unitOfWork.DbContext, board.ListRoute.SelectMany(r => r.ListStop).Select(s => s.StopId).ToList());
             int sent = 0;
             foreach (var r in board.ListRoute)
             {
@@ -169,9 +233,19 @@ namespace AppDelicare.Services.Implement
                     {
                         continue;
                     }
-                    sent += await BusinessNotifier.ToMenusAsync(_notifications, _unitOfWork.DbContext, NotificationCatalog.RouteReady, ["#/log-route", "#/log-execution"],
-                        new { title = $"{(late ? "Đã trễ" : "Sắp trễ")} – {s.CustomerName} {s.LocationName}", detail = $"Chuyến {r.RouteNo}, điểm #{s.SequenceNo}: khung nhận đến {s.WindowEnd:HH:mm}, chưa giao" },
-                        $"{NotificationCatalog.RouteReady}:{(late ? "LATE" : "SOON")}:{s.StopId:N}");
+                    var users = new HashSet<Guid>(staff);
+                    if (owners.TryGetValue(s.StopId, out var owner))
+                    {
+                        users.Add(owner);
+                    }
+                    string key = $"{NotificationCatalog.StopLate}:{(late ? "LATE" : "SOON")}:{s.StopId:N}";
+                    sent += await BusinessNotifier.SafeEnqueueAsync(_notifications, new NotificationRequest
+                    {
+                        Template = NotificationCatalog.StopLate, UserIds = [.. users], EmployeeIds = r.DriverId is { } drv ? [drv] : [],
+                        Data = new { title = $"{(late ? "Đã trễ" : "Sắp trễ")} – {s.CustomerName} {s.LocationName}", detail = $"Chuyến {r.RouteNo}, điểm #{s.SequenceNo}: khung nhận đến {s.WindowEnd:HH:mm}, chưa giao" },
+                        Buttons = new List<NotificationButton> { new("📍 Mở điểm giao", BusinessNotifier.Callback("dlv", "s", s.StopId)) },
+                        IdempotencyKey = key, CorrelationId = key,
+                    });
                 }
             }
             return sent;
