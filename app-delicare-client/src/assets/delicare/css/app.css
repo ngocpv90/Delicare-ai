@@ -198,6 +198,8 @@ button.chip:hover{border-color:#cfe0b4}
 /* ---------- Alerts ---------- */
 .notice{display:flex;gap:10px;align-items:flex-start;border-radius:11px;padding:11px 13px;font-size:12px;margin-bottom:14px;border:1px solid}
 .notice b{display:block;margin-bottom:2px}
+/* SALES3-EV-2 (UAT-FULL-3-FIX lượt tối): chữ đậm GIỮA đoạn nội dung (khối con) nằm cùng dòng – chỉ tiêu đề đậm đứng riêng */
+.notice > div div b, .notice > div p b{display:inline;margin-bottom:0}
 .notice.gap{background:#FFF6F4;border-color:#F4D2CC;color:#8B3B32}
 .notice.info{background:#F4F8FB;border-color:#D6E5F1;color:#33597C}
 .notice.warn{background:#FFF8EF;border-color:#F8D9B9;color:#8F5216}

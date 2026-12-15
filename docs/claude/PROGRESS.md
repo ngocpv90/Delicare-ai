@@ -670,6 +670,12 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 
 ## Trạng thái hiện tại
 
+### UAT-FULL-3-FIX2 – sửa 2 🟡 lượt tối (nhánh `feat/UAT-FULL-3-FIX2-chu-ca-canh-bao`, 15/12/2026 21:00) · `DONE`
+- **SALES3-EV-1:** luồng sản xuất in tên ca thay mã ca (TRUA → Trưa) ở ghi chú lệnh bổ sung sau chốt, ghi chú lệnh khi phát hành, lỗi thiếu giờ xuất bếp, ghi chú phiếu xuất ca + tin "📦 Phiếu xuất ca" (`ProductionPlanService.cs`, `.Supplement.cs`, `.Issue.cs`); mã giữ ở ShiftCode / số mẻ / khóa chống trùng. Test `AutoPlanAfterLockTests` thêm kiểm tên ca.
+- **SALES3-EV-2:** `app.css` – `.notice` chỉ tiêu đề đậm đứng riêng, chữ đậm trong nội dung nằm cùng dòng (ngăn Đổi số và mọi khung cảnh báo).
+- **Kiểm:** build xanh; test sản xuất 21/21 + AutoPlanAfterLock 8/8; ng build đạt; giao diện thật API 5136 + ng 4211: uat.sal-sales DH-261209-0026 14 → 15 → uat.sal-head duyệt XN-261215-015 → 7 lệnh × 1 suất, ghi chú "ca Trưa", đơn giữ Đang sản xuất; khung cảnh báo câu liền (1440 / 390); responsive-audit `crm-order` / uat.sal-sales 8 lượt 0 lỗi, `prod-plan` / uat.ops-plan 4 lượt 0 lỗi. Ảnh `docs/uat-e2e/2026-12-15/UAT-FULL-3-FIX2/img/flow/` 337–342.
+- **Chưa làm / còn rủi ro:** lệnh / phiếu ghi trước khi sửa giữ chữ mã ca cũ (không sửa dữ liệu tay); chỗ khác ngoài sản xuất còn in mã ca (đổi / nhường ca nhân sự, bao bì theo ca – `HrRequestService`, `ShiftSwapRequestService.Consent`, `ShiftAssignmentService`, `PackagingNormService`) – để task rà chữ riêng; chưa kiểm SQL Server 2022 thật (không đổi SQL).
+
 ### UAT-FULL-3-FIX – sửa 5 lỗi 🟠 (nhánh `feat/UAT-FULL-3-FIX-loi-cam`, 15/12/2026) · `PARTIAL` (còn KSTORE3-E17-1 chỉ có test; SALES3-E05-1 + PLAN3-E06-1 đã đạt giao diện thật lượt tối 15/12)
 - **Kế hoạch:** (1) G3-HN-1 chỉ mục AuditChange + đệm đếm QA chung · (2) KIT3-E16-1 cảnh báo đơn vị bao gói / suất + sửa Sa tế qua luồng công thức · (3) KSTORE3-E17-1 thành phẩm dư của nguyên liệu thô · (4) SALES3-E05-1 sửa sau chốt cho đơn Đang sản xuất, bổ sung phần tăng · (5) PLAN3-E06-1 tin 21:00 cùng nguồn màn Kế hoạch / Mua hàng.
 - **G3-HN-1:** migration `DB/migrations/20261215_01_auditchange_index.sql` (2 chỉ mục không unique – luật 3.1-11; DB dev chạy 1, lần 2 = 0) → đọc trang 45.015 → 945 (đếm QA) / → 3 (lịch sử 1 bản ghi); `CommonService.Alerts` đệm số QA chờ hậu kiểm chung. Đo tải 24 vai × 4 API: 0 lỗi, GetAlerts max 3,3 s (lạnh) → 30–50 ms; 48 phiên 0 lỗi, vòng 4,1 s (trước: >30 s, 500).

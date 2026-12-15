@@ -42,8 +42,17 @@ Lần thử đầu bị từ chối "chỉ xin sửa sau giờ chốt cho đơn 
 Kết luận: SALES3-E05-1 **Đạt** (tăng chỉ bổ sung phần tăng, đơn giữ Đang sản xuất; giảm không sinh lệnh, có tin cho Kế hoạch / Bếp). PLAN3-E06-1 **Đạt** (24 = màn Kế hoạch SX; 16 = Việc của tôi Mua hàng; hết "Cần 0 · ✅ Đủ").
 
 Mới phát hiện (🟡, chưa sửa):
-- SALES3-EV-1 🟡: ghi chú lệnh bổ sung in mã ca "TRUA" (nên "Trưa") – luật chữ D-88 c.
-- SALES3-EV-2 🟡: ngăn Đổi số ở 1440 – khung cảnh báo "Đã qua giờ chốt" xuống dòng vụn từng cụm chữ đậm (ảnh 320).
+- SALES3-EV-1 🟡: ghi chú lệnh bổ sung in mã ca "TRUA" (nên "Trưa") – luật chữ D-88 c. → **đã sửa** (mục dưới).
+- SALES3-EV-2 🟡: ngăn Đổi số ở 1440 – khung cảnh báo "Đã qua giờ chốt" xuống dòng vụn từng cụm chữ đậm (ảnh 320). → **đã sửa** (mục dưới).
+
+## Sửa 2 🟡 lượt tối (nhánh `feat/UAT-FULL-3-FIX2-chu-ca-canh-bao`, 15/12 21:00)
+
+| Mã | Đã sửa | Kiểm | Kết luận |
+|---|---|---|---|
+| SALES3-EV-1 🟡 | Chữ người đọc ở luồng sản xuất in **tên ca** thay mã ca: ghi chú lệnh bổ sung sau chốt, ghi chú lệnh khi phát hành kế hoạch, lỗi thiếu giờ xuất bếp, ghi chú phiếu xuất ca + tin "📦 Phiếu xuất ca" (ProductionPlanService / .Supplement / .Issue). Mã ca vẫn giữ ở cột ShiftCode, số mẻ và khóa chống gửi trùng | Test `AutoPlanAfterLockTests` thêm kiểm "ca Trưa AP9" (8/8 đạt; nhóm sản xuất 21/21). Giao diện thật: uat.sal-sales DH-261209-0026 14 → 15, uat.sal-head duyệt XN-261215-015 → 7 lệnh LS-261215-0010…0016 × 1 suất, ghi chú "– ca Trưa –" (ảnh 341 / 342). Lệnh cũ LS-261215-0003…0009 giữ chữ cũ (dữ liệu đã ghi, không sửa tay) | **Đạt** |
+| SALES3-EV-2 🟡 | CSS chung `.notice`: chữ đậm trong đoạn nội dung (khối con) nằm cùng dòng; chỉ tiêu đề đậm đứng riêng (app.css) – áp mọi khung cảnh báo | Ngăn Đổi số 1440 / 390: câu chạy liền (ảnh 337 / 338). responsive-audit `crm-order` / uat.sal-sales 8 lượt 0 lỗi, `prod-plan` / uat.ops-plan 4 lượt 0 lỗi; ng build đạt | **Đạt** |
+
+Ảnh ở `UAT-FULL-3-FIX2/img/flow/` (337–342).
 
 ## Kiểm chung
 - `dotnet test` toàn bộ: 1.220 test – lượt chạy cả bộ có 34 test lỗi rải rác nhóm không liên quan (máy bận song song); chạy lại đúng 34 test đó: 34/34 đạt; nhóm liên quan (Menu 39, KitchenToday / KitchenStore 10, AutoPlanAfterLock 8, Job) đạt.
@@ -53,7 +62,7 @@ Mới phát hiện (🟡, chưa sửa):
 
 ## Chưa làm / còn rủi ro
 - Tin bot (bổ sung / giảm suất / 21:00) chưa xem được nội dung thật vì DB dev chưa có tài khoản liên kết bot – đã kiểm người nhận (log) và số liệu (kết quả job).
-- 2 🟡 mới ở lượt tối (SALES3-EV-1, SALES3-EV-2).
+- 2 🟡 mới ở lượt tối (SALES3-EV-1, SALES3-EV-2) – đã sửa; lệnh / phiếu ghi trước khi sửa vẫn mang chữ mã ca cũ.
 - KSTORE3-E17-1 chưa chạy lại cả luồng bếp khai dư → kho bảo quản nhận trên giao diện.
 - Giảm suất sau chốt không tự cắt lệnh / mẻ / giữ chỗ / phiếu xuất Nháp đã phát hành – chỉ báo (PROPOSED – BA/PO CONFIRM). Dòng giảm về 0 chỉ báo số dòng, không tách theo món.
 - Số giữ chỗ / phiếu xuất của đơn vị đếm vẫn có số lẻ (199,46 Cái) – mới làm tròn ở tin 21:00.
