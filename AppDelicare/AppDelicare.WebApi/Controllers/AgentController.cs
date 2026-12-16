@@ -146,6 +146,12 @@ namespace AppDelicare.WebApi.Controllers
         [Security.SkipPermission]
         public Task<IActionResult> GetAssistantPanel() => Run(nameof(GetAssistantPanel), _monitor.GetAssistantPanel);
 
+        /// <summary>KH-TEST-1.1 (D-199 c – T3): Hermes chạy / không kết nối được / chưa bật (lần kiểm gần nhất ≤ 5 phút, không gọi mô hình) – mọi người dùng đăng nhập
+        /// (khung trợ lý nổi, nút "?"); chỉ trả trạng thái, không trả địa chỉ máy chủ.</summary>
+        [HttpGet("GetHermesStatus")]
+        [Security.SkipPermission]
+        public Task<IActionResult> GetHermesStatus() => Run(nameof(GetHermesStatus), _chat.GetHermesStatus);
+
         [HttpGet("GetChatAgents")]
         [Security.Permission("ai-agents", PermissionAction.View, OrScreens = ["ai-tasks", "ai-flow", "ai-agent-log", "ai-schedule", "ai-cost"])]
         public Task<IActionResult> GetChatAgents() => Run(nameof(GetChatAgents), _center.GetChatAgents);

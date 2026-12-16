@@ -480,7 +480,7 @@ namespace AppDelicare.Services.Implement
             var rows = await (from c in db.Contract.AsNoTracking()
                               join k in db.Customer.AsNoTracking() on c.CustomerId equals k.Id
                               let end = c.EffectiveTo ?? c.EndDate
-                              where !c.IsDeleted && c.Status == ContractStatus.Active && end != null && end >= today && end < until
+                              where !c.IsDeleted && !k.IsDeleted && c.Status == ContractStatus.Active && end != null && end >= today && end < until // KH-TEST-1.1 (T7): bỏ khách đã xóa
                               select new { c.Id, No = c.ContractNumber ?? c.ContractNo, End = end!.Value, Customer = k.DisplayName ?? k.Name }).ToListAsync();
             foreach (var x in rows.OrderBy(r => r.End))
             {

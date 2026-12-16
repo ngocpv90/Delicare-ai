@@ -103,8 +103,18 @@ INSERT INTO @R VALUES (N'PurchaseOrder', N'Hủy', @@ROWCOUNT);
 UPDATE dbo.SupplierMaterial SET Status = N'Inactive', IsDeleted = 1, DeletedDate = @Now, ModifiedDate = @Now, ModifiedBy = @SystemUser
 WHERE ISNULL(IsDeleted, 0) = 0 AND (SupplierId IN (SELECT Id FROM dbo.Supplier WHERE Name LIKE @Like ESCAPE N'\') OR IngredientId IN (SELECT Id FROM dbo.Ingredient WHERE Name LIKE @Like ESCAPE N'\'));
 INSERT INTO @R VALUES (N'SupplierMaterial', N'Ngừng + xóa mềm', @@ROWCOUNT);
-UPDATE dbo.Customer SET Status = N'Inactive', IsDeleted = 1, DeletedDate = @Now, ModifiedDate = @Now, ModifiedBy = @SystemUser WHERE ISNULL(IsDeleted, 0) = 0 AND Name LIKE @Like ESCAPE N'\';
+-- KH-TEST-1.1 (D-199 d – T7): kiểm tham chiếu như màn hình (CustomerService.Delete – ReferenceGuard): khách còn hợp đồng / đơn hàng chưa xóa
+-- → chỉ Ngừng hoạt động, KHÔNG xóa mềm (trước đây xóa mềm cả khách còn hợp đồng → danh sách hợp đồng hiện "(đã xóa)").
+UPDATE c SET c.Status = N'Inactive', c.IsDeleted = 1, c.DeletedDate = @Now, c.ModifiedDate = @Now, c.ModifiedBy = @SystemUser
+FROM dbo.Customer AS c
+WHERE ISNULL(c.IsDeleted, 0) = 0 AND c.Name LIKE @Like ESCAPE N'\'
+  AND NOT EXISTS (SELECT 1 FROM dbo.Contract AS k WHERE k.CustomerId = c.Id AND ISNULL(k.IsDeleted, 0) = 0)
+  AND NOT EXISTS (SELECT 1 FROM dbo.[Order] AS o WHERE o.CustomerId = c.Id AND ISNULL(o.IsDeleted, 0) = 0);
 INSERT INTO @R VALUES (N'Customer', N'Ngừng + xóa mềm', @@ROWCOUNT);
+UPDATE c SET c.Status = N'Inactive', c.ModifiedDate = @Now, c.ModifiedBy = @SystemUser
+FROM dbo.Customer AS c
+WHERE ISNULL(c.IsDeleted, 0) = 0 AND c.Name LIKE @Like ESCAPE N'\' AND ISNULL(c.Status, N'') <> N'Inactive';
+INSERT INTO @R VALUES (N'Customer', N'Chỉ ngừng (còn hợp đồng / đơn – không xóa)', @@ROWCOUNT);
 UPDATE dbo.CustomerDeliveryLocation SET Status = N'Inactive', IsDeleted = 1, DeletedDate = @Now, ModifiedDate = @Now, ModifiedBy = @SystemUser WHERE ISNULL(IsDeleted, 0) = 0 AND (Name LIKE @Like ESCAPE N'\' OR CustomerId IN (SELECT Id FROM @DemoCust));
 INSERT INTO @R VALUES (N'CustomerDeliveryLocation', N'Ngừng + xóa mềm', @@ROWCOUNT);
 UPDATE dbo.Dishe SET Status = N'Inactive', IsDeleted = 1, DeletedDate = @Now, ModifiedDate = @Now, ModifiedBy = @SystemUser WHERE ISNULL(IsDeleted, 0) = 0 AND Name LIKE @Like ESCAPE N'\';

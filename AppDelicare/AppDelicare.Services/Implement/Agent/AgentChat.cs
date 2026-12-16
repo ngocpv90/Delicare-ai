@@ -62,6 +62,8 @@ namespace AppDelicare.Services.Implement.Agent
     public interface IAgentChatService
     {
         Task<IResult<AgentChatReplyModel>> Chat(AgentChatRequest request);
+        /// <summary>KH-TEST-1.1 (D-199 c – T3): Hermes có chạy không (lần kiểm gần nhất ≤ 5 phút) – màn Agent / khung trợ lý khóa ô hỏi tự do khi không.</summary>
+        Task<IResult<AgentHermesStatusModel>> GetHermesStatus();
     }
 
     public static class AgentWebTicket
@@ -111,6 +113,16 @@ namespace AppDelicare.Services.Implement.Agent
         /// AGENT-SUB-1: Agent:ModelAccess = Subscription (đã kiểm Development + localhost khi nạp cấu hình) → mọi agent đi cầu nối SDK trên máy (Agent:LocalSdkUrl).
         public static string? ChatUrl(AgentOptions o, string agent)
             => AgentModelAccess.IsSubscription(o) ? o.LocalSdkUrl : o.HermesApiUrlByAgent.TryGetValue(agent, out var u) && !string.IsNullOrWhiteSpace(u) ? u : o.HermesApiUrl;
+
+        public async Task<IResult<AgentHermesStatusModel>> GetHermesStatus()
+        {
+            var db = unitOfWork.DbContext;
+            var agents = await (from b in db.BotConfiguration.AsNoTracking()
+                                join c in db.IntegrationChannel.AsNoTracking() on b.IntegrationChannelId equals c.Id
+                                where c.ChannelCode == "HERMES" && !b.IsDeleted && b.BotStatus == "Active" && b.BotCode != null
+                                select b.BotCode!).ToListAsync();
+            return Result<AgentHermesStatusModel>.Success(await AgentHermesStatus.GetAsync(options.CurrentValue, agents, clock.Now), "OK");
+        }
 
         private static int? RowsOf(string? json)
         {
@@ -171,7 +183,7 @@ namespace AppDelicare.Services.Implement.Agent
             }
             if (!o.Enabled)
             {
-                return Result<AgentChatReplyModel>.Fail("Trợ lý AI đang tắt (Agent:Enabled = false)");
+                return Result<AgentChatReplyModel>.Fail(AgentHermesStatus.OffMessage);
             }
             if ((await cost.BudgetStateAsync()).Blocked)
             {
@@ -188,7 +200,7 @@ namespace AppDelicare.Services.Implement.Agent
             string? baseUrl = ChatUrl(o, agent);
             if (string.IsNullOrWhiteSpace(baseUrl))
             {
-                return Result<AgentChatReplyModel>.Fail("Trợ lý AI chưa kết nối máy chủ Hermes (Agent:HermesApiUrl) – vẫn hỏi được qua bot Trợ lý; liên hệ IT");
+                return Result<AgentChatReplyModel>.Fail(AgentHermesStatus.OffMessage);
             }
             string correlation = "chat:" + Guid.NewGuid().ToString("N")[..16];
             var history = (request.History ?? []).Where(h => h.Role is "user" or "assistant" && !string.IsNullOrWhiteSpace(h.Content)).TakeLast(20)
@@ -241,6 +253,11 @@ namespace AppDelicare.Services.Implement.Agent
                 error = ex is TaskCanceledException or OperationCanceledException ? "Hermes không phản hồi kịp" : "Không kết nối được Hermes";
                 Log.Warning(ex, "[AgentChat] {Agent}", agent);
             }
+            // KH-TEST-1.1 (T3): ghi lần kiểm gần nhất – có trả lời HTTP = Hermes đang chạy; lỗi kết nối = không kết nối được (quá hạn chờ không tính là tắt).
+            if (status != 0 || error == "Không kết nối được Hermes")
+            {
+                AgentHermesStatus.Record(baseUrl!, status != 0, clock.Now);
+            }
             long ms = (long)(clock.Now - started).TotalMilliseconds;
             // AI-26: lời gọi công cụ của lượt (ToolGateway ghi cùng CorrelationId) → phân loại kết quả + danh sách chức năng đã gọi.
             var calls = await db.IntegrationLog.AsNoTracking().Where(l => !l.IsDeleted && l.DirectionCode == "IN" && l.CorrelationId == correlation)
@@ -258,7 +275,7 @@ namespace AppDelicare.Services.Implement.Agent
             await db.SaveChangesAsync();
             return error == null
                 ? Result<AgentChatReplyModel>.Success(new AgentChatReplyModel { Agent = agent, Reply = reply, CorrelationId = correlation, Result = result, Conv = conv, Ms = ms }, "OK")
-                : Result<AgentChatReplyModel>.Fail($"Trợ lý {agent} đang bận / không phản hồi ({error}) – thử lại sau ít phút");
+                : Result<AgentChatReplyModel>.Fail(error == "Không kết nối được Hermes" ? AgentHermesStatus.DownMessage : $"Trợ lý {agent} chưa trả lời được – thử lại sau ít phút");
         }
     }
 }
