@@ -120,6 +120,16 @@
       if (r.ok && APP.voiceSpeakAnswer) APP.voiceSpeakAnswer(d.correlationId, d.reply || '');
     });
   };
+  /** KH-TEST-1.1 (D-199 c – T3): trạng thái Hermes theo lần kiểm gần nhất của máy chủ (Agent/GetHermesStatus, giữ 60 giây trên trình duyệt).
+   *  → { state: on / down / off, message, agents: { MÃ: on / down / off } }. APP.aiOff(st, agent) = không hỏi tự do được → câu thông báo. */
+  let hsCache = null, hsAt = 0;
+  APP.hermesStatus = force => (!force && hsCache && Date.now() - hsAt < 60000) ? Promise.resolve(hsCache)
+    : Store.query('Agent/GetHermesStatus').then(x => { hsCache = x.ok && x.data ? x.data : null; hsAt = Date.now(); return hsCache; });
+  APP.aiOff = (st, agent) => {
+    if (!st) return null;
+    const s = agent && st.agents && st.agents[String(agent).toUpperCase()] ? st.agents[String(agent).toUpperCase()] : st.state;
+    return s === 'on' ? null : s === 'down' ? 'Trợ lý AI tạm thời không kết nối được – dùng Hỏi nhanh, thử lại sau ít phút' : 'Trợ lý AI chưa bật trên máy chủ – dùng Hỏi nhanh';
+  };
   /** Tin người hỏi (khung nổi / tab Chat): nhãn nhỏ "🎤 nói" khi câu hỏi nhập bằng giọng nói (AI-27). */
   APP.agentMe = (m, cls) => `<div class="${cls}">${esc(m.content)}${m.voice ? '<span class="vc-tag">🎤 nói</span>' : ''}</div>`;
 
@@ -170,16 +180,18 @@
   function draw() {
     if (!S.info || !S.info.canUse || !mount()) return;
     if (onChatTab()) { root.innerHTML = ''; return; }
-    if (!S.open) { root.innerHTML = fabHtml(); root.querySelector('#asFab').onclick = () => { S.open = true; if (!S.picked) S.agent = APP.agentForRoute(APP.current); draw(); }; return; }
-    const a = agentOf(S.agent), c = ensureConv(), w = clampW(lsGet(W_KEY));
+    if (!S.open) { root.innerHTML = fabHtml(); root.querySelector('#asFab').onclick = () => { S.open = true; S.hermes = undefined; if (!S.picked) S.agent = APP.agentForRoute(APP.current); draw(); }; return; }
+    const a = agentOf(S.agent), c = ensureConv(), w = clampW(lsGet(W_KEY)), off = APP.aiOff(S.hermes, a.code);
+    if (S.hermes === undefined) { S.hermes = null; APP.hermesStatus().then(st => { S.hermes = st; if (S.open) draw(); }); }
     const msgs = c.msgs.map(m => m.role === 'user' ? APP.agentMe(m, 'as-me') : m.role === 'assistant' ? APP.agentAnswer(m, { name: a.short || a.name, color: a.color }) : '').join('');
     root.innerHTML = `${fabHtml()}<section class="as-panel" role="dialog" aria-label="Trợ lý – ${esc(a.name)}" style="width:${w}px"><div class="as-grip" id="asGrip" title="Kéo để đổi độ rộng (420 px – 50 % màn hình)"></div>
-      <div class="as-h">${APP.agentRobot ? APP.agentRobot(a.color, true, 36, true) : ''}<div class="as-ht"><b class="ell">${esc(a.name)}</b><div class="small muted ell">● đang hoạt động · <span id="asW">${w}</span> px · kéo mép trái để mở rộng</div></div>
+      <div class="as-h">${APP.agentRobot ? APP.agentRobot(a.color, true, 36, true) : ''}<div class="as-ht"><b class="ell">${esc(a.name)}</b><div class="small muted ell">${off ? '○ Trợ lý AI chưa sẵn sàng' : '● đang hoạt động'} · <span id="asW">${w}</span> px · kéo mép trái để mở rộng</div></div>
         <select class="select as-sel" id="asAg" aria-label="Chọn agent">${agents().map(x => `<option value="${esc(x.code)}" ${x.code === a.code ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
         ${APP.voiceSpeakBtn ? APP.voiceSpeakBtn('asSpk') : ''}<button type="button" class="btn sm" id="asNew" title="Cuộc trò chuyện mới">＋</button><button type="button" class="btn sm" id="asMax" title="Mở rộng – sang Trung tâm Agent › Chat (giữ hội thoại)" aria-label="Mở rộng">⤢</button><button type="button" class="btn sm" id="asX" title="Đóng (Esc) – giữ hội thoại" aria-label="Đóng">✕</button></div>
       <div class="as-b" id="asB"><div class="aa-call c-tip as-ctx">📍 Đang xem: <b>${esc(screenName())}</b>${recordId() ? ` · <span class="muted">${esc(recordId())}</span>` : ''} – hỏi về màn này, agent hiểu ngữ cảnh.</div>
         ${msgs || `<div class="muted small">Hỏi ${esc(a.short || a.name)} bằng lời – câu trả lời theo đúng quyền của anh / chị, có nguồn số liệu.</div>`}${S.waiting ? '<div class="aa-ans as-typing"><span></span><span></span><span></span></div>' : ''}</div>
-      <form class="as-f" id="asF"><textarea class="input" id="asT" rows="1" maxlength="2000" placeholder="Hỏi ${esc(a.short || a.name)}… (Enter gửi)" aria-label="Câu hỏi"></textarea><button class="btn primary" type="submit" ${S.waiting ? 'disabled' : ''}>Gửi</button></form></section>`;
+      ${off ? `<div class="notice warn as-off">${esc(off)}. Hỏi nhanh ở Trung tâm Agent vẫn dùng được.</div>` : ''}
+      <form class="as-f" id="asF"><textarea class="input" id="asT" rows="1" maxlength="2000" ${off ? 'disabled' : ''} placeholder="${off ? 'Ô hỏi tự do tắt khi Trợ lý AI chưa bật' : `Hỏi ${esc(a.short || a.name)}… (Enter gửi)`}" aria-label="Câu hỏi"></textarea><button class="btn primary" type="submit" ${S.waiting || off ? 'disabled' : ''}>Gửi</button></form></section>`;
     const b = root.querySelector('#asB'); b.scrollTop = b.scrollHeight;
     root.querySelector('#asFab').onclick = close;
     root.querySelector('#asX').onclick = close;
@@ -191,7 +203,7 @@
     const fm = root.querySelector('#asF');
     const vc = APP.voiceBind ? APP.voiceBind({ key: 'panel', form: fm, ta, onAuto: () => fm.requestSubmit() }) : null;
     const send = (text, mode) => { if (!text || S.waiting) return; if (APP.voiceStop) APP.voiceStop(); S.waiting = true; const id = S.conv; const p = APP.agentSend(id, text, { channel: 'PANEL', route: APP.current, recordId: recordId(), screenName: screenName(), inputMode: mode }); draw(); p.then(() => { S.waiting = false; if (S.open) draw(); }); };
-    fm.onsubmit = e => { e.preventDefault(); const t = ta.value.trim(); if (!t || S.waiting) return; send(t, vc && vc.take() ? 'VOICE' : null); };
+    fm.onsubmit = e => { e.preventDefault(); const t = ta.value.trim(); if (!t || S.waiting || off) return; send(t, vc && vc.take() ? 'VOICE' : null); };
     if (APP.voiceSpeakWire) APP.voiceSpeakWire(root, 'asSpk', () => { if (S.open) draw(); });
     if (APP.voiceDecorate) APP.voiceDecorate(b);
     APP.agentWire(b, { onFollow: send, find: corr => (APP.agentConv.get(S.conv) || { msgs: [] }).msgs.find(m => m.corr === corr), onVote: (corr, vote) => { APP.agentConv.patch(S.conv, corr, { vote }); draw(); } });

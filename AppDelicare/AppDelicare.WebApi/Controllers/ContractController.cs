@@ -147,6 +147,21 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>KH-TEST-1.1 (D-199 d – T7): khách đã xóa còn hợp đồng – danh sách Hợp đồng ẩn mặc định, bộ lọc gộp "Khách đã xóa (n)".</summary>
+        [HttpGet("GetDeletedCustomers")]
+        public async Task<IActionResult> GetDeletedCustomers()
+        {
+            try
+            {
+                return Ok(await _service.GetDeletedCustomers());
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetDeletedCustomers: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         [HttpGet("GetAllData")]
         public IActionResult GetAllData()
         {

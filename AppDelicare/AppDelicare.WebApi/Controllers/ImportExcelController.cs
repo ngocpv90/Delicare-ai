@@ -109,6 +109,73 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>
+        /// KH-TEST-1.3 (D-199 h – T8): mẫu theo khách đang mở (Điểm giao hàng / Người liên hệ) – cột Mã khách hàng điền sẵn.
+        /// Quyền: Sửa màn Khách hàng (crm-customer) – như ghi điểm giao / người liên hệ qua API (mục menu riêng đã ẩn – D-97, D-79).
+        /// </summary>
+        [HttpGet("GetCustomerTemplate"), Security.SkipPermission]
+        public async Task<IActionResult> GetCustomerTemplate(string tableName, Guid customerId)
+        {
+            try
+            {
+                if (!await CanImportForCustomerAsync(tableName))
+                {
+                    return StatusCode(Convert.ToInt32(HttpStatusCode.Forbidden));
+                }
+                var bytes = await _masterDataImportService.BuildTemplateForCustomer(tableName, customerId);
+                if (bytes == null)
+                {
+                    return BadRequest(string.Format(ConstantHelper.Message.NotExist, "Mẫu " + tableName));
+                }
+                return File(bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", $"Mau_nhap_{tableName}.xlsx");
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetCustomerTemplate: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>KH-TEST-1.3 (T8): nhập từ trang khách – chỉ dòng của khách <c>CustomerId</c>; <c>DryRun</c> = xem trước (kiểm rồi hoàn tác).</summary>
+        [HttpPost("ImportCustomer"), Security.SkipPermission]
+        public async Task<IActionResult> ImportCustomer([FromForm] ImportExcelRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request || request.File == null || request.CustomerId == null)
+                {
+                    return BadRequest(ConstantHelper.Message.FileRequired);
+                }
+                if (!await CanImportForCustomerAsync(request.TableName))
+                {
+                    return StatusCode(Convert.ToInt32(HttpStatusCode.Forbidden));
+                }
+                string extension = Path.GetExtension(request.File.FileName).ToLowerInvariant();
+                if (extension is not (".xlsx" or ".xlsm"))
+                {
+                    return BadRequest(ConstantHelper.Message.FileCorrectFormat);
+                }
+                await using var stream = request.File.OpenReadStream();
+                return Ok(await _masterDataImportService.Import(request.TableName, stream, request.CustomerId, request.DryRun));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ImportCustomer: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        private async Task<bool> CanImportForCustomerAsync(string? tableName)
+        {
+            if (!AppDelicare.Services.Implement.MasterDataImportService.IsCustomerScoped(tableName))
+            {
+                return false;
+            }
+            var permissions = await _permissionService.GetAsync(_currentActor.RequireActor().UserId, HttpContext.RequestAborted);
+            // Như ghi điểm giao / người liên hệ qua API (ScreenMap.Parents – D-97, D-79): mục menu riêng đã ẩn → quyền Sửa màn Khách hàng.
+            return _permissionService.IsAllowed(permissions, "crm-customer", PermissionAction.Edit);
+        }
+
         /// <summary>Quyền Import trên màn hình của danh mục đích. Loại file không tồn tại → cho qua để service trả thông báo rõ.</summary>
         private async Task<bool> CanImportAsync(string? tableName)
         {

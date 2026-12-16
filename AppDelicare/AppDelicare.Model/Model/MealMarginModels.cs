@@ -38,6 +38,8 @@ namespace AppDelicare.Model.Model
         public decimal? CostPerMeal { get; set; }
         public decimal? PrevCostPerMeal { get; set; }
         public decimal FaultCost { get; set; }
+        /// <summary>KH-TEST-1.4 (T1): số ngày có suất giao (chỉ GetRangeSummaryAsync điền).</summary>
+        public int DeliveryDays { get; set; }
         public decimal FaultMeals { get; set; }
         /// <summary>Đơn đang tạm tính theo giá thành chuẩn (lệnh SX của món chưa có giá thành thực tế) – tự tính lại khi lệnh đóng.</summary>
         public int ProvisionalOrders { get; set; }

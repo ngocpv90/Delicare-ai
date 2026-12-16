@@ -144,6 +144,24 @@ namespace AppDelicare.WebApi.Controllers
         }
         private readonly IDashboardService _dashboardService = dashboardService;
 
+        /// <summary>
+        /// KH-TEST-1.4 (D-199 – T1): Bảng điều hành › Tổng quan theo kỳ – period = range (from, to) | month | quarter | year (kỳ chứa date). Quyền Xem #/dash-exec (Get*);
+        /// dòng doanh thu / nguyên vật liệu chỉ trả khi có quyền Xem Kết quả kinh doanh (dash-pl).
+        /// </summary>
+        [HttpGet("GetPeriod")]
+        public async Task<IActionResult> GetPeriod(string? period, DateTime? date, DateTime? from, DateTime? to, Guid? branchId)
+        {
+            try
+            {
+                return Ok(await _plService.GetPeriod(period, date, from, to, branchId));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetPeriod: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         private const int Forbidden = 403;
 
         /// <summary>

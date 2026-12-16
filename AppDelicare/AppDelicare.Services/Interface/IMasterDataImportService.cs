@@ -15,5 +15,10 @@ namespace AppDelicare.Services.Interface
         /// <summary>File mẫu .xlsx (dòng tiêu đề + 1 dòng ví dụ [DEMO]); null nếu loại này không có mẫu.</summary>
         public byte[]? BuildTemplate(string? tableName);
         public Task<IResult<ImportResultModel>> Import(string? tableName, Stream file);
+        /// <summary>KH-TEST-1.3 (D-199 h – T8): nhập từ trang khách (chỉ dòng của khách đó) + xem trước (dryRun – kiểm rồi hoàn tác).</summary>
+        public Task<IResult<ImportResultModel>> Import(string? tableName, Stream file, Guid? lockCustomerId, bool dryRun);
+        /// <summary>KH-TEST-1.3 (T8): mẫu điền sẵn mã khách.</summary>
+        public byte[]? BuildTemplate(string? tableName, string? customerCode);
+        public Task<byte[]?> BuildTemplateForCustomer(string? tableName, Guid customerId);
     }
 }

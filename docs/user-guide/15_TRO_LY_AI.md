@@ -16,6 +16,8 @@ Viết theo code AI-1 … AI-26 (D-133, D-138, D-153, cập nhật 03/12/2026). 
 
 ## 2. Trung tâm Agent – một màn 7 tab (AI-21, D-138)
 
+**Khi Trợ lý AI chưa sẵn sàng (KH-TEST-1, D-199):** máy chủ kiểm Hermes (lần hỏi gần nhất, kiểm lại sau 5 phút). Chưa bật trên máy chủ → tab Chat và trợ lý nổi ghi *Trợ lý AI chưa bật trên máy chủ – dùng Hỏi nhanh*; bật nhưng không kết nối được → *tạm thời không kết nối được – thử lại sau ít phút*. Khi đó ô hỏi tự do và nút Gửi khóa (không còn lỗi kỹ thuật sau khi gửi); **Hỏi nhanh** (câu có sẵn, đọc số từ hệ thống) vẫn dùng được. Quản trị có quyền Sửa Trung tâm Agent thấy thêm gợi ý bật Hermes.
+
 Menu: **Điều hành › Trung tâm Agent** (ngay dưới Phê duyệt). Nhóm sidebar "Trợ lý AI" cũ đã bỏ; Nhật ký agent, Lịch chạy, Luồng liên phòng, Việc agent theo dõi thành **tab** (link cũ `#/ai-agent-log`, `#/ai-schedule`, `#/ai-flow`, `#/ai-tasks` tự chuyển sang tab). Tab hiện theo quyền Xem của mục tương ứng (mục ẩn khỏi sidebar nhưng vẫn phân quyền ở ma trận):
 
 | Tab | Đường dẫn | Quyền (mục) | Dùng để |

@@ -44,6 +44,10 @@
       const now = new Date(), isCur = month.getFullYear() === now.getFullYear() && month.getMonth() === now.getMonth();
       let html = `<div class="row-flex mb" style="gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sm" id="wsPrev" aria-label="Tháng trước">◀</button><b style="font-size:16px">Tháng ${String(month.getMonth() + 1).padStart(2, '0')}/${month.getFullYear()}</b><span class="small muted">đến ${U.date(d.toDate)}</span><button class="btn sm" id="wsNext" aria-label="Tháng sau" ${isCur ? 'disabled' : ''}>▶</button>`
         + (d.prepMode === 'OFF' && !d.prepOrderCount ? '<span class="small muted" style="margin-left:auto">Bản cài chưa bật sơ chế – số hao hụt sơ chế có khi bếp cân sau sơ chế.</span>' : '') + '</div>';
+      // KH-TEST-1.4 (D-199 – T2): 4 khâu theo luồng – Nhận hàng · Sơ chế · Nấu · Chia & giao (số đã có ở tab / sổ tương ứng, không tính lại).
+      const stages = d.listStage || [];
+      if (stages.length) html += `<div class="card panel mb"><div class="spread mb" style="gap:8px;flex-wrap:wrap"><b>Hao hụt theo khâu</b>${d.noRecipeDishCount ? `<span class="tag orange">${U.num(d.noRecipeDishCount)} món chưa có công thức – không vào tỷ lệ Nấu</span>` : ''}</div>
+        <div class="table-wrap"><table class="table dc-table dt"><thead><tr><th>Khâu (theo thứ tự luồng)</th><th class="num">Tỷ lệ hao hụt</th><th class="num">Lượng</th><th>Cách tính</th><th></th></tr></thead><tbody>${stages.map(s => `<tr><td><b>${esc(s.name)}</b>${s.note ? `<div class="small muted">${esc(s.note)}</div>` : ''}</td><td class="num"><b>${pct(s.percent)}</b>${s.percent < 0 ? '<div class="small warn">xuất ít hơn định mức – kiểm phiếu xuất / ghi dư</div>' : ''}</td><td class="num">${s.quantity != null ? U.num(s.quantity, 1) + ' ' + esc(s.unitName || '') : s.amount ? U.moneyShort(s.amount) : '–'}</td><td class="small muted" style="white-space:normal">${esc(s.basis)}</td><td class="actions">${s.detail === 'iv' || s.detail === 'book' ? `<button class="btn xs" data-wsd="${esc(s.detail)}">Xem chi tiết ›</button>` : ''}</td></tr>`).join('')}</tbody></table></div></div>`;
       html += UI.kpis([
         UI.kpi('Hao hụt sơ chế TB', pct(d.prepWastePercent), prevSub, 'chart', diff > 0 ? 'orange' : 'green'),
         UI.kpi('Tiền hao hụt sơ chế', U.moneyShort(d.prepWasteAmount), `${U.num(d.prepOrderCount)} phiếu`, 'down', 'orange'),
@@ -74,6 +78,11 @@
           : '<div class="small muted mt">Không có bất thường trong tháng.</div>') + '</div>';
       body.innerHTML = html;
       body.querySelector('#wsPrev').onclick = () => shift(-1);
+      body.querySelectorAll('[data-wsd]').forEach(b => b.onclick = () => {
+        if (b.dataset.wsd === 'book') return APP.go('prod-book?tab=waste');
+        const a = new Date(month), z = new Date(a.getFullYear(), a.getMonth() + 1, 0), nowD = new Date();
+        st.ivFrom = ym(a); st.ivTo = U.iso(z < nowD ? z : nowD).slice(0, 10); st.tab = 'iv'; rerender();
+      });
       body.querySelector('#wsNext').onclick = () => shift(1);
       const sel = body.querySelector('#wsIng');
       if (sel) sel.onchange = () => { st.ing = sel.value; rerender(); };

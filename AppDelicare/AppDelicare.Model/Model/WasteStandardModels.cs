@@ -83,6 +83,8 @@ namespace AppDelicare.Model.Model
         public DateTime FromDate { get; set; }
         public DateTime ToDate { get; set; }
         public int BatchCount { get; set; }
+        /// <summary>KH-TEST-1.4 (T2): số món có mẻ trong kỳ nhưng chưa có công thức (không có dòng định mức → không vào tỷ lệ Nấu).</summary>
+        public int NoRecipeDishCount { get; set; }
         public List<IssueVarianceRowModel> ListIngredient { get; set; } = [];
         public List<IssueVarianceRowModel> ListDish { get; set; } = [];
     }

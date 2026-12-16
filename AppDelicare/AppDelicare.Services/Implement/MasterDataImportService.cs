@@ -79,6 +79,12 @@ namespace AppDelicare.Services.Implement
                 new("Địa chỉ"), new("Người nhận"), new("SĐT người nhận"), new("Giờ nhận từ", false, "HH:mm", "10:30"), new("Giờ nhận đến", false, "HH:mm", "11:15"),
                 new("Vĩ độ"), new("Kinh độ"), new("Hướng dẫn giao"),
             ]),
+            // KH-TEST-1.3 (D-199 h – T8): người liên hệ của khách (người nhận ở điểm giao phải có trong danh sách này). Bảng không có cột mã → khớp theo khách + họ tên.
+            new("CustomerContact", "Người liên hệ", "crm-customer",
+            [
+                new("Mã khách hàng", true, null, "[DEMO]-KH01"), new("Họ tên", true, null, "[DEMO] Chị Phương"), new("Chức vụ", false, null, "Quản lý bếp ăn"),
+                new("Điện thoại", false, null, "0900000000"), new("Email"), new("Liên hệ chính", false, "Có / Không, trống = Không", "Có"),
+            ]),
             new("Supplier", "Nhà cung cấp", "scm-supplier",
             [
                 new("Mã NCC", false, GeneratedCodeNote, "[DEMO]-NCC01"), new("Tên NCC", true, null, "[DEMO] NCC rau sạch"), new("Loại NCC", false, "MetaData/GetReferenceLists?name=SupplierType", "VEGETABLE"),
@@ -162,7 +168,23 @@ namespace AppDelicare.Services.Implement
             };
         }
 
-        public byte[]? BuildTemplate(string? tableName)
+        public byte[]? BuildTemplate(string? tableName) => BuildTemplate(tableName, null);
+
+        /// <summary>KH-TEST-1.3 (T8): chỉ 2 loại theo khách (Điểm giao hàng, Người liên hệ); khách không có / đã xóa → null.</summary>
+        public static bool IsCustomerScoped(string? tableName) => tableName is "CustomerDeliveryLocation" or "CustomerContact";
+
+        public async Task<byte[]?> BuildTemplateForCustomer(string? tableName, Guid customerId)
+        {
+            if (!IsCustomerScoped(tableName))
+            {
+                return null;
+            }
+            string? code = await _unitOfWork.DbContext.Customer.AsNoTracking().Where(x => x.Id == customerId && !x.IsDeleted).Select(x => x.Code).FirstOrDefaultAsync();
+            return code == null ? null : BuildTemplate(tableName, code);
+        }
+
+        /// <summary>KH-TEST-1.3 (T8): mẫu theo khách đang mở – cột "Mã khách hàng" điền sẵn mã khách (dòng ví dụ dùng mã thật, tên [DEMO]).</summary>
+        public byte[]? BuildTemplate(string? tableName, string? customerCode)
         {
             var kind = Find(tableName);
             if (kind == null || kind.RealSheet != null)
@@ -183,7 +205,7 @@ namespace AppDelicare.Services.Implement
                 {
                     head.CreateComment().AddText(c.Note);
                 }
-                ws.Cell(2, i + 1).Value = c.Sample ?? string.Empty;
+                ws.Cell(2, i + 1).Value = customerCode != null && c.Header == "Mã khách hàng" ? customerCode : c.Sample ?? string.Empty;
             }
             ws.Columns().AdjustToContents();
             var guide = workbook.Worksheets.Add("HuongDan");
@@ -195,7 +217,10 @@ namespace AppDelicare.Services.Implement
         }
 
         // ============================================================ Nhập
-        public async Task<IResult<ImportResultModel>> Import(string? tableName, Stream file)
+        public Task<IResult<ImportResultModel>> Import(string? tableName, Stream file) => Import(tableName, file, null, false);
+
+        /// <summary>KH-TEST-1.3 (D-199 h – T8): lockCustomerId = chỉ nhận dòng của khách này (nhập từ trang khách); dryRun = xem trước – kiểm đủ như ghi thật rồi hoàn tác.</summary>
+        public async Task<IResult<ImportResultModel>> Import(string? tableName, Stream file, Guid? lockCustomerId, bool dryRun)
         {
             var kind = Find(tableName);
             if (kind == null)
@@ -218,12 +243,20 @@ namespace AppDelicare.Services.Implement
                 try
                 {
                     var result = new ImportResultModel { TableName = kind.TableName };
-                    var ctx = new Ctx(result);
+                    var ctx = new Ctx(result) { LockCustomerId = lockCustomerId };
                     string? error = kind.RealSheet == null ? await ImportTemplateAsync(kind, workbook, ctx) : await ImportRealAsync(kind, workbook, ctx);
                     if (error != null)
                     {
                         _unitOfWork.RollbackTransaction();
                         return Result<ImportResultModel>.Fail(error, result);
+                    }
+                    if (dryRun)
+                    {
+                        _unitOfWork.RollbackTransaction();
+                        _unitOfWork.DbContext.ChangeTracker.Clear();
+                        return Result<ImportResultModel>.Success(result, result.ListError.Count == 0
+                            ? $"Xem trước: {result.Inserted + result.Updated} dòng hợp lệ"
+                            : $"Xem trước: {result.Inserted + result.Updated} dòng hợp lệ · {result.ListError.Count} dòng lỗi");
                     }
                     await _unitOfWork.DbContext.SaveChangesAsync(ConstantHelper.TypeSave.Update);
                     _unitOfWork.CommitTransaction();
@@ -246,6 +279,8 @@ namespace AppDelicare.Services.Implement
         private sealed class Ctx(ImportResultModel result)
         {
             public ImportResultModel Result { get; } = result;
+            /// <summary>KH-TEST-1.3 (T8): nhập từ trang khách – dòng của khách khác bị từ chối.</summary>
+            public Guid? LockCustomerId { get; init; }
             public void Error(int row, string message) => Result.ListError.Add(new ImportRowError { Row = row, Message = message });
             public Dictionary<string, UnitMeasure> Units { get; } = new(StringComparer.OrdinalIgnoreCase);
             public Dictionary<string, Ingredient> Ingredients { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -305,6 +340,7 @@ namespace AppDelicare.Services.Implement
                 {
                     "Customer" => await CustomerAsync(row, ctx),
                     "CustomerDeliveryLocation" => await DeliveryLocationAsync(row, ctx),
+                    "CustomerContact" => await CustomerContactAsync(row, ctx),
                     "Supplier" => await SupplierAsync(row, ctx),
                     "UnitMeasure" => await UnitMeasureAsync(row, ctx),
                     "Ingredient" => await IngredientAsync(row, ctx),
@@ -351,6 +387,15 @@ namespace AppDelicare.Services.Implement
             {
                 return string.Format(ConstantHelper.Message.NotExist, "Khách hàng " + r["Mã khách hàng"]);
             }
+            if (ctx.LockCustomerId is { } lockId && customer.Id != lockId)
+            {
+                return OtherCustomerMessage;
+            }
+            // KH-TEST-1.3 (T8): mã điểm giao đã thuộc khách khác → chặn (không ghi đè điểm giao của khách khác, không tạo trùng mã).
+            if (r["Mã điểm giao"] is { } givenCode && await AnyAsync<CustomerDeliveryLocation>(x => x.Code == givenCode && x.CustomerId != customer.Id && !x.IsDeleted))
+            {
+                return $"Mã điểm giao {givenCode} đã thuộc khách hàng khác – để trống để hệ thống cấp mã mới.";
+            }
             if (!TryTime(r["Giờ nhận từ"], out var from) || !TryTime(r["Giờ nhận đến"], out var to))
             {
                 return "Giờ nhận phải dạng HH:mm.";
@@ -381,6 +426,29 @@ namespace AppDelicare.Services.Implement
             bool changed = Set(e, x => x.Name, r["Tên điểm giao"]) | Set(e, x => x.Address, r["Địa chỉ"]) | Set(e, x => x.ContactName, recipient)
                 | Set(e, x => x.ContactPhone, recipientPhone) | Set(e, x => x.DeliveryWindowFrom, from) | Set(e, x => x.DeliveryWindowTo, to)
                 | Set(e, x => x.Latitude, lat) | Set(e, x => x.Longitude, lng) | Set(e, x => x.DeliveryInstructions, r["Hướng dẫn giao"]);
+            return Finish(e, isNew, changed, ctx);
+        }
+
+        private const string OtherCustomerMessage = "Dòng thuộc khách hàng khác – từ trang khách chỉ nhập được dữ liệu của khách đang mở.";
+
+        private async Task<string?> CustomerContactAsync(TemplateRow r, Ctx ctx)
+        {
+            var customer = await FindAsync<Customer>(x => x.Code == r["Mã khách hàng"] && !x.IsDeleted);
+            if (customer == null)
+            {
+                return string.Format(ConstantHelper.Message.NotExist, "Khách hàng " + r["Mã khách hàng"]);
+            }
+            if (ctx.LockCustomerId is { } lockId && customer.Id != lockId)
+            {
+                return OtherCustomerMessage;
+            }
+            string name = r["Họ tên"]!.Trim();
+            bool? primary = r["Liên hệ chính"] is { } p ? p.Trim().ToLowerInvariant() is "có" or "co" or "x" or "1" or "true" : null;
+            var e = await FindAsync<CustomerContact>(x => x.CustomerId == customer.Id && !x.IsDeleted && ((x.FullName ?? x.Name) ?? string.Empty).ToLower() == name.ToLower());
+            bool isNew = e == null;
+            e ??= Add(_unitOfWork.CustomerContactRepository, new CustomerContact { Id = Guid.NewGuid(), CustomerId = customer.Id, Status = Active });
+            bool changed = Set(e, x => x.FullName, name) | Set(e, x => x.Name, name) | Set(e, x => x.Position, r["Chức vụ"]) | Set(e, x => x.Phone, r["Điện thoại"])
+                | Set(e, x => x.Email, r["Email"]) | Set(e, x => x.IsPrimary, primary);
             return Finish(e, isNew, changed, ctx);
         }
 

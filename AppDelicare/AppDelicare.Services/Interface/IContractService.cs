@@ -13,6 +13,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResults<ContractViewModel>> GetAll(ContractSearchRequest request);
         public Task<IResult<bool>> Save(ContractRequest request, string typeSave);
         public IResults<Contract> GetAllData();
+        /// <summary>KH-TEST-1.1 (D-199 d – T7): khách đã xóa còn hợp đồng (mã + tên cũ + số hợp đồng).</summary>
+        public Task<IResults<AppDelicare.Model.Model.ContractDeletedCustomerModel>> GetDeletedCustomers();
         public Task<IResult<Contract>> GetById(Guid id);
         // BE2.2 (spec 6.1, Catalog 78–80): tạo kèm suất, gửi duyệt (engine T12 – CONTRACT), duyệt / từ chối, chấm dứt, chi tiết.
         public Task<IResult<AppDelicare.Model.Model.ContractDetailModel>> Create(AppDelicare.Model.Request.Custom.ContractCreateRequest request);
