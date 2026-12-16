@@ -29,6 +29,11 @@ namespace AppDelicare.Services.Implement
 
         public static string Num(decimal value) => ProductionRules.Num(value);
 
+        /// <summary>GH-2b: số khay / hộp mỗi suất của loại bao bì (<c>PackagingUnitsPerMealByType</c>, không có → <c>PackagingUnitsPerMeal</c>).</summary>
+        public static decimal UnitsPerMeal(BusinessRulesOptions rules, string? packagingType)
+            => packagingType != null && rules.PackagingUnitsPerMealByType.FirstOrDefault(k => string.Equals(k.Key, packagingType, StringComparison.OrdinalIgnoreCase)) is { Key: not null } hit
+                ? hit.Value : rules.PackagingUnitsPerMeal;
+
         /// <summary>Loại bao bì của đơn hàng: loại ghi ở kết quả đóng gói mới nhất của lệnh đóng gói thuộc đơn, không có thì <c>PackagingDefaultType</c>.</summary>
         public static async Task<string> DefaultTypeAsync(DatabaseContext db, Guid orderId, BusinessRulesOptions rules)
         {

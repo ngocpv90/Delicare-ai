@@ -22,6 +22,7 @@ namespace AppDelicare.Services.Implement
     /// <item>ISSUE_EXTRA (XK-1, D-195 e) – Sửa <c>scm-issue</c>: bếp xin xuất thêm còn chờ kho (trong phạm vi kho) → "Lập phiếu xuất" ở Việc kho hôm nay › Xuất cho bếp.</item>
     /// <item>PACKING (GH-2.1 ②, D-198 j) – Sửa <c>log-packing-order</c>: mỗi ca hôm nay còn món đủ mẻ chưa chia → "Ca …: n món đủ mẻ – chia suất" (gấp khi &lt; 60′ trước chuyến xuất bến sớm nhất của ca).</item>
     /// <item>DRIVER (GH-2.1 ③) – Sửa <c>log-my-trip</c> + tài khoản gắn nhân viên là tài xế chuyến hôm nay: chưa xếp / đã xếp – đo nhiệt độ &amp; xuất bến / đang giao – điểm tiếp theo.</item>
+    /// <item>PKG_NORM (GH-2b, KIT3-E18-1) – Sửa <c>log-packaging-norm</c>: ca hôm nay / ngày mai có giao hàng mà loại suất chưa có định mức bao bì đã duyệt (không tính bản đang chờ duyệt) → Định mức bao bì.</item>
     /// <item>RECON (GH-2.1 ⑫) – Sửa <c>crm-reconciliation</c>: điểm đã nhận hàng (có biên bản giao nhận) chưa xác nhận suất phục vụ → Đối soát suất ăn tab Chờ xác nhận.</item>
     /// </list>
     /// "Chờ người khác" = <see cref="IApprovalRequestService.GetMySent"/>; "Tin báo" = yêu cầu của mình đã duyệt / từ chối trong 24 giờ.
@@ -30,7 +31,7 @@ namespace AppDelicare.Services.Implement
     {
         public const string SourcePrep = "PREP", SourceApproval = "APPROVAL", SourceComplaint = "COMPLAINT", SourceContract = "CONTRACT", SourceDispatch = "DISPATCH";
         public const string SourceQaReview = "QA_REVIEW", SourceQaHold = "QA_HOLD", SourceQaFix = "QA_FIX", SourceIssueExtra = "ISSUE_EXTRA";
-        public const string SourcePacking = "PACKING", SourceDriver = "DRIVER", SourceRecon = "RECON";
+        public const string SourcePacking = "PACKING", SourceDriver = "DRIVER", SourceRecon = "RECON", SourcePackagingNorm = "PKG_NORM";
         /// <summary>GH-2.1 ②: còn ≤ số phút này tới giờ xuất bến sớm nhất của ca → dòng chia suất gấp.</summary>
         public const int PackingUrgentMinutes = 60;
         /// <summary>Hợp đồng sắp hết hạn: số ngày báo trước (PROPOSED – BA/PO CONFIRM).</summary>
@@ -89,6 +90,45 @@ namespace AppDelicare.Services.Implement
             {
                 await Add(board, SourceRecon, () => ReconAsync(board));
             }
+            if (permissionService.IsAllowed(perms, PackagingNormService.ScreenId, PermissionAction.Edit))
+            {
+                await Add(board, SourcePackagingNorm, () => PackagingNormAsync(board));
+            }
+        }
+
+        /// <summary>
+        /// GH-2b (KIT3-E18-1): loại suất có giao hôm nay / ngày mai mà chưa có định mức bao bì đã duyệt (bản khóa đang dùng) → một dòng "lập &amp; gửi duyệt".
+        /// Bản đang chờ duyệt không nhắc (người duyệt thấy ở Phê duyệt). Không có định mức thì đóng gói không lập được phiếu xuất bao bì.
+        /// </summary>
+        private async Task PackagingNormAsync(MyTaskBoardModel board)
+        {
+            var db = unitOfWork.DbContext;
+            DateTime today = clock.Today, end = today.AddDays(2);
+            var shiftIds = await db.DeliveryOrder.AsNoTracking().Where(d => !d.IsDeleted && d.ShiftId != null && d.DeliveryDate >= today && d.DeliveryDate < end
+                    && d.Status != DeliveryOrderStatus.Cancelled).Select(d => d.ShiftId!.Value).Distinct().ToListAsync();
+            if (shiftIds.Count == 0)
+            {
+                return;
+            }
+            var meals = (await db.Shift.AsNoTracking().Where(s => shiftIds.Contains(s.Id)).Select(s => new { s.Code, s.Name }).ToListAsync())
+                .Select(s => AccountingVoucherService.MealOfShift(s.Code, s.Name)).Where(m => m != null).Select(m => m!).Distinct().ToList();
+            var codes = meals.Select(m => PackagingNormService.DishPrefix + m).ToList();
+            var states = await (from r in db.Recipe.AsNoTracking()
+                                join d in db.Dish.AsNoTracking() on r.DishId equals d.Id
+                                where !r.IsDeleted && !d.IsDeleted && d.Code != null && codes.Contains(d.Code)
+                                    && ((r.Status == RecipeStatus.Locked && r.IsActive) || r.Status == RecipeStatus.PendingApproval)
+                                select d.Code).Distinct().ToListAsync();
+            var missing = meals.Where(m => !states.Contains(PackagingNormService.DishPrefix + m)).ToList();
+            if (missing.Count == 0)
+            {
+                return;
+            }
+            string labels = string.Join(", ", missing.Select(m => PackagingNormService.Meals.FirstOrDefault(x => x.Code == m).Label?.ToLowerInvariant() ?? m));
+            var t = New(SourcePackagingNorm, "PKG_NORM", $"Chưa có định mức bao bì đã duyệt – {labels}", MyTaskUrgency.High);
+            t.Description = "Đóng gói không lập được phiếu xuất hộp / khay / túi, kho không trừ tồn bao bì – lập định mức và gửi duyệt";
+            t.From = "Đóng gói"; t.ObjectType = "PACKAGING_NORM";
+            t.ActionCode = "OPEN"; t.ActionLabel = "Lập định mức"; t.Link = "#/" + PackagingNormService.ScreenId; t.CanAct = true;
+            board.ListTask.Add(t);
         }
 
         /// <summary>GH-2.1 ②: giờ xuất bến sớm nhất của từng ca hôm nay (chuyến chưa xuất bến có đơn giao của ca).</summary>

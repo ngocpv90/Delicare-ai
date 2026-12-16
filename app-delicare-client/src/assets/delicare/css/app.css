@@ -2155,6 +2155,7 @@ textarea.vc-int{font-style:italic;color:#5E6853}
 .dl-tabs .tab{display:inline-flex;align-items:center;gap:8px;font-size:14px;padding:10px 14px;min-height:44px}
 .dl-tabs .tab .dl-c{font-size:12px;font-weight:600;padding:1px 7px;border-radius:10px;background:var(--green-soft);color:var(--green-dark)}
 .dl-tabs .tab .dl-c.w{background:#FFF4E5;color:#B45309}
+.dl-tabs .tab .dl-c:empty{display:none}
 .dl-card{padding:0!important;overflow:visible}
 .dl-host{position:relative}
 .dc-body .toolbar.dl-tool{padding:14px 16px;margin:0;border-bottom:1px solid var(--line);gap:8px}

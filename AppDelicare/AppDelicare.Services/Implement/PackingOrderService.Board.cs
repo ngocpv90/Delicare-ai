@@ -23,6 +23,19 @@ namespace AppDelicare.Services.Implement
         public sealed record DishState(int Passed, int Total, bool Ready);
         public sealed record Cell(Guid OrderId, Guid ShiftId, Guid DishId, decimal Quantity, string Status, decimal Damaged, List<Guid> OpenPackingIds);
 
+        /// <summary>GH-2b (KIT3-E18-1): ca đã có kết quả chia trong ngày (lệnh đóng gói → mẻ → lệnh SX → ca).</summary>
+        public static async Task<HashSet<Guid>> PackedShiftIdsAsync(DatabaseContext db, DateTime date)
+        {
+            DateTime day = date.Date, next = day.AddDays(1);
+            var ids = await (from r in db.PackingResult.AsNoTracking()
+                             join p in db.PackingOrder.AsNoTracking() on r.PackingOrderId equals p.Id
+                             join b in db.ProductionBatch.AsNoTracking() on p.ProductionBatchId equals b.Id
+                             join o in db.ProductionOrder.AsNoTracking() on b.ProductionOrderId equals o.Id
+                             where !r.IsDeleted && !p.IsDeleted && p.PackingDate >= day && p.PackingDate < next && o.ShiftId != null
+                             select o.ShiftId!.Value).Distinct().ToListAsync();
+            return [.. ids];
+        }
+
         public static async Task<Dictionary<(Guid Dish, Guid Shift), DishState>> DishStatesAsync(DatabaseContext db, DateTime date)
         {
             DateTime day = date.Date;
@@ -283,6 +296,9 @@ namespace AppDelicare.Services.Implement
                 var dishIds = inputs.Select(i => i.DishId).Distinct().ToList();
                 var dishNames = await db.Dish.AsNoTracking().Where(d => dishIds.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name ?? d.Code);
                 var model = new PackingResultManyModel();
+                // GH-2b (KIT3-E18-1): ca đã chia trước lượt này → không nhắc lại "chưa có định mức bao bì" (chỉ báo lần chia đầu của ca).
+                var packedBefore = await PackingReadiness.PackedShiftIdsAsync(db, day);
+                var touchedShifts = new HashSet<Guid>();
                 // UAT-FULL-2 (E18): ô chờ xử lý trước – lấy phần dư của lệnh chưa đóng gói trước khi các ô khác trong cùng lượt ghi đóng gói hết
                 inputs = [.. inputs.OrderByDescending(i => cells.Any(c => c.OrderId == i.OrderId && c.DishId == i.DishId && c.Status == "WAITING"))];
                 foreach (var input in inputs)
@@ -329,6 +345,7 @@ namespace AppDelicare.Services.Implement
                         await _unitOfWork.PackingOrderRepository.CommitAsync(ConstantHelper.TypeSave.Update);
                         db.ChangeTracker.Clear();
                         touched.Add(tracked.ProductionBatchId);
+                        touchedShifts.Add(cell.ShiftId);
                         model.Orders++;
                         model.ListWarning.AddRange(warnings);
                     }
@@ -345,7 +362,7 @@ namespace AppDelicare.Services.Implement
                 // ACC-6 (D-131 j): suất đạt × định mức bao bì → phiếu xuất bao bì Nháp theo ca (phần chưa có phiếu).
                 if (model.Orders > 0)
                 {
-                    model.ListWarning.AddRange(await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<AppDelicare.Services.Interface.IPackagingNormService>(_services).AfterPackingAsync(day));
+                    model.ListWarning.AddRange(await Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<AppDelicare.Services.Interface.IPackagingNormService>(_services).AfterPackingAsync(day, touchedShifts, packedBefore));
                 }
                 return Result<PackingResultManyModel>.Success(model, string.Format(ConstantHelper.Message.PackingManySaved, model.Cells));
             }

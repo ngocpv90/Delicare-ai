@@ -375,6 +375,12 @@ namespace AppDelicare.Model.Option
         public bool PackagingOutOnDelivery { get; set; } = true;
         public string PackagingDefaultType { get; set; } = "KHAY";
         public decimal PackagingUnitsPerMeal { get; set; } = 1m;
+        /// <summary>
+        /// GH-2b (D-198, chốt theo ủy quyền 16/12/2026): số khay / hộp mỗi suất theo loại (mã danh mục PackagingType) – khay inox, hộp giữ nhiệt cá nhân 1 / suất;
+        /// thùng giữ nhiệt chở chung nhiều suất (0,02 = 1 thùng / 50 suất). Loại không có ở đây → <see cref="PackagingUnitsPerMeal"/>. Dùng cho: điền sẵn số khay khi bàn giao,
+        /// ghi sổ bao bì OUT tự động, "cần ngày mai" ở Khay tại bếp. Tài xế luôn sửa được theo số thực để lại.
+        /// </summary>
+        public Dictionary<string, decimal> PackagingUnitsPerMealByType { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>T15.1: ngưỡng nhiệt độ nhận hàng của 1 kiểu bảo quản (°C).</summary>

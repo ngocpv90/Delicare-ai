@@ -435,6 +435,22 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>GH-2b (D-198 g): số đếm cạnh tên tab Sổ giao hàng (Chuyến · Giao nhận · Chia suất) – một lần gọi.</summary>
+        [Security.Permission("log-execution", PermissionAction.View)]
+        [HttpGet("GetBookCounts")]
+        public async Task<IActionResult> GetBookCounts(DateTime? from, DateTime? to)
+        {
+            try
+            {
+                return Ok(await _service.GetBookCounts(from, to));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetBookCounts: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>UI-6.35: chế độ tài xế – chỉ chuyến của tài xế (như GetMine).</summary>
         [Security.SkipPermission]
         [HttpGet("GetMyTrack")]

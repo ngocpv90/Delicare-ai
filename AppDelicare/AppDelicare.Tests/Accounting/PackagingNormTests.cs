@@ -109,6 +109,26 @@ namespace AppDelicare.Tests.Accounting
             vouchers.First(v => v.GetProperty("type").GetString() == "PACKAGING").GetProperty("objectCode").GetString().Should().Be("TP0002");
         }
 
+        [Fact]
+        public async Task No_norm_warning_only_for_the_shift_just_packed_and_only_the_first_time()
+        {
+            using var f = new InMemoryApiFactory();
+            f.Clock.FixedNow = Day.AddHours(11);
+            Guid shift = Guid.NewGuid(), po = Guid.NewGuid(), dish = Guid.NewGuid(), batch = Guid.NewGuid();
+            await f.SeedAsync(db =>
+            {
+                db.Shift.Add(new Shift { Id = shift, Code = "TOI_GH2B", Name = "Tối", Status = "Active" });
+                db.ProductionOrder.Add(new ProductionOrder { Id = po, ProductionPlanId = Guid.NewGuid(), DishId = dish, RecipeId = Guid.NewGuid(), ShiftId = shift, PlannedQty = 50, Status = "InProgress", PlannedStartDate = Day });
+                db.ProductionBatch.Add(new ProductionBatch { Id = batch, BatchNumber = "ME-T", ProductionOrderId = po, DishId = dish, RecipeId = Guid.NewGuid(), StartDate = Day, Status = "Passed" });
+                AddPacking(db, batch, Guid.NewGuid(), 50);
+                return Task.CompletedTask;
+            });
+            (await AfterPacking(f)).Should().ContainSingle(w => w.Contains("Chưa có định mức") && w.Contains("suất tối"));
+            (await Scoped(f, s => s.AfterPackingAsync(Day, [Guid.NewGuid()]))).Should().BeEmpty("ca khác vừa chia – không nhắc ca tối");
+            (await Scoped(f, s => s.AfterPackingAsync(Day, [shift], [shift]))).Should().BeEmpty("ca đã chia trước lượt này – không nhắc lại");
+            (await Scoped(f, s => s.AfterPackingAsync(Day, [shift], []))).Should().ContainSingle("lần chia đầu của ca");
+        }
+
         private static void AddPacking(DatabaseContext db, Guid batch, Guid order, decimal qty)
         {
             var p = new PackingOrder { Id = Guid.NewGuid(), PackingOrderNumber = "DG-" + Guid.NewGuid().ToString("N")[..6], ProductionBatchId = batch, OrderId = order, PlannedQty = qty, PackingDate = Day.AddHours(10), Status = "Packed" };

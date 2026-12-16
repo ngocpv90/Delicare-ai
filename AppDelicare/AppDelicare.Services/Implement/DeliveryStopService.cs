@@ -489,11 +489,11 @@ namespace AppDelicare.Services.Implement
 
                 // BE2.5 (spec 10.3 pod "Ghi PackagingLedger OUT nếu đóng khay", Catalog 190; PROPOSED D-54 a): khay / hộp để lại ở khách → sổ bao bì OUT
                 // (số = gửi kèm, trống = suất khách nhận × PackagingUnitsPerMeal khi PackagingOutOnDelivery) + phiếu thu hồi Chờ thu hồi (ContainerReturn Expected).
-                decimal? packaging = request.PackagingQuantity ?? (_rules.PackagingOutOnDelivery ? accepted * _rules.PackagingUnitsPerMeal : null);
+                string type = DeliveryRules.Clean(request.PackagingType) ?? await PackagingRules.DefaultTypeAsync(db, deliveryOrder.OrderId, _rules);
+                decimal? packaging = request.PackagingQuantity ?? (_rules.PackagingOutOnDelivery ? accepted * PackagingRules.UnitsPerMeal(_rules, type) : null);
                 if (packaging is > 0 and { } qty)
                 {
                     qty = Math.Ceiling(qty);
-                    string type = DeliveryRules.Clean(request.PackagingType) ?? await PackagingRules.DefaultTypeAsync(db, deliveryOrder.OrderId, _rules);
                     PackagingRules.Add(_unitOfWork, actor, now, PackagingTransactionType.Out, type, qty, deliveryOrder, null, PackagingCondition.Good,
                         $"Bàn giao chuyến {DeliveryRules.RouteNumber(route)} điểm {stopName} – {DeliveryRules.Num(accepted)} suất");
                     _unitOfWork.ContainerReturnRepository.Add(new ContainerReturn

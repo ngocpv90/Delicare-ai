@@ -92,7 +92,7 @@ Chỉ chuyến có mình là tài xế (nhóm **OPS-DRV – Tài xế** chỉ c�
 - Khách nhận ít hơn số giao → ô **Lý do khách không nhận*** → hệ thống tự tạo phản ánh `PA-…` đúng phân loại.
 
 ### 4.3 Sổ giao hàng – `log-execution` (tra cứu, GH-2 – D-198 g)
-Năm tab, theo tuần (‹ ›), tab hiện theo quyền: **Chuyến · Giao nhận · Chia suất** (quyền Xem Sổ giao hàng – Bếp, Điều phối, Điểm phát, Kế toán, Điều hành) · **Khay hộp** (quyền Xem `log-packaging-ledger`) · **Bản đồ**.
+Năm tab, theo tuần (‹ ›), tab hiện theo quyền; cạnh tên tab là **số dòng của tuần đang xem** (Khay hộp = số dòng khách × loại): **Chuyến · Giao nhận · Chia suất** (quyền Xem Sổ giao hàng – Bếp, Điều phối, Điểm phát, Kế toán, Điều hành) · **Khay hộp** (quyền Xem `log-packaging-ledger`) · **Bản đồ**.
 - **Chuyến**: lọc **Ca** / **Trạng thái**; cột Ngày · Chuyến · Ca · Xe · tài xế · Điểm đã giao · Nhiệt độ xuất bến · Khay thu · Trạng thái; bấm dòng → trang chuyến.
 - **Giao nhận**: các lần bàn giao – chỉ xem, **In** phiếu giao nhận; dòng có ảnh → **Xem ảnh** (xem ngay trong trang, nút **Tải về**).
 - **Chia suất**: kết quả chia theo ngày · ca · điểm giao · món (phần, hỏng / thiếu + lý do, mẻ); chip "n hỏng / thiếu ›" ở Chia suất & đóng gói mở thẳng tab này đã lọc.
@@ -102,7 +102,7 @@ Năm tab, theo tuần (‹ ›), tab hiện theo quyền: **Chuyến · Giao nh�
 
 ### 4.4 Khay hộp – tab của Sổ giao hàng (`log-packaging-ledger` ẩn khỏi menu, giữ quyền)
 **Khay giao đi và thu về ghi tự động khi tài xế bàn giao** – không ghi tay.
-1. **Khay tại bếp** (đầu tab): mỗi loại – sạch · đang vệ sinh · chờ kiểm · cần ngày mai (suất đã chốt × số khay mỗi suất) → **đủ / thiếu N**.
+1. **Khay tại bếp** (đầu tab): mỗi loại – sạch · đang vệ sinh · chờ kiểm · cần ngày mai (suất đã chốt × số khay mỗi suất **theo loại**: khay inox, hộp giữ nhiệt 1 / suất; thùng giữ nhiệt 1 / 50 suất – cấu hình `PackagingUnitsPerMealByType`) → **đủ / thiếu N**.
    - **Khai tồn / nhập khay mới…** (quyền Thêm): chọn loại (điền sẵn loại thiếu nhiều nhất) rồi chọn
      - **Đếm thực tế (khai tồn)** – mặc định: gõ số khay sạch đếm được; hệ thống ghi một dòng điều chỉnh để số "sạch" **bằng đúng số đếm** (khớp sổ → báo "Số khay đếm khớp sổ – không cần ghi").
      - **Nhập thêm khay mới** – cộng thêm số khay mua mới.

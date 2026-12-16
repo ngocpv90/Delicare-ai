@@ -216,7 +216,8 @@ namespace AppDelicare.Services.Implement
                     .Select(o => new { o.Id, o.TotalQuantity }).ToListAsync();
                 foreach (var o in orders)
                 {
-                    Of(await PackagingRules.DefaultTypeAsync(db, o.Id, _rules)).Needed += (o.TotalQuantity ?? 0m) * _rules.PackagingUnitsPerMeal;
+                    string type = await PackagingRules.DefaultTypeAsync(db, o.Id, _rules);
+                    Of(type).Needed += (o.TotalQuantity ?? 0m) * PackagingRules.UnitsPerMeal(_rules, type);
                 }
                 foreach (var t in bucket.Values)
                 {
