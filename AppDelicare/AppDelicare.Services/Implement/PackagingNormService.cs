@@ -294,7 +294,7 @@ namespace AppDelicare.Services.Implement
         // ---------------------------------------------------------------- tự xuất khi đóng gói
 
         /// <summary>Gọi sau khi ghi kết quả đóng gói (đã commit): lập phiếu xuất bao bì Nháp cho phần suất đạt chưa có phiếu của ngày <paramref name="day"/>.</summary>
-        public async Task<List<string>> AfterPackingAsync(DateTime day)
+        public async Task<List<string>> AfterPackingAsync(DateTime day, IReadOnlyCollection<Guid>? onlyShifts = null, IReadOnlyCollection<Guid>? quietNoNorm = null)
         {
             var warnings = new List<string>();
             if (!_rules.PackagingIssueAutoDraft)
@@ -330,6 +330,10 @@ namespace AppDelicare.Services.Implement
                 var existing = (await PackagingIssuesOfDayAsync(day)).Select(TagOf).Where(t => t != null).ToList();
                 foreach (var (shiftId, total) in portions)
                 {
+                    if (onlyShifts != null && !onlyShifts.Contains(shiftId))
+                    {
+                        continue;
+                    }
                     var sh = shifts.GetValueOrDefault(shiftId);
                     string? meal = AccountingVoucherService.MealOfShift(sh?.Code, sh?.Name);
                     if (meal == null || total <= 0)
@@ -346,6 +350,10 @@ namespace AppDelicare.Services.Implement
                     var norm = await NormAsync(meal);
                     if (norm.Count == 0)
                     {
+                        if (quietNoNorm != null && quietNoNorm.Contains(shiftId))
+                        {
+                            continue;
+                        }
                         warnings.Add(string.Format(Msg.NoNorm, Meals.First(m => m.Code == meal).Label.ToLowerInvariant()));
                         continue;
                     }

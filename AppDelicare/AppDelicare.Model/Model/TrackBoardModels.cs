@@ -94,6 +94,14 @@ namespace AppDelicare.Model.Model
         public decimal TraysDue { get; set; }
     }
 
+    /// <summary>GH-2b (D-198 g): số đếm trên tab Sổ giao hàng (Chuyến · Giao nhận · Chia suất) cho khoảng ngày – một lần gọi, không tải từng tab.</summary>
+    public class DeliveryBookCountModel
+    {
+        public int Routes { get; set; }
+        public int Pods { get; set; }
+        public int Packs { get; set; }
+    }
+
     public class PodBookRequest
     {
         public DateTime? From { get; set; }

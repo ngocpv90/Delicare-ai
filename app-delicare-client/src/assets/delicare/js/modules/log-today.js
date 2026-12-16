@@ -384,16 +384,22 @@
     if (!B.from) { const t = new Date(today() + 'T00:00:00'); B.from = U.addDays(today(), -((t.getDay() + 6) % 7)); }
     const to = U.addDays(B.from, 6);
     el.innerHTML = APP.header(f, '', { noNote: true, noSub: true })
-      + `<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" class="tab ${B.tab === k ? 'active' : ''}" data-bt="${k}">${l}</button>`).join('')}</div><div id="ltdBook"><div class="muted small" style="padding:16px">Đang tải…</div></div><div class="ks-leg small muted" id="ltdLeg"></div></div>`;
+      + `<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist">${TABS.map(([k, l]) => `<button type="button" class="tab ${B.tab === k ? 'active' : ''}" data-bt="${k}">${l}${k === 'map' ? '' : `<span class="dl-c" data-btc="${k}"></span>`}</button>`).join('')}</div><div id="ltdBook"><div class="muted small" style="padding:16px">Đang tải…</div></div><div class="ks-leg small muted" id="ltdLeg"></div></div>`;
     const re = () => APP.SCREENS['log-execution'](el, f, {});
     el.querySelectorAll('[data-bt]').forEach(b => b.onclick = () => { B.tab = b.dataset.bt; B.cust = null; history.replaceState(null, '', APP.href('log-execution?tab=' + B.tab)); re(); });
     const body = el.querySelector('#ltdBook'), leg = el.querySelector('#ltdLeg');
     const week = `<span class="row-flex" style="gap:4px"><button type="button" class="btn sm icon" data-bw="-7" aria-label="Tuần trước">‹</button><span class="small" style="min-width:110px;text-align:center"><b>${esc(U.date(B.from).slice(0, 5))} – ${esc(U.date(to).slice(0, 5))}</b></span><button type="button" class="btn sm icon" data-bw="7" aria-label="Tuần sau">›</button></span>`;
     const wireWeek = root => root.querySelectorAll('[data-bw]').forEach(b => b.onclick = () => { B.from = U.addDays(B.from, +b.dataset.bw); re(); });
+    // GH-2b (D-198 g): số đếm cạnh tên tab theo tuần đang xem – một lần gọi (Chuyến · Giao nhận · Chia suất); Khay hộp = số dòng khách × loại (GetBalance).
+    const setCount = (k, n) => { const c = el.querySelector('[data-btc="' + k + '"]'); if (c) c.textContent = U.num(n || 0); };
+    if (canExec) Store.query('DeliveryRoute/GetBookCounts', { from: B.from, to }).then(x => {
+      if (!x.ok || !el.isConnected) return;
+      setCount('route', x.data.routes); setCount('pod', x.data.pods); setCount('pack', x.data.packs);
+    });
     // Chỉ số cạnh tên màn (quyền Khay hộp).
     if (canTray) Store.query('PackagingLedger/GetBalance', {}).then(x => {
       if (!x.ok || !el.isConnected) return;
-      const items = (x.data && x.data.listItem) || [], od = new Set(items.filter(i => i.overdueQuantity > 0).map(i => i.customerId)).size, ov = items.filter(i => i.isOverThreshold).length;
+      const items = (x.data && x.data.listItem) || []; setCount('khay', items.length); const od = new Set(items.filter(i => i.overdueQuantity > 0).map(i => i.customerId)).size, ov = items.filter(i => i.isOverThreshold).length;
       chipsInto(el, (od ? `<button type="button" class="ks-chip o" data-bk="od">${U.num(od)} khách quá hạn thu</button>` : '') + (ov ? `<button type="button" class="ks-chip r" data-bk="ov">${U.num(ov)} vượt ngưỡng</button>` : ''));
       el.querySelectorAll('[data-bk]').forEach(c => c.onclick = () => { B.tab = 'khay'; B.cust = null; B.kf = c.dataset.bk; re(); });
     });

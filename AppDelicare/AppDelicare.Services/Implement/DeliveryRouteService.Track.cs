@@ -163,6 +163,43 @@ namespace AppDelicare.Services.Implement
                 : await GetTrackBoard(date, me.Id);
         }
 
+        /// <summary>
+        /// GH-2b (D-198 g): số đếm cạnh tên tab Sổ giao hàng trong khoảng ngày (tối đa 62 ngày) – cùng điều kiện với GetBook (chuyến không Hủy),
+        /// GetPodBook (biên bản giao nhận theo ngày giao) và PackingOrder/GetList (lệnh chia suất theo ngày đóng gói). Tab Khay hộp đếm ở giao diện từ GetBalance.
+        /// </summary>
+        public async Task<IResult<DeliveryBookCountModel>> GetBookCounts(DateTime? from, DateTime? to)
+        {
+            try
+            {
+                var db = _unitOfWork.DbContext;
+                DateTime dTo = (to ?? _clock.Today).Date, dFrom = (from ?? dTo.AddDays(-6)).Date;
+                if (dFrom > dTo)
+                {
+                    (dFrom, dTo) = (dTo, dFrom);
+                }
+                if ((dTo - dFrom).TotalDays >= BookMaxDays)
+                {
+                    dFrom = dTo.AddDays(-(BookMaxDays - 1));
+                }
+                DateTime end = dTo.AddDays(1);
+                var model = new DeliveryBookCountModel
+                {
+                    Routes = await db.DeliveryRoute.AsNoTracking().CountAsync(r => !r.IsDeleted && r.DeliveryDate >= dFrom && r.DeliveryDate < end && r.Status != "Cancelled"),
+                    Pods = await (from p in db.ProofOfDelivery.AsNoTracking()
+                                  join d in db.DeliveryOrder.AsNoTracking() on p.DeliveryOrderId equals d.Id
+                                  where !p.IsDeleted && d.DeliveryDate >= dFrom && d.DeliveryDate < end
+                                  select p.Id).CountAsync(),
+                    Packs = await db.PackingOrder.AsNoTracking().CountAsync(p => !p.IsDeleted && p.PackingDate >= dFrom && p.PackingDate < end),
+                };
+                return Result<DeliveryBookCountModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetBookCounts: ", ex.ToString()));
+                throw;
+            }
+        }
+
         public async Task<IResult<List<PodBookRowModel>>> GetPodBook(PodBookRequest request)
         {
             try
