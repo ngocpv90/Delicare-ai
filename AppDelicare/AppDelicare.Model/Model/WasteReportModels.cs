@@ -86,6 +86,28 @@ namespace AppDelicare.Model.Model
         public string? BandBasis { get; set; }
         public List<WasteSupplierRowModel> ListSupplier { get; set; } = [];
         public List<WasteAlertModel> ListAlert { get; set; } = [];
+        /// <summary>KH-TEST-1.4 (D-199 – T2): Tổng quan đủ 4 khâu theo luồng – Nhận hàng · Sơ chế · Nấu · Chia &amp; giao (dùng lại số đã có, không tính lại).</summary>
+        public List<WasteStageModel> ListStage { get; set; } = [];
+        /// <summary>Số món có mẻ trong tháng nhưng chưa có công thức – không vào tỷ lệ khâu Nấu.</summary>
+        public int NoRecipeDishCount { get; set; }
+    }
+
+    /// <summary>KH-TEST-1.4 (T2): một khâu trên Tổng quan hao hụt.</summary>
+    public sealed class WasteStageModel
+    {
+        /// <summary>RECEIVE | PREP | COOK | SERVE.</summary>
+        public string Code { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        public decimal? Percent { get; set; }
+        public decimal? Quantity { get; set; }
+        /// <summary>Đơn vị của Quantity (kg / suất); trống khi các dòng khác đơn vị.</summary>
+        public string? UnitName { get; set; }
+        public decimal? Amount { get; set; }
+        public string Basis { get; set; } = string.Empty;
+        /// <summary>Ghi chú phụ (vd "2 nguyên liệu vượt chuẩn", "5 món chưa có công thức").</summary>
+        public string? Note { get; set; }
+        /// <summary>Tab / màn xem chi tiết: iv (Định mức vs thực xuất), book (Sổ sản xuất), ov.</summary>
+        public string? Detail { get; set; }
     }
 
     public sealed class IdNameModel

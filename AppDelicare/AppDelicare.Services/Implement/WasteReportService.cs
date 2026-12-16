@@ -32,7 +32,9 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
-                return Result<WasteDashboardModel>.Success(await BuildAsync(month, ingredientId), ConstantHelper.Message.GetAllSuccessfully);
+                var model = await BuildAsync(month, ingredientId);
+                await StagesAsync(model);
+                return Result<WasteDashboardModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
             {
@@ -222,6 +224,7 @@ namespace AppDelicare.Services.Implement
             return new IssueVarianceModel
             {
                 FromDate = from, ToDate = to.AddDays(-1), BatchCount = batches.Count,
+                NoRecipeDishCount = batchMats.GroupBy(x => x.Order.DishId).Count(g => g.All(x => x.Mats.Count == 0)),
                 ListIngredient = [.. rows.GroupBy(r => r.Ing).Select(g => Row(g, g.Key, null)).OrderByDescending(r => Math.Abs(r.VariancePercent ?? 0m)).ThenBy(r => r.IngredientName)],
                 ListDish = [.. rows.GroupBy(r => (r.Dish, r.Ing)).Select(g => Row(g, g.Key.Ing, g.Key.Dish)).OrderBy(r => r.DishName).ThenByDescending(r => Math.Abs(r.VariancePercent ?? 0m))],
             };
@@ -491,6 +494,56 @@ namespace AppDelicare.Services.Implement
             }
             model.ListAlert = [.. model.ListAlert.OrderByDescending(a => a.Date)];
             return model;
+        }
+
+        /// <summary>
+        /// KH-TEST-1.4 (D-199 – T2): 4 khâu theo luồng trên Tổng quan. Nhận hàng / Sơ chế = số đã có của Tổng quan; Nấu = tab "Định mức vs thực xuất" cùng tháng
+        /// (dòng nguyên liệu khác đơn vị công thức / chưa có định mức không vào tỷ lệ); Chia &amp; giao = Sổ sản xuất › Hao hụt suất (suất hỏng ÷ suất mẻ đã nấu).
+        /// </summary>
+        private async Task StagesAsync(WasteDashboardModel model)
+        {
+            var db = _unitOfWork.DbContext;
+            DateTime from = model.Month, to = from.AddMonths(1);
+            model.ListStage.Add(new WasteStageModel
+            {
+                Code = "RECEIVE", Name = "Nhận hàng", Percent = model.DeliveryShortPercent is { } dp ? Math.Round(dp, 2) : null, Amount = model.DeliveryShortAmount,
+                Basis = "Phiếu nhận: số nhận ít hơn số trên phiếu giao NCC", Detail = "ov",
+            });
+            model.ListStage.Add(new WasteStageModel
+            {
+                Code = "PREP", Name = "Sơ chế", Percent = model.PrepWastePercent, Amount = model.PrepWasteAmount,
+                Basis = "Trước – sau sơ chế (phiếu sơ chế đã nhập kho)", Note = model.MissingWeighCount > 0 ? $"{model.MissingWeighCount} phiếu chưa cân" : null, Detail = "ov",
+            });
+            var iv = await BuildIssueVarianceAsync(from, to);
+            var ok = iv.ListIngredient.Where(r => !r.UnitMismatch && r.RequiredQuantity > 0).ToList();
+            decimal req = ok.Sum(r => r.RequiredQuantity), act = ok.Sum(r => r.ActualQuantity);
+            var unitNames = ok.Select(r => r.UnitName).Distinct().ToList();
+            int over = ok.Count(r => r.VariancePercent > model.AlertDeltaPct);
+            model.NoRecipeDishCount = iv.NoRecipeDishCount;
+            string? cookNote = string.Join(" · ", new[]
+            {
+                over > 0 ? $"{over} nguyên liệu vượt định mức trên {WasteStats.F(model.AlertDeltaPct)}%" : null,
+                iv.NoRecipeDishCount > 0 ? $"{iv.NoRecipeDishCount} món chưa có công thức" : null,
+            }.Where(s => s != null));
+            model.ListStage.Add(new WasteStageModel
+            {
+                Code = "COOK", Name = "Nấu", Percent = req > 0 ? Math.Round((act - req) / req * 100m, 2) : null,
+                Quantity = req > 0 && unitNames.Count == 1 ? Math.Round(act - req, 1) : null, UnitName = unitNames.Count == 1 ? unitNames[0] : null,
+                Basis = "Thực xuất cho mẻ − định mức (đã trừ dư theo hệ số chín)", Note = cookNote.Length > 0 ? cookNote : null, Detail = "iv",
+            });
+            var wastes = await db.MealWasteRecord.AsNoTracking().Where(w => !w.IsDeleted && w.OccurredAt >= from && w.OccurredAt < to)
+                .Select(w => new { w.QuantityMeals, w.QuantityKg }).ToListAsync();
+            decimal meals = wastes.Sum(w => w.QuantityMeals ?? 0m);
+            decimal cooked = await (from b in db.ProductionBatch.AsNoTracking()
+                                    join o in db.ProductionOrder.AsNoTracking() on b.ProductionOrderId equals o.Id
+                                    where !b.IsDeleted && !o.IsDeleted && o.PlannedStartDate >= @from && o.PlannedStartDate < @to && b.ActualQuantity != null
+                                        && b.Status != ProductionBatchStatus.Cancelled
+                                    select b.ActualQuantity!.Value).SumAsync();
+            model.ListStage.Add(new WasteStageModel
+            {
+                Code = "SERVE", Name = "Chia & giao", Percent = cooked > 0 ? Math.Round(meals / cooked * 100m, 2) : null, Quantity = meals, UnitName = "suất",
+                Basis = "Hao hụt suất: hỏng khi chia / đóng gói / giao ÷ suất đã nấu", Note = wastes.Count > 0 ? $"{wastes.Count} lần ghi" : null, Detail = "book",
+            });
         }
 
         private static decimal? Weighted(IEnumerable<PrepRow> rows)

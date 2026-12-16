@@ -111,7 +111,7 @@ namespace AppDelicare.WebApi.Controllers
 
         /// <summary>
         /// KH-TEST-1.3 (D-199 h – T8): mẫu theo khách đang mở (Điểm giao hàng / Người liên hệ) – cột Mã khách hàng điền sẵn.
-        /// Quyền: Điểm giao = Thêm crm-location; Người liên hệ = Sửa crm-customer hoặc Thêm crm-contact (như nút thêm trên trang khách).
+        /// Quyền: Sửa màn Khách hàng (crm-customer) – như ghi điểm giao / người liên hệ qua API (mục menu riêng đã ẩn – D-97, D-79).
         /// </summary>
         [HttpGet("GetCustomerTemplate"), Security.SkipPermission]
         public async Task<IActionResult> GetCustomerTemplate(string tableName, Guid customerId)
@@ -172,9 +172,8 @@ namespace AppDelicare.WebApi.Controllers
                 return false;
             }
             var permissions = await _permissionService.GetAsync(_currentActor.RequireActor().UserId, HttpContext.RequestAborted);
-            return tableName == "CustomerDeliveryLocation"
-                ? _permissionService.IsAllowed(permissions, "crm-location", PermissionAction.Add)
-                : _permissionService.IsAllowed(permissions, "crm-customer", PermissionAction.Edit) || _permissionService.IsAllowed(permissions, "crm-contact", PermissionAction.Add);
+            // Như ghi điểm giao / người liên hệ qua API (ScreenMap.Parents – D-97, D-79): mục menu riêng đã ẩn → quyền Sửa màn Khách hàng.
+            return _permissionService.IsAllowed(permissions, "crm-customer", PermissionAction.Edit);
         }
 
         /// <summary>Quyền Import trên màn hình của danh mục đích. Loại file không tồn tại → cho qua để service trả thông báo rõ.</summary>

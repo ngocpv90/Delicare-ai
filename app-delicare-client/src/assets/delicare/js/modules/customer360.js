@@ -138,7 +138,7 @@
     const cfg = infoCfg(d, id);
     box.innerHTML = `<div class="dc-two">${UI.infoPanel(cfg)}<div class="dc-col">${APP.D360.alertBox(d.listAlert)}
       <div class="dc-pair">
-        <div class="card panel"><div class="spread"><h3>Điểm giao và liên hệ</h3><div class="row-flex">${can('crm-location', 'add') ? `<button class="btn xs" data-add="CustomerDeliveryLocation">${I('plus')} Điểm giao</button>` : ''}${can('crm-customer', 'edit') || can('crm-contact', 'add') ? `<button class="btn xs" data-add="CustomerContact">${I('plus')} Liên hệ</button>` : ''}${Store.isLive && (can('crm-location', 'add') || can('crm-customer', 'edit') || can('crm-contact', 'add')) ? `<button class="btn xs" data-cimp>${I('file')} Nhập Excel</button>` : ''}</div></div>
+        <div class="card panel"><div class="spread"><h3>Điểm giao và liên hệ</h3><div class="row-flex">${can('crm-location', 'add') ? `<button class="btn xs" data-add="CustomerDeliveryLocation">${I('plus')} Điểm giao</button>` : ''}${can('crm-customer', 'edit') || can('crm-contact', 'add') ? `<button class="btn xs" data-add="CustomerContact">${I('plus')} Liên hệ</button>` : ''}${Store.isLive && can('crm-customer', 'edit') ? `<button class="btn xs" data-cimp>${I('file')} Nhập Excel</button>` : ''}</div></div>
           <div class="dc-sub">Điểm giao (${locs.length})</div>${locHtml || '<div class="muted small">Chưa có điểm giao</div>'}
           <div class="dc-sub">Người liên hệ (${contacts.length})</div>${ctHtml || '<div class="muted small">Chưa có người liên hệ</div>'}</div>
         <div class="card panel">${contractHtml}</div>
@@ -332,8 +332,8 @@
   // KH-TEST-1.3 (D-199 h – T8): nhập điểm giao / người liên hệ từ Excel ngay trên trang khách – mẫu điền sẵn mã khách,
   // máy chủ chỉ nhận dòng của khách này (ImportExcel/ImportCustomer). Xem trước (kiểm như ghi thật rồi hoàn tác) → Ghi.
   function custImportDlg(id, d) {
-    const kinds = [can('crm-location', 'add') && ['CustomerDeliveryLocation', 'Điểm giao hàng', 'Mã điểm giao trống → hệ thống tự cấp. Vị trí (vĩ độ / kinh độ) để trống được – đặt sau bằng nút 📍 Đặt vị trí ở từng điểm giao.'],
-      (can('crm-customer', 'edit') || can('crm-contact', 'add')) && ['CustomerContact', 'Người liên hệ', 'Trùng họ tên với người đã có → cập nhật chức vụ / điện thoại / email.']].filter(Boolean);
+    const kinds = [['CustomerDeliveryLocation', 'Điểm giao hàng', 'Mã điểm giao trống → hệ thống tự cấp. Vị trí (vĩ độ / kinh độ) để trống được – đặt sau bằng nút 📍 Đặt vị trí ở từng điểm giao.'],
+      ['CustomerContact', 'Người liên hệ', 'Trùng họ tên với người đã có → cập nhật chức vụ / điện thoại / email.']];
     const cusName = (d && d.customer && (d.customer.name || d.customer.Name)) || Store.label('Customer', id) || '';
     let kind = kinds[0][0], file = null, preview = null;
     const resHtml = (x, msg) => { const errs = x.listError || []; return `<div class="notice ${errs.length ? 'warn' : 'ok'} mt">${I(errs.length ? 'alert' : 'ok')}<div><b>${esc(msg || '')}</b><div class="small">Thêm mới ${U.num(x.inserted || 0)} · cập nhật ${U.num(x.updated || 0)} · không đổi ${U.num(x.skipped || 0)}</div></div></div>`

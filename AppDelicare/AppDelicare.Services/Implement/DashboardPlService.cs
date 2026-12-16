@@ -87,9 +87,12 @@ namespace AppDelicare.Services.Implement
     public interface IDashboardPlService
     {
         Task<IResult<DashboardPlModel>> GetPl(string? month, Guid? branchId);
+        /// <summary>KH-TEST-1.4 (D-199 – T1): Bảng điều hành › Tổng quan theo kỳ (khoảng ngày / tháng / quý / năm) – cộng dồn, so kỳ trước.</summary>
+        Task<IResult<DashboardPeriodModel>> GetPeriod(string? period, DateTime? date, DateTime? from, DateTime? to, Guid? branchId);
     }
 
-    public sealed class DashboardPlService(IUnitOfWork unitOfWork, IClock clock, IMealMarginService margin, IBillingStatementService billing, ICommonService common) : IDashboardPlService
+    public sealed partial class DashboardPlService(IUnitOfWork unitOfWork, IClock clock, IMealMarginService margin, IBillingStatementService billing, ICommonService common,
+        IPermissionService permissionService, ICurrentActor currentActor) : IDashboardPlService
     {
         public const string AmisPrefix = "PL_AMIS_";
         public static readonly string[] MealOrder = ["SANG", "TRUA", "TOI", "DEM", "KHAC"];
