@@ -565,7 +565,7 @@
     }
     const f = FN[id] || FN[APP.home()]; /* FIX-1.5: #/quan-tri/trang-chu và mã lạ → trang chủ theo quyền */
     // UI-6: rời danh sách đang chờ khôi phục (quay lại từ trang chi tiết) sang màn khác → thôi khôi phục.
-    if (APP._restoreList && APP._restoreList !== f.id) { APP._restoreList = null; APP._restoreScroll = null; }
+    if (APP._restoreList && APP._restoreList !== f.id) { APP._restoreList = null; APP._restoreScroll = null; APP._restoreHl = null; }
     APP.current = f.id; APP.params = params;
     markNav(f.detailOf || f.id);   // UI-6: trang chi tiết tô mục menu của màn gốc
     const el = document.getElementById('content');

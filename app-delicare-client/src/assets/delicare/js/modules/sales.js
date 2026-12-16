@@ -1121,7 +1121,12 @@
     // Quét hợp đồng hết hạn, form Tạo mới; bấm dòng → trang chi tiết hợp đồng (‹ n / N ›).
     const today = Store.ctx.date, to = r => r.EffectiveTo || r.EndDate || null;
     const left = r => (to(r) ? Math.round((new Date(U.day(to(r))) - new Date(today)) / 864e5) : null);
-    const stVi = v => UI.statusVi('Contract', 'Status', v) || v, cusName = id => (id ? Store.label('Customer', id) : '');
+    // KH-TEST-1.1 (D-199 d – T7): khách đã xóa (ngoài màn hình) còn hợp đồng – Contract/GetDeletedCustomers (mã + tên cũ). Mặc định ẩn hợp đồng của các khách đó;
+    // ô "Hiện hợp đồng của khách đã xóa" bật lại; bộ lọc Khách hàng gộp một dòng "Khách đã xóa (n)"; cột Khách hàng in "Khách đã xóa · mã tên cũ".
+    if (Store.isLive && !APP._ctDel) { APP._ctDel = {}; Store.query('Contract/GetDeletedCustomers').then(x => { APP._ctDel = {}; (x.ok ? x.list || [] : []).forEach(d => { APP._ctDel[String(d.customerId).toLowerCase()] = d; }); if (APP.current === 'crm-contract' && Object.keys(APP._ctDel).length) { APP._restoreList = 'crm-contract'; APP.refresh(); } }); }
+    const DEL = APP._ctDel || {}, isDel = id => !!(id && DEL[String(id).toLowerCase()]), nDel = Store.rows('Contract').filter(r => isDel(r.CustomerId)).length;
+    const delName = id => { const d = DEL[String(id).toLowerCase()] || {}; return [d.code, d.name].filter(Boolean).join(' '); };
+    const stVi = v => UI.statusVi('Contract', 'Status', v) || v, cusName = id => (!id ? '' : isDel(id) ? 'Khách đã xóa · ' + delName(id) : Store.label('Customer', id));
     let meals = null;
     const mealsOf = r => { if (!meals) { meals = {}; Store.rows('ContractMeal').filter(m => !m.Status || m.Status === 'Active').forEach(m => { (meals[m.ContractId] = meals[m.ContractId] || new Set()).add(m.MealType); }); } return [...(meals[r.Id] || [])].filter(Boolean).sort((a, b) => mealRank(a) - mealRank(b)); };
     const mealVi = v => UI.statusVi('ContractMeal', 'MealType', v) || v;
@@ -1130,18 +1135,21 @@
       { k: 'draft', label: stVi('Draft'), pred: r => r.Status === 'Draft', warn: true },
       { k: 'exp', label: 'Sắp hết hạn', pred: r => r.Status === 'Active' && left(r) !== null && left(r) >= 0 && left(r) <= CONTRACT_EXPIRING_DAYS, warn: true }];
     const filters = [{ k: 'st', label: 'Trạng thái', get: r => r.Status, fmt: stVi },
-      { k: 'cus', label: 'Khách hàng', get: r => r.CustomerId, fmt: cusName },
+      { k: 'cus', label: 'Khách hàng', get: r => (isDel(r.CustomerId) ? '__del' : r.CustomerId), fmt: v => (v === '__del' ? 'Khách đã xóa' : cusName(v)) },
       { k: 'term', label: 'Thời hạn', get: r => (to(r) ? 'yes' : 'no'), order: ['yes', 'no'], fmt: v => (v === 'yes' ? 'Có thời hạn' : 'Không thời hạn') }];
     APP.genericList(el, f, {
       noTransit: true, addLabel: 'Tạo hợp đồng',
-      list2: { item: 'hợp đồng', unit: 'hợp đồng', placeholder: 'Tìm số, tên hợp đồng, khách hàng…', tabs, filters, searchText: r => [r.ContractNumber, r.Name, cusName(r.CustomerId)].join(' ') },
+      rows: () => Store.rows('Contract').filter(r => APP._ctShowDel || !isDel(r.CustomerId)),
+      list2: { item: 'hợp đồng', unit: 'hợp đồng', placeholder: 'Tìm số, tên hợp đồng, khách hàng…', tabs, filters, searchText: r => [r.ContractNumber, r.Name, cusName(r.CustomerId)].join(' '),
+        pre: nDel ? `<label class="ct-del small" title="Khách đã bị xóa nhưng hợp đồng vẫn còn – mặc định ẩn"><input type="checkbox" data-showdel ${APP._ctShowDel ? 'checked' : ''}> Hiện hợp đồng của khách đã xóa (${U.num(nDel)})</label>` : '' },
       cols: [{ k: 'ContractNumber', label: 'Số hợp đồng', text: r => (r.ContractNumber || '') + ' ' + (r.Name || ''), render: r => `<span class="dl-nm">${esc(r.ContractNumber || '')}</span>${r.Name ? `<div class="muted small">${esc(r.Name)}</div>` : ''}` },
-        { k: 'CustomerId', label: 'Khách hàng', text: r => cusName(r.CustomerId), sortv: r => cusName(r.CustomerId), render: r => esc(cusName(r.CustomerId)) },
+        { k: 'CustomerId', label: 'Khách hàng', text: r => cusName(r.CustomerId), sortv: r => cusName(r.CustomerId), render: r => (isDel(r.CustomerId) ? `<span class="warn">Khách đã xóa</span> <span class="small muted">· ${esc(delName(r.CustomerId))}</span>` : esc(cusName(r.CustomerId))) },
         { k: 'EffectiveTo', label: 'Hiệu lực', text: () => '', sortv: r => (to(r) ? U.day(to(r)) : '9999'),
           render: r => { const n = left(r); return `<span class="nw">${r.EffectiveFrom ? 'từ ' + U.date(r.EffectiveFrom) : ''}</span><div class="muted small">${to(r) ? 'đến ' + U.date(to(r)) : 'không thời hạn'}${r.Status === 'Active' && n !== null && n >= 0 && n <= CONTRACT_EXPIRING_DAYS ? ' ' + UI.tag('còn ' + n + ' ngày', 'orange') : ''}</div>`; } },
         { k: 'meal', label: 'Loại suất', col: false, text: r => mealsOf(r).map(mealVi).join(' '), sortv: r => mealsOf(r).length, render: r => (mealsOf(r).length ? mealsOf(r).map(v => esc(mealVi(v))).join(', ') : '<span class="muted">–</span>') },
         { k: 'Status', label: 'Trạng thái', text: r => stVi(r.Status), render: r => UI.badge(r.Status, 'Contract', 'Status') }],
     });
+    if (!el._ctDelWired) { el._ctDelWired = true; el.addEventListener('change', e => { const c = e.target.closest && e.target.closest('[data-showdel]'); if (!c) return; APP._ctShowDel = c.checked; APP._restoreList = 'crm-contract'; APP.refresh(); }); }
     if (Store.isLive) {
       const perm = Store.perm(f.id), add = el.querySelector('[data-act="add"]'), ha = el.querySelector('.heading-actions');
       if (add) add.onclick = newContract;

@@ -944,6 +944,10 @@
         const id = tr.dataset.v; st.open.has(id) ? st.open.delete(id) : st.open.add(id);
         loadCost(id).then(render);
       });
+      // KH-TEST-1.3 (D-199 i – T16): mở từ "Sửa công thức" của tab Tên lệch → tô + đặt con trỏ ở dòng nguyên liệu chính của bản nháp (1 lần).
+      const wantIng = APP._wantRecipeIng && Date.now() - (APP._wantRecipeIngAt || 0) < 20000 ? APP._wantRecipeIng : null;
+      if (wantIng) { const dv = vers.find(x => x.r.Status === 'Draft' && st.open.has(x.r.Id)), ln = dv && dv.lines.find(l => String(l.IngredientId) === String(wantIng)), tr = ln && box.querySelector(`tr[data-l="${ln.Id}"]`);
+        if (tr) { APP._wantRecipeIng = null; UI.flashRow ? UI.flashRow(tr) : tr.scrollIntoView({ block: 'center' }); const q = tr.querySelector('[data-q]'); if (q) setTimeout(() => q.focus({ preventScroll: true }), 120); } }
       const cmp = box.querySelector('[data-cmp]'); if (cmp) cmp.onclick = () => { st.cmp = !st.cmp; render(); };
       const all = box.querySelector('[data-all]'); if (all) all.onclick = () => { st.open = new Set(vers.map(v => v.r.Id)); Promise.all(vers.map(v => loadCost(v.r.Id))).then(render); };
       const none = box.querySelector('[data-none]'); if (none) none.onclick = () => { st.open.clear(); render(); };

@@ -34,7 +34,8 @@
   APP.detailHref = (t, id) => { const p = APP.detailPageOf(t); return p ? APP.href(p + '?id=' + encodeURIComponent(id)) : null; };
 
   // Quay lại danh sách giữ bộ lọc / trang / cuộn: UI.table lưu trạng thái theo màn (core/ui.js), app.js khôi phục khi APP._restoreList = màn.
-  const remember = () => { APP._back = { screen: APP.current, hash: location.hash, scroll: window.scrollY }; };
+  // KH-TEST-1.2 (T4): giữ id dòng đã ghi khi bấm dòng của bảng (UI.rememberRow) nếu cùng màn.
+  const remember = id => { const o = APP._back && APP._back.screen === APP.current && APP._back.hash === location.hash ? APP._back.id : null; APP._back = { screen: APP.current, hash: location.hash, scroll: window.scrollY, id: id || o }; };
   const base = APP.openDetail;
   APP.openDetail = (t, id, f, opt) => {
     const page = (!opt || !opt.drawer) && APP.detailPageOf(t);
@@ -42,7 +43,7 @@
     const ev = window.event;
     const url = APP.href(page + '?id=' + encodeURIComponent(id));
     if (ev && (ev.ctrlKey || ev.metaKey || ev.button === 1)) { window.open(url, '_blank'); return; }
-    remember();
+    remember(id);
     location.hash = url;
   };
   // Chuột giữa trên dòng danh sách → tab mới.
@@ -54,7 +55,7 @@
   });
   function goBack(screen) {
     const b = APP._back;
-    if (b && b.screen === screen) { APP._restoreList = screen; APP._restoreScroll = b.scroll; location.hash = b.hash; return; }
+    if (b && b.screen === screen) { APP._restoreList = screen; APP._restoreScroll = b.scroll; APP._restoreHl = b.id || null; location.hash = b.hash; return; }
     APP.go(screen);
   }
 

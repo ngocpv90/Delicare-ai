@@ -50,31 +50,34 @@
     return `<svg viewBox="0 0 500 160" aria-label="Sơ đồ bán kính"><path d="M0 110 L500 90" stroke="#fff" stroke-width="12"/><circle cx="250" cy="85" r="${r}" fill="rgba(79,107,31,.12)" stroke="#4F6B1F" stroke-dasharray="5 4"/>${a && acc > radius ? `<circle cx="250" cy="85" r="${a}" fill="rgba(181,89,15,.08)" stroke="#B5590F" stroke-dasharray="2 4"/>` : ''}<circle cx="250" cy="85" r="6" fill="#4F6B1F" stroke="#fff" stroke-width="3"/><text x="250" y="${Math.max(16, 85 - r - 8)}" text-anchor="middle" font-size="12" fill="#1C2414">${radius} m</text></svg>`;
   };
 
-  APP.geoPickDialog = (pt, onSaved) => {
+  /* KH-TEST-1.3 (D-199 h – T9): opt.onPick({ lat, lng }) → dùng cho ô Vị trí của form điểm giao: không có bán kính, không gọi AttendanceQr/SavePoint,
+   * "Dùng vị trí này" trả tọa độ cho form (form lưu cùng điểm giao). Không áp bán kính chấm công. */
+  APP.geoPickDialog = (pt, onSaved, opt) => {
+    const pick = opt && opt.onPick;
     const st = { cand: null, src: null, acc: null, at: null, radius: Number(pt.radiusSet || pt.radiusMeters) || 100, busy: false };
     if (pt.latitude !== null && pt.latitude !== undefined && pt.longitude !== null && pt.longitude !== undefined) st.cand = { lat: Number(pt.latitude), lng: Number(pt.longitude) }, st.src = 'OLD';
     const custom = !RADII.includes(st.radius);
     UI.modal({
       title: 'Đặt vị trí – ' + esc(pt.name || pt.code || ''), sub: esc([pt.organizationUnitName, pt.code].filter(Boolean).join(' · ')), size: 'md',
       body: `<div class="gp">
-        <label class="gp-l">Cách 1 – Đứng tại cổng, lấy vị trí của thiết bị</label>
+        <label class="gp-l">Cách 1 – Đứng tại ${pick ? "điểm giao" : "cổng"}, lấy vị trí của thiết bị</label>
         <div class="gp-box"><button class="btn primary gp-big" data-gp-get>📍 Lấy vị trí hiện tại</button><div data-gp-acc></div><div class="gp-mini" data-gp-mini></div>
           <div class="small mt"><a href="#" target="_blank" rel="noopener" data-gp-map>Mở Google Maps để kiểm tra</a></div></div>
         <div class="gp-or">hoặc</div>
         <label class="gp-l" for="gpPaste">Cách 2 – Dán tọa độ hoặc link Google Maps</label>
         <input class="input" id="gpPaste" inputmode="url" autocomplete="off" placeholder="vd 20.97154, 105.77702 hoặc https://maps.google.com/…@20.97,105.77…">
         <div class="small" data-gp-pmsg></div>
-        <label class="gp-l">Bán kính cho phép</label>
+        ${pick ? '' : `<label class="gp-l">Bán kính cho phép</label>
         <div class="chips gp-rad">${RADII.map(r => `<button type="button" class="chip ${!custom && st.radius === r ? 'active' : ''}" data-gp-r="${r}">${r} m</button>`).join('')}<button type="button" class="chip ${custom ? 'active' : ''}" data-gp-r="x">Khác…</button>
           <input class="input gp-rx" type="number" min="${RMIN}" max="${RMAX}" step="10" inputmode="numeric" data-gp-rx value="${custom ? st.radius : ''}" placeholder="20 – 1.000" style="${custom ? '' : 'display:none'}"></div>
-        <div class="small muted mt">Bếp có tường bao: 50 – 100 m. Khu rộng / nhiều cổng: 150 – 200 m.</div></div>`,
-      foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" data-gp-save disabled>Lưu vị trí</button>',
+        <div class="small muted mt">Bếp có tường bao: 50 – 100 m. Khu rộng / nhiều cổng: 150 – 200 m.</div>`}</div>`,
+      foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" data-gp-save disabled>${pick ? 'Dùng vị trí này' : 'Lưu vị trí'}</button>`,
       onMount: (m, close) => {
         const ov = m.closest('.modal'); if (ov) ov.classList.add('gp-modal');
         const $ = s => m.querySelector(s), accBox = $('[data-gp-acc]'), save = m.querySelector('[data-gp-save]') || ov.querySelector('[data-gp-save]');
         const time = d => String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
         const weak = () => st.src === 'DEVICE' && (st.acc === null || st.acc > MAX_ACC);
-        const radOk = () => Number.isFinite(st.radius) && st.radius >= RMIN && st.radius <= RMAX;
+        const radOk = () => !!pick || (Number.isFinite(st.radius) && st.radius >= RMIN && st.radius <= RMAX);
         const draw = () => {
           const c = st.cand;
           $('[data-gp-mini]').innerHTML = c ? mini(radOk() ? st.radius : 100, st.src === 'DEVICE' ? st.acc : 0) : '';
@@ -83,7 +86,7 @@
             ? `<div class="gp-acc warn">⚠ Đã lấy: ${GEO.fmt(c.lat)}, ${GEO.fmt(c.lng)} · sai số ± ${Math.round(st.acc)} m – máy tính lấy vị trí theo mạng, không chính xác. Hãy mở màn này trên <b>điện thoại</b> đứng ngay tại cổng rồi lấy lại, hoặc dùng Cách 2.</div>`
             : `<div class="gp-acc ok">✓ Đã lấy: ${GEO.fmt(c.lat)}, ${GEO.fmt(c.lng)} · sai số ± ${Math.round(st.acc)} m · lúc ${time(st.at)}</div>`;
           else if (st.src === 'OLD' && c) accBox.innerHTML = `<div class="gp-acc">Vị trí đang lưu: ${GEO.fmt(c.lat)}, ${GEO.fmt(c.lng)}</div>`;
-          save.disabled = st.busy || !c || weak() || !radOk() || (st.src === 'OLD' && Number(pt.radiusSet || 0) === st.radius);
+          save.disabled = st.busy || !c || weak() || !radOk() || (st.src === 'OLD' && (pick || Number(pt.radiusSet || 0) === st.radius));
           save.title = weak() ? 'Sai số > 50 m – không lưu được vị trí này' : !radOk() ? 'Bán kính 20 – 1.000 m' : '';
         };
         $('[data-gp-get]').onclick = () => {
@@ -113,9 +116,10 @@
           if (b.dataset.gpR === 'x') { rx.style.display = ''; rx.focus(); st.radius = Number(rx.value) || NaN; } else { rx.style.display = 'none'; st.radius = Number(b.dataset.gpR); }
           draw();
         });
-        $('[data-gp-rx]').oninput = e => { st.radius = Number(e.target.value) || NaN; draw(); };
+        const rxi = $('[data-gp-rx]'); if (rxi) rxi.oninput = e => { st.radius = Number(e.target.value) || NaN; draw(); };
         save.onclick = () => {
           if (save.disabled) return;
+          if (pick) { pick({ lat: st.cand.lat, lng: st.cand.lng, src: st.src }); close(); return; }
           st.busy = true; draw();
           const body = { id: pt.id, radiusMeters: st.radius };
           if (st.src !== 'OLD') Object.assign(body, { latitude: st.cand.lat, longitude: st.cand.lng, locationSource: st.src, accuracyMeters: st.src === 'DEVICE' ? Math.round(st.acc) : null });
@@ -129,4 +133,13 @@
       },
     });
   };
+  // Ô Vị trí của form điểm giao (core/ui.js UI.form): mở hộp Đặt vị trí, ghi tọa độ vào 2 ô ẩn của form.
+  if (typeof document !== 'undefined') document.addEventListener('click', e => {
+    const b = e.target.closest && e.target.closest('[data-geo-loc], [data-geo-clr]'); if (!b) return;
+    const box = b.closest('.geo-loc'), la = box.querySelector('#f_Latitude'), lo = box.querySelector('#f_Longitude'), v = box.querySelector('[data-geo-v]'), clr = box.querySelector('[data-geo-clr]');
+    const set = (a, o) => { la.value = a ?? ''; lo.value = o ?? ''; v.textContent = a != null && a !== '' ? GEO.fmt(a) + ', ' + GEO.fmt(o) : 'chưa đặt'; clr.classList.toggle('hide', a == null || a === ''); };
+    if (b.dataset.geoClr !== undefined) { set(null, null); return; }
+    const nm = (b.closest('.modal-content') || document).querySelector('#f_Name');
+    APP.geoPickDialog({ name: (nm && nm.value) || 'Điểm giao', latitude: la.value === '' ? null : la.value, longitude: lo.value === '' ? null : lo.value }, null, { onPick: p => set(p.lat, p.lng) });
+  });
 })(typeof window !== 'undefined' ? window : globalThis);

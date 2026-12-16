@@ -138,7 +138,7 @@
     const cfg = infoCfg(d, id);
     box.innerHTML = `<div class="dc-two">${UI.infoPanel(cfg)}<div class="dc-col">${APP.D360.alertBox(d.listAlert)}
       <div class="dc-pair">
-        <div class="card panel"><div class="spread"><h3>Điểm giao và liên hệ</h3><div class="row-flex">${can('crm-location', 'add') ? `<button class="btn xs" data-add="CustomerDeliveryLocation">${I('plus')} Điểm giao</button>` : ''}${can('crm-customer', 'edit') || can('crm-contact', 'add') ? `<button class="btn xs" data-add="CustomerContact">${I('plus')} Liên hệ</button>` : ''}</div></div>
+        <div class="card panel"><div class="spread"><h3>Điểm giao và liên hệ</h3><div class="row-flex">${can('crm-location', 'add') ? `<button class="btn xs" data-add="CustomerDeliveryLocation">${I('plus')} Điểm giao</button>` : ''}${can('crm-customer', 'edit') || can('crm-contact', 'add') ? `<button class="btn xs" data-add="CustomerContact">${I('plus')} Liên hệ</button>` : ''}${Store.isLive && (can('crm-location', 'add') || can('crm-customer', 'edit') || can('crm-contact', 'add')) ? `<button class="btn xs" data-cimp>${I('file')} Nhập Excel</button>` : ''}</div></div>
           <div class="dc-sub">Điểm giao (${locs.length})</div>${locHtml || '<div class="muted small">Chưa có điểm giao</div>'}
           <div class="dc-sub">Người liên hệ (${contacts.length})</div>${ctHtml || '<div class="muted small">Chưa có người liên hệ</div>'}</div>
         <div class="card panel">${contractHtml}</div>
@@ -157,6 +157,7 @@
         body: `<p class="small">${esc(d.instruction)}</p><div class="row-flex" style="gap:6px"><input class="input" readonly value="${esc(d.code)}" data-zcode style="font-family:monospace"><button class="btn primary" data-copy>Sao chép</button></div><p class="small muted mt">Khách quan tâm Zalo OA DELI-CARE rồi nhắn mã này. Mỗi mã dùng 1 lần; cấp mã mới khi khách đổi số Zalo.</p>`,
         onMount: (m) => { m.querySelector('[data-copy]').onclick = () => { const i = m.querySelector('[data-zcode]'); i.select(); navigator.clipboard && navigator.clipboard.writeText(i.value); UI.toast && UI.toast('Đã sao chép mã', 'ok'); }; } });
     }));
+    box.querySelectorAll('[data-cimp]').forEach(b => b.onclick = () => custImportDlg(id, d));
     box.querySelectorAll('[data-loc-edit]').forEach(b => b.onclick = () => UI.form('CustomerDeliveryLocation', b.dataset.locEdit, { title: 'Điểm giao', onSave: () => APP.refresh() }));
     box.querySelectorAll('[data-ct]').forEach(b => b.onclick = () => APP.openDetail('Contract', b.dataset.ct, APP.FN['crm-contract']));
     box.querySelectorAll('[data-renew]').forEach(b => b.onclick = () => APP.go('crm-contract?customer=' + encodeURIComponent(id)));
@@ -327,6 +328,38 @@
           { label: 'Lệch', html: w => esc(lean(w.biasPct)) }], true);
     });
 
+  }
+  // KH-TEST-1.3 (D-199 h – T8): nhập điểm giao / người liên hệ từ Excel ngay trên trang khách – mẫu điền sẵn mã khách,
+  // máy chủ chỉ nhận dòng của khách này (ImportExcel/ImportCustomer). Xem trước (kiểm như ghi thật rồi hoàn tác) → Ghi.
+  function custImportDlg(id, d) {
+    const kinds = [can('crm-location', 'add') && ['CustomerDeliveryLocation', 'Điểm giao hàng', 'Mã điểm giao trống → hệ thống tự cấp. Vị trí (vĩ độ / kinh độ) để trống được – đặt sau bằng nút 📍 Đặt vị trí ở từng điểm giao.'],
+      (can('crm-customer', 'edit') || can('crm-contact', 'add')) && ['CustomerContact', 'Người liên hệ', 'Trùng họ tên với người đã có → cập nhật chức vụ / điện thoại / email.']].filter(Boolean);
+    const cusName = (d && d.customer && (d.customer.name || d.customer.Name)) || Store.label('Customer', id) || '';
+    let kind = kinds[0][0], file = null, preview = null;
+    const resHtml = (x, msg) => { const errs = x.listError || []; return `<div class="notice ${errs.length ? 'warn' : 'ok'} mt">${I(errs.length ? 'alert' : 'ok')}<div><b>${esc(msg || '')}</b><div class="small">Thêm mới ${U.num(x.inserted || 0)} · cập nhật ${U.num(x.updated || 0)} · không đổi ${U.num(x.skipped || 0)}</div></div></div>`
+      + (errs.length ? `<div class="table-wrap mt"><table class="table dc-table dt"><thead><tr><th>Dòng</th><th>Lý do (dòng này sẽ bị bỏ qua)</th></tr></thead><tbody>${errs.map(e => `<tr><td>${esc(e.row)}</td><td style="white-space:normal">${esc(e.message)}</td></tr>`).join('')}</tbody></table></div>` : ''); };
+    UI.modal({ title: 'Nhập Excel – ' + esc(cusName), size: 'md',
+      body: `<div class="field"><label>Loại dữ liệu</label><select class="select" data-ck>${kinds.map(k => `<option value="${k[0]}">${k[1]}</option>`).join('')}</select></div>
+        <ol class="small"><li>Tải file mẫu (đã điền sẵn mã khách hàng này), mỗi dòng một ${'mục'}. <span data-cn></span></li><li>Chọn file → <b>Xem trước</b>: kiểm từng dòng, chưa ghi gì.</li><li>Xem kết quả → <b>Ghi</b>. Dòng của khách khác bị từ chối.</li></ol>
+        <input type="file" data-cf hidden accept=".xlsx,.xlsm"><div class="row-flex"><button class="btn" data-ct>${I('file')} Tải file mẫu</button><button class="btn" data-cp>${I('file')} Chọn file và xem trước</button><span class="small muted" data-fn></span></div><div data-cr></div>`,
+      foot: '<button class="btn" data-close>Đóng</button><button class="btn primary" data-cw disabled>Ghi</button>',
+      onMount: (m, close) => {
+        const q = s => m.querySelector(s), inp = q('[data-cf]'), out = q('[data-cr]'), w = q('[data-cw]');
+        const note = () => { const k = kinds.find(x => x[0] === kind); q('[data-cn]').textContent = k ? k[2] : ''; };
+        const reset = () => { file = null; preview = null; out.innerHTML = ''; q('[data-fn]').textContent = ''; w.disabled = true; w.textContent = 'Ghi'; };
+        note();
+        q('[data-ck]').onchange = e => { kind = e.target.value; note(); reset(); };
+        q('[data-ct]').onclick = () => Store.download('ImportExcel/GetCustomerTemplate', { tableName: kind, customerId: id });
+        q('[data-cp]').onclick = () => inp.click();
+        const send = dry => { const fd = new FormData(); fd.append('TableName', kind); fd.append('File', file); fd.append('CustomerId', id); fd.append('DryRun', dry ? 'true' : 'false');
+          return Store.act('ImportExcel/ImportCustomer', { json: fd, tables: dry ? [] : [kind] }); };
+        inp.onchange = () => { const f = inp.files && inp.files[0]; inp.value = ''; if (!f) return; if (!/\.(xlsx|xlsm)$/i.test(f.name)) return UI.toast('Chỉ nhận tệp .xlsx / .xlsm', 'err');
+          reset(); file = f; q('[data-fn]').textContent = f.name; out.innerHTML = '<div class="muted small mt">Đang kiểm file…</div>';
+          send(true).then(r => { if (!r.ok) { out.innerHTML = ''; return; } preview = r.data || {}; const n = (preview.inserted || 0) + (preview.updated || 0);
+            out.innerHTML = resHtml(preview, r.res && r.res.responseMessage); w.disabled = !n; w.textContent = n ? 'Ghi ' + U.num(n) + ' dòng' : 'Ghi'; }); };
+        w.onclick = () => { if (!file || w.disabled) return; w.disabled = true;
+          send(false).then(r => { if (!r.ok) { w.disabled = false; return; } close(); if (APP.importResult) APP.importResult(kinds.find(x => x[0] === kind)[1], r.data || {}); APP.refresh(); }); };
+      } });
   }
   const documentsTab = (box, d, id) => APP.D360.documentsTab('Customer', Store.perm('crm-customer').edit !== false)(box, d, id);
   const historyTab = APP.D360.historyTab('Customer');

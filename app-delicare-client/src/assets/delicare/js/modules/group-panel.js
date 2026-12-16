@@ -217,6 +217,18 @@
         .concat(canRecipe ? [{ k: 'used', label: 'Dùng trong', col: false, num: true, sortv: r => nUsed(r.Id), text: () => '', render: r => (nUsed(r.Id) ? U.num(nUsed(r.Id)) + ' món' : '<span class="muted">–</span>') }] : []),
       onEdit: id => Store.query('Ingredient/GetById', { id }).then(x => { if (!x.ok || !x.data) return UI.toast(esc(x.message || 'Không tải được nguyên liệu'), 'err'); const row = {}; Object.keys(x.data).forEach(k => { row[k.charAt(0).toUpperCase() + k.slice(1)] = x.data[k]; }); APP.ingredientForm ? APP.ingredientForm(row, { onSave: () => APP.refresh() }) : UI.form('Ingredient', Store.get('Ingredient', id), { title: f.name, onSave: () => APP.refresh() }); }),
     });
+    // KH-TEST-1.3 (D-199 i – T16): tab "Tên lệch công thức" – mỗi dòng "Sửa công thức": món đã có bản Nháp / Chờ duyệt → mở bản đó; chưa có → tạo bản nháp
+    // sao chép bản đang dùng (Recipe/CreateVersion) rồi mở tab Công thức của món ở dòng nguyên liệu chính. Duyệt giữ nguyên (Phê duyệt › Công thức).
+    const canFix = canRecipe && Store.perm('menu-recipe').add !== false;
+    const fixRecipe = d => {
+      const m = mainOf(d), open = Store.rows('Recipe').filter(r => r.DishId === d.Id && ['Draft', 'PendingApproval'].includes(r.Status));
+      const mainLine = m.lines.slice().sort((a, b) => (Number(b.Quantity) || 0) - (Number(a.Quantity) || 0))[0];
+      const go = () => { APP._wantTab = 'Công thức'; APP._wantTabAt = Date.now(); APP._wantRecipeIng = mainLine ? mainLine.IngredientId : null; APP._wantRecipeIngAt = Date.now(); UI.rememberRow && UI.rememberRow(d.Id); location.hash = APP.href('menu-dish-detail?id=' + encodeURIComponent(d.Id)); };
+      if (open.length) { UI.toast(open[0].Status === 'Draft' ? 'Món đã có bản nháp – mở bản đó' : 'Món có bản đang chờ duyệt – mở để xem', 'info'); return go(); }
+      if (!m.recipe) return go();
+      Store.act('Recipe/CreateVersion', { form: { DishId: d.Id, CopyFromRecipeId: m.recipe.Id }, tables: ['Recipe', 'RecipeLine'] }).then(r => { if (!r.ok) return; UI.toast('Đã tạo bản nháp sao chép bản đang dùng – sửa dòng nguyên liệu chính rồi gửi duyệt', 'ok'); go(); });
+    };
+    if (canFix) APP.rowExtra(el, tr => { const d = Store.get('Dishe', tr.dataset.row); if (!d || !mainOf(d).mismatch) return; const td = tr.querySelector('.actions'); if (!td) return; td.insertAdjacentHTML('afterbegin', `<button class="btn xs orange" data-fixrc="${esc(d.Id)}" title="Tạo / mở bản nháp công thức để sửa nguyên liệu chính">Sửa công thức</button> `); td.querySelector('[data-fixrc]').onclick = e => { e.stopPropagation(); fixRecipe(d); }; });
     const openG = () => APP.groupsModal(grp, id => tbl.setMulti('g', [id]));
     const gm = el.querySelector('[data-gm]'); if (gm) gm.onclick = openG;
     el.addEventListener('click', e => { if (e.target.closest('[data-gmng]')) { e.stopPropagation(); el.querySelector('#gt')._dlClose && el.querySelector('#gt')._dlClose(); openG(); } });
