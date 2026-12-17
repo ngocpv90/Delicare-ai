@@ -911,6 +911,12 @@ namespace AppDelicare.Model.Helper
             public static readonly string StopNotOnRoute = "Đơn giao {0} không thuộc chuyến";
             public static readonly string DriverBusy = "Tài xế đã có chuyến trùng khung giờ trong ngày: {0}";
             public static readonly string RoutePlanNoVehicle = "Chọn ít nhất 1 xe để lập chuyến";
+            public static readonly string RouteCopyNoSource = "Chưa có lần giao nào trước ngày {0} của {1} để chép – lập chuyến như thường";
+            public static readonly string RouteCopySourceInvalid = "Ngày {0} không có chuyến của {1} để chép";
+            public static readonly string RouteCopyNothing = "{0} ngày {1}: không còn điểm giao nào chưa gán chuyến khớp lần trước";
+            public static readonly string RouteCopyVehicleBlocked = "Xe {0} của chuyến {1} không chạy được ({2}) – {3} điểm để Chưa gán chuyến, đổi xe rồi gán";
+            public static readonly string RouteCopyVehicleTaken = "Xe {0} đã có chuyến {1} cùng ca – bỏ qua chuyến {2} lần trước, điểm của chuyến này để Chưa gán chuyến";
+            public static readonly string RouteCopyDriverGone = "Tài xế của chuyến {0} lần trước không còn / trùng giờ – chuyến mới chưa có tài xế";
             public static readonly string RoutePlanNothing = "Không có đơn hàng / đơn giao nào của ngày {0} cần xếp chuyến";
             public static readonly string RoutePlanOverflow = "{0} ({1} suất) không vừa tải còn trống của xe nào – xếp vào xe {2} (vượt tải)";
             public static readonly string PlanDaysRangeInvalid = "Đến ngày phải sau hoặc bằng Từ ngày";

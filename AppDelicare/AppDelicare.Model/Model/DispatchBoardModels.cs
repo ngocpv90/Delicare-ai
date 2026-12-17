@@ -25,6 +25,8 @@ namespace AppDelicare.Model.Model
         public TimeSpan? EndTime { get; set; }
         public int RouteCount { get; set; }
         public int PointCount { get; set; }
+        /// <summary>GH-2.5: số (đơn hàng × ca) đã chốt nhưng chưa có đơn giao – chờ lập chuyến (tắt tự lập chuyến sau chốt / đơn chốt muộn).</summary>
+        public int WaitingCount { get; set; }
     }
 
     public class DispatchRouteModel

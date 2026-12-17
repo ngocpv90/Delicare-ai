@@ -111,6 +111,59 @@ namespace AppDelicare.Model.Model
     }
 
     /// <summary>BE2.1 (spec 10.2 plan): kết quả lập chuyến nhiều xe theo khu vực.</summary>
+    /// <summary>GH-2.5 (D-199 j): xem trước / kết quả "Lập chuyến giống lần trước" của 1 ngày + ca.</summary>
+    public class DeliveryRouteCopyModel
+    {
+        public DateTime DeliveryDate { get; set; }
+        public Guid ShiftId { get; set; }
+        public string? ShiftName { get; set; }
+        /// <summary>Ngày đang chép từ (null = không tìm thấy lần giao trước của ca).</summary>
+        public DateTime? SourceDate { get; set; }
+        public string? SourceLabel { get; set; }
+        /// <summary>Các ngày có thể chép (cùng thứ tuần trước, lần gần nhất).</summary>
+        public List<DeliveryRouteCopySourceModel> ListSource { get; set; } = [];
+        public List<DeliveryRouteCopyRouteModel> ListRoute { get; set; } = [];
+        /// <summary>Điểm có đơn ngày giao nhưng lần trước không có (điểm mới) hoặc xe lần trước không chạy được → Chưa gán chuyến.</summary>
+        public List<DeliveryRouteCopyPointModel> ListUnassigned { get; set; } = [];
+        /// <summary>Số điểm của lần trước không có đơn ngày giao (bỏ).</summary>
+        public int SkippedStopCount { get; set; }
+        /// <summary>Số điểm của lần trước đã có chuyến cùng ca ở ngày giao (không chép lại).</summary>
+        public int RoutedStopCount { get; set; }
+        public List<string> ListWarning { get; set; } = [];
+        /// <summary>Chuyến Kế hoạch của ca thay được (chưa xếp hàng, chưa có sự kiện giao) – hiện ô "Thay các chuyến này".</summary>
+        public List<string> ListReplaceableRouteNo { get; set; } = [];
+        /// <summary>Xem trước / lập đã tính như khi thay các chuyến trên.</summary>
+        public bool Replaced { get; set; }
+        /// <summary>Sau khi lập: số chuyến đã tạo.</summary>
+        public List<string> ListCreatedRouteNo { get; set; } = [];
+    }
+
+    public class DeliveryRouteCopySourceModel
+    {
+        public DateTime Date { get; set; }
+        public string Label { get; set; } = string.Empty;
+        public int RouteCount { get; set; }
+    }
+
+    public class DeliveryRouteCopyRouteModel
+    {
+        public string? SourceRouteNo { get; set; }
+        public Guid VehicleId { get; set; }
+        public string? VehicleCode { get; set; }
+        public string? DriverName { get; set; }
+        public DateTime? PlannedStart { get; set; }
+        public decimal MealQuantity { get; set; }
+        /// <summary>Điểm giao theo thứ tự lần trước.</summary>
+        public List<string> ListStop { get; set; } = [];
+    }
+
+    public class DeliveryRouteCopyPointModel
+    {
+        public string Name { get; set; } = string.Empty;
+        public decimal MealQuantity { get; set; }
+        public string? Reason { get; set; }
+    }
+
     public class DeliveryRoutePlanModel
     {
         public DateTime DeliveryDate { get; set; }

@@ -295,6 +295,46 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>BE2.1 (spec 10.2 plan): lập chuyến nhiều xe theo khu vực – JSON vì có danh sách xe. Quyền Thêm log-route.</summary>
+        /// <summary>GH-2.5 (D-199 j – T10): xem trước "Lập chuyến giống lần trước" của ngày + ca (nguồn, chuyến, điểm chưa gán, cảnh báo) – không ghi.</summary>
+        [Security.Permission("log-route", PermissionAction.Add)]
+        [HttpGet("GetCopyPreview")]
+        public async Task<IActionResult> GetCopyPreview([FromQuery] DeliveryRouteCopyRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.GetCopyPreview(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetCopyPreview: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>GH-2.5 (D-199 j – T10): lập chuyến giống lần trước cùng ca (xe, tài xế, nhóm điểm, thứ tự, giờ xuất bến). Quyền Thêm log-route.</summary>
+        [Security.Permission("log-route", PermissionAction.Add)]
+        [HttpPost("CreateFromPrevious")]
+        public async Task<IActionResult> CreateFromPrevious([FromForm] DeliveryRouteCopyRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.CreateFromPrevious(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " CreateFromPrevious: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         [Security.Permission("log-route", PermissionAction.Add)]
         [HttpPost("Plan")]
         public async Task<IActionResult> Plan([FromBody] DeliveryRoutePlanRequest request)
