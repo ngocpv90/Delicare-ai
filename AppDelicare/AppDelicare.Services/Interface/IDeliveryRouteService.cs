@@ -34,6 +34,10 @@ namespace AppDelicare.Services.Interface
 
         // BE2.1 – lập chuyến nhiều xe theo khu vực, đổi thứ tự điểm dừng, xếp hàng lên xe.
         public Task<IResult<DeliveryRoutePlanModel>> Plan(DeliveryRoutePlanRequest request);
+        /// <summary>GH-2.5 (D-199 j): xem trước lập chuyến giống lần trước cùng ca (không ghi).</summary>
+        public Task<IResult<DeliveryRouteCopyModel>> GetCopyPreview(DeliveryRouteCopyRequest request);
+        /// <summary>GH-2.5 (D-199 j): lập chuyến giống lần trước cùng ca.</summary>
+        public Task<IResult<DeliveryRouteCopyModel>> CreateFromPrevious(DeliveryRouteCopyRequest request);
         /// <summary>GH-1.1 ⑨: chuyển đổi một lần chuyến / đơn giao cũ của 1 ngày sang giao theo ca.</summary>
         public Task<IResult<DeliveryShiftConvertModel>> ConvertToShifts(DeliveryShiftConvertRequest request);
         public Task<IResult<DeliveryRouteDetailModel>> UpdateStops(DeliveryRouteStopsRequest request);

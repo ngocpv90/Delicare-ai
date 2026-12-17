@@ -45,6 +45,7 @@
 .ltd-kit{padding:12px 16px;border-bottom:1px solid var(--line);background:#FBFCFA}.ltd-kith{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.ltd-kith .grow{flex:1}
 .ltd-kitr{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;font-size:13px;padding:4px 0}
 .ltd-tdh{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}.ltd-tdh .grow{flex:1}
+.ltd-cp{border:1px solid var(--line);border-radius:10px;padding:10px 12px}.ltd-cph{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}.ltd-cp ol{list-style:decimal;margin:8px 0 0;padding-left:26px;columns:2 260px;column-gap:24px}.ltd-cp li{break-inside:avoid;padding:1px 0}
 .ltd-ck{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--line)}.ltd-ck input{width:18px;height:18px;margin-top:2px;flex:none}`;
     document.head.appendChild(s);
   }
@@ -57,7 +58,7 @@
 
   // ---------------------------------------------------------------- dữ liệu Giao hàng hôm nay
   function shiftsOf(d) {
-    const list = (d.disp.listShift || []).map(s => ({ id: s.id, name: s.name || s.code || '', start: s.startTime || '' }));
+    const list = (d.disp.listShift || []).map(s => ({ id: s.id, name: s.name || s.code || '', start: s.startTime || '', waiting: s.waitingCount || 0 }));
     (d.track.listRoute || []).forEach(r => { if (r.shiftId && !list.some(s => s.id === r.shiftId)) list.push({ id: r.shiftId, name: r.shiftName || '', start: '' }); });
     firstShift = (list[0] || {}).id || '';
     return list;
@@ -74,7 +75,7 @@
       const shifts = shiftsOf(st.data);
       if (!shifts.some(s => s.id === st.shift)) {
         // Mặc định ca đang cần làm: ca đầu tiên còn chuyến chưa xong / điểm chưa gán; hết thì ca cuối.
-        const busy = s => (st.data.disp.listRoute || []).some(r => sk(r) === s.id && r.status !== 'Completed') || (st.data.disp.listUnassigned || []).some(x => sk(x) === s.id);
+        const busy = s => s.waiting || (st.data.disp.listRoute || []).some(r => sk(r) === s.id && r.status !== 'Completed') || (st.data.disp.listUnassigned || []).some(x => sk(x) === s.id);
         st.shift = ((shifts.find(busy) || shifts[shifts.length - 1]) || {}).id || '';
       }
       draw(el, f, p);
@@ -114,12 +115,13 @@
     chipsInto(el, (st.shift ? `<span class="ks-chip g">${esc(shiftName(st.shift))}: ${U.num(okN)} / ${U.num(caPts.length)} điểm đủ thực đơn</span><span class="ks-chip b">${U.num(goneN)} / ${U.num(caRoutes.length)} chuyến đã xuất bến</span>` : '')
       + (lateN ? `<button type="button" class="ks-chip o" data-lc="run">${U.num(lateN)} điểm trễ</button>` : ''));
     const hd = el.querySelector('.heading-actions');
-    if (hd) { hd.innerHTML = canAdd ? `<button class="btn primary" id="ltdNew">${I('plus')} Lập chuyến</button>` : ''; const nb = hd.querySelector('#ltdNew'); if (nb) nb.onclick = () => createDlg(el, f); }
+    // GH-2.5 (D-199 j – T10): "Lập chuyến giống lần trước…" cho khách có lịch xe cố định (chép xe, tài xế, nhóm điểm, thứ tự, giờ xuất bến).
+    if (hd) { hd.innerHTML = canAdd ? `<button class="btn primary" id="ltdNew">${I('plus')} Lập chuyến</button><button class="btn" id="ltdCopy">Lập chuyến giống lần trước…</button>` : ''; const nb = hd.querySelector('#ltdNew'); if (nb) nb.onclick = () => createDlg(el, f); const cb = hd.querySelector('#ltdCopy'); if (cb) cb.onclick = () => copyDlg(el, f, shifts); }
     const reload = () => load(el, f);
     const moveOpts = cur => R.open.filter(r => r.id !== cur).map(r => `<option value="${esc(r.id)}">${esc(r.routeNo || '')}${r.vehicleName ? ' · ' + esc(String(r.vehicleName).split(' · ')[0]) : ''}</option>`).join('');
     const tabsEl = el.querySelector('[data-dltabs]');
     // Nút Ca: số việc chờ của ca = điểm chưa gán chuyến + chuyến đủ hàng chưa xếp (mockup bản 2).
-    const caCount = id => (d.disp.listUnassigned || []).filter(x => sk(x) === id).length + (d.disp.listRoute || []).filter(r => sk(r) === id && r.status === 'Planned' && r.canLoad && !r.loaded).length;
+    const caCount = id => (d.disp.listUnassigned || []).filter(x => sk(x) === id).length + ((shifts.find(s => s.id === id) || {}).waiting || 0) + (d.disp.listRoute || []).filter(r => sk(r) === id && r.status === 'Planned' && r.canLoad && !r.loaded).length;
     const pre = dayPre(st.date, 'data-ld2') + (shifts.length ? `<span class="ltd-ca" role="group" aria-label="Ca giao">${shifts.map(s => { const n = caCount(s.id); return `<button type="button" class="${s.id === st.shift ? 'on' : ''}" data-lca="${esc(s.id)}">${esc(s.name)}${s.start ? ` <small>${esc(String(s.start).slice(0, 5))}</small>` : ''}${n ? `<i>${U.num(n)}</i>` : ''}</button>`; }).join('')}</span>` : '');
     const TABS = [['load', 'Xếp xe', true], ['run', 'Đang giao', false], ['redo', 'Cần giao lại', true], ['done', 'Đã xong', false]];
     const tab = TABS.some(t => t[0] === st.tab) ? st.tab : 'load';
@@ -182,7 +184,9 @@
       run: x => `<button type="button" class="btn xs" data-rd="${esc(x.t.id)}">Mở trang chuyến</button>`,
       done: x => `<button type="button" class="btn xs" data-rd="${esc(x.t.id)}">Mở trang chuyến</button>`,
     };
-    const empty = { load: `${esc(shiftName(st.shift) || 'Ca này')} không còn chuyến chờ xếp – xem tab Đang giao / Đã xong.` };
+    const waitN = (shifts.find(s => s.id === st.shift) || {}).waiting || 0;
+    const empty = { load: caRoutes.length || !canAdd ? `${esc(shiftName(st.shift) || 'Ca này')} không còn chuyến chờ xếp – xem tab Đang giao / Đã xong.`
+      : `${esc(shiftName(st.shift) || 'Ca này')} chưa có chuyến${waitN ? ` – ${U.num(waitN)} đơn đã chốt chờ xếp` : ''}. Hệ thống lập chuyến theo khu vực sau chốt đơn; khách có lịch xe cố định: bấm "Lập chuyến giống lần trước…".` };
     UI.table(body, {
       rows: R[tab], navKey: 'log-route', cols: COLS[tab], group, actions: acts[tab],
       list2: { item: tab === 'load' ? 'điểm giao' : tab === 'redo' ? 'điểm' : 'chuyến', unit: tab === 'load' || tab === 'redo' ? 'điểm' : 'chuyến', placeholder: 'Tìm khách, điểm giao, chuyến, xe', tabsEl, tabs, pre },
@@ -247,6 +251,62 @@
           if (low() && !m.querySelector('#ltdC').value.trim()) return UI.toast(`Dưới ${min} °C – ghi hành động khắc phục`, 'err');
           Store.act('DeliveryRoute/Dispatch', { form: { Id: id, TemperatureC: Number(t.value), CorrectiveAction: low() ? m.querySelector('#ltdC').value.trim() : '' }, tables: TABLES }).then(x => { if (x.ok) { UI.toast('Đã xuất bến', 'ok'); close(); reload(); } });
         };
+      } });
+  }
+  /**
+   * GH-2.5 (D-199 j): Lập chuyến giống lần trước cùng ca – chọn ngày chép (cùng thứ tuần trước / gần nhất), xem trước chuyến · điểm chưa gán · cảnh báo,
+   * rồi "Lập n chuyến" (DeliveryRoute/GetCopyPreview → CreateFromPrevious). Điểm không có đơn → bỏ; điểm mới / xe Ngừng → Chưa gán chuyến.
+   */
+  function copyDlg(el, f, shifts) {
+    const all = (shifts && shifts.length ? shifts : Store.rows('Shift').filter(s => !s.IsDeleted).map(s => ({ id: s.Id, name: s.Name || s.Code || '' })));
+    if (!all.length) return UI.toast('Chưa có ca giao hàng', 'warn');
+    const opt = (v, l, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(l)}</option>`;
+    let shift = all.some(s => s.id === st.shift) ? st.shift : all[0].id, source = '', plan = null, replace = false;
+    UI.modal({ title: 'Lập chuyến giống lần trước', sub: 'Ngày giao ' + esc(U.date(st.date)), size: 'lg',
+      body: `<div class="form-grid"><div class="field"><label>Ca *</label><select class="select" id="lcpS">${all.map(s => opt(s.id, s.name, s.id === shift)).join('')}</select></div>
+        <div class="field"><label>Chép từ</label><select class="select" id="lcpF"></select></div></div>
+        <div class="small muted mt">Chép: xe, tài xế, nhóm điểm giao, thứ tự, giờ xuất bến. Điểm lần trước không có đơn → bỏ; điểm mới → Chưa gán chuyến; xe Ngừng / Bảo trì → báo đổi xe.</div>
+        <label class="ltd-ck mt" id="lcpRW" hidden><input type="checkbox" id="lcpR"><span id="lcpRT"></span></label>
+        <div id="lcpB" class="mt">Đang tải…</div>`,
+      foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="lcpGo" disabled>Lập chuyến</button>',
+      onMount: (m, close) => {
+        const box = m.querySelector('#lcpB'), go = m.querySelector('#lcpGo'), src = m.querySelector('#lcpF');
+        const show = () => {
+          go.disabled = true; box.innerHTML = 'Đang tải…';
+          Store.query('DeliveryRoute/GetCopyPreview', { DeliveryDate: st.date, ShiftId: shift, SourceDate: source || '', ReplacePlanned: replace }).then(x => {
+            if (!box.isConnected) return;
+            plan = x.ok ? x.data : null;
+            // Ca đã có chuyến Kế hoạch chưa xếp hàng (vd tự lập theo khu vực sau chốt) → cho thay bằng lịch xe lần trước.
+            const rep = (plan && plan.listReplaceableRouteNo) || [];
+            m.querySelector('#lcpRW').hidden = !rep.length;
+            m.querySelector('#lcpRT').innerHTML = `Thay ${U.num(rep.length)} chuyến kế hoạch của ca (${rep.map(esc).join(', ')}) – chưa xếp hàng, chưa giao; điểm của các chuyến này được xếp lại theo lần trước`;
+            if (!plan) { src.innerHTML = ''; src.disabled = true; box.innerHTML = `<div class="notice warn">${I('alert')}<div>${esc(x.message || 'Không lập được')}</div></div>`; go.textContent = 'Lập chuyến'; return; }
+            src.disabled = false;
+            src.innerHTML = (plan.listSource || []).map(s => opt(String(s.date).slice(0, 10), `${s.label} · ${U.num(s.routeCount)} chuyến`, String(s.date).slice(0, 10) === String(plan.sourceDate).slice(0, 10))).join('');
+            const R = plan.listRoute || [], N = plan.listUnassigned || [], W = plan.listWarning || [];
+            const pts = R.reduce((a, r) => a + (r.listStop || []).length, 0);
+            box.innerHTML = `<div class="notice ${R.length ? 'info' : 'warn'}"><div><b>${U.num(R.length)} chuyến · ${U.num(pts)} điểm</b>${N.length ? ` · ${U.num(N.length)} điểm chưa gán` : ''}${plan.routedStopCount ? ` · ${U.num(plan.routedStopCount)} điểm đã có chuyến` : ''}${plan.skippedStopCount ? ` · bỏ ${U.num(plan.skippedStopCount)} điểm lần trước không có đơn` : ''}</div></div>`
+              + (W.length ? `<div class="notice warn mt">${I('alert')}<div>${W.map(esc).join('<br>')}</div></div>` : '')
+              + R.map(r => `<div class="ltd-cp mt"><div class="ltd-cph"><b>Xe ${esc(r.vehicleCode || '')}</b><span>${r.driverName ? esc(r.driverName) : UI.tag('Chưa có tài xế', 'orange')}</span><span>xuất bến <b>${esc(hm(r.plannedStart) || '–')}</b></span><span>${U.num(r.mealQuantity)} suất</span><span class="small muted">như chuyến ${esc(r.sourceRouteNo || '')}</span></div><ol class="small">${(r.listStop || []).map(s => `<li>${esc(s)}</li>`).join('')}</ol></div>`).join('')
+              + (N.length ? `<div class="mt"><b>Chưa gán chuyến</b> <span class="small muted">– điều phối gán tay sau khi lập</span><div class="small">${N.map(u => `${esc(u.name)} · ${U.num(u.mealQuantity)} suất <span class="muted">(${esc(u.reason || '')})</span>`).join('<br>')}</div></div>` : '');
+            go.textContent = R.length ? 'Lập ' + U.num(R.length) + ' chuyến' : 'Lập chuyến';
+            go.disabled = !R.length;
+          });
+        };
+        m.querySelector('#lcpS').onchange = e => { shift = e.target.value; source = ''; replace = false; m.querySelector('#lcpR').checked = false; show(); };
+        src.onchange = () => { source = src.value; show(); };
+        m.querySelector('#lcpR').onchange = e => { replace = e.target.checked; show(); };
+        go.onclick = () => {
+          if (!plan || !(plan.listRoute || []).length) return;
+          go.disabled = true;
+          Store.act('DeliveryRoute/CreateFromPrevious', { form: { DeliveryDate: st.date, ShiftId: shift, SourceDate: String(plan.sourceDate || '').slice(0, 10), ReplacePlanned: replace }, tables: TABLES }).then(x => {
+            if (!x.ok) { go.disabled = false; return; }
+            const d = x.data || {}, w = d.listWarning || [];
+            close(); UI.toast('Đã lập ' + U.num((d.listCreatedRouteNo || []).length) + ' chuyến ' + esc((all.find(s => s.id === shift) || {}).name || '') + (w.length ? ' – ' + esc(w.join('; ')) : ''), w.length ? 'warn' : 'ok');
+            st.shift = shift; st.tab = 'load'; load(el, f);
+          });
+        };
+        show();
       } });
   }
   /** + Lập chuyến: ô Ca bắt buộc; chỉ điểm chưa gán của ca (mặc định chọn hết); xe bỏ xe Ngừng / [DEMO]. */
