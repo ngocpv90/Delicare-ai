@@ -2453,22 +2453,23 @@ table.dt tr.dl-hl>td{background:#FFF1CF!important;transition:background .8s}
 .hm-g2>div>.hm-card,.hm-g2>.hm-card{margin-bottom:14px}
 .hm-link{border:0;background:none;padding:0;color:var(--green-dark);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer}
 .hm-late{color:var(--red)}
-.hm-verdict{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;margin-bottom:10px;background:var(--green-soft);color:var(--green-dark)}
-.hm-verdict .vi{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:currentColor;flex:none;font-weight:700}
+.hm-verdict{display:flex;align-items:center;gap:14px;padding:12px 16px;border-radius:12px;margin-bottom:12px;background:var(--green-soft);color:var(--green-dark)}
+.hm-verdict .vi{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;font-size:20px;border-radius:50%;background:currentColor;flex:none;font-weight:700}
 .hm-verdict .vi{color:#fff;background:var(--green)}
-.hm-verdict b{display:block;font-size:16px}.hm-verdict span{font-size:13px}
+.hm-verdict b{display:block;font-size:22px;line-height:1.2}.hm-verdict span{font-size:14px}
 .hm-verdict.s-warn{background:var(--orange-soft);color:#8A4210}.hm-verdict.s-warn .vi{background:var(--orange)}
 .hm-verdict.s-bad{background:var(--red-soft);color:#9B2F25}.hm-verdict.s-bad .vi{background:var(--red)}
-.hm-chain{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-bottom:8px}
-.hm-ch{display:flex;align-items:center;gap:6px;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-top:4px solid #C9D2BC;border-radius:9px;background:#fff;font:inherit;font-size:13px;color:inherit;text-align:left;cursor:pointer;min-width:0}
-.hm-ch .ci{font-weight:700;flex:none;width:16px;text-align:center}
-.hm-ch .cn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hm-ch.s-ok{border-top-color:var(--green)}.hm-ch.s-ok .ci{color:var(--green-dark)}
-.hm-ch.s-run{border-top-color:var(--blue)}.hm-ch.s-run .ci{color:var(--blue)}
-.hm-ch.s-warn{border-top-color:var(--orange);background:var(--orange-soft)}.hm-ch.s-warn .ci{color:var(--orange)}
-.hm-ch.s-bad{border-top-color:var(--red);background:var(--red-soft)}.hm-ch.s-bad .ci{color:var(--red)}
+/* HOME-1c (mockup trang-chu bản 4, .chain / .ch): ô nền màu không viền – vòng biểu tượng trên, tên khâu dưới (xuống dòng, không cắt), 12 khâu một hàng ở máy tính. */
+.hm-chain{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:6px;margin-bottom:8px}
+.hm-ch{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;min-width:0;min-height:44px;padding:8px 6px;border:0;border-radius:10px;background:#EEF1E9;font:inherit;color:var(--text,#263238);text-align:center;cursor:pointer}
+.hm-ch .ci{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex:none;font-weight:800;font-size:15px;color:#fff;background:#C9D2BC}
+.hm-ch .cn{font-size:13px;font-weight:600;line-height:1.25;overflow-wrap:break-word;hyphens:auto}
+.hm-ch.s-ok{background:#E3F1E2}.hm-ch.s-ok .ci{background:var(--green-dark)}
+.hm-ch.s-run{background:#E6EEF8}.hm-ch.s-run .ci{background:var(--blue)}
+.hm-ch.s-warn{background:#FFF0D9}.hm-ch.s-warn .ci{background:#E08A12}
+.hm-ch.s-bad{background:#FCE1DE}.hm-ch.s-bad .ci{background:var(--red)}
 .hm-ch.s-off{color:var(--muted)}
-.hm-ch.s-me{border-style:dashed;border-top-style:solid;border-color:var(--green-dark)}
+.hm-ch.s-me{outline:2px dashed #7E9A4F;outline-offset:2px}
 .hm-ch.on{box-shadow:0 0 0 2px var(--green)}
 .hm-lg{display:flex;gap:4px 14px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);margin-bottom:10px}
 .hm-lg span{display:inline-flex;align-items:center;gap:5px}
@@ -2518,7 +2519,7 @@ a.hm-k:hover{border-color:var(--green)}
 @media (max-width:1100px){.hm-g2{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:600px){
   .hm-kp{grid-template-columns:repeat(3,minmax(0,1fr))}
-  .hm-chain{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hm-chain{grid-template-columns:repeat(3,minmax(0,1fr))}
   .hm-pi{flex-wrap:wrap;gap:6px 10px}.hm-pi .pn{flex-direction:row;align-items:baseline;gap:6px;width:auto;min-width:0;flex:1 1 100%}.hm-pi .pn b{font-size:22px}.hm-pi .pn span{text-align:left}.hm-pi .pt{flex:1 1 0}
   .hm-gi{flex-direction:column}.hm-gi .acts{justify-content:flex-start}
   .hm-tool .input,.hm-tool .select{max-width:none;flex:1 1 100%}
