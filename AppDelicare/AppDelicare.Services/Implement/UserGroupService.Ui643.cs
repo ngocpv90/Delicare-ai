@@ -220,8 +220,9 @@ namespace AppDelicare.Services.Implement
             var mids = members.Select(m => m.Id).ToList();
             var counts = await db.UserClaim.AsNoTracking().Where(c => !c.IsDeleted && c.UserId != null && mids.Contains(c.UserId.Value)).GroupBy(c => c.UserId!.Value).Select(g => new { g.Key, N = g.Count() }).ToListAsync();
             members.ForEach(m => m.GroupCount = counts.FirstOrDefault(c => c.Key == m.Id)?.N ?? 1);
-            var roleIds = await db.UserRole.AsNoTracking().Where(r => r.UserGroupId == id).Select(r => r.Id).ToListAsync();
-            var hist = await db.AuditChange.AsNoTracking().Where(a => !a.IsDeleted && a.IdChange != null && (a.IdChange == id || roleIds.Contains(a.IdChange.Value)))
+            // ADM-UG-PERF: truy vấn con EXISTS thay danh sách ~200 mã UserRole (OPENJSON) – trước mất ~30 giây trên AuditChange lớn, giao diện hết giờ chờ.
+            var hist = await db.AuditChange.AsNoTracking()
+                .Where(a => !a.IsDeleted && a.IdChange != null && (a.IdChange == id || db.UserRole.Any(r => r.UserGroupId == id && r.Id == a.IdChange)))
                 .OrderByDescending(a => a.CreatedDate).Take(100).ToListAsync();
             var byIds = hist.Where(h => h.CreatedBy != null).Select(h => h.CreatedBy!.Value).Distinct().ToList();
             var names = await db.User.AsNoTracking().Where(u => byIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.UserName);
