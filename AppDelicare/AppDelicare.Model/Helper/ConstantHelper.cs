@@ -961,7 +961,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string WorkTaskNoUnit = "Tài khoản chưa là trưởng đơn vị nào (Đơn vị tổ chức › Trưởng đơn vị) – chưa giao việc được";
             public static readonly string WorkTaskTitleRequired = "Nhập việc cần làm";
             /// <summary>HHN-1 (D-203 i): việc giao từ bất thường hao hụt đã có và chưa xong.</summary>
-            public static readonly string WorkTaskSourceDuplicate = "Bất thường này đã được giao xử lý ({0}) và chưa xong";
+            public static readonly string WorkTaskSourceDuplicate = "Việc này đã được giao xử lý ({0}) và chưa xong";
             public static readonly string WorkTaskSourceInvalid = "Nguồn việc không hợp lệ";
             public static readonly string WorkTaskAssigneeRequired = "Chọn một người nhận hoặc một vai";
             public static readonly string WorkTaskAssigneeInvalid = "Người / vai nhận không còn hoạt động";
