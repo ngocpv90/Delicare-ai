@@ -1,0 +1,1120 @@
+[
+ {
+  "u": "ceo",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 42,
+  "exp": 42,
+  "items": [
+   "Trang chủ",
+   "Giao việc",
+   "Bảng điều hành",
+   "Hao hụt & nhà cung cấp",
+   "Phê duyệt3",
+   "Trung tâm Agent",
+   "Khách hàng",
+   "Hợp đồng",
+   "Đăng ký suất tuần",
+   "Đơn hàng theo ngày",
+   "Đối soát suất ăn",
+   "Phản ánh khách hàng",
+   "Chứng từ kế toán",
+   "Bảng kê thanh toán",
+   "Chốt sổ tháng",
+   "Thực đơn tuần",
+   "Món ăn",
+   "Kế hoạch & phiếu mua",
+   "Đơn mua hàng",
+   "Nhà cung cấp",
+   "Nguyên liệu",
+   "Việc kho hôm nay",
+   "Tình trạng kho",
+   "Chứng từ kho",
+   "Bếp hôm nay",
+   "Chia suất & đóng gói",
+   "Kế hoạch sản xuất",
+   "Sổ sản xuất",
+   "Ghi ATTP hôm nay",
+   "Hậu kiểm QA",
+   "Sự cố nhà cung cấp",
+   "Sổ ATTP",
+   "Giao hàng hôm nay",
+   "Chuyến của tôi",
+   "Sổ giao hàng",
+   "Nhân viên",
+   "Phân ca",
+   "Chấm công",
+   "Nghỉ & đổi ca",
+   "Danh mục",
+   "Kho tri thức",
+   "Tin nhắn & bot"
+  ],
+  "home": "DELI-CARE ⏎ 10 ⏎ VA ⏎ [UAT] Nguyễn Văn An ⏎ Tổng giám đốc · uat.ceo ⏎ Trang chủ ⏎ Trang chủ ⏎ Giao việc ⏎ Điều hành ⏎ Tra cứu ⏎ Kinh doanh ⏎ Kế toán ⏎ Thực đơn & Món ăn ⏎ Mua hàng ⏎ Quản lý Kho ⏎ Sản xuất ⏎ Chất lượng & ATTP ⏎ Giao hàng ⏎ Nhân sự ⏎ Danh mục ⏎ Kho tri thức ⏎ Quản trị hệ thống ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Nguyễn Văn An · Thứ Sáu 18/12/2026 · 14:59 ⏎ Tổng quan hoạt động hôm nay ⏎ Cả chuỗi 12 khâu, đơn hàng → báo cáo ⏎ ✕ ⏎ Có vấn đề ⏎ 2 khâu có vấn đề · 2 khâu cần chú ý ⏎ ✓ ⏎ Nhận & chốt đơn ⏎ ✓ ⏎ Thực đơn ⏎ ✓ ⏎ Đổi món chờ khách ⏎ ✓ ⏎ Kế hoạch sản xuất ⏎ ! ",
+  "neg": [
+   {
+    "rt": "adm-user",
+    "hash": "#/quan-tri/adm-user",
+    "c": "Trang chủ ⏎ › ⏎ Quản trị hệ thống ⏎ › ⏎ Tài khoản ⏎ Tài khoản? ⏎ Tài khoản ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Tài khoản». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "task-board",
+    "hash": "#/quan-tri/task-board",
+    "c": "Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Nguyễn Văn An · Thứ Sáu 18/12/2026 · 14:59 ⏎ Tổng quan hoạt động hôm nay ⏎ Cả chuỗi 12 khâu, đơn hàng → báo cáo ⏎ ✕ ⏎ Có vấn đề ⏎ 2 khâu có vấn đề · 2 khâu cần chú ",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "ceo-pmo",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 40,
+  "exp": 40,
+  "items": [
+   "Trang chủ",
+   "Giao việc",
+   "Bảng điều hành",
+   "Hao hụt & nhà cung cấp",
+   "Phê duyệt0",
+   "Khách hàng",
+   "Hợp đồng",
+   "Đăng ký suất tuần",
+   "Đơn hàng theo ngày",
+   "Đối soát suất ăn",
+   "Phản ánh khách hàng",
+   "Chứng từ kế toán",
+   "Bảng kê thanh toán",
+   "Chốt sổ tháng",
+   "Thực đơn tuần",
+   "Món ăn",
+   "Kế hoạch & phiếu mua",
+   "Đơn mua hàng",
+   "Nhà cung cấp",
+   "Nguyên liệu",
+   "Việc kho hôm nay",
+   "Tình trạng kho",
+   "Chứng từ kho",
+   "Bếp hôm nay",
+   "Chia suất & đóng gói",
+   "Kế hoạch sản xuất",
+   "Sổ sản xuất",
+   "Ghi ATTP hôm nay",
+   "Hậu kiểm QA",
+   "Sự cố nhà cung cấp",
+   "Sổ ATTP",
+   "Giao hàng hôm nay",
+   "Chuyến của tôi",
+   "Sổ giao hàng",
+   "Nhân viên",
+   "Phân ca",
+   "Chấm công",
+   "Nghỉ & đổi ca",
+   "Danh mục",
+   "Kho tri thức"
+  ],
+  "home": "DELI-CARE ⏎ 8 ⏎ TB ⏎ [UAT] Trần Thị Bình ⏎ Trợ lý TGĐ · uat.ceo-pmo ⏎ Trang chủ ⏎ Trang chủ ⏎ Giao việc ⏎ Điều hành ⏎ Tra cứu ⏎ Kinh doanh ⏎ Kế toán ⏎ Thực đơn & Món ăn ⏎ Mua hàng ⏎ Quản lý Kho ⏎ Sản xuất ⏎ Chất lượng & ATTP ⏎ Giao hàng ⏎ Nhân sự ⏎ Danh mục ⏎ Kho tri thức ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Trần Thị Bình · Thứ Sáu 18/12/2026 · 14:59 ⏎ Tổng quan hoạt động hôm nay ⏎ Cả chuỗi 12 khâu, đơn hàng → báo cáo ⏎ ✕ ⏎ Có vấn đề ⏎ 2 khâu có vấn đề · 2 khâu cần chú ý ⏎ ✓ ⏎ Nhận & chốt đơn ⏎ ✓ ⏎ Thực đơn ⏎ ✓ ⏎ Đổi món chờ khách ⏎ ✓ ⏎ Kế hoạch sản xuất ⏎ ! ⏎ Nguyên liệu & thiế",
+  "neg": [
+   {
+    "rt": "adm-user",
+    "hash": "#/quan-tri/adm-user",
+    "c": "Trang chủ ⏎ › ⏎ Quản trị hệ thống ⏎ › ⏎ Tài khoản ⏎ Tài khoản? ⏎ Tài khoản ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Tài khoản». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "task-board",
+    "hash": "#/quan-tri/task-board",
+    "c": "Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Trần Thị Bình · Thứ Sáu 18/12/2026 · 14:59 ⏎ Tổng quan hoạt động hôm nay ⏎ Cả chuỗi 12 khâu, đơn hàng → báo cáo ⏎ ✕ ⏎ Có vấn đề ⏎ 2 khâu có vấn đề · 2 khâu cần chú ",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "coo",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 42,
+  "exp": 42,
+  "items": [
+   "Trang chủ",
+   "Giao việc",
+   "Bảng điều hành",
+   "Hao hụt & nhà cung cấp",
+   "Phê duyệt5",
+   "Trung tâm Agent",
+   "Khách hàng",
+   "Hợp đồng",
+   "Đăng ký suất tuần",
+   "Đơn hàng theo ngày",
+   "Đối soát suất ăn",
+   "Phản ánh khách hàng",
+   "Chứng từ kế toán",
+   "Bảng kê thanh toán",
+   "Chốt sổ tháng",
+   "Thực đơn tuần",
+   "Món ăn",
+   "Kế hoạch & phiếu mua",
+   "Đơn mua hàng",
+   "Nhà cung cấp",
+   "Nguyên liệu",
+   "Việc kho hôm nay",
+   "Tình trạng kho",
+   "Chứng từ kho",
+   "Bếp hôm nay",
+   "Chia suất & đóng gói",
+   "Kế hoạch sản xuất",
+   "Sổ sản xuất",
+   "Ghi ATTP hôm nay",
+   "Hậu kiểm QA",
+   "Sự cố nhà cung cấp",
+   "Sổ ATTP",
+   "Giao hàng hôm nay",
+   "Chuyến của tôi",
+   "Sổ giao hàng",
+   "Nhân viên",
+   "Phân ca",
+   "Chấm công",
+   "Nghỉ & đổi ca",
+   "Danh mục",
+   "Kho tri thức",
+   "Tin nhắn & bot"
+  ],
+  "home": "DELI-CARE ⏎ 10 ⏎ VC ⏎ [UAT] Lê Văn Cường ⏎ Giám đốc vận hành · uat.coo ⏎ Trang chủ ⏎ Trang chủ ⏎ Giao việc ⏎ Điều hành ⏎ Tra cứu ⏎ Kinh doanh ⏎ Kế toán ⏎ Thực đơn & Món ăn ⏎ Mua hàng ⏎ Quản lý Kho ⏎ Sản xuất ⏎ Chất lượng & ATTP ⏎ Giao hàng ⏎ Nhân sự ⏎ Danh mục ⏎ Kho tri thức ⏎ Quản trị hệ thống ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Lê Văn Cường · Thứ Sáu 18/12/2026 · 14:59 ⏎ Tổng quan hoạt động hôm nay ⏎ Cả chuỗi 12 khâu, đơn hàng → báo cáo ⏎ ✕ ⏎ Có vấn đề ⏎ 2 khâu có vấn đề · 2 khâu cần chú ý ⏎ ✓ ⏎ Nhận & chốt đơn ⏎ ✓ ⏎ Thực đơn ⏎ ✓ ⏎ Đổi món chờ khách ⏎ ✓ ⏎ Kế hoạch sản xuất ⏎ ",
+  "neg": [
+   {
+    "rt": "adm-user",
+    "hash": "#/quan-tri/adm-user",
+    "c": "Trang chủ ⏎ › ⏎ Quản trị hệ thống ⏎ › ⏎ Tài khoản ⏎ Tài khoản? ⏎ Tài khoản ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Tài khoản». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "task-board",
+    "hash": "#/quan-tri/task-board",
+    "c": "Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Lê Văn Cường · Thứ Sáu 18/12/2026 · 14:59 ⏎ Tổng quan hoạt động hôm nay ⏎ Cả chuỗi 12 khâu, đơn hàng → báo cáo ⏎ ✕ ⏎ Có vấn đề ⏎ 2 khâu có vấn đề · 2 khâu cần chú ý",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "fin-hr-head",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 9,
+  "exp": 9,
+  "items": [
+   "Trang chủ",
+   "Giao việc",
+   "Phê duyệt0",
+   "Nhân viên",
+   "Phân ca",
+   "Chấm công",
+   "Nghỉ & đổi ca",
+   "Danh mục",
+   "Kho tri thức"
+  ],
+  "home": "DELI-CARE ⏎ 2 ⏎ TH ⏎ [UAT] Đinh Thị Hằng ⏎ TP nhân sự, Nhân sự · uat.fin-hr-head ⏎ Trang chủ ⏎ Trang chủ ⏎ Giao việc ⏎ Điều hành ⏎ Nhân sự ⏎ Danh mục ⏎ Kho tri thức ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Đinh Thị Hằng · Thứ Sáu 18/12/2026 · 14:59 ⏎ Tổng quan hoạt động hôm nay ⏎ Cả chuỗi 12 khâu, đơn hàng → báo cáo ⏎ ✕ ⏎ Có vấn đề ⏎ 2 khâu có vấn đề · 2 khâu cần chú ý ⏎ ✓ ⏎ Nhận & chốt đơn ⏎ ✓ ⏎ Thực đơn ⏎ ✓ ⏎ Đổi món chờ khách ⏎ ✓ ⏎ Kế hoạch sản xuất ⏎ ! ⏎ Nguyên liệu & thiếu hụt ⏎ ! ⏎ Mua hàng (PO) ⏎ ▸ ⏎ Sản xuất ⏎ ✕ ⏎ An toàn thực phẩm ⏎ ▸ ⏎ Giao vận ⏎ ✓ ⏎ Thu hồi hộp khay ⏎ ✕ ⏎",
+  "neg": [
+   {
+    "rt": "acc-voucher",
+    "hash": "#/quan-tri/acc-voucher",
+    "c": "Trang chủ ⏎ › ⏎ Kế toán ⏎ › ⏎ Chứng từ kế toán ⏎ Chứng từ kế toán? ⏎ Chứng từ kế toán ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Chứng từ kế toán",
+    "net": []
+   },
+   {
+    "rt": "adm-user",
+    "hash": "#/quan-tri/adm-user",
+    "c": "Trang chủ ⏎ › ⏎ Quản trị hệ thống ⏎ › ⏎ Tài khoản ⏎ Tài khoản? ⏎ Tài khoản ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Tài khoản». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "scm-po",
+    "hash": "#/quan-tri/scm-po",
+    "c": "Trang chủ ⏎ › ⏎ Mua hàng ⏎ › ⏎ Đơn mua hàng ⏎ Đơn mua hàng? ⏎ Đơn mua hàng ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Đơn mua hàng». Liên hệ quản",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "fin-hr",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 8,
+  "exp": 8,
+  "items": [
+   "Trang chủ",
+   "Phê duyệt0",
+   "Nhân viên",
+   "Phân ca",
+   "Chấm công",
+   "Nghỉ & đổi ca",
+   "Danh mục",
+   "Kho tri thức"
+  ],
+  "home": "DELI-CARE ⏎ 2 ⏎ VT ⏎ [UAT] Hồ Văn Tuấn ⏎ Nhân sự · uat.fin-hr ⏎ Trang chủ ⏎ Điều hành ⏎ Nhân sự ⏎ Danh mục ⏎ Kho tri thức ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Hồ Văn Tuấn · Thứ Sáu 18/12/2026 · 15:00 ⏎ Tổng quan hoạt động hôm nay ⏎ Cả chuỗi 12 khâu, đơn hàng → báo cáo ⏎ ✕ ⏎ Có vấn đề ⏎ 2 khâu có vấn đề · 2 khâu cần chú ý ⏎ ✓ ⏎ Nhận & chốt đơn ⏎ ✓ ⏎ Thực đơn ⏎ ✓ ⏎ Đổi món chờ khách ⏎ ✓ ⏎ Kế hoạch sản xuất ⏎ ! ⏎ Nguyên liệu & thiếu hụt ⏎ ! ⏎ Mua hàng (PO) ⏎ ▸ ⏎ Sản xuất ⏎ ✕ ⏎ An toàn thực phẩm ⏎ ▸ ⏎ Giao vận ⏎ ✓ ⏎ Thu hồi hộp khay ⏎ ✕ ⏎ Phản ánh khách ⏎ … ⏎ Báo cáo cuối ngày ⏎ Đạt",
+  "neg": [
+   {
+    "rt": "acc-voucher",
+    "hash": "#/quan-tri/acc-voucher",
+    "c": "Trang chủ ⏎ › ⏎ Kế toán ⏎ › ⏎ Chứng từ kế toán ⏎ Chứng từ kế toán? ⏎ Chứng từ kế toán ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Chứng từ kế toán",
+    "net": []
+   },
+   {
+    "rt": "adm-user",
+    "hash": "#/quan-tri/adm-user",
+    "c": "Trang chủ ⏎ › ⏎ Quản trị hệ thống ⏎ › ⏎ Tài khoản ⏎ Tài khoản? ⏎ Tài khoản ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Tài khoản». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "scm-po",
+    "hash": "#/quan-tri/scm-po",
+    "c": "Trang chủ ⏎ › ⏎ Mua hàng ⏎ › ⏎ Đơn mua hàng ⏎ Đơn mua hàng? ⏎ Đơn mua hàng ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Đơn mua hàng». Liên hệ quản",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "fin-acc-head",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 23,
+  "exp": 23,
+  "items": [
+   "Trang chủ",
+   "Giao việc",
+   "Bảng điều hành",
+   "Hao hụt & nhà cung cấp",
+   "Phê duyệt0",
+   "Khách hàng",
+   "Hợp đồng",
+   "Đơn hàng theo ngày",
+   "Đối soát suất ăn",
+   "Phản ánh khách hàng",
+   "Chứng từ kế toán",
+   "Bảng kê thanh toán",
+   "Chốt sổ tháng",
+   "Đơn mua hàng",
+   "Nhà cung cấp",
+   "Tình trạng kho",
+   "Chứng từ kho",
+   "Kế hoạch sản xuất",
+   "Sổ sản xuất",
+   "Sổ giao hàng",
+   "Chấm công",
+   "Danh mục",
+   "Kho tri thức"
+  ],
+  "home": "DELI-CARE ⏎ 3 ⏎ VL ⏎ [UAT] Khúc Văn Lâm ⏎ Nhân viên kế toán, Kế toán trưởng · uat.fin-acc-head ⏎ Trang chủ ⏎ Trang chủ ⏎ Giao việc ⏎ Điều hành ⏎ Kinh doanh ⏎ Kế toán ⏎ Tra cứu ⏎ Mua hàng ⏎ Quản lý Kho ⏎ Sản xuất ⏎ Giao hàng ⏎ Nhân sự ⏎ Danh mục ⏎ Kho tri thức ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Khúc Văn Lâm · Thứ Sáu 18/12/2026 · 15:00 ⏎ Tổng quan hoạt động hôm nay ⏎ Các khâu liên quan tới bộ phận của bạn · Xem cả chuỗi ⏎ ! ⏎ Cần chú ý ⏎ 1 khâu cần chú ý ⏎ ! ⏎ Mua hàng (PO) ⏎ ▸ ⏎ Giao vận ⏎ ✓ ⏎ Thu hồi hộp khay ⏎ … ⏎ Báo cáo cuối ngày ⏎ Đạt ⏎ 1 ⏎ Đang chạy ⏎ 1 ⏎ Cần chú ý ⏎ 1 ⏎",
+  "neg": [
+   {
+    "rt": "adm-user",
+    "hash": "#/quan-tri/adm-user",
+    "c": "Trang chủ ⏎ › ⏎ Quản trị hệ thống ⏎ › ⏎ Tài khoản ⏎ Tài khoản? ⏎ Tài khoản ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Tài khoản». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "task-board",
+    "hash": "#/quan-tri/task-board",
+    "c": "Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Khúc Văn Lâm · Thứ Sáu 18/12/2026 · 15:00 ⏎ Tổng quan hoạt động hôm nay ⏎ Các khâu liên quan tới bộ phận của bạn · Xem cả chuỗi ⏎ ! ⏎ Cần chú ý ⏎ 1 khâu cần chú ý ⏎",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "fin-acc",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 21,
+  "exp": 21,
+  "items": [
+   "Trang chủ",
+   "Bảng điều hành",
+   "Hao hụt & nhà cung cấp",
+   "Khách hàng",
+   "Hợp đồng",
+   "Đơn hàng theo ngày",
+   "Đối soát suất ăn",
+   "Phản ánh khách hàng",
+   "Chứng từ kế toán",
+   "Bảng kê thanh toán",
+   "Chốt sổ tháng",
+   "Đơn mua hàng",
+   "Nhà cung cấp",
+   "Tình trạng kho",
+   "Chứng từ kho",
+   "Kế hoạch sản xuất",
+   "Sổ sản xuất",
+   "Sổ giao hàng",
+   "Chấm công",
+   "Danh mục",
+   "Kho tri thức"
+  ],
+  "home": "DELI-CARE ⏎ 3 ⏎ TT ⏎ [UAT] Cao Thị Thảo ⏎ Nhân viên kế toán · uat.fin-acc ⏎ Trang chủ ⏎ Điều hành ⏎ Kinh doanh ⏎ Kế toán ⏎ Tra cứu ⏎ Mua hàng ⏎ Quản lý Kho ⏎ Sản xuất ⏎ Giao hàng ⏎ Nhân sự ⏎ Danh mục ⏎ Kho tri thức ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Cao Thị Thảo · Thứ Sáu 18/12/2026 · 15:00 ⏎ Tổng quan hoạt động hôm nay ⏎ Các khâu liên quan tới bộ phận của bạn · Xem cả chuỗi ⏎ ! ⏎ Cần chú ý ⏎ 1 khâu cần chú ý ⏎ ! ⏎ Mua hàng (PO) ⏎ ▸ ⏎ Giao vận ⏎ ✓ ⏎ Thu hồi hộp khay ⏎ … ⏎ Báo cáo cuối ngày ⏎ Đạt ⏎ 1 ⏎ Đang chạy ⏎ 1 ⏎ Cần chú ý ⏎ 1 ⏎ Chờ dữ liệu ⏎ 1 ⏎ Khâu của tôi ⏎ 23 ⏎ PO quá",
+  "neg": [
+   {
+    "rt": "wf-inbox",
+    "hash": "#/quan-tri/wf-inbox",
+    "c": "Trang chủ ⏎ › ⏎ Điều hành ⏎ › ⏎ Hộp phê duyệt ⏎ Hộp phê duyệt? ⏎ Phê duyệt ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Phê duyệt». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "adm-user",
+    "hash": "#/quan-tri/adm-user",
+    "c": "Trang chủ ⏎ › ⏎ Quản trị hệ thống ⏎ › ⏎ Tài khoản ⏎ Tài khoản? ⏎ Tài khoản ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Tài khoản». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "task-board",
+    "hash": "#/quan-tri/task-board",
+    "c": "Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Cao Thị Thảo · Thứ Sáu 18/12/2026 · 15:00 ⏎ Tổng quan hoạt động hôm nay ⏎ Các khâu liên quan tới bộ phận của bạn · Xem cả chuỗi ⏎ ! ⏎ Cần chú ý ⏎ 1 khâu cần chú ý ⏎",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "sal-head",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 32,
+  "exp": 32,
+  "items": [
+   "Trang chủ",
+   "Giao việc",
+   "Bảng điều hành",
+   "Hao hụt & nhà cung cấp",
+   "Phê duyệt0",
+   "Khách hàng",
+   "Hợp đồng",
+   "Đăng ký suất tuần",
+   "Đơn hàng theo ngày",
+   "Đối soát suất ăn",
+   "Phản ánh khách hàng",
+   "Bảng kê thanh toán",
+   "Thực đơn tuần",
+   "Món ăn",
+   "Kế hoạch & phiếu mua",
+   "Đơn mua hàng",
+   "Nhà cung cấp",
+   "Nguyên liệu",
+   "Bếp hôm nay",
+   "Kế hoạch sản xuất",
+   "Sổ sản xuất",
+   "Việc kho hôm nay",
+   "Tình trạng kho",
+   "Chứng từ kho",
+   "Ghi ATTP hôm nay",
+   "Hậu kiểm QA",
+   "Sự cố nhà cung cấp",
+   "Sổ ATTP",
+   "Giao hàng hôm nay",
+   "Sổ giao hàng",
+   "Danh mục",
+   "Kho tri thức"
+  ],
+  "home": "DELI-CARE ⏎ 8 ⏎ TQ ⏎ [UAT] Mai Thị Quỳnh ⏎ TP kinh doanh · uat.sal-head ⏎ Trang chủ ⏎ Trang chủ ⏎ Giao việc ⏎ Điều hành ⏎ Kinh doanh ⏎ Kế toán ⏎ Thực đơn & Món ăn ⏎ Mua hàng ⏎ Sản xuất ⏎ Tra cứu ⏎ Quản lý Kho ⏎ Chất lượng & ATTP ⏎ Giao hàng ⏎ Danh mục ⏎ Kho tri thức ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Mai Thị Quỳnh · Thứ Sáu 18/12/2026 · 15:00 ⏎ Tổng quan hoạt động hôm nay ⏎ Các khâu liên quan tới bộ phận của bạn · Xem cả chuỗi ⏎ ✕ ⏎ Có vấn đề ⏎ 1 khâu có vấn đề · 2 khâu cần chú ý ⏎ ✓ ⏎ Nhận & chốt đơn ⏎ ✓ ⏎ Thực đơn ⏎ ✓ ⏎ Đổi món chờ khách ⏎ ✓ ⏎ Kế hoạch sản xuất ⏎ ! ⏎ Nguyên ",
+  "neg": [
+   {
+    "rt": "acc-voucher",
+    "hash": "#/quan-tri/acc-voucher",
+    "c": "Trang chủ ⏎ › ⏎ Kế toán ⏎ › ⏎ Chứng từ kế toán ⏎ Chứng từ kế toán? ⏎ Chứng từ kế toán ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Chứng từ kế toán",
+    "net": []
+   },
+   {
+    "rt": "adm-user",
+    "hash": "#/quan-tri/adm-user",
+    "c": "Trang chủ ⏎ › ⏎ Quản trị hệ thống ⏎ › ⏎ Tài khoản ⏎ Tài khoản? ⏎ Tài khoản ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Tài khoản». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "hr-attendance",
+    "hash": "#/quan-tri/hr-attendance",
+    "c": "Trang chủ ⏎ › ⏎ Nhân sự ⏎ › ⏎ Chấm công ⏎ Chấm công? ⏎ Chấm công ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Chấm công». Liên hệ quản trị hệ thống",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "sal-sales",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 30,
+  "exp": 30,
+  "items": [
+   "Trang chủ",
+   "Bảng điều hành",
+   "Hao hụt & nhà cung cấp",
+   "Khách hàng",
+   "Hợp đồng",
+   "Đăng ký suất tuần",
+   "Đơn hàng theo ngày",
+   "Đối soát suất ăn",
+   "Phản ánh khách hàng",
+   "Thực đơn tuần",
+   "Món ăn",
+   "Kế hoạch & phiếu mua",
+   "Đơn mua hàng",
+   "Nhà cung cấp",
+   "Nguyên liệu",
+   "Bếp hôm nay",
+   "Kế hoạch sản xuất",
+   "Sổ sản xuất",
+   "Bảng kê thanh toán",
+   "Việc kho hôm nay",
+   "Tình trạng kho",
+   "Chứng từ kho",
+   "Ghi ATTP hôm nay",
+   "Hậu kiểm QA",
+   "Sự cố nhà cung cấp",
+   "Sổ ATTP",
+   "Giao hàng hôm nay",
+   "Sổ giao hàng",
+   "Danh mục",
+   "Kho tri thức"
+  ],
+  "home": "DELI-CARE ⏎ 9 ⏎ TN ⏎ [UAT] Lý Thị Ngọc ⏎ Nhân viên kinh doanh · uat.sal-sales ⏎ Trang chủ ⏎ Điều hành ⏎ Kinh doanh ⏎ Thực đơn & Món ăn ⏎ Mua hàng ⏎ Sản xuất ⏎ Tra cứu ⏎ Kế toán ⏎ Quản lý Kho ⏎ Chất lượng & ATTP ⏎ Giao hàng ⏎ Danh mục ⏎ Kho tri thức ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Lý Thị Ngọc · Thứ Sáu 18/12/2026 · 15:01 ⏎ Tổng quan hoạt động hôm nay ⏎ Các khâu liên quan tới bộ phận của bạn · Xem cả chuỗi ⏎ ✕ ⏎ Có vấn đề ⏎ 1 khâu có vấn đề · 2 khâu cần chú ý ⏎ ✓ ⏎ Nhận & chốt đơn ⏎ ✓ ⏎ Thực đơn ⏎ ✓ ⏎ Đổi món chờ khách ⏎ ✓ ⏎ Kế hoạch sản xuất ⏎ ! ⏎ Nguyên liệu & thiếu hụt ⏎ !",
+  "neg": [
+   {
+    "rt": "wf-inbox",
+    "hash": "#/quan-tri/wf-inbox",
+    "c": "Trang chủ ⏎ › ⏎ Điều hành ⏎ › ⏎ Hộp phê duyệt ⏎ Hộp phê duyệt? ⏎ Phê duyệt ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Phê duyệt». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "acc-voucher",
+    "hash": "#/quan-tri/acc-voucher",
+    "c": "Trang chủ ⏎ › ⏎ Kế toán ⏎ › ⏎ Chứng từ kế toán ⏎ Chứng từ kế toán? ⏎ Chứng từ kế toán ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Chứng từ kế toán",
+    "net": []
+   },
+   {
+    "rt": "adm-user",
+    "hash": "#/quan-tri/adm-user",
+    "c": "Trang chủ ⏎ › ⏎ Quản trị hệ thống ⏎ › ⏎ Tài khoản ⏎ Tài khoản? ⏎ Tài khoản ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Tài khoản». Liên hệ quản tr",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "qa",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 21,
+  "exp": 21,
+  "items": [
+   "Trang chủ",
+   "Bảng điều hành",
+   "Hao hụt & nhà cung cấp",
+   "Phê duyệt0",
+   "Phản ánh khách hàng",
+   "Ghi ATTP hôm nay",
+   "Hậu kiểm QA",
+   "Sự cố nhà cung cấp",
+   "Sổ ATTP",
+   "Thực đơn tuần",
+   "Món ăn",
+   "Nhà cung cấp",
+   "Nguyên liệu",
+   "Việc kho hôm nay",
+   "Tình trạng kho",
+   "Chứng từ kho",
+   "Kế hoạch sản xuất",
+   "Sổ sản xuất",
+   "Giao hàng hôm nay",
+   "Sổ giao hàng",
+   "Kho tri thức"
+  ],
+  "home": "DELI-CARE ⏎ 9 ⏎ VV ⏎ [UAT] Lương Văn Việt ⏎ Nhân viên QA · uat.qa ⏎ Trang chủ ⏎ Điều hành ⏎ Kinh doanh ⏎ Chất lượng & ATTP ⏎ Tra cứu ⏎ Thực đơn & Món ăn ⏎ Mua hàng ⏎ Quản lý Kho ⏎ Sản xuất ⏎ Giao hàng ⏎ Kho tri thức ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Lương Văn Việt · Thứ Sáu 18/12/2026 · 15:01 ⏎ Tổng quan hoạt động hôm nay ⏎ Các khâu liên quan tới bộ phận của bạn · Xem cả chuỗi ⏎ ✕ ⏎ Có vấn đề ⏎ 1 khâu có vấn đề · 1 khâu cần chú ý ⏎ ! ⏎ Nguyên liệu & thiếu hụt ⏎ ▸ ⏎ Sản xuất ⏎ ✕ ⏎ An toàn thực phẩm ⏎ Đang chạy ⏎ 1 ⏎ Cần chú ý ⏎ 1 ⏎ Có vấn đề ⏎ 1 ⏎ Khâu của tôi ⏎ 25 ⏎ lần đo ng",
+  "neg": [
+   {
+    "rt": "acc-voucher",
+    "hash": "#/quan-tri/acc-voucher",
+    "c": "Trang chủ ⏎ › ⏎ Kế toán ⏎ › ⏎ Chứng từ kế toán ⏎ Chứng từ kế toán? ⏎ Chứng từ kế toán ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Chứng từ kế toán",
+    "net": []
+   },
+   {
+    "rt": "adm-user",
+    "hash": "#/quan-tri/adm-user",
+    "c": "Trang chủ ⏎ › ⏎ Quản trị hệ thống ⏎ › ⏎ Tài khoản ⏎ Tài khoản? ⏎ Tài khoản ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Tài khoản». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "scm-po",
+    "hash": "#/quan-tri/scm-po",
+    "c": "Trang chủ ⏎ › ⏎ Mua hàng ⏎ › ⏎ Đơn mua hàng ⏎ Đơn mua hàng? ⏎ Đơn mua hàng ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Đơn mua hàng». Liên hệ quản",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "ops-kit-head",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 20,
+  "exp": 20,
+  "items": [
+   "Trang chủ",
+   "Giao việc",
+   "Hao hụt & nhà cung cấp",
+   "Phê duyệt0",
+   "Thực đơn tuần",
+   "Món ăn",
+   "Việc kho hôm nay",
+   "Tình trạng kho",
+   "Chứng từ kho",
+   "Bếp hôm nay",
+   "Chia suất & đóng gói",
+   "Kế hoạch sản xuất",
+   "Sổ sản xuất",
+   "Ghi ATTP hôm nay",
+   "Sổ ATTP",
+   "Phân ca",
+   "Chấm công",
+   "Nghỉ & đổi ca",
+   "Danh mục",
+   "Kho tri thức"
+  ],
+  "home": "DELI-CARE ⏎ 7 ⏎ TM ⏎ [UAT] Văn Thị Mai ⏎ Bếp trưởng, Nhân viên bếp · uat.ops-kit-head ⏎ Trang chủ ⏎ Trang chủ ⏎ Giao việc ⏎ Điều hành ⏎ Thực đơn & Món ăn ⏎ Quản lý Kho ⏎ Sản xuất ⏎ Chất lượng & ATTP ⏎ Nhân sự ⏎ Danh mục ⏎ Kho tri thức ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Văn Thị Mai · Thứ Sáu 18/12/2026 · 15:01 ⏎ Tổng quan hoạt động hôm nay ⏎ Các khâu liên quan tới bộ phận của bạn · Xem cả chuỗi ⏎ ✕ ⏎ Có vấn đề ⏎ 1 khâu có vấn đề · 1 khâu cần chú ý ⏎ ✓ ⏎ Thực đơn ⏎ ✓ ⏎ Kế hoạch sản xuất ⏎ ! ⏎ Nguyên liệu & thiếu hụt ⏎ ▸ ⏎ Sản xuất ⏎ ✕ ⏎ An toàn thực phẩm ⏎ ▸ ⏎ Giao vận ⏎ Đạt ⏎ 2",
+  "neg": [
+   {
+    "rt": "acc-voucher",
+    "hash": "#/quan-tri/acc-voucher",
+    "c": "Trang chủ ⏎ › ⏎ Kế toán ⏎ › ⏎ Chứng từ kế toán ⏎ Chứng từ kế toán? ⏎ Chứng từ kế toán ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Chứng từ kế toán",
+    "net": []
+   },
+   {
+    "rt": "adm-user",
+    "hash": "#/quan-tri/adm-user",
+    "c": "Trang chủ ⏎ › ⏎ Quản trị hệ thống ⏎ › ⏎ Tài khoản ⏎ Tài khoản? ⏎ Tài khoản ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Tài khoản». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "scm-po",
+    "hash": "#/quan-tri/scm-po",
+    "c": "Trang chủ ⏎ › ⏎ Mua hàng ⏎ › ⏎ Đơn mua hàng ⏎ Đơn mua hàng? ⏎ Đơn mua hàng ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Đơn mua hàng». Liên hệ quản",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "ops-kit",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 19,
+  "exp": 19,
+  "items": [
+   "Trang chủ",
+   "Hao hụt & nhà cung cấp",
+   "Phê duyệt0",
+   "Thực đơn tuần",
+   "Món ăn",
+   "Việc kho hôm nay",
+   "Tình trạng kho",
+   "Chứng từ kho",
+   "Bếp hôm nay",
+   "Chia suất & đóng gói",
+   "Kế hoạch sản xuất",
+   "Sổ sản xuất",
+   "Ghi ATTP hôm nay",
+   "Sổ ATTP",
+   "Phân ca",
+   "Chấm công",
+   "Nghỉ & đổi ca",
+   "Danh mục",
+   "Kho tri thức"
+  ],
+  "home": "DELI-CARE ⏎ 8 ⏎ TH ⏎ [UAT] Bùi Thị Hoa ⏎ Nhân viên bếp · uat.ops-kit ⏎ Trang chủ ⏎ Điều hành ⏎ Thực đơn & Món ăn ⏎ Quản lý Kho ⏎ Sản xuất ⏎ Chất lượng & ATTP ⏎ Nhân sự ⏎ Danh mục ⏎ Kho tri thức ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Bùi Thị Hoa · Thứ Sáu 18/12/2026 · 15:02 ⏎ Tổng quan hoạt động hôm nay ⏎ Các khâu liên quan tới bộ phận của bạn · Xem cả chuỗi ⏎ ✕ ⏎ Có vấn đề ⏎ 1 khâu có vấn đề · 1 khâu cần chú ý ⏎ ✓ ⏎ Thực đơn ⏎ ✓ ⏎ Kế hoạch sản xuất ⏎ ! ⏎ Nguyên liệu & thiếu hụt ⏎ ▸ ⏎ Sản xuất ⏎ ✕ ⏎ An toàn thực phẩm ⏎ ▸ ⏎ Giao vận ⏎ Đạt ⏎ 2 ⏎ Đang chạy ⏎ 2 ⏎ Cần chú ý ⏎ 1 ⏎ Có vấn",
+  "neg": [
+   {
+    "rt": "acc-voucher",
+    "hash": "#/quan-tri/acc-voucher",
+    "c": "Trang chủ ⏎ › ⏎ Kế toán ⏎ › ⏎ Chứng từ kế toán ⏎ Chứng từ kế toán? ⏎ Chứng từ kế toán ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Chứng từ kế toán",
+    "net": []
+   },
+   {
+    "rt": "adm-user",
+    "hash": "#/quan-tri/adm-user",
+    "c": "Trang chủ ⏎ › ⏎ Quản trị hệ thống ⏎ › ⏎ Tài khoản ⏎ Tài khoản? ⏎ Tài khoản ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Tài khoản». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "scm-po",
+    "hash": "#/quan-tri/scm-po",
+    "c": "Trang chủ ⏎ › ⏎ Mua hàng ⏎ › ⏎ Đơn mua hàng ⏎ Đơn mua hàng? ⏎ Đơn mua hàng ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Đơn mua hàng». Liên hệ quản",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "ops-scm-head",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 21,
+  "exp": 21,
+  "items": [
+   "Trang chủ",
+   "Giao việc",
+   "Bảng điều hành",
+   "Hao hụt & nhà cung cấp",
+   "Phê duyệt0",
+   "Kế hoạch & phiếu mua",
+   "Đơn mua hàng",
+   "Nhà cung cấp",
+   "Nguyên liệu",
+   "Việc kho hôm nay",
+   "Tình trạng kho",
+   "Chứng từ kho",
+   "Thực đơn tuần",
+   "Món ăn",
+   "Kế hoạch sản xuất",
+   "Sổ sản xuất",
+   "Hậu kiểm QA",
+   "Sự cố nhà cung cấp",
+   "Sổ ATTP",
+   "Danh mục",
+   "Kho tri thức"
+  ],
+  "home": "DELI-CARE ⏎ 4 ⏎ VH ⏎ [UAT] Đặng Văn Hải ⏎ Quản lý kho · uat.ops-scm-head ⏎ Trang chủ ⏎ Trang chủ ⏎ Giao việc ⏎ Điều hành ⏎ Mua hàng ⏎ Quản lý Kho ⏎ Tra cứu ⏎ Thực đơn & Món ăn ⏎ Sản xuất ⏎ Chất lượng & ATTP ⏎ Danh mục ⏎ Kho tri thức ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Đặng Văn Hải · Thứ Sáu 18/12/2026 · 15:02 ⏎ Tổng quan hoạt động hôm nay ⏎ Các khâu liên quan tới bộ phận của bạn · Xem cả chuỗi ⏎ ! ⏎ Cần chú ý ⏎ 2 khâu cần chú ý ⏎ ✓ ⏎ Kế hoạch sản xuất ⏎ ! ⏎ Nguyên liệu & thiếu hụt ⏎ ! ⏎ Mua hàng (PO) ⏎ ▸ ⏎ Sản xuất ⏎ Đạt ⏎ 1 ⏎ Đang chạy ⏎ 1 ⏎ Cần chú ý ⏎ 2 ⏎ Khâu của tôi ⏎ 2 ⏎ ",
+  "neg": [
+   {
+    "rt": "acc-voucher",
+    "hash": "#/quan-tri/acc-voucher",
+    "c": "Trang chủ ⏎ › ⏎ Kế toán ⏎ › ⏎ Chứng từ kế toán ⏎ Chứng từ kế toán? ⏎ Chứng từ kế toán ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Chứng từ kế toán",
+    "net": []
+   },
+   {
+    "rt": "adm-user",
+    "hash": "#/quan-tri/adm-user",
+    "c": "Trang chủ ⏎ › ⏎ Quản trị hệ thống ⏎ › ⏎ Tài khoản ⏎ Tài khoản? ⏎ Tài khoản ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Tài khoản». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "hr-attendance",
+    "hash": "#/quan-tri/hr-attendance",
+    "c": "Trang chủ ⏎ › ⏎ Nhân sự ⏎ › ⏎ Chấm công ⏎ Chấm công? ⏎ Chấm công ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Chấm công». Liên hệ quản trị hệ thống",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "ops-wh",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 15,
+  "exp": 15,
+  "items": [
+   "Trang chủ",
+   "Hao hụt & nhà cung cấp",
+   "Phê duyệt0",
+   "Đơn mua hàng",
+   "Nhà cung cấp",
+   "Nguyên liệu",
+   "Việc kho hôm nay",
+   "Tình trạng kho",
+   "Chứng từ kho",
+   "Kế hoạch sản xuất",
+   "Sổ sản xuất",
+   "Ghi ATTP hôm nay",
+   "Sổ ATTP",
+   "Danh mục",
+   "Kho tri thức"
+  ],
+  "home": "DELI-CARE ⏎ 5 ⏎ TG ⏎ [UAT] Vũ Thị Giang ⏎ Nhân viên kho · uat.ops-wh ⏎ Trang chủ ⏎ Điều hành ⏎ Mua hàng ⏎ Quản lý Kho ⏎ Sản xuất ⏎ Chất lượng & ATTP ⏎ Danh mục ⏎ Kho tri thức ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Vũ Thị Giang · Thứ Sáu 18/12/2026 · 15:02 ⏎ Tổng quan hoạt động hôm nay ⏎ Các khâu liên quan tới bộ phận của bạn · Xem cả chuỗi ⏎ ! ⏎ Cần chú ý ⏎ 2 khâu cần chú ý ⏎ ✓ ⏎ Kế hoạch sản xuất ⏎ ! ⏎ Nguyên liệu & thiếu hụt ⏎ ! ⏎ Mua hàng (PO) ⏎ ▸ ⏎ Sản xuất ⏎ Đạt ⏎ 1 ⏎ Đang chạy ⏎ 1 ⏎ Cần chú ý ⏎ 2 ⏎ Khâu của tôi ⏎ 2 ⏎ nguyên liệu dưới định mức ⏎ Nguyên liệu & thiếu hụt · Kho ",
+  "neg": [
+   {
+    "rt": "acc-voucher",
+    "hash": "#/quan-tri/acc-voucher",
+    "c": "Trang chủ ⏎ › ⏎ Kế toán ⏎ › ⏎ Chứng từ kế toán ⏎ Chứng từ kế toán? ⏎ Chứng từ kế toán ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Chứng từ kế toán",
+    "net": []
+   },
+   {
+    "rt": "adm-user",
+    "hash": "#/quan-tri/adm-user",
+    "c": "Trang chủ ⏎ › ⏎ Quản trị hệ thống ⏎ › ⏎ Tài khoản ⏎ Tài khoản? ⏎ Tài khoản ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Tài khoản». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "hr-attendance",
+    "hash": "#/quan-tri/hr-attendance",
+    "c": "Trang chủ ⏎ › ⏎ Nhân sự ⏎ › ⏎ Chấm công ⏎ Chấm công? ⏎ Chấm công ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Chấm công». Liên hệ quản trị hệ thống",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "ops-log",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 18,
+  "exp": 18,
+  "items": [
+   "Trang chủ",
+   "Giao việc",
+   "Phê duyệt0",
+   "Khách hàng",
+   "Đăng ký suất tuần",
+   "Đơn hàng theo ngày",
+   "Đối soát suất ăn",
+   "Phản ánh khách hàng",
+   "Thực đơn tuần",
+   "Chia suất & đóng gói",
+   "Kế hoạch sản xuất",
+   "Ghi ATTP hôm nay",
+   "Sổ ATTP",
+   "Giao hàng hôm nay",
+   "Chuyến của tôi",
+   "Sổ giao hàng",
+   "Danh mục",
+   "Kho tri thức"
+  ],
+  "home": "DELI-CARE ⏎ 4 ⏎ VK ⏎ [UAT] Đỗ Văn Khánh ⏎ Quản lý giao vận · uat.ops-log ⏎ Trang chủ ⏎ Trang chủ ⏎ Giao việc ⏎ Điều hành ⏎ Kinh doanh ⏎ Thực đơn & Món ăn ⏎ Sản xuất ⏎ Chất lượng & ATTP ⏎ Giao hàng ⏎ Danh mục ⏎ Kho tri thức ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Đỗ Văn Khánh · Thứ Sáu 18/12/2026 · 15:02 ⏎ Tổng quan hoạt động hôm nay ⏎ Các khâu liên quan tới bộ phận của bạn · Xem cả chuỗi ⏎ ✕ ⏎ Có vấn đề ⏎ 1 khâu có vấn đề ⏎ ✓ ⏎ Nhận & chốt đơn ⏎ ▸ ⏎ Sản xuất ⏎ ▸ ⏎ Giao vận ⏎ ✓ ⏎ Thu hồi hộp khay ⏎ ✕ ⏎ Phản ánh khách ⏎ Đạt ⏎ 2 ⏎ Đang chạy ⏎ 2 ⏎ Có vấn đề ⏎ 1 ⏎ Khâu của tôi ⏎ 91 ⏎ ph",
+  "neg": [
+   {
+    "rt": "acc-voucher",
+    "hash": "#/quan-tri/acc-voucher",
+    "c": "Trang chủ ⏎ › ⏎ Kế toán ⏎ › ⏎ Chứng từ kế toán ⏎ Chứng từ kế toán? ⏎ Chứng từ kế toán ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Chứng từ kế toán",
+    "net": []
+   },
+   {
+    "rt": "adm-user",
+    "hash": "#/quan-tri/adm-user",
+    "c": "Trang chủ ⏎ › ⏎ Quản trị hệ thống ⏎ › ⏎ Tài khoản ⏎ Tài khoản? ⏎ Tài khoản ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Tài khoản». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "scm-po",
+    "hash": "#/quan-tri/scm-po",
+    "c": "Trang chủ ⏎ › ⏎ Mua hàng ⏎ › ⏎ Đơn mua hàng ⏎ Đơn mua hàng? ⏎ Đơn mua hàng ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Đơn mua hàng». Liên hệ quản",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "ops-drv",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 3,
+  "exp": 3,
+  "items": [
+   "Trang chủ",
+   "Chuyến của tôi",
+   "Kho tri thức"
+  ],
+  "home": "DELI-CARE ⏎ 0 ⏎ VY ⏎ [UAT] Tô Văn Yên ⏎ Nhân viên giao vận · uat.ops-drv ⏎ Trang chủ ⏎ Giao hàng ⏎ Kho tri thức ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Tô Văn Yên · Thứ Sáu 18/12/2026 · 15:03 ⏎ Tổng quan hoạt động hôm nay ⏎ Các khâu liên quan tới bộ phận của bạn · Xem cả chuỗi ⏎ ✕ ⏎ Có vấn đề ⏎ 1 khâu có vấn đề ⏎ ▸ ⏎ Sản xuất ⏎ ▸ ⏎ Giao vận ⏎ ✓ ⏎ Thu hồi hộp khay ⏎ ✕ ⏎ Phản ánh khách ⏎ Đạt ⏎ 1 ⏎ Đang chạy ⏎ 2 ⏎ Có vấn đề ⏎ 1 ⏎ Khâu của tôi ⏎ 91 ⏎ phản ánh quá hạn ⏎ Phản ánh khách · CSKH Có vấn đề ⏎ 91 phản ánh quá hạn xử lý ⏎ Phụ trách: CSKH ⏎ Việc tôi cần làm ⏎ Xem tất cả › ⏎ 0 ⏎ ",
+  "neg": [
+   {
+    "rt": "wf-inbox",
+    "hash": "#/quan-tri/wf-inbox",
+    "c": "Trang chủ ⏎ › ⏎ Điều hành ⏎ › ⏎ Hộp phê duyệt ⏎ Hộp phê duyệt? ⏎ Phê duyệt ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Phê duyệt». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "acc-voucher",
+    "hash": "#/quan-tri/acc-voucher",
+    "c": "Trang chủ ⏎ › ⏎ Kế toán ⏎ › ⏎ Chứng từ kế toán ⏎ Chứng từ kế toán? ⏎ Chứng từ kế toán ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Chứng từ kế toán",
+    "net": []
+   },
+   {
+    "rt": "adm-user",
+    "hash": "#/quan-tri/adm-user",
+    "c": "Trang chủ ⏎ › ⏎ Quản trị hệ thống ⏎ › ⏎ Tài khoản ⏎ Tài khoản? ⏎ Tài khoản ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Tài khoản». Liên hệ quản tr",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "sec-head",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 3,
+  "exp": 3,
+  "items": [
+   "Trang chủ",
+   "Giao việc",
+   "Kho tri thức"
+  ],
+  "home": "DELI-CARE ⏎ 0 ⏎ VP ⏎ [UAT] Lã Văn Phong ⏎ Quản lý bảo vệ · uat.sec-head ⏎ Trang chủ ⏎ Trang chủ ⏎ Giao việc ⏎ Kho tri thức ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Lã Văn Phong · Thứ Sáu 18/12/2026 · 15:03 ⏎ Tổng quan hoạt động hôm nay ⏎ Cả chuỗi 12 khâu, đơn hàng → báo cáo ⏎ ✕ ⏎ Có vấn đề ⏎ 2 khâu có vấn đề · 2 khâu cần chú ý ⏎ ✓ ⏎ Nhận & chốt đơn ⏎ ✓ ⏎ Thực đơn ⏎ ✓ ⏎ Đổi món chờ khách ⏎ ✓ ⏎ Kế hoạch sản xuất ⏎ ! ⏎ Nguyên liệu & thiếu hụt ⏎ ! ⏎ Mua hàng (PO) ⏎ ▸ ⏎ Sản xuất ⏎ ✕ ⏎ An toàn thực phẩm ⏎ ▸ ⏎ Giao vận ⏎ ✓ ⏎ Thu hồi hộp khay ⏎ ✕ ⏎ Phản ánh khách ⏎ … ⏎ Báo cáo cuối ngày ⏎ Đ",
+  "neg": [
+   {
+    "rt": "wf-inbox",
+    "hash": "#/quan-tri/wf-inbox",
+    "c": "Trang chủ ⏎ › ⏎ Điều hành ⏎ › ⏎ Hộp phê duyệt ⏎ Hộp phê duyệt? ⏎ Phê duyệt ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Phê duyệt». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "acc-voucher",
+    "hash": "#/quan-tri/acc-voucher",
+    "c": "Trang chủ ⏎ › ⏎ Kế toán ⏎ › ⏎ Chứng từ kế toán ⏎ Chứng từ kế toán? ⏎ Chứng từ kế toán ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Chứng từ kế toán",
+    "net": []
+   },
+   {
+    "rt": "adm-user",
+    "hash": "#/quan-tri/adm-user",
+    "c": "Trang chủ ⏎ › ⏎ Quản trị hệ thống ⏎ › ⏎ Tài khoản ⏎ Tài khoản? ⏎ Tài khoản ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Tài khoản». Liên hệ quản tr",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "sec",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 2,
+  "exp": 2,
+  "items": [
+   "Trang chủ",
+   "Kho tri thức"
+  ],
+  "home": "DELI-CARE ⏎ 0 ⏎ VT ⏎ [UAT] Âu Văn Thắng ⏎ Nhân viên bảo vệ · uat.sec ⏎ Trang chủ ⏎ Kho tri thức ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Âu Văn Thắng · Thứ Sáu 18/12/2026 · 15:03 ⏎ Tổng quan hoạt động hôm nay ⏎ Cả chuỗi 12 khâu, đơn hàng → báo cáo ⏎ ✕ ⏎ Có vấn đề ⏎ 2 khâu có vấn đề · 2 khâu cần chú ý ⏎ ✓ ⏎ Nhận & chốt đơn ⏎ ✓ ⏎ Thực đơn ⏎ ✓ ⏎ Đổi món chờ khách ⏎ ✓ ⏎ Kế hoạch sản xuất ⏎ ! ⏎ Nguyên liệu & thiếu hụt ⏎ ! ⏎ Mua hàng (PO) ⏎ ▸ ⏎ Sản xuất ⏎ ✕ ⏎ An toàn thực phẩm ⏎ ▸ ⏎ Giao vận ⏎ ✓ ⏎ Thu hồi hộp khay ⏎ ✕ ⏎ Phản ánh khách ⏎ … ⏎ Báo cáo cuối ngày ⏎ Đạt ⏎ 5 ⏎ Đang chạy ⏎ 2 ⏎ Cầ",
+  "neg": [
+   {
+    "rt": "wf-inbox",
+    "hash": "#/quan-tri/wf-inbox",
+    "c": "Trang chủ ⏎ › ⏎ Điều hành ⏎ › ⏎ Hộp phê duyệt ⏎ Hộp phê duyệt? ⏎ Phê duyệt ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Phê duyệt». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "acc-voucher",
+    "hash": "#/quan-tri/acc-voucher",
+    "c": "Trang chủ ⏎ › ⏎ Kế toán ⏎ › ⏎ Chứng từ kế toán ⏎ Chứng từ kế toán? ⏎ Chứng từ kế toán ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Chứng từ kế toán",
+    "net": []
+   },
+   {
+    "rt": "adm-user",
+    "hash": "#/quan-tri/adm-user",
+    "c": "Trang chủ ⏎ › ⏎ Quản trị hệ thống ⏎ › ⏎ Tài khoản ⏎ Tài khoản? ⏎ Tài khoản ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Tài khoản». Liên hệ quản tr",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "fin-it",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 49,
+  "exp": 49,
+  "items": [
+   "Trang chủ",
+   "Bảng điều hành",
+   "Hao hụt & nhà cung cấp",
+   "Phê duyệt2",
+   "Trung tâm Agent",
+   "Tài khoản",
+   "Nhóm quyền",
+   "Cấu hình menu",
+   "Nhập dữ liệu gốc (Excel)",
+   "Tài liệu đính kèm",
+   "Job tự động",
+   "Nhật ký hệ thống",
+   "Dữ liệu trùng cần gộp",
+   "Tin nhắn & bot",
+   "Khách hàng",
+   "Hợp đồng",
+   "Đăng ký suất tuần",
+   "Đơn hàng theo ngày",
+   "Đối soát suất ăn",
+   "Phản ánh khách hàng",
+   "Chứng từ kế toán",
+   "Bảng kê thanh toán",
+   "Chốt sổ tháng",
+   "Thực đơn tuần",
+   "Món ăn",
+   "Kế hoạch & phiếu mua",
+   "Đơn mua hàng",
+   "Nhà cung cấp",
+   "Nguyên liệu",
+   "Việc kho hôm nay",
+   "Tình trạng kho",
+   "Chứng từ kho",
+   "Bếp hôm nay",
+   "Chia suất & đóng gói",
+   "Kế hoạch sản xuất",
+   "Sổ sản xuất",
+   "Ghi ATTP hôm nay",
+   "Hậu kiểm QA",
+   "Sự cố nhà cung cấp",
+   "Sổ ATTP",
+   "Giao hàng hôm nay",
+   "Chuyến của tôi",
+   "Sổ giao hàng",
+   "Nhân viên",
+   "Phân ca",
+   "Chấm công",
+   "Nghỉ & đổi ca",
+   "Danh mục",
+   "Kho tri thức"
+  ],
+  "home": "DELI-CARE ⏎ 10 ⏎ TU ⏎ [UAT] Tạ Thị Uyên ⏎ Quản trị hệ thống · uat.fin-it ⏎ Trang chủ ⏎ Điều hành ⏎ Quản trị hệ thống ⏎ Tra cứu ⏎ Kinh doanh ⏎ Kế toán ⏎ Thực đơn & Món ăn ⏎ Mua hàng ⏎ Quản lý Kho ⏎ Sản xuất ⏎ Chất lượng & ATTP ⏎ Giao hàng ⏎ Nhân sự ⏎ Danh mục ⏎ Kho tri thức ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Tạ Thị Uyên · Thứ Sáu 18/12/2026 · 15:03 ⏎ Tổng quan hoạt động hôm nay ⏎ Cả chuỗi 12 khâu, đơn hàng → báo cáo ⏎ ✕ ⏎ Có vấn đề ⏎ 2 khâu có vấn đề · 2 khâu cần chú ý ⏎ ✓ ⏎ Nhận & chốt đơn ⏎ ✓ ⏎ Thực đơn ⏎ ✓ ⏎ Đổi món chờ khách ⏎ ✓ ⏎ Kế hoạch sản xuất ⏎ ! ⏎ Nguyên liệu & thiếu",
+  "neg": [
+   {
+    "rt": "task-board",
+    "hash": "#/quan-tri/task-board",
+    "c": "Trang chủ ⏎ Trang chủ? ⏎ Chào [UAT] Tạ Thị Uyên · Thứ Sáu 18/12/2026 · 15:03 ⏎ Tổng quan hoạt động hôm nay ⏎ Cả chuỗi 12 khâu, đơn hàng → báo cáo ⏎ ✕ ⏎ Có vấn đề ⏎ 2 khâu có vấn đề · 2 khâu cần chú ý ",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "khachle",
+  "login": "fail #/dang-nhap",
+  "first": "#/dang-nhap",
+  "menu": 0,
+  "exp": null,
+  "items": [],
+  "home": "Đăng nhập ⏎ DELI-CARE – hệ thống quản lý suất ăn ⏎ CÔNG TY CỔ PHẦN THƯƠNG MẠI DỊCH VỤ DELICARE VN ⏎ Tên đăng nhập ⏎ Mật khẩu ⏎ Mã xác nhận ⏎   ⏎ Đăng nhập ⏎ DELI-CARE ⏎ CÔNG TY CỔ PHẦN THƯƠNG MẠI DỊCH VỤ DELICARE VN",
+  "neg": [
+   {
+    "rt": "wf-inbox",
+    "hash": "#/dang-nhap?returnUrl=%2Fquan-tri%2Fwf-inbox",
+    "c": "Đăng nhập ⏎ DELI-CARE – hệ thống quản lý suất ăn ⏎ CÔNG TY CỔ PHẦN THƯƠNG MẠI DỊCH VỤ DELICARE VN ⏎ Tên đăng nhập ⏎ Mật khẩu ⏎ Mã xác nhận ⏎   ⏎ Đăng nhập ⏎ DELI-CARE ⏎ CÔNG TY CỔ PHẦN THƯƠNG MẠI DỊCH",
+    "net": []
+   },
+   {
+    "rt": "acc-voucher",
+    "hash": "#/dang-nhap?returnUrl=%2Fquan-tri%2Facc-voucher",
+    "c": "Đăng nhập ⏎ DELI-CARE – hệ thống quản lý suất ăn ⏎ CÔNG TY CỔ PHẦN THƯƠNG MẠI DỊCH VỤ DELICARE VN ⏎ Tên đăng nhập ⏎ Mật khẩu ⏎ Mã xác nhận ⏎   ⏎ Đăng nhập ⏎ DELI-CARE ⏎ CÔNG TY CỔ PHẦN THƯƠNG MẠI DỊCH",
+    "net": []
+   },
+   {
+    "rt": "adm-user",
+    "hash": "#/dang-nhap?returnUrl=%2Fquan-tri%2Fadm-user",
+    "c": "Đăng nhập ⏎ DELI-CARE – hệ thống quản lý suất ăn ⏎ CÔNG TY CỔ PHẦN THƯƠNG MẠI DỊCH VỤ DELICARE VN ⏎ Tên đăng nhập ⏎ Mật khẩu ⏎ Mã xác nhận ⏎   ⏎ Đăng nhập ⏎ DELI-CARE ⏎ CÔNG TY CỔ PHẦN THƯƠNG MẠI DỊCH",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "acc-hr",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 25,
+  "exp": null,
+  "items": [
+   "Trang chủ",
+   "Bảng điều hành",
+   "Hao hụt & nhà cung cấp",
+   "Phê duyệt0",
+   "Khách hàng",
+   "Hợp đồng",
+   "Đơn hàng theo ngày",
+   "Đối soát suất ăn",
+   "Phản ánh khách hàng",
+   "Chứng từ kế toán",
+   "Bảng kê thanh toán",
+   "Chốt sổ tháng",
+   "Nhân viên",
+   "Phân ca",
+   "Chấm công",
+   "Nghỉ & đổi ca",
+   "Đơn mua hàng",
+   "Nhà cung cấp",
+   "Tình trạng kho",
+   "Chứng từ kho",
+   "Kế hoạch sản xuất",
+   "Sổ sản xuất",
+   "Sổ giao hàng",
+   "Danh mục",
+   "Kho tri thức"
+  ],
+  "home": "DELI-CARE ⏎ 5 ⏎ U ⏎ uat.acc-hr ⏎ Nhân viên kế toán, Nhân sự · uat.acc-hr ⏎ Trang chủ ⏎ Điều hành ⏎ Kinh doanh ⏎ Kế toán ⏎ Nhân sự ⏎ Tra cứu ⏎ Mua hàng ⏎ Quản lý Kho ⏎ Sản xuất ⏎ Giao hàng ⏎ Danh mục ⏎ Kho tri thức ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào uat.acc-hr · Thứ Sáu 18/12/2026 · 15:04 ⏎ Tổng quan hoạt động hôm nay ⏎ Các khâu liên quan tới bộ phận của bạn · Xem cả chuỗi ⏎ ! ⏎ Cần chú ý ⏎ 1 khâu cần chú ý ⏎ ! ⏎ Mua hàng (PO) ⏎ ▸ ⏎ Giao vận ⏎ ✓ ⏎ Thu hồi hộp khay ⏎ … ⏎ Báo cáo cuối ngày ⏎ Đạt ⏎ 1 ⏎ Đang chạy ⏎ 1 ⏎ Cần chú ý ⏎ 1 ⏎ Chờ dữ liệu ⏎ 1 ⏎ Khâu của tôi ⏎ 23 ⏎ PO quá hẹn giao",
+  "neg": [
+   {
+    "rt": "adm-user",
+    "hash": "#/quan-tri/adm-user",
+    "c": "Trang chủ ⏎ › ⏎ Quản trị hệ thống ⏎ › ⏎ Tài khoản ⏎ Tài khoản? ⏎ Tài khoản ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Tài khoản». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "task-board",
+    "hash": "#/quan-tri/task-board",
+    "c": "Trang chủ ⏎ Trang chủ? ⏎ Chào uat.acc-hr · Thứ Sáu 18/12/2026 · 15:04 ⏎ Tổng quan hoạt động hôm nay ⏎ Các khâu liên quan tới bộ phận của bạn · Xem cả chuỗi ⏎ ! ⏎ Cần chú ý ⏎ 1 khâu cần chú ý ⏎ ! ⏎ Mua",
+    "net": []
+   }
+  ],
+  "jserr": []
+ },
+ {
+  "u": "ceo-coo",
+  "login": "ok",
+  "first": "#/quan-tri/trang-chu",
+  "menu": 42,
+  "exp": null,
+  "items": [
+   "Trang chủ",
+   "Giao việc",
+   "Bảng điều hành",
+   "Hao hụt & nhà cung cấp",
+   "Phê duyệt5",
+   "Trung tâm Agent",
+   "Khách hàng",
+   "Hợp đồng",
+   "Đăng ký suất tuần",
+   "Đơn hàng theo ngày",
+   "Đối soát suất ăn",
+   "Phản ánh khách hàng",
+   "Chứng từ kế toán",
+   "Bảng kê thanh toán",
+   "Chốt sổ tháng",
+   "Thực đơn tuần",
+   "Món ăn",
+   "Kế hoạch & phiếu mua",
+   "Đơn mua hàng",
+   "Nhà cung cấp",
+   "Nguyên liệu",
+   "Việc kho hôm nay",
+   "Tình trạng kho",
+   "Chứng từ kho",
+   "Bếp hôm nay",
+   "Chia suất & đóng gói",
+   "Kế hoạch sản xuất",
+   "Sổ sản xuất",
+   "Ghi ATTP hôm nay",
+   "Hậu kiểm QA",
+   "Sự cố nhà cung cấp",
+   "Sổ ATTP",
+   "Giao hàng hôm nay",
+   "Chuyến của tôi",
+   "Sổ giao hàng",
+   "Nhân viên",
+   "Phân ca",
+   "Chấm công",
+   "Nghỉ & đổi ca",
+   "Danh mục",
+   "Kho tri thức",
+   "Tin nhắn & bot"
+  ],
+  "home": "DELI-CARE ⏎ 9 ⏎ U ⏎ uat.ceo-coo ⏎ Giám đốc vận hành, Tổng giám đốc · uat.ceo-coo ⏎ Trang chủ ⏎ Trang chủ ⏎ Giao việc ⏎ Điều hành ⏎ Tra cứu ⏎ Kinh doanh ⏎ Kế toán ⏎ Thực đơn & Món ăn ⏎ Mua hàng ⏎ Quản lý Kho ⏎ Sản xuất ⏎ Chất lượng & ATTP ⏎ Giao hàng ⏎ Nhân sự ⏎ Danh mục ⏎ Kho tri thức ⏎ Quản trị hệ thống ⏎ ‹ ⏎ Thu gọn ⏎ Trang chủ ⏎ Trang chủ? ⏎ Chào uat.ceo-coo · Thứ Sáu 18/12/2026 · 15:05 ⏎ Tổng quan hoạt động hôm nay ⏎ Cả chuỗi 12 khâu, đơn hàng → báo cáo ⏎ ✕ ⏎ Có vấn đề ⏎ 2 khâu có vấn đề · 2 khâu cần chú ý ⏎ ✓ ⏎ Nhận & chốt đơn ⏎ ✓ ⏎ Thực đơn ⏎ ✓ ⏎ Đổi món chờ khách ⏎ ✓ ⏎ Kế hoạch sản xuất",
+  "neg": [
+   {
+    "rt": "adm-user",
+    "hash": "#/quan-tri/adm-user",
+    "c": "Trang chủ ⏎ › ⏎ Quản trị hệ thống ⏎ › ⏎ Tài khoản ⏎ Tài khoản? ⏎ Tài khoản ⏎ Tài khoản chưa được cấp quyền truy cập màn hình này ⏎ Nhóm quyền của anh/chị chưa được cấp mục «Tài khoản». Liên hệ quản tr",
+    "net": []
+   },
+   {
+    "rt": "task-board",
+    "hash": "#/quan-tri/task-board",
+    "c": "Trang chủ ⏎ Trang chủ? ⏎ Chào uat.ceo-coo · Thứ Sáu 18/12/2026 · 15:05 ⏎ Tổng quan hoạt động hôm nay ⏎ Cả chuỗi 12 khâu, đơn hàng → báo cáo ⏎ ✕ ⏎ Có vấn đề ⏎ 2 khâu có vấn đề · 2 khâu cần chú ý ⏎ ✓ ⏎ ",
+    "net": []
+   }
+  ],
+  "jserr": []
+ }
+]
