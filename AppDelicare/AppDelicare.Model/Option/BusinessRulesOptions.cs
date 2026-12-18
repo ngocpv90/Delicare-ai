@@ -123,6 +123,17 @@ namespace AppDelicare.Model.Option
         public bool PurchaseOrderAutoApproveFromRequest { get; set; }
         /// <summary>PM-1 (D-180 d, anh chốt 2026-12-10): phiếu mua tổng ≤ ngưỡng (&gt; 0, không có dòng giảm) tự duyệt; 0 (mặc định) = mọi phiếu qua người có quyền Duyệt phiếu mua. PROPOSED.</summary>
         public decimal PurchaseSlipAutoApproveMaxAmount { get; set; }
+        /// <summary>
+        /// SCM4-E08-1 (UAT-FULL-4): cảnh báo dòng phiếu mua bất thường (lập phiếu + hộp duyệt) – đơn giá lệch giá bình quân các lần mua trước (cùng nguyên liệu × đơn vị) ≥ N % (cả tăng lẫn giảm;
+        /// 0 = tắt). Lệch lớn thường là giá theo đơn vị khác (kg / hộp) bị nhân với số cái. PROPOSED – BA/PO CONFIRM.
+        /// </summary>
+        public decimal PurchaseLinePriceDeviationPct { get; set; } = 30m;
+        /// <summary>SCM4-E08-1: cảnh báo khi tiền dòng ≥ N lần tiền dòng bình quân các lần mua trước cùng nguyên liệu × đơn vị (0 = tắt). PROPOSED – BA/PO CONFIRM.</summary>
+        public decimal PurchaseLineAmountMultiple { get; set; } = 5m;
+        /// <summary>SCM4-E08-1: cảnh báo mọi dòng có tiền dòng ≥ ngưỡng này (đ), kể cả nguyên liệu chưa có lịch sử mua (0 = tắt). PROPOSED – BA/PO CONFIRM.</summary>
+        public decimal PurchaseLineAmountWarnMax { get; set; } = 100_000_000m;
+        /// <summary>SCM4-E08-1: số ngày lịch sử đơn mua (đã duyệt trở đi, không hủy) dùng làm mốc so giá / tiền dòng.</summary>
+        public int PurchaseLineCheckLookbackDays { get; set; } = 90;
         /// <summary>PUR-MERGE-1 (D-152 a): lập PO (tự động / từ đề nghị / màn Chọn NCC) gộp vào PO đang mở chưa gửi NCC cùng NCC + ngày giao; PO đã gửi → "Đơn bổ sung". false = mỗi lần lập 1 PO như cũ.</summary>
         public bool PurchaseOrderMergeBySupplierDay { get; set; } = true;
         /// <summary>UI-6.18 B (D-99): duyệt cấp cuối đề nghị mua → hệ thống tự lập đơn mua (NCC theo quy tắc gợi ý chung).</summary>

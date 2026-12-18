@@ -236,6 +236,9 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                     .Select(p => (Ing: Guid.Parse(p[0]), Day: DateTime.Parse(p[1]).Date)).ToHashSet();
                 string scope = (request.Scope ?? (keys.Count > 0 ? "CELLS" : "TOMORROW")).Trim().ToUpperInvariant();
                 var picked = new List<(PurchaseWeekRowModel Row, PurchaseWeekCellModel Cell, decimal Qty)>();
+                // SCM4-E08-1 (như CreateSlip – UF2-Y): đơn vị đếm được (Cái, Gói, Suất… – DecimalPrecision = 0) điền sẵn số nguyên làm tròn lên, không "9.073,47 Cái".
+                var countUnits = await ProductionRules.CountUnitIdsAsync(unitOfWork.DbContext);
+                decimal Up(decimal v, Guid unit) => countUnits.Contains(unit) ? Math.Sign(v) * Math.Ceiling(Math.Abs(v)) : Math.Sign(v) * Math.Ceiling(Math.Abs(v) * 100m) / 100m;
                 foreach (var row in m.ListRow)
                 {
                     foreach (var c in row.ListCell.Where(c => open.Contains(c.Date)))
@@ -251,10 +254,15 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                             continue;
                         }
                         decimal qty = c.Short > 0 ? c.Short : c.Surplus > 0 ? -c.Surplus : 0m;
-                        picked.Add((row, c, Math.Ceiling(qty * 100m) / 100m));
+                        picked.Add((row, c, Up(qty, row.UnitId)));
                     }
                 }
-                var draft = new PurchaseSlipDraftModel { Today = m.Today, ListDay = m.ListDay };
+                var draft = new PurchaseSlipDraftModel
+                {
+                    Today = m.Today, ListDay = m.ListDay,
+                    CheckRule = new() { PriceDeviationPct = _rules.PurchaseLinePriceDeviationPct, AmountMultiple = _rules.PurchaseLineAmountMultiple, AmountWarnMax = _rules.PurchaseLineAmountWarnMax },
+                };
+                var history = await PurchaseLineCheck.HistoryAsync(unitOfWork.DbContext, _rules, picked.Select(p => p.Row.IngredientId), clock.Today);
                 var keyed = picked.Select(p => (Key: Guid.NewGuid(), P: p)).ToList();
                 var picks = await SupplierPick.SuggestAsync(unitOfWork.DbContext, uomConversionService, _rules, clock.Today,
                     keyed.Where(k => k.P.Row.UnitId != Guid.Empty).Select(k => new SupplierPick.Need(k.Key, k.P.Row.IngredientId, Math.Max(0.01m, Math.Abs(k.P.Qty)), k.P.Row.UnitId, k.P.Cell.Date)).ToList(),
@@ -262,7 +270,8 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 foreach (var (key, (row, cell, qty)) in keyed)
                 {
                     var pick = picks.GetValueOrDefault(key);
-                    var cards = (pick?.ListAllCard ?? []).Concat(pick?.ListCard ?? []).Where(c => c.PriceId != null && (c.PricePerLineUnit ?? c.UnitPrice) > 0)
+                    // SCM4-E08-1: chỉ NCC có giá QUY ĐƯỢC về đơn vị dòng (PricePerLineUnit) – không lấy giá thô theo đơn vị khác (giá kg × số cái).
+                    var cards = (pick?.ListAllCard ?? []).Concat(pick?.ListCard ?? []).Where(c => c.PriceId != null && c.PricePerLineUnit > 0)
                         .GroupBy(c => c.SupplierId).Select(g => g.First()).ToList();
                     var line = new PurchaseSlipDraftLineModel
                     {
@@ -270,18 +279,23 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                         Covered = Round4(cell.Approved + cell.Pending - cell.PendingDecrease), Quantity = qty, ListRequest = cell.ListRequest,
                         ListSupplier = [.. cards.Select(c => new PurchaseSlipSupplierOptionModel
                         {
-                            SupplierId = c.SupplierId, SupplierName = c.SupplierName, UnitPrice = Math.Round(c.PricePerLineUnit ?? c.UnitPrice ?? 0m, 4), Suggested = c.Suggested, Eligible = c.Eligible,
+                            SupplierId = c.SupplierId, SupplierName = c.SupplierName, UnitPrice = Math.Round(c.PricePerLineUnit ?? 0m, 4), Suggested = c.Suggested, Eligible = c.Eligible,
                         }).OrderByDescending(o => o.Suggested).ThenBy(o => o.UnitPrice)],
                     };
                     Guid? sup = qty < 0 ? run.OrderedSupplier.GetValueOrDefault((row.IngredientId, cell.Date)) : pick?.SupplierId ?? row.SupplierId;
                     var opt = line.ListSupplier.FirstOrDefault(o => o.SupplierId == sup) ?? (qty < 0 ? null : line.ListSupplier.FirstOrDefault());
-                    line.SupplierId = sup is { } s && s != Guid.Empty ? s : opt?.SupplierId;
+                    // SCM4-E08-1: dòng mua thêm chỉ điền sẵn NCC có giá quy được (NCC + giá luôn khớp nhau); không có → trống NCC (giao diện để số 0 + lý do).
+                    line.SupplierId = qty > 0 ? opt?.SupplierId : sup is { } s && s != Guid.Empty ? s : opt?.SupplierId;
+                    if (qty > 0 && line.ListSupplier.Count == 0 && (pick?.ListAllCard ?? []).FirstOrDefault(c => c.UnitPrice > 0 && c.PricePerLineUnit == null && c.PriceUnitName != null) is { } nc)
+                    {
+                        line.NoPriceReason = $"Giá NCC tính theo {nc.PriceUnitName}, không quy đổi được sang {row.UnitName} – nhập giá theo {row.UnitName} ở Nguyên liệu › Giá nhà cung cấp";
+                    }
                     line.SupplierName = opt?.SupplierName ?? (line.SupplierId == row.SupplierId ? row.SupplierName : null);
                     line.UnitPrice = opt?.UnitPrice;
                     if (qty > 0 && pick?.SupplierId == line.SupplierId && pick?.OrderQuantity is { } moq && moq > qty)
                     {
                         // UI-6.18: gợi ý làm tròn lên mức đặt tối thiểu của NCC (Mua hàng sửa được).
-                        line.Quantity = Math.Ceiling(moq * 100m) / 100m;
+                        line.Quantity = Up(moq, row.UnitId);
                     }
                     // D-180 c + D-137 g / D-166: nguyên liệu có phần chia NCC (tỷ lệ / sửa tay) → mỗi NCC một dòng theo phần chia (đổi NCC / sửa số trên từng dòng).
                     var parts = qty > 0 ? (pick?.ListSplit ?? []).Where(s => s.Quantity > 0 && line.ListSupplier.Any(o => o.SupplierId == s.SupplierId)).ToList() : [];
@@ -290,19 +304,28 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                         decimal left = qty;
                         for (int i = 0; i < parts.Count; i++)
                         {
-                            decimal partQty = i == parts.Count - 1 ? left : Math.Min(left, Math.Ceiling(parts[i].Quantity * 100m) / 100m);
+                            decimal partQty = i == parts.Count - 1 ? left : Math.Min(left, Up(parts[i].Quantity, row.UnitId));
                             left -= partQty;
                             var o = line.ListSupplier.First(x => x.SupplierId == parts[i].SupplierId);
                             draft.ListLine.Add(new PurchaseSlipDraftLineModel
                             {
                                 Date = line.Date, IngredientId = line.IngredientId, IngredientName = line.IngredientName, UnitId = line.UnitId, UnitName = line.UnitName, Need = line.Need,
                                 Covered = line.Covered, Quantity = partQty, ListRequest = i == 0 ? line.ListRequest : [], ListSupplier = line.ListSupplier,
-                                SupplierId = o.SupplierId, SupplierName = o.SupplierName, UnitPrice = o.UnitPrice,
+                                SupplierId = o.SupplierId, SupplierName = o.SupplierName, UnitPrice = o.UnitPrice, NoPriceReason = line.NoPriceReason,
                             });
                         }
                         continue;
                     }
                     draft.ListLine.Add(line);
+                }
+                // SCM4-E08-1: mốc giá / tiền dòng + cảnh báo của số điền sẵn (giao diện tính lại khi sửa).
+                foreach (var l in draft.ListLine)
+                {
+                    var r = history.GetValueOrDefault((l.IngredientId, l.UnitId));
+                    l.RefUnitPrice = r?.AvgPrice;
+                    l.RefAmount = r?.AvgAmount;
+                    l.RefCount = r?.Count ?? 0;
+                    l.Warning = PurchaseLineCheck.Warning(l.IngredientName, l.Date, l.Quantity, l.UnitPrice, l.UnitName, r, _rules);
                 }
                 draft.ListLine = [.. draft.ListLine.OrderBy(l => l.Date).ThenBy(l => l.SupplierName).ThenBy(l => l.IngredientName)];
                 return Result<PurchaseSlipDraftModel>.Success(draft, ConstantHelper.Message.GetAllSuccessfully);
