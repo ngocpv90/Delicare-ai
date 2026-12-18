@@ -86,7 +86,7 @@
         ${field('UserAssignId', 'NV phụ trách', sel('UserAssignId', assignees, '— Người tạo (mặc định) —', true))}
         ${branches.length > 1 ? field('BranchId', 'Chi nhánh phục vụ' + (o.branchRequired ? req : ''), sel('BranchId', branches, '— Chọn chi nhánh —', true)) : ''}
       </div></section>`;
-    const roleChips = (c, i) => `<div class="cf-roles" role="group" aria-label="Vai trò dòng ${i + 1}">${ROLES.map(([code, name]) => `<button type="button" class="cf-role r-${code.toLowerCase()} ${c.Roles.includes(code) ? 'on' : ''}" data-role="${code}" data-ci="${i}" aria-pressed="${c.Roles.includes(code)}" ${dis}>${esc(name)}</button>`).join('')}</div>`;
+    const roleChips = (c, i) => `<div class="cf-roles" role="group" aria-label="Vai trò dòng ${i + 1}">${ROLES.map(([code, name]) => `<button type="button" class="cf-role r-${code.toLowerCase()} ${c.Roles.includes(code) ? 'on' : ''}" data-crole="${code}" data-ci="${i}" aria-pressed="${c.Roles.includes(code)}" ${dis}>${esc(name)}</button>`).join('')}</div>`;
     const cell = (kind, i, k, v, label, extra) => `<td><input class="cell-in" data-${kind}="${i}" data-k="${k}" value="${esc(v || '')}" aria-label="${esc(label)} dòng ${i + 1}" ${extra || ''} ${dis}><span class="cf-cerr hide"></span></td>`;
     const delBtn = (kind, i, title) => readOnly ? '' : `<button type="button" class="btn xs cf-del" data-del-${kind}="${i}" title="${esc(title)}" aria-label="${esc(title)}">${I('trash')}</button>`;
     const contactsHtml = () => !biz() ? '' : `<section class="cf-sec"><div class="cf-sh spread"><div><h3>Người liên hệ</h3><span class="small muted">Một người có thể giữ nhiều vai trò</span></div>${readOnly ? '' : `<button type="button" class="btn cf-add" id="cfAddContact">${I('plus')} Thêm người liên hệ</button>`}</div>
@@ -132,7 +132,7 @@
       title, size: 'lg',
       sub: `<div class="cf-head">${typeToggle()}<span class="small muted">${editing ? 'Mã khách hàng ' + esc(base.Code || '') : 'Mã KH tự sinh khi lưu'}</span></div>`,
       body: `<div class="cf" id="cfBody">${bodyHtml()}</div>`,
-      foot: `<span class="small muted cf-sum" id="cfSum">${esc(summary())}</span>${readOnly ? '<button class="btn" data-close>Đóng</button>' : `<button class="btn" data-close>Hủy</button>${editing ? '' : '<button class="btn cf-outline" id="cfSaveNext">Lưu &amp; tạo tiếp</button>'}<button class="btn cf-primary" id="cfSave">${editing ? 'Lưu thay đổi' : 'Tạo khách hàng'}</button>`}`,
+      foot: `<span class="small muted cf-sum" id="cfSum">${esc(summary())}</span>${readOnly ? '<button class="btn" data-close>Đóng</button>' : `<button class="btn" data-close>Hủy</button>${editing ? '' : '<button class="btn cf-outline" id="cfSaveNext">Lưu &amp; tạo tiếp</button>'}<button class="btn primary cf-primary" id="cfSave">${editing ? 'Lưu thay đổi' : 'Tạo khách hàng'}</button>`}`,
       onMount: (m, close) => {
         const ov = m.closest('.modal'), host = m.querySelector('#cfBody');
         // Đóng khi đã nhập dữ liệu → hỏi xác nhận (bấm nền / Hủy / X).
@@ -279,7 +279,7 @@
             if (el.dataset.c !== undefined && +el.dataset.c === st.contacts.length - 1) { addContact(); const n = host.querySelector(`[data-c="${st.contacts.length - 1}"][data-k="FullName"]`); n && n.focus(); }
             if (el.dataset.l !== undefined && +el.dataset.l === st.locations.length - 1) addLocation();
           }));
-          host.querySelectorAll('[data-role]').forEach(b => b.onclick = () => { collect(); const c = st.contacts[+b.dataset.ci], r = b.dataset.role; c.Roles = c.Roles.includes(r) ? c.Roles.filter(x => x !== r) : ROLE_CODES.filter(x => x === r || c.Roles.includes(x)); const on = c.Roles.includes(r); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); touch(); });
+          host.querySelectorAll('[data-crole]').forEach(b => b.onclick = () => { collect(); const c = st.contacts[+b.dataset.ci], r = b.dataset.crole; c.Roles = c.Roles.includes(r) ? c.Roles.filter(x => x !== r) : ROLE_CODES.filter(x => x === r || c.Roles.includes(x)); const on = c.Roles.includes(r); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); touch(); });
           host.querySelectorAll('[data-primary]').forEach(rd => rd.onchange = () => { st.contacts.forEach((c, i) => { c.IsPrimary = i === +rd.dataset.primary; }); touch(); });
           host.querySelectorAll('[data-default]').forEach(rd => rd.onchange = () => { st.locations.forEach((l, i) => { l.IsDefault = i === +rd.dataset.default; }); touch(); });
           host.querySelectorAll('[data-del-c]').forEach(b => b.onclick = () => { collect(); const i = +b.dataset.delC, was = st.contacts[i].IsPrimary; st.contacts.splice(i, 1); if (was) { const nx = st.contacts.find(c => c.Roles.includes('CONTACT')) || st.contacts[0]; if (nx) nx.IsPrimary = true; } redraw(); touch(); });
