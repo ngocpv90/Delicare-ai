@@ -487,6 +487,11 @@ namespace AppDelicare.Tests.Sales
             (await PostJson(sales, "/api/Order/RequestChange", Change(95, "KHACH_BAO_MUON"))).Fail("Đã quá thời gian thay đổi");
             (await PostJson(admin, "/api/Order/Create", new { customerId = s.Customer, deliveryLocationId = s.LocB, mealDate = MealDate, afterCutoffReason = "Thêm muộn", listLine = new[] { new { contractMealId = s.MealTrua, quantity = 5m } } }))
                 .Fail("Đã quá thời gian thay đổi");
+            // DKT-LATE-2: đơn phát sinh trong chính ngày ăn vẫn tạo được → chờ lãnh đạo duyệt, hạn hết ngày ăn.
+            var extra = (await PostJson(sales, "/api/Order/CreateExtra", new { customerId = s.Customer, deliveryLocationId = s.LocB, mealDate = MealDate, reason = "EVENT", note = "khách đặt thêm trong ngày", listLine = new[] { new { contractMealId = s.MealTrua, quantity = 5m } } })).Ok();
+            extra.GetProperty("approvalRequested").GetBoolean().Should().BeTrue();
+            Guid extraId = Guid.Parse(extra.GetProperty("order").GetProperty("id").GetString()!);
+            (await Q(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == extraId && a.RequestStatus == "Pending"))).DueAt.Should().Be(MealDate.AddDays(1), "hạn = hết ngày ăn");
             (await admin.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", req.Id), ("Approve", true), ("Note", "muộn"))).Fail();
             using (var scope = _factory.Services.CreateScope())
             using (scope.ServiceProvider.GetRequiredService<AppDelicare.Data.Share.ICurrentActor>().BeginScope(AppDelicare.Data.Share.ActorInfo.ForSystem(InMemoryApiFactory.UserId)))
