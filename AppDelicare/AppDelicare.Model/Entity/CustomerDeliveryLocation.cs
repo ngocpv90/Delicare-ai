@@ -28,5 +28,9 @@ namespace AppDelicare.Model.Entity
         [MaxLength(50)]
         public string? Status { get; set; }
         public string? DeliveryInstructions { get; set; }
+        /// <summary>CUST-1 (D-205 b): điểm giao mặc định (tối đa 1 / khách – kiểm ở Service). Migration 20261218_02 (anh duyệt).</summary>
+        public bool IsDefault { get; set; }
+        /// <summary>CUST-1 (D-205 b): thứ tự dòng trong form khách hàng.</summary>
+        public int? SortOrder { get; set; }
     }
 }

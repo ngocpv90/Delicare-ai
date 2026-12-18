@@ -33,10 +33,10 @@ namespace AppDelicare.Model.ViewModels
 		public string? RegistrationPlace { get; set; }
 		public string? CompanySize { get; set; }
 		public string? Industry { get; set; }
-		public string? LegalRepresentativeName { get; set; }
-		public string? ContactPersonName { get; set; }
-		public string? ContactPersonPhone { get; set; }
-		public string? ContactPersonEmail { get; set; }
+		/// <summary>CUST-1.A (D-205 h): liên hệ chính (CustomerContact) – thay 4 cột cũ người đại diện / người liên hệ.</summary>
+		public string? PrimaryContactName { get; set; }
+		public string? PrimaryContactPhone { get; set; }
+		public string? PrimaryContactEmail { get; set; }
 		public string? Source { get; set; }
 		public Guid? RegionId { get; set; }
 		public Guid? AreaId { get; set; }

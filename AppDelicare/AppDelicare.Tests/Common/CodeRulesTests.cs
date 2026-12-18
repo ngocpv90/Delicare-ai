@@ -113,7 +113,7 @@ namespace AppDelicare.Tests.Common
             // Code / CIF gửi lên bị bỏ qua; thông báo thành công kèm mã.
             var ok = await c.PostFormAsync("/api/Customer/Insert", [.. Business(branch, "[DEMO] Công ty Mã 1", "0311111111"), ("Code", "TU-GO"), ("CIF", "TU-GO")]);
             ok.Ok();
-            ok.Message.Should().MatchRegex(@"khách hàng – mã KHB-\d{5} · 1 liên hệ chính$", "UI-5.8: khách doanh nghiệp tự có liên hệ chính");
+            ok.Message.Should().MatchRegex(@"khách hàng – mã KHB-\d{5} · 2 người liên hệ$", "CUST-1.A: đại diện PL + người liên hệ cũ → 2 dòng liên hệ");
             var b = await _factory.QueryAsync(db => db.Customer.AsNoTracking().SingleAsync(x => x.LegalName == "[DEMO] Công ty Mã 1"));
             b.Code.Should().MatchRegex(@"^KHB-\d{5}$").And.NotBe("TU-GO");
             b.CIF.Should().Be(b.Code);
@@ -121,12 +121,12 @@ namespace AppDelicare.Tests.Common
             b.BusinessRegistrationNumber.Should().Be("0311111111", "số ĐKKD trống = MST");
 
             // Thiếu trường bắt buộc / sai định dạng → lỗi tiếng Việt rõ trường.
-            (await c.PostFormAsync("/api/Customer/Insert", ("CustomerType", "BUSINESS"), ("LegalName", "[DEMO] Thiếu"), ("BranchId", branch))).Fail("Mã số thuế");
-            (await c.PostFormAsync("/api/Customer/Insert", [.. Business(branch, "[DEMO] Sai MST", "12345")])).Fail("Mã số thuế 12345");
+            (await c.PostFormAsync("/api/Customer/Insert", ("CustomerType", "BUSINESS"), ("LegalName", "[DEMO] Thiếu"), ("BranchId", branch))).Fail("mã số thuế");
+            (await c.PostFormAsync("/api/Customer/Insert", [.. Business(branch, "[DEMO] Sai MST", "12345")])).Fail("MST gồm 10 số");
             (await c.PostFormAsync("/api/Customer/Insert", [.. Business(branch, "[DEMO] Trùng MST", "0311111111")])).Fail("đã có");
             (await c.PostFormAsync("/api/Customer/Insert", ("CustomerType", "HOSPITAL"), ("LegalName", "[DEMO] Loại lạ"))).Fail("Loại khách hàng");
             (await c.PostFormAsync("/api/Customer/Insert", ("CustomerType", "INDIVIDUAL"), ("FirstName", "An"), ("Address", "[DEMO]"), ("PhoneNumber", "0901234567"),
-                ("BranchId", branch))).Fail("Họ");
+                ("BranchId", branch))).Fail("CCCD hoặc MST cá nhân");
 
             // Cá nhân: KHC-, Name = Họ + Tên, trường doanh nghiệp bị xóa trống, SĐT gọn.
             (await c.PostFormAsync("/api/Customer/Insert", ("CustomerType", "individual"), ("LastName", "[DEMO] Nguyễn"), ("FirstName", "An"), ("Address", "[DEMO] Q3"),
@@ -136,7 +136,7 @@ namespace AppDelicare.Tests.Common
             p.CIF.Should().Be(p.Code);
             p.Name.Should().Be("[DEMO] Nguyễn An");
             p.DisplayName.Should().Be(p.Name);
-            p.LegalName.Should().BeNull("trường không thuộc loại bị xóa trống");
+            p.LegalName.Should().Be(p.Name, "CUST-1.A Q2: họ tên khách cá nhân lưu Name + LegalName");
             p.PhoneNumber.Should().Be("0901234568");
 
             // Update: Code / CIF không đổi.
@@ -153,7 +153,7 @@ namespace AppDelicare.Tests.Common
                 db.Order.Add(new Order { Id = Guid.NewGuid(), CustomerId = b.Id, OrderNumber = "DH-TEST-MA1", MealDate = DateTime.Today, DeliveryDate = DateTime.Today });
                 return Task.CompletedTask;
             });
-            (await c.PutFormAsync("/api/Customer/Update", ("Id", b.Id), ("CustomerType", "INDIVIDUAL"), ("LastName", "[DEMO] X"), ("FirstName", "Y"), ("Address", "[DEMO]"),
+            (await c.PutFormAsync("/api/Customer/Update", ("Id", b.Id), ("CustomerType", "INDIVIDUAL"), ("LastName", "[DEMO] X"), ("FirstName", "Y"), ("Address", "[DEMO]"), ("TaxCode", "079123456700"),
                 ("PhoneNumber", "0901234569"), ("BranchId", branch))).Fail("không đổi loại");
         }
 
