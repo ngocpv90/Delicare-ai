@@ -1,3 +1,5 @@
+using AppDelicare.Data.Share;
+using AppDelicare.Services.Interface;
 using System.Net;
 using AppDelicare.Data.Interface;
 using AppDelicare.Data.Repositories;
@@ -70,7 +72,11 @@ namespace AppDelicare.Services.Implement
                     .Select(l => new { l.OrderId, l.MealType, l.MenuOptionNo, l.Quantity }).ToListAsync();
                 var pending = await db.ApprovalRequest.AsNoTracking()
                     .Where(a => !a.IsDeleted && a.BusinessId != null && orderIds.Contains(a.BusinessId.Value) && (a.RequestStatus == "Pending" || a.RequestStatus == "InProgress"))
-                    .Select(a => new { a.Id, a.BusinessId, a.BusinessType }).ToListAsync();
+                    .Select(a => new { a.Id, a.BusinessId, a.BusinessType, a.RequestedBy }).ToListAsync();
+                // APR-SELF-1: người gửi không tự duyệt (BusinessRules:ApprovalBlockSelfApproval, admin theo ApprovalAdminSelfApproveAllowed) – cùng luật hộp Phê duyệt.
+                Guid? meId = (_services.GetService(typeof(ICurrentActor)) as ICurrentActor)?.Actor?.UserId;
+                bool meAdmin = meId is { } mid && _services.GetService(typeof(IPermissionService)) is IPermissionService ps && (await ps.GetAsync(mid)).IsAdmin;
+                bool SelfBlocked(Guid? requestedBy) => _rules.ApprovalBlockSelfApproval && requestedBy != null && requestedBy == meId && (!meAdmin || !_rules.ApprovalAdminSelfApproveAllowed);
                 // KD-1.0 (D-165 ③): yêu cầu sửa sau chốt quá hạn duyệt (engine FIX-E2E-1.2 → Expired) + bot khách đã từ chối sau giờ chốt – cùng hàm cho cột Cần chú ý và thẻ việc.
                 var expired = await db.ApprovalRequest.AsNoTracking()
                     .Where(a => !a.IsDeleted && a.BusinessId != null && orderIds.Contains(a.BusinessId.Value) && a.BusinessType == OrderStatus.ChangeAfterCutoffBusinessType && a.RequestStatus == "Expired")
@@ -200,8 +206,10 @@ namespace AppDelicare.Services.Implement
                             {
                                 row.ListAttention.Add(new OrderDayAttentionModel
                                 {
-                                    Code = "PENDING_APPROVAL", Action = "APPROVE", ApprovalRequestId = appr.Id,
-                                    Label = appr.BusinessType == OrderStatus.DeviationBusinessType ? "Lệch số – chờ duyệt" : appr.BusinessType == OrderStatus.ChangeAfterCutoffBusinessType ? "Sửa sau chốt – chờ duyệt" : "Chờ duyệt",
+                                    Code = "PENDING_APPROVAL", Action = SelfBlocked(appr.RequestedBy) ? null : "APPROVE", ApprovalRequestId = appr.Id,
+                                    Label = (appr.BusinessType == OrderStatus.DeviationBusinessType ? "Lệch số – chờ duyệt"
+                                        : appr.BusinessType == OrderStatus.ChangeAfterCutoffBusinessType ? (o.Status == OrderStatus.Draft ? "Thêm đơn sau chốt – chờ duyệt" : "Sửa sau chốt – chờ duyệt") : "Chờ duyệt")
+                                        + (SelfBlocked(appr.RequestedBy) ? " (bạn là người gửi – người khác duyệt)" : string.Empty),
                                 });
                             }
                             else if (o.Status is OrderStatus.Draft or OrderStatus.Submitted)

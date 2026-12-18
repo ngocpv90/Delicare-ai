@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Net.Http.Json;
 using AppDelicare.Model.Entity;
 using AppDelicare.Tests.Common;
@@ -156,6 +157,12 @@ namespace AppDelicare.Tests.Sales
                 (await PostJson(c, "/api/Order/RequestChange", new { id = order, reasonCode = "KHACH_BAO_MUON", listLine = new[] { new { id = line, quantity = 120m } } })).Ok();
                 day = (await c.GetResultAsync($"/api/Order/GetDay?MealDate={Day:yyyy-MM-dd}")).Ok();
                 Row(day, s.LocA).E.GetProperty("listAttention").EnumerateArray().Select(x => x.GetProperty("code").GetString()).Should().Contain("PENDING_APPROVAL");
+                // APR-SELF-1: test cho admin tự duyệt (ApprovalAdminSelfApproveAllowed = true) → nút Duyệt kèm mã yêu cầu, duyệt ngay trên dòng.
+                var pend = Row(day, s.LocA).E.GetProperty("listAttention").EnumerateArray().Single(x => x.GetProperty("code").GetString() == "PENDING_APPROVAL");
+                pend.GetProperty("action").GetString().Should().Be("APPROVE");
+                (await c.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", pend.GetProperty("approvalRequestId").GetGuid()), ("Approve", true))).Ok();
+                day = (await c.GetResultAsync($"/api/Order/GetDay?MealDate={Day:yyyy-MM-dd}")).Ok();
+                Row(day, s.LocA).E.GetProperty("total").GetDecimal().Should().Be(120, "duyệt xong số mới");
 
                 // 00:10 ngày ăn: khóa.
                 _factory.Clock.FixedNow = Day.AddMinutes(10);
