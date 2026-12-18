@@ -36,3 +36,4 @@ DB/scripts/GOLIVE1_issue_numbers.sql            # GOLIVE-1.3 (D-194 gói 8, G8-1
 DB/scripts/PLANMRP_attach_menu.sql         # PLAN-MRP (13/12): dòng đơn tạo khi tuần chưa có thực đơn chung công bố (MenuId trống) → gắn thực đơn chung Đã công bố hiệu lực đúng loại suất / thứ (đơn chưa vào SX); từ nay Menu/Publish tự gắn – chạy lại 0
 DB/scripts/ROLE2_user_groups.sql          # ROLE-2.3 (D-202 i): tài khoản ở 7 nhóm ngừng → nhóm 20 vai (OPS-PLAN/OPS-SCM/SAL-CON/SAL-CS → SAL-SALES, OPS-KSTORE → OPS-WH, OPS-POS → OPS-DRV, OPS-MNT → OPS-KIT) – xóa mềm dòng cũ, vai trò chính theo – chạy lại 0
 DB/scripts/ROLE2_org_units.sql            # ROLE-2.3 (D-202): nhân viên đơn vị cũ → 10 bộ phận (ORG_STRUCTURE §1) + 17 đơn vị cũ → Ngừng hoạt động – chạy lại 0
+DB/scripts/CUST1_migrate_contacts.sql            # CUST-1.A (D-205 e): người đại diện / người liên hệ cũ của khách DN → CustomerContact (LEGAL_REP / CONTACT, gộp trùng tên), điểm giao mặc định + thứ tự – chạy lại 0
