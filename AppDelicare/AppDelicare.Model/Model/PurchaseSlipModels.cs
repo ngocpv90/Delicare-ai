@@ -30,6 +30,8 @@ namespace AppDelicare.Model.Model
         public bool IsTomorrow { get; set; }
         /// <summary>Đã qua hạn gửi NCC.</summary>
         public bool IsLate { get; set; }
+        /// <summary>SCM-WEEK-NAV: ngày đã qua / hôm nay – chỉ xem (nhu cầu · đã đặt · đã nhận), không tính thiếu / dư.</summary>
+        public bool IsPast { get; set; }
     }
 
     public class PurchaseWeekRowModel
@@ -59,6 +61,8 @@ namespace AppDelicare.Model.Model
         public decimal Short { get; set; }
         /// <summary>Dư (đã đặt nhiều hơn cần) chưa lên phiếu giảm.</summary>
         public decimal Surplus { get; set; }
+        /// <summary>SCM-WEEK-NAV: đã nhận (phiếu nhập đã nghiệm thu / ghi sổ) – chỉ ngày đã qua / hôm nay.</summary>
+        public decimal Received { get; set; }
         /// <summary>SHORT / SURPLUS / PENDING / OK / NONE.</summary>
         public string Status { get; set; } = "NONE";
         public List<PurchaseRequestSourceModel> ListRequest { get; set; } = [];
