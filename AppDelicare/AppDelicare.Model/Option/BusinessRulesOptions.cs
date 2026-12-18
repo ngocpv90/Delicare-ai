@@ -590,6 +590,26 @@ namespace AppDelicare.Model.Option
         public decimal MinBandPct { get; set; } = 1m;
         /// <summary>SCB-4.2: nhóm nhận cảnh báo hao hụt ngoài dải hằng ngày (job WasteAlertDaily).</summary>
         public string[] AlertGroups { get; set; } = ["OPS-SCM-HEAD", "OPS-SCM", "OPS-KIT"];
+        /// <summary>HHN-1 (D-203 j – PROPOSED – BA/PO CONFIRM): chuẩn % từng khâu trên Tổng quan hao hụt (RECEIVE · PREP · COOK · SERVE · STOCK).
+        /// PREP dùng chuẩn đã duyệt bình quân theo khối lượng khi có; STOCK = % giá trị nhập.</summary>
+        public Dictionary<string, decimal> StageTargetPct { get; set; } = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["RECEIVE"] = 1m, ["PREP"] = 12m, ["COOK"] = 3m, ["SERVE"] = 1m, ["STOCK"] = 1m,
+        };
+        /// <summary>HHN-1: khâu vượt chuẩn quá số % này của chuẩn → đỏ (vượt ít hơn → cam).</summary>
+        public decimal StageBadOverPct { get; set; } = 10m;
+        /// <summary>HHN-1 (D-203 d): đánh giá NCC "Cần xem lại" khi tiền mất thêm trong tháng ≥ số này (đ).</summary>
+        public decimal SupplierBadAmount { get; set; } = 3_000_000m;
+        /// <summary>HHN-1: "Cần xem lại" khi hao hụt sơ chế vượt chuẩn ≥ số điểm % này.</summary>
+        public decimal SupplierBadOverPts { get; set; } = 3m;
+        /// <summary>HHN-1: "Cần xem lại" khi giao đúng hạn dưới % này.</summary>
+        public decimal SupplierBadOnTimePct { get; set; } = 85m;
+        /// <summary>HHN-1: "Theo dõi" khi giao thiếu trên % này.</summary>
+        public decimal SupplierWarnShortPct { get; set; } = 2m;
+        /// <summary>HHN-1: "Theo dõi" khi giao đúng hạn dưới % này.</summary>
+        public decimal SupplierWarnOnTimePct { get; set; } = 95m;
+        /// <summary>HHN-1: số phút đệm số liệu theo tháng (khâu, NCC).</summary>
+        public int CacheMinutes { get; set; } = 5;
     }
 
     /// <summary>

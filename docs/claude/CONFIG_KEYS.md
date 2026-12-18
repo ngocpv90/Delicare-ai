@@ -194,6 +194,14 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Waste:StandardDays` | int | 60 | SCB-4.2 (D-162 d): số ngày lấy mẫu để đề xuất chuẩn / tính dải theo dao động. | D-162 |
 | `BusinessRules:Waste:MinBandPct` | decimal | 1m | SCB-4.2: dải tối thiểu ± điểm % quanh chuẩn khi độ lệch trung vị quá nhỏ (PROPOSED – BA/PO CONFIRM). | – |
 | `BusinessRules:Waste:AlertGroups` | string[] | ["OPS-SCM-HEAD", "OPS-SCM", "OPS-KIT"] | SCB-4.2: nhóm nhận cảnh báo hao hụt ngoài dải hằng ngày (job WasteAlertDaily). | – |
+| `BusinessRules:Waste:StageTargetPct` | object | {"RECEIVE":1,"PREP":12,"COOK":3,"SERVE":1,"STOCK":1} | HHN-1 (D-203 b): chuẩn % tiền hao hụt / giá trị nhập từng khâu (Sơ chế ưu tiên bình quân chuẩn đã duyệt). PROPOSED – BA/PO CONFIRM. | D-203 |
+| `BusinessRules:Waste:StageBadOverPct` | decimal | 10m | HHN-1: khâu **Vượt chuẩn** khi % > chuẩn × (1 + số này %); > chuẩn = Cần chú ý. PROPOSED. | D-203 |
+| `BusinessRules:Waste:SupplierBadAmount` | decimal | 3000000m | HHN-1: NCC *Cần xem lại* khi tiền mất thêm trong tháng ≥ số này (đ). PROPOSED. | D-203 |
+| `BusinessRules:Waste:SupplierBadOverPts` | decimal | 3m | HHN-1: NCC *Cần xem lại* khi hao hụt sơ chế vượt chuẩn ≥ số điểm % này. PROPOSED. | D-203 |
+| `BusinessRules:Waste:SupplierBadOnTimePct` | decimal | 85m | HHN-1: NCC *Cần xem lại* khi giao đúng hạn < % này. PROPOSED. | D-203 |
+| `BusinessRules:Waste:SupplierWarnShortPct` | decimal | 2m | HHN-1: NCC *Theo dõi* khi giao thiếu > % này. PROPOSED. | D-203 |
+| `BusinessRules:Waste:SupplierWarnOnTimePct` | decimal | 95m | HHN-1: NCC *Theo dõi* khi giao đúng hạn < % này. PROPOSED. | D-203 |
+| `BusinessRules:Waste:CacheMinutes` | int | 5 | HHN-1: đệm số khâu / NCC theo tháng (phút) cho màn Hao hụt & NCC. | D-203 |
 | `BusinessRules:Menu:WeeklyLockTime` | string | "Friday 17:00" | D-162 h: "&lt;thứ&gt; HH:mm" – khóa thực đơn tuần sau (mặc định Thứ 6 17:00); trống = không khóa. | D-162 |
 | `BusinessRules:Menu:WeeklyLockEnabled` | bool | – | Tắt (mặc định) = không khóa / không nhắc – chạy như trước D-162. | D-162 |
 | `BusinessRules:Order:WeeklyLockTime` | string | "Friday 20:00" | KD-1.4 (D-165 i): "&lt;thứ&gt; HH:mm" – chốt lịch tuần sau (mặc định Thứ 6 20:00; mốc lập đơn mua tuần). Chỉ ghi nhận + nhãn, KHÔNG khóa sửa (sửa vẫn theo giờ chốt từng ngày). Trống = không có mốc. | D-165 |

@@ -670,6 +670,36 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 
 ## Trạng thái hiện tại
 
+### HHN-1 – Làm lại màn Hao hụt & nhà cung cấp `dash-waste` (D-203, mockup `docs/frontend-handoff/assets/hao-hut-ncc` bản 1; nhánh `feat/HHN-1-hao-hut-ncc` từ main `22dc9197`, 18/12/2026) · `PARTIAL` (Giao xử lý chưa bấm thử trên giao diện – DB dev không có bất thường; ngưỡng PROPOSED; BUSINESS_FLOW_MAP chưa sửa được; chưa kiểm SQL 2022 thật)
+
+**HHN-1.0 Rà (trước khi sửa)** – đối chiếu mockup với `waste.js` (4 tab ngoài khung, mỗi tab một kiểu chọn kỳ, UI.kpis cũ) + `WasteReportService` trên main:
+| Khâu | Nguồn số (đã có) | Tiền | Bổ sung |
+|---|---|---|---|
+| ① Nhận hàng | `BuildAsync`: GoodsReceiptLine `SupplierDeclaredQuantity` − `ReceivedQuantity` (phiếu nhập trong tháng, không hủy) | `DeliveryShortAmount` (thiếu × UnitCost) – có | % = thiếu ÷ số trên phiếu giao (có) |
+| ② Sơ chế | PrepOrder Đã nhập kho (`PostedAsync`) – cân trước / sau | `PrepWasteAmount` = tiền mua × hao hụt – có | – |
+| ③ Nấu | `BuildIssueVarianceAsync` (SCB-4.3) cả tháng | **chưa có** → chênh vượt (dòng cùng đơn vị, chênh > 0) × **giá vốn bình quân đã xuất trong tháng** (InventoryTransaction QuantityOut × UnitCost; thiếu → giá nhập gần nhất GoodsReceiptLine) | `VarianceValue` cho từng dòng IV |
+| ④ Chia & giao | MealWasteRecord.QuantityMeals ÷ suất mẻ đã nấu (ProductionBatch.ActualQuantity) – có | **chưa có** → suất hỏng × giá vốn suất bình quân tháng (MealCost Σ TotalCost ÷ Σ suất của đơn ngày ăn trong tháng); chưa tính giá vốn suất → tiền trống + câu lý do | – |
+| ⑤ Kho | `BuildStockLossAsync`: kiểm kê Đã ghi sổ (VarianceValue âm) + hủy hàng (bút toán WASTE × UnitCost) | = |thiếu kiểm kê| + hủy – có | khâu mới (thay D-199 f 4 khâu) |
+- **Mẫu số "% giá trị nhập"**: Σ dòng phiếu nhập Đã ghi sổ trong tháng `AcceptedQuantity × UnitCost` (cùng cách `Supplier/GetTrend.ReceivedAmount`). % khâu Kho = tiền Kho ÷ giá trị nhập.
+- **Giao đúng hạn**: cùng cách `Supplier/GetOverview` – phiếu nhập có PO có ngày cần, `ReceiptDate ≤ ExpectedDeliveryDate ?? ExpectedDate`.
+- **Sự cố mở**: SupplierIssue `IssueStatus` Open / InProgress (cùng trạng thái `SupplierIssueStatus`).
+- **Chuẩn từng khâu**: WasteStandard chỉ có PREP / DELIVERY theo nguyên liệu (× NCC) – không có chuẩn cấp khâu. → khóa cấu hình mới `Waste:StageTargetPct` (RECEIVE 1 · PREP 12 · COOK 3 · SERVE 1 · STOCK 1 %) + `Waste:StageBadOverPct` 10 (vượt chuẩn > 10 % của chuẩn → đỏ; vượt chuẩn hoặc có bất thường / nguyên liệu vượt → cam) – **PROPOSED – BA/PO CONFIRM**. Sơ chế theo NCC: chuẩn đã duyệt của nguyên liệu × NCC / nguyên liệu (`WasteStats.StandardOf`), chưa có → chuẩn khâu.
+- **Đánh giá NCC** (khóa mới `Waste:Supplier*`, PROPOSED): Cần xem lại = tiền mất thêm ≥ `SupplierBadAmount` 3 tr hoặc sơ chế vượt chuẩn ≥ `SupplierBadOverPts` 3 điểm hoặc đúng hạn < `SupplierBadOnTimePct` 85 %; Theo dõi = có tiền mất thêm / sự cố mở / giao thiếu > `SupplierWarnShortPct` 2 % / đúng hạn < `SupplierWarnOnTimePct` 95 %; còn lại Tốt. "Tiền mất thêm" = kg sơ chế vượt chuẩn × giá mua + tiền giao thiếu (chưa có chỗ ghi "đã được bù" → tính toàn bộ giao thiếu, ghi chú trên màn – GAP nhỏ, không cần cột mới).
+- **Giao xử lý**: HOME-1 đã có `WorkTask/Create` → **bật nút** (D-203 i). Bổ sung tùy chọn `SourceKey` / `SourceRoute` vào `WorkTaskCreateRequest` (cột đã có), SourceKey = `WASTE:<khâu>:<số phiếu>:<nguyên liệu>`; còn việc mở cùng SourceKey → từ chối "đã giao xử lý". Bất thường đã giao hiện "Đã giao WT-…".
+- **Job WasteAlertDaily** (`BotJobs.cs`): thêm đường dẫn `#/dash-waste?tab=ov`.
+- **Chuẩn chờ duyệt** (chip CEO / COO): đếm ApprovalRequest `WASTE_STANDARD` Chờ duyệt; chỉ hiện khi có quyền xem `dash-waste-std`.
+- Quyền: không mã mới – `dash-waste` (Xem / Xuất), Thêm = gửi đề xuất chuẩn; Giao xử lý theo quyền HOME-1 (Thêm `wf-task` + trưởng đơn vị).
+
+**Kế hoạch:** (1) máy chủ: `GetOverview` · `GetTrend` · `GetSuppliers` · IV `VarianceValue` + `month` · Export sheet Khâu + NCC · đệm 5′ · khóa `Waste:*` + CONFIG_KEYS · WorkTask SourceKey · link job; (2) test; (3) `waste.js` viết lại theo mockup (6 tab trong khung, kỳ chung, Chart.js qua UI.chart) + supplier360 tab Hao hụt; (4) HDSD, responsive-audit, ảnh, UAT; (5) /verify, commit, gộp main local.
+
+**Đã làm (18/12/2026):**
+- Máy chủ: `WasteReport/GetOverview` · `GetTrend` · `GetSuppliers` (file mới `WasteReportService.Overview.cs`, đệm IMemoryCache `Waste:CacheMinutes`); IV `VarianceValue` / `OverValue` + tham số `month`; Export `tab` (sheet Khau + NCC cuối file, sheet của tab lên đầu); Kiểm kê có cột Kho; khóa `Waste:StageTargetPct` / `StageBadOverPct` / `Supplier*` / `CacheMinutes` (PROPOSED) + CONFIG_KEYS; WorkTask/Create nhận `SourceKey` (tiền tố `WASTE:`) + `SourceRoute`, từ chối khi còn việc mở cùng nguồn; job WasteAlertDaily trỏ `#/dash-waste?tab=ov` + nút "Mở bất thường".
+- Giao diện: `waste.js` viết lại (6 tab trong khung, kỳ chung, chip đầu màn, chuỗi 5 khâu, cột chồng 6 tháng, Bất thường + Giao xử lý, NCC cần xem lại); `supplier360.js` tab **Hao hụt** (`?tab=waste`); `UI.chart` `stacked`; `home.js` `assignDialog` điền sẵn + SourceKey.
+- Test: `Hhn1/WasteOverviewHhn1Tests` (SQL dev + InMemory), `WorkTaskHome1Tests` (SourceKey). HDSD 13 (mục Hao hụt viết lại) + 04.
+- Kiểm: responsive-audit 7 cỡ admin + 5 vai (coo, ops-scm, ops-kit, fin-acc, ops-wh) – 6 × 49 lượt, 0 lỗi; full-flow 255/255; ng build xanh; dotnet test – 60 lỗi lượt toàn bộ (54 hết giờ do 3 luồng dùng chung DB), chạy lại: còn `RecipeApplyCt1Tests` (không liên quan, nghi do ROLE-2 đổi nhóm trên DB dev). Biên bản `docs/uat-e2e/2026-12-18/HHN-1.md` + 28 ảnh.
+
+**Chưa làm / còn rủi ro:** xem biên bản mục 4 (Giao xử lý chưa bấm thử giao diện; ngưỡng PROPOSED; BUSINESS_FLOW_MAP; SQL 2022 thật).
+
 ### MENU-6 – Gom menu theo vai (D-201, mockup `docs/frontend-handoff/assets/gom-menu` bản 2; nhánh `feat/MENU-6-gom-menu` từ main `aedc5976`, 18/12/2026) · MENU-6.0 → 6.2, 6.4 `DONE` · 6.3 `PARTIAL` (BUSINESS_FLOW_MAP chưa sửa được; chưa kiểm SQL Server 2022 thật)
 
 **MENU-6.0 – rà trước khi sửa (18/12/2026)**

@@ -406,9 +406,12 @@ namespace AppDelicare.Services.Jobs
     /// cho nhóm <c>Waste:AlertGroups</c> qua bot Vận hành – 1 tin / ngày (khóa WASTEALERT:yyyyMMdd), chạy lại không gửi trùng. Không có cảnh báo → không gửi.
     /// </summary>
     public sealed class WasteAlertDailyJob(IUnitOfWork unitOfWork, IWasteReportService waste, INotificationService notifications,
-        Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.BusinessRulesOptions> rules) : IScheduledJob
+        Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.BusinessRulesOptions> rules,
+        Microsoft.Extensions.Options.IOptionsMonitor<AppDelicare.Model.Option.AgentOptions> agent) : IScheduledJob
     {
         private const int MaxLines = 10;
+        /// <summary>HHN-1 (D-203 m): tin dẫn tới Tổng quan › Bất thường cần xử lý.</summary>
+        public const string Link = "#/dash-waste?tab=ov";
 
         public string Code => "WasteAlertDaily";
         public string Name => "Báo hao hụt ngoài dải hôm qua";
@@ -432,10 +435,12 @@ namespace AppDelicare.Services.Jobs
             var lines = alerts.Take(MaxLines).Select(a => $"• {a.StageName} – {a.IngredientName}{(string.IsNullOrEmpty(a.SupplierName) ? string.Empty : " (" + a.SupplierName + ")")}: "
                 + $"{(a.Value ?? 0m).ToString("0.#", vi)}% – {a.Basis} – {a.DocumentNumber}");
             string text = $"⚠️ Hao hụt ngoài dải ngày {day:dd/MM}: {alerts.Count} phiếu" + Environment.NewLine + string.Join(Environment.NewLine, lines)
-                + (alerts.Count > MaxLines ? $"{Environment.NewLine}… và {alerts.Count - MaxLines} phiếu khác" : string.Empty) + Environment.NewLine + "Xem ở Điều hành › Hao hụt & nhà cung cấp.";
+                + (alerts.Count > MaxLines ? $"{Environment.NewLine}… và {alerts.Count - MaxLines} phiếu khác" : string.Empty) + Environment.NewLine + "Xem và giao xử lý ở Điều hành › Hao hụt & nhà cung cấp › Tổng quan › Bất thường cần xử lý.";
+            string? web = agent.CurrentValue.WebBaseUrl;
             int n = await BusinessNotifier.SafeEnqueueAsync(notifications, new NotificationRequest
             {
                 Template = NotificationCatalog.ManualText, UserIds = users, BotCode = MessagingCode.BotVanHanh, Data = new { text },
+                Buttons = string.IsNullOrWhiteSpace(web) ? null : new[] { new NotificationButton("Mở bất thường", Url: web.TrimEnd('/') + "/" + Link) },
                 IdempotencyKey = $"WASTEALERT:{day:yyyyMMdd}", CorrelationId = $"wastealert:{day:yyyyMMdd}",
             });
             return new JobOutcome(JobRunStatus.Succeeded, alerts.Count, day, $"{alerts.Count} phiếu ngoài dải – {(n > 0 ? "đã gửi" : "đã gửi trước đó")}");
