@@ -556,6 +556,7 @@ namespace AppDelicare.Services.Implement
                     && (r.Status == RecipeStatus.Locked || r.Status == RecipeStatus.Obsolete || r.Status == RecipeStatus.Approved))
                 .ToListAsync();
             var inputs = new List<(Guid DishId, decimal Portions, decimal Servings, RecipeLineInput Line)>();
+            var portionChecks = new List<(string DishName, string? Version, decimal Servings, List<RecipeLineInput> Lines)>();
             foreach (var (dishId, qty) in portions.OrderBy(p => dishes.GetValueOrDefault(p.Key)?.Name))
             {
                 var dish = dishes.GetValueOrDefault(dishId);
@@ -608,6 +609,7 @@ namespace AppDelicare.Services.Implement
                     warnings.Add($"Cảnh báo: món {dish?.Name} – {ConstantHelper.Message.MrpRecipeNotLocked}");
                 }
                 decimal servings = recipe.StandardOutputQty is > 0 ? recipe.StandardOutputQty.Value : _rules.RecipeStandardServings;
+                portionChecks.Add((dish?.Name ?? dishId.ToString(), model.RecipeVersion, servings, lines));
                 if (lines.Any(l => !string.IsNullOrWhiteSpace(l.SubstituteGroup)))
                 {
                     lines = await SubstituteAsync(c, date, dishId, qty, servings, lines);
@@ -620,7 +622,22 @@ namespace AppDelicare.Services.Implement
             var prepForms = await PrepDemandRules.LoadAsync(db, ingredientIds, _rules, date);
             ingredientIds = [.. ingredientIds.Concat(prepForms.Values.Select(p => p.RootId)).Distinct()];
             var ingredients = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id)).ToDictionaryAsync(i => i.Id);
-            var unitNames = await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => (string?)(u.Name ?? u.Code));
+            var unitMeta = await db.UnitMeasure.AsNoTracking().Select(u => new { u.Id, u.Code, u.Name, u.DecimalPrecision }).ToDictionaryAsync(u => u.Id);
+            var unitNames = unitMeta.Values.ToDictionary(u => u.Id, u => (string?)(u.Name ?? u.Code));
+            // KIT4-E08-1: định lượng / suất vượt mức chặn (công thức khóa trước khi có luật chặn) → cảnh báo trên kế hoạch mua / MRP, không tự sửa số.
+            foreach (var (dishName, version, servings, lines) in portionChecks)
+            {
+                var found = RecipePortionRules.Blocking([.. lines.Select(l => new RecipePortionRules.Line(Guid.NewGuid(), ingredients.GetValueOrDefault(l.IngredientId)?.Name,
+                    unitMeta.GetValueOrDefault(l.UnitId)?.Code, unitMeta.GetValueOrDefault(l.UnitId)?.Name, unitMeta.GetValueOrDefault(l.UnitId)?.DecimalPrecision, l.Quantity))], servings, _rules);
+                if (found.Count != 0)
+                {
+                    string message = string.Format(ConstantHelper.Message.MrpRecipePortionAbnormal, dishName, version, string.Join("; ", found.Select(f => f.Message)));
+                    if (!warnings.Contains(message))
+                    {
+                        warnings.Add(message);
+                    }
+                }
+            }
             c.Ingredients = ingredients;
             c.UnitNames = unitNames;
             var converter = c.Converter;

@@ -151,6 +151,9 @@
       <div class="pm-legend">Giao ${dd(d.fromDate)} – ${dd(d.toDate)} · hạn gửi nhà cung cấp ${esc(d.cutoffTime)} ngày trước ngày giao. Số lớn = cần mua theo suất đã chốt (đơn vị của nguyên liệu). <span class="pm-t o">✓ đủ</span> đã có đơn duyệt · <span class="pm-t p">chờ duyệt</span> đã lên phiếu · <span class="pm-t s">thiếu</span> chưa lên phiếu – bấm ô để lập phiếu · <span class="pm-t x">dư</span> đã đặt nhiều hơn cần – bấm ô để lập phiếu giảm · <span class="pm-t rq">yêu cầu</span> có yêu cầu mua (kho / kế hoạch) – rê chuột để xem</div>`
       : `<div class="empty pm-pad">${I('ok')}<p class="mt">${d.listRow.length ? 'Không có dòng khớp bộ lọc' : 'Chưa có nhu cầu nguyên liệu trong kỳ'}</p></div>`;
     if (d.listWarning && d.listWarning.length && !rows.length) body.insertAdjacentHTML('afterbegin', `<div class="notice warn pm-note">${I('alert')}<div>${d.listWarning.slice(0, 3).map(esc).join('<br>')}</div></div>`);
+    // KIT4-E08-1: công thức có định lượng / suất bất thường (nhầm đơn vị) → luôn nhắc trên lưới, nhu cầu dòng đó có thể sai.
+    const portion = rows.length ? [...new Set((d.listWarning || []).filter(w => /định lượng bất thường/.test(w)))] : [];
+    if (portion.length) body.insertAdjacentHTML('afterbegin', `<div class="notice gap pm-note">${I('alert')}<div>${portion.slice(0, 5).map(esc).join('<br>')}${portion.length > 5 ? `<br>… và ${portion.length - 5} món khác` : ''}</div></div>`);
     body.querySelectorAll('[data-cell]').forEach(b => b.onclick = () => APP.go(SCREEN + '?view=new&cells=' + encodeURIComponent(b.dataset.cell)));
   }
 

@@ -220,8 +220,11 @@ for (dk, nl), g in lines.groupby(['dk', lines.Nguyen_lieu.astype(str).str.strip(
     # (BUSINESS_RULES BIZ-1.1) → đổi "DL trước sơ chế" (đã là lượng mua) về lượng tinh để giá vốn / MRP không tính hao hụt 2 lần.
     _h = lambda x: float(pct(x)[:-1]) / 100 if pct(x) else 0.0
     q = q * (1 - _h(r.Ty_le_hao_hut_so_che)) * (1 - _h(r.Ty_le_hao_hut_che_bien))
-    if line_unit == 'KG' or (pd.notna(div) and div == 1000): qty_base, unit = q / 1000 * 100, 'KG'   # g/suất → kg/100 suất
+    # KIT4-E08-1 (UAT-FULL-4): dòng không ghi ĐVT kg nhưng NL tính kg (Bún tươi 280) → số là gam / suất, không phải "đơn vị đếm × 100" (trước: 28.000 kg / 100 suất).
+    if line_unit == 'KG' or (pd.notna(div) and div == 1000) or (line_unit is None and ing_unit == 'KG'): qty_base, unit = q / 1000 * 100, 'KG'   # g/suất → kg/100 suất
     else: qty_base, unit = q * 100, line_unit or ing_unit
+    if unit != 'KG' and q > 10:  # KIT4-E08-1: > 10 đơn vị đếm / suất (Xôi 55 Suất, Tỏi gà 71 Gói) gần như chắc là gam – không nạp số sai, để Bếp trưởng xác nhận
+        issues.append(('Định lượng / suất bất thường', f"{DISH[dk]['Ten']} / {nl}", f'{q:g} {unit} / suất', 'BỎ dòng – Bếp trưởng nhập lại đúng đơn vị')); continue
     if unit != ing_unit:
         if unit in COUNT_UNITS and ing_unit in COUNT_UNITS:
             issues.append(('ĐVT định mức ≠ ĐVT nguyên liệu', f"{DISH[dk]['Ten']} / {nl}", f'{unit} vs {ing_unit}', f'Dùng {ing_unit} (cùng là đơn vị đếm)')); unit = ing_unit
