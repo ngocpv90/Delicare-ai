@@ -406,6 +406,8 @@ dish_rows = [{'Mã món': dd['Ma'], 'Tên món': dd['Ten'], 'Nhóm món': dd['Nh
 counts['04_MonAn'] = write('04_MonAn.xlsx', pd.DataFrame(dish_rows))
 counts['05_DinhMucCongThuc'] = write('05_DinhMucCongThuc.xlsx', pd.DataFrame([{'Mã món': r['MaMon'], 'Mã nguyên liệu': r['MaNL'], 'Định lượng': r['qty'], 'ĐVT': r['unit'],
     '% hao hụt sơ chế': r['hh1'] or '0%', '% hao hụt chế biến': r['hh2'] or '0%', 'Ghi chú sơ chế': f"{r['Mon']} – {r['NL']} (định lượng cho 100 suất)"} for r in sorted(rec.values(), key=lambda x: (x['MaMon'], x['MaNL']))]))
+# SCM4-E08-1: báo giá Nem rán (GC0009) là giá theo kg (Sơn Lâm "Tính giá theo Kg"; DABACO cùng mức so sánh) – ĐVT mua = KG, không phải CAI của nguyên liệu.
+smd.loc[smd.MaNL == 'GC0009', 'DVT'] = 'KG'
 counts['06_BangGiaNCC'] = write('06_BangGiaNCC.xlsx', pd.DataFrame([{'Mã NCC': r.MaNCC, 'Mã nguyên liệu': r.MaNL, 'Đơn giá (chưa VAT)': r.Gia, 'ĐVT mua': r.DVT,
     'Hiệu lực từ': '2026-11-10', 'Hiệu lực đến': '', 'Ưu tiên': 'Có' if r.UuTien else 'Không', 'Số lượng đặt tối thiểu': ''} for r in smd.sort_values(['MaNL', 'Gia']).itertuples()]))
 counts['07_KhachHang'] = write('07_KhachHang.xlsx', pd.DataFrame([{'Mã khách hàng': x['Ma'], 'Tên khách hàng': x['Ten'], 'Loại khách': x['Loai'], 'Tên hiển thị': x['Hien'],
