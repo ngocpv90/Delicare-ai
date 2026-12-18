@@ -670,6 +670,34 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 
 ## Trạng thái hiện tại
 
+### ACC-UI-1 – Kế toán 3 màn (D-204 a → q, mockup `docs/frontend-handoff/assets/ke-toan-3-man` bản 2; nhánh `feat/ACC-UI-1-ke-toan-3-man` từ main `22dc9197`, đã gộp main `310275b1` – ROLE-2; 18/12/2026) · `PARTIAL` (BUSINESS_FLOW_MAP là file của anh – chưa sửa; chưa kiểm SQL Server 2022 thật)
+
+**Kế hoạch:** (1) rà code cũ: `AccountingVoucherService` (tính khi đọc), `BillingStatementService` (+Confirm/Month), `AccountingPeriodService`, `AmisReconService`, `AmisCatalogService`, job Billing / Voucher / Period, màn `acc-voucher` / `crm-billing` / `acc-period` trong `modules/*.js` (menu6) → (2) máy chủ: nguyên nhân + phân trang + lượt tải, Stage bảng kê + gửi tay + nhắc 3 ngày, 6 điều kiện chốt sổ → (3) giao diện mới `modules/acc-ui.js` (đăng ký đè 3 màn, giữ màn cũ cho chế độ DEMO) → (4) test → (5) ảnh 1366 / 390, responsive-audit 7 cỡ theo vai, thời gian mở → (6) UAT E23, full-flow, HDSD.
+
+**Đã có – bổ sung gì – ở đâu:**
+- `AccountingVoucherService` (+ `.Month.cs` mới): `GetMonth` nhận `tab` need / ready / waiting / created / all, `cause`, `q`, `types`, `from` / `to`, `page` / `size`; trả `listCause` (1 nguyên nhân = 1 dòng: mã, tên, số chứng từ, giá trị, ai sửa, link, assignRole, nhóm Kế toán tự xử lý / Chờ bộ phận khác), `listReadyKey`; đệm IMemoryCache `acc-voucher:{month}:{version}` (TTL `Integration:Misa:VoucherCacheSeconds` = 60, xóa khi ghi). `GetBatches` (lượt tải = AuditChange Exported cùng giây + cùng người), `ExportExcel` / `MarkCreated` nhận `BatchAt` (tải lại / đánh dấu cả lượt).
+- `BillingStatementService.Stage.cs` (mới): Stage pending / ready / sent / disputed / confirmed; `MarkSent` (kênh EMAIL · ZALO · PAPER · PHONE · HAND + ghi chú – AuditChange `BillingStatement` SentToCustomer), `ConfirmCustomers` / `DisputeCustomer` ghi kênh; `daysWaiting`, `lastReminderAt`. Job `BillingConfirmReminder` 09:00 nhắc khách đã gửi ≥ `BusinessRules:Billing:ConfirmReminderDays` (3) ngày chưa phản hồi (bot Điều hành; có thư kế toán khách thì gửi lại thư), `RowsProcessed` = số khách được nhắc.
+- `AccountingPeriodService`: 6 điều kiện (thêm AMIS_RECON – cảnh báo, khóa được khi ghi lý do), mỗi điều kiện có `owner` / `assignRole` / link; SENT = mọi chứng từ (trừ Bảng công) đã lập; số định dạng vi-VN. `Lock` / `RequestUnlock` giữ `[Permission("acc-period", Edit)]` → theo ma trận ROLE-2 chỉ **FIN-ACC-HEAD (Kế toán trưởng)** khóa / xin mở; FIN-ACC chỉ Xem.
+- FE `modules/acc-ui.js` (mới, nạp sau `menu6.js` trong `delicare-shell.component.ts`), CSS `acx-*` cuối `app.css`, `core/ui.js` (JOB_VI BillingConfirmReminder), `modules/home.js` (`assignDialog` nhận mặc định – giống HHN-1).
+- Tài liệu: HDSD `14_KE_TOAN.md` mục 2 / 3 / 4.2 / 4.3 / 4.4 / 4.5 / 5 / 6; `full-flow.http` 20.2 (6 điều kiện); CONFIG_KEYS sinh lại (402 khóa); biên bản `docs/uat-e2e/2026-12-18/ACC-UI-1.md`.
+
+**Kiểm tra:**
+- `dotnet build` 0 lỗi; `dotnet test` 1.267 test: 1.203 đạt lượt đầu + 64 lỗi đều do HttpClient timeout ~2 phút (máy dùng chung đang tải) → chạy lại 64 lớp đó (265 test) **đạt hết**. Test mới `Tests/Accounting/AccUi1Tests.cs` (3 test).
+- `ng build` xanh. full-flow (`seed-demo --day 2027-01-22`) **255 / 255**.
+- responsive-audit 7 cỡ (390 / 768 / 820 / 900 / 1024 / 1180 / 1366) + quét tab (`--routes` 10 trang con): admin 91 lượt · uat.fin-acc + uat.sal-sales + uat.coo 217 lượt · uat.fin-acc-head + uat.fin-acc (sau gộp ROLE-2) 182 lượt → **0 lỗi**.
+- Thời gian mở (headless, DB dev): Chứng từ 317 – 569 ms (mở lại 58 – 90 ms) · Bảng kê 688 – 1.215 ms · Chốt sổ 124 – 797 ms → ≤ 1,5 s.
+- UAT E23 (uat.fin-acc / uat.fin-acc-head / uat.sal-sales / uat.coo): 15 / 15 bước đạt – biên bản `docs/uat-e2e/2026-12-18/ACC-UI-1.md`.
+
+**GAP mới:** GAP-BK-EMAIL (PROPOSED – BA/PO CONFIRM): không có cột "thư kế toán" của khách → tạm lấy `CustomerContact` có chức vụ chứa "kế toán", không có thì `Customer.Email`. Kênh gửi / xác nhận bảng kê lưu trong AuditChange `BillingStatement` (không thêm cột).
+
+**Chưa làm / còn rủi ro:**
+- `BUSINESS_FLOW_MAP.md` là file chưa commit của anh → chưa sửa: cần cập nhật 7.2 – 7.4, 7.3b, Cuối tháng (đối chiếu AMIS ⚠, khóa kỳ chỉ KTT), bỏ ⏳ ACC-UI-1 ở 1.36; ROADMAP / DECISIONS (mục ACC-UI-1 / D-204) cũng là file của anh – chưa ghi trạng thái.
+- DB dev chưa nhận danh mục AMIS → 0 chứng từ Sẵn sàng: luồng Tải Excel → lượt → Đánh dấu cả lượt chỉ kiểm bằng test DB thử.
+- Bảng kê không đệm phía máy chủ (~0,75 s khi máy rảnh; có lần 1,6 s+ lúc DB dev bị tải bởi luồng khác).
+- Người thật chưa được gán FIN-ACC-HEAD → trên production, sau khi gộp, chưa ai khóa được kỳ cho tới khi gán nhóm Kế toán trưởng.
+- Chưa kiểm SQL Server 2022 thật (không thêm SQL / SP mới).
+
+
 ### ROLE-2 – 20 vai thực tế (D-202, mockup `Delicare-ai/docs/frontend-handoff/assets/vai-thuc-te` bản 2; nhánh `feat/ROLE-2-vai-thuc-te` từ main `22dc9197` – đã gồm GH-2, HOME-1, MENU-6; 18/12/2026) · `PARTIAL` (chưa kiểm SQL 2022 thật; người thật chưa gán nhóm trưởng; BUSINESS_FLOW_MAP ở repo chính; SAL-SALES thiếu Phê duyệt chờ chốt)
 
 **ROLE-2.0 – rà trước khi sửa (18/12/2026, chỉ đọc DB dev):**
