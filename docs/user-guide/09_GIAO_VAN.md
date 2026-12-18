@@ -20,12 +20,17 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 |---|---|---|---|
 | Trang chủ › Trang chủ | `home` | X | X |
 | Trang chủ › Giao việc | `wf-task` | X + Thêm | X |
+| Phê duyệt › Xếp xe chưa đủ hàng | `wf-inbox?type=log-load-short` | Duyệt | — |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — |
 | Điều hành › Giao việc | `ai-tasks` | S | — |
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X | — |
 | Kinh doanh › Khách hàng | `crm-customer` | X | — |
+| Kinh doanh › Đăng ký suất tuần | `crm-order-week` | X | — |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | X | — |
+| Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | X | — |
+| Kinh doanh › Phản ánh khách hàng | `log-complaint` | S | — |
+| Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | — |
 | Sản xuất › Chia suất & đóng gói | `log-packing-order` | X | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | — |
 | Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | S | — |

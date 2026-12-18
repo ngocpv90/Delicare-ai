@@ -34,3 +34,5 @@ DB/scripts/GOLIVE1_retail_off.sql               # GOLIVE-1.1 (D-194 gói 8): t�
 DB/scripts/GOLIVE1_seed_notes.sql               # GOLIVE-1.3 (D-194 gói 8, G8-1): gỡ ghi chú kỹ thuật "Seed T07 – ORG_STRUCTURE.md" khỏi Công ty / đơn vị / trạm bếp (chỉ đúng chuỗi seed cũ) – chạy lại 0
 DB/scripts/GOLIVE1_issue_numbers.sql            # GOLIVE-1.3 (D-194 gói 8, G8-1): mô tả tự sinh Sự cố NCC cũ – số "628.7" → "628,7" (kiểu Việt Nam; bỏ dòng [DEMO]) – chạy lại 0
 DB/scripts/PLANMRP_attach_menu.sql         # PLAN-MRP (13/12): dòng đơn tạo khi tuần chưa có thực đơn chung công bố (MenuId trống) → gắn thực đơn chung Đã công bố hiệu lực đúng loại suất / thứ (đơn chưa vào SX); từ nay Menu/Publish tự gắn – chạy lại 0
+DB/scripts/ROLE2_user_groups.sql          # ROLE-2.3 (D-202 i): tài khoản ở 7 nhóm ngừng → nhóm 20 vai (OPS-PLAN/OPS-SCM/SAL-CON/SAL-CS → SAL-SALES, OPS-KSTORE → OPS-WH, OPS-POS → OPS-DRV, OPS-MNT → OPS-KIT) – xóa mềm dòng cũ, vai trò chính theo – chạy lại 0
+DB/scripts/ROLE2_org_units.sql            # ROLE-2.3 (D-202): nhân viên đơn vị cũ → 10 bộ phận (ORG_STRUCTURE §1) + 17 đơn vị cũ → Ngừng hoạt động – chạy lại 0

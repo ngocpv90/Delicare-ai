@@ -15,7 +15,7 @@ namespace AppDelicare.Tests.Menu
 {
     /// <summary>
     /// CT-1 (D-181) trên SQL Server dev thật, trong 1 transaction ngoài rồi ROLLBACK:
-    /// Áp dụng ngay (admin – không hậu kiểm; Bếp trưởng nhóm OPS-KIT – bắt buộc lý do, tạo hậu kiểm RECIPE_REVIEW),
+    /// Áp dụng ngay (admin – không hậu kiểm; Bếp trưởng – nhóm có quyền duyệt cấp 1 (ROLE-2: OPS-KIT-HEAD) – bắt buộc lý do, tạo hậu kiểm RECIPE_REVIEW),
     /// COO từ chối hậu kiểm = hoàn tác về bản trước (hiệu lực + giá vốn chuẩn), người không có quyền bị chặn,
     /// ngày đã qua / đã có kế hoạch SX phát hành bị chặn.
     /// </summary>
@@ -35,7 +35,10 @@ namespace AppDelicare.Tests.Menu
             var lines = sp.GetRequiredService<IRecipeLineService>();
             var approvals = sp.GetRequiredService<IApprovalRequestService>();
             Guid admin = await db.User.Where(u => u.UserName == "admin").Select(u => u.Id).SingleAsync();
-            Guid kitchenGroup = await db.UserGroup.Where(g => g.Code == "OPS-KIT" && !g.IsDeleted).Select(g => g.Id).FirstAsync();
+            // ROLE-2 (D-202 h): "Bếp trưởng" = nhóm có quyền DUYỆT cấp 1 công thức (Truy cập + Sửa #/wf-inbox?type=menu-recipe-l1) – tra theo quyền, không theo mã / tên nhóm.
+            Guid kitchenGroup = await (from r in db.UserRole join m in db.ObjectMenu on r.ObjectMenuId equals m.Id join g in db.UserGroup on r.UserGroupId equals g.Id
+                                       where !r.IsDeleted && !m.IsDeleted && !g.IsDeleted && m.MetaLink == "#/wf-inbox?type=menu-recipe-l1" && r.AllowAccess && r.AllowEdit
+                                       select g.Id).FirstAsync();
             int recipesBefore = await db.Recipe.CountAsync();
 
             await using (var tx = await db.Database.BeginTransactionAsync())

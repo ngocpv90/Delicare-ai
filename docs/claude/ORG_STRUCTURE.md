@@ -11,41 +11,29 @@ Nguyên tắc vận hành ghi trên sơ đồ:
 
 Seed bằng `DB/seed/OrganizationUnit_seed.sql`, idempotent theo `Code`. `UnitType`: `COMPANY` · `BOARD` · `DIVISION` (khối) · `DEPARTMENT` (bộ phận) · `TEAM` (tổ). Mã đề xuất (PROPOSED):
 
+**ROLE-2 (D-202 – mockup `vai-thuc-te` bản 2, 18/12/2026; cây PROPOSED – BA/PO CONFIRM):** công ty còn **10 bộ phận**, mọi bộ phận là con trực tiếp của **Ban Giám đốc** (`CEO`). Mã cũ giữ nguyên (khóa seed + dữ liệu đã gắn), chỉ đổi tên / loại / cha. Đơn vị cũ không còn trong bảng dưới (CEO-PMO, OPS, FIN, ADV, FIN-TRN, SAL-SALES, SAL-CON, SAL-CS, SAL-DEV, OPS-PLAN, OPS-MNT, OPS-POS, QA-IN, QA-PROC, QA-FG, QA-5S, QA-IMP) **không xóa** – `DB/scripts/ROLE2_org_units.sql` (chuyển đổi 1 lần) chuyển nhân viên sang bộ phận mới rồi đặt **Ngừng hoạt động** (Status `Inactive`); DB mới không tạo các đơn vị đó.
+
 | Code | Tên | UnitType | Cha |
 |---|---|---|---|
 | DLC | Công ty CP TM DV Delicare VN | COMPANY | – |
-| CEO | Tổng giám đốc | BOARD | DLC |
-| CEO-PMO | Trợ lý TGĐ / PMO (điều phối, báo cáo, theo dõi dự án) | DEPARTMENT | CEO |
-| OPS | 1. Khối Vận hành (COO) | DIVISION | CEO |
-| OPS-PLAN | 1.1 Kế hoạch vận hành và Cost | DEPARTMENT | OPS |
-| OPS-SCM | 1.2 Mua hàng và Kho | DEPARTMENT | OPS |
-| OPS-KIT | 1.3 Bếp trung tâm (Nhà máy cơm) | DEPARTMENT | OPS |
+| CEO | Ban Giám đốc | BOARD | DLC |
+| FIN-HR | Nhân sự | DEPARTMENT | CEO |
+| FIN-ACC | Kế toán | DEPARTMENT | CEO |
+| SAL | Kinh doanh | DEPARTMENT | CEO |
+| QA | QA | DEPARTMENT | CEO |
+| OPS-KIT | Bếp | DEPARTMENT | CEO |
 | OPS-KIT-PREP | Tổ Sơ chế | TEAM | OPS-KIT |
 | OPS-KIT-COOK | Tổ Nấu | TEAM | OPS-KIT |
 | OPS-KIT-RICE | Tổ Cơm / Canh | TEAM | OPS-KIT |
 | OPS-KIT-PORT | Tổ Chia suất / Đóng gói | TEAM | OPS-KIT |
 | OPS-KIT-CLEAN | Tổ Vệ sinh | TEAM | OPS-KIT |
 | OPS-KIT-QA | QA/QC bếp | TEAM | OPS-KIT |
-| OPS-LOG | 1.4 Điều phối giao nhận | DEPARTMENT | OPS |
-| OPS-POS | 1.5 Quản lý điểm bán / điểm phát suất | DEPARTMENT | OPS |
-| OPS-MNT | 1.6 Thiết bị / Bảo trì | DEPARTMENT | OPS |
-| SAL | 2. Khối Kinh doanh | DIVISION | CEO |
-| SAL-DEV | 2.1 Phát triển khách hàng (Marketing) | DEPARTMENT | SAL |
-| SAL-SALES | 2.2 Bán hàng (tư vấn, báo giá, chốt đơn) | DEPARTMENT | SAL |
-| SAL-CON | 2.3 Quản lý hợp đồng / Đơn hàng | DEPARTMENT | SAL |
-| SAL-CS | 2.4 Chăm sóc khách hàng | DEPARTMENT | SAL |
-| FIN | 3. Khối Tài chính – Hỗ trợ | DIVISION | CEO |
-| FIN-ACC | 3.1 Kế toán | DEPARTMENT | FIN |
-| FIN-HR | 3.2 Hành chính – Nhân sự | DEPARTMENT | FIN |
-| FIN-TRN | 3.3 Tuyển dụng và Đào tạo | DEPARTMENT | FIN |
-| FIN-IT | 3.4 IT / Hệ thống và Dữ liệu | DEPARTMENT | FIN |
-| QA | 4. Khối QA/QC và ATTP | DIVISION | CEO |
-| QA-IN | 4.1 Kiểm soát nguyên liệu đầu vào | DEPARTMENT | QA |
-| QA-PROC | 4.2 Kiểm soát quy trình bếp | DEPARTMENT | QA |
-| QA-FG | 4.3 Kiểm soát thành phẩm | DEPARTMENT | QA |
-| QA-5S | 4.4 Vệ sinh – 5S – ATTP | DEPARTMENT | QA |
-| QA-IMP | 4.5 Báo cáo và cải tiến chất lượng | DEPARTMENT | QA |
-| ADV | 5. Ban cố vấn (chiến lược, tài chính, vận hành, ATTP) | BOARD | CEO |
+| OPS-SCM | Kho | DEPARTMENT | CEO |
+| OPS-LOG | Giao vận | DEPARTMENT | CEO |
+| SEC | Bảo vệ | DEPARTMENT | CEO |
+| FIN-IT | Quản trị hệ thống | DEPARTMENT | CEO |
+
+Chuyển nhân viên (`ROLE2_org_units.sql`): CEO-PMO / OPS / FIN / ADV → Ban Giám đốc (riêng chức vụ "Quản lý dữ liệu hệ thống" → Quản trị hệ thống) · FIN-TRN → Nhân sự · SAL-SALES / SAL-CON / SAL-CS / SAL-DEV / OPS-PLAN → Kinh doanh · nhân viên Kho có tài khoản mua hàng (nhóm Nhân viên kinh doanh / Mua hàng cũ, không thuộc Nhân viên kho / Quản lý kho) → Kinh doanh · QA-IN / PROC / FG / 5S / IMP → QA · OPS-MNT → Bếp · OPS-POS → Giao vận. `OPS-KIT-QA` giữ (là trạm bếp `KitchenWorkstation`). Nhân viên gắn thẳng vào công ty (DLC) giữ nguyên – Nhân sự xếp bộ phận. Trưởng đơn vị (`ManagerId`) không đổi – COO giao việc toàn công ty (Thêm Giao việc + Xem Luồng liên phòng).
 
 Các tổ trong bếp **đồng thời** là `KitchenWorkstation` (Code trùng với mã tổ, `OrganizationUnitId` trỏ về tổ) để ghi nhận công đoạn sản xuất (T17).
 

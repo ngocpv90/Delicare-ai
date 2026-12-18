@@ -10,7 +10,7 @@
 //   4. Chi nhánh: đếm đơn vị loại Chi nhánh – 0 / 1 → giao diện ẩn ô "Đơn vị làm việc" + ô "Chi nhánh phục vụ" (không tạo đơn vị).
 //   5. Dọn dữ liệu thử: khách đang hoạt động có tên không dấu kiểu thử ("Cong ty ABC", "Nguyen Van B"…) → Ngừng hoạt động (uat.sal-head).
 //   6. Kiểm NCC – nguyên liệu lệch ngành: NCC tên ngoài ngành thực phẩm (giáo dục, công nghệ, xây dựng…) đang bán nguyên liệu → chỉ liệt kê.
-//   7. Thời gian giao NCC mẫu (KD-1.7, D-166): dòng bảng giá NCC đang hoạt động CHƯA có số ngày giao → LeadTimeDays = 1 (đặt T−2) – uat.ops-scm. Đã có số → giữ.
+//   7. Thời gian giao NCC mẫu (KD-1.7, D-166): dòng bảng giá NCC đang hoạt động CHƯA có số ngày giao → LeadTimeDays = 1 (đặt T−2) – uat.sal-sales. Đã có số → giữ.
 // Không in mật khẩu. Ghi chú / lý do mọi bản ghi tạo ra có [DEMO] (CLAUDE.md 3.1 mục 10).
 import fs from 'node:fs';
 import os from 'node:os';
@@ -66,7 +66,7 @@ console.log('== 1. Ca làm việc bộ UAT (hôm nay → hết tuần sau)');
 // ---------------------------------------------------------------- 2. tồn đầu kỳ [DEMO]
 console.log('== 2. Tồn đầu kỳ [DEMO] cho kế hoạch hôm nay + ngày mai');
 {
-  const SCM = await as('uat.ops-scm'), WH = await as('uat.ops-wh'), COO = await as('uat.coo');
+  const SCM = await as('uat.sal-sales'), WH = await as('uat.ops-wh'), COO = await as('uat.coo');
   if (SCM && WH && COO) {
     const whs = list(await WH.get('/Warehouse/GetAllData'));
     const whOf = storage => {
@@ -181,7 +181,7 @@ if (SH) {
 // ---------------------------------------------------------------- 6. NCC – nguyên liệu lệch ngành
 console.log('== 6. Kiểm NCC – nguyên liệu lệch ngành (chỉ liệt kê)');
 {
-  const SCM = await as('uat.ops-scm');
+  const SCM = await as('uat.sal-sales');
   if (SCM) {
     const OFF = /(giáo dục|công nghệ|phần mềm|xây dựng|bất động sản|du lịch|vận tải|logistics|tin học|viễn thông|điện tử|cơ khí|in ấn|quảng cáo|tư vấn)/i;
     const sm = list(await SCM.get('/SupplierMaterial/GetAll', { PageSize: 2000, PageIndex: 1 })).filter(x => x.status !== 'Inactive' && OFF.test(x.supplierName || ''));
@@ -195,7 +195,7 @@ console.log('== 6. Kiểm NCC – nguyên liệu lệch ngành (chỉ liệt kê
 // ---------------------------------------------------------------- 7. thời gian giao NCC mẫu (KD-1.7)
 console.log('== 7. Thời gian giao NCC mẫu (bảng giá chưa có số ngày giao → 1 ngày)');
 {
-  const SCM = await as('uat.ops-scm');
+  const SCM = await as('uat.sal-sales');
   if (SCM) {
     const rows = list(await SCM.get('/SupplierMaterial/GetAll', { PageSize: 5000, PageIndex: 1 })).filter(x => x.status !== 'Inactive' && (x.leadTimeDays === null || x.leadTimeDays === undefined));
     if (!rows.length) same('mọi dòng bảng giá đã có số ngày giao');

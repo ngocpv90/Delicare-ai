@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using AppDelicare.Model.Entity;
+using AppDelicare.Model.Model;
 using AppDelicare.Services.Implement;
 using AppDelicare.Services.Interface;
 using AppDelicare.Tests.Integration;
@@ -213,6 +214,11 @@ namespace AppDelicare.Tests.Inventory
             open[0].GetProperty("openPackText").GetString().Should().Be("BAO DỞ – mở ngày 08/12");
             open[0].GetProperty("quantityText").ValueKind.Should().Be(JsonValueKind.Null);
             open[0].GetProperty("lotNumber").GetString().Should().Be("P-A", "cùng mã lô / QR, không sinh lô mới");
+            // LOTX-1b: Tải PDF tem bao dở (cùng PrintLabels) – PDF, không đổi cỡ kiện đã ghi.
+            var openPdf = await c.PostAsJsonAsync("/api/MaterialLot/PrintLabels", new { listItem = new object[] { new { materialLotId = lotA, copies = 1, openPack = true } } });
+            openPdf.Content.Headers.ContentType!.MediaType.Should().Be("application/pdf");
+            (await openPdf.Content.ReadAsByteArrayAsync()).Take(4).Should().Equal("%PDF"u8.ToArray());
+            (await _factory.QueryAsync(db => db.MaterialLot.AsNoTracking().Where(l => l.Id == lotA).Select(l => l.Note).SingleAsync())).Should().Contain("[KIEN:25]");
 
             // Lần xuất sau: gợi ý lấy bao dở (lô A) trước dù lô B hạn sớm hơn.
             var suggest = (await c.GetResultAsync($"/api/MaterialIssue/SuggestLots?WarehouseId={s.Warehouse}&IngredientId={s.Ingredient}&Quantity=5")).Ok();
@@ -233,6 +239,34 @@ namespace AppDelicare.Tests.Inventory
             var suggest = (await c.GetResultAsync($"/api/MaterialIssue/SuggestLots?WarehouseId={s.Warehouse}&IngredientId={s.Ingredient}&Quantity=5")).Ok();
             var pick = suggest.GetProperty("listPick").EnumerateArray().First();
             (pick.GetProperty("lotNumber").GetString(), pick.GetProperty("openPack").GetBoolean()).Should().Be(("Q-B", false), "bao dở Q-A hạn muộn hơn 60 ngày – vẫn theo hạn dùng");
+        }
+
+        [Fact]
+        public async Task Open_pack_preference_reads_issue_tolerance_from_configuration()
+        {
+            // LOTX-1b: ngưỡng ưu tiên bao dở đọc BusinessRules:Issue (không cố định 30 / 1).
+            var s = await SeedAsync("BAOC", "Đường BAOC", "DRY", "RAW", new Lot("R-A", 90, 90), new Lot("R-B", 30, 50));
+            Guid lotA = s.Lots["R-A"];
+            await _factory.SeedAsync(async db =>
+            {
+                var lot = await db.MaterialLot.SingleAsync(l => l.Id == lotA);
+                lot.Note = "[KIEN:25]"; // 90 kg không chia hết 25 → có bao dở
+            });
+            InventoryLotBalanceModel First(List<InventoryLotBalanceModel> rows) => rows.Where(r => r.PickRank != null).OrderBy(r => r.PickRank).First();
+
+            // Mặc định (khô 30 ngày): bao dở R-A muộn 60 ngày → không ưu tiên.
+            var byDefault = await _factory.QueryAsync(db => InventoryLotRules.LoadAsync(db, Today, 7, s.Warehouse, s.Ingredient));
+            (First(byDefault).LotNumber, byDefault.Single(r => r.MaterialLotId == lotA).OpenPack).Should().Be(("R-B", false));
+
+            // Cấu hình khô 90 ngày: lệch 60 ngày trong ngưỡng → bao dở R-A lấy trước.
+            var wide = await _factory.QueryAsync(db => InventoryLotRules.LoadAsync(db, Today, 7, s.Warehouse, s.Ingredient,
+                issueRules: new AppDelicare.Model.Option.IssueRulesOptions { FefoToleranceDaysDry = 90 }));
+            (First(wide).LotNumber, First(wide).OpenPack).Should().Be(("R-A", true));
+
+            // Cấu hình khô 10 ngày: vẫn không ưu tiên (60 > 10).
+            var narrow = await _factory.QueryAsync(db => InventoryLotRules.LoadAsync(db, Today, 7, s.Warehouse, s.Ingredient,
+                issueRules: new AppDelicare.Model.Option.IssueRulesOptions { FefoToleranceDaysDry = 10 }));
+            First(narrow).LotNumber.Should().Be("R-B");
         }
     }
 }

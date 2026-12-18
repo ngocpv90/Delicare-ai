@@ -428,11 +428,12 @@ namespace AppDelicare.Services.Implement.Agent
         public static readonly IReadOnlyDictionary<string, (int[] Mine, int[]? Scope)> GroupSteps = new Dictionary<string, (int[], int[]?)>(StringComparer.OrdinalIgnoreCase)
         {
             ["CEO"] = ([], null), ["COO"] = ([], null), ["CEO-PMO"] = ([], null),
-            ["SAL-SALES"] = ([1, 3], [1, 2, 3, 9, 11]), ["SAL-CON"] = ([1, 3], [1, 2, 3, 9, 11]), ["SAL-HEAD"] = ([1, 3], [1, 2, 3, 9, 11]), ["SAL-CS"] = ([11], [9, 11]),
-            ["OPS-PLAN"] = ([2, 4], [1, 2, 4, 5]), ["OPS-KIT"] = ([7], [2, 4, 5, 7, 8, 9]),
+            // ROLE-2 (D-202 c): NV kinh doanh / TP KD nhận Kế hoạch + Mua hàng + CSKH + đối soát = hợp khâu của SAL-SALES, SAL-CON, SAL-CS, OPS-SCM, OPS-PLAN; nhóm ngừng giữ dòng (0 người).
+            ["SAL-SALES"] = ([1, 2, 3, 4, 5, 6, 11], [1, 2, 3, 4, 5, 6, 7, 9, 11]), ["SAL-CON"] = ([1, 3], [1, 2, 3, 9, 11]), ["SAL-HEAD"] = ([1, 2, 3, 4, 5, 6, 11], [1, 2, 3, 4, 5, 6, 7, 9, 11]), ["SAL-CS"] = ([11], [9, 11]),
+            ["OPS-PLAN"] = ([2, 4], [1, 2, 4, 5]), ["OPS-KIT"] = ([7], [2, 4, 5, 7, 8, 9]), ["OPS-KIT-HEAD"] = ([7], [2, 4, 5, 7, 8, 9]),
             ["OPS-WH"] = ([5], [4, 5, 6, 7]), ["OPS-KSTORE"] = ([5], [4, 5, 6, 7]), ["OPS-SCM"] = ([5, 6], [4, 5, 6, 7]), ["OPS-SCM-HEAD"] = ([5, 6], [4, 5, 6, 7]),
-            ["QA"] = ([8], [5, 7, 8]), ["OPS-LOG"] = ([9, 10], [7, 9, 10, 11]), ["OPS-DRV"] = ([9], [7, 9, 10, 11]), ["OPS-POS"] = ([9, 11], [1, 9, 11]),
-            ["FIN-ACC"] = ([10], [6, 9, 10, 12]), ["FIN-IT"] = ([12], [12]),
+            ["QA"] = ([8], [5, 7, 8]), ["OPS-LOG"] = ([9, 10, 11], [1, 7, 9, 10, 11]), ["OPS-DRV"] = ([9], [7, 9, 10, 11]), ["OPS-POS"] = ([9, 11], [1, 9, 11]),
+            ["FIN-ACC"] = ([10], [6, 9, 10, 12]), ["FIN-ACC-HEAD"] = ([10], [6, 9, 10, 12]), ["FIN-IT"] = ([12], [12]), // ROLE-2: trưởng kiểu cộng thêm = khâu của nhóm nhân viên; QL giao vận ∪ điểm phát
         };
 
         /// <summary>HOME-1.3 (D-200 b): Tổng quan hoạt động của Trang chủ – chỉ đọc, không cần quyền Trung tâm Agent.</summary>
@@ -494,9 +495,10 @@ namespace AppDelicare.Services.Implement.Agent
         /// </summary>
         public static readonly IReadOnlyList<(string Owner, string Group)> OwnerGroups =
         [
-            ("Kinh doanh", "SAL-SALES"), ("Trưởng bếp", "OPS-KIT"), ("Trưởng ca bếp", "OPS-KIT"), ("Bếp", "OPS-KIT"), ("Tổ vệ sinh", "OPS-KIT"), ("Kế hoạch sản xuất", "OPS-PLAN"),
-            ("Nhân viên kho", "OPS-WH"), ("Mua hàng", "OPS-SCM"), ("QA", "QA"), ("Điều phối giao vận", "OPS-LOG"), ("Giao vận", "OPS-LOG"), ("Kế toán", "FIN-ACC"),
-            ("CSKH", "SAL-CS"), ("Nhân sự", "FIN-HR"), ("IT", "FIN-IT"),
+            // ROLE-2 (D-202 l): kế hoạch / mua hàng / CSKH → NV kinh doanh; bảo trì → Bếp trưởng (OPS-KIT-HEAD); "Trưởng bếp" giữ OPS-KIT (trưởng kiểu cộng thêm cũng ở nhóm này); không trỏ nhóm ngừng.
+            ("Kinh doanh", "SAL-SALES"), ("Trưởng bếp", "OPS-KIT"), ("Bếp trưởng", "OPS-KIT"), ("Bảo trì", "OPS-KIT-HEAD"), ("Trưởng ca bếp", "OPS-KIT"), ("Bếp", "OPS-KIT"), ("Tổ vệ sinh", "OPS-KIT"), ("Kế hoạch sản xuất", "SAL-SALES"), ("Kế hoạch", "SAL-SALES"),
+            ("Nhân viên kho", "OPS-WH"), ("Quản lý kho", "OPS-SCM-HEAD"), ("Mua hàng", "SAL-SALES"), ("QA", "QA"), ("Điều phối giao vận", "OPS-LOG"), ("Giao vận", "OPS-LOG"), ("Kế toán", "FIN-ACC"),
+            ("CSKH", "SAL-SALES"), ("Điểm phát", "OPS-DRV"), ("Tài xế", "OPS-DRV"), ("Nhân sự", "FIN-HR"), ("IT", "FIN-IT"),
         ];
 
         /// <summary>Mã nhóm của vai phụ trách đầu tiên khớp bảng (chuỗi "Nhân viên kho, Mua hàng" → OPS-WH).</summary>

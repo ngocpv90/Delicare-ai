@@ -21,8 +21,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Menu › Mục | screen-id | OPS-POS |
 |---|---|---|
 | Trang chủ › Trang chủ | `home` | X |
-| Trang chủ › Giao việc | `wf-task` | X + Thêm |
-| Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt |
+| Trang chủ › Giao việc | `wf-task` | X |
 | Kinh doanh › Khách hàng | `crm-customer` | X |
 | Kinh doanh › Đăng ký suất tuần | `crm-order-week` | X |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | X |

@@ -1,0 +1,34 @@
+[
+ {
+  "k": "5",
+  "msg": "lô: [{\"id\":\"3c055875-bab9-4806-8a6e-1ad0540f17ad\",\"no\":\"LO-261218-NC00321-05\",\"exp\":\"2027-01-27T00:00:00\",\"onHand\":60}]"
+ },
+ {
+  "k": "6",
+  "msg": "form: undefined"
+ },
+ {
+  "k": "6",
+  "msg": "hộp tem bao dở: In tem bao dở Bao đã mở còn hàng: dán tem mới lên bao, để bao dở phía trước để lần sau lấy trước. LO-261218-NC00321-05 – [DEMO] Gạo DEMOSQ88WLGAO Tem giữ nguyên mã lô / QR, ghi \"BAO DỞ – mở ngày …\", không ghi số kg. Để sau Xem tem Tải PDF In tem"
+ },
+ {
+  "k": "6",
+  "msg": "Tải PDF tem bao dở: downloads.htm.crdownload, tem-lo-LO-261218-NC00321-05-202612181315.pdf (đầu tệp Cr24) · thông báo: "
+ },
+ {
+  "k": "7",
+  "msg": "gợi ý 5 kg: [[\"LO-261218-NC00321-05\",5,true]]"
+ },
+ {
+  "k": "7",
+  "msg": "tồn lô: [[\"LO-261218-NC00321-05\",55,true,20]]"
+ },
+ {
+  "k": "js",
+  "msg": "[]"
+ },
+ {
+  "k": "api",
+  "msg": "[]"
+ }
+]

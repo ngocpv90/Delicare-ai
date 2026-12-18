@@ -9,7 +9,8 @@
 (function () {
   const U = UTIL, esc = U.esc;
   const FORMAT = /^[a-z0-9._-]{3,30}$/, RESERVED = ['admin', 'root', 'system', 'administrator', 'support'];
-  const SOD = [['OPS-SCM', 'OPS-SCM-HEAD', 'vừa lập vừa duyệt đề nghị mua'], ['SAL-SALES', 'SAL-HEAD', 'vừa sửa đơn vừa duyệt sửa đơn']];
+  // ROLE-2 (D-202 j): bản sao BusinessRules:Roles:ConflictPairs – bỏ cặp nhóm ngừng; thêm Nhân viên bếp + Nhân viên kho (thay kho bảo quản).
+  const SOD = [['SAL-SALES', 'SAL-HEAD', 'vừa sửa đơn vừa duyệt sửa đơn'], ['OPS-KIT', 'OPS-WH', 'vừa dùng hàng vừa giữ kho']];
   const cache = {};
   const isAdmin = () => !!(APP.adminAcc && APP.adminAcc.isAdmin && APP.adminAcc.isAdmin());
   const localCheck = u => !u ? 'Nhập tên đăng nhập' : !FORMAT.test(u) ? 'Chỉ chữ thường không dấu, số, dấu . _ - ; 3–30 ký tự' : RESERVED.includes(u) ? 'Tên dành riêng cho hệ thống' : null;

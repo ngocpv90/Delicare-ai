@@ -27,7 +27,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Phê duyệt › Phiếu kiểm kê – cấp 1 | `wf-inbox?type=scm-stockcount` | — | — | Duyệt |
 | Phê duyệt › Xếp xe chưa đủ hàng | `wf-inbox?type=log-load-short` | — | — | Duyệt |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — | Duyệt |
-| Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — | Duyệt |
+| Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | — | — | Duyệt |
 | Điều hành › Bảng điều hành | `dash-exec` | — | — | X |
 | Điều hành › Chỉ số kinh doanh | `kpi-daily` | — | — | X |
 | Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | X | X + Thêm (IX) |
@@ -37,13 +37,13 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | — | — | X |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | — | — | X |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | — | — | X |
-| Mua hàng › Kế hoạch & phiếu mua | `scm-purchase` | — | — | S (IX) |
+| Mua hàng › Kế hoạch & phiếu mua | `scm-purchase` | — | — | X (IX) |
 | Mua hàng › Đơn mua hàng | `scm-po` | X | — | X (IX) |
-| Mua hàng › Nhà cung cấp | `scm-supplier` | X | — | Q |
-| Mua hàng › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | — | — | Q |
+| Mua hàng › Nhà cung cấp | `scm-supplier` | X | — | X |
+| Mua hàng › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | — | — | X |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X | X | Q |
 | Quản lý Kho › Việc kho hôm nay | `scm-today` | S (In) | X | S (In) |
-| Quản lý Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | — | S | X |
+| Quản lý Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | S | S | S |
 | Quản lý Kho › Sơ chế hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-prep` | X | — | X |
 | Quản lý Kho › Tình trạng kho | `scm-inv-balance` | Q (IX) | X (IX) | Q (IX) |
 | Quản lý Kho › Chứng từ kho | `scm-docs` | X (IX) | X (IX) | X (IX) |
@@ -55,7 +55,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | S (IX) | — | S (IX) |
 | Quản lý Kho › Hủy hàng (tab của Chứng từ kho, không lên menu) | `scm-disposal` | S | S | S |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X | X |
-| Sản xuất › Sổ sản xuất | `prod-book` | — | X (IX) | — |
+| Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | X (IX) | X (IX) |
 | Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | S | — | — |
 | Chất lượng & ATTP › Hậu kiểm QA | `qc-review` | — | — | X |
 | Chất lượng & ATTP › Sự cố nhà cung cấp | `qc-supplier-issue` | — | — | X |
@@ -257,7 +257,7 @@ Mỗi lô có **một mã** (số lô `LO-…`, in cả bằng chữ dưới QR)
 3. Hộp **In tem lô**: mỗi lô một dòng, ô **Số tem (số kiện)** (mặc định 1, tối đa 500 tem / lần) → **Tải PDF tem** → mở PDF, in bằng máy in tem nhiệt khổ **50 × 30 mm**.
 4. Trên tem: QR (≥ 15 mm) + mã lô, tên + mã nguyên liệu, NCC, ngày nhận, **HSD chữ lớn**, khối lượng / kiện (số đạt ÷ số kiện), khung màu theo vùng bảo quản (**Mát** xanh · **Đông** tím · **Khô** cam), kệ (nếu lô đã cất vào vị trí), **ƯU TIÊN DÙNG TRƯỚC** (lô nhận có điều kiện), "Kiện k/n".
    **LOTX-1:** khối lượng in dạng **"~x kg / kiện (lúc nhập)"** – số lúc nhập, không phải số còn lại. Lần in đầu với ≥ 2 tem, hệ thống ghi nhớ cỡ kiện của lô (để biết bao nào đã mở).
-5. **Tem bao dở (LOTX-1):** xuất xong còn bao đã mở (tồn của lô không chia hết cỡ kiện) → hệ thống mời **In tem bao dở**: 1 tem, **cùng mã lô / QR**, ghi **"BAO DỞ – mở ngày dd/mm"**, không ghi kg. Dán lên bao dở, **để bao dở phía trước, lô mới xếp phía sau / bên dưới**. Lần xuất sau gợi ý **"Lấy bao dở trước"**.
+5. **Tem bao dở (LOTX-1):** xuất xong còn bao đã mở (tồn của lô không chia hết cỡ kiện) → hệ thống mời **In tem bao dở**: 1 tem, **cùng mã lô / QR**, ghi **"BAO DỞ – mở ngày dd/mm"**, không ghi kg – bấm **In tem** (hộp thoại in, chọn máy in tem) hoặc **Tải PDF** (lưu tệp rồi in sau); **Xem tem** để xem trước. Dán lên bao dở, **để bao dở phía trước, lô mới xếp phía sau / bên dưới**. Lần xuất sau gợi ý **"Lấy bao dở trước"** – trừ khi bao dở hạn dùng muộn hơn lô hạn sớm nhất quá ngưỡng hỏi lý do (mặc định khô 30 ngày, tươi 1 ngày – quản trị đổi trong cấu hình).
 
 **Quét tem khi xuất kho** (`scm-issue`, quyền **Sửa** phiếu xuất) – **LOTX-1 (D-197): quét = ghi nhận lô thực lấy**, lô gợi ý theo hạn dùng chỉ là gợi ý:
 1. Phiếu **Nháp** → nút **Quét lô** → hộp **Quét tem lô – phiếu …**; ô quét luôn sẵn con trỏ – bấm cò máy quét (hoặc gõ mã lô + Enter).

@@ -786,7 +786,7 @@
   // ---------- Biểu đồ – Chart.js (CHART-1, D-94; D-86 a) ----------
   // Một hàm chung UI.chart(spec) trả khung HTML (figure + canvas); Chart.js vẽ khi khung đã gắn vào trang (MutationObserver),
   // hủy biểu đồ khi khung rời trang / vẽ lại (không rò bộ nhớ). Giữ chữ ký cũ UI.bars / UI.lines / UI.donut (+ UI.combo, UI.hbars, UI.spark).
-  // spec: { type: 'bar' | 'line' | 'combo' | 'hbar' | 'donut' | 'spark', labels, series: [{ name, values, role?, color?, type?, dashed?, fill? }],
+  // spec: { type: 'bar' | 'line' | 'combo' | 'hbar' | 'donut' | 'spark', labels, series: [{ name, values, role?, color?, type?, dashed?, fill? }], stacked?,
   //         h, title, unit, min, max, pct, band: { min, max, label }, target: { v, label } | [..], badFn, total, totalLabel, dates }
   // role (màu theo nghĩa – D-94 c): plan / order (xanh nhạt) · deliver (xanh dương) · actual / receive (cam) · over (đỏ) · target (xám nét đứt) · ok (xanh lá).
   UI.CHART_COLORS = { plan: '#8DBBE8', order: '#8DBBE8', deliver: '#2F6FC4', actual: '#E8892B', receive: '#E8892B', served: '#5E9B3A', ok: '#5E9B3A', over: '#D64545', warn: '#E8892B', target: '#7D8590', neutral: '#9AA39B' };
@@ -825,7 +825,7 @@
   // DSX-1.3 (D-176 d): chữ trên đầu cột / cuối thanh (topText), chấm dưới cột (marks), chữ giữa 2 thanh ngang (gaps) – dùng chung, chỉ vẽ khi spec có.
   const markPlugin = { id: 'dcMarks', afterDatasetsDraw(c, a, o) {
     const sp = o && o.key && CH.cfg.get(o.key); if (!sp || (!sp.topText && !sp.marks && !sp.gaps)) return;
-    const ctx = c.ctx, x = c.chartArea, horiz = c.options.indexAxis === 'y', meta = c.getDatasetMeta(0), fam = (c.options.font && c.options.font.family) || 'sans-serif';
+    const ctx = c.ctx, x = c.chartArea, horiz = c.options.indexAxis === 'y', meta = c.getDatasetMeta(sp.stacked ? c.data.datasets.length - 1 : 0), fam = (c.options.font && c.options.font.family) || 'sans-serif';
     ctx.save(); ctx.font = '600 10.5px ' + fam;
     (meta.data || []).forEach((el, i) => {
       const t = sp.topText && sp.topText(i);
@@ -869,6 +869,8 @@
     const catAxis = { grid: { display: false }, border: { display: false }, ticks: { color: muted, font: { family, size: 11 }, autoSkip: true, maxRotation: 0, autoSkipPadding: 8, callback: function (v) { const l = this.getLabelForValue(v); return horiz && String(l).length > 22 ? String(l).slice(0, 21) + '…' : l; } } };
     if (sp.band) { const all = sp.series.flatMap(s => s.values).filter(v => v !== null && v !== undefined).concat([sp.band.min, sp.band.max]); delete valAxis.min; delete valAxis.max; valAxis.suggestedMin = sp.min !== undefined ? sp.min : Math.floor(Math.min(...all)); valAxis.suggestedMax = sp.max !== undefined ? sp.max : Math.ceil(Math.max(...all)); valAxis.grace = '8%'; valAxis.beginAtZero = false; }
     const scales = spark ? { x: { display: false }, y: { display: false, beginAtZero: false } } : horiz ? { x: valAxis, y: catAxis } : { x: catAxis, y: valAxis };
+    // HHN-1 (D-203 c): cột chồng (tiền hao hụt theo khâu) – sp.stacked; chữ tổng trên đỉnh cột qua sp.topText.
+    if (sp.stacked && !spark) { scales.x.stacked = true; scales.y.stacked = true; }
     // RPT-2 (D-148 e): series { axis: 'right' } → trục phải riêng (không kẻ lưới), cùng cách rút gọn số.
     if (!spark && !horiz && sp.series.some(s => s.axis === 'right')) scales.y2 = Object.assign({}, valAxis, { position: 'right', min: undefined, max: undefined, grid: { display: false }, ticks: Object.assign({}, valAxis.ticks) });
     return { type: base || 'bar', data: { labels: sp.labels, datasets }, options: { responsive: true, maintainAspectRatio: false, indexAxis: horiz ? 'y' : 'x', animation: { duration: 300 }, font: { family }, interaction: { mode: 'index', intersect: false, axis: horiz ? 'y' : 'x' }, layout: { padding: spark ? 2 : { top: 4, right: 8 } }, scales, plugins: { legend, tooltip: spark ? Object.assign(tip, { displayColors: false }) : tip, dcBand: { band: sp.band }, dcMarks: { key: fig.dataset.dcc } },

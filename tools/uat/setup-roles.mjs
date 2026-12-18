@@ -20,6 +20,7 @@ const positions = Object.fromEntries(list(await A.get('/Position/GetAll', { Page
 const groups = Object.fromEntries(((await A.get('/UserGroup/GetList')).data?.listItem || []).map(g => [g.code, g.id]));
 for (const r of ROLES) {
   if (!groups[r.group]) fail(`thiếu nhóm ${r.group} – chạy seed / D-134 trước`);
+  if (r.base && !groups[r.base]) fail(`thiếu nhóm ${r.base} (${r.group})`);
   if (!units[r.unit]) fail(`thiếu đơn vị ${r.unit} (${r.group})`);
   if (r.position && !positions[r.position]) { console.log(`  ! chức vụ ${r.position} không có – để trống (${r.group})`); r.position = null; }
 }
@@ -76,12 +77,13 @@ for (const r of ROLES) {
     if (APPLY) { const x = await A.form('/Employee/Update', empForm(emp), 'PUT'); if (!ok(x)) fail('sửa nhân viên', x); }
   } else same(`nhân viên ${emp.code}`);
 
-  // 2. tài khoản (dùng lại nếu có) – đúng 1 nhóm, đang hoạt động
+  // 2. tài khoản (dùng lại nếu có) – đúng 1 nhóm (trưởng kiểu cộng thêm – ROLE-2: nhóm nhân viên + nhóm trưởng, Vai trò chính = nhóm trưởng), đang hoạt động
+  const wantIds = [r.group, ...(r.base ? [r.base] : [])].map(g => groups[g]);
   let user = await findUser(r.user), temp = null;
   if (!user) {
-    did(`tạo tài khoản ${r.user} (nhóm ${r.group})`);
+    did(`tạo tài khoản ${r.user} (nhóm ${r.base ? r.base + ' + ' : ''}${r.group})`);
     if (APPLY) {
-      const x = await A.form('/User/Insert', { UserName: r.user, IsActive: true, ListUserGroupId: groups[r.group] });
+      const x = await A.form('/User/Insert', { UserName: r.user, IsActive: true, ListUserGroupId: wantIds.join(',') });
       if (!ok(x)) { fail('tạo tài khoản', x); continue; }
       temp = x.data?.tempPassword; user = await findUser(r.user);
     }
@@ -90,7 +92,13 @@ for (const r of ROLES) {
     const full = (await A.get('/User/GetById', { id: user.id })).data || {};
     const cur = String(full.listUserGroupId || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
     const want = groups[r.group].toLowerCase(), extra = cur.filter(g => g !== want);
-    if (!cur.includes(want) || extra.length) {
+    if (r.base) {
+      const wantSet = wantIds.map(x => x.toLowerCase()).sort().join(',');
+      if (cur.slice().sort().join(',') !== wantSet || String(full.primaryGroupId || '').toLowerCase() !== want) {
+        did(`${r.user}: nhóm ${r.base} + ${r.group}, Vai trò chính ${r.group}`);
+        if (APPLY) { const x = await A.form('/User/Update', { Id: user.id, UserName: r.user, IsActive: true, ListUserGroupId: wantIds.join(','), PrimaryGroupId: groups[r.group] }, 'PUT'); if (!ok(x)) fail('đặt nhóm trưởng', x); }
+      } else same(`${r.user}: nhóm đúng`);
+    } else if (!cur.includes(want) || extra.length) {
       did(`${r.user}: chỉ thuộc nhóm ${r.group} (bỏ ${extra.length} nhóm khác)`);
       if (APPLY) { const x = await A.json('/User/SetGroupsMany', { userIds: [user.id], addGroupIds: cur.includes(want) ? [] : [groups[r.group]], removeGroupIds: extra }); if (!ok(x)) fail('đặt nhóm', x); }
     } else same(`${r.user}: nhóm đúng`);
@@ -138,14 +146,15 @@ const strange = ((await A.get('/User/GetList', { Keyword: 'uat.' })).data?.listI
 for (const u of strange) did(`khóa tài khoản lạ ${u.userName}`);
 if (APPLY && strange.length) { const x = await A.json('/User/LockMany', { userIds: strange.map(u => u.id) }); if (!ok(x)) fail('khóa tài khoản lạ', x); }
 
-// 6. trưởng đơn vị – chỉ khi đơn vị chưa có trưởng (không ghi đè trưởng thật)
+// 6. trưởng đơn vị – chỉ khi đơn vị chưa có trưởng (không ghi đè trưởng thật); takeHead (ROLE-2): lấy lại từ nhân viên [UAT] khác (vd trưởng cũ uat.fin-acc → uat.fin-acc-head)
+const uatEmpIds = new Set(result.filter(x => x.emp).map(x => x.emp.id));
 const unitsNow = Object.fromEntries(list(await A.get('/OrganizationUnit/GetAll', { PageSize: 500 })).map(o => [o.code, o]));
 for (const r of result.filter(x => x.head && x.emp)) {
   for (const code of r.head) {
     const u = unitsNow[code];
     if (!u) { fail(`không có đơn vị ${code}`); continue; }
     if (u.managerId === r.emp.id) { same(`trưởng ${code} = ${r.user}`); continue; }
-    if (u.managerId) { console.log(`  · ${code} đã có trưởng khác – giữ nguyên (ghi UAT_ROLES)`); continue; }
+    if (u.managerId && !(r.takeHead && uatEmpIds.has(u.managerId))) { console.log(`  · ${code} đã có trưởng khác – giữ nguyên (ghi UAT_ROLES)`); continue; }
     did(`trưởng đơn vị ${code} = ${r.user}`);
     if (APPLY) { const x = await A.json('/OrganizationUnit/SetManager', { id: u.id, employeeId: r.emp.id }); if (!ok(x)) fail('gán trưởng ' + code, x); }
   }

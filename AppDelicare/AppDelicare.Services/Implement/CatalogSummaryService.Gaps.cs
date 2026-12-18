@@ -14,11 +14,11 @@ namespace AppDelicare.Services.Implement
     /// </summary>
     public partial class CatalogSummaryService
     {
-        /// <summary>19 nhóm quyền chuẩn (ORG_STRUCTURE §2, D-79 / D-124).</summary>
+        /// <summary>ROLE-2 (D-202 a): mã nhóm của 20 vai thực tế (7 nhóm ngừng OPS-PLAN, OPS-SCM, OPS-KSTORE, OPS-POS, OPS-MNT, SAL-CON, SAL-CS là ngoài chuẩn – khối LEGACY).</summary>
         public static readonly string[] StandardGroupCodes =
         [
-            "CEO", "CEO-PMO", "COO", "OPS-PLAN", "OPS-SCM", "OPS-WH", "OPS-SCM-HEAD", "OPS-KIT", "OPS-LOG", "OPS-POS", "OPS-MNT",
-            "SAL-SALES", "SAL-CON", "SAL-HEAD", "SAL-CS", "FIN-ACC", "FIN-HR", "FIN-IT", "QA",
+            "CEO", "CEO-PMO", "COO", "FIN-HR-HEAD", "FIN-HR", "FIN-ACC-HEAD", "FIN-ACC", "SAL-HEAD", "SAL-SALES", "QA",
+            "OPS-KIT-HEAD", "OPS-KIT", "OPS-SCM-HEAD", "OPS-WH", "OPS-LOG", "OPS-DRV", "SEC-HEAD", "SEC", "FIN-IT", "OPS-SUPPORT",
         ];
 
         private sealed record GapSheet(string Name, string Owner, string Screen, string[] Headers, List<object?[]> Rows);

@@ -384,6 +384,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string ReasonRequired = "Lý do là bắt buộc (3–1000 ký tự)";
             // T12 – duyệt
             public static readonly string ApprovalAlreadyPending = "Đã có yêu cầu duyệt đang chờ cho chứng từ này";
+            /// <summary>ROLE-2 (D-202 j): ghi trên bước duyệt bị bỏ qua khi người lập là người duyệt duy nhất của cấp đó.</summary>
+            public static readonly string ApprovalSelfOnlyStepSkipped = "Bỏ qua: người lập là người duyệt duy nhất của cấp này – chuyển thẳng cấp sau (không tự duyệt)";
             public static readonly string ApprovalNotPending = "Yêu cầu không còn chờ duyệt (trạng thái: {0})";
             public static readonly string ApprovalNoRight = "Bạn không có quyền duyệt loại yêu cầu này";
             public static readonly string ApprovalPayloadChanged = "Nội dung chứng từ đã thay đổi sau khi gửi duyệt – gửi duyệt lại";
@@ -958,6 +960,9 @@ namespace AppDelicare.Model.Helper
             public static readonly string WorkTaskNoAssignRight = "Tài khoản chưa có quyền Giao việc – liên hệ quản trị";
             public static readonly string WorkTaskNoUnit = "Tài khoản chưa là trưởng đơn vị nào (Đơn vị tổ chức › Trưởng đơn vị) – chưa giao việc được";
             public static readonly string WorkTaskTitleRequired = "Nhập việc cần làm";
+            /// <summary>HHN-1 (D-203 i): việc giao từ bất thường hao hụt đã có và chưa xong.</summary>
+            public static readonly string WorkTaskSourceDuplicate = "Bất thường này đã được giao xử lý ({0}) và chưa xong";
+            public static readonly string WorkTaskSourceInvalid = "Nguồn việc không hợp lệ";
             public static readonly string WorkTaskAssigneeRequired = "Chọn một người nhận hoặc một vai";
             public static readonly string WorkTaskAssigneeInvalid = "Người / vai nhận không còn hoạt động";
             public static readonly string WorkTaskOutOfScope = "Người / vai nhận ngoài đơn vị anh / chị phụ trách";

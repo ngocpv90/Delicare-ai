@@ -426,7 +426,7 @@ namespace AppDelicare.Services.Implement
                 var db = _unitOfWork.DbContext;
                 var ids = lines.Select(l => l.IngredientId).ToList();
                 var names = await db.Ingredient.AsNoTracking().Where(i => ids.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => $"{i.Code} {i.Name}");
-                var users = await RecipientResolver.UsersInGroupsAsync(db, ["OPS-SCM", "OPS-SCM-HEAD"]);
+                var users = await RecipientResolver.UsersInGroupsAsync(db, ["SAL-SALES", "SAL-HEAD", "OPS-SCM-HEAD"]); // ROLE-2 (D-202 l): mua hàng → Kinh doanh
                 if (users.Count == 0)
                 {
                     return;

@@ -247,7 +247,7 @@ namespace AppDelicare.Services.Implement
             {
                 var db = _unitOfWork.DbContext;
                 var requester = await db.PurchaseRequest.AsNoTracking().Where(p => p.Id == prId).Select(p => p.RequesterId ?? p.CreatedBy).FirstOrDefaultAsync();
-                var buyers = await Messaging.RecipientResolver.UsersInGroupsAsync(db, ["OPS-SCM", "OPS-SCM-HEAD"]);
+                var buyers = await Messaging.RecipientResolver.UsersInGroupsAsync(db, ["SAL-SALES", "SAL-HEAD", "OPS-SCM-HEAD"]); // ROLE-2 (D-202 l): mua hàng → Kinh doanh
                 var to = buyers.Concat(requester is { } r ? [r] : []).Distinct().ToList();
                 if (to.Count == 0)
                 {
