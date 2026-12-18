@@ -207,7 +207,7 @@ namespace AppDelicare.Services.Implement
                 request.BusinessRegistrationNumber = request.RegistrationPlace = request.Industry = request.CompanySize = null;
                 request.RegistrationDate = null;
                 string? lastFirst = CustomerRules.Clean(string.Join(" ", new[] { CustomerRules.Clean(request.LastName), CustomerRules.Clean(request.FirstName) }.Where(x => x != null)));
-                name = CustomerRules.Clean(request.Name) ?? CustomerRules.Clean(request.LegalName) ?? lastFirst;
+                name = CustomerRules.Clean(request.Name) ?? lastFirst ?? CustomerRules.Clean(request.LegalName);
                 // Q2: một ô – 12 số là CCCD, 10 số là MST cá nhân; bên gọi cũ gửi riêng IdentityNumber vẫn nhận.
                 if (request.TaxCode != null && CustomerRules.IsIdentity(request.TaxCode))
                 {
@@ -227,6 +227,10 @@ namespace AppDelicare.Services.Implement
             if (errors.Count > 0)
             {
                 return errors[0].Message;
+            }
+            if (biz && request.ListLocation != null && await CheckRecipientsAsync(request, exist) is { } recipientError)
+            {
+                return recipientError;
             }
 
             // D-63 g: chi nhánh phục vụ – bắt buộc khi đã khai báo chi nhánh; đúng 1 chi nhánh → tự gán (FIX-E2E-1.1).
@@ -323,6 +327,37 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>
+        /// LOC-1 + Q1 (anh duyệt 18/12): người nhận điểm giao của khách DN phải là người liên hệ – kiểm TRƯỚC khi ghi theo bảng liên hệ gửi kèm
+        /// (danh sách sau khi lưu); không gửi bảng liên hệ → theo liên hệ đang hoạt động trong DB. Người nhận đang lưu không đổi → giữ (dữ liệu cũ). Để trống được.
+        /// </summary>
+        private async Task<string?> CheckRecipientsAsync(CustomerRequest request, Customer? exist)
+        {
+            var db = _unitOfWork.DbContext;
+            List<(string? Name, string? Phone)> contacts = request.ListContact != null
+                ? [.. request.ListContact.Select(c => (c.FullName, c.Phone))]
+                : exist == null ? [] : [.. (await db.CustomerContact.AsNoTracking()
+                    .Where(c => c.CustomerId == exist.Id && !c.IsDeleted && (c.Status == null || c.Status == ActiveStatus))
+                    .Select(c => new { c.FullName, c.Name, c.Phone }).ToListAsync()).Select(c => (c.FullName ?? c.Name, c.Phone))];
+            var stored = exist == null ? [] : await db.CustomerDeliveryLocation.AsNoTracking().Where(x => x.CustomerId == exist.Id && !x.IsDeleted)
+                .Select(x => new { x.Id, x.ContactName, x.ContactPhone }).ToListAsync();
+            static bool Same(string? a, string? b) => CustomerRules.Clean(a) is { } x && CustomerRules.Clean(b) is { } y && string.Equals(x, y, StringComparison.OrdinalIgnoreCase);
+            for (int i = 0; i < request.ListLocation!.Count; i++)
+            {
+                var l = request.ListLocation[i];
+                if (l.ContactName == null) continue;
+                var old = l.Id == null ? null : stored.FirstOrDefault(x => x.Id == l.Id);
+                if (old != null && Same(old.ContactName, l.ContactName) && (l.ContactPhone == null || Same(CustomerRules.NormalizePhone(old.ContactPhone), l.ContactPhone))) continue;
+                var byName = contacts.Where(c => Same(c.Name, l.ContactName)).ToList();
+                if (byName.Count > 0 && (l.ContactPhone == null || byName.Any(c => c.Phone == null || Same(CustomerRules.NormalizePhone(c.Phone), l.ContactPhone)))) continue;
+                string list = contacts.Count == 0 ? "khách chưa có người liên hệ"
+                    : string.Join(", ", contacts.Select(c => c.Name + (c.Phone != null ? $" ({c.Phone})" : string.Empty)));
+                return string.Format(ConstantHelper.Message.CustomerLocationRow, i + 1,
+                    string.Format(byName.Count == 0 ? ConstantHelper.Message.LocationRecipientNotContact : ConstantHelper.Message.LocationRecipientPhoneMismatch, l.ContactName, list));
+            }
+            return null;
+        }
+
+        /// <summary>
         /// D-205 h: đồng bộ bảng người liên hệ – có Id → sửa, không Id → tạo, dòng đang hoạt động không gửi lên → xóa mềm
         /// (liên hệ gắn tài khoản khách – bot Zalo, AI-19 – chuyển Ngừng hoạt động thay vì xóa để giữ liên kết). Trả số liên hệ đang hoạt động.
         /// </summary>
@@ -360,7 +395,7 @@ namespace AppDelicare.Services.Implement
                 if (add) _unitOfWork.CustomerContactRepository.Add(row);
                 else _unitOfWork.CustomerContactRepository.Update(row);
             }
-            // Dòng chính cũ không còn trong bảng → bỏ cờ chính (mỗi khách ≤ 1 liên hệ chính).
+            // Liên hệ gắn tài khoản khách (UserId – bot Zalo) không còn trong bảng → Ngừng hoạt động + bỏ cờ chính (giữ liên kết tài khoản).
             foreach (var old in existing.Where(x => !kept.Contains(x.Id) && x.UserId != null && (x.Status == null || x.Status == ActiveStatus)))
             {
                 old.Status = InactiveStatus;
