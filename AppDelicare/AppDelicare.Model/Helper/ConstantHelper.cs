@@ -488,6 +488,10 @@ namespace AppDelicare.Model.Helper
             public static readonly string TransferSameLocation = "Kho / vị trí nhận phải khác kho / vị trí chuyển";
             /// <summary>WH2-E15-3: gửi duyệt công thức có nguyên liệu đơn vị đếm định lượng / suất bất thường (không chặn).</summary>
             public static readonly string RecipeCountUnitWarning = "Đã gửi duyệt. Cảnh báo định lượng – kiểm lại đơn vị: {0}";
+            /// <summary>KIT4-E08-1: định lượng / suất vượt mức chặn (nhầm đơn vị) → chặn gửi duyệt / khóa / áp dụng công thức.</summary>
+            public static readonly string RecipePortionBlocked = "Định lượng bất thường – có thể nhập nhầm đơn vị (vd số gam ghi thành kg): {0}. Định lượng công thức tính cho {1} suất – sửa dòng rồi gửi lại";
+            /// <summary>KIT4-E08-1: kế hoạch mua / MRP – món dùng công thức có định lượng / suất bất thường (nhu cầu có thể sai).</summary>
+            public static readonly string MrpRecipePortionAbnormal = "Cảnh báo: món {0} ({1}) có định lượng bất thường – {2}. Nhu cầu mua có thể sai, báo Bếp trưởng sửa công thức trước khi đặt hàng";
             public static readonly string InsufficientAvailable = "Không đủ tồn khả dụng của {0}: còn {1}, cần {2}";
             // XK-1 (D-195): phiếu xuất Bổ sung / Khác, bếp xin xuất thêm.
             public static readonly string IssueKindInvalid = "Loại phiếu xuất không hợp lệ – chọn Bổ sung cho bếp hoặc Khác";

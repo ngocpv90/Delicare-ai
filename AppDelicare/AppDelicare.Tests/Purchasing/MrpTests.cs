@@ -151,6 +151,34 @@ namespace AppDelicare.Tests.Purchasing
         }
 
         [Fact]
+        public async Task Calculate_warns_dish_whose_locked_recipe_has_abnormal_portion()
+        {
+            // KIT4-E08-1: công thức đã khóa "Gạo 12.000 kg / 100 suất" (120 kg / suất – số gam ghi thành kg) → cảnh báo nhu cầu có thể sai, không tự sửa số.
+            using var noBuffer = OptionBuffer(0);
+            var rules = _factory.Services.GetRequiredService<IOptions<BusinessRulesOptions>>().Value;
+            rules.RecipeMeasureUnitPerPortionMax["KG-MRPK4"] = 1.5m;
+            try
+            {
+                var s = await SeedAsync("MRPK4", new DateTime(2026, 12, 22));
+                await _factory.SeedAsync(async db =>
+                {
+                    var dish = await db.Dish.SingleAsync(d => d.Code == "COM-MRPK4");
+                    var recipe = await db.Recipe.SingleAsync(r => r.DishId == dish.Id);
+                    recipe.SnapshotJson = Snapshot((s.Rice, 12000, s.Kg, null));
+                });
+                using var c = _factory.CreateAuthorizedClient();
+                var result = (await Calculate(c, s)).Ok();
+                var warnings = result.GetProperty("listWarning").EnumerateArray().Select(w => w.GetString()).ToList();
+                warnings.Should().Contain(w => w!.Contains("Cơm MRPK4") && w.Contains("Gạo MRPK4 120 kg / suất") && w.Contains("định lượng bất thường"));
+                warnings.Should().NotContain(w => w!.Contains("Thịt kho MRPK4") && w.Contains("định lượng bất thường"));
+            }
+            finally
+            {
+                rules.RecipeMeasureUnitPerPortionMax.Remove("KG-MRPK4");
+            }
+        }
+
+        [Fact]
         public async Task Calculate_hand_checked_requirements_shortage_safety_stock_moq_and_draft_purchase_request()
         {
             // Số tay của T14 (chia đều 2 lựa chọn, không dự phòng) – dự phòng lựa chọn T14.1 thử riêng ở test dưới.

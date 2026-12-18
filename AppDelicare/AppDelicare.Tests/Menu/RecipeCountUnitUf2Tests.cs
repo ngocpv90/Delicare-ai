@@ -6,7 +6,8 @@ namespace AppDelicare.Tests.Menu
 {
     /// <summary>
     /// WH2-E15-3 (UAT-FULL-2): gửi duyệt công thức có nguyên liệu đơn vị đếm (Hũ / Cái – DecimalPrecision = 0) định lượng / suất ngoài [0,1; 10]
-    /// → vẫn gửi được, thông báo cảnh báo nêu tên + số / suất; nguyên liệu kg không bị cảnh báo.
+    /// → vẫn gửi được, thông báo cảnh báo nêu tên + số / suất; nguyên liệu kg không bị cảnh báo. KIT4-E08-1: > 10 × 3 / suất (vd 100 Hũ / suất) nay bị chặn
+    /// (RecipePortionBlockKit4Tests) → ca cảnh báo dùng 15 Hũ / suất.
     /// </summary>
     public class RecipeCountUnitUf2Tests(InMemoryApiFactory factory) : IClassFixture<InMemoryApiFactory>
     {
@@ -25,12 +26,12 @@ namespace AppDelicare.Tests.Menu
             });
             using var c = factory.CreateAuthorizedClient();
             Guid recipe = (await c.PostFormAsync("/api/Recipe/CreateVersion", ("DishId", dish))).Ok().GetProperty("id").GetGuid();
-            (await c.PostFormAsync("/api/RecipeLine/Insert", ("RecipeId", recipe), ("IngredientId", jelly), ("Quantity", 10000m), ("UnitId", hu))).Ok();
+            (await c.PostFormAsync("/api/RecipeLine/Insert", ("RecipeId", recipe), ("IngredientId", jelly), ("Quantity", 1500m), ("UnitId", hu))).Ok();
             (await c.PostFormAsync("/api/RecipeLine/Insert", ("RecipeId", recipe), ("IngredientId", nem), ("Quantity", 5m), ("UnitId", cai))).Ok();
             (await c.PostFormAsync("/api/RecipeLine/Insert", ("RecipeId", recipe), ("IngredientId", rice), ("Quantity", 0.5m), ("UnitId", kg))).Ok();
             var r = await c.PostFormAsync("/api/Recipe/Submit", ("id", recipe));
             r.Code.Should().Be(200);
-            r.Message.Should().Contain("Thạch cốc UF2 100 Hũ / suất").And.Contain("Nem rán UF2 0,05 Cái / suất").And.NotContain("Gạo UF2");
+            r.Message.Should().Contain("Thạch cốc UF2 15 Hũ / suất").And.Contain("Nem rán UF2 0,05 Cái / suất").And.NotContain("Gạo UF2");
         }
     }
 }

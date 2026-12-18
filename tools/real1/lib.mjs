@@ -54,6 +54,7 @@ export async function login(user) {
   return {
     get: async u => parse(await fetch(API + u, { headers: H })),
     form: async (u, o) => parse(await fetch(API + u, { method: 'POST', headers: { ...H, 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(clean(o)) })),
+    put: async (u, o) => parse(await fetch(API + u, { method: 'PUT', headers: { ...H, 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(clean(o)) })),
     json: async (u, o) => parse(await fetch(API + u, { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify(o) })),
     upload: async (u, fields, fileField, filePath) => {
       const fd = new FormData();
