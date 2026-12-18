@@ -320,7 +320,7 @@
     // KD-1.0 (D-165 ③): "Hết hạn duyệt" (nhãn thường) · "Bot đã từ chối" (đỏ).
     const attTone = a => a.code === 'BOT_REFUSED' ? 'red' : a.code === 'APPROVAL_EXPIRED' ? '' : a.tone === 'info' ? 'blue' : 'orange';
     const canEdit = Store.perm('crm-order').edit !== false, canAdd = Store.perm('crm-order').add !== false;
-    const att = r => r.listAttention.map(a => `<span class="tag ${attTone(a)}">${esc(a.label)}</span>${a.action === 'CONFIRM' && canEdit ? ` <button class="btn sm" data-odok="${esc(r.orderId)}">Xác nhận</button>` : a.action === 'APPROVE' && Store.canApprove && Store.canApprove('crm-order') ? ` <button class="btn sm orange" data-odap="${esc(r.orderId)}">Duyệt</button>` : ''}`).join(' ');
+    const att = r => r.listAttention.map(a => `<span class="tag ${attTone(a)}">${esc(a.label)}</span>${a.action === 'CONFIRM' && canEdit ? ` <button class="btn sm" data-odok="${esc(r.orderId)}">Xác nhận</button>` : a.action === 'APPROVE' && a.approvalRequestId && Store.canApprove && Store.canApprove('crm-order') ? ` <button class="btn sm orange" data-odap="${esc(a.approvalRequestId)}" data-odlbl="${esc(r.locationName || '')}">Duyệt</button>` : ''}`).join(' ');
     // Nút cuối dòng: Đổi số (dòng có đơn, chưa hủy, chưa giao – kể cả Đang nấu khi còn hạn 23:59, SALES3-E05-1) · Nhập số (điểm chưa có đơn).
     const actBtn = (c, r) => {
       if (r.status === 'Cancelled' || r.progress >= 4) return '';
@@ -377,7 +377,19 @@
       APP.orderChange({ title: (c ? c.customerName : '') + (r ? ' · ' + (r.locationName || '') : ''), mealDate: d.mealDate, customerId: cid, locationId: loc, suggestion: r && r.suggestion, changeWindow: win, onDone: reload,
         onExtra: () => odExtra(el, f, { customerId: cid, locationId: loc }) });
     });
-    body.querySelectorAll('[data-odap]').forEach(b => b.onclick = e => { e.stopPropagation(); APP.openDetail('Order', b.dataset.odap, f); });
+    // APR-SELF-1: Duyệt / Từ chối ngay trên dòng (ApprovalRequest/Decide – máy chủ kiểm quyền + người gửi không tự duyệt).
+    body.querySelectorAll('[data-odap]').forEach(b => b.onclick = e => {
+      e.stopPropagation();
+      UI.modal({ title: 'Phê duyệt đơn' + (b.dataset.odlbl ? ' · ' + b.dataset.odlbl : ''), size: 'sm',
+        body: `<div class="field"><label>Ý kiến phê duyệt</label><textarea class="input" id="odApN" rows="3" placeholder="Bắt buộc khi từ chối"></textarea></div>`,
+        foot: '<button class="btn" data-close>Đóng</button><button class="btn danger" id="odApNo">Từ chối</button><button class="btn primary" id="odApOk">Duyệt</button>',
+        onMount: (m, close) => {
+          const go = ok => { const note = m.querySelector('#odApN').value.trim(); if (!ok && !note) return UI.toast('Nhập lý do từ chối', 'warn');
+            Store.act('ApprovalRequest/Decide', { form: { Id: b.dataset.odap, Approve: ok, Note: note || null }, tables: ['Order', 'OrderLine', 'ApprovalRequest'] })
+              .then(x => { if (!x.ok) return; close(); UI.toast(ok ? 'Đã duyệt' : 'Đã từ chối', ok ? 'ok' : 'warn'); reload(); }); };
+          m.querySelector('#odApOk').onclick = () => go(true); m.querySelector('#odApNo').onclick = () => go(false);
+        } });
+    });
     body.querySelectorAll('[data-odok]').forEach(b => b.onclick = e => {
       e.stopPropagation();
       const { r } = rowOf(b.dataset.odok);
