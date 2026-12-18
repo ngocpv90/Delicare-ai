@@ -69,7 +69,9 @@
 .pm-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.pm-head h1{font-size:20px;margin:0}.pm-head .grow{flex:1}.pm-nav{display:flex;gap:6px;align-items:center;font-size:13px;color:#5E6853}
 .pm-reason{font-size:12px;color:#A12B1F}
 /* SCM-WEEK-NAV: ngày đã qua / hôm nay – chỉ xem */
-.pm-grid th.dh.past{background:#F3F4F1;color:#7A846F}.pm-grid td.past{background:#FAFAF8}.pm-t.ps{background:#EEF1EA;color:#5E6853}.pm-per{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pm-per b{min-width:150px;text-align:center;font-size:14px}
+.pm-grid th.dh.past{background:#F3F4F1;color:#7A846F}.pm-grid td.past{background:#FAFAF8}.pm-t.ps{background:#EEF1EA;color:#5E6853}.pm-per{display:flex;gap:4px;align-items:center;flex-wrap:nowrap}.pm-per b{white-space:nowrap;text-align:center;font-size:14px;padding:0 4px}.pm-per .pm-dc{padding:4px 10px;white-space:nowrap}.pm-per .sep{width:1px;height:24px;background:#DCE2D3;margin:0 4px}
+.pm-tool .dl-search{flex:0 1 240px;min-width:160px}.pm-tool #pmSup{max-width:200px}
+@media (max-width:1180px){.pm-per{flex-wrap:wrap}}
 @media (max-width:640px){.pm-qty{width:72px}.pm-sup{min-width:140px}}`;
     document.head.appendChild(s);
   }
@@ -145,12 +147,11 @@
     const x = st.plan;
     if (!x.ok) { tool.innerHTML = ''; body.innerHTML = `<div class="pm-pad muted">${esc(x.message || 'Không tải được kế hoạch mua')}</div>`; return; }
     const d = x.data, sups = [...new Set(d.listRow.map(r => r.supplierName || 'Chưa có nhà cung cấp'))].sort();
-    tool.innerHTML = `<div class="toolbar dl-tool ow4-tool"><div class="dl-search">${I('search')}<input class="input" id="pmQ" placeholder="Tìm nguyên liệu, nhà cung cấp…" value="${esc(st.q)}" aria-label="Tìm nguyên liệu, nhà cung cấp"></div>
+    tool.innerHTML = `<div class="toolbar dl-tool ow4-tool pm-tool"><div class="dl-search">${I('search')}<input class="input" id="pmQ" placeholder="Tìm nguyên liệu, nhà cung cấp…" value="${esc(st.q)}" aria-label="Tìm nguyên liệu, nhà cung cấp"></div>
       <select class="input" id="pmSup" aria-label="Nhà cung cấp" style="max-width:240px"><option value="">Nhà cung cấp: tất cả</option>${sups.map(s => `<option ${st.sup === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
       <button type="button" class="dl-dd${st.only ? ' on' : ''}" id="pmOnly" aria-pressed="${st.only}">Chỉ thiếu / dư</button>
       <span class="grow"></span>
-      <div class="pm-per"><button class="btn sm" id="pmPrev" aria-label="Tuần trước">‹</button><b>${st.per ? 'Tuần ' + dd(st.per) + ' – ' + dd(addDays(st.per, 6)) : '9 ngày tới'}</b><button class="btn sm" id="pmNext" aria-label="Tuần sau">›</button>
-        <button type="button" class="pm-dc${!st.per ? ' on' : ''}" data-per="">9 ngày tới</button><button type="button" class="pm-dc${st.per === mondayOf(todayStr()) ? ' on' : ''}" data-per="0">Tuần này</button><button type="button" class="pm-dc${st.per === addDays(mondayOf(todayStr()), 7) ? ' on' : ''}" data-per="7">Tuần sau</button></div></div>`;
+      <div class="pm-per"><button class="btn sm" id="pmPrev" aria-label="Tuần trước">‹</button><b>${st.per ? 'Tuần ' + dd(st.per) + ' – ' + dd(addDays(st.per, 6)) : '9 ngày tới'}</b><button class="btn sm" id="pmNext" aria-label="Tuần sau">›</button><span class="sep"></span><button type="button" class="pm-dc${!st.per ? ' on' : ''}" data-per="">9 ngày tới</button><button type="button" class="pm-dc${st.per === mondayOf(todayStr()) ? ' on' : ''}" data-per="0">Tuần này</button><button type="button" class="pm-dc${st.per === addDays(mondayOf(todayStr()), 7) ? ' on' : ''}" data-per="7">Tuần sau</button></div></div>`;
     const g = s => tool.querySelector(s);
     const setPer = v => { st.per = v; st.plan = null; draw(el, f); };
     g('#pmPrev').onclick = () => setPer(addDays(st.per || mondayOf(todayStr()), st.per ? -7 : 0));
