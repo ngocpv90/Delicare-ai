@@ -94,7 +94,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | X | X | X | X | — | — | — | — | S | — | — | — | — | — | — | — | — | — | — | X | S (IX) |
 | Giao hàng › Giao hàng hôm nay | `log-route` | X | X | X | — | — | — | — | — | — | S | — | — | — | — | X | X | — | — | — | X | X |
 | Giao hàng › Chuyến của tôi | `log-my-trip` | X | X | X | — | — | — | — | — | — | Sửa | S | — | — | — | — | — | — | — | — | X | — |
-| Giao hàng › Sổ giao hàng | `log-execution` | X | X | X | — | — | — | — | — | X | S | — | S | — | — | X | X | X | X (IX) | — | X | X |
+| Giao hàng › Sổ giao hàng | `log-execution` | X | X | X | — | — | — | — | — | — | S | — | S | — | — | X | X | X | X (IX) | — | X | X |
 | Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | X | X | X | — | — | — | — | — | — | S | — | S | — | — | X | X | — | X + Thêm (IX) | — | X | — |
 | Nhân sự › Nhân viên | `adm-employee` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | X | — |
 | Nhân sự › Phân ca | `hr-shift-assign` | X | X | X | — | — | — | — | — | X | — | — | — | — | — | — | — | — | — | S (IX) | X | — |
@@ -167,7 +167,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
   OPS-WH        vào  47 mục · ô quyền  123
   OPS-KSTORE    vào  26 mục · ô quyền   51
   OPS-SCM-HEAD  vào  64 mục · ô quyền  178
-  OPS-KIT       vào  58 mục · ô quyền  105
+  OPS-KIT       vào  57 mục · ô quyền  104
   OPS-LOG       vào  41 mục · ô quyền   81
   OPS-DRV       vào  10 mục · ô quyền   12
   OPS-POS       vào  25 mục · ô quyền   43

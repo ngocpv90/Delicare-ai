@@ -395,7 +395,6 @@ INSERT INTO @R VALUES
     (N'AGENT_KITCHEN', N'#/knowledge?folder=80'),
     (N'AGENT_KITCHEN', N'#/knowledge?folder=80-hdsd'),
     (N'AGENT_KITCHEN', N'#/knowledge?folder=99'),
-    (N'AGENT_KITCHEN', N'#/log-execution'),
     (N'AGENT_KITCHEN', N'#/log-packaging-norm'),
     (N'AGENT_KITCHEN', N'#/log-packaging-type'),
     (N'AGENT_KITCHEN', N'#/log-packing-order'),
@@ -465,9 +464,9 @@ INSERT INTO @R VALUES
     (N'AGENT_QA', N'#/qc-cleaning'),
     (N'AGENT_QA', N'#/qc-cleaning-result'),
     (N'AGENT_QA', N'#/qc-inspection'),
-    (N'AGENT_QA', N'#/qc-record');
+    (N'AGENT_QA', N'#/qc-record'),
+    (N'AGENT_QA', N'#/qc-review');
 INSERT INTO @R VALUES
-    (N'AGENT_QA', N'#/qc-review'),
     (N'AGENT_QA', N'#/qc-supplier-issue'),
     (N'AGENT_QA', N'#/qc-temperature'),
     (N'AGENT_QA', N'#/scm-docs'),
@@ -535,7 +534,6 @@ INSERT INTO @R VALUES
     (N'AGENT_PKG', N'#/knowledge?folder=80'),
     (N'AGENT_PKG', N'#/knowledge?folder=80-hdsd'),
     (N'AGENT_PKG', N'#/knowledge?folder=99'),
-    (N'AGENT_PKG', N'#/log-execution'),
     (N'AGENT_PKG', N'#/log-packaging-norm'),
     (N'AGENT_PKG', N'#/log-packaging-type'),
     (N'AGENT_PKG', N'#/log-packing-order'),

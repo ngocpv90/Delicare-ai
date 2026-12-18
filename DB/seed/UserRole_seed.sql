@@ -1784,7 +1784,7 @@ INSERT INTO @R VALUES
     (N'OPS-KIT', N'#/qc-cleaning-result', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/log-route', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/log-my-trip', 0, 0, 0, 0, 0, 0, 0),
-    (N'OPS-KIT', N'#/log-execution', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-KIT', N'#/log-execution', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/log-packaging-ledger', 0, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/log-packing-result', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/log-delivery-order', 0, 0, 0, 0, 0, 0, 0),

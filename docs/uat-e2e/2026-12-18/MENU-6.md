@@ -17,8 +17,8 @@ Mockup đối chiếu: `docs/frontend-handoff/assets/gom-menu/index.html` bản 
 | OPS-KSTORE | uat.ops-kstore | 9 | 9 | – | |
 | OPS-SCM-HEAD | uat.ops-scm-head | 20 | 20 | – | |
 | OPS-SCM + OPS-WH | uat.wh-scm | 19 | 19 | – | |
-| OPS-KIT | uat.ops-kit | 21 | 20 | +Sổ giao hàng | OPS-KIT đang có quyền Xem `log-execution` – **chờ anh chốt** (mục 5) |
-| OPS-KIT + OPS-PLAN | uat.kit-plan | 29 | 28 | +Sổ giao hàng | như trên |
+| OPS-KIT | uat.ops-kit | 20 | 20 | – | MENU-6.4: bỏ Xem `log-execution` (anh duyệt 18/12) |
+| OPS-KIT + OPS-PLAN | uat.kit-plan | 28 | 28 | – | như trên |
 | OPS-LOG | uat.ops-log | 14 | 13 | +Giao việc | HOME-1 |
 | OPS-DRV | uat.ops-drv | 3 | 3 | – | |
 | OPS-POS | uat.ops-pos | 12 | 11 | +Giao việc | HOME-1 |
@@ -33,7 +33,7 @@ Mockup đối chiếu: `docs/frontend-handoff/assets/gom-menu/index.html` bản 
 | FIN-IT | uat.fin-it | 49 | 49 | – | |
 | QA | uat.qa | 22 | 21 | +Giao việc | HOME-1 |
 
-- 25/25 vai: **cùng tập mục** với mockup, chỉ lệch Giao việc theo HOME-1.0 (AC cho phép "± HOME-1.0") và Sổ giao hàng của OPS-KIT (chờ anh chốt). 0 lỗi JS.
+- 25/25 vai: **cùng tập mục** với mockup, chỉ lệch Giao việc theo HOME-1.0 (AC cho phép "± HOME-1.0"). 0 lỗi JS.
 - Vị trí: Giao việc nằm ở nhóm **Trang chủ** (HOME-1.4, D-200 a), mockup vẽ ở Điều hành. Nhóm "Danh mục" một số vai đứng cuối (thứ tự nhóm theo vai của MENU-5) – mockup đặt ngay sau nhóm chính. Không đổi.
 - Ảnh menu thật cạnh mockup, 1366 + 390, mọi vai: `docs/frontend-handoff/assets/menu-6/app-<vai>-<cỡ>.png` / `mock-<vai>-<cỡ>.png` (100 ảnh).
 
@@ -76,12 +76,12 @@ Mockup đối chiếu: `docs/frontend-handoff/assets/gom-menu/index.html` bản 
 - `ng build` đạt.
 - `responsive-audit.mjs` 7 cỡ (390 / 768 / 820 / 1024 / 1180 / 1366 / 1440): quản trị 84 lượt (home, sys-catalog, acc-period, adm-audit, int-outbound, prod-book, log-execution, log-packing-order) · uat.fin-acc 21 · uat.ops-log 28 · uat.fin-hr 14 → **0 lượt lỗi**.
 
-## 5. Chờ anh chốt
+## 5. Đã chốt (MENU-6.4 – anh duyệt 18/12/2026)
 
 - **Vấn đề:** OPS-KIT (Bếp trưởng) đang có quyền Xem `log-execution` (Sổ giao hàng) nên thanh bên hiện "Sổ giao hàng"; mockup bỏ mục này với OPS-KIT.
 - **Đề xuất (em chọn):** bỏ quyền Xem `log-execution` của OPS-KIT. Lý do: tab Chia suất (lý do bếp cần xem) đã sang Sổ sản xuất, OPS-KIT vẫn xem được qua quyền `log-packing-order`. Ảnh hưởng: 1 ô quyền ở `Seeds.Menu5.cs`, chạy lại `--layers security`; bếp không còn xem Chuyến / Giao nhận / Khay hộp.
 - **Phương án khác:** giữ quyền như hiện tại (bếp xem được tình trạng giao, menu lệch mockup 1 mục).
-- Chưa đổi gì (quy tắc "lệch mockup – code về quyền phải hỏi anh").
+- **Đã làm:** `Seeds.Menu5.cs` bỏ `G("OPS-KIT", ViewR, ["log-execution"])` → `--layers security` → deploy DB dev 2 lần (CHECK 0 lệch). Thay đổi quyền duy nhất: OPS-KIT `#/log-execution` 1 → 0 (kéo theo mục ẩn Vị trí xe / Xác nhận đã giao đi theo Sổ giao hàng; agent AGENT_KITCHEN, AGENT_PKG không còn đọc Sổ giao hàng). Màn của Bếp không gọi API cần quyền này; thông báo "khách báo thiếu suất" chỉ gửi người có Thêm – không đổi. Kiểm: uat.ops-kit menu 20 / mockup 20, uat.kit-plan 28 / 28; `#/log-execution` báo không có quyền; Sổ sản xuất › Chia suất vẫn mở; `D79MatrixSqlTests` sửa kỳ vọng; `dotnet test` 1252/1252.
 
 ## 6. Chưa làm / còn rủi ro
 
