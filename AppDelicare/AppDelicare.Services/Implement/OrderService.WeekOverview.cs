@@ -111,7 +111,7 @@ namespace AppDelicare.Services.Implement
                             bool inContract = ranges.Any(r => r.From.Date <= day && (r.To == null || r.To.Value.Date >= day));
                             var cell = new OrderWeekOverviewCellModel
                             {
-                                Date = day, Forecast = fc, AfterCutoff = IsAfterCutoff(day),
+                                Date = day, Forecast = fc, AfterCutoff = IsAfterCutoff(day), LateOpen = ChangeWindowOf(day) == OrderChangeWindow.AfterCutoff,
                                 Status = order != null ? CellStatusOf(order.Status) : inContract ? CellNone : CellNoContract,
                                 Quantity = order?.TotalQuantity, Amount = order?.TotalAmount, OrderId = order?.Id, OrderNumber = order?.No,
                             };
@@ -213,6 +213,18 @@ namespace AppDelicare.Services.Implement
                 orders = orders.Where(o => allowed.Contains(o.DeliveryLocationId!.Value) && !IsAfterCutoff(o.MealDate)).OrderBy(o => o.MealDate).ToList();
                 var result = new OrderWeekConfirmResultModel { Points = orders.Select(o => o.DeliveryLocationId).Distinct().Count() };
                 result.ListWarning.AddRange(fillWarnings);
+                if (request.FillSuggestion && locIds.Count > 0)
+                {
+                    // DKT-LATE-4: ngày đã qua giờ chốt 20:00 nhưng chưa tới 00:00 → tạo đơn từ gợi ý + yêu cầu lãnh đạo duyệt (thay vì bỏ trống).
+                    foreach (var p in points.Where(p => allowed.Contains(p.LocationId)))
+                    {
+                        result.ApprovalRequested += await RequestAfterCutoffDaysAsync(p.CustomerId, p.LocationId, p.LocationName, monday, result.ListWarning, result.ListError);
+                    }
+                }
+                if (orders.Count == 0 && result.ApprovalRequested > 0)
+                {
+                    return Result<OrderWeekConfirmResultModel>.Success(result, string.Format(ConstantHelper.Message.OrderWeekAfterCutoffRequested, result.ApprovalRequested));
+                }
                 if (orders.Count == 0)
                 {
                     return Result<OrderWeekConfirmResultModel>.Fail(ConstantHelper.Message.OrderWeekNothingToConfirm);
@@ -249,7 +261,8 @@ namespace AppDelicare.Services.Implement
                     OrderWeekLog.Record(db, loc, monday, OrderWeekLog.Kd, channel, _clock.Now, by);
                 }
                 await db.SaveChangesAsync();
-                return Result<OrderWeekConfirmResultModel>.Success(result, string.Format(ConstantHelper.Message.OrderWeekPointsConfirmed, result.Confirmed, result.Points, result.Failed));
+                return Result<OrderWeekConfirmResultModel>.Success(result, string.Format(ConstantHelper.Message.OrderWeekPointsConfirmed, result.Confirmed, result.Points, result.Failed)
+                    + (result.ApprovalRequested > 0 ? " " + string.Format(ConstantHelper.Message.OrderWeekAfterCutoffRequested, result.ApprovalRequested) : string.Empty));
             }
             catch (Exception ex)
             {
@@ -262,7 +275,10 @@ namespace AppDelicare.Services.Implement
         /// "Lấy số dự báo" – chỉ trả về, không lưu: buổi còn trống (mọi lựa chọn = 0, ngày chưa khóa) nhận số dự báo Đã công bố của (khách, điểm, ngày, loại suất),
         /// chia các lựa chọn theo tỉ lệ suất đặt 4 tuần gần nhất cùng thứ (không có lịch sử → dồn vào lựa chọn đầu); phần lẻ vào lựa chọn lớn nhất.
         /// </summary>
-        public async Task<IResult<OrderWeekModel>> FillWeekFromForecast(OrderWeekRequest request)
+        public Task<IResult<OrderWeekModel>> FillWeekFromForecast(OrderWeekRequest request) => FillWeekFromForecastCoreAsync(request, null);
+
+        /// <summary>DKT-LATE-4: <paramref name="alsoDay"/> = ngày đã qua giờ chốt nhưng còn sửa được có duyệt (tới 23:59 hôm trước) – vẫn lấy gợi ý cho ngày đó.</summary>
+        private async Task<IResult<OrderWeekModel>> FillWeekFromForecastCoreAsync(OrderWeekRequest request, DateTime? alsoDay)
         {
             try
             {
@@ -289,7 +305,7 @@ namespace AppDelicare.Services.Implement
                     DateTime day = monday.AddDays(i);
                     foreach (var group in week!.ListRow.GroupBy(r => (r.MealType ?? string.Empty).ToUpperInvariant()))
                     {
-                        var rows = group.Where(r => r.ListCell[i].Available && !r.ListCell[i].Locked).ToList();
+                        var rows = group.Where(r => r.ListCell[i].Available && (!r.ListCell[i].Locked || day == alsoDay)).ToList();
                         if (rows.Count == 0 || group.Any(r => r.ListCell[i].Quantity > 0))
                         {
                             continue;
