@@ -4,7 +4,7 @@ Nhánh `feat/UAT-FULL-4-uat-20-vai` (worktree `wt-uat4`) – bắt đầu từ `
 
 Mục tiêu: (1) đóng tiêu chí nghiệm thu UAT-FULL-2 (0 🔴, 0 🟠) – kiểm lại 5 🟠 của UAT-FULL-3; (2) hồi quy DoD điểm 9 cho HOME-1.5, GH-2, MENU-6, HHN-1, ROLE-2.
 
-**Kết luận ngắn:** 0 🔴 · **2 🟠 mới (cùng loại dữ liệu định mức / giá sai đơn vị)** · 22 🟡 · 6 ⚪ · quét 3.Z 642 lượt 0 lỗi thật. Trong 5 🟠 cũ: 2 đóng (KSTORE3-E17-1, G3-HN-1), 1 đóng một phần (KIT3-E16-1 – món đã sửa đạt nhưng cùng dạng còn ở 3 công thức khác → KIT4-E08-1 🟠), 2 chờ lượt tối (SALES3-E05-1, PLAN3-E06-1). Tiêu chí 0 🟠 **chưa đạt**.
+**Kết luận ngắn (cập nhật sau lượt tối 18/12):** 0 🔴 · 🟠 còn mở: **LOG4-E05-4 (mới – phiếu giao không theo sửa đơn sau chốt)**; KIT4-E08-1 / SCM4-E08-1 đã sửa trên main (merge 928f505a – Bún tươi 19/12 còn 152,6 kg), lượt tối chỉ thấy số liệu, chưa kiểm lại toàn bộ. 2 🟠 cũ chờ lượt tối: **SALES3-E05-1 đóng**, **PLAN3-E06-1 đóng phần số liệu** (3 nơi cùng số) nhưng MaterialRequirement 19/12 vẫn 0 dòng (PLAN4-E06-1 🟡). Ban ngày: 22 🟡 · 6 ⚪ · quét 3.Z 642 lượt 0 lỗi thật. Tiêu chí 0 🟠 **chưa đạt**.
 
 ## 0. Ánh xạ vai cũ → 20 vai mới (D-202, `docs/claude/UAT_ROLES.md`, `tools/uat/roles.mjs`)
 
@@ -42,10 +42,10 @@ Kịch bản `UAT_KICH_BAN_THEO_VAI.md` viết theo vai cũ. 7 nhóm ngừng (0 
 | E01 Khách + hợp đồng | SAL-SALES | **Đạt (có vấn đề)** | KHB-00356 + điểm giao DP-00275 "Nhà ăn A"; HD-261218-007 Trưa 35.000 / Tối 32.000, hiệu lực 19/12/2026–31/12/2027 → Chờ duyệt, người gửi không có nút Duyệt. Số máy bàn bị chặn (SALES4-E01-1) |
 | E02 Duyệt hợp đồng | CEO | **Đạt** | Thẻ duyệt trên Trang chủ; Phê duyệt 2,0 s; chi tiết có giá vốn chuẩn BQ 27.287 đ; sal-sales nhận Tin báo |
 | E03 Đăng ký suất tuần | SAL-SALES | **Có vấn đề** | 4,5 s; T7 19/12 Trưa 120 / Tối 80, CN Trưa 60 → DH-261218-0007 / 0008 Đã xác nhận. Chép số tuần trước không chép (SALES4-E03-1); thực đơn tuần 21/12 chỉ món [DEMO] (PLAN4-E03-2) |
-| E04 Chốt đơn 20:00 | Hệ thống | **Chờ lượt tối** | mục 8 |
-| E05 Sửa sau chốt | SAL-SALES → SAL-HEAD | **Chờ lượt tối** | kiểm lại SALES3-E05-1 🟠 |
-| E06 Job tối / MRP / tin 21:00 | Hệ thống → SAL-SALES | **Chờ lượt tối** | kiểm lại PLAN3-E06-1 🟠 – dấu hiệu: MaterialRequirement = 0 dòng cho mọi kế hoạch tự phát hành KS-261214…KS-261218-2 |
-| E07 Kế hoạch sản xuất 19/12 | SAL-SALES | **Chờ lượt tối** | |
+| E04 Chốt đơn 20:00 | Hệ thống | **Đạt (có vấn đề)** – lượt tối | 23 đơn 19/12 khóa, chạy lại 0; 36 điểm thiếu số gồm [DEMO] (SALES3-E04-1) – mục 8b |
+| E05 Sửa sau chốt | SAL-SALES → SAL-HEAD | **Đạt (có vấn đề)** – lượt tối | SALES3-E05-1 🟠 đóng (đơn Đang sản xuất vẫn xin sửa được, duyệt → kế hoạch đổi); phiếu giao không đổi (LOG4-E05-4 🟠 mới) – mục 8b |
+| E06 Job tối / MRP / tin 21:00 | Hệ thống → SAL-SALES | **Đạt (có vấn đề)** – lượt tối | 3 nơi cùng số thiếu (24 chưa giữ đủ / 2 sau giờ chốt NCC) – PLAN3-E06-1 đóng phần số liệu; Mrp Skipped, MaterialRequirement 19/12 vẫn 0 (PLAN4-E06-1 🟡) – mục 8b |
+| E07 Kế hoạch sản xuất 19/12 | SAL-SALES | **Đạt (có vấn đề)** – lượt tối | 13.994 suất đã chốt = tổng đơn; 1.630,7 lẻ (KIT4-E16-2) – mục 8b |
 | E08 Kế hoạch & phiếu mua | SAL-SALES | **Có vấn đề** | 3,7 s; PM-261218-0020 18 dòng / 7 NCC / 71.765.232 đ, không tự duyệt được (đúng). Bún tươi 152.600 kg (KIT4-E08-1 🟠); Nem rán 74.075 đ/Cái, dòng 672 tr (SCM4-E08-1 🟠); dòng 0,16–0,18 kg (SCM4-E08-2) |
 | E09 Duyệt phiếu mua | COO | **Có vấn đề** | Duyệt 6 phần → PO-261218-0020…0025, từ chối phần HTX có lý do (PO-0026 Hủy). Hạn / thứ tự sai (COO4-E09-1); phiếu quá hạn 4–6 ngày còn chờ (COO4-E09-2) |
 | E10 Gửi NCC | SAL-SALES | **Đạt** | "Ghi đã gửi cả ngày" Zalo 6 PO; clipboard headless bị chặn → hộp chọn tay (đúng thiết kế) |
@@ -58,13 +58,13 @@ Kịch bản `UAT_KICH_BAN_THEO_VAI.md` viết theo vai cũ. 7 nhóm ngừng (0 
 | E17 Giao dư / kho bảo quản | OPS-KIT / OPS-WH | **Có vấn đề** | **KSTORE3-E17-1 đóng**: TOI-07 Quýt thành phẩm 5 kg → kho bảo quản LO-261218-BQ-01 hạn 14:48 19/12 (GD-261218-0025). Không có ô Thành phẩm dư khi mẻ chưa có phiếu xuất (KIT4-E17-1); khai 2 dòng báo 1 (KIT4-E17-2); 55 kho [DEMO] (WH4-E17-1) |
 | E18 Chia suất & đóng gói | OPS-KIT | **Đạt (có vấn đề)** | Trứng luộc "Xong món này · 17 điểm" → lệnh tự đóng + phiếu bao bì PX-261218-0044. Chia 1.631 > mẻ ra 1.630 (KIT4-E16-2) |
 | E19 Xếp xe / xuất bến | OPS-LOG | **Có vấn đề** | Xếp có điều kiện được; 58 °C bắt khắc phục; xuất bến chặn đúng khi mẻ chưa đóng gói / chưa lưu mẫu; không có ô đo lại (LOG4-E19-1) |
-| E20 Tài xế / Bàn giao | OPS-DRV | **Không đạt (chưa kiểm được)** | Chuyến của tôi trống 18/12, 19/12 – 4 chuyến 18/12 gán người lập uat.ops-log (DRV4-E20-1). Làm lại ở lượt tối với chuyến 19/12 |
+| E20 Tài xế / Bàn giao | OPS-DRV | **Một phần** (làm lại lượt tối) | Ban ngày: Chuyến của tôi trống (DRV4-E20-1). Tối: ops-log đổi tài xế chuyến Trưa 19/12 sang uat.ops-drv → tài xế thấy chuyến + thẻ điểm; Bàn giao chưa kiểm được (chuyến chưa xuất bến) – mục 8b |
 | E21 Phản ánh | SAL-SALES | **Đạt (có vấn đề)** | PA-261218-0017 Mới → Đang xử lý → Đã xử lý → Đóng (mỗi bước bắt nội dung). 91 quá hạn [DEMO]; "Phụ trách: CSKH" (CS4-E21-1) |
-| E22 Job đêm | Hệ thống | **Chờ lượt tối** | mục 8 |
+| E22 Job đêm | Hệ thống | **Bỏ** (phạm vi rút gọn lượt tối) | – |
 | E23 Kế toán (sau ACC-UI-1) | FIN-ACC / FIN-ACC-HEAD | **Đạt (có vấn đề)** | Bảng kê 2,0 s (Chờ đối soát 16 khách / 389 đơn, tạm tính), Chứng từ 1.362 / 379 cần xử lý theo 4 nguyên nhân, Chốt sổ 0/6 điều kiện, chỉ KTT có nút Khóa kỳ. Giá thành mẻ ở Sổ sản xuất › Nguyên liệu & xuất kho (2.050 ₫/suất). Tạm tính 0 đ (ACC4-E23-1) |
 | E24 Bảng điều hành | COO / CEO | **Có vấn đề** | 2,0 s / Hao hụt 3,7 s. Khâu Nấu −62,4 %, Kho 44 % do [DEMO] (HHN4-E24-1); khay thiếu 8.839 (CEO4-E24-2); giá vốn [DEMO] (CEO4-E24-1) |
 
-Tổng: **Đạt 4** (E02, E10, E12, E13) · **Đạt có vấn đề 6** (E01, E11, E14, E18, E21, E23) · **Có vấn đề 8** (E03, E08, E09, E15, E16, E17, E19, E24) · **Không đạt 1** (E20 – chưa kiểm được vai tài xế) · **Chờ lượt tối 5** (E04, E05, E06, E07, E22).
+Tổng (sau lượt tối): **Đạt 4** (E02, E10, E12, E13) · **Đạt có vấn đề 10** (E01, E04, E05, E06, E07, E11, E14, E18, E21, E23) · **Có vấn đề 8** (E03, E08, E09, E15, E16, E17, E19, E24) · **Một phần 1** (E20 – tài xế thấy chuyến, Bàn giao chưa kiểm được) · **Bỏ 1** (E22).
 
 ## 3. Từng vai (mục 3 kịch bản) – menu, trang đầu, quyền âm, HOME-1
 
@@ -125,7 +125,7 @@ Lệnh (mật khẩu chỉ qua biến môi trường, không ghi ra): `node tool
 
 **Tổng: 642 lượt đo · 0 lỗi thật sau chạy lại** (0 lỗi JS / API 4xx-5xx, 0 chữ tiếng Anh / mã kỹ thuật D-88, 0 thẻ chỉ số sai UI-6.10). Chưa quét: tab / trang chi tiết / hộp thoại của 50 màn với mọi vai (để lượt sau hoặc chạy đêm).
 
-## 6. Danh sách vấn đề (30: 🔴 0 · 🟠 2 · 🟡 22 · ⚪ 6)
+## 6. Danh sách vấn đề (ban ngày 30: 🔴 0 · 🟠 2 · 🟡 22 · ⚪ 6; lượt tối thêm 6: 🟠 1 · 🟡 3 · ⚪ 2)
 
 Dữ liệu: `_data/issues.jsonl`. Loại: NV nghiệp vụ · DL dữ liệu · TB thông báo / việc · UX · HT hiển thị.
 
@@ -169,17 +169,30 @@ Dữ liệu: `_data/issues.jsonl`. Loại: NV nghiệp vụ · DL dữ liệu ·
 | G4-RESP-1 | ⚪ | (quét) | Khách hàng 390: 1 lượt "trang rộng 521 px" – chạy lại 63 lượt không lặp lại | – |
 | CEO4-E24-2 | 🟡 | COO | Khay inox thiếu 8.839; "Việc của tôi 4" ≠ "10 việc" cùng màn | CEO3-E24-2 |
 
+### Lượt tối 18/12 – mã mới (6: 🟠 1 · 🟡 3 · ⚪ 2)
+
+| Mã | Mức | Vai | Mô tả | Nghi nguyên nhân / file |
+|---|---|---|---|---|
+| LOG4-E05-4 | 🟠 | SAL-HEAD → OPS-LOG / OPS-DRV | Duyệt sửa đơn sau chốt DH-261218-0007 Trưa 120 → 125 (đơn 205, kế hoạch 4.728) nhưng phiếu giao GH-261219-0020 vẫn 120 suất → chuyến Trưa CX-261219-XE00111-02 4.723 suất, thẻ tài xế "Nhà ăn A 120 suất" – giao thiếu 5 suất / lệch đối soát | `OrderService.ApplyChangeAfterCutoffAsync` sửa OrderLine + kế hoạch, không cập nhật DeliveryOrder.MealQuantity / DeliveryStop.PlannedMealQty của phiếu giao LockOrders đã lập 20:00 |
+| PLAN4-E06-1 | 🟡 | Hệ thống | MaterialRequirement kế hoạch 19/12 (và 18/12) = 0 dòng: LockOrders 20:00 tự phát hành nên Mrp 20:30 luôn Skipped; số hiển thị đã khớp nhờ đọc giữ chỗ | `MaterialRequirementService` (MrpPlanNotDraft) chỉ tính kế hoạch Nháp; thứ tự LockOrders → Mrp (cũ PLAN3-E06-1) |
+| SALES4-E05-1 | 🟡 | SAL-SALES | Bấm "Yêu cầu sửa sau chốt" ngay khi trang chi tiết vừa hiện: bảng suất trống / nhãn "…" | `modules/ghep.js` orderChange đọc Store OrderLine / ContractMeal chưa nạp xong |
+| SALES4-E05-2 | 🟡 | SAL-HEAD | Phiếu duyệt +5 suất ghi "Thiếu Trứng gà 80 Quả … Nem rán 6,25 Cái (+10)" – không rõ thiếu của phần +5 hay cả ngày; đơn vị đếm lẻ | cảnh báo thiếu NL của yêu cầu sửa đơn lấy thiếu cả kế hoạch, không làm tròn đơn vị đếm |
+| PLAN4-E05-3 | ⚪ | (DB) | Dòng kế hoạch đổi 4.723 → 4.728 nhưng ModifiedDate / ModifiedBy giữ 20:00:22 của Job | cập nhật số kế hoạch khi duyệt sửa đơn không gán Modified* |
+| PLAN4-E07-1 | ⚪ | SAL-SALES | Bảng sản xuất ngày: hàng "Tổng suất" 82.329,5 thực là tổng phần món (suất đã chốt 13.994) | `modules/detail-prod.js` nhãn dòng tổng |
+
+Mã cũ thấy lại ở lượt tối: SALES3-E04-1 🟡 ([DEMO] trong điểm thiếu số), KIT4-E16-2 🟡 (1.630,7), DRV4-E20-1 🟡 (Job LockOrders lập chuyến 19/12 vẫn gán tài xế = Quản lý giao vận).
+
 ## 7. Đối chiếu mã còn mở của UAT-FULL-3 (40 mã)
 
-**Đã đóng 7** · **Đóng một phần 4** · **Còn 19** · **Chờ lượt tối 4** · **Không áp dụng 1** · **Chưa kiểm lại 5** (thêm 2 dòng ngoài 40 mã: QA2-E14-1 của UAT-FULL-2, khách lẻ)
+**Đã đóng 8** · **Đóng một phần 5** · **Còn 20** · **Chờ lượt tối 0** (sau lượt tối 18/12; PLAN3-E22-1 chuyển Chưa kiểm lại) · **Không áp dụng 1** · **Chưa kiểm lại 6** (thêm 2 dòng ngoài 40 mã: QA2-E14-1 của UAT-FULL-2, khách lẻ)
 
 | Mã cũ | Mức | Trạng thái 18/12 | Bằng chứng / mã mới |
 |---|---|---|---|
 | KIT3-E16-1 | 🟠 | **Đóng một phần** (món đã sửa đạt · cùng dạng còn) | MON-0087-V3 Sa tế 1 lọ / 100 suất; Bún tươi / Xôi / Tỏi gà sai đơn vị → KIT4-E08-1 🟠 |
 | KSTORE3-E17-1 | 🟠 | **Đã đóng** | Quýt thành phẩm 5 kg → kho bảo quản LO-261218-BQ-01 (GD-261218-0025) |
 | G3-HN-1 | 🟠 | **Đã đóng** | Index `IX_AuditChange_CreatedDate`; GetAlerts 336 ms; màn chính ≤ 4,5 s |
-| SALES3-E05-1 | 🟠 | **Chờ lượt tối** | (đạt lượt tối 15/12 theo 85524791 – kiểm lại E05) |
-| PLAN3-E06-1 | 🟠 | **Chờ lượt tối** | MaterialRequirement 0 dòng cho kế hoạch tự phát hành – kiểm tin 21:00 khớp màn |
+| SALES3-E05-1 | 🟠 | **Đã đóng** (lượt tối 18/12) | Đơn Đang sản xuất vẫn có "Yêu cầu sửa sau chốt"; XN-261218-103 duyệt → đơn 205, kế hoạch 4.728. Phiếu giao không đổi → mã mới LOG4-E05-4 🟠 |
+| PLAN3-E06-1 | 🟠 | **Đóng một phần** (lượt tối 18/12) | Tin 21:00 = Kế hoạch SX = Trang chủ (24 / 2); MaterialRequirement 19/12 vẫn 0 dòng (Mrp Skipped) → PLAN4-E06-1 🟡 |
 | SALCON3-E01-1 | 🟡 | Còn | SALES4-E01-1 |
 | SALES3-E03-1 | 🟡 | Còn (dạng khác) | SALES4-E03-1 – nay không chép ô nào |
 | SALES3-E03-2 | 🟡 | Còn | PLAN4-E03-2 |
@@ -213,12 +226,12 @@ Dữ liệu: `_data/issues.jsonl`. Loại: NV nghiệp vụ · DL dữ liệu ·
 | QA3-E14-1 | 🟡 | Còn | QA4-E14-1 |
 | WH3-E15-1 | 🟡 | **Đã đóng** | Xuất cho bếp ca Tối 18/12 không lẫn [DEMO] (1 phiếu PX-261217-0002) |
 | G3-QY-1 | ⚪ | **Đã đóng** | SAL-SALES / OPS-DRV / SEC / FIN-ACC dán wf-inbox → chặn |
-| SALES3-E04-1 | 🟡 | Chờ lượt tối | – |
-| PLAN3-E22-1 | 🟡 | Chờ lượt tối | – |
+| SALES3-E04-1 | 🟡 | Còn (lượt tối) | 36 điểm thiếu số lúc chốt gồm điểm [DEMO] |
+| PLAN3-E22-1 | 🟡 | Chưa kiểm lại (bỏ E22) | – |
 | QA2-E14-1 (UAT-FULL-2) | 🟠 | Chưa kiểm lại | Lượt này không bấm Tách lỗi ở sơ chế |
 | RET (khách lẻ) | ⚪ | Không áp dụng | Bán lẻ tắt (Retail.Enabled=false) |
 
-## 8. Lượt tối – hướng dẫn chạy (chưa làm)
+## 8. Lượt tối – hướng dẫn chạy (đã chạy rút gọn 18/12 – kết quả mục 8b)
 
 Môi trường giữ như phần ban ngày (API 5194 có KitchenStore / Leftover, FE 4204). Trước khi chạy: kiểm **không có AppDelicare.Job nào khác đang chạy** (`Get-CimInstance Win32_Process -Filter "Name='dotnet.exe'" | ? CommandLine -like '*AppDelicare.Job*'`) để không chạy job 2 lần trên DB dev.
 
@@ -231,9 +244,23 @@ Môi trường giữ như phần ban ngày (API 5194 có KitchenStore / Leftover
 7. **E22 22:00 – 00:20:** `ForecastAutoSuggest` / `ProductionAutoClose` 22:00, `KPI_DAILY` 22:30, job 23:30, `LotExpiry` 00:15. Sáng 19/12: kiểm lệnh sản xuất ngày 18/12 đã đóng (PLAN3-E22-1), lô Quýt (đã nấu) LO-261218-BQ-01 quá hạn giữ 14:48 19/12 lên thẻ OPS-WH, việc Agent 18/12 tự đóng (HOME4-G-1).
 8. Dừng Job sau 00:20; ghi kết quả vào `_data/flow.jsonl` (n ≥ 60) và cập nhật bảng mục 2 / 7.
 
+## 8b. Kết quả lượt tối 18/12 (phạm vi rút gọn: E04, E05, E06, E07, E20 – bỏ E22)
+
+Môi trường: `git merge main` 928f505a (có SCM4-E08-1 + KIT4-E08-1), build lại; API 5194 + FE 4204 (proxy → 5194) + Chrome 9455 như ban ngày, API bật KitchenStore / Leftover. Kiểm không có AppDelicare.Job nào khác → 19:36 chạy `dotnet %TEMP%/jobbin-uat4/AppDelicare.Job.dll` (Development, KitchenStore / Leftover bật); khởi động chạy bù job lỡ giờ trong ngày (42 job, 0 lỗi).
+
+| Bước | Vai | Kết quả | Ghi chú / mã |
+|---|---|---|---|
+| E04 Khóa đơn 20:00 | Hệ thống | **Đạt (có vấn đề)** | 20:00:22 `LockOrders` khóa 23 đơn 19/12, tự lập + phát hành **KS-261219-2**; DH-261218-0007 → **Đang sản xuất** (kế hoạch tự phát hành), DH-261218-0008 (20/12) giữ Đã xác nhận. Chạy lại tay `--run LockOrders` 20:01 → "Khóa 0 đơn" (không trùng). 20:05 `OrderMissingAtCutoff`: 36 điểm chưa có số – 0 tin (không người nhận liên kết bot); màn Đơn hàng theo ngày 19/12 đầu danh sách là điểm [DEMO] "Không có đơn (đã chốt)" (SALES3-E04-1 còn 🟡) |
+| E05 Sửa sau chốt | SAL-SALES → SAL-HEAD | **Đạt (có vấn đề) – SALES3-E05-1 🟠 đóng** | 20:02 sal-sales mở DH-261218-0007 (**Đang sản xuất**) › Yêu cầu sửa sau chốt Trưa 120 → 125, lý do Khách báo muộn → 1,2 s **XN-261218-103**, số chưa ghi. sal-head: Phê duyệt 1 phiếu, 3 cảnh báo (kế hoạch đã phát hành – sinh lệnh bổ sung; thiếu nguyên liệu; người gửi bị từ chối 5 lần / 30 ngày), bắt tích "Tôi đã xem cảnh báo" → Duyệt 1,0 s. Đơn 205 suất / 6.935.000 đ; kế hoạch KS-261219-2 món Trưa 4.723 → **4.728** (Cơm 9.190 → 9.195). Hộp sửa mở sớm bảng trống / nhãn "…" (SALES4-E05-1 🟡); thiếu NL trong phiếu duyệt là của cả ngày, "Nem rán 6,25 Cái" (SALES4-E05-2 🟡); dòng kế hoạch không cập nhật ModifiedDate (PLAN4-E05-3 ⚪). **Nhưng phiếu giao GH-261219-0020 vẫn 120 suất** → chuyến Trưa 4.723, thẻ tài xế "Nhà ăn A 120 suất" (**LOG4-E05-4 🟠 mới**, thấy ở E20) |
+| E06 Job tối / MRP / tin 21:00 | Hệ thống → SAL-SALES | **Đạt (có vấn đề) – PLAN3-E06-1 🟠 đóng phần số liệu; tiêu chí MaterialRequirement > 0 chưa đạt** | 20:15 `PurchasePlanEvening` lập 0 / cập nhật 0. 20:30 `Mrp` **Skipped** "KS-261219-2 đã Đã phát hành – không tính lại nhu cầu" → **MaterialRequirement 19/12 = 0 dòng** (18/12 cũng 0). 21:00 `IngredientsTonight`: "26 nguyên liệu, chưa giữ đủ / thiếu **24**, sau giờ chốt NCC thiếu **2**, 0 tin" (không ai liên kết bot). So 3 nơi: Kế hoạch SX "**24** nguyên liệu chưa giữ đủ" (Xem thiếu 24 dòng) · Trang chủ sal-sales "Ngày 19/12 thiếu **2** nguyên liệu sau giờ chốt NCC" · tin 21:00 24 / 2 → **cùng số**. Job 21:00 nay đọc giữ chỗ của lệnh (BotJobs IngredientsTonightJob – ReservationRules) nên không còn báo "0 thiếu"; bảng MaterialRequirement vẫn rỗng cho mọi ngày tự phát hành (PLAN4-E06-1 🟡). Trang chủ "Nguyên liệu & thiếu hụt" chỉ hiện "2 dưới định mức · 7 lô quá hạn", không hiện 24 – phải vào Việc tôi cần làm |
+| E07 Kế hoạch sản xuất 19/12 | SAL-SALES | **Đạt (có vấn đề)** | KS-261219-2 Đã phát hành, mở 2,1 s: **Suất ăn đã chốt 13.994** = tổng đơn 19/12 (13.989 + 5 của E05); 20 món / 62 mẻ / 29 lệnh; món Trưa 4.728. Món sáng 1.630,7 phần lẻ (KIT4-E16-2 còn); hàng "Tổng suất" 82.329,5 thực là tổng phần món (PLAN4-E07-1 ⚪). Tab Nguyên liệu & giữ chỗ: 24 nguyên liệu thiếu; **Bún tươi 152,6 kg** (hết 152.600 kg – KIT4-E08-1 đã sửa thấy trên số liệu) |
+| E20 Tài xế / Bàn giao (làm lại) | OPS-LOG → OPS-DRV | **Một phần** | Job LockOrders 20:00 tự lập 4 chuyến 19/12 (xe riêng 30M-67145) và lại gán tài xế [UAT] Đỗ Văn Khánh (Quản lý giao vận) – DRV4-E20-1 còn. ops-log: Giao hàng hôm nay › 19/12 › Trưa › ⋯ › Xe / tài xế… › chọn **[UAT] Tô Văn Yên** → "Đã cập nhật xe / tài xế". ops-drv: Chuyến của tôi 19/12 thấy **CX-261219-XE00111-02** Chờ xếp xe, 23 điểm, thẻ từng điểm (hẹn 10:30, địa chỉ, suất, thu khay kỳ trước) – **đạt phần tài xế thấy chuyến**. Bàn giao / xác nhận nhận suất **chưa kiểm được**: chuyến chỉ có nút khi đã xếp xe + xuất bến (cần chia suất, đóng gói 19/12) |
+
 ## 9. Chưa làm / còn rủi ro
 
-- E04–E07, E22 chờ lượt tối; E20 chưa kiểm được vai tài xế (DRV4-E20-1).
+- Lượt tối (mục 8b) làm E04–E07, E20; **bỏ E22** (job qua đêm: ForecastAutoSuggest / ProductionAutoClose 22:00, KPI 22:30, LotExpiry 00:15) → chưa kiểm PLAN3-E22-1, lô BQ quá hạn lên thẻ OPS-WH, việc Agent tự đóng (HOME4-G-1).
+- E20: Bàn giao / xác nhận nhận suất của tài xế **chưa kiểm được** (chuyến 19/12 chỉ xuất bến sau chia suất + đóng gói ngày 19/12).
+- Lượt tối đổi tài xế chuyến CX-261219-XE00111-02 (dữ liệu dùng chung DB dev) sang [UAT] Tô Văn Yên qua giao diện.
 - Chưa thử Tách lỗi ở sơ chế (QA2-E14-1); chưa kiểm SALES3-E03-3, KIT3-E17-2, LOG3-E19-1, LOG3-E20-1, CEO3-E24-3.
 - uat.khachle không kiểm (Bán lẻ tắt).
 - Đối soát suất ăn / Bảng kê chưa có đơn của lượt này "Đã giao" (đơn 19–20/12 chưa tới ngày ăn) → doanh thu E23 chưa đối chiếu được với suất thật của lượt.
