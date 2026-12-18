@@ -4923,3 +4923,9 @@ Chưa: mở thử trình duyệt (DN + CN, 3 cỡ màn); nút Tạo đơn / Ghi 
 - **C-16:** `Store.canApprove(màn)` = mục `wf-inbox?type=<màn>` Xem + Sửa (giống PermissionService Approve); ẩn Duyệt kế hoạch (prod-plan), chuyển thực đơn sang Đã duyệt (menu-menu), Khóa & áp dụng công thức (menu-recipe).
 - **C-20:** nút chuyển DEMO trong hộp Hướng dẫn chỉ cho quản trị; flow-e2e ẩn nút demo ở chế độ thật.
 - HDSD 00, 02, 04, 07, 08, 12, 13 + 90 (✅).
+
+### LOG4-E05-4 – Duyệt sửa đơn sau giờ chốt: đơn giao + chuyến xe theo số mới (2026-12-18) – PARTIAL
+- Lỗi (UAT-FULL-4 tối, 🟠): duyệt sửa GH-261219-0020 từ 120 → 125 nhưng đơn giao / điểm dừng / tổng chuyến vẫn số cũ → giao thiếu.
+- Sửa: `OrderService.DeliverySync.cs` – `SyncDeliveryAfterChangeAsync` gọi cuối `ApplyChangeAfterCutoffAsync`: phần lệch theo ca (`DeliveryRules.RemainingByShiftAsync`) dồn vào đơn giao "Kế hoạch" cùng ca (tăng → đơn giao nhiều suất nhất; giảm → trừ dần, không dưới 0), cập nhật `DeliveryOrder.MealQuantity` + `DeliveryStop.PlannedMealQty` (bỏ điểm Thất bại); đơn giao đã xuất → nhật ký đơn ghi "báo Giao hàng giảm X suất"; chưa có đơn giao → phần còn lại hiện ở Lập đơn giao như cũ. PROPOSED – BA/PO CONFIRM.
+- Kiểm: test mới `Order_change_after_cutoff_approval_updates_planned_delivery_order_and_route_stop` (120 → 125 → 110); nhóm Delivery / Order / Approval / AgentWrite / SqlServer2022: 265/265.
+- Chưa làm / còn rủi ro: chưa bấm lại trên giao diện bằng uat.* (UAT lượt sau kiểm GH-…-0020); chưa chạy full `dotnet test` + full-flow trên nhánh này.
