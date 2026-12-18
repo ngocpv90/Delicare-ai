@@ -72,8 +72,10 @@
       if (a === 'cancel') return cancelDialog(t, after);
     });
   }
-  /** "+ Giao việc": người (đích danh) hoặc vai (nhóm) trong phạm vi – WorkTask/GetAssignOptions. */
-  function assignDialog(after) {
+  /** "+ Giao việc": người (đích danh) hoặc vai (nhóm) trong phạm vi – WorkTask/GetAssignOptions.
+   *  HHN-1 (D-203 i): pre = { title, description, severity, sourceKey, sourceRoute } – điền sẵn khi "Giao xử lý" một bất thường (máy chủ chống giao trùng theo sourceKey). */
+  function assignDialog(after, pre) {
+    pre = pre || {};
     Store.query('WorkTask/GetAssignOptions').then(x => {
       if (!x.ok || !x.data) return UI.toast(fail(x), 'err');
       const o = x.data;
@@ -81,17 +83,18 @@
       const now = new Date(); now.setHours(now.getHours() + 4, 0, 0, 0);
       const opts = `<option value="">— Chọn người hoặc vai —</option><optgroup label="Người">${(o.listUser || []).map(u => `<option value="u:${esc(u.id)}">${esc(u.name)}${u.sub ? ' · ' + esc(u.sub) : ''}</option>`).join('')}</optgroup><optgroup label="Vai (cả nhóm)">${(o.listGroup || []).map(g => `<option value="g:${esc(g.id)}">Vai: ${esc(g.name)}${g.sub ? ' · ' + esc(g.sub) : ''}</option>`).join('')}</optgroup>`;
       UI.modal({ title: 'Giao việc', sub: esc(o.company ? 'Giao trong toàn công ty' : 'Trong phạm vi ' + (o.scopeName || 'đơn vị của bạn')), size: 'md',
-        body: `<div class="field"><label>Việc cần làm <span class="req">*</span></label><input class="input" id="gvT" maxlength="500"></div>
-          <div class="field"><label>Mô tả / yêu cầu kết quả</label><textarea class="input" id="gvD" rows="2" maxlength="2000"></textarea></div>
+        body: `<div class="field"><label>Việc cần làm <span class="req">*</span></label><input class="input" id="gvT" maxlength="500" value="${esc(pre.title || '')}"></div>
+          <div class="field"><label>Mô tả / yêu cầu kết quả</label><textarea class="input" id="gvD" rows="2" maxlength="2000">${esc(pre.description || '')}</textarea></div>
           <div class="field"><label>Người nhận <span class="req">*</span></label><select class="select" id="gvU">${opts}</select></div>
           <div class="grid g2"><div class="field"><label>Hạn <span class="req">*</span></label><input class="input" type="datetime-local" id="gvH" value="${U.iso(now)}"></div>
-          <div class="field"><label>Mức</label><select class="select" id="gvS"><option value="NORMAL">Bình thường</option><option value="WARN">Cần chú ý</option><option value="HOT">Gấp</option></select></div></div>`,
+          <div class="field"><label>Mức</label><select class="select" id="gvS">${[['NORMAL', 'Bình thường'], ['WARN', 'Cần chú ý'], ['HOT', 'Gấp']].map(s => `<option value="${s[0]}" ${pre.severity === s[0] ? 'selected' : ''}>${s[1]}</option>`).join('')}</select></div></div>`,
         foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="gvOk">Giao việc</button>',
         onMount: (m, close) => { m.querySelector('#gvOk').onclick = () => {
           const v = id => m.querySelector('#' + id).value, to = v('gvU'), title = v('gvT').trim();
           if (!title || !to) return UI.toast('Nhập việc cần làm và chọn người nhận', 'err');
           if (!v('gvH')) return UI.toast('Chọn hạn', 'err');
           const form = { Title: title, Description: v('gvD').trim(), DueAt: v('gvH'), Severity: v('gvS') };
+          if (pre.sourceKey) { form.SourceKey = pre.sourceKey; form.SourceRoute = pre.sourceRoute || ''; }
           form[to.startsWith('u:') ? 'AssigneeUserId' : 'AssigneeGroupId'] = to.slice(2);
           act('WorkTask/Create', form, 'Đã giao – người nhận thấy ở Trang chủ + chuông + bot', () => { close(); after && after(); });
         }; } });

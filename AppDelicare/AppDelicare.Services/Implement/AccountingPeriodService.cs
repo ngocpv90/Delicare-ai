@@ -71,7 +71,7 @@ namespace AppDelicare.Services.Implement
             int pendingRecon = classified.Count(c => c.Kind == ReconciliationPendingRules.Kind.Pending);
             list.Add(new PeriodConditionModel
             {
-                Code = "RECON", Title = "Đối soát mọi đơn của tháng đã chốt", Ok = pendingRecon == 0, Detail = pendingRecon == 0 ? "Đạt" : $"Còn {pendingRecon} đơn chờ đối soát",
+                Code = "RECON", Title = "Đối soát mọi đơn của tháng đã chốt", Ok = pendingRecon == 0, Detail = pendingRecon == 0 ? "Đạt" : $"Còn {N(pendingRecon)} đơn chờ đối soát",
                 Link = "#/crm-reconciliation", ActionLabel = "Mở Đối soát", Owner = "NV kinh doanh", AssignRole = "SAL-SALES",
             });
             // Chứng từ của kỳ tính 1 lần (gồm bảng kê từng khách) – điều kiện bảng kê lấy khách từ chứng từ bán hàng tháng, không tính lại bảng kê.
@@ -104,15 +104,18 @@ namespace AppDelicare.Services.Implement
             int causes = vm?.ListCause.Count ?? 0;
             list.Add(new PeriodConditionModel
             {
-                Code = "ERRORS", Title = "Không còn chứng từ lỗi / cần điều chỉnh", Ok = bad == 0, Detail = bad == 0 ? "Đạt" : $"{bad} chứng từ · {causes} nguyên nhân",
+                Code = "ERRORS", Title = "Không còn chứng từ lỗi / cần điều chỉnh", Ok = bad == 0, Detail = bad == 0 ? "Đạt" : $"{N(bad)} chứng từ · {causes} nguyên nhân",
                 Link = $"#/acc-voucher?month={key}&tab=need", ActionLabel = "Xử lý", Owner = "Kế toán",
             });
-            int notCreated = all.Count(v => v.Status is VoucherStatus.Ready or VoucherStatus.Waiting);
-            int waiting = all.Count(v => v.Status == VoucherStatus.Waiting);
+            // ⑤ đạt khi MỌI chứng từ (trừ Bảng công) đã lập trên AMIS – chứng từ còn lỗi cũng chưa đạt (không báo "Đạt" khi 0 / n đã lập).
+            var docs = all.Where(v => v.Type != VoucherType.Timesheet).ToList();
+            int created = docs.Count(v => v.Status == VoucherStatus.Created), ready = docs.Count(v => v.Status == VoucherStatus.Ready), waiting = docs.Count(v => v.Status == VoucherStatus.Waiting);
+            bool sentOk = created == docs.Count;
             list.Add(new PeriodConditionModel
             {
-                Code = "SENT", Title = "Mọi chứng từ đã gửi và đã lập trên AMIS", Ok = notCreated == 0, Detail = notCreated == 0 ? "Đạt" : $"{notCreated - waiting} chờ gửi · {waiting} chờ lập",
-                Link = $"#/acc-voucher?month={key}&tab={(notCreated - waiting > 0 ? "ready" : "waiting")}", ActionLabel = "Xem", Owner = "Kế toán",
+                Code = "SENT", Title = "Mọi chứng từ đã gửi và đã lập trên AMIS", Ok = sentOk,
+                Detail = sentOk ? "Đạt" : $"{N(created)} / {N(docs.Count)} đã lập" + (ready > 0 ? $" · {N(ready)} chờ gửi" : string.Empty) + (waiting > 0 ? $" · {N(waiting)} chờ lập" : string.Empty),
+                Link = $"#/acc-voucher?month={key}&tab={(ready > 0 ? "ready" : waiting > 0 ? "waiting" : "need")}", ActionLabel = "Xem", Owner = "Kế toán",
             });
             // ⑥ Đối chiếu AMIS khớp – cảnh báo ⚠ (D-204 k, bảng A ⑮): đã nhập số AMIS, không còn chỉ tiêu Lệch / Còn chứng từ (lệch do giá xuất không tính).
             var recon = (await _services.GetRequiredService<IAmisReconService>().GetMonth(key)).Data;
@@ -130,6 +133,8 @@ namespace AppDelicare.Services.Implement
             }
             return list;
         }
+
+        private static string N(int v) => v.ToString("#,##0", CultureInfo.GetCultureInfo("vi-VN"));
 
         public async Task<IResult<PeriodOverviewModel>> GetOverview(string? month, string? tab = null)
         {
