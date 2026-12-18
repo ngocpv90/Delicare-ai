@@ -20,5 +20,14 @@ namespace AppDelicare.Services.Interface
         /// <summary>KH-TEST-1.3 (T8): mẫu điền sẵn mã khách.</summary>
         public byte[]? BuildTemplate(string? tableName, string? customerCode);
         public Task<byte[]?> BuildTemplateForCustomer(string? tableName, Guid customerId);
+        // ---- CUST-1.B (D-205 j–l): nhập khách hàng 3 sheet ----
+        public Task<byte[]> BuildCustomerTemplate();
+        public Task<IResult<CustomerImportCheckModel>> ValidateCustomerImport(Stream file, string? fileName, long length);
+        public byte[]? BuildCustomerErrorFile(Guid importId);
+        public Task<IResult<CustomerImportStatusModel>> CommitCustomerImport(Guid importId, string? mode, bool onlyValid);
+        public Task RunCustomerImport(AppDelicare.Services.Implement.CustomerImportJob job);
+        public IResult<CustomerImportStatusModel> GetCustomerImportStatus(Guid importId);
+        public Task<IResults<CustomerImportStatusModel>> GetCustomerImportHistory();
+        public Task<IResults<Guid>> GetCustomerImportIds(Guid importId);
     }
 }

@@ -1544,6 +1544,25 @@ namespace AppDelicare.Model.Helper
             public static readonly string CustomerCreatedLocations = "{0} điểm giao";
             public static readonly string TaxCodeLookupDisabled = "Tra cứu mã số thuế chưa được bật – nhập tay thông tin doanh nghiệp";
             public static readonly string TaxCodeLookupNotFound = "Không tìm thấy thông tin cho mã số thuế {0}";
+            // CUST-1.B (D-205 j–l): nhập khách hàng từ Excel.
+            public static readonly string CustomerImportWrongTemplate = "File không đúng mẫu nhập khách hàng ({0}). Vui lòng tải lại file mẫu mới.";
+            public static readonly string CustomerImportTooBig = "File vượt quá {0} MB.";
+            public static readonly string CustomerImportTooMany = "File có {0} khách hàng – tối đa {1} khách mỗi lần nhập. Hãy chia nhỏ file.";
+            public static readonly string CustomerImportEmpty = "Sheet Khach_hang chưa có khách hàng nào.";
+            public static readonly string CustomerImportExpired = "Kết quả kiểm tra đã hết hạn hoặc không tồn tại – vui lòng tải file lên lại.";
+            public static readonly string CustomerImportCommitted = "Lần nhập này đã được xác nhận – không nhập lại lần 2.";
+            public static readonly string CustomerImportHasErrors = "File còn {0} khách hàng lỗi – chọn \"Chỉ nhập các khách hàng hợp lệ\" hoặc sửa file rồi tải lại.";
+            public static readonly string CustomerImportNothing = "Không có khách hàng hợp lệ để nhập.";
+            public static readonly string CustomerImportRefRequired = "Thiếu Mã tham chiếu";
+            public static readonly string CustomerImportRefDuplicate = "Mã tham chiếu {0} trùng với dòng {1}";
+            public static readonly string CustomerImportRefNotFound = "Mã tham chiếu {0} không có ở sheet Khach_hang";
+            public static readonly string CustomerImportNotInCatalog = "Giá trị \"{0}\" không có trong danh mục";
+            public static readonly string CustomerImportTaxDuplicate = "MST / CCCD {0} trùng với dòng {1} trong file";
+            public static readonly string CustomerImportDateInvalid = "Ngày không đúng (dd/mm/yyyy)";
+            public static readonly string CustomerImportTimeInvalid = "Giờ không đúng (HH:mm)";
+            public static readonly string CustomerImportRecipientNotContact = "Người nhận {0} chưa có ở sheet Nguoi_lien_he của khách này";
+            public static readonly string CustomerImportQueued = "Đã đưa {0} khách hàng vào hàng đợi nhập – xem tiến độ ở hộp thoại hoặc Lịch sử nhập.";
+            public static readonly string CustomerImportDone = "Đã nhập: tạo {0} · cập nhật {1} · bỏ qua {2} · lỗi {3}";
             public static readonly string CodeGeneratedNote = "(tự sinh khi lưu)";
             public static readonly string UserCodeRequired = "Chưa nhập mã";
             public static readonly string UserCodeInvalid = "Mã {0} chỉ được gồm chữ hoa không dấu A–Z, số 0–9, dấu - và _ (tối đa 50 ký tự)";

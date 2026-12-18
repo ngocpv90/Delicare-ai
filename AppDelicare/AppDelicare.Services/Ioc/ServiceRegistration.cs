@@ -64,6 +64,9 @@ namespace AppDelicare.Services.Ioc
             services.AddOptions<ZaloOptions>().Bind(configuration.GetSection(ZaloOptions.Section));
             // CUST-1.A (D-205 i): tra cứu MST – bản stub, mặc định tắt (CONFIG_KEYS).
             services.AddOptions<TaxCodeLookupOptions>().Bind(configuration.GetSection(TaxCodeLookupOptions.Section));
+            // CUST-1.B (D-205 k, Q3): nhập khách hàng – giới hạn + kho tạm / hàng đợi nền (singleton, worker ở WebApi).
+            services.AddOptions<CustomerImportOptions>().Bind(configuration.GetSection(CustomerImportOptions.Section));
+            services.AddSingleton<AppDelicare.Services.Implement.CustomerImportStore>();
             services.AddScoped<IReferenceGuard, ReferenceGuard>();
             // BE3.2: cảm biến IoT (Iot:ApiKeys là bí mật – biến môi trường / user-secrets).
             services.Configure<IotOptions>(configuration.GetSection(IotOptions.Section));
