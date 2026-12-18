@@ -40,7 +40,9 @@
     let ix = null;
     const index = () => {
       if (ix) return ix;
-      const hd = {}, loc = {}, meals = {}, since = U.addDays(today, -7);
+      const hd = {}, loc = {}, meals = {}, pc = {}, since = U.addDays(today, -7);
+      // CUST-1.A (D-205): cột Liên hệ chính = người liên hệ chính (CustomerContact) – không còn đọc cột cũ của Customer.
+      Store.rows('CustomerContact').filter(x => !x.Status || x.Status === 'Active').forEach(x => { const o = pc[x.CustomerId]; if (!o || (x.IsPrimary && !o.IsPrimary) || (!!x.IsPrimary === !!o.IsPrimary && (x.SortOrder || 999) < (o.SortOrder || 999))) pc[x.CustomerId] = x; });
       // Hợp đồng hiệu lực = Đang hiệu lực và EffectiveFrom ≤ hôm nay ≤ EffectiveTo (trống = không hạn) – cùng cách lọc cột Hợp đồng FIX-E2E-1.6 #46.
       Store.rows('Contract').filter(c => c.Status === 'Active' && (!c.EffectiveFrom || U.day(c.EffectiveFrom) <= today) && (!c.EffectiveTo || U.day(c.EffectiveTo) >= today)).forEach(c => {
         const o = hd[c.CustomerId], to = c.EffectiveTo ? U.day(c.EffectiveTo) : '9999-12-31';
@@ -49,8 +51,9 @@
       Store.rows('CustomerDeliveryLocation').forEach(l => { loc[l.CustomerId] = (loc[l.CustomerId] || 0) + 1; });
       // Đơn Đã giao / Đã đối soát 7 ngày gần nhất (không gồm hôm nay) ÷ 7 – giống Customer/GetSummary.
       Store.rows('Order').filter(o => ['Delivered', 'Reconciled'].includes(o.Status) && U.day(o.MealDate) >= since && U.day(o.MealDate) < today).forEach(o => { meals[o.CustomerId] = (meals[o.CustomerId] || 0) + (+o.TotalQuantity || 0); });
-      return (ix = { hd, loc, meals });
+      return (ix = { hd, loc, meals, pc });
     };
+    const pcOf = r => index().pc[r.Id] || null, pcName = r => { const c = pcOf(r); return c ? c.FullName || c.Name || '' : ''; };
     const act = r => r.Status === 'Active', hdOf = r => index().hd[r.Id] || null, nLoc = r => index().loc[r.Id] || 0, avg = r => (index().meals[r.Id] || 0) / 7;
     const disp = r => r.DisplayName || r.Name || '', legal = r => r.LegalName || r.Name || '';
     const stVi = v => UI.statusVi('Customer', 'Status', v) || v, tpVi = v => UI.statusVi('Customer', 'CustomerType', v) || v;
@@ -65,11 +68,12 @@
       { k: 'loc', label: 'Điểm giao', get: r => (nLoc(r) ? 'yes' : 'no'), order: ['yes', 'no'], fmt: v => (v === 'yes' ? 'Có điểm giao' : 'Chưa có điểm giao') }]
       .concat(branches.length > 1 ? [{ k: 'br', label: 'Chi nhánh', get: r => r.BranchId, fmt: v => (brT ? Store.label(brT, v) : v) }] : []);
     APP.genericList(el, f, {
-      list2: { item: 'khách hàng', unit: 'khách hàng', placeholder: 'Tìm tên, mã khách hàng…', tabs, filters, searchText: r => [r.Code, r.DisplayName, r.Name, r.LegalName].join(' ') },
+      list2: { item: 'khách hàng', unit: 'khách hàng', placeholder: 'Tìm tên, mã khách hàng, người liên hệ…', tabs, filters, searchText: r => [r.Code, r.DisplayName, r.Name, r.LegalName, pcName(r)].join(' ') },
       addLabel: 'Thêm khách hàng', sort: 'Code', dir: 1,
       onRow: id => { if (APP.D360.rememberList) APP.D360.rememberList(); APP.go('crm-customer-360?id=' + encodeURIComponent(id)); },
       cols: [{ k: 'Code', label: 'Mã', render: r => `<span class="dl-code">${esc(r.Code || '')}</span>` },
         { k: 'DisplayName', label: 'Khách hàng', text: r => disp(r) + ' ' + legal(r), sortv: disp, render: r => `<span class="dl-nm">${esc(disp(r))}</span>${legal(r) && legal(r) !== disp(r) ? `<div class="muted small">${esc(legal(r))}</div>` : ''}` },
+        { k: 'pc', label: 'Liên hệ chính', col: false, text: pcName, sortv: pcName, render: r => { const c = pcOf(r); return c ? `${esc(c.FullName || c.Name || '')}${c.Phone ? `<div class="muted small">${esc(c.Phone)}</div>` : ''}` : '<span class="muted">–</span>'; } },
         { k: 'CustomerType', label: 'Loại', text: r => tpVi(r.CustomerType), sortv: r => tpVi(r.CustomerType), render: r => `<span class="nw">${esc(tpVi(r.CustomerType) || '')}</span>` },
         { k: 'hd', label: 'Hợp đồng hiệu lực', col: false, text: r => (hdOf(r) ? hdOf(r).no : ''), sortv: r => (hdOf(r) ? hdOf(r).to : ''),
           render: r => { const h = hdOf(r); if (!h) return act(r) ? UI.tag('Chưa có', 'orange') : '<span class="muted">–</span>'; return `${esc(h.no)}${h.left !== null ? `<div class="muted small">đến ${U.date(h.to)}${h.left <= CONTRACT_EXPIRING_DAYS ? ' ' + UI.tag('còn ' + h.left + ' ngày', 'orange') : ''}</div>` : '<div class="muted small">không thời hạn</div>'}`; } },

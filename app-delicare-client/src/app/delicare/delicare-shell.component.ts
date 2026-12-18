@@ -24,6 +24,7 @@ const SCRIPTS = [
   'modules/detail360.js',
   'modules/detail-page.js', // UI-6 (D-80): khung trang chi tiết toàn màn – trước các module đăng ký trang
   'modules/customer360.js',
+  'modules/customer-form.js', // CUST-1.A (D-205): form Tạo / Sửa khách hàng (liên hệ nhiều vai trò + điểm giao) – sau customer360.js
   'modules/menu.js',
   'modules/scm.js',
   'modules/purchase-plan.js', // UI-6.51 (D-137): màn Kế hoạch mua

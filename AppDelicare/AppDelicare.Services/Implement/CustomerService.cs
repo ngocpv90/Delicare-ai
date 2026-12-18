@@ -395,6 +395,7 @@ namespace AppDelicare.Services.Implement
                 var model = new CustomerFormOptionsModel
                 {
                     BranchRequired = branches.Count > 0,
+                    TaxCodeLookupEnabled = taxCodeLookup.Enabled,
                     ListBranch = [.. branches.Select(x => new CustomerFormOptionItem { Code = x.Id.ToString(), Name = x.Name ?? x.Code ?? string.Empty, Hint = x.Code })],
                     ListAssignee = [.. users
                         .Select(x => new CustomerFormOptionItem

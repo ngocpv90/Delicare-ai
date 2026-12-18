@@ -81,15 +81,17 @@
     const c = pas(d.customer), ind = String(c.CustomerType || '').toUpperCase() === 'INDIVIDUAL';
     const contacts = (d.listContact || []).map(pas);
     const main = contacts.find(x => x.IsPrimary) || contacts[0] || null;
-    const mainName = (main && (main.FullName || main.Name)) || (!ind && c.ContactPersonName) || '';
-    const mainPhone = (main && main.Phone) || (!ind && c.ContactPersonPhone) || '';
+    // CUST-1.A (D-205): người đại diện / liên hệ lấy từ bảng CustomerContact (vai trò) – thôi đọc 4 cột cũ của Customer.
+    const mainName = (main && (main.FullName || main.Name)) || '';
+    const mainPhone = (main && main.Phone) || '';
+    const reps = contacts.filter(x => String(x.Roles || '').toUpperCase().split(',').includes('LEGAL_REP')).map(x => x.FullName || x.Name).filter(Boolean).join(', ');
     const join = (...a) => a.filter(Boolean).join(' · ');
     const legal = ind
       ? [['Họ tên', esc(c.Name)], ['Giới tính', esc(vi('Gender', c.Gender))], ['Ngày sinh', dmy(c.DateOfBirth)],
         ['Số CCCD', c.IdentityNumber ? esc(c.IdentityNumber) + UI.copyBtn(c.IdentityNumber) : ''], ['Ngày / nơi cấp', esc(join(c.IdentityDate && U.date(c.IdentityDate), c.IdentityPlace))],
         ['Nghề nghiệp', esc(c.Occupation)], ['MST cá nhân', c.TaxCode ? esc(c.TaxCode) + UI.copyBtn(c.TaxCode) : '']]
       : [['Tên doanh nghiệp', esc(c.LegalName || c.Name)], ['Tên giao dịch', esc(c.DisplayName)], ['Mã số thuế', c.TaxCode ? esc(c.TaxCode) + UI.copyBtn(c.TaxCode) : ''],
-        ['Số ĐKKD', esc(c.BusinessRegistrationNumber)], ['Ngày / nơi cấp', esc(join(c.RegistrationDate && U.date(c.RegistrationDate), c.RegistrationPlace))], ['Người đại diện PL', esc(c.LegalRepresentativeName)]];
+        ['Số ĐKKD', esc(c.BusinessRegistrationNumber)], ['Ngày / nơi cấp', esc(join(c.RegistrationDate && U.date(c.RegistrationDate), c.RegistrationPlace))], ['Người đại diện PL', esc(reps)]];
     const cls = [['Ngành', esc(vi('Industry', c.Industry))], ['Quy mô', esc(vi('CompanySize', c.CompanySize))], ['Nguồn', esc(vi('Source', c.Source))]];
     const at = (dt, by) => join(dt && U.date(dt), by);
     return {
@@ -98,14 +100,14 @@
       core: [
         { icon: 'user', html: mainName ? `<b>${esc(mainName)}</b> <span class="ip-muted">· ${esc(join(main && main.IsPrimary ? 'liên hệ chính' : 'người liên hệ', main && main.Position))}</span>` : '' },
         { icon: 'phone', html: [UI.tel(mainPhone, ind ? '' : 'liên hệ'), mainPhone !== c.PhoneNumber ? UI.tel(c.PhoneNumber, ind ? '' : 'tổng đài') : ''].filter(Boolean).join(' · ') },
-        { icon: 'mail', html: UI.mail(c.Email || (main && main.Email) || c.ContactPersonEmail) },
+        { icon: 'mail', html: UI.mail(c.Email || (main && main.Email)) },
         { icon: 'pin', html: esc(c.Address) },
         { icon: 'star', html: d.userAssignName ? `${esc(d.userAssignName)} <span class="ip-muted">· NV phụ trách</span>` : '' },
         { icon: 'building', html: d.branchName ? `${esc(d.branchName)} <span class="ip-muted">· chi nhánh phục vụ</span>` : '' },
       ],
       groups: [
         { key: 'legal', title: 'Pháp lý', open: true, locked: ind && d.canViewPersonal && !!(c.DateOfBirth || c.IdentityNumber), rows: legal,
-          summary: ind ? join(c.IdentityNumber && 'CCCD ' + c.IdentityNumber, vi('Gender', c.Gender)) : join(c.TaxCode && 'MST ' + c.TaxCode, c.LegalRepresentativeName && 'ĐD ' + c.LegalRepresentativeName) },
+          summary: ind ? join(c.IdentityNumber && 'CCCD ' + c.IdentityNumber, vi('Gender', c.Gender)) : join(c.TaxCode && 'MST ' + c.TaxCode, reps && 'ĐD ' + reps) },
         { key: 'class', title: 'Phân loại', rows: cls, summary: join(vi('Industry', c.Industry), vi('CompanySize', c.CompanySize), vi('Source', c.Source)) },
         { key: 'note', title: 'Ghi chú', html: esc(c.Note || ''), summary: String(c.Note || '').split('\n')[0].slice(0, 60) },
         { key: 'sys', title: 'Hệ thống', rows: [['Tạo lúc / bởi', esc(at(c.CreatedDate, d.createdByName))], ['Cập nhật gần nhất', esc(at(c.ModifiedDate, d.modifiedByName))]],
@@ -122,7 +124,7 @@
     const locHref = lid => (APP.detailHref && APP.detailHref('CustomerDeliveryLocation', lid)) || null;
     const locHtml = locs.map(l => `<div class="dc-it"><div class="top"><b>${locHref(l.Id) ? `<a href="${locHref(l.Id)}">${esc(l.Name || l.Code || '')}</a>` : esc(l.Name || l.Code || '')} ${l.Status && l.Status !== 'Active' ? UI.badge(l.Status, 'CustomerDeliveryLocation', 'Status') : ''}</b><span class="row-flex">${perLoc[String(l.Id).toLowerCase()] ? `<span class="ip-muted">${U.num(perLoc[String(l.Id).toLowerCase()])} suất TB/ngày</span>` : ''}${can('crm-location', 'edit') ? `<button class="btn xs" data-loc-edit="${esc(l.Id)}" title="Sửa / ngừng hoạt động điểm giao">${I('edit')}</button>` : ''}</span></div>
       <div class="sub">${esc(join(l.Address, l.DeliveryWindowFrom && 'nhận ' + U.time(l.DeliveryWindowFrom) + (l.DeliveryWindowTo ? '–' + U.time(l.DeliveryWindowTo) : ''), join(l.ContactName, l.ContactPhone).replace(' · ', ' ')))}</div></div>`).join('');
-    const ctHtml = contacts.sort((a, b) => (b.IsPrimary === true) - (a.IsPrimary === true)).map(x => `<div class="dc-it"><div class="top"><b>${esc(x.FullName || x.Name || '')}${x.IsPrimary ? ' ' + UI.tag('Chính', 'green') : ''}</b>${x.Phone ? `<span class="ip-muted">${UI.tel(x.Phone)}</span>` : ''}${can('crm-customer', 'edit') && x.Id ? `<button class="btn xs" data-zalo="${esc(x.Id)}" title="Cấp mã liên kết bot Zalo cho người liên hệ (AI-19)">${x.UserId ? 'Zalo ✓ · mã mới' : 'Mã Zalo'}</button>` : ''}</div>
+    const ctHtml = contacts.sort((a, b) => (b.IsPrimary === true) - (a.IsPrimary === true)).map(x => `<div class="dc-it"><div class="top"><b>${esc(x.FullName || x.Name || '')}${x.IsPrimary ? ' ' + UI.tag('Chính', 'green') : ''}${APP.contactRoleChips ? APP.contactRoleChips(x.Roles) : ''}</b>${x.Phone ? `<span class="ip-muted">${UI.tel(x.Phone)}</span>` : ''}${can('crm-customer', 'edit') && x.Id ? `<button class="btn xs" data-zalo="${esc(x.Id)}" title="Cấp mã liên kết bot Zalo cho người liên hệ (AI-19)">${x.UserId ? 'Zalo ✓ · mã mới' : 'Mã Zalo'}</button>` : ''}</div>
       ${x.Position || x.Email ? `<div class="sub">${[esc(x.Position || ''), x.Email ? UI.mail(x.Email) : ''].filter(Boolean).join(' · ')}</div>` : ''}</div>`).join('');
     const today = Store.ctx.date;
     const active = (d.listContract || []).filter(x => x.status === 'Active' && U.day(x.startDate || x.effectiveFrom || '') <= today && (!(x.endDate || x.effectiveTo) || U.day(x.endDate || x.effectiveTo) >= today));
