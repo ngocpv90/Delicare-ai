@@ -4952,3 +4952,10 @@ Chưa: mở thử trình duyệt (DN + CN, 3 cỡ màn); nút Tạo đơn / Ghi 
 - Nguyên nhân: `UserGroup/GetDetail` mất ~32 giây (lịch sử nhóm: `roleIds.Contains` ~224 mã → OPENJSON trên AuditChange ~196 nghìn dòng) → giao diện hết giờ chờ, coi là lỗi, quay về danh sách.
 - Sửa: `UserGroupService.Ui643.cs` – truy vấn con EXISTS theo UserRole của nhóm. Đo trên DB dev: mọi nhóm 0,68–0,81 giây (trước 32 giây).
 - Kiểm: nhóm UserGroup / Permission / RoleMulti / SqlServer2022: 100/100.
+
+### SCM-WEEK-NAV – Kế hoạch & phiếu mua: kỳ từng tuần ◀ ▶ (2026-12-18, anh chốt "theo kỳ từng tuần") – PARTIAL
+- Trước: luôn 9 ngày từ ngày mai, máy chủ ép ngày bắt đầu ≥ ngày mai – không xem được tuần này.
+- Máy chủ `PurchasePlanService.Week.cs`: bỏ ép ngày bắt đầu; ngày đã qua / hôm nay (`IsPast`) tính nhu cầu bằng MRP riêng cho đoạn quá khứ, ô trạng thái `PAST` = cần · đã đặt (gồm đơn Đã nhận / Đóng) · đã nhận (`Received` – phiếu nhập Nghiệm thu / Ghi sổ), không thiếu / dư, không vào số ô thiếu; ngày tương lai tính như cũ (MRP từ ngày mai).
+- FE `purchase-slip.js`: thanh kỳ ‹ Tuần dd/MM – dd/MM › + nút nhanh 9 ngày tới (mặc định) · Tuần này · Tuần sau; cột ngày đã qua nền xám "đã qua / hôm nay – chỉ xem", ô hiện "đặt X · nhận Y", không bấm lập phiếu.
+- Kiểm: test `Week_navigation_shows_past_days_read_only_with_need_and_no_shortage`; Purchas* / Material / Mrp / MyTask / SqlServer2022: 200/200.
+- Chưa làm / còn rủi ro: responsive-audit chưa chạy; số "Lập phiếu mua (n)" / ô thiếu trên thẻ tab theo kỳ đang xem.
