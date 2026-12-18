@@ -59,10 +59,10 @@ BEGIN
 			, t.[RegistrationPlace]
 			, t.[CompanySize]
 			, t.[Industry]
-			, t.[LegalRepresentativeName]
-			, t.[ContactPersonName]
-			, t.[ContactPersonPhone]
-			, t.[ContactPersonEmail]
+			-- CUST-1.A (D-205 h): cột Liên hệ chính (CustomerContact) thay 4 cột cũ LegalRepresentativeName / ContactPerson* (thôi ghi – xóa ở CUST-1-DROP).
+			, pc.[FullName] AS [PrimaryContactName]
+			, pc.[Phone] AS [PrimaryContactPhone]
+			, pc.[Email] AS [PrimaryContactEmail]
 			, t.[Source]
 			, t.[RegionId]
 			, t.[AreaId]
@@ -81,7 +81,10 @@ BEGIN
 		LEFT JOIN [dbo].[OrganizationUnit] AS j1 ON j1.[Id] = t.[BranchId]
 		LEFT JOIN [dbo].[OrganizationUnit] AS j2 ON j2.[Id] = t.[DepartmentId]
 		LEFT JOIN [dbo].[Company] AS j3 ON j3.[Id] = t.[CompanyId]
-		WHERE (ISNULL(@SearchText, '') = '' OR t.[Code] LIKE CONCAT('%', @SearchText, '%') OR t.[Name] LIKE CONCAT('%', @SearchText, '%') OR t.[DisplayName] LIKE CONCAT('%', @SearchText, '%') OR t.[PhoneNumber] LIKE CONCAT('%', @SearchText, '%') OR t.[TaxCode] LIKE CONCAT('%', @SearchText, '%') OR t.[FirstName] LIKE CONCAT('%', @SearchText, '%') OR t.[LastName] LIKE CONCAT('%', @SearchText, '%') OR t.[IdentityNumber] LIKE CONCAT('%', @SearchText, '%') OR t.[LegalName] LIKE CONCAT('%', @SearchText, '%') OR t.[BusinessRegistrationNumber] LIKE CONCAT('%', @SearchText, '%') OR t.[LegalRepresentativeName] LIKE CONCAT('%', @SearchText, '%') OR t.[ContactPersonName] LIKE CONCAT('%', @SearchText, '%'))
+		OUTER APPLY (SELECT TOP 1 ISNULL(k.[FullName], k.[Name]) AS [FullName], k.[Phone], k.[Email] FROM [dbo].[CustomerContact] AS k
+			WHERE k.[CustomerId] = t.[Id] AND ISNULL(k.[IsDeleted], 0) = 0 AND ISNULL(k.[Status], N'Active') = N'Active'
+			ORDER BY CASE WHEN k.[IsPrimary] = 1 THEN 0 ELSE 1 END, ISNULL(k.[SortOrder], 2147483647), k.[CreatedDate]) AS pc
+		WHERE (ISNULL(@SearchText, '') = '' OR t.[Code] LIKE CONCAT('%', @SearchText, '%') OR t.[Name] LIKE CONCAT('%', @SearchText, '%') OR t.[DisplayName] LIKE CONCAT('%', @SearchText, '%') OR t.[PhoneNumber] LIKE CONCAT('%', @SearchText, '%') OR t.[TaxCode] LIKE CONCAT('%', @SearchText, '%') OR t.[FirstName] LIKE CONCAT('%', @SearchText, '%') OR t.[LastName] LIKE CONCAT('%', @SearchText, '%') OR t.[IdentityNumber] LIKE CONCAT('%', @SearchText, '%') OR t.[LegalName] LIKE CONCAT('%', @SearchText, '%') OR t.[BusinessRegistrationNumber] LIKE CONCAT('%', @SearchText, '%') OR EXISTS (SELECT 1 FROM [dbo].[CustomerContact] AS ks WHERE ks.[CustomerId] = t.[Id] AND ISNULL(ks.[IsDeleted], 0) = 0 AND (ks.[FullName] LIKE CONCAT('%', @SearchText, '%') OR ks.[Phone] LIKE CONCAT('%', @SearchText, '%'))))
 			AND (ISNULL(@CustomerType, '') = '' OR t.[CustomerType] = @CustomerType)
 			AND (ISNULL(@Status, '') = '' OR t.[Status] = @Status)
 			AND (@RegionId IS NULL OR t.[RegionId] = @RegionId)
@@ -150,14 +153,12 @@ BEGIN
 		CASE WHEN @SortOrder = 'descend' AND @SortField = 'companySize' THEN r.[CompanySize] END DESC,
 		CASE WHEN @SortOrder = 'ascend' AND @SortField = 'industry' THEN r.[Industry] END ASC,
 		CASE WHEN @SortOrder = 'descend' AND @SortField = 'industry' THEN r.[Industry] END DESC,
-		CASE WHEN @SortOrder = 'ascend' AND @SortField = 'legalRepresentativeName' THEN r.[LegalRepresentativeName] END ASC,
-		CASE WHEN @SortOrder = 'descend' AND @SortField = 'legalRepresentativeName' THEN r.[LegalRepresentativeName] END DESC,
-		CASE WHEN @SortOrder = 'ascend' AND @SortField = 'contactPersonName' THEN r.[ContactPersonName] END ASC,
-		CASE WHEN @SortOrder = 'descend' AND @SortField = 'contactPersonName' THEN r.[ContactPersonName] END DESC,
-		CASE WHEN @SortOrder = 'ascend' AND @SortField = 'contactPersonPhone' THEN r.[ContactPersonPhone] END ASC,
-		CASE WHEN @SortOrder = 'descend' AND @SortField = 'contactPersonPhone' THEN r.[ContactPersonPhone] END DESC,
-		CASE WHEN @SortOrder = 'ascend' AND @SortField = 'contactPersonEmail' THEN r.[ContactPersonEmail] END ASC,
-		CASE WHEN @SortOrder = 'descend' AND @SortField = 'contactPersonEmail' THEN r.[ContactPersonEmail] END DESC,
+		CASE WHEN @SortOrder = 'ascend' AND @SortField = 'primaryContactName' THEN r.[PrimaryContactName] END ASC,
+		CASE WHEN @SortOrder = 'descend' AND @SortField = 'primaryContactName' THEN r.[PrimaryContactName] END DESC,
+		CASE WHEN @SortOrder = 'ascend' AND @SortField = 'primaryContactPhone' THEN r.[PrimaryContactPhone] END ASC,
+		CASE WHEN @SortOrder = 'descend' AND @SortField = 'primaryContactPhone' THEN r.[PrimaryContactPhone] END DESC,
+		CASE WHEN @SortOrder = 'ascend' AND @SortField = 'primaryContactEmail' THEN r.[PrimaryContactEmail] END ASC,
+		CASE WHEN @SortOrder = 'descend' AND @SortField = 'primaryContactEmail' THEN r.[PrimaryContactEmail] END DESC,
 		CASE WHEN @SortOrder = 'ascend' AND @SortField = 'source' THEN r.[Source] END ASC,
 		CASE WHEN @SortOrder = 'descend' AND @SortField = 'source' THEN r.[Source] END DESC,
 		CASE WHEN @SortOrder = 'ascend' AND @SortField = 'regionId' THEN r.[RegionId] END ASC,

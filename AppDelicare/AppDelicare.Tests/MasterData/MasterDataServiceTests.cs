@@ -44,8 +44,8 @@ namespace AppDelicare.Tests.MasterData
 
             var overview = (await c.GetResultAsync($"/api/Customer/GetOverview?id={customer.Id}")).Ok();
 
-            overview.GetProperty("listContact").GetArrayLength().Should().Be(1, "UI-5.8: liên hệ chính tự tạo khi thêm khách doanh nghiệp");
-            overview.GetProperty("listContact")[0].GetProperty("isPrimary").GetBoolean().Should().BeTrue();
+            overview.GetProperty("listContact").GetArrayLength().Should().Be(2, "CUST-1.A (D-205 e): bên gọi cũ – đại diện PL (LEGAL_REP) + người liên hệ (CONTACT, chính) thành 2 dòng liên hệ");
+            overview.GetProperty("listContact").EnumerateArray().Count(x => x.GetProperty("isPrimary").GetBoolean()).Should().Be(1);
             overview.GetProperty("listContract")[0].GetProperty("listMeal").GetArrayLength().Should().Be(1);
             overview.GetProperty("orderCount").GetInt32().Should().Be(1);
             overview.GetProperty("avgMealsPerDay7d").GetDecimal().Should().Be(20);

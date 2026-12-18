@@ -27,7 +27,9 @@ namespace AppDelicare.Services.Implement
     /// Không ghi file lên đĩa server (đọc từ stream) – file thật chứa giá mua.
     /// </summary>
     public partial class MasterDataImportService(IUnitOfWork unitOfWork, IRecipeService recipeService, IOptions<BusinessRulesOptions> rules,
-        IDocumentNumberService documentNumberService, IOptions<ReferenceListsOptions> referenceLists) : IMasterDataImportService
+        IDocumentNumberService documentNumberService, IOptions<ReferenceListsOptions> referenceLists,
+        ICustomerService customerService, CustomerImportStore importStore, IOptions<CustomerImportOptions> importOptions,
+        AppDelicare.Data.Share.IClock clock, AppDelicare.Data.Share.ICurrentActor currentActor) : IMasterDataImportService
     {
         private readonly ReferenceListsOptions _referenceLists = referenceLists.Value;
 

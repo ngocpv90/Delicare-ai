@@ -355,8 +355,8 @@
   // D-63 g: trường theo loại khách hàng. req = bắt buộc trên giao diện (máy chủ kiểm lại; Chi nhánh chỉ bắt buộc khi đã có chi nhánh).
   const CUSTOMER_FIELDS = {
     BUSINESS: {
-      req: ['LegalName', 'DisplayName', 'TaxCode', 'LegalRepresentativeName', 'ContactPersonName', 'ContactPersonPhone', 'Address', 'PhoneNumber'],
-      opt: ['BranchId', 'BusinessRegistrationNumber', 'RegistrationDate', 'RegistrationPlace', 'Email', 'ContactPersonEmail', 'Industry', 'CompanySize', 'Source', 'UserAssignId', 'Status', 'Note'],
+      req: ['LegalName', 'TaxCode', 'Address', 'PhoneNumber'],   // CUST-1.A (D-205): 4 trường bắt buộc; người đại diện / liên hệ ở bảng CustomerContact (form API: modules/customer-form.js)
+      opt: ['BranchId', 'BusinessRegistrationNumber', 'RegistrationDate', 'RegistrationPlace', 'DisplayName', 'Email', 'Industry', 'CompanySize', 'Source', 'UserAssignId', 'Status', 'Note'],
     },
     INDIVIDUAL: {
       req: ['LastName', 'FirstName', 'Address', 'PhoneNumber'],

@@ -57,3 +57,4 @@ DB/seed/RetailProduct_demo_seed.sql         # RETAIL-1 – sản phẩm mẫu, c
 DB/scripts/DEMO_purge_customers.sql          # chạy tay – anh Phạm yêu cầu 2026-12-08: XÓA HẲN khách [DEMO] + dữ liệu liên quan (ngoại lệ luật DELETE); backup trước, DryRun=1 xem trước
 DB/scripts/KHTEST1_cleanup_deleted_customer_contracts.sql # chạy tay – KH-TEST-1 (D-199 d): xóa mềm hợp đồng thử của khách đã xóa chưa có đơn / bảng kê – CHỈ SAU KHI ANH DUYỆT; DryRun=1 xem trước
 DB/scripts/GOLIVE1_demo_inactive.sql         # chạy tay – GOLIVE-1.4 (D-194 gói 8): ngừng (Status Inactive, không xóa) danh mục [DEMO] trên DB UAT trước go-live; DryRun=1 xem trước, chạy lại 0
+DB/scripts/CUST1_rollback.sql                 # chạy tay – CUST-1.A (D-205 b): lùi dữ liệu CUST1_migrate_contacts (xóa mềm liên hệ script tạo, xóa vai trò / mặc định / thứ tự; không DROP cột) – chỉ khi anh quyết định lùi CUST-1; DryRun=1 xem trước

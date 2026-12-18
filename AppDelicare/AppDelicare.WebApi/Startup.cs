@@ -25,6 +25,8 @@ namespace AppDelicare.WebApi
             // T23 (D-48): phần dùng chung với AppDelicare.Job (AppDelicare.Services/Ioc): ConfigurationCommon cho lớp cũ, HttpContextAccessor, MemoryCache,
             // IClock + BusinessRules / Permission / ReferenceLists / DocumentStorage options, IReferenceGuard, DbContext, AutoMapper.
             AppDelicare.Services.Ioc.ServiceRegistration.AddDelicareCore(services, Configuration, environment.ContentRootPath);
+            // CUST-1.B (Q3 anh duyệt 18/12): hàng đợi nền nhập khách hàng.
+            services.AddHostedService<Infrastructure.CustomerImportWorker>();
 
             services.AddApplicationInsightsTelemetry();
             string? quickPulseApiKey = Configuration[StartupSecrets.QuickPulseApiKey];

@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **408 khóa** trong 14 section.
+Tổng: **414 khóa** trong 16 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -370,6 +370,15 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `Clients:KeyHash` | string? | – | – | – |
 | `Clients:Enabled` | bool | true | – | – |
 
+## CustomerImport
+
+| Khóa | Kiểu | Mặc định | Ý nghĩa | Task |
+|---|---|---|---|---|
+| `CustomerImport:MaxFileMb` | int | 5 | Dung lượng tối đa của file .xlsx (MB). | – |
+| `CustomerImport:MaxCustomers` | int | 2000 | Số khách tối đa một lần nhập. | – |
+| `CustomerImport:BackgroundThreshold` | int | 200 | Trên số khách này thì xác nhận nhập chạy nền (hàng đợi trong WebApi – Q3 anh duyệt 18/12), có tiến độ. | – |
+| `CustomerImport:ExpireMinutes` | int | 60 | Kết quả kiểm tra giữ trong bộ nhớ máy chủ (phút) – quá hạn phải tải file lên lại. | – |
+
 ## DocumentStorage
 
 | Khóa | Kiểu | Mặc định | Ý nghĩa | Task |
@@ -491,6 +500,13 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | Khóa | Kiểu | Mặc định | Ý nghĩa | Task |
 |---|---|---|---|---|
 | `SystemUsers:JobUserId` | string? | – | User.Id của tài khoản system (seed DB/seed/SystemUser_seed.sql). Trống = job không được ghi. | – |
+
+## TaxCodeLookup
+
+| Khóa | Kiểu | Mặc định | Ý nghĩa | Task |
+|---|---|---|---|---|
+| `TaxCodeLookup:Enabled` | bool | – | Bật nút Tra cứu MST trên form khách hàng. | – |
+| `TaxCodeLookup:Provider` | string | "Stub" | Nhà cung cấp – hiện chỉ có "Stub" (PROPOSED – anh chọn nhà cung cấp thật). | – |
 
 ## Zalo
 

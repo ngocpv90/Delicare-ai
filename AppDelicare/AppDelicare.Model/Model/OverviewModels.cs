@@ -108,6 +108,8 @@ namespace AppDelicare.Model.Model
     {
         /// <summary>Hệ thống đã khai báo chi nhánh (OrganizationUnit.UnitType = BRANCH) → Chi nhánh phục vụ bắt buộc.</summary>
         public bool BranchRequired { get; set; }
+        /// <summary>CUST-1.A (D-205 i): tra cứu MST đã bật (TaxCodeLookup:Enabled) – tắt thì form ẩn nút Tra cứu MST.</summary>
+        public bool TaxCodeLookupEnabled { get; set; }
         /// <summary>Chỉ đơn vị loại chi nhánh, chưa xóa.</summary>
         public List<CustomerFormOptionItem> ListBranch { get; set; } = [];
         /// <summary>NV phụ trách (<c>Customer.UserAssignId</c> → <c>User.Id</c>): tài khoản đang hoạt động, tên lấy từ hồ sơ Person.</summary>
