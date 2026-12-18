@@ -118,7 +118,7 @@ namespace AppDelicare.Tests.Security
                 F("OPS-DRV", "#/log-my-trip").Should().Be("1110000", "GH-2.3 (D-198 f): tài xế – Chuyến của tôi");
                 F("OPS-DRV", "#/log-route").Should().Be("0000000", "tài xế không có quyền điều phối");
                 F("OPS-DRV", "#/home").Should().Be("1000000", "HOME-1: Trang chủ");
-                F("OPS-KIT", "#/log-execution").Should().Be("1000000", "GH-2.3: bếp xem Sổ giao hàng");
+                F("OPS-KIT", "#/log-execution").Should().Be("0000000", "MENU-6.4: Chia suất ở Sổ sản xuất – bếp không xem Sổ giao hàng");
                 F("OPS-LOG", "#/log-route").Should().StartWith("1", "điều phối giữ quyền Giao hàng hôm nay");
                 F("OPS-SCM", "#/scm-gr").Should().Be("1000000", "người mua không ghi sổ nhập");
                 F("OPS-SCM", "#/wf-inbox?type=scm-pm").Should().Be("0000000", "PM-1 (D-180 d): người lập phiếu mua không duyệt");

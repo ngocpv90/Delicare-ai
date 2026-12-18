@@ -987,7 +987,6 @@ INSERT INTO @Allow VALUES
     (N'OPS-KIT', N'#/qc-temperature', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/qc-cleaning', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/qc-cleaning-result', 1, 1, 1, 0, 0, 0, 0),
-    (N'OPS-KIT', N'#/log-execution', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/log-packing-result', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/log-return-inspection', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-KIT', N'#/hr-shift-assign', 1, 0, 0, 0, 0, 0, 0),
@@ -1273,9 +1272,9 @@ INSERT INTO @Allow VALUES
     (N'FIN-ACC', N'#/prod-plan', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/prod-book', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/prod-order', 1, 0, 0, 0, 0, 0, 0),
-    (N'FIN-ACC', N'#/prod-batch', 1, 0, 0, 0, 0, 0, 0);
+    (N'FIN-ACC', N'#/prod-batch', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-ACC', N'#/prod-output', 1, 0, 0, 0, 0, 0, 0);
 INSERT INTO @Allow VALUES
-    (N'FIN-ACC', N'#/prod-output', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-ACC', N'#/prod-waste', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/cost-standard', 1, 0, 0, 0, 1, 1, 0),
     (N'FIN-ACC', N'#/cost-actual', 1, 0, 0, 0, 1, 1, 0),

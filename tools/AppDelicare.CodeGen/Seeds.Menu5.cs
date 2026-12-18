@@ -454,8 +454,8 @@ public static partial class Seeds
         // GH-2.3 (D-198 f): OPS-DRV – Tài xế: chỉ Chuyến của tôi (Xem + Sửa: xuất bến, đến điểm, bàn giao, giao thất bại – máy chủ chặn chuyến không phải của mình);
         // Việc của tôi + Hướng dẫn qua vòng mọi nhóm chuẩn. Không quyền điều phối (Giao hàng hôm nay).
         G("OPS-DRV", EditR, ["log-my-trip"]);
-        // GH-2.3 (D-198 o): Bếp xem Sổ giao hàng (tab Chia suất / Chuyến / Giao nhận); Kế toán "Ghi thất thoát" ở tab Khay hộp (mockup 6.6) = Thêm sổ bao bì.
-        G("OPS-KIT", ViewR, ["log-execution"]);
+        // GH-2.3 (D-198 o): Kế toán "Ghi thất thoát" ở tab Khay hộp (mockup 6.6) = Thêm sổ bao bì.
+        // MENU-6.4 (D-201, anh duyệt 18/12/2026): bỏ Xem Sổ giao hàng của OPS-KIT – tab Chia suất đã sang Sổ sản xuất (quyền Chia suất & đóng gói); mockup gom-menu không có mục này cho Bếp.
         G("FIN-ACC", new Right(true, true, false, false, false, false, false), ["log-packaging-ledger"]);
         G("OPS-POS", ViewR, L("crm-customer crm-location crm-order crm-order-week menu-menu log-execution log-packaging-ledger"));
 

@@ -51,7 +51,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | S | — |
 | Giao hàng › Giao hàng hôm nay | `log-route` | — | S |
 | Giao hàng › Chuyến của tôi | `log-my-trip` | — | Sửa |
-| Giao hàng › Sổ giao hàng | `log-execution` | X | S |
+| Giao hàng › Sổ giao hàng | `log-execution` | — | S |
 | Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | — | S |
 | Nhân sự › Phân ca | `hr-shift-assign` | X | — |
 | Nhân sự › Chấm công | `hr-attendance` | X | — |
