@@ -167,7 +167,7 @@ namespace AppDelicare.Services.Implement
                 }
 
                 // 2) Lô khác lô gợi ý: tồn + thứ tự xuất của nguyên liệu tại kho (có tính giữ chỗ của lệnh như lúc lập phiếu).
-                var rows = await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, issue.WarehouseId, lot.IngredientId, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince);
+                var rows = await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, issue.WarehouseId, lot.IngredientId, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince, issueRules: _rules.Issue);
                 var own = await ReservationRules.AvailableForOrderAsync(db, [lot.IngredientId], today, issue.ProductionOrderId);
                 if (own != null)
                 {

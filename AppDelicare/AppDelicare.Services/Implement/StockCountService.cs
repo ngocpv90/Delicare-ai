@@ -806,7 +806,7 @@ namespace AppDelicare.Services.Implement
                 ListLine = detailLines,
                 // KHO-3: hàng Đang nhập – sơ chế của kho (Prep FULL) – đếm riêng, chỉ đọc, không vào chênh lệch; chỉ khi phiếu còn mở.
                 ListIntake = open && _rules.Prep.IsFull
-                    ? [.. (await InventoryLotRules.LoadAsync(db, _clock.Today, _rules.ExpiringLotDays, count.WarehouseId, prepFull: true, fullSince: _rules.Prep.FullSince)).Where(r => r.IsIntake && r.IntakeQuantity > 0)]
+                    ? [.. (await InventoryLotRules.LoadAsync(db, _clock.Today, _rules.ExpiringLotDays, count.WarehouseId, prepFull: true, fullSince: _rules.Prep.FullSince, issueRules: _rules.Issue)).Where(r => r.IsIntake && r.IntakeQuantity > 0)]
                     : [],
                 MaxVariancePercent = detailLines.Count == 0 ? 0 : detailLines.Max(l => l.VariancePercent),
                 VarianceThresholdPercent = threshold,

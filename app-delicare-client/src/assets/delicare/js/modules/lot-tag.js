@@ -95,11 +95,14 @@
     UI.modal({
       title: 'In tem bao dở', sub: 'Bao đã mở còn hàng: dán tem mới lên bao, để bao dở phía trước để lần sau lấy trước.',
       body: `<div class="notice">${I('lot')}<div>${list.map(l => `<b>${esc(l.lotNumber || '')}</b>${l.ingredientName ? ' – ' + esc(l.ingredientName) : ''}`).join('<br>')}<div class="small muted mt">Tem giữ nguyên mã lô / QR, ghi "BAO DỞ – mở ngày …", không ghi số kg.</div></div></div>`,
-      foot: `<button class="btn" data-close>Để sau</button><button class="btn" id="opPv">Xem tem</button><button class="btn primary" id="opGo">${I('export')} In tem</button>`,
+      foot: `<button class="btn" data-close>Để sau</button><button class="btn" id="opPv">Xem tem</button><button class="btn" id="opDl">Tải PDF</button><button class="btn primary" id="opGo">${I('export')} In tem</button>`,
       onMount: (m, close) => {
+        // LOTX-1b: In tem = hộp thoại in (chọn máy in); Tải PDF = lưu tệp (như hộp In tem lô) – cùng MaterialLot/PrintLabels.
+        const send = print => Store.download('MaterialLot/PrintLabels', {}, { listItem: items, baseUrl: location.origin }, { print })
+          .then(x => { if (x.ok) { UI.toast(x.printed ? `Đã gửi ${U.num(items.length)} tem bao dở ra hộp thoại in` : `Đã tải ${U.num(items.length)} tem bao dở – mở PDF và in bằng máy in tem`, 'ok'); close(); } });
         m.querySelector('#opPv').onclick = () => APP.lotLabelPreview(items);
-        m.querySelector('#opGo').onclick = () => Store.download('MaterialLot/PrintLabels', {}, { listItem: items, baseUrl: location.origin }, { print: true })
-          .then(x => { if (x.ok) { UI.toast(`Đã gửi ${U.num(items.length)} tem bao dở ra hộp thoại in`, 'ok'); close(); } });
+        m.querySelector('#opDl').onclick = () => send(false);
+        m.querySelector('#opGo').onclick = () => send(true);
       }
     });
   };
