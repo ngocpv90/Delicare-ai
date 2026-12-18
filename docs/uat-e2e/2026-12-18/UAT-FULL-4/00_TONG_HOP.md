@@ -231,6 +231,14 @@ Môi trường giữ như phần ban ngày (API 5194 có KitchenStore / Leftover
 7. **E22 22:00 – 00:20:** `ForecastAutoSuggest` / `ProductionAutoClose` 22:00, `KPI_DAILY` 22:30, job 23:30, `LotExpiry` 00:15. Sáng 19/12: kiểm lệnh sản xuất ngày 18/12 đã đóng (PLAN3-E22-1), lô Quýt (đã nấu) LO-261218-BQ-01 quá hạn giữ 14:48 19/12 lên thẻ OPS-WH, việc Agent 18/12 tự đóng (HOME4-G-1).
 8. Dừng Job sau 00:20; ghi kết quả vào `_data/flow.jsonl` (n ≥ 60) và cập nhật bảng mục 2 / 7.
 
+## 8b. Kết quả lượt tối 18/12 (phạm vi rút gọn: E04, E05, E06, E07, E20 – bỏ E22)
+
+Môi trường: `git merge main` 928f505a (có SCM4-E08-1 + KIT4-E08-1), build lại; API 5194 + FE 4204 (proxy → 5194) + Chrome 9455 như ban ngày, API bật KitchenStore / Leftover. Kiểm không có AppDelicare.Job nào khác → 19:36 chạy `dotnet %TEMP%/jobbin-uat4/AppDelicare.Job.dll` (Development, KitchenStore / Leftover bật); khởi động chạy bù job lỡ giờ trong ngày (42 job, 0 lỗi).
+
+| Bước | Vai | Kết quả | Ghi chú / mã |
+|---|---|---|---|
+| E04 Khóa đơn 20:00 | Hệ thống | **Đạt (có vấn đề)** | 20:00:22 `LockOrders` khóa 23 đơn 19/12, tự lập + phát hành **KS-261219-2**; DH-261218-0007 → **Đang sản xuất** (kế hoạch tự phát hành), DH-261218-0008 (20/12) giữ Đã xác nhận. Chạy lại tay `--run LockOrders` 20:01 → "Khóa 0 đơn" (không trùng). 20:05 `OrderMissingAtCutoff`: 36 điểm chưa có số – 0 tin (không người nhận liên kết bot); màn Đơn hàng theo ngày 19/12 đầu danh sách là điểm [DEMO] "Không có đơn (đã chốt)" (SALES3-E04-1 còn 🟡) |
+
 ## 9. Chưa làm / còn rủi ro
 
 - E04–E07, E22 chờ lượt tối; E20 chưa kiểm được vai tài xế (DRV4-E20-1).
