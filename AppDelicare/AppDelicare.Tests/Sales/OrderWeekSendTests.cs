@@ -191,5 +191,29 @@ namespace AppDelicare.Tests.Sales
             (await OrdersAsync(s.LocB)).Single().Should().Be((Monday, "Submitted", 120m));
             (await _factory.QueryAsync(async db => (await OrderWeekLog.StateAsync(db, [s.LocA], Monday, null, Monday))[s.LocA].Kind)).Should().Be(OrderWeekLog.Auto);
         }
+
+        [Fact]
+        public async Task Late_confirm_after_week_lock_fills_suggestion_for_unsent_point()
+        {
+            // DKT-LATE (anh báo 18/12): sau chốt tuần (20:00 Thứ 6 25/12) khách gọi đặt muộn – KD xác nhận thay khách điểm Chưa gửi; ngày chưa qua giờ chốt ngày lấy số gợi ý → Đã xác nhận.
+            var s = await SeedAsync("OWS5");
+            await SeedForecastAsync(s, s.LocA, Monday, "TRUA", 150);
+            await SeedForecastAsync(s, s.LocA, Monday.AddDays(1), "TRUA", 160);
+            var before = _factory.Clock.FixedNow;
+            _factory.Clock.FixedNow = new DateTime(2026, 12, 26, 10, 0, 0);
+            try
+            {
+                using var c = _factory.CreateAuthorizedClient();
+                (await PointAsync(c, s.LocA)).GetProperty("confirmState").GetString().Should().Be("UNSENT");
+                (await PostJson(c, "/api/Order/ConfirmWeekPoints", new { weekStart = Monday, listDeliveryLocationId = new[] { s.LocA }, channel = "PHONE" })).Code.Should().Be(400, "không cờ fillSuggestion thì điểm chưa có đơn không có gì để xác nhận");
+                (await PostJson(c, "/api/Order/ConfirmWeekPoints", new { weekStart = Monday, listDeliveryLocationId = new[] { s.LocA }, channel = "PHONE", fillSuggestion = true })).Ok();
+                (await OrdersAsync(s.LocA)).Select(o => (o.Day, o.Status, o.Qty)).Should().Equal((Monday, "Confirmed", 150m), (Monday.AddDays(1), "Confirmed", 160m));
+                (await PointAsync(c, s.LocA)).GetProperty("confirmState").GetString().Should().Be("CONFIRMED");
+            }
+            finally
+            {
+                _factory.Clock.FixedNow = before;
+            }
+        }
     }
 }
