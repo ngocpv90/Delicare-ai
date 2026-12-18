@@ -25,5 +25,10 @@ namespace AppDelicare.Model.Entity
         public string? FullName { get; set; }
         /// <summary>AI-19 (D-06): tài khoản CUSTOMER (D-82) của người liên hệ – bot Zalo khách. Thêm bằng migration 20261128_02 (anh duyệt).</summary>
         public Guid? UserId { get; set; }
+        /// <summary>CUST-1 (D-205 b): vai trò, mã ngăn cách dấu phẩy LEGAL_REP / OWNER / CONTACT. Migration 20261218_02 (anh duyệt).</summary>
+        [MaxLength(100)]
+        public string? Roles { get; set; }
+        /// <summary>CUST-1 (D-205 b): thứ tự dòng trong form khách hàng.</summary>
+        public int? SortOrder { get; set; }
     }
 }
