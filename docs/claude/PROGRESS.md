@@ -4947,3 +4947,8 @@ Chưa: mở thử trình duyệt (DN + CN, 3 cỡ màn); nút Tạo đơn / Ghi 
 - Sửa: `OrderService.Day.cs` – cùng luật người gửi không tự duyệt: không trả hành động APPROVE, nhãn thêm "(bạn là người gửi – người khác duyệt)"; đơn Nháp sau chốt gọi "Thêm đơn sau chốt – chờ duyệt". FE `sales.js`: nút Duyệt mở hộp Duyệt / Từ chối (ý kiến, từ chối bắt buộc lý do) gọi `ApprovalRequest/Decide` theo mã yêu cầu, tải lại màn.
 - Kiểm: `OrderDayTests` thêm duyệt ngay theo `approvalRequestId`; nhóm OrderDay / RoleMulti / Approval / MyTask / ContractForecast / OrderWeek / SqlServer2022: 135/135.
 - Chưa làm / còn rủi ro: chưa có test riêng cho nhánh người gửi bị chặn trên màn ngày (cùng luật đã test ở RoleMultiTests); chưa bấm giao diện.
+
+### ADM-UG-PERF – Chi tiết nhóm quyền "Đang tải…" rồi quay về danh sách (2026-12-18) – DONE (backend)
+- Nguyên nhân: `UserGroup/GetDetail` mất ~32 giây (lịch sử nhóm: `roleIds.Contains` ~224 mã → OPENJSON trên AuditChange ~196 nghìn dòng) → giao diện hết giờ chờ, coi là lỗi, quay về danh sách.
+- Sửa: `UserGroupService.Ui643.cs` – truy vấn con EXISTS theo UserRole của nhóm. Đo trên DB dev: mọi nhóm 0,68–0,81 giây (trước 32 giây).
+- Kiểm: nhóm UserGroup / Permission / RoleMulti / SqlServer2022: 100/100.
