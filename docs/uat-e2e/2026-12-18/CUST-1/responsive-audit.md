@@ -2,7 +2,7 @@
 
 > Sinh tự động bởi `node tools/ui-check/responsive-audit.mjs` – **không sửa tay** (chạy lại để cập nhật).
 
-- Lúc chạy: 2026-12-18 16:26 (giờ VN) · commit `276ca6c1` · FE http://localhost:4211 · 2 phút
+- Lúc chạy: 2026-12-18 16:46 (giờ VN) · commit `9d283946` · FE http://localhost:4211 · 2 phút
 - Tài khoản: uat.fin-acc, uat.sal-head, uat.sal-sales (mỗi màn × mọi vai trò)
 - Cỡ: điện thoại 390 (390×844, cảm ứng) · máy tính bảng dọc 768 (768×1024, cảm ứng) · iPad dọc 820 (820×1180, cảm ứng) · máy tính bảng 900 (900×1200, cảm ứng) · máy tính bảng ngang 1024 (1024×768, cảm ứng) · iPad ngang 1180 (1180×820, cảm ứng) · máy tính 1366 (1366×768)
 - Số màn: 1 · số lượt đo (màn × biến thể × cỡ): 56 · lượt có lỗi: 0

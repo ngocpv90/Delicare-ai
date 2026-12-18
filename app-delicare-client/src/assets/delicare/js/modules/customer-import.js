@@ -139,9 +139,9 @@
           Store.query('Customer/ImportHistory').then(r => {
             const list = r.list || [];
             if (!r.ok) { box.innerHTML = `<div class="ci-msg warn">${esc(r.message || 'Không tải được lịch sử nhập.')}</div>`; return; }
-            box.innerHTML = list.length ? `<div class="table-responsive ci-tbl"><table class="table"><thead><tr><th>Thời điểm</th><th>Người nhập</th><th>Tên file</th><th>Cách xử lý khách đã có</th><th class="num">Tạo mới</th><th class="num">Cập nhật</th><th class="num">Bỏ qua</th><th class="num">Lỗi</th><th>Trạng thái</th><th></th></tr></thead><tbody>
-              ${list.map(h => `<tr><td class="nw">${dt(h.createdAt)}</td><td>${esc(h.userName || '')}</td><td>${esc(h.fileName || '')}</td><td>${esc(MODE_VI[h.mode] || '')}</td><td class="num">${n(h.created)}</td><td class="num">${n(h.updated)}</td><td class="num">${n(h.skipped + (h.checkError || 0))}</td><td class="num">${n(h.failed)}</td>
-                <td>${UI.tag(ST_VI[h.status] || '', h.status === 'Done' ? 'green' : h.status === 'Failed' ? 'red' : 'orange')}</td><td>${h.created + h.updated ? `<button class="btn xs" data-hv="${esc(h.importId)}">Xem khách</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+            box.innerHTML = list.length ? `<div class="table-responsive ci-tbl"><table class="table"><thead><tr><th>Thời điểm</th><th>Người nhập</th><th>Tên file</th><th>Kết quả</th><th>Trạng thái</th><th></th></tr></thead><tbody>
+              ${list.map(h => `<tr><td class="nw">${dt(h.createdAt)}</td><td>${esc(h.userName || '')}</td><td>${esc(h.fileName || '')}</td><td>Tạo mới ${n(h.created)} · Cập nhật ${n(h.updated)} · Bỏ qua ${n(h.skipped + (h.checkError || 0))}${h.failed ? ' · Lỗi ' + n(h.failed) : ''}<div class="muted small">${esc(MODE_VI[h.mode] || '')}</div></td>
+                <td>${UI.tag(ST_VI[h.status] || '', h.status === 'Done' ? 'green' : h.status === 'Failed' ? 'red' : 'orange')}</td><td>${h.created + h.updated ? `<button class="btn xs nw" data-hv="${esc(h.importId)}">Xem khách</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
               : '<div class="muted">Chưa có lần nhập nào.</div>';
             box.querySelectorAll('[data-hv]').forEach(b => b.onclick = () => { close(); APP.go(SCREEN + '?import=' + encodeURIComponent(b.dataset.hv)); });
           });
