@@ -1367,6 +1367,10 @@ namespace AppDelicare.Model.Helper
             public static readonly string PeriodAlreadyLocked = "Kỳ này đã khóa";
             public static readonly string PeriodNotEnded = "Chỉ khóa kỳ đã kết thúc (tháng trước trở về trước)";
             public static readonly string PeriodConditionsLeft = "Còn {0} việc chưa xong: {1}";
+            // ACC-UI-1 (D-204 h, l)
+            public static readonly string BillingSentNothing = "Không có khách nào sẵn sàng gửi – khách còn chờ đối soát / đã xác nhận không đánh dấu đã gửi";
+            public static readonly string BillingMarkedSent = "Đã đánh dấu đã gửi {0} khách – hệ thống nhắc sau {1} ngày nếu khách chưa xác nhận";
+            public static readonly string PeriodWarnReasonRequired = "Còn điều kiện cảnh báo chưa đạt ({0}) – ghi lý do khóa kỳ";
             public static readonly string PeriodLocked = "Đã khóa kỳ kế toán tháng {0}";
             public static readonly string PeriodUnlockReasonRequired = "Nhập lý do mở khóa kỳ";
             public static readonly string PeriodNotLocked = "Kỳ này chưa khóa";

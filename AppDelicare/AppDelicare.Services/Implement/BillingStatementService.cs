@@ -28,6 +28,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<int>> ConfirmCustomers(BillingConfirmRequest request);
         public Task<IResult<int>> DisputeCustomer(BillingConfirmRequest request);
         public Task<IResult<int>> SendToCustomers(BillingConfirmRequest request);
+        /// <summary>ACC-UI-1 (D-204 h): đánh dấu đã gửi tay (SENT + kênh) – job nhắc khách sau N ngày.</summary>
+        public Task<IResult<int>> MarkSent(BillingConfirmRequest request);
     }
 }
 
@@ -40,8 +42,10 @@ namespace AppDelicare.Services.Implement
     /// Phí thất thoát khay = (khay mất trong kỳ − số giao × ngưỡng %) × <c>ContainerLossFee</c>[loại] (mặc định 0 = chưa tính – PROPOSED).
     /// VAT bán hàng <c>SalesVatPct</c> (8 %). Đơn chưa chốt đối soát liệt kê riêng "chờ đối soát". Không lưu dữ liệu mới.
     /// </summary>
-    public partial class BillingStatementService(IUnitOfWork unitOfWork, IClock clock, IOptions<BusinessRulesOptions> rules, ICurrentActor currentActor) : IBillingStatementService
+    public partial class BillingStatementService(IUnitOfWork unitOfWork, IClock clock, IOptions<BusinessRulesOptions> rules, ICurrentActor currentActor,
+        INotificationService notifications) : IBillingStatementService
     {
+        private readonly INotificationService _notifications = notifications;
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IClock _clock = clock;
         private readonly BusinessRulesOptions _rules = rules.Value;
