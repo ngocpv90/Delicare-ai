@@ -215,5 +215,33 @@ namespace AppDelicare.Tests.Sales
                 _factory.Clock.FixedNow = before;
             }
         }
+        [Fact]
+        public async Task Late_confirm_after_daily_cutoff_creates_next_day_order_waiting_for_approval()
+        {
+            // DKT-LATE-4 (anh báo 18/12): KD xác nhận thay khách lúc 21:00 Thứ 2 → Thứ 3 (đã qua 20:00, chưa tới 00:00) tạo đơn theo gợi ý + chờ lãnh đạo duyệt; Thứ 4 Đã xác nhận.
+            var s = await SeedAsync("OWS6");
+            await SeedForecastAsync(s, s.LocA, Monday.AddDays(1), "TRUA", 160);
+            await SeedForecastAsync(s, s.LocA, Monday.AddDays(2), "TRUA", 170);
+            var before = _factory.Clock.FixedNow;
+            _factory.Clock.FixedNow = Monday.AddHours(21);
+            try
+            {
+                using var c = _factory.CreateAuthorizedClient();
+                var point = await PointAsync(c, s.LocA);
+                point.GetProperty("listCell")[1].GetProperty("lateOpen").GetBoolean().Should().BeTrue();
+                point.GetProperty("listCell")[0].GetProperty("lateOpen").GetBoolean().Should().BeFalse("Thứ 2 đã qua 00:00");
+                var r = (await PostJson(c, "/api/Order/ConfirmWeekPoints", new { weekStart = Monday, listDeliveryLocationId = new[] { s.LocA }, channel = "PHONE", fillSuggestion = true })).Ok();
+                r.GetProperty("approvalRequested").GetInt32().Should().Be(1);
+                (await OrdersAsync(s.LocA)).Select(o => (o.Day, o.Status, o.Qty)).Should().Equal((Monday.AddDays(1), "Draft", 160m), (Monday.AddDays(2), "Confirmed", 170m));
+                var tue = await _factory.QueryAsync(db => db.Order.AsNoTracking().SingleAsync(o => o.DeliveryLocationId == s.LocA && o.MealDate == Monday.AddDays(1) && !o.IsDeleted));
+                var req = await _factory.QueryAsync(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == tue.Id && a.BusinessType == "ORDER_CHANGE_AFTER_CUTOFF"));
+                (await c.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", req.Id), ("Approve", true))).Ok();
+                (await OrdersAsync(s.LocA)).First().Status.Should().Be("Locked", "lãnh đạo duyệt → đơn Đã chốt");
+            }
+            finally
+            {
+                _factory.Clock.FixedNow = before;
+            }
+        }
     }
 }

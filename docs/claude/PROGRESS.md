@@ -4935,3 +4935,9 @@ Chưa: mở thử trình duyệt (DN + CN, 3 cỡ màn); nút Tạo đơn / Ghi 
 - Sửa: `OrderService.OptionOfLineAsync` – chưa có thực đơn → giữ lựa chọn khách chọn (1–9), không kiểm với thực đơn; vẫn cảnh báo MenuNotAssigned; công bố thực đơn chung gắn thực đơn cho dòng (PLAN-MRP). PROPOSED – BA/PO CONFIRM.
 - Kiểm: test mới `Extra_order_with_option_is_allowed_when_menu_not_published_yet`; nhóm Order / Menu / Option / SqlServer2022: 171/171.
 - Chưa làm / còn rủi ro: chưa bấm lại trên giao diện; bếp vẫn cần công bố thực đơn tuần để biết món (cảnh báo hiện khi tạo đơn).
+
+### DKT-LATE-4 – Xác nhận thay khách sau 20:00: ngày mai tạo đơn chờ lãnh đạo duyệt (2026-12-18) – PARTIAL
+- Anh báo (production): xác nhận tuần 14–20/12 lúc 21:19 18/12 → chỉ CN 20/12 có đơn; T7 19/12 (đã qua 20:00, còn tới 23:59) bị bỏ trống → 0 suất ngày.
+- Sửa: `ConfirmWeekPoints` (cờ fillSuggestion) gọi `RequestAfterCutoffDaysAsync` (`OrderService.WeekLate.cs`): ngày đang trong khung "sau giờ chốt" chưa có đơn → tạo đơn theo gợi ý (`FillWeekFromForecastCoreAsync` cho cả ngày đó) qua `Create` sau giờ chốt = đơn Nháp + yêu cầu duyệt ORDER_CHANGE_AFTER_CUTOFF; kết quả `ApprovalRequested`. Ô tuần thêm `LateOpen`. FE `orderweek.js`: `lateGap` → điểm Đã xác nhận còn ngày mai trống hiện nút "Xác nhận thay khách"; câu giải thích trong hộp xác nhận. PROPOSED – BA/PO CONFIRM.
+- Kiểm: test mới `Late_confirm_after_daily_cutoff_creates_next_day_order_waiting_for_approval` (Thứ 3 Nháp + yêu cầu duyệt → duyệt → Đã chốt; Thứ 4 Đã xác nhận); nhóm Order / ContractForecast / Approval / Delivery / Menu / MyTask / Agent / SqlServer2022: 452/452.
+- Chưa làm / còn rủi ro: chưa bấm thử giao diện + responsive-audit; chỉ áp khi bấm xác nhận trong khung 20:00–23:59.
