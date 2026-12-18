@@ -154,6 +154,8 @@ namespace AppDelicare.Model.Model
         /// <summary>Trống = mọi điểm có đơn chờ xác nhận.</summary>
         public List<Guid> ListDeliveryLocationId { get; set; } = [];
         public Guid? BranchId { get; set; }
+        /// <summary>DKT-LATE (anh báo 18/12 – khách đặt muộn sau chốt tuần): true = điểm Chưa gửi – ngày còn trống (chưa qua giờ chốt ngày) lấy số gợi ý rồi xác nhận luôn, không nhắn khách.</summary>
+        public bool FillSuggestion { get; set; }
     }
 
     public class OrderWeekConfirmResultModel

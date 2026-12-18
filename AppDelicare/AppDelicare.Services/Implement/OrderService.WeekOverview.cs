@@ -193,12 +193,26 @@ namespace AppDelicare.Services.Implement
                 var locIds = request.ListDeliveryLocationId ?? [];
                 var (points, _) = await WeekPointsAsync(monday, request.BranchId);
                 var allowed = points.Select(p => p.LocationId).Where(id => locIds.Count == 0 || locIds.Contains(id)).ToHashSet();
+                var fillWarnings = new List<string>();
+                if (request.FillSuggestion && locIds.Count > 0)
+                {
+                    // DKT-LATE: khách báo muộn (kể cả sau chốt tuần) – ngày còn trống lấy gợi ý; ngày đã qua giờ chốt ngày không đụng (đi Thêm đơn phát sinh – có duyệt).
+                    foreach (var p in points.Where(p => allowed.Contains(p.LocationId)))
+                    {
+                        string? fillError = await FillEmptyDaysAsync(p.CustomerId, p.LocationId, monday, fillWarnings, _ => { });
+                        if (fillError != null)
+                        {
+                            fillWarnings.Add($"{p.LocationName}: {fillError}");
+                        }
+                    }
+                }
                 var orders = await db.Order.AsNoTracking()
                     .Where(o => !o.IsDeleted && o.DeliveryLocationId != null && o.MealDate >= monday && o.MealDate < end && (o.Status == OrderStatus.Draft || o.Status == OrderStatus.Submitted))
                     .Select(o => new { o.Id, o.DeliveryLocationId, o.MealDate, o.Status, No = o.OrderNumber ?? o.OrderNo })
                     .ToListAsync();
                 orders = orders.Where(o => allowed.Contains(o.DeliveryLocationId!.Value) && !IsAfterCutoff(o.MealDate)).OrderBy(o => o.MealDate).ToList();
                 var result = new OrderWeekConfirmResultModel { Points = orders.Select(o => o.DeliveryLocationId).Distinct().Count() };
+                result.ListWarning.AddRange(fillWarnings);
                 if (orders.Count == 0)
                 {
                     return Result<OrderWeekConfirmResultModel>.Fail(ConstantHelper.Message.OrderWeekNothingToConfirm);
