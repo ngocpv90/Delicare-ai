@@ -479,8 +479,8 @@ namespace AppDelicare.Model.Option
     /// <summary>KHO-2 (D-164 i): dưới tồn tối thiểu – báo 1 lần khi vừa chạm ngưỡng cho các nhóm quyền (mã UserGroup.Code) này.</summary>
     public sealed class InventoryRulesOptions
     {
-        /// <summary>Mặc định: Nhân viên kho, Mua hàng, Trưởng mua hàng & kho + các nhóm khối Kinh doanh (D-164 i).</summary>
-        public string[] MinStockAlertGroups { get; set; } = ["OPS-WH", "OPS-SCM", "OPS-SCM-HEAD", "SAL-SALES", "SAL-CON", "SAL-HEAD", "SAL-CS"];
+        /// <summary>Mặc định (ROLE-2, D-202 l): Nhân viên kho, Quản lý kho + Nhân viên kinh doanh (mua hàng), TP kinh doanh (D-164 i).</summary>
+        public string[] MinStockAlertGroups { get; set; } = ["OPS-WH", "OPS-SCM-HEAD", "SAL-SALES", "SAL-HEAD"]; // ROLE-2 (D-202 l): bỏ nhóm ngừng
     }
 
     /// <summary>
@@ -526,8 +526,8 @@ namespace AppDelicare.Model.Option
         public int SoonHours { get; set; } = 4;
         /// <summary>Hệ số chín mặc định (kg sau nấu ÷ kg sơ chế) khi nguyên liệu chưa có số cân (KitchenYieldLog) trong Waste:AvgDays ngày.</summary>
         public decimal DefaultYieldRatio { get; set; } = 1m;
-        /// <summary>SCB-2.2 (D-164 d): nhóm nhận tin "lô quá hạn giữ ở kho bảo quản" (job KitchenHoldAlert) – mặc định Nhân viên kho bảo quản + Bếp (bếp trưởng).</summary>
-        public string[] AlertGroups { get; set; } = ["OPS-KSTORE", "OPS-KIT"];
+        /// <summary>SCB-2.2 (D-164 d): nhóm nhận tin "lô quá hạn giữ ở kho bảo quản" (job KitchenHoldAlert) – mặc định Nhân viên kho (gồm kho bảo quản – ROLE-2) + Nhân viên bếp (Bếp trưởng nhận qua nhóm nhân viên).</summary>
+        public string[] AlertGroups { get; set; } = ["OPS-WH", "OPS-KIT"]; // ROLE-2 (D-202 l): OPS-KSTORE → OPS-WH
     }
 
     public sealed class WeeklyPurchaseOptions
@@ -588,8 +588,8 @@ namespace AppDelicare.Model.Option
         public int StandardDays { get; set; } = 60;
         /// <summary>SCB-4.2: dải tối thiểu ± điểm % quanh chuẩn khi độ lệch trung vị quá nhỏ (PROPOSED – BA/PO CONFIRM).</summary>
         public decimal MinBandPct { get; set; } = 1m;
-        /// <summary>SCB-4.2: nhóm nhận cảnh báo hao hụt ngoài dải hằng ngày (job WasteAlertDaily).</summary>
-        public string[] AlertGroups { get; set; } = ["OPS-SCM-HEAD", "OPS-SCM", "OPS-KIT"];
+        /// <summary>SCB-4.2: nhóm nhận cảnh báo hao hụt ngoài dải hằng ngày (job WasteAlertDaily) – ROLE-2: Quản lý kho, TP kinh doanh (mua hàng), Nhân viên bếp.</summary>
+        public string[] AlertGroups { get; set; } = ["OPS-SCM-HEAD", "SAL-HEAD", "OPS-KIT"]; // ROLE-2 (D-202 l): OPS-SCM → SAL-HEAD
     }
 
     /// <summary>

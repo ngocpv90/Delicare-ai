@@ -49,12 +49,14 @@ IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/bot-dieu-ha
 
 -- Ma trận PROPOSED (D-62, BOT_TELEGRAM §0): bot VH – mọi nhóm vai trò nghiệp vụ; bot DH – Ban GĐ (CEO, CEO-PMO), COO, kế toán (FIN-ACC).
 -- Trưởng phòng dùng chung nhóm với nhân viên → admin cấp thêm #/bot-dieu-hanh trên ma trận quyền (không tự đoán theo nhóm).
+-- ROLE-2 (D-202 l, ⑲ – anh duyệt 18/12): bot VH – 19 nhóm của 20 vai (trừ OPS-SUPPORT – admin cấp tay); bot ĐH – CEO, CEO-PMO, COO, FIN-ACC-HEAD (Kế toán trưởng).
+-- Chỉ THÊM dòng thiếu – không thu quyền đã cấp (FIN-ACC cũ còn bot ĐH trên DB đang chạy: admin tự bỏ nếu muốn; nhóm ngừng 0 người).
 DECLARE @R TABLE (GroupName NVARCHAR(100), MetaLink NVARCHAR(200));
 INSERT INTO @R (GroupName, MetaLink)
-SELECT g.Name, N'#/bot-van-hanh' FROM (VALUES (N'CEO'), (N'CEO-PMO'), (N'COO'), (N'FIN-ACC'), (N'FIN-HR'), (N'FIN-IT'), (N'OPS-KIT'), (N'OPS-LOG'),
-    (N'OPS-MNT'), (N'OPS-PLAN'), (N'OPS-POS'), (N'OPS-SCM'), (N'QA'), (N'SAL-CON'), (N'SAL-CS'), (N'SAL-SALES')) g(Name)
+SELECT g.Name, N'#/bot-van-hanh' FROM (VALUES (N'CEO'), (N'CEO-PMO'), (N'COO'), (N'FIN-HR-HEAD'), (N'FIN-HR'), (N'FIN-ACC-HEAD'), (N'FIN-ACC'), (N'SAL-HEAD'), (N'SAL-SALES'), (N'QA'),
+    (N'OPS-KIT-HEAD'), (N'OPS-KIT'), (N'OPS-SCM-HEAD'), (N'OPS-WH'), (N'OPS-LOG'), (N'OPS-DRV'), (N'SEC-HEAD'), (N'SEC'), (N'FIN-IT')) g(Name)
 UNION ALL
-SELECT g.Name, N'#/bot-dieu-hanh' FROM (VALUES (N'CEO'), (N'CEO-PMO'), (N'COO'), (N'FIN-ACC')) g(Name);
+SELECT g.Name, N'#/bot-dieu-hanh' FROM (VALUES (N'CEO'), (N'CEO-PMO'), (N'COO'), (N'FIN-ACC-HEAD')) g(Name);
 INSERT INTO [dbo].[UserRole] (Id, UserGroupId, ObjectMenuId, AllowAccess, AllowAdd, AllowEdit, AllowDelete, AllowPrint, AllowExport, AllowImport, CreatedDate, CreatedBy, IsDeleted)
 SELECT NEWID(), g.Id, m.Id, 1, 0, 0, 0, 0, 0, 0, @Now, @SeedBy, 0
 FROM @R r

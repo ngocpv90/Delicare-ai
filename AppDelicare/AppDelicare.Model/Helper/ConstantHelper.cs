@@ -384,6 +384,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string ReasonRequired = "Lý do là bắt buộc (3–1000 ký tự)";
             // T12 – duyệt
             public static readonly string ApprovalAlreadyPending = "Đã có yêu cầu duyệt đang chờ cho chứng từ này";
+            /// <summary>ROLE-2 (D-202 j): ghi trên bước duyệt bị bỏ qua khi người lập là người duyệt duy nhất của cấp đó.</summary>
+            public static readonly string ApprovalSelfOnlyStepSkipped = "Bỏ qua: người lập là người duyệt duy nhất của cấp này – chuyển thẳng cấp sau (không tự duyệt)";
             public static readonly string ApprovalNotPending = "Yêu cầu không còn chờ duyệt (trạng thái: {0})";
             public static readonly string ApprovalNoRight = "Bạn không có quyền duyệt loại yêu cầu này";
             public static readonly string ApprovalPayloadChanged = "Nội dung chứng từ đã thay đổi sau khi gửi duyệt – gửi duyệt lại";

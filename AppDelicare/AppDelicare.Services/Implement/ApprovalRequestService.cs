@@ -405,6 +405,7 @@ namespace AppDelicare.Services.Implement
                 return (null, string.Format(ConstantHelper.Message.ApprovalMilestonePassed, ApprovalMilestones.Describe(ApprovalMilestones.KindOf(_rules, businessType), milestone.Value)));
             }
             DateTime? due = milestone ?? DueOf(businessType, now);
+            int skipped = await SelfOnlyLeadingStepsAsync(steps, actor);
             var request = new ApprovalRequest
             {
                 Id = Guid.NewGuid(),
@@ -412,7 +413,7 @@ namespace AppDelicare.Services.Implement
                 BusinessType = businessType,
                 BusinessId = businessId,
                 RequestStatus = Pending,
-                CurrentStepNo = 1,
+                CurrentStepNo = skipped + 1,
                 RequestedAt = now,
                 RequestedBy = actor,
                 DueAt = due,
@@ -422,11 +423,18 @@ namespace AppDelicare.Services.Implement
             _unitOfWork.ApprovalRequestRepository.Add(request);
             for (int i = 0; i < steps.Count; i++)
             {
-                _unitOfWork.ApprovalStepRepository.Add(new ApprovalStep
-                {
-                    Id = Guid.NewGuid(), ApprovalRequestId = request.Id, StepNo = i + 1, DecisionStatus = StepWaiting,
-                    AssignedAt = i == 0 ? now : null, DueAt = i == 0 ? due : null,
-                });
+                _unitOfWork.ApprovalStepRepository.Add(i < skipped
+                    ? new ApprovalStep
+                    {
+                        // ROLE-2 (D-202 j): người lập là người duyệt duy nhất của cấp này → bỏ qua, chuyển thẳng cấp sau, ghi lý do trên bước.
+                        Id = Guid.NewGuid(), ApprovalRequestId = request.Id, StepNo = i + 1, DecisionStatus = StepSkipped,
+                        AssignedAt = now, DecidedAt = now, DecisionNote = ConstantHelper.Message.ApprovalSelfOnlyStepSkipped,
+                    }
+                    : new ApprovalStep
+                    {
+                        Id = Guid.NewGuid(), ApprovalRequestId = request.Id, StepNo = i + 1, DecisionStatus = StepWaiting,
+                        AssignedAt = i == skipped ? now : null, DueAt = i == skipped ? due : null,
+                    });
             }
             // spec 2.3 bước 4: ApprovalItem (ItemType = BusinessType, ItemId = BusinessId, ActionCode = APPROVE); PayloadJson = quy trình đã chốt lúc gửi (GAP-APR-02).
             _unitOfWork.ApprovalItemRepository.Add(new ApprovalItem
@@ -435,11 +443,34 @@ namespace AppDelicare.Services.Implement
                 PayloadJson = Newtonsoft.Json.JsonConvert.SerializeObject(new { steps }),
             });
             await _unitOfWork.ApprovalRequestRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
-            // BOT-1.7: báo người duyệt cấp 1 (APPROVAL_PENDING) – cùng transaction, lỗi không làm hỏng việc gửi duyệt.
-            await NotifyPendingAsync(request, handler, 1, steps, []);
+            // BOT-1.7: báo người duyệt cấp đang chờ (APPROVAL_PENDING) – cùng transaction, lỗi không làm hỏng việc gửi duyệt.
+            await NotifyPendingAsync(request, handler, skipped + 1, steps, []);
             // APR-1.4 (D-81 i): người duyệt cấp 1 đều nghỉ hôm nay → báo ngay bậc leo thang.
             await SafeEscalateIfAbsentAsync(request);
             return (request, null);
+        }
+
+        /// <summary>
+        /// ROLE-2 (D-202 j – anh duyệt 18/12): số cấp ĐẦU bị bỏ qua vì người lập là người duyệt DUY NHẤT của cấp đó (vd Bếp trưởng lập công thức, cấp 1 chỉ Bếp trưởng
+        /// duyệt → chuyển thẳng cấp COO). Chỉ khi bật chặn tự duyệt, yêu cầu nhiều cấp, luôn còn ≥ 1 cấp cuối. Quản trị viên không tính là người duyệt (duyệt được mọi loại).
+        /// </summary>
+        private async Task<int> SelfOnlyLeadingStepsAsync(IReadOnlyList<string> steps, Guid actor)
+        {
+            int skipped = 0;
+            if (!_rules.ApprovalBlockSelfApproval)
+            {
+                return 0;
+            }
+            while (skipped < steps.Count - 1)
+            {
+                var approvers = await RecipientResolver.UsersWithApproveAsync(_unitOfWork.DbContext, steps[skipped]);
+                if (approvers.Count != 1 || approvers[0] != actor)
+                {
+                    break;
+                }
+                skipped++;
+            }
+            return skipped;
         }
 
         /// <summary>

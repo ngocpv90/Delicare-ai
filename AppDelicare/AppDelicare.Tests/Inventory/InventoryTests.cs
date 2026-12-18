@@ -296,6 +296,59 @@ namespace AppDelicare.Tests.Inventory
             return userId;
         }
 
+        /// <summary>
+        /// ROLE-2 (D-202 j): người lập là người duyệt DUY NHẤT của cấp 1 (Quản lý kho lập kiểm kê, chỉ mình có quyền duyệt cấp 1) → cấp 1 "Bỏ qua" có lý do,
+        /// yêu cầu chuyển thẳng cấp 2 (Kế toán trưởng) – không tự duyệt; người lập không duyệt được cấp 2.
+        /// </summary>
+        [Fact]
+        public async Task Role2_creator_who_is_the_only_level_one_approver_skips_to_level_two()
+        {
+            var s = await SeedAsync("SELF", useFefo: null, new LotSpec("S-S", 30, 1, "DAT", 100));
+            using var admin = _factory.CreateAuthorizedClient();
+            Guid head = Guid.NewGuid(), group = Guid.NewGuid();
+            await _factory.SeedAsync(async db =>
+            {
+                async Task<ObjectMenu> MenuAsync(string link)
+                {
+                    var m = await db.ObjectMenu.FirstOrDefaultAsync(x => x.MetaLink == link);
+                    if (m == null)
+                    {
+                        m = new ObjectMenu { Id = Guid.NewGuid(), Name = link, MetaLink = link, IsActive = true, LevelShow = 2 };
+                        db.ObjectMenu.Add(m);
+                    }
+                    return m;
+                }
+                var screen = await MenuAsync("#/scm-stockcount");
+                var level1 = await MenuAsync("#/wf-inbox?type=scm-stockcount");
+                db.User.Add(new User { Id = head, UserName = "qlkho-" + head.ToString("N")[..8], IsActive = true, IsAdmin = false });
+                db.UserGroup.Add(new UserGroup { Id = group, Name = "Quản lý kho " + group.ToString("N")[..6] });
+                db.UserClaim.Add(new UserClaim { Id = Guid.NewGuid(), UserId = head, UserGroupId = group });
+                db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = group, ObjectMenuId = screen.Id, AllowAccess = true, AllowAdd = true, AllowEdit = true });
+                db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = group, ObjectMenuId = level1.Id, AllowAccess = true, AllowEdit = true });
+            });
+            using var manager = _factory.CreateAuthorizedClient(head);
+            var created = (await manager.PostFormAsync("/api/StockCount/Create", ("WarehouseId", s.Warehouse), ("CountType", "DAILY"))).Ok();
+            Guid id = created.GetProperty("stockCount").GetProperty("id").GetGuid();
+            Guid line = created.GetProperty("listLine").EnumerateArray().Single().GetProperty("id").GetGuid();
+            (await PutJson(manager, "/api/StockCount/RecordCounts", new { id, listLine = new object[] { new { id = line, physicalQuantity = 80m, varianceReason = "Mất mát" } } })).Ok();
+
+            var submitted = (await manager.PostFormAsync("/api/StockCount/Submit", ("Id", id))).Ok();
+            submitted.GetProperty("pendingApproval").GetProperty("screenId").GetString().Should().Be("scm-stockcount-l2", "cấp 1 chỉ có người lập duyệt → bỏ qua");
+            var steps = await _factory.QueryAsync(db => (from r in db.ApprovalRequest
+                                                         join st in db.ApprovalStep on r.Id equals st.ApprovalRequestId
+                                                         where r.BusinessId == id
+                                                         orderby st.StepNo
+                                                         select new { st.StepNo, st.DecisionStatus, st.DecisionNote, r.CurrentStepNo }).ToListAsync());
+            steps.Should().HaveCount(2);
+            steps[0].DecisionStatus.Should().Be("Skipped");
+            steps[0].DecisionNote.Should().Contain("người duyệt duy nhất");
+            steps[1].DecisionStatus.Should().Be("Waiting");
+            steps[0].CurrentStepNo.Should().Be(2);
+            (await manager.PostFormAsync("/api/StockCount/Approve", ("Id", id))).Fail("không có quyền");
+            (await admin.PostFormAsync("/api/StockCount/Approve", ("Id", id), ("Note", "Kế toán trưởng ok"))).Ok();
+            (await admin.GetResultAsync($"/api/StockCount/GetDetail?id={id}")).Ok().GetProperty("isApproved").GetBoolean().Should().BeTrue();
+        }
+
         [Fact]
         public async Task Stock_count_records_variance_posts_adjustments_and_needs_two_level_approval_above_threshold()
         {
