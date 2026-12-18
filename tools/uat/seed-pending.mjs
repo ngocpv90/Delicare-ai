@@ -83,7 +83,7 @@ await step(`L2 kế hoạch SX ${D2} bị giữ lại → COO`, async () => {
 // Phiếu mua có nhãn [UAT-<key>] trong ghi chú; đơn mua của phiếu tìm theo PurchaseRequestId.
 const uatSlip = async key => list(await A.get('/PurchaseRequest/GetAll', { PageSize: 300 })).find(p => (p.note || '').includes(`[UAT-${key}]`) && !/Cancel|Reject/i.test(p.status || ''));
 async function slipFlow(key, qty) {
-  const S = await as('uat.ops-scm');
+  const S = await as('uat.sal-sales');
   let slip = await uatSlip(key); // phiếu còn lại từ lần chạy dở → dùng lại
   if (!slip) {
     const r = await S.json('/PurchaseRequest/CreateSlip', { note: `[UAT-${key}] phiếu mua thử`, listLine: [{ ingredientId: price.ingredientId, requiredDate: addDays(T, 2), quantity: qty, unitId: await unitOf(price.ingredientId), supplierId: price.supplierId }] });
@@ -97,7 +97,7 @@ const uatPo = async (key, status) => { const s = await uatSlip(key); return s ? 
 await step('L3 phiếu mua → chờ người có quyền Duyệt phiếu mua (COO / CEO)', async () => {
   if (!price) throw new Error('không có bảng giá NCC (SupplierMaterial) để lập phiếu mua');
   if (await uatSlip('L3PM')) return same('L3 phiếu mua đã chờ');
-  did('uat.ops-scm lập phiếu mua → chờ COO / CEO duyệt');
+  did('uat.sal-sales lập phiếu mua → chờ COO / CEO duyệt');
   if (APPLY) await slipFlow('L3PM', 10);
 });
 
@@ -110,7 +110,7 @@ await step('L4 PO chờ nhân viên kho nhận · kiểm tra hàng nhập chờ 
     const C = await as('uat.coo');
     const ap = await C.json('/PurchaseRequest/DecideSlip', { id: slip.id, approve: true, listGroupKey: [] }); if (!ok(ap)) throw new Error('COO duyệt phiếu mua: ' + ap.responseMessage);
     const po = await uatPo(key, 'Approved'); if (!po) throw new Error('không thấy đơn mua đã duyệt của phiếu');
-    const S = await as('uat.ops-scm');
+    const S = await as('uat.sal-sales');
     const sd = await S.form('/PurchaseOrder/MarkSent', { Id: po.id, Channel: 'ZALO' }); if (!ok(sd)) throw new Error('ghi đã gửi NCC: ' + sd.responseMessage); // KD-1.6: gửi kiểu sao chép
     return po;
   };
@@ -140,7 +140,7 @@ await step(`L5 kế hoạch ${D5} phát hành → chuyến giao chờ OPS-LOG`, 
   if (!plan) throw new Error('không có kế hoạch ' + D5 + ' (' + JSON.stringify(rc).slice(0, 150) + ')');
   if (/Draft/i.test(plan.status)) { const C = await as('uat.coo'); const ap = await C.form('/ProductionPlan/Approve', { Id: plan.id }); if (!ok(ap)) throw new Error('COO duyệt kế hoạch: ' + ap.responseMessage); }
   plan = list(await A.get('/ProductionPlan/GetAll', { ProductionDate: D5, PageSize: 5 }))[0];
-  if (/Approved/i.test(plan.status)) { const P = await as('uat.ops-plan'); const rl = await P.form('/ProductionPlan/Release', { Id: plan.id }); if (!ok(rl)) throw new Error('phát hành kế hoạch: ' + rl.responseMessage); }
+  if (/Approved/i.test(plan.status)) { const P = await as('uat.sal-sales'); const rl = await P.form('/ProductionPlan/Release', { Id: plan.id }); if (!ok(rl)) throw new Error('phát hành kế hoạch: ' + rl.responseMessage); }
   const auto = list(await A.get('/DeliveryRoute/GetAll', { DeliveryDate: D5, PageSize: 50 })).filter(r => /Planned|Loading/i.test(r.status || ''));
   if (auto.length) return;
   const ready = list(await A.get('/DeliveryRoute/GetReadyOrders', { DeliveryDate: D5 }));

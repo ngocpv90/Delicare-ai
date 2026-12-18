@@ -113,14 +113,14 @@ if (process.argv.includes('--doc')) {
   L.push('# UAT_ROLES – bộ tài khoản UAT theo vai trò (UAT-ROLE-1, D-146)', '');
   L.push(`> Sinh bởi \`node tools/uat/check-roles.mjs --doc\` ngày ${T} trên DB dev (dữ liệu thật của lần chạy – chạy lại để cập nhật). **Không có mật khẩu** – anh gửi riêng ngoài repo.`);
   L.push('> Tạo / sửa bộ tài khoản: `tools/uat/setup-roles.mjs`; chứng từ chờ sẵn: `tools/uat/seed-pending.mjs` (cả hai: thử mặc định, `--yes` chạy thật, chạy lại = 0 thay đổi, tự chặn Production).', '');
-  L.push(`Kết quả kiểm tra: **${total - bad}/${total} tài khoản đạt** (đăng nhập được, không bắt đổi mật khẩu, đúng 1 nhóm, đã gắn nhân viên, không thấy yêu cầu do chính mình gửi).`, '');
+  L.push(`Kết quả kiểm tra: **${total - bad}/${total} tài khoản đạt** (đăng nhập được, không bắt đổi mật khẩu, đúng 1 nhóm – tài khoản trưởng đơn vị 2 nhóm: nhóm nhân viên + nhóm trưởng (ROLE-2, D-202), đã gắn nhân viên, không thấy yêu cầu do chính mình gửi).`, '');
   L.push('## Bảng tài khoản', '', '| Vai trò (nhóm) | Tài khoản | Nhân viên | Đơn vị | Số màn | Kiểm |', '|---|---|---|---|---|---|');
   for (const r of rows) L.push(`| ${r.group} – ${r.groupName || ''} | \`${r.user}\` | ${r.employee || '–'} ${r.fullName} | ${r.unit} | ${r.screens ?? '–'} | ${r.ok ? 'Đạt' : 'LỖI: ' + r.notes.join('; ')} |`);
   L.push(`| Khách lẻ | \`${RETAIL.user}\` (đăng nhập cổng khách lẻ bằng SĐT ${RETAIL.phone}) | – | – | – | ${retailOk ? 'Đạt' : 'LỖI'} |`, '');
   L.push('## Tài khoản kiêm nhiệm (ROLE-MULTI-1, D-163 l)', '', 'Chỉ tài khoản (không gắn nhân viên, không quản trị). Quyền = hợp 2 nhóm; trang đầu theo **Vai trò chính**.', '', '| Tài khoản | Nhóm | Vai trò chính | Trang đầu | Kiểm |', '|---|---|---|---|---|');
   for (const m of multiRows) L.push(`| \`${m.user}\` (${m.note}) | ${m.groupName || m.groups.join(' + ')} | ${m.primary || '–'} | ${m.home || 'mặc định'} | ${m.ok ? 'Đạt' : 'LỖI: ' + m.notes.join('; ')} |`);
   L.push('');
-  L.push('Trưởng đơn vị gán khi đơn vị chưa có trưởng: DLC = uat.ceo · OPS = uat.coo · SAL = uat.sal-head · OPS-SCM = uat.ops-scm-head · FIN-ACC = uat.fin-acc · FIN-HR = uat.fin-hr · QA = uat.qa.');
+  L.push('Trưởng đơn vị gán khi đơn vị chưa có trưởng (cây ROLE-2): DLC / CEO = uat.ceo · SAL = uat.sal-head · OPS-SCM = uat.ops-scm-head · OPS-KIT = uat.ops-kit-head · FIN-ACC = uat.fin-acc-head · FIN-HR = uat.fin-hr-head · SEC = uat.sec-head · QA = uat.qa.');
   L.push('Ca: hôm nay → hết tuần sau – văn phòng ca HC (Hành chính 08:00–17:00, thứ 2–7), OPS-KIT / OPS-WH / OPS-LOG / QA ca bếp SANG_6H mọi ngày.', '');
   L.push('## Từng vai trò', '');
   for (const r of rows) {
@@ -136,10 +136,10 @@ if (process.argv.includes('--doc')) {
   L.push('| Luồng | Người gửi | Đang chờ | Nhãn |', '|---|---|---|---|');
   L.push('| L1 đơn sau giờ chốt | uat.sal-sales | SAL-HEAD / COO (Phê duyệt › Đơn hàng) | [UAT-L1] |');
   L.push('| L2 kế hoạch SX bị giữ lại (D+3) | hệ thống (chốt đơn + tính kế hoạch) | COO (Phê duyệt › Kế hoạch sản xuất) | – |');
-  L.push('| L3 phiếu mua (PM-1) | uat.ops-scm | COO · CEO (Phê duyệt › Phiếu mua) | [UAT-L3PM] |');
-  L.push('| L4 PO đã gửi NCC · phiếu nhận | uat.ops-scm lập phiếu → uat.coo duyệt phiếu · uat.ops-wh nhận | nhân viên kho nhận · QA kiểm tra hàng nhập | [UAT-L4NHAN] · [UAT-L4QC] |');
-  L.push('| L5 kế hoạch D+1 phát hành → chuyến | uat.coo duyệt · uat.ops-plan phát hành | OPS-LOG xếp xe / xuất phát | – |');
-  L.push('| Đơn nghỉ | uat.ops-kit | FIN-HR / COO | [UAT] |');
+  L.push('| L3 phiếu mua (PM-1) | uat.sal-sales (NV kinh doanh – mua hàng, ROLE-2) | COO · CEO (Phê duyệt › Phiếu mua) | [UAT-L3PM] |');
+  L.push('| L4 PO đã gửi NCC · phiếu nhận | uat.sal-sales lập phiếu → uat.coo duyệt phiếu · uat.ops-wh nhận | nhân viên kho nhận · QA kiểm tra hàng nhập | [UAT-L4NHAN] · [UAT-L4QC] |');
+  L.push('| L5 kế hoạch D+1 phát hành → chuyến | uat.coo duyệt · uat.sal-sales phát hành | OPS-LOG xếp xe / xuất phát | – |');
+  L.push('| Đơn nghỉ | uat.ops-kit | FIN-HR-HEAD / COO | [UAT] |');
   L.push('| Yêu cầu tài khoản | uat.fin-hr | FIN-IT | [UAT] Ứng viên chờ tài khoản |');
   L.push('| Đơn khách lẻ (web) | uat.khachle | bán hàng / CSKH xác nhận | [UAT] |', '');
   fs.writeFileSync(out, L.join('\n') + '\n');

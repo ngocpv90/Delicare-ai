@@ -1,11 +1,11 @@
-// REAL-1 (6): thực đơn chung 3 tuần (10_ThucDon_tuan-dd-mm.xlsx): uat.ops-plan CreateWeek (khung trống) → ImportWeek (xem trước, đủ khớp mới ghi) → SubmitWeek
-// → uat.coo duyệt → uat.ops-plan công bố. SubmitWeek bị chặn mềm (FC vượt / thiếu công thức) → COO vẫn duyệt (quyết định tự chọn REAL-1, cảnh báo giữ trên lưới).
+// REAL-1 (6): thực đơn chung 3 tuần (10_ThucDon_tuan-dd-mm.xlsx): uat.sal-sales CreateWeek (khung trống) → ImportWeek (xem trước, đủ khớp mới ghi) → SubmitWeek
+// → uat.coo duyệt → uat.sal-sales công bố. SubmitWeek bị chặn mềm (FC vượt / thiếu công thức) → COO vẫn duyệt (quyết định tự chọn REAL-1, cảnh báo giữ trên lưới).
 // Chạy lại: tuần đã Duyệt / Công bố → bỏ qua. Dùng: node tools/real1/06-menus.mjs   (REAL1_START = thứ Hai tuần đầu để dời cả bộ)
 import fs from 'node:fs';
 import { DIR, START, addDays, login, waitApi } from './lib.mjs';
 
 await waitApi();
-const plan = await login('uat.ops-plan'), coo = await login('uat.coo');
+const plan = await login('uat.sal-sales'), coo = await login('uat.coo');
 const files = fs.readdirSync(DIR).filter(f => /^10_ThucDon_tuan-\d\d-\d\d\.xlsx$/.test(f)).sort((a, b) => {
   const k = f => { const [, d, m] = f.match(/(\d\d)-(\d\d)/); return (+m < 6 ? 100 : 0) + +m * 31 + +d; };   // tháng 1–5 sau tháng 11–12
   return k(a) - k(b);

@@ -670,7 +670,7 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 
 ## Trạng thái hiện tại
 
-### ROLE-2 – 20 vai thực tế (D-202, mockup `Delicare-ai/docs/frontend-handoff/assets/vai-thuc-te` bản 2; nhánh `feat/ROLE-2-vai-thuc-te` từ main `22dc9197` – đã gồm GH-2, HOME-1, MENU-6; 18/12/2026) · `TODO`
+### ROLE-2 – 20 vai thực tế (D-202, mockup `Delicare-ai/docs/frontend-handoff/assets/vai-thuc-te` bản 2; nhánh `feat/ROLE-2-vai-thuc-te` từ main `22dc9197` – đã gồm GH-2, HOME-1, MENU-6; 18/12/2026) · `PARTIAL` (chưa kiểm SQL 2022 thật; người thật chưa gán nhóm trưởng; BUSINESS_FLOW_MAP ở repo chính; SAL-SALES thiếu Phê duyệt chờ chốt)
 
 **ROLE-2.0 – rà trước khi sửa (18/12/2026, chỉ đọc DB dev):**
 (1) **Người × nhóm cũ → mới** (UserClaim thật trên DB dev; ADMINISTRATOR / AGENT_* không đổi):
@@ -694,6 +694,28 @@ Lưu ý: tuantm có chức vụ "Giám đốc vận hành nhà máy" nhưng đan
 (6) **13 agent:** chụp quyền DB dev trước khi sửa – 610 dòng (ACC 62 · CSKH 24 · HR 18 · KITCHEN 52 · LOG 38 · PKG 53 · PLAN 55 · PROC 41 · QA 50 · SALES 42 · VIVI 132 · WH 43; KNOW 0 – không soi vai); quét quyền theo người trước: 2.767 dòng (người × mục).
 **UAT đề xuất (20 vai):** uat.ceo, ceo-pmo, coo, fin-hr-head (FIN-HR + FIN-HR-HEAD), fin-hr, fin-acc-head (FIN-ACC + FIN-ACC-HEAD), fin-acc, sal-head, sal-sales, qa, ops-kit-head (OPS-KIT + OPS-KIT-HEAD), ops-kit, ops-scm-head, ops-wh, ops-log, ops-drv, sec-head, sec, fin-it, ops-support; kiêm nhiệm giữ acc-hr, ceo-coo; kit-plan, wh-scm bỏ (D-202 o); tài khoản uat.* của 7 nhóm ngừng chuyển nhóm theo bảng (1) rồi khóa khi chạy setup-roles (tài khoản lạ).
 *Kế hoạch:* 2.1 Seeds.Menu5 (ma trận nền giữ nguyên cho vai soi agent + biến đổi ROLE-2 cho 20 vai, Approvers5, Giao việc 10 nhóm) → 2.2 người nhận / cấu hình / agent / bot / chức danh → 2.3 script `DB/scripts/ROLE2_*.sql` (nhóm + tên + khối, chuyển người, cây đơn vị) chạy thử → thật → lần 2 = 0 → 2.4 FE (account-create SOD, ẩn LEGACY) → 2.5 test + tài liệu + quét menu 20 vai + responsive-audit.
+
+**Đã làm (18/12/2026):**
+- **2.1 Ma trận** (`Seeds.Menu5.cs` + file sinh): thêm nhóm OPS-KIT-HEAD, FIN-ACC-HEAD, FIN-HR-HEAD (cộng thêm lên nhóm nhân viên), SEC-HEAD, SEC; `ApplyRole2` biến ma trận nền thành 20 vai (`ScreenMatrix`), ma trận nền giữ nguyên ở `MirrorMatrix` cho 13 agent; 7 nhóm ngừng (OPS-PLAN, OPS-SCM, OPS-KSTORE, OPS-POS, OPS-MNT, SAL-CON, SAL-CS) giữ ma trận nền; Giao việc 10 nhóm; Approvers5 theo D-202 (hr-leave → FIN-HR-HEAD, acc-period / stockcount-l2 → FIN-ACC-HEAD, menu-recipe-l1 → OPS-KIT-HEAD). D79 / CHECK hội tụ cả 6 mục ẩn giữ quyền (`HiddenKeepRights`). Test mới `Role2MatrixTests` (7), sửa `D79MatrixSqlTests`, `RecipeApplyCt1Tests` (tra Bếp trưởng theo quyền, không theo tên nhóm).
+- **2.2 Người nhận / cấu hình / agent / bot:** `Waste:AlertGroups` = OPS-SCM-HEAD, SAL-HEAD, OPS-KIT (thay OPS-SCM); người nhận của PurchaseRequest.Flow, SupplierReturn, PackagingNorm, MenuChangeRequest theo 20 vai; AgentCenter; bot Điều hành chỉ thêm nhóm; `ApprovalRequestService` bỏ qua các cấp đầu mà người lập là người duyệt duy nhất (D-202 j, test `InventoryTests.Role2_creator_…`).
+- **2.3 DB:** `DB/scripts/ROLE2_usergroup.sql` (hội tụ, scripts.order), `ROLE2_user_groups.sql` + `ROLE2_org_units.sql` (1 lần, once.order, DryRun); ORG_STRUCTURE §1 cây 10 bộ phận; `tools/uat` 19 vai (trưởng đơn vị = nhóm nhân viên + nhóm trưởng).
+- **2.4 FE:** account-create cặp xung đột (SOD) theo 20 vai (bỏ cặp nhóm ngừng, thêm OPS-KIT × OPS-WH); menu do ma trận quyết, không sửa module màn.
+- **2.5 Kiểm + tài liệu:** biên bản `docs/uat-e2e/2026-12-18/ROLE-2.md` + 38 ảnh menu (19 vai × 1366 / 390); `docs/claude/UAT_ROLES.md` sinh lại (mục "Menu thật sau ROLE-2" thay MENU-6); script UAT cũ dùng tài khoản nhóm ngừng (seed-pending, prepare-uat, kd-day, kho-day, real1/06-menus) chuyển sang uat.sal-sales / uat.ops-wh.
+
+**Kết quả kiểm:**
+- DB dev chạy thật: lần 1 D79 123 dòng; ROLE2_usergroup +1 nhóm (OPS-SUPPORT) / đổi 22; ROLE2_user_groups xóa mềm 10 claim / thêm 10; ROLE2_org_units chuyển 19 NV / ngừng 17 đơn vị; sửa mục ẩn D79 +7 dòng. Lần 2, 3 (cả sau gộp main): 0 / 0, **CHECK menu / quyền = 0**; chạy thử lại 2 script 1 lần = 0.
+- Quyền đọc 13 agent 610 dòng trước = sau. Quyền theo người: mất 62 ô, đều có chủ đích (danh sách ở biên bản).
+- Quét menu 19 vai so mockup R20: khớp 18/19, SAL-SALES thiếu Phê duyệt (giữ KD-1.8 / D-165 n – PROPOSED 13); 0 lỗi JS.
+- UAT-E2E theo vai qua API: 14/14 (biên bản mục 2). check-roles 22/22. seed-pending (thử) 0 lỗi với tài khoản mới.
+- full-flow 255/255; responsive-audit 63 lượt (admin 42 + 6 vai 21), 0 lỗi; `ng build` xanh.
+- `dotnet test`: **1.264 / 1.264 xanh** (chạy toàn bộ khi máy yên, gồm `SqlServer2022CompatibilityTests`; các lượt trước có lỗi hết giờ HttpClient do chạy song song với nhánh khác).
+
+**Chưa làm / còn rủi ro:**
+- Người thật chưa được gán nhóm trưởng (toanuenvmk, bonnvmkt mất Sửa khóa kỳ / duyệt kiểm kê cấp 2 tới khi admin thêm FIN-ACC-HEAD; trưởng nhân sự / bếp / bảo vệ tương tự) – PROPOSED (3).
+- tuantm chuyển máy móc thành OPS-LOG + SAL-SALES, admin xem lại.
+- Chưa kiểm SQL Server 2022 thật (Docker).
+- `BUSINESS_FLOW_MAP.md`, ROADMAP, D-202 chỉ có ở repo chính (chưa commit) – người gộp cần ghi "Ảnh hưởng chéo" (người duyệt nghỉ / khóa kỳ / kiểm kê cấp 2 / công thức cấp 1, người nhận tin hao hụt).
+- SAL-SALES thiếu mục Phê duyệt so mockup – chờ anh chốt.
 
 ### HHN-1 – Làm lại màn Hao hụt & nhà cung cấp `dash-waste` (D-203, mockup `docs/frontend-handoff/assets/hao-hut-ncc` bản 1; nhánh `feat/HHN-1-hao-hut-ncc` từ main `22dc9197`, 18/12/2026) · `PARTIAL` (Giao xử lý chưa bấm thử trên giao diện – DB dev không có bất thường; ngưỡng PROPOSED; BUSINESS_FLOW_MAP chưa sửa được; chưa kiểm SQL 2022 thật)
 
