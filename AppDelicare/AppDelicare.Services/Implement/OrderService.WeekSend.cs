@@ -31,6 +31,27 @@ namespace AppDelicare.Services.Implement
     public partial class OrderService
     {
         /// <summary>Gửi bảng tuần cho khách (một hoặc nhiều điểm giao của 1 khách). Quyền Sửa đơn hàng.</summary>
+        /// <summary>Ngày còn trống (chưa có đơn, chưa khóa) của điểm giao lấy số gợi ý (FillWeekFromForecast) → đơn Nháp. Dùng chung cho Gửi khách và Xác nhận thay khách (DKT-LATE). Trả lỗi (null = OK).</summary>
+        private async Task<string?> FillEmptyDaysAsync(Guid customerId, Guid locationId, DateTime monday, List<string> warnings, Action<int> created)
+        {
+            var filled = await FillWeekFromForecast(new OrderWeekRequest { CustomerId = customerId, DeliveryLocationId = locationId, WeekStart = monday });
+            if (filled.Data == null)
+            {
+                return filled.ResponseMessage;
+            }
+            var week = filled.Data;
+            var emptyDays = week.ListDay.Where(d => d.OrderId == null && !d.Locked).Select(d => d.MealDate).ToHashSet();
+            var cells = week.ListRow.SelectMany(r => r.ListCell.Where(c => emptyDays.Contains(c.MealDate.Date) && c.Quantity > 0)
+                .Select(c => new OrderWeekCellRequest { MealDate = c.MealDate, ContractMealId = r.ContractMealId, ShiftId = r.ShiftId, MenuOptionNo = r.MenuOptionNo, Quantity = c.Quantity })).ToList();
+            if (cells.Count > 0)
+            {
+                var saved = await SaveWeek(new OrderWeekSaveRequest { CustomerId = customerId, DeliveryLocationId = locationId, WeekStart = monday, ListCell = cells });
+                created(saved.Data?.Created ?? 0);
+                warnings.AddRange(saved.Data?.ListWarning ?? []);
+            }
+            return null;
+        }
+
         public async Task<IResult<OrderWeekSendResultModel>> SendWeek(OrderWeekSendRequest request)
         {
             try
@@ -52,21 +73,11 @@ namespace AppDelicare.Services.Implement
                 var text = new StringBuilder();
                 foreach (var p in mine)
                 {
-                    var filled = await FillWeekFromForecast(new OrderWeekRequest { CustomerId = p.CustomerId, DeliveryLocationId = p.LocationId, WeekStart = monday });
-                    if (filled.Data == null)
+                    string? fillError = await FillEmptyDaysAsync(p.CustomerId, p.LocationId, monday, result.ListWarning, n => result.Created += n);
+                    if (fillError != null)
                     {
-                        result.ListError.Add($"{p.LocationName}: {filled.ResponseMessage}");
+                        result.ListError.Add($"{p.LocationName}: {fillError}");
                         continue;
-                    }
-                    var week = filled.Data;
-                    var emptyDays = week.ListDay.Where(d => d.OrderId == null && !d.Locked).Select(d => d.MealDate).ToHashSet();
-                    var cells = week.ListRow.SelectMany(r => r.ListCell.Where(c => emptyDays.Contains(c.MealDate.Date) && c.Quantity > 0)
-                        .Select(c => new OrderWeekCellRequest { MealDate = c.MealDate, ContractMealId = r.ContractMealId, ShiftId = r.ShiftId, MenuOptionNo = r.MenuOptionNo, Quantity = c.Quantity })).ToList();
-                    if (cells.Count > 0)
-                    {
-                        var saved = await SaveWeek(new OrderWeekSaveRequest { CustomerId = p.CustomerId, DeliveryLocationId = p.LocationId, WeekStart = monday, ListCell = cells });
-                        result.Created += saved.Data?.Created ?? 0;
-                        result.ListWarning.AddRange(saved.Data?.ListWarning ?? []);
                     }
                     var drafts = await db.Order.AsNoTracking()
                         .Where(o => !o.IsDeleted && o.DeliveryLocationId == p.LocationId && o.MealDate >= monday && o.MealDate < end && o.Status == OrderStatus.Draft)
@@ -103,7 +114,9 @@ namespace AppDelicare.Services.Implement
                     string customerName = mine[0].CustomerName ?? string.Empty;
                     string body = $"DELI-CARE gửi {customerName} số suất dự kiến tuần {monday:dd/MM} – {monday.AddDays(6):dd/MM}:\n{text}"
                         + $"Trả lời ĐỒNG Ý để xác nhận cả tuần, hoặc SỬA + ngày + số (vd SỬA T3 3000, T7 0). Xem thực đơn: nhắn 2.\n"
-                        + $"Hạn trả lời: 20:00 {WeekLockOf(monday)?.ToString("dd/MM", CultureInfo.InvariantCulture) ?? "thứ Sáu"} – sau đó hệ thống xác nhận theo số trên.";
+                        + (IsWeekLocked(monday)
+                            ? "Hạn trả lời: 20:00 hôm trước mỗi ngày ăn (đã qua mốc chốt tuần – KD xác nhận khi khách trả lời)."
+                            : $"Hạn trả lời: 20:00 {WeekLockOf(monday)?.ToString("dd/MM", CultureInfo.InvariantCulture) ?? "thứ Sáu"} – sau đó hệ thống xác nhận theo số trên.");
                     foreach (Guid u in zaloUsers)
                     {
                         if (await CustomerNotifier.EnqueueAsync(db, u, body, $"ORDER_WEEK_SEND:{request.CustomerId:N}:{monday:yyyyMMdd}:{u:N}:{now:yyyyMMddHHmm}", now, by))

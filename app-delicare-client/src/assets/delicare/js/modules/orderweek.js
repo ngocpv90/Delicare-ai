@@ -128,10 +128,12 @@
 
   // Nút chính đổi theo bước (D-169 h giữ): còn điểm chưa gửi → gửi; khách mới → tab Chưa có số; khách sửa số / chờ khách → mở tab đó; xong → Đã xác nhận đủ.
   const canSend = p => p.confirmState === 'UNSENT' && (p.hasSuggestion || rawTotal(p) > 0);
+  // DKT-LATE (anh báo 18/12): khách báo muộn qua điện thoại / Zalo – KD xác nhận thay khách cả điểm Chưa gửi (máy chủ lấy gợi ý cho ngày trống); sau chốt tuần vẫn gửi / xác nhận theo giờ chốt từng ngày (D-169 b ④).
+  const canConfirm = p => p.confirmState === 'WAIT' || p.confirmState === 'EDIT' || canSend(p);
   function mainStep() {
     const d = st.ov; if (!d) return { t: '…', off: true };
     const unsentReady = points().filter(canSend).length;
-    if (unsentReady && !d.weekLocked) return { t: `Gửi khách ${unsentReady} điểm giao`, act: 'send' };
+    if (unsentReady) return { t: `Gửi khách ${unsentReady} điểm giao`, act: 'send' };
     if (d.newPoints) return { t: `Nhập số ${d.newPoints} điểm khách mới`, act: 'NEED' };
     if (d.editPoints) return { t: `Xem ${d.editPoints} điểm khách sửa số`, act: 'EDIT' };
     if (d.waitPoints) return { t: `Xem ${d.waitPoints} điểm chờ khách`, act: 'WAIT' };
@@ -169,11 +171,11 @@
       body: `${one ? `<div class="mb"><b>${esc(p.customerName)} · ${esc(p.locationName)}</b> – ${U.num(tot)} suất cả tuần.</div>` : `<div class="mb"><b>${list.length}</b> điểm giao – ${U.num(tot)} suất cả tuần:<ul class="small" style="margin:6px 0 0;padding-left:18px">${list.slice(0, 8).map(x => `<li>${esc(x.customerName)} · ${esc(x.locationName)} (${esc(x.confirmText || '')})</li>`).join('')}${list.length > 8 ? `<li>… và ${list.length - 8} điểm khác</li>` : ''}</ul></div>`}
         ${diff.length ? `<div class="small mb">Khách sửa: ${diff.map(c => `<span class="ow3-v chg" style="min-width:0">${DOW[(new Date(U.day(c.date) + 'T00:00').getDay() + 6) % 7]} ${U.num(c.forecast)} → ${U.num(c.quantity)}</span>`).join(' ')}</div>` : ''}
         <div class="field"><label>Khách báo qua *</label><select class="select" id="owCh">${['PHONE', 'ZALO', 'EMAIL', 'EXCEL'].map(k => `<option value="${k}" ${k === ch ? 'selected' : ''}>${CH_VI[k][0].toUpperCase() + CH_VI[k].slice(1)}</option>`).join('')}</select></div>
-        <div class="small muted mt">Mỗi ngày có số → đơn Đã xác nhận; ngày đã quá giờ chốt bỏ qua.${one && !st.det ? ` Cần sửa từng buổi / lựa chọn: <a href="javascript:void 0" id="owToPt">mở chi tiết điểm giao</a>.` : ''}</div>`,
+        <div class="small muted mt">Mỗi ngày có số → đơn Đã xác nhận${list.some(canSend) ? ' (ngày còn trống lấy số gợi ý)' : ''}; ngày đã quá giờ chốt bỏ qua – dùng «Thêm đơn phát sinh» ở Đơn hàng theo ngày (lãnh đạo duyệt).${one && !st.det ? ` Cần sửa từng buổi / lựa chọn: <a href="javascript:void 0" id="owToPt">mở chi tiết điểm giao</a>.` : ''}</div>`,
       foot: `<button class="btn" data-close>Hủy</button><button class="btn primary" id="owCfGo">Xác nhận${one ? '' : ' ' + list.length + ' điểm'}</button>`,
       onMount: (m, close) => {
         if (m.querySelector('#owToPt')) m.querySelector('#owToPt').onclick = () => { close(); openPoint(p); };
-        m.querySelector('#owCfGo').onclick = () => Store.act('Order/ConfirmWeekPoints', { json: { weekStart: st.week, listDeliveryLocationId: list.map(x => x.deliveryLocationId), channel: m.querySelector('#owCh').value }, tables: ['Order'] }).then(r => {
+        m.querySelector('#owCfGo').onclick = () => Store.act('Order/ConfirmWeekPoints', { json: { weekStart: st.week, listDeliveryLocationId: list.map(x => x.deliveryLocationId), channel: m.querySelector('#owCh').value, fillSuggestion: list.some(canSend) }, tables: ['Order', 'OrderLine'] }).then(r => {
           if (!r.ok || !r.data) return; close(); const d = r.data;
           UI.toast(esc((r.res && r.res.responseMessage) || 'Đã xác nhận'), d.failed ? 'warn' : 'ok');
           if (d.listError.length || d.listWarning.length) UI.modal({ title: 'Kết quả xác nhận', body: `${d.listError.length ? `<div class="bad small mb">${d.listError.map(esc).join('<br>')}</div>` : ''}${d.listWarning.length ? `<div class="small muted">${d.listWarning.map(esc).join('<br>')}</div>` : ''}`, foot: '<button class="btn primary" data-close>Đóng</button>' });
@@ -242,7 +244,7 @@
     if (!canEdit) return '';
     const b = (act, t, prim) => `<button class="btn sm${prim ? ' primary' : ''}" data-owa="${act}|${pi}">${t}</button>`;
     switch (p.confirmState) {
-      case 'UNSENT': return canSend(p) && !st.ov.weekLocked ? b('send', 'Gửi khách', 1) : inDetail ? '' : b('pt', 'Nhập số', 1);
+      case 'UNSENT': return canSend(p) ? (st.ov.weekLocked ? b('conf', 'Xác nhận thay khách', 1) : b('send', 'Gửi khách', 1)) : inDetail ? '' : b('pt', 'Nhập số', 1);
       case 'NEW': return inDetail ? '' : b('pt', 'Nhập số', 1);
       case 'WAIT': return b('conf', 'Xác nhận thay khách');
       case 'EDIT': return b('edit', 'Xem &amp; xác nhận', 1);
@@ -321,8 +323,8 @@
     const idxOf = p => flat.findIndex(x => x.deliveryLocationId === p.deliveryLocationId);
     const sum = a => a.reduce((s, v) => s + (Number(v) || 0), 0);
     const selN = st.sel.size, selPts = flat.filter(p => st.sel.has(p.deliveryLocationId));
-    const nSend = d.weekLocked ? 0 : selPts.filter(canSend).length, nConf = selPts.filter(p => p.confirmState === 'WAIT' || p.confirmState === 'EDIT').length;
-    const tool = selN && canEdit ? `<div class="dl-bulk ow4-bulk"><span class="dl-bn">Đã chọn <b>${U.num(selN)}</b> điểm giao</span><span class="dl-bb"><button class="btn sm primary" id="owBSend" ${nSend ? '' : 'disabled'} title="${nSend ? '' : 'Không có điểm Chưa gửi (đã có số) trong các điểm đã chọn'}">Gửi khách ${U.num(nSend)} điểm</button><button class="btn sm" id="owBConf" ${nConf ? '' : 'disabled'} title="${nConf ? '' : 'Không có điểm Chờ khách / Khách sửa số trong các điểm đã chọn'}">Xác nhận thay khách${nConf ? ' ' + U.num(nConf) + ' điểm' : ''}</button></span><button type="button" class="btn sm" id="owBClr">Bỏ chọn</button></div>` : toolbar();
+    const nSend = selPts.filter(canSend).length, nConf = selPts.filter(canConfirm).length;
+    const tool = selN && canEdit ? `<div class="dl-bulk ow4-bulk"><span class="dl-bn">Đã chọn <b>${U.num(selN)}</b> điểm giao</span><span class="dl-bb"><button class="btn sm primary" id="owBSend" ${nSend ? '' : 'disabled'} title="${nSend ? '' : 'Không có điểm Chưa gửi (đã có số) trong các điểm đã chọn'}">Gửi khách ${U.num(nSend)} điểm</button><button class="btn sm" id="owBConf" ${nConf ? '' : 'disabled'} title="${nConf ? '' : 'Không có điểm Chưa gửi (đã có số) / Chờ khách / Khách sửa số trong các điểm đã chọn'}">Xác nhận thay khách${nConf ? ' ' + U.num(nConf) + ' điểm' : ''}</button></span><button type="button" class="btn sm" id="owBClr">Bỏ chọn</button></div>` : toolbar();
     const foot = `<div class="ow4-foot"><span class="ow3-leg small muted"><span><span class="ow3-v sug">123</span> gợi ý (chưa xác nhận)</span><span><span class="ow3-v chg">123</span> khác gợi ý</span><span><span class="ow3-v ok">123</span> đã xác nhận</span><span><span class="ow3-v new">?</span> chưa có số</span><span>⏳ đã chốt, chờ duyệt sửa</span></span><span class="small muted ow4-hint">${mealOn() ? 'Đang lọc buổi – số theo buổi đã chọn; bỏ lọc Buổi để sửa số cả ngày, hoặc bấm tên điểm giao → chi tiết sửa từng buổi' : 'Bấm số để sửa (Enter lưu · Esc bỏ) – số cả ngày chia theo tỷ lệ buổi / lựa chọn · bấm tên điểm giao → chi tiết'}</span>${byCus.length > 1 ? `<span class="ow4-fb"><button class="btn sm" id="owOpenAll">Mở tất cả</button><button class="btn sm" id="owCloseAll">Thu gọn</button></span>` : ''}</div>`;
     if (!rows.length) { box.innerHTML = tool + `<div class="empty">${flat.length ? 'Không có điểm giao nào khớp tab / bộ lọc.' : 'Tuần này không có khách nào có hợp đồng hiệu lực.'}</div>`; bindOv(el, f, box, byCus, flat, rows); return; }
     const allSel = rows.every(p => st.sel.has(p.deliveryLocationId));
@@ -342,7 +344,7 @@
     bindTool(el, f, box);
     const g = s => box.querySelector(s);
     if (g('#owBSend')) g('#owBSend').onclick = () => sendDialog(el, f, flat.filter(p => st.sel.has(p.deliveryLocationId) && canSend(p)));
-    if (g('#owBConf')) g('#owBConf').onclick = () => confirmDialog(el, f, flat.filter(p => st.sel.has(p.deliveryLocationId) && (p.confirmState === 'WAIT' || p.confirmState === 'EDIT')), false);
+    if (g('#owBConf')) g('#owBConf').onclick = () => confirmDialog(el, f, flat.filter(p => st.sel.has(p.deliveryLocationId) && canConfirm(p)), false);
     if (g('#owBClr')) g('#owBClr').onclick = () => { st.sel = new Set(); drawOv(el, f, box); };
     if (g('#owSelAll')) g('#owSelAll').onchange = e => { rows.forEach(p => e.target.checked ? st.sel.add(p.deliveryLocationId) : st.sel.delete(p.deliveryLocationId)); drawOv(el, f, box); };
     box.querySelectorAll('[data-ows]').forEach(c => { c.onclick = e => e.stopPropagation(); c.onchange = () => { c.checked ? st.sel.add(c.dataset.ows) : st.sel.delete(c.dataset.ows); drawOv(el, f, box); }; });
