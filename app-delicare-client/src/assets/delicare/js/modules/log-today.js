@@ -3,7 +3,8 @@
  *   Xếp xe (nhóm theo chuyến của ca: Xếp lên xe / xếp có điều kiện / Xuất bến…; điểm chưa gán chỉ gán vào chuyến cùng ca) · Đang giao (dải điểm, trễ theo giờ của ca)
  *   · Cần giao lại (giao lại bằng chuyến cùng ca) · Đã xong (khay thu theo chuyến). "+ Lập chuyến" có ô Ca, chỉ liệt kê điểm chưa gán của ca, ẩn xe Ngừng / [DEMO].
  * - Chuyến của tôi (#/log-my-trip – tài xế, điện thoại): chọn ca, thẻ từng điểm, nút cao ≥ 44 px: Đã đến · Bàn giao… · Giao thất bại · Chỉ đường; Đo nhiệt độ & xuất bến.
- * - Sổ giao hàng (#/log-execution – tra cứu, GH-2.2 D-198 g): tab Chuyến (GetBook) · Giao nhận (ảnh) · Chia suất · Khay hộp (khay tại bếp, khách × loại, thất thoát) · Bản đồ.
+ * - Sổ giao hàng (#/log-execution – tra cứu, GH-2.2 D-198 g): tab Chuyến (GetBook) · Giao nhận (ảnh) · Khay hộp (khay tại bếp, khách × loại, thất thoát) · Bản đồ.
+ *   MENU-6 (D-201 h): tab Chia suất chuyển sang Sổ sản xuất (#/prod-book?tab=chia-suat) – link cũ ?tab=pack chuyển hướng.
  * GH-2.2 (D-198 e): Ca = nút trên thanh công cụ (số việc chờ của ca); mỗi chuyến MỘT nút theo trạng thái (Xếp lên xe / Gửi duyệt xếp… / Xếp lên xe (đã duyệt) / Xuất bến…) + ⋯
  *   (Xe / tài xế · In phiếu giao · Biên bản Excel · Mở trang chuyến); nhãn Chờ duyệt xếp / Đã duyệt xếp (loadApproval); bấm chuyến → trang #/log-route-detail (‹ n / N ›) thay hộp nổi.
  *   Bỏ nhánh "Chuyến cũ (cả ngày)" + nút Tách chuyến cũ (dữ liệu đã tách bằng DeliveryRoute/ConvertToShifts – API giữ); đơn giao cũ không ca (đã chạy xong) hiện ở ca đầu ngày.
@@ -11,7 +12,7 @@
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc, FN = APP.FN || (APP.FN = {});
   const TABLES = ['DeliveryRoute', 'DeliveryOrder', 'DeliveryStop', 'DeliveryLoading', 'DeliveryEvent', 'ProofOfDeliverie', 'ContainerReturn', 'PackagingLedger'];
-  if (!FN['log-my-trip']) FN['log-my-trip'] = { extra: true, ph: 'LOG', grp: 'Đóng gói & Giao hàng', fn: 'Chuyến của tôi', id: 'log-my-trip', name: 'Chuyến của tôi', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
+  if (!FN['log-my-trip']) FN['log-my-trip'] = { extra: true, ph: 'LOG', grp: 'Giao hàng', fn: 'Chuyến của tôi', id: 'log-my-trip', name: 'Chuyến của tôi', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
   // GH-1.3: tên màn mới (catalog.js chỉ đổi fn theo MenuRenames; tiêu đề trang đọc name).
   if (FN['log-route']) FN['log-route'].name = 'Giao hàng hôm nay';
   if (FN['log-execution']) FN['log-execution'].name = 'Sổ giao hàng';
@@ -421,7 +422,7 @@
   });
 
   // ================================================================ Sổ giao hàng (tra cứu) – GH-2.2 (D-198 g)
-  // Tab: Chuyến (DeliveryRoute/GetBook, tuần ‹ ›) · Giao nhận (GetPodBook, có ảnh) · Chia suất (PackingOrder/GetList theo ngày – hỏng / thiếu + lý do, lệnh theo mẻ)
+  // Tab: Chuyến (DeliveryRoute/GetBook, tuần ‹ ›) · Giao nhận (GetPodBook, có ảnh) – Chia suất sang Sổ sản xuất (MENU-6, D-201 h)
   //      · Khay hộp (quyền "Khay hộp" log-packaging-ledger: khay tại bếp + khách × loại, chọn dòng → Ghi thất thoát, bấm dòng → sổ khách × loại) · Bản đồ.
   // Chỉ số cạnh tên: n khách quá hạn thu · n vượt ngưỡng (khi có quyền Khay hộp).
   const can = (s, k) => Store.perm(s)[k || 'access'] === true;
@@ -434,11 +435,11 @@
     // Mã cũ: chế độ tài xế → Chuyến của tôi; tab board (Chuyến hôm nay) → Giao hàng hôm nay tab Đang giao.
     if (p && p.mode === 'driver') return APP.go('log-my-trip');
     if (p && p.tab === 'board') return APP.go('log-route?tab=run');
+    if (p && p.tab === 'pack') { location.replace(APP.href('prod-book?tab=chia-suat' + (p.dmg ? '&dmg=1' : '') + (p.date ? '&date=' + encodeURIComponent(p.date) : ''))); return; }
     const canExec = can('log-execution'), canTray = can('log-packaging-ledger');
-    const TABS = [...(canExec ? [['route', 'Chuyến'], ['pod', 'Giao nhận'], ['pack', 'Chia suất']] : []), ...(canTray ? [['khay', 'Khay hộp']] : []), ...(canExec ? [['map', 'Bản đồ']] : [])];
+    const TABS = [...(canExec ? [['route', 'Chuyến'], ['pod', 'Giao nhận']] : []), ...(canTray ? [['khay', 'Khay hộp']] : []), ...(canExec ? [['map', 'Bản đồ']] : [])];
     if (p && p.tab) B.tab = { balance: 'khay', returns: 'khay', book: 'khay', tray: 'khay' }[p.tab] || p.tab;
     if (p && /^\d{4}-\d{2}-\d{2}$/.test(p.date || '')) { const t = new Date(p.date + 'T00:00:00'); B.from = U.addDays(p.date, -((t.getDay() + 6) % 7)); }
-    if (p && p.dmg) B.kf = 'dmg';
     B.cust = p && p.c ? { c: p.c, t: p.t || '' } : (p && Object.keys(p).length ? null : B.cust);
     if (!TABS.some(t => t[0] === B.tab)) B.tab = (TABS[0] || ['route'])[0];
     if (!B.from) { const t = new Date(today() + 'T00:00:00'); B.from = U.addDays(today(), -((t.getDay() + 6) % 7)); }
@@ -450,11 +451,11 @@
     const body = el.querySelector('#ltdBook'), leg = el.querySelector('#ltdLeg');
     const week = `<span class="row-flex" style="gap:4px"><button type="button" class="btn sm icon" data-bw="-7" aria-label="Tuần trước">‹</button><span class="small" style="min-width:110px;text-align:center"><b>${esc(U.date(B.from).slice(0, 5))} – ${esc(U.date(to).slice(0, 5))}</b></span><button type="button" class="btn sm icon" data-bw="7" aria-label="Tuần sau">›</button></span>`;
     const wireWeek = root => root.querySelectorAll('[data-bw]').forEach(b => b.onclick = () => { B.from = U.addDays(B.from, +b.dataset.bw); re(); });
-    // GH-2b (D-198 g): số đếm cạnh tên tab theo tuần đang xem – một lần gọi (Chuyến · Giao nhận · Chia suất); Khay hộp = số dòng khách × loại (GetBalance).
+    // GH-2b (D-198 g): số đếm cạnh tên tab theo tuần đang xem – một lần gọi (Chuyến · Giao nhận); Khay hộp = số dòng khách × loại (GetBalance).
     const setCount = (k, n) => { const c = el.querySelector('[data-btc="' + k + '"]'); if (c) c.textContent = U.num(n || 0); };
     if (canExec) Store.query('DeliveryRoute/GetBookCounts', { from: B.from, to }).then(x => {
       if (!x.ok || !el.isConnected) return;
-      setCount('route', x.data.routes); setCount('pod', x.data.pods); setCount('pack', x.data.packs);
+      setCount('route', x.data.routes); setCount('pod', x.data.pods);
     });
     // Chỉ số cạnh tên màn (quyền Khay hộp).
     if (canTray) Store.query('PackagingLedger/GetBalance', {}).then(x => {
@@ -487,41 +488,6 @@
         after: root => { wireWeek(root); wirePhoto(root); root.querySelectorAll('[data-pp]').forEach(b => b.onclick = () => Store.download('ProofOfDelivery/Print', { id: b.dataset.pp })); },
       });
     });
-    if (B.tab === 'pack') {
-      const days = Array.from({ length: 7 }, (_, i) => U.addDays(B.from, i));
-      return Promise.all(days.map(d => Store.query('PackingOrder/GetList', { PackingDate: d }))).then(res => {
-        if (!body.isConnected) return;
-        if (res.every(x => !x.ok)) { body.innerHTML = `<div class="muted" style="padding:16px">${esc(res[0].message || 'Không tải được lệnh chia suất')}</div>`; return; }
-        const rows = [];
-        res.forEach((x, i) => {
-          if (!x.ok) return;
-          (x.list || (x.data && x.data.listData) || []).forEach(o => {
-            const po = o.packingOrder || {}, rs = o.listResult || [];
-            rows.push({ Id: po.id, day: days[i], o, po, dmg: rs.reduce((a, z) => a + (z.rejectedQuantity || 0), 0), why: rs.map(z => z.note).filter(Boolean).join('; ') });
-          });
-        });
-        const shifts = [...new Set(rows.map(r => r.o.shiftName || 'Chưa có ca'))];
-        leg.textContent = 'Mỗi dòng = lệnh đóng gói của một mẻ cho một điểm giao (tự sinh theo mẻ). Hỏng / thiếu ghi khi chia – điểm vẫn đủ thực đơn, số thiếu sang Đối soát suất ăn.';
-        const t = UI.table(body, {
-          rows, navKey: 'log-execution-pack',
-          cols: [
-            { k: 'day', label: 'Ngày', render: r => esc(U.date(r.day).slice(0, 5)), sortv: r => r.day },
-            { k: 'ca', label: 'Ca', render: r => esc(r.o.shiftName || '–'), text: r => r.o.shiftName || '' },
-            { k: 'kh', label: 'Điểm giao', render: r => `<b>${esc(r.o.customerName || '')}</b><div class="small muted">${esc(r.o.locationName || '')}${r.o.orderNumber ? ' · ' + esc(r.o.orderNumber) : ''}</div>`, text: r => [r.o.customerName, r.o.locationName, r.o.orderNumber].join(' ') },
-            { k: 'dish', label: 'Món', render: r => esc(r.o.dishName || ''), text: r => r.o.dishName || '' },
-            { k: 'qty', label: 'Phần', num: true, render: r => U.num(r.po.plannedQty || 0, 2), sortv: r => r.po.plannedQty || 0 },
-            { k: 'dmg', label: 'Hỏng / thiếu', num: true, render: r => (r.dmg ? `<span class="bad">${U.num(r.dmg, 2)}</span>` : '–'), sortv: r => r.dmg },
-            { k: 'why', label: 'Lý do', render: r => esc(r.why || ''), text: r => r.why || '' },
-            { k: 'batch', label: 'Mẻ', render: r => esc(r.o.batchNumber || ''), text: r => r.o.batchNumber || '' },
-            { k: 'st', label: 'Trạng thái', render: r => UI.tag(r.o.statusName || '', r.po.status === 'Packed' ? 'green' : r.po.status === 'Cancelled' ? '' : 'orange'), text: r => r.o.statusName || '' },
-          ],
-          list2: { item: 'lệnh chia suất', unit: 'lệnh', placeholder: 'Tìm khách, điểm giao, món, mẻ', pre: week,
-            filters: [{ k: 'ca', label: 'Ca', get: r => r.o.shiftName || 'Chưa có ca', order: shifts }, { k: 'dm', label: 'Hỏng / thiếu', get: r => (r.dmg ? 'Có hỏng / thiếu' : 'Không') }, { k: 'st', label: 'Trạng thái', get: r => r.o.statusName || '' }] },
-          after: wireWeek,
-        });
-        if (B.kf === 'dmg') { B.kf = null; t.setMulti('dm', ['Có hỏng / thiếu']); }
-      });
-    }
     Store.query('DeliveryRoute/GetBook', { from: B.from, to }).then(x => {
       if (!body.isConnected) return;
       if (!x.ok) { body.innerHTML = `<div class="muted" style="padding:16px">${esc(x.message || 'Không tải được sổ chuyến')}</div>`; return; }

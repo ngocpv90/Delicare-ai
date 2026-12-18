@@ -57,12 +57,12 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Kế toán › Chứng từ kế toán | `acc-voucher` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | X | — |
 | Kế toán › Bảng kê thanh toán | `crm-billing` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | — | X (IX) | X (IX) | Q (IX) | — | Q (IX) | — | X | — |
 | Kế toán › Khớp mã AMIS | `acc-amis-code` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | X | — |
-| Kế toán › Đối chiếu với AMIS | `acc-amis-recon` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | X | — |
-| Kế toán › Khóa kỳ | `acc-period` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | X | — |
+| Kế toán › Đối chiếu với AMIS (tab của Chốt sổ tháng, không lên menu) | `acc-amis-recon` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | X | — |
+| Kế toán › Chốt sổ tháng | `acc-period` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | X | — |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | X | X | Q | X | — | — | X | X | — | — | X | — | X | X | X | X | — | — | X | X |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | X | X | X | X | — | — | X | S | — | — | — | — | — | — | — | — | — | — | X | X |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | X | X | Q | X | — | — | X | X | — | — | — | — | — | X | X | X | — | — | X | X |
-| Mua hàng › Mua hàng | `scm-purchase` | X | X | X | X | S (IX) | — | — | S (IX) | — | — | — | — | — | — | — | — | — | — | — | X | — |
+| Mua hàng › Kế hoạch & phiếu mua | `scm-purchase` | X | X | X | X | S (IX) | — | — | S (IX) | — | — | — | — | — | — | — | — | — | — | — | X | — |
 | Mua hàng › Đơn mua hàng | `scm-po` | X | X | X | — | X (IX) | X | — | X (IX) | — | — | — | — | — | — | — | — | — | X (IX) | — | X | — |
 | Mua hàng › Nhà cung cấp | `scm-supplier` | X | X | X | — | Q | X | — | Q | — | — | — | — | — | — | — | — | — | X | — | X | X |
 | Mua hàng › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | X | X | X | — | Q | — | — | Q | — | — | — | — | — | — | — | — | — | X | — | X | — |
@@ -80,6 +80,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | X | X | X | — | Sửa | S (IX) | — | S (IX) | — | — | — | — | — | — | — | — | — | X (IX) | — | X | X |
 | Quản lý Kho › Hủy hàng (tab của Chứng từ kho, không lên menu) | `scm-disposal` | X | X | X | — | — | S | S | S | — | — | — | — | — | — | — | — | — | — | — | X | — |
 | Sản xuất › Bếp hôm nay | `prod-kitchen-today` | X | X | X | X | — | — | — | — | S | — | — | — | — | — | — | — | — | — | — | X | — |
+| Sản xuất › Chia suất & đóng gói | `log-packing-order` | X | X | X | — | — | — | — | — | S | X | — | — | — | — | — | — | — | — | — | X | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X | X | S | X | X | X | X | X | X | — | — | — | — | — | — | — | X | — | X | X |
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | X (IX) | X (IX) | X (IX) | — | — | X (IX) | — | X (IX) | — | — | — | X (IX) | — | — | — | — | X (IX) | — | X (IX) | X (IX) |
 | Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | X | X | X | X | — | S | — | — | S | S | — | — | S | — | — | — | — | — | — | X | S |
@@ -91,16 +92,16 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | X | X | X | X | — | S | — | — | S | S | — | — | — | — | — | — | — | — | — | X | S (IX) |
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | X | X | X | X | — | S | — | — | S | S | — | — | S | — | — | — | — | — | — | X | S (IX) |
 | Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | X | X | X | X | — | — | — | — | S | — | — | — | — | — | — | — | — | — | — | X | S (IX) |
-| Đóng gói & Giao hàng › Chia suất & đóng gói | `log-packing-order` | X | X | X | — | — | — | — | — | S | X | — | — | — | — | — | — | — | — | — | X | — |
-| Đóng gói & Giao hàng › Giao hàng hôm nay | `log-route` | X | X | X | — | — | — | — | — | — | S | — | — | — | — | X | X | — | — | — | X | X |
-| Đóng gói & Giao hàng › Chuyến của tôi | `log-my-trip` | X | X | X | — | — | — | — | — | — | Sửa | S | — | — | — | — | — | — | — | — | X | — |
-| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | X | X | X | — | — | — | — | — | X | S | — | S | — | — | X | X | X | X (IX) | — | X | X |
-| Đóng gói & Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | X | X | X | — | — | — | — | — | — | S | — | S | — | — | X | X | — | X + Thêm (IX) | — | X | — |
+| Giao hàng › Giao hàng hôm nay | `log-route` | X | X | X | — | — | — | — | — | — | S | — | — | — | — | X | X | — | — | — | X | X |
+| Giao hàng › Chuyến của tôi | `log-my-trip` | X | X | X | — | — | — | — | — | — | Sửa | S | — | — | — | — | — | — | — | — | X | — |
+| Giao hàng › Sổ giao hàng | `log-execution` | X | X | X | — | — | — | — | — | X | S | — | S | — | — | X | X | X | X (IX) | — | X | X |
+| Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | X | X | X | — | — | — | — | — | — | S | — | S | — | — | X | X | — | X + Thêm (IX) | — | X | — |
 | Nhân sự › Nhân viên | `adm-employee` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | X | — |
 | Nhân sự › Phân ca | `hr-shift-assign` | X | X | X | — | — | — | — | — | X | — | — | — | — | — | — | — | — | — | S (IX) | X | — |
 | Nhân sự › Chấm công | `hr-attendance` | X | X | X | — | — | — | — | — | X | — | — | — | — | — | — | — | — | X (IX) | S (IX) | X | — |
 | Nhân sự › Nghỉ & đổi ca | `hr-leave` | X | X | X | — | — | — | — | — | X | — | — | — | — | — | — | — | — | — | S (IX) | X | — |
 | Nhân sự › Hộp phê duyệt | `wf-inbox` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | — |
+| Danh mục hệ thống › Danh mục | `sys-catalog` | X | X | X | X | X | X | — | X | X | X | — | X | X | — | X | X | — | X | X | X | — |
 | Danh mục hệ thống › Công ty & đơn vị | `adm-orgunit` | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | Q (IX) | — |
 | Danh mục hệ thống › Chức vụ | `adm-position` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q | X | — |
 | Danh mục hệ thống › Ca làm việc | `hr-shift` | X | X | X | — | — | — | — | — | X | — | — | — | — | — | — | — | — | — | Q | X | — |
@@ -143,41 +144,41 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Quản trị hệ thống › Cấu hình menu | `adm-objectmenu` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — |
 | Quản trị hệ thống › Nhập dữ liệu gốc (Excel) | `sys-import` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — |
 | Quản trị hệ thống › Tài liệu đính kèm | `adm-document` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — |
-| Nhật ký & Tích hợp › Job tự động | `adm-job` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — |
-| Nhật ký & Tích hợp › Nhật ký thay đổi dữ liệu | `adm-audit` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — |
-| Nhật ký & Tích hợp › Nhật ký truy cập | `adm-access-log` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — |
-| Nhật ký & Tích hợp › Dữ liệu trùng cần gộp | `adm-merge-conflict` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — |
-| Nhật ký & Tích hợp › Kênh nhắn tin | `int-channel` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — |
-| Nhật ký & Tích hợp › Bot | `int-bot` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — |
-| Nhật ký & Tích hợp › Liên kết tài khoản chat | `int-identity` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | S (IX) | — |
-| Nhật ký & Tích hợp › Tin nhắn đến | `int-inbound` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — |
-| Nhật ký & Tích hợp › Tin nhắn đi | `int-outbound` | X | — | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — |
-| Nhật ký & Tích hợp › Nhật ký tích hợp | `int-log` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — |
-| Nhật ký & Tích hợp › Nhật ký tính chỉ số | `kpi-refresh` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — |
+| Quản trị hệ thống › Job tự động | `adm-job` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — |
+| Quản trị hệ thống › Nhật ký hệ thống | `adm-audit` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — |
+| Quản trị hệ thống › Nhật ký truy cập (tab của Nhật ký hệ thống, không lên menu) | `adm-access-log` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — |
+| Quản trị hệ thống › Nhật ký tích hợp (tab của Nhật ký hệ thống, không lên menu) | `int-log` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — |
+| Quản trị hệ thống › Nhật ký tính chỉ số (tab của Nhật ký hệ thống, không lên menu) | `kpi-refresh` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — |
+| Quản trị hệ thống › Dữ liệu trùng cần gộp | `adm-merge-conflict` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — |
+| Quản trị hệ thống › Tin nhắn & bot | `int-outbound` | X | — | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — |
+| Quản trị hệ thống › Tin nhắn đến (tab của Tin nhắn & bot, không lên menu) | `int-inbound` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — |
+| Quản trị hệ thống › Kênh nhắn tin (tab của Tin nhắn & bot, không lên menu) | `int-channel` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — |
+| Quản trị hệ thống › Bot (tab của Tin nhắn & bot, không lên menu) | `int-bot` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | S (IX) | — |
+| Quản trị hệ thống › Liên kết tài khoản chat (tab của Tin nhắn & bot, không lên menu) | `int-identity` | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X | S (IX) | — |
 
 ## Số mục được vào / số ô quyền
 
 ```
-  CEO           vào 148 mục · ô quyền  212
-  CEO-PMO       vào 131 mục · ô quyền  154
-  COO           vào 157 mục · ô quyền  225
-  OPS-PLAN      vào  58 mục · ô quyền  107
-  OPS-SCM       vào  42 mục · ô quyền   85
-  OPS-WH        vào  46 mục · ô quyền  122
+  CEO           vào 149 mục · ô quyền  213
+  CEO-PMO       vào 132 mục · ô quyền  155
+  COO           vào 158 mục · ô quyền  226
+  OPS-PLAN      vào  59 mục · ô quyền  108
+  OPS-SCM       vào  43 mục · ô quyền   86
+  OPS-WH        vào  47 mục · ô quyền  123
   OPS-KSTORE    vào  26 mục · ô quyền   51
-  OPS-SCM-HEAD  vào  63 mục · ô quyền  177
-  OPS-KIT       vào  57 mục · ô quyền  104
-  OPS-LOG       vào  40 mục · ô quyền   80
+  OPS-SCM-HEAD  vào  64 mục · ô quyền  178
+  OPS-KIT       vào  58 mục · ô quyền  105
+  OPS-LOG       vào  41 mục · ô quyền   81
   OPS-DRV       vào  10 mục · ô quyền   12
-  OPS-POS       vào  24 mục · ô quyền   42
-  OPS-MNT       vào  16 mục · ô quyền   29
+  OPS-POS       vào  25 mục · ô quyền   43
+  OPS-MNT       vào  17 mục · ô quyền   30
   SAL-SALES     vào  24 mục · ô quyền   43
-  SAL-CON       vào  31 mục · ô quyền   77
-  SAL-HEAD      vào  47 mục · ô quyền  126
+  SAL-CON       vào  32 mục · ô quyền   78
+  SAL-HEAD      vào  48 mục · ô quyền  127
   SAL-CS        vào  25 mục · ô quyền   34
-  FIN-ACC       vào  65 mục · ô quyền  185
-  FIN-HR        vào  26 mục · ô quyền   73
-  FIN-IT        vào 143 mục · ô quyền  274
+  FIN-ACC       vào  66 mục · ô quyền  186
+  FIN-HR        vào  27 mục · ô quyền   74
+  FIN-IT        vào 144 mục · ô quyền  275
   QA            vào  57 mục · ô quyền  118
   Duyệt: crm-contract = CEO; crm-price-policy = CEO; scm-pm = COO, CEO; crm-order = SAL-HEAD, COO; menu-recipe = COO; menu-recipe-l1 = OPS-KIT; menu-menu = COO; menu-change-request = COO; prod-plan = COO; scm-adjustment = COO; scm-stockcount = OPS-SCM-HEAD, COO; scm-stockcount-l2 = FIN-ACC; hr-leave = FIN-HR, COO; hr-swap = FIN-HR, COO; qc-inspection = QA; prod-batch = QA; scm-lot = QA; qc-hold = COO, CEO; adm-user = FIN-IT; crm-recon-reopen = COO; acc-period-unlock = COO; scm-disposal = COO; dash-waste-std = COO, CEO; ai-agent-cmd = OPS-WH, OPS-KIT, QA, OPS-SCM, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-HR, COO, OPS-PLAN, OPS-POS, SAL-SALES, SAL-CON, SAL-CS; kb-sop = CEO, COO, OPS-KIT, QA, OPS-WH, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-ACC, FIN-HR; log-load-short = COO, OPS-SCM-HEAD
 ```

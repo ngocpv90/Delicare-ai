@@ -27,6 +27,19 @@ namespace AppDelicare.Tests.Common
         }
 
         [Fact]
+        public void Menu6_merged_codes_are_tabs_of_their_host_screen()
+        {
+            // MENU-6 (D-201 c, d, f): mã rời menu giữ dòng quyền (IsActive = 1) – là tab của màn chủ (đếm màn + tìm kiếm "Màn chủ › Tab").
+            foreach (var (link, host) in new[] { ("#/acc-amis-recon", "#/acc-period"), ("#/adm-access-log", "#/adm-audit"), ("#/int-log", "#/adm-audit"), ("#/kpi-refresh", "#/adm-audit"),
+                ("#/int-inbound", "#/int-outbound"), ("#/int-channel", "#/int-outbound"), ("#/int-bot", "#/int-outbound"), ("#/int-identity", "#/int-outbound") })
+            {
+                AppDelicare.Model.Helper.MenuTabs.IsTab(link).Should().BeTrue(link);
+                AppDelicare.Model.Helper.MenuTabs.ParentOf[link].Parent.Should().Be(host, link);
+            }
+            foreach (string host in new[] { "#/acc-period", "#/adm-audit", "#/int-outbound", "#/sys-catalog" }) AppDelicare.Model.Helper.MenuTabs.IsTab(host).Should().BeFalse(host);
+        }
+
+        [Fact]
         public void Kho_work_screens_are_tabs_of_viec_kho_hom_nay()
         {
             // KHO-5.5 (D-188 b): Kho bảo quản hôm nay · Sơ chế hôm nay · Tổng quan kho = mục quyền (tab / nút) của Việc kho hôm nay – không lên menu, giữ quyền.

@@ -3,6 +3,16 @@
 Thử trên **staging** (deploy/README.md). Công cụ: Swagger (`/swagger`) hoặc VS Code REST Client (`docs/api-tests/*.http`).
 Đánh dấu [x] khi đạt; ghi lỗi / góp ý vào cột "Ghi chú" hoặc báo Claude Code.
 
+## GOM MENU THEO VAI (MENU-6, D-201 – 2026-12-18) · nguồn: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (--layers security) · FE: `modules/menu6.js`, `core/app.js`, `core/store.js`, `modules/prod-book.js` · test: `Common/MenuTabsTests.cs`, `Admin/CatalogSummaryUi640Tests.cs`, `Security/D79MatrixSqlTests.cs`, `Delivery/FlowGapDeliveryTests.cs` · ảnh: `docs/frontend-handoff/assets/menu-6/` · biên bản: `docs/uat-e2e/2026-12-18/MENU-6.md`
+- [ ] Đăng nhập từng `uat.*`: số mục thanh bên khớp tab "Tổng hợp 25 vai" của mockup gom-menu (± Giao việc theo HOME-1: chỉ vai có quyền Thêm giao việc; OPS-KIT xem "Sổ giao hàng" – chờ anh chốt).
+- [ ] Sản xuất = Bếp hôm nay · Chia suất & đóng gói · Kế hoạch sản xuất · Sổ sản xuất; nhóm "Giao hàng" còn Giao hàng hôm nay · Chuyến của tôi · Sổ giao hàng.
+- [ ] Sổ sản xuất › tab Chia suất: uat.ops-log (không có Sổ sản xuất) chỉ thấy tab này; chip "n hỏng / thiếu ›" ở Chia suất & đóng gói mở đúng ngày, đã lọc "Có hỏng / thiếu"; link cũ `#/log-execution?tab=pack` sang đây.
+- [ ] Chốt sổ tháng (tab Đối chiếu AMIS · Khóa kỳ), Nhật ký hệ thống (Thay đổi dữ liệu · Truy cập · Tích hợp · Tính chỉ số), Tin nhắn & bot (Tin đi · Tin đến · Kênh · Bot · Liên kết chat): chỉ hiện tab có quyền; link mã cũ (`#/acc-amis-recon`, `#/int-log`, `#/int-identity`…) mở đúng tab; uat.fin-hr mở `#/int-identity` chỉ thấy Liên kết chat.
+- [ ] Danh mục: một mục duy nhất, thẻ theo quyền Xem (13 thẻ với quản trị, gồm Loại hộp / khay, Định mức bao bì, Khớp mã AMIS + cảnh báo); màn danh mục có "‹ Danh mục" ở đường dẫn; uat.ops-drv mở `#/sys-catalog` → báo không có quyền.
+- [ ] Tìm kiếm "khóa kỳ", "tin đến", "liên kết chat", "loại hộp" → ra "Màn chủ › Tab" / "Danh mục › …" và mở đúng; người không có quyền không thấy.
+- [ ] Trung tâm Agent chỉ hiện khi có quyền xem; `#/ai-agents?tab=tasks` không có quyền → Trang chủ, khối việc được giao. `#/wf-inbox` không có mục Phê duyệt / Yêu cầu đã gửi → báo không có quyền (G2-QY-3).
+- [ ] Không vai nào mất ô quyền: `CHECK_menu_permission.sql` = 0; bộ ô quyền so với `main` chỉ thêm dòng `#/sys-catalog`.
+
 ## TRANG CHI TIẾT TOÀN MÀN – MUA HÀNG / KHO (UI-6.2 nhóm B, D-80 – 2026-11-23) · test: `DetailPages/ScmOverviewTests.cs` · HDSD `04_MUA_HANG.md` mục 4.6, `05_KHO.md` mục 4.12
 
 | # | Kịch bản | Thao tác | Kỳ vọng | Đạt | Ghi chú |

@@ -1,6 +1,6 @@
 /* GH-2.2 (D-198 c, d – mockup docs/frontend-handoff/assets/dong-goi-giao-hang bản 2, màn 1): "Chia suất & đóng gói" (#/log-packing-order) cho Bếp.
  * - Một khung, tab trong khung: Cần chia (n) · Theo món (n) · Đã đủ thực đơn (n); thanh công cụ một hàng: tìm → Ngày ‹ › → nút Ca (số điểm chưa đủ) → phải "x / y phần đã chia".
- * - Chỉ số cạnh tên màn: món đã chia · điểm đủ thực đơn · "n hỏng / thiếu ›" (mở Sổ giao hàng › Chia suất).
+ * - Chỉ số cạnh tên màn: món đã chia · điểm đủ thực đơn · "n hỏng / thiếu ›" (mở Sổ sản xuất › Chia suất – MENU-6, D-201 h).
  * - Cần chia / Đã đủ: dòng = điểm giao nhóm theo chuyến của ca (xuất bến sớm trước, "Chưa gán chuyến" cuối), cột = món của ca; ô chờ mẻ / sẵn sàng / ✓ đã chia / thiếu;
  *   bấm ô sẵn sàng → ghi hỏng / thiếu (số nguyên với món đếm được) + lý do; "Xong điểm giao". Điện thoại: bảng thành thẻ từng điểm (khuôn dt-card).
  * - Theo món: mẻ đạt · phần cần · đã chia · tiến độ · "Xong món này · n điểm" (hỏi lại một lần).
@@ -61,8 +61,8 @@ small.lp-dh{display:block;font-weight:400;font-size:11px;color:var(--muted)}`;
       // Chỉ số cạnh tên màn (D-198 c).
       const dPacked = dishes.filter(d => d.allPacked).length, dmgN = all.reduce((a, r) => a + (r.listCell || []).filter(c => c.status === 'DAMAGED').length, 0);
       chipsInto(el, `<span class="ks-chip g">${esc(shiftName)}: ${U.num(dPacked)} / ${U.num(dishes.length)} món đã chia</span><span class="ks-chip b">${U.num(b.pointsComplete || 0)} / ${U.num(b.pointsTotal || 0)} điểm đủ thực đơn</span>`
-        + (dmgN ? `<button type="button" class="ks-chip r" data-lpdmg title="Xem ở Sổ giao hàng › Chia suất">${U.num(dmgN)} hỏng / thiếu ›</button>` : ''));
-      const dm = el.querySelector('[data-lpdmg]'); if (dm) dm.onclick = () => APP.go('log-execution?tab=pack&dmg=1&date=' + day);
+        + (dmgN ? `<button type="button" class="ks-chip r" data-lpdmg title="Xem ở Sổ sản xuất › Chia suất">${U.num(dmgN)} hỏng / thiếu ›</button>` : ''));
+      const dm = el.querySelector('[data-lpdmg]'); if (dm) dm.onclick = () => APP.go('prod-book?tab=chia-suat&dmg=1&date=' + day);
       // Thanh công cụ: Ngày ‹ › → nút Ca (số điểm chưa đủ thực đơn).
       const pre = `<span class="lp-day"><button type="button" class="btn sm icon" data-lpd="-1" aria-label="Ngày trước">‹</button><b>${day === today() ? 'Hôm nay ' : ''}${esc(U.date(day).slice(0, 5))}</b><button type="button" class="btn sm icon" data-lpd="1" aria-label="Ngày sau">›</button></span>`
         + (shifts.length ? `<span class="lp-ca" role="group" aria-label="Ca">${shifts.map(s => `<button type="button" class="${s.id === b.shiftId ? 'on' : ''}" data-lps="${esc(s.id)}">${esc(s.name || '')}${s.startTime ? ` <small>${esc(s.startTime)}</small>` : ''}${s.pointsOpen ? `<i>${U.num(s.pointsOpen)}</i>` : ''}</button>`).join('')}</span>` : '');

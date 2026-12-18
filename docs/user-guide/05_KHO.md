@@ -37,7 +37,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | — | — | X |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | — | — | X |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | — | — | X |
-| Mua hàng › Mua hàng | `scm-purchase` | — | — | S (IX) |
+| Mua hàng › Kế hoạch & phiếu mua | `scm-purchase` | — | — | S (IX) |
 | Mua hàng › Đơn mua hàng | `scm-po` | X | — | X (IX) |
 | Mua hàng › Nhà cung cấp | `scm-supplier` | X | — | Q |
 | Mua hàng › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | — | — | Q |
@@ -63,6 +63,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Sổ kiểm tra hàng nhập (tab của Sổ ATTP, không lên menu) | `qc-inspection` | — | — | X |
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | S | — | — |
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S | — | — |
+| Danh mục hệ thống › Danh mục | `sys-catalog` | X | — | X |
 | Danh mục hệ thống › Đơn vị tính | `scm-uom` | — | — | Q |
 | Danh mục hệ thống › Kho & vị trí | `scm-warehouse` | Q | — | Q |
 | Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | X | — | X |

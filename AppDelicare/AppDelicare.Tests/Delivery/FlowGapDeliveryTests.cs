@@ -129,6 +129,10 @@ namespace AppDelicare.Tests.Delivery
             // Danh sách theo ngày đóng gói / đơn; CRUD cũ không ghi được.
             var byOrder = await c.GetResultAsync($"/api/PackingOrder/GetList?OrderId={k.OrderB}");
             byOrder.ListData.EnumerateArray().Select(p => p.GetProperty("packingOrder").GetProperty("status").GetString()).Should().BeEquivalentTo(["Cancelled", "Packed"]);
+            // MENU-6 (D-201 h): tab Chia suất ở Sổ sản xuất đọc theo khoảng ngày (tối đa 62 ngày).
+            var byRange = await c.GetResultAsync($"/api/PackingOrder/GetList?FromDate={day.AddDays(-6):yyyy-MM-dd}&ToDate={day:yyyy-MM-dd}");
+            byRange.ListData.EnumerateArray().Select(p => p.GetProperty("packingOrder").GetProperty("id").GetGuid()).Should().Contain([poA, poB2]);
+            (await c.GetStringAsync($"/api/PackingOrder/GetList?FromDate={day.AddDays(-100):yyyy-MM-dd}&ToDate={day:yyyy-MM-dd}")).Should().Contain("62 ngày");
             (await c.PostFormAsync("/api/PackingOrder/Insert", ("ProductionBatchId", k.Batch), ("PackingDate", day))).Fail("PackingOrder/GenerateFromBatch");
             (await c.PostFormAsync("/api/PackingResult/Insert", ("PackingOrderId", poA))).Fail("PackingOrder/RecordResult");
         }
