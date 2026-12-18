@@ -4929,3 +4929,9 @@ Chưa: mở thử trình duyệt (DN + CN, 3 cỡ màn); nút Tạo đơn / Ghi 
 - Sửa: `OrderService.DeliverySync.cs` – `SyncDeliveryAfterChangeAsync` gọi cuối `ApplyChangeAfterCutoffAsync`: phần lệch theo ca (`DeliveryRules.RemainingByShiftAsync`) dồn vào đơn giao "Kế hoạch" cùng ca (tăng → đơn giao nhiều suất nhất; giảm → trừ dần, không dưới 0), cập nhật `DeliveryOrder.MealQuantity` + `DeliveryStop.PlannedMealQty` (bỏ điểm Thất bại); đơn giao đã xuất → nhật ký đơn ghi "báo Giao hàng giảm X suất"; chưa có đơn giao → phần còn lại hiện ở Lập đơn giao như cũ. PROPOSED – BA/PO CONFIRM.
 - Kiểm: test mới `Order_change_after_cutoff_approval_updates_planned_delivery_order_and_route_stop` (120 → 125 → 110); nhóm Delivery / Order / Approval / AgentWrite / SqlServer2022: 265/265.
 - Chưa làm / còn rủi ro: chưa bấm lại trên giao diện bằng uat.* (UAT lượt sau kiểm GH-…-0020); chưa chạy full `dotnet test` + full-flow trên nhánh này.
+
+### DKT-LATE-3 – Thêm đơn phát sinh khi chưa công bố thực đơn (2026-12-18) – PARTIAL
+- Lỗi anh báo: Thêm đơn phát sinh 19/12 (Lựa chọn 1) bị chặn "Chưa có thực đơn áp dụng cho TRUA… không chọn được lựa chọn" – đơn muộn bị chặn luồng.
+- Sửa: `OrderService.OptionOfLineAsync` – chưa có thực đơn → giữ lựa chọn khách chọn (1–9), không kiểm với thực đơn; vẫn cảnh báo MenuNotAssigned; công bố thực đơn chung gắn thực đơn cho dòng (PLAN-MRP). PROPOSED – BA/PO CONFIRM.
+- Kiểm: test mới `Extra_order_with_option_is_allowed_when_menu_not_published_yet`; nhóm Order / Menu / Option / SqlServer2022: 171/171.
+- Chưa làm / còn rủi ro: chưa bấm lại trên giao diện; bếp vẫn cần công bố thực đơn tuần để biết món (cảnh báo hiện khi tạo đơn).
