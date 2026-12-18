@@ -71,8 +71,8 @@ namespace AppDelicare.Services.Implement
             int pendingRecon = classified.Count(c => c.Kind == ReconciliationPendingRules.Kind.Pending);
             list.Add(new PeriodConditionModel
             {
-                Code = "RECON", Title = "Đối soát mọi đơn của tháng đã chốt", Ok = pendingRecon == 0, Detail = pendingRecon == 0 ? "Đạt" : $"Còn {pendingRecon} đơn chờ đối soát",
-                Link = "#/crm-reconciliation", ActionLabel = "Xem",
+                Code = "RECON", Title = "Đối soát mọi đơn của tháng đã chốt", Ok = pendingRecon == 0, Detail = pendingRecon == 0 ? "Đạt" : $"Còn {N(pendingRecon)} đơn chờ đối soát",
+                Link = "#/crm-reconciliation", ActionLabel = "Mở Đối soát", Owner = "NV kinh doanh", AssignRole = "SAL-SALES",
             });
             // Chứng từ của kỳ tính 1 lần (gồm bảng kê từng khách) – điều kiện bảng kê lấy khách từ chứng từ bán hàng tháng, không tính lại bảng kê.
             var vm = (await _vouchers.GetMonth(key, "all")).Data;
@@ -88,7 +88,7 @@ namespace AppDelicare.Services.Implement
             {
                 Code = "BILLING", Title = billCustomers.Count == 0 ? "Bảng kê thanh toán (tháng không có khách phát sinh)" : $"Bảng kê của {billCustomers.Count} khách đã được xác nhận",
                 Ok = notConfirmed == 0, Detail = notConfirmed == 0 ? "Đạt" : $"Còn {notConfirmed} / {billCustomers.Count} khách chưa xác nhận",
-                Link = "#/crm-billing", ActionLabel = "Xem",
+                Link = $"#/crm-billing?month={key}", ActionLabel = "Mở Bảng kê", Owner = "Kế toán",
             });
             var warehouses = await db.Warehouse.AsNoTracking().Where(w => !w.IsDeleted && (w.Status == null || w.Status == "Active")).Select(w => w.Id).ToListAsync();
             DateTime cFrom = to.AddDays(-4), cTo = to.AddDays(4);
@@ -97,24 +97,46 @@ namespace AppDelicare.Services.Implement
             list.Add(new PeriodConditionModel
             {
                 Code = "STOCKCOUNT", Title = $"Kiểm kê cuối tháng đã ghi sổ ({warehouses.Count} kho)", Ok = missingCount == 0, Detail = missingCount == 0 ? "Đạt" : $"Còn {missingCount} kho chưa kiểm kê",
-                Link = "#/scm-stockcount", ActionLabel = "Xem",
+                Link = "#/scm-stockcount", ActionLabel = "Mở Kiểm kê", Owner = "Quản lý kho", AssignRole = "OPS-SCM-HEAD",
             });
-            int notCreated = all.Count(v => v.Status is VoucherStatus.Ready or VoucherStatus.Waiting);
-            list.Add(new PeriodConditionModel
-            {
-                Code = "SENT", Title = "Mọi chứng từ đã gửi và đã lập trên AMIS", Ok = notCreated == 0, Detail = notCreated == 0 ? "Đạt" : $"{notCreated} chờ gửi / chờ lập",
-                Link = $"#/acc-voucher?month={key}&tab=all", ActionLabel = "Xem",
-            });
+            // ACC-UI-1 (D-204 k): ④ không lỗi trước ⑤ đã lập (thứ tự làm); số đọc từ chứng từ đã đệm (bảng A ⑰).
             int bad = all.Count(v => v.Status is VoucherStatus.Error or VoucherStatus.Changed or VoucherStatus.Pending);
+            int causes = vm?.ListCause.Count ?? 0;
             list.Add(new PeriodConditionModel
             {
-                Code = "ERRORS", Title = "Không còn chứng từ lỗi / cần điều chỉnh", Ok = bad == 0, Detail = bad == 0 ? "Đạt" : $"{bad} chứng từ",
-                Link = $"#/acc-voucher?month={key}&tab=need", ActionLabel = "Xử lý",
+                Code = "ERRORS", Title = "Không còn chứng từ lỗi / cần điều chỉnh", Ok = bad == 0, Detail = bad == 0 ? "Đạt" : $"{N(bad)} chứng từ · {causes} nguyên nhân",
+                Link = $"#/acc-voucher?month={key}&tab=need", ActionLabel = "Xử lý", Owner = "Kế toán",
             });
+            // ⑤ đạt khi MỌI chứng từ (trừ Bảng công) đã lập trên AMIS – chứng từ còn lỗi cũng chưa đạt (không báo "Đạt" khi 0 / n đã lập).
+            var docs = all.Where(v => v.Type != VoucherType.Timesheet).ToList();
+            int created = docs.Count(v => v.Status == VoucherStatus.Created), ready = docs.Count(v => v.Status == VoucherStatus.Ready), waiting = docs.Count(v => v.Status == VoucherStatus.Waiting);
+            bool sentOk = created == docs.Count;
+            list.Add(new PeriodConditionModel
+            {
+                Code = "SENT", Title = "Mọi chứng từ đã gửi và đã lập trên AMIS", Ok = sentOk,
+                Detail = sentOk ? "Đạt" : $"{N(created)} / {N(docs.Count)} đã lập" + (ready > 0 ? $" · {N(ready)} chờ gửi" : string.Empty) + (waiting > 0 ? $" · {N(waiting)} chờ lập" : string.Empty),
+                Link = $"#/acc-voucher?month={key}&tab={(ready > 0 ? "ready" : waiting > 0 ? "waiting" : "need")}", ActionLabel = "Xem", Owner = "Kế toán",
+            });
+            // ⑥ Đối chiếu AMIS khớp – cảnh báo ⚠ (D-204 k, bảng A ⑮): đã nhập số AMIS, không còn chỉ tiêu Lệch / Còn chứng từ (lệch do giá xuất không tính).
+            var recon = (await _services.GetRequiredService<IAmisReconService>().GetMonth(key)).Data;
+            int reconBad = recon?.ListRow.Count(r => r.Result is AmisReconResult.Diff or AmisReconResult.Missing) ?? 0;
+            bool reconOk = recon?.AmisAt != null && reconBad == 0;
+            list.Add(new PeriodConditionModel
+            {
+                Code = "AMIS_RECON", Title = "Đối chiếu số liệu với AMIS khớp", Ok = reconOk, Severity = "warn", Owner = "Kế toán",
+                Detail = reconOk ? "Đạt" : recon?.AmisAt == null ? "Chưa nhập số AMIS của kỳ" : $"{reconBad} / {recon.Total} chỉ tiêu lệch",
+                Link = $"#/acc-period?tab=recon&month={key}", ActionLabel = "Mở Đối chiếu",
+            });
+            for (int i = 0; i < list.Count; i++)
+            {
+                list[i].No = i + 1;
+            }
             return list;
         }
 
-        public async Task<IResult<PeriodOverviewModel>> GetOverview(string? month)
+        private static string N(int v) => v.ToString("#,##0", CultureInfo.GetCultureInfo("vi-VN"));
+
+        public async Task<IResult<PeriodOverviewModel>> GetOverview(string? month, string? tab = null)
         {
             try
             {
@@ -128,7 +150,9 @@ namespace AppDelicare.Services.Implement
                 if (!locked)
                 {
                     model.ListCondition = await ConditionsAsync(from, to, key);
-                    model.Remaining = model.ListCondition.Count(c => !c.Ok);
+                    model.Remaining = model.ListCondition.Count(c => !c.Ok && c.Severity == "block");
+                    model.WarnCount = model.ListCondition.Count(c => !c.Ok && c.Severity == "warn");
+                    model.PassedCount = model.ListCondition.Count(c => c.Ok);
                     model.CanLock = model.Ended && model.Remaining == 0;
                 }
                 var thisMonth = new DateTime(_clock.Today.Year, _clock.Today.Month, 1);
@@ -139,7 +163,8 @@ namespace AppDelicare.Services.Implement
                     model.ListPeriod.Add(new PeriodRowModel { Month = m.ToString("yyyy-MM", Inv), Locked = l, By = b, At = t, UnlockPending = l && await UnlockPendingAsync(m) });
                 }
                 // Chứng từ điều chỉnh: chứng từ đã gửi của kỳ đã khóa bị sửa / hủy → ghi vào kỳ đang mở (tháng hiện tại).
-                foreach (var p in model.ListPeriod.Where(p => p.Locked))
+                // ACC-UI-1 (bảng A ⑰): chỉ tính khi mở tab Chứng từ điều chỉnh (tab = adj) hoặc gọi kiểu cũ (tab trống) – tab Điều kiện khóa mở ≤ 1,5 s.
+                foreach (var p in model.ListPeriod.Where(p => p.Locked && (string.IsNullOrEmpty(tab) || tab == "adj")))
                 {
                     var changed = (await _vouchers.GetMonth(p.Month, "need")).Data?.ListVoucher.Where(v => v.Status == VoucherStatus.Changed).ToList() ?? [];
                     foreach (var v in changed)
@@ -175,15 +200,22 @@ namespace AppDelicare.Services.Implement
                     return Result<bool>.Fail(ConstantHelper.Message.PeriodNotEnded);
                 }
                 var conditions = await ConditionsAsync(from, to, key);
-                if (conditions.Where(c => !c.Ok).ToList() is { Count: > 0 } left)
+                if (conditions.Where(c => !c.Ok && c.Severity == "block").ToList() is { Count: > 0 } left)
                 {
                     return Result<bool>.Fail(string.Format(ConstantHelper.Message.PeriodConditionsLeft, left.Count, string.Join("; ", left.Select(c => c.Title + " – " + c.Detail))));
+                }
+                // ACC-UI-1 (D-204 k, l): điều kiện ⚠ chưa đạt (Đối chiếu AMIS) – khóa được khi ghi lý do; lý do + điều kiện ghi AuditChange của lần khóa.
+                var warn = conditions.Where(c => !c.Ok && c.Severity == "warn").ToList();
+                if (warn.Count > 0 && string.IsNullOrWhiteSpace(request.Reason))
+                {
+                    return Result<bool>.Fail(string.Format(ConstantHelper.Message.PeriodWarnReasonRequired, string.Join("; ", warn.Select(c => c.Title + " – " + c.Detail))));
                 }
                 var db = _unitOfWork.DbContext;
                 db.AuditChange.Add(new AuditChange
                 {
                     Id = Guid.NewGuid(), IdChange = AccountingPeriodRules.PeriodId(from), EntityName = AccountingPeriodRules.Entity, Action = AccountingPeriodRules.ActionLock,
-                    Changes = $"- Khóa kỳ kế toán tháng {from:MM/yyyy}" + (string.IsNullOrWhiteSpace(request.Reason) ? string.Empty : ": " + request.Reason.Trim()),
+                    Changes = $"- Khóa kỳ kế toán tháng {from:MM/yyyy}" + (string.IsNullOrWhiteSpace(request.Reason) ? string.Empty : ": " + request.Reason.Trim())
+                        + (warn.Count > 0 ? " (khóa khi còn cảnh báo: " + string.Join("; ", warn.Select(c => c.Title + " – " + c.Detail)) + ")" : string.Empty),
                     CreatedDate = await AccountingPeriodRules.NextStampAsync(db, AccountingPeriodRules.PeriodId(from), _clock.Now), CreatedBy = actor.UserId, IsDeleted = false,
                 });
                 await db.SaveChangesAsync();

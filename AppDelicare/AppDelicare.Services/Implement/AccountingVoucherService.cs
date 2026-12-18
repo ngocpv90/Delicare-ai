@@ -12,6 +12,7 @@ using AppDelicare.Model.Option;
 using AppDelicare.Model.Request.Custom;
 using AppDelicare.Services.Interface;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using Serilog;
 
@@ -26,7 +27,7 @@ namespace AppDelicare.Services.Implement
     /// nội dung đổi hoặc nghiệp vụ gốc hủy sau khi gửi = Đã sửa – cần điều chỉnh. Thiếu mã trên AMIS (bản chụp ACC-1) = Lỗi.
     /// </summary>
     public partial class AccountingVoucherService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IOptions<MisaOptions> misa,
-        IAmisCatalogService amis, IBillingStatementService billing) : IAccountingVoucherService
+        IAmisCatalogService amis, IBillingStatementService billing, IMemoryCache cache) : IAccountingVoucherService
     {
         public const string LogEntity = "AccountingVoucher";
         public const string ActionExported = "Exported";
@@ -39,9 +40,10 @@ namespace AppDelicare.Services.Implement
         private readonly MisaOptions _misa = misa.Value;
         private readonly IAmisCatalogService _amis = amis;
         private readonly IBillingStatementService _billing = billing;
+        private readonly IMemoryCache _cache = cache;
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-        private sealed record LogEntry(string Key, string Month, string Hash, decimal? Amount, string? Number, string? Type, string Action, DateTime At, DateTime? DocDate, string? ObjectCode, string? ObjectName);
+        private sealed record LogEntry(string Key, string Month, string Hash, decimal? Amount, string? Number, string? Type, string Action, DateTime At, DateTime? DocDate, string? ObjectCode, string? ObjectName, Guid? By = null);
 
         private static Guid KeyGuid(string key) => new(MD5.HashData(Encoding.UTF8.GetBytes(key)));
 
@@ -122,11 +124,11 @@ namespace AppDelicare.Services.Implement
                 }
                 if (st.ListPending.Count > 0)
                 {
-                    (v.Status, v.Note, v.FixLink, v.FixLabel) = (VoucherStatus.Pending, $"Còn {st.ListPending.Count} đơn chờ đối soát", "#/crm-reconciliation", "Đối soát");
+                    (v.Status, v.Note, v.FixLink, v.FixLabel, v.Cause) = (VoucherStatus.Pending, $"Còn {st.ListPending.Count} đơn chờ đối soát", "#/crm-reconciliation", "Đối soát", VoucherCause.ReconPending);
                 }
                 else if (!confirmed.Contains(customerId))
                 {
-                    (v.Status, v.Note, v.FixLink, v.FixLabel) = (VoucherStatus.Pending, "Bảng kê chưa được khách xác nhận", "#/crm-billing", "Bảng kê");
+                    (v.Status, v.Note, v.FixLink, v.FixLabel, v.Cause) = (VoucherStatus.Pending, "Bảng kê chưa được khách xác nhận", "#/crm-billing", "Bảng kê", VoucherCause.BillingUnconfirmed);
                 }
                 v.Note ??= string.Join(" · ", v.ListLine.Where(l => l.Code != null).Select(l => l.Code));
                 list.Add(v);
@@ -160,7 +162,7 @@ namespace AppDelicare.Services.Implement
                 v.Amount = v.ListLine.Sum(x => x.Amount ?? 0m);
                 if (v.ListLine.Any(x => x.UnitPrice == null))
                 {
-                    (v.Status, v.Note, v.FixLink, v.FixLabel) = (VoucherStatus.Error, "Thiếu đơn giá trên phiếu nhận", "#/scm-gr", "Phiếu nhận");
+                    (v.Status, v.Note, v.FixLink, v.FixLabel, v.Cause) = (VoucherStatus.Error, "Thiếu đơn giá trên phiếu nhận", "#/scm-gr", "Phiếu nhận", VoucherCause.GrNoPrice);
                 }
                 list.Add(v);
             }
@@ -214,7 +216,7 @@ namespace AppDelicare.Services.Implement
                 v.Note = $"{v.ListLine.Count} dòng";
                 if (target == null)
                 {
-                    (v.Status, v.Note) = (VoucherStatus.Error, "Phiếu xuất không gắn ca / buổi – chưa có đối tượng tập hợp chi phí (GAP-INV-02)");
+                    (v.Status, v.Note, v.Cause) = (VoucherStatus.Error, "Phiếu xuất không gắn ca / buổi – chưa có đối tượng tập hợp chi phí (GAP-INV-02)", VoucherCause.IssueNoShift);
                 }
                 list.Add(v);
             }
@@ -377,7 +379,7 @@ namespace AppDelicare.Services.Implement
             }
             if (snap == null)
             {
-                (v.Status, v.Note, v.FixLink, v.FixLabel) = (VoucherStatus.Error, "Chưa nhận danh mục AMIS – nhập ở Khớp mã AMIS", "#/acc-amis-code", "Khớp mã");
+                (v.Status, v.Note, v.FixLink, v.FixLabel, v.Cause) = (VoucherStatus.Error, "Chưa nhận danh mục AMIS – nhập ở Danh mục › Mã AMIS", VoucherCause.AmisCatalogLink, "Khớp mã", VoucherCause.NoCatalog);
                 return;
             }
             HashSet<string> Set(string kind) => snap.Items.TryGetValue(kind, out var l) ? l.Select(x => x.Code).ToHashSet(StringComparer.OrdinalIgnoreCase) : [];
@@ -396,14 +398,15 @@ namespace AppDelicare.Services.Implement
                 missing.Add($"thành phẩm {v.ObjectCode}");
             }
             missing.AddRange(v.ListLine.Where(l => !string.IsNullOrWhiteSpace(l.Code) && !material.Contains(l.Code!) && !(v.Type == VoucherType.Sale && l.Unit == "Lần"))
-                .Select(l => l.Code!).Distinct().Take(5).Select(c => $"{c}"));
+                .Select(l => l.Code!).Distinct());
             if (v.ListLine.Any(l => string.IsNullOrWhiteSpace(l.Code) && !(v.Type == VoucherType.Sale && l.Unit == "Lần")))
             {
                 missing.Add("dòng thiếu mã (khai Integration:Misa:ProductByMeal)");
             }
             if (missing.Count > 0)
             {
-                (v.Status, v.FixLink, v.FixLabel) = (VoucherStatus.Error, "#/acc-amis-code", "Ghép mã");
+                (v.Status, v.FixLink, v.FixLabel, v.Cause) = (VoucherStatus.Error, VoucherCause.AmisCatalogLink, "Ghép mã", VoucherCause.AmisCodeMissing);
+                v.ListMissingCode = [.. missing.Distinct()];
                 v.Note = "Chưa có trên AMIS: " + string.Join(", ", missing.Take(5)) + (missing.Count > 5 ? "…" : string.Empty);
             }
         }
@@ -413,7 +416,7 @@ namespace AppDelicare.Services.Implement
             DateTime monthStart = DateTime.ParseExact(month, "yyyy-MM", Inv);
             var rows = await _unitOfWork.DbContext.AuditChange.AsNoTracking()
                 .Where(a => !a.IsDeleted && a.EntityName == LogEntity && a.Changes != null && a.CreatedDate >= monthStart) // lọc kỳ ở bộ nhớ – LIKE trên Changes quét chậm
-                .OrderBy(a => a.CreatedDate).Select(a => new { a.Action, a.Changes, a.CreatedDate }).ToListAsync();
+                .OrderBy(a => a.CreatedDate).Select(a => new { a.Action, a.Changes, a.CreatedDate, a.CreatedBy }).ToListAsync();
             var outList = new List<LogEntry>();
             foreach (var r in rows)
             {
@@ -424,7 +427,7 @@ namespace AppDelicare.Services.Implement
                     decimal? D(string k) => j.TryGetValue(k, out var e) && e.ValueKind == JsonValueKind.Number ? e.GetDecimal() : null;
                     DateTime? T(string k) => DateTime.TryParse(S(k), Inv, DateTimeStyles.None, out var t) ? t : null;
                     if (S("m") != month) continue;
-                    outList.Add(new LogEntry(S("k"), S("m"), S("h"), D("a"), S("n"), S("t"), r.Action ?? string.Empty, r.CreatedDate, T("d"), S("oc"), S("on")));
+                    outList.Add(new LogEntry(S("k"), S("m"), S("h"), D("a"), S("n"), S("t"), r.Action ?? string.Empty, r.CreatedDate, T("d"), S("oc"), S("on"), r.CreatedBy));
                 }
                 catch (JsonException)
                 {
@@ -452,7 +455,7 @@ namespace AppDelicare.Services.Implement
                     v.SentAt = sent.At;
                     if (sent.Hash != v.Hash)
                     {
-                        v.Status = VoucherStatus.Changed;
+                        (v.Status, v.Cause) = (VoucherStatus.Changed, VoucherCause.ChangedAfterSend);
                         v.Note = $"Nghiệp vụ gốc đổi sau khi gửi (đã gửi {N(sent.Amount ?? 0m)}) – gửi lại hoặc lập điều chỉnh trên AMIS";
                     }
                     else if (v.Status != VoucherStatus.Error)
@@ -465,6 +468,11 @@ namespace AppDelicare.Services.Implement
                     v.Status = VoucherStatus.Ready;
                 }
                 v.StatusName = VoucherStatus.Label(v.Status);
+                if (v.Status is VoucherStatus.Ready or VoucherStatus.Waiting or VoucherStatus.Created)
+                {
+                    v.Cause = null;
+                }
+                Describe(v);
             }
             // Đã gửi nhưng nghiệp vụ gốc không còn (hủy / đảo) → dòng điều chỉnh.
             var present = list.Select(v => v.Key).ToHashSet();
@@ -479,10 +487,11 @@ namespace AppDelicare.Services.Implement
                 {
                     Key = key, Type = sent.Type ?? string.Empty, TypeName = VoucherType.Label(sent.Type), Tab = VoucherType.Tab(sent.Type ?? string.Empty), Number = sent.Number ?? key,
                     Date = sent.DocDate ?? to, ObjectCode = sent.ObjectCode, ObjectName = sent.ObjectName, Source = "Nghiệp vụ gốc đã hủy sau khi gửi", Amount = -(sent.Amount ?? 0m),
-                    Status = VoucherStatus.Changed, StatusName = VoucherStatus.Label(VoucherStatus.Changed), SentAt = sent.At,
+                    Status = VoucherStatus.Changed, StatusName = VoucherStatus.Label(VoucherStatus.Changed), SentAt = sent.At, Cause = VoucherCause.ChangedAfterSend,
                     Note = "Nghiệp vụ gốc đã hủy / đảo sau khi gửi AMIS – lập chứng từ điều chỉnh trên AMIS (tự lập ĐC-: ACC-4)",
                 });
             }
+            list.Where(v => v.CauseName == null && v.Cause != null).ToList().ForEach(Describe);
             return (list.OrderBy(v => v.Date).ThenBy(v => v.Type).ThenBy(v => v.Number, StringComparer.Ordinal).ToList(), snap != null, from, to, m);
         }
 
@@ -490,7 +499,7 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
-                var (list, hasCatalog, from, to, m) = await ComputeAsync(month);
+                var (list, hasCatalog, from, to, m) = await ComputeCachedAsync(month);
                 static bool Need(VoucherModel v) => v.Status is VoucherStatus.Error or VoucherStatus.Changed;
                 var model = new VoucherMonthModel
                 {
@@ -511,6 +520,7 @@ namespace AppDelicare.Services.Implement
                 model.TabCount["all"] = list.Count;
                 string tb = string.IsNullOrWhiteSpace(tab) ? "need" : tab.Trim().ToLowerInvariant();
                 model.ListVoucher = tb switch { "need" => [.. list.Where(Need)], "all" => list, _ => [.. list.Where(v => v.Tab == tb)] };
+                await FillSummaryAsync(model, list, from); // ACC-UI-1 (D-204 o): agent ACC / Chốt sổ tháng thấy cả tóm tắt nguyên nhân
                 return Result<VoucherMonthModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
@@ -548,13 +558,14 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var (list, _, _, _, m) = await ComputeAsync(request.Month);
-                var keys = request.ListKey.ToHashSet();
+                var keys = request.BatchAt is { } at ? await BatchKeysAsync(m, at) : request.ListKey.ToHashSet();
                 var pick = list.Where(v => keys.Contains(v.Key) && v.Status == VoucherStatus.Waiting).ToList();
                 if (pick.Count == 0)
                 {
                     return Result<int>.Fail(ConstantHelper.Message.VoucherNothingToMark);
                 }
                 await WriteLogAsync(pick, m, ActionCreated);
+                InvalidateCache();
                 return Result<int>.Success(pick.Count, string.Format(ConstantHelper.Message.VoucherMarkedCreated, pick.Count));
             }
             catch (Exception ex)

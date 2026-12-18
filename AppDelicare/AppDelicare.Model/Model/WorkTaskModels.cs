@@ -21,7 +21,8 @@ namespace AppDelicare.Model.Model
         public static readonly string[] OpenStatuses = [New, Doing];
         public static readonly string[] Severities = [Hot, Warn, Normal];
         /// <summary>HHN-1 (D-203 i): tiền tố khóa nguồn người dùng được gửi khi giao việc tay (Giao xử lý bất thường hao hụt).</summary>
-        public static readonly string[] ManualSourcePrefixes = ["WASTE:"];
+        // HHN-1 (hao hụt) + ACC-UI-1 (Kế toán: nguyên nhân chứng từ, đối soát, điều kiện chốt sổ) – tiền tố nguồn việc người giao tay được dùng.
+        public static readonly string[] ManualSourcePrefixes = ["WASTE:", "ACC-CAUSE:", "ACC-RECON:", "ACC-PERIOD:"];
 
         public static bool IsOpen(string? status) => status is New or Doing;
     }

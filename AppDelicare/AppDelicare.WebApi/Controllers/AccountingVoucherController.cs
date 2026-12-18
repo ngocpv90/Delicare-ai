@@ -12,18 +12,35 @@ namespace AppDelicare.WebApi.Controllers
     {
         private readonly IAccountingVoucherService _service = service;
 
-        /// <summary>Chứng từ của kỳ: month = yyyy-MM (trống = tháng này), tab = need · sale · purchase · stock · timesheet · all.</summary>
+        /// <summary>Chứng từ của kỳ: month = yyyy-MM (trống = tháng này), tab = need · sale · purchase · stock · timesheet · all (cũ – agent ACC, link Chốt sổ tháng).
+        /// ACC-UI-1 (D-204 f): page &gt; 0 = tab theo bước need · ready · waiting · created · all + size, q (không dấu), types, cause, from, to – trả tóm tắt + một trang.</summary>
         [Security.Permission("acc-voucher", Services.Interface.PermissionAction.View)]
         [HttpGet("GetMonth")]
-        public async Task<IActionResult> GetMonth([FromQuery] string? month, [FromQuery] string? tab)
+        public async Task<IActionResult> GetMonth([FromQuery] VoucherMonthRequest request)
         {
             try
             {
-                return Ok(await _service.GetMonth(month, tab));
+                return Ok(await _service.GetMonth(request ?? new VoucherMonthRequest()));
             }
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " GetMonth: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>ACC-UI-1 (D-204 d): lượt tải Excel / đánh dấu đã lập của kỳ (Chờ lập trên AMIS · Lịch sử tải / gửi).</summary>
+        [Security.Permission("acc-voucher", Services.Interface.PermissionAction.View)]
+        [HttpGet("GetBatches")]
+        public async Task<IActionResult> GetBatches([FromQuery] string? month)
+        {
+            try
+            {
+                return Ok(await _service.GetBatches(month));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetBatches: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }

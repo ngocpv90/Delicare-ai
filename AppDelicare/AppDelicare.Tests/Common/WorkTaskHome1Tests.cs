@@ -119,6 +119,12 @@ namespace AppDelicare.Tests.Common
             (await c.PostFormAsync("/api/WorkTask/Create", Form("WASTE:PREP:SC-341213-0001:abc"))).Fail(no);
             (await c.PostFormAsync("/api/WorkTask/Create", Form("WASTE:PREP:SC-341213-0002:abc"))).Ok();
             (await c.PostFormAsync("/api/WorkTask/Create", Form("QA:giả"))).Fail("Nguồn việc không hợp lệ");
+            // ACC-UI-1 (D-204): Giao việc từ 3 màn Kế toán dùng tiền tố ACC-CAUSE / ACC-RECON / ACC-PERIOD.
+            foreach (string k in new[] { "ACC-CAUSE:2034-12:NO_AMIS_CODE", "ACC-RECON:2034-12", "ACC-PERIOD:2034-12:SENT" })
+            {
+                (await c.PostFormAsync("/api/WorkTask/Create", Form(k))).Ok();
+                (await c.PostFormAsync("/api/WorkTask/Create", Form(k))).Fail("đã được giao xử lý");
+            }
             await using var scope = f.Services.CreateAsyncScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDelicare.Data.Connection.DatabaseContext>();
             (await db.WorkTask.AsNoTracking().SingleAsync(t => t.TaskNo == no)).SourceKey.Should().Be("WASTE:PREP:SC-341213-0001:abc");

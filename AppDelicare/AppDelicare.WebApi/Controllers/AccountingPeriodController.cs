@@ -15,11 +15,11 @@ namespace AppDelicare.WebApi.Controllers
         /// <summary>Tổng quan kỳ: month = yyyy-MM (trống = tháng trước).</summary>
         [Security.Permission("acc-period", Services.Interface.PermissionAction.View)]
         [HttpGet("GetOverview")]
-        public async Task<IActionResult> GetOverview([FromQuery] string? month)
+        public async Task<IActionResult> GetOverview([FromQuery] string? month, [FromQuery] string? tab)
         {
             try
             {
-                return Ok(await _service.GetOverview(month));
+                return Ok(await _service.GetOverview(month, tab));
             }
             catch (Exception ex)
             {

@@ -1844,7 +1844,7 @@ Id={{batch1}}&Decision=KEEP
 GET {{base}}/api/MealCost/GetMargin
 Authorization: Bearer {{token}}
 
-### 20.2 Khóa kỳ tháng trước: điều kiện RECON đếm cùng định nghĩa đơn chờ đối soát với Bảng kê
-# @expect data.listCondition length == 5
+### 20.2 Khóa kỳ tháng trước: điều kiện RECON đếm cùng định nghĩa đơn chờ đối soát với Bảng kê (ACC-UI-1: 6 điều kiện – thêm Đối chiếu AMIS cảnh báo)
+# @expect data.listCondition length == 6
 GET {{base}}/api/AccountingPeriod/GetOverview
 Authorization: Bearer {{token}}

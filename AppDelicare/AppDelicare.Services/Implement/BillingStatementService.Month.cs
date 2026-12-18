@@ -106,7 +106,13 @@ namespace AppDelicare.Services.Implement
                         (row.ConfirmState, row.ConfirmAt, row.ConfirmNote) = (stt.Code, stt.At, stt.Note);
                     }
                     row.ConfirmStateName = BillingConfirmation.Label(row.ConfirmState, row.Status == StatusReady);
+                    if (stt != null)
+                    {
+                        (row.Channel, row.SentAt, row.LastReminderAt) = (stt.Channel, stt.SentAt, stt.RemindedAt);
+                        row.ChannelName = stt.Channel == null ? null : BillingConfirmation.ChannelName(stt.Channel);
+                    }
                 }
+                await StageAsync(model, from);
                 // Có phát sinh trước, không phát sinh xếp cuối; trong nhóm theo tên.
                 model.ListCustomer = model.ListCustomer.OrderBy(c => c.Status == StatusNone ? 1 : 0).ThenBy(c => c.CustomerName, StringComparer.CurrentCulture).ToList();
                 return Result<BillingMonthModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
@@ -245,16 +251,20 @@ namespace AppDelicare.Services.Implement
                 var rows = await (from a in db.AuditChange.AsNoTracking()
                                   where a.EntityName == LogEntity && !a.IsDeleted
                                   orderby a.CreatedDate descending
+                                  where request.CustomerId == null || a.IdChange == request.CustomerId
                                   select new { a.CreatedDate, a.CreatedBy, a.IdChange, a.Action, a.Changes }).Take(300).ToListAsync();
                 var userIds = rows.Where(r => r.CreatedBy != null).Select(r => r.CreatedBy!.Value).Distinct().ToList();
                 var users = await db.User.AsNoTracking().Where(u => userIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.UserName);
                 var cusIds = rows.Where(r => r.IdChange != null).Select(r => r.IdChange!.Value).Distinct().ToList();
                 var cus = await db.Customer.AsNoTracking().Where(c => cusIds.Contains(c.Id)).ToDictionaryAsync(c => c.Id, c => c.DisplayName ?? c.Name);
                 string? month = request.Month is { } mo ? $"{new DateTime(mo.Year, mo.Month, 1):dd/MM/yyyy}" : null;
-                var list = rows.Where(r => month == null || (r.Changes ?? string.Empty).Contains(month)).Select(r => new BillingExportLogModel
+                // ACC-UI-1 (D-204 i): lịch sử gồm cả gửi / nhắc / xác nhận / phản hồi (Changes JSON "m":"yyyy-MM"); lọc một khách cho trang chi tiết.
+                string? monthKey = request.Month is { } mk ? $"\"m\":\"{mk:yyyy-MM}\"" : null;
+                var list = rows.Where(r => month == null || (r.Changes ?? string.Empty).Contains(month) || (r.Changes ?? string.Empty).Contains(monthKey!))
+                    .Where(r => request.CustomerId == null || r.IdChange == request.CustomerId).Select(r => new BillingExportLogModel
                 {
-                    At = r.CreatedDate, ByName = r.CreatedBy is { } u ? users.GetValueOrDefault(u) : null,
-                    CustomerName = r.IdChange is { } c ? cus.GetValueOrDefault(c) : null, Action = r.Action == "Print" ? "In PDF" : "Xuất Excel", Detail = r.Changes,
+                    At = r.CreatedDate, ByName = r.CreatedBy is { } u ? users.GetValueOrDefault(u) : "Hệ thống",
+                    CustomerName = r.IdChange is { } c ? cus.GetValueOrDefault(c) : null, Action = HistoryAction(r.Action), Detail = HistoryDetail(r.Action, r.Changes),
                 }).ToList();
                 return new Results<BillingExportLogModel> { ResponseCode = 200, ResponseMessage = ConstantHelper.Message.GetAllSuccessfully, ListData = list, TotalRecords = list.Count };
             }

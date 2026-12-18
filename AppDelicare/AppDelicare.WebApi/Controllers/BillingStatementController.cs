@@ -147,5 +147,21 @@ namespace AppDelicare.WebApi.Controllers
         [Security.Permission("crm-billing", Services.Interface.PermissionAction.Edit)]
         [HttpPost("SendToCustomers")]
         public async Task<IActionResult> SendToCustomers([FromBody] BillingConfirmRequest request) => Ok(await _service.SendToCustomers(request ?? new BillingConfirmRequest()));
+
+        /// <summary>ACC-UI-1 (D-204 h): "Tôi đã gửi tay – chỉ đánh dấu Đã gửi" (JSON { month, listCustomerId, channel, note }) → SENT có giờ, job nhắc sau N ngày. Quyền Sửa.</summary>
+        [Security.Permission("crm-billing", Services.Interface.PermissionAction.Edit)]
+        [HttpPost("MarkSent")]
+        public async Task<IActionResult> MarkSent([FromBody] BillingConfirmRequest request)
+        {
+            try
+            {
+                return Ok(await _service.MarkSent(request ?? new BillingConfirmRequest()));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " MarkSent: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
     }
 }

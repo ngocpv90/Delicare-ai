@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **400 khóa** trong 14 section.
+Tổng: **402 khóa** trong 14 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -284,6 +284,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:MenuCycleWeeks` | int | 4 | UI-6.11 (D-89 b): chu kỳ thực đơn (tuần) – tự lập nháp tuần N = nhân bản tuần N − chu kỳ. | UI-6.11 |
 | `BusinessRules:MenuNoRepeatDays` | int | 14 | UI-6.11 (D-89 d): gợi ý món ưu tiên món chưa dùng trong số ngày này. | UI-6.11 |
 | `BusinessRules:BillingMonthNoticeDay` | int | 1 | UI-6.9: ngày trong tháng bot báo bảng kê tháng trước (1 = ngày 1). | UI-6.9 |
+| `BusinessRules:BillingRemindAfterDays` | int | 3 | ACC-UI-1 (D-204 h, D-131 f): khách chưa xác nhận bảng kê sau N ngày kể từ lúc gửi (gửi email hoặc "đã gửi tay") → job BillingConfirmReminder nhắc Kế toán nhắc khách (0 = tắt). | D-204 |
 | `BusinessRules:ContainerLossFee` | Dictionary<string, decimal> | new(StringComparer.OrdinalIgnoreCase) | BIZ-3.2: phí / khay thất thoát vượt ngưỡng theo loại khay – CŨ: từ PKG-FEE phí đặt ở danh mục Loại hộp / khay (bảng PackagingType); mục này chỉ dùng cho loại không có trong danh mục. | BIZ-3.2 |
 | `BusinessRules:GoodsReceiptOverReceivePct` | decimal | 10m | T15 (anh chốt 2026-11-16): được nhận vượt số đặt tối đa bao nhiêu % mỗi dòng PO (GAP-PUR-04). | T15 |
 | `BusinessRules:LotLabel:WidthMm` | double | 50 | – | – |
@@ -447,6 +448,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `Integration:Misa:ExcelColumns` | Dictionary<string, List<string>> | new(StringComparer.OrdinalIgnoreCase) | ACC-2 (D-131 e): cột Excel theo mẫu "Thêm bằng Excel" của AMIS – loại chứng từ (SALE, PURCHASE, ISSUE, FG_IN, FG_OUT, STOCK_OTHER) → ["Tiêu đề cột:trường"] (trường: date, number, desc, objectCode, objectName, code, na… | D-131 |
 | `Integration:Misa:CloseDueDay` | int | 10 | ACC-4 (D-131 h): hạn khóa kỳ = ngày N tháng sau (10); bot nhắc Kế toán từ ngày N (5) nếu kỳ trước chưa khóa. | D-131 |
 | `Integration:Misa:CloseRemindFromDay` | int | 5 | – | – |
+| `Integration:Misa:VoucherCacheSeconds` | int | 60 | ACC-UI-1 (D-204 f): đệm chứng từ của kỳ (giây) – mở Chứng từ kế toán / Chốt sổ tháng nhanh; xóa khi tải Excel / đánh dấu / ghi nhận bảng kê. 0 = không đệm. | D-204 |
 | `Integration:Misa:SnapshotKeep` | int | 30 | Danh mục AMIS lưu tối đa N bản chụp (cũ hơn vẫn còn trong tài liệu đính kèm, chỉ không đọc). | – |
 | `Integration:Misa:PrepConversionEnabled` | bool | – | KHO-3.2 (D-182 j): chứng từ "Chuyển đổi sơ chế" (xuất mã nhận / nhập mã sơ chế cùng tổng tiền) – tắt tới khi Kế toán xác nhận cách hạch toán (PROPOSED – BA/PO CONFIRM). | D-182 |
 

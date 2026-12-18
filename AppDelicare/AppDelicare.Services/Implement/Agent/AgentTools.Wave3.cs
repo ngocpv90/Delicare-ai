@@ -53,7 +53,7 @@ namespace AppDelicare.Services.Implement.Agent
             new AgentToolDef
             {
                 Name = "chung_tu_ke_toan", ScreenId = "acc-voucher", Agents = ["ACC"],
-                Description = "Chứng từ kế toán tháng tính từ giao dịch đã hoàn tất (như màn Chứng từ kế toán): theo loại (bán hàng, nhập mua, xuất kho…), số tiền, trạng thái đã xuất AMIS. Chỉ đọc.",
+                Description = "Chứng từ kế toán tháng tính từ giao dịch đã hoàn tất (như màn Chứng từ kế toán): theo loại (bán hàng, nhập mua, xuất kho…), số tiền, trạng thái đã xuất AMIS; listCause = nguyên nhân chặn (vì sao chưa gửi được, ai sửa, bao nhiêu chứng từ). Chỉ đọc.",
                 InputSchemaJson = Schema(("thang", "string", "Tháng yyyy-MM (trống = tháng này)"), ("loai", "string", "Tab loại chứng từ (trống = tất cả)")),
                 RunAsync = async (ctx, a) => Data(await Svc<IAccountingVoucherService>(ctx).GetMonth(Month(ctx, a), Str(a, "loai"))),
             },

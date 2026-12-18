@@ -39,6 +39,91 @@ namespace AppDelicare.Model.Model
         };
     }
 
+    /// <summary>
+    /// ACC-UI-1 (D-204 c, bảng A ①): mã nguyên nhân của chứng từ Lỗi / Chờ nghiệp vụ gốc / Sửa sau khi gửi – trường model trả về (không cột DB).
+    /// Mỗi nguyên nhân: tên, ai sửa (Kế toán tự xử lý / bộ phận khác), nhóm nhận việc khi Giao việc (D-202), link đi sửa.
+    /// </summary>
+    public static class VoucherCause
+    {
+        public const string NoCatalog = "NO_CATALOG";
+        public const string AmisCodeMissing = "AMIS_CODE_MISSING";
+        public const string GrNoPrice = "GR_NO_PRICE";
+        public const string IssueNoShift = "ISSUE_NO_SHIFT";
+        public const string BillingUnconfirmed = "BILLING_UNCONFIRMED";
+        public const string ReconPending = "RECON_PENDING";
+        public const string ChangedAfterSend = "CHANGED_AFTER_SEND";
+        public const string Other = "OTHER";
+
+        /// <summary>Link "Khớp mã" – D-201: Mã AMIS là thẻ của Danh mục (đường cũ #/acc-amis-code vẫn mở).</summary>
+        public const string AmisCatalogLink = "#/sys-catalog?card=amis";
+
+        public sealed record Info(string Name, string Owner, bool Self, string? AssignRole, string? Link, string? LinkLabel, int Order);
+
+        public static Info Of(string? cause) => cause switch
+        {
+            NoCatalog => new("Chưa nhận danh mục AMIS", "Kế toán", true, null, AmisCatalogLink, "Nhập danh mục", 1),
+            AmisCodeMissing => new("Mã chưa có trên AMIS", "Kế toán", true, null, AmisCatalogLink, "Ghép mã", 2),
+            ChangedAfterSend => new("Sửa sau khi gửi – cần điều chỉnh", "Kế toán", true, null, null, null, 3),
+            BillingUnconfirmed => new("Bảng kê chưa được khách xác nhận", "Kế toán", true, null, "#/crm-billing", "Bảng kê", 4),
+            ReconPending => new("Còn đơn chờ đối soát", "NV kinh doanh", false, "SAL-SALES", "#/crm-reconciliation", "Đối soát", 5),
+            GrNoPrice => new("Phiếu nhận thiếu đơn giá", "NV kinh doanh", false, "SAL-SALES", "#/scm-docs?tab=gr", "Phiếu nhận", 6),
+            IssueNoShift => new("Phiếu xuất không gắn ca / buổi", "NV kho", false, "OPS-WH", "#/scm-docs?tab=issue", "Phiếu xuất", 7),
+            _ => new("Nguyên nhân khác", "Kế toán", true, null, null, null, 9),
+        };
+    }
+
+    /// <summary>ACC-UI-1 (D-204 c): một dòng "Cần xử lý" = một nguyên nhân (gộp mọi chứng từ cùng nguyên nhân).</summary>
+    public sealed class VoucherCauseModel
+    {
+        public string Code { get; set; } = string.Empty;
+        public string Name { get; set; } = string.Empty;
+        /// <summary>Chi tiết: mã thiếu (đếm), khách, số phiếu… (tối đa vài mục).</summary>
+        public string? Detail { get; set; }
+        public int Count { get; set; }
+        public decimal Amount { get; set; }
+        /// <summary>Ai sửa (Kế toán / NV kinh doanh / NV kho).</summary>
+        public string Owner { get; set; } = string.Empty;
+        /// <summary>true = Kế toán tự xử lý; false = chờ bộ phận khác (có Giao việc).</summary>
+        public bool Self { get; set; }
+        /// <summary>Mã nhóm nhận việc khi Giao việc (D-202) – chỉ gợi ý, người giao chọn trong hộp thoại.</summary>
+        public string? AssignRole { get; set; }
+        public string? Link { get; set; }
+        public string? LinkLabel { get; set; }
+        /// <summary>Mã còn thiếu trên AMIS (nguyên nhân AMIS_CODE_MISSING) – "Xuất danh sách mã cần tạo".</summary>
+        public List<string> ListCode { get; set; } = [];
+    }
+
+    /// <summary>ACC-UI-1 (D-204 d): một lượt tải Excel / đánh dấu (AuditChange "Exported" / "MarkedCreated" cùng giờ, cùng người).</summary>
+    public sealed class VoucherBatchModel
+    {
+        public DateTime At { get; set; }
+        /// <summary>Exported (Tải Excel) · MarkedCreated (Đánh dấu đã lập).</summary>
+        public string Action { get; set; } = string.Empty;
+        public string ActionName { get; set; } = string.Empty;
+        public string? ByName { get; set; }
+        public int Count { get; set; }
+        /// <summary>Số chứng từ của lượt tải còn "Chờ lập trên AMIS".</summary>
+        public int WaitingCount { get; set; }
+        public decimal Amount { get; set; }
+        /// <summary>Theo loại: "Nhập mua 18 · Xuất NVL 54".</summary>
+        public string? TypeSummary { get; set; }
+    }
+
+    /// <summary>ACC-UI-1 (D-204 f): GetMonth có phân trang – Page &gt; 0 bật chế độ mới (tab theo bước); Page trống = chế độ cũ (agent ACC, link Chốt sổ tháng).</summary>
+    public sealed class VoucherMonthRequest
+    {
+        public string? Month { get; set; }
+        /// <summary>Mới: need · ready · waiting · created · all. Cũ: need · sale · purchase · stock · timesheet · all.</summary>
+        public string? Tab { get; set; }
+        public int Page { get; set; }
+        public int Size { get; set; } = 20;
+        public string? Q { get; set; }
+        public List<string> Types { get; set; } = [];
+        public string? Cause { get; set; }
+        public DateTime? From { get; set; }
+        public DateTime? To { get; set; }
+    }
+
     public sealed class VoucherLineModel
     {
         public string? Code { get; set; }
@@ -75,6 +160,13 @@ namespace AppDelicare.Model.Model
         public string? FixLabel { get; set; }
         public DateTime? SentAt { get; set; }
         public string? Hash { get; set; }
+        /// <summary>ACC-UI-1 (D-204 c): mã nguyên nhân (VoucherCause) khi Lỗi / Chờ nghiệp vụ gốc / Sửa sau khi gửi – không cột DB.</summary>
+        public string? Cause { get; set; }
+        public string? CauseName { get; set; }
+        /// <summary>Ai sửa nguyên nhân (Kế toán / NV kinh doanh / NV kho).</summary>
+        public string? Owner { get; set; }
+        /// <summary>Mã còn thiếu trên AMIS (gắn nhãn ở dòng hàng trang chi tiết).</summary>
+        public List<string> ListMissingCode { get; set; } = [];
         public List<VoucherLineModel> ListLine { get; set; } = [];
     }
 
@@ -96,11 +188,33 @@ namespace AppDelicare.Model.Model
         public int ReadyCount { get; set; }
         public Dictionary<string, int> TabCount { get; set; } = [];
         public List<VoucherModel> ListVoucher { get; set; } = [];
+
+        // ---- ACC-UI-1 (D-204 b, c, f): tóm tắt theo bước + nhóm nguyên nhân + một trang
+        /// <summary>Đếm 5 tab theo bước: need · ready · waiting · created · all (không tính Bảng công).</summary>
+        public Dictionary<string, int> StepCount { get; set; } = [];
+        /// <summary>Đếm theo loại chứng từ (bộ lọc thả xuống) trong tab đang xem.</summary>
+        public Dictionary<string, int> TypeCount { get; set; } = [];
+        public int WaitingCount { get; set; }
+        public int PendingCount { get; set; }
+        public decimal ReadyAmount { get; set; }
+        public List<VoucherCauseModel> ListCause { get; set; } = [];
+        public int Page { get; set; }
+        public int Size { get; set; }
+        /// <summary>Số dòng sau lọc (phân trang).</summary>
+        public int TotalRows { get; set; }
+        /// <summary>Khóa mọi chứng từ Sẵn sàng sau lọc ("Chọn cả n sẵn sàng").</summary>
+        public List<string> ListReadyKey { get; set; } = [];
+        /// <summary>Hạn chốt sổ của kỳ (Integration:Misa:CloseDueDay tháng sau) – dải tiến độ.</summary>
+        public DateTime DueDate { get; set; }
+        /// <summary>Kỳ đã khóa (Chốt sổ tháng).</summary>
+        public bool PeriodLocked { get; set; }
     }
 
     public sealed class VoucherActionRequest
     {
         public string? Month { get; set; }
         public List<string> ListKey { get; set; } = [];
+        /// <summary>ACC-UI-1 (D-204 d): giờ lượt tải (GetBatches) – đánh dấu / tải lại cả lượt.</summary>
+        public DateTime? BatchAt { get; set; }
     }
 }

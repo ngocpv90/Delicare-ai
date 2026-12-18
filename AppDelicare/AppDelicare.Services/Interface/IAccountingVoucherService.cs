@@ -9,6 +9,12 @@ namespace AppDelicare.Services.Interface
         /// <summary>Chứng từ của kỳ tháng (yyyy-MM, trống = tháng này) theo tab: need (cần xử lý) · sale · purchase · stock · timesheet · all.</summary>
         Task<IResult<VoucherMonthModel>> GetMonth(string? month, string? tab);
 
+        /// <summary>ACC-UI-1 (D-204 f): Page &gt; 0 = tab theo bước (need · ready · waiting · created · all) + lọc / tìm / phân trang + tóm tắt nguyên nhân; Page trống = như GetMonth(month, tab).</summary>
+        Task<IResult<VoucherMonthModel>> GetMonth(VoucherMonthRequest request);
+
+        /// <summary>ACC-UI-1 (D-204 d): lượt tải Excel / đánh dấu đã lập của kỳ (AuditChange cùng giờ + người).</summary>
+        Task<IResults<VoucherBatchModel>> GetBatches(string? month);
+
         /// <summary>Tải Excel theo mẫu AMIS cho các chứng từ chọn (bỏ dòng lỗi / chờ nghiệp vụ gốc); ghi lịch sử gửi.</summary>
         Task<IResult<FileContentModel>> ExportExcel(VoucherActionRequest request);
 
