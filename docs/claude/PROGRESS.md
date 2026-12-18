@@ -2730,7 +2730,40 @@ Còn lại / GAP: ...
 Cần anh: ...
 -->
 
-### CUST-1.A – Khách hàng: form Tạo / Sửa mới (liên hệ nhiều vai trò + điểm giao) · 2026-12-18 · PARTIAL (Phần A xong – còn Phần B nhập Excel, Phần C tài liệu)
+### CUST-1.B + C – Khách hàng: Nhập từ Excel + tài liệu / UAT · 2026-12-18 · PARTIAL (đủ chức năng; còn kiểm nền > 200 khách với file lớn, SQL 2022 thật, ảnh cạnh mockup)
+Nhánh `feature/customer-contacts-import` (worktree `wt-cust1`). Không push / merge.
+
+**Báo cáo Phần B – Nhập khách hàng từ Excel (D-205 k, l, m)**
+- **Không có script DB** (không thêm bảng / cột). Cấu hình mới `CustomerImport` (appsettings.json): MaxFileMb 5 · MaxCustomers 2000 · BackgroundThreshold 200 · ExpireMinutes 60.
+- **Máy chủ** (khung cũ D-30 – action trong `CustomerController`, nghiệp vụ trong `MasterDataImportService` partial `MasterDataImportService.Customer.cs`):
+  - `GET Customer/ImportTemplate` – mẫu sinh từ DB lúc tải: `Huong_dan` · `Khach_hang` (17 cột) · `Nguoi_lien_he` (9) · `Diem_giao_hang` (8, có Giờ nhận từ / đến) · `Danh_muc` ẩn + khóa; phiên bản `khach-hang-v1` trong thuộc tính tài liệu; dropdown danh mục; MST / CCCD dạng chữ (giữ số 0 đầu); cố định tiêu đề; dòng ví dụ "xóa dòng này" tự bỏ qua.
+  - `POST Customer/ImportValidate` ([FromForm] File .xlsx) – kiểm toàn bộ, **chưa ghi**: phiên bản / thiếu cột, ngày / giờ (số Excel hoặc chữ), danh mục, NV phụ trách theo tên đăng nhập, cùng luật form `CustomerRules` (MST, CCCD, SĐT, email, vai trò, liên hệ chính, điểm mặc định), MST trùng trong file, **đã có trong DB**, người nhận phải là người liên hệ (Q1), điểm giao "Trụ sở / Nhà riêng" khi "Dùng địa chỉ làm điểm giao" ≠ Không. Kết quả giữ trong bộ nhớ theo `importId` 60 phút.
+  - `GET Customer/ImportErrorFile?importId` – chính file đã nộp, ô lỗi tô đỏ + cột "Lỗi" cuối mỗi sheet.
+  - `POST Customer/ImportCommit` (ImportId, Mode SKIP | UPDATE, OnlyValid) – còn lỗi mà không chọn OnlyValid → từ chối; **mỗi importId chỉ xác nhận 1 lần**; mỗi khách 1 giao dịch qua `CustomerService.Save` (một khách lỗi không làm hỏng khách khác); UPDATE ghi đè ô có giá trị + thêm liên hệ / điểm giao mới khác tên.
+  - **Q3 – MẪU MỚI ĐÃ ĐƯỢC ANH DUYỆT 18/12:** hàng đợi nền nhỏ trong WebApi – `CustomerImportStore` (singleton, `Channel<Guid>` + tiến độ trong bộ nhớ) + `Infrastructure/CustomerImportWorker` (BackgroundService, scope mới, người thao tác = người bấm xác nhận qua `ICurrentActor.BeginScope`). > 200 khách → trạng thái *Đang chờ / Đang nhập*, FE hỏi `GET Customer/ImportStatus` mỗi 1,5 giây. **Mất tiến độ khi API khởi động lại** (khách đã ghi vẫn giữ) – đúng phạm vi anh duyệt.
+  - **Q4 – Lịch sử nhập tạm bằng AuditChange:** mỗi khách tạo / cập nhật qua nhập ghi AuditChange `Customer` action `Imported` / `ImportUpdated` với JSON `{importId, reference, row}`; mỗi lần nhập ghi 1 dòng `EntityName = "CustomerImport"`, action `ImportSummary`, cột Changes = JSON (người, lúc, tên file, chế độ, số tạo / cập nhật / bỏ qua / lỗi, importId). `GET Customer/ImportHistory` đọc các dòng này; `GET Customer/ImportCustomerIds?importId` → danh sách khách của lần nhập (lọc `crm-customer?import=<id>`). Không thêm cột.
+  - Quyền: Template / Validate / ErrorFile / Commit / Status / History = `[Permission("crm-customer", Add)]`; ImportCustomerIds = View.
+- **Giao diện:** `modules/customer-import.js` (mới, nạp sau customer-form.js) – nút **Nhập từ Excel** ở đầu trang crm-customer (chỉ khi có quyền Thêm; điện thoại vào ⋯); hộp thoại 3 bước đánh số; thẻ Hợp lệ / Có lỗi / Đã có (UI.kpis compact); bảng lỗi lọc theo sheet + **Tải file lỗi**; 20 khách hợp lệ đầu (nhãn Khách mới / Đã có: mã); chọn Bỏ qua / Cập nhật; "Chỉ nhập các khách hàng hợp lệ"; nút Xác nhận khóa khi còn lỗi; kết quả Tạo mới · Cập nhật · Bỏ qua · Không ghi được; thanh tiến độ khi chạy nền; tab **Lịch sử nhập**; **Xem khách vừa nhập** → danh sách lọc + dòng "Xem tất cả khách hàng". `sales.js` (headBtns + lọc ?import), `app.css` (khối `.ci-*`).
+- **Test:** `Tests/Import/CustomerExcelImportTests.cs` 3/3 (mẫu: phiên bản, sheet ẩn khóa, dropdown, cột chữ; điền → kiểm (bỏ dòng ví dụ + dòng trống, lỗi đúng sheet / dòng) → file lỗi → xác nhận OnlyValid → lần 2 bị chặn → truy vết AuditChange + Lịch sử → SKIP / UPDATE khách đã có; sai phiên bản / thiếu cột).
+- **Commit:** 0995b266 máy chủ · cfb97594 test · 9d283946 giao diện · b0c2a7a4 ảnh + audit · 014751e4 tài liệu · 98f5bdc6 biên bản.
+
+**Báo cáo Phần C – kiểm tra + tài liệu**
+- Ảnh thật `docs/uat-e2e/2026-12-18/CUST-1/` 20–29 (1366 + 390): uat.sal-sales (nút, bước 1, xem trước, lọc lỗi theo sheet, kết quả 3 tạo mới / 1 bỏ qua, danh sách khách vừa nhập), uat.sal-head (nút 1366 + 390, xem trước 390, Lịch sử nhập 1366 + 390), uat.fin-acc – chỉ xem (không có nút). Kịch bản không lỗi JS. Dữ liệu `[UAT]` trên DB dev: 3 khách (KHB-00365, KHB-00366 + 1 KHC).
+- `responsive-audit.mjs --screen crm-customer` 7 cỡ × 3 vai trò: **56 lượt · 0 lỗi** (`CUST-1/responsive-audit.md`).
+- Tài liệu: HDSD `docs/user-guide/02_KINH_DOANH.md` mục 4.1 (form mới + Nhập từ Excel) · `CONFIG_KEYS.md` sinh lại (408 khóa, có `CustomerImport:*`, `TaxCodeLookup:*`) · `DB_SCRIPTS_INVENTORY.md` (CUST1_migrate_contacts, CUST1_rollback, migration 20261218_02, uspCustomer_GetAll) · biên bản `docs/uat-e2e/2026-12-18/CUST-1.md` (gồm **đề xuất sửa BUSINESS_FLOW_MAP 1.37** + ảnh hưởng chéo – file ở repo của anh, em không sửa).
+- `dotnet test` toàn bộ: 1282 test – lần đầu 100 lỗi, đều là HttpClient.Timeout / hệ quả do DB dev dùng chung (198 dòng timeout trong log); chạy lại đúng các test đó (119 ca gồm biến thể Theory): **119/119 đạt** → 0 lỗi thật. Build FE `ng build` xanh.
+- ROADMAP / DECISIONS trong worktree chưa có mục CUST-1 (bản của anh ở repo chính đang sửa dở) → em không sửa; trạng thái đề xuất: CUST-1.0 DONE · CUST-1.A PARTIAL · CUST-1.B PARTIAL · CUST-1.C PARTIAL (lý do ở "Chưa làm").
+
+**GAP-CUST-IMPORT – PROPOSED – BA/PO CONFIRM:** nhật ký lần nhập chưa có bảng. Đề xuất bảng `CustomerImport` (Id, FileName, Mode, Status, Total, Created, Updated, Skipped, Failed, ErrorJson, CreatedBy, CreatedDate, FinishedDate) + cột `Customer.ImportId` (hoặc bảng nối) để truy vết khách theo lần nhập và giữ tiến độ qua khởi động lại. Hiện tạm dùng AuditChange (Q4).
+**PROPOSED khác:** (1) Giới hạn 5 MB / 2.000 khách / ngưỡng nền 200 / giữ kết quả kiểm 60 phút (cấu hình được). (2) UPDATE không xóa liên hệ / điểm giao đang có, chỉ thêm dòng khác tên và ghi đè ô có giá trị. (3) Hai dòng trong file trùng MST / CCCD → dòng sau báo lỗi (dòng đầu vẫn nhập). (4) "NV phụ trách" trống = người nhập.
+
+**Chưa làm / còn rủi ro (Phần B + C):**
+- Đường chạy nền (> 200 khách) chỉ kiểm bằng đọc mã + đường đồng bộ dùng chung `RunCustomerImport`; chưa có test / chạy thử file > 200 khách.
+- Hàng đợi nền mất khi API khởi động lại; chạy nhiều bản API (scale-out) thì ImportStatus phải hỏi đúng bản đã nhận file (hiện triển khai 1 bản API).
+- Chưa so ảnh cạnh mockup (mockup cần `support.js`), chưa kiểm SQL Server 2022 thật (Docker), chưa chạy lại kịch bản UAT-E2E các luồng khác bị chạm (hợp đồng / đơn đọc điểm mặc định) ngoài full-flow 255/255.
+- Nhà cung cấp tra cứu MST (`TaxCodeLookup`) chưa chọn – nút ẩn khi tắt.
+
+### CUST-1.A – Khách hàng: form Tạo / Sửa mới (liên hệ nhiều vai trò + điểm giao) · 2026-12-18 · PARTIAL (Phần A xong – Phần B, C ở mục CUST-1.B + C)
 Nhánh `feature/customer-contacts-import` (worktree `wt-cust1`). Anh duyệt Q1–Q4 ngày 18/12 (xem CUST-1.0). Không push / merge.
 
 **Báo cáo Phần A**
