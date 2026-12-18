@@ -117,6 +117,8 @@ namespace AppDelicare.Model.Model
         public int RefCount { get; set; }
         /// <summary>SCM4-E08-1: cảnh báo của số / giá điền sẵn (null = bình thường).</summary>
         public string? Warning { get; set; }
+        /// <summary>SCM4-E08-1: vì sao không có giá NCC (vd giá theo kg không quy đổi được sang Cái).</summary>
+        public string? NoPriceReason { get; set; }
     }
 
     public class PurchaseSlipSupplierOptionModel

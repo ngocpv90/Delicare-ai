@@ -284,7 +284,12 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                     };
                     Guid? sup = qty < 0 ? run.OrderedSupplier.GetValueOrDefault((row.IngredientId, cell.Date)) : pick?.SupplierId ?? row.SupplierId;
                     var opt = line.ListSupplier.FirstOrDefault(o => o.SupplierId == sup) ?? (qty < 0 ? null : line.ListSupplier.FirstOrDefault());
-                    line.SupplierId = sup is { } s && s != Guid.Empty ? s : opt?.SupplierId;
+                    // SCM4-E08-1: dòng mua thêm chỉ điền sẵn NCC có giá quy được (NCC + giá luôn khớp nhau); không có → trống NCC (giao diện để số 0 + lý do).
+                    line.SupplierId = qty > 0 ? opt?.SupplierId : sup is { } s && s != Guid.Empty ? s : opt?.SupplierId;
+                    if (qty > 0 && line.ListSupplier.Count == 0 && (pick?.ListAllCard ?? []).FirstOrDefault(c => c.UnitPrice > 0 && c.PricePerLineUnit == null && c.PriceUnitName != null) is { } nc)
+                    {
+                        line.NoPriceReason = $"Giá NCC tính theo {nc.PriceUnitName}, không quy đổi được sang {row.UnitName} – nhập giá theo {row.UnitName} ở Nguyên liệu › Giá nhà cung cấp";
+                    }
                     line.SupplierName = opt?.SupplierName ?? (line.SupplierId == row.SupplierId ? row.SupplierName : null);
                     line.UnitPrice = opt?.UnitPrice;
                     if (qty > 0 && pick?.SupplierId == line.SupplierId && pick?.OrderQuantity is { } moq && moq > qty)
@@ -306,7 +311,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                             {
                                 Date = line.Date, IngredientId = line.IngredientId, IngredientName = line.IngredientName, UnitId = line.UnitId, UnitName = line.UnitName, Need = line.Need,
                                 Covered = line.Covered, Quantity = partQty, ListRequest = i == 0 ? line.ListRequest : [], ListSupplier = line.ListSupplier,
-                                SupplierId = o.SupplierId, SupplierName = o.SupplierName, UnitPrice = o.UnitPrice,
+                                SupplierId = o.SupplierId, SupplierName = o.SupplierName, UnitPrice = o.UnitPrice, NoPriceReason = line.NoPriceReason,
                             });
                         }
                         continue;

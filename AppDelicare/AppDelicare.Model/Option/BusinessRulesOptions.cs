@@ -129,7 +129,7 @@ namespace AppDelicare.Model.Option
         /// </summary>
         public decimal PurchaseLinePriceDeviationPct { get; set; } = 30m;
         /// <summary>SCM4-E08-1: cảnh báo khi tiền dòng ≥ N lần tiền dòng bình quân các lần mua trước cùng nguyên liệu × đơn vị (0 = tắt). PROPOSED – BA/PO CONFIRM.</summary>
-        public decimal PurchaseLineAmountMultiple { get; set; } = 3m;
+        public decimal PurchaseLineAmountMultiple { get; set; } = 5m;
         /// <summary>SCM4-E08-1: cảnh báo mọi dòng có tiền dòng ≥ ngưỡng này (đ), kể cả nguyên liệu chưa có lịch sử mua (0 = tắt). PROPOSED – BA/PO CONFIRM.</summary>
         public decimal PurchaseLineAmountWarnMax { get; set; } = 100_000_000m;
         /// <summary>SCM4-E08-1: số ngày lịch sử đơn mua (đã duyệt trở đi, không hủy) dùng làm mốc so giá / tiền dòng.</summary>

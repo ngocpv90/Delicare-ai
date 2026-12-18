@@ -57,6 +57,8 @@ namespace AppDelicare.Tests.Purchasing
             line.GetProperty("quantity").GetDecimal().Should().Be(9_074m);
             line.GetProperty("listSupplier").GetArrayLength().Should().Be(0, "giá theo kg không quy đổi được sang Cái → không có giá để nhân");
             line.GetProperty("unitPrice").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null);
+            line.GetProperty("supplierId").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null, "không điền sẵn NCC không có giá");
+            line.GetProperty("noPriceReason").GetString().Should().Contain("không quy đổi được sang Cái");
             var raw = await admin.CreateSlipAsyncRaw(new SlipLine(ing, D3, 9_074m, cai, s.Suppliers[0]));
             raw.Code.Should().Be(400);
             raw.Message.Should().Contain("không quy đổi được sang Cái");
@@ -89,7 +91,7 @@ namespace AppDelicare.Tests.Purchasing
             line.GetProperty("refUnitPrice").GetDecimal().Should().Be(10_000m);
             line.GetProperty("refAmount").GetDecimal().Should().Be(100_000m);
             line.GetProperty("warning").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null);
-            draft.GetProperty("checkRule").GetProperty("amountMultiple").GetDecimal().Should().Be(3m);
+            draft.GetProperty("checkRule").GetProperty("amountMultiple").GetDecimal().Should().Be(5m);
 
             // 500 Cái × 10.000 = 5 tr = 50 lần bình quân → lập được nhưng báo bất thường.
             var raw = await admin.CreateSlipAsyncRaw(new SlipLine(ing, D3, 500m, s.Unit, s.Suppliers[0]));
