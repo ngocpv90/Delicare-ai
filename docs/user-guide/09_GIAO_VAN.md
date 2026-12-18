@@ -26,16 +26,17 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X | — |
 | Kinh doanh › Khách hàng | `crm-customer` | X | — |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | X | — |
+| Sản xuất › Chia suất & đóng gói | `log-packing-order` | X | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | — |
 | Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | S | — |
 | Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) | — |
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | S | — |
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S | — |
-| Đóng gói & Giao hàng › Chia suất & đóng gói | `log-packing-order` | X | — |
-| Đóng gói & Giao hàng › Giao hàng hôm nay | `log-route` | S | — |
-| Đóng gói & Giao hàng › Chuyến của tôi | `log-my-trip` | Sửa | S |
-| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | S | — |
-| Đóng gói & Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | S | — |
+| Giao hàng › Giao hàng hôm nay | `log-route` | S | — |
+| Giao hàng › Chuyến của tôi | `log-my-trip` | Sửa | S |
+| Giao hàng › Sổ giao hàng | `log-execution` | S | — |
+| Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | S | — |
+| Danh mục hệ thống › Danh mục | `sys-catalog` | X | — |
 | Danh mục hệ thống › Xe giao hàng | `log-vehicle` | Q | — |
 | Danh mục hệ thống › Loại hộp / khay | `log-packaging-type` | S | — |
 | Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | X | — |

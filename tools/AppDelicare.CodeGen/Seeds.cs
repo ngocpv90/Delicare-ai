@@ -392,6 +392,9 @@ public static partial class Seeds
         // GH-1.3 (D-194 gói 3): giao hàng theo ca – Điều phối → "Giao hàng hôm nay" (4 tab theo ca), Theo dõi → "Sổ giao hàng" (tra cứu); giữ mã / quyền log-route, log-execution.
         ("#/log-route", "Điều phối giao hàng", "Giao hàng hôm nay"),
         ("#/log-execution", "Theo dõi giao hàng", "Sổ giao hàng"),
+        // MENU-6 (D-201 g): đổi tên theo mockup gom-menu bản 2.
+        ("#/adm-audit", "Nhật ký thay đổi dữ liệu", "Nhật ký hệ thống"),
+        ("#/int-outbound", "Tin nhắn đi", "Tin nhắn & bot"),
     ];
 
     /// <summary>
@@ -426,6 +429,7 @@ public static partial class Seeds
         "#/log-gps", "#/log-pod", "#/log-container-return", // UI-6.35 (D-116)
         "#/hr-swap", "#/wf-inbox?type=hr-swap", // UI-6.39 (D-120)
         "#/adm-company", "#/adm-permission",
+        "#/group/09", // MENU-6 (D-201 d): nhóm Nhật ký & Tích hợp gộp vào Quản trị hệ thống – dòng nhóm giữ, tắt (mục con giữ IsActive = 1 ở nhóm 10)
         "#/group/14"]; // AI-21 (D-138 a): bỏ nhóm sidebar Trợ lý AI (mục chuyển vào Điều hành) // UI-6.43 (D-124): Phân quyền là tab của trang Nhóm quyền // UI-6.41 (D-122): Công ty & đơn vị (quyền sửa công ty giữ theo mục Công ty) // UI-6.39 (D-120): Nghỉ & đổi ca gộp Đơn xin nghỉ + Đơn đổi ca (quyền duyệt từng loại giữ nguyên) // UI-6.35 (D-116): Theo dõi giao hàng + Khay hộp theo khách // UI-6.34 (D-115): Đóng gói & giao hàng – 2 mục thao tác; UI-6.32 (D-113): Kiểm tra vệ sinh + Kiểm tra khay thu hồi gộp vào Vệ sinh khay hộp // UI-6.27 (D-108): 3 màn Giá thành gộp vào Giá vốn & lãi gộp (Điều hành) // UI-6.24 (D-105): menu Sản xuất 7 → 4 mục
 
     public static string[] HiddenMenuLinks => ["#/group/11", "#/dbx-explorer", "#/dbx-gap", .. Menu4HiddenLinks, .. Ui6HiddenLinks];

@@ -264,6 +264,9 @@
   ['qc-checklist-result', 'qc-temperature', 'qc-cleaning', 'qc-cleaning-result'].forEach(t => TAB_OF[t] = 'qc-record'); // QA-1.5 (D-190): mục quyền tab của Ghi ATTP hôm nay (khớp MenuTabs)
   TAB_OF['qc-inspection'] = 'qc-book'; // QA-1.5: Kiểm tra hàng nhập = tab của Sổ ATTP
   TAB_OF['log-packaging-ledger'] = 'log-execution'; // GH-2 (D-198 b): quyền Khay hộp = tab của Sổ giao hàng (khớp MenuTabs)
+  // MENU-6 (D-201 c, d): tab của Chốt sổ tháng / Nhật ký hệ thống / Tin nhắn & bot (khớp MenuTabs).
+  const MENU6_TABS = { 'acc-period': ['acc-amis-recon'], 'adm-audit': ['adm-access-log', 'int-log', 'kpi-refresh'], 'int-outbound': ['int-inbound', 'int-channel', 'int-bot', 'int-identity'] };
+  Object.entries(MENU6_TABS).forEach(([h, l]) => l.forEach(t => TAB_OF[t] = h));
   TAB_OF['scm-supplier-material'] = 'scm-supplier'; // PM-2 (D-183 e): quyền Bảng giá NCC = tab của trang Nhà cung cấp (khớp MenuTabs)
   const idOfLink = l => String(l || '').replace(/^#\//, '').split('?')[0];
   const PERM_ALIAS = { 'crm-customer-360': 'crm-customer', 'scm-supplier-360': 'scm-supplier', 'adm-employee-360': 'adm-employee',
@@ -520,6 +523,10 @@
           const bk = HOST.perm('prod-book'), kt = HOST.perm('prod-kitchen-today');
           return { access: !!(bk.access || kt.access), add: kt.add === true, edit: kt.edit === true, del: false, exp: bk.exp === true, print: bk.print === true, imp: false };
         }
+        // MENU-6 (D-201 c, d, f): có quyền tab nhưng không có quyền mục chủ (vd Liên kết chat của Nhân sự) → vào màn chủ bằng link, chỉ thấy tab đó (menu không hiện mục chủ).
+        if (MENU6_TABS[screen] && !hp.access && MENU6_TABS[screen].some(s => HOST.perm(s).access)) return { access: true, tabsOnly: true };
+        // MENU-6 (D-201 h): tab Chia suất của Sổ sản xuất theo quyền Chia suất & đóng gói / Sổ giao hàng (PackingOrder/GetList) – vai không có Sổ sản xuất chỉ thấy tab đó.
+        if (screen === 'prod-book' && !hp.access && (HOST.perm('log-packing-order').access || HOST.perm('log-execution').access)) return { access: true, tabsOnly: true };
         if (screen === 'scm-docs' && !hp.access && KHO_DOC_TABS.some(s => HOST.perm(s).access)) return { access: true, tabsOnly: true }; // KHO-4.3: thiếu dòng quyền mục mới vẫn vào được khi có Xem 1 loại
         return hp;
       }

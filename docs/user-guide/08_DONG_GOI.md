@@ -40,6 +40,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Quản lý Kho › Chứng từ kho | `scm-docs` | X | — |
 | Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | — |
 | Sản xuất › Bếp hôm nay | `prod-kitchen-today` | S | — |
+| Sản xuất › Chia suất & đóng gói | `log-packing-order` | S | X |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X |
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | — |
 | Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | S | S |
@@ -48,14 +49,14 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | S | S |
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S | S |
 | Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | S | — |
-| Đóng gói & Giao hàng › Chia suất & đóng gói | `log-packing-order` | S | X |
-| Đóng gói & Giao hàng › Giao hàng hôm nay | `log-route` | — | S |
-| Đóng gói & Giao hàng › Chuyến của tôi | `log-my-trip` | — | Sửa |
-| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | X | S |
-| Đóng gói & Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | — | S |
+| Giao hàng › Giao hàng hôm nay | `log-route` | — | S |
+| Giao hàng › Chuyến của tôi | `log-my-trip` | — | Sửa |
+| Giao hàng › Sổ giao hàng | `log-execution` | X | S |
+| Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | — | S |
 | Nhân sự › Phân ca | `hr-shift-assign` | X | — |
 | Nhân sự › Chấm công | `hr-attendance` | X | — |
 | Nhân sự › Nghỉ & đổi ca | `hr-leave` | X | — |
+| Danh mục hệ thống › Danh mục | `sys-catalog` | X | X |
 | Danh mục hệ thống › Ca làm việc | `hr-shift` | X | — |
 | Danh mục hệ thống › Dây chuyền & trạm bếp | `prod-line` | X | — |
 | Danh mục hệ thống › Xe giao hàng | `log-vehicle` | — | Q |

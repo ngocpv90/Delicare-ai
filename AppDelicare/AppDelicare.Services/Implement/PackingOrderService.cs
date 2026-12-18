@@ -247,6 +247,16 @@ namespace AppDelicare.Services.Implement
                     DateTime date = day.Date, next = date.AddDays(1);
                     query = query.Where(p => p.PackingDate >= date && p.PackingDate < next);
                 }
+                else if (request.FromDate is { } from && request.ToDate is { } to)
+                {
+                    // MENU-6 (D-201 h): Sổ sản xuất › Chia suất – một lần gọi cho cả kỳ (như ProductionBatch/GetBook, tối đa 62 ngày).
+                    if (to.Date < from.Date || (to.Date - from.Date).TotalDays > 61)
+                    {
+                        return new Results<PackingOrderDetailModel> { ResponseCode = 400, ResponseMessage = ConstantHelper.Message.BookRangeTooLong, ListData = [] };
+                    }
+                    DateTime f0 = from.Date, t1 = to.Date.AddDays(1);
+                    query = query.Where(p => p.PackingDate >= f0 && p.PackingDate < t1);
+                }
                 if (!string.IsNullOrWhiteSpace(request.Status))
                 {
                     query = query.Where(p => p.Status == request.Status);

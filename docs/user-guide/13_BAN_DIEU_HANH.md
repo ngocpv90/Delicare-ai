@@ -56,8 +56,8 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Kế toán › Chứng từ kế toán | `acc-voucher` | X (IX) | X | X (IX) | Q (IX) |
 | Kế toán › Bảng kê thanh toán | `crm-billing` | X (IX) | X | X (IX) | Q (IX) |
 | Kế toán › Khớp mã AMIS | `acc-amis-code` | X (IX) | X | X (IX) | Q (IX) |
-| Kế toán › Đối chiếu với AMIS | `acc-amis-recon` | X (IX) | X | X (IX) | Q (IX) |
-| Kế toán › Khóa kỳ | `acc-period` | X (IX) | X | X (IX) | Q (IX) |
+| Kế toán › Đối chiếu với AMIS (tab của Chốt sổ tháng, không lên menu) | `acc-amis-recon` | X (IX) | X | X (IX) | Q (IX) |
+| Kế toán › Chốt sổ tháng | `acc-period` | X (IX) | X | X (IX) | Q (IX) |
 | Mua hàng › Đơn mua hàng | `scm-po` | X | X | X | X (IX) |
 | Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X | X | X | X (IX) |
 | Quản lý Kho › Chứng từ kho | `scm-docs` | X | X | X | X (IX) |
@@ -68,8 +68,8 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | X | X | X | X (IX) |
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | X (IX) | X (IX) | X (IX) |
 | Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) | X (IX) | X (IX) | — |
-| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | X | X | X | X (IX) |
-| Đóng gói & Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | X | X | X | X + Thêm (IX) |
+| Giao hàng › Sổ giao hàng | `log-execution` | X | X | X | X (IX) |
+| Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | X | X | X | X + Thêm (IX) |
 | Nhân sự › Chấm công | `hr-attendance` | X | X | X | X (IX) |
 | Danh mục hệ thống › Loại hộp / khay | `log-packaging-type` | X | X | X | Sửa (Xuất) |
 | Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | X | X | X | X (IX) |

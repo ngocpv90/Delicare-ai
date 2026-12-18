@@ -187,7 +187,7 @@
   APP.register('home', (el, f, p) => {
     if (!Store.isLive) { el.innerHTML = APP.header(f, '', { noNote: true }) + '<div class="card panel empty"><h2>Trang chủ cần dữ liệu API</h2></div>'; return; }
     // Danh sách đủ "Việc tôi cần làm" (4 tab + phần Kinh doanh – D-194 / D-165) = màn hr-my cũ, mở từ "Xem tất cả" / chuông / tin.
-    if (p && p.tab && APP.screen('hr-my')) {
+    if (p && p.tab && p.tab !== 'assigned' && APP.screen('hr-my')) {
       APP.screen('hr-my')(el, Object.assign({}, APP.FN['hr-my'], { grp: 'Trang chủ', name: 'Việc tôi cần làm' }), p);
       const h = el.querySelector('.page-heading .heading-actions'); if (h) h.insertAdjacentHTML('afterbegin', `<a class="btn" href="${APP.href('home')}">‹ Trang chủ</a>`);
       return;
@@ -202,6 +202,8 @@
     if (APP.myTasks) APP.myTasks(td.querySelector('[data-hm-tl]'), null, { compact: true });
     cong(el.querySelector('[data-hm-cong]'));
     assigned(el.querySelector('[data-hm-wt]'), st);
+    // MENU-6 (D-201 j): #/ai-agents?tab=tasks (không có quyền Trung tâm Agent) → #/home?tab=assigned – cuộn tới khối ④ Việc được giao.
+    if (p && p.tab === 'assigned') setTimeout(() => { const b = el.querySelector('[data-hm-wt]'); if (b && b.isConnected) b.scrollIntoView({ block: 'start' }); }, 400);
   });
 
   // ------------------------------------------------------------------ Giao việc (danh sách đủ + chi tiết)

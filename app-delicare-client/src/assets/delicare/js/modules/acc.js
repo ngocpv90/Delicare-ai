@@ -6,14 +6,15 @@
  * Chứng từ kế toán (ACC-2), Khóa kỳ (ACC-4), Đối chiếu với AMIS (ACC-8): các khối bên dưới. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
-  const NAV = [['acc-voucher', 'Chứng từ kế toán'], ['crm-billing', 'Bảng kê thanh toán'], ['acc-amis-code', 'Khớp mã AMIS'], ['acc-amis-recon', 'Đối chiếu với AMIS'], ['acc-period', 'Khóa kỳ']];
+  // MENU-6 (D-201 c): Kế toán 5 → 3 mục – Khớp mã AMIS thành thẻ ở Danh mục, Đối chiếu với AMIS thành tab của Chốt sổ tháng (modules/menu6.js).
+  const NAV = [['acc-voucher', 'Chứng từ kế toán'], ['crm-billing', 'Bảng kê thanh toán'], ['acc-period', 'Chốt sổ tháng']];
   const FN = APP.FN || {};
   const def = (id, name) => { if (!FN[id]) FN[id] = { extra: true, ph: 'ACC', grp: 'Kế toán', fn: name, id, name, types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' }; };
-  NAV.forEach(([id, name]) => { if (id !== 'crm-billing') def(id, name); });
+  NAV.concat([['acc-amis-code', 'Khớp mã AMIS'], ['acc-amis-recon', 'Đối chiếu với AMIS']]).forEach(([id, name]) => { if (id !== 'crm-billing') def(id, name); });
 
-  /** Thanh chuyển nhanh 5 mục (bỏ mục không có quyền xem). */
+  /** Thanh chuyển nhanh 3 mục (bỏ mục không có quyền xem); Đối chiếu AMIS tô mục Chốt sổ tháng. */
   APP.accNav = current => `<div class="acc-nav mb">${NAV.filter(([id]) => Store.perm(id).access !== false)
-    .map(([id, name]) => `<a href="#/${id}" class="acc-nav-i ${id === current ? 'active' : ''}">${esc(name)}</a>`).join('')}</div>`;
+    .map(([id, name]) => `<a href="#/${id}" class="acc-nav-i ${id === (current === 'acc-amis-recon' ? 'acc-period' : current) ? 'active' : ''}">${esc(name)}</a>`).join('')}</div>`;
 
   // ---------- màn tạm (ACC-2 / ACC-4 / ACC-8) ----------
   const soon = (id, task, what) => APP.register(id, (el, f) => {
@@ -166,7 +167,7 @@
       el.querySelector('#avSteps').innerHTML = '<div class="acc-steps">'
         + `<div class="acc-step"><b>1</b><div><b>Xử lý dòng cần sửa</b><div class="small muted">Mỗi dòng lỗi có nút đi thẳng tới chỗ sửa</div><button class="btn sm mt" data-tab="need">Xem ${U.num(m.needsAction || 0)} dòng cần xử lý</button></div></div>`
         + `<div class="acc-step"><b>2</b><div><b>Gửi sang AMIS</b><div class="small muted">Chọn chứng từ sẵn sàng → tải file Excel mẫu AMIS (gửi API: ACC-7)</div><button class="btn sm mt" id="avAllReady">Chọn tất cả sẵn sàng (${U.num(m.readyCount || 0)})</button></div></div>`
-        + '<div class="acc-step"><b>3</b><div><b>Lập chứng từ trên AMIS</b><div class="small muted">Nhập file vào AMIS rồi đánh dấu đã lập; khóa kỳ ở mục Khóa kỳ</div></div></div></div>'
+        + '<div class="acc-step"><b>3</b><div><b>Lập chứng từ trên AMIS</b><div class="small muted">Nhập file vào AMIS rồi đánh dấu đã lập; khóa kỳ ở Chốt sổ tháng</div></div></div></div>'
         + (m.hasAmisCatalog ? '' : `<div class="notice warn mt">${I('alert')}<div>Chưa nhận danh mục AMIS – mọi chứng từ báo Lỗi tới khi nhập danh mục ở <a href="#/acc-amis-code">Khớp mã AMIS</a>.</div></div>`);
       hd.innerHTML = UI.kpis([
         UI.kpi('Doanh thu sẽ gửi', U.moneyShort(m.saleAmount || 0), `${U.num(m.saleCount || 0)} phiếu bán tháng · chưa VAT`, 'chart', 'green'),

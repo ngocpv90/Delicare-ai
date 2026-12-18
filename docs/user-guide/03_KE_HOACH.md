@@ -33,7 +33,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | Q |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | Q |
-| Mua hàng › Mua hàng | `scm-purchase` | X |
+| Mua hàng › Kế hoạch & phiếu mua | `scm-purchase` | X |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | S |
 | Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X |
 | Sản xuất › Bếp hôm nay | `prod-kitchen-today` | X |
@@ -48,6 +48,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | X |
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | X |
 | Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | X |
+| Danh mục hệ thống › Danh mục | `sys-catalog` | X |
 | Danh mục hệ thống › Dây chuyền & trạm bếp | `prod-line` | Q |
 | Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | S |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X |

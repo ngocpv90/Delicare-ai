@@ -49,6 +49,16 @@ namespace AppDelicare.Model.Helper
             ["#/qc-inspection"] = ("#/qc-book", "Sổ ATTP"),
             // GH-2.3 (D-198 b): Khay hộp theo khách = tab Khay hộp của Sổ giao hàng – giữ dòng quyền (IsActive = 1), không lên thanh bên.
             ["#/log-packaging-ledger"] = ("#/log-execution", "Sổ giao hàng"),
+            // MENU-6 (D-201 c, d): Đối chiếu AMIS = tab của Chốt sổ tháng; Truy cập / Tích hợp / Tính chỉ số = tab của Nhật ký hệ thống;
+            // Tin đến / Kênh / Bot / Liên kết chat = tab của Tin nhắn & bot – giữ dòng quyền (IsActive = 1), không lên thanh bên (khớp Seeds.Menu6Tabs).
+            ["#/acc-amis-recon"] = ("#/acc-period", "Chốt sổ tháng"),
+            ["#/adm-access-log"] = ("#/adm-audit", "Nhật ký hệ thống"),
+            ["#/int-log"] = ("#/adm-audit", "Nhật ký hệ thống"),
+            ["#/kpi-refresh"] = ("#/adm-audit", "Nhật ký hệ thống"),
+            ["#/int-inbound"] = ("#/int-outbound", "Tin nhắn & bot"),
+            ["#/int-channel"] = ("#/int-outbound", "Tin nhắn & bot"),
+            ["#/int-bot"] = ("#/int-outbound", "Tin nhắn & bot"),
+            ["#/int-identity"] = ("#/int-outbound", "Tin nhắn & bot"),
         };
 
         public static bool IsTab(string? metaLink) => metaLink != null && ParentOf.ContainsKey(metaLink.Split('?')[0]);

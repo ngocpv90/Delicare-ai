@@ -102,6 +102,7 @@ const SCRIPTS = [
   'modules/voice.js', // AI-27 (D-160): nhận giọng nói (🎤) + đọc to (🔈) cho trợ lý nổi / tab Chat – DCVOICE + APP.voiceBind – trước ai-assist.js
   'modules/ai-assist.js', // AI-26 (D-153 e, f): bộ vẽ câu trả lời an toàn + cuộc trò chuyện + nút robot / khung trợ lý nổi mọi màn – sau ai.js (APP.knowledgeMd, APP.agentRobot)
   'modules/kb-register.js', // AI-22.4 (D-141 i): sổ công văn, biên bản họp, việc tôi được giao – sau ai.js
+  'modules/menu6.js', // MENU-6 (D-201): màn chủ có tab (Chốt sổ tháng · Nhật ký hệ thống · Tin nhắn & bot) – sau acc.js, ghep.js, integration.js, admin.js
   'modules/help.js', // AI-22.3 (D-141 l): nút "?" mọi màn + thư viện Hướng dẫn sử dụng – CUỐI danh sách
 ];
 const SCRIPT_BASE = 'assets/delicare/js/';

@@ -82,7 +82,7 @@
     if (!live()) return legacy && legacy(el, f, p);
     document.querySelectorAll('.apr-bulkbar').forEach(x => x.remove());
     // D-81 (a): 1 mục "Phê duyệt" (tên menu cũ "Hộp phê duyệt" thuộc nhóm Nhân sự không còn dùng ở giao diện).
-    f.fn = f.name = 'Phê duyệt'; f.grp = 'Điều hành'; /* D-93: mục Phê duyệt thuộc nhóm Điều hành */ document.title = 'Phê duyệt | DELI-CARE';
+    f.fn = f.name = (APP.aprMenu && APP.aprMenu()) || 'Phê duyệt'; f.grp = 'Điều hành'; /* D-93: mục Phê duyệt thuộc nhóm Điều hành; MENU-6 (G2-QY-3): người chỉ gửi yêu cầu → tiêu đề 'Yêu cầu đã gửi' như mục menu */ document.title = f.name + ' | DELI-CARE';
     if (p && p.type && p.type !== 'wf-inbox' && H.lastType !== p.type) { H.lastType = p.type; H.tab = 'mine'; H.g = ''; }
     if (H.mine === null) { el.innerHTML = APP.header(f, '', { noNote: true }) + `<div class="card panel">${LOADING}</div>`; loadMine(true).then(() => APP.current === 'wf-inbox' && APP.refresh()); if (H.sent === null) loadSent(); return; }
     if (H.sent === null) { loadSent().then(() => APP.current === 'wf-inbox' && APP.refresh()); }
