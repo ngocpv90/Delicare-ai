@@ -247,7 +247,7 @@ namespace AppDelicare.Tests.Notifications
         public async Task Sales_bell_and_agent_proposal_card_follow_the_task_source()
         {
             using var f = NewFactory(quiet: false);
-            var p = await SeedAsync(f, "#/crm-order", "#/hr-my");
+            var p = await SeedAsync(f, "#/crm-order", "#/home");
             Guid oa = await SeedSalesAsync(f, p);
             // Đề xuất đổi số của agent KD – PayloadJson bọc {state, proposal} như ApprovalRequestService lưu thật.
             string proposal = JsonSerializer.Serialize(new { command = "propose_order_change", agent = "SALES", payload = new { orderId = oa.ToString() }, preview = new { Summary = "Đổi số suất đơn DH-23A ngày 17/12" } });
@@ -271,7 +271,7 @@ namespace AppDelicare.Tests.Notifications
             early.ListTask.Should().Contain(t => t.Kind == "BOT_PROPOSAL" && t.Title.StartsWith("Agent KD đề xuất: Đổi số suất đơn DH-23A") && t.ActionCode == "APPROVE" && t.CanAct);
             earlyAlerts.Should().NotContain(a => a.Code == "SALES_TASKS", "chuông việc KD bật từ giờ thẻ việc 18:00");
             var (_, alerts) = await AsOfficeAsync(Day.AddHours(18).AddMinutes(30));
-            alerts.Should().Contain(a => a.Code == "SALES_TASKS" && a.Count >= 2 && a.Route == "#/hr-my");
+            alerts.Should().Contain(a => a.Code == "SALES_TASKS" && a.Count >= 2 && a.Route == "#/home");
             var (_, late) = await AsOfficeAsync(Day.AddHours(20).AddMinutes(30));
             late.Should().NotContain(a => a.Code == "SALES_TASKS", "qua giờ chốt → tắt");
         }
@@ -281,7 +281,7 @@ namespace AppDelicare.Tests.Notifications
         {
             // DKT-1.4 (D-169 i): thứ Tư 16/12 – 2 khách của p.Office chưa có số tuần 21/12 → thẻ "chưa gửi" / "khách mới" (theo có số gợi ý hay không), mở Đăng ký suất tuần; qua mốc chốt tuần → hết thẻ.
             using var f = NewFactory(quiet: false);
-            var p = await SeedAsync(f, "#/crm-order", "#/crm-order-week", "#/hr-my");
+            var p = await SeedAsync(f, "#/crm-order", "#/crm-order-week", "#/home");
             await SeedSalesAsync(f, p);
             async Task<MyTaskBoardModel> AsOfficeAsync(DateTime at)
             {

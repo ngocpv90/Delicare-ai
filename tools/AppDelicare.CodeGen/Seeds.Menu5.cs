@@ -52,9 +52,12 @@ public static partial class Seeds
 
     public const string MyWorkGroupLink = "#/group/00";
 
+    /// <summary>HOME-1 (D-200 g – anh duyệt 18/12): nhóm có quyền Thêm "Giao việc" (wf-task).</summary>
+    public static readonly string[] WorkTaskAssigners = ["CEO", "COO", "SAL-HEAD", "OPS-SCM-HEAD", "OPS-PLAN", "OPS-KIT", "OPS-LOG", "OPS-POS", "OPS-MNT", "QA", "FIN-ACC", "FIN-HR"];
+
     public static readonly MenuGroup[] Menu5Groups =
     [
-        new(MyWorkGroupLink, "Việc của tôi", [], 10, "my", ["hr-my"]),
+        new(MyWorkGroupLink, "Trang chủ", ["Việc của tôi"], 10, "my", ["home", "wf-task", "hr-my"]), // HOME-1 (D-200 a, g): Trang chủ mục đầu + Giao việc cạnh Phê duyệt; hr-my ẩn (Ui6HiddenLinks)
         new(ApprovalGroupLink, "Phê duyệt", [], 20, "approve",
         [
             "wf-inbox?type=wf-inbox", "wf-inbox?type=crm-contract", "wf-inbox?type=crm-price-policy", "wf-inbox?type=crm-order", "wf-inbox?type=menu-recipe",
@@ -174,6 +177,8 @@ public static partial class Seeds
     public static readonly IReadOnlyDictionary<string, (string Name, string Phase)> Menu5NewItems = new Dictionary<string, (string, string)>
     {
         ["hr-my"] = ("Việc của tôi", "P8"),
+        ["home"] = ("Trang chủ", "P8"), // HOME-1 (D-200 a)
+        ["wf-task"] = ("Giao việc", "P8"), // HOME-1 (D-200 g): danh sách đủ việc được giao (WorkTask)
         ["wf-inbox?type=menu-recipe-l1"] = ("Công thức – cấp 1", "FIX-E2E-1.7"), // D-163 j: bếp trưởng duyệt cấp 1 (khi bật ApprovalSteps:RECIPE_VERSION)
         ["adm-job"] = ("Job tự động", "P0"),
         ["sys-import"] = ("Nhập dữ liệu gốc (Excel)", "P0"),
@@ -576,7 +581,13 @@ public static partial class Seeds
         }
         foreach (string role in StandardRoles)
         {
-            G(role, ViewR, ["hr-my"]);
+            G(role, ViewR, ["hr-my", "home", "wf-task"]); // HOME-1 (D-200 a, g): mọi nhóm Xem Trang chủ + việc của mình ở Giao việc
+        }
+        // HOME-1 (D-200 g – anh duyệt phương án A 18/12): Thêm "Giao việc" = điều kiện cần; phạm vi do máy chủ tính theo trưởng đơn vị (OrganizationUnit.ManagerId) + đơn vị con;
+        // toàn công ty = Thêm wf-task + Xem ai-flow. Không cấp: SAL-SALES, SAL-CON, SAL-CS, OPS-SCM, OPS-WH, OPS-KSTORE, OPS-DRV, FIN-IT, CEO-PMO.
+        foreach (string role in WorkTaskAssigners)
+        {
+            G(role, new Right(true, true, false, false, false, false, false), ["wf-task"]);
         }
 
         // Quyền duyệt – D-79 (d). "Tất cả yêu cầu duyệt": CEO / CEO-PMO / COO chỉ Xem (không làm người có nó duyệt được mọi loại).

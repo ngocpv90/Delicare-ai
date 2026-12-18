@@ -210,6 +210,7 @@ namespace AppDelicare.Data.Share
             ["Vehicle"] = "Vehicle",
             ["Warehouse"] = "Warehouse",
             ["WasteStandard"] = "WasteStandard",
+            ["WorkTask"] = "WorkTask",
         };
     }
 }

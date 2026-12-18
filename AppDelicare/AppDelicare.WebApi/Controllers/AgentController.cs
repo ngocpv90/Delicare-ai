@@ -1,5 +1,6 @@
 using System.Net;
 using AppDelicare.Model.Helper;
+using AppDelicare.Model.Request.Custom;
 using AppDelicare.Services.Implement.Agent;
 using AppDelicare.Services.Interface;
 using Microsoft.AspNetCore.Mvc;
@@ -160,6 +161,16 @@ namespace AppDelicare.WebApi.Controllers
         [HttpGet("GetFlowDay")]
         [Security.Permission("ai-flow", PermissionAction.View)]
         public Task<IActionResult> GetFlowDay([FromQuery] DateTime? date) => Run(nameof(GetFlowDay), () => _center.GetFlowDay(date));
+
+        /// <summary>HOME-1.3 (D-200 b): Tổng quan hoạt động 12 bước của Trang chủ – mọi người dùng đăng nhập (chỉ đọc, bước mở được theo quyền màn).</summary>
+        [HttpGet("GetHomeFlow")]
+        [Security.SkipPermission]
+        public Task<IActionResult> GetHomeFlow([FromQuery] DateTime? date) => Run(nameof(GetHomeFlow), () => _center.GetHomeFlow(date));
+
+        /// <summary>HOME-1.2 (D-200 f): chuyển sổ việc thư mục 98 sang WorkTask – chỉ quản trị (service kiểm IsAdmin); dryRun mặc định true.</summary>
+        [HttpPost("ImportTaskLedger")]
+        [Security.Permission("ai-agents", PermissionAction.Edit)]
+        public Task<IActionResult> ImportTaskLedger([FromForm] WorkTaskImportRequest request) => Run(nameof(ImportTaskLedger), () => _center.ImportTaskLedger(request?.DryRun ?? true));
 
         /// <summary>AI-12: đánh dấu Xong / mở lại / giao lại 1 việc agent theo dõi.</summary>
         [HttpPost("SetTask")]

@@ -92,7 +92,7 @@ namespace AppDelicare.Tests.Security
                 var wrong = actual.Where(kv => kv.Value != expected.GetValueOrDefault(kv.Key, "0000000")).Select(kv => $"{kv.Key.Item1} × {kv.Key.Item2}: {kv.Value} (đích {expected.GetValueOrDefault(kv.Key, "0000000")})").ToList();
                 wrong.Should().BeEmpty("quyền 20 nhóm sau khi chạy script phải khớp ma trận MENU-5.1");
                 expected.Where(kv => kv.Value[0] == '1').Select(kv => kv.Key).Where(k => !actual.ContainsKey(k))
-                    .Where(k => k.Item2 is not ("#/crm-price-policy" or "#/menu-assignment" or "#/menu-change-request" or "#/crm-location" or "#/scm-ingredient-cat" or "#/menu-dish-cat" or "#/prod-order" or "#/prod-output" or "#/prod-workstation" or "#/prod-batch" or "#/prod-waste" /* SX-1.4 (D-191) */ or "#/scm-uom-conversion" or "#/scm-label" or "#/cost-standard" or "#/cost-actual" or "#/kpi-monthly" or "#/scm-zone" or "#/scm-location" or "#/scm-lot" or "#/scm-inv-txn" or "#/scm-inv-policy" or "#/scm-reservation" or "#/scm-consumption-var" or "#/qc-cleaning-result" or "#/log-return-inspection" or "#/log-packing-result" or "#/log-delivery-order" or "#/log-loading" or "#/log-gps" or "#/log-pod" or "#/log-container-return" or "#/hr-swap" or "#/wf-inbox?type=hr-swap" or "#/wf-inbox?type=qc-hold" or "#/wf-inbox?type=prod-batch" or "#/wf-inbox?type=scm-lot" or "#/wf-inbox?type=qc-inspection" /* QA-1.5 (D-190): mục duyệt QA ẩn, giữ quyền (HiddenKeepRights) */ or "#/sal-retail-order" or "#/sal-retail-product" or "#/sal-portal-content" /* GOLIVE-1.1: Bán lẻ tạm tắt, giữ quyền */ or "#/adm-company" or "#/adm-permission")).Should().BeEmpty("mọi mục được cấp trong ma trận (đang bật) đều có dòng quyền – #/menu-assignment (UI-6.12, D-90), #/crm-price-policy (UI-6.4, D-83), #/menu-change-request (UI-6.13, D-91), #/crm-location (UI-6.16, D-97) ẩn nhưng giữ quyền");
+                    .Where(k => k.Item2 is not ("#/hr-my" /* HOME-1 (D-200 a): Việc của tôi ẩn – gộp vào Trang chủ */ or "#/crm-price-policy" or "#/menu-assignment" or "#/menu-change-request" or "#/crm-location" or "#/scm-ingredient-cat" or "#/menu-dish-cat" or "#/prod-order" or "#/prod-output" or "#/prod-workstation" or "#/prod-batch" or "#/prod-waste" /* SX-1.4 (D-191) */ or "#/scm-uom-conversion" or "#/scm-label" or "#/cost-standard" or "#/cost-actual" or "#/kpi-monthly" or "#/scm-zone" or "#/scm-location" or "#/scm-lot" or "#/scm-inv-txn" or "#/scm-inv-policy" or "#/scm-reservation" or "#/scm-consumption-var" or "#/qc-cleaning-result" or "#/log-return-inspection" or "#/log-packing-result" or "#/log-delivery-order" or "#/log-loading" or "#/log-gps" or "#/log-pod" or "#/log-container-return" or "#/hr-swap" or "#/wf-inbox?type=hr-swap" or "#/wf-inbox?type=qc-hold" or "#/wf-inbox?type=prod-batch" or "#/wf-inbox?type=scm-lot" or "#/wf-inbox?type=qc-inspection" /* QA-1.5 (D-190): mục duyệt QA ẩn, giữ quyền (HiddenKeepRights) */ or "#/sal-retail-order" or "#/sal-retail-product" or "#/sal-portal-content" /* GOLIVE-1.1: Bán lẻ tạm tắt, giữ quyền */ or "#/adm-company" or "#/adm-permission")).Should().BeEmpty("mọi mục được cấp trong ma trận (đang bật) đều có dòng quyền – #/menu-assignment (UI-6.12, D-90), #/crm-price-policy (UI-6.4, D-83), #/menu-change-request (UI-6.13, D-91), #/crm-location (UI-6.16, D-97) ẩn nhưng giữ quyền");
 
                 // Kiểm tay các ô đại diện của bảng ROADMAP MENU-5.1 (độc lập với bộ sinh). Cờ: Xem Thêm Sửa Xóa In Xuất Nhập.
                 string F(string role, string link) => actual.GetValueOrDefault((role, link), "0000000");
@@ -117,7 +117,7 @@ namespace AppDelicare.Tests.Security
                 F("OPS-KSTORE", "#/scm-po").Should().Be("0000000", "kho bảo quản không xem đơn mua");
                 F("OPS-DRV", "#/log-my-trip").Should().Be("1110000", "GH-2.3 (D-198 f): tài xế – Chuyến của tôi");
                 F("OPS-DRV", "#/log-route").Should().Be("0000000", "tài xế không có quyền điều phối");
-                F("OPS-DRV", "#/hr-my").Should().Be("1000000", "Việc của tôi");
+                F("OPS-DRV", "#/home").Should().Be("1000000", "HOME-1: Trang chủ");
                 F("OPS-KIT", "#/log-execution").Should().Be("1000000", "GH-2.3: bếp xem Sổ giao hàng");
                 F("OPS-LOG", "#/log-route").Should().StartWith("1", "điều phối giữ quyền Giao hàng hôm nay");
                 F("OPS-SCM", "#/scm-gr").Should().Be("1000000", "người mua không ghi sổ nhập");
@@ -145,7 +145,7 @@ namespace AppDelicare.Tests.Security
                 F("OPS-LOG", "#/crm-price-policy").Should().Be("0000000", "giá bán không lộ cho giao vận");
                 foreach (string role in roles)
                 {
-                    F(role, "#/hr-my").Should().Be("1000000", role + " vào Việc của tôi");
+                    F(role, "#/home").Should().Be("1000000", role + " vào Trang chủ (HOME-1)");
                 }
 
                 // Menu: 14 nhóm theo thứ tự, Việc của tôi đầu, Phê duyệt thứ 2, Kho / Giá thành có mục. // GOLIVE-1.1: nhóm Bán lẻ (#/group/02c) tạm tắt

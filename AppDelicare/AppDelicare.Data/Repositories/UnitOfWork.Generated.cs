@@ -278,5 +278,7 @@ namespace AppDelicare.Data.Repositories
         public IWarehouseRepository WarehouseRepository => _WarehouseRepository ??= new WarehouseRepository(this);
         private IWasteStandardRepository? _WasteStandardRepository;
         public IWasteStandardRepository WasteStandardRepository => _WasteStandardRepository ??= new WasteStandardRepository(this);
+        private IWorkTaskRepository? _WorkTaskRepository;
+        public IWorkTaskRepository WorkTaskRepository => _WorkTaskRepository ??= new WorkTaskRepository(this);
     }
 }

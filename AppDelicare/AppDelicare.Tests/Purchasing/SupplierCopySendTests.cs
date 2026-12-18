@@ -63,7 +63,7 @@ namespace AppDelicare.Tests.Purchasing
         {
             using var f = new InMemoryApiFactory();
             f.Clock.FixedNow = Today.AddHours(15);
-            Guid buyer = await UserAsync(f, true, "#/scm-purchase", "#/scm-po", "#/hr-my"); // PM-1 (D-180): thẻ việc Mua hàng theo quyền Sửa màn Mua hàng
+            Guid buyer = await UserAsync(f, true, "#/scm-purchase", "#/scm-po", "#/home"); // PM-1 (D-180): thẻ việc Mua hàng theo quyền Sửa màn Mua hàng
             Guid po = await PoAsync(f, PurchaseOrderStatus.Approved);
             using var c = f.CreateAuthorizedClient(buyer);
 

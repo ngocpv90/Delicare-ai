@@ -31,6 +31,8 @@ namespace AppDelicare.Services.Implement.Knowledge
         public string Status { get; set; } = "dang-theo-doi";
         public bool Overdue { get; set; }
         public List<string> Refs { get; set; } = [];
+        /// <summary>Người được giao (frontmatter assignee_id) – HOME-1.2 chuyển sang WorkTask.AssigneeUserId.</summary>
+        public Guid? AssigneeId { get; set; }
     }
 
     public sealed class KnowledgeTaskSetRequest
@@ -272,6 +274,7 @@ namespace AppDelicare.Services.Implement.Knowledge
                     Path = n.Path, Agent = parts.Length > 2 ? parts[1] : (n.Source.Replace("agent:", string.Empty).ToUpperInvariant()), Title = n.Title, Content = body,
                     CreatedAt = n.ValidFrom ?? DateTime.MinValue, Due = n.ReviewBy, Owner = lines.GetValueOrDefault("Người phụ trách"), Status = st == "xong" ? "xong" : "dang-theo-doi",
                     Overdue = st != "xong" && n.ReviewBy is { } d && d < clock.Today, Refs = n.Refs,
+                    AssigneeId = Guid.TryParse(n.Meta.GetValueOrDefault("assignee_id"), out var aid) ? aid : null,
                 };
             }).Where(t => includeDone || t.Status != "xong").OrderBy(t => t.Status == "xong").ThenBy(t => t.Due ?? DateTime.MaxValue).ToList();
             return new Results<KnowledgeTaskModel>(list, list.Count) { ResponseCode = 200, ResponseMessage = "OK" };

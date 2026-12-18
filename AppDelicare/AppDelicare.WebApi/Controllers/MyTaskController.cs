@@ -7,7 +7,7 @@ using Serilog;
 namespace AppDelicare.WebApi.Controllers
 {
     /// <summary>
-    /// KD-1.0 (D-165 b): nguồn việc "Việc của tôi" (không gắn bảng – màn <c>#/hr-my</c> theo PermissionConvention.ControllerScreens). Chỉ đọc;
+    /// KD-1.0 (D-165 b): nguồn việc "Việc của tôi" (không gắn bảng – màn <c>#/home</c> (HOME-1: trước là #/hr-my) theo PermissionConvention.ControllerScreens). Chỉ đọc;
     /// mỗi thẻ việc mang mã API hành động (khung cũ) + cờ <c>canAct</c>. Phạm vi theo người đăng nhập (KD chỉ thấy khách mình phụ trách).
     /// </summary>
     public class MyTaskController(IMyTaskService myTaskService) : BaseController

@@ -132,6 +132,21 @@ namespace AppDelicare.Services.Implement
         public static CommonResource? Find(string? resource)
             => string.IsNullOrWhiteSpace(resource) ? null : ByKey.GetValueOrDefault(resource.Trim());
 
+        /// <summary>
+        /// HOME-1.1 (D-200 h): loại chỉ để <b>đính kèm tệp</b> – KHÔNG nằm trong danh sách API dùng chung (GetList / xuất / lịch sử) vì quyền xem theo người liên quan
+        /// của từng bản ghi (WorkTask: người được giao / người giao / trưởng đơn vị), không theo quyền màn. Quyền tệp kiểm ở DocumentFileService.DenyOwnerAsync.
+        /// </summary>
+        public static readonly IReadOnlyList<CommonResource> FileOnly =
+        [
+            R<WorkTask>("Việc được giao", "wf-task", "Status", "DueAt", "TaskNo,Title", "TaskNo:Số việc,Title:Tiêu đề,Status", attachable: true),
+        ];
+
+        private static readonly Dictionary<string, CommonResource> FileOnlyByKey = FileOnly.ToDictionary(r => r.Key, StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>Tra loại chứng từ được đính kèm tệp: danh sách chung + loại chỉ-đính-kèm (FileOnly).</summary>
+        public static CommonResource? FindAttachable(string? resource)
+            => Find(resource) ?? (string.IsNullOrWhiteSpace(resource) ? null : FileOnlyByKey.GetValueOrDefault(resource.Trim()));
+
         /// <summary>Cột khóa ngoại → nhãn hiển thị khi xuất (tên / mã của bản ghi được tham chiếu).</summary>
         public static readonly IReadOnlyDictionary<string, CommonLookup> Lookups = new Dictionary<string, CommonLookup>(StringComparer.OrdinalIgnoreCase)
         {

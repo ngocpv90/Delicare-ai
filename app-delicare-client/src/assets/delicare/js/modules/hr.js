@@ -191,6 +191,7 @@
       }; } });
   }
   APP.proxyCheck = proxyCheck;
+  APP.selfCheck = selfCheck; // HOME-1: khối "Công của tôi" ở Trang chủ
   function markAbsent() {
     const ou = at.ou && Store.get('OrganizationUnit', at.ou);
     UI.modal({ title: 'Chốt vắng', size: 'sm',

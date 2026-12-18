@@ -216,6 +216,22 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>BE2.6 (Catalog 206): bảng công chi tiết theo ca.</summary>
+        /// <summary>HOME-1.3 (D-200 d): "Công của tôi" – công tháng của nhân viên gắn với tài khoản đang đăng nhập (không cần quyền Chấm công).</summary>
+        [Security.SkipPermission] // chỉ dữ liệu của chính nhân viên (như LeaveRequest/GetMine)
+        [HttpGet("GetMyMonth")]
+        public async Task<IActionResult> GetMyMonth([FromQuery] DateTime? month)
+        {
+            try
+            {
+                return Ok(await _service.GetMyMonth(month));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetMyMonth: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         [HttpGet("GetTimesheetDetail")]
         public async Task<IActionResult> GetTimesheetDetail([FromQuery] TimesheetRequest request)
         {

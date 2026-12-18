@@ -68,6 +68,8 @@ namespace AppDelicare.Services.Implement
             [DocumentKind.StockTransfer] = new("CK", 4, false, [new(typeof(StockTransfer), ["TransferNumber"])]),
             // SCB-3 (D-161 f, GAP-SCB-06): số đơn mua tuần gom các PO ngày cùng tuần (nhiều dòng dùng chung 1 số – đọc MAX vẫn đúng).
             [DocumentKind.WeeklyPurchaseOrder] = new("DT", 3, false, [new(typeof(PurchaseOrder), ["WeeklyOrderNo"])]),
+            // HOME-1 (D-200 e): việc được giao / việc Agent sinh (bảng việc chung WorkTask).
+            [DocumentKind.WorkTask] = new("CV", 4, false, [new(typeof(WorkTask), ["TaskNo"])]),
 
             // ---------- Danh mục (dạng A) ----------
             // KHB / KHC dùng chung cột Customer.Code nhưng đếm riêng theo tiền tố (mã gốc khác nhau).

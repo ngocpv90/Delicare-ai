@@ -21,7 +21,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 | Menu › Mục | screen-id | OPS-SCM | OPS-SCM-HEAD |
 |---|---|---|---|
-| Việc của tôi › Việc của tôi | `hr-my` | X | X |
+| Trang chủ › Trang chủ | `home` | X | X |
+| Trang chủ › Giao việc | `wf-task` | X | X + Thêm |
 | Phê duyệt › Phiếu kiểm kê – cấp 1 | `wf-inbox?type=scm-stockcount` | — | Duyệt |
 | Phê duyệt › Xếp xe chưa đủ hàng | `wf-inbox?type=log-load-short` | — | Duyệt |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | Duyệt |

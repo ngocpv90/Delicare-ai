@@ -90,10 +90,10 @@ namespace AppDelicare.Tests.HrAccount
             using var me = _factory.CreateAuthorizedClient(user);
             var cur = (await me.GetResultAsync("/api/User/GetCurrent")).Ok();
             cur.GetProperty("primaryGroupId").GetGuid().Should().Be(kit);
-            cur.GetProperty("homeScreen").GetString().Should().Be("hr-my", "VCT-1: vai trò chính (Kho) vào Việc của tôi, không theo hợp quyền của nhóm Kế hoạch");
+            cur.GetProperty("homeScreen").GetString().Should().Be("home", "HOME-1 (D-200 a): mọi tài khoản vào Trang chủ");
 
             (await admin.PutFormAsync("/api/User/Update", UpdateForm(user, "rm.kitplan", $"{kit},{plan}", plan))).Ok();
-            (await me.GetResultAsync("/api/User/GetCurrent")).Ok().GetProperty("homeScreen").GetString().Should().Be("dash-exec");
+            (await me.GetResultAsync("/api/User/GetCurrent")).Ok().GetProperty("homeScreen").GetString().Should().Be("home", "HOME-1: đổi vai trò chính vẫn vào Trang chủ");
 
             // Vai trò chính không thuộc tập nhóm → giữ vai trò chính cũ.
             (await admin.PutFormAsync("/api/User/Update", UpdateForm(user, "rm.kitplan", $"{kit},{plan}", Guid.NewGuid()))).Ok();

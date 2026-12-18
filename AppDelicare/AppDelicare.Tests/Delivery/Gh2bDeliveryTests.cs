@@ -76,7 +76,7 @@ namespace AppDelicare.Tests.Delivery
                 db.User.Add(new User { Id = user, UserName = "gh2b.plan", IsActive = true, AccountType = "INTERNAL", PrimaryGroupId = group });
                 db.UserGroup.Add(new UserGroup { Id = group, Name = "gh2b.plan", Code = "GH2B.PLAN" });
                 db.UserClaim.Add(new UserClaim { Id = Guid.NewGuid(), UserId = user, UserGroupId = group });
-                foreach (var (screen, edit) in new[] { (PackagingNormService.ScreenId, true), ("hr-my", false) })
+                foreach (var (screen, edit) in new[] { (PackagingNormService.ScreenId, true), ("home", false) })
                 {
                     var menu = await db.ObjectMenu.FirstOrDefaultAsync(m => m.MetaLink == "#/" + screen);
                     if (menu == null)

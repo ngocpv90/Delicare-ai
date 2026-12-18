@@ -18,7 +18,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 | Menu › Mục | screen-id | SAL-SALES | SAL-CON | SAL-HEAD | SAL-CS |
 |---|---|---|---|---|---|
-| Việc của tôi › Việc của tôi | `hr-my` | X | X | X | X |
+| Trang chủ › Trang chủ | `home` | X | X | X | X |
+| Trang chủ › Giao việc | `wf-task` | X | X | X + Thêm | X |
 | Phê duyệt › Đơn đặt suất (sửa sau chốt) | `wf-inbox?type=crm-order` | — | — | Duyệt | — |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | Duyệt | Duyệt | Duyệt |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | — | — | Duyệt | — |

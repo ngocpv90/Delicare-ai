@@ -245,7 +245,7 @@ namespace AppDelicare.WebApi.Security
         {
             ["Dashboard"] = "dash-exec",
             ["BillingStatement"] = "crm-billing", // BIZ-3.2
-            ["MyTask"] = "hr-my", // KD-1.0 (D-165 b): nguồn việc Việc của tôi
+            ["MyTask"] = "home", // KD-1.0 (D-165 b): nguồn việc Việc của tôi – HOME-1 (D-200 a): hr-my gộp vào Trang chủ
             ["WarehouseToday"] = "scm-today", // KHO-2.2 (D-164 c): Kho hôm nay
             ["KitchenStore"] = "scm-kstore", // SCB-2.2 (D-164 d): Kho bảo quản hôm nay – RecordYield gắn quyền prod-batch
             ["QcReview"] = "qc-review", // QA-1.2 (D-190): Hậu kiểm QA – DecideHold gắn quyền Duyệt qc-hold, FixDone mở cho nhóm được giao

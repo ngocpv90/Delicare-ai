@@ -136,7 +136,7 @@ namespace AppDelicare.Tests.Production
             // Ghi sổ thẳng phiếu bếp xin (chưa chọn lô) bị chặn – phải "Lập phiếu xuất" (UpdateDraft) để chọn lô.
             (await c.PostFormAsync("/api/MaterialIssue/Post", ("Id", issueId))).Fail("chưa chọn lô");
 
-            using var storekeeper = _factory.CreateAuthorizedClient(await UserAsync(["scm-today", "hr-my"], edit: ["scm-issue"]));
+            using var storekeeper = _factory.CreateAuthorizedClient(await UserAsync(["scm-today", "home"], edit: ["scm-issue"]));
             var tasks = (await storekeeper.GetResultAsync("/api/MyTask/GetMine")).Ok().GetProperty("listTask").EnumerateArray();
             tasks.Should().Contain(t => t.GetProperty("kind").GetString() == "ISSUE_EXTRA");
 

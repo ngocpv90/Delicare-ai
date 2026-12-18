@@ -58,6 +58,7 @@ namespace AppDelicare.Services.Mapping
             CreateMap<UserExternalIdentityRequest, UserExternalIdentity>();
             CreateMap<VehicleRequest, Vehicle>();
             CreateMap<WasteStandardRequest, WasteStandard>();
+            CreateMap<WorkTaskRequest, WorkTask>();
         }
     }
 }

@@ -53,7 +53,7 @@ namespace AppDelicare.Tests.Common
                 }
             }
             // KD-1.8: "Việc của tôi" (hr-my) là màn nghiệp vụ không gắn bảng (MyTaskController) – không có trong ScreenMap.ByClass.
-            CommonService.AlertScreens.Values.Should().OnlyContain(s => ScreenMap.ByClass.Values.Contains(s) || s == "hr-my" || s == "qc-review" /* QA-1.2: màn không gắn bảng */, "route cảnh báo phải là màn hình có thật");
+            CommonService.AlertScreens.Values.Should().OnlyContain(s => ScreenMap.ByClass.Values.Contains(s) || s == "hr-my" || s == "home" || s == "qc-review" /* QA-1.2: màn không gắn bảng */, "route cảnh báo phải là màn hình có thật");
             CommonService.Fold("Đơn Hàng Tồn Kho").Should().Be("don hang ton kho");
         }
 

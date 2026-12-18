@@ -62,7 +62,7 @@ namespace AppDelicare.Tests.Common
                 db.CustomerComplaint.Add(new CustomerComplaint { Id = Guid.NewGuid(), ComplaintNo = "PA-CS2-NEW", CustomerId = cus, Description = "Vừa nhận", ReceivedAt = Today.AddHours(8), SlaDueAt = Today.AddDays(1), ComplaintStatus = ComplaintStatus.Open });
                 return Task.CompletedTask;
             });
-            Guid cs = await UserAsync(f, "cs2.cs", ("log-complaint", true, false), ("hr-my", false, false));
+            Guid cs = await UserAsync(f, "cs2.cs", ("log-complaint", true, false), ("home", false, false));
             using var c = f.CreateAuthorizedClient(cs);
             var fresh = Tasks((await c.GetResultAsync("/api/MyTask/GetMine")).Ok()).Where(t => t.GetProperty("kind").GetString() == "COMPLAINT_NEW").Select(t => t.GetProperty("objectNo").GetString()).ToList();
             fresh.Should().HaveCount(MyTaskService.ComplaintNewRows);
@@ -87,7 +87,7 @@ namespace AppDelicare.Tests.Common
             });
 
             // Người được Sửa phản ánh / hợp đồng / điều phối thấy đủ 3 nhóm việc.
-            Guid cs = await UserAsync(f, "vct1.cs", ("log-complaint", true, false), ("crm-contract", true, false), ("log-route", true, false), ("hr-my", false, false));
+            Guid cs = await UserAsync(f, "vct1.cs", ("log-complaint", true, false), ("crm-contract", true, false), ("log-route", true, false), ("home", false, false));
             using var c = f.CreateAuthorizedClient(cs);
             var board = (await c.GetResultAsync("/api/MyTask/GetMine")).Ok();
             var take = Tasks(board).Single(t => t.GetProperty("kind").GetString() == "COMPLAINT_NEW");
@@ -107,7 +107,7 @@ namespace AppDelicare.Tests.Common
             due.GetProperty("urgency").GetString().Should().Be(MyTaskUrgency.High);
 
             // Chỉ được Xem (không Sửa) → không có dòng nào của 3 nhóm này.
-            Guid viewer = await UserAsync(f, "vct1.view", ("log-complaint", false, false), ("crm-contract", false, false), ("log-route", false, false), ("hr-my", false, false));
+            Guid viewer = await UserAsync(f, "vct1.view", ("log-complaint", false, false), ("crm-contract", false, false), ("log-route", false, false), ("home", false, false));
             using var v = f.CreateAuthorizedClient(viewer);
             Kinds((await v.GetResultAsync("/api/MyTask/GetMine")).Ok()).Should().NotContain(k => k!.StartsWith("COMPLAINT") || k.StartsWith("CONTRACT") || k.StartsWith("DISPATCH"));
         }
@@ -146,7 +146,7 @@ namespace AppDelicare.Tests.Common
             news.GetProperty("detail").GetString().Should().Contain("Còn dùng được");
             var alerts = (await c.GetResultAsync("/api/Common/GetAlerts")).ListData;
             var bell = alerts.EnumerateArray().Single(x => x.GetProperty("code").GetString() == CommonService.AlertCode.MyNews);
-            bell.GetProperty("route").GetString().Should().Be("#/hr-my?tab=news");
+            bell.GetProperty("route").GetString().Should().Be("#/home?tab=news");
             bell.GetProperty("count").GetInt32().Should().Be(1);
 
             // Quá 24 giờ → hết tin.
@@ -155,13 +155,13 @@ namespace AppDelicare.Tests.Common
         }
 
         [Fact]
-        public async Task Home_screen_is_dashboard_only_with_view_and_export_otherwise_my_tasks()
+        public async Task Home_screen_is_trang_chu_for_every_user_HOME1()
         {
             using var f = new InMemoryApiFactory();
-            Guid exec = await UserAsync(f, "vct1.exec", ("dash-exec", false, true), ("hr-my", false, false));
-            Guid acc = await UserAsync(f, "vct1.acc", ("dash-exec", false, false), ("hr-my", false, false));
-            Guid wh = await UserAsync(f, "vct1.wh", ("scm-today", true, false), ("hr-my", false, false));
-            foreach (var (u, home) in new[] { (exec, "dash-exec"), (acc, "hr-my"), (wh, "hr-my") })
+            Guid exec = await UserAsync(f, "vct1.exec", ("dash-exec", false, true), ("home", false, false));
+            Guid acc = await UserAsync(f, "vct1.acc", ("dash-exec", false, false), ("home", false, false));
+            Guid wh = await UserAsync(f, "vct1.wh", ("scm-today", true, false), ("home", false, false));
+            foreach (var (u, home) in new[] { (exec, "home"), (acc, "home"), (wh, "home") }) // HOME-1 (D-200 a): Trang chủ là trang đầu của mọi tài khoản
             {
                 using var c = f.CreateAuthorizedClient(u);
                 (await c.GetResultAsync("/api/User/GetCurrent")).Ok().GetProperty("homeScreen").GetString().Should().Be(home);
