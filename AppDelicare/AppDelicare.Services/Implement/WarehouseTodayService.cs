@@ -331,7 +331,7 @@ namespace AppDelicare.Services.Implement
         {
             var db = unitOfWork.DbContext;
             DateTime today = clock.Today;
-            var rows = await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, warehouseId, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince);
+            var rows = await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, warehouseId, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince, issueRules: _rules.Issue);
             var stock = rows.GroupBy(r => r.IngredientId).Select(g => new
             {
                 Id = g.Key, g.First().IngredientCode, g.First().IngredientName, g.First().UnitName,

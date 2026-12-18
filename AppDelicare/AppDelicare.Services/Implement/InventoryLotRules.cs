@@ -88,9 +88,11 @@ namespace AppDelicare.Services.Implement
         /// <summary>
         /// Tồn theo dòng InventoryBalance + thông tin lô + lý do chặn + thứ tự xuất (PickRank theo lô trong từng (kho, nguyên liệu)).
         /// <paramref name="defaultExpiringDays"/> = BusinessRules:ExpiringLotDays (chính sách tồn có ExpiryWarningDays thì dùng số đó).
+        /// <paramref name="issueRules"/> = BusinessRules:Issue (ngưỡng ưu tiên bao dở – LOTX-1b); null → giá trị mặc định (khô 30 · tươi 1).
         /// </summary>
         public static async Task<List<InventoryLotBalanceModel>> LoadAsync(DatabaseContext db, DateTime today, int defaultExpiringDays,
-            Guid? warehouseId = null, Guid? ingredientId = null, Guid? materialLotId = null, bool includeZero = false, bool prepFull = false, DateTime? fullSince = null)
+            Guid? warehouseId = null, Guid? ingredientId = null, Guid? materialLotId = null, bool includeZero = false, bool prepFull = false, DateTime? fullSince = null,
+            AppDelicare.Model.Option.IssueRulesOptions? issueRules = null)
         {
             today = today.Date;
             var balances = await db.InventoryBalance.AsNoTracking()
@@ -220,9 +222,9 @@ namespace AppDelicare.Services.Implement
                     row.OpenPack = open;
                 }
             }
-            // Bao dở chỉ được ưu tiên khi hạn dùng không muộn hơn lô hạn sớm nhất quá ngưỡng hỏi lý do (khô > 30 ngày, tươi ≥ 1 ngày – mặc định
-            // BusinessRules:Issue) – tránh gợi ý bao dở hạn muộn làm lô hạn sớm quá hạn.
-            var tol = new AppDelicare.Model.Option.IssueRulesOptions();
+            // Bao dở chỉ được ưu tiên khi hạn dùng không muộn hơn lô hạn sớm nhất quá ngưỡng hỏi lý do (BusinessRules:Issue:FefoToleranceDaysDry /
+            // FefoToleranceDaysFresh – cùng ngưỡng với lúc quét) – tránh gợi ý bao dở hạn muộn làm lô hạn sớm quá hạn.
+            var tol = issueRules ?? new AppDelicare.Model.Option.IssueRulesOptions();
             foreach (var group in rows.Where(r => r.BlockReason == null && r.MaterialLotId != null).GroupBy(r => (r.WarehouseId, r.IngredientId)))
             {
                 DateTime? earliest = group.Min(r => r.ExpiryDate?.Date);

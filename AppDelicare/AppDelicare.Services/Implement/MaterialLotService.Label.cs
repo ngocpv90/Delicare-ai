@@ -102,7 +102,7 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<LotCodeModel>.Fail($"Không tìm thấy lô \"{LotCodeRules.Parse(code) ?? code?.Trim()}\"");
                 }
-                var rows = await InventoryLotRules.LoadAsync(db, _clock.Today, _rules.ExpiringLotDays, materialLotId: lot.Id, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince);
+                var rows = await InventoryLotRules.LoadAsync(db, _clock.Today, _rules.ExpiringLotDays, materialLotId: lot.Id, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince, issueRules: _rules.Issue);
                 return Result<LotCodeModel>.Success(new LotCodeModel
                 {
                     Id = lot.Id, LotNumber = LotCodeRules.LotNumberOf(lot), IngredientId = lot.IngredientId,

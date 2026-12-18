@@ -25,6 +25,7 @@
     if (!id) { el.innerHTML = APP.header(f, '', { noNote: true }) + failBox('Chưa chọn nhà cung cấp – mở từ danh sách nhà cung cấp.'); return; }
     const local = Store.get('Supplier', id);
     // PM-2 (D-183 g): ?tab=price[&eff=exp] (cảnh báo Giá sắp hết hạn) → mở thẳng tab Bảng giá nguyên liệu, lọc hiệu lực.
+    if (params.tab === 'waste') { APP._wantTab = 'Hao hụt'; APP._wantTabAt = Date.now(); } // HHN-1
     if (params.tab === 'price') { APP._wantTab = 'Bảng giá nguyên liệu'; APP._wantTabAt = Date.now(); if (APP.supplierPriceEff) APP.supplierPriceEff(params.eff === 'exp' ? 'exp' : 'act'); }
     el.innerHTML = `<div class="page-head"><div><div class="breadcrumb small"><a href="javascript:void 0" data-back>${I('down')} Danh sách nhà cung cấp</a> / <span data-s360code>${esc(local ? local.Code || '' : '')}</span></div></div></div>
       <!-- UI-2R fix (D-80 d): 1 khung bọc dòng tên + hàng chỉ số gọn (.kpis.compact) --><div class="card d360-top"><div data-s360head>${local ? headHtml({ supplier: local }, true) : loading}</div>
@@ -293,6 +294,7 @@
     { label: 'Nhận hàng và QC', screen: 'scm-gr', render: receiptTab },
     { label: 'Lô nguyên liệu', screen: 'scm-lot', render: lotTab },
     { label: 'Sự cố', screen: 'qc-supplier-issue', render: issueTab },
+    { label: 'Hao hụt', screen: 'dash-waste', render: (box, d, id) => APP.supplierWasteTab ? APP.supplierWasteTab(box, d, id) : (box.innerHTML = '<div class="muted small">Tính năng chưa được nâng cấp. Vui lòng liên hệ quản trị viên.</div>') }, // HHN-1 (D-203 k)
     { label: 'Tri thức', render: (box, d, id) => APP.D360.knowledgeTab('supplier')(box, d, id) }, // AI-17 (D-133)
     { label: 'Tài liệu', render: (box, d, id) => APP.D360.documentsTab('Supplier', Store.perm('scm-supplier').edit !== false)(box, d, id) },
     { label: 'Lịch sử', render: APP.D360.historyTab('Supplier') },
