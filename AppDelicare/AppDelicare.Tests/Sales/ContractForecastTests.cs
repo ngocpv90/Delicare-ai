@@ -418,6 +418,48 @@ namespace AppDelicare.Tests.Sales
             string.Join("\n", await Q(db => db.AuditChange.AsNoTracking().Where(a => a.IdChange == order && a.Action == "ChangeAfterCutoff").Select(a => a.Changes).ToListAsync())).Should().Contain("Từ chối sửa đơn sau giờ chốt: Bếp không kịp");
         }
 
+        // ------------------------------------------------------------------ LOG4-E05-4: duyệt sửa sau giờ chốt → đơn giao + điểm dừng theo số mới
+        [Fact]
+        public async Task Order_change_after_cutoff_approval_updates_planned_delivery_order_and_route_stop()
+        {
+            var s = await SeedAsync("LOG4-E05");
+            using var c = _factory.CreateAuthorizedClient();
+            Guid order = await ConfirmedOrderAsync(c, s, s.LocA, 120);
+            Guid line = await Q(db => db.OrderLine.Where(l => l.OrderId == order && !l.IsDeleted).Select(l => l.Id).SingleAsync());
+            Guid route = Guid.NewGuid(), delivery = Guid.NewGuid(), stop = Guid.NewGuid();
+            await _factory.SeedAsync(db =>
+            {
+                db.DeliveryRoute.Add(new DeliveryRoute { Id = route, RouteNo = "CX-LOG4-01", Code = "CX-LOG4-01", DeliveryDate = MealDate, Status = "Planned" });
+                db.DeliveryOrder.Add(new DeliveryOrder { Id = delivery, DeliveryNumber = "GH-LOG4-01", OrderId = order, CustomerId = s.Customer, CustomerDeliveryLocationId = s.LocA,
+                    DeliveryDate = MealDate, PlannedDeliveryTime = MealDate, Status = "Planned", DeliveryRouteId = route, MealQuantity = 120 });
+                db.DeliveryStop.Add(new DeliveryStop { Id = stop, DeliveryRouteId = route, DeliveryOrderId = delivery, CustomerId = s.Customer, DeliveryLocationId = s.LocA, SequenceNo = 1, PlannedMealQty = 120, StopStatus = "Planned" });
+                return Task.CompletedTask;
+            });
+            _factory.Clock.FixedNow = AfterCutoff;
+            async Task ApproveChange(decimal qty)
+            {
+                (await PostJson(c, "/api/Order/RequestChange", new { id = order, reason = "Khách đổi số", listLine = new[] { new { id = line, quantity = qty } } })).Ok();
+                var req = await Q(db => db.ApprovalRequest.AsNoTracking().SingleAsync(a => a.BusinessId == order && a.RequestStatus == "Pending"));
+                (await c.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", req.Id), ("Approve", true))).Ok();
+            }
+            try
+            {
+                await ApproveChange(125);
+                (await Q(db => db.DeliveryOrder.AsNoTracking().SingleAsync(d => d.Id == delivery))).MealQuantity.Should().Be(125, "đơn giao theo số đã duyệt");
+                (await Q(db => db.DeliveryStop.AsNoTracking().SingleAsync(x => x.Id == stop))).PlannedMealQty.Should().Be(125, "chuyến xe theo số đã duyệt");
+                string.Join("\n", await Q(db => db.AuditChange.AsNoTracking().Where(a => a.IdChange == order && a.Action == "ChangeAfterCutoff").Select(a => a.Changes).ToListAsync()))
+                    .Should().Contain("GH-LOG4-01 → 125 suất");
+
+                await ApproveChange(110);
+                (await Q(db => db.DeliveryOrder.AsNoTracking().SingleAsync(d => d.Id == delivery))).MealQuantity.Should().Be(110);
+                (await Q(db => db.DeliveryStop.AsNoTracking().SingleAsync(x => x.Id == stop))).PlannedMealQty.Should().Be(110);
+            }
+            finally
+            {
+                _factory.Clock.FixedNow = BeforeCutoff;
+            }
+        }
+
         // ------------------------------------------------------------------ KD-1.1 (D-165 e, h): một hàm mốc – 3 khung giờ
         [Fact]
         public void Order_change_window_has_three_slots_and_reason_catalog()
