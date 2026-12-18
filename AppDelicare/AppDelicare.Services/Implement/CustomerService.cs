@@ -22,7 +22,8 @@ namespace AppDelicare.Services.Implement
 {
     public partial class CustomerService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper
         , IAuditChangeService auditChangeService, IClock clock, IDocumentNumberService documentNumberService, ICurrentActor currentActor
-        , IPackagingLedgerService packagingLedgerService, IOptions<BusinessRulesOptions> rules, IPermissionService permissionService) : ICustomerService
+        , IPackagingLedgerService packagingLedgerService, IOptions<BusinessRulesOptions> rules, IPermissionService permissionService
+        , ITaxCodeLookupService taxCodeLookup) : ICustomerService
     {
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
         private readonly IDapperRepository _dapperRepository = dapperRepository;
@@ -123,7 +124,15 @@ namespace AppDelicare.Services.Implement
                         result = "Loại thao tác lưu dữ liệu không hợp lệ.";
                         break;
                 }
-                _unitOfWork.CommitTransaction();
+                // CUST-1.A: lỗi nghiệp vụ (vd dòng liên hệ / điểm giao sai sau khi đã ghi đầu khách) → lùi cả transaction, không ghi dở.
+                if (!string.IsNullOrEmpty(result))
+                {
+                    _unitOfWork.RollbackTransaction();
+                }
+                else
+                {
+                    _unitOfWork.CommitTransaction();
+                }
                 if (!string.IsNullOrEmpty(result))
                 {
                     return new Result<bool>
@@ -138,7 +147,7 @@ namespace AppDelicare.Services.Implement
                     ResponseCode = Convert.ToInt32(HttpStatusCode.OK),
                     ResponseMessage = typeSave == ConstantHelper.TypeSave.Delete ? ConstantHelper.Message.DeleteSuccess
                         : _createdCode != null ? string.Join(" · ", new[] { string.Format(ConstantHelper.Message.SaveSuccessWithCode, "khách hàng", _createdCode) }.Concat(_createdExtras))
-                        : ConstantHelper.Message.SaveSuccess,
+                        : _updatedMessage ?? ConstantHelper.Message.SaveSuccess,
                     Data = true
                 };
             }
@@ -150,77 +159,6 @@ namespace AppDelicare.Services.Implement
             }
         }
 
-        /// <summary>
-        /// MA-1.2 (D-63 g–h): Code / CIF gửi lên bị bỏ qua – máy chủ sinh <c>KHB-NNNNN</c> / <c>KHC-NNNNN</c> theo loại, CIF = Code;
-        /// Name / DisplayName / CompanyId do máy chủ gán; kiểm bắt buộc + định dạng theo loại.
-        /// </summary>
-        private async Task<string> Insert(CustomerRequest request, string typeSave)
-        {
-            var invalid = await CheckRules(request, null);
-            if (!string.IsNullOrEmpty(invalid))
-            {
-                return invalid;
-            }
-            // UI-5.8: kiểm điểm giao đầu tiên TRƯỚC khi ghi – lỗi → không tạo khách (cùng transaction của Save).
-            var first = request.FirstLocation is { IsEmpty: false } fl ? fl : null;
-            if (first != null)
-            {
-                invalid = CheckFirstLocation(first);
-                if (!string.IsNullOrEmpty(invalid))
-                {
-                    return invalid;
-                }
-            }
-            var insert = _mapper.Map<Customer>(request);
-            insert.Code = await _documentNumberService.NextCodeAsync(CodeKind(request.CustomerType));
-            insert.CIF = insert.Code;
-            insert.CompanyId = await CreatorCompanyAsync() ?? request.CompanyId;
-            _unitOfWork.CustomerRepository.Add(insert);
-            await _unitOfWork.CustomerRepository.CommitAsync(typeSave);
-            _createdCode = insert.Code;
-
-            // UI-5.8 (D-63 r): khách doanh nghiệp → người liên hệ chính từ Người liên hệ + SĐT + email người liên hệ.
-            if (request.CustomerType == CustomerTypes.Business && request.ContactPersonName != null)
-            {
-                _unitOfWork.CustomerContactRepository.Add(new CustomerContact
-                {
-                    CustomerId = insert.Id, Name = request.ContactPersonName, FullName = request.ContactPersonName,
-                    Phone = request.ContactPersonPhone, Email = request.ContactPersonEmail, IsPrimary = true, Status = "Active",
-                });
-                await _unitOfWork.CustomerContactRepository.CommitAsync(typeSave);
-                _createdExtras.Add(ConstantHelper.Message.CustomerCreatedPrimaryContact);
-            }
-            if (first != null)
-            {
-                var location = new CustomerDeliveryLocation
-                {
-                    CustomerId = insert.Id, Code = await _documentNumberService.NextCodeAsync(DocumentKind.DeliveryLocation),
-                    Name = first.Name!.Trim(), Address = first.Address!.Trim(), DeliveryWindowFrom = first.DeliveryWindowFrom, DeliveryWindowTo = first.DeliveryWindowTo,
-                    ContactName = request.ContactPersonName ?? request.Name, ContactPhone = request.ContactPersonPhone ?? request.PhoneNumber, Status = "Active",
-                };
-                _unitOfWork.CustomerDeliveryLocationRepository.Add(location);
-                await _unitOfWork.CustomerDeliveryLocationRepository.CommitAsync(typeSave);
-                _createdExtras.Add(string.Format(ConstantHelper.Message.CustomerCreatedLocation, location.Code));
-            }
-            return string.Empty;
-        }
-
-        /// <summary>UI-5.8: điểm giao đầu tiên cần tên + địa chỉ; giờ nhận từ &lt; đến khi nhập đủ hai đầu.</summary>
-        private static string CheckFirstLocation(CustomerFirstLocationRequest first)
-        {
-            var missing = new List<string>();
-            if (string.IsNullOrWhiteSpace(first.Name)) missing.Add("tên điểm giao");
-            if (string.IsNullOrWhiteSpace(first.Address)) missing.Add("địa chỉ");
-            if (missing.Count > 0)
-            {
-                return string.Format(ConstantHelper.Message.CustomerFirstLocationRequired, string.Join(", ", missing));
-            }
-            if (first.DeliveryWindowFrom is { } from && first.DeliveryWindowTo is { } to && from >= to)
-            {
-                return ConstantHelper.Message.CustomerFirstLocationWindowInvalid;
-            }
-            return string.Empty;
-        }
 
         private static DocumentKind CodeKind(string? type) => type == CustomerTypes.Individual ? DocumentKind.CustomerIndividual : DocumentKind.CustomerBusiness;
 
@@ -235,52 +173,6 @@ namespace AppDelicare.Services.Implement
             return employee?.CompanyId;
         }
 
-        /// <summary>
-        /// MA-1.2: Code, CIF không đổi khi sửa (giá trị gửi lên bị bỏ qua). Đổi loại (D-63 i): khách chưa có hợp đồng / đơn → cấp mã mới theo loại mới
-        /// (mã cũ nằm trong lịch sử AuditChange); đã có → báo lỗi. Giá trị loại cũ (HOSPITAL…) tính là Doanh nghiệp.
-        /// </summary>
-        private async Task<string> Update(CustomerRequest request, string typeSave)
-        {
-            if (CustomerExternalData.Validate(request.ExternalData) is { } externalError)
-            {
-                return externalError;
-            }
-            var exist = request.Id == null ? null : _unitOfWork.CustomerRepository.GetSingle(x => x.Id == request.Id && !x.IsDeleted);
-            if (exist == null)
-            {
-                return ConstantHelper.Message.RecordNotFoundMessage;
-            }
-            var invalid = await CheckRules(request, exist);
-            if (!string.IsNullOrEmpty(invalid))
-            {
-                return invalid;
-            }
-            string oldType = CustomerTypes.Effective(exist.CustomerType);
-            string? code = exist.Code, cif = exist.CIF;
-            Guid? companyId = exist.CompanyId ?? request.CompanyId;
-            if (request.CustomerType != oldType)
-            {
-                var db = _unitOfWork.DbContext;
-                Guid id = exist.Id;
-                if (await db.Contract.AnyAsync(x => x.CustomerId == id && !x.IsDeleted) || await db.Order.AnyAsync(x => x.CustomerId == id && !x.IsDeleted))
-                {
-                    return string.Format(ConstantHelper.Message.CustomerTypeLocked, exist.Code);
-                }
-                code = await _documentNumberService.NextCodeAsync(CodeKind(request.CustomerType));
-                cif = code;
-                Log.Information(string.Concat("[", GetType().Name, "]", " Update: ", string.Format(ConstantHelper.Message.CustomerTypeChanged, exist.Code, code)));
-            }
-            string? oldExternal = exist.ExternalData;
-            var update = _mapper.Map(request, exist);
-            // BIZ-3.6: ExternalData gộp khóa (không ghi đè cả cột): trống = giữ nguyên; khóa = null → bỏ khóa.
-            update.ExternalData = CustomerExternalData.Merge(oldExternal, request.ExternalData);
-            update.Code = code;
-            update.CIF = cif;
-            update.CompanyId = companyId;
-            _unitOfWork.CustomerRepository.Update(update);
-            await _unitOfWork.CustomerRepository.CommitAsync(typeSave);
-            return string.Empty;
-        }
 
         private async Task<string> Delete(Guid? id, string typeSave)
         {
@@ -303,224 +195,7 @@ namespace AppDelicare.Services.Implement
             return string.Empty;
         }
 
-        public async Task<IResult<Customer>> GetById(Guid id)
-        {
-            try
-            {
-                var data = await _unitOfWork.CustomerRepository.GetSingleAsync(x => x.Id == id && !x.IsDeleted);
-                if (data == null)
-                {
-                    return new Result<Customer>
-                    {
-                        ResponseCode = Convert.ToInt32(HttpStatusCode.BadRequest),
-                        ResponseMessage = ConstantHelper.Message.RecordNotFoundMessage,
-                        Data = null,
-                    };
-                }
-                return new Result<Customer>
-                {
-                    ResponseCode = Convert.ToInt32(HttpStatusCode.OK),
-                    ResponseMessage = ConstantHelper.Message.GetAllSuccessfully,
-                    Data = data,
-                };
-            }
-            catch (Exception ex)
-            {
-                Log.Error(string.Concat("[", GetType().Name, "]", " GetById: ", ex.ToString()));
-                throw;
-            }
-        }
 
-        /// <summary>
-        /// MA-1.2 (D-63 f–h): chuẩn hóa + kiểm theo loại, sửa trực tiếp <paramref name="request"/>: xóa trống trường không thuộc loại,
-        /// gán Name / DisplayName, điện thoại về dạng gọn. Kiểm hết ở máy chủ (không dựa vào giao diện). Trả thông báo lỗi đầu tiên.
-        /// </summary>
-        private async Task<string> CheckRules(CustomerRequest request, Customer? exist)
-        {
-            string? type = CustomerTypes.Normalize(request.CustomerType);
-            if (type == null)
-            {
-                return ConstantHelper.Message.CustomerTypeInvalid;
-            }
-            request.CustomerType = type;
-            request.Status = string.IsNullOrWhiteSpace(request.Status) ? (exist?.Status ?? "Active") : request.Status.Trim();
-            if (request.Status is not ("Active" or "Inactive"))
-            {
-                return ConstantHelper.Message.CustomerStatusInvalid;
-            }
-            // Cột Phone cũ của request (không có trong bảng) → PhoneNumber.
-            request.PhoneNumber = CleanPhone(Clean(request.PhoneNumber) ?? Clean(request.Phone));
-            request.Phone = null;
-            request.ContactPersonPhone = CleanPhone(Clean(request.ContactPersonPhone));
-            request.Email = Clean(request.Email);
-            request.ContactPersonEmail = Clean(request.ContactPersonEmail);
-            request.TaxCode = Clean(request.TaxCode);
-            request.IdentityNumber = Clean(request.IdentityNumber);
-            request.Address = Clean(request.Address);
-            string title = CustomerTypes.Title(type);
-            var missing = new List<string>();
-            void Need(string? value, string label) { if (string.IsNullOrWhiteSpace(value)) missing.Add(label); }
-            DateTime today = clock.Today;
-            // D-63 g: chi nhánh phục vụ bắt buộc – chỉ khi hệ thống đã khai báo chi nhánh (OrganizationUnit.UnitType = BRANCH).
-            // Chưa có chi nhánh nào (1 pháp nhân, 1 bếp) → không bắt buộc (PROPOSED – BA/PO CONFIRM).
-            var branchIds = await _unitOfWork.DbContext.OrganizationUnit.AsNoTracking()
-                .Where(x => !x.IsDeleted && x.UnitType == OrganizationUnitService.BranchType).Select(x => x.Id).Take(2).ToListAsync();
-            bool branchRequired = branchIds.Count > 0;
-            // FIX-E2E-1.1 (D-163 h, #2): đúng 1 chi nhánh → giao diện ẩn ô, máy chủ tự gán chi nhánh đó.
-            if (request.BranchId == null && branchIds.Count == 1)
-            {
-                request.BranchId = branchIds[0];
-            }
-
-            if (type == CustomerTypes.Business)
-            {
-                // Trường của cá nhân → xóa trống.
-                request.FirstName = request.LastName = request.Gender = request.IdentityNumber = request.IdentityPlace = request.Occupation = null;
-                request.DateOfBirth = request.IdentityDate = null;
-                request.LegalName = Clean(request.LegalName);
-                request.DisplayName = Clean(request.DisplayName);
-                request.LegalRepresentativeName = Clean(request.LegalRepresentativeName);
-                request.ContactPersonName = Clean(request.ContactPersonName);
-                Need(request.LegalName, "Tên doanh nghiệp");
-                Need(request.DisplayName, "Tên giao dịch");
-                Need(request.TaxCode, "Mã số thuế");
-                Need(request.LegalRepresentativeName, "Người đại diện pháp luật");
-                Need(request.ContactPersonName, "Người liên hệ");
-                Need(request.ContactPersonPhone, "SĐT người liên hệ");
-                Need(request.Address, "Địa chỉ");
-                Need(request.PhoneNumber, "Điện thoại");
-                if (request.BranchId == null && branchRequired) missing.Add("Chi nhánh phục vụ");
-                if (missing.Count > 0)
-                {
-                    return string.Format(ConstantHelper.Message.CustomerFieldRequired, title.ToLowerInvariant(), string.Join(", ", missing));
-                }
-                if (!BusinessTaxCode().IsMatch(request.TaxCode!))
-                {
-                    return string.Format(ConstantHelper.Message.CustomerTaxCodeInvalid, request.TaxCode);
-                }
-                request.BusinessRegistrationNumber = Clean(request.BusinessRegistrationNumber) ?? request.TaxCode;
-                if (request.RegistrationDate?.Date > today)
-                {
-                    return string.Format(ConstantHelper.Message.CustomerDateInFuture, "Ngày cấp ĐKKD");
-                }
-                string tax = request.TaxCode!;
-                var dup = await _unitOfWork.CustomerRepository.GetAll().AsNoTracking()
-                    .Where(x => x.TaxCode == tax && x.Id != request.Id && !x.IsDeleted && x.CustomerType != CustomerTypes.Individual)
-                    .Select(x => x.Code).FirstOrDefaultAsync();
-                if (dup != null)
-                {
-                    return string.Format(ConstantHelper.Message.CustomerTaxCodeExist, tax, dup);
-                }
-                request.Name = request.LegalName;
-            }
-            else
-            {
-                // Trường của doanh nghiệp → xóa trống.
-                request.LegalName = request.BusinessRegistrationNumber = request.RegistrationPlace = request.LegalRepresentativeName = null;
-                request.ContactPersonName = request.ContactPersonPhone = request.ContactPersonEmail = request.Industry = request.CompanySize = null;
-                request.RegistrationDate = null;
-                request.LastName = Clean(request.LastName);
-                request.FirstName = Clean(request.FirstName);
-                Need(request.LastName, "Họ");
-                Need(request.FirstName, "Tên");
-                Need(request.Address, "Địa chỉ");
-                Need(request.PhoneNumber, "Điện thoại");
-                if (request.BranchId == null && branchRequired) missing.Add("Chi nhánh phục vụ");
-                if (missing.Count > 0)
-                {
-                    return string.Format(ConstantHelper.Message.CustomerFieldRequired, title.ToLowerInvariant(), string.Join(", ", missing));
-                }
-                if (request.DateOfBirth?.Date > today)
-                {
-                    return string.Format(ConstantHelper.Message.CustomerDateInFuture, "Ngày sinh");
-                }
-                if (request.IdentityDate is { } idDate && (idDate.Date > today || (request.DateOfBirth is { } dob && idDate.Date < dob.Date)))
-                {
-                    return ConstantHelper.Message.CustomerIdentityDateInvalid;
-                }
-                if (request.TaxCode != null && !PersonalTaxCode().IsMatch(request.TaxCode))
-                {
-                    return string.Format(ConstantHelper.Message.CustomerPersonalTaxCodeInvalid, request.TaxCode);
-                }
-                if (request.IdentityNumber != null)
-                {
-                    if (!IdentityNumber().IsMatch(request.IdentityNumber))
-                    {
-                        return string.Format(ConstantHelper.Message.CustomerIdentityInvalid, request.IdentityNumber);
-                    }
-                    string idNo = request.IdentityNumber;
-                    var dup = await _unitOfWork.CustomerRepository.GetAll().AsNoTracking()
-                        .Where(x => x.IdentityNumber == idNo && x.Id != request.Id && !x.IsDeleted && x.CustomerType == CustomerTypes.Individual)
-                        .Select(x => x.Code).FirstOrDefaultAsync();
-                    if (dup != null)
-                    {
-                        return string.Format(ConstantHelper.Message.CustomerIdentityExist, idNo, dup);
-                    }
-                }
-                request.Name = request.LastName + " " + request.FirstName;
-                request.DisplayName = request.Name;
-            }
-
-            // UI-5.3 (D-63 r): Ngành / Quy mô / Giới tính / Nguồn chỉ nhận mã trong danh mục (giá trị cũ ngoài danh mục giữ được khi không sửa).
-            string? catalogError;
-            (request.Industry, catalogError) = CustomerCatalogs.Check("Industry", request.Industry, exist?.Industry);
-            if (catalogError != null) return catalogError;
-            (request.CompanySize, catalogError) = CustomerCatalogs.Check("CompanySize", request.CompanySize, exist?.CompanySize);
-            if (catalogError != null) return catalogError;
-            (request.Gender, catalogError) = CustomerCatalogs.Check("Gender", request.Gender, exist?.Gender);
-            if (catalogError != null) return catalogError;
-            (request.Source, catalogError) = CustomerCatalogs.Check("Source", request.Source, exist?.Source);
-            if (catalogError != null) return catalogError;
-
-            // UI-5.1: NV phụ trách = User.Id của tài khoản đang hoạt động (giữ nguyên người cũ nếu không đổi).
-            if (request.UserAssignId is { } assignee && assignee != exist?.UserAssignId
-                && !await _unitOfWork.DbContext.User.AsNoTracking().AnyAsync(x => x.Id == assignee && !x.IsDeleted && x.IsActive))
-            {
-                return ConstantHelper.Message.CustomerAssigneeNotFound;
-            }
-
-            foreach (var (label, phone) in new[] { ("Điện thoại", request.PhoneNumber), ("SĐT người liên hệ", request.ContactPersonPhone) })
-            {
-                if (phone != null && !Phone().IsMatch(phone))
-                {
-                    return string.Format(ConstantHelper.Message.CustomerPhoneInvalid, label, phone);
-                }
-            }
-            foreach (var (label, email) in new[] { ("Email", request.Email), ("Email người liên hệ", request.ContactPersonEmail) })
-            {
-                if (email != null && !Email().IsMatch(email))
-                {
-                    return string.Format(ConstantHelper.Message.CustomerEmailInvalid, label, email);
-                }
-            }
-            if (request.BranchId is not { } branchId)
-            {
-                return string.Empty;
-            }
-            if (!await _unitOfWork.DbContext.OrganizationUnit.AsNoTracking().AnyAsync(x => x.Id == branchId && !x.IsDeleted))
-            {
-                return ConstantHelper.Message.CustomerBranchNotFound;
-            }
-            return string.Empty;
-        }
-
-        private static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-
-        /// <summary>Bỏ khoảng trắng, dấu chấm, gạch, ngoặc trong số điện thoại (0912.345.678 → 0912345678).</summary>
-        private static string? CleanPhone(string? phone) => phone == null ? null : PhoneSeparators().Replace(phone, string.Empty);
-
-        [GeneratedRegex(@"^\d{10}(-\d{3})?$")]
-        private static partial Regex BusinessTaxCode();
-        [GeneratedRegex(@"^\d{10}$")]
-        private static partial Regex PersonalTaxCode();
-        [GeneratedRegex(@"^\d{12}$")]
-        private static partial Regex IdentityNumber();
-        [GeneratedRegex(@"^(0\d{9}|\+84\d{9})$")]
-        private static partial Regex Phone();
-        [GeneratedRegex(@"[\s.\-()]")]
-        private static partial Regex PhoneSeparators();
-        [GeneratedRegex(@"^[^@\s]+@[^@\s]+\.[^@\s]+$")]
-        private static partial Regex Email();
 
         /// <summary>
         /// UI-2 (D-66 b, d, f1): tên chi nhánh / NV phụ trách, hạn hợp đồng gần nhất, phản ánh quá hạn, khay ở khách + thất thoát, khối "Cần chú ý".

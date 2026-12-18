@@ -41,6 +41,9 @@ namespace AppDelicare.Services.Mapping
             CreateMap<CustomerRequest, Customer>();
             CreateMap<CustomerContactRequest, CustomerContact>();
             CreateMap<CustomerDeliveryLocationRequest, CustomerDeliveryLocation>();
+            // CUST-1.A (D-205 h): Customer/GetById trả kèm người liên hệ + điểm giao.
+            CreateMap<Customer, Model.Model.CustomerDetailModel>().ForMember(x => x.ListContact, o => o.Ignore()).ForMember(x => x.ListLocation, o => o.Ignore());
+            CreateMap<CustomerDeliveryLocation, Model.Model.CustomerLocationDetailModel>().ForMember(x => x.IsUsed, o => o.Ignore());
             CreateMap<SupplierRequest, Supplier>();
             CreateMap<IngredientCategoryRequest, IngredientCategory>();
             CreateMap<UomConversionRequest, UomConversion>();

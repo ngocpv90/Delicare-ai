@@ -15,7 +15,12 @@ namespace AppDelicare.Services.Interface
         public Task<IResults<CustomerViewModel>> GetAll(CustomerSearchRequest request);
         public Task<IResult<bool>> Save(CustomerRequest request, string typeSave);
         public IResults<Customer> GetAllData();
-        public Task<IResult<Customer>> GetById(Guid id);
+        /// <summary>CUST-1.A (D-205 h): đầu khách + người liên hệ + điểm giao (cờ đã dùng) cho form Sửa.</summary>
+        public Task<IResult<CustomerDetailModel>> GetById(Guid id);
+        /// <summary>CUST-1.A (D-205 h): MST / CCCD đã có ở khách khác (cảnh báo khi rời ô).</summary>
+        public Task<IResult<CustomerTaxCheckModel>> CheckTaxCode(string? taxCode, string? customerType, Guid? id);
+        /// <summary>CUST-1.A (D-205 i): tra cứu MST (stub – chưa chọn nhà cung cấp).</summary>
+        public Task<IResult<TaxCodeLookupModel>> LookupTaxCode(string? taxCode);
         // <summary>T45R: hồ sơ khách hàng 360°.</summary>
         public Task<IResult<CustomerOverviewModel>> GetOverview(Guid id);
         /// <summary>UI-1.2 (D-64): số liệu 4 thẻ của danh sách khách hàng theo chi nhánh / loại / tìm kiếm.</summary>

@@ -67,6 +67,17 @@ namespace AppDelicare.Model.Request
 		public string? ExternalValue { get; set; }
 		/// <summary>UI-5.8 (D-63 r): chỉ khi thêm mới – điểm giao đầu tiên tạo cùng transaction (khóa form <c>FirstLocation.Name</c>…); bỏ qua khi sửa.</summary>
 		public CustomerFirstLocationRequest? FirstLocation { get; set; }
+		/// <summary>
+		/// CUST-1.A (D-205 h): bảng Người liên hệ (khóa form <c>ListContact[0].FullName</c>…). Chỉ xử lý khi gửi danh sách hoặc <see cref="SaveContacts"/> = true:
+		/// dòng có Id → sửa, không Id → tạo, dòng đang có không gửi lên → xóa mềm. Khách cá nhân: từ chối.
+		/// </summary>
+		public List<Custom.CustomerContactItemRequest>? ListContact { get; set; }
+		/// <summary>CUST-1.A: bảng Điểm giao (khóa <c>ListLocation[0].Name</c>…). Điểm đã dùng (đơn / chuyến / đăng ký suất) không gửi lên → Ngừng dùng thay vì xóa.</summary>
+		public List<Custom.CustomerLocationItemRequest>? ListLocation { get; set; }
+		/// <summary>CUST-1.A: form gửi bảng Người liên hệ (kể cả khi rỗng – form không gửi được danh sách rỗng). Không gửi + không có ListContact → giữ nguyên liên hệ.</summary>
+		public bool? SaveContacts { get; set; }
+		/// <summary>CUST-1.A: form gửi bảng Điểm giao (kể cả khi rỗng).</summary>
+		public bool? SaveLocations { get; set; }
 	}
 
 	/// <summary>UI-5.8: điểm giao đầu tiên của khách mới – tên, địa chỉ, khung giờ nhận (từ &lt; đến).</summary>

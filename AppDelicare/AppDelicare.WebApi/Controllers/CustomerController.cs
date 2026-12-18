@@ -3,6 +3,7 @@ using AppDelicare.Model.Helper;
 using AppDelicare.Model.Request;
 using AppDelicare.Model.SearchRequest;
 using AppDelicare.Services.Interface;
+using AppDelicare.WebApi.Security;
 using Serilog;
 using System.Net;
 
@@ -168,6 +169,38 @@ namespace AppDelicare.WebApi.Controllers
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " GetOverview: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>CUST-1.A (D-205 h): MST / CCCD đã có ở khách khác (bỏ khách đã xóa mềm) – form cảnh báo khi rời ô + link mở khách đó. id = khách đang sửa (bỏ qua chính nó).</summary>
+        [HttpGet("CheckTaxCode")]
+        [Permission("crm-customer", PermissionAction.Add, OrActions = [PermissionAction.Edit])]
+        public async Task<IActionResult> CheckTaxCode(string? taxCode, string? customerType, Guid? id)
+        {
+            try
+            {
+                return Ok(await _service.CheckTaxCode(taxCode, customerType, id));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " CheckTaxCode: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>CUST-1.A (D-205 i): tra cứu MST – điền tên, địa chỉ, ngày cấp, người đại diện. Bản stub (TaxCodeLookup:Enabled), chưa gọi nhà cung cấp ngoài.</summary>
+        [HttpGet("LookupTaxCode")]
+        [Permission("crm-customer", PermissionAction.Add, OrActions = [PermissionAction.Edit])]
+        public async Task<IActionResult> LookupTaxCode(string? taxCode)
+        {
+            try
+            {
+                return Ok(await _service.LookupTaxCode(taxCode));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " LookupTaxCode: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
