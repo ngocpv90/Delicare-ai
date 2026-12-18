@@ -670,6 +670,36 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 
 ## Trạng thái hiện tại
 
+### SCM4-E08-1 – Giá Nem rán sai đơn vị trên phiếu mua / PO + cảnh báo giá, tiền dòng bất thường (UAT-FULL-4 🟠; nhánh `feat/SCM4-E08-1-gia-don-vi-po` từ main `8a50fb53`, 18/12/2026) · `PARTIAL` (chưa chạy responsive-audit / UAT-E2E đủ vai; chưa kiểm SQL 2022 thật)
+
+**Rà soát trước khi sửa (nguyên nhân gốc):**
+- Nguồn giá của phiếu mua = `SupplierMaterial` (Nguyên liệu › Giá NCC) qua `SupplierPick.SuggestAsync` (đơn giá quy về đơn vị dòng bằng `UomConversion` khi `PurchaseUomId` ≠ đơn vị dòng; không quy đổi được → NCC "Không quy đổi được đơn vị", không có giá). Lập phiếu: `PurchasePlanService.GetSlipDraft` (điền sẵn) → `PurchaseRequestService.CreateSlip` (giá theo đúng NCC, đơn Nháp mỗi NCC × ngày, `PurchaseQtyAsync` quy về đơn vị mua). Duyệt: `GetSlip` (trang chi tiết – cũng là hộp duyệt `wf-inbox?type=scm-pm`) + `ApprovalSummaries.PurchaseSlipAsync` (hộp duyệt chung / bot). Logic quy đổi đã đúng; **không có chỗ nào cảnh báo giá / tiền dòng bất thường** trên phiếu mua.
+- **Dữ liệu sai:** Nem rán (GC0009) đơn vị kho `Cái`; giá NCC Sơn Lâm 74.074,74 + DABACO 75.168 đều khai `PurchaseUomId = Cái`. File chuẩn hóa REAL-1 (`DB/data/real1/00_TongQuan_DoiChieu.xlsx` › Lỗi và xử lý) ghi "GC0009 – CAI ≠ BO (Báo giá) – Giữ CAI"; file báo giá gốc (Tool_Tong hop bao gia, Summary) ghi Sơn Lâm "Chả giò đặc biệt / **Tính giá theo Kg**", DABACO "nem rế **340 g/hộp**, 20 g/chiếc" → giá là giá **kg / hộp**, không phải giá 1 cái. Định mức gốc 5,102 / 100 suất (≈ 51 g/suất) cũng là kg; định mức bản 3 (14/12) đổi sang 200 Cái / 100 suất (2 chiếc / suất) → nhu cầu CN 20/12 = 9.073,47 Cái × giá kg = 672 tr.
+- **Số Cái lẻ:** `CreateSlip` đã làm tròn lên đơn vị đếm (UF2-Y), nhưng trang Lập phiếu (`GetSlipDraft`) điền sẵn số làm tròn 2 số lẻ → hiện "9.073,47 Cái". PO 19/12 = 29 Cái (nguyên).
+- Không có quy đổi riêng theo nguyên liệu (D-103 b; GAP-UOM-01) → không quy đổi được kg / hộp ↔ Cái cho Nem rán.
+
+**Kế hoạch:** (1) `GetSlipDraft` làm tròn lên số nguyên cho đơn vị đếm (cả phần chia NCC); (2) lớp mới `PurchaseLineCheck` – so đơn giá với giá bình quân / lần mua gần nhất cùng nguyên liệu × đơn vị (đơn mua đã duyệt trở đi, N ngày), tiền dòng so bình quân tiền dòng và trần tuyệt đối; khóa `BusinessRules:PurchaseLineCheck*` (PROPOSED – BA/PO CONFIRM); (3) gắn cảnh báo vào `GetSlipDraft` (từng dòng + mốc để giao diện tính lại khi sửa số), `CreateSlip` (thông báo), `GetSlip` (từng dòng + đầu phiếu – hộp duyệt COO), `ApprovalSummaries.PurchaseSlipAsync` (cờ cảnh báo); (4) FE `purchase-slip.js` hiện cảnh báo; (5) script dữ liệu `once.order`: đổi đơn vị giá Nem rán sang đúng đơn vị báo giá (Sơn Lâm → kg, DABACO → Hộp) để hệ thống không lấy giá kg / hộp nhân số Cái (NCC hiện "Không quy đổi được đơn vị" cho tới khi Mua hàng nhập giá theo cái); (6) test xUnit + full-flow.
+
+**Nguyên nhân gốc thêm (tìm khi làm):** `CreateSlip` và `GetSlipDraft` lấy `PricePerLineUnit ?? UnitPrice` – khi giá NCC theo đơn vị khác không quy đổi được (PricePerLineUnit = null) thì **dùng giá thô** nhân số dòng. Đây là lỗi code chính (không chỉ dữ liệu).
+
+**Đã làm:**
+- `PurchaseRequestService.Slip.cs` + `PurchasePlanService.Week.cs`: chỉ dùng giá đã quy về đơn vị dòng; lập phiếu với NCC có giá kg / hộp không quy đổi được → lỗi `PurchaseSlipNoConversion`; trang Lập phiếu không điền sẵn NCC không có giá + `noPriceReason`; NCC điền sẵn luôn khớp giá; đơn vị đếm điền số nguyên làm tròn lên (cả phần chia NCC / mức tối thiểu).
+- `PurchaseLineCheck.cs` (mới): mốc = đơn mua Đã duyệt trở đi 90 ngày cùng nguyên liệu × đơn vị (không tính đơn của chính phiếu); cảnh báo giá lệch bình quân ≥ 30 %, tiền dòng ≥ 5 × bình quân, ≥ 100 tr. Khóa `BusinessRules:PurchaseLinePriceDeviationPct / PurchaseLineAmountMultiple / PurchaseLineAmountWarnMax / PurchaseLineCheckLookbackDays` (appsettings + CONFIG_KEYS sinh lại, 406 khóa) – PROPOSED – BA/PO CONFIRM. Hiện ở: trang Lập phiếu (từng dòng, tính lại khi sửa số / đổi NCC), thông báo sau lập phiếu, chi tiết phiếu = hộp duyệt COO (khung đầu phiếu + nhóm "⚠ n dòng bất thường" + từng dòng), tóm tắt duyệt chung / bot (cờ cảnh báo). Chỉ cảnh báo, không chặn.
+- FE `modules/purchase-slip.js`.
+- Dữ liệu: `DB/scripts/SCM4_nem_ran_price_unit.sql` (once.order) – Nem rán Sơn Lâm + DABACO đơn vị mua Cái → kg, giữ đơn giá. DB dev: chạy thử 2 dòng → chạy thật 2 dòng → lần 2 = 0. Nguồn REAL-1 (`06_BangGiaNCC.xlsx`, `normalize.py`) cùng sửa.
+
+**Kiểm tra:** `dotnet build` 0 lỗi; `dotnet test` toàn bộ 1.269: 1.268 đạt + 1 lỗi timeout HttpClient (`ChartTests.Waste_summary…`, máy tải) – chạy lại đạt; sau sửa cuối: 222 test Purchasing + Approval đạt (gồm 3 test mới `Tests/Purchasing/PurchaseLineCheckTests.cs`). full-flow (`seed-demo --day 2027-02-17`, API 5199) **255 / 255**. API thật DB dev: Lập phiếu CN 20/12 Nem rán = 9.073 Cái (nguyên), không còn giá / NCC, lý do "Giá NCC tính theo kg, không quy đổi được sang Cái"; 7 phiếu cũ có cảnh báo trên chi tiết phiếu.
+
+**Đề xuất xử lý PO đã gửi NCC (không sửa sổ):** PO-261218-0021 (Sơn Lâm, 29 Cái × 74.074,74 ≈ 2,15 tr, đã gửi 19/12) – Mua hàng gọi NCC xác nhận đơn vị thật (kg hay cái); nếu đặt theo kg: phiếu mua giảm / bổ sung qua luồng Phiếu mua (Báo giảm) sau khi nhập giá theo cái; nhận hàng theo thực tế, đối chiếu giá ở hóa đơn. PM-261212-0022 (chờ duyệt, giao 16/12 đã qua) + PO-261212-0927 (Nháp) – người duyệt từ chối.
+
+**GAP / PROPOSED:** GAP-UOM-01 (đã có) – quy đổi theo nguyên liệu (Nem rán 20 g/chiếc, bánh bao 1 kg = 40 chiếc). Ngưỡng cảnh báo PROPOSED. Giá / cái Nem rán chờ Mua hàng nhập (gợi ý theo báo giá: DABACO 20 g/chiếc → ≈ 1.503 đ/cái; Sơn Lâm chưa rõ cỡ chiếc).
+
+**Chưa làm / còn rủi ro:**
+- Nem rán hiện không lập phiếu được tới khi Mua hàng nhập giá theo Cái.
+- Bánh bao DABACO AS0001 / AS0039 (44.000 đ/Cái, ghi chú "25 g/chiếc, 1 kg = 40 chiếc") và AS0038 (60.000, 40 g) nghi cùng lỗi giá kg – chưa sửa (không có chữ "theo kg" rõ trong báo giá) – cần Mua hàng xác nhận.
+- Số 9.073 Cái do định mức Nem rán bản 3 (200 Cái / 100 suất, 14/12) – thuộc việc công thức (agent khác).
+- Chưa chạy responsive-audit 4 cỡ + UAT-E2E theo vai (uat.sal-sales, uat.coo); BUSINESS_FLOW_MAP / ROADMAP / API Catalog chưa cập nhật; chưa kiểm SQL Server 2022 thật.
+
 ### ACC-UI-1 – Kế toán 3 màn (D-204 a → q, mockup `docs/frontend-handoff/assets/ke-toan-3-man` bản 2; nhánh `feat/ACC-UI-1-ke-toan-3-man` từ main `22dc9197`, đã gộp main `310275b1` – ROLE-2; 18/12/2026) · `PARTIAL` (BUSINESS_FLOW_MAP là file của anh – chưa sửa; chưa kiểm SQL Server 2022 thật)
 
 **Kế hoạch:** (1) rà code cũ: `AccountingVoucherService` (tính khi đọc), `BillingStatementService` (+Confirm/Month), `AccountingPeriodService`, `AmisReconService`, `AmisCatalogService`, job Billing / Voucher / Period, màn `acc-voucher` / `crm-billing` / `acc-period` trong `modules/*.js` (menu6) → (2) máy chủ: nguyên nhân + phân trang + lượt tải, Stage bảng kê + gửi tay + nhắc 3 ngày, 6 điều kiện chốt sổ → (3) giao diện mới `modules/acc-ui.js` (đăng ký đè 3 màn, giữ màn cũ cho chế độ DEMO) → (4) test → (5) ảnh 1366 / 390, responsive-audit 7 cỡ theo vai, thời gian mở → (6) UAT E23, full-flow, HDSD.

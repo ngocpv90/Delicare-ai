@@ -256,6 +256,10 @@ namespace AppDelicare.Services.Implement.Approval
                 LineHeaders = ["Nhà cung cấp", "Ngày giao", "Số dòng", "Thành tiền"],
             };
             var rows = new List<ApprovalLineModel>();
+            // SCM4-E08-1: dòng giá / tiền bất thường so lịch sử mua (không tính đơn của chính phiếu) → cờ cảnh báo cho người duyệt.
+            var history = await PurchaseLineCheck.HistoryAsync(db, ctx.Rules, lines.Select(l => l.IngredientId), ctx.Now.Date, pr.Id);
+            var ingNames = await db.Ingredient.AsNoTracking().Where(i => lines.Select(l => l.IngredientId).Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => i.Name ?? i.Code ?? string.Empty);
+            var unitNames = await db.UnitMeasure.AsNoTracking().ToDictionaryAsync(u => u.Id, u => u.Symbol ?? u.Name ?? u.Code ?? string.Empty);
             foreach (var g in pending)
             {
                 bool decrease = g.Lines.Any(PurchaseSlipRules.IsDecrease);
@@ -263,10 +267,21 @@ namespace AppDelicare.Services.Implement.Approval
                 {
                     Flag(s, $"{sups.GetValueOrDefault(g.Sup)} giao {Day(g.Day)}: có dòng giảm số đã đặt");
                 }
+                bool unusual = false;
+                foreach (var l in g.Lines)
+                {
+                    Guid unit = l.UnitId != Guid.Empty ? l.UnitId : l.UomId;
+                    if (PurchaseLineCheck.Warning(ingNames.GetValueOrDefault(l.IngredientId), g.Day, PurchaseSlipRules.Signed(l), PurchaseSlipRules.PriceOf(l), unitNames.GetValueOrDefault(unit),
+                            history.GetValueOrDefault((l.IngredientId, unit)), ctx.Rules) is { } w)
+                    {
+                        unusual = true;
+                        Flag(s, w);
+                    }
+                }
                 rows.Add(new ApprovalLineModel
                 {
                     Cells = [sups.GetValueOrDefault(g.Sup) ?? "–", Day(g.Day), g.Lines.Count.ToString(Vi), Money(g.Amount)],
-                    Highlight = decrease,
+                    Highlight = decrease || unusual,
                 });
             }
             Lines(s, rows);

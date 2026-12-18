@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **402 khóa** trong 14 section.
+Tổng: **406 khóa** trong 14 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -245,6 +245,10 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:PurchaseOrderDirectorApprovalAmount` | decimal | 50_000_000m | T15.1 / D-11 (anh chốt 2026-11-16): PO có tổng tiền ≥ ngưỡng này phải do Giám đốc duyệt – quyền Duyệt trên mục menu #/wf-inbox?type=scm-po-director; dưới ngưỡng duyệt trên #/wf-inbox?type=scm-po. Vẫn duyệt 1 cấp. | T15.1 |
 | `BusinessRules:PurchaseOrderAutoApproveFromRequest` | bool | – | BIZ-2.2 (D-77 – B3, C2): PO lập từ đề nghị mua Đã duyệt tự Đã duyệt khi đúng NCC gợi ý, đơn giá = bảng giá, số ≤ đề nghị, tổng &lt; ngưỡng Giám đốc. | BIZ-2.2 |
 | `BusinessRules:PurchaseSlipAutoApproveMaxAmount` | decimal | – | PM-1 (D-180 d, anh chốt 2026-12-10): phiếu mua tổng ≤ ngưỡng (&gt; 0, không có dòng giảm) tự duyệt; 0 (mặc định) = mọi phiếu qua người có quyền Duyệt phiếu mua. PROPOSED. | D-180 |
+| `BusinessRules:PurchaseLinePriceDeviationPct` | decimal | 30m | SCM4-E08-1 (UAT-FULL-4): cảnh báo dòng phiếu mua bất thường (lập phiếu + hộp duyệt) – đơn giá lệch giá bình quân các lần mua trước (cùng nguyên liệu × đơn vị) ≥ N % (cả tăng lẫn giảm; 0 = tắt). Lệch lớn thường là giá … | – |
+| `BusinessRules:PurchaseLineAmountMultiple` | decimal | 5m | SCM4-E08-1: cảnh báo khi tiền dòng ≥ N lần tiền dòng bình quân các lần mua trước cùng nguyên liệu × đơn vị (0 = tắt). PROPOSED – BA/PO CONFIRM. | – |
+| `BusinessRules:PurchaseLineAmountWarnMax` | decimal | 100_000_000m | SCM4-E08-1: cảnh báo mọi dòng có tiền dòng ≥ ngưỡng này (đ), kể cả nguyên liệu chưa có lịch sử mua (0 = tắt). PROPOSED – BA/PO CONFIRM. | – |
+| `BusinessRules:PurchaseLineCheckLookbackDays` | int | 90 | SCM4-E08-1: số ngày lịch sử đơn mua (đã duyệt trở đi, không hủy) dùng làm mốc so giá / tiền dòng. | – |
 | `BusinessRules:PurchaseOrderMergeBySupplierDay` | bool | true | PUR-MERGE-1 (D-152 a): lập PO (tự động / từ đề nghị / màn Chọn NCC) gộp vào PO đang mở chưa gửi NCC cùng NCC + ngày giao; PO đã gửi → "Đơn bổ sung". false = mỗi lần lập 1 PO như cũ. | D-152 |
 | `BusinessRules:PurchaseAutoCreatePoOnApprove` | bool | – | UI-6.18 B (D-99): duyệt cấp cuối đề nghị mua → hệ thống tự lập đơn mua (NCC theo quy tắc gợi ý chung). | UI-6.18 |
 | `BusinessRules:PurchaseOrderAutoApproveFromApprovedRequest` | bool | – | UI-6.18 B (D-99): đơn mua tự lập từ đề nghị đã duyệt được tự duyệt khi mọi dòng NCC ưu tiên + giá không cao hơn ước tính + tổng &lt; ngưỡng Giám đốc. | UI-6.18 |
