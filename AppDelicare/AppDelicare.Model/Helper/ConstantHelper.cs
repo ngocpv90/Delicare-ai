@@ -566,6 +566,9 @@ namespace AppDelicare.Model.Helper
             public static readonly string PurchaseSlipPastDay = "Ngày giao {0} đã qua – chỉ lập phiếu cho ngày giao từ ngày mai";
             public static readonly string PurchaseSlipAfterCutoff = "Đã quá hạn gửi NCC cho hàng giao {0} ({1}) – phần thiếu xử lý theo thẻ \"thiếu sau giờ chốt\" (tồn / thay thế / mua ngoài)";
             public static readonly string PurchaseSlipNoPrice = "{0} chưa có giá hiệu lực cho {1} ngày giao {2} – chọn NCC khác hoặc cập nhật Bảng giá NCC";
+            public static readonly string PurchaseSlipNoConversion = "Giá của {0} cho {1} tính theo {2}, không quy đổi được sang {3} – nhập giá theo {3} ở Nguyên liệu › Giá nhà cung cấp hoặc chọn NCC khác";
+            // SCM4-E08-1: cảnh báo dòng bất thường (không chặn).
+            public static readonly string PurchaseSlipUnusualLines = "Lưu ý {0} dòng giá / tiền bất thường – kiểm tra đơn vị tính của giá NCC trước khi duyệt:";
             public static readonly string PurchaseSlipCreated = "Đã lập phiếu mua {0} ({1} dòng) – đã gửi người có quyền duyệt ({2})";
             public static readonly string PurchaseSlipAutoApproved = "Đã lập phiếu mua {0} – tự duyệt (dưới ngưỡng cấu hình), phần duyệt chuyển sang Gửi NCC";
             public static readonly string PurchaseSlipNotPending = "Phiếu mua {0} không còn chờ duyệt";

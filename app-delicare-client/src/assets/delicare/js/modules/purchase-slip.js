@@ -20,6 +20,20 @@
   const hashParams = () => Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''));
   const perm = () => Store.perm(SCREEN) || {};
   const LOADING = '<div class="muted small pm-pad">Đang tải…</div>';
+  // SCM4-E08-1: cảnh báo dòng bất thường – cùng quy tắc máy chủ (PurchaseLineCheck): giá lệch bình quân các lần mua trước, tiền dòng gấp N lần bình quân / vượt trần. Chỉ cảnh báo.
+  function warnOf(l, R) {
+    const q = Number(l.qty) || 0, p = Number(l.price) || 0;
+    if (!R || q <= 0 || p <= 0) return '';
+    const amt = Math.round(q * p), u = l.unitName ? '/' + l.unitName : '', out = [];
+    if (l.refUnitPrice > 0 && R.priceDeviationPct > 0) {
+      const pct = Math.round((p - l.refUnitPrice) / l.refUnitPrice * 1000) / 10;
+      if (Math.abs(pct) >= R.priceDeviationPct) out.push(`đơn giá ${money(p)} đ${u} ${pct > 0 ? 'cao hơn' : 'thấp hơn'} giá bình quân ${money(l.refUnitPrice)} đ${u} ${U.num(Math.abs(pct))} % – kiểm tra đơn vị tính của giá nhà cung cấp`);
+    }
+    let big = false;
+    if (l.refAmount > 0 && R.amountMultiple > 0 && amt >= l.refAmount * R.amountMultiple) { big = true; out.push(`tiền dòng gấp ${U.num(Math.round(amt / l.refAmount * 10) / 10)} lần bình quân ${money(l.refAmount)} đ của ${U.num(l.refCount)} lần mua trước`); }
+    if (!big && R.amountWarnMax > 0 && amt >= R.amountWarnMax) out.push(`tiền dòng ≥ ngưỡng cảnh báo ${money(R.amountWarnMax)} đ`);
+    return out.join('; ');
+  }
 
   function style() {
     if (document.getElementById('pmStyle')) return;
@@ -184,6 +198,7 @@
     const vis = P.lines.filter(l => P.pick.has(ymd(l.date)) && (!P.sup || l.supplierName === P.sup) && (!toks.length || toks.every(t => U.fold(l.ingredientName).includes(t))));
     const amt = l => (Number(l.qty) || 0) * (l.price || 0);
     const total = vis.reduce((a, l) => a + amt(l), 0), noSup = vis.filter(l => l.qty && !l.sup).length, noPrice = vis.filter(l => !l.listSupplier.length).length;
+    const nWarn = vis.filter(l => warnOf(l, d.checkRule)).length;
     const nextWeek = d.listDay.map(x => ymd(x.date)).filter(x => new Date(x + 'T00:00').getDay() !== 0 && x > U.addDays(tomorrow, 1));
     const quick = (t, ds) => `<button type="button" class="btn sm" data-quick="${esc(ds.filter(x => has.has(x)).join(','))}">${t}</button>`;
     box.innerHTML = `<div class="pm-chips"><span class="lbl">Ngày giao:</span>${d.listDay.map(x => { const k = ymd(x.date), ok = has.has(k) && !x.isLate; return `<button type="button" class="pm-dc ${P.pick.has(k) ? 'on' : ''}" data-day="${k}" ${ok ? '' : 'disabled'} title="${x.isLate ? 'Đã quá hạn gửi NCC' : ok ? 'hạn gửi ' + hm(x.deadlineAt) + ' ' + dd(x.deadlineAt) : 'Không còn thiếu / dư'}">${dl(k)}${ok ? '' : x.isLate ? ' · quá hạn' : ' · đủ'}</button>`; }).join('')}
@@ -192,12 +207,12 @@
         <select class="input" id="pnSup" style="max-width:240px" aria-label="Nhà cung cấp"><option value="">Nhà cung cấp: tất cả</option>${sups.map(s => `<option ${P.sup === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
         <span class="grow"></span><input class="input" id="pnNote" placeholder="Ghi chú phiếu (không bắt buộc)" value="${esc(P.note)}" style="max-width:320px" aria-label="Ghi chú phiếu"></div>
       ${vis.length ? `<div class="table-wrap"><table class="dt pm-dt"><thead><tr><th>Ngày giao</th><th>Nguyên liệu</th><th class="r">Cần</th><th class="r">Đã có phiếu</th><th class="r">Lên phiếu này</th><th>Nhà cung cấp</th><th class="r">Đơn giá (đ)</th><th class="r">Thành tiền (đ)</th></tr></thead><tbody>
-        ${vis.map(l => `<tr><td>${dl(l.date)}</td><td>${esc(l.ingredientName || '')}${l.qty < 0 ? ' <span class="pm-t x">Giảm</span>' : ''}${(l.listRequest || []).length ? ` <span class="pm-t rq" title="${esc(l.listRequest.map(q => (q.number || '') + ' · ' + (q.sourceName || '') + ': ' + qty(q.quantity)).join('\n'))}">yêu cầu ${l.listRequest.length}</span>` : ''}</td>
+        ${vis.map(l => `<tr><td>${dl(l.date)}</td><td>${esc(l.ingredientName || '')}${l.qty < 0 ? ' <span class="pm-t x">Giảm</span>' : ''}${(l.listRequest || []).length ? ` <span class="pm-t rq" title="${esc(l.listRequest.map(q => (q.number || '') + ' · ' + (q.sourceName || '') + ': ' + qty(q.quantity)).join('\n'))}">yêu cầu ${l.listRequest.length}</span>` : ''}${warnOf(l, d.checkRule) ? `<div class="pm-reason">⚠ ${esc(warnOf(l, d.checkRule))}</div>` : ''}</td>
           <td class="r">${qty(l.need)}</td><td class="r">${qty(l.covered)}</td>
           <td class="r"><input class="input pm-qty" type="number" step="0.01" data-q="${l.key}" value="${esc(l.qty)}" aria-label="Số lên phiếu ${esc(l.ingredientName || '')}"> ${esc(l.unitName || '')}</td>
           <td><select class="input pm-sup" data-s="${l.key}" aria-label="Nhà cung cấp ${esc(l.ingredientName || '')}">${l.listSupplier.length ? '' : '<option value="">Chưa có giá NCC</option>'}${l.listSupplier.map(o => `<option value="${esc(o.supplierId)}" ${o.supplierId === l.sup ? 'selected' : ''}>${esc(o.supplierName || '')}${o.suggested ? ' (gợi ý)' : ''}</option>`).join('')}</select></td>
-          <td class="r">${l.price != null ? money(l.price) : '–'}</td><td class="r">${l.price != null ? money(amt(l)) : '–'}</td></tr>`).join('')}</tbody></table></div>
-        <div class="pm-bar"><span>${U.num(vis.length)} dòng · <b>${money(total)} đ</b>${noSup ? ` · <span class="pm-reason">${noSup} dòng chưa chọn nhà cung cấp – bỏ số hoặc thêm giá ở ${Store.perm('scm-ingredient').access !== false ? `<a class="lk" href="${APP.href('scm-ingredient')}">Nguyên liệu › Giá nhà cung cấp</a>` : 'Nguyên liệu › Giá nhà cung cấp'}</span>` : noPrice ? ` · <span class="small muted">${noPrice} dòng chưa có giá nhà cung cấp – không lên phiếu</span>` : ''}</span><span class="grow"></span><button class="btn" id="pnCancel">Hủy</button><button class="btn primary" id="pnOk" ${noSup || !vis.some(l => Number(l.qty)) ? 'disabled' : ''}>Lập phiếu &amp; gửi duyệt</button></div>`
+          <td class="r">${l.price != null ? money(l.price) : '–'}</td><td class="r">${l.price != null ? (warnOf(l, d.checkRule) ? `<b class="pm-reason">${money(amt(l))}</b>` : money(amt(l))) : '–'}</td></tr>`).join('')}</tbody></table></div>
+        <div class="pm-bar"><span>${U.num(vis.length)} dòng · <b>${money(total)} đ</b>${nWarn ? ` · <span class="pm-reason">⚠ ${U.num(nWarn)} dòng giá / tiền bất thường – kiểm tra trước khi lập</span>` : ''}${noSup ? ` · <span class="pm-reason">${noSup} dòng chưa chọn nhà cung cấp – bỏ số hoặc thêm giá ở ${Store.perm('scm-ingredient').access !== false ? `<a class="lk" href="${APP.href('scm-ingredient')}">Nguyên liệu › Giá nhà cung cấp</a>` : 'Nguyên liệu › Giá nhà cung cấp'}</span>` : noPrice ? ` · <span class="small muted">${noPrice} dòng chưa có giá nhà cung cấp – không lên phiếu</span>` : ''}</span><span class="grow"></span><button class="btn" id="pnCancel">Hủy</button><button class="btn primary" id="pnOk" ${noSup || !vis.some(l => Number(l.qty)) ? 'disabled' : ''}>Lập phiếu &amp; gửi duyệt</button></div>`
         : `<div class="empty pm-pad">${I('ok')}<p class="mt">Không còn dòng thiếu / dư ở các ngày đã chọn.</p></div>`}`;
     const g = s => box.querySelector(s);
     box.querySelectorAll('[data-day]').forEach(b => b.onclick = () => { const k = b.dataset.day; P.pick.has(k) ? P.pick.delete(k) : P.pick.add(k); newDraw(el, f); });
@@ -276,14 +291,14 @@
       const open = st.open.has(g.key), dec = g.decision;
       return `<tr><td style="white-space:nowrap">${wait && dec === 'PENDING' ? `<label class="pm-ck"><input type="checkbox" data-pick="${esc(g.key)}" ${st.sel.keys.has(g.key) ? 'checked' : ''} aria-label="Chọn ${esc(g.supplierName || '')} giao ${dd(g.date)}"></label>` : ''}<button class="pm-tg" data-tog="${esc(g.key)}" aria-expanded="${open}" aria-label="Mở dòng hàng">${open ? '▾' : '▸'}</button><b>${esc(g.supplierName || '')}</b></td>
         <td>${dl(g.date)}</td><td class="r">${U.num(g.listLine.length)}</td><td class="r"><b>${money(g.amount)}</b></td>
-        <td>${g.hasDecrease ? '<span class="pm-t x">Giảm</span> ' : ''}${g.sentAlready && dec === 'PENDING' ? '<span class="pm-t p">Đơn đã gửi NCC → sẽ gửi bổ sung</span>' : ''}${g.purchaseOrderNumber && dec !== 'PENDING' ? `<span class="small muted">${esc(g.purchaseOrderNumber)}</span>` : ''}</td>
+        <td>${g.warningCount ? `<span class="pm-t s" title="Giá / tiền bất thường so các lần mua trước">⚠ ${U.num(g.warningCount)} dòng bất thường</span> ` : ''}${g.hasDecrease ? '<span class="pm-t x">Giảm</span> ' : ''}${g.sentAlready && dec === 'PENDING' ? '<span class="pm-t p">Đơn đã gửi NCC → sẽ gửi bổ sung</span>' : ''}${g.purchaseOrderNumber && dec !== 'PENDING' ? `<span class="small muted">${esc(g.purchaseOrderNumber)}</span>` : ''}</td>
         <td><span class="badge ${dec === 'APPROVED' ? 'green' : dec === 'REJECTED' ? 'red' : 'orange'}">${esc(g.decisionName || '')}</span>${g.reason ? `<div class="pm-reason">Lý do: ${esc(g.reason)}</div>` : ''}</td></tr>`
-        + (open ? g.listLine.map(l => `<tr class="sub"><td>${esc(l.ingredientName || '')}</td><td></td><td class="r">${qty(l.quantity)} ${esc(l.unitName || '')}</td><td class="r">${money(l.amount)}</td><td class="small muted">${l.unitPrice != null ? money(l.unitPrice) + ' đ/' + esc(l.unitName || '') : ''}</td><td></td></tr>`).join('') : '');
+        + (open ? g.listLine.map(l => `<tr class="sub"><td>${esc(l.ingredientName || '')}</td><td></td><td class="r">${qty(l.quantity)} ${esc(l.unitName || '')}</td><td class="r">${money(l.amount)}</td><td class="small muted">${l.unitPrice != null ? money(l.unitPrice) + ' đ/' + esc(l.unitName || '') : ''}</td><td>${l.warning ? `<div class="pm-reason">⚠ ${esc(l.warning)}</div>` : ''}</td></tr>`).join('') : '');
     }).join('');
     const selAmt = sel.reduce((a, g) => a + (g.amount || 0), 0);
     box.innerHTML = `<div class="pm-head"><button class="btn sm" id="psBack">‹ ${approver ? 'Phiếu mua chờ duyệt' : 'Phiếu mua'}</button><h1>Phiếu mua ${esc(s.number || '')}</h1><span class="badge ${ST_COLOR[s.status] || 'gray'}">${esc(s.statusName || '')}</span><span class="small muted">Lập ${U.dt(s.createdDate)} · ${esc(s.createdByName || '')}</span><span class="grow"></span>
         ${ix >= 0 ? `<span class="pm-nav"><button class="btn sm icon" id="psP" ${ix > 0 ? '' : 'disabled'} aria-label="Phiếu trước">‹</button>${ix + 1} / ${st.order.length}<button class="btn sm icon" id="psN" ${ix < st.order.length - 1 ? '' : 'disabled'} aria-label="Phiếu sau">›</button></span>` : ''}</div>
-      ${kp}${d.note ? `<div class="notice info pm-note" style="margin:0 0 12px">${I('info')}<div>${esc(d.note)}</div></div>` : ''}
+      ${kp}${(d.listWarning || []).length ? `<div class="notice warn pm-note" style="margin:0 0 12px">${I('alert')}<div><b>${U.num(d.listWarning.length)} dòng giá / tiền bất thường so các lần mua trước – kiểm tra đơn vị tính của giá nhà cung cấp trước khi duyệt:</b><br>${d.listWarning.slice(0, 5).map(esc).join('<br>')}${d.listWarning.length > 5 ? `<br>… và ${U.num(d.listWarning.length - 5)} dòng khác (mở nhóm có dấu ⚠)` : ''}</div></div>` : ''}${d.note ? `<div class="notice info pm-note" style="margin:0 0 12px">${I('info')}<div>${esc(d.note)}</div></div>` : ''}
       <div class="card panel dl-card"><div class="table-wrap"><table class="dt pm-dt"><thead><tr><th>Nhà cung cấp</th><th>Ngày giao</th><th class="r">Dòng</th><th class="r">Thành tiền (đ)</th><th>Ghi chú</th><th>Quyết định</th></tr></thead><tbody>${rows}</tbody></table></div>
       ${wait ? `<div class="pm-bar"><span>Đã chọn <b>${sel.length} / ${pend.length}</b> · <b>${money(selAmt)} đ</b></span><span class="grow"></span><button class="btn danger" id="psRej" ${sel.length ? '' : 'disabled'}>Từ chối phần đã chọn</button><button class="btn" id="psOkSel" ${sel.length && sel.length < pend.length ? '' : 'disabled'}>Duyệt phần đã chọn</button><button class="btn primary" id="psOkAll">Duyệt tất cả</button></div>`
         : s.status === 'PENDING' ? `<div class="pm-bar"><span class="muted">${esc(d.decideBlockReason || 'Đang chờ người có quyền "Phê duyệt › Phiếu mua" duyệt. Mua hàng chỉ xem.')}</span></div>`

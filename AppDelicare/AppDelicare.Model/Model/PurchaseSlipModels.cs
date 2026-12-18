@@ -80,6 +80,16 @@ namespace AppDelicare.Model.Model
         public DateTime Today { get; set; }
         public List<PurchaseWeekDayModel> ListDay { get; set; } = [];
         public List<PurchaseSlipDraftLineModel> ListLine { get; set; } = [];
+        /// <summary>SCM4-E08-1: ngưỡng cảnh báo dòng bất thường (giao diện tính lại khi người dùng sửa số / đổi NCC).</summary>
+        public PurchaseLineCheckRuleModel CheckRule { get; set; } = new();
+    }
+
+    /// <summary>SCM4-E08-1: ngưỡng cảnh báo dòng mua bất thường (BusinessRules:PurchaseLine* – PROPOSED – BA/PO CONFIRM); 0 = tắt.</summary>
+    public class PurchaseLineCheckRuleModel
+    {
+        public decimal PriceDeviationPct { get; set; }
+        public decimal AmountMultiple { get; set; }
+        public decimal AmountWarnMax { get; set; }
     }
 
     public class PurchaseSlipDraftLineModel
@@ -100,6 +110,13 @@ namespace AppDelicare.Model.Model
         public decimal? UnitPrice { get; set; }
         public List<PurchaseSlipSupplierOptionModel> ListSupplier { get; set; } = [];
         public List<PurchaseRequestSourceModel> ListRequest { get; set; } = [];
+        /// <summary>SCM4-E08-1: giá bình quân các lần mua trước (cùng nguyên liệu × đơn vị dòng); null = chưa có lịch sử.</summary>
+        public decimal? RefUnitPrice { get; set; }
+        /// <summary>SCM4-E08-1: tiền dòng bình quân các lần mua trước.</summary>
+        public decimal? RefAmount { get; set; }
+        public int RefCount { get; set; }
+        /// <summary>SCM4-E08-1: cảnh báo của số / giá điền sẵn (null = bình thường).</summary>
+        public string? Warning { get; set; }
     }
 
     public class PurchaseSlipSupplierOptionModel
@@ -142,6 +159,8 @@ namespace AppDelicare.Model.Model
         /// <summary>Lý do không duyệt được (vd người lập), hiển thị dưới nút.</summary>
         public string? DecideBlockReason { get; set; }
         public List<PurchaseSlipGroupModel> ListGroup { get; set; } = [];
+        /// <summary>SCM4-E08-1: cảnh báo dòng bất thường (giá lệch bình quân / tiền dòng lớn) – hiện đầu phiếu cho người lập và người duyệt.</summary>
+        public List<string> ListWarning { get; set; } = [];
     }
 
     public class PurchaseSlipGroupModel
@@ -161,6 +180,8 @@ namespace AppDelicare.Model.Model
         public string? DecisionName { get; set; }
         public string? Reason { get; set; }
         public string? PurchaseOrderNumber { get; set; }
+        /// <summary>SCM4-E08-1: số dòng có cảnh báo trong nhóm.</summary>
+        public int WarningCount { get; set; }
         public List<PurchaseSlipLineModel> ListLine { get; set; } = [];
     }
 
@@ -173,6 +194,8 @@ namespace AppDelicare.Model.Model
         public string? UnitName { get; set; }
         public decimal? UnitPrice { get; set; }
         public decimal Amount { get; set; }
+        /// <summary>SCM4-E08-1: lý do cảnh báo của dòng (null = bình thường).</summary>
+        public string? Warning { get; set; }
     }
 
     /// <summary>PM-1 (D-180 e): tab "Gửi NCC" – một dòng = 1 NCC × 1 ngày giao (gộp các phần đã duyệt chưa gửi).</summary>

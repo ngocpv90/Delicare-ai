@@ -76,12 +76,19 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<PurchaseSlipDetailModel>.Fail(ConstantHelper.Message.PurchaseSlipNeedSupplier);
                 }
-                var card = picks.GetValueOrDefault(key)?.ListAllCard.Concat(picks[key].ListCard).FirstOrDefault(c => c.SupplierId == l.SupplierId && c.PriceId != null && (c.PricePerLineUnit ?? c.UnitPrice) > 0);
+                // SCM4-E08-1: chỉ giá quy được về đơn vị dòng – giá theo đơn vị khác (kg / hộp) không quy đổi được thì không dùng (trước đây lấy giá thô × số cái).
+                var all = picks.GetValueOrDefault(key)?.ListAllCard.Concat(picks[key].ListCard).Where(c => c.SupplierId == l.SupplierId && c.PriceId != null).ToList() ?? [];
+                var card = all.FirstOrDefault(c => c.PricePerLineUnit > 0);
+                if (card == null && all.Any(c => c.UnitPrice > 0 && c.PricePerLineUnit == null))
+                {
+                    var unitName = await db.UnitMeasure.AsNoTracking().Where(u => u.Id == l.Unit).Select(u => u.Symbol ?? u.Name ?? u.Code).FirstOrDefaultAsync();
+                    return Result<PurchaseSlipDetailModel>.Fail(string.Format(ConstantHelper.Message.PurchaseSlipNoConversion, sups[l.SupplierId], ings[l.IngredientId].Name, all.First().PriceUnitName, unitName));
+                }
                 if (card == null)
                 {
                     return Result<PurchaseSlipDetailModel>.Fail(string.Format(ConstantHelper.Message.PurchaseSlipNoPrice, sups[l.SupplierId], ings[l.IngredientId].Name, l.Day.ToString("dd/MM")));
                 }
-                priced.Add((l.IngredientId, l.Day, l.SupplierId, l.Unit, l.Qty, Math.Round(card.PricePerLineUnit ?? card.UnitPrice ?? 0m, 4), card.PriceId));
+                priced.Add((l.IngredientId, l.Day, l.SupplierId, l.Unit, l.Qty, Math.Round(card.PricePerLineUnit!.Value, 4), card.PriceId));
             }
             // UI-6.51 (D-137 b) → PM-1 (D-180 h): job không còn lập đề nghị → lưu quyết định thay thế nguyên liệu của ngày giao khi Mua hàng LẬP PHIẾU có nguyên liệu
             // thuộc cặp thay thế (sản xuất / phiếu xuất áp đúng tỷ lệ đã mua). Tính trước transaction (chỉ đọc).
@@ -126,6 +133,11 @@ namespace AppDelicare.Services.Implement
                 var priceIds = priced.Where(p => p.PriceId != null).Select(p => p.PriceId!.Value).Distinct().ToList();
                 var offers = await db.SupplierMaterial.AsNoTracking().Where(m => priceIds.Contains(m.Id)).ToDictionaryAsync(m => m.Id);
                 var warnings = new List<string>();
+                // SCM4-E08-1: dòng giá / tiền bất thường so lịch sử mua – báo người lập ngay (người duyệt thấy lại ở chi tiết phiếu / hộp duyệt). Chỉ cảnh báo.
+                var history = await PurchaseLineCheck.HistoryAsync(db, _rules, priced.Select(p => p.IngredientId), today);
+                var unitNames = await db.UnitMeasure.AsNoTracking().Where(u => priced.Select(p => p.Unit).Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Symbol ?? u.Name ?? u.Code ?? string.Empty);
+                var unusual = priced.Select(p => PurchaseLineCheck.Warning(ings[p.IngredientId].Name, p.Day, p.Qty, p.Price, unitNames.GetValueOrDefault(p.Unit), history.GetValueOrDefault((p.IngredientId, p.Unit)), _rules))
+                    .Where(w => w != null).Select(w => w!).ToList();
                 foreach (var g in priced.Where(p => p.Qty > 0).GroupBy(p => (p.SupplierId, p.Day)))
                 {
                     string poNo = await _documentNumberService.NextAsync(DocumentKind.PurchaseOrder, today);
@@ -187,6 +199,10 @@ namespace AppDelicare.Services.Implement
                 }
                 _unitOfWork.CommitTransaction();
                 var detail = await SlipDetailAsync(pr.Id);
+                if (unusual.Count > 0)
+                {
+                    warnings.Insert(0, string.Format(ConstantHelper.Message.PurchaseSlipUnusualLines, unusual.Count) + " " + string.Join("; ", unusual.Take(3)));
+                }
                 return Result<PurchaseSlipDetailModel>.Success(detail!, warnings.Count == 0 ? message : message + " – " + string.Join("; ", warnings.Distinct().Take(5)));
             }
             catch (Exception ex)
@@ -658,6 +674,8 @@ namespace AppDelicare.Services.Implement
                 .Select(o => new { o.SupplierId, Day = o.ExpectedDeliveryDate ?? o.ExpectedDate }).ToListAsync()).Select(x => PurchaseSlipRules.Key(x.SupplierId, x.Day!.Value.Date)).ToHashSet();
             var reasons = (pr.Note ?? string.Empty).Split(["\n", " | "], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(s => s.StartsWith("Từ chối ", StringComparison.Ordinal)).ToList();
             var model = new PurchaseSlipDetailModel { Slip = row, Note = PurchaseSlipRules.Clean(pr.Note) };
+            // SCM4-E08-1: mốc lịch sử không tính đơn mua của chính phiếu này.
+            var history = await PurchaseLineCheck.HistoryAsync(db, _rules, ingIds, _clock.Today, id);
             foreach (var g in lines.GroupBy(l => (Sup: PurchaseSlipRules.SupplierOf(l) ?? Guid.Empty, Day: (l.RequiredDate ?? pr.RequiredDate ?? _clock.Today).Date)).OrderBy(g => g.Key.Day).ThenBy(g => sups.GetValueOrDefault(g.Key.Sup)))
             {
                 var ds = g.Select(l => PurchaseSlipRules.DecisionOf(l)).Distinct().ToList();
@@ -677,8 +695,14 @@ namespace AppDelicare.Services.Implement
                     {
                         Id = l.Id, IngredientId = l.IngredientId, IngredientName = ings.GetValueOrDefault(l.IngredientId), Quantity = PurchaseSlipRules.Signed(l), UnitName = units.GetValueOrDefault(l.UnitId != Guid.Empty ? l.UnitId : l.UomId),
                         UnitPrice = PurchaseSlipRules.PriceOf(l), Amount = Math.Round(PurchaseSlipRules.Signed(l) * (PurchaseSlipRules.PriceOf(l) ?? 0m), 0),
+                        Warning = PurchaseLineCheck.Reasons(PurchaseSlipRules.Signed(l), PurchaseSlipRules.PriceOf(l), units.GetValueOrDefault(l.UnitId != Guid.Empty ? l.UnitId : l.UomId),
+                            history.GetValueOrDefault((l.IngredientId, l.UnitId != Guid.Empty ? l.UnitId : l.UomId)), _rules) is { Count: > 0 } rs2 ? string.Join("; ", rs2) : null,
                     })],
                 });
+                var grp = model.ListGroup[^1];
+                grp.WarningCount = grp.ListLine.Count(x => x.Warning != null);
+                model.ListWarning.AddRange(grp.ListLine.Where(x => x.Warning != null)
+                    .Select(x => $"{x.IngredientName} – {supName} giao {g.Key.Day:dd/MM} ({PurchasingRules.Qty(x.Quantity)} {x.UnitName}): {x.Warning}"));
             }
             model.FirstDeadlineAt = model.ListGroup.Where(g => g.Decision == PurchaseSlipRules.Pending).Select(g => (DateTime?)g.DeadlineAt).Min() ?? model.ListGroup.Select(g => (DateTime?)g.DeadlineAt).Min();
             if (pr.Status == PurchaseRequestStatus.PendingApproval)
