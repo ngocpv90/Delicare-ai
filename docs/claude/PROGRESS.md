@@ -2730,6 +2730,33 @@ Còn lại / GAP: ...
 Cần anh: ...
 -->
 
+### CUST-1.0 – Khách hàng: rà repo + kế hoạch (D-205) · 2026-12-18 · CHỜ ANH DUYỆT KẾ HOẠCH (chưa sửa code)
+Nhánh `feature/customer-contacts-import` (worktree `wt-cust1`, từ main 8a50fb53) – không push / merge.
+
+**Rà (hiện trạng):**
+- Stack: .NET 8 + EF Core + Dapper SP; FE engine `assets/delicare/js` (form khách ở `core/ui.js` `CUSTOMER_FIELDS` – bắt buộc DN 8 ô gồm LegalRepresentativeName / ContactPerson*; danh sách `modules/sales.js` crm-customer; hồ sơ `modules/customer360.js`). Kiểm hợp lệ: `CustomerService.CheckRules` (máy chủ) + `UI` CUS_RX (FE). Quyền: `crm-customer` (Thêm / Sửa) qua PermissionConvention. Mã: `IDocumentNumberService` KHB- / KHC- (D-63).
+- `CustomerContact` (Name, FullName, Position, Phone, Email, IsPrimary, Status, Note, UserId) và `CustomerDeliveryLocation` (Code, Name, Address, ContactName, ContactPhone, Lat/Lng, DeliveryWindowFrom/To, Status, DeliveryInstructions) đã có; chưa có Roles / SortOrder / IsDefault.
+- Cột cũ (LegalRepresentativeName, ContactPerson*) chỉ còn ở: Entity / Request / ViewModel Customer, `CustomerService` (Insert tự tạo liên hệ chính + điểm giao đầu từ ContactPerson*, CheckRules bắt buộc), `uspCustomer_GetAll` (cột + sắp xếp), FE `core/ui.js`, `util.js` (nhãn), `customer360.js` (dự phòng khi chưa có liên hệ), test (CustomerFormTests, CodeRules, MasterData, FullFlow / Pilot SqlServer). **Hợp đồng, bảng kê, in, AMIS, bot khách, agent đã đọc CustomerContact** (BillingStatementService.Stage email, CustomerChannel / TelegramLink theo UserId, AgentGateway, OrderService.WeekSend) – không đọc cột cũ. In hợp đồng / bảng kê chỉ in chữ "Đại diện khách hàng", không in tên.
+- `DeliveryRecipientRules` (LOC-1): người nhận điểm giao của khách DN phải trùng một CustomerContact (tên + SĐT) – dùng ở CustomerDeliveryLocationService + MasterDataImport.
+- Excel: **ClosedXML 0.100.3** (MasterDataImport dùng) + EPPlus 6.1.3 – dùng ClosedXML, không thêm thư viện.
+- MasterDataImportService: mẫu theo bảng (Customer, CustomerDeliveryLocation, CustomerContact…), `Import(table, file, lockCustomerId, dryRun)` – **cả file 1 transaction**, xem trước = chạy thật rồi rollback; **không lưu nhật ký lần nhập** (chỉ Serilog) → GAP-CUST-IMPORT.
+- Chạy nền: WebApi **không có hàng đợi nền**; AppDelicare.Job là container lịch giờ (không nhận việc theo yêu cầu).
+- Dữ liệu dev: 126 khách BUSINESS (107 có đại diện + liên hệ cũ, 107 đã có CustomerContact trùng tên người liên hệ – do UI-5.8 tự tạo; 1 khách đại diện trùng tên liên hệ; 114 DisplayName = LegalName); 2 khách INDIVIDUAL – 0 có liên hệ cũ; 208 liên hệ (107 chính, 3 có UserId Zalo); 127 điểm giao / 117 khách, 5 khách nhiều điểm, 9 khách DN chưa có điểm giao.
+
+**Kế hoạch Phần A:**
+1. DB: `DB/migrations/20261218_02_customer_contact_roles.sql` (4 cột NULL / DEFAULT, chạy lại an toàn) · `DB/scripts/CUST1_migrate_contacts.sql` (once.order; @DryRun; chỉ BUSINESS; LEGAL_REP / CONTACT, gộp trùng tên, gộp vào CustomerContact sẵn có; DisplayName = LegalName → NULL; điểm mặc định = điểm đầu; SortOrder; in số) · `DB/scripts/CUST1_rollback.sql` (scripts.merged – chạy tay: trả DisplayName, xóa Roles / IsDefault / SortOrder dữ liệu, xóa liên hệ do script tạo theo AuditChange; không DROP cột). `uspCustomer_GetAll` thêm cột Liên hệ chính (bỏ cột cũ khỏi kết quả). Entity / CodeGen schema theo migration.
+2. Máy chủ: `CustomerRules` (validator dùng chung A + B: MST / CCCD, SĐT chuẩn hóa, email, ngày, trùng MST, ≤ 1 chính, ≤ 1 mặc định, CONTACT cần SĐT / email, ≥ 1 vai trò, Cá nhân không liên hệ). `Customer/Insert` · `Update` nhận `ListContact[]` + `ListLocation[]` (giữ `[FromForm]`, khóa dạng `ListContact[0].FullName` – không phá các chỗ đang gọi), 1 transaction; điểm giao đã dùng (đơn / hợp đồng / chuyến) → Ngừng dùng thay vì xóa. `GetById` trả kèm 2 danh sách. `Customer/CheckTaxCode`. `ITaxCodeLookupService` + `StubTaxCodeLookupService` (`TaxCodeLookup:Enabled`, CONFIG_KEYS). Thôi ghi cột cũ.
+3. FE: form chung Tạo / Sửa theo mockup bản 2 (`modules/customer-form.js` mới, gọi từ sales.js + customer360.js), token màu `--btn-primary` #4F6A14 trong app.css; customer360 khối liên hệ có chip vai trò; bỏ `CUSTOMER_FIELDS` DN cũ.
+4. Test: CustomerRules, Insert / Update lồng (tạo / sửa / xóa / Ngừng dùng), Cá nhân bị từ chối liên hệ, script chuyển dữ liệu (lần 2 = 0), CustomerFormTests sửa theo 4 trường.
+
+**Kế hoạch Phần B:** MasterDataImportService thêm loại `CustomerFull` (3 sheet + Huong_dan + Danh_muc ẩn khóa, phiên bản trong CustomProperties), `ImportValidate` → importId trong IMemoryCache 1 giờ, `ImportErrorFile`, `ImportCommit` (Bỏ qua / Cập nhật, mỗi khách 1 transaction, khóa importId chặn commit 2 lần); AuditChange ghi `Import:<importId>` lúc tạo khách; hộp thoại 3 bước trên danh sách. Test parser + fixture .xlsx.
+
+**Cần anh chốt (đề xuất của em in đậm):**
+- Q1 – Người nhận điểm giao vs LOC-1: mockup để ô chữ tự do; LOC-1 bắt người nhận của khách DN phải là người liên hệ. **Đề xuất: giữ LOC-1, kiểm theo bảng Người liên hệ ngay trong form (ô Người nhận gợi ý từ bảng; gõ tên mới → báo "Thêm vào người liên hệ" một bấm).** Khác: bỏ LOC-1 cho form mới (đơn giản nhưng mất kiểm tra anh yêu cầu 22/11).
+- Q2 – Khách Cá nhân "MST / CCCD" là 1 ô: **12 số → IdentityNumber, 10 số → TaxCode**; Tên = Name (+ LegalName), máy chủ tách Họ / Tên vào LastName / FirstName cho chỗ cũ đọc. Khác: giữ 2 ô CCCD + MST riêng.
+- Q3 – Nhập > 200 khách chạy nền: API chưa có hàng đợi nền, Job chỉ chạy theo giờ. **Đề xuất: thêm hàng đợi nhỏ trong WebApi (BackgroundService + Channel, tiến độ trong bộ nhớ, mất khi API khởi động lại).** Khác: chạy đồng bộ theo lô 200, giới hạn 2.000 khách / file (không thêm gì, chờ ~1–2 phút).
+- Q4 – GAP-CUST-IMPORT: chưa có nhật ký lần nhập. **Đề xuất: tạm ghi 1 dòng AuditChange (EntityName = "CustomerImport", cột Changes chứa JSON: người, lúc, file, số liệu) để có Lịch sử nhập, chờ anh duyệt bảng CustomerImport.** Khác: không có lịch sử nhập tới khi có bảng.
+
 ### T00 – Khởi tạo môi trường làm việc · 2026-11-14 · DONE
 Kế hoạch: 1) kiểm tra git 2) cài `.claude/` 3) tạo nhánh + commit tài liệu 4) build baseline 5) so DB dev với DDL 6) xuất SP 7) thử đăng nhập API 8) liệt kê vị trí bí mật.
 
