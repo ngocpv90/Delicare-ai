@@ -83,6 +83,8 @@ namespace AppDelicare.Model.Model
         public Guid? OrderId { get; set; }
         public string? OrderNumber { get; set; }
         public bool AfterCutoff { get; set; }
+        /// <summary>DKT-LATE-4: đã qua giờ chốt nhưng chưa tới 00:00 ngày ăn – còn thêm / sửa được nếu lãnh đạo duyệt.</summary>
+        public bool LateOpen { get; set; }
         /// <summary>KD-1.4 (D-165 ②): yêu cầu sửa sau chốt đang chờ duyệt – số đề nghị, hạn duyệt, số yêu cầu.</summary>
         public decimal? PendingQuantity { get; set; }
         public DateTime? PendingDueAt { get; set; }
@@ -163,6 +165,8 @@ namespace AppDelicare.Model.Model
         public int Confirmed { get; set; }
         public int Points { get; set; }
         public int Failed { get; set; }
+        /// <summary>DKT-LATE-4: số đơn ngày đã qua giờ chốt (trước 00:00) được tạo kèm yêu cầu lãnh đạo duyệt.</summary>
+        public int ApprovalRequested { get; set; }
         public List<string> ListError { get; set; } = [];
         public List<string> ListWarning { get; set; } = [];
     }

@@ -456,6 +456,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string OrderSlipOptionGone = "Ô {0}: {1} ngày {2} không còn trong thực đơn – bỏ qua";
             public static readonly string OrderSlipDayLocked = "Ô {0}: ngày {1} đã khóa (quá giờ chốt / đơn đã chốt) – giữ số cũ";
             public static readonly string OrderSlipRead = "Đã đọc {0} ô số suất, {1} dòng lỗi – kiểm tra rồi bấm Lưu nháp / Xác nhận cả tuần";
+            public static readonly string OrderWeekAfterCutoffRequested = "Đã tạo {0} đơn ngày đã qua giờ chốt – chờ lãnh đạo duyệt trước 23:59.";
+            public static readonly string OrderWeekAfterCutoffReason = "Khách báo muộn – KD xác nhận thay khách (Đăng ký suất tuần)";
             public static readonly string OrderOptionNoMenu = "Chưa có thực đơn áp dụng cho {0} ngày {1} – không chọn được lựa chọn (gán thực đơn hoặc công bố thực đơn chung trước)";
             public static readonly string OrderOptionNotInMenu = "Lựa chọn {0} không có trong thực đơn áp dụng của {1} ngày {2} (lựa chọn đang có: {3})";
             public static readonly string OrderContractMealInvalid = "Suất hợp đồng không thuộc hợp đồng của đơn";
