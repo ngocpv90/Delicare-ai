@@ -422,7 +422,9 @@ namespace AppDelicare.Services.Implement
         private async Task<(Order? Order, List<OrderLine>? Lines, string? Error)> BuildOrderAsync(OrderCreateRequest request, List<string> warnings, bool extra = false)
         {
             DateTime day = request.MealDate.Date;
-            if (IsClosed(day))
+            // DKT-LATE-2 (anh chỉ đạo 18/12 – thay D-165 e cho đơn phát sinh, PROPOSED – BA/PO CONFIRM): khách đặt thêm trong chính ngày ăn vẫn tạo được
+            // đơn phát sinh, đi yêu cầu duyệt sau giờ chốt (lãnh đạo quyết, hạn hết ngày ăn); sửa đơn thường và ngày đã qua vẫn chặn.
+            if (IsClosed(day) && !(extra && day >= _clock.Today))
             {
                 return (null, null, ClosedMessage(day));
             }

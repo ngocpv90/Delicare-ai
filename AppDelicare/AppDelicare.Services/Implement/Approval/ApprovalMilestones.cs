@@ -51,7 +51,10 @@ namespace AppDelicare.Services.Implement.Approval
                     return meal is { } d ? CookStartOf(rules, d) : null;
                 case MealDayStart:
                     DateTime? mealDay = await db.Order.AsNoTracking().Where(x => x.Id == businessId).Select(x => (DateTime?)x.MealDate).FirstOrDefaultAsync();
-                    return mealDay is { } md ? AppDelicare.Model.Helper.OrderChangeWindow.ClosedAt(md) : null;
+                    // DKT-LATE-2: đơn phát sinh gửi trong chính ngày ăn (đã qua 00:00 D) → hạn = hết ngày ăn.
+                    return mealDay is not { } md ? null
+                        : AppDelicare.Model.Helper.OrderChangeWindow.ClosedAt(md) > from ? AppDelicare.Model.Helper.OrderChangeWindow.ClosedAt(md)
+                        : md.Date.AddDays(1) > from ? md.Date.AddDays(1) : null;
                 case SupplierSend:
                     // KD-1.7 s3 (D-165 bổ sung 2): đề nghị mua / đơn mua – hạn = giờ chốt đặt NCC (SupplierSendTime, mặc định 20:00) ngày trước ngày cần / ngày giao.
                     // Gửi sau mốc (đề nghị gấp lập tay) → mốc lùi về 00:00 ngày cần; ngày cần đã tới → không mốc (hạn theo giờ).
