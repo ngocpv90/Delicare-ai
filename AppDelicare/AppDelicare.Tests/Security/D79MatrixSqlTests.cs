@@ -67,7 +67,7 @@ namespace AppDelicare.Tests.Security
                     .ToDictionary(m => (m.Groups[1].Value, m.Groups[2].Value), m => string.Concat(Enumerable.Range(3, 7).Select(i => m.Groups[i].Value)));
                 expected.Should().NotBeEmpty();
                 var roles = expected.Keys.Select(k => k.Item1).Distinct().ToList();
-                roles.Should().HaveCount(21, "KHO-2.1 (D-164 a): + OPS-KSTORE Nhân viên kho bảo quản; GH-2.3 (D-198 f): + OPS-DRV Tài xế");
+                roles.Should().HaveCount(26, "KHO-2.1 (D-164 a): + OPS-KSTORE; GH-2.3 (D-198 f): + OPS-DRV; ROLE-2 (D-202): + OPS-KIT-HEAD, FIN-ACC-HEAD, FIN-HR-HEAD, SEC-HEAD, SEC (7 nhóm ngừng giữ ma trận nền)");
 
                 var actual = new Dictionary<(string, string), string>();
                 await using (var cmd = new SqlCommand("""
@@ -139,7 +139,8 @@ namespace AppDelicare.Tests.Security
                 F("FIN-IT", "#/wf-inbox").Should().Be("1000000");
                 F("FIN-ACC", "#/cost-meal").Should().Be("1000110");
                 F("FIN-HR", "#/adm-position").Should().Be("1111001", "FIN-HR quản Chức vụ");
-                F("FIN-HR", "#/wf-inbox?type=hr-leave").Should().Be("1010000");
+                F("FIN-HR", "#/wf-inbox?type=hr-leave").Should().Be("0000000", "ROLE-2 (D-202 h): duyệt nghỉ sang TP nhân sự");
+                F("FIN-HR-HEAD", "#/wf-inbox?type=hr-leave").Should().Be("1010000");
                 F("FIN-IT", "#/adm-job").Should().Be("1111111");
                 F("FIN-IT", "#/int-bot").Should().Be("1110110", "giữ quyền D-71");
                 F("OPS-LOG", "#/crm-price-policy").Should().Be("0000000", "giá bán không lộ cho giao vận");

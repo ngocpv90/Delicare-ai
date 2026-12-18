@@ -138,7 +138,8 @@ public static partial class Seeds
             CROSS JOIN dbo.ObjectMenu m
             LEFT JOIN @Allow a ON a.GroupName = r.Name AND a.MetaLink = m.MetaLink
             OUTER APPLY (SELECT TOP 1 x.* FROM dbo.UserRole x WHERE x.UserGroupId = g.Id AND x.ObjectMenuId = m.Id AND ISNULL(x.IsDeleted, 0) = 0 ORDER BY x.CreatedDate) ur
-            WHERE ISNULL(g.IsDeleted, 0) = 0 AND ISNULL(m.IsDeleted, 0) = 0 AND m.IsActive = 1 AND m.LevelShow = 2 AND m.MetaLink LIKE N'#/%'
+            -- ROLE-2: + mục ẩn GIỮ quyền (khớp IPermissionService.HiddenKeepRights – PermissionService vẫn tính) để nhóm đổi ma trận được hội tụ cả các ô này.
+            WHERE ISNULL(g.IsDeleted, 0) = 0 AND ISNULL(m.IsDeleted, 0) = 0 AND (m.IsActive = 1 OR m.MetaLink IN (N'#/prod-batch', N'#/prod-waste', N'#/wf-inbox?type=qc-inspection', N'#/wf-inbox?type=prod-batch', N'#/wf-inbox?type=scm-lot', N'#/wf-inbox?type=qc-hold')) AND m.LevelShow = 2 AND m.MetaLink LIKE N'#/%'
               AND m.MetaLink NOT IN (N'#/bot-van-hanh', N'#/bot-dieu-hanh')
               AND (ISNULL(ur.AllowAccess, 0) <> ISNULL(a.A, 0) OR ISNULL(ur.AllowAdd, 0) <> ISNULL(a.Ad, 0) OR ISNULL(ur.AllowEdit, 0) <> ISNULL(a.E, 0)
                 OR ISNULL(ur.AllowDelete, 0) <> ISNULL(a.D, 0) OR ISNULL(ur.AllowPrint, 0) <> ISNULL(a.P, 0) OR ISNULL(ur.AllowExport, 0) <> ISNULL(a.X, 0)

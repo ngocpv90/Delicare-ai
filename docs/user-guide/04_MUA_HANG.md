@@ -25,7 +25,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Trang chủ › Giao việc | `wf-task` | X | X + Thêm |
 | Phê duyệt › Phiếu kiểm kê – cấp 1 | `wf-inbox?type=scm-stockcount` | — | Duyệt |
 | Phê duyệt › Xếp xe chưa đủ hàng | `wf-inbox?type=log-load-short` | — | Duyệt |
-| Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | Duyệt |
+| Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | — | Duyệt |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | — | Duyệt |
 | Điều hành › Bảng điều hành | `dash-exec` | — | X |
 | Điều hành › Chỉ số kinh doanh | `kpi-daily` | — | X |
@@ -35,13 +35,13 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | X |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | X |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | X |
-| Mua hàng › Kế hoạch & phiếu mua | `scm-purchase` | S (IX) | S (IX) |
+| Mua hàng › Kế hoạch & phiếu mua | `scm-purchase` | S (IX) | X (IX) |
 | Mua hàng › Đơn mua hàng | `scm-po` | X (IX) | X (IX) |
-| Mua hàng › Nhà cung cấp | `scm-supplier` | Q | Q |
-| Mua hàng › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | Q | Q |
+| Mua hàng › Nhà cung cấp | `scm-supplier` | Q | X |
+| Mua hàng › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | Q | X |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | Q | Q |
 | Quản lý Kho › Việc kho hôm nay | `scm-today` | X | S (In) |
-| Quản lý Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | — | X |
+| Quản lý Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | — | S |
 | Quản lý Kho › Sơ chế hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-prep` | X | X |
 | Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X (IX) | Q (IX) |
 | Quản lý Kho › Chứng từ kho | `scm-docs` | X | X (IX) |
@@ -53,6 +53,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | Sửa | S (IX) |
 | Quản lý Kho › Hủy hàng (tab của Chứng từ kho, không lên menu) | `scm-disposal` | — | S |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X |
+| Sản xuất › Sổ sản xuất | `prod-book` | — | X (IX) |
 | Chất lượng & ATTP › Hậu kiểm QA | `qc-review` | X | X |
 | Chất lượng & ATTP › Sự cố nhà cung cấp | `qc-supplier-issue` | X | X |
 | Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) | X (IX) |

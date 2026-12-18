@@ -40,7 +40,7 @@ public static partial class Seeds
     public static readonly string[] AgentNeverScreens = ["ai-cost", "dash-pl", "ai-ban-tin-sang", "ai-ban-tin-chieu", "ai-ban-tin-kho", "ai-ban-tin-bep", "ai-ban-tin-kd", "ai-bot-tro-ly"]; // AI-25.4: mục nhận bản tin không cho agent; AI-23.1: quyền dùng bot là của người // RPT-1.1: số KQKD không cho agent
 
     public static IEnumerable<string> AgentScreens(string? mirror)
-        => mirror == null || !ScreenMatrix.TryGetValue(mirror, out var m) ? []
+        => mirror == null || !MirrorMatrix.TryGetValue(mirror, out var m) ? [] // ROLE-2 (D-202 ⑫): ma trận nền – quyền đọc 13 agent không đổi
             : m.Where(kv => kv.Value.A && !kv.Key.StartsWith("wf-inbox", StringComparison.Ordinal) && kv.Key != "hr-my" && !kv.Key.StartsWith("adm-", StringComparison.Ordinal)
                 && !AgentNeverScreens.Contains(kv.Key))
                 .Select(kv => kv.Key).OrderBy(s => s, StringComparer.Ordinal);
