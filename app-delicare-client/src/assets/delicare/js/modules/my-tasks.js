@@ -142,7 +142,8 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
   const isSales = b => (b.listSource || []).includes('SALES') && !!b.sales && b.sales.customerCount > 0;
   const userName = () => { const u = (window.DC_HOST && window.DC_HOST.user) || {}; return u.fullName || u.displayName || u.userName || Store.user.label || ''; };
 
-  /** host = khung đầu trang hr-my; me = <details> phần cá nhân (mở sẵn khi tài khoản không có nguồn việc). */
+  /** host = khung đầu trang hr-my; me = <details> phần cá nhân (mở sẵn khi tài khoản không có nguồn việc).
+   *  HOME-1.4 (D-200 c): opt.compact = khối ② "Việc tôi cần làm" của Trang chủ – 5 con số + 4 việc gấp nhất, cùng nút làm tại chỗ (actsOf / act). */
   APP.myTasks = (host, me, opt) => {
     const st = { board: null, notice: [], team: null, openNotice: false, tab: ['todo', 'wait', 'news', 'done'].includes((opt || {}).tab) ? opt.tab : 'todo', src: '', more: false };
     const reload = () => load();
@@ -151,7 +152,9 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
         if (!host.isConnected) return;
         const b = x.ok ? x.data : null; st.board = b;
         const src = (b && b.listSource) || [];
-        if (!src.length) { host.innerHTML = ''; if (me) me.open = true; return; }
+        // HOME-1.1: Tin báo / Chờ người khác có cả khi tài khoản không có nguồn việc (việc được giao – D-200 h) → vẫn dựng khung.
+        if (opt && opt.compact) { if (!b) { host.innerHTML = '<div class="muted small">Không tải được việc cần làm</div>'; return; } render(); return; }
+        if (!src.length && !(b && ((b.listNews || []).length || (b.listWait || []).length))) { host.innerHTML = ''; if (me) me.open = true; return; }
         const jobs = [];
         if (src.includes('SALES')) jobs.push(Store.query('Order/GetNotice', { MealDate: U.day(b.mealDate), Mine: true }).then(n => { st.notice = (n.ok && n.data && n.data.listCustomer) || []; }));
         if (src.includes('SALES_HEAD')) jobs.push(Store.query('MyTask/GetTeamProgress', { mealDate: U.day(b.mealDate) }).then(t => { st.team = t.ok ? t.data : null; }));
@@ -228,7 +231,21 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
     const MAX_ROWS = 20;
     const simple = (rows, heads, empty) => rows.length ? `<div class="table-wrap"><table class="table mt-tb"><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>` : `<div class="mt-empty">${empty}</div>`;
 
+    // HOME-1.4 (D-200 c): khối ② – 5 con số (cần làm · quá hạn · trong 2 giờ · chờ người khác · tin báo) + 4 việc gấp nhất, làm tại chỗ.
+    function compact() {
+      const b = st.board, tasks = b.listTask || [], now = d0(b.now);
+      const late = tasks.filter(t => t.dueAt && d0(t.dueAt) < now).length;
+      const soon = tasks.filter(t => t.dueAt && d0(t.dueAt) >= now && d0(t.dueAt) - now <= 7200000).length;
+      const rank = t => (t.dueAt && d0(t.dueAt) < now ? 0 : t.urgency === 'HIGH' ? 1 : 2) * 1e13 + (t.dueAt ? d0(t.dueAt).getTime() : 9e12);
+      const top = tasks.map((t, i) => [t, i]).sort((x, y) => rank(x[0]) - rank(y[0])).slice(0, 4);
+      const k = (n, l, tone, tab) => `<a class="hm-k ${n && tone ? tone : ''}" href="${APP.href('home?tab=' + tab)}"><b>${U.num(n)}</b><span>${l}</span></a>`;
+      host.innerHTML = `<div class="hm-kp">${k(tasks.length, 'cần làm', '', 'todo')}${k(late, 'quá hạn', 'r', 'todo')}${k(soon, 'trong 2 giờ', 'o', 'todo')}${k((b.listWait || []).length, 'chờ người khác', '', 'wait')}${k((b.listNews || []).length, 'tin báo', 'b', 'news')}</div>`
+        + (top.length ? `<div class="table-wrap"><table class="table mt-tb hm-tb"><tbody>${top.map(([t, i]) => row(t, i)).join('')}</tbody></table></div>` : '<div class="mt-empty"><b>Không còn việc cần làm</b></div>');
+      bind();
+    }
+
     function render() {
+      if (opt && opt.compact) return compact();
       const b = st.board, tasks = b.listTask || [], wait = b.listWait || [], news = b.listNews || [], done = b.listDone || [];
       let html = hero(b, tasks) + meter(b);
       const srcs = [...new Set(tasks.map(t => t.source))].map(k => [k, (tasks.find(t => t.source === k) || {}).sourceName || k]);

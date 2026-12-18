@@ -19,8 +19,8 @@ namespace AppDelicare.Services.Implement
     /// </summary>
     public partial class UserService
     {
-        /// <summary>Thứ tự trang đầu theo quyền của vai trò chính (khớp APP.home của giao diện).</summary>
-        public static readonly string[] HomeScreens = ["dash-exec", "qc-review", "hr-my"]; // VCT-1 (D-194 gói 5): Bảng điều hành (vai được Xuất) · QA-1.5 (D-190): Hậu kiểm QA (vai Sửa được) · còn lại Việc của tôi
+        /// <summary>HOME-1.3 (D-200 a – thay D-194 VCT-1): trang đầu sau đăng nhập = Trang chủ cho MỌI tài khoản (khớp APP.home của giao diện).</summary>
+        public const string HomeScreen = "home";
 
         private static readonly JsonSerializerOptions ReadableJson = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
         private BusinessRulesOptions Rules => _services.GetRequiredService<IOptions<BusinessRulesOptions>>().Value;
@@ -101,8 +101,7 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>
-        /// Vai trò chính + trang đầu: trang đầu = màn đầu tiên trong <see cref="HomeScreens"/> mà RIÊNG vai trò chính được xem (kiêm nhiệm không đổi trang đầu).
-        /// Quản trị viên / không có nhóm → null (giao diện dùng thứ tự mặc định).
+        /// Vai trò chính + trang đầu (HOME-1.3: luôn <see cref="HomeScreen"/>). Không có nhóm → null (giao diện dùng mặc định = Trang chủ).
         /// </summary>
         public async Task<(Guid? PrimaryGroupId, string? PrimaryGroupName, string? HomeScreen)> HomeOfAsync(Guid userId)
         {
@@ -119,27 +118,8 @@ namespace AppDelicare.Services.Implement
                 return (null, null, null);
             }
             string? name = await db.UserGroup.AsNoTracking().Where(g => g.Id == primary).Select(g => g.Name).FirstOrDefaultAsync();
-            if (user.IsAdmin)
-            {
-                return (primary, name, null);
-            }
-            // VCT-1 (D-194 gói 5 – G-UX-1): trang đầu = Việc của tôi cho mọi vai nghiệp vụ (cả người một vai); chỉ vai được XUẤT Bảng điều hành
-            // (Ban điều hành – CEO / COO / CEO-PMO theo ma trận quyền, không theo tên nhóm – D-31) vào Bảng điều hành. Thay KHO-5.5 (Việc kho hôm nay là
-            // trang đầu người làm kho): việc kho đã nằm trong Việc của tôi (nguồn Kho).
-            bool exec = await (from r in db.UserRole.AsNoTracking()
-                               join m in db.ObjectMenu.AsNoTracking() on r.ObjectMenuId equals m.Id
-                               where r.UserGroupId == primary && r.AllowAccess && r.AllowExport && !r.IsDeleted && !m.IsDeleted && m.MetaLink == "#/" + HomeScreens[0]
-                               select r.Id).AnyAsync();
-            if (exec)
-            {
-                return (primary, name, HomeScreens[0]);
-            }
-            // QA-1.5 (D-190): vai chính hậu kiểm được (Sửa Hậu kiểm QA) → trang đầu Hậu kiểm QA.
-            bool reviewer = await (from r in db.UserRole.AsNoTracking()
-                                   join m in db.ObjectMenu.AsNoTracking() on r.ObjectMenuId equals m.Id
-                                   where r.UserGroupId == primary && r.AllowAccess && r.AllowEdit && !r.IsDeleted && !m.IsDeleted && m.MetaLink == "#/" + HomeScreens[1]
-                                   select r.Id).AnyAsync();
-            return (primary, name, reviewer ? HomeScreens[1] : "hr-my");
+            // HOME-1.3 (D-200 a): bỏ trang đầu theo vai (Bảng điều hành / Hậu kiểm QA / Việc của tôi) – mọi tài khoản vào Trang chủ; các màn đó mở từ menu.
+            return (primary, name, HomeScreen);
         }
     }
 }

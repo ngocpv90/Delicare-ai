@@ -7,7 +7,8 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 
 | Menu › Mục | screen-id | CEO | CEO-PMO | COO | OPS-PLAN | OPS-SCM | OPS-WH | OPS-KSTORE | OPS-SCM-HEAD | OPS-KIT | OPS-LOG | OPS-DRV | OPS-POS | OPS-MNT | SAL-SALES | SAL-CON | SAL-HEAD | SAL-CS | FIN-ACC | FIN-HR | FIN-IT | QA |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Việc của tôi › Việc của tôi | `hr-my` | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
+| Trang chủ › Trang chủ | `home` | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X | X |
+| Trang chủ › Giao việc | `wf-task` | X + Thêm | X | X + Thêm | X + Thêm | X | X | X | X + Thêm | X + Thêm | X + Thêm | X | X + Thêm | X + Thêm | X | X | X + Thêm | X | X + Thêm | X + Thêm | X | X + Thêm |
 | Phê duyệt › Tất cả yêu cầu duyệt | `wf-inbox?type=wf-inbox` | X | X | X | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Hợp đồng | `wf-inbox?type=crm-contract` | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
 | Phê duyệt › Chính sách giá | `wf-inbox?type=crm-price-policy` | Duyệt | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — |
@@ -157,26 +158,26 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 ## Số mục được vào / số ô quyền
 
 ```
-  CEO           vào 146 mục · ô quyền  209
-  CEO-PMO       vào 129 mục · ô quyền  152
-  COO           vào 155 mục · ô quyền  222
-  OPS-PLAN      vào  56 mục · ô quyền  104
-  OPS-SCM       vào  40 mục · ô quyền   83
-  OPS-WH        vào  44 mục · ô quyền  120
-  OPS-KSTORE    vào  24 mục · ô quyền   49
-  OPS-SCM-HEAD  vào  61 mục · ô quyền  174
-  OPS-KIT       vào  55 mục · ô quyền  101
-  OPS-LOG       vào  38 mục · ô quyền   77
-  OPS-DRV       vào   8 mục · ô quyền   10
-  OPS-POS       vào  22 mục · ô quyền   39
-  OPS-MNT       vào  14 mục · ô quyền   26
-  SAL-SALES     vào  22 mục · ô quyền   41
-  SAL-CON       vào  29 mục · ô quyền   75
-  SAL-HEAD      vào  45 mục · ô quyền  123
-  SAL-CS        vào  23 mục · ô quyền   32
-  FIN-ACC       vào  63 mục · ô quyền  182
-  FIN-HR        vào  24 mục · ô quyền   70
-  FIN-IT        vào 141 mục · ô quyền  272
-  QA            vào  55 mục · ô quyền  115
+  CEO           vào 148 mục · ô quyền  212
+  CEO-PMO       vào 131 mục · ô quyền  154
+  COO           vào 157 mục · ô quyền  225
+  OPS-PLAN      vào  58 mục · ô quyền  107
+  OPS-SCM       vào  42 mục · ô quyền   85
+  OPS-WH        vào  46 mục · ô quyền  122
+  OPS-KSTORE    vào  26 mục · ô quyền   51
+  OPS-SCM-HEAD  vào  63 mục · ô quyền  177
+  OPS-KIT       vào  57 mục · ô quyền  104
+  OPS-LOG       vào  40 mục · ô quyền   80
+  OPS-DRV       vào  10 mục · ô quyền   12
+  OPS-POS       vào  24 mục · ô quyền   42
+  OPS-MNT       vào  16 mục · ô quyền   29
+  SAL-SALES     vào  24 mục · ô quyền   43
+  SAL-CON       vào  31 mục · ô quyền   77
+  SAL-HEAD      vào  47 mục · ô quyền  126
+  SAL-CS        vào  25 mục · ô quyền   34
+  FIN-ACC       vào  65 mục · ô quyền  185
+  FIN-HR        vào  26 mục · ô quyền   73
+  FIN-IT        vào 143 mục · ô quyền  274
+  QA            vào  57 mục · ô quyền  118
   Duyệt: crm-contract = CEO; crm-price-policy = CEO; scm-pm = COO, CEO; crm-order = SAL-HEAD, COO; menu-recipe = COO; menu-recipe-l1 = OPS-KIT; menu-menu = COO; menu-change-request = COO; prod-plan = COO; scm-adjustment = COO; scm-stockcount = OPS-SCM-HEAD, COO; scm-stockcount-l2 = FIN-ACC; hr-leave = FIN-HR, COO; hr-swap = FIN-HR, COO; qc-inspection = QA; prod-batch = QA; scm-lot = QA; qc-hold = COO, CEO; adm-user = FIN-IT; crm-recon-reopen = COO; acc-period-unlock = COO; scm-disposal = COO; dash-waste-std = COO, CEO; ai-agent-cmd = OPS-WH, OPS-KIT, QA, OPS-SCM, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-HR, COO, OPS-PLAN, OPS-POS, SAL-SALES, SAL-CON, SAL-CS; kb-sop = CEO, COO, OPS-KIT, QA, OPS-WH, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-ACC, FIN-HR; log-load-short = COO, OPS-SCM-HEAD
 ```

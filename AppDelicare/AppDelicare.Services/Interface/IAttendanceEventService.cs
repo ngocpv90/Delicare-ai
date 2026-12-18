@@ -28,6 +28,8 @@ namespace AppDelicare.Services.Interface
         public Task<IResults<TimesheetRowModel>> GetTimesheet(TimesheetRequest request);
         /// <summary>Bảng công chi tiết theo ca.</summary>
         public Task<IResults<TimesheetDetailModel>> GetTimesheetDetail(TimesheetRequest request);
+        /// <summary>HOME-1.3 (D-200 d): công tháng của chính tài khoản.</summary>
+        public Task<IResult<AttendanceMyMonthModel>> GetMyMonth(DateTime? month);
         /// <summary>Ca hôm nay của nhân viên đang đăng nhập + vào / ra ca được không.</summary>
         public Task<IResult<MyAttendanceModel>> GetMine();
         /// <summary>BOT-1.2: ca hôm nay của nhân viên lấy từ định danh bot.</summary>

@@ -186,7 +186,7 @@ namespace AppDelicare.Tests.Delivery
             using var f = new InMemoryApiFactory();
             f.Clock.FixedNow = Today.AddHours(9);
             var t = await SeedTripsAsync(f);
-            Guid driver = await UserAsync(f, "gh2.drv", t.Person, ("log-my-trip", true, true), ("hr-my", false, false));
+            Guid driver = await UserAsync(f, "gh2.drv", t.Person, ("log-my-trip", true, true), ("home", false, false));
             using var c = f.CreateAuthorizedClient(driver);
             var board = (await c.GetResultAsync("/api/MyTask/GetMine")).Ok();
             var rows = Tasks(board).Where(x => x.GetProperty("source").GetString() == MyTaskService.SourceDriver).ToList();
@@ -231,7 +231,7 @@ namespace AppDelicare.Tests.Delivery
                 db.ApprovalRequest.Add(new ApprovalRequest { Id = Guid.NewGuid(), RequestNo = "YC-GH2", BusinessType = DeliveryRules.LoadShortBusinessType, BusinessId = t.RouteMine, RequestStatus = "Pending", RequestedAt = Today.AddHours(8) });
                 return Task.CompletedTask;
             });
-            Guid pos = await UserAsync(f, "gh2.pos", null, ("crm-reconciliation", true, true), ("hr-my", false, false));
+            Guid pos = await UserAsync(f, "gh2.pos", null, ("crm-reconciliation", true, true), ("home", false, false));
             using (var c = f.CreateAuthorizedClient(pos))
             {
                 var recon = Tasks((await c.GetResultAsync("/api/MyTask/GetMine")).Ok()).Single(x => x.GetProperty("source").GetString() == MyTaskService.SourceRecon);

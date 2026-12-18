@@ -1,6 +1,7 @@
 using System.Text.Json;
 using AppDelicare.Data.Share;
 using AppDelicare.Model.Entity;
+using AppDelicare.Model.Model;
 using AppDelicare.Services.Implement.Agent;
 using AppDelicare.Services.Implement.Messaging;
 using AppDelicare.Tests.Integration;
@@ -223,10 +224,13 @@ namespace AppDelicare.Tests.Agent
 
             var r = await AsAsync(f, boss, s => s.Assign(new AgentAssignRequest { CorrelationId = "chat:e000000000000003", Note = "Kiểm cổng dữ liệu kho" }));
             r.ResponseCode.Should().Be(200, r.ResponseMessage);
-            var files = Directory.GetFiles(Path.Combine(vault, "98 Công việc", "WH"), "*.md");
-            files.Should().ContainSingle();
-            string text = File.ReadAllText(files[0]);
-            text.Should().Contain("Cải thiện câu trả lời").And.Contain("Tồn kho?").And.Contain("Kiểm cổng dữ liệu kho");
+            // HOME-1 (D-200 h): "Giao xử lý" tạo việc trong bảng việc chung WorkTask (thay ghi chú thư mục 98) – giao FIN-IT, mở ở #/wf-task.
+            r.Data!.Path.Should().StartWith("#/wf-task?id=");
+            var wt = await f.QueryAsync(db => db.WorkTask.AsNoTracking().Where(t => t.SourceType == WorkTaskCode.QaAsk).ToListAsync());
+            wt.Should().ContainSingle();
+            wt[0].Title.Should().Contain("Cải thiện câu trả lời");
+            (wt[0].Description ?? "").Should().Contain("Tồn kho?").And.Contain("Kiểm cổng dữ liệu kho");
+            (await AsAsync(f, boss, s => s.Assign(new AgentAssignRequest { CorrelationId = "chat:e000000000000003" }))).ResponseCode.Should().Be(400, "câu đã giao còn mở → không giao trùng");
             (await AsAsync(f, other, s => s.Assign(new AgentAssignRequest { CorrelationId = "chat:e000000000000003" }))).ResponseCode.Should().Be(404, "không thấy câu của người khác khi không có quyền Nhật ký agent");
         }
 

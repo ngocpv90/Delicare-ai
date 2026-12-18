@@ -86,7 +86,7 @@ const store = {
             </button>
           } @else {
             <div class="err">{{ r.message || 'Hiện không có ca để vào / ra.' }}</div>
-            <button class="cc-btn" (click)="go('/quan-tri/hr-my')">Xem lịch ca</button>
+            <button class="cc-btn" (click)="go('/quan-tri/home?tab=todo')">Xem lịch ca</button>
           }
           <button class="cc-lnk" (click)="changeChoice()">Chấm bằng Telegram / đổi cách chấm</button>
         </div>
@@ -102,7 +102,7 @@ const store = {
           <p><b>{{ resultLine() }}</b></p>
           @if (x.isDuplicate) { <p>Đã chấm trước đó – không ghi trùng</p> }
         </div>
-        <button class="cc-lnk" (click)="go('/quan-tri/hr-my')">Xem lịch ca tuần này</button>
+        <button class="cc-lnk" (click)="go('/quan-tri/home?tab=todo')">Xem lịch ca tuần này</button>
       }
     }
   }

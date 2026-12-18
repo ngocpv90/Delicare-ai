@@ -30,8 +30,10 @@ DECLARE @MenusBefore INT = (SELECT COUNT(*) FROM dbo.ObjectMenu WHERE IsDeleted 
 DECLARE @P TABLE (Link NVARCHAR(400) PRIMARY KEY, Lvl INT, OldParent NVARCHAR(400) NULL, OldMin INT, OldMax INT, OldNames NVARCHAR(1000),
                   NewParent NVARCHAR(400) NULL, NewOrder INT, NewName NVARCHAR(500), ShortName NVARCHAR(100), SetActive INT NULL);
 INSERT INTO @P VALUES
-    (N'#/group/00', 1, NULL, -1, -1, N'', NULL, 10, N'Việc của tôi', N'my', NULL),
-    (N'#/hr-my', 2, NULL, 0, -1, N'', N'#/group/00', 11, N'Việc của tôi', N'P8', NULL),
+    (N'#/group/00', 1, NULL, -1, -1, N'Việc của tôi', NULL, 10, N'Trang chủ', N'my', NULL),
+    (N'#/home', 2, NULL, 0, -1, N'', N'#/group/00', 11, N'Trang chủ', N'P8', NULL),
+    (N'#/wf-task', 2, NULL, 0, -1, N'', N'#/group/00', 12, N'Giao việc', N'P8', NULL),
+    (N'#/hr-my', 2, NULL, 0, -1, N'', N'#/group/00', 13, N'Việc của tôi', N'P8', 0),
     (N'#/group/approve', 1, NULL, 9900, 9900, N'', NULL, 20, N'Phê duyệt', N'approve', NULL),
     (N'#/wf-inbox?type=wf-inbox', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9901, N'', N'', NULL),
     (N'#/wf-inbox?type=crm-contract', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9902, N'', N'', NULL),

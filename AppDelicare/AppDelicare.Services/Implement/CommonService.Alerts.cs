@@ -47,6 +47,8 @@ namespace AppDelicare.Services.Implement
             public const string RetailOrderNew = "RETAIL_ORDER_NEW";
             /// <summary>VCT-1 (SALCON-E02-1): yêu cầu của chính mình đã có kết luận trong 24 giờ → Tin báo ở Việc của tôi.</summary>
             public const string MyNews = "MY_NEWS";
+            /// <summary>HOME-1.1 (D-200 h): việc được giao (WorkTask) của mình đang mở / quá hạn + việc mình giao đã quá hạn → Trang chủ.</summary>
+            public const string WorkTask = "WORK_TASK";
         }
 
         /// <summary>Màn hình (screen-id) chịu quyền Xem + route của từng cảnh báo. Cảnh báo duyệt không cần quyền màn (hộp duyệt của chính người dùng).</summary>
@@ -65,9 +67,10 @@ namespace AppDelicare.Services.Implement
             [AlertCode.ShiftShort] = "hr-shift", // UI-6.37
             [AlertCode.CleanTraysShort] = "qc-cleaning", // UI-6.32
             [AlertCode.RouteNotReady] = "log-route", // UI-6.34
-            [AlertCode.SalesTasks] = "hr-my", // KD-1.8 – mọi người Xem; chỉ tính cho người có Sửa đơn hàng
+            [AlertCode.SalesTasks] = "home", // KD-1.8 – mọi người Xem; chỉ tính cho người có Sửa đơn hàng (D-200 a: hr-my → home)
             [AlertCode.RetailOrderNew] = "sal-retail-order", // RETAIL-2
-            [AlertCode.MyNews] = "hr-my", // VCT-1 – kết quả yêu cầu của chính mình (không cần quyền màn)
+            [AlertCode.MyNews] = "home", // VCT-1 – kết quả yêu cầu của chính mình (không cần quyền màn; D-200 a: hr-my → home)
+            [AlertCode.WorkTask] = "home", // HOME-1.1 – việc của chính mình (không cần quyền màn)
         };
 
         private const string OutboundFailedStatus = "Failed";
@@ -143,9 +146,23 @@ namespace AppDelicare.Services.Implement
                 DateTime newsSince = now.AddHours(-24);
                 int myNews = await db.ApprovalRequest.AsNoTracking().CountAsync(a => !a.IsDeleted && a.RequestedBy == actor.UserId && a.CompletedAt != null && a.CompletedAt >= newsSince
                     && (a.RequestStatus == ApprovalRequestService.Approved || a.RequestStatus == ApprovalRequestService.Rejected));
+                // HOME-1.1 (D-200 h): việc mình giao vừa được nhận làm / báo xong cũng là Tin báo.
+                var workTasks = services.GetRequiredService<IWorkTaskService>();
+                myNews += await workTasks.CountNewsAsync(actor.UserId);
                 if (myNews > 0)
                 {
-                    list.Add(new AlertModel { Code = AlertCode.MyNews, Severity = SeverityLow, Title = ConstantHelper.Message.AlertMyNewsTitle, Detail = string.Format(ConstantHelper.Message.AlertMyNewsDetail, myNews), Route = "#/hr-my?tab=news", Count = myNews });
+                    list.Add(new AlertModel { Code = AlertCode.MyNews, Severity = SeverityLow, Title = ConstantHelper.Message.AlertMyNewsTitle, Detail = string.Format(ConstantHelper.Message.AlertMyNewsDetail, myNews), Route = "#/home?tab=news", Count = myNews });
+                }
+
+                // 2c. HOME-1.1 (D-200 h): việc được giao – của mình đang mở (quá hạn → mức cao) + việc mình giao đã quá hạn.
+                var (wtMine, wtOverdue, wtSentOverdue) = await workTasks.CountAlertAsync(actor.UserId);
+                if (wtMine + wtSentOverdue > 0)
+                {
+                    list.Add(new AlertModel
+                    {
+                        Code = AlertCode.WorkTask, Severity = wtOverdue + wtSentOverdue > 0 ? SeverityHigh : SeverityMedium, Title = ConstantHelper.Message.AlertWorkTaskTitle,
+                        Detail = string.Format(ConstantHelper.Message.AlertWorkTaskDetail, wtMine, wtOverdue, wtSentOverdue), Route = "#/home", Count = wtMine + wtSentOverdue,
+                    });
                 }
 
                 // 3. QC đầu vào chưa kết luận: phiếu nhập Chờ QC (kết luận DAT / DAT_MOT_PHAN / KHONG_DAT – HOLD được quy về DAT_MOT_PHAN khi kết luận, T15).

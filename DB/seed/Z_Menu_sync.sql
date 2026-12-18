@@ -11,8 +11,10 @@ DECLARE @Now DATETIME = DATEADD(HOUR, 7, SYSUTCDATETIME());
 BEGIN TRANSACTION;
 DECLARE @T TABLE (Link NVARCHAR(400) PRIMARY KEY, Lvl INT, Parent NVARCHAR(400) NULL, Ord INT, Name NVARCHAR(500) NULL, ShortName NVARCHAR(100), Active BIT);
 INSERT INTO @T VALUES
-    (N'#/group/00', 1, NULL, 10, N'Việc của tôi', N'my', 1),
-    (N'#/hr-my', 2, N'#/group/00', 11, N'Việc của tôi', N'P8', 1),
+    (N'#/group/00', 1, NULL, 10, N'Trang chủ', N'my', 1),
+    (N'#/home', 2, N'#/group/00', 11, N'Trang chủ', N'P8', 1),
+    (N'#/wf-task', 2, N'#/group/00', 12, N'Giao việc', N'P8', 1),
+    (N'#/hr-my', 2, N'#/group/00', 13, N'Việc của tôi', N'P8', 0),
     (N'#/group/approve', 1, NULL, 20, N'Phê duyệt', N'approve', 1),
     (N'#/wf-inbox?type=wf-inbox', 2, N'#/group/approve', 9901, N'Tất cả yêu cầu duyệt', N'', 1),
     (N'#/wf-inbox?type=crm-contract', 2, N'#/group/approve', 9902, N'Hợp đồng', N'', 1),

@@ -76,7 +76,7 @@ namespace AppDelicare.Tests.Sales
         {
             using var factory = new InMemoryApiFactory();
             factory.Clock.FixedNow = Today.AddHours(10);
-            Guid kd1 = await UserAsync(factory, "#/hr-my", "#/crm-order"), kd2 = await UserAsync(factory, "#/hr-my", "#/crm-order");
+            Guid kd1 = await UserAsync(factory, "#/home", "#/crm-order"), kd2 = await UserAsync(factory, "#/home", "#/crm-order");
             var c1 = await CustomerAsync(factory, "KD10A", kd1);
             var c2 = await CustomerAsync(factory, "KD10B", kd2);
             Guid order = Guid.NewGuid();
@@ -131,8 +131,8 @@ namespace AppDelicare.Tests.Sales
         {
             using var factory = new InMemoryApiFactory();
             factory.Clock.FixedNow = Today.AddHours(21);
-            Guid kd = await UserAsync(factory, "#/hr-my", "#/crm-order");
-            Guid head = await UserAsync(factory, "#/hr-my", "#/wf-inbox?type=crm-order");
+            Guid kd = await UserAsync(factory, "#/home", "#/crm-order");
+            Guid head = await UserAsync(factory, "#/home", "#/wf-inbox?type=crm-order");
             var c = await CustomerAsync(factory, "KD10H", kd);
             using var u = factory.CreateAuthorizedClient(kd);
             // Sau 20:00: đơn phát sinh cho ngày mai → tự gửi duyệt (ORDER_CHANGE_AFTER_CUTOFF).
@@ -169,7 +169,7 @@ namespace AppDelicare.Tests.Sales
         {
             using var factory = new InMemoryApiFactory();
             factory.Clock.FixedNow = Today.AddHours(10);
-            Guid kd1 = await UserAsync(factory, "#/hr-my", "#/crm-order"), kd2 = await UserAsync(factory, "#/hr-my", "#/crm-order");
+            Guid kd1 = await UserAsync(factory, "#/home", "#/crm-order"), kd2 = await UserAsync(factory, "#/home", "#/crm-order");
             var c1 = await CustomerAsync(factory, "KD13A", kd1);
             var c2 = await CustomerAsync(factory, "KD13B", kd1);
             var c3 = await CustomerAsync(factory, "KD13C", kd2);
@@ -244,7 +244,7 @@ namespace AppDelicare.Tests.Sales
             var doneTitles = board.GetProperty("listDone").EnumerateArray().Select(d => d.GetProperty("title").GetString()).ToList();
             doneTitles.Should().Contain("Báo suất cho KD13A").And.Contain(t => t!.StartsWith("Xác nhận đơn DH-KD13-2"));
             doneTitles.Count(t => t == "Báo suất cho KD13A").Should().Be(1, "3 đơn cùng khách cùng phút gộp một dòng");
-            Guid head = await UserAsync(factory, "#/hr-my", "#/wf-inbox?type=crm-order");
+            Guid head = await UserAsync(factory, "#/home", "#/wf-inbox?type=crm-order");
             using var h = factory.CreateAuthorizedClient(head);
             var team = (await h.GetResultAsync($"/api/MyTask/GetTeamProgress?mealDate={Day:yyyy-MM-dd}")).Ok().GetProperty("listMember").EnumerateArray().ToList();
             team.Single(x => x.GetProperty("userId").ValueKind == JsonValueKind.String && x.GetProperty("userId").GetGuid() == kd1).GetProperty("noticedCount").GetInt32().Should().Be(1);
@@ -261,7 +261,7 @@ namespace AppDelicare.Tests.Sales
         {
             using var factory = new InMemoryApiFactory();
             factory.Clock.FixedNow = Today.AddHours(10);
-            Guid buyer = await UserAsync(factory, "#/hr-my", "#/scm-purchase"), kd = await UserAsync(factory, "#/hr-my", "#/crm-order"); // PM-1 (D-180): Mua hàng = quyền Sửa màn Mua hàng
+            Guid buyer = await UserAsync(factory, "#/home", "#/scm-purchase"), kd = await UserAsync(factory, "#/home", "#/crm-order"); // PM-1 (D-180): Mua hàng = quyền Sửa màn Mua hàng
             Guid supplier = Guid.NewGuid(), po = Guid.NewGuid();
             await factory.SeedAsync(db =>
             {

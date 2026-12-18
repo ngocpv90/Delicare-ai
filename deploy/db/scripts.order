@@ -151,6 +151,7 @@ DB/sp/uspPackagingType_GetAll.sql
 DB/sp/uspKitchenYieldLog_GetAll.sql
 # SCB-4.1 (2026-12-09): chuẩn hao hụt được duyệt (GAP-SCB-05)
 DB/sp/uspWasteStandard_GetAll.sql
+DB/sp/uspWorkTask_GetAll.sql
 
 # ---- Tài khoản quản trị ban đầu ----
 # Nhận biến AdminUserName / AdminPasswordHash (PBKDF2, script tự tính từ mật khẩu ở biến môi trường / tham số).

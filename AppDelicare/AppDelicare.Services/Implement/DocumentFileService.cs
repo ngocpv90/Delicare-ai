@@ -13,7 +13,7 @@ namespace AppDelicare.Services.Implement
 {
     public class DocumentFileService(IUnitOfWork unitOfWork, IOptions<AppSettingHelper> options
         , IOptions<AppDelicare.Model.Option.DocumentStorageOptions> storage, AppDelicare.Data.Share.ICurrentActor currentActor, IPermissionService permissionService
-        , AppDelicare.Data.Share.IClock clock) : IDocumentFileService
+        , AppDelicare.Data.Share.IClock clock, IServiceProvider serviceProvider) : IDocumentFileService
     {
         /// <summary>BE2.7: tài liệu chung (không gắn chứng từ) theo màn #/adm-document (ScreenMap DocumentFile).</summary>
         public const string DocumentScreen = "adm-document";
@@ -245,6 +245,12 @@ namespace AppDelicare.Services.Implement
         /// <summary>Quyền màn của chứng từ chủ; ACC-5 (D-131 i): ảnh phiếu trả NCC (SupplierIssue loại RETURN) – người có quyền màn Trả hàng NCC cũng được.</summary>
         private async Task<string?> DenyOwnerAsync(CommonResource owner, Guid? recordId, PermissionAction action)
         {
+            if (owner.Key == nameof(WorkTask))
+            {
+                // HOME-1.1 (D-200 h): tệp của việc được giao – chỉ người liên quan (người được giao / nhóm được giao / người giao / trưởng đơn vị trong phạm vi), không theo quyền màn.
+                var workTasks = (IWorkTaskService)serviceProvider.GetService(typeof(IWorkTaskService))!;
+                return recordId is Guid tid && await workTasks.CanSeeAsync(tid) ? null : ConstantHelper.Message.WorkTaskForbidden;
+            }
             var deny = await CommonAccess.DenyAsync(_permissionService, _currentActor, owner.ScreenId, action);
             if (deny != null && recordId != null && owner.Key == nameof(ApprovalRequest))
             {
@@ -285,7 +291,7 @@ namespace AppDelicare.Services.Implement
         }
 
         private static string ScreenOf(DocumentStorageRules.StorageKey key)
-            => key.Resource != null && CommonRegistry.Find(key.Resource) is { } r ? r.ScreenId : DocumentScreen;
+            => key.Resource != null && CommonRegistry.FindAttachable(key.Resource) is { } r ? r.ScreenId : DocumentScreen;
 
         private static DocumentFileItemModel Item(DocumentFile f, IReadOnlyDictionary<Guid, string>? names = null, bool duplicate = false)
         {
@@ -365,7 +371,7 @@ namespace AppDelicare.Services.Implement
                     {
                         return Result<DocumentFileItemModel>.Fail(ConstantHelper.Message.FileRecordRequired);
                     }
-                    owner = CommonRegistry.Find(request.Resource);
+                    owner = CommonRegistry.FindAttachable(request.Resource);
                     if (owner == null || !owner.Attachable)
                     {
                         return Result<DocumentFileItemModel>.Fail(string.Format(ConstantHelper.Message.CommonResourceNotSupported, request.Resource));
@@ -447,7 +453,7 @@ namespace AppDelicare.Services.Implement
                 string? prefix = null;
                 if (!string.IsNullOrWhiteSpace(request.Resource) || request.RecordId != null)
                 {
-                    var owner = CommonRegistry.Find(request.Resource);
+                    var owner = CommonRegistry.FindAttachable(request.Resource);
                     if (owner == null || !owner.Attachable || request.RecordId == null)
                     {
                         return Results<DocumentFileItemModel>.Fail(owner == null || !owner.Attachable
@@ -532,7 +538,7 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<FileContentModel>.Fail(ConstantHelper.Message.FileLegacyNotSupported);
                 }
-                if ((key.Resource != null && CommonRegistry.Find(key.Resource) is { } keyOwner ? await DenyOwnerAsync(keyOwner, key.RecordId, PermissionAction.View) : await CommonAccess.DenyAsync(_permissionService, _currentActor, DocumentScreen, PermissionAction.View)) is { } deny)
+                if ((key.Resource != null && CommonRegistry.FindAttachable(key.Resource) is { } keyOwner ? await DenyOwnerAsync(keyOwner, key.RecordId, PermissionAction.View) : await CommonAccess.DenyAsync(_permissionService, _currentActor, DocumentScreen, PermissionAction.View)) is { } deny)
                 {
                     return Forbid<FileContentModel>(deny);
                 }

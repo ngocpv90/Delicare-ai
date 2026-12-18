@@ -40,6 +40,7 @@
   const APP = { FN, SCREENS, current: null, params: {} };
   APP.keepId = id => KEEP_ID.add(id);
   APP.register = (id, fn) => SCREENS[id] = fn;
+  APP.screen = id => SCREENS[id]; // HOME-1: Trang chủ ?tab= dựng lại màn hr-my
   // Tiền tố hash: '#/' khi chạy độc lập, '#/quan-tri/' khi chạy trong Angular (Angular cũng dùng hash routing).
   APP.base = () => (window.DC_HOST && window.DC_HOST.hashBase) || '#/';
   APP.href = id => APP.base() + id;
@@ -48,7 +49,10 @@
   // KHO-2.2 (D-164 c): không có Bảng điều hành mà vào được Kho hôm nay (Nhân viên kho) → trang đầu = Kho hôm nay.
   // ROLE-MULTI-1.4 (D-163 l): người kiêm nhiệm – trang đầu theo Vai trò chính (User.PrimaryGroupId → homeScreen máy chủ tính), còn quyền mới dùng.
   // KHO-5.5 (D-188 q): Kho hôm nay / Kho bảo quản hôm nay gộp thành Việc kho hôm nay – trang đầu của người làm kho (Sửa scm-today / scm-kstore); tab mở sẵn theo vai (kho-work.js).
-  APP.home = () => { let hs = ((window.DC_HOST || {}).user || {}).homeScreen; if (hs === 'scm-kstore') hs = 'scm-today'; if (hs && FN[hs] && Store.perm(hs).access !== false) return hs; return Store.perm('dash-exec').access !== false ? 'dash-exec' : FN['qc-review'] && Store.perm('qc-review').edit ? 'qc-review' : 'hr-my'; }; // QA-1.5: QA → Hậu kiểm QA · VCT-1: máy chủ quyết trang đầu (Bảng điều hành chỉ khi Xem + Xuất, còn lại Việc của tôi)
+  // HOME-1.4 (D-200 a – thay VCT-1 / KHO-5.5 / QA-1.5): Trang chủ (#/home) là trang đầu của MỌI tài khoản; Bảng điều hành, Hậu kiểm QA, Việc kho hôm nay mở từ menu.
+  // Dự phòng (bản dựng thiếu modules/home.js): thứ tự cũ.
+  const MY = new Set(['home', 'hr-my']); // nhóm "Trang chủ" luôn đầu sidebar
+  APP.home = () => { if (FN.home) return 'home'; let hs = ((window.DC_HOST || {}).user || {}).homeScreen; if (hs === 'scm-kstore') hs = 'scm-today'; if (hs && FN[hs] && Store.perm(hs).access !== false) return hs; return Store.perm('dash-exec').access !== false ? 'dash-exec' : FN['qc-review'] && Store.perm('qc-review').edit ? 'qc-review' : 'hr-my'; }; // QA-1.5: QA → Hậu kiểm QA · VCT-1: máy chủ quyết trang đầu (Bảng điều hành chỉ khi Xem + Xuất, còn lại Việc của tôi)
   // ---------- Sidebar ----------
   function buildNav() {
     const nav = document.getElementById('navGroups');
@@ -96,7 +100,7 @@
   function catalogNav() {
     if (CAT.menuGroups) {
       const ok = id => FN[id] && !CHILD.has(id) && !hiddenNow(id) && Store.perm(id).access !== false;
-      return CAT.menuGroups.map(g => ({ name: g.name, items: g.items.filter(ok).map(id => ({ f: FN[id], label: id === 'hr-my' ? g.name : id === 'wf-inbox' ? 'Phê duyệt' : FN[id].fn, link: id })) })).filter(g => g.items.length);
+      return CAT.menuGroups.map(g => ({ name: g.name, items: g.items.filter(ok).map(id => ({ f: FN[id], label: MY.has(id) ? g.name : id === 'wf-inbox' ? 'Phê duyệt' : FN[id].fn, link: id })) })).filter(g => g.items.length);
     }
     const groups = {};
     Object.values(FN).forEach(f => { if (CHILD.has(f.id) || hiddenNow(f.id) || Store.perm(f.id).access === false) return; (groups[f.grp] = groups[f.grp] || []).push({ f, label: f.fn }); });
@@ -126,8 +130,9 @@
     // "Việc của tôi" luôn đầu sidebar (nhóm riêng 1 mục).
     // FIX-1.5: chỉ hr-my (mọi người) và admin – sys-import nằm trong OPEN_SCREENS của host nên perm() luôn cho vào, không dùng làm điều kiện hiện menu.
     const isAdm = !!(window.DC_HOST && DC_HOST.user && DC_HOST.user.isAdmin);
-    Object.values(FN).forEach(f => { if (!f.extra || CHILD.has(f.id) || HIDDEN_LIVE.has(f.id) || used.has(f.id) || Store.perm(f.id).access === false || (f.id !== 'hr-my' && !isAdm)) return; const grp = f.id === 'hr-my' ? 'Việc của tôi' : f.grp; let g = out.find(x => x.name === grp); if (!g) { g = { name: grp, items: [] }; if (f.id === 'hr-my') out.unshift(g); else out.push(g); } g.items.push({ f, label: f.id === 'hr-my' ? grp : f.fn, link: f.id }); });
-    const res = out.filter(g => g.items.length), my = res.findIndex(g => g.items.some(i => i.link === 'hr-my'));
+    // HOME-1.4 (D-200 a): "Trang chủ" thay "Việc của tôi" (hr-my ẩn khỏi menu – #/hr-my chuyển hướng #/home); Giao việc (wf-task) cùng nhóm.
+    Object.values(FN).forEach(f => { if (!f.extra || f.id === 'hr-my' || CHILD.has(f.id) || HIDDEN_LIVE.has(f.id) || used.has(f.id) || Store.perm(f.id).access === false || (!MY.has(f.id) && f.id !== 'wf-task' && !isAdm)) return; const grp = MY.has(f.id) || f.id === 'wf-task' ? 'Trang chủ' : f.grp; let g = out.find(x => x.name === grp); if (!g) { g = { name: grp, items: [] }; if (grp === 'Trang chủ') out.unshift(g); else out.push(g); } g.items.push({ f, label: f.fn, link: f.id }); });
+    const res = out.filter(g => g.items.length), my = res.findIndex(g => g.items.some(i => MY.has(i.link)));
     // UI-6.40 (D-121): nhóm Danh mục hệ thống – mục đầu là trang tổng (thẻ theo quyền từng danh mục).
     { const cg = res.find(g => g.name === 'Danh mục hệ thống'); if (cg && FN['sys-catalog']) cg.items.unshift({ f: FN['sys-catalog'], label: 'Tổng quan danh mục', link: 'sys-catalog' }); }
     if (my > 0) res.unshift(res.splice(my, 1)[0]);
@@ -143,13 +148,13 @@
       const g = res.find(x => x.items.some(i => i.link === 'dash-exec')) || res.find(x => x.name === 'Điều hành');
       // UI-6.28 (D-109): Phê duyệt xuống CUỐI nhóm Điều hành (Bảng điều hành · Chỉ số kinh doanh · Giá vốn & lãi gộp · Phê duyệt).
       if (g) g.items.push(apr);
-      else res.splice(res.length && res[0].items.some(i => i.link === 'hr-my') ? 1 : 0, 0, { name: 'Điều hành', items: [apr] });
+      else res.splice(res.length && res[0].items.some(i => MY.has(i.link)) ? 1 : 0, 0, { name: 'Điều hành', items: [apr] });
     }
     // UI-6.52 (D-139 b): người chỉ có quyền tab Chỉ số / Giá vốn (không có Tổng quan) vẫn thấy mục Bảng điều hành, đầu nhóm Điều hành.
     if (FN['dash-exec'] && Store.perm('dash-exec').access !== false && !res.some(x => x.items.some(i => i.link === 'dash-exec'))) {
       const item = { f: FN['dash-exec'], label: 'Bảng điều hành', link: 'dash-exec' };
       const g = res.find(x => x.name === 'Điều hành') || res.find(x => x.items.some(i => i.link === 'wf-inbox'));
-      if (g) g.items.unshift(item); else res.splice(res.length && res[0].items.some(i => i.link === 'hr-my') ? 1 : 0, 0, { name: 'Điều hành', items: [item] });
+      if (g) g.items.unshift(item); else res.splice(res.length && res[0].items.some(i => MY.has(i.link)) ? 1 : 0, 0, { name: 'Điều hành', items: [item] });
     }
     // AI-21 (D-138 a): Trung tâm Agent ngay dưới Phê duyệt (cuối nhóm Điều hành); người chỉ có quyền 1 tab (vd Giao việc) vẫn thấy mục.
     if (FN['ai-agents'] && Store.perm('ai-agents').access !== false) {
@@ -157,14 +162,14 @@
       res.forEach(x => { const k = x.items.findIndex(i => i.link === 'ai-agents'); if (k >= 0) item = x.items.splice(k, 1)[0]; });
       item = item || { f: FN['ai-agents'], label: 'Trung tâm Agent', link: 'ai-agents' };
       const g = res.find(x => x.items.some(i => i.link === 'dash-exec' || i.link === 'wf-inbox')) || res.find(x => x.name === 'Điều hành');
-      if (g) g.items.push(item); else res.splice(res.length && res[0].items.some(i => i.link === 'hr-my') ? 1 : 0, 0, { name: 'Điều hành', items: [item] });
+      if (g) g.items.push(item); else res.splice(res.length && res[0].items.some(i => MY.has(i.link)) ? 1 : 0, 0, { name: 'Điều hành', items: [item] });
     }
     for (let k = res.length - 1; k >= 0; k--) if (!res[k].items.length) res.splice(k, 1);
     // FIX-E2E-1.7 (D-163 j): menu lãnh đạo (có Bảng điều hành) theo việc – Điều hành / Phê duyệt / báo cáo ở trên; nhóm nghiệp vụ mà người đó CHỈ XEM
     // (không Thêm / Sửa / Xóa / Nhập mục nào) dời xuống cuối dưới tiêu đề "Tra cứu". Chỉ đổi cách hiện – dữ liệu menu / quyền giữ nguyên.
     if (Store.perm('dash-exec').access !== false && !isAdm) {
       const viewOnly = g => g.items.every(i => { const p = Store.perm(i.f.id); return !p.add && !p.edit && !p.del && !p.imp; });
-      const keep = g => g.items.some(i => ['hr-my', 'dash-exec', 'wf-inbox', 'ai-agents'].includes(i.link));
+      const keep = g => g.items.some(i => ['home', 'hr-my', 'dash-exec', 'wf-inbox', 'ai-agents'].includes(i.link));
       const look = res.filter(g => !keep(g) && viewOnly(g));
       if (look.length >= 2) { const act = res.filter(g => !look.includes(g)); res.length = 0; res.push(...act, ...look.map((g, i) => Object.assign(g, { lookupStart: i === 0 }))); }
     }
@@ -317,7 +322,7 @@
   // Chế độ dữ liệu thật: bỏ các phần chỉ để trình diễn của mockup (tên bảng / cột, ghi chú GAP, truy vết DB) – CLAUDE.md 4.4.
   const LIVE = () => Store.isLive;
   APP.header = (f, actions, opt = {}) => APP.liveText(APP._header(f, actions, opt));
-  APP._header = (f, actions, opt = {}) => `<div class="breadcrumb"><a href="${APP.href(APP.home())}">Trang chủ</a><span>›</span><span>${esc(f.grp)}</span><span>›</span><strong>${esc(f.name)}</strong></div>
+  APP._header = (f, actions, opt = {}) => `<div class="breadcrumb">${f.id === 'home' ? '<strong>Trang chủ</strong>' : `<a href="${APP.href(APP.home())}">Trang chủ</a><span>›</span>${f.grp && f.grp !== 'Trang chủ' ? `<span>${esc(f.grp)}</span><span>›</span>` : ''}<strong>${esc(f.name)}</strong>`}</div>
     <div class="page-heading"><div><h1>${esc(opt.title || f.name)}<button class="help-q" type="button" data-help-open="${esc(f.id || '')}" title="Hướng dẫn sử dụng màn này" aria-label="Hướng dẫn sử dụng">?</button></h1>${opt.noSub ? '' : `<div class="subtitle">${opt.sub || esc(f.fn) + (!LIVE() && f.rel && f.rel.length ? ' · Liên quan: ' + f.rel.join(', ') : '')}</div>`}</div><div class="heading-actions">${actions || ''}${f.table && !LIVE() ? `<button class="btn" data-trace="${f.table}">${I('database')} Truy vết DB</button>` : ''}</div></div>${opt.noNote || LIVE() ? '' : UI.gapNote(f)}`;
   // ---------- Màn hình chung theo schema (dùng cho chức năng chưa có màn hình chuyên biệt) ----------
   const PREF_NO = ['OrderNumber', 'ContractNumber', 'RequestNumber', 'PurchaseOrderNumber', 'ReceiptNumber', 'LotNumber', 'IssueNumber', 'CountNumber', 'PlanNumber', 'ProductionOrderNumber', 'BatchNumber', 'PackingOrderNumber', 'DeliveryNumber', 'RouteNo', 'InspectionNumber', 'CleaningBatchNumber', 'TransactionNumber', 'RequirementNo', 'RequestNo', 'ComplaintNo', 'Code', 'MetricCode', 'ChannelCode', 'BotCode', 'ItemCode', 'LicensePlate', 'VersionCode', 'UserName'];
@@ -538,6 +543,8 @@
     if (Store.isLive && id === 'prod-output') { location.replace(APP.href('prod-batch?tab=output')); return; }
     // DBX-1.2 (D-175 a): bỏ màn Độ chính xác dự báo – link cũ (đánh dấu trang, thông báo) → Đăng ký suất tuần.
     if (id === 'crm-forecast') { location.replace(APP.href('crm-order-week')); return; }
+    // HOME-1.4 (D-200 a): Việc của tôi → Trang chủ (chuông, bot, tin, tài liệu, dấu trang cũ); ?tab= giữ (todo / wait / news / done → danh sách đủ).
+    if (id === 'hr-my' && FN.home) { location.replace(APP.href('home' + (params.tab ? '?tab=' + encodeURIComponent(params.tab) : ''))); return; }
     // PM-1 (D-180): Kế hoạch mua / Đề nghị mua / 4 mục duyệt mua cũ → màn Mua hàng / Phê duyệt › Phiếu mua (modules/purchase-slip.js).
     if (Store.isLive && APP.purchaseRedirect) { const to = APP.purchaseRedirect(id); if (to) { location.replace(APP.href(to)); return; } }
     // UI-6.27 (D-108): Giá thành chuẩn / thực tế → Giá vốn & lãi gộp tab Theo món.

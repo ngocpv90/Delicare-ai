@@ -100,6 +100,10 @@ namespace AppDelicare.Services.Implement.Messaging
         /// <summary>AI-22.4: việc theo dõi (công văn, biên bản họp) sắp / quá hạn – người được giao.</summary>
         public const string KnowledgeTaskDue = "KNOWLEDGE_TASK_DUE";
         public const string PurchaseDueNoOrder = "PURCHASE_DUE_NO_ORDER";
+        /// <summary>HOME-1 (D-200 h): việc được giao (WorkTask MANUAL / QA_ASK) – người nhận (đích danh hoặc thành viên vai trong phạm vi).</summary>
+        public const string WorkTaskAssigned = "WORK_TASK_ASSIGNED";
+        /// <summary>HOME-1 (D-200 h): người giao bấm Nhắc (≤ 1 lần / 2 giờ) – người nhận.</summary>
+        public const string WorkTaskNudge = "WORK_TASK_NUDGE";
         public const string PurchaseSendFailed = "PURCHASE_SEND_FAILED";
         public const string PurchaseSupplierUnconfirmed = "PURCHASE_SUPPLIER_UNCONFIRMED";
         public const string PurchaseSubstitution = "PURCHASE_SUBSTITUTION";
@@ -126,6 +130,8 @@ namespace AppDelicare.Services.Implement.Messaging
             new(SupplierIssueOverdue, D, Normal, "Sự cố nhà cung cấp quá hạn xử lý – QA, mua hàng"),
             new(RetailOrderNew, D, Normal, "Đơn khách lẻ mới đặt trên trang web – nhân viên bán lẻ (quyền Thêm màn Đơn khách lẻ)"),
             new(KnowledgeReviewDue, D, Digest, "Kho tri thức: ghi chú quá hạn rà soát (thứ Hai) – chủ thư mục"),
+            new(WorkTaskAssigned, P, Normal, "Việc được giao (Trang chủ › Việc được giao) – người nhận / thành viên vai trong phạm vi; Nhận làm / Báo xong → Tin báo người giao"),
+            new(WorkTaskNudge, P, Normal, "Người giao nhắc việc chưa xong (≤ 1 lần / 2 giờ) – người nhận"),
             new(KnowledgeTaskDue, P, Normal, "Việc được giao (sổ công văn, biên bản họp) sắp / quá hạn – người được giao, 07:00"),
             new(AgentBriefing, P, Normal, "Bản tin dựng bằng mẫu từ câu hỏi nhanh (không AI) – sáng / chiều Ban GĐ, kho, bếp, nhắc chốt suất; người có quyền mục ai-ban-tin-*"),
             new(AgentCostAlert, X, Urgent, "Chi phí Trợ lý AI chạm ngưỡng % ngân sách tháng (Agent:MonthlyBudget) – CEO, COO, FIN-IT"),

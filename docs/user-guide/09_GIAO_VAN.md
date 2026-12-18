@@ -18,7 +18,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 | Menu › Mục | screen-id | OPS-LOG | OPS-DRV |
 |---|---|---|---|
-| Việc của tôi › Việc của tôi | `hr-my` | X | X |
+| Trang chủ › Trang chủ | `home` | X | X |
+| Trang chủ › Giao việc | `wf-task` | X + Thêm | X |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — |
 | Điều hành › Giao việc | `ai-tasks` | S | — |

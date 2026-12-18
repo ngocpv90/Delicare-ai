@@ -618,6 +618,8 @@ namespace AppDelicare.Services.Implement
                     At = r.CompletedAt!.Value, Tone = ok ? "ok" : "bad", Link = "#/wf-inbox?tab=sent",
                 });
             }
+            // HOME-1.1 (D-200 h): việc mình giao đã được nhận làm / báo xong trong 24 giờ.
+            board.ListNews.AddRange(await workTasks.Value.NewsAsync(me));
         }
 
         private static string? Short(string? s, int max) => string.IsNullOrWhiteSpace(s) ? s : s.Length <= max ? s : s[..(max - 1)] + "…";

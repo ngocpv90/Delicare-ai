@@ -20,6 +20,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 
 | Menu › Mục | screen-id | CEO | CEO-PMO | COO | FIN-ACC |
 |---|---|---|---|---|---|
+| Trang chủ › Giao việc | `wf-task` | X + Thêm | X | X + Thêm | X + Thêm |
 | Phê duyệt › Hợp đồng | `wf-inbox?type=crm-contract` | Duyệt | — | — | — |
 | Phê duyệt › Chính sách giá | `wf-inbox?type=crm-price-policy` | Duyệt | — | — | — |
 | Phê duyệt › Đơn đặt suất (sửa sau chốt) | `wf-inbox?type=crm-order` | — | — | Duyệt | — |

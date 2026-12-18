@@ -57,6 +57,7 @@ public static partial class Seeds
         ["StockTransfer"] = "scm-transfer", // KHO-2.1 (D-164 l, m – GAP-SCB-08): phiếu chuyển kho 2 bước
         ["KitchenYieldLog"] = "prod-batch", // SCB-2.1 (D-161 e – GAP-SCB-04): cân tỷ lệ chín cuối mẻ – thuộc màn mẻ nấu
         ["StockTransferLine"] = "scm-transfer",
+        ["WorkTask"] = "wf-task", // HOME-1.1 (D-200 e, g): bảng việc chung – màn Giao việc
         ["WasteStandard"] = "dash-waste", // SCB-4.1 (D-161 j – GAP-SCB-05): chuẩn hao hụt đã duyệt – tab Chuẩn hao hụt của màn Hao hụt & nhà cung cấp
     };
 
@@ -412,7 +413,7 @@ public static partial class Seeds
     /// <remarks>MENU-5.2 (D-79): mục duyệt "Kiểm tra hàng nhập" mở lại (quyền Kết luận QC) – bỏ Biz3HiddenLinks khỏi danh sách ẩn.</remarks>
     /// <summary>UI-6.12 (D-90): bỏ thực đơn riêng theo khách – mục #/menu-assignment ẩn (IsActive = 0), giữ dòng + quyền; script DB/scripts/UI612_hide_menu_assignment.sql.</summary>
     /// <remarks>UI-6.4 (D-83): + "#/crm-price-policy" – điều chỉnh giá làm trong tab giá của hợp đồng (phụ lục), script DB/scripts/UI64_hide_price_policy_menu.sql.</remarks>
-    public static readonly string[] Ui6HiddenLinks = ["#/scm-label", /* KHO-3.2 (D-182): bỏ màn Chờ in tem – in ở Kho hôm nay (lọc Tem: Chưa in tem); giữ quyền */ "#/menu-assignment", "#/crm-price-policy", "#/menu-change-request", "#/crm-location", "#/scm-ingredient-cat", "#/menu-dish-cat", "#/scm-uom-conversion",
+    public static readonly string[] Ui6HiddenLinks = ["#/hr-my", /* HOME-1.4 (D-200 a): Việc của tôi → Trang chủ (#/home) – ẩn menu, giữ dòng quyền (MyTask kiểm quyền theo hr-my), #/hr-my chuyển hướng #/home */ "#/scm-label", /* KHO-3.2 (D-182): bỏ màn Chờ in tem – in ở Kho hôm nay (lọc Tem: Chưa in tem); giữ quyền */ "#/menu-assignment", "#/crm-price-policy", "#/menu-change-request", "#/crm-location", "#/scm-ingredient-cat", "#/menu-dish-cat", "#/scm-uom-conversion",
         "#/prod-order", "#/prod-output", "#/prod-workstation",
         "#/wf-inbox?type=qc-inspection", "#/wf-inbox?type=prod-batch", "#/wf-inbox?type=scm-lot", "#/wf-inbox?type=qc-hold", // QA-1.5: 3 mục duyệt QA + tạm giữ khẩn cấp là quyền, không phải yêu cầu duyệt
         "#/prod-batch", "#/prod-waste", // SX-1.4 (D-191): Mẻ nấu gộp vào Bếp hôm nay, Hao hụt vào Sổ sản xuất – ẩn menu, giữ mã quyền (Bắt đầu / Xong mẻ = Sửa prod-batch, Ghi hao hụt = Thêm prod-waste)

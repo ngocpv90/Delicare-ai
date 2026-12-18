@@ -65,6 +65,26 @@ namespace AppDelicare.Services.Implement.Knowledge
             return map;
         }
 
+        /// <summary>HOME-1.2 (D-200 f): đọc mọi sổ việc thư mục 98 (chỉ để chuyển sang WorkTask – không ghi).</summary>
+        public async Task<List<(DateTime Day, List<KnowledgeTaskMark> Marks)>> ReadTaskLedgersAsync()
+        {
+            var res = new List<(DateTime, List<KnowledgeTaskMark>)>();
+            string dir = Path.Combine(Root, TaskLedgerDir);
+            if (!Directory.Exists(dir))
+            {
+                return res;
+            }
+            foreach (string f in Directory.GetFiles(dir, "*.md").OrderBy(x => x, StringComparer.Ordinal))
+            {
+                if (!DateTime.TryParseExact(Path.GetFileNameWithoutExtension(f), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var day))
+                {
+                    continue;
+                }
+                res.Add((day, [.. ParseLedger(await File.ReadAllTextAsync(f, Encoding.UTF8), day).Values]));
+            }
+            return res;
+        }
+
         private static string OneLine(string? s, int max)
         {
             string v = Regex.Replace(s ?? string.Empty, @"\s+", " ").Replace(" · ", " – ").Trim();

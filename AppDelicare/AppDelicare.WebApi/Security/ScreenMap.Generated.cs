@@ -147,6 +147,7 @@ namespace AppDelicare.WebApi.Security
             ["Vehicle"] = "log-vehicle",
             ["Warehouse"] = "scm-warehouse",
             ["WasteStandard"] = "dash-waste",
+            ["WorkTask"] = "wf-task",
         };
     }
 }
