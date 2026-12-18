@@ -76,6 +76,8 @@ namespace AppDelicare.Model.Model
         /// <summary>Đơn vị công thức khác đơn vị kho → không tính chênh.</summary>
         public bool UnitMismatch { get; set; }
         public int BatchCount { get; set; }
+        /// <summary>HHN-1 (D-203 f): tiền chênh = chênh × giá vốn bình quân đã xuất trong kỳ (âm = xuất ít hơn định mức).</summary>
+        public decimal? VarianceValue { get; set; }
     }
 
     public sealed class IssueVarianceModel
@@ -85,6 +87,8 @@ namespace AppDelicare.Model.Model
         public int BatchCount { get; set; }
         /// <summary>KH-TEST-1.4 (T2): số món có mẻ trong kỳ nhưng chưa có công thức (không có dòng định mức → không vào tỷ lệ Nấu).</summary>
         public int NoRecipeDishCount { get; set; }
+        /// <summary>HHN-1: Σ tiền chênh dương (xuất vượt định mức) theo nguyên liệu.</summary>
+        public decimal OverValue { get; set; }
         public List<IssueVarianceRowModel> ListIngredient { get; set; } = [];
         public List<IssueVarianceRowModel> ListDish { get; set; } = [];
     }
@@ -98,6 +102,8 @@ namespace AppDelicare.Model.Model
         public decimal? Quantity { get; set; }
         public decimal Value { get; set; }
         public int Count { get; set; }
+        /// <summary>HHN-1 (D-203 g): kho của dòng (lọc kho ở tab Kiểm kê &amp; hủy).</summary>
+        public string? WarehouseName { get; set; }
     }
 
     public sealed class StockLossModel

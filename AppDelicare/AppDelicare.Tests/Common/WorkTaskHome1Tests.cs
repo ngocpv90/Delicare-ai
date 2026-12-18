@@ -4,6 +4,7 @@ using AppDelicare.Model.Model;
 using AppDelicare.Tests.Integration;
 using FluentAssertions;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace AppDelicare.Tests.Common
 {
@@ -98,6 +99,29 @@ namespace AppDelicare.Tests.Common
             using var n = f.CreateAuthorizedClient(noUnit);
             (await n.GetResultAsync("/api/WorkTask/GetAssignOptions")).Ok().GetProperty("canAssign").GetBoolean().Should().BeFalse();
             (await StatusAsync(n, "/api/WorkTask/Create", ("Title", "x"), ("AssigneeUserId", cook), ("DueAt", Today.AddHours(15).ToString("s")))).Should().Be(403);
+        }
+
+        [Fact]
+        public async Task Waste_anomaly_source_key_blocks_duplicate_while_open_and_rejects_foreign_prefix()
+        {
+            // HHN-1 (D-203 i): "Giao xử lý" bất thường hao hụt = WorkTask có SourceKey (số phiếu + khâu) – chống giao trùng khi việc cũ chưa xong.
+            using var f = new InMemoryApiFactory();
+            f.Clock.FixedNow = Today.AddHours(9);
+            var o = await OrgAsync(f);
+            Guid chef = await UserAsync(f, "h1.wchef", o.Kitchen, true, ("wf-task", true));
+            Guid cook = await UserAsync(f, "h1.wcook", o.Line, false);
+            using var c = f.CreateAuthorizedClient(chef);
+            (string, object?)[] Form(string key) => [("Title", "Xử lý hao hụt sơ chế"), ("AssigneeUserId", cook), ("DueAt", Today.AddHours(15).ToString("s")),
+                ("SourceKey", key), ("SourceRoute", "#/dash-waste?tab=ov")];
+            var first = (await c.PostFormAsync("/api/WorkTask/Create", Form("WASTE:PREP:SC-341213-0001:abc"))).Ok();
+            string no = first.GetProperty("taskNo").GetString()!;
+            first.GetProperty("sourceRoute").GetString().Should().Be("#/dash-waste?tab=ov");
+            (await c.PostFormAsync("/api/WorkTask/Create", Form("WASTE:PREP:SC-341213-0001:abc"))).Fail(no);
+            (await c.PostFormAsync("/api/WorkTask/Create", Form("WASTE:PREP:SC-341213-0002:abc"))).Ok();
+            (await c.PostFormAsync("/api/WorkTask/Create", Form("QA:giả"))).Fail("Nguồn việc không hợp lệ");
+            await using var scope = f.Services.CreateAsyncScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDelicare.Data.Connection.DatabaseContext>();
+            (await db.WorkTask.AsNoTracking().SingleAsync(t => t.TaskNo == no)).SourceKey.Should().Be("WASTE:PREP:SC-341213-0001:abc");
         }
 
         [Fact]

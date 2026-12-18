@@ -459,6 +459,22 @@ namespace AppDelicare.Services.Implement
             {
                 return Result<WorkTaskItemModel>.Fail(ConstantHelper.Message.WorkTaskSeverityInvalid);
             }
+            // HHN-1 (D-203 i): giao từ bất thường – chỉ nhận khóa nguồn có tiền tố cho phép, việc cùng nguồn còn mở → từ chối.
+            string? sourceKey = string.IsNullOrWhiteSpace(request.SourceKey) ? null : request.SourceKey.Trim();
+            string? sourceRoute = string.IsNullOrWhiteSpace(request.SourceRoute) ? null : request.SourceRoute.Trim();
+            if (sourceKey != null)
+            {
+                if (!WorkTaskCode.ManualSourcePrefixes.Any(p => sourceKey.StartsWith(p, StringComparison.Ordinal)) || (sourceRoute != null && !sourceRoute.StartsWith("#/", StringComparison.Ordinal)))
+                {
+                    return Result<WorkTaskItemModel>.Fail(ConstantHelper.Message.WorkTaskSourceInvalid);
+                }
+                string? dupNo = await Db.WorkTask.AsNoTracking().Where(t => !t.IsDeleted && t.SourceKey == sourceKey && (t.Status == WorkTaskCode.New || t.Status == WorkTaskCode.Doing))
+                    .Select(t => t.TaskNo).FirstOrDefaultAsync();
+                if (dupNo != null)
+                {
+                    return Result<WorkTaskItemModel>.Fail(string.Format(ConstantHelper.Message.WorkTaskSourceDuplicate, dupNo));
+                }
+            }
             var people = await PeopleAsync();
             Guid? unit;
             if (request.AssigneeUserId is { } uid)
@@ -500,7 +516,7 @@ namespace AppDelicare.Services.Implement
             var now = clock.Now;
             var task = new WorkTask
             {
-                Id = Guid.NewGuid(), SourceType = WorkTaskCode.Manual, Title = Trim(title, 500), Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
+                Id = Guid.NewGuid(), SourceType = WorkTaskCode.Manual, SourceKey = sourceKey, SourceRoute = sourceRoute, Title = Trim(title, 500), Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim(),
                 Severity = severity, AssigneeUserId = request.AssigneeUserId, AssigneeGroupId = request.AssigneeUserId == null ? request.AssigneeGroupId : null, AssignedByUserId = v.UserId,
                 OrganizationUnitId = unit, DueAt = due, Status = WorkTaskCode.New, CorrelationId = currentActor.CorrelationId,
             };

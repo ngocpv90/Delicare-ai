@@ -16,6 +16,12 @@ namespace AppDelicare.Model.Request.Custom
         public DateTime? DueAt { get; set; }
         /// <summary>NORMAL (mặc định) / WARN / HOT.</summary>
         public string? Severity { get; set; }
+        /// <summary>HHN-1 (D-203 i): việc giao từ một bất thường (vd <c>WASTE:PREP:SC-…:&lt;nguyên liệu&gt;</c>) – chống giao trùng khi việc cũ chưa xong.</summary>
+        [MaxLength(300)]
+        public string? SourceKey { get; set; }
+        /// <summary>Màn mở lại nguồn (vd <c>#/dash-waste?tab=ov</c>).</summary>
+        [MaxLength(500)]
+        public string? SourceRoute { get; set; }
     }
 
     /// <summary>Nhận làm / Báo xong (Note = kết quả) / Hủy (Note = lý do) / Nhắc.</summary>
