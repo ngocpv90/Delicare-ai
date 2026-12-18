@@ -2611,3 +2611,24 @@ a.hm-k:hover{border-color:var(--green)}
 .c-role.r-legal_rep{background:#1F3A5F;color:#fff}.c-role.r-owner{background:#D7E4F5;color:#1F3A5F}.c-role.r-contact{background:#FCE7D2;color:#7A3E06}
 @media(max-width:900px){.cf-t{min-width:860px}}
 @media(max-width:600px){.cf-grid{grid-template-columns:minmax(0,1fr)}.cf-span2,.cf-span3{grid-column:auto}.cf-tax{flex-wrap:wrap}.cf-sum{flex:1 0 100%}}
+/* CUST-1.B: hộp thoại Nhập khách hàng từ Excel */
+.ci-tabs{margin-bottom:12px}
+.ci-steps{display:flex;gap:6px;list-style:none;padding:0;margin:0 0 14px;counter-reset:cs;flex-wrap:wrap}
+.ci-steps li{counter-increment:cs;flex:1;min-width:120px;padding:8px 10px;border:1px solid var(--line,#E8ECE5);border-radius:10px;font-size:13px;color:#6B7570;background:#fff}
+.ci-steps li::before{content:counter(cs) ". "}
+.ci-steps li.on{border-color:#91AF42;background:#EFF5E5;color:#263238;font-weight:600}
+.ci-steps li.done{color:#6F9131}
+.ci-box{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:12px;border:1px solid #E8ECE5;border-radius:10px;margin-bottom:10px;flex-wrap:wrap}
+.ci-box>div{flex:1;min-width:220px}
+.ci-sec{margin-top:14px}
+.ci-tbl{max-height:280px;overflow:auto;margin-top:6px;border:1px solid #E8ECE5;border-radius:8px}
+.ci-tbl table{margin:0}
+.ci-sel{width:auto;min-width:160px}
+.ci-opts>div,.ci-opts>label{margin-bottom:8px}
+.ci-radio{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-size:14px;cursor:pointer}
+.ci-radio input{margin-top:3px}
+.ci-msg{padding:10px 12px;border-radius:8px;margin-top:10px;font-size:14px}
+.ci-msg.warn{background:#FDEDE4;color:#9A3F0A}
+.ci-msg.ok{background:#EFF5E5;color:#4F6A14;margin-top:14px}
+.ci-bar{height:10px;border-radius:6px;background:#EFF2EC;overflow:hidden;margin:10px 0 4px}
+.ci-bar span{display:block;height:100%;background:#91AF42;transition:width .4s}

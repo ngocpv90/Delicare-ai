@@ -34,7 +34,9 @@
   // DMTC-3.1 (D-174 c): danh sách khách hàng theo khuôn Món ăn / Nguyên liệu (genericList list2) – bỏ 4 thẻ chỉ số (Customer/GetSummary giữ cho nơi khác),
   // tab việc cần xử lý (3 tab việc chỉ đếm khách Đang phục vụ), lọc thả xuống, bấm dòng → hồ sơ 360 có ‹ n / N ›.
   APP.register('crm-customer', (el, f) => {
-    const listRows = () => Store.rows('Customer').filter(c => !Store.ctx.branch || c.BranchId === Store.ctx.branch);
+    // CUST-1.B (D-205 m): crm-customer?import=<id> → chỉ khách tạo / cập nhật trong lần nhập đó.
+    const impId = APP.params && APP.params.import, imp = impId && APP.customerImportFilter ? APP.customerImportFilter(impId) : null;
+    const listRows = () => Store.rows('Customer').filter(c => (!Store.ctx.branch || c.BranchId === Store.ctx.branch) && (!imp || imp.ids.has(String(c.Id))));
     const today = Store.ctx.date;
     // Chỉ mục 1 lần mỗi lượt vẽ: hợp đồng hiệu lực (hạn xa nhất), số điểm giao, suất TB 7 ngày theo khách.
     let ix = null;
@@ -70,6 +72,8 @@
     APP.genericList(el, f, {
       list2: { item: 'khách hàng', unit: 'khách hàng', placeholder: 'Tìm tên, mã khách hàng, người liên hệ…', tabs, filters, searchText: r => [r.Code, r.DisplayName, r.Name, r.LegalName, pcName(r)].join(' ') },
       addLabel: 'Thêm khách hàng', sort: 'Code', dir: 1,
+      headBtns: APP.customerImportBtn ? APP.customerImportBtn() : '',
+      aboveTable: imp ? (imp.loading ? '<div class="muted small">Đang tải danh sách khách vừa nhập…</div>' : '<div class="small">Đang xem <b>' + U.num(imp.ids.size) + '</b> khách hàng của một lần nhập Excel · <a href="' + APP.href('crm-customer') + '">Xem tất cả khách hàng</a></div>') : undefined,
       onRow: id => { if (APP.D360.rememberList) APP.D360.rememberList(); APP.go('crm-customer-360?id=' + encodeURIComponent(id)); },
       cols: [{ k: 'Code', label: 'Mã', render: r => `<span class="dl-code">${esc(r.Code || '')}</span>` },
         { k: 'DisplayName', label: 'Khách hàng', text: r => disp(r) + ' ' + legal(r), sortv: disp, render: r => `<span class="dl-nm">${esc(disp(r))}</span>${legal(r) && legal(r) !== disp(r) ? `<div class="muted small">${esc(legal(r))}</div>` : ''}` },
