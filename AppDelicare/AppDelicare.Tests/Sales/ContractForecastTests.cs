@@ -460,6 +460,26 @@ namespace AppDelicare.Tests.Sales
             }
         }
 
+        // ------------------------------------------------------------------ DKT-LATE-3: chưa công bố thực đơn vẫn thêm được đơn có lựa chọn
+        [Fact]
+        public async Task Extra_order_with_option_is_allowed_when_menu_not_published_yet()
+        {
+            var s = await SeedAsync("DKT3");
+            Guid late = Guid.NewGuid();
+            await _factory.SeedAsync(db =>
+            {
+                db.ContractMeal.Add(new ContractMeal { Id = late, ContractId = s.Contract, MealType = "DKT3X", MealName = "Suất chưa có thực đơn", UnitPrice = 30000 });
+                return Task.CompletedTask;
+            });
+            using var c = _factory.CreateAuthorizedClient();
+            var r = await PostJson(c, "/api/Order/CreateExtra", new { customerId = s.Customer, deliveryLocationId = s.LocA, mealDate = MealDate, reason = "EVENT",
+                listLine = new[] { new { contractMealId = late, shiftId = (Guid?)s.Shift, menuOptionNo = (int?)1, quantity = 7m } } });
+            Guid order = r.Ok().GetProperty("order").GetProperty("id").GetGuid();
+            var line = await Q(db => db.OrderLine.AsNoTracking().SingleAsync(l => l.OrderId == order && !l.IsDeleted));
+            line.MenuId.Should().BeNull("chưa có thực đơn – công bố thực đơn chung sẽ gắn sau");
+            line.MenuOptionNo.Should().Be(1);
+        }
+
         // ------------------------------------------------------------------ KD-1.1 (D-165 e, h): một hàm mốc – 3 khung giờ
         [Fact]
         public void Order_change_window_has_three_slots_and_reason_catalog()

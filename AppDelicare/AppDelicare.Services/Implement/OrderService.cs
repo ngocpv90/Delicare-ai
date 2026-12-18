@@ -542,7 +542,10 @@ namespace AppDelicare.Services.Implement
             }
             if (menuId == null)
             {
-                return (null, string.Format(ConstantHelper.Message.OrderOptionNoMenu, mealType, day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)));
+                // DKT-LATE-3 (anh 18/12: đơn muộn không được chặn luồng): chưa công bố thực đơn → giữ lựa chọn khách chọn (1–9), không kiểm với thực đơn;
+                // nơi gọi đã cảnh báo MenuNotAssigned, công bố thực đơn chung sẽ gắn thực đơn cho dòng (PLAN-MRP). PROPOSED – BA/PO CONFIRM.
+                return requested is >= 1 and <= 9 ? (requested, null)
+                    : (null, string.Format(ConstantHelper.Message.OrderOptionNoMenu, mealType, day.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)));
             }
             if (!options.Any(o => o.OptionNo == requested))
             {
