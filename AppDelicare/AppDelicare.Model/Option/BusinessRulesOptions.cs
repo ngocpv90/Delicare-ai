@@ -203,6 +203,8 @@ namespace AppDelicare.Model.Option
         public int MenuNoRepeatDays { get; set; } = 14;
         /// <summary>UI-6.9: ngày trong tháng bot báo bảng kê tháng trước (1 = ngày 1).</summary>
         public int BillingMonthNoticeDay { get; set; } = 1;
+        /// <summary>ACC-UI-1 (D-204 h, D-131 f): khách chưa xác nhận bảng kê sau N ngày kể từ lúc gửi (gửi email hoặc "đã gửi tay") → job BillingConfirmReminder nhắc Kế toán nhắc khách (0 = tắt).</summary>
+        public int BillingRemindAfterDays { get; set; } = 3;
         /// <summary>BIZ-3.2: phí / khay thất thoát vượt ngưỡng theo loại khay – CŨ: từ PKG-FEE phí đặt ở danh mục Loại hộp / khay (bảng PackagingType); mục này chỉ dùng cho loại không có trong danh mục.</summary>
         public Dictionary<string, decimal> ContainerLossFee { get; set; } = new(StringComparer.OrdinalIgnoreCase);
         /// <summary>T15 (anh chốt 2026-11-16): được nhận vượt số đặt tối đa bao nhiêu % mỗi dòng PO (GAP-PUR-04).</summary>
@@ -375,6 +377,12 @@ namespace AppDelicare.Model.Option
         public bool PackagingOutOnDelivery { get; set; } = true;
         public string PackagingDefaultType { get; set; } = "KHAY";
         public decimal PackagingUnitsPerMeal { get; set; } = 1m;
+        /// <summary>
+        /// GH-2b (D-198, chốt theo ủy quyền 16/12/2026): số khay / hộp mỗi suất theo loại (mã danh mục PackagingType) – khay inox, hộp giữ nhiệt cá nhân 1 / suất;
+        /// thùng giữ nhiệt chở chung nhiều suất (0,02 = 1 thùng / 50 suất). Loại không có ở đây → <see cref="PackagingUnitsPerMeal"/>. Dùng cho: điền sẵn số khay khi bàn giao,
+        /// ghi sổ bao bì OUT tự động, "cần ngày mai" ở Khay tại bếp. Tài xế luôn sửa được theo số thực để lại.
+        /// </summary>
+        public Dictionary<string, decimal> PackagingUnitsPerMealByType { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     }
 
     /// <summary>T15.1: ngưỡng nhiệt độ nhận hàng của 1 kiểu bảo quản (°C).</summary>
@@ -428,6 +436,12 @@ namespace AppDelicare.Model.Option
         /// PROPOSED – BA/PO CONFIRM (mặc định 5).
         /// </summary>
         public decimal ExtraWarnPercent { get; set; } = 5m;
+        /// <summary>LOTX-1 (D-197 c): hàng khô – quét lô có hạn muộn hơn lô cũ nhất còn khả dụng QUÁ số ngày này mới hỏi lý do lệch FEFO (mặc định 30).</summary>
+        public int FefoToleranceDaysDry { get; set; } = 30;
+        /// <summary>LOTX-1 (D-197 c): hàng tươi / sơ chế / mát / đông – chênh hạn TỪ số ngày này trở lên thì hỏi lý do lệch FEFO (mặc định 1).</summary>
+        public int FefoToleranceDaysFresh { get; set; } = 1;
+        /// <summary>LOTX-1 (D-197 e): hàng tươi / sơ chế / mát / đông bắt quét lô trước Ghi sổ – dòng chưa quét tách sang phiếu Nháp, phần còn lại vẫn ghi. Hàng khô không quét → trừ FEFO tự động.</summary>
+        public bool RequireScanFresh { get; set; } = true;
     }
 
     public sealed class PrepRulesOptions
@@ -467,8 +481,8 @@ namespace AppDelicare.Model.Option
     /// <summary>KHO-2 (D-164 i): dưới tồn tối thiểu – báo 1 lần khi vừa chạm ngưỡng cho các nhóm quyền (mã UserGroup.Code) này.</summary>
     public sealed class InventoryRulesOptions
     {
-        /// <summary>Mặc định: Nhân viên kho, Mua hàng, Trưởng mua hàng & kho + các nhóm khối Kinh doanh (D-164 i).</summary>
-        public string[] MinStockAlertGroups { get; set; } = ["OPS-WH", "OPS-SCM", "OPS-SCM-HEAD", "SAL-SALES", "SAL-CON", "SAL-HEAD", "SAL-CS"];
+        /// <summary>Mặc định (ROLE-2, D-202 l): Nhân viên kho, Quản lý kho + Nhân viên kinh doanh (mua hàng), TP kinh doanh (D-164 i).</summary>
+        public string[] MinStockAlertGroups { get; set; } = ["OPS-WH", "OPS-SCM-HEAD", "SAL-SALES", "SAL-HEAD"]; // ROLE-2 (D-202 l): bỏ nhóm ngừng
     }
 
     /// <summary>
@@ -514,8 +528,8 @@ namespace AppDelicare.Model.Option
         public int SoonHours { get; set; } = 4;
         /// <summary>Hệ số chín mặc định (kg sau nấu ÷ kg sơ chế) khi nguyên liệu chưa có số cân (KitchenYieldLog) trong Waste:AvgDays ngày.</summary>
         public decimal DefaultYieldRatio { get; set; } = 1m;
-        /// <summary>SCB-2.2 (D-164 d): nhóm nhận tin "lô quá hạn giữ ở kho bảo quản" (job KitchenHoldAlert) – mặc định Nhân viên kho bảo quản + Bếp (bếp trưởng).</summary>
-        public string[] AlertGroups { get; set; } = ["OPS-KSTORE", "OPS-KIT"];
+        /// <summary>SCB-2.2 (D-164 d): nhóm nhận tin "lô quá hạn giữ ở kho bảo quản" (job KitchenHoldAlert) – mặc định Nhân viên kho (gồm kho bảo quản – ROLE-2) + Nhân viên bếp (Bếp trưởng nhận qua nhóm nhân viên).</summary>
+        public string[] AlertGroups { get; set; } = ["OPS-WH", "OPS-KIT"]; // ROLE-2 (D-202 l): OPS-KSTORE → OPS-WH
     }
 
     public sealed class WeeklyPurchaseOptions
@@ -576,8 +590,28 @@ namespace AppDelicare.Model.Option
         public int StandardDays { get; set; } = 60;
         /// <summary>SCB-4.2: dải tối thiểu ± điểm % quanh chuẩn khi độ lệch trung vị quá nhỏ (PROPOSED – BA/PO CONFIRM).</summary>
         public decimal MinBandPct { get; set; } = 1m;
-        /// <summary>SCB-4.2: nhóm nhận cảnh báo hao hụt ngoài dải hằng ngày (job WasteAlertDaily).</summary>
-        public string[] AlertGroups { get; set; } = ["OPS-SCM-HEAD", "OPS-SCM", "OPS-KIT"];
+        /// <summary>SCB-4.2: nhóm nhận cảnh báo hao hụt ngoài dải hằng ngày (job WasteAlertDaily) – ROLE-2: Quản lý kho, TP kinh doanh (mua hàng), Nhân viên bếp.</summary>
+        public string[] AlertGroups { get; set; } = ["OPS-SCM-HEAD", "SAL-HEAD", "OPS-KIT"]; // ROLE-2 (D-202 l): OPS-SCM → SAL-HEAD
+        /// <summary>HHN-1 (D-203 j – PROPOSED – BA/PO CONFIRM): chuẩn % từng khâu trên Tổng quan hao hụt (RECEIVE · PREP · COOK · SERVE · STOCK).
+        /// PREP dùng chuẩn đã duyệt bình quân theo khối lượng khi có; STOCK = % giá trị nhập.</summary>
+        public Dictionary<string, decimal> StageTargetPct { get; set; } = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["RECEIVE"] = 1m, ["PREP"] = 12m, ["COOK"] = 3m, ["SERVE"] = 1m, ["STOCK"] = 1m,
+        };
+        /// <summary>HHN-1: khâu vượt chuẩn quá số % này của chuẩn → đỏ (vượt ít hơn → cam).</summary>
+        public decimal StageBadOverPct { get; set; } = 10m;
+        /// <summary>HHN-1 (D-203 d): đánh giá NCC "Cần xem lại" khi tiền mất thêm trong tháng ≥ số này (đ).</summary>
+        public decimal SupplierBadAmount { get; set; } = 3_000_000m;
+        /// <summary>HHN-1: "Cần xem lại" khi hao hụt sơ chế vượt chuẩn ≥ số điểm % này.</summary>
+        public decimal SupplierBadOverPts { get; set; } = 3m;
+        /// <summary>HHN-1: "Cần xem lại" khi giao đúng hạn dưới % này.</summary>
+        public decimal SupplierBadOnTimePct { get; set; } = 85m;
+        /// <summary>HHN-1: "Theo dõi" khi giao thiếu trên % này.</summary>
+        public decimal SupplierWarnShortPct { get; set; } = 2m;
+        /// <summary>HHN-1: "Theo dõi" khi giao đúng hạn dưới % này.</summary>
+        public decimal SupplierWarnOnTimePct { get; set; } = 95m;
+        /// <summary>HHN-1: số phút đệm số liệu theo tháng (khâu, NCC).</summary>
+        public int CacheMinutes { get; set; } = 5;
     }
 
     /// <summary>

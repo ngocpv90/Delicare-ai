@@ -126,7 +126,7 @@ namespace AppDelicare.Tests.Agent
                 using var a0 = s0.ServiceProvider.GetRequiredService<ICurrentActor>().BeginScope(ActorInfo.ForUser(InMemoryApiFactory.UserId));
                 var r0 = await s0.ServiceProvider.GetRequiredService<IAgentChatService>().Chat(new AgentChatRequest { Agent = "VIVI", Message = "Hôm nay thế nào?" });
                 r0.ResponseCode.Should().NotBe(200);
-                r0.ResponseMessage.Should().Contain("chưa kết nối máy chủ Hermes");
+                r0.ResponseMessage.Should().Contain("Trợ lý AI chưa bật trên máy chủ");
             }
 
             var (port, body) = FakeHermes("Hôm nay 3 sự cố, đã xử lý 2.");

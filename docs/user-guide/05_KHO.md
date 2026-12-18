@@ -22,11 +22,12 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 | Menu › Mục | screen-id | OPS-WH | OPS-KSTORE | OPS-SCM-HEAD |
 |---|---|---|---|---|
-| Việc của tôi › Việc của tôi | `hr-my` | X | X | X |
+| Trang chủ › Trang chủ | `home` | X | X | X |
+| Trang chủ › Giao việc | `wf-task` | X | X | X + Thêm |
 | Phê duyệt › Phiếu kiểm kê – cấp 1 | `wf-inbox?type=scm-stockcount` | — | — | Duyệt |
 | Phê duyệt › Xếp xe chưa đủ hàng | `wf-inbox?type=log-load-short` | — | — | Duyệt |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — | Duyệt |
-| Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — | Duyệt |
+| Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | — | — | Duyệt |
 | Điều hành › Bảng điều hành | `dash-exec` | — | — | X |
 | Điều hành › Chỉ số kinh doanh | `kpi-daily` | — | — | X |
 | Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | X | X + Thêm (IX) |
@@ -36,13 +37,13 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | — | — | X |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | — | — | X |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | — | — | X |
-| Mua hàng › Mua hàng | `scm-purchase` | — | — | S (IX) |
+| Mua hàng › Kế hoạch & phiếu mua | `scm-purchase` | — | — | X (IX) |
 | Mua hàng › Đơn mua hàng | `scm-po` | X | — | X (IX) |
-| Mua hàng › Nhà cung cấp | `scm-supplier` | X | — | Q |
-| Mua hàng › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | — | — | Q |
+| Mua hàng › Nhà cung cấp | `scm-supplier` | X | — | X |
+| Mua hàng › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | — | — | X |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | X | X | Q |
 | Quản lý Kho › Việc kho hôm nay | `scm-today` | S (In) | X | S (In) |
-| Quản lý Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | — | S | X |
+| Quản lý Kho › Kho bảo quản hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-kstore` | S | S | S |
 | Quản lý Kho › Sơ chế hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-prep` | X | — | X |
 | Quản lý Kho › Tình trạng kho | `scm-inv-balance` | Q (IX) | X (IX) | Q (IX) |
 | Quản lý Kho › Chứng từ kho | `scm-docs` | X (IX) | X (IX) | X (IX) |
@@ -54,7 +55,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | S (IX) | — | S (IX) |
 | Quản lý Kho › Hủy hàng (tab của Chứng từ kho, không lên menu) | `scm-disposal` | S | S | S |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X | X |
-| Sản xuất › Sổ sản xuất | `prod-book` | — | X (IX) | — |
+| Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | X (IX) | X (IX) |
 | Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | S | — | — |
 | Chất lượng & ATTP › Hậu kiểm QA | `qc-review` | — | — | X |
 | Chất lượng & ATTP › Sự cố nhà cung cấp | `qc-supplier-issue` | — | — | X |
@@ -62,9 +63,10 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Sổ kiểm tra hàng nhập (tab của Sổ ATTP, không lên menu) | `qc-inspection` | — | — | X |
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | S | — | — |
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S | — | — |
-| Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | X | — | X |
+| Danh mục hệ thống › Danh mục | `sys-catalog` | X | — | X |
 | Danh mục hệ thống › Đơn vị tính | `scm-uom` | — | — | Q |
 | Danh mục hệ thống › Kho & vị trí | `scm-warehouse` | Q | — | Q |
+| Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | X | — | X |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X | X |
 | Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X | X | X |
 | Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | — | — | X |
@@ -254,13 +256,16 @@ Mỗi lô có **một mã** (số lô `LO-…`, in cả bằng chữ dưới QR)
 2. Hoặc: trang phiếu nhập → **In tem lô**; trang lô → **In tem**; tab **Theo lô & hạn dùng** → nút **In tem** trên dòng (in lại khi tem mất / rách).
 3. Hộp **In tem lô**: mỗi lô một dòng, ô **Số tem (số kiện)** (mặc định 1, tối đa 500 tem / lần) → **Tải PDF tem** → mở PDF, in bằng máy in tem nhiệt khổ **50 × 30 mm**.
 4. Trên tem: QR (≥ 15 mm) + mã lô, tên + mã nguyên liệu, NCC, ngày nhận, **HSD chữ lớn**, khối lượng / kiện (số đạt ÷ số kiện), khung màu theo vùng bảo quản (**Mát** xanh · **Đông** tím · **Khô** cam), kệ (nếu lô đã cất vào vị trí), **ƯU TIÊN DÙNG TRƯỚC** (lô nhận có điều kiện), "Kiện k/n".
+   **LOTX-1:** khối lượng in dạng **"~x kg / kiện (lúc nhập)"** – số lúc nhập, không phải số còn lại. Lần in đầu với ≥ 2 tem, hệ thống ghi nhớ cỡ kiện của lô (để biết bao nào đã mở).
+5. **Tem bao dở (LOTX-1):** xuất xong còn bao đã mở (tồn của lô không chia hết cỡ kiện) → hệ thống mời **In tem bao dở**: 1 tem, **cùng mã lô / QR**, ghi **"BAO DỞ – mở ngày dd/mm"**, không ghi kg – bấm **In tem** (hộp thoại in, chọn máy in tem) hoặc **Tải PDF** (lưu tệp rồi in sau); **Xem tem** để xem trước. Dán lên bao dở, **để bao dở phía trước, lô mới xếp phía sau / bên dưới**. Lần xuất sau gợi ý **"Lấy bao dở trước"** – trừ khi bao dở hạn dùng muộn hơn lô hạn sớm nhất quá ngưỡng hỏi lý do (mặc định khô 30 ngày, tươi 1 ngày – quản trị đổi trong cấu hình).
 
-**Quét tem khi xuất kho** (`scm-issue`, quyền **Sửa** phiếu xuất):
+**Quét tem khi xuất kho** (`scm-issue`, quyền **Sửa** phiếu xuất) – **LOTX-1 (D-197): quét = ghi nhận lô thực lấy**, lô gợi ý theo hạn dùng chỉ là gợi ý:
 1. Phiếu **Nháp** → nút **Quét lô** → hộp **Quét tem lô – phiếu …**; ô quét luôn sẵn con trỏ – bấm cò máy quét (hoặc gõ mã lô + Enter).
 2. Đúng lô gợi ý → dòng **Đã quét**. Quét lại kiện khác cùng lô → "đã xác nhận trước đó".
-3. Lô khác lô gợi ý trong khi còn lô hạn sớm hơn → khung vàng *"Lô X hạn dd/MM đang ở <kệ / kho> – nên xuất trước"* → chọn **Lô gợi ý hỏng / hư bao bì**, **Không tìm thấy lô gợi ý**, **Lý do khác** (ghi rõ) – hoặc **Quét lại lô đúng**. Chọn lý do → dòng đổi sang lô vừa quét, nhãn **Lệch FEFO: <lý do>** (lô quét không đủ → tách dòng, phần còn lại chờ quét).
+2b. **Lấy từ 2 lô:** nhập ô **Số lấy từ lô này** (số cân / đếm) rồi quét tem → dòng **tự tách**: phần vừa quét ghi lô đó, phần còn lại chờ quét lô khác (vd 70 kg = 50 kg lô A + 20 kg lô B). Để trống = lấy cả phần còn lại của dòng.
+3. Lô khác lô gợi ý: **chỉ hỏi lý do khi lệch hạn vượt ngưỡng** – hàng khô lệch **> 30 ngày**, hàng tươi / sơ chế / mát / đông lệch **≥ 1 ngày** (cấu hình `Issue:FefoToleranceDaysDry` / `FefoToleranceDaysFresh`); trong ngưỡng thì đổi lô luôn, không hỏi. Vượt ngưỡng → khung vàng *"Lô X hạn dd/MM đang ở <kệ / kho> – nên xuất trước"* → chọn **Lô gợi ý hỏng / hư bao bì**, **Không tìm thấy lô gợi ý**, **Lý do khác** (ghi rõ) – hoặc **Quét lại lô đúng**. Chọn lý do → dòng đổi sang lô vừa quét, nhãn **Lệch FEFO: <lý do>** (lô quét không đủ → tách dòng, phần còn lại chờ quét).
 4. Bị chặn ngay: lô **hết hạn / tạm giữ / QC không đạt**, lô **khác nguyên liệu** trên phiếu ("lấy nhầm hàng?"), mã không tồn tại.
-5. **Ghi sổ xuất kho** ngay trong hộp. Còn dòng chưa quét vẫn ghi sổ được (theo lô gợi ý) nhưng có cảnh báo *"n dòng chưa xác nhận lô"*; đầu màn Xuất kho có dòng thống kê 30 ngày: số dòng đã quét / chưa xác nhận / lệch FEFO.
+5. **Ghi sổ xuất kho** ngay trong hộp. **Hàng tươi / sơ chế / mát / đông bắt buộc quét** (`Issue:RequireScanFresh`, truy xuất ATTP): phiếu chỉ còn dòng tươi chưa quét → báo, chưa ghi sổ; phiếu lẫn → dòng tươi chưa quét tách sang **phiếu Nháp mới** (cùng ca / lệnh) để quét sau, phần còn lại ghi sổ. **Hàng khô không quét** vẫn ghi sổ – trừ theo lô gợi ý, sổ kho ghi **"trừ tự động"** (nhãn *Trừ tự động* trên dòng). **Ghi sổ xuất Ca n** cũng vậy: báo các dòng hàng tươi *chờ quét tem*, ghi sổ phần còn lại. Lập phiếu bằng **Lưu & ghi sổ** khi có hàng tươi → mở thẳng hộp quét. Đầu màn Xuất kho đầu màn Xuất kho có dòng thống kê 30 ngày: số dòng đã quét / chưa xác nhận / lệch FEFO.
 6. Soạn hàng bằng **điện thoại**: mở hộp Quét lô của phiếu (máy nhớ phiếu đang quét 2 giờ) → dùng camera quét QR trên kiện → trang lô có nút **Quét vào phiếu PX-…** → bấm để xác nhận.
 
 **Quét khi kiểm kê** (hộp **Kiểm đếm**): ô quét ở đầu hộp – quét tem → nhảy tới dòng của lô, tô xanh "đã thấy", con trỏ ở ô **Số đếm thực tế** (Enter → quay lại ô quét). Dòng dưới ô quét: *Đã thấy x / y lô · chưa thấy: …* (lô chưa thấy = thiếu / để sai chỗ). Lô không có trong phiếu → báo "hàng thừa" để ghi chú khi xử lý chênh lệch.

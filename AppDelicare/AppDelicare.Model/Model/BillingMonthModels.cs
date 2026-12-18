@@ -6,6 +6,8 @@ namespace AppDelicare.Model.Model
         /// <summary>Ngày bất kỳ trong tháng (trống = tháng trước).</summary>
         public DateTime? Month { get; set; }
         public Guid? BranchId { get; set; }
+        /// <summary>ACC-UI-1 (D-204 i): lịch sử một khách (GetExportHistory).</summary>
+        public Guid? CustomerId { get; set; }
     }
 
     public class BillingMonthModel
@@ -27,6 +29,19 @@ namespace AppDelicare.Model.Model
         public int UpcomingOrders { get; set; }
         public decimal DeviationPct { get; set; }
         public List<BillingPendingOrderGroupModel> ListPendingGroup { get; set; } = [];
+
+        // ---- ACC-UI-1 (D-204 g): một trục trạng thái + đếm 5 tab + dải tiến độ
+        /// <summary>Đếm theo Stage: pending · ready · sent · disputed · confirmed · all (khách có phát sinh).</summary>
+        public Dictionary<string, int> StageCount { get; set; } = [];
+        /// <summary>Khách đã xác nhận (gồm đã lập phiếu bán) / khách có phát sinh.</summary>
+        public int ConfirmedCount { get; set; }
+        /// <summary>Khách đang chờ xác nhận quá N ngày (BusinessRules:BillingRemindAfterDays) – job nhắc.</summary>
+        public int OverdueCount { get; set; }
+        public int RemindAfterDays { get; set; }
+        /// <summary>Có hộp thư gửi email (D-87 c) – chưa có: chỉ "Tôi đã gửi tay".</summary>
+        public bool CanEmail { get; set; }
+        /// <summary>Hạn chốt sổ của kỳ (Integration:Misa:CloseDueDay tháng sau).</summary>
+        public DateTime DueDate { get; set; }
     }
 
     /// <summary>Trạng thái: READY (đã chốt hết đối soát) / PENDING (còn N đơn chờ – số tạm tính) / NONE (không phát sinh).</summary>
@@ -55,6 +70,23 @@ namespace AppDelicare.Model.Model
         public string? ConfirmStateName { get; set; }
         public DateTime? ConfirmAt { get; set; }
         public string? ConfirmNote { get; set; }
+
+        // ---- ACC-UI-1 (D-204 g, h, i)
+        /// <summary>Một trục: pending (chờ đối soát) · ready (sẵn sàng gửi) · sent (chờ khách) · disputed (phản hồi lệch) · confirmed (đã xác nhận / đã lập phiếu bán) · none (không phát sinh).</summary>
+        public string Stage { get; set; } = "none";
+        public string? StageName { get; set; }
+        /// <summary>Kênh gửi / xác nhận gần nhất (EMAIL · ZALO · PAPER · PHONE · HAND).</summary>
+        public string? Channel { get; set; }
+        public string? ChannelName { get; set; }
+        public DateTime? SentAt { get; set; }
+        /// <summary>Số ngày đã chờ khách kể từ lần gửi gần nhất (Stage sent).</summary>
+        public int? DaysWaiting { get; set; }
+        public DateTime? LastReminderAt { get; set; }
+        /// <summary>KD phụ trách (Customer.UserAssignId).</summary>
+        public Guid? SalesUserId { get; set; }
+        public string? SalesName { get; set; }
+        /// <summary>Email kế toán khách: người liên hệ có chức vụ "Kế toán" (tạm – GAP-BK-EMAIL), không có thì email chung của khách.</summary>
+        public string? AccountingEmail { get; set; }
     }
 
     public class BillingPendingOrderGroupModel
@@ -71,6 +103,8 @@ namespace AppDelicare.Model.Model
         public DateTime? Month { get; set; }
         public List<Guid> ListCustomerId { get; set; } = [];
         public string? Note { get; set; }
+        /// <summary>ACC-UI-1 (D-204 h): kênh EMAIL · ZALO · PAPER · PHONE · HAND (gửi tay).</summary>
+        public string? Channel { get; set; }
     }
 
     public class BillingBatchRequest

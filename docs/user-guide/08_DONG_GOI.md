@@ -19,17 +19,21 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 | Menu › Mục | screen-id | OPS-KIT | OPS-LOG |
 |---|---|---|---|
-| Việc của tôi › Việc của tôi | `hr-my` | X | X |
-| Phê duyệt › Công thức – cấp 1 | `wf-inbox?type=menu-recipe-l1` | Duyệt | — |
+| Trang chủ › Trang chủ | `home` | X | X |
+| Trang chủ › Giao việc | `wf-task` | X | X + Thêm |
+| Phê duyệt › Xếp xe chưa đủ hàng | `wf-inbox?type=log-load-short` | — | Duyệt |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | Duyệt |
-| Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | Duyệt |
+| Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | — | Duyệt |
 | Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | — |
 | Điều hành › Giao việc | `ai-tasks` | S | S |
 | Điều hành › Bản tin bếp đầu ca | `ai-ban-tin-bep` | X | — |
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X | X |
 | Kinh doanh › Khách hàng | `crm-customer` | — | X |
+| Kinh doanh › Đăng ký suất tuần | `crm-order-week` | — | X |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | — | X |
-| Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | — |
+| Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | — | X |
+| Kinh doanh › Phản ánh khách hàng | `log-complaint` | — | S |
+| Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | X |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | S | — |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | — |
 | Quản lý Kho › Việc kho hôm nay | `scm-today` | X | — |
@@ -39,6 +43,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Quản lý Kho › Chứng từ kho | `scm-docs` | X | — |
 | Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | — |
 | Sản xuất › Bếp hôm nay | `prod-kitchen-today` | S | — |
+| Sản xuất › Chia suất & đóng gói | `log-packing-order` | S | X |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | X |
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | — |
 | Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | S | S |
@@ -47,19 +52,19 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | S | S |
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S | S |
 | Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | S | — |
-| Đóng gói & Giao hàng › Chia suất & đóng gói | `log-packing-order` | S | X |
-| Đóng gói & Giao hàng › Giao hàng hôm nay | `log-route` | — | S |
-| Đóng gói & Giao hàng › Chuyến của tôi | `log-my-trip` | — | Sửa |
-| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | — | S |
-| Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | — | S |
-| Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X | S |
-| Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | X | X |
+| Giao hàng › Giao hàng hôm nay | `log-route` | — | S |
+| Giao hàng › Chuyến của tôi | `log-my-trip` | — | Sửa |
+| Giao hàng › Sổ giao hàng | `log-execution` | — | S |
+| Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | — | S |
 | Nhân sự › Phân ca | `hr-shift-assign` | X | — |
 | Nhân sự › Chấm công | `hr-attendance` | X | — |
 | Nhân sự › Nghỉ & đổi ca | `hr-leave` | X | — |
+| Danh mục hệ thống › Danh mục | `sys-catalog` | X | X |
 | Danh mục hệ thống › Ca làm việc | `hr-shift` | X | — |
 | Danh mục hệ thống › Dây chuyền & trạm bếp | `prod-line` | X | — |
 | Danh mục hệ thống › Xe giao hàng | `log-vehicle` | — | Q |
+| Danh mục hệ thống › Loại hộp / khay | `log-packaging-type` | X | S |
+| Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | X | X |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X |
 | Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X | X |
 | Tài liệu & Tri thức › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | — | X |
@@ -87,13 +92,14 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 ### 4.1 Chia suất & đóng gói – `log-packing-order` (UI-6.34)
 **Luật:** một thực đơn nhiều món, mỗi món nhiều mẻ – **chỉ giao khi điểm giao đã đủ toàn bộ thực đơn** (không giao theo món / mẻ xong trước). Lệnh đóng gói vẫn **tự sinh theo mẻ** khi mẻ đạt (dữ liệu nền); không lập tay.
-1. Chọn **ngày** (◀ ▶) và **ca**. Dải 4 bước + 4 thẻ: Món sẵn sàng chia · Điểm giao đủ thực đơn x/y · Phần đã chia % · Hỏng / thiếu khi chia.
-2. **Ma trận:** dòng = điểm giao **nhóm theo chuyến của ca** (tiêu đề nhóm: số chuyến · giờ xuất bến, sắp theo giờ xuất bến – chia chuyến đi sớm trước; cuối "Chưa gán chuyến"), cột = món của ca (đầu cột "x/y mẻ đạt"). Điểm xong → "Đủ thực đơn" cho chuyến **của ca đó** (GH-1).
-   - Ô **chờ** (xám): món chưa đủ mẻ đạt – khóa. Mẻ nấu thêm chưa đạt → món quay lại chờ cho điểm còn thiếu phần.
-   - Ô **sẵn sàng** (viền xanh): bấm → hộp nhỏ, mặc định đủ số; chỉ gõ khi **hỏng / thiếu** (số + lý do).
-   - Ô **đã chia** (xanh nhạt) · **hỏng / thiếu** (đỏ, "thiếu N") · **không áp dụng** (món không thuộc lựa chọn của điểm).
-3. **Xong món này** (đầu cột, khi món đủ mẻ) – ghi đủ số cho mọi điểm giao của món. **Xong điểm giao** (cột cuối) – ghi mọi món sẵn sàng của điểm. Đủ mọi món → nhãn **Đủ thực đơn**.
-- **Tra cứu lệnh theo mẻ** (nút đầu màn): danh sách lệnh cũ để tra cứu.
+1. Chọn **ngày** (‹ Hôm nay ›) và **nút ca** (giờ bắt đầu · số điểm giao còn cần chia). Ba tab: **Cần chia** · **Theo món** · **Đã đủ thực đơn** (GH-2, D-198 c – bỏ dải bước, thẻ chỉ số, dòng mô tả).
+2. **Cần chia / Đã đủ thực đơn:** dòng = điểm giao **nhóm theo chuyến của ca** (tiêu đề nhóm: số chuyến · giờ xuất bến · xe · x/y điểm đủ; chuyến đi sớm trước, cuối "Chưa gán chuyến"); cột **Suất ca** (số suất của điểm trong ca) rồi mỗi món một cột (đầu cột "x/y mẻ đạt", món đếm theo cái / hộp / hũ… ghi kèm đơn vị). Điểm xong → "Đủ thực đơn" cho chuyến **của ca đó** (GH-1).
+   - Ô **chờ mẻ** (xám): món chưa đủ mẻ đạt – khóa. Mẻ nấu thêm chưa đạt → món quay lại chờ cho điểm còn thiếu phần.
+   - Ô **sẵn sàng** (viền xanh): bấm → hộp nhỏ, mặc định đủ số; chỉ gõ khi **hỏng / thiếu** (số + lý do). Món đếm theo phần / cái / hộp… (kể cả món không ghi đơn vị = suất) chỉ nhận **số nguyên** – số phần mỗi điểm đã làm tròn sẵn, tổng vẫn khớp số của ca (D-198 d).
+   - Ô **đã chia** (✓ xanh nhạt) · **hỏng / thiếu** (đỏ, "thiếu N") · **không áp dụng** (món không thuộc lựa chọn của điểm).
+   - **Xong điểm giao** (cột cuối) – ghi mọi món sẵn sàng của điểm. Đủ mọi món → nhãn **Đủ thực đơn**.
+3. **Theo món:** mỗi món một dòng – mẻ đạt · phần cần · đã chia · tiến độ · nút **Xong món này · n điểm** (hỏi lại một lần) ghi đủ số cho mọi điểm giao của món.
+4. Điện thoại: bảng thành thẻ từng điểm giao. Mẻ còn dư dưới 1 phần của món đếm được (vd 1.630,7 phần nấu, chia 1.630) vẫn coi là **đã đóng gói xong** – không chặn Xuất bến.
 - Lỗi: *Món … chưa đủ mẻ đạt – chưa chia được*; lập tay: *Lệnh đóng gói do hệ thống tự sinh khi mẻ đạt.*
 - Mục "Kết quả đóng gói" đã ẩn (link cũ mở màn này).
 
@@ -123,7 +129,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 - Màn **Đóng gói & Giao hàng › Định mức bao bì**: ma trận vật tư bao bì (hộp, đũa thìa, cốc, găng tay… mã CC…) × loại suất (Sáng · Trưa · Tối · Đêm · Cơm suất), ô = **số dùng cho 100 suất**.
 - **Kế hoạch** (OPS-PLAN) sửa trong ô → **Lưu bản nháp** → **Gửi duyệt** ở đầu cột (duyệt như công thức món ở Phê duyệt › Công thức). Duyệt xong mới áp dụng; dòng nhỏ "đang áp dụng: …" cho thấy số cũ. Đang chờ duyệt thì không sửa được.
-- Bếp **ghi kết quả đóng gói** (màn chia suất & đóng gói) → hệ thống lập phiếu xuất bao bì Nháp theo ca cho số suất đạt (mỗi đơn tính 1 lần theo món đóng nhiều suất nhất). Ghi thêm trong ca → chỉ lập phiếu bổ sung phần suất mới. Thông báo sau khi ghi cho biết số phiếu đã lập hoặc "Chưa có định mức bao bì đã duyệt…".
+- Bếp **ghi kết quả đóng gói** (màn chia suất & đóng gói) → hệ thống lập phiếu xuất bao bì Nháp theo ca cho số suất đạt (mỗi đơn tính 1 lần theo món đóng nhiều suất nhất). Ghi thêm trong ca → chỉ lập phiếu bổ sung phần suất mới. Thông báo sau khi ghi cho biết số phiếu đã lập hoặc "Chưa có định mức bao bì đã duyệt…" – câu này **chỉ nêu loại suất của ca vừa chia và chỉ báo ở lần chia đầu của ca**. Người có quyền Sửa Định mức bao bì (Kế hoạch) thấy dòng **Việc của tôi** "Chưa có định mức bao bì đã duyệt – suất …" khi ca hôm nay / ngày mai có giao mà loại suất chưa có định mức đã duyệt (bản đang chờ duyệt không nhắc) → **Lập định mức**.
 - Nhân viên kho sửa / ghi sổ phiếu ở Kho; không ghi thì tự ghi sổ khi hết ca (23:30). Kế toán thấy chứng từ **Xuất bao bì** theo buổi.
 - Thiếu vật tư bao bì → tin bot Mua hàng có nút **🛒 Tạo yêu cầu mua** (yêu cầu mua phần thiếu của ca – Mua hàng đưa vào phiếu mua; bấm lại không lập trùng).
 - Món bao bì (BB-…) không hiện ở danh mục món / chọn món thực đơn – chỉ sửa ở màn Định mức bao bì.

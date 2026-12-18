@@ -43,6 +43,7 @@ DB/scripts/CHECK_sidebar_fingerprint.sql    # công cụ so 2 DB – dấu vân 
 DB/scripts/CHECK_count_unit_recipe.sql      # chỉ đọc – KBEP-1: định mức đơn vị đếm bất thường gửi Bếp trưởng
 DB/scripts/CHECK_menu_dish_recipe.sql       # chỉ đọc – GOLIVE-1.4 (PLAN-3.6-1): món trong thực đơn 7 ngày tới chưa có công thức duyệt
 DB/scripts/CHECK_prep_integrity.sql         # chỉ đọc – PREP-2: dòng nhập trùng / số lẻ phiếu sơ chế, đơn mua kẹt số lẻ (kỳ vọng 0)
+DB/scripts/CHECK_deleted_customer_contracts.sql # chỉ đọc – KH-TEST-1 (D-199 d): hợp đồng của khách đã xóa (DuocDon CO / KHONG) – danh sách dọn gửi anh duyệt
 #
 # ---- Chỉ báo cáo / quy trình riêng ----
 DB/scripts/UI624_close_completed_orders.sql # chỉ báo cáo – CHỈ LIỆT KÊ lệnh hoàn thành chưa đóng (không ghi)
@@ -54,4 +55,5 @@ DB/scripts/AI15_gate_wave2_report.sql       # AI-15 (D-133) – báo cáo chỉ 
 DB/seed/RetailProduct_demo_seed.sql         # RETAIL-1 – sản phẩm mẫu, chạy tay khi cần demo
 # ---- Chạy tay, KHÔNG BAO GIỜ tự chạy khi deploy ----
 DB/scripts/DEMO_purge_customers.sql          # chạy tay – anh Phạm yêu cầu 2026-12-08: XÓA HẲN khách [DEMO] + dữ liệu liên quan (ngoại lệ luật DELETE); backup trước, DryRun=1 xem trước
+DB/scripts/KHTEST1_cleanup_deleted_customer_contracts.sql # chạy tay – KH-TEST-1 (D-199 d): xóa mềm hợp đồng thử của khách đã xóa chưa có đơn / bảng kê – CHỈ SAU KHI ANH DUYỆT; DryRun=1 xem trước
 DB/scripts/GOLIVE1_demo_inactive.sql         # chạy tay – GOLIVE-1.4 (D-194 gói 8): ngừng (Status Inactive, không xóa) danh mục [DEMO] trên DB UAT trước go-live; DryRun=1 xem trước, chạy lại 0

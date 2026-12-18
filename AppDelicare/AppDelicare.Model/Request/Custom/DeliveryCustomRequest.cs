@@ -89,6 +89,21 @@ namespace AppDelicare.Model.Request.Custom
     /// BE2.1 (spec 10.2 plan): lập chuyến cho nhiều xe theo khu vực – JSON. Đơn Đang sản xuất của ngày còn suất chưa lập đơn giao + đơn giao Kế hoạch chưa gán chuyến,
     /// gom theo khu vực (GAP-DLV-09), chia cho các xe theo tải còn trống; mỗi xe có hàng → 1 chuyến CX-.
     /// </summary>
+    /// <summary>
+    /// GH-2.5 (D-199 j – T10): lập chuyến giống lần trước cùng ca. Nguồn trống = cùng thứ tuần trước (nếu có chuyến của ca), không có thì lần giao gần nhất cùng ca.
+    /// </summary>
+    public class DeliveryRouteCopyRequest
+    {
+        [Required]
+        public DateTime DeliveryDate { get; set; }
+        [Required]
+        public Guid ShiftId { get; set; }
+        /// <summary>Ngày chép từ (trống = tự chọn).</summary>
+        public DateTime? SourceDate { get; set; }
+        /// <summary>Thay các chuyến Kế hoạch của ca chưa xếp hàng / chưa có sự kiện giao (vd chuyến tự lập theo khu vực sau chốt đơn) – PROPOSED – BA/PO CONFIRM.</summary>
+        public bool ReplacePlanned { get; set; }
+    }
+
     public class DeliveryRoutePlanRequest
     {
         [Required]

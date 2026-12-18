@@ -384,6 +384,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string ReasonRequired = "Lý do là bắt buộc (3–1000 ký tự)";
             // T12 – duyệt
             public static readonly string ApprovalAlreadyPending = "Đã có yêu cầu duyệt đang chờ cho chứng từ này";
+            /// <summary>ROLE-2 (D-202 j): ghi trên bước duyệt bị bỏ qua khi người lập là người duyệt duy nhất của cấp đó.</summary>
+            public static readonly string ApprovalSelfOnlyStepSkipped = "Bỏ qua: người lập là người duyệt duy nhất của cấp này – chuyển thẳng cấp sau (không tự duyệt)";
             public static readonly string ApprovalNotPending = "Yêu cầu không còn chờ duyệt (trạng thái: {0})";
             public static readonly string ApprovalNoRight = "Bạn không có quyền duyệt loại yêu cầu này";
             public static readonly string ApprovalPayloadChanged = "Nội dung chứng từ đã thay đổi sau khi gửi duyệt – gửi duyệt lại";
@@ -492,6 +494,13 @@ namespace AppDelicare.Model.Helper
             public static readonly string IssueOtherReasonRequired = "Phiếu xuất Khác cần ghi lý do (ít nhất 3 ký tự)";
             public static readonly string IssueExtraBatchRequired = "Phiếu xuất Bổ sung cần chọn mẻ nhận hàng";
             public static readonly string IssueOverNormReasonRequired = "Xuất vượt định mức của mẻ: {0}. Vẫn xuất được – ghi lý do để Trưởng kho / COO hậu kiểm";
+            /// <summary>LOTX-1 (D-197 e): mọi dòng của phiếu là hàng tươi chưa quét → không ghi sổ.</summary>
+            public static readonly string IssueFreshNeedScan = "Phiếu {0}: hàng tươi / sơ chế chưa quét tem lô – {1}. Quét tem lô thực lấy rồi ghi sổ (truy xuất ATTP)";
+            /// <summary>LOTX-1 (D-197 e): dòng hàng tươi chưa quét tách sang phiếu Nháp, phần còn lại vẫn ghi sổ.</summary>
+            public static readonly string IssueFreshKeptDraft = "Phiếu {0} đã lập (Nháp), chưa ghi sổ: hàng tươi / sơ chế chưa quét tem lô – {1}. Quét tem lô thực lấy rồi ghi sổ";
+            public static readonly string IssueFreshSplit = "{0} dòng hàng tươi / sơ chế chưa quét tem ({1}) – chưa ghi sổ, đã chuyển sang phiếu Nháp {2}: quét tem rồi ghi sổ";
+            /// <summary>LOTX-1 (D-197 e): hàng khô không quét → trừ FEFO tự động.</summary>
+            public static readonly string IssueDryAutoLot = "{0} dòng hàng khô không quét tem – trừ tự động theo hạn dùng (FEFO)";
             public static readonly string IssueLineNeedsLot = "Phiếu {0}: dòng {1} chưa chọn lô – bấm \"Lập phiếu xuất\" để chọn lô rồi ghi sổ";
             public static readonly string IssueExtraReasonRequired = "Ghi lý do xin xuất thêm (ít nhất 3 ký tự)";
             public static readonly string IssueExtraRequested = "Đã gửi yêu cầu xin xuất thêm cho {0} – kho sẽ lập phiếu xuất hoặc trả lời";
@@ -695,6 +704,8 @@ namespace AppDelicare.Model.Helper
             public static readonly string ShiftIssueDraftFailed = "Không tạo được phiếu xuất nháp cho lệnh {0}: {1} – kho lập phiếu tay";
             public static readonly string ShiftIssueNothing = "Không có phiếu xuất Nháp nào của ca này";
             public static readonly string ShiftIssuePosted = "Đã ghi sổ {0} phiếu xuất của ca{1}";
+            /// <summary>LOTX-1 (D-197 e): Ghi sổ cả ca – hàng tươi chưa quét để lại phiếu Nháp.</summary>
+            public static readonly string ShiftIssueWaitScan = " – hàng tươi / sơ chế chờ quét tem: {0}";
             public static readonly string SupplementOrderNotLocked = "Đơn chưa ở trạng thái Đã chốt – không sinh lệnh bổ sung";
             public static readonly string SupplementExists = "Đơn {0} đã có lệnh sản xuất bổ sung";
             public static readonly string SupplementNoDemand = "Đơn không có món cần nấu (thiếu thực đơn cho ngày)";
@@ -805,7 +816,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string BatchStartNotIssuedLogged = "Mẻ {0} bắt đầu nấu khi chưa xuất đủ nguyên liệu – đã ghi lý do";
             public static readonly string CoreTempCorrectiveRequired = "Nhiệt độ lõi {0} °C dưới ngưỡng {1} °C – phải ghi hành động khắc phục (nấu tiếp / hâm lại rồi đo lại)";
             public static readonly string CoreTempBelowWarning = "Cảnh báo: nhiệt độ lõi {0} °C dưới ngưỡng {1} °C – mẻ bị chặn đạt QC / đóng gói tới khi đo lại đạt";
-            public static readonly string CoreTempMissing = "Chưa đo nhiệt độ lõi (TemperatureLog CORE)";
+            public static readonly string CoreTempMissing = "Chưa đo nhiệt độ lõi";
             public static readonly string CoreTempBelow = "Nhiệt độ lõi đo gần nhất {0} °C dưới ngưỡng {1} °C – nấu tiếp / hâm lại và đo lại";
             public static readonly string SampleMissing = "Chưa lưu mẫu thức ăn (SAMPLE_RETAINED)";
             public static readonly string SampleAlready = "Mẻ đã ghi lưu mẫu lúc {0}";
@@ -880,6 +891,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string PackingNothingToAllocate = "Mẻ {0} đã chia hết số phần đạt cho lệnh đóng gói";
             public static readonly string PackingNoOrders = "Không có đơn Đã chốt / Đang sản xuất nào của ngày {0} (ca {1}) để chia mẻ";
             public static readonly string PackingReasonRequired = "Phải ghi lý do hủy";
+            public static readonly string PackagingStocktakeMatched = "Số khay đếm khớp sổ – không cần ghi";
             public static readonly string PackingLeftoverWarning = "Mẻ {0} còn {1} phần chưa chia cho đơn (dư) – ghi hao hụt nấu dư nếu không dùng";
             public static readonly string BatchPackViaPackingOrders = "Mẻ {0} đang đóng gói theo lệnh đóng gói ({1}) – hoàn tất bằng PackingOrder/RecordResult";
             public static readonly string RouteNotLoaded = "Chưa xếp hàng lên xe (DeliveryRoute/Load): {0}";
@@ -901,6 +913,12 @@ namespace AppDelicare.Model.Helper
             public static readonly string StopNotOnRoute = "Đơn giao {0} không thuộc chuyến";
             public static readonly string DriverBusy = "Tài xế đã có chuyến trùng khung giờ trong ngày: {0}";
             public static readonly string RoutePlanNoVehicle = "Chọn ít nhất 1 xe để lập chuyến";
+            public static readonly string RouteCopyNoSource = "Chưa có lần giao nào trước ngày {0} của {1} để chép – lập chuyến như thường";
+            public static readonly string RouteCopySourceInvalid = "Ngày {0} không có chuyến của {1} để chép";
+            public static readonly string RouteCopyNothing = "{0} ngày {1}: không còn điểm giao nào chưa gán chuyến khớp lần trước";
+            public static readonly string RouteCopyVehicleBlocked = "Xe {0} của chuyến {1} không chạy được ({2}) – {3} điểm để Chưa gán chuyến, đổi xe rồi gán";
+            public static readonly string RouteCopyVehicleTaken = "Xe {0} đã có chuyến {1} cùng ca – bỏ qua chuyến {2} lần trước, điểm của chuyến này để Chưa gán chuyến";
+            public static readonly string RouteCopyDriverGone = "Tài xế của chuyến {0} lần trước không còn / trùng giờ – chuyến mới chưa có tài xế";
             public static readonly string RoutePlanNothing = "Không có đơn hàng / đơn giao nào của ngày {0} cần xếp chuyến";
             public static readonly string RoutePlanOverflow = "{0} ({1} suất) không vừa tải còn trống của xe nào – xếp vào xe {2} (vượt tải)";
             public static readonly string PlanDaysRangeInvalid = "Đến ngày phải sau hoặc bằng Từ ngày";
@@ -936,6 +954,38 @@ namespace AppDelicare.Model.Helper
             public static readonly string AlertApprovalTitle = "Yêu cầu chờ bạn duyệt";
             public static readonly string AlertApprovalDetail = "{0} yêu cầu đang chờ bạn duyệt, {1} đã quá hạn";
             public static readonly string AlertMyNewsTitle = "Kết quả yêu cầu của bạn";
+            // HOME-1 (D-200): bảng việc chung WorkTask
+            public static readonly string WorkTaskNotFound = "Không tìm thấy việc (đã xóa hoặc không tồn tại)";
+            public static readonly string WorkTaskForbidden = "Việc này không giao cho anh / chị và ngoài phạm vi theo dõi";
+            public static readonly string WorkTaskNoAssignRight = "Tài khoản chưa có quyền Giao việc – liên hệ quản trị";
+            public static readonly string WorkTaskNoUnit = "Tài khoản chưa là trưởng đơn vị nào (Đơn vị tổ chức › Trưởng đơn vị) – chưa giao việc được";
+            public static readonly string WorkTaskTitleRequired = "Nhập việc cần làm";
+            /// <summary>HHN-1 (D-203 i): việc giao từ bất thường hao hụt đã có và chưa xong.</summary>
+            public static readonly string WorkTaskSourceDuplicate = "Việc này đã được giao xử lý ({0}) và chưa xong";
+            public static readonly string WorkTaskSourceInvalid = "Nguồn việc không hợp lệ";
+            public static readonly string WorkTaskAssigneeRequired = "Chọn một người nhận hoặc một vai";
+            public static readonly string WorkTaskAssigneeInvalid = "Người / vai nhận không còn hoạt động";
+            public static readonly string WorkTaskOutOfScope = "Người / vai nhận ngoài đơn vị anh / chị phụ trách";
+            public static readonly string WorkTaskDueInvalid = "Hạn phải từ bây giờ trở đi";
+            public static readonly string WorkTaskSeverityInvalid = "Mức việc không hợp lệ";
+            public static readonly string WorkTaskCreated = "Đã giao việc – người nhận thấy trên Trang chủ và nhận tin bot";
+            public static readonly string WorkTaskNotAssignee = "Chỉ người nhận việc mới làm được thao tác này";
+            public static readonly string WorkTaskNotAssigner = "Chỉ người giao việc (hoặc trưởng đơn vị) mới làm được thao tác này";
+            public static readonly string WorkTaskNotNew = "Việc đã được nhận làm";
+            public static readonly string WorkTaskClosed = "Việc đã kết thúc";
+            public static readonly string WorkTaskResultRequired = "Ghi kết quả / đã làm gì trước khi báo xong";
+            public static readonly string WorkTaskCancelReason = "Ghi lý do hủy việc";
+            public static readonly string WorkTaskAccepted = "Đã nhận làm – người giao thấy \"Đang làm\"";
+            public static readonly string WorkTaskDone = "Đã báo xong – người giao nhận Tin báo";
+            public static readonly string WorkTaskDoneAgent = "Đã ghi Đã xử lý";
+            public static readonly string WorkTaskDoneAlready = "Việc đã được đánh dấu Đã xử lý";
+            public static readonly string WorkTaskAutoClosedAlready = "Việc đã tự đóng – nguồn đã xử lý";
+            public static readonly string WorkTaskCancelled = "Đã hủy việc";
+            public static readonly string WorkTaskNudged = "Đã nhắc – người nhận nhận tin bot";
+            public static readonly string WorkTaskNudgedNoBot = "Đã nhắc – người nhận chưa liên kết bot, việc vẫn hiện trên Trang chủ của họ";
+            public static readonly string WorkTaskNudgeTooSoon = "Đã nhắc lúc {0} – nhắc lại được từ {1} (tối đa 1 lần / 2 giờ)";
+            public static readonly string AlertWorkTaskTitle = "Việc được giao";
+            public static readonly string AlertWorkTaskDetail = "{0} việc của bạn đang mở · {1} quá hạn · {2} việc bạn giao đã quá hạn";
             public static readonly string AlertMyNewsDetail = "{0} yêu cầu bạn gửi đã được duyệt / từ chối trong 24 giờ";
             public static readonly string AlertQcPendingTitle = "Phiếu nhập chờ kết luận QC";
             public static readonly string AlertQcPendingDetail = "{0} phiếu nhập ({1} dòng) chưa kết luận QC đầu vào";
@@ -1322,6 +1372,10 @@ namespace AppDelicare.Model.Helper
             public static readonly string PeriodAlreadyLocked = "Kỳ này đã khóa";
             public static readonly string PeriodNotEnded = "Chỉ khóa kỳ đã kết thúc (tháng trước trở về trước)";
             public static readonly string PeriodConditionsLeft = "Còn {0} việc chưa xong: {1}";
+            // ACC-UI-1 (D-204 h, l)
+            public static readonly string BillingSentNothing = "Không có khách nào sẵn sàng gửi – khách còn chờ đối soát / đã xác nhận không đánh dấu đã gửi";
+            public static readonly string BillingMarkedSent = "Đã đánh dấu đã gửi {0} khách – hệ thống nhắc sau {1} ngày nếu khách chưa xác nhận";
+            public static readonly string PeriodWarnReasonRequired = "Còn điều kiện cảnh báo chưa đạt ({0}) – ghi lý do khóa kỳ";
             public static readonly string PeriodLocked = "Đã khóa kỳ kế toán tháng {0}";
             public static readonly string PeriodUnlockReasonRequired = "Nhập lý do mở khóa kỳ";
             public static readonly string PeriodNotLocked = "Kỳ này chưa khóa";
@@ -1416,6 +1470,10 @@ namespace AppDelicare.Model.Helper
             public static readonly string ContainerCleaningCreated = "Đã lập mẻ vệ sinh {0} cho {1} khay / hộp dùng được";
             public static readonly string ContainerNoUsable = "Không có khay / hộp dùng được – không lập mẻ vệ sinh";
             public static readonly string PackagingManualTypeInvalid = "Loại phát sinh ghi tay phải là: {0}";
+            public static readonly string RouteNotMyTrip = "Chuyến {0} không phải chuyến của bạn – chỉ tài xế của chuyến (hoặc điều phối) được thao tác";
+            public static readonly string PackagingKitchenOnly = "Khay tại bếp (không chọn khách) chỉ ghi Khai tồn / nhập khay mới hoặc Loại khay hỏng";
+            public static readonly string PackagingAvailableNeedNoCustomer = "Khai tồn / nhập khay mới là khay tại bếp – bỏ chọn khách";
+            public static readonly string PackagingKitchenOverStock = "Tại bếp chỉ còn {0} {1} sẵn sàng – không loại {2}";
             public static readonly string PackagingQuantityInvalid = "Số lượng phải lớn hơn 0";
             public static readonly string PackagingOverOutstanding = "Khách {0} chỉ còn {1} {2} – không ghi {3} {4}";
             public static readonly string PackagingLossOverThreshold = "Khách {0} ({1}): tỷ lệ thất thoát {2}% vượt ngưỡng {3}% – báo khách và chuyển kế toán tính phí";

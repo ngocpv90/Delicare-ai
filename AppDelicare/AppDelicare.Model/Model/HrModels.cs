@@ -243,6 +243,45 @@ namespace AppDelicare.Model.Model
         public bool MissingCheckOut { get; set; }
     }
 
+    /// <summary>HOME-1.3 (D-200 d): công tháng của chính tài khoản (khối ③ Trang chủ).</summary>
+    public class AttendanceMyMonthModel
+    {
+        public bool HasEmployee { get; set; }
+        public Guid? EmployeeId { get; set; }
+        public string? EmployeeName { get; set; }
+        public DateTime Month { get; set; }
+        public DateTime Today { get; set; }
+        /// <summary>Ngày có ca (đã phân) trong tháng.</summary>
+        public int ScheduledDays { get; set; }
+        /// <summary>Ngày công = ngày có vào ca.</summary>
+        public int WorkedDays { get; set; }
+        public int WorkedMinutes { get; set; }
+        public decimal WorkedHours { get; set; }
+        public int LateCount { get; set; }
+        public int AbsentCount { get; set; }
+        public int LeaveDaysMonth { get; set; }
+        /// <summary>Ngày phép đã dùng trong năm (đơn Đã duyệt) – chưa có định mức phép năm (GAP-HR-LEAVE-1).</summary>
+        public int LeaveDaysUsedYear { get; set; }
+        /// <summary>Ca hôm nay (giờ vào / ra) – nút Vào ca / Ra ca dùng AttendanceEvent/CheckIn · CheckOut hiện có.</summary>
+        public List<TimesheetDetailModel> ListToday { get; set; } = [];
+        public List<AttendanceMyDayModel> ListDay { get; set; } = [];
+    }
+
+    /// <summary>HOME-1.3: 1 ngày trong lịch tháng của Công của tôi (ký hiệu như Bảng công – giao diện dựng).</summary>
+    public class AttendanceMyDayModel
+    {
+        public DateTime Date { get; set; }
+        public string? ShiftCodes { get; set; }
+        public bool HasShift { get; set; }
+        public bool Present { get; set; }
+        public bool Late { get; set; }
+        public bool Absent { get; set; }
+        public bool MissingCheckOut { get; set; }
+        public bool OnLeave { get; set; }
+        public int WorkedMinutes { get; set; }
+        public bool IsFuture { get; set; }
+    }
+
     /// <summary>BE2.6 (Catalog 207, 209): chi tiết đơn nghỉ.</summary>
     public class LeaveRequestDetailModel
     {

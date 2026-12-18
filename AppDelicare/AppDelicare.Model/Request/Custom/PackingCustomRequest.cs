@@ -6,6 +6,9 @@ namespace AppDelicare.Model.Request.Custom
     public class PackingOrderListRequest
     {
         public DateTime? PackingDate { get; set; }
+        /// <summary>MENU-6 (D-201 h): Sổ sản xuất › Chia suất – khoảng ngày đóng gói (cả hai cùng có, ≤ 62 ngày; dùng khi không gửi PackingDate).</summary>
+        public DateTime? FromDate { get; set; }
+        public DateTime? ToDate { get; set; }
         [MaxLength(50)]
         public string? Status { get; set; }
         public Guid? OrderId { get; set; }

@@ -114,6 +114,8 @@ namespace AppDelicare.WebApi.Controllers
         }
 
         /// <summary>BE2.1 (spec 10.1 GET packing-orders): lệnh đóng gói theo ngày đóng gói / trạng thái / đơn / mẻ.</summary>
+        // GH-2.2 (D-198 g): Sổ giao hàng › Chia suất đọc lệnh đóng gói theo ngày (chỉ xem).
+        [Security.Permission("log-packing-order", PermissionAction.View, OrScreens = ["log-execution"])]
         [HttpGet("GetList")]
         public async Task<IActionResult> GetList([FromQuery] PackingOrderListRequest request)
         {

@@ -102,7 +102,7 @@ namespace AppDelicare.Services.Implement
                 {
                     return Result<LotCodeModel>.Fail($"Không tìm thấy lô \"{LotCodeRules.Parse(code) ?? code?.Trim()}\"");
                 }
-                var rows = await InventoryLotRules.LoadAsync(db, _clock.Today, _rules.ExpiringLotDays, materialLotId: lot.Id, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince);
+                var rows = await InventoryLotRules.LoadAsync(db, _clock.Today, _rules.ExpiringLotDays, materialLotId: lot.Id, prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince, issueRules: _rules.Issue);
                 return Result<LotCodeModel>.Success(new LotCodeModel
                 {
                     Id = lot.Id, LotNumber = LotCodeRules.LotNumberOf(lot), IngredientId = lot.IngredientId,
@@ -170,6 +170,12 @@ namespace AppDelicare.Services.Implement
                 .Concat(balances.Select(b => b.UnitId)).Distinct().ToList();
             var units = await db.UnitMeasure.AsNoTracking().Where(u => unitIds.Contains(u.Id)).ToDictionaryAsync(u => u.Id, u => u.Name);
             string? baseUrl = LotCodeRules.CleanBaseUrl(_rules.LotLabel.BaseUrl) ?? LotCodeRules.CleanBaseUrl(request?.BaseUrl);
+            // LOTX-1 (D-197 f): ngày mở bao = lần xuất gần nhất của lô (sổ kho); chưa xuất → hôm nay.
+            var openIds = items.Where(i => i.OpenPack).Select(i => i.MaterialLotId).Distinct().ToList();
+            var openedAt = openIds.Count == 0 ? [] : (await db.InventoryTransaction.AsNoTracking()
+                    .Where(t => !t.IsDeleted && t.MaterialLotId != null && openIds.Contains(t.MaterialLotId.Value) && t.QuantityOut > 0)
+                    .GroupBy(t => t.MaterialLotId!.Value).Select(g => new { Lot = g.Key, At = g.Max(t => t.TransactionDate) }).ToListAsync())
+                .ToDictionary(x => x.Lot, x => x.At);
 
             var labels = new List<LotLabelModel>();
             foreach (var item in items)
@@ -181,12 +187,16 @@ namespace AppDelicare.Services.Implement
                 decimal qty = gr != null ? (gr.AcceptedQuantity > 0 ? gr.AcceptedQuantity : gr.ReceivedQuantity) : stock.Sum(b => b.OnHandQuantity);
                 Guid? unitId = gr?.UnitId ?? stock.FirstOrDefault()?.UnitId ?? ing?.UnitId;
                 string unit = unitId is { } u ? units.GetValueOrDefault(u) ?? string.Empty : string.Empty;
-                string? qtyText = qty <= 0 ? null
-                    : item.Copies > 1 ? $"{Qty(Math.Round(qty / item.Copies, 3))} {unit} / kiện".Trim()
-                    : $"{Qty(qty)} {unit}".Trim();
+                // LOTX-1 (D-197 f): "~x / kiện (lúc nhập)" – không hiểu nhầm là số còn lại; số / kiện: thẻ đã ghi ở lô, hoặc số nhận ÷ số tem lần in này.
+                decimal? known = LotPackRules.PackSize(lot.Note);
+                decimal? pack = known ?? (item.Copies > 1 && qty > 0 ? Math.Round(qty / item.Copies, 3) : null);
+                string? qtyText = item.OpenPack ? null
+                    : pack is { } p && (known != null || item.Copies > 1) ? $"~{Qty(p)} {unit} / kiện (lúc nhập)".Trim()
+                    : qty <= 0 ? null : $"{Qty(qty)} {unit}".Trim();
+                string? openText = item.OpenPack ? $"BAO DỞ – mở ngày {(openedAt.TryGetValue(lot.Id, out var oa) ? oa : _clock.Now):dd/MM}" : null;
                 var place = stock.Where(b => b.OnHandQuantity > 0 && b.StorageLocationId != null).OrderByDescending(b => b.OnHandQuantity).FirstOrDefault();
                 string number = LotCodeRules.LotNumberOf(lot);
-                for (int c = 1; c <= item.Copies; c++)
+                for (int c = 1; c <= (item.OpenPack ? 1 : item.Copies); c++) // LOTX-1: tem bao dở – 1 tem
                 {
                     labels.Add(new LotLabelModel
                     {
@@ -197,7 +207,9 @@ namespace AppDelicare.Services.Implement
                         StorageType = ing?.StorageType, StorageName = LotLabelRenderer.ZoneName(ing?.StorageType),
                         LocationName = place?.StorageLocationId is { } lid ? locations.GetValueOrDefault(lid) : null,
                         UseFirst = lot.UseFirst,
-                        CopyNo = c, Copies = item.Copies,
+                        CopyNo = c, Copies = item.OpenPack ? 1 : item.Copies,
+                        OpenPackText = openText,
+                        PackQuantity = item.OpenPack || known != null ? null : pack,
                     });
                 }
             }
@@ -215,7 +227,8 @@ namespace AppDelicare.Services.Implement
                     return Result<FileContentModel>.Fail(labels.ResponseMessage);
                 }
                 // KHO-2.3 (D-164 k): in xong ghi đã in (lần đầu) + cộng số tem – lô rời khỏi "Chờ in tem".
-                await MarkPrintedAsync(request.ListItem.Where(i => i.MaterialLotId != Guid.Empty));
+                await MarkPrintedAsync(request.ListItem.Where(i => i.MaterialLotId != Guid.Empty),
+                    labels.Data.Where(l => l.PackQuantity != null).GroupBy(l => l.MaterialLotId).ToDictionary(g => g.Key, g => g.First().PackQuantity!.Value));
                 string name = labels.Data.Select(l => l.LotNumber).Distinct().Count() == 1 ? labels.Data[0].LotNumber : "nhieu-lo";
                 return Result<FileContentModel>.Success(new FileContentModel
                 {

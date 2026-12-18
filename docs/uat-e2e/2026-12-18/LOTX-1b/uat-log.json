@@ -1,0 +1,50 @@
+[
+ {
+  "k": "0",
+  "msg": "lô: [{\"id\":\"3c055875-bab9-4806-8a6e-1ad0540f17ad\",\"no\":\"LO-261218-NC00321-05\",\"exp\":\"2027-01-27T00:00:00\",\"onHand\":80},{\"id\":\"93949d09-1c24-44c1-8ddf-2de5d4598152\",\"no\":\"LO-261218-NC00321-06\",\"exp\":\"2027-02-11T00:00:00\",\"onHand\":50}]"
+ },
+ {
+  "k": "0",
+  "msg": "Tải PDF tem lô B: tệp mới 3"
+ },
+ {
+  "k": "1",
+  "msg": "form: Lập phiếu xuất Mọi lần xuất kho đều có phiếu: Bổ sung cho bếp (gắn mẻ) hoặc Khác (ghi lý do). Xuất theo ca dùng nút Ghi sổ xuất ca. Loại phiếu xuất * Bổ sung cho bếp Khác (mẫu thử, hàng hỏng, xuất trả…) Kho xuất * Kho khô Kho mát Kho đông [DEMO] Kho bếp DEMOSTTIMK [DEMO] Kho bếp DEMOSTTINK [DEMO] Kho bếp DEMOSTTINK [DEMO] Kho bếp DEMOE11BK [DEMO] Kho bếp DEMODEMOE12K [DEMO] Kho bếp DEMODEMOE13K [D"
+ },
+ {
+  "k": "1",
+  "msg": "phiếu nháp PX-261218-0016"
+ },
+ {
+  "k": "2",
+  "msg": "mở hộp quét: Quét tem lô – phiếu PX-261218-0016 [DEMO] Kho hàng hóa DEMOSQ88WLK · quét tem kiện thực lấy – lấy từ 2 lô: nhập số lấy từ lô này rồi quét. Hàng tươi / sơ chế bắt buộc quét; hàng khô không quét thì trừ tự động theo hạn dùng. Tìm Số lấy từ lô này Lấy từ 2 lô: nhập số cân được của lô này rồi quét tem. Đã quét 0 / 1 dòng có lô · 1 dòng hàng khô sẽ trừ tự động Nguyên liệu Lô · xác nhận Số lượng [DEMO] "
+ },
+ {
+  "k": "2",
+  "msg": "quét B (50): {\"msg\":\"Lô LO-261218-NC00321-06: ghi nhận 50 [DEMO] kg SQ88WL – tách dòng, còn 20 [DEMO] kg SQ88WL chờ quét lô khác\",\"reason\":\"\",\"rows\":[\"[DEMO] Gạo DEMOSQ88WLGAO NL-00809 LO-261218-NC00321-05 HSD 27/01/2027 Chưa quét – sẽ trừ tự động 20 [DEMO] kg SQ88WL\",\"[DEMO] Gạo DEMOSQ88WLGAO NL-00809 LO-261218-NC00321-06 HSD 11/02/2027 Đã quét 50 [DEMO] kg SQ88WL\"],\"prog\":\"Đã quét 1 / 2 dòng có lô · 1 dòng hàng khô sẽ trừ tự động\"}"
+ },
+ {
+  "k": "2",
+  "msg": "quét A (còn lại): {\"msg\":\"Đúng lô LO-261218-NC00321-05 – đã xác nhận 1 dòng\",\"reason\":\"\",\"rows\":[\"[DEMO] Gạo DEMOSQ88WLGAO NL-00809 LO-261218-NC00321-05 HSD 27/01/2027 Đã quét 20 [DEMO] kg SQ88WL\",\"[DEMO] Gạo DEMOSQ88WLGAO NL-00809 LO-261218-NC00321-06 HSD 11/02/2027 Đã quét 50 [DEMO] kg SQ88WL\"],\"prog\":\"Đã quét 2 / 2 dòng có lô · đủ\"}"
+ },
+ {
+  "k": "3",
+  "msg": "hộp tem bao dở: KHÔNG MỞ"
+ },
+ {
+  "k": "4",
+  "msg": "phiếu sau ghi sổ: {\"st\":\"Issued\",\"lines\":[[\"LO-261218-NC00321-05\",20,true,false],[\"LO-261218-NC00321-06\",50,true,false]]}"
+ },
+ {
+  "k": "4",
+  "msg": "tồn lô: [[\"LO-261218-NC00321-05\",60,false,null]]"
+ },
+ {
+  "k": "js",
+  "msg": "[]"
+ },
+ {
+  "k": "api",
+  "msg": "[]"
+ }
+]

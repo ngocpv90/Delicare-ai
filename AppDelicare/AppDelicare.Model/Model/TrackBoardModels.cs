@@ -12,6 +12,8 @@ namespace AppDelicare.Model.Model
     public class StopHandoverModel
     {
         public Guid StopId { get; set; }
+        /// <summary>GH-2.2 (D-198 f): đơn giao của điểm – tải ảnh bàn giao (DocumentFile Resource = DeliveryOrder).</summary>
+        public Guid DeliveryOrderId { get; set; }
         public string? CustomerName { get; set; }
         public string? LocationName { get; set; }
         public decimal PlannedMeals { get; set; }
@@ -62,6 +64,8 @@ namespace AppDelicare.Model.Model
         /// <summary>GH-1.1: ca của chuyến / điểm (DeliveryOrder.ShiftId; trống = chuyến cũ cả ngày).</summary>
         public Guid? ShiftId { get; set; }
         public string? ShiftName { get; set; }
+        /// <summary>GH-2.1 ⑦: ngày giao của chuyến (Sổ giao hàng đọc theo khoảng ngày).</summary>
+        public DateTime DeliveryDate { get; set; }
         public List<TrackStopModel> ListStop { get; set; } = [];
     }
 
@@ -84,6 +88,18 @@ namespace AppDelicare.Model.Model
         public decimal? Accepted { get; set; }
         public decimal TraysReturned { get; set; }
         public string? FailReason { get; set; }
+        /// <summary>GH-2.1 (D-198 f): ảnh phiếu giao của điểm (ProofOfDeliverie.PhotoUrl).</summary>
+        public string? PhotoUrl { get; set; }
+        /// <summary>GH-2.1 (D-198 f): khay còn ở khách trước ngày giao (giao − thu − thất thoát) – tài xế thu kỳ này.</summary>
+        public decimal TraysDue { get; set; }
+    }
+
+    /// <summary>GH-2b (D-198 g): số đếm trên tab Sổ giao hàng (Chuyến · Giao nhận · Chia suất) cho khoảng ngày – một lần gọi, không tải từng tab.</summary>
+    public class DeliveryBookCountModel
+    {
+        public int Routes { get; set; }
+        public int Pods { get; set; }
+        public int Packs { get; set; }
     }
 
     public class PodBookRequest

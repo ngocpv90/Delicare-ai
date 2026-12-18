@@ -18,7 +18,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 | Menu › Mục | screen-id | QA |
 |---|---|---|
-| Việc của tôi › Việc của tôi | `hr-my` | X |
+| Trang chủ › Trang chủ | `home` | X |
+| Trang chủ › Giao việc | `wf-task` | X |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt |
 | Điều hành › Bảng điều hành | `dash-exec` | X |
@@ -49,8 +50,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | S (IX) |
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S (IX) |
 | Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | S (IX) |
-| Đóng gói & Giao hàng › Giao hàng hôm nay | `log-route` | X |
-| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | X |
+| Giao hàng › Giao hàng hôm nay | `log-route` | X |
+| Giao hàng › Sổ giao hàng | `log-execution` | X |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X |
 | Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X |
 | Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | X |

@@ -1,9 +1,10 @@
-/* UI-6.40 (D-121): trang tổng "Danh mục hệ thống" (#/sys-catalog – mục đầu nhóm, không có dòng menu riêng).
+/* UI-6.40 (D-121) → MENU-6 (D-201 b): trang "Danh mục" (#/sys-catalog – dòng menu thật, mục DUY NHẤT của nhóm; các danh mục khác + Loại hộp / khay,
+ * Định mức bao bì, Khớp mã AMIS là thẻ ở đây, màn danh mục có "‹ Danh mục" ở đường dẫn trang).
  * Lưới thẻ theo quyền Xem từng danh mục (Common/GetCatalogSummary): tên + biểu tượng · số bản ghi đang dùng · sửa gần nhất · cảnh báo thiếu dữ liệu (bấm mở đúng màn). */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
-  APP.FN['sys-catalog'] = { ph: 'P0', grp: 'Danh mục hệ thống', fn: 'Tổng quan danh mục', id: 'sys-catalog', name: 'Tổng quan danh mục', types: ['DB'], table: null, rel: [], st: 'MAPPED', note: '' };
-  const ICON = { 'adm-orgunit': 'flow', 'adm-position': 'user', 'hr-shift': 'calendar', 'scm-uom': 'calc', 'scm-warehouse': 'warehouse', 'prod-line': 'factory', 'log-vehicle': 'truck', 'adm-reference': 'list', 'adm-admin-unit': 'map', 'kpi-definition': 'chart' };
+  APP.FN['sys-catalog'] = { ph: 'P0', grp: 'Danh mục hệ thống', fn: 'Danh mục', id: 'sys-catalog', name: 'Danh mục', types: ['DB'], table: null, rel: [], st: 'MAPPED', note: '' };
+  const ICON = { 'adm-orgunit': 'flow', 'adm-position': 'user', 'hr-shift': 'calendar', 'scm-uom': 'calc', 'scm-warehouse': 'warehouse', 'prod-line': 'factory', 'log-vehicle': 'truck', 'adm-reference': 'list', 'adm-admin-unit': 'map', 'kpi-definition': 'chart', 'log-packaging-type': 'package', 'log-packaging-norm': 'layers', 'acc-amis-code': 'link' };
   APP.register('sys-catalog', (el, f) => {
     el.innerHTML = APP.header(f, '<button class="btn" id="scGaps">' + UTIL.icon('export') + ' Xuất danh sách cần bổ sung</button>', { noNote: true, sub: 'Danh mục ít thay đổi dùng chung cho các phân hệ – số bản ghi, lần sửa gần nhất và dữ liệu còn thiếu.' }) + '<div id="scBody"><div class="card panel small muted">Đang tải…</div></div>';
     // UI-6.49 (9) (D-127 g): Excel danh sách dữ liệu cần bổ sung (mỗi loại 1 sheet, theo quyền xem) – người phụ trách tự bổ sung, hệ thống không sửa hộ.

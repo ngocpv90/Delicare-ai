@@ -346,7 +346,7 @@ namespace AppDelicare.Services.Implement
         /// cảnh báo vượt tải / xe bận / sản xuất chưa sẵn sàng vào <paramref name="warnings"/>.
         /// </summary>
         private async Task<DeliveryRoute> BuildRouteAsync(DateTime date, Vehicle vehicle, string vehicleCode, Guid? driverId, Shift? shift, List<RouteItem> items,
-            DateTime? plannedStart, DateTime? plannedEnd, string? name, string? description, List<string> warnings)
+            DateTime? plannedStart, DateTime? plannedEnd, string? name, string? description, List<string> warnings, Func<RouteItem, int>? stopOrder = null)
         {
             var db = _unitOfWork.DbContext;
             var locationIds = items.Where(s => s.LocationId != null).Select(s => s.LocationId!.Value).Distinct().ToList();
@@ -359,7 +359,8 @@ namespace AppDelicare.Services.Implement
                     : location?.DeliveryWindowFrom is { } from ? date.Add(from) : null;
                 return (Item: s, Location: location, Arrival: arrival);
             })
-            .OrderBy(s => s.Arrival ?? DateTime.MaxValue).ThenBy(s => s.Location?.Name).ThenBy(s => s.Item.Order.OrderNumber ?? s.Item.Order.OrderNo)
+            .OrderBy(s => stopOrder == null ? 0 : stopOrder(s.Item)) // GH-2.5: chép thứ tự điểm của chuyến lần trước
+            .ThenBy(s => s.Arrival ?? DateTime.MaxValue).ThenBy(s => s.Location?.Name).ThenBy(s => s.Item.Order.OrderNumber ?? s.Item.Order.OrderNo)
             .ToList();
 
             decimal load = plannedStops.Sum(s => s.Item.Quantity);
@@ -405,7 +406,8 @@ namespace AppDelicare.Services.Implement
                 PlannedStart = plannedStart ?? firstArrival?.AddMinutes(-_rules.TransportMinutesBeforeCutoff),
                 PlannedEnd = plannedEnd,
                 Status = DeliveryRouteStatus.Planned,
-                Name = DeliveryRules.Clean(name) ?? $"Chuyến {(shift?.Code is { } sc ? sc + " " : string.Empty)}{date:dd/MM} – xe {vehicleCode}",
+                // GH-2 (D-88 c): tên chuyến dùng tên ca (Sáng / Trưa…), không mã ca kỹ thuật (SANG_6H).
+                Name = DeliveryRules.Clean(name) ?? $"Chuyến {((shift?.Name ?? shift?.Code) is { } sc ? sc + " " : string.Empty)}{date:dd/MM} – xe {vehicleCode}",
                 Description = DeliveryRules.Clean(description),
             };
             _unitOfWork.DeliveryRouteRepository.Add(route);
@@ -1171,6 +1173,10 @@ namespace AppDelicare.Services.Implement
                 if (route == null)
                 {
                     return Fail(ConstantHelper.Message.RouteNotFound);
+                }
+                if (await DeliveryRules.DriverScopeErrorAsync(_permissions, db, actor.UserId, route) is { } scope)
+                {
+                    return Fail(scope);
                 }
                 if (route.Status is not (DeliveryRouteStatus.Planned or DeliveryRouteStatus.Loading))
                 {

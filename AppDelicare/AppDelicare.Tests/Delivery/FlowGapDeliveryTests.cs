@@ -129,8 +129,38 @@ namespace AppDelicare.Tests.Delivery
             // Danh sách theo ngày đóng gói / đơn; CRUD cũ không ghi được.
             var byOrder = await c.GetResultAsync($"/api/PackingOrder/GetList?OrderId={k.OrderB}");
             byOrder.ListData.EnumerateArray().Select(p => p.GetProperty("packingOrder").GetProperty("status").GetString()).Should().BeEquivalentTo(["Cancelled", "Packed"]);
+            // MENU-6 (D-201 h): tab Chia suất ở Sổ sản xuất đọc theo khoảng ngày (tối đa 62 ngày).
+            var byRange = await c.GetResultAsync($"/api/PackingOrder/GetList?FromDate={day.AddDays(-6):yyyy-MM-dd}&ToDate={day:yyyy-MM-dd}");
+            byRange.ListData.EnumerateArray().Select(p => p.GetProperty("packingOrder").GetProperty("id").GetGuid()).Should().Contain([poA, poB2]);
+            (await c.GetStringAsync($"/api/PackingOrder/GetList?FromDate={day.AddDays(-100):yyyy-MM-dd}&ToDate={day:yyyy-MM-dd}")).Should().Contain("62 ngày");
             (await c.PostFormAsync("/api/PackingOrder/Insert", ("ProductionBatchId", k.Batch), ("PackingDate", day))).Fail("PackingOrder/GenerateFromBatch");
             (await c.PostFormAsync("/api/PackingResult/Insert", ("PackingOrderId", poA))).Fail("PackingOrder/RecordResult");
+        }
+
+        /// <summary>GH-2 (D-198 d): món tính theo suất (không có đơn vị mặc định) chia số nguyên – mẻ 100,6 phần chia 60 + 40, phần lẻ 0,6 không đóng gói được
+        /// → lệnh cuối Đã đóng gói thì mẻ Đã đóng gói (trước đây kẹt Đạt → chặn xuất bến "Mẻ chưa đóng gói xong").</summary>
+        [Fact]
+        public async Task Counted_dish_batch_with_fraction_below_one_left_is_packed_when_all_orders_are_packed()
+        {
+            var day = new DateTime(2026, 12, 15);
+            _factory.Clock.FixedNow = day.AddHours(9);
+            var k = await SeedKitchenAsync("P9", day);
+            await _factory.SeedAsync(async db =>
+            {
+                var b = await db.ProductionBatch.SingleAsync(x => x.Id == k.Batch);
+                b.ActualQuantity = b.AcceptedQty = 100.6m;
+                (await db.ProductionOutput.SingleAsync(o => o.ProductionBatchId == k.Batch)).AcceptedQuantity = 100.6m;
+            });
+            using var c = _factory.CreateAuthorizedClient();
+            var generated = (await c.PostFormAsync("/api/PackingOrder/GenerateFromBatch", ("ProductionBatchId", k.Batch))).Ok();
+            var list = Packings(generated);
+            list.Select(p => p.GetProperty("packingOrder").GetProperty("plannedQty").GetDecimal()).Should().OnlyContain(q => q == Math.Floor(q), "món tính theo suất: số nguyên");
+            var ids = list.Select(p => (p.GetProperty("packingOrder").GetProperty("id").GetGuid(), p.GetProperty("packingOrder").GetProperty("plannedQty").GetDecimal())).ToList();
+            ids.Sum(x => x.Item2).Should().Be(100m);
+            var first = (await c.PostFormAsync("/api/PackingOrder/RecordResult", ("Id", ids[0].Item1), ("PackedQuantity", ids[0].Item2))).Ok();
+            first.GetProperty("batchStatus").GetString().Should().Be("Passed");
+            var last = (await c.PostFormAsync("/api/PackingOrder/RecordResult", ("Id", ids[1].Item1), ("PackedQuantity", ids[1].Item2))).Ok();
+            last.GetProperty("batchStatus").GetString().Should().Be("Packed", "phần lẻ 0,6 < 1 suất không đóng gói được");
         }
 
         /// <summary>UAT-FULL-2 (E18): mẻ sau chia theo phần còn thiếu của đơn (đơn nhỏ không bị làm tròn 0 ở mọi mẻ); ô chờ dù món đủ mẻ → "Xong" chuyển phần dư chưa đóng gói sang.</summary>

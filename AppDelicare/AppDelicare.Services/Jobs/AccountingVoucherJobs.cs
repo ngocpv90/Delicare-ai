@@ -39,14 +39,16 @@ namespace AppDelicare.Services.Jobs
                 {
                     continue;
                 }
-                parts.Add($"Tháng {m:MM/yyyy}: {d.ReadyCount} sẵn sàng chưa gửi, {waiting} chờ lập trên AMIS, {d.NeedsAction} cần xử lý"
-                    + (d.NeedsAction > 0 ? $" ({d.ErrorCount} lỗi, {d.ChangedCount} sửa sau khi gửi)" : string.Empty));
+                // ACC-UI-1 (D-204 f, o): báo theo NGUYÊN NHÂN ("1 nguyên nhân chặn 1.162 chứng từ") thay đếm dòng.
+                var causes = d.ListCause;
+                parts.Add($"Tháng {m:MM/yyyy}: {d.ReadyCount} sẵn sàng chưa gửi, {waiting} chờ lập trên AMIS"
+                    + (causes.Count > 0 ? $", {causes.Count} nguyên nhân chặn {causes.Sum(c => c.Count):#,0} chứng từ:\n" + string.Join("\n", causes.Select(c => $"  – {c.Name}: {c.Count:#,0} chứng từ ({c.Owner} xử lý)")) : string.Empty));
             }
             if (parts.Count == 0)
             {
                 return new JobOutcome(JobRunStatus.Succeeded, 0, today, "Không có chứng từ cần làm");
             }
-            string text = "📒 Chứng từ kế toán (MISA AMIS)\n" + string.Join("\n", parts) + "\nMở Kế toán › Chứng từ kế toán để xử lý / tải Excel mẫu AMIS.";
+            string text = "📒 Chứng từ kế toán (MISA AMIS)\n" + string.Join("\n", parts) + "\nMở Kế toán › Chứng từ kế toán › Cần xử lý (#/acc-voucher?tab=need) để xử lý / tải Excel mẫu AMIS.";
             var users = await RecipientResolver.UsersInGroupsAsync(unitOfWork.DbContext, ["FIN-ACC"]);
             int sent = users.Count == 0 ? 0 : await BusinessNotifier.SafeEnqueueAsync(notifications, new NotificationRequest
             {

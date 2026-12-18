@@ -57,6 +57,8 @@ namespace AppDelicare.Messaging.Presentation
             ["QC_REVIEW_OVERDUE"] = "⏰ Hậu kiểm ATTP quá hạn",
             ["QC_HOLD_DECIDE"] = "🛑 Tạm giữ khẩn cấp – chờ COO quyết",
             ["QC_FIX_TASK"] = "🛠 Việc khắc phục ATTP được giao",
+            ["WORK_TASK_ASSIGNED"] = "📌 Việc được giao", // HOME-1 (D-200 h)
+            ["WORK_TASK_NUDGE"] = "🔔 Nhắc việc được giao", // HOME-1 (D-200 h)
             ["TRIP_NOT_DEPARTED"] = "🚚 Xe chưa rời bếp",
             ["TRIP_DEPARTED"] = "🚚 Xe đã xuất phát",
             ["STOP_LATE"] = "⏰ Điểm giao trễ",

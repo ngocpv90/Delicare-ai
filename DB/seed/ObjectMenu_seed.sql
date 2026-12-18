@@ -214,7 +214,7 @@ IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/wf-decision
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/wf-item' AND IsDeleted = 0)
     INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Chứng từ trong yêu cầu duyệt', N'P8', N'#/wf-item', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/08' AND IsDeleted = 0), 2, 809, 0, 0, @Now, @SeedBy, 0);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/09' AND IsDeleted = 0)
-    INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Tích hợp & Chỉ số', N'kpi', N'#/group/09', NULL, 1, 900, 1, 0, @Now, @SeedBy, 0);
+    INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Tích hợp & Chỉ số', N'kpi', N'#/group/09', NULL, 1, 900, 0, 0, @Now, @SeedBy, 0);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/int-channel' AND IsDeleted = 0)
     INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Kênh nhắn tin', N'P8', N'#/int-channel', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/09' AND IsDeleted = 0), 2, 901, 1, 0, @Now, @SeedBy, 0);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/int-bot' AND IsDeleted = 0)
@@ -224,7 +224,7 @@ IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/int-identit
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/int-inbound' AND IsDeleted = 0)
     INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Tin nhắn đến', N'P8', N'#/int-inbound', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/09' AND IsDeleted = 0), 2, 904, 1, 0, @Now, @SeedBy, 0);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/int-outbound' AND IsDeleted = 0)
-    INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Tin nhắn đi', N'P8', N'#/int-outbound', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/09' AND IsDeleted = 0), 2, 905, 1, 0, @Now, @SeedBy, 0);
+    INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Tin nhắn & bot', N'P8', N'#/int-outbound', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/09' AND IsDeleted = 0), 2, 905, 1, 0, @Now, @SeedBy, 0);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/int-log' AND IsDeleted = 0)
     INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Nhật ký tích hợp', N'P8', N'#/int-log', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/09' AND IsDeleted = 0), 2, 906, 1, 0, @Now, @SeedBy, 0);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/kpi-definition' AND IsDeleted = 0)
@@ -260,7 +260,7 @@ IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/adm-admin-u
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/adm-document' AND IsDeleted = 0)
     INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Tài liệu đính kèm', N'P0', N'#/adm-document', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/10' AND IsDeleted = 0), 2, 1011, 1, 0, @Now, @SeedBy, 0);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/adm-audit' AND IsDeleted = 0)
-    INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Nhật ký thay đổi dữ liệu', N'P0', N'#/adm-audit', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/10' AND IsDeleted = 0), 2, 1012, 1, 0, @Now, @SeedBy, 0);
+    INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Nhật ký hệ thống', N'P0', N'#/adm-audit', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/10' AND IsDeleted = 0), 2, 1012, 1, 0, @Now, @SeedBy, 0);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/adm-access-log' AND IsDeleted = 0)
     INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted) VALUES (NEWID(), N'Nhật ký truy cập', N'P0', N'#/adm-access-log', (SELECT TOP (1) Id FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/group/10' AND IsDeleted = 0), 2, 1013, 1, 0, @Now, @SeedBy, 0);
 IF NOT EXISTS (SELECT 1 FROM [dbo].[ObjectMenu] WHERE MetaLink = N'#/adm-merge-conflict' AND IsDeleted = 0)
@@ -453,16 +453,20 @@ UPDATE [dbo].[ObjectMenu] SET Name = N'Xuất kho', ModifiedDate = @Now, Modifie
 UPDATE [dbo].[ObjectMenu] SET Name = N'Tình trạng kho', ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink = N'#/scm-inv-balance' AND IsDeleted = 0 AND Name IN (N'Tồn kho', N'Duyệt – Tồn kho');
 UPDATE [dbo].[ObjectMenu] SET Name = N'Giao hàng hôm nay', ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink = N'#/log-route' AND IsDeleted = 0 AND Name IN (N'Điều phối giao hàng', N'Duyệt – Điều phối giao hàng');
 UPDATE [dbo].[ObjectMenu] SET Name = N'Sổ giao hàng', ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink = N'#/log-execution' AND IsDeleted = 0 AND Name IN (N'Theo dõi giao hàng', N'Duyệt – Theo dõi giao hàng');
+UPDATE [dbo].[ObjectMenu] SET Name = N'Nhật ký hệ thống', ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink = N'#/adm-audit' AND IsDeleted = 0 AND Name IN (N'Nhật ký thay đổi dữ liệu', N'Duyệt – Nhật ký thay đổi dữ liệu');
+UPDATE [dbo].[ObjectMenu] SET Name = N'Tin nhắn & bot', ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink = N'#/int-outbound' AND IsDeleted = 0 AND Name IN (N'Tin nhắn đi', N'Duyệt – Tin nhắn đi');
 -- MENU-2 / D-58: ẩn nhóm Database Architecture và 2 màn tra cứu cấu trúc DB; MENU-4 (D-75 e): ẩn bảng con, màn chưa làm, mục trùng (IsActive = 0, không xóa).
-UPDATE [dbo].[ObjectMenu] SET IsActive = 0, ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink IN (N'#/group/11', N'#/dbx-explorer', N'#/dbx-gap', N'#/crm-contract-meal', N'#/crm-order-line', N'#/menu-recipe-line', N'#/menu-menu-line', N'#/scm-pr-line', N'#/scm-po-line', N'#/scm-gr-line', N'#/scm-issue-line', N'#/scm-stockcount-line', N'#/prod-plan-line', N'#/qc-inspection-line', N'#/qc-checklist-item', N'#/log-stop', N'#/log-event', N'#/log-complaint-history', N'#/wf-step', N'#/wf-decision', N'#/wf-item', N'#/scm-adjustment', N'#/adm-person', N'#/scm-label', N'#/menu-assignment', N'#/crm-price-policy', N'#/menu-change-request', N'#/crm-location', N'#/scm-ingredient-cat', N'#/menu-dish-cat', N'#/scm-uom-conversion', N'#/prod-order', N'#/prod-output', N'#/prod-workstation', N'#/wf-inbox?type=qc-inspection', N'#/wf-inbox?type=prod-batch', N'#/wf-inbox?type=scm-lot', N'#/wf-inbox?type=qc-hold', N'#/prod-batch', N'#/prod-waste', N'#/cost-standard', N'#/cost-actual', N'#/group/05b', N'#/group/02c', N'#/sal-retail-order', N'#/sal-retail-product', N'#/sal-portal-content', N'#/kpi-monthly', N'#/scm-zone', N'#/scm-location', N'#/scm-lot', N'#/scm-inv-txn', N'#/scm-inv-policy', N'#/scm-reservation', N'#/scm-consumption-var', N'#/qc-cleaning-result', N'#/log-return-inspection', N'#/log-packing-result', N'#/log-delivery-order', N'#/log-loading', N'#/log-gps', N'#/log-pod', N'#/log-container-return', N'#/hr-swap', N'#/wf-inbox?type=hr-swap', N'#/adm-company', N'#/adm-permission', N'#/group/14') AND IsDeleted = 0 AND IsActive = 1;
+UPDATE [dbo].[ObjectMenu] SET IsActive = 0, ModifiedDate = @Now, ModifiedBy = @SeedBy WHERE MetaLink IN (N'#/group/11', N'#/dbx-explorer', N'#/dbx-gap', N'#/crm-contract-meal', N'#/crm-order-line', N'#/menu-recipe-line', N'#/menu-menu-line', N'#/scm-pr-line', N'#/scm-po-line', N'#/scm-gr-line', N'#/scm-issue-line', N'#/scm-stockcount-line', N'#/prod-plan-line', N'#/qc-inspection-line', N'#/qc-checklist-item', N'#/log-stop', N'#/log-event', N'#/log-complaint-history', N'#/wf-step', N'#/wf-decision', N'#/wf-item', N'#/scm-adjustment', N'#/adm-person', N'#/hr-my', N'#/scm-label', N'#/menu-assignment', N'#/crm-price-policy', N'#/menu-change-request', N'#/crm-location', N'#/scm-ingredient-cat', N'#/menu-dish-cat', N'#/scm-uom-conversion', N'#/prod-order', N'#/prod-output', N'#/prod-workstation', N'#/wf-inbox?type=qc-inspection', N'#/wf-inbox?type=prod-batch', N'#/wf-inbox?type=scm-lot', N'#/wf-inbox?type=qc-hold', N'#/prod-batch', N'#/prod-waste', N'#/cost-standard', N'#/cost-actual', N'#/group/05b', N'#/group/02c', N'#/sal-retail-order', N'#/sal-retail-product', N'#/sal-portal-content', N'#/kpi-monthly', N'#/scm-zone', N'#/scm-location', N'#/scm-lot', N'#/scm-inv-txn', N'#/scm-inv-policy', N'#/scm-reservation', N'#/scm-consumption-var', N'#/qc-cleaning-result', N'#/log-return-inspection', N'#/log-packing-result', N'#/log-delivery-order', N'#/log-loading', N'#/log-gps', N'#/log-pod', N'#/log-container-return', N'#/hr-swap', N'#/wf-inbox?type=hr-swap', N'#/adm-company', N'#/adm-permission', N'#/group/09', N'#/group/14') AND IsDeleted = 0 AND IsActive = 1;
 -- MENU-5 (D-79): 14 nhóm theo vai trò. Seed CHỈ THÊM nhóm / mục mới (đặt thẳng vào chỗ mới); chuyển nhóm / thứ tự / đổi tên / ẩn – mở CHỈ áp cho dòng do chính lần chạy
 -- này tạo (DB mới). DB đang chạy: sắp lại bằng DB/scripts/D79_menu_regroup.sql (DryRun, AuditChange). Nguồn: tools/AppDelicare.CodeGen/Seeds.Menu5.cs.
 DECLARE @By UNIQUEIDENTIFIER = @SeedBy;
 DECLARE @P TABLE (Link NVARCHAR(400) PRIMARY KEY, Lvl INT, OldParent NVARCHAR(400) NULL, OldMin INT, OldMax INT, OldNames NVARCHAR(1000),
                   NewParent NVARCHAR(400) NULL, NewOrder INT, NewName NVARCHAR(500), ShortName NVARCHAR(100), SetActive INT NULL);
 INSERT INTO @P VALUES
-    (N'#/group/00', 1, NULL, -1, -1, N'', NULL, 10, N'Việc của tôi', N'my', NULL),
-    (N'#/hr-my', 2, NULL, 0, -1, N'', N'#/group/00', 11, N'Việc của tôi', N'P8', NULL),
+    (N'#/group/00', 1, NULL, -1, -1, N'Việc của tôi', NULL, 10, N'Trang chủ', N'my', NULL),
+    (N'#/home', 2, NULL, 0, -1, N'', N'#/group/00', 11, N'Trang chủ', N'P8', NULL),
+    (N'#/wf-task', 2, NULL, 0, -1, N'', N'#/group/00', 12, N'Giao việc', N'P8', NULL),
+    (N'#/hr-my', 2, NULL, 0, -1, N'', N'#/group/00', 13, N'Việc của tôi', N'P8', 0),
     (N'#/group/approve', 1, NULL, 9900, 9900, N'', NULL, 20, N'Phê duyệt', N'approve', NULL),
     (N'#/wf-inbox?type=wf-inbox', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9901, N'', N'', NULL),
     (N'#/wf-inbox?type=crm-contract', 2, N'#/group/approve', 9901, 9999, N'', N'#/group/approve', 9902, N'', N'', NULL),
@@ -531,7 +535,7 @@ INSERT INTO @P VALUES
     (N'#/crm-billing', 2, N'#/group/02', 201, 299, N'', N'#/group/02b', 252, N'', N'', NULL),
     (N'#/acc-amis-code', 2, NULL, 0, -1, N'', N'#/group/02b', 253, N'Khớp mã AMIS', N'ACC', NULL),
     (N'#/acc-amis-recon', 2, NULL, 0, -1, N'', N'#/group/02b', 254, N'Đối chiếu với AMIS', N'ACC', NULL),
-    (N'#/acc-period', 2, NULL, 0, -1, N'', N'#/group/02b', 255, N'Khóa kỳ', N'ACC', NULL),
+    (N'#/acc-period', 2, NULL, 0, -1, N'', N'#/group/02b', 255, N'Chốt sổ tháng', N'ACC', NULL),
     (N'#/group/02c', 1, NULL, -1, -1, N'', NULL, 260, N'Bán lẻ', N'retail', NULL),
     (N'#/sal-retail-order', 2, NULL, 0, -1, N'', N'#/group/02c', 261, N'Đơn khách lẻ', N'RETAIL', 0),
     (N'#/sal-retail-product', 2, NULL, 0, -1, N'', N'#/group/02c', 262, N'Sản phẩm bán lẻ', N'RETAIL', 0),
@@ -544,7 +548,7 @@ INSERT INTO @P VALUES
     (N'#/menu-dish', 2, N'#/group/03', 301, 399, N'', N'#/group/03', 305, N'', N'', NULL),
     (N'#/menu-dish-cat', 2, N'#/group/03', 301, 399, N'', N'#/group/03', 306, N'', N'', 0),
     (N'#/group/04', 1, NULL, 400, 400, N'Mua hàng & Kho', NULL, 400, N'Mua hàng', N'scm', NULL),
-    (N'#/scm-purchase', 2, NULL, 0, -1, N'', N'#/group/04', 401, N'Mua hàng', N'PM', NULL),
+    (N'#/scm-purchase', 2, NULL, 0, -1, N'', N'#/group/04', 401, N'Kế hoạch & phiếu mua', N'PM', NULL),
     (N'#/scm-po', 2, N'#/group/04', 401, 499, N'', N'#/group/04', 402, N'', N'', NULL),
     (N'#/scm-supplier', 2, N'#/group/04', 401, 499, N'', N'#/group/04', 403, N'', N'', NULL),
     (N'#/scm-supplier-material', 2, N'#/group/04', 401, 499, N'', N'#/group/04', 404, N'', N'', NULL),
@@ -573,12 +577,13 @@ INSERT INTO @P VALUES
     (N'#/scm-inv-policy', 2, N'#/group/04', 401, 499, N'', N'#/group/04b', 468, N'', N'', 0),
     (N'#/group/05', 1, NULL, 500, 500, N'Sản xuất & Giá thành', NULL, 500, N'Sản xuất', N'production', NULL),
     (N'#/prod-kitchen-today', 2, NULL, 0, -1, N'', N'#/group/05', 501, N'Bếp hôm nay', N'SCB', NULL),
-    (N'#/prod-plan', 2, N'#/group/05', 501, 599, N'', N'#/group/05', 502, N'', N'', NULL),
-    (N'#/prod-book', 2, NULL, 0, -1, N'', N'#/group/05', 503, N'Sổ sản xuất', N'SX', NULL),
-    (N'#/prod-order', 2, N'#/group/05', 501, 599, N'', N'#/group/05', 504, N'', N'', 0),
-    (N'#/prod-batch', 2, N'#/group/05', 501, 599, N'', N'#/group/05', 505, N'', N'', 0),
-    (N'#/prod-output', 2, N'#/group/05', 501, 599, N'', N'#/group/05', 506, N'', N'', 0),
-    (N'#/prod-waste', 2, N'#/group/05', 501, 599, N'', N'#/group/05', 507, N'', N'', 0),
+    (N'#/log-packing-order', 2, N'#/group/07', 701, 799, N'', N'#/group/05', 502, N'', N'', NULL),
+    (N'#/prod-plan', 2, N'#/group/05', 501, 599, N'', N'#/group/05', 503, N'', N'', NULL),
+    (N'#/prod-book', 2, NULL, 0, -1, N'', N'#/group/05', 504, N'Sổ sản xuất', N'SX', NULL),
+    (N'#/prod-order', 2, N'#/group/05', 501, 599, N'', N'#/group/05', 505, N'', N'', 0),
+    (N'#/prod-batch', 2, N'#/group/05', 501, 599, N'', N'#/group/05', 506, N'', N'', 0),
+    (N'#/prod-output', 2, N'#/group/05', 501, 599, N'', N'#/group/05', 507, N'', N'', 0),
+    (N'#/prod-waste', 2, N'#/group/05', 501, 599, N'', N'#/group/05', 508, N'', N'', 0),
     (N'#/group/05b', 1, NULL, -1, -1, N'', NULL, 550, N'Giá thành', N'cost', NULL),
     (N'#/cost-standard', 2, N'#/group/05', 501, 599, N'', N'#/group/05b', 551, N'', N'', 0),
     (N'#/cost-actual', 2, N'#/group/05', 501, 599, N'', N'#/group/05b', 552, N'', N'', 0),
@@ -593,21 +598,18 @@ INSERT INTO @P VALUES
     (N'#/qc-temperature', 2, N'#/group/06', 601, 699, N'', N'#/group/06', 608, N'', N'', 1),
     (N'#/qc-cleaning', 2, N'#/group/06', 601, 699, N'', N'#/group/06', 609, N'', N'', 1),
     (N'#/qc-cleaning-result', 2, N'#/group/06', 601, 699, N'', N'#/group/06', 610, N'', N'', 0),
-    (N'#/group/07', 1, NULL, 700, 700, N'Đóng gói & Giao nhận', NULL, 700, N'Đóng gói & Giao hàng', N'logistics', NULL),
-    (N'#/log-packing-order', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 701, N'', N'', NULL),
-    (N'#/log-route', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 702, N'', N'', NULL),
-    (N'#/log-my-trip', 2, NULL, 0, -1, N'', N'#/group/07', 703, N'Chuyến của tôi', N'LOG', NULL),
-    (N'#/log-execution', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 704, N'', N'', NULL),
-    (N'#/log-packaging-ledger', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 705, N'', N'', NULL),
-    (N'#/log-packing-result', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 706, N'', N'', 0),
-    (N'#/log-delivery-order', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 707, N'', N'', 0),
-    (N'#/log-loading', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 708, N'', N'', 0),
-    (N'#/log-gps', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 709, N'', N'', 0),
-    (N'#/log-pod', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 710, N'', N'', 0),
-    (N'#/log-container-return', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 711, N'', N'', 0),
-    (N'#/log-return-inspection', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 712, N'', N'', 0),
-    (N'#/log-packaging-type', 2, NULL, 0, -1, N'', N'#/group/07', 713, N'Loại hộp / khay', N'ACC', NULL),
-    (N'#/log-packaging-norm', 2, NULL, 0, -1, N'', N'#/group/07', 714, N'Định mức bao bì', N'ACC', NULL),
+    (N'#/group/07', 1, NULL, 700, 700, N'Đóng gói & Giao nhận|Đóng gói & Giao hàng', NULL, 700, N'Giao hàng', N'logistics', NULL),
+    (N'#/log-route', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 701, N'', N'', NULL),
+    (N'#/log-my-trip', 2, NULL, 0, -1, N'', N'#/group/07', 702, N'Chuyến của tôi', N'LOG', NULL),
+    (N'#/log-execution', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 703, N'', N'', NULL),
+    (N'#/log-packaging-ledger', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 704, N'', N'', NULL),
+    (N'#/log-packing-result', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 705, N'', N'', 0),
+    (N'#/log-delivery-order', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 706, N'', N'', 0),
+    (N'#/log-loading', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 707, N'', N'', 0),
+    (N'#/log-gps', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 708, N'', N'', 0),
+    (N'#/log-pod', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 709, N'', N'', 0),
+    (N'#/log-container-return', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 710, N'', N'', 0),
+    (N'#/log-return-inspection', 2, N'#/group/07', 701, 799, N'', N'#/group/07', 711, N'', N'', 0),
     (N'#/group/08', 1, NULL, 800, 800, N'Nhân sự & Phê duyệt', NULL, 800, N'Nhân sự', N'hr', NULL),
     (N'#/adm-employee', 2, N'#/group/10', 1001, 1099, N'', N'#/group/08', 801, N'', N'', NULL),
     (N'#/hr-shift-assign', 2, N'#/group/08', 801, 899, N'', N'#/group/08', 802, N'', N'', NULL),
@@ -616,21 +618,24 @@ INSERT INTO @P VALUES
     (N'#/hr-swap', 2, N'#/group/08', 801, 899, N'', N'#/group/08', 805, N'', N'', 0),
     (N'#/wf-inbox', 2, N'#/group/08', 801, 899, N'', N'#/group/08', 806, N'', N'', NULL),
     (N'#/group/12', 1, NULL, 1200, 1200, N'', NULL, 950, N'Danh mục hệ thống', N'catalog', NULL),
-    (N'#/adm-orgunit', 2, N'#/group/10', 1001, 1099, N'', N'#/group/12', 951, N'', N'', NULL),
-    (N'#/adm-company', 2, N'#/group/10', 1001, 1099, N'', N'#/group/12', 952, N'', N'', 0),
-    (N'#/adm-position', 2, N'#/group/10', 1001, 1099, N'', N'#/group/12', 953, N'', N'', NULL),
-    (N'#/hr-shift', 2, N'#/group/08', 801, 899, N'', N'#/group/12', 954, N'', N'', NULL),
-    (N'#/scm-uom', 2, N'#/group/04', 401, 499, N'', N'#/group/12', 955, N'', N'', NULL),
-    (N'#/scm-uom-conversion', 2, N'#/group/04', 401, 499, N'', N'#/group/12', 956, N'', N'', 0),
-    (N'#/scm-warehouse', 2, N'#/group/04', 401, 499, N'', N'#/group/12', 957, N'', N'', NULL),
-    (N'#/scm-zone', 2, N'#/group/04', 401, 499, N'', N'#/group/12', 958, N'', N'', 0),
-    (N'#/scm-location', 2, N'#/group/04', 401, 499, N'', N'#/group/12', 959, N'', N'', 0),
-    (N'#/prod-line', 2, N'#/group/05', 501, 599, N'', N'#/group/12', 960, N'', N'', NULL),
-    (N'#/prod-workstation', 2, N'#/group/05', 501, 599, N'', N'#/group/12', 961, N'', N'', 0),
-    (N'#/log-vehicle', 2, N'#/group/07', 701, 799, N'', N'#/group/12', 962, N'', N'', NULL),
-    (N'#/adm-reference', 2, N'#/group/10', 1001, 1099, N'', N'#/group/12', 963, N'', N'', NULL),
-    (N'#/adm-admin-unit', 2, N'#/group/10', 1001, 1099, N'', N'#/group/12', 964, N'', N'', NULL),
-    (N'#/kpi-definition', 2, N'#/group/09', 901, 999, N'', N'#/group/12', 965, N'', N'', NULL),
+    (N'#/sys-catalog', 2, NULL, 0, -1, N'', N'#/group/12', 951, N'Danh mục', N'MENU-6', NULL),
+    (N'#/adm-orgunit', 2, N'#/group/10', 1001, 1099, N'', N'#/group/12', 952, N'', N'', NULL),
+    (N'#/adm-company', 2, N'#/group/10', 1001, 1099, N'', N'#/group/12', 953, N'', N'', 0),
+    (N'#/adm-position', 2, N'#/group/10', 1001, 1099, N'', N'#/group/12', 954, N'', N'', NULL),
+    (N'#/hr-shift', 2, N'#/group/08', 801, 899, N'', N'#/group/12', 955, N'', N'', NULL),
+    (N'#/scm-uom', 2, N'#/group/04', 401, 499, N'', N'#/group/12', 956, N'', N'', NULL),
+    (N'#/scm-uom-conversion', 2, N'#/group/04', 401, 499, N'', N'#/group/12', 957, N'', N'', 0),
+    (N'#/scm-warehouse', 2, N'#/group/04', 401, 499, N'', N'#/group/12', 958, N'', N'', NULL),
+    (N'#/scm-zone', 2, N'#/group/04', 401, 499, N'', N'#/group/12', 959, N'', N'', 0),
+    (N'#/scm-location', 2, N'#/group/04', 401, 499, N'', N'#/group/12', 960, N'', N'', 0),
+    (N'#/prod-line', 2, N'#/group/05', 501, 599, N'', N'#/group/12', 961, N'', N'', NULL),
+    (N'#/prod-workstation', 2, N'#/group/05', 501, 599, N'', N'#/group/12', 962, N'', N'', 0),
+    (N'#/log-vehicle', 2, N'#/group/07', 701, 799, N'', N'#/group/12', 963, N'', N'', NULL),
+    (N'#/log-packaging-type', 2, NULL, 0, -1, N'', N'#/group/12', 964, N'Loại hộp / khay', N'ACC', NULL),
+    (N'#/log-packaging-norm', 2, NULL, 0, -1, N'', N'#/group/12', 965, N'Định mức bao bì', N'ACC', NULL),
+    (N'#/adm-reference', 2, N'#/group/10', 1001, 1099, N'', N'#/group/12', 966, N'', N'', NULL),
+    (N'#/adm-admin-unit', 2, N'#/group/10', 1001, 1099, N'', N'#/group/12', 967, N'', N'', NULL),
+    (N'#/kpi-definition', 2, N'#/group/09', 901, 999, N'', N'#/group/12', 968, N'', N'', NULL),
     (N'#/group/13', 1, NULL, 1300, 1300, N'Tri thức', NULL, 980, N'Tài liệu & Tri thức', N'knowledge', NULL),
     (N'#/knowledge', 2, NULL, 0, -1, N'', N'#/group/13', 981, N'Kho tri thức', N'AI', NULL),
     (N'#/user-guide', 2, NULL, 0, -1, N'', N'#/group/13', 982, N'Hướng dẫn sử dụng', N'AI', NULL),
@@ -664,20 +669,20 @@ INSERT INTO @P VALUES
     (N'#/adm-objectmenu', 2, N'#/group/10', 1001, 1099, N'', N'#/group/10', 1004, N'', N'', NULL),
     (N'#/sys-import', 2, NULL, 0, -1, N'', N'#/group/10', 1005, N'Nhập dữ liệu gốc (Excel)', N'P0', NULL),
     (N'#/adm-document', 2, N'#/group/10', 1001, 1099, N'', N'#/group/10', 1006, N'', N'', NULL),
+    (N'#/adm-job', 2, NULL, 0, -1, N'', N'#/group/10', 1007, N'Job tự động', N'P0', NULL),
+    (N'#/adm-audit', 2, N'#/group/10', 1001, 1099, N'', N'#/group/10', 1008, N'', N'', NULL),
+    (N'#/adm-access-log', 2, N'#/group/10', 1001, 1099, N'', N'#/group/10', 1009, N'', N'', NULL),
+    (N'#/int-log', 2, N'#/group/09', 901, 999, N'', N'#/group/10', 1010, N'', N'', NULL),
+    (N'#/kpi-refresh', 2, N'#/group/09', 901, 999, N'', N'#/group/10', 1011, N'', N'', NULL),
+    (N'#/adm-merge-conflict', 2, N'#/group/10', 1001, 1099, N'', N'#/group/10', 1012, N'', N'', NULL),
+    (N'#/int-outbound', 2, N'#/group/09', 901, 999, N'', N'#/group/10', 1013, N'', N'', NULL),
+    (N'#/int-inbound', 2, N'#/group/09', 901, 999, N'', N'#/group/10', 1014, N'', N'', NULL),
+    (N'#/int-channel', 2, N'#/group/09', 901, 999, N'', N'#/group/10', 1015, N'', N'', NULL),
+    (N'#/int-bot', 2, N'#/group/09', 901, 999, N'', N'#/group/10', 1016, N'', N'', NULL),
+    (N'#/int-identity', 2, N'#/group/09', 901, 999, N'', N'#/group/10', 1017, N'', N'', NULL),
+    (N'#/bot-van-hanh', 2, N'#/group/09', 901, 999, N'', N'#/group/10', 1018, N'', N'', NULL),
+    (N'#/bot-dieu-hanh', 2, N'#/group/09', 901, 999, N'', N'#/group/10', 1019, N'', N'', NULL),
     (N'#/group/09', 1, NULL, 900, 900, N'Tích hợp & Chỉ số|Tích hợp & KPI', NULL, 1050, N'Nhật ký & Tích hợp', N'kpi', NULL),
-    (N'#/adm-job', 2, NULL, 0, -1, N'', N'#/group/09', 1051, N'Job tự động', N'P0', NULL),
-    (N'#/adm-audit', 2, N'#/group/10', 1001, 1099, N'', N'#/group/09', 1052, N'', N'', NULL),
-    (N'#/adm-access-log', 2, N'#/group/10', 1001, 1099, N'', N'#/group/09', 1053, N'', N'', NULL),
-    (N'#/adm-merge-conflict', 2, N'#/group/10', 1001, 1099, N'', N'#/group/09', 1054, N'', N'', NULL),
-    (N'#/int-channel', 2, N'#/group/09', 901, 999, N'', N'#/group/09', 1055, N'', N'', NULL),
-    (N'#/int-bot', 2, N'#/group/09', 901, 999, N'', N'#/group/09', 1056, N'', N'', NULL),
-    (N'#/int-identity', 2, N'#/group/09', 901, 999, N'', N'#/group/09', 1057, N'', N'', NULL),
-    (N'#/int-inbound', 2, N'#/group/09', 901, 999, N'', N'#/group/09', 1058, N'', N'', NULL),
-    (N'#/int-outbound', 2, N'#/group/09', 901, 999, N'', N'#/group/09', 1059, N'', N'', NULL),
-    (N'#/int-log', 2, N'#/group/09', 901, 999, N'', N'#/group/09', 1060, N'', N'', NULL),
-    (N'#/kpi-refresh', 2, N'#/group/09', 901, 999, N'', N'#/group/09', 1061, N'', N'', NULL),
-    (N'#/bot-van-hanh', 2, N'#/group/09', 901, 999, N'', N'#/group/09', 1062, N'', N'', NULL),
-    (N'#/bot-dieu-hanh', 2, N'#/group/09', 901, 999, N'', N'#/group/09', 1063, N'', N'', NULL),
     (N'#/group/14', 1, NULL, 1400, 1400, N'', NULL, 1060, N'Trợ lý AI', N'ai', NULL);
 INSERT INTO [dbo].[ObjectMenu] (Id, Name, ShortName, MetaLink, ParentId, LevelShow, OrderShow, IsActive, IsDefault, CreatedDate, CreatedBy, IsDeleted)
 SELECT NEWID(), p.NewName, p.ShortName, p.Link, NULL, 1, p.NewOrder, 1, 0, @Now, @By, 0

@@ -18,39 +18,74 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 | Menu › Mục | screen-id | SAL-SALES | SAL-CON | SAL-HEAD | SAL-CS |
 |---|---|---|---|---|---|
-| Việc của tôi › Việc của tôi | `hr-my` | X | X | X | X |
+| Trang chủ › Trang chủ | `home` | X | X | X | X |
+| Trang chủ › Giao việc | `wf-task` | X | X | X + Thêm | X |
 | Phê duyệt › Đơn đặt suất (sửa sau chốt) | `wf-inbox?type=crm-order` | — | — | Duyệt | — |
-| Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | Duyệt | Duyệt | Duyệt |
+| Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — | Duyệt | — |
 | Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | — | — | Duyệt | — |
-| Điều hành › Bảng điều hành | `dash-exec` | — | — | X | — |
-| Điều hành › Chỉ số kinh doanh | `kpi-daily` | — | — | X | — |
-| Điều hành › Giá vốn & lãi gộp | `cost-meal` | — | — | X | — |
-| Điều hành › Giao việc | `ai-tasks` | — | — | S | — |
+| Điều hành › Bảng điều hành | `dash-exec` | X | — | X | — |
+| Điều hành › Chỉ số kinh doanh | `kpi-daily` | X | — | X | — |
+| Điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) | — | X (IX) | — |
+| Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X + Thêm (IX) | — | X + Thêm (IX) | — |
+| Điều hành › Giao việc | `ai-tasks` | S | — | S | — |
+| Điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | X | — | X | — |
 | Điều hành › Nhắc chốt suất | `ai-ban-tin-kd` | X | — | X | — |
-| Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | — | — | X | — |
-| Kinh doanh › Khách hàng | `crm-customer` | S | Q (IX) | Q (IX) | X |
-| Kinh doanh › Hợp đồng | `crm-contract` | S | Q (IX) | Q (IX) | — |
-| Kinh doanh › Đăng ký suất tuần | `crm-order-week` | S (Xuất) | Q (IX) | Q (IX) | — |
-| Kinh doanh › Đơn hàng theo ngày | `crm-order` | S | Q (IX) | Q (IX) | X |
-| Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | X | X | X | X |
-| Kinh doanh › Phản ánh khách hàng | `log-complaint` | X + Thêm | X | S | S |
+| Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X | — | X | — |
+| Kinh doanh › Khách hàng | `crm-customer` | Q (IX) | Q (IX) | Q (IX) | X |
+| Kinh doanh › Hợp đồng | `crm-contract` | Q (IX) | Q (IX) | Q (IX) | — |
+| Kinh doanh › Đăng ký suất tuần | `crm-order-week` | Q (IX) | Q (IX) | Q (IX) | — |
+| Kinh doanh › Đơn hàng theo ngày | `crm-order` | Q (IX) | Q (IX) | Q (IX) | X |
+| Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | S | X | S | X |
+| Kinh doanh › Phản ánh khách hàng | `log-complaint` | S | X | S | S |
 | Kế toán › Bảng kê thanh toán | `crm-billing` | X (IX) | X (IX) | Q (IX) | — |
-| Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | X | X | X |
-| Thực đơn & Món ăn › Món ăn | `menu-dish` | — | X | X | X |
-| Đóng gói & Giao hàng › Giao hàng hôm nay | `log-route` | — | X | X | — |
-| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | — | X | X | X |
-| Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | — | X | X | — |
-| Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | — | X | X | — |
+| Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | Q | X | Q | X |
+| Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | — | X | — |
+| Thực đơn & Món ăn › Món ăn | `menu-dish` | X | X | X | X |
+| Mua hàng › Kế hoạch & phiếu mua | `scm-purchase` | S (IX) | — | S (IX) | — |
+| Mua hàng › Đơn mua hàng | `scm-po` | X (IX) | — | X (IX) | — |
+| Mua hàng › Nhà cung cấp | `scm-supplier` | Q | — | Q | — |
+| Mua hàng › Bảng giá nhà cung cấp (tab của Nhà cung cấp, không lên menu) | `scm-supplier-material` | Q | — | Q | — |
+| Mua hàng › Nguyên liệu | `scm-ingredient` | Q | — | Q | — |
+| Quản lý Kho › Việc kho hôm nay | `scm-today` | X | — | X | — |
+| Quản lý Kho › Sơ chế hôm nay (tab của Việc kho hôm nay, không lên menu) | `scm-prep` | X | — | X | — |
+| Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X (IX) | — | X (IX) | — |
+| Quản lý Kho › Chứng từ kho | `scm-docs` | X | — | X | — |
+| Quản lý Kho › Nhận hàng (tab của Chứng từ kho, không lên menu) | `scm-gr` | X | — | X | — |
+| Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | — | X | — |
+| Quản lý Kho › Trả hàng NCC (tab của Chứng từ kho, không lên menu) | `scm-supplier-return` | Sửa | — | Sửa | — |
+| Sản xuất › Bếp hôm nay | `prod-kitchen-today` | X | — | X | — |
+| Sản xuất › Kế hoạch sản xuất | `prod-plan` | S | — | S | — |
+| Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | — | X (IX) | — |
+| Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | X | — | X | — |
+| Chất lượng & ATTP › Hậu kiểm QA | `qc-review` | X | — | X | — |
+| Chất lượng & ATTP › Sự cố nhà cung cấp | `qc-supplier-issue` | X | — | X | — |
+| Chất lượng & ATTP › Sổ ATTP | `qc-book` | X (IX) | — | X (IX) | — |
+| Chất lượng & ATTP › Bộ kiểm tra ATTP | `qc-checklist` | X | — | X | — |
+| Chất lượng & ATTP › Sổ kiểm tra hàng nhập (tab của Sổ ATTP, không lên menu) | `qc-inspection` | X | — | X | — |
+| Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | X | — | X | — |
+| Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | X | — | X | — |
+| Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | X | — | X | — |
+| Giao hàng › Giao hàng hôm nay | `log-route` | X | X | X | — |
+| Giao hàng › Sổ giao hàng | `log-execution` | X | X | X | X |
+| Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | X | X | X | — |
+| Danh mục hệ thống › Danh mục | `sys-catalog` | X | X | X | — |
+| Danh mục hệ thống › Đơn vị tính | `scm-uom` | Q | — | Q | — |
+| Danh mục hệ thống › Kho & vị trí | `scm-warehouse` | X | — | X | — |
+| Danh mục hệ thống › Loại hộp / khay | `log-packaging-type` | X | X | X | — |
+| Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | X | — | X | — |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X | X | X |
 | Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X | X | X | X |
 | Tài liệu & Tri thức › 20 Kinh doanh & Hợp đồng | `knowledge?folder=20` | X | X | S | X |
-| Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | — | — | X | — |
-| Tài liệu & Tri thức › 55 Giao vận | `knowledge?folder=55` | — | — | X | X |
+| Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | X | — | X | — |
+| Tài liệu & Tri thức › 40 Kho & Truy xuất | `knowledge?folder=40` | X | — | X | — |
+| Tài liệu & Tri thức › 50 Sản xuất | `knowledge?folder=50` | X | — | X | — |
+| Tài liệu & Tri thức › 55 Giao vận | `knowledge?folder=55` | X | — | X | X |
 | Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | X | X | X | X |
 | Tài liệu & Tri thức › 80 Đào tạo | `knowledge?folder=80` | X | X | X | X |
 | Tài liệu & Tri thức › 99 Mẫu | `knowledge?folder=99` | X | X | X | X |
 | Tài liệu & Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | — | — | S (IX) | — |
-| Tài liệu & Tri thức › 20 › Hợp đồng khách hàng | `knowledge?folder=20-hd` | — | S (IX) | S (IX) | — |
+| Tài liệu & Tri thức › 20 › Hợp đồng khách hàng | `knowledge?folder=20-hd` | S (IX) | S (IX) | S (IX) | — |
+| Tài liệu & Tri thức › 40 › Hợp đồng nhà cung cấp | `knowledge?folder=40-hd` | X (IX) | — | X (IX) | — |
 | Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X | X | X | X |
 <!-- MENU5:END -->
 
@@ -116,7 +151,9 @@ Mở **Việc của tôi** là thấy việc cần làm, làm xong ngay trên th
 ### 4.2 Người liên hệ, điểm giao – `crm-contact`, `crm-location`
 **UI-6.16 (D-97): mục menu "Điểm giao hàng" đã ẩn** – điểm giao thêm / sửa / ngừng hoạt động **chỉ ở trang Khách hàng**, khối **Điểm giao và liên hệ**: nút **+ Điểm giao**, nút ✎ cạnh từng điểm (Sửa, đổi Trạng thái = Ngừng hoạt động); mỗi dòng: tên (bấm → trang chi tiết điểm giao), địa chỉ, khung giờ nhận, người nhận, trạng thái (khi ngừng), suất TB / ngày. Quyền theo màn **Khách hàng** (Xem = xem điểm giao; Sửa / Thêm = thêm / sửa điểm giao). Link cũ `#/crm-location` mở danh sách Khách hàng, `#/crm-location?id=…` mở trang chi tiết điểm giao. Điều phối tìm điểm giao ở màn **Chuyến giao hàng** (ô Tìm điểm giao).
 
-Điểm giao cần: tên, địa chỉ, **giờ nhận từ – đến**, người nhận + số điện thoại, tọa độ (để chấm "đã đến" trên bot).
+Điểm giao cần: tên, địa chỉ, **giờ nhận từ – đến**, người nhận + số điện thoại, vị trí (để chấm "đã đến" trên bot).
+- **Đặt vị trí không gõ tọa độ (KH-TEST-1, D-199):** trong form điểm giao, ô **Vị trí** có nút **📍 Đặt vị trí…** → hộp bản đồ: **Đứng tại điểm giao** (lấy vị trí điện thoại), dán link Google Maps, hoặc kéo ghim → **Dùng vị trí này** → lưu cùng điểm giao. **Bỏ vị trí** để xóa. Không có ô nhập vĩ độ / kinh độ.
+- **Nhập Excel từ trang khách (KH-TEST-1, D-199):** khối **Điểm giao và liên hệ** → nút **Nhập Excel** (cần quyền Sửa khách hàng) → chọn **Điểm giao hàng** hoặc **Người liên hệ** → **Tải file mẫu** (cột Mã khách hàng điền sẵn khách đang mở) → điền mỗi dòng một điểm giao / người → **Chọn file và xem trước** (kiểm từng dòng như ghi thật, chưa ghi gì; dòng lỗi liệt kê kèm lý do) → **Ghi n dòng**. Dòng của khách khác bị từ chối; mã điểm giao thuộc khách khác bị từ chối. Người liên hệ trùng họ tên (không phân biệt hoa thường) → cập nhật chức vụ / điện thoại / email thay vì thêm mới. Vị trí để trống được, đặt sau bằng nút 📍.
 - **Người nhận** (khách doanh nghiệp): **chọn trong danh sách người liên hệ của khách** (người liên hệ đang hoạt động, người liên hệ chính xếp đầu); chọn xong SĐT tự điền theo người liên hệ. Chưa có người cần chọn → thêm ở **Người liên hệ** trước. Điểm giao cũ có người nhận ngoài danh sách hiện "(giá trị cũ)" – vẫn sửa được trường khác; đổi người nhận thì phải chọn trong danh sách. Nhập Excel cũng kiểm như vậy. Khách cá nhân: nhập tự do.
 - *Chọn người nhận trong danh sách người liên hệ của khách*; *Người nhận «…» không có trong danh sách người liên hệ của khách – thêm vào Người liên hệ trước*; *SĐT người nhận không khớp người liên hệ «…»*.
 - *Giờ giao từ phải nhỏ hơn giờ giao đến*; *Vĩ độ phải trong [-90, 90]*; *Kinh độ phải trong [-180, 180]*.
@@ -125,6 +162,7 @@ Mở **Việc của tôi** là thấy việc cần làm, làm xong ngay trên th
 **Trang chi tiết điểm giao (UI-6):** bấm tên điểm giao ở trang Khách hàng (hoặc ở trang đơn hàng, ô Tìm điểm giao của Chuyến giao hàng) → mở **trang riêng** `#/crm-location-detail?id=…` (Ctrl / chuột giữa = tab mới; **← Điểm giao hàng** quay lại đúng bộ lọc, trang, vị trí cuộn). Phần đầu: tên, mã, khách, địa chỉ, giờ nhận, người nhận; nút **Sửa** (cần quyền Sửa), **Bản đồ** (khi có tọa độ), ⋯ **Hồ sơ khách hàng**. 4 thẻ: **Suất TB / ngày** (30 ngày), **Đơn 30 ngày**, **Giao đúng giờ** (% đơn giao Đã giao trước giờ dự kiến + 15 phút / Đã giao + Thất bại, 30 ngày), **Phản ánh đang mở** (của các đơn tại điểm). Tab **Tổng quan** (thông tin điểm giao · đơn và giao hàng gần đây) · **Đơn hàng** · **Giao hàng** · **Phản ánh** (tab chỉ hiện khi có quyền xem màn tương ứng). Điểm giao chưa có tab Lịch sử / Tài liệu.
 
 ### 4.3 Hợp đồng – `crm-contract`
+- **Hợp đồng của khách đã xóa (KH-TEST-1, D-199):** mặc định **ẩn** khỏi danh sách và bộ lọc Khách hàng; khi còn, phía trên bảng có ô **Hiện hợp đồng của khách đã xóa (n)** – bật lên thì các dòng đó ghi *Khách đã xóa · mã tên cũ* và bộ lọc có mục **Khách đã xóa**. Khách còn hợp đồng / đơn thì nên **Ngừng hoạt động** thay vì xóa.
 - **Khách chỉ dùng nguyên liệu chuẩn (UI-6.51, D-137 f):** ô chọn trong form tạo hợp đồng và khối **Nguyên liệu thay thế** ở trang hợp đồng (nút **Chỉ dùng nguyên liệu chuẩn / Cho phép thay thế**, quyền Sửa). Bật thì phần suất của khách này không bao giờ dùng nguyên liệu thay thế.
 **Tạo hợp đồng**
 1. **Tạo hợp đồng** (đầu trang) → hộp **Tạo hợp đồng**.

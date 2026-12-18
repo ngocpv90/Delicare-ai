@@ -416,6 +416,11 @@ namespace AppDelicare.Tests.Pilot
                 (await Post("/api/ProductionBatch/FinishStage", ("Id", batchBeef), ("StageCode", "SO_CHE"))).Ok();
                 var issueBeef = (await Post("/api/ProductionBatch/CreateMaterialIssue", ("Id", batchBeef), ("WarehouseId", warehouse), ("Post", true), ("Note", "[DEMO]"))).Ok();
                 issueBeef.GetRawText().Should().NotContain(blockedLots[0]).And.NotContain(blockedLots[1]);
+                // LOTX-1 (D-197 e): bò (hàng mát) chưa quét tem → phiếu giữ Nháp + báo; quét tem lô thực lấy rồi ghi sổ.
+                issueBeef.GetProperty("materialIssue").GetProperty("status").GetString().Should().Be("Draft");
+                issueBeef.GetProperty("listWarning").EnumerateArray().Select(w => w.GetString()).Should().Contain(w => w!.Contains("chưa quét tem lô"));
+                LastUrl = "/api/MaterialIssue/ScanLot + Post";
+                issueBeef = await http.ScanAllAndPostAsync(issueBeef);
                 Guid issueBeefId = Id(issueBeef.GetProperty("materialIssue"));
                 (await Post("/api/ProductionBatch/StartStage", ("Id", batchBeef), ("StageCode", "NAU"))).Ok();
                 (await Post("/api/ProductionBatch/Finish", ("Id", batchBeef), ("ActualQuantity", 1000m))).Fail();
@@ -444,6 +449,7 @@ namespace AppDelicare.Tests.Pilot
                 beefDetail.GetProperty("listStage").GetArrayLength().Should().Be(3);
 
                 var issueRice = (await Post("/api/ProductionBatch/CreateMaterialIssue", ("Id", batchRice), ("WarehouseId", warehouse), ("Post", true), ("Note", "[DEMO]"))).Ok();
+                issueRice.GetProperty("materialIssue").GetProperty("status").GetString().Should().Be("Issued", "gạo (hàng khô) không quét → trừ tự động FEFO");
                 var riceIssueLines = issueRice.GetProperty("listLine").EnumerateArray().ToList();
                 riceIssueLines.Should().HaveCount(2, "FEFO: lô gạo định kỳ (hạn sớm) 50 + lô PO chính 70");
                 riceIssueLines[0].GetProperty("quantity").GetDecimal().Should().Be(50m, "lô hết hạn sớm hơn xuất trước");

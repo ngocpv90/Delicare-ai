@@ -47,7 +47,7 @@ namespace AppDelicare.Services.Implement
             try
             {
                 var (list, _, _, _, m) = await ComputeAsync(request.Month);
-                var keys = request.ListKey.ToHashSet();
+                var keys = request.BatchAt is { } at ? await BatchKeysAsync(m, at) : request.ListKey.ToHashSet();
                 var pick = list.Where(v => keys.Contains(v.Key) && v.Type != VoucherType.Timesheet && v.Source != "Nghiệp vụ gốc đã hủy sau khi gửi"
                     && v.Status is VoucherStatus.Ready or VoucherStatus.Waiting or VoucherStatus.Changed or VoucherStatus.Created).ToList();
                 if (pick.Count == 0)
@@ -89,7 +89,13 @@ namespace AppDelicare.Services.Implement
                 }
                 using var ms = new MemoryStream();
                 wb.SaveAs(ms);
-                await WriteLogAsync(pick, m, ActionExported);
+                // ACC-UI-1 (D-204 d): "Tải lại tệp" của một lượt – không tạo lượt mới (chỉ ghi lại chứng từ đổi nội dung sau khi gửi).
+                var log = request.BatchAt == null ? pick : pick.Where(v => v.Status == VoucherStatus.Changed).ToList();
+                if (log.Count > 0)
+                {
+                    await WriteLogAsync(log, m, ActionExported);
+                }
+                InvalidateCache();
                 return Result<FileContentModel>.Success(new FileContentModel
                 {
                     Content = ms.ToArray(), ContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", FileName = $"Chung-tu-AMIS-{m}-{_clock.Now:yyyyMMdd-HHmm}.xlsx",

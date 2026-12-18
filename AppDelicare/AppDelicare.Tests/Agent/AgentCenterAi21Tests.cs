@@ -143,8 +143,12 @@ namespace AppDelicare.Tests.Agent
             t3["closedBy"]!.GetValue<string>().Should().Be("uat.salcs-t21");
             t3["note"]!.GetValue<string>().Should().Contain("hẹn giao bù");
 
-            string ledger = await File.ReadAllTextAsync(Path.Combine(vault, "98 Công việc", "_so-viec", $"{DateTime.Today:yyyy-MM-dd}.md"));
-            ledger.Should().Contain($"- [mo] {key}").And.Contain($"- [tu-dong] {key}").And.Contain($"- [xu-ly] {key}").And.Contain("uat.salcs-t21");
+            // HOME-1 (D-200 h): sổ việc là bảng WorkTask (thay tệp 98 Công việc/_so-viec) – một dòng theo khóa, đóng có người + ghi chú.
+            var row = await f.QueryAsync(db => db.WorkTask.AsNoTracking().SingleAsync(x => x.SourceKey == key));
+            row.Status.Should().Be(AppDelicare.Model.Model.WorkTaskCode.Done);
+            row.DoneByUserId.Should().Be(cs);
+            row.ResultNote.Should().Contain("hẹn giao bù");
+            t3["taskNo"]!.GetValue<string>().Should().StartWith("CV-");
 
             // Người không có quyền Sửa Giao việc → 403.
             Guid viewOnly = await UserAsync(f, "VIEW-T21", V("ai-tasks"), V("log-complaint"));

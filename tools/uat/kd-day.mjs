@@ -4,7 +4,7 @@
 // (đơn ngày mai coi như đã qua giờ chốt) · "00:10" = đơn ngày hôm nay (đã sang ngày D) · Thứ 6 20:00 = Order:WeeklyLockTime = hôm nay 00:00.
 // Khóa bot / agent sinh ngẫu nhiên mỗi lần chạy (chỉ sống trong 2 tiến trình con) – không phải bí mật thật.
 // Bot Zalo khách ZALO_KH tạm bật (admin, qua API) trong lúc chạy rồi trả về trạng thái cũ. Messaging không chạy trên máy dev → không có tin thật.
-// Vai: uat.sal-sales (KD) · uat.sal-head (Trưởng KD) · uat.ops-scm (Mua hàng) · uat.ops-wh (thẻ Kho) · admin (bật bot, chạy job chốt tuần).
+// Vai: uat.sal-sales (KD) · uat.sal-head (Trưởng KD) · uat.sal-sales (Mua hàng) · uat.ops-wh (thẻ Kho) · admin (bật bot, chạy job chốt tuần).
 // Chạy: set -a && . tools/uat/uat.local.env && set +a && DC_PASS=… node tools/uat/kd-day.mjs --yes   (cần đã build WebApi + ToolGateway)
 import fs from 'node:fs';
 import path from 'node:path';
@@ -64,7 +64,7 @@ const msg = r => (r && (r.responseMessage || r.message || r.title)) || JSON.stri
 const reply = r => ((r.data?.replies) || []).join(' / ').replace(/\s+/g, ' ').slice(0, 200) || msg(r);
 
 const steps = [];
-const NAME = { 'uat.sal-sales': 'uat.sal-sales', 'uat.sal-head': 'uat.sal-head', 'uat.ops-scm': 'uat.ops-scm', 'uat.ops-wh': 'uat.ops-wh', admin: 'admin', bot: 'khách (bot Zalo)', agent: 'agent KD' };
+const NAME = { 'uat.sal-sales': 'uat.sal-sales', 'uat.sal-head': 'uat.sal-head', 'uat.ops-wh': 'uat.ops-wh', admin: 'admin', bot: 'khách (bot Zalo)', agent: 'agent KD' };
 let MOC = '';
 function step(role, what, expect, actual, pass) {
   steps.push({ no: steps.length + 1, moc: MOC, role: NAME[role] || role, what, expect, actual: String(actual).replace(/\s+/g, ' ').slice(0, 260), result: pass ? 'Đạt' : 'Lỗi' });
@@ -105,7 +105,7 @@ async function zaloBot(on) {
 async function run() {
   // ============ MỐC 1 – chiều D-1 (trước 20:00): báo khách, bot khách, nhập số, xác nhận, agent KD, Mua hàng gửi NCC ============
   MOC = 'Trước 20:00'; start({}); await up(); await zaloBot(true);
-  const s = await as('uat.sal-sales'), h = await as('uat.sal-head'), p = await as('uat.ops-scm'), w = await as('uat.ops-wh');
+  const s = await as('uat.sal-sales'), h = await as('uat.sal-head'), p = await as('uat.sal-sales'), w = await as('uat.ops-wh');
   // Chạy lại được: lấy ngày ăn gần nhất (D+1 … D+6) mà KD còn ≥ 2 đơn chưa chốt; mốc "sau 20:00" dời giờ chốt theo đó.
   for (let k = 1; k <= 6; k++) {
     const n = (await s.get('/Order/GetNotice', { MealDate: addDays(D, k), Mine: true })).data || {};
@@ -174,22 +174,22 @@ async function run() {
   // Mua hàng: đơn mua chờ gửi → sao chép & ghi đã gửi → NCC xác nhận.
   const pt = (await p.get('/MyTask/GetMine')).data?.listTask || [];
   const send = pt.find(t => t.kind === 'PO_TO_SEND');
-  step('uat.ops-scm', 'Mở Việc của tôi (Mua hàng)', 'Thẻ đơn mua chờ gửi / NCC chưa xác nhận / thiếu sau chốt', `${pt.length} việc: ${[...new Set(pt.map(t => t.kind))].join(', ')}`, pt.length >= 0);
+  step('uat.sal-sales', 'Mở Việc của tôi (Mua hàng)', 'Thẻ đơn mua chờ gửi / NCC chưa xác nhận / thiếu sau chốt', `${pt.length} việc: ${[...new Set(pt.map(t => t.kind))].join(', ')}`, pt.length >= 0);
   const poId = send?.objectId || send?.actionParams?.Id;
   if (poId) {
     const tx = await p.get('/PurchaseOrder/GetSendText', { id: poId });
     const sent = await p.form('/PurchaseOrder/MarkSent', { Id: poId, Channel: 'ZALO', Note: '[UAT] KD-1.9' });
-    step('uat.ops-scm', `Sao chép tin + ghi đã gửi ${send.objectNo || ''} (${tx.data?.supplierName || ''})`, 'Tin đặt hàng soạn sẵn, ghi Đã gửi (người · kênh · giờ)', `${(tx.data?.text || '').split('\n')[0]} · ${msg(sent)}`, ok(tx) && ok(sent));
+    step('uat.sal-sales', `Sao chép tin + ghi đã gửi ${send.objectNo || ''} (${tx.data?.supplierName || ''})`, 'Tin đặt hàng soạn sẵn, ghi Đã gửi (người · kênh · giờ)', `${(tx.data?.text || '').split('\n')[0]} · ${msg(sent)}`, ok(tx) && ok(sent));
     const cfm = await p.form('/PurchaseOrder/MarkSupplierConfirmed', { Id: poId });
-    step('uat.ops-scm', 'NCC đã xác nhận', 'Ghi NCC xác nhận, thẻ việc biến mất', msg(cfm), ok(cfm));
-  } else step('uat.ops-scm', 'Gửi đơn mua', 'Có đơn mua đã duyệt chờ gửi', 'Không có đơn chờ gửi hôm nay', true);
+    step('uat.sal-sales', 'NCC đã xác nhận', 'Ghi NCC xác nhận, thẻ việc biến mất', msg(cfm), ok(cfm));
+  } else step('uat.sal-sales', 'Gửi đơn mua', 'Có đơn mua đã duyệt chờ gửi', 'Không có đơn chờ gửi hôm nay', true);
   const wt = (await w.get('/MyTask/GetMine')).data?.listTask || [];
   step('uat.ops-wh', 'Thẻ Kho trong Việc của tôi', 'Thẻ việc Kho (nhận hàng, xuất ca…) + cảnh báo dưới tồn tối thiểu chỉ xem', `${wt.length} việc: ${[...new Set(wt.map(t => t.kind))].slice(0, 8).join(', ')}`, wt.length > 0);
   await stop();
 
   // ============ MỐC 2 – "20:30" (sau giờ chốt D-1): bot từ chối, KD duyệt muộn → xin Trưởng KD, sửa sau chốt ============
   MOC = 'Sau 20:00'; start({ BusinessRules__OrderCutoffHourPreviousDay: String(-24 * (K - 1)) }); await up();
-  const s2 = await as('uat.sal-sales'), h2 = await as('uat.sal-head'), p2 = await as('uat.ops-scm');
+  const s2 = await as('uat.sal-sales'), h2 = await as('uat.sal-head'), p2 = await as('uat.sal-sales');
   const b3 = await zalo(ext, `3 ${A.no} ${la.mealType}=${ctx.q2 + 1}`);
   const refused = ((await s2.get('/MyTask/GetMine')).data?.listTask || []).find(t => t.kind === 'BOT_REFUSED');
   step('bot', `Khách nhắn "${la.mealType}=${ctx.q2 + 1}" sau 20:00`, 'Bot trả lời ngay "Đã quá thời gian thay đổi", không tạo đề xuất; KD có thẻ "Bot đã từ chối"', `${reply(b3)} · thẻ: ${refused ? refused.title : 'không'}`, ok(b3) && /quá thời gian/i.test(reply(b3)) && !!refused);
@@ -230,7 +230,7 @@ async function run() {
   } else step('agent', 'Agent KD đề xuất sau 20:00', 'Lập đề xuất', msg(g2), false);
   const pt2 = (await p2.get('/MyTask/GetMine')).data?.listTask || [];
   const late = pt2.filter(t => t.kind === 'PURCHASE_LATE_SHORTAGE');
-  step('uat.ops-scm', 'Sau khi duyệt tăng suất sau chốt', 'Không lập đề nghị NCC cho ngày mai; thiếu → thẻ "thiếu sau chốt" cho Mua hàng + Bếp trưởng (đủ từ tồn → không thẻ)', late.length ? late.map(t => t.title).slice(0, 2).join(' · ') : 'Không có thẻ thiếu (đủ từ tồn)', true);
+  step('uat.sal-sales', 'Sau khi duyệt tăng suất sau chốt', 'Không lập đề nghị NCC cho ngày mai; thiếu → thẻ "thiếu sau chốt" cho Mua hàng + Bếp trưởng (đủ từ tồn → không thẻ)', late.length ? late.map(t => t.title).slice(0, 2).join(' · ') : 'Không có thẻ thiếu (đủ từ tồn)', true);
   await stop();
 
   // ============ MỐC 3 – "00:10" ngày D: mọi đường bị chặn (đơn của hôm nay) ============

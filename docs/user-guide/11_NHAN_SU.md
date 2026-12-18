@@ -18,16 +18,16 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 | Menu › Mục | screen-id | FIN-HR |
 |---|---|---|
-| Việc của tôi › Việc của tôi | `hr-my` | X |
-| Phê duyệt › Nghỉ & đổi ca | `wf-inbox?type=hr-leave` | Duyệt |
+| Trang chủ › Trang chủ | `home` | X |
+| Trang chủ › Giao việc | `wf-task` | X |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt |
-| Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt |
 | Điều hành › Giao việc | `ai-tasks` | S |
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X |
 | Nhân sự › Nhân viên | `adm-employee` | S (IX) |
 | Nhân sự › Phân ca | `hr-shift-assign` | S (IX) |
 | Nhân sự › Chấm công | `hr-attendance` | S (IX) |
 | Nhân sự › Nghỉ & đổi ca | `hr-leave` | S (IX) |
+| Danh mục hệ thống › Danh mục | `sys-catalog` | X |
 | Danh mục hệ thống › Công ty & đơn vị | `adm-orgunit` | X |
 | Danh mục hệ thống › Chức vụ | `adm-position` | Q |
 | Danh mục hệ thống › Ca làm việc | `hr-shift` | Q |
@@ -39,7 +39,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Tài liệu & Tri thức › 15 Họp & giao ban | `knowledge?folder=15` | S (IX) |
 | Tài liệu & Tri thức › 70 › Hồ sơ cá nhân | `knowledge?folder=70-hs` | S (IX) |
 | Tài liệu & Tri thức › 80 › Hướng dẫn sử dụng | `knowledge?folder=80-hdsd` | X |
-| Nhật ký & Tích hợp › Liên kết tài khoản chat | `int-identity` | X |
+| Quản trị hệ thống › Liên kết tài khoản chat (tab của Tin nhắn & bot, không lên menu) | `int-identity` | X |
 <!-- MENU5:END -->
 
 ## 3. Việc trong tuần / ngày

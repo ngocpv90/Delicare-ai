@@ -28,6 +28,9 @@ namespace AppDelicare.Model.Option
         public int CloseDueDay { get; set; } = 10;
         public int CloseRemindFromDay { get; set; } = 5;
 
+        /// <summary>ACC-UI-1 (D-204 f): đệm chứng từ của kỳ (giây) – mở Chứng từ kế toán / Chốt sổ tháng nhanh; xóa khi tải Excel / đánh dấu / ghi nhận bảng kê. 0 = không đệm.</summary>
+        public int VoucherCacheSeconds { get; set; } = 60;
+
         /// <summary>Danh mục AMIS lưu tối đa N bản chụp (cũ hơn vẫn còn trong tài liệu đính kèm, chỉ không đọc).</summary>
         public int SnapshotKeep { get; set; } = 30;
 

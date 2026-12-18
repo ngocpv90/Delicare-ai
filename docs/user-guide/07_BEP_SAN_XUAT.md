@@ -20,10 +20,9 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 | Menu › Mục | screen-id | OPS-KIT | OPS-MNT |
 |---|---|---|---|
-| Việc của tôi › Việc của tôi | `hr-my` | X | X |
-| Phê duyệt › Công thức – cấp 1 | `wf-inbox?type=menu-recipe-l1` | Duyệt | — |
+| Trang chủ › Trang chủ | `home` | X | X |
+| Trang chủ › Giao việc | `wf-task` | X | X |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — |
-| Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — |
 | Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | — |
 | Điều hành › Giao việc | `ai-tasks` | S | — |
 | Điều hành › Bản tin bếp đầu ca | `ai-ban-tin-bep` | X | — |
@@ -38,6 +37,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Quản lý Kho › Chứng từ kho | `scm-docs` | X | — |
 | Quản lý Kho › Xuất kho (tab của Chứng từ kho, không lên menu) | `scm-issue` | X | — |
 | Sản xuất › Bếp hôm nay | `prod-kitchen-today` | S | — |
+| Sản xuất › Chia suất & đóng gói | `log-packing-order` | S | — |
 | Sản xuất › Kế hoạch sản xuất | `prod-plan` | X | — |
 | Sản xuất › Sổ sản xuất | `prod-book` | X (IX) | X (IX) |
 | Chất lượng & ATTP › Ghi ATTP hôm nay | `qc-record` | S | S |
@@ -46,14 +46,14 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | S | — |
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | S | S |
 | Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | S | — |
-| Đóng gói & Giao hàng › Chia suất & đóng gói | `log-packing-order` | S | — |
-| Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X | — |
-| Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | X | — |
 | Nhân sự › Phân ca | `hr-shift-assign` | X | — |
 | Nhân sự › Chấm công | `hr-attendance` | X | — |
 | Nhân sự › Nghỉ & đổi ca | `hr-leave` | X | — |
+| Danh mục hệ thống › Danh mục | `sys-catalog` | X | X |
 | Danh mục hệ thống › Ca làm việc | `hr-shift` | X | — |
 | Danh mục hệ thống › Dây chuyền & trạm bếp | `prod-line` | X | S |
+| Danh mục hệ thống › Loại hộp / khay | `log-packaging-type` | X | — |
+| Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | X | — |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X | X |
 | Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X | X |
 | Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | S | — |

@@ -34,6 +34,10 @@ namespace AppDelicare.Services.Interface
 
         // BE2.1 – lập chuyến nhiều xe theo khu vực, đổi thứ tự điểm dừng, xếp hàng lên xe.
         public Task<IResult<DeliveryRoutePlanModel>> Plan(DeliveryRoutePlanRequest request);
+        /// <summary>GH-2.5 (D-199 j): xem trước lập chuyến giống lần trước cùng ca (không ghi).</summary>
+        public Task<IResult<DeliveryRouteCopyModel>> GetCopyPreview(DeliveryRouteCopyRequest request);
+        /// <summary>GH-2.5 (D-199 j): lập chuyến giống lần trước cùng ca.</summary>
+        public Task<IResult<DeliveryRouteCopyModel>> CreateFromPrevious(DeliveryRouteCopyRequest request);
         /// <summary>GH-1.1 ⑨: chuyển đổi một lần chuyến / đơn giao cũ của 1 ngày sang giao theo ca.</summary>
         public Task<IResult<DeliveryShiftConvertModel>> ConvertToShifts(DeliveryShiftConvertRequest request);
         public Task<IResult<DeliveryRouteDetailModel>> UpdateStops(DeliveryRouteStopsRequest request);
@@ -46,6 +50,8 @@ namespace AppDelicare.Services.Interface
         /// <summary>UI-6.35 (D-116): Theo dõi giao hàng.</summary>
         public Task<IResult<AppDelicare.Model.Model.TrackBoardModel>> GetTrackBoard(DateTime? date, Guid? driverId = null);
         public Task<IResult<AppDelicare.Model.Model.TrackBoardModel>> GetMyTrack(DateTime? date);
+        public Task<IResult<AppDelicare.Model.Model.TrackBoardModel>> GetBook(DateTime? from, DateTime? to, Guid? shiftId);
+        public Task<IResult<AppDelicare.Model.Model.DeliveryBookCountModel>> GetBookCounts(DateTime? from, DateTime? to);
         public Task<IResult<List<AppDelicare.Model.Model.PodBookRowModel>>> GetPodBook(AppDelicare.Model.Model.PodBookRequest request);
         public Task<int> RemindLateStopsAsync(DateTime now);
     }

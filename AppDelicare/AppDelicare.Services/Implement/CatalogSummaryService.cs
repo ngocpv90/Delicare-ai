@@ -50,14 +50,15 @@ namespace AppDelicare.Services.Implement
     /// cảnh báo thiếu dữ liệu (chỉ khi tính được – không bịa số). Một lần gọi, truy vấn có tham số. Không thêm bảng / cột.
     /// </summary>
     public partial class CatalogSummaryService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IPermissionService permissions, IOptions<BusinessRulesOptions> rules,
-        IOptions<ReferenceListsOptions> referenceLists) : ICatalogSummaryService
+        IOptions<ReferenceListsOptions> referenceLists, IAmisCatalogService amisCatalog, IPackagingNormService packagingNorm) : ICatalogSummaryService
     {
-        /// <summary>10 mục của nhóm theo thứ tự D-121 / D-122.</summary>
+        /// <summary>10 mục của nhóm theo thứ tự D-121 / D-122 + MENU-6 (D-201 b): Loại hộp / khay, Định mức bao bì (GH-2 chuyển sang), Khớp mã AMIS = thẻ trên trang Danh mục.</summary>
         public static readonly (string Screen, string Name, string Section)[] Items =
         [
             ("adm-orgunit", "Công ty & đơn vị", "Tổ chức"), ("adm-position", "Chức vụ", "Tổ chức"), ("hr-shift", "Ca làm việc", "Tổ chức"),
             ("scm-uom", "Đơn vị tính", "Mua hàng & kho"), ("scm-warehouse", "Kho & vị trí", "Mua hàng & kho"),
             ("prod-line", "Dây chuyền & bàn nấu", "Sản xuất"), ("log-vehicle", "Xe giao hàng", "Giao hàng"),
+            ("log-packaging-type", "Loại hộp / khay", "Giao hàng"), ("log-packaging-norm", "Định mức bao bì", "Giao hàng"), ("acc-amis-code", "Khớp mã AMIS", "Kế toán"),
             ("adm-reference", "Danh mục dùng chung", "Dùng chung"), ("adm-admin-unit", "Địa giới hành chính", "Dùng chung"), ("kpi-definition", "Danh mục chỉ số", "Dùng chung"),
         ];
 
@@ -149,13 +150,32 @@ namespace AppDelicare.Services.Implement
                             var au = db.AdministrativeUnit.AsNoTracking();
                             c.Count = await au.CountAsync();
                             break;
+                        case "log-packaging-type":
+                            var pk = db.PackagingType.AsNoTracking().Where(p => !p.IsDeleted);
+                            c.Count = await pk.CountAsync(p => p.Status == null || p.Status == "Active");
+                            last = await LastAsync(pk);
+                            break;
+                        case "log-packaging-norm":
+                            // Định mức bao bì = công thức món bao bì theo bữa (PackagingNorm/GetMatrix): số bữa đã có định mức đang áp dụng; bữa chưa có → cảnh báo.
+                            var mx = await packagingNorm.GetMatrix();
+                            var meals = mx.Data?.ListMeal ?? [];
+                            c.Count = meals.Count(m => m.ActiveVersion != null);
+                            W(c, "NORM_MISSING", meals.Count(m => m.ActiveVersion == null), "{0} bữa chưa có định mức bao bì đang áp dụng", "log-packaging-norm");
+                            break;
+                        case "acc-amis-code":
+                            // Khớp mã AMIS (ACC-1): số bản ghi Delicare đang dùng; chưa có trên AMIS / lệch tên – đơn vị → "n mã AMIS chưa khớp".
+                            var am = (await amisCatalog.GetMatch(null)).Data;
+                            c.Count = am?.Total ?? 0;
+                            c.LastModified = am?.ReceivedAt;
+                            W(c, "AMIS_UNMATCHED", am == null ? 0 : am.ListKind.Sum(k => k.NeedsAction), "{0} mã AMIS chưa khớp", "acc-amis-code");
+                            break;
                         case "kpi-definition":
                             var kpi = db.KpiMetricDefinition.AsNoTracking().Where(k => !k.IsDeleted);
                             c.Count = await kpi.CountAsync();
                             last = await LastAsync(kpi);
                             break;
                     }
-                    c.LastModified = last.At;
+                    c.LastModified ??= last.At;
                     who[c] = last.By;
                     list.Add(c);
                 }

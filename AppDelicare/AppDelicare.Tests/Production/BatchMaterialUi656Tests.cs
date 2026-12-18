@@ -155,7 +155,7 @@ namespace AppDelicare.Tests.Production
             using var c = _factory.CreateAuthorizedClient();
             var batches = await ReleaseAsync(c, s);
             Guid first = Id(batches[0]);
-            (await c.PostFormAsync("/api/ProductionBatch/CreateMaterialIssue", ("Id", first), ("WarehouseId", s.Warehouse), ("Post", true))).Ok();
+            await c.ScanAllAndPostAsync((await c.PostFormAsync("/api/ProductionBatch/CreateMaterialIssue", ("Id", first), ("WarehouseId", s.Warehouse), ("Post", true))).Ok()); // LOTX-1: hàng tươi quét tem rồi ghi sổ
 
             var board = (await c.GetResultAsync($"/api/ProductionBatch/GetMaterialBoard?id={first}")).Ok();
             board.GetProperty("countOk").GetInt32().Should().Be(2);
@@ -163,8 +163,8 @@ namespace AppDelicare.Tests.Production
             var meat = Line(board, s.Meat);
             (meat.GetProperty("status").GetString(), meat.GetProperty("required").GetDecimal(), meat.GetProperty("issued").GetDecimal(), meat.GetProperty("shortage").GetDecimal())
                 .Should().Be(("ok", 11.088m, 11.088m, 0m));
-            meat.GetProperty("listLot").EnumerateArray().Select(l => (l.GetProperty("lotNumber").GetString(), l.GetProperty("quantity").GetDecimal(), l.GetProperty("scan").GetString()))
-                .Should().BeEquivalentTo([("L1-M2", 10m, "none"), ("L2-M2", 1.088m, "none")]);
+            meat.GetProperty("listLot").EnumerateArray().Select(l => (l.GetProperty("lotNumber").GetString(), l.GetProperty("quantity").GetDecimal(), l.GetProperty("scan").GetString())) // LOTX-1: hàng tươi đã quét tem trước khi ghi sổ
+                .Should().BeEquivalentTo([("L1-M2", 10m, "ok"), ("L2-M2", 1.088m, "ok")]);
             var issue = board.GetProperty("listIssue").EnumerateArray().Single();
             issue.GetProperty("status").GetString().Should().Be("Issued");
             issue.GetProperty("lineCount").GetInt32().Should().Be(3);

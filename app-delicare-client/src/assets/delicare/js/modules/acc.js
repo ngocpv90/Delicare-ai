@@ -6,14 +6,15 @@
  * Chứng từ kế toán (ACC-2), Khóa kỳ (ACC-4), Đối chiếu với AMIS (ACC-8): các khối bên dưới. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc;
-  const NAV = [['acc-voucher', 'Chứng từ kế toán'], ['crm-billing', 'Bảng kê thanh toán'], ['acc-amis-code', 'Khớp mã AMIS'], ['acc-amis-recon', 'Đối chiếu với AMIS'], ['acc-period', 'Khóa kỳ']];
+  // MENU-6 (D-201 c): Kế toán 5 → 3 mục – Khớp mã AMIS thành thẻ ở Danh mục, Đối chiếu với AMIS thành tab của Chốt sổ tháng (modules/menu6.js).
+  const NAV = [['acc-voucher', 'Chứng từ kế toán'], ['crm-billing', 'Bảng kê thanh toán'], ['acc-period', 'Chốt sổ tháng']];
   const FN = APP.FN || {};
   const def = (id, name) => { if (!FN[id]) FN[id] = { extra: true, ph: 'ACC', grp: 'Kế toán', fn: name, id, name, types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' }; };
-  NAV.forEach(([id, name]) => { if (id !== 'crm-billing') def(id, name); });
+  NAV.concat([['acc-amis-code', 'Khớp mã AMIS'], ['acc-amis-recon', 'Đối chiếu với AMIS']]).forEach(([id, name]) => { if (id !== 'crm-billing') def(id, name); });
 
-  /** Thanh chuyển nhanh 5 mục (bỏ mục không có quyền xem). */
+  /** Thanh chuyển nhanh 3 mục (bỏ mục không có quyền xem); Đối chiếu AMIS tô mục Chốt sổ tháng. */
   APP.accNav = current => `<div class="acc-nav mb">${NAV.filter(([id]) => Store.perm(id).access !== false)
-    .map(([id, name]) => `<a href="#/${id}" class="acc-nav-i ${id === current ? 'active' : ''}">${esc(name)}</a>`).join('')}</div>`;
+    .map(([id, name]) => `<a href="#/${id}" class="acc-nav-i ${id === (current === 'acc-amis-recon' ? 'acc-period' : current) ? 'active' : ''}">${esc(name)}</a>`).join('')}</div>`;
 
   // ---------- màn tạm (ACC-2 / ACC-4 / ACC-8) ----------
   const soon = (id, task, what) => APP.register(id, (el, f) => {
@@ -166,7 +167,7 @@
       el.querySelector('#avSteps').innerHTML = '<div class="acc-steps">'
         + `<div class="acc-step"><b>1</b><div><b>Xử lý dòng cần sửa</b><div class="small muted">Mỗi dòng lỗi có nút đi thẳng tới chỗ sửa</div><button class="btn sm mt" data-tab="need">Xem ${U.num(m.needsAction || 0)} dòng cần xử lý</button></div></div>`
         + `<div class="acc-step"><b>2</b><div><b>Gửi sang AMIS</b><div class="small muted">Chọn chứng từ sẵn sàng → tải file Excel mẫu AMIS (gửi API: ACC-7)</div><button class="btn sm mt" id="avAllReady">Chọn tất cả sẵn sàng (${U.num(m.readyCount || 0)})</button></div></div>`
-        + '<div class="acc-step"><b>3</b><div><b>Lập chứng từ trên AMIS</b><div class="small muted">Nhập file vào AMIS rồi đánh dấu đã lập; khóa kỳ ở mục Khóa kỳ</div></div></div></div>'
+        + '<div class="acc-step"><b>3</b><div><b>Lập chứng từ trên AMIS</b><div class="small muted">Nhập file vào AMIS rồi đánh dấu đã lập; khóa kỳ ở Chốt sổ tháng</div></div></div></div>'
         + (m.hasAmisCatalog ? '' : `<div class="notice warn mt">${I('alert')}<div>Chưa nhận danh mục AMIS – mọi chứng từ báo Lỗi tới khi nhập danh mục ở <a href="#/acc-amis-code">Khớp mã AMIS</a>.</div></div>`);
       hd.innerHTML = UI.kpis([
         UI.kpi('Doanh thu sẽ gửi', U.moneyShort(m.saleAmount || 0), `${U.num(m.saleCount || 0)} phiếu bán tháng · chưa VAT`, 'chart', 'green'),
@@ -419,7 +420,7 @@
  * API: PackagingNorm/GetMatrix · GetSupplies · SaveMeal · Submit. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc, FN = APP.FN || {};
-  if (!FN['log-packaging-norm']) FN['log-packaging-norm'] = { extra: true, ph: 'ACC', grp: 'Đóng gói & Giao hàng', fn: 'Định mức bao bì', id: 'log-packaging-norm', name: 'Định mức bao bì', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
+  if (!FN['log-packaging-norm']) FN['log-packaging-norm'] = { extra: true, ph: 'ACC', grp: 'Danh mục hệ thống', fn: 'Định mức bao bì', id: 'log-packaging-norm', name: 'Định mức bao bì', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
   const st = { extra: [] };
   const val = (v) => (v === null || v === undefined ? '' : String(+(+v).toFixed(3)));
 
@@ -439,48 +440,83 @@
       } });
   }
 
-  APP.register('log-packaging-norm', (el, f) => {
+  // GH-2.2 (D-198 i – mockup dong-goi-giao-hang màn Định mức bao bì): khuôn danh sách – tab Đang áp dụng · Bản nháp & chờ duyệt · Lịch sử phiên bản;
+  // chỉ số cạnh tên (n / 5 loại suất có định mức · bản nháp · phiếu xuất bao bì nháp); "Lưu bản nháp" ở đầu trang, "Gửi duyệt" ở đầu cột từng loại suất.
+  // Bỏ 3 thẻ chỉ số + dòng mô tả (chuyển xuống chú thích chân khung).
+  const nst = { tab: 'active' };
+  APP.register('log-packaging-norm', (el, f, p) => {
     f = f || FN['log-packaging-norm'];
+    if (p && ['active', 'draft', 'history'].includes(p.tab)) nst.tab = p.tab;
     const perm = Store.perm('log-packaging-norm'), rerender = () => APP.SCREENS['log-packaging-norm'](el, f, {});
-    el.innerHTML = APP.header(f, '', { noNote: true })
-      + '<div class="small muted mb">Số vật tư bao bì dùng cho <b>100 suất</b> theo loại suất. Khi Bếp ghi kết quả đóng gói, hệ thống lập phiếu xuất bao bì nháp theo ca = suất đạt × định mức; Nhân viên kho sửa được, không sửa thì tự ghi sổ khi hết ca. Sửa định mức phải gửi duyệt (như công thức món) – duyệt xong mới áp dụng.</div>'
-      + '<div id="pnBody"><div class="muted small">Đang tải…</div></div>';
+    const canEdit = perm.edit !== false;
+    el.innerHTML = APP.header(f, canEdit ? `<button class="btn primary" id="pnSave">${I('check')} Lưu bản nháp</button><button class="btn" id="pnAdd">${I('plus')} Thêm vật tư</button>` : '', { noNote: true, noSub: true })
+      + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" id="pnTabs"></div><div id="pnBody"><div class="muted small" style="padding:16px">Đang tải…</div></div><div class="ks-leg small muted" id="pnLeg"></div></div>';
     Store.query('PackagingNorm/GetMatrix', {}).then(x => {
       if (!el.isConnected) return;
       const box = el.querySelector('#pnBody'); if (!box) return;   // đã rời màn trước khi tải xong (#content dùng chung) – DMTC-4.13
-      if (!x.ok || !x.data) { box.innerHTML = `<div class="muted small">${esc(x.message || 'Không tải được định mức')}</div>`; return; }
+      if (!x.ok || !x.data) { box.innerHTML = `<div class="muted small" style="padding:16px">${esc(x.message || 'Không tải được định mức')}</div>`; return; }
       const d = x.data, meals = d.listMeal || [], rows = (d.listRow || []).concat(st.extra.filter(e => !(d.listRow || []).some(r => r.ingredientId === e.ingredientId)));
+      const hist = d.listHistory || [];
       const locked = m => m.workStatus === 'PendingApproval' || m.workStatus === 'Approved';
-      const canEdit = perm.edit !== false;
-      const cur = (r, m) => (m.workStatus ? (r.work || {})[m.code] : (r.active || {})[m.code]);
-      const head = m => `<th class="num" style="min-width:110px">${esc(m.label)}<div class="small muted" style="font-weight:400">${m.activeVersion ? `Đang áp dụng V${m.activeVersion}${m.activeFrom ? ' từ ' + U.date(m.activeFrom).slice(0, 5) : ''}` : 'Chưa có định mức'}</div>`
-        + (m.workStatus ? `<div>${UI.tag(m.workStatusName || m.workStatus, m.workStatus === 'Draft' ? 'orange' : 'blue')}</div>` : '')
-        + (canEdit && m.workStatus === 'Draft' ? `<button class="btn xs mt" data-sub="${m.code}">Gửi duyệt</button>` : '') + '</th>';
-      box.innerHTML = UI.kpis([
-        UI.kpi('Vật tư có định mức', U.num(rows.length), 'dòng ma trận', 'package', 'blue'),
-        UI.kpi('Loại suất áp dụng', `${U.num(meals.filter(m => m.activeVersion).length)} / ${U.num(meals.length)}`, meals.some(m => m.workStatus) ? 'có bản đang sửa / chờ duyệt' : 'không có bản đang sửa', 'check', 'green'),
-        UI.kpi('Phiếu xuất bao bì nháp', U.num(d.draftIssues || 0), d.autoPost ? 'tự ghi sổ khi hết ca' : 'tự ghi sổ đang tắt – kho ghi sổ tay', 'up', d.draftIssues ? 'orange' : 'green'),
-      ])
-        + '<div class="card panel"><div class="table-wrap"><table class="table dc-table"><thead><tr><th style="min-width:170px">Vật tư (số / 100 suất)</th><th>ĐVT</th>' + meals.map(head).join('') + '</tr></thead><tbody>'
-        + (rows.length ? rows.map((r, i) => `<tr><td><b>${esc(r.code || '')}</b><div class="small">${esc(r.name || '')}</div></td><td>${esc(r.unitName || '')}</td>`
+      const drafts = meals.filter(m => m.workStatus).length;
+      // Chỉ số cạnh tên màn.
+      const h1 = el.querySelector('.page-heading h1');
+      if (h1) h1.querySelectorAll('.ks-chips').forEach(z => z.remove());   // vẽ lại (đổi tab / tải lần 2) không nhân đôi chỉ số
+      if (h1) h1.insertAdjacentHTML('beforeend', `<span class="ks-chips"><span class="ks-chip g">${U.num(meals.filter(m => m.activeVersion).length)} / ${U.num(meals.length)} loại suất có định mức</span>${drafts ? `<button type="button" class="ks-chip o" data-pnt="draft">${U.num(drafts)} bản nháp / chờ duyệt</button>` : ''}${d.draftIssues ? `<span class="ks-chip o" title="${d.autoPost ? 'Tự ghi sổ khi hết ca' : 'Tự ghi sổ đang tắt – kho ghi sổ tay'}">${U.num(d.draftIssues)} phiếu xuất bao bì nháp</span>` : ''}</span>`);
+      el.querySelectorAll('[data-pnt]').forEach(c => c.onclick = () => { nst.tab = c.dataset.pnt; rerender(); });
+      const tabs = [['active', 'Đang áp dụng', meals.filter(m => m.activeVersion).length], ['draft', 'Bản nháp & chờ duyệt', drafts, true], ['history', 'Lịch sử phiên bản', hist.length]];
+      const tabsEl = el.querySelector('#pnTabs');
+      tabsEl.innerHTML = tabs.map(([k, l, n, w]) => `<button type="button" class="tab ${nst.tab === k ? 'active' : ''}" data-pnt="${k}">${esc(l)}<span class="dl-c ${w && n ? 'w' : ''}">${U.num(n)}</span></button>`).join('');
+      tabsEl.querySelectorAll('[data-pnt]').forEach(b => b.onclick = () => { nst.tab = b.dataset.pnt; history.replaceState(null, '', APP.href('log-packaging-norm?tab=' + nst.tab)); rerender(); });
+      const leg = el.querySelector('#pnLeg');
+      const save = el.querySelector('#pnSave'), add = el.querySelector('#pnAdd');
+      if (add) add.onclick = () => pickSupply(new Set(rows.map(r => r.ingredientId)), s => { st.extra.push({ ingredientId: s.ingredientId, code: s.code, name: s.name, unitName: s.unitName, active: {}, work: {} }); nst.tab = 'draft'; rerender(); });
+      if (nst.tab === 'history') {
+        if (save) save.hidden = true;
+        hist.forEach((h, i) => { h.Id = 'h' + i; });
+        leg.textContent = 'Mỗi lần sửa định mức tạo một phiên bản (như công thức món); duyệt xong phiên bản mới áp dụng cho phiếu xuất bao bì, phiên bản cũ hết dùng.';
+        UI.table(box, {
+          rows: hist, navKey: 'log-packaging-norm-h',
+          cols: [
+            { k: 'meal', label: 'Loại suất', render: h => `<b>${esc(h.mealLabel || h.meal)}</b>`, text: h => h.mealLabel || h.meal },
+            { k: 'v', label: 'Phiên bản', render: h => esc(h.versionCode || 'V' + h.versionNo), sortv: h => h.versionNo },
+            { k: 'from', label: 'Áp dụng từ', render: h => (h.effectiveFrom ? esc(U.date(h.effectiveFrom)) : '–'), sortv: h => h.effectiveFrom || '' },
+            { k: 'to', label: 'Đến', render: h => (h.effectiveTo ? esc(U.date(h.effectiveTo)) : '–'), sortv: h => h.effectiveTo || '' },
+            { k: 'ap', label: 'Duyệt lúc', render: h => (h.approvedAt ? esc(U.dt(h.approvedAt)) : '–'), sortv: h => h.approvedAt || '' },
+            { k: 'n', label: 'Số vật tư', num: true, render: h => U.num(h.lineCount), sortv: h => h.lineCount },
+            { k: 'st', label: 'Trạng thái', render: h => UI.tag(h.statusName || '', h.isActive ? 'green' : h.status === 'Draft' ? 'orange' : h.status === 'PendingApproval' ? 'blue' : ''), text: h => h.statusName || '' },
+          ],
+          list2: { item: 'phiên bản', unit: 'phiên bản', placeholder: 'Tìm loại suất, phiên bản', filters: [{ k: 'meal', label: 'Loại suất', get: h => h.mealLabel || h.meal, order: meals.map(m => m.label) }, { k: 'st', label: 'Trạng thái', get: h => h.statusName || '' }] },
+        });
+        return;
+      }
+      const draft = nst.tab === 'draft';
+      if (save) save.hidden = !draft;
+      const cur = (r, m) => (draft ? (m.workStatus ? (r.work || {})[m.code] : (r.active || {})[m.code]) : (r.active || {})[m.code]);
+      const editable = m => draft && canEdit && !locked(m);
+      const head = m => `<th class="num" style="min-width:120px">${esc(m.label)}<div class="small muted" style="font-weight:400">${draft
+        ? (m.workStatus ? esc((m.workStatusName || m.workStatus) + (m.workVersion ? ' · V' + m.workVersion : '')) : m.activeVersion ? 'sửa từ V' + m.activeVersion : 'chưa có định mức')
+        : (m.activeVersion ? `V${m.activeVersion}${m.activeFrom ? ' từ ' + U.date(m.activeFrom).slice(0, 5) : ''}` : 'chưa có định mức')}</div>`
+        + (draft && canEdit && m.workStatus === 'Draft' ? `<button type="button" class="btn xs primary mt" data-sub="${m.code}">Gửi duyệt</button>` : '') + '</th>';
+      const list = draft ? rows : rows.filter(r => meals.some(m => (r.active || {})[m.code]));
+      box.innerHTML = '<div class="table-wrap"><table class="table dc-table dt"><thead><tr><th style="min-width:170px">Vật tư (số / 100 suất)</th><th>Đơn vị tính</th>' + meals.map(head).join('') + '</tr></thead><tbody>'
+        + (list.length ? list.map(r => { const i = rows.indexOf(r); return `<tr><td><b>${esc(r.code || '')}</b><div class="small">${esc(r.name || '')}</div></td><td>${esc(r.unitName || '')}</td>`
           + meals.map(m => {
-            const v = cur(r, m), a = (r.active || {})[m.code], diff = m.workStatus && val(v) !== val(a);
-            return `<td class="num">${canEdit && !locked(m) ? `<input class="input" style="width:80px;text-align:right" type="number" min="0" step="any" data-r="${i}" data-m="${m.code}" value="${val(v)}">` : (v ? U.num(v) : '–')}`
+            const v = cur(r, m), a = (r.active || {})[m.code], diff = draft && m.workStatus && val(v) !== val(a);
+            return `<td class="num">${editable(m) ? `<input class="input" style="width:80px;text-align:right" type="number" min="0" step="any" data-r="${i}" data-m="${m.code}" value="${val(v)}">` : (v ? U.num(v) : '–')}`
               + (diff ? `<div class="small muted">đang áp dụng: ${a ? U.num(a) : '–'}</div>` : '') + '</td>';
-          }).join('') + '</tr>').join('') : `<tr><td colspan="${meals.length + 2}" class="muted small">Chưa có định mức – bấm "Thêm vật tư".</td></tr>`)
-        + '</tbody></table></div>'
-        + (canEdit ? `<div class="spread mt" style="flex-wrap:wrap;gap:8px"><button class="btn" id="pnAdd">${I('plus')} Thêm vật tư</button><button class="btn primary" id="pnSave">${I('check')} Lưu bản nháp</button></div>` : '')
-        + '<div class="small muted mt">Ô trống / 0 = không dùng. Lưu tạo bản nháp cho loại suất có thay đổi; loại suất đang chờ duyệt không sửa được. Phiếu xuất bao bì xem ở Kho › Xuất kho; chứng từ kế toán "Xuất bao bì" theo buổi.</div></div>';
+          }).join('') + '</tr>'; }).join('') : `<tr><td colspan="${meals.length + 2}" class="empty">${draft ? 'Chưa có vật tư – bấm "Thêm vật tư".' : 'Chưa có định mức đang áp dụng – lập ở tab Bản nháp & chờ duyệt.'}</td></tr>`)
+        + '</tbody></table></div>';
+      leg.textContent = draft
+        ? 'Số vật tư bao bì cho 100 suất theo loại suất. Ô trống / 0 = không dùng. "Lưu bản nháp" tạo bản nháp cho loại suất có thay đổi; loại suất đang chờ duyệt không sửa được; duyệt xong mới áp dụng.'
+        : 'Bếp ghi kết quả đóng gói → hệ thống lập phiếu xuất bao bì nháp theo ca = suất đạt × định mức; kho sửa được, không sửa thì tự ghi sổ khi hết ca. Phiếu xuất bao bì xem ở Kho › Xuất kho.';
       box.querySelectorAll('[data-sub]').forEach(b => b.onclick = () => UI.confirm(`Gửi duyệt định mức <b>${esc(meals.find(m => m.code === b.dataset.sub).label.toLowerCase())}</b>? Duyệt xong áp dụng từ hôm nay cho phiếu xuất bao bì.`,
         () => Store.act('PackagingNorm/Submit', { json: { meal: b.dataset.sub } }).then(r => { if (r.ok) { UI.toast(esc((r.res && r.res.responseMessage) || 'Đã gửi duyệt'), 'ok'); rerender(); } })));
-      const add = box.querySelector('#pnAdd');
-      if (add) add.onclick = () => pickSupply(new Set(rows.map(r => r.ingredientId)), s => { st.extra.push({ ingredientId: s.ingredientId, code: s.code, name: s.name, unitName: s.unitName, active: {}, work: {} }); rerender(); });
-      const save = box.querySelector('#pnSave');
       if (save) save.onclick = () => {
         const changed = meals.filter(m => !locked(m) && rows.some((r, i) => { const inp = box.querySelector(`[data-r="${i}"][data-m="${m.code}"]`); return inp && val(inp.value === '' ? null : +inp.value) !== val(cur(r, m)); }));
         if (!changed.length) { UI.toast('Chưa có thay đổi', 'warn'); return; }
         const jobs = changed.map(m => () => Store.act('PackagingNorm/SaveMeal', { json: { meal: m.code, listLine: rows.map((r, i) => ({ ingredientId: r.ingredientId, perHundred: +(box.querySelector(`[data-r="${i}"][data-m="${m.code}"]`) || {}).value || 0 })) } }));
-        jobs.reduce((p, j) => p.then(ok => (ok ? j().then(r => r.ok) : false)), Promise.resolve(true)).then(ok => { if (ok) { st.extra = []; UI.toast(`Đã lưu bản nháp ${changed.length} loại suất – bấm "Gửi duyệt" ở đầu cột`, 'ok'); rerender(); } });
+        jobs.reduce((pr, j) => pr.then(ok => (ok ? j().then(r => r.ok) : false)), Promise.resolve(true)).then(ok => { if (ok) { st.extra = []; UI.toast(`Đã lưu bản nháp ${changed.length} loại suất – bấm "Gửi duyệt" ở đầu cột`, 'ok'); rerender(); } });
       };
     });
   });
@@ -560,7 +596,7 @@
  * Loại đã có giao dịch: không đổi mã, không xóa – chuyển Ngừng dùng. API: PackagingType/GetAll · Insert · Update (form). */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc, FN = APP.FN || {};
-  if (!FN['log-packaging-type']) FN['log-packaging-type'] = { extra: true, ph: 'ACC', grp: 'Đóng gói & Giao hàng', fn: 'Loại hộp / khay', id: 'log-packaging-type', name: 'Loại hộp / khay', types: ['LS', 'CR', 'ED'], table: null, rel: [], st: 'MAPPED', note: '' };
+  if (!FN['log-packaging-type']) FN['log-packaging-type'] = { extra: true, ph: 'ACC', grp: 'Danh mục hệ thống', fn: 'Loại hộp / khay', id: 'log-packaging-type', name: 'Loại hộp / khay', types: ['LS', 'CR', 'ED'], table: null, rel: [], st: 'MAPPED', note: '' };
   const money = v => U.num(Math.round(+v || 0)) + '\u00a0đ';
 
   function edit(row, perm, done) {
@@ -588,9 +624,9 @@
   APP.register('log-packaging-type', (el, f) => {
     f = f || FN['log-packaging-type'];
     const perm = Store.perm('log-packaging-type'), reload = () => APP.SCREENS['log-packaging-type'](el, f, {});
-    el.innerHTML = APP.header(f, perm.add !== false ? `<button class="btn primary" id="ptAdd">${I('plus')} Thêm loại</button>` : '', { noNote: true })
-      + '<div class="small muted mb">Danh mục loại hộp / khay dùng khi giao, thu hồi, ghi thất thoát; <b>phí thất thoát / cái</b> áp vào bảng kê thanh toán cho phần vượt ngưỡng.</div>'
-      + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="ptBody"><div class="muted small">Đang tải…</div></div></div>';
+    // GH-2.2 (D-198 i): khuôn danh sách chuẩn – bỏ dòng mô tả dưới tên màn (ý nghĩa phí ghi ở chú thích chân khung).
+    el.innerHTML = APP.header(f, perm.add !== false ? `<button class="btn primary" id="ptAdd">${I('plus')} Thêm loại</button>` : '', { noNote: true, noSub: true })
+      + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="ptBody"><div class="muted small">Đang tải…</div></div><div class="ks-leg small muted">Phí thất thoát / cái áp vào bảng kê thanh toán cho phần hộp thất thoát vượt ngưỡng của khách. Loại đã có giao dịch không đổi mã, không xóa – chuyển Ngừng hoạt động.</div></div>';
     const add = el.querySelector('#ptAdd'); if (add) add.onclick = () => edit(null, perm, reload);
     Store.query('PackagingType/GetAll', { Page: 1, PageSize: 200 }).then(x => {
       if (!el.isConnected) return;

@@ -6,6 +6,7 @@ using AppDelicare.Model.Model;
 using AppDelicare.Services.Implement.Knowledge;
 using AppDelicare.Services.Interface;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace AppDelicare.Services.Implement.Agent
 {
@@ -95,6 +96,10 @@ namespace AppDelicare.Services.Implement.Agent
         public bool Mine { get; set; }
         /// <summary>Việc thư mục 98 (Source NOTE): đường dẫn ghi chú.</summary>
         public string? Path { get; set; }
+        /// <summary>HOME-1.2 (D-200 f): dòng WorkTask của việc (số CV-…, trạng thái NEW / DOING / DONE / AUTO_CLOSED / CANCELLED).</summary>
+        public Guid? TaskId { get; set; }
+        public string? TaskNo { get; set; }
+        public string? WorkStatus { get; set; }
     }
 
     public sealed class AgentTaskDeptModel
@@ -144,7 +149,30 @@ namespace AppDelicare.Services.Implement.Agent
         public string Status { get; set; } = "WAIT";
         public string Note { get; set; } = string.Empty;
         public bool CanOpen { get; set; }
+        /// <summary>HOME-1.3 (D-200 b): con số to + đơn vị của bước Cần chú ý / Có vấn đề (vd 2 · "mẻ lỗi / tạm giữ").</summary>
+        public decimal? KeyNumber { get; set; }
+        public string? KeyUnit { get; set; }
         public List<AgentFlowChainModel> ListChain { get; set; } = [];
+
+        public AgentFlowStepDayModel Copy() => new()
+        {
+            No = No, Name = Name, Dept = Dept, Agent = Agent, AgentName = AgentName, Screen = Screen, ScreenName = ScreenName, Status = Status, Note = Note, CanOpen = CanOpen,
+            KeyNumber = KeyNumber, KeyUnit = KeyUnit, ListChain = [.. ListChain],
+        };
+    }
+
+    /// <summary>HOME-1.3 (D-200 b): khối ① Tổng quan hoạt động của Trang chủ – 12 bước (chỉ đọc) + phạm vi của người xem.</summary>
+    public sealed class AgentHomeFlowModel
+    {
+        public DateTime Date { get; set; }
+        public DateTime GeneratedAt { get; set; }
+        /// <summary>true = mặc định xem cả chuỗi (Ban điều hành, quyền Luồng liên phòng, vai không có khâu riêng).</summary>
+        public bool All { get; set; }
+        /// <summary>Khâu của bộ phận người xem (viền nét đứt).</summary>
+        public List<int> ListMine { get; set; } = [];
+        /// <summary>Khâu hiện mặc định = khâu của mình + khâu liền kề.</summary>
+        public List<int> ListScope { get; set; } = [];
+        public List<AgentFlowStepDayModel> ListStep { get; set; } = [];
     }
 
     public sealed class AgentFlowDayModel
@@ -171,10 +199,12 @@ namespace AppDelicare.Services.Implement.Agent
         Task<IResult<AgentTaskModel>> CloseTask(AgentCloseTaskRequest request);
         Task<IResult<AgentFlowDayModel>> GetFlowDay(DateTime? date);
         Task<IResults<AgentCenterAgentModel>> GetChatAgents();
+        Task<IResult<AgentHomeFlowModel>> GetHomeFlow(DateTime? date);
+        Task<IResult<WorkTaskImportModel>> ImportTaskLedger(bool dryRun);
     }
 
     public sealed class AgentCenterService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IPermissionService permissions, ICommonService common,
-        IKnowledgeService knowledge, IAgentAdminService admin, IAgentFlowService flows) : IAgentCenterService
+        IKnowledgeService knowledge, IAgentAdminService admin, IAgentFlowService flows, IWorkTaskService workTasks, IMemoryCache cache) : IAgentCenterService
     {
         private static Result<T> Status<T>(int code, string message) => new() { ResponseCode = code, ResponseMessage = message };
 
@@ -356,7 +386,91 @@ namespace AppDelicare.Services.Implement.Agent
                 : report?.RunStatus == "Failed" ? NewStep(D[11], "BAD", "Job Báo cáo cuối ngày lỗi")
                 : past ? NewStep(D[11], "WARN", "Chưa gửi báo cáo cuối ngày")
                 : NewStep(D[11], "WAIT", "Gửi lúc 17:00"));
+
+            // HOME-1.3 (D-200 b): con số to + đơn vị cho bước Cần chú ý / Có vấn đề – lấy từ số đang ghép trong Note (bước 2, 12 không có số).
+            void Key(int no, decimal n, string unit)
+            {
+                var s = steps[no - 1];
+                if (s.Status is "WARN" or "BAD" && n > 0)
+                {
+                    s.KeyNumber = n; s.KeyUnit = unit;
+                }
+            }
+            int draftPlans = plans.Count(p => p.Status == ProductionPlanStatus.Draft);
+            Key(1, unconfirmed, "đơn chưa xác nhận");
+            Key(3, changes, "đề xuất đổi món chờ khách");
+            Key(4, draftPlans, "kế hoạch chưa duyệt");
+            if (shortage > 0) Key(5, shortage, "nguyên liệu còn thiếu"); else if (shared.StockBelowMin > 0) Key(5, shared.StockBelowMin, "nguyên liệu dưới định mức"); else Key(5, expired, "lô quá hạn còn tồn");
+            if (poLate > 0) Key(6, poLate, "PO quá hẹn giao"); else Key(6, poPending, "PO chờ duyệt / gửi");
+            if (bBad > 0) Key(7, bBad, "mẻ lỗi / tạm giữ"); else Key(7, batches.Count - bDone, "mẻ chưa đạt");
+            if (tempBad > 0) Key(8, tempBad, "lần đo ngoài ngưỡng"); else Key(8, hold, "mẻ tạm giữ chờ QA");
+            if (routes.Count == 0) Key(9, nOrder, "đơn chưa lập chuyến"); else Key(9, routes.Count - rDone, "chuyến chưa hoàn tất");
+            Key(10, lossQ, "hộp thất thoát");
+            if (cOver > 0) Key(11, cOver, "phản ánh quá hạn"); else Key(11, complaints.Count, "phản ánh đang mở");
             return steps;
+        }
+
+        /// <summary>D-200 j: 12 bước đệm 60 giây dùng chung mọi người cùng ngày – chỉ Trang chủ (nhiều người mở cùng lúc); Luồng liên phòng / sinh việc Agent tính tươi. Trả bản sao.</summary>
+        private async Task<List<AgentFlowStepDayModel>> StepsCachedAsync(DateTime day)
+        {
+            var list = await cache.GetOrCreateAsync($"agent:flow-steps:{day:yyyyMMdd}", async e =>
+            {
+                e.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60);
+                return await ComputeStepsAsync(day);
+            }) ?? [];
+            return [.. list.Select(s => s.Copy())];
+        }
+
+        /// <summary>
+        /// HOME-1.3 (D-200 b – bảng PROPOSED, anh duyệt cùng HOME-1.0 18/12; khâu theo mockup trang-chu bản 4): mã nhóm → (khâu của mình, khâu hiện mặc định = của mình + liền kề).
+        /// Theo <b>mã</b> nhóm (UserGroup.Code). null = cả chuỗi. Nhóm không có trong bảng → cả chuỗi. Kiêm nhiệm → gộp.
+        /// </summary>
+        public static readonly IReadOnlyDictionary<string, (int[] Mine, int[]? Scope)> GroupSteps = new Dictionary<string, (int[], int[]?)>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["CEO"] = ([], null), ["COO"] = ([], null), ["CEO-PMO"] = ([], null),
+            // ROLE-2 (D-202 c): NV kinh doanh / TP KD nhận Kế hoạch + Mua hàng + CSKH + đối soát = hợp khâu của SAL-SALES, SAL-CON, SAL-CS, OPS-SCM, OPS-PLAN; nhóm ngừng giữ dòng (0 người).
+            ["SAL-SALES"] = ([1, 2, 3, 4, 5, 6, 11], [1, 2, 3, 4, 5, 6, 7, 9, 11]), ["SAL-CON"] = ([1, 3], [1, 2, 3, 9, 11]), ["SAL-HEAD"] = ([1, 2, 3, 4, 5, 6, 11], [1, 2, 3, 4, 5, 6, 7, 9, 11]), ["SAL-CS"] = ([11], [9, 11]),
+            ["OPS-PLAN"] = ([2, 4], [1, 2, 4, 5]), ["OPS-KIT"] = ([7], [2, 4, 5, 7, 8, 9]), ["OPS-KIT-HEAD"] = ([7], [2, 4, 5, 7, 8, 9]),
+            ["OPS-WH"] = ([5], [4, 5, 6, 7]), ["OPS-KSTORE"] = ([5], [4, 5, 6, 7]), ["OPS-SCM"] = ([5, 6], [4, 5, 6, 7]), ["OPS-SCM-HEAD"] = ([5, 6], [4, 5, 6, 7]),
+            ["QA"] = ([8], [5, 7, 8]), ["OPS-LOG"] = ([9, 10, 11], [1, 7, 9, 10, 11]), ["OPS-DRV"] = ([9], [7, 9, 10, 11]), ["OPS-POS"] = ([9, 11], [1, 9, 11]),
+            ["FIN-ACC"] = ([10], [6, 9, 10, 12]), ["FIN-ACC-HEAD"] = ([10], [6, 9, 10, 12]), ["FIN-IT"] = ([12], [12]), // ROLE-2: trưởng kiểu cộng thêm = khâu của nhóm nhân viên; QL giao vận ∪ điểm phát
+        };
+
+        /// <summary>HOME-1.3 (D-200 b): Tổng quan hoạt động của Trang chủ – chỉ đọc, không cần quyền Trung tâm Agent.</summary>
+        public async Task<IResult<AgentHomeFlowModel>> GetHomeFlow(DateTime? date)
+        {
+            var (userId, perms) = await ViewerAsync();
+            DateTime day = (date ?? clock.Today).Date;
+            var steps = await StepsCachedAsync(day);
+            foreach (var s in steps)
+            {
+                s.CanOpen = permissions.IsAllowed(perms, s.Screen, PermissionAction.View);
+                s.ListChain = [];
+            }
+            var codes = await unitOfWork.DbContext.UserClaim.AsNoTracking().Where(c => c.UserId == userId && !c.IsDeleted)
+                .Join(unitOfWork.DbContext.UserGroup.AsNoTracking().Where(g => !g.IsDeleted && g.Code != null), c => c.UserGroupId, g => g.Id, (c, g) => g.Code!).ToListAsync();
+            var m = new AgentHomeFlowModel { Date = day, GeneratedAt = clock.Now, ListStep = steps };
+            bool all = perms.IsAdmin || permissions.IsAllowed(perms, "ai-flow", PermissionAction.View);
+            var mine = new SortedSet<int>();
+            var scope = new SortedSet<int>();
+            foreach (string code in codes)
+            {
+                if (!GroupSteps.TryGetValue(code, out var g))
+                {
+                    continue;
+                }
+                if (g.Scope == null)
+                {
+                    all = true;
+                    continue;
+                }
+                mine.UnionWith(g.Mine);
+                scope.UnionWith(g.Scope);
+            }
+            m.ListMine = [.. mine];
+            m.All = all || scope.Count == 0;
+            m.ListScope = m.All ? [.. steps.Select(s => s.No)] : [.. scope];
+            return Result<AgentHomeFlowModel>.Success(m, ConstantHelper.Message.GetAllSuccessfully);
         }
 
         private static readonly System.Globalization.CultureInfo Vi = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
@@ -375,7 +489,46 @@ namespace AppDelicare.Services.Implement.Agent
         // ---------------------------------------------------------------- Giao việc
         private sealed record Candidate(AgentTaskModel Task, string Screen);
 
-        private async Task<(List<AgentTaskModel> Tasks, int Approvals, Dictionary<string, KnowledgeTaskMark> Marks)> BuildTasksAsync(KnowledgeTaskDone? done)
+        /// <summary>
+        /// HOME-1.2 (D-200 f – map PROPOSED, anh duyệt cùng HOME-1.0 18/12): chữ "phụ trách" của cảnh báo / bước luồng → mã nhóm người dùng nhận việc (vai đầu tiên;
+        /// vai còn lại ghi ở mô tả). Theo <b>mã</b> nhóm (UserGroup.Code – đổi tên nhóm không hỏng). Không khớp → việc không gắn vai (người có quyền màn nguồn xử lý ở Trung tâm Agent).
+        /// </summary>
+        public static readonly IReadOnlyList<(string Owner, string Group)> OwnerGroups =
+        [
+            // ROLE-2 (D-202 l): kế hoạch / mua hàng / CSKH → NV kinh doanh; bảo trì → Bếp trưởng (OPS-KIT-HEAD); "Trưởng bếp" giữ OPS-KIT (trưởng kiểu cộng thêm cũng ở nhóm này); không trỏ nhóm ngừng.
+            ("Kinh doanh", "SAL-SALES"), ("Trưởng bếp", "OPS-KIT"), ("Bếp trưởng", "OPS-KIT"), ("Bảo trì", "OPS-KIT-HEAD"), ("Trưởng ca bếp", "OPS-KIT"), ("Bếp", "OPS-KIT"), ("Tổ vệ sinh", "OPS-KIT"), ("Kế hoạch sản xuất", "SAL-SALES"), ("Kế hoạch", "SAL-SALES"),
+            ("Nhân viên kho", "OPS-WH"), ("Quản lý kho", "OPS-SCM-HEAD"), ("Mua hàng", "SAL-SALES"), ("QA", "QA"), ("Điều phối giao vận", "OPS-LOG"), ("Giao vận", "OPS-LOG"), ("Kế toán", "FIN-ACC"),
+            ("CSKH", "SAL-SALES"), ("Điểm phát", "OPS-DRV"), ("Tài xế", "OPS-DRV"), ("Nhân sự", "FIN-HR"), ("IT", "FIN-IT"),
+        ];
+
+        /// <summary>Mã nhóm của vai phụ trách đầu tiên khớp bảng (chuỗi "Nhân viên kho, Mua hàng" → OPS-WH).</summary>
+        public static string? OwnerGroup(string? owner)
+        {
+            foreach (string part in (owner ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                foreach (var (o, g) in OwnerGroups)
+                {
+                    if (string.Equals(part, o, StringComparison.OrdinalIgnoreCase) || part.StartsWith(o + " ", StringComparison.OrdinalIgnoreCase)) // "Nhân viên kho ca sáng" → Nhân viên kho
+                    {
+                        return g;
+                    }
+                }
+            }
+            return null;
+        }
+
+        private static string WorkStatus(string? s) => s switch { WorkTaskCode.Done or WorkTaskCode.Cancelled => "DONE", WorkTaskCode.AutoClosed => "AUTO", _ => "OPEN" };
+
+        private static void Apply(AgentTaskModel t, Model.Entity.WorkTask w, IReadOnlyDictionary<Guid, string> names)
+        {
+            t.TaskId = w.Id; t.TaskNo = w.TaskNo; t.WorkStatus = w.Status; t.Status = WorkStatus(w.Status); t.OpenedAt = w.CreatedDate; t.ClosedAt = WorkTaskCode.IsOpen(w.Status) ? null : w.DoneAt;
+            t.ClosedBy = w.DoneByUserId is { } u ? names.GetValueOrDefault(u) : null; t.Note = w.ResultNote;
+        }
+
+        /// <summary>
+        /// Việc Agent (D-200 f): cảnh báo / bước luồng kẹt người xem thấy → đồng bộ WorkTask theo khóa nguồn (mở / tự đóng); + việc theo dõi (ghi chú 98 đã chuyển, Giao xử lý câu hỏi).
+        /// </summary>
+        private async Task<(List<AgentTaskModel> Tasks, int Approvals)> BuildTasksAsync(bool includeDone = true)
         {
             var (_, perms) = await ViewerAsync();
             DateTime today = clock.Today;
@@ -406,7 +559,6 @@ namespace AppDelicare.Services.Implement.Agent
             {
                 foreach (var s in (await ComputeStepsAsync(day)).Where(s => s.Status is "BAD" or "WARN" && !defs[s.No].AlertBacked))
                 {
-                    // Bước kẹt cả hôm nay lẫn ngày mai (vd PO quá hẹn) → 1 việc (hôm nay).
                     if (!flowSteps.Add(s.No))
                     {
                         continue;
@@ -442,51 +594,53 @@ namespace AppDelicare.Services.Implement.Agent
                     && (p[1] == today.ToString("yyyyMMdd") || p[1] == today.AddDays(1).ToString("yyyyMMdd"));
             }
 
-            var marks = await knowledge.UpdateTaskLedger(today, [.. cands.Select(c => new KnowledgeTaskOpen(c.Task.Key, c.Task.Title, c.Task.Agent))], CanJudge, done);
+            var seeds = cands.Select(c => new WorkTaskAgentSeed(c.Task.Key, c.Task.Title, c.Task.Detail, string.Join("\n", c.Task.ListTodo), c.Task.Severity, c.Task.Route, c.Task.CloseWhen,
+                OwnerGroup(c.Task.Owner), (KeyDateOf(c.Task.Key) ?? today).AddDays(1).AddSeconds(-1), c.Task.Agent)).ToList();
+            var rows = await workTasks.SyncAgentAsync(seeds, CanJudge);
+            var byKey = rows.GroupBy(r => r.SourceKey!, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+            await SyncNotesAsync();
+            var follow = await workTasks.FollowTasksAsync(includeDone);
+            var names = await CommonAccess.UserNamesAsync(unitOfWork.DbContext, rows.Select(r => r.DoneByUserId).Concat(follow.Select(f => f.Task.DoneByUserId)).Concat(follow.Select(f => f.Task.AssignedByUserId)));
             var list = new List<AgentTaskModel>();
             foreach (var c in cands)
             {
-                var t = c.Task;
-                if (marks.TryGetValue(t.Key, out var mk))
+                if (byKey.TryGetValue(c.Task.Key, out var w))
                 {
-                    t.OpenedAt = mk.OpenedAt;
-                    if (mk.State == "xu-ly")
-                    {
-                        t.Status = "DONE"; t.ClosedAt = mk.ClosedAt; t.ClosedBy = mk.By; t.Note = mk.Note;
-                    }
+                    Apply(c.Task, w, names);
                 }
+                list.Add(c.Task);
+            }
+            // Việc đã đóng trong ngày (tự đóng / đã xử lý) mà người xem kiểm được nguồn – bộ lọc "Đã xử lý hôm nay".
+            var present = list.Select(t => t.Key).ToHashSet(StringComparer.Ordinal);
+            foreach (var w in rows.Where(r => !WorkTaskCode.IsOpen(r.Status) && r.DoneAt >= today && !present.Contains(r.SourceKey!) && CanJudge(r.SourceKey!)))
+            {
+                var t = new AgentTaskModel
+                {
+                    Key = w.SourceKey!, Source = w.SourceKey!.StartsWith("FLOW:", StringComparison.Ordinal) ? "FLOW" : "ALERT", Severity = w.Severity == WorkTaskCode.Hot ? "HOT" : "WARN", Title = w.Title ?? string.Empty,
+                    Agent = w.CorrelationId ?? string.Empty, CloseWhen = w.Status == WorkTaskCode.AutoClosed ? "nguồn đã hết điều kiện" : null,
+                };
+                Apply(t, w, names);
                 list.Add(t);
             }
-            // Việc đã đóng trong ngày (tự đóng / đã xử lý) mà người xem kiểm được nguồn – hiện ở bộ lọc "Đã xử lý hôm nay".
-            var present = list.Select(t => t.Key).ToHashSet(StringComparer.Ordinal);
-            foreach (var mk in marks.Values.Where(m => m.State != "mo" && !present.Contains(m.Key) && CanJudge(m.Key)))
+            // Việc theo dõi: ghi chú thư mục 98 đã chuyển (NOTE:…) + "Giao xử lý" câu hỏi (QA_ASK).
+            foreach (var (w, mine) in follow)
             {
-                list.Add(new AgentTaskModel
+                bool note = w.SourceKey?.StartsWith("NOTE:", StringComparison.Ordinal) == true;
+                var t = new AgentTaskModel
                 {
-                    Key = mk.Key, Source = mk.Key.StartsWith("FLOW:", StringComparison.Ordinal) ? "FLOW" : "ALERT", Severity = "WARN", Title = mk.Title, Agent = mk.Agent,
-                    Status = mk.State == "xu-ly" ? "DONE" : "AUTO", OpenedAt = mk.OpenedAt, ClosedAt = mk.ClosedAt, ClosedBy = mk.By, Note = mk.Note,
-                    CloseWhen = mk.State == "tu-dong" ? "nguồn đã hết điều kiện" : null,
-                });
+                    Key = w.SourceKey ?? "WT:" + w.Id, Source = note ? "NOTE" : "QA", Severity = w.Severity == WorkTaskCode.Hot || (w.DueAt < clock.Now && WorkTaskCode.IsOpen(w.Status)) ? "HOT" : "WARN",
+                    Title = w.Title ?? string.Empty, Detail = Cut(w.Description, 400), Agent = note ? w.CorrelationId ?? "KNOW" : "VIVI",
+                    Owner = w.AssignedByUserId is { } by ? "Giao bởi " + names.GetValueOrDefault(by) : null, Dept = note ? "Việc agent theo dõi" : "Câu hỏi cần cải thiện",
+                    Due = w.DueAt?.ToString("dd/MM/yyyy"), CloseWhen = "người phụ trách đánh dấu Đã xử lý", Route = w.SourceRoute, SourceName = note ? "Việc theo dõi" : "Giám sát Trợ lý",
+                    Mine = mine, Path = note ? w.SourceKey![5..] : null,
+                };
+                Apply(t, w, names);
+                list.Add(t);
             }
-
-            // Việc agent ghi ở thư mục 98 (theo quyền thư mục kho của người xem).
-            var notes = (await knowledge.GetTasks(true)).ListData ?? [];
-            foreach (var n in notes)
-            {
-                bool closed = n.Status == "xong";
-                if (closed && n.CreatedAt.Date < today.AddDays(-1))
-                {
-                    continue;
-                }
-                list.Add(new AgentTaskModel
-                {
-                    Key = "NOTE:" + n.Path, Source = "NOTE", Severity = n.Overdue ? "HOT" : "WARN", Title = n.Title, Detail = Cut(n.Content, 400), Agent = n.Agent, Owner = n.Owner,
-                    Dept = "Việc agent theo dõi", Due = n.Due is { } due ? due.ToString("dd/MM/yyyy") : null, CloseWhen = "người phụ trách đánh dấu Đã xử lý", Route = "#/knowledge?path=" + Uri.EscapeDataString(n.Path),
-                    SourceName = "Kho tri thức › 98 Công việc", Status = closed ? "DONE" : "OPEN", OpenedAt = n.CreatedAt == DateTime.MinValue ? null : n.CreatedAt, Path = n.Path, Mine = false,
-                });
-            }
-            return (list, approvals, marks);
+            return (list, approvals);
         }
+
+        private static DateTime? KeyDateOf(string key) => WorkTaskService.KeyDate(key);
 
         private static string? Cut(string? s, int n) => s == null ? null : s.Length <= n ? s : s[..n].TrimEnd() + "…";
 
@@ -494,7 +648,7 @@ namespace AppDelicare.Services.Implement.Agent
 
         public async Task<IResult<AgentTaskBoardModel>> GetTasks(bool includeDone)
         {
-            var (list, approvals, _) = await BuildTasksAsync(null);
+            var (list, approvals) = await BuildTasksAsync(includeDone);
             var open = list.Where(t => t.Status == "OPEN").ToList();
             var board = new AgentTaskBoardModel
             {
@@ -506,7 +660,7 @@ namespace AppDelicare.Services.Implement.Agent
             return Result<AgentTaskBoardModel>.Success(board, ConstantHelper.Message.GetAllSuccessfully);
         }
 
-        /// <summary>"Đã xử lý": việc cảnh báo / bước luồng → dòng [xu-ly] trong sổ việc (người + ghi chú); việc thư mục 98 → trạng thái xong của chính ghi chú đó. Chỉ việc người xem đang thấy.</summary>
+        /// <summary>"Đã xử lý" (D-200 f): việc trong WorkTask → DONE (người + ghi chú). Chỉ việc người xem đang thấy.</summary>
         public async Task<IResult<AgentTaskModel>> CloseTask(AgentCloseTaskRequest request)
         {
             string key = (request.Key ?? string.Empty).Trim();
@@ -515,13 +669,7 @@ namespace AppDelicare.Services.Implement.Agent
             {
                 return Result<AgentTaskModel>.Fail($"Không lưu: {pii}");
             }
-            if (key.StartsWith("NOTE:", StringComparison.Ordinal))
-            {
-                var r = await knowledge.SetTask(new KnowledgeTaskSetRequest { Path = key[5..], Status = "xong", Note = note ?? "đã xử lý (Trung tâm Agent)" });
-                return r.ResponseCode == 200 ? Result<AgentTaskModel>.Success(new AgentTaskModel { Key = key, Source = "NOTE", Status = "DONE", ClosedAt = clock.Now, Note = note }, "Đã ghi Đã xử lý vào ghi chú việc")
-                    : Status<AgentTaskModel>(r.ResponseCode, r.ResponseMessage ?? "Không lưu được");
-            }
-            var (list, _, _) = await BuildTasksAsync(null);
+            var (list, _) = await BuildTasksAsync();
             var task = list.FirstOrDefault(t => t.Key == key);
             if (task == null)
             {
@@ -529,13 +677,149 @@ namespace AppDelicare.Services.Implement.Agent
             }
             if (task.Status != "OPEN")
             {
-                return Result<AgentTaskModel>.Success(task, task.Status == "AUTO" ? "Việc đã tự đóng – nguồn đã xử lý" : "Việc đã được đánh dấu Đã xử lý");
+                return Result<AgentTaskModel>.Success(task, task.Status == "AUTO" ? ConstantHelper.Message.WorkTaskAutoClosedAlready : ConstantHelper.Message.WorkTaskDoneAlready);
             }
-            var actor = currentActor.RequireActor();
-            string user = await unitOfWork.DbContext.User.AsNoTracking().Where(u => u.Id == actor.UserId).Select(u => u.UserName).FirstOrDefaultAsync() ?? "người dùng";
-            var (after, _, _) = await BuildTasksAsync(new KnowledgeTaskDone(task.Key, task.Title, task.Agent, user, note));
-            var res = after.FirstOrDefault(t => t.Key == key) ?? task;
-            return Result<AgentTaskModel>.Success(res, "Đã ghi Đã xử lý – ghi chú lưu vào kho tri thức (98 Công việc)");
+            var r = await workTasks.DoneByKey(task.TaskId is { } id ? "WT:" + id : key, note ?? "đã xử lý (Trung tâm Agent)");
+            if (r.ResponseCode != 200)
+            {
+                return Status<AgentTaskModel>(r.ResponseCode, r.ResponseMessage ?? "Không lưu được");
+            }
+            task.Status = "DONE"; task.WorkStatus = WorkTaskCode.Done; task.ClosedAt = r.Data?.DoneAt ?? clock.Now; task.ClosedBy = r.Data?.DoneByName; task.Note = note;
+            return Result<AgentTaskModel>.Success(task, ConstantHelper.Message.WorkTaskDoneAgent);
+        }
+
+        // ---------------------------------------------------------------- Chuyển sổ việc thư mục 98 → WorkTask (HOME-1.2, D-200 f)
+        /// <summary>
+        /// Chuyển 1 lần (chạy lại = 0): sổ việc theo ngày (<c>98 Công việc/_so-viec</c>) + ghi chú việc theo dõi thư mục 98 → WorkTask (SourceType AGENT).
+        /// Sổ việc: [xu-ly] → DONE (người + ghi chú), [tu-dong] → AUTO_CLOSED, [mo] ngày ≥ hôm nay → NEW, ngày cũ → AUTO_CLOSED ("việc ngày cũ").
+        /// Ghi chú: khóa NOTE:&lt;đường dẫn&gt;, assignee_id → người được giao, "Người phụ trách" (tên vai) → nhóm, Hạn → DueAt, xong → DONE.
+        /// Chỉ quản trị (IsAdmin). Không xóa / sửa tệp 98 (kho tri thức giữ làm lịch sử).
+        /// </summary>
+        public async Task<IResult<WorkTaskImportModel>> ImportTaskLedger(bool dryRun)
+        {
+            var (_, perms) = await ViewerAsync();
+            if (!perms.IsAdmin)
+            {
+                return Status<WorkTaskImportModel>(403, ConstantHelper.Message.WorkTaskForbidden);
+            }
+            var m = new WorkTaskImportModel { DryRun = dryRun };
+            var groups = await workTasks.GroupIdsByCodeAsync();
+            Guid? Group(string? owner)
+            {
+                string? code = OwnerGroup(owner);
+                if (code != null && groups.TryGetValue(code, out var g))
+                {
+                    return g;
+                }
+                m.NoGroup++;
+                return null;
+            }
+            var users = await unitOfWork.DbContext.User.AsNoTracking().Where(u => !u.IsDeleted && u.UserName != null).Select(u => new { u.Id, u.UserName }).ToListAsync();
+            var userByName = users.GroupBy(u => u.UserName!, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
+            Guid? UserOf(string? by)
+            {
+                if (string.IsNullOrWhiteSpace(by))
+                {
+                    return null;
+                }
+                var mm = System.Text.RegularExpressions.Regex.Match(by, @"\(([^()]+)\)\s*$");
+                string un = mm.Success ? mm.Groups[1].Value.Trim() : by.Trim();
+                return userByName.TryGetValue(un, out var id) ? id : null;
+            }
+            DateTime today = clock.Today;
+            var alertOwner = AlertTasks.ToDictionary(x => x.Key, x => x.Value.Owner);
+            foreach (var (day, marks) in await knowledge.ReadTaskLedgersAsync())
+            {
+                m.LedgerDays++;
+                foreach (var k in marks)
+                {
+                    m.LedgerKeys++;
+                    string[] p = k.Key.Split(':');
+                    string? owner = p[0] == "ALERT" && p.Length > 1 ? alertOwner.GetValueOrDefault(p[1])
+                        : p[0] == "FLOW" && p.Length > 2 && int.TryParse(p[2], out int no) && no >= 1 && no <= Defs.Length ? Defs[no - 1].Owner : null;
+                    DateTime keyDay = KeyDateOf(k.Key) ?? day;
+                    string status = k.State == "xu-ly" ? WorkTaskCode.Done : k.State == "tu-dong" || keyDay < today ? WorkTaskCode.AutoClosed : WorkTaskCode.New;
+                    string from = $"chuyển từ sổ việc 98 ngày {day:dd/MM/yyyy}" + (k.OpenedAt is { } o ? $", mở lúc {o:HH:mm}" : string.Empty);
+                    var t = new Model.Entity.WorkTask
+                    {
+                        SourceType = WorkTaskCode.Agent, SourceKey = k.Key, SourceRoute = p[0] == "ALERT" && p.Length > 1 ? CommonService.AlertScreens.TryGetValue(p[1], out var sc) ? "#/" + sc : null
+                            : p[0] == "FLOW" && p.Length > 2 && int.TryParse(p[2], out int n2) && n2 >= 1 && n2 <= Defs.Length ? "#/" + Defs[n2 - 1].Screen : null,
+                        Title = Cut(string.IsNullOrWhiteSpace(k.Title) ? k.Key : k.Title, 500)!, Severity = WorkTaskCode.Warn, AssigneeGroupId = Group(owner),
+                        DueAt = keyDay.AddDays(1).AddSeconds(-1), Status = status, CorrelationId = Cut(k.Agent, 100),
+                        DoneAt = status == WorkTaskCode.New ? null : k.ClosedAt ?? keyDay.AddDays(1).AddSeconds(-1),
+                        DoneByUserId = status == WorkTaskCode.Done ? UserOf(k.By) : null,
+                        ResultNote = status == WorkTaskCode.Done ? $"{k.By}: {k.Note ?? "đã xử lý"} ({from})" : status == WorkTaskCode.AutoClosed ? (k.State == "tu-dong" ? $"Tự đóng – nguồn đã xử lý ({from})" : $"{from} – việc ngày cũ") : from,
+                    };
+                    Count(m, t, await workTasks.ImportAsync(t, dryRun), $"{k.Key} → {status}");
+                }
+            }
+            var notes = (await knowledge.GetTasks(true)).ListData ?? [];
+            m.NoteTasks = notes.Count;
+            foreach (var n in notes)
+            {
+                var t = NoteTask(n, n.AssigneeId == null ? Group(n.Owner) : null);
+                Count(m, t, await workTasks.ImportAsync(t, dryRun), $"{t.SourceKey} → {t.Status}");
+            }
+            return Result<WorkTaskImportModel>.Success(m, dryRun ? "Chạy thử – chưa ghi" : "Đã chuyển sổ việc thư mục 98 sang WorkTask");
+        }
+
+        private static void Count(WorkTaskImportModel m, Model.Entity.WorkTask t, bool added, string line)
+        {
+            if (!added)
+            {
+                m.Skipped++;
+                return;
+            }
+            m.Created++;
+            if (t.Status == WorkTaskCode.Done) m.CreatedDone++;
+            else if (t.Status == WorkTaskCode.AutoClosed) m.CreatedAutoClosed++;
+            else m.CreatedOpen++;
+            if (m.ListLine.Count < 300) m.ListLine.Add(line);
+        }
+
+        /// <summary>Ghi chú việc theo dõi thư mục 98 → WorkTask (khóa NOTE:&lt;đường dẫn&gt;).</summary>
+        private Model.Entity.WorkTask NoteTask(KnowledgeTaskModel n, Guid? group)
+        {
+            bool done = n.Status == "xong";
+            return new Model.Entity.WorkTask
+            {
+                SourceType = WorkTaskCode.Agent, SourceKey = Cut("NOTE:" + n.Path, 300), SourceRoute = "#/knowledge?path=" + Uri.EscapeDataString(n.Path), Title = Cut(n.Title, 500)!,
+                Description = n.Content, Severity = n.Overdue ? WorkTaskCode.Hot : WorkTaskCode.Normal, AssigneeUserId = n.AssigneeId, AssigneeGroupId = n.AssigneeId == null ? group : null,
+                DueAt = n.Due?.Date.AddDays(1).AddSeconds(-1), Status = done ? WorkTaskCode.Done : n.AssigneeId != null ? WorkTaskCode.Doing : WorkTaskCode.New,
+                CorrelationId = Cut(n.Agent, 100), DoneAt = done ? clock.Now : null, ResultNote = done ? "Đã xong (chuyển từ ghi chú thư mục 98)" : null,
+            };
+        }
+
+        /// <summary>Ghi chú việc theo dõi mới tạo ở thư mục 98 (biên bản họp, công văn, agent ghi cong_viec) → WorkTask khi người xem mở Giao việc (D-200 f: một nguồn việc).</summary>
+        private async Task SyncNotesAsync()
+        {
+            var notes = (await knowledge.GetTasks(true)).ListData ?? [];
+            if (notes.Count == 0)
+            {
+                return;
+            }
+            var keys = notes.Select(n => Cut("NOTE:" + n.Path, 300)!).ToList();
+            var have = await unitOfWork.DbContext.WorkTask.AsNoTracking().Where(t => !t.IsDeleted && t.SourceKey != null && keys.Contains(t.SourceKey)).Select(t => new { t.SourceKey, t.Status }).ToListAsync();
+            var map = have.GroupBy(x => x.SourceKey!).ToDictionary(g => g.Key, g => g.First().Status);
+            Dictionary<string, Guid>? groups = null;
+            foreach (var n in notes)
+            {
+                string key = Cut("NOTE:" + n.Path, 300)!;
+                if (!map.TryGetValue(key, out var st))
+                {
+                    if (n.Status == "xong")
+                    {
+                        continue;
+                    }
+                    groups ??= await workTasks.GroupIdsByCodeAsync();
+                    string? code = OwnerGroup(n.Owner);
+                    await workTasks.ImportAsync(NoteTask(n, code != null && groups.TryGetValue(code, out var g) ? g : null), false);
+                }
+                else if (n.Status == "xong" && WorkTaskCode.IsOpen(st))
+                {
+                    await workTasks.DoneByKey(key, "Đã xong ở ghi chú thư mục 98");
+                }
+            }
         }
 
         // ---------------------------------------------------------------- Luồng liên phòng (ngày)
@@ -545,9 +829,13 @@ namespace AppDelicare.Services.Implement.Agent
         {
             var (_, perms) = await ViewerAsync();
             DateTime day = (date ?? clock.Today).Date;
-            var steps = await ComputeStepsAsync(day);
+            var steps = await ComputeStepsAsync(day); // màn Luồng liên phòng: số tươi (đệm 60 giây chỉ cho Trang chủ)
             var board = (await flows.GetFlows(day)).Data ?? new AgentFlowBoardModel();
-            var marks = await knowledge.UpdateTaskLedger(clock.Today, [], _ => false, null);
+            // HOME-1.2: việc Agent của bước nằm ở WorkTask (thay sổ việc thư mục 98).
+            var flowKeys = steps.Select(s => $"FLOW:{day:yyyyMMdd}:{s.No:00}").ToList();
+            var marks = (await unitOfWork.DbContext.WorkTask.AsNoTracking().Where(t => !t.IsDeleted && t.SourceKey != null && flowKeys.Contains(t.SourceKey)).ToListAsync())
+                .GroupBy(t => t.SourceKey!).ToDictionary(g => g.Key, g => g.OrderByDescending(x => x.CreatedDate).First());
+            var markNames = await CommonAccess.UserNamesAsync(unitOfWork.DbContext, marks.Values.Select(x => x.DoneByUserId));
             foreach (var s in steps)
             {
                 s.CanOpen = permissions.IsAllowed(perms, s.Screen, PermissionAction.View);
@@ -558,10 +846,11 @@ namespace AppDelicare.Services.Implement.Agent
                 }
                 if (marks.TryGetValue($"FLOW:{day:yyyyMMdd}:{s.No:00}", out var mk))
                 {
-                    s.ListChain.Add(new AgentFlowChainModel { At = mk.OpenedAt, Kind = "Giao việc", Text = $"\"{mk.Title}\" → {Defs[s.No - 1].Owner}", Status = "INFO" });
-                    if (mk.State != "mo")
+                    s.ListChain.Add(new AgentFlowChainModel { At = mk.CreatedDate, Kind = "Giao việc", Text = $"{mk.TaskNo} \"{mk.Title}\" → {Defs[s.No - 1].Owner}", Status = "INFO" });
+                    if (mk.Status is WorkTaskCode.Done or WorkTaskCode.AutoClosed)
                     {
-                        s.ListChain.Add(new AgentFlowChainModel { At = mk.ClosedAt, Kind = "Kết quả", Text = mk.State == "xu-ly" ? $"{mk.By} đánh dấu Đã xử lý{(mk.Note != null ? ": " + mk.Note : string.Empty)}" : "Tự đóng – nguồn đã xử lý", Status = "OK" });
+                        string by = mk.DoneByUserId is Guid b ? markNames.GetValueOrDefault(b, string.Empty) : string.Empty;
+                        s.ListChain.Add(new AgentFlowChainModel { At = mk.DoneAt, Kind = "Kết quả", Text = mk.Status == WorkTaskCode.Done ? $"{by} đánh dấu Đã xử lý{(string.IsNullOrWhiteSpace(mk.ResultNote) ? string.Empty : ": " + mk.ResultNote)}" : "Tự đóng – nguồn đã xử lý", Status = "OK" });
                     }
                 }
                 s.ListChain.Add(new AgentFlowChainModel { At = clock.Now, Kind = "Kiểm tra", Text = $"Trạng thái tính lúc {clock.Now:HH:mm}: {s.Note}", Status = s.Status is "OK" ? "OK" : s.Status is "BAD" ? "FAIL" : s.Status is "WARN" ? "WAIT" : "INFO" });
@@ -606,7 +895,7 @@ namespace AppDelicare.Services.Implement.Agent
                     a.LastLine = $"{last.At:dd/MM HH:mm} · {last.AskingUserName ?? (last.OnBehalfOf != null ? "Bot " + last.OnBehalfOf : "theo lịch")} · {last.Tool}";
                 }
             }
-            var (tasks, _, _) = await BuildTasksAsync(null);
+            var (tasks, _) = await BuildTasksAsync(false);
             var open = tasks.Where(t => t.Status == "OPEN").ToList();
             foreach (var a in agents)
             {

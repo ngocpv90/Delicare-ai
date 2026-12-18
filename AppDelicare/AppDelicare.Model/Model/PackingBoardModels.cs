@@ -21,6 +21,10 @@ namespace AppDelicare.Model.Model
     {
         public Guid Id { get; set; }
         public string? Name { get; set; }
+        /// <summary>GH-2.2 (D-198 c): giờ bắt đầu ca "HH:mm" (nút Ca trên thanh công cụ).</summary>
+        public string? StartTime { get; set; }
+        /// <summary>GH-2.2: số điểm giao của ca chưa đủ thực đơn (số trên nút Ca).</summary>
+        public int PointsOpen { get; set; }
     }
 
     public class PackingBoardDishModel
@@ -31,6 +35,9 @@ namespace AppDelicare.Model.Model
         public int BatchesTotal { get; set; }
         public bool Ready { get; set; }
         public bool AllPacked { get; set; }
+        /// <summary>GH-2.2 (D-198 d): món đếm được (đơn vị DecimalPrecision = 0) → số nguyên; UnitName = tên đơn vị.</summary>
+        public bool Counted { get; set; }
+        public string? UnitName { get; set; }
     }
 
     public class PackingBoardRowModel
@@ -44,6 +51,10 @@ namespace AppDelicare.Model.Model
         /// <summary>GH-1.2 (5.4): số chuyến + giờ xuất bến kế hoạch của chuyến cùng ca – nhóm điểm theo chuyến, chuyến đi sớm trước.</summary>
         public string? RouteNo { get; set; }
         public DateTime? RoutePlannedStart { get; set; }
+        /// <summary>GH-2.2: biển số xe của chuyến (dòng nhóm "CX xuất bến hh:mm · xe").</summary>
+        public string? RouteVehicle { get; set; }
+        /// <summary>GH-2 (mockup cột "Suất ca"): số suất của đơn trong ca (đơn giao theo ca – DeliveryOrder.MealQuantity); null = chưa tách ca.</summary>
+        public decimal? Meals { get; set; }
         public int DishesDone { get; set; }
         public int DishesTotal { get; set; }
         public bool Complete { get; set; }

@@ -83,6 +83,7 @@ const SCRIPTS = [
   'modules/kstore.js', // SCB-2.2 (D-164 d): Quản lý Kho › Kho bảo quản hôm nay – sau kho-today.js (APP.taskCard) và stock-disposal.js
   'modules/transfer.js', // KHO-2.5 (D-164 f, l): Quản lý Kho › Chuyển kho – APP.transferReceive dùng ở kho-today.js / kstore.js (gọi lúc bấm)
   'modules/my-tasks.js', // KD-1.5 (D-165 c): phần việc đầu Việc của tôi (hr-my) – sau kho-today.js (APP.taskCard)
+  'modules/home.js', // HOME-1.4 (D-200): Trang chủ + Giao việc – sau my-tasks.js (APP.myTasks) và hr.js (APP.selfCheck)
   'modules/purchase-slip.js', // PM-1 (D-180): Mua hàng 3 tab (Kế hoạch mua tuần · Phiếu mua · Gửi NCC) + Phê duyệt › Phiếu mua – sau kho.js (bọc wf-inbox)
   'modules/kitchen-today.js', // SCB-2.3 / 2.4b (D-161 e, D-162 g): Sản xuất › Bếp hôm nay – sau production.js (APP.batchStart)
   'modules/qc-review.js', // QA-1.3 / 1.4 (D-190): Hậu kiểm QA + Ghi ATTP hôm nay + Sổ ATTP – sau qc-shift / qc-temp / qc-clean / qc-issue
@@ -101,6 +102,8 @@ const SCRIPTS = [
   'modules/voice.js', // AI-27 (D-160): nhận giọng nói (🎤) + đọc to (🔈) cho trợ lý nổi / tab Chat – DCVOICE + APP.voiceBind – trước ai-assist.js
   'modules/ai-assist.js', // AI-26 (D-153 e, f): bộ vẽ câu trả lời an toàn + cuộc trò chuyện + nút robot / khung trợ lý nổi mọi màn – sau ai.js (APP.knowledgeMd, APP.agentRobot)
   'modules/kb-register.js', // AI-22.4 (D-141 i): sổ công văn, biên bản họp, việc tôi được giao – sau ai.js
+  'modules/menu6.js', // MENU-6 (D-201): màn chủ có tab (Chốt sổ tháng · Nhật ký hệ thống · Tin nhắn & bot) – sau acc.js, ghep.js, integration.js, admin.js
+  'modules/acc-ui.js', // ACC-UI-1 (D-204): Kế toán 3 màn một khuôn – Chứng từ kế toán · Bảng kê thanh toán · Chốt sổ tháng (4 tab) – sau acc.js, sales.js, menu6.js, catalog-home.js
   'modules/help.js', // AI-22.3 (D-141 l): nút "?" mọi màn + thư viện Hướng dẫn sử dụng – CUỐI danh sách
 ];
 const SCRIPT_BASE = 'assets/delicare/js/';

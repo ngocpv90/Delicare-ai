@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **386 khóa** trong 14 section.
+Tổng: **402 khóa** trong 14 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -176,11 +176,11 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Qc:HoldDecideHours` | int | 2 | Tạm giữ khẩn cấp: COO quyết Thả / Đề xuất hủy trong số giờ này – quá hạn nhắc COO + CEO. | – |
 | `BusinessRules:Qc:ReviewAlertGroups` | string[] | ["QA", "COO"] | Nhóm nhận nhắc quá hạn hậu kiểm. KHÔNG DÙNG (QA-1.2): nhắc hậu kiểm gửi theo quyền Sửa màn qc-review / Duyệt qc-hold, không theo tên nhóm (D-31). Giữ khóa để cấu hình cũ không lỗi. | D-31 |
 | `BusinessRules:Qc:ReviewDays` | int | 7 | QA-1.2: bảng Hậu kiểm QA đọc bản ghi của số ngày gần nhất này (thấy cả việc quá hạn hôm trước). | – |
-| `BusinessRules:Inventory:MinStockAlertGroups` | string[] | ["OPS-WH", "OPS-SCM", "OPS-SCM-HEAD", "SAL-SALES", "SAL-C… | Mặc định: Nhân viên kho, Mua hàng, Trưởng mua hàng & kho + các nhóm khối Kinh doanh (D-164 i). | D-164 |
+| `BusinessRules:Inventory:MinStockAlertGroups` | string[] | ["OPS-WH", "OPS-SCM-HEAD", "SAL-SALES", "SAL-HEAD"] | Mặc định (ROLE-2, D-202 l): Nhân viên kho, Quản lý kho + Nhân viên kinh doanh (mua hàng), TP kinh doanh (D-164 i). | D-202 |
 | `BusinessRules:KitchenStore:Enabled` | bool | – | Bật: "Cấp cho mẻ" trừ dòng phiếu xuất Nháp của Kho (số Xuất kho đã trừ phần kho bảo quản cấp). Tắt: màn kho bảo quản vẫn dùng được, Kho xuất như cũ. | – |
 | `BusinessRules:KitchenStore:SoonHours` | int | 4 | Còn ≤ số giờ này tới hạn giữ → "sắp hết hạn giữ" (vàng, Dùng trước). | – |
 | `BusinessRules:KitchenStore:DefaultYieldRatio` | decimal | 1m | Hệ số chín mặc định (kg sau nấu ÷ kg sơ chế) khi nguyên liệu chưa có số cân (KitchenYieldLog) trong Waste:AvgDays ngày. | – |
-| `BusinessRules:KitchenStore:AlertGroups` | string[] | ["OPS-KSTORE", "OPS-KIT"] | SCB-2.2 (D-164 d): nhóm nhận tin "lô quá hạn giữ ở kho bảo quản" (job KitchenHoldAlert) – mặc định Nhân viên kho bảo quản + Bếp (bếp trưởng). | D-164 |
+| `BusinessRules:KitchenStore:AlertGroups` | string[] | ["OPS-WH", "OPS-KIT"] | SCB-2.2 (D-164 d): nhóm nhận tin "lô quá hạn giữ ở kho bảo quản" (job KitchenHoldAlert) – mặc định Nhân viên kho (gồm kho bảo quản – ROLE-2) + Nhân viên bếp (Bếp trưởng nhận qua nhóm nhân viên). | D-164 |
 | `BusinessRules:Leftover:Enabled` | bool | – | – | – |
 | `BusinessRules:Purchase:WeeklyOrder` | bool | – | D-161 f: bật đơn mua tuần (job hằng ngày chỉ tạo đơn phát sinh). | D-161 |
 | `BusinessRules:Purchase:WeeklyCutoff` | string | "Saturday 17:00" | Giờ chốt đơn tuần: "&lt;thứ&gt; HH:mm" – mặc định Thứ 7 17:00. | – |
@@ -193,12 +193,23 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Waste:FewSamplesPerMonth` | int | 3 | D-162 c: dưới số phiếu / tháng này → cảnh báo "ít mẫu" khi so NCC. | D-162 |
 | `BusinessRules:Waste:StandardDays` | int | 60 | SCB-4.2 (D-162 d): số ngày lấy mẫu để đề xuất chuẩn / tính dải theo dao động. | D-162 |
 | `BusinessRules:Waste:MinBandPct` | decimal | 1m | SCB-4.2: dải tối thiểu ± điểm % quanh chuẩn khi độ lệch trung vị quá nhỏ (PROPOSED – BA/PO CONFIRM). | – |
-| `BusinessRules:Waste:AlertGroups` | string[] | ["OPS-SCM-HEAD", "OPS-SCM", "OPS-KIT"] | SCB-4.2: nhóm nhận cảnh báo hao hụt ngoài dải hằng ngày (job WasteAlertDaily). | – |
+| `BusinessRules:Waste:AlertGroups` | string[] | ["OPS-SCM-HEAD", "SAL-HEAD", "OPS-KIT"] | SCB-4.2: nhóm nhận cảnh báo hao hụt ngoài dải hằng ngày (job WasteAlertDaily) – ROLE-2: Quản lý kho, TP kinh doanh (mua hàng), Nhân viên bếp. | – |
+| `BusinessRules:Waste:StageTargetPct` | Dictionary<string, decimal> | – | HHN-1 (D-203 j – PROPOSED – BA/PO CONFIRM): chuẩn % từng khâu trên Tổng quan hao hụt (RECEIVE · PREP · COOK · SERVE · STOCK). PREP dùng chuẩn đã duyệt bình quân theo khối lượng khi có; STOCK = % giá trị nhập. | D-203 |
+| `BusinessRules:Waste:StageBadOverPct` | decimal | 10m | HHN-1: khâu vượt chuẩn quá số % này của chuẩn → đỏ (vượt ít hơn → cam). | – |
+| `BusinessRules:Waste:SupplierBadAmount` | decimal | 3_000_000m | HHN-1 (D-203 d): đánh giá NCC "Cần xem lại" khi tiền mất thêm trong tháng ≥ số này (đ). | D-203 |
+| `BusinessRules:Waste:SupplierBadOverPts` | decimal | 3m | HHN-1: "Cần xem lại" khi hao hụt sơ chế vượt chuẩn ≥ số điểm % này. | – |
+| `BusinessRules:Waste:SupplierBadOnTimePct` | decimal | 85m | HHN-1: "Cần xem lại" khi giao đúng hạn dưới % này. | – |
+| `BusinessRules:Waste:SupplierWarnShortPct` | decimal | 2m | HHN-1: "Theo dõi" khi giao thiếu trên % này. | – |
+| `BusinessRules:Waste:SupplierWarnOnTimePct` | decimal | 95m | HHN-1: "Theo dõi" khi giao đúng hạn dưới % này. | – |
+| `BusinessRules:Waste:CacheMinutes` | int | 5 | HHN-1: số phút đệm số liệu theo tháng (khâu, NCC). | – |
 | `BusinessRules:Menu:WeeklyLockTime` | string | "Friday 17:00" | D-162 h: "&lt;thứ&gt; HH:mm" – khóa thực đơn tuần sau (mặc định Thứ 6 17:00); trống = không khóa. | D-162 |
 | `BusinessRules:Menu:WeeklyLockEnabled` | bool | – | Tắt (mặc định) = không khóa / không nhắc – chạy như trước D-162. | D-162 |
 | `BusinessRules:Order:WeeklyLockTime` | string | "Friday 20:00" | KD-1.4 (D-165 i): "&lt;thứ&gt; HH:mm" – chốt lịch tuần sau (mặc định Thứ 6 20:00; mốc lập đơn mua tuần). Chỉ ghi nhận + nhãn, KHÔNG khóa sửa (sửa vẫn theo giờ chốt từng ngày). Trống = không có mốc. | D-165 |
 | `BusinessRules:Delivery:ArriveBeforeShiftMinutes` | int | 30 | GH-1.1 ④: giờ giao dự kiến của điểm = giờ bắt đầu ca − số phút này (khi khung giờ nhận của điểm không nằm trong ca). PROPOSED – BA/PO CONFIRM. | – |
 | `BusinessRules:Issue:ExtraWarnPercent` | decimal | 5m | XK-1 (D-195 d): số xuất (ca + bổ sung) của mẻ vượt định mức mẻ × (1 + % này) → vẫn xuất được nhưng bắt lý do, ghi "Vượt định mức" để Trưởng kho / COO hậu kiểm. PROPOSED – BA/PO CONFIRM (mặc định 5). | D-195 |
+| `BusinessRules:Issue:FefoToleranceDaysDry` | int | 30 | LOTX-1 (D-197 c): hàng khô – quét lô có hạn muộn hơn lô cũ nhất còn khả dụng QUÁ số ngày này mới hỏi lý do lệch FEFO (mặc định 30). | D-197 |
+| `BusinessRules:Issue:FefoToleranceDaysFresh` | int | 1 | LOTX-1 (D-197 c): hàng tươi / sơ chế / mát / đông – chênh hạn TỪ số ngày này trở lên thì hỏi lý do lệch FEFO (mặc định 1). | D-197 |
+| `BusinessRules:Issue:RequireScanFresh` | bool | true | LOTX-1 (D-197 e): hàng tươi / sơ chế / mát / đông bắt quét lô trước Ghi sổ – dòng chưa quét tách sang phiếu Nháp, phần còn lại vẫn ghi. Hàng khô không quét → trừ FEFO tự động. | D-197 |
 | `BusinessRules:OrderCutoffHourPreviousDay` | int | 20 | – | – |
 | `BusinessRules:OrderLockJobTime` | string | "20:00" | – | – |
 | `BusinessRules:MrpJobTime` | string | "20:30" | – | – |
@@ -211,7 +222,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:DeliveryTempMinC` | decimal | 60.0m | – | – |
 | `BusinessRules:KpiOnTimeDeliveryTargetPct` | decimal | 95.0m | – | – |
 | `BusinessRules:KpiIngredientToRevenueMaxPct` | decimal | 55.0m | – | – |
-| `BusinessRules:MenuFcBlocksSubmit` | bool | false | MENU-FC-1 (D-196, anh chốt 14/12/2026): suất FC% vượt mục tiêu chỉ **cảnh báo** – vẫn Gửi duyệt / Duyệt; COO thấy số suất vượt, mức cao nhất, bảng chi tiết, ghi chú người gửi (màn Thực đơn tuần, Việc của tôi, tin bot); Duyệt lưu vết "Duyệt với n suất FC vượt mục tiêu" vào `Menu.Note`. true = khóa như D-179 c cũ. Ô trống / thiếu công thức luôn khóa Gửi duyệt. |
+| `BusinessRules:MenuFcBlocksSubmit` | bool | – | MENU-FC-1 (D-196, anh chốt 14/12/2026): suất FC% vượt có khóa Gửi duyệt / Duyệt thực đơn tuần không. false (mặc định) = chỉ cảnh báo – COO thấy số suất vượt, mức cao nhất, chi tiết khi duyệt; true = khóa như D-179 c c… | D-196 |
 | `BusinessRules:KpiContainerLossMaxPct` | decimal | 3.0m | – | – |
 | `BusinessRules:ComplaintSlaHours` | Dictionary<string, int> | new() { ["HIGH"] = 4, ["MEDIUM"] = 24, ["LOW"] = 72 } | – | – |
 | `BusinessRules:ChecklistOffsetsMinutes` | Dictionary<string, int> | – | – | – |
@@ -224,6 +235,8 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:RecipeStandardServings` | decimal | 100 | Số suất chuẩn của định lượng công thức khi Recipe.StandardOutputQty trống (spec 5.2: 100 suất). | – |
 | `BusinessRules:RecipeCountUnitPerPortionMin` | decimal | 0.1m | WH2-E15-3 (UAT-FULL-2): nguyên liệu đơn vị đếm (Cái / Hũ / Cốc… – UnitMeasure.DecimalPrecision = 0) có định lượng / suất ngoài [Min; Max] → cảnh báo khi gửi duyệt công thức (vd 100 Hũ / suất do nhập nhầm g). PROPOSED … | – |
 | `BusinessRules:RecipeCountUnitPerPortionMax` | decimal | 10m | – | – |
+| `BusinessRules:RecipePackUnitCodes` | string[] | ["LO", "CHAI", "GOI", "HOP", "HU", "BICH", "TUI", "THUNG"… | KIT3-E16-1 (UAT-FULL-3): mã đơn vị bao gói (UnitMeasure.Code). Trong công thức nhiều dòng, nguyên liệu đơn vị này &gt; / suất → cảnh báo (vd "Sa tế 100 Lọ / 100 suất" = 1 lọ / suất). Công thức 1 dòng (bán nguyên hộp /… | – |
+| `BusinessRules:RecipePackUnitPerPortionMax` | decimal | 0.2m | – | – |
 | `BusinessRules:MealTypeDefaultShift` | Dictionary<string, string> | – | T13: ca giao mặc định theo loại suất (MealType → Shift.Code), D-19 / BUSINESS_RULES mục 0 (PROPOSED – BA/PO CONFIRM). | T13 |
 | `BusinessRules:MrpIncludeSafetyStock` | bool | true | T14 / D-12: MRP cộng tồn an toàn (InventoryPolicie.SafetyStock, không có thì Ingredient.SafetyStock) vào nhu cầu (PROPOSED – BA/PO CONFIRM). | T14 |
 | `BusinessRules:MrpOptionBufferPct` | decimal | 15m | T14.1 (anh chốt 2026-11-16, GAP-MRP-03): thực đơn có ≥ 2 lựa chọn cho cùng loại suất → số suất chia đều cho các lựa chọn rồi cộng thêm % dự phòng này cho mỗi lựa chọn (0 = tắt). Thực đơn 1 lựa chọn không cộng. | T14.1 |
@@ -271,6 +284,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:MenuCycleWeeks` | int | 4 | UI-6.11 (D-89 b): chu kỳ thực đơn (tuần) – tự lập nháp tuần N = nhân bản tuần N − chu kỳ. | UI-6.11 |
 | `BusinessRules:MenuNoRepeatDays` | int | 14 | UI-6.11 (D-89 d): gợi ý món ưu tiên món chưa dùng trong số ngày này. | UI-6.11 |
 | `BusinessRules:BillingMonthNoticeDay` | int | 1 | UI-6.9: ngày trong tháng bot báo bảng kê tháng trước (1 = ngày 1). | UI-6.9 |
+| `BusinessRules:BillingRemindAfterDays` | int | 3 | ACC-UI-1 (D-204 h, D-131 f): khách chưa xác nhận bảng kê sau N ngày kể từ lúc gửi (gửi email hoặc "đã gửi tay") → job BillingConfirmReminder nhắc Kế toán nhắc khách (0 = tắt). | D-204 |
 | `BusinessRules:ContainerLossFee` | Dictionary<string, decimal> | new(StringComparer.OrdinalIgnoreCase) | BIZ-3.2: phí / khay thất thoát vượt ngưỡng theo loại khay – CŨ: từ PKG-FEE phí đặt ở danh mục Loại hộp / khay (bảng PackagingType); mục này chỉ dùng cho loại không có trong danh mục. | BIZ-3.2 |
 | `BusinessRules:GoodsReceiptOverReceivePct` | decimal | 10m | T15 (anh chốt 2026-11-16): được nhận vượt số đặt tối đa bao nhiêu % mỗi dòng PO (GAP-PUR-04). | T15 |
 | `BusinessRules:LotLabel:WidthMm` | double | 50 | – | – |
@@ -341,6 +355,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:PackagingOutOnDelivery` | bool | true | BE2.5 (spec 10.3 pod "Ghi PackagingLedger OUT nếu đóng khay"): bàn giao không gửi số khay → tự ghi OUT = suất khách nhận × , loại = loại bao bì của kết quả đóng gói của đơn, không có thì . false = chỉ ghi khi bàn giao… | BE2.5 |
 | `BusinessRules:PackagingDefaultType` | string | "KHAY" | – | – |
 | `BusinessRules:PackagingUnitsPerMeal` | decimal | 1m | – | – |
+| `BusinessRules:PackagingUnitsPerMealByType` | Dictionary<string, decimal> | new(StringComparer.OrdinalIgnoreCase) | GH-2b (D-198, chốt theo ủy quyền 16/12/2026): số khay / hộp mỗi suất theo loại (mã danh mục PackagingType) – khay inox, hộp giữ nhiệt cá nhân 1 / suất; thùng giữ nhiệt chở chung nhiều suất (0,02 = 1 thùng / 50 suất). … | D-198 |
 
 ## Clients
 
@@ -433,6 +448,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `Integration:Misa:ExcelColumns` | Dictionary<string, List<string>> | new(StringComparer.OrdinalIgnoreCase) | ACC-2 (D-131 e): cột Excel theo mẫu "Thêm bằng Excel" của AMIS – loại chứng từ (SALE, PURCHASE, ISSUE, FG_IN, FG_OUT, STOCK_OTHER) → ["Tiêu đề cột:trường"] (trường: date, number, desc, objectCode, objectName, code, na… | D-131 |
 | `Integration:Misa:CloseDueDay` | int | 10 | ACC-4 (D-131 h): hạn khóa kỳ = ngày N tháng sau (10); bot nhắc Kế toán từ ngày N (5) nếu kỳ trước chưa khóa. | D-131 |
 | `Integration:Misa:CloseRemindFromDay` | int | 5 | – | – |
+| `Integration:Misa:VoucherCacheSeconds` | int | 60 | ACC-UI-1 (D-204 f): đệm chứng từ của kỳ (giây) – mở Chứng từ kế toán / Chốt sổ tháng nhanh; xóa khi tải Excel / đánh dấu / ghi nhận bảng kê. 0 = không đệm. | D-204 |
 | `Integration:Misa:SnapshotKeep` | int | 30 | Danh mục AMIS lưu tối đa N bản chụp (cũ hơn vẫn còn trong tài liệu đính kèm, chỉ không đọc). | – |
 | `Integration:Misa:PrepConversionEnabled` | bool | – | KHO-3.2 (D-182 j): chứng từ "Chuyển đổi sơ chế" (xuất mã nhận / nhập mã sơ chế cùng tổng tiền) – tắt tới khi Kế toán xác nhận cách hạch toán (PROPOSED – BA/PO CONFIRM). | D-182 |
 

@@ -38,7 +38,7 @@ namespace AppDelicare.Services.Implement
                 decimal shortage = need - available;
                 Guid unitId = group.First().UnitId;
                 var rows = await InventoryLotRules.LoadAsync(db, today, _rules.ExpiringLotDays, issue.WarehouseId, group.Key.IngredientId,
-                    prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince);
+                    prepFull: _rules.Prep.IsFull, fullSince: _rules.Prep.FullSince, issueRules: _rules.Issue);
                 if (own != null)
                 {
                     foreach (var r in rows.Where(r => own.ContainsKey(r.BalanceId)))

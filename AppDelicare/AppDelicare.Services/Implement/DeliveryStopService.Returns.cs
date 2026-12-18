@@ -107,11 +107,12 @@ namespace AppDelicare.Services.Implement
                 var loc = (d.CustomerDeliveryLocationId ?? d.DeliveryLocationId) is { } lid ? await db.CustomerDeliveryLocation.AsNoTracking().FirstOrDefaultAsync(l => l.Id == lid) : null;
                 var customer = await db.Customer.AsNoTracking().FirstOrDefaultAsync(c => c.Id == d.CustomerId);
                 var rows = await db.PackagingLedger.AsNoTracking().Where(l => !l.IsDeleted && l.CustomerId == d.CustomerId).Select(l => new { l.PackagingType, l.TransactionType, l.Quantity }).ToListAsync();
+                string defaultType = await PackagingRules.DefaultTypeAsync(db, d.OrderId, _rules);
                 var model = new StopHandoverModel
                 {
-                    StopId = stop.Id, CustomerName = customer?.DisplayName ?? customer?.Name, LocationName = loc?.Name, PlannedMeals = stop.PlannedMealQty ?? d.MealQuantity ?? 0m,
-                    ContactName = loc?.ContactName, ContactPhone = loc?.ContactPhone, DefaultPackagingType = await PackagingRules.DefaultTypeAsync(db, d.OrderId, _rules),
-                    TempMinC = _rules.DeliveryTempMinC, PackagingUnitsPerMeal = _rules.PackagingOutOnDelivery ? _rules.PackagingUnitsPerMeal : 0m,
+                    StopId = stop.Id, DeliveryOrderId = d.Id, CustomerName = customer?.DisplayName ?? customer?.Name, LocationName = loc?.Name, PlannedMeals = stop.PlannedMealQty ?? d.MealQuantity ?? 0m,
+                    ContactName = loc?.ContactName, ContactPhone = loc?.ContactPhone, DefaultPackagingType = defaultType,
+                    TempMinC = _rules.DeliveryTempMinC, PackagingUnitsPerMeal = _rules.PackagingOutOnDelivery ? PackagingRules.UnitsPerMeal(_rules, defaultType) : 0m,
                     ListTray = [.. rows.Where(r => r.PackagingType != null).GroupBy(r => r.PackagingType!).Select(g => new StopTrayModel
                     {
                         PackagingType = g.Key, Label = TypeLabel(g.Key), AtCustomer = Math.Max(0, g.Sum(r => PackagingRules.Sign(r.TransactionType) * r.Quantity)),

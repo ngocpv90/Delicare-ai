@@ -38,7 +38,10 @@ namespace AppDelicare.Services.Implement
                 var vehs = await db.Vehicle.AsNoTracking().Where(v => vehIds.Contains(v.Id)).ToDictionaryAsync(v => v.Id, v => (v.LicensePlate ?? v.Code) + (v.VehicleType == null ? string.Empty : " · " + v.VehicleType));
                 var drvIds = routes.Where(r => r.DriverId != null).Select(r => r.DriverId!.Value).Distinct().ToList();
                 var drvs = await db.Employee.AsNoTracking().Where(e => drvIds.Contains(e.Id)).ToDictionaryAsync(e => e.Id, e => e.FullName);
-                var shiftIds = dos.Where(d => d.ShiftId != null).Select(d => d.ShiftId!.Value).Distinct().ToList();
+                // GH-2.5: ca còn đơn đã chốt chưa có đơn giao (chưa lập chuyến) cũng hiện trong danh sách ca – để Lập chuyến / Lập chuyến giống lần trước.
+                var waiting = await CandidatesAsync(day, null);
+                var shiftIds = dos.Where(d => d.ShiftId != null).Select(d => d.ShiftId!.Value)
+                    .Concat(waiting.Where(w => w.ShiftId != null).Select(w => w.ShiftId!.Value)).Distinct().ToList();
                 var shifts = await db.Shift.AsNoTracking().Where(s => shiftIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id);
                 string? ShiftName(Guid? id) => id is { } k && shifts.TryGetValue(k, out var s) ? s.Name ?? s.Code : null;
                 Guid? RouteShift(Guid routeId) { var ids = dos.Where(d => d.DeliveryRouteId == routeId && d.ShiftId != null).Select(d => d.ShiftId!.Value).Distinct().ToList(); return ids.Count == 1 ? ids[0] : null; }
@@ -55,6 +58,13 @@ namespace AppDelicare.Services.Implement
                         ShiftId = d.ShiftId, ShiftName = ShiftName(d.ShiftId),
                     };
                 }
+                // GH-2.1 ⑥: trạng thái yêu cầu duyệt xếp thiếu hàng mới nhất của từng chuyến (Từ chối / Hủy cũ hơn yêu cầu đang chờ không hiện).
+                var routeIdList = routes.Select(r => r.Id).ToList();
+                var loadShort = (await db.ApprovalRequest.AsNoTracking()
+                    .Where(a => !a.IsDeleted && a.BusinessType == DeliveryRules.LoadShortBusinessType && a.BusinessId != null && routeIdList.Contains(a.BusinessId.Value)
+                        && a.RequestStatus != ApprovalRequestService.Cancelled)
+                    .Select(a => new { RouteId = a.BusinessId!.Value, a.RequestStatus, a.RequestNo, a.CreatedDate }).ToListAsync())
+                    .GroupBy(a => a.RouteId).ToDictionary(g => g.Key, g => g.OrderByDescending(a => a.CreatedDate).First());
                 var model = new DispatchBoardModel { Date = day };
                 foreach (var r in routes)
                 {
@@ -67,6 +77,13 @@ namespace AppDelicare.Services.Implement
                         PointsComplete = points.Count(p => p.Complete), CanLoad = points.Count != 0 && points.All(p => p.Complete) && OpenRoute.Contains(r.Status),
                         Loaded = points.Count != 0 && dos.Where(d => d.DeliveryRouteId == r.Id).All(d => loadedIds.Contains(d.Id)), ListPoint = points,
                     });
+                    if (loadShort.TryGetValue(r.Id, out var ls))
+                    {
+                        var m = model.ListRoute[^1];
+                        m.LoadApproval = ls.RequestStatus switch { ApprovalRequestService.Approved => "APPROVED", ApprovalRequestService.Rejected => "REJECTED", _ => "PENDING" };
+                        m.LoadApprovalName = m.LoadApproval switch { "APPROVED" => "Đã duyệt xếp", "REJECTED" => "Từ chối xếp thiếu", _ => "Chờ duyệt xếp" };
+                        m.LoadApprovalNo = ls.RequestNo;
+                    }
                 }
                 model.ListUnassigned = [.. dos.Where(d => d.DeliveryRouteId == null && d.Status == DeliveryOrderStatus.Planned).OrderBy(d => d.PlannedDeliveryTime).Select(Point)];
                 model.ListRedeliver = [.. dos.Where(d => d.Status == DeliveryOrderStatus.Failed).OrderBy(d => d.PlannedDeliveryTime).Select(Point)];
@@ -77,7 +94,7 @@ namespace AppDelicare.Services.Implement
                 model.ListShift = [.. shifts.Values.OrderBy(s => s.StartTime ?? TimeSpan.MaxValue).ThenBy(s => s.Code, StringComparer.Ordinal).Select(s => new DispatchShiftModel
                 {
                     Id = s.Id, Code = s.Code, Name = s.Name ?? s.Code, StartTime = s.StartTime, EndTime = s.EndTime,
-                    RouteCount = model.ListRoute.Count(r => r.ShiftId == s.Id), PointCount = dos.Count(d => d.ShiftId == s.Id),
+                    RouteCount = model.ListRoute.Count(r => r.ShiftId == s.Id), PointCount = dos.Count(d => d.ShiftId == s.Id), WaitingCount = waiting.Count(w => w.ShiftId == s.Id),
                 })];
                 return Result<DispatchBoardModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }

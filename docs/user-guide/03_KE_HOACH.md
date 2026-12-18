@@ -18,8 +18,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 | Menu › Mục | screen-id | OPS-PLAN |
 |---|---|---|
-| Việc của tôi › Việc của tôi | `hr-my` | X |
-| Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt |
+| Trang chủ › Trang chủ | `home` | X |
+| Trang chủ › Giao việc | `wf-task` | X |
 | Điều hành › Bảng điều hành | `dash-exec` | X |
 | Điều hành › Chỉ số kinh doanh | `kpi-daily` | X |
 | Điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) |
@@ -32,7 +32,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | Q |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | Q |
-| Mua hàng › Mua hàng | `scm-purchase` | X |
+| Mua hàng › Kế hoạch & phiếu mua | `scm-purchase` | X |
 | Mua hàng › Nguyên liệu | `scm-ingredient` | S |
 | Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X |
 | Sản xuất › Bếp hôm nay | `prod-kitchen-today` | X |
@@ -47,8 +47,9 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Chất lượng & ATTP › Kiểm tra theo ca / mẻ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-checklist-result` | X |
 | Chất lượng & ATTP › Nhật ký nhiệt độ (tab của Ghi ATTP hôm nay, không lên menu) | `qc-temperature` | X |
 | Chất lượng & ATTP › Vệ sinh khay hộp (tab của Ghi ATTP hôm nay, không lên menu) | `qc-cleaning` | X |
-| Đóng gói & Giao hàng › Định mức bao bì | `log-packaging-norm` | S |
+| Danh mục hệ thống › Danh mục | `sys-catalog` | X |
 | Danh mục hệ thống › Dây chuyền & trạm bếp | `prod-line` | Q |
+| Danh mục hệ thống › Định mức bao bì | `log-packaging-norm` | S |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X |
 | Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X |
 | Tài liệu & Tri thức › 30 Thực đơn & Công thức | `knowledge?folder=30` | X |
@@ -76,7 +77,7 @@ Mặc định **không có quyền duyệt**: duyệt công thức, **Khóa & á
 ## 4. Thao tác từng bước
 
 ### 4.1 Món ăn – `menu-dish`
-**Danh sách (DMTC-1, D-168):** Mã · Tên món · Nhóm món · **Nguyên liệu chính** (Gà, vịt · Lợn · Bò · Cá, hải sản · Trứng · Đậu, nấm · Rau củ · Khác – theo nguyên liệu đạm nặng nhất của công thức đang dùng; chưa có công thức thì đoán theo tên món; nhãn **lệch tên** khi tên món gợi ý loại khác công thức) · Công thức (N nguyên liệu / Chưa có) · CP NVL / suất (chỉ người có quyền xem giá). Tab: **Tất cả · Chưa có công thức · Tên lệch công thức · Thiếu giá NCC** (quyền giá). Lọc: Nhóm món · Nguyên liệu chính · Công thức · Trạng thái.
+**Danh sách (DMTC-1, D-168):** Mã · Tên món · Nhóm món · **Nguyên liệu chính** (Gà, vịt · Lợn · Bò · Cá, hải sản · Trứng · Đậu, nấm · Rau củ · Khác – theo nguyên liệu đạm nặng nhất của công thức đang dùng; chưa có công thức thì đoán theo tên món; nhãn **lệch tên** khi tên món gợi ý loại khác công thức) · Công thức (N nguyên liệu / Chưa có) · CP NVL / suất (chỉ người có quyền xem giá). Tab: **Tất cả · Chưa có công thức · Tên lệch công thức · Thiếu giá NCC** (quyền giá). **Sửa món lệch tên trong 2 bấm (KH-TEST-1, D-199):** dòng lệch tên có nút **Sửa công thức** (quyền Thêm công thức) – món đã có bản Nháp / Chờ duyệt thì mở bản đó, chưa có thì tạo bản Nháp sao chép bản đang dùng → mở tab Công thức, tô và đặt con trỏ ở nguyên liệu chính để đổi ngay. Lọc: Nhóm món · Nguyên liệu chính · Công thức · Trạng thái.
 
 **Cách tìm và lọc (DMTC-1, D-168 – mọi danh sách):** ô tìm **không cần gõ dấu**, gõ nhiều từ bất kỳ thứ tự ("ca chim kho" ra "Cá chim kho …"; "suon" ra "Sườn …"), chữ khớp tô vàng. Nút lọc thả xuống chọn được **nhiều giá trị** (số bên cạnh = số dòng còn lại theo các lọc khác; > 8 lựa chọn có ô tìm; "Bỏ chọn"); lọc đang dùng hiện thành **thẻ có ✕** + "Xóa tất cả". Tab dưới tiêu đề là **việc cần xử lý** (có số). Mỗi trang 50 dòng (đổi 25 / 100 ở chân bảng). Bấm một dòng → trang chi tiết: nút **‹ n / N ›** (hoặc phím ← →) đi qua đúng các dòng **đang lọc**, **Danh sách** quay lại giữ nguyên tìm / lọc / tab / trang. Menu trái: nút **‹ Thu gọn** ở chân menu, hệ thống nhớ cho lần sau (máy tính).
 

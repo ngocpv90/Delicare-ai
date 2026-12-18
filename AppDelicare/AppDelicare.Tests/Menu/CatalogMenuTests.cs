@@ -94,7 +94,7 @@ namespace AppDelicare.Tests.Menu
             var cat = Catalog();
             var order = cat.GetProperty("menuOrder").EnumerateArray().Select(x => x.GetString()!).ToList();
             order.Should().NotContain(["Mua hàng & Kho", "Sản xuất & Giá thành", "Tích hợp & Chỉ số", "Database Architecture", "Phê duyệt"]);
-            order.Should().StartWith(["Việc của tôi", "Điều hành"]);
+            order.Should().StartWith(["Trang chủ", "Điều hành"]); // HOME-1 (D-200 a)
             order.Should().ContainInOrder("Mua hàng", "Quản lý Kho");
             var exec = cat.GetProperty("menuGroups").EnumerateArray().Single(g => g.GetProperty("name").GetString() == "Điều hành")
                 .GetProperty("items").EnumerateArray().Select(i => i.GetString()).ToList();

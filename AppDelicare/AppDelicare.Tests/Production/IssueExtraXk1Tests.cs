@@ -136,11 +136,15 @@ namespace AppDelicare.Tests.Production
             // Ghi sổ thẳng phiếu bếp xin (chưa chọn lô) bị chặn – phải "Lập phiếu xuất" (UpdateDraft) để chọn lô.
             (await c.PostFormAsync("/api/MaterialIssue/Post", ("Id", issueId))).Fail("chưa chọn lô");
 
-            using var storekeeper = _factory.CreateAuthorizedClient(await UserAsync(["scm-today", "hr-my"], edit: ["scm-issue"]));
+            using var storekeeper = _factory.CreateAuthorizedClient(await UserAsync(["scm-today", "home"], edit: ["scm-issue"]));
             var tasks = (await storekeeper.GetResultAsync("/api/MyTask/GetMine")).Ok().GetProperty("listTask").EnumerateArray();
             tasks.Should().Contain(t => t.GetProperty("kind").GetString() == "ISSUE_EXTRA");
 
-            (await Json(storekeeper, "/api/MaterialIssue/UpdateDraft", new { id = issueId, post = true, listLine = new[] { new { ingredientId = s.Meat, quantity = 2.5m } } })).Ok();
+            var kept = (await Json(storekeeper, "/api/MaterialIssue/UpdateDraft", new { id = issueId, post = true, listLine = new[] { new { ingredientId = s.Meat, quantity = 2.5m } } })).Ok();
+            // LOTX-1 (D-197 e): thịt (hàng tươi) chưa quét tem → giữ Nháp + cảnh báo, không lỗi; quét tem lô rồi ghi sổ.
+            kept.GetProperty("materialIssue").GetProperty("status").GetString().Should().Be("Draft");
+            kept.GetProperty("listWarning").EnumerateArray().Select(w => w.GetString()).Should().Contain(w => w!.Contains("chưa quét tem lô"));
+            await storekeeper.ScanAllAndPostAsync(kept);
             issue = await _factory.QueryAsync(db => db.MaterialIssue.AsNoTracking().SingleAsync(i => i.Id == issueId));
             issue.Status.Should().Be("Issued");
             var lines = await _factory.QueryAsync(db => db.MaterialIssueLine.AsNoTracking().Where(l => l.MaterialIssueId == issueId && !l.IsDeleted).ToListAsync());

@@ -83,7 +83,7 @@
   // UI-6.10 (D-88): tên bảng kỹ thuật (EntityName của nhật ký / xung đột) → tên màn tiếng Việt.
   UI.tableVi = name => { const f = name && Object.values((window.APP && APP.FN) || {}).find(x => x.table === name && !String(x.id).includes('-detail')); return f ? f.name : name; };
   // Hồi quy đợt 2 (D-88): mã job (AnalyticsRefreshLog.JobCode, Job tự động) → tên tiếng Việt – khớp IScheduledJob.Name ở AppDelicare.Services/Jobs.
-  UI.JOB_VI = { "BriefingMorningBod": "Bản tin sáng – Ban GĐ", "BriefingEveningBod": "Báo cáo cuối ngày – Ban GĐ", "BriefingWarehouse": "Bản tin kho buổi sáng", "BriefingKitchen": "Bản tin bếp đầu ca", "BriefingOrderClose": "Nhắc chốt suất", "AgentEventPump": "Cảnh báo theo mẫu (5 phút)", "KnowledgeMaintenance": "Bảo trì kho tri thức", "PurchasePlan": "Kế hoạch mua tự động (lần 1)", "PurchasePlanEvening": "Kế hoạch mua tự động (lần 2 – sau chốt đơn)", "PurchasePlanSend": "Nhắc gửi đơn mua cho NCC", "PurchasePlanSupplement": "Kế hoạch mua – bổ sung trước giờ chốt NCC", "AgentProposalExpiry": "Đóng đề xuất agent quá hạn", "KnowledgeBriefMorning": "Bản tin sáng vào kho tri thức", "KnowledgeBriefEvening": "Báo cáo cuối ngày vào kho tri thức", "KnowledgeExport": "Xuất kho tri thức", "BillingMonthReady": "Báo bảng kê tháng trước", "LeaveHandover": "Nhắc người duyệt trước ngày nghỉ", "DayCard": "Thẻ ngày (việc của tôi)", "MorningBrief": "Bản tin sáng (bot Điều hành)", "DailyReport": "Báo cáo cuối ngày (bot Điều hành)", "PeriodReport": "Báo cáo tuần / tháng (bot Điều hành)", "IngredientsTonight": "Nguyên liệu cho ngày mai (nhân viên kho)", "LockOrders": "Khóa đơn ngày mai", "Mrp": "Tính nhu cầu vật tư + đề nghị mua", "AccountLockResigned": "Khóa tài khoản nhân viên đã nghỉ", "LotExpiry": "Xử lý lô hết hạn", "ContractExpiry": "Hợp đồng hết hạn", "MarkAbsent": "Chốt vắng ca hôm qua", "ForecastAutoSuggest": "Tự tạo số gợi ý đăng ký suất", "MenuAutoDraft": "Tự lập nháp thực đơn tuần sau", "MenuDraftNotice": "Báo bếp thực đơn tuần sau đã có nháp", "OrderMissingReminder": "Thẻ việc Kinh doanh trước giờ chốt", "OrderMissingAtCutoff": "Báo đỏ điểm giao chưa có số lúc chốt", "OrderWeekClose": "Chốt lịch tuần sau", "MenuExpiry": "Thực đơn hết hiệu lực", "MenuWeekReminder": "Nhắc thực đơn chung tuần sau", "OrderWeekReminder": "Nhắc khách chưa đăng ký suất tuần sau", "ProductionAutoClose": "Đóng lệnh sản xuất đã xong", "MealCostRecalc": "Tính lại giá vốn suất tạm tính", KPI_DAILY: "Chỉ số ngày", KPI_MONTHLY: "Chỉ số tháng" };
+  UI.JOB_VI = { "BriefingMorningBod": "Bản tin sáng – Ban GĐ", "BriefingEveningBod": "Báo cáo cuối ngày – Ban GĐ", "BriefingWarehouse": "Bản tin kho buổi sáng", "BriefingKitchen": "Bản tin bếp đầu ca", "BriefingOrderClose": "Nhắc chốt suất", "AgentEventPump": "Cảnh báo theo mẫu (5 phút)", "KnowledgeMaintenance": "Bảo trì kho tri thức", "PurchasePlan": "Kế hoạch mua tự động (lần 1)", "PurchasePlanEvening": "Kế hoạch mua tự động (lần 2 – sau chốt đơn)", "PurchasePlanSend": "Nhắc gửi đơn mua cho NCC", "PurchasePlanSupplement": "Kế hoạch mua – bổ sung trước giờ chốt NCC", "AgentProposalExpiry": "Đóng đề xuất agent quá hạn", "KnowledgeBriefMorning": "Bản tin sáng vào kho tri thức", "KnowledgeBriefEvening": "Báo cáo cuối ngày vào kho tri thức", "KnowledgeExport": "Xuất kho tri thức", "BillingMonthReady": "Báo bảng kê tháng trước", "BillingConfirmReminder": "Nhắc khách xác nhận bảng kê", "LeaveHandover": "Nhắc người duyệt trước ngày nghỉ", "DayCard": "Thẻ ngày (việc của tôi)", "MorningBrief": "Bản tin sáng (bot Điều hành)", "DailyReport": "Báo cáo cuối ngày (bot Điều hành)", "PeriodReport": "Báo cáo tuần / tháng (bot Điều hành)", "IngredientsTonight": "Nguyên liệu cho ngày mai (nhân viên kho)", "LockOrders": "Khóa đơn ngày mai", "Mrp": "Tính nhu cầu vật tư + đề nghị mua", "AccountLockResigned": "Khóa tài khoản nhân viên đã nghỉ", "LotExpiry": "Xử lý lô hết hạn", "ContractExpiry": "Hợp đồng hết hạn", "MarkAbsent": "Chốt vắng ca hôm qua", "ForecastAutoSuggest": "Tự tạo số gợi ý đăng ký suất", "MenuAutoDraft": "Tự lập nháp thực đơn tuần sau", "MenuDraftNotice": "Báo bếp thực đơn tuần sau đã có nháp", "OrderMissingReminder": "Thẻ việc Kinh doanh trước giờ chốt", "OrderMissingAtCutoff": "Báo đỏ điểm giao chưa có số lúc chốt", "OrderWeekClose": "Chốt lịch tuần sau", "MenuExpiry": "Thực đơn hết hiệu lực", "MenuWeekReminder": "Nhắc thực đơn chung tuần sau", "OrderWeekReminder": "Nhắc khách chưa đăng ký suất tuần sau", "ProductionAutoClose": "Đóng lệnh sản xuất đã xong", "MealCostRecalc": "Tính lại giá vốn suất tạm tính", KPI_DAILY: "Chỉ số ngày", KPI_MONTHLY: "Chỉ số tháng" };
   const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i; // FIX-E2E-1.6 (#75): mã GUID trần không lên giao diện
   UI.text = (t, col, v) => { if (v === null || v === undefined) return ''; if (col === 'JobCode' && UI.JOB_VI[v]) return UI.JOB_VI[v]; if (col === 'EntityName') return UI.tableVi(v); if (t === 'AuditChange' && col === 'Action') return UI.STATUS_VI[v] || v; if (Store.isLive && typeof v === 'string' && GUID_RE.test(v) && !Store.target(t, col)) return '–'; if (col.endsWith('Id') && Store.target(t, col)) return Store.label(Store.target(t, col), v); const m = Store.colmeta[t][col]; if (m && m.usage.startsWith('Trạng thái')) return UI.statusVi(t, col, v); return v; };
   // ---------- Toast ----------
@@ -219,6 +219,10 @@
       // KHO-3.3: cfg.group = { key(r), head(r, rowsOfGroup) → html, order(r) } – dòng tiêu đề nhóm (vd. NCC ở Kho hôm nay); dòng giữ thứ tự nhóm (sắp xếp ổn định).
       if (cfg.group) { const go = cfg.group.order || cfg.group.key; rows = rows.map((r, i) => [r, i]).sort((a, b) => { const x = go(a[0]), y = go(b[0]); return (x > y ? 1 : x < y ? -1 : 0) || a[1] - b[1]; }).map(z => z[0]); }
       if (cfg.navKey) UI._nav[cfg.navKey] = rows.map(r => r.Id);
+      // KH-TEST-1.2 (D-199 g – T4): quay lại từ trang chi tiết → nhảy tới trang có dòng vừa mở (danh sách có thể đã đổi thứ tự / thêm dòng).
+      const hlId = window.APP && APP._restoreList === APP.current && APP._restoreHl ? String(APP._restoreHl) : null;
+      const hlIdx = hlId ? rows.findIndex(r => String(r.Id) === hlId) : -1;
+      if (hlIdx >= 0) st.page = Math.floor(hlIdx / st.size) + 1;
       const total = rows.length, pages = Math.max(1, Math.ceil(total / st.size)); if (st.page > pages) st.page = pages;
       const view = rows.slice((st.page - 1) * st.size, st.page * st.size);
       const filters = (cfg.filters || []).map(f => `<select class="select" data-f="${f.k}"><option value="">${f.label}: Tất cả</option>${f.options.map(o => `<option value="${esc(o.v)}" ${st.f[f.k] === String(o.v) ? 'selected' : ''}>${esc(o.l)}</option>`).join('')}</select>`).join('');
@@ -244,7 +248,7 @@
       const GF = cfg.group && cfg.group.fold ? (cfg.group.closed = cfg.group.closed || new Set()) : null;
       el.classList.toggle('dl-host', !!L2);
       el.innerHTML = `${tool}${bulk}
-      <div class="table-wrap table-responsive"><table class="table dc-table dt"><thead><tr>${SEL ? `<th class="dl-ck"><input type="checkbox" data-ckall ${pageSel ? 'checked' : ''} aria-label="Chọn cả trang"></th>` : ''}${cfg.cols.map(c => `<th class="${c.num ? 'num' : ''} ${c.nosort ? '' : 'sortable'}${c.minor ? ' dt-minor' : ''}" data-sort="${c.k}">${c.label}${st.sort === c.k ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}${c.col !== false && cfg.table && Store.colmeta[cfg.table][c.col || c.k] ? `<small>${c.col || c.k}</small>` : ''}</th>`).join('')}${cfg.actions ? '<th></th>' : ''}</tr></thead>
+      <div class="table-wrap table-responsive dt-sv"><table class="table dc-table dt"><thead><tr>${SEL ? `<th class="dl-ck"><input type="checkbox" data-ckall ${pageSel ? 'checked' : ''} aria-label="Chọn cả trang"></th>` : ''}${cfg.cols.map(c => `<th class="${c.num ? 'num' : ''} ${c.nosort ? '' : 'sortable'}${c.minor ? ' dt-minor' : ''}" data-sort="${c.k}">${c.label}${st.sort === c.k ? (st.dir > 0 ? ' ▲' : ' ▼') : ''}${c.col !== false && cfg.table && Store.colmeta[cfg.table][c.col || c.k] ? `<small>${c.col || c.k}</small>` : ''}</th>`).join('')}${cfg.actions ? '<th></th>' : ''}</tr></thead>
       <tbody>${view.length ? view.map((r, vi) => (cfg.group && (vi === 0 || cfg.group.key(view[vi - 1]) !== cfg.group.key(r)) ? `<tr class="dl-grp${GF ? ' dl-fold' + (GF.has(String(cfg.group.key(r))) ? ' closed' : '') : ''}" data-grp="${esc(cfg.group.key(r))}"${GF ? ` aria-expanded="${!GF.has(String(cfg.group.key(r)))}"` : ''}><td colspan="${cfg.cols.length + (cfg.actions ? 1 : 0) + (SEL ? 1 : 0)}">${GF ? `<div class="dl-gfold"><span class="fw-chev" aria-hidden="true">▾</span><div class="dl-gbody">` : ''}${cfg.group.head(r, rows.filter(x => cfg.group.key(x) === cfg.group.key(r)))}${GF ? '</div></div>' : ''}</td></tr>` : '') + (GF && GF.has(String(cfg.group.key(r))) ? '' : `<tr class="${cfg.onRow ? 'clickable' : ''}${GF ? ' dl-sub' : ''}${SEL && selSet.has(String(r.Id)) ? ' dl-on' : ''}" data-row="${esc(r.Id)}">${SEL ? `<td class="dl-ck">${canSel(r) ? `<input type="checkbox" data-ck="${esc(r.Id)}" ${selSet.has(String(r.Id)) ? 'checked' : ''} aria-label="Chọn">` : `<input type="checkbox" disabled aria-label="Không chọn được" title="${esc((SEL.why && SEL.why(r)) || 'Không chọn được')}">`}</td>` : ''}${cfg.cols.map(c => `<td class="${c.num ? 'num' : ''}${c.minor ? ' dt-minor' : ''}">${c.render ? c.render(r) : (cfg.table ? UI.val(cfg.table, c.k, r[c.k], r) : esc(r[c.k]))}</td>`).join('')}${cfg.actions ? `<td class="actions">${cfg.actions(r)}</td>` : ''}</tr>`)).join('') : `<tr><td colspan="${cfg.cols.length + 1 + (SEL ? 1 : 0)}" class="empty">${empty}</td></tr>`}</tbody></table></div>
       ${cfg.pager === false ? '' : pagerHtml(total, pages)}`;
       if (st.q) U.markIn(el.querySelector('tbody'), U.foldToks(st.q));
@@ -254,7 +258,9 @@
       if (GF) el.querySelectorAll('tr.dl-fold').forEach(tr => tr.onclick = e => { if (e.target.closest('button, a, input, select, label')) return; const k = tr.dataset.grp; GF.has(k) ? GF.delete(k) : GF.add(k); render(); });
       el.querySelectorAll('[data-pg]').forEach(b => b.onclick = () => { st.page = +b.dataset.pg; render(); if (L2) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); });
       const sz = el.querySelector('[data-size]'); if (sz) sz.onchange = e => { st.size = +e.target.value; st.page = 1; if (sizeKey) { try { localStorage.setItem(sizeKey, String(st.size)); } catch (x) { /* bỏ qua */ } } render(); };
-      if (cfg.onRow) el.querySelectorAll('tr[data-row]').forEach(tr => tr.onclick = e => { if (e.target.closest('button,a,input,select,label,.dl-ck')) return; cfg.onRow(tr.dataset.row); });
+      if (cfg.onRow) el.querySelectorAll('tr[data-row]').forEach(tr => tr.onclick = e => { if (e.target.closest('button,a,input,select,label,.dl-ck')) return; UI.rememberRow(tr.dataset.row); cfg.onRow(tr.dataset.row); });
+      // KH-TEST-1.2 (T4): cuộn tới + tô sáng dòng vừa mở (một lần); chưa có dòng (dữ liệu đang tải) → giữ để lần vẽ sau.
+      if (hlIdx >= 0) { const tr = [...el.querySelectorAll('tr[data-row]')].find(x => x.dataset.row === hlId); if (tr) { APP._restoreHl = null; UI.flashRow(tr); } }
       if (L2) {
         const qx = el.querySelector('[data-qx]'); if (qx) qx.onclick = () => { st.q = ''; st.page = 1; render(); el.querySelector('[data-q]').focus(); };
         el.querySelectorAll('[data-dd]').forEach(b => b.onclick = e => { e.stopPropagation(); if (st.open === b.dataset.dd) { st.open = null; el.querySelector('[data-dlpop]').classList.add('hide'); return; } openPop(b.dataset.dd, all); });
@@ -275,6 +281,14 @@
     };
     render();
     return { render, state: st, selected: () => (selSet ? [...selSet] : []), clearSel() { if (selSet) { selSet.clear(); render(); } }, setFilter(k, v) { st.f[k] = v; st.page = 1; render(); }, setMulti(k, arr) { st.mf[k] = arr; st.page = 1; render(); } };
+  };
+  /* KH-TEST-1.2 (D-199 g – T4): mọi bảng (UI.table) – bấm dòng ghi màn + địa chỉ (tab / lọc trên URL) + vị trí cuộn + id dòng; ‹ Danh sách (detail-page.js goBack)
+   * khôi phục tìm / lọc / trang (UI._tbl), nhảy tới trang có dòng, cuộn tới giữa màn và tô sáng dòng vừa mở. */
+  UI.rememberRow = id => { if (!window.APP) return; APP._back = { screen: APP.current, hash: location.hash, scroll: window.scrollY, id }; };
+  UI.flashRow = tr => {
+    tr.classList.add('dl-hl');
+    setTimeout(() => { try { tr.scrollIntoView({ block: 'center' }); } catch (x) { /* trình duyệt cũ */ } }, 60);
+    setTimeout(() => tr.classList.remove('dl-hl'), 3500);
   };
   // Bấm ra ngoài → đóng nút lọc thả xuống đang mở (mọi bảng list2); Esc cũng đóng.
   document.addEventListener('click', () => document.querySelectorAll('.dl-host').forEach(h => h._dlClose && h._dlClose()));
@@ -440,8 +454,13 @@
       return `<select class="select" id="f_ContactName" name="ContactName" required data-recipient="1"><option value="">${cts.length ? '— Chọn người liên hệ —' : '— Khách chưa có người liên hệ –  thêm ở mục Người liên hệ —'}</option>${cur && !known ? `<option value="${esc(cur)}" data-phone="${esc(rec.ContactPhone || '')}" selected>${esc(cur)} (giá trị cũ)</option>` : ''}${cts.map(c => `<option value="${esc(nameOf(c))}" data-phone="${esc(c.Phone || '')}" ${nameOf(c).toLowerCase() === cur.toLowerCase() ? 'selected' : ''}>${esc(nameOf(c))}${c.Position ? ' – ' + esc(c.Position) : ''}${c.Phone ? ' · ' + esc(c.Phone) : ''}${c.IsPrimary ? ' (chính)' : ''}</option>`).join('')}</select>`;
     };
     function valueOfRec(name) { const el = document.querySelector('.modal #f_' + name); return el && el.value ? el.value : rec[name]; }
+    // KH-TEST-1.3 (D-199 h – T9): vị trí điểm giao = hộp "Đặt vị trí" (vị trí máy / dán tọa độ / link Google Maps – modules/geo-pick.js) thay 2 ô số Vĩ độ / Kinh độ.
+    const geoTxt = (la, lo) => (la !== null && la !== undefined && la !== '' && lo !== null && lo !== undefined && lo !== '' ? `${Math.round(la * 1e5) / 1e5}, ${Math.round(lo * 1e5) / 1e5}` : 'chưa đặt');
+    const geoWidget = () => `<div class="geo-loc"><input type="hidden" id="f_Latitude" value="${esc(rec.Latitude ?? '')}"><input type="hidden" id="f_Longitude" value="${esc(rec.Longitude ?? '')}">
+      <button type="button" class="btn sm" data-geo-loc>📍 Đặt vị trí…</button><span class="small muted" data-geo-v>${esc(geoTxt(rec.Latitude, rec.Longitude))}</span><button type="button" class="lk small ${rec.Latitude != null && rec.Latitude !== '' ? '' : 'hide'}" data-geo-clr>Bỏ vị trí</button></div>`;
     const inputOf = m => {
       const r = ruleOf(m), v = rec[m.name];
+      if (isLocation && m.name === 'Latitude' && Store.isLive && APP.geoPickDialog) return geoWidget();
       if (isLocation && m.name === 'ContactName') { const pick = recipientPick(); if (pick) return pick; }
       if (r && r.group === 'G1') return `<input class="input mono" id="f_${m.name}" name="${m.name}" value="${esc(v || '')}" placeholder="(tự sinh khi lưu)" readonly data-g1="1" title="Mã do máy chủ tự sinh${r.prefix ? ' – ' + esc(r.prefix) : ''}">`;
       if (isCustomer && m.name === 'CustomerType') {
@@ -453,6 +472,8 @@
       return r && r.group === 'G2' ? html.replace('<input ', '<input data-g2="1" ') : html;
     };
     const fieldHtml = m => {
+      if (isLocation && m.name === 'Longitude' && Store.isLive && APP.geoPickDialog) return '';
+      if (isLocation && m.name === 'Latitude' && Store.isLive && APP.geoPickDialog) return `<div class="field"><label>Vị trí</label>${inputOf(m)}</div>`;
       const req = isReq(m) && !(ruleOf(m) && ruleOf(m).group === 'G1');
       const wide = /max\)$/.test(m.type) && /Note|Description|Instructions|Reason|Resolution|Address/.test(m.name);
       return `<div class="field ${wide ? 'full' : ''}"><label for="f_${m.name}">${esc(labelOf(m))}${req ? ' <span class="req">*</span>' : ''}${Store.isLive ? '' : ` <code>${m.name} · ${m.type}</code>`}</label>${inputOf(m)}${m.def && !Store.isLive ? `<span class="hint">DEFAULT ${esc(m.def)}</span>` : ''}<span class="err hide"></span></div>`;
@@ -765,7 +786,7 @@
   // ---------- Biểu đồ – Chart.js (CHART-1, D-94; D-86 a) ----------
   // Một hàm chung UI.chart(spec) trả khung HTML (figure + canvas); Chart.js vẽ khi khung đã gắn vào trang (MutationObserver),
   // hủy biểu đồ khi khung rời trang / vẽ lại (không rò bộ nhớ). Giữ chữ ký cũ UI.bars / UI.lines / UI.donut (+ UI.combo, UI.hbars, UI.spark).
-  // spec: { type: 'bar' | 'line' | 'combo' | 'hbar' | 'donut' | 'spark', labels, series: [{ name, values, role?, color?, type?, dashed?, fill? }],
+  // spec: { type: 'bar' | 'line' | 'combo' | 'hbar' | 'donut' | 'spark', labels, series: [{ name, values, role?, color?, type?, dashed?, fill? }], stacked?,
   //         h, title, unit, min, max, pct, band: { min, max, label }, target: { v, label } | [..], badFn, total, totalLabel, dates }
   // role (màu theo nghĩa – D-94 c): plan / order (xanh nhạt) · deliver (xanh dương) · actual / receive (cam) · over (đỏ) · target (xám nét đứt) · ok (xanh lá).
   UI.CHART_COLORS = { plan: '#8DBBE8', order: '#8DBBE8', deliver: '#2F6FC4', actual: '#E8892B', receive: '#E8892B', served: '#5E9B3A', ok: '#5E9B3A', over: '#D64545', warn: '#E8892B', target: '#7D8590', neutral: '#9AA39B' };
@@ -804,7 +825,7 @@
   // DSX-1.3 (D-176 d): chữ trên đầu cột / cuối thanh (topText), chấm dưới cột (marks), chữ giữa 2 thanh ngang (gaps) – dùng chung, chỉ vẽ khi spec có.
   const markPlugin = { id: 'dcMarks', afterDatasetsDraw(c, a, o) {
     const sp = o && o.key && CH.cfg.get(o.key); if (!sp || (!sp.topText && !sp.marks && !sp.gaps)) return;
-    const ctx = c.ctx, x = c.chartArea, horiz = c.options.indexAxis === 'y', meta = c.getDatasetMeta(0), fam = (c.options.font && c.options.font.family) || 'sans-serif';
+    const ctx = c.ctx, x = c.chartArea, horiz = c.options.indexAxis === 'y', meta = c.getDatasetMeta(sp.stacked ? c.data.datasets.length - 1 : 0), fam = (c.options.font && c.options.font.family) || 'sans-serif';
     ctx.save(); ctx.font = '600 10.5px ' + fam;
     (meta.data || []).forEach((el, i) => {
       const t = sp.topText && sp.topText(i);
@@ -848,6 +869,8 @@
     const catAxis = { grid: { display: false }, border: { display: false }, ticks: { color: muted, font: { family, size: 11 }, autoSkip: true, maxRotation: 0, autoSkipPadding: 8, callback: function (v) { const l = this.getLabelForValue(v); return horiz && String(l).length > 22 ? String(l).slice(0, 21) + '…' : l; } } };
     if (sp.band) { const all = sp.series.flatMap(s => s.values).filter(v => v !== null && v !== undefined).concat([sp.band.min, sp.band.max]); delete valAxis.min; delete valAxis.max; valAxis.suggestedMin = sp.min !== undefined ? sp.min : Math.floor(Math.min(...all)); valAxis.suggestedMax = sp.max !== undefined ? sp.max : Math.ceil(Math.max(...all)); valAxis.grace = '8%'; valAxis.beginAtZero = false; }
     const scales = spark ? { x: { display: false }, y: { display: false, beginAtZero: false } } : horiz ? { x: valAxis, y: catAxis } : { x: catAxis, y: valAxis };
+    // HHN-1 (D-203 c): cột chồng (tiền hao hụt theo khâu) – sp.stacked; chữ tổng trên đỉnh cột qua sp.topText.
+    if (sp.stacked && !spark) { scales.x.stacked = true; scales.y.stacked = true; }
     // RPT-2 (D-148 e): series { axis: 'right' } → trục phải riêng (không kẻ lưới), cùng cách rút gọn số.
     if (!spark && !horiz && sp.series.some(s => s.axis === 'right')) scales.y2 = Object.assign({}, valAxis, { position: 'right', min: undefined, max: undefined, grid: { display: false }, ticks: Object.assign({}, valAxis.ticks) });
     return { type: base || 'bar', data: { labels: sp.labels, datasets }, options: { responsive: true, maintainAspectRatio: false, indexAxis: horiz ? 'y' : 'x', animation: { duration: 300 }, font: { family }, interaction: { mode: 'index', intersect: false, axis: horiz ? 'y' : 'x' }, layout: { padding: spark ? 2 : { top: 4, right: 8 } }, scales, plugins: { legend, tooltip: spark ? Object.assign(tip, { displayColors: false }) : tip, dcBand: { band: sp.band }, dcMarks: { key: fig.dataset.dcc } },

@@ -2,13 +2,18 @@
  * 4 tab: Mẻ (lõi đầu → cuối, suất ra, kết quả) · Sản lượng (món × ngày: kế hoạch / thực ra / chênh / dư giao kho bảo quản) · Hao hụt suất · Lệnh SX.
  * Thanh công cụ: tìm · kỳ (7 ngày / 30 ngày / Tháng này / Khoảng…) · Ca. Đầu trang: + Ghi hao hụt (tổ bếp – quyền Sửa Mẻ nấu) · Xuất Excel (4 sheet).
  * Bấm dòng → trang chi tiết mẻ / lệnh (‹ n / N ›, tab Nguyên liệu & xuất kho – giữ UI-6.56).
- * API: ProductionBatch/GetBook (From, To ≤ 62 ngày, ShiftId) · ExportBook · RecordWaste. */
+ * API: ProductionBatch/GetBook (From, To ≤ 62 ngày, ShiftId) · ExportBook · RecordWaste.
+ * MENU-6 (D-201 h): + tab Chia suất (tra cứu lệnh chia suất theo mẻ – hỏng / thiếu + lý do; chuyển từ Sổ giao hàng) – PackingOrder/GetList (FromDate, ToDate).
+ *   Tab hiện theo quyền Chia suất & đóng gói / Sổ giao hàng; vai không có quyền Sổ sản xuất mở bằng link (chip "n hỏng / thiếu ›") chỉ thấy tab này. */
 (function () {
   const U = UTIL, I = U.icon, esc = U.esc, FN = APP.FN || (APP.FN = {});
   const ID = 'prod-book';
   if (!FN[ID]) FN[ID] = { extra: true, ph: 'SX', grp: 'Sản xuất', fn: 'Sổ sản xuất', id: ID, name: 'Sổ sản xuất', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
-  const st = { tab: 'batch', period: '7', from: null, to: null, shift: '', data: null, key: '' };
-  const TABS = [['batch', 'Mẻ'], ['out', 'Sản lượng'], ['waste', 'Hao hụt suất'], ['order', 'Lệnh SX']];
+  const st = { tab: 'batch', period: '7', from: null, to: null, shift: '', data: null, key: '', pack: null, kf: null };
+  const TABS = [['batch', 'Mẻ'], ['out', 'Sản lượng'], ['waste', 'Hao hụt suất'], ['order', 'Lệnh SX'], ['chia-suat', 'Chia suất']];
+  const full = () => { const p = Store.perm(ID); return p.access !== false && !p.tabsOnly; };
+  const canPack = () => Store.perm('log-packing-order').access !== false || Store.perm('log-execution').access !== false;
+  const visTabs = () => TABS.filter(([k]) => (k === 'chia-suat' ? canPack() : full()));
   const WASTE = [['SPOILAGE', 'Hư hỏng'], ['PREP_LOSS', 'Hao hụt sơ chế'], ['PACKING_DAMAGE', 'Hỏng khi đóng gói']];
   const today = () => U.iso(new Date()).slice(0, 10);
   const dd = v => { const s = U.day(v); return s ? s.slice(8, 10) + '/' + s.slice(5, 7) : ''; };
@@ -25,11 +30,17 @@
   function load(el, f) {
     const [from, to] = range(), key = from + '|' + to + '|' + st.shift;
     if (st.key === key && st.data) return draw(el, f);
-    st.key = key; st.data = null;
+    st.key = key; st.data = null; st.pack = null; const seq = st.seq = (st.seq || 0) + 1;   // lượt tải sau thay lượt trước (mở link lúc trang vừa tải – màn dựng 2 lần)
     const body = el.querySelector('#pbBody'); if (body) body.innerHTML = '<div class="muted small" style="padding:16px">Đang tải…</div>';
-    Store.query('ProductionBatch/GetBook', { From: from, To: to, ShiftId: st.shift || null }).then(x => {
-      if (st.key !== key || !el.isConnected) return;
+    const empty = { listBatch: [], listOutput: [], listWaste: [], listOrder: [], listShift: [] };
+    Promise.all([
+      full() ? Store.query('ProductionBatch/GetBook', { From: from, To: to, ShiftId: st.shift || null }) : Promise.resolve({ ok: true, data: empty }),
+      canPack() ? Store.query('PackingOrder/GetList', { FromDate: from, ToDate: to }) : Promise.resolve({ ok: true, list: [] }),
+    ]).then(([x, pk]) => {
+      if (st.key !== key || st.seq !== seq || !el.isConnected) return;
       if (!x.ok || !x.data) { const b = el.querySelector('#pbBody'); if (b) b.innerHTML = `<div class="muted" style="padding:16px">${esc(x.message || 'Không tải được sổ sản xuất')}</div>`; return; }
+      st.pack = pk.ok ? packRows(pk.list || (pk.data && pk.data.listData) || []) : [];
+      st.packErr = pk.ok ? '' : (pk.message || 'Không tải được lệnh chia suất');
       st.data = x.data; draw(el, f);
     });
   }
@@ -41,8 +52,9 @@
   function draw(el, f) {
     const d = st.data, body = el.querySelector('#pbBody'); if (!body || !d) return;
     const tabsEl = el.querySelector('#pbTabs');
-    const n = { batch: d.listBatch.length, out: d.listOutput.length, waste: d.listWaste.length, order: d.listOrder.length };
-    tabsEl.innerHTML = TABS.map(([k, l]) => `<button type="button" class="tab ${st.tab === k ? 'active' : ''}" data-dltab="${k}">${l}<span class="dl-c">${U.num(n[k])}</span></button>`).join('');
+    const n = { batch: d.listBatch.length, out: d.listOutput.length, waste: d.listWaste.length, order: d.listOrder.length, 'chia-suat': (st.pack || []).length };
+    const vis = visTabs(); if (!vis.some(t => t[0] === st.tab)) st.tab = (vis[0] || TABS[0])[0];
+    tabsEl.innerHTML = vis.map(([k, l]) => `<button type="button" class="tab ${st.tab === k ? 'active' : ''}" data-dltab="${k}">${l}<span class="dl-c">${U.num(n[k])}</span></button>`).join('');
     tabsEl.querySelectorAll('[data-dltab]').forEach(b => b.onclick = () => { st.tab = b.dataset.dltab; draw(el, f); });
     const [from, to] = range();
     const pre = `<select class="input kt-sel" id="pbPeriod" aria-label="Kỳ" style="height:36px;width:auto">${[['7', '7 ngày'], ['30', '30 ngày'], ['month', 'Tháng này'], ['custom', 'Khoảng…']].map(([v, l]) => `<option value="${v}"${st.period === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`
@@ -56,7 +68,27 @@
       const sh = root.querySelector('#pbShift'); if (sh) sh.onchange = () => { st.shift = sh.value; load(el, f); };
     };
     const cfg = { tab: st.tab, list2: { pre } };
-    if (st.tab === 'batch') {
+    if (st.tab === 'chia-suat') {
+      if (st.packErr) { body.innerHTML = `<div class="muted" style="padding:16px">${esc(st.packErr)}</div>`; }
+      else {
+        const rows = st.pack, shifts = [...new Set(rows.map(r => r.o.shiftName || 'Chưa có ca'))];
+        const t = UI.table(body, { rows, navKey: ID + '-pack', after,
+          cols: [
+            { k: 'day', label: 'Ngày', render: r => dd(r.day), sortv: r => r.day },
+            { k: 'ca', label: 'Ca', render: r => esc(r.o.shiftName || '–'), text: r => r.o.shiftName || '' },
+            { k: 'kh', label: 'Điểm giao', render: r => `<b>${esc(r.o.customerName || '')}</b><div class="small muted">${esc(r.o.locationName || '')}${r.o.orderNumber ? ' · ' + esc(r.o.orderNumber) : ''}</div>`, text: r => [r.o.customerName, r.o.locationName, r.o.orderNumber].join(' ') },
+            { k: 'dish', label: 'Món', render: r => esc(r.o.dishName || ''), text: r => r.o.dishName || '' },
+            { k: 'qty', label: 'Phần', num: true, render: r => U.num(r.po.plannedQty || 0, 2), sortv: r => r.po.plannedQty || 0 },
+            { k: 'dmg', label: 'Hỏng / thiếu', num: true, render: r => (r.dmg ? `<span class="bad">${U.num(r.dmg, 2)}</span>` : '–'), sortv: r => r.dmg },
+            { k: 'why', label: 'Lý do', render: r => esc(r.why || ''), text: r => r.why || '' },
+            { k: 'batch', label: 'Mẻ', render: r => esc(r.o.batchNumber || ''), text: r => r.o.batchNumber || '' },
+            { k: 'st', label: 'Trạng thái', render: r => UI.tag(r.o.statusName || '', r.po.status === 'Packed' ? 'green' : r.po.status === 'Cancelled' ? '' : 'orange'), text: r => r.o.statusName || '' },
+          ],
+          list2: Object.assign({ item: 'lệnh chia suất', unit: 'lệnh', placeholder: 'Tìm khách, điểm giao, món, mẻ',
+            filters: [{ k: 'ca', label: 'Ca', get: r => r.o.shiftName || 'Chưa có ca', order: shifts }, { k: 'dm', label: 'Hỏng / thiếu', get: r => (r.dmg ? 'Có hỏng / thiếu' : 'Không') }, { k: 'st', label: 'Trạng thái', get: r => r.o.statusName || '' }] }, cfg.list2) });
+        if (st.kf === 'dmg' && t && t.setMulti) { st.kf = null; t.setMulti('dm', ['Có hỏng / thiếu']); }
+      }
+    } else if (st.tab === 'batch') {
       const rows = d.listBatch.map(b => Object.assign({ Id: b.id }, b));
       UI.table(body, { rows, navKey: 'prod-batch-detail', onRow: id => APP.go('prod-batch-detail?id=' + encodeURIComponent(id)), after,
         cols: [
@@ -107,7 +139,12 @@
         list2: Object.assign({ item: 'lệnh', unit: 'lệnh', placeholder: 'Tìm lệnh, món…', filters: [{ k: 'st', label: 'Trạng thái', get: o => o.statusName || '' }] }, cfg.list2) });
     }
     const foot = el.querySelector('#pbFoot');
-    if (foot) foot.textContent = st.tab === 'waste' ? 'Hao hụt suất ghi khi nấu (Xong mẻ), khi chia suất / đóng gói và khi QC loại. Bấm dòng → trang chi tiết mẻ.' : st.tab === 'out' ? 'Thực ra = suất ra của mẻ đã xong. Dư giao kho bảo quản = bếp đã khai ở Bếp hôm nay › Giao dư.' : 'Bấm dòng → trang chi tiết (‹ n / N ›, tab Nguyên liệu & xuất kho).';
+    if (foot) foot.textContent = st.tab === 'chia-suat' ? 'Mỗi dòng = lệnh đóng gói của một mẻ cho một điểm giao (tự sinh theo mẻ). Hỏng / thiếu ghi khi chia – điểm vẫn đủ thực đơn, số thiếu sang Đối soát suất ăn.' : st.tab === 'waste' ? 'Hao hụt suất ghi khi nấu (Xong mẻ), khi chia suất / đóng gói và khi QC loại. Bấm dòng → trang chi tiết mẻ.' : st.tab === 'out' ? 'Thực ra = suất ra của mẻ đã xong. Dư giao kho bảo quản = bếp đã khai ở Bếp hôm nay › Giao dư.' : 'Bấm dòng → trang chi tiết (‹ n / N ›, tab Nguyên liệu & xuất kho).';
+  }
+
+  // Lệnh chia suất (PackingOrder/GetList) → dòng bảng: hỏng / thiếu = tổng số loại ở kết quả đóng gói, lý do = ghi chú kết quả.
+  function packRows(list) {
+    return list.map(o => { const po = o.packingOrder || {}, rs = o.listResult || []; return { Id: po.id, day: U.day(po.packingDate), o, po, dmg: rs.reduce((a, z) => a + (z.rejectedQuantity || 0), 0), why: rs.map(z => z.note).filter(Boolean).join('; ') }; });
   }
 
   // + Ghi hao hụt: chọn mẻ trong kỳ (mới nhất trước) · loại · số suất · lý do → ProductionBatch/RecordWaste.
@@ -130,7 +167,10 @@
   APP.register(ID, (el, f, p) => {
     f = f || FN[ID];
     if (p && TABS.some(t => t[0] === p.tab)) st.tab = p.tab;
-    const canWaste = Store.perm('prod-batch').edit === true, canExp = Store.perm(ID).exp !== false;
+    // MENU-6 (D-201 h): chip "n hỏng / thiếu ›" ở Chia suất & đóng gói → ?tab=chia-suat&dmg=1&date=<ngày> (xem đúng ngày, lọc dòng hỏng / thiếu).
+    if (p && /^\d{4}-\d{2}-\d{2}$/.test(p.date || '')) { st.period = 'custom'; st.from = st.to = p.date; }
+    if (p && p.dmg) st.kf = 'dmg';
+    const canWaste = full() && Store.perm('prod-batch').edit === true, canExp = full() && Store.perm(ID).exp !== false;
     el.innerHTML = APP.header(f, (canWaste ? `<button class="btn" id="pbWaste">${I('plus')} Ghi hao hụt</button>` : '') + (canExp ? `<button class="btn" id="pbExp">${I('export')} Xuất Excel</button>` : ''), { noNote: true, noSub: true })
       + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" id="pbTabs"></div><div id="pbBody"><div class="muted small" style="padding:16px">Đang tải…</div></div></div><div class="small muted mt" id="pbFoot"></div>';
     const w = el.querySelector('#pbWaste'); if (w) w.onclick = () => wasteBox(el, f);

@@ -29,14 +29,62 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
-        /// <summary>SCB-4.3: định mức (công thức × suất mẻ) so với thực xuất theo nguyên liệu / món – mặc định 7 ngày, tối đa 31 ngày.</summary>
-        [HttpGet("GetIssueVariance")]
+        /// <summary>HHN-1 (D-203 ①): Tổng quan – 5 khâu quy ra tiền, kết luận, bất thường, NCC cần xem lại.</summary>
+        [HttpGet("GetOverview")]
         [Permission(Screen, PermissionAction.View)]
-        public async Task<IActionResult> GetIssueVariance([FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate)
+        public async Task<IActionResult> GetOverview([FromQuery] DateTime? month)
         {
             try
             {
-                return Ok(await _service.GetIssueVariance(fromDate, toDate));
+                return Ok(await _service.GetOverview(month));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetOverview: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>HHN-1 (D-203 ②): tiền hao hụt theo khâu N tháng (mặc định 6).</summary>
+        [HttpGet("GetTrend")]
+        [Permission(Screen, PermissionAction.View)]
+        public async Task<IActionResult> GetTrend([FromQuery] DateTime? month, [FromQuery] int? months)
+        {
+            try
+            {
+                return Ok(await _service.GetTrend(month, months));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetTrend: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>HHN-1 (D-203 ③): đánh giá NCC trong tháng; supplierId → 1 NCC (trang NCC › tab Hao hụt).</summary>
+        [HttpGet("GetSuppliers")]
+        [Permission(Screen, PermissionAction.View)]
+        public async Task<IActionResult> GetSuppliers([FromQuery] DateTime? month, [FromQuery] Guid? supplierId)
+        {
+            try
+            {
+                return Ok(await _service.GetSuppliers(month, supplierId));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetSuppliers: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>SCB-4.3: định mức (công thức × suất mẻ) so với thực xuất theo nguyên liệu / món – mặc định 7 ngày, tối đa 31 ngày; HHN-1: month = cả tháng, có tiền chênh.</summary>
+        [HttpGet("GetIssueVariance")]
+        [Permission(Screen, PermissionAction.View)]
+        public async Task<IActionResult> GetIssueVariance([FromQuery] DateTime? fromDate, [FromQuery] DateTime? toDate, [FromQuery] DateTime? month)
+        {
+            try
+            {
+                return Ok(await _service.GetIssueVariance(fromDate, toDate, month));
             }
             catch (Exception ex)
             {
@@ -64,11 +112,11 @@ namespace AppDelicare.WebApi.Controllers
         /// <summary>Excel: Tổng hợp · So NCC · Cảnh báo · Phiếu sơ chế · Định mức vs thực xuất · Kiểm kê &amp; hủy của tháng.</summary>
         [HttpGet("Export")]
         [Permission(Screen, PermissionAction.Export)]
-        public async Task<IActionResult> Export([FromQuery] DateTime? month, [FromQuery] Guid? ingredientId)
+        public async Task<IActionResult> Export([FromQuery] DateTime? month, [FromQuery] Guid? ingredientId, [FromQuery] string? tab)
         {
             try
             {
-                var result = await _service.Export(month, ingredientId);
+                var result = await _service.Export(month, ingredientId, tab);
                 if (result.ResponseCode != Convert.ToInt32(HttpStatusCode.OK) || result.Data == null)
                 {
                     return Ok(result);

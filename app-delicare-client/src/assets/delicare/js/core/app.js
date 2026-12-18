@@ -3,8 +3,18 @@
   const U = UTIL, I = U.icon, esc = U.esc, CAT = Store.cat;
   const FN = {}; CAT.funcs.forEach(f => FN[f.id] = f);
   // Màn hình điều hướng (không phải bảng) – bổ sung vào menu
-  FN['flow-e2e'] = { ph: '—', grp: 'Điều hành', fn: 'Luồng nghiệp vụ End-to-End', id: 'flow-e2e', name: 'Luồng nghiệp vụ E2E (9 luồng)', types: ['DB'], table: null, rel: [], st: 'NAV', note: '' };
-  const CHILD = new Set(['scm-gr', 'scm-issue', 'scm-transfer', 'scm-stockcount', 'scm-supplier-return', 'scm-disposal' /* KHO-4.3 (D-185 e): 6 loại chứng từ kho = tab của Chứng từ kho (MenuTabs) – giữ quyền, không lên sidebar */, 'qc-checklist-result', 'qc-temperature', 'qc-cleaning', 'qc-cleaning-result', 'qc-inspection' /* QA-1.5 (D-190): tab của Ghi ATTP hôm nay / Sổ ATTP – giữ quyền, không lên sidebar */, 'scm-kstore', 'scm-prep', 'scm-wh-status' /* KHO-5.5 (D-188 b): tab / nút của Việc kho hôm nay – giữ quyền, không lên sidebar */, 'scm-supplier-material' /* PM-2 (D-183 e): Bảng giá NCC gộp vào trang NCC / Nguyên liệu – không lên sidebar, giữ dòng quyền (MenuTabs) */, 'crm-order-line', 'scm-pr-line', 'scm-po-line', 'scm-gr-line', 'scm-issue-line', 'scm-stockcount-line', 'prod-plan-line', 'qc-inspection-line', 'qc-checklist-item', 'menu-recipe-line', 'menu-recipe' /* CT-1 (D-181 a): mục quyền công thức – không lên sidebar, công thức ở chi tiết món › tab Công thức */, 'menu-menu-line', 'wf-step', 'wf-decision', 'wf-item', 'log-stop', 'log-event', 'log-complaint-history', 'crm-contract-meal', 'crm-contact', 'crm-location', 'scm-ingredient-cat', 'menu-dish-cat', 'scm-uom-conversion',
+  FN['flow-e2e'] = { ph: '—', grp: 'Điều hành', fn: '9 luồng nghiệp vụ', id: 'flow-e2e', name: '9 luồng nghiệp vụ', types: ['DB'], table: null, rel: [], st: 'NAV', note: '' };
+  // MENU-6 (D-201 – mockup gom-menu bản 2): màn chủ trên thanh bên → tab [khóa ?tab=, nhãn, mã quyền của tab]. Tab hiện theo quyền Xem mã của tab;
+  // mã tab giữ dòng ObjectMenu + UserRole (IsActive = 1, khớp máy chủ MenuTabs.ParentOf) nhưng không lên thanh bên. Danh mục: mã danh mục = thẻ ở #/sys-catalog.
+  const MENU6_TABS = {
+    'acc-period': [['recon', 'Đối chiếu AMIS', 'acc-amis-recon'], ['lock', 'Khóa kỳ', 'acc-period']],
+    'adm-audit': [['data', 'Thay đổi dữ liệu', 'adm-audit'], ['access', 'Truy cập', 'adm-access-log'], ['int', 'Tích hợp', 'int-log'], ['kpi', 'Tính chỉ số', 'kpi-refresh']],
+    'int-outbound': [['out', 'Tin đi', 'int-outbound'], ['in', 'Tin đến', 'int-inbound'], ['channel', 'Kênh', 'int-channel'], ['bot', 'Bot', 'int-bot'], ['identity', 'Liên kết chat', 'int-identity']],
+  };
+  const CATALOG_CARDS = ['adm-orgunit', 'adm-position', 'hr-shift', 'scm-uom', 'scm-warehouse', 'prod-line', 'log-vehicle', 'log-packaging-type', 'log-packaging-norm', 'adm-reference', 'adm-admin-unit', 'kpi-definition', 'acc-amis-code'];
+  const MENU6_OLD = {}; // mã tab cũ → màn chủ?tab= (chuyển hướng D-201 j)
+  Object.entries(MENU6_TABS).forEach(([host, tabs]) => tabs.forEach(([k, , code]) => { if (code !== host) MENU6_OLD[code] = host + '?tab=' + k; }));
+  const CHILD = new Set([...Object.keys(MENU6_OLD), ...CATALOG_CARDS, 'user-guide' /* MENU-6 (D-201 b, c, d, f): tab / thẻ / Hướng dẫn (nút ? mọi màn) – giữ quyền, không lên sidebar */, 'scm-gr', 'scm-issue', 'scm-transfer', 'scm-stockcount', 'scm-supplier-return', 'scm-disposal' /* KHO-4.3 (D-185 e): 6 loại chứng từ kho = tab của Chứng từ kho (MenuTabs) – giữ quyền, không lên sidebar */, 'qc-checklist-result', 'qc-temperature', 'qc-cleaning', 'qc-cleaning-result', 'qc-inspection' /* QA-1.5 (D-190): tab của Ghi ATTP hôm nay / Sổ ATTP – giữ quyền, không lên sidebar */, 'scm-kstore', 'scm-prep', 'scm-wh-status' /* KHO-5.5 (D-188 b): tab / nút của Việc kho hôm nay – giữ quyền, không lên sidebar */, 'log-packaging-ledger' /* GH-2 (D-198 b): Khay hộp = tab của Sổ giao hàng (MenuTabs) – giữ quyền, không lên sidebar */, 'scm-supplier-material' /* PM-2 (D-183 e): Bảng giá NCC gộp vào trang NCC / Nguyên liệu – không lên sidebar, giữ dòng quyền (MenuTabs) */, 'crm-order-line', 'scm-pr-line', 'scm-po-line', 'scm-gr-line', 'scm-issue-line', 'scm-stockcount-line', 'prod-plan-line', 'qc-inspection-line', 'qc-checklist-item', 'menu-recipe-line', 'menu-recipe' /* CT-1 (D-181 a): mục quyền công thức – không lên sidebar, công thức ở chi tiết món › tab Công thức */, 'menu-menu-line', 'wf-step', 'wf-decision', 'wf-item', 'log-stop', 'log-event', 'log-complaint-history', 'crm-contract-meal', 'crm-contact', 'crm-location', 'scm-ingredient-cat', 'menu-dish-cat', 'scm-uom-conversion',
     'ai-agent-log', 'ai-flow', 'ai-tasks', 'ai-schedule', 'ai-cost', 'ai-ban-tin-sang', 'ai-ban-tin-chieu', 'ai-ban-tin-kho', 'ai-ban-tin-bep', 'ai-ban-tin-kd', 'ai-bot-tro-ly', // AI-25.4: mục quyền nhận bản tin; AI-23.1: Dùng bot Trợ lý
     'kpi-daily', 'kpi-monthly', 'cost-meal', 'dash-pl']); // UI-6.52 (D-139 a) / RPT-1: tab của Bảng điều hành – không lên sidebar, giữ dòng quyền // AI-21 (D-138 b): 5 mục là tab của Trung tâm Agent – không lên sidebar, giữ dòng quyền // MENU-5 (D-79): Người liên hệ nhập ở Khách hàng 360
   // Ẩn tạm khỏi menu + tìm kiếm khi chạy với dữ liệu thật (chế độ DEMO vẫn hiện đủ như mockup). Bỏ id khỏi danh sách để hiện lại.
@@ -38,8 +48,10 @@
   const KEEP_ID = new Set(['crm-customer-360', 'scm-supplier-360', 'adm-employee-360']);
   // UI-6 (D-80): trang chi tiết toàn màn (#/<screen>-detail?id=) thêm vào KEEP_ID qua APP.keepId (modules/detail-page.js).
   const APP = { FN, SCREENS, current: null, params: {} };
+  APP.MENU6 = { tabs: MENU6_TABS, catalog: new Set(CATALOG_CARDS), old: MENU6_OLD };
   APP.keepId = id => KEEP_ID.add(id);
   APP.register = (id, fn) => SCREENS[id] = fn;
+  APP.screen = id => SCREENS[id]; // HOME-1: Trang chủ ?tab= dựng lại màn hr-my
   // Tiền tố hash: '#/' khi chạy độc lập, '#/quan-tri/' khi chạy trong Angular (Angular cũng dùng hash routing).
   APP.base = () => (window.DC_HOST && window.DC_HOST.hashBase) || '#/';
   APP.href = id => APP.base() + id;
@@ -48,7 +60,10 @@
   // KHO-2.2 (D-164 c): không có Bảng điều hành mà vào được Kho hôm nay (Nhân viên kho) → trang đầu = Kho hôm nay.
   // ROLE-MULTI-1.4 (D-163 l): người kiêm nhiệm – trang đầu theo Vai trò chính (User.PrimaryGroupId → homeScreen máy chủ tính), còn quyền mới dùng.
   // KHO-5.5 (D-188 q): Kho hôm nay / Kho bảo quản hôm nay gộp thành Việc kho hôm nay – trang đầu của người làm kho (Sửa scm-today / scm-kstore); tab mở sẵn theo vai (kho-work.js).
-  APP.home = () => { let hs = ((window.DC_HOST || {}).user || {}).homeScreen; if (hs === 'scm-kstore') hs = 'scm-today'; if (hs && FN[hs] && Store.perm(hs).access !== false) return hs; return Store.perm('dash-exec').access !== false ? 'dash-exec' : FN['qc-review'] && Store.perm('qc-review').edit ? 'qc-review' : 'hr-my'; }; // QA-1.5: QA → Hậu kiểm QA · VCT-1: máy chủ quyết trang đầu (Bảng điều hành chỉ khi Xem + Xuất, còn lại Việc của tôi)
+  // HOME-1.4 (D-200 a – thay VCT-1 / KHO-5.5 / QA-1.5): Trang chủ (#/home) là trang đầu của MỌI tài khoản; Bảng điều hành, Hậu kiểm QA, Việc kho hôm nay mở từ menu.
+  // Dự phòng (bản dựng thiếu modules/home.js): thứ tự cũ.
+  const MY = new Set(['home', 'hr-my']); // nhóm "Trang chủ" luôn đầu sidebar
+  APP.home = () => { if (FN.home) return 'home'; let hs = ((window.DC_HOST || {}).user || {}).homeScreen; if (hs === 'scm-kstore') hs = 'scm-today'; if (hs && FN[hs] && Store.perm(hs).access !== false) return hs; return Store.perm('dash-exec').access !== false ? 'dash-exec' : FN['qc-review'] && Store.perm('qc-review').edit ? 'qc-review' : 'hr-my'; }; // QA-1.5: QA → Hậu kiểm QA · VCT-1: máy chủ quyết trang đầu (Bảng điều hành chỉ khi Xem + Xuất, còn lại Việc của tôi)
   // ---------- Sidebar ----------
   function buildNav() {
     const nav = document.getElementById('navGroups');
@@ -57,9 +72,9 @@
     // Tìm kiếm chức năng dùng cùng danh sách với sidebar (chế độ menu theo DB).
     APP._navIds = db ? new Set(db.flatMap(g => g.items.map(i => i.f.id))) : null;
     // MENU-5 (D-79): nhóm 1 mục cùng tên ("Việc của tôi") hiện thành 1 dòng bấm thẳng, không mở / đóng.
-    const single = (g, items) => items.length === 1 && items[0].label === g;
+    const single = (g, items) => items.length === 1 && (items[0].label === g || ['Danh mục hệ thống', 'Tài liệu & Tri thức'].includes(g)); // MENU-6 (mockup gom-menu): nhóm còn 1 mục (Danh mục, Kho tri thức) hiện thẳng mục, nhãn = tên mục
     const gIcon = (g, icon) => (icon && U.hasIcon(icon) ? icon : U.GROUP_ICON[g] || 'clipboard'); // UI-6.53.2: biểu tượng nhóm chọn ở Cấu hình menu (ObjectMenu.IconName)
-    nav.innerHTML = list.map(({ name: g, items, icon, lookupStart }) => (lookupStart ? '<li class="dc-nav-label" aria-hidden="true">Tra cứu</li>' : '') + (single(g, items) ? `<li class="dc-group dc-single" data-g="${esc(g)}"><a class="ai-icon" href="${APP.href(items[0].link || items[0].f.id)}" data-nav="${esc(items[0].link || items[0].f.id)}" title="${esc(g)}"><div class="menu-icon">${I(gIcon(g, icon))}</div><span class="nav-text ms-2 me-1">${esc(g)}</span>${(items[0].link || items[0].f.id) === 'wf-inbox' ? '<span class="badge badge-sm badge-secondary ms-auto" id="inboxCount"></span>' : ''}</a></li>` : `<li class="dc-group" data-g="${esc(g)}"><a class="has-arrow ai-icon" href="javascript:void(0)" aria-expanded="false"><div class="menu-icon">${I(gIcon(g, icon))}</div><span class="nav-text ms-2 me-1">${esc(g)}</span></a><ul class="mm-collapse" aria-expanded="false">${items.map(({ f, label, link }) => `<li><a href="${APP.href(link || f.id)}" data-nav="${esc(link || f.id)}" title="${esc(label)}">${esc(label)}${f.st === 'GAP' && !Store.isLive ? '<i class="gap-dot">GAP</i>' : ''}${(link || f.id) === 'wf-inbox' ? `<span class="badge badge-sm badge-secondary ms-2" id="inboxCount"></span>` : ''}</a></li>`).join('')}</ul></li>`)).join('');
+    nav.innerHTML = list.map(({ name: g, items, icon, lookupStart }) => (lookupStart ? '<li class="dc-nav-label" aria-hidden="true">Tra cứu</li>' : '') + (single(g, items) ? `<li class="dc-group dc-single" data-g="${esc(g)}"><a class="ai-icon" href="${APP.href(items[0].link || items[0].f.id)}" data-nav="${esc(items[0].link || items[0].f.id)}" title="${esc(g)}"><div class="menu-icon">${I(gIcon(g, icon))}</div><span class="nav-text ms-2 me-1">${esc(items[0].label)}</span>${(items[0].link || items[0].f.id) === 'wf-inbox' ? '<span class="badge badge-sm badge-secondary ms-auto" id="inboxCount"></span>' : ''}</a></li>` : `<li class="dc-group" data-g="${esc(g)}"><a class="has-arrow ai-icon" href="javascript:void(0)" aria-expanded="false"><div class="menu-icon">${I(gIcon(g, icon))}</div><span class="nav-text ms-2 me-1">${esc(g)}</span></a><ul class="mm-collapse" aria-expanded="false">${items.map(({ f, label, link }) => `<li><a href="${APP.href(link || f.id)}" data-nav="${esc(link || f.id)}" title="${esc(label)}">${esc(label)}${f.st === 'GAP' && !Store.isLive ? '<i class="gap-dot">GAP</i>' : ''}${(link || f.id) === 'wf-inbox' ? `<span class="badge badge-sm badge-secondary ms-2" id="inboxCount"></span>` : ''}</a></li>`).join('')}</ul></li>`)).join('');
     nav.querySelectorAll('li.dc-group:not(.dc-single) > a').forEach(a => a.onclick = () => openGroup(a.parentElement, !a.nextElementSibling.classList.contains('mm-show')));
     markNav(APP.current);
     updateCounts();
@@ -96,13 +111,25 @@
   function catalogNav() {
     if (CAT.menuGroups) {
       const ok = id => FN[id] && !CHILD.has(id) && !hiddenNow(id) && Store.perm(id).access !== false;
-      return CAT.menuGroups.map(g => ({ name: g.name, items: g.items.filter(ok).map(id => ({ f: FN[id], label: id === 'hr-my' ? g.name : id === 'wf-inbox' ? 'Phê duyệt' : FN[id].fn, link: id })) })).filter(g => g.items.length);
+      return CAT.menuGroups.map(g => ({ name: g.name, items: g.items.filter(ok).map(id => ({ f: FN[id], label: MY.has(id) ? g.name : id === 'wf-inbox' ? 'Phê duyệt' : FN[id].fn, link: id })) })).filter(g => g.items.length);
     }
     const groups = {};
     Object.values(FN).forEach(f => { if (CHILD.has(f.id) || hiddenNow(f.id) || Store.perm(f.id).access === false) return; (groups[f.grp] = groups[f.grp] || []).push({ f, label: f.fn }); });
     const dash = groups['Điều hành'] || []; dash.sort(a => (a.f.id === 'dash-exec' ? -1 : 1));
     return CAT.menuOrder.filter(g => groups[g]).map(g => ({ name: g, items: groups[g] }));
   }
+  // Mục "Phê duyệt" trên thanh bên (dbNav) và điều kiện mở #/wf-inbox bằng link (MENU-6 D-201 k – G2-QY-3) dùng CHUNG một hàm:
+  // null = không hiện / không mở; 'Phê duyệt' = có quyền duyệt hoặc Hộp phê duyệt; 'Yêu cầu đã gửi' = chỉ gửi yêu cầu.
+  // KD-1.8 (D-165 n): người xử lý đơn chỉ duyệt "Lệnh của agent" không có mục (vẫn mở được link ?type=ai-agent-cmd – xem route).
+  APP.aprMenu = () => {
+    if (!FN['wf-inbox'] || Store.perm('wf-inbox').access === false) return null;
+    const host = window.DC_HOST;
+    if (!host || !host.perm) return 'Phê duyệt';
+    const aprTypes = (host.menu || []).flatMap(g => g.items).filter(i => i.link.startsWith('wf-inbox?type=') && i.link !== 'wf-inbox?type=wf-inbox' && host.perm(i.link).edit === true).map(i => i.link);
+    const agentOnly = Store.perm('wf-inbox').approverOnly && !window.DC_APR_SENT && aprTypes.length > 0 && aprTypes.every(l => l === 'wf-inbox?type=ai-agent-cmd') && Store.perm('crm-order').edit === true;
+    if (agentOnly) return null;
+    return !aprTypes.length && !host.perm('wf-inbox').access && !!window.DC_APR_SENT ? 'Yêu cầu đã gửi' : 'Phê duyệt';
+  };
   // Menu theo DATABASE (ObjectMenu × UserRole – api/User/GetCurrent → DC_HOST.menu): nhóm, tên mục, thứ tự, hiện / ẩn theo cấu hình ở màn
   // "Menu chức năng" (IsActive) + ma trận quyền (AllowAccess). FE KHÔNG tự ẩn mục nào: mọi mục máy chủ trả về đều lên sidebar,
   // kể cả màn dòng chi tiết, mục duyệt theo loại (wf-inbox?type=…) và mục chưa có màn hình (hiện trang báo "chưa có trên giao diện").
@@ -114,7 +141,7 @@
     // MENU-5 (D-79): #/bot-van-hanh, #/bot-dieu-hanh là quyền VÀO BOT (D-62) – không phải màn hình, không lên sidebar.
     // APR-1.1 (D-81 a): mọi mục "Phê duyệt › …" (wf-inbox?type=…) và "Hộp phê duyệt" cũ KHÔNG lên sidebar / tìm kiếm (DB giữ – là quyền duyệt);
     // thay bằng 1 mục "Phê duyệt" (màn tổng) trong nhóm Điều hành dưới Bảng điều hành (D-93) cho người có quyền duyệt / xem hộp chung / đã gửi yêu cầu.
-    const skip = link => { const id = link.split('?')[0]; return (link === id && (CHILD.has(id) || HIDDEN_LIVE.has(id))) || id === 'wf-inbox' || /^bot-/.test(id) || (id === 'knowledge' && link !== id); }; // AI-6: mục quyền thư mục kho (knowledge?folder=…) không lên sidebar
+    const skip = link => { const id = link.split('?')[0]; return (link === id && (CHILD.has(id) || HIDDEN_LIVE.has(id))) || id === 'wf-inbox' || /^bot-/.test(id) || (id === 'knowledge' && link !== id) || (id === 'wf-task' && Store.perm('wf-task').add !== true); }; // MENU-6 (mockup gom-menu: Giao việc theo danh sách HOME-1.0): mục Giao việc chỉ cho người được giao việc (Thêm wf-task) – người khác xem việc của mình ở Trang chủ ④ / link // AI-6: mục quyền thư mục kho (knowledge?folder=…) không lên sidebar
     const out = menu.map(g => ({ name: g.name, icon: g.icon, items: g.items.filter(i => !skip(i.link)).filter(i => !used.has(i.link)).map(i => {
       used.add(i.link); const id = i.link.split('?')[0]; used.add(id);
       // Mục DB có mà FE chưa có màn: đăng ký màn giữ chỗ để bấm vào không rơi về trang tổng quan.
@@ -126,45 +153,46 @@
     // "Việc của tôi" luôn đầu sidebar (nhóm riêng 1 mục).
     // FIX-1.5: chỉ hr-my (mọi người) và admin – sys-import nằm trong OPEN_SCREENS của host nên perm() luôn cho vào, không dùng làm điều kiện hiện menu.
     const isAdm = !!(window.DC_HOST && DC_HOST.user && DC_HOST.user.isAdmin);
-    Object.values(FN).forEach(f => { if (!f.extra || CHILD.has(f.id) || HIDDEN_LIVE.has(f.id) || used.has(f.id) || Store.perm(f.id).access === false || (f.id !== 'hr-my' && !isAdm)) return; const grp = f.id === 'hr-my' ? 'Việc của tôi' : f.grp; let g = out.find(x => x.name === grp); if (!g) { g = { name: grp, items: [] }; if (f.id === 'hr-my') out.unshift(g); else out.push(g); } g.items.push({ f, label: f.id === 'hr-my' ? grp : f.fn, link: f.id }); });
-    const res = out.filter(g => g.items.length), my = res.findIndex(g => g.items.some(i => i.link === 'hr-my'));
+    // HOME-1.4 (D-200 a): "Trang chủ" thay "Việc của tôi" (hr-my ẩn khỏi menu – #/hr-my chuyển hướng #/home); Giao việc (wf-task) cùng nhóm.
+    Object.values(FN).forEach(f => { if (!f.extra || f.id === 'hr-my' || CHILD.has(f.id) || HIDDEN_LIVE.has(f.id) || used.has(f.id) || Store.perm(f.id).access === false || (!MY.has(f.id) && f.id !== 'wf-task' && !isAdm) || (f.id === 'wf-task' && Store.perm('wf-task').add !== true)) return; const grp = MY.has(f.id) || f.id === 'wf-task' ? 'Trang chủ' : f.grp; let g = out.find(x => x.name === grp); if (!g) { g = { name: grp, items: [] }; if (grp === 'Trang chủ') out.unshift(g); else out.push(g); } g.items.push({ f, label: f.fn, link: f.id }); });
+    const res = out.filter(g => g.items.length), my = res.findIndex(g => g.items.some(i => MY.has(i.link)));
     // UI-6.40 (D-121): nhóm Danh mục hệ thống – mục đầu là trang tổng (thẻ theo quyền từng danh mục).
-    { const cg = res.find(g => g.name === 'Danh mục hệ thống'); if (cg && FN['sys-catalog']) cg.items.unshift({ f: FN['sys-catalog'], label: 'Tổng quan danh mục', link: 'sys-catalog' }); }
+    // MENU-6 (D-201 b): "Danh mục" (#/sys-catalog) là dòng ObjectMenu thật – không chèn mục FE nữa; DB chưa chạy script MENU-6 (chưa có dòng) → chèn tạm khi nhóm còn mục.
+    { const cg = res.find(g => g.name === 'Danh mục hệ thống'); if (cg && FN['sys-catalog'] && !cg.items.some(i => i.link === 'sys-catalog')) cg.items.unshift({ f: FN['sys-catalog'], label: 'Danh mục', link: 'sys-catalog' }); }
     if (my > 0) res.unshift(res.splice(my, 1)[0]);
     // D-93 → D-109: mục "Phê duyệt" nằm cuối nhóm Điều hành; không có quyền Bảng điều hành → nhóm Điều hành vẫn hiện với mục Phê duyệt.
     // KD-1.8 (D-165 n): người xử lý đơn (Sửa Đơn hàng theo ngày) chỉ có quyền duyệt "Lệnh của agent" → không hiện mục Phê duyệt:
     // đề xuất của khách qua bot / agent KD là thẻ việc ở Việc của tôi (quyền duyệt giữ nguyên – nút Duyệt trên thẻ gọi cùng API; vẫn mở được link #/wf-inbox?type=ai-agent-cmd).
-    const aprTypes = (window.DC_HOST && DC_HOST.menu || []).flatMap(g => g.items).filter(i => i.link.startsWith('wf-inbox?type=') && i.link !== 'wf-inbox?type=wf-inbox' && DC_HOST.perm(i.link).edit === true).map(i => i.link);
-    const agentOnly = Store.perm('wf-inbox').approverOnly && !window.DC_APR_SENT && aprTypes.length > 0 && aprTypes.every(l => l === 'wf-inbox?type=ai-agent-cmd') && Store.perm('crm-order').edit === true;
-    if (FN['wf-inbox'] && Store.perm('wf-inbox').access !== false && !agentOnly) {
+    const aprLabel = APP.aprMenu();
+    if (aprLabel) {
       // GOLIVE-1.2 (G-QY-3): người chỉ GỬI yêu cầu (không duyệt loại nào, không quyền Hộp phê duyệt) → mục "Yêu cầu đã gửi" (màn mở tab Tôi đã gửi) – menu khớp quyền vào màn.
-      const sentOnly = !aprTypes.length && !(window.DC_HOST && DC_HOST.perm('wf-inbox').access) && !!window.DC_APR_SENT;
-      const apr = { f: FN['wf-inbox'], label: sentOnly ? 'Yêu cầu đã gửi' : 'Phê duyệt', link: 'wf-inbox' };
+      const apr = { f: FN['wf-inbox'], label: aprLabel, link: 'wf-inbox' };
       const g = res.find(x => x.items.some(i => i.link === 'dash-exec')) || res.find(x => x.name === 'Điều hành');
       // UI-6.28 (D-109): Phê duyệt xuống CUỐI nhóm Điều hành (Bảng điều hành · Chỉ số kinh doanh · Giá vốn & lãi gộp · Phê duyệt).
       if (g) g.items.push(apr);
-      else res.splice(res.length && res[0].items.some(i => i.link === 'hr-my') ? 1 : 0, 0, { name: 'Điều hành', items: [apr] });
+      else res.splice(res.length && res[0].items.some(i => MY.has(i.link)) ? 1 : 0, 0, { name: 'Điều hành', items: [apr] });
     }
     // UI-6.52 (D-139 b): người chỉ có quyền tab Chỉ số / Giá vốn (không có Tổng quan) vẫn thấy mục Bảng điều hành, đầu nhóm Điều hành.
     if (FN['dash-exec'] && Store.perm('dash-exec').access !== false && !res.some(x => x.items.some(i => i.link === 'dash-exec'))) {
       const item = { f: FN['dash-exec'], label: 'Bảng điều hành', link: 'dash-exec' };
       const g = res.find(x => x.name === 'Điều hành') || res.find(x => x.items.some(i => i.link === 'wf-inbox'));
-      if (g) g.items.unshift(item); else res.splice(res.length && res[0].items.some(i => i.link === 'hr-my') ? 1 : 0, 0, { name: 'Điều hành', items: [item] });
+      if (g) g.items.unshift(item); else res.splice(res.length && res[0].items.some(i => MY.has(i.link)) ? 1 : 0, 0, { name: 'Điều hành', items: [item] });
     }
     // AI-21 (D-138 a): Trung tâm Agent ngay dưới Phê duyệt (cuối nhóm Điều hành); người chỉ có quyền 1 tab (vd Giao việc) vẫn thấy mục.
-    if (FN['ai-agents'] && Store.perm('ai-agents').access !== false) {
+    // MENU-6 (D-201 e): Trung tâm Agent chỉ hiện khi có quyền chính mục ai-agents (CEO / COO / FIN-IT) – người chỉ có quyền tab (Giao việc…) dùng Trang chủ ④ / Giao việc.
+    if (FN['ai-agents'] && (isAdm || !(window.DC_HOST && DC_HOST.perm) || DC_HOST.perm('ai-agents').access === true)) {
       let item = null;
       res.forEach(x => { const k = x.items.findIndex(i => i.link === 'ai-agents'); if (k >= 0) item = x.items.splice(k, 1)[0]; });
       item = item || { f: FN['ai-agents'], label: 'Trung tâm Agent', link: 'ai-agents' };
       const g = res.find(x => x.items.some(i => i.link === 'dash-exec' || i.link === 'wf-inbox')) || res.find(x => x.name === 'Điều hành');
-      if (g) g.items.push(item); else res.splice(res.length && res[0].items.some(i => i.link === 'hr-my') ? 1 : 0, 0, { name: 'Điều hành', items: [item] });
+      if (g) g.items.push(item); else res.splice(res.length && res[0].items.some(i => MY.has(i.link)) ? 1 : 0, 0, { name: 'Điều hành', items: [item] });
     }
     for (let k = res.length - 1; k >= 0; k--) if (!res[k].items.length) res.splice(k, 1);
     // FIX-E2E-1.7 (D-163 j): menu lãnh đạo (có Bảng điều hành) theo việc – Điều hành / Phê duyệt / báo cáo ở trên; nhóm nghiệp vụ mà người đó CHỈ XEM
     // (không Thêm / Sửa / Xóa / Nhập mục nào) dời xuống cuối dưới tiêu đề "Tra cứu". Chỉ đổi cách hiện – dữ liệu menu / quyền giữ nguyên.
     if (Store.perm('dash-exec').access !== false && !isAdm) {
       const viewOnly = g => g.items.every(i => { const p = Store.perm(i.f.id); return !p.add && !p.edit && !p.del && !p.imp; });
-      const keep = g => g.items.some(i => ['hr-my', 'dash-exec', 'wf-inbox', 'ai-agents'].includes(i.link));
+      const keep = g => g.items.some(i => ['home', 'hr-my', 'dash-exec', 'wf-inbox', 'ai-agents'].includes(i.link));
       const look = res.filter(g => !keep(g) && viewOnly(g));
       if (look.length >= 2) { const act = res.filter(g => !look.includes(g)); res.length = 0; res.push(...act, ...look.map((g, i) => Object.assign(g, { lookupStart: i === 0 }))); }
     }
@@ -317,7 +345,7 @@
   // Chế độ dữ liệu thật: bỏ các phần chỉ để trình diễn của mockup (tên bảng / cột, ghi chú GAP, truy vết DB) – CLAUDE.md 4.4.
   const LIVE = () => Store.isLive;
   APP.header = (f, actions, opt = {}) => APP.liveText(APP._header(f, actions, opt));
-  APP._header = (f, actions, opt = {}) => `<div class="breadcrumb"><a href="${APP.href(APP.home())}">Trang chủ</a><span>›</span><span>${esc(f.grp)}</span><span>›</span><strong>${esc(f.name)}</strong></div>
+  APP._header = (f, actions, opt = {}) => `<div class="breadcrumb">${f.id === 'home' ? '<strong>Trang chủ</strong>' : `<a href="${APP.href(APP.home())}">Trang chủ</a><span>›</span>${APP.MENU6.catalog.has(f.id) && LIVE() ? `<a href="${APP.href('sys-catalog')}">‹ Danh mục</a><span>›</span>` : f.grp && f.grp !== 'Trang chủ' ? `<span>${esc(f.grp)}</span><span>›</span>` : ''}<strong>${esc(f.name)}</strong>`}</div>
     <div class="page-heading"><div><h1>${esc(opt.title || f.name)}<button class="help-q" type="button" data-help-open="${esc(f.id || '')}" title="Hướng dẫn sử dụng màn này" aria-label="Hướng dẫn sử dụng">?</button></h1>${opt.noSub ? '' : `<div class="subtitle">${opt.sub || esc(f.fn) + (!LIVE() && f.rel && f.rel.length ? ' · Liên quan: ' + f.rel.join(', ') : '')}</div>`}</div><div class="heading-actions">${actions || ''}${f.table && !LIVE() ? `<button class="btn" data-trace="${f.table}">${I('database')} Truy vết DB</button>` : ''}</div></div>${opt.noNote || LIVE() ? '' : UI.gapNote(f)}`;
   // ---------- Màn hình chung theo schema (dùng cho chức năng chưa có màn hình chuyên biệt) ----------
   const PREF_NO = ['OrderNumber', 'ContractNumber', 'RequestNumber', 'PurchaseOrderNumber', 'ReceiptNumber', 'LotNumber', 'IssueNumber', 'CountNumber', 'PlanNumber', 'ProductionOrderNumber', 'BatchNumber', 'PackingOrderNumber', 'DeliveryNumber', 'RouteNo', 'InspectionNumber', 'CleaningBatchNumber', 'TransactionNumber', 'RequirementNo', 'RequestNo', 'ComplaintNo', 'Code', 'MetricCode', 'ChannelCode', 'BotCode', 'ItemCode', 'LicensePlate', 'VersionCode', 'UserName'];
@@ -538,6 +566,8 @@
     if (Store.isLive && id === 'prod-output') { location.replace(APP.href('prod-batch?tab=output')); return; }
     // DBX-1.2 (D-175 a): bỏ màn Độ chính xác dự báo – link cũ (đánh dấu trang, thông báo) → Đăng ký suất tuần.
     if (id === 'crm-forecast') { location.replace(APP.href('crm-order-week')); return; }
+    // HOME-1.4 (D-200 a): Việc của tôi → Trang chủ (chuông, bot, tin, tài liệu, dấu trang cũ); ?tab= giữ (todo / wait / news / done → danh sách đủ).
+    if (id === 'hr-my' && FN.home) { location.replace(APP.href('home' + (params.tab ? '?tab=' + encodeURIComponent(params.tab) : ''))); return; }
     // PM-1 (D-180): Kế hoạch mua / Đề nghị mua / 4 mục duyệt mua cũ → màn Mua hàng / Phê duyệt › Phiếu mua (modules/purchase-slip.js).
     if (Store.isLive && APP.purchaseRedirect) { const to = APP.purchaseRedirect(id); if (to) { location.replace(APP.href(to)); return; } }
     // UI-6.27 (D-108): Giá thành chuẩn / thực tế → Giá vốn & lãi gộp tab Theo món.
@@ -549,13 +579,16 @@
       'qc-cleaning-result': 'qc-cleaning?tab=book', 'log-return-inspection': 'qc-cleaning', // UI-6.32 (D-113)
       'qc-checklist': 'qc-checklist-result?tab=sets', // UI-6.33 (D-114)
       'log-packing-result': 'log-packing-order', 'log-delivery-order': 'log-route', 'log-loading': 'log-route', // UI-6.34 (D-115)
-      'log-gps': 'log-execution?tab=map', 'log-pod': 'log-execution?tab=pod', 'log-container-return': 'log-packaging-ledger?tab=returns', // UI-6.35 (D-116)
+      'log-gps': 'log-execution?tab=map', 'log-pod': 'log-execution?tab=pod', 'log-container-return': 'log-execution?tab=khay', 'log-packaging-ledger': 'log-execution?tab=khay', // UI-6.35 (D-116); GH-2 (D-198 b): Khay hộp → Sổ giao hàng › Khay hộp
       'hr-swap': 'hr-leave?type=SWAP', // UI-6.39 (D-120)
       'adm-company': 'adm-orgunit?company=1', // UI-6.41 (D-122)
       'adm-permission': 'adm-usergroup', // UI-6.43 (D-124)
       'prod-batch': 'prod-kitchen-today?tab=time', 'prod-waste': 'prod-book?tab=waste' }; // SX-1.4 (D-191): Mẻ nấu → Bếp hôm nay (Theo giờ), Hao hụt → Sổ sản xuất
     if (Store.isLive && id === 'prod-batch' && (params.id || params.date)) { location.replace(APP.href(params.id ? 'prod-batch-detail?id=' + encodeURIComponent(params.id) : 'prod-kitchen-today?tab=time&date=' + encodeURIComponent(params.date))); return; } // SX-1.4
     { const qo = APP.qcOldRoute && APP.qcOldRoute(id, params); if (qo) { location.replace(APP.href(qo)); return; } } // QA-1.4 / 1.5 (D-190): 3 màn ghi ATTP + Kiểm tra hàng nhập → Ghi ATTP hôm nay / Sổ ATTP
+    // MENU-6 (D-201 j): mã đã thành tab → màn chủ đúng tab (giữ tham số khác, vd ?user= của Nhật ký truy cập); Trung tâm Agent › Giao việc không có quyền ai-agents → Trang chủ ④.
+    if (Store.isLive && MENU6_OLD[id]) { const rest = Object.entries(params).filter(([k]) => k !== 'tab').map(([k, v]) => '&' + encodeURIComponent(k) + '=' + encodeURIComponent(v)).join(''); location.replace(APP.href(MENU6_OLD[id] + rest)); return; }
+    if (Store.isLive && id === 'ai-agents' && params.tab === 'tasks' && window.DC_HOST && DC_HOST.perm && !(DC_HOST.user || {}).isAdmin && DC_HOST.perm('ai-agents').access !== true) { location.replace(APP.href('home?tab=assigned')); return; }
     if (Store.isLive && KHO_OLD[id]) { location.replace(APP.href(KHO_OLD[id] + (params.id && id === 'scm-lot' ? '&id=' + encodeURIComponent(params.id) : params.id && id === 'hr-swap' ? '&swap=' + encodeURIComponent(params.id) : ''))); return; }
     if (Store.isLive && id === 'prod-workstation') { location.replace(APP.href('prod-line?tab=ws' + (params.id ? '&id=' + encodeURIComponent(params.id) : ''))); return; }
     const up = Store.isLive && PARENT_OF[id];
@@ -565,13 +598,23 @@
     }
     const f = FN[id] || FN[APP.home()]; /* FIX-1.5: #/quan-tri/trang-chu và mã lạ → trang chủ theo quyền */
     // UI-6: rời danh sách đang chờ khôi phục (quay lại từ trang chi tiết) sang màn khác → thôi khôi phục.
-    if (APP._restoreList && APP._restoreList !== f.id) { APP._restoreList = null; APP._restoreScroll = null; }
+    if (APP._restoreList && APP._restoreList !== f.id) { APP._restoreList = null; APP._restoreScroll = null; APP._restoreHl = null; }
     APP.current = f.id; APP.params = params;
-    markNav(f.detailOf || f.id);   // UI-6: trang chi tiết tô mục menu của màn gốc
+    markNav(f.detailOf || (APP.MENU6.catalog.has(f.id) ? 'sys-catalog' : f.id));   // UI-6: trang chi tiết tô mục menu của màn gốc; MENU-6: màn danh mục tô "Danh mục"
     const el = document.getElementById('content');
     document.title = f.name + ' | DELI-CARE';
-    const p = Store.perm(f.id);
+    let p = Store.perm(f.id);
     Store.touched.clear();
+    // MENU-6 (D-201 k – G2-QY-3): #/wf-inbox mở bằng link chỉ khi thanh bên có mục Phê duyệt / Yêu cầu đã gửi (trừ link loại duyệt ?type= của người duyệt "Lệnh của agent").
+    // Chưa biết có yêu cầu đã gửi (lần đầu vào trang) → hỏi máy chủ rồi mở lại.
+    if (Store.isLive && f.id === 'wf-inbox' && !(window.DC_HOST && DC_HOST.user && DC_HOST.user.isAdmin)) {
+      if (p.access === false && window.DC_APR_SENT === undefined) {
+        el.innerHTML = APP.header(f, '', { noNote: true }) + '<div class="card panel muted small">Đang tải…</div>';
+        Store.query('ApprovalRequest/GetMySent').then(x => { window.DC_APR_SENT = !!(x.ok && (x.list || []).length); if (APP.current === 'wf-inbox') { if (window.DC_APR_SENT && APP._buildNav) APP._buildNav(); route(); } });
+        return;
+      }
+      if (p.access !== false && !APP.aprMenu() && !params.type) p = { access: false };
+    }
     if (p.access === false) {
       el.innerHTML = APP.header(f, '', { noNote: true }) + (API_MODE()
         ? `<div class="card panel empty">${I('key')}<h2 class="mt">Tài khoản chưa được cấp quyền truy cập màn hình này</h2><p class="muted">Nhóm quyền của anh/chị chưa được cấp mục «${esc(f.fn || f.name || f.id)}». Liên hệ quản trị hệ thống để được cấp quyền.</p></div>`
@@ -746,7 +789,22 @@
   }
   // Bỏ dấu tiếng Việt để tìm "don hang" khớp "Đơn hàng".
   const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
-  const screenHits = q => { const k = fold(q); return Object.values(FN).filter(f => (APP._navIds ? APP._navIds.has(f.id) : (!CHILD.has(f.id) && !hiddenNow(f.id))) && Store.perm(f.id).access !== false && fold(f.name + ' ' + f.fn + ' ' + f.id).includes(k)).map(f => ({ h: APP.href(f.id), t: f.name, s: 'Chức năng · ' + f.grp, i: 'clipboard' })); };
+  const screenHits = q => {
+    const k = fold(q);
+    const out = Object.values(FN).filter(f => (APP._navIds ? APP._navIds.has(f.id) : (!CHILD.has(f.id) && !hiddenNow(f.id))) && Store.perm(f.id).access !== false && fold(f.name + ' ' + f.fn + ' ' + f.id).includes(k)).map(f => ({ h: APP.href(f.id), t: f.name, s: 'Chức năng · ' + f.grp, i: 'clipboard' }));
+    // MENU-6 (D-201 j): mục rời thanh bên vẫn tìm được – tab hiện "Màn chủ › Tab" (mở đúng tab), thẻ danh mục "Danh mục › …", Hướng dẫn sử dụng.
+    const can = id => { const p = Store.perm(id); return p.access !== false && !p.tabsOnly; };
+    Object.entries(MENU6_TABS).forEach(([host, tabs]) => tabs.forEach(([key, label, code]) => {
+      if (!FN[host] || !can(code) || (code === host && fold(FN[host].name + ' ' + host).includes(k))) return;   // tab chính của màn chủ: chỉ thêm khi gõ tên tab (vd "khóa kỳ")
+      const t = FN[host].name + ' › ' + label;
+      if (fold(t + ' ' + ((FN[code] || {}).name || '') + ' ' + code).includes(k)) out.push({ h: APP.href(host + '?tab=' + key), t, s: 'Chức năng · ' + FN[host].grp, i: 'clipboard' });
+    }));
+    CATALOG_CARDS.concat(['user-guide']).forEach(code => {
+      const f = FN[code]; if (!f || !can(code) || out.some(o => o.h === APP.href(code))) return;
+      if (fold(f.name + ' ' + f.fn + ' ' + code).includes(k)) out.push({ h: APP.href(code), t: code === 'user-guide' ? f.name : 'Danh mục › ' + f.name, s: 'Chức năng · ' + (code === 'user-guide' ? 'Tài liệu & Tri thức' : 'Danh mục'), i: 'clipboard' });
+    });
+    return out;
+  };
   function showResults(res, note) {
     const box = document.getElementById('searchResults');
     box.innerHTML = (res.slice(0, 30).map((r, i) => `<a href="${r.h || 'javascript:void 0'}" data-i="${i}">${I(r.i)}<span>${esc(r.t)}</span><small>${esc(r.s)}</small></a>`).join('') || (note ? '' : '<div class="empty">Không tìm thấy</div>')) + (note ? `<div class="empty">${esc(note)}</div>` : '');

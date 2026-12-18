@@ -15,7 +15,7 @@
     s.textContent = `.lq-tabs,.lq-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.lq-grp{margin-bottom:12px}.lq-gh{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line,#E8ECE5);min-height:44px}
 .lq-gh b{flex:1;min-width:0}.lq-row{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line,#E8ECE5);min-height:44px}.lq-row .w{flex:1;min-width:0}.lq-row .w b{display:block;font-size:14px}
 .lq-row .w span{font-size:13px;color:#6b7a70}.lq-row input[type=checkbox],.lq-gh input[type=checkbox]{width:20px;height:20px}.lq-ck{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;margin:-8px 0 -8px -12px;cursor:pointer}.lq-row .cp{width:72px;text-align:right}
-.lq-bar{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;background:#fff;border:1px solid var(--line,#E8ECE5);border-radius:12px;padding:10px 14px;margin-top:10px;box-shadow:0 -2px 8px rgba(0,0,0,.04)}
+.lq-bar{position:sticky;bottom:8px;z-index:5;display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap;background:#fff;border:1px solid var(--line,#E8ECE5);border-radius:12px;padding:10px 14px;margin-top:10px;box-shadow:0 -2px 8px rgba(0,0,0,.04)}
 .lq-bar button{min-height:44px}.lq-pv{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.lq-tag{border:2px solid #263238;border-radius:6px;padding:8px 10px;aspect-ratio:5/3;font-size:13px;overflow:hidden}@media(max-width:820px){.lq-row{flex-wrap:wrap}.lq-bar button{flex:1}}`;
     document.head.appendChild(s);
   }
@@ -52,7 +52,7 @@
             + `<input class="input cp" type="number" min="1" max="${max}" data-cp="${esc(i.materialLotId)}" value="${cp(i.materialLotId)}" title="Số tem (số kiện)"></div>`).join('') + '</div>';
       }).join('');
       if (groups.length) html += `<div class="lq-bar"><label style="display:inline-flex;align-items:center;gap:8px;min-height:44px;cursor:pointer"><input type="checkbox" id="lqAll" style="width:20px;height:20px" ${Object.keys(items).length && Object.keys(items).every(id => st.sel.has(id)) ? 'checked' : ''}> Chọn tất cả</label>`
-        + `<span class="small muted" id="lqSum"></span><button class="btn" id="lqPv">Xem trước</button>${canPrint ? `<button class="btn primary" id="lqGo">${I('export')} <span id="lqGoT"></span></button>` : ''}</div>`;
+        + `<span class="small muted" id="lqSum"></span><button class="btn" id="lqPv">Xem tem</button>${canPrint ? `<button class="btn" id="lqDl">Tải PDF</button><button class="btn primary" id="lqGo">${I('export')} <span id="lqGoT"></span></button>` : ''}</div>`;
       body.innerHTML = html;
 
       const sum = () => {
@@ -86,19 +86,21 @@
           });
         });
       };
-      const go = body.querySelector('#lqGo');
-      if (go) go.onclick = () => {
+      const go = body.querySelector('#lqGo'), dl = body.querySelector('#lqDl');
+      const send = print => {
         const list = [...st.sel].map(id => ({ materialLotId: id, copies: Number(cp(id)) }));
         if (!list.length) return UI.toast('Chọn lô cần in tem', 'warn');
         if (list.some(i => !(i.copies >= 1 && i.copies <= max))) return UI.toast(`Số tem mỗi lô từ 1 đến ${U.num(max)}`, 'err');
         const total = list.reduce((s, i) => s + i.copies, 0);
         if (total > max) return UI.toast(`Mỗi lần in tối đa ${U.num(max)} tem – chọn bớt lô`, 'err');
-        Store.download('MaterialLot/PrintLabels', {}, { listItem: list, baseUrl: location.origin }).then(r => {
+        Store.download('MaterialLot/PrintLabels', {}, { listItem: list, baseUrl: location.origin }, { print }).then(r => {
           if (!r.ok) return;
-          UI.toast(`Đã tải ${U.num(total)} tem – mở PDF và in bằng máy in tem`, 'ok');
+          UI.toast(r.printed ? `Đã gửi ${U.num(total)} tem ra hộp thoại in – chọn máy in tem` : `Đã tải ${U.num(total)} tem – mở PDF và in bằng máy in tem`, 'ok');
           st.sel.clear(); st.copies = {}; rerender();
         });
       };
+      if (go) go.onclick = () => send(true);    // In: mở hộp thoại in để chọn máy in
+      if (dl) dl.onclick = () => send(false);   // Tải PDF: lưu tệp như cũ
       sum();
     });
   });

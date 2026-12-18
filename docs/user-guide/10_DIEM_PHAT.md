@@ -20,17 +20,18 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 | Menu › Mục | screen-id | OPS-POS |
 |---|---|---|
-| Việc của tôi › Việc của tôi | `hr-my` | X |
-| Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt |
+| Trang chủ › Trang chủ | `home` | X |
+| Trang chủ › Giao việc | `wf-task` | X |
 | Kinh doanh › Khách hàng | `crm-customer` | X |
 | Kinh doanh › Đăng ký suất tuần | `crm-order-week` | X |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | X |
 | Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | S |
 | Kinh doanh › Phản ánh khách hàng | `log-complaint` | S |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X |
-| Đóng gói & Giao hàng › Sổ giao hàng | `log-execution` | S |
-| Đóng gói & Giao hàng › Khay hộp theo khách | `log-packaging-ledger` | S |
-| Đóng gói & Giao hàng › Loại hộp / khay | `log-packaging-type` | X |
+| Giao hàng › Sổ giao hàng | `log-execution` | S |
+| Giao hàng › Khay hộp theo khách (tab của Sổ giao hàng, không lên menu) | `log-packaging-ledger` | S |
+| Danh mục hệ thống › Danh mục | `sys-catalog` | X |
+| Danh mục hệ thống › Loại hộp / khay | `log-packaging-type` | X |
 | Tài liệu & Tri thức › Kho tri thức | `knowledge` | X |
 | Tài liệu & Tri thức › Hướng dẫn sử dụng | `user-guide` | X |
 | Tài liệu & Tri thức › 70 Nhân sự | `knowledge?folder=70` | X |

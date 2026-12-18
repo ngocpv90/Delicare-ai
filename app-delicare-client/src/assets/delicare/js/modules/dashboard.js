@@ -146,23 +146,28 @@
         { k: 'x', label: 'Giao hàng', col: false, nosort: true, render: r => { const ex = Store.rows('DeliveryExecution').filter(x => Store.rows('DeliveryOrder').some(d => d.Id === x.DeliveryOrderId && d.OrderId === r.Id)); return ex.length ? ex.map(x => UI.badge(x.Status, 'DeliveryExecution', 'Status')).join(' ') : '<span class="muted small">Chưa giao</span>'; } }]
     });
   });
-  // ---------- 9 luồng nghiệp vụ ----------
+  // ---------- 9 luồng nghiệp vụ (FLOW9 – theo bản đồ luồng nghiệp vụ 1.28, 14/12/2026) ----------
+  // Dữ liệu: catalog.js → workflows[{ id, name, actors, steps[{ n, label, screen, who, approve, gate, result, due }] }].
+  // Không hiện tên bảng / cột (D-58); nút Mở chỉ hiện khi tài khoản được Xem màn đích.
   const fs = { sel: 1 };
-  function progressOf(w) {
-    // Ước lượng bước hiện tại dựa trên dữ liệu demo (minh họa)
-    const has = t => Store.rows(t).length > 0;
-    return w.steps.map(s => { const t = (s.tables.match(/^[A-Za-z]+/) || [])[0]; return t && Store.schema.tables[t] ? (has(t) ? 'done' : '') : 'done'; });
-  }
+  const flowScreenName = link => {
+    const it = ((window.DC_HOST && DC_HOST.menu) || []).flatMap(g => g.items || []).find(i => i.link === link);
+    const id = link.split('?')[0], fn = APP.FN[id];
+    const nm = (it && it.name) || (fn && (fn.fn || fn.name)) || '';
+    return id === 'wf-inbox' && link !== id ? 'Phê duyệt › ' + nm : nm;
+  };
   APP.register('flow-e2e', (el, f) => {
     const W = Store.cat.workflows;
     const w = W.find(x => x.id === fs.sel) || W[0];
-    el.innerHTML = APP.header(f, `<a class="btn" href="docs/DELICARE_Business_Workflow.md" target="_blank">${I('export')} Tải đặc tả .md</a>`, { sub: '9 luồng nghiệp vụ có thể trình diễn. Mỗi bước mở đúng màn hình thao tác và hiển thị bảng Database liên quan. Đặc tả chi tiết: DELICARE_Business_Workflow.md.' }) + `
+    const can = s => Store.perm(s).access !== false;
+    const kv = (label, v) => v ? `<div><label>${label}</label><span>${esc(v)}</span></div>` : '';
+    el.innerHTML = APP.header(f, '', { noNote: true, title: '9 luồng nghiệp vụ', sub: 'Các bước của từng luồng: ai làm, ai duyệt, điều kiện, kết quả và mốc thời gian. Bấm Mở để tới màn thao tác.' }) + `
     <div class="row-flex mb">${W.map(x => `<button class="chip ${x.id === w.id ? 'active' : ''}" data-w="${x.id}">${x.id}. ${esc(x.name)}</button>`).join('')}</div>
-    <article class="card flow-card"><div class="spread"><div><h2>${esc(w.name)}</h2></div>${Store.isLive ? '' : `<button class="btn primary" data-start>${I('play')} Bắt đầu demo từ bước 1</button>`}</div><div class="meta">Người thực hiện: ${esc(w.actors)}</div>
-      <div class="stepper">${w.steps.map((s, i) => `<div class="step done"><a href="#/${s.screen}"><div class="dot">${i + 1}</div><div class="lbl">${esc(s.label)}</div><small>#/${s.screen}</small></a></div>`).join('')}</div></article>
-    <div class="card panel"><div class="panel-title mb">Chi tiết từng bước – màn hình & bảng Database</div><div class="table-wrap"><table class="table dc-table dt"><thead><tr><th>#</th><th>Bước</th><th>Màn hình</th><th>Phase</th><th>Bảng / cột Database</th><th>Trạng thái mapping</th><th></th></tr></thead><tbody>${w.steps.map((s, i) => { const fn = APP.FN[s.screen]; return `<tr><td>${i + 1}</td><td><b>${esc(s.label)}</b></td><td>${esc(fn.name)}<span class="sub mono">#/${s.screen}</span></td><td>${fn.ph}</td><td class="mono" style="white-space:normal">${esc(s.tables)}</td><td>${UI.badge(fn.st === 'MAPPED' ? 'Matched' : fn.st === 'PARTIAL' ? 'PARTIAL' : 'Failed')} <span class="small muted">${fn.st}</span></td><td><a class="btn xs" href="#/${s.screen}">Mở →</a></td></tr>`; }).join('')}</tbody></table></div></div>
-    <div class="notice info mt">${I('alert')}<div><b>Trạng thái & quy tắc chuyển bước</b>Giá trị theo SQL DEFAULT / BRD được giữ nguyên; các giá trị còn lại là PROPOSED – BA/PO CONFIRM (xem Gap Register sheet 07).</div></div>`;
+    <article class="card flow-card"><h2>${esc(w.name)}</h2><div class="meta">Người tham gia: ${esc(w.actors)}</div>
+      <div class="stepper">${w.steps.map(s => `<div class="step done">${can(s.screen) ? `<a href="#/${s.screen}">` : '<div>'}<div class="dot">${esc(s.n)}</div><div class="lbl">${esc(s.label)}</div>${can(s.screen) ? '</a>' : '</div>'}</div>`).join('')}</div></article>
+    <div class="grid g2">${w.steps.map(s => `<article class="card panel"><div class="spread mb"><div class="panel-title">${esc(s.n)}. ${esc(s.label)}</div>${can(s.screen) ? `<a class="btn xs" href="#/${s.screen}">Mở →</a>` : ''}</div>
+      <div class="kv">${kv('Màn hình', flowScreenName(s.screen))}${kv('Ai làm', s.who)}${kv('Ai duyệt', s.approve)}${kv('Mốc / hạn', s.due)}${kv('Điều kiện / cổng chặn', s.gate)}${kv('Kết quả', s.result)}</div></article>`).join('')}</div>
+    <div class="notice info mt">${I('alert')}<div><b>Ghi chú</b>Bán lẻ web đang tạm tắt nên chưa có trong danh sách. Kiểm tra chất lượng là hậu kiểm, không chặn luồng (luồng 8).</div></div>`;
     el.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { fs.sel = +b.dataset.w; APP.refresh(); });
-    const st = el.querySelector('[data-start]'); if (st) st.onclick = () => APP.go(w.steps[0].screen);
   });
 })();

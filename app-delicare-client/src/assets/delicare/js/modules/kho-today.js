@@ -95,8 +95,8 @@
   APP.printLotIds = (ids, after) => {
     const list = [...new Set((ids || []).filter(Boolean))];
     if (!list.length) return Promise.resolve(false);
-    return Store.download('MaterialLot/PrintLabels', {}, { listItem: list.map(id => ({ materialLotId: id, copies: 1 })), baseUrl: location.origin })
-      .then(x => { if (x.ok) { UI.toast(`Đã tải ${U.num(list.length)} tem – mở PDF và in bằng máy in tem`, 'ok'); if (after) after(); } return x.ok; });
+    return Store.download('MaterialLot/PrintLabels', {}, { listItem: list.map(id => ({ materialLotId: id, copies: 1 })), baseUrl: location.origin }, { print: true })
+      .then(x => { if (x.ok) { UI.toast(x.printed ? `Đã gửi ${U.num(list.length)} tem ra hộp thoại in – chọn máy in tem` : `Đã tải ${U.num(list.length)} tem – mở PDF và in bằng máy in tem`, 'ok'); if (after) after(); } return x.ok; });
   };
 
   function give(rows, m, rerender) {

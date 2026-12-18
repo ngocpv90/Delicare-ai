@@ -64,6 +64,8 @@ namespace AppDelicare.Tests.Integration
                     ["BusinessRules:Prep:Mode"] = "OFF",
                     // GOLIVE-1.1 (D-194 gói 8): appsettings gốc TẮT Bán lẻ giai đoạn này – test bán lẻ cũ chạy với Bán lẻ bật; test tắt đặt false qua Settings.
                     ["BusinessRules:Retail:Enabled"] = "true",
+                    // ACC-UI-1 (D-204 f): test sửa dữ liệu thẳng DB rồi đọc lại ngay – tắt đệm chứng từ 60 s; test đệm bật qua Settings.
+                    ["Integration:Misa:VoucherCacheSeconds"] = "0",
                 });
                 // BE2.3: cấu hình riêng của 1 test (vd. BusinessRules:ApprovalSteps:CONTRACT:0) – đặt trước lần gọi CreateClient đầu tiên.
                 if (Settings.Count > 0)

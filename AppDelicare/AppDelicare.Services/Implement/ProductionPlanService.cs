@@ -395,11 +395,11 @@ namespace AppDelicare.Services.Implement
                     var (dispatchAt, source) = await ProductionRules.ResolveDispatchAsync(db, date, shift, dispatchTime, _rules, fallback?.Id);
                     if (dispatchAt == null)
                     {
-                        return Fail(ConstantHelper.Message.DispatchTimeMissing + $" (ca {shift.Code})");
+                        return Fail(ConstantHelper.Message.DispatchTimeMissing + $" (ca {shift.Name ?? shift.Code})");
                     }
                     DateTime cookEnd = dispatchAt.Value.AddMinutes(-_rules.ProductionPackingMinutes);
                     string firstBatchNo = await _documentNumberService.NextAsync(DocumentKind.ProductionBatch, date, shift.Code);
-                    string orderNote = $"Kế hoạch {planNo} – ca {shift.Code} – xuất bếp {dispatchAt.Value.ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture)} ({source})"
+                    string orderNote = $"Kế hoạch {planNo} – ca {shift.Name ?? shift.Code} – xuất bếp {dispatchAt.Value.ToString("HH:mm dd/MM/yyyy", CultureInfo.InvariantCulture)} ({source})"
                         + (string.IsNullOrWhiteSpace(request.Note) ? string.Empty : " – " + request.Note.Trim());
                     var allBatches = new List<(ProductionOrder Order, string DishName, ProductionRules.ScheduledBatch Batch)>();
                     foreach (var (planLine, quantity) in part.Lines.OrderBy(l => dishNames.GetValueOrDefault(l.Line.DishId)))

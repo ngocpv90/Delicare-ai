@@ -196,11 +196,10 @@ namespace AppDelicare.Services.Implement
                 var model = new CleanStockModel { Date = day, ForDate = forDate };
                 var bucket = new Dictionary<string, CleanStockTypeModel>(StringComparer.OrdinalIgnoreCase);
                 CleanStockTypeModel Of(string? t) { t ??= _rules.PackagingDefaultType; return bucket.TryGetValue(t, out var x) ? x : bucket[t] = new CleanStockTypeModel { PackagingType = t, Label = TypeLabel(t) }; }
-                var ledger = await db.PackagingLedger.AsNoTracking().Where(l => !l.IsDeleted && (l.TransactionType == PackagingTransactionType.Available || l.TransactionType == PackagingTransactionType.Out))
-                    .GroupBy(l => new { l.PackagingType, l.TransactionType }).Select(g => new { g.Key.PackagingType, g.Key.TransactionType, Q = g.Sum(l => l.Quantity) }).ToListAsync();
-                foreach (var g in ledger.GroupBy(x => x.PackagingType ?? _rules.PackagingDefaultType))
+                // GH-2.1 ⑪: trừ cả khay loại hỏng tại bếp (LOSS không khách).
+                foreach (var (type, ready) in await PackagingRules.KitchenReadyByTypeAsync(db, _rules.PackagingDefaultType))
                 {
-                    Of(g.Key).Ready = Math.Max(0, g.Where(x => x.TransactionType == PackagingTransactionType.Available).Sum(x => x.Q) - g.Where(x => x.TransactionType == PackagingTransactionType.Out).Sum(x => x.Q));
+                    Of(type).Ready = ready;
                 }
                 var inProgress = await db.CleaningBatch.AsNoTracking().Where(b => !b.IsDeleted && b.Status == CleaningBatchStatus.InProgress).ToListAsync();
                 foreach (var i in await BatchInfoAsync(inProgress))
@@ -217,7 +216,8 @@ namespace AppDelicare.Services.Implement
                     .Select(o => new { o.Id, o.TotalQuantity }).ToListAsync();
                 foreach (var o in orders)
                 {
-                    Of(await PackagingRules.DefaultTypeAsync(db, o.Id, _rules)).Needed += (o.TotalQuantity ?? 0m) * _rules.PackagingUnitsPerMeal;
+                    string type = await PackagingRules.DefaultTypeAsync(db, o.Id, _rules);
+                    Of(type).Needed += (o.TotalQuantity ?? 0m) * PackagingRules.UnitsPerMeal(_rules, type);
                 }
                 foreach (var t in bucket.Values)
                 {

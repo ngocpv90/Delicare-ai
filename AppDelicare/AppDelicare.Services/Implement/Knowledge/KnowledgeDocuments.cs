@@ -115,7 +115,9 @@ namespace AppDelicare.Services.Implement.Knowledge
             int[] days = [.. new[] { Math.Max(1, options.Value.ContractExpiryNoticeDays), 7, 1 }.Distinct()];
             var dates = days.Select(d => today.AddDays(d)).ToList();
             var db = unitOfWork.DbContext;
-            var core = await db.Contract.AsNoTracking().Where(c => !c.IsDeleted && c.Status == ContractStatus.Active && c.EffectiveTo != null && dates.Contains(c.EffectiveTo.Value.Date))
+            // KH-TEST-1.1 (D-199 d – T7): bỏ hợp đồng của khách đã xóa (khách bị xóa ngoài màn hình vẫn còn hợp đồng Hiệu lực).
+            var core = await db.Contract.AsNoTracking().Where(c => !c.IsDeleted && c.Status == ContractStatus.Active && c.EffectiveTo != null && dates.Contains(c.EffectiveTo.Value.Date)
+                    && db.Customer.Any(k => k.Id == c.CustomerId && !k.IsDeleted))
                 .Select(c => new { c.ContractNumber, c.ContractNo, c.EffectiveTo, Customer = db.Customer.Where(k => k.Id == c.CustomerId).Select(k => k.Name).FirstOrDefault() }).ToListAsync(cancellationToken);
             int n = 0;
             if (core.Count > 0)

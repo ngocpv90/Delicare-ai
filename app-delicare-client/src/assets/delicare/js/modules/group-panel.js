@@ -267,6 +267,18 @@
     }));
     const openG = () => APP.groupsModal(grp, id => tbl.setMulti('g', [id]));
     const gm = el.querySelector('[data-gm]'); if (gm) gm.onclick = openG;
+    // KH-TEST-1.3 (D-199 i – T16): tab "Tên lệch công thức" – mỗi dòng "Sửa công thức": món đã có bản Nháp / Chờ duyệt → mở bản đó; chưa có → tạo bản nháp
+    // sao chép bản đang dùng (Recipe/CreateVersion) rồi mở tab Công thức của món ở dòng nguyên liệu chính. Duyệt giữ nguyên (Phê duyệt › Công thức).
+    const canFix = canRecipe && Store.perm('menu-recipe').add !== false;
+    const fixRecipe = d => {
+      const m = mainOf(d), open = Store.rows('Recipe').filter(r => r.DishId === d.Id && ['Draft', 'PendingApproval'].includes(r.Status));
+      const mainLine = m.lines.slice().sort((a, b) => (Number(b.Quantity) || 0) - (Number(a.Quantity) || 0))[0];
+      const go = () => { APP._wantTab = 'Công thức'; APP._wantTabAt = Date.now(); APP._wantRecipeIng = mainLine ? mainLine.IngredientId : null; APP._wantRecipeIngAt = Date.now(); UI.rememberRow && UI.rememberRow(d.Id); location.hash = APP.href('menu-dish-detail?id=' + encodeURIComponent(d.Id)); };
+      if (open.length) { UI.toast(open[0].Status === 'Draft' ? 'Món đã có bản nháp – mở bản đó' : 'Món có bản đang chờ duyệt – mở để xem', 'info'); return go(); }
+      if (!m.recipe) return go();
+      Store.act('Recipe/CreateVersion', { form: { DishId: d.Id, CopyFromRecipeId: m.recipe.Id }, tables: ['Recipe', 'RecipeLine'] }).then(r => { if (!r.ok) return; UI.toast('Đã tạo bản nháp sao chép bản đang dùng – sửa dòng nguyên liệu chính rồi gửi duyệt', 'ok'); go(); });
+    };
+    if (canFix) APP.rowExtra(el, tr => { const d = Store.get('Dishe', tr.dataset.row); if (!d || !mainOf(d).mismatch) return; const td = tr.querySelector('.actions'); if (!td) return; td.insertAdjacentHTML('afterbegin', `<button class="btn xs orange" data-fixrc="${esc(d.Id)}" title="Tạo / mở bản nháp công thức để sửa nguyên liệu chính">Sửa công thức</button> `); td.querySelector('[data-fixrc]').onclick = e => { e.stopPropagation(); fixRecipe(d); }; });
     el.addEventListener('click', e => { if (e.target.closest('[data-gmng]')) { e.stopPropagation(); el.querySelector('#gt')._dlClose && el.querySelector('#gt')._dlClose(); openG(); } });
     const need = ['DishCategorie'].concat(canRecipe ? ['Recipe', 'RecipeLine', 'Ingredient', 'IngredientCategorie'] : []).concat(cost && canRecipe ? ['SupplierMaterial'] : []);
     if (!APP._dishLoaded) { APP._dishLoaded = true; Promise.all(need.map(t => Store.ensure(t))).then(() => { if (APP.current === 'menu-dish') { APP._restoreList = 'menu-dish'; APP.refresh(); } }); }

@@ -26,6 +26,9 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<MaterialIssueDetailModel>> Create(MaterialIssueCreateRequest request);
         /// <summary>T16: ghi sổ phiếu xuất (ISSUE), Draft → Issued.</summary>
         public Task<IResult<MaterialIssueDetailModel>> Post(InventoryDocumentActionRequest request);
+
+        /// <summary>LOTX-1: lập + ghi sổ 1 bước – phiếu chỉ còn dòng hàng tươi chưa quét lô → giữ Nháp, trả cảnh báo (không lỗi); còn lại = <see cref="Post"/>.</summary>
+        public Task<IResult<MaterialIssueDetailModel>> PostOrKeepDraft(Guid id, string? note = null);
         /// <summary>LOT-TAG-1 (D-152 e, f): quét tem lô trên phiếu xuất Nháp – xác nhận / đổi lô (lệch FEFO cần lý do).</summary>
         public Task<IResult<AppDelicare.Model.Model.MaterialIssueScanModel>> ScanLot(AppDelicare.Model.Model.MaterialIssueScanRequest request);
         /// <summary>LOT-TAG-1: thống kê dòng xuất chưa quét tem / lệch FEFO.</summary>

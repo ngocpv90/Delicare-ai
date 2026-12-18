@@ -55,7 +55,7 @@
     const log = box.querySelector('#hpLog'), q = box.querySelector('#hpQ');
     const draw = () => { log.innerHTML = history.map(m => `<div class="hp-msg ${m.role === 'user' ? 'me' : 'ai'}">${m.role === 'user' ? esc(m.content) : (APP.agentAnswer ? APP.agentAnswer(m, { name: 'Trợ lý điều hành' }) : esc(m.content))}</div>`).join(''); if (APP.agentWire) APP.agentWire(log, { onFollow: t => { q.value = t; send(); }, find: corr => history.find(m => m.corr === corr), onVote: (corr, vote) => { const m = history.find(x => x.corr === corr); if (m) m.vote = vote; draw(); } }); }; // AI-26: cùng bộ vẽ an toàn + 👍 / 👎 với Trung tâm Agent
     const send = () => {
-      const text = q.value.trim(); if (!text) return; q.value = ''; history.push({ role: 'user', content: text }); draw();
+      const text = q.value.trim(); if (!text || q.disabled) return; q.value = ''; history.push({ role: 'user', content: text }); draw();
       log.insertAdjacentHTML('beforeend', '<div class="hp-msg ai muted" id="hpWait">Trợ lý điều hành đang trả lời…</div>');
       Store.act('Agent/Chat', { json: { agent: 'VIVI', message: text, screen, history: history.slice(-8, -1).filter(m => !m.err).map(m => ({ role: m.role, content: m.content })) }, quiet: true }).then(r => {
         const w = log.querySelector('#hpWait'); if (w) w.remove();
@@ -63,6 +63,8 @@
       });
     };
     box.querySelector('#hpSend').onclick = send; q.onkeydown = e => { if (e.key === 'Enter') send(); }; draw(); q.focus();
+    // KH-TEST-1.1 (D-199 c – T3): Trợ lý AI chưa bật / không kết nối được → báo rõ, tắt ô hỏi (hai tab Các bước / Câu hỏi thường gặp vẫn dùng).
+    if (APP.hermesStatus) APP.hermesStatus().then(st => { const off = APP.aiOff(st, 'VIVI'); if (!off || !box.isConnected) return; q.disabled = true; q.placeholder = 'Ô hỏi tắt khi Trợ lý AI chưa bật'; box.querySelector('#hpSend').disabled = true; log.insertAdjacentHTML('beforebegin', `<div class="notice warn">${esc(off)}. Hai tab Các bước / Câu hỏi thường gặp vẫn dùng được.</div>`); });
   };
   APP.help = (screenId, opt = {}) => {
     close();

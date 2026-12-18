@@ -955,8 +955,9 @@ Content-Type: application/x-www-form-urlencoded
 
 Id={{batch1}}&StageCode=SO_CHE
 
-### 10.3 Xuất NL cho mẻ (dùng phần đã giữ, FEFO) + ghi sổ – KHÔNG lấy lô -HH / -KD
+### 10.3 Xuất NL cho mẻ (dùng phần đã giữ, FEFO) – KHÔNG lấy lô -HH / -KD. LOTX-1 (D-197 e): bò là hàng mát chưa quét tem → phiếu giữ Nháp + báo "chưa quét tem lô"
 # @name issue1
+# @expect data.materialIssue.status == Draft
 # @expect . !contains {{lotHH.response.body.listData[qcStatus=DAT].lotNumber}}
 # @expect . !contains {{lotKD.response.body.listData[qcStatus=KHONG_DAT].lotNumber}}
 POST {{base}}/api/ProductionBatch/CreateMaterialIssue
@@ -964,6 +965,29 @@ Authorization: Bearer {{token}}
 Content-Type: application/x-www-form-urlencoded
 
 Id={{batch1}}&WarehouseId={{warehouseId}}&Post=true&Note=[DEMO]
+
+### 10.3b CHỐT AN TOÀN → 400: LOTX-1 – ghi sổ khi hàng tươi chưa quét tem lô (truy xuất ATTP)
+POST {{base}}/api/MaterialIssue/Post
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+Id={{issue1.response.body.data.materialIssue.id}}
+
+### 10.3c LOTX-1: quét tem lô thực lấy (đúng lô gợi ý → xác nhận dòng)
+# @expect data.status == OK
+POST {{base}}/api/MaterialIssue/ScanLot
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+Id={{issue1.response.body.data.materialIssue.id}}&Code={{issue1.response.body.data.listLine[0].lotNumber}}
+
+### 10.3d LOTX-1: ghi sổ sau khi quét
+# @expect data.materialIssue.status == Issued
+POST {{base}}/api/MaterialIssue/Post
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+Id={{issue1.response.body.data.materialIssue.id}}
 
 ### 10.4 Bắt đầu Nấu = bắt đầu mẻ (Đang nấu, lệnh Đang SX)
 POST {{base}}/api/ProductionBatch/StartStage
@@ -1101,7 +1125,9 @@ GET {{base}}/api/ProductionBatch/GetDetail?id={{batch1}}
 Authorization: Bearer {{token}}
 
 ### 11.4 Mẻ Cơm (không ghi công đoạn – ProductionRequireStages = false): xuất NL FEFO (lô gạo định kỳ hạn sớm 50 + lô PO chính 70 → 2 dòng)
+# LOTX-1: gạo là hàng khô – không quét vẫn ghi sổ, trừ tự động theo hạn dùng
 # @expect data.listLine length == 2
+# @expect data.materialIssue.status == Issued
 # @expect . !contains {{lotHH.response.body.listData[qcStatus=DAT].lotNumber}}
 POST {{base}}/api/ProductionBatch/CreateMaterialIssue
 Authorization: Bearer {{token}}
@@ -1140,14 +1166,31 @@ Content-Type: application/x-www-form-urlencoded
 
 Id={{xk1req.response.body.data.listCreated[0].id}}
 
-### 11b.3 Kho lập phiếu xuất (FEFO chọn lô) và ghi sổ luôn
-# @expect data.materialIssue.status == Issued
+### 11b.3 Kho lập phiếu xuất (FEFO chọn lô), bấm ghi sổ luôn – hàng sơ chế (tươi) nên LOTX-1 giữ Nháp chờ quét tem lô
+# @name xk1upd
+# @expect data.materialIssue.status == Draft
 # @expect data.materialIssue.note contains Vượt định mức
 POST {{base}}/api/MaterialIssue/UpdateDraft
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 { "id": "{{xk1req.response.body.data.listCreated[0].id}}", "post": true, "reason": "[DEMO] hao hụt khi nấu", "listLine": [ { "ingredientId": "{{prepRc.response.body.listData[0].preppedIngredientId}}", "quantity": 1 } ] }
+
+### 11b.3b LOTX-1: quét tem lô thực lấy (đúng lô FEFO gợi ý)
+# @expect data.status == OK
+POST {{base}}/api/MaterialIssue/ScanLot
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+Id={{xk1req.response.body.data.listCreated[0].id}}&Code={{xk1upd.response.body.data.listLine[0].lotNumber}}
+
+### 11b.3c LOTX-1: ghi sổ sau khi quét
+# @expect data.materialIssue.status == Issued
+POST {{base}}/api/MaterialIssue/Post
+Authorization: Bearer {{token}}
+Content-Type: application/x-www-form-urlencoded
+
+Id={{xk1req.response.body.data.listCreated[0].id}}
 
 ### 11b.4 CHỐT AN TOÀN → 400: phiếu xuất Khác không ghi lý do
 POST {{base}}/api/MaterialIssue/Create
@@ -1801,7 +1844,7 @@ Id={{batch1}}&Decision=KEEP
 GET {{base}}/api/MealCost/GetMargin
 Authorization: Bearer {{token}}
 
-### 20.2 Khóa kỳ tháng trước: điều kiện RECON đếm cùng định nghĩa đơn chờ đối soát với Bảng kê
-# @expect data.listCondition length == 5
+### 20.2 Khóa kỳ tháng trước: điều kiện RECON đếm cùng định nghĩa đơn chờ đối soát với Bảng kê (ACC-UI-1: 6 điều kiện – thêm Đối chiếu AMIS cảnh báo)
+# @expect data.listCondition length == 6
 GET {{base}}/api/AccountingPeriod/GetOverview
 Authorization: Bearer {{token}}

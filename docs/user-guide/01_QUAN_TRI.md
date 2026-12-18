@@ -39,17 +39,17 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Quản trị hệ thống › Cấu hình menu | `adm-objectmenu` | Q (IX) |
 | Quản trị hệ thống › Nhập dữ liệu gốc (Excel) | `sys-import` | Q (IX) |
 | Quản trị hệ thống › Tài liệu đính kèm | `adm-document` | Q (IX) |
-| Nhật ký & Tích hợp › Job tự động | `adm-job` | Q (IX) |
-| Nhật ký & Tích hợp › Nhật ký thay đổi dữ liệu | `adm-audit` | S (IX) |
-| Nhật ký & Tích hợp › Nhật ký truy cập | `adm-access-log` | Q (IX) |
-| Nhật ký & Tích hợp › Dữ liệu trùng cần gộp | `adm-merge-conflict` | S (IX) |
-| Nhật ký & Tích hợp › Kênh nhắn tin | `int-channel` | S (IX) |
-| Nhật ký & Tích hợp › Bot | `int-bot` | S (IX) |
-| Nhật ký & Tích hợp › Liên kết tài khoản chat | `int-identity` | S (IX) |
-| Nhật ký & Tích hợp › Tin nhắn đến | `int-inbound` | S (IX) |
-| Nhật ký & Tích hợp › Tin nhắn đi | `int-outbound` | S (IX) |
-| Nhật ký & Tích hợp › Nhật ký tích hợp | `int-log` | S (IX) |
-| Nhật ký & Tích hợp › Nhật ký tính chỉ số | `kpi-refresh` | S (IX) |
+| Quản trị hệ thống › Job tự động | `adm-job` | Q (IX) |
+| Quản trị hệ thống › Nhật ký hệ thống | `adm-audit` | S (IX) |
+| Quản trị hệ thống › Nhật ký truy cập (tab của Nhật ký hệ thống, không lên menu) | `adm-access-log` | Q (IX) |
+| Quản trị hệ thống › Nhật ký tích hợp (tab của Nhật ký hệ thống, không lên menu) | `int-log` | S (IX) |
+| Quản trị hệ thống › Nhật ký tính chỉ số (tab của Nhật ký hệ thống, không lên menu) | `kpi-refresh` | S (IX) |
+| Quản trị hệ thống › Dữ liệu trùng cần gộp | `adm-merge-conflict` | S (IX) |
+| Quản trị hệ thống › Tin nhắn & bot | `int-outbound` | S (IX) |
+| Quản trị hệ thống › Tin nhắn đến (tab của Tin nhắn & bot, không lên menu) | `int-inbound` | S (IX) |
+| Quản trị hệ thống › Kênh nhắn tin (tab của Tin nhắn & bot, không lên menu) | `int-channel` | S (IX) |
+| Quản trị hệ thống › Bot (tab của Tin nhắn & bot, không lên menu) | `int-bot` | S (IX) |
+| Quản trị hệ thống › Liên kết tài khoản chat (tab của Tin nhắn & bot, không lên menu) | `int-identity` | S (IX) |
 <!-- MENU5:END -->
 
 | `adm-reference` | Danh mục dùng chung | **Chỉ xem** các giá trị chọn sẵn (loại suất, loại kho, kênh phản ánh…) và màn / cột đang dùng. Thêm / sửa giá trị = sửa cấu hình máy chủ (liên hệ quản trị hệ thống) |

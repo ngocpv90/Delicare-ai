@@ -263,6 +263,10 @@
   ['scm-kstore', 'scm-prep', 'scm-wh-status'].forEach(t => TAB_OF[t] = 'scm-today'); // KHO-5.5 (D-188 b): mục quyền tab / nút của Việc kho hôm nay (khớp MenuTabs)
   ['qc-checklist-result', 'qc-temperature', 'qc-cleaning', 'qc-cleaning-result'].forEach(t => TAB_OF[t] = 'qc-record'); // QA-1.5 (D-190): mục quyền tab của Ghi ATTP hôm nay (khớp MenuTabs)
   TAB_OF['qc-inspection'] = 'qc-book'; // QA-1.5: Kiểm tra hàng nhập = tab của Sổ ATTP
+  TAB_OF['log-packaging-ledger'] = 'log-execution'; // GH-2 (D-198 b): quyền Khay hộp = tab của Sổ giao hàng (khớp MenuTabs)
+  // MENU-6 (D-201 c, d): tab của Chốt sổ tháng / Nhật ký hệ thống / Tin nhắn & bot (khớp MenuTabs).
+  const MENU6_TABS = { 'acc-period': ['acc-amis-recon'], 'adm-audit': ['adm-access-log', 'int-log', 'kpi-refresh'], 'int-outbound': ['int-inbound', 'int-channel', 'int-bot', 'int-identity'] };
+  Object.entries(MENU6_TABS).forEach(([h, l]) => l.forEach(t => TAB_OF[t] = h));
   TAB_OF['scm-supplier-material'] = 'scm-supplier'; // PM-2 (D-183 e): quyền Bảng giá NCC = tab của trang Nhà cung cấp (khớp MenuTabs)
   const idOfLink = l => String(l || '').replace(/^#\//, '').split('?')[0];
   const PERM_ALIAS = { 'crm-customer-360': 'crm-customer', 'scm-supplier-360': 'scm-supplier', 'adm-employee-360': 'adm-employee',
@@ -380,10 +384,10 @@
       }).catch(e => ({ ok: false, message: HOST.errorText(e) }));
     },
     // Tải tệp: in phiếu (<Controller>/Print?id=…), xuất danh sách (Common/ExportList…), in hàng loạt (Common/PrintBatch + json).
-    download(path, params, json) {
+    download(path, params, json, opts) { // opts.print: PDF mở thẳng hộp thoại in (tem lô), không lưu tệp
       if (mode !== 'api' || !HOST) { toast('Chế độ DEMO không có tệp in / xuất – chuyển sang dữ liệu API.', 'warn'); return Promise.resolve({ ok: false, demo: true }); }
       const q = qs(params);
-      return HOST.download(path + (q ? '?' + q : ''), json).then(r => { if (!r.ok) toast(UTIL.esc(r.message || 'Không tải được tệp'), 'err'); return r; })
+      return HOST.download(path + (q ? '?' + q : ''), json, opts).then(r => { if (!r.ok) toast(UTIL.esc(r.message || 'Không tải được tệp'), 'err'); return r; })
         .catch(e => { const m = HOST.errorText(e); toast(UTIL.esc(m), 'err'); return { ok: false, message: m }; });
     },
     /** KB-VIEW-1: tệp → Blob kèm token (ảnh trong tài liệu kho); DEMO / lỗi / từ chối → null (không báo lỗi). */
@@ -519,6 +523,10 @@
           const bk = HOST.perm('prod-book'), kt = HOST.perm('prod-kitchen-today');
           return { access: !!(bk.access || kt.access), add: kt.add === true, edit: kt.edit === true, del: false, exp: bk.exp === true, print: bk.print === true, imp: false };
         }
+        // MENU-6 (D-201 c, d, f): có quyền tab nhưng không có quyền mục chủ (vd Liên kết chat của Nhân sự) → vào màn chủ bằng link, chỉ thấy tab đó (menu không hiện mục chủ).
+        if (MENU6_TABS[screen] && !hp.access && MENU6_TABS[screen].some(s => HOST.perm(s).access)) return { access: true, tabsOnly: true };
+        // MENU-6 (D-201 h): tab Chia suất của Sổ sản xuất theo quyền Chia suất & đóng gói / Sổ giao hàng (PackingOrder/GetList) – vai không có Sổ sản xuất chỉ thấy tab đó.
+        if (screen === 'prod-book' && !hp.access && (HOST.perm('log-packing-order').access || HOST.perm('log-execution').access)) return { access: true, tabsOnly: true };
         if (screen === 'scm-docs' && !hp.access && KHO_DOC_TABS.some(s => HOST.perm(s).access)) return { access: true, tabsOnly: true }; // KHO-4.3: thiếu dòng quyền mục mới vẫn vào được khi có Xem 1 loại
         return hp;
       }

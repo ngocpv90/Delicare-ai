@@ -32,6 +32,11 @@ namespace AppDelicare.Services.Implement
             var db = _unitOfWork.DbContext;
             var issues = _services.GetRequiredService<IMaterialIssueService>();
             var created = new Dictionary<string, int>();
+            // SALES3-EV-1: chữ người đọc dùng tên ca (Trưa), không in mã ca (TRUA) – D-88 c; mã vẫn giữ ở ShiftCode / khóa chống trùng.
+            var shiftIds = orders.Select(o => o.ShiftId).Distinct().ToList();
+            var shiftNames = await db.Shift.AsNoTracking().Where(s => shiftIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name ?? s.Code);
+            string ShiftText(Guid id, string? code) => shiftNames.GetValueOrDefault(id) ?? code ?? string.Empty;
+            var createdName = new Dictionary<string, string>();
             foreach (var order in orders)
             {
                 try
@@ -51,7 +56,7 @@ namespace AppDelicare.Services.Implement
                     var result = await issues.Create(new MaterialIssueCreateRequest
                     {
                         WarehouseId = warehouseId.Value, ProductionOrderId = order.OrderId, IssueDate = _clock.Now,
-                        Note = $"Phiếu xuất ca {order.ShiftCode} – lệnh {order.OrderNumber} – hệ thống tạo nháp khi phát hành, kho kiểm rồi Ghi sổ cả ca",
+                        Note = $"Phiếu xuất ca {ShiftText(order.ShiftId, order.ShiftCode)} – lệnh {order.OrderNumber} – hệ thống tạo nháp khi phát hành, kho kiểm rồi Ghi sổ cả ca",
                         ListLine = [.. reservations.GroupBy(r => (r.IngredientId, r.UnitId)).Select(g => new MaterialIssueCreateLineRequest { IngredientId = g.Key.IngredientId, UnitId = g.Key.UnitId, Quantity = g.Sum(r => r.ReservedQuantity) })],
                     });
                     if (result.ResponseCode != 200)
@@ -67,6 +72,7 @@ namespace AppDelicare.Services.Implement
                         await db.SaveChangesAsync(ConstantHelper.TypeSave.Update);
                     }
                     created[order.ShiftCode ?? string.Empty] = created.GetValueOrDefault(order.ShiftCode ?? string.Empty) + 1;
+                    createdName[order.ShiftCode ?? string.Empty] = ShiftText(order.ShiftId, order.ShiftCode);
                 }
                 catch (Exception ex)
                 {
@@ -77,7 +83,7 @@ namespace AppDelicare.Services.Implement
             foreach (var (shiftCode, count) in created)
             {
                 await BusinessNotifier.ToMenusAsync(_notifications, db, NotificationCatalog.PlanReady, ["#/scm-issue"],
-                    new { title = $"📦 Phiếu xuất ca {shiftCode} – kế hoạch {planNumber} sẵn sàng: {count} phiếu Nháp, kiểm rồi Ghi sổ cả ca", lines = new List<string>() },
+                    new { title = $"📦 Phiếu xuất ca {createdName.GetValueOrDefault(shiftCode, shiftCode)} – kế hoạch {planNumber} sẵn sàng: {count} phiếu Nháp, kiểm rồi Ghi sổ cả ca", lines = new List<string>() },
                     $"{NotificationCatalog.PlanReady}:ISSUE:{planNumber}:{shiftCode}", requireAdd: true);
             }
             return warnings;

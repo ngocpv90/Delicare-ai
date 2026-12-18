@@ -54,7 +54,8 @@ namespace AppDelicare.Services.Implement
 
         private static string StatusName(string? s) => s switch
         {
-            RecipeStatus.Draft => "Nháp – chưa gửi duyệt", RecipeStatus.PendingApproval => "Chờ duyệt", RecipeStatus.Approved => "Đã duyệt", _ => s ?? string.Empty,
+            RecipeStatus.Draft => "Nháp – chưa gửi duyệt", RecipeStatus.PendingApproval => "Chờ duyệt", RecipeStatus.Approved => "Đã duyệt",
+            RecipeStatus.Locked => "Đã khóa", RecipeStatus.Obsolete => "Hết dùng", _ => s ?? string.Empty,
         };
 
         // ---------------------------------------------------------------- ma trận
@@ -115,6 +116,20 @@ namespace AppDelicare.Services.Implement
                     }
                 }
                 model.ListRow = [.. rows.Values.OrderBy(r => r.Code)];
+                // GH-2.2 (D-198 i): lịch sử phiên bản (đếm dòng vật tư của từng phiên bản).
+                var allIds = recipes.Select(r => r.Id).ToList();
+                var lineCounts = (await db.RecipeLine.AsNoTracking().Where(l => !l.IsDeleted && allIds.Contains(l.RecipeId)).Select(l => l.RecipeId).ToListAsync())
+                    .GroupBy(x => x).ToDictionary(g => g.Key, g => g.Count());
+                model.ListHistory = [.. recipes.Select(r =>
+                {
+                    var meal = Meals.FirstOrDefault(m => dishes.Any(d => d.Id == r.DishId && d.Code == DishPrefix + m.Code));
+                    return new PackagingNormVersionModel
+                    {
+                        Meal = meal.Code ?? string.Empty, MealLabel = meal.Label, VersionNo = r.VersionNo, VersionCode = r.VersionCode, Status = r.Status,
+                        StatusName = r.IsActive && r.Status == RecipeStatus.Locked ? "Đang áp dụng" : StatusName(r.Status), IsActive = r.IsActive && r.Status == RecipeStatus.Locked,
+                        EffectiveFrom = r.EffectiveFrom, EffectiveTo = r.EffectiveTo, ApprovedAt = r.ApprovedAt ?? r.LockedAt, CreatedDate = r.CreatedDate, LineCount = lineCounts.GetValueOrDefault(r.Id),
+                    };
+                }).OrderBy(h => Meals.Select(m => m.Code).ToList().IndexOf(h.Meal)).ThenByDescending(h => h.VersionNo)];
                 model.DraftIssues = await db.MaterialIssue.AsNoTracking().CountAsync(i => !i.IsDeleted && i.Status == MaterialIssueStatus.Draft && i.IssueKind == MaterialIssueKind.Packaging);
                 return Result<PackagingNormMatrixModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
@@ -279,7 +294,7 @@ namespace AppDelicare.Services.Implement
         // ---------------------------------------------------------------- tự xuất khi đóng gói
 
         /// <summary>Gọi sau khi ghi kết quả đóng gói (đã commit): lập phiếu xuất bao bì Nháp cho phần suất đạt chưa có phiếu của ngày <paramref name="day"/>.</summary>
-        public async Task<List<string>> AfterPackingAsync(DateTime day)
+        public async Task<List<string>> AfterPackingAsync(DateTime day, IReadOnlyCollection<Guid>? onlyShifts = null, IReadOnlyCollection<Guid>? quietNoNorm = null)
         {
             var warnings = new List<string>();
             if (!_rules.PackagingIssueAutoDraft)
@@ -315,6 +330,10 @@ namespace AppDelicare.Services.Implement
                 var existing = (await PackagingIssuesOfDayAsync(day)).Select(TagOf).Where(t => t != null).ToList();
                 foreach (var (shiftId, total) in portions)
                 {
+                    if (onlyShifts != null && !onlyShifts.Contains(shiftId))
+                    {
+                        continue;
+                    }
                     var sh = shifts.GetValueOrDefault(shiftId);
                     string? meal = AccountingVoucherService.MealOfShift(sh?.Code, sh?.Name);
                     if (meal == null || total <= 0)
@@ -331,6 +350,10 @@ namespace AppDelicare.Services.Implement
                     var norm = await NormAsync(meal);
                     if (norm.Count == 0)
                     {
+                        if (quietNoNorm != null && quietNoNorm.Contains(shiftId))
+                        {
+                            continue;
+                        }
                         warnings.Add(string.Format(Msg.NoNorm, Meals.First(m => m.Code == meal).Label.ToLowerInvariant()));
                         continue;
                     }
@@ -403,7 +426,7 @@ namespace AppDelicare.Services.Implement
                 var db = _unitOfWork.DbContext;
                 var ids = lines.Select(l => l.IngredientId).ToList();
                 var names = await db.Ingredient.AsNoTracking().Where(i => ids.Contains(i.Id)).ToDictionaryAsync(i => i.Id, i => $"{i.Code} {i.Name}");
-                var users = await RecipientResolver.UsersInGroupsAsync(db, ["OPS-SCM", "OPS-SCM-HEAD"]);
+                var users = await RecipientResolver.UsersInGroupsAsync(db, ["SAL-SALES", "SAL-HEAD", "OPS-SCM-HEAD"]); // ROLE-2 (D-202 l): mua hàng → Kinh doanh
                 if (users.Count == 0)
                 {
                     return;

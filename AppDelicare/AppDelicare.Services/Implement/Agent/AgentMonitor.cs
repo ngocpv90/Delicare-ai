@@ -305,7 +305,7 @@ namespace AppDelicare.Services.Implement.Agent
     }
 
     public sealed class AgentMonitorService(IUnitOfWork unitOfWork, IClock clock, ICurrentActor currentActor, IPermissionService permissions, IOptionsMonitor<AgentOptions> options,
-        IAgentAdminService admin, IKnowledgeService knowledge, INotificationService notifications, IAgentCenterService center) : IAgentMonitorService
+        IAgentAdminService admin, IKnowledgeService knowledge, INotificationService notifications, IAgentCenterService center, IWorkTaskService workTasks) : IAgentMonitorService
     {
         private static Result<T> Status<T>(int code, string message) => new() { ResponseCode = code, ResponseMessage = message };
 
@@ -625,7 +625,7 @@ namespace AppDelicare.Services.Implement.Agent
                 vote == null ? "Đã bỏ đánh giá" : vote == "up" ? "Cảm ơn anh / chị – đã ghi nhận câu trả lời hữu ích" : "Đã ghi nhận – câu này vào danh sách Câu hỏi cần cải thiện");
         }
 
-        /// <summary>"Giao xử lý" (D-153 c): tạo việc theo dõi ở kho tri thức 98 Công việc (hiện ở Giao việc) cho câu hỏi cần cải thiện – không bảng mới.</summary>
+        /// <summary>"Giao xử lý" (D-153 c; D-200 f): tạo WorkTask QA_ASK giao nhóm IT (FIN-IT) – hiện ở Trung tâm Agent › Giao việc và Trang chủ của người được giao. Lần 2 cùng câu → báo đã giao.</summary>
         public async Task<IResult<KnowledgeSaveResultModel>> Assign(AgentAssignRequest request)
         {
             string corr = (request.CorrelationId ?? string.Empty).Trim();
@@ -646,12 +646,10 @@ namespace AppDelicare.Services.Implement.Agent
             string content = $"Câu hỏi cần cải thiện của agent {name} ({t.At:dd/MM/yyyy HH:mm}, kênh {t.Channel}).\n\n- Câu hỏi: {q}\n- Kết quả: {res}{(t.Vote == "down" ? " · người hỏi chê 👎" + (t.Reason != null ? " – " + t.Reason : string.Empty) : string.Empty)}\n"
                 + (t.Answer != null ? $"- Trích trả lời: {AgentQa.Cut(t.Answer, 300)}\n" : string.Empty) + (note.Length > 0 ? $"- Ghi chú người giao: {note}\n" : string.Empty)
                 + "- Việc nên làm: bổ sung dữ liệu / SOP còn thiếu, hoặc chỉnh hướng dẫn agent (SOUL.md) rồi hỏi lại để kiểm.";
-            var r = await knowledge.AppendJournal(t.Agent, new KnowledgeJournalRequest
-            {
-                Kind = "cong_viec", Title = "Cải thiện câu trả lời: " + AgentQa.Cut(q, 60), Content = content, Due = clock.Today.AddDays(7).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                Owner = "Phụ trách agent " + name + " / IT",
-            });
-            return r.ResponseCode == 200 ? Result<KnowledgeSaveResultModel>.Success(r.Data!, "Đã giao xử lý – việc hiện ở Trung tâm Agent › Giao việc (98 Công việc)") : Status<KnowledgeSaveResultModel>(r.ResponseCode, r.ResponseMessage ?? "Không tạo được việc");
+            var r = await workTasks.CreateQaAsk("Cải thiện câu trả lời: " + AgentQa.Cut(q, 60), content, "FIN-IT", null, clock.Today.AddDays(8).AddSeconds(-1), corr);
+            return r.ResponseCode == 200
+                ? Result<KnowledgeSaveResultModel>.Success(new KnowledgeSaveResultModel { Path = "#/wf-task?id=" + r.Data!.Id, Created = true }, $"Đã giao xử lý – việc {r.Data.TaskNo} hiện ở Trung tâm Agent › Giao việc")
+                : Status<KnowledgeSaveResultModel>(r.ResponseCode, r.ResponseMessage ?? "Không tạo được việc");
         }
 
         public async Task<IResult<AgentAssistantPanelModel>> GetAssistantPanel()

@@ -6,7 +6,7 @@ namespace AppDelicare.Model.Helper
         public const string System = "SYSTEM";
         public const string Legacy = "LEGACY";
         /// <summary>Thứ tự khối trong bộ chọn / danh sách nhóm.</summary>
-        public static readonly string[] Order = ["BOARD", "OPS", "SAL", "FIN", "QA", System, Legacy];
+        public static readonly string[] Order = ["BOARD", "OPS", "SAL", "FIN", "QA", "SEC", System, Legacy]; // ROLE-2 (D-202 a): + khối Bảo vệ
     }
 
     /// <summary>

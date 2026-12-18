@@ -307,6 +307,7 @@
 
   // ================= CHUYẾN GIAO =================
   const RFLOW = ['Planned', 'Loading', 'InTransit', 'Completed'];
+  const photoId = url => { const m = /[?&]id=([0-9a-f-]{36})/i.exec(url || ''); return m ? m[1] : ''; };
   D.page({
     id: 'log-route-detail', screen: 'log-route', table: 'DeliveryRoute', kind: 'doc', api: 'DeliveryRoute/GetOverview', resource: 'DeliveryRoute',
     head: o => {
@@ -348,13 +349,15 @@
         + D.block('Điểm giao', `<div class="timeline"><div class="tl blue"><b>Bếp trung tâm (điểm đầu)</b><small>KH xuất phát ${esc(U.time(r.plannedStart))}${r.actualStart ? ' · TT ' + esc(U.time(r.actualStart)) : ''}</small></div>${stops.map(s => `<div class="tl ${s.stopStatus === 'Delivered' ? '' : s.stopStatus === 'Failed' ? 'red' : 'orange'}"><b>${s.sequenceNo}. ${esc(s.locationName || s.customerName || '')}</b><small>${U.num(s.plannedMealQty || 0)} suất${nil(s.deliveredMealQty) ? '' : ' · giao ' + U.num(s.deliveredMealQty)} · đến KH ${esc(U.time(s.plannedArrival))}${s.actualArrival ? ' · TT ' + esc(U.time(s.actualArrival)) : ''} · ${esc(s.statusName || s.stopStatus || '')}</small></div>`).join('') || D.none}</div>`));
     },
     tabs: [
-      { label: 'Điểm giao & POD', render: (box, o) => {
+      { label: 'Điểm giao & biên nhận', render: (box, o) => {
         box.innerHTML = D.table((o.detail || {}).listStop || [], [{ label: '#', num: true, html: s => esc(s.sequenceNo) }, { label: 'Khách hàng / điểm giao', html: s => `<b>${esc(s.customerName || '')}</b><span class="sub">${esc([s.locationName, s.address].filter(Boolean).join(' – '))}</span>` },
           { label: 'Đơn / phiếu giao', html: s => esc([s.orderNumber, s.deliveryNumber].filter(Boolean).join(' · ')) }, { label: 'Suất KH', num: true, html: s => qty(s.plannedMealQty) }, { label: 'Đã xếp', num: true, html: s => qty(s.loadedQty) },
           { label: 'Đã giao', num: true, html: s => qty(s.deliveredMealQty) + (s.shortageQty ? ` <span class="bad small">thiếu ${U.num(s.shortageQty)}</span>` : '') },
           { label: 'Nhiệt độ bàn giao', num: true, html: s => (nil(s.handoverTemperatureC) ? '–' : U.num(s.handoverTemperatureC, 1) + ' °C') },
-          { label: 'POD', html: s => (s.pod ? `${esc(s.pod.receiverName || '')}<span class="sub">nhận ${U.num(s.pod.acceptedQuantity ?? s.pod.acceptedQty ?? 0)} · ${esc(U.dt(s.pod.receivedAt || s.pod.confirmedAt))}</span>` : '<span class="muted">–</span>') },
+          { label: 'Biên nhận', html: s => (s.pod ? `${esc(s.pod.receiverName || '')}<span class="sub">nhận ${U.num(s.pod.acceptedQuantity ?? s.pod.acceptedQty ?? 0)} · ${esc(U.dt(s.pod.receivedAt || s.pod.confirmedAt))}</span>${photoId(s.pod.photoUrl) ? ` <button type="button" class="btn xs" data-podph="${esc(photoId(s.pod.photoUrl))}">Xem ảnh</button>` : ''}` : '<span class="muted">–</span>') },
           { label: 'Trạng thái', html: s => UI.badge(s.stopStatus, 'DeliveryStop', 'StopStatus') }]);
+        // GH-2.2 (D-198 f): ảnh bàn giao tài xế chụp tại điểm (DocumentFile của đơn giao).
+        box.querySelectorAll('[data-podph]').forEach(b => b.onclick = e => { e.stopPropagation(); (APP.logTrack ? APP.logTrack.photo(b.dataset.podph) : Store.download('DocumentFile/Download', { id: b.dataset.podph })); });
       } },
       { label: 'Sự kiện & nhiệt độ', render: (box, o) => {
         const ev = ((o.detail || {}).listEvent || []).slice().sort((a, b) => String(b.eventAt).localeCompare(String(a.eventAt)));

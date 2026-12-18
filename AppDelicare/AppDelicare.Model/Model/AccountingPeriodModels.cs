@@ -9,6 +9,14 @@ namespace AppDelicare.Model.Model
         public string? Detail { get; set; }
         public string? Link { get; set; }
         public string? ActionLabel { get; set; }
+        /// <summary>ACC-UI-1 (D-204 k): thứ tự làm ① → ⑥.</summary>
+        public int No { get; set; }
+        /// <summary>Ai làm (NV kinh doanh · Kế toán · Quản lý kho).</summary>
+        public string? Owner { get; set; }
+        /// <summary>Mã nhóm nhận việc khi Giao việc (bộ phận khác) – gợi ý, null = Kế toán tự làm.</summary>
+        public string? AssignRole { get; set; }
+        /// <summary>block (⛔ chặn khóa) · warn (⚠ khóa được khi ghi lý do).</summary>
+        public string Severity { get; set; } = "block";
     }
 
     public sealed class PeriodRowModel
@@ -42,6 +50,9 @@ namespace AppDelicare.Model.Model
         public DateTime DueDate { get; set; }
         public int Remaining { get; set; }
         public bool CanLock { get; set; }
+        /// <summary>ACC-UI-1 (D-204 k): số điều kiện đạt / tổng (6) và số cảnh báo ⚠ chưa đạt (khóa phải ghi lý do).</summary>
+        public int PassedCount { get; set; }
+        public int WarnCount { get; set; }
         public List<PeriodConditionModel> ListCondition { get; set; } = [];
         public List<PeriodRowModel> ListPeriod { get; set; } = [];
         public List<PeriodAdjustmentModel> ListAdjustment { get; set; } = [];

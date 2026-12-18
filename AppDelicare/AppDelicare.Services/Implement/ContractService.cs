@@ -76,6 +76,19 @@ namespace AppDelicare.Services.Implement
             }
         }
 
+        public async Task<IResults<AppDelicare.Model.Model.ContractDeletedCustomerModel>> GetDeletedCustomers()
+        {
+            var db = _unitOfWork.DbContext;
+            var list = await (from c in db.Contract.AsNoTracking()
+                              join k in db.Customer.AsNoTracking() on c.CustomerId equals k.Id
+                              where !c.IsDeleted && k.IsDeleted
+                              group c by new { k.Id, k.Code, k.CIF, k.DisplayName, k.Name } into g
+                              select new AppDelicare.Model.Model.ContractDeletedCustomerModel { CustomerId = g.Key.Id, Code = g.Key.Code ?? g.Key.CIF, Name = g.Key.DisplayName ?? g.Key.Name, ContractCount = g.Count() })
+                .ToListAsync();
+            list = list.OrderBy(x => x.Name).ToList();
+            return new Results<AppDelicare.Model.Model.ContractDeletedCustomerModel> { ResponseCode = Convert.ToInt32(HttpStatusCode.OK), ResponseMessage = ConstantHelper.Message.GetAllSuccessfully, ListData = list, TotalRecords = list.Count };
+        }
+
         public IResults<Contract> GetAllData()
         {
             try

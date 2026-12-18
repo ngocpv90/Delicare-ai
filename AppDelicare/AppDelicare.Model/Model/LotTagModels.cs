@@ -13,6 +13,8 @@ namespace AppDelicare.Model.Model
     {
         public Guid MaterialLotId { get; set; }
         public int Copies { get; set; } = 1;
+        /// <summary>LOTX-1 (D-197 f): tem bao dở – cùng mã lô / QR, ghi "BAO DỞ – mở ngày", không in số kg.</summary>
+        public bool OpenPack { get; set; }
     }
 
     /// <summary>Nội dung 1 tem (D-152 c).</summary>
@@ -39,6 +41,10 @@ namespace AppDelicare.Model.Model
         public bool UseFirst { get; set; }
         public int CopyNo { get; set; }
         public int Copies { get; set; }
+        /// <summary>LOTX-1 (D-197 f): chữ tem bao dở ("BAO DỞ – mở ngày dd/MM"); có → không in số kg.</summary>
+        public string? OpenPackText { get; set; }
+        /// <summary>LOTX-1 (D-197 f): số / kiện tính lúc in (số nhận ÷ số tem) – ghi vào lô ở lần in đầu (GAP-LOTX-1).</summary>
+        public decimal? PackQuantity { get; set; }
     }
 
     /// <summary>Tra lô theo mã / link QR (route /l/&lt;mã lô&gt;, ô quét).</summary>
@@ -74,6 +80,8 @@ namespace AppDelicare.Model.Model
         /// <summary>Lý do lệch FEFO khi còn lô hạn sớm hơn: BROKEN (lô gợi ý hỏng) · NOT_FOUND (không tìm thấy) · OTHER.</summary>
         public string? Reason { get; set; }
         public string? ReasonNote { get; set; }
+        /// <summary>LOTX-1 (D-197 b): số lấy từ lô vừa quét (cân / đếm). Trống = phần còn lại của dòng. Nhỏ hơn số dòng → tách dòng theo lô.</summary>
+        public decimal? Quantity { get; set; }
     }
 
     public class MaterialIssueScanModel

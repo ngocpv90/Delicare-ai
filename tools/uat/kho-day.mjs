@@ -1,5 +1,5 @@
 // KHO-2.6 (D-164): đóng vai một ngày Kho + Kho bảo quản qua API, đúng các lệnh giao diện gọi (Kho hôm nay / Kho bảo quản hôm nay / Chuyển kho / Hủy hàng).
-// Vai: uat.ops-wh (Nhân viên kho), uat.qa (QA), uat.ops-kit (Bếp), uat.ops-kstore (Nhân viên kho bảo quản), uat.coo (duyệt hủy).
+// Vai: uat.ops-wh (Nhân viên kho), uat.qa (QA), uat.ops-kit (Bếp), uat.ops-wh (Nhân viên kho bảo quản), uat.coo (duyệt hủy).
 // Chuỗi: nhận 2 NCC → QA kết luận → giao sơ chế → nhập Kho hàng sơ chế → chờ in tem (in loạt) → xuất ca (trừ phần kho bảo quản đã cấp)
 //        → bếp giao dư → nhận dư (đã mở + nguyên bao trả về Kho) → Kho nhận lại → quá hạn giữ → đề xuất hủy → COO duyệt → hủy
 //        → mặt hàng xuống dưới tồn tối thiểu → cảnh báo 1 lần → đề nghị mua.
@@ -16,7 +16,7 @@ const ONLY = (process.argv.find(a => a.startsWith('--only=')) || '').slice(7).sp
 const run = k => !ONLY.length || ONLY.includes(k);
 
 const login = async u => { const t = await token(u, PASS); if (!t) throw new Error('Đăng nhập thất bại: ' + u); return Object.assign(client(t), { tok: t }); };
-const U = { wh: 'uat.ops-wh', qa: 'uat.qa', kit: 'uat.ops-kit', ks: 'uat.ops-kstore', coo: 'uat.coo', scm: 'uat.ops-scm' };
+const U = { wh: 'uat.ops-wh', qa: 'uat.qa', kit: 'uat.ops-kit', ks: 'uat.ops-wh', coo: 'uat.coo', scm: 'uat.sal-sales' };
 const C = {}; for (const [k, u] of Object.entries(U)) C[k] = await login(u);
 
 const steps = [];

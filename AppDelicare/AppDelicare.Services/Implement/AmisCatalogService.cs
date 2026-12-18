@@ -133,6 +133,7 @@ namespace AppDelicare.Services.Implement
                         snap.SourceFiles[k] = fileName;
                         await SaveSnapshotAsync(snap);
                         var result = new AmisImportResultModel { Kind = k, KindName = AmisKind.Label(k), Sheet = ws.Name, Received = items.Count, SkippedRows = skipped, ReceivedAt = now, ListWarning = warnings };
+                        AccountingVoucherService.InvalidateCache(); // ACC-UI-1: danh mục AMIS đổi → chứng từ kiểm lại mã
                         return Result<AmisImportResultModel>.Success(result, string.Format(ConstantHelper.Message.AmisImported, items.Count, AmisKind.Label(k).ToLowerInvariant()));
                     }
                 }
@@ -511,6 +512,7 @@ namespace AppDelicare.Services.Implement
                 }
                 _unitOfWork.CommitTransaction();
                 var row = Match(kind, (await DelicareRowsAsync(kind)).Where(r => r.Id == request.Id).ToList(), AmisList(snap, kind), true).First();
+                AccountingVoucherService.InvalidateCache();
                 return Result<AmisMatchRowModel>.Success(row, string.Format(ConstantHelper.Message.AmisRemapped, name, oldCode, code));
             }
             catch (Exception ex)

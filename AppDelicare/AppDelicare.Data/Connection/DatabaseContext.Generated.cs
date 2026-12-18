@@ -143,6 +143,7 @@ namespace AppDelicare.Data.Connection
         public virtual DbSet<Vehicle> Vehicle { get; set; }
         public virtual DbSet<Warehouse> Warehouse { get; set; }
         public virtual DbSet<WasteStandard> WasteStandard { get; set; }
+        public virtual DbSet<WorkTask> WorkTask { get; set; }
 
         /// <summary>Bỏ thuộc tính BaseEntity không có cột ở từng bảng; kiểu cột audit khác 'datetime'.</summary>
         partial void OnModelCreatingGenerated(ModelBuilder modelBuilder)
@@ -282,6 +283,7 @@ namespace AppDelicare.Data.Connection
             modelBuilder.Entity<Vehicle>(e => { e.Ignore(x => x.DeleteddBy); e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<Warehouse>(e => { e.Property(x => x.CreatedDate).HasColumnType("datetime"); e.Property(x => x.ModifiedDate).HasColumnType("datetime"); e.Property(x => x.DeletedDate).HasColumnType("datetime"); });
             modelBuilder.Entity<WasteStandard>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
+            modelBuilder.Entity<WorkTask>(e => { e.Ignore(x => x.DeletedDate); e.Ignore(x => x.DeleteddBy); e.Ignore(x => x.DeletedBy); e.Property(x => x.CreatedDate).HasColumnType("datetime2(0)"); e.Property(x => x.ModifiedDate).HasColumnType("datetime2(0)"); });
         }
     }
 }

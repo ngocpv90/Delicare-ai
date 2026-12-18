@@ -72,6 +72,7 @@ namespace AppDelicare.Services.Implement
 
         public static IOrderedEnumerable<InventoryLotBalanceModel> OrderForPick(IEnumerable<InventoryLotBalanceModel> rows, bool useFefo)
             => rows.OrderBy(r => SortKey(r, useFefo).NoLot)
+                .ThenBy(r => r.OpenPack ? 0 : 1) // LOTX-1 (D-197 f): bao dở trước
                 .ThenBy(r => SortKey(r, useFefo).First)
                 .ThenBy(r => SortKey(r, useFefo).Second)
                 .ThenBy(r => SortKey(r, useFefo).Lot, StringComparer.Ordinal);
@@ -87,9 +88,11 @@ namespace AppDelicare.Services.Implement
         /// <summary>
         /// Tồn theo dòng InventoryBalance + thông tin lô + lý do chặn + thứ tự xuất (PickRank theo lô trong từng (kho, nguyên liệu)).
         /// <paramref name="defaultExpiringDays"/> = BusinessRules:ExpiringLotDays (chính sách tồn có ExpiryWarningDays thì dùng số đó).
+        /// <paramref name="issueRules"/> = BusinessRules:Issue (ngưỡng ưu tiên bao dở – LOTX-1b); null → giá trị mặc định (khô 30 · tươi 1).
         /// </summary>
         public static async Task<List<InventoryLotBalanceModel>> LoadAsync(DatabaseContext db, DateTime today, int defaultExpiringDays,
-            Guid? warehouseId = null, Guid? ingredientId = null, Guid? materialLotId = null, bool includeZero = false, bool prepFull = false, DateTime? fullSince = null)
+            Guid? warehouseId = null, Guid? ingredientId = null, Guid? materialLotId = null, bool includeZero = false, bool prepFull = false, DateTime? fullSince = null,
+            AppDelicare.Model.Option.IssueRulesOptions? issueRules = null)
         {
             today = today.Date;
             var balances = await db.InventoryBalance.AsNoTracking()
@@ -111,7 +114,7 @@ namespace AppDelicare.Services.Implement
 
             var lots = await db.MaterialLot.AsNoTracking().Where(l => lotIds.Contains(l.Id)).ToDictionaryAsync(l => l.Id);
             var ingredients = await db.Ingredient.AsNoTracking().Where(i => ingredientIds.Contains(i.Id))
-                .Select(i => new { i.Id, i.Code, i.Name, i.ProcessState }).ToDictionaryAsync(i => i.Id);
+                .Select(i => new { i.Id, i.Code, i.Name, i.ProcessState, i.StorageType }).ToDictionaryAsync(i => i.Id);
             var warehouses = await db.Warehouse.AsNoTracking().Where(w => warehouseIds.Contains(w.Id))
                 .Select(w => new { w.Id, w.Name, w.WarehouseType }).ToDictionaryAsync(w => w.Id);
             var supplierIds = lots.Values.Where(l => l.SupplierId != null).Select(l => l.SupplierId!.Value).Distinct().ToList();
@@ -150,6 +153,8 @@ namespace AppDelicare.Services.Implement
                     IngredientCode = ingredient?.Code,
                     IngredientName = ingredient?.Name,
                     ProcessState = ingredient?.ProcessState,
+                    StorageType = ingredient?.StorageType,
+                    PackSize = LotPackRules.PackSize(lot?.Note),
                     MaterialLotId = b.MaterialLotId,
                     LotNumber = lot?.LotNumber ?? lot?.LotNo,
                     ExpiryDate = lot?.ExpiryDate,
@@ -205,6 +210,31 @@ namespace AppDelicare.Services.Implement
                     row.IntakeQuantity = row.OnHandQuantity - row.InPrepQuantity;
                     row.AvailableQuantity = 0;
                     row.BlockReason ??= IntakeBlockReason;
+                }
+            }
+
+            // LOTX-1 (D-197 f): lô có kiện đã mở (tồn cả kho không chia hết số / kiện) → lấy trước.
+            foreach (var group in rows.Where(r => r.MaterialLotId != null && r.PackSize != null).GroupBy(r => (r.WarehouseId, Lot: r.MaterialLotId!.Value)))
+            {
+                bool open = LotPackRules.HasOpenPack(group.Sum(r => r.OnHandQuantity), group.First().PackSize);
+                foreach (var row in group)
+                {
+                    row.OpenPack = open;
+                }
+            }
+            // Bao dở chỉ được ưu tiên khi hạn dùng không muộn hơn lô hạn sớm nhất quá ngưỡng hỏi lý do (BusinessRules:Issue:FefoToleranceDaysDry /
+            // FefoToleranceDaysFresh – cùng ngưỡng với lúc quét) – tránh gợi ý bao dở hạn muộn làm lô hạn sớm quá hạn.
+            var tol = issueRules ?? new AppDelicare.Model.Option.IssueRulesOptions();
+            foreach (var group in rows.Where(r => r.BlockReason == null && r.MaterialLotId != null).GroupBy(r => (r.WarehouseId, r.IngredientId)))
+            {
+                DateTime? earliest = group.Min(r => r.ExpiryDate?.Date);
+                foreach (var row in group.Where(r => r.OpenPack && earliest != null && r.ExpiryDate != null))
+                {
+                    int later = (row.ExpiryDate!.Value.Date - earliest!.Value).Days;
+                    if (LotPackRules.NeedReason(later, LotPackRules.IsFresh(row.StorageType, row.ProcessState), tol.FefoToleranceDaysDry, tol.FefoToleranceDaysFresh))
+                    {
+                        row.OpenPack = false;
+                    }
                 }
             }
 
@@ -272,6 +302,7 @@ namespace AppDelicare.Services.Implement
                     AvailableQuantity = available,
                     Quantity = take,
                     PickRank = lot.Row.PickRank ?? 0,
+                    OpenPack = lot.Row.OpenPack,
                 });
                 remaining -= take;
             }

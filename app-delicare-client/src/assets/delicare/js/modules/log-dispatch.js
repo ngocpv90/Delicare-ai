@@ -1,119 +1,155 @@
-/* UI-6.34 (D-115): "Chia suất & đóng gói" (log-packing-order) + "Điều phối giao hàng" (log-route) – chỉ giao khi điểm giao đủ toàn bộ thực đơn.
- * - Chia suất: ngày + ca (◀ ▶), dải 4 bước, 4 chỉ số; ma trận dòng = điểm giao (nhóm theo chuyến, cuối "Chưa gán chuyến"), cột = món của ca
- *   (x/y mẻ đạt, "Xong món này" / "Chờ đủ mẻ"); ô chờ / sẵn sàng / đã chia / hỏng-thiếu / không áp dụng; bấm ô ghi hỏng; "Xong điểm giao" – PackingOrder/GetBoard + RecordResultMany.
- * - Điều phối: cột = chuyến (+ "Chưa gán chuyến"), thẻ điểm giao (Đủ thực đơn / thiếu món), "Chuyển xe", "Xếp lên xe" (chỉ mở khi đủ; xếp có điều kiện cần lý do),
- *   "Xuất bến" (nhiệt độ) – DeliveryRoute/GetDispatchBoard, MovePoint, Load, Dispatch.
- * Danh sách cũ (lệnh theo mẻ / danh sách chuyến) giữ ở nút "Tra cứu …" cho việc ngoại lệ. Chế độ DEMO giữ màn cũ. */
+/* GH-2.2 (D-198 c, d – mockup docs/frontend-handoff/assets/dong-goi-giao-hang bản 2, màn 1): "Chia suất & đóng gói" (#/log-packing-order) cho Bếp.
+ * - Một khung, tab trong khung: Cần chia (n) · Theo món (n) · Đã đủ thực đơn (n); thanh công cụ một hàng: tìm → Ngày ‹ › → nút Ca (số điểm chưa đủ) → phải "x / y phần đã chia".
+ * - Chỉ số cạnh tên màn: món đã chia · điểm đủ thực đơn · "n hỏng / thiếu ›" (mở Sổ sản xuất › Chia suất – MENU-6, D-201 h).
+ * - Cần chia / Đã đủ: dòng = điểm giao nhóm theo chuyến của ca (xuất bến sớm trước, "Chưa gán chuyến" cuối), cột = món của ca; ô chờ mẻ / sẵn sàng / ✓ đã chia / thiếu;
+ *   bấm ô sẵn sàng → ghi hỏng / thiếu (số nguyên với món đếm được) + lý do; "Xong điểm giao". Điện thoại: bảng thành thẻ từng điểm (khuôn dt-card).
+ * - Theo món: mẻ đạt · phần cần · đã chia · tiến độ · "Xong món này · n điểm" (hỏi lại một lần).
+ * Bỏ (D-198 c): nút đổi 2 màn, dải 4 bước, 4 thẻ chỉ số, ô ngày + Hôm nay, "Tra cứu lệnh theo mẻ", dòng mô tả.
+ * API: PackingOrder/GetBoard · RecordResultMany. Màn Giao hàng hôm nay ở log-today.js. */
 (function () {
-  const U = UTIL, I = U.icon, esc = U.esc;
-  const st = { day: null, shift: null, legacyPack: false, legacyRoute: false };
+  if (!window.APP || !window.Store) return;
+  const U = UTIL, esc = U.esc;
+  const ID = 'log-packing-order';
+  const st = { day: null, shift: null, tab: 'need' };
   const today = () => U.day(Store.ctx.date || new Date());
   const hhmm = v => String(v || '').slice(11, 16);
   const TABLES = ['PackingOrder', 'PackingResult', 'ProductionBatche', 'DeliveryRoute', 'DeliveryOrder', 'DeliveryStop', 'DeliveryLoading'];
-  const switcher = active => `<div class="seg mb" style="display:inline-flex">${[['log-packing-order', 'Chia suất & đóng gói'], ['log-route', 'Giao hàng hôm nay']].map(([id, l]) => `<a class="seg-b ${active === id ? 'on' : ''}" href="${APP.href(id)}">${l}</a>`).join('')}</div>`;
-  const dayNav = day => `<div class="row-flex" style="gap:6px"><button class="btn sm" data-dd="-1" aria-label="Ngày trước">◀</button><input type="date" class="input" id="ldDay" value="${day}" style="width:150px"><button class="btn sm" data-dd="1" aria-label="Ngày sau">▶</button>${day === today() ? '' : '<button class="btn sm" data-dd="0">Hôm nay</button>'}</div>`;
-  const bindDay = (el, day, re) => { el.querySelectorAll('[data-dd]').forEach(b => b.onclick = () => { const n = +b.dataset.dd; st.day = n === 0 ? null : U.addDays(day, n); re(); }); const d = el.querySelector('#ldDay'); if (d) d.onchange = e => { st.day = e.target.value || null; re(); }; };
-  const steps = `<div class="row-flex mb" style="gap:8px;flex-wrap:wrap">${['Chốt đơn → kế hoạch → mẻ (tự động)', 'Món đủ mẻ → mở chia', 'Điểm giao đủ thực đơn → sẵn sàng', 'Chuyến đủ mọi điểm → Xếp xe → Xuất bến'].map((t, i) => `<div class="card" style="padding:8px 12px;flex:1;min-width:200px"><span class="tag ${['green', 'green', 'orange', 'blue'][i]}">${i + 1}</span> ${t}</div>`).join('')}</div>`;
+  const DONE = ['PACKED', 'DAMAGED'];
 
-  // ================= Chia suất & đóng gói =================
-  const basePack = APP.SCREENS['log-packing-order'];
-  APP.register('log-packing-order', (el, f, p) => {
-    if (!Store.isLive) return basePack(el, f, p);
-    if (p && p.date) st.day = p.date;
-    const re = () => APP.SCREENS['log-packing-order'](el, f, {});
-    if (st.legacyPack) {
-      basePack(el, f, p);
-      const h = el.querySelector('.page-heading'); if (h) h.insertAdjacentHTML('afterend', `<div class="mb">${switcher('log-packing-order')} <button class="btn sm" id="ldBack">← Bảng chia suất</button></div>`);
-      const b = el.querySelector('#ldBack'); if (b) b.onclick = () => { st.legacyPack = false; re(); };
-      el.querySelectorAll('[data-act="add"]').forEach(x => x.remove());
-      return;
-    }
+  function css() {
+    if (document.getElementById('lpCss')) return;
+    const s = document.createElement('style'); s.id = 'lpCss';
+    s.textContent = `
+.lp-day{display:inline-flex;align-items:center;gap:4px}.lp-day b{min-width:96px;text-align:center;font-size:13px}
+.lp-ca{display:inline-flex;gap:4px;flex-wrap:wrap}.lp-ca button{min-height:38px;padding:4px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.lp-ca button small{font-weight:400;color:var(--muted)}.lp-ca button.on{background:#EFF5E5;border-color:#91AF42;color:#4E6B1F}
+.lp-ca button i{font-style:normal;font-size:11px;background:#FFF4E5;color:#B45309;border-radius:9px;padding:0 6px}
+.lp-cell{min-width:72px;min-height:34px;border-radius:8px;border:1px solid #ddd;background:#fff;font-size:13px;font-weight:600;padding:2px 8px}
+.lp-cell.r{border:2px solid #7DA33C;cursor:pointer}.lp-cell.r:hover{background:#F7FAF2}
+.lp-cell.p{background:#EEF6E8;border-color:#B9D79E;color:#3F5A17}.lp-cell.d{background:#FDECEC;border-color:#E3A3A3;color:#B42318}
+.lp-cell.w{background:#F1F2EF;color:#8a918a;font-weight:500}.lp-cell:disabled{cursor:default}
+.lp-gh{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.lp-bar{display:inline-block;width:110px;height:6px;border-radius:3px;background:#EEF1E9;vertical-align:middle;overflow:hidden}.lp-bar i{display:block;height:100%;background:#7DA33C}
+small.lp-dh{display:block;font-weight:400;font-size:11px;color:var(--muted)}`;
+    document.head.appendChild(s);
+  }
+  const chipsInto = (el, html) => {
+    const h1 = el.querySelector('.page-heading h1'); if (!h1) return;
+    let c = h1.querySelector('#lpChips'); if (!c) { h1.insertAdjacentHTML('beforeend', '<span class="ks-chips" id="lpChips"></span>'); c = h1.querySelector('#lpChips'); }
+    c.innerHTML = html;
+  };
+  const qty = (d, v) => U.num(v || 0, d && d.counted ? 0 : 2);
+
+  APP.register(ID, (el, f, p) => {
+    css();
+    if (p && /^\d{4}-\d{2}-\d{2}$/.test(p.date || '')) st.day = p.date;
+    if (p && p.shift) st.shift = p.shift;
+    if (p && ['need', 'dish', 'done'].includes(p.tab)) st.tab = p.tab;
     const day = st.day || today();
-    el.innerHTML = APP.header(f, '<button class="btn" id="ldLegacy">' + I('list') + ' Tra cứu lệnh theo mẻ</button>') + `<div class="small muted mb">Món chỉ mở chia khi đủ mọi mẻ của món. Điểm giao "Đủ thực đơn" khi mọi món đã chia; chỉ khi đó mới được lên xe. Bấm "Xong món này" / "Xong điểm giao"; chỉ ghi số khi hỏng / thiếu.</div>
-      <div class="row-flex mb" style="gap:10px;flex-wrap:wrap">${switcher('log-packing-order')}${dayNav(day)}<span id="ldShifts"></span></div>${steps}<div id="ldBody"><div class="card panel small muted">Đang tải…</div></div>`;
-    el.querySelector('#ldLegacy').onclick = () => { st.legacyPack = true; re(); };
-    bindDay(el, day, re);
+    const re = () => APP.SCREENS[ID](el, f, {});
+    el.innerHTML = APP.header(f, '', { noNote: true, noSub: true })
+      + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="lpBody"><div class="muted small" style="padding:16px">Đang tải…</div></div><div class="ks-leg small muted" id="lpLeg"></div></div>';
     Store.query('PackingOrder/GetBoard', { date: day, shiftId: st.shift || null }).then(x => {
-      const body = el.querySelector('#ldBody'); if (!body) return;
-      if (!x.ok) { body.innerHTML = `<div class="card panel muted">${esc(x.message || 'Không tải được bảng chia suất')}</div>`; return; }
-      const b = x.data || {}, dishes = b.listDish || [], rows = b.listRow || [], canEdit = Store.perm('log-packing-order').edit !== false;
-      el.querySelector('#ldShifts').innerHTML = (b.listShift || []).map(s => `<button class="chip ${s.id === b.shiftId ? 'active' : ''}" data-sh="${s.id}">${esc(s.name || '')}</button>`).join(' ');
-      el.querySelectorAll('[data-sh]').forEach(c => c.onclick = () => { st.shift = c.dataset.sh; re(); });
-      const pct = b.portionsTotal ? Math.round(100 * b.portionsPacked / b.portionsTotal) : 0;
-      // GH-1.2 (5.4): nhóm theo chuyến của ca, chuyến xuất bến sớm trước; "Chưa gán chuyến" cuối.
-      const groups = {}; rows.slice().sort((a, b) => String(a.routePlannedStart || (a.routeNo ? '0' : '9')).localeCompare(String(b.routePlannedStart || (b.routeNo ? '0' : '9')))).forEach(r => { const k = r.routeNo ? r.routeNo + (r.routePlannedStart ? ' · xuất bến ' + hhmm(r.routePlannedStart) : '') : (r.routeName || ''); (groups[k] = groups[k] || []).push(r); });
-      const cellHtml = (r, c) => {
-        if (c.status === 'NA') return '<span class="small muted">không áp dụng</span>';
-        const cls = { PACKED: 'background:#eef6e8;border-color:#b9d79e', READY: 'background:#fff;border-color:#7DA33C', WAITING: 'background:#f1f2ef;border-color:#ddd;color:#999', DAMAGED: 'background:#fdecec;border-color:#e3a3a3;color:#b42318' }[c.status];
-        const txt = c.status === 'WAITING' ? 'chờ' : U.num(c.quantity);
-        return `<button class="btn sm" style="min-width:64px;${cls}" ${c.status === 'READY' && canEdit ? `data-cell="${r.orderId}|${c.dishId}"` : 'disabled'}>${txt}</button>${c.status === 'DAMAGED' ? `<div class="small bad">thiếu ${U.num(c.damaged)}</div>` : ''}`;
+      const body = el.querySelector('#lpBody'); if (!body) return;
+      if (!x.ok) { body.innerHTML = `<div class="muted" style="padding:16px">${esc(x.message || 'Không tải được bảng chia suất')}</div>`; return; }
+      const b = x.data || {}, dishes = b.listDish || [], all = b.listRow || [], canEdit = Store.perm(ID).edit !== false;
+      st.shift = b.shiftId || st.shift;
+      const shifts = b.listShift || [], shiftName = (shifts.find(s => s.id === b.shiftId) || {}).name || 'Ca';
+      const dishOf = id => dishes.find(d => d.dishId === id) || {};
+      const cellOf = (r, d) => (r.listCell || []).find(c => c.dishId === d.dishId) || { status: 'NA' };
+      const readyCells = r => (r.listCell || []).filter(c => c.status === 'READY');
+      // Chỉ số cạnh tên màn (D-198 c).
+      const dPacked = dishes.filter(d => d.allPacked).length, dmgN = all.reduce((a, r) => a + (r.listCell || []).filter(c => c.status === 'DAMAGED').length, 0);
+      chipsInto(el, `<span class="ks-chip g">${esc(shiftName)}: ${U.num(dPacked)} / ${U.num(dishes.length)} món đã chia</span><span class="ks-chip b">${U.num(b.pointsComplete || 0)} / ${U.num(b.pointsTotal || 0)} điểm đủ thực đơn</span>`
+        + (dmgN ? `<button type="button" class="ks-chip r" data-lpdmg title="Xem ở Sổ sản xuất › Chia suất">${U.num(dmgN)} hỏng / thiếu ›</button>` : ''));
+      const dm = el.querySelector('[data-lpdmg]'); if (dm) dm.onclick = () => APP.go('prod-book?tab=chia-suat&dmg=1&date=' + day);
+      // Thanh công cụ: Ngày ‹ › → nút Ca (số điểm chưa đủ thực đơn).
+      const pre = `<span class="lp-day"><button type="button" class="btn sm icon" data-lpd="-1" aria-label="Ngày trước">‹</button><b>${day === today() ? 'Hôm nay ' : ''}${esc(U.date(day).slice(0, 5))}</b><button type="button" class="btn sm icon" data-lpd="1" aria-label="Ngày sau">›</button></span>`
+        + (shifts.length ? `<span class="lp-ca" role="group" aria-label="Ca">${shifts.map(s => `<button type="button" class="${s.id === b.shiftId ? 'on' : ''}" data-lps="${esc(s.id)}">${esc(s.name || '')}${s.startTime ? ` <small>${esc(s.startTime)}</small>` : ''}${s.pointsOpen ? `<i>${U.num(s.pointsOpen)}</i>` : ''}</button>`).join('')}</span>` : '');
+      const res = () => `<b>${U.num(b.portionsPacked || 0)}</b> / ${U.num(b.portionsTotal || 0)} phần đã chia`;
+      const need = all.filter(r => !r.complete), done = all.filter(r => r.complete);
+      const tabsEl = el.querySelector('[data-dltabs]');
+      const tabs = [['need', 'Cần chia', need.length, true], ['dish', 'Theo món', dishes.length, false], ['done', 'Đã đủ thực đơn', done.length, false]]
+        .map(([k, label, count, warn]) => ({ k, label, count, warn, pred: () => true, go: () => { st.tab = k; history.replaceState(null, '', APP.href(ID + '?tab=' + k)); draw(); } }));
+      const send = (cells, label) => Store.act('PackingOrder/RecordResultMany', { json: { date: day, shiftId: b.shiftId, listCell: cells }, tables: TABLES }).then(r => {
+        if (!r.ok) return;
+        UI.toast(esc((r.res && r.res.responseMessage) || label), 'ok');
+        const w = (r.data && r.data.listWarning) || []; if (w.length) UI.toast(esc([...new Set(w)].join(' · ')), 'warn');
+        re();
+      });
+      const cellBtn = (r, d) => {
+        const c = cellOf(r, d);
+        if (c.status === 'NA') return '<span class="small muted">–</span>';
+        const cls = { READY: 'r', PACKED: 'p', DAMAGED: 'd', WAITING: 'w' }[c.status] || 'w';
+        const txt = c.status === 'WAITING' ? 'chờ mẻ' : c.status === 'PACKED' ? '✓ ' + qty(d, c.quantity) : c.status === 'DAMAGED' ? 'thiếu ' + qty(d, c.damaged) : qty(d, c.quantity);
+        return `<button type="button" class="lp-cell ${cls}" ${c.status === 'READY' && canEdit ? `data-cell="${esc(r.orderId)}|${esc(d.dishId)}"` : 'disabled'} title="${esc(d.dishName || '')}${d.unitName ? ' (' + esc(d.unitName) + ')' : ''}">${txt}</button>`;
       };
-      // KBEP-1 (KIT-E18-2): tách món Đã chia / Sẵn sàng chia / Chờ đủ mẻ (trước gộp "sẵn sàng" cả món đã chia xong).
-      const dPacked = dishes.filter(d => d.allPacked).length, dReady = dishes.filter(d => d.ready && !d.allPacked).length, dWait = dishes.length - dPacked - dReady;
-      body.innerHTML = `<div class="kpis">${UI.kpi('Món đã chia', `${U.num(dPacked)} / ${U.num(dishes.length)}`, dReady ? `${U.num(dReady)} sẵn sàng chia` : dWait ? `${U.num(dWait)} chờ đủ mẻ` : '', 'check', 'green')}${UI.kpi('Điểm giao đủ thực đơn', `${U.num(b.pointsComplete || 0)} / ${U.num(b.pointsTotal || 0)}`, 'mọi món của thực đơn đã chia', 'truck', 'blue')}${UI.kpi('Phần đã chia', U.pct(pct), `${U.num(b.portionsPacked || 0)} / ${U.num(b.portionsTotal || 0)} phần`, 'package', 'orange')}${UI.kpi('Hỏng / thiếu khi chia', U.num(b.damagedTotal || 0), '', 'alert', 'red')}</div>
-        <div class="card panel">${rows.length ? `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Điểm giao (nhóm theo chuyến của ca)</th>${dishes.map(d => `<th style="text-align:center"><b>${esc(d.dishName || '')}</b><br><span class="small muted">${U.num(d.batchesPassed)}/${U.num(d.batchesTotal)} mẻ đạt</span><br>${d.allPacked ? UI.tag('Đã chia', 'green') : d.ready && canEdit ? `<button class="btn xs primary" data-dish="${d.dishId}">Xong món này</button>` : d.ready ? '' : UI.tag('Chờ đủ mẻ', '')}</th>`).join('')}<th>Điểm giao</th></tr></thead><tbody>
-          ${Object.entries(groups).map(([g, list]) => `<tr><td colspan="${dishes.length + 2}" style="background:#f7f8f4"><b>${g ? esc(g) : 'Chưa gán chuyến'}</b> <span class="small muted">${U.num(list.filter(r => r.complete).length)}/${U.num(list.length)} điểm giao đủ thực đơn</span></td></tr>${list.map(r => `<tr><td><b>${esc(r.customerName || '')}</b>${r.locationName ? ' · ' + esc(r.locationName) : ''}<br><span class="small muted">${esc(r.orderNumber || '')}</span></td>${r.listCell.map(c => `<td style="text-align:center">${cellHtml(r, c)}</td>`).join('')}
-            <td>${r.complete ? UI.tag('Đủ thực đơn', 'green') : `<span class="small">${U.num(r.dishesDone)}/${U.num(r.dishesTotal)} món</span><div style="height:5px;background:#eee;border-radius:3px;margin:3px 0"><div style="width:${r.dishesTotal ? 100 * r.dishesDone / r.dishesTotal : 0}%;height:100%;background:#7DA33C;border-radius:3px"></div></div>${canEdit && r.listCell.some(c => c.status === 'READY' || (c.status === 'WAITING' && (dishes.find(z => z.dishId === c.dishId) || {}).ready)) ? `<button class="btn xs" data-point="${r.orderId}">Xong điểm giao</button>` : ''}`}</td></tr>`).join('')}`).join('')}
-        </tbody></table></div><div class="small muted mt">Lệnh đóng gói vẫn tự sinh theo mẻ (dữ liệu nền) – màn này ghi kết quả hàng loạt theo món × điểm giao, mặc định đủ số, hỏng = 0.</div>` : '<div class="empty">Chưa có đơn đã chốt cho ngày / ca này.</div>'}</div>`;
-      const send = (cells, label) => Store.act('PackingOrder/RecordResultMany', { json: { date: day, shiftId: b.shiftId, listCell: cells }, tables: TABLES }).then(r => { if (r.ok) { UI.toast(esc(r.res && r.res.responseMessage || label), 'ok'); const w = (r.data && r.data.listWarning) || []; if (w.length) UI.toast(esc([...new Set(w)].join(' · ')), 'warn'); re(); } });
-      body.querySelectorAll('[data-dish]').forEach(bt => bt.onclick = () => UI.confirm('Ghi đủ số cho mọi điểm giao của món này (hỏng = 0)?', () => send(rows.filter(r => ['READY', 'WAITING'].includes((r.listCell.find(c => c.dishId === bt.dataset.dish) || {}).status)).map(r => ({ orderId: r.orderId, dishId: bt.dataset.dish })), 'Đã chia xong món'), { ok: 'Xong món này' }));
-      body.querySelectorAll('[data-point]').forEach(bt => bt.onclick = () => { const r = rows.find(z => z.orderId === bt.dataset.point); send(r.listCell.filter(c => c.status === 'READY' || (c.status === 'WAITING' && (dishes.find(z => z.dishId === c.dishId) || {}).ready)).map(c => ({ orderId: r.orderId, dishId: c.dishId })), 'Đã chia xong điểm giao'); });
-      body.querySelectorAll('[data-cell]').forEach(bt => bt.onclick = () => {
-        const [orderId, dishId] = bt.dataset.cell.split('|'), r = rows.find(z => z.orderId === orderId), c = r.listCell.find(z => z.dishId === dishId), d = dishes.find(z => z.dishId === dishId);
-        UI.modal({ title: esc(d.dishName || '') + ' – ' + esc(r.customerName || ''), sub: `${U.num(c.quantity)} phần · mặc định chia đủ`, size: 'sm',
-          body: `<div class="field"><label>Hỏng / thiếu (phần)</label><input class="input" type="number" min="0" max="${c.quantity}" id="pcD" value="0"></div><div class="field mt"><label>Lý do (khi có hỏng)</label><input class="input" id="pcR"></div>`,
+      const groupKey = r => r.routeNo ? '0' + (r.routePlannedStart || '') + r.routeNo : '9';
+      const group = {
+        key: r => groupKey(r), order: r => groupKey(r),
+        head: r => {
+          if (!r.routeNo) return '<div class="lp-gh"><b>Chưa gán chuyến</b><span class="small muted">đơn bổ sung / chốt muộn – chia sau cùng</span></div>';
+          const pts = all.filter(z => z.routeNo === r.routeNo);
+          return `<div class="lp-gh"><b>${esc(r.routeNo)}</b><span class="small">${r.routePlannedStart ? 'xuất bến <b>' + esc(hhmm(r.routePlannedStart)) + '</b>' : 'chưa có giờ xuất bến'}${r.routeVehicle ? ' · ' + esc(r.routeVehicle) : ''}</span><span class="small muted">${U.num(pts.filter(z => z.complete).length)}/${U.num(pts.length)} điểm đủ</span></div>`;
+        },
+      };
+      const pointCols = () => [
+        { k: 'pt', label: 'Điểm giao', render: r => `<b>${esc(r.customerName || '')}</b><div class="small muted">${esc(r.locationName || '')}${r.orderNumber ? ' · ' + esc(r.orderNumber) : ''}</div>`, text: r => [r.customerName, r.locationName, r.orderNumber, r.routeNo].join(' '), sortv: r => groupKey(r) + (r.customerName || '') },
+        { k: 'ml', label: 'Suất ca', num: true, render: r => r.meals == null ? '<span class="muted">–</span>' : U.num(r.meals), text: r => String(r.meals ?? ''), sortv: r => +(r.meals || 0) },
+        ...dishes.map(d => ({ k: 'd' + d.dishId, nosort: true, label: `<span data-raw>${esc(d.dishName || '')}</span>${d.unitName && d.counted ? ` (${esc(d.unitName)})` : ''}<small class="lp-dh">${U.num(d.batchesPassed)}/${U.num(d.batchesTotal)} mẻ đạt</small>`, render: r => cellBtn(r, d), text: () => '' })),
+        { k: 'st', label: 'Trạng thái', nosort: true, render: r => r.complete ? UI.tag('Đủ thực đơn', 'green') : canEdit && readyCells(r).length ? `<button type="button" class="btn xs primary" data-point="${esc(r.orderId)}">Xong điểm giao</button>` : UI.tag((r.listCell || []).some(c => c.status === 'WAITING') ? 'Chờ mẻ' : 'Đang chia', 'orange'), text: r => r.complete ? 'Đủ thực đơn' : 'Đang chia' },
+      ];
+      const dishCols = [
+        { k: 'n', label: 'Món của ' + esc(shiftName.toLowerCase()), render: d => `<b>${esc(d.dishName || '')}</b>${d.counted && d.unitName ? ` <span class="small muted">· đếm theo ${esc(d.unitName)}</span>` : ''}`, text: d => d.dishName || '' },
+        { k: 'm', label: 'Mẻ đạt', render: d => `${U.num(d.batchesPassed)}/${U.num(d.batchesTotal)}` },
+        { k: 'need', label: 'Phần cần', num: true, render: d => qty(d, d._need), sortv: d => d._need },
+        { k: 'got', label: 'Đã chia', num: true, render: d => qty(d, d._got), sortv: d => d._got },
+        { k: 'pg', label: 'Tiến độ', nosort: true, render: d => `<span class="lp-bar"><i style="width:${d._need ? Math.round(100 * d._got / d._need) : 0}%"></i></span> <span class="small muted">${U.num(d._donePts)}/${U.num(d._pts)} điểm</span>` },
+        { k: 'st', label: 'Trạng thái', nosort: true, render: d => d.allPacked ? UI.tag('Đã chia', 'green') : !d.ready ? UI.tag('Chờ đủ mẻ', '') : canEdit && d._ready ? `<button type="button" class="btn xs primary" data-dish="${esc(d.dishId)}">Xong món này · ${U.num(d._ready)} điểm</button>` : UI.tag('Sẵn sàng chia', 'orange'), text: d => d.allPacked ? 'Đã chia' : d.ready ? 'Sẵn sàng chia' : 'Chờ đủ mẻ' },
+      ];
+      dishes.forEach(d => {
+        const cs = all.map(r => cellOf(r, d)).filter(c => c.status !== 'NA');
+        Object.assign(d, { Id: d.dishId, _pts: cs.length, _need: cs.reduce((a, c) => a + (c.quantity || 0), 0), _got: cs.filter(c => DONE.includes(c.status)).reduce((a, c) => a + (c.quantity || 0), 0), _donePts: cs.filter(c => DONE.includes(c.status)).length, _ready: cs.filter(c => c.status === 'READY').length });
+      });
+      all.forEach(r => { r.Id = r.orderId; });
+      const leg = el.querySelector('#lpLeg');
+      function draw() {
+        const tab = st.tab;
+        UI.table(body, {
+          rows: tab === 'dish' ? dishes : tab === 'done' ? done : need, navKey: ID, cols: tab === 'dish' ? dishCols : pointCols(), group: tab === 'dish' ? null : group,
+          list2: { item: tab === 'dish' ? 'món' : 'điểm giao', unit: tab === 'dish' ? 'món' : 'điểm', placeholder: 'Tìm khách, điểm giao, chuyến', tabsEl, tabs, pre, res },
+          after: root => {
+            tabsEl.querySelectorAll('[data-dltab]').forEach(t => t.classList.toggle('active', t.dataset.dltab === tab));
+            root.querySelectorAll('[data-lpd]').forEach(bt => bt.onclick = () => { st.day = U.addDays(day, +bt.dataset.lpd); st.shift = null; re(); });
+            root.querySelectorAll('[data-lps]').forEach(bt => bt.onclick = () => { st.shift = bt.dataset.lps; re(); });
+            root.querySelectorAll('[data-point]').forEach(bt => bt.onclick = () => { const r = all.find(z => z.orderId === bt.dataset.point); send(readyCells(r).map(c => ({ orderId: r.orderId, dishId: c.dishId })), 'Đã chia xong điểm giao'); });
+            root.querySelectorAll('[data-dish]').forEach(bt => bt.onclick = () => {
+              const d = dishOf(bt.dataset.dish), cells = all.filter(r => cellOf(r, d).status === 'READY').map(r => ({ orderId: r.orderId, dishId: d.dishId }));
+              UI.confirm(`Ghi đủ số "${esc(d.dishName || '')}" cho ${U.num(cells.length)} điểm giao còn lại (hỏng = 0)?`, () => send(cells, 'Đã chia xong món'), { ok: 'Xong món này' });
+            });
+            root.querySelectorAll('[data-cell]').forEach(bt => bt.onclick = () => damageDlg(bt.dataset.cell));
+            if (tab === 'need' && !need.length) { const e2 = root.querySelector('td.empty'); if (e2) e2.textContent = all.length ? `${shiftName} đã chia đủ mọi điểm giao – xem tab Đã đủ thực đơn.` : 'Chưa có đơn đã chốt cho ngày / ca này.'; }
+            if (tab === 'done' && !done.length) { const e2 = root.querySelector('td.empty'); if (e2) e2.textContent = all.length ? `${shiftName}: chưa có điểm giao nào đủ thực đơn.` : 'Chưa có đơn đã chốt cho ngày / ca này.'; }
+          },
+        });
+        leg.innerHTML = tab === 'dish' ? 'Món chỉ mở chia khi đủ mọi mẻ của món. "Xong món này" ghi đủ số cho mọi điểm còn lại của món (hỏng = 0).'
+          : 'Ô xanh = đã chia · ô viền xanh = sẵn sàng (bấm để ghi hỏng / thiếu, mặc định chia đủ) · ô xám = chờ đủ mẻ. Món đếm được (quả, cái, hộp) luôn là số nguyên.';
+      }
+      function damageDlg(key) {
+        const [orderId, dishId] = key.split('|'), r = all.find(z => z.orderId === orderId), d = dishOf(dishId), c = cellOf(r, d);
+        const unit = d.counted && d.unitName ? d.unitName : 'phần';
+        UI.modal({ title: esc(d.dishName || '') + ' – ' + esc(r.customerName || ''), sub: `${qty(d, c.quantity)} ${esc(unit)} · mặc định chia đủ`, size: 'sm',
+          body: `<div class="field"><label>Hỏng / thiếu (${esc(unit)})</label><input class="input" type="number" min="0" step="${d.counted ? '1' : '0.01'}" max="${c.quantity}" id="pcD" value="0" inputmode="${d.counted ? 'numeric' : 'decimal'}"></div><div class="field mt"><label>Lý do (khi có hỏng / thiếu)</label><input class="input" id="pcR" maxlength="300"></div>`,
           foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="pcGo">Ghi đã chia</button>',
-          onMount: (m, close) => m.querySelector('#pcGo').onclick = () => { const dmg = Number(m.querySelector('#pcD').value) || 0, reason = m.querySelector('#pcR').value.trim(); if (dmg > 0 && reason.length < 2) return UI.toast('Ghi lý do hỏng / thiếu', 'err'); close(); send([{ orderId, dishId, damaged: dmg || null, reason: reason || null }], 'Đã ghi'); } });
-      });
-    });
-  });
-
-  // ================= Điều phối giao hàng =================
-  const baseRoute = APP.SCREENS['log-route'];
-  APP.register('log-route', (el, f, p) => {
-    if (!Store.isLive) return baseRoute(el, f, p);
-    if (p && p.date) st.day = p.date;
-    const re = () => APP.SCREENS['log-route'](el, f, {});
-    if (st.legacyRoute) {
-      baseRoute(el, f, p);
-      const h = el.querySelector('.page-heading'); if (h) h.insertAdjacentHTML('afterend', `<div class="mb">${switcher('log-route')} <button class="btn sm" id="ldBack">← Bảng điều phối</button></div>`);
-      const b = el.querySelector('#ldBack'); if (b) b.onclick = () => { st.legacyRoute = false; re(); };
-      return;
-    }
-    const day = st.day || today();
-    el.innerHTML = APP.header(f, '<button class="btn" id="ldLegacy">' + I('list') + ' Danh sách chuyến (thêm chuyến, lập theo khu vực)</button>') + `<div class="small muted mb">Chuyến chỉ xếp lên xe khi mọi điểm giao đủ thực đơn. Chuyển điểm giao giữa các chuyến bằng nút "Chuyển xe".</div>
-      <div class="row-flex mb" style="gap:10px;flex-wrap:wrap">${switcher('log-route')}${dayNav(day)}</div><div id="ldBody"><div class="card panel small muted">Đang tải…</div></div>`;
-    el.querySelector('#ldLegacy').onclick = () => { st.legacyRoute = true; re(); };
-    bindDay(el, day, re);
-    Store.query('DeliveryRoute/GetDispatchBoard', { date: day }).then(x => {
-      const body = el.querySelector('#ldBody'); if (!body) return;
-      if (!x.ok) { body.innerHTML = `<div class="card panel muted">${esc(x.message || 'Không tải được bảng điều phối')}</div>`; return; }
-      const b = x.data || {}, routes = b.listRoute || [], canEdit = Store.perm('log-route').edit !== false;
-      const opts = cur => routes.filter(r => ['Planned', 'Loading'].includes(r.status) && r.id !== cur).map(r => `<option value="${r.id}">${esc(r.routeNo || '')} ${r.vehicleName ? '· ' + esc(r.vehicleName) : ''}</option>`).join('');
-      const point = (pt, cur) => `<div style="border:1px solid #e5e7eb;border-left:4px solid ${pt.complete ? '#7DA33C' : '#E8892B'};border-radius:10px;background:#fff;padding:8px 10px;margin-bottom:8px"><div class="spread"><b>${esc(pt.customerName || '')}</b>${pt.complete ? UI.tag('Đủ thực đơn', 'green') : UI.tag('Còn thiếu', 'orange')}</div>
-        <div class="small muted">${esc(pt.locationName || '')} · ${U.num(pt.meals)} suất · giao ${hhmm(pt.plannedTime)}</div>${pt.complete ? '' : `<div class="small warn">Thiếu: ${pt.listMissing.map(esc).join(', ')}</div>`}
-        ${canEdit && (routes.length > 1 || !cur) && opts(cur) ? `<div class="row-flex mt" style="gap:4px"><select class="select" data-mv="${pt.deliveryOrderId}" style="width:auto;font-size:12px"><option value="">Chuyển xe…</option>${opts(cur)}</select></div>` : ''}</div>`;
-      body.innerHTML = `<div class="kpis">${UI.kpi('Chuyến', U.num(routes.length), `${U.num(b.routesReady || 0)} chuyến đủ hàng`, 'truck', 'blue')}${UI.kpi('Điểm giao đủ thực đơn', `${U.num(b.pointsComplete || 0)} / ${U.num(b.pointsTotal || 0)}`, '', 'check', 'green')}${UI.kpi('Chưa gán chuyến', U.num((b.listUnassigned || []).length), '', 'alert', 'orange')}${UI.kpi('Đã xếp xe', U.num(routes.filter(r => r.loaded).length), '', 'package', 'purple')}</div>
-        <style>.ld-cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}</style><div class="ld-cols">
-        ${routes.map(r => `<div class="card panel" style="background:#fafbf8"><div class="spread"><b>${esc(r.routeNo || '')}</b>${UI.tag(r.statusName || r.status || '', r.status === 'InTransit' ? 'blue' : '')}</div>
-          <div class="small muted">${esc(r.vehicleName || 'Chưa có xe')} · ${esc(r.driverName || 'Chưa có tài xế')}${r.plannedStart ? ' · xuất bến ' + hhmm(r.plannedStart) : ''}</div>
-          <div class="small mt"><b>${U.num(r.pointsComplete)}/${U.num(r.listPoint.length)}</b> điểm đủ thực đơn</div>
-          <div class="row-flex mt mb" style="gap:6px">${canEdit && ['Planned', 'Loading'].includes(r.status) && !r.loaded ? `<button class="btn sm ${r.canLoad ? 'primary' : ''}" data-load="${r.id}" title="${r.canLoad ? '' : 'Còn điểm chưa đủ thực đơn'}">Xếp lên xe</button>` : ''}${canEdit && r.loaded && ['Planned', 'Loading'].includes(r.status) ? `<button class="btn sm orange" data-go="${r.id}">Xuất bến</button>` : ''}</div>
-          ${r.listPoint.map(pt => point(pt, r.id)).join('') || '<div class="small muted">Chưa có điểm giao</div>'}</div>`).join('')}
-        <div class="card panel" style="background:#fff8f2"><div class="spread"><b>Chưa gán chuyến</b>${UI.tag(U.num((b.listUnassigned || []).length), 'orange')}</div><div class="small muted mb">Đơn chốt muộn / bổ sung, hoặc thiếu xe khi tự lập chuyến.</div>${(b.listUnassigned || []).map(pt => point(pt, null)).join('') || '<div class="small muted">Không có</div>'}</div>
-        ${(b.listRedeliver || []).length ? `<div class="card panel" style="background:#fdf2f2"><div class="spread"><b>Cần giao lại</b>${UI.tag(U.num(b.listRedeliver.length), 'red')}</div><div class="small muted mb">Giao thất bại – chọn chuyến khác để giao lại.</div>${b.listRedeliver.map(pt => point(pt, null)).join('')}</div>` : ''}</div>`;
-      body.querySelectorAll('[data-mv]').forEach(s => s.onchange = () => { if (!s.value) return; Store.act('DeliveryRoute/MovePoint', { form: { DeliveryOrderId: s.dataset.mv, DeliveryRouteId: s.value }, tables: TABLES }).then(r => { if (r.ok) { UI.toast('Đã chuyển điểm giao', 'ok'); re(); } else re(); }); });
-      body.querySelectorAll('[data-load]').forEach(bt => bt.onclick = () => {
-        const r = routes.find(z => z.id === bt.dataset.load);
-        if (r.canLoad) return Store.act('DeliveryRoute/Load', { json: { id: r.id }, tables: TABLES }).then(x2 => { if (x2.ok) { UI.toast('Đã xếp lên xe', 'ok'); re(); } });
-        const lacks = r.listPoint.filter(pt => !pt.complete).map(pt => `${esc(pt.customerName || '')}: thiếu ${pt.listMissing.map(esc).join(', ')}`);
-        UI.modal({ title: 'Chuyến chưa đủ thực đơn', sub: esc(r.routeNo || ''), size: 'md', body: `<div class="notice warn">${I('alert')}<div>${lacks.join('<br>')}</div></div><div class="field mt"><label>Xếp có điều kiện – lý do (chỉ người có quyền duyệt điều phối)</label><textarea class="input" rows="2" id="ldWhy"></textarea></div>`,
-          foot: '<button class="btn" data-close>Đóng</button><button class="btn danger" id="ldForce">Xếp có điều kiện</button>',
-          onMount: (m, close) => m.querySelector('#ldForce').onclick = () => { const why = m.querySelector('#ldWhy').value.trim(); if (why.length < 3) return UI.toast('Ghi lý do xếp có điều kiện', 'err'); Store.act('DeliveryRoute/Load', { json: { id: r.id, overrideReason: why }, tables: TABLES }).then(x2 => { if (x2.ok) { UI.toast('Đã xếp lên xe có điều kiện', 'warn'); close(); re(); } }); } });
-      });
-      body.querySelectorAll('[data-go]').forEach(bt => bt.onclick = () => UI.modal({ title: 'Xuất bến', size: 'sm', body: '<div class="field"><label>Nhiệt độ lúc xuất (°C)</label><input class="input" type="number" step="0.1" id="dgT"></div><div class="field mt"><label>Hành động khắc phục (khi dưới ngưỡng)</label><input class="input" id="dgC"></div>',
-        foot: '<button class="btn" data-close>Hủy</button><button class="btn primary" id="dgGo">Xuất bến</button>',
-        onMount: (m, close) => m.querySelector('#dgGo').onclick = () => { const t = m.querySelector('#dgT').value; Store.act('DeliveryRoute/Dispatch', { form: { Id: bt.dataset.go, TemperatureC: t === '' ? '' : Number(t), CorrectiveAction: m.querySelector('#dgC').value }, tables: TABLES }).then(x2 => { if (x2.ok) { UI.toast('Đã xuất bến', 'ok'); close(); re(); } }); } }));
-    });
+          onMount: (m, close) => m.querySelector('#pcGo').onclick = () => {
+            const dmg = Number(m.querySelector('#pcD').value) || 0, reason = m.querySelector('#pcR').value.trim();
+            if (dmg < 0 || dmg > c.quantity) return UI.toast('Số hỏng / thiếu phải từ 0 đến ' + qty(d, c.quantity), 'err');
+            if (d.counted && dmg !== Math.floor(dmg)) return UI.toast('Món đếm theo ' + esc(unit) + ' – nhập số nguyên', 'err');
+            if (dmg > 0 && reason.length < 2) return UI.toast('Ghi lý do hỏng / thiếu', 'err');
+            close(); send([{ orderId, dishId, damaged: dmg || null, reason: reason || null }], 'Đã ghi');
+          } });
+      }
+      draw();
+    }).catch(e => { console.error(e); const body = el.querySelector('#lpBody'); if (body) body.innerHTML = `<div class="muted" style="padding:16px">Không hiển thị được bảng chia suất – tải lại trang.</div>`; });
   });
 })();

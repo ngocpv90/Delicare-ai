@@ -20,6 +20,8 @@ namespace AppDelicare.Services.Interface
     {
         Task<IResult<MealMarginModel>> GetMargin(MealMarginRequest request);
         Task<int> RecalcProvisionalAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default);
+        /// <summary>KH-TEST-1.4 (D-199 – T1): tổng suất / doanh thu / NVL / số ngày có giao của khoảng ngày bất kỳ – cùng cách gom như GetMargin (khớp Kết quả kinh doanh).</summary>
+        Task<MealMarginSummaryModel> GetRangeSummaryAsync(DateTime from, DateTime to, List<Guid>? units);
     }
 }
 
@@ -259,6 +261,18 @@ namespace AppDelicare.Services.Implement
         }
 
         /// <summary>Tính lại giá vốn suất các đơn đã đối soát trong khoảng còn tạm tính theo giá chuẩn + đơn đã đối soát chưa có giá vốn (KTS-1) – MealCost/Calculate cập nhật tại chỗ, idempotent.</summary>
+        public async Task<MealMarginSummaryModel> GetRangeSummaryAsync(DateTime from, DateTime to, List<Guid>? units)
+        {
+            var aggs = await AggregateAsync(_unitOfWork.DbContext, from.Date, to.Date, null, null, units);
+            var sale = aggs.Where(a => !a.Fault).ToList();
+            decimal meals = sale.Sum(a => a.Meals), rev = sale.Sum(a => a.Revenue), cost = sale.Sum(a => a.Cost);
+            return new MealMarginSummaryModel
+            {
+                OrderCount = aggs.Count, Meals = meals, Revenue = rev, Cost = cost, Margin = rev - cost, RatioPct = Pct(cost, rev), CostPerMeal = Per(cost, meals),
+                DeliveryDays = sale.Where(a => a.Meals > 0).Select(a => a.Date).Distinct().Count(),
+            };
+        }
+
         public async Task<int> RecalcProvisionalAsync(DateTime from, DateTime to, CancellationToken cancellationToken = default)
         {
             var db = _unitOfWork.DbContext;
