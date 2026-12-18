@@ -238,6 +238,7 @@ Môi trường: `git merge main` 928f505a (có SCM4-E08-1 + KIT4-E08-1), build l
 | Bước | Vai | Kết quả | Ghi chú / mã |
 |---|---|---|---|
 | E04 Khóa đơn 20:00 | Hệ thống | **Đạt (có vấn đề)** | 20:00:22 `LockOrders` khóa 23 đơn 19/12, tự lập + phát hành **KS-261219-2**; DH-261218-0007 → **Đang sản xuất** (kế hoạch tự phát hành), DH-261218-0008 (20/12) giữ Đã xác nhận. Chạy lại tay `--run LockOrders` 20:01 → "Khóa 0 đơn" (không trùng). 20:05 `OrderMissingAtCutoff`: 36 điểm chưa có số – 0 tin (không người nhận liên kết bot); màn Đơn hàng theo ngày 19/12 đầu danh sách là điểm [DEMO] "Không có đơn (đã chốt)" (SALES3-E04-1 còn 🟡) |
+| E05 Sửa sau chốt | SAL-SALES → SAL-HEAD | **Đạt (có vấn đề) – SALES3-E05-1 🟠 đóng** | 20:02 sal-sales mở DH-261218-0007 (**Đang sản xuất**) › Yêu cầu sửa sau chốt Trưa 120 → 125, lý do Khách báo muộn → 1,2 s **XN-261218-103**, số chưa ghi. sal-head: Phê duyệt 1 phiếu, 3 cảnh báo (kế hoạch đã phát hành – sinh lệnh bổ sung; thiếu nguyên liệu; người gửi bị từ chối 5 lần / 30 ngày), bắt tích "Tôi đã xem cảnh báo" → Duyệt 1,0 s. Đơn 205 suất / 6.935.000 đ; kế hoạch KS-261219-2 món Trưa 4.723 → **4.728** (Cơm 9.190 → 9.195). Hộp sửa mở sớm bảng trống / nhãn "…" (SALES4-E05-1 🟡); thiếu NL trong phiếu duyệt là của cả ngày, "Nem rán 6,25 Cái" (SALES4-E05-2 🟡); dòng kế hoạch không cập nhật ModifiedDate (PLAN4-E05-3 ⚪) |
 
 ## 9. Chưa làm / còn rủi ro
 
