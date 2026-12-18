@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **406 khóa** trong 14 section.
+Tổng: **408 khóa** trong 14 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -237,6 +237,8 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:RecipeCountUnitPerPortionMax` | decimal | 10m | – | – |
 | `BusinessRules:RecipePackUnitCodes` | string[] | ["LO", "CHAI", "GOI", "HOP", "HU", "BICH", "TUI", "THUNG"… | KIT3-E16-1 (UAT-FULL-3): mã đơn vị bao gói (UnitMeasure.Code). Trong công thức nhiều dòng, nguyên liệu đơn vị này &gt; / suất → cảnh báo (vd "Sa tế 100 Lọ / 100 suất" = 1 lọ / suất). Công thức 1 dòng (bán nguyên hộp /… | – |
 | `BusinessRules:RecipePackUnitPerPortionMax` | decimal | 0.2m | – | – |
+| `BusinessRules:RecipeMeasureUnitPerPortionMax` | Dictionary<string, decimal> | – | KIT4-E08-1 (UAT-FULL-4): đơn vị đo lường (UnitMeasure.Code, không phân biệt hoa thường) → định lượng tối đa / suất trước khi cảnh báo (vd "Bún tươi 28.000 kg / 100 suất" = 280 kg / suất do số gam bị coi là kg). Đơn vị… | – |
+| `BusinessRules:RecipePortionBlockFactor` | decimal | 3m | KIT4-E08-1: định lượng / suất &gt; ngưỡng trên × hệ số này → CHẶN gửi duyệt / khóa / áp dụng công thức (chắc chắn nhầm đơn vị) và cảnh báo ở kế hoạch mua. Ngưỡng trên: đơn vị đo lường = ; đơn vị đếm / bao gói = . ≤ 0 … | – |
 | `BusinessRules:MealTypeDefaultShift` | Dictionary<string, string> | – | T13: ca giao mặc định theo loại suất (MealType → Shift.Code), D-19 / BUSINESS_RULES mục 0 (PROPOSED – BA/PO CONFIRM). | T13 |
 | `BusinessRules:MrpIncludeSafetyStock` | bool | true | T14 / D-12: MRP cộng tồn an toàn (InventoryPolicie.SafetyStock, không có thì Ingredient.SafetyStock) vào nhu cầu (PROPOSED – BA/PO CONFIRM). | T14 |
 | `BusinessRules:MrpOptionBufferPct` | decimal | 15m | T14.1 (anh chốt 2026-11-16, GAP-MRP-03): thực đơn có ≥ 2 lựa chọn cho cùng loại suất → số suất chia đều cho các lựa chọn rồi cộng thêm % dự phòng này cho mỗi lựa chọn (0 = tắt). Thực đơn 1 lựa chọn không cộng. | T14.1 |

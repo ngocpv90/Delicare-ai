@@ -95,6 +95,15 @@ namespace AppDelicare.Model.Option
         /// → cảnh báo (vd "Sa tế 100 Lọ / 100 suất" = 1 lọ / suất). Công thức 1 dòng (bán nguyên hộp / hũ) không áp. PROPOSED – BA/PO CONFIRM.</summary>
         public string[] RecipePackUnitCodes { get; set; } = ["LO", "CHAI", "GOI", "HOP", "HU", "BICH", "TUI", "THUNG", "CAN", "BINH", "BAO"]; // mảng: cấu hình thay hẳn danh sách
         public decimal RecipePackUnitPerPortionMax { get; set; } = 0.2m;
+        /// <summary>KIT4-E08-1 (UAT-FULL-4): đơn vị đo lường (UnitMeasure.Code, không phân biệt hoa thường) → định lượng tối đa / suất trước khi cảnh báo
+        /// (vd "Bún tươi 28.000 kg / 100 suất" = 280 kg / suất do số gam bị coi là kg). Đơn vị trong danh sách này không áp luật đơn vị đếm. PROPOSED – BA/PO CONFIRM.</summary>
+        public Dictionary<string, decimal> RecipeMeasureUnitPerPortionMax { get; set; } = new(StringComparer.OrdinalIgnoreCase)
+        {
+            ["KG"] = 1.5m, ["G"] = 1500m, ["LIT"] = 1.5m, ["L"] = 1.5m, ["ML"] = 1500m,
+        };
+        /// <summary>KIT4-E08-1: định lượng / suất &gt; ngưỡng trên × hệ số này → CHẶN gửi duyệt / khóa / áp dụng công thức (chắc chắn nhầm đơn vị) và cảnh báo ở kế hoạch mua.
+        /// Ngưỡng trên: đơn vị đo lường = <see cref="RecipeMeasureUnitPerPortionMax"/>; đơn vị đếm / bao gói = <see cref="RecipeCountUnitPerPortionMax"/>. ≤ 0 → tắt chặn. PROPOSED – BA/PO CONFIRM.</summary>
+        public decimal RecipePortionBlockFactor { get; set; } = 3m;
         /// <summary>T13: ca giao mặc định theo loại suất (MealType → Shift.Code), D-19 / BUSINESS_RULES mục 0 (PROPOSED – BA/PO CONFIRM).</summary>
         public Dictionary<string, string> MealTypeDefaultShift { get; set; } = new(StringComparer.OrdinalIgnoreCase)
         {

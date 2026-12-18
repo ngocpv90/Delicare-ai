@@ -375,7 +375,7 @@ namespace AppDelicare.Services.Implement
                 string error = recipe == null ? ConstantHelper.Message.RecordNotFoundMessage
                     : recipe.Status != RecipeStatus.Draft ? InvalidStatus(recipe, RecipeStatus.Draft, "gửi duyệt")
                     : !await _unitOfWork.RecipeLineRepository.GetAll().AnyAsync(l => l.RecipeId == id && !l.IsDeleted) ? ConstantHelper.Message.RecipeNeedsLine
-                    : string.Empty;
+                    : await PortionBlockErrorAsync(recipe) ?? string.Empty; // KIT4-E08-1: định lượng / suất vượt mức chặn (nhầm đơn vị)
                 if (!string.IsNullOrEmpty(error))
                 {
                     _unitOfWork.RollbackTransaction();
@@ -489,6 +489,11 @@ namespace AppDelicare.Services.Implement
                 if (recipe == null)
                 {
                     return ConstantHelper.Message.RecordNotFoundMessage;
+                }
+                // KIT4-E08-1: chặn khóa / duyệt cấp cuối / áp dụng ngay khi định lượng / suất vượt mức chặn (bản gửi duyệt trước khi có luật này).
+                if (await PortionBlockErrorAsync(recipe) is { } portionError)
+                {
+                    return portionError;
                 }
                 from = from.Date;
                 foreach (var old in _unitOfWork.RecipeRepository.GetAll().Where(x => x.DishId == recipe!.DishId && x.Id != recipe.Id && x.IsActive && !x.IsDeleted).ToList())
