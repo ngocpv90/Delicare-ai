@@ -119,6 +119,24 @@ namespace AppDelicare.Tests.Purchasing
         }
 
         [Fact]
+        public async Task Week_navigation_shows_past_days_read_only_with_need_and_no_shortage()
+        {
+            // SCM-WEEK-NAV (anh chốt 18/12): kỳ từng tuần – xem tuần đã qua: ngày đã qua chỉ hiện cần · đã đặt · đã nhận, không thiếu / dư; ngày sau hôm nay vẫn tính thiếu.
+            var (f, w) = await SetupAsync(substitute: false);
+            using var _ = f;
+            var before = await AsSystemAsync(f, async sp => (await sp.GetRequiredService<IPurchasePlanService>().GetWeekPlan(new PurchaseWeekPlanRequest { FromDate = Today.AddDays(-3), Days = 7 })).Data!);
+            before.ListDay.Where(d => d.IsPast).Select(d => d.Date).Should().Equal(Today.AddDays(-3), Today.AddDays(-2), Today.AddDays(-1), Today);
+            before.ListRow.Single(r => r.IngredientId == w.Vai).ListCell.Single(c => c.Date == Need).Status.Should().Be("SHORT", "ngày sau hôm nay vẫn tính thiếu");
+            f.Clock.FixedNow = Need.AddDays(1).AddHours(9);
+            var week = await AsSystemAsync(f, async sp => (await sp.GetRequiredService<IPurchasePlanService>().GetWeekPlan(new PurchaseWeekPlanRequest { FromDate = Today, Days = 7 })).Data!);
+            week.FromDate.Should().Be(Today, "không còn ép ngày bắt đầu từ ngày mai");
+            var cell = week.ListRow.Single(r => r.IngredientId == w.Vai).ListCell.Single(c => c.Date == Need);
+            (cell.Status, cell.Short, cell.Surplus).Should().Be(("PAST", 0m, 0m));
+            cell.Need.Should().BeApproximately(10m / 0.92m, 0.001m);
+            week.GapCount.Should().Be(0, "ngày đã qua không tính ô thiếu");
+        }
+
+        [Fact]
         public async Task Pending_slip_is_counted_once_and_calculate_subtracts_it()
         {
             // D-180 j: phiếu chờ duyệt = "chờ duyệt" trên kế hoạch; MRP chính thức trừ phần đã lên phiếu – không lập đề nghị trùng.

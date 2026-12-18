@@ -47,13 +47,11 @@ namespace AppDelicare.Services.Implement.PurchasePlan
         {
             var db = unitOfWork.DbContext;
             DateTime today = clock.Today, now = clock.Now;
+            // SCM-WEEK-NAV (anh chốt 18/12 – kỳ từng tuần ◀ ▶): xem được tuần này / tuần trước. Ngày đã qua + hôm nay chỉ để xem (nhu cầu · đã đặt · đã nhận), không tính thiếu / dư.
             DateTime start = (request.FromDate ?? today.AddDays(1)).Date;
-            if (start <= today)
-            {
-                start = today.AddDays(1);
-            }
             int days = Math.Clamp(request.Days ?? WeekPlanDefaultDays, 1, 31);
             DateTime to = start.AddDays(days - 1);
+            DateTime futureStart = start > today ? start : today.AddDays(1), pastEnd = to < today ? to : today;
             TimeSpan cutoff = PurchasePlanRules.ParseTime(_plan.SupplierCutoffTime, new TimeSpan(20, 0, 0));
 
             // Yêu cầu mua = đề nghị Nháp (mọi nguồn) – loại khỏi phép tính thiếu, hiện ở ô làm nguồn gợi ý. Dòng đã lên phiếu ([LEN_PHIEU:], yêu cầu có thể đã "Đã lập")
@@ -68,11 +66,36 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             var draftIds = await db.PurchaseRequest.AsNoTracking().Where(p => !p.IsDeleted && p.Status == PurchaseRequestStatus.Draft
                 && p.RequestKind != PurchaseRequestKind.Slip).Select(p => p.Id).ToListAsync();
 
-            var (horizon, error) = await materialRequirementService.PlanHorizonAsync(
-                new MaterialHorizonRequest { FromDate = start, Days = days, OrganizationUnitId = request.OrganizationUnitId }, draftIds);
-            if (horizon == null)
+            var horizon = new MaterialHorizonModel();
+            if (futureStart <= to)
             {
-                return (null, error);
+                var (h, error) = await materialRequirementService.PlanHorizonAsync(
+                    new MaterialHorizonRequest { FromDate = futureStart, Days = (to - futureStart).Days + 1, OrganizationUnitId = request.OrganizationUnitId }, draftIds);
+                if (h == null)
+                {
+                    return (null, error);
+                }
+                horizon = h;
+            }
+            // Ngày đã qua / hôm nay: nhu cầu theo suất (cùng hàm MRP), không dùng tồn dự kiến.
+            var pastNeed = new Dictionary<(Guid, DateTime), decimal>();
+            var pastItems = new List<MaterialHorizonItemModel>();
+            if (start <= pastEnd)
+            {
+                var (ph, perror) = await materialRequirementService.PlanHorizonAsync(
+                    new MaterialHorizonRequest { FromDate = start, Days = (pastEnd - start).Days + 1, OrganizationUnitId = request.OrganizationUnitId }, draftIds);
+                if (ph == null)
+                {
+                    return (null, perror);
+                }
+                foreach (var it in ph.ListItem)
+                {
+                    pastItems.Add(it);
+                    foreach (var c in it.ListDay)
+                    {
+                        pastNeed[(it.IngredientId, c.Date.Date)] = c.Required;
+                    }
+                }
             }
 
             var run = new WeekRun();
@@ -85,14 +108,15 @@ namespace AppDelicare.Services.Implement.PurchasePlan
             for (DateTime d = start; d <= to; d = d.AddDays(1))
             {
                 DateTime deadline = PurchaseSlipRules.DeadlineOf(d, cutoff);
-                m.ListDay.Add(new PurchaseWeekDayModel { Date = d, DeadlineAt = deadline, IsTomorrow = d == today.AddDays(1), IsLate = deadline <= now });
+                m.ListDay.Add(new PurchaseWeekDayModel { Date = d, DeadlineAt = deadline, IsTomorrow = d == today.AddDays(1), IsLate = deadline <= now, IsPast = d <= today });
             }
 
             // Đã đặt: đơn Đã duyệt / Đã gửi / Nhận một phần, ngày giao trong kỳ.
             var orderRows = await (from l in db.PurchaseOrderLine.AsNoTracking()
                                    join o in db.PurchaseOrder.AsNoTracking() on l.PurchaseOrderId equals o.Id
                                    where !l.IsDeleted && !o.IsDeleted && l.Quantity > 0
-                                       && (o.Status == PurchaseOrderStatus.Approved || o.Status == PurchaseOrderStatus.Sent || o.Status == PurchaseOrderStatus.PartiallyReceived)
+                                       && (o.Status == PurchaseOrderStatus.Approved || o.Status == PurchaseOrderStatus.Sent || o.Status == PurchaseOrderStatus.PartiallyReceived
+                                           || ((o.Status == PurchaseOrderStatus.Received || o.Status == PurchaseOrderStatus.Closed) && (o.ExpectedDeliveryDate ?? o.ExpectedDate) <= today))
                                        && (o.ExpectedDeliveryDate ?? o.ExpectedDate) >= start && (o.ExpectedDeliveryDate ?? o.ExpectedDate) <= to
                                    select new { l.IngredientId, l.Quantity, Unit = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, o.SupplierId, Day = (o.ExpectedDeliveryDate ?? o.ExpectedDate)!.Value }).ToListAsync();
             // Dòng phiếu mua chờ duyệt (chưa quyết): dương = chờ duyệt, âm = chờ duyệt giảm.
@@ -103,8 +127,19 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                                       select new { l.IngredientId, Quantity = l.LineKind == PurchaseLineKind.Decrease ? -l.Quantity : l.Quantity, Unit = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, l.DecisionStatus, Day = l.RequiredDate!.Value }).ToListAsync())
                 .Where(l => (l.DecisionStatus ?? PurchaseSlipRules.Pending) == PurchaseSlipRules.Pending).ToList();
 
+            // SCM-WEEK-NAV: đã nhận (phiếu nhập đã nghiệm thu / ghi sổ) theo ngày nhận – chỉ cho ngày đã qua / hôm nay.
+            DateTime pastTo = pastEnd.AddDays(1);
+            var receivedRows = start > pastEnd ? [] : await (from l in db.GoodsReceiptLine.AsNoTracking()
+                                     join g in db.GoodsReceipt.AsNoTracking() on l.GoodsReceiptId equals g.Id
+                                     where !l.IsDeleted && !g.IsDeleted && g.ReceiptDate >= start && g.ReceiptDate < pastTo
+                                         && (g.Status == GoodsReceiptStatus.Accepted || g.Status == GoodsReceiptStatus.PartiallyAccepted || g.Status == GoodsReceiptStatus.Posted)
+                                     select new { l.IngredientId, Quantity = l.AcceptedQuantity, Unit = l.UnitId != Guid.Empty ? l.UnitId : l.UomId, Day = g.ReceiptDate }).ToListAsync();
             var items = horizon.ListItem.ToDictionary(i => i.IngredientId);
-            var extraIds = orderRows.Select(x => x.IngredientId).Concat(pendingRows.Select(x => x.IngredientId)).Concat(requestRows.Where(r => r.Day >= start && r.Day <= to).Select(x => x.IngredientId))
+            foreach (var it in pastItems.Where(i => !items.ContainsKey(i.IngredientId)))
+            {
+                items[it.IngredientId] = it;
+            }
+            var extraIds = orderRows.Select(x => x.IngredientId).Concat(pendingRows.Select(x => x.IngredientId)).Concat(requestRows.Where(r => r.Day >= start && r.Day <= to).Select(x => x.IngredientId)).Concat(receivedRows.Select(x => x.IngredientId))
                 .Where(id => !items.ContainsKey(id)).Distinct().ToList();
             var extraIngs = await db.Ingredient.AsNoTracking().Where(i => extraIds.Contains(i.Id)).ToListAsync();
             var unitIds = extraIngs.Select(i => i.BaseUnitId ?? i.BaseUomId ?? Guid.Empty).Distinct().ToList();
@@ -124,6 +159,23 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 foreach (var day in m.ListDay)
                 {
                     DateTime d = day.Date;
+                    if (day.IsPast)
+                    {
+                        var past = new PurchaseWeekCellModel { Date = d, Need = Round4(pastNeed.GetValueOrDefault((r.IngredientId, d))) };
+                        foreach (var o in orderRows.Where(x => x.IngredientId == r.IngredientId && x.Day.Date == d))
+                        {
+                            past.Approved += await ToRowUnit(o.Quantity, o.Unit, r.UnitId, d);
+                        }
+                        foreach (var g in receivedRows.Where(x => x.IngredientId == r.IngredientId && x.Day.Date == d))
+                        {
+                            past.Received += await ToRowUnit(g.Quantity, g.Unit, r.UnitId, d);
+                        }
+                        past.Approved = Round4(past.Approved);
+                        past.Received = Round4(past.Received);
+                        past.Status = past.Need > 0 || past.Approved > 0 || past.Received > 0 ? "PAST" : "NONE";
+                        row.ListCell.Add(past);
+                        continue;
+                    }
                     var hc = cells.GetValueOrDefault(d);
                     var cell = new PurchaseWeekCellModel { Date = d, Need = hc?.Required ?? 0m };
                     var supQty = new Dictionary<Guid, decimal>();

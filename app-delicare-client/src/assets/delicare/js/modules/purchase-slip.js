@@ -15,7 +15,7 @@
   const hm = v => String(v || '').slice(11, 16);
   const qty = v => U.num(Math.round((v || 0) * 100) / 100);
   const money = v => U.num(Math.round(v || 0));
-  const st = { tab: 'plan', plan: null, slips: null, send: null, q: '', sup: '', only: false, pf: { status: '', q: '', page: 1, size: 20 }, order: [], draft: null, pick: null, open: new Set(), sel: null, msg: new Set(), aq: { status: 'PENDING', q: '', page: 1, size: 20 } };
+  const st = { per: null, tab: 'plan', plan: null, slips: null, send: null, q: '', sup: '', only: false, pf: { status: '', q: '', page: 1, size: 20 }, order: [], draft: null, pick: null, open: new Set(), sel: null, msg: new Set(), aq: { status: 'PENDING', q: '', page: 1, size: 20 } };
   const ST_COLOR = { PENDING: 'orange', APPROVED: 'green', PARTIAL: 'blue', REJECTED: 'red' };
   const hashParams = () => Object.fromEntries(new URLSearchParams(location.hash.split('?')[1] || ''));
   const perm = () => Store.perm(SCREEN) || {};
@@ -68,12 +68,19 @@
 .pm-msg{width:100%;min-height:150px;font-family:inherit;font-size:13px;border:1px solid #DCE2D3;border-radius:8px;padding:8px}
 .pm-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px}.pm-head h1{font-size:20px;margin:0}.pm-head .grow{flex:1}.pm-nav{display:flex;gap:6px;align-items:center;font-size:13px;color:#5E6853}
 .pm-reason{font-size:12px;color:#A12B1F}
+/* SCM-WEEK-NAV: ngày đã qua / hôm nay – chỉ xem */
+.pm-grid th.dh.past{background:#F3F4F1;color:#7A846F}.pm-grid td.past{background:#FAFAF8}.pm-t.ps{background:#EEF1EA;color:#5E6853}.pm-per{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.pm-per b{min-width:150px;text-align:center;font-size:14px}
 @media (max-width:640px){.pm-qty{width:72px}.pm-sup{min-width:140px}}`;
     document.head.appendChild(s);
   }
 
   // ------------------------------------------------------------------ tải dữ liệu
-  const loadPlan = () => Store.query('PurchasePlan/GetWeekPlan', {}).then(x => { st.plan = x; return x; });
+  // SCM-WEEK-NAV (anh chốt 18/12): kỳ từng tuần ◀ ▶ – st.per = thứ Hai (YYYY-MM-DD); null = 9 ngày tới (mặc định, để đặt hàng).
+  const fmtD = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const addDays = (v, n) => { const d = new Date(ymd(v) + 'T00:00'); d.setDate(d.getDate() + n); return fmtD(d); };
+  const mondayOf = v => { const d = new Date(ymd(v) + 'T00:00'); return addDays(v, -((d.getDay() + 6) % 7)); };
+  const todayStr = () => fmtD(new Date());
+  const loadPlan = () => Store.query('PurchasePlan/GetWeekPlan', st.per ? { fromDate: st.per, days: 7 } : {}).then(x => { st.plan = x; return x; });
   const loadSend = () => Store.query('PurchaseOrder/GetSendBoard', {}).then(x => { st.send = x; return x; });
   const loadSlips = (o) => Store.query('PurchaseRequest/GetSlips', { SearchText: o.q, Status: o.status, Page: o.page, PageSize: o.size || 20 }).then(x => { st.slips = x; st.order = (x.list || []).map(r => r.id); return x; });
   const plan = () => (st.plan && st.plan.ok && st.plan.data) || null;
@@ -141,8 +148,14 @@
     tool.innerHTML = `<div class="toolbar dl-tool ow4-tool"><div class="dl-search">${I('search')}<input class="input" id="pmQ" placeholder="Tìm nguyên liệu, nhà cung cấp…" value="${esc(st.q)}" aria-label="Tìm nguyên liệu, nhà cung cấp"></div>
       <select class="input" id="pmSup" aria-label="Nhà cung cấp" style="max-width:240px"><option value="">Nhà cung cấp: tất cả</option>${sups.map(s => `<option ${st.sup === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>
       <button type="button" class="dl-dd${st.only ? ' on' : ''}" id="pmOnly" aria-pressed="${st.only}">Chỉ thiếu / dư</button>
-      <span class="grow"></span></div>`;
+      <span class="grow"></span>
+      <div class="pm-per"><button class="btn sm" id="pmPrev" aria-label="Tuần trước">‹</button><b>${st.per ? 'Tuần ' + dd(st.per) + ' – ' + dd(addDays(st.per, 6)) : '9 ngày tới'}</b><button class="btn sm" id="pmNext" aria-label="Tuần sau">›</button>
+        <button type="button" class="pm-dc${!st.per ? ' on' : ''}" data-per="">9 ngày tới</button><button type="button" class="pm-dc${st.per === mondayOf(todayStr()) ? ' on' : ''}" data-per="0">Tuần này</button><button type="button" class="pm-dc${st.per === addDays(mondayOf(todayStr()), 7) ? ' on' : ''}" data-per="7">Tuần sau</button></div></div>`;
     const g = s => tool.querySelector(s);
+    const setPer = v => { st.per = v; st.plan = null; draw(el, f); };
+    g('#pmPrev').onclick = () => setPer(addDays(st.per || mondayOf(todayStr()), st.per ? -7 : 0));
+    g('#pmNext').onclick = () => setPer(addDays(st.per || mondayOf(todayStr()), 7));
+    tool.querySelectorAll('[data-per]').forEach(b => b.onclick = () => setPer(b.dataset.per === '' ? null : addDays(mondayOf(todayStr()), +b.dataset.per)));
     let tq; g('#pmQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { st.q = e.target.value; planGrid(el, f, body); }, 200); };
     g('#pmSup').onchange = e => { st.sup = e.target.value; planGrid(el, f, body); };
     g('#pmOnly').onclick = () => { st.only = !st.only; planTab(el, f, tool, body); };
@@ -155,14 +168,15 @@
       && (!st.only || r.listCell.some(c => c.status === 'SHORT' || c.status === 'SURPLUS')));
     const by = U.group(rows, r => r.supplierName || 'Chưa có nhà cung cấp');
     const days = d.listDay;
-    const head = `<tr><th>Nguyên liệu</th>${days.map(x => `<th class="dh ${x.isTomorrow && !x.isLate ? 'tm' : ''} ${x.isLate ? 'late' : ''}">${dl(x.date)}<small>${x.isLate ? 'đã quá hạn gửi' : 'hạn ' + hm(x.deadlineAt) + ' ' + dd(x.deadlineAt)}</small></th>`).join('')}</tr>`;
-    const late = new Set(days.filter(x => x.isLate).map(x => ymd(x.date)));
+    const head = `<tr><th>Nguyên liệu</th>${days.map(x => `<th class="dh ${x.isTomorrow && !x.isLate ? 'tm' : ''} ${x.isLate ? 'late' : ''} ${x.isPast ? 'past' : ''}">${dl(x.date)}<small>${x.isPast ? (ymd(x.date) === todayStr() ? 'hôm nay – chỉ xem' : 'đã qua – chỉ xem') : x.isLate ? 'đã quá hạn gửi' : 'hạn ' + hm(x.deadlineAt) + ' ' + dd(x.deadlineAt)}</small></th>`).join('')}</tr>`;
+    const late = new Set(days.filter(x => x.isLate).map(x => ymd(x.date))), pastDays = new Set(days.filter(x => x.isPast).map(x => ymd(x.date)));
     const html = Object.keys(by).sort().map(s => `<tr class="grp"><td colspan="${days.length + 1}"><span>${esc(s)}</span></td></tr>` + by[s].map(r => `<tr><td class="ing">${esc(r.ingredientName || '')}<small>${esc(r.unitName || '')}</small></td>${r.listCell.map(c => {
+      if (pastDays.has(ymd(c.date))) return `<td class="past"><span class="pm-cell" title="${esc('Cần: ' + qty(c.need) + ' ' + (r.unitName || '') + '\nĐã đặt: ' + qty(c.approved) + '\nĐã nhận: ' + qty(c.received))}"><b>${c.need ? qty(c.need) : '–'}</b>${c.status === 'PAST' ? `<span class="pm-t ps">đặt ${qty(c.approved)} · nhận ${qty(c.received)}</span>` : '<span class="pm-t n">–</span>'}</span></td>`;
       const act = canAdd && !late.has(ymd(c.date)) && (c.status === 'SHORT' || c.status === 'SURPLUS');
       return `<td><button type="button" class="pm-cell ${act ? 'act' : ''}" ${act ? `data-cell="${esc(r.ingredientId + '|' + ymd(c.date))}"` : 'tabindex="-1"'} title="${esc(cellTip(r, c))}"><b>${c.need ? qty(c.need) : (c.listRequest || []).length ? qty(c.listRequest.reduce((a, q) => a + (q.quantity || 0), 0)) : c.short ? qty(c.short) : '–'}</b>${TAG(c)}${(c.listRequest || []).length ? `<span class="pm-t rq">yêu cầu ${c.listRequest.length}</span>` : ''}</button></td>`;
     }).join('')}</tr>`).join('')).join('');
     body.innerHTML = rows.length ? `<div class="table-wrap"><table class="pm-tbl pm-grid">${'<thead>' + head + '</thead>'}<tbody>${html}</tbody></table></div>
-      <div class="pm-legend">Giao ${dd(d.fromDate)} – ${dd(d.toDate)} · hạn gửi nhà cung cấp ${esc(d.cutoffTime)} ngày trước ngày giao. Số lớn = cần mua theo suất đã chốt (đơn vị của nguyên liệu). <span class="pm-t o">✓ đủ</span> đã có đơn duyệt · <span class="pm-t p">chờ duyệt</span> đã lên phiếu · <span class="pm-t s">thiếu</span> chưa lên phiếu – bấm ô để lập phiếu · <span class="pm-t x">dư</span> đã đặt nhiều hơn cần – bấm ô để lập phiếu giảm · <span class="pm-t rq">yêu cầu</span> có yêu cầu mua (kho / kế hoạch) – rê chuột để xem</div>`
+      <div class="pm-legend">Giao ${dd(d.fromDate)} – ${dd(d.toDate)} ·${pastDays.size ? ' <span class="pm-t ps">đặt · nhận</span> ngày đã qua / hôm nay chỉ để xem (cần · đã đặt · đã nhận), không lập phiếu ·' : ''} hạn gửi nhà cung cấp ${esc(d.cutoffTime)} ngày trước ngày giao. Số lớn = cần mua theo suất đã chốt (đơn vị của nguyên liệu). <span class="pm-t o">✓ đủ</span> đã có đơn duyệt · <span class="pm-t p">chờ duyệt</span> đã lên phiếu · <span class="pm-t s">thiếu</span> chưa lên phiếu – bấm ô để lập phiếu · <span class="pm-t x">dư</span> đã đặt nhiều hơn cần – bấm ô để lập phiếu giảm · <span class="pm-t rq">yêu cầu</span> có yêu cầu mua (kho / kế hoạch) – rê chuột để xem</div>`
       : `<div class="empty pm-pad">${I('ok')}<p class="mt">${d.listRow.length ? 'Không có dòng khớp bộ lọc' : 'Chưa có nhu cầu nguyên liệu trong kỳ'}</p></div>`;
     if (d.listWarning && d.listWarning.length && !rows.length) body.insertAdjacentHTML('afterbegin', `<div class="notice warn pm-note">${I('alert')}<div>${d.listWarning.slice(0, 3).map(esc).join('<br>')}</div></div>`);
     // KIT4-E08-1: công thức có định lượng / suất bất thường (nhầm đơn vị) → luôn nhắc trên lưới, nhu cầu dòng đó có thể sai.
