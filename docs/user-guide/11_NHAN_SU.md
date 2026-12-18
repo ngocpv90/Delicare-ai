@@ -19,10 +19,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Menu › Mục | screen-id | FIN-HR |
 |---|---|---|
 | Trang chủ › Trang chủ | `home` | X |
-| Trang chủ › Giao việc | `wf-task` | X + Thêm |
-| Phê duyệt › Nghỉ & đổi ca | `wf-inbox?type=hr-leave` | Duyệt |
+| Trang chủ › Giao việc | `wf-task` | X |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt |
-| Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt |
 | Điều hành › Giao việc | `ai-tasks` | S |
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X |
 | Nhân sự › Nhân viên | `adm-employee` | S (IX) |

@@ -61,7 +61,7 @@ Sau mỗi lần chạy `seed-demo` / full-flow trên môi trường đó: chạy
 | 2 | `node tools/real1/03-recipes.mjs` | Công thức Nháp → gửi → `uat.coo` duyệt (= khóa, giá thành chuẩn) |
 | 3 | `node tools/real1/04-setup.mjs` | 3 kho + 4 dây chuyền (2000 suất / mẻ, 60 phút – giả định) |
 | 4 | `node tools/real1/05-contracts.mjs` | 11 hợp đồng (`uat.sal-head` → `uat.ceo`) |
-| 5 | `node tools/real1/06-menus.mjs` | Thực đơn chung 3 tuần (`uat.ops-plan` → `uat.coo` duyệt → công bố) |
+| 5 | `node tools/real1/06-menus.mjs` | Thực đơn chung 3 tuần (`uat.sal-sales` → `uat.coo` duyệt → công bố) |
 | 6 | `node tools/real1/07-orders.mjs [tuần …]` | Đăng ký suất tuần (xác nhận) + dự báo công bố |
 | 7 | `node tools/real1/08-stock.mjs` | Tồn đầu kỳ giả định (`uat.ops-wh` → `uat.coo` duyệt) |
 | 8 | `sqlcmd … -v DryRun=0 -i DB/scripts/REAL1_tag.sql` | Gắn nhãn `[DEMO] REAL-1 · ` đầu Note |

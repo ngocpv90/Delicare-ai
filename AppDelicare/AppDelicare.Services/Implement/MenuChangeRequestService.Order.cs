@@ -25,7 +25,7 @@ namespace AppDelicare.Services.Implement
                 var db = _unitOfWork.DbContext;
                 var ids = new[] { r.OriginalDishId, r.RequestedDishId }.Where(x => x != null).Select(x => x!.Value).ToList();
                 var names = await db.Dish.AsNoTracking().Where(d => ids.Contains(d.Id)).ToDictionaryAsync(d => d.Id, d => d.Name);
-                var users = await Messaging.RecipientResolver.UsersInGroupsAsync(db, ["OPS-KIT", "OPS-WH", "OPS-PLAN"]);
+                var users = await Messaging.RecipientResolver.UsersInGroupsAsync(db, ["OPS-KIT", "OPS-WH", "SAL-SALES"]); // ROLE-2 (D-202 l): kế hoạch → NV kinh doanh
                 if (users.Count == 0)
                 {
                     return;

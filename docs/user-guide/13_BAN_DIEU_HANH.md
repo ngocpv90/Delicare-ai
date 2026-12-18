@@ -20,7 +20,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 
 | Menu › Mục | screen-id | CEO | CEO-PMO | COO | FIN-ACC |
 |---|---|---|---|---|---|
-| Trang chủ › Giao việc | `wf-task` | X + Thêm | X | X + Thêm | X + Thêm |
+| Trang chủ › Giao việc | `wf-task` | X + Thêm | X + Thêm | X + Thêm | X |
 | Phê duyệt › Hợp đồng | `wf-inbox?type=crm-contract` | Duyệt | — | — | — |
 | Phê duyệt › Chính sách giá | `wf-inbox?type=crm-price-policy` | Duyệt | — | — | — |
 | Phê duyệt › Đơn đặt suất (sửa sau chốt) | `wf-inbox?type=crm-order` | — | — | Duyệt | — |
@@ -29,7 +29,6 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Phê duyệt › Yêu cầu đổi món | `wf-inbox?type=menu-change-request` | — | — | Duyệt | — |
 | Phê duyệt › Phiếu mua | `wf-inbox?type=scm-pm` | Duyệt | — | Duyệt | — |
 | Phê duyệt › Phiếu kiểm kê – cấp 1 | `wf-inbox?type=scm-stockcount` | — | — | Duyệt | — |
-| Phê duyệt › Phiếu kiểm kê – cấp 2 | `wf-inbox?type=scm-stockcount-l2` | — | — | — | Duyệt |
 | Phê duyệt › Phiếu điều chỉnh tồn | `wf-inbox?type=scm-adjustment` | — | — | Duyệt | — |
 | Phê duyệt › Kế hoạch sản xuất | `wf-inbox?type=prod-plan` | — | — | Duyệt | — |
 | Phê duyệt › Nghỉ & đổi ca | `wf-inbox?type=hr-leave` | — | — | Duyệt | — |
@@ -39,7 +38,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Phê duyệt › Đề xuất hủy hàng | `wf-inbox?type=scm-disposal` | — | — | Duyệt | — |
 | Phê duyệt › Chuẩn hao hụt | `wf-inbox?type=dash-waste-std` | Duyệt | — | Duyệt | — |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | — | — | Duyệt | — |
-| Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — | Duyệt | Duyệt |
+| Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — | Duyệt | — |
 | Điều hành › Bảng điều hành | `dash-exec` | X (IX) | X (IX) | X (IX) | X |
 | Điều hành › Chỉ số kinh doanh | `kpi-daily` | X (IX) | X (IX) | X (IX) | X (IX) |
 | Điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) | X | X | X (IX) |
@@ -57,7 +56,7 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Kế toán › Bảng kê thanh toán | `crm-billing` | X (IX) | X | X (IX) | Q (IX) |
 | Kế toán › Khớp mã AMIS | `acc-amis-code` | X (IX) | X | X (IX) | Q (IX) |
 | Kế toán › Đối chiếu với AMIS (tab của Chốt sổ tháng, không lên menu) | `acc-amis-recon` | X (IX) | X | X (IX) | Q (IX) |
-| Kế toán › Chốt sổ tháng | `acc-period` | X (IX) | X | X (IX) | Q (IX) |
+| Kế toán › Chốt sổ tháng | `acc-period` | X (IX) | X | X (IX) | X (IX) |
 | Mua hàng › Đơn mua hàng | `scm-po` | X | X | X | X (IX) |
 | Quản lý Kho › Tình trạng kho | `scm-inv-balance` | X | X | X | X (IX) |
 | Quản lý Kho › Chứng từ kho | `scm-docs` | X | X | X | X (IX) |

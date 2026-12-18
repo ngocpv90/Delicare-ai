@@ -19,6 +19,8 @@ public static partial class Seeds
         public static readonly Right None = new(false, false, false, false, false, false, false);
         public Right Or(Right o) => new(A || o.A, Ad || o.Ad, E || o.E, D || o.D, P || o.P, X || o.X, I || o.I);
         public bool Any => A || Ad || E || D || P || X || I;
+        /// <summary>ROLE-2: chỉ giữ các cờ có trong <paramref name="keep"/> (vd "chỉ xem" = giữ Xem + In + Xuất).</summary>
+        public Right Mask(Right keep) => new(A && keep.A, Ad && keep.Ad, E && keep.E, D && keep.D, P && keep.P, X && keep.X, I && keep.I);
         public string Bits => string.Concat(new[] { A, Ad, E, D, P, X, I }.Select(b => b ? '1' : '0'));
     }
 
@@ -37,14 +39,38 @@ public static partial class Seeds
 
     // ------------------------------------------------------------------ nhóm quyền
     /// <summary>16 nhóm chuẩn cũ (ORG_STRUCTURE §2) + 3 nhóm mới D-79 (b). Thứ tự = thứ tự in báo cáo.</summary>
+    /// <remarks>ROLE-2 (D-202 a, b – anh duyệt 18/12/2026): 20 vai thực tế = 19 nhóm ở đây (+ OPS-SUPPORT khối SYSTEM, ngoài danh sách – admin cấp tay);
+    /// 7 nhóm ngừng (<see cref="LegacyRoles"/>) GIỮ trong danh sách + ma trận làm vai soi agent (0 người, khối LEGACY).</remarks>
     public static readonly string[] StandardRoles =
     [
-        "CEO", "CEO-PMO", "COO", "OPS-PLAN", "OPS-SCM", "OPS-WH", "OPS-KSTORE", "OPS-SCM-HEAD", "OPS-KIT", "OPS-LOG", "OPS-DRV", "OPS-POS", "OPS-MNT",
-        "SAL-SALES", "SAL-CON", "SAL-HEAD", "SAL-CS", "FIN-ACC", "FIN-HR", "FIN-IT", "QA",
+        "CEO", "CEO-PMO", "COO", "OPS-PLAN", "OPS-SCM", "OPS-WH", "OPS-KSTORE", "OPS-SCM-HEAD", "OPS-KIT", "OPS-KIT-HEAD", "OPS-LOG", "OPS-DRV", "OPS-POS", "OPS-MNT",
+        "SAL-SALES", "SAL-CON", "SAL-HEAD", "SAL-CS", "FIN-ACC", "FIN-ACC-HEAD", "FIN-HR", "FIN-HR-HEAD", "FIN-IT", "QA", "SEC-HEAD", "SEC",
     ];
 
     /// <summary>D-79 (b): 3 nhóm mới – admin chuyển người sang trên màn Tài khoản; nhóm cũ giữ nguyên.</summary>
-    public static readonly string[] NewRoles = ["SAL-HEAD", "OPS-SCM-HEAD", "OPS-WH", "OPS-KSTORE", "OPS-DRV"]; // KHO-2.1 (D-164 b): + Nhân viên kho bảo quản // GH-2.3 (D-198 f): + Tài xế
+    public static readonly string[] NewRoles = ["SAL-HEAD", "OPS-SCM-HEAD", "OPS-WH", "OPS-KSTORE", "OPS-DRV", "OPS-KIT-HEAD", "FIN-ACC-HEAD", "FIN-HR-HEAD", "SEC-HEAD", "SEC"]; // KHO-2.1 (D-164 b): + Nhân viên kho bảo quản // GH-2.3 (D-198 f): + Tài xế // ROLE-2 (D-202 a): + 3 trưởng kiểu cộng thêm + 2 bảo vệ
+
+    /// <summary>ROLE-2 (D-202 b): 7 nhóm ngừng – chuyển hết người, khối LEGACY (ẩn khỏi ô chọn), giữ ma trận nền làm vai soi agent (PLAN ← OPS-PLAN, PROC ← OPS-SCM, CSKH ← SAL-CS).</summary>
+    public static readonly string[] LegacyRoles = ["OPS-PLAN", "OPS-SCM", "OPS-KSTORE", "OPS-POS", "OPS-MNT", "SAL-CON", "SAL-CS"];
+
+    /// <summary>ROLE-2 (D-202 a): 20 vai thực tế theo thứ tự mockup (mã nhóm, tên hiển thị). OPS-SUPPORT không trong StandardRoles (D-202 g).</summary>
+    public static readonly (string Code, string Name)[] Role20 =
+    [
+        ("CEO", "Tổng giám đốc"), ("CEO-PMO", "Trợ lý TGĐ"), ("COO", "Giám đốc vận hành"), ("FIN-HR-HEAD", "TP nhân sự"), ("FIN-HR", "Nhân sự"),
+        ("FIN-ACC-HEAD", "Kế toán trưởng"), ("FIN-ACC", "Nhân viên kế toán"), ("SAL-HEAD", "TP kinh doanh"), ("SAL-SALES", "Nhân viên kinh doanh"), ("QA", "Nhân viên QA"),
+        ("OPS-KIT-HEAD", "Bếp trưởng"), ("OPS-KIT", "Nhân viên bếp"), ("OPS-SCM-HEAD", "Quản lý kho"), ("OPS-WH", "Nhân viên kho"), ("OPS-LOG", "Quản lý giao vận"),
+        ("OPS-DRV", "Nhân viên giao vận"), ("SEC-HEAD", "Quản lý bảo vệ"), ("SEC", "Nhân viên bảo vệ"), ("FIN-IT", "Quản trị hệ thống"), ("OPS-SUPPORT", "Hỗ trợ vận hành"),
+    ];
+
+    /// <summary>ROLE-2 (D-202 d): nhóm trưởng KIỂU CỘNG THÊM – người là trưởng = nhóm nhân viên + nhóm này (chỉ phần duyệt / sửa riêng).</summary>
+    public static readonly (string Head, string Staff)[] AdditiveHeads = [("OPS-KIT-HEAD", "OPS-KIT"), ("FIN-ACC-HEAD", "FIN-ACC"), ("FIN-HR-HEAD", "FIN-HR")];
+
+    /// <summary>ROLE-2 (D-202 b, i, m): nhóm cũ → nhóm mới khi chuyển người (DB/scripts/ROLE2_user_groups.sql, test quét theo người).</summary>
+    public static readonly (string From, string[] To)[] Role2Moves =
+    [
+        ("OPS-PLAN", ["SAL-SALES"]), ("OPS-SCM", ["SAL-SALES"]), ("SAL-CON", ["SAL-SALES"]), ("SAL-CS", ["SAL-SALES"]),
+        ("OPS-KSTORE", ["OPS-WH"]), ("OPS-POS", ["OPS-DRV"]), ("OPS-MNT", ["OPS-KIT"]), // PROPOSED – BA/PO CONFIRM: kỹ thuật → Nhân viên bếp; Sửa Dây chuyền theo việc sang Bếp trưởng (D-202 c) – admin thêm OPS-KIT-HEAD nếu cần
+    ];
 
     // ------------------------------------------------------------------ bố cục menu (MENU-5.4)
     /// <summary>Nhóm menu cấp 1: MetaLink, tên, tên seed cũ (đổi tên chỉ khi DB đang mang 1 trong các tên này), thứ tự nhóm, ShortName, các mục cấp 2 theo thứ tự.</summary>
@@ -52,8 +78,11 @@ public static partial class Seeds
 
     public const string MyWorkGroupLink = "#/group/00";
 
-    /// <summary>HOME-1 (D-200 g – anh duyệt 18/12): nhóm có quyền Thêm "Giao việc" (wf-task).</summary>
-    public static readonly string[] WorkTaskAssigners = ["CEO", "COO", "SAL-HEAD", "OPS-SCM-HEAD", "OPS-PLAN", "OPS-KIT", "OPS-LOG", "OPS-POS", "OPS-MNT", "QA", "FIN-ACC", "FIN-HR"];
+    /// <summary>HOME-1 (D-200 g) → ROLE-2 (D-202 o – anh duyệt 18/12 12:40): nhóm có quyền Thêm "Giao việc" (wf-task) = CEO, CEO-PMO, COO + 7 trưởng.</summary>
+    public static readonly string[] WorkTaskAssigners = ["CEO", "CEO-PMO", "COO", "FIN-HR-HEAD", "FIN-ACC-HEAD", "SAL-HEAD", "OPS-KIT-HEAD", "OPS-SCM-HEAD", "OPS-LOG", "SEC-HEAD"];
+
+    /// <summary>Danh sách HOME-1 trước ROLE-2 – chỉ dùng cho ma trận nền (vai soi agent; agent chỉ có cờ Xem nên không đổi gì).</summary>
+    private static readonly string[] WorkTaskAssignersBase = ["CEO", "COO", "SAL-HEAD", "OPS-SCM-HEAD", "OPS-PLAN", "OPS-KIT", "OPS-LOG", "OPS-POS", "OPS-MNT", "QA", "FIN-ACC", "FIN-HR"];
 
     public static readonly MenuGroup[] Menu5Groups =
     [
@@ -327,10 +356,17 @@ public static partial class Seeds
     // ------------------------------------------------------------------ ma trận (MENU-5.1)
     /// <summary>Vai trò → màn (link không '#/') → cờ. Màn không có = không quyền. Các phần của cùng màn cộng dồn (OR).</summary>
     /// <remarks>Tính lười: các trường static nằm ở nhiều file partial – không phụ thuộc thứ tự khởi tạo.</remarks>
-    public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, Right>> ScreenMatrix => _screenMatrix ??= BuildMatrix();
+    public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, Right>> ScreenMatrix => _screenMatrix ??= BuildMatrix(role2: true);
     private static IReadOnlyDictionary<string, IReadOnlyDictionary<string, Right>>? _screenMatrix;
 
-    private static IReadOnlyDictionary<string, IReadOnlyDictionary<string, Right>> BuildMatrix()
+    /// <summary>
+    /// ROLE-2 (D-202 b, ⑫): ma trận NỀN (trước biến đổi 20 vai) – vai soi quyền Xem của 13 agent (<see cref="AgentScreens"/>) để quyền đọc agent KHÔNG đổi khi nhóm người
+    /// gộp / tách; nhóm ngừng (LEGACY) giữ đúng ma trận này.
+    /// </summary>
+    public static IReadOnlyDictionary<string, IReadOnlyDictionary<string, Right>> MirrorMatrix => _mirrorMatrix ??= BuildMatrix(role2: false);
+    private static IReadOnlyDictionary<string, IReadOnlyDictionary<string, Right>>? _mirrorMatrix;
+
+    private static IReadOnlyDictionary<string, IReadOnlyDictionary<string, Right>> BuildMatrix(bool role2)
     {
         var m = StandardRoles.ToDictionary(r => r, _ => new Dictionary<string, Right>());
         void G(string role, Right right, IEnumerable<string> screens)
@@ -593,8 +629,12 @@ public static partial class Seeds
             G(role, ViewR, ["hr-my", "home", "wf-task"]); // HOME-1 (D-200 a, g): mọi nhóm Xem Trang chủ + việc của mình ở Giao việc
         }
         // HOME-1 (D-200 g – anh duyệt phương án A 18/12): Thêm "Giao việc" = điều kiện cần; phạm vi do máy chủ tính theo trưởng đơn vị (OrganizationUnit.ManagerId) + đơn vị con;
-        // toàn công ty = Thêm wf-task + Xem ai-flow. Không cấp: SAL-SALES, SAL-CON, SAL-CS, OPS-SCM, OPS-WH, OPS-KSTORE, OPS-DRV, FIN-IT, CEO-PMO.
-        foreach (string role in WorkTaskAssigners)
+        // toàn công ty = Thêm wf-task + Xem ai-flow. ROLE-2 (D-202 o): CEO, CEO-PMO, COO + 7 trưởng (ma trận nền giữ danh sách HOME-1 cũ – chỉ vai soi agent).
+        if (role2)
+        {
+            ApplyRole2(m, G);
+        }
+        foreach (string role in role2 ? WorkTaskAssigners : WorkTaskAssignersBase)
         {
             G(role, new Right(true, true, false, false, false, false, false), ["wf-task"]);
         }
@@ -689,6 +729,73 @@ public static partial class Seeds
         return m.ToDictionary(kv => kv.Key, kv => (IReadOnlyDictionary<string, Right>)kv.Value);
     }
 
+    /// <summary>
+    /// ROLE-2 (D-202 c, d, e, i – mockup vai-thuc-te bản 2, bảng A ④ ⑪): biến đổi ma trận nền thành 20 vai. Chạy SAU vòng chung (Trang chủ, Kho tri thức),
+    /// TRƯỚC Giao việc / Phê duyệt / các mục dẫn xuất (Chứng từ kho, Sổ sản xuất, Ghi ATTP, Danh mục…) để mục dẫn xuất tính lại theo quyền mới.
+    /// Nhóm ngừng (LEGACY) không đổi. Ngoài các ô ghi ở đây + D-202 h / o (duyệt, Giao việc), không nhóm nào mất ô quyền.
+    /// </summary>
+    private static void ApplyRole2(Dictionary<string, Dictionary<string, Right>> m, Action<string, Right, IEnumerable<string>> g)
+    {
+        var b = m.ToDictionary(kv => kv.Key, kv => new Dictionary<string, Right>(kv.Value));
+        void Union(string role, params string[] sources)
+        {
+            foreach (string src in sources)
+            {
+                foreach (var kv in b[src])
+                {
+                    g(role, kv.Value, [kv.Key]);
+                }
+            }
+        }
+        void Keep(string role, Right keep, params string[] screens)
+        {
+            foreach (string s in screens)
+            {
+                if (m[role].TryGetValue(s, out var cur))
+                {
+                    var r = cur.Mask(keep);
+                    if (r.Any)
+                    {
+                        m[role][s] = r;
+                    }
+                    else
+                    {
+                        m[role].Remove(s);
+                    }
+                }
+            }
+        }
+        var viewOnly = PrintR; // "chỉ xem" = giữ Xem + In + Xuất, bỏ Thêm / Sửa / Xóa / Nhập
+        // NV kinh doanh (D-202 c, ④): SAL-SALES ∪ SAL-CON ∪ SAL-CS ∪ OPS-SCM (mua hàng) ∪ OPS-PLAN (kế hoạch) + Sửa Đối soát (của OPS-POS);
+        // Món ăn, Định mức bao bì chỉ xem; không Dây chuyền (sang Bếp trưởng). Bếp hôm nay xem (OPS-PLAN nhận ở bước dẫn xuất SX-1.4 – cấp thẳng).
+        Union("SAL-SALES", "SAL-CON", "SAL-CS", "OPS-SCM", "OPS-PLAN");
+        g("SAL-SALES", EditR, ["crm-reconciliation"]);
+        g("SAL-SALES", ViewR, ["prod-kitchen-today"]);
+        Keep("SAL-SALES", viewOnly, "menu-dish", "menu-dish-cat", "log-packaging-norm");
+        Keep("SAL-SALES", Right.None, "prod-line", "prod-workstation");
+        // TP kinh doanh = SAL-HEAD ∪ NV kinh doanh (nhóm đủ như hiện nay – D-202 d).
+        foreach (var kv in m["SAL-SALES"].ToList())
+        {
+            g("SAL-HEAD", kv.Value, [kv.Key]);
+        }
+        // Bếp trưởng (kiểu cộng thêm): Món ăn / Nhóm món / Dây chuyền + trạm (Q – như Kế hoạch cũ), Định mức bao bì (S), bảo trì = toàn bộ OPS-MNT.
+        g("OPS-KIT-HEAD", OwnR, L("menu-dish menu-dish-cat prod-line prod-workstation"));
+        g("OPS-KIT-HEAD", EditR, ["log-packaging-norm"]);
+        Union("OPS-KIT-HEAD", "OPS-MNT");
+        // Kế toán trưởng (cộng thêm): Chốt sổ tháng › Khóa kỳ (Q + In + Xuất); NV kế toán chỉ xem Khóa kỳ (D-202 i).
+        g("FIN-ACC-HEAD", OwnR.Or(PrintR), ["acc-period"]);
+        Keep("FIN-ACC", viewOnly, "acc-period");
+        // Nhân viên kho ∪ Nhân viên kho bảo quản.
+        Union("OPS-WH", "OPS-KSTORE");
+        // Quản lý kho: + kho bảo quản; bỏ "mua hàng" – Kế hoạch & phiếu mua, NCC (+ bảng giá NCC) chỉ xem (D-202 e); Nguyên liệu giữ Sửa (định mức tồn).
+        Union("OPS-SCM-HEAD", "OPS-KSTORE");
+        Keep("OPS-SCM-HEAD", viewOnly, "scm-purchase", "scm-supplier", "scm-supplier-material");
+        // Quản lý giao vận ∪ Điểm phát trừ Sửa đối soát (đối soát sang NV kinh doanh).
+        Union("OPS-LOG", "OPS-POS");
+        Keep("OPS-LOG", viewOnly, "crm-reconciliation");
+        // NV giao vận (OPS-DRV), Quản lý / NV bảo vệ (SEC-HEAD / SEC): chỉ phần chung (Trang chủ, Kho tri thức) + Chuyến của tôi (OPS-DRV) – đã có ở vòng chung / GH-2.
+    }
+
     /// <summary>MENU-6 (D-201 b): mã danh mục là thẻ trên trang "Danh mục" (khớp CatalogSummaryService.Items) – giữ dòng + quyền, không lên thanh bên.</summary>
     public static readonly string[] CatalogCards = ["adm-orgunit", "adm-position", "hr-shift", "scm-uom", "scm-warehouse", "prod-line", "log-vehicle", "log-packaging-type", "log-packaging-norm", "adm-reference", "adm-admin-unit", "kpi-definition", "acc-amis-code"];
 
@@ -723,9 +830,10 @@ public static partial class Seeds
         ("crm-contract", ["CEO"]), ("crm-price-policy", ["CEO"]),
         ("scm-pm", ["COO", "CEO"]), // PM-1 (D-180 d): Phê duyệt › Phiếu mua – lãnh đạo; muốn người khác duyệt thay → gán thêm quyền
         ("crm-order", ["SAL-HEAD", "COO"]),
-        ("menu-recipe", ["COO"]), ("menu-recipe-l1", ["OPS-KIT"]), ("menu-menu", ["COO"]), ("menu-change-request", ["COO"]), ("prod-plan", ["COO"]), ("scm-adjustment", ["COO"]),
-        ("scm-stockcount", ["OPS-SCM-HEAD", "COO"]), ("scm-stockcount-l2", ["FIN-ACC"]),
-        ("hr-leave", ["FIN-HR", "COO"]), ("hr-swap", ["FIN-HR", "COO"]),
+        // ROLE-2 (D-202 h – anh duyệt 18/12): công thức cấp 1 → Bếp trưởng; kiểm kê cấp 2 → Kế toán trưởng; nghỉ / đổi ca → TP nhân sự + COO.
+        ("menu-recipe", ["COO"]), ("menu-recipe-l1", ["OPS-KIT-HEAD"]), ("menu-menu", ["COO"]), ("menu-change-request", ["COO"]), ("prod-plan", ["COO"]), ("scm-adjustment", ["COO"]),
+        ("scm-stockcount", ["OPS-SCM-HEAD", "COO"]), ("scm-stockcount-l2", ["FIN-ACC-HEAD"]),
+        ("hr-leave", ["FIN-HR-HEAD", "COO"]), ("hr-swap", ["FIN-HR-HEAD", "COO"]),
         ("qc-inspection", ["QA"]), ("prod-batch", ["QA"]), ("scm-lot", ["QA"]),
         ("qc-hold", ["COO", "CEO"]), // QA-1.2 (D-190): quyết tạm giữ khẩn cấp (COO quyết ≤ Qc:HoldDecideHours, quá hạn nhắc COO + CEO)
         ("adm-user", ["FIN-IT"]), // HR-ACC-1.6 (D-82 f)
@@ -733,9 +841,12 @@ public static partial class Seeds
         ("acc-period-unlock", ["COO"]), // ACC-4 (D-131 h): mở khóa kỳ kế toán
         ("scm-disposal", ["COO"]), // KHO-2.4b (D-164 g): duyệt đề xuất hủy hàng – mặc định COO
         ("dash-waste-std", ["COO", "CEO"]), // SCB-4.2 (D-161 j): lãnh đạo duyệt chuẩn hao hụt
-        ("ai-agent-cmd", ["OPS-WH", "OPS-KIT", "QA", "OPS-SCM", "OPS-SCM-HEAD", "SAL-HEAD", "OPS-LOG", "FIN-HR", "COO", "OPS-PLAN", "OPS-POS", "SAL-SALES", "SAL-CON", "SAL-CS"]), // AI-9 / AI-16 / AI-19 (D-133): người xác nhận lệnh agent theo bảng §4 (đợt 3: kế hoạch, điểm phát; đợt 4: KD, CSKH – yêu cầu của khách qua Zalo) – mỗi lệnh còn kiểm quyền thao tác trên màn đích
-        ("kb-sop", ["CEO", "COO", "OPS-KIT", "QA", "OPS-WH", "OPS-SCM-HEAD", "SAL-HEAD", "OPS-LOG", "FIN-ACC", "FIN-HR"]), // AI-12 (D-133): chủ thư mục kho duyệt SOP – còn kiểm quyền Sửa thư mục
-        ("log-load-short", ["COO", "OPS-SCM-HEAD"]), // UI-6.49 (6) (D-127 e): chưa có nhóm trưởng điều phối → COO + Trưởng mua hàng & kho
+        // AI-9 / AI-16 / AI-19 (D-133): người xác nhận lệnh agent – mỗi lệnh còn kiểm quyền thao tác trên màn đích. ROLE-2 (D-202 h): theo vai mới – kế hoạch, mua hàng,
+        // CSKH, hợp đồng → NV kinh doanh; điểm phát → Quản lý giao vận (đã có); nhóm ngừng bỏ.
+        ("ai-agent-cmd", ["OPS-WH", "OPS-KIT", "QA", "OPS-SCM-HEAD", "SAL-HEAD", "OPS-LOG", "FIN-HR", "COO", "SAL-SALES"]),
+        // AI-12 (D-133): chủ thư mục kho duyệt SOP – còn kiểm quyền Sửa thư mục. ROLE-2 (D-202 h): trưởng bộ phận + QA (bỏ NV kho, NV bếp; NV kế toán / Nhân sự → trưởng – mockup bản 2).
+        ("kb-sop", ["CEO", "COO", "OPS-KIT-HEAD", "QA", "OPS-SCM-HEAD", "SAL-HEAD", "OPS-LOG", "FIN-ACC-HEAD", "FIN-HR-HEAD"]),
+        ("log-load-short", ["COO", "OPS-SCM-HEAD", "OPS-LOG"]), // UI-6.49 (6) (D-127 e); ROLE-2 (D-202 h): + Quản lý giao vận
     ];
 
     /// <summary>Mọi mục cấp 2 mà ma trận quản (link '#/…'), theo thứ tự menu – trừ mục quyền vào bot.</summary>
@@ -1000,7 +1111,7 @@ public static partial class Seeds
               Script DỮ LIỆU một lần cho DB đang chạy: đặt cờ UserRole (Truy cập / Thêm / Sửa / Xóa / In / Xuất / Nhập) ĐÚNG ma trận theo từng màn cho 20 nhóm chuẩn
               (16 nhóm cũ + SAL-HEAD, OPS-SCM-HEAD, OPS-WH – thêm UserGroup nếu chưa có) trên MỌI mục menu cấp 2 đang bật (ObjectMenu.IsActive = 1),
               kể cả mục Phê duyệt (quyền Duyệt = Truy cập + Sửa – D-79 d). Mục không có trong ma trận = không quyền.
-              KHÔNG đụng: nhóm ngoài 20 nhóm chuẩn, User.IsAdmin, mục quyền vào bot (#/bot-van-hanh, #/bot-dieu-hanh – D-62), mục đang ẩn, nhóm menu cấp 1.
+              KHÔNG đụng: nhóm ngoài 20 nhóm chuẩn, User.IsAdmin, mục quyền vào bot (#/bot-van-hanh, #/bot-dieu-hanh – D-62), mục đang ẩn (trừ 6 mục ẩn GIỮ quyền – IPermissionService.HiddenKeepRights, ROLE-2), nhóm menu cấp 1.
               In: từng nhóm – số ô quyền được CẤP (0 → 1) / bị THU (1 → 0) + tổng; danh sách từng dòng (trước → sau, thứ tự cờ XemThemSuaXoaInXuatNhap).
               Ghi AuditChange (người sửa = tài khoản "system"). Chạy lại lần 2 không đổi gì.
 
@@ -1041,7 +1152,8 @@ public static partial class Seeds
             CROSS JOIN dbo.ObjectMenu m
             LEFT JOIN @Allow a ON a.GroupName = r.Name AND a.MetaLink = m.MetaLink
             OUTER APPLY (SELECT TOP 1 x.* FROM dbo.UserRole x WHERE x.UserGroupId = g.Id AND x.ObjectMenuId = m.Id AND ISNULL(x.IsDeleted, 0) = 0 ORDER BY x.CreatedDate) ur
-            WHERE ISNULL(g.IsDeleted, 0) = 0 AND ISNULL(m.IsDeleted, 0) = 0 AND m.IsActive = 1 AND m.LevelShow = 2 AND m.MetaLink LIKE N'#/%'
+            -- ROLE-2: + mục ẩn GIỮ quyền (khớp IPermissionService.HiddenKeepRights – PermissionService vẫn tính) để nhóm đổi ma trận được hội tụ cả các ô này.
+            WHERE ISNULL(g.IsDeleted, 0) = 0 AND ISNULL(m.IsDeleted, 0) = 0 AND (m.IsActive = 1 OR m.MetaLink IN (N'#/prod-batch', N'#/prod-waste', N'#/wf-inbox?type=qc-inspection', N'#/wf-inbox?type=prod-batch', N'#/wf-inbox?type=scm-lot', N'#/wf-inbox?type=qc-hold')) AND m.LevelShow = 2 AND m.MetaLink LIKE N'#/%'
               AND NOT EXISTS (SELECT 1 FROM @Skip s WHERE s.MetaLink = m.MetaLink);
 
             -- Ô cấp / thu: đếm theo từng cờ (7 cờ / dòng).

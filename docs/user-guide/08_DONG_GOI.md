@@ -20,17 +20,20 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Menu › Mục | screen-id | OPS-KIT | OPS-LOG |
 |---|---|---|---|
 | Trang chủ › Trang chủ | `home` | X | X |
-| Trang chủ › Giao việc | `wf-task` | X + Thêm | X + Thêm |
-| Phê duyệt › Công thức – cấp 1 | `wf-inbox?type=menu-recipe-l1` | Duyệt | — |
+| Trang chủ › Giao việc | `wf-task` | X | X + Thêm |
+| Phê duyệt › Xếp xe chưa đủ hàng | `wf-inbox?type=log-load-short` | — | Duyệt |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | Duyệt |
-| Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | Duyệt |
+| Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | — | Duyệt |
 | Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | — |
 | Điều hành › Giao việc | `ai-tasks` | S | S |
 | Điều hành › Bản tin bếp đầu ca | `ai-ban-tin-bep` | X | — |
 | Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X | X |
 | Kinh doanh › Khách hàng | `crm-customer` | — | X |
+| Kinh doanh › Đăng ký suất tuần | `crm-order-week` | — | X |
 | Kinh doanh › Đơn hàng theo ngày | `crm-order` | — | X |
-| Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | — |
+| Kinh doanh › Đối soát suất ăn | `crm-reconciliation` | — | X |
+| Kinh doanh › Phản ánh khách hàng | `log-complaint` | — | S |
+| Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | X |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | S | — |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | — |
 | Quản lý Kho › Việc kho hôm nay | `scm-today` | X | — |

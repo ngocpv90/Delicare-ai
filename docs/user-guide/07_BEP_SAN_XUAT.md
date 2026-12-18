@@ -21,10 +21,8 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Menu › Mục | screen-id | OPS-KIT | OPS-MNT |
 |---|---|---|---|
 | Trang chủ › Trang chủ | `home` | X | X |
-| Trang chủ › Giao việc | `wf-task` | X + Thêm | X + Thêm |
-| Phê duyệt › Công thức – cấp 1 | `wf-inbox?type=menu-recipe-l1` | Duyệt | — |
+| Trang chủ › Giao việc | `wf-task` | X | X |
 | Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt | — |
-| Phê duyệt › Duyệt SOP | `wf-inbox?type=kb-sop` | Duyệt | — |
 | Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X | — |
 | Điều hành › Giao việc | `ai-tasks` | S | — |
 | Điều hành › Bản tin bếp đầu ca | `ai-ban-tin-bep` | X | — |

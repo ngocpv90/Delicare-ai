@@ -19,8 +19,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Menu › Mục | screen-id | OPS-PLAN |
 |---|---|---|
 | Trang chủ › Trang chủ | `home` | X |
-| Trang chủ › Giao việc | `wf-task` | X + Thêm |
-| Phê duyệt › Lệnh của agent | `wf-inbox?type=ai-agent-cmd` | Duyệt |
+| Trang chủ › Giao việc | `wf-task` | X |
 | Điều hành › Bảng điều hành | `dash-exec` | X |
 | Điều hành › Chỉ số kinh doanh | `kpi-daily` | X |
 | Điều hành › Giá vốn & lãi gộp | `cost-meal` | X (IX) |

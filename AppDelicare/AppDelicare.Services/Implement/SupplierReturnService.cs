@@ -353,7 +353,7 @@ namespace AppDelicare.Services.Implement
                 db.AuditChange.Add(Audit(issue.Id, "Created", note, actor, now));
                 await db.SaveChangesAsync();
                 _unitOfWork.CommitTransaction();
-                await NotifyAsync(issue, $"↩️ Phiếu trả hàng NCC {NumberOf(issue)}: {text}. Cần Mua hàng xác nhận NCC đồng ý / không nhận.", ["OPS-SCM", "OPS-SCM-HEAD"], true);
+                await NotifyAsync(issue, $"↩️ Phiếu trả hàng NCC {NumberOf(issue)}: {text}. Cần Mua hàng xác nhận NCC đồng ý / không nhận.", ["SAL-SALES", "SAL-HEAD", "OPS-SCM-HEAD"], true); // ROLE-2 (D-202 l): Mua hàng = Kinh doanh
                 return Result<SupplierReturnModel>.Success((await GetDetail(issue.Id)).Data, string.Format(Msg.Created, NumberOf(issue)));
             }
             catch (BusinessRuleException ex)
@@ -460,7 +460,7 @@ namespace AppDelicare.Services.Implement
                         p.PostedDate = date;
                         await ReleaseLotAsync(p, issue.Id);
                         action = "Posted";
-                        notify = ["OPS-SCM", "OPS-SCM-HEAD", "FIN-ACC"];
+                        notify = ["SAL-SALES", "SAL-HEAD", "OPS-SCM-HEAD", "FIN-ACC"]; // ROLE-2 (D-202 l): mua hàng → Kinh doanh
                         notice = $"📦 {NumberOf(issue)}: đã ghi sổ xuất trả NCC {N(p.Quantity)}" + (p.UnitCost is { } c ? $" – {N(Math.Round(c * p.Quantity, 0))} đ" : string.Empty)
                             + ". Kế toán: chứng từ Trả lại hàng mua ở Chứng từ kế toán.";
                         break;
@@ -478,7 +478,7 @@ namespace AppDelicare.Services.Implement
                         p.State = SupplierReturnState.Cancelled;
                         await ReleaseLotAsync(p, issue.Id);
                         action = "Cancelled";
-                        notify = ["OPS-SCM", "OPS-SCM-HEAD"];
+                        notify = ["SAL-SALES", "SAL-HEAD", "OPS-SCM-HEAD"]; // ROLE-2 (D-202 l)
                         notice = $"🗑 {NumberOf(issue)} đã hủy ({note}) – lô bỏ tạm giữ.";
                         break;
                 }
