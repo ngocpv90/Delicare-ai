@@ -1409,6 +1409,10 @@ namespace AppDelicare.Services.Implement
                     ? $" (đơn đang sản xuất theo kế hoạch {plan.PlanNumber ?? plan.PlanNo} – phần tăng tự sinh lệnh bổ sung, phần giảm báo Kế hoạch + Bếp)"
                     : $" (kế hoạch {plan.PlanNumber ?? plan.PlanNo} đã lập – cần tính nhu cầu nguyên liệu bổ sung)";
             }
+            if (await SyncDeliveryAfterChangeAsync(order) is { } deliveryNote)
+            {
+                text += $" – {deliveryNote}"; // LOG4-E05-4
+            }
             AddOrderLog(order.Id, LogAfterCutoff, text);
             _unitOfWork.OrderRepository.Update(order);
             return null;
