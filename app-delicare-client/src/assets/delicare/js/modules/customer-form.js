@@ -101,11 +101,12 @@
       return `<button type="button" class="lk small cf-addrcp" data-addrcp="${i}">+ Thêm vào người liên hệ</button>`;
     };
     const locationsHtml = () => `<section class="cf-sec"><div class="cf-sh spread"><div class="row-flex" style="flex-wrap:wrap;gap:6px 16px"><h3>Điểm giao hàng</h3>${!editing && !readOnly ? `<label class="cf-check"><input type="checkbox" id="cfHq" ${st.hq ? 'checked' : ''}> Dùng địa chỉ ${biz() ? 'trụ sở' : 'thường trú'} làm điểm giao đầu tiên</label>` : ''}</div>${readOnly ? '' : `<button type="button" class="btn cf-add" id="cfAddLoc">${I('plus')} Thêm điểm giao</button>`}</div>
-      <div class="cf-tw"><table class="cf-t"><thead><tr><th style="width:16%">Tên điểm giao</th><th style="width:36%">Địa chỉ</th><th style="width:17%">Người nhận</th><th style="width:15%">SĐT nhận hàng</th><th class="c" style="width:9%">Mặc định</th>${readOnly ? '' : '<th class="c" style="width:48px"><span class="visually-hidden">Xóa</span></th>'}</tr></thead><tbody>
+      <div class="cf-tw"><table class="cf-t"><thead><tr><th style="width:14%">Tên điểm giao</th><th style="width:28%">Địa chỉ</th><th style="width:15%">Người nhận</th><th style="width:13%">SĐT nhận hàng</th><th style="width:16%">Giờ nhận suất</th><th class="c" style="width:8%">Mặc định</th>${readOnly ? '' : '<th class="c" style="width:48px"><span class="visually-hidden">Xóa</span></th>'}</tr></thead><tbody>
       ${st.locations.map((l, i) => `<tr data-lrow="${i}">${cell('l', i, 'Name', l.Name, 'Tên điểm giao')}${cell('l', i, 'Address', l.Address, 'Địa chỉ')}
         <td><input class="cell-in" data-l="${i}" data-k="ContactName" value="${esc(l.ContactName || '')}" ${biz() ? 'list="cfRcpList"' : ''} aria-label="Người nhận dòng ${i + 1}" ${dis}><span class="cf-cerr hide"></span><span data-rcphint="${i}">${recipientHint(l, i)}</span></td>
         ${cell('l', i, 'ContactPhone', l.ContactPhone, 'SĐT nhận hàng', 'inputmode="tel"')}
-        <td class="c"><input type="radio" name="cfDefault" data-default="${i}" ${l.IsDefault ? 'checked' : ''} aria-label="Điểm mặc định dòng ${i + 1}" ${dis}></td>${readOnly ? '' : `<td class="c">${delBtn('l', i, l.IsUsed ? 'Bỏ điểm giao (đã có đơn – chuyển Ngừng dùng)' : 'Xóa điểm giao')}</td>`}</tr>`).join('') || `<tr><td colspan="6" class="muted small cf-empty">Chưa có điểm giao${readOnly ? '' : ' – bấm "Thêm điểm giao"'}</td></tr>`}
+        <td><div class="cf-win"><input type="time" class="cell-in" data-l="${i}" data-k="DeliveryWindowFrom" value="${esc(String(l.DeliveryWindowFrom || '').slice(0, 5))}" aria-label="Nhận suất từ giờ dòng ${i + 1}" ${dis}><span class="muted">–</span><input type="time" class="cell-in" data-l="${i}" data-k="DeliveryWindowTo" value="${esc(String(l.DeliveryWindowTo || '').slice(0, 5))}" aria-label="Nhận suất đến giờ dòng ${i + 1}" ${dis}></div><span class="cf-cerr hide"></span></td>
+        <td class="c"><input type="radio" name="cfDefault" data-default="${i}" ${l.IsDefault ? 'checked' : ''} aria-label="Điểm mặc định dòng ${i + 1}" ${dis}></td>${readOnly ? '' : `<td class="c">${delBtn('l', i, l.IsUsed ? 'Bỏ điểm giao (đã có đơn – chuyển Ngừng dùng)' : 'Xóa điểm giao')}</td>`}</tr>`).join('') || `<tr><td colspan="7" class="muted small cf-empty">Chưa có điểm giao${readOnly ? '' : ' – bấm "Thêm điểm giao"'}</td></tr>`}
       </tbody></table></div>${biz() ? `<datalist id="cfRcpList">${contactNames().map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>` : ''}
       <span class="small muted">${biz() ? 'Người nhận là người liên hệ của khách (gõ tên để chọn). ' : ''}Điểm giao đã có đơn khi bỏ khỏi bảng sẽ chuyển Ngừng dùng.${st.stoppedLocations ? ` · ${st.stoppedLocations} điểm đã ngừng dùng (không hiện)` : ''}</span></section>`;
     const moreHtml = () => {
@@ -182,6 +183,7 @@
           if (!trim(l.Name)) e.Name = 'Nhập tên điểm giao';
           if (!trim(l.Address)) e.Address = 'Nhập địa chỉ';
           if (phoneErr(trim(l.ContactPhone))) e.ContactPhone = phoneErr(trim(l.ContactPhone));
+          if (l.DeliveryWindowFrom && l.DeliveryWindowTo && String(l.DeliveryWindowFrom).slice(0, 5) >= String(l.DeliveryWindowTo).slice(0, 5)) e.DeliveryWindowFrom = e.DeliveryWindowTo = 'Giờ bắt đầu phải trước giờ kết thúc';
           return e;
         };
         const markRow = (kind, i, errs) => {
