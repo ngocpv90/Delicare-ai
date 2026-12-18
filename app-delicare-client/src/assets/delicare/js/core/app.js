@@ -3,7 +3,7 @@
   const U = UTIL, I = U.icon, esc = U.esc, CAT = Store.cat;
   const FN = {}; CAT.funcs.forEach(f => FN[f.id] = f);
   // Màn hình điều hướng (không phải bảng) – bổ sung vào menu
-  FN['flow-e2e'] = { ph: '—', grp: 'Điều hành', fn: 'Luồng nghiệp vụ End-to-End', id: 'flow-e2e', name: 'Luồng nghiệp vụ E2E (9 luồng)', types: ['DB'], table: null, rel: [], st: 'NAV', note: '' };
+  FN['flow-e2e'] = { ph: '—', grp: 'Điều hành', fn: '9 luồng nghiệp vụ', id: 'flow-e2e', name: '9 luồng nghiệp vụ', types: ['DB'], table: null, rel: [], st: 'NAV', note: '' };
   // MENU-6 (D-201 – mockup gom-menu bản 2): màn chủ trên thanh bên → tab [khóa ?tab=, nhãn, mã quyền của tab]. Tab hiện theo quyền Xem mã của tab;
   // mã tab giữ dòng ObjectMenu + UserRole (IsActive = 1, khớp máy chủ MenuTabs.ParentOf) nhưng không lên thanh bên. Danh mục: mã danh mục = thẻ ở #/sys-catalog.
   const MENU6_TABS = {
