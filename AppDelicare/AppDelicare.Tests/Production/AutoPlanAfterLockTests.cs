@@ -145,6 +145,7 @@ namespace AppDelicare.Tests.Production
             var sup = await _factory.QueryAsync(db => db.ProductionOrder.AsNoTracking().Where(p => p.SourceOrderId == order).ToListAsync());
             sup.Should().ContainSingle().Which.PlannedQty.Should().Be(30m, "chỉ phần tăng – không nấu trùng 130");
             sup[0].Note.Should().Contain("Tăng suất sau chốt");
+            sup[0].Note.Should().Contain("ca Trưa AP9", "SALES3-EV-1: chữ người đọc in tên ca, không in mã ca TAP9");
             (await Planned()).Should().Be(130m);
 
             await ApproveAsync(90m);

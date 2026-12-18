@@ -197,7 +197,7 @@ namespace AppDelicare.Services.Implement
                                     ShiftId = shift.Id, ProductionLineId = itemLine?.Id, PlannedQty = item.Quantity, Status = ProductionOrderStatus.Released,
                                     PlannedStartDate = batches.Min(b => b.Start), StartTime = batches.Min(b => b.Start), EndTime = batches.Max(b => b.End), RecipeSnapshotJson = snapshot,
                                     SourceOrderId = order.Id,
-                                    Note = $"{label} – đơn {orderNo} – ca {shift.Code} – kế hoạch {result.PlanNumber}" + (string.IsNullOrWhiteSpace(reason) ? string.Empty : " – " + reason.Trim()),
+                                    Note = $"{label} – đơn {orderNo} – ca {shift.Name ?? shift.Code} – kế hoạch {result.PlanNumber}" + (string.IsNullOrWhiteSpace(reason) ? string.Empty : " – " + reason.Trim()),
                                 };
                                 _unitOfWork.ProductionOrderRepository.Add(po);
                                 newOrders.Add(po);
