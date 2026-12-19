@@ -28,6 +28,10 @@ server {
     root /usr/share/nginx/html;
     index index.html;
 
+    # CICD-2: tra lại địa chỉ container "api" mỗi 10 giây (không giữ IP lúc khởi động) – lý do xem app-delicare-client/nginx.conf.
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $delicare_api http://api:8080;
+
     # BOT-1.1 (D-62): API nội bộ cho container messaging – chỉ gọi trong mạng Docker (http://api:8080), từ ngoài trả 404.
     # Regex không phân biệt hoa thường (routing ASP.NET cũng vậy); location regex được ưu tiên hơn prefix /api/ bên dưới.
     location ~* ^/api/BotChannel(/|$) {
@@ -66,7 +70,7 @@ server {
     }
 
     location /api/ {
-        proxy_pass http://api:8080;
+        proxy_pass $delicare_api;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -74,8 +78,8 @@ server {
         proxy_set_header X-Forwarded-Proto $scheme;
         proxy_read_timeout 300s;   # MRP / KPI / in hàng loạt có thể lâu
     }
-    location /Import/ { proxy_pass http://api:8080; proxy_set_header Host $host; }
-    location = /health { proxy_pass http://api:8080; access_log off; }
+    location /Import/ { proxy_pass $delicare_api; proxy_set_header Host $host; }
+    location = /health { proxy_pass $delicare_api; access_log off; }
 
     # Angular (hash routing #/...): mọi đường dẫn khác → index.html; file có hash cache lâu.
     # Rà soát BE: KHÔNG add_header trong location – nginx sẽ bỏ hết add_header cấp server (mất HSTS / X-Frame-Options / nosniff); dùng expires.

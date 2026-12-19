@@ -83,6 +83,31 @@ if [ "$ok" != "1" ]; then
 fi
 echo "API đã chạy (cổng ${API_PORT})."
 
+# CICD-2: kiểm cả đường người dùng đi (nginx trong web → api). /health/live ở trên gọi thẳng api nên không phát hiện
+# được lỗi web giữ địa chỉ api cũ (19/12/2026: mọi /api/* trả 404 dù api vẫn khỏe).
+log "Kiểm tra qua web (nginx → api)"
+WEB_PORT="$(grep -E '^WEB_PORT=' .env | tail -1 | cut -d= -f2- | tr -d '"\r ' || true)"
+WEB_PORT="${WEB_PORT:-4444}"
+web_check() {
+  local code=""
+  for _ in $(seq 1 12); do
+    code="$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:${WEB_PORT}/api/Authentication/GetLoginOptions" || true)"
+    [ "$code" = "200" ] && return 0
+    sleep 5
+  done
+  echo "web trả mã ${code:-không trả lời} cho /api/Authentication/GetLoginOptions"
+  return 1
+}
+if ! web_check; then
+  echo "→ nạp lại nginx trong web rồi thử lại"
+  docker compose exec -T web nginx -s reload || docker compose restart web
+  if ! web_check; then
+    docker compose logs --tail 80 web || true
+    exit 1
+  fi
+fi
+echo "Web chuyển /api tới api đúng (cổng ${WEB_PORT})."
+
 log "Dọn image cũ không còn dùng"
 docker image prune -f >/dev/null || true
 
