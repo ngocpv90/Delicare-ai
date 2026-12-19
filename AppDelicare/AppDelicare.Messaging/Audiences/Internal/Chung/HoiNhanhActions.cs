@@ -180,7 +180,7 @@ namespace AppDelicare.Messaging.Audiences.Internal.Chung
             }
             var m = new NeutralMessage { Title = "💬 " + (S(d, "tieuDe") ?? S(d, "hoi") ?? "Hỏi nhanh"), Lines = lines };
             m.Lines.Add("— Hỏi nhanh · không dùng AI");
-            if (!string.IsNullOrWhiteSpace(webUrl) && S(d, "moMan") is { Length: > 0 } link && Uri.TryCreate(webUrl.TrimEnd('/') + "/" + link, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps)
+            if (!string.IsNullOrWhiteSpace(webUrl) && S(d, "moMan") is { Length: > 0 } link && Uri.TryCreate(webUrl.TrimEnd('/') + (link.StartsWith('#') ? "/index.html" : "/") + link, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps)
             {
                 m.Buttons.Add(new NeutralButton("🌐 Mở trên web", Url: u.ToString(), Row: "web"));
             }

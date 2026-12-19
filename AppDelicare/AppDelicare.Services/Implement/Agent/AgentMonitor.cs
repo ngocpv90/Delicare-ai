@@ -727,7 +727,7 @@ namespace AppDelicare.Services.Implement.Agent
                 return 0;
             }
             string link = $"#/ai-agents?tab=overview&agent={agent}&dtab={(kind == "ERR" ? "err" : "ov")}";
-            var buttons = string.IsNullOrWhiteSpace(o.WebBaseUrl) ? null : new[] { new NotificationButton("Mở khung chi tiết", Url: o.WebBaseUrl!.TrimEnd('/') + "/" + link) };
+            var buttons = string.IsNullOrWhiteSpace(o.WebBaseUrl) ? null : new[] { new NotificationButton("Mở khung chi tiết", Url: o.WebBaseUrl!.TrimEnd('/') + "/index.html" + link) }; // QR-FIX-1: "/#/…" bị nginx đổi "/" → /index.html#/quan-tri (mất đích)
             int n = await BusinessNotifier.ToMenusAsync(notifications, db, NotificationCatalog.AgentMonitorAlert, ["#/int-log"], new { title, detail, lines }, key, buttons: buttons, requireAdd: true, botCode: MessagingCode.BotDieuHanh);
             db.IntegrationLog.Add(new IntegrationLog
             {
