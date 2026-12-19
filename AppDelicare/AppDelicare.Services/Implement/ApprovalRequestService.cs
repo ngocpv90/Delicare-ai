@@ -374,7 +374,9 @@ namespace AppDelicare.Services.Implement
         /// (mặc định true); quản trị viên được miễn.
         /// </summary>
         private bool IsSelfBlocked(ApprovalRequest r, Guid actor, UserPermissions perms)
-            => _rules.ApprovalBlockSelfApproval && r.RequestedBy == actor && (!perms.IsAdmin || !_rules.ApprovalAdminSelfApproveAllowed);
+            => _rules.ApprovalBlockSelfApproval && r.RequestedBy == actor
+               && (!perms.IsAdmin || !(_rules.ApprovalAdminSelfApproveAllowed
+                   || (r.BusinessType != null && _rules.ApprovalAdminSelfApproveTypes.Contains(r.BusinessType, StringComparer.OrdinalIgnoreCase)))); // ACC-SELF-1
 
         /// <summary>Bước đang chờ = bước Waiting có StepNo nhỏ nhất (spec 11.5 decide bước 1).</summary>
         private static ApprovalStep? CurrentStep(IEnumerable<ApprovalStep> steps)
