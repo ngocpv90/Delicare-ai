@@ -32,6 +32,31 @@ namespace AppDelicare.Tests.Agent
 
         private static HashSet<string> Keys(string block) => [.. Regex.Matches(block, @"AGENT_KEY_([A-Z]+):").Select(x => x.Groups[1].Value)];
 
+        /// <summary>CICD-3: cổng API server Hermes riêng mỗi container (chat web).</summary>
+        private static readonly Dictionary<string, string> Ports = new() { ["vivi"] = "8642", ["van-hanh"] = "8643", ["van-phong"] = "8644" };
+
+        /// <summary>
+        /// CICD-3 (sự cố 19/12/2026): Hermes mặc định TẮT API server và chỉ nghe 127.0.0.1 → api gọi từ container khác bị "Connection refused".
+        /// Mẫu chung phải bật + nghe 0.0.0.0 + có khóa; mỗi container khai cổng riêng (API_SERVER_PORT + expose) và có healthcheck theo cổng đó.
+        /// </summary>
+        private static void HermesApiServerConfigured(string compose, string file)
+        {
+            var env = Regex.Match(compose, @"^x-hermes-env: &hermes-env\n(?<b>(?:  .*\n)*)", RegexOptions.Multiline);
+            env.Success.Should().BeTrue($"{file}: có mẫu x-hermes-env");
+            env.Groups["b"].Value.Should().Contain("API_SERVER_ENABLED: \"true\"", $"{file}: bật API server Hermes")
+                .And.Contain("API_SERVER_HOST: 0.0.0.0", $"{file}: API server nghe mọi địa chỉ trong mạng Docker (mặc định 127.0.0.1)")
+                .And.Contain("API_SERVER_KEY: ${HERMES_API_KEY:-}", $"{file}: có khóa API server");
+            var tpl = Regex.Match(compose, @"^x-hermes: &hermes\n(?<b>(?:  .*\n)*)", RegexOptions.Multiline);
+            tpl.Groups["b"].Value.Should().Contain("healthcheck:").And.Contain("API_SERVER_PORT", $"{file}: healthcheck theo cổng API server");
+            foreach (var (g, p) in Ports)
+            {
+                string block = Service(compose, "hermes-" + g);
+                block.Should().Contain($"API_SERVER_PORT: \"{p}\"", $"{file}: hermes-{g} nghe cổng {p}")
+                    .And.Contain($"expose: [\"{p}\"]", $"{file}: hermes-{g} mở cổng {p} trong mạng Docker");
+                block.Should().NotContain("ports:", $"{file}: API server Hermes không mở ra máy chủ");
+            }
+        }
+
         [Fact]
         public void Each_agent_runs_in_exactly_one_hermes_container_with_its_own_volume_and_keys()
         {
@@ -70,9 +95,10 @@ namespace AppDelicare.Tests.Agent
             {
                 foreach (string a in agents)
                 {
-                    api.Should().Contain($"Agent__HermesApiUrlByAgent__{a}: http://hermes-{g}:8642/v1", $"chat web {a} → hermes-{g}");
+                    api.Should().Contain($"Agent__HermesApiUrlByAgent__{a}: http://hermes-{g}:{Ports[g]}/v1", $"chat web {a} → hermes-{g}");
                 }
             }
+            HermesApiServerConfigured(compose, "docker-compose.yml");
         }
 
         /// <summary>
@@ -112,9 +138,10 @@ namespace AppDelicare.Tests.Agent
             {
                 foreach (string a in agents)
                 {
-                    anchor.Groups["b"].Value.Should().Contain($"Agent__HermesApiUrlByAgent__{a}: http://hermes-{g}:8642/v1");
+                    anchor.Groups["b"].Value.Should().Contain($"Agent__HermesApiUrlByAgent__{a}: http://hermes-{g}:{Ports[g]}/v1");
                 }
             }
+            HermesApiServerConfigured(compose, file);
             string api = Service(compose, "api");
             api.Should().Contain("*agent-api-env").And.Contain("knowledge:/app/App_Data/Knowledge").And.Contain("../../app-delicare-agents:/app/app-delicare-agents:ro");
             Service(compose, "job").Should().Contain("knowledge:/app/App_Data/Knowledge").And.Contain("../../app-delicare-agents:/app/app-delicare-agents:ro").And.Contain("Agent__SchedulesFile");

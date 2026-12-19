@@ -19,15 +19,25 @@ x-hermes: &hermes
   command: ["gateway", "run"]
   depends_on:
     - toolgateway
-  expose:
-    - "8642"                                       # API server Hermes – chỉ mạng nội bộ (api gọi chat web)
   restart: unless-stopped
+  # CICD-3: "healthy" chỉ khi API server Hermes nghe được ở cổng riêng của container (API_SERVER_PORT) – chat web cần cổng này.
+  healthcheck:
+    test: ["CMD-SHELL", "/opt/hermes/.venv/bin/python -c \"import os,socket; socket.create_connection(('127.0.0.1', int(os.environ['API_SERVER_PORT'])), 3)\""]
+    interval: 30s
+    timeout: 5s
+    retries: 3
+    start_period: 60s
 x-hermes-env: &hermes-env
   TZ: Asia/Ho_Chi_Minh
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
   HERMES_MODEL_DEFAULT: ${HERMES_MODEL_DEFAULT:-claude-sonnet-5-5}
   HERMES_MODEL_SCHEDULED: ${HERMES_MODEL_SCHEDULED:-claude-haiku-5-5}
-  API_SERVER_KEY: ${HERMES_API_KEY:-}             # khóa API server Hermes – api gửi Bearer cùng giá trị
+  # CICD-3 (sự cố 19/12/2026 "Trợ lý AI tạm thời không kết nối được"): API server Hermes (chat web) phải BẬT bằng biến môi trường
+  # và nghe 0.0.0.0 – mặc định Hermes tắt API server và chỉ nghe 127.0.0.1 nên api gọi từ container khác bị "Connection refused".
+  # Khối api_server trong config.yaml không bật được. Cổng chia riêng mỗi container (API_SERVER_PORT ở từng service), chỉ mở trong mạng Docker.
+  API_SERVER_ENABLED: "true"
+  API_SERVER_HOST: 0.0.0.0
+  API_SERVER_KEY: ${HERMES_API_KEY:-}             # khóa API server Hermes – api gửi Bearer cùng giá trị (bắt buộc khi nghe 0.0.0.0)
 
 services:
   api:
@@ -70,19 +80,20 @@ services:
       AGENT_KEY_HR: ${AGENT_KEY_HR:-}
       AGENT_KEY_ACC: ${AGENT_KEY_ACC:-}
       AGENT_KEY_CSKH: ${AGENT_KEY_CSKH:-}
-      # AI-14 / AI-15 (D-133): chat web – API gọi API server của container Hermes chứa agent (mạng Docker, cổng 8642). Khóa chung HERMES_API_KEY (= API_SERVER_KEY của Hermes).
+      # AI-14 / AI-15 (D-133): chat web – API gọi API server của container Hermes chứa agent (mạng Docker). Khóa chung HERMES_API_KEY (= API_SERVER_KEY của Hermes).
+      # CICD-3: mỗi container một cổng – vivi 8642 · van-hanh 8643 · van-phong 8644 (khớp API_SERVER_PORT ở service Hermes bên dưới).
       Agent__HermesApiUrl: ${HERMES_API_URL:-http://hermes-vivi:8642/v1}
-      Agent__HermesApiUrlByAgent__KITCHEN: http://hermes-van-hanh:8642/v1
-      Agent__HermesApiUrlByAgent__QA: http://hermes-van-hanh:8642/v1
-      Agent__HermesApiUrlByAgent__LOG: http://hermes-van-hanh:8642/v1
-      Agent__HermesApiUrlByAgent__PKG: http://hermes-van-hanh:8642/v1
-      Agent__HermesApiUrlByAgent__WH: http://hermes-van-hanh:8642/v1
-      Agent__HermesApiUrlByAgent__SALES: http://hermes-van-phong:8642/v1
-      Agent__HermesApiUrlByAgent__PLAN: http://hermes-van-phong:8642/v1
-      Agent__HermesApiUrlByAgent__PROC: http://hermes-van-phong:8642/v1
-      Agent__HermesApiUrlByAgent__HR: http://hermes-van-phong:8642/v1
-      Agent__HermesApiUrlByAgent__ACC: http://hermes-van-phong:8642/v1
-      Agent__HermesApiUrlByAgent__CSKH: http://hermes-van-phong:8642/v1
+      Agent__HermesApiUrlByAgent__KITCHEN: http://hermes-van-hanh:8643/v1
+      Agent__HermesApiUrlByAgent__QA: http://hermes-van-hanh:8643/v1
+      Agent__HermesApiUrlByAgent__LOG: http://hermes-van-hanh:8643/v1
+      Agent__HermesApiUrlByAgent__PKG: http://hermes-van-hanh:8643/v1
+      Agent__HermesApiUrlByAgent__WH: http://hermes-van-hanh:8643/v1
+      Agent__HermesApiUrlByAgent__SALES: http://hermes-van-phong:8644/v1
+      Agent__HermesApiUrlByAgent__PLAN: http://hermes-van-phong:8644/v1
+      Agent__HermesApiUrlByAgent__PROC: http://hermes-van-phong:8644/v1
+      Agent__HermesApiUrlByAgent__HR: http://hermes-van-phong:8644/v1
+      Agent__HermesApiUrlByAgent__ACC: http://hermes-van-phong:8644/v1
+      Agent__HermesApiUrlByAgent__CSKH: http://hermes-van-phong:8644/v1
       HERMES_API_KEY: ${HERMES_API_KEY:-}
       Agent__MonthlyBudget: ${AGENT_MONTHLY_BUDGET:-}   # AI-24: ngân sách AI / tháng (VND) – trống = không cảnh báo
       Agent__BudgetHardStopPct: ${AGENT_BUDGET_HARD_STOP_PCT:-100}   # AI-25.7: ≥ % ngân sách → chặn chat AI
@@ -268,9 +279,11 @@ services:
   hermes-vivi:
     <<: *hermes
     container_name: delicare-hermes-vivi
+    expose: ["8642"]                                 # CICD-3: API server Hermes – chỉ mạng nội bộ Docker
     environment:
       <<: *hermes-env
       HERMES_GROUP: vivi                       # app-delicare-agents/hermes/vivi.config.example.yaml + node tools/agent-eval/gen-cron.mjs --group vivi
+      API_SERVER_PORT: "8642"                     # CICD-3: cổng API server riêng của container này (api gọi http://hermes-vivi:8642/v1)
       TELEGRAM_BOT_TOKEN_TRO_LY: ${TELEGRAM_BOT_TOKEN_TRO_LY:-}
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN_TRO_LY:-}       # Hermes đọc token Telegram ở biến này (bot_token trong config.yaml không đủ)
       GATEWAY_ALLOW_ALL_USERS: "true"                   # Hermes không tự chặn người lạ – ai được hỏi do DELI-CARE quyết (liên kết + quyền "Dùng bot Trợ lý", AI-23)
@@ -283,9 +296,11 @@ services:
   hermes-van-hanh:
     <<: *hermes
     container_name: delicare-hermes-van-hanh
+    expose: ["8643"]                                 # CICD-3: API server Hermes – chỉ mạng nội bộ Docker
     environment:
       <<: *hermes-env
       HERMES_GROUP: van-hanh                       # app-delicare-agents/hermes/van-hanh.config.example.yaml + node tools/agent-eval/gen-cron.mjs --group van-hanh
+      API_SERVER_PORT: "8643"                     # CICD-3: cổng API server riêng của container này (api gọi http://hermes-van-hanh:8643/v1)
       AGENT_KEY_KITCHEN: ${AGENT_KEY_KITCHEN:-}
       AGENT_KEY_QA: ${AGENT_KEY_QA:-}
       AGENT_KEY_LOG: ${AGENT_KEY_LOG:-}
@@ -298,9 +313,11 @@ services:
   hermes-van-phong:
     <<: *hermes
     container_name: delicare-hermes-van-phong
+    expose: ["8644"]                                 # CICD-3: API server Hermes – chỉ mạng nội bộ Docker
     environment:
       <<: *hermes-env
       HERMES_GROUP: van-phong                       # app-delicare-agents/hermes/van-phong.config.example.yaml + node tools/agent-eval/gen-cron.mjs --group van-phong
+      API_SERVER_PORT: "8644"                     # CICD-3: cổng API server riêng của container này (api gọi http://hermes-van-phong:8644/v1)
       AGENT_KEY_SALES: ${AGENT_KEY_SALES:-}
       AGENT_KEY_PLAN: ${AGENT_KEY_PLAN:-}
       AGENT_KEY_PROC: ${AGENT_KEY_PROC:-}

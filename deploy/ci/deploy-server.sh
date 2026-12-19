@@ -108,6 +108,33 @@ if ! web_check; then
 fi
 echo "Web chuyển /api tới api đúng (cổng ${WEB_PORT})."
 
+# CICD-3: Hermes (profile "hermes") – "docker compose up -d" ở trên không đụng tới nên đổi cấu hình Hermes trong compose không bao giờ được áp
+# (19/12/2026: API server Hermes không bật → "Trợ lý AI tạm thời không kết nối được"). Server có chạy Hermes thì cập nhật luôn;
+# compose chỉ tạo lại container nào đổi cấu hình / image (dữ liệu Hermes nằm trong volume, không mất).
+if [ -n "$(docker compose --profile hermes ps -q hermes-vivi hermes-van-hanh hermes-van-phong 2>/dev/null || true)" ]; then
+  log "Cập nhật Hermes (chỉ tạo lại container đổi cấu hình)"
+  docker compose --profile hermes up -d hermes-vivi hermes-van-hanh hermes-van-phong
+
+  log "Kiểm tra chat Trợ lý AI: api → API server Hermes"
+  hermes_fail=0
+  for hp in hermes-vivi:8642 hermes-van-hanh:8643 hermes-van-phong:8644; do
+    code=""
+    for _ in $(seq 1 24); do   # Hermes khởi động chậm – chờ tối đa 2 phút mỗi container
+      code="$(docker compose exec -T api curl -s -m 3 -o /dev/null -w '%{http_code}' "http://${hp}/v1/models" || true)"
+      case "$code" in ""|000) sleep 5 ;; *) break ;; esac
+    done
+    case "$code" in
+      ""|000) echo "  ${hp}: KHÔNG kết nối được"; hermes_fail=1 ;;
+      *)      echo "  ${hp}: có trả lời (HTTP ${code})" ;;
+    esac
+  done
+  if [ "$hermes_fail" = "1" ]; then
+    docker compose --profile hermes logs --tail 40 hermes-vivi hermes-van-hanh hermes-van-phong || true
+    # Không làm hỏng lượt deploy (lõi DELI-CARE vẫn chạy, Hỏi nhanh vẫn dùng được) – chỉ cảnh báo vàng trên GitHub Actions.
+    echo "::warning::Trợ lý AI (Hermes) chưa kết nối được từ api – chat AI chưa dùng được, xem log Hermes ở trên"
+  fi
+fi
+
 log "Dọn image cũ không còn dùng"
 docker image prune -f >/dev/null || true
 

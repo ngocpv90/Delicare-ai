@@ -55,10 +55,11 @@ mcp_servers:
 # Container này KHÔNG chạy bot Telegram (bot Trợ lý ở hermes-vivi) – chỉ việc theo lịch + chat web.
 platforms: {}
 
-# API server (chat web AI-14): cổng 8642, khóa API_SERVER_KEY (biến môi trường của container).
+# API server (chat web AI-14) – CICD-3: BẬT bằng biến môi trường trong docker-compose (API_SERVER_ENABLED / API_SERVER_HOST=0.0.0.0 / API_SERVER_PORT=8643 / API_SERVER_KEY).
+# Hermes KHÔNG bật API server từ khối dưới (sự cố 19/12/2026) – giữ khối này chỉ để ghi nhận cổng của nhóm.
 api_server:                     # tên khóa theo tài liệu Hermes bản đang chạy – kiểm lại khi cài thật (cửa đợt 2)
   enabled: true
-  port: 8642
+  port: 8643
   key: ${API_SERVER_KEY}
 # Kỹ năng: app-delicare-agents/<MÃ>/SOUL.md → skills/delicare-<mã>/SKILL.md cho KITCHEN, QA, LOG, PKG, WH.
 # Lịch: node tools/agent-eval/gen-cron.mjs --group van-hanh (từ app-delicare-agents/schedules.json, chỉ agent của nhóm) – hạn chót nghiệp vụ vẫn do job lõi AppDelicare.Job.
