@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **414 khóa** trong 16 section.
+Tổng: **415 khóa** trong 16 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -335,6 +335,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:ApprovalRequireDistinctApprovers` | bool | true | BE2.3: duyệt nhiều cấp – một người không quyết định 2 bước của cùng yêu cầu (quản trị viên được miễn). | BE2.3 |
 | `BusinessRules:ApprovalBlockSelfApproval` | bool | true | MENU-5.3 (D-79 a5, thay D-52 d): true = người gửi (ApprovalRequest.RequestedBy) không thấy / không duyệt được BẤT KỲ cấp nào của yêu cầu mình (hộp duyệt, Decide, bot); quản trị viên được miễn. Hủy yêu cầu của mình vẫn… | MENU-5.3 |
 | `BusinessRules:ApprovalAdminSelfApproveAllowed` | bool | – | ROLE-MULTI-1.2 (D-163 k): quản trị viên có được tự duyệt / tự kết luận chứng từ do chính mình lập / nhận không. Mặc định false (production chặn cả quản trị viên); appsettings.Development true (dev / thử nghiệm) – khi … | D-163 |
+| `BusinessRules:ApprovalAdminSelfApproveTypes` | string[] | [Helper.AccountLifecycleCodes.CreateBusinessType, Helper.… | ACC-SELF-1 (anh chốt 19/12): loại yêu cầu quản trị viên được tự duyệt dù = false – mặc định 3 loại tài khoản (cấp mới / đổi nhóm / mở lại: admin tự tạo tài khoản và tự duyệt). Các loại khác vẫn tách người lập – người … | – |
 | `BusinessRules:Roles:ConflictPairs` | List<string> | [] | – | – |
 | `BusinessRules:PositionDefaultGroups` | Dictionary<string, string> | new(StringComparer.OrdinalIgnoreCase) | HR-ACC-1.6 (D-82 f, g): nhóm quyền gợi ý theo chức danh – mã chức danh (Position.Code) → tên nhóm quyền (UserGroup.Name, vd. "OPS-KIT"; nhiều nhóm cách nhau bằng dấu phẩy). Mặc định rỗng – IT điền (ví dụ ở appsettings… | HR-ACC-1.6 |
 | `BusinessRules:ApprovalFlagPricePct` | decimal | 10m | APR-1.2 (D-81 f): cảnh báo PO khi giá dòng cao hơn lần mua trước cùng NCC ≥ N %. | APR-1.2 |

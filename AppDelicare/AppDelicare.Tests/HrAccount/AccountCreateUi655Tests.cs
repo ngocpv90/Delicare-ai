@@ -154,6 +154,23 @@ namespace AppDelicare.Tests.HrAccount
         }
 
         [Fact]
+        public async Task Admin_can_request_and_approve_own_account_even_when_admin_self_approval_is_off()
+        {
+            // ACC-SELF-1 (anh chốt 19/12): vẫn cần IT duyệt; quản trị viên tự tạo yêu cầu cấp tài khoản và tự duyệt được (cấu hình production: ApprovalAdminSelfApproveAllowed = false).
+            var f = new InMemoryApiFactory();
+            f.Settings["BusinessRules:ApprovalAdminSelfApproveAllowed"] = "false";
+            var w = new World(f);
+            using var _ = f;
+            await w.Groups(("OPS-WH", "OPS"));
+            using var admin = f.CreateAuthorizedClient();
+            Guid a = await w.Emp("NV-501", "Lê Văn Tự");
+            Guid ra = (await LegacyResult.ReadAsync(await admin.PostAsync("/api/Employee/RequestAccount", JsonContent.Create(new { employeeId = a, groups = "OPS-WH" })))).Ok().GetGuid();
+            (await admin.GetResultAsync("/api/ApprovalRequest/GetMyPending")).ListData.EnumerateArray().Should().Contain(x => x.GetProperty("id").GetGuid() == ra, "admin thấy yêu cầu tài khoản của mình");
+            (await admin.PostFormAsync("/api/ApprovalRequest/Decide", ("Id", ra), ("Approve", true), ("Proposal", "{\"groups\":[\"OPS-WH\"],\"userName\":\"tulv\"}"))).Ok();
+            (await f.QueryAsync(db => db.User.CountAsync(u => u.UserName == "tulv" && !u.IsDeleted))).Should().Be(1);
+        }
+
+        [Fact]
         public async Task Hr_request_carries_suggested_name_two_requests_get_different_names_and_it_can_rename_when_approving()
         {
             var w = await SetupAsync();

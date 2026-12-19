@@ -4959,3 +4959,8 @@ Chưa: mở thử trình duyệt (DN + CN, 3 cỡ màn); nút Tạo đơn / Ghi 
 - FE `purchase-slip.js`: thanh kỳ ‹ Tuần dd/MM – dd/MM › + nút nhanh 9 ngày tới (mặc định) · Tuần này · Tuần sau; cột ngày đã qua nền xám "đã qua / hôm nay – chỉ xem", ô hiện "đặt X · nhận Y", không bấm lập phiếu.
 - Kiểm: test `Week_navigation_shows_past_days_read_only_with_need_and_no_shortage`; Purchas* / Material / Mrp / MyTask / SqlServer2022: 200/200.
 - Chưa làm / còn rủi ro: responsive-audit chưa chạy; số "Lập phiếu mua (n)" / ô thiếu trên thẻ tab theo kỳ đang xem.
+
+### ACC-SELF-1 – Admin tự tạo + tự duyệt yêu cầu tài khoản (2026-12-19, anh chốt) – DONE (backend)
+- Anh chốt: cấp tài khoản vẫn cần IT duyệt; admin tự tạo và tự duyệt được. Trước: production `ApprovalAdminSelfApproveAllowed = false` chặn cả admin → admin tạo yêu cầu không thấy / không duyệt được.
+- Sửa: khóa mới `BusinessRules:ApprovalAdminSelfApproveTypes` (mặc định USER_ACCOUNT_CREATE / USER_ACCOUNT_GROUP / USER_ACCOUNT_REOPEN) – `ApprovalRequestService.IsSelfBlocked` miễn cho quản trị viên với các loại này; loại khác (đơn hàng, mua hàng, nghỉ phép…) vẫn tách người lập – người duyệt. CONFIG_KEYS.md sinh lại (415 khóa).
+- Kiểm: test `Admin_can_request_and_approve_own_account_even_when_admin_self_approval_is_off`; HrAccount / Approval / RoleMulti / OrderDay / SqlServer2022: 145/145 (test cũ admin không tự duyệt nghỉ phép vẫn đạt).
