@@ -293,7 +293,7 @@
       return {
         title: 'Lô ' + (l.lotNumber || l.lotNo || ''), no: l.lotNumber || l.lotNo, avatar: 'LÔ', avatarCls: 'biz',
         tags: [badge('MaterialLot', l.status), l.qcStatus ? UI.badge(l.qcStatus, 'MaterialLot', 'QcStatus') : '', expiryTag(o.daysToExpiry, o.isExpired)],
-        meta: [link('Ingredient', l.ingredientId, o.ingredientName), esc(o.supplierName || ''), l.receivedDate && 'Nhận ' + D.dmy(l.receivedDate), l.expiryDate && 'HSD ' + D.dmy(l.expiryDate)],
+        meta: [link('Ingredient', l.ingredientId, [o.ingredientCode, o.ingredientName].filter(Boolean).join(' – ')), esc(o.supplierName || ''), l.receivedDate && 'Nhận ' + D.dmy(l.receivedDate), l.expiryDate && 'HSD ' + D.dmy(l.expiryDate)],
         buttons: [
           { act: 'trace', icon: 'link', label: 'Truy xuất', ok: true, primary: true },
           // LOT-TAG-1 (D-152 d, e): in lại tem; mở từ QR trên điện thoại khi đang soạn phiếu xuất → quét lô vào phiếu.

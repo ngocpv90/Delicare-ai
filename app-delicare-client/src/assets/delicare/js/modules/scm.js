@@ -673,7 +673,7 @@
               const lotSel = m.querySelector('#sfLot'); lotSel.innerHTML = lotOpts(s.ingredientId, s.id);
               if (lotSel.value !== s.id) { lotSel.insertAdjacentHTML('beforeend', `<option value="${s.id}">${esc(s.lotNumber || '')}</option>`); lotSel.value = s.id; }
               if (bal.length) { m.querySelector('#sfWh').value = bal[0].warehouseId; m.querySelector('#sfLoc').innerHTML = locOpts(bal[0].warehouseId, bal[0].storageLocationId); }
-              box.say(`${I('check')} Lô <b>${esc(s.lotNumber || '')}</b> – ${esc(s.ingredientName || '')}${bal.length ? ' · đang ở ' + bal.map(b => esc([b.warehouseName, b.storageLocationName].filter(Boolean).join(' › ')) + ': ' + U.num(b.onHandQuantity, 3)).join('; ') : ' · <span class="warn">không còn tồn</span>'}${s.blockReason ? ` · <span class="warn">${esc(s.blockReason)}</span>` : ''}`, bal.length ? 'ok' : 'warn');
+              box.say(`${I('check')} Lô <b>${esc(s.lotNumber || '')}</b> – ${esc([s.ingredientCode, s.ingredientName].filter(Boolean).join(' – '))}${s.expiryDate ? ' · HSD ' + U.date(s.expiryDate) : ''}${bal.length ? ' · đang ở ' + bal.map(b => esc([b.warehouseName, b.storageLocationName].filter(Boolean).join(' › ')) + ': ' + U.num(b.onHandQuantity, 3) + (s.unitName ? ' ' + esc(s.unitName) : '')).join('; ') : ' · <span class="warn">không còn tồn</span>'}${s.blockReason ? ` · <span class="warn">${esc(s.blockReason)}</span>` : ''}`, bal.length ? 'ok' : 'warn');
               const qi = m.querySelector('#sfQty'); if (qi) qi.focus();
             }), { keepFocus: false, placeholder: 'Quét tem lô cần chuyển (điền sẵn nguyên liệu, lô, nơi đang chứa)' });
           }
@@ -895,7 +895,7 @@
             const box = APP.lotScanBox(scanHost, code => Store.query('StockCount/ScanLot', { id, code }).then(r => {
               if (!r.ok || !r.data) return box.say(I('alert') + ' ' + esc(r.message || 'Không tìm thấy lô'), 'err');
               const s = r.data; seen.add(s.lineId); mark();
-              box.say(`${I('check')} Lô <b>${esc(s.lotNumber || '')}</b> – ${esc(s.ingredientName || '')} · sổ ${U.num(s.systemQuantity, 3)} ${esc(s.unitName || '')} → nhập số đếm`, 'ok');
+              box.say(`${I('check')} Lô <b>${esc(s.lotNumber || '')}</b> – ${esc([s.ingredientCode, s.ingredientName].filter(Boolean).join(' – '))} · sổ ${U.num(s.systemQuantity, 3)} ${esc(s.unitName || '')} → nhập số đếm`, 'ok');
               const tr = m.querySelector(`tr[data-l="${s.lineId}"]`), qi = tr && tr.querySelector('[data-f="q"]');
               if (qi) { tr.scrollIntoView({ block: 'center' }); qi.focus(); qi.select(); qi.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); box.input.focus(); } }; }
             }), { keepFocus: false, placeholder: 'Quét tem lô đang đếm → nhảy tới dòng của lô (Enter ở ô số đếm để quét tiếp)' });
