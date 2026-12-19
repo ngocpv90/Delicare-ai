@@ -41,7 +41,8 @@ platforms:
     enabled: true
     bot_token: ${TELEGRAM_BOT_TOKEN_TRO_LY}
 
-# API server (chat web AI-14): cổng 8642, khóa API_SERVER_KEY (biến môi trường của container).
+# API server (chat web AI-14) – CICD-3: BẬT bằng biến môi trường trong docker-compose (API_SERVER_ENABLED / API_SERVER_HOST=0.0.0.0 / API_SERVER_PORT=8642 / API_SERVER_KEY).
+# Hermes KHÔNG bật API server từ khối dưới (sự cố 19/12/2026) – giữ khối này chỉ để ghi nhận cổng của nhóm.
 api_server:                     # tên khóa theo tài liệu Hermes bản đang chạy – kiểm lại khi cài thật (cửa đợt 2)
   enabled: true
   port: 8642
