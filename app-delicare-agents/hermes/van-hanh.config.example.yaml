@@ -1,16 +1,17 @@
 # AI-15 (D-133) – MẪU cấu hình container hermes-van-hanh (agent: KITCHEN, QA, LOG, PKG, WH). Cùng nội dung app-delicare-agents/hermes.config.example.yaml, chỉ khác mcp_servers / platforms / api_server.
 # Chép vào HERMES_HOME (~/.hermes/config.yaml hoặc volume hermes-van-hanh-data:/opt/data/config.yaml của container hermes-van-hanh) rồi chỉnh. KHÔNG ghi khóa thật vào tệp này:
 # mọi khóa đọc từ biến môi trường (${TÊN}) – đặt ở .env của server / docker compose, không commit.
+# CICD-4 (19/12/2026): Hermes chỉ thay ${TÊN}, KHÔNG hiểu ${TÊN:-mặc định} (gửi nguyên chuỗi làm tên mô hình) → tên mô hình ghi thẳng; đổi mô hình = sửa tệp này trong volume rồi khởi động lại container.
 model:
   provider: anthropic
-  default: ${HERMES_MODEL_DEFAULT:-claude-sonnet-5-5}     # VIVI + phân tích
+  default: claude-sonnet-5-5     # VIVI + phân tích
   api_key: ${ANTHROPIC_API_KEY}
 auxiliary:
   compression:
-    model: ${HERMES_MODEL_SCHEDULED:-claude-haiku-5-5}   # việc theo lịch / nén ngữ cảnh
+    model: claude-haiku-5-5   # việc theo lịch / nén ngữ cảnh
 # AI-25.7 (D-151 d): việc theo lịch (cron) chạy mô hình rẻ – gen-cron.mjs cũng ghim --model từng việc; chat giữ model.default.
 cron:
-  model: ${HERMES_MODEL_SCHEDULED:-claude-haiku-5-5}
+  model: claude-haiku-5-5
 
 agent:
   # D-133: Hermes KHÔNG có terminal / file / code / browser / web – chỉ MCP trỏ ToolGateway.
