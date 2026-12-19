@@ -324,6 +324,11 @@ namespace AppDelicare.Model.Option
         /// appsettings.Development true (dev / thử nghiệm) – khi được phép vẫn ghi nhật ký (Serilog cảnh báo "ADMIN_SELF_APPROVE").
         /// </summary>
         public bool ApprovalAdminSelfApproveAllowed { get; set; }
+        /// <summary>
+        /// ACC-SELF-1 (anh chốt 19/12): loại yêu cầu quản trị viên được tự duyệt dù <see cref="ApprovalAdminSelfApproveAllowed"/> = false – mặc định 3 loại tài khoản
+        /// (cấp mới / đổi nhóm / mở lại: admin tự tạo tài khoản và tự duyệt). Các loại khác vẫn tách người lập – người duyệt.
+        /// </summary>
+        public string[] ApprovalAdminSelfApproveTypes { get; set; } = [Helper.AccountLifecycleCodes.CreateBusinessType, Helper.AccountLifecycleCodes.GroupBusinessType, Helper.AccountLifecycleCodes.ReopenBusinessType];
         /// <summary>ROLE-MULTI-1.3 (D-163 k): cặp vai trò xung đột theo UserGroup.Code ("OPS-WH+QA").</summary>
         public RoleRulesOptions Roles { get; set; } = new();
         /// <summary>
