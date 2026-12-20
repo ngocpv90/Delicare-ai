@@ -670,6 +670,12 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 
 ## Trạng thái hiện tại
 
+### PWA-1 – Ứng dụng cài trên điện thoại: chấm công một chạm + Trang chủ theo vai trò (anh duyệt 20/12/2026; nhánh `feat/PWA-1-mobile-home` từ `product` `4446b107`) · `PARTIAL` (chưa kiểm trên trình duyệt / điện thoại thật – xem Chưa làm)
+- **Đã có sẵn, dùng lại:** chấm công GPS / QR theo điểm khai báo trên quản trị (`KitchenWorkstation` – tọa độ + bán kính, `Hr:DefaultRadiusMeters`, `Hr:RejectOutsideRadius`), khối "Công của tôi" ở Trang chủ, phân quyền theo nhóm, danh mục thông báo.
+- **Bổ sung máy chủ:** `AttendanceEvent/GetNearest?latitude&longitude` (tự phục vụ, chỉ đọc – `AttendanceEventService.Nearest.cs`): điểm chấm công gần nhất, khoảng cách, bán kính, trong / ngoài, có chặn ngoài bán kính không. Cùng luật chọn điểm với CheckIn; không trả tọa độ điểm, không lưu / ghi log vị trí. Test `Hr/AttendanceNearestPwa1Tests` (2).
+- **Bổ sung giao diện:** (1) cài như app – `public/manifest.webmanifest`, `public/sw.js` (cố ý KHÔNG lưu đệm tệp; có sẵn xử lý thông báo đẩy cho đợt 2), biểu tượng 192 / 512, đăng ký trong `index.html`, `nginx.conf` không lưu đệm `sw.js` / manifest; (2) chấm công một chạm – `hr.js` `selfCheck`: lấy vị trí → một hộp "Bạn đang ở … – cách … m" + nút Vào ca / Ra ca; ngoài phạm vi báo còn cách bao xa (máy chủ đặt chặn → không cho ghi, gợi ý quét QR); (3) Trang chủ ≤ 820 px – Công của tôi lên đầu, nút lớn, báo sẵn đang ở điểm nào khi đã cấp quyền vị trí; 6 lối tắt theo vai trò (lấy từ các màn tài khoản thấy ở thanh bên); lời mời "Cài ứng dụng" (Android nút cài, iPhone hướng dẫn Thêm vào Màn hình chính).
+- **Chưa làm / còn rủi ro:** chưa build FE, chưa mở trên trình duyệt / điện thoại thật, chưa chạy `responsive-audit` (máy dev yếu – cần kiểm trên server); cài app + vị trí cần HTTPS; đợt 2 (thông báo Firebase) chưa làm – cần anh tạo project Firebase + khóa, và migration bảng lưu thiết bị (anh đã đồng ý 20/12); chưa có handoff / HDSD cho phần này.
+
 ### SCM4-E08-1 – Giá Nem rán sai đơn vị trên phiếu mua / PO + cảnh báo giá, tiền dòng bất thường (UAT-FULL-4 🟠; nhánh `feat/SCM4-E08-1-gia-don-vi-po` từ main `8a50fb53`, 18/12/2026) · `PARTIAL` (chưa chạy responsive-audit / UAT-E2E đủ vai; chưa kiểm SQL 2022 thật)
 
 **Rà soát trước khi sửa (nguyên nhân gốc):**

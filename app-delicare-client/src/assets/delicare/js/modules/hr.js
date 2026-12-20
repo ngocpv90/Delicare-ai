@@ -165,16 +165,58 @@
     if (d.earlyLeaveMinutes) parts.push(`Về sớm ${d.earlyLeaveMinutes} phút`);
     UI.toast(parts.join(' · ') + (w.length ? '<br><span class="small">' + w.map(esc).join('<br>') + '</span>' : ''), bad ? 'warn' : 'ok'); APP.refresh();
   }
-  function selfCheck(isIn, btn) {
-    if (!navigator.geolocation) return UI.toast('Thiết bị không hỗ trợ định vị nên không tự chấm công được', 'err');
-    UI.confirm(`Ghi nhận <b>${isIn ? 'vào ca' : 'ra ca'}</b> ngay lúc này?<div class="small muted mt">Hệ thống dùng vị trí hiện tại của thiết bị. Lần chấm đã ghi không sửa, không xóa được.</div>`, () => {
-      btn.disabled = true;
-      navigator.geolocation.getCurrentPosition(pos => {
-        const form = { Latitude: pos.coords.latitude.toFixed(6), Longitude: pos.coords.longitude.toFixed(6), SourceChannel: 'GPS' };
-        (isIn ? Store.act('AttendanceEvent/CheckIn', { form, tables: AT }) : Store.act('AttendanceEvent/CheckOut', { form, tables: AT })).then(r => { btn.disabled = false; if (r.ok) checkDone(r.data, isIn); });
-      }, () => { btn.disabled = false; UI.toast('Không lấy được vị trí – hãy cho phép trình duyệt dùng định vị rồi thử lại', 'err'); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
-    }, { ok: isIn ? 'Vào ca' : 'Ra ca' });
+  // PWA-1: chấm công một chạm – lấy vị trí TRƯỚC, hỏi máy chủ điểm chấm công gần nhất (AttendanceEvent/GetNearest), rồi mới hiện MỘT hộp
+  // "Bạn đang ở … – cách … m" kèm nút Vào ca / Ra ca. Ngoài phạm vi: nói rõ còn cách bao xa; máy chủ đặt chặn (Hr:RejectOutsideRadius) thì không cho ghi.
+  const GEO_OPT = { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 };
+  const geoFail = e => UI.toast(e && e.code === 1 ? 'Chưa cho phép dùng vị trí – mở cài đặt trình duyệt, cho phép Vị trí cho trang này rồi thử lại' : 'Không lấy được vị trí – ra chỗ thoáng hơn hoặc bật định vị (GPS) rồi thử lại', 'err');
+  /** Dòng mô tả vị trí so với điểm chấm công gần nhất: [chữ, màu, được ghi không]. */
+  function nearText(n, acc) {
+    const m = v => U.num(Math.round(v || 0)) + ' m';
+    if (!n) return ['Không kiểm tra được điểm chấm công – lượt chấm vẫn được ghi kèm vị trí.', 'orange', true];
+    if (!n.hasPoint) return ['Chưa khai báo điểm chấm công có vị trí – lượt chấm sẽ chờ quản lý xác nhận.', 'orange', true];
+    const where = `<b>${esc(n.stationName || n.stationCode || '')}</b>${n.areaName ? ' · ' + esc(n.areaName) : ''}`;
+    if (n.inside) return [`Bạn đang ở ${where} – cách ${m(n.distanceMeters)} (trong phạm vi ${m(n.radiusMeters)}).`, 'green', true];
+    const far = `Bạn đang cách ${where} ${m(n.distanceMeters)} – ngoài phạm vi ${m(n.radiusMeters)}.`;
+    if (n.rejectOutside) return [far + ' Hãy lại gần điểm chấm công, hoặc quét mã QR dán tại đó.' + (acc > 100 ? ' Định vị đang kém chính xác (±' + m(acc) + ') – ra chỗ thoáng rồi thử lại.' : ''), 'red', false];
+    return [far + ' Lượt chấm vẫn được ghi và chờ quản lý xác nhận.', 'orange', true];
   }
+  function selfCheck(isIn, btn) {
+    if (!navigator.geolocation || !window.isSecureContext) return UI.toast('Thiết bị không hỗ trợ định vị nên không tự chấm công được', 'err');
+    const label = isIn ? 'Vào ca' : 'Ra ca';
+    const locate = () => new Promise((res, rej) => navigator.geolocation.getCurrentPosition(res, rej, GEO_OPT));
+    const busy = on => { if (btn) btn.disabled = on; };
+    busy(true); UI.toast('Đang lấy vị trí…', 'ok');
+    locate().then(pos => {
+      const lat = pos.coords.latitude.toFixed(6), lon = pos.coords.longitude.toFixed(6), acc = pos.coords.accuracy || 0;
+      return Store.query('AttendanceEvent/GetNearest', { latitude: lat, longitude: lon }).then(x => {
+        busy(false);
+        const t = nearText(x.ok ? x.data : null, acc);
+        UI.modal({ title: label, size: 'sm',
+          body: `<div class="ck-near ck-${t[1]}">${I('pin')}<div>${t[0]}</div></div><div class="small muted mt">Giờ ghi nhận là lúc bấm nút. Lần chấm đã ghi không sửa, không xóa được.</div>`,
+          foot: `<button class="btn" data-close>Hủy</button>${t[2] ? `<button class="btn primary ck-go" id="ckOk">${I('ok')} ${label}</button>` : `<button class="btn primary" id="ckRe">Thử lại</button>`}`,
+          onMount: (md, close) => {
+            const re = md.querySelector('#ckRe'); if (re) re.onclick = () => { close(); selfCheck(isIn, btn); };
+            const ok = md.querySelector('#ckOk'); if (ok) ok.onclick = () => {
+              ok.disabled = true;
+              const form = { Latitude: lat, Longitude: lon, SourceChannel: 'GPS' };
+              Store.act('AttendanceEvent/' + (isIn ? 'CheckIn' : 'CheckOut'), { form, tables: AT }).then(r => { ok.disabled = false; if (!r.ok) return; close(); checkDone(r.data, isIn); });
+            };
+          } });
+      });
+    }).catch(e => { busy(false); geoFail(e); });
+  }
+  /** PWA-1: Trang chủ điện thoại – đã được cấp quyền vị trí từ trước thì báo sẵn đang ở đâu (không tự bật hộp xin quyền). */
+  APP.nearHint = box => {
+    if (!box || !navigator.geolocation || !window.isSecureContext || !navigator.permissions) return;
+    navigator.permissions.query({ name: 'geolocation' }).then(p => {
+      if (p.state !== 'granted' || !box.isConnected) return;
+      navigator.geolocation.getCurrentPosition(pos => Store.query('AttendanceEvent/GetNearest', { latitude: pos.coords.latitude.toFixed(6), longitude: pos.coords.longitude.toFixed(6) }).then(x => {
+        if (!box.isConnected || !x.ok || !x.data || !x.data.hasPoint) return;
+        const t = nearText(x.data, pos.coords.accuracy || 0);
+        box.innerHTML = `<div class="ck-near ck-${t[1]}">${I('pin')}<div>${t[0]}</div></div>`;
+      }), () => {}, { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+    }).catch(() => {});
+  };
   // UI-4: eid → chọn sẵn nhân viên (màn chi tiết nhân viên).
   function proxyCheck(eid) {
     UI.modal({ title: 'Chấm công hộ', sub: 'Ghi thêm một lần chấm cho nhân viên – không sửa, không xóa được', size: 'sm',

@@ -2633,3 +2633,48 @@ a.hm-k:hover{border-color:var(--green)}
 .ci-msg.ok{background:#EFF5E5;color:#4F6A14;margin-top:14px}
 .ci-bar{height:10px;border-radius:6px;background:#EFF2EC;overflow:hidden;margin:10px 0 4px}
 .ci-bar span{display:block;height:100%;background:#91AF42;transition:width .4s}
+
+/* PWA-1: Trang chủ trên điện thoại – Việc tôi cần làm lên đầu rồi tới Công của tôi (anh chốt 20/12/2026), lối tắt theo vai trò, mời cài ứng dụng, hộp vị trí chấm công */
+.ck-near{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:10px;font-size:14px;line-height:1.5;background:var(--bg);border:1px solid var(--line)}
+.ck-near .i{flex:0 0 20px;width:20px;height:20px;margin-top:1px}
+.ck-near.ck-green{background:#EFF5E5;border-color:#CFE0AE;color:#3F5A14}
+.ck-near.ck-orange{background:#FFF4E8;border-color:#F6D2AE;color:#8A4A0B}
+.ck-near.ck-red{background:#FDECEC;border-color:#F3C1C1;color:#9B1C1C}
+[data-hm-near]:not(:empty){margin-top:8px}
+.btn.ck-go{min-height:44px;padding-inline:22px;font-weight:600}
+.hm-quick,.hm-install{display:none}
+@media (max-width:820px){
+  .hm-root{display:flex;flex-direction:column}
+  .hm-root .hm-g2{display:contents}
+  .hm-root [data-hm-install]{order:0}.hm-root [data-hm-todo]{order:1}.hm-root [data-hm-cong]{order:2}.hm-root [data-hm-quick]{order:3}.hm-root [data-hm-wt]{order:4}.hm-root [data-hm-ov]{order:5}
+  .hm-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+  .hm-qt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:76px;padding:10px 6px;background:#fff;border:1px solid var(--line);border-radius:12px;color:var(--ink);font-size:13px;font-weight:500;text-align:center;line-height:1.3;text-decoration:none}
+  .hm-qt .i{width:24px;height:24px;color:#6F9131}
+  .hm-qt:active{background:#EFF5E5}
+  .hm-install{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;margin-bottom:14px;background:#EFF5E5;border:1px solid #CFE0AE;border-radius:12px;font-size:13px}
+  .hm-install b{display:block;font-size:14px}.hm-install span{color:#455A64}
+  .hm-root [data-hm-cong] .hm-today{flex-direction:column;align-items:stretch}
+  .hm-root [data-hm-cong] .hm-today .btn{min-height:52px;font-size:16px;font-weight:600;justify-content:center}
+}
+
+/* PWA-2: thanh điều hướng dưới kiểu ứng dụng – chỉ điện thoại / máy tính bảng dọc */
+.dc-tabbar{display:none}
+@media (max-width:820px){
+  .dc-tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;position:fixed;left:0;right:0;bottom:0;z-index:1020;height:calc(62px + var(--safe-b));padding:0 4px var(--safe-b);background:#fff;border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(23,37,28,.06)}
+  .dc-tabbar .tb-i{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:62px;padding:0;border:0;background:none;color:#59665D;font-family:inherit;font-size:11.5px;font-weight:500;text-decoration:none;line-height:1.2}
+  .dc-tabbar .tb-i .i{width:22px;height:22px}
+  .dc-tabbar .tb-i.on{color:#6F9131;font-weight:600}
+  .dc-tabbar .tb-mid{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;height:62px;padding-bottom:9px;font-size:11.5px;font-weight:600;color:#6F9131;line-height:1.2}
+  .dc-tabbar .tb-ck{width:58px;height:58px;margin-top:-28px;border-radius:50%;border:4px solid #fff;background:#6F9131;color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(111,145,49,.38)}
+  .dc-tabbar .tb-ck .i{width:26px;height:26px}
+  .dc-tabbar .tb-ck:active{background:#5C7A28}.dc-tabbar .tb-ck:disabled{opacity:.6}
+  .dc-tabbar .tb-n{position:absolute;top:7px;left:calc(50% + 4px);min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#C2410C;color:#fff;font-size:10.5px;font-weight:600;line-height:17px;text-align:center}
+  body.dc-has-tabbar .dc-engine .content-body{padding-bottom:calc(78px + var(--safe-b))}
+  body.dc-has-tabbar .dc-engine .footer{display:none}
+  body.dc-has-tabbar:not(:has(.as-panel)) .as-fab{display:none}
+  body.dc-has-tabbar .header .notification_dropdown:has(#notificationBtn){display:none}
+  body.dc-has-tabbar .apr-bulkbar{bottom:calc(62px + var(--safe-b))}
+  body.dc-has-tabbar .toasts{bottom:calc(76px + var(--safe-b))}
+  body.dc-has-tabbar.dc-navdrawer .nav-header .nav-control{display:none!important} /* menu đã có ở thanh dưới; chạm nền để đóng */
+  body.dc-kb .dc-tabbar{display:none}
+}

@@ -86,3 +86,21 @@ namespace AppDelicare.Model.Model
         public string? Message { get; set; }
     }
 }
+
+namespace AppDelicare.Model.Model
+{
+    /// <summary>PWA-1: điểm chấm công gần vị trí hiện tại nhất (AttendanceEvent/GetNearest).</summary>
+    public class AttendanceNearestModel
+    {
+        /// <summary>Đã khai báo ít nhất một điểm có tọa độ trên quản trị.</summary>
+        public bool HasPoint { get; set; }
+        public string? StationCode { get; set; }
+        public string? StationName { get; set; }
+        public string? AreaName { get; set; }
+        public decimal? DistanceMeters { get; set; }
+        public decimal? RadiusMeters { get; set; }
+        public bool Inside { get; set; }
+        /// <summary>Hr:RejectOutsideRadius – ngoài bán kính thì máy chủ từ chối (true) hay vẫn ghi chờ quản lý xác nhận (false).</summary>
+        public bool RejectOutside { get; set; }
+    }
+}
