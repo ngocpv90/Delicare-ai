@@ -110,7 +110,9 @@ namespace AppDelicare.Services.Implement
                 string defaultType = await PackagingRules.DefaultTypeAsync(db, d.OrderId, _rules);
                 var model = new StopHandoverModel
                 {
-                    StopId = stop.Id, DeliveryOrderId = d.Id, CustomerName = customer?.DisplayName ?? customer?.Name, LocationName = loc?.Name, PlannedMeals = stop.PlannedMealQty ?? d.MealQuantity ?? 0m,
+                    StopId = stop.Id, DeliveryOrderId = d.Id, DeliveryNumber = d.DeliveryNumber,
+                    OrderNumber = await db.Order.AsNoTracking().Where(o => o.Id == d.OrderId).Select(o => o.OrderNumber).FirstOrDefaultAsync(),
+                    CustomerName = customer?.DisplayName ?? customer?.Name, LocationName = loc?.Name, PlannedMeals = stop.PlannedMealQty ?? d.MealQuantity ?? 0m,
                     ContactName = loc?.ContactName, ContactPhone = loc?.ContactPhone, DefaultPackagingType = defaultType,
                     TempMinC = _rules.DeliveryTempMinC, PackagingUnitsPerMeal = _rules.PackagingOutOnDelivery ? PackagingRules.UnitsPerMeal(_rules, defaultType) : 0m,
                     ListTray = [.. rows.Where(r => r.PackagingType != null).GroupBy(r => r.PackagingType!).Select(g => new StopTrayModel

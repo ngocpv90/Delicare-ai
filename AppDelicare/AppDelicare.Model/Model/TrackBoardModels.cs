@@ -14,6 +14,9 @@ namespace AppDelicare.Model.Model
         public Guid StopId { get; set; }
         /// <summary>GH-2.2 (D-198 f): đơn giao của điểm – tải ảnh bàn giao (DocumentFile Resource = DeliveryOrder).</summary>
         public Guid DeliveryOrderId { get; set; }
+        /// <summary>DRV-TRACK-1: số đơn giao + số đơn hàng – tài xế đối chiếu với phiếu giấy ngay trên hộp bàn giao.</summary>
+        public string? DeliveryNumber { get; set; }
+        public string? OrderNumber { get; set; }
         public string? CustomerName { get; set; }
         public string? LocationName { get; set; }
         public decimal PlannedMeals { get; set; }

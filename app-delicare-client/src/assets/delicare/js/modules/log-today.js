@@ -402,9 +402,11 @@
           return `<div class="card panel mb"><div class="spread"><b style="font-size:16px">${esc(r.routeNo || '')}</b>${stTag}</div>
             <div class="small muted">${esc(r.vehicleName || '')}${r.actualStart ? ' · xuất bến ' + hm(r.actualStart) : r.plannedStart ? ' · xuất bến dự kiến ' + hm(r.plannedStart) : ''} · ${U.num(stops.length)} điểm · ${U.num(stops.reduce((a, s) => a + (s.plannedMeals || 0), 0))} suất</div>
             ${OPEN.includes(r.status) ? `<div class="notice info mt">${I('info')}<div>${r.status === 'Planned' ? '<b>Chuyến chưa xếp lên xe</b> – điều phối xếp xe khi đủ thực đơn của ca. Bạn sẽ thấy dòng "Đo nhiệt độ & xuất bến" ở Việc của tôi.' : 'Đã xếp xong – đo nhiệt độ thùng (≥ 60 °C) rồi xuất bến.'}</div></div>${r.status === 'Loading' && canGo ? `<button class="btn primary ltd-big mt" style="width:100%" data-mgo="${esc(r.id)}">Đo nhiệt độ & xuất bến</button>` : ''}` : ''}
+            ${r.status === 'InTransit' ? `<div class="notice mt" data-trk="${esc(r.id)}" hidden></div>` : ''}
             ${stops.map((s, i) => stopCard(r, s, i === curIdx && r.status === 'InTransit')).join('')}</div>`;
         }).join('');
       wire();
+      if (APP.logTrack && APP.logTrack.track) APP.logTrack.track(routes, M.date === U.day(new Date())); // DRV-TRACK-1
       box.querySelectorAll('[data-mca]').forEach(b => b.onclick = () => { M.shift = b.dataset.mca; re(); });
       box.querySelectorAll('[data-mgo]').forEach(b => b.onclick = () => dispatchDlg(b.dataset.mgo, routes.find(r => r.id === b.dataset.mgo), re));
       const geo = APP.logTrack ? APP.logTrack.geo : () => Promise.resolve({});
