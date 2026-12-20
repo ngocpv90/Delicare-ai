@@ -24,6 +24,18 @@ namespace AppDelicare.Model.Model
         public int AccountsNoGroup { get; set; }
         public int EmptyGroups { get; set; }
         public int ChangedLast7Days { get; set; }
+        // ADM-GRP-1 (D-206): dải đầu màn.
+        /// <summary>Số vai thực tế (D-202 a) đang có nhóm.</summary>
+        public int Role20 { get; set; }
+        /// <summary>Nhóm đang dùng (không khối LEGACY, không nhóm của agent).</summary>
+        public int InUse { get; set; }
+        public int DiffGroups { get; set; }
+        /// <summary>Nhóm khối LEGACY (ngừng / vai soi agent).</summary>
+        public int Retired { get; set; }
+        public int RetiredAccounts { get; set; }
+        public int AgentGroups { get; set; }
+        /// <summary>Kiểu nhóm → nhãn (FE không tự đặt tên).</summary>
+        public Dictionary<string, string> Kinds { get; set; } = AppDelicare.Services.Implement.PermissionKinds.Labels;
     }
 
     public class UserGroupItemModel
@@ -39,6 +51,46 @@ namespace AppDelicare.Model.Model
         public int ApprovalTypes { get; set; }
         public DateTime? LastModified { get; set; }
         public string? LastModifiedBy { get; set; }
+        // ADM-GRP-1 (D-206)
+        /// <summary>FULL · HEAD · MIRROR · MANUAL · ADMIN · AGENT (suy ra – PermissionKinds).</summary>
+        public string Kind { get; set; } = AppDelicare.Services.Implement.PermissionKinds.Manual;
+        public bool HasStandard { get; set; }
+        public bool IsRetired { get; set; }
+        /// <summary>Nhóm cộng thêm: nhóm gốc dùng kèm.</summary>
+        public Guid? BaseGroupId { get; set; }
+        public string? BaseGroupCode { get; set; }
+        public string? BaseGroupName { get; set; }
+        /// <summary>Màn được thêm / sửa trở lên · màn chỉ xem (in / xuất).</summary>
+        public int ScreensDo { get; set; }
+        public int ScreensView { get; set; }
+        /// <summary>Số ô (màn + loại duyệt) khác ma trận chuẩn.</summary>
+        public int DiffCount { get; set; }
+        /// <summary>Agent soi quyền Xem của nhóm (vai soi agent).</summary>
+        public List<string> Agents { get; set; } = [];
+    }
+
+    public class UserGroupCopyRequest
+    {
+        /// <summary>Trống → nhóm trống quyền.</summary>
+        public Guid? FromId { get; set; }
+        public string? Name { get; set; }
+        public string? Code { get; set; }
+        public string? GroupBlock { get; set; }
+        public string? Description { get; set; }
+    }
+
+    public class UserGroupDeleteRequest
+    {
+        public Guid Id { get; set; }
+        /// <summary>Gõ lại mã nhóm để xác nhận.</summary>
+        public string? ConfirmCode { get; set; }
+    }
+
+    public class UserGroupDeleteCheckModel
+    {
+        public bool CanDelete { get; set; }
+        public int RoleRows { get; set; }
+        public List<string> ListReason { get; set; } = [];
     }
 
     public class UserGroupUsersRequest
@@ -50,6 +102,10 @@ namespace AppDelicare.Model.Model
     public class UserGroupStatusRequest
     {
         public Guid Id { get; set; }
+        /// <summary>ADM-GRP-1: Ngừng dùng khi còn tài khoản → chuyển tài khoản sang nhóm này.</summary>
+        public Guid? ReceiverGroupId { get; set; }
+        /// <summary>ADM-GRP-1: Dùng lại → khối mới (không LEGACY).</summary>
+        public string? GroupBlock { get; set; }
     }
 
     /// <summary>UI-6.43: trang chi tiết nhóm – thông tin, tài khoản trong nhóm, lịch sử (đổi nhóm + đổi quyền).</summary>
@@ -68,6 +124,8 @@ namespace AppDelicare.Model.Model
         public string? FullName { get; set; }
         public bool IsActive { get; set; }
         public int GroupCount { get; set; }
+        /// <summary>ADM-GRP-1: tên các nhóm khác của tài khoản.</summary>
+        public List<string> OtherGroups { get; set; } = [];
     }
 
     public class UserGroupHistoryRow
@@ -153,10 +211,15 @@ namespace AppDelicare.Services.Implement
                 var groups = await db.UserGroup.AsNoTracking().Where(g => !g.IsDeleted).ToListAsync();
                 var claims = await db.UserClaim.AsNoTracking().Where(c => !c.IsDeleted && c.UserGroupId != null && c.UserId != null)
                     .Join(db.User.AsNoTracking().Where(u => !u.IsDeleted), c => c.UserId, u => (Guid?)u.Id, (c, u) => new { c.UserGroupId, u.Id }).ToListAsync();
+                // ADM-GRP-1: một truy vấn quyền (mọi cờ) cho mọi nhóm – tính màn làm / xem, loại duyệt và ô lệch chuẩn (mở ≤ 1 s).
                 var roles = await (from r in db.UserRole.AsNoTracking()
                                    join om in db.ObjectMenu.AsNoTracking() on r.ObjectMenuId equals om.Id
-                                   where !r.IsDeleted && r.AllowAccess && !om.IsDeleted && om.IsActive && om.MetaLink != null
-                                   select new { r.UserGroupId, om.MetaLink, om.LevelShow, r.AllowEdit }).ToListAsync();
+                                   where !r.IsDeleted && r.AllowAccess && r.UserGroupId != null && !om.IsDeleted && om.IsActive && om.MetaLink != null && om.LevelShow == 2
+                                   select new { r.UserGroupId, om.MetaLink, Role = r }).ToListAsync();
+                var byGroup = roles.GroupBy(r => r.UserGroupId!.Value).ToDictionary(g => g.Key, g => g.GroupBy(x => x.MetaLink!, StringComparer.OrdinalIgnoreCase)
+                    .ToDictionary(x => x.Key, x => PermissionKinds.Bits(x.First().Role), StringComparer.OrdinalIgnoreCase));
+                var activeLinks = (await db.ObjectMenu.AsNoTracking().Where(o => !o.IsDeleted && o.IsActive && o.LevelShow == 2 && o.MetaLink != null).Select(o => o.MetaLink!).ToListAsync())
+                    .Where(PermissionKinds.IsManaged).ToHashSet(StringComparer.OrdinalIgnoreCase);
                 var lastRole = (await db.UserRole.AsNoTracking().Where(r => !r.IsDeleted && r.UserGroupId != null).GroupBy(r => r.UserGroupId!.Value)
                     .Select(g => new { g.Key, At = g.Max(x => x.ModifiedDate ?? x.CreatedDate) }).ToListAsync()).ToDictionary(x => x.Key, x => x.At);
                 var blocks = BlockLabels();
@@ -164,22 +227,39 @@ namespace AppDelicare.Services.Implement
                 var items = groups.Select(g =>
                 {
                     DateTime? last = new[] { g.ModifiedDate ?? g.CreatedDate, lastRole.GetValueOrDefault(g.Id) }.Max();
+                    var mine = byGroup.GetValueOrDefault(g.Id) ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    var screens = mine.Where(x => !PermissionKinds.IsApproval(x.Key) && !MenuTabs.IsTab(x.Key)).Select(x => PermissionKinds.ClassOf(x.Value, false)).ToList();
+                    string? baseCode = PermissionKinds.BaseOf(g.Code);
+                    var baseGroup = baseCode == null ? null : groups.FirstOrDefault(x => string.Equals(x.Code, baseCode, StringComparison.OrdinalIgnoreCase));
                     return new UserGroupItemModel
                     {
                         Id = g.Id, Code = g.Code, Name = g.Name, Description = g.Description, GroupBlock = g.GroupBlock,
                         GroupBlockName = g.GroupBlock != null && blocks.TryGetValue(g.GroupBlock, out var b) ? b : g.GroupBlock == null ? "Khác" : g.GroupBlock,
                         Accounts = claims.Where(c => c.UserGroupId == g.Id).Select(c => c.Id).Distinct().Count(),
-                        Screens = roles.Count(r => r.UserGroupId == g.Id && r.LevelShow == 2 && !r.MetaLink!.StartsWith("#/wf-inbox?") && !MenuTabs.IsTab(r.MetaLink)),
-                        ApprovalTypes = roles.Count(r => r.UserGroupId == g.Id && r.AllowEdit && r.MetaLink!.StartsWith("#/wf-inbox?type=")), // D-31: duyệt = Truy cập + Sửa
+                        Screens = screens.Count,
+                        ScreensDo = screens.Count(s => s == UserRoleLevels.Edit || s == UserRoleLevels.Full),
+                        ScreensView = screens.Count(s => s == UserRoleLevels.View || s == UserRoleLevels.ViewPrint),
+                        ApprovalTypes = mine.Count(x => PermissionKinds.IsApproval(x.Key) && x.Value[2] == '1'), // D-31: duyệt = Truy cập + Sửa
                         LastModified = last,
+                        Kind = PermissionKinds.Of(g.Code), HasStandard = PermissionKinds.HasStandard(g.Code),
+                        IsRetired = string.Equals(g.GroupBlock, PermissionKinds.LegacyBlock, StringComparison.OrdinalIgnoreCase),
+                        BaseGroupId = baseGroup?.Id, BaseGroupCode = baseCode, BaseGroupName = baseGroup?.Name ?? baseCode,
+                        DiffCount = !PermissionKinds.HasStandard(g.Code) ? 0 : activeLinks.Count(l =>
+                            PermissionKinds.ClassOf(mine.GetValueOrDefault(l) ?? "0000000", PermissionKinds.IsApproval(l)) != PermissionKinds.ClassOf(PermissionKinds.StdBits(g.Code, l)!, PermissionKinds.IsApproval(l))),
+                        Agents = PermissionKinds.AgentsOf(g.Code),
                     };
                 }).ToList();
                 var users = await db.User.AsNoTracking().Where(u => !u.IsDeleted && u.IsActive).Select(u => u.Id).ToListAsync();
                 var withGroup = claims.Select(c => c.Id).ToHashSet();
+                bool InUse(UserGroupItemModel i) => !i.IsRetired && i.Kind != PermissionKinds.Agent;
+                var role20 = PermissionStandard.Role20.ToHashSet(StringComparer.OrdinalIgnoreCase);
                 var m = new UserGroupListModel
                 {
                     Groups = items.Count, Blocks = items.Select(i => i.GroupBlock).Distinct().Count(), AccountsWithGroup = users.Count(withGroup.Contains), AccountsNoGroup = users.Count(u => !withGroup.Contains(u)),
-                    EmptyGroups = items.Count(i => i.Accounts == 0), ChangedLast7Days = items.Count(i => i.LastModified >= since),
+                    EmptyGroups = items.Count(i => InUse(i) && i.Accounts == 0), ChangedLast7Days = items.Count(i => i.LastModified >= since),
+                    Role20 = items.Count(i => InUse(i) && i.Code != null && role20.Contains(i.Code)), InUse = items.Count(InUse),
+                    DiffGroups = items.Count(i => i.DiffCount > 0), Retired = items.Count(i => i.IsRetired), RetiredAccounts = items.Where(i => i.IsRetired).Sum(i => i.Accounts),
+                    AgentGroups = items.Count(i => i.Kind == PermissionKinds.Agent),
                 };
                 IEnumerable<UserGroupItemModel> q = items;
                 if (!string.IsNullOrWhiteSpace(keyword))
@@ -218,8 +298,16 @@ namespace AppDelicare.Services.Implement
                                  where !c.IsDeleted && c.UserGroupId == id && !u.IsDeleted
                                  select new UserGroupMemberRow { Id = u.Id, UserName = u.UserName, FullName = p != null ? p.FullName : null, IsActive = u.IsActive }).Distinct().ToListAsync();
             var mids = members.Select(m => m.Id).ToList();
-            var counts = await db.UserClaim.AsNoTracking().Where(c => !c.IsDeleted && c.UserId != null && mids.Contains(c.UserId.Value)).GroupBy(c => c.UserId!.Value).Select(g => new { g.Key, N = g.Count() }).ToListAsync();
-            members.ForEach(m => m.GroupCount = counts.FirstOrDefault(c => c.Key == m.Id)?.N ?? 1);
+            var others = await (from c in db.UserClaim.AsNoTracking()
+                                join g in db.UserGroup.AsNoTracking() on c.UserGroupId equals g.Id
+                                where !c.IsDeleted && !g.IsDeleted && c.UserId != null && mids.Contains(c.UserId.Value)
+                                select new { UserId = c.UserId!.Value, g.Id, g.Name }).ToListAsync();
+            members.ForEach(m =>
+            {
+                var mine = others.Where(o => o.UserId == m.Id).ToList();
+                m.GroupCount = Math.Max(1, mine.Select(o => o.Id).Distinct().Count());
+                m.OtherGroups = [.. mine.Where(o => o.Id != id).Select(o => o.Name ?? string.Empty).Distinct().OrderBy(n => n)];
+            });
             // ADM-UG-PERF: truy vấn con EXISTS thay danh sách ~200 mã UserRole (OPENJSON) – trước mất ~30 giây trên AuditChange lớn, giao diện hết giờ chờ.
             var hist = await db.AuditChange.AsNoTracking()
                 .Where(a => !a.IsDeleted && a.IdChange != null && (a.IdChange == id || db.UserRole.Any(r => r.UserGroupId == id && r.Id == a.IdChange)))
@@ -234,7 +322,15 @@ namespace AppDelicare.Services.Implement
                 ListHistory = [.. hist.Select(h => new UserGroupHistoryRow
                 {
                     At = h.CreatedDate, By = h.CreatedBy != null && names.TryGetValue(h.CreatedBy.Value, out var n) ? n : null,
-                    Action = h.Action == "RoleSaveMany" ? "Đổi quyền" : h.EntityName == nameof(UserRole) ? "Đổi quyền (ma trận cũ)" : h.Action == "Added" ? "Tạo nhóm" : "Sửa nhóm",
+                    Action = h.Action switch
+                    {
+                        "RoleSaveMany" => "Đổi quyền",
+                        ResetAction => "Đặt lại theo ma trận chuẩn",
+                        CopyAction => "Sao chép quyền",
+                        RetireAction => "Ngừng dùng",
+                        ReactivateAction => "Dùng lại",
+                        _ => h.EntityName == nameof(UserRole) ? "Đổi quyền (ma trận cũ)" : h.Action == "Added" ? "Tạo nhóm" : "Sửa nhóm",
+                    },
                     Changes = h.Changes,
                 })],
             }, ConstantHelper.Message.GetAllSuccessfully);
@@ -243,10 +339,19 @@ namespace AppDelicare.Services.Implement
         public async Task<IResult<AccountBulkResultModel>> AddUsers(UserGroupUsersRequest request)
         {
             var db = _unitOfWork.DbContext;
-            if (!await db.UserGroup.AnyAsync(g => g.Id == request.UserGroupId && !g.IsDeleted))
+            var group = await db.UserGroup.AsNoTracking().FirstOrDefaultAsync(g => g.Id == request.UserGroupId && !g.IsDeleted);
+            if (group == null)
             {
                 return Result<AccountBulkResultModel>.Fail(ConstantHelper.Message.GroupNotFound);
             }
+            // ADM-GRP-1 (D-206 / D-202): nhóm ngừng (LEGACY) và nhóm của agent không nhận tài khoản; nhóm cộng thêm chỉ nhận người đang ở nhóm gốc.
+            string kind = PermissionKinds.Of(group.Code);
+            if (string.Equals(group.GroupBlock, PermissionKinds.LegacyBlock, StringComparison.OrdinalIgnoreCase) || kind == PermissionKinds.Agent)
+            {
+                return Result<AccountBulkResultModel>.Fail(ConstantHelper.Message.GroupNoAccounts);
+            }
+            Guid? baseId = PermissionKinds.BaseOf(group.Code) is { } bc
+                ? await db.UserGroup.AsNoTracking().Where(g => !g.IsDeleted && g.Code == bc).Select(g => (Guid?)g.Id).FirstOrDefaultAsync() : null;
             var r = new AccountBulkResultModel();
             foreach (var uid in request.UserIds.Distinct())
             {
@@ -254,12 +359,19 @@ namespace AppDelicare.Services.Implement
                 {
                     continue;
                 }
+                if (baseId != null && !await db.UserClaim.AnyAsync(c => !c.IsDeleted && c.UserId == uid && c.UserGroupId == baseId))
+                {
+                    string name = await db.User.Where(u => u.Id == uid).Select(u => u.UserName).FirstOrDefaultAsync() ?? string.Empty;
+                    r.ListSkipped.Add(string.Format(ConstantHelper.Message.GroupHeadNeedsBase, name, PermissionKinds.BaseOf(group.Code)));
+                    continue;
+                }
                 db.UserClaim.Add(new UserClaim { Id = Guid.NewGuid(), UserId = uid, UserGroupId = request.UserGroupId, CreatedDate = Svc<IClock>().Now, CreatedBy = Svc<ICurrentActor>().Actor?.UserId });
                 r.Done++;
             }
             await db.SaveChangesAsync(ConstantHelper.TypeSave.Update);
             request.UserIds.ForEach(u => Svc<IPermissionService>().Invalidate(u));
-            return Result<AccountBulkResultModel>.Success(r, string.Format(ConstantHelper.Message.GroupUsersAdded, r.Done));
+            return Result<AccountBulkResultModel>.Success(r, r.ListSkipped.Count == 0 ? string.Format(ConstantHelper.Message.GroupUsersAdded, r.Done)
+                : string.Concat(string.Format(ConstantHelper.Message.GroupUsersAdded, r.Done), ". ", string.Join("; ", r.ListSkipped)));
         }
 
         public async Task<IResult<AccountBulkResultModel>> RemoveUsers(UserGroupUsersRequest request)
@@ -288,26 +400,5 @@ namespace AppDelicare.Services.Implement
             return Result<AccountBulkResultModel>.Success(r, string.Format(ConstantHelper.Message.GroupUsersRemoved, r.Done, r.ListSkipped.Count));
         }
 
-        /// <summary>Ngừng dùng nhóm (xóa mềm) – chặn khi còn tài khoản hoặc nhóm đang là người duyệt / trong cấu hình.</summary>
-        public async Task<IResult<bool>> Retire(UserGroupStatusRequest request)
-        {
-            var db = _unitOfWork.DbContext;
-            var g = await db.UserGroup.FirstOrDefaultAsync(x => x.Id == request.Id && !x.IsDeleted);
-            if (g == null)
-            {
-                return Result<bool>.Fail(ConstantHelper.Message.GroupNotFound);
-            }
-            int accounts = await db.UserClaim.CountAsync(c => !c.IsDeleted && c.UserGroupId == g.Id && db.User.Any(u => u.Id == c.UserId && !u.IsDeleted));
-            bool approver = (g.Code != null && await CodeInUseAsync(g.Code)) || (g.Name != null && await db.ApprovalStep.AnyAsync(s => !s.IsDeleted && s.ApproverRoleCode == g.Name));
-            if (accounts > 0 || approver)
-            {
-                return Result<bool>.Fail(string.Format(ConstantHelper.Message.GroupRetireBlocked, accounts, approver ? "đang là người duyệt / trong cấu hình" : "không là người duyệt"));
-            }
-            g.IsDeleted = true;
-            g.ModifiedDate = Svc<IClock>().Now;
-            g.ModifiedBy = Svc<ICurrentActor>().Actor?.UserId;
-            await db.SaveChangesAsync(ConstantHelper.TypeSave.Update);
-            return Result<bool>.Success(true, ConstantHelper.Message.GroupRetired);
-        }
     }
 }

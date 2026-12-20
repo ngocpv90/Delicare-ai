@@ -27,5 +27,7 @@ namespace AppDelicare.Services.Interface
         Task<IResult<int>> SaveMany(AppDelicare.Model.Model.RoleSaveManyRequest request);
         Task<IResult<AppDelicare.Model.Model.UserGroupPreviewModel>> GetPreviewDraft(AppDelicare.Model.Model.RoleSaveManyRequest request);
         Task<IResult<AppDelicare.Model.Model.RoleCompareModel>> Compare(Guid groupA, Guid groupB);
+        /// <summary>ADM-GRP-1: đưa các ô lệch ma trận chuẩn về đúng cờ chuẩn (PermissionStandard).</summary>
+        Task<IResult<int>> ResetToStandard(Guid userGroupId);
     }
 }

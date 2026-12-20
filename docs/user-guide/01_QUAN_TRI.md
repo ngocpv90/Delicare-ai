@@ -133,22 +133,26 @@ Chỉ xem (bỏ Thêm / Sửa tay – dữ liệu do nghiệp vụ ghi): **Sản
 ### 4.3 Xem quyền hiệu lực của một tài khoản – `adm-user`
 Bấm nút hình khiên (**Quyền hiệu lực của tài khoản**) trên dòng → bảng cây menu × 7 quyền (Truy cập, Thêm, Sửa, Xóa, In, Xuất, Nhập), cộng dồn mọi nhóm của tài khoản. Tài khoản quản trị: "có mọi quyền".
 
-### 4.4 Nhóm quyền – `adm-usergroup` (UI-6.43 – gồm cả Phân quyền)
-Mỗi nhóm là một vai trò. Nhóm có **Tên** tiếng Việt (vd. "Nhân viên kho"), **Mã** (vd. `OPS-WH` – luồng duyệt, bot, nhóm gợi ý theo chức vụ tìm theo mã), **Khối** (Ban điều hành · Vận hành · Kinh doanh · Tài chính – Hỗ trợ · QA / ATTP) và **Mô tả**. 19 nhóm chuẩn: `docs/claude/ORG_STRUCTURE.md` §2; quyền chuẩn từng màn: `docs/claude/MENU5_MATRIX.md`.
-- **Danh sách:** 4 chỉ số – Nhóm quyền (số khối) · Tài khoản có nhóm (bấm → Tài khoản; báo số tài khoản chưa có nhóm) · Nhóm chưa có tài khoản (bấm để lọc) · Đổi trong 7 ngày. Tìm theo tên / mã. Nhóm xếp theo khối; mỗi thẻ: tên, mã, mô tả, số tài khoản · màn hình · loại duyệt, sửa gần nhất. Bấm thẻ → trang nhóm.
-- **Tạo nhóm:** Tên (bắt buộc, không trùng) · Mã (bắt buộc, chữ hoa không dấu, không trùng) · Khối · Mô tả. Nhóm mới chưa có quyền nào.
-- **Sửa:** đổi tên / khối / mô tả thoải mái. **Mã bị khóa** khi đang dùng ở bước duyệt hoặc cấu hình (nhóm gợi ý chức vụ, nhóm nhận cảnh báo duyệt quá hạn).
-- **Ngừng dùng:** chỉ khi nhóm không còn tài khoản và không là người duyệt / trong cấu hình (báo rõ lý do). Không xóa cứng.
-- **Việc cần làm sau MENU-5 (D-79):** chuyển người sang nhóm mới – Trưởng kinh doanh → **Trưởng kinh doanh** (SAL-HEAD), Trưởng mua hàng & kho → **Trưởng mua hàng & kho** (OPS-SCM-HEAD), nhân viên kho → **Nhân viên kho** (OPS-WH) – ở tab **Tài khoản** của trang nhóm hoặc màn Tài khoản.
+### 4.4 Nhóm quyền – `adm-usergroup` (ADM-GRP-1, D-206 – 20/12/2026; gồm cả Phân quyền)
+Mỗi nhóm là một vai trò. Nhóm có **Tên** tiếng Việt (vd. "Nhân viên kho"), **Mã** (vd. `OPS-WH` – luồng duyệt, bot, nhóm gợi ý theo chức vụ tìm theo mã), **Khối** (Ban điều hành · Vận hành · Kinh doanh · Tài chính – Nhân sự · QA / ATTP · Bảo vệ · Hệ thống) và **Mô tả**. 20 vai thực tế: `docs/claude/ORG_STRUCTURE.md`; quyền chuẩn từng màn: `docs/claude/MENU5_MATRIX.md` (bộ sinh mã – ma trận chuẩn).
+- **Kiểu nhóm** (máy tự suy ra, không chọn tay): **Nhóm đủ** (thuộc ma trận chuẩn) · **Cộng thêm** (nhóm của trưởng – dùng *kèm* nhóm gốc, vd. Bếp trưởng kèm Nhân viên bếp; quyền thật = hợp 2 nhóm) · **Vai soi agent** (nhóm cũ đã ngừng, 0 người, agent đọc dữ liệu theo quyền Xem của nhóm) · **Admin cấp tay** (nhóm tạo tay, ngoài ma trận chuẩn – vd. Hỗ trợ vận hành) · **Quản trị** (Quản trị hệ thống – không Ngừng / Xóa) · **Nhóm của agent** (nhóm riêng của tài khoản agent – chỉ xem).
+- **Danh sách:** dải một hàng – số vai thực tế · nhóm đang dùng · tài khoản có nhóm · **tài khoản chưa có nhóm ›** (mở Tài khoản) · nhóm chưa có tài khoản · **nhóm lệch ma trận chuẩn** · nhóm ngừng. Lọc một hàng: tìm tên / mã · **Khối** · **Kiểu** · **Trạng thái** (Đang dùng – mặc định · Ngừng / agent · Tất cả) · **Cần chú ý** (lệch chuẩn hoặc chưa có tài khoản) · Xóa lọc. Bảng: Nhóm · Mã · Khối · Kiểu (nhóm cộng thêm ghi "kèm …") · Tài khoản · **Màn làm / xem** · Loại duyệt · Cần chú ý · Sửa gần nhất · **Sửa** + **⋯** (Mở · Sửa tên / khối / mô tả · Sao chép thành nhóm mới · Thêm tài khoản · Đặt lại theo ma trận chuẩn · Xuất quyền nhóm · Ngừng dùng / Dùng lại · Xóa nhóm). Điện thoại: thẻ, giữ ⋯. **Ma trận quyền mọi nhóm (Excel)** ở đầu màn.
+- **Tạo nhóm / Sao chép:** Tên · Mã (chữ hoa không dấu, không trùng) · Khối · *Bắt đầu từ quyền của* (trống hoặc chép từ nhóm khác) · Mô tả. Nhóm tạo tay là **Admin cấp tay**.
+- **Sửa:** đổi tên / khối / mô tả. **Mã bị khóa** khi nhóm thuộc ma trận chuẩn, là nhóm agent, hoặc đang dùng ở bước duyệt / cấu hình (nhóm gợi ý chức vụ, nhóm nhận cảnh báo duyệt quá hạn).
+- **Ngừng dùng:** nhóm chuyển sang khối "Nhóm cũ – không dùng", ẩn khỏi ô chọn nhóm, **giữ quyền + lịch sử**. Còn tài khoản → bắt buộc chọn **nhóm nhận** (tài khoản được chuyển sang, không ai hết nhóm). Bị chặn khi nhóm đang ở bước duyệt / cấu hình, hoặc là **nhóm duyệt duy nhất** của một loại yêu cầu (cấp quyền duyệt cho nhóm khác trước). **Dùng lại:** chọn khối đang dùng.
+- **Xóa nhóm:** chỉ khi đủ 4 điều kiện – nhóm tạo tay (không thuộc ma trận chuẩn) · 0 tài khoản · không duyệt / không ở luồng duyệt · không agent nào soi; gõ lại mã nhóm để xác nhận, lịch sử giữ lại. Không đủ → hộp thoại nêu lý do (nhóm chuẩn: nút **Ngừng dùng thay thế**).
+- **Đặt lại theo ma trận chuẩn:** đưa các ô lệch về đúng mức chuẩn (ô đúng chuẩn không đổi), ghi Lịch sử.
 
-### 4.5 Trang nhóm – Phân quyền, Tài khoản, Xem trước menu, So sánh, Lịch sử
-Mục menu "Phân quyền" đã bỏ (link cũ `#/adm-permission` mở trang Nhóm quyền). Sửa quyền cần quyền **Sửa** màn Nhóm quyền.
-1. **Phân quyền:** màn hình xếp theo nhóm menu; mỗi màn chọn **mức**: Không · Xem · Xem, in & xuất · Xem & sửa (thêm, sửa, in, xuất) · Toàn quyền (thêm cả xóa, nhập file). Quyền lẻ từ ma trận cũ hiện **Tùy chỉnh** (kèm các quyền đang có) – chọn mức khác để thay. Mục nhóm **Phê duyệt** chỉ có **Không / Được duyệt** (= Truy cập + Sửa trên mục đó, D-31); "Tất cả yêu cầu duyệt" chỉ để xem. "tất cả Xem" / "bỏ hết" áp cho cả nhóm menu; "Chỉ màn có quyền" để gọn.
-   - Đổi bao nhiêu cũng được → thanh **"N thay đổi chưa lưu"** → **Xem lại & lưu** (bảng Trước → Sau) → **Lưu thay đổi**: lưu một lần, có hiệu lực ngay với mọi tài khoản trong nhóm, ghi lịch sử. Nhóm menu tự bật khi có màn được xem, tự tắt khi không còn màn nào. **Bỏ thay đổi** / rời trang sẽ hỏi lại.
-2. **Tài khoản:** danh sách tài khoản trong nhóm (số nhóm của từng tài khoản, trạng thái). **Thêm tài khoản** (tìm, chọn nhiều) · **Bỏ khỏi nhóm** – không bỏ được nếu đó là nhóm duy nhất của tài khoản.
-3. **Xem trước menu:** menu người trong nhóm sẽ thấy, **tính cả thay đổi chưa lưu** – kiểm trước khi lưu.
-4. **So sánh:** chọn nhóm khác → các màn có mức khác nhau (và số màn giống nhau).
-5. **Lịch sử:** sửa nhóm, đổi quyền (ai, lúc nào, Trước → Sau).
+### 4.5 Trang nhóm – Quyền màn hình, Quyền duyệt, Tài khoản, Xem trước menu, So sánh, Lịch sử
+Mục menu "Phân quyền" đã bỏ (link cũ `#/adm-permission?g=…` mở đúng trang nhóm; Cấu hình menu › Mở ma trận quyền lọc sẵn màn). Sửa quyền cần quyền **Sửa** màn Nhóm quyền; người chỉ có quyền Xem thấy mức dạng nhãn, không có nút.
+Đầu trang: **‹ Danh sách** · nhãn kiểu · **‹ n / N ›** (theo bộ lọc của danh sách) · **Xem lại & lưu (n)** khi có thay đổi · ⋯ (Sửa · Sao chép · Đặt lại theo chuẩn · Ngừng dùng · Xóa · Xuất). Dải thông báo theo kiểu nhóm (cộng thêm dùng kèm nhóm nào · vai soi agent · admin cấp tay · lệch chuẩn n ô). Cột trái: thông tin nhóm.
+1. **Quyền màn hình:** màn xếp theo nhóm menu (tab của một màn thụt dưới màn, nhãn **tab**); mỗi màn **5 nút mức liền nhau** – Không · Xem · Xem, in & xuất · Xem & sửa (thêm, sửa) · Toàn quyền (thêm cả xóa, nhập file); máy tính bảng dọc / điện thoại là ô chọn. Dòng đã đổi tô vàng; ô khác ma trận chuẩn có dòng **"chuẩn: …"**. Đầu mỗi nhóm menu: n / m có quyền + **Đặt cả nhóm…**. Lọc **Chỉ màn có quyền** · **Chỉ ô đã đổi / lệch chuẩn**. Quyền lẻ từ ma trận chuẩn (vd. thêm + sửa, không in) hiện ở mức gần nhất kèm dòng "gồm: …"; chọn lại đúng mức chuẩn sẽ ghi đúng các cờ chuẩn.
+2. **Quyền duyệt** (tách khỏi bảng màn): mỗi loại yêu cầu một công tắc **Được duyệt** (= Truy cập + Sửa trên mục "Phê duyệt › …", D-31) + cột **nhóm duyệt khác**.
+   - Đổi bao nhiêu cũng được (cả 2 tab) → **thanh chân** "n thay đổi chưa lưu · có hiệu lực ngay với n tài khoản" → **Xem lại & lưu** (bảng Trước / Sau) → **Lưu thay đổi**: lưu một lần, ghi lịch sử. Nhóm menu tự bật khi có màn được xem, tự tắt khi không còn màn nào. **Bỏ thay đổi** / rời trang / ‹ › sẽ hỏi lại.
+3. **Tài khoản** (vai soi agent: **Agent dùng**): tên đăng nhập, người dùng, **nhóm khác**, trạng thái; **Mở** (trang tài khoản) + ⋯ **Chuyển sang nhóm khác** · **Khóa tài khoản** · **Bỏ khỏi nhóm này** (không bỏ được nhóm duy nhất – dùng Chuyển / Khóa). **Thêm tài khoản** (tìm, chọn nhiều); nhóm cộng thêm chỉ nhận người **đang ở nhóm gốc**; nhóm ngừng / nhóm agent không nhận tài khoản.
+4. **Xem trước menu:** 2 cột **Đang dùng | Sau khi lưu** (màn mới gắn nhãn, báo số màn bị mất); nhóm cộng thêm = hợp với nhóm gốc.
+5. **So sánh:** chọn nhóm khác → các màn có mức khác nhau (và số màn giống nhau).
+6. **Lịch sử:** tạo / sửa nhóm, đổi quyền, đặt lại theo chuẩn, sao chép, ngừng / dùng lại (ai, lúc nào, Trước → Sau).
 
 **Quyền Duyệt** không phải cột riêng: mỗi loại duyệt là một mục menu **"Phê duyệt › …"** (nhóm Phê duyệt). Cấp **Truy cập + Sửa** trên mục đó = được duyệt loại đó. Danh sách mục duyệt:
 
@@ -285,7 +289,7 @@ Chỉ xem / lọc / xuất. Audit log ghi mọi thêm / sửa / xóa; tab **Lị
 | Hồ sơ này đã có tài khoản đăng nhập (…) | Mỗi hồ sơ 1 tài khoản – dùng tài khoản cũ |
 | Không tìm thấy nhóm người dùng | Nhóm đã xóa – tải lại trang |
 | Đường dẫn … đã tồn tại | MetaLink menu trùng – sửa đường dẫn |
-| Người dùng báo "không có quyền truy cập màn hình này" | Nhóm quyền › trang nhóm của họ › Phân quyền: chọn mức **Xem** cho màn đó → Xem lại & lưu; người dùng tải lại trang |
+| Người dùng báo "không có quyền truy cập màn hình này" | Nhóm quyền › trang nhóm của họ › Quyền màn hình: chọn mức **Xem** cho màn đó → Xem lại & lưu; người dùng tải lại trang |
 | Người dùng có quyền mà nút vẫn mờ | Thiếu quyền Thêm / Sửa / Xuất của màn đó |
 | Người dùng không duyệt được | Cấp mục **Phê duyệt › …** đúng loại (Truy cập + Sửa) |
 | … «…» không có trong danh mục (…) | Giá trị phải chọn trong danh sách – xem 4.8c; cần giá trị mới → IT bổ sung danh mục |

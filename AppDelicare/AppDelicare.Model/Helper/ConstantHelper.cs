@@ -238,6 +238,24 @@ namespace AppDelicare.Model.Helper
             public static readonly string GroupUsersRemoved = "Đã bỏ {0} tài khoản khỏi nhóm, bỏ qua {1}";
             public static readonly string GroupRetireBlocked = "Không ngừng dùng được: nhóm còn {0} tài khoản, {1}";
             public static readonly string GroupRetired = "Đã ngừng dùng nhóm";
+            // ADM-GRP-1 (D-206) – kiểu nhóm, ngừng / dùng lại / xóa / sao chép / đặt lại theo chuẩn.
+            public static readonly string GroupNoAccounts = "Nhóm ngừng dùng / nhóm của agent không nhận tài khoản";
+            public static readonly string GroupHeadNeedsBase = "{0}: chưa ở nhóm gốc {1}";
+            public static readonly string GroupAlreadyRetired = "Nhóm đã ngừng dùng";
+            public static readonly string GroupNotRetired = "Nhóm đang dùng – không cần dùng lại";
+            public static readonly string GroupRetireNotAllowed = "Không ngừng dùng được: {0}";
+            public static readonly string GroupReceiverRequired = "Nhóm còn {0} tài khoản – chọn nhóm nhận tài khoản trước khi ngừng";
+            public static readonly string GroupReceiverInvalid = "Nhóm nhận phải là nhóm đang dùng khác, không phải nhóm cộng thêm hay nhóm của agent";
+            public static readonly string GroupSoleApprover = "nhóm là nhóm duyệt duy nhất của: {0} – cấp quyền duyệt cho nhóm khác trước";
+            public static readonly string GroupRetiredMoved = "Đã ngừng dùng nhóm, chuyển {0} tài khoản sang {1}";
+            public static readonly string GroupReactivated = "Đã dùng lại nhóm";
+            public static readonly string GroupBlockRequired = "Chọn khối đang dùng cho nhóm";
+            public static readonly string GroupDeleteConfirm = "Gõ đúng mã nhóm {0} để xác nhận xóa";
+            public static readonly string GroupDeleteBlocked = "Chưa xóa được: {0}";
+            public static readonly string GroupDeleted = "Đã xóa nhóm";
+            public static readonly string GroupCopied = "Đã tạo nhóm {0}, chép {1} dòng quyền";
+            public static readonly string GroupResetDone = "Đã đặt lại {0} ô theo ma trận chuẩn";
+            public static readonly string GroupNoStandard = "Nhóm không có ma trận chuẩn (nhóm tạo tay)";
             public static readonly string RoleSavedMany = "Đã lưu {0} thay đổi quyền";
             public static readonly string MenuNotFound = "Menu không tồn tại: {0}";
             public static readonly string MenuCycle = "Sắp xếp tạo vòng lặp cha – con";

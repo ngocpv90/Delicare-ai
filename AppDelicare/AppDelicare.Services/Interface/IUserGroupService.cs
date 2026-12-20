@@ -18,5 +18,11 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<AppDelicare.Model.Model.AccountBulkResultModel>> RemoveUsers(AppDelicare.Model.Model.UserGroupUsersRequest request);
         public Task<IResult<AppDelicare.Model.Model.UserGroupDetailModel>> GetDetail(Guid id);
         public Task<IResult<bool>> Retire(AppDelicare.Model.Model.UserGroupStatusRequest request);
+        // ADM-GRP-1 (D-206)
+        public Task<IResult<bool>> Reactivate(AppDelicare.Model.Model.UserGroupStatusRequest request);
+        public Task<IResult<AppDelicare.Model.Model.UserGroupDeleteCheckModel>> GetDeleteCheck(Guid id);
+        public Task<IResult<bool>> DeleteGroup(AppDelicare.Model.Model.UserGroupDeleteRequest request);
+        public Task<IResult<Guid>> Copy(AppDelicare.Model.Model.UserGroupCopyRequest request);
+        public Task<IResult<int>> ResetToStandard(AppDelicare.Model.Model.UserGroupStatusRequest request);
     }
 }
