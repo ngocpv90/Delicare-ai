@@ -48,7 +48,7 @@
     const unitBy = {}; Store.rows('OrganizationUnit').forEach(o => { unitBy[o.Id] = o; });
     // Đơn vị kèm mọi đơn vị cha → chọn đơn vị cha gồm cả đơn vị con (như ô chọn đơn vị cũ).
     const unitChain = r => { const out = [], seen = new Set(); for (let u = r.employeeId && empUnit[r.employeeId]; u && !seen.has(u); u = unitBy[u] && unitBy[u].ParentId) { seen.add(u); out.push(u); } return out; };
-    const KIND = { EMPLOYEE: 'Nhân viên', SYSTEM: 'Hệ thống', CUSTOMER: 'Khách hàng' };
+    const KIND = { EMPLOYEE: 'Nhân viên', OTHER: 'Không phải nhân viên', SYSTEM: 'Hệ thống', CUSTOMER: 'Khách hàng' };
     const longOff = r => r.isActive && (r.inactiveDays == null || r.inactiveDays >= warnDays);
     const bulk = (k, ids, clear) => {
       const done = r => { const sk = (r.data && r.data.listSkipped) || []; UI.toast(esc(r.res && r.res.responseMessage || 'Đã cập nhật') + (sk.length ? '<br><span class="small">' + sk.slice(0, 4).map(esc).join('<br>') + '</span>' : ''), sk.length ? 'warn' : 'ok'); clear(); re(); };
@@ -60,7 +60,7 @@
         onMount: (m, close) => { gp = APP.groupPick.mount(m.querySelector('#bgP'), { value: 'id', open: true, withSystem: admin }); m.querySelector('#bgGo').onclick = () => { const g = gp.ids(); if (!g.length) return UI.toast('Chọn nhóm quyền', 'err');
           Store.act('User/SetGroupsMany', { json: k === 'add' ? { userIds: ids, addGroupIds: g } : { userIds: ids, removeGroupIds: g }, tables: ['UserClaim'] }).then(r => { if (r.ok) { close(); done(r); } }); }; } });
     };
-    const filters = [{ k: 'kind', label: 'Loại', get: r => r.kind, order: ['EMPLOYEE', 'SYSTEM', 'CUSTOMER'], fmt: v => KIND[v] || v },
+    const filters = [{ k: 'kind', label: 'Loại', get: r => r.kind, order: ['EMPLOYEE', 'OTHER', 'SYSTEM', 'CUSTOMER'], fmt: v => KIND[v] || v },
       { k: 'st', label: 'Trạng thái', get: r => r.status, order: Object.keys(ST), fmt: v => (ST[v] || [v])[0] },
       { k: 'grp', label: 'Nhóm quyền', get: r => ((r.listGroup || []).length ? r.listGroup : ['__none']), fmt: v => (v === '__none' ? 'Chưa có nhóm' : v) },
       { k: 'unit', label: 'Đơn vị', get: unitChain, fmt: v => (unitBy[v] && (unitBy[v].Name || unitBy[v].Code)) || 'Đơn vị khác' }];
@@ -79,8 +79,9 @@
       select: canEdit ? { set: st.sel, wire: (bb, ids, clear) => bb.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => bulk(b.dataset.bk, ids, clear)),
         bar: () => '<button class="btn sm" data-bk="add">Thêm nhóm quyền</button><button class="btn sm" data-bk="rm">Bỏ nhóm quyền</button><button class="btn sm danger" data-bk="lock">Khóa</button>' } : null,
       cols: [{ k: 'userName', label: 'Tên đăng nhập', render: r => `<span class="mono">${esc(r.userName || '')}</span>` },
-        { k: 'kind', label: 'Người dùng', text: r => [r.fullName, r.employeeCode, r.positionName, r.unitName].join(' '), sortv: r => (r.kind === 'EMPLOYEE' ? '0' : '1') + (r.userName || ''),
+        { k: 'kind', label: 'Người dùng', text: r => [r.fullName, r.employeeCode, r.positionName, r.unitName].join(' '), sortv: r => (r.kind === 'EMPLOYEE' ? '0' : r.kind === 'OTHER' ? '1' : '2') + (r.userName || ''),
           render: r => (r.kind === 'EMPLOYEE' ? `<span class="dl-nm">${esc(r.fullName || '')}</span><div class="small muted">${esc([r.employeeCode, r.positionName, r.unitName].filter(Boolean).join(' · '))}</div>${r.employeeStatus === 'Resigned' ? '<div class="small bad">đã nghỉ việc</div>' : r.employeeStatus === 'Inactive' ? '<div class="small warn">tạm nghỉ</div>' : ''}`
+            : r.kind === 'OTHER' ? `<span class="dl-nm">${esc(r.fullName || '')}</span><div class="small muted">Không phải nhân viên</div>`
             : r.kind === 'CUSTOMER' ? '<span class="muted">Tài khoản khách hàng</span>' : `<span class="muted">Tài khoản hệ thống</span>${r.fullName ? `<div class="small">${esc(r.fullName)}</div>` : ''}${r.isAdmin ? ' ' + UI.tag('quản trị', 'purple') : ''}`) },
         { k: 'grp', label: 'Nhóm quyền', text: r => (r.listGroup || []).join(' '), sortv: r => (r.listGroup || [])[0] || 'zz',
           render: r => `<div class="dl-multi">${(r.listGroup || []).map(g => `<span class="tag">${esc(g)}</span>`).join('') || '<span class="bad small">chưa có nhóm</span>'}</div>${conf.has(r.id) ? `<div class="small warn" title="${esc(conf.get(r.id).join('; '))}">${I('alert')} Kiêm nhiệm xung đột</div>` : ''}` },
@@ -177,7 +178,7 @@
   }
   function detail(r, canEdit, admin, re) {
     UI.drawer({ title: esc(r.userName || ''), sub: esc(r.fullName || (r.kind === 'SYSTEM' ? 'Tài khoản hệ thống' : '')), width: 640, tabs: [
-      { label: 'Thông tin', html: `<div class="kv"><div><label>Loại</label><span>${r.kind === 'EMPLOYEE' ? 'Nhân viên' : r.kind === 'SYSTEM' ? 'Hệ thống' : 'Khách hàng'}${r.isAdmin ? ' · quản trị' : ''}</span></div><div><label>Trạng thái</label><span>${esc((ST[r.status] || ST.ACTIVE)[0])}</span></div><div><label>Nhân viên</label><span>${esc([r.employeeCode, r.fullName].filter(Boolean).join(' · ') || '–')}</span></div><div><label>Chức vụ · đơn vị</label><span>${esc([r.positionName, r.unitName].filter(Boolean).join(' · ') || '–')}</span></div><div><label>Truy cập gần nhất</label><span>${r.lastAccess ? U.dt(r.lastAccess) : 'chưa đăng nhập'}</span></div><div><label>Bot</label><span>${r.botLinked ? 'Đã liên kết' : 'Chưa liên kết'}</span></div></div><div class="row-flex mt" style="gap:6px"><a class="btn sm" href="${APP.href('adm-access-log?user=' + r.id)}">Lịch sử truy cập</a></div>` },
+      { label: 'Thông tin', html: `<div class="kv"><div><label>Loại</label><span>${r.kind === 'EMPLOYEE' ? 'Nhân viên' : r.kind === 'OTHER' ? 'Không phải nhân viên' : r.kind === 'SYSTEM' ? 'Hệ thống' : 'Khách hàng'}${r.isAdmin ? ' · quản trị' : ''}</span></div><div><label>Trạng thái</label><span>${esc((ST[r.status] || ST.ACTIVE)[0])}</span></div><div><label>Nhân viên</label><span>${esc([r.employeeCode, r.fullName].filter(Boolean).join(' · ') || '–')}</span></div><div><label>Chức vụ · đơn vị</label><span>${esc([r.positionName, r.unitName].filter(Boolean).join(' · ') || '–')}</span></div><div><label>Truy cập gần nhất</label><span>${r.lastAccess ? U.dt(r.lastAccess) : 'chưa đăng nhập'}</span></div><div><label>Bot</label><span>${r.botLinked ? 'Đã liên kết' : 'Chưa liên kết'}</span></div></div><div class="row-flex mt" style="gap:6px"><a class="btn sm" href="${APP.href('adm-access-log?user=' + r.id)}">Lịch sử truy cập</a></div>` },
       { label: 'Nhóm & quyền', html: p => { setTimeout(() => { const b = p.querySelector('#dEff'); if (b) b.onclick = () => run('eff', r, re); }); return `<div>${(r.listGroup || []).map(g => UI.tag(g, 'blue')).join(' ') || 'Chưa có nhóm'}</div><button class="btn sm mt" id="dEff">Xem quyền hiệu lực</button>`; } },
       { label: 'Lịch sử', html: p => (UI.history ? UI.history('User', r.id, p) : '') },
     ] });
@@ -210,7 +211,7 @@
   // ---------- UI-6.49 (7): trang chi tiết tài khoản toàn màn (#/adm-user-detail?id=) – User/GetOverview, quyền theo adm-user ----------
   const D = APP.D360;
   if (D && D.page) {
-    const kindVi = k => k === 'EMPLOYEE' ? 'Nhân viên' : k === 'SYSTEM' ? 'Hệ thống' : 'Khách hàng';
+    const kindVi = k => k === 'EMPLOYEE' ? 'Nhân viên' : k === 'OTHER' ? 'Không phải nhân viên' : k === 'SYSTEM' ? 'Hệ thống' : 'Khách hàng';
     const dt = v => (v ? U.dt(v) : '–');
     D.page({
       id: 'adm-user-detail', screen: 'adm-user', table: 'User', kind: 'profile', nav: true, // DMTC-4.4: ‹ n / N › theo danh sách tài khoản đang lọc

@@ -275,6 +275,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string AccountEmployeeNoCode = "Nhân viên chưa có mã – không đặt được tên đăng nhập";
             public static readonly string AccountEmployeeNotWorking = "Nhân viên không còn làm việc – không cấp / mở lại tài khoản";
             public static readonly string AccountNoGroup = "Chưa chọn nhóm quyền cho tài khoản";
+            public static readonly string AccountPersonNoName = "Nhập họ tên người dùng tài khoản";
             public static readonly string AccountGroupUnknown = "Không có nhóm quyền: {0}";
             public static readonly string AccountNoUser = "Nhân viên chưa có tài khoản";
             public static readonly string AccountNotLocked = "Tài khoản đang mở – không cần mở lại";
