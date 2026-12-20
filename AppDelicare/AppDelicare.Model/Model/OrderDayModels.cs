@@ -81,6 +81,9 @@ namespace AppDelicare.Model.Model
         public decimal Amount { get; set; }
         public List<OrderDayMealModel> ListMeal { get; set; } = [];
         public List<OrderDayAttentionModel> ListAttention { get; set; } = [];
+        /// <summary>MENU-SET-3 (D-207 g): "Trưa: Gà nấu nấm 440 · Thịt luộc mắm tép 10" – cột Menu trong ngày; có menu thêm (lọc).</summary>
+        public string? MenuText { get; set; }
+        public bool HasExtra { get; set; }
     }
 
     public class OrderDayMealModel
@@ -95,6 +98,12 @@ namespace AppDelicare.Model.Model
     {
         public int OptionNo { get; set; }
         public decimal Quantity { get; set; }
+        /// <summary>MENU-SET-3 (D-207 g): tên / mã menu của lựa chọn, mặc định (LC1) hay menu thêm, FC theo giá khách.</summary>
+        public string? SetName { get; set; }
+        public string? SetCode { get; set; }
+        public bool IsDefault { get; set; }
+        public decimal? FcPct { get; set; }
+        public bool FcOver { get; set; }
     }
 
     public class OrderDayAttentionModel

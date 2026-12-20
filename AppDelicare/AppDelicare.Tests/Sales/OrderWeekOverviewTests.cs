@@ -128,7 +128,7 @@ namespace AppDelicare.Tests.Sales
         }
 
         [Fact]
-        public async Task Fill_from_forecast_splits_options_by_four_week_ratio_and_does_not_save()
+        public async Task Fill_from_forecast_puts_all_into_default_menu_and_does_not_save()
         {
             var s = await SeedAsync("OWV2");
             // 4 thứ Hai trước: SANG LC1 2.000, LC2 1.000 (tỉ lệ 2 : 1), LC3 không đặt.
@@ -149,9 +149,9 @@ namespace AppDelicare.Tests.Sales
             var week = (await c.GetResultAsync($"/api/Order/FillWeekFromForecast?customerId={s.Customer}&deliveryLocationId={s.LocA}&weekStart={Monday:yyyy-MM-dd}")).Ok();
             var rows = week.GetProperty("listRow").EnumerateArray().ToList();
             decimal Q(string meal, int opt, int day) => rows.Single(r => r.GetProperty("mealType").GetString() == meal && r.GetProperty("menuOptionNo").GetInt32() == opt).GetProperty("listCell")[day].GetProperty("quantity").GetDecimal();
-            Q("SANG", 1, 0).Should().Be(201, "301 × 2/3 = 200,67 → 200 + phần lẻ 1 vào lựa chọn lớn nhất");
-            Q("SANG", 2, 0).Should().Be(100);
-            Q("SANG", 3, 0).Should().Be(0);
+            // MENU-SET-3 (D-207 e, j): tuần mới chưa có menu thêm → số dự báo dồn hết vào menu mặc định (LC1), không chia theo tỉ lệ lựa chọn cũ.
+            Q("SANG", 1, 0).Should().Be(301);
+            rows.Should().NotContain(r => r.GetProperty("mealType").GetString() == "SANG" && r.GetProperty("menuOptionNo").GetInt32() > 1, "chưa đặt menu thêm → không có hàng LC2 / LC3");
             Q("TRUA", 1, 0).Should().Be(450);
             Q("TRUA", 1, 1).Should().Be(0, "ngày không có dự báo để trống");
             (await _factory.QueryAsync(db => db.Order.CountAsync(o => o.DeliveryLocationId == s.LocA && o.MealDate >= Monday))).Should().Be(0, "chỉ trả về, không lưu");

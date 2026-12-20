@@ -248,6 +248,25 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>MENU-SET-4 (D-207 j): giá vốn chuẩn / biên của tuần theo menu và theo khách (đơn chưa hủy). Quyền Xem.</summary>
+        [HttpGet("GetWeekMargin")]
+        public async Task<IActionResult> GetWeekMargin([FromQuery] AppDelicare.Model.Model.MenuWeekRequest request)
+        {
+            try
+            {
+                if (null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.GetWeekMargin(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetWeekMargin: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>UI-6.11: lưu 1 ô (JSON) – tạo / đổi / xóa món; chỉ Nháp. Quyền Sửa.</summary>
         [HttpPost("SaveCell")]
         public async Task<IActionResult> SaveCell([FromBody] AppDelicare.Model.Model.MenuCellRequest request)

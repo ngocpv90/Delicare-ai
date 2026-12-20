@@ -39,6 +39,11 @@ namespace AppDelicare.Services.Interface
         // MENU-SET-2 (D-207 c, d): thực đơn tuần theo menu
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> SetCell(AppDelicare.Model.Model.MenuSetCellRequest request);
         public Task<IResults<AppDelicare.Model.Model.MenuWeekSetOptionModel>> GetCellSets(AppDelicare.Model.Model.MenuSetCellRequest request);
+        // MENU-SET-3: menu thêm theo khách (lựa chọn LC2.. của thực đơn tuần) – gọi từ OrderService.
+        public Task<List<AppDelicare.Model.Model.MenuWeekSetOptionModel>> SetOptionsForMealAsync(string mealType);
+        public Task<(int? OptionNo, bool Created, string? Error)> EnsureSetOptionAsync(Guid menuId, string mealType, DateTime mealDate, Guid setId);
+        public Task<int> CleanupSetOptionsAsync(Guid menuId, DateTime mealDate);
+        public Task<IResult<AppDelicare.Model.Model.MenuWeekMarginModel>> GetWeekMargin(AppDelicare.Model.Model.MenuWeekRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> SuggestWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> ClearWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> RecallWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);

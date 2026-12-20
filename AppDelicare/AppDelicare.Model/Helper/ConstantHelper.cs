@@ -717,6 +717,17 @@ namespace AppDelicare.Model.Helper
             public static readonly string MenuSetDishInUse = "Món đang có trong menu đang dùng: {0} – bỏ món khỏi các menu này hoặc ngừng menu trước";
             // MENU-SET-2 (D-207 c, d): Thực đơn tuần theo menu
             public static readonly string MenuWeekSetOverCap = "Menu \"{0}\" vượt trần giá của bữa – không dùng được";
+            public static readonly string OrderSetNoDefault = "Ô này chưa có menu mặc định trong thực đơn tuần – chưa thêm menu được";
+            public static readonly string OrderSetIsDefault = "Menu \"{0}\" đang là menu mặc định của bữa – chọn menu khác";
+            public static readonly string OrderSetTooManyOptions = "Bữa này đã có 9 lựa chọn trong ngày – không thêm được menu";
+            public static readonly string OrderSetMaxPerMeal = "Điểm giao đã có {0} menu cho bữa này (tối đa {0}) – bỏ bớt menu thêm trước";
+            public static readonly string OrderSetDefaultShort = "Suất mặc định chỉ còn {0} – không chuyển được {1} suất sang menu thêm";
+            public static readonly string OrderSetNotFound = "Không tìm thấy menu thêm này của điểm giao trong ngày";
+            public static readonly string OrderSetNeedSet = "Chọn menu cần thêm";
+            public static readonly string OrderSetDayLocked = "{0} – thêm / đổi menu sau giờ chốt dùng Đổi món";
+            public static readonly string OrderSetNoMenu = "Ngày {0} chưa có thực đơn tuần cho bữa này";
+            public static readonly string OrderSetSaved = "Đã lưu: {0} – {1} suất (mặc định còn {2})";
+            public static readonly string OrderSetRemoved = "Đã bỏ menu thêm – {0} suất trở về menu mặc định";
             public static readonly string MenuWeekSetUnusable = "Menu \"{0}\" đang ngừng hoặc có món chưa có công thức khóa – không dùng được";
             public static readonly string MenuWeekSetWrongMeal = "Menu \"{0}\" không gắn bữa {1}";
             public static readonly string MenuWeekSetSameDay = "Menu \"{0}\" đã dùng ở bữa khác trong ngày – chọn menu khác";

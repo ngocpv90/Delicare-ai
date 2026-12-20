@@ -47,6 +47,27 @@ namespace AppDelicare.Model.Request.Custom
         public decimal Quantity { get; set; }
     }
 
+    /// <summary>
+    /// MENU-SET-3 (D-207 f, g): thêm menu cho điểm giao (<see cref="SetId"/> = menu trong Danh sách menu) hoặc sửa số menu thêm đã có (<see cref="MenuOptionNo"/> ≥ 2).
+    /// Suất chuyển từ / về hàng Mặc định – tổng bữa không đổi; về 0 → bỏ lựa chọn.
+    /// </summary>
+    public class OrderWeekSetRequest
+    {
+        [Required]
+        public Guid CustomerId { get; set; }
+        [Required]
+        public Guid DeliveryLocationId { get; set; }
+        [Required]
+        public DateTime MealDate { get; set; }
+        [Required]
+        public Guid ContractMealId { get; set; }
+        public Guid? ShiftId { get; set; }
+        public Guid? SetId { get; set; }
+        [Range(2, 9)]
+        public int? MenuOptionNo { get; set; }
+        public decimal Quantity { get; set; }
+    }
+
     /// <summary>ORD-OPT-1.5: tải phiếu đăng ký (Excel) lên – đọc vào lưới, chưa lưu.</summary>
     public class OrderWeekSlipImportRequest
     {

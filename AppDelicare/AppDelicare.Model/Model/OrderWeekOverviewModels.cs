@@ -70,6 +70,10 @@ namespace AppDelicare.Model.Model
         public DateTime? SentAt { get; set; }
         public string? SentChannel { get; set; }
         public bool HasSuggestion { get; set; }
+        /// <summary>MENU-SET-3 (D-207 e): số ô (ngày × bữa) có menu thêm, số ô vượt FC theo giá khách, tên menu thêm (rê chuột).</summary>
+        public int ExtraSets { get; set; }
+        public int FcOverCells { get; set; }
+        public List<string> ListExtraText { get; set; } = [];
     }
 
     /// <summary>Ô ngày: NONE / DRAFT / SUBMITTED (khách gửi – chờ xác nhận) / CONFIRMED / LOCKED (đã chốt trở đi) / NOCONTRACT.</summary>

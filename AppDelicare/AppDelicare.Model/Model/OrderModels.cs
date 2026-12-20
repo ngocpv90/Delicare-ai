@@ -55,6 +55,13 @@ namespace AppDelicare.Model.Model
         /// <summary>Tên món nối bằng " · ".</summary>
         public string? DishText { get; set; }
         public List<MenuOptionDishModel> ListDish { get; set; } = [];
+        /// <summary>MENU-SET-3/4: menu nguồn của lựa chọn (MenuLine.SourceMenuId) + giá NL / suất (Σ Dish.StandardCost × PortionQty).</summary>
+        public Guid? SetId { get; set; }
+        public string? SetCode { get; set; }
+        public string? SetName { get; set; }
+        public decimal Cost { get; set; }
+        /// <summary>"Tên menu: món · món" (in / đối soát / bù suất hiện tên menu); chưa gắn menu = DishText.</summary>
+        public string? Label => SetName == null ? DishText : SetName + ": " + DishText;
     }
 
     public class MenuOptionDishModel

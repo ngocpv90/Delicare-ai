@@ -221,6 +221,9 @@ namespace AppDelicare.Services.Implement
             }
             model.DupMainCells = model.ListSetCell.Count(c => c.DupMain);
             model.ExtraCount = model.ListSetCell.Sum(c => c.ExtraCount);
+            model.MaxSetsPerMeal = Math.Max(1, _rules.Menu.MaxSetsPerMeal);
+            model.ListOverSets = model.ListSetCell.Where(c => c.ExtraCount + 1 > model.MaxSetsPerMeal)
+                .Select(c => $"{DayLabel(c.Day)} {MealName(c.MealType)}: {c.ExtraCount + 1} menu").ToList();
             // Số của tuần theo ô menu (thay cách đếm theo nhóm món – tin bot đọc lại đúng các trường cũ).
             model.EmptyCells = model.ListSetCell.Count(c => c.ListDish.Count == 0);
             model.DuplicateMain = model.DupMainCells;

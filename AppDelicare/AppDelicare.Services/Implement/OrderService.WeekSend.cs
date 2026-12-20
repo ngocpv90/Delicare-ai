@@ -319,13 +319,33 @@ namespace AppDelicare.Services.Implement
                     refused.Add(DayCodes[index]);
                     continue;
                 }
+                // MENU-SET-3 (D-207 e): chia tổng theo bữa (giữ tỉ lệ các bữa như cũ); trong bữa giữ số menu thêm, phần còn lại **dồn vào Mặc định**
+                // (tổng bữa nhỏ hơn số menu thêm → giảm menu thêm theo tỉ lệ).
+                var groups = rows.GroupBy(r => (r.ContractMealId, r.ShiftId)).Select(g => g.OrderByDescending(r => r.IsDefault).ToList()).ToList();
                 decimal current = rows.Sum(r => r.ListCell[index].Quantity);
-                var qs = rows.Select(r => current > 0 ? Math.Floor(qty * r.ListCell[index].Quantity / current) : 0m).ToList();
-                int top = current > 0 ? rows.FindIndex(r => r.ListCell[index].Quantity == rows.Max(x => x.ListCell[index].Quantity)) : 0;
-                qs[top] += qty - qs.Sum();
-                for (int k = 0; k < rows.Count; k++)
+                var gq = groups.Select(g => current > 0 ? Math.Floor(qty * g.Sum(r => r.ListCell[index].Quantity) / current) : 0m).ToList();
+                int top = current > 0 ? gq.IndexOf(gq.Max()) : 0;
+                gq[top] += qty - gq.Sum();
+                for (int k = 0; k < groups.Count; k++)
                 {
-                    cells.Add(new OrderWeekCellRequest { MealDate = day, ContractMealId = rows[k].ContractMealId, ShiftId = rows[k].ShiftId, MenuOptionNo = rows[k].MenuOptionNo, Quantity = qs[k] });
+                    var g = groups[k];
+                    var extras = g.Where(r => !r.IsDefault).ToList();
+                    decimal extraSum = extras.Sum(r => r.ListCell[index].Quantity);
+                    var eq = extras.Select(r => extraSum > gq[k] && extraSum > 0 ? Math.Floor(gq[k] * r.ListCell[index].Quantity / extraSum) : r.ListCell[index].Quantity).ToList();
+                    var def = g.FirstOrDefault(r => r.IsDefault);
+                    decimal defQty = gq[k] - eq.Sum();
+                    if (def == null && extras.Count > 0)
+                    {
+                        eq[0] += defQty;
+                    }
+                    if (def != null)
+                    {
+                        cells.Add(new OrderWeekCellRequest { MealDate = day, ContractMealId = def.ContractMealId, ShiftId = def.ShiftId, MenuOptionNo = def.MenuOptionNo, Quantity = defQty });
+                    }
+                    for (int e = 0; e < extras.Count; e++)
+                    {
+                        cells.Add(new OrderWeekCellRequest { MealDate = day, ContractMealId = extras[e].ContractMealId, ShiftId = extras[e].ShiftId, MenuOptionNo = extras[e].MenuOptionNo, Quantity = eq[e] });
+                    }
                 }
                 done.Add($"{DayCodes[index]} {DeliveryRules.Num(qty)}");
             }

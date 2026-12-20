@@ -14,13 +14,14 @@
   const mondayOf = d => { const x = new Date(d + 'T00:00'); return U.addDays(d, -((x.getDay() + 6) % 7)); };
   const dm = d => U.date(U.day(d)).slice(0, 5);
   const hm = d => d ? String(d).slice(11, 16) : '';
-  const st = { week: '', data: null, key: '', tab: 'grid', chg: null };
-  const TABS = [['grid', 'Lịch tuần'], ['extra', 'Menu thêm theo khách'], ['chg', 'Đổi món'], ['hist', 'Lịch sử']];
+  const st = { week: '', data: null, key: '', tab: 'grid', chg: null, mg: null };
+  // MENU-SET-4 (D-207 j): tab Giá vốn & biên – theo menu và theo khách (Menu/GetWeekMargin).
+  const TABS = [['grid', 'Lịch tuần'], ['extra', 'Menu thêm theo khách'], ['margin', 'Giá vốn & biên'], ['chg', 'Đổi món'], ['hist', 'Lịch sử']];
 
   function load(force) {
     const key = st.week;
     if (!force && st.key === key && st.data) return Promise.resolve(st.data);
-    st.key = key; st.chg = null;
+    st.key = key; st.chg = null; st.mg = null;
     return Store.query('Menu/GetWeek', { WeekStart: st.week }).then(x => { if (st.key !== key) return null; st.data = x.ok ? x.data : null; if (!x.ok) UI.toast(esc(x.message || 'Không tải được thực đơn tuần'), 'err'); return st.data; });
   }
 
@@ -81,6 +82,8 @@
     if (s === 'RETURNED') out.push(`<div class="notice warn">${I('alert')}<div><b>COO trả lại ${hm(d.returnedAt)} ${d.returnedAt ? dm(d.returnedAt) : ''}${d.returnedBy ? ' – ' + esc(d.returnedBy) : ''}:</b> “${esc(d.returnReason || '')}”.${canEdit ? ' Sửa rồi gửi duyệt lại.' : ''}</div></div>`);
     if (s === 'PUBLISHED') out.push(`<div class="notice info">${I('help')}<div>Đã công bố${d.publishedAt ? ` ${hm(d.publishedAt)} ${dm(d.publishedAt)}` : ''}. Khách đăng ký suất theo menu mặc định; NV kinh doanh thêm menu theo khách ở Đăng ký suất tuần. Đổi món trong ngày: bấm ô → <strong>Đổi món</strong> (chỉ ngày đó).</div></div>`);
     if (d.editable && d.repeatCells) out.push(`<div class="notice warn">${I('alert')}<div>Có ${U.num(d.repeatCells)} ô lặp menu trong tuần (tô vàng) – Danh sách menu chưa đủ menu cho 1 tuần không lặp. Tạo thêm menu ở <a href="${APP.href('menu-set')}">Danh sách menu</a> hoặc chọn tay.</div></div>`);
+    // MENU-SET-3 (D-207 f): bữa có > MaxSetsPerMeal menu (mặc định + menu thêm của các khách) – bếp nấu nhiều loại, chỉ cảnh báo.
+    if ((d.listOverSets || []).length) out.push(`<div class="notice warn">${I('alert')}<div>Bữa có nhiều hơn ${U.num(d.maxSetsPerMeal || 3)} menu (gồm menu thêm theo khách): ${esc(d.listOverSets.join(' · '))} – bếp nấu nhiều loại, xem tab <strong>Menu thêm theo khách</strong>.</div></div>`);
     if (d.lockNote) out.push(`<div class="notice warn">${I('lock')}<div>${esc(d.lockNote)}</div></div>`);
     return out.join('');
   }
@@ -101,6 +104,7 @@
     const box = el.querySelector('#mwsBody');
     if (!d.menuId) { box.innerHTML = `<div class="empty">Tuần này chưa có thực đơn. ${Store.perm(f.id).add !== false ? 'Bấm <b>Tạo thực đơn tuần</b> – hệ thống gợi ý cả tuần từ Danh sách menu.' : ''}</div>`; return; }
     if (st.tab === 'extra') return extraTab(box, d);
+    if (st.tab === 'margin') return marginTab(box, d);
     if (st.tab === 'chg') return chgTab(box, d);
     if (st.tab === 'hist') return histTab(box, d);
     gridTab(el, f, box, d);
@@ -213,6 +217,23 @@
     box.innerHTML = `<div class="notice info">${I('help')}<div>Menu do NV kinh doanh thêm cho từng điểm giao ở Đăng ký suất tuần – tự thành lựa chọn của ngày, bếp nấu thêm; không cần COO duyệt lại.</div></div>` + (list.length
       ? `<div class="table-wrap"><table class="table"><thead><tr><th>Ngày</th><th>Bữa</th><th>Menu</th><th>Khách – điểm giao</th><th class="num">Suất</th></tr></thead><tbody>${list.map(x => `<tr><td>${DOW[x.day - 1]} ${dm(x.date)}</td><td>${esc(x.mealName || '')}</td><td><b>${esc(x.setName || '')}</b> <span class="small muted">${esc(x.setCode || '')}</span></td><td>${esc(x.customerName || '')}${x.locationName ? ' – ' + esc(x.locationName) : ''}</td><td class="num">${U.num(x.quantity)}</td></tr>`).join('')}</tbody></table></div>`
       : '<div class="empty">Tuần này chưa có menu thêm theo khách.</div>');
+  }
+  function marginTab(box, d) {
+    const key = st.week;
+    if (!st.mg || st.mg.key !== key) box.innerHTML = '<div class="muted small mws-pad">Đang tính giá vốn…</div>';
+    (st.mg && st.mg.key === key ? Promise.resolve(st.mg.data) : Store.query('Menu/GetWeekMargin', { WeekStart: st.week }).then(x => { if (!x.ok) UI.toast(esc(x.message || 'Không tính được giá vốn'), 'err'); st.mg = { key, data: x.ok ? x.data : null }; return st.mg.data; })).then(m => {
+      if (!box.isConnected || st.tab !== 'margin') return;
+      if (!m || !m.portions) { box.innerHTML = '<div class="empty">Tuần này chưa có đơn đặt suất – chưa tính được giá vốn / biên.</div>'; return; }
+      const fc = r => `<span class="ow-fc${r.fcOver ? ' over' : ''}">${pct(r.fcPct)}</span>`;
+      const tbl = (list, first, note) => `<div class="table-wrap"><table class="table"><thead><tr><th>${first}</th><th>${note}</th><th class="num">Suất</th><th class="num">Doanh thu</th><th class="num">Giá vốn NL</th><th class="num">Biên</th><th class="num">FC</th></tr></thead><tbody>${list.map(r => `<tr><td><b>${esc(r.name || '')}</b> <span class="small muted">${esc(r.code || '')}</span></td><td class="small">${esc(r.note || '')}</td><td class="num">${U.num(r.portions)}</td><td class="num">${vnd(r.revenue)}</td><td class="num">${vnd(r.cost)}</td><td class="num">${pct(r.marginPct)}</td><td class="num">${fc(r)}</td></tr>`).join('')}</tbody></table></div>`;
+      box.innerHTML = '<div class="mws-pad">' + UI.kpis([
+        UI.kpi('Suất đặt', U.num(m.portions), 'đơn chưa hủy trong tuần', 'utensils', 'blue'),
+        UI.kpi('Doanh thu', vnd(m.revenue), 'suất × đơn giá dòng đơn, chưa VAT', 'calc', 'green'),
+        UI.kpi('Giá vốn NL', vnd(m.cost), 'giá nguyên liệu chuẩn của menu', 'package', 'orange'),
+        UI.kpi('Biên', pct(m.marginPct), 'FC ' + pct(m.fcPct), 'chart', m.marginPct != null && m.marginPct < 0 ? 'red' : 'green'),
+      ], 'compact') + `<div class="small muted mb">Giá vốn = số suất đặt × giá nguyên liệu chuẩn của menu (đơn chưa chọn menu tính theo menu mặc định). FC so với giá khách – chỉ cảnh báo.</div>
+        <h3 class="mt">Theo menu</h3>${tbl(m.listBySet || [], 'Menu', 'Bữa')}<h3 class="mt">Theo khách</h3>${tbl(m.listByCustomer || [], 'Khách hàng', 'Menu thêm')}</div>`;
+    });
   }
   function chgTab(box, d) {
     if (d.weekState !== 'PUBLISHED' && d.weekState !== 'APPROVED') { box.innerHTML = '<div class="notice info">' + I('help') + '<div>Đổi món chỉ có sau khi công bố. Trước đó sửa trực tiếp trên lưới.</div></div>'; return; }

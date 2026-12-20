@@ -584,6 +584,47 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>MENU-SET-3 (D-207 f): menu thêm được cho (điểm giao, ngày, bữa) – menu Đang dùng gắn bữa, FC theo giá suất của khách. Quyền Xem.</summary>
+        [HttpGet("GetWeekSetOptions")]
+        public async Task<IActionResult> GetWeekSetOptions([FromQuery] AppDelicare.Model.Request.Custom.OrderWeekSetRequest request)
+        {
+            try
+            {
+                if (null == request || request.CustomerId == Guid.Empty || request.DeliveryLocationId == Guid.Empty || request.ContractMealId == Guid.Empty)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.GetWeekSetOptions(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetWeekSetOptions: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>
+        /// MENU-SET-3 (D-207 f, g): thêm menu cho điểm giao (SetId + số suất chuyển từ Mặc định) hoặc sửa số menu thêm (MenuOptionNo + số mới; 0 = bỏ).
+        /// Tổng bữa không đổi; sau giờ chốt D-1 → dùng Đổi món. JSON body. Quyền Sửa.
+        /// </summary>
+        [HttpPost("SaveWeekSet")]
+        public async Task<IActionResult> SaveWeekSet([FromBody] AppDelicare.Model.Request.Custom.OrderWeekSetRequest request)
+        {
+            try
+            {
+                if (null == request || !ModelState.IsValid || request.CustomerId == Guid.Empty || request.DeliveryLocationId == Guid.Empty || request.ContractMealId == Guid.Empty)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.SaveWeekSet(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SaveWeekSet: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>UI-6.6: xác nhận nhiều điểm một lần (đơn Nháp / khách gửi của tuần, trước giờ chốt). JSON body. Quyền Sửa.</summary>
         [HttpPost("ConfirmWeekPoints")]
         public async Task<IActionResult> ConfirmWeekPoints([FromBody] AppDelicare.Model.Model.OrderWeekConfirmRequest request)

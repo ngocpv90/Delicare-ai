@@ -96,7 +96,9 @@ namespace AppDelicare.Tests.Purchasing
                 {
                     Guid order = Guid.NewGuid();
                     db.Order.Add(new Order { Id = order, OrderNumber = "PH-" + code + quantity, OrderNo = "PH-" + code + quantity, CustomerId = customer, OrderDate = Today, MealDate = date, DeliveryDate = date, Status = status, TotalQuantity = quantity });
-                    db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = order, MenuId = menu, MealType = "TRUA", Quantity = quantity });
+                    // MENU-SET-4: dòng không chọn → LC1; số tay T14 giữ nguyên bằng cách đặt rõ nửa LC1 + nửa LC2.
+                    db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = order, MenuId = menu, MealType = "TRUA", MenuOptionNo = 1, Quantity = quantity / 2 });
+                    db.OrderLine.Add(new OrderLine { Id = Guid.NewGuid(), OrderId = order, MenuId = menu, MealType = "TRUA", MenuOptionNo = 2, Quantity = quantity / 2 });
                 }
 
                 db.Supplier.AddRange(
@@ -181,7 +183,7 @@ namespace AppDelicare.Tests.Purchasing
         [Fact]
         public async Task Calculate_hand_checked_requirements_shortage_safety_stock_moq_and_draft_purchase_request()
         {
-            // Số tay của T14 (chia đều 2 lựa chọn, không dự phòng) – dự phòng lựa chọn T14.1 thử riêng ở test dưới.
+            // Số tay của T14 (đơn đặt nửa LC1, nửa LC2, không dự phòng).
             using var noBuffer = OptionBuffer(0);
             var s = await SeedAsync("MRP1", new DateTime(2026, 12, 15));
             using var c = _factory.CreateAuthorizedClient();
@@ -316,12 +318,12 @@ namespace AppDelicare.Tests.Purchasing
         }
 
         /// <summary>
-        /// T14.1 (anh chốt 2026-11-16, GAP-MRP-03): đơn Locked TRUA 100 suất, thực đơn 2 lựa chọn (1 = món A + cơm C, 2 = món B + cơm C) và TOI 40 suất 1 lựa chọn (món D).
-        /// Mỗi món 10 kg nguyên liệu riêng / 100 suất. Dự phòng 15%: A = B = 50 × 1,15 = <b>57,5</b> suất (dự phòng 7,5) → 5,75 kg; cơm C có ở cả 2 lựa chọn →
-        /// không vượt số suất dòng đơn = <b>100</b> (PROPOSED) → 10 kg; D 1 lựa chọn không dự phòng = <b>40</b> → 4 kg. Cấu hình 0 → A = B = 50.
+        /// MENU-SET-4 (D-207 j – thay T14.1 / GAP-MRP-03): đơn Locked TRUA 100 suất không chọn lựa chọn, thực đơn 2 lựa chọn (1 = món A + cơm C, 2 = món B + cơm C);
+        /// TOI 40 suất 1 lựa chọn (món D). Mỗi món 10 kg / 100 suất. Dòng không chọn → **hết vào LC1**: A = 100, C = 100, B không nấu, D = 40;
+        /// <c>MrpOptionBufferPct</c> 15 % không còn tác dụng (không chia đều, không dự phòng).
         /// </summary>
         [Fact]
-        public async Task Calculate_multi_option_menu_adds_option_buffer_single_option_none_and_config_zero_disables()
+        public async Task Calculate_null_option_line_goes_to_default_option_without_buffer()
         {
             DateTime date = new(2026, 12, 22);
             int day = date.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)date.DayOfWeek;
@@ -360,29 +362,16 @@ namespace AppDelicare.Tests.Purchasing
             {
                 var result = (await c.PostFormAsync("/api/MaterialRequirement/Calculate", ("ProductionDate", date))).Ok();
                 var dishes = result.GetProperty("listDish").EnumerateArray().ToDictionary(x => x.GetProperty("dishName").GetString()!, x => x);
-                dishes["Món A BUF"].GetProperty("portions").GetDecimal().Should().Be(57.5m, "50 × 1,15");
-                dishes["Món A BUF"].GetProperty("bufferPortions").GetDecimal().Should().Be(7.5m);
-                dishes["Món B BUF"].GetProperty("portions").GetDecimal().Should().Be(57.5m);
-                dishes["Cơm BUF"].GetProperty("portions").GetDecimal().Should().Be(100, "món chung cả 2 lựa chọn không vượt số suất dòng đơn");
-                dishes["Cơm BUF"].GetProperty("bufferPortions").GetDecimal().Should().Be(0);
-                dishes["Món D BUF"].GetProperty("portions").GetDecimal().Should().Be(40, "1 lựa chọn – không dự phòng");
-                dishes["Món D BUF"].GetProperty("bufferPortions").GetDecimal().Should().Be(0);
-                Item(result, ia).GetProperty("requiredQuantity").GetDecimal().Should().Be(5.75m);
-                Item(result, ib).GetProperty("requiredQuantity").GetDecimal().Should().Be(5.75m);
+                dishes["Món A BUF"].GetProperty("portions").GetDecimal().Should().Be(100, "dòng không chọn → LC1, không chia đều");
+                dishes["Món A BUF"].GetProperty("bufferPortions").GetDecimal().Should().Be(0, "MrpOptionBufferPct không còn dùng");
+                dishes.Should().NotContainKey("Món B BUF", "món chỉ có ở LC2 không nấu khi không ai chọn LC2");
+                dishes["Cơm BUF"].GetProperty("portions").GetDecimal().Should().Be(100);
+                dishes["Món D BUF"].GetProperty("portions").GetDecimal().Should().Be(40);
+                Item(result, ia).GetProperty("requiredQuantity").GetDecimal().Should().Be(10);
                 Item(result, ic).GetProperty("requiredQuantity").GetDecimal().Should().Be(10);
                 Item(result, id).GetProperty("requiredQuantity").GetDecimal().Should().Be(4);
+                result.GetProperty("listItem").EnumerateArray().Should().NotContain(x => x.GetProperty("ingredientId").GetGuid() == ib && x.GetProperty("requiredQuantity").GetDecimal() > 0);
                 result.GetProperty("totalMeals").GetDecimal().Should().Be(140, "tổng suất đơn không đổi");
-            }
-
-            using (OptionBuffer(0))
-            {
-                var result = (await c.PostFormAsync("/api/MaterialRequirement/Calculate", ("ProductionDate", date))).Ok();
-                var dishes = result.GetProperty("listDish").EnumerateArray().ToDictionary(x => x.GetProperty("dishName").GetString()!, x => x);
-                dishes["Món A BUF"].GetProperty("portions").GetDecimal().Should().Be(50, "cấu hình 0 = tắt dự phòng");
-                dishes["Món A BUF"].GetProperty("bufferPortions").GetDecimal().Should().Be(0);
-                dishes["Cơm BUF"].GetProperty("portions").GetDecimal().Should().Be(100);
-                Item(result, ia).GetProperty("requiredQuantity").GetDecimal().Should().Be(5);
-                Item(result, id).GetProperty("requiredQuantity").GetDecimal().Should().Be(4);
             }
         }
 

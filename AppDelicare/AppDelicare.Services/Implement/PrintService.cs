@@ -466,7 +466,7 @@ namespace AppDelicare.Services.Implement
                 string meal = mealTypes.FirstOrDefault(m => m.Code.Equals(l.MealType ?? string.Empty, StringComparison.OrdinalIgnoreCase))?.Label ?? l.MealType ?? string.Empty;
                 if (l.MenuOptionNo is { } option)
                 {
-                    string? dishes = MenuOptionRules.Of(optionMap, l.MenuId, l.MealType).FirstOrDefault(o => o.OptionNo == option)?.DishText;
+                    string? dishes = MenuOptionRules.Of(optionMap, l.MenuId, l.MealType).FirstOrDefault(o => o.OptionNo == option)?.Label;
                     meal += $" – LC {option}" + (string.IsNullOrEmpty(dishes) ? string.Empty : $" ({dishes})");
                 }
                 doc.ListRow.Add([(++i).ToString(CultureInfo.InvariantCulture), meal, l.ShiftId is { } sid ? shifts.GetValueOrDefault(sid) ?? string.Empty : string.Empty,

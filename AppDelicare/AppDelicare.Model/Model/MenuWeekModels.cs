@@ -6,6 +6,34 @@ namespace AppDelicare.Model.Model
         public DateTime? WeekStart { get; set; }
     }
 
+    /// <summary>MENU-SET-4 (D-207 j): giá vốn chuẩn / biên của tuần theo menu và theo khách (suất đặt × giá NL chuẩn; doanh thu = suất × đơn giá dòng đơn).</summary>
+    public class MenuWeekMarginModel
+    {
+        public DateTime WeekStart { get; set; }
+        public decimal Portions { get; set; }
+        public decimal Revenue { get; set; }
+        public decimal Cost { get; set; }
+        public decimal? MarginPct { get; set; }
+        public decimal? FcPct { get; set; }
+        public List<MenuWeekMarginRowModel> ListBySet { get; set; } = [];
+        public List<MenuWeekMarginRowModel> ListByCustomer { get; set; } = [];
+    }
+
+    public class MenuWeekMarginRowModel
+    {
+        public Guid? Id { get; set; }
+        public string? Code { get; set; }
+        public string? Name { get; set; }
+        /// <summary>Theo menu: bữa (Sáng · Trưa…); theo khách: số menu thêm.</summary>
+        public string? Note { get; set; }
+        public decimal Portions { get; set; }
+        public decimal Revenue { get; set; }
+        public decimal Cost { get; set; }
+        public decimal? MarginPct { get; set; }
+        public decimal? FcPct { get; set; }
+        public bool FcOver { get; set; }
+    }
+
     public class MenuWeekModel
     {
         public DateTime WeekStart { get; set; }
@@ -61,6 +89,9 @@ namespace AppDelicare.Model.Model
         public int DupMainCells { get; set; }
         /// <summary>Số menu thêm theo khách (lựa chọn LC2.. của các ngày).</summary>
         public int ExtraCount { get; set; }
+        /// <summary>MENU-SET-4: ô (ngày × bữa) có số menu (mặc định + thêm theo khách) vượt <c>MaxSetsPerMeal</c> – báo bếp / kế hoạch, không chặn.</summary>
+        public List<string> ListOverSets { get; set; } = [];
+        public int MaxSetsPerMeal { get; set; }
         public List<MenuWeekMealCapModel> ListCap { get; set; } = [];
         /// <summary>28 ô: thứ tự bữa (Sáng, Trưa, Tối, Đêm) × ngày (T2 → CN).</summary>
         public List<MenuWeekSetCellModel> ListSetCell { get; set; } = [];
