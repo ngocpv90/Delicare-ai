@@ -2675,5 +2675,6 @@ a.hm-k:hover{border-color:var(--green)}
   body.dc-has-tabbar .header .notification_dropdown:has(#notificationBtn){display:none}
   body.dc-has-tabbar .apr-bulkbar{bottom:calc(62px + var(--safe-b))}
   body.dc-has-tabbar .toasts{bottom:calc(76px + var(--safe-b))}
+  body.dc-has-tabbar.dc-navdrawer .nav-header .nav-control{display:none!important} /* menu đã có ở thanh dưới; chạm nền để đóng */
   body.dc-kb .dc-tabbar{display:none}
 }
