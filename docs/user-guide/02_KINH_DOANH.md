@@ -39,6 +39,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kinh doanh › Phản ánh khách hàng | `log-complaint` | S | X | S | S |
 | Kế toán › Bảng kê thanh toán | `crm-billing` | X (IX) | X (IX) | Q (IX) | — |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | Q | X | Q | X |
+| Thực đơn & Món ăn › Danh sách menu | `menu-set` | S (Xuất) | — | S (Xuất) | — |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | — | X | — |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | X | X | X |
 | Mua hàng › Kế hoạch & phiếu mua | `scm-purchase` | S (IX) | — | S (IX) | — |
@@ -204,7 +205,8 @@ Màn để **theo dõi một ngày ăn, đổi số khi khách gọi và xử l�
 - **Thanh công cụ một hàng:** ô **tìm khách, điểm giao, số đơn** (gõ không dấu được) → **‹ 📅 ngày ›** (bấm nhãn ngày mở lịch chọn ngày bất kỳ; ‹ › lùi / tiến 1 ngày; nhãn ghi *hôm nay / ngày mai*) → **Khách hàng** (chọn nhiều) → **Tiến độ** (Chưa có đơn · Chưa xác nhận · Đã xác nhận · Đã chốt · Đang nấu · Đã giao · Đã đối soát) → bên phải **tổng suất ngày** (rê chuột: điểm có đơn x/y · thành tiền chưa VAT · so tuần trước ± %; màn hẹp dưới 1180 px ẩn tổng).
 - **Tích chọn đơn** (hoặc ô đầu bảng = chọn cả bảng) → thanh thao tác **Xác nhận n đơn chưa xác nhận** (một lần cho cả nhóm; đơn nào không xác nhận được hiện danh sách lý do) · **Xuất Excel dòng đã chọn** · **Bỏ chọn**.
 - Nhóm theo **khách** (bấm dòng khách để gập / mở; có tổng từng buổi); dòng con là **điểm giao**, gồm cả điểm **chưa có đơn**: hiện **số gợi ý tuần gần nhất** (chữ xám nghiêng) + trạng thái từ màn tuần – *Chưa gửi khách* / *Chờ khách – tự xác nhận 20:00 Thứ 6* / *Chưa có số*.
-- Cột **Sáng · Trưa · Tối · Đêm** (chỉ buổi có trong hợp đồng – rê chuột xem chia theo lựa chọn) · **Tổng** · **Tiến độ** 5 chấm Đã xác nhận → Đã chốt → Đang nấu → Đã giao → Đã đối soát (đơn chưa xác nhận để "—", đơn hủy gạch ngang) · **Cần chú ý** · nút cuối dòng.
+- Dưới tên điểm giao: dòng **▸ Menu: Trưa: tên menu số suất · …** – bấm **▸** mở bảng theo menu (mặc định / menu thêm, số suất, FC theo giá khách); trước giờ chốt có nút **+ Thêm / đổi menu** (mở chi tiết điểm giao ở Đăng ký suất tuần). Nhãn **Có menu thêm**, **Vượt FC theo giá khách** ở cột Cần chú ý (chỉ thông tin); nút lọc **Menu**. (MENU-SET-3, D-207 g)
+- Cột **Sáng · Trưa · Tối · Đêm** (chỉ buổi có trong hợp đồng – rê chuột xem chia theo menu) · **Tổng** · **Tiến độ** 5 chấm Đã xác nhận → Đã chốt → Đang nấu → Đã giao → Đã đối soát (đơn chưa xác nhận để "—", đơn hủy gạch ngang) · **Cần chú ý** · nút cuối dòng.
 - Dưới tên điểm ghi nguồn: *Từ đăng ký suất tuần · DH-…* hoặc *Đơn phát sinh · DH-… · lý do*. Một điểm có đơn tuần + đơn phát sinh → mỗi đơn một dòng. Cuối bảng: **Tổng ngày** (đang lọc / tìm: *Tổng n dòng đang lọc*).
 - **Cần chú ý** (hệ thống tự tính, cùng cách tính với thẻ việc ở Việc của tôi): *Chưa có số* (sau 18:00 thêm "đã nhắc"); *Chưa xác nhận* + nút **Xác nhận**; *Lệch số / Sửa sau chốt – chờ duyệt* + nút **Duyệt** (người có quyền duyệt KD; mở trang đơn, tab Duyệt); *Lệch ±N% so tuần trước*; *Hết hạn duyệt*; *Bot đã từ chối* (đỏ – khách nhắn bot sau giờ chốt, KD gọi lại khách); *Đơn phát sinh* (nhãn xanh, không tính vào cần xử lý). Sau giờ chốt điểm chưa có số ghi *Không có đơn (đã chốt)*.
 - **Bấm một dòng có đơn** → trang chi tiết đơn (dưới): **Danh sách** về đúng ngày + tab; **‹ n / N ›** (hoặc phím ← →) sang đơn trước / sau trong danh sách đang lọc.
@@ -282,13 +284,17 @@ Mỗi tuần KD đi **4 bước: Gợi ý → Gửi khách → Xác nhận → C
 | — | Ngoài hợp đồng / chưa có số |
 | ⏳ | Đã chốt, có yêu cầu sửa sau chốt chờ Trưởng phòng KD / COO duyệt (rê chuột xem số, hạn) |
 
-- **Bấm số để sửa tại ô** (Enter lưu, Esc bỏ): số cả ngày của điểm, hệ thống chia cho các buổi / lựa chọn theo tỉ lệ đang có (chưa có thì dồn vào dòng đầu). Ngày đã qua giờ chốt không sửa được (sửa qua mục 4.6).
+- **Bấm số để sửa tại ô** (Enter lưu, Esc bỏ): số cả ngày của điểm, hệ thống chia cho các buổi theo tỉ lệ đang có; trong mỗi bữa **giữ số menu thêm**, phần còn lại vào **Mặc định** (chưa có thì dồn vào dòng đầu).
+- Cạnh tên điểm giao: nhãn **+n menu** (rê chuột: *T2 Trưa: tên menu số suất*) và **Vượt FC**; nút lọc **Menu** (Có menu thêm · Vượt FC theo giá khách). Ngày đã qua giờ chốt không sửa được (sửa qua mục 4.6).
 - Cột **Cả tuần**; cột **Xác nhận** = trạng thái (chấm màu) + ai · kênh · giờ (dòng Chờ khách ghi thêm *Im lặng → tự xác nhận 20:00 T6*); nút trên dòng: **Gửi khách** (chưa gửi) · **Nhập số** (khách mới) · **Xác nhận thay khách** (chờ khách) · **Xem & xác nhận** (khách sửa số) · **Sửa** (đã xác nhận – mở trang chi tiết điểm giao).
 - Bấm dòng khách để mở / thu gọn. **Bấm tên điểm giao** → trang chi tiết. Điện thoại: mỗi khách một thẻ, mỗi điểm giao một lưới 7 ô + ô tích + nút cao ≥ 44 px.
 
 **Trang chi tiết điểm giao** (bấm tên điểm giao): **‹ Danh sách** (về đúng tab, bộ lọc, tuần) · tên điểm + khách · tuần · trạng thái xác nhận · tổng suất · **‹ n / N ›** (đi điểm trước / sau trong danh sách đang lọc) · nút theo tình huống (Gửi khách / Xác nhận thay khách / Xem & xác nhận). Hai tab:
 
-**Tab Số theo buổi / lựa chọn:** nhóm **buổi** (bấm để mở / gập; dòng buổi có tổng từng ngày, giá, số lựa chọn) → dòng **lựa chọn** × ngày: ô số suất, **món trong set là chữ nhỏ dưới ô** (rê chuột xem đủ + TB 4 tuần). **⚠** = lệch > 30 % so TB 4 tuần cùng thứ – chỉ cảnh báo. Gõ số rồi **rời ô / Enter = lưu Nháp** (ngày đó). Dòng **Tổng suất**, **Thành tiền**. Nút:
+**Tab Số theo menu (MENU-SET-3, D-207 f):** nhóm **bữa** (bấm để mở / gập; dòng bữa có tổng từng ngày, giá, số menu) → dòng **Mặc định** (menu của Thực đơn tuần) và các dòng **Menu thêm** × ngày: ô số suất, nhãn **FC n %** (giá nguyên liệu suất ÷ giá khách – đỏ khi vượt mục tiêu 55 %, chỉ cảnh báo), **tên menu + món là chữ nhỏ dưới ô** (rê chuột xem đủ + TB 4 tuần).
+- **+ Thêm menu** (ở dòng bữa, trước giờ chốt): chọn **Ngày** (ghi số suất mặc định còn) → **Menu** (danh sách menu Đang dùng của bữa, kèm món + FC; menu điểm đã có thì *cộng thêm suất*) → **Số suất** → **Thêm menu**. Số suất **chuyển từ Mặc định** – tổng bữa không đổi. Tối đa **3 menu / bữa / điểm giao** (mặc định + 2). Không đủ suất mặc định → báo lỗi.
+- **Sửa số ô Menu thêm**: Mặc định tự bù lại; về **0** = bỏ menu đó (số trở về Mặc định). Sau giờ chốt không thêm / đổi menu – dùng Đổi số / Đổi món (mục 4.6).
+- **Chép số tuần trước** dồn hết vào Mặc định (không chép menu thêm). **Phiếu Excel** ghi dòng *Menu mặc định / Menu thêm* + tên menu; mã ẩn theo **mã menu**, nên khách gửi lại phiếu vẫn khớp đúng menu dù thứ tự lựa chọn đổi. **⚠** = lệch > 30 % so TB 4 tuần cùng thứ – chỉ cảnh báo. Gõ số rồi **rời ô / Enter = lưu Nháp** (ngày đó). Dòng **Tổng suất**, **Thành tiền**. Nút:
 
 | Nút | Kết quả |
 |---|---|
@@ -302,7 +308,7 @@ Mỗi tuần KD đi **4 bước: Gợi ý → Gửi khách → Xác nhận → C
 - **Ngày bị khóa** (nhãn *Khóa*): đã qua 20:00 hôm trước, đơn đã chốt / đang sản xuất, hoặc đang chờ duyệt → sửa qua mục 4.6.
 - Sửa số của đơn **Đã xác nhận** lệch > 30 % → ngày đó **Chờ duyệt** (như sửa trên đơn).
 - **Kế hoạch mua** dùng số theo thứ tự: đơn đã chốt → đã xác nhận → **đơn chờ khách xác nhận** (đã gửi / khách sửa) → số gợi ý (DKT-1.5).
-- **Kho / bếp nhận đúng số**: sau chốt, kế hoạch sản xuất và nhu cầu nguyên liệu tính **số suất lựa chọn × món trong set** (vd 2.000 suất LC1 → 2.000 phần mỗi món của LC1; món 2 cái / suất như bánh mì → 4.000 cái) – không còn chia đều + 15%.
+- **Kho / bếp nhận đúng số**: sau chốt, kế hoạch sản xuất và nhu cầu nguyên liệu tính **số suất lựa chọn × món trong set** (vd 2.000 suất LC1 → 2.000 phần mỗi món của LC1; món 2 cái / suất như bánh mì → 4.000 cái) – không còn chia đều + 15%. Dòng đơn **chưa chọn menu** tính hết theo **menu mặc định** (MENU-SET-4).
 
 ### 4.6 Thay đổi đơn sau giờ chốt
 - **Sửa số suất** sau giờ chốt (20:00 D-1) – kể cả đơn **Đã chốt**: bấm **Đổi số** ngay trên dòng ở Đơn hàng theo ngày (mục 4.5), hoặc trong trang chi tiết đơn có nút **Yêu cầu sửa sau chốt** (chỉ hiện khi đã quá giờ chốt): nhập số suất mới từng dòng + **Lý do*** → **Gửi yêu cầu** → yêu cầu duyệt ORDER_CHANGE_AFTER_CUTOFF (số `XN-…`) chờ **Trưởng KD (nhóm SAL-CON) hoặc COO** duyệt (BIZ-2.1); duyệt xong số lượng mới được ghi, đơn → Đã chốt.

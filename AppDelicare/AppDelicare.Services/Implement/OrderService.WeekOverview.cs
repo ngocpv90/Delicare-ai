@@ -13,7 +13,7 @@ namespace AppDelicare.Services.Implement
 {
     /// <summary>
     /// UI-6.6 (D-85): đăng ký suất tuần theo mẫu chuẩn – tổng quan mọi khách / điểm giao × 7 ngày, xác nhận nhiều điểm một lần,
-    /// lấy số dự báo cho ô trống (chia lựa chọn theo tỉ lệ 4 tuần), tải nhiều phiếu một lần (tự nhận điểm qua mã ẩn). Không thêm bảng / cột.
+    /// lấy số dự báo cho ô trống (MENU-SET-3: dồn vào menu mặc định – hàng menu thêm chỉ có khi điểm đã đặt), tải nhiều phiếu một lần (tự nhận điểm qua mã ẩn). Không thêm bảng / cột.
     /// </summary>
     public partial class OrderService
     {
@@ -173,6 +173,7 @@ namespace AppDelicare.Services.Implement
                         && (m.EffectiveFrom == null || m.EffectiveFrom < end) && (m.EffectiveTo == null || m.EffectiveTo >= monday))
                     .OrderByDescending(m => m.EffectiveFrom).Select(m => m.Code).ToListAsync();
                 model.ListMenuCode = menus.Where(c => c != null).Select(c => c!).Distinct().Take(5).ToList();
+                await AttachMenuSetStatsAsync(model);
                 await AttachConfirmStateAsync(model);
                 return Result<OrderWeekOverviewModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }

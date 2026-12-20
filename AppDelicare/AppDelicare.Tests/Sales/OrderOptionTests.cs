@@ -149,7 +149,7 @@ namespace AppDelicare.Tests.Sales
         }
 
         [Fact]
-        public void Option_line_uses_exact_dishes_of_the_option_and_null_line_keeps_even_split()
+        public void Option_line_uses_exact_dishes_of_the_option_and_null_line_goes_to_default_option()
         {
             Guid menu = Guid.NewGuid(), a = Guid.NewGuid(), b = Guid.NewGuid(), milk = Guid.NewGuid();
             var menuLines = new List<MenuLine>
@@ -167,15 +167,19 @@ namespace AppDelicare.Tests.Sales
             byOption.Single(p => p.DishId == milk).Quantity.Should().Be(2000);
 
             var legacy = ProductionRules.LinePortions(new OrderLine { MenuId = menu, MealType = "SANG", Quantity = 1000 }, menuLines, rules, out _);
-            legacy.Single(p => p.DishId == a).Quantity.Should().Be(575, "dòng cũ NULL: chia đều 500 + 15% dự phòng (GAP-MRP-03 không đổi)");
-            legacy.Single(p => p.DishId == milk).Quantity.Should().Be(1000, "món chung mọi lựa chọn không vượt số suất dòng");
+            // MENU-SET-4 (D-207 j): dòng không chọn → hết vào LC1 (menu mặc định), bỏ chia đều + MrpOptionBufferPct.
+            legacy.Should().HaveCount(2);
+            legacy.Single(p => p.DishId == a).Quantity.Should().Be(2000, "1.000 suất LC1 × 2 cái / suất – không chia đều, không dự phòng 15 %");
+            legacy.Single(p => p.DishId == milk).Quantity.Should().Be(1000);
+            legacy.Should().NotContain(p => p.DishId == b, "món của LC2 không tính cho dòng không chọn");
 
             rules.MrpOptionQtyBufferPct = 5;
             ProductionRules.LinePortions(new OrderLine { MenuId = menu, MealType = "SANG", MenuOptionNo = 2, Quantity = 1000 }, menuLines, rules, out _)
                 .Single(p => p.DishId == b).Quantity.Should().Be(1050, "MrpOptionQtyBufferPct cấu hình được");
 
-            ProductionRules.LinePortions(new OrderLine { MenuId = menu, MealType = "SANG", MenuOptionNo = 3, Quantity = 1000 }, menuLines, rules, out bool gone);
-            gone.Should().BeTrue("lựa chọn không còn trong thực đơn → báo + tính cách cũ");
+            var goneLine = ProductionRules.LinePortions(new OrderLine { MenuId = menu, MealType = "SANG", MenuOptionNo = 3, Quantity = 1000 }, menuLines, rules, out bool gone);
+            gone.Should().BeTrue("lựa chọn không còn trong thực đơn → báo");
+            goneLine.Single(p => p.DishId == a).Quantity.Should().Be(2100, "lựa chọn không còn → tính vào LC1 (1.000 × 2 × dự phòng 5 %)");
         }
 
         [Fact]
@@ -212,8 +216,9 @@ namespace AppDelicare.Tests.Sales
             var week = (await c.GetResultAsync("/api/Order/GetWeek?" + query)).Ok();
             week.GetProperty("weekStart").GetDateTime().Should().Be(monday, "ngày bất kỳ trong tuần → thứ Hai");
             var rows = week.GetProperty("listRow").EnumerateArray().ToList();
-            rows.Should().HaveCount(4, "Sáng 3 lựa chọn + Trưa 1");
-            rows.Take(3).Select(r => r.GetProperty("menuOptionNo").GetInt32()).Should().Equal(1, 2, 3);
+            // MENU-SET-3 (D-207 f): điểm chưa đặt menu thêm → chỉ hàng Mặc định (LC1) mỗi bữa; LC2 / LC3 hiện khi điểm có suất.
+            rows.Should().HaveCount(2, "Sáng mặc định + Trưa mặc định");
+            rows.Should().OnlyContain(r => r.GetProperty("isDefault").GetBoolean() && r.GetProperty("menuOptionNo").GetInt32() == 1);
             rows[0].GetProperty("listCell")[0].GetProperty("dishText").GetString().Should().Be("Bánh mì Hữu Nghị · Sữa Fami");
             rows[0].GetProperty("listCell")[0].GetProperty("menuLevel").GetString().Should().Be("COMMON");
 
@@ -241,6 +246,9 @@ namespace AppDelicare.Tests.Sales
                 listCell = new object[] { new { mealDate = monday, contractMealId = s.MealSang, menuOptionNo = 3, quantity = 1100 } },
             })).Ok();
             update.GetProperty("updated").GetInt32().Should().Be(1);
+            var weekAfter = (await c.GetResultAsync("/api/Order/GetWeek?" + query)).Ok().GetProperty("listRow").EnumerateArray().ToList();
+            weekAfter.Should().HaveCount(4, "đã đặt LC2 / LC3 → hiện thành hàng menu thêm");
+            weekAfter.Count(r => !r.GetProperty("isDefault").GetBoolean()).Should().Be(2);
             (await LinesAsync(orders.Single(o => o.MealDate == monday).Id)).Single(l => l.MenuOptionNo == 3 && l.MealType == "SANG").Quantity.Should().Be(1100);
 
             // Kế hoạch SX: số phần món = suất lựa chọn × món trong set (không chia đều, không dự phòng).
@@ -255,8 +263,9 @@ namespace AppDelicare.Tests.Sales
             // Chép số tuần trước cho tuần sau (chỉ trả về).
             var next = (await c.GetResultAsync($"/api/Order/CopyPreviousWeek?customerId={s.Customer}&deliveryLocationId={s.LocA}&weekStart={monday.AddDays(7):yyyy-MM-dd}")).Ok();
             var nextRows = next.GetProperty("listRow").EnumerateArray().ToList();
-            nextRows[0].GetProperty("listCell")[0].GetProperty("quantity").GetDecimal().Should().Be(2000, "chép LC1 thứ Hai tuần trước");
-            nextRows[2].GetProperty("listCell")[0].GetProperty("quantity").GetDecimal().Should().Be(1100);
+            nextRows.Should().HaveCount(2, "tuần sau chưa có menu thêm");
+            nextRows[0].GetProperty("listCell")[0].GetProperty("quantity").GetDecimal().Should().Be(4600, "MENU-SET-3: tổng Sáng thứ Hai tuần trước (2.000 + 1.500 + 1.100) dồn vào Mặc định");
+            nextRows[1].GetProperty("listCell")[0].GetProperty("quantity").GetDecimal().Should().Be(4500);
             (await _factory.QueryAsync(db => db.Order.CountAsync(o => o.CustomerId == s.Customer && o.MealDate >= monday.AddDays(7)))).Should().Be(0, "chép chỉ trả gợi ý, không lưu");
 
             // Phiếu đăng ký: tải xuống, điền LC2 thứ Ba = 1600, tải lên → đọc đúng ô, chưa lưu.
@@ -268,9 +277,10 @@ namespace AppDelicare.Tests.Sales
             using var wb = new XLWorkbook(input);
             var ws = wb.Worksheet(1);
             ws.Cell(1, 1).GetString().Should().StartWith("DELICARE_SLIP|");
-            int qtyRow = Enumerable.Range(3, ws.LastRowUsed()!.RowNumber()).First(r => ws.Cell(r, 10).GetString().StartsWith(s.MealSang.ToString("D")) && ws.Cell(r, 10).GetString().EndsWith("|2"));
+            int qtyRow = Enumerable.Range(3, ws.LastRowUsed()!.RowNumber()).First(r => ws.Cell(r, 10).GetString().StartsWith(s.MealSang.ToString("D")) && ws.Cell(r, 10).GetString().Split('|')[2] == "2");
             ws.Cell(qtyRow, 2).GetString().Should().Be("Số suất ✎", "phiếu trắng (2026-12-08): hàng ghi số có nhãn");
-            ws.Cell(qtyRow - 1, 2).GetString().Should().Be("Món – Lựa chọn 2");
+            ws.Cell(qtyRow - 1, 2).GetString().Should().Be("Menu thêm");
+            ws.Cell(qtyRow, 10).GetString().Split('|').Should().HaveCount(4, "MENU-SET-3: mã ẩn kèm mã menu 7 ngày");
             ws.Cell(7, 1).GetString().Should().Contain("SỐ SUẤT").And.Contain("ô tô vàng");
             ws.Cell(qtyRow, 4).Value = 1600;
 

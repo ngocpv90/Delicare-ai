@@ -547,6 +547,8 @@ namespace AppDelicare.Services.Implement
                 _unitOfWork.DishRepository.Update(dish);
             }
             await _unitOfWork.StandardCostRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
+            // MENU-SET-1 (D-207 b): giá thành món đổi (khóa công thức / đổi giá NCC / tính lại) → menu của Danh sách menu có món này tính lại trần (Vượt trần ↔ Đang dùng).
+            await MenuService.RefreshSetCapsCoreAsync(_unitOfWork, _rules, [dishId]);
             return sc;
         }
 

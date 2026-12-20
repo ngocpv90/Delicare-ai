@@ -188,7 +188,7 @@ namespace AppDelicare.Tests.Production
                 db.Ingredient.Add(new Ingredient { Id = ing, Code = "NLAP2", Name = "NL AP2", BaseUnitId = kg });
                 db.Recipe.Add(new Recipe { Id = Guid.NewGuid(), DishId = okDish, VersionNo = 1, Status = "Locked", IsActive = true, StandardOutputQty = 100, EffectiveFrom = day.AddDays(-30),
                     LockedAt = day.AddDays(-30), SnapshotJson = JsonSerializer.Serialize(new[] { new { IngredientId = ing, Quantity = 10m, UnitId = kg, SequenceNo = 1 } }) });
-                db.MenuLine.Add(new MenuLine { Id = Guid.NewGuid(), MenuId = menu, DishId = okDish, MealType = "TRUA", DayOfWeek = MenuDay(day), SequenceNo = 2, SortOrder = 2 });
+                db.MenuLine.Add(new MenuLine { Id = Guid.NewGuid(), MenuId = menu, DishId = okDish, MealType = "TRUA", DayOfWeek = MenuDay(day), SequenceNo = 1, SortOrder = 2 }); // MENU-SET-4: cùng menu mặc định (LC1) – dòng không chọn chỉ tính LC1
                 return Task.CompletedTask;
             });
             using var c = _factory.CreateAuthorizedClient();

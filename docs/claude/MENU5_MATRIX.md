@@ -60,6 +60,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Kế toán › Đối chiếu với AMIS (tab của Chốt sổ tháng, không lên menu) | `acc-amis-recon` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | — | — | X | — | — | — |
 | Kế toán › Chốt sổ tháng | `acc-period` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X (IX) | Q (IX) | — | — | X | — | — | — |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | X | X | Q | X | — | — | X | X | — | X | — | X | — | Q | X | Q | X | — | — | — | — | X | X | — | — |
+| Thực đơn & Món ăn › Danh sách menu | `menu-set` | X | X | X | — | — | — | — | — | — | X | — | — | — | — | S (Xuất) | — | S (Xuất) | — | — | — | — | — | X | X | — | — |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | X | X | X | X | — | — | X | S | — | — | — | — | — | X | — | X | — | — | — | — | — | X | X | — | — |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | X | X | Q | X | — | — | X | X | Q | — | — | — | — | X | X | X | X | — | — | — | — | X | X | — | — |
 | Mua hàng › Kế hoạch & phiếu mua | `scm-purchase` | X | X | X | X | S (IX) | — | — | X (IX) | — | — | — | — | — | — | S (IX) | — | S (IX) | — | — | — | — | — | X | — | — | — |
@@ -159,30 +160,30 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 ## Số mục được vào / số ô quyền
 
 ```
-  CEO           vào 149 mục · ô quyền  213
-  CEO-PMO       vào 132 mục · ô quyền  156
-  COO           vào 158 mục · ô quyền  226
+  CEO           vào 150 mục · ô quyền  214
+  CEO-PMO       vào 133 mục · ô quyền  157
+  COO           vào 159 mục · ô quyền  227
   OPS-PLAN      vào  58 mục · ô quyền  105
   OPS-SCM       vào  42 mục · ô quyền   84
   OPS-WH        vào  49 mục · ô quyền  128
   OPS-KSTORE    vào  26 mục · ô quyền   51
   OPS-SCM-HEAD  vào  66 mục · ô quyền  174
   OPS-KIT       vào  55 mục · ô quyền   99
-  OPS-KIT-HEAD  vào  22 mục · ô quyền   51
+  OPS-KIT-HEAD  vào  23 mục · ô quyền   52
   OPS-LOG       vào  47 mục · ô quyền   92
   OPS-DRV       vào  10 mục · ô quyền   12
   OPS-POS       vào  24 mục · ô quyền   40
   OPS-MNT       vào  17 mục · ô quyền   29
-  SAL-SALES     vào  89 mục · ô quyền  207
+  SAL-SALES     vào  90 mục · ô quyền  211
   SAL-CON       vào  31 mục · ô quyền   76
-  SAL-HEAD      vào  92 mục · ô quyền  235
+  SAL-HEAD      vào  93 mục · ô quyền  239
   SAL-CS        vào  24 mục · ô quyền   32
   FIN-ACC       vào  64 mục · ô quyền  177
   FIN-ACC-HEAD  vào  12 mục · ô quyền   21
   FIN-HR        vào  24 mục · ô quyền   67
   FIN-HR-HEAD   vào  12 mục · ô quyền   16
-  FIN-IT        vào 144 mục · ô quyền  275
-  QA            vào  57 mục · ô quyền  117
+  FIN-IT        vào 145 mục · ô quyền  276
+  QA            vào  58 mục · ô quyền  118
   SEC-HEAD      vào   9 mục · ô quyền   10
   SEC           vào   9 mục · ô quyền    9
   Duyệt: crm-contract = CEO; crm-price-policy = CEO; scm-pm = COO, CEO; crm-order = SAL-HEAD, COO; menu-recipe = COO; menu-recipe-l1 = OPS-KIT-HEAD; menu-menu = COO; menu-change-request = COO; prod-plan = COO; scm-adjustment = COO; scm-stockcount = OPS-SCM-HEAD, COO; scm-stockcount-l2 = FIN-ACC-HEAD; hr-leave = FIN-HR-HEAD, COO; hr-swap = FIN-HR-HEAD, COO; qc-inspection = QA; prod-batch = QA; scm-lot = QA; qc-hold = COO, CEO; adm-user = FIN-IT; crm-recon-reopen = COO; acc-period-unlock = COO; scm-disposal = COO; dash-waste-std = COO, CEO; ai-agent-cmd = OPS-WH, OPS-KIT, QA, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-HR, COO, SAL-SALES; kb-sop = CEO, COO, OPS-KIT-HEAD, QA, OPS-SCM-HEAD, SAL-HEAD, OPS-LOG, FIN-ACC-HEAD, FIN-HR-HEAD; log-load-short = COO, OPS-SCM-HEAD, OPS-LOG

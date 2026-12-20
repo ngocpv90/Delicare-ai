@@ -120,48 +120,40 @@ Bảng cây: mỗi dòng in đậm là 1 phiên bản (mã, số nguyên liệu,
 - **Tính lại** trên từng dòng Đang dùng: chỉ món đó.
 - Kết quả: "Đã tính lại giá thành chuẩn cho N món" / "Không có món nào có công thức đang áp dụng để tính lại".
 
-### 4.4 Thực đơn tuần – `menu-menu` (UI-6.11, D-89 → TDT-1, D-179)
-Mỗi tuần **một thực đơn chung** cho mọi khách (D-90). **Vòng tuần:**
-1. Thứ Hai 06:00 hệ thống tự lập bản **Nháp** tuần sau.
-2. 08:00 bot báo bếp / kế hoạch số ô cần xem.
-3. Bếp sửa các ô được đánh dấu → **Gửi duyệt** → COO **Duyệt** → **Công bố** trước thứ Năm. **Công bố bị chặn** nếu còn món chưa có công thức khóa ở ngày hiệu lực (FIX-E2E-1.4) – thông báo liệt kê tên món; khóa công thức rồi công bố lại.
-4. Gửi phiếu đăng ký cho khách (màn Đăng ký suất tuần).
-5. Hết Chủ nhật thực đơn tự hết hiệu lực. Đổi món sau công bố: **Yêu cầu đổi món** (mục 4.6).
+### 4.3b Danh sách menu – `menu-set` (MENU-SET-1, D-207 a, b)
+**Menu** = bộ món cho **một bữa** (vd Cơm gà rang gừng: món chính · món phụ · rau · canh · cơm · tráng miệng), gắn **một hoặc nhiều bữa** (Sáng · Trưa · Tối · Đêm). Thực đơn tuần chọn menu theo ô, NV kinh doanh thêm menu theo khách ở Đăng ký suất tuần.
+- Danh sách: tab **Đang dùng · Ngừng · Tất cả** (số trên tab); ô tìm tên / mã / món; lọc **Bữa**; thẻ chỉ số **Menu đang dùng · Menu Trưa + Tối · Menu Sáng + Đêm · FC theo bữa**. Cột: menu (mã `MS-NNNNN` máy cấp), bữa gắn, món, **Giá NL / suất** (= Σ giá thành chuẩn món × số phần), FC so với trần, **Dùng gần nhất**, trạng thái.
+- **+ Tạo menu** (NV kinh doanh / TP kinh doanh): tên* → bữa gắn* → **Thêm món** (chỉ món có **công thức đã khóa**; dòng gợi ý nhóm món theo bữa chỉ là nhãn) → số phần / suất (trống = 1) → xem Giá NL / suất và FC ngay → **Lưu menu**. Không cần duyệt.
+- **Trần của bữa** = giá suất chuẩn × FC mục tiêu 55 %. Vượt trần → không lưu được ở trạng thái **Đang dùng** (nhãn **Vượt trần**). Giá suất chuẩn 4 bữa **chưa đặt** → chỉ hiện Giá NL / suất, không chặn.
+- Trên dòng / trong chi tiết: **Sửa**, **Sao chép thành menu mới**, **Ngừng dùng / Dùng lại**. Sửa menu **không đổi** các ô đã chọn ở Thực đơn tuần (ô giữ món tại lúc chọn) – muốn cập nhật: chọn lại menu cho ô (tuần chưa gửi duyệt) hoặc Đổi món (tuần đã công bố).
+- Quyền: NV kinh doanh, TP kinh doanh sửa; Bếp trưởng, COO, QA chỉ xem.
 
-**Đầu trang (TDT-1):** "Thực đơn tuần" + **?** (hướng dẫn vòng tuần) + **nhãn trạng thái** (Nháp · Đã duyệt · Đã công bố; *Chưa có thực đơn*) + **nhãn hạn** *Công bố trước T5 dd/mm · khóa sửa T6 dd/mm 17:00* (đã qua giờ khóa: *Đã khóa sửa – chỉ đổi món có duyệt*, rê chuột xem lý do). Bên phải **một nút chính theo bước + vai trò**:
-- chưa có thực đơn → **Tạo thực đơn tuần**;
-- Nháp → bếp / kế hoạch: **Gửi duyệt (còn n việc)** – mờ khi còn ô trống / món thiếu công thức / suất FC vượt (trùng món chỉ cảnh báo); người duyệt: **Duyệt** (mờ "còn n việc" khi chưa đủ điều kiện);
-- Đã duyệt → **Công bố** (người duyệt); Đã công bố → **Gửi phiếu đăng ký** (mở Đăng ký suất tuần đúng tuần).
-- Nút phụ (quá 3 nút vào **⋯**): **Tải mẫu Excel** · **Tải Excel lên** (thực đơn Nháp, người có quyền sửa) · **Xuất gửi khách** (thực đơn đã duyệt / công bố – tệp Excel thực đơn cho khách) · **Về tuần sau** (khi đang xem tuần khác).
+### 4.4 Thực đơn tuần – `menu-menu` (MENU-SET-2, D-207 – thay lưới theo món UI-6.11 / TDT-1)
+Mỗi tuần **một thực đơn chung**. Mỗi ô **bữa × ngày** (4 bữa Sáng / Trưa / Tối / Đêm × 7 ngày = **28 ô**) chọn **một menu** từ **Danh sách menu** (`menu-set`) – không chọn từng món. Menu đặt ở ô là **menu mặc định (LC1)**; menu thêm theo khách làm ở Đăng ký suất tuần (MENU-SET-3).
 
-**Khung bảng – 3 tab:** **Lịch tuần · n cần xử lý** (cam khi > 0 = ô trống + thiếu công thức + suất FC vượt + trùng món) · **Đổi món · n chờ duyệt** · **Duyệt & lịch sử**.
+**Vòng tuần:** Nháp → **Chờ COO duyệt** → **Đã công bố** (COO duyệt và công bố **một bước**); COO có thể **Trả lại** (bắt buộc lý do) → về Nháp có nhãn **Bị trả lại**. Hạn duyệt: thứ Năm tuần trước. Hết Chủ nhật thực đơn tự hết hiệu lực.
+1. Thứ Hai 06:00 hệ thống tự tạo bản Nháp tuần sau và **gợi ý cả 28 ô** từ Danh sách menu (như nút Gợi ý cả tuần).
+2. NV kinh doanh / kế hoạch xem, đổi ô nếu cần → **Gửi duyệt** (cần đủ 28 ô và mọi món có công thức khóa; FC vượt mục tiêu **chỉ cảnh báo**). Đã gửi thì **khóa sửa**; muốn sửa bấm **Rút lại để sửa**.
+3. COO nhận việc **Duyệt thực đơn chung tuần dd/mm** ở Việc của tôi → **Duyệt & công bố** hoặc **Trả lại…**. Bị trả lại: người lập thấy việc **Sửa thực đơn tuần dd/mm – COO trả lại** kèm lý do.
+4. Đã công bố → nút **Mở Đăng ký suất tuần**. Đổi món sau công bố: mục 4.6.
 
-**Thanh công cụ (một hàng):** ô **Tìm món trong tuần** (gõ không dấu; ô khớp tô vàng, ẩn hàng không khớp) → **Tuần ‹ ›** (mặc định tuần sau, nhãn *tuần sau*) → **Buổi** (chọn nhiều buổi để xem) → **Cần xử lý · n** (chọn Ô trống / Món chưa có công thức khóa / Suất FC vượt mục tiêu / Món chính trùng – mỗi loại có số; chọn → chỉ hiện hàng có ô đó) + nút **↓** = đến ô cần xử lý tiếp theo (theo loại đang lọc) → bên phải **FC TB tuần / mục tiêu** (mục tiêu ≤ `KpiIngredientToRevenueMaxPct` 55 %; rê chuột: số khách áp dụng; màn hẹp dưới 1180 px ẩn). Lọc chỉ ẩn / hiện hàng, không đổi dữ liệu. Liên kết `#/menu-menu?flag=need` mở thẳng Lịch tuần + lọc Cần xử lý (`?week=`, `?tab=chg|hist`).
+**Đầu trang:** nút theo trạng thái và quyền (tối đa 3 nút, còn lại trong **⋯**): Tạo thực đơn tuần · Gửi duyệt · Gợi ý cả tuần · Duyệt & công bố · Trả lại… · Rút lại để sửa · Mở Đăng ký suất tuần · Xuất thực đơn tuần (Excel) · Nhập từ Excel (theo mã menu) · Xóa trắng tuần · Mở Danh sách menu.
 
-**Tạo thực đơn tuần** (nút chính khi tuần chưa có):
-- **Nhân bản tuần cùng vị trí chu kỳ 4 tuần** (như hệ thống tự làm: tuần N − 4; thiếu thì lấy tuần gần nhất có món).
-- **Nhân bản tuần chọn**.
-- **Khung trống mẫu chuẩn**: Sáng 3 lựa chọn × Món chính – Ăn kèm – Đồ uống; Trưa / Tối Món chính 1 – Món chính 2 – Món phụ – Rau – Canh – Cơm – Tráng miệng; Đêm Món chính – Đồ uống.
-- **Tải Excel** (thực đơn Nháp): ở đầu trang (hoặc **⋯**) bấm **Tải mẫu Excel** (sheet "1. Menu": Buổi · Lựa chọn · Nhóm món · T2…CN, điền sẵn món đang có) → ghi tên món → **Tải Excel lên** → hộp xem trước: ô khớp tên món (không phân biệt dấu / hoa thường) màu xanh, ô chưa khớp màu đỏ kèm 3 món gần giống để chọn hoặc bỏ qua → **Ghi vào thực đơn**. Ô trống trong tệp giữ món đang có. Cần quyền Nhập.
+**Dải trạng thái:** tuần ‹ › (mặc định tuần sau; **Về tuần sau**) · nhãn trạng thái · số thực đơn · các bước Nháp › Chờ COO duyệt › Đã công bố · hạn duyệt · nhãn **Đủ 28 ô / n ô trống** · **n ô lặp menu** · **n ô món chính trùng** · **FC TB** (trung bình 28 ô / mục tiêu ≤ 55 %) · người lập.
 
-**Tab Lịch tuần** – một màn đủ 4 buổi:
-- **Buổi** (bấm dòng buổi để mở / gập; giá bán bình quân, số lựa chọn) → dòng **lựa chọn** (giá vốn / suất và **FC%** từng ngày: xanh đạt, đỏ vượt) → **nhóm món** × 7 ngày, mỗi ô một món.
-- **Màu ô** (chú giải ở chân khung): nét đứt = ô trống · cam = món chưa có công thức khóa · đỏ (dòng FC) = suất FC vượt · xanh dương = món chính trùng trong 7 ngày (gồm cuối tuần trước) · vạch cam = ô vừa sửa.
-- **Sửa ô tại chỗ (không hộp thoại):**
-  - bấm ô → hộp chọn có **5 món gợi ý**, xếp theo: cùng nhóm món → có công thức khóa → chưa dùng trong 14 ngày (`MenuNoRepeatDays`) → giữ FC% trong mục tiêu;
-  - mỗi gợi ý hiện giá vốn + **FC% mới nếu chọn**;
-  - gõ để tìm món khác; ↑ ↓ chọn; **Enter** lưu và sang ô ngày kế tiếp; **Delete** (ô tìm trống) xóa món; **Esc** đóng.
-- **⋯** cuối hàng = **Điền cả hàng** (7 ngày cùng món); **⧉** ở đầu cột ngày = **Chép ngày** (mọi buổi sang ngày khác, ngày đích bị thay).
-- Mỗi ô lưu ngay (Nháp), FC% tính lại tức thì.
-- Đã duyệt / công bố → chỉ đọc.
+**Tạo thực đơn tuần** (tuần chưa có): **Gợi ý cả tuần từ Danh sách menu** (mặc định) · **Khung trống** · **Nhân bản tuần chọn**.
 
-**Tab Duyệt & lịch sử:** ai tạo / sửa / duyệt / công bố, lúc nào.
+**Gợi ý cả tuần:** điền 28 ô, mỗi ngày Trưa và Tối khác menu, ưu tiên menu chưa dùng trong tuần và lâu chưa dùng nhất; chỉ lấy menu **Đang hoạt động**, gắn đúng bữa, mọi món có công thức khóa và còn hoạt động. Danh sách menu không đủ cho 1 tuần không lặp → ô **lặp menu** tô vàng + thông báo "tạo thêm menu ở Danh sách menu hoặc chọn tay".
 
-**Giá vốn món** = giá vốn chuẩn của món (`Dish.StandardCost`) × số phần; món chưa có giá vốn chuẩn không tính FC. **Giá bán** = đơn giá loại suất bình quân các hợp đồng hiệu lực trong tuần.
+**Tab Lịch tuần:** bảng 4 bữa × 7 ngày (điện thoại: thẻ theo ngày). Mỗi ô: tên menu · các món · giá NL / suất · FC % · nhãn (lặp menu, món chính trùng, chờ duyệt đổi, đã đổi). Cột bữa ghi giá suất chuẩn (chưa đặt: "chưa đặt giá chuẩn" – FC tính theo giá bình quân hợp đồng).
+- **Nháp, có quyền Sửa:** bấm ô → hộp **Chọn menu** (tìm theo mã / tên; mỗi dòng: giá NL, FC %, lần dùng gần nhất; xếp menu chưa dùng lên trước; menu vượt giới hạn / đã dùng ở bữa khác cùng ngày bị chặn có lý do) → chọn là lưu. Có nút **Bỏ menu của ô**.
+- **Đã gửi / công bố / chỉ xem:** bấm ô → xem các món; thực đơn đã công bố có nút **Đổi món** từng món (mục 4.6).
 
-**Quyền:** Kế hoạch (OPS-PLAN) lập / sửa; bếp, KD xem; COO duyệt / công bố.
+**Tab Menu thêm theo khách:** danh sách menu LC2 trở lên khách đã đăng ký trong tuần (chỉ xem – thêm ở Đăng ký suất tuần). Bữa có **hơn 3 menu** (mặc định + menu thêm của các khách) hiện cảnh báo vàng đầu màn – bếp nấu nhiều loại. **Tab Giá vốn & biên (MENU-SET-4, D-207 j):** 4 thẻ Suất đặt · Doanh thu (suất × đơn giá dòng đơn, chưa VAT) · Giá vốn NL (giá nguyên liệu chuẩn của menu) · Biên (+ FC); bảng **Theo menu** và **Theo khách** (suất, doanh thu, giá vốn, biên, FC – đỏ khi vượt mục tiêu). Đơn chưa chọn menu tính theo menu mặc định. **Tab Đổi món:** mục 4.6. **Tab Lịch sử:** gợi ý, gửi duyệt, rút lại, trả lại (lý do), duyệt & công bố – ai, lúc nào.
 
-**Chi phí nguyên liệu trong Thực đơn tuần (UI-6.27, D-108):** dòng **Giá vốn / FC%** mỗi ngày = Σ giá thành chuẩn / phần các món của lựa chọn ÷ giá bán bình quân (hợp đồng hiệu lực). Ngày có món **chưa có giá thành chuẩn** → ô "–" + chữ "thiếu giá N món" (không tính FC% – tránh tính sai). Ngày **vượt ngưỡng** (đỏ) bấm được → mở chọn món cho món đắt nhất của ngày, gợi ý **món rẻ hơn cùng nhóm** lên trước.
+**Excel (theo mã menu):** **Xuất thực đơn tuần (Excel)** = mẫu sheet "1. Menu" (Bữa · Mã bữa · T2…CN, mỗi ô "MS-xxxxx · Tên menu") + sheet "2. Danh sách menu" (menu dùng được). **Nhập từ Excel** → hộp xem trước: ô khớp mã (hoặc đúng tên duy nhất) màu xanh; lỗi đỏ có lý do (không tìm thấy / không dùng được / không gắn bữa / vượt giới hạn / trùng menu trong ngày) → **Ghi n ô** chỉ ghi ô hợp lệ. Mẫu cũ theo từng món bị từ chối ("mẫu cũ – tải mẫu mới").
+
+**Quyền:** Sửa màn Thực đơn tuần (NV kinh doanh, kế hoạch) lập / sửa / gửi / rút lại; **Duyệt** (COO) duyệt & công bố / trả lại; bếp và các vai trò khác xem.
 
 ### 4.5 Thực đơn riêng cho khách – đã bỏ (UI-6.12, D-90)
 - **Không còn thực đơn riêng theo khách**: mọi khách dùng **thực đơn chung Đã công bố** của tuần. Mục menu "Thực đơn riêng cho khách" đã ẩn; dữ liệu phân công cũ giữ lại nhưng không dùng.
@@ -170,7 +162,7 @@ Mỗi tuần **một thực đơn chung** cho mọi khách (D-90). **Vòng tuầ
 ### 4.6 Đổi món – trên màn Thực đơn tuần (UI-6.13, D-91)
 Mục menu "Yêu cầu đổi món" **đã ẩn**; link cũ mở màn **Thực đơn tuần**, tab **Đổi món**.
 
-**Khóa thực đơn tuần sau (SCB-3.3b, D-162 h – khi công ty bật):** Thứ 6 17:00 (cấu hình) thực đơn tuần sau **khóa sửa** để Mua hàng chốt đơn mua tuần (Thứ 7 17:00). Màn Thực đơn tuần hiện dòng "khóa sửa lúc …" trước mốc và "đã khóa …" sau mốc; hệ thống nhắc 9:00 hôm trước và ngày khóa. Sau khóa không sửa ô / chép ngày / nhập Excel – chỉ **Đổi món ngày này** (có duyệt).
+**Khóa thực đơn tuần sau (SCB-3.3b, D-162 h – khi công ty bật):** Thứ 6 17:00 (cấu hình) thực đơn tuần sau **khóa sửa** để Mua hàng chốt đơn mua tuần (Thứ 7 17:00). Màn Thực đơn tuần hiện dòng "khóa sửa lúc …" trước mốc và "đã khóa …" sau mốc; hệ thống nhắc 9:00 hôm trước và ngày khóa. Sau khóa không đổi menu ở ô / nhập Excel – chỉ **Đổi món ngày này** (có duyệt).
 
 **Đổi cho mọi khách (3 thao tác):** thực đơn **Đã công bố / Đã duyệt** → bấm ô món → hộp **Đổi món ngày này** ngay dưới ô (ô ở cuối màn thì hộp mở lên trên; hộp luôn nằm trong màn, danh sách dài cuộn trong hộp, nút Hủy / Gửi ghim đáy hộp; chạm mở hộp không tự bật bàn phím – chạm ô tìm khi cần gõ; RESP-1.5):
 1. **Chọn món thay:** 5 gợi ý (cùng nhóm → có công thức khóa → chưa dùng 14 ngày → giữ FC; hiện giá vốn + FC% mới), gõ để tìm món khác.

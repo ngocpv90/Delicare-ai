@@ -34,6 +34,7 @@ namespace AppDelicare.Services.Implement
             [SourcePrep] = "Sơ chế", [SourceApproval] = "Chờ tôi duyệt", [SourceComplaint] = "Phản ánh", [SourceContract] = "Hợp đồng", [SourceDispatch] = "Điều phối giao hàng",
             [SourceQaReview] = "Hậu kiểm QA", [SourceQaHold] = "Tạm giữ khẩn cấp", [SourceQaFix] = "Khắc phục ATTP",
             [SourcePacking] = "Chia suất", [SourceDriver] = "Chuyến của tôi", [SourceRecon] = "Đối soát suất ăn",
+            [SourceMenuSet] = "Danh sách menu",
         };
         private static readonly string[] ConfirmedStatuses = [OrderStatus.Confirmed, OrderStatus.Locked, OrderStatus.InProduction, OrderStatus.Delivered, OrderStatus.Reconciled];
 
@@ -98,6 +99,20 @@ namespace AppDelicare.Services.Implement
                 int before = board.ListTask.Count;
                 await ProductionAsync(board, planner, chef, lead);
                 if (board.ListTask.Count > before) board.ListSource.Add(SourceProduction);
+            }
+            // MENU-SET-1 (D-207 b): menu vượt trần sau khi giá đổi – việc của người lập (người có quyền Sửa Danh sách menu).
+            if (permissionService.IsAllowed(perms, MenuSetScreenId, PermissionAction.Edit))
+            {
+                int before = board.ListTask.Count;
+                await MenuSetOverCapAsync(board, userId);
+                if (board.ListTask.Count > before) board.ListSource.Add(SourceMenuSet);
+            }
+            // MENU-SET-2 (D-207 d): thực đơn tuần bị COO trả lại – việc của người lập (người có quyền Sửa Thực đơn tuần, không phải người duyệt).
+            if (permissionService.IsAllowed(perms, MenuWeekScreenId, PermissionAction.Edit) && !permissionService.IsAllowed(perms, MenuWeekScreenId, PermissionAction.Approve))
+            {
+                int before = board.ListTask.Count;
+                await MenuWeekReturnedAsync(board);
+                if (board.ListTask.Count > before) board.ListSource.Add(SourceMenuSet);
             }
             // VCT-1 (D-194 gói 5): bàn giao cho mọi vai + Chờ người khác + Tin báo.
             await HandoffAsync(board, userId, perms);

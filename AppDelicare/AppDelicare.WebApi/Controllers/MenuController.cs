@@ -248,6 +248,25 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
+        /// <summary>MENU-SET-4 (D-207 j): giá vốn chuẩn / biên của tuần theo menu và theo khách (đơn chưa hủy). Quyền Xem.</summary>
+        [HttpGet("GetWeekMargin")]
+        public async Task<IActionResult> GetWeekMargin([FromQuery] AppDelicare.Model.Model.MenuWeekRequest request)
+        {
+            try
+            {
+                if (null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.GetWeekMargin(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetWeekMargin: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
         /// <summary>UI-6.11: lưu 1 ô (JSON) – tạo / đổi / xóa món; chỉ Nháp. Quyền Sửa.</summary>
         [HttpPost("SaveCell")]
         public async Task<IActionResult> SaveCell([FromBody] AppDelicare.Model.Model.MenuCellRequest request)
@@ -267,9 +286,9 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
-        /// <summary>UI-6.11: điền cả hàng 7 ngày cùng món (JSON). Quyền Sửa.</summary>
-        [HttpPost("FillRow")]
-        public async Task<IActionResult> FillRow([FromBody] AppDelicare.Model.Model.MenuFillRowRequest request)
+        /// <summary>MENU-SET-2 (D-207 c): chọn menu cho ô ngày × bữa (chép món vào lựa chọn 1 + SourceMenuId; SetId trống = bỏ). JSON. Quyền Sửa.</summary>
+        [HttpPost("SetCell")]
+        public async Task<IActionResult> SetCell([FromBody] AppDelicare.Model.Model.MenuSetCellRequest request)
         {
             try
             {
@@ -277,18 +296,18 @@ namespace AppDelicare.WebApi.Controllers
                 {
                     return BadRequest(ConstantHelper.Message.ModelStateMessage);
                 }
-                return Ok(await _service.FillRow(request));
+                return Ok(await _service.SetCell(request));
             }
             catch (Exception ex)
             {
-                Log.Error(string.Concat("[", GetType().Name, "]", " FillRow: ", ex.ToString()));
+                Log.Error(string.Concat("[", GetType().Name, "]", " SetCell: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
 
-        /// <summary>UI-6.11: chép cả cột ngày sang ngày khác (JSON). Quyền Sửa.</summary>
-        [HttpPost("CopyDay")]
-        public async Task<IActionResult> CopyDay([FromBody] AppDelicare.Model.Model.MenuCopyDayRequest request)
+        /// <summary>MENU-SET-2: menu chọn được cho một ô (gắn bữa, đang dùng; xếp lâu chưa dùng; đánh dấu đã dùng). Quyền Xem.</summary>
+        [HttpGet("GetCellSets")]
+        public async Task<IActionResult> GetCellSets([FromQuery] AppDelicare.Model.Model.MenuSetCellRequest request)
         {
             try
             {
@@ -296,11 +315,108 @@ namespace AppDelicare.WebApi.Controllers
                 {
                     return BadRequest(ConstantHelper.Message.ModelStateMessage);
                 }
-                return Ok(await _service.CopyDay(request));
+                return Ok(await _service.GetCellSets(request));
             }
             catch (Exception ex)
             {
-                Log.Error(string.Concat("[", GetType().Name, "]", " CopyDay: ", ex.ToString()));
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetCellSets: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>MENU-SET-2: Gợi ý cả tuần – xếp lại 28 ô theo 5 quy tắc D-207 c (ô đã chọn tay bị thay). Form. Quyền Sửa.</summary>
+        [HttpPost("SuggestWeek")]
+        public async Task<IActionResult> SuggestWeek([FromForm] MenuActionRequest request)
+        {
+            try
+            {
+                if (null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.SuggestWeek(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SuggestWeek: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>MENU-SET-2: Xóa trắng tuần – bỏ menu ở cả 28 ô (thực đơn Nháp). Form. Quyền Sửa.</summary>
+        [HttpPost("ClearWeek")]
+        public async Task<IActionResult> ClearWeek([FromForm] MenuActionRequest request)
+        {
+            try
+            {
+                if (null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.ClearWeek(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ClearWeek: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>MENU-SET-2 (D-207 d): Rút lại thực đơn đã gửi duyệt về Nháp để sửa. Form. Quyền Sửa.</summary>
+        [HttpPost("RecallWeek")]
+        public async Task<IActionResult> RecallWeek([FromForm] MenuActionRequest request)
+        {
+            try
+            {
+                if (null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.RecallWeek(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " RecallWeek: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>MENU-SET-2 (D-207 d): COO trả lại thực đơn đã gửi – Note = lý do (bắt buộc). Form. Quyền Duyệt thực đơn tuần.</summary>
+        [Security.Permission("menu-menu", PermissionAction.Approve)]
+        [HttpPost("ReturnWeek")]
+        public async Task<IActionResult> ReturnWeek([FromForm] MenuActionRequest request)
+        {
+            try
+            {
+                if (null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.ReturnWeek(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ReturnWeek: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>MENU-SET-2 (D-207 d): COO Duyệt &amp; công bố một lần bấm (một transaction: Nháp đã gửi → Đã công bố, giữ mọi kiểm của Duyệt + Công bố). Form. Quyền Duyệt thực đơn tuần.</summary>
+        [Security.Permission("menu-menu", PermissionAction.Approve)]
+        [HttpPost("ApprovePublish")]
+        public async Task<IActionResult> ApprovePublish([FromForm] MenuActionRequest request)
+        {
+            try
+            {
+                if (null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.ApprovePublish(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ApprovePublish: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
@@ -387,7 +503,7 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
-        /// <summary>UI-6.11: tạo thực đơn tuần – nhân bản tuần N − 4 (mặc định) / tuần chọn (SourceId) / khung trống (Blank). Form. Quyền Thêm.</summary>
+        /// <summary>MENU-SET-2: tạo thực đơn tuần – mặc định khung + Gợi ý cả tuần theo menu; SourceId = nhân bản tuần chọn; Blank = khung trống. Form. Quyền Thêm.</summary>
         [HttpPost("CreateWeek")]
         public async Task<IActionResult> CreateWeek([FromForm] DateTime? weekStart, [FromForm] Guid? sourceId, [FromForm] bool blank)
         {
@@ -417,6 +533,147 @@ namespace AppDelicare.WebApi.Controllers
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " GetList: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        // ============================================================ MENU-SET-1 (D-207 a, b, k): Danh sách menu – quyền riêng "menu-set"
+        /// <summary>Danh sách menu + dải đủ menu theo cặp bữa, trần theo bữa. Lọc: tìm, bữa, trạng thái, chỉ vượt trần.</summary>
+        [Security.Permission("menu-set", PermissionAction.View)]
+        [HttpGet("GetSetList")]
+        public async Task<IActionResult> GetSetList([FromQuery] AppDelicare.Model.Model.MenuSetSearchRequest request)
+        {
+            try
+            {
+                return Ok(await _service.GetSetList(request ?? new()));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetSetList: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>Chi tiết menu: món + công thức + lịch dùng.</summary>
+        [Security.Permission("menu-set", PermissionAction.View)]
+        [HttpGet("GetSetDetail")]
+        public async Task<IActionResult> GetSetDetail(Guid id)
+        {
+            try
+            {
+                return Ok(await _service.GetSetDetail(id));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetSetDetail: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>Món chọn được cho menu (món đang dùng, cờ có công thức khóa, giá thành chuẩn).</summary>
+        [Security.Permission("menu-set", PermissionAction.View)]
+        [HttpGet("GetSetDishes")]
+        public async Task<IActionResult> GetSetDishes()
+        {
+            try
+            {
+                return Ok(await _service.GetSetDishes());
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetSetDishes: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>Tính thử giá NL / FC theo bữa khi đang nhập form (không ghi). JSON – có danh sách món lồng.</summary>
+        [Security.Permission("menu-set", PermissionAction.View)]
+        [HttpPost("PreviewSet")]
+        public async Task<IActionResult> PreviewSet([FromBody] AppDelicare.Model.Model.MenuSetSaveRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.PreviewSet(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " PreviewSet: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>Tạo menu (mã MS- máy chủ cấp). JSON – có danh sách món lồng.</summary>
+        [Security.Permission("menu-set", PermissionAction.Add)]
+        [HttpPost("InsertSet")]
+        public async Task<IActionResult> InsertSet([FromBody] AppDelicare.Model.Model.MenuSetSaveRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.InsertSet(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " InsertSet: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>Sửa menu. JSON – có danh sách món lồng.</summary>
+        [Security.Permission("menu-set", PermissionAction.Edit)]
+        [HttpPut("UpdateSet")]
+        public async Task<IActionResult> UpdateSet([FromBody] AppDelicare.Model.Model.MenuSetSaveRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request || request.Id == null)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.UpdateSet(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " UpdateSet: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>Sao chép thành menu mới (đang Ngừng).</summary>
+        [Security.Permission("menu-set", PermissionAction.Add)]
+        [HttpPost("CopySet")]
+        public async Task<IActionResult> CopySet([FromForm] Guid id)
+        {
+            try
+            {
+                return Ok(await _service.CopySet(id));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " CopySet: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>Ngừng / dùng lại menu (dùng lại khi vượt trần hoặc có món chưa khóa công thức → chặn).</summary>
+        [Security.Permission("menu-set", PermissionAction.Edit)]
+        [HttpPost("SaveSetActive")]
+        public async Task<IActionResult> SaveSetActive([FromForm] Guid id, [FromForm] bool active)
+        {
+            try
+            {
+                return Ok(await _service.SaveSetActive(id, active));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SaveSetActive: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }

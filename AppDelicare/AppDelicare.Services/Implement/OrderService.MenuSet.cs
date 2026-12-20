@@ -1,0 +1,250 @@
+using System.Globalization;
+using System.Net;
+using AppDelicare.Data.Interface;
+using AppDelicare.Data.Repositories;
+using AppDelicare.Model.Helper;
+using AppDelicare.Model.Model;
+using AppDelicare.Model.Request.Custom;
+using AppDelicare.Services.Interface;
+using Microsoft.EntityFrameworkCore;
+using Serilog;
+
+namespace AppDelicare.Services.Implement
+{
+    /// <summary>
+    /// MENU-SET-3 (D-207 e, f, g): đăng ký suất theo menu – mỗi điểm giao có hàng Mặc định (LC1 của thực đơn tuần) + tối đa <c>MaxSetsPerMeal</c> − 1 menu thêm / bữa.
+    /// Thêm menu = chuyển suất từ Mặc định sang lựa chọn của menu đó (tổng bữa không đổi); về 0 → suất trở về Mặc định, lựa chọn không còn ai dùng tự bỏ.
+    /// Chặn theo giờ chốt D-1 (sau đó dùng Đổi món). Báo FC theo giá suất của khách – chỉ báo.
+    /// </summary>
+    public partial class OrderService
+    {
+        private IMenuService MenuSvc => (IMenuService)_services.GetService(typeof(IMenuService))!;
+
+        /// <summary>Menu thêm được cho (điểm giao, ngày, bữa): menu Đang dùng gắn bữa; FC theo giá khách; <c>Current</c> = menu mặc định của ô; <c>UsedSameDay</c> = điểm đã có menu này.</summary>
+        public async Task<IResults<MenuWeekSetOptionModel>> GetWeekSetOptions(OrderWeekSetRequest request)
+        {
+            try
+            {
+                DateTime date = request.MealDate.Date;
+                var (week, error) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, date);
+                if (error != null)
+                {
+                    return Results<MenuWeekSetOptionModel>.Fail(error);
+                }
+                int idx = (int)(date - week!.WeekStart).TotalDays;
+                var group = week.ListRow.Where(x => x.ContractMealId == request.ContractMealId && (request.ShiftId == null || x.ShiftId == request.ShiftId)).ToList();
+                var def = group.FirstOrDefault(x => x.IsDefault && x.ListCell[idx].Available);
+                if (def == null)
+                {
+                    return Results<MenuWeekSetOptionModel>.Fail(string.Format(ConstantHelper.Message.OrderSetNoMenu, Day(date)));
+                }
+                decimal? price = def.ListCell[idx].UnitPrice;
+                var list = await MenuSvc.SetOptionsForMealAsync(def.MealType ?? string.Empty);
+                foreach (var o in list)
+                {
+                    o.Current = def.ListCell[idx].SetId == o.SetId;
+                    o.UsedSameDay = group.Any(x => !x.IsDefault && x.ListCell[idx].SetId == o.SetId && x.ListCell[idx].Quantity > 0);
+                    o.FcPct = price is > 0 && o.Cost is > 0 ? Math.Round(o.Cost.Value / price.Value * 100m, 1) : null;
+                    o.Over = o.FcPct > week.FcTargetPct;
+                }
+                list = [.. list.OrderBy(o => o.Current || o.UsedSameDay).ThenBy(o => o.Over).ThenBy(o => o.Name, StringComparer.CurrentCulture)];
+                return Results<MenuWeekSetOptionModel>.Success(list, ConstantHelper.Message.GetAllSuccessfully);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetWeekSetOptions: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        /// <summary>Thêm menu (<c>SetId</c>, số suất chuyển từ Mặc định) hoặc sửa số menu thêm (<c>MenuOptionNo</c>, số mới; 0 = bỏ) – lưu như SaveWeek (đơn Nháp / duyệt lệch như cũ).</summary>
+        public async Task<IResult<OrderWeekSaveModel>> SaveWeekSet(OrderWeekSetRequest request)
+        {
+            try
+            {
+                DateTime date = request.MealDate.Date;
+                if (request.Quantity < 0)
+                {
+                    return Result<OrderWeekSaveModel>.Fail(ConstantHelper.Message.OrderQuantityNegative);
+                }
+                var (week, error) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, date);
+                if (error != null)
+                {
+                    return Result<OrderWeekSaveModel>.Fail(error);
+                }
+                int idx = (int)(date - week!.WeekStart).TotalDays;
+                var dayModel = week.ListDay[idx];
+                if (dayModel.Locked)
+                {
+                    return Result<OrderWeekSaveModel>.Fail(string.Format(ConstantHelper.Message.OrderSetDayLocked, dayModel.LockReason));
+                }
+                var group = week.ListRow.Where(x => x.ContractMealId == request.ContractMealId && (request.ShiftId == null || x.ShiftId == request.ShiftId)).ToList();
+                var def = group.FirstOrDefault(x => x.IsDefault && x.ListCell[idx].Available && x.MenuOptionNo != null);
+                var menu = def == null ? null : await _menuAssignmentService.ResolveAsync(request.CustomerId, request.DeliveryLocationId, def.MealType, date);
+                if (def == null || menu == null)
+                {
+                    return Result<OrderWeekSaveModel>.Fail(string.Format(ConstantHelper.Message.OrderSetNoMenu, Day(date)));
+                }
+                string meal = def.MealType!;
+                int optionNo;
+                decimal current;
+                string? setName;
+                bool created = false;
+                if (request.SetId is { } setId)
+                {
+                    var found = group.FirstOrDefault(x => !x.IsDefault && x.ListCell[idx].SetId == setId && x.ListCell[idx].Quantity > 0);
+                    if (found != null)
+                    {
+                        optionNo = found.MenuOptionNo!.Value;
+                        current = found.ListCell[idx].Quantity;
+                        setName = found.ListCell[idx].SetName;
+                    }
+                    else
+                    {
+                        if (request.Quantity <= 0)
+                        {
+                            return Result<OrderWeekSaveModel>.Fail(ConstantHelper.Message.OrderQuantityNegative);
+                        }
+                        int extras = group.Count(x => !x.IsDefault && x.ListCell[idx].Available && x.ListCell[idx].Quantity > 0);
+                        if (extras + 2 > week.MaxSetsPerMeal)
+                        {
+                            return Result<OrderWeekSaveModel>.Fail(string.Format(ConstantHelper.Message.OrderSetMaxPerMeal, week.MaxSetsPerMeal));
+                        }
+                        var (opt, isNew, optError) = await MenuSvc.EnsureSetOptionAsync(menu.MenuId, meal, date, setId);
+                        if (optError != null)
+                        {
+                            return Result<OrderWeekSaveModel>.Fail(optError);
+                        }
+                        optionNo = opt!.Value;
+                        created = isNew;
+                        current = 0m;
+                        setName = await _unitOfWork.DbContext.Menu.AsNoTracking().Where(m => m.Id == setId).Select(m => m.Name).FirstOrDefaultAsync();
+                    }
+                }
+                else if (request.MenuOptionNo is { } no)
+                {
+                    var row = group.FirstOrDefault(x => !x.IsDefault && x.MenuOptionNo == no && x.ListCell[idx].Available);
+                    if (row == null)
+                    {
+                        return Result<OrderWeekSaveModel>.Fail(ConstantHelper.Message.OrderSetNotFound);
+                    }
+                    optionNo = no;
+                    current = row.ListCell[idx].Quantity;
+                    setName = row.ListCell[idx].SetName;
+                }
+                else
+                {
+                    return Result<OrderWeekSaveModel>.Fail(ConstantHelper.Message.OrderSetNeedSet);
+                }
+                decimal newQty = request.SetId != null ? current + request.Quantity : request.Quantity;
+                decimal defQty = def.ListCell[idx].Quantity - (newQty - current);
+                if (defQty < 0)
+                {
+                    if (created)
+                    {
+                        await MenuSvc.CleanupSetOptionsAsync(menu.MenuId, date);
+                    }
+                    return Result<OrderWeekSaveModel>.Fail(string.Format(ConstantHelper.Message.OrderSetDefaultShort, DeliveryRules.Num(def.ListCell[idx].Quantity), DeliveryRules.Num(newQty - current)));
+                }
+                var saved = await SaveWeek(new OrderWeekSaveRequest
+                {
+                    CustomerId = request.CustomerId, DeliveryLocationId = request.DeliveryLocationId, WeekStart = week.WeekStart,
+                    ListCell =
+                    [
+                        new OrderWeekCellRequest { MealDate = date, ContractMealId = def.ContractMealId, ShiftId = def.ShiftId, MenuOptionNo = def.MenuOptionNo, Quantity = defQty },
+                        new OrderWeekCellRequest { MealDate = date, ContractMealId = def.ContractMealId, ShiftId = def.ShiftId, MenuOptionNo = optionNo, Quantity = newQty },
+                    ],
+                });
+                await MenuSvc.CleanupSetOptionsAsync(menu.MenuId, date);
+                if (saved.ResponseCode != (int)HttpStatusCode.OK || saved.Data == null)
+                {
+                    return saved;
+                }
+                var dayResult = saved.Data.ListDay.FirstOrDefault(d => d.MealDate == date);
+                if (dayResult?.Action == WeekError)
+                {
+                    (saved.Data.Week, _) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, date);
+                    return Result<OrderWeekSaveModel>.Fail(dayResult.Message ?? ConstantHelper.Message.InternalServer);
+                }
+                string message = dayResult?.Action == WeekApproval ? dayResult.Message ?? string.Empty
+                    : newQty == 0 ? string.Format(ConstantHelper.Message.OrderSetRemoved, DeliveryRules.Num(current))
+                    : string.Format(ConstantHelper.Message.OrderSetSaved, setName, DeliveryRules.Num(newQty), DeliveryRules.Num(defQty));
+                return Result<OrderWeekSaveModel>.Success(saved.Data, message);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SaveWeekSet: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        /// <summary>Sau khi lưu tuần: ngày có ô menu thêm về 0 → bỏ lựa chọn không còn dòng đơn nào dùng (mọi thực đơn của các dòng đơn ngày đó).</summary>
+        private async Task CleanupWeekSetOptionsAsync(Guid locationId, IEnumerable<DateTime> days)
+        {
+            foreach (var day in days.Select(d => d.Date).Distinct())
+            {
+                DateTime next = day.AddDays(1);
+                var menuIds = await (from o in _unitOfWork.DbContext.Order.AsNoTracking()
+                                     join l in _unitOfWork.DbContext.OrderLine.AsNoTracking() on o.Id equals l.OrderId
+                                     where o.DeliveryLocationId == locationId && o.MealDate >= day && o.MealDate < next && l.MenuId != null
+                                     select l.MenuId!.Value).Distinct().ToListAsync();
+                foreach (var menuId in menuIds)
+                {
+                    await MenuSvc.CleanupSetOptionsAsync(menuId, day);
+                }
+            }
+        }
+
+        /// <summary>Danh sách Đăng ký suất tuần (D-207 e): mỗi điểm giao – số ô có menu thêm, số ô vượt FC theo giá khách, chữ "T2 Trưa: Menu 10".</summary>
+        private async Task AttachMenuSetStatsAsync(OrderWeekOverviewModel model)
+        {
+            var db = _unitOfWork.DbContext;
+            var orderIds = model.ListCustomer.SelectMany(c => c.ListPoint).SelectMany(p => p.ListCell).Where(c => c.OrderId != null).Select(c => c.OrderId!.Value).Distinct().ToList();
+            if (orderIds.Count == 0)
+            {
+                return;
+            }
+            var lines = await db.OrderLine.AsNoTracking().Where(l => orderIds.Contains(l.OrderId) && !l.IsDeleted && l.Quantity > 0 && l.MenuId != null && l.MealType != null)
+                .Select(l => new { l.OrderId, MenuId = l.MenuId!.Value, l.MealType, l.MenuOptionNo, l.Quantity, l.UnitPrice }).ToListAsync();
+            var byOrder = lines.GroupBy(l => l.OrderId).ToDictionary(g => g.Key, g => g.ToList());
+            decimal target = _rules.KpiIngredientToRevenueMaxPct;
+            for (int i = 0; i < 7; i++)
+            {
+                DateTime day = model.WeekStart.AddDays(i);
+                var dayCells = model.ListCustomer.SelectMany(c => c.ListPoint).Select(p => (Point: p, Cell: p.ListCell[i])).Where(x => x.Cell.OrderId != null).ToList();
+                var menuIds = dayCells.SelectMany(x => byOrder.GetValueOrDefault(x.Cell.OrderId!.Value) ?? []).Select(l => l.MenuId).Distinct().ToList();
+                if (menuIds.Count == 0)
+                {
+                    continue;
+                }
+                var map = await MenuOptionRules.ForMenusAsync(db, menuIds, day);
+                foreach (var (point, cell) in dayCells)
+                {
+                    foreach (var l in byOrder.GetValueOrDefault(cell.OrderId!.Value) ?? [])
+                    {
+                        var options = MenuOptionRules.Of(map, l.MenuId, l.MealType);
+                        if (options.Count == 0)
+                        {
+                            continue;
+                        }
+                        int no = l.MenuOptionNo ?? options.Min(o => o.OptionNo);
+                        var opt = options.FirstOrDefault(o => o.OptionNo == no);
+                        if (opt == null)
+                        {
+                            continue;
+                        }
+                        if (no != options.Min(o => o.OptionNo))
+                        {
+                            point.ExtraSets++;
+                            point.ListExtraText.Add($"{DayCodes[i]} {MenuService.MealName(l.MealType)}: {opt.SetName ?? opt.DishText} {DeliveryRules.Num(l.Quantity)}");
+                        }
+                        if (l.UnitPrice is > 0 && opt.Cost > 0 && opt.Cost / l.UnitPrice.Value * 100m > target)
+                        {
+                            point.FcOverCells++;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

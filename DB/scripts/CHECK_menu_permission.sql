@@ -85,11 +85,12 @@ INSERT INTO @T VALUES
     (N'#/sal-portal-content', 2, N'#/group/02c', 263, N'Nội dung trang khách', N'RETAIL', 0),
     (N'#/group/03', 1, NULL, 300, N'Thực đơn & Món ăn', N'menu', 1),
     (N'#/menu-menu', 2, N'#/group/03', 301, N'Thực đơn tuần', N'', 1),
-    (N'#/menu-assignment', 2, N'#/group/03', 302, N'Thực đơn riêng cho khách', N'', 0),
-    (N'#/menu-change-request', 2, N'#/group/03', 303, N'Yêu cầu đổi món', N'', 0),
-    (N'#/menu-recipe', 2, N'#/group/03', 304, N'Công thức chế biến', N'', 1),
-    (N'#/menu-dish', 2, N'#/group/03', 305, N'Món ăn', N'', 1),
-    (N'#/menu-dish-cat', 2, N'#/group/03', 306, N'Nhóm món ăn', N'', 0),
+    (N'#/menu-set', 2, N'#/group/03', 302, N'Danh sách menu', N'MENU-SET', 1),
+    (N'#/menu-assignment', 2, N'#/group/03', 303, N'Thực đơn riêng cho khách', N'', 0),
+    (N'#/menu-change-request', 2, N'#/group/03', 304, N'Yêu cầu đổi món', N'', 0),
+    (N'#/menu-recipe', 2, N'#/group/03', 305, N'Công thức chế biến', N'', 1),
+    (N'#/menu-dish', 2, N'#/group/03', 306, N'Món ăn', N'', 1),
+    (N'#/menu-dish-cat', 2, N'#/group/03', 307, N'Nhóm món ăn', N'', 0),
     (N'#/group/04', 1, NULL, 400, N'Mua hàng', N'scm', 1),
     (N'#/scm-purchase', 2, N'#/group/04', 401, N'Kế hoạch & phiếu mua', N'PM', 1),
     (N'#/scm-po', 2, N'#/group/04', 402, N'Đơn mua hàng', N'', 1),
@@ -313,6 +314,7 @@ INSERT INTO @Allow VALUES
     (N'CEO', N'#/sal-retail-product', 1, 0, 0, 0, 1, 1, 0),
     (N'CEO', N'#/sal-portal-content', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'CEO', N'#/menu-set', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/menu-assignment', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/menu-change-request', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
@@ -448,6 +450,7 @@ INSERT INTO @Allow VALUES
     (N'CEO-PMO', N'#/sal-retail-order', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/sal-retail-product', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'CEO-PMO', N'#/menu-set', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/menu-assignment', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/menu-change-request', 1, 0, 0, 0, 0, 0, 0),
     (N'CEO-PMO', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
@@ -606,6 +609,7 @@ INSERT INTO @Allow VALUES
     (N'COO', N'#/sal-retail-product', 1, 0, 0, 0, 1, 1, 0),
     (N'COO', N'#/sal-portal-content', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'COO', N'#/menu-set', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/menu-assignment', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/menu-change-request', 1, 0, 0, 0, 0, 0, 0),
     (N'COO', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
@@ -767,11 +771,11 @@ INSERT INTO @Allow VALUES
     (N'OPS-PLAN', N'#/knowledge?folder=70', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/knowledge?folder=80', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-PLAN', N'#/knowledge?folder=99', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-PLAN', N'#/knowledge?folder=80-hdsd', 1, 0, 0, 0, 0, 0, 0),
+    (N'OPS-PLAN', N'#/knowledge?folder=80-hdsd', 1, 0, 0, 0, 0, 0, 0);
+INSERT INTO @Allow VALUES
     (N'OPS-SCM', N'#/home', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/wf-task', 1, 0, 0, 0, 0, 0, 0),
-    (N'OPS-SCM', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0);
-INSERT INTO @Allow VALUES
+    (N'OPS-SCM', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/dash-waste', 1, 1, 0, 0, 1, 1, 0),
     (N'OPS-SCM', N'#/ai-tasks', 1, 1, 1, 0, 0, 0, 0),
     (N'OPS-SCM', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
@@ -1012,6 +1016,7 @@ INSERT INTO @Allow VALUES
     (N'OPS-KIT-HEAD', N'#/hr-my', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/wf-inbox?type=menu-recipe-l1', 1, 0, 1, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/wf-inbox?type=kb-sop', 1, 0, 1, 0, 0, 0, 0),
+    (N'OPS-KIT-HEAD', N'#/menu-set', 1, 0, 0, 0, 0, 0, 0),
     (N'OPS-KIT-HEAD', N'#/menu-dish', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-KIT-HEAD', N'#/menu-dish-cat', 1, 1, 1, 1, 0, 0, 1),
     (N'OPS-KIT-HEAD', N'#/prod-book', 1, 0, 0, 0, 1, 1, 0),
@@ -1153,6 +1158,7 @@ INSERT INTO @Allow VALUES
     (N'SAL-SALES', N'#/sal-retail-product', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/sal-portal-content', 1, 0, 0, 0, 0, 0, 0),
     (N'SAL-SALES', N'#/menu-menu', 1, 1, 1, 1, 0, 0, 1),
+    (N'SAL-SALES', N'#/menu-set', 1, 1, 1, 0, 0, 1, 0),
     (N'SAL-SALES', N'#/menu-assignment', 1, 1, 1, 1, 0, 0, 1),
     (N'SAL-SALES', N'#/menu-change-request', 1, 1, 1, 1, 0, 0, 1),
     (N'SAL-SALES', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
@@ -1266,16 +1272,17 @@ INSERT INTO @Allow VALUES
     (N'SAL-HEAD', N'#/crm-contract', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/crm-price-policy', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/crm-order-week', 1, 1, 1, 1, 1, 1, 1),
-    (N'SAL-HEAD', N'#/crm-order', 1, 1, 1, 1, 1, 1, 1),
+    (N'SAL-HEAD', N'#/crm-order', 1, 1, 1, 1, 1, 1, 1);
+INSERT INTO @Allow VALUES
     (N'SAL-HEAD', N'#/crm-reconciliation', 1, 1, 1, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/log-complaint', 1, 1, 1, 0, 0, 0, 0),
     (N'SAL-HEAD', N'#/crm-location', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/crm-billing', 1, 1, 1, 1, 1, 1, 1),
-    (N'SAL-HEAD', N'#/sal-retail-order', 1, 1, 1, 1, 1, 1, 1);
-INSERT INTO @Allow VALUES
+    (N'SAL-HEAD', N'#/sal-retail-order', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/sal-retail-product', 1, 1, 1, 1, 1, 1, 1),
     (N'SAL-HEAD', N'#/sal-portal-content', 1, 1, 1, 1, 0, 0, 0),
     (N'SAL-HEAD', N'#/menu-menu', 1, 1, 1, 1, 0, 0, 1),
+    (N'SAL-HEAD', N'#/menu-set', 1, 1, 1, 0, 0, 1, 0),
     (N'SAL-HEAD', N'#/menu-assignment', 1, 1, 1, 1, 0, 0, 1),
     (N'SAL-HEAD', N'#/menu-change-request', 1, 1, 1, 1, 0, 0, 1),
     (N'SAL-HEAD', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
@@ -1509,6 +1516,7 @@ INSERT INTO @Allow VALUES
     (N'FIN-IT', N'#/sal-retail-order', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/sal-retail-product', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'FIN-IT', N'#/menu-set', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/menu-assignment', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/menu-change-request', 1, 0, 0, 0, 0, 0, 0),
     (N'FIN-IT', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
@@ -1636,6 +1644,7 @@ INSERT INTO @Allow VALUES
     (N'QA', N'#/ai-bot-tro-ly', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/log-complaint', 1, 1, 1, 0, 1, 1, 0),
     (N'QA', N'#/menu-menu', 1, 0, 0, 0, 0, 0, 0),
+    (N'QA', N'#/menu-set', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/menu-recipe', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/menu-dish', 1, 0, 0, 0, 0, 0, 0),
     (N'QA', N'#/scm-supplier', 1, 0, 0, 0, 0, 0, 0),
@@ -1752,7 +1761,9 @@ INSERT INTO @Once VALUES
     (N'GOLIVE1_issue_numbers.sql'),
     (N'PLANMRP_attach_menu.sql'),
     (N'ROLE2_user_groups.sql'),
-    (N'ROLE2_org_units.sql');
+    (N'ROLE2_org_units.sql'),
+    (N'SCM4_nem_ran_price_unit.sql'),
+    (N'CUST1_migrate_contacts.sql');
 INSERT INTO @Out
 SELECT N'Chuyển đổi – chưa chạy', o.FileName, N'chưa ghi nhận DelicareOnce (chạy Deploy-Database / db-init)' FROM @Once o
 WHERE NOT EXISTS (SELECT 1 FROM sys.extended_properties p WHERE p.class = 0 AND p.name = N'DelicareOnce:' + o.FileName);
