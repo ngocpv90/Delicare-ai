@@ -14,6 +14,8 @@ namespace AppDelicare.Services.Interface
         Task<IResult<Guid>> RequestCreate(EmployeeAccountRequest request);
         Task<IResult<Guid>> RequestReopen(EmployeeAccountRequest request);
         Task<IResult<AccountCreatedModel>> CreateForEmployee(UserCreateForEmployeeRequest request);
+        /// <summary>ACC-OTHER: tạo thẳng tài khoản cho người không phải nhân viên (Person + User INTERNAL, không Employee).</summary>
+        Task<IResult<AccountCreatedModel>> CreateForPerson(UserCreateForPersonRequest request);
         Task<IResult<EmployeeAccountModel>> GetEmployeeAccount(Guid employeeId);
         Task<IResult<AccountLinkSummaryModel>> GetAccountLinks();
         Task<IResult<LinkReviewModel>> GetLinkReview(string? group);

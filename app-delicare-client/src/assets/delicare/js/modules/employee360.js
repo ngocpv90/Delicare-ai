@@ -285,7 +285,7 @@
           ['Lần đăng nhập cuối', a.lastLoginAt ? esc(U.dt(a.lastLoginAt)) : '<span class="muted">Chưa ghi nhận (GAP-ACC-01)</span>'],
           ['Gắn với nhân viên', a.userId ? (a.linked ? UI.tag('Đã gắn', 'green') : UI.tag('Đoán theo mã / bot – cần đối chiếu', 'orange')) : ''],
           ['Yêu cầu đang chờ', a.pendingRequestId ? `${esc(a.pendingTypeName || '')} · ${esc(a.pendingRequestNo || '')}` : ''],
-        ])}<div class="row-flex mt">${btn('request', I('plus') + ' Đề nghị cấp tài khoản', 'primary')}${btn('create', I('plus') + ' Tạo ngay (IT)')}${btn('reopen', 'Đề nghị mở lại')}${btn('approve', 'Mở yêu cầu duyệt')}${btn('reset', 'Đặt lại mật khẩu')}${btn('lock', 'Khóa tài khoản')}
+        ])}<div class="row-flex mt">${btn('request', I('plus') + ' Đề nghị cấp tài khoản', 'primary')}${btn('create', I('plus') + ' Tạo tài khoản', 'primary')}${btn('reopen', 'Đề nghị mở lại')}${btn('approve', 'Mở yêu cầu duyệt')}${btn('reset', 'Đặt lại mật khẩu')}${btn('lock', 'Khóa tài khoản')}
           ${can('adm-user') ? '<a href="javascript:void 0" data-go="adm-user" class="small">Mở màn Tài khoản</a>' : ''}</div></div>
         <div class="card panel"><h3>Bot Telegram</h3>${r([['Liên kết', d.botLinked ? UI.tag('Đã liên kết', 'green') : UI.tag('Chưa liên kết', 'orange')], ['Tài khoản Telegram', esc(d.botUsername)], ['Liên kết lúc', d.botLinkedAt ? esc(U.dt(d.botLinkedAt)) : ''], ['Trạng thái', esc(d.botStatus)]])}
           ${Store.perm('adm-employee').edit !== false ? `<div class="row-flex mt"><button class="btn primary" data-tg>${I('msg')} Tạo mã liên kết bot</button><span class="small muted">Mã hạn 72 giờ – nhân viên gửi mã cho bot để liên kết.</span></div>` : ''}</div></div>`;

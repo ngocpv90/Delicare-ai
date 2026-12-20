@@ -16,7 +16,7 @@ namespace AppDelicare.Model.Model
     /// <summary>UI-6.42 (D-123): danh sách "Tài khoản" (User/GetList).</summary>
     public class AccountListRequest
     {
-        /// <summary>EMPLOYEE | SYSTEM | CUSTOMER.</summary>
+        /// <summary>EMPLOYEE | OTHER | SYSTEM | CUSTOMER.</summary>
         public string? Type { get; set; }
         /// <summary>ACTIVE | MUST_CHANGE | LOCKED | RESIGNED_OPEN.</summary>
         public string? Status { get; set; }
@@ -166,7 +166,7 @@ namespace AppDelicare.Services.Implement
                 var claims = await (from c in db.UserClaim.AsNoTracking()
                                     join g in db.UserGroup.AsNoTracking() on c.UserGroupId equals g.Id
                                     where !c.IsDeleted && !g.IsDeleted
-                                    select new { c.UserId, g.Id, g.Name }).ToListAsync();
+                                    select new { c.UserId, g.Id, g.Name, g.GroupBlock }).ToListAsync();
                 var access = (await db.LocationTracking.AsNoTracking().Where(l => l.CreatedBy != null).GroupBy(l => l.CreatedBy!.Value)
                     .Select(g => new { g.Key, At = g.Max(x => x.CreatedDate) }).ToListAsync()).ToDictionary(x => x.Key, x => x.At);
                 var bots = (await db.UserExternalIdentity.AsNoTracking().Where(i => !i.IsDeleted && i.UserId != null && (i.IdentityStatus == null || i.IdentityStatus == "Active"))
@@ -175,7 +175,11 @@ namespace AppDelicare.Services.Implement
                 var items = users.Select(u =>
                 {
                     var e = u.PersonId is { } pid ? empByPerson.GetValueOrDefault(pid) : null;
-                    string kind = !PersonLink.IsInternal(u.AccountType) ? "CUSTOMER" : e != null ? "EMPLOYEE" : "SYSTEM";
+                    // ACC-OTHER (anh 20/12/2026): nội bộ, không gắn nhân viên, có nhóm nghiệp vụ → "Không phải nhân viên";
+                    // còn lại (quản trị, nhóm khối SYSTEM – agent / tích hợp, chưa có nhóm) = tài khoản hệ thống. Không thêm cột – suy từ dữ liệu sẵn có.
+                    var myGroups = claims.Where(c => c.UserId == u.Id).ToList();
+                    bool system = u.IsAdmin || myGroups.Count == 0 || myGroups.Any(c => c.GroupBlock == UserGroupBlocks.System);
+                    string kind = !PersonLink.IsInternal(u.AccountType) ? "CUSTOMER" : e != null ? "EMPLOYEE" : system ? "SYSTEM" : "OTHER";
                     DateTime? last = access.TryGetValue(u.Id, out var at) ? at : null;
                     string status = !u.IsActive ? "LOCKED" : e != null && !EmployeeStatus.IsWorking(e.Status) ? "RESIGNED_OPEN" : EncriptFunctionsHelper.IsTemporary(u.PassWord) ? "MUST_CHANGE" : "ACTIVE";
                     return new AccountItemModel

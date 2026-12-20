@@ -207,6 +207,11 @@ namespace AppDelicare.Services.Implement
             {
                 return ConstantHelper.Message.RecordNotFoundMessage;
             }
+            // ADM-GRP-1 (D-206): API xóa cũ cũng phải qua 4 điều kiện như UserGroup/DeleteGroup (không xóa nhóm chuẩn / còn tài khoản / nhóm duyệt / agent soi).
+            if (await DeleteReasonsAsync(delete) is { Count: > 0 } reasons)
+            {
+                return string.Format(ConstantHelper.Message.GroupDeleteBlocked, string.Join("; ", reasons));
+            }
             _unitOfWork.UserGroupRepository.Update(delete);
             await _unitOfWork.UserGroupRepository.CommitAsync(typeSave);
             await _userRoleService.DeleteByUserGroupId(id ?? Guid.Parse(string.Empty));

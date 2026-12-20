@@ -271,7 +271,8 @@
         if (st.open) openPop(st.open, all, popQ);
       }
       if (SEL) {
-        el.querySelectorAll('[data-ck]').forEach(c => c.onchange = () => { if (c.checked) selSet.add(c.dataset.ck); else selSet.delete(c.dataset.ck); render(); });
+        // ô chọn dòng – bỏ qua ô tích trong khung lọc thả xuống (cùng data-ck; trước đây bị gắn đè thành chọn dòng sau lần lọc đầu)
+        el.querySelectorAll('[data-ck]').forEach(c => !c.closest('[data-dlpop]') && (c.onchange = () => { if (c.checked) selSet.add(c.dataset.ck); else selSet.delete(c.dataset.ck); render(); }));
         const ca = el.querySelector('[data-ckall]'); if (ca) ca.onchange = () => { view.filter(canSel).forEach(r => (ca.checked ? selSet.add(String(r.Id)) : selSet.delete(String(r.Id)))); render(); };
         const cf = el.querySelector('[data-ckfilt]'); if (cf) cf.onclick = () => { rows.filter(canSel).forEach(r => selSet.add(String(r.Id))); render(); };
         const cc = el.querySelector('[data-ckclr]'); if (cc) cc.onclick = () => { selSet.clear(); render(); };
@@ -489,7 +490,9 @@
     const extOf = () => { try { return JSON.parse((row && row.ExternalData) || '{}') || {}; } catch (e) { return {}; } };
     const termsHtml = () => !isCustomer ? '' : `<div class="mt"><div class="panel-title mb">Điều khoản</div><div class="form-grid"><div class="field"><label>Ngưỡng thất thoát khay (%)</label><input type="number" class="input" id="f_xLoss" min="0" max="100" step="0.1" value="${esc(extOf().containerLossMaxPct ?? '')}" placeholder="Theo cấu hình chung"><span class="err hide"></span><span class="small muted">Vượt ngưỡng → cảnh báo thất thoát khay của khách. Trống = theo cấu hình chung.</span></div></div></div>`;
     // HR-ACC-1.8 (D-82 f): tạo nhân viên → ô "Cấp tài khoản web" (lưu xong máy chủ tạo yêu cầu duyệt "Cấp tài khoản" cho IT; nhóm gợi ý theo chức danh).
-    const accountHtml = () => (t !== 'Employee' || editing || !Store.isLive) ? '' : `<label class="check mt" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="f_xWebAccount"><span><b>Cấp tài khoản web</b><span class="small muted" style="display:block">Lưu xong gửi yêu cầu "Cấp tài khoản" cho IT duyệt – tên đăng nhập = mã nhân viên, nhóm quyền gợi ý theo chức danh, mật khẩu tạm gửi qua bot (nếu đã liên kết).</span></span></label>`;
+    const accountHtml = () => (t !== 'Employee' || editing || !Store.isLive) ? '' : `<label class="check mt" style="display:flex;gap:8px;align-items:flex-start"><input type="checkbox" id="f_xWebAccount"><span><b>Cấp tài khoản web</b><span class="small muted" style="display:block">${accNow() ? 'Lưu xong mở hộp Tạo tài khoản – tạo ngay, không qua duyệt (tên đăng nhập gợi ý, nhóm quyền theo chức danh, mật khẩu tạm).' : 'Lưu xong gửi yêu cầu "Cấp tài khoản" cho IT duyệt – nhóm quyền gợi ý theo chức danh, mật khẩu tạm gửi qua bot (nếu đã liên kết).'}</span></span></label>`;
+    // anh 20/12/2026: người có quyền Thêm ở màn Tài khoản tạo thẳng (không gửi đề nghị chờ duyệt).
+    const accNow = () => (Store.perm('adm-user') || {}).add === true && !!APP.accountCreate;
     const formHtml = () => (isCustomer && !typeChosen) ? typePickHtml() : `<div id="frmErr" class="notice warn hide"></div><form class="form-grid" novalidate>${fields.map(fieldHtml).join('')}</form>${termsHtml()}${firstLocHtml()}${accountHtml()}`;
     // Chế độ thật: không hiện ghi chú kỹ thuật của mockup (tên bảng, cột SQL) – CLAUDE.md 4.4.
     const body = `${Store.isLive ? '' : `<div class="notice info">${I('database')}<div><b>Form sinh từ cấu trúc bảng <code>dbo.${t}</code></b>Trường bắt buộc (<span class="req" style="color:var(--red)">*</span>) = cột NOT NULL không có DEFAULT trong SQL. Tên cột SQL hiển thị cạnh nhãn. Cột deprecated không hiển thị.</div></div>`}<div id="frmBody">${formHtml()}</div>`;
@@ -616,7 +619,8 @@
           if (opt.submit) return opt.submit(out, close);
           // MA-1.8: ghi CHỜ API – đóng form + báo thành công chỉ khi máy chủ xác nhận; lỗi → giữ form, hiện lỗi tại chỗ.
           const payload = editing ? Object.assign({}, row, out) : Object.assign({}, opt.defaults || {}, out);
-          { const wa = m.querySelector('#f_xWebAccount'); if (wa && wa.checked) payload.RequestWebAccount = true; }
+          const waBox = m.querySelector('#f_xWebAccount'), waNow = !!(waBox && waBox.checked && accNow());
+          if (waBox && waBox.checked && !waNow) payload.RequestWebAccount = true;
           if (isCustomer && !editing && firstLoc.open) FIRST_LOC.forEach(([k]) => { const el = m.querySelector('#fl_' + k); if (el && el.value.trim()) payload['FirstLocation.' + k] = el.value.trim(); });
           btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = 'Đang lưu…';
           Store.save(t, editing ? 'Update' : 'Insert', payload).then(r => {
@@ -628,6 +632,12 @@
             if (isCustomer && !editing && Store.isLive) Store.reload(['CustomerContact', 'CustomerDeliveryLocation']);
             UI.toast(esc(r.message || ((editing ? 'Đã cập nhật ' : 'Đã tạo ') + (Store.label(t, saved) || ''))) + (r.demo ? ` <small>(dbo.${t} · DEMO)</small>` : ''), 'ok');
             opt.onSave && opt.onSave(saved);
+            // Tạo ngay: Insert không trả Id → tìm nhân viên vừa tạo (cùng họ tên, mới nhất) sau khi tải lại bảng.
+            if (waNow) {
+              const e = Store.rows('Employee').filter(x => x.FullName === payload.FullName).sort((a, b) => String(b.CreatedDate || '').localeCompare(String(a.CreatedDate || '')))[0];
+              if (e) APP.accountCreate({ employee: { id: e.Id, fullName: e.FullName, code: e.Code || e.EmployeeCode, positionId: e.PositionId, positionName: (Store.get('Position', e.PositionId) || {}).Name || '' }, mode: 'create', title: 'Tạo tài khoản web' });
+              else UI.toast('Chưa mở được hộp tạo tài khoản – bấm "Tạo tài khoản" trên dòng nhân viên', 'warn');
+            }
           });
         };
       }
