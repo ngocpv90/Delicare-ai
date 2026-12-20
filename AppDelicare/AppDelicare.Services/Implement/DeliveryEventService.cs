@@ -19,8 +19,10 @@ using System.Net;
 namespace AppDelicare.Services.Implement
 {
     public class DeliveryEventService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper, IReferenceGuard referenceGuard
-        , IClock clock, ICurrentActor currentActor) : IDeliveryEventService
+        , IClock clock, ICurrentActor currentActor, IPermissionService permissionService, Microsoft.Extensions.Options.IOptions<AppDelicare.Model.Option.BusinessRulesOptions> rules) : IDeliveryEventService
     {
+        private readonly IPermissionService _permissionService = permissionService;
+        private readonly AppDelicare.Model.Option.BusinessRulesOptions _rules = rules.Value;
         private readonly IClock _clock = clock;
         private readonly ICurrentActor _currentActor = currentActor;
         private readonly IUnitOfWork _unitOfWork = unitOfWork;
@@ -164,6 +166,7 @@ namespace AppDelicare.Services.Implement
                     DeliveryDate = day,
                     ListPosition = items,
                     ListLatest = items.GroupBy(i => i.DeliveryRouteId).Select(g => g.Last()).OrderBy(i => i.RouteNumber).ToList(),
+                    ListTravel = items.GroupBy(i => i.DeliveryRouteId).Select(g => Travel(g.ToList())).OrderBy(t => t.RouteNumber).ToList(),
                 }, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
@@ -216,6 +219,104 @@ namespace AppDelicare.Services.Implement
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " RecordPosition: ", ex.ToString()));
+                throw;
+            }
+        }
+
+        /// <summary>
+        /// DRV-TRACK-1: quãng đường một chuyến = tổng khoảng cách đường thẳng giữa các vị trí đã ghi theo thứ tự thời gian.
+        /// Bỏ đoạn "nhảy" vô lý (tốc độ suy ra > Delivery:TrackMaxSpeedKmh – GPS lệch); đoạn cách nhau quá Delivery:TrackGapMinutes đếm là đứt quãng.
+        /// </summary>
+        private RouteTravelModel Travel(List<DeliveryEventItemModel> points)
+        {
+            var d = _rules.Delivery;
+            decimal meters = 0m;
+            int gaps = 0;
+            for (int i = 1; i < points.Count; i++)
+            {
+                var a = points[i - 1];
+                var b = points[i];
+                decimal seg = HrRules.DistanceMeters(a.Latitude!.Value, a.Longitude!.Value, b.Latitude!.Value, b.Longitude!.Value);
+                double hours = (b.EventAt - a.EventAt).TotalHours;
+                if (seg < d.TrackMinMoveMeters)
+                {
+                    continue; // xe đứng yên – sai số định vị không tính thành quãng đường
+                }
+                if (hours <= 0 ? seg > 200m : (double)seg / 1000d / hours > d.TrackMaxSpeedKmh)
+                {
+                    continue;
+                }
+                if ((b.EventAt - a.EventAt).TotalMinutes > d.TrackGapMinutes)
+                {
+                    gaps++;
+                }
+                meters += seg;
+            }
+            var last = points[^1];
+            return new RouteTravelModel
+            {
+                DeliveryRouteId = last.DeliveryRouteId, RouteNumber = last.RouteNumber, VehiclePlate = last.VehiclePlate, DriverName = last.DriverName,
+                DistanceKm = Math.Round(meters / 1000m, 1), PositionCount = points.Count, FirstAt = points[0].EventAt, LastAt = last.EventAt,
+                LastLatitude = last.Latitude, LastLongitude = last.Longitude, GapCount = gaps,
+            };
+        }
+
+        /// <summary>
+        /// DRV-TRACK-1: máy tài xế tự gửi vị trí khi chuyến Đang giao – thêm 1 DeliveryEvent POSITION (SourceChannel = AUTO, giờ máy chủ).
+        /// Chỉ tài xế của chuyến hoặc người có Sửa "Giao hàng hôm nay" (DeliveryRules.DriverScopeErrorAsync). Lần gửi cách lần ghi trước chưa đủ
+        /// Delivery:TrackMinSeconds → không ghi (Recorded = false) để sổ sự kiện không phình. Trả quãng đường đã đi của chuyến.
+        /// </summary>
+        public async Task<IResult<TrackPositionResultModel>> TrackPosition(DeliveryPositionRequest request)
+        {
+            try
+            {
+                var actor = _currentActor.RequireActor();
+                if (request.Latitude is not { } lat || request.Longitude is not { } lng || lat < -90m || lat > 90m || lng < -180m || lng > 180m)
+                {
+                    return Result<TrackPositionResultModel>.Fail(ConstantHelper.Message.DeliveryPositionInvalid);
+                }
+                var db = _unitOfWork.DbContext;
+                var route = await db.DeliveryRoute.AsNoTracking().FirstOrDefaultAsync(r => r.Id == request.RouteId && !r.IsDeleted);
+                if (route == null)
+                {
+                    return Result<TrackPositionResultModel>.Fail(ConstantHelper.Message.RouteNotFound);
+                }
+                if (route.Status != DeliveryRouteStatus.InTransit)
+                {
+                    return Result<TrackPositionResultModel>.Fail(string.Format(ConstantHelper.Message.DeliveryPositionRouteNotRunning, DeliveryRouteStatus.Label(route.Status)));
+                }
+                if (await DeliveryRules.DriverScopeErrorAsync(_permissionService, db, actor.UserId, route) is { } scope)
+                {
+                    return Result<TrackPositionResultModel>.Fail(scope);
+                }
+                DateTime now = _clock.Now;
+                var lastAt = await db.DeliveryEvent.AsNoTracking()
+                    .Where(e => !e.IsDeleted && e.DeliveryRouteId == route.Id && e.Latitude != null && e.Longitude != null)
+                    .OrderByDescending(e => e.EventAt).Select(e => (DateTime?)e.EventAt).FirstOrDefaultAsync();
+                bool record = lastAt == null || (now - lastAt.Value).TotalSeconds >= _rules.Delivery.TrackMinSeconds;
+                if (record)
+                {
+                    _unitOfWork.DeliveryEventRepository.Add(new DeliveryEvent
+                    {
+                        Id = Guid.NewGuid(), DeliveryRouteId = route.Id, EventType = DeliveryCode.EventPosition, EventAt = now,
+                        Latitude = Math.Round(lat, 7), Longitude = Math.Round(lng, 7), Description = "Vị trí xe (tự gửi)",
+                        RecordedBy = actor.UserId, SourceChannel = DeliveryCode.SourceAuto,
+                    });
+                    await _unitOfWork.DeliveryEventRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
+                }
+                var events = await db.DeliveryEvent.AsNoTracking()
+                    .Where(e => !e.IsDeleted && e.DeliveryRouteId == route.Id && e.Latitude != null && e.Longitude != null)
+                    .OrderBy(e => e.EventAt).ThenBy(e => e.CreatedDate)
+                    .Select(e => new DeliveryEventItemModel { DeliveryRouteId = e.DeliveryRouteId, EventAt = e.EventAt, Latitude = e.Latitude, Longitude = e.Longitude }).ToListAsync();
+                var travel = events.Count > 0 ? Travel(events) : new RouteTravelModel();
+                return Result<TrackPositionResultModel>.Success(new TrackPositionResultModel
+                {
+                    Recorded = record, LastAt = record ? now : lastAt, DistanceKm = travel.DistanceKm, PositionCount = events.Count,
+                }, ConstantHelper.Message.SaveSuccess);
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " TrackPosition: ", ex.Message));
                 throw;
             }
         }

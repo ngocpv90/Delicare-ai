@@ -451,6 +451,14 @@ namespace AppDelicare.Model.Option
     {
         /// <summary>GH-1.1 ④: giờ giao dự kiến của điểm = giờ bắt đầu ca − số phút này (khi khung giờ nhận của điểm không nằm trong ca). PROPOSED – BA/PO CONFIRM.</summary>
         public int ArriveBeforeShiftMinutes { get; set; } = 30;
+        /// <summary>DRV-TRACK-1 (PROPOSED – BA/PO CONFIRM): máy tài xế tự gửi vị trí – hai lần ghi liền nhau của một chuyến cách nhau tối thiểu bấy nhiêu giây (gửi dày hơn thì bỏ qua).</summary>
+        public int TrackMinSeconds { get; set; } = 60;
+        /// <summary>DRV-TRACK-1: hai vị trí cách nhau dưới số mét này coi là xe đứng yên – không cộng vào quãng đường.</summary>
+        public decimal TrackMinMoveMeters { get; set; } = 30m;
+        /// <summary>DRV-TRACK-1: đoạn có tốc độ suy ra vượt ngưỡng này (km/h) là định vị lệch – không cộng vào quãng đường.</summary>
+        public double TrackMaxSpeedKmh { get; set; } = 120;
+        /// <summary>DRV-TRACK-1: hai lần ghi liền nhau cách quá số phút này = đứt quãng (tài xế tắt màn hình / mất mạng).</summary>
+        public int TrackGapMinutes { get; set; } = 10;
     }
 
     /// <summary>XK-1 (D-195 d): phiếu xuất kho bổ sung / khác.</summary>
