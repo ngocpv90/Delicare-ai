@@ -120,6 +120,14 @@ Bảng cây: mỗi dòng in đậm là 1 phiên bản (mã, số nguyên liệu,
 - **Tính lại** trên từng dòng Đang dùng: chỉ món đó.
 - Kết quả: "Đã tính lại giá thành chuẩn cho N món" / "Không có món nào có công thức đang áp dụng để tính lại".
 
+### 4.3b Danh sách menu – `menu-set` (MENU-SET-1, D-207 a, b)
+**Menu** = bộ món cho **một bữa** (vd Cơm gà rang gừng: món chính · món phụ · rau · canh · cơm · tráng miệng), gắn **một hoặc nhiều bữa** (Sáng · Trưa · Tối · Đêm). Thực đơn tuần chọn menu theo ô, NV kinh doanh thêm menu theo khách ở Đăng ký suất tuần.
+- Danh sách: tab **Đang dùng · Ngừng · Tất cả** (số trên tab); ô tìm tên / mã / món; lọc **Bữa**; thẻ chỉ số **Menu đang dùng · Menu Trưa + Tối · Menu Sáng + Đêm · FC theo bữa**. Cột: menu (mã `MS-NNNNN` máy cấp), bữa gắn, món, **Giá NL / suất** (= Σ giá thành chuẩn món × số phần), FC so với trần, **Dùng gần nhất**, trạng thái.
+- **+ Tạo menu** (NV kinh doanh / TP kinh doanh): tên* → bữa gắn* → **Thêm món** (chỉ món có **công thức đã khóa**; dòng gợi ý nhóm món theo bữa chỉ là nhãn) → số phần / suất (trống = 1) → xem Giá NL / suất và FC ngay → **Lưu menu**. Không cần duyệt.
+- **Trần của bữa** = giá suất chuẩn × FC mục tiêu 55 %. Vượt trần → không lưu được ở trạng thái **Đang dùng** (nhãn **Vượt trần**). Giá suất chuẩn 4 bữa **chưa đặt** → chỉ hiện Giá NL / suất, không chặn.
+- Trên dòng / trong chi tiết: **Sửa**, **Sao chép thành menu mới**, **Ngừng dùng / Dùng lại**. Sửa menu **không đổi** các ô đã chọn ở Thực đơn tuần (ô giữ món tại lúc chọn) – muốn cập nhật: chọn lại menu cho ô (tuần chưa gửi duyệt) hoặc Đổi món (tuần đã công bố).
+- Quyền: NV kinh doanh, TP kinh doanh sửa; Bếp trưởng, COO, QA chỉ xem.
+
 ### 4.4 Thực đơn tuần – `menu-menu` (MENU-SET-2, D-207 – thay lưới theo món UI-6.11 / TDT-1)
 Mỗi tuần **một thực đơn chung**. Mỗi ô **bữa × ngày** (4 bữa Sáng / Trưa / Tối / Đêm × 7 ngày = **28 ô**) chọn **một menu** từ **Danh sách menu** (`menu-set`) – không chọn từng món. Menu đặt ở ô là **menu mặc định (LC1)**; menu thêm theo khách làm ở Đăng ký suất tuần (MENU-SET-3).
 
