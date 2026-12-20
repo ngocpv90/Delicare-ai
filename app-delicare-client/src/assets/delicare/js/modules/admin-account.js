@@ -88,16 +88,20 @@
           render: r => `${r.lastAccess ? U.dt(r.lastAccess) : '<span class="muted">chưa đăng nhập</span>'}${longOff(r) && r.inactiveDays != null ? `<div class="small warn">${U.num(r.inactiveDays)} ngày</div>` : ''}` },
         { k: 'bot', label: 'Bot', text: r => (r.botLinked ? 'Đã liên kết' : 'Chưa'), sortv: r => (r.botLinked ? 1 : 0), render: r => (r.botLinked ? UI.tag('Đã liên kết', 'green') : '<span class="muted small">Chưa</span>') },
         { k: 'status', label: 'Trạng thái', text: r => (ST[r.status] || ST.ACTIVE)[0], sortv: r => Object.keys(ST).indexOf(r.status), render: r => UI.tag((ST[r.status] || ST.ACTIVE)[0], (ST[r.status] || ST.ACTIVE)[1]) }],
-      actions: r => `<button class="btn xs" data-op="${esc(r.id)}">Thao tác ▾</button>`,
-      after: tb => tb.querySelectorAll('[data-op]').forEach(b => b.onclick = e => { e.stopPropagation(); ops(rows.find(r => r.id === b.dataset.op), canEdit, admin, re); }),
+      actions: r => rowActs(r, canEdit, admin),
+      after: tb => tb.querySelectorAll('[data-ra]').forEach(b => b.onclick = e => { e.stopPropagation(); const [k, id] = b.dataset.ra.split('|'), r = rows.find(x => x.id === id); if (r) run(k, r, re); }),
     });
   }
-  function ops(r, canEdit, admin, re) {
+  // Thao tác dòng (anh 20/12): việc hay dùng hiện icon ngoài dòng (thứ tự = ưu tiên), > 3 việc thì 3 việc đầu ra ngoài, còn lại vào ⋯ (menu nổi chung .acts-menu).
+  // ACC-PW-1 (D-157 a): Đặt lại / Đổi mật khẩu hộ chỉ quản trị, không áp cho tài khoản đang đăng nhập; Đổi hộ chỉ khi đang dùng mật khẩu tạm còn hạn.
+  function rowActs(r, canEdit, admin) {
     const me = Store.user && Store.user.id === r.id;
-    // ACC-PW-1 (D-157 a): Đặt lại / Đổi mật khẩu hộ chỉ quản trị, không áp cho tài khoản đang đăng nhập; Đổi hộ chỉ khi đang dùng mật khẩu tạm còn hạn.
-    const acts = [['eff', 'Xem quyền hiệu lực', true], ['grp', 'Đổi nhóm quyền', canEdit], ['reset', 'Đặt lại mật khẩu', admin && !me, 'Cấp mật khẩu tạm 24 giờ'], ['onbehalf', 'Đổi mật khẩu hộ', admin && !me && r.tempPasswordActive, 'Tài khoản đang dùng mật khẩu tạm'], ['log', 'Lịch sử truy cập', true], ['lock', r.isActive ? 'Khóa' : 'Mở khóa', canEdit && !me]].filter(a => a[2]);
-    UI.modal({ title: esc(r.userName || ''), sub: esc(r.fullName || ''), size: 'sm', body: `<div class="grid">${acts.map(([k, l, , d]) => `<button class="btn ${k === 'lock' && r.isActive ? 'danger' : ''} ${d ? 'pw-act' : ''}" data-a="${k}">${l}${d ? `<small>${d}</small>` : ''}</button>`).join('')}</div>`,
-      onMount: (m, close) => m.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { close(); run(b.dataset.a, r, re); }) });
+    const acts = [['grp', 'Đổi nhóm quyền', 'users', canEdit], ['reset', 'Đặt lại mật khẩu (mật khẩu tạm 24 giờ)', 'key', admin && !me], ['lock', r.isActive ? 'Khóa tài khoản' : 'Mở khóa tài khoản', 'lock', canEdit && !me],
+      ['eff', 'Xem quyền hiệu lực', 'shield', true], ['onbehalf', 'Đổi mật khẩu hộ', 'edit', admin && !me && r.tempPasswordActive], ['log', 'Lịch sử truy cập', 'history', true]].filter(a => a[3]);
+    const out = acts.length > 3 ? acts.slice(0, 3) : acts, more = acts.slice(out.length), who = esc(r.userName || '');
+    const dz = k => (k === 'lock' && r.isActive ? ' danger' : '');
+    return `<span class="ac-acts">${out.map(([k, l, ic]) => `<button type="button" class="btn sm icon${dz(k)}" data-ra="${k}|${esc(r.id)}" title="${l}" aria-label="${l} ${who}">${I(ic)}</button>`).join('')}`
+      + (more.length ? `<span class="hdr-over ag-more"><button type="button" class="btn sm more acts-more" title="Thao tác khác" aria-label="Thao tác khác ${who}" aria-haspopup="menu">⋯</button><div class="acts-menu" role="menu">${more.map(([k, l, ic]) => `<button type="button" class="btn${dz(k)}" data-ra="${k}|${esc(r.id)}">${I(ic)} ${l}</button>`).join('')}</div></span>` : '') + '</span>';
   }
   // ---------------- ACC-PW-1 (D-157): Đặt lại mật khẩu → Đổi mật khẩu hộ ----------------
   // Mật khẩu tạm chỉ giữ trong biến của hộp thoại đang mở (không lưu localStorage / sessionStorage), đóng hộp là mất.

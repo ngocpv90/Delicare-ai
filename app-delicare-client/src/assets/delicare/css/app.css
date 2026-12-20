@@ -2697,3 +2697,10 @@ tr.ag-chg td{background:#FFF8EC}
 .ag-desk td:first-child{white-space:normal;min-width:220px;max-width:340px}
 .notice.ag-strip,.notice.ag-note{display:block}
 .notice .ag-in b,.notice.ag-strip b,.notice.ag-note b{display:inline;margin:0}
+/* Tài khoản – thao tác dòng dạng icon (3 việc hay dùng) + ⋯ cho việc còn lại */
+td.actions .ac-acts{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.ac-acts>.btn.icon{width:36px;min-width:36px;min-height:36px;padding:0;justify-content:center}
+.ac-acts>.btn.icon .i{width:17px;height:17px}
+.ac-acts .acts-more{min-width:36px;min-height:36px}
+.acts-open>.acts-menu>.btn .i{width:16px;height:16px;margin-right:6px}
+@media(max-width:1199.98px){.ac-acts>.btn.icon,.ac-acts .acts-more{width:44px;min-width:44px;min-height:44px}}
