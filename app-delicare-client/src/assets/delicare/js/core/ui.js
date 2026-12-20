@@ -271,7 +271,8 @@
         if (st.open) openPop(st.open, all, popQ);
       }
       if (SEL) {
-        el.querySelectorAll('[data-ck]').forEach(c => c.onchange = () => { if (c.checked) selSet.add(c.dataset.ck); else selSet.delete(c.dataset.ck); render(); });
+        // ô chọn dòng – bỏ qua ô tích trong khung lọc thả xuống (cùng data-ck; trước đây bị gắn đè thành chọn dòng sau lần lọc đầu)
+        el.querySelectorAll('[data-ck]').forEach(c => !c.closest('[data-dlpop]') && (c.onchange = () => { if (c.checked) selSet.add(c.dataset.ck); else selSet.delete(c.dataset.ck); render(); }));
         const ca = el.querySelector('[data-ckall]'); if (ca) ca.onchange = () => { view.filter(canSel).forEach(r => (ca.checked ? selSet.add(String(r.Id)) : selSet.delete(String(r.Id)))); render(); };
         const cf = el.querySelector('[data-ckfilt]'); if (cf) cf.onclick = () => { rows.filter(canSel).forEach(r => selSet.add(String(r.Id))); render(); };
         const cc = el.querySelector('[data-ckclr]'); if (cc) cc.onclick = () => { selSet.clear(); render(); };
