@@ -53,7 +53,11 @@ namespace AppDelicare.Model.Model
         public Guid Id { get; set; }
         public string? LotNumber { get; set; }
         public Guid IngredientId { get; set; }
+        /// <summary>Mã nguyên liệu – hiện cùng tên khi quét tem.</summary>
+        public string? IngredientCode { get; set; }
         public string? IngredientName { get; set; }
+        /// <summary>Đơn vị tồn của nguyên liệu.</summary>
+        public string? UnitName { get; set; }
         public DateTime? ExpiryDate { get; set; }
         public string? Status { get; set; }
         /// <summary>Lý do không xuất được (hết hạn / tạm giữ / QC không đạt), null = xuất được.</summary>
@@ -114,6 +118,7 @@ namespace AppDelicare.Model.Model
         public Guid LineId { get; set; }
         public Guid MaterialLotId { get; set; }
         public string? LotNumber { get; set; }
+        public string? IngredientCode { get; set; }
         public string? IngredientName { get; set; }
         public decimal SystemQuantity { get; set; }
         public string? UnitName { get; set; }

@@ -71,7 +71,7 @@ namespace AppDelicare.Tests.Messaging
             var card = h.Sender.Sent.Last().Message;
             card.Text.Should().Contain("Lô hết hạn trong 7 ngày").And.Contain("12 lô").And.Contain("Thịt bò 10").And.NotContain("Thịt bò 11").And.Contain("còn 2 dòng").And.Contain("không dùng AI");
             var web = Buttons(card.ReplyMarkup).First(b => b.Url != null);
-            web.Url.Should().Be("https://erp.example.vn/#/scm-inv-balance?tab=lot");
+            web.Url.Should().Be("https://erp.example.vn/index.html#/scm-inv-balance?tab=lot");
             Buttons(card.ReplyMarkup).Should().Contain(b => b.CallbackData == "qk:ag:WH");
         }
 

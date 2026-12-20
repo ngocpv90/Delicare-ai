@@ -211,7 +211,10 @@ export class AttendanceQrComponent implements OnInit, OnDestroy {
   private loadResolve(): void {
     this.http.get<Res<Resolve>>(`${URL_API}AttendanceEvent/ResolveQr`, { params: { code: this.token } }).subscribe({
       next: (r) => {
-        if (r?.responseCode !== 200 || !r.data) return this.fail(r?.responseMessage);
+        // JwtInterceptor nuốt 401 (token máy chủ không nhận – vd đổi khóa JWT) và trả chuỗi thay vì lỗi → coi như chưa đăng nhập,
+        // không báo nhầm "Mã QR không hợp lệ".
+        if (!r || typeof r !== 'object') return this.sessionLost();
+        if (r.responseCode !== 200 || !r.data) return this.fail(r.responseMessage);
         this.info.set(r.data);
         this.view.set('check');
         // Luôn lấy vị trí khi trạm có tọa độ (kể cả chưa có ca – nhân viên biết mình đã đứng đúng chỗ chưa).
@@ -219,10 +222,16 @@ export class AttendanceQrComponent implements OnInit, OnDestroy {
       },
       error: (e) => {
         // Phiên hết hạn / tài khoản bị khóa → coi như chưa đăng nhập.
-        if (e?.status === 401 || e?.status === 403) { this.logged = false; this.view.set('choose'); return; }
+        if (e?.status === 401 || e?.status === 403) return this.sessionLost();
         this.fail('Không kết nối được máy chủ – kiểm tra mạng rồi quét lại.');
       },
     });
+  }
+
+  /** Phiên đăng nhập trên máy không còn hiệu lực → bỏ lựa chọn "web" đã nhớ, cho chọn lại Telegram / đăng nhập web. */
+  private sessionLost(): void {
+    this.logged = false;
+    this.view.set('choose');
   }
 
   private fail(msg?: string): void {
@@ -286,7 +295,8 @@ export class AttendanceQrComponent implements OnInit, OnDestroy {
     this.http.post<Res<CheckResult>>(`${URL_API}AttendanceEvent/${path}`, body.toString(), { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }).subscribe({
       next: (x) => {
         this.busy.set(false);
-        if (x?.responseCode !== 200 || !x.data) { this.error.set(x?.responseMessage || 'Chưa chấm được – thử lại.'); return; }
+        if (!x || typeof x !== 'object') return this.sessionLost();
+        if (x.responseCode !== 200 || !x.data) { this.error.set(x?.responseMessage || 'Chưa chấm được – thử lại.'); return; }
         this.result.set(x.data);
         this.view.set('result');
       },
