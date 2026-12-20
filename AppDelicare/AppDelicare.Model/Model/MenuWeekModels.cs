@@ -41,6 +41,132 @@ namespace AppDelicare.Model.Model
         /// <summary>MENU-FC-1: lần gửi duyệt gần nhất (ghi ở Menu.Note – không thêm cột): thời điểm + ghi chú người gửi cho COO.</summary>
         public DateTime? SubmittedAt { get; set; }
         public string? SubmitNote { get; set; }
+
+        // ---------------- MENU-SET-2 (D-207 c, d): thực đơn tuần = 7 ngày × 4 bữa chọn menu
+        /// <summary>Bước của tuần: NONE (chưa có) · DRAFT (Nháp) · SUBMITTED (Chờ COO duyệt – khóa sửa) · RETURNED (Bị trả lại) · APPROVED · PUBLISHED · EXPIRED.</summary>
+        public string WeekState { get; set; } = "NONE";
+        public string? WeekStateName { get; set; }
+        /// <summary>Lần trả lại gần nhất (còn hiệu lực khi WeekState = RETURNED).</summary>
+        public DateTime? ReturnedAt { get; set; }
+        public string? ReturnedBy { get; set; }
+        public string? ReturnReason { get; set; }
+        public string? SubmittedBy { get; set; }
+        public DateTime? PublishedAt { get; set; }
+        public string? CreatedByName { get; set; }
+        /// <summary>COO bấm được Duyệt &amp; công bố (đã gửi, đủ 28 ô, mọi món có công thức khóa).</summary>
+        public bool CanApprove { get; set; }
+        /// <summary>Số ô (ngày × bữa) dùng menu đã có ở ô khác trong tuần (mỗi lần lặp thêm tính 1).</summary>
+        public int RepeatCells { get; set; }
+        /// <summary>Số ô có món chính trùng món chính ở ô khác trong tuần.</summary>
+        public int DupMainCells { get; set; }
+        /// <summary>Số menu thêm theo khách (lựa chọn LC2.. của các ngày).</summary>
+        public int ExtraCount { get; set; }
+        public List<MenuWeekMealCapModel> ListCap { get; set; } = [];
+        /// <summary>28 ô: thứ tự bữa (Sáng, Trưa, Tối, Đêm) × ngày (T2 → CN).</summary>
+        public List<MenuWeekSetCellModel> ListSetCell { get; set; } = [];
+        /// <summary>Tab Menu thêm theo khách: lựa chọn LC2.. + suất đặt.</summary>
+        public List<MenuWeekExtraModel> ListExtra { get; set; } = [];
+        /// <summary>Tab Lịch sử: gợi ý / gửi / rút lại / trả lại / duyệt &amp; công bố (dấu trong Menu.Note).</summary>
+        public List<MenuWeekHistoryModel> ListHistory { get; set; } = [];
+    }
+
+    /// <summary>MENU-SET-2: giá suất chuẩn + trần của một bữa (trống = chưa đặt giá chuẩn → chỉ hiện FC theo giá bình quân hợp đồng).</summary>
+    public class MenuWeekMealCapModel
+    {
+        public string MealType { get; set; } = string.Empty;
+        public string MealName { get; set; } = string.Empty;
+        public decimal? StandardPrice { get; set; }
+        public decimal? Cap { get; set; }
+        /// <summary>Giá dùng để tính FC: giá suất chuẩn, chưa đặt thì giá bình quân hợp đồng hiệu lực.</summary>
+        public decimal? FcPrice { get; set; }
+    }
+
+    /// <summary>MENU-SET-2: một ô ngày × bữa = menu mặc định (lựa chọn 1).</summary>
+    public class MenuWeekSetCellModel
+    {
+        public int Day { get; set; }
+        public DateTime Date { get; set; }
+        public string MealType { get; set; } = string.Empty;
+        public string MealName { get; set; } = string.Empty;
+        public Guid? SetId { get; set; }
+        public string? SetCode { get; set; }
+        public string? SetName { get; set; }
+        /// <summary>Ô có món nhưng không lấy từ menu (thực đơn cũ lập theo món).</summary>
+        public bool Legacy { get; set; }
+        public List<MenuWeekSetDishModel> ListDish { get; set; } = [];
+        public decimal? Cost { get; set; }
+        public decimal? FcPct { get; set; }
+        public bool Over { get; set; }
+        public bool Repeat { get; set; }
+        public bool DupMain { get; set; }
+        /// <summary>Menu này đã dùng trong NoRepeatWeeks tuần trước.</summary>
+        public bool UsedRecently { get; set; }
+        public bool MissingRecipe { get; set; }
+        public int ExtraCount { get; set; }
+    }
+
+    public class MenuWeekSetDishModel
+    {
+        public Guid LineId { get; set; }
+        public Guid DishId { get; set; }
+        public string? DishName { get; set; }
+        public Guid? CategoryId { get; set; }
+        public string? CategoryName { get; set; }
+        public bool HasRecipe { get; set; }
+        /// <summary>Đổi món (D-91) đã duyệt cho ngày này – tên món mới.</summary>
+        public string? ChangedDishName { get; set; }
+        public bool ChangePending { get; set; }
+    }
+
+    public class MenuWeekExtraModel
+    {
+        public DateTime Date { get; set; }
+        public int Day { get; set; }
+        public string? MealType { get; set; }
+        public string? MealName { get; set; }
+        public int OptionNo { get; set; }
+        public Guid? SetId { get; set; }
+        public string? SetCode { get; set; }
+        public string? SetName { get; set; }
+        public string? CustomerName { get; set; }
+        public string? LocationName { get; set; }
+        public decimal Quantity { get; set; }
+    }
+
+    public class MenuWeekHistoryModel
+    {
+        public DateTime? At { get; set; }
+        public string? By { get; set; }
+        public string? Action { get; set; }
+        public string? Note { get; set; }
+    }
+
+    /// <summary>MENU-SET-2: chọn menu cho ô (SetId trống = bỏ menu của ô).</summary>
+    public class MenuSetCellRequest
+    {
+        public Guid MenuId { get; set; }
+        public int Day { get; set; }
+        public string? MealType { get; set; }
+        public Guid? SetId { get; set; }
+    }
+
+    /// <summary>MENU-SET-2: danh sách menu chọn được cho một ô (xếp theo lâu chưa dùng).</summary>
+    public class MenuWeekSetOptionModel
+    {
+        public Guid SetId { get; set; }
+        public string? Code { get; set; }
+        public string? Name { get; set; }
+        public List<string> ListDish { get; set; } = [];
+        public decimal? Cost { get; set; }
+        public decimal? FcPct { get; set; }
+        public bool Over { get; set; }
+        public int? DaysSinceUsed { get; set; }
+        /// <summary>Đã dùng ở bữa khác cùng ngày → khóa.</summary>
+        public bool UsedSameDay { get; set; }
+        /// <summary>Đã dùng ngày khác trong tuần: "T3 Trưa".</summary>
+        public string? UsedElsewhere { get; set; }
+        public bool UsedRecently { get; set; }
+        public bool Current { get; set; }
     }
 
     /// <summary>MENU-FC-1 (D-196): một suất (ngày × buổi × lựa chọn) có FC% vượt mục tiêu.</summary>
@@ -166,24 +292,6 @@ namespace AppDelicare.Model.Model
         public int Slot { get; set; }
         /// <summary>null = xóa món của ô.</summary>
         public Guid? DishId { get; set; }
-    }
-
-    public class MenuFillRowRequest
-    {
-        public Guid MenuId { get; set; }
-        public string? MealType { get; set; }
-        public int OptionNo { get; set; } = 1;
-        public Guid? CategoryId { get; set; }
-        /// <summary>REAL-1: dòng thứ mấy trong cùng nhóm (mặc định 0).</summary>
-        public int Slot { get; set; }
-        public Guid DishId { get; set; }
-    }
-
-    public class MenuCopyDayRequest
-    {
-        public Guid MenuId { get; set; }
-        public int FromDay { get; set; }
-        public int ToDay { get; set; }
     }
 
     public class MenuSuggestRequest
@@ -318,5 +426,10 @@ namespace AppDelicare.Model.Model
         public Guid? DishId { get; set; }
         public string? DishName { get; set; }
         public List<MenuDishSuggestionModel> ListSuggestion { get; set; } = [];
+        /// <summary>MENU-SET-2: Excel theo mã menu – menu khớp + lỗi (sai bữa, ngừng, vượt trần…).</summary>
+        public Guid? SetId { get; set; }
+        public string? SetCode { get; set; }
+        public string? SetName { get; set; }
+        public string? Error { get; set; }
     }
 }

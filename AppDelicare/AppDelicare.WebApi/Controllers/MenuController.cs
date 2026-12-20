@@ -267,9 +267,9 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
-        /// <summary>UI-6.11: điền cả hàng 7 ngày cùng món (JSON). Quyền Sửa.</summary>
-        [HttpPost("FillRow")]
-        public async Task<IActionResult> FillRow([FromBody] AppDelicare.Model.Model.MenuFillRowRequest request)
+        /// <summary>MENU-SET-2 (D-207 c): chọn menu cho ô ngày × bữa (chép món vào lựa chọn 1 + SourceMenuId; SetId trống = bỏ). JSON. Quyền Sửa.</summary>
+        [HttpPost("SetCell")]
+        public async Task<IActionResult> SetCell([FromBody] AppDelicare.Model.Model.MenuSetCellRequest request)
         {
             try
             {
@@ -277,18 +277,18 @@ namespace AppDelicare.WebApi.Controllers
                 {
                     return BadRequest(ConstantHelper.Message.ModelStateMessage);
                 }
-                return Ok(await _service.FillRow(request));
+                return Ok(await _service.SetCell(request));
             }
             catch (Exception ex)
             {
-                Log.Error(string.Concat("[", GetType().Name, "]", " FillRow: ", ex.ToString()));
+                Log.Error(string.Concat("[", GetType().Name, "]", " SetCell: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
 
-        /// <summary>UI-6.11: chép cả cột ngày sang ngày khác (JSON). Quyền Sửa.</summary>
-        [HttpPost("CopyDay")]
-        public async Task<IActionResult> CopyDay([FromBody] AppDelicare.Model.Model.MenuCopyDayRequest request)
+        /// <summary>MENU-SET-2: menu chọn được cho một ô (gắn bữa, đang dùng; xếp lâu chưa dùng; đánh dấu đã dùng). Quyền Xem.</summary>
+        [HttpGet("GetCellSets")]
+        public async Task<IActionResult> GetCellSets([FromQuery] AppDelicare.Model.Model.MenuSetCellRequest request)
         {
             try
             {
@@ -296,11 +296,108 @@ namespace AppDelicare.WebApi.Controllers
                 {
                     return BadRequest(ConstantHelper.Message.ModelStateMessage);
                 }
-                return Ok(await _service.CopyDay(request));
+                return Ok(await _service.GetCellSets(request));
             }
             catch (Exception ex)
             {
-                Log.Error(string.Concat("[", GetType().Name, "]", " CopyDay: ", ex.ToString()));
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetCellSets: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>MENU-SET-2: Gợi ý cả tuần – xếp lại 28 ô theo 5 quy tắc D-207 c (ô đã chọn tay bị thay). Form. Quyền Sửa.</summary>
+        [HttpPost("SuggestWeek")]
+        public async Task<IActionResult> SuggestWeek([FromForm] MenuActionRequest request)
+        {
+            try
+            {
+                if (null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.SuggestWeek(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SuggestWeek: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>MENU-SET-2: Xóa trắng tuần – bỏ menu ở cả 28 ô (thực đơn Nháp). Form. Quyền Sửa.</summary>
+        [HttpPost("ClearWeek")]
+        public async Task<IActionResult> ClearWeek([FromForm] MenuActionRequest request)
+        {
+            try
+            {
+                if (null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.ClearWeek(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ClearWeek: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>MENU-SET-2 (D-207 d): Rút lại thực đơn đã gửi duyệt về Nháp để sửa. Form. Quyền Sửa.</summary>
+        [HttpPost("RecallWeek")]
+        public async Task<IActionResult> RecallWeek([FromForm] MenuActionRequest request)
+        {
+            try
+            {
+                if (null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.RecallWeek(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " RecallWeek: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>MENU-SET-2 (D-207 d): COO trả lại thực đơn đã gửi – Note = lý do (bắt buộc). Form. Quyền Duyệt thực đơn tuần.</summary>
+        [Security.Permission("menu-menu", PermissionAction.Approve)]
+        [HttpPost("ReturnWeek")]
+        public async Task<IActionResult> ReturnWeek([FromForm] MenuActionRequest request)
+        {
+            try
+            {
+                if (null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.ReturnWeek(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ReturnWeek: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>MENU-SET-2 (D-207 d): COO Duyệt &amp; công bố một lần bấm (một transaction: Nháp đã gửi → Đã công bố, giữ mọi kiểm của Duyệt + Công bố). Form. Quyền Duyệt thực đơn tuần.</summary>
+        [Security.Permission("menu-menu", PermissionAction.Approve)]
+        [HttpPost("ApprovePublish")]
+        public async Task<IActionResult> ApprovePublish([FromForm] MenuActionRequest request)
+        {
+            try
+            {
+                if (null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.ApprovePublish(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ApprovePublish: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
@@ -387,7 +484,7 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
-        /// <summary>UI-6.11: tạo thực đơn tuần – nhân bản tuần N − 4 (mặc định) / tuần chọn (SourceId) / khung trống (Blank). Form. Quyền Thêm.</summary>
+        /// <summary>MENU-SET-2: tạo thực đơn tuần – mặc định khung + Gợi ý cả tuần theo menu; SourceId = nhân bản tuần chọn; Blank = khung trống. Form. Quyền Thêm.</summary>
         [HttpPost("CreateWeek")]
         public async Task<IActionResult> CreateWeek([FromForm] DateTime? weekStart, [FromForm] Guid? sourceId, [FromForm] bool blank)
         {

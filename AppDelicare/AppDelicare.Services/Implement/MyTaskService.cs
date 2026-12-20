@@ -107,6 +107,13 @@ namespace AppDelicare.Services.Implement
                 await MenuSetOverCapAsync(board, userId);
                 if (board.ListTask.Count > before) board.ListSource.Add(SourceMenuSet);
             }
+            // MENU-SET-2 (D-207 d): thực đơn tuần bị COO trả lại – việc của người lập (người có quyền Sửa Thực đơn tuần, không phải người duyệt).
+            if (permissionService.IsAllowed(perms, MenuWeekScreenId, PermissionAction.Edit) && !permissionService.IsAllowed(perms, MenuWeekScreenId, PermissionAction.Approve))
+            {
+                int before = board.ListTask.Count;
+                await MenuWeekReturnedAsync(board);
+                if (board.ListTask.Count > before) board.ListSource.Add(SourceMenuSet);
+            }
             // VCT-1 (D-194 gói 5): bàn giao cho mọi vai + Chờ người khác + Tin báo.
             await HandoffAsync(board, userId, perms);
             await WaitAsync(board);

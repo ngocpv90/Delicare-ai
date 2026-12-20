@@ -36,8 +36,14 @@ namespace AppDelicare.Services.Interface
         /// <summary>UI-6.11 (D-89): thực đơn tuần – lưới, sửa ô, gợi ý món, điền hàng, chép ngày, gửi duyệt, tự lập nháp.</summary>
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> GetWeek(AppDelicare.Model.Model.MenuWeekRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> SaveCell(AppDelicare.Model.Model.MenuCellRequest request);
-        public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> FillRow(AppDelicare.Model.Model.MenuFillRowRequest request);
-        public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> CopyDay(AppDelicare.Model.Model.MenuCopyDayRequest request);
+        // MENU-SET-2 (D-207 c, d): thực đơn tuần theo menu
+        public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> SetCell(AppDelicare.Model.Model.MenuSetCellRequest request);
+        public Task<IResults<AppDelicare.Model.Model.MenuWeekSetOptionModel>> GetCellSets(AppDelicare.Model.Model.MenuSetCellRequest request);
+        public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> SuggestWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);
+        public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> ClearWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);
+        public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> RecallWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);
+        public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> ReturnWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);
+        public Task<IResult<bool>> ApprovePublish(AppDelicare.Model.Request.Custom.MenuActionRequest request);
         public Task<IResults<AppDelicare.Model.Model.MenuDishSuggestionModel>> SuggestDish(AppDelicare.Model.Model.MenuSuggestRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuWeekModel>> SubmitWeek(AppDelicare.Model.Request.Custom.MenuActionRequest request);
         public Task<IResult<AppDelicare.Model.Model.MenuAutoDraftResultModel>> AutoDraft(DateTime? weekStart, Guid? sourceId = null, bool blank = false);

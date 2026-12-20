@@ -1,3 +1,5 @@
+using AppDelicare.Data.Repositories;
+using AppDelicare.Model.Helper;
 using AppDelicare.Model.Model;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,6 +35,28 @@ namespace AppDelicare.Services.Implement
             t.ActionCode = "OPEN"; t.ActionLabel = "Mở danh sách menu"; t.CanAct = true;
             t.Link = $"#/{MenuSetScreenId}?over=1";
             board.ListTask.Add(t);
+        }
+
+        /// <summary>MENU-SET-2 (D-207 d): thực đơn chung tuần Nháp bị COO trả lại (dấu "[Trả lại …]" gần nhất) → "Sửa thực đơn tuần dd/MM bị trả lại" + lý do.</summary>
+        private async Task MenuWeekReturnedAsync(MyTaskBoardModel board)
+        {
+            DateTime today = clock.Today;
+            var weeks = await unitOfWork.DbContext.Menu.AsNoTracking()
+                .Where(m => !m.IsDeleted && m.MenuType == MenuScope.Common && m.Status == MenuStatus.Draft && m.EffectiveFrom != null && m.EffectiveFrom > today.AddDays(-7)
+                    && m.Note != null && m.Note.Contains(MenuService.ReturnMark))
+                .ToListAsync();
+            foreach (var menu in weeks.Where(m => MenuService.WeekStateOf(m) == MenuService.StateReturned).OrderBy(m => m.EffectiveFrom))
+            {
+                DateTime monday = OrderService.MondayOf(menu.EffectiveFrom!.Value);
+                var ret = MenuService.ParseMarks(menu.Note).Last(x => x.Mark == MenuService.ReturnMark);
+                var t = New(SourceMenuSet, "MENU_WEEK_RETURNED", $"Sửa thực đơn tuần {monday:dd/MM} – COO trả lại", MyTaskUrgency.High);
+                t.Description = string.Join(" · ", new[] { ret.Text is { } r ? "Lý do: " + r : null, ret.By, ret.At is { } at ? at.ToString("HH:mm dd/MM") : null }.Where(s => s != null));
+                t.DueAt = monday.AddDays(-4);
+                t.ObjectType = "MENU"; t.ObjectId = menu.Id; t.ObjectNo = menu.Code;
+                t.ActionCode = "OPEN"; t.ActionLabel = "Sửa & gửi lại"; t.CanAct = true;
+                t.Link = $"#/{MenuWeekScreenId}?week={monday:yyyy-MM-dd}";
+                board.ListTask.Add(t);
+            }
         }
     }
 }

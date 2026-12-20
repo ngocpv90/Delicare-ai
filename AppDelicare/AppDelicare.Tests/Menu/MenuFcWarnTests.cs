@@ -5,8 +5,8 @@ using FluentAssertions;
 namespace AppDelicare.Tests.Menu
 {
     /// <summary>
-    /// MENU-FC (13/12/2026 – PROPOSED): cờ <c>BusinessRules:MenuFcBlocksSubmit</c>. true = suất FC vượt khóa Gửi duyệt (D-179 c như cũ);
-    /// false = chỉ cảnh báo (FC vẫn đếm) – gửi duyệt được khi hết ô trống / thiếu công thức.
+    /// MENU-FC (D-196) → MENU-SET-2 (D-207 k): FC vượt của thực đơn tuần chỉ cảnh báo (cờ <c>BusinessRules:MenuFcBlocksSubmit</c> thôi dùng) –
+    /// gửi duyệt được khi đủ 28 ô và mọi món có công thức khóa; COO thấy câu FC vượt + ghi chú người gửi.
     /// </summary>
     public class MenuFcWarnTests
     {
@@ -33,9 +33,13 @@ namespace AppDelicare.Tests.Menu
                 db.Contract.Add(ct);
                 db.ContractMeal.Add(new ContractMeal { Id = Guid.NewGuid(), ContractId = ct.Id, MealType = "TRUA", MealName = "Suất trưa", UnitPrice = 40000 });
                 db.Menu.Add(new Model.Entity.Menu { Id = menu, Code = "NU-FC-" + k, Name = "Tuần FC", VersionNo = 1, Status = "Draft", MenuType = "COMMON", EffectiveFrom = Week, EffectiveTo = Week.AddDays(6) });
-                for (int day = 1; day <= days; day++)
+                // MENU-SET-2: đủ 4 bữa × ngày (28 ô) – chỉ Trưa có giá bán nên chỉ Trưa tính FC.
+                foreach (string meal in new[] { "SANG", "TRUA", "TOI", "DEM" })
                 {
-                    db.MenuLine.Add(new MenuLine { Id = Guid.NewGuid(), MenuId = menu, DishId = dish, MealType = "TRUA", SequenceNo = 1, DayOfWeek = day, SortOrder = 0, PortionQty = 1 });
+                    for (int day = 1; day <= days; day++)
+                    {
+                        db.MenuLine.Add(new MenuLine { Id = Guid.NewGuid(), MenuId = menu, DishId = dish, MealType = meal, SequenceNo = 1, DayOfWeek = day, SortOrder = 0, PortionQty = 1 });
+                    }
                 }
                 return Task.CompletedTask;
             });
@@ -45,7 +49,7 @@ namespace AppDelicare.Tests.Menu
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
-        public async Task Fc_over_target_blocks_submit_only_when_flag_on(bool block)
+        public async Task Fc_over_target_only_warns_even_when_old_flag_on(bool block)
         {
             var (f, menuId) = await SeedAsync(block);
             using (f)
@@ -55,16 +59,9 @@ namespace AppDelicare.Tests.Menu
                 w.GetProperty("emptyCells").GetInt32().Should().Be(0);
                 w.GetProperty("missingRecipe").GetInt32().Should().Be(0);
                 w.GetProperty("fcOver").GetInt32().Should().BeGreaterThan(0, "75 % > 55 % – vẫn đếm để cảnh báo");
-                w.GetProperty("canSubmit").GetBoolean().Should().Be(!block);
-                var submit = await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId));
-                if (block)
-                {
-                    submit.Fail("Chưa gửi duyệt được");
-                }
-                else
-                {
-                    submit.Ok();
-                }
+                // MENU-SET-2 (D-207 k): bỏ dùng MenuFcBlocksSubmit – trần nằm ở Danh sách menu, FC tuần chỉ cảnh báo.
+                w.GetProperty("canSubmit").GetBoolean().Should().BeTrue();
+                (await c.PostFormAsync("/api/Menu/SubmitWeek", ("Id", menuId))).Ok();
             }
         }
 
@@ -97,7 +94,7 @@ namespace AppDelicare.Tests.Menu
                 var board = (await c.GetResultAsync("/api/MyTask/GetMine")).Ok();
                 var card = board.GetProperty("listTask").EnumerateArray().Single(t => t.GetProperty("kind").GetString() == "APPROVE_MENU_WEEK");
                 card.GetProperty("description").GetString().Should().Contain("FC vượt: " + summary).And.Contain("Ghi chú: Bò nướng là món đặc biệt tuần này");
-                card.GetProperty("link").GetString().Should().Be($"#/menu-menu?week={Week:yyyy-MM-dd}&flag=FC");
+                card.GetProperty("link").GetString().Should().Be($"#/menu-menu?week={Week:yyyy-MM-dd}");
 
                 (await c.PostFormAsync("/api/Menu/Approve", ("Id", menuId))).Ok();
                 var note = await f.QueryAsync(db => Task.FromResult(db.Menu.Single(m => m.Id == menuId).Note));

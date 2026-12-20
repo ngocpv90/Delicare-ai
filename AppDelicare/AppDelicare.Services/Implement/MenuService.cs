@@ -24,8 +24,10 @@ namespace AppDelicare.Services.Implement
 {
     public partial class MenuService(IUnitOfWork unitOfWork, IDapperRepository dapperRepository, IMapper mapper, IRecipeService recipeService
         , IPricePolicyService pricePolicyService, IClock clock, IOptions<BusinessRulesOptions> rules
-        , IAuditChangeService auditChangeService, INotificationService notifications, IDocumentNumberService documentNumberService) : IMenuService
+        , IAuditChangeService auditChangeService, INotificationService notifications, IDocumentNumberService documentNumberService
+        , AppDelicare.Data.Share.ICurrentActor currentActor) : IMenuService
     {
+        private readonly AppDelicare.Data.Share.ICurrentActor _currentActor = currentActor; // MENU-SET-2: tên người gửi / trả lại / duyệt trong Lịch sử tuần
         private readonly IDocumentNumberService _documentNumberService = documentNumberService;
         /// <summary>MA-1.3 (D-63): mã vừa cấp khi thêm mới – báo kèm trong thông báo thành công.</summary>
         private string? _createdCode;
@@ -480,7 +482,10 @@ namespace AppDelicare.Services.Implement
         /// còn suất FC vượt (cờ MenuFcBlocksSubmit = false) → vẫn duyệt, lưu vết "Duyệt với n suất FC vượt mục tiêu …" vào Menu.Note (AuditChange tự ghi).
         /// </summary>
         public Task<IResult<bool>> Approve(MenuActionRequest request)
-            => ChangeStatus(request, [MenuStatus.Draft], MenuStatus.Approved, "duyệt", async menu =>
+            => ChangeStatus(request, [MenuStatus.Draft], MenuStatus.Approved, "duyệt", ApproveCheckAsync);
+
+        /// <summary>Kiểm khi duyệt (dùng chung Approve + MENU-SET-2 ApprovePublish); có FC vượt → ghi dấu vào Menu.Note.</summary>
+        private async Task<string> ApproveCheckAsync(Menu menu)
             {
                 if (!await _unitOfWork.MenuLineRepository.GetAll().AnyAsync(l => l.MenuId == menu.Id && !l.IsDeleted))
                 {
@@ -496,14 +501,17 @@ namespace AppDelicare.Services.Implement
                     menu.Note = string.IsNullOrWhiteSpace(menu.Note) ? fcNote : $"{menu.Note}\n{fcNote}";
                 }
                 return string.Empty;
-            });
+            }
 
         /// <summary>
         /// Spec 6.2: Approved → Published. Mỗi thứ trong hiệu lực (hiệu lực dưới 7 ngày: các thứ trong khoảng; còn lại: đủ 7 thứ) phải có ≥ 1 món
         /// cho mỗi loại suất đã gán (MenuAssignment Active; chưa gán → các loại suất có trong thực đơn). Đẩy Zalo cho khách: DEFERRED(PILOT).
         /// </summary>
         public Task<IResult<bool>> Publish(MenuActionRequest request)
-            => ChangeStatus(request, [MenuStatus.Approved], MenuStatus.Published, "công bố", async menu =>
+            => ChangeStatus(request, [MenuStatus.Approved], MenuStatus.Published, "công bố", PublishCheckAsync);
+
+        /// <summary>Kiểm khi công bố (dùng chung Publish + MENU-SET-2 ApprovePublish): đủ ngày, không chồng, công thức khóa; gắn dòng đơn + báo.</summary>
+        private async Task<string> PublishCheckAsync(Menu menu)
             {
                 var lines = await _unitOfWork.MenuLineRepository.GetAll().AsNoTracking().Where(l => l.MenuId == menu.Id && !l.IsDeleted)
                     .Select(l => new { l.MealType, l.DayOfWeek }).ToListAsync();
@@ -568,7 +576,7 @@ namespace AppDelicare.Services.Implement
                         $"{NotificationCatalog.MenuPublished}:{menu.Id:N}");
                 }
                 return missing.Count == 0 ? string.Empty : string.Format(ConstantHelper.Message.MenuPublishMissingDays, string.Join("; ", missing));
-            });
+            }
 
         /// <summary>
         /// PLAN-MRP: đơn tạo khi tuần chưa có thực đơn chung Đã công bố → dòng đơn trống MenuId (kế hoạch SX, MRP, phiếu in… bỏ qua dòng đó).
@@ -641,6 +649,7 @@ namespace AppDelicare.Services.Implement
                     {
                         Id = Guid.NewGuid(), MenuId = copy.Id, DishId = l.DishId, MealType = l.MealType, SequenceNo = l.SequenceNo, PortionQty = l.PortionQty,
                         IsRequired = l.IsRequired, DayOfWeek = l.DayOfWeek, SortOrder = l.SortOrder, StandardQuantity = l.StandardQuantity, Note = l.Note,
+                        SourceMenuId = l.SourceMenuId, // MENU-SET-2: giữ menu nguồn của ô
                     });
                 }
                 await _unitOfWork.MenuRepository.CommitAsync(ConstantHelper.TypeSave.Insert);

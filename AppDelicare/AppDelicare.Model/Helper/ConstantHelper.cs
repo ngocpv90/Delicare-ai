@@ -715,6 +715,26 @@ namespace AppDelicare.Model.Helper
             public static readonly string MenuSetCreated = "Đã tạo menu {0}";
             public static readonly string MenuSetCopied = "Đã sao chép thành menu {0} (đang Ngừng – sửa rồi bật Đang dùng)";
             public static readonly string MenuSetDishInUse = "Món đang có trong menu đang dùng: {0} – bỏ món khỏi các menu này hoặc ngừng menu trước";
+            // MENU-SET-2 (D-207 c, d): Thực đơn tuần theo menu
+            public static readonly string MenuWeekSetOverCap = "Menu \"{0}\" vượt trần giá của bữa – không dùng được";
+            public static readonly string MenuWeekSetUnusable = "Menu \"{0}\" đang ngừng hoặc có món chưa có công thức khóa – không dùng được";
+            public static readonly string MenuWeekSetWrongMeal = "Menu \"{0}\" không gắn bữa {1}";
+            public static readonly string MenuWeekSetSameDay = "Menu \"{0}\" đã dùng ở bữa khác trong ngày – chọn menu khác";
+            public static readonly string MenuWeekSuggestNote = "{0}/28 ô, buộc lặp {1}";
+            public static readonly string MenuWeekSuggested = "Đã gợi ý {0}/28 ô – buộc lặp {1} ô, còn trống {2} ô";
+            public static readonly string MenuWeekCleared = "Đã xóa trắng 28 ô";
+            public static readonly string MenuWeekStateInvalid = "Thực đơn đang ở bước \"{0}\" – không làm được thao tác này";
+            public static readonly string MenuWeekRecalled = "Đã rút lại thực đơn {0} về Nháp để sửa";
+            public static readonly string MenuWeekReturnNeedReason = "Nhập lý do trả lại";
+            public static readonly string MenuWeekReturned = "Đã trả lại thực đơn {0} cho người lập";
+            public static readonly string MenuWeekSubmittedLocked = "Thực đơn đã gửi COO duyệt – khóa sửa. Muốn sửa: bấm Rút lại để sửa";
+            public static readonly string MenuWeekAlreadySubmitted = "Thực đơn đã gửi duyệt – chờ COO duyệt hoặc trả lại";
+            public static readonly string MenuWeekAutoSuggested = "Đã tạo thực đơn tuần {0} và gợi ý {1}/28 ô (buộc lặp {2} ô)";
+            public static readonly string MenuWeekApprovedPublished = "Đã duyệt và công bố thực đơn tuần";
+            public static readonly string MenuImportOldFormat = "Tệp theo mẫu cũ (từng món) – tải mẫu mới (theo mã menu) rồi điền lại";
+            public static readonly string MenuImportSetPreview = "Khớp {0} ô, {1} ô lỗi – xem lỗi rồi Ghi";
+            public static readonly string MenuImportSetApplied = "Đã ghi {0} ô vào thực đơn ({1} ô lỗi bỏ qua)";
+            public static readonly string MenuImportSetNotFound = "Không có menu mã / tên này";
             public static readonly string MenuWeekSubmitted = "Đã gửi duyệt thực đơn {0} – đã báo người duyệt";
             public static readonly string MenuWeekExists = "Tuần này đã có thực đơn chung {0}";
             public static readonly string MenuWeekDrafted = "Đã tạo nháp {0} (nhân bản {1})";
