@@ -672,6 +672,21 @@ namespace AppDelicare.Model.Option
         public string WeeklyLockTime { get; set; } = "Friday 17:00";
         /// <summary>Tắt (mặc định) = không khóa / không nhắc – chạy như trước D-162.</summary>
         public bool WeeklyLockEnabled { get; set; }
+        /// <summary>MENU-SET (D-207 b): giá suất chuẩn bữa Sáng (đ) – trần giá NL menu = giá × KpiIngredientToRevenueMaxPct. Trống = chưa đặt (chỉ hiện FC, không chặn) – anh đặt số.</summary>
+        public decimal? StandardPriceSang { get; set; }
+        /// <summary>MENU-SET (D-207 b): giá suất chuẩn bữa Trưa (đ). Trống = chưa đặt.</summary>
+        public decimal? StandardPriceTrua { get; set; }
+        /// <summary>MENU-SET (D-207 b): giá suất chuẩn bữa Tối (đ). Trống = chưa đặt.</summary>
+        public decimal? StandardPriceToi { get; set; }
+        /// <summary>MENU-SET (D-207 b): giá suất chuẩn bữa Đêm (đ). Trống = chưa đặt.</summary>
+        public decimal? StandardPriceDem { get; set; }
+        /// <summary>MENU-SET (D-207 c): Gợi ý cả tuần tránh menu đã dùng trong số tuần trước này.</summary>
+        public int NoRepeatWeeks { get; set; } = 1;
+        /// <summary>MENU-SET (D-207 f): số menu tối đa của một bữa cho một điểm giao (mặc định + menu thêm).</summary>
+        public int MaxSetsPerMeal { get; set; } = 3;
+
+        /// <summary>Giá suất chuẩn của bữa (SANG / TRUA / TOI / DEM); null = chưa đặt.</summary>
+        public decimal? StandardPrice(string? meal) => meal?.ToUpperInvariant() switch { "SANG" => StandardPriceSang, "TRUA" => StandardPriceTrua, "TOI" => StandardPriceToi, "DEM" => StandardPriceDem, _ => null };
     }
     /// <summary>ROLE-MULTI-1.3 (D-163 k): BusinessRules:Roles – cặp vai trò không nên kiêm (gán vẫn được, bắt lý do, ghi AuditChange).</summary>
     public class RoleRulesOptions

@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **415 khóa** trong 16 section.
+Tổng: **421 khóa** trong 16 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -204,6 +204,12 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Waste:CacheMinutes` | int | 5 | HHN-1: số phút đệm số liệu theo tháng (khâu, NCC). | – |
 | `BusinessRules:Menu:WeeklyLockTime` | string | "Friday 17:00" | D-162 h: "&lt;thứ&gt; HH:mm" – khóa thực đơn tuần sau (mặc định Thứ 6 17:00); trống = không khóa. | D-162 |
 | `BusinessRules:Menu:WeeklyLockEnabled` | bool | – | Tắt (mặc định) = không khóa / không nhắc – chạy như trước D-162. | D-162 |
+| `BusinessRules:Menu:StandardPriceSang` | decimal? | – | MENU-SET (D-207 b): giá suất chuẩn bữa Sáng (đ) – trần giá NL menu = giá × KpiIngredientToRevenueMaxPct. Trống = chưa đặt (chỉ hiện FC, không chặn) – anh đặt số. | D-207 |
+| `BusinessRules:Menu:StandardPriceTrua` | decimal? | – | MENU-SET (D-207 b): giá suất chuẩn bữa Trưa (đ). Trống = chưa đặt. | D-207 |
+| `BusinessRules:Menu:StandardPriceToi` | decimal? | – | MENU-SET (D-207 b): giá suất chuẩn bữa Tối (đ). Trống = chưa đặt. | D-207 |
+| `BusinessRules:Menu:StandardPriceDem` | decimal? | – | MENU-SET (D-207 b): giá suất chuẩn bữa Đêm (đ). Trống = chưa đặt. | D-207 |
+| `BusinessRules:Menu:NoRepeatWeeks` | int | 1 | MENU-SET (D-207 c): Gợi ý cả tuần tránh menu đã dùng trong số tuần trước này. | D-207 |
+| `BusinessRules:Menu:MaxSetsPerMeal` | int | 3 | MENU-SET (D-207 f): số menu tối đa của một bữa cho một điểm giao (mặc định + menu thêm). | D-207 |
 | `BusinessRules:Order:WeeklyLockTime` | string | "Friday 20:00" | KD-1.4 (D-165 i): "&lt;thứ&gt; HH:mm" – chốt lịch tuần sau (mặc định Thứ 6 20:00; mốc lập đơn mua tuần). Chỉ ghi nhận + nhãn, KHÔNG khóa sửa (sửa vẫn theo giờ chốt từng ngày). Trống = không có mốc. | D-165 |
 | `BusinessRules:Delivery:ArriveBeforeShiftMinutes` | int | 30 | GH-1.1 ④: giờ giao dự kiến của điểm = giờ bắt đầu ca − số phút này (khi khung giờ nhận của điểm không nằm trong ca). PROPOSED – BA/PO CONFIRM. | – |
 | `BusinessRules:Issue:ExtraWarnPercent` | decimal | 5m | XK-1 (D-195 d): số xuất (ca + bổ sung) của mẻ vượt định mức mẻ × (1 + % này) → vẫn xuất được nhưng bắt lý do, ghi "Vượt định mức" để Trưởng kho / COO hậu kiểm. PROPOSED – BA/PO CONFIRM (mặc định 5). | D-195 |

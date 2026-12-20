@@ -2704,3 +2704,9 @@ td.actions .ac-acts{display:inline-flex;align-items:center;gap:4px;white-space:n
 .ac-acts .acts-more{min-width:36px;min-height:36px}
 .acts-open>.acts-menu>.btn .i{width:16px;height:16px;margin-right:6px}
 @media(max-width:1199.98px){.ac-acts>.btn.icon,.ac-acts .acts-more{width:44px;min-width:44px;min-height:44px}}
+/* MENU-SET-1 (D-207 a): Danh sách menu – dòng món trong form, dòng trần giá dưới chỉ số */
+.ms-cap{margin:-4px 0 12px}
+.ms-line{display:grid;grid-template-columns:120px 1fr auto;gap:8px;align-items:center;margin-bottom:6px}
+.ms-line .ms-lb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:600px){.ms-line{grid-template-columns:1fr auto}.ms-line .ms-lb{grid-column:1/-1}}
+@media(max-width:1199.98px){.ms-line .btn.icon{width:44px;min-width:44px;min-height:44px}}

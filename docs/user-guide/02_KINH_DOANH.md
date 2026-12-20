@@ -39,6 +39,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Kinh doanh › Phản ánh khách hàng | `log-complaint` | S | X | S | S |
 | Kế toán › Bảng kê thanh toán | `crm-billing` | X (IX) | X (IX) | Q (IX) | — |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | Q | X | Q | X |
+| Thực đơn & Món ăn › Danh sách menu | `menu-set` | S (Xuất) | — | S (Xuất) | — |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | — | X | — |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | X | X | X |
 | Mua hàng › Kế hoạch & phiếu mua | `scm-purchase` | S (IX) | — | S (IX) | — |

@@ -16,6 +16,16 @@ namespace AppDelicare.Services.Interface
         public Task<IResult<Menu>> GetById(Guid id);
         /// <summary>BE2.1 (spec 6.2 GET menus): thực đơn + lineCount, assignedCustomerCount, orderedMeals.</summary>
         public Task<IResults<AppDelicare.Model.Model.MenuListItemModel>> GetList(AppDelicare.Model.Request.Custom.MenuListRequest request);
+        // MENU-SET-1 (D-207 a, b): Danh sách menu
+        public Task<IResult<AppDelicare.Model.Model.MenuSetListModel>> GetSetList(AppDelicare.Model.Model.MenuSetSearchRequest request);
+        public Task<IResult<AppDelicare.Model.Model.MenuSetDetailModel>> GetSetDetail(Guid id);
+        public Task<IResults<AppDelicare.Model.Model.MenuSetDishOptionModel>> GetSetDishes();
+        public Task<IResult<AppDelicare.Model.Model.MenuSetPreviewModel>> PreviewSet(AppDelicare.Model.Model.MenuSetSaveRequest request);
+        public Task<IResult<Guid>> InsertSet(AppDelicare.Model.Model.MenuSetSaveRequest request);
+        public Task<IResult<Guid>> UpdateSet(AppDelicare.Model.Model.MenuSetSaveRequest request);
+        public Task<IResult<Guid>> CopySet(Guid id);
+        public Task<IResult<bool>> SaveSetActive(Guid id, bool active);
+        public Task<List<(Guid Id, string? Code, string? Name, Guid? CreatedBy)>> RefreshSetCapsAsync(IEnumerable<Guid>? dishIds = null);
         // <summary>T13 + T46B.1 (spec 6.2): lịch tuần, đổi trạng thái, sao chép, in thực đơn gửi khách.</summary>
         public Task<IResult<AppDelicare.Model.Model.MenuCalendarModel>> GetCalendar(Guid id, string? mealType, decimal? sellingPrice, Guid? customerId, Guid? contractId, DateTime? on);
         public Task<IResult<bool>> Approve(AppDelicare.Model.Request.Custom.MenuActionRequest request);

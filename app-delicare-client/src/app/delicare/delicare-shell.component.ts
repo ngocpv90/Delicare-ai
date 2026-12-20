@@ -26,6 +26,7 @@ const SCRIPTS = [
   'modules/customer360.js',
   'modules/customer-form.js', 'modules/customer-import.js', // CUST-1.A (D-205): form Tạo / Sửa khách hàng (liên hệ nhiều vai trò + điểm giao) – sau customer360.js
   'modules/menu.js',
+  'modules/menu-set.js', // MENU-SET-1 (D-207 a): Danh sách menu – sau menu.js
   'modules/scm.js',
   'modules/purchase-plan.js', // UI-6.51 (D-137): màn Kế hoạch mua
   'modules/purchase-weekly.js', // SCB-3.2 (D-161 f): tab Đơn tuần của Kế hoạch mua (APP.purchaseWeekly)

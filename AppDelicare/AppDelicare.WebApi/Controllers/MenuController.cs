@@ -420,5 +420,146 @@ namespace AppDelicare.WebApi.Controllers
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
+
+        // ============================================================ MENU-SET-1 (D-207 a, b, k): Danh sách menu – quyền riêng "menu-set"
+        /// <summary>Danh sách menu + dải đủ menu theo cặp bữa, trần theo bữa. Lọc: tìm, bữa, trạng thái, chỉ vượt trần.</summary>
+        [Security.Permission("menu-set", PermissionAction.View)]
+        [HttpGet("GetSetList")]
+        public async Task<IActionResult> GetSetList([FromQuery] AppDelicare.Model.Model.MenuSetSearchRequest request)
+        {
+            try
+            {
+                return Ok(await _service.GetSetList(request ?? new()));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetSetList: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>Chi tiết menu: món + công thức + lịch dùng.</summary>
+        [Security.Permission("menu-set", PermissionAction.View)]
+        [HttpGet("GetSetDetail")]
+        public async Task<IActionResult> GetSetDetail(Guid id)
+        {
+            try
+            {
+                return Ok(await _service.GetSetDetail(id));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetSetDetail: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>Món chọn được cho menu (món đang dùng, cờ có công thức khóa, giá thành chuẩn).</summary>
+        [Security.Permission("menu-set", PermissionAction.View)]
+        [HttpGet("GetSetDishes")]
+        public async Task<IActionResult> GetSetDishes()
+        {
+            try
+            {
+                return Ok(await _service.GetSetDishes());
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetSetDishes: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>Tính thử giá NL / FC theo bữa khi đang nhập form (không ghi). JSON – có danh sách món lồng.</summary>
+        [Security.Permission("menu-set", PermissionAction.View)]
+        [HttpPost("PreviewSet")]
+        public async Task<IActionResult> PreviewSet([FromBody] AppDelicare.Model.Model.MenuSetSaveRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.PreviewSet(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " PreviewSet: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>Tạo menu (mã MS- máy chủ cấp). JSON – có danh sách món lồng.</summary>
+        [Security.Permission("menu-set", PermissionAction.Add)]
+        [HttpPost("InsertSet")]
+        public async Task<IActionResult> InsertSet([FromBody] AppDelicare.Model.Model.MenuSetSaveRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.InsertSet(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " InsertSet: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>Sửa menu. JSON – có danh sách món lồng.</summary>
+        [Security.Permission("menu-set", PermissionAction.Edit)]
+        [HttpPut("UpdateSet")]
+        public async Task<IActionResult> UpdateSet([FromBody] AppDelicare.Model.Model.MenuSetSaveRequest request)
+        {
+            try
+            {
+                if (!ModelState.IsValid || null == request || request.Id == null)
+                {
+                    return BadRequest(ConstantHelper.Message.ModelStateMessage);
+                }
+                return Ok(await _service.UpdateSet(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " UpdateSet: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>Sao chép thành menu mới (đang Ngừng).</summary>
+        [Security.Permission("menu-set", PermissionAction.Add)]
+        [HttpPost("CopySet")]
+        public async Task<IActionResult> CopySet([FromForm] Guid id)
+        {
+            try
+            {
+                return Ok(await _service.CopySet(id));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " CopySet: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>Ngừng / dùng lại menu (dùng lại khi vượt trần hoặc có món chưa khóa công thức → chặn).</summary>
+        [Security.Permission("menu-set", PermissionAction.Edit)]
+        [HttpPost("SaveSetActive")]
+        public async Task<IActionResult> SaveSetActive([FromForm] Guid id, [FromForm] bool active)
+        {
+            try
+            {
+                return Ok(await _service.SaveSetActive(id, active));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " SaveSetActive: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
     }
 }

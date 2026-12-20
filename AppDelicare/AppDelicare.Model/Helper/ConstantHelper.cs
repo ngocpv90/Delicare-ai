@@ -703,6 +703,18 @@ namespace AppDelicare.Model.Helper
             public static readonly string MenuCellInvalid = "Ô thực đơn không hợp lệ (buổi / ngày)";
             public static readonly string MenuWeekBlocked = "Chưa gửi duyệt được: còn {0} ô trống, {1} món chưa có công thức khóa{2}";
             public static readonly string MenuWeekBlockedFc = ", {0} suất FC% vượt mục tiêu";
+            // MENU-SET-1 (D-207 a, b): Danh sách menu
+            public static readonly string MenuSetNoName = "Nhập tên menu";
+            public static readonly string MenuSetNoMeal = "Chọn ít nhất một bữa gắn";
+            public static readonly string MenuSetNoDish = "Chọn ít nhất một món";
+            public static readonly string MenuSetDupDish = "Món bị chọn 2 lần: {0}";
+            public static readonly string MenuSetDishNotFound = "Có món không còn trong danh mục món";
+            public static readonly string MenuSetDishInactive = "Món đã ngừng: {0}";
+            public static readonly string MenuSetDishNoRecipe = "Món chưa có công thức khóa: {0}";
+            public static readonly string MenuSetOverCap = "Vượt trần {0} – đổi món rẻ hơn hoặc bỏ bữa đó. Không lưu được ở trạng thái Đang dùng";
+            public static readonly string MenuSetCreated = "Đã tạo menu {0}";
+            public static readonly string MenuSetCopied = "Đã sao chép thành menu {0} (đang Ngừng – sửa rồi bật Đang dùng)";
+            public static readonly string MenuSetDishInUse = "Món đang có trong menu đang dùng: {0} – bỏ món khỏi các menu này hoặc ngừng menu trước";
             public static readonly string MenuWeekSubmitted = "Đã gửi duyệt thực đơn {0} – đã báo người duyệt";
             public static readonly string MenuWeekExists = "Tuần này đã có thực đơn chung {0}";
             public static readonly string MenuWeekDrafted = "Đã tạo nháp {0} (nhân bản {1})";

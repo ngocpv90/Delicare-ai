@@ -87,7 +87,8 @@ namespace AppDelicare.Services.Implement
         {
             try
             {
-                var list = _unitOfWork.MenuRepository.GetAll().Where(x => !x.IsDeleted).ToList();
+                // MENU-SET (D-207 i): menu của Danh sách menu (MenuType = 'SET') có màn riêng (GetSetList) – không lẫn vào thực đơn tuần / ô chọn thực đơn cũ.
+                var list = _unitOfWork.MenuRepository.GetAll().Where(x => !x.IsDeleted && (x.MenuType == null || x.MenuType != MenuSetRules.Type)).ToList();
                 return new Results<Menu>
                 {
                     ResponseCode = Convert.ToInt32(HttpStatusCode.OK),
