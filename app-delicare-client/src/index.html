@@ -12,6 +12,12 @@
 
 	<link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon.png">
 	<link rel="apple-touch-icon" href="assets/img/logo/logo-180.png">
+	<!-- PWA-1: cài lên màn hình chính điện thoại (manifest + sw.js ở thư mục public) -->
+	<link rel="manifest" href="manifest.webmanifest">
+	<meta name="theme-color" content="#6F9131">
+	<meta name="mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-title" content="DELI-CARE">
 	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
 	<!-- Template theme. DELI-CARE overrides (assets/css/custom.css, clinic.css) are bundled via angular.json and load after this -->
@@ -31,6 +37,10 @@
     (function () { var m = /^\/l\/([^\/?#]+)\/?$/.exec(location.pathname); if (m) location.replace('/#/quan-tri/l/' + m[1]); })();
     // ATT-QR-1 (D-158 b): QR chấm công <web>/cc/<mã trạm>.<chữ ký> → trang chấm công công khai.
     (function () { var m = /^\/cc\/([A-Za-z0-9_.-]+)\/?$/.exec(location.pathname); if (m) location.replace('/#/cc/' + m[1]); })();
+    // PWA-1: đăng ký service worker (không lưu đệm – chỉ để cài app và nhận thông báo đẩy); giữ lời mời cài để Trang chủ hiện nút "Cài ứng dụng".
+    if ('serviceWorker' in navigator && window.isSecureContext) window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+    window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.DC_INSTALL = e; window.dispatchEvent(new Event('dc-install-ready')); });
+    window.addEventListener('appinstalled', function () { window.DC_INSTALL = null; });
   </script>
 </head>
 <body data-typography="poppins" data-theme-version="light" data-layout="vertical" data-nav-headerbg="color_1" data-headerbg="color_1" data-sidebar-style="full" data-sidebarbg="color_1" data-sidebar-position="fixed" data-header-position="fixed" data-container="wide" data-primary="color_9" data-secondary="color_1">

@@ -1,0 +1,22 @@
+{
+  "name": "DELI-CARE – Điều hành suất ăn",
+  "short_name": "DELI-CARE",
+  "description": "Ứng dụng nội bộ DELI-CARE: chấm công, việc hôm nay, duyệt và thông báo.",
+  "lang": "vi",
+  "id": "/#/quan-tri/home",
+  "start_url": "/#/quan-tri/home",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6F8F4",
+  "theme_color": "#6F9131",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Trang chủ – chấm công", "short_name": "Chấm công", "url": "/#/quan-tri/home", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Việc tôi cần làm", "short_name": "Việc của tôi", "url": "/#/quan-tri/home?tab=todo", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

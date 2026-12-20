@@ -139,11 +139,12 @@
       const m = d.month ? new Date(String(d.month).slice(0, 10) + 'T00:00') : new Date();
       const lead = (m.getDay() + 6) % 7;
       const k = (n, l, tone) => `<div class="hm-k ${n && tone ? tone : ''}"><b>${n}</b><span>${l}</span></div>`;
-      box.innerHTML = card('Công của tôi', '', '<button class="btn sm" data-ts>Bảng công ›</button>', `<div class="hm-today">${today}</div>
+      box.innerHTML = card('Công của tôi', '', '<button class="btn sm" data-ts>Bảng công ›</button>', `<div class="hm-today">${today}</div><div data-hm-near></div>
         <div class="small mt mb"><b>Tháng ${pad(m.getMonth() + 1)}/${m.getFullYear()}</b> (đến ${esc(U.date(d.today).slice(0, 5))})</div>
         <div class="hm-kp k5">${k(`${d.workedDays}<small>/${d.scheduledDays}</small>`, 'ngày công')}${k(U.num(d.workedHours, 1), 'giờ công')}${k(d.lateCount, 'lần muộn', 'o')}${k(d.absentCount, 'vắng', 'r')}${k(d.leaveDaysUsedYear, 'ngày phép (năm)')}</div>
         <div class="hm-cal"><span class="hd">T2</span><span class="hd">T3</span><span class="hd">T4</span><span class="hd">T5</span><span class="hd">T6</span><span class="hd">T7</span><span class="hd">CN</span>${'<span class="hm-cd hm-c-x"></span>'.repeat(lead)}${(d.listDay || []).map(x => { const c = CAL(x); return `<span class="hm-cd hm-c-${c[0]} ${U.day(x.date) === U.day(d.today) ? 'td' : ''}" title="${esc(U.date(x.date))}${x.shiftCodes ? ' · ca ' + esc(x.shiftCodes) : ''}">${c[1]}</span>`; }).join('')}</div>
         <div class="small muted hm-cl"><span><i class="hm-cd hm-c-ok"></i>đủ</span><span><i class="hm-cd hm-c-m"></i>muộn</span><span><i class="hm-cd hm-c-v"></i>vắng</span><span><i class="hm-cd hm-c-p"></i>phép</span><span><i class="hm-cd hm-c-w"></i>có ca, chưa chấm</span><span><i class="hm-cd hm-c-n"></i>không có ca</span></div>`);
+      if (t && !t.checkOutAt && APP.nearHint) APP.nearHint(box.querySelector('[data-hm-near]')); // PWA-1: đã cấp quyền vị trí → báo sẵn đang ở điểm nào
       box.querySelectorAll('[data-ck]').forEach(b => b.onclick = () => (APP.selfCheck ? APP.selfCheck(b.dataset.ck === 'in', b) : APP.go('home?tab=todo')));
       box.querySelector('[data-ts]').onclick = () => UI.modal({ title: 'Bảng công của tôi – tháng ' + pad(m.getMonth() + 1) + '/' + m.getFullYear(), size: 'md',
         body: `<div class="table-wrap" style="max-height:460px"><table class="table dc-table dt"><thead><tr><th>Ngày</th><th>Ca</th><th>Công</th><th class="num">Giờ công</th></tr></thead><tbody>${(d.listDay || []).filter(x => x.hasShift || x.onLeave).map(x => `<tr><td>${esc(U.date(x.date))}</td><td>${esc(x.shiftCodes || '')}</td><td>${x.isFuture ? '<span class="muted">chưa tới</span>' : x.onLeave ? UI.tag('Phép', 'blue') : x.absent ? UI.tag('Vắng', 'red') : x.late ? UI.tag('Muộn', 'orange') : x.present ? UI.tag(x.missingCheckOut ? 'Thiếu ra ca' : 'Đủ', x.missingCheckOut ? 'orange' : 'green') : '<span class="muted">chưa chấm</span>'}</td><td class="num">${x.workedMinutes ? U.num(x.workedMinutes / 60, 1) : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Tháng này chưa có ca</td></tr>'}</tbody></table></div>` });
@@ -186,6 +187,35 @@
       <div class="small muted">${tab === 'mine' ? '' : `Người nhận: <b>${whoTxt(t)}</b> · `}Hạn: <b class="${t.isOverdue ? 'hm-late' : ''}">${esc(dueTxt(t.dueAt))}</b> · ${esc(t.taskNo || '')}${t.deptName ? ' · ' + esc(t.deptName) : ''}</div></div>
       <div class="acts">${actsHtml(t)}</div></article>`;
 
+  // ------------------------------------------------------------------ PWA-1: lối tắt theo vai trò + mời cài ứng dụng (chỉ hiện ở điện thoại / máy tính bảng dọc – app.css)
+  // Thứ tự ưu tiên = việc làm hằng ngày tại hiện trường trước (tài xế, bếp, kho, QC), rồi duyệt / đơn hàng / nhân sự. Chỉ lấy màn tài khoản thấy ở thanh bên.
+  const QUICK = [['log-my-trip', 'truck'], ['log-execution', 'route'], ['prod-order', 'chef'], ['scm-kstore', 'utensils'], ['scm-prep', 'utensils'], ['qc-temperature', 'thermo'], ['scm-gr', 'package'], ['scm-issue', 'warehouse'],
+    ['wf-inbox', 'check'], ['crm-order', 'clipboard'], ['crm-order-week', 'calendar'], ['scm-po', 'file'], ['qc-inspection', 'shield'], ['scm-inv-balance', 'warehouse'], ['hr-shift-assign', 'users'], ['hr-leave', 'calendar'], ['dash-exec', 'chart'], ['wf-task', 'flow']];
+  function quick(box) {
+    const seen = id => APP.FN[id] && (APP._navIds ? APP._navIds.has(id) : true) && Store.perm(id).access !== false;
+    const list = QUICK.filter(q => seen(q[0])).slice(0, 6);
+    if (list.length < 2) return;
+    box.hidden = false;
+    box.innerHTML = `<nav class="hm-quick" aria-label="Lối tắt">${list.map(([id, ic]) => `<a class="hm-qt" href="${APP.href(id)}">${I(ic)}<span>${esc(APP.FN[id].name)}</span></a>`).join('')}</nav>`;
+  }
+  const INSTALL_KEY = 'dc.pwa.installHide';
+  function install(box) {
+    const standalone = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    let hidden = false; try { hidden = localStorage.getItem(INSTALL_KEY) === '1'; } catch (_) { /* chế độ riêng tư */ }
+    if (standalone || hidden) return;
+    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent || '') && !window.MSStream;
+    const draw = () => {
+      if (!box.isConnected) return;
+      const ev = window.DC_INSTALL;
+      if (!ev && !ios) return;
+      box.hidden = false;
+      box.innerHTML = `<div class="hm-install"><div><b>Cài DELI-CARE lên màn hình chính</b><span>${ev ? 'Mở nhanh như một ứng dụng, chấm công một chạm.' : 'Bấm nút Chia sẻ của Safari, chọn “Thêm vào Màn hình chính”.'}</span></div><div class="row-flex">${ev ? '<button class="btn sm primary" data-ins>Cài ứng dụng</button>' : ''}<button class="btn sm" data-ins-x>Để sau</button></div></div>`;
+      const b = box.querySelector('[data-ins]'); if (b) b.onclick = () => { ev.prompt(); (ev.userChoice || Promise.resolve()).then(() => { window.DC_INSTALL = null; box.hidden = true; }); };
+      box.querySelector('[data-ins-x]').onclick = () => { try { localStorage.setItem(INSTALL_KEY, '1'); } catch (_) { /* bỏ qua */ } box.hidden = true; };
+    };
+    draw(); window.addEventListener('dc-install-ready', draw, { once: true });
+  }
+
   // ------------------------------------------------------------------ Trang chủ
   APP.register('home', (el, f, p) => {
     if (!Store.isLive) { el.innerHTML = APP.header(f, '', { noNote: true }) + '<div class="card panel empty"><h2>Trang chủ cần dữ liệu API</h2></div>'; return; }
@@ -196,7 +226,8 @@
       return;
     }
     el.innerHTML = APP.header(f, '', { noNote: true, title: 'Trang chủ', sub: `Chào ${esc(userName())} · ${esc(todayText())}` })
-      + `<div data-hm-ov>${card('Tổng quan hoạt động hôm nay', '', '', LOADING)}</div><div class="hm-g2"><div data-hm-todo></div><div data-hm-cong>${card('Công của tôi', '', '', LOADING)}</div></div><div data-hm-wt>${card('Việc được giao', '', '', LOADING)}</div>`;
+      + `<div class="hm-root"><div data-hm-install hidden></div><div data-hm-quick hidden></div><div data-hm-ov>${card('Tổng quan hoạt động hôm nay', '', '', LOADING)}</div><div class="hm-g2"><div data-hm-todo></div><div data-hm-cong>${card('Công của tôi', '', '', LOADING)}</div></div><div data-hm-wt>${card('Việc được giao', '', '', LOADING)}</div></div>`;
+    quick(el.querySelector('[data-hm-quick]')); install(el.querySelector('[data-hm-install]'));
     const st = { all: false, step: 0, wtab: '' };
     const ov = el.querySelector('[data-hm-ov]');
     Store.query('Agent/GetHomeFlow').then(x => { if (!ov.isConnected) return; if (!x.ok || !x.data) { ov.innerHTML = card('Tổng quan hoạt động hôm nay', '', '', `<div class="muted small">${fail(x)}</div>`); return; } st.flow = x.data; overview(ov, st); });
