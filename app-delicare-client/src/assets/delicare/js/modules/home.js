@@ -189,7 +189,7 @@
 
   // ------------------------------------------------------------------ PWA-1: lối tắt theo vai trò + mời cài ứng dụng (chỉ hiện ở điện thoại / máy tính bảng dọc – app.css)
   // Thứ tự ưu tiên = việc làm hằng ngày tại hiện trường trước (tài xế, bếp, kho, QC), rồi duyệt / đơn hàng / nhân sự. Chỉ lấy màn tài khoản thấy ở thanh bên.
-  const QUICK = [['log-my-trip', 'truck'], ['log-execution', 'route'], ['prod-order', 'chef'], ['scm-kstore', 'utensils'], ['scm-prep', 'utensils'], ['qc-temperature', 'thermo'], ['scm-gr', 'package'], ['scm-issue', 'warehouse'],
+  const QUICK = [['log-my-trip', 'truck'], ['prod-kitchen-today', 'chef'], ['log-packing-order', 'package'], ['scm-prep', 'utensils'], ['scm-kstore', 'utensils'], ['qc-checklist-result', 'check'], ['qc-temperature', 'thermo'], ['log-execution', 'route'], ['prod-book', 'file'], ['prod-order', 'chef'], ['scm-gr', 'package'], ['scm-issue', 'warehouse'],
     ['wf-inbox', 'check'], ['crm-order', 'clipboard'], ['crm-order-week', 'calendar'], ['scm-po', 'file'], ['qc-inspection', 'shield'], ['scm-inv-balance', 'warehouse'], ['hr-shift-assign', 'users'], ['hr-leave', 'calendar'], ['dash-exec', 'chart'], ['wf-task', 'flow']];
   function quick(box) {
     const seen = id => APP.FN[id] && (APP._navIds ? APP._navIds.has(id) : true) && Store.perm(id).access !== false;
