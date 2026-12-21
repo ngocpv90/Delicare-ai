@@ -72,7 +72,8 @@
     const sel = (k, items, ph, searchable) => {
       const v = main[k] || '';
       const html = `<select class="select" id="cf_${k}" data-m="${k}" ${dis}>${ph !== null ? `<option value="">${esc(ph)}</option>` : ''}${items.map(x => `<option value="${esc(x.code)}" ${x.code === v ? 'selected' : ''}>${esc(x.name)}${x.hint && x.hint !== x.name ? ' (' + esc(x.hint) + ')' : ''}</option>`).join('')}${v && !items.some(x => x.code === v) ? `<option value="${esc(v)}" selected>${esc(v)}</option>` : ''}</select>`;
-      return searchable && items.length > 8 && !readOnly ? `<div class="pick-search"><input type="search" class="input" data-search-for="cf_${k}" placeholder="Tìm…" autocomplete="off">${html}</div>` : html;
+      // UI-SELECT-1: ô tìm nằm trong danh sách thả xuống (data-search → UI.enhanceSelects), không còn ô tìm riêng phía trên.
+      return searchable && items.length > 8 && !readOnly ? html.replace("<select ", "<select data-search ") : html;
     };
     const statusItems = (cats.Status && cats.Status.length ? cats.Status : [{ code: 'Active', name: 'Đang hoạt động' }, { code: 'Inactive', name: 'Ngừng hoạt động' }]);
     const mainHtml = () => `<section class="cf-sec"><div class="cf-sh"><h3>Thông tin chính</h3><span class="small muted">Chỉ cần các trường có dấu * là tạo được khách hàng</span></div>

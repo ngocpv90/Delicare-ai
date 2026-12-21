@@ -11,6 +11,9 @@
   if (UI.STATUS_VI && !UI.STATUS_VI.OverCap) UI.STATUS_VI.OverCap = 'Vượt trần';
   const MEALS = [['SANG', 'Sáng'], ['TRUA', 'Trưa'], ['TOI', 'Tối'], ['DEM', 'Đêm']];
   const MEAL_NAME = Object.fromEntries(MEALS);
+  // Cặp bữa dùng chung menu trong thực đơn tuần – khớp Menu/GetSetList (PairLunchDinner / PairBreakfastNight: menu đang dùng, không vượt trần).
+  const PAIRS = [['LD', 'Trưa + Tối', ['TRUA', 'TOI'], 'pairLunchDinner'], ['BN', 'Sáng + Đêm', ['SANG', 'DEM'], 'pairBreakfastNight']];
+  const pairLabel = (d, v) => { const p = PAIRS.find(x => x[0] === v); if (!p) return v; const need = (d && d.needPerPair) || 14, n = d ? +d[p[3]] || 0 : 0; return `${p[1]} · ${n >= need ? 'đủ 1 tuần' : 'thiếu ' + (need - n) + ' menu'}`; };
   // Gợi ý nhóm món theo bữa (D-207 a) – tên nhóm thật trong danh mục món; dòng gợi ý chỉ là nhãn, chọn được mọi món có công thức khóa.
   const GROUPS = { day: ['Món ăn sáng', 'Món phụ', 'Tráng miệng'], main: ['Món chính', 'Món phụ', 'Rau', 'Canh', 'Cơm', 'Tráng miệng'] };
   const vnd = n => U.num(Math.round(+n || 0));
@@ -53,17 +56,12 @@
 
   function headHtml(d) {
     const need = d.needPerPair || 14;
-    const pair = (label, n) => UI.kpi(label, U.num(n), n >= need ? 'đủ 1 tuần' : `thiếu ${need - n}`, 'menu', n >= need ? 'green' : 'orange');
     const caps = (d.listCap || []).filter(c => c.cap);
     const capLine = caps.length
       ? `Trần = giá suất chuẩn × FC ${pct(d.fcTargetPct)}: ${caps.map(c => `${esc(c.mealName)} ${vnd(c.cap)} đ`).join(' · ')}`
       : `Chưa đặt giá suất chuẩn của bữa – chưa tính trần, chỉ hiện giá nguyên liệu (FC mục tiêu ${pct(d.fcTargetPct)}).`;
-    return UI.kpis([
-      UI.kpi('Menu đang dùng', U.num(d.activeCount), '', 'check', 'blue'),
-      pair('Menu Trưa + Tối', d.pairLunchDinner),
-      pair('Menu Sáng + Đêm', d.pairBreakfastNight),
-      UI.kpi('Vượt trần', U.num(d.overCount), '', 'alert', d.overCount ? 'red' : 'green'),
-    ]) + `<div class="small muted ms-cap">${capLine} Cần ≥ ${need} menu mỗi cặp bữa để 1 tuần không lặp.</div>`;
+    // MENU-SET-UI (anh 21/12/2026): bỏ hàng thẻ chỉ số – Đang dùng / Vượt trần là tab (có số), Menu Trưa + Tối / Sáng + Đêm là bộ lọc "Cặp bữa" (số + đủ / thiếu 1 tuần).
+    return `<div class="small muted ms-cap">${capLine} Cần ≥ ${need} menu mỗi cặp bữa để 1 tuần không lặp.</div>`;
   }
 
   function drawTable(el, st, body) {
@@ -76,7 +74,8 @@
     st.tbl = UI.table(body, {
       rows, navKey: SCREEN, sort: 'name', dir: 1,
       list2: { item: 'menu', unit: 'menu', placeholder: 'Tìm menu, mã, món…', tabsEl: el.querySelector('[data-dltabs]'), tabs,
-        filters: [{ k: 'meal', label: 'Bữa', get: r => r.mealTypes || [], order: MEALS.map(m => m[0]), fmt: v => MEAL_NAME[v] || v }],
+        filters: [{ k: 'meal', label: 'Bữa', get: r => r.mealTypes || [], order: MEALS.map(m => m[0]), fmt: v => MEAL_NAME[v] || v },
+          { k: 'pair', label: 'Cặp bữa', get: r => PAIRS.filter(p => (r.mealTypes || []).some(m => p[2].includes(m))).map(p => p[0]), order: PAIRS.map(p => p[0]), fmt: v => pairLabel(st.data, v) }],
         searchText: r => (r.listDish || []).map(d => d.dishName).join(' ') },
       cols: [
         { k: 'name', label: 'Menu', text: r => r.name || '', sortv: r => r.name || '', render: r => `<span class="dl-nm">${esc(r.name || '')}</span><div class="muted small dl-one" title="${esc((r.listDish || []).map(d => d.dishName).join(' · '))}">${esc((r.listDish || []).map(d => d.dishName).join(' · '))}</div>` },

@@ -1089,9 +1089,16 @@
   };
   // Chế độ API: tạo hợp đồng kèm các loại suất trong 1 lần (Contract/Create) – hợp đồng luôn bắt đầu ở Nháp, số tự sinh nếu để trống.
   // Lỗi UAT 2026-11-21: loại suất chọn từ danh mục ReferenceLists:MealType (không gõ chữ tự do); Tên suất tự điền theo loại suất, sửa được.
-  function newContract() {
-    if (Store.isLive && !Store.mealTypes().length) return Store.loadMealTypes().then(() => Store.mealTypes().length ? newContract() : UI.toast('Chưa tải được danh mục loại suất – thử lại sau', 'err'));
-    const cus = Store.rows('Customer').filter(c => c.Status !== 'Inactive');
+  // CT-FROM-360 (anh 21/12/2026): opt.customerId → mở từ chi tiết khách hàng: khách điền sẵn + khóa; opt.customerName dùng khi danh mục khách chưa tải; opt.after() sau khi tạo.
+  function newContract(opt) {
+    opt = opt && opt.customerId ? opt : {};
+    if (Store.isLive && !Store.mealTypes().length) return Store.loadMealTypes().then(() => Store.mealTypes().length ? newContract(opt) : UI.toast('Chưa tải được danh mục loại suất – thử lại sau', 'err'));
+    const preId = opt.customerId ? String(opt.customerId) : '';
+    const cus = Store.rows('Customer').filter(c => c.Status !== 'Inactive' || (preId && String(c.Id).toLowerCase() === preId.toLowerCase()));
+    const pre = preId ? cus.find(c => String(c.Id).toLowerCase() === preId.toLowerCase()) : null;
+    const cusField = preId
+      ? `<select class="select" id="ctCus" disabled data-no-search><option value="${esc(pre ? pre.Id : preId)}" selected>${esc((pre && (pre.DisplayName || pre.Code)) || opt.customerName || preId)}</option></select>`
+      : `<select class="select" id="ctCus">${opts(cus, c => c.DisplayName || c.Code, '— Chọn —')}</select>`;
     const cat = Store.mealTypes();
     const mtInput = () => cat.length
       ? `<select class="select" data-mt><option value="">— Chọn loại suất —</option>${cat.map(x => `<option value="${esc(x.code)}" data-label="${esc(x.name)}">${esc(x.name)} (${esc(x.code)})</option>`).join('')}</select>`
@@ -1100,7 +1107,7 @@
     UI.modal({
       title: 'Tạo hợp đồng', sub: 'Hợp đồng mới ở trạng thái Nháp – gửi duyệt để có hiệu lực', size: 'lg',
       body: `<div class="form-grid">
-          <div class="field"><label>Khách hàng <span class="req">*</span></label><select class="select" id="ctCus">${opts(cus, c => c.DisplayName || c.Code, '— Chọn —')}</select></div>
+          <div class="field"><label>Khách hàng <span class="req">*</span></label>${cusField}</div>
           <div class="field"><label>Tên hợp đồng <span class="req">*</span></label><input class="input" id="ctName" maxlength="250"></div>
           <div class="field"><label>Số hợp đồng</label><input class="input mono" id="ctNo" placeholder="(tự sinh khi lưu)" readonly title="MA-1 (D-63): HD-YYMMDD-NNN – số hợp đồng giấy của khách ghi vào Ghi chú"></div>
           <div class="field"><label>Ngày ký</label><input type="date" class="input" id="ctSigned"></div>
@@ -1133,7 +1140,7 @@
           if (meals.some(x => x.unitPrice !== null && !(x.unitPrice > 0))) return UI.toast('Đơn giá phải lớn hơn 0', 'err');
           // JSON vì có danh sách loại suất lồng trong hợp đồng.
           Store.act('Contract/Create', { json: { customerId: v('#ctCus'), name: v('#ctName'), signedDate: v('#ctSigned') || null, effectiveFrom: v('#ctFrom'), effectiveTo: v('#ctTo') || null, paymentTerm: v('#ctPay') || null, billingBasis: v('#ctBill') || null, standardIngredientOnly: !!(m.querySelector('#ctStd') || {}).checked, contractValue: v('#ctVal') === '' ? null : Number(v('#ctVal')), note: v('#ctNote') || null, listMeal: meals }, tables: ['Contract', 'ContractMeal'] })
-            .then(r => { if (!r.ok) return; bust(); close(); const ct = r.data && r.data.contract; UI.toast('Đã tạo hợp đồng ' + esc(ct ? ct.contractNumber || '' : '') + ' (Nháp)', 'ok'); APP.refresh(); });
+            .then(r => { if (!r.ok) return; bust(); close(); const ct = r.data && r.data.contract; UI.toast('Đã tạo hợp đồng ' + esc(ct ? ct.contractNumber || '' : '') + ' (Nháp)', 'ok'); (opt.after || APP.refresh)(ct); });
         };
       }
     });
@@ -1205,7 +1212,7 @@
   function contractBilling(id, basis) {
     return Store.act('Contract/UpdateBillingBasis', { method: 'PUT', form: { Id: id, BillingBasis: basis || null }, tables: ['Contract'] }).then(r => { if (r.ok) UI.toast('Đã đổi cách tính tiền: ' + esc((r.data || {}).billingBasisName || ''), 'ok'); return r; });
   }
-  APP.crmContract = { submit: contractSubmit, terminate: contractTerminate, setBilling: contractBilling, billingSelect };
+  APP.crmContract = { submit: contractSubmit, terminate: contractTerminate, setBilling: contractBilling, billingSelect, create: newContract };
   // ---------- Bảng kê thanh toán – UI-6.9 (D-87), mô phỏng docs/frontend-handoff/assets/billing-mockup.html ----------
   // Tháng ◀ ▶ (mặc định tháng trước) · tự tính mọi khách khi mở (bỏ "Lập bảng kê") · 3 bước · 4 chỉ số · tab Theo khách hàng / Chờ đối soát / Lịch sử xuất ·
   // Excel / PDF trên từng dòng · chọn nhiều → Excel 1 tệp nhiều sheet / PDF tệp nén · "Gửi khách xác nhận" chưa nâng cấp (D-87 c).
