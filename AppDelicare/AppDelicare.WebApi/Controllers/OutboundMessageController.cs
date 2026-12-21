@@ -11,10 +11,11 @@ using System.Net;
 
 namespace AppDelicare.WebApi.Controllers
 {
-    public class OutboundMessageController(IOutboundMessageService service, IBotChannelService botChannel) : BaseController
+    public class OutboundMessageController(IOutboundMessageService service, IBotChannelService botChannel, IWebPushService webPush) : BaseController
     {
         private readonly IOutboundMessageService _service = service;
         private readonly IBotChannelService _botChannel = botChannel;
+        private readonly IWebPushService _webPush = webPush;
 
         [HttpGet("GetAll")]
         public async Task<IActionResult> GetAll([FromQuery] OutboundMessageSearchRequest request)
@@ -171,6 +172,54 @@ namespace AppDelicare.WebApi.Controllers
             catch (Exception ex)
             {
                 Log.Error(string.Concat("[", GetType().Name, "]", " MarkRead: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>PUSH-1 (D-208 f): cấu hình công khai để trình duyệt xin mã máy nhận thông báo (Enabled = false khi chưa bật).</summary>
+        [HttpGet("GetPushConfig")]
+        [Security.SkipPermission] // tự phục vụ – chỉ thao tác trên máy / tài khoản của chính người đăng nhập
+        public async Task<IActionResult> GetPushConfig()
+        {
+            try
+            {
+                return Ok(await _webPush.GetConfig());
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetPushConfig: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>PUSH-1: ghi mã máy nhận thông báo của người đăng nhập (mỗi máy 1 dòng).</summary>
+        [HttpPost("RegisterPush")]
+        [Security.SkipPermission] // tự phục vụ – chỉ thao tác trên máy / tài khoản của chính người đăng nhập
+        public async Task<IActionResult> RegisterPush([FromForm] string? token, [FromForm] string? deviceName)
+        {
+            try
+            {
+                return Ok(await _webPush.Register(token, deviceName));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " RegisterPush: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        /// <summary>PUSH-1: tắt thông báo trên máy này (thu hồi mã máy của chính mình).</summary>
+        [HttpPost("UnregisterPush")]
+        [Security.SkipPermission] // tự phục vụ – chỉ thao tác trên máy / tài khoản của chính người đăng nhập
+        public async Task<IActionResult> UnregisterPush([FromForm] string? token)
+        {
+            try
+            {
+                return Ok(await _webPush.Unregister(token));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " UnregisterPush: ", ex.ToString()));
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }

@@ -61,6 +61,7 @@ IHost host = Host.CreateDefaultBuilder(args)
         {
             services.AddHostedService<JobSchedulerService>();
             services.AddHostedService<AppDelicare.Job.AgentEventPumpHost>(); // AI-25.5: vivi-events theo mẫu mỗi Agent:EventPumpMinutes
+            services.AddHostedService<AppDelicare.Job.WebPushHost>(); // PUSH-1 (D-208 f): đẩy thông báo kênh WEB ra điện thoại mỗi Firebase:PushIntervalSeconds
             services.AddHostedService<AppDelicare.Job.ApprovalExpiryHost>(); // FIX-E2E-1.2: yêu cầu duyệt / đơn khách lẻ quá mốc → Hết hạn, mỗi ApprovalMilestone:CheckMinutes
         }
     })
