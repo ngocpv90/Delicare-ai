@@ -126,12 +126,14 @@
 
   // ------------------------------------------------------------------ ③ Công của tôi
   const CAL = d => (d.isFuture ? ['f', ''] : d.onLeave ? ['p', 'P'] : d.absent ? ['v', 'V'] : d.late ? ['m', 'M'] : d.present ? ['ok', '✓'] : d.hasShift ? ['w', '·'] : ['n', '']);
-  function cong(box) {
+  // PWA-15 (anh chốt 21/12/2026): page = true → trang Chấm công của điện thoại (nút Chấm công ở thanh dưới): vị trí lấy sẵn, một nút to Vào ca / Ra ca
+  // ghi ngay (APP.ckInline – hr.js), rồi Xin nghỉ · Đơn của tôi · Bảng công, công tháng. Ở điện thoại Trang chủ không còn khối này (app.css).
+  function cong(box, page, close) {
     Store.query('AttendanceEvent/GetMyMonth').then(x => {
       if (!box.isConnected) return;
       if (!x.ok || !x.data) { box.innerHTML = card('Công của tôi', '', '', `<div class="muted small">${fail(x)}</div>`); return; }
       const d = x.data;
-      if (!d.hasEmployee) { box.hidden = true; return; } // D-200 d: không có hồ sơ nhân viên → ẩn khối
+      if (!d.hasEmployee) { if (page) box.innerHTML = '<div class="empty">Tài khoản chưa gắn với hồ sơ nhân viên nên không chấm công được. Liên hệ phòng Nhân sự.</div>'; else box.hidden = true; return; } // D-200 d: không có hồ sơ nhân viên → ẩn khối
       const t = (d.listToday || [])[0];
       const today = !t ? '<div><span class="small muted">Hôm nay</span><div>Không có ca</div></div>'
         : `<div><span class="small muted">Hôm nay · ${esc(t.shiftName || t.shiftCode || '')} ${esc(U.time(t.plannedStart))} – ${esc(U.time(t.plannedEnd))}</span><div>${t.checkInAt ? `Vào ca <b>${esc(U.time(t.checkInAt))}</b>${t.lateMinutes ? ' ' + UI.tag('muộn ' + t.lateMinutes + ' phút', 'orange') : ''}${t.checkOutAt ? ` · Ra ca <b>${esc(U.time(t.checkOutAt))}</b>` : ' · chưa ra ca'}` : UI.tag('Chưa vào ca', 'orange')}</div></div>`
@@ -139,20 +141,28 @@
       const m = d.month ? new Date(String(d.month).slice(0, 10) + 'T00:00') : new Date();
       const lead = (m.getDay() + 6) % 7;
       const k = (n, l, tone) => `<div class="hm-k ${n && tone ? tone : ''}"><b>${n}</b><span>${l}</span></div>`;
-      box.innerHTML = card('Công của tôi', '', '<button class="btn sm primary" data-lv>Xin nghỉ</button> <button class="btn sm" data-lvs>Đơn của tôi ›</button> <button class="btn sm" data-ts>Bảng công ›</button>', `<div class="hm-today">${today}</div><div data-hm-near></div>
+      const acts = '<button class="btn sm primary" data-lv>Xin nghỉ</button> <button class="btn sm" data-lvs>Đơn của tôi ›</button> <button class="btn sm" data-ts>Bảng công ›</button>';
+      const act = !t ? '' : !t.checkInAt ? 'in' : !t.checkOutAt ? 'out' : '';
+      const head = page ? `<div class="hm-today ckp-today">${today.replace(/<button[^>]*data-ck[^>]*>[^<]*<\/button>/, '')}</div>${act ? `<div data-hm-near><div class="ck-near ck-orange">${I('pin')}<div>Đang lấy vị trí…</div></div></div><button type="button" class="btn primary ckp-go" data-ckp disabled>${act === 'in' ? 'Vào ca' : 'Ra ca'}</button>` : ''}<div class="ckp-acts">${acts.replace(/btn sm/g, 'btn')}</div>`
+        : `<div class="hm-today">${today}</div><div data-hm-near></div>`;
+      box.innerHTML = (page ? (title, sub, a, body) => `<div class="ckp">${body}</div>` : card)('Công của tôi', '', acts, `${head}
         <div class="small mt mb"><b>Tháng ${pad(m.getMonth() + 1)}/${m.getFullYear()}</b> (đến ${esc(U.date(d.today).slice(0, 5))})</div>
         <div class="hm-kp k5">${k(`${d.workedDays}<small>/${d.scheduledDays}</small>`, 'ngày công')}${k(U.num(d.workedHours, 1), 'giờ công')}${k(d.lateCount, 'lần muộn', 'o')}${k(d.absentCount, 'vắng', 'r')}${k(d.leaveDaysUsedYear, 'ngày phép (năm)')}</div>
         <div class="hm-cal"><span class="hd">T2</span><span class="hd">T3</span><span class="hd">T4</span><span class="hd">T5</span><span class="hd">T6</span><span class="hd">T7</span><span class="hd">CN</span>${'<span class="hm-cd hm-c-x"></span>'.repeat(lead)}${(d.listDay || []).map(x => { const c = CAL(x); return `<span class="hm-cd hm-c-${c[0]} ${U.day(x.date) === U.day(d.today) ? 'td' : ''}" title="${esc(U.date(x.date))}${x.shiftCodes ? ' · ca ' + esc(x.shiftCodes) : ''}">${c[1]}</span>`; }).join('')}</div>
         <div class="small muted hm-cl"><span><i class="hm-cd hm-c-ok"></i>đủ</span><span><i class="hm-cd hm-c-m"></i>muộn</span><span><i class="hm-cd hm-c-v"></i>vắng</span><span><i class="hm-cd hm-c-p"></i>phép</span><span><i class="hm-cd hm-c-w"></i>có ca, chưa chấm</span><span><i class="hm-cd hm-c-n"></i>không có ca</span></div>`);
-      if (t && !t.checkOutAt && APP.nearHint) APP.nearHint(box.querySelector('[data-hm-near]')); // PWA-1: đã cấp quyền vị trí → báo sẵn đang ở điểm nào
+      if (page && act && APP.ckInline) APP.ckInline(box.querySelector('[data-hm-near]'), act === 'in', box.querySelector('[data-ckp]'), () => { if (box.isConnected) cong(box, true, close); });
+      else if (t && !t.checkOutAt && APP.nearHint) APP.nearHint(box.querySelector('[data-hm-near]')); // PWA-1: đã cấp quyền vị trí → báo sẵn đang ở điểm nào
       box.querySelectorAll('[data-ck]').forEach(b => b.onclick = () => (APP.selfCheck ? APP.selfCheck(b.dataset.ck === 'in', b) : APP.go('home?tab=todo')));
       // PWA-13 (anh chốt 21/12/2026): nhân viên xin nghỉ ngay trên Trang chủ – LeaveRequest/Create không gửi EmployeeId (máy chủ lấy nhân viên của tài khoản), không cần quyền màn Nghỉ & đổi ca.
       box.querySelector('[data-lv]').onclick = () => APP.leaveNew && APP.leaveNew();
-      box.querySelector('[data-lvs]').onclick = () => APP.go('hr-my?me=1');
+      box.querySelector('[data-lvs]').onclick = () => { if (close) close(); APP.go('hr-my?me=1'); };
       box.querySelector('[data-ts]').onclick = () => UI.modal({ title: 'Bảng công của tôi – tháng ' + pad(m.getMonth() + 1) + '/' + m.getFullYear(), size: 'md',
         body: `<div class="table-wrap" style="max-height:460px"><table class="table dc-table dt"><thead><tr><th>Ngày</th><th>Ca</th><th>Công</th><th class="num">Giờ công</th></tr></thead><tbody>${(d.listDay || []).filter(x => x.hasShift || x.onLeave).map(x => `<tr><td>${esc(U.date(x.date))}</td><td>${esc(x.shiftCodes || '')}</td><td>${x.isFuture ? '<span class="muted">chưa tới</span>' : x.onLeave ? UI.tag('Phép', 'blue') : x.absent ? UI.tag('Vắng', 'red') : x.late ? UI.tag('Muộn', 'orange') : x.present ? UI.tag(x.missingCheckOut ? 'Thiếu ra ca' : 'Đủ', x.missingCheckOut ? 'orange' : 'green') : '<span class="muted">chưa chấm</span>'}</td><td class="num">${x.workedMinutes ? U.num(x.workedMinutes / 60, 1) : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Tháng này chưa có ca</td></tr>'}</tbody></table></div>` });
     });
   }
+
+  APP.attendancePage = () => UI.modal({ title: 'Chấm công', size: 'md', body: '<div data-ckp-root>' + LOADING + '</div>', foot: '<button class="btn" data-close>Đóng</button>',
+    onMount: (md, close) => { const ov = md.closest('.modal'); if (ov) ov.classList.add('ckp-modal'); cong(md.querySelector('[data-ckp-root]'), true, close); } });
 
   // ------------------------------------------------------------------ ④ Việc được giao
   function assigned(box, st) {

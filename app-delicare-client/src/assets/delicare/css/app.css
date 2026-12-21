@@ -2646,6 +2646,10 @@ a.hm-k:hover{border-color:var(--green)}
 @media (max-width:820px){
   .hm-root{display:flex;flex-direction:column}
   .hm-root .hm-g2{display:contents}
+  /* PWA-15: điện thoại – Công của tôi chuyển sang trang Chấm công (nút Chấm công ở thanh dưới) */
+  body.dc-has-tabbar .hm-root [data-hm-cong]{display:none}
+  .modal.ckp-modal .modal-dialog{margin:0;max-width:none;width:100%;height:100%;min-height:100%}
+  .modal.ckp-modal .modal-content{height:100%;max-height:none;border-radius:0;border:0}
   .hm-root [data-hm-install]{order:0}.hm-root [data-hm-todo]{order:1}.hm-root [data-hm-cong]{order:2}.hm-root [data-hm-quick]{order:3}.hm-root [data-hm-wt]{order:4}.hm-root [data-hm-ov]{order:5}
   .hm-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
   .hm-qt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:76px;padding:10px 6px;background:#fff;border:1px solid var(--line);border-radius:12px;color:var(--ink);font-size:13px;font-weight:500;text-align:center;line-height:1.3;text-decoration:none}
@@ -2688,3 +2692,8 @@ a.hm-k:hover{border-color:var(--green)}
   body.dc-has-tabbar.dc-navdrawer .nav-header .nav-control{display:none!important} /* menu đã có ở thanh dưới; chạm nền để đóng */
   body.dc-kb .dc-tabbar{display:none}
 }
+/* PWA-15: trang Chấm công */
+.ckp{display:grid;gap:12px}
+.ckp .ckp-today{flex-direction:column;align-items:stretch}
+.ckp .ckp-go{width:100%;min-height:60px;font-size:18px;font-weight:600;justify-content:center;border-radius:12px}
+.ckp .ckp-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ckp .ckp-acts .btn{min-height:44px;justify-content:center;padding:0 6px}
