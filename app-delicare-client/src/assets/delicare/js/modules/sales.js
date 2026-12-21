@@ -184,6 +184,8 @@
       // Hồ sơ khách → "Tạo đơn" (?customer=): lọc sẵn đúng khách; mở lại không tham số thì bỏ lọc đó.
       const cu = (hp.customer || '').toLowerCase();
       if (cu) { od.cusUrl = cu; od.cus = new Set([cu]); } else if (od.cusUrl) { od.cus.delete(od.cusUrl); od.cusUrl = ''; }
+      // DKT-3.2 (D-211 n): ô ngày đã khóa trên Đăng ký suất tuần → ?date=&loc= lọc sẵn đúng điểm giao.
+      od.loc = /^[0-9a-f-]{36}$/i.test(hp.loc || '') ? hp.loc.toLowerCase() : '';
     }
     const canLock = perm.edit !== false && Store.canApprove && Store.canApprove('crm-order');
     el.innerHTML = APP.header(f, `<button class="btn primary" id="odNew" ${perm.add === false ? 'disabled' : ''}>${I('plus')} Thêm đơn phát sinh</button><button class="btn" id="odWeek">Mở Đăng ký suất tuần</button><button class="btn" id="odXls">${I('export')} Xuất Excel</button>${canLock ? '<button class="btn" id="odLock">Chốt đơn theo ngày</button>' : ''}`, { noNote: true, noSub: true }) + `
@@ -207,6 +209,7 @@
   const odPass = (c, r, skipTab) => {
     if (!skipTab && !(OD_TABS.find(t => t[0] === od.tab) || OD_TABS[4])[2](r)) return false;
     if (od.cus.size && !od.cus.has(c.customerId)) return false;
+    if (od.loc && String(r.deliveryLocationId || '').toLowerCase() !== od.loc) return false;
     if (od.prog.size && !od.prog.has(odProgKey(r))) return false;
     // MENU-SET-3 (D-207 g): lọc Menu (OR) – có menu thêm / vượt FC theo giá khách.
     if (od.mf.size && !((od.mf.has('EXTRA') && r.hasExtra) || (od.mf.has('FC') && (r.listAttention || []).some(a => a.code === 'FC_OVER')))) return false;
@@ -232,7 +235,7 @@
     const dev = d && d.lastWeekDeviationPct, devTxt = dev === null || dev === undefined ? 'tuần trước chưa có đơn' : 'so tuần trước ' + (dev > 0 ? '+' : '') + U.num(dev, 1) + '%';
     const tip = d ? `${U.num(d.totalQuantity)} suất · ${U.num(d.pointsWithOrder)}/${U.num(d.pointCount)} điểm có đơn · ${U.money(d.totalAmount)} chưa VAT · ${devTxt}` : '';
     const dd = (id, label, n) => `<button type="button" class="dl-dd${n ? ' on' : ''}" id="${id}" aria-haspopup="dialog">${label}${n ? ` <span class="n">${n}</span>` : ''} <span class="dl-car">▾</span></button>`;
-    box.innerHTML = `<div class="toolbar dl-tool ow4-tool"><div class="dl-search">${I('search')}<input class="input" id="odQ" placeholder="Tìm khách, điểm giao, số đơn…" value="${esc(od.q)}" aria-label="Tìm khách, điểm giao, số đơn">${od.q ? '<button type="button" class="dl-qx" id="odQx" aria-label="Xóa tìm">✕</button>' : ''}</div>
+    box.innerHTML = `<div class="toolbar dl-tool ow4-tool"><div class="dl-search">${I('search')}<input class="input" id="odQ" placeholder="Tìm khách, điểm giao, số đơn…" value="${esc(od.q)}" aria-label="Tìm khách, điểm giao, số đơn">${od.loc ? '<button type="button" class="dl-qx" id="odLocX" aria-label="Bỏ lọc điểm giao" title="Đang xem 1 điểm giao – bấm để xem tất cả">✕ 1 điểm giao</button>' : ''}${od.q ? '<button type="button" class="dl-qx" id="odQx" aria-label="Xóa tìm">✕</button>' : ''}</div>
       <span class="ow4-wk"><button class="btn sm icon" id="odPrev" title="Ngày trước" aria-label="Ngày trước">‹</button><label class="ow4-wl od2-day" title="Chọn ngày ăn">${I('calendar')} ${odLabel(od.day)}${today ? ` <span class="small muted">${today}</span>` : ''}<input type="date" id="odDate" value="${od.day}" aria-label="Chọn ngày ăn"></label><button class="btn sm icon" id="odNext" title="Ngày sau" aria-label="Ngày sau">›</button></span>
       ${dd('odCusDd', 'Khách hàng', od.cus.size)}${dd('odPrgDd', 'Tiến độ', od.prog.size)}${d && (od.mf.size || (d.listCustomer || []).some(c => c.listRow.some(r => r.hasExtra || (r.listAttention || []).some(a => a.code === 'FC_OVER')))) ? dd('odMfDd', 'Menu', od.mf.size) : ''}
       <span class="grow"></span>${d ? `<span class="dl-res ow4-res" title="${esc(tip)}"><b>${U.num(d.totalQuantity)}</b> suất ngày</span>` : ''}
@@ -245,6 +248,7 @@
     di.onchange = () => { if (di.value) odGo(di.value); };
     let tq; g('#odQ').oninput = e => { clearTimeout(tq); tq = setTimeout(() => { od.q = e.target.value; od.sel = new Set(); odDraw(el, f); const n = el.querySelector('#odQ'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } }, 200); };
     if (g('#odQx')) g('#odQx').onclick = () => { od.q = ''; odDraw(el, f); };
+    if (g('#odLocX')) g('#odLocX').onclick = () => { od.loc = ''; try { history.replaceState(history.state, '', APP.href('crm-order?date=' + od.day)); } catch (_) { } odDraw(el, f); };
     const pop = g('#odPop'); pop.onclick = e => e.stopPropagation();
     const open = (btn, set, opts, label) => e => {
       e.stopPropagation();
@@ -359,7 +363,7 @@
       if (closed) return;
       rows.forEach(r => {
         const sugTot = !r.orderId && r.suggestion ? `<span class="od-sug">${U.num(r.suggestion)}</span>` : '–';
-        h += `<tr class="od-row ${r.orderId ? 'click' : 'od-none'} ${r.status === 'Cancelled' ? 'od-x' : ''}${od.sel.has(r.orderId) ? ' dl-on' : ''}" ${r.orderId ? `data-odo="${esc(r.orderId)}"` : ''}><td class="dl-ck">${selable(r) ? `<label class="ow4-ck"><input type="checkbox" data-ods="${esc(r.orderId)}" ${od.sel.has(r.orderId) ? 'checked' : ''} aria-label="Chọn đơn ${esc(r.orderNumber || '')}"></label>` : ''}</td><td class="od-pt"><div>${esc(r.locationName || r.locationCode || '')}</div><div class="small muted">${srcTxt(r)}</div>${menuLine(r)}</td>${meals.map(m => cellOf(r, m)).join('')}<td class="num od-tot" data-lbl="Tổng">${r.orderId ? `<b>${U.num(r.total)}</b>` : sugTot}</td><td class="od-pg">${prog(r)}</td><td class="od-at">${att(r)}</td><td class="od-act">${actBtn(c, r)}</td></tr>`;
+        h += `<tr class="od-row ${r.orderId ? 'click' : 'od-none'} ${r.status === 'Cancelled' ? 'od-x' : ''}${od.sel.has(r.orderId) ? ' dl-on' : ''}" ${r.orderId ? `data-odo="${esc(r.orderId)}"` : ''}><td class="dl-ck">${selable(r) ? `<label class="ow4-ck"><input type="checkbox" data-ods="${esc(r.orderId)}" ${od.sel.has(r.orderId) ? 'checked' : ''} aria-label="Chọn đơn ${esc(r.orderNumber || '')}"></label>` : ''}</td><td class="od-pt"><div>${esc(r.locationName || r.locationCode || '')} <a href="javascript:void 0" class="small od-wk" data-odwk="${esc(r.deliveryLocationId)}" title="Mở Đăng ký suất tuần – chi tiết điểm giao này">Xem cả tuần</a></div><div class="small muted">${srcTxt(r)}</div>${menuLine(r)}</td>${meals.map(m => cellOf(r, m)).join('')}<td class="num od-tot" data-lbl="Tổng">${r.orderId ? `<b>${U.num(r.total)}</b>` : sugTot}</td><td class="od-pg">${prog(r)}</td><td class="od-at">${att(r)}</td><td class="od-act">${actBtn(c, r)}</td></tr>`;
         if (r.menuText && od.mx.has(mxKey(r))) h += menuSub(c, r);
       });
     });
@@ -375,6 +379,7 @@
     body.querySelectorAll('[data-odo]').forEach(r => r.onclick = e => { if (e.target.closest('button, .ow4-ck')) return; APP.openDetail('Order', r.dataset.odo, f); });
     body.querySelectorAll('.ow4-ck').forEach(l => l.onclick = e => e.stopPropagation());
     body.querySelectorAll('[data-odmx]').forEach(b => b.onclick = e => { e.stopPropagation(); const k = b.dataset.odmx; od.mx.has(k) ? od.mx.delete(k) : od.mx.add(k); odDraw(el, f); });
+    body.querySelectorAll('[data-odwk]').forEach(a => a.onclick = e => { e.stopPropagation(); location.hash = APP.href(`crm-order-week?week=${mondayOf(od.day)}&loc=${a.dataset.odwk}`); });
     body.querySelectorAll('[data-odset]').forEach(b => b.onclick = e => { e.stopPropagation(); location.hash = APP.href(`crm-order-week?week=${mondayOf(od.day)}&loc=${b.dataset.odset}`); });
     body.querySelectorAll('[data-ods]').forEach(c => c.onchange = () => { c.checked ? od.sel.add(c.dataset.ods) : od.sel.delete(c.dataset.ods); odDraw(el, f); });
     if (body.querySelector('#odSelAll')) body.querySelector('#odSelAll').onchange = e => { vis.forEach(r => e.target.checked ? od.sel.add(r.orderId) : od.sel.delete(r.orderId)); odDraw(el, f); };

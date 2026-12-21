@@ -60,7 +60,9 @@
           const q = Number(m.querySelector('[data-tot]').value);
           if (!(q > 0)) return UI.toast('Nhập số suất lớn hơn 0', 'err');
           Store.act('Order/SaveWeekTotals', { json: { customerId, deliveryLocationId: locationId, weekStart: ocMonday(mealDate), listDay: [{ mealDate: String(mealDate).slice(0, 10), quantity: q }] }, tables: ORDER_T }).then(r => {
-            if (!r.ok) return; close();
+            // DKT-3.1b (D-211 l): điểm nhiều bữa – máy chủ không chia tổng ngày → mở chi tiết điểm giao ở Đăng ký suất tuần để nhập theo bữa.
+            if (!r.ok) { if (/nhiều bữa/.test(r.message || "")) { close(); location.hash = APP.href("crm-order-week?week=" + ocMonday(mealDate) + "&loc=" + locationId); } return; }
+            close();
             const w = (r.data && r.data.listWarning) || [];
             UI.toast(w.length ? w.join(' · ') : 'Đã nhập ' + U.num(q) + ' suất – đơn đã tạo, chờ khách xác nhận', w.length ? 'warn' : 'ok');
             onDone && onDone();

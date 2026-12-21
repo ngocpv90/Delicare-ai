@@ -102,6 +102,8 @@ namespace AppDelicare.Model.Model
         public decimal Amount { get; set; }
         /// <summary>DKT-3.1b (D-211 o): Σ suất đơn phát sinh của tuần (không gộp vào số đăng ký).</summary>
         public decimal ExtraTotal { get; set; }
+        /// <summary>DKT-3 (D-211 f): tuần đã qua – Σ suất đã giao của điểm (biên bản giao nhận); null = chưa có biên bản.</summary>
+        public decimal? Delivered { get; set; }
     }
 
     public class OrderWeekMealRowModel

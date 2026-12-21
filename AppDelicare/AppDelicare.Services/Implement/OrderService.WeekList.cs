@@ -75,7 +75,7 @@ namespace AppDelicare.Services.Implement
             var ids = customers?.ToList();
             var orders = await db.Order.AsNoTracking()
                 .Where(o => !o.IsDeleted && o.MealDate >= monday && o.MealDate < end && o.Status != OrderStatus.Cancelled && (ids == null || ids.Contains(o.CustomerId)))
-                .Select(o => new { o.Id, o.CreatedDate, o.CreatedBy, o.ModifiedDate, o.ModifiedBy }).ToListAsync();
+                .Select(o => new { o.Id, o.DeliveryLocationId, o.CreatedDate, o.CreatedBy, o.ModifiedDate, o.ModifiedBy }).ToListAsync();
             closedLogs ??= await WeekClosedLogsAsync(db, [monday]);
             bool hasLog = closedLogs.TryGetValue(monday, out var log);
             model.IsPast = IsPastOrderWeek(monday);
@@ -105,8 +105,14 @@ namespace AppDelicare.Services.Implement
                 var pods = await (from p in db.ProofOfDelivery.AsNoTracking()
                                   join d in db.DeliveryOrder.AsNoTracking() on p.DeliveryOrderId equals d.Id
                                   where !p.IsDeleted && !d.IsDeleted && orderIds.Contains(d.OrderId)
-                                  select p.DeliveredQuantity ?? p.DeliveredQty ?? 0m).ToListAsync();
-                model.DeliveredTotal = pods.Count > 0 ? pods.Sum() : null;
+                                  select new { d.OrderId, Qty = p.DeliveredQuantity ?? p.DeliveredQty ?? 0m }).ToListAsync();
+                model.DeliveredTotal = pods.Count > 0 ? pods.Sum(x => x.Qty) : null;
+                var locOf = orders.ToDictionary(o => o.Id, o => o.DeliveryLocationId);
+                var byLoc = pods.GroupBy(x => locOf.GetValueOrDefault(x.OrderId)).Where(g => g.Key != null).ToDictionary(g => g.Key!.Value, g => g.Sum(x => x.Qty));
+                foreach (var pt in model.ListCustomer.SelectMany(c => c.ListPoint))
+                {
+                    pt.Delivered = byLoc.TryGetValue(pt.DeliveryLocationId, out var dq) ? dq : null;
+                }
             }
         }
 
