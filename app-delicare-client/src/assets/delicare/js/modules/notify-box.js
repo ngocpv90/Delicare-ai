@@ -50,8 +50,8 @@
     return pushBar() + `<div class="nb-bar"><span class="small muted">${box.unread ? box.unread + ' tin chưa đọc' : 'Đã đọc hết'}</span>${box.unread ? '<button class="btn sm" data-nb-all>Đánh dấu đã đọc hết</button>' : ''}</div><div class="alert-list">${box.list.map(row).join('')}</div>`;
   }
   function mark(id) {
-    const fd = new FormData(); if (id) fd.append('id', id);
-    return Store.act('OutboundMessage/MarkRead', { form: fd, quiet: true }).then(() => {
+    // Store.act nhận đối tượng thường ở form (tự dựng biểu mẫu) – không đưa FormData.
+    return Store.act('OutboundMessage/MarkRead', { form: id ? { id } : {}, quiet: true }).then(() => {
       (box.list || []).forEach(m => { if (!id || m.id === id) { if (!m.isRead) box.unread = Math.max(0, box.unread - 1); m.isRead = true; } });
       if (!id) box.unread = 0;
       APP.inboxUnread = box.unread; APP.updateCounts && APP.updateCounts();
@@ -105,8 +105,7 @@
           return push.msg.getToken({ vapidKey: cfg.vapidKey, serviceWorkerRegistration: reg });
         }).then(token => {
           if (!token) return;
-          const fd = new FormData(); fd.append('token', token); fd.append('deviceName', device());
-          return Store.act('OutboundMessage/RegisterPush', { form: fd, quiet: !ask }).then(() => { push.token = token; try { localStorage.setItem('dc.push.token', token); } catch (_) {} });
+          return Store.act('OutboundMessage/RegisterPush', { form: { token, deviceName: device() }, quiet: !ask }).then(r => { if (!r || !r.ok) return; push.token = token; if (ask) UI.toast('Đã bật thông báo trên máy này', 'ok'); try { localStorage.setItem('dc.push.token', token); } catch (_) {} });
         });
       }).catch(() => { if (ask) UI.toast('Chưa bật được thông báo trên máy này – thử lại sau', 'warn'); }).then(() => { push.busy = false; });
     });
@@ -115,8 +114,7 @@
   function pushOff() {
     let t = push.token; try { t = t || localStorage.getItem('dc.push.token'); localStorage.removeItem('dc.push.token'); } catch (_) {}
     if (!t) return Promise.resolve();
-    const fd = new FormData(); fd.append('token', t);
-    return Store.act('OutboundMessage/UnregisterPush', { form: fd, quiet: true }).catch(() => {});
+    return Store.act('OutboundMessage/UnregisterPush', { form: { token: t }, quiet: true }).catch(() => {});
   }
   // Mở từ thông báo đẩy (…/home?thongbao=1) → mở hộp Thông báo.
   function fromPush() { if (/[?&]thongbao=1/.test(location.hash)) { history.replaceState(null, '', location.href.replace(/[?&]thongbao=1/, '')); setTimeout(() => { const b = document.getElementById('notificationBtn'); if (b) b.click(); }, 600); } }
