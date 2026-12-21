@@ -143,7 +143,7 @@
       const k = (n, l, tone) => `<div class="hm-k ${n && tone ? tone : ''}"><b>${n}</b><span>${l}</span></div>`;
       const acts = '<button class="btn sm primary" data-lv>Xin nghỉ</button> <button class="btn sm" data-lvs>Đơn của tôi ›</button> <button class="btn sm" data-ts>Bảng công ›</button>';
       const act = !t ? '' : !t.checkInAt ? 'in' : !t.checkOutAt ? 'out' : '';
-      const head = page ? `<div class="hm-today ckp-today">${today.replace(/<button[^>]*data-ck[^>]*>[^<]*<\/button>/, '')}</div>${act ? `<div data-hm-near><div class="ck-near ck-orange">${I('pin')}<div>Đang lấy vị trí…</div></div></div><button type="button" class="btn primary ckp-go" data-ckp disabled>${act === 'in' ? 'Vào ca' : 'Ra ca'}</button>` : ''}<div class="ckp-acts">${acts.replace(/btn sm/g, 'btn')}</div>`
+      const head = page ? `<div class="hm-today ckp-today">${today.replace(/<button[^>]*data-ck[^>]*>[^<]*<\/button>/, '')}</div>${act ? `<div data-hm-near><div class="ck-near ck-orange">${I('pin')}<div>Đang lấy vị trí…</div></div></div><button type="button" class="btn primary ckp-go" data-ckp disabled>${I('pin')} ${act === 'in' ? 'Chấm công vào ca' : 'Chấm công ra ca'}</button>` : ''}${!act ? `<div class="ck-near ck-green">${I('ok')}<div>${t ? 'Hôm nay bạn đã chấm đủ công.' : 'Hôm nay bạn không có ca được phân nên không cần chấm công.'}</div></div>` : ''}<div class="ckp-acts">${acts.replace(/btn sm/g, 'btn')}</div>`
         : `<div class="hm-today">${today}</div><div data-hm-near></div>`;
       box.innerHTML = (page ? (title, sub, a, body) => `<div class="ckp">${body}</div>` : card)('Công của tôi', '', acts, `${head}
         <div class="small mt mb"><b>Tháng ${pad(m.getMonth() + 1)}/${m.getFullYear()}</b> (đến ${esc(U.date(d.today).slice(0, 5))})</div>

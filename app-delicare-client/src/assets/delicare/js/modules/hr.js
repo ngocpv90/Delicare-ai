@@ -215,7 +215,7 @@
   /** PWA-15: chấm công ngay trên trang Chấm công – lấy vị trí, báo đang ở điểm nào vào box, bật nút; bấm nút = ghi luôn (không hộp xác nhận thứ hai). */
   APP.ckInline = (box, isIn, btn, done) => {
     const say = (html, tone) => { if (box && box.isConnected) box.innerHTML = `<div class="ck-near ck-${tone}">${I('pin')}<div>${html}</div></div>`; };
-    const retry = () => { btn.disabled = false; btn.textContent = 'Thử lại'; btn.onclick = () => { btn.textContent = isIn ? 'Vào ca' : 'Ra ca'; btn.disabled = true; say('Đang lấy vị trí…', 'orange'); APP.ckInline(box, isIn, btn, done); }; };
+    const retry = () => { btn.disabled = false; btn.textContent = 'Thử lại'; btn.onclick = () => { btn.textContent = isIn ? 'Chấm công vào ca' : 'Chấm công ra ca'; btn.disabled = true; say('Đang lấy vị trí…', 'orange'); APP.ckInline(box, isIn, btn, done); }; };
     if (!navigator.geolocation || !window.isSecureContext) { say('Thiết bị không hỗ trợ định vị nên không tự chấm công được.', 'red'); return; }
     navigator.geolocation.getCurrentPosition(pos => {
       const lat = pos.coords.latitude.toFixed(6), lon = pos.coords.longitude.toFixed(6);
