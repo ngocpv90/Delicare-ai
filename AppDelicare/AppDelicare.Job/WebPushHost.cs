@@ -36,7 +36,7 @@ namespace AppDelicare.Job
                             var r = await scope.ServiceProvider.GetRequiredService<IWebPushService>().DispatchAsync(stoppingToken);
                             if (r.Sent + r.Failed + r.RevokedDevices + r.BoxOnly > 0)
                             {
-                                Log.Information("[WebPush] đẩy {Sent} tin, lỗi {Failed}, chỉ vào hộp {Box}, thu hồi {Revoked} máy", r.Sent, r.Failed, r.BoxOnly, r.RevokedDevices);
+                                Log.Information("[WebPush] đẩy {Sent} tin, lỗi {Failed}, chỉ vào hộp {Box}, thu hồi {Revoked} máy, đang chờ {Waiting}", r.Sent, r.Failed, r.BoxOnly, r.RevokedDevices, r.Waiting);
                             }
                         }
                     }

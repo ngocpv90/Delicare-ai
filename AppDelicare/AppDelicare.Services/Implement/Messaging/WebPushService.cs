@@ -18,9 +18,10 @@ namespace AppDelicare.Services.Implement.Messaging
     /// PUSH-1 (D-208 f – NOTIFY_WEB_CHANNEL.md §5, §6): đẩy thông báo kênh WEB ra điện thoại qua Firebase.
     /// <list type="bullet">
     /// <item>Mã máy lưu ở <c>UserExternalIdentity</c> kênh <c>FCM_WEB</c>, mỗi máy 1 dòng (<c>ExternalUserId</c> = mã máy); mã hỏng → <c>Revoked</c>. Không bảng / cột mới.</item>
-    /// <item>Vòng đẩy (container job): tin <c>Queued</c> kênh WEB của người CÓ máy đang nhận, trong <c>Firebase:PushWindowMinutes</c>, đã qua giờ yên lặng (<c>notBefore</c>).
-    /// Mẫu thuộc nhóm đẩy → gửi FCM → <c>Sent</c> (+ <c>SentAt</c>, <c>ProviderMessageId</c>). Mẫu chỉ vào hộp → <c>Sent</c> không đẩy (cách chọn ở §5).
-    /// Lỗi → <c>RetryCount</c> + <c>LastError</c>, quá <c>PushMaxRetry</c> → <c>Failed</c>. Người chưa bật máy nào: tin giữ <c>Queued</c>, vẫn hiện trong hộp.</item>
+    /// <item>Vòng đẩy (container job): tin <c>Queued</c> kênh WEB của người CÓ máy đang nhận, đã qua giờ yên lặng (<c>notBefore</c>), thời điểm hiệu lực
+    /// trong <c>Firebase:PushWindowMinutes</c>. PUSH-6 (anh yêu cầu "đừng để miss tin"): MỌI mẫu đều đẩy (trừ <c>Firebase:PushSkipTemplates</c>) → FCM → <c>Sent</c>.
+    /// Lỗi tạm thời → <c>RetryCount</c> + <c>LastError</c>, thử lại giãn dần, quá <c>PushMaxRetry</c> → <c>Failed</c>; lỗi cấu hình Firebase → dừng vòng, tin giữ nguyên.
+    /// Một tin hỏng không chặn các tin sau. Người chưa bật máy nào: tin giữ <c>Queued</c>, vẫn hiện trong hộp.</item>
     /// <item>Tin đã đọc trong hộp (<c>Read</c>) trước khi tới lượt thì không đẩy nữa.</item>
     /// </list>
     /// </summary>
@@ -32,14 +33,14 @@ namespace AppDelicare.Services.Implement.Messaging
         private const string TestTemplate = "MANUAL_TEXT";
         private const int MaxTokenLength = 255; // UserExternalIdentity.ExternalUserId nvarchar(255) – dài hơn thì từ chối (GAP nếu gặp thật)
 
-        /// <summary>Mẫu được đẩy ra điện thoại (cột "Xử lý" = Push ở NOTIFY_WEB_CHANNEL §4). Mẫu khác chỉ vào hộp.</summary>
-        private static readonly HashSet<string> PushTemplates = new(StringComparer.OrdinalIgnoreCase)
-        {
-            "WORK_TASK_ASSIGNED", "WORK_TASK_NUDGE",
-            "CORE_TEMP_LOW", "DELIVERY_TEMP_LOW", "FOODSAFETY_CRITICAL", "IOT_OUT_OF_RANGE", "QC_INCOMING_FAIL", "SHORTAGE_REPORTED", "STOP_LATE", "TRIP_NOT_DEPARTED",
-            "SHIFT_CHANGED",
-            "BATCH_LATE", "FOOD_COST_OVER", "INCIDENT_UNCLAIMED", "MENU_MISSING", "QC_HOLD_DECIDE", "QC_REVIEW_FAIL", "SYSTEM_JOB_FAILED",
-        };
+        /// <summary>PUSH-6: giãn cách thử lại (phút) theo số lần đã lỗi; mốc thử lại giữ trong bộ nhớ (job khởi động lại → thử ngay).</summary>
+        private static readonly int[] RetryMinutes = [1, 5, 15, 30, 60];
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, DateTime> NextTry = new();
+        private static DateTime _configErrorLoggedUtc;
+        private const int ScanRows = 2000;          // số tin Queued xét mỗi vòng (tin đang chờ giờ yên lặng không chiếm lô gửi)
+        private const int ScanExtraDays = 7;        // tin hẹn giờ xa: quét lùi thêm N ngày theo lúc xếp hàng
+        /// <summary>Máy vừa bật thông báo không nhận dồn tin cũ: chỉ nhận tin có hiệu lực từ 2 giờ trước lúc máy đăng ký (đủ phủ lúc trình duyệt đổi mã máy).</summary>
+        private static readonly TimeSpan LinkGrace = TimeSpan.FromHours(2);
 
         private FirebaseOptions Options => options.CurrentValue;
 
@@ -152,7 +153,7 @@ namespace AppDelicare.Services.Implement.Messaging
             unitOfWork.OutboundMessageRepository.Add(new OutboundMessage
             {
                 Id = Guid.NewGuid(), IntegrationChannelId = web.Value, RecipientExternalId = me.ToString(), MessageType = TestTemplate,
-                // pushTest = true: vòng đẩy gửi tin này dù mẫu MANUAL_TEXT bình thường chỉ vào hộp; không có notBefore (bỏ qua giờ yên lặng).
+                // pushTest = true: vòng đẩy gửi tin này kể cả khi mẫu bị cấu hình "chỉ vào hộp"; không có notBefore (bỏ qua giờ yên lặng).
                 PayloadJson = JsonSerializer.Serialize(new { template = TestTemplate, data = new { text = ConstantHelper.Message.PushTestText }, level = "NORMAL", scope = "PERSONAL", pushTest = true, userId = me }),
                 QueuedAt = now, MessageStatus = MessagingCode.Outbound.Queued, RetryCount = 0,
                 IdempotencyKey = key + ":W" + me.ToString("N"), CorrelationId = key,
@@ -184,90 +185,155 @@ namespace AppDelicare.Services.Implement.Messaging
             }
             var byUser = devices.GroupBy(d => d.UserId!.Value.ToString()).ToDictionary(g => g.Key, g => g.ToList(), StringComparer.OrdinalIgnoreCase);
             var recipients = byUser.Keys.ToList();
-            DateTime now = clock.Now, from = now.AddMinutes(-Math.Max(1, o.PushWindowMinutes));
+            DateTime now = clock.Now, window = now.AddMinutes(-Math.Max(1, o.PushWindowMinutes)), scanFrom = window.AddDays(-ScanExtraDays);
+            // Quét rộng theo lúc xếp hàng; lọc "đến hạn" theo thời điểm hiệu lực ở dưới – tin đang chờ giờ yên lặng không chiếm chỗ của tin đến hạn.
             var rows = await db.OutboundMessage.Where(m => !m.IsDeleted && m.IntegrationChannelId == web && m.MessageStatus == MessagingCode.Outbound.Queued
-                    && m.QueuedAt >= from && m.RecipientExternalId != null && recipients.Contains(m.RecipientExternalId))
-                .OrderBy(m => m.QueuedAt).Take(Math.Clamp(o.PushBatch, 1, 500)).ToListAsync(ct);
+                    && m.QueuedAt >= scanFrom && m.RecipientExternalId != null && recipients.Contains(m.RecipientExternalId))
+                .OrderBy(m => m.QueuedAt).Take(ScanRows).ToListAsync(ct);
+            var skip = new HashSet<string>(o.PushSkipTemplates ?? [], StringComparer.OrdinalIgnoreCase);
+            int batch = Math.Clamp(o.PushBatch, 1, 500), maxRetry = Math.Max(1, o.PushMaxRetry), handled = 0;
             bool changed = false;
-            foreach (var m in rows)
+            try
             {
-                ct.ThrowIfCancellationRequested();
-                var (notBefore, level, test) = ReadPayload(m.PayloadJson);
-                if (notBefore > now)
+                foreach (var m in rows)
                 {
-                    result.Waiting++; // giờ yên lặng – vòng sau xét lại
-                    continue;
-                }
-                if (!test && !PushTemplates.Contains(m.MessageType ?? string.Empty))
-                {
-                    m.MessageStatus = MessagingCode.Outbound.Sent; // chỉ vào hộp, không đẩy
-                    m.SentAt = now;
-                    unitOfWork.OutboundMessageRepository.Update(m);
-                    result.BoxOnly++;
-                    changed = true;
-                    continue;
-                }
-                var msg = MessageTemplates.Render(m.PayloadJson);
-                var lines = msg.Lines.Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
-                string title = !string.IsNullOrWhiteSpace(msg.Title) ? msg.Title! : lines.Count > 0 ? lines[0] : "DELI-CARE";
-                string body = string.Join("\n", (string.IsNullOrWhiteSpace(msg.Title) ? lines.Skip(1) : lines).Take(3));
-                bool urgent = string.Equals(msg.Level ?? level, "URGENT", StringComparison.OrdinalIgnoreCase);
-                string? messageId = null, error = null;
-                foreach (var device in byUser[m.RecipientExternalId!].Where(d => d.IdentityStatus == MessagingCode.Identity.Active))
-                {
-                    var sent = await transport.SendAsync(device.ExternalUserId!, MessagingRules.Truncate(title, 120)!, MessagingRules.Truncate(body, 400) ?? string.Empty,
-                        "/index.html#/quan-tri/home?thongbao=1", m.CorrelationId ?? m.Id.ToString("N"), urgent, ct);
-                    if (sent.Ok)
+                    if (ct.IsCancellationRequested || handled >= batch || result.ConfigError != null)
                     {
-                        messageId ??= sent.MessageId ?? "ok";
+                        break;
                     }
-                    else if (sent.InvalidToken)
+                    var (notBefore, level, test) = ReadPayload(m.PayloadJson);
+                    if (notBefore > now || (NextTry.TryGetValue(m.Id, out DateTime retryAt) && retryAt > now))
                     {
-                        device.IdentityStatus = MessagingCode.Identity.Revoked;
-                        unitOfWork.UserExternalIdentityRepository.Update(device);
-                        result.RevokedDevices++;
+                        result.Waiting++; // giờ yên lặng / đang chờ thử lại – vòng sau xét lại
+                        continue;
+                    }
+                    DateTime effective = notBefore > m.QueuedAt ? notBefore.Value : m.QueuedAt;
+                    if (effective < window)
+                    {
+                        continue; // quá cũ – chỉ còn trong hộp
+                    }
+                    var targets = byUser[m.RecipientExternalId!].Where(d => d.IdentityStatus == MessagingCode.Identity.Active && d.LinkedAt <= effective + LinkGrace).ToList();
+                    if (targets.Count == 0)
+                    {
+                        continue; // máy bật thông báo sau tin này – không đẩy dồn tin cũ
+                    }
+                    handled++;
+                    if (!test && skip.Contains(m.MessageType ?? string.Empty))
+                    {
+                        m.MessageStatus = MessagingCode.Outbound.Sent; // cấu hình: chỉ vào hộp, không đẩy
+                        m.SentAt = now;
+                        unitOfWork.OutboundMessageRepository.Update(m);
+                        result.BoxOnly++;
                         changed = true;
+                        continue;
+                    }
+                    string? messageId = null, error = null;
+                    try
+                    {
+                        var msg = MessageTemplates.Render(m.PayloadJson);
+                        var lines = msg.Lines.Where(l => !string.IsNullOrWhiteSpace(l)).ToList();
+                        string title = !string.IsNullOrWhiteSpace(msg.Title) ? msg.Title! : lines.Count > 0 ? lines[0] : "DELI-CARE";
+                        string body = string.Join("\n", (string.IsNullOrWhiteSpace(msg.Title) ? lines.Skip(1) : lines).Take(3));
+                        bool urgent = string.Equals(msg.Level ?? level, "URGENT", StringComparison.OrdinalIgnoreCase);
+                        foreach (var device in targets)
+                        {
+                            // tag = mã của chính tin này: hai tin khác nhau không đè nhau trên máy; gửi lại cùng tin (thử lại) thì thay bản cũ, không hiện đôi.
+                            var sent = await transport.SendAsync(device.ExternalUserId!, MessagingRules.Truncate(title, 120)!, MessagingRules.Truncate(body, 400) ?? string.Empty,
+                                "/index.html#/quan-tri/home?thongbao=1", m.Id.ToString("N"), urgent, ct);
+                            if (sent.Ok)
+                            {
+                                messageId ??= sent.MessageId ?? "ok";
+                            }
+                            else if (sent.ConfigError)
+                            {
+                                result.ConfigError = sent.Error ?? "Lỗi cấu hình Firebase";
+                                break;
+                            }
+                            else if (sent.InvalidToken)
+                            {
+                                device.IdentityStatus = MessagingCode.Identity.Revoked;
+                                unitOfWork.UserExternalIdentityRepository.Update(device);
+                                result.RevokedDevices++;
+                                changed = true;
+                            }
+                            else
+                            {
+                                error = sent.Error ?? "Lỗi gửi";
+                            }
+                        }
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        // Một tin hỏng (dữ liệu mẫu sai…) không được chặn các tin sau nó.
+                        error = "Không dựng được tin: " + ex.GetType().Name;
+                        Log.Warning(ex, "[WebPush] tin {Id} ({Type}) lỗi khi dựng / gửi", m.Id, m.MessageType);
+                    }
+                    if (result.ConfigError != null && messageId == null)
+                    {
+                        break; // khóa / quyền Firebase có vấn đề – giữ nguyên tin, không tính lần thử
+                    }
+                    if (error != null)
+                    {
+                        // Còn máy chưa nhận được: thử lại giãn dần (máy đã nhận sẽ thay bản cũ nhờ cùng tag, không báo đôi).
+                        m.RetryCount++;
+                        m.LastError = MessagingRules.Truncate(error, 2000);
+                        if (m.RetryCount >= maxRetry)
+                        {
+                            m.MessageStatus = messageId != null ? MessagingCode.Outbound.Sent : MessagingCode.Outbound.Failed;
+                            NextTry.TryRemove(m.Id, out _);
+                        }
+                        else
+                        {
+                            NextTry[m.Id] = now.AddMinutes(RetryMinutes[Math.Min(m.RetryCount, RetryMinutes.Length) - 1]);
+                        }
+                        if (messageId != null)
+                        {
+                            m.SentAt = now;
+                            m.ProviderMessageId = MessagingRules.Truncate(messageId, 200);
+                        }
+                        result.Failed++;
+                    }
+                    else if (messageId != null)
+                    {
+                        m.MessageStatus = MessagingCode.Outbound.Sent;
+                        m.SentAt = now;
+                        m.ProviderMessageId = MessagingRules.Truncate(messageId, 200);
+                        m.LastError = null;
+                        NextTry.TryRemove(m.Id, out _);
+                        result.Sent++;
                     }
                     else
                     {
-                        error = sent.Error;
+                        continue; // mọi máy của người này vừa bị thu hồi – tin giữ Queued, chỉ còn trong hộp
                     }
+                    unitOfWork.OutboundMessageRepository.Update(m);
+                    changed = true;
                 }
-                if (messageId != null)
-                {
-                    m.MessageStatus = MessagingCode.Outbound.Sent;
-                    m.SentAt = now;
-                    m.ProviderMessageId = MessagingRules.Truncate(messageId, 200);
-                    m.LastError = null;
-                    result.Sent++;
-                }
-                else if (error != null)
-                {
-                    m.RetryCount++;
-                    m.LastError = MessagingRules.Truncate(error, 2000);
-                    if (m.RetryCount >= Math.Max(1, o.PushMaxRetry))
-                    {
-                        m.MessageStatus = MessagingCode.Outbound.Failed;
-                    }
-                    result.Failed++;
-                }
-                else
-                {
-                    continue; // mọi máy của người này vừa bị thu hồi – tin giữ Queued, chỉ còn trong hộp
-                }
-                unitOfWork.OutboundMessageRepository.Update(m);
-                changed = true;
             }
-            if (changed)
+            finally
             {
-                await unitOfWork.OutboundMessageRepository.CommitAsync(ConstantHelper.TypeSave.Update);
+                // Luôn ghi lại phần đã gửi (kể cả khi vòng bị dừng giữa chừng) để không gửi lặp.
+                if (changed)
+                {
+                    await unitOfWork.OutboundMessageRepository.CommitAsync(ConstantHelper.TypeSave.Update);
+                }
             }
             if (result.Failed > 0)
             {
-                Log.Warning("[WebPush] {Failed} tin đẩy lỗi trong vòng này", result.Failed);
+                Log.Warning("[WebPush] {Failed} tin đẩy lỗi trong vòng này – sẽ thử lại", result.Failed);
+            }
+            if (result.ConfigError != null && DateTime.UtcNow - _configErrorLoggedUtc > TimeSpan.FromMinutes(10))
+            {
+                _configErrorLoggedUtc = DateTime.UtcNow;
+                Log.Error("[WebPush] KHÔNG ĐẨY ĐƯỢC do cấu hình Firebase: {Error}. Tin vẫn giữ, sẽ đẩy khi sửa xong (kiểm FIREBASE_SERVICE_ACCOUNT_B64, mã dự án, quyền Cloud Messaging).", result.ConfigError);
+            }
+            if (NextTry.Count > 5000)
+            {
+                NextTry.Clear();
             }
             return result;
         }
+
 
         private static (DateTime? NotBefore, string? Level, bool Test) ReadPayload(string? payloadJson)
         {

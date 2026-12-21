@@ -15,6 +15,9 @@ self.addEventListener('push', e => {
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
     tag: n.tag || undefined,
+    // PUSH-6: tin khẩn nằm lại trên màn hình tới khi bấm (máy tính); mỗi tin một tag riêng nên tin sau không đè mất tin trước.
+    requireInteraction: n.urgent === '1',
+    timestamp: Date.now(),
     data: { url: n.url || '/index.html#/quan-tri/home' },
   }));
 });

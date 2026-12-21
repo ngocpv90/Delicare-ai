@@ -24,12 +24,15 @@ namespace AppDelicare.Model.Option
 
         /// <summary>Vòng đẩy của container job chạy mỗi N giây.</summary>
         public int PushIntervalSeconds { get; set; } = 20;
-        /// <summary>Chỉ đẩy tin xếp hàng trong N phút gần nhất (tin cũ hơn chỉ nằm trong hộp).</summary>
-        public int PushWindowMinutes { get; set; } = 720;
-        /// <summary>Tối đa N tin mỗi vòng.</summary>
-        public int PushBatch { get; set; } = 100;
-        /// <summary>Đẩy lỗi quá N lần → tin chuyển Lỗi (vẫn hiện trong hộp).</summary>
-        public int PushMaxRetry { get; set; } = 3;
+        /// <summary>PUSH-6: chỉ đẩy tin có THỜI ĐIỂM HIỆU LỰC (hết giờ yên lặng, hoặc lúc xếp hàng) trong N phút gần nhất – mặc định 3 ngày,
+        /// đủ cho tin xếp tối thứ Sáu hẹn sáng thứ Hai và cho lúc container job ngừng lâu. Tin cũ hơn chỉ nằm trong hộp.</summary>
+        public int PushWindowMinutes { get; set; } = 4320;
+        /// <summary>Tối đa N tin ĐẾN HẠN mỗi vòng (tin đang chờ giờ yên lặng không tính vào số này).</summary>
+        public int PushBatch { get; set; } = 200;
+        /// <summary>PUSH-6: đẩy lỗi tạm thời thì thử lại giãn dần 1 · 5 · 15 · 30 · 60 phút; quá N lần → tin chuyển Lỗi (vẫn hiện trong hộp).</summary>
+        public int PushMaxRetry { get; set; } = 6;
+        /// <summary>PUSH-6: mặc định MỌI mẫu tin kênh WEB đều được đẩy ra điện thoại. Mẫu ghi ở đây chỉ vào hộp Thông báo (không đẩy).</summary>
+        public string[] PushSkipTemplates { get; set; } = [];
         /// <summary>Mỗi tài khoản giữ tối đa N máy nhận thông báo (máy cũ nhất bị thu hồi).</summary>
         public int MaxDevicesPerUser { get; set; } = 5;
 

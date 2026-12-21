@@ -36,7 +36,7 @@ namespace AppDelicare.Services.Implement.Messaging
             var o = options.CurrentValue;
             if (!o.SendReady)
             {
-                return new FcmSendResult(false, Error: "Chưa cấu hình khóa Firebase");
+                return new FcmSendResult(false, Error: "Chưa cấu hình khóa Firebase", ConfigError: true);
             }
             string access;
             try
@@ -45,12 +45,16 @@ namespace AppDelicare.Services.Implement.Messaging
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                return new FcmSendResult(false, Error: "Không lấy được mã truy cập Google: " + ex.GetType().Name);
+                return new FcmSendResult(false, Error: "Không lấy được mã truy cập Google: " + ex.GetType().Name, ConfigError: true);
             }
             var data = new Dictionary<string, string> { ["title"] = title, ["body"] = body, ["url"] = url };
             if (!string.IsNullOrWhiteSpace(tag))
             {
                 data["tag"] = tag!;
+            }
+            if (urgent)
+            {
+                data["urgent"] = "1";
             }
             var payload = new
             {
@@ -58,7 +62,7 @@ namespace AppDelicare.Services.Implement.Messaging
                 {
                     token,
                     data,
-                    webpush = new { headers = new Dictionary<string, string> { ["Urgency"] = urgent ? "high" : "normal", ["TTL"] = "43200" } },
+                    webpush = new { headers = new Dictionary<string, string> { ["Urgency"] = "high", ["TTL"] = "86400" } },
                 },
             };
             using var request = new HttpRequestMessage(HttpMethod.Post, $"https://fcm.googleapis.com/v1/projects/{Uri.EscapeDataString(o.ProjectId!)}/messages:send")
@@ -78,10 +82,12 @@ namespace AppDelicare.Services.Implement.Messaging
                 {
                     _accessToken = null; // mã truy cập hết hạn sớm → vòng sau lấy lại
                 }
-                // Mã máy không còn dùng được: 404 UNREGISTERED, hoặc 400 INVALID_ARGUMENT nói về token.
-                bool invalid = response.StatusCode == HttpStatusCode.NotFound || text.Contains("UNREGISTERED", StringComparison.OrdinalIgnoreCase)
+                // Mã máy không còn dùng được: UNREGISTERED, SENDER_ID_MISMATCH, hoặc 400 nói về token.
+                // PUSH-6: 404 KHÔNG kèm UNREGISTERED (sai mã dự án) hay 401 / 403 (khóa, quyền) là lỗi cấu hình – không được thu hồi máy, không tính lần thử của tin.
+                bool invalid = text.Contains("UNREGISTERED", StringComparison.OrdinalIgnoreCase) || text.Contains("SENDER_ID_MISMATCH", StringComparison.OrdinalIgnoreCase)
                     || (response.StatusCode == HttpStatusCode.BadRequest && text.Contains("registration token", StringComparison.OrdinalIgnoreCase));
-                return new FcmSendResult(false, InvalidToken: invalid, Error: $"FCM {(int)response.StatusCode} {ErrorStatus(text)}".Trim());
+                bool config = !invalid && response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.NotFound;
+                return new FcmSendResult(false, InvalidToken: invalid, Error: $"FCM {(int)response.StatusCode} {ErrorStatus(text)}".Trim(), ConfigError: config);
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
             {
