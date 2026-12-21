@@ -2838,3 +2838,5 @@ td.actions .ac-acts{display:inline-flex;align-items:center;gap:4px;white-space:n
 .nb-push{margin-bottom:10px}.nb-push.notice{align-items:center}.nb-push.notice .btn{flex:none;min-height:36px}
 @media(max-width:560px){.nb-push.notice{flex-wrap:wrap}.nb-push.notice .btn{width:100%}}
 .nb-push.nb-on{display:flex;justify-content:space-between;align-items:center;gap:8px}.nb-push.nb-on .ico,.nb-push.nb-on svg{width:14px;height:14px;vertical-align:-2px}
+/* PUSH-3: popup mời bật thông báo */
+.nb-invite{font-size:14px}.nb-invite-ico{width:52px;height:52px;border-radius:14px;background:#EFF5E5;color:#6F9131;display:grid;place-items:center;margin:0 auto 10px}.nb-invite-ico svg{width:26px;height:26px}.nb-invite p{margin:0 0 8px}.nb-invite ul{margin:0 0 10px;padding-left:20px}.nb-invite li{margin:2px 0}
