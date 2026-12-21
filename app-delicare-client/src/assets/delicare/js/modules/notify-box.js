@@ -8,8 +8,8 @@
   const box = { list: null, unread: 0, at: 0, busy: false };
   // Mã mẫu → màn (so khớp theo tiền tố, dòng trên ưu tiên).
   const BY_TYPE = [['WORK_TASK', 'home'], ['APPROVAL', 'wf-inbox'], ['QC_HOLD', 'home'], ['QC_REVIEW', 'home'], ['QC_INCOMING', 'qc-inspection'], ['CORE_TEMP', 'prod-kitchen-today'],
-    ['FOODSAFETY', 'qc-checklist-result'], ['CHECKLIST', 'qc-checklist-result'], ['IOT_', 'qc-temperature'], ['TRIP_', 'log-today'], ['ROUTE_', 'log-my-trip'], ['PO_', 'scm-po'],
-    ['MENU_', 'menu-menu'], ['PLAN_', 'prod-plan'], ['COMPLAINT', 'crm-complaint'], ['SHIFT', 'hr-my?me=1'], ['SWAP', 'hr-my?me=1'], ['LEAVE', 'hr-my?me=1'], ['ATTENDANCE', 'hr-attendance'], ['AGENT', 'int-log']];
+    ['FOODSAFETY', 'qc-checklist-result'], ['CHECKLIST', 'qc-checklist-result'], ['IOT_', 'qc-temperature'], ['TRIP_', 'log-route'], ['ROUTE_', 'log-my-trip'], ['PO_', 'scm-po'],
+    ['MENU_', 'menu-menu'], ['PLAN_', 'prod-plan'], ['COMPLAINT', 'log-complaint'], ['SHIFT', 'hr-my?me=1'], ['SWAP', 'hr-my?me=1'], ['LEAVE', 'hr-my?me=1'], ['ATTENDANCE', 'hr-attendance'], ['AGENT', 'int-log']];
   // Tiền tố khóa sự kiện của tin soạn sẵn (MANUAL_TEXT) → màn (§4).
   const BY_KEY = [['ACCOUNT_LOCK_DAILY', 'adm-user'], ['SHIFT_WEEK_REMIND', 'hr-shift-assign'], ['SWAP_CONSENT_RESULT', 'hr-leave'], ['ORDER_MISSING_CUTOFF', 'crm-order'], ['ORDER_WEEK_AUTO', 'crm-order-week'],
     ['MENU_SUBMIT', 'menu-menu'], ['MENU_CHANGE_RELEASED', 'menu-change-request'], ['BILLING_', 'crm-billing'], ['ACC_VOUCHER_DIGEST', 'acc-voucher'], ['ACC_PERIOD_REMIND', 'acc-period'],
