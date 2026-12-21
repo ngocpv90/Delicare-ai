@@ -171,6 +171,45 @@ namespace AppDelicare.Tests.Import
         }
 
         [Fact]
+        public async Task Recipient_phone_must_match_contact_at_validate_like_save()
+        {
+            // UAT 21/12 (file 250 khách, lượt nhập nền): Kiểm tra chỉ khớp TÊN người nhận → báo hợp lệ, Xác nhận (CustomerService – khớp cả SĐT) lỗi 150 / 250.
+            using var c = _factory.CreateAuthorizedClient();
+            string k = Guid.NewGuid().ToString("N")[..5];
+            string Tax(int n) => "02" + new string([.. k.Select(ch => (char)('0' + ch % 10))]) + n.ToString("000");
+            using var wb = await TemplateAsync(c);
+            var kh = wb.Worksheet("Khach_hang"); var lh = wb.Worksheet("Nguoi_lien_he"); var dg = wb.Worksheet("Diem_giao_hang");
+            for (int i = 1; i <= 3; i++)
+            {
+                Put(kh, 2 + i, ("Mã tham chiếu", $"P{i}{k}"), ("Loại KH", "Doanh nghiệp"), ("MST/CCCD", Tax(i)), ("Tên KH", $"[TEST] SĐT nhận {i} {k}"), ("Điện thoại", "024 3765 1122"),
+                    ("Địa chỉ", $"{i} Đường SĐT, Hà Nội"), ("Dùng địa chỉ làm điểm giao", "Không"));
+                Put(lh, 2 + i, ("Mã tham chiếu", $"P{i}{k}"), ("Họ tên", "Phạm Nhận Hàng"), ("Người liên hệ", "x"), ("SĐT", "0987 333 444"), ("Liên hệ chính", "x"));
+            }
+            // 1: SĐT nhận khác SĐT người liên hệ → lỗi ở cột SĐT nhận · 2: để trống → lấy SĐT người liên hệ · 3: cùng số, khác cách viết → hợp lệ
+            Put(dg, 3, ("Mã tham chiếu", "P1" + k), ("Tên điểm giao", "Kho 1"), ("Địa chỉ", "Lô 1"), ("Người nhận", "Phạm Nhận Hàng"), ("SĐT nhận", "0912 000 111"), ("Mặc định", "x"));
+            Put(dg, 4, ("Mã tham chiếu", "P2" + k), ("Tên điểm giao", "Kho 2"), ("Địa chỉ", "Lô 2"), ("Người nhận", "phạm nhận hàng"), ("Mặc định", "x"));
+            Put(dg, 5, ("Mã tham chiếu", "P3" + k), ("Tên điểm giao", "Kho 3"), ("Địa chỉ", "Lô 3"), ("Người nhận", "Phạm Nhận Hàng"), ("SĐT nhận", "0987.333.444"), ("Mặc định", "x"));
+            var check = (await ValidateAsync(c, Save(wb))).Ok();
+            check.GetProperty("valid").GetInt32().Should().Be(2);
+            check.GetProperty("error").GetInt32().Should().Be(1);
+            var err = check.GetProperty("listError").EnumerateArray().Single();
+            err.GetProperty("sheet").GetString().Should().Be("Diem_giao_hang");
+            err.GetProperty("row").GetInt32().Should().Be(3);
+            err.GetProperty("column").GetString().Should().Be("SĐT nhận");
+            err.GetProperty("message").GetString().Should().Contain("0987333444");
+
+            var done = (await CommitAsync(c, check.GetProperty("importId").GetString()!, "SKIP", onlyValid: true)).Ok();
+            done.GetProperty("created").GetInt32().Should().Be(2, "dòng Kiểm tra báo hợp lệ thì Xác nhận phải nhập được");
+            done.GetProperty("failed").GetInt32().Should().Be(0);
+            string t2 = Tax(2), t3 = Tax(3);
+            var phones = await _factory.QueryAsync(db => (from l in db.CustomerDeliveryLocation.AsNoTracking()
+                                                          join x in db.Customer.AsNoTracking() on l.CustomerId equals x.Id
+                                                          where !l.IsDeleted && (x.TaxCode == t2 || x.TaxCode == t3)
+                                                          select l.ContactPhone).ToListAsync());
+            phones.Should().OnlyContain(p => p == "0987333444", "lấy / chuẩn hóa theo SĐT người liên hệ");
+        }
+
+        [Fact]
         public async Task Wrong_version_or_missing_columns_are_rejected()
         {
             using var c = _factory.CreateAuthorizedClient();

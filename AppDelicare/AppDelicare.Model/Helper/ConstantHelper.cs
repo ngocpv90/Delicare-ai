@@ -1632,6 +1632,7 @@ namespace AppDelicare.Model.Helper
             public static readonly string CustomerImportDateInvalid = "Ngày không đúng (dd/mm/yyyy)";
             public static readonly string CustomerImportTimeInvalid = "Giờ không đúng (HH:mm)";
             public static readonly string CustomerImportRecipientNotContact = "Người nhận {0} chưa có ở sheet Nguoi_lien_he của khách này";
+            public static readonly string CustomerImportRecipientPhoneMismatch = "SĐT nhận {0} không khớp SĐT của người liên hệ {1} ({2}) – sửa SĐT nhận hoặc để trống để lấy SĐT người liên hệ";
             public static readonly string CustomerImportQueued = "Đã đưa {0} khách hàng vào hàng đợi nhập – xem tiến độ ở hộp thoại hoặc Lịch sử nhập.";
             public static readonly string CustomerImportDone = "Đã nhập: tạo {0} · cập nhật {1} · bỏ qua {2} · lỗi {3}";
             public static readonly string CodeGeneratedNote = "(tự sinh khi lưu)";
