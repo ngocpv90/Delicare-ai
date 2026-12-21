@@ -2837,3 +2837,4 @@ td.actions .ac-acts{display:inline-flex;align-items:center;gap:4px;white-space:n
 /* PUSH-1: khung mời bật thông báo đẩy trong hộp Thông báo */
 .nb-push{margin-bottom:10px}.nb-push.notice{align-items:center}.nb-push.notice .btn{flex:none;min-height:36px}
 @media(max-width:560px){.nb-push.notice{flex-wrap:wrap}.nb-push.notice .btn{width:100%}}
+.nb-push.nb-on{display:flex;justify-content:space-between;align-items:center;gap:8px}.nb-push.nb-on .ico,.nb-push.nb-on svg{width:14px;height:14px;vertical-align:-2px}

@@ -170,6 +170,9 @@ namespace AppDelicare.Model.Helper
             // PUSH-1 (D-208 f): thông báo đẩy ra điện thoại
             public static readonly string PushNotConfigured = "Thông báo đẩy chưa được bật trên hệ thống. Vui lòng liên hệ quản trị viên.";
             public static readonly string PushTokenInvalid = "Không lấy được mã nhận thông báo của máy này – thử lại sau";
+            public static readonly string PushTestNoDevice = "Tài khoản này chưa bật thông báo trên máy nào – bấm \"Bật thông báo trên máy này\" trước";
+            public static readonly string PushTestQueued = "Đã gửi tin thử tới {0} máy – thông báo sẽ hiện trong khoảng 30 giây";
+            public static readonly string PushTestText = "Tin thử: máy này đã nhận được thông báo của DELI-CARE";
             public static readonly string PushEnabled = "Đã bật thông báo trên máy này";
             public static readonly string HrCheckPhotoNotFound = "Lần chấm công này không có ảnh";
             public static readonly string HrOutsideRadius = "Ngoài bán kính bếp: cách trạm {0} {1} m (cho phép {2} m)";

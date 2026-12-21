@@ -139,6 +139,18 @@ namespace AppDelicare.Tests.Messaging
                 devices.Single(d => d.ExternalUserId == "may-chet").IdentityStatus.Should().Be(MessagingCode.Identity.Revoked);
                 devices.Single(d => d.ExternalUserId == "may-1").IdentityStatus.Should().Be(MessagingCode.Identity.Active);
 
+                // PUSH-2: tin thử – xếp 1 tin cho chính mình, vòng đẩy gửi dù mẫu MANUAL_TEXT bình thường chỉ vào hộp.
+                var test = await Json(await c.PostAsync("/api/OutboundMessage/TestPush", Form()));
+                test.GetProperty("responseCode").GetInt32().Should().Be(200);
+                test.GetProperty("data").GetInt32().Should().Be(1);
+                using (var scope = f.Services.CreateScope())
+                using (scope.ServiceProvider.GetRequiredService<ICurrentActor>().BeginScope(ActorInfo.ForSystem(InMemoryApiFactory.UserId)))
+                {
+                    (await scope.ServiceProvider.GetRequiredService<IWebPushService>().DispatchAsync()).Sent.Should().Be(1);
+                }
+                google.Sent.Should().HaveCount(2);
+                google.Sent[1].Should().Contain("Tin thử");
+
                 // Tắt thông báo trên máy → thu hồi; vòng sau không gửi gì thêm.
                 (await Json(await c.PostAsync("/api/OutboundMessage/UnregisterPush", Form(("token", "may-1"))))).GetProperty("data").GetBoolean().Should().BeTrue();
                 using (var scope = f.Services.CreateScope())
@@ -146,7 +158,8 @@ namespace AppDelicare.Tests.Messaging
                 {
                     (await scope.ServiceProvider.GetRequiredService<IWebPushService>().DispatchAsync()).Sent.Should().Be(0);
                 }
-                google.Sent.Should().HaveCount(1);
+                google.Sent.Should().HaveCount(2);
+                (await Json(await c.PostAsync("/api/OutboundMessage/TestPush", Form()))).GetProperty("responseCode").GetInt32().Should().Be(400);   // không còn máy nào
             }
             finally
             {

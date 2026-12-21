@@ -29,6 +29,7 @@ namespace AppDelicare.Services.Implement.Messaging
     {
         public const string ChannelFcmWeb = "FCM_WEB";
         public const string ProviderFcm = "FCM";
+        private const string TestTemplate = "MANUAL_TEXT";
         private const int MaxTokenLength = 255; // UserExternalIdentity.ExternalUserId nvarchar(255) – dài hơn thì từ chối (GAP nếu gặp thật)
 
         /// <summary>Mẫu được đẩy ra điện thoại (cột "Xử lý" = Push ở NOTIFY_WEB_CHANNEL §4). Mẫu khác chỉ vào hộp.</summary>
@@ -130,6 +131,36 @@ namespace AppDelicare.Services.Implement.Messaging
             return Result<bool>.Success(true, ConstantHelper.Message.SaveSuccess);
         }
 
+        public async Task<IResult<int>> SendTest()
+        {
+            var db = unitOfWork.DbContext;
+            Guid? fcm = await FcmChannelAsync();
+            Guid? web = await RecipientResolver.WebChannelAsync(db);
+            if (fcm == null || web == null || !Options.WebReady)
+            {
+                return Result<int>.Fail(ConstantHelper.Message.PushNotConfigured);
+            }
+            Guid me = currentActor.RequireActor().UserId;
+            int devices = await db.UserExternalIdentity.CountAsync(i => !i.IsDeleted && i.IntegrationChannelId == fcm && i.UserId == me
+                && i.IdentityStatus == MessagingCode.Identity.Active);
+            if (devices == 0)
+            {
+                return Result<int>.Fail(ConstantHelper.Message.PushTestNoDevice);
+            }
+            DateTime now = clock.Now;
+            string key = "PUSH_TEST:" + now.Ticks;
+            unitOfWork.OutboundMessageRepository.Add(new OutboundMessage
+            {
+                Id = Guid.NewGuid(), IntegrationChannelId = web.Value, RecipientExternalId = me.ToString(), MessageType = TestTemplate,
+                // pushTest = true: vòng đẩy gửi tin này dù mẫu MANUAL_TEXT bình thường chỉ vào hộp; không có notBefore (bỏ qua giờ yên lặng).
+                PayloadJson = JsonSerializer.Serialize(new { template = TestTemplate, data = new { text = ConstantHelper.Message.PushTestText }, level = "NORMAL", scope = "PERSONAL", pushTest = true, userId = me }),
+                QueuedAt = now, MessageStatus = MessagingCode.Outbound.Queued, RetryCount = 0,
+                IdempotencyKey = key + ":W" + me.ToString("N"), CorrelationId = key,
+            });
+            await unitOfWork.OutboundMessageRepository.CommitAsync(ConstantHelper.TypeSave.Insert);
+            return Result<int>.Success(devices, string.Format(ConstantHelper.Message.PushTestQueued, devices));
+        }
+
         public async Task<WebPushDispatchModel> DispatchAsync(CancellationToken ct = default)
         {
             var result = new WebPushDispatchModel();
@@ -161,13 +192,13 @@ namespace AppDelicare.Services.Implement.Messaging
             foreach (var m in rows)
             {
                 ct.ThrowIfCancellationRequested();
-                var (notBefore, level) = ReadPayload(m.PayloadJson);
+                var (notBefore, level, test) = ReadPayload(m.PayloadJson);
                 if (notBefore > now)
                 {
                     result.Waiting++; // giờ yên lặng – vòng sau xét lại
                     continue;
                 }
-                if (!PushTemplates.Contains(m.MessageType ?? string.Empty))
+                if (!test && !PushTemplates.Contains(m.MessageType ?? string.Empty))
                 {
                     m.MessageStatus = MessagingCode.Outbound.Sent; // chỉ vào hộp, không đẩy
                     m.SentAt = now;
@@ -238,11 +269,11 @@ namespace AppDelicare.Services.Implement.Messaging
             return result;
         }
 
-        private static (DateTime? NotBefore, string? Level) ReadPayload(string? payloadJson)
+        private static (DateTime? NotBefore, string? Level, bool Test) ReadPayload(string? payloadJson)
         {
             if (string.IsNullOrWhiteSpace(payloadJson))
             {
-                return (null, null);
+                return (null, null, false);
             }
             try
             {
@@ -250,15 +281,16 @@ namespace AppDelicare.Services.Implement.Messaging
                 var root = doc.RootElement;
                 if (root.ValueKind != JsonValueKind.Object)
                 {
-                    return (null, null);
+                    return (null, null, false);
                 }
                 DateTime? nb = root.TryGetProperty("notBefore", out var n) && n.ValueKind == JsonValueKind.String && DateTime.TryParse(n.GetString(), out var d) ? d : null;
                 string? level = root.TryGetProperty("level", out var l) && l.ValueKind == JsonValueKind.String ? l.GetString() : null;
-                return (nb, level);
+                bool test = root.TryGetProperty("pushTest", out var t) && t.ValueKind == JsonValueKind.True;
+                return (nb, level, test);
             }
             catch (JsonException)
             {
-                return (null, null);
+                return (null, null, false);
             }
         }
     }

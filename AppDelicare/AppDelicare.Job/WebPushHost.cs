@@ -34,7 +34,7 @@ namespace AppDelicare.Job
                         using (scope.ServiceProvider.GetRequiredService<ICurrentActor>().BeginScope(ActorInfo.ForSystem(jobUser), "web-push"))
                         {
                             var r = await scope.ServiceProvider.GetRequiredService<IWebPushService>().DispatchAsync(stoppingToken);
-                            if (r.Sent + r.Failed + r.RevokedDevices > 0)
+                            if (r.Sent + r.Failed + r.RevokedDevices + r.BoxOnly > 0)
                             {
                                 Log.Information("[WebPush] đẩy {Sent} tin, lỗi {Failed}, chỉ vào hộp {Box}, thu hồi {Revoked} máy", r.Sent, r.Failed, r.BoxOnly, r.RevokedDevices);
                             }

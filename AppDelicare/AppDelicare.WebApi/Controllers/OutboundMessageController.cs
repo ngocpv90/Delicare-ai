@@ -223,5 +223,21 @@ namespace AppDelicare.WebApi.Controllers
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
+
+        /// <summary>PUSH-2: gửi 1 tin thử tới các máy đang nhận thông báo của chính người đăng nhập (kiểm đường đẩy từ đầu tới cuối).</summary>
+        [HttpPost("TestPush")]
+        [Security.SkipPermission] // tự phục vụ – chỉ gửi cho chính người đăng nhập
+        public async Task<IActionResult> TestPush()
+        {
+            try
+            {
+                return Ok(await _webPush.SendTest());
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " TestPush: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
     }
 }
