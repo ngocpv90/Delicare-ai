@@ -58,6 +58,10 @@ namespace AppDelicare.Services.Implement
             {
                 var db = _unitOfWork.DbContext;
                 DateTime monday = WeekOf(request.WeekStart), end = monday.AddDays(7), now = _clock.Now;
+                if (IsPastOrderWeek(monday))
+                {
+                    return Result<OrderWeekSendResultModel>.Fail(ConstantHelper.Message.OrderWeekPast);
+                }
                 var (points, _) = await WeekPointsAsync(monday, null);
                 var locIds = request.ListDeliveryLocationId ?? [];
                 var mine = points.Where(p => p.CustomerId == request.CustomerId && (locIds.Count == 0 || locIds.Contains(p.LocationId))).ToList();
@@ -361,6 +365,10 @@ namespace AppDelicare.Services.Implement
             try
             {
                 DateTime monday = MondayOf(request.WeekStart);
+                if (IsPastOrderWeek(monday))
+                {
+                    return Result<OrderWeekSaveModel>.Fail(ConstantHelper.Message.OrderWeekPast);
+                }
                 var edits = (request.ListDay ?? []).Where(d => d.MealDate.Date >= monday && d.MealDate.Date < monday.AddDays(7))
                     .Select(d => (Index: (int)(d.MealDate.Date - monday).TotalDays, Qty: d.Quantity)).ToList();
                 if (edits.Count == 0 || edits.Any(e => e.Qty < 0))

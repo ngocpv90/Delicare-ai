@@ -63,6 +63,10 @@ namespace AppDelicare.Services.Implement
             try
             {
                 DateTime date = request.MealDate.Date;
+                if (IsPastOrderWeek(date))
+                {
+                    return Result<OrderWeekSaveModel>.Fail(ConstantHelper.Message.OrderWeekPast);
+                }
                 if (request.Quantity < 0)
                 {
                     return Result<OrderWeekSaveModel>.Fail(ConstantHelper.Message.OrderQuantityNegative);

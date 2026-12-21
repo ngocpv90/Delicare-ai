@@ -262,6 +262,10 @@ namespace AppDelicare.Services.Implement
             try
             {
                 DateTime monday = MondayOf(request.WeekStart), next = monday.AddDays(7);
+                if (IsPastOrderWeek(monday))
+                {
+                    return Result<OrderWeekSaveModel>.Fail(ConstantHelper.Message.OrderWeekPast);
+                }
                 var cells = request.ListCell ?? [];
                 if (cells.Any(c => c.MealDate.Date < monday || c.MealDate.Date >= next))
                 {
@@ -515,6 +519,10 @@ namespace AppDelicare.Services.Implement
             try
             {
                 DateTime monday = MondayOf(request.WeekStart);
+                if (IsPastOrderWeek(monday))
+                {
+                    return Result<OrderWeekModel>.Fail(ConstantHelper.Message.OrderWeekPast);
+                }
                 var (week, error) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, monday);
                 if (error != null)
                 {
@@ -694,6 +702,10 @@ namespace AppDelicare.Services.Implement
             try
             {
                 DateTime monday = MondayOf(weekStart);
+                if (IsPastOrderWeek(monday))
+                {
+                    return Result<OrderWeekSlipModel>.Fail(ConstantHelper.Message.OrderWeekPast);
+                }
                 var (week, error) = await BuildWeekAsync(customerId, locationId, monday);
                 if (error != null)
                 {

@@ -175,6 +175,7 @@ namespace AppDelicare.Services.Implement
                 model.ListMenuCode = menus.Where(c => c != null).Select(c => c!).Distinct().Take(5).ToList();
                 await AttachMenuSetStatsAsync(model);
                 await AttachConfirmStateAsync(model);
+                await AttachWeekMetaAsync(model);
                 return Result<OrderWeekOverviewModel>.Success(model, ConstantHelper.Message.GetAllSuccessfully);
             }
             catch (Exception ex)
@@ -191,6 +192,10 @@ namespace AppDelicare.Services.Implement
             {
                 var db = _unitOfWork.DbContext;
                 DateTime monday = WeekOf(request.WeekStart), end = monday.AddDays(7);
+                if (IsPastOrderWeek(monday))
+                {
+                    return Result<OrderWeekConfirmResultModel>.Fail(ConstantHelper.Message.OrderWeekPast);
+                }
                 var locIds = request.ListDeliveryLocationId ?? [];
                 var (points, _) = await WeekPointsAsync(monday, request.BranchId);
                 var allowed = points.Select(p => p.LocationId).Where(id => locIds.Count == 0 || locIds.Contains(id)).ToHashSet();
@@ -374,6 +379,10 @@ namespace AppDelicare.Services.Implement
             try
             {
                 DateTime? monday = weekStart == null ? null : MondayOf(weekStart.Value);
+                if (monday is { } pastCheck && IsPastOrderWeek(pastCheck))
+                {
+                    return Result<OrderWeekSlipBatchResultModel>.Fail(ConstantHelper.Message.OrderWeekPast);
+                }
                 var result = new OrderWeekSlipBatchResultModel { Files = files.Count };
                 foreach (var (name, file) in files)
                 {

@@ -41,6 +41,26 @@ namespace AppDelicare.Model.Model
         public int NewPoints { get; set; }
         /// <summary>DKT-2.2: các buổi có trong tuần (hợp đồng hiệu lực / dòng đơn) theo thứ tự SANG, TRUA, TOI, DEM – cho bộ lọc Buổi.</summary>
         public List<string> ListMealType { get; set; } = [];
+
+        // DKT-3.1 (D-211): trạng thái tuần + Lập / Cập nhật / Chốt (dùng chung cho Order/GetWeeks).
+        /// <summary>NEW = Chưa bắt đầu (chưa có đơn) · MAKING = Đang lập · CLOSED = Đã chốt (job chốt T6 20:00 đã chạy) · PAST = Đã qua (Chủ nhật của tuần đã qua).</summary>
+        public string WeekState { get; set; } = "NEW";
+        public string? WeekStateName { get; set; }
+        public bool IsPast { get; set; }
+        /// <summary>false = tuần đã qua – mọi lệnh ghi bị chặn.</summary>
+        public bool Editable { get; set; } = true;
+        public DateTime? CreatedAt { get; set; }
+        public string? CreatedByName { get; set; }
+        /// <summary>Đơn đầu tiên do hệ thống tạo (gợi ý / job).</summary>
+        public bool CreatedBySystem { get; set; }
+        public DateTime? UpdatedAt { get; set; }
+        public string? UpdatedByName { get; set; }
+        public int EditorCount { get; set; }
+        public DateTime? ClosedAt { get; set; }
+        /// <summary>Số điểm hệ thống tự xác nhận khi chốt (đọc từ nhật ký job ORDER_WEEK_CLOSED).</summary>
+        public int? AutoConfirmed { get; set; }
+        /// <summary>Tuần đã qua: Σ suất đã giao (biên bản giao nhận) – null nếu chưa có biên bản.</summary>
+        public decimal? DeliveredTotal { get; set; }
     }
 
     public class OrderWeekOverviewCustomerModel
