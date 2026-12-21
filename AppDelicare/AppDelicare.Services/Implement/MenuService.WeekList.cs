@@ -53,6 +53,23 @@ namespace AppDelicare.Services.Implement
             return picks;
         }
 
+        /// <summary>Lần sửa gần nhất của mỗi thực đơn: Menu.ModifiedDate và mọi dòng MenuLine (tạo / sửa / xóa).</summary>
+        private async Task<Dictionary<Guid, DateTime>> UpdatedAtAsync(List<Menu> menus)
+        {
+            var ids = menus.Select(m => m.Id).ToList();
+            var lines = await _unitOfWork.DbContext.MenuLine.AsNoTracking().Where(l => ids.Contains(l.MenuId))
+                .GroupBy(l => l.MenuId)
+                .Select(g => new { g.Key, C = g.Max(l => l.CreatedDate), M = g.Max(l => l.ModifiedDate), D = g.Max(l => l.DeletedDate) })
+                .ToListAsync();
+            var byMenu = lines.ToDictionary(x => x.Key);
+            return menus.ToDictionary(m => m.Id, m =>
+            {
+                var t = new[] { (DateTime?)m.CreatedDate, m.ModifiedDate };
+                if (byMenu.TryGetValue(m.Id, out var l)) t = [.. t, l.C, l.M, l.D];
+                return t.Where(x => x.HasValue).Max()!.Value;
+            });
+        }
+
         private static bool InYear(DateTime monday, int year) => monday.Year == year || monday.AddDays(6).Year == year;
 
         private static bool InTab(WeekPick w, string tab) => tab switch
@@ -91,7 +108,10 @@ namespace AppDelicare.Services.Implement
 
                 var rows = picks.Where(w => InTab(w, tab) && (tab is TabMaking or TabActive || YearOk(w))
                         && (string.IsNullOrWhiteSpace(request.State) || string.Equals(w.State, request.State.Trim(), StringComparison.OrdinalIgnoreCase)))
-                    .OrderByDescending(w => w.Monday).ToList();
+                    .ToList();
+                // Mặc định (anh 21/12): ngày tạo sớm nhất lên trước, cùng ngày tạo → ngày cập nhật sớm nhất; cùng nữa → tuần.
+                var updated = await UpdatedAtAsync(picks.Select(w => w.Menu).ToList());
+                rows = rows.OrderBy(w => w.Menu.CreatedDate).ThenBy(w => updated.GetValueOrDefault(w.Menu.Id, w.Menu.CreatedDate)).ThenBy(w => w.Monday).ToList();
 
                 // Tìm (D-209 a): mã / tên menu (SourceMenuId), tên món (MenuLine), ngày dd/MM, "tuần nn" – không dấu.
                 var match = new Dictionary<Guid, string>();
@@ -141,6 +161,10 @@ namespace AppDelicare.Services.Implement
                 var chips = picks.Where(w => !w.Past && (MakingStates.Contains(w.State) || w.Monday == nextMonday)).OrderBy(w => w.Monday).Take(3).ToList();
                 var need = view.Concat(chips).GroupBy(w => w.Menu.Id).Select(g => g.First()).ToList();
                 var items = await WeekItemsAsync(need, thisMonday, nextMonday);
+                foreach (var (id, it) in items)
+                {
+                    it.UpdatedDate = updated.GetValueOrDefault(id, it.CreatedDate);
+                }
                 model.ListData = view.Select(w => items[w.Menu.Id]).ToList();
                 foreach (var it in model.ListData)
                 {
@@ -197,6 +221,7 @@ namespace AppDelicare.Services.Implement
                     ChangeCount = changes.Count(c => c.MenuId == w.Menu.Id && c.MealDate >= w.Monday && c.MealDate < end),
                     OrderedMeals = orders.Where(o => o.MealDate >= w.Monday && o.MealDate < end).Sum(o => o.Quantity),
                     CreatedByName = w.Menu.CreatedBy is { } cb ? names.GetValueOrDefault(cb) : null,
+                    CreatedDate = w.Menu.CreatedDate,
                     ApprovedBy = approve?.By, ApprovedAt = approve?.At,
                     ListCell = week.MenuId != w.Menu.Id ? [] : week.ListSetCell.Where(x => x.ListDish.Count > 0).OrderBy(x => x.Day).ThenBy(x => MealRank(x.MealType))
                         .Select(x => new MenuWeekListCellModel

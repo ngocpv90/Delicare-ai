@@ -57,7 +57,7 @@
     const perm = Store.perm(f.id), canAdd = perm.add !== false;
     const d = lw.data, next = d ? U.day(d.nextNewWeek) : '';
     const chips = d ? (d.listChip || []).map(r => `<button type="button" class="chip ${r.weekState === 'SUBMITTED' ? 'orange' : ''}" data-wkopen="${r.Id}">${r.isNext ? 'Tuần sau' : 'Tuần'} ${dm(r.Id)}: ${esc((WK_ST[r.weekState] || [r.weekStateName])[0].toLowerCase())}${r.filledCells < r.totalCells ? ` · còn ${r.totalCells - r.filledCells} ô` : ''}</button>`).join('') : '';
-    el.innerHTML = APP.header(f, canAdd && d ? `<button class="btn primary" id="mwlNew">${I('plus')} Lập tuần ${dm(next)}</button>` : '', { noNote: true, sub: 'Mỗi dòng một tuần (Thứ Hai). Bấm dòng để mở lưới 7 ngày × 4 bữa. Tuần đã qua chỉ xem để tra soát; tìm tên món để biết tuần nào, ô nào đã dùng.' })
+    el.innerHTML = APP.header(f, canAdd && d ? `<button class="btn primary" id="mwlNew">${I('plus')} Lập tuần ${dm(next)}</button>` : '', { noNote: true, noSub: true })
       + (chips ? `<div class="mwl-chips">${chips}</div>` : '')
       + '<div class="card panel dl-card dl-in"><div class="tabs dl-tabs" role="tablist" data-dltabs></div><div id="mwlBody"><div class="small muted">Đang tải…</div></div></div>';
     el.querySelectorAll('[data-wkopen]').forEach(b => b.onclick = () => openWeek(b.dataset.wkopen));
@@ -81,6 +81,8 @@
       { k: 'chg', label: 'Đổi món', num: true, text: () => '', sortv: r => r.changeCount, render: r => (r.changeCount ? U.num(r.changeCount) : '<span class="muted">–</span>') },
       { k: 'qty', label: 'Suất đã đặt', num: true, text: () => '', sortv: r => r.orderedMeals, render: r => (r.orderedMeals ? U.num(r.orderedMeals) : '<span class="muted">–</span>') },
       { k: 'appr', label: 'Duyệt', text: r => r.approvedBy || '', sortv: r => r.approvedAt || '', render: r => (r.approvedBy ? `${esc(r.approvedBy)}<div class="small muted">${r.approvedAt ? U.date(U.day(r.approvedAt)) : ''}</div>` : '<span class="muted">–</span>') },
+      // Anh 21/12: mặc định ngày tạo sớm nhất lên trước, cùng ngày tạo → ngày cập nhật (sửa thực đơn / ô) sớm nhất.
+      { k: 'cu', label: 'Tạo / cập nhật', text: () => '', sortv: r => String(r.createdDate || '') + '|' + String(r.updatedDate || '') + '|' + r.Id, render: r => `<span class="small">${U.dt(r.createdDate)}</span>${r.updatedDate && r.updatedDate !== r.createdDate ? `<div class="small muted">sửa ${U.dt(r.updatedDate)}</div>` : ''}` },
     ];
     if (lw.q.trim()) cols.push(MATCH_COL);
     const tabs = [{ k: 'all', label: 'Tất cả', pred: () => true },
@@ -89,7 +91,7 @@
       { k: 'past', label: 'Đã qua', pred: r => r.isPast }];
     const canRecon = Store.perm('crm-reconciliation').access !== false;
     UI.table(body, {
-      rows: () => d.listData || [], navKey: 'menu-menu', sort: 'wk', dir: -1,
+      rows: () => d.listData || [], navKey: 'menu-menu', sort: 'cu', dir: 1,
       list2: { item: 'tuần', unit: 'tuần', placeholder: 'Tìm tuần có menu / món (vd Cá kho tộ) hoặc ngày', tabsEl: el.querySelector('[data-dltabs]'), tabs,
         filters: [{ k: 'yr', label: 'Năm', get: r => [r.Id.slice(0, 4), U.addDays(r.Id, 6).slice(0, 4)], order: years },
           { k: 'wst', label: 'Trạng thái', get: r => r.weekState, order: WK_ORDER, fmt: v => (WK_ST[v] || [v])[0] }],

@@ -104,6 +104,12 @@ namespace AppDelicare.Tests.Menu
                     .Should().OnlyContain(x => x.GetProperty("usedRecently").GetBoolean(), "nếu buộc phải dùng lại thì gắn nhãn dùng tuần trước");
                 (await c.GetResultAsync("/api/Menu/GetWeeks")).Ok().GetProperty("nextNewWeek").GetDateTime().Should().Be(Week.AddDays(14));
                 (await c.GetResultAsync("/api/Menu/GetWeeks?Tab=making")).Ok().GetProperty("countMaking").GetInt32().Should().Be(1);
+
+                // Mặc định (anh 21/12): ngày tạo sớm nhất lên trước → tuần lập trước đứng trên tuần lập sau.
+                var all = (await c.GetResultAsync("/api/Menu/GetWeeks")).Ok().GetProperty("listData").EnumerateArray().ToList();
+                all.Select(r => r.GetProperty("weekStart").GetDateTime()).Should().ContainInOrder(Week, Week.AddDays(7));
+                all.Select(r => r.GetProperty("createdDate").GetDateTime()).Should().BeInAscendingOrder();
+                all.Should().OnlyContain(r => r.GetProperty("updatedDate").GetDateTime() >= r.GetProperty("createdDate").GetDateTime());
             }
         }
     }

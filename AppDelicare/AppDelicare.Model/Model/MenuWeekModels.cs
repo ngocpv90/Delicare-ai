@@ -520,6 +520,10 @@ namespace AppDelicare.Model.Model
         /// <summary>Suất đã đặt trong tuần (đơn chưa hủy).</summary>
         public decimal OrderedMeals { get; set; }
         public string? CreatedByName { get; set; }
+        /// <summary>Ngày tạo thực đơn tuần.</summary>
+        public DateTime CreatedDate { get; set; }
+        /// <summary>Lần sửa gần nhất: thực đơn hoặc ô / món (MenuLine thêm / sửa / xóa).</summary>
+        public DateTime UpdatedDate { get; set; }
         public string? ApprovedBy { get; set; }
         public DateTime? ApprovedAt { get; set; }
         /// <summary>Khi tìm: ô khớp đầu tiên, vd "T3 Trưa: Cá kho tộ".</summary>
