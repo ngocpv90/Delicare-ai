@@ -2678,8 +2678,3 @@ a.hm-k:hover{border-color:var(--green)}
   body.dc-has-tabbar.dc-navdrawer .nav-header .nav-control{display:none!important} /* menu đã có ở thanh dưới; chạm nền để đóng */
   body.dc-kb .dc-tabbar{display:none}
 }
-/* PWA-6: bảng chọn Nhân sự (thanh dưới điện thoại) */
-.tb-hr-ck{width:100%;min-height:52px;font-size:15px;font-weight:600;justify-content:center}
-.tb-hr-h{margin:16px 0 6px;font-size:12px;font-weight:600;color:#59665D}
-.tb-hr-i{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;color:var(--ink);text-decoration:none}
-.tb-hr-i .i{width:22px;height:22px;color:#6F9131;flex:none}.tb-hr-i span{display:flex;flex-direction:column;line-height:1.35}.tb-hr-i small{color:#59665D;font-size:12px}
