@@ -5,6 +5,8 @@ updated: 2026-11-29
 ---
 # 20 – Dùng bot Telegram (bot Vận hành, bot Điều hành)
 
+> **LƯU TRỮ – bot Telegram đã ngừng từ 21/12/2026 (D-208).** Không dùng tài liệu này nữa: dùng hướng dẫn các phần web tương ứng – mục **7. Trên điện thoại** trong file của từng vai trò và `00_CHUNG.md` mục **Thông báo sau khi bỏ bot**. Nội dung bên dưới giữ để tra cứu lịch sử.
+
 ## 1. Hai bot
 
 | Bot | Dành cho | Nội dung |

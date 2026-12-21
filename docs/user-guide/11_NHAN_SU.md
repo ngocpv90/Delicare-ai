@@ -9,7 +9,7 @@ updated: 2026-12-04
 
 - Nhóm quyền: **FIN-HR** (3.2 Nhân sự – trưởng phòng / chuyên viên). Nhóm này có quyền sửa mọi màn `hr-*`, `wf-*` và được cấp **quyền duyệt **Đơn xin nghỉ**, **Đơn đổi ca** (D-79) – duyệt ở màn **Phê duyệt** (sidebar, D-81) hoặc ngay trên `hr-leave` / `hr-swap`.
 - Mọi nhân viên có tài khoản web tự chấm công và lập đơn nghỉ / đổi ca ở màn **Việc của tôi** (`hr-my`, không cần quyền màn nào – xem 6.2). Đơn **đang chờ duyệt** của chính mình có nút **Hủy đơn** ngay trong danh sách đơn nghỉ / đổi ca ở màn này (ghi lý do → Hủy đơn; RESP-1.4) – không cần quyền màn Nghỉ & đổi ca.
-- Bot: **Vận hành** (👥 Nhân sự: Ai chưa vào ca, chấm hộ; 👤 Cá nhân: chấm công, lịch ca, xin nghỉ, đổi ca). Trưởng phòng NS được cấp thêm bot **Điều hành**.
+- Bot: đã ngừng (D-208) – làm việc trên web (mở được trên điện thoại), tin nhận qua thông báo (mục 7). Chấm công, lịch ca, xin nghỉ, đổi ca ở **Việc của tôi**.
 
 ## 2. Màn hình được dùng
 
@@ -47,53 +47,53 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Khi nào | Việc | Màn |
 |---|---|---|
 | Cuối tuần trước | Phân ca tuần tới (hàng loạt + chỉnh từng ô), **Xác nhận lịch** | `hr-shift-assign` |
-| 07:00 hằng ngày | Bot gửi thẻ ngày; 15′ trước ca gửi **Thẻ ca** cho từng người | bot |
-| Đầu ca | Theo dõi **Ai chưa vào ca**, chấm hộ khi có lý do | bot `/chuavao` / `hr-attendance` |
+| Hằng ngày | Mỗi người xem việc và ca của mình ở **Trang chủ** / **Việc của tôi** (Thẻ ngày, Thẻ ca của bot đã bỏ – D-208) | Trang chủ |
+| Đầu ca | Theo dõi **Ai chưa vào ca**, chấm hộ khi có lý do | `hr-attendance` |
 | 08:00 | Hệ thống tự **chốt vắng** các ca hôm qua không vào ca | tự động |
 | Khi có đơn | Duyệt đơn nghỉ / đổi ca; phân người thay khi thiếu | `wf-inbox`, `hr-shift-assign` |
-| 16:00 | Bot nhắc bàn giao cho người nghỉ ngày mai | bot |
+| 16:00 | Thông báo nhắc bàn giao cho người nghỉ ngày mai | thông báo |
 | Cuối kỳ | Xem **Bảng công** (≤ 62 ngày), chi tiết từng người | `hr-attendance` |
 
 ## 4. Thao tác từng bước
 
 ### 4.0a Danh sách Nhân viên – `adm-employee` (UI-6.36; khuôn danh sách gọn DMTC-4.3, 10/12/2026)
 - Nút đầu màn: **Đối chiếu tài khoản · n** (chỉ khi còn nhân viên chưa gắn tài khoản / hồ sơ người) · **Nhập từ Excel** (tải file mẫu → điền → nạp; dòng lỗi như thiếu họ tên, SĐT sai / trùng người đang làm được bỏ qua và liệt kê) · **Thêm nhân viên**.
-- **Tab có số đếm:** **Tất cả · Chưa có tài khoản** (gồm người đang chờ IT duyệt) **· Chưa liên kết bot · Mới vào (≤ 30 ngày)** – 3 tab việc chỉ đếm người **Đang làm việc**.
+- **Tab có số đếm:** **Tất cả · Chưa có tài khoản** (gồm người đang chờ IT duyệt) **· Mới vào (≤ 30 ngày)** – tab việc chỉ đếm người **Đang làm việc**.
 - **Lọc (nút thả xuống, chọn nhiều, có số):** **Trạng thái** (mặc định **Đang làm việc** – bấm ✕ trên thẻ lọc để xem cả Tạm nghỉ / Đã nghỉ việc) · **Đơn vị** (gõ để tìm; chọn đơn vị cha gồm cả đơn vị con) · **Chức vụ** · **Tài khoản** (Chưa có / Chờ IT duyệt / Đã có / Đã khóa). Ô tìm: tên, mã, số điện thoại, tên đăng nhập. Quay lại từ hồ sơ giữ nguyên tab / lọc / trang; hồ sơ có ‹ n / N › theo danh sách đang lọc.
 - (Chip tài khoản cũ của UI-6.55 nay là nút lọc **Tài khoản**.)
-- **Cột:** Mã · Họ tên (SĐT) · Chức vụ · Đơn vị · **Tài khoản** (Có / Chờ IT duyệt / Chưa có / Đã khóa + tên đăng nhập + nút) · Trạng thái (người đã hẹn nghỉ: "Nghỉ từ dd/MM") · **Bot** · Ngày vào làm. Bấm dòng → hồ sơ nhân viên.
+- **Cột:** Mã · Họ tên (SĐT) · Chức vụ · Đơn vị · **Tài khoản** (Có / Chờ IT duyệt / Chưa có / Đã khóa + tên đăng nhập + nút) · Trạng thái (người đã hẹn nghỉ: "Nghỉ từ dd/MM") · Ngày vào làm. Bấm dòng → hồ sơ nhân viên.
 - **Nút trong ô Tài khoản** theo quyền:
   - Người có quyền cấp tài khoản (IT / quản trị) thấy **Tạo tài khoản** – mở hộp tạo đã điền sẵn nhân viên, tên đăng nhập gợi ý (Phạm Văn Ngọc → `ngocpv`, trùng → `ngocpv1`) và nhóm theo chức vụ. Cách dùng hộp: xem 01_QUAN_TRI mục 4.1.
   - Nhân sự thấy **Yêu cầu cấp tài khoản** – cùng hộp; yêu cầu gửi IT kèm tên gợi ý + nhóm, IT sửa được trước khi duyệt.
   - Người đã có tài khoản → **Xem tài khoản ›** (trang chi tiết tài khoản).
 - **Chọn nhiều** (ô đầu dòng; ô trên tiêu đề = chọn cả trang, rồi **Chọn cả N người đang lọc**): thanh **Đã chọn n người** hiện trên bảng, kèm **Bỏ chọn**; chọn giữ khi đổi tab / lọc / trang.
   - IT / quản trị → **Tạo tài khoản cho n người** (chỉ tính người chưa có tài khoản): bảng điền sẵn tên gợi ý (không trùng giữa các dòng) + nhóm theo chức vụ, sửa từng dòng; dòng sai / trùng báo đỏ, có dòng lỗi thì **không tạo người nào**.
-    - Tạo xong hiện danh sách tên đăng nhập + mật khẩu tạm **một lần** (người chưa liên kết bot), tải được CSV để phát. Cần nhiều nhóm cho một người → tạo xong dùng **Đổi nhóm quyền** ở màn Tài khoản.
+    - Tạo xong hiện danh sách tên đăng nhập + mật khẩu tạm **một lần**, tải được CSV để phát. Cần nhiều nhóm cho một người → tạo xong dùng **Đổi nhóm quyền** ở màn Tài khoản.
   - Nhân sự → **Đề nghị cấp tài khoản** (mỗi người một yêu cầu, tên + nhóm gợi ý; bỏ qua người đã có / đang chờ).
-  - Ai có quyền sửa nhân viên đều có: Tạo mã liên kết bot · Xuất Excel.
+  - Ai có quyền sửa nhân viên đều có: Xuất Excel.
 - Màn **Đối chiếu tài khoản** (nút đầu màn) có tab quay về **Danh sách**.
 
 ### 4.0c Thêm / sửa nhân viên (UI-6.36)
 - **Thông tin cá nhân:** Họ tên\* · **Điện thoại\*** – gõ xong hệ thống kiểm ngay: sai định dạng (10 số, bắt đầu 0) hoặc **trùng người đang làm** ("Số này đang dùng cho … (mã)…") → nút Lưu khóa · Giới tính (Nam / Nữ / Khác) · Ngày sinh · Email · Địa chỉ.
 - **Công việc:** Đơn vị\* (gõ để tìm, cây cha → con) · Chức vụ\* · Ngày vào làm\* (mặc định hôm nay). Không có ô Mã (hệ thống cấp), Trạng thái, Công ty (lấy theo đơn vị).
-- **Tài khoản & bot** (chỉ khi thêm): tích **Cấp tài khoản web** → hiện nhóm quyền gợi ý theo chức vụ (IT đổi được khi duyệt); **Tạo mã liên kết bot** (mặc định tích) → lưu xong hiện mã / QR.
-- **Lưu & mở hồ sơ** → mở hồ sơ người mới. **Sửa** (hồ sơ) dùng cùng form, không có nhóm Tài khoản & bot; đổi trạng thái chỉ bằng nút trên hồ sơ.
+- **Tài khoản** (chỉ khi thêm): tích **Cấp tài khoản web** → hiện nhóm quyền gợi ý theo chức vụ (IT đổi được khi duyệt). (Tạo mã liên kết bot đã bỏ – D-208.)
+- **Lưu & mở hồ sơ** → mở hồ sơ người mới. **Sửa** (hồ sơ) dùng cùng form, không có nhóm Tài khoản; đổi trạng thái chỉ bằng nút trên hồ sơ.
 
 ### 4.0 Nhân viên – `adm-employee` › bấm dòng nhân viên
 Mở **hồ sơ nhân viên** cả trang (← về danh sách). Ai xem được danh sách nhân viên thì mở được hồ sơ; **ngày sinh, giới tính, địa chỉ** chỉ hiện với người có quyền **Sửa** hồ sơ nhân viên (NS, quản trị) – máy chủ không gửi các trường này cho người khác.
 - **Việc cần làm cho người mới** (UI-6.36 – vào làm ≤ 30 ngày, tự ẩn khi xong hết): Đề nghị cấp tài khoản (xong khi đã có tài khoản / đang chờ IT) · Liên kết bot (**Tạo mã + QR**) · Phân ca tuần này (**Phân ca**) · Giấy khám sức khỏe (**Tải lên** – lưu ở tab Tài liệu, loại "Giấy khám sức khỏe").
-- **Phần đầu:** họ tên, mã, chức danh, đơn vị, ngày vào làm + thâm niên, trạng thái, nhãn **Đã / Chưa liên kết bot**, SĐT, email. Nút **Sửa**, **Phân ca** (mở màn phân ca), **Chấm công hộ** (chọn sẵn nhân viên), ⋯ **Tạo mã liên kết bot** (hạn 72 giờ), **Tạo đơn nghỉ thay**, **In hồ sơ**, **Cho nghỉ việc** – nút hiện theo quyền.
+- **Phần đầu:** họ tên, mã, chức danh, đơn vị, ngày vào làm + thâm niên, trạng thái, SĐT, email. Nút **Sửa**, **Phân ca** (mở màn phân ca), **Chấm công hộ** (chọn sẵn nhân viên), ⋯ **Tạo đơn nghỉ thay**, **In hồ sơ**, **Cho nghỉ việc** – nút hiện theo quyền.
 - **4 thẻ chỉ số:** Ca tháng này (giờ công) · Đúng giờ (tháng) · Ngày nghỉ năm nay (số đơn chờ duyệt) · Vắng / muộn (tháng) – cùng cách tính với **Bảng công**.
-- **Tab Tổng quan (UI-2R, D-69):** hai cột – **trái 1/3 "Thông tin nhân viên"**: chức danh + đơn vị · điện thoại · email · ngày vào làm + thâm niên · ca thường làm (ca được phân nhiều nhất 30 ngày qua) · liên kết bot + tài khoản web; nhóm **Cá nhân** (ngày sinh, giới tính, địa chỉ – biểu tượng khóa; **chỉ hiện với người có quyền Sửa hồ sơ nhân viên**, máy chủ không trả cho người khác), **Công việc** (chức danh, đơn vị, nhóm quyền, ngày vào làm), **Giấy tờ** (giấy khám sức khỏe, hợp đồng lao động – lưu ở tab Tài liệu), **Hệ thống**. **Phải 2/3**: **Cần chú ý** (ca hôm nay đã tới giờ mà chưa vào ca, ≥ 2 lần chấm ngoài bán kính trong 7 ngày, đơn chờ duyệt, chưa liên kết bot, thiếu SĐT) → **Ca 7 ngày tới** (ngày nghỉ tô cam, ✓ đã vào ca, dòng "Hôm nay"; nút Phân ca) cạnh **Nghỉ phép và đơn từ** (đơn chờ duyệt lên đầu, đơn gần đây, số ngày đã nghỉ năm nay theo loại) → **Giờ công 30 ngày** → **Chấm công gần đây** (ngày, ca, vào – ra, hình thức, kết quả Hợp lệ / Muộn / Về sớm / Ngoài bán kính; Xem bảng công). Tạo mã liên kết bot: menu ⋯ ở phần đầu hoặc tab Tài khoản và bot.
+- **Tab Tổng quan (UI-2R, D-69):** hai cột – **trái 1/3 "Thông tin nhân viên"**: chức danh + đơn vị · điện thoại · email · ngày vào làm + thâm niên · ca thường làm (ca được phân nhiều nhất 30 ngày qua) · tài khoản web; nhóm **Cá nhân** (ngày sinh, giới tính, địa chỉ – biểu tượng khóa; **chỉ hiện với người có quyền Sửa hồ sơ nhân viên**, máy chủ không trả cho người khác), **Công việc** (chức danh, đơn vị, nhóm quyền, ngày vào làm), **Giấy tờ** (giấy khám sức khỏe, hợp đồng lao động – lưu ở tab Tài liệu), **Hệ thống**. **Phải 2/3**: **Cần chú ý** (ca hôm nay đã tới giờ mà chưa vào ca, ≥ 2 lần chấm ngoài bán kính trong 7 ngày, đơn chờ duyệt, chưa liên kết bot, thiếu SĐT) → **Ca 7 ngày tới** (ngày nghỉ tô cam, ✓ đã vào ca, dòng "Hôm nay"; nút Phân ca) cạnh **Nghỉ phép và đơn từ** (đơn chờ duyệt lên đầu, đơn gần đây, số ngày đã nghỉ năm nay theo loại) → **Giờ công 30 ngày** → **Chấm công gần đây** (ngày, ca, vào – ra, hình thức, kết quả Hợp lệ / Muộn / Về sớm / Ngoài bán kính; Xem bảng công).
   - **Khối thông tin bên trái (UI-2R, dùng chung 3 màn chi tiết):** 6 dòng chính luôn hiện (điện thoại / email bấm để gọi / gửi thư); bên dưới là các **nhóm gập** – bấm tiêu đề nhóm (hoặc Tab + Enter) để mở / gập, dòng xám dưới tiêu đề là tóm tắt; trình duyệt **nhớ nhóm đang mở** cho lần sau. Ô trống không hiện; nhóm chưa có gì ghi "Chưa có thông tin · Bổ sung" (bấm Bổ sung = Sửa, chỉ khi có quyền sửa). Nút sao chép cạnh MST / CCCD. Màn rộng: khối này đứng yên khi cuộn; màn < 1200px: xếp trên cùng.
-- **Các tab khác** (theo quyền xem màn `hr-*`): **Lịch ca** (lưới tuần, ‹ › đổi tuần, bấm ngày mở màn phân ca) · **Chấm công** (lọc từ – đến) · **Nghỉ phép** (tổng ngày nghỉ năm theo loại; bấm đơn → tab **Xử lý đơn**: Duyệt / Từ chối / Hủy theo quyền; nút **Tạo đơn nghỉ thay**) · **Đổi ca** (đơn nhân viên đề nghị hoặc được nhận ca) · **Công việc** (chuyến xe, mẻ… gắn nhân viên) · **Tài khoản và bot** · **Tài liệu** · **Lịch sử**.
-- **Tab Tài khoản và bot (HR-ACC-1, D-82):** trạng thái tài khoản **Chưa có / Đang chờ IT duyệt / Hoạt động / Đã khóa**, tên đăng nhập, nhóm quyền, nhóm gợi ý theo chức danh, yêu cầu đang chờ. Nút theo quyền: NS **Đề nghị cấp tài khoản** (chọn nhóm đề xuất + lý do → IT duyệt) / **Đề nghị mở lại**; IT **Tạo ngay**, **Đặt lại mật khẩu**, **Khóa**. Tài khoản gắn với nhân viên qua **hồ sơ người** – đổi mã nhân viên / SĐT / tên đăng nhập không mất liên kết. Lần đăng nhập cuối chưa có chỗ lưu (GAP-ACC-01). Phép năm còn lại và giấy khám sức khỏe chưa có dữ liệu (GAP-HR-06, GAP-HR-07).
+- **Các tab khác** (theo quyền xem màn `hr-*`): **Lịch ca** (lưới tuần, ‹ › đổi tuần, bấm ngày mở màn phân ca) · **Chấm công** (lọc từ – đến) · **Nghỉ phép** (tổng ngày nghỉ năm theo loại; bấm đơn → tab **Xử lý đơn**: Duyệt / Từ chối / Hủy theo quyền; nút **Tạo đơn nghỉ thay**) · **Đổi ca** (đơn nhân viên đề nghị hoặc được nhận ca) · **Công việc** (chuyến xe, mẻ… gắn nhân viên) · **Tài khoản** · **Tài liệu** · **Lịch sử**.
+- **Tab Tài khoản (HR-ACC-1, D-82):** trạng thái tài khoản **Chưa có / Đang chờ IT duyệt / Hoạt động / Đã khóa**, tên đăng nhập, nhóm quyền, nhóm gợi ý theo chức danh, yêu cầu đang chờ. Nút theo quyền: NS **Đề nghị cấp tài khoản** (chọn nhóm đề xuất + lý do → IT duyệt) / **Đề nghị mở lại**; IT **Tạo ngay**, **Đặt lại mật khẩu**, **Khóa**. Tài khoản gắn với nhân viên qua **hồ sơ người** – đổi mã nhân viên / SĐT / tên đăng nhập không mất liên kết. Lần đăng nhập cuối chưa có chỗ lưu (GAP-ACC-01). Phép năm còn lại và giấy khám sức khỏe chưa có dữ liệu (GAP-HR-06, GAP-HR-07).
 
 ### 4.0b Tuyển mới, nghỉ việc, đối chiếu tài khoản (HR-ACC-1, D-82)
-- **Tuyển mới:** **Thêm nhân viên** → tích **Cấp tài khoản web** → **Lưu & mở hồ sơ**. Yêu cầu **Cấp tài khoản** tự gửi IT (nhóm quyền gợi ý theo chức danh, IT chỉnh được – thẻ duyệt của IT chọn sẵn đúng nhóm, vd chức vụ kế toán → nhóm **Kế toán**; FIX-E2E-1.8). Lưu xong kiểm ở hồ sơ: trạng thái tài khoản phải là **Đang chờ IT duyệt** – nếu vẫn **Chưa có tài khoản** thì bấm **Đề nghị cấp tài khoản** ở Nhân viên 360. IT duyệt xong: tài khoản tên = mã nhân viên viết thường, mật khẩu tạm gửi qua bot (nếu nhân viên đã liên kết) hoặc IT báo trực tiếp. NS **không** tự cấp quyền.
+- **Tuyển mới:** **Thêm nhân viên** → tích **Cấp tài khoản web** → **Lưu & mở hồ sơ**. Yêu cầu **Cấp tài khoản** tự gửi IT (nhóm quyền gợi ý theo chức danh, IT chỉnh được – thẻ duyệt của IT chọn sẵn đúng nhóm, vd chức vụ kế toán → nhóm **Kế toán**; FIX-E2E-1.8). Lưu xong kiểm ở hồ sơ: trạng thái tài khoản phải là **Đang chờ IT duyệt** – nếu vẫn **Chưa có tài khoản** thì bấm **Đề nghị cấp tài khoản** ở Nhân viên 360. IT duyệt xong: tài khoản tên = mã nhân viên viết thường, mật khẩu tạm IT báo trực tiếp (không còn gửi qua bot – D-208). NS **không** tự cấp quyền.
 - **Đổi chức danh:** nhóm gợi ý của chức danh mới khác nhóm hiện tại → tự có yêu cầu **Đổi nhóm quyền** cho IT (người đó giữ quyền cũ trong lúc chờ).
-- **Cho nghỉ việc** (UI-6.36 – hồ sơ › ⋯): **Ngày nghỉ việc\*** (mặc định hôm nay, chọn được ngày tương lai) · **Lý do\*** (Xin nghỉ / Hết hợp đồng / Kỷ luật / Khác) · Ghi chú. Hộp **Hệ thống sẽ** liệt kê trước: khóa tài khoản, gỡ liên kết bot, hủy các ca đã phân **sau** ngày nghỉ (kèm ngày – báo người phân ca qua bot), chuyển yêu cầu duyệt đang giữ. **Xác nhận nghỉ việc**: ngày nghỉ hôm nay → làm ngay; ngày tương lai → hồ sơ ghi "Nghỉ từ dd/mm", tài khoản **tự khóa đúng ngày** (job 00:30), nút **Hủy hẹn nghỉ việc**. Ngày + lý do ghi ở tab Lịch sử.
-- **Tạm nghỉ / Quay lại làm** (hồ sơ › ⋯): tạm nghỉ khóa tài khoản + bot; quay lại → yêu cầu **Mở lại tài khoản** cho IT. Form Sửa **không** đổi trạng thái.
+- **Cho nghỉ việc** (UI-6.36 – hồ sơ › ⋯): **Ngày nghỉ việc\*** (mặc định hôm nay, chọn được ngày tương lai) · **Lý do\*** (Xin nghỉ / Hết hợp đồng / Kỷ luật / Khác) · Ghi chú. Hộp **Hệ thống sẽ** liệt kê trước: khóa tài khoản, hủy các ca đã phân **sau** ngày nghỉ (kèm ngày – thông báo người phân ca), chuyển yêu cầu duyệt đang giữ. **Xác nhận nghỉ việc**: ngày nghỉ hôm nay → làm ngay; ngày tương lai → hồ sơ ghi "Nghỉ từ dd/mm", tài khoản **tự khóa đúng ngày** (job 00:30), nút **Hủy hẹn nghỉ việc**. Ngày + lý do ghi ở tab Lịch sử.
+- **Tạm nghỉ / Quay lại làm** (hồ sơ › ⋯): tạm nghỉ khóa tài khoản; quay lại → yêu cầu **Mở lại tài khoản** cho IT. Form Sửa **không** đổi trạng thái.
 - **Sửa họ tên / SĐT / ngày sinh / giới tính / địa chỉ** ở màn nào (Nhân viên hay hồ sơ cá nhân của tài khoản) cũng ghi cả hai nơi.
 - **Đối chiếu tài khoản** (màn **Nhân viên** → nút đầu màn **Đối chiếu tài khoản · n** – NS + IT): nhân viên **chưa gắn** người, chia 3 nhóm như script chuyển dữ liệu: **Khớp chắc** (script tự gắn khi chạy thật) · **Nhiều ứng viên** (vd. 2 người trùng SĐT, các cách đoán ra người khác nhau) · **Không khớp** (chưa có tài khoản). Mỗi ứng viên ghi vì sao khớp (liên kết bot / tên đăng nhập = mã NV / trùng SĐT) → **Gắn**; hoặc **Chọn tài khoản…** (tài khoản nội bộ chưa gắn ai); nhân viên chưa có tài khoản → **Hồ sơ** › **Đề nghị cấp tài khoản**. Người đã gắn nhân viên khác không gắn lần 2. Cần quyền **Sửa** màn Nhân viên **và** **Sửa** màn Tài khoản.
 - Trong thời gian chuyển đổi (1 bản phát hành) tài khoản chưa gắn vẫn được **đoán tạm** theo cách cũ để không gián đoạn chấm công; người dùng thấy ở **Việc của tôi** thông báo *Tài khoản chưa gắn với nhân viên* → NS gắn ở tab Đối chiếu.
@@ -107,8 +107,8 @@ Mở **hồ sơ nhân viên** cả trang (← về danh sách). Ai xem được 
 - **Tô ca:** chọn một nút ca (mã + giờ) hoặc **Bỏ ca**, rồi **bấm hoặc kéo** qua nhiều ô – mỗi ô một chạm, hệ thống lưu theo lô khi thả chuột / sau 1 giây; ô không đổi được (ngày đã qua, nghỉ phép đã duyệt, đã chấm công, đang đổi ca) trở lại như cũ và báo lý do. **Thôi tô** → bấm ô mở hộp chọn ca như trước. **Máy tính bảng (RESP-1.5):** chọn nút ca rồi **chạm và vuốt ngón tay** qua các ô để tô liền nhiều ô (nhấc tay là lưu); khi đang chọn nút tô, vuốt trên ô là tô chứ không cuộn – muốn cuộn lưới thì vuốt ở cột tên / tiêu đề ngày hoặc bấm **Thôi tô**. Lưới vuốt ngang được, cột **Nhân viên** và tên tổ đứng yên.
 - **Sao chép tuần trước:** chép ca theo thứ sang tuần đang xem, **chỉ điền ô trống**; bỏ qua ngày đã qua, nghỉ phép, người đã nghỉ việc (liệt kê ô bỏ qua). Chạy lại không tạo thêm.
 - **Phân ca hàng loạt:** chọn ca, khoảng ngày (mặc định tuần đang xem từ hôm nay), thứ không phân; chọn người nhanh **Cả tổ …** / **Tất cả <chức vụ>** + ô tìm. Ô đã có ca / ngày phép giữ nguyên.
-- **Chốt & gửi lịch:** ca nháp → đã chốt, mỗi người nhận lịch qua bot. Sau khi chốt mà sửa / bỏ ô → ô viền cam, nút đổi thành **Gửi N thay đổi**: mỗi người một tin "🔁 Lịch ca của bạn thay đổi" (ca cũ → ca mới / đã hủy ca); bấm lại không gửi trùng.
-- **Thứ 6 15:00:** tuần sau còn ca nháp / thiếu người / chưa phân → bot nhắc trưởng đơn vị + người phân ca (1 tin / tuần).
+- **Chốt & gửi lịch:** ca nháp → đã chốt, mỗi người nhận lịch qua thông báo. Sau khi chốt mà sửa / bỏ ô → ô viền cam, nút đổi thành **Gửi N thay đổi**: mỗi người một tin "🔁 Lịch ca của bạn thay đổi" (ca cũ → ca mới / đã hủy ca); bấm lại không gửi trùng.
+- **Thứ 6 15:00:** tuần sau còn ca nháp / thiếu người / chưa phân → thông báo nhắc trưởng đơn vị + người phân ca (1 tin / tuần).
 - **Điện thoại:** xem **theo ngày** (◀ ngày ▶): mỗi ca một khối "giờ · n/cần người" + danh sách người.
 
 ### 4.2 Danh mục ca – `hr-shift`
@@ -125,7 +125,7 @@ Mở **hồ sơ nhân viên** cả trang (← về danh sách). Ai xem được 
 Mỗi trạm (cổng, bếp, kho… – danh mục **Trạm bếp**) có **1 tờ A5 "Quét để chấm công"** dán tường. Không cần cài app.
 1. Mở **camera** điện thoại, hướng vào mã → chạm vào đường link hiện ra.
 2. **Đã đăng nhập web trên máy** → vào thẳng màn chấm công: thẻ tên của bạn, thẻ trạm (ca, giờ ca, **Trong khu vực · x m** / **Ngoài khu vực** / **Chưa lấy được vị trí**) và **1 nút lớn** – tự là **Vào ca** hoặc **Ra ca** theo ca của bạn.
-3. **Chưa đăng nhập** → chọn **Chấm bằng Telegram** (mở bot Vận hành, không cần mật khẩu: bot chào "📍 Chấm Vào ca … tại <trạm>" → bấm phím **📍 Chấm công** gửi vị trí trong 10 phút) hoặc **Đăng nhập web**. Ô **Nhớ lựa chọn trên máy này** bật sẵn – lần sau quét là chuyển thẳng. Đổi lại: link **Chấm bằng Telegram / đổi cách chấm** dưới màn chấm công.
+3. **Chưa đăng nhập** → bấm **Đăng nhập web** (lần sau quét là chấm ngay). Lựa chọn chấm qua bot đã bỏ (D-208).
 4. Kết quả hiện màn màu lớn: **xanh "Đã vào ca hh:mm"** (Đúng giờ / Đi muộn x phút) hoặc **cam "Đã ghi – chờ quản lý xác nhận"**. Bấm 2 lần / quét lại ngay không bị ghi trùng.
 - **Vị trí**: điện thoại lấy vị trí ngay khi mở (chờ tối đa 10 giây). Trong bán kính trạm → hợp lệ; ngoài bán kính → như chấm GPS (đánh dấu / chặn theo cấu hình). **Không lấy được vị trí** (tắt định vị / từ chối) → bấm **Thử lấy vị trí lại**, hoặc vẫn bấm nút – lần chấm ghi **Thiếu vị trí**, chờ quản lý xác nhận ở màn Chấm công.
 - Chỉ tờ QR có **chữ ký** mới chấm được; gõ tay mã trạm không được nhận.
@@ -144,13 +144,13 @@ Công ty & đơn vị › tab **Địa điểm chấm công** › **Đặt vị 
 - **Định vị chỉ chạy trên https** (hoặc localhost). Máy chạy thử UAT trong mạng nội bộ: mở `https://<IP máy UAT>:4443`; điện thoại cần cài **chứng chỉ gốc DeliCare UAT** một lần – tải và xem hướng dẫn tại `http://<IP máy UAT>:4480/` (Android: Cài đặt › Bảo mật › Cài chứng chỉ › Chứng chỉ CA; iPhone: cài hồ sơ rồi bật tin cậy ở Cài đặt chung › Giới thiệu › Cài đặt tin cậy chứng nhận).
 
 ### 4.4 Chấm công – `hr-attendance` (UI-6.38)
-Đầu màn: lọc **tổ / đơn vị** (gõ để tìm), nút **Xuất bảng công** (Excel tháng đang xem). 3 tab – nhân viên tự chấm ở **Việc của tôi** hoặc bot (không còn khối "Ca hôm nay của tôi" ở đây).
+Đầu màn: lọc **tổ / đơn vị** (gõ để tìm), nút **Xuất bảng công** (Excel tháng đang xem). 3 tab – nhân viên tự chấm ở **Việc của tôi** hoặc quét QR tại trạm (`/cc`) (không còn khối "Ca hôm nay của tôi" ở đây).
 - **Hôm nay** (mặc định): chọn ca (nút ca ghi giờ, *đang diễn ra / bắt đầu sau x giờ / đã xong*, có mặt / được phân). 4 thẻ: Có mặt / được phân · **Chưa vào ca (quá giờ)** · Đi muộn (tổng phút) · **Cần xử lý**. 4 cột:
   - **Chưa vào ca**: "quá giờ x′" (đỏ) hoặc "chưa tới giờ", SĐT bấm gọi; **Chấm hộ** (giờ vào thực tế – trống = bây giờ, **lý do\***) · **Báo vắng** (khi đã quá giờ).
   - **Đã vào ca**: giờ vào, "muộn x′", "ngoài bán kính N m".
   - **Nghỉ phép**: người có đơn nghỉ đã duyệt hôm nay.
   - **Cần xử lý** (3 ngày gần nhất): *Thiếu ra ca* → **Bổ sung giờ**; *Ngoài bán kính* → **Xác nhận hợp lệ** (ghi lý do, vd. nhận xe ở bãi).
-  - Ca hết giờ mà không vào ca **tự chuyển Vắng lúc 23:30** (không còn nút Chốt vắng). Quá giờ bắt đầu ca còn người chưa vào ca → bot báo người phụ trách chấm công + **trưởng đơn vị** của người đó.
+  - Ca hết giờ mà không vào ca **tự chuyển Vắng lúc 23:30** (không còn nút Chốt vắng). Quá giờ bắt đầu ca còn người chưa vào ca → thông báo người phụ trách chấm công + **trưởng đơn vị** của người đó.
 - **Bảng công**: ◀ **tháng** ▶; dòng = nhân viên nhóm theo tổ, cột = ngày (Chủ nhật tô nhạt); ký hiệu **✓** đủ · **M** muộn / về sớm · **V** vắng · **P** phép · **T** thiếu ra / vào ca · **!** ngoài bán kính chưa xác nhận · **–** không có ca · **…** ca hôm nay chưa vào; dấu **\*** = có lần bổ sung giờ. Cột tổng **Công · Giờ · Muộn · Vắng · Phép**. Dải **Cần xử lý trước khi xuất lương** (thiếu giờ ra / vào, ngoài bán kính chưa xác nhận, vắng không có đơn nghỉ) – bấm để lọc. Bấm ô → giờ vào / ra, muộn / về sớm + **Bổ sung giờ** (ô T / V) hoặc **Xác nhận hợp lệ** (ô !).
 - **Sổ chấm công**: mọi lần chấm – chỉ xem, không sửa / xóa.
 - **Bổ sung giờ** (quên vào / ra ca): Loại (Ra ca / Vào ca) · **Giờ thực tế\*** · **Lý do\*** (Quên chấm công · Điện thoại hết pin / mất mạng · Máy chấm công lỗi · Khác) · Ghi chú. Chỉ trong khung ca (từ trước giờ vào ca theo quy định tới 3 giờ sau giờ kết thúc) và cho ca trong **3 ngày** gần nhất; ca đã có lần chấm cùng loại thì không bổ sung. Ghi **thêm** một lần chấm "[BỔ SUNG] lý do – ghi bởi …", tính lại đi muộn / về sớm / giờ công; ca thành **Hoàn thành** khi đủ vào + ra (kể cả ca đã Vắng).
@@ -166,7 +166,7 @@ Mục "Đơn đổi ca" đã gộp vào đây (link cũ mở màn này, lọc Đ
   - **Xin nghỉ:** nhân viên (trống = chính bạn; người có quyền Thêm chọn người khác, gõ để tìm) · loại nghỉ · từ – đến ngày · **lý do\***; hiện ngay phép năm còn / sau đơn (loại phép năm), các ca sẽ bị bỏ, người cùng tổ đã xin nghỉ trùng.
   - **Đổi ca:** chọn **thẻ ca của tôi** (ca còn mở 14 ngày tới) → **thẻ ca của đồng nghiệp** (cùng tổ ±7 ngày, đã lọc trùng giờ / phép) · lý do\*.
   - **Nhường ca:** thẻ ca của tôi → **người cùng tổ đang trống** ngày đó · lý do\*.
-- **Người nhận đồng ý trước:** đơn đổi / nhường ca mới ở trạng thái **Chờ người nhận đồng ý**; người nhận nhận tin bot (✅ Đồng ý / ❌ Từ chối) hoặc trả lời ở **Việc của tôi**. Đồng ý → đơn chuyển người duyệt (kiểm lại 2 ca); từ chối → đơn Từ chối, báo người xin; quá **24 giờ** không trả lời → đơn tự hủy, báo người xin.
+- **Người nhận đồng ý trước:** đơn đổi / nhường ca mới ở trạng thái **Chờ người nhận đồng ý**; người nhận nhận thông báo và trả lời (✅ Đồng ý / ❌ Từ chối) ở **Việc của tôi**. Đồng ý → đơn chuyển người duyệt (kiểm lại 2 ca); từ chối → đơn Từ chối, báo người xin; quá **24 giờ** không trả lời → đơn tự hủy, báo người xin.
 - Duyệt nghỉ → ca trong khoảng nghỉ **tự bỏ**; duyệt đổi ca → hệ thống đổi người trên ca. Phép năm = **12 ngày / năm** trừ ngày phép năm đã duyệt trong năm (chỉ cảnh báo khi vượt, không chặn). Không sửa đơn; chỉ người gửi hủy đơn đang chờ.
 
 ## 5. Trạng thái
@@ -209,15 +209,12 @@ Mục "Đơn đổi ca" đã gộp vào đây (link cũ mở màn này, lọc Đ
 | Không lấy được vị trí – hãy cho phép trình duyệt dùng định vị rồi thử lại | Bật định vị |
 
 ### 6.2 Ai tự chấm công được trên web?
-Mọi tài khoản đã gắn với nhân viên: menu **Nhân sự › Việc của tôi** (`hr-my`) có **Chấm công hôm nay** (Vào ca / Ra ca), **Tạo đơn nghỉ**, và nút **Đổi ca** trên từng ca của mình – không cần quyền màn `hr-attendance` / `hr-leave` / `hr-swap` (D-69). Các màn `hr-*` (xem bảng công, đơn của mọi người, lập hộ) vẫn theo ma trận quyền. Ngoài web vẫn chấm được bằng bot (📍 Chấm công).
+Mọi tài khoản đã gắn với nhân viên: menu **Nhân sự › Việc của tôi** (`hr-my`) có **Chấm công hôm nay** (Vào ca / Ra ca), **Tạo đơn nghỉ**, và nút **Đổi ca** trên từng ca của mình – không cần quyền màn `hr-attendance` / `hr-leave` / `hr-swap` (D-69). Các màn `hr-*` (xem bảng công, đơn của mọi người, lập hộ) vẫn theo ma trận quyền. Ngoài ra quét QR tại trạm (trang `/cc`) để chấm.
 
-## 7. Trên bot Telegram
+## 7. Trên điện thoại (bot Telegram đã ngừng từ 21/12/2026 – D-208)
 
-- **📍 Chấm công** (`/chamcong`, nút cố định) – bot xin vị trí → bấm nút **gửi vị trí** của Telegram (không chuyển tiếp vị trí cũ; vị trí quá 120 giây bị từ chối). QR tại bếp (`?start=CHAMCONG`) cũng mở chấm công.
-- **⚡ Ca của tôi** – ca hôm nay, giờ, trạng thái vào / ra.
-- 📅 **Lịch ca** (`/lichca`) – lịch 7 ngày tới.
-- 🏖 **Xin nghỉ** (`/nghi`) – chọn loại nghỉ → ngày bắt đầu (**Hôm nay / Ngày mai / Ngày kia / Ngày khác…** gõ dd/MM) → số ngày → gõ lý do → đơn gửi duyệt.
-- 🔁 **Đổi ca** (`/doica`) – chỉ cho người có tài khoản web.
-- 📝 **Đơn của tôi** (`/donct`) – đơn nghỉ / đổi ca của tôi và trạng thái.
-- 👥 **Ai chưa vào ca** (`/chuavao`) – NS / trưởng đơn vị: danh sách chưa vào ca; nút **✍️ Chấm hộ** từng người (gõ lý do).
-- Thông báo: 🟡 ca đã xác nhận, 🟡 kết quả duyệt đơn, 🟡 người chưa vào ca sau 10′, 16:00 nhắc bàn giao người nghỉ ngày mai.
+- Mở web trên điện thoại (giao diện co giãn): việc hôm nay ở **Trang chủ** và **Việc của tôi**; thao tác làm trên các màn ở mục 2 – 4.
+- Chấm công: quét QR tại trạm (trang `/cc`) hoặc **Việc của tôi** (`hr-my`) › **Chấm công hôm nay**.
+- Ca của tôi, lịch ca, đơn nghỉ / đổi ca của tôi: **Việc của tôi**; tạo đơn nghỉ, đổi ca cũng tại đó.
+- Ai chưa vào ca, chấm hộ (có lý do): màn **Chấm công** (`hr-attendance`).
+- Thông báo (qua thông báo web (`00_CHUNG.md` mục **Thông báo sau khi bỏ bot**)): 🟡 ca đã xác nhận, 🟡 kết quả duyệt đơn, 🟡 người chưa vào ca sau 10′, 16:00 nhắc bàn giao người nghỉ ngày mai.

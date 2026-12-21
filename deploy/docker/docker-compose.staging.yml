@@ -184,7 +184,6 @@ services:
       TZ: Asia/Ho_Chi_Minh
       Messaging__ApiBaseUrl: http://api:8080
       Messaging__ClientKey: ${MESSAGING_CLIENT_KEY:-}
-      Messaging__WebUrl: ${WEB_URL:-}                # AI-25.3: nút 🌐 Mở trên web của 💬 Hỏi nhanh (https://…; trống = không nút)
     expose:
       - "8080"
     restart: unless-stopped

@@ -10,7 +10,7 @@ updated: 2026-12-04
 
 
 - Nhóm quyền: **OPS-KIT** (1.3 Bếp trung tâm – bếp trưởng, trưởng ca, tổ trưởng các tổ Sơ chế, Nấu, Cơm / Canh, Chia suất / Đóng gói, Vệ sinh, QA bếp).
-- Bot dùng: **Vận hành** (phân hệ 🍳 Bếp) – kênh chính của công nhân và tổ trưởng; QR dán ở dây chuyền / bàn nấu. Bếp trưởng được cấp thêm bot **Điều hành**.
+- Bot: đã ngừng (D-208) – làm việc trên web (mở được trên điện thoại), tin nhận qua thông báo (mục 7). Công nhân, tổ trưởng dùng web trên điện thoại / máy tính bảng tại bếp.
 - Việc chính: chạy mẻ theo bảng điều độ (bắt đầu → đo nhiệt độ lõi → nấu xong + sản lượng → lưu mẫu), checklist ATTP theo ca, ghi hao hụt, theo dõi lệnh sản xuất.
 
 ## 2. Màn hình được dùng
@@ -70,14 +70,14 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 
 | Thời điểm | Việc | Ở đâu |
 |---|---|---|
-| 15′ trước ca | Nhận **Thẻ ca** trên bot (ca, việc chính, checklist, việc tồn) | bot |
-| Vào ca | **📍 Chấm công** (bot, gửi vị trí) | bot |
+| Trước ca | Xem ca, việc chính, checklist, việc tồn ở **Trang chủ** / **Việc của tôi** (Thẻ ca của bot đã bỏ – D-208) | Trang chủ |
+| Vào ca | **Chấm công**: quét QR tại trạm (trang `/cc`) hoặc **Việc của tôi** | `/cc`, `hr-my` |
 | Đầu ca | Kiểm kho đã xuất nguyên liệu cho mẻ (tab Nguyên liệu & an toàn) | `prod-batch` |
-| Từng mẻ | **Bắt đầu nấu** → **Kết thúc nấu** (đo nhiệt độ lõi ≥ 70 °C + sản lượng) → **Ghi lưu mẫu** | `prod-batch` / bot |
-| Theo hạn | Checklist ATTP của ca | `qc-checklist-result` / bot |
+| Từng mẻ | **Bắt đầu nấu** → **Kết thúc nấu** (đo nhiệt độ lõi ≥ 70 °C + sản lượng) → **Ghi lưu mẫu** | `prod-batch` |
+| Theo hạn | Checklist ATTP của ca | `qc-checklist-result` |
 | Sau QC đạt | **Tạo lệnh đóng gói** (hoặc tổ đóng gói tự lập) | `prod-batch` |
 | Có dư / hỏng | **Ghi hao hụt** | `prod-batch` / `prod-waste` |
-| Ra ca | **📍 Chấm công** ra ca | bot |
+| Ra ca | **Chấm công** ra ca (QR `/cc` hoặc Việc của tôi) | `/cc`, `hr-my` |
 
 ## 4. Thao tác từng bước
 
@@ -141,7 +141,7 @@ Màn **Mẻ nấu** xem **một ngày** (◀ ngày ▶ hoặc chọn ngày) và 
 | Đạt | **Tạo lệnh đóng gói** | Sinh lệnh đóng gói từ mẻ (chia số phần đạt cho các đơn Đã chốt / Đang SX của ngày) |
 | Đạt | **Loại mẻ** | Ghi chú bắt buộc |
 
-**Nhiệt độ lõi:** ngưỡng đạt hiện trên hộp nhập (cấu hình, mặc định **≥ 70 °C**); ô nhiệt độ để trống, nhập số đo thật. Đo dưới ngưỡng: hiện ô **Hành động khắc phục** (bắt buộc, vd. *gia nhiệt lại 10 phút*) – trên bot, đo dưới ngưỡng thì bot hiện nút **hành động khắc phục** hay gặp (✏️ Khác… mới phải gõ). Mẻ chưa cho Đạt QC được tới khi đo lại đạt.
+**Nhiệt độ lõi:** ngưỡng đạt hiện trên hộp nhập (cấu hình, mặc định **≥ 70 °C**); ô nhiệt độ để trống, nhập số đo thật. Đo dưới ngưỡng: hiện ô **Hành động khắc phục** (bắt buộc, vd. *gia nhiệt lại 10 phút*). Mẻ chưa cho Đạt QC được tới khi đo lại đạt.
 
 ### 4.3 Bảng sản xuất ngày & lệnh sản xuất (UI-6.24 – menu Sản xuất còn 4 mục: Kế hoạch sản xuất · Mẻ nấu · Hao hụt · Dây chuyền & trạm bếp)
 - Màn **Mẻ nấu** giữ bảng điều độ ca × dây chuyền; nút **Bảng sản xuất ngày** mở trang kế hoạch của ngày đang xem (ma trận món × ca, tiến độ mẻ) – xem `03_KE_HOACH.md` mục 4.7.
@@ -149,7 +149,7 @@ Màn **Mẻ nấu** xem **một ngày** (◀ ngày ▶ hoặc chọn ngày) và 
 - **Dây chuyền & trạm bếp** (UI-6.26, D-107) – 2 tab:
   - **Dây chuyền**: mỗi dây chuyền có Tên, **Công suất (suất / mẻ)**, **Thời gian 1 mẻ (phút)**, **Nhóm món đang gán**, Trạng thái. Khi ra lệnh sản xuất, mỗi món nấu ở **dây chuyền của nhóm món** (nhóm con trống → nhóm cha): số mẻ = suất ÷ công suất (làm tròn lên), mỗi mẻ đúng số phút của dây chuyền. Nhóm chưa gán (hoặc dây chuyền đã ngừng) → món nấu **1 mẻ** + cảnh báo "Món X (nhóm Y) chưa gán dây chuyền – nấu 1 mẻ".
   - Đầu màn cảnh báo "N nhóm món chưa gán dây chuyền" + nút **Gán nhanh** (bảng nhóm món × ô chọn dây chuyền, lưu một lần). **Thêm dây chuyền / Sửa**: Tên*, Công suất*, Thời gian 1 mẻ*, Trạng thái, **Nhóm món** (tick nhiều – tick nhóm đang ở dây chuyền khác = chuyển sang), Ghi chú; mã tự sinh DC-NNN. Dây chuyền Ngừng hoạt động không gán được cho nhóm.
-  - **Bàn nấu** (trước là Trạm bếp): Mã, Tên bàn nấu, Khu vực, Ghi chú, Trạng thái + **In QR** – không còn tọa độ / bán kính. Bắt đầu mẻ không hỏi bàn nấu (bot / QR vẫn ghi kèm). Link cũ `#/prod-workstation` mở tab này.
+  - **Bàn nấu** (trước là Trạm bếp): Mã, Tên bàn nấu, Khu vực, Ghi chú, Trạng thái + **In QR** – không còn tọa độ / bán kính. Bắt đầu mẻ không hỏi bàn nấu. Link cũ `#/prod-workstation` mở tab này.
   - Ở màn **Món ăn**, cột nhóm bên trái hiện dây chuyền của từng nhóm (cam = chưa gán); ⋯ → **Gán dây chuyền**.
 - Lệnh sản xuất không tạo tay; **lệnh tự đóng** khi mẻ cuối đóng gói / loại (chênh lệch, giá thành, trả nguyên liệu giữ chỗ dư). Chi tiết trang lệnh: `03_KE_HOACH.md` mục 4.8.
 
@@ -188,7 +188,7 @@ Màn chính của tổ bếp trên máy tính bảng: **một mẻ một dòng, 
 | Mẻ | Kế hoạch → Đang nấu → Chờ QC → Đạt / Không đạt → Đã đóng gói; Hủy |
 | QC mẻ | Đạt / Tạm giữ / Từ chối |
 | Lệnh SX | Kế hoạch → Phát hành → Đang SX → Hoàn thành → Đóng; Hủy |
-| Công đoạn | Chưa làm → Đang làm → Đã xong (nút **Bắt đầu / Xong** ở tab Công đoạn trên web, hoặc trên thẻ mẻ ở bot) |
+| Công đoạn | Chưa làm → Đang làm → Đã xong (nút **Bắt đầu / Xong** ở tab Công đoạn trên web) |
 
 ## 6. Lỗi / cảnh báo thường gặp
 
@@ -200,7 +200,7 @@ Màn chính của tổ bếp trên máy tính bảng: **một mẻ một dòng, 
 | Số phần nấu được phải lớn hơn 0… | Nhập sản lượng |
 | Mẻ đã ghi lưu mẫu lúc … | Đã lưu – không cần ghi lại |
 | Chỉ … khi mẻ ở trạng thái … | Làm đúng thứ tự Bắt đầu → Kết thúc → QC |
-| Mẻ …: phải xong công đoạn Nấu trước khi nấu xong mẻ | Mở mẻ → tab **Công đoạn** → **Bắt đầu / Xong** từng công đoạn theo thứ tự (trên bot: nút **▶️ Bắt đầu …** / **⏹ Xong …** trên thẻ mẻ) |
+| Mẻ …: phải xong công đoạn Nấu trước khi nấu xong mẻ | Mở mẻ → tab **Công đoạn** → **Bắt đầu / Xong** từng công đoạn theo thứ tự |
 | Mẻ có tiêu chí ATTP trọng yếu chưa đạt | QA kiểm lại tiêu chí sau khắc phục |
 | Cảnh báo: mẻ … chưa có phiếu xuất nguyên liệu đã ghi sổ | Báo kho xuất nguyên liệu |
 | Đang tải dữ liệu mẻ – thử lại sau giây lát | Bấm lại sau vài giây |
@@ -209,19 +209,17 @@ Màn chính của tổ bếp trên máy tính bảng: **một mẻ một dòng, 
 | Mẻ … đang … – không xuất thêm nguyên liệu | Mẻ đã qua Đang nấu (Chờ QC / Đạt / Hủy…) – chỉ xem |
 | …: chưa xác định kho xuất – chọn kho | Nguyên liệu không còn tồn ở kho nào – nhập kho / chuyển kho trước |
 
-## 7. Trên bot Telegram
+## 7. Trên điện thoại (bot Telegram đã ngừng từ 21/12/2026 – D-208)
 
-Phân hệ **🍳 Bếp** (bot Vận hành):
-- 🍳 **Mẻ cần làm** (`/me`) – mặc định mẻ **ca hiện tại** của tổ tôi (mẻ trễ / nhiệt độ chưa đạt lên đầu), 6 mẻ / trang, **📋 Xem tất cả** để xem cả ngày. Mỗi mẻ: **▶️ Bắt đầu**; mẻ Đang nấu có **hàng nhiệt độ lõi 70° 72° 75° 78° 80° bấm 1 chạm** hoặc **🌡 Nhiệt độ khác** (màn số: −10 / −1 / +1 / +10 rồi ✅ Xác nhận); **✅ Xong mẻ** (số suất điền sẵn theo kế hoạch, chỉnh trên màn số); **♻️ Ghi thừa**, **➕ Nấu thêm** (màn số + nút lý do); **🧪 Lưu mẫu**, **🔄 Làm mới**. Ghi nhanh nhiệt độ: **⭐ Mẻ cần làm → ME-… → 78°** (3 chạm). Sau mỗi thao tác, đầu thẻ hiện dòng **✅ … · HH:mm** và thẻ giữ nút bước kế tiếp; **◀ Quay lại** về đúng màn trước, không lặp lại thao tác ghi. Mẻ đang nấu có theo dõi công đoạn: thẻ hiện dòng **Công đoạn: Sơ chế ✅ → Nấu ⏳ → Chia suất** và một nút cho công đoạn hiện tại – **▶️ Bắt đầu <công đoạn>** hoặc **⏹ Xong <công đoạn>** (làm lần lượt theo thứ tự).
-- 📈 **Tiến độ ca** (`/tiendo`) – suất đạt / kế hoạch hôm nay.
-- **QR dây chuyền / bàn nấu** (`?start=LINE_<mã>`): mở mẻ đang nấu / chờ nấu tại đó.
-- **✅ Xong mẻ** trên bot ghi luôn **sản lượng** (số suất trên màn số) → mẻ sang Chờ QC, QA cho Đạt được ngay. Mẻ Chờ QC chưa có sản lượng (kết thúc từ bản cũ): ngăn chi tiết mẻ trên web có nút **Ghi sản lượng**.
-- Thông báo: 🔴 mẻ trễ > 15′, 🔴 nhiệt độ lõi < 70 °C, 🔴 lỗi trọng yếu checklist, 🟡 checklist sắp hạn, 🟡 người tổ chưa vào ca, 🟡 kế hoạch đã duyệt.
+- Mở web trên điện thoại (giao diện co giãn): việc hôm nay ở **Trang chủ** và **Việc của tôi**; thao tác làm trên các màn ở mục 2 – 4.
+- Làm mẻ trên màn **Mẻ sản xuất** (`prod-batch`): Bắt đầu, nhiệt độ lõi, Xong mẻ (sản lượng), công đoạn, ghi thừa / nấu thêm, lưu mẫu. Mẻ Chờ QC chưa có sản lượng: ngăn chi tiết mẻ có nút **Ghi sản lượng**.
+- Mã QR in trước đây để mở bot (kệ / vị trí, dây chuyền, xe, phiếu in) không còn mở bot – tra trên web bằng ô tìm kiếm đầu trang hoặc màn tương ứng. QR chấm công (trang `/cc`) và tem lô vẫn dùng.
+- Thông báo (qua thông báo web (`00_CHUNG.md` mục **Thông báo sau khi bỏ bot**)): 🔴 mẻ trễ > 15′, 🔴 nhiệt độ lõi < 70 °C, 🔴 lỗi trọng yếu checklist, 🟡 checklist sắp hạn, 🟡 người tổ chưa vào ca, 🟡 kế hoạch đã duyệt.
 
 ## 8. Sơ chế trước khi nấu (SCB-1.4, D-161 c)
 
 - Sơ chế **Đầy đủ** là chế độ chuẩn (KHO-6, D-192): **Tổ sơ chế** cân hàng sau sơ chế ở **Việc kho hôm nay › tab Sơ chế** (xem HDSD 05 – Kho, mục 11): gõ số kg sau sơ chế trên dòng → hao hụt, chia NCC; thông báo sau khi ghi nêu số + đơn vị + hao hụt và mốc so (PREP-2), vd *Đã ghi 95 kg Gà sau sơ chế – hao hụt 9,8 % (trung bình 30 ngày 8,1 %) – chờ Kho nhập kho*; cột Nhà cung cấp gộp tên trùng; hàng lỗi NCC → **Tách lỗi…**. Tổ sơ chế không nhập kho – Nhân viên kho (khác người cân) nhập kho dạng sơ chế, rồi mới xuất cho bếp. Mẻ nấu không còn công đoạn Sơ chế, bắt đầu ở Nấu.
-- Khi đó **mẻ nấu bỏ công đoạn Sơ chế** – mẻ bắt đầu ở **Nấu** (trên web và bot, dòng công đoạn không còn "Sơ chế").
+- Khi đó **mẻ nấu bỏ công đoạn Sơ chế** – mẻ bắt đầu ở **Nấu** (trên web, dòng công đoạn không còn "Sơ chế").
 - **Ngày đo đối chứng (SCB-1.4b):** màn Sơ chế hôm nay báo "Hôm nay đo đối chứng: … – sơ chế riêng NCC A / NCC B" → sơ chế riêng hàng từng NCC, cân riêng, nhập số sau từng dòng. Không làm được → bấm Nhập kho, nhập lý do bỏ qua.
 - Có thể **quét tem lô** hàng thô ngay tại khu sơ chế để đưa lô vào phiếu (ô quét đầu màn).
 

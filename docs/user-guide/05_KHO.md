@@ -6,11 +6,11 @@ updated: 2026-11-28
 # 05 – Kho (nhận hàng, tồn kho, lô, xuất kho, kiểm kê)
 
 ## 1. Bạn là ai
-> **BIZ-2.5 – Phiếu xuất theo ca:** phát hành lệnh SX → hệ thống tạo sẵn **phiếu xuất Nháp** cho mọi lệnh của ca (số = số đã giữ chỗ, lô FEFO phân bổ sẵn), bot kho nhận "Phiếu xuất ca … sẵn sàng". **Chứng từ kho › tab Xuất kho** (người có quyền Sửa xuất kho – KHO-5.0) có khối **Phiếu xuất theo ca** (ca chưa ghi sổ trong 7 ngày): quét lô / ghi sổ / hủy từng phiếu Nháp ở bảng dưới rồi bấm **Ghi sổ cả ca** một lần; người chỉ Xem không thấy các nút này. Kho xuất = kho có nhiều tồn nhất cho nguyên liệu của lệnh.
+> **BIZ-2.5 – Phiếu xuất theo ca:** phát hành lệnh SX → hệ thống tạo sẵn **phiếu xuất Nháp** cho mọi lệnh của ca (số = số đã giữ chỗ, lô FEFO phân bổ sẵn), nhân viên kho nhận thông báo "Phiếu xuất ca … sẵn sàng". **Chứng từ kho › tab Xuất kho** (người có quyền Sửa xuất kho – KHO-5.0) có khối **Phiếu xuất theo ca** (ca chưa ghi sổ trong 7 ngày): quét lô / ghi sổ / hủy từng phiếu Nháp ở bảng dưới rồi bấm **Ghi sổ cả ca** một lần; người chỉ Xem không thấy các nút này. Kho xuất = kho có nhiều tồn nhất cho nguyên liệu của lệnh.
 
 
 - Nhóm quyền: **Nhân viên kho** (OPS-WH – ghi sổ nhập / xuất, kiểm kê; MENU-5 D-79); **Nhân viên kho bảo quản** (OPS-KSTORE – KHO-2.1, D-164 a: giữ kho bán thành phẩm / đồ sơ chế ở nhà máy; xem tồn, lô, sổ kho, kiểm kê kho mình; nhận / giao hàng chuyển kho khi có màn Chuyển kho – KHO-2.5); **Trưởng mua hàng & kho** (OPS-SCM-HEAD) duyệt kiểm kê cấp 1. Quyền từng màn: `docs/claude/MENU5_MATRIX.md`.
-- Bot dùng: **Vận hành** (phân hệ 📦 Kho & mua hàng); QR dán ở kệ / vị trí kho.
+- Bot: đã ngừng (D-208) – làm việc trên web (mở được trên điện thoại), tin nhận qua thông báo (mục 7).
 - Việc chính: nhận hàng theo PO, ghi sổ nhập kho sau QC, theo dõi tồn theo lô (FEFO), xuất nguyên liệu cho sản xuất, chuyển kho, điều chỉnh tồn, kiểm kê, xử lý lô hết hạn, truy xuất.
 
 **Nguyên tắc sổ kho:** tồn kho tính từ **sổ cái giao dịch**, không sửa trực tiếp. Mọi thay đổi đi qua phiếu nhập, phiếu xuất, chuyển kho, điều chỉnh, kiểm kê. Bút toán đã ghi **không sửa, không xóa** được.
@@ -131,12 +131,12 @@ Không làm: kết luận QA, đặt mua, duyệt hủy, quản lý kho bảo qu
 | Giờ | Việc | Màn |
 |---|---|---|
 | 00:15 | Hệ thống tự chuyển lô quá hạn → **Hết hạn** + ghi hủy tồn | tự động |
-| Sáng | Xem cận date / dưới tồn tối thiểu (chuông, bot) | Tồn kho (tab Theo nguyên liệu / Theo lô) |
+| Sáng | Xem cận date / dưới tồn tối thiểu (chuông, thông báo) | Tồn kho (tab Theo nguyên liệu / Theo lô) |
 | Khi hàng về | **Kho hôm nay › Chờ nhận** → **Nhận hàng** (cân, nhiệt độ, lô) → **Lưu**; QA kết luận sau | `scm-today` |
 | Trước giờ nấu | **Xuất kho** phần nguyên liệu đã giữ chỗ cho lệnh SX | `scm-issue` |
 | Khi hàng về sau | **Giữ chỗ bổ sung** cho lệnh còn thiếu | Xuất kho › tab Giữ chỗ nguyên liệu |
 | Định kỳ | **Kiểm kê** | `scm-stockcount` |
-| 21:00 | Bot gửi nguyên liệu cần cho ngày mai | bot |
+| 21:00 | Thông báo nguyên liệu cần cho ngày mai | thông báo |
 
 ## 4. Thao tác từng bước
 
@@ -144,7 +144,7 @@ Không làm: kết luận QA, đặt mua, duyệt hủy, quản lý kho bảo qu
 1. **Kho hôm nay › tab Chờ nhận**: mỗi NCC hẹn giao hôm nay / quá hẹn → **Nhận hàng**. Đơn khác: nút đầu trang **Nhận theo số đơn / hóa đơn…** (gõ số đơn mua hoặc số hóa đơn NCC), hoặc gõ ở ô tìm của màn. Danh sách phiếu nhận nằm ở **Chứng từ kho › tab Nhận hàng** – chỉ tra cứu, không nhận hàng ở đó.
 2. Form nhận gộp mọi đơn còn mở của NCC (có từ 2 đơn thì hiện ô **Đơn mua chờ nhận (hôm nay và sắp tới)** – bỏ tick đơn không giao hôm nay). Đơn đã quá hẹn: nhãn đỏ **Quá hẹn n ngày** ở tiêu đề. Đầu form 3 ô: **Kho nhận** (chỉ kho nhận hàng NCC; kho dữ liệu thử [DEMO] không hiện), **Số hóa đơn / phiếu giao NCC**, **Nhiệt độ thùng xe** (khi có hàng mát / đông).
    - **① Hàng cân** (hàng tính theo kg / g…, hàng cần sơ chế): ô **Thực nhận** đã điền sẵn số còn phải nhận (chữ xám, *chờ xác nhận*). Cân xong, đúng số → bấm **✓ khớp** ở dòng, hoặc **Đã cân – khớp n dòng** cho mọi dòng còn chờ. Lệch → gõ số cân thật (gõ số = đã xác nhận). Cột **Chênh lệch** tự tính.
-   - Dòng có nhãn đỏ **Cân thật**: hệ thống chọn ngẫu nhiên 2 dòng mỗi NCC mỗi ngày – ô để trống, **bắt buộc gõ số cân**, "Đã cân – khớp" không điền dòng này. Cố gửi theo số đặt → *Dòng Cân thật phải gõ số cân thực tế, không xác nhận theo số đặt: …* (cả trên bot).
+   - Dòng có nhãn đỏ **Cân thật**: hệ thống chọn ngẫu nhiên 2 dòng mỗi NCC mỗi ngày – ô để trống, **bắt buộc gõ số cân**, "Đã cân – khớp" không điền dòng này. Cố gửi theo số đặt → *Dòng Cân thật phải gõ số cân thực tế, không xác nhận theo số đặt: …* 
    - **② Hàng đóng gói** (cái / hộp / gói…): đã điền sẵn theo **số còn phải nhận** hoặc **phiếu giao NCC** (đổi ở ô "Đã điền sẵn theo"; phiếu giao NCC = tải Excel mẫu đã điền). Dòng đúng không cần làm gì. Đơn nhiều dòng thì khối gập lại – bấm **Xem / sửa**; ô **Tìm** (Enter nhảy tới ô số), **Chỉ dòng chênh lệch (n)**, **Dán cột số từ Excel…** (2 cột mã hàng hoặc tên + số thực nhận; xem trước, mã không khớp bỏ qua). Mỗi lần hiện tối đa 60 dòng – dùng ô tìm để tới dòng khác.
    - **Giao sơ chế** (dòng cần sơ chế): mặc định tích – **Lưu là hàng sang Tổ sơ chế ngay**, kể cả hàng có nhãn **Hậu kiểm ưu tiên** (QA kiểm sau, không chờ QA – KHO-6, D-192 c). Bỏ tích = để lại kho, giao sau bằng nút **Giao sơ chế** trên dòng ở tab Nhận hàng (có **Hoàn tác** 10 giây). Thông báo sau khi lưu: *Đã lập n phiếu nhập: n đã ghi sổ, n dòng đã giao Tổ sơ chế*.
    - Bản cài **chưa bật sơ chế đầy đủ** (Tắt / Chỉ đo): form nhận và Việc kho hôm nay có dòng báo *Bản cài chưa bật sơ chế đầy đủ – hàng nhận xong vào thẳng kho hàng hóa, không có bước giao Tổ sơ chế…* – hàng cần sơ chế nhập kho như hàng thường.
@@ -304,18 +304,18 @@ Mỗi lô có **một mã** (số lô `LO-…`, in cả bằng chữ dưới QR)
 | Tồn kho được tính từ sổ cái – không thêm / sửa / xóa trực tiếp | Dùng điều chỉnh / kiểm kê |
 | Phải thỏa Tồn tối thiểu ≤ Tồn an toàn ≤ Điểm đặt hàng ≤ Tồn tối đa | Sửa chính sách tồn |
 
-## 7. Trên bot Telegram
+## 7. Trên điện thoại (bot Telegram đã ngừng từ 21/12/2026 – D-208)
 
-Phân hệ **📦 Kho & mua hàng** (bot Vận hành): 📦 Tồn dưới mức (`/ton`), ⌛ Cận date (`/candate`), 🥬 NL ngày mai (`/nlmai`), 🧾 PO sắp về / trễ (`/po`), 🚛 Hàng về hôm nay (`/hangve`).
-- **QR ở kệ / vị trí** (`?start=LOC_<mã vị trí>`): tồn tại vị trí + lô cận date.
-- **QR trên phiếu in** (phiếu nhập, phiếu xuất, phiếu kiểm kê): mở đúng phiếu trên bot.
-- Thông báo: dưới tồn tối thiểu, lô cận / hết hạn, 21:00 nguyên liệu cho ngày mai, 🔴 QC đầu vào không đạt, IoT nhiệt độ kho ngoài ngưỡng.
+- Mở web trên điện thoại (giao diện co giãn): việc hôm nay ở **Trang chủ** và **Việc của tôi**; thao tác làm trên các màn ở mục 2 – 4.
+- Tồn dưới mức, cận date, nguyên liệu ngày mai, PO sắp về / trễ, hàng về hôm nay: xem trên các màn ở mục 2.
+- Mã QR in trước đây để mở bot (kệ / vị trí, dây chuyền, xe, phiếu in) không còn mở bot – tra trên web bằng ô tìm kiếm đầu trang hoặc màn tương ứng. QR chấm công (trang `/cc`) và tem lô vẫn dùng.
+- Thông báo (qua thông báo web (`00_CHUNG.md` mục **Thông báo sau khi bỏ bot**)): dưới tồn tối thiểu, lô cận / hết hạn, 21:00 nguyên liệu cho ngày mai, 🔴 QC đầu vào không đạt, IoT nhiệt độ kho ngoài ngưỡng.
 
 ## 8. Trả hàng NCC (ACC-5, D-131 i) – `scm-supplier-return`
 
 Trả lại NCC hàng **đã nhập kho** bị hỏng, sai quy cách, gần / quá hạn hoặc giao thừa. Hàng bị loại ngay lúc nhận thì ghi số loại ở phiếu nhận, không lập phiếu trả.
 
-1. **Nhân viên kho** (Kho › Trả hàng NCC) → **Lập phiếu trả** → tìm lô (mã lô, nguyên liệu, NCC, số phiếu nhận) → chọn lô → nhập **Số trả** (không vượt tồn còn trả được) + **Lý do** (Hàng hỏng / biến chất · Sai quy cách · Gần / quá hạn dùng · Giao thừa) + ghi chú → **Lập phiếu trả**. Lô chuyển **Tạm giữ** (không xuất cho sản xuất), bot Vận hành báo Mua hàng.
+1. **Nhân viên kho** (Kho › Trả hàng NCC) → **Lập phiếu trả** → tìm lô (mã lô, nguyên liệu, NCC, số phiếu nhận) → chọn lô → nhập **Số trả** (không vượt tồn còn trả được) + **Lý do** (Hàng hỏng / biến chất · Sai quy cách · Gần / quá hạn dùng · Giao thừa) + ghi chú → **Lập phiếu trả**. Lô chuyển **Tạm giữ** (không xuất cho sản xuất), hệ thống thông báo Mua hàng.
 2. **Mua hàng** hỏi NCC → mở phiếu → **NCC đồng ý** hoặc **NCC không nhận** (ghi lý do – lô bỏ tạm giữ).
 3. NCC đến nhận hàng → **Nhân viên kho** mở phiếu → **Ghi sổ – NCC đã nhận hàng** → tồn kho giảm (sổ kho "Trả lại", giá lô). Kế toán thấy chứng từ **Trả lại hàng mua**.
 4. Chưa ghi sổ thì **Hủy phiếu** được (lý do bắt buộc) – lô bỏ tạm giữ.
@@ -323,20 +323,20 @@ Trả lại NCC hàng **đã nhập kho** bị hỏng, sai quy cách, gần / qu
 - Số phiếu dạng **TH-yyMMdd-xxxx**; trạng thái: Chờ NCC xác nhận → NCC đồng ý – chờ giao trả → Đã trả – đã ghi sổ (hoặc NCC không nhận / Đã hủy). Phiếu hiện cả ở Chất lượng › Sự cố NCC (loại "Trả hàng NCC") nhưng chỉ đổi trạng thái ở màn này.
 - Ảnh hàng lỗi / biên bản: tải lên ở mục **Ảnh hàng lỗi / biên bản** trong chi tiết phiếu (Nhân viên kho, Mua hàng đều làm được).
 - Mở nhanh: nút **Trả hàng NCC** ở trang chi tiết phiếu nhận (đã ghi sổ) hoặc trang lô → hộp lập phiếu đã lọc sẵn phiếu / lô đó.
-- Mua hàng bấm thẳng **✅ NCC đồng ý / ⛔ NCC không nhận** trên tin bot Vận hành (không nhận → bot hỏi lý do).
+- Mua hàng bấm **✅ NCC đồng ý / ⛔ NCC không nhận** trên phiếu trả ở web (không nhận → nhập lý do). Nút trên tin bot đã bỏ (D-208).
 - Lỗi thường gặp: "Số trả vượt tồn còn trả được của lô: tối đa …" (trừ phần đang chờ trả ở phiếu khác) · "Lô này không gắn nhà cung cấp" · "Kỳ kế toán tháng … đã khóa".
 
 ## 9. Phiếu xuất bao bì tự lập (ACC-6, D-131 j)
 
 - Khi Bếp ghi kết quả đóng gói, hệ thống lập **phiếu xuất Nháp "Xuất bao bì"** theo ca = suất đạt × định mức (Đóng gói & Giao hàng › Định mức bao bì). Phiếu nằm ở **Kho › Xuất kho**, ghi chú "Xuất bao bì <buổi> ca … ngày … – … suất đạt × định mức".
-- Nhân viên kho kiểm, **sửa số** nếu dùng thực tế khác, rồi Ghi sổ; không làm gì thì **23:30** job tự ghi sổ phiếu của ca đã hết giờ (lỗi thì bot báo Nhân viên kho).
-- Vật tư thiếu tồn không đưa vào phiếu, bot báo Mua hàng (nút 🛒 Tạo yêu cầu mua → Mua hàng đưa vào phiếu mua).
+- Nhân viên kho kiểm, **sửa số** nếu dùng thực tế khác, rồi Ghi sổ; không làm gì thì **23:30** job tự ghi sổ phiếu của ca đã hết giờ (lỗi thì thông báo Nhân viên kho).
+- Vật tư thiếu tồn không đưa vào phiếu, hệ thống thông báo Mua hàng để đưa phần thiếu vào phiếu mua (nút 🛒 Tạo yêu cầu mua trên tin bot đã bỏ – D-208).
 
 ## 10. Nhận hàng theo nhà cung cấp (UI-6.50, D-132 → KHO-3.6 → KHO-3.7)
 
 Làm theo **mục 4.1** (Kho hôm nay › Chờ nhận → Nhận hàng). Form gộp mọi đơn còn mở của NCC; mỗi đơn mua một phiếu nhập (đơn cũ trước).
 - **Điện thoại:** dòng hiện dạng thẻ. Web không dùng camera.
-- **QR trên đơn mua in:** Mua hàng in đơn (PDF – "In đơn (PDF, có QR)") gửi NCC in kèm khi giao. Nhân viên kho quét QR → bot Vận hành mở nhận hàng của NCC đó (hoặc 📦 Nhận hàng theo NCC – `/nhanhang`). **Nhận đủ** trên bot hỏi số cân từng dòng **Cân thật** (trả lời tin nhắn bằng số kg) rồi mới lưu. Lệch số / lô → làm trên web. Bot cũng áp các chặn ở 4.1 (kho bảo quản, người nhận không tự kết luận QA).
+- **QR trên đơn mua in:** Mua hàng in đơn (PDF – "In đơn (PDF, có QR)") gửi NCC in kèm khi giao. Nhận hàng làm trên web (mục 4.1, cùng các chặn: dòng Cân thật, kho bảo quản, người nhận không tự kết luận QA). Đường quét QR mở bot nhận hàng đã bỏ (D-208).
 - Nút **Phiếu giao NCC (Excel)** ở trang đơn mua: tải mẫu để thu mua gửi NCC.
 
 ## 11. Sơ chế hôm nay (SCB-1.4, D-161 c) – `scm-prep`
@@ -382,14 +382,14 @@ Chỉ có khi bản cài bật sơ chế (cấu hình **Chỉ đo** hoặc **Đ�
 - Mức tối thiểu: lấy **Định mức theo kho** (cộng các Kho có định mức); nguyên liệu chưa có định mức theo kho → lấy *Tồn tối thiểu* ở danh mục nguyên liệu. Ví dụ: gà tối thiểu 10 kg, còn 4 kg thô + 3 kg sơ chế ở Kho + 2 kg ở kho bảo quản = 9 kg → **Dưới tối thiểu**.
 - Có **đơn mua đang chờ giao** (Đã duyệt / Đã gửi NCC / Nhận một phần) → hiện **Đã đặt, chờ về** kèm số đơn + ngày giao, không báo nữa, không đếm vào chuông.
 
-**Báo 1 lần:** khi nguyên liệu vừa tụt dưới mức (sau khi ghi sổ xuất kho, và lần quét 05:20 hằng ngày), bot Vận hành gửi **một tin** cho nhóm cấu hình `Inventory:MinStockAlertGroups` (mặc định Nhân viên kho, Mua hàng, Trưởng mua hàng & kho + khối Kinh doanh). Còn dưới mức thì không nhắc lại; nhập hàng rồi lại tụt dưới mức → báo lần mới.
+**Báo 1 lần:** khi nguyên liệu vừa tụt dưới mức (sau khi ghi sổ xuất kho, và lần quét 05:20 hằng ngày), hệ thống gửi **một thông báo** cho nhóm cấu hình `Inventory:MinStockAlertGroups` (mặc định Nhân viên kho, Mua hàng, Trưởng mua hàng & kho + khối Kinh doanh). Còn dưới mức thì không nhắc lại; nhập hàng rồi lại tụt dưới mức → báo lần mới.
 
 **Xem và tạo yêu cầu mua:**
 1. **Kho hôm nay** → ô đầu màn **N dưới tồn tối thiểu · M đã đặt, chờ về** → hộp **Nguyên liệu dưới tồn tối thiểu**: tồn (Kho + kho bảo quản), tối thiểu / tối đa, trạng thái, NCC ưu tiên.
 2. Người có quyền **Thêm** ở màn **Mua hàng** (Mua hàng, Trưởng mua hàng & kho) thấy cột **Yêu cầu mua**: số điền sẵn = **tối đa − tồn**; chưa có mức tối đa thì ô trống – tự nhập. Tích dòng cần → **Tạo yêu cầu mua** → yêu cầu mua (số `MH-…`) hiện ở ô **thiếu** của Mua hàng › Kế hoạch mua tuần kèm nguồn; Mua hàng đưa vào phiếu mua (PM-1, D-180 i). **Không bắt buộc** – Mua hàng vẫn tự rà và lập phiếu.
 3. **Tải Excel** (quyền Xuất Tồn kho) – cũng có ở Tồn kho › nút **Excel dưới tối thiểu**: cột Tồn Kho, Tồn kho bảo quản, Tổng tồn, Tối thiểu, Thiếu so tối thiểu, Tối đa, Gợi ý mua, NCC ưu tiên, Trạng thái, Đơn mua chờ về.
 - Tồn kho › tick **Chỉ nguyên liệu dưới mức tồn** vẫn xem theo **từng kho** (mức tồn của kho đó) – dùng để soát từng kho; cảnh báo chung theo mã gốc như trên.
-- **Bot sáng:** bản tin kho 05:30 – khối "Dưới tồn tối thiểu" dùng cùng quy tắc (cột Tồn, Tối thiểu, Kho / Kho + kho bảo quản).
+- **Bản tin sáng (thông báo):** bản tin kho 05:30 – khối "Dưới tồn tối thiểu" dùng cùng quy tắc (cột Tồn, Tối thiểu, Kho / Kho + kho bảo quản).
 
 ## 13. Chờ in tem (KHO-2.3, D-164 d) – `scm-label`
 Dùng chung cho **Nhân viên kho** và **Nhân viên kho bảo quản** (cần quyền **In** ở Chờ in tem). Lô **còn tồn** trong kho mình phụ trách mà **chưa in tem** nằm ở đây; lô đã xuất hết không cần in.

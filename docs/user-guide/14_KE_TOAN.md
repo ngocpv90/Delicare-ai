@@ -12,7 +12,7 @@ Viết theo code ACC-1 … ACC-8 (D-131, 26/11/2026). Delicare tự lập chứn
 - Nhóm quyền **FIN-ACC – Kế toán**: Thêm / Sửa / Xóa / Nhập + In / Xuất cả 5 mục nhóm **Kế toán**; xem (In / Xuất) Trả hàng NCC, Định mức bao bì.
 - **CEO / COO**: xem (In / Xuất) nhóm Kế toán; **COO duyệt** mở lại đối soát đã chốt và mở khóa kỳ.
 - **SAL-HEAD – Trưởng KD**: Bảng kê thanh toán (gửi khách xác nhận).
-- Bot **Điều hành**: 07:30 tóm tắt chứng từ của tháng; 08:00 từ ngày 5 nhắc khóa kỳ tháng trước.
+- Thông báo (bot Điều hành đã ngừng – D-208): 07:30 tóm tắt chứng từ của tháng; 08:00 từ ngày 5 nhắc khóa kỳ tháng trước.
 
 ## 2. Màn hình được dùng
 
@@ -36,7 +36,7 @@ Nhóm **Kế toán** còn 3 màn (ACC-UI-1, D-204): Chứng từ kế toán · B
 | Khi nào | Việc | Màn |
 |---|---|---|
 | Đầu kỳ / khi AMIS đổi danh mục | Nhập danh mục AMIS, ghép mã, tạo mã còn thiếu trên AMIS | Khớp mã AMIS |
-| Hằng ngày (07:30 bot) | Xử lý tab Cần xử lý theo nguyên nhân (Giao việc cho bộ phận khác), tải Excel AMIS các chứng từ Sẵn sàng → nhập vào AMIS → Đánh dấu cả lượt đã lập | Chứng từ kế toán |
+| Hằng ngày (07:30 thông báo) | Xử lý tab Cần xử lý theo nguyên nhân (Giao việc cho bộ phận khác), tải Excel AMIS các chứng từ Sẵn sàng → nhập vào AMIS → Đánh dấu cả lượt đã lập | Chứng từ kế toán |
 | Ngày 1 – 5 tháng sau | Gửi khách xác nhận bảng kê (thư / đã gửi tay), ghi nhận khách xác nhận / phản hồi lệch; 09:00 hằng ngày hệ thống nhắc khách đã gửi quá 3 ngày chưa phản hồi | Bảng kê thanh toán |
 | Trước khi khóa | Nhập số AMIS (Excel mẫu / nhập tay), xử lý dòng lệch | Chốt sổ tháng › Đối chiếu AMIS |
 | Hạn ngày 10 tháng sau | Kế toán trưởng khóa kỳ khi đủ điều kiện | Chốt sổ tháng › Điều kiện khóa |
@@ -68,7 +68,7 @@ Mở **Đối soát suất ăn**: màn vào thẳng tab **Có chênh lệch**. K
 ### 4.3 Bảng kê thanh toán (bước 4 – khách xác nhận)
 1. Tab theo trạng thái: **Chờ đối soát** (người làm: NV kinh doanh – nút Mở Đối soát / Giao việc) → **Sẵn sàng gửi** → **Chờ khách xác nhận** (cột *Đã chờ n ngày*, nhãn *đã nhắc*) → **Khách phản hồi lệch** → **Đã xác nhận** · Tất cả. Lọc KD phụ trách, Lệch tháng trước (⚠ ±%). Dòng tổng cuối bảng.
 2. Tích khách (hoặc bấm nút chính **Gửi khách xác nhận (n)**) → chọn **kênh**: gửi thư (khi đã bật gửi thư) hoặc **Đã gửi tay** qua Zalo / giấy / điện thoại / trực tiếp, ghi chú tùy chọn. Khách chuyển sang *Chờ khách xác nhận*.
-3. Khách chưa phản hồi **sau 3 ngày** → 09:00 hằng ngày hệ thống nhắc (bot Điều hành; khách có thư kế toán thì gửi lại thư), dòng có nhãn *đã nhắc*.
+3. Khách chưa phản hồi **sau 3 ngày** → 09:00 hằng ngày hệ thống nhắc (thông báo; khách có thư kế toán thì gửi lại thư), dòng có nhãn *đã nhắc*.
 4. Khách đồng ý → **Ghi nhận khách xác nhận** (chọn kênh khách xác nhận); khách báo lệch → **Phản hồi lệch** (nội dung bắt buộc) → sửa đối soát (đối soát đã chốt: **Mở lại** – COO duyệt) rồi gửi lại.
 5. Khách đã xác nhận → phiếu bán tháng của khách thành **Sẵn sàng** ở Chứng từ kế toán. Bấm dòng → trang chi tiết bảng kê ‹ k / N › (theo buổi, lịch sử gửi / xác nhận, thư kế toán khách), Excel / PDF.
 

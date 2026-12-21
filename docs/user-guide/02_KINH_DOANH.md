@@ -8,7 +8,7 @@ updated: 2026-11-28
 ## 1. Bạn là ai
 
 - Nhóm quyền: **SAL-SALES** (2.2 Bán hàng) và **SAL-CON** (2.3 Quản lý hợp đồng / đơn hàng). Cùng một bộ quyền.
-- Bot dùng: **Vận hành** (phân hệ 💼 Kinh doanh). Trưởng phòng được cấp thêm bot **Điều hành**.
+- Bot: đã ngừng (D-208) – làm việc trên web (mở được trên điện thoại), tin nhận qua thông báo (mục 7).
 - Việc chính: hồ sơ khách hàng, hợp đồng + loại suất (điều chỉnh giá bằng phụ lục trong hợp đồng), dự báo, **đơn hàng hằng ngày (chốt trước 20:00)**, đối soát suất.
 
 ## 2. Màn hình được dùng
@@ -98,9 +98,9 @@ Mặc định nhóm KD **không có quyền duyệt** (lệch suất, sửa đơ
 |---|---|---|
 | Đầu kỳ | Tạo / gia hạn hợp đồng, gửi duyệt | `crm-contract` |
 | Thứ Năm – trước 16:00 thứ Sáu | Xem gợi ý dự báo tuần sau, sửa ô cần, Công bố (quá 16:00 thứ Sáu hệ thống tự công bố) | `crm-order-week` |
-| 07:00 | **Thẻ ngày** (bot, ghim): việc của tôi hôm nay + việc chờ tôi duyệt – ai có việc đều nhận | bot |
+| 07:00 | **Trang chủ**: việc của tôi hôm nay + việc chờ tôi duyệt (thay Thẻ ngày của bot – D-208) | Trang chủ |
 | Hằng ngày, trước 20:00 | Nhập số ngày mai → khách xác nhận → báo suất (làm ở **Việc của tôi**) | `hr-my`, `crm-order` |
-| **18:00** | **Thẻ việc Kinh doanh** (bot + chuông 🔔): còn bao nhiêu việc trước 20:00 – điểm giao chưa có số, đơn chưa xác nhận, khách chưa báo suất, khách / agent gửi đề xuất chờ duyệt – xử lý nốt | bot, chuông |
+| **18:00** | **Thẻ việc Kinh doanh** (thông báo + chuông 🔔): còn bao nhiêu việc trước 20:00 – điểm giao chưa có số, đơn chưa xác nhận, khách chưa báo suất, khách / agent gửi đề xuất chờ duyệt – xử lý nốt | thông báo, chuông |
 | **20:00** | Hệ thống tự **chốt** mọi đơn Đã xác nhận của ngày mai | tự động |
 | Sau 20:00 | Thay đổi đơn ngày mai → xin duyệt (mục 4.6) | `crm-order` |
 | Sau giao hàng | Xác nhận dòng khớp (1 nút), xử lý dòng chênh lệch, chốt đối soát | `crm-reconciliation` |
@@ -112,10 +112,10 @@ Mở **Việc của tôi** là thấy việc cần làm, làm xong ngay trên th
 - **Đầu trang:** tiêu đề *Còn N việc trước 20:00* (sau 20:00: *Đã chốt 20:00 · N việc theo dõi*; từ 00:00 ngày ăn: *Suất ngày … đã khóa*), số suất ngày mai của khách mình phụ trách, vòng đếm ngược tới giờ chốt; 3 thanh tiến độ **Điểm giao có số · Đã báo khách · Đã xác nhận**.
 - **Khách vừa gọi / nhắn?** – gõ tên khách → bảng nhanh: suất ngày mai, đã báo khách chưa, phản ánh đang mở, hợp đồng đến ngày nào; nút **Khách đổi số suất** (ô − / + từng điểm giao × bữa: trước 20:00 lưu thẳng; sau 20:00 chọn lý do → gửi Trưởng phòng KD / COO duyệt, hạn 23:59; từ 00:00 ngày ăn không sửa được), **Khách phản ánh** (khi tài khoản có quyền Thêm phản ánh), **Tin báo suất**, **Mở hồ sơ khách đầy đủ**.
 - **CẦN LÀM:** thẻ theo độ gấp – *Duyệt yêu cầu khách gửi qua bot* (Từ chối / Duyệt), *Đơn chưa xác nhận* (Khách xác nhận), *Báo suất ngày mai cho N khách* (**Sao chép cả N** → dán vào Zalo nhóm từng khách, hệ thống ghi Đã báo; **Từng khách** để xem / sao chép riêng; trình duyệt chặn sao chép thì hiện ô tin để sao chép tay rồi bấm **Ghi đã báo**), *Bot đã từ chối* (Gửi duyệt), *Nhập số* / *Xem đơn* (mở màn tương ứng).
-- **Tuần sau (DKT-1.4, D-169):** từ đầu tuần tới **20:00 Thứ 6** – *Nhập số dự kiến cho N điểm khách mới* · *N điểm khách sửa số tuần sau – xem & xác nhận* · *N điểm chưa gửi khách số tuần sau* · *N điểm chờ khách xác nhận* (khách im lặng → hệ thống tự xác nhận lúc chốt tuần); bấm mở Đăng ký suất tuần đúng tuần. Thứ 6 16:00 bot nhắc thêm danh sách khách chưa có số.
+- **Tuần sau (DKT-1.4, D-169):** từ đầu tuần tới **20:00 Thứ 6** – *Nhập số dự kiến cho N điểm khách mới* · *N điểm khách sửa số tuần sau – xem & xác nhận* · *N điểm chưa gửi khách số tuần sau* · *N điểm chờ khách xác nhận* (khách im lặng → hệ thống tự xác nhận lúc chốt tuần); bấm mở Đăng ký suất tuần đúng tuần. Thứ 6 16:00 thông báo nhắc thêm danh sách khách chưa có số.
 - **ĐÃ XONG:** việc đã làm hôm nay (báo suất, xác nhận đơn, duyệt / từ chối) kèm giờ.
 - **Trưởng phòng KD:** thẻ *yêu cầu sửa sau chốt chờ duyệt* (Từ chối / Duyệt) + bảng **Tiến độ đội** (Khách · Điểm có số · Đã báo khách · Đơn đã xác nhận theo từng nhân viên).
-- **CỦA RIÊNG TÔI** (bấm để mở): chấm công, ca, đơn nghỉ / đổi ca, chuyến giao, liên kết Telegram – như trước.
+- **CỦA RIÊNG TÔI** (bấm để mở): chấm công, ca, đơn nghỉ / đổi ca, chuyến giao – như trước.
 
 
 **Menu của nhân viên kinh doanh (KD-1.8, D-165 n):** Việc của tôi · Đơn hàng theo ngày · Đăng ký suất tuần · Khách hàng · Phản ánh khách hàng · Hợp đồng · Đối soát suất ăn · Bảng kê thanh toán · Thực đơn tuần · Kho tri thức · Hướng dẫn sử dụng. Không còn Món ăn, các màn giao hàng / khay hộp, Bán lẻ (thông tin giao hàng, khay hộp, thu hồi vỏ của khách vẫn xem ở **Hồ sơ khách hàng 360**). Không còn mục **Phê duyệt**: đề xuất của khách qua bot Zalo và đề xuất đổi số của Trợ lý AI (agent KD) hiện thành **thẻ Duyệt / Từ chối** ngay ở Việc của tôi. NV KD được **ghi phản ánh** (nút *Khách phản ánh* ở bảng nhanh của khách) – CSKH / QA xử lý và đóng. NV KD được **tải phiếu** ở Đăng ký suất tuần để gửi khách.
@@ -131,7 +131,7 @@ Mở **Việc của tôi** là thấy việc cần làm, làm xong ngay trên th
   4. **Điểm giao hàng** (bảng): Tên điểm · Địa chỉ* · Giờ nhận từ – đến · Người nhận · Mặc định. Ô **Dùng địa chỉ trụ sở (thường trú) làm điểm giao đầu tiên** được chọn sẵn khi tạo mới. Ô *Người nhận* gợi ý tên trong bảng liên hệ; gõ tên mới → bấm **+ Thêm vào người liên hệ** để đưa người đó vào bảng liên hệ.
   5. **Thông tin bổ sung** (gập): Số / ngày / nơi cấp ĐKKD, email, Ngành, Quy mô, Nguồn, NV phụ trách, Chi nhánh phục vụ, Ghi chú (cá nhân: giới tính, ngày sinh, ngày / nơi cấp CCCD, nghề nghiệp). Ô chọn chỉ chọn trong danh mục.
   6. Bấm **Lưu** (hoặc **Lưu & tạo tiếp** để mở form trống ngay). Lỗi hiện đỏ dưới đúng ô / dòng; lỗi bất kỳ → không lưu gì. Đóng form khi đã nhập dữ liệu → hệ thống hỏi lại trước khi bỏ.
-  - **Sửa:** cùng form, có đủ bảng liên hệ và điểm giao. Người liên hệ có tài khoản bot / điểm giao đã có đơn không xóa được – bấm bỏ thì chuyển **Ngừng hoạt động**. Loại khách khóa khi khách đã có hợp đồng / đơn.
+  - **Sửa:** cùng form, có đủ bảng liên hệ và điểm giao. Người liên hệ có tài khoản Zalo / điểm giao đã có đơn không xóa được – bấm bỏ thì chuyển **Ngừng hoạt động**. Loại khách khóa khi khách đã có hợp đồng / đơn.
   - Hồ sơ 360 và cột **Liên hệ chính** ở danh sách đọc từ bảng người liên hệ (không còn các ô người liên hệ cũ trên khách hàng). Mã `KHB-…` / `KHC-…` máy chủ tự sinh.
 - **Nhập khách hàng từ Excel (CUST-1.B, D-205 k–m – cần quyền Thêm ở màn Khách hàng):** nút **Nhập từ Excel** ở đầu trang (màn hẹp: trong ⋯).
   1. **Tải file mẫu** – 1 file 3 sheet *Khach_hang · Nguoi_lien_he · Diem_giao_hang* nối nhau bằng cột **Mã tham chiếu** (tự đặt, vd K1, K2…), sheet *Huong_dan* giải thích từng cột; cột có `*` bắt buộc; ô danh mục (Loại KH, Ngành, Quy mô, Nguồn, NV phụ trách, Trạng thái) có danh sách chọn. Xóa dòng ví dụ trước khi điền. File mẫu cũ (khác phiên bản) bị từ chối – tải lại mẫu mới.
@@ -150,7 +150,7 @@ Mở **Việc của tôi** là thấy việc cần làm, làm xong ngay trên th
 ### 4.2 Người liên hệ, điểm giao – `crm-contact`, `crm-location`
 **UI-6.16 (D-97): mục menu "Điểm giao hàng" đã ẩn** – điểm giao thêm / sửa / ngừng hoạt động **chỉ ở trang Khách hàng**, khối **Điểm giao và liên hệ**: nút **+ Điểm giao**, nút ✎ cạnh từng điểm (Sửa, đổi Trạng thái = Ngừng hoạt động); mỗi dòng: tên (bấm → trang chi tiết điểm giao), địa chỉ, khung giờ nhận, người nhận, trạng thái (khi ngừng), suất TB / ngày. Quyền theo màn **Khách hàng** (Xem = xem điểm giao; Sửa / Thêm = thêm / sửa điểm giao). Link cũ `#/crm-location` mở danh sách Khách hàng, `#/crm-location?id=…` mở trang chi tiết điểm giao. Điều phối tìm điểm giao ở màn **Chuyến giao hàng** (ô Tìm điểm giao).
 
-Điểm giao cần: tên, địa chỉ, **giờ nhận từ – đến**, người nhận + số điện thoại, vị trí (để chấm "đã đến" trên bot).
+Điểm giao cần: tên, địa chỉ, **giờ nhận từ – đến**, người nhận + số điện thoại, vị trí.
 - **Đặt vị trí không gõ tọa độ (KH-TEST-1, D-199):** trong form điểm giao, ô **Vị trí** có nút **📍 Đặt vị trí…** → hộp bản đồ: **Đứng tại điểm giao** (lấy vị trí điện thoại), dán link Google Maps, hoặc kéo ghim → **Dùng vị trí này** → lưu cùng điểm giao. **Bỏ vị trí** để xóa. Không có ô nhập vĩ độ / kinh độ.
 - **Nhập Excel từ trang khách (KH-TEST-1, D-199):** khối **Điểm giao và liên hệ** → nút **Nhập Excel** (cần quyền Sửa khách hàng) → chọn **Điểm giao hàng** hoặc **Người liên hệ** → **Tải file mẫu** (cột Mã khách hàng điền sẵn khách đang mở) → điền mỗi dòng một điểm giao / người → **Chọn file và xem trước** (kiểm từng dòng như ghi thật, chưa ghi gì; dòng lỗi liệt kê kèm lý do) → **Ghi n dòng**. Dòng của khách khác bị từ chối; mã điểm giao thuộc khách khác bị từ chối. Người liên hệ trùng họ tên (không phân biệt hoa thường) → cập nhật chức vụ / điện thoại / email thay vì thêm mới. Vị trí để trống được, đặt sau bằng nút 📍.
 - **Người nhận** (khách doanh nghiệp): **chọn trong danh sách người liên hệ của khách** (người liên hệ đang hoạt động, người liên hệ chính xếp đầu); chọn xong SĐT tự điền theo người liên hệ. Chưa có người cần chọn → thêm ở **Người liên hệ** trước. Điểm giao cũ có người nhận ngoài danh sách hiện "(giá trị cũ)" – vẫn sửa được trường khác; đổi người nhận thì phải chọn trong danh sách. Nhập Excel cũng kiểm như vậy. Khách cá nhân: nhập tự do.
@@ -243,8 +243,8 @@ Màn để **theo dõi một ngày ăn, đổi số khi khách gọi và xử l�
 - **Ba khung giờ đổi số suất (KD-1.1, D-165 e) – đơn ngày ăn D:**
   1. **Trước 20:00 ngày D-1:** sửa số tự do (Đăng ký suất tuần / trang chi tiết đơn), không cần duyệt – lệch > 30% chỉ cảnh báo.
   2. **20:00 – 23:59 ngày D-1:** chỉ qua **Yêu cầu sửa sau chốt** (trang chi tiết đơn): nhập số mới + **chọn lý do** (*Khách báo muộn / KD quên nhập / Sự cố phía khách / Khác* – Khác phải ghi chi tiết) → **Trưởng phòng Kinh doanh hoặc COO** duyệt (người gửi không tự duyệt). **Hạn duyệt 23:59 ngày D-1** – quá hạn yêu cầu tự **Hết hạn**, báo người gửi, đơn giao theo số đã chốt. Khách nhắn bot sau 20:00 → bot trả lời *Đã quá thời gian thay đổi*; khách báo qua bot trước 20:00 mà KD duyệt sau 20:00 → hệ thống tự tạo yêu cầu sửa sau chốt, lý do điền sẵn *Khách báo qua bot lúc hh:mm*.
-  3. **Từ 00:00 ngày D:** chặn mọi đường (web, bot, trợ lý AI) – *Đã quá thời gian thay đổi*; yêu cầu còn treo không duyệt được nữa.
-  - Khách báo số qua bot (KD duyệt trước 20:00) = khách xác nhận → đơn **Đã xác nhận**.
+  3. **Từ 00:00 ngày D:** chặn mọi đường (web, bot Zalo của khách, trợ lý AI) – *Đã quá thời gian thay đổi*; yêu cầu còn treo không duyệt được nữa.
+  - Khách báo số qua bot Zalo (KD duyệt trước 20:00) = khách xác nhận → đơn **Đã xác nhận**.
   - **Phiếu báo suất ngày mai (KD-1.3, D-165 d):** trước 20:00 hệ thống soạn sẵn tin cho từng khách có số: ngày ăn, từng điểm giao × bữa × số suất, tổng, món từng bữa theo thực đơn của đơn, dòng "cần điều chỉnh vui lòng báo lại trước 20:00". KD **Sao chép** (từng khách hoặc cả loạt) → dán vào Zalo nhóm của khách → hệ thống ghi **Đã báo** (người, giờ, kênh). Khách chưa có số không vào loạt. **Việc của tôi** có thẻ *Báo suất ngày mai cho N khách* tới khi báo hết (mục 3.1). Hệ thống không tự gửi Zalo.
   - **Bot Zalo của khách (KD-1.2):** trước 20:00 tin khách thành đề xuất chờ KD duyệt – thẻ việc ghi *duyệt trước 20:00 để không phải xin lãnh đạo duyệt*; từ 20:00 bot **không tạo đề xuất**, trả lời *Đã quá thời gian thay đổi* và tạo thẻ **Bot đã từ chối** cho KD phụ trách. Bot khách **không còn mục Đổi món** – khách gọi KD, KD đổi món trên trang chi tiết đơn.
 - Tab **Hành trình**: các chặng đơn → kế hoạch → sản xuất → đóng gói → giao → đối soát → phản ánh, kèm chứng từ từng chặng.
@@ -346,7 +346,7 @@ Tổng hợp tiền phải thu từng khách trong tháng (suất tính tiền �
 - **Gửi khách xác nhận** (trên dòng và thanh chọn): **chưa nâng cấp** – bấm hiện "Tính năng chưa được nâng cấp. Vui lòng liên hệ quản trị viên." (D-87 c – đợt sau: email / Zalo OA / cổng khách).
 - **Tab Chờ đối soát:** đơn chưa chốt đối soát của tháng, nhóm theo khách; nút mở màn **Đối soát suất ăn**.
 - **Tab Lịch sử xuất:** ai xuất / in, lúc nào, khách nào, kỳ nào (gồm cả xuất lô).
-- **Tự động:** 08:00 **ngày 1** hằng tháng bot Điều hành báo Kế toán + Trưởng KD: "Bảng kê tháng MM/YYYY: X/Y khách sẵn sàng, Z khách còn N đơn chờ đối soát".
+- **Tự động:** 08:00 **ngày 1** hằng tháng hệ thống gửi thông báo cho Kế toán + Trưởng KD: "Bảng kê tháng MM/YYYY: X/Y khách sẵn sàng, Z khách còn N đơn chờ đối soát".
 - Cách tính giữ nguyên BIZ-3.2:
   - chỉ đơn có **đối soát đã chốt**;
   - **suất tính tiền** = khách nhận − lỗi Delicare;
@@ -401,12 +401,11 @@ Bảng điều khiển đối soát: kỳ 7 ngày / 30 ngày / Tháng này + Kh�
 | Điểm giao đầu tiên: thiếu tên điểm giao / địa chỉ · giờ nhận từ phải nhỏ hơn giờ nhận đến | Sửa khối Điểm giao đầu tiên hoặc bấm **Bỏ điểm giao** |
 | Mã số thuế … đã có ở khách hàng doanh nghiệp KHB-… | Khách đã có – mở khách đó thay vì tạo mới |
 
-## 7. Trên bot Telegram
+## 7. Trên điện thoại (bot Telegram đã ngừng từ 21/12/2026 – D-208)
 
-Phân hệ **💼 Kinh doanh** (bot Vận hành):
-- 📦 **Đơn ngày mai** (`/donmai`) – đơn ngày mai theo trạng thái (khách mình phụ trách).
-- ⏰ **Khách chưa chốt** (`/chuachot`) – đơn ngày mai chưa xác nhận.
-- Thông báo: ☀️ 07:00 Thẻ ngày (việc của tôi); 📋 18:00 thẻ việc Kinh doanh trước giờ chốt (thay tin "khách chưa chốt" 19:00 cũ); 🔴 20:05 điểm giao chưa có số lúc chốt; kết quả duyệt đơn / hợp đồng mình gửi.
+- Mở web trên điện thoại (giao diện co giãn): việc hôm nay ở **Trang chủ** và **Việc của tôi**; thao tác làm trên các màn ở mục 2 – 4.
+- Đơn ngày mai, khách chưa chốt: xem trên màn đơn hàng / đăng ký suất (mục 2).
+- Thông báo (qua thông báo web (`00_CHUNG.md` mục **Thông báo sau khi bỏ bot**)): 📋 18:00 thẻ việc Kinh doanh trước giờ chốt; 🔴 20:05 điểm giao chưa có số lúc chốt; kết quả duyệt đơn / hợp đồng mình gửi.
 Tạo / sửa đơn chỉ làm trên web.
 
 ## Bán lẻ – ảnh sản phẩm và doanh thu bán lẻ (RETAIL-1 §8, 28/11/2026)

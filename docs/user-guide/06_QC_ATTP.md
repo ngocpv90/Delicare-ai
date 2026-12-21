@@ -8,7 +8,7 @@ updated: 2026-11-28
 ## 1. Bạn là ai
 
 - Nhóm quyền: **QA** (Khối QA/QC và ATTP 4.1–4.5) và QA/QC bếp (**OPS-KIT-QA**, dùng nhóm **OPS-KIT**). QA được cấp thêm **"Phê duyệt › Kiểm tra hàng nhập"** (BIZ-3.7: mục này **đã ẩn** – không loại duyệt nào dùng; QC đầu vào kết luận ngay trên `qc-inspection`, Đạt / Đạt một phần tự ghi sổ).
-- Bot dùng: **Vận hành** (phân hệ 🧽 ATTP / QC); trưởng QA được cấp thêm bot **Điều hành**.
+- Bot: đã ngừng (D-208) – làm việc trên web (mở được trên điện thoại), tin nhận qua thông báo (mục 7).
 - Việc chính: QC nguyên liệu đầu vào, sự cố NCC, checklist ATTP theo ca / mẻ, nhật ký nhiệt độ, QC thành phẩm (mẻ), vệ sinh khay / hộp 6 bước.
 
 ## 2. Màn hình được dùng
@@ -87,7 +87,7 @@ Menu **Chất lượng & ATTP** còn 5 mục: **Ghi ATTP hôm nay** · **Hậu k
 3. **Không đạt…** → nhập lý do + chọn ít nhất 1 hành động: *Lập sự cố NCC* / *Trả NCC phần còn lại* (hàng nhập, sơ chế – lô còn lại tự Tạm giữ); *Giao việc khắc phục* cho nhóm phụ trách khu (hạn 2 giờ / hết ca / 24 giờ – người nhận thấy thẻ "Khắc phục ATTP" ở Việc của tôi, bấm **Đã khắc phục** ghi đã làm gì); *Tạm giữ khẩn cấp* lô / mẻ – báo COO kèm truy xuất đơn / chuyến / khách.
 4. Tab **Sự cố & phản ánh**: tạm giữ khẩn cấp (COO bấm **Thả** hoặc **Đề xuất hủy**, hạn 2 giờ), sự cố NCC đang mở, phản ánh khách về chất lượng / vệ sinh → **Mở** màn xử lý.
 
-**Ghi ATTP hôm nay** (`#/qc-record` – Bếp, Kho, Tổ khay): tab Kiểm tra theo ca · Nhiệt độ · Vệ sinh khay – chỉ hiện tab / bộ kiểm tra của khu mình. Cách ghi như mục 4.3 / 4.4 / 4.6 (mặc định Đạt, "Đạt tất cả", Không đạt bắt buộc khắc phục). Việc kho hôm nay / Bếp hôm nay hiện chỉ số **n lượt ATTP đến hạn** – bấm mở Ghi ATTP hôm nay. Bot nhắc lượt đến hạn gửi theo khu.
+**Ghi ATTP hôm nay** (`#/qc-record` – Bếp, Kho, Tổ khay): tab Kiểm tra theo ca · Nhiệt độ · Vệ sinh khay – chỉ hiện tab / bộ kiểm tra của khu mình. Cách ghi như mục 4.3 / 4.4 / 4.6 (mặc định Đạt, "Đạt tất cả", Không đạt bắt buộc khắc phục). Việc kho hôm nay / Bếp hôm nay hiện chỉ số **n lượt ATTP đến hạn** – bấm mở Ghi ATTP hôm nay. Thông báo nhắc lượt đến hạn gửi theo khu.
 
 **Sổ ATTP** (`#/qc-book`): 6 tab Hàng nhập · Kiểm tra ca / mẻ · Nhiệt độ · Vệ sinh khay · Lưu mẫu · Hậu kiểm QA; In sổ / Xuất Excel trong từng tab.
 
@@ -125,7 +125,7 @@ Ngưỡng nhiệt độ nhận hàng:
 - Bấm dòng → ngăn chi tiết (mô tả đủ, chứng từ, hướng xử lý, tab **Lịch sử**). **Sửa** chỉ khi Mới / Đang xử lý (Loại, Mức độ, Mô tả, chứng từ).
 - **Lập sự cố** (nút đầu màn): **Nhà cung cấp\*** · **Loại\*** (Chất lượng · Nhiệt độ · Giao trễ · Giao thiếu · Sai quy cách · Giấy tờ / hóa đơn · Khác) · **Mức độ** (Cao · Trung bình · Thấp) · **Mô tả\*** · Phiếu nhập / đơn mua của NCC đã chọn. Trạng thái Mới, hạn xử lý tự tính.
 - Sự cố tự sinh khi ghi sổ phiếu nhập có dòng Không đạt / Đạt một phần (loại Chất lượng / Nhiệt độ).
-- **Không xóa được** (*Sự cố nhà cung cấp là hồ sơ chất lượng… ghi nhầm thì đóng với hướng xử lý Khác, ghi chú 'Ghi nhầm'*). Sự cố quá hạn: bot gửi 1 tin gộp / ngày cho QA, mua hàng.
+- **Không xóa được** (*Sự cố nhà cung cấp là hồ sơ chất lượng… ghi nhầm thì đóng với hướng xử lý Khác, ghi chú 'Ghi nhầm'*). Sự cố quá hạn: hệ thống gửi 1 thông báo gộp / ngày cho QA, mua hàng.
 
 ### 4.3 Kiểm tra theo ca / mẻ – `qc-checklist-result` (UI-6.30 – kiểm thực bước 2)
 Màn có 3 tab: **Hôm nay** · **Sổ kiểm tra** · **Tỷ lệ đạt**.
@@ -135,9 +135,9 @@ Màn có 3 tab: **Hôm nay** · **Sổ kiểm tra** · **Tỷ lệ đạt**.
 2. **Ma trận Bộ kiểm tra × Ca**: mỗi ô "đã ghi / số tiêu chí" + giờ hạn; màu: Chưa đến hạn · Đến hạn (xanh dương) · **Quá hạn (đỏ)** · Đạt hết (xanh lá) · Có lỗi (cam) · **Có lỗi trọng yếu (đỏ)** + "Giữ mẻ: …". Cột ca đang chạy tô nổi. Hạn = giờ xuất bếp của ca + độ lệch của bộ (Sơ chế −150′, Vệ sinh khu sơ chế −90′, Làm lạnh nhanh −20′, Vệ sinh bếp +90′).
 3. Chỉ hiện bộ ghi ở màn này; bộ **công đoạn / lưu mẫu** ghi ở **Mẻ nấu**, **vệ sinh khay** ở **Vệ sinh khay hộp**.
 4. Bấm ô → **form kiểm tra**: tiêu chí theo thứ tự, kết quả **mặc định Đạt**, nút **Đạt tất cả**; ô **Giá trị đo** chỉ ở tiêu chí có chuẩn đo; **Không đạt** → bắt buộc **hành động khắc phục**.
-5. Tiêu chí **trọng yếu** Không đạt → khối **Mẻ bị ảnh hưởng**: tick mẻ của ca (mẻ Đang nấu / Chờ QC được tick sẵn) **hoặc** tick **Không ảnh hưởng mẻ nào** + lý do (bắt buộc). **Ghi kết quả** → mẻ được chọn **bị giữ** (Đạt → Chờ QC + tạm giữ; Đã đóng gói → chặn xuất chuyến) – thông báo ghi rõ "Mẻ bị giữ: …"; bot gửi 🔴 tới QA, trưởng ca, bếp trưởng, COO.
+5. Tiêu chí **trọng yếu** Không đạt → khối **Mẻ bị ảnh hưởng**: tick mẻ của ca (mẻ Đang nấu / Chờ QC được tick sẵn) **hoặc** tick **Không ảnh hưởng mẻ nào** + lý do (bắt buộc). **Ghi kết quả** → mẻ được chọn **bị giữ** (Đạt → Chờ QC + tạm giữ; Đã đóng gói → chặn xuất chuyến) – thông báo ghi rõ "Mẻ bị giữ: …"; hệ thống gửi thông báo 🔴 tới QA, trưởng ca, bếp trưởng, COO.
 6. Kiểm lại sau khắc phục: mở lại ô, đổi tiêu chí sang **Đạt** → các mẻ đang bị giữ vì tiêu chí đó được mở chặn. Chỉ ghi tiêu chí thay đổi (kiểm lại = ghi lần mới, không sửa lần cũ).
-- Lượt quá hạn: bot gửi **1 tin gộp theo ca** "⏰ Kiểm tra ATTP quá hạn" cho trưởng ca + QA.
+- Lượt quá hạn: hệ thống gửi **1 thông báo gộp theo ca** "⏰ Kiểm tra ATTP quá hạn" cho trưởng ca + QA.
 - Lỗi: *Có tiêu chí trọng yếu Không đạt – chọn mẻ bị ảnh hưởng (mẻ sẽ bị giữ) hoặc ghi lý do không ảnh hưởng mẻ nào*, *Tiêu chí … KHÔNG ĐẠT – bắt buộc ghi hành động khắc phục*, *Bộ kiểm tra … ghi ở màn Mẻ nấu …*.
 
 **Sổ kiểm tra (chỉ xem – hồ sơ kiểm thực bước 2):** mỗi dòng = một tiêu chí đã ghi, **gom theo ngày** (mở / gập, "N lượt · M tiêu chí · K không đạt", nút **In ngày**). Cột Giờ ghi · Ca · Bộ kiểm tra · Tiêu chí (nhãn **Trọng yếu**, **Kiểm lại**) · Giá trị đo (+ chuẩn) · Kết quả · Khắc phục · Mẻ bị giữ · Người kiểm. Ô tìm + kỳ **Hôm nay · 7 ngày · Tháng này · Chọn khoảng** + lọc Bộ · Ca · Kết quả · **Chỉ lỗi trọng yếu**. Đầu màn **In sổ kiểm thực bước 2** + **Xuất Excel**. Không có Sửa / Xóa. Điện thoại: thẻ gọn.
@@ -159,9 +159,9 @@ Mục "Bộ kiểm tra ATTP" không còn trên menu – mở tab **Bộ kiểm t
 - Khối **Cần xử lý ngay**: khu ngoài ngưỡng chưa khắc phục → **Đo lại & ghi khắc phục**; khu đến giờ chưa đo / cảm biến mất tín hiệu → **Đo tay ngay**.
 - **Chờ đo lại (FIX-E2E-1.4):** ghi hành động khắc phục **chưa** là xong – khu giữ trạng thái **Ngoài ngưỡng – chờ đo lại** (vẫn đếm ở thẻ "Khu đang ngoài ngưỡng", nằm trong "Cần xử lý ngay", nút **Đo lại**) tới khi có một lần đo **trong ngưỡng**. Dòng nhắc hiện hạn đo lại = giờ đo ngoài ngưỡng + `TemperatureRecheckMinutes` (mặc định 30 phút); quá hạn ghi "quá hạn đo lại".
 - Mỗi khu một thẻ: nhiệt độ mới nhất, ngưỡng, giờ đo, nhãn **Cảm biến** / **Ghi tay**, đường 24 giờ (dải xanh = ngưỡng), trạng thái (Đạt · Ngoài ngưỡng chưa khắc phục · Đến giờ chưa đo · Cảm biến mất tín hiệu). Bấm thẻ → tab Biểu đồ của khu.
-- **Lịch đo:** khu không có cảm biến (hoặc cảm biến mất tín hiệu) phải đo **ít nhất 1 lần mỗi ca**; quá **60 phút đầu ca** chưa đo → "Đến giờ chưa đo" + bot báo trưởng ca, QA (1 tin / ca). Cảm biến quá **30 phút** không gửi số → "Cảm biến mất tín hiệu" + bot báo (1 lần / khoảng mất) – đo tay khu đó tới khi có lại.
+- **Lịch đo:** khu không có cảm biến (hoặc cảm biến mất tín hiệu) phải đo **ít nhất 1 lần mỗi ca**; quá **60 phút đầu ca** chưa đo → "Đến giờ chưa đo" + thông báo trưởng ca, QA (1 tin / ca). Cảm biến quá **30 phút** không gửi số → "Cảm biến mất tín hiệu" + thông báo (1 lần / khoảng mất) – đo tay khu đó tới khi có lại.
 
-**Ghi một lượt:** mỗi khu ghi tay (và khu cảm biến đang mất tín hiệu) một dòng – ngưỡng, lần trước, ô nhiệt độ to; nhập là tô xanh / đỏ ngay; ngoài ngưỡng → **hành động khắc phục bắt buộc**; để trống = chưa đo khu đó; **Lưu cả lượt** (một lần). Loại đo tự theo loại khu, giờ đo = lúc lưu. Ngoài ngưỡng → bot báo trưởng ca + QA.
+**Ghi một lượt:** mỗi khu ghi tay (và khu cảm biến đang mất tín hiệu) một dòng – ngưỡng, lần trước, ô nhiệt độ to; nhập là tô xanh / đỏ ngay; ngoài ngưỡng → **hành động khắc phục bắt buộc**; để trống = chưa đo khu đó; **Lưu cả lượt** (một lần). Loại đo tự theo loại khu, giờ đo = lúc lưu. Ngoài ngưỡng → thông báo trưởng ca + QA.
 - **Đo lại & ghi khắc phục:** ghi **lần đo mới** kèm khắc phục (không sửa lần cũ). Lần ngoài ngưỡng được coi **đã khắc phục** khi có khắc phục hoặc có lần đo sau trong ngưỡng của cùng khu.
 
 **Sổ nhiệt độ (chỉ xem):** gom theo ngày (số lần đo / ngoài ngưỡng, nút **In ngày**); cột Giờ · Khu vực / đối tượng · Loại đo · Nhiệt độ · Ngưỡng · Kết quả · Người đo / nguồn ("Cảm biến <mã>") · Khắc phục. Ô tìm + kỳ (Hôm nay · 7 ngày · Tháng này · Chọn khoảng) + lọc khu, nguồn, **Chỉ ngoài ngưỡng**, **Gồm lõi mẻ / giao hàng / nhận hàng** (mặc định tắt; bật thì có link mở mẻ / lô). **In sổ nhiệt độ** + **Xuất Excel**. Không Sửa / Xóa.
@@ -219,15 +219,12 @@ Một màn cho cả việc kiểm tra khay thu hồi và vệ sinh 6 bước (m�
 | Bước …: phải ghi hóa chất đã dùng | Nhập hóa chất |
 | Mẻ vệ sinh … chưa ĐẠT đủ các bước | Làm đủ trước khi kết luận Đạt |
 
-## 7. Trên bot Telegram
+## 7. Trên điện thoại (bot Telegram đã ngừng từ 21/12/2026 – D-208)
 
-Phân hệ **🧽 ATTP / QC** (bot Vận hành):
-- 🧽 **Checklist ATTP** (`/checklist`) – chọn checklist → bấm từng mục ✅ / ❌ trong một tin → **✔️ Hoàn tất**.
-- ⛔ **Mẻ đang giữ** (`/giu`) – mẻ tạm giữ / không đạt hôm nay.
-- 🧪 **Lô chờ QC đầu vào** (`/chokiem`).
-- 🌡 **Cảnh báo ATTP** (`/canhbao`) – nhiệt độ ngoài ngưỡng, lô giữ / cận date.
-- QR khu vệ sinh (`?start=CLEAN`) – xem lô vệ sinh hôm nay (ghi kết quả trên web).
-- Thông báo 🔴: lỗi trọng yếu checklist, nhiệt độ lõi < 70 °C, nhiệt độ kho (IoT) ngoài ngưỡng, QC đầu vào không đạt – thẻ có **🛠 Nhận xử lý / ✅ Đã xử lý**, quá 10′ chưa ai nhận thì leo thang COO.
+- Mở web trên điện thoại (giao diện co giãn): việc hôm nay ở **Trang chủ** và **Việc của tôi**; thao tác làm trên các màn ở mục 2 – 4.
+- Checklist ATTP, mẻ đang giữ, lô chờ QC đầu vào, cảnh báo ATTP, lô vệ sinh hôm nay: làm / xem trên các màn ở mục 2 – 4.
+- Thông báo 🔴 (qua thông báo web (`00_CHUNG.md` mục **Thông báo sau khi bỏ bot**)): lỗi trọng yếu checklist, nhiệt độ lõi < 70 °C, nhiệt độ kho (IoT) ngoài ngưỡng, QC đầu vào không đạt.
+- Nút **Nhận xử lý / Đã xử lý** trên thẻ sự cố chỉ có ở bot cũ, **chưa có trên web** (GAP-BOTOFF-4, chờ hộp Thông báo): cảnh báo vẫn **leo thang COO sau 10′** như cũ; xử lý trực tiếp trên màn liên quan (mẻ, checklist, lô).
 
 ## 8. Chứng từ kho (KHO-4, D-185) – `scm-docs`
 - QA thấy 2 tab: **Nhận hàng** (phiếu nhận, kết quả QC) và **Trả NCC** (hàng Không đạt trả nhà cung cấp) – chỉ xem. Kết luận QA vẫn ở Phê duyệt › Kiểm tra hàng nhập.

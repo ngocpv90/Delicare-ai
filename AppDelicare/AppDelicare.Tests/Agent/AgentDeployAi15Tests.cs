@@ -149,7 +149,7 @@ namespace AppDelicare.Tests.Agent
             string api = Service(compose, "api");
             api.Should().Contain("*agent-api-env").And.Contain("knowledge:/app/App_Data/Knowledge").And.Contain("../../app-delicare-agents:/app/app-delicare-agents:ro");
             Service(compose, "job").Should().Contain("knowledge:/app/App_Data/Knowledge").And.Contain("../../app-delicare-agents:/app/app-delicare-agents:ro").And.Contain("Agent__SchedulesFile");
-            Service(compose, "messaging").Should().Contain("Messaging__WebUrl");
+            Service(compose, "messaging").Should().NotContain("Messaging__WebUrl"); // BOT-OFF-6 (D-208): nút 🌐 thuộc bot Telegram đã gỡ
             Regex.IsMatch(compose, @"^volumes:\n(?:  .*\n)*  knowledge:", RegexOptions.Multiline).Should().BeTrue("volume knowledge khai báo");
 
             string example = File.ReadAllText(Path.Combine(root, "deploy", "docker", env));

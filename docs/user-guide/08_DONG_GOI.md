@@ -9,7 +9,7 @@ updated: 2026-11-28
 
 - Người dùng: **Tổ Chia suất / Đóng gói** (OPS-KIT-PORT) và điều phối giao nhận khi lập lệnh đóng gói cho chuyến.
 - Nhóm quyền: **OPS-KIT** (tổ Chia suất / Đóng gói) được **Thêm + Sửa** trên `log-packing-order`, `log-packing-result` (D-69); OPS-LOG, OPS-POS, SAL-CS như trước.
-- Bot: chưa có chức năng đóng gói trên bot (chỉ web).
+- Bot: đã ngừng (D-208) – đóng gói làm trên web.
 - Việc chính: lập lệnh đóng gói từ mẻ **Đạt QC**, bắt đầu, ghi kết quả (đạt / hỏng / loại, loại khay).
 
 ## 2. Màn hình được dùng
@@ -122,7 +122,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Đạt + hỏng + loại phải bằng số kế hoạch (… phần) | Sửa số cho khớp |
 | Số lượng không được âm / Nhập số phần đóng lớn hơn 0 | Sửa số |
 | Mẻ … chưa được đóng gói: … | Mẻ chưa đủ điều kiện ATTP (nhiệt độ lõi, sản lượng, lỗi trọng yếu) |
-| Mẻ …: phải xong công đoạn Chia suất trước khi đóng gói | Mở mẻ → tab **Công đoạn** → **Xong** công đoạn Chia suất (hoặc nút **⏹ Xong Chia suất** trên thẻ mẻ ở bot) |
+| Mẻ …: phải xong công đoạn Chia suất trước khi đóng gói | Mở mẻ → tab **Công đoạn** → **Xong** công đoạn Chia suất |
 | Bạn không có quyền … trên màn hình Đơn đóng gói | Thiếu quyền Sửa – C-17 |
 
 ## 7. Định mức bao bì & tự xuất khi đóng gói (ACC-6, D-131 j) – `log-packaging-norm`
@@ -131,7 +131,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 - **Kế hoạch** (OPS-PLAN) sửa trong ô → **Lưu bản nháp** → **Gửi duyệt** ở đầu cột (duyệt như công thức món ở Phê duyệt › Công thức). Duyệt xong mới áp dụng; dòng nhỏ "đang áp dụng: …" cho thấy số cũ. Đang chờ duyệt thì không sửa được.
 - Bếp **ghi kết quả đóng gói** (màn chia suất & đóng gói) → hệ thống lập phiếu xuất bao bì Nháp theo ca cho số suất đạt (mỗi đơn tính 1 lần theo món đóng nhiều suất nhất). Ghi thêm trong ca → chỉ lập phiếu bổ sung phần suất mới. Thông báo sau khi ghi cho biết số phiếu đã lập hoặc "Chưa có định mức bao bì đã duyệt…" – câu này **chỉ nêu loại suất của ca vừa chia và chỉ báo ở lần chia đầu của ca**. Người có quyền Sửa Định mức bao bì (Kế hoạch) thấy dòng **Việc của tôi** "Chưa có định mức bao bì đã duyệt – suất …" khi ca hôm nay / ngày mai có giao mà loại suất chưa có định mức đã duyệt (bản đang chờ duyệt không nhắc) → **Lập định mức**.
 - Nhân viên kho sửa / ghi sổ phiếu ở Kho; không ghi thì tự ghi sổ khi hết ca (23:30). Kế toán thấy chứng từ **Xuất bao bì** theo buổi.
-- Thiếu vật tư bao bì → tin bot Mua hàng có nút **🛒 Tạo yêu cầu mua** (yêu cầu mua phần thiếu của ca – Mua hàng đưa vào phiếu mua; bấm lại không lập trùng).
+- Thiếu vật tư bao bì → hệ thống thông báo Mua hàng phần thiếu của ca để đưa vào phiếu mua (nút 🛒 Tạo yêu cầu mua trên tin bot đã bỏ – D-208).
 - Món bao bì (BB-…) không hiện ở danh mục món / chọn món thực đơn – chỉ sửa ở màn Định mức bao bì.
 - Cơm suất (bán lẻ) chưa tự lập phiếu (ca không cho biết cơm suất) – kho lập tay.
 

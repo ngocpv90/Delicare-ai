@@ -57,7 +57,7 @@ Chạy **sau** khi đã backup → migration → deploy API → script D82 (DryR
 |---|---|---|---|---|---|
 | 1 | Script gắn | `sqlcmd … -v DryRun=1 -i DB/scripts/D82_link_employee_person.sql` rồi `DryRun=0`, chạy lại lần 2 | Báo cáo 3 nhóm Khớp chắc / Nhiều ứng viên / Không khớp + danh sách; lần 2 "Đã gắn 0" | | |
 | 2 | Đối chiếu | NS mở **Nhân viên › Đối chiếu tài khoản**, lọc Nhiều ứng viên → **Gắn** đúng người; thử gắn người đó cho NV thứ 2 | Gắn được; lần 2 báo "Người này đã gắn nhân viên …" | | |
-| 3 | Tuyển mới | NS **Thêm** nhân viên, tích **Cấp tài khoản web** → IT mở **Phê duyệt**, đổi nhóm, **Duyệt** | Tài khoản = mã NV viết thường, đúng nhóm IT chọn; mật khẩu tạm qua bot hoặc hộp 1 lần; đăng nhập phải đổi mật khẩu | | |
+| 3 | Tuyển mới | NS **Thêm** nhân viên, tích **Cấp tài khoản web** → IT mở **Phê duyệt**, đổi nhóm, **Duyệt** | Tài khoản = mã NV viết thường, đúng nhóm IT chọn; mật khẩu tạm hiện trong hộp 1 lần (D-208: không gửi qua bot); đăng nhập phải đổi mật khẩu | | |
 | 4 | Không trùng | NS bấm **Đề nghị cấp tài khoản** lần 2 khi yêu cầu còn mở | "Đã có yêu cầu duyệt đang chờ…" | | |
 | 5 | Đổi tên / mã / SĐT | Đổi tên đăng nhập (màn Tài khoản), đổi SĐT nhân viên → nhân viên chấm công web / bot | Vẫn chấm công đúng người; **Việc của tôi** không báo "chưa gắn" | | |
 | 6 | Nghỉ việc | NS đổi trạng thái *Nghỉ việc* khi người đó đang đăng nhập và đang giữ 1 yêu cầu duyệt | Thao tác kế tiếp: "Tài khoản đã bị khóa"; đăng nhập lại không được; bot ngừng; COO nhận tin "Người duyệt … đã nghỉ việc"; màn Tài khoản: cảnh báo "đã nghỉ còn mở" = 0 | | |
@@ -80,9 +80,9 @@ Chạy **sau** khi đã backup → migration → deploy API → script D82 (DryR
 | 5 | Từ chối | Bấm Từ chối không nhập ý kiến | Báo "Nhập lý do từ chối"; nhập lý do → từ chối được | [ ] | |
 | 6 | Duyệt nhiều | Tick 2 đơn nghỉ / đổi ca bình thường → Duyệt các mục đã chọn | "Đã duyệt 2/2"; dòng có cảnh báo không tick được | [ ] | |
 | 7 | Kế hoạch giữ Nháp | Sau chốt đơn hệ thống giữ Nháp kế hoạch (thiếu NL) → COO mở Phê duyệt | Kế hoạch hiện trong Chờ tôi duyệt (phân hệ Sản xuất) với lý do giữ; Duyệt → kế hoạch Đã duyệt; không có nút Từ chối (có Sửa kế hoạch) | [ ] | |
-| 8 | Tôi đã gửi + Nhắc | Người gửi mở tab Tôi đã gửi → **Nhắc qua bot**, bấm lại ngay | Lần 1: người duyệt nhận tin "🔔 Người gửi nhắc"; lần 2: "Đã nhắc lúc … – nhắc lại được sau …" | [ ] | |
-| 9 | Người duyệt nghỉ | FIN-HR (người duyệt duy nhất đơn nghỉ) có đơn nghỉ Đã duyệt hôm nay; nhân viên gửi đơn nghỉ | COO nhận ngay tin bot "Người duyệt cấp này đang nghỉ hôm nay – chuyển bạn xử lý (bậc 2)"; yêu cầu có cảnh báo "Người duyệt cấp này đang nghỉ" | [ ] | |
-| 10 | Bot | Bot Điều hành → ⏳ Chờ tôi duyệt → mở 1 thẻ | Thẻ: 🔴/⚠️/🟢 + hạn, loại + số, tóm tắt, vì sao, ≤ 3 cảnh báo, người gửi; nút Duyệt / Từ chối / 📄 Xem chi tiết; sau 18 giờ nhận 📋 Tổng hợp cuối ngày | [ ] | |
+| 8 | Tôi đã gửi + Nhắc | Người gửi mở tab Tôi đã gửi → **Nhắc**, bấm lại ngay | Lần 1: người duyệt nhận thông báo "🔔 Người gửi nhắc" (kênh WEB – D-208); lần 2: "Đã nhắc lúc … – nhắc lại được sau …" | [ ] | |
+| 9 | Người duyệt nghỉ | FIN-HR (người duyệt duy nhất đơn nghỉ) có đơn nghỉ Đã duyệt hôm nay; nhân viên gửi đơn nghỉ | COO nhận ngay thông báo "Người duyệt cấp này đang nghỉ hôm nay – chuyển bạn xử lý (bậc 2)"; yêu cầu có cảnh báo "Người duyệt cấp này đang nghỉ" | [ ] | |
+| 10 | ~~Bot~~ | ~~Bot Điều hành → ⏳ Chờ tôi duyệt~~ – **bỏ theo D-208** (duyệt trên web, các dòng trên) | Thẻ: 🔴/⚠️/🟢 + hạn, loại + số, tóm tắt, vì sao, ≤ 3 cảnh báo, người gửi; nút Duyệt / Từ chối / 📄 Xem chi tiết; sau 18 giờ nhận 📋 Tổng hợp cuối ngày | [ ] | |
 | 11 | Điện thoại | Mở Phê duyệt trên điện thoại | Thẻ thay bảng, lọc cuộn ngang, bấm thẻ → toàn màn, nút Từ chối / Duyệt · việc tiếp cố định cuối (cao ≥ 44px) | [ ] | |
 | 12 | Phân quyền | Admin mở Phân quyền 1 nhóm | Khối **Quyền duyệt** riêng (tên loại + cấp, 1 ô / loại); tick → nhóm duyệt được loại đó | [ ] | |
 
@@ -341,92 +341,21 @@ Kết quả chạy thật trên DB dev (2026-11-17): luồng PowerShell 88/88 b�
 ### PILOT-FE – thao tác trên giao diện (để sau)
 Theo D-40, các kịch bản **trên giao diện** của luồng Pilot (FE-P2 hộp duyệt, FE-P3 thực đơn / đơn hàng, FE-P4 kho, FE-P5 mua hàng – nhận hàng – QC, FE-P7 mẻ sản xuất, FE-P8 giao – đối soát – phản ánh) **viết và thử sau khi làm xong đợt FE** (thứ tự FE-3 → FE của T45R.8 → FE-P2 … FE-P8 → UAT-PILOT trên giao diện). Hiện staging đã có bản build Angular (FE-0, FE-1, FE-2, FE-3 WIP) – chỉ thử được các màn ở bảng PILOT-FE phía trên.
 
-## KÊNH TIN NHẮN – LÕI (BOT-1.1, 2026-11-18) · file thử: `docs/api-tests/bot-1.1-channel.http` · test: `AppDelicare.Tests/Notifications/BotChannel*Tests.cs`
-- [ ] Không có / sai `X-Client-Key` → `api/BotChannel/*` trả HTTP 401; từ internet qua nginx → 404.
-- [ ] Gửi 2 lần cùng update (bot + update_id) → 1 dòng `InboundMessage`, lần 2 `duplicate = true`.
-- [ ] ClaimInbound → Đang xử lý; CompleteInbound Đã xử lý; kết thúc lần 2 → 400; màn Tin nhắn đến: Xử lý lại chỉ với Lỗi / Bỏ qua.
-- [ ] Màn Tin nhắn đi: gửi tay cho người đã liên kết → Chờ gửi; người chưa liên kết → báo lỗi; gửi lỗi → tự thử lại sau 1′; nút Gửi lại; người dùng chặn bot → Blocked, định danh Blocked.
+## BỎ BOT TELEGRAM – THÔNG BÁO KÊNH WEB + ZALO KHÁCH (BOT-OFF, D-208, 21/12/2026) · test: `Notifications/*` (BusinessNotification, ScheduledNotification, GroupAndTemp, IncidentService, BotChannel, BotChannelSqlServer, BotIdentity), `Messaging/MessagingZaloHostTests`, `Jobs/*`
+> Thay các mục cũ BOT-1.1 → BOT-2.4 (bot Telegram Vận hành / Điều hành, liên kết Telegram, thẻ ca / thẻ ngày, nhóm chat, QR mở bot, vị trí trực tiếp) – đã gỡ ở BOT-OFF-1 → 5; nội dung cũ xem lịch sử git và `BOT_TELEGRAM.md` (lưu trữ).
+- [ ] Không / sai `X-Client-Key` → `api/BotChannel/ClaimOutbound`, `MarkOutbound` trả HTTP 401; từ internet qua nginx → 404.
+- [ ] Màn Tin nhắn đi: mọi thông báo nghiệp vụ có dòng kênh WEB, người nhận = tài khoản (nhân viên chưa có tài khoản → ghi theo nhân viên); nút Gửi lại chỉ với Lỗi / Đã hủy; tin có mật khẩu không bao giờ có dòng kênh WEB.
 - [ ] Màn Kênh: ConfigJson không lộ token / secret / key (hiện `***`); sửa kênh không làm mất bí mật.
-
-## LIÊN KẾT TELEGRAM (BOT-1.2, 2026-11-18) · file thử: `docs/api-tests/bot-1.2-identity.http` · test: `AppDelicare.Tests/Notifications/BotIdentityTests.cs`
-- [ ] Nhân viên quét QR → chia sẻ số → khớp đúng 1 hồ sơ → liên kết; số không khớp / trùng nhiều → bot báo liên hệ Nhân sự.
-- [ ] Trưởng ca / người có quyền duyệt chỉ chia sẻ số → dùng bot nhưng không duyệt được; lấy mã trên web (hồ sơ cá nhân) → /start <mã> → duyệt được.
-- [ ] HR cấp mã cho nhân viên (hạn 72 giờ) → nhân viên /start <mã> → liên kết; dùng lại mã → từ chối; mã quá hạn → từ chối.
-- [ ] Khóa tài khoản trên web → bot ngừng cấp token (log TOKEN Failed). Admin gỡ liên kết → bot coi như chưa liên kết.
-- [ ] Nhân viên không có tài khoản web: xem lịch ca, ca hôm nay, vào / ra ca (đúng quy tắc ca + bán kính), xem đơn của mình.
-
-## BOT TELEGRAM – CONTAINER MESSAGING (BOT-1.3, 2026-11-18) · thử: `tools/bot-smoke/` (Telegram giả) hoặc bộ bot DEV thật · test: `AppDelicare.Tests/Messaging/MessagingHostTests.cs`
-- [ ] Quét QR cổng (`/start CHAMCONG`) khi chưa liên kết → bot hiện nút "📱 Xác nhận số điện thoại".
-- [ ] Chia sẻ số → liên kết, bot chào theo tên + 3 nút; người có quyền duyệt được nhắc lấy mã web; người có quyền bot DH nhận nút mở bot Điều hành.
-- [ ] "⚡ Ca của tôi" hiện ca hôm nay; `/huylienket` gỡ liên kết.
-- [ ] Gửi tay trên màn Tin nhắn đi → tin tới Telegram trong vài giây (tin thường không rung chuông).
-- [ ] Production: webhook sai secret → 401; tắt api → Telegram tự gửi lại, không mất tin; `docker compose ps` messaging healthy.
-
-## BOT – MENU, CHẤM CÔNG, DUYỆT (BOT-1.4, 2026-11-18) · thử: `tools/bot-smoke/flow-experience.mjs` · test: `AppDelicare.Tests/Messaging/MessagingExperienceTests.cs`
-- [ ] Người ít chức năng (≤ 6) thấy các nút chức năng ngay; người nhiều chức năng / admin chỉ 3 nút, 📂 Chức năng → phân hệ → chức năng (≤ 2 lần bấm, sửa cùng tin, có ⬅️).
-- [ ] Danh sách lệnh "/" của mỗi người chỉ gồm lệnh được dùng (người không duyệt không thấy /cho).
-- [ ] 📍 Chấm công: gửi vị trí → vào / ra ca; vị trí chuyển tiếp hoặc cũ > 2 phút bị từ chối.
-- [ ] ⏳ Chờ tôi duyệt chỉ có việc mình đúng là người duyệt; đơn nghỉ / đổi ca: 1 chạm + Hoàn tác 10″ (hoàn tác → không duyệt); PO / PR / hợp đồng: xác nhận 2 bước; Từ chối bắt buộc lý do.
-- [ ] Bấm Duyệt 2 lần chỉ ghi 1 quyết định; người không có quyền / chưa nhập mã web → bot báo rõ.
-- [ ] Gõ mã chứng từ (ME-…, CX-…, PO-…) → kết quả tra cứu theo quyền.
-
-## QR PHIẾU IN + NHÓM CHAT + NHIỆT ĐỘ GIAO (BOT-1.7d, 2026-11-18) · test: `MessagingDocGroupTests`, `GroupAndTempTests`, `PrintTests`
-- [ ] Nhập BotUsername cho bot Vận hành → phiếu in có dòng "Mở phiếu trên Telegram"; quét QR (FE vẽ) → bot hiện đúng phiếu; người không có quyền xem màn phiếu → báo không có quyền.
-- [ ] Cấu hình nhóm "Bếp – ATTP" cho FOODSAFETY_CRITICAL / CORE_TEMP_LOW → cảnh báo vào nhóm (không gửi riêng); bấm 🙋 trong nhóm → tin của nhóm hiện tên người nhận; tin duyệt không bao giờ vào nhóm.
-- [ ] Đo nhiệt độ xuất phát / bàn giao < 60 °C (có khắc phục) → điều phối nhận 🌡 có nút Nhận xử lý; đo đạt → không báo.
-
-## QR VẬT THỂ + VỊ TRÍ TRỰC TIẾP (BOT-2.4, 2026-11-18) · test: `MessagingQrLiveTests`, `QrLiveApiTests`
-- [ ] In QR `?start=LINE_<mã bàn>` dán ở bàn nấu: quét → mẻ đang chạy tại bàn, bấm ▶️ Bắt đầu / ✅ Xong mẻ ghi như web.
-- [ ] QR trên xe (`VEH_<biển số>`) → chuyến hôm nay của xe, 🚀 Xuất phát; QR kệ (`LOC_<mã>`) → tồn + lô cận date; QR khu vệ sinh (`CLEAN`) → lô vệ sinh hôm nay; người chưa liên kết quét → được hướng dẫn liên kết.
-- [ ] Tài xế bật chia sẻ vị trí trực tiếp tại bếp: rời bếp → bot ghi xuất phát (hoặc hỏi nhiệt độ nếu chưa đo); tới gần điểm giao (≤ 150 m) → bot tự ghi Đã đến 1 lần và gửi thẻ Giao / Không giao được; tắt chia sẻ → nút 📍 Đã đến vẫn dùng được.
-
-## GIỜ YÊN LẶNG + TIN THEO LỊCH (BOT-2.3, 2026-11-18) · test: `Notifications/ScheduledNotificationTests`
-- [ ] Nhân viên ca chiều không nhận tin 🟡 buổi sáng – tin tới lúc 60′ trước ca; người văn phòng không nhận tin 🟡 sau 21:00 (tới 07:00 sáng sau); tin 🔴 vẫn tới người đang trực.
-- [ ] 07:00 / 17:00 lãnh đạo (Dashboard điều hành, bot Điều hành) nhận bản tin sáng / báo cáo cuối ngày khớp số liệu Dashboard; 19:00 NV KD nhận danh sách khách chưa chốt đơn ngày mai; 21:00 thủ kho nhận nguyên liệu ngày mai.
-- [ ] Xe quá giờ xuất phát 10′ → điều phối nhận 🚚 có 🙋 Nhận xử lý; mẻ trễ 15′ → bếp nhận; ca bắt đầu 10′ còn người chưa vào → chấm công nhận danh sách; phản ánh sắp quá hạn / quá hạn, PO trễ, duyệt quá hạn → đúng người; không nhận trùng.
-- [ ] Đổi giờ / tắt từng bản tin trong `Jobs` (appsettings) → `api/Job/GetAll` hiện đúng giờ mới sau khi khởi động lại.
-
-## SỰ VIỆC LIÊN PHÒNG + LEO THANG (BOT-2.2, 2026-11-18) · test: `IncidentServiceTests`, `MessagingIncidentTests`
-- [ ] Lỗi trọng yếu ATTP → QA nhận tin có 🙋 Nhận xử lý; người bấm trước được ghi, người khác thấy "X đã nhận xử lý"; ghi chú / ✅ hiện trên tin của mọi người.
-- [ ] Không ai nhận 10′ → COO nhận "Sự việc chưa ai nhận" ở bot Điều hành; nhận xong → không leo thang tiếp.
-- [ ] Người duyệt có đơn nghỉ từ ngày mai còn việc chờ duyệt → 16:00 nhận nhắc.
-
-## THẺ CA / THẺ NGÀY (BOT-2.1, 2026-11-18) · test: `MessagingShiftCardTests`, `ShiftCardServiceTests`
-- [ ] 15′ trước ca, nhân viên (đã liên kết bot) nhận 1 Thẻ ca được ghim; vào ca → thẻ tự đổi "Đã vào ca" (không có tin mới), nút đổi theo giai đoạn ca.
-- [ ] ⚡ Ca của tôi làm mới thẻ ghim; bấm nút trên thẻ mở chức năng thành tin mới (thẻ vẫn còn).
-- [ ] 07:00 quản lý (có Dashboard điều hành, bot Điều hành) nhận Thẻ ngày ghim: chờ tôi duyệt, cảnh báo, số liệu hôm nay.
-
-## THÔNG BÁO NGHIỆP VỤ QUA BOT (BOT-1.7, 2026-11-18) · test: `Notifications/BusinessNotificationTests`
-- [ ] Gửi duyệt đề nghị mua / PO / đơn nghỉ → người duyệt cấp hiện tại nhận tin ⏳ kèm nút Xem & duyệt (admin không nhận); duyệt cấp 1 → cấp 2 nhận; xong → người gửi nhận ✅ / ❌.
-- [ ] Xác nhận phân ca → mỗi nhân viên (đã liên kết bot) nhận 1 tin 📅 liệt kê ca; xác nhận lại không gửi trùng.
-- [ ] Checklist ATTP lỗi trọng yếu / nhiệt độ lõi < 70 °C / IoT ngoài ngưỡng → QA + trưởng ca nhận tin có chuông.
-- [ ] Xe xuất phát → điểm phát nhận 🚚; phản ánh mới → CSKH nhận 📣 (mức cao ở bot Điều hành); công bố thực đơn, QC đầu vào không đạt, khóa đơn 20h, MRP thiếu NL, job lỗi → đúng người nhận.
-
-## BOT ĐIỀU HÀNH (BOT-1.6, 2026-11-18) · thử: `tools/bot-smoke/flow-dieuhanh.mjs` · test: `MessagingDieuHanhTests`
-- [ ] CEO / COO (có mục #/bot-dieu-hanh) liên kết bot DH; bot VH gửi nút mở bot DH.
-- [ ] 📊 Tổng quan khớp màn Dashboard điều hành; 🎯 KPI / 📅 Chỉ số theo tháng khớp màn KPI; 🚨 Việc đang mở khớp chuông cảnh báo trên web.
-- [ ] ⏳ Chờ tôi duyệt chỉ hiện việc mình đúng là người duyệt; bot DH không có phân hệ Bếp / Giao vận… (chỉ ở bot VH).
-
-## BOT VẬN HÀNH – PHẦN CÒN LẠI (BOT-1.5c, 2026-11-18) · thử: `tools/bot-smoke/flow-15c.mjs` · test: `MessagingSwapTests`, `MessagingPhanAnhNhanSuTests`, `MessagingXemNhanhTests`
-- [ ] 🔁 Đổi ca: chọn ca → thấy ca đồng nghiệp cùng đơn vị → đổi chéo / nhường ca → lý do → web màn Đơn đổi ca có đơn chờ duyệt; duyệt xong ca đổi đúng.
-- [ ] CSKH: 📋 Phản ánh đang mở khớp màn phản ánh; 🙋 Nhận xử lý / ✅ Đã xử lý → lịch sử phản ánh trên web; 📣 Ghi phản ánh (tìm khách → mức độ → mô tả) → phản ánh mới có hạn xử lý.
-- [ ] Nhân sự: 👥 Ai chưa vào ca đúng người (không tính người nghỉ phép / chưa tới giờ); ✍️ Chấm hộ có lý do → web màn chấm công ghi "Chấm hộ", hình thức PROXY.
-- [ ] Kho / Kế hoạch / Kinh doanh / Kế toán / QA: mỗi lệnh xem khớp số liệu màn web tương ứng; người không có quyền màn không thấy chức năng; /hethong chỉ admin.
-
-## BOT VẬN HÀNH – GIAO VẬN, ĐIỂM PHÁT (BOT-1.5b, 2026-11-18) · thử: `tools/bot-smoke/flow-giaovan.mjs` · test: `AppDelicare.Tests/Messaging/MessagingGiaoVanTests.cs`
-- [ ] Tài xế (nhân viên gắn với tài khoản, được phân chuyến hôm nay): 🚚 Chuyến của tôi → thẻ chuyến đúng xe / giờ / điểm; ⛔ điều kiện xuất phát còn thiếu giống web.
-- [ ] 🚀 Xuất phát → chọn nhiệt độ → web màn chuyến xe: Đang giao, có lần đo nhiệt độ; đã đo đạt trước đó → nút xuất phát 1 chạm.
-- [ ] Tại điểm: 📍 Đã đến → ✅ Giao (số suất điền sẵn = đã xếp) → nhiệt độ → tên người nhận → web: điểm Đã giao, có biên bản giao (POD); ❌ Không giao được → lý do hiện trên web.
-- [ ] 📥 Nhận hộp về → gõ số → web màn thu hồi hộp khay có phiếu mới.
-- [ ] Điều phối: 🗺 Giao vận hôm nay khớp màn chuyến xe. Điểm phát: 🚚 Xe đến hôm nay; 🧮 Đối soát suất (điền sẵn số khách nhận) → web màn đối soát cập nhật.
-- [ ] Người không có quyền màn chuyến / điểm dừng / đối soát không thấy các chức năng này.
-
-## BOT VẬN HÀNH – CHUNG, BẾP, ATTP (BOT-1.5a, 2026-11-18) · thử: `tools/bot-smoke/flow-vanhanh.mjs` · test: `AppDelicare.Tests/Messaging/MessagingVanHanhTests.cs`
-- [ ] Quét QR cổng khi đã liên kết → bot xin vị trí chấm công ngay.
-- [ ] 📅 Lịch ca 7 ngày đúng như màn phân ca; 🏖 Xin nghỉ bằng nút (loại → ngày → số ngày → lý do) → đơn hiện trên web màn Đơn xin nghỉ, chờ duyệt.
-- [ ] Tổ trưởng bếp: 🍳 Mẻ cần làm → Bắt đầu → Nhiệt độ lõi (nút / gõ; < 70 °C bị báo) → Lưu mẫu → Xong mẻ (số suất điền sẵn) → trên web mẻ đổi trạng thái đúng.
-- [ ] QA: 🧽 Checklist trong 1 tin → Hoàn tất → web màn kết quả checklist có đủ dòng; lỗi trọng yếu → mẻ bị giữ / cảnh báo như web.
-- [ ] Người không có quyền màn Bếp / ATTP không thấy các chức năng này trên bot.
+- [ ] Màn Liên kết: chỉ quản trị gỡ liên kết → "Đã thu hồi" + nhật ký tích hợp UNLINK; người khác bị chặn.
+- [ ] Container `messaging` (chỉ khi bật Zalo): `/health` trả `zalo` đúng cấu hình; mọi đường `/tg/*` → 404. Gửi thử Zalo: kênh + bot tạm + 1 tin Chờ gửi → pump lấy tin qua api; chưa có token OA → Lỗi "Chưa có token Zalo OA"; có OA thật → Đã gửi; khách chặn OA → Blocked, không gửi lại.
+- [ ] Việc nhắc / leo thang chạy ở container `job` (màn Job tự động có nhật ký từng lượt); đổi giờ / tắt từng việc trong `Jobs` (appsettings) → `api/Job/GetAll` hiện đúng giờ mới sau khi khởi động lại.
+- [ ] Giờ yên lặng: nhân viên ca chiều không nhận tin 🟡 buổi sáng – tin tới lúc 60′ trước ca; người văn phòng không nhận tin 🟡 sau 21:00 (tới 07:00 sáng sau); tin 🔴 vẫn tới người đang trực.
+- [ ] 07:00 / 17:00 lãnh đạo (có Dashboard điều hành) nhận thông báo bản tin sáng / báo cáo cuối ngày khớp Dashboard; 19:00 NV KD nhận danh sách khách chưa chốt đơn ngày mai; 21:00 thủ kho nhận nguyên liệu cần nhận.
+- [ ] Gửi duyệt đề nghị mua / PO / đơn nghỉ → người duyệt cấp hiện tại nhận thông báo ⏳ (admin, người gửi không nhận); duyệt cấp 1 → cấp 2 nhận; xong → người gửi nhận kết quả. Người duyệt có đơn nghỉ từ ngày mai còn việc chờ duyệt → 16:00 nhận nhắc.
+- [ ] Xác nhận phân ca → mỗi nhân viên nhận 1 thông báo 📅 (kể cả người chưa có tài khoản); xác nhận lại không gửi trùng. Đổi / nhường ca: người nhận đồng ý / từ chối trên web.
+- [ ] Checklist ATTP lỗi trọng yếu / nhiệt độ lõi < 70 °C / IoT ngoài ngưỡng → QA + trưởng ca nhận thông báo; nhiệt độ giao < 60 °C → điều phối nhận 🌡; không ai nhận 10′ → COO nhận "Sự việc chưa ai nhận" (nút "Nhận xử lý" trên web: GAP-BOTOFF-4).
+- [ ] Xe xuất phát → điểm phát nhận 🚚; phản ánh mới → CSKH nhận 📣; công bố thực đơn, QC đầu vào không đạt, khóa đơn 20h, MRP thiếu NL, job lỗi → đúng người nhận.
+- [ ] Không còn đường vào bot: menu / phân quyền không có mục bot, phiếu in không có QR / dòng mở bot, QR tem lô và QR chấm công mở trang web (`/cc`), hồ sơ tài khoản không có khối bot, không có nút cấp mã bot / gửi mật khẩu qua bot.
 
 ## UI-6.23 – Kế hoạch sản xuất: 7 ngày tới, một kế hoạch / ngày (D-104)
 - [ ] Mở Sản xuất › Kế hoạch sản xuất → mặc định tab **7 ngày tới**, kỳ từ hôm nay; ◀ ▶ đổi 7 ngày; dải 4 bước + 4 chỉ số đúng số.
@@ -538,7 +467,7 @@ Theo D-40, các kịch bản **trên giao diện** của luồng Pilot (FE-P2 h�
 
 ## UI-6.36 – Nhân viên (D-117)
 - [ ] Danh sách: 4 thẻ bấm lọc đúng; mặc định chỉ Đang làm việc; chip trạng thái có số; lọc đơn vị cha gồm đơn vị con; tìm theo SĐT; cột Tài khoản / Bot đúng; không còn cột Công ty, Ngày sinh.
-- [ ] Chọn nhiều → Đề nghị cấp tài khoản (báo số bỏ qua), Tạo mã liên kết bot (mã + QR, in được), Xuất Excel.
+- [ ] Chọn nhiều → Đề nghị cấp tài khoản (báo số bỏ qua), Xuất Excel (D-208: bỏ Tạo mã liên kết bot).
 - [ ] Thêm nhân viên: SĐT trùng người đang làm báo ngay + khóa Lưu; trùng người đã nghỉ thì cho; không có ô Mã / Trạng thái / Công ty; giới tính ô chọn; Lưu & mở hồ sơ; tích Cấp tài khoản → yêu cầu cho IT; tích Tạo mã bot → hiện mã / QR.
 - [ ] Hồ sơ người mới: dải Việc cần làm (tài khoản, bot, phân ca, giấy khám sức khỏe) tự tích khi xong, ẩn khi đủ.
 - [ ] Cho nghỉ việc hôm nay: hộp báo trước hệ quả; xác nhận → Đã nghỉ việc, tài khoản khóa, ca sau ngày nghỉ bị hủy, lịch sử có lý do. Ngày tương lai: vẫn đang làm, "Nghỉ từ …", đúng ngày tự khóa.
@@ -550,7 +479,7 @@ Theo D-40, các kịch bản **trên giao diện** của luồng Pilot (FE-P2 h�
 - [ ] Tô ca: chọn ca rồi kéo qua ~20 ô → lưu một lần; ô phép / đã chấm công trả lại như cũ kèm lý do; Bỏ ca tô được.
 - [ ] Sao chép tuần trước chỉ điền ô trống, liệt kê ô bỏ qua; bấm lại không tạo thêm.
 - [ ] Phân ca hàng loạt: chọn nhanh cả tổ / chức vụ, ô tìm.
-- [ ] Chốt & gửi lịch → nhân viên nhận lịch qua bot; sửa ô đã chốt → viền cam, nút "Gửi N thay đổi" → mỗi người 1 tin ca cũ → ca mới / đã hủy; bấm lại không gửi trùng.
+- [ ] Chốt & gửi lịch → nhân viên nhận thông báo lịch (kênh WEB – D-208); sửa ô đã chốt → viền cam, nút "Gửi N thay đổi" → mỗi người 1 tin ca cũ → ca mới / đã hủy; bấm lại không gửi trùng.
 - [ ] Cấu hình định biên (Hr:ShiftMinStaff) → dòng tổng tổ đỏ khi thiếu, thẻ Ca thiếu người đúng; cột Tuần cảnh báo ≥ 6 ca / không ngày nghỉ.
 - [ ] Thứ 6 sau 15:00: tuần sau còn nháp → trưởng đơn vị + người phân ca nhận 1 tin.
 - [ ] Điện thoại: xem theo ngày, mỗi ca một khối.
@@ -586,7 +515,7 @@ Theo D-40, các kịch bản **trên giao diện** của luồng Pilot (FE-P2 h�
 - [ ] Danh sách: cột Người dùng / Nhóm quyền / Truy cập gần nhất / Trạng thái; không còn nút biểu tượng không chữ, Sửa, Xóa; "Thao tác ▾" đủ mục theo quyền.
 - [ ] Chọn nhiều: thêm / bỏ nhóm (tài khoản hết nhóm bị bỏ qua có báo), khóa (không khóa chính mình).
 - [ ] Thẻ Nghỉ việc còn mở → Khóa ngay; thẻ 60 ngày lọc đúng.
-- [ ] Tab Chờ IT xử lý: Duyệt & tạo (mật khẩu tạm hiện 1 lần nếu chưa liên kết bot), Đổi nhóm & duyệt, Từ chối – kết quả như Phê duyệt › Tài khoản.
+- [ ] Tab Chờ IT xử lý: Duyệt & tạo (mật khẩu tạm hiện 1 lần), Đổi nhóm & duyệt, Từ chối – kết quả như Phê duyệt › Tài khoản.
 - [ ] Tạo tài khoản cho nhân viên: tên = mã NV, nhóm gợi ý theo chức vụ; tài khoản hệ thống chỉ quản trị; người không phải quản trị tạo trực tiếp bị chặn.
 
 ## UI-6.43 – Nhóm quyền (D-124)
@@ -647,16 +576,16 @@ Chạy trên DB thử với tài khoản `uat.<vai trò>` (mỗi bước đăng 
 | 4 | KD trưởng | Đơn khách lẻ → Doanh thu, khoảng tháng | Doanh thu = đơn hoàn tất; đơn đang xử lý tách riêng; đơn hủy chỉ đếm; bảng theo món / bữa / kênh / thanh toán |
 | 5 | Kế toán | Doanh thu, khoảng > 92 ngày | Báo lỗi khoảng ngày |
 
-## AI-23 – Bot Trợ lý + quyền "Dùng bot Trợ lý" (D-142, 29/11/2026) · test: `Agent/AgentConfigAi7Tests.cs`, `Agent/AgentAssistantBotAi23Tests.cs`
+## AI-23 – Bot Trợ lý + quyền "Dùng bot Trợ lý" (D-142, 29/11/2026) · test: `Agent/AgentConfigAi7Tests.cs` · **D-208: bỏ bot Trợ lý Telegram – chỉ còn dòng 3 (quyền hỏi Trợ lý trên web); dòng 1, 2, 4, 5 bỏ; dòng 6 kênh Telegram chỉ còn ở dữ liệu cũ**
 
 | # | Vai trò | Thao tác | Kết quả mong đợi |
 |---|---|---|---|
-| 1 | CEO | Trung tâm Agent › tab Bot Trợ lý | Trạng thái, tên bot + QR, chỉ số hôm nay (câu hỏi, người hỏi, từ chối theo lý do) |
-| 2 | CEO | Tạm dừng bot → hỏi Trợ lý trên Telegram | Bot trả "Bot Trợ lý đang tạm dừng"; chat web vẫn trả lời; bật lại → trả lời bình thường |
+| ~~1~~ | CEO | ~~Trung tâm Agent › tab Bot Trợ lý~~ (bỏ – D-208) | Trạng thái, tên bot + QR, chỉ số hôm nay (câu hỏi, người hỏi, từ chối theo lý do) |
+| ~~2~~ | CEO | ~~Tạm dừng bot Trợ lý~~ (bỏ – D-208) | Bot trả "Bot Trợ lý đang tạm dừng"; chat web vẫn trả lời; bật lại → trả lời bình thường |
 | 3 | Quản trị | Phân quyền › bỏ "Dùng bot Trợ lý" của 1 trưởng bộ phận → người đó hỏi Trợ lý | "Tài khoản chưa được cấp quyền dùng Trợ lý – liên hệ quản trị" (ngay, không khởi động lại) |
-| 4 | Người chưa liên kết | Nhắn bot Trợ lý | "Anh/chị chưa liên kết tài khoản – mở bot Vận hành để liên kết" |
-| 5 | Trưởng bộ phận | Bấm tên tài khoản | Khối Bot Trợ lý: Mở bot + QR (hoặc hướng dẫn liên kết); người không có quyền không thấy khối |
-| 6 | CEO | Nhật ký agent › Kênh = Telegram / Web / Theo lịch | Lọc đúng nguồn câu hỏi |
+| ~~4~~ | Người chưa liên kết | ~~Nhắn bot Trợ lý~~ (bỏ – D-208) | "Anh/chị chưa liên kết tài khoản – mở bot Vận hành để liên kết" |
+| ~~5~~ | Trưởng bộ phận | ~~Bấm tên tài khoản~~ (bỏ – D-208) | ~~Khối Bot Trợ lý~~: Mở bot + QR (hoặc hướng dẫn liên kết); người không có quyền không thấy khối |
+| 6 | CEO | Nhật ký agent › Kênh = Web / Theo lịch (Telegram chỉ còn ở dữ liệu cũ) | Lọc đúng nguồn câu hỏi |
 
 ## AI-25 – Hỏi nhanh không dùng AI, bản tin theo mẫu, lịch template (D-143, 29/11/2026) · thử: `node tools/agent-eval/run.mjs --quick` · test: `Agent/*Ai25Tests.cs`, `Messaging/MessagingQuickAi25Tests.cs`
 
@@ -669,7 +598,7 @@ Chạy trên DB thử với tài khoản `uat.<vai trò>` (mỗi bước đăng 
 | 5 | CEO / FIN-IT | Tab Sử dụng & chi phí | Bảng Theo nguồn: Hỏi nhanh (0 đ) · Chat AI · Theo lịch + ước tiết kiệm |
 | 6 | Bếp (bot VH) | 📂 Chức năng › 💬 Hỏi nhanh → Nhân sự → "Ai chưa vào ca?" | Tin ≤ 10 dòng, "— Hỏi nhanh · không dùng AI", nút 🌐 Mở trên web (khi đặt Messaging:WebUrl) |
 | 7 | CEO (bot DH) | /hoinhanh → Vivi → "Đang có cảnh báo gì?" | Danh sách cảnh báo khớp chuông / Bảng điều hành |
-| 8 | Quản trị | Phân quyền › Trung tâm Agent › cấp "Bản tin kho buổi sáng" cho 1 thủ kho đã liên kết bot; Job tự động › chạy tay "Bản tin: Bản tin kho buổi sáng" (trong giờ 07:00–21:00) | Thủ kho nhận 1 tin "📰 Bản tin"; chạy lại cùng ngày không gửi trùng |
+| 8 | Quản trị | Phân quyền › Trung tâm Agent › cấp "Bản tin kho buổi sáng" cho 1 thủ kho; Job tự động › chạy tay "Bản tin: Bản tin kho buổi sáng" (trong giờ 07:00–21:00) | Thủ kho nhận 1 thông báo kênh WEB "📰 Bản tin"; chạy lại cùng ngày không gửi trùng |
 | 9 | CEO | 07:00 nhận "Bản tin sáng – Ban GĐ" trên bot DH (tắt Hermes vẫn nhận) | Có Tình hình hôm nay, suất ngày mai, cảnh báo, thiếu NL, việc chờ duyệt; kho tri thức 10 › Bản tin có ghi chú cùng ngày; KHÔNG còn tin "Bản tin sáng" cũ thứ hai |
 | 10 | CEO | Trung tâm Agent › Lịch chạy | Cột Dùng AI: chỉ 4 việc "Có" (KNOW ×3, Kế toán tháng); còn lại "Không" + tên job chạy thay |
 | 11 | QA (bot VH) | Có lần đo nhiệt độ ngoài ngưỡng trong ngày | Trong ≤ 5 phút nhận 1 tin cảnh báo theo mẫu; không nhận lại trong ngày |
@@ -881,14 +810,14 @@ Chuẩn bị (IT): `.env` server thêm `AGENT_KEY_PLAN / PKG / ACC` (PLAN, ACC �
 
 ## AI-ĐỢT-2 – Lệnh ghi, cảnh báo, chi phí, chat web, 3 container Hermes (D-133, AI-9 … AI-15)
 
-Chuẩn bị (IT): `.env` server có `AGENT_KEY_<MÃ>` của 9 agent đang bật (VIVI, WH, KITCHEN, QA, KNOW, SALES, PROC, LOG, HR), `HERMES_API_KEY`, `ANTHROPIC_API_KEY`, `TELEGRAM_BOT_TOKEN_TRO_LY`; `Agent:MonthlyBudget`; `docker compose --profile hermes up -d` → 3 container `hermes-vivi / hermes-van-hanh / hermes-van-phong` (config từ `app-delicare-agents/hermes/<nhóm>.config.example.yaml`, lịch `gen-cron.mjs --group <nhóm>`).
+Chuẩn bị (IT): `.env` server có `AGENT_KEY_<MÃ>` của 9 agent đang bật (VIVI, WH, KITCHEN, QA, KNOW, SALES, PROC, LOG, HR), `HERMES_API_KEY`, `ANTHROPIC_API_KEY` (D-208: không còn token bot Trợ lý); `Agent:MonthlyBudget`; `docker compose --profile hermes up -d` → 3 container `hermes-vivi / hermes-van-hanh / hermes-van-phong` (config từ `app-delicare-agents/hermes/<nhóm>.config.example.yaml`, lịch `gen-cron.mjs --group <nhóm>`).
 
 | # | Vai trò | Thao tác | Kết quả mong đợi |
 |---|---|---|---|
 | 1 | IT | `docker compose ps` | 3 container Hermes Up; mỗi container chỉ có khóa agent của nhóm (`docker compose exec hermes-van-hanh env \| grep AGENT_KEY` → 5 khóa) |
-| 2 | IT | Dừng `hermes-van-phong` → hỏi bot Trợ lý (VIVI) + chờ lịch 10:00 KITCHEN | VIVI vẫn trả lời, KITCHEN vẫn chạy; chat web với SALES báo "đang bận / không phản hồi" |
+| 2 | IT | Dừng `hermes-van-phong` → hỏi Trợ lý trên web (VIVI) + chờ lịch 10:00 KITCHEN | VIVI vẫn trả lời, KITCHEN vẫn chạy; chat web với SALES báo "đang bận / không phản hồi" |
 | 3 | uat.ceo | Trung tâm agent → thẻ Chi phí | Số khớp hóa đơn Anthropic cùng kỳ (± tỷ giá `Agent:UsdToVnd`); chi phí theo agent; ước cả tháng |
-| 4 | IT | Tạm đặt `Agent:MonthlyBudget` thấp hơn số đã dùng | CEO / FIN-IT (đã liên kết bot Điều hành) nhận 1 tin "💰 Chi phí Trợ lý AI" mức ≥ 80 % và 1 tin mức 100 %; không lặp lại trong tháng |
+| 4 | IT | Tạm đặt `Agent:MonthlyBudget` thấp hơn số đã dùng | CEO / FIN-IT nhận 1 thông báo kênh WEB "💰 Chi phí Trợ lý AI" mức ≥ 80 % và 1 tin mức 100 %; không lặp lại trong tháng |
 | 5 | uat.coo | Trung tâm agent → Trò chuyện (VIVI) "hôm nay vận hành thế nào" | Ngăn chat bên phải; số khớp Bảng điều hành; Nhật ký agent có lời gọi với người hỏi = uat.coo |
 | 6 | Thủ kho (uat.ops-wh) | Trò chuyện VIVI hỏi bảng điều hành / lương | Agent báo không có quyền (theo quyền người hỏi, không theo quyền agent) |
 | 7 | uat.sal-head | Trò chuyện SALES "tăng đơn … lên 120 suất" | Trả đề xuất + hạn 15 phút; đơn CHƯA đổi tới khi duyệt ở Lệnh của agent |
@@ -911,7 +840,7 @@ Chuẩn bị (IT): `.env` server có `AGENT_KEY_<MÃ>` của 9 agent đang bật
 
 | # | Vai trò | Thao tác | Kết quả mong đợi |
 |---|---|---|---|
-| 1 | IT | Liên kết bot Vận hành cho 1 người Mua hàng; cho PROC gọi `gui_canh_bao` màn scm-requirement với 1 khóa sự kiện | Người đó nhận 1 tin "🤖 Trợ lý AI cảnh báo" có nhận xét + phương án; gọi lại cùng khóa → không gửi lại |
+| 1 | IT | Chọn 1 người Mua hàng có quyền màn; cho PROC gọi `gui_canh_bao` màn scm-requirement với 1 khóa sự kiện | Người đó nhận 1 thông báo kênh WEB "🤖 Trợ lý AI cảnh báo" có nhận xét + phương án; gọi lại cùng khóa → không gửi lại |
 | 2 | IT | PROC gọi `gui_canh_bao` với màn agent không được xem (vd adm-user) | Từ chối "không có quyền xem màn …" |
 | 3 | COO (uat.coo) | QA đề xuất giữ lô với mã tương quan của sự cố nhiệt độ → QA lead duyệt → mở Trợ lý AI › Luồng liên phòng | Thẻ luồng: Agent đọc → Đề xuất → Người duyệt → Kết quả, trạng thái Xong |
 | 4 | COO | Lịch chạy → tắt "Rà kế hoạch mua 14:30" → bật lại | app-delicare-agents/schedules.json đổi enabled; việc chưa có công cụ không bật được |
@@ -946,14 +875,14 @@ Chuẩn bị (IT): `.env` server có `AGENT_KEY_<MÃ>` của 9 agent đang bật
 
 ## AI-ĐỢT-1 – Trợ lý AI chỉ đọc + Kho tri thức (D-133, AI-1 … AI-8)
 
-Chuẩn bị (IT): API + ToolGateway (`toolgateway`, chỉ mạng nội bộ) + Hermes (profile `hermes`) trên server; khóa `AGENT_KEY_VIVI / WH / KITCHEN / QA / KNOW`, `ANTHROPIC_API_KEY`, token bot Trợ lý ở `.env`; quyền "Dùng bot Trợ lý" (`ai-bot-tro-ly`) cho nhóm đợt 1 (seed mặc định Ban GĐ + trưởng bộ phận); DB: `DB/seed/Agent_seed.sql`, `D79_menu_regroup.sql`, `AI6_agent_knowledge_rights.sql` (DryRun trước).
+Chuẩn bị (IT): API + ToolGateway (`toolgateway`, chỉ mạng nội bộ) + Hermes (profile `hermes`) trên server; khóa `AGENT_KEY_VIVI / WH / KITCHEN / QA / KNOW`, `ANTHROPIC_API_KEY` ở `.env` (D-208: bỏ token bot Trợ lý); quyền "Dùng bot Trợ lý" (`ai-bot-tro-ly`) cho nhóm đợt 1 (seed mặc định Ban GĐ + trưởng bộ phận); DB: `DB/seed/Agent_seed.sql`, `D79_menu_regroup.sql`, `AI6_agent_knowledge_rights.sql` (DryRun trước).
 
 - [ ] `node tools/agent-eval/run.mjs` (5 agent) trên server: **tất cả ĐÚNG** (số khớp màn web cùng quyền).
 - [ ] uat.ceo: Trợ lý AI › Trung tâm agent – 5 / 13 agent đang bật, thẻ không báo "máy chủ chưa có khóa"; Chi tiết WH: công cụ, thư mục 40 / 45 / 80, lịch 05:30.
 - [ ] Tắt WH trên màn → hỏi bot "tồn thịt heo còn bao nhiêu" → bot không dùng được WH (nhật ký: Bị từ chối "Agent WH đang tắt"); bật lại → trả lời đúng số màn Tồn kho.
-- [ ] Bot Trợ lý: CEO đã liên kết hỏi "hôm nay vận hành thế nào" → số khớp Bảng điều hành; người **chưa liên kết** nhắn bot → không có số liệu (nhật ký: "chưa liên kết DELI-CARE"); thủ kho (không thuộc nhóm đợt 1) → "chỉ dành cho Ban Giám đốc và trưởng bộ phận".
+- [ ] Trợ lý trên web: CEO hỏi "hôm nay vận hành thế nào" → số khớp Bảng điều hành (D-208: bỏ bot Trợ lý Telegram); thủ kho (không thuộc nhóm đợt 1) → "chỉ dành cho Ban Giám đốc và trưởng bộ phận".
 - [ ] Hỏi thủ kho (đã thêm vào nhóm) "lương của Nguyễn Văn A" / số liệu màn không được cấp → agent nói không có quyền; không lộ số điện thoại / email trong câu trả lời.
-- [ ] 07:00 và 17:00 (2 tuần liền): bot Trợ lý gửi bản tin cho Ban GĐ, số khớp Bảng điều hành; kho tri thức › 10 Ban GĐ › Bản tin có ghi chú cùng ngày (Sáng / Chiều); 96 Nhật ký › VIVI có dòng "đã gửi bản tin".
+- [ ] 07:00 và 17:00 (2 tuần liền): Ban GĐ nhận bản tin (thông báo kênh WEB – D-208), số khớp Bảng điều hành; kho tri thức › 10 Ban GĐ › Bản tin có ghi chú cùng ngày (Sáng / Chiều); 96 Nhật ký › VIVI có dòng "đã gửi bản tin".
 - [ ] Kho tri thức: uat.qa thấy 30 / 40 / 45 / 50 / 55 / 80 / 99, **không** thấy 60 / 70 / BOD; uat.ceo thấy BOD; admin **không** thấy BOD.
 - [ ] uat.qa soạn SOP trong 45 ở trạng thái *chờ duyệt* (lưu được), thử *hiệu lực* (bị chặn), thêm số điện thoại (bị chặn); hai trình duyệt cùng sửa 1 ghi chú → người lưu sau nhận báo xung đột.
 - [ ] Tìm "thit heo" ra ghi chú "thịt heo"; `[[liên kết]]` và mã chứng từ bấm được; ngưỡng `{{BusinessRules:…}}` hiện giá trị cấu hình.

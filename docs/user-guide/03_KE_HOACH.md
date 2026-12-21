@@ -8,7 +8,7 @@ updated: 2026-11-28
 ## 1. Bạn là ai
 
 - Nhóm quyền: **OPS-PLAN** (1.1 Kế hoạch vận hành và Cost).
-- Bot dùng: **Vận hành** (phân hệ 📋 Kế hoạch).
+- Bot: đã ngừng (D-208) – làm việc trên web (mở được trên điện thoại), tin nhận qua thông báo (mục 7).
 - Việc chính: món + công thức có phiên bản, giá thành chuẩn, thực đơn tuần (một thực đơn chung cho mọi khách – D-90), đổi món, **lập kế hoạch sản xuất ngày mai**, theo dõi hao hụt và giá thành.
 
 ## 2. Màn hình được dùng
@@ -92,8 +92,8 @@ Mặc định **không có quyền duyệt**: duyệt công thức, **Khóa & á
 **Trang chi tiết (UI-6, DMTC-1):** bấm 1 món → trang `#/menu-dish-detail?id=…`: phần đầu (tên, mã, nhóm, trạng thái; nút **Sửa**, **Công thức**) + **Danh sách · ‹ n / N ›**. Dải **cảnh báo**: món chưa có công thức (nút **Lập công thức** mở tab Công thức) · tên món lệch nguyên liệu chính của công thức (nút **Xem công thức**) · thiếu giá NCC. Cột trái: **Thông tin chung** (mã, nhóm, định lượng 1 suất, nguyên liệu chính, công thức đang dùng, hiệu lực) + **Chỉ số** (Giá vốn NVL / suất – chỉ người có quyền xem giá, số nguyên liệu, số thực đơn có món, % mẻ đạt kiểm tra chất lượng). Cột phải là các tab: **Công thức** (sửa tại chỗ như trên) · **Định mức & giá** (dòng định mức – bấm tên nguyên liệu mở trang nguyên liệu; các phiên bản) · **Thực đơn đã dùng** · **Lịch sử nấu** (bấm mẻ → trang mẻ) · Chứng từ liên quan · Tài liệu · Tri thức · Lịch sử. Ctrl + bấm hoặc chuột giữa → mở tab mới. Quyền = quyền xem màn danh sách. Chế độ DEMO vẫn mở ngăn chi tiết.
 
 ### 4.2 Công thức – tab **Công thức** của trang món (CT-1, D-181; mục quyền `menu-recipe`)
-> **CT-1 (D-181):** bỏ màn *Công thức chế biến* khỏi menu – mọi việc công thức làm ở **Món ăn › trang món › tab Công thức** (bảng cây theo phiên bản). Link cũ `#/menu-recipe?id=…` (thông báo, bot, đánh dấu trang) tự mở đúng món, đúng tab. Quyền vẫn theo mục `menu-recipe` trên ma trận (mục quyền không lên menu). Các bước dưới đây giữ nguyên, nút nằm trên dòng phiên bản.
-- **Nguyên liệu thay thế (UI-6.51, D-137 e):** ở phiên bản Nháp, bấm **+ Thêm nguyên liệu thay thế** cạnh nguyên liệu chuẩn → chọn nguyên liệu cùng đơn vị cơ sở (hoặc quy đổi được) và **Dùng tối đa %** (50 = trộn tối đa một nửa, 100 = thay hẳn). Dòng thay thế hiện ⇄ ngay dưới, định lượng 0. Công thức có thay thế vẫn gửi duyệt / khóa như thường. Kế hoạch mua tự chọn tỷ lệ theo giá trên 1 kg dùng được (rẻ hơn ≥ 5 % mới thay); kế hoạch sản xuất, lệnh sản xuất và phiếu xuất kho của ngày dùng **đúng tỷ lệ đã mua** (vd "vai 60 kg + mông 60 kg"); bếp trưởng nhận tin bot ngày có thay thế. Giá vốn suất ăn tính theo thực tế.
+> **CT-1 (D-181):** bỏ màn *Công thức chế biến* khỏi menu – mọi việc công thức làm ở **Món ăn › trang món › tab Công thức** (bảng cây theo phiên bản). Link cũ `#/menu-recipe?id=…` (thông báo, đánh dấu trang) tự mở đúng món, đúng tab. Quyền vẫn theo mục `menu-recipe` trên ma trận (mục quyền không lên menu). Các bước dưới đây giữ nguyên, nút nằm trên dòng phiên bản.
+- **Nguyên liệu thay thế (UI-6.51, D-137 e):** ở phiên bản Nháp, bấm **+ Thêm nguyên liệu thay thế** cạnh nguyên liệu chuẩn → chọn nguyên liệu cùng đơn vị cơ sở (hoặc quy đổi được) và **Dùng tối đa %** (50 = trộn tối đa một nửa, 100 = thay hẳn). Dòng thay thế hiện ⇄ ngay dưới, định lượng 0. Công thức có thay thế vẫn gửi duyệt / khóa như thường. Kế hoạch mua tự chọn tỷ lệ theo giá trên 1 kg dùng được (rẻ hơn ≥ 5 % mới thay); kế hoạch sản xuất, lệnh sản xuất và phiếu xuất kho của ngày dùng **đúng tỷ lệ đã mua** (vd "vai 60 kg + mông 60 kg"); bếp trưởng nhận thông báo ngày có thay thế. Giá vốn suất ăn tính theo thực tế.
 Bảng cây: mỗi dòng in đậm là 1 phiên bản (mã, số nguyên liệu, ngày lập / áp dụng · nhãn trạng thái + *Chờ COO hậu kiểm* · hiệu lực · tóm tắt so với bản đang áp dụng · giá vốn / suất ± %) – bấm để mở / gập nguyên liệu; **Mở tất cả / Thu gọn**; công tắc **So sánh với bản đang áp dụng**.
 
 **Tạo phiên bản mới**
@@ -109,13 +109,13 @@ Bảng cây: mỗi dòng in đậm là 1 phiên bản (mã, số nguyên liệu,
 4. Người duyệt duyệt ở **Yêu cầu phê duyệt** → bản thành **Đã duyệt**; từ chối → về **Nháp**.
 5. **Một lần duyệt (BIZ-2.3):** khi **Gửi duyệt** chọn **Áp dụng từ ngày*** (mặc định ngày mai). **Duyệt cấp cuối = khóa & áp dụng ngay** từ ngày đó (ngày đã qua → ngày duyệt): phiên bản đang dùng chuyển **Hết dùng** từ ngày trước đó, giá thành chuẩn của món tính lại; sau khi khóa không sửa được. Bản *Đã duyệt* chưa khóa còn sót từ trước có nút **Áp dụng** (dùng một lần để dọn).
 6. **Áp dụng ngay (CT-1, D-181 d, e):** bếp trưởng (Phê duyệt › Công thức – cấp 1) hoặc COO bấm **Áp dụng ngay** / **Lưu & áp dụng** trên bản Nháp hoặc Đã duyệt → chọn **Áp dụng từ ngày** (sớm nhất = ngày sau ngày cuối đã có kế hoạch sản xuất phát hành; ngày đã qua bị chặn) → hộp báo nguyên liệu lệch trên các ngày đã có đơn mua đã duyệt / đã gửi NCC → **Lý do** (bắt buộc khi có lệch hoặc khi bếp trưởng áp dụng) → khóa ngay, bản đang áp dụng hết hiệu lực từ ngày trước đó, giá thành chuẩn tính lại. Món đang có bản *Chờ duyệt* thì hoàn tất bản đó trước.
-7. **COO hậu kiểm:** bếp trưởng áp dụng ngay → COO nhận việc *Hậu kiểm công thức* (Việc của tôi, chuông, bot; Phê duyệt › Công thức) → **Đồng ý** (giữ) hoặc **Hoàn tác về bản trước** (ghi lý do): bản trước dùng lại từ ngày áp dụng của bản mới (nếu ngày đó đã có kế hoạch sản xuất phát hành thì từ ngày sớm nhất hợp lệ), bản mới thành *Hết hiệu lực* với ghi chú "Hoàn tác bởi COO".
+7. **COO hậu kiểm:** bếp trưởng áp dụng ngay → COO nhận việc *Hậu kiểm công thức* (Việc của tôi, chuông, thông báo; Phê duyệt › Công thức) → **Đồng ý** (giữ) hoặc **Hoàn tác về bản trước** (ghi lý do): bản trước dùng lại từ ngày áp dụng của bản mới (nếu ngày đó đã có kế hoạch sản xuất phát hành thì từ ngày sớm nhất hợp lệ), bản mới thành *Hết hiệu lực* với ghi chú "Hoàn tác bởi COO".
 8. **Duyệt cấp cuối** của đường Gửi duyệt cũng không áp dụng vào ngày đã có kế hoạch sản xuất phát hành: ngày áp dụng tự lùi tới ngày sớm nhất hợp lệ (PROPOSED – BA/PO CONFIRM).
 
 **Tính giá vốn** (mọi phiên bản): nhập **Số suất cần tính** (mặc định 100) → **Tính** → giá vốn NVL / suất, tổng, bảng từng nguyên liệu (định lượng, đơn giá NCC ưu tiên, thành tiền). Cảnh báo *"Có nguyên liệu chưa tính được chi phí – giá vốn đang thấp hơn thực tế"* = thiếu giá NCC hoặc thiếu quy đổi đơn vị.
 
 ### 4.3 Giá thành tiêu chuẩn – `cost-standard`
-**Tự tính lại khi giá NCC đổi (BIZ-3.3):** thêm / sửa / đổi ưu tiên / xóa dòng bảng giá NCC → hệ thống tự tính lại giá thành chuẩn các món có công thức khóa dùng nguyên liệu đó (thông báo khi lưu) và kiểm FC % các thực đơn Đã duyệt / Đã công bố còn hiệu lực có món này (giá bán = đơn giá suất thấp nhất trong hợp đồng hiệu lực). Vượt ngưỡng 55 % → bot 🔴 Kế hoạch + COO kèm thực đơn / lựa chọn / thứ vượt.
+**Tự tính lại khi giá NCC đổi (BIZ-3.3):** thêm / sửa / đổi ưu tiên / xóa dòng bảng giá NCC → hệ thống tự tính lại giá thành chuẩn các món có công thức khóa dùng nguyên liệu đó (thông báo khi lưu) và kiểm FC % các thực đơn Đã duyệt / Đã công bố còn hiệu lực có món này (giá bán = đơn giá suất thấp nhất trong hợp đồng hiệu lực). Vượt ngưỡng 55 % → thông báo 🔴 Kế hoạch + COO kèm thực đơn / lựa chọn / thứ vượt.
 - **Tính lại giá thành** (đầu trang): tính lại mọi món có công thức đang áp dụng theo giá NCC hiện hành → bản đang dùng ngừng hiệu lực, thay bằng bản mới.
 - **Tính lại** trên từng dòng Đang dùng: chỉ món đó.
 - Kết quả: "Đã tính lại giá thành chuẩn cho N món" / "Không có món nào có công thức đang áp dụng để tính lại".
@@ -200,8 +200,8 @@ Hệ thống tự xác định ngày, buổi, lựa chọn và **mọi đơn c�
 - **Bảng sản xuất ngày** (trang chi tiết): đầu trang ghi **suất ăn đã chốt** (cùng số màn 7 ngày) và phụ "n phần món" (tổng suất từng món – một suất ăn gồm nhiều món); sau **Duyệt / Ra lệnh** trang giữ nguyên + thông báo.
 
 **(Cách cũ trước SX-1 – tham khảo)**
-**Tự lập, tự phát hành (BIZ-2.4):** chốt đơn (job 20:00 hoặc nút **Chốt đơn theo ngày**) → hệ thống tự **lập kế hoạch → duyệt → phát hành** mọi ca có nhu cầu (lịch ngược, mẻ, giữ chỗ như phát hành tay) và tạo **phiếu xuất Nháp theo ca** cho kho (BIZ-2.5). **Không tự phát hành** (kế hoạch giữ Nháp, bot 🔴 báo Kế hoạch + COO kèm lý do) khi: kế hoạch đã **sửa tay**, món **chưa có công thức khóa**, **thiếu nguyên liệu** sau giữ chỗ, mẻ **không kịp giờ xuất bếp**. Kế hoạch đã duyệt / phát hành tay trước đó → hệ thống không lập lại. Ghi chú kế hoạch có dòng "Hệ thống tự …".
-**Đơn chốt muộn (D-78):** đơn được duyệt sửa / thêm sau giờ chốt hoặc đơn bù khi kế hoạch đã phát hành → hệ thống tự sinh **lệnh + mẻ bổ sung** gắn kế hoạch đó (nhãn 🔴 *Bổ sung sau chốt* / *Đơn bù*, xếp đầu ô trên bảng điều độ, không kịp lịch → bắt đầu ngay), giữ chỗ nguyên liệu và tạo phiếu xuất Nháp; bot báo Kế hoạch, bếp, điều phối.
+**Tự lập, tự phát hành (BIZ-2.4):** chốt đơn (job 20:00 hoặc nút **Chốt đơn theo ngày**) → hệ thống tự **lập kế hoạch → duyệt → phát hành** mọi ca có nhu cầu (lịch ngược, mẻ, giữ chỗ như phát hành tay) và tạo **phiếu xuất Nháp theo ca** cho kho (BIZ-2.5). **Không tự phát hành** (kế hoạch giữ Nháp, thông báo 🔴 Kế hoạch + COO kèm lý do) khi: kế hoạch đã **sửa tay**, món **chưa có công thức khóa**, **thiếu nguyên liệu** sau giữ chỗ, mẻ **không kịp giờ xuất bếp**. Kế hoạch đã duyệt / phát hành tay trước đó → hệ thống không lập lại. Ghi chú kế hoạch có dòng "Hệ thống tự …".
+**Đơn chốt muộn (D-78):** đơn được duyệt sửa / thêm sau giờ chốt hoặc đơn bù khi kế hoạch đã phát hành → hệ thống tự sinh **lệnh + mẻ bổ sung** gắn kế hoạch đó (nhãn 🔴 *Bổ sung sau chốt* / *Đơn bù*, xếp đầu ô trên bảng điều độ, không kịp lịch → bắt đầu ngay), giữ chỗ nguyên liệu và tạo phiếu xuất Nháp; thông báo Kế hoạch, bếp, điều phối.
 
 **Màn "7 ngày tới" (UI-6.23, D-104) – mở mặc định.** **Một kế hoạch mỗi ngày sản xuất** (không tách theo đơn vị – trước đây chọn Đơn vị sinh kế hoạch thứ 2 → nấu gấp đôi). Hệ thống tự lập, tự duyệt và ra lệnh sau chốt đơn; màn này chỉ cho thấy **ngày nào cần người bấm**.
 - Đầu màn: kỳ 7 ngày từ hôm nay, ◀ ▶ đổi 7 ngày, nút **7 ngày tới** quay về. Dải 4 bước **Chốt đơn → Lập kế hoạch → Duyệt → Ra lệnh SX theo ca**, mỗi bước ghi số việc và có nút cho ngày sớm nhất cần xử lý. 4 chỉ số: Suất đã chốt (7 ngày) · Suất chưa chốt · Ngày cần xử lý · Ca đã ra lệnh SX (x / y).
@@ -291,11 +291,8 @@ Không còn mục menu riêng: mở lệnh từ **Bảng sản xuất ngày** (b
 | Không xác định được giờ xuất bếp… | Điểm giao chưa có giờ giao, ca chưa có giờ bắt đầu – bổ sung danh mục |
 | Bạn không có quyền … (duyệt kế hoạch / thực đơn / khóa công thức) | Việc của COO / CEO |
 
-## 7. Trên bot Telegram
+## 7. Trên điện thoại (bot Telegram đã ngừng từ 21/12/2026 – D-208)
 
-Phân hệ **📋 Kế hoạch** (bot Vận hành):
-- 📋 **Kế hoạch ngày mai** (`/kehoach`) – mẻ sản xuất ngày mai.
-- 📅 **Thực đơn đang áp dụng** (`/thucdon`).
-- ♻️ **Hao hụt 7 ngày** (`/haohut`).
-- 💰 **Giá thành suất** (`/giathanh`) – 7 ngày.
-- Thông báo: thiếu nguyên liệu sau MRP, thực đơn công bố, kết quả duyệt.
+- Mở web trên điện thoại (giao diện co giãn): việc hôm nay ở **Trang chủ** và **Việc của tôi**; thao tác làm trên các màn ở mục 2 – 4.
+- Kế hoạch ngày mai, thực đơn đang áp dụng, hao hụt 7 ngày, giá thành suất: xem trên các màn ở mục 2.
+- Thông báo (qua thông báo web (`00_CHUNG.md` mục **Thông báo sau khi bỏ bot**)): thiếu nguyên liệu sau MRP, thực đơn công bố, kết quả duyệt.
