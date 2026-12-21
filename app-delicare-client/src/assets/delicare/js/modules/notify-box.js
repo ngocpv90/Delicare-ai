@@ -62,6 +62,7 @@
     const draw = () => { pane.innerHTML = html(); };
     pane.onclick = e => {
       if (e.target.closest('[data-nb-push]')) { pushOn(true).then(draw); return; }
+      const tb = e.target.closest('[data-nb-test]'); if (tb) { tb.disabled = true; Store.act('OutboundMessage/TestPush', { form: {} }).then(r => { tb.disabled = false; if (r && r.ok) { UI.toast(esc(r.message || (r.raw && r.raw.responseMessage) || 'Đã gửi tin thử – thông báo sẽ hiện trong khoảng 30 giây'), 'ok'); setTimeout(() => pull(true).then(draw), 25000); } }); return; }
       if (e.target.closest('[data-nb-all]')) { mark(null).then(draw); return; }
       const it = e.target.closest('[data-nb]'); if (!it) return;
       const m = (box.list || []).find(x => x.id === it.dataset.nb); if (!m) return;
@@ -69,7 +70,7 @@
       (m.isRead ? Promise.resolve() : mark(m.id)).then(() => { close(); if (m.url && /^https?:\/\//.test(m.url) && go === 'home') window.open(m.url, '_blank', 'noopener'); else APP.go(go); });
     };
     pane.onkeydown = e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.nb) e.target.click(); };
-    pull(true).then(draw); pushCfg().then(draw);
+    pull(true).then(draw); pushCfg().then(() => pushOn(false)).then(draw);
   }
   // ---------- PUSH-1: thông báo đẩy ra điện thoại ----------
   const push = { cfg: null, asked: false, busy: false, token: null, msg: null };
@@ -83,7 +84,7 @@
   function pushBar() {
     if (!push.cfg || !push.cfg.enabled) return '';
     if (!pushOk()) return isIos() && !standalone() ? '<div class="notice info nb-push">' + I('bell') + '<div><b>Nhận thông báo trên iPhone</b>Bấm nút Chia sẻ của Safari → "Thêm vào MH chính", rồi mở DELI-CARE từ màn hình chính để bật thông báo.</div></div>' : '';
-    if (Notification.permission === 'granted') return push.token ? '' : '<div class="nb-push small muted">Đang bật thông báo trên máy này…</div>';
+    if (Notification.permission === 'granted') return push.token ? '<div class="nb-push nb-on small"><span class="muted">' + I('bell') + ' Máy này đang nhận thông báo</span><button class="btn sm" data-nb-test>Gửi thử thông báo</button></div>' : '<div class="notice info nb-push">' + I('bell') + '<div><b>Máy này chưa đăng ký nhận thông báo</b>Bấm nút bên cạnh để đăng ký lại.</div><button class="btn sm primary" data-nb-push>Bật thông báo trên máy này</button></div>';
     if (Notification.permission === 'denied') return '<div class="notice warn nb-push">' + I('bell') + '<div><b>Máy này đang chặn thông báo</b>Mở cài đặt của trình duyệt cho trang này → cho phép Thông báo, rồi mở lại ứng dụng.</div></div>';
     return '<div class="notice info nb-push">' + I('bell') + '<div><b>Nhận thông báo ngay cả khi không mở ứng dụng</b>Việc được giao, cảnh báo khẩn sẽ báo thẳng lên máy này.</div><button class="btn sm primary" data-nb-push>Bật thông báo trên máy này</button></div>';
   }

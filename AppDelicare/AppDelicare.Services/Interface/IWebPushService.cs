@@ -13,6 +13,8 @@ namespace AppDelicare.Services.Interface
         Task<IResult<bool>> Register(string? token, string? deviceName);
         /// <summary>Thu hồi mã máy của chính mình (đăng xuất / tắt thông báo).</summary>
         Task<IResult<bool>> Unregister(string? token);
+        /// <summary>PUSH-2: xếp 1 tin thử cho chính người đăng nhập (bỏ qua giờ yên lặng) – vòng đẩy gửi trong ≤ 1 chu kỳ. Trả số máy đang nhận.</summary>
+        Task<IResult<int>> SendTest();
         /// <summary>1 vòng đẩy (container job): tin Queued kênh WEB của người có máy đang nhận → gửi FCM.</summary>
         Task<WebPushDispatchModel> DispatchAsync(CancellationToken ct = default);
     }
