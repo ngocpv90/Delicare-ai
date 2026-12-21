@@ -18,7 +18,8 @@
 	<meta name="mobile-web-app-capable" content="yes">
 	<meta name="apple-mobile-web-app-capable" content="yes">
 	<meta name="apple-mobile-web-app-title" content="DELI-CARE">
-	<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+	<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+	<style>@media (pointer:coarse){html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%}}</style>
 
 	<!-- Template theme. DELI-CARE overrides (assets/css/custom.css, clinic.css) are bundled via angular.json and load after this -->
 	<link id="w3crm-theme" href="assets/css/style.css" rel="stylesheet">
@@ -38,6 +39,12 @@
     // ATT-QR-1 (D-158 b): QR chấm công <web>/cc/<mã trạm>.<chữ ký> → trang chấm công công khai.
     (function () { var m = /^\/cc\/([A-Za-z0-9_.-]+)\/?$/.exec(location.pathname); if (m) location.replace('/index.html#/cc/' + m[1]); })();
     // PWA-1: đăng ký service worker (không lưu đệm – chỉ để cài app và nhận thông báo đẩy); giữ lời mời cài để Trang chủ hiện nút "Cài ứng dụng".
+    // PWA-16: iPhone bỏ qua user-scalable=no – chặn thêm chụm hai ngón và chạm đúp (chỉ màn cảm ứng; máy tính vẫn Ctrl + / − như cũ).
+    if (window.matchMedia && matchMedia('(pointer:coarse)').matches) {
+      ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
+      document.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
+      var lastTap = 0; document.addEventListener('touchend', function (e) { var t = Date.now(); if (t - lastTap < 320 && !(e.target.closest && e.target.closest('input,textarea,select'))) e.preventDefault(); lastTap = t; }, { passive: false });
+    }
     if ('serviceWorker' in navigator && window.isSecureContext) window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
     window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.DC_INSTALL = e; window.dispatchEvent(new Event('dc-install-ready')); });
     window.addEventListener('appinstalled', function () { window.DC_INSTALL = null; });
