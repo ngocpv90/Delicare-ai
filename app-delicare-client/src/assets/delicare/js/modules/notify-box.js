@@ -142,6 +142,14 @@
     });
   }
   setTimeout(() => { fromPush(); pushOn(false); }, 2500);
+  // PUSH-6: mỗi lần quay lại ứng dụng (mở từ nền / bật màn hình) → làm mới mã máy và kéo hộp Thông báo ngay.
+  // Trình duyệt có thể đổi mã máy bất cứ lúc nào; không đăng ký lại thì máy chủ đẩy vào mã cũ và tin không tới.
+  let lastWake = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible' || !Store.isLive || Date.now() - lastWake < 60000) return;
+    lastWake = Date.now(); pull(true); pushOn(false);
+  });
+  window.addEventListener('online', () => { if (Store.isLive) { pull(true); pushOn(false); } });
   setTimeout(invite, 6000);
   APP.inbox = { pull, html, mount, get unread() { return box.unread; }, pushOn, pushOff };
 })();

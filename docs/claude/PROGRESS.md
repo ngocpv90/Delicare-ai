@@ -670,6 +670,21 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 
 ## Trạng thái hiện tại
 
+### PUSH-6 – Rà soát đường đẩy thông báo để không rớt tin (21/12/2026; nhánh `feat/PUSH-6-ra-soat-day` từ `product`) · **PARTIAL**
+Anh báo "nhiều lúc bị miss tin". Rà từ lúc máy chủ ghi tin tới lúc điện thoại hiện, sửa 8 chỗ:
+1. **Chỉ 18 / 66 mẫu được đẩy** (chờ duyệt, kết quả duyệt, khiếu nại, dưới tồn… chỉ vào hộp) → nay **mọi mẫu đều đẩy**; muốn mẫu nào chỉ vào hộp thì ghi `Firebase:PushSkipTemplates`. *Khác bảng phân loại §4 của NOTIFY_WEB_CHANNEL.md (bên `main`) – PROPOSED, cần báo bên backend.*
+2. Cửa sổ đẩy 12 giờ tính theo lúc xếp hàng → tin hẹn qua giờ yên lặng dài (tối thứ Sáu → sáng thứ Hai) bị bỏ. Nay tính theo **thời điểm hiệu lực**, cửa sổ 3 ngày.
+3. Tin đang chờ giờ yên lặng chiếm lô 100 → chặn tin mới. Nay quét 2000 dòng, lô 200 chỉ tính tin đến hạn.
+4. Lỗi tạm thời: 3 lần trong 1 phút là bỏ. Nay thử lại giãn 1 · 5 · 15 · 30 · 60 phút, 6 lần.
+5. Lỗi cấu hình Firebase (khóa, quyền, sai dự án) trước làm **mọi tin chuyển Lỗi** và 404 làm **thu hồi mọi máy**. Nay dừng vòng, giữ tin, không thu hồi máy, ghi log lỗi 10 phút / lần.
+6. Một tin hỏng (dữ liệu mẫu sai) làm cả vòng văng, chặn mọi tin sau → bọc từng tin.
+7. Trên máy: hai tin cùng mã sự việc đè nhau im lặng → mỗi tin một tag; luôn Urgency high, giữ 24 giờ; tin khẩn nằm lại tới khi bấm.
+8. Ứng dụng chỉ làm mới mã máy lúc tải trang → nay làm lại mỗi lần quay lại ứng dụng / có mạng lại.
+Thêm: máy vừa bật thông báo không nhận dồn tin cũ (chỉ tin có hiệu lực từ 2 giờ trước lúc đăng ký); một máy gửi được, máy khác lỗi → vẫn thử lại cho máy lỗi.
+- File: `WebPushService.cs`, `FcmTransportService.cs`, `FirebaseOptions.cs`, `WebPushModels.cs`, `WebPushHost.cs`, `appsettings.json`, `public/sw.js`, `modules/notify-box.js`, `Tests/Messaging/WebPushTests.cs`.
+- Kiểm: `WebPush|WebInbox|Messaging|Config|SqlServer2022|Secret` 65 đạt / 1 bỏ qua / 0 lỗi; build Job 0 lỗi; `node --check` 2 tệp JS.
+- **Chưa làm / còn rủi ro:** chưa thử gửi thật trên Android / iPhone; chưa build FE, chưa responsive-audit; giới hạn sẵn có không sửa được ở đây – (a) nhân viên chưa có tài khoản web không nhận gì, (b) tin KHẨN không ghi cho người ngoài ca (thiết kế `QuietHours`), (c) tin trùng khóa sự kiện bị bỏ (chống trùng), (d) iPhone chỉ nhận khi đã "Thêm vào màn hình chính", (e) điện thoại tắt thông báo / tiết kiệm pin của hãng có thể làm trễ. Chưa ghi PUSH-2…5 vào CONFIG_KEYS / handoff.
+
 ### PUSH-1 – Thông báo đẩy ra điện thoại qua Firebase (D-208 f, NOTIFY_WEB_CHANNEL §5–6; 21/12/2026; nhánh `feat/PUSH-1-firebase` từ `product`) · **PARTIAL**
 - **Máy chủ:** `FirebaseOptions` (section `Firebase`); `WebPushService` – `OutboundMessage/GetPushConfig` · `RegisterPush` · `UnregisterPush` (tự phục vụ), mã máy lưu `UserExternalIdentity` kênh `FCM_WEB` (mỗi máy 1 dòng, tối đa 5 máy / tài khoản, mã hỏng → Revoked); `DispatchAsync` – tin Queued kênh WEB của người có máy, trong 12 giờ, qua giờ yên lặng: 18 mẫu nhóm Push → gửi FCM HTTP v1 → Sent; mẫu khác → Sent không đẩy (chọn theo §5); lỗi 3 lần → Failed. `FcmTransportService` (JWT RS256 → mã truy cập Google, không thêm thư viện). `AppDelicare.Job/WebPushHost` chạy mỗi 20 giây.
 - **DB:** seed `DB/seed/Integration_FcmWeb_seed.sql` (chỉ thêm kênh FCM_WEB), khai trong `deploy/db/scripts.order`. **Chưa chạy trên DB nào** – db-sync chạy khi triển khai.
