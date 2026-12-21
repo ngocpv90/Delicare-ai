@@ -146,5 +146,7 @@ namespace AppDelicare.Model.Model
         public DateTime? NotBefore { get; set; }
         /// <summary>BOT-2.3: tin leo thang – bỏ qua giờ yên lặng theo ca (BOT_TELEGRAM §5.3: người ngoài ca vẫn nhận 🔴 khi là bậc leo thang).</summary>
         public bool Escalation { get; set; }
+        /// <summary>BOT-OFF-2 (D-208 e, h): tin có mật khẩu – KHÔNG BAO GIỜ ghi kênh WEB (hộp Thông báo / FCM).</summary>
+        public bool Secret { get; set; }
     }
 }

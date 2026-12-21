@@ -179,7 +179,7 @@ namespace AppDelicare.Services.Implement
             {
                 Template = NotificationCatalog.ManualText, UserIds = [user.Id], BotCode = MessagingCode.BotVanHanh,
                 Data = new { text = $"🔐 Mật khẩu web của bạn đã được đặt lại.\nTên đăng nhập: {user.UserName}\nMật khẩu tạm: {request.TempPassword}\nĐổi mật khẩu khi đăng nhập (hạn {exp + (_clock.Now - _clock.UtcNow):HH:mm dd/MM})." },
-                IdempotencyKey = $"ACC_PW_TEMP:{user.Id:N}:{exp.Ticks}",
+                IdempotencyKey = $"ACC_PW_TEMP:{user.Id:N}:{exp.Ticks}", Secret = true, // BOT-OFF-2: có mật khẩu → không ghi kênh WEB
             });
             Log.Information("Gửi mật khẩu tạm qua bot cho user {UserId}: {Sent}", user.Id, sent > 0); // không ghi mật khẩu
             return sent > 0

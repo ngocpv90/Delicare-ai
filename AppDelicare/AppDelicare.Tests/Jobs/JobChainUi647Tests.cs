@@ -28,8 +28,9 @@ namespace AppDelicare.Tests.Jobs
             using var doc = System.Text.Json.JsonDocument.Parse(body);
             var items = doc.RootElement.GetProperty("listData").EnumerateArray().ToList();
             var bot = items.Where(i => i.GetProperty("runsInBot").GetBoolean()).ToList();
-            bot.Select(i => i.GetProperty("jobCode").GetString()).Should().Contain(["BOT:NotCheckedIn", "BOT:ShiftWeekRemind", "BOT:SwapConsentExpire", "BOT:ContainerOverdue", "BOT:StopLate", "BOT:TemperatureDue"]);
-            bot.Should().OnlyContain(i => i.GetProperty("jobName").GetString()!.Length > 3 && !i.GetProperty("jobName").GetString()!.StartsWith("BOT"));
+            // BOT-OFF-1 (D-208 c): 17 việc nằm TRONG job chu kỳ "Kiểm tra định kỳ" (OpsWatch) của container job – mã "OpsWatch:<việc>", cha = OpsWatch.
+            bot.Select(i => i.GetProperty("jobCode").GetString()).Should().Contain(["OpsWatch:NotCheckedIn", "OpsWatch:ShiftWeekRemind", "OpsWatch:SwapConsentExpire", "OpsWatch:ContainerOverdue", "OpsWatch:StopLate", "OpsWatch:TemperatureDue"]);
+            bot.Should().HaveCount(17).And.OnlyContain(i => i.GetProperty("parentJobCode").GetString() == "OpsWatch" && i.GetProperty("jobName").GetString()!.Length > 3 && !i.GetProperty("jobName").GetString()!.StartsWith("BOT"));
             items.Count(i => !i.GetProperty("runsInBot").GetBoolean()).Should().BeGreaterThan(10, "job theo giờ vẫn đủ");
         }
 

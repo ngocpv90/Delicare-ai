@@ -932,7 +932,7 @@ namespace AppDelicare.Services.Implement
             {
                 Template = NotificationCatalog.ManualText, EmployeeIds = [e.Id], BotCode = MessagingCode.BotVanHanh,
                 Data = new { text = $"🔐 Tài khoản web của bạn đã được tạo.\nTên đăng nhập: {userName}\nMật khẩu tạm: {temp}\nĐổi mật khẩu khi đăng nhập lần đầu (hạn 24 giờ)." },
-                IdempotencyKey = $"ACCOUNT_CREATED:{user.Id:N}",
+                IdempotencyKey = $"ACCOUNT_CREATED:{user.Id:N}", Secret = true, // BOT-OFF-2: có mật khẩu → không ghi kênh WEB
             });
             cache.Set(CreatedKey(e.Id), new AccountCreatedModel
             {

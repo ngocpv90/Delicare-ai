@@ -8,6 +8,12 @@ namespace AppDelicare.Services.Implement.Messaging
     /// <summary>Một người nhận đã liên kết bot: định danh + kênh (bot) sẽ gửi.</summary>
     public sealed record ResolvedRecipient(Guid IdentityId, Guid ChannelId, string BotCode, string ExternalUserId, Guid? UserId, Guid? EmployeeId);
 
+    /// <summary>BOT-OFF-2 (D-208 e): một người nhận trên kênh WEB – tài khoản (nếu có) + nhân viên (nếu biết). Khóa = UserId, nhân viên chưa có tài khoản = EmployeeId.</summary>
+    public sealed record WebRecipient(Guid? UserId, Guid? EmployeeId)
+    {
+        public Guid Key => UserId ?? EmployeeId!.Value;
+    }
+
     /// <summary>
     /// BOT-1.1 (D-62): tìm người nhận cho outbox. Mỗi người (UserId hoặc EmployeeId) → định danh <c>Active</c> trên bot đích; người không có bot đích
     /// → bot Telegram khác người đó đang có (BOT_TELEGRAM §0 "người không có bot đích → bot người đó có"); không có bot nào → bỏ qua (không lỗi).
@@ -54,6 +60,60 @@ namespace AppDelicare.Services.Implement.Messaging
                 result.AddRange(chosen.Select(i => new ResolvedRecipient(i.Id, i.IntegrationChannelId, botOfChannel[i.IntegrationChannelId], i.ExternalUserId, i.UserId, i.EmployeeId)));
             }
             return result;
+        }
+
+        /// <summary>BOT-OFF-2: Id kênh WEB đang hoạt động (IntegrationChannel ChannelCode = WEB); null = chưa chạy seed / đã tắt → không ghi dòng WEB.</summary>
+        public static Task<Guid?> WebChannelAsync(DatabaseContext db, CancellationToken ct = default)
+            => db.IntegrationChannel.AsNoTracking()
+                .Where(c => !c.IsDeleted && c.ChannelCode == MessagingCode.ChannelWeb && c.ProviderCode == MessagingCode.ProviderWeb && c.ChannelStatus == MessagingCode.StatusActive)
+                .Select(c => (Guid?)c.Id).FirstOrDefaultAsync(ct);
+
+        /// <summary>
+        /// BOT-OFF-2 (D-208 e): người nhận kênh WEB – KHÔNG cần liên kết bot. Tài khoản đang mở (không xóa, IsActive) giữ theo UserId;
+        /// nhân viên có tài khoản nội bộ (Employee.PersonId = User.PersonId) gộp về tài khoản đó, chưa có tài khoản → theo EmployeeId. Mỗi người 1 dòng.
+        /// </summary>
+        public static async Task<List<WebRecipient>> WebRecipientsAsync(DatabaseContext db, IReadOnlyCollection<Guid> userIds, IReadOnlyCollection<Guid> employeeIds,
+            CancellationToken ct = default)
+        {
+            var result = new Dictionary<Guid, WebRecipient>();
+            if (userIds.Count > 0)
+            {
+                var ids = userIds.ToList();
+                var users = await (from u in db.User.AsNoTracking()
+                                   where ids.Contains(u.Id) && !u.IsDeleted && u.IsActive
+                                   select new
+                                   {
+                                       u.Id,
+                                       EmployeeId = u.PersonId == null ? (Guid?)null
+                                           : db.Employee.Where(e => e.PersonId == u.PersonId && !e.IsDeleted).Select(e => (Guid?)e.Id).FirstOrDefault(),
+                                   }).ToListAsync(ct);
+                foreach (var u in users)
+                {
+                    result[u.Id] = new WebRecipient(u.Id, u.EmployeeId);
+                }
+            }
+            if (employeeIds.Count > 0)
+            {
+                var ids = employeeIds.ToList();
+                var employees = await (from e in db.Employee.AsNoTracking()
+                                       where ids.Contains(e.Id) && !e.IsDeleted
+                                       select new
+                                       {
+                                           e.Id,
+                                           UserId = e.PersonId == null ? (Guid?)null
+                                               : db.User.Where(u => u.PersonId == e.PersonId && !u.IsDeleted && u.IsActive && (u.AccountType == null || u.AccountType == Identity.PersonLink.Internal))
+                                                   .Select(u => (Guid?)u.Id).FirstOrDefault(),
+                                       }).ToListAsync(ct);
+                foreach (var e in employees)
+                {
+                    var r = new WebRecipient(e.UserId, e.Id);
+                    if (!result.ContainsKey(r.Key))
+                    {
+                        result[r.Key] = r;
+                    }
+                }
+            }
+            return [.. result.Values];
         }
 
         private static string PersonKey(UserExternalIdentity i) => i.UserId != null ? "U:" + i.UserId : "E:" + i.EmployeeId;
