@@ -43,7 +43,6 @@
     if (window.matchMedia && matchMedia('(pointer:coarse)').matches) {
       ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false }); });
       document.addEventListener('touchmove', function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
-      var lastTap = 0; document.addEventListener('touchend', function (e) { var t = Date.now(); if (t - lastTap < 320 && !(e.target.closest && e.target.closest('input,textarea,select'))) e.preventDefault(); lastTap = t; }, { passive: false });
     }
     if ('serviceWorker' in navigator && window.isSecureContext) window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
     window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.DC_INSTALL = e; window.dispatchEvent(new Event('dc-install-ready')); });
