@@ -243,14 +243,15 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
-        /// <summary>BOT-1.7d: nội dung 1 phiếu dạng dữ liệu (bot mở phiếu khi quét QR DOC_ trên phiếu in). type = GOODS_RECEIPT / MATERIAL_ISSUE / STOCK_COUNT / DELIVERY_ORDER / POD / RECONCILIATION (hoặc mã ngắn GR / MI / SC / DO / POD / RC); quyền Xem màn của loại phiếu (service kiểm).</summary>
+        /// <summary>BOT-1.7d: nội dung 1 phiếu dạng dữ liệu. type = loại phiếu của PrintService (GOODS_RECEIPT / MATERIAL_ISSUE / …); quyền Xem màn của loại phiếu (service kiểm).
+        /// BOT-OFF-5 (D-208): bỏ mã ngắn GR / MI / … (chỉ dùng cho QR mở phiếu trên Telegram).</summary>
         [Security.SkipPermission] // service kiểm quyền Xem trên màn của loại phiếu
         [HttpGet("GetPrintDocument")]
         public async Task<IActionResult> GetPrintDocument(string type, Guid id)
         {
             try
             {
-                var result = await _printService.GetDocument(AppDelicare.Services.Implement.PrintService.TypeOfQrCode(type) ?? type, id);
+                var result = await _printService.GetDocument(type, id);
                 return result.ResponseCode == Forbidden ? StatusCode(Forbidden, result) : Ok(result);
             }
             catch (Exception ex)

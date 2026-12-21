@@ -105,7 +105,7 @@
   }
   // ---------------- ACC-PW-1 (D-157): Đặt lại mật khẩu → Đổi mật khẩu hộ ----------------
   // Mật khẩu tạm chỉ giữ trong biến của hộp thoại đang mở (không lưu localStorage / sessionStorage), đóng hộp là mất.
-  const who = r => `<div class="pw-who"><span class="pw-av">${esc(((r.fullName || r.userName || '?').trim().split(/\s+/).slice(-2).map(w => w[0]).join('') || '?').toUpperCase())}</span><div style="min-width:0"><b class="ell">${esc(r.fullName || r.userName || '')}</b><div class="small muted ell">${esc([r.userName, r.positionName].filter(Boolean).join(' · '))} · ${r.botLinked ? 'bot đã liên kết' : 'chưa liên kết bot'}</div></div></div>`;
+  const who = r => `<div class="pw-who"><span class="pw-av">${esc(((r.fullName || r.userName || '?').trim().split(/\s+/).slice(-2).map(w => w[0]).join('') || '?').toUpperCase())}</span><div style="min-width:0"><b class="ell">${esc(r.fullName || r.userName || '')}</b><div class="small muted ell">${esc([r.userName, r.positionName].filter(Boolean).join(' · '))}</div></div></div>`;
   const hm = d => { const x = d instanceof Date ? d : new Date(d); return isNaN(x) ? '' : String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0'); };
   const dmhm = d => { const x = new Date(d); return isNaN(x) ? '' : String(x.getDate()).padStart(2, '0') + '/' + String(x.getMonth() + 1).padStart(2, '0') + ' ' + hm(x); };
   const randomPw = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', c = crypto.getRandomValues(new Uint32Array(12)); return [...c].map((v, i) => (i === 4 || i === 8 ? '-' : '') + a[v % a.length]).join(''); };

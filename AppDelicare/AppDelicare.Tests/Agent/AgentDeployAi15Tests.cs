@@ -126,7 +126,9 @@ namespace AppDelicare.Tests.Agent
                 block.Should().NotContain("TELEGRAM", "D-208: bỏ bot Trợ lý Telegram");
             }
             volumes.Should().OnlyHaveUniqueItems().And.NotContain(string.Empty);
-            compose.Should().NotContain("Telegram__").And.NotContain("Messaging__LinkSigningKey").And.NotContain("Messaging__Mode");
+            compose.Should().NotContain("Telegram__").And.NotContain("Messaging__Mode");
+            // BOT-OFF-5: khóa ký mã liên kết dùng cho Zalo khách (CustomerChannel) – phải còn ở api.
+            compose.Should().Contain("Messaging__LinkSigningKey: ${MESSAGING_LINK_SIGNING_KEY:-}", "Zalo khách cần khóa ký mã liên kết (D-208 n)");
             Regex.IsMatch(compose, @"^x-hermes: &hermes\n  profiles: \[""hermes""\]", RegexOptions.Multiline).Should().BeTrue($"{file}: Hermes chỉ chạy khi gọi profile hermes");
 
             string tg = Service(compose, "toolgateway");

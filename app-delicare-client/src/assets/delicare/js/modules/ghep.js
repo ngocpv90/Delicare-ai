@@ -4,7 +4,7 @@
  *                InventoryTransaction/GetLedger · OutboundMessage/GetConversation · công đoạn mẻ (ProductionBatch/StartStage · FinishStage)
  * Nút trong ngăn chi tiết: InventoryTransaction/Reverse · PurchaseOrder/UpdateLines · Approve / Reject (Contract, PurchaseOrder, PurchaseRequest,
  *                StockCount, MenuChangeRequest) · Order/RequestChange · DeliveryRoute/RecordTemperature · CustomerComplaint/AddComment ·
- *                ProductionBatch/Pack · ExportProductionSheet · OutboundMessage/Retry · Enqueue · InboundMessage/Reprocess · UserExternalIdentity/Unlink
+ *                ProductionBatch/Pack · ExportProductionSheet · OutboundMessage/Retry · UserExternalIdentity/Unlink (BOT-OFF-5: bỏ Enqueue, InboundMessage/Reprocess)
  * Nút đầu màn hình: Order/LockByMealDate · ProductionBatch/GetStageBoard · InventoryTransaction/GetLedger · AnalyticsRefreshLog/GetList ·
  *                Common/GetStatusSummary (số trên chip lọc nhanh)
  * Màn hình mới:  hr-my "Việc của tôi" (ShiftAssignment/GetMine · GetSwapCandidates · LeaveRequest/GetMine · ShiftSwapRequest/GetMine ·
@@ -133,7 +133,6 @@
     if (t === 'ProductionBatche' && !(perm && perm.exp === false)) h += btn('gx-sheet', 'Phiếu sản xuất (Excel)', '');
     if (t === 'ProductionBatche' && st === 'Passed') h += btn('gx-pack', 'Đã đóng gói xong', '', ro);
     if (t === 'OutboundMessage' && ['Failed', 'Cancelled'].includes(st)) h += btn('gx-retry', 'Gửi lại', 'orange', ro);
-    if (t === 'InboundMessage' && ['Failed', 'Ignored'].includes(st)) h += btn('gx-reprocess', 'Xử lý lại', 'orange', ro);
     if (t === 'UserExternalIdentity' && st !== 'Revoked') h += btn('gx-unlink', 'Gỡ liên kết', 'danger', ro);
     return h;
   };
@@ -218,8 +217,7 @@
     if (act === 'gx-comment') ask(`Thêm ghi chú cho phản ánh <b>${name}</b> (không đổi trạng thái).`, 'CustomerComplaint/AddComment', n => ({ Id: id, Comment: n }), ['CustomerComplaint', 'ComplaintHistory'], 'Đã thêm ghi chú', { input: 'Ghi chú', required: true, ok: 'Lưu' });
     if (act === 'gx-pack') ask(`Đánh dấu mẻ <b>${name}</b> đã đóng gói xong? (Mẻ còn lệnh đóng gói chưa xong thì hoàn tất ở màn Đơn đóng gói.)`, 'ProductionBatch/Pack', n => ({ Id: id, Note: n }), BATCH_TABLES, 'Mẻ đã đóng gói', { input: 'Ghi chú', ok: 'Xác nhận' });
     if (act === 'gx-retry') ask(`Gửi lại tin <b>${name}</b>?`, 'OutboundMessage/Retry', () => ({ id }), ['OutboundMessage'], 'Đã đưa tin vào hàng gửi lại', {});
-    if (act === 'gx-reprocess') ask(`Xử lý lại tin <b>${name}</b>?`, 'InboundMessage/Reprocess', () => ({ id }), ['InboundMessage'], 'Đã đưa tin về hàng chờ xử lý', {});
-    if (act === 'gx-unlink') ask(`Gỡ liên kết <b>${name}</b>? Bot sẽ ngừng phục vụ tài khoản này.`, 'UserExternalIdentity/Unlink', () => ({ id }), ['UserExternalIdentity'], 'Đã gỡ liên kết', { danger: true, ok: 'Gỡ liên kết' });
+    if (act === 'gx-unlink') ask(`Gỡ liên kết <b>${name}</b>? Kênh này sẽ ngừng gửi tin cho tài khoản này.`, 'UserExternalIdentity/Unlink', () => ({ id }), ['UserExternalIdentity'], 'Đã gỡ liên kết', { danger: true, ok: 'Gỡ liên kết' });
     if (act === 'gx-sheet') Store.download('ProductionBatch/ExportProductionSheet', { id }).then(r => { if (r.ok) UI.toast('Đã tải ' + esc(r.fileName || 'phiếu sản xuất'), 'ok'); });
     if (act === 'gx-pr-lines') { close(); Store.reload(['PurchaseRequestLine', 'Ingredient', 'UnitMeasure']).then(() => prLines(row)); }
     if (act === 'gx-po-lines') { close(); Store.reload(['PurchaseOrderLine', 'Ingredient']).then(() => poLines(row)); }

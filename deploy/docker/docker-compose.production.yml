@@ -26,6 +26,8 @@ x-app-env: &app-env
   Iot__ApiKeys__1: ${IOT_API_KEY_1:-}
   # BOT-1.1 (D-62): SHA-256 (hex) của khóa client container messaging – trống = tắt api/BotChannel (401).
   Clients__MESSAGING__KeyHash: ${MESSAGING_CLIENT_KEY_HASH:-}
+  # AI-19: khóa ký mã liên kết Zalo khách (CustomerChannel, ≥ 32 ký tự) – trống = tắt liên kết bằng mã.
+  Messaging__LinkSigningKey: ${MESSAGING_LINK_SIGNING_KEY:-}
 
 # AI-24 (D-142 b): Trợ lý AI – mẫu chung 3 container Hermes (profile "hermes"; lệnh "up" thường không đụng tới) + biến agent cho api.
 x-hermes: &hermes

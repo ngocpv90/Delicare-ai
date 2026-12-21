@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **421 khóa** trong 16 section.
+Tổng: **417 khóa** trong 16 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -415,6 +415,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 |---|---|---|---|---|
 | `Jobs:Enabled` | bool | true | false = AppDelicare.Job không tự chạy (vẫn bấm tay được qua api/Job/Run). | – |
 | `Jobs:At` | string? | – | Giờ chạy hằng ngày "HH:mm" (giờ VN). Trống = dùng giờ mặc định của job. | – |
+| `Jobs:EverySeconds` | int? | – | BOT-OFF-1 (D-208 c, GAP-BOTOFF-1): chạy theo chu kỳ N giây thay cho giờ hằng ngày (bỏ qua ). Trống = dùng chu kỳ mặc định của job (0 = job hằng ngày). Nhỏ nhất 30 giây (vòng hỏi của AppDelicare.Job). Không lưu lịch tr… | D-208 |
 
 ## Knowledge
 
@@ -438,13 +439,8 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `Messaging:MaxClaim` | int | 20 | Tối đa N dòng mỗi lần ClaimInbound / ClaimOutbound. | – |
 | `Messaging:LeaseMinutes` | int | 5 | Dòng đang Processing / Sending quá N phút (container messaging chết giữa chừng) → được lấy lại. | – |
 | `Messaging:RetryDelaysMinutes` | List<int> | [] | Giãn cách thử lại tin gửi lỗi (phút) theo số lần đã lỗi; hết danh sách = không thử nữa. Mặc định (để trống) = . Khởi tạo RỖNG vì binder cấu hình .NET NỐI mảng trong appsettings vào danh sách mặc định (thành 10 phần tử). | – |
-| `Messaging:MaxManualTextLength` | int | 4000 | Tối đa N ký tự nội dung tin gửi tay (Telegram: 4096). | – |
 | `Messaging:ConversationMaxPageSize` | int | 200 | Tối đa N bản ghi / trang của GetConversation. | – |
-| `Messaging:MaxUpdateLength` | int | 64000 | Kích thước tối đa PayloadJson của 1 update nhận vào (ký tự) – quá → từ chối. | – |
-| `Messaging:LinkSigningKey` | string? | – | BOT-1.2: khóa ký mã liên kết (HMAC-SHA256) – BÍ MẬT ở env Messaging__LinkSigningKey (≥ 32 ký tự); trống = không tạo / nhận mã. | BOT-1.2 |
-| `Messaging:UserCodeMinutes` | int | 15 | BOT-1.2 (D-62 p10): hạn mã user tự tạo (phút). | BOT-1.2 |
-| `Messaging:EmployeeCodeHours` | int | 72 | BOT-1.2 (D-62 p10): hạn mã HR cấp cho nhân viên (giờ). | BOT-1.2 |
-| `Messaging:UserTokenMinutes` | int | 10 | BOT-1.2: hạn JWT cấp thay mặt user cho bot (phút). | BOT-1.2 |
+| `Messaging:LinkSigningKey` | string? | – | BOT-1.2 → AI-19: khóa ký mã liên kết Zalo khách (HMAC-SHA256, CustomerChannel) – BÍ MẬT ở env Messaging__LinkSigningKey (≥ 32 ký tự); trống = không tạo / nhận mã. | BOT-1.2 |
 | `Messaging:QuietHours:Enabled` | bool | true | – | – |
 | `Messaging:QuietHours:LeadMinutes` | int | 60 | – | – |
 | `Messaging:QuietHours:DayStart` | string | "07:00" | – | – |

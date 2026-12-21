@@ -40,7 +40,7 @@ namespace AppDelicare.Tests.Hr
             o.GetProperty("tenureMonths").GetInt32().Should().Be(14);
             o.GetProperty("userName").GetString().Should().Be(code, "tài khoản web theo quy tắc tên đăng nhập = mã NV");
             o.GetProperty("listUserGroupName").EnumerateArray().Select(x => x.GetString()).Should().Contain("OPS-KIT-UI4");
-            o.GetProperty("botLinked").GetBoolean().Should().BeFalse();
+            o.TryGetProperty("botLinked", out _).Should().BeFalse("BOT-OFF-5 (D-208): bỏ trường liên kết bot");
             o.GetProperty("monthShifts").GetInt32().Should().Be(2);
             o.GetProperty("monthLate").GetInt32().Should().Be(1);
             o.GetProperty("monthOnTimePct").GetDecimal().Should().Be(0);

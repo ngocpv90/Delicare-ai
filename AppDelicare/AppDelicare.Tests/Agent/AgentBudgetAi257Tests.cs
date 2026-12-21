@@ -99,8 +99,7 @@ namespace AppDelicare.Tests.Agent
             Guid ceo = Guid.NewGuid(), g = Guid.NewGuid(), dh = Guid.NewGuid();
             await f.SeedAsync(async db =>
             {
-                db.IntegrationChannel.Add(new IntegrationChannel { Id = dh, ChannelCode = "TELEGRAM_DH", ChannelName = "DH", ProviderCode = "TELEGRAM", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" });
-                db.BotConfiguration.Add(new BotConfiguration { Id = Guid.NewGuid(), IntegrationChannelId = dh, BotCode = "DH", BotName = "Điều hành", BotStatus = "Active" });
+                db.IntegrationChannel.Add(new IntegrationChannel { Id = dh, ChannelCode = "WEB", ChannelName = "Thông báo web", ProviderCode = "WEB", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" }); // BOT-OFF-5 (D-208): tin ghi kênh WEB, người nhận = UserId
                 db.User.Add(new User { Id = ceo, UserName = "ceo-a257", IsActive = true });
                 db.UserGroup.Add(new UserGroup { Id = g, Name = "CEO-A257", Code = "CEO-A257" });
                 db.UserClaim.Add(new UserClaim { Id = Guid.NewGuid(), UserId = ceo, UserGroupId = g });
@@ -111,7 +110,6 @@ namespace AppDelicare.Tests.Agent
                     db.ObjectMenu.Add(menu);
                 }
                 db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = g, ObjectMenuId = menu.Id, AllowAccess = true, AllowAdd = true, AllowEdit = true });
-                db.UserExternalIdentity.Add(new UserExternalIdentity { Id = Guid.NewGuid(), UserId = ceo, IntegrationChannelId = dh, ExternalUserId = "8802", LinkedAt = DateTime.Today, IdentityStatus = "Active" });
             });
             int Alerts() => f.QueryAsync(db => db.OutboundMessage.CountAsync(m => m.MessageType == NotificationCatalog.AgentCostAlert)).GetAwaiter().GetResult();
 

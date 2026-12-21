@@ -5,9 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AppDelicare.Services.Implement.Messaging
 {
-    /// <summary>Một người nhận đã liên kết bot: định danh + kênh (bot) sẽ gửi.</summary>
-    public sealed record ResolvedRecipient(Guid IdentityId, Guid ChannelId, string BotCode, string ExternalUserId, Guid? UserId, Guid? EmployeeId);
-
     /// <summary>BOT-OFF-2 (D-208 e): một người nhận trên kênh WEB – tài khoản (nếu có) + nhân viên (nếu biết). Khóa = UserId, nhân viên chưa có tài khoản = EmployeeId.</summary>
     public sealed record WebRecipient(Guid? UserId, Guid? EmployeeId)
     {
@@ -15,17 +12,16 @@ namespace AppDelicare.Services.Implement.Messaging
     }
 
     /// <summary>
-    /// BOT-1.1 (D-62): tìm người nhận cho outbox. Mỗi người (UserId hoặc EmployeeId) → định danh <c>Active</c> trên bot đích; người không có bot đích
-    /// → bot Telegram khác người đó đang có (BOT_TELEGRAM §0 "người không có bot đích → bot người đó có"); không có bot nào → bỏ qua (không lỗi).
-    /// Người nhận theo quyền (UserGroup × ObjectMenu) dùng <see cref="UsersWithMenuAsync"/>; theo ca / nhóm chat làm ở BOT-1.7 / 2.1.
+    /// BOT-1.1 (D-62): tìm người nhận cho outbox. BOT-OFF-5 (D-208): bỏ phần định danh bot Telegram – người nhận trên kênh WEB (<see cref="WebRecipientsAsync"/>).
+    /// Người nhận theo quyền (UserGroup × ObjectMenu) dùng <see cref="UsersWithMenuAsync"/>.
     /// </summary>
     public static class RecipientResolver
     {
         /// <summary>Bot đang hoạt động: BotCode → IntegrationChannelId (BotConfiguration.BotStatus + IntegrationChannel.ChannelStatus = Active).</summary>
         public static async Task<Dictionary<string, Guid>> ActiveBotsAsync(DatabaseContext db, CancellationToken ct = default, params string[] providers)
         {
-            // AI-19: mặc định chỉ bot Telegram (nhân viên) như cũ; kênh khách Zalo phải xin rõ (providers).
-            string[] allowed = providers.Length == 0 ? [MessagingCode.ProviderTelegram] : providers;
+            // AI-19: kênh phải xin rõ (providers). BOT-OFF-5 (D-208): bỏ mặc định Telegram – không truyền providers → không có bot nào.
+            string[] allowed = providers;
             var rows = await (from b in db.BotConfiguration.AsNoTracking()
                               join c in db.IntegrationChannel.AsNoTracking() on b.IntegrationChannelId equals c.Id
                               where !b.IsDeleted && !c.IsDeleted && b.BotStatus == MessagingCode.StatusActive && c.ChannelStatus == MessagingCode.StatusActive
@@ -33,33 +29,6 @@ namespace AppDelicare.Services.Implement.Messaging
                               select new { b.BotCode, c.Id })
                              .ToListAsync(ct);
             return rows.GroupBy(r => r.BotCode, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
-        }
-
-        public static async Task<List<ResolvedRecipient>> ResolveAsync(DatabaseContext db, string botCode, IReadOnlyCollection<Guid> userIds,
-            IReadOnlyCollection<Guid> employeeIds, CancellationToken ct = default)
-        {
-            var bots = await ActiveBotsAsync(db, ct);
-            if (bots.Count == 0 || (userIds.Count == 0 && employeeIds.Count == 0))
-            {
-                return [];
-            }
-            var channelIds = bots.Values.ToList();
-            var botOfChannel = bots.ToDictionary(kv => kv.Value, kv => kv.Key);
-            var identities = await db.UserExternalIdentity.AsNoTracking()
-                .Where(i => !i.IsDeleted && (i.IdentityStatus == MessagingCode.Identity.Active || i.IdentityStatus == MessagingCode.Identity.PendingCode) && channelIds.Contains(i.IntegrationChannelId)
-                            && ((i.UserId != null && userIds.Contains(i.UserId.Value)) || (i.EmployeeId != null && employeeIds.Contains(i.EmployeeId.Value))))
-                .ToListAsync(ct);
-            // Gom theo người: ưu tiên khóa UserId (người có tài khoản web), không có thì EmployeeId.
-            var result = new List<ResolvedRecipient>();
-            foreach (var person in identities.GroupBy(PersonKey))
-            {
-                var preferred = person.Where(i => botOfChannel[i.IntegrationChannelId].Equals(botCode, StringComparison.OrdinalIgnoreCase)).ToList();
-                // Fallback: bot nhà (VH) trước, rồi bot khác.
-                var chosen = preferred.Count > 0 ? preferred
-                    : person.OrderBy(i => botOfChannel[i.IntegrationChannelId] == MessagingCode.BotVanHanh ? 0 : 1).Take(1).ToList();
-                result.AddRange(chosen.Select(i => new ResolvedRecipient(i.Id, i.IntegrationChannelId, botOfChannel[i.IntegrationChannelId], i.ExternalUserId, i.UserId, i.EmployeeId)));
-            }
-            return result;
         }
 
         /// <summary>BOT-OFF-2: Id kênh WEB đang hoạt động (IntegrationChannel ChannelCode = WEB); null = chưa chạy seed / đã tắt → không ghi dòng WEB.</summary>
@@ -115,8 +84,6 @@ namespace AppDelicare.Services.Implement.Messaging
             }
             return [.. result.Values];
         }
-
-        private static string PersonKey(UserExternalIdentity i) => i.UserId != null ? "U:" + i.UserId : "E:" + i.EmployeeId;
 
         /// <summary>Tài khoản đang hoạt động có quyền vào (AllowAccess) menu <paramref name="metaLink"/> qua nhóm quyền (UserClaim → UserRole), kèm admin.</summary>
         public static async Task<List<Guid>> UsersWithMenuAsync(DatabaseContext db, string metaLink, CancellationToken ct = default)

@@ -40,16 +40,6 @@ namespace AppDelicare.Services.Implement
             [PurchaseOrder] = "scm-po" /* UI-6.50 */,
         };
 
-        /// <summary>BOT-1.7d: mã loại ngắn trong QR <c>start=DOC_&lt;mã&gt;_&lt;Id N&gt;</c> (tham số start ≤ 64 ký tự).</summary>
-        public static readonly IReadOnlyDictionary<string, string> QrCodes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            [GoodsReceipt] = "GR", [MaterialIssue] = "MI", [StockCount] = "SC", [DeliveryOrder] = "DO", [Pod] = "POD", [Reconciliation] = "RC",
-            [PurchaseOrder] = "PO" /* UI-6.50 (D-132 h) */,
-        };
-
-        /// <summary>Mã QR ngắn → loại phiếu.</summary>
-        public static string? TypeOfQrCode(string? code) => QrCodes.FirstOrDefault(kv => kv.Value.Equals(code, StringComparison.OrdinalIgnoreCase)).Key;
-
         /// <summary>Tên controller → loại phiếu (client gửi được cả hai).</summary>
         private static readonly Dictionary<string, string> Aliases = new(StringComparer.OrdinalIgnoreCase)
         {

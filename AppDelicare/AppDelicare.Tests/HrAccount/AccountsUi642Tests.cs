@@ -51,7 +51,7 @@ namespace AppDelicare.Tests.HrAccount
         }
 
         [Fact]
-        public async Task Ui649_overview_page_has_account_access_bot_and_needs_account_screen()
+        public async Task Ui649_overview_page_has_account_access_and_needs_account_screen()
         {
             Guid user = await UserAsync("u649.ov");
             await _factory.SeedAsync(db =>
@@ -64,7 +64,7 @@ namespace AppDelicare.Tests.HrAccount
             var o = (await admin.GetResultAsync("/api/User/GetOverview?id=" + user)).Ok();
             o.GetProperty("account").GetProperty("userName").GetString().Should().Be("u649.ov");
             o.GetProperty("listAccess")[0].GetProperty("ip").GetString().Should().Be("10.0.0.9");
-            o.GetProperty("listBot")[0].GetProperty("username").GetString().Should().Be("ov649");
+            o.TryGetProperty("listBot", out _).Should().BeFalse("BOT-OFF-5 (D-208): bỏ khối liên kết bot");
             o.GetProperty("listGroupId").GetArrayLength().Should().Be(1);
             (await admin.GetResultAsync("/api/User/GetOverview?id=" + Guid.NewGuid())).Fail();
             using var nobody = _factory.CreateAuthorizedClient(await UserAsync("u649.none"));

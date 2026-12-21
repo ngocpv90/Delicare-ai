@@ -9,31 +9,19 @@ namespace AppDelicare.Tests.Notifications
 {
     /// <summary>
     /// BOT-1.7 (BOT_TELEGRAM §5.1): thông báo nghiệp vụ qua outbox – APPROVAL_PENDING tới đúng người duyệt của cấp (không kèm admin / người gửi), chuyển cấp báo cấp sau,
-    /// APPROVAL_RESULT về người gửi; SHIFT_CONFIRMED mỗi nhân viên 1 tin gom ca, gọi lại không gửi trùng, notificationSent đúng; bot đích theo phạm vi
-    /// (duyệt → DH, người không có DH → VH); mẫu tin: mọi mã trong danh mục có câu riêng, nút trong tin hiển thị (bỏ nút sai).
+    /// APPROVAL_RESULT về người gửi; SHIFT_CONFIRMED mỗi nhân viên 1 tin gom ca, gọi lại không gửi trùng, notificationSent đúng;
+    /// mẫu tin: mọi mã trong danh mục có câu riêng, nút trong tin hiển thị (bỏ nút sai).
+    /// BOT-OFF-5 (D-208): tin ghi kênh WEB – mọi người có quyền / vai đều nhận (không cần liên kết bot); người nhận = UserId, nhân viên chưa có tài khoản → employeeId trong PayloadJson.
     /// </summary>
     public class BusinessNotificationTests
     {
         private static readonly DateTime Now = new(2026, 12, 10, 9, 0, 0);
-        private static readonly Guid Vh = Guid.Parse("66666666-0000-4000-8000-0000000000a1");
-        private static readonly Guid Dh = Guid.Parse("66666666-0000-4000-8000-0000000000a2");
+        private static readonly Guid Web = Guid.Parse("66666666-0000-4000-8000-0000000000a1");
 
-        private static async Task SeedBotsAsync(InMemoryApiFactory f)
+        private static async Task SeedWebAsync(InMemoryApiFactory f)
             => await f.SeedAsync(db =>
             {
-                db.IntegrationChannel.AddRange(
-                    new IntegrationChannel { Id = Vh, ChannelCode = "TELEGRAM_VH", ChannelName = "VH", ProviderCode = "TELEGRAM", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" },
-                    new IntegrationChannel { Id = Dh, ChannelCode = "TELEGRAM_DH", ChannelName = "DH", ProviderCode = "TELEGRAM", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" });
-                db.BotConfiguration.AddRange(
-                    new BotConfiguration { Id = Guid.NewGuid(), IntegrationChannelId = Vh, BotCode = "VH", BotName = "Vận hành", BotStatus = "Active" },
-                    new BotConfiguration { Id = Guid.NewGuid(), IntegrationChannelId = Dh, BotCode = "DH", BotName = "Điều hành", BotStatus = "Active" });
-                return Task.CompletedTask;
-            });
-
-        private static Task LinkAsync(InMemoryApiFactory f, Guid channel, string external, Guid? user = null, Guid? employee = null)
-            => f.SeedAsync(db =>
-            {
-                db.UserExternalIdentity.Add(new UserExternalIdentity { Id = Guid.NewGuid(), UserId = user, EmployeeId = employee, IntegrationChannelId = channel, ExternalUserId = external, LinkedAt = Now, IdentityStatus = "Active" });
+                db.IntegrationChannel.Add(new IntegrationChannel { Id = Web, ChannelCode = "WEB", ChannelName = "Thông báo web", ProviderCode = "WEB", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" });
                 return Task.CompletedTask;
             });
 
@@ -88,16 +76,11 @@ namespace AppDelicare.Tests.Notifications
         {
             using var f = new InMemoryApiFactory();
             f.Clock.FixedNow = Now;
-            await SeedBotsAsync(f);
+            await SeedWebAsync(f);
             Guid requesterId = await UserAsync(f, [], ["scm-purchase"]);
             Guid headId = await UserAsync(f, ["scm-pr-l1"]);
             Guid head2Id = await UserAsync(f, ["scm-pr-l1"]);
             Guid cooId = await UserAsync(f, ["scm-pr-l2"]);
-            await LinkAsync(f, Vh, "9001", requesterId);
-            await LinkAsync(f, Vh, "9002", headId);          // trưởng phòng chỉ có bot VH → nhận ở VH
-            await LinkAsync(f, Dh, "9003", cooId);           // COO có DH → tin duyệt (phạm vi Duyệt) ở DH
-            await LinkAsync(f, Vh, "9013", cooId);
-            await LinkAsync(f, Vh, "9099", InMemoryApiFactory.UserId); // admin / người khác không có quyền duyệt cấp → không nhận
             Guid pr = await DraftPurchaseRequestAsync(f, "NT1");
             using var requester = f.CreateAuthorizedClient(requesterId);
             using var head = f.CreateAuthorizedClient(headId);
@@ -105,8 +88,8 @@ namespace AppDelicare.Tests.Notifications
 
             await f.LegacySubmitAsync("PURCHASE_REQUEST", pr, requesterId); // PM-1: đề nghị cũ đang chờ duyệt (gửi trước D-180)
             var pending = await OutboxAsync(f, NotificationCatalog.ApprovalPending);
-            pending.Select(m => m.RecipientExternalId).Should().BeEquivalentTo(["9002"], "chỉ người duyệt cấp 1 đã liên kết bot (head2 chưa liên kết, admin / người gửi không nhận)");
-            pending[0].IntegrationChannelId.Should().Be(Vh);
+            pending.Select(m => m.RecipientExternalId).Should().BeEquivalentTo([headId.ToString(), head2Id.ToString()], "mọi người duyệt cấp 1 (kênh WEB, không cần liên kết); admin / người gửi không nhận");
+            pending.Should().OnlyContain(m => m.IntegrationChannelId == Web);
             pending[0].MessageStatus.Should().Be("Queued");
             var card = MessageTemplates.Render(pending[0].PayloadJson);
             // APR-1.7 (D-81 e): khuôn tóm tắt chung – nhãn bình thường / cảnh báo + loại + số chứng từ; vì sao cần duyệt; cấp.
@@ -117,14 +100,13 @@ namespace AppDelicare.Tests.Notifications
 
             (await head.PostFormAsync("/api/PurchaseRequest/Approve", ("Id", pr))).Ok();
             pending = await OutboxAsync(f, NotificationCatalog.ApprovalPending);
-            pending.Where(m => m.RecipientExternalId == "9003").Should().ContainSingle("cấp 2 → COO ở bot DH").Which.IntegrationChannelId.Should().Be(Dh);
-            pending.Should().NotContain(m => m.RecipientExternalId == "9013", "1 sự kiện không tới 2 bot của cùng một người");
+            pending.Where(m => m.RecipientExternalId == cooId.ToString()).Should().ContainSingle("cấp 2 → COO, 1 tin / người");
             (await OutboxAsync(f, NotificationCatalog.ApprovalResult)).Should().BeEmpty("chưa có kết quả cuối");
 
             (await coo.PostFormAsync("/api/PurchaseRequest/Approve", ("Id", pr), ("Note", "Đồng ý"))).Ok();
             var result = (await OutboxAsync(f, NotificationCatalog.ApprovalResult)).Should().ContainSingle().Subject;
-            result.RecipientExternalId.Should().Be("9001");
-            result.IntegrationChannelId.Should().Be(Vh, "kết quả là tin cá nhân → bot VH");
+            result.RecipientExternalId.Should().Be(requesterId.ToString(), "kết quả về người gửi");
+            result.IntegrationChannelId.Should().Be(Web);
             var rendered = MessageTemplates.Render(result.PayloadJson);
             rendered.Title.Should().StartWith("✅ Đã duyệt: XN-");
             rendered.Lines.Should().Contain("Ghi chú: Đồng ý");
@@ -135,15 +117,15 @@ namespace AppDelicare.Tests.Notifications
         {
             using var f = new InMemoryApiFactory();
             f.Clock.FixedNow = Now;
-            await SeedBotsAsync(f);
+            await SeedWebAsync(f);
             Guid hr = await UserAsync(f, [], ["hr-shift-assign"]);
-            Guid shift = Guid.NewGuid(), unit = Guid.NewGuid(), linked = Guid.NewGuid(), notLinked = Guid.NewGuid();
+            Guid shift = Guid.NewGuid(), unit = Guid.NewGuid(), e1 = Guid.NewGuid(), e2 = Guid.NewGuid();
             DateTime day = Now.Date.AddDays(1);
             await f.SeedAsync(db =>
             {
                 db.OrganizationUnit.Add(new OrganizationUnit { Id = unit, Code = "BEP-NT", Name = "Bếp NT" });
                 db.Shift.Add(new Shift { Id = shift, Code = "SANG-NT", Name = "Ca sáng", StartTime = new TimeSpan(6, 0, 0), EndTime = new TimeSpan(14, 0, 0) });
-                foreach (var e in new[] { linked, notLinked })
+                foreach (var e in new[] { e1, e2 })
                 {
                     db.Employee.Add(new Employee { Id = e, Code = "NV-" + e.ToString("N")[..4], FullName = "NV " + e.ToString("N")[..4], OrganizationUnitId = unit, Status = "Active" });
                     for (int i = 0; i < 2; i++)
@@ -157,16 +139,17 @@ namespace AppDelicare.Tests.Notifications
                 }
                 return Task.CompletedTask;
             });
-            await LinkAsync(f, Vh, "9101", employee: linked);
             using var client = f.CreateAuthorizedClient(hr);
 
             var confirmed = (await client.PostFormAsync("/api/ShiftAssignment/Confirm", ("WorkDate", day.ToString("yyyy-MM-dd")), ("ToDate", day.AddDays(1).ToString("yyyy-MM-dd")),
                 ("OrganizationUnitId", unit))).Ok();
             confirmed.GetProperty("confirmed").GetInt32().Should().Be(4);
             confirmed.GetProperty("notificationSent").GetBoolean().Should().BeTrue();
-            var msg = (await OutboxAsync(f, NotificationCatalog.ShiftConfirmed)).Should().ContainSingle("1 tin / nhân viên đã liên kết; người chưa liên kết bỏ qua").Subject;
-            msg.RecipientExternalId.Should().Be("9101");
-            var rendered = MessageTemplates.Render(msg.PayloadJson);
+            var msgs = await OutboxAsync(f, NotificationCatalog.ShiftConfirmed);
+            msgs.Should().HaveCount(2, "1 tin / nhân viên (kênh WEB – không cần liên kết bot)");
+            msgs.Should().OnlyContain(m => m.RecipientExternalId == null, "nhân viên chưa có tài khoản web → người nhận nằm trong PayloadJson.employeeId");
+            msgs.Select(m => JsonDocument.Parse(m.PayloadJson!).RootElement.GetProperty("employeeId").GetGuid()).Should().BeEquivalentTo([e1, e2]);
+            var rendered = MessageTemplates.Render(msgs[0].PayloadJson);
             rendered.Title.Should().Be("📅 Lịch ca đã xác nhận (2 ca)");
             rendered.Lines.Should().Equal($"{day:dd/MM} Ca sáng 06:00–14:00", $"{day.AddDays(1):dd/MM} Ca sáng 06:00–14:00");
 
@@ -174,7 +157,7 @@ namespace AppDelicare.Tests.Notifications
                 ("OrganizationUnitId", unit))).Ok();
             again.GetProperty("confirmed").GetInt32().Should().Be(0);
             again.GetProperty("notificationSent").GetBoolean().Should().BeFalse();
-            (await OutboxAsync(f, NotificationCatalog.ShiftConfirmed)).Should().HaveCount(1, "gọi lại không gửi trùng");
+            (await OutboxAsync(f, NotificationCatalog.ShiftConfirmed)).Should().HaveCount(2, "gọi lại không gửi trùng");
         }
 
         [Fact]
@@ -182,7 +165,7 @@ namespace AppDelicare.Tests.Notifications
         {
             using var f = new InMemoryApiFactory();
             f.Clock.FixedNow = Now;
-            await SeedBotsAsync(f);
+            await SeedWebAsync(f);
             Guid creator = await UserAsync(f, [], ["log-complaint"]);
             Guid cs = await UserAsync(f, [], ["log-complaint"]);
             Guid csDh = await UserAsync(f, [], ["log-complaint"]);
@@ -196,17 +179,12 @@ namespace AppDelicare.Tests.Notifications
                 db.UserRole.Add(new UserRole { Id = Guid.NewGuid(), UserGroupId = group, ObjectMenuId = menu.Id, AllowAccess = true });
                 db.Customer.Add(new Customer { Id = customer, Code = "KH-NT", Name = "Trường NT", DisplayName = "Trường NT", CIF = "KH-NT", CustomerType = "Business", Status = "Active" });
             });
-            await LinkAsync(f, Vh, "9201", creator);
-            await LinkAsync(f, Vh, "9202", cs);
-            await LinkAsync(f, Vh, "9203", csDh);
-            await LinkAsync(f, Dh, "9213", csDh);
-            await LinkAsync(f, Vh, "9204", viewer);
             using var client = f.CreateAuthorizedClient(creator);
 
             var created = (await client.PostFormAsync("/api/CustomerComplaint/Create", ("CustomerId", customer), ("Severity", "High"), ("Description", "Cơm nguội"))).Ok();
             Guid id = created.GetProperty("complaint").GetProperty("id").GetGuid();
             var sent = await OutboxAsync(f, NotificationCatalog.ComplaintNew);
-            sent.Select(m => m.RecipientExternalId).Should().BeEquivalentTo(["9202", "9213"], "CSKH có quyền Thêm; người tạo / người chỉ xem không nhận; mức cao → DH (không có DH → VH)");
+            sent.Select(m => m.RecipientExternalId).Should().BeEquivalentTo([cs.ToString(), csDh.ToString()], "CSKH có quyền Thêm (kênh WEB); người tạo / người chỉ xem không nhận");
             var m = MessageTemplates.Render(sent[0].PayloadJson);
             m.Title.Should().Be("📣 Phản ánh mới");
             m.Lines.Should().Contain(l => l.Contains("Trường NT")).And.Contain("Cơm nguội").And.Contain("Mức: Cao");

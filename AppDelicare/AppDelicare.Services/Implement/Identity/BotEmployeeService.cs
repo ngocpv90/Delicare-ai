@@ -17,6 +17,7 @@ namespace AppDelicare.Services.Implement.Identity
     /// BOT-1.2 (D-62 p8, BOT_TELEGRAM §2.6): API hẹp cho người CHỈ có EmployeeId (không tài khoản web → không JWT). EmployeeId luôn lấy từ định danh bot
     /// (không nhận từ request) → chỉ dữ liệu / thao tác của chính mình: lịch ca 7 ngày, ca hôm nay + vào / ra ca (quy tắc tự chấm của AttendanceEventService),
     /// đơn nghỉ / đổi ca 60 ngày. Ghi dưới tài khoản <c>system</c>, Note ghi nguồn "Telegram – &lt;tên&gt;".
+    /// BOT-OFF-5 (D-208 j): API <c>BotChannel/Employee*</c> đã gỡ cùng bot; GIỮ service này để web app nhanh cho nhân viên hiện trường dùng lại (chưa có nơi gọi).
     /// </summary>
     public class BotEmployeeService(IUnitOfWork unitOfWork, ICurrentActor currentActor, IConfiguration configuration, IClock clock,
         IAttendanceEventService attendance, ILeaveRequestService leaves, IShiftSwapRequestService swaps, Microsoft.Extensions.Options.IOptionsMonitor<ReferenceListsOptions> references) : IBotEmployeeService
@@ -168,7 +169,7 @@ namespace AppDelicare.Services.Implement.Identity
                 return (null, ConstantHelper.Message.BotIdentityInvalid);
             }
             var db = unitOfWork.DbContext;
-            var identity = await TelegramLinkService.FindIdentityAsync(db, request.BotCode.Trim().ToUpperInvariant(), request.ExternalUserId);
+            var identity = await IdentityLinkService.FindIdentityAsync(db, request.BotCode.Trim().ToUpperInvariant(), request.ExternalUserId);
             if (identity == null || !MessagingCode.Identity.IsUsable(identity.IdentityStatus))
             {
                 return (null, ConstantHelper.Message.BotNotLinked);

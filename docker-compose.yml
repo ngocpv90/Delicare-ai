@@ -58,8 +58,9 @@ services:
       DocumentStorage__RootPath: /app/App_Data/DocumentFiles
       Knowledge__VaultPath: /app/App_Data/Knowledge
       Logging__ConsoleOnly: "true"
-      # BOT-1.1 (D-62): khóa client messaging (SHA-256 hex) – container messaging (Zalo khách) gọi api; trống = tắt.
+      # BOT-1.1 (D-62): khóa client messaging (SHA-256 hex) – container messaging (Zalo khách) gọi api; trống = tắt. AI-19: khóa ký mã liên kết Zalo khách.
       Clients__MESSAGING__KeyHash: ${MESSAGING_CLIENT_KEY_HASH:-}
+      Messaging__LinkSigningKey: ${MESSAGING_LINK_SIGNING_KEY:-}
       Agent__SchedulesFile: /app/app-delicare-agents/schedules.json
       # AI-19 (D-06): Zalo OA khách – token làm mới lần đầu + khóa ứng dụng (sau đó api tự làm mới, lưu mã hóa trong DB).
       Zalo__AppId: ${ZALO_APP_ID:-}

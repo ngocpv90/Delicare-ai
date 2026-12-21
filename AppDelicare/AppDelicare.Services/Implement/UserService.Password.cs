@@ -24,19 +24,11 @@ namespace AppDelicare.Services.Implement
         public bool RequireChangeAtLogin { get; set; } = true;
     }
 
-    /// <summary>ACC-PW-1 (D-157 b): gửi mật khẩu tạm vừa đặt lại qua bot riêng cho người đó (máy chủ kiểm mật khẩu tạm khớp, không lưu).</summary>
-    public class SendTempPasswordRequest
-    {
-        public Guid Id { get; set; }
-        public string? TempPassword { get; set; }
-    }
-
     public class ChangePasswordOnBehalfResult
     {
         public bool RequireChangeAtLogin { get; set; }
         /// <summary>Hạn mật khẩu (giờ VN) khi bắt đổi lại.</summary>
         public DateTime? Expires { get; set; }
-        public bool NotifiedByBot { get; set; }
     }
 
     public partial class UserService
@@ -154,7 +146,7 @@ namespace AppDelicare.Services.Implement
 
             string adminName = await db.User.AsNoTracking().Where(u => u.Id == actor.UserId)
                 .Select(u => u.PersonId == null ? u.UserName : db.Person.Where(p => p.Id == u.PersonId).Select(p => p.FullName).FirstOrDefault() ?? u.UserName).FirstOrDefaultAsync() ?? "quản trị";
-            int sent = await BusinessNotifier.SafeEnqueueAsync(_services.GetRequiredService<INotificationService>(), new NotificationRequest
+            await BusinessNotifier.SafeEnqueueAsync(_services.GetRequiredService<INotificationService>(), new NotificationRequest
             {
                 Template = NotificationCatalog.ManualText, UserIds = [user.Id], BotCode = MessagingCode.BotVanHanh,
                 Data = new { text = $"🔐 Mật khẩu web của bạn được {adminName} đổi hộ lúc {_clock.Now:HH:mm dd/MM}. Không phải bạn yêu cầu → báo IT ngay." },
@@ -162,29 +154,8 @@ namespace AppDelicare.Services.Implement
             });
             return Result<ChangePasswordOnBehalfResult>.Success(new ChangePasswordOnBehalfResult
             {
-                RequireChangeAtLogin = request.RequireChangeAtLogin, Expires = expiresUtc is { } x ? x + (_clock.Now - _clock.UtcNow) : null, NotifiedByBot = sent > 0,
+                RequireChangeAtLogin = request.RequireChangeAtLogin, Expires = expiresUtc is { } x ? x + (_clock.Now - _clock.UtcNow) : null,
             }, "Đã đổi mật khẩu hộ");
-        }
-
-        public async Task<IResult<bool>> SendTempPassword(SendTempPasswordRequest request)
-        {
-            var cache = _services.GetRequiredService<IMemoryCache>();
-            var (user, error, code) = await CheckTempAsync(request.Id, request.TempPassword, cache);
-            if (user == null)
-            {
-                return Fail<bool>(error!, code);
-            }
-            EncriptFunctionsHelper.TryGetTemporaryExpiry(user.PassWord, out var exp);
-            int sent = await BusinessNotifier.SafeEnqueueAsync(_services.GetRequiredService<INotificationService>(), new NotificationRequest
-            {
-                Template = NotificationCatalog.ManualText, UserIds = [user.Id], BotCode = MessagingCode.BotVanHanh,
-                Data = new { text = $"🔐 Mật khẩu web của bạn đã được đặt lại.\nTên đăng nhập: {user.UserName}\nMật khẩu tạm: {request.TempPassword}\nĐổi mật khẩu khi đăng nhập (hạn {exp + (_clock.Now - _clock.UtcNow):HH:mm dd/MM})." },
-                IdempotencyKey = $"ACC_PW_TEMP:{user.Id:N}:{exp.Ticks}", Secret = true, // BOT-OFF-2: có mật khẩu → không ghi kênh WEB
-            });
-            Log.Information("Gửi mật khẩu tạm qua bot cho user {UserId}: {Sent}", user.Id, sent > 0); // không ghi mật khẩu
-            return sent > 0
-                ? Result<bool>.Success(true, "Đã gửi mật khẩu tạm qua bot")
-                : Fail<bool>("Tài khoản chưa liên kết bot – đưa mật khẩu tạm trực tiếp cho người dùng.", 400);
         }
     }
 }

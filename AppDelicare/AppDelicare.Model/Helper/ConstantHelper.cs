@@ -1661,7 +1661,6 @@ namespace AppDelicare.Model.Helper
             public static readonly string EmployeeSetInactive = "Đã chuyển sang Tạm nghỉ – tài khoản tạm khóa.";
             public static readonly string EmployeeSetActive = "Đã cho quay lại làm – đã gửi yêu cầu mở lại tài khoản (nếu có).";
             public static readonly string EmployeeBulkAccount = "Đã gửi {0} đề nghị cấp tài khoản cho IT · bỏ qua {1} người (đã có / đang chờ).";
-            public static readonly string EmployeeBulkBot = "Đã tạo {0} mã liên kết bot (hạn 72 giờ) · bỏ qua {1} người.";
             public static readonly string EmployeeAlertPending = "{0} đơn nghỉ / đổi ca đang chờ duyệt";
             public static readonly string EmployeeAlertNotCheckedIn = "Có ca hôm nay ({0}) đã tới giờ mà chưa vào ca";
             public static readonly string EmployeeAlertOutOfRadius = "{0} lần chấm công ngoài bán kính trong 7 ngày";

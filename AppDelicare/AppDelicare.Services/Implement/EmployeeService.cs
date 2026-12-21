@@ -302,9 +302,7 @@ namespace AppDelicare.Services.Implement
                     m.TenureMonths = (today.Year - hd.Year) * 12 + today.Month - hd.Month - (today.Day < hd.Day ? 1 : 0);
                 }
 
-                // Tài khoản web + bot.
-                var identities = db.UserExternalIdentity.Where(x => !x.IsDeleted && x.EmployeeId == id).OrderByDescending(x => x.LinkedAt).ToList();
-                var usable = identities.FirstOrDefault(x => x.IdentityStatus == null || x.IdentityStatus == "Active" || x.IdentityStatus == "PendingCode");
+                // Tài khoản web.
                 // HR-ACC-1.3 (D-82 i): tài khoản = PersonLink (Employee.PersonId → User.PersonId; dự phòng đoán cũ có cảnh báo) – cùng cách với chấm công / bot.
                 var user = await AppDelicare.Services.Implement.Identity.PersonLink.UserOfEmployeeAsync(db, e);
                 if (user != null)
@@ -318,10 +316,6 @@ namespace AppDelicare.Services.Implement
                                            orderby g.Name
                                            select g.Name!).ToList();
                 }
-                m.BotLinked = usable != null;
-                m.BotStatus = (usable ?? identities.FirstOrDefault())?.IdentityStatus;
-                m.BotUsername = usable?.ExternalUsername ?? usable?.DisplayName;
-                m.BotLinkedAt = usable?.LinkedAt;
 
                 // Bảng công: đầu tháng (hoặc 29 ngày trước) → 7 ngày tới.
                 DateTime monthStart = new(today.Year, today.Month, 1), from30 = today.AddDays(-29);

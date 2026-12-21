@@ -26,15 +26,11 @@ namespace AppDelicare.Services.Implement.Messaging
     /// tất cả (không để mất tin khẩn – leo thang BOT-2.2 dựa vào tin đã gửi).</item>
     /// <item>Tin leo thang (<c>NotificationRequest.Escalation</c>) → gửi ngay, không xét ca.</item>
     /// </list>
-    /// Người ↔ nhân viên: EmployeeId của định danh bot, không có thì theo tài khoản (<see cref="HrRules.ResolveEmployeeAsync"/>). Ca = ShiftAssignment (PlannedStart / PlannedEnd), bỏ ca Vắng.
+    /// Người ↔ nhân viên: EmployeeId người nhận, không có thì theo tài khoản (<see cref="HrRules.ResolveEmployeeAsync"/>). Ca = ShiftAssignment (PlannedStart / PlannedEnd), bỏ ca Vắng.
     /// </summary>
     public static class QuietHours
     {
         private static readonly string[] Counted = [ShiftAssignmentStatus.Planned, ShiftAssignmentStatus.Confirmed, ShiftAssignmentStatus.CheckedIn, ShiftAssignmentStatus.Completed];
-
-        public static Task<QuietPlan> PlanAsync(DatabaseContext db, IReadOnlyList<ResolvedRecipient> recipients, string level, DateTime now,
-            QuietHoursOptions options, bool escalation, CancellationToken ct = default)
-            => PlanAsync(db, [.. recipients.Select(r => new QuietPerson(r.IdentityId, r.UserId, r.EmployeeId))], level, now, options, escalation, ct);
 
         /// <summary>BOT-OFF-2: giờ yên lặng theo người dùng / nhân viên (không cần định danh bot).</summary>
         public static async Task<QuietPlan> PlanAsync(DatabaseContext db, IReadOnlyList<QuietPerson> recipients, string level, DateTime now,

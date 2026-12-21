@@ -133,7 +133,6 @@ namespace AppDelicare.Tests.Hr
             p.TryGetProperty("stationLatitude", out _).Should().BeFalse();
             (await anon.GetResultAsync("/api/AttendanceQr/Public?code=Q4-CONG")).Fail("không hợp lệ");
             ((int)(await anon.GetAsync("/api/AttendanceEvent/ResolveQr?code=" + Uri.EscapeDataString(token))).StatusCode).Should().Be(401, "ResolveQr cần đăng nhập");
-            AttendanceQr.BotPayload("Q4-CONG", token[(token.LastIndexOf('.') + 1)..]).Should().MatchRegex("^CC_[A-Za-z0-9_-]{16}Q4-CONG$").And.HaveLength(3 + 16 + 7);
         }
 
         [Fact]

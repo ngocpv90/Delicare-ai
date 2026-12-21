@@ -71,14 +71,7 @@ namespace AppDelicare.Services.Implement
             return Encoding.UTF8.GetBytes(k);
         }
 
-        public static string Link(string baseUrl, string code, string signature) => baseUrl.TrimEnd('/') + "/cc/" + code + "." + signature;
-
-        /// <summary>Tiền tố tham số /start bot Vận hành (D-158 e).</summary>
-        public const string BotPrefix = "CC_";
-
-        /// <summary>Tham số /start Telegram chỉ nhận [A-Za-z0-9_-] (không có dấu chấm) → "CC_" + chữ ký (16 ký tự cố định) + mã trạm; ≤ 64 ký tự.</summary>
-        public static string BotPayload(string code, string signature) => BotPrefix + signature + code.Trim();
-    }
+        public static string Link(string baseUrl, string code, string signature) => baseUrl.TrimEnd('/') + "/cc/" + code + "." + signature;    }
 
     public static class AttendanceQrMessages
     {

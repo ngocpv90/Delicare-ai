@@ -221,16 +221,11 @@ namespace AppDelicare.Model.Model
         public string? PositionName { get; set; }
         /// <summary>Thâm niên (tháng tròn) tính từ ngày vào làm.</summary>
         public int? TenureMonths { get; set; }
-        // Tài khoản web (liên kết bot có UserId, hoặc tên đăng nhập = mã NV) + nhóm quyền.
+        // Tài khoản web (PersonLink) + nhóm quyền.
         public Guid? UserId { get; set; }
         public string? UserName { get; set; }
         public bool? UserIsActive { get; set; }
         public List<string> ListUserGroupName { get; set; } = [];
-        // Liên kết bot Telegram.
-        public bool BotLinked { get; set; }
-        public string? BotStatus { get; set; }
-        public string? BotUsername { get; set; }
-        public DateTime? BotLinkedAt { get; set; }
         // Chỉ số tháng này (theo bảng công).
         public int MonthShifts { get; set; }
         public decimal MonthWorkedHours { get; set; }

@@ -137,8 +137,9 @@ services:
       Licenses__GemBox: ${GEMBOX_LICENSE:-}
       # BE2.7: tệp đính kèm (DocumentFile) lưu ngoài wwwroot, giữ qua lần build lại image.
       DocumentStorage__RootPath: /app/App_Data/DocumentFiles
-      # BOT-1.1: khóa client messaging (SHA-256 hex) – container messaging (Zalo khách) gọi api; trống = tắt.
+      # BOT-1.1: khóa client messaging (SHA-256 hex) – container messaging (Zalo khách) gọi api; trống = tắt. AI-19: khóa ký mã liên kết Zalo khách.
       Clients__MESSAGING__KeyHash: ${MESSAGING_CLIENT_KEY_HASH:-}
+      Messaging__LinkSigningKey: ${MESSAGING_LINK_SIGNING_KEY:-}
     volumes:
       - delicare-docs:/app/App_Data/DocumentFiles
       - knowledge:/app/App_Data/Knowledge          # AI-24: kho tri thức

@@ -156,11 +156,6 @@ namespace AppDelicare.Services.Implement
                 var pending = (await db.ApprovalRequest.AsNoTracking().Where(a => !a.IsDeleted && a.BusinessId != null && AccountLifecycleCodes.BusinessTypes.Contains(a.BusinessType!)
                         && (a.RequestStatus == "Pending" || a.RequestStatus == "InProgress")).Select(a => new { a.BusinessId, a.BusinessType }).ToListAsync())
                     .GroupBy(a => a.BusinessId!.Value).ToDictionary(g => g.Key, g => g.First().BusinessType);
-                var userIds = users.Values.Select(u => u.Id).ToHashSet();
-                var idents = await db.UserExternalIdentity.AsNoTracking().Where(i => !i.IsDeleted && (i.IdentityStatus == null || i.IdentityStatus == "Active" || i.IdentityStatus == "PendingCode"))
-                    .Select(i => new { i.EmployeeId, i.UserId }).ToListAsync();
-                var botEmp = idents.Where(i => i.EmployeeId != null).Select(i => i.EmployeeId!.Value).ToHashSet();
-                var botUser = idents.Where(i => i.UserId != null && userIds.Contains(i.UserId.Value)).Select(i => i.UserId!.Value).ToHashSet();
                 var scheduled = await EmployeeRules.ScheduledAsync(db);
 
                 List<EmployeeListItemModel> items = [.. all.Select(e =>
@@ -176,7 +171,6 @@ namespace AppDelicare.Services.Implement
                         PositionName = e.PositionId is { } po && positions.TryGetValue(po, out var pn) ? pn : null, HireDate = e.HireDate,
                         Status = string.IsNullOrEmpty(e.Status) ? EmployeeStatus.Active : e.Status, StatusName = EmployeeRules.StatusLabel(e.Status),
                         AccountStatus = acc, AccountStatusName = AccountLifecycleCodes.StatusLabel(acc), UserName = u?.UserName, UserId = u?.Id,
-                        BotLinked = botEmp.Contains(e.Id) || (u != null && botUser.Contains(u.Id)),
                         ScheduledResignDate = scheduled.TryGetValue(e.Id, out var sd) ? sd : null,
                     };
                 })];
@@ -187,7 +181,6 @@ namespace AppDelicare.Services.Implement
                     NewMonthCount = working.Count(i => i.HireDate >= monthStart && i.HireDate <= today),
                     NoAccountCount = working.Count(i => i.AccountStatus is AccountLifecycleCodes.StatusNone or AccountLifecycleCodes.StatusPending),
                     PendingAccountCount = working.Count(i => i.AccountStatus == AccountLifecycleCodes.StatusPending),
-                    NoBotCount = working.Count(i => !i.BotLinked),
                     StatusCounts = items.GroupBy(i => i.Status!).ToDictionary(g => g.Key, g => g.Count()),
                     UnlinkedCount = all.Count(e => e.PersonId == null && EmployeeStatus.IsWorking(e.Status)),
                 };
@@ -223,7 +216,6 @@ namespace AppDelicare.Services.Implement
                 {
                     "NEW_MONTH" => q.Where(i => i.HireDate >= monthStart && i.HireDate <= today),
                     "NO_ACCOUNT" => q.Where(i => i.AccountStatus is AccountLifecycleCodes.StatusNone or AccountLifecycleCodes.StatusPending),
-                    "NO_BOT" => q.Where(i => !i.BotLinked),
                     _ => q,
                 };
                 var pre = q.ToList();
@@ -502,43 +494,6 @@ namespace AppDelicare.Services.Implement
                 }
             }
             return Result<EmployeeBulkResultModel>.Success(result, string.Format(ConstantHelper.Message.EmployeeBulkAccount, result.Done, result.Skipped));
-        }
-
-        public async Task<IResult<EmployeeBulkResultModel>> CreateBotCodes(EmployeeIdsRequest request)
-        {
-            var result = new EmployeeBulkResultModel();
-            var db = _unitOfWork.DbContext;
-            var tg = Svc<ITelegramLinkService>();
-            var linked = (await db.UserExternalIdentity.AsNoTracking().Where(i => !i.IsDeleted && i.EmployeeId != null && (i.IdentityStatus == null || i.IdentityStatus == "Active"))
-                .Select(i => i.EmployeeId!.Value).ToListAsync()).ToHashSet();
-            foreach (var id in request.ListId.Distinct())
-            {
-                var e = await db.Employee.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && !x.IsDeleted);
-                if (e == null)
-                {
-                    continue;
-                }
-                if (linked.Contains(id))
-                {
-                    result.Skipped++;
-                    result.ListSkipped.Add($"{e.FullName}: đã liên kết bot");
-                    continue;
-                }
-                var r = await tg.CreateCodeForEmployee(id);
-                if (r.ResponseCode != 200 || r.Data == null)
-                {
-                    result.Skipped++;
-                    result.ListSkipped.Add($"{e.FullName}: {r.ResponseMessage}");
-                    continue;
-                }
-                result.Done++;
-                result.ListCode.Add(new EmployeeLinkCodeModel
-                {
-                    EmployeeId = id, Code = e.Code ?? e.EmployeeCode, FullName = e.FullName, LinkCode = r.Data.Code, ExpiresAt = r.Data.ExpiresAt,
-                    DeepLink = r.Data.DeepLinks.TryGetValue(MessagingCode.BotVanHanh, out var v) ? v : r.Data.DeepLinks.Values.FirstOrDefault(),
-                });
-            }
-            return Result<EmployeeBulkResultModel>.Success(result, string.Format(ConstantHelper.Message.EmployeeBulkBot, result.Done, result.Skipped));
         }
 
         // ================================================================ Người mới

@@ -120,7 +120,7 @@ namespace AppDelicare.Tests.Common
             Guid printer = await CommonTestUsers.UserAsync(_factory, ("scm-gr", "VP"));
             (await _factory.CreateAuthorizedClient(printer).GetAsync($"api/GoodsReceipt/Print?id={gr}")).StatusCode.Should().Be(HttpStatusCode.OK);
 
-            // BOT-OFF-4 (D-208 i): dù còn dòng bot Vận hành có username, phiếu in KHÔNG còn dòng / QR mở trên Telegram; Common/GetPrintDocument giữ (quyền Xem màn của loại phiếu, mã ngắn GR).
+            // BOT-OFF-4 (D-208 i): dù còn dòng bot Vận hành có username, phiếu in KHÔNG còn dòng / QR mở trên Telegram; Common/GetPrintDocument giữ (quyền Xem màn của loại phiếu; BOT-OFF-5 bỏ mã ngắn GR – dùng GOODS_RECEIPT).
             await _factory.SeedAsync(async db =>
             {
                 if (!await db.BotConfiguration.AnyAsync(b => b.BotCode == "VH"))
@@ -135,10 +135,11 @@ namespace AppDelicare.Tests.Common
                 var doc = (await p.Build("GoodsReceipt", gr)).Data!;
                 doc.ListNote.Should().NotContain(n => n.Contains("t.me") || n.Contains("Telegram"), "D-208 i: bỏ dòng mở phiếu trên Telegram");
             });
-            var viewed = (await _factory.CreateAuthorizedClient(viewer).GetResultAsync($"api/Common/GetPrintDocument?type=GR&id={gr}")).Ok();
+            var viewed = (await _factory.CreateAuthorizedClient(viewer).GetResultAsync($"api/Common/GetPrintDocument?type=GOODS_RECEIPT&id={gr}")).Ok();
+            (await _factory.CreateAuthorizedClient(viewer).GetResultAsync($"api/Common/GetPrintDocument?type=GR&id={gr}")).Fail("không hợp lệ");
             viewed.GetProperty("documentNo").GetString().Should().Be("PN-" + key);
             Guid stranger = await CommonTestUsers.UserAsync(_factory, ("scm-issue", "V"));
-            (await _factory.CreateAuthorizedClient(stranger).GetAsync($"api/Common/GetPrintDocument?type=GR&id={gr}")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            (await _factory.CreateAuthorizedClient(stranger).GetAsync($"api/Common/GetPrintDocument?type=GOODS_RECEIPT&id={gr}")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
             (await _factory.CreateAuthorizedClient(printer).GetAsync($"api/GoodsReceipt/Print?id={gr}&format=pdf")).StatusCode.Should().Be(HttpStatusCode.OK);
 
