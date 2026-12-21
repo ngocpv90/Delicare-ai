@@ -17,7 +17,7 @@
   bar.id = 'dcTabbar'; bar.className = 'dc-tabbar'; bar.setAttribute('aria-label', 'Điều hướng nhanh');
   bar.innerHTML = `<a class="tb-i" data-tb="role" href="${APP.href('home?tab=todo')}">${I('clipboard')}<span>Việc</span></a>
     <button type="button" class="tb-i" data-tb="ck" id="tbCheck">${I('pin')}<span>Chấm công</span></button>
-    <div class="tb-mid"><a class="tb-ck" data-tb="home" href="${APP.href('home')}" aria-label="Trang chủ">${I('home')}</a><span>Trang chủ</span></div>
+    <div class="tb-mid"><a class="tb-ck tb-logo" data-tb="home" href="${APP.href('home')}" aria-label="Trang chủ"><img src="/icons/icon-192.png" alt="" width="58" height="58"></a></div>
     <button type="button" class="tb-i" data-tb="bell">${I('bell')}<span>Thông báo</span><b class="tb-n" id="tbCount" hidden></b></button>
     <button type="button" class="tb-i" data-tb="menu">${I('menu')}<span>Menu</span></button>`;
   wrap.appendChild(bar);

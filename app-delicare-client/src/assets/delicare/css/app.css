@@ -2673,6 +2673,9 @@ a.hm-k:hover{border-color:var(--green)}
   body.dc-has-tabbar .dc-engine .footer{display:none}
   body.dc-has-tabbar .as-fab{bottom:calc(76px + var(--safe-b))} /* PWA-7: Trợ lý AI là nút nổi phía trên thanh dưới */
   .dc-tabbar a.tb-ck{text-decoration:none}
+  /* PWA-8: nút giữa = logo DELI-CARE, không chữ */
+  .dc-tabbar .tb-logo{width:62px;height:62px;margin-top:-22px;background:#fff;overflow:hidden;padding:0}
+  .dc-tabbar .tb-logo img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
   body.dc-has-tabbar .header .notification_dropdown:has(#notificationBtn){display:none}
   body.dc-has-tabbar .apr-bulkbar{bottom:calc(62px + var(--safe-b))}
   body.dc-has-tabbar .toasts{bottom:calc(76px + var(--safe-b))}
