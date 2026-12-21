@@ -247,7 +247,8 @@ namespace AppDelicare.Services.Implement
                 }
                 channel ??= AttendanceSource.Gps;
                 // ATT-PHOTO-1: tự chấm bằng vị trí trên web / ứng dụng phải kèm ảnh chụp tại chỗ (bot, QR, máy, chấm hộ không áp).
-                var (photo, photoError) = await ReadPhotoAsync(request.Photo, required: _hr.RequireCheckPhoto && !forOther && botEmployeeId == null && channel == AttendanceSource.Gps);
+                // ATT-PHOTO-2: đã bật ảnh bắt buộc thì kênh bot (không gửi được ảnh chụp tại chỗ) cũng không tự chấm được – chấm trên ứng dụng.
+                var (photo, photoError) = await ReadPhotoAsync(request.Photo, required: _hr.RequireCheckPhoto && !forOther && channel == AttendanceSource.Gps);
                 if (photoError != null)
                 {
                     return Fail(photoError);

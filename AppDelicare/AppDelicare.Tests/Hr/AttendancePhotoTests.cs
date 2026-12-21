@@ -61,7 +61,7 @@ namespace AppDelicare.Tests.Hr
             // Thiếu ảnh → từ chối, không ghi gì.
             var noPhoto = await Json(await c.PostAsync("/api/AttendanceEvent/CheckIn", Form(10.80m, 106.70m, null)));
             noPhoto.GetProperty("responseCode").GetInt32().Should().Be(400);
-            noPhoto.GetProperty("responseMessage").GetString().Should().Contain("Chụp ảnh");
+            noPhoto.GetProperty("responseMessage").GetString().Should().Contain("ảnh chụp khuôn mặt");
             // Tệp không phải ảnh thật → từ chối.
             var fake = await Json(await c.PostAsync("/api/AttendanceEvent/CheckIn", Form(10.80m, 106.70m, "khong phai anh"u8.ToArray())));
             fake.GetProperty("responseCode").GetInt32().Should().Be(400);

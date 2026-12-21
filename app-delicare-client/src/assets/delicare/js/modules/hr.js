@@ -185,20 +185,32 @@
   APP.leaveNew = () => UI.form('LeaveRequest', null, { title: 'Xin nghỉ', fields: ['FromDate', 'ToDate', 'LeaveTypeCode', 'Reason'],
     validate: o => (o.FromDate && o.ToDate && o.ToDate < o.FromDate ? 'Đến ngày phải ≥ Từ ngày' : null),
     submit: (o, close) => Store.act('LeaveRequest/Create', { form: o, tables: ['LeaveRequest'] }).then(r => { if (!r.ok) return; close(); UI.toast('Đã gửi đơn nghỉ – chờ quản lý duyệt', 'ok'); }) });
-  // ATT-PHOTO-1 (anh chốt 21/12/2026): chụp ảnh khuôn mặt tại chỗ khi tự chấm công – mở thẳng camera trước, thu nhỏ ảnh (cạnh dài 1280) rồi gửi kèm lần chấm.
-  const shrink = file => new Promise(res => {
-    const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = () => { try { const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); c.toBlob(b => res(b || file), 'image/jpeg', 0.82); } catch (_) { res(file); } };
-    img.onerror = () => { URL.revokeObjectURL(url); res(file); };
-    img.src = url;
-  });
-  /** Mở camera trước; trả ảnh đã thu nhỏ. Người dùng bấm hủy ở camera thì không làm gì (bấm lại nút để chụp). Phải gọi trong thao tác bấm của người dùng. */
+  // ATT-PHOTO-1 (anh chốt 21/12/2026): chụp ảnh khuôn mặt tại chỗ khi tự chấm công, gửi kèm lần chấm.
+  // ATT-PHOTO-2 (anh chốt 21/12/2026): CHỈ chụp trực tiếp bằng camera trong ứng dụng – không có ô chọn tệp nên không lấy được ảnh từ thư viện.
+  // Máy không có camera / chưa cho phép camera → không chấm được (báo rõ), không có đường vòng.
   const shot = () => new Promise(res => {
-    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'user'); inp.style.display = 'none';
-    document.body.appendChild(inp);
-    inp.onchange = () => { const f = (inp.files || [])[0]; inp.remove(); if (f) shrink(f).then(res); };
-    inp.click();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { UI.toast('Thiết bị không mở được camera nên không chấm công được. Nhờ quản lý chấm hộ.', 'err'); return; }
+    let stream = null;
+    const stop = () => { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; };
+    UI.modal({ title: 'Chụp ảnh chấm công', size: 'sm', locked: true,
+      body: '<div class="ck-cam"><video autoplay playsinline muted></video><div class="small muted mt" data-cam-msg>Đang mở camera…</div></div>',
+      foot: '<button class="btn" id="camX">Hủy</button><button class="btn primary" id="camOk" disabled>Chụp và chấm công</button>',
+      onMount: (m, close) => {
+        const v = m.querySelector('video'), msg = m.querySelector('[data-cam-msg]'), ok = m.querySelector('#camOk');
+        m.querySelector('#camX').onclick = () => { stop(); close(); };
+        navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false }).then(st => {
+          if (!m.isConnected) { st.getTracks().forEach(t => t.stop()); return; }
+          stream = st; v.srcObject = st; msg.textContent = 'Đưa khuôn mặt vào khung rồi bấm chụp.'; ok.disabled = false;
+        }).catch(e => { msg.innerHTML = '<span class="bad">' + (e && e.name === 'NotAllowedError' ? 'Chưa cho phép dùng camera – mở cài đặt trình duyệt, cho phép Camera cho trang này rồi thử lại.' : 'Không mở được camera của máy.') + '</span>'; });
+        ok.onclick = () => {
+          if (!v.videoWidth) return;
+          const k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
+          c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+          c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+          ok.disabled = true;
+          c.toBlob(blob => { stop(); close(); if (blob) res(blob); else UI.toast('Không chụp được ảnh, thử lại', 'err'); }, 'image/jpeg', 0.82);
+        };
+      } });
   });
   /** Gửi lần chấm: cần ảnh → chụp rồi gửi dạng tệp đính kèm; không cần → gửi form thường. */
   const sendCheck = (isIn, lat, lon, needPhoto) => {
@@ -251,7 +263,7 @@
         if (!t[2]) return retry();
         btn.disabled = false;
         const needPhoto = !!(x.ok && x.data && x.data.requirePhoto);
-        if (needPhoto && box && box.isConnected) box.insertAdjacentHTML('beforeend', '<div class="small muted mt">Bấm nút sẽ mở camera để chụp khuôn mặt bạn tại chỗ, rồi mới ghi chấm công.</div>');
+        if (needPhoto && box && box.isConnected) box.insertAdjacentHTML('beforeend', '<div class="small muted mt">Bấm nút sẽ mở camera để chụp khuôn mặt bạn tại chỗ, rồi mới ghi chấm công. Không dùng được ảnh có sẵn.</div>');
         btn.onclick = () => { btn.disabled = true; setTimeout(() => { if (btn.isConnected) btn.disabled = false; }, 4000); // hủy ở camera → bấm lại được
           sendCheck(isIn, lat, lon, needPhoto).then(r => { if (!r.ok) { btn.disabled = false; return; } checkDone(r.data, isIn); done && done(); }); };
       });
