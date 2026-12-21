@@ -102,9 +102,12 @@ namespace AppDelicare.Services.Implement
                 MaxSetsPerMeal = Math.Max(1, _rules.Menu.MaxSetsPerMeal), FcTargetPct = _rules.KpiIngredientToRevenueMaxPct,
             };
             DateTime next = sunday.AddDays(1);
-            var orders = await db.Order.AsNoTracking()
+            // DKT-3.1b (D-211 o): lưới tuần = đơn tuần (ExtraReasonCode null, sớm nhất mỗi ngày); đơn phát sinh (Đơn hàng theo ngày) không đè số đăng ký, chỉ báo riêng.
+            var allOrders = await db.Order.AsNoTracking()
                 .Where(o => !o.IsDeleted && o.CustomerId == customerId && o.DeliveryLocationId == locationId && o.MealDate >= monday && o.MealDate < next && o.Status != OrderStatus.Cancelled)
                 .ToListAsync();
+            var orders = allOrders.Where(o => o.ExtraReasonCode == null).OrderBy(o => o.CreatedDate).ToList();
+            var extraByDay = allOrders.Where(o => o.ExtraReasonCode != null).GroupBy(o => o.MealDate.Date).ToDictionary(g => g.Key, g => g.Sum(o => o.TotalQuantity ?? 0m));
             var orderIds = orders.Select(o => o.Id).ToList();
             var orderLines = await db.OrderLine.AsNoTracking().Where(l => orderIds.Contains(l.OrderId) && !l.IsDeleted).ToListAsync();
             // KD-1.4 (D-165 i, ②): mốc chốt lịch tuần (nhãn) + yêu cầu sửa sau chốt đang chờ theo ngày.
@@ -141,6 +144,7 @@ namespace AppDelicare.Services.Implement
                     MealDate = date, DayOfWeek = MenuService.MenuDayOf(date), CutoffAt = CutoffOf(date),
                     OrderId = order?.Id, OrderNumber = order?.OrderNumber ?? order?.OrderNo, Status = order?.Status, StatusName = order == null ? null : OrderStatus.Label(order.Status),
                     TotalQuantity = order?.TotalQuantity ?? 0m, TotalAmount = order?.TotalAmount ?? 0m,
+                    ExtraQuantity = extraByDay.TryGetValue(date, out var ex) ? ex : null,
                 };
                 if (order != null && pendingChange.TryGetValue(order.Id, out var pc))
                 {
@@ -265,6 +269,42 @@ namespace AppDelicare.Services.Implement
                 if (IsPastOrderWeek(monday))
                 {
                     return Result<OrderWeekSaveModel>.Fail(ConstantHelper.Message.OrderWeekPast);
+                }
+                // DKT-3.1b (D-211 l, m): ô bữa × ngày của màn tuần → dòng của chính bữa đó (menu thêm giữ, Mặc định bù); ngày quá giờ chốt / khóa → sửa ở Đơn hàng theo ngày.
+                if ((request.ListMealTotal ?? []).Count > 0)
+                {
+                    var (mw, mErr) = await BuildWeekAsync(request.CustomerId, request.DeliveryLocationId, monday);
+                    if (mErr != null)
+                    {
+                        return Result<OrderWeekSaveModel>.Fail(mErr);
+                    }
+                    var expanded = (request.ListCell ?? []).ToList();
+                    var mealLocked = new List<string>();
+                    foreach (var m in request.ListMealTotal!)
+                    {
+                        int idx = (int)(m.MealDate.Date - monday).TotalDays;
+                        if (idx < 0 || idx > 6)
+                        {
+                            return Result<OrderWeekSaveModel>.Fail(string.Format(ConstantHelper.Message.OrderWeekCellOutside, Day(monday), Day(next.AddDays(-1))));
+                        }
+                        if (m.Quantity < 0)
+                        {
+                            return Result<OrderWeekSaveModel>.Fail(ConstantHelper.Message.OrderQuantityNegative);
+                        }
+                        var mc = IsAfterCutoff(m.MealDate.Date) || mw!.ListDay[idx].Locked ? null : MealTotalToCells(mw, idx, m.ContractMealId, m.Quantity);
+                        if (mc == null)
+                        {
+                            mealLocked.Add(DayCodes[idx]);
+                            continue;
+                        }
+                        expanded.RemoveAll(x => x.MealDate.Date == m.MealDate.Date && x.ContractMealId == m.ContractMealId);
+                        expanded.AddRange(mc);
+                    }
+                    if (mealLocked.Count > 0)
+                    {
+                        return Result<OrderWeekSaveModel>.Fail(string.Format(ConstantHelper.Message.OrderWeekTotalsLocked, string.Join(", ", mealLocked)));
+                    }
+                    request.ListCell = expanded;
                 }
                 var cells = request.ListCell ?? [];
                 if (cells.Any(c => c.MealDate.Date < monday || c.MealDate.Date >= next))

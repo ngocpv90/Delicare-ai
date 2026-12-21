@@ -451,6 +451,9 @@ namespace AppDelicare.Model.Helper
             public static readonly string OrderWeekNothingToCopy = "Tuần trước không có số suất để chép";
             public static readonly string OrderWeekNothingToConfirm = "Không có điểm giao nào có đơn Nháp / khách gửi chờ xác nhận (còn trước giờ chốt) trong tuần";
             public static readonly string OrderWeekPointsConfirmed = "Đã xác nhận {0} đơn của {1} điểm giao (lỗi {2})";
+            /// <summary>DKT-3.1b (D-211 l, m): số theo bữa – không chia tổng ngày cho nhiều bữa.</summary>
+            public static readonly string OrderWeekTotalsMultiMeal = "Điểm giao có nhiều bữa – nhập số theo từng bữa ở Đăng ký suất tuần (mở chi tiết điểm giao): {0}";
+            public static readonly string OrderWeekReplyMultiMeal = "DELI-CARE đã nhận số quý khách sửa ({0}). Điểm giao có nhiều bữa nên nhân viên kinh doanh sẽ cập nhật theo từng bữa và xác nhận lại.";
             public static readonly string OrderWeekTotalsLocked = "Không sửa được (đã quá giờ chốt / ngày khóa / không có buổi): {0}";
             public static readonly string OrderWeekSendNoPoint = "Khách không có điểm giao đang hoạt động trong hợp đồng hiệu lực của tuần";
             public static readonly string OrderWeekSendEmpty = "{0}: chưa có số gợi ý / số đăng ký để gửi – nhập số trước";

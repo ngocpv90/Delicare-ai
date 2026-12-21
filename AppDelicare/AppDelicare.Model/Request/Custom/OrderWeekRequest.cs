@@ -33,6 +33,17 @@ namespace AppDelicare.Model.Request.Custom
         [MaxLength(1000)]
         public string? Note { get; set; }
         public List<OrderWeekCellRequest> ListCell { get; set; } = [];
+        /// <summary>DKT-3.1b (D-211 l, m): sửa tại ô màn tuần – số cả bữa của (ngày, suất hợp đồng); trong bữa giữ menu thêm, Mặc định bù (D-207 f). Không chia sang bữa khác.</summary>
+        public List<OrderWeekMealTotalRequest> ListMealTotal { get; set; } = [];
+    }
+
+    public class OrderWeekMealTotalRequest
+    {
+        [Required]
+        public DateTime MealDate { get; set; }
+        [Required]
+        public Guid ContractMealId { get; set; }
+        public decimal Quantity { get; set; }
     }
 
     public class OrderWeekCellRequest

@@ -49,6 +49,8 @@ namespace AppDelicare.Model.Model
         public decimal? PendingQuantity { get; set; }
         public DateTime? PendingDueAt { get; set; }
         public string? PendingRequestNo { get; set; }
+        /// <summary>DKT-3.1b (D-211 o): Σ suất đơn phát sinh của ngày – lưới tuần chỉ đọc / ghi đơn tuần.</summary>
+        public decimal? ExtraQuantity { get; set; }
     }
 
     public class OrderWeekRowModel

@@ -84,6 +84,7 @@ namespace AppDelicare.Tests.Sales
             }
             next.GetProperty("totalWeek").GetDecimal().Should().Be(ov.GetProperty("totalWeek").GetDecimal()).And.Be(120);
             next.GetProperty("pointCount").GetInt32().Should().Be(2);
+            next.GetProperty("listPoint").GetArrayLength().Should().Be(2);
 
             var past = Row(list, Past);
             past.GetProperty("weekState").GetString().Should().Be("PAST");

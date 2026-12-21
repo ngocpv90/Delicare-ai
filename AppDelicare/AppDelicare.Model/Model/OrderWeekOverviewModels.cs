@@ -61,6 +61,9 @@ namespace AppDelicare.Model.Model
         public int? AutoConfirmed { get; set; }
         /// <summary>Tuần đã qua: Σ suất đã giao (biên bản giao nhận) – null nếu chưa có biên bản.</summary>
         public decimal? DeliveredTotal { get; set; }
+        /// <summary>DKT-3.1b: thành tiền tuần (Σ số hiện × đơn giá bữa) + suất phát sinh.</summary>
+        public decimal WeekAmount { get; set; }
+        public decimal ExtraTotal { get; set; }
     }
 
     public class OrderWeekOverviewCustomerModel
@@ -94,6 +97,33 @@ namespace AppDelicare.Model.Model
         public int ExtraSets { get; set; }
         public int FcOverCells { get; set; }
         public List<string> ListExtraText { get; set; } = [];
+        /// <summary>DKT-3.1b (D-211 l): một hàng mỗi bữa trong hợp đồng (giá riêng) – sửa đúng ô bữa × ngày; tổng + thành tiền của điểm (Σ số hiện × đơn giá bữa).</summary>
+        public List<OrderWeekMealRowModel> ListMealRow { get; set; } = [];
+        public decimal Amount { get; set; }
+        /// <summary>DKT-3.1b (D-211 o): Σ suất đơn phát sinh của tuần (không gộp vào số đăng ký).</summary>
+        public decimal ExtraTotal { get; set; }
+    }
+
+    public class OrderWeekMealRowModel
+    {
+        public Guid ContractMealId { get; set; }
+        public string? MealType { get; set; }
+        public string? MealName { get; set; }
+        public decimal? UnitPrice { get; set; }
+        public decimal Total { get; set; }
+        public decimal Amount { get; set; }
+        public List<OrderWeekMealCellModel> ListCell { get; set; } = [];
+    }
+
+    public class OrderWeekMealCellModel
+    {
+        public DateTime Date { get; set; }
+        /// <summary>Số đơn của bữa (null = ngày chưa có đơn tuần).</summary>
+        public decimal? Quantity { get; set; }
+        public decimal? Forecast { get; set; }
+        /// <summary>Khóa trên màn tuần: quá giờ chốt ngày, ngoài hợp đồng, đơn đã chốt / sản xuất, đang chờ duyệt sửa – sửa ở Đơn hàng theo ngày.</summary>
+        public bool Locked { get; set; }
+        public string? LockReason { get; set; }
     }
 
     /// <summary>Ô ngày: NONE / DRAFT / SUBMITTED (khách gửi – chờ xác nhận) / CONFIRMED / LOCKED (đã chốt trở đi) / NOCONTRACT.</summary>
@@ -115,6 +145,8 @@ namespace AppDelicare.Model.Model
         public string? PendingRequestNo { get; set; }
         /// <summary>DKT-2.2: số đơn + số gợi ý theo buổi (dòng đơn / dự báo theo MealType) – để lọc Buổi.</summary>
         public List<OrderWeekMealQtyModel> ListMeal { get; set; } = [];
+        /// <summary>DKT-3.1b (D-211 o): Σ suất đơn phát sinh của ngày (không sửa ở màn tuần).</summary>
+        public decimal? ExtraQuantity { get; set; }
     }
 
     /// <summary>DKT-2.2: một buổi trong ô ngày – số đơn (null = chưa có đơn) và số gợi ý của buổi (null = không có).</summary>

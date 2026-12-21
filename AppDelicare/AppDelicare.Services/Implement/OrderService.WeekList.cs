@@ -117,6 +117,8 @@ namespace AppDelicare.Services.Implement
             var pts = model.ListCustomer.SelectMany(c => c.ListPoint).ToList();
             model.PointCount = pts.Count;
             model.TotalWeek = model.ListCustomer.Sum(c => c.ListTotal.Sum());
+            model.WeekAmount = pts.Sum(p => p.Amount);
+            model.ExtraTotal = pts.Sum(p => p.ExtraTotal);
             model.ConfirmedPoints = pts.Count(p => p.ConfirmState == "CONFIRMED");
             model.EditPoints = pts.Count(p => p.ConfirmState == "EDIT");
             model.WaitPoints = pts.Count(p => p.ConfirmState == "WAIT");
@@ -249,12 +251,13 @@ namespace AppDelicare.Services.Implement
                         PointCount = ov.PointCount, ConfirmedPoints = ov.ConfirmedPoints, EditPoints = ov.EditPoints, WaitPoints = ov.WaitPoints,
                         UnsentPoints = ov.UnsentPoints, NewPoints = ov.NewPoints, SentPoints = ov.SentPoints, TotalWeek = ov.TotalWeek,
                         PrevTotal = prev is { TotalWeek: > 0 } ? prev.TotalWeek : null,
-                        DeliveredTotal = ov.DeliveredTotal,
+                        DeliveredTotal = ov.DeliveredTotal, WeekAmount = ov.WeekAmount, ExtraTotal = ov.ExtraTotal,
                         PendingChangeCount = ov.ListCustomer.SelectMany(c => c.ListPoint).SelectMany(p => p.ListCell).Count(c => c.PendingQuantity != null),
                         CreatedAt = ov.CreatedAt, CreatedByName = ov.CreatedByName, CreatedBySystem = ov.CreatedBySystem,
                         UpdatedAt = ov.UpdatedAt, UpdatedByName = ov.UpdatedByName, EditorCount = ov.EditorCount,
                         WeekLockAt = ov.WeekLockAt, ClosedAt = ov.ClosedAt, AutoConfirmed = ov.AutoConfirmed,
                     };
+                    item.ListPoint = ov.ListCustomer.SelectMany(cu => cu.ListPoint.Select(p => new OrderWeekListPointModel { CustomerId = cu.CustomerId, CustomerName = cu.CustomerName, CustomerCode = cu.CustomerCode, LocationName = p.LocationName, Total = p.TotalWeek })).ToList();
                     item.ChangePct = item.PrevTotal is > 0 ? Math.Round((item.TotalWeek - item.PrevTotal.Value) / item.PrevTotal.Value * 100m, 1) : null;
                     if (q.Length > 0 && !DateHit(m))
                     {

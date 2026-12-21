@@ -64,6 +64,8 @@ namespace AppDelicare.Model.Model
         public decimal? PrevTotal { get; set; }
         public decimal? ChangePct { get; set; }
         public decimal? DeliveredTotal { get; set; }
+        public decimal WeekAmount { get; set; }
+        public decimal ExtraTotal { get; set; }
         /// <summary>Số ô có yêu cầu sửa sau chốt đang chờ duyệt.</summary>
         public int PendingChangeCount { get; set; }
         public DateTime? CreatedAt { get; set; }
@@ -77,5 +79,16 @@ namespace AppDelicare.Model.Model
         public int? AutoConfirmed { get; set; }
         /// <summary>Khi có ô tìm: khớp ở đâu ("Công ty A · 3 điểm · 1.250 suất").</summary>
         public string? MatchText { get; set; }
+        /// <summary>Điểm giao của tuần (khách · điểm · suất) – giao diện tìm / ghi "Khớp tìm" tại chỗ.</summary>
+        public List<OrderWeekListPointModel> ListPoint { get; set; } = [];
+    }
+
+    public class OrderWeekListPointModel
+    {
+        public Guid CustomerId { get; set; }
+        public string? CustomerName { get; set; }
+        public string? CustomerCode { get; set; }
+        public string? LocationName { get; set; }
+        public decimal Total { get; set; }
     }
 }

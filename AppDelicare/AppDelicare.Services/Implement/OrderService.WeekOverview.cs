@@ -55,6 +55,49 @@ namespace AppDelicare.Services.Implement
             return (points, ranges);
         }
 
+        /// <summary>
+        /// DKT-3.1b (D-211 l, m): hàng theo bữa của điểm giao – mỗi suất hợp đồng một hàng (giá riêng), 7 ô: số đơn của bữa (Σ dòng đơn), gợi ý theo buổi (dự báo – gán cho hàng đầu của buổi),
+        /// khóa khi ngoài hợp đồng / đơn đã chốt / chờ duyệt sửa / quá giờ chốt ngày; tổng + thành tiền = Σ số hiện (số đơn, chưa có đơn lấy gợi ý) × đơn giá bữa.
+        /// </summary>
+        private static void BuildMealRows(OrderWeekOverviewPointModel point, List<(Guid Id, string? MealType, string? MealName, decimal? UnitPrice)> meals,
+            List<List<(Guid ContractMealId, decimal Qty, decimal? Price)>?> linesPerDay, Func<Guid, (string? MealType, string? MealName, decimal? UnitPrice)?> otherMeal,
+            Func<DateTime, List<(string MealType, decimal Qty)>> fMealsOf, string[] mealOrder)
+        {
+            var all = meals.ToList();
+            foreach (var id in linesPerDay.Where(l => l != null).SelectMany(l => l!).Select(l => l.ContractMealId).Distinct().Where(id => all.All(m => m.Id != id)))
+            {
+                var om = otherMeal(id);
+                all.Add((id, om?.MealType, om?.MealName, om?.UnitPrice));
+            }
+            int Rank(string? t) { int k = Array.IndexOf(mealOrder, (t ?? string.Empty).ToUpperInvariant()); return k < 0 ? 99 : k; }
+            all = all.OrderBy(m => Rank(m.MealType)).ThenBy(m => m.MealName, StringComparer.CurrentCulture).ToList();
+            var firstOfType = all.GroupBy(m => (m.MealType ?? string.Empty).ToUpperInvariant()).ToDictionary(g => g.Key, g => g.First().Id);
+            foreach (var m in all)
+            {
+                var row = new OrderWeekMealRowModel { ContractMealId = m.Id, MealType = m.MealType, MealName = m.MealName, UnitPrice = m.UnitPrice };
+                bool takesForecast = firstOfType[(m.MealType ?? string.Empty).ToUpperInvariant()] == m.Id;
+                for (int i = 0; i < point.ListCell.Count; i++)
+                {
+                    var c = point.ListCell[i];
+                    var lines = linesPerDay[i];
+                    decimal? qty = lines == null ? null : lines.Where(l => l.ContractMealId == m.Id).Sum(l => l.Qty);
+                    decimal? price = lines?.Where(l => l.ContractMealId == m.Id && l.Price != null).Select(l => l.Price).FirstOrDefault() ?? m.UnitPrice;
+                    var fm = takesForecast ? fMealsOf(c.Date).Where(x => string.Equals(x.MealType, m.MealType, StringComparison.OrdinalIgnoreCase)).ToList() : [];
+                    decimal? fc = fm.Count > 0 ? fm.Sum(x => x.Qty) : null;
+                    string? lockReason = c.Status == CellNoContract ? "Ngoài hợp đồng"
+                        : c.Status == CellLocked ? "Đơn đã chốt / đang sản xuất"
+                        : c.PendingQuantity != null ? "Đang chờ duyệt sửa sau chốt – xem ở Đơn hàng theo ngày"
+                        : c.AfterCutoff ? "Đã qua giờ chốt ngày – sửa ở Đơn hàng theo ngày" : null;
+                    row.ListCell.Add(new OrderWeekMealCellModel { Date = c.Date, Quantity = qty, Forecast = fc, Locked = lockReason != null, LockReason = lockReason });
+                    decimal shown = c.Status == CellNoContract ? 0m : qty ?? fc ?? 0m;
+                    row.Total += shown;
+                    row.Amount += shown * (price ?? 0m);
+                }
+                point.ListMealRow.Add(row);
+            }
+            point.Amount = point.ListMealRow.Sum(r => r.Amount);
+        }
+
         public async Task<IResult<OrderWeekOverviewModel>> GetWeekOverview(OrderWeekOverviewRequest request)
         {
             try
@@ -66,8 +109,11 @@ namespace AppDelicare.Services.Implement
                 var customerIds = points.Select(p => p.CustomerId).Distinct().ToList();
                 var orders = await db.Order.AsNoTracking()
                     .Where(o => !o.IsDeleted && customerIds.Contains(o.CustomerId) && o.MealDate >= monday && o.MealDate < end && o.Status != OrderStatus.Cancelled)
-                    .Select(o => new { o.Id, o.CustomerId, o.DeliveryLocationId, o.MealDate, o.Status, TotalQuantity = o.TotalQuantity ?? 0m, TotalAmount = o.TotalAmount ?? 0m, No = o.OrderNumber ?? o.OrderNo, o.CreatedDate })
+                    .Select(o => new { o.Id, o.CustomerId, o.DeliveryLocationId, o.MealDate, o.Status, TotalQuantity = o.TotalQuantity ?? 0m, TotalAmount = o.TotalAmount ?? 0m, No = o.OrderNumber ?? o.OrderNo, o.CreatedDate, o.ExtraReasonCode })
                     .ToListAsync();
+                // DKT-3.1b (D-211 o): ô tuần = đơn tuần (ExtraReasonCode null) – trước đây lấy đơn mới nhất của ngày nên đơn phát sinh tạo sau đè số đăng ký; phát sinh báo riêng.
+                var extras = orders.Where(o => o.ExtraReasonCode != null).GroupBy(o => (o.DeliveryLocationId, Day: o.MealDate.Date)).ToDictionary(g => g.Key, g => g.Sum(o => o.TotalQuantity));
+                orders = orders.Where(o => o.ExtraReasonCode == null).ToList();
                 var forecasts = await db.Forecast.AsNoTracking()
                     .Where(f => !f.IsDeleted && f.Status == ForecastPublished && customerIds.Contains(f.CustomerId) && f.ForecastDate >= monday && f.ForecastDate < end)
                     .GroupBy(f => new { f.CustomerId, f.DeliveryLocationId, Day = f.ForecastDate.Date })
@@ -87,9 +133,25 @@ namespace AppDelicare.Services.Implement
                     .GroupBy(f => new { f.DeliveryLocationId, Day = f.ForecastDate.Date, MealType = f.MealType! })
                     .Select(g => new { g.Key.DeliveryLocationId, g.Key.Day, g.Key.MealType, Qty = g.Sum(x => x.ForecastQuantity) })
                     .ToListAsync();
-                var contractIds = await db.Contract.AsNoTracking()
+                var contractRows = await db.Contract.AsNoTracking()
                     .Where(c => !c.IsDeleted && c.Status == ContractStatus.Active && customerIds.Contains(c.CustomerId) && c.EffectiveFrom < end && (c.EffectiveTo == null || c.EffectiveTo >= monday))
-                    .Select(c => c.Id).ToListAsync();
+                    .Select(c => new { c.Id, c.CustomerId }).ToListAsync();
+                var contractIds = contractRows.Select(c => c.Id).ToList();
+                // DKT-3.1b (D-211 l, m): hàng theo bữa – suất hợp đồng (giá riêng) của khách + dòng đơn theo suất hợp đồng.
+                var contractMeals = await db.ContractMeal.AsNoTracking()
+                    .Where(m => contractIds.Contains(m.ContractId) && !m.IsDeleted)
+                    .Select(m => new { m.Id, m.ContractId, m.MealType, m.MealName, m.UnitPrice }).ToListAsync();
+                var mealsOfCustomer = contractMeals.Join(contractRows, m => m.ContractId, c => c.Id, (m, c) => new { c.CustomerId, m.Id, m.MealType, m.MealName, m.UnitPrice })
+                    .GroupBy(m => m.CustomerId).ToDictionary(g => g.Key, g => g.GroupBy(x => x.Id).Select(x => x.First()).ToList());
+                var cmLines = await db.OrderLine.AsNoTracking()
+                    .Where(l => weekOrderIds.Contains(l.OrderId) && !l.IsDeleted && l.ContractMealId != null)
+                    .GroupBy(l => new { l.OrderId, ContractMealId = l.ContractMealId!.Value })
+                    .Select(g => new { g.Key.OrderId, g.Key.ContractMealId, Qty = g.Sum(x => x.Quantity), Price = g.Max(x => x.UnitPrice) })
+                    .ToListAsync();
+                var cmByOrder = cmLines.GroupBy(l => l.OrderId).ToDictionary(g => g.Key, g => g.ToList());
+                var lineMealIds = cmLines.Select(l => l.ContractMealId).Except(contractMeals.Select(m => m.Id)).Distinct().ToList();
+                var lineMeals = await db.ContractMeal.AsNoTracking().Where(m => lineMealIds.Contains(m.Id))
+                    .Select(m => new { m.Id, m.MealType, m.MealName, m.UnitPrice }).ToDictionaryAsync(m => m.Id);
                 var contractMealTypes = await db.ContractMeal.AsNoTracking()
                     .Where(m => contractIds.Contains(m.ContractId) && !m.IsDeleted && m.MealType != null).Select(m => m.MealType!).Distinct().ToListAsync();
                 string[] mealOrder = ["SANG", "TRUA", "TOI", "DEM"];
@@ -106,7 +168,7 @@ namespace AppDelicare.Services.Implement
                         for (int i = 0; i < 7; i++)
                         {
                             DateTime day = monday.AddDays(i);
-                            var order = orders.Where(o => o.DeliveryLocationId == p.LocationId && o.MealDate.Date == day).OrderByDescending(o => o.CreatedDate).FirstOrDefault();
+                            var order = orders.Where(o => o.DeliveryLocationId == p.LocationId && o.MealDate.Date == day).OrderBy(o => o.CreatedDate).FirstOrDefault();
                             decimal? fc = forecasts.Where(f => f.CustomerId == p.CustomerId && f.DeliveryLocationId == p.LocationId && f.Day == day).Select(f => (decimal?)f.Qty).FirstOrDefault();
                             bool inContract = ranges.Any(r => r.From.Date <= day && (r.To == null || r.To.Value.Date >= day));
                             var cell = new OrderWeekOverviewCellModel
@@ -129,6 +191,11 @@ namespace AppDelicare.Services.Implement
                             {
                                 (cell.PendingQuantity, cell.PendingDueAt, cell.PendingRequestNo) = pc;
                             }
+                            if (extras.TryGetValue((p.LocationId, day), out var ex) && ex > 0)
+                            {
+                                cell.ExtraQuantity = ex;
+                                point.ExtraTotal += ex;
+                            }
                             point.ListCell.Add(cell);
                             if (order != null)
                             {
@@ -143,6 +210,10 @@ namespace AppDelicare.Services.Implement
                                 }
                             }
                         }
+                        BuildMealRows(point, (mealsOfCustomer.GetValueOrDefault(p.CustomerId) ?? []).Select(m => (m.Id, m.MealType, m.MealName, m.UnitPrice)).ToList(),
+                            point.ListCell.Select(c => c.OrderId is { } oid && cmByOrder.TryGetValue(oid, out var ls) ? ls.Select(l => (l.ContractMealId, l.Qty, l.Price)).ToList() : null).ToList(),
+                            id => lineMeals.TryGetValue(id, out var lm) ? (lm.MealType, lm.MealName, lm.UnitPrice) : null,
+                            fMealsOf: day => mealForecasts.Where(x => x.DeliveryLocationId == p.LocationId && x.Day == day).Select(x => (x.MealType, x.Qty)).ToList(), mealOrder);
                         var states = point.ListCell.Where(c => c.Status is not (CellNone or CellNoContract)).Select(c => c.Status).Distinct().ToList();
                         point.Status = states.Count == 0 ? CellNone : states.Count == 1 ? states[0] : "MIXED";
                         model.PointCount++;
@@ -163,6 +234,9 @@ namespace AppDelicare.Services.Implement
                     model.ListCustomer.Add(customer);
                 }
                 model.TotalWeek = model.ListTotal.Sum();
+                var allPts = model.ListCustomer.SelectMany(c => c.ListPoint).ToList();
+                model.WeekAmount = allPts.Sum(x => x.Amount);
+                model.ExtraTotal = allPts.Sum(x => x.ExtraTotal);
                 model.ForecastDeviationPct = fcSum > 0 ? Math.Round((regSum - fcSum) / fcSum * 100m, 1) : null;
                 DateTime now = _clock.Now;
                 model.NextCutoff = Enumerable.Range(0, 8).Select(i => CutoffOf(now.Date.AddDays(i))).First(c => c > now);
