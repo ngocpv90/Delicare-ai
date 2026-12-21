@@ -670,6 +670,14 @@ Cập nhật sau mỗi task. Mỗi task: nhánh riêng → build + `dotnet test`
 
 ## Trạng thái hiện tại
 
+### PUSH-1 – Thông báo đẩy ra điện thoại qua Firebase (D-208 f, NOTIFY_WEB_CHANNEL §5–6; 21/12/2026; nhánh `feat/PUSH-1-firebase` từ `product`) · **PARTIAL**
+- **Máy chủ:** `FirebaseOptions` (section `Firebase`); `WebPushService` – `OutboundMessage/GetPushConfig` · `RegisterPush` · `UnregisterPush` (tự phục vụ), mã máy lưu `UserExternalIdentity` kênh `FCM_WEB` (mỗi máy 1 dòng, tối đa 5 máy / tài khoản, mã hỏng → Revoked); `DispatchAsync` – tin Queued kênh WEB của người có máy, trong 12 giờ, qua giờ yên lặng: 18 mẫu nhóm Push → gửi FCM HTTP v1 → Sent; mẫu khác → Sent không đẩy (chọn theo §5); lỗi 3 lần → Failed. `FcmTransportService` (JWT RS256 → mã truy cập Google, không thêm thư viện). `AppDelicare.Job/WebPushHost` chạy mỗi 20 giây.
+- **DB:** seed `DB/seed/Integration_FcmWeb_seed.sql` (chỉ thêm kênh FCM_WEB), khai trong `deploy/db/scripts.order`. **Chưa chạy trên DB nào** – db-sync chạy khi triển khai.
+- **FE:** thư viện Firebase 10.14.1 đặt trong `assets/vendor/firebase` (không CDN); `notify-box.js` – nút "Bật thông báo trên máy này" trong hộp Thông báo, tự làm mới mã máy khi đã cho phép, đăng xuất thu hồi mã máy, mở từ thông báo đẩy → mở hộp. `sw.js` (đã có từ PWA-1) hiện thông báo.
+- **Cấu hình:** `.env` server: `FIREBASE_API_KEY`, `FIREBASE_VAPID_KEY` (công khai), `FIREBASE_SERVICE_ACCOUNT_B64` (BÍ MẬT, chỉ container job); cần `COMPOSE_PROFILES` có `job`.
+- **Kiểm:** build 0 lỗi; `WebPush|WebInbox` 2/2; nhóm `Config|Deploy|Script|Seed|SqlServer2022|Permission|Messaging|Job|Secret|Catalog|Swagger|Convention` 227 đạt / 9 bỏ qua / 0 lỗi.
+- **Chưa làm / còn rủi ro:** chưa gửi thử FCM thật, chưa thử trên điện thoại (Android / iPhone), chưa build FE, chưa responsive-audit; thư viện mới (Firebase JS) – cần anh xác nhận; khóa tài khoản dịch vụ đầu tiên đã bị dán vào chat → phải hủy, tạo khóa mới; CONFIG_KEYS / handoff / HDSD / API Catalog chưa cập nhật; tin tới lúc ứng dụng đang mở hiện cả báo nổi lẫn thông báo hệ thống.
+
 ### NOTIFY-WEB-1 – Gộp `main` (D-208 bỏ bot Telegram) vào `product` + hộp Thông báo của tôi trong chuông (21/12/2026; nhánh `feat/SYNC-main-D208` từ `product`) · **PARTIAL**
 - **Gộp:** 25 commit của `main` (BOT-OFF-1 → 6, MENU-SET, ADM-GRP-1, QR-FIX-1, HOME-1.5…). Xung đột 2 tệp `index.html`, `app.css` – giữ cả hai phía (đường QR `/index.html#/…` của main + đăng ký service worker của PWA-1).
 - **Sửa theo quy tắc mới:** `manifest.webmanifest`, `sw.js` mở `/index.html#/quan-tri/home` (QR-FIX-1: `/` bị chuyển về trang chủ); bỏ chữ "bot" ở Trang chủ (giao việc), màn Chấm công; chú thích `AttendanceEventService` theo D-208.
