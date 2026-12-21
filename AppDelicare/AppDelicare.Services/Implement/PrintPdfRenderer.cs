@@ -215,21 +215,6 @@ namespace AppDelicare.Services.Implement
                 Text(s.Elements, note, italic: true, size: 8.5).Format.SpaceBefore = 3;
             }
 
-            // FE-E.2 (FE-BOT-3): ảnh QR mở phiếu trên bot Vận hành (quét bằng điện thoại) – 2,4 cm, căn phải.
-            if (!string.IsNullOrWhiteSpace(doc.BotLink))
-            {
-                var qr = s.AddParagraph();
-                qr.Format.Alignment = ParagraphAlignment.Right;
-                qr.Format.SpaceBefore = 4;
-                string png = Path.Combine(Path.GetTempPath(), "delicare-qr-" + Guid.NewGuid().ToString("N") + ".bmp");
-                File.WriteAllBytes(png, QrCodeRenderer.Bmp(doc.BotLink, 6));
-                tempFiles.Add(png);
-                var img = qr.AddImage(png);
-                img.Width = Unit.FromCentimeter(2.4);
-                img.LockAspectRatio = true;
-                Text(s.Elements, "Quét để mở phiếu trên Telegram", italic: true, size: 7.5, align: ParagraphAlignment.Right);
-            }
-
             if (doc.ListSignature.Count > 0)
             {
                 s.AddParagraph().Format.SpaceAfter = 10;

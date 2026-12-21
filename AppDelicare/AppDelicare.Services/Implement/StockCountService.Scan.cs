@@ -33,7 +33,8 @@ namespace AppDelicare.Services.Implement
                 var line = await db.StockCountLine.AsNoTracking()
                     .Where(l => l.StockCountId == id && !l.IsDeleted && (l.MaterialLotId == lot.Id || (l.MaterialLotId == null && l.LotId == lot.Id)))
                     .FirstOrDefaultAsync();
-                string? ingredient = await db.Ingredient.AsNoTracking().Where(i => i.Id == lot.IngredientId).Select(i => i.Name).FirstOrDefaultAsync();
+                var ing = await db.Ingredient.AsNoTracking().Where(i => i.Id == lot.IngredientId).Select(i => new { i.Code, i.Name }).FirstOrDefaultAsync();
+                string? ingredient = ing?.Name;
                 if (line == null && _rules.Prep.IsFull && (await InventoryLotRules.IntakeIngredientIdsAsync(db, [lot.IngredientId])).Count > 0)
                 {
                     return Result<StockCountScanModel>.Fail(string.Format(ConstantHelper.Message.CountIntakeNotCounted, $"{ingredient} – lô {number}"));
@@ -44,7 +45,7 @@ namespace AppDelicare.Services.Implement
                 }
                 return Result<StockCountScanModel>.Success(new StockCountScanModel
                 {
-                    LineId = line.Id, MaterialLotId = lot.Id, LotNumber = number, IngredientName = ingredient,
+                    LineId = line.Id, MaterialLotId = lot.Id, LotNumber = number, IngredientCode = ing?.Code, IngredientName = ingredient,
                     SystemQuantity = line.SystemQuantity,
                     UnitName = await db.UnitMeasure.AsNoTracking().Where(u => u.Id == line.UnitId).Select(u => u.Name).FirstOrDefaultAsync(),
                 }, ConstantHelper.Message.GetAllSuccessfully);

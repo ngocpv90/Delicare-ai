@@ -78,7 +78,7 @@ namespace AppDelicare.Services.Implement
             new("Tên điểm giao", true, "Vd Trụ sở, Kho Long Biên", "Kho Long Biên"),
             new("Địa chỉ", true, "", "Lô B3 KCN Sài Đồng, Hà Nội"),
             new("Người nhận", false, "Khách doanh nghiệp: phải là người ở sheet Nguoi_lien_he", "Nguyễn Văn Bình"),
-            new("SĐT nhận", false, "", "0912 345 678"),
+            new("SĐT nhận", false, "Khách doanh nghiệp: trống = lấy SĐT người liên hệ; có ghi thì phải trùng SĐT người đó", "0912 345 678"),
             new("Giờ nhận từ", false, "HH:mm", "10:30"),
             new("Giờ nhận đến", false, "HH:mm", "11:15"),
             new("Mặc định", false, "x – tối đa 1 điểm / khách; trống = điểm đầu tiên", ""),
@@ -413,11 +413,12 @@ namespace AppDelicare.Services.Implement
             var inDb = await _unitOfWork.DbContext.Customer.AsNoTracking()
                 .Where(x => !x.IsDeleted && (taxes.Contains(x.TaxCode) || taxes.Contains(x.IdentityNumber)))
                 .Select(x => new { x.Id, x.Code, x.Name, x.TaxCode, x.IdentityNumber, x.CustomerType }).ToListAsync();
-            var dbContactNames = new Dictionary<Guid, HashSet<string>>();
+            // Người liên hệ đã có của khách đang tồn tại: (tên đã gấp, SĐT chuẩn hóa) – cùng luật CustomerService khi ghi (khớp tên, có SĐT thì SĐT phải khớp).
+            var dbContacts = new Dictionary<Guid, List<(string Name, string? Phone)>>();
             var existIds = inDb.Select(x => x.Id).ToList();
-            foreach (var c in await _unitOfWork.DbContext.CustomerContact.AsNoTracking().Where(x => existIds.Contains(x.CustomerId) && !x.IsDeleted).Select(x => new { x.CustomerId, x.FullName, x.Name }).ToListAsync())
+            foreach (var c in await _unitOfWork.DbContext.CustomerContact.AsNoTracking().Where(x => existIds.Contains(x.CustomerId) && !x.IsDeleted).Select(x => new { x.CustomerId, x.FullName, x.Name, x.Phone }).ToListAsync())
             {
-                (dbContactNames.TryGetValue(c.CustomerId, out var set) ? set : dbContactNames[c.CustomerId] = []).Add(Fold(c.FullName ?? c.Name));
+                (dbContacts.TryGetValue(c.CustomerId, out var set) ? set : dbContacts[c.CustomerId] = []).Add((Fold(c.FullName ?? c.Name), CustomerRules.NormalizePhone(c.Phone)));
             }
             var seenTax = new Dictionary<string, int>();
             string[] mainCols = ["MST/CCCD", "Tên KH", "Điện thoại", "Địa chỉ", "Email", "Ngày cấp ĐKKD"];
@@ -461,16 +462,22 @@ namespace AppDelicare.Services.Implement
                         : inDb.FirstOrDefault(x => x.CustomerType != CustomerTypes.Individual && x.TaxCode == tax);
                     if (hit != null) { item.ExistingId = hit.Id; item.ExistingCode = hit.Code; }
                 }
-                // Q1 (LOC-1): người nhận điểm giao của khách DN phải là người liên hệ (trong file, hoặc đã có ở khách đang tồn tại).
+                // Q1 (LOC-1): người nhận điểm giao của khách DN phải là người liên hệ (trong file, hoặc đã có ở khách đang tồn tại);
+                // có ghi SĐT nhận thì phải khớp SĐT người liên hệ cùng tên – như CustomerService khi ghi (trước đây chỉ khớp tên → Kiểm tra báo hợp lệ nhưng Xác nhận lỗi).
                 if (type == CustomerTypes.Business)
                 {
-                    var names = req.ListContact.Select(x => Fold(x.FullName)).ToHashSet();
-                    if (item.ExistingId is { } eid && dbContactNames.TryGetValue(eid, out var dbn)) names.UnionWith(dbn);
+                    var people = req.ListContact.Select(x => (Name: Fold(x.FullName), Phone: CustomerRules.NormalizePhone(x.Phone))).ToList();
+                    if (item.ExistingId is { } eid && dbContacts.TryGetValue(eid, out var dbn)) people.AddRange(dbn);
                     for (int i = 0; i < req.ListLocation.Count; i++)
                     {
-                        string? rc = req.ListLocation[i].ContactName;
-                        if (rc != null && !names.Contains(Fold(rc)))
-                            Err(sl, SheetLocation, i < lRows.Count ? lRows[i] : item.Row, "Người nhận", string.Format(ConstantHelper.Message.CustomerImportRecipientNotContact, rc), item.Ref);
+                        string? rc = req.ListLocation[i].ContactName, rp = CustomerRules.NormalizePhone(req.ListLocation[i].ContactPhone);
+                        int row = i < lRows.Count ? lRows[i] : item.Row;
+                        if (rc == null) continue;
+                        var byName = people.Where(p => p.Name == Fold(rc)).ToList();
+                        if (byName.Count == 0)
+                            Err(sl, SheetLocation, row, "Người nhận", string.Format(ConstantHelper.Message.CustomerImportRecipientNotContact, rc), item.Ref);
+                        else if (rp != null && !byName.Any(p => p.Phone == null || p.Phone == rp))
+                            Err(sl, SheetLocation, row, "SĐT nhận", string.Format(ConstantHelper.Message.CustomerImportRecipientPhoneMismatch, req.ListLocation[i].ContactPhone, rc, string.Join(", ", byName.Select(p => p.Phone))), item.Ref);
                     }
                 }
                 // "Dùng địa chỉ làm điểm giao" (mặc định Có): thêm điểm Trụ sở / Nhà riêng nếu file chưa có điểm cùng địa chỉ.

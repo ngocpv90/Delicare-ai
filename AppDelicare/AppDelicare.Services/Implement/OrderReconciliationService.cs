@@ -629,7 +629,7 @@ namespace AppDelicare.Services.Implement
                 return new ReconciliationLineModel
                 {
                     OrderLineId = l.Id, MealType = l.MealType, ShiftName = l.ShiftId is { } s ? shiftNames.GetValueOrDefault(s) : null, MenuOptionNo = l.MenuOptionNo,
-                    OptionDishText = l.MenuOptionNo is { } no ? MenuOptionRules.Of(optionMap, l.MenuId, l.MealType).FirstOrDefault(o => o.OptionNo == no)?.DishText : null,
+                    OptionDishText = MenuOptionRules.Of(optionMap, l.MenuId, l.MealType).FirstOrDefault(o => o.OptionNo == (l.MenuOptionNo ?? 1))?.Label,
                     OrderedQuantity = l.Quantity, UnitPrice = l.UnitPrice, ServedQuantity = lineServed,
                     Amount = lineServed is { } q ? Math.Round(q * (l.UnitPrice ?? 0m), 0, MidpointRounding.AwayFromZero) : null,
                 };

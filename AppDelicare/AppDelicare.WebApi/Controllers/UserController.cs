@@ -26,6 +26,11 @@ namespace AppDelicare.WebApi.Controllers
         [Security.Permission("adm-user", PermissionAction.Add)]
         public Task<IActionResult> CreateForEmployee([FromBody] AppDelicare.Model.Model.UserCreateForEmployeeRequest request) => RunAccount(nameof(CreateForEmployee), () => accounts.CreateForEmployee(request));
 
+        /// <summary>ACC-OTHER (anh 20/12/2026): tài khoản cho người không phải nhân viên – Thêm adm-user tạo thẳng, không qua duyệt. Mật khẩu tạm trả về để xem 1 lần.</summary>
+        [HttpPost("CreateForPerson")]
+        [Security.Permission("adm-user", PermissionAction.Add)]
+        public Task<IActionResult> CreateForPerson([FromBody] AppDelicare.Model.Model.UserCreateForPersonRequest request) => RunAccount(nameof(CreateForPerson), () => accounts.CreateForPerson(request ?? new()));
+
         /// <summary>HR-ACC-1.6: mật khẩu tạm của tài khoản vừa duyệt cấp khi nhân viên chưa liên kết bot – xem 1 lần (30′). Người duyệt tài khoản hoặc Sửa adm-user.</summary>
 /// <summary>UI-6.55 (D-150 c): tên đăng nhập gợi ý theo nhân viên / họ tên (trừ tên đang giữ ở dòng khác khi tạo hàng loạt).</summary>
         [HttpPost("SuggestUserName")]
@@ -214,10 +219,6 @@ namespace AppDelicare.WebApi.Controllers
         /// <summary>ACC-PW-1 (D-157 d): đổi mật khẩu hộ (chỉ quản trị – PermissionConvention.AdminActions).</summary>
         [HttpPost("ChangePasswordOnBehalf")]
         public Task<IActionResult> ChangePasswordOnBehalf([FromBody] AppDelicare.Services.Implement.ChangePasswordOnBehalfRequest request) => RunAccount(nameof(ChangePasswordOnBehalf), () => _service.ChangePasswordOnBehalf(request));
-
-        /// <summary>ACC-PW-1 (D-157 b): gửi mật khẩu tạm qua bot (chỉ quản trị).</summary>
-        [HttpPost("SendTempPassword")]
-        public Task<IActionResult> SendTempPassword([FromBody] AppDelicare.Services.Implement.SendTempPasswordRequest request) => RunAccount(nameof(SendTempPassword), () => _service.SendTempPassword(request));
 
         [HttpGet("SaveIsActive")]
         public async Task<IActionResult> SaveIsActive(Guid id)

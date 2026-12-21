@@ -2,8 +2,10 @@
  * - APP.groupPick: bộ chọn nhóm quyền theo khối (User/GetGroupOptions – không có nhóm cũ LEGACY; nhóm hệ thống SYSTEM chỉ quản trị, chỉ ở tab Tài khoản hệ thống /
  *   Đổi nhóm quyền): chip đã chọn (nhãn "theo chức vụ"), "+ Thêm / đổi nhóm" mở các khối (đóng mặc định), cảnh báo cặp lập–duyệt và > 3 nhóm.
  * - APP.accountCreate: hộp "Tạo tài khoản" 3 phần Nhân viên (ô tìm nhân viên đang làm chưa có tài khoản, tối đa 6 gợi ý, ↑↓ Enter; chọn xong thành thẻ gọn + Đổi) ·
- *   Tên đăng nhập (gợi ý "tenhodem" – User/SuggestUserName, kiểm ngay – User/CheckUserName, "Dùng gợi ý") · Nhóm quyền; dòng mật khẩu tạm (bot / xem một lần).
+ *   Tên đăng nhập (gợi ý "tenhodem" – User/SuggestUserName, kiểm ngay – User/CheckUserName, "Dùng gợi ý") · Nhóm quyền; mật khẩu tạm xem một lần (D-208 h).
  *   mode 'create' (IT / quản trị – User/CreateForEmployee) hoặc 'request' (Nhân sự – Employee/RequestAccount, IT duyệt). Tab Tài khoản hệ thống: chỉ quản trị, nhóm SYSTEM.
+ *   ACC-OTHER (anh 20/12/2026): tab "Không phải nhân viên" – người dùng không có hồ sơ nhân viên (cộng tác viên, tư vấn, đối tác…): họ tên + SĐT +
+ *   tên đăng nhập + nhóm nghiệp vụ → User/CreateForPerson (tạo thẳng, không qua duyệt; mật khẩu tạm xem một lần).
  * - APP.accountCreateBulk: "Tạo tài khoản cho n người" – bảng điền sẵn tên gợi ý (không trùng giữa dòng) + nhóm theo chức vụ, sửa từng dòng; User/CreateForEmployees
  *   (lỗi từng dòng, không tạo dở dang); mật khẩu tạm hiện một lần sau khi tạo (tải CSV được, không lưu). */
 (function () {
@@ -85,21 +87,22 @@
   }
 
   // ================= Hộp tạo 1 tài khoản =================
-  /** opts: { employee: { id, fullName, code, positionId, positionName, unitName, botLinked } (thẻ cố định), mode: 'create' | 'request', onDone, title } */
+  /** opts: { employee: { id, fullName, code, positionId, positionName, unitName } (thẻ cố định), mode: 'create' | 'request', onDone, title } */
   APP.accountCreate = (opts = {}) => {
     style();
     const fixed = !!opts.employee, mode = opts.mode === 'request' ? 'request' : 'create';
-    const s = { kind: 'EMP', emp: opts.employee || null, user: '', sug: '', edited: false, chk: null, q: '', list: [], hi: 0, total: 0, picker: null, sysPicker: null };
+    const s = { kind: 'EMP', oName: '', oPhone: '', emp: opts.employee || null, user: '', sug: '', edited: false, chk: null, q: '', list: [], hi: 0, total: 0, picker: null, sysPicker: null };
     let seq = 0, tq, tc;
     UI.modal({
       title: opts.title || (mode === 'request' ? 'Yêu cầu cấp tài khoản' : 'Tạo tài khoản'), size: 'md',
       sub: fixed ? (mode === 'request' ? 'Gửi IT duyệt (Nhân sự)' : 'Từ màn Nhân viên') : 'Từ màn Tài khoản',
-      body: `${!fixed && mode === 'create' ? `<div class="seg mb" style="display:inline-flex" role="tablist"><button class="seg-b on" data-kd="EMP">Cho nhân viên</button><button class="seg-b" data-kd="SYS" ${isAdmin() ? '' : 'disabled title="Chỉ quản trị tạo tài khoản hệ thống"'}>Tài khoản hệ thống</button></div>` : ''}<div id="acBody"></div>`,
+      body: `${!fixed && mode === 'create' ? `<div class="seg mb" style="display:inline-flex" role="tablist"><button class="seg-b on" data-kd="EMP">Nhân viên</button><button class="seg-b" data-kd="OTH">Không phải nhân viên</button><button class="seg-b" data-kd="SYS" ${isAdmin() ? '' : 'disabled title="Chỉ quản trị tạo tài khoản hệ thống"'}>Tài khoản hệ thống</button></div>` : ''}<div id="acBody"></div>`,
       foot: `<span class="small muted" id="acFootNote" style="margin-right:auto"></span><button class="btn" data-close>Hủy</button><button class="btn primary" id="acGo" disabled>${mode === 'request' ? 'Gửi yêu cầu cho IT' : 'Tạo tài khoản'}</button>`,
       onMount: (m, close) => {
         const body = m.querySelector('#acBody'), go = m.querySelector('#acGo');
         const ready = () => {
           if (s.kind === 'SYS') { const u = (body.querySelector('#sysU') || {}).value || '', p = (body.querySelector('#sysP') || {}).value || ''; go.disabled = !(u.trim() && p.trim().length >= 3 && s.sysPicker && s.sysPicker.get().length); return; }
+          if (s.kind === 'OTH') { go.disabled = !(s.oName.trim() && s.chk && s.chk.ok && s.picker && s.picker.get().length); return; }
           go.disabled = !(s.emp && s.chk && s.chk.ok && s.picker && s.picker.get().length);
         };
         const empCard = () => `<div class="ac-pick"><span class="ac-av">${esc(initial(s.emp.fullName))}</span><div style="flex:1;min-width:0"><b>${esc(s.emp.fullName || '')}</b> <span class="mono small muted">${esc(s.emp.code || '')}</span><div class="small muted">${esc([s.emp.positionName, s.emp.unitName].filter(Boolean).join(' · '))}</div></div>${fixed ? '' : '<button type="button" class="btn sm" data-chg>Đổi</button>'}</div>`;
@@ -129,7 +132,7 @@
           body.innerHTML = `<div class="ac-sec mb"><h4>Nhân viên</h4>${s.emp ? empCard() : combo()}</div>
             ${s.emp ? `<div class="ac-sec mb"><h4>Tên đăng nhập</h4><div class="ac-un"><input class="input mono" id="acUn" value="${esc(s.user)}" aria-label="Tên đăng nhập" autocomplete="off"><span id="acUnMsg"></span></div><div class="small muted mt">Gợi ý: tên + chữ đầu họ, tên đệm (Phạm Văn Ngọc → ngocpv; trùng → ngocpv1…). Không dùng lại tên của tài khoản đã khóa.</div></div>
             <div class="ac-sec mb"><h4>Nhóm quyền</h4><div id="acGp"></div></div>
-            <div class="small muted">🔑 Mật khẩu tạm ${s.emp.botLinked ? 'gửi qua bot cho nhân viên' : 'hiện cho bạn xem một lần (nhân viên chưa liên kết bot)'} · đổi ở lần đăng nhập đầu${mode === 'request' ? ' – tạo sau khi IT duyệt' : ''}.</div>` : ''}`;
+            <div class="small muted">🔑 Mật khẩu tạm hiện cho bạn xem một lần · đổi ở lần đăng nhập đầu${mode === 'request' ? ' – tạo sau khi IT duyệt' : ''}.</div>` : ''}`;
           const q = body.querySelector('#acQ');
           if (q) {
             q.oninput = () => { s.q = q.value; s.open = true; clearTimeout(tq); tq = setTimeout(search, 200); };
@@ -144,8 +147,29 @@
           if (s.emp) { loadPos().then(() => { if (!m.isConnected) return; const sug = posGroups(s.emp.positionId); s.picker = GP.mount(body.querySelector('#acGp'), { selected: s.pickedBefore || sug, suggested: sug, onChange: ready }); ready(); }); if (s.user) checkUser(); }
           ready();
         };
+        // ACC-OTHER: người không phải nhân viên – tên đăng nhập gợi ý theo họ tên (User/SuggestUserName { fullName }), nhóm nghiệp vụ như nhân viên.
+        let tn;
+        const sugByName = () => { const nm = s.oName.trim(); if (!nm || s.edited) return; const my = ++seq;
+          Store.act('User/SuggestUserName', { json: { fullName: nm }, quiet: true }).then(x => { if (my !== seq || !m.isConnected || s.kind !== 'OTH' || s.edited) return;
+            s.sug = s.user = (x.ok && x.data && x.data.userName) || ''; const inp = body.querySelector('#acUn'); if (inp) inp.value = s.user; if (s.user) checkUser(); else ready(); }); };
+        const drawOth = () => {
+          body.innerHTML = `<div class="notice info small mb"><div class="ag-in">Người dùng hệ thống nhưng <b>không có hồ sơ nhân viên</b> (cộng tác viên, tư vấn, người của đối tác…) – không chấm công, không vào danh sách nhân sự.</div></div>
+            <div class="field"><label for="oName">Họ tên *</label><input class="input" id="oName" value="${esc(s.oName)}" autocomplete="off" placeholder="vd. Nguyễn Văn A"></div>
+            <div class="field mt"><label for="oPhone">Số điện thoại</label><input class="input" id="oPhone" value="${esc(s.oPhone)}" inputmode="tel" autocomplete="off"></div>
+            <div class="ac-sec mb mt"><h4>Tên đăng nhập</h4><div class="ac-un"><input class="input mono" id="acUn" value="${esc(s.user)}" aria-label="Tên đăng nhập" autocomplete="off"><span id="acUnMsg"></span></div><div class="small muted mt">Gợi ý theo họ tên (Nguyễn Văn An → annv). Không dùng lại tên của tài khoản đã khóa.</div></div>
+            <div class="ac-sec mb"><h4>Nhóm quyền</h4><div id="acGp"></div></div>
+            <div class="small muted">🔑 Mật khẩu tạm hiện cho bạn xem một lần · người dùng đổi ở lần đăng nhập đầu. Tạo ngay, không qua duyệt.</div>`;
+          const nm = body.querySelector('#oName'), ph = body.querySelector('#oPhone'), un = body.querySelector('#acUn');
+          nm.oninput = () => { s.oName = nm.value; clearTimeout(tn); tn = setTimeout(sugByName, 300); ready(); };
+          ph.oninput = () => { s.oPhone = ph.value; };
+          un.oninput = () => { s.user = un.value.trim().toLowerCase(); s.edited = s.user !== s.sug; checkUser(); };
+          s.picker = GP.mount(body.querySelector('#acGp'), { selected: s.pickedBefore || [], open: true, onChange: ready });
+          if (s.user) checkUser();
+          setTimeout(() => nm.focus(), 50);
+          ready();
+        };
         const drawSys = () => {
-          body.innerHTML = `<div class="notice info small mb"><div>Tài khoản cho máy / phần mềm (tích hợp, bot, agent) – không gắn nhân viên. Tên nên bắt đầu <b>svc-</b>, <b>bot-</b> hoặc <b>api-</b>.</div></div>
+          body.innerHTML = `<div class="notice info small mb"><div>Tài khoản cho máy / phần mềm (tích hợp, agent) – không gắn nhân viên. Tên nên bắt đầu <b>svc-</b>, <b>bot-</b> hoặc <b>api-</b>.</div></div>
             <div class="field"><label for="sysU">Tên đăng nhập *</label><input class="input mono" id="sysU" placeholder="vd. svc-chamcong" autocomplete="off"><span class="small" id="sysUm"></span></div>
             <div class="field mt"><label for="sysP">Mục đích *</label><input class="input" id="sysP" placeholder="vd. tích hợp máy chấm công"></div>
             <div class="ac-sec mt"><h4>Nhóm quyền hệ thống</h4><div id="sysGp"></div></div>`;
@@ -155,16 +179,16 @@
           body.querySelector('#sysP').oninput = ready;
           ready();
         };
-        const draw = () => { if (s.picker) s.pickedBefore = null; s.kind === 'SYS' ? drawSys() : drawEmp(); };
+        const draw = () => { if (s.picker) s.pickedBefore = null; s.kind === 'SYS' ? drawSys() : s.kind === 'OTH' ? drawOth() : drawEmp(); };
         body.onclick = e => {
           const pk = e.target.closest('[data-pk]'); if (pk) return choose(s.list[+pk.dataset.pk]);
           if (e.target.closest('[data-chg]')) { s.emp = null; s.picker = null; s.chk = null; return draw(); }
           const sg = e.target.closest('[data-sug]'); if (sg) { s.user = sg.dataset.sug; s.edited = false; const inp = body.querySelector('#acUn'); if (inp) inp.value = s.user; return checkUser(); }
           if (!e.target.closest('.ac-cb') && s.open) { s.open = false; const dd = body.querySelector('#acDd'); if (dd) dd.innerHTML = ''; }
         };
-        m.querySelectorAll('[data-kd]').forEach(b => b.onclick = () => { if (b.disabled) return; s.kind = b.dataset.kd; m.querySelectorAll('[data-kd]').forEach(x => x.classList.toggle('on', x === b)); draw(); });
+        m.querySelectorAll('[data-kd]').forEach(b => b.onclick = () => { if (b.disabled || s.kind === b.dataset.kd) return; s.kind = b.dataset.kd; s.user = ''; s.sug = ''; s.edited = false; s.chk = null; s.picker = null; s.pickedBefore = null; m.querySelectorAll('[data-kd]').forEach(x => x.classList.toggle('on', x === b)); draw(); });
         const failInline = msg => { const box = body.querySelector('#acUnMsg') || body.querySelector('#sysUm'); UI.toast(esc(msg || 'Không lưu được'), 'err');
-          const mm = /gợi ý ([a-z0-9._-]+)/.exec(msg || ''); if (mm && s.kind === 'EMP') { s.chk = { ok: false, message: msg, suggestion: mm[1] }; paintUser(); } else if (box) box.textContent = msg || ''; };
+          const mm = /gợi ý ([a-z0-9._-]+)/.exec(msg || ''); if (mm && s.kind !== 'SYS') { s.chk = { ok: false, message: msg, suggestion: mm[1] }; paintUser(); } else if (box) box.textContent = msg || ''; };
         go.onclick = () => {
           if (go.disabled) return; go.disabled = true;
           if (s.kind === 'SYS') {
@@ -174,12 +198,16 @@
               if (pw && APP.adminAcc && APP.adminAcc.showTempPassword) APP.adminAcc.showTempPassword(esc(u), pw); else UI.toast('Đã tạo tài khoản ' + esc(u), 'ok'); opts.onDone && opts.onDone(); });
           }
           const groups = s.picker.codes().join(',');
+          if (s.kind === 'OTH') return Store.act('User/CreateForPerson', { json: { fullName: s.oName.trim(), phoneNumber: s.oPhone.trim() || null, userName: s.user, groups }, tables: ['User', 'Person'], quiet: true }).then(r => {
+            if (!r.ok) { ready(); return failInline(r.message); } close(); const d = r.data || {};
+            if (d.temporaryPassword && APP.adminAcc && APP.adminAcc.showTempPassword) APP.adminAcc.showTempPassword(esc(d.userName || ''), d.temporaryPassword); else UI.toast('Đã tạo tài khoản ' + esc(d.userName || ''), 'ok');
+            opts.onDone && opts.onDone(d); });
           if (mode === 'request') return Store.act('Employee/RequestAccount', { json: { employeeId: s.emp.id, groups, userName: s.user }, tables: ['ApprovalRequest', 'Employee'], quiet: true }).then(r => {
             if (!r.ok) { ready(); return failInline(r.message); } close(); UI.toast(esc((r.res && r.res.responseMessage) || 'Đã gửi yêu cầu cho IT duyệt'), 'ok'); opts.onDone && opts.onDone(); });
           Store.act('User/CreateForEmployee', { json: { employeeId: s.emp.id, groups, userName: s.user }, tables: ['User', 'Employee'], quiet: true }).then(r => {
             if (!r.ok) { ready(); return failInline(r.message); } close(); const d = r.data || {};
             if (d.temporaryPassword && APP.adminAcc && APP.adminAcc.showTempPassword) APP.adminAcc.showTempPassword(esc(d.userName || ''), d.temporaryPassword);
-            else UI.toast(`Đã tạo tài khoản <b>${esc(d.userName || '')}</b> cho ${esc(s.emp.fullName || '')} – mật khẩu tạm đã gửi qua bot`, 'ok');
+            else UI.toast(`Đã tạo tài khoản <b>${esc(d.userName || '')}</b> cho ${esc(s.emp.fullName || '')}`, 'ok');
             opts.onDone && opts.onDone(d);
           });
         };
@@ -190,7 +218,7 @@
   };
 
   // ================= Tạo hàng loạt =================
-  /** emps: [{ id, fullName, code, positionId, positionName, botLinked }] – chỉ nhân viên chưa có tài khoản. */
+  /** emps: [{ id, fullName, code, positionId, positionName }] – chỉ nhân viên chưa có tài khoản. */
   APP.accountCreateBulk = (emps, onDone) => {
     style();
     const rows = emps.map(e => ({ e, user: '', groups: '', err: null, sugg: null }));
@@ -215,7 +243,7 @@
             T.innerHTML = `<div class="table-wrap"><table class="table dc-table ac-bulk"><thead><tr><th>Nhân viên</th><th>Tên đăng nhập</th><th>Nhóm quyền</th><th>Mật khẩu tạm</th></tr></thead><tbody>${rows.map((r, i) => `<tr><td><b>${esc(r.e.fullName || '')}</b><div class="small muted">${esc([r.e.code, r.e.positionName].filter(Boolean).join(' · '))}</div></td>
               <td><input class="input mono" data-bu="${i}" value="${esc(r.user)}" aria-label="Tên đăng nhập ${esc(r.e.fullName || '')}" style="border-color:${st[i] ? '#E3A59D' : '#8FB04A'}">${st[i] ? `<div class="small ac-bad">${esc(st[i])}</div>` : ''}${r.sugg ? `<button type="button" class="btn xs mt" data-us="${i}">Dùng ${esc(r.sugg)}</button>` : ''}</td>
               <td><select class="select" data-bg="${i}" aria-label="Nhóm quyền ${esc(r.e.fullName || '')}">${optHtml(r.groups)}</select>${!r.groups ? '<div class="small ac-bad">Chọn nhóm quyền</div>' : r.gerr ? `<div class="small ac-bad">${esc(r.gerr)}</div>` : ''}</td>
-              <td class="small muted">${r.e.botLinked ? 'gửi qua bot' : 'xem một lần'}</td></tr>`).join('')}</tbody></table></div>`;
+              <td class="small muted">xem một lần</td></tr>`).join('')}</tbody></table></div>`;
             go.textContent = `Tạo ${U.num(rows.length)} tài khoản`; go.disabled = !ok; note.textContent = ok ? 'Sẵn sàng' : 'Sửa các dòng báo đỏ';
             T.querySelectorAll('[data-bu]').forEach(inp => { inp.onchange = () => { const r = rows[+inp.dataset.bu]; r.user = inp.value.trim().toLowerCase(); r.err = null; r.sugg = null; draw(); }; });
             T.querySelectorAll('[data-bg]').forEach(sl => { sl.onchange = () => { const r = rows[+sl.dataset.bg]; r.groups = sl.value; r.gerr = null; draw(); }; });
@@ -235,14 +263,14 @@
     });
   };
 
-  // Mật khẩu tạm: hiện một lần (người chưa liên kết bot) – tải CSV được, không lưu ở đâu.
+  // Mật khẩu tạm: hiện một lần (D-208 h) – tải CSV được, không lưu ở đâu.
   function result(list) {
     const shown = list.filter(c => c.temporaryPassword);
     UI.modal({ title: `Đã tạo ${U.num(list.length)} tài khoản`, size: 'md',
-      body: `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Nhân viên</th><th>Tên đăng nhập</th><th>Mật khẩu tạm</th></tr></thead><tbody>${list.map(c => `<tr><td>${esc(c.fullName || '')}</td><td class="mono">${esc(c.userName || '')}</td><td>${c.temporaryPassword ? `<b class="mono">${esc(c.temporaryPassword)}</b>` : '<span class="muted small">đã gửi qua bot</span>'}</td></tr>`).join('')}</tbody></table></div>
-        <div class="small muted mt">${shown.length ? 'Mật khẩu tạm chỉ hiện lần này – báo trực tiếp cho từng người (hạn 24 giờ, đổi ở lần đăng nhập đầu). Đóng hộp này là không xem lại được.' : 'Mật khẩu tạm đã gửi qua bot cho từng nhân viên.'}</div>`,
+      body: `<div class="table-wrap"><table class="table dc-table"><thead><tr><th>Nhân viên</th><th>Tên đăng nhập</th><th>Mật khẩu tạm</th></tr></thead><tbody>${list.map(c => `<tr><td>${esc(c.fullName || '')}</td><td class="mono">${esc(c.userName || '')}</td><td>${c.temporaryPassword ? `<b class="mono">${esc(c.temporaryPassword)}</b>` : '<span class="muted small">–</span>'}</td></tr>`).join('')}</tbody></table></div>
+        <div class="small muted mt">${shown.length ? 'Mật khẩu tạm chỉ hiện lần này – báo trực tiếp cho từng người (hạn 24 giờ, đổi ở lần đăng nhập đầu). Đóng hộp này là không xem lại được.' : ''}</div>`,
       foot: `${shown.length ? '<button class="btn" id="acCsv">Tải danh sách (CSV)</button>' : ''}<button class="btn primary" data-close>Đã ghi lại</button>`,
-      onMount: m => { const b = m.querySelector('#acCsv'); if (b) b.onclick = () => U.csv(list, [{ k: 'fullName', label: 'Nhân viên', text: c => c.fullName || '' }, { k: 'userName', label: 'Tên đăng nhập', text: c => c.userName || '' }, { k: 'temporaryPassword', label: 'Mật khẩu tạm', text: c => c.temporaryPassword || 'đã gửi qua bot' }], `Tai_khoan_moi_${Store.ctx.date}.csv`); },
+      onMount: m => { const b = m.querySelector('#acCsv'); if (b) b.onclick = () => U.csv(list, [{ k: 'fullName', label: 'Nhân viên', text: c => c.fullName || '' }, { k: 'userName', label: 'Tên đăng nhập', text: c => c.userName || '' }, { k: 'temporaryPassword', label: 'Mật khẩu tạm', text: c => c.temporaryPassword || '' }], `Tai_khoan_moi_${Store.ctx.date}.csv`); },
     });
   }
 })();

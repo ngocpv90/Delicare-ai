@@ -25,7 +25,7 @@ namespace AppDelicare.Services.Implement.Messaging
     /// BOT-2.2 (BOT_TELEGRAM §5.2, ROADMAP BOT-2.2): sự việc liên phòng = các tin KHẨN cùng CorrelationId. [🙋 Nhận xử lý] (người bấm trước được ghi, người sau thấy tên),
     /// [💬 Ghi chú] (nối vào thẻ mọi người), [✅ Đã xử lý]. Trạng thái lưu trong <c>OutboundMessage.PayloadJson.incident</c> của mọi tin cùng sự việc (GAP-INT-04 – chưa có chỗ
     /// lưu riêng, không thêm bảng). Leo thang: chưa ai nhận sau N′ → INCIDENT_UNCLAIMED tới bậc kế (cấu hình <c>Messaging:Escalation:&lt;mã mẫu&gt;</c>, PROPOSED).
-    /// Gọi từ messaging (khóa client) → ghi dưới tài khoản hệ thống.
+    /// BOT-OFF-5 (D-208): bỏ Act (bấm nút trên tin bot) – chưa có "Nhận xử lý" trên web (GAP-BOTOFF-4) nên leo thang tới đủ bậc. Job IncidentEscalation ghi dưới tài khoản hệ thống.
     /// </summary>
     public class IncidentService(IUnitOfWork unitOfWork, IClock clock, IConfiguration configuration, ICurrentActor currentActor, INotificationService notifications)
         : IIncidentService
@@ -57,112 +57,7 @@ namespace AppDelicare.Services.Implement.Messaging
         private bool TrySystemUser(out Guid systemUser)
             => Guid.TryParse(configuration[$"{SystemUsersOptions.Section}:{nameof(SystemUsersOptions.JobUserId)}"], out systemUser) && systemUser != Guid.Empty;
 
-        public async Task<IResult<IncidentResultModel>> Act(IncidentActionRequest request)
-        {
-            if (!TrySystemUser(out Guid systemUser))
-            {
-                return Result<IncidentResultModel>.Fail(ConstantHelper.Message.JobUserMissing);
-            }
-            var db = unitOfWork.DbContext;
-            var bots = await RecipientResolver.ActiveBotsAsync(db);
-            if (!bots.TryGetValue(request.BotCode ?? string.Empty, out Guid channel))
-            {
-                return Result<IncidentResultModel>.Fail(string.Format(ConstantHelper.Message.BotUnknown, request.BotCode));
-            }
-            var tapped = await db.OutboundMessage.AsNoTracking().FirstOrDefaultAsync(m => !m.IsDeleted && m.IntegrationChannelId == channel
-                && m.ProviderMessageId == request.ProviderMessageId && (m.ExternalConversationId == request.ChatId || m.RecipientExternalId == request.ChatId));
-            if (tapped == null)
-            {
-                return Result<IncidentResultModel>.Fail(ConstantHelper.Message.IncidentNotFound);
-            }
-            string who = await NameOfAsync(channel, request.ExternalUserId) ?? "Người dùng bot";
-            string correlation = tapped.CorrelationId ?? "MSG:" + tapped.Id.ToString("N");
-            using var scope = currentActor.BeginScope(ActorInfo.ForSystem(systemUser));
-            using var tran = await unitOfWork.OpenTransaction();
-            try
-            {
-                await DbLocks.AcquireAsync(db, "Incident:" + correlation);
-                var messages = tapped.CorrelationId == null
-                    ? await db.OutboundMessage.Where(m => m.Id == tapped.Id).ToListAsync()
-                    : await db.OutboundMessage.Where(m => !m.IsDeleted && m.CorrelationId == correlation).ToListAsync();
-                var state = messages.Select(m => IncidentOf(m.PayloadJson)).FirstOrDefault(s => s != null) ?? new JsonObject();
-                DateTime now = clock.Now;
-                string? note = null;
-                bool changed = true;
-                switch (request.Action)
-                {
-                    case "claim":
-                        if (state["claimedBy"] is { } by)
-                        {
-                            changed = false;
-                            note = string.Format(ConstantHelper.Message.IncidentAlreadyClaimed, by.GetValue<string>(), state["claimedAt"]?.GetValue<string>());
-                        }
-                        else
-                        {
-                            state["claimedBy"] = who;
-                            state["claimedAt"] = now.ToString("HH:mm");
-                            note = ConstantHelper.Message.IncidentClaimed;
-                        }
-                        break;
-                    case "done":
-                        if (state["resolvedBy"] != null)
-                        {
-                            changed = false;
-                            note = ConstantHelper.Message.IncidentAlreadyResolved;
-                        }
-                        else
-                        {
-                            state["claimedBy"] ??= who;
-                            state["claimedAt"] ??= now.ToString("HH:mm");
-                            state["resolvedBy"] = who;
-                            state["resolvedAt"] = now.ToString("HH:mm");
-                            note = ConstantHelper.Message.IncidentResolved;
-                        }
-                        break;
-                    case "note" when !string.IsNullOrWhiteSpace(request.Text):
-                        var notes = state["notes"] as JsonArray ?? [];
-                        notes.Add(new JsonObject { ["by"] = who, ["at"] = now.ToString("HH:mm"), ["text"] = request.Text.Trim()[..Math.Min(request.Text.Trim().Length, 300)] });
-                        while (notes.Count > 10)
-                        {
-                            notes.RemoveAt(0);
-                        }
-                        state["notes"] = notes;
-                        note = ConstantHelper.Message.IncidentNoted;
-                        break;
-                    default:
-                        unitOfWork.RollbackTransaction();
-                        return Result<IncidentResultModel>.Fail(ConstantHelper.Message.ModelStateMessage);
-                }
-                if (changed)
-                {
-                    foreach (var m in messages)
-                    {
-                        m.PayloadJson = WithIncident(m.PayloadJson, state);
-                        unitOfWork.OutboundMessageRepository.Update(m);
-                    }
-                    await unitOfWork.OutboundMessageRepository.CommitAsync(ConstantHelper.TypeSave.Update);
-                }
-                unitOfWork.CommitTransaction();
-                var botOf = bots.ToDictionary(kv => kv.Value, kv => kv.Key);
-                return Result<IncidentResultModel>.Success(new IncidentResultModel
-                {
-                    Changed = changed,
-                    Note = note,
-                    ListEdit = changed
-                        ? [.. messages.Where(m => m.MessageStatus == MessagingCode.Outbound.Sent && m.ProviderMessageId != null && botOf.ContainsKey(m.IntegrationChannelId))
-                            .Select(m => new BotMessageEditModel { BotCode = botOf[m.IntegrationChannelId], ChatId = m.ExternalConversationId ?? m.RecipientExternalId, ProviderMessageId = m.ProviderMessageId, PayloadJson = m.PayloadJson ?? "{}" })]
-                        : [],
-                }, note ?? ConstantHelper.Message.SaveSuccess);
-            }
-            catch (Exception ex)
-            {
-                Log.Error(string.Concat("[", GetType().Name, "]", " Act: ", ex.ToString()));
-                unitOfWork.RollbackTransaction();
-                throw;
-            }
-        }
-
-        /// <summary>Leo thang (messaging gọi mỗi phút): sự việc trong 24 giờ, chưa ai nhận, đã qua mốc bậc → INCIDENT_UNCLAIMED tới nhóm của bậc (bot DH, chống trùng theo bậc).</summary>
+        /// <summary>Leo thang (job IncidentEscalation mỗi phút): sự việc trong 24 giờ, chưa ai nhận, đã qua mốc bậc → INCIDENT_UNCLAIMED tới nhóm của bậc (kênh WEB, chống trùng theo bậc).</summary>
         public async Task<IResult<int>> RunEscalation()
         {
             if (!TrySystemUser(out Guid systemUser))
@@ -216,30 +111,6 @@ namespace AppDelicare.Services.Implement.Messaging
             return Result<int>.Success(sent, ConstantHelper.Message.GetAllSuccessfully);
         }
 
-        private async Task<string?> NameOfAsync(Guid channel, string? externalUserId)
-        {
-            var db = unitOfWork.DbContext;
-            var identity = await db.UserExternalIdentity.AsNoTracking()
-                .FirstOrDefaultAsync(i => !i.IsDeleted && i.IntegrationChannelId == channel && i.ExternalUserId == externalUserId);
-            if (identity?.UserId is { } uid)
-            {
-                var name = await (from u in db.User.AsNoTracking()
-                                  join p in db.Person.AsNoTracking() on u.PersonId equals p.Id into pp
-                                  from p in pp.DefaultIfEmpty()
-                                  where u.Id == uid
-                                  select p != null && p.FullName != null ? p.FullName : u.UserName).FirstOrDefaultAsync();
-                if (name != null)
-                {
-                    return name;
-                }
-            }
-            if (identity?.EmployeeId is { } eid)
-            {
-                return await db.Employee.AsNoTracking().Where(e => e.Id == eid).Select(e => e.FullName ?? e.Code).FirstOrDefaultAsync();
-            }
-            return identity?.DisplayName;
-        }
-
         private static JsonObject? IncidentOf(string? payload)
         {
             try
@@ -252,19 +123,5 @@ namespace AppDelicare.Services.Implement.Messaging
             }
         }
 
-        private static string WithIncident(string? payload, JsonObject state)
-        {
-            JsonObject root;
-            try
-            {
-                root = JsonNode.Parse(string.IsNullOrWhiteSpace(payload) ? "{}" : payload) as JsonObject ?? [];
-            }
-            catch (JsonException)
-            {
-                root = [];
-            }
-            root["incident"] = state.DeepClone();
-            return root.ToJsonString(NotificationService.Json);
-        }
     }
 }

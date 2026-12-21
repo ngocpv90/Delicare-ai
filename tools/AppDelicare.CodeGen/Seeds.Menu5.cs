@@ -112,7 +112,7 @@ public static partial class Seeds
         new("#/group/02b", "Kế toán", [], 250, "acc", ["acc-voucher", "crm-billing", "acc-amis-code", "acc-amis-recon", "acc-period"]),
         // RETAIL-1 (D-135) – D-134: đưa vào nguồn hội tụ (trước đây chỉ ở DB/seed/ObjectMenu_retail_seed.sql) – quyền ở RetailRights.
         new("#/group/02c", "Bán lẻ", [], 260, "retail", ["sal-retail-order", "sal-retail-product", "sal-portal-content"]), // PORTAL-CONTENT-1: Nội dung trang khách
-        new("#/group/03", "Thực đơn & Món ăn", [], 300, "menu", ["menu-menu", "menu-assignment", "menu-change-request", "menu-recipe", "menu-dish", "menu-dish-cat"]),
+        new("#/group/03", "Thực đơn & Món ăn", [], 300, "menu", ["menu-menu", "menu-set", "menu-assignment", "menu-change-request", "menu-recipe", "menu-dish", "menu-dish-cat"]), // MENU-SET-1 (D-207 k): + Danh sách menu
         new("#/group/04", "Mua hàng", ["Mua hàng & Kho"], 400, "scm",
             ["scm-purchase", "scm-po", "scm-supplier", "scm-supplier-material", "scm-ingredient", "scm-ingredient-cat", "scm-requirement", "scm-pr"]), // PM-1 (D-180 f): một màn "Mua hàng" (3 tab) thay Kế hoạch mua + Đề nghị mua (ẩn + thu quyền); Đơn mua giữ để tra cứu (chỉ xem) // KHM-1.3 (D-166 g, k): Đề nghị mua xuống sau Bảng giá NCC (tra cứu – đề nghị vẫn là chứng từ duyệt dưới khối NCC); quyền giữ
         new("#/group/04b", "Quản lý Kho", ["Kho"], 450, "wh",
@@ -142,15 +142,15 @@ public static partial class Seeds
         // AI-6 (D-133): nhóm "Tri thức" – Kho tri thức + mục quyền từng thư mục (knowledge?folder=<mã>: Xem = đọc, Sửa = soạn; không lên sidebar – điều hướng trong màn).
         new("#/group/13", "Tài liệu & Tri thức", ["Tri thức"], 980, "knowledge", ["knowledge", "user-guide", "knowledge?folder=10", "knowledge?folder=20", "knowledge?folder=30", "knowledge?folder=40", "knowledge?folder=45", "knowledge?folder=50", "knowledge?folder=55", "knowledge?folder=60", "knowledge?folder=70", "knowledge?folder=80", "knowledge?folder=95", "knowledge?folder=96", "knowledge?folder=97", "knowledge?folder=98", "knowledge?folder=99", "knowledge?folder=bod",
             "knowledge?folder=05", "knowledge?folder=15", "knowledge?folder=20-hd", "knowledge?folder=40-hd", "knowledge?folder=60-ct", "knowledge?folder=70-hs", "knowledge?folder=80-hdsd"]), // AI-22.1 (D-141, §7.9): vùng tài liệu doanh nghiệp
-        // MENU-6 (D-201 d): gộp nhóm "Nhật ký & Tích hợp" (#/group/09 – tắt) vào Quản trị hệ thống: 9 mục trên thanh bên (… · Nhật ký hệ thống · Tin nhắn & bot);
-        // Truy cập / Tích hợp / Tính chỉ số = tab của Nhật ký hệ thống, Tin đến / Kênh / Bot / Liên kết chat = tab của Tin nhắn & bot (giữ dòng + quyền, MenuTabs).
+        // MENU-6 (D-201 d): gộp nhóm "Nhật ký & Tích hợp" (#/group/09 – tắt) vào Quản trị hệ thống: 9 mục trên thanh bên (… · Nhật ký hệ thống · Kênh tin nhắn – BOT-OFF-4, D-208 k);
+        // Truy cập / Tích hợp / Tính chỉ số = tab của Nhật ký hệ thống, Tin đến / Kênh / Bot / Liên kết chat = tab của Kênh tin nhắn (giữ dòng + quyền, MenuTabs).
         new("#/group/10", "Quản trị hệ thống", [], 1000, "admin",
         [
             "adm-user", "adm-usergroup", "adm-permission", "adm-objectmenu", "sys-import", "adm-document",
             "adm-job", "adm-audit", "adm-access-log", "int-log", "kpi-refresh", "adm-merge-conflict", "int-outbound", "int-inbound", "int-channel", "int-bot", "int-identity",
             "bot-van-hanh", "bot-dieu-hanh",
         ]),
-        // bot-van-hanh / bot-dieu-hanh: mục "quyền vào bot" (D-62, seed Integration_Telegram) – chỉ sắp chỗ, quyền KHÔNG do ma trận này quản (FE không hiện trên sidebar).
+        // bot-van-hanh / bot-dieu-hanh: mục "quyền vào bot" (D-62) – BOT-OFF-4 (D-208 k): ngừng (IsActive = 0, Ui6HiddenLinks), giữ dòng + quyền cũ để tra cứu; ma trận không quản.
         // MENU-6 (D-201 d): nhóm cũ – các mục chuyển sang Quản trị hệ thống; dòng nhóm giữ, tắt (Ui6HiddenLinks).
         new("#/group/09", "Nhật ký & Tích hợp", ["Tích hợp & Chỉ số", "Tích hợp & KPI"], 1050, "kpi", []),
         // AI-6 (D-133): nhóm "Trợ lý AI" – AI-21 (D-138 a): bỏ khỏi sidebar (IsActive = 0, giữ dòng), các mục chuyển vào nhóm Điều hành.
@@ -174,6 +174,13 @@ public static partial class Seeds
         // PORTAL-CONTENT-1 (2026-12-08 – PROPOSED – BA/PO CONFIRM): Trưởng KD soạn nội dung trang khách (thêm / sửa / ẩn chính sách); Ban GĐ + CSKH xem.
         ("SAL-HEAD", "sal-portal-content", "1111000"), ("SAL-CS", "sal-portal-content", "1000000"),
         ("CEO", "sal-portal-content", "1000000"), ("COO", "sal-portal-content", "1000000"),
+    ];
+
+    /// <summary>MENU-SET-1 (D-207 k – anh duyệt 2026-12-20): Danh sách menu – NV kinh doanh, TP kinh doanh lập / sửa; Bếp trưởng, COO, QA xem (cờ A Ad E D P X I).</summary>
+    public static readonly (string Role, string Link, string Flags)[] MenuSetRights =
+    [
+        ("SAL-SALES", "menu-set", "1110010"), ("SAL-HEAD", "menu-set", "1110010"),
+        ("OPS-KIT-HEAD", "menu-set", "1000000"), ("COO", "menu-set", "1000000"), ("QA", "menu-set", "1000000"), ("CEO", "menu-set", "1000000"),
     ];
 
     /// <summary>AI-6 (D-133) §7.4: thư mục kho tri thức → nhóm được xem / chủ thư mục (Sửa). Ban GĐ xem mọi thư mục (kể cả BOD); 80 + 99 mọi nhóm xem.</summary>
@@ -212,6 +219,7 @@ public static partial class Seeds
     {
         ["hr-my"] = ("Việc của tôi", "P8"),
         ["home"] = ("Trang chủ", "P8"), // HOME-1 (D-200 a)
+        ["menu-set"] = ("Danh sách menu", "MENU-SET"), // MENU-SET-1 (D-207 a, k): menu lập sẵn cho 1 bữa, gắn nhiều bữa – trần FC
         ["sys-catalog"] = ("Danh mục", "MENU-6"), // MENU-6 (D-201 b): trang thẻ danh mục – dòng ObjectMenu thật (trước UI-6.40 chỉ là mục FE "Tổng quan danh mục")
         ["wf-task"] = ("Giao việc", "P8"), // HOME-1 (D-200 g): danh sách đủ việc được giao (WorkTask)
         ["wf-inbox?type=menu-recipe-l1"] = ("Công thức – cấp 1", "FIX-E2E-1.7"), // D-163 j: bếp trưởng duyệt cấp 1 (khi bật ApprovalSteps:RECIPE_VERSION)
@@ -230,7 +238,7 @@ public static partial class Seeds
         ["ai-tasks"] = ("Giao việc", "AI"), // AI-12 (D-133); AI-21 (D-138 b): tab Giao việc của Trung tâm Agent
         ["dash-pl"] = ("Kết quả kinh doanh", "RPT"), // RPT-1.1 (D-140 a): tab Kết quả kinh doanh của Bảng điều hành – mục quyền ẩn
         // AI-25.4 (D-143): mục quyền nhận bản tin dựng bằng mẫu (ban-tin.yaml muc_quyen) – ẩn khỏi sidebar.
-        ["ai-bot-tro-ly"] = ("Dùng bot Trợ lý", "AI"), // AI-23.1 (D-142): người hỏi Trợ lý qua Telegram / web phải có quyền Xem (thay Agent:AskingGroups)
+        ["ai-bot-tro-ly"] = ("Dùng Trợ lý AI", "AI"), // AI-23.1 (D-142): người hỏi Trợ lý trên web phải có quyền Xem (thay Agent:AskingGroups); BOT-OFF-4 (D-208 k): đổi tên, bỏ bot Telegram
         ["ai-ban-tin-sang"] = ("Bản tin sáng – Ban GĐ", "AI"),
         ["ai-ban-tin-chieu"] = ("Báo cáo cuối ngày – Ban GĐ", "AI"),
         ["ai-ban-tin-kho"] = ("Bản tin kho buổi sáng", "AI"),
@@ -557,7 +565,7 @@ public static partial class Seeds
         G("QA", ViewR, ["scm-supplier-return"]); // KHO-4 (D-185, mockup bản 6): QA xem tab Trả NCC của Chứng từ kho (hàng Không đạt trả NCC) – chỉ Xem
 
         // RETAIL-1 (D-135, PROPOSED – BA/PO CONFIRM): quyền Bán lẻ đúng như DB/seed/ObjectMenu_retail_seed.sql (cờ A Ad E D P X I).
-        foreach (var (role, link, flags) in RetailRights)
+        foreach (var (role, link, flags) in RetailRights.Concat(MenuSetRights))
         {
             G(role, new Right(flags[0] == '1', flags[1] == '1', flags[2] == '1', flags[3] == '1', flags[4] == '1', flags[5] == '1', flags[6] == '1'), [link]);
         }
@@ -804,7 +812,7 @@ public static partial class Seeds
     [
         ("acc-amis-recon", "Chốt sổ tháng"),
         ("adm-access-log", "Nhật ký hệ thống"), ("int-log", "Nhật ký hệ thống"), ("kpi-refresh", "Nhật ký hệ thống"),
-        ("int-inbound", "Tin nhắn & bot"), ("int-channel", "Tin nhắn & bot"), ("int-bot", "Tin nhắn & bot"), ("int-identity", "Tin nhắn & bot"),
+        ("int-inbound", "Kênh tin nhắn"), ("int-channel", "Kênh tin nhắn"), ("int-bot", "Kênh tin nhắn"), ("int-identity", "Kênh tin nhắn"),
     ];
 
     /// <summary>UI-6.29 (D-110): mục Kho ẩn → màn cha (khớp ScreenMap.HiddenScreenParent, DB/scripts/UI629_kho_menu.sql).</summary>

@@ -1,6 +1,5 @@
 using System.Net.Http.Json;
 using System.Text.Json;
-using AppDelicare.Messaging.Presentation;
 using AppDelicare.Model.Entity;
 using AppDelicare.Model.Helper;
 using AppDelicare.Services.Implement.Messaging;
@@ -30,8 +29,7 @@ namespace AppDelicare.Tests.Hr
             var w = new World(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), [.. Enumerable.Range(0, people).Select(_ => Guid.NewGuid())]);
             await f.SeedAsync(db =>
             {
-                db.IntegrationChannel.Add(new IntegrationChannel { Id = Vh, ChannelCode = "TELEGRAM_VH637", ChannelName = "VH", ProviderCode = "TELEGRAM", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" });
-                db.BotConfiguration.Add(new BotConfiguration { Id = Guid.NewGuid(), IntegrationChannelId = Vh, BotCode = "VH", BotName = "Vận hành", BotStatus = "Active" });
+                db.IntegrationChannel.Add(new IntegrationChannel { Id = Vh, ChannelCode = "WEB", ChannelName = "Thông báo web", ProviderCode = "WEB", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" }); // BOT-OFF-5 (D-208): tin ghi kênh WEB, nhân viên chưa có tài khoản → employeeId trong PayloadJson
                 db.OrganizationUnit.Add(new OrganizationUnit { Id = w.Unit, Code = "BEP637", Name = "Bếp 637" });
                 db.Shift.Add(new Shift { Id = w.Sang, Code = "S637", Name = "Sáng 637", StartTime = new TimeSpan(6, 0, 0), EndTime = new TimeSpan(14, 0, 0), Status = "Active" });
                 db.Shift.Add(new Shift { Id = w.Trua, Code = "T637", Name = "Trưa 637", StartTime = new TimeSpan(10, 0, 0), EndTime = new TimeSpan(18, 0, 0), Status = "Active" });
@@ -39,7 +37,6 @@ namespace AppDelicare.Tests.Hr
                 foreach (var e in w.Employees)
                 {
                     db.Employee.Add(new Employee { Id = e, Code = "NV637-" + i, FullName = "NV 637 " + i++, OrganizationUnitId = w.Unit, Status = "Active" });
-                    db.UserExternalIdentity.Add(new UserExternalIdentity { Id = Guid.NewGuid(), EmployeeId = e, IntegrationChannelId = Vh, ExternalUserId = "637" + i, LinkedAt = Now, IdentityStatus = "Active" });
                 }
                 return Task.CompletedTask;
             });

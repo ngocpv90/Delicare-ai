@@ -149,7 +149,7 @@ namespace AppDelicare.Services.Implement.Agent
     {
         public string Code => code;
         public string Name => "Bản tin: " + (quick.Briefs().FirstOrDefault(b => b.Id == id)?.Ten ?? id);
-        public string Description => $"Bản tin dựng bằng mẫu (không AI) '{id}' trong app-delicare-agents/ban-tin.yaml – gửi người có quyền mục bản tin qua bot, chạy câu nhanh bằng quyền từng người.";
+        public string Description => $"Bản tin dựng bằng mẫu (không AI) '{id}' trong app-delicare-agents/ban-tin.yaml – gửi người có quyền mục bản tin (thông báo web), chạy câu nhanh bằng quyền từng người.";
         public string DefaultAt => quick.Briefs().FirstOrDefault(b => b.Id == id)?.Gio is { Length: 5 } g ? g : fallbackAt;
 
         public async Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken)

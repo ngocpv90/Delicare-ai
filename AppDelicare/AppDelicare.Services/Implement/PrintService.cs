@@ -40,16 +40,6 @@ namespace AppDelicare.Services.Implement
             [PurchaseOrder] = "scm-po" /* UI-6.50 */,
         };
 
-        /// <summary>BOT-1.7d: mã loại ngắn trong QR <c>start=DOC_&lt;mã&gt;_&lt;Id N&gt;</c> (tham số start ≤ 64 ký tự).</summary>
-        public static readonly IReadOnlyDictionary<string, string> QrCodes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            [GoodsReceipt] = "GR", [MaterialIssue] = "MI", [StockCount] = "SC", [DeliveryOrder] = "DO", [Pod] = "POD", [Reconciliation] = "RC",
-            [PurchaseOrder] = "PO" /* UI-6.50 (D-132 h) */,
-        };
-
-        /// <summary>Mã QR ngắn → loại phiếu.</summary>
-        public static string? TypeOfQrCode(string? code) => QrCodes.FirstOrDefault(kv => kv.Value.Equals(code, StringComparison.OrdinalIgnoreCase)).Key;
-
         /// <summary>Tên controller → loại phiếu (client gửi được cả hai).</summary>
         private static readonly Dictionary<string, string> Aliases = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -96,13 +86,7 @@ namespace AppDelicare.Services.Implement
                 Type = type, Id = id, Title = title, FormCode = formCode, DocumentNo = no, DocumentDate = date,
                 CompanyName = company?.Name ?? "DELICARE", CompanyAddress = company?.Address, CompanyPhone = company?.Phone, CompanyTaxCode = company?.TaxCode,
             };
-            // BOT-1.7d: link mở phiếu trên bot Vận hành; FE-E.2: PDF in kèm ảnh QR của link này (PrintPdfRenderer – QRCoder).
-            string? bot = await QrCodeRenderer.VanHanhBotAsync(_unitOfWork.DbContext);
-            if (bot != null && QrCodes.TryGetValue(type, out var code))
-            {
-                doc.BotLink = QrCodeRenderer.StartLink(bot, $"DOC_{code}_{id:N}");
-                doc.ListNote.Add("Mở phiếu trên Telegram: " + doc.BotLink);
-            }
+            // BOT-OFF-4 (D-208 i): bỏ dòng "Mở phiếu trên Telegram" + QR t.me trên phiếu in.
             return doc;
         }
 
@@ -466,7 +450,7 @@ namespace AppDelicare.Services.Implement
                 string meal = mealTypes.FirstOrDefault(m => m.Code.Equals(l.MealType ?? string.Empty, StringComparison.OrdinalIgnoreCase))?.Label ?? l.MealType ?? string.Empty;
                 if (l.MenuOptionNo is { } option)
                 {
-                    string? dishes = MenuOptionRules.Of(optionMap, l.MenuId, l.MealType).FirstOrDefault(o => o.OptionNo == option)?.DishText;
+                    string? dishes = MenuOptionRules.Of(optionMap, l.MenuId, l.MealType).FirstOrDefault(o => o.OptionNo == option)?.Label;
                     meal += $" – LC {option}" + (string.IsNullOrEmpty(dishes) ? string.Empty : $" ({dishes})");
                 }
                 doc.ListRow.Add([(++i).ToString(CultureInfo.InvariantCulture), meal, l.ShiftId is { } sid ? shifts.GetValueOrDefault(sid) ?? string.Empty : string.Empty,

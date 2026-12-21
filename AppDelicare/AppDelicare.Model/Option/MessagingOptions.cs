@@ -24,26 +24,11 @@ namespace AppDelicare.Model.Option
         /// <summary>Danh sách giãn cách đang dùng.</summary>
         public IReadOnlyList<int> EffectiveRetryDelays => RetryDelaysMinutes.Count > 0 ? RetryDelaysMinutes : DefaultRetryDelaysMinutes;
 
-        /// <summary>Tối đa N ký tự nội dung tin gửi tay (Telegram: 4096).</summary>
-        public int MaxManualTextLength { get; set; } = 4000;
-
         /// <summary>Tối đa N bản ghi / trang của GetConversation.</summary>
         public int ConversationMaxPageSize { get; set; } = 200;
 
-        /// <summary>Kích thước tối đa PayloadJson của 1 update nhận vào (ký tự) – quá → từ chối.</summary>
-        public int MaxUpdateLength { get; set; } = 64000;
-
-        /// <summary>BOT-1.2: khóa ký mã liên kết (HMAC-SHA256) – BÍ MẬT ở env <c>Messaging__LinkSigningKey</c> (≥ 32 ký tự); trống = không tạo / nhận mã.</summary>
+        /// <summary>BOT-1.2 → AI-19: khóa ký mã liên kết Zalo khách (HMAC-SHA256, CustomerChannel) – BÍ MẬT ở env <c>Messaging__LinkSigningKey</c> (≥ 32 ký tự); trống = không tạo / nhận mã.</summary>
         public string? LinkSigningKey { get; set; }
-
-        /// <summary>BOT-1.2 (D-62 p10): hạn mã user tự tạo (phút).</summary>
-        public int UserCodeMinutes { get; set; } = 15;
-
-        /// <summary>BOT-1.2 (D-62 p10): hạn mã HR cấp cho nhân viên (giờ).</summary>
-        public int EmployeeCodeHours { get; set; } = 72;
-
-        /// <summary>BOT-1.2: hạn JWT cấp thay mặt user cho bot (phút).</summary>
-        public int UserTokenMinutes { get; set; } = 10;
 
         /// <summary>BOT-2.3 (BOT_TELEGRAM §5.3): giờ yên lặng theo ca.</summary>
         public QuietHoursOptions QuietHours { get; set; } = new();

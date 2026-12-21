@@ -25,14 +25,23 @@ namespace AppDelicare.Services.Implement
             var rows = await (from l in db.MenuLine.AsNoTracking()
                               join d in db.Dish.AsNoTracking() on l.DishId equals d.Id
                               where ids.Contains(l.MenuId) && !l.IsDeleted && l.DayOfWeek == dayOfWeek
-                              select new { l.MenuId, l.MealType, l.SequenceNo, l.SortOrder, l.DishId, d.Code, d.Name }).ToListAsync();
+                              select new { l.MenuId, l.MealType, l.SequenceNo, l.SortOrder, l.DishId, d.Code, d.Name, l.SourceMenuId, l.PortionQty, d.StandardCost }).ToListAsync();
+            // MENU-SET-3/4: lựa chọn lấy từ menu nào (Danh sách menu) – tên / mã để in / đối soát / đăng ký suất hiện tên menu.
+            var setIds = rows.Where(r => r.SourceMenuId != null).Select(r => r.SourceMenuId!.Value).Distinct().ToList();
+            var sets = setIds.Count == 0 ? [] : await db.Menu.AsNoTracking().Where(m => setIds.Contains(m.Id)).Select(m => new { m.Id, m.Code, m.Name }).ToDictionaryAsync(m => m.Id);
             foreach (var g in rows.Where(r => r.MealType != null).GroupBy(r => (r.MenuId, MealType: r.MealType!.Trim().ToUpperInvariant())))
             {
                 result[g.Key] = g.GroupBy(r => OptionOf(r.SequenceNo)).OrderBy(o => o.Key).Select(o =>
                 {
                     var dishes = o.OrderBy(r => r.SortOrder).ThenBy(r => r.Name)
                         .Select(r => new MenuOptionDishModel { DishId = r.DishId, DishCode = r.Code, DishName = r.Name }).ToList();
-                    return new MenuOptionModel { OptionNo = o.Key, ListDish = dishes, DishText = string.Join(" · ", dishes.Select(d => d.DishName)) };
+                    Guid? setId = o.Select(r => r.SourceMenuId).FirstOrDefault(x => x != null);
+                    var set = setId is { } sid ? sets.GetValueOrDefault(sid) : null;
+                    return new MenuOptionModel
+                    {
+                        OptionNo = o.Key, ListDish = dishes, DishText = string.Join(" · ", dishes.Select(d => d.DishName)),
+                        SetId = setId, SetCode = set?.Code, SetName = set?.Name, Cost = o.Sum(r => (r.StandardCost ?? 0m) * (r.PortionQty is > 0 ? r.PortionQty.Value : 1m)),
+                    };
                 }).ToList();
             }
             return result;

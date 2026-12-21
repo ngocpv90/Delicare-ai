@@ -23,5 +23,7 @@ namespace AppDelicare.Model.Entity
         public Guid? CompanyId { get; set; }
         public string? MenuType { get; set; }
         public string? VersionCode { get; set; }
+        [MaxLength(50)]
+        public string? MealTypes { get; set; }
     }
 }

@@ -183,5 +183,81 @@ namespace AppDelicare.WebApi.Controllers
                 return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
             }
         }
+
+        // ADM-GRP-1 (D-206): Dùng lại nhóm đã ngừng (khối mới).
+        [HttpPost("Reactivate")]
+        public async Task<IActionResult> Reactivate([FromBody] AppDelicare.Model.Model.UserGroupStatusRequest request)
+        {
+            try
+            {
+                return Ok(await _service.Reactivate(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " Reactivate: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        // ADM-GRP-1: lý do chưa xóa hẳn được (hộp thoại Xóa nhóm).
+        [HttpGet("GetDeleteCheck")]
+        public async Task<IActionResult> GetDeleteCheck(Guid id)
+        {
+            try
+            {
+                return Ok(await _service.GetDeleteCheck(id));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " GetDeleteCheck: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        // ADM-GRP-1: xóa hẳn nhóm tạo tay (4 điều kiện + gõ lại mã) – JSON như Retire.
+        [HttpPost("DeleteGroup")]
+        public async Task<IActionResult> DeleteGroup([FromBody] AppDelicare.Model.Model.UserGroupDeleteRequest request)
+        {
+            try
+            {
+                return Ok(await _service.DeleteGroup(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " DeleteGroup: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        // ADM-GRP-1: tạo nhóm / sao chép thành nhóm mới (chép quyền từ nhóm khác).
+        [Security.Permission("adm-usergroup", AppDelicare.Services.Interface.PermissionAction.Add)]
+        [HttpPost("Copy")]
+        public async Task<IActionResult> Copy([FromBody] AppDelicare.Model.Model.UserGroupCopyRequest request)
+        {
+            try
+            {
+                return Ok(await _service.Copy(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " Copy: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
+
+        // ADM-GRP-1: đặt lại các ô lệch về ma trận chuẩn.
+        [HttpPost("ResetToStandard")]
+        public async Task<IActionResult> ResetToStandard([FromBody] AppDelicare.Model.Model.UserGroupStatusRequest request)
+        {
+            try
+            {
+                return Ok(await _service.ResetToStandard(request));
+            }
+            catch (Exception ex)
+            {
+                Log.Error(string.Concat("[", GetType().Name, "]", " ResetToStandard: ", ex.ToString()));
+                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
+            }
+        }
     }
 }

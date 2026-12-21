@@ -46,10 +46,38 @@ namespace AppDelicare.Tests.Jobs
     }
 
     /// <summary>T23: DI – WebApi và host AppDelicare.Job (chỉ AddDelicareCore + DelicareServicesModule, không có phần riêng của web) dựng được mọi job.</summary>
+    /// <summary>BOT-OFF-1 (D-208 c): thông báo nhật ký của "Kiểm tra định kỳ" ghi số tin / lỗi từng việc và đọc lại được cho màn Job tự động.</summary>
+    public class OpsWatchMessageTests
+    {
+        [Fact]
+        public void Describe_and_parse_round_trip_per_check()
+        {
+            var d = new AppDelicare.Model.Model.OpsWatchResultModel
+            {
+                Sent = 3,
+                ListCheck =
+                [
+                    new() { Code = "BatchLate", Name = "Mẻ nấu trễ giờ", Sent = 2 },
+                    new() { Code = "ApprovalOverdue", Name = "Duyệt quá hạn", Sent = 1 },
+                    new() { Code = "PoLate", Name = "Đơn mua trễ hẹn giao", Error = true },
+                    new() { Code = "StopLate", Name = "Điểm giao sắp trễ / đã trễ" },
+                ],
+            };
+            string msg = OpsWatchJob.Describe(d);
+            msg.Should().Be("Đã gửi 3 tin · Mẻ nấu trễ giờ: 2 · Duyệt quá hạn: 1 · Lỗi: Đơn mua trễ hẹn giao");
+            OpsWatchJob.ParseCheck(msg, "Mẻ nấu trễ giờ").Should().Be((2, false));
+            OpsWatchJob.ParseCheck(msg, "Đơn mua trễ hẹn giao").Should().Be((0, true));
+            OpsWatchJob.ParseCheck(msg, "Điểm giao sắp trễ / đã trễ").Should().Be((0, false));
+            OpsWatchJob.ParseCheck(null, "Mẻ nấu trễ giờ").Should().Be((0, false));
+            OpsWatchJob.Describe(new AppDelicare.Model.Model.OpsWatchResultModel()).Should().Be("Không có việc cần nhắc");
+            AppDelicare.Services.Implement.Messaging.OpsWatchService.Checks.Should().HaveCount(17);
+        }
+    }
+
     public class JobDependencyInjectionTests(InMemoryApiFactory factory) : IClassFixture<InMemoryApiFactory>
     {
         // BE3.4: + KPI_DAILY / KPI_MONTHLY (cấu hình Enabled = false).
-        private static readonly string[] Codes = ["AccountingPeriodReminder", "AccountingVoucherDigest", "AccountLockResigned", "AgentProposalExpiry", "BillingConfirmReminder", "BillingMonthReady", "BriefingEveningBod", "BriefingKitchen", "BriefingMorningBod", "BriefingOrderClose", "BriefingWarehouse", "ContractExpiry", "ContractExpiryNotice", "DailyReport", "DayCard", "ForecastAutoSuggest", "IngredientsTonight", "KitchenHoldAlert", "KnowledgeBriefEvening", "KnowledgeBriefMorning", "KnowledgeExport", "KnowledgeMaintenance", "KnowledgeTaskDue", "KPI_DAILY", "KPI_MONTHLY", "LeaveHandover", "LockOrders", "LotExpiry", "MarkAbsent", "MealCostRecalc", "MenuAutoDraft", "MenuDraftNotice", "MenuExpiry", "MenuWeekLockReminder", "MenuWeekReminder", "MinStockAlert", "MorningBrief", "Mrp", "OrderMissingAtCutoff", "OrderMissingReminder", "OrderWeekClose", "OrderWeekReminder", "PackagingIssueAutoPost", "PeriodReport", "PlEstimate", "PreppedForms", "ProductionAutoClose", "PurchasePlan", "PurchasePlanEvening", "PurchasePlanSend", "PurchasePlanSupplement", "PurchaseWeeklyOrder", "SupplierQuoteMonthReminder", "UserGuideExport", "WasteAlertDaily"];
+        private static readonly string[] Codes = ["AccountingPeriodReminder", "AccountingVoucherDigest", "AccountLockResigned", "AgentProposalExpiry", "BillingConfirmReminder", "BillingMonthReady", "BriefingEveningBod", "BriefingKitchen", "BriefingMorningBod", "BriefingOrderClose", "BriefingWarehouse", "ContractExpiry", "ContractExpiryNotice", "ForecastAutoSuggest", "IncidentEscalation", "IngredientsTonight", "KitchenHoldAlert", "KnowledgeBriefEvening", "KnowledgeBriefMorning", "KnowledgeExport", "KnowledgeMaintenance", "KnowledgeTaskDue", "KPI_DAILY", "KPI_MONTHLY", "LeaveHandover", "LockOrders", "LotExpiry", "MarkAbsent", "MealCostRecalc", "MenuAutoDraft", "MenuDraftNotice", "MenuExpiry", "MenuWeekLockReminder", "MenuWeekReminder", "MinStockAlert", "Mrp", "OpsWatch", "OrderMissingAtCutoff", "OrderMissingReminder", "OrderWeekClose", "OrderWeekReminder", "PackagingIssueAutoPost", "PlEstimate", "PreppedForms", "ProductionAutoClose", "PurchasePlan", "PurchasePlanEvening", "PurchasePlanSend", "PurchasePlanSupplement", "PurchaseWeeklyOrder", "SupplierQuoteMonthReminder", "UserGuideExport", "WasteAlertDaily"];
 
         [Fact]
         public void WebApi_container_resolves_all_jobs_and_runner()
@@ -245,6 +273,96 @@ namespace AppDelicare.Tests.Jobs
                 // Chỉ xóa dòng log của 3 job giả vừa tạo (JobCode có tag riêng) – không đụng log thật.
                 await using var cleanup = new SqlConnection(connectionString);
                 await cleanup.ExecuteAsync("DELETE FROM dbo.AnalyticsRefreshLog WHERE JobCode IN @Codes", new { Codes = new[] { ok, fail, later } });
+            }
+        }
+
+        private sealed class FakePeriodicJob(string code, int every, Func<DateTime, JobOutcome> run) : IScheduledJob
+        {
+            public string Code => code;
+            public string Name => "[DEMO] " + code;
+            public string Description => "Job chu kỳ giả của test";
+            public string DefaultAt => "00:00";
+            public int DefaultEverySeconds => every;
+            public Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken) => Task.FromResult(run(now));
+        }
+
+        /// <summary>
+        /// BOT-OFF-1 (D-208 c, GAP-BOTOFF-1): job chu kỳ (Jobs:&lt;mã&gt;:EverySeconds) – tới hạn theo N giây kể từ lượt trước; lượt trống chỉ ghi nhật ký 1 dòng / giờ,
+        /// lượt có việc luôn ghi; màn Job hiện "Mỗi 5 phút"; job tắt (IncidentEscalation mặc định) không tới hạn.
+        /// </summary>
+        [SkippableFact]
+        public async Task Periodic_job_runs_every_n_seconds_and_logs_only_work_or_hourly_heartbeat()
+        {
+            Skip.If(factory.SkipReason != null, factory.SkipReason);
+            using var scope = factory.Services.CreateScope();
+            var baseConfig = scope.ServiceProvider.GetRequiredService<IConfiguration>();
+            var actor = scope.ServiceProvider.GetRequiredService<ICurrentActor>();
+            string connectionString = baseConfig.GetConnectionString(ConstantHelper.MainConnectionString)!;
+            await using (var check = new SqlConnection(connectionString))
+            {
+                Skip.If(await check.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.[User] WHERE Id = @Id", new { Id = SystemUserId }) == 0,
+                    "DB chưa chạy DB/seed/SystemUser_seed.sql");
+            }
+            string tag = Guid.NewGuid().ToString("N")[..6].ToUpperInvariant();
+            string every = "TEST_EVERY_" + tag, off = "TEST_EVERY_OFF_" + tag;
+            long rows = 0;
+            var jobs = new IScheduledJob[]
+            {
+                new FakePeriodicJob(every, 300, now => new JobOutcome(JobRunStatus.Succeeded, rows, now.Date, rows > 0 ? $"Đã gửi {rows} tin" : "Không có việc cần nhắc")),
+                new FakePeriodicJob(off, 60, now => new JobOutcome(JobRunStatus.Succeeded, 0, now.Date, null)),
+            };
+            var configuration = new ConfigurationBuilder().AddConfiguration(baseConfig)
+                .AddInMemoryCollection(new Dictionary<string, string?> { [$"Jobs:{off}:Enabled"] = "false" }).Build();
+            var clock = new TestClock { FixedNow = new DateTime(2099, 12, 1, 10, 0, 0) };
+            var runner = new JobRunService(jobs, configuration, clock, actor, scope.ServiceProvider.GetRequiredService<AppDelicare.Data.Interface.IUnitOfWork>(), new NoNotifications());
+            async Task<int> LogsAsync()
+            {
+                await using var c = new SqlConnection(connectionString);
+                return await c.ExecuteScalarAsync<int>("SELECT COUNT(*) FROM dbo.AnalyticsRefreshLog WHERE JobCode = @Code", new { Code = every });
+            }
+            try
+            {
+                (await runner.GetDueJobCodes()).Should().Equal([every], "chưa chạy lần nào; job tắt không chạy");
+                (await runner.Run(every, JobTrigger.Schedule)).ResponseCode.Should().Be(200);
+                (await LogsAsync()).Should().Be(1, "lượt đầu luôn ghi (chưa có nhật ký)");
+
+                clock.FixedNow = new DateTime(2099, 12, 1, 10, 4, 59);
+                (await runner.GetDueJobCodes()).Should().BeEmpty("chưa đủ 300 giây");
+                clock.FixedNow = new DateTime(2099, 12, 1, 10, 5, 0);
+                (await runner.GetDueJobCodes()).Should().Equal([every]);
+                (await runner.Run(every, JobTrigger.Schedule)).ResponseCode.Should().Be(200);
+                (await LogsAsync()).Should().Be(1, "lượt trống trong vòng 60 phút không ghi nhật ký");
+                clock.FixedNow = new DateTime(2099, 12, 1, 10, 9, 0);
+                (await runner.GetDueJobCodes()).Should().BeEmpty("lượt không ghi nhật ký vẫn tính vào chu kỳ");
+
+                rows = 2;
+                clock.FixedNow = new DateTime(2099, 12, 1, 10, 10, 0);
+                (await runner.Run(every, JobTrigger.Schedule)).Data!.RowsProcessed.Should().Be(2);
+                (await LogsAsync()).Should().Be(2, "lượt có việc luôn ghi");
+
+                rows = 0;
+                clock.FixedNow = new DateTime(2099, 12, 1, 11, 10, 0);
+                (await runner.Run(every, JobTrigger.Schedule)).ResponseCode.Should().Be(200);
+                (await LogsAsync()).Should().Be(3, "đủ 60 phút từ dòng trước → 1 dòng vẫn chạy");
+
+                using (actor.BeginScope(ActorInfo.ForSystem(SystemUserId), "test-manual"))
+                {
+                    (await runner.Run(every, JobTrigger.Manual)).ResponseCode.Should().Be(200);
+                }
+                (await LogsAsync()).Should().Be(4, "bấm tay luôn ghi nhật ký như job thường");
+
+                var info = (await runner.GetJobs()).Single(j => j.JobCode == every);
+                info.At.Should().Be("Mỗi 5 phút");
+                info.EverySeconds.Should().Be(300);
+                info.NextRunAt.Should().Be(new DateTime(2099, 12, 1, 11, 15, 0));
+                var offInfo = (await runner.GetJobs()).Single(j => j.JobCode == off);
+                offInfo.Enabled.Should().BeFalse();
+                offInfo.At.Should().Be("Mỗi 1 phút");
+            }
+            finally
+            {
+                await using var cleanup = new SqlConnection(connectionString);
+                await cleanup.ExecuteAsync("DELETE FROM dbo.AnalyticsRefreshLog WHERE JobCode IN @Codes", new { Codes = new[] { every, off } });
             }
         }
 

@@ -70,7 +70,7 @@ IHost host = Host.CreateDefaultBuilder(args)
 if (listOnly)
 {
     await using var scope = host.Services.CreateAsyncScope();
-    foreach (var job in await scope.ServiceProvider.GetRequiredService<IJobRunService>().GetJobs())
+    foreach (var job in (await scope.ServiceProvider.GetRequiredService<IJobRunService>().GetJobs()).Where(j => j.ParentJobCode == null))
     {
         Console.WriteLine($"{job.JobCode,-16} {(job.Enabled ? "bật" : "TẮT"),-4} {job.At}  kế tiếp {job.NextRunAt:dd/MM/yyyy HH:mm}  {job.JobName}"
             + (job.LastRun is { } last ? $"  | gần nhất {last.StartedAt:dd/MM HH:mm} {last.RunStatus}" : string.Empty));

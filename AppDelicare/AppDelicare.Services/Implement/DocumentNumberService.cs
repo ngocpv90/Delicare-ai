@@ -86,6 +86,8 @@ namespace AppDelicare.Services.Implement
             [DocumentKind.DishCategory] = new("NM", 5, false, [new(typeof(DishCategory), ["Code"])], Catalog: true),
             [DocumentKind.IngredientCategory] = new("NN", 5, false, [new(typeof(IngredientCategory), ["Code"])], Catalog: true),
             [DocumentKind.RetailProduct] = new("SPL", 5, false, [new(typeof(RetailProduct), ["Code"])], Catalog: true),
+            // MENU-SET (D-207 a): Danh sách menu dùng chung cột Menu.Code với thực đơn tuần (NU-) – đếm riêng theo tiền tố (như KHB / KHC).
+            [DocumentKind.MenuSet] = new("MS", 5, false, [new(typeof(Menu), ["Code"])], Catalog: true),
         };
 
         /// <summary>Thông tin tiền tố cho API quy tắc mã / test (không lộ cấu trúc nội bộ).</summary>

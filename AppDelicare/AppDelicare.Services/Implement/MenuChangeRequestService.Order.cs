@@ -61,7 +61,7 @@ namespace AppDelicare.Services.Implement
             var result = new List<OrderDishModel>();
             foreach (var l in lines)
             {
-                foreach (var m in mls.Where(m => m.MenuId == l.MenuId && string.Equals(m.MealType, l.MealType, StringComparison.OrdinalIgnoreCase) && (l.MenuOptionNo == null || (m.SequenceNo ?? 1) == l.MenuOptionNo)))
+                foreach (var m in mls.Where(m => m.MenuId == l.MenuId && string.Equals(m.MealType, l.MealType, StringComparison.OrdinalIgnoreCase) && (m.SequenceNo ?? 1) == (l.MenuOptionNo ?? 1)))
                 {
                     var ex = result.FirstOrDefault(r => r.MenuId == m.MenuId && r.DishId == m.DishId && r.MealType == l.MealType && r.OptionNo == (m.SequenceNo ?? 1));
                     if (ex != null)

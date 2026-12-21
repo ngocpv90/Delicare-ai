@@ -107,22 +107,6 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
-        /// <summary>FE-E.2 (FE-BOT-3): QR hiện trường mở bot Vận hành (CHAMCONG, LINE_, VEH_, LOC_, CLEAN) – lọc nhóm, kèm SVG; service kiểm quyền Xem từng màn.</summary>
-        [Security.SkipPermission]
-        [HttpGet("GetFieldQrList")]
-        public async Task<IActionResult> GetFieldQrList(string? group, bool withSvg = true)
-        {
-            try
-            {
-                return Ok(await _service.GetFieldQrList(group, withSvg));
-            }
-            catch (Exception ex)
-            {
-                Log.Error(string.Concat("[", GetType().Name, "]", " GetFieldQrList: ", ex.ToString()));
-                return StatusCode(Convert.ToInt32(HttpStatusCode.InternalServerError), ConstantHelper.Message.InternalServer);
-            }
-        }
-
         /// <summary>Catalog 2: tổng + số bản ghi theo trạng thái (thẻ KPI, chip "Lọc nhanh"). Quyền Xem màn của danh sách.</summary>
         [Security.SkipPermission] // service kiểm quyền Xem trên màn của resource
         [HttpGet("GetStatusSummary")]
@@ -259,14 +243,15 @@ namespace AppDelicare.WebApi.Controllers
             }
         }
 
-        /// <summary>BOT-1.7d: nội dung 1 phiếu dạng dữ liệu (bot mở phiếu khi quét QR DOC_ trên phiếu in). type = GOODS_RECEIPT / MATERIAL_ISSUE / STOCK_COUNT / DELIVERY_ORDER / POD / RECONCILIATION (hoặc mã ngắn GR / MI / SC / DO / POD / RC); quyền Xem màn của loại phiếu (service kiểm).</summary>
+        /// <summary>BOT-1.7d: nội dung 1 phiếu dạng dữ liệu. type = loại phiếu của PrintService (GOODS_RECEIPT / MATERIAL_ISSUE / …); quyền Xem màn của loại phiếu (service kiểm).
+        /// BOT-OFF-5 (D-208): bỏ mã ngắn GR / MI / … (chỉ dùng cho QR mở phiếu trên Telegram).</summary>
         [Security.SkipPermission] // service kiểm quyền Xem trên màn của loại phiếu
         [HttpGet("GetPrintDocument")]
         public async Task<IActionResult> GetPrintDocument(string type, Guid id)
         {
             try
             {
-                var result = await _printService.GetDocument(AppDelicare.Services.Implement.PrintService.TypeOfQrCode(type) ?? type, id);
+                var result = await _printService.GetDocument(type, id);
                 return result.ResponseCode == Forbidden ? StatusCode(Forbidden, result) : Ok(result);
             }
             catch (Exception ex)

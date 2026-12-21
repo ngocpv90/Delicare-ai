@@ -264,7 +264,7 @@
   ['qc-checklist-result', 'qc-temperature', 'qc-cleaning', 'qc-cleaning-result'].forEach(t => TAB_OF[t] = 'qc-record'); // QA-1.5 (D-190): mục quyền tab của Ghi ATTP hôm nay (khớp MenuTabs)
   TAB_OF['qc-inspection'] = 'qc-book'; // QA-1.5: Kiểm tra hàng nhập = tab của Sổ ATTP
   TAB_OF['log-packaging-ledger'] = 'log-execution'; // GH-2 (D-198 b): quyền Khay hộp = tab của Sổ giao hàng (khớp MenuTabs)
-  // MENU-6 (D-201 c, d): tab của Chốt sổ tháng / Nhật ký hệ thống / Tin nhắn & bot (khớp MenuTabs).
+  // MENU-6 (D-201 c, d): tab của Chốt sổ tháng / Nhật ký hệ thống / Kênh tin nhắn (khớp MenuTabs).
   const MENU6_TABS = { 'acc-period': ['acc-amis-recon'], 'adm-audit': ['adm-access-log', 'int-log', 'kpi-refresh'], 'int-outbound': ['int-inbound', 'int-channel', 'int-bot', 'int-identity'] };
   Object.entries(MENU6_TABS).forEach(([h, l]) => l.forEach(t => TAB_OF[t] = h));
   TAB_OF['scm-supplier-material'] = 'scm-supplier'; // PM-2 (D-183 e): quyền Bảng giá NCC = tab của trang Nhà cung cấp (khớp MenuTabs)

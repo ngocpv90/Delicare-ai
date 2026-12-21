@@ -26,7 +26,6 @@ namespace AppDelicare.Model.Model
         public int NewMonthCount { get; set; }
         public int NoAccountCount { get; set; }
         public int PendingAccountCount { get; set; }
-        public int NoBotCount { get; set; }
         /// <summary>UI-6.55: số đếm 3 chip tài khoản theo bộ lọc đang chọn (trạng thái, đơn vị, chức vụ, tìm, thẻ).</summary>
         public int AccountAllCount { get; set; }
         public int AccountNoneCount { get; set; }
@@ -55,7 +54,6 @@ namespace AppDelicare.Model.Model
         /// <summary>UI-6.55: tài khoản của nhân viên (nút "Xem tài khoản ›").</summary>
         public Guid? UserId { get; set; }
         public string? UserName { get; set; }
-        public bool BotLinked { get; set; }
         /// <summary>Đã hẹn nghỉ việc (ngày tương lai).</summary>
         public DateTime? ScheduledResignDate { get; set; }
     }
@@ -101,18 +99,6 @@ namespace AppDelicare.Model.Model
         public int Done { get; set; }
         public int Skipped { get; set; }
         public List<string> ListSkipped { get; set; } = [];
-        /// <summary>Mã liên kết bot vừa tạo (thao tác hàng loạt).</summary>
-        public List<EmployeeLinkCodeModel> ListCode { get; set; } = [];
-    }
-
-    public class EmployeeLinkCodeModel
-    {
-        public Guid EmployeeId { get; set; }
-        public string? Code { get; set; }
-        public string? FullName { get; set; }
-        public string? LinkCode { get; set; }
-        public string? DeepLink { get; set; }
-        public DateTime? ExpiresAt { get; set; }
     }
 
     public class EmployeePhoneCheckModel

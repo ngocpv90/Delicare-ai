@@ -331,7 +331,8 @@ namespace AppDelicare.Services.Implement
             foreach (var monday in weeks.Select(OrderService.MondayOf).Distinct().OrderBy(d => d))
             {
                 var w = (await menus.Value.GetWeek(new MenuWeekRequest { WeekStart = monday })).Data;
-                if (w?.MenuId == null || w.Status != MenuStatus.Draft || w.SubmittedAt == null)
+                // MENU-SET-2 (D-207 d): chỉ tuần đang "Chờ COO duyệt" (rút lại / trả lại → thẻ tự mất).
+                if (w?.MenuId == null || w.WeekState != MenuService.StateSubmitted)
                 {
                     continue;
                 }
@@ -343,7 +344,7 @@ namespace AppDelicare.Services.Implement
                 }.Where(s => s != null));
                 t.DueAt = w.PublishDeadline; t.ObjectType = "MENU"; t.ObjectId = w.MenuId; t.ObjectNo = w.MenuCode;
                 t.ActionCode = "OPEN"; t.ActionLabel = "Xem & duyệt"; t.CanAct = true;
-                t.Link = $"#/{MenuWeekScreenId}?week={monday:yyyy-MM-dd}" + (w.FcOver > 0 ? "&flag=FC" : string.Empty);
+                t.Link = $"#/{MenuWeekScreenId}?week={monday:yyyy-MM-dd}";
                 board.ListTask.Add(t);
             }
         }

@@ -31,7 +31,7 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./not-found/not-found.module').then((m) => m.NotFoundModule),
   },
-  // ATT-QR-1 (D-158 c, d): tờ QR chấm công dán ở trạm → /cc/<mã trạm>.<chữ ký> (index.html đổi sang #/cc/…). Công khai: chưa đăng nhập → chọn Telegram / đăng nhập web.
+  // ATT-QR-1 (D-158 c, d): tờ QR chấm công dán ở trạm → /cc/<mã trạm>.<chữ ký> (index.html đổi sang #/cc/…). Công khai: chưa đăng nhập → đăng nhập web (D-208 i).
   {
     path: 'cc/:token',
     loadComponent: () => import('./attendance-qr/attendance-qr.component').then((m) => m.AttendanceQrComponent),

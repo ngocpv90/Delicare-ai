@@ -11,7 +11,7 @@ updated: 2026-11-29
 - **Người gửi không duyệt bất kỳ cấp nào của yêu cầu mình** (D-79 a5 – thay D-52 d; cấu hình `BusinessRules:ApprovalBlockSelfApproval`, mặc định bật; tài khoản quản trị được miễn). Yêu cầu do bạn gửi không hiện trong *Chờ tôi duyệt*; hộp duyệt hiện nhãn **Bạn gửi – chờ người khác duyệt**; bấm Duyệt báo *Bạn là người gửi yêu cầu này – cần người khác duyệt*. Bạn vẫn **hủy** được yêu cầu của mình.
 - **Tab Tất cả** của màn Phê duyệt (xem mọi yêu cầu): chỉ CEO, CEO-PMO, COO (quyền *Tất cả yêu cầu duyệt* – chỉ xem, **không** làm người có nó duyệt được mọi loại) và FIN-IT. Người duyệt khác thấy Chờ tôi duyệt / Tôi đã gửi / Tôi đã duyệt.
 - Quyền duyệt = quyền **Truy cập + Sửa** trên mục menu **"Phê duyệt › …"** (`#/wf-inbox?type=<màn>`) do quản trị cấp (`01_QUAN_TRI.md`).
-- Bot: duyệt trên bot **Điều hành** / **Vận hành** (⏳ Chờ tôi duyệt) – chỉ khi tài khoản Telegram đã **liên kết tài khoản web** (xem 7 và `90_CHENH_LECH.md` C-02).
+- Bot: đã ngừng (D-208) – duyệt trên màn **Phê duyệt** (`wf-inbox`), mở được trên điện thoại (mục 7).
 
 ## 2. Màn hình được dùng
 
@@ -62,8 +62,8 @@ updated: 2026-11-29
   - Công thức: giờ khóa thực đơn tuần (chỉ khi bật khóa tuần).
   - Kế hoạch sản xuất bị giữ: giờ bắt đầu nấu ngày sản xuất; ngày đã qua giờ nấu thì kế hoạch rời hộp duyệt.
 
-  Quá mốc → **không duyệt / từ chối được nữa**; mỗi giờ hệ thống chuyển yêu cầu sang **Hết hạn**, chứng từ trả về như khi người gửi hủy (đề nghị mua về Nháp, đơn giữ số cũ…) và **báo người gửi qua bot** (⌛ Hết hạn duyệt). Đã qua giờ bắt đầu nấu thì không gửi duyệt sửa đơn của ngày đó được nữa.
-- Loại khác (nghỉ phép, đổi ca, đơn mua, kiểm kê, điều chỉnh tồn, tài khoản…): mỗi cấp **hạn 48 giờ**; quá hạn hiện nhãn **Quá hạn** nhưng **vẫn duyệt / từ chối được** (BIZ-1.6, D-77 f) – không phải hủy gửi lại; người gửi vẫn hủy được nếu muốn. Leo thang qua bot: quá hạn → báo người duyệt của cấp; quá thêm 24 giờ → báo **COO**; quá thêm 24 giờ nữa (48 giờ sau hạn) → báo **CEO**.
+  Quá mốc → **không duyệt / từ chối được nữa**; mỗi giờ hệ thống chuyển yêu cầu sang **Hết hạn**, chứng từ trả về như khi người gửi hủy (đề nghị mua về Nháp, đơn giữ số cũ…) và **báo người gửi** (⌛ Hết hạn duyệt – thông báo). Đã qua giờ bắt đầu nấu thì không gửi duyệt sửa đơn của ngày đó được nữa.
+- Loại khác (nghỉ phép, đổi ca, đơn mua, kiểm kê, điều chỉnh tồn, tài khoản…): mỗi cấp **hạn 48 giờ**; quá hạn hiện nhãn **Quá hạn** nhưng **vẫn duyệt / từ chối được** (BIZ-1.6, D-77 f) – không phải hủy gửi lại; người gửi vẫn hủy được nếu muốn. Leo thang qua thông báo: quá hạn → báo người duyệt của cấp; quá thêm 24 giờ → báo **COO**; quá thêm 24 giờ nữa (48 giờ sau hạn) → báo **CEO**.
 - Một người không duyệt hai cấp của cùng một yêu cầu (cấp sau phải do người khác).
 - **Không duyệt yêu cầu về chính mình** (D-82 i): đơn nghỉ / đổi ca / tài khoản của chính nhân viên gắn với tài khoản người duyệt bị chặn – *Không duyệt yêu cầu về chính mình* – kể cả khi người khác lập hộ.
 - **3 loại duyệt tài khoản (HR-ACC-1, D-82):** thẻ duyệt ghi nhân viên, đơn vị, chức danh, trạng thái làm việc, nhóm gợi ý theo chức danh, tên đăng nhập sẽ tạo (cảnh báo nếu trùng). Với **Cấp tài khoản** / **Đổi nhóm quyền**, IT **tích / bỏ nhóm quyền** ngay trên thẻ (ô *Nhóm quyền sẽ cấp*) rồi **Duyệt** – nhóm đã chọn được lưu vào yêu cầu. Duyệt **Cấp tài khoản** xong hiện hộp **Đã cấp tài khoản** (mật khẩu tạm 1 lần nếu nhân viên chưa liên kết bot). Từ chối: không tạo / giữ nguyên. Người duyệt nghỉ việc: yêu cầu đang giữ chuyển bậc kế ngay khi tài khoản bị khóa.
@@ -77,12 +77,12 @@ updated: 2026-11-29
 5. **Yêu cầu có cảnh báo**: nút chính là **Xem & duyệt** → mở chi tiết; đọc cảnh báo, tích **Tôi đã xem cảnh báo** thì nút đổi thành **Duyệt**.
 6. **Từ chối**: bấm **Từ chối** trên dòng → chi tiết mở, con trỏ ở ô **Ý kiến** – nhập lý do (bắt buộc; bỏ trống → báo "Nhập lý do từ chối") rồi bấm **Xác nhận từ chối** ngay cạnh ô. Kế hoạch sản xuất giữ Nháp không có Từ chối – bấm **Sửa kế hoạch**.
 6a. **Duyệt / từ chối hàng loạt (mọi loại)**: tích ô chọn từng dòng hoặc **Chọn tất cả N yêu cầu đang lọc** (theo phân hệ / tìm kiếm đang áp) → thanh cố định ở đáy màn: **Đã chọn N yêu cầu · có M cảnh báo** · **Bỏ chọn** · **Từ chối N…** (một lý do chung, bắt buộc) · **Duyệt N**. Trong nhóm chọn có yêu cầu cảnh báo → hộp xác nhận liệt kê từng yêu cầu + cảnh báo, phải tích **Tôi đã xem các cảnh báo trên** mới bấm được **Duyệt**. Máy chủ kiểm lại quyền + quy tắc **từng yêu cầu** (mỗi yêu cầu xử lý riêng – một cái lỗi không chặn cái khác) và báo kết quả, vd. "Đã duyệt 7 / 8 – 1 không duyệt được: DN-… : Không còn chờ bạn duyệt"; dòng lỗi được giữ lại. Ô chọn bị tắt (di chuột xem lý do) ở loại phải xử lý từng cái – hiện có **Kế hoạch sản xuất** giữ Nháp chờ COO. Không có yêu cầu nào chờ bạn → không có ô chọn / nút.
-7. Tab **Tôi đã gửi**: yêu cầu của bạn còn mở – đang chờ ai (tên người có quyền duyệt cấp đó), đã chờ bao lâu, cấp; nút **Nhắc qua bot** (mỗi yêu cầu tối đa **1 lần / 4 giờ** – `ApprovalRemindHours`; bấm sớm hơn báo "Đã nhắc lúc … – nhắc lại được sau …") và **Hủy** (lý do bắt buộc).
+7. Tab **Tôi đã gửi**: yêu cầu của bạn còn mở – đang chờ ai (tên người có quyền duyệt cấp đó), đã chờ bao lâu, cấp; nút **Nhắc người duyệt** (mỗi yêu cầu tối đa **1 lần / 4 giờ** – `ApprovalRemindHours`; bấm sớm hơn báo "Đã nhắc lúc … – nhắc lại được sau …") và **Hủy** (lý do bắt buộc).
 8. Tab **Tôi đã duyệt**: 50 quyết định gần nhất (đã duyệt / từ chối, ý kiến). Tab **Tất cả** (CEO / CEO-PMO / COO / FIN-IT): mọi yêu cầu – chỉ xem.
 
 **Cảnh báo máy chủ tính (D-81 f – chỉ đọc dữ liệu có sẵn; ngưỡng trong `BusinessRules`):** PO – giá dòng cao hơn lần mua trước cùng NCC ≥ 10 %, NCC không phải ưu tiên cho nguyên liệu, PO lập tay không từ đề nghị mua; ĐN mua – tồn + đề nghị vượt định mức tối đa; sửa đơn sau chốt – kế hoạch ngày ăn đã duyệt / phát hành (sẽ sinh mẻ bổ sung), lệch > 30 %; kiểm kê – dòng lệch > 5 %; đơn nghỉ – ca đã phân trong ngày nghỉ chưa có người thay; hợp đồng – giá suất thấp hơn giá vốn chuẩn bình quân; mọi loại – người gửi bị từ chối loại này ≥ 2 lần / 30 ngày; người duyệt cấp này đang nghỉ (đã báo bậc leo thang).
 
-**Người duyệt nghỉ (D-81 i):** mọi người có quyền duyệt cấp đang chờ đều có đơn nghỉ **Đã duyệt** hôm nay → hệ thống báo ngay **COO** (COO cũng nghỉ → **CEO**) qua bot Điều hành, không chờ 48 giờ; yêu cầu hiện cảnh báo "Người duyệt cấp này đang nghỉ". Ủy quyền đích danh: GAP-APR-04 (chưa làm).
+**Người duyệt nghỉ (D-81 i):** mọi người có quyền duyệt cấp đang chờ đều có đơn nghỉ **Đã duyệt** hôm nay → hệ thống báo ngay **COO** (COO cũng nghỉ → **CEO**) bằng thông báo, không chờ 48 giờ; yêu cầu hiện cảnh báo "Người duyệt cấp này đang nghỉ". Ủy quyền đích danh: GAP-APR-04 (chưa làm).
 
 Đơn nghỉ / đổi ca vẫn duyệt được ngay trên `hr-leave` / `hr-swap` (tab **Xử lý đơn**).
 
@@ -114,13 +114,8 @@ updated: 2026-11-29
 | Trang hợp đồng / đơn / PO không có nút **Duyệt / Từ chối** dù bạn có quyền duyệt | Máy chủ trả "được quyết định" theo cấp đang chờ: bạn là người gửi, đã duyệt cấp trước, hoặc chưa tới cấp của bạn → nút ẩn (FIX-E2E-1.5). Nút **Tạo mới** cũng chỉ hiện khi có quyền Thêm trên màn |
 | Không thấy nút **Duyệt** kế hoạch / thực đơn / **Khóa & áp dụng** công thức | Tài khoản không có quyền Duyệt loại đó (mục Phê duyệt tương ứng trên ma trận quyền) – nút chỉ hiện với người được duyệt |
 
-## 7. Duyệt trên bot
+## 7. Duyệt trên điện thoại (bot Telegram đã ngừng từ 21/12/2026 – D-208)
 
-- **⏳ Chờ tôi duyệt** (`/cho`) – cùng danh sách với web: mỗi dòng 🔴 quá hạn / ⚠️ có cảnh báo / 🟢 bình thường + loại + số chứng từ + tóm tắt.
-- **Thẻ duyệt** (cùng khuôn tóm tắt với web – APR-1.7): nhãn **🔴 CẦN DUYỆT · QUÁ HẠN** / **⚠️ CẦN DUYỆT · N CẢNH BÁO** / **🟢 BÌNH THƯỜNG** + hạn, loại + số chứng từ, tóm tắt, *Vì sao cần duyệt*, tối đa 3 cảnh báo, người gửi + cấp → **✅ Duyệt** / **❌ Từ chối** / **📄 Xem chi tiết** (thông tin chính + 8 dòng đầu chứng từ).
-  - **Rủi ro thấp** (đơn nghỉ, đổi ca, đổi món) và **không có cảnh báo**: duyệt **1 chạm**, có **↩️ Hoàn tác** trong 10 giây; **✅ Duyệt nhanh N mục** chỉ gồm mục không cảnh báo.
-  - Loại khác: bấm Duyệt → bot hỏi lại xác nhận (2 bước). Từ chối: chọn **nút lý do hay gặp** (bấm = từ chối); chỉ khi bấm **✏️ Khác…** mới trả lời tin bằng lý do.
-- Tin "Chờ bạn duyệt" khi có yêu cầu mới cũng theo khuôn này. Người gửi bấm **Nhắc qua bot** trên web → người duyệt nhận tin "🔔 Người gửi nhắc …".
-- **Tổng hợp cuối ngày** (bot Điều hành, từ `Messaging:ApprovalDigestHour` = 18 giờ, 1 lần / ngày): còn chờ bạn N (quá hạn, có cảnh báo) + nút **⏳ Mở Phê duyệt**. Phần "hệ thống tự duyệt hôm nay" chỉ có khi bật hậu kiểm (chưa bật – D-81 k).
-- Bot báo kết quả duyệt cho người gửi (🟡 APPROVAL_RESULT); quá hạn: 24 giờ báo COO, 48 giờ báo CEO; người duyệt nghỉ → báo ngay bậc kế.
-- **Liên kết tài khoản web cho người duyệt:** bot yêu cầu mã lấy ở web *menu tài khoản (góc phải) → Liên kết Telegram* rồi gõ `/start <mã>` (mã 15 phút). Trên web: bấm **Mở bot** ngay trong hộp mã để khỏi gõ lệnh.
+- Mở màn **Phê duyệt** (`wf-inbox`) trên điện thoại (giao diện co giãn) – cùng danh sách, cùng thẻ duyệt, cùng chốt chặn như trên máy tính (mục 4).
+- Tin "Chờ bạn duyệt" khi có yêu cầu mới, tin người gửi bấm **Nhắc người duyệt**, **tổng hợp cuối ngày** (từ `Messaging:ApprovalDigestHour` = 18 giờ, 1 lần / ngày), kết quả duyệt cho người gửi, quá hạn (24 giờ báo COO, 48 giờ báo CEO), người duyệt nghỉ → báo ngay bậc kế: nhận qua thông báo web (`00_CHUNG.md` mục **Thông báo sau khi bỏ bot**).
+- Không còn bước liên kết tài khoản Telegram cho người duyệt.

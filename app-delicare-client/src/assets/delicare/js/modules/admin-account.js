@@ -1,6 +1,6 @@
 /* UI-6.42 (D-123): "Tài khoản" (adm-user).
  * - 4 chỉ số (User/GetList): Đang hoạt động (nhân viên · hệ thống) · Chờ IT xử lý (bấm → tab) · Nghỉ việc nhưng còn mở (Khóa ngay – LockMany) · Không đăng nhập N ngày (bấm lọc).
- * - Tab Tài khoản: chip loại + lọc trạng thái / nhóm / đơn vị + tìm; cột Tên đăng nhập · Người dùng · Nhóm quyền · Truy cập gần nhất · Bot · Trạng thái · "Thao tác ▾"
+ * - Tab Tài khoản: chip loại + lọc trạng thái / nhóm / đơn vị + tìm; cột Tên đăng nhập · Người dùng · Nhóm quyền · Truy cập gần nhất · Trạng thái · "Thao tác ▾"
  *   (Xem quyền hiệu lực · Đổi nhóm quyền · Đặt lại mật khẩu · Khóa / Mở khóa); chọn nhiều → Thêm nhóm · Bỏ nhóm · Khóa (SetGroupsMany / LockMany). Không Sửa / Xóa.
  * - Tab Chờ IT xử lý (User/GetPendingRequests): thẻ yêu cầu cấp / đổi nhóm / mở lại – Đổi nhóm & duyệt · Từ chối · Duyệt (ApprovalRequest/Decide – cùng engine).
  * - Tạo tài khoản (UI-6.55, D-150): hộp dùng chung APP.accountCreate (modules/account-create.js) – Cho nhân viên (ô tìm, tên gợi ý "tenhodem", nhóm theo khối) ·
@@ -48,7 +48,7 @@
     const unitBy = {}; Store.rows('OrganizationUnit').forEach(o => { unitBy[o.Id] = o; });
     // Đơn vị kèm mọi đơn vị cha → chọn đơn vị cha gồm cả đơn vị con (như ô chọn đơn vị cũ).
     const unitChain = r => { const out = [], seen = new Set(); for (let u = r.employeeId && empUnit[r.employeeId]; u && !seen.has(u); u = unitBy[u] && unitBy[u].ParentId) { seen.add(u); out.push(u); } return out; };
-    const KIND = { EMPLOYEE: 'Nhân viên', SYSTEM: 'Hệ thống', CUSTOMER: 'Khách hàng' };
+    const KIND = { EMPLOYEE: 'Nhân viên', OTHER: 'Không phải nhân viên', SYSTEM: 'Hệ thống', CUSTOMER: 'Khách hàng' };
     const longOff = r => r.isActive && (r.inactiveDays == null || r.inactiveDays >= warnDays);
     const bulk = (k, ids, clear) => {
       const done = r => { const sk = (r.data && r.data.listSkipped) || []; UI.toast(esc(r.res && r.res.responseMessage || 'Đã cập nhật') + (sk.length ? '<br><span class="small">' + sk.slice(0, 4).map(esc).join('<br>') + '</span>' : ''), sk.length ? 'warn' : 'ok'); clear(); re(); };
@@ -60,7 +60,7 @@
         onMount: (m, close) => { gp = APP.groupPick.mount(m.querySelector('#bgP'), { value: 'id', open: true, withSystem: admin }); m.querySelector('#bgGo').onclick = () => { const g = gp.ids(); if (!g.length) return UI.toast('Chọn nhóm quyền', 'err');
           Store.act('User/SetGroupsMany', { json: k === 'add' ? { userIds: ids, addGroupIds: g } : { userIds: ids, removeGroupIds: g }, tables: ['UserClaim'] }).then(r => { if (r.ok) { close(); done(r); } }); }; } });
     };
-    const filters = [{ k: 'kind', label: 'Loại', get: r => r.kind, order: ['EMPLOYEE', 'SYSTEM', 'CUSTOMER'], fmt: v => KIND[v] || v },
+    const filters = [{ k: 'kind', label: 'Loại', get: r => r.kind, order: ['EMPLOYEE', 'OTHER', 'SYSTEM', 'CUSTOMER'], fmt: v => KIND[v] || v },
       { k: 'st', label: 'Trạng thái', get: r => r.status, order: Object.keys(ST), fmt: v => (ST[v] || [v])[0] },
       { k: 'grp', label: 'Nhóm quyền', get: r => ((r.listGroup || []).length ? r.listGroup : ['__none']), fmt: v => (v === '__none' ? 'Chưa có nhóm' : v) },
       { k: 'unit', label: 'Đơn vị', get: unitChain, fmt: v => (unitBy[v] && (unitBy[v].Name || unitBy[v].Code)) || 'Đơn vị khác' }];
@@ -79,29 +79,33 @@
       select: canEdit ? { set: st.sel, wire: (bb, ids, clear) => bb.querySelectorAll('[data-bk]').forEach(b => b.onclick = () => bulk(b.dataset.bk, ids, clear)),
         bar: () => '<button class="btn sm" data-bk="add">Thêm nhóm quyền</button><button class="btn sm" data-bk="rm">Bỏ nhóm quyền</button><button class="btn sm danger" data-bk="lock">Khóa</button>' } : null,
       cols: [{ k: 'userName', label: 'Tên đăng nhập', render: r => `<span class="mono">${esc(r.userName || '')}</span>` },
-        { k: 'kind', label: 'Người dùng', text: r => [r.fullName, r.employeeCode, r.positionName, r.unitName].join(' '), sortv: r => (r.kind === 'EMPLOYEE' ? '0' : '1') + (r.userName || ''),
+        { k: 'kind', label: 'Người dùng', text: r => [r.fullName, r.employeeCode, r.positionName, r.unitName].join(' '), sortv: r => (r.kind === 'EMPLOYEE' ? '0' : r.kind === 'OTHER' ? '1' : '2') + (r.userName || ''),
           render: r => (r.kind === 'EMPLOYEE' ? `<span class="dl-nm">${esc(r.fullName || '')}</span><div class="small muted">${esc([r.employeeCode, r.positionName, r.unitName].filter(Boolean).join(' · '))}</div>${r.employeeStatus === 'Resigned' ? '<div class="small bad">đã nghỉ việc</div>' : r.employeeStatus === 'Inactive' ? '<div class="small warn">tạm nghỉ</div>' : ''}`
+            : r.kind === 'OTHER' ? `<span class="dl-nm">${esc(r.fullName || '')}</span><div class="small muted">Không phải nhân viên</div>`
             : r.kind === 'CUSTOMER' ? '<span class="muted">Tài khoản khách hàng</span>' : `<span class="muted">Tài khoản hệ thống</span>${r.fullName ? `<div class="small">${esc(r.fullName)}</div>` : ''}${r.isAdmin ? ' ' + UI.tag('quản trị', 'purple') : ''}`) },
         { k: 'grp', label: 'Nhóm quyền', text: r => (r.listGroup || []).join(' '), sortv: r => (r.listGroup || [])[0] || 'zz',
           render: r => `<div class="dl-multi">${(r.listGroup || []).map(g => `<span class="tag">${esc(g)}</span>`).join('') || '<span class="bad small">chưa có nhóm</span>'}</div>${conf.has(r.id) ? `<div class="small warn" title="${esc(conf.get(r.id).join('; '))}">${I('alert')} Kiêm nhiệm xung đột</div>` : ''}` },
         { k: 'last', label: 'Truy cập gần nhất', text: r => (r.lastAccess ? U.dt(r.lastAccess) : 'chưa đăng nhập'), sortv: r => r.lastAccess || '',
           render: r => `${r.lastAccess ? U.dt(r.lastAccess) : '<span class="muted">chưa đăng nhập</span>'}${longOff(r) && r.inactiveDays != null ? `<div class="small warn">${U.num(r.inactiveDays)} ngày</div>` : ''}` },
-        { k: 'bot', label: 'Bot', text: r => (r.botLinked ? 'Đã liên kết' : 'Chưa'), sortv: r => (r.botLinked ? 1 : 0), render: r => (r.botLinked ? UI.tag('Đã liên kết', 'green') : '<span class="muted small">Chưa</span>') },
         { k: 'status', label: 'Trạng thái', text: r => (ST[r.status] || ST.ACTIVE)[0], sortv: r => Object.keys(ST).indexOf(r.status), render: r => UI.tag((ST[r.status] || ST.ACTIVE)[0], (ST[r.status] || ST.ACTIVE)[1]) }],
-      actions: r => `<button class="btn xs" data-op="${esc(r.id)}">Thao tác ▾</button>`,
-      after: tb => tb.querySelectorAll('[data-op]').forEach(b => b.onclick = e => { e.stopPropagation(); ops(rows.find(r => r.id === b.dataset.op), canEdit, admin, re); }),
+      actions: r => rowActs(r, canEdit, admin),
+      after: tb => tb.querySelectorAll('[data-ra]').forEach(b => b.onclick = e => { e.stopPropagation(); const [k, id] = b.dataset.ra.split('|'), r = rows.find(x => x.id === id); if (r) run(k, r, re); }),
     });
   }
-  function ops(r, canEdit, admin, re) {
+  // Thao tác dòng (anh 20/12): việc hay dùng hiện icon ngoài dòng (thứ tự = ưu tiên), > 3 việc thì 3 việc đầu ra ngoài, còn lại vào ⋯ (menu nổi chung .acts-menu).
+  // ACC-PW-1 (D-157 a): Đặt lại / Đổi mật khẩu hộ chỉ quản trị, không áp cho tài khoản đang đăng nhập; Đổi hộ chỉ khi đang dùng mật khẩu tạm còn hạn.
+  function rowActs(r, canEdit, admin) {
     const me = Store.user && Store.user.id === r.id;
-    // ACC-PW-1 (D-157 a): Đặt lại / Đổi mật khẩu hộ chỉ quản trị, không áp cho tài khoản đang đăng nhập; Đổi hộ chỉ khi đang dùng mật khẩu tạm còn hạn.
-    const acts = [['eff', 'Xem quyền hiệu lực', true], ['grp', 'Đổi nhóm quyền', canEdit], ['reset', 'Đặt lại mật khẩu', admin && !me, 'Cấp mật khẩu tạm 24 giờ'], ['onbehalf', 'Đổi mật khẩu hộ', admin && !me && r.tempPasswordActive, 'Tài khoản đang dùng mật khẩu tạm'], ['log', 'Lịch sử truy cập', true], ['lock', r.isActive ? 'Khóa' : 'Mở khóa', canEdit && !me]].filter(a => a[2]);
-    UI.modal({ title: esc(r.userName || ''), sub: esc(r.fullName || ''), size: 'sm', body: `<div class="grid">${acts.map(([k, l, , d]) => `<button class="btn ${k === 'lock' && r.isActive ? 'danger' : ''} ${d ? 'pw-act' : ''}" data-a="${k}">${l}${d ? `<small>${d}</small>` : ''}</button>`).join('')}</div>`,
-      onMount: (m, close) => m.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { close(); run(b.dataset.a, r, re); }) });
+    const acts = [['grp', 'Đổi nhóm quyền', 'users', canEdit], ['reset', 'Đặt lại mật khẩu (mật khẩu tạm 24 giờ)', 'key', admin && !me], ['lock', r.isActive ? 'Khóa tài khoản' : 'Mở khóa tài khoản', 'lock', canEdit && !me],
+      ['eff', 'Xem quyền hiệu lực', 'shield', true], ['onbehalf', 'Đổi mật khẩu hộ', 'edit', admin && !me && r.tempPasswordActive], ['log', 'Lịch sử truy cập', 'history', true]].filter(a => a[3]);
+    const out = acts.length > 3 ? acts.slice(0, 3) : acts, more = acts.slice(out.length), who = esc(r.userName || '');
+    const dz = k => (k === 'lock' && r.isActive ? ' danger' : '');
+    return `<span class="ac-acts">${out.map(([k, l, ic]) => `<button type="button" class="btn sm icon${dz(k)}" data-ra="${k}|${esc(r.id)}" title="${l}" aria-label="${l} ${who}">${I(ic)}</button>`).join('')}`
+      + (more.length ? `<span class="hdr-over ag-more"><button type="button" class="btn sm more acts-more" title="Thao tác khác" aria-label="Thao tác khác ${who}" aria-haspopup="menu">⋯</button><div class="acts-menu" role="menu">${more.map(([k, l, ic]) => `<button type="button" class="btn${dz(k)}" data-ra="${k}|${esc(r.id)}">${I(ic)} ${l}</button>`).join('')}</div></span>` : '') + '</span>';
   }
   // ---------------- ACC-PW-1 (D-157): Đặt lại mật khẩu → Đổi mật khẩu hộ ----------------
   // Mật khẩu tạm chỉ giữ trong biến của hộp thoại đang mở (không lưu localStorage / sessionStorage), đóng hộp là mất.
-  const who = r => `<div class="pw-who"><span class="pw-av">${esc(((r.fullName || r.userName || '?').trim().split(/\s+/).slice(-2).map(w => w[0]).join('') || '?').toUpperCase())}</span><div style="min-width:0"><b class="ell">${esc(r.fullName || r.userName || '')}</b><div class="small muted ell">${esc([r.userName, r.positionName].filter(Boolean).join(' · '))} · ${r.botLinked ? 'bot đã liên kết' : 'chưa liên kết bot'}</div></div></div>`;
+  const who = r => `<div class="pw-who"><span class="pw-av">${esc(((r.fullName || r.userName || '?').trim().split(/\s+/).slice(-2).map(w => w[0]).join('') || '?').toUpperCase())}</span><div style="min-width:0"><b class="ell">${esc(r.fullName || r.userName || '')}</b><div class="small muted ell">${esc([r.userName, r.positionName].filter(Boolean).join(' · '))}</div></div></div>`;
   const hm = d => { const x = d instanceof Date ? d : new Date(d); return isNaN(x) ? '' : String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0'); };
   const dmhm = d => { const x = new Date(d); return isNaN(x) ? '' : String(x.getDate()).padStart(2, '0') + '/' + String(x.getMonth() + 1).padStart(2, '0') + ' ' + hm(x); };
   const randomPw = () => { const a = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789', c = crypto.getRandomValues(new Uint32Array(12)); return [...c].map((v, i) => (i === 4 || i === 8 ? '-' : '') + a[v % a.length]).join(''); };
@@ -115,12 +119,11 @@
         <div class="pw-temp"><div class="small muted">Mật khẩu tạm – chỉ hiện một lần</div><div class="row-flex" style="gap:8px;align-items:center"><code class="pw-code" id="pwTemp">${esc(temp)}</code><button type="button" class="btn sm" id="pwCopy">Sao chép</button></div>
         <div class="small muted mt">Hết hạn sau 24 giờ (${esc(dmhm(exp))}). Mật khẩu cũ không còn dùng được.</div></div>
         <div class="pw-choice"><button type="button" class="pw-opt primary" id="pwNow"><b>Đổi mật khẩu hộ ngay</b><small>Người dùng đang ở đây, không tự đổi được</small></button>
-        <button type="button" class="pw-opt" id="pwBot" ${r.botLinked ? '' : 'disabled'}><b>Gửi qua bot</b><small>${r.botLinked ? 'Người dùng tự đăng nhập và đổi' : 'Chưa liên kết bot – đưa trực tiếp cho người dùng'}</small></button></div>`,
+        <button type="button" class="pw-opt" data-close><b>Đưa trực tiếp cho người dùng</b><small>Người dùng tự đăng nhập bằng mật khẩu tạm và đổi</small></button></div>`,
         onMount: (m, close) => {
           m.closest('.modal').classList.add('pw-modal');
           m.querySelector('#pwCopy').onclick = () => (navigator.clipboard ? navigator.clipboard.writeText(temp) : Promise.reject()).then(() => UI.toast('Đã sao chép mật khẩu tạm', 'ok'), () => UI.toast('Trình duyệt không cho sao chép – chọn và chép tay', 'warn'));
           m.querySelector('#pwNow').onclick = () => { close(); pwOnBehalf(r, re, temp, at); };
-          m.querySelector('#pwBot').onclick = () => Store.act('User/SendTempPassword', { json: { id: r.id, tempPassword: temp } }).then(s => { if (s.ok) { UI.toast(esc((s.res && s.res.responseMessage) || 'Đã gửi qua bot'), 'ok'); close(); } });
         },
       });
     }), { danger: true, ok: 'Đặt lại mật khẩu' });
@@ -133,7 +136,7 @@
         <div class="pw-rules"><span data-rule="len">Từ 8 ký tự</span><span data-rule="user">Khác tên đăng nhập</span><span data-rule="temp">Khác mật khẩu tạm</span></div></div>
       <div class="field"><label>Nhập lại mật khẩu mới <span class="req">*</span></label><input class="input" id="pwNew2" type="password" autocomplete="new-password"><span class="err hide" id="pwMis">Hai ô mật khẩu chưa khớp</span></div>
       <label class="pw-force"><input type="checkbox" id="pwForce" checked><span><b>Bắt đổi lại khi đăng nhập lần đầu</b><small>Nên bật. Chỉ tắt khi người dùng không tự đổi được – quản trị sẽ biết mật khẩu này.</small></span></label>
-      <div class="small muted mt">Thao tác được ghi nhật ký.${r.botLinked ? ' Người dùng nhận tin báo qua bot.' : ''}</div>`,
+      <div class="small muted mt">Thao tác được ghi nhật ký.</div>`,
       onMount: (m, close) => {
         m.closest('.modal').classList.add('pw-modal');
         const $ = s => m.querySelector(s), tmp = () => temp || ($('#pwTmp') ? $('#pwTmp').value : '');
@@ -154,7 +157,7 @@
             const d = x.data || {};
             UI.modal({ title: 'Đã đổi mật khẩu hộ', size: 'sm', foot: '<button class="btn primary" data-close>Xong</button>', body: `${who(r)}
               <p>${esc(r.fullName || r.userName || '')} đăng nhập bằng mật khẩu mới.${d.requireChangeAtLogin ? ` Lần đăng nhập đầu sẽ được yêu cầu đổi lại${d.expires ? ' (hạn ' + esc(dmhm(d.expires)) + ')' : ''}.` : ''}</p>
-              <div class="small muted">Mật khẩu tạm đã hủy. Nhật ký: ${esc((Store.user && (Store.user.fullName || Store.user.userName)) || 'quản trị')} · ${esc(dmhm(new Date()))} · đổi hộ · bắt đổi lại: ${d.requireChangeAtLogin ? 'có' : 'không'}${d.notifiedByBot ? ' · đã báo người dùng qua bot' : ''}.</div>`,
+              <div class="small muted">Mật khẩu tạm đã hủy. Nhật ký: ${esc((Store.user && (Store.user.fullName || Store.user.userName)) || 'quản trị')} · ${esc(dmhm(new Date()))} · đổi hộ · bắt đổi lại: ${d.requireChangeAtLogin ? 'có' : 'không'}.</div>`,
               onMount: mm => mm.closest('.modal').classList.add('pw-modal') });
           });
         };
@@ -173,7 +176,7 @@
   }
   function detail(r, canEdit, admin, re) {
     UI.drawer({ title: esc(r.userName || ''), sub: esc(r.fullName || (r.kind === 'SYSTEM' ? 'Tài khoản hệ thống' : '')), width: 640, tabs: [
-      { label: 'Thông tin', html: `<div class="kv"><div><label>Loại</label><span>${r.kind === 'EMPLOYEE' ? 'Nhân viên' : r.kind === 'SYSTEM' ? 'Hệ thống' : 'Khách hàng'}${r.isAdmin ? ' · quản trị' : ''}</span></div><div><label>Trạng thái</label><span>${esc((ST[r.status] || ST.ACTIVE)[0])}</span></div><div><label>Nhân viên</label><span>${esc([r.employeeCode, r.fullName].filter(Boolean).join(' · ') || '–')}</span></div><div><label>Chức vụ · đơn vị</label><span>${esc([r.positionName, r.unitName].filter(Boolean).join(' · ') || '–')}</span></div><div><label>Truy cập gần nhất</label><span>${r.lastAccess ? U.dt(r.lastAccess) : 'chưa đăng nhập'}</span></div><div><label>Bot</label><span>${r.botLinked ? 'Đã liên kết' : 'Chưa liên kết'}</span></div></div><div class="row-flex mt" style="gap:6px"><a class="btn sm" href="${APP.href('adm-access-log?user=' + r.id)}">Lịch sử truy cập</a></div>` },
+      { label: 'Thông tin', html: `<div class="kv"><div><label>Loại</label><span>${r.kind === 'EMPLOYEE' ? 'Nhân viên' : r.kind === 'OTHER' ? 'Không phải nhân viên' : r.kind === 'SYSTEM' ? 'Hệ thống' : 'Khách hàng'}${r.isAdmin ? ' · quản trị' : ''}</span></div><div><label>Trạng thái</label><span>${esc((ST[r.status] || ST.ACTIVE)[0])}</span></div><div><label>Nhân viên</label><span>${esc([r.employeeCode, r.fullName].filter(Boolean).join(' · ') || '–')}</span></div><div><label>Chức vụ · đơn vị</label><span>${esc([r.positionName, r.unitName].filter(Boolean).join(' · ') || '–')}</span></div><div><label>Truy cập gần nhất</label><span>${r.lastAccess ? U.dt(r.lastAccess) : 'chưa đăng nhập'}</span></div></div><div class="row-flex mt" style="gap:6px"><a class="btn sm" href="${APP.href('adm-access-log?user=' + r.id)}">Lịch sử truy cập</a></div>` },
       { label: 'Nhóm & quyền', html: p => { setTimeout(() => { const b = p.querySelector('#dEff'); if (b) b.onclick = () => run('eff', r, re); }); return `<div>${(r.listGroup || []).map(g => UI.tag(g, 'blue')).join(' ') || 'Chưa có nhóm'}</div><button class="btn sm mt" id="dEff">Xem quyền hiệu lực</button>`; } },
       { label: 'Lịch sử', html: p => (UI.history ? UI.history('User', r.id, p) : '') },
     ] });
@@ -186,7 +189,7 @@
       body.innerHTML = rows.length ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px">${rows.map(r => `<div class="card panel" style="margin:0"><div class="spread"><b>${esc(r.employeeName || '')}</b>${UI.tag(r.typeName || '', r.businessType === 'USER_ACCOUNT_CREATE' ? 'blue' : r.businessType === 'USER_ACCOUNT_REOPEN' ? 'green' : 'orange')}</div>
         <div class="small muted">${esc([r.employeeCode, r.positionName, r.unitName].filter(Boolean).join(' · '))}</div>${r.userName ? `<div class="small mt">Tên đăng nhập: <b class="mono">${esc(r.userName)}</b></div>` : ''}<div class="small mt">Người gửi ${esc(r.requestedByName || '')} · ${U.dt(r.requestedAt)} · ${esc(r.requestNo || '')}</div>
         <div class="small mt">${r.businessType === 'USER_ACCOUNT_GROUP' ? `Nhóm mới: ${(r.listGroup || []).map(g => UI.tag(gName(g), 'blue')).join(' ')}<br>Nhóm cũ: ${(r.listPreviousGroup || []).map(g => UI.tag(gName(g), '')).join(' ') || '–'}` : `Nhóm gợi ý: ${(r.listGroup || []).map(g => UI.tag(gName(g), 'blue')).join(' ') || '<span class="muted">chưa cấu hình</span>'}`}</div>
-        ${r.businessType === 'USER_ACCOUNT_CREATE' && !r.botLinked ? '<div class="small warn mt">Chưa liên kết bot – IT xem mật khẩu tạm 1 lần sau khi duyệt.</div>' : ''}
+        ${r.businessType === 'USER_ACCOUNT_CREATE' ? '<div class="small muted mt">IT xem mật khẩu tạm 1 lần sau khi duyệt.</div>' : ''}
         ${r.canApprove ? `<div class="row-flex mt" style="gap:6px"><button class="btn sm" data-chg="${r.approvalId}">Đổi nhóm & duyệt</button><button class="btn sm danger" data-rj="${r.approvalId}">Từ chối</button><button class="btn sm primary" data-ok="${r.approvalId}">${r.businessType === 'USER_ACCOUNT_CREATE' ? 'Duyệt & tạo' : 'Duyệt'}</button></div>` : '<div class="small muted mt">Bạn chỉ xem – không có quyền duyệt tài khoản.</div>'}</div>`).join('')}</div>` : '<div class="card panel empty">Không có yêu cầu tài khoản nào đang chờ.</div>';
       const decide = (id, approve, note, proposal) => Store.act('ApprovalRequest/Decide', { form: Object.assign({ Id: id, Approve: approve, Note: note || '' }, proposal ? { Proposal: proposal } : {}), tables: ['User', 'ApprovalRequest'] }).then(r => {
         if (!r.ok) return; const d = r.data || {}; UI.toast(esc(r.res && r.res.responseMessage || 'Đã xử lý'), 'ok');
@@ -206,7 +209,7 @@
   // ---------- UI-6.49 (7): trang chi tiết tài khoản toàn màn (#/adm-user-detail?id=) – User/GetOverview, quyền theo adm-user ----------
   const D = APP.D360;
   if (D && D.page) {
-    const kindVi = k => k === 'EMPLOYEE' ? 'Nhân viên' : k === 'SYSTEM' ? 'Hệ thống' : 'Khách hàng';
+    const kindVi = k => k === 'EMPLOYEE' ? 'Nhân viên' : k === 'OTHER' ? 'Không phải nhân viên' : k === 'SYSTEM' ? 'Hệ thống' : 'Khách hàng';
     const dt = v => (v ? U.dt(v) : '–');
     D.page({
       id: 'adm-user-detail', screen: 'adm-user', table: 'User', kind: 'profile', nav: true, // DMTC-4.4: ‹ n / N › theo danh sách tài khoản đang lọc
@@ -230,7 +233,6 @@
         const a = x.account || {};
         return UI.kpi('Nhóm quyền', U.num((a.listGroup || []).length), (a.listGroup || []).slice(0, 2).join(', '), 'users', (a.listGroup || []).length ? 'blue' : 'red')
           + UI.kpi('Truy cập 30 ngày', U.num(x.accessCount30d || 0), a.lastAccess ? 'gần nhất ' + dt(a.lastAccess) : 'chưa đăng nhập', 'history', 'green')
-          + UI.kpi('Bot Telegram', (x.listBot || []).some(b => b.status === 'Đang liên kết') ? 'Đã liên kết' : 'Chưa', '', 'bot', (x.listBot || []).length ? 'green' : 'orange')
           + UI.kpi('Trạng thái', (ST[a.status] || ST.ACTIVE)[0], a.inactiveDays != null && a.inactiveDays >= 60 ? U.num(a.inactiveDays) + ' ngày chưa đăng nhập' : '', 'shield', a.status === 'RESIGNED_OPEN' ? 'red' : a.isActive ? 'green' : '');
       },
       overview: (box, x) => {
@@ -249,10 +251,6 @@
         { label: 'Truy cập', render: (box, x) => {
           box.innerHTML = D.block('30 lần truy cập gần nhất', D.table(x.listAccess || [], [{ label: 'Thời điểm', html: r => esc(dt(r.at)) }, { label: 'Địa chỉ IP', html: r => '<span class="mono">' + esc(r.ip || '') + '</span>' }, { label: 'Thiết bị', html: r => esc(r.device || '') }]),
             D.can('adm-access-log') ? '<a href="' + APP.href('adm-access-log?user=' + encodeURIComponent((x.account || {}).id)) + '">Nhật ký truy cập đầy đủ</a>' : '');
-        } },
-        { label: 'Bot', render: (box, x) => {
-          box.innerHTML = D.block('Liên kết bot Telegram', D.table(x.listBot || [], [{ label: 'Kênh', html: r => esc(r.channel || '') }, { label: 'Tài khoản Telegram', html: r => esc(r.username ? '@' + r.username : r.displayName || '') },
-            { label: 'Trạng thái', html: r => UI.tag(r.status || '', r.status === 'Đang liên kết' ? 'green' : '') }, { label: 'Liên kết lúc', html: r => esc(dt(r.linkedAt)) }, { label: 'Dùng gần nhất', html: r => esc(dt(r.lastSeenAt)) }]));
         } },
       ],
       onAct: (act, x, id, reload) => {

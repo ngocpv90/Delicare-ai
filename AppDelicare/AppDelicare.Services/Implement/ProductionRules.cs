@@ -45,8 +45,8 @@ namespace AppDelicare.Services.Implement
         /// <list type="bullet">
         /// <item>Dòng có <c>MenuOptionNo</c> (khách đăng ký theo lựa chọn): chỉ các món của lựa chọn đó (<c>MenuLine.SequenceNo</c>) × số suất dòng × <c>PortionQty</c> (trống = 1) – không chia đều;
         /// dự phòng <c>BusinessRules:MrpOptionQtyBufferPct</c> (mặc định 0).</item>
-        /// <item>Dòng cũ NULL (hoặc lựa chọn không còn trong thực đơn → <paramref name="optionMissing"/> = true): cách cũ GAP-MRP-03 – chia đều số suất cho các lựa chọn,
-        /// cộng <c>MrpOptionBufferPct</c> khi ≥ 2 lựa chọn (món chung mọi lựa chọn không vượt số suất dòng).</item>
+        /// <item>MENU-SET-4 (D-207 j): dòng không có lựa chọn (dự báo, đơn cũ, đơn chưa chọn) hoặc lựa chọn không còn trong thực đơn (→ <paramref name="optionMissing"/> = true)
+        /// tính **hết vào LC1 – menu mặc định** (lựa chọn nhỏ nhất nếu thực đơn cũ không có LC1). Bỏ chia đều + dự phòng <c>MrpOptionBufferPct</c> (GAP-MRP-03 cũ – khóa cấu hình giữ, không dùng).</item>
         /// </list>
         /// <paramref name="menuLines"/>: MenuLine của thực đơn đúng thứ trong tuần. Không có món cho loại suất → danh sách rỗng.
         /// </summary>
@@ -65,30 +65,19 @@ namespace AppDelicare.Services.Implement
             {
                 return result;
             }
-            if (line.MenuOptionNo is int optionNo)
+            var option = line.MenuOptionNo is int optionNo ? options.FirstOrDefault(o => o.Key == optionNo) : null;
+            if (line.MenuOptionNo != null && option == null)
             {
-                var option = options.FirstOrDefault(o => o.Key == optionNo);
-                if (option != null)
-                {
-                    decimal rate = Math.Max(0m, rules.MrpOptionQtyBufferPct) / 100m;
-                    foreach (var dish in option.GroupBy(m => m.DishId))
-                    {
-                        // Số phần món / suất = MenuLine.PortionQty (trống / ≤ 0 = 1) – vd bánh mì 2 cái / suất → 2.000 suất LC1 = 4.000 cái.
-                        decimal exact = line.Quantity * dish.Sum(m => m.PortionQty is > 0 ? m.PortionQty.Value : 1m);
-                        result.Add(new LinePortion(dish.Key, exact * (1 + rate), exact));
-                    }
-                    return result;
-                }
                 optionMissing = true;
             }
-            decimal bufferRate = Math.Max(0m, rules.MrpOptionBufferPct) / 100m;
-            decimal perOption = line.Quantity / options.Count;
-            bool buffered = options.Count >= 2 && bufferRate > 0;
-            foreach (var dish in options.SelectMany(o => o).GroupBy(m => m.DishId))
+            // Không chọn / lựa chọn không còn → LC1 (menu mặc định của ô).
+            option ??= options.OrderBy(o => o.Key).First();
+            decimal rate = Math.Max(0m, rules.MrpOptionQtyBufferPct) / 100m;
+            foreach (var dish in option.GroupBy(m => m.DishId))
             {
-                decimal even = perOption * dish.Count();
-                decimal qty = buffered ? Math.Max(even, Math.Min(even * (1 + bufferRate), line.Quantity)) : even;
-                result.Add(new LinePortion(dish.Key, qty, even));
+                // Số phần món / suất = MenuLine.PortionQty (trống / ≤ 0 = 1) – vd bánh mì 2 cái / suất → 2.000 suất LC1 = 4.000 cái.
+                decimal exact = line.Quantity * dish.Sum(m => m.PortionQty is > 0 ? m.PortionQty.Value : 1m);
+                result.Add(new LinePortion(dish.Key, exact * (1 + rate), exact));
             }
             return result;
         }
@@ -98,7 +87,7 @@ namespace AppDelicare.Services.Implement
 
         /// <summary>
         /// BE2.1 – suất từng món theo dòng đơn của ngày (cùng công thức MRP T14 / T14.1 và T17.1 SplitByShiftAsync): đơn ở các trạng thái <paramref name="statuses"/>,
-        /// dòng đơn × thực đơn (MenuLine cùng loại suất, thứ của ngày), chia đều lựa chọn + dự phòng <c>MrpOptionBufferPct</c> (món chung mọi lựa chọn không vượt số suất dòng);
+        /// dòng đơn × thực đơn (MenuLine cùng loại suất, thứ của ngày) theo lựa chọn của dòng – không chọn → LC1 (MENU-SET-4, <see cref="LinePortions"/>);
         /// ca = <c>OrderLine.ShiftId</c>, trống → <c>ProductionDefaultShiftCode</c>. Dòng không có thực đơn / thực đơn không có món cho thứ đó → bỏ qua (trả kèm danh sách dòng bỏ qua).
         /// </summary>
         public static async Task<(List<DishDemand> Demands, List<Order> Orders, List<OrderLine> Skipped, Shift? Fallback)> DishDemandsAsync(
@@ -289,7 +278,7 @@ namespace AppDelicare.Services.Implement
         /// <summary>
         /// T17.1 (anh chốt 2026-11-16 – Pilot chạy 4 ca / ngày, kế hoạch MRP vẫn 1 KH- / ngày): chia số phần của từng dòng món theo ca.
         /// Tỉ lệ = suất của món theo ca, tính như MRP (T14 / T14.1) trên đơn Đã chốt / Đang SX của ngày: dòng đơn × thực đơn (MenuLine cùng loại suất, thứ của ngày),
-        /// chia đều lựa chọn + dự phòng <c>MrpOptionBufferPct</c>; ca = <c>OrderLine.ShiftId</c>, dòng chưa gán ca → ca mặc định <c>ProductionDefaultShiftCode</c>.
+        /// theo lựa chọn của dòng (không chọn → LC1 – <see cref="LinePortions"/>); ca = <c>OrderLine.ShiftId</c>, dòng chưa gán ca → ca mặc định <c>ProductionDefaultShiftCode</c>.
         /// Số phần dòng kế hoạch (đã duyệt) chia theo tỉ lệ đó (làm tròn 4 số lẻ, ca cuối nhận phần còn lại) – tổng luôn bằng dòng kế hoạch.
         /// Món không có nhu cầu trong đơn (dòng thêm tay) → ca mặc định (PROPOSED – BA/PO CONFIRM). Ca sắp theo giờ bắt đầu rồi mã.
         /// </summary>

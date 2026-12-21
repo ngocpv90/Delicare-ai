@@ -15,6 +15,9 @@ namespace AppDelicare.Services.Jobs
         /// <summary>Giờ chạy mặc định "HH:mm" (giờ VN) khi cấu hình không ghi <c>At</c>.</summary>
         string DefaultAt { get; }
 
+        /// <summary>BOT-OFF-1 (D-208 c): chu kỳ mặc định (giây) cho job chạy nhiều lần trong ngày; 0 = job hằng ngày theo <see cref="DefaultAt"/>.</summary>
+        int DefaultEverySeconds => 0;
+
         /// <param name="now">Giờ VN lúc chạy (IClock) – job tính ngày nghiệp vụ từ đây.</param>
         Task<JobOutcome> RunAsync(DateTime now, CancellationToken cancellationToken);
     }

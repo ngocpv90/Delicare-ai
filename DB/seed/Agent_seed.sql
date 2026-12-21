@@ -143,6 +143,7 @@ INSERT INTO @R VALUES
     (N'AGENT_VIVI', N'#/menu-dish-cat'),
     (N'AGENT_VIVI', N'#/menu-menu'),
     (N'AGENT_VIVI', N'#/menu-recipe'),
+    (N'AGENT_VIVI', N'#/menu-set'),
     (N'AGENT_VIVI', N'#/prod-batch'),
     (N'AGENT_VIVI', N'#/prod-book'),
     (N'AGENT_VIVI', N'#/prod-kitchen-today'),
@@ -233,6 +234,7 @@ INSERT INTO @R VALUES
     (N'AGENT_SALES', N'#/menu-change-request'),
     (N'AGENT_SALES', N'#/menu-dish'),
     (N'AGENT_SALES', N'#/menu-menu'),
+    (N'AGENT_SALES', N'#/menu-set'),
     (N'AGENT_SALES', N'#/sal-portal-content'),
     (N'AGENT_SALES', N'#/sal-retail-order'),
     (N'AGENT_SALES', N'#/sal-retail-product'),
@@ -454,6 +456,7 @@ INSERT INTO @R VALUES
     (N'AGENT_QA', N'#/menu-dish'),
     (N'AGENT_QA', N'#/menu-menu'),
     (N'AGENT_QA', N'#/menu-recipe'),
+    (N'AGENT_QA', N'#/menu-set'),
     (N'AGENT_QA', N'#/prod-batch'),
     (N'AGENT_QA', N'#/prod-book'),
     (N'AGENT_QA', N'#/prod-output'),
@@ -462,11 +465,11 @@ INSERT INTO @R VALUES
     (N'AGENT_QA', N'#/qc-checklist'),
     (N'AGENT_QA', N'#/qc-checklist-result'),
     (N'AGENT_QA', N'#/qc-cleaning'),
-    (N'AGENT_QA', N'#/qc-cleaning-result'),
+    (N'AGENT_QA', N'#/qc-cleaning-result');
+INSERT INTO @R VALUES
     (N'AGENT_QA', N'#/qc-inspection'),
     (N'AGENT_QA', N'#/qc-record'),
-    (N'AGENT_QA', N'#/qc-review');
-INSERT INTO @R VALUES
+    (N'AGENT_QA', N'#/qc-review'),
     (N'AGENT_QA', N'#/qc-supplier-issue'),
     (N'AGENT_QA', N'#/qc-temperature'),
     (N'AGENT_QA', N'#/scm-docs'),

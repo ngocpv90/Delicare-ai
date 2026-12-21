@@ -7,7 +7,7 @@
 > - Lịch job: `Jobs:<Mã job>` (`Enabled`, `At` "HH:mm" giờ VN) – xem màn **Job tự động** (`adm-job`).
 > - Bí mật (chuỗi kết nối, token bot, khóa API) **không** ghi ở đây – xem `docs/claude/SECRETS_TODO.md`.
 
-Tổng: **415 khóa** trong 16 section.
+Tổng: **417 khóa** trong 16 section.
 
 ## Cờ "đường lùi" của đợt UI-6 – bỏ cờ sau UAT (UI-6.49 (4), D-127 d)
 
@@ -204,6 +204,12 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:Waste:CacheMinutes` | int | 5 | HHN-1: số phút đệm số liệu theo tháng (khâu, NCC). | – |
 | `BusinessRules:Menu:WeeklyLockTime` | string | "Friday 17:00" | D-162 h: "&lt;thứ&gt; HH:mm" – khóa thực đơn tuần sau (mặc định Thứ 6 17:00); trống = không khóa. | D-162 |
 | `BusinessRules:Menu:WeeklyLockEnabled` | bool | – | Tắt (mặc định) = không khóa / không nhắc – chạy như trước D-162. | D-162 |
+| `BusinessRules:Menu:StandardPriceSang` | decimal? | – | MENU-SET (D-207 b): giá suất chuẩn bữa Sáng (đ) – trần giá NL menu = giá × KpiIngredientToRevenueMaxPct. Trống = chưa đặt (chỉ hiện FC, không chặn) – anh đặt số. | D-207 |
+| `BusinessRules:Menu:StandardPriceTrua` | decimal? | – | MENU-SET (D-207 b): giá suất chuẩn bữa Trưa (đ). Trống = chưa đặt. | D-207 |
+| `BusinessRules:Menu:StandardPriceToi` | decimal? | – | MENU-SET (D-207 b): giá suất chuẩn bữa Tối (đ). Trống = chưa đặt. | D-207 |
+| `BusinessRules:Menu:StandardPriceDem` | decimal? | – | MENU-SET (D-207 b): giá suất chuẩn bữa Đêm (đ). Trống = chưa đặt. | D-207 |
+| `BusinessRules:Menu:NoRepeatWeeks` | int | 1 | MENU-SET (D-207 c): Gợi ý cả tuần tránh menu đã dùng trong số tuần trước này. | D-207 |
+| `BusinessRules:Menu:MaxSetsPerMeal` | int | 3 | MENU-SET (D-207 f): số menu tối đa của một bữa cho một điểm giao (mặc định + menu thêm). | D-207 |
 | `BusinessRules:Order:WeeklyLockTime` | string | "Friday 20:00" | KD-1.4 (D-165 i): "&lt;thứ&gt; HH:mm" – chốt lịch tuần sau (mặc định Thứ 6 20:00; mốc lập đơn mua tuần). Chỉ ghi nhận + nhãn, KHÔNG khóa sửa (sửa vẫn theo giờ chốt từng ngày). Trống = không có mốc. | D-165 |
 | `BusinessRules:Delivery:ArriveBeforeShiftMinutes` | int | 30 | GH-1.1 ④: giờ giao dự kiến của điểm = giờ bắt đầu ca − số phút này (khi khung giờ nhận của điểm không nằm trong ca). PROPOSED – BA/PO CONFIRM. | – |
 | `BusinessRules:Issue:ExtraWarnPercent` | decimal | 5m | XK-1 (D-195 d): số xuất (ca + bổ sung) của mẻ vượt định mức mẻ × (1 + % này) → vẫn xuất được nhưng bắt lý do, ghi "Vượt định mức" để Trưởng kho / COO hậu kiểm. PROPOSED – BA/PO CONFIRM (mặc định 5). | D-195 |
@@ -241,8 +247,8 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `BusinessRules:RecipePortionBlockFactor` | decimal | 3m | KIT4-E08-1: định lượng / suất &gt; ngưỡng trên × hệ số này → CHẶN gửi duyệt / khóa / áp dụng công thức (chắc chắn nhầm đơn vị) và cảnh báo ở kế hoạch mua. Ngưỡng trên: đơn vị đo lường = ; đơn vị đếm / bao gói = . ≤ 0 … | – |
 | `BusinessRules:MealTypeDefaultShift` | Dictionary<string, string> | – | T13: ca giao mặc định theo loại suất (MealType → Shift.Code), D-19 / BUSINESS_RULES mục 0 (PROPOSED – BA/PO CONFIRM). | T13 |
 | `BusinessRules:MrpIncludeSafetyStock` | bool | true | T14 / D-12: MRP cộng tồn an toàn (InventoryPolicie.SafetyStock, không có thì Ingredient.SafetyStock) vào nhu cầu (PROPOSED – BA/PO CONFIRM). | T14 |
-| `BusinessRules:MrpOptionBufferPct` | decimal | 15m | T14.1 (anh chốt 2026-11-16, GAP-MRP-03): thực đơn có ≥ 2 lựa chọn cho cùng loại suất → số suất chia đều cho các lựa chọn rồi cộng thêm % dự phòng này cho mỗi lựa chọn (0 = tắt). Thực đơn 1 lựa chọn không cộng. | T14.1 |
-| `BusinessRules:MrpOptionQtyBufferPct` | decimal | – | ORD-OPT-1.6 (D-74 e, anh chốt 2026-11-22): % dự phòng cho dòng đơn ĐÃ đăng ký theo lựa chọn (OrderLine.MenuOptionNo) – suất món = suất lựa chọn × (1 + % ÷ 100). Mặc định 0 (số khách đăng ký là số thật). Dòng cũ NULL v… | D-74 |
+| `BusinessRules:MrpOptionBufferPct` | decimal | 15m | T14.1 (anh chốt 2026-11-16, GAP-MRP-03): thực đơn có ≥ 2 lựa chọn cho cùng loại suất → số suất chia đều cho các lựa chọn rồi cộng thêm % dự phòng này cho mỗi lựa chọn (0 = tắt). Thực đơn 1 lựa chọn không cộng. MENU-SE… | T14.1 |
+| `BusinessRules:MrpOptionQtyBufferPct` | decimal | – | ORD-OPT-1.6 (D-74 e, anh chốt 2026-11-22): % dự phòng cho dòng đơn ĐÃ đăng ký theo lựa chọn (OrderLine.MenuOptionNo) – suất món = suất lựa chọn × (1 + % ÷ 100). Mặc định 0 (số khách đăng ký là số thật). Dòng không chọ… | D-74 |
 | `BusinessRules:PurchaseOrderAutoApproveMaxAmount` | decimal | – | T15: PO có tổng tiền ≤ ngưỡng này được tự duyệt khi gửi (0 = mọi PO phải duyệt) – PROPOSED – BA/PO CONFIRM (GAP-PUR-03). | T15 |
 | `BusinessRules:PurchaseOrderDirectorApprovalAmount` | decimal | 50_000_000m | T15.1 / D-11 (anh chốt 2026-11-16): PO có tổng tiền ≥ ngưỡng này phải do Giám đốc duyệt – quyền Duyệt trên mục menu #/wf-inbox?type=scm-po-director; dưới ngưỡng duyệt trên #/wf-inbox?type=scm-po. Vẫn duyệt 1 cấp. | T15.1 |
 | `BusinessRules:PurchaseOrderAutoApproveFromRequest` | bool | – | BIZ-2.2 (D-77 – B3, C2): PO lập từ đề nghị mua Đã duyệt tự Đã duyệt khi đúng NCC gợi ý, đơn giá = bảng giá, số ≤ đề nghị, tổng &lt; ngưỡng Giám đốc. | BIZ-2.2 |
@@ -409,6 +415,7 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 |---|---|---|---|---|
 | `Jobs:Enabled` | bool | true | false = AppDelicare.Job không tự chạy (vẫn bấm tay được qua api/Job/Run). | – |
 | `Jobs:At` | string? | – | Giờ chạy hằng ngày "HH:mm" (giờ VN). Trống = dùng giờ mặc định của job. | – |
+| `Jobs:EverySeconds` | int? | – | BOT-OFF-1 (D-208 c, GAP-BOTOFF-1): chạy theo chu kỳ N giây thay cho giờ hằng ngày (bỏ qua ). Trống = dùng chu kỳ mặc định của job (0 = job hằng ngày). Nhỏ nhất 30 giây (vòng hỏi của AppDelicare.Job). Không lưu lịch tr… | D-208 |
 
 ## Knowledge
 
@@ -432,13 +439,8 @@ Mọi cờ dưới đây **mặc định = hành vi mới** ở mọi bản apps
 | `Messaging:MaxClaim` | int | 20 | Tối đa N dòng mỗi lần ClaimInbound / ClaimOutbound. | – |
 | `Messaging:LeaseMinutes` | int | 5 | Dòng đang Processing / Sending quá N phút (container messaging chết giữa chừng) → được lấy lại. | – |
 | `Messaging:RetryDelaysMinutes` | List<int> | [] | Giãn cách thử lại tin gửi lỗi (phút) theo số lần đã lỗi; hết danh sách = không thử nữa. Mặc định (để trống) = . Khởi tạo RỖNG vì binder cấu hình .NET NỐI mảng trong appsettings vào danh sách mặc định (thành 10 phần tử). | – |
-| `Messaging:MaxManualTextLength` | int | 4000 | Tối đa N ký tự nội dung tin gửi tay (Telegram: 4096). | – |
 | `Messaging:ConversationMaxPageSize` | int | 200 | Tối đa N bản ghi / trang của GetConversation. | – |
-| `Messaging:MaxUpdateLength` | int | 64000 | Kích thước tối đa PayloadJson của 1 update nhận vào (ký tự) – quá → từ chối. | – |
-| `Messaging:LinkSigningKey` | string? | – | BOT-1.2: khóa ký mã liên kết (HMAC-SHA256) – BÍ MẬT ở env Messaging__LinkSigningKey (≥ 32 ký tự); trống = không tạo / nhận mã. | BOT-1.2 |
-| `Messaging:UserCodeMinutes` | int | 15 | BOT-1.2 (D-62 p10): hạn mã user tự tạo (phút). | BOT-1.2 |
-| `Messaging:EmployeeCodeHours` | int | 72 | BOT-1.2 (D-62 p10): hạn mã HR cấp cho nhân viên (giờ). | BOT-1.2 |
-| `Messaging:UserTokenMinutes` | int | 10 | BOT-1.2: hạn JWT cấp thay mặt user cho bot (phút). | BOT-1.2 |
+| `Messaging:LinkSigningKey` | string? | – | BOT-1.2 → AI-19: khóa ký mã liên kết Zalo khách (HMAC-SHA256, CustomerChannel) – BÍ MẬT ở env Messaging__LinkSigningKey (≥ 32 ký tự); trống = không tạo / nhận mã. | BOT-1.2 |
 | `Messaging:QuietHours:Enabled` | bool | true | – | – |
 | `Messaging:QuietHours:LeadMinutes` | int | 60 | – | – |
 | `Messaging:QuietHours:DayStart` | string | "07:00" | – | – |

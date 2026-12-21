@@ -1,5 +1,7 @@
 # BOT_SOURCE_ARCHITECTURE – Kiến trúc ứng dụng và source cho bot / kênh tin nhắn
 
+> **LƯU TRỮ – thay bằng D-208 (21/12/2026):** bot Telegram đã gỡ (BOT-OFF-1 → 5). Việc nền nhắc / leo thang chạy ở container `job`; thông báo ghi kênh WEB (`NOTIFY_WEB_CHANNEL.md`); container `messaging` chỉ còn Zalo OA (`/zalo/{botCode}`, `/health`) dùng `BotChannel/ClaimOutbound` + `MarkOutbound` và `Messaging:LinkSigningKey` (GAP-BOTOFF-5). Nội dung dưới đây chỉ để tra cứu lịch sử.
+
 > **Trạng thái:** ✅ **anh chốt 2026-11-18 (D-62).** Thay toàn bộ bản nháp 2026-11-17 cùng tên.
 > **Phạm vi:** bot Telegram nội bộ (R1), chuẩn bị sẵn cho Zalo OA / Facebook (sau), chỗ đứng của Hermes và kho tri thức.
 > **Tính năng, trải nghiệm, mẫu tin:** `docs/claude/BOT_TELEGRAM.md`. **Task:** ROADMAP mục "ĐỢT BOT".

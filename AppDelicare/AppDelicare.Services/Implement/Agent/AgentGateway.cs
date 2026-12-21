@@ -277,7 +277,7 @@ namespace AppDelicare.Services.Implement.Agent
                 {
                     // AI-7 (D-133, AI_AGENT_REVIEW §9): người hỏi chưa liên kết / bị chặn → KHÔNG dùng công cụ dữ liệu (không trả dữ liệu theo quyền agent).
                     Log.Warning("[AgentGateway] {Agent}: người hỏi {External} chưa liên kết DELI-CARE – từ chối", code, ext);
-                    return new Auth(AgentCallResult.Fail(403, ext.StartsWith(AgentWebTicket.Prefix, StringComparison.Ordinal) ? "Phiên chat trên web hết hạn / không hợp lệ – mở lại khung chat" : "Anh/chị chưa liên kết tài khoản – mở bot Vận hành để liên kết", AgentCallResult.NotLinked), null, channel.Id);
+                    return new Auth(AgentCallResult.Fail(403, ext.StartsWith(AgentWebTicket.Prefix, StringComparison.Ordinal) ? "Phiên chat trên web hết hạn / không hợp lệ – mở lại khung chat" : "Anh/chị chưa liên kết tài khoản – dùng Trợ lý trong khung chat trên web", AgentCallResult.NotLinked), null, channel.Id);
                 }
                 // AI-23.1 (D-142): bot Trợ lý tắt trên tab Bot Trợ lý → từ chối mọi câu hỏi qua Telegram (chat web + việc theo lịch không bị ảnh hưởng). Chưa có cấu hình bot → coi như bật.
                 if (web == null)

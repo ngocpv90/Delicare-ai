@@ -19,7 +19,7 @@ skills:
   write_approval: true
 
 # Mỗi agent MỘT mục MCP + khóa riêng (ToolGateway biết agent nào gọi, kiểm quyền agent ∩ người hỏi).
-# Hermes gắn thêm X-On-Behalf-Of = Telegram user id của người hỏi (bot Trợ lý) – người chưa liên kết DELI-CARE bị ToolGateway từ chối.
+# Hermes gắn thêm X-On-Behalf-Of = vé web:… của người hỏi (chat web AI-14) – người không có quyền bị ToolGateway từ chối.
 mcp_servers:
   delicare-vivi:
     url: http://toolgateway:8080/mcp
@@ -52,12 +52,8 @@ mcp_servers:
     connect_timeout: 30
     tools: { prompts: false, resources: false }
 
-# Bot Trợ lý (Telegram) qua gateway của Hermes: token ở biến môi trường. Ai được hỏi do DELI-CARE quyết
-# (UserExternalIdentity đã liên kết + quyền "Dùng bot Trợ lý" ai-bot-tro-ly trên ma trận quyền – AI-23), không liệt kê người trong tệp này.
-platforms:
-  telegram:
-    enabled: true
-    bot_token: ${TELEGRAM_BOT_TOKEN_TRO_LY}
+# D-208 (21/12/2026): bỏ bot Trợ lý Telegram – Hermes không bật gateway nhắn tin nào; Trợ lý AI chỉ chạy trên web (API server bên dưới + lịch).
+# Ai được hỏi do DELI-CARE quyết (quyền "Dùng Trợ lý AI" ai-bot-tro-ly trên ma trận quyền – AI-23).
 
 # Profile: đợt 1 một profile "vivi" – agent phòng ban là kỹ năng / trợ lý con (app-delicare-agents/<MÃ>/SOUL.md → skills/delicare-<mã>/SKILL.md).
 # Lịch: node tools/agent-eval/gen-cron.mjs (từ app-delicare-agents/schedules.json) – hạn chót nghiệp vụ vẫn do job lõi AppDelicare.Job.

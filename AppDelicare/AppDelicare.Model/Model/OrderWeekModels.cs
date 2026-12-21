@@ -25,6 +25,9 @@ namespace AppDelicare.Model.Model
         /// <summary>Giá theo loại suất (giá ngày đầu tiên có hợp đồng).</summary>
         public List<OrderWeekPriceModel> ListPrice { get; set; } = [];
         public List<string> ListWarning { get; set; } = [];
+        /// <summary>MENU-SET-3 (D-207 f): tối đa số menu / bữa của 1 điểm giao (<c>BusinessRules:Menu:MaxSetsPerMeal</c>) và FC mục tiêu (%) để báo theo giá khách.</summary>
+        public int MaxSetsPerMeal { get; set; }
+        public decimal FcTargetPct { get; set; }
     }
 
     public class OrderWeekDayModel
@@ -57,6 +60,8 @@ namespace AppDelicare.Model.Model
         public string? ShiftName { get; set; }
         /// <summary>Số lựa chọn; null = dòng không theo lựa chọn (thực đơn chưa có / dòng đơn cũ).</summary>
         public int? MenuOptionNo { get; set; }
+        /// <summary>MENU-SET-3: hàng Mặc định (LC1 / không theo lựa chọn); còn lại = menu thêm theo khách (chỉ ngày điểm có suất).</summary>
+        public bool IsDefault { get; set; }
         /// <summary>7 ô theo thứ tự ngày.</summary>
         public List<OrderWeekCellModel> ListCell { get; set; } = [];
     }
@@ -76,6 +81,13 @@ namespace AppDelicare.Model.Model
         public Guid? OrderLineId { get; set; }
         /// <summary>UI-6.6: trung bình suất đặt cùng thứ 4 tuần gần nhất (tuần có đơn) cho cùng buổi + lựa chọn – để cảnh báo ⚠ lệch &gt; 30 %; null = chưa có lịch sử.</summary>
         public decimal? Average4Weeks { get; set; }
+        /// <summary>MENU-SET-3: menu của ô (MenuLine.SourceMenuId), giá NL / suất, FC theo giá suất của khách (vượt mục tiêu → chỉ báo).</summary>
+        public Guid? SetId { get; set; }
+        public string? SetCode { get; set; }
+        public string? SetName { get; set; }
+        public decimal? SetCost { get; set; }
+        public decimal? FcPct { get; set; }
+        public bool FcOver { get; set; }
     }
 
     public class OrderWeekPriceModel

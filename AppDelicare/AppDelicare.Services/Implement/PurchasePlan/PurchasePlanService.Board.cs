@@ -563,7 +563,7 @@ namespace AppDelicare.Services.Implement.PurchasePlan
                 {
                     m.Message = $"Kế hoạch sản xuất và phiếu xuất kho ngày {date:dd/MM} ghi rõ "
                         + string.Join("; ", sub.ListDish.Where(d => d.SubGross > 0).Select(d => $"{d.DishName}: {sub.StdIngredientName} {Qty(d.StdGross)} + {sub.SubIngredientName} {Qty(d.SubGross)}"))
-                        + "; bếp nhận thông báo qua bot. Giá vốn suất ăn tính theo thực tế.";
+                        + "; bếp nhận thông báo. Giá vốn suất ăn tính theo thực tế.";
                 }
                 return Result<PurchasePlanCellDetailModel>.Success(m, ConstantHelper.Message.GetAllSuccessfully);
             }

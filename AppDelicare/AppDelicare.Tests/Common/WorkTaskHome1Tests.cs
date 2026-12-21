@@ -168,6 +168,34 @@ namespace AppDelicare.Tests.Common
             row.AssignedByUserId.Should().Be(chef);
         }
 
+        /// <summary>BOT-OFF-2 (D-208 e, "phát hiện 2"): người nhận CHƯA liên kết bot – dòng kênh WEB giữ giới hạn "nhắc ≤ 1 lần / 2 giờ" kể cả khi mất bộ nhớ đệm (khởi động lại API).</summary>
+        [Fact]
+        public async Task Nudge_limit_holds_for_unlinked_assignee_after_cache_loss_via_web_row()
+        {
+            using var f = new InMemoryApiFactory();
+            f.Clock.FixedNow = Today.AddHours(9);
+            Guid web = Guid.NewGuid();
+            await f.SeedAsync(db =>
+            {
+                db.IntegrationChannel.Add(new IntegrationChannel { Id = web, ChannelCode = "WEB", ChannelName = "Thông báo web", ProviderCode = "WEB", EnvironmentCode = "Development", ChannelStatus = "Active", ConfigJson = "{}" });
+                return Task.CompletedTask;
+            });
+            var o = await OrgAsync(f);
+            Guid chef = await UserAsync(f, "h9.chef", o.Kitchen, true, ("wf-task", true));
+            Guid cook = await UserAsync(f, "h9.cook", o.Line, false);
+            using var boss = f.CreateAuthorizedClient(chef);
+            Guid id = (await CreateAsync(boss, cook)).Ok().GetProperty("id").GetGuid();
+
+            (await boss.PostFormAsync("/api/WorkTask/Nudge", ("Id", id))).Ok();
+            f.Services.GetRequiredService<Microsoft.Extensions.Caching.Memory.IMemoryCache>().Remove($"WT-NUDGE:{id:N}");
+            (await boss.PostFormAsync("/api/WorkTask/Nudge", ("Id", id))).Fail("nhắc lại");
+            f.Clock.FixedNow = Today.AddHours(11).AddMinutes(1);
+            (await boss.PostFormAsync("/api/WorkTask/Nudge", ("Id", id))).Ok();
+
+            var rows = await f.QueryAsync(db => db.OutboundMessage.AsNoTracking().Where(m => m.IntegrationChannelId == web && m.MessageType == "WORK_TASK_NUDGE").ToListAsync());
+            rows.Should().HaveCount(2).And.OnlyContain(r => r.RecipientExternalId == cook.ToString());
+        }
+
         [Fact]
         public async Task Every_internal_user_lands_on_trang_chu_and_my_month_hides_without_employee()
         {
