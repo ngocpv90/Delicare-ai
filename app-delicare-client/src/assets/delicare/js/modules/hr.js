@@ -180,6 +180,11 @@
     if (n.rejectOutside) return [far + ' Hãy lại gần điểm chấm công, hoặc quét mã QR dán tại đó.' + (acc > 100 ? ' Định vị đang kém chính xác (±' + m(acc) + ') – ra chỗ thoáng rồi thử lại.' : ''), 'red', false];
     return [far + ' Lượt chấm vẫn được ghi và chờ quản lý xác nhận.', 'orange', true];
   }
+  // PWA-14 (anh chốt 21/12/2026): xin nghỉ nằm trong phần Chấm công – nút "Xin nghỉ" trong hộp chấm công và ở khối Công của tôi dùng chung form này.
+  // LeaveRequest/Create không gửi EmployeeId (máy chủ lấy nhân viên của tài khoản), không cần quyền màn Nghỉ & đổi ca.
+  APP.leaveNew = () => UI.form('LeaveRequest', null, { title: 'Xin nghỉ', fields: ['FromDate', 'ToDate', 'LeaveTypeCode', 'Reason'],
+    validate: o => (o.FromDate && o.ToDate && o.ToDate < o.FromDate ? 'Đến ngày phải ≥ Từ ngày' : null),
+    submit: (o, close) => Store.act('LeaveRequest/Create', { form: o, tables: ['LeaveRequest'] }).then(r => { if (!r.ok) return; close(); UI.toast('Đã gửi đơn nghỉ – chờ quản lý duyệt', 'ok'); }) });
   function selfCheck(isIn, btn) {
     if (!navigator.geolocation || !window.isSecureContext) return UI.toast('Thiết bị không hỗ trợ định vị nên không tự chấm công được', 'err');
     const label = isIn ? 'Vào ca' : 'Ra ca';
@@ -193,8 +198,9 @@
         const t = nearText(x.ok ? x.data : null, acc);
         UI.modal({ title: label, size: 'sm',
           body: `<div class="ck-near ck-${t[1]}">${I('pin')}<div>${t[0]}</div></div><div class="small muted mt">Giờ ghi nhận là lúc bấm nút. Lần chấm đã ghi không sửa, không xóa được.</div>`,
-          foot: `<button class="btn" data-close>Hủy</button>${t[2] ? `<button class="btn primary ck-go" id="ckOk">${I('ok')} ${label}</button>` : `<button class="btn primary" id="ckRe">Thử lại</button>`}`,
+          foot: `<button class="btn" id="ckLv">Xin nghỉ</button><button class="btn" data-close>Hủy</button>${t[2] ? `<button class="btn primary ck-go" id="ckOk">${I('ok')} ${label}</button>` : `<button class="btn primary" id="ckRe">Thử lại</button>`}`,
           onMount: (md, close) => {
+            md.querySelector('#ckLv').onclick = () => { close(); APP.leaveNew(); };
             const re = md.querySelector('#ckRe'); if (re) re.onclick = () => { close(); selfCheck(isIn, btn); };
             const ok = md.querySelector('#ckOk'); if (ok) ok.onclick = () => {
               ok.disabled = true;

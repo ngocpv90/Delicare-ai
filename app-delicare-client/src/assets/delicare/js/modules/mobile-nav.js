@@ -59,7 +59,10 @@
       const acts = x.data.allowedActions || [];
       if (acts.includes('checkOut')) return APP.selfCheck(false, ck);
       if (acts.includes('checkIn')) return APP.selfCheck(true, ck);
-      UI.toast((x.data.listAssignment || []).length ? 'Hôm nay bạn đã chấm đủ công' : 'Hôm nay bạn không có ca được phân', 'ok');
+      // PWA-14: không còn lần chấm nào hôm nay → vẫn mở hộp Chấm công để xin nghỉ / xem đơn.
+      UI.modal({ title: 'Chấm công', size: 'sm', body: `<div class="ck-near ck-ok">${I('pin')}<div>${(x.data.listAssignment || []).length ? 'Hôm nay bạn đã chấm đủ công.' : 'Hôm nay bạn không có ca được phân.'}</div></div>`,
+        foot: '<button class="btn" id="ckMine">Đơn của tôi</button><button class="btn primary" id="ckLv">Xin nghỉ</button>',
+        onMount: (m, close) => { m.querySelector('#ckLv').onclick = () => { close(); if (APP.leaveNew) APP.leaveNew(); }; m.querySelector('#ckMine').onclick = () => { close(); APP.go('hr-my?me=1'); }; } });
     });
   };
 

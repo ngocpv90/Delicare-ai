@@ -147,9 +147,7 @@
       if (t && !t.checkOutAt && APP.nearHint) APP.nearHint(box.querySelector('[data-hm-near]')); // PWA-1: đã cấp quyền vị trí → báo sẵn đang ở điểm nào
       box.querySelectorAll('[data-ck]').forEach(b => b.onclick = () => (APP.selfCheck ? APP.selfCheck(b.dataset.ck === 'in', b) : APP.go('home?tab=todo')));
       // PWA-13 (anh chốt 21/12/2026): nhân viên xin nghỉ ngay trên Trang chủ – LeaveRequest/Create không gửi EmployeeId (máy chủ lấy nhân viên của tài khoản), không cần quyền màn Nghỉ & đổi ca.
-      box.querySelector('[data-lv]').onclick = () => UI.form('LeaveRequest', null, { title: 'Xin nghỉ', fields: ['FromDate', 'ToDate', 'LeaveTypeCode', 'Reason'],
-        validate: o => (o.FromDate && o.ToDate && o.ToDate < o.FromDate ? 'Đến ngày phải ≥ Từ ngày' : null),
-        submit: (o, close) => Store.act('LeaveRequest/Create', { form: o, tables: ['LeaveRequest'] }).then(r => { if (!r.ok) return; close(); UI.toast('Đã gửi đơn nghỉ – chờ quản lý duyệt', 'ok'); }) });
+      box.querySelector('[data-lv]').onclick = () => APP.leaveNew && APP.leaveNew();
       box.querySelector('[data-lvs]').onclick = () => APP.go('hr-my?me=1');
       box.querySelector('[data-ts]').onclick = () => UI.modal({ title: 'Bảng công của tôi – tháng ' + pad(m.getMonth() + 1) + '/' + m.getFullYear(), size: 'md',
         body: `<div class="table-wrap" style="max-height:460px"><table class="table dc-table dt"><thead><tr><th>Ngày</th><th>Ca</th><th>Công</th><th class="num">Giờ công</th></tr></thead><tbody>${(d.listDay || []).filter(x => x.hasShift || x.onLeave).map(x => `<tr><td>${esc(U.date(x.date))}</td><td>${esc(x.shiftCodes || '')}</td><td>${x.isFuture ? '<span class="muted">chưa tới</span>' : x.onLeave ? UI.tag('Phép', 'blue') : x.absent ? UI.tag('Vắng', 'red') : x.late ? UI.tag('Muộn', 'orange') : x.present ? UI.tag(x.missingCheckOut ? 'Thiếu ra ca' : 'Đủ', x.missingCheckOut ? 'orange' : 'green') : '<span class="muted">chưa chấm</span>'}</td><td class="num">${x.workedMinutes ? U.num(x.workedMinutes / 60, 1) : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Tháng này chưa có ca</td></tr>'}</tbody></table></div>` });
