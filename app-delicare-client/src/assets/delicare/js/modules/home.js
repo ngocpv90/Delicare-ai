@@ -231,7 +231,7 @@
 
   // HOME-M1 (anh góp ý 21/12/2026 "nhìn sơ sài"): điện thoại – khung chào thay cho đường dẫn + tiêu đề trang (app.css ẩn hai phần đó ở ≤ 820px).
   const hello = () => { const h = new Date().getHours(); return h < 11 ? 'Chào buổi sáng' : h < 14 ? 'Chào buổi trưa' : h < 18 ? 'Chào buổi chiều' : 'Chào buổi tối'; };
-  const hero = () => { const d = new Date(); return `<div class="hm-hero"><div class="hm-hero-t"><span>${hello()},</span><b>${esc(userName() || 'bạn')}</b><small>${DOW[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}</small></div><button class="help-q" type="button" data-help-open="home" title="Hướng dẫn sử dụng màn này" aria-label="Hướng dẫn sử dụng">?</button></div>`; };
+  const hero = () => { const d = new Date(); return `<div class="hm-hero"><div class="hm-hero-t"><span>${hello()},</span><b>${esc(userName() || 'bạn')}</b><small>${DOW[d.getDay()]}, ${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}</small></div></div>`; };
 
   // ------------------------------------------------------------------ Trang chủ
   APP.register('home', (el, f, p) => {
