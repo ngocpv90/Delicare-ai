@@ -219,7 +219,7 @@ public static partial class Seeds
     {
         ["hr-my"] = ("Việc của tôi", "P8"),
         ["home"] = ("Trang chủ", "P8"), // HOME-1 (D-200 a)
-        ["menu-set"] = ("Danh sách menu", "MENU-SET"), // MENU-SET-1 (D-207 a, k): menu lập sẵn cho 1 bữa, gắn nhiều bữa – trần FC
+        ["menu-set"] = ("Menu món ăn", "MENU-SET"), // MENU-SET-1 (D-207 a, k): menu lập sẵn cho 1 bữa, gắn nhiều bữa – trần FC
         ["sys-catalog"] = ("Danh mục", "MENU-6"), // MENU-6 (D-201 b): trang thẻ danh mục – dòng ObjectMenu thật (trước UI-6.40 chỉ là mục FE "Tổng quan danh mục")
         ["wf-task"] = ("Giao việc", "P8"), // HOME-1 (D-200 g): danh sách đủ việc được giao (WorkTask)
         ["wf-inbox?type=menu-recipe-l1"] = ("Công thức – cấp 1", "FIX-E2E-1.7"), // D-163 j: bếp trưởng duyệt cấp 1 (khi bật ApprovalSteps:RECIPE_VERSION)

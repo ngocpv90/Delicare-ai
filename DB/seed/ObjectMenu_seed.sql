@@ -543,7 +543,7 @@ INSERT INTO @P VALUES
     (N'#/sal-portal-content', 2, NULL, 0, -1, N'', N'#/group/02c', 263, N'Nội dung trang khách', N'RETAIL', 0),
     (N'#/group/03', 1, NULL, 300, 300, N'', NULL, 300, N'Thực đơn & Món ăn', N'menu', NULL),
     (N'#/menu-menu', 2, N'#/group/03', 301, 399, N'', N'#/group/03', 301, N'', N'', NULL),
-    (N'#/menu-set', 2, NULL, 0, -1, N'', N'#/group/03', 302, N'Danh sách menu', N'MENU-SET', NULL),
+    (N'#/menu-set', 2, NULL, 0, -1, N'', N'#/group/03', 302, N'Menu món ăn', N'MENU-SET', NULL),
     (N'#/menu-assignment', 2, N'#/group/03', 301, 399, N'', N'#/group/03', 303, N'', N'', 0),
     (N'#/menu-change-request', 2, N'#/group/03', 301, 399, N'', N'#/group/03', 304, N'', N'', 0),
     (N'#/menu-recipe', 2, N'#/group/03', 301, 399, N'', N'#/group/03', 305, N'', N'', NULL),

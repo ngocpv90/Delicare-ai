@@ -85,7 +85,7 @@ INSERT INTO @T VALUES
     (N'#/sal-portal-content', 2, N'#/group/02c', 263, N'Nội dung trang khách', N'RETAIL', 0),
     (N'#/group/03', 1, NULL, 300, N'Thực đơn & Món ăn', N'menu', 1),
     (N'#/menu-menu', 2, N'#/group/03', 301, N'Thực đơn tuần', N'', 1),
-    (N'#/menu-set', 2, N'#/group/03', 302, N'Danh sách menu', N'MENU-SET', 1),
+    (N'#/menu-set', 2, N'#/group/03', 302, N'Menu món ăn', N'MENU-SET', 1),
     (N'#/menu-assignment', 2, N'#/group/03', 303, N'Thực đơn riêng cho khách', N'', 0),
     (N'#/menu-change-request', 2, N'#/group/03', 304, N'Yêu cầu đổi món', N'', 0),
     (N'#/menu-recipe', 2, N'#/group/03', 305, N'Công thức chế biến', N'', 1),

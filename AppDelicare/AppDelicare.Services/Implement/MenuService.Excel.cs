@@ -37,7 +37,7 @@ namespace AppDelicare.Services.Implement
 
         /// <summary>
         /// MENU-SET-2 (D-207 c): mẫu Excel thực đơn tuần theo <b>mã menu</b> – sheet "1. Menu": Bữa · Mã bữa · T2…CN (mỗi ô "MS-00012 · Tên menu");
-        /// sheet "2. Danh sách menu": menu đang dùng để tra mã (mã · tên · bữa gắn · giá NL / suất).
+        /// sheet "2. Menu món ăn": menu đang dùng để tra mã (mã · tên · bữa gắn · giá NL / suất).
         /// </summary>
         public async Task<IResult<byte[]>> ExportWeekTemplate(MenuWeekRequest request)
         {
@@ -64,10 +64,10 @@ namespace AppDelicare.Services.Implement
                     }
                     r++;
                 }
-                ws.Cell(r + 1, 1).Value = "Mỗi ô ghi mã menu (VD MS-00012) – tên sau dấu · chỉ để đọc; tra mã ở sheet \"2. Danh sách menu\". Ô trống = giữ menu đang có.";
+                ws.Cell(r + 1, 1).Value = "Mỗi ô ghi mã menu (VD MS-00012) – tên sau dấu · chỉ để đọc; tra mã ở sheet \"2. Menu món ăn\". Ô trống = giữ menu đang có.";
                 ws.Columns(1, 2).Width = 10;
                 ws.Columns(3, 9).Width = 30;
-                var ls = wb.Worksheets.Add("2. Danh sách menu");
+                var ls = wb.Worksheets.Add("2. Menu món ăn");
                 string[] h2 = ["Mã menu", "Tên menu", "Bữa gắn", "Giá NL / suất", "Các món"];
                 for (int i = 0; i < h2.Length; i++)
                 {

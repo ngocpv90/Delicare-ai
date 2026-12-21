@@ -60,7 +60,7 @@ Nguồn duy nhất: `tools/AppDelicare.CodeGen/Seeds.Menu5.cs` (ScreenMatrix + A
 | Kế toán › Đối chiếu với AMIS (tab của Chốt sổ tháng, không lên menu) | `acc-amis-recon` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Q (IX) | — | — | — | X | — | — | — |
 | Kế toán › Chốt sổ tháng | `acc-period` | X (IX) | X | X (IX) | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | X (IX) | Q (IX) | — | — | X | — | — | — |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | X | X | Q | X | — | — | X | X | — | X | — | X | — | Q | X | Q | X | — | — | — | — | X | X | — | — |
-| Thực đơn & Món ăn › Danh sách menu | `menu-set` | X | X | X | — | — | — | — | — | — | X | — | — | — | — | S (Xuất) | — | S (Xuất) | — | — | — | — | — | X | X | — | — |
+| Thực đơn & Món ăn › Menu món ăn | `menu-set` | X | X | X | — | — | — | — | — | — | X | — | — | — | — | S (Xuất) | — | S (Xuất) | — | — | — | — | — | X | X | — | — |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | X | X | X | X | — | — | X | S | — | — | — | — | — | X | — | X | — | — | — | — | — | X | X | — | — |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | X | X | Q | X | — | — | X | X | Q | — | — | — | — | X | X | X | X | — | — | — | — | X | X | — | — |
 | Mua hàng › Kế hoạch & phiếu mua | `scm-purchase` | X | X | X | X | S (IX) | — | — | X (IX) | — | — | — | — | — | — | S (IX) | — | S (IX) | — | — | — | — | — | X | — | — | — |

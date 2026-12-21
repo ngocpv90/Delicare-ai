@@ -604,7 +604,7 @@
           Store.query('Order/GetWeekSetOptions', { customerId: p.customerId, deliveryLocationId: p.deliveryLocationId, mealDate: String(def.r.listCell[di].mealDate).slice(0, 10), contractMealId: g.r.contractMealId, ...(g.r.shiftId ? { shiftId: g.r.shiftId } : {}) }).then(x => {
             const list = (x.ok && x.list) || [];
             if (!x.ok) { box.innerHTML = `<div class="notice warn"><div>${esc(x.message || 'Không lấy được danh sách menu')}</div></div>`; return; }
-            if (!list.length) { box.innerHTML = '<div class="muted small">Chưa có menu Đang dùng nào cho bữa này (Danh sách menu).</div>'; return; }
+            if (!list.length) { box.innerHTML = '<div class="muted small">Chưa có menu Đang dùng nào cho bữa này (Menu món ăn).</div>'; return; }
             box.innerHTML = list.map((o, i) => { const dis = o.current; return `<label class="ow-seto${dis ? ' dis' : ''}"><input type="radio" name="owSet" value="${i}" ${dis ? 'disabled' : ''}><span class="t"><b>${esc(o.name || o.code || '')}</b>${o.current ? ' <span class="small muted">· đang là mặc định</span>' : o.usedSameDay ? ' <span class="small muted">· đã có – cộng thêm suất</span>' : ''}<span class="small muted d">${esc((o.listDish || []).join(', '))}</span></span><span class="ow-fc${o.over ? ' over' : ''}" title="Giá nguyên liệu suất so với giá khách">${has(o.fcPct) ? 'FC ' + U.num(o.fcPct, 0) + '%' : 'Chưa có FC'}</span></label>`; }).join('');
             box.querySelectorAll('input[name=owSet]').forEach(r => r.onchange = () => { pick = list[Number(r.value)]; });
           });

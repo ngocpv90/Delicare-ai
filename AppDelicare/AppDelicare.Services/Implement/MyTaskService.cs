@@ -34,7 +34,7 @@ namespace AppDelicare.Services.Implement
             [SourcePrep] = "Sơ chế", [SourceApproval] = "Chờ tôi duyệt", [SourceComplaint] = "Phản ánh", [SourceContract] = "Hợp đồng", [SourceDispatch] = "Điều phối giao hàng",
             [SourceQaReview] = "Hậu kiểm QA", [SourceQaHold] = "Tạm giữ khẩn cấp", [SourceQaFix] = "Khắc phục ATTP",
             [SourcePacking] = "Chia suất", [SourceDriver] = "Chuyến của tôi", [SourceRecon] = "Đối soát suất ăn",
-            [SourceMenuSet] = "Danh sách menu",
+            [SourceMenuSet] = "Menu món ăn",
         };
         private static readonly string[] ConfirmedStatuses = [OrderStatus.Confirmed, OrderStatus.Locked, OrderStatus.InProduction, OrderStatus.Delivered, OrderStatus.Reconciled];
 
@@ -100,7 +100,7 @@ namespace AppDelicare.Services.Implement
                 await ProductionAsync(board, planner, chef, lead);
                 if (board.ListTask.Count > before) board.ListSource.Add(SourceProduction);
             }
-            // MENU-SET-1 (D-207 b): menu vượt trần sau khi giá đổi – việc của người lập (người có quyền Sửa Danh sách menu).
+            // MENU-SET-1 (D-207 b): menu vượt trần sau khi giá đổi – việc của người lập (người có quyền Sửa Menu món ăn).
             if (permissionService.IsAllowed(perms, MenuSetScreenId, PermissionAction.Edit))
             {
                 int before = board.ListTask.Count;

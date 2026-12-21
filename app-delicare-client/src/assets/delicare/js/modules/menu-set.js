@@ -1,4 +1,4 @@
-/* MENU-SET-1 (D-207 a, b – anh duyệt mockup "thuc-don-theo-menu" bản 2, 20/12/2026): Danh sách menu (#/menu-set).
+/* MENU-SET-1 (D-207 a, b – anh duyệt mockup "thuc-don-theo-menu" bản 2, 20/12/2026): Menu món ăn (#/menu-set).
  * Menu = bộ món cho MỘT bữa, gắn một hoặc nhiều bữa (Sáng · Trưa · Tối · Đêm); chỉ món có công thức khóa; giá NL / suất = Σ giá thành chuẩn món.
  * Trần của bữa = giá suất chuẩn × FC mục tiêu (BusinessRules:Menu + KpiIngredientToRevenueMaxPct) – chưa đặt giá chuẩn → chỉ hiện giá NL, không chặn.
  * Không duyệt. Vượt trần không lưu được ở trạng thái Đang dùng. NV kinh doanh / TP kinh doanh sửa; Bếp trưởng, COO, QA xem.
@@ -7,7 +7,7 @@
   const U = UTIL, I = U.icon, esc = U.esc, FN = APP.FN || {};
   const SCREEN = 'menu-set';
   // Màn mới chưa có trong catalog mockup (funcs) → khai ở đây, nếu không app.js thay bằng màn giữ chỗ "chưa có màn hình".
-  if (!FN[SCREEN]) FN[SCREEN] = { id: SCREEN, fn: 'Danh sách menu', name: 'Danh sách menu', grp: 'Thực đơn & Món ăn', ph: 'MENU-SET', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
+  if (!FN[SCREEN]) FN[SCREEN] = { id: SCREEN, fn: 'Menu món ăn', name: 'Menu món ăn', grp: 'Thực đơn & Món ăn', ph: 'MENU-SET', types: ['LS'], table: null, rel: [], st: 'MAPPED', note: '' };
   if (UI.STATUS_VI && !UI.STATUS_VI.OverCap) UI.STATUS_VI.OverCap = 'Vượt trần';
   const MEALS = [['SANG', 'Sáng'], ['TRUA', 'Trưa'], ['TOI', 'Tối'], ['DEM', 'Đêm']];
   const MEAL_NAME = Object.fromEntries(MEALS);
@@ -28,7 +28,7 @@
   const notReady = (box, msg) => { box.innerHTML = `<div class="notice warn">${I('alert')}<div class="ag-in">${esc(msg || 'Tính năng chưa được nâng cấp. Vui lòng liên hệ quản trị viên.')}</div></div>`; };
 
   APP.register(SCREEN, (el, f) => {
-    f = f || FN[SCREEN] || { id: SCREEN, name: 'Danh sách menu', fn: 'Danh sách menu', grp: 'Thực đơn & Món ăn' };
+    f = f || FN[SCREEN] || { id: SCREEN, name: 'Menu món ăn', fn: 'Menu món ăn', grp: 'Thực đơn & Món ăn' };
     if (!Store.isLive) { el.innerHTML = APP.header(f, '', { noNote: true }) + '<div class="card panel empty"><h2>Màn này chỉ chạy với dữ liệu thật.</h2></div>'; return; }
     const perm = Store.perm(SCREEN), canAdd = perm.add !== false, canEdit = perm.edit !== false;
     el.innerHTML = APP.header(f, canAdd ? `<button class="btn primary" id="msNew">${I('plus')} Tạo menu</button>` : '',

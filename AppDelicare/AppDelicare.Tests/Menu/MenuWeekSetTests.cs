@@ -153,7 +153,7 @@ namespace AppDelicare.Tests.Menu
                 string lunchCode = await s.F.QueryAsync(db => db.Menu.Where(m => m.Id == s.LunchOnly).Select(m => m.Code!).FirstAsync());
                 using var input = new MemoryStream(bytes);
                 using var wb = new ClosedXML.Excel.XLWorkbook(input);
-                wb.Worksheet("2. Danh sách menu").Column(1).CellsUsed().Select(x => x.GetString()).Should().Contain(code0);
+                wb.Worksheet("2. Menu món ăn").Column(1).CellsUsed().Select(x => x.GetString()).Should().Contain(code0);
                 var ws = wb.Worksheet("1. Menu");
                 ws.Cell(2, 2).GetString().Should().Be("SANG");
                 ws.Cell(3, 3).Value = code0 + " · tên cũ không cần đúng";   // Trưa T2
