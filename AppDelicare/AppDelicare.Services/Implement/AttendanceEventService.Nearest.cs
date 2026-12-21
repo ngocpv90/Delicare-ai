@@ -25,7 +25,7 @@ namespace AppDelicare.Services.Implement
                 var db = _unitOfWork.DbContext;
                 var stations = await db.KitchenWorkstation.AsNoTracking().Where(w => !w.IsDeleted && w.Status == "Active").ToListAsync();
                 var points = HrRules.AttendancePoints(stations, out _);
-                var model = new AttendanceNearestModel { HasPoint = points.Count > 0, RejectOutside = _hr.RejectOutsideRadius };
+                var model = new AttendanceNearestModel { HasPoint = points.Count > 0, RejectOutside = _hr.RejectOutsideRadius, RequirePhoto = _hr.RequireCheckPhoto };
                 var pick = points.OrderBy(w => HrRules.DistanceMeters(lat, lon, w.Latitude!.Value, w.Longitude!.Value)).FirstOrDefault();
                 if (pick != null)
                 {

@@ -165,6 +165,9 @@ namespace AppDelicare.Model.Helper
             public static readonly string HrQrWorkstationRequired = "Quét QR phải gửi mã trạm bếp trên QR (WorkstationCode)";
             public static readonly string HrWorkstationNotFound = "Không tìm thấy trạm bếp {0} (hoặc trạm ngừng hoạt động)";
             public static readonly string HrNoWorkstationGps = "Chưa có trạm bếp nào có tọa độ – không kiểm được bán kính, lần chấm được đánh dấu chưa hợp lệ";
+            public static readonly string HrCheckPhotoRequired = "Chụp ảnh khuôn mặt tại chỗ trước khi chấm công";
+            public static readonly string HrCheckPhotoInvalid = "Ảnh chấm công phải là ảnh jpg / png / webp";
+            public static readonly string HrCheckPhotoNotFound = "Lần chấm công này không có ảnh";
             public static readonly string HrOutsideRadius = "Ngoài bán kính bếp: cách trạm {0} {1} m (cho phép {2} m)";
             public static readonly string HrNoShiftToCheckIn = "Không có ca được phân để vào ca lúc này cho {0}";
             public static readonly string HrNextShiftHint = " – ca gần nhất {0}, vào ca được từ {1}";

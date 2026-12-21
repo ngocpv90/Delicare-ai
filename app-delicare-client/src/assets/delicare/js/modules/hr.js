@@ -185,6 +185,32 @@
   APP.leaveNew = () => UI.form('LeaveRequest', null, { title: 'Xin nghỉ', fields: ['FromDate', 'ToDate', 'LeaveTypeCode', 'Reason'],
     validate: o => (o.FromDate && o.ToDate && o.ToDate < o.FromDate ? 'Đến ngày phải ≥ Từ ngày' : null),
     submit: (o, close) => Store.act('LeaveRequest/Create', { form: o, tables: ['LeaveRequest'] }).then(r => { if (!r.ok) return; close(); UI.toast('Đã gửi đơn nghỉ – chờ quản lý duyệt', 'ok'); }) });
+  // ATT-PHOTO-1 (anh chốt 21/12/2026): chụp ảnh khuôn mặt tại chỗ khi tự chấm công – mở thẳng camera trước, thu nhỏ ảnh (cạnh dài 1280) rồi gửi kèm lần chấm.
+  const shrink = file => new Promise(res => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => { try { const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); c.toBlob(b => res(b || file), 'image/jpeg', 0.82); } catch (_) { res(file); } };
+    img.onerror = () => { URL.revokeObjectURL(url); res(file); };
+    img.src = url;
+  });
+  /** Mở camera trước; trả ảnh đã thu nhỏ. Người dùng bấm hủy ở camera thì không làm gì (bấm lại nút để chụp). Phải gọi trong thao tác bấm của người dùng. */
+  const shot = () => new Promise(res => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*'; inp.setAttribute('capture', 'user'); inp.style.display = 'none';
+    document.body.appendChild(inp);
+    inp.onchange = () => { const f = (inp.files || [])[0]; inp.remove(); if (f) shrink(f).then(res); };
+    inp.click();
+  });
+  /** Gửi lần chấm: cần ảnh → chụp rồi gửi dạng tệp đính kèm; không cần → gửi form thường. */
+  const sendCheck = (isIn, lat, lon, needPhoto) => {
+    const path = 'AttendanceEvent/' + (isIn ? 'CheckIn' : 'CheckOut');
+    if (!needPhoto) return Store.act(path, { form: { Latitude: lat, Longitude: lon, SourceChannel: 'GPS' }, tables: AT });
+    return shot().then(blob => { const fd = new FormData(); fd.append('Latitude', lat); fd.append('Longitude', lon); fd.append('SourceChannel', 'GPS'); fd.append('Photo', blob, 'cham-cong.jpg'); UI.toast('Đang gửi ảnh và ghi chấm công…', 'ok'); return Store.act(path, { json: fd, tables: AT }); });
+  };
+  /** Nhân sự / chính nhân viên xem ảnh của một lần chấm: { id } hoặc { assignmentId, checkOut }. */
+  APP.attPhoto = (q, title) => UI.modal({ title: title || 'Ảnh chấm công', size: 'md', body: '<div data-ap><div class="muted small">Đang tải ảnh…</div></div>', foot: '<button class="btn" data-close>Đóng</button>',
+    onMount: m => Store.blob('AttendanceEvent/GetPhoto', q).then(b => { const box = m.querySelector('[data-ap]'); if (!box) return;
+      if (!b || !/^image\//.test(b.type || '')) { box.innerHTML = '<div class="muted">Lần chấm này không có ảnh.</div>'; return; }
+      const img = document.createElement('img'); img.alt = 'Ảnh chụp lúc chấm công'; img.style.cssText = 'max-width:100%;max-height:70vh;display:block;margin:0 auto;border-radius:8px'; img.src = URL.createObjectURL(b); box.replaceChildren(img); }) });
   function selfCheck(isIn, btn) {
     if (!navigator.geolocation || !window.isSecureContext) return UI.toast('Thiết bị không hỗ trợ định vị nên không tự chấm công được', 'err');
     const label = isIn ? 'Vào ca' : 'Ra ca';
@@ -204,8 +230,7 @@
             const re = md.querySelector('#ckRe'); if (re) re.onclick = () => { close(); selfCheck(isIn, btn); };
             const ok = md.querySelector('#ckOk'); if (ok) ok.onclick = () => {
               ok.disabled = true;
-              const form = { Latitude: lat, Longitude: lon, SourceChannel: 'GPS' };
-              Store.act('AttendanceEvent/' + (isIn ? 'CheckIn' : 'CheckOut'), { form, tables: AT }).then(r => { ok.disabled = false; if (!r.ok) return; close(); checkDone(r.data, isIn); });
+              sendCheck(isIn, lat, lon, !!(x.ok && x.data && x.data.requirePhoto)).then(r => { ok.disabled = false; if (!r.ok) return; close(); checkDone(r.data, isIn); });
             };
           } });
       });
@@ -225,8 +250,10 @@
         say(t[0], t[1]);
         if (!t[2]) return retry();
         btn.disabled = false;
-        btn.onclick = () => { btn.disabled = true;
-          Store.act('AttendanceEvent/' + (isIn ? 'CheckIn' : 'CheckOut'), { form: { Latitude: lat, Longitude: lon, SourceChannel: 'GPS' }, tables: AT }).then(r => { if (!r.ok) { btn.disabled = false; return; } checkDone(r.data, isIn); done && done(); }); };
+        const needPhoto = !!(x.ok && x.data && x.data.requirePhoto);
+        if (needPhoto && box && box.isConnected) box.insertAdjacentHTML('beforeend', '<div class="small muted mt">Bấm nút sẽ mở camera để chụp khuôn mặt bạn tại chỗ, rồi mới ghi chấm công.</div>');
+        btn.onclick = () => { btn.disabled = true; setTimeout(() => { if (btn.isConnected) btn.disabled = false; }, 4000); // hủy ở camera → bấm lại được
+          sendCheck(isIn, lat, lon, needPhoto).then(r => { if (!r.ok) { btn.disabled = false; return; } checkDone(r.data, isIn); done && done(); }); };
       });
     }, e => { say(e && e.code === 1 ? 'Chưa cho phép dùng vị trí – mở cài đặt trình duyệt, cho phép Vị trí cho trang này rồi bấm Thử lại.' : 'Chưa lấy được vị trí – bật định vị, ra chỗ thoáng rồi bấm Thử lại.', 'red'); retry(); }, GEO_OPT);
   };

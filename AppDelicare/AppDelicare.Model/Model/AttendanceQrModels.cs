@@ -102,5 +102,7 @@ namespace AppDelicare.Model.Model
         public bool Inside { get; set; }
         /// <summary>Hr:RejectOutsideRadius – ngoài bán kính thì máy chủ từ chối (true) hay vẫn ghi chờ quản lý xác nhận (false).</summary>
         public bool RejectOutside { get; set; }
+        /// <summary>ATT-PHOTO-1: Hr:RequireCheckPhoto – tự chấm bằng vị trí phải kèm ảnh chụp tại chỗ.</summary>
+        public bool RequirePhoto { get; set; }
     }
 }
