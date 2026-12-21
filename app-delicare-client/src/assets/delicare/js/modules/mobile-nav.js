@@ -1,5 +1,8 @@
 /* PWA-2: thanh điều hướng dưới kiểu ứng dụng (điện thoại / máy tính bảng dọc ≤ 820 px – app.css ẩn ở màn rộng).
- *  Việc · Trợ lý AI · [Chấm công – nút tròn giữa] · Thông báo · Menu. Trang chủ = bấm logo đầu trang (anh chốt 20/12/2026).
+ *  [Mục theo vai trò] · Trợ lý AI · [Chấm công – nút tròn giữa] · Thông báo · Menu. Trang chủ = bấm logo đầu trang (anh chốt 20/12/2026).
+ *  PWA-4 (anh chốt 21/12/2026): bỏ mục "Việc" – mục đầu là màn làm việc chính của vai trò, mỗi vai trò một biểu tượng riêng
+ *    (tài xế → Chuyến, bếp → Bếp, đóng gói, sơ chế, kho…); quản trị / quản lý (xem được Bảng điều hành) → Báo cáo.
+ *    Chọn theo quyền màn đang có (Store.perm), không theo tên nhóm; không khớp vai trò nào → giữ "Việc". Việc cần làm vẫn ở Trang chủ (logo).
  *  - Trợ lý AI: mở khung trò chuyện có sẵn (APP.assistOpen – ai-assist.js, toàn màn hình ở điện thoại); nút robot nổi ẩn ở điện thoại vì đã có mục này.
  *  - Chấm công: hỏi AttendanceEvent/GetMine xem lúc này Vào ca hay Ra ca rồi gọi APP.selfCheck (hr.js) – báo vị trí trước khi ghi.
  *    Tài khoản không gắn nhân viên / hôm nay không có ca → báo bằng lời, không ghi gì.
@@ -10,7 +13,7 @@
   const I = UTIL.icon;
   const bar = document.createElement('nav');
   bar.id = 'dcTabbar'; bar.className = 'dc-tabbar'; bar.setAttribute('aria-label', 'Điều hướng nhanh');
-  bar.innerHTML = `<a class="tb-i" data-tb="todo" href="${APP.href('home?tab=todo')}">${I('clipboard')}<span>Việc</span></a>
+  bar.innerHTML = `<a class="tb-i" data-tb="role" href="${APP.href('home?tab=todo')}">${I('clipboard')}<span>Việc</span></a>
     <button type="button" class="tb-i" data-tb="ai">${I('msg')}<span>Trợ lý AI</span></button>
     <div class="tb-mid"><button type="button" class="tb-ck" id="tbCheck" aria-label="Chấm công">${I('pin')}</button><span>Chấm công</span></div>
     <button type="button" class="tb-i" data-tb="bell">${I('bell')}<span>Thông báo</span><b class="tb-n" id="tbCount" hidden></b></button>
@@ -38,9 +41,31 @@
     });
   };
 
-  // Mục đang mở: Việc (các màn khác không tô mục nào).
+  // PWA-4: mục đầu theo vai trò – lấy màn đầu tiên tài khoản được vào theo thứ tự dưới đây.
+  const ROLE = [['log-my-trip', 'truck', 'Chuyến'], ['prod-kitchen-today', 'chef', 'Bếp'], ['log-packing-order', 'package', 'Đóng gói'], ['scm-prep', 'utensils', 'Sơ chế'],
+    ['scm-today', 'warehouse', 'Kho'], ['log-route', 'route', 'Giao hàng'], ['qc-inspection', 'shield', 'Kiểm tra'], ['scm-po', 'file', 'Mua hàng'], ['crm-order', 'clipboard', 'Đơn hàng'], ['hr-shift-assign', 'users', 'Nhân sự']];
+  const REPORT = ['dash-exec', 'chart', 'Báo cáo'];
+  const first = bar.querySelector('[data-tb="role"]');
+  let roleId = '';
+  const pickRole = () => {
+    let pick = null;
+    try {
+      const seen = id => APP.FN[id] && (APP._navIds ? APP._navIds.has(id) : true) && Store.perm(id).access === true;
+      const admin = !!(window.DC_HOST && DC_HOST.user && DC_HOST.user.isAdmin);
+      pick = (admin || seen(REPORT[0])) && APP.FN[REPORT[0]] ? REPORT : ROLE.find(q => seen(q[0])) || null;
+    } catch (_) { /* quyền chưa tải xong – thử lại ở lần đổi màn sau */ }
+    const id = pick ? pick[0] : '';
+    if (id === roleId) return;
+    roleId = id;
+    first.href = APP.href(id || 'home?tab=todo');
+    first.innerHTML = I(pick ? pick[1] : 'clipboard') + '<span>' + (pick ? pick[2] : 'Việc') + '</span>';
+  };
+  setTimeout(() => { pickRole(); mark(); }, 1500);
+
+  // Mục đang mở: mục theo vai trò (các màn khác không tô mục nào).
   const mark = () => {
-    const h = location.hash.slice(APP.base().length), on = /^home\?tab=(?!assigned)/.test(h) ? 'todo' : '';
+    pickRole();
+    const h = location.hash.slice(APP.base().length), on = (roleId ? h.split('?')[0] === roleId : /^home\?tab=(?!assigned)/.test(h)) ? 'role' : '';
     bar.querySelectorAll('[data-tb]').forEach(a => { const act = a.dataset.tb === on; a.classList.toggle('on', act); if (a.tagName === 'A') { if (act) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); } });
   };
   window.addEventListener('hashchange', mark); mark();
