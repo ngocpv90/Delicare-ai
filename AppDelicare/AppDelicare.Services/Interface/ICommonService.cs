@@ -20,7 +20,6 @@ namespace AppDelicare.Services.Interface
         public IResults<QrCodeModel> GetQrBatch(QrBatchRequest request);
 
         /// <summary>FE-E.2 (FE-BOT-3): danh sách QR hiện trường (cổng chấm công, dây chuyền / bàn nấu, xe, vị trí kho, khu vệ sinh) theo quyền xem màn.</summary>
-        public Task<IResults<FieldQrModel>> GetFieldQrList(string? group, bool withSvg);
         /// <summary>Catalog 2: tổng + số bản ghi theo trạng thái (cùng bộ lọc với danh sách). Quyền Xem.</summary>
         public Task<IResult<StatusSummaryModel>> GetStatusSummary(CommonListRequest request);
         /// <summary>Catalog 8: xuất danh sách ra xlsx / csv (cột cố định theo danh sách). Quyền Xuất.</summary>

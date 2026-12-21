@@ -126,7 +126,7 @@ namespace AppDelicare.Services.Jobs
                 var r = await accounts.LockAllResignedAsync();
                 unitOfWork.CommitTransaction();
                 return new JobOutcome(JobRunStatus.Succeeded, applied + r.LockedUsers + r.RevokedIdentities, now.Date,
-                    $"Áp dụng {applied} hẹn nghỉ việc · khóa {r.LockedUsers} tài khoản, thu hồi {r.RevokedIdentities} liên kết bot, leo thang {r.EscalatedRequests}, báo {r.NotifiedRequests}");
+                    $"Áp dụng {applied} hẹn nghỉ việc · khóa {r.LockedUsers} tài khoản, thu hồi {r.RevokedIdentities} liên kết nhận tin, leo thang {r.EscalatedRequests}, báo {r.NotifiedRequests}");
             }
             catch
             {

@@ -10,6 +10,8 @@ const LABEL = arg('--label', 'truoc'), OUT = arg('--out', 'docs/uat-e2e/BOT-OFF'
 const API = (process.env.UAT_API || 'http://localhost:5125').replace(/\/+$/, '') + '/api';
 const PASS = process.env.UAT_PASSWORD; if (!PASS) { console.error('Thiếu UAT_PASSWORD'); process.exit(2); }
 const ADMIN_PASS = process.env.DC_PASS || 'admin';
+// --only-cc: chỉ chụp trang /cc (vd chụp lại ảnh "trước" bằng bản giao diện cũ chạy cổng khác: --fe http://localhost:4300).
+const ONLY_CC = process.argv.includes('--only-cc');
 
 // [mã ảnh, tài khoản, màn (screen-id) | null, thao tác thêm]
 const SCENES = [
@@ -39,7 +41,7 @@ async function adminToken() {
 const res = [];
 const b = await launch({ fe: FE });
 try {
-  for (const [w, h, tag] of [[1366, 900, '1366'], [390, 844, '390']]) {
+  for (const [w, h, tag] of ONLY_CC ? [] : [[1366, 900, '1366'], [390, 844, '390']]) {
     await b.size(w, h);
     let who = null;
     for (const [code, user, screen, extra] of SCENES) {
@@ -60,15 +62,20 @@ try {
   const tok = await adminToken();
   const H = { Authorization: 'Bearer ' + tok };
   const pts = await (await fetch(API + '/AttendanceQr/GetList', { headers: H })).json();
-  const pt = (pts.listData || pts.data?.listData || pts.data || [])[0];
-  if (pt) {
+  // Lấy điểm đầu tiên CÓ link (điểm đang ngừng trả 400 – trước đây lấy [0] nên chụp nhầm Trang chủ).
+  let url = null;
+  for (const pt of (pts.listData || pts.data?.listData || pts.data || [])) {
     const link = await (await fetch(`${API}/AttendanceQr/GetLink?id=${pt.id}&baseUrl=${encodeURIComponent(FE)}`, { headers: H })).json();
-    const url = link.data?.url || link.data?.link || link.data;
+    url = typeof link.data === 'string' ? link.data : (link.data?.url || null);   // data là chuỗi – không đọc .link (String.prototype.link)
+    if (url) break;
+  }
+  if (url) {
     for (const [w, h, tag] of [[1366, 900, '1366'], [390, 844, '390']]) {
       await b.size(w, h);
       await b.navigate(FE + '/#/dang-nhap'); await b.js('localStorage.clear(); sessionStorage.clear()');
-      await b.navigate(String(url).replace(/^https?:\/\/[^/]+/, FE)); await sleep(3000);
+      await b.navigate(String(url).replace(/^https?:\/\/[^/]+/, FE).replace(/\/cc\//, '/?r=' + Date.now() + '#/cc/')); await sleep(3000);   // index.html bản thật tự đổi /cc/… → /#/cc/…; dev server không đổi
       await b.shot(`${OUT}/${LABEL}/cham-cong-qr-${tag}.png`);
+      console.log('  /cc: ' + String(await b.js('location.hash.slice(0, 12) + " | " + document.body.innerText.replace(/\\s+/g, " ").slice(0, 80)')));
       const d = b.drain();
       const tg = await b.js(`(document.body.innerText.match(/[^\\n]*Telegram[^\\n]*/g)||[]).slice(0,4)`);
       res.push({ code: 'cham-cong-qr', user: '(chưa đăng nhập)', screen: '/cc', size: tag, js: d.js, http: d.http, telegram: tg });
@@ -78,5 +85,5 @@ try {
 } catch (e) { console.error('Lỗi chạy: ' + e.stack); process.exitCode = 2; }
 finally { b.close(); }
 fs.mkdirSync(OUT, { recursive: true });
-fs.writeFileSync(`${OUT}/${LABEL}.json`, JSON.stringify(res, null, 1));
+fs.writeFileSync(`${OUT}/${LABEL}${ONLY_CC ? '-cc' : ''}.json`, JSON.stringify(res, null, 1));
 console.log(`== ${LABEL}: ${res.length} ảnh · ${res.filter(r => r.js.length || r.http.length).length} lỗi · ${res.filter(r => r.telegram.length).length} màn còn chữ bot / Telegram`);

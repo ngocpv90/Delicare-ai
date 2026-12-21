@@ -129,7 +129,7 @@ namespace AppDelicare.Tests.Hr
             string token = await TokenAsync(f, "Q4-CONG");
             var p = (await anon.GetResultAsync("/api/AttendanceQr/Public?code=" + Uri.EscapeDataString(token))).Ok();
             p.GetProperty("stationName").GetString().Should().Be("Cổng Q4");
-            p.GetProperty("botLink").ValueKind.Should().Be(System.Text.Json.JsonValueKind.Null, "chưa cấu hình bot Vận hành");
+            p.TryGetProperty("botLink", out _).Should().BeFalse("BOT-OFF-4 (D-208 i): trang /cc không còn link bot Vận hành");
             p.TryGetProperty("stationLatitude", out _).Should().BeFalse();
             (await anon.GetResultAsync("/api/AttendanceQr/Public?code=Q4-CONG")).Fail("không hợp lệ");
             ((int)(await anon.GetAsync("/api/AttendanceEvent/ResolveQr?code=" + Uri.EscapeDataString(token))).StatusCode).Should().Be(401, "ResolveQr cần đăng nhập");

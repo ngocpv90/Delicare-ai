@@ -166,7 +166,7 @@ namespace AppDelicare.Services.Implement
             var created = cache.Get<AccountCreatedModel>(CreatedKey(employeeId));
             cache.Remove(CreatedKey(employeeId));
             return Task.FromResult<IResult<AccountCreatedModel>>(created == null
-                ? Result<AccountCreatedModel>.Fail("Không còn mật khẩu tạm để xem (đã xem, đã gửi qua bot hoặc quá 30 phút) – dùng Đặt lại mật khẩu ở màn Tài khoản")
+                ? Result<AccountCreatedModel>.Fail("Không còn mật khẩu tạm để xem (đã xem hoặc quá 30 phút) – dùng Đặt lại mật khẩu ở màn Tài khoản")
                 : Result<AccountCreatedModel>.Success(created, ConstantHelper.Message.GetAllSuccessfully));
         }
 
@@ -546,7 +546,7 @@ namespace AppDelicare.Services.Implement
                 {
                     result.EscalatedRequests = await approvals.EscalateAfterLockAsync(held, locked);
                     result.NotifiedRequests = await approvals.NotifyRequesterLeftAsync(locked, e.FullName);
-                    Log.Information("[AccountLifecycle] Khóa tài khoản {User} của nhân viên {Employee} (nghỉ việc) – thu hồi {Ids} liên kết bot, leo thang {Esc}, báo {Notified}",
+                    Log.Information("[AccountLifecycle] Khóa tài khoản {User} của nhân viên {Employee} (nghỉ việc) – thu hồi {Ids} liên kết nhận tin, leo thang {Esc}, báo {Notified}",
                         locked, employeeId, identities.Count, result.EscalatedRequests, result.NotifiedRequests);
                 }
             }

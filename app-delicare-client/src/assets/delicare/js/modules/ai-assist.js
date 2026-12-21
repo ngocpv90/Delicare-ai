@@ -3,7 +3,7 @@
  *    tiêu đề có nhãn kết luận ✅ / ⚠ / ❌, khối ```kpi```, ```callout tip|warn```, ```followups```, ```sources```; chân thẻ: nguồn + giờ, 👍 / 👎 (👎 hỏi lý do – tùy chọn), sao chép.
  *    Chi tiết kỹ thuật (tên công cụ / trường như laborIncluded, mã lượt chat:…) bị bỏ khỏi nội dung; chỉ người có quyền Sửa Trung tâm Agent thấy mục "Chi tiết kỹ thuật".
  * 2) APP.agentConv – cuộc trò chuyện giữ trong phiên trình duyệt (sessionStorage), khung nổi ↔ tab Chat dùng chung (⤢ = #/ai-agents?tab=chat&conv=<id>).
- * 3) Nút robot góc phải dưới (người có quyền "Dùng bot Trợ lý" – ai-bot-tro-ly): sáng khi rê chuột, chấm đỏ = việc cần chú ý (Giao việc);
+ * 3) Nút robot góc phải dưới (người có quyền "Dùng Trợ lý AI" – ai-bot-tro-ly): sáng khi rê chuột, chấm đỏ = việc cần chú ý (Giao việc);
  *    bấm → khung chat bên phải, agent chọn theo màn (Agent:RouteAgents), "📍 Đang xem", kéo mép trái 420 px ↔ 50 % (nhớ độ rộng), ⤢ / ✕ / Esc;
  *    dưới hộp thoại / ngăn chi tiết (z-index thấp hơn, tự ẩn khi hộp thoại mở) – không che nút Lưu; điện thoại = toàn màn hình.
  * API: Agent/GetAssistantPanel · Agent/Chat · Agent/Feedback. */

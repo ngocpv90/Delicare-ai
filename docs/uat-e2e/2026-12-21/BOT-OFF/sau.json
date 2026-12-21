@@ -1,0 +1,232 @@
+[
+ {
+  "code": "tai-khoan-cua-toi",
+  "user": "uat.ops-kit",
+  "screen": "home",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "viec-cua-toi-ca-nhan",
+  "user": "uat.ops-kit",
+  "screen": "hr-my",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "danh-sach-nhan-vien",
+  "user": "uat.fin-hr",
+  "screen": "adm-employee",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "nhan-vien-360",
+  "user": "uat.fin-hr",
+  "screen": "adm-employee",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "nhan-vien-360-tab-tai-khoan",
+  "user": "uat.fin-hr",
+  "screen": "adm-employee",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "tai-khoan",
+  "user": "uat.fin-it",
+  "screen": "adm-user",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "tai-khoan-chi-tiet",
+  "user": "uat.fin-it",
+  "screen": "adm-user",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "trung-tam-agent-bot",
+  "user": "admin",
+  "screen": "ai-agents?tab=bot",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "kenh-tin-nhan",
+  "user": "admin",
+  "screen": "int-outbound",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Telegram – Delicare Điều hành",
+   "Telegram – Delicare Vận hành"
+  ]
+ },
+ {
+  "code": "viec-cua-toi-ca-nhan-admin",
+  "user": "admin",
+  "screen": "hr-my",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Kiểm tra kênh gửi (Telegram / Zalo / email) và gửi lại tin lỗi"
+  ]
+ },
+ {
+  "code": "job-tu-dong",
+  "user": "admin",
+  "screen": "adm-job",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Áp dụng 0 hẹn nghỉ việc · khóa 0 tài khoản, thu hồi 0 liên kết bot, leo thang 0, báo 0"
+  ]
+ },
+ {
+  "code": "tai-khoan-cua-toi",
+  "user": "uat.ops-kit",
+  "screen": "home",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "viec-cua-toi-ca-nhan",
+  "user": "uat.ops-kit",
+  "screen": "hr-my",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "danh-sach-nhan-vien",
+  "user": "uat.fin-hr",
+  "screen": "adm-employee",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "nhan-vien-360",
+  "user": "uat.fin-hr",
+  "screen": "adm-employee",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "nhan-vien-360-tab-tai-khoan",
+  "user": "uat.fin-hr",
+  "screen": "adm-employee",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "tai-khoan",
+  "user": "uat.fin-it",
+  "screen": "adm-user",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "tai-khoan-chi-tiet",
+  "user": "uat.fin-it",
+  "screen": "adm-user",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "trung-tam-agent-bot",
+  "user": "admin",
+  "screen": "ai-agents?tab=bot",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "kenh-tin-nhan",
+  "user": "admin",
+  "screen": "int-outbound",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Telegram – Delicare Điều hành",
+   "Telegram – Delicare Vận hành"
+  ]
+ },
+ {
+  "code": "viec-cua-toi-ca-nhan-admin",
+  "user": "admin",
+  "screen": "hr-my",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Kiểm tra kênh gửi (Telegram / Zalo / email) và gửi lại tin lỗi"
+  ]
+ },
+ {
+  "code": "job-tu-dong",
+  "user": "admin",
+  "screen": "adm-job",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": [
+   "Áp dụng 0 hẹn nghỉ việc · khóa 0 tài khoản, thu hồi 0 liên kết bot, leo thang 0, báo 0"
+  ]
+ },
+ {
+  "code": "cham-cong-qr",
+  "user": "(chưa đăng nhập)",
+  "screen": "/cc",
+  "size": "1366",
+  "js": [],
+  "http": [],
+  "telegram": []
+ },
+ {
+  "code": "cham-cong-qr",
+  "user": "(chưa đăng nhập)",
+  "screen": "/cc",
+  "size": "390",
+  "js": [],
+  "http": [],
+  "telegram": []
+ }
+]

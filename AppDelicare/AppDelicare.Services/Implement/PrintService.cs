@@ -96,13 +96,7 @@ namespace AppDelicare.Services.Implement
                 Type = type, Id = id, Title = title, FormCode = formCode, DocumentNo = no, DocumentDate = date,
                 CompanyName = company?.Name ?? "DELICARE", CompanyAddress = company?.Address, CompanyPhone = company?.Phone, CompanyTaxCode = company?.TaxCode,
             };
-            // BOT-1.7d: link mở phiếu trên bot Vận hành; FE-E.2: PDF in kèm ảnh QR của link này (PrintPdfRenderer – QRCoder).
-            string? bot = await QrCodeRenderer.VanHanhBotAsync(_unitOfWork.DbContext);
-            if (bot != null && QrCodes.TryGetValue(type, out var code))
-            {
-                doc.BotLink = QrCodeRenderer.StartLink(bot, $"DOC_{code}_{id:N}");
-                doc.ListNote.Add("Mở phiếu trên Telegram: " + doc.BotLink);
-            }
+            // BOT-OFF-4 (D-208 i): bỏ dòng "Mở phiếu trên Telegram" + QR t.me trên phiếu in.
             return doc;
         }
 

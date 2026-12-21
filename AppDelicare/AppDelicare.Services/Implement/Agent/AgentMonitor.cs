@@ -642,7 +642,7 @@ namespace AppDelicare.Services.Implement.Agent
             }
             string name = AgentCenterService.ShortName.TryGetValue(t.Agent, out var n) ? n : t.Agent;
             string res = t.Result switch { "nodata" => "Thiếu dữ liệu", "deny" => "Ngoài quyền", "err" => "Lỗi", _ => "Trả lời được" };
-            string q = t.Question ?? "(câu hỏi qua bot – không lưu nội dung)";
+            string q = t.Question ?? "(câu hỏi không lưu nội dung)";
             string content = $"Câu hỏi cần cải thiện của agent {name} ({t.At:dd/MM/yyyy HH:mm}, kênh {t.Channel}).\n\n- Câu hỏi: {q}\n- Kết quả: {res}{(t.Vote == "down" ? " · người hỏi chê 👎" + (t.Reason != null ? " – " + t.Reason : string.Empty) : string.Empty)}\n"
                 + (t.Answer != null ? $"- Trích trả lời: {AgentQa.Cut(t.Answer, 300)}\n" : string.Empty) + (note.Length > 0 ? $"- Ghi chú người giao: {note}\n" : string.Empty)
                 + "- Việc nên làm: bổ sung dữ liệu / SOP còn thiếu, hoặc chỉnh hướng dẫn agent (SOUL.md) rồi hỏi lại để kiểm.";

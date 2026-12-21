@@ -31,7 +31,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Điều hành › Chỉ số kinh doanh | `kpi-daily` | — | X |
 | Điều hành › Hao hụt & nhà cung cấp | `dash-waste` | X + Thêm (IX) | X + Thêm (IX) |
 | Điều hành › Giao việc | `ai-tasks` | S | S |
-| Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | — | X |
+| Điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | — | X |
 | Thực đơn & Món ăn › Thực đơn tuần | `menu-menu` | X | X |
 | Thực đơn & Món ăn › Công thức chế biến | `menu-recipe` | X | X |
 | Thực đơn & Món ăn › Món ăn | `menu-dish` | X | X |

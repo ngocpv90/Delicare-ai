@@ -120,7 +120,7 @@ namespace AppDelicare.Tests.Common
             Guid printer = await CommonTestUsers.UserAsync(_factory, ("scm-gr", "VP"));
             (await _factory.CreateAuthorizedClient(printer).GetAsync($"api/GoodsReceipt/Print?id={gr}")).StatusCode.Should().Be(HttpStatusCode.OK);
 
-            // BOT-1.7d: bot Vận hành có username → phiếu kèm link mở trên bot (QR DOC_); bot đọc phiếu qua Common/GetPrintDocument (quyền Xem màn của loại phiếu, mã ngắn GR).
+            // BOT-OFF-4 (D-208 i): dù còn dòng bot Vận hành có username, phiếu in KHÔNG còn dòng / QR mở trên Telegram; Common/GetPrintDocument giữ (quyền Xem màn của loại phiếu, mã ngắn GR).
             await _factory.SeedAsync(async db =>
             {
                 if (!await db.BotConfiguration.AnyAsync(b => b.BotCode == "VH"))
@@ -133,41 +133,22 @@ namespace AppDelicare.Tests.Common
             await PrintAsync(async p =>
             {
                 var doc = (await p.Build("GoodsReceipt", gr)).Data!;
-                doc.BotLink.Should().Be($"https://t.me/delicare_vh_bot?start=DOC_GR_{gr:N}");
-                doc.ListNote.Should().Contain(n => n.Contains(doc.BotLink!), "in kèm link (ảnh QR do FE vẽ)");
+                doc.ListNote.Should().NotContain(n => n.Contains("t.me") || n.Contains("Telegram"), "D-208 i: bỏ dòng mở phiếu trên Telegram");
             });
             var viewed = (await _factory.CreateAuthorizedClient(viewer).GetResultAsync($"api/Common/GetPrintDocument?type=GR&id={gr}")).Ok();
             viewed.GetProperty("documentNo").GetString().Should().Be("PN-" + key);
             Guid stranger = await CommonTestUsers.UserAsync(_factory, ("scm-issue", "V"));
             (await _factory.CreateAuthorizedClient(stranger).GetAsync($"api/Common/GetPrintDocument?type=GR&id={gr}")).StatusCode.Should().Be(HttpStatusCode.Forbidden);
 
-            // FE-E.2 (D-65 – backend vẽ QR, QRCoder): PDF phiếu có ảnh QR của link bot.
-            var qrPdf = await _factory.CreateAuthorizedClient(printer).GetAsync($"api/GoodsReceipt/Print?id={gr}&format=pdf");
-            qrPdf.StatusCode.Should().Be(HttpStatusCode.OK);
-            var qrBytes = await qrPdf.Content.ReadAsByteArrayAsync();
-            System.Text.Encoding.Latin1.GetString(qrBytes).Should().MatchRegex(@"/Subtype\s*/Image", "PDF nhúng ảnh QR");
+            (await _factory.CreateAuthorizedClient(printer).GetAsync($"api/GoodsReceipt/Print?id={gr}&format=pdf")).StatusCode.Should().Be(HttpStatusCode.OK);
 
             // Common/GetQrBatch: SVG cho từng nội dung; mục lỗi không làm hỏng cả lô.
             using var qrAdmin = _factory.CreateAuthorizedClient();
-            var batch = await LegacyResult.ReadAsync(await qrAdmin.PostAsJsonAsync("/api/Common/GetQrBatch", new { listText = new[] { "https://t.me/delicare_vh_bot?start=CLEAN", "" } }));
+            var batch = await LegacyResult.ReadAsync(await qrAdmin.PostAsJsonAsync("/api/Common/GetQrBatch", new { listText = new[] { "https://admin.delicare.vn/index.html#/scm-lot", "" } }));
             var items = batch.ListData.EnumerateArray().ToList();
             items[0].GetProperty("svg").GetString().Should().Contain("<svg");
             items[1].GetProperty("error").GetString().Should().NotBeNullOrEmpty();
             (await LegacyResult.ReadAsync(await qrAdmin.PostAsJsonAsync("/api/Common/GetQrBatch", new { listText = Array.Empty<string>() }))).Fail("1–200");
-
-            // Common/GetFieldQrList: QR hiện trường mở bot Vận hành theo quyền xem màn.
-            await _factory.SeedAsync(db =>
-            {
-                db.ProductionLine.Add(new ProductionLine { Id = Guid.NewGuid(), Code = "DC-" + key.ToUpperInvariant(), Name = "[DEMO] Dây chuyền " + key, Status = "Active" });
-                return Task.CompletedTask;
-            });
-            var field = (await qrAdmin.GetResultAsync("/api/Common/GetFieldQrList?group=LINE")).ListData.EnumerateArray().ToList();
-            var line = field.Single(x => x.GetProperty("code").GetString() == "DC-" + key.ToUpperInvariant());
-            line.GetProperty("link").GetString().Should().Be($"https://t.me/delicare_vh_bot?start=LINE_DC-{key.ToUpperInvariant()}");
-            line.GetProperty("svg").GetString().Should().Contain("<svg");
-            var all = (await qrAdmin.GetResultAsync("/api/Common/GetFieldQrList?withSvg=false")).ListData.EnumerateArray().Select(x => x.GetProperty("group").GetString()).ToHashSet();
-            all.Should().Contain(["CHAMCONG", "LINE", "CLEAN"]);
-            (await _factory.CreateAuthorizedClient(stranger).GetResultAsync("/api/Common/GetFieldQrList?withSvg=false")).ListData.GetArrayLength().Should().Be(0, "không có quyền xem màn nào của QR hiện trường");
         }
 
         [Fact]

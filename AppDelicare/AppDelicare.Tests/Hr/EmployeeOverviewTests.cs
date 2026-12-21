@@ -52,7 +52,7 @@ namespace AppDelicare.Tests.Hr
             o.GetProperty("listDayHours")[29].GetProperty("plannedHours").GetDecimal().Should().Be(24.0m, "CHART-1: giờ ca theo phân ca hôm nay = 1 phút + 23 giờ 59 phút");
             o.GetProperty("listRecentAttendance").GetArrayLength().Should().Be(1);
             o.GetProperty("listAlert").EnumerateArray().Select(a => a.GetProperty("code").GetString())
-                .Should().Equal("NOT_CHECKED_IN", "OUT_OF_RADIUS", "PENDING_REQUEST", "NO_BOT_LINK", "NO_PHONE");
+                .Should().Equal("NOT_CHECKED_IN", "OUT_OF_RADIUS", "PENDING_REQUEST", "NO_PHONE"); // BOT-OFF-4 (D-208): bỏ cảnh báo NO_BOT_LINK
 
             // Chỉ có quyền Xem adm-employee → không nhận ngày sinh / giới tính / địa chỉ (máy chủ lọc, D-68 e).
             using var viewer = _factory.CreateAuthorizedClient(await ViewerAsync());

@@ -2,14 +2,14 @@
  * Màn chủ trên thanh bên có thanh tab; mỗi tab là một màn cũ (giữ mã + dòng quyền, không lên thanh bên – core/app.js APP.MENU6, máy chủ MenuTabs):
  *   - Chốt sổ tháng (#/acc-period): Đối chiếu AMIS (acc-amis-recon) · Khóa kỳ.
  *   - Nhật ký hệ thống (#/adm-audit): Thay đổi dữ liệu · Truy cập (adm-access-log) · Tích hợp (int-log) · Tính chỉ số (kpi-refresh).
- *   - Tin nhắn & bot (#/int-outbound): Tin đi · Tin đến (int-inbound) · Kênh (int-channel) · Bot (int-bot) · Liên kết chat (int-identity).
+ *   - Kênh tin nhắn (#/int-outbound – BOT-OFF-4, D-208 k): Tin đi · Tin đến (int-inbound) · Kênh (int-channel) · Bot (int-bot) · Liên kết chat (int-identity).
  * Tab hiện theo quyền Xem mã của tab (CEO / COO chỉ thấy Tin đi). Link cũ (#/int-bot…) chuyển hướng ở core/app.js (D-201 j).
  * Tải SAU acc.js, ghep.js, integration.js, admin.js (bọc màn đã đăng ký). */
 (function () {
   const U = UTIL, esc = U.esc, M = APP.MENU6;
   if (!M) return;
   // D-201 (g): tên màn chủ mới (tiêu đề trang, đường dẫn, tìm kiếm) – khớp tên menu máy chủ (Seeds.Menu5NewItems / MenuRenames).
-  const NAMES = { 'acc-period': 'Chốt sổ tháng', 'adm-audit': 'Nhật ký hệ thống', 'int-outbound': 'Tin nhắn & bot', 'scm-purchase': 'Kế hoạch & phiếu mua', 'sys-catalog': 'Danh mục' };
+  const NAMES = { 'acc-period': 'Chốt sổ tháng', 'adm-audit': 'Nhật ký hệ thống', 'int-outbound': 'Kênh tin nhắn', 'scm-purchase': 'Kế hoạch & phiếu mua', 'sys-catalog': 'Danh mục' };
   Object.entries(NAMES).forEach(([id, n]) => { if (APP.FN[id]) { APP.FN[id].name = n; APP.FN[id].fn = n; } });
   const has = code => { const p = Store.perm(code); return p.access !== false && !p.tabsOnly; };
   // Thanh tab đặt TRONG khung danh sách như các màn tab khác (KHO-3, D-173): màn chưa có khung → gói các khối sau tiêu đề vào một khung.

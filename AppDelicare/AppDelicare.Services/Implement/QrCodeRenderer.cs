@@ -7,7 +7,7 @@ namespace AppDelicare.Services.Implement
 {
     /// <summary>
     /// FE-E.2 (D-65, anh chọn 2026-11-19: backend vẽ QR bằng QRCoder 1.6.0 – MIT, thuần .NET, chạy được trong Docker Linux).
-    /// Dùng cho API Common/GetQrBatch, Common/GetFieldQrList (giao diện hiện SVG) và ảnh QR trên PDF phiếu in (BMP).
+    /// Dùng cho API Common/GetQrBatch (giao diện hiện SVG) và ảnh QR trên PDF phiếu in (BMP).
     /// Mức sửa lỗi M; nội dung ≤ <see cref="MaxLength"/> ký tự (link t.me ≈ 60–110 ký tự).
     /// </summary>
     public static class QrCodeRenderer

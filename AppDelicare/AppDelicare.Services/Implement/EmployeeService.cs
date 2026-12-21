@@ -401,7 +401,6 @@ namespace AppDelicare.Services.Implement
                 Add(missed.Count > 0, "NOT_CHECKED_IN", "HIGH", string.Format(ConstantHelper.Message.EmployeeAlertNotCheckedIn, string.Join(", ", missed.Select(x => x.ShiftCode))), "hr-attendance");
                 Add(outside >= 2, "OUT_OF_RADIUS", "MEDIUM", string.Format(ConstantHelper.Message.EmployeeAlertOutOfRadius, outside), "hr-attendance");
                 Add(m.PendingRequestCount > 0, "PENDING_REQUEST", "MEDIUM", string.Format(ConstantHelper.Message.EmployeeAlertPending, m.PendingRequestCount), "hr-leave");
-                Add(!m.BotLinked && EmployeeStatus.IsWorking(e.Status), "NO_BOT_LINK", "LOW", ConstantHelper.Message.EmployeeAlertNoBot, null);
                 Add(string.IsNullOrWhiteSpace(e.Phone), "NO_PHONE", "LOW", ConstantHelper.Message.EmployeeAlertNoPhone, null);
                 // UI-6.36 (D-117 d, e): việc cần làm cho người mới + hẹn nghỉ việc.
                 m.ListOnboarding = await OnboardingAsync(e, m);

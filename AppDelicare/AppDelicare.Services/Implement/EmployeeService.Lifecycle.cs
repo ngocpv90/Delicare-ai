@@ -298,7 +298,7 @@ namespace AppDelicare.Services.Implement
             }
             if (m.BotLinks > 0)
             {
-                m.ListMessage.Add($"Gỡ {m.BotLinks} liên kết bot {when}");
+                m.ListMessage.Add($"Gỡ {m.BotLinks} liên kết nhận tin {when}");
             }
             if (m.ListShiftDate.Count > 0)
             {
@@ -560,7 +560,6 @@ namespace AppDelicare.Services.Implement
             List<EmployeeOnboardingItemModel> list =
             [
                 new() { Code = "ACCOUNT", Label = "Đề nghị cấp tài khoản", Done = m.UserId != null || pendingAccount, Detail = m.UserId != null ? "Đã có tài khoản " + m.UserName : pendingAccount ? "Đang chờ IT duyệt" : null },
-                new() { Code = "BOT", Label = "Liên kết bot", Done = m.BotLinked },
                 new() { Code = "SHIFT", Label = "Phân ca tuần này", Done = weekShifts > 0, Detail = weekShifts > 0 ? $"{weekShifts} ca" : null },
                 new() { Code = "HEALTH", Label = "Giấy khám sức khỏe", Done = health },
             ];

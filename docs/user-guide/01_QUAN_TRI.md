@@ -45,11 +45,11 @@ Xem mọi màn nghiệp vụ; bảng dưới chỉ liệt kê mục có quyền 
 | Quản trị hệ thống › Nhật ký tích hợp (tab của Nhật ký hệ thống, không lên menu) | `int-log` | S (IX) |
 | Quản trị hệ thống › Nhật ký tính chỉ số (tab của Nhật ký hệ thống, không lên menu) | `kpi-refresh` | S (IX) |
 | Quản trị hệ thống › Dữ liệu trùng cần gộp | `adm-merge-conflict` | S (IX) |
-| Quản trị hệ thống › Tin nhắn & bot | `int-outbound` | S (IX) |
-| Quản trị hệ thống › Tin nhắn đến (tab của Tin nhắn & bot, không lên menu) | `int-inbound` | S (IX) |
-| Quản trị hệ thống › Kênh nhắn tin (tab của Tin nhắn & bot, không lên menu) | `int-channel` | S (IX) |
-| Quản trị hệ thống › Bot (tab của Tin nhắn & bot, không lên menu) | `int-bot` | S (IX) |
-| Quản trị hệ thống › Liên kết tài khoản chat (tab của Tin nhắn & bot, không lên menu) | `int-identity` | S (IX) |
+| Quản trị hệ thống › Kênh tin nhắn | `int-outbound` | S (IX) |
+| Quản trị hệ thống › Tin nhắn đến (tab của Kênh tin nhắn, không lên menu) | `int-inbound` | S (IX) |
+| Quản trị hệ thống › Kênh nhắn tin (tab của Kênh tin nhắn, không lên menu) | `int-channel` | S (IX) |
+| Quản trị hệ thống › Bot (tab của Kênh tin nhắn, không lên menu) | `int-bot` | S (IX) |
+| Quản trị hệ thống › Liên kết tài khoản chat (tab của Kênh tin nhắn, không lên menu) | `int-identity` | S (IX) |
 <!-- MENU5:END -->
 
 | `adm-reference` | Danh mục dùng chung | **Chỉ xem** các giá trị chọn sẵn (loại suất, loại kho, kênh phản ánh…) và màn / cột đang dùng. Thêm / sửa giá trị = sửa cấu hình máy chủ (liên hệ quản trị hệ thống) |

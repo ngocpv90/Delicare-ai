@@ -2,7 +2,7 @@
  * Nguồn: MyTask/GetMine (thẻ việc theo quyền + thanh tiến độ KD + Đã xong) · Order/GetNotice?Mine=true (khách của tôi, tin báo suất) ·
  * MyTask/GetTeamProgress (Trưởng KD – tiến độ đội) · Customer/GetOverview (bảng nhanh khách) · Order/GetDetail + UpdateLines / RequestChange (ngăn Đổi số – KD-1.1).
  * Mỗi thẻ một nút chính, làm tại chỗ; xong thì tải lại. Thẻ việc dùng chung APP.taskCard (modules/kho-today.js – Kho hôm nay dùng cùng).
- * Phần cá nhân hiện có (chấm công, ca, đơn nghỉ, chuyến giao, Telegram) do hr-my dựng – thu gọn dưới mục "Của riêng tôi". */
+ * Phần cá nhân hiện có (chấm công, ca, đơn nghỉ, chuyến giao) do hr-my dựng – thu gọn dưới mục "Của riêng tôi". */
 (function () {
   if (!window.APP || !window.Store) return;
   const U = UTIL, I = U.icon, esc = U.esc;

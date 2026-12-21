@@ -54,19 +54,17 @@
     const meta = [esc(e.Code || ''), d.positionName && esc(d.positionName), d.organizationUnitName && esc(d.organizationUnitName),
       e.HireDate && esc(`Vào làm ${dmy(e.HireDate)}${d.tenureMonths !== undefined && d.tenureMonths !== null ? ' (' + tenure(d.tenureMonths) + ')' : ''}`),
       e.Phone && `${I('phone')} ${esc(e.Phone)}`, e.Email && esc(e.Email)];
-    const bot = partial || !live() ? '' : d.botLinked ? UI.tag('Đã liên kết bot', 'green') : UI.tag('Chưa liên kết bot', 'orange');
-    const more = [p.edit !== false && live() && '<button data-h="tg">Tạo mã liên kết bot</button>', can('hr-leave', 'add') && live() && '<button data-h="leave">Tạo đơn nghỉ thay</button>',
+    const more = [can('hr-leave', 'add') && live() && '<button data-h="leave">Tạo đơn nghỉ thay</button>',
       '<button data-h="print">In hồ sơ</button>', p.edit !== false && live() && e.Status === 'Inactive' && '<button data-h="back">Quay lại làm</button>',
       p.edit !== false && live() && e.Status === 'Resigned' && '<button data-h="back">Quay lại làm</button>',
       p.edit !== false && live() && (e.Status || 'Active') === 'Active' && '<button data-h="pause">Tạm nghỉ</button>',
       p.edit !== false && e.Status !== 'Resigned' && !d.scheduledResignDate && '<button data-h="resign">Cho nghỉ việc</button>',
       p.edit !== false && live() && d.scheduledResignDate && '<button data-h="back">Hủy hẹn nghỉ việc</button>'];
     return APP.D360.headRow({ navKey: 'adm-employee', avatar: initials(e.FullName), avatarCls: 'ind', actions: !partial, meta, more,
-      title: `${esc(e.FullName || '')} ${e.Status ? UI.tag(st[0], st[1]) : ''} ${bot}${d.scheduledResignDate ? ' ' + UI.tag('Nghỉ từ ' + U.date(d.scheduledResignDate), 'orange') : ''}`,
+      title: `${esc(e.FullName || '')} ${e.Status ? UI.tag(st[0], st[1]) : ''}${d.scheduledResignDate ? ' ' + UI.tag('Nghỉ từ ' + U.date(d.scheduledResignDate), 'orange') : ''}`,
       buttons: [{ act: 'edit', icon: 'settings', label: 'Sửa', ok: p.edit !== false }, { act: 'assign', icon: 'calendar', label: 'Phân ca', ok: can('hr-shift-assign', 'add'), primary: true },
         { act: 'proxy', icon: 'check', label: 'Chấm công hộ', ok: can('hr-attendance', 'add') && live() }] });
   }
-  const tgCode = id => Store.act('TelegramLink/CreateCodeForEmployee', { form: { EmployeeId: id } }).then(r => { if (r.ok && !r.demo && APP.showTelegramCode) APP.showTelegramCode(r.data); });
   const leaveFor = id => UI.form('LeaveRequest', null, { title: 'Tạo đơn nghỉ thay nhân viên', fields: ['EmployeeId', 'FromDate', 'ToDate', 'LeaveTypeCode', 'Reason'], defaults: { EmployeeId: id },
     validate: o => o.FromDate && o.ToDate && o.ToDate < o.FromDate ? 'Đến ngày phải ≥ Từ ngày' : null,
     submit: (o, close) => Store.act('LeaveRequest/Create', { form: o, tables: ['LeaveRequest'] }).then(x => { if (!x.ok) return; close(); UI.toast('Đã tạo đơn nghỉ – chờ duyệt', 'ok'); APP.refresh(); }) });
@@ -78,7 +76,6 @@
       else if (act === 'pause') APP.employeeSetStatus(row, 'Inactive', () => APP.refresh());
       else if (act === 'back') APP.employeeSetStatus(row, 'Active', () => APP.refresh());
       else if (act === 'proxy') { if (APP.proxyCheck) APP.proxyCheck(id); }
-      else if (act === 'tg') tgCode(id);
       else if (act === 'leave') leaveFor(id);
       else if (act === 'print') window.print();
       else if (act === 'resign' && live() && APP.employeeResign) APP.employeeResign(row, () => APP.refresh());   // UI-6.36 (D-117 e): ngày + lý do + hệ quả
@@ -94,13 +91,11 @@
     if (!box || !items.length) { if (box) box.innerHTML = ''; return; }
     const edit = Store.perm('adm-employee').edit !== false;
     const act = it => it.done ? '' : it.code === 'ACCOUNT' && edit ? '<button class="btn xs primary" data-ob="acc">Đề nghị cấp</button>'
-      : it.code === 'BOT' && edit ? '<button class="btn xs" data-ob="bot">Tạo mã + QR</button>'
       : it.code === 'SHIFT' && can('hr-shift-assign', 'add') ? '<button class="btn xs" data-ob="shift">Phân ca</button>'
       : it.code === 'HEALTH' && edit ? '<button class="btn xs" data-ob="health">Tải lên</button><input type="file" data-obf hidden accept=".pdf,.jpg,.jpeg,.png">' : '';
     box.innerHTML = `<div class="mt" style="border-top:1px solid #eef0ec;padding-top:10px"><div class="small muted mb">Việc cần làm cho người mới · ${items.filter(i => i.done).length}/${items.length}</div><div class="row-flex" style="gap:8px;flex-wrap:wrap">${items.map(it => `<div class="card" style="padding:8px 12px;flex:1;min-width:190px;${it.done ? 'background:#eef6e8' : ''}"><div class="spread"><span>${it.done ? '✓' : '○'} <b>${esc(it.label)}</b></span>${act(it)}</div>${it.detail ? `<div class="small muted">${esc(it.detail)}</div>` : ''}</div>`).join('')}</div></div>`;
     const b = s2 => box.querySelector(`[data-ob="${s2}"]`);
     if (b('acc')) b('acc').onclick = () => Store.act('Employee/RequestAccount', { json: { employeeId: id } }).then(r => { if (r.ok) { UI.toast('Đã gửi đề nghị cấp tài khoản cho IT', 'ok'); APP.refresh(); } });
-    if (b('bot')) b('bot').onclick = () => tgCode(id);
     if (b('shift')) b('shift').onclick = () => APP.go('hr-shift-assign?employee=' + id);
     if (b('health')) { const inp = box.querySelector('[data-obf]'); b('health').onclick = () => inp.click();
       inp.onchange = () => { const file = inp.files && inp.files[0]; inp.value = ''; if (!file) return; if (file.size > 20 * 1024 * 1024) return UI.toast('Tệp vượt quá 20 MB', 'err');
@@ -126,7 +121,7 @@
         { icon: 'mail', html: UI.mail(e.Email) },
         { icon: 'calendar', html: hire ? `Vào làm ${esc(hire)}${d.tenureMonths !== null && d.tenureMonths !== undefined ? ` <span class="ip-muted">· ${esc(tenure(d.tenureMonths))}</span>` : ''}` : '' },
         { icon: 'clock', html: d.usualShiftCode ? `Ca thường làm: <b>${esc(d.usualShiftCode)}</b> ${d.usualShiftStart ? `<span class="ip-muted">${tm(d.usualShiftStart)}–${tm(d.usualShiftEnd)}</span>` : ''}` : '' },
-        { icon: 'msg', html: live() ? `${d.botLinked ? 'Đã liên kết bot' + (d.botUsername ? ' · ' + esc(d.botUsername) : '') : '<span class="dc-warn">Chưa liên kết bot</span>'}${d.userName ? ` <span class="ip-muted">· tài khoản web ${esc(d.userName)}${d.userIsActive === false ? ' (đã khóa)' : ''}</span>` : ''}` : '' },
+        { icon: 'key', html: live() && d.userName ? `Tài khoản web ${esc(d.userName)}${d.userIsActive === false ? ' <span class="ip-muted">(đã khóa)</span>' : ''}` : '' },
       ],
       groups: [
         // D-68 e: máy chủ chỉ trả ngày sinh / giới tính / địa chỉ cho người có quyền Sửa adm-employee – không có quyền thì không hiện nhóm.
@@ -266,7 +261,7 @@
   const ACC_ST = { None: ['Chưa có tài khoản', 'gray'], Pending: ['Đang chờ IT duyệt', 'orange'], Active: ['Hoạt động', 'green'], Locked: ['Đã khóa', 'gray'] };
   const tempModal = (title, a) => UI.modal({ title, size: 'md', body: `<div class="c360-rows"><div class="r"><label>Tên đăng nhập</label><span><b>${esc(a.userName || '')}</b></span></div>
       ${a.temporaryPassword ? `<div class="r"><label>Mật khẩu tạm</label><span><b class="mono">${esc(a.temporaryPassword)}</b></span></div>` : ''}</div>
-      <div class="small muted mt">${a.temporaryPassword ? 'Chỉ hiện 1 lần – báo trực tiếp cho nhân viên. Hạn 24 giờ, nhân viên phải đổi mật khẩu khi đăng nhập lần đầu.' : 'Mật khẩu tạm đã gửi cho nhân viên qua bot Telegram.'}</div>` });
+      <div class="small muted mt">${a.temporaryPassword ? 'Chỉ hiện 1 lần – báo trực tiếp cho nhân viên. Hạn 24 giờ, nhân viên phải đổi mật khẩu khi đăng nhập lần đầu.' : 'Đã tạo tài khoản.'}</div>` });
   function accountTab(box, d, id) {
     if (!live()) { box.innerHTML = demoNote; return; }
     const r = list => `<div class="c360-rows">${list.map(([l, v]) => `<div class="r"><label>${esc(l)}</label><span>${v || '<span class="muted">–</span>'}</span></div>`).join('')}</div>`;
@@ -277,23 +272,20 @@
       if (!x.ok) { box.innerHTML = failBox(x.message); return; }
       const a = x.data || {}, st = ACC_ST[a.status] || [a.statusName || a.status, 'gray'], acts = a.actions || [];
       const btn = (k, label, cls = '') => acts.includes(k) ? `<button class="btn ${cls}" data-acc="${k}">${label}</button>` : '';
-      box.innerHTML = `<div class="c360-grid two"><div class="card panel"><h3>Tài khoản web</h3>${r([
+      box.innerHTML = `<div class="card panel"><h3>Tài khoản web</h3>${r([
           ['Trạng thái', UI.tag(st[0], st[1])],
           ['Tên đăng nhập', esc(a.userName)],
           ['Nhóm quyền', esc((a.groups || []).join(', '))],
           ['Nhóm gợi ý theo chức danh', esc((a.suggestedGroups || []).join(', ')) || '<span class="muted">Chưa cấu hình</span>'],
           ['Lần đăng nhập cuối', a.lastLoginAt ? esc(U.dt(a.lastLoginAt)) : '<span class="muted">Chưa ghi nhận (GAP-ACC-01)</span>'],
-          ['Gắn với nhân viên', a.userId ? (a.linked ? UI.tag('Đã gắn', 'green') : UI.tag('Đoán theo mã / bot – cần đối chiếu', 'orange')) : ''],
+          ['Gắn với nhân viên', a.userId ? (a.linked ? UI.tag('Đã gắn', 'green') : UI.tag('Đoán theo mã / SĐT – cần đối chiếu', 'orange')) : ''],
           ['Yêu cầu đang chờ', a.pendingRequestId ? `${esc(a.pendingTypeName || '')} · ${esc(a.pendingRequestNo || '')}` : ''],
         ])}<div class="row-flex mt">${btn('request', I('plus') + ' Đề nghị cấp tài khoản', 'primary')}${btn('create', I('plus') + ' Tạo tài khoản', 'primary')}${btn('reopen', 'Đề nghị mở lại')}${btn('approve', 'Mở yêu cầu duyệt')}${btn('reset', 'Đặt lại mật khẩu')}${btn('lock', 'Khóa tài khoản')}
-          ${can('adm-user') ? '<a href="javascript:void 0" data-go="adm-user" class="small">Mở màn Tài khoản</a>' : ''}</div></div>
-        <div class="card panel"><h3>Bot Telegram</h3>${r([['Liên kết', d.botLinked ? UI.tag('Đã liên kết', 'green') : UI.tag('Chưa liên kết', 'orange')], ['Tài khoản Telegram', esc(d.botUsername)], ['Liên kết lúc', d.botLinkedAt ? esc(U.dt(d.botLinkedAt)) : ''], ['Trạng thái', esc(d.botStatus)]])}
-          ${Store.perm('adm-employee').edit !== false ? `<div class="row-flex mt"><button class="btn primary" data-tg>${I('msg')} Tạo mã liên kết bot</button><span class="small muted">Mã hạn 72 giờ – nhân viên gửi mã cho bot để liên kết.</span></div>` : ''}</div></div>`;
+          ${can('adm-user') ? '<a href="javascript:void 0" data-go="adm-user" class="small">Mở màn Tài khoản</a>' : ''}</div></div>`;
       bindGo(box);
-      const tg = box.querySelector('[data-tg]'); if (tg) tg.onclick = () => tgCode(id);
       const on = (k, fn) => { const el = box.querySelector(`[data-acc="${k}"]`); if (el) el.onclick = fn; };
       // UI-6.55 (D-150 a): cùng hộp tạo tài khoản của màn Nhân viên – tên đăng nhập gợi ý + nhóm theo khối; Nhân sự gửi yêu cầu, IT tạo thẳng.
-      const empArg = () => { const e = emp(d); return { id, fullName: e.FullName, code: e.Code || e.EmployeeCode, positionId: e.PositionId, positionName: d.positionName, unitName: d.organizationUnitName, botLinked: !!d.botLinked }; };
+      const empArg = () => { const e = emp(d); return { id, fullName: e.FullName, code: e.Code || e.EmployeeCode, positionId: e.PositionId, positionName: d.positionName, unitName: d.organizationUnitName }; };
       on('request', () => APP.accountCreate ? APP.accountCreate({ employee: empArg(), mode: 'request', onDone: reload }) : null);
       on('create', () => APP.accountCreate ? APP.accountCreate({ employee: empArg(), mode: 'create', onDone: reload }) : null);
       on('reopen', () => UI.confirm('Gửi IT yêu cầu mở lại tài khoản của nhân viên này?', () => Store.act('Employee/RequestReopen', { json: { employeeId: id } }).then(z => { if (z.ok) { UI.toast('Đã gửi yêu cầu mở lại tài khoản', 'ok'); reload(); } }), { ok: 'Gửi yêu cầu' }));
@@ -310,7 +302,7 @@
     // UI-6.39 (D-120): gộp 2 tab → Nghỉ & đổi ca.
     { label: 'Nghỉ & đổi ca', screen: 'hr-leave', render: (box, d, id) => { box.innerHTML = '<div data-lv></div><div class="mt" data-sw></div>'; leaveTab(box.querySelector('[data-lv]'), d, id); swapTab(box.querySelector('[data-sw]'), d, id); } },
     { label: 'Công việc', render: workTab },
-    { label: 'Tài khoản và bot', render: accountTab },
+    { label: 'Tài khoản', render: accountTab },
     { label: 'Tài liệu', render: (box, d, id) => APP.D360.documentsTab('Employee', Store.perm('adm-employee').edit !== false)(box, d, id) },
     { label: 'Lịch sử', render: APP.D360.historyTab('Employee', true) },
   ];

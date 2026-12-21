@@ -30,7 +30,7 @@ Quyền theo ma trận D-79 (đủ 20 nhóm: `docs/claude/MENU5_MATRIX.md`).
 | Điều hành › Giao việc | `ai-tasks` | S | — | S | — |
 | Điều hành › Bản tin kho buổi sáng | `ai-ban-tin-kho` | X | — | X | — |
 | Điều hành › Nhắc chốt suất | `ai-ban-tin-kd` | X | — | X | — |
-| Điều hành › Dùng bot Trợ lý | `ai-bot-tro-ly` | X | — | X | — |
+| Điều hành › Dùng Trợ lý AI | `ai-bot-tro-ly` | X | — | X | — |
 | Kinh doanh › Khách hàng | `crm-customer` | Q (IX) | Q (IX) | Q (IX) | X |
 | Kinh doanh › Hợp đồng | `crm-contract` | Q (IX) | Q (IX) | Q (IX) | — |
 | Kinh doanh › Đăng ký suất tuần | `crm-order-week` | Q (IX) | Q (IX) | Q (IX) | — |
