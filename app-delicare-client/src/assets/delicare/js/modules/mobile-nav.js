@@ -8,6 +8,7 @@
  *  PWA-10 (anh chốt 21/12/2026): tài khoản quản trị (IsAdmin) không chấm công – vị trí thứ hai của quản trị là Trợ lý AI (nút robot nổi ẩn); mọi tài khoản khác là Chấm công.
  *  PWA-12 (anh chốt 21/12/2026): chỉ quản trị / quản lý (xem được Bảng điều hành) có Trợ lý AI trên điện thoại. Quản lý (không phải quản trị) vẫn chấm công:
  *    Báo cáo · Chấm công · [logo] · Trợ lý AI · Menu – chuông thông báo của quản lý nằm ở đầu trang. Vai trò khác: không có nút Trợ lý AI (nút robot nổi ẩn).
+ *  PWA-15 (anh chốt 21/12/2026): nút Chấm công mở trang Chấm công toàn màn (APP.attendancePage – home.js); khối Công của tôi không còn ở Trang chủ điện thoại.
  *  - Trợ lý AI (cũ): mở khung trò chuyện có sẵn (APP.assistOpen – ai-assist.js, toàn màn hình ở điện thoại); nút robot nổi ẩn ở điện thoại vì đã có mục này.
  *  - Chấm công: hỏi AttendanceEvent/GetMine xem lúc này Vào ca hay Ra ca rồi gọi APP.selfCheck (hr.js) – báo vị trí trước khi ghi.
  *    Tài khoản không gắn nhân viên / hôm nay không có ca → báo bằng lời, không ghi gì.
@@ -51,19 +52,8 @@
   ck.onclick = () => {
     if (adminBar) return openAi();
     if (!Store.isLive) return UI.toast('Chấm công cần dữ liệu thật', 'warn');
-    if (!APP.selfCheck) return APP.go('home');
-    ck.disabled = true;
-    Store.query('AttendanceEvent/GetMine').then(x => {
-      ck.disabled = false;
-      if (!x.ok || !x.data) return UI.toast(UTIL.esc(x.message || 'Tài khoản chưa gắn với nhân viên nên không tự chấm công được'), 'warn');
-      const acts = x.data.allowedActions || [];
-      if (acts.includes('checkOut')) return APP.selfCheck(false, ck);
-      if (acts.includes('checkIn')) return APP.selfCheck(true, ck);
-      // PWA-14: không còn lần chấm nào hôm nay → vẫn mở hộp Chấm công để xin nghỉ / xem đơn.
-      UI.modal({ title: 'Chấm công', size: 'sm', body: `<div class="ck-near ck-ok">${I('pin')}<div>${(x.data.listAssignment || []).length ? 'Hôm nay bạn đã chấm đủ công.' : 'Hôm nay bạn không có ca được phân.'}</div></div>`,
-        foot: '<button class="btn" id="ckMine">Đơn của tôi</button><button class="btn primary" id="ckLv">Xin nghỉ</button>',
-        onMount: (m, close) => { m.querySelector('#ckLv').onclick = () => { close(); if (APP.leaveNew) APP.leaveNew(); }; m.querySelector('#ckMine').onclick = () => { close(); APP.go('hr-my?me=1'); }; } });
-    });
+    // PWA-15: mở trang Chấm công (toàn màn) – vào ca / ra ca, xin nghỉ, đơn của tôi, bảng công, công tháng.
+    if (APP.attendancePage) APP.attendancePage(); else APP.go('home');
   };
 
   // PWA-4: mục đầu theo vai trò – lấy màn đầu tiên tài khoản được vào theo thứ tự dưới đây.

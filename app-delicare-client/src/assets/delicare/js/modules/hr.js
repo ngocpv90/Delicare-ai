@@ -212,6 +212,24 @@
     }).catch(e => { busy(false); geoFail(e); });
   }
   /** PWA-1: Trang chủ điện thoại – đã được cấp quyền vị trí từ trước thì báo sẵn đang ở đâu (không tự bật hộp xin quyền). */
+  /** PWA-15: chấm công ngay trên trang Chấm công – lấy vị trí, báo đang ở điểm nào vào box, bật nút; bấm nút = ghi luôn (không hộp xác nhận thứ hai). */
+  APP.ckInline = (box, isIn, btn, done) => {
+    const say = (html, tone) => { if (box && box.isConnected) box.innerHTML = `<div class="ck-near ck-${tone}">${I('pin')}<div>${html}</div></div>`; };
+    const retry = () => { btn.disabled = false; btn.textContent = 'Thử lại'; btn.onclick = () => { btn.textContent = isIn ? 'Vào ca' : 'Ra ca'; btn.disabled = true; say('Đang lấy vị trí…', 'orange'); APP.ckInline(box, isIn, btn, done); }; };
+    if (!navigator.geolocation || !window.isSecureContext) { say('Thiết bị không hỗ trợ định vị nên không tự chấm công được.', 'red'); return; }
+    navigator.geolocation.getCurrentPosition(pos => {
+      const lat = pos.coords.latitude.toFixed(6), lon = pos.coords.longitude.toFixed(6);
+      Store.query('AttendanceEvent/GetNearest', { latitude: lat, longitude: lon }).then(x => {
+        if (!btn.isConnected) return;
+        const t = nearText(x.ok ? x.data : null, pos.coords.accuracy || 0);
+        say(t[0], t[1]);
+        if (!t[2]) return retry();
+        btn.disabled = false;
+        btn.onclick = () => { btn.disabled = true;
+          Store.act('AttendanceEvent/' + (isIn ? 'CheckIn' : 'CheckOut'), { form: { Latitude: lat, Longitude: lon, SourceChannel: 'GPS' }, tables: AT }).then(r => { if (!r.ok) { btn.disabled = false; return; } checkDone(r.data, isIn); done && done(); }); };
+      });
+    }, e => { say(e && e.code === 1 ? 'Chưa cho phép dùng vị trí – mở cài đặt trình duyệt, cho phép Vị trí cho trang này rồi bấm Thử lại.' : 'Chưa lấy được vị trí – bật định vị, ra chỗ thoáng rồi bấm Thử lại.', 'red'); retry(); }, GEO_OPT);
+  };
   APP.nearHint = box => {
     if (!box || !navigator.geolocation || !window.isSecureContext || !navigator.permissions) return;
     navigator.permissions.query({ name: 'geolocation' }).then(p => {
