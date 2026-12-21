@@ -2697,3 +2697,5 @@ a.hm-k:hover{border-color:var(--green)}
 .ckp .ckp-today{flex-direction:column;align-items:stretch}
 .ckp .ckp-go{width:100%;min-height:60px;font-size:18px;font-weight:600;justify-content:center;border-radius:12px}
 .ckp .ckp-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.ckp .ckp-acts .btn{min-height:44px;justify-content:center;padding:0 6px}
+/* ATT-PHOTO-2: khung camera chấm công */
+.ck-cam video{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;background:#111;transform:scaleX(-1)}

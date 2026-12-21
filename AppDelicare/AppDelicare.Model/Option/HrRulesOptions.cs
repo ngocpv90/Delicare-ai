@@ -16,7 +16,7 @@ namespace AppDelicare.Model.Option
         /// <summary>true = chấm GPS ngoài bán kính bếp bị chặn (không ghi); false = vẫn ghi với IsValid = false + cảnh báo (HR xem lại trên bảng công).</summary>
         public bool RejectOutsideRadius { get; set; }
         /// <summary>ATT-PHOTO-1 (anh chốt 21/12/2026): true = tự chấm công bằng vị trí trên web / ứng dụng phải kèm ảnh chụp tại chỗ (chống giả vị trí, chấm hộ).
-        /// Không áp cho bot, máy chấm công, chấm hộ, QR.</summary>
+        /// Áp cả kênh bot (ATT-PHOTO-2 – bot không gửi được ảnh nên không tự chấm được). Không áp cho máy chấm công, chấm hộ, QR.</summary>
         public bool RequireCheckPhoto { get; set; }
         /// <summary>Bán kính mặc định (m) khi trạm bếp có tọa độ nhưng chưa nhập RadiusMeters.</summary>
         public decimal DefaultRadiusMeters { get; set; } = 150m;
