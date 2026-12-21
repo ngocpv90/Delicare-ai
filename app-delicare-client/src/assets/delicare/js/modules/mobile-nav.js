@@ -3,7 +3,9 @@
  *  PWA-4 (anh chốt 21/12/2026): bỏ mục "Việc" – mục đầu là màn làm việc chính của vai trò, mỗi vai trò một biểu tượng riêng
  *    (tài xế → Chuyến, bếp → Bếp, đóng gói, sơ chế, kho…); quản trị / quản lý (xem được Bảng điều hành) → Báo cáo.
  *    Chọn theo quyền màn đang có (Store.perm), không theo tên nhóm; không khớp vai trò nào → giữ "Việc". Việc cần làm vẫn ở Trang chủ (logo).
- *  - Trợ lý AI: mở khung trò chuyện có sẵn (APP.assistOpen – ai-assist.js, toàn màn hình ở điện thoại); nút robot nổi ẩn ở điện thoại vì đã có mục này.
+ *  PWA-7 (anh chốt 21/12/2026): nút tròn ở giữa = Trang chủ. Thứ tự: [Mục theo vai trò] · Chấm công · [Trang chủ] · Thông báo · Menu.
+ *    Trợ lý AI trở lại nút robot nổi (góc phải, phía trên thanh dưới) vì thanh chỉ có 5 chỗ.
+ *  - Trợ lý AI (cũ): mở khung trò chuyện có sẵn (APP.assistOpen – ai-assist.js, toàn màn hình ở điện thoại); nút robot nổi ẩn ở điện thoại vì đã có mục này.
  *  - Chấm công: hỏi AttendanceEvent/GetMine xem lúc này Vào ca hay Ra ca rồi gọi APP.selfCheck (hr.js) – báo vị trí trước khi ghi.
  *    Tài khoản không gắn nhân viên / hôm nay không có ca → báo bằng lời, không ghi gì.
  *  - Thông báo / Menu: bấm hộ đúng nút chuông và nút ☰ của khung (không dựng danh sách thứ hai). Số trên chuông lấy từ #notifyCount. */
@@ -15,7 +17,7 @@
   bar.id = 'dcTabbar'; bar.className = 'dc-tabbar'; bar.setAttribute('aria-label', 'Điều hướng nhanh');
   bar.innerHTML = `<a class="tb-i" data-tb="role" href="${APP.href('home?tab=todo')}">${I('clipboard')}<span>Việc</span></a>
     <button type="button" class="tb-i" data-tb="ck" id="tbCheck">${I('pin')}<span>Chấm công</span></button>
-    <button type="button" class="tb-i" data-tb="ai">${I('msg')}<span>Trợ lý AI</span></button>
+    <div class="tb-mid"><a class="tb-ck" data-tb="home" href="${APP.href('home')}" aria-label="Trang chủ">${I('home')}</a><span>Trang chủ</span></div>
     <button type="button" class="tb-i" data-tb="bell">${I('bell')}<span>Thông báo</span><b class="tb-n" id="tbCount" hidden></b></button>
     <button type="button" class="tb-i" data-tb="menu">${I('menu')}<span>Menu</span></button>`;
   wrap.appendChild(bar);
@@ -24,7 +26,6 @@
   const click = id => { const e = document.getElementById(id); if (e) e.click(); };
   bar.querySelector('[data-tb="bell"]').onclick = () => click('notificationBtn');
   bar.querySelector('[data-tb="menu"]').onclick = e => { e.stopPropagation(); click('collapseBtn'); };
-  bar.querySelector('[data-tb="ai"]').onclick = () => { if (!APP.assistOpen || APP.assistOpen() === false) UI.toast('Tài khoản chưa được cấp quyền dùng Trợ lý AI. Vui lòng liên hệ quản trị viên.', 'warn'); };
 
   const ck = bar.querySelector('#tbCheck');
   ck.onclick = () => {
