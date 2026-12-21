@@ -153,7 +153,7 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
         const b = x.ok ? x.data : null; st.board = b;
         const src = (b && b.listSource) || [];
         // HOME-1.1: Tin báo / Chờ người khác có cả khi tài khoản không có nguồn việc (việc được giao – D-200 h) → vẫn dựng khung.
-        if (opt && opt.compact) { if (!b) { host.innerHTML = '<div class="muted small">Không tải được việc cần làm</div>'; return; } render(); return; }
+        if (opt && opt.compact) { if (!b) { host.innerHTML = '<div class="muted small">Không tải được việc cần làm</div>'; if (opt.onCount) opt.onCount(null); return; } render(); return; }
         if (!src.length && !(b && ((b.listNews || []).length || (b.listWait || []).length))) { host.innerHTML = ''; if (me) me.open = true; return; }
         const jobs = [];
         if (src.includes('SALES')) jobs.push(Store.query('Order/GetNotice', { MealDate: U.day(b.mealDate), Mine: true }).then(n => { st.notice = (n.ok && n.data && n.data.listCustomer) || []; }));
@@ -231,16 +231,29 @@ details.mt-me>summary{cursor:pointer;font-size:13px;font-weight:700;color:#6b7a7
     const MAX_ROWS = 20;
     const simple = (rows, heads, empty) => rows.length ? `<div class="table-wrap"><table class="table mt-tb"><thead><tr>${heads.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>` : `<div class="mt-empty">${empty}</div>`;
 
-    // HOME-1.4 (D-200 c): khối ② – 5 con số (cần làm · quá hạn · trong 2 giờ · chờ người khác · tin báo) + 4 việc gấp nhất, làm tại chỗ.
+    // HOME-2 (D-210 e – mockup trang-chu-v9): khối Việc tôi cần làm của Trang chủ – tab Tất cả · Quá hạn · Trong 2 giờ (số trong viên tròn);
+    // dòng: vạch màu theo độ gấp · tên việc · nhãn (Quá hạn đỏ · Trong 2 giờ cam · Hôm nay xanh dương) · hạn · MỘT nút làm tại chỗ (nút chính khi quá hạn).
+    // opt.onCount({ total, late, soon }) → thẻ chỉ số Trang chủ. Danh sách đủ (#/home?tab=todo) không đổi.
+    const C_MAX = 6;
     function compact() {
-      const b = st.board, tasks = b.listTask || [], now = d0(b.now);
-      const late = tasks.filter(t => t.dueAt && d0(t.dueAt) < now).length;
-      const soon = tasks.filter(t => t.dueAt && d0(t.dueAt) >= now && d0(t.dueAt) - now <= 7200000).length;
-      const rank = t => (t.dueAt && d0(t.dueAt) < now ? 0 : t.urgency === 'HIGH' ? 1 : 2) * 1e13 + (t.dueAt ? d0(t.dueAt).getTime() : 9e12);
-      const top = tasks.map((t, i) => [t, i]).sort((x, y) => rank(x[0]) - rank(y[0])).slice(0, 4);
-      const k = (n, l, tone, tab) => `<a class="hm-k ${n && tone ? tone : ''}" href="${APP.href('home?tab=' + tab)}"><b>${U.num(n)}</b><span>${l}</span></a>`;
-      host.innerHTML = `<div class="hm-kp">${k(tasks.length, 'cần làm', '', 'todo')}${k(late, 'quá hạn', 'r', 'todo')}${k(soon, 'trong 2 giờ', 'o', 'todo')}${k((b.listWait || []).length, 'chờ người khác', '', 'wait')}${k((b.listNews || []).length, 'tin báo', 'b', 'news')}</div>`
-        + (top.length ? `<div class="table-wrap"><table class="table mt-tb hm-tb"><tbody>${top.map(([t, i]) => row(t, i)).join('')}</tbody></table></div>` : '<div class="mt-empty"><b>Không còn việc cần làm</b></div>');
+      const b = st.board, tasks = b.listTask || [], now = d0(b.now), today = U.day(b.now);
+      const lv = t => (t.dueAt && d0(t.dueAt) < now ? 'late' : t.dueAt && d0(t.dueAt) - now <= 7200000 ? 'soon' : t.dueAt && U.day(t.dueAt) === today ? 'today' : t.urgency === 'HIGH' ? 'soon' : '');
+      const all = tasks.map((t, i) => [t, i, lv(t)]);
+      const late = all.filter(x => x[2] === 'late'), soon = all.filter(x => x[2] === 'soon');
+      if (opt.onCount) opt.onCount({ total: tasks.length, late: late.length, soon: soon.length });
+      const tab = ['all', 'late', 'soon'].includes(st.ctab) ? st.ctab : 'all';
+      const rank = x => ({ late: 0, soon: 1, today: 2 }[x[2]] ?? 3) * 1e13 + (x[0].dueAt ? d0(x[0].dueAt).getTime() : 9e12);
+      const list = (tab === 'late' ? late : tab === 'soon' ? soon : all).slice().sort((x, y) => rank(x) - rank(y));
+      const TAG = { late: ['Quá hạn', 'red'], soon: ['Trong 2 giờ', 'orange'], today: ['Hôm nay', 'blue'] };
+      const due = t => (t.dueAt ? (U.day(t.dueAt) === today ? 'hạn ' + hm(t.dueAt) : 'hạn ' + dm(t.dueAt) + (hm(t.dueAt) !== '00:00' ? ' ' + hm(t.dueAt) : '')) : '');
+      const one = (t, i, l) => { const a = actsOf(t, i).filter(x => x.primary).pop() || actsOf(t, i)[0]; return a ? `<button class="btn sm ${l === 'late' ? 'primary' : ''}" data-kt="${a.key}">${esc(a.label)}</button>` : ''; };
+      const tabs = [['all', 'Tất cả', all.length], ['late', 'Quá hạn', late.length], ['soon', 'Trong 2 giờ', soon.length]];
+      host.innerHTML = `<div class="tabs hm-tabs" role="tablist">${tabs.map(([k, l, n]) => `<button type="button" class="tab ${k === tab ? 'active' : ''}" data-ctab="${k}">${l} <span class="badge ${k === 'late' && n ? 'red' : ''}">${U.num(n)}</span></button>`).join('')}</div>`
+        + (list.length ? `<div class="hm-tasks">${list.slice(0, C_MAX).map(([t, i, l]) => `<div class="hm-task ${l}"><span class="bar"></span><div class="hm-tt"><b>${esc(t.title)}</b><div class="hm-mt">${TAG[l] ? UI.tag(TAG[l][0], TAG[l][1]) : ''}<span>${esc(due(t) || t.sourceName || '')}</span></div></div>${one(t, i, l)}</div>`).join('')}</div>`
+            + (list.length > C_MAX ? `<div class="small muted hm-more-n">Còn ${U.num(list.length - C_MAX)} việc</div>` : '')
+          : `<div class="hm-empty"><span class="kpi-icon green">${I('ok')}</span><div><b>${tab === 'all' ? 'Bạn đã xong hết việc' : 'Không có việc ' + (tab === 'late' ? 'quá hạn' : 'trong 2 giờ')}</b><div class="small muted">Việc mới sẽ hiện ở đây.</div></div></div>`)
+        + `<div class="hm-more"><a class="btn sm" href="${APP.href('home?tab=todo')}">Xem tất cả việc ›</a></div>`;
+      host.querySelectorAll('[data-ctab]').forEach(x => x.onclick = () => { st.ctab = x.dataset.ctab; compact(); });
       bind();
     }
 

@@ -1,6 +1,6 @@
 /* HOME-1.4 (D-200 – mockup docs/frontend-handoff/assets/trang-chu bản 4): Trang chủ (#/home) – trang đầu sau đăng nhập của MỌI tài khoản.
  * 4 khối tải riêng (lỗi một khối không làm hỏng trang – D-200 j):
- *  ① Tổng quan hoạt động – Agent/GetHomeFlow (12 bước QT-SX-01, chỉ đọc; khâu của tôi viền nét đứt; khâu vàng / đỏ: một con số to + đơn vị)
+ *  ① Cần xử lý hôm nay (HOME-2, D-210 d – thay Tổng quan hoạt động) – Agent/GetHomeFlow: khâu vàng / đỏ, số to + đơn vị; hộp Cả chuỗi 12 khâu
  *  ② Việc tôi cần làm – APP.myTasks(compact) (MyTask/GetMine – làm tại chỗ; Xem tất cả → #/home?tab=todo = danh sách đủ của màn hr-my cũ)
  *  ③ Công của tôi – AttendanceEvent/GetMyMonth + Vào ca / Ra ca (APP.selfCheck – hr.js); tài khoản không có hồ sơ nhân viên → ẩn khối
  *  ④ Việc được giao – WorkTask/GetBoard · Create · Accept · Done · Nudge (một bảng việc chung: việc Agent + việc lãnh đạo giao)
@@ -32,7 +32,6 @@
   const srcTag = t => (t.sourceType === 'MANUAL' ? UI.tag('Giao bởi ' + (t.assignedByName || ''), 'blue') : t.sourceType === 'QA_ASK' ? UI.tag('Câu hỏi Trợ lý', 'purple') : UI.tag('Agent', 'green'));
   const whoTxt = t => (t.assigneeUserName ? esc(t.assigneeUserName) : t.assigneeGroupName ? 'Vai: ' + esc(t.assigneeGroupName) : '–');
   const TABLES = ['WorkTask', 'DocumentFile'];
-  const card = (title, sub, acts, body, cls) => `<section class="card panel hm-card ${cls || ''}"><div class="panel-head"><div><div class="panel-title">${title}</div>${sub ? `<div class="panel-desc">${sub}</div>` : ''}</div>${acts ? `<div class="row-flex">${acts}</div>` : ''}</div>${body}</section>`;
 
   // ------------------------------------------------------------------ Thao tác việc được giao (dùng chung Trang chủ + Giao việc)
   const act = (path, form, okText, after) => Store.act(path, { form, tables: TABLES }).then(r => { if (!r.ok) return; UI.toast(esc((r.res && r.res.responseMessage) || okText), 'ok'); after && after(); });
@@ -102,89 +101,142 @@
   }
   APP.workTaskAssign = assignDialog;
 
-  // ------------------------------------------------------------------ ① Tổng quan hoạt động
-  // lớp trạng thái tiền tố s- (app.css có .warn / .bad chung tô màu chữ)
-  const FL = { OK: ['Đạt', 's-ok', '✓'], RUN: ['Đang chạy', 's-run', '▸'], WARN: ['Cần chú ý', 's-warn', '!'], BAD: ['Có vấn đề', 's-bad', '✕'], WAIT: ['Chờ dữ liệu', 's-off', '…'] };
-  function overview(box, st) {
-    const d = st.flow, all = st.all || d.all, steps = all ? d.listStep : d.listStep.filter(s => (d.listScope || []).includes(s.no));
-    const cnt = k => steps.filter(s => s.status === k).length;
+  // ================================================================== HOME-2 (D-210 – mockup trang-chu-v9): giao diện theo khung + màu ứng dụng
+  // Chỉ giao diện: 4 nguồn API như HOME-1 (GetHomeFlow · MyTask/GetMine · GetMyMonth · WorkTask/GetBoard), tải riêng – lỗi một nguồn chỉ hỏng khối đó.
+  // Màu: lớp .kpi-icon.green/blue/purple/orange/red + biến --*-soft có sẵn; CSS riêng tiền tố hm- (D-189).
+  const FL = { OK: ['Đạt', 'green'], RUN: ['Đang chạy', 'blue'], WARN: ['Cần chú ý', 'orange'], BAD: ['Có vấn đề', 'red'], WAIT: ['Chờ dữ liệu', 'gray'] };
+  const hhmm = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+  /** Khối Trang chủ: ô biểu tượng cùng màu với thẻ chỉ số của nó (D-210 i). */
+  const blk = (color, icon, title, desc, acts, body) => `<section class="card hm-blk"><div class="hm-ph"><span class="kpi-icon ${color} hm-pic">${I(icon)}</span><div class="hm-pt"><h2>${title}</h2>${desc ? `<div class="hm-desc">${desc}</div>` : ''}</div>${acts ? `<div class="hm-pa">${acts}</div>` : ''}</div><div class="hm-pb">${body}</div></section>`;
+  const empty = (title, sub) => `<div class="hm-empty"><span class="kpi-icon green">${I('ok')}</span><div><b>${title}</b>${sub ? `<div class="small muted">${sub}</div>` : ''}</div></div>`;
+  const dot = (c, t) => `<span class="hm-dot ${c}"><i></i>${t}</span>`;
+
+  // ------------------------------------------------------------------ 4 thẻ chỉ số (UI.kpi gọn + dòng phụ chấm màu)
+  function flowInfo(st) {
+    const d = st.flow; if (!d) return null;
+    const scoped = !d.all && !st.all, steps = scoped ? (d.listStep || []).filter(s => (d.listScope || []).includes(s.no)) : (d.listStep || []);
     const probs = steps.filter(s => s.status === 'BAD' || s.status === 'WARN').sort((a, b) => (a.status === 'BAD' ? 0 : 1) - (b.status === 'BAD' ? 0 : 1) || a.no - b.no);
-    const v = cnt('BAD') ? ['s-bad', 'Có vấn đề', `${cnt('BAD')} khâu có vấn đề${cnt('WARN') ? ' · ' + cnt('WARN') + ' khâu cần chú ý' : ''}`] : cnt('WARN') ? ['s-warn', 'Cần chú ý', `${cnt('WARN')} khâu cần chú ý`] : ['s-ok', 'Ổn', 'Mọi khâu đạt hoặc đang chạy đúng tiến độ'];
-    const mine = new Set(d.listMine || []);
-    const sub = (all ? 'Cả chuỗi 12 khâu, đơn hàng → báo cáo' : 'Các khâu liên quan tới bộ phận của bạn') + (d.all ? '' : ` · <button type="button" class="hm-link" data-all>${st.all ? 'Chỉ khâu của tôi' : 'Xem cả chuỗi'}</button>`);
-    const open = s => (s.canOpen ? `<a class="btn sm" href="${APP.href(s.screen)}">Mở ›</a>` : '');
-    const sel = st.step && !probs.some(s => s.no === st.step) ? steps.find(s => s.no === st.step) : null;
-    box.innerHTML = card('Tổng quan hoạt động hôm nay', sub, '', `
-      <div class="hm-verdict ${v[0]}"><span class="vi">${v[0] === 's-ok' ? '✓' : v[0] === 's-bad' ? '✕' : '!'}</span><div><b>${v[1]}</b><span>${v[2]}</span></div></div>
-      <div class="hm-chain" role="list" aria-label="Trạng thái từng khâu">${steps.map(s => `<button type="button" role="listitem" class="hm-ch ${FL[s.status] ? FL[s.status][1] : 's-off'} ${mine.has(s.no) ? 's-me' : ''} ${st.step === s.no ? 'on' : ''}" data-step="${s.no}" title="${esc(s.name)}: ${esc((FL[s.status] || [s.status])[0])}"><span class="ci">${(FL[s.status] || [, , '…'])[2]}</span><span class="cn">${esc(s.name)}</span></button>`).join('')}</div>
-      <div class="hm-lg">${Object.keys(FL).filter(k => cnt(k)).map(k => `<span><i class="dt ${FL[k][1]}"></i>${FL[k][0]} <b>${cnt(k)}</b></span>`).join('')}${mine.size ? '<span><i class="dt s-me"></i>Khâu của tôi</span>' : ''}</div>
-      ${probs.length ? `<div class="hm-probs">${probs.map(s => `<article class="hm-pi ${FL[s.status][1]} ${st.step === s.no ? 'on' : ''}" id="hmSt${s.no}"><div class="pn">${s.keyNumber != null ? `<b>${U.num(s.keyNumber)}</b><span>${esc(s.keyUnit || '')}</span>` : `<b>${FL[s.status][2]}</b><span>${esc(FL[s.status][0].toLowerCase())}</span>`}</div><div class="pt"><div class="small muted">${esc(s.name)} · ${esc(s.dept || '')} ${UI.tag(FL[s.status][0], s.status === 'BAD' ? 'red' : 'orange')}</div><div>${esc(s.note || '')}</div><div class="small muted">Phụ trách: <b>${esc(s.agentName ? s.dept : s.dept)}</b></div></div>${open(s)}</article>`).join('')}</div>` : '<div class="mt-empty">Không có khâu nào cần chú ý.</div>'}
-      ${sel ? `<div class="hm-det ${FL[sel.status] ? FL[sel.status][1] : ''}"><div><b>${esc(sel.name)}</b> ${UI.tag((FL[sel.status] || [sel.status])[0], sel.status === 'OK' ? 'green' : 'blue')}<div>${esc(sel.note || '')}</div><div class="small muted">Phụ trách: ${esc(sel.dept || '')}</div></div>${open(sel)}</div>` : ''}`, 'hm-ov');
-    box.querySelectorAll('[data-step]').forEach(b => b.onclick = () => { st.step = +b.dataset.step; overview(box, st); const e = box.querySelector('#hmSt' + st.step); if (e && e.scrollIntoView) e.scrollIntoView({ block: 'nearest' }); });
-    const a = box.querySelector('[data-all]'); if (a) a.onclick = () => { st.all = !st.all; overview(box, st); };
+    const nb = probs.filter(s => s.status === 'BAD').length;
+    return { scoped, steps, probs, nb, nw: probs.length - nb, den: steps.length };
   }
-
-  // ------------------------------------------------------------------ ③ Công của tôi
-  const CAL = d => (d.isFuture ? ['f', ''] : d.onLeave ? ['p', 'P'] : d.absent ? ['v', 'V'] : d.late ? ['m', 'M'] : d.present ? ['ok', '✓'] : d.hasShift ? ['w', '·'] : ['n', '']);
-  function cong(box) {
-    Store.query('AttendanceEvent/GetMyMonth').then(x => {
-      if (!box.isConnected) return;
-      if (!x.ok || !x.data) { box.innerHTML = card('Công của tôi', '', '', `<div class="muted small">${fail(x)}</div>`); return; }
-      const d = x.data;
-      if (!d.hasEmployee) { box.hidden = true; return; } // D-200 d: không có hồ sơ nhân viên → ẩn khối
-      const t = (d.listToday || [])[0];
-      const today = !t ? '<div><span class="small muted">Hôm nay</span><div>Không có ca</div></div>'
-        : `<div><span class="small muted">Hôm nay · ${esc(t.shiftName || t.shiftCode || '')} ${esc(U.time(t.plannedStart))} – ${esc(U.time(t.plannedEnd))}</span><div>${t.checkInAt ? `Vào ca <b>${esc(U.time(t.checkInAt))}</b>${t.lateMinutes ? ' ' + UI.tag('muộn ' + t.lateMinutes + ' phút', 'orange') : ''}${t.checkOutAt ? ` · Ra ca <b>${esc(U.time(t.checkOutAt))}</b>` : ' · chưa ra ca'}` : UI.tag('Chưa vào ca', 'orange')}</div></div>`
-          + (!t.checkInAt ? '<button class="btn primary" data-ck="in">Vào ca</button>' : !t.checkOutAt ? '<button class="btn" data-ck="out">Ra ca</button>' : UI.tag('Đủ công', 'green'));
-      const m = d.month ? new Date(String(d.month).slice(0, 10) + 'T00:00') : new Date();
-      const lead = (m.getDay() + 6) % 7;
-      const k = (n, l, tone) => `<div class="hm-k ${n && tone ? tone : ''}"><b>${n}</b><span>${l}</span></div>`;
-      box.innerHTML = card('Công của tôi', '', '<button class="btn sm" data-ts>Bảng công ›</button>', `<div class="hm-today">${today}</div>
-        <div class="small mt mb"><b>Tháng ${pad(m.getMonth() + 1)}/${m.getFullYear()}</b> (đến ${esc(U.date(d.today).slice(0, 5))})</div>
-        <div class="hm-kp k5">${k(`${d.workedDays}<small>/${d.scheduledDays}</small>`, 'ngày công')}${k(U.num(d.workedHours, 1), 'giờ công')}${k(d.lateCount, 'lần muộn', 'o')}${k(d.absentCount, 'vắng', 'r')}${k(d.leaveDaysUsedYear, 'ngày phép (năm)')}</div>
-        <div class="hm-cal"><span class="hd">T2</span><span class="hd">T3</span><span class="hd">T4</span><span class="hd">T5</span><span class="hd">T6</span><span class="hd">T7</span><span class="hd">CN</span>${'<span class="hm-cd hm-c-x"></span>'.repeat(lead)}${(d.listDay || []).map(x => { const c = CAL(x); return `<span class="hm-cd hm-c-${c[0]} ${U.day(x.date) === U.day(d.today) ? 'td' : ''}" title="${esc(U.date(x.date))}${x.shiftCodes ? ' · ca ' + esc(x.shiftCodes) : ''}">${c[1]}</span>`; }).join('')}</div>
-        <div class="small muted hm-cl"><span><i class="hm-cd hm-c-ok"></i>đủ</span><span><i class="hm-cd hm-c-m"></i>muộn</span><span><i class="hm-cd hm-c-v"></i>vắng</span><span><i class="hm-cd hm-c-p"></i>phép</span><span><i class="hm-cd hm-c-w"></i>có ca, chưa chấm</span><span><i class="hm-cd hm-c-n"></i>không có ca</span></div>`);
-      box.querySelectorAll('[data-ck]').forEach(b => b.onclick = () => (APP.selfCheck ? APP.selfCheck(b.dataset.ck === 'in', b) : APP.go('home?tab=todo')));
-      box.querySelector('[data-ts]').onclick = () => UI.modal({ title: 'Bảng công của tôi – tháng ' + pad(m.getMonth() + 1) + '/' + m.getFullYear(), size: 'md',
-        body: `<div class="table-wrap" style="max-height:460px"><table class="table dc-table dt"><thead><tr><th>Ngày</th><th>Ca</th><th>Công</th><th class="num">Giờ công</th></tr></thead><tbody>${(d.listDay || []).filter(x => x.hasShift || x.onLeave).map(x => `<tr><td>${esc(U.date(x.date))}</td><td>${esc(x.shiftCodes || '')}</td><td>${x.isFuture ? '<span class="muted">chưa tới</span>' : x.onLeave ? UI.tag('Phép', 'blue') : x.absent ? UI.tag('Vắng', 'red') : x.late ? UI.tag('Muộn', 'orange') : x.present ? UI.tag(x.missingCheckOut ? 'Thiếu ra ca' : 'Đủ', x.missingCheckOut ? 'orange' : 'green') : '<span class="muted">chưa chấm</span>'}</td><td class="num">${x.workedMinutes ? U.num(x.workedMinutes / 60, 1) : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Tháng này chưa có ca</td></tr>'}</tbody></table></div>` });
+  const withFoot = (html, foot) => html.replace(/<\/div><\/article>$/, `<div class="hm-kf">${foot}</div></div></article>`);
+  // Bấm thẻ → cuộn tới khối (data-hmgo riêng: data-go chung của app.js finish() sẽ chuyển màn).
+  const KPI = (go, ...a) => UI.kpi(...a).replace('<article class="card kpi ', `<article data-hmgo="${go}" role="link" tabindex="0" class="card kpi link `);
+  function drawKpis(el, st) {
+    const box = el.querySelector('[data-hm-kpi]'); if (!box) return;
+    const f = flowInfo(st), t = st.tc, b = st.board, m = st.month;
+    const cards = [];
+    cards.push(f ? withFoot(KPI('flow', 'Hoạt động hôm nay', U.num(f.nb + f.nw), `/ ${f.den} khâu`, f.nb || f.nw ? 'alert' : 'flow', f.nb ? 'red' : f.nw ? 'orange' : 'green', null),
+      f.nb || f.nw ? (f.nb ? dot('red', f.nb + ' có vấn đề') : '') + (f.nw ? dot('orange', f.nw + ' cần chú ý') : '') : dot('green', 'Mọi khâu ổn'))
+      : KPI('flow', 'Hoạt động hôm nay', st.flowErr ? '–' : '', '', 'flow', 'green', null));
+    cards.push(t ? withFoot(KPI('todo', 'Việc tôi cần làm', U.num(t.total), 'việc', 'clipboard', 'blue', null),
+      t.late || t.soon ? (t.late ? dot('red', t.late + ' quá hạn') : '') + (t.soon ? dot('orange', t.soon + ' trong 2 giờ') : '') : dot('green', 'Không có việc gấp'))
+      : KPI('todo', 'Việc tôi cần làm', '', '', 'clipboard', 'blue', null));
+    if (b) {
+      const open = [...(b.listMine || []), ...(b.listSent || [])].filter(x => x.status === 'NEW' || x.status === 'DOING');
+      const od = open.filter(x => x.isOverdue).length;
+      cards.push(withFoot(KPI('asg', 'Việc được giao', U.num(open.length), 'đang mở', 'users', 'purple', null), od ? dot('red', od + ' quá hạn') : dot('green', 'Đúng hạn')));
+    } else cards.push(KPI('asg', 'Việc được giao', '', '', 'users', 'purple', null));
+    if (m && m.hasEmployee) {
+      const mo = m.month ? new Date(String(m.month).slice(0, 10) + 'T00:00') : new Date();
+      cards.push(withFoot(KPI('att', 'Công tháng ' + (mo.getMonth() + 1), `${U.num(m.workedDays)}`, `/ ${U.num(m.scheduledDays)} ngày`, 'calendar', 'green', null),
+        (m.lateCount ? dot('orange', m.lateCount + ' lần muộn') : dot('green', 'Đủ công')) + dot('muted', U.num(m.workedHours, 1) + ' giờ')));
+    } else if (!m) cards.push(KPI('att', 'Công tháng', '', '', 'calendar', 'green', null));
+    box.innerHTML = UI.kpis(cards, 'compact hm-kpis');
+    box.querySelectorAll('.kpi[data-hmgo]').forEach(k => k.onclick = k.onkeydown = e => {
+      if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      const to = el.querySelector('[data-hm-' + k.dataset.hmgo + ']'); if (to && !to.hidden && to.scrollIntoView) to.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   }
 
-  // ------------------------------------------------------------------ ④ Việc được giao
-  function assigned(box, st) {
+  // ------------------------------------------------------------------ Cần xử lý hôm nay (thay Tổng quan hoạt động – sửa D-200 b)
+  function drawFlow(el, st) {
+    const box = el.querySelector('[data-hm-flow]'), d = st.flow, f = flowInfo(st);
+    const color = f.nb ? 'red' : f.nw ? 'orange' : 'green';
+    const tabs = d.all ? '' : `<div class="tabs hm-tabs" role="tablist">${[[false, 'Bộ phận tôi'], [true, 'Toàn chuỗi']].map(([v, l]) => `<button type="button" class="tab ${!!st.all === v ? 'active' : ''}" data-hsa="${v}">${l}</button>`).join('')}</div>`;
+    const row = s => {
+      const bad = s.status === 'BAD', tag = s.canOpen ? 'a' : 'div';
+      return `<${tag} class="hm-ar ${bad ? 'bad' : 'warn'}"${s.canOpen ? ` href="${APP.href(s.screen)}"` : ''}><span class="hm-sv">${bad ? '✕' : '!'}</span>`
+        + `<span class="hm-at"><b>${esc(s.note || FL[s.status][0])}</b><span>${esc(s.name)}${s.dept ? ' · ' + esc(s.dept) : ''}</span></span>`
+        + `<span class="hm-an">${s.keyNumber != null ? `<b>${U.num(s.keyNumber)}</b><span>${esc(s.keyUnit || '')}</span>` : `<span>${esc(FL[s.status][0].toLowerCase())}</span>`}</span>`
+        + `<span class="hm-chev">${s.canOpen ? '›' : ''}</span></${tag}>`;
+    };
+    box.innerHTML = blk(color, f.nb || f.nw ? 'alert' : 'flow', 'Cần xử lý hôm nay', (f.scoped ? 'Khâu của bộ phận bạn và khâu liền kề' : 'Cả chuỗi 12 khâu') + ' · cập nhật ' + hhmm(),
+      '<button type="button" class="btn sm" data-hchain>Cả chuỗi 12 khâu ›</button>',
+      tabs + (f.probs.length ? `<div class="hm-ars">${f.probs.map(row).join('')}</div>` : empty('Không có khâu cần xử lý', 'Các khâu đang chạy đúng kế hoạch.')));
+    box.querySelectorAll('[data-hsa]').forEach(b => b.onclick = () => { st.all = b.dataset.hsa === 'true'; drawFlow(el, st); drawKpis(el, st); });
+    box.querySelector('[data-hchain]').onclick = () => chainDialog(d);
+  }
+  function chainDialog(d) {
+    const mine = new Set(d.listMine || []), flowOk = Store.perm('ai-flow').access !== false;
+    UI.modal({ title: 'Chuỗi 12 khâu hôm nay', sub: 'Đơn hàng → báo cáo cuối ngày · cập nhật ' + hhmm(), size: 'md',
+      body: `<div class="hm-chain">${(d.listStep || []).map(s => `<div class="hm-cr"><span class="muted small">${s.no}</span><span>${esc(s.name)}${mine.has(s.no) ? ' <span class="small muted">· khâu của tôi</span>' : ''}</span>${UI.tag((FL[s.status] || [s.status])[0], (FL[s.status] || [, 'gray'])[1])}</div>`).join('')}</div>`,
+      foot: `<button class="btn" data-close>Đóng</button>${flowOk ? `<a class="btn primary" href="${APP.href('ai-flow')}" data-hflow>Mở Luồng liên phòng</a>` : ''}`,
+      onMount: (m, close) => { const a = m.querySelector('[data-hflow]'); if (a) a.addEventListener('click', () => close()); } });
+  }
+
+  // ------------------------------------------------------------------ Công của tôi
+  const CAL = d => (d.isFuture ? 'f' : d.onLeave ? 'p' : d.absent ? 'v' : d.late ? 'm' : d.present ? 'ok' : d.hasShift ? 'w' : 'n');
+  function drawCong(el, st) {
+    const box = el.querySelector('[data-hm-att]'), d = st.month;
+    if (!d.hasEmployee) { box.hidden = true; return; } // D-200 d: không có hồ sơ nhân viên → ẩn khối
+    const t = (d.listToday || [])[0];
+    const today = `<div class="hm-today"><div class="hm-tdt"><div class="hm-tlb">Hôm nay${t ? ' · ' + esc(t.shiftName || t.shiftCode || '') + ' ' + esc(U.time(t.plannedStart)) + ' – ' + esc(U.time(t.plannedEnd)) : ''}</div>`
+      + (!t ? '<b>Không có ca</b>' : t.checkInAt ? `<b>Vào ${esc(U.time(t.checkInAt))}</b> <span class="small">· ${t.checkOutAt ? 'ra ' + esc(U.time(t.checkOutAt)) : 'chưa ra ca'}</span>${t.lateMinutes ? ' ' + UI.tag('muộn ' + t.lateMinutes + ' phút', 'orange') : ''}` : '<b>Chưa vào ca</b>')
+      + `</div>${!t ? '' : !t.checkInAt ? '<button class="btn primary sm" data-ck="in">Vào ca</button>' : !t.checkOutAt ? '<button class="btn primary sm" data-ck="out">Ra ca</button>' : UI.tag('Đủ ca', 'green')}</div>`;
+    const m = d.month ? new Date(String(d.month).slice(0, 10) + 'T00:00') : new Date();
+    const lead = (m.getDay() + 6) % 7;
+    const ms = (c, v, l) => `<div class="hm-ms ${c}"><b>${v}</b><span>${l}</span></div>`;
+    box.innerHTML = blk('green', 'calendar', 'Công của tôi', 'Tháng ' + pad(m.getMonth() + 1) + '/' + m.getFullYear(), '<button type="button" class="btn sm" data-ts>Bảng công ›</button>',
+      today + `<div class="hm-mstats">${ms('g', `${U.num(d.workedDays)}/${U.num(d.scheduledDays)}`, 'ngày công')}${ms('b', U.num(d.workedHours, 1), 'giờ công')}${ms('o', U.num(d.lateCount), 'lần muộn')}${ms('p', U.num(d.leaveDaysUsedYear), 'ngày phép (năm)')}</div>`
+      + `<div class="hm-cal">${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map(x => `<span class="hd">${x}</span>`).join('')}${'<span class="x"></span>'.repeat(lead)}${(d.listDay || []).map(x => `<span class="${CAL(x)} ${U.day(x.date) === U.day(d.today) ? 'td' : ''}" title="${esc(U.date(x.date))}${x.shiftCodes ? ' · ca ' + esc(x.shiftCodes) : ''}">${+String(U.day(x.date)).slice(8, 10)}</span>`).join('')}</div>`
+      + '<div class="hm-leg"><span><i class="ok"></i>Đủ</span><span><i class="m"></i>Muộn</span><span><i class="v"></i>Vắng</span><span><i class="p"></i>Phép</span><span><i class="td"></i>Hôm nay</span></div>');
+    box.querySelectorAll('[data-ck]').forEach(b => b.onclick = () => (APP.selfCheck ? APP.selfCheck(b.dataset.ck === 'in', b) : APP.go('home?tab=todo')));
+    box.querySelector('[data-ts]').onclick = () => UI.modal({ title: 'Bảng công của tôi – tháng ' + pad(m.getMonth() + 1) + '/' + m.getFullYear(), size: 'md',
+      body: `<div class="table-wrap" style="max-height:460px"><table class="table dc-table dt"><thead><tr><th>Ngày</th><th>Ca</th><th>Công</th><th class="num">Giờ công</th></tr></thead><tbody>${(d.listDay || []).filter(x => x.hasShift || x.onLeave).map(x => `<tr><td>${esc(U.date(x.date))}</td><td>${esc(x.shiftCodes || '')}</td><td>${x.isFuture ? '<span class="muted">chưa tới</span>' : x.onLeave ? UI.tag('Phép', 'blue') : x.absent ? UI.tag('Vắng', 'red') : x.late ? UI.tag('Muộn', 'orange') : x.present ? UI.tag(x.missingCheckOut ? 'Thiếu ra ca' : 'Đủ', x.missingCheckOut ? 'orange' : 'green') : '<span class="muted">chưa chấm</span>'}</td><td class="num">${x.workedMinutes ? U.num(x.workedMinutes / 60, 1) : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Tháng này chưa có ca</td></tr>'}</tbody></table></div>` });
+  }
+  /** Nút đầu trang (D-210 b): Giao việc (người có quyền giao) + Vào ca / Ra ca (nút thường; đã ra ca → "Đã ra ca HH:mm"). */
+  function drawHeadActs(el, st) {
+    const h = el.querySelector('.page-heading .heading-actions'); if (!h) return;
+    const t = st.month && st.month.hasEmployee ? (st.month.listToday || [])[0] : null;
+    const ck = !t ? '' : !t.checkInAt ? `<button class="btn" data-hck="in">${I('clock')} Vào ca</button>` : !t.checkOutAt ? `<button class="btn" data-hck="out">${I('clock')} Ra ca</button>` : `<button class="btn" disabled>${I('clock')} Đã ra ca ${esc(U.time(t.checkOutAt))}</button>`;
+    h.innerHTML = (st.board && st.board.canAssign ? `<button class="btn primary" data-hnew>${I('plus')} Giao việc</button>` : '') + ck;
+    const nb = h.querySelector('[data-hnew]'); if (nb) nb.onclick = () => assignDialog(() => { st.wtab = 'sent'; assigned(el, st); });
+    h.querySelectorAll('[data-hck]').forEach(b => b.onclick = () => (APP.selfCheck ? APP.selfCheck(b.dataset.hck === 'in', b) : null));
+  }
+
+  // ------------------------------------------------------------------ Việc được giao
+  function assigned(el, st) {
     Store.query('WorkTask/GetBoard').then(x => {
-      if (!box.isConnected) return;
-      if (!x.ok || !x.data) { box.innerHTML = card('Việc được giao', '', '', `<div class="muted small">${fail(x)}</div>`); return; }
-      st.board = x.data; drawAssigned(box, st);
+      const box = el.querySelector('[data-hm-asg]'); if (!box || !box.isConnected) return;
+      if (!x.ok || !x.data) { st.boardErr = true; box.innerHTML = blk('purple', 'users', 'Việc được giao', '', '', `<div class="muted small">${fail(x)}</div>`); drawKpis(el, st); return; }
+      st.board = x.data; drawAssigned(el, st); drawKpis(el, st); drawHeadActs(el, st);
     });
   }
-  function drawAssigned(box, st) {
-    const b = st.board, open = r => r.filter(t => t.status === 'NEW' || t.status === 'DOING');
-    const tabs = [['mine', 'Giao cho tôi', b.listMine || []]];
-    if (b.canAssign || (b.listSent || []).length) tabs.push(['sent', 'Tôi đã giao', b.listSent || []]);
-    if (b.company || b.hasUnit) tabs.push(['all', b.company ? 'Toàn công ty' : 'Đơn vị', b.listAll || []]);
+  const AVC = ['green', 'blue', 'purple', 'orange'];
+  const initials = n => { const w = String(n || '').replace(/^\[[^\]]*\]\s*/, '').replace(/^Vai:\s*/, '').trim().split(/\s+/).filter(Boolean); return w.length ? (w.length > 1 ? w[w.length - 1][0] + w[0][0] : w[0].slice(0, 2)).toUpperCase() : '?'; };
+  function drawAssigned(el, st) {
+    const box = el.querySelector('[data-hm-asg]'), b = st.board, open = r => r.filter(t => t.status === 'NEW' || t.status === 'DOING');
+    const tabs = [['mine', 'Cho tôi', b.listMine || []]];
+    if (b.canAssign || (b.listSent || []).length) tabs.push(['sent', 'Tôi giao', b.listSent || []]);
+    if (b.company || b.hasUnit) tabs.push(['all', b.company ? 'Công ty' : 'Đơn vị', b.listAll || []]);
     const first = tabs.find(t => open(t[2]).length) || tabs[0];
     const tab = tabs.some(t => t[0] === st.wtab) ? st.wtab : first[0];
-    const rows = (tabs.find(t => t[0] === tab) || tabs[0])[2];
-    const depts = tab === 'all' ? (b.listDept || []) : [];
-    const list = rows.slice(0, 8);
-    const acts = (b.canAssign ? `<button class="btn sm primary" data-new>${I('plus')} Giao việc</button>` : '') + `<a class="btn sm" href="${APP.href('wf-task' + (tab === 'mine' ? '' : '?tab=' + tab))}">Xem tất cả ›</a>`;
-    box.innerHTML = card('Việc được giao', 'Một bảng việc chung: việc <b>Agent</b> tự sinh + việc <b>lãnh đạo giao</b>', acts,
-      `<div class="tabs" role="tablist">${tabs.map(([k, l, r]) => `<button type="button" class="tab ${k === tab ? 'active' : ''}" data-wtab="${k}">${l}${k === 'all' && !b.company && b.scopeName ? ' · ' + esc(b.scopeName) : ''} <span class="badge">${U.num(open(r).length)}</span></button>`).join('')}</div>
-      ${depts.length ? `<div class="hm-dp">${depts.map(d => `<span>${esc(d.dept)} <b>${U.num(d.count)}</b>${d.overdue ? ' ' + UI.tag(U.num(d.overdue) + ' quá hạn', 'red') : ''}</span>`).join('')}</div>` : ''}
-      ${list.length ? `<div class="hm-gl">${list.map(t => itemHtml(t, tab)).join('')}</div>${rows.length > list.length ? `<div class="small muted mt">Còn ${U.num(rows.length - list.length)} việc – bấm Xem tất cả.</div>` : ''}`
-        : `<div class="mt-empty">${tab === 'mine' ? 'Không có việc nào đang giao cho bạn.' : tab === 'sent' ? 'Bạn chưa giao việc nào đang mở.' : 'Không có việc đang mở.'}</div>`}`);
-    box.querySelectorAll('[data-wtab]').forEach(x => x.onclick = () => { st.wtab = x.dataset.wtab; drawAssigned(box, st); });
-    const nb = box.querySelector('[data-new]'); if (nb) nb.onclick = () => assignDialog(() => { st.wtab = 'sent'; assigned(box, st); });
+    const rows = open((tabs.find(t => t[0] === tab) || tabs[0])[2]), list = rows.slice(0, 6);
+    const who = t => (tab === 'mine' ? (t.sourceType === 'MANUAL' ? t.assignedByName || '' : t.sourceType === 'QA_ASK' ? 'Trợ lý' : 'Agent') : t.assigneeUserName || (t.assigneeGroupName ? 'Vai: ' + t.assigneeGroupName : ''));
+    const whoTxt2 = t => (tab === 'mine' ? (t.sourceType === 'MANUAL' ? 'Từ ' + esc(t.assignedByName || '') : t.sourceType === 'QA_ASK' ? 'Câu hỏi Trợ lý' : 'Agent tự sinh') : '→ ' + whoTxt(t));
+    const item = t => { const n = who(t); return `<div class="hm-asg" data-wtopen="${t.id}"><span class="hm-av ${t.sourceType === 'AGENT' && tab === 'mine' ? 'green' : AVC[n.length % 4]}">${esc(t.sourceType === 'AGENT' && tab === 'mine' ? 'AI' : initials(n))}</span>`
+      + `<div class="hm-tt"><b>${esc(t.title)}</b><div class="hm-mt">${stTag(t.status)}${t.isOverdue ? UI.tag('Quá hạn', 'red') : ''}<span>${whoTxt2(t)}</span><span>· hạn ${esc(dueTxt(t.dueAt))}</span></div></div><div class="hm-acts">${actsHtml(t)}</div></div>`; };
+    box.innerHTML = blk('purple', 'users', 'Việc được giao', 'Việc Agent tự sinh + việc lãnh đạo giao', `<a class="btn sm" href="${APP.href('wf-task' + (tab === 'mine' ? '' : '?tab=' + tab))}">Tất cả ›</a>`,
+      `<div class="tabs hm-tabs" role="tablist">${tabs.map(([k, l, r]) => `<button type="button" class="tab ${k === tab ? 'active' : ''}" data-wtab="${k}">${l}${k === 'all' && !b.company && b.scopeName ? ' · ' + esc(b.scopeName) : ''} <span class="badge">${U.num(open(r).length)}</span></button>`).join('')}</div>`
+      + (list.length ? `<div class="hm-asgs">${list.map(item).join('')}</div>${rows.length > list.length ? `<div class="small muted hm-more-n">Còn ${U.num(rows.length - list.length)} việc – bấm Tất cả.</div>` : ''}`
+        : empty(tab === 'mine' ? 'Không có việc' : 'Không có việc đang mở', tab === 'mine' ? 'Chưa ai giao việc cho bạn.' : tab === 'sent' ? 'Bạn chưa giao việc nào đang mở.' : '')));
+    box.querySelectorAll('[data-wtab]').forEach(x => x.onclick = () => { st.wtab = x.dataset.wtab; drawAssigned(el, st); });
     const all = [...(b.listMine || []), ...(b.listSent || []), ...(b.listAll || [])];
-    bindActs(box, id => all.find(t => t.id === id), () => assigned(box, st));
+    bindActs(box, id => all.find(t => t.id === id), () => assigned(el, st));
     box.querySelectorAll('[data-wtopen]').forEach(x => x.onclick = e => { if (e.target.closest('button,a')) return; APP.go('wf-task?id=' + x.dataset.wtopen); });
   }
-  const itemHtml = (t, tab) => `<article class="hm-gi ${t.severity === 'HOT' || t.isOverdue ? 's-hot' : t.severity === 'WARN' ? 's-warn' : 's-nm'}" data-wtopen="${t.id}"><div class="gt">
-      <div class="hm-gh">${srcTag(t)} ${stTag(t.status)}${t.isOverdue ? ' ' + UI.tag('Quá hạn', 'red') : ''}${t.fileCount ? ' ' + UI.tag(t.fileCount + ' tệp', 'gray') : ''}</div>
-      <div class="gtt">${esc(t.title)}</div>${t.todoText || t.description ? `<div class="small muted">${esc((t.todoText || t.description || '').split('\n')[0])}</div>` : ''}
-      <div class="small muted">${tab === 'mine' ? '' : `Người nhận: <b>${whoTxt(t)}</b> · `}Hạn: <b class="${t.isOverdue ? 'hm-late' : ''}">${esc(dueTxt(t.dueAt))}</b> · ${esc(t.taskNo || '')}${t.deptName ? ' · ' + esc(t.deptName) : ''}</div></div>
-      <div class="acts">${actsHtml(t)}</div></article>`;
 
   // ------------------------------------------------------------------ Trang chủ
   APP.register('home', (el, f, p) => {
@@ -195,18 +247,31 @@
       const h = el.querySelector('.page-heading .heading-actions'); if (h) h.insertAdjacentHTML('afterbegin', `<a class="btn" href="${APP.href('home')}">‹ Trang chủ</a>`);
       return;
     }
+    const wait = (c, i, t) => blk(c, i, t, '', '', LOADING);
     el.innerHTML = APP.header(f, '', { noNote: true, title: 'Trang chủ', sub: `Chào ${esc(userName())} · ${esc(todayText())}` })
-      + `<div data-hm-ov>${card('Tổng quan hoạt động hôm nay', '', '', LOADING)}</div><div class="hm-g2"><div data-hm-todo></div><div data-hm-cong>${card('Công của tôi', '', '', LOADING)}</div></div><div data-hm-wt>${card('Việc được giao', '', '', LOADING)}</div>`;
-    const st = { all: false, step: 0, wtab: '' };
-    const ov = el.querySelector('[data-hm-ov]');
-    Store.query('Agent/GetHomeFlow').then(x => { if (!ov.isConnected) return; if (!x.ok || !x.data) { ov.innerHTML = card('Tổng quan hoạt động hôm nay', '', '', `<div class="muted small">${fail(x)}</div>`); return; } st.flow = x.data; overview(ov, st); });
+      + `<div data-hm-kpi></div><div class="hm-grid"><div class="hm-col" data-hm-main><div data-hm-todo>${wait('blue', 'clipboard', 'Việc tôi cần làm')}</div><div data-hm-flow>${wait('green', 'flow', 'Cần xử lý hôm nay')}</div></div>`
+      + `<div class="hm-col hm-side"><div data-hm-att>${wait('green', 'calendar', 'Công của tôi')}</div><div data-hm-asg>${wait('purple', 'users', 'Việc được giao')}</div></div></div>`;
+    const st = { all: false, wtab: '', flow: null, tc: null, board: null, month: null };
+    drawKpis(el, st);
+    Store.query('Agent/GetHomeFlow').then(x => {
+      const box = el.querySelector('[data-hm-flow]'); if (!box || !box.isConnected) return;
+      if (!x.ok || !x.data) { st.flowErr = true; box.innerHTML = blk('green', 'flow', 'Cần xử lý hôm nay', '', '', `<div class="muted small">${fail(x)}</div>`); drawKpis(el, st); return; }
+      st.flow = x.data;
+      // D-210 f: người xem cả chuỗi (CEO / COO / CEO-PMO) → Cần xử lý trước Việc tôi cần làm.
+      if (x.data.all) { const main = el.querySelector('[data-hm-main]'); main.insertBefore(box, main.firstChild); }
+      drawFlow(el, st); drawKpis(el, st);
+    });
     const td = el.querySelector('[data-hm-todo]');
-    td.innerHTML = card('Việc tôi cần làm', '', `<a class="btn sm" href="${APP.href('home?tab=todo')}">Xem tất cả ›</a>`, `<div data-hm-tl>${LOADING}</div>`);
-    if (APP.myTasks) APP.myTasks(td.querySelector('[data-hm-tl]'), null, { compact: true });
-    cong(el.querySelector('[data-hm-cong]'));
-    assigned(el.querySelector('[data-hm-wt]'), st);
-    // MENU-6 (D-201 j): #/ai-agents?tab=tasks (không có quyền Trung tâm Agent) → #/home?tab=assigned – cuộn tới khối ④ Việc được giao.
-    if (p && p.tab === 'assigned') setTimeout(() => { const b = el.querySelector('[data-hm-wt]'); if (b && b.isConnected) b.scrollIntoView({ block: 'start' }); }, 400);
+    td.innerHTML = blk('blue', 'clipboard', 'Việc tôi cần làm', 'Việc hệ thống giao theo vai của bạn – làm ngay tại đây', '', `<div data-hm-tl>${LOADING}</div>`);
+    if (APP.myTasks) APP.myTasks(td.querySelector('[data-hm-tl]'), null, { compact: true, onCount: c => { st.tc = c; drawKpis(el, st); } });
+    Store.query('AttendanceEvent/GetMyMonth').then(x => {
+      const box = el.querySelector('[data-hm-att]'); if (!box || !box.isConnected) return;
+      if (!x.ok || !x.data) { st.month = { hasEmployee: false }; box.innerHTML = blk('green', 'calendar', 'Công của tôi', '', '', `<div class="muted small">${fail(x)}</div>`); drawKpis(el, st); return; }
+      st.month = x.data; drawCong(el, st); drawKpis(el, st); drawHeadActs(el, st);
+    });
+    assigned(el, st);
+    // MENU-6 (D-201 j): #/ai-agents?tab=tasks (không có quyền Trung tâm Agent) → #/home?tab=assigned – cuộn tới khối Việc được giao.
+    if (p && p.tab === 'assigned') setTimeout(() => { const b = el.querySelector('[data-hm-asg]'); if (b && b.isConnected) b.scrollIntoView({ block: 'start' }); }, 400);
   });
 
   // ------------------------------------------------------------------ Giao việc (danh sách đủ + chi tiết)

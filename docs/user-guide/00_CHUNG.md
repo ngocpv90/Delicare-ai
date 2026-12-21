@@ -70,6 +70,17 @@ updated: 2026-12-04
 
 Mỗi màn có địa chỉ riêng `…/#/quan-tri/<screen-id>` (vd. `#/quan-tri/crm-order`). Có thể đánh dấu trang để mở nhanh. Màn bạn không có quyền sẽ báo *"Vai trò … không có quyền truy cập màn hình này"*.
 
+## 2a. Trang chủ (`home` – HOME-2, D-210, 21/12/2026)
+Trang đầu sau đăng nhập của **mọi tài khoản**. Ảnh: `docs/uat-e2e/2026-12-21/HOME-2/` (vd `home-coo-bad-1366.png`, `home-kd-bad-390.png`).
+- **Đầu trang:** dòng chào (tên · thứ ngày · giờ); bên phải **Giao việc** (người được giao việc cho người khác) và **Vào ca / Ra ca** (đã ra ca: "Đã ra ca HH:mm").
+- **4 thẻ chỉ số** (bấm thẻ → cuộn tới khối tương ứng): **Hoạt động hôm nay** – số khâu cần xử lý / 12 khâu (vai có phạm vi: / số khâu của bộ phận + khâu liền kề), ô biểu tượng đỏ khi có khâu có vấn đề, cam khi chỉ cần chú ý, xanh khi ổn · **Việc tôi cần làm** – số việc, chấm đỏ quá hạn, chấm cam trong 2 giờ · **Việc được giao** – việc đang mở (giao cho tôi + tôi giao), quá hạn / Đúng hạn · **Công tháng** – ngày công / ngày có ca, lần muộn, giờ công (tài khoản không có hồ sơ nhân viên: không có thẻ này).
+- **Cần xử lý hôm nay:** chỉ các khâu vàng / đỏ – mỗi dòng: việc · khâu · bộ phận phụ trách · **số to** + đơn vị bên phải; bấm dòng mở màn của khâu. Vai có phạm vi có tab **Bộ phận tôi · Toàn chuỗi**. Nút **Cả chuỗi 12 khâu ›** mở hộp 12 khâu có nhãn trạng thái (+ **Mở Luồng liên phòng** khi có quyền). Không có khâu cần xử lý → "Không có khâu cần xử lý". Trang chủ **không còn** dải 12 ô màu (xem qua hộp).
+- **Việc tôi cần làm:** tab **Tất cả · Quá hạn · Trong 2 giờ** (số trong viên tròn); mỗi dòng: vạch màu theo độ gấp · tên việc · nhãn (Quá hạn đỏ, Trong 2 giờ cam, Hôm nay xanh dương) · hạn · **một nút làm tại chỗ** (nút chính khi quá hạn). **Xem tất cả việc ›** mở danh sách đủ (mục 2b).
+- **Thứ tự khối:** người xem cả chuỗi (CEO, COO, CEO-PMO) thấy **Cần xử lý hôm nay** trước **Việc tôi cần làm**; vai khác ngược lại. Cột phải (màn rộng): **Công của tôi** · **Việc được giao**.
+- **Công của tôi:** ô hôm nay (ca, giờ vào / ra, nhãn muộn, nút Vào / Ra ca) · 4 ô số (ngày công, giờ công, lần muộn, ngày phép trong năm) · lịch tháng có hàng thứ T2 → CN (đủ xanh, muộn cam, vắng đỏ, phép xanh dương, hôm nay nền xanh đậm, ngày tới viền nét đứt) · **Bảng công ›**.
+- **Việc được giao:** tab **Cho tôi · Tôi giao** (người được giao việc) **· Công ty** (CEO / COO; trưởng đơn vị: **Đơn vị**); mỗi dòng: chữ viết tắt người trong vòng tròn · tên việc · nhãn Mới / Đang làm / Quá hạn · người giao / người nhận · hạn · Nhận làm / Báo xong / Nhắc. **Tất cả ›** mở màn Giao việc.
+- Mỗi khối tải riêng: một khối lỗi chỉ hiện lỗi trong khối đó, các khối khác vẫn dùng được.
+
 ## 2b. Việc của tôi – nơi bàn giao việc (VCT-1, D-194 gói 5)
 
 Việc chuyển từ người này sang người kia hiện thành **một dòng "Cần làm"** cho người **có quyền làm bước tiếp theo** (theo ma trận quyền, không theo tên nhóm). Làm xong thì dòng tự mất.
